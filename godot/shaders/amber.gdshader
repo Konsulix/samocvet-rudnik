@@ -33,6 +33,9 @@ uniform sampler2D crack_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float crack_k = 0.0;
 uniform float hold_k = 1.0;    // 0: nothing behind counts as held — the light always comes through (an Apache tear's window)
 uniform float blue_k = 0.0;     // simetite: a blue glow on its skin, strongest at the grazing edges, drifting in patches
+// the legendary dragon fire (27.11: it rolled on amber and showed nothing): the resin wakes molten — tongues of flame
+// curling up through it, its flow sheets running with fire, embers rising, all of it breathing
+uniform float fire_k = 0.0;
 
 varying vec3 v_op;
 varying vec3 v_cam;
@@ -85,6 +88,33 @@ void fragment() {
 		// flow lines: thin sheets where one run of resin lay over the last, wavy, in stretches
 		float fb = abs(fract(dot(q, fdir) * 2.6 + fbm(q * 1.2 + seed) * 1.5) - 0.5);
 		float flow = (1.0 - smoothstep(0.0, 0.035, fb)) * smoothstep(0.35, 0.65, vn(q * 1.4 + seed + 20.0)) * flow_k;
+		if (fire_k > 0.0) {
+			// the fire: flame tongues rising (noise drawn upward with time, thinning as it climbs), the flow sheets
+			// burning and running along, embers drifting up; seen through the resin, but not drowned by it
+			float tm = TIME;
+			float breath = 0.75 + 0.25 * sin(tm * 1.7 + seed) * sin(tm * 0.63 + seed * 2.0);
+			vec3 fq = q * vec3(1.7, 1.1, 1.7) + vec3(0.0, -tm * 0.42, 0.0) + seed;
+			float fl = fbm(fq + vec3(fbm(fq * 0.7 + 5.0), 0.0, fbm(fq * 0.7 + 9.0)) * 0.9);
+			float up = clamp(0.62 - q.y * 0.45, 0.0, 1.0);
+			// (sparse: whole, the stone went pale orange and the insect was lost in it)
+			float tongue = smoothstep(0.6 - up * 0.08, 0.8, fl) * (0.35 + up);
+			float fb2 = abs(fract(dot(q, fdir) * 2.6 + fbm(q * 1.2 + seed) * 1.5 - tm * 0.12) - 0.5);
+			float sheet = (1.0 - smoothstep(0.0, 0.03, fb2)) * smoothstep(0.3, 0.7, vn(q * 1.4 + seed + 20.0 + vec3(tm * 0.2, 0.0, 0.0)));
+			vec3 eq = q * 7.0 + vec3(0.0, -tm * 0.9, 0.0) + seed + 31.0;
+			vec3 ec = floor(eq);
+			float ember = 0.0;
+			if (h3(ec + 2.3) > 0.93) {
+				vec3 cen = ec + 0.3 + 0.4 * vec3(h3(ec + 4.1), h3(ec + 6.2), h3(ec + 8.3));
+				ember = (1.0 - smoothstep(0.03, 0.16, length(eq - cen))) * (0.5 + 0.5 * sin(tm * 6.0 + h3(ec) * 40.0));
+			}
+			float heat = clamp(tongue * 0.9 + sheet * 0.7, 0.0, 1.4);
+			vec3 fc = mix(vec3(0.9, 0.12, 0.02), vec3(1.0, 0.55, 0.08), smoothstep(0.2, 0.8, heat));
+			fc = mix(fc, vec3(1.0, 0.92, 0.6), smoothstep(0.9, 1.3, heat));
+			vec3 seen = sqrt(T) * tr;
+			acc += seen * (fc * heat * 0.3 + vec3(1.0, 0.8, 0.4) * ember * 0.9) * breath * fire_k;
+			// (between the flames the resin darkens a little: the fire reads against it)
+			tr *= 1.0 - 0.025 * fire_k * (1.0 - heat);
+		}
 		// milky clouds (bubbles too fine to see one by one)
 		float cloud = smoothstep(0.5, 0.75, fbm(q * 1.6 + seed + 40.0)) * cloud_k;
 		float a = clamp(flow * 0.04 + cloud * 0.08, 0.0, 0.8);
@@ -233,6 +263,11 @@ void fragment() {
 	if (blue_k > 0.0) {
 		float bp = 0.55 + 0.45 * fbm(v_op / rad * 1.6 + seed + vec3(0.0, TIME * 0.04, 0.0));
 		EMISSION += vec3(0.05, 0.3, 0.8) * blue_k * (0.02 + 1.2 * pow(1.0 - cv, 3.0)) * bp * (1.0 - crust);
+	}
+	if (fire_k > 0.0) {
+		// the skin glows at its edges with the fire inside, a little through the crust too
+		float fp = 0.7 + 0.3 * sin(TIME * 2.3 + seed) * sin(TIME * 0.9);
+		EMISSION += vec3(1.0, 0.35, 0.05) * fire_k * fp * (0.02 + 0.5 * pow(1.0 - cv, 2.5)) * (1.0 - crust * 0.7);
 	}
 	ROUGHNESS = mix(0.04, 0.8, crust);
 	SPECULAR = mix(0.5, 0.2, crust);

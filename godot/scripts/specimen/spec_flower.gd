@@ -312,6 +312,12 @@ static func build(b: RefCounted, gene: Dictionary) -> MeshInstance3D:
 	var sg := _resin(rng, f)
 	var stone := U.mesh(sg, amber_mat(f, sg), holder)
 	stone.set_meta("col", true)
+	# the legendary dragon fire: the stone burns inside (27.11: it rolled on amber and quartz and showed nothing);
+	# the studio dims round it
+	if gene.get("fx", "") == "dragonfire":
+		var am: ShaderMaterial = stone.material_override
+		am.set_shader_parameter("fire_k", 1.0)
+		root.set_meta("dim", true)
 	stone.visible = not f.get("bare", false)
 	# amber shows its face, turned a little so its thickness shows at one side
 	var turn := Basis(Vector3.UP, -0.6 + 0.35 + (rng.next() - 0.5) * 0.3) * Basis(Vector3.RIGHT, -0.2 + (rng.next() - 0.5) * 0.3) * Basis(Vector3.BACK, (rng.next() - 0.5) * 0.8) if resin else Basis.IDENTITY
