@@ -3630,10 +3630,25 @@ func _inside(main: MeshInstance3D, mat: ShaderMaterial, habit: String, col: Colo
 		var gm := SpecMat.make({col = U.raw(0xd8a23a), metal = 1.0, rough = 0.25, emis = U.raw(0x3a2208)})
 		var w := minf(bb.size.x, bb.size.z)
 		var hh := bb.end.y - maxf(0.0, bb.position.y)
+		var rgrid := SpecSolid.grid(g)
 		for k in 22:
 			var len := minf(hh * 0.7, w * 1.6) * (0.4 + rng.next() * 0.6)
 			var at := Vector3(bb.get_center().x + (rng.next() - 0.5) * w * 0.4, maxf(0.0, bb.position.y) + hh * (0.25 + rng.next() * 0.45), bb.get_center().z + (rng.next() - 0.5) * w * 0.4)
-			U.mesh(Geo.cylinder(0.004, 0.004, len, 4), gm, main, at, U.eul((rng.next() - 0.5) * 0.8, rng.next() * 3, (rng.next() - 0.5) * 0.8))
+			var nb := U.eul((rng.next() - 0.5) * 0.8, rng.next() * 3, (rng.next() - 0.5) * 0.8)
+			# (27.11: each needle wholly in the crystal, by its real shape — placed in its box, the long ones stuck out
+			# through the slanted faces of the tip. One that pokes out is pulled toward the crystal's middle and
+			# shortened until both its ends are inside; the stone's own draws stay as they were)
+			var mid_c := Vector3(bb.get_center().x, maxf(0.0, bb.position.y) + hh * 0.42, bb.get_center().z)
+			var fits := false
+			for q in 10:
+				var half := nb * Vector3(0, len * 0.5 + 0.012, 0)
+				if SpecSolid.has(rgrid, at + half) and SpecSolid.has(rgrid, at - half) and SpecSolid.has(rgrid, at):
+					fits = true
+					break
+				len *= 0.82
+				at = at.lerp(mid_c, 0.2)
+			if not fits: continue
+			U.mesh(Geo.cylinder(0.004, 0.004, len, 4), gm, main, at, nb)
 		_mark("rutile", _mid(main, 0.55))
 	if ok and "enhydro" in tr and not "enhydro" in (gene_m.get("lost", []) as Array):
 		# a pocket of water in the crystal (G1), its gas bubble drifting up whichever way the stone is turned — drawn in
