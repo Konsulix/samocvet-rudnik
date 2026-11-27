@@ -31,7 +31,12 @@ const SCHEMES := [["wall", 3.0], ["tiers", 2.5], ["shafts", 2.0], ["pocket", 2.0
 const SHAPES := [["side", 4.0, false], ["wings", 4.0, true], ["stack", 2.5, true], ["stem", 4.0, true],
 	["ell", 4.0, false], ["cross", 3.5, true], ["comb", 3.0, true], ["steps", 3.0, false], ["twins", 2.5, false],
 	["cup", 2.5, true], ["ears", 4.0, true], ["waist", 3.5, true], ["gem", 3.5, true], ["pyramid", 3.0, true],
-	["aitch", 2.0, true], ["tower", 2.5, true], ["ring", 2.5, true], ["house", 3.0, true]]
+	["aitch", 2.0, true], ["tower", 2.5, true], ["ring", 2.5, true], ["house", 3.0, true],
+	["zig", 3.0, false], ["diamond", 3.0, true], ["hourglass", 3.0, true], ["trident", 2.0, true],
+	["notch", 3.0, true], ["eyes", 3.0, true]]
+## (27.11) a kind is drawn many ways: _shape_mods turns it over, cuts its corners and thins its masses of blocks.
+## These kinds have an up and a down of their own and are not turned over
+const NO_FLIP := ["stem", "comb", "cross", "pyramid", "diamond", "tower"]
 ## a board's obstacles grow with its cells: TIERS' load is for 9 x 8, a bigger board takes more, LOAD_K more again
 const LOAD_K := 2.0
 ## what each depth puts on the board (Old Adit, and any mine without its own AREA_TIERS): the obstacles it may use and
@@ -160,9 +165,9 @@ const SCHEME_WORK := {tiers = 5.4}
 ## Old Adit 100-250 m; the spread is widest for the boards in two halves - stack, twins, aitch, cup - which is why
 ## they come less often). It is not taken out of
 ## NEED_MAX: the shape keeps its blocks and the level gets the moves
-const SHAPE_WORK := {aitch = 12.5, comb = 10.5, cross = 4.0, cup = 8.5, ears = 5.5, ell = 1.5, gem = 0.5, house = 2.5,
-	pyramid = 2.5, ring = 6.0, side = 3.0, stack = 12.5, stem = 5.0, steps = 3.5, tower = 1.0, twins = 5.0, waist = 4.0,
-	wings = 4.0}
+const SHAPE_WORK := {aitch = 10.5, comb = 12.5, cross = 6.5, cup = 9.5, diamond = 0.0, ears = 3.5, ell = 4.5, eyes = 5.5,
+	gem = 0.0, hourglass = 4.5, house = 2.0, notch = 4.5, pyramid = 1.5, ring = 5.5, side = 4.0, stack = 9.5, stem = 3.0,
+	steps = 6.5, tower = 2.5, trident = 10.0, twins = 6.5, waist = 6.5, wings = 5.5, zig = 2.5}
 ## the moves given are the need times the beat's k (BEAT): the bot's spread grows with the need (sd 3 moves on a
 ## 10-move level, 8.5 on a 22-move one), so a margin of a fixed few moves was generous on small levels and cruel on
 ## big ones. A move less every ~3 depths (TIGHT)
@@ -969,6 +974,7 @@ static func _shape(rng: RandomNumberGenerator, kind: String, groups: Dictionary,
 		var grid := []
 		for r in range(r0, r1 + 1):
 			grid.append((cv[r] as Array).slice(c0, c1 + 1))
+		_shape_mods(rng, kind, grid, sym)
 		if not _shape_ok(grid): continue
 		R = grid.size()
 		C = (grid[0] as Array).size()
@@ -1025,6 +1031,47 @@ static func _shape(rng: RandomNumberGenerator, kind: String, groups: Dictionary,
 				break
 		return grid
 	return []
+
+## (27.11) One kind, many boards: the cropped shape is turned upside down (a third of the time), loses a corner cell
+## or an L of three at its box's corners, and a mass of blocks is thinned to stripes (every other column of it goes
+## back to stones) or to battlements (every other cell of its face). _shape_ok has the last word after it.
+static func _shape_mods(rng: RandomNumberGenerator, kind: String, grid: Array, sym: bool) -> void:
+	var h := grid.size()
+	var w := (grid[0] as Array).size()
+	if not kind in NO_FLIP and rng.randf() < 0.33: grid.reverse()
+	# the corners of the box
+	for top: bool in [true, false]:
+		if rng.randf() >= 0.3: continue
+		var big := rng.randf() < 0.4
+		var sides := [true, false] if sym else [rng.randf() < 0.5]
+		for left: bool in sides:
+			var r := 0 if top else h - 1
+			var c := 0 if left else w - 1
+			var dr := 1 if top else -1
+			var dc := 1 if left else -1
+			if int(grid[r][c]) == 0: continue
+			grid[r][c] = 0
+			if big and w >= 7 and h >= 8:
+				grid[r + dr][c] = 0
+				grid[r][c + dc] = 0
+	# the masses
+	for v: int in [2, 3]:
+		if rng.randf() >= 0.4: continue
+		var crenel := rng.randf() < 0.5
+		var ph := rng.randi_range(0, 1)
+		var back := []
+		for r in h:
+			for c in w:
+				if int(grid[r][c]) != v: continue
+				var key := mini(c, w - 1 - c) if sym else c
+				if crenel:
+					var face := false
+					for d: Vector2i in BoardModel.DIRS4:
+						var n := Vector2i(r, c) + d
+						if n.x >= 0 and n.y >= 0 and n.x < h and n.y < w and int(grid[n.x][n.y]) == 1: face = true
+					if face and (key + r + ph) % 2 == 0: back.append(Vector2i(r, c))
+				elif (key + ph) % 2 == 0: back.append(Vector2i(r, c))
+		for p: Vector2i in back: grid[p.x][p.y] = 1
 
 ## a shape is fit to play: enough cells and enough stones; every island has room to match in (a 3 x 3 of stones);
 ## the blocks are not more than the stones
@@ -1271,6 +1318,73 @@ static func _draw_shape(rng: RandomNumberGenerator, kind: String, cv: Array, W: 
 			_bx(cv, n, 0, bh, W, 1)
 			_bx(cv, n + bh - rng.randi_range(2, 3), 0, 3, W, 2)
 			_bx(cv, n + bh, 0, 11, W, 0)
+		"zig":
+			# three bands, the middle one a step aside from the two others; blocks low in the last, a few on top
+			var w := rng.randi_range(6, W - 1)
+			var d := rng.randi_range(1, W - w)
+			var r := 0
+			var hl := 3
+			for i in 3:
+				hl = rng.randi_range(3, 4) if i != 1 else rng.randi_range(2, 3)
+				_bx(cv, r, d if i == 1 else 0, hl, w, 1)
+				r += hl
+			_bx(cv, r - 2, 0, 2, w, 2)
+			if rng.randf() < 0.5: _bx(cv, 0, 0, 1, w, 3)
+		"diamond":
+			# a stepped rhombus: bands that widen to the middle and narrow again; blocks in its lower tip, a few in the upper
+			var ws: Array = [3, 5, 7, 9, 7, 5, 3] if W % 2 else [2, 4, 6, 8, 6, 4, 2]
+			var hs: Array = [1, 1, rng.randi_range(1, 2), 3, rng.randi_range(1, 2), 1, 1]
+			var r := 0
+			for i in 7:
+				_bx(cv, r, (W - int(ws[i])) / 2, int(hs[i]), int(ws[i]), 1)
+				r += int(hs[i])
+			_over(cv, r - 3, 0, 3, W, 2)
+			if rng.randf() < 0.6: _over(cv, 0, 0, 2, W, 3)
+		"hourglass":
+			# wide, narrower, narrow, and out again by the same steps; blocks along the bottom, a few in the waist
+			var ws: Array = [9, 7, 5, 7, 9] if W % 2 else [8, 6, 4, 6, 8]
+			var hs: Array = [rng.randi_range(2, 3), 1, rng.randi_range(1, 2), 1, rng.randi_range(3, 4)]
+			var r := 0
+			var waist := 0
+			for i in 5:
+				if i == 2: waist = r
+				_bx(cv, r, (W - int(ws[i])) / 2, int(hs[i]), int(ws[i]), 1)
+				r += int(hs[i])
+			_over(cv, r - 2, 0, 2, W, 2)
+			if rng.randf() < 0.5: _over(cv, waist, (W - 2) / 2 - 1, 1, 4, 3)
+			else: _over(cv, 0, 0, 1, W, 3)
+		"trident":
+			# a bar across and three prongs down from it, the prongs' ends blocks
+			var bh := rng.randi_range(4, 5)
+			var ph := rng.randi_range(2, 4)
+			var mw := 3 if W % 2 else 2
+			_bx(cv, 0, 0, bh, W, 1)
+			_bx(cv, bh, 0, ph, 2, 1)
+			_bx(cv, bh, (W - mw) / 2, ph, mw, 1)
+			# (only the last row of each prong: a prong two cells wide is slow to dig down)
+			_over(cv, bh + ph - 1, 0, 1, W, 2)
+			if rng.randf() < 0.5: _bx(cv, 0, 2, 1, W - 4, 3)
+		"notch":
+			# a board with a notch cut down into its top and another up into its bottom; blocks beside the lower notch
+			var h := rng.randi_range(9, 10)
+			var nw := 3 if W % 2 else 2
+			if rng.randf() < 0.3 and W % 2: nw = 1
+			var n1 := rng.randi_range(1, 2)
+			var n2 := rng.randi_range(1, 3)
+			_bx(cv, 0, 0, h, W, 1)
+			_bx(cv, 0, (W - nw) / 2, n1, nw, 0)
+			_bx(cv, h - n2, (W - nw) / 2, n2, nw, 0)
+			_over(cv, h - 2, 0, 2, W, 2)
+			if rng.randf() < 0.6: _bx(cv, n1, (W - nw) / 2, 1, nw, 3)
+		"eyes":
+			# a board with two holes in it, side by side; blocks along the bottom, a few along the top
+			var h := rng.randi_range(9, 10)
+			var hh := rng.randi_range(2, 3)
+			var er := rng.randi_range(2, 4)
+			_bx(cv, 0, 0, h, W, 1)
+			_bx(cv, er, 1, hh, 2, 0)
+			_bx(cv, h - 2, 0, 2, W, 2)
+			if rng.randf() < 0.6: _bx(cv, 0, 2, 1, W - 4, 3)
 
 ## holes shape the board's outline (a notch, a cut corner, a gap between tiers), never a speck inside it: a patch of
 ## holes off the edge smaller than 2 x 2 goes back to board (to the blocks round it, if they are all of one group)
@@ -1369,9 +1483,16 @@ static func _nodules(rng: RandomNumberGenerator, grid: Array, want: int) -> int:
 		for c in range(1, C - 1):
 			spots.append(Vector2i(r, c))
 	var put := 0
-	while put < want and not spots.is_empty():
+	# (27.11) a board whose middle is all blocks: the nodules go anywhere free, and failing that take a block's cell
+	var passes := 0
+	while put < want:
+		if spots.is_empty():
+			passes += 1
+			if passes > 2 or put >= 2: break
+			for r in R:
+				for c in C: spots.append(Vector2i(r, c))
 		var p: Vector2i = spots.pop_at(rng.randi_range(0, spots.size() - 1))
-		if grid[p.x][p.y] != ".": continue
+		if grid[p.x][p.y] != "." and (passes < 2 or grid[p.x][p.y] in ["#", "k"]): continue
 		var ok := true
 		for dr in [-1, 0, 1]:
 			for dc in [-1, 0, 1]:
