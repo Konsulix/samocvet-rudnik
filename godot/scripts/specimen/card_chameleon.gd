@@ -323,8 +323,8 @@ func _set_skin(w: float) -> void:
 	_skin.set_shader_parameter("wave", lerpf(-0.1, 1.1, w))
 
 ## the panel's and the brass's layers (over the slate, under the words; over the brass)
-## the card frame's outer corner (window_frame.png: ~70 px of its picture at 3.6 px a point)
-const FRAME_R := 19.5
+## the card frame's outer corner
+const FRAME_R := Reveal.CARD_R
 func _build_ui() -> void:
 	var sh := preload("res://shaders/card_cham_tint.gdshader")
 	_pan_hold = Control.new()

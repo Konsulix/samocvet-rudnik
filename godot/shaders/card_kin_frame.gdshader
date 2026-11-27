@@ -13,7 +13,7 @@ uniform float side_w = 8.0;
 uniform float side_down = 68.0;
 uniform float side_fade = 22.0;
 // (26.11) the card's own rounded corners: the snapshot's square corners held the rarity glow behind them
-uniform float card_r = 12.0;
+uniform float card_r = 19.5;   // (27.11: the frame picture's own corner; at 12 a sliver of the glow stayed by it)
 
 float sd_round(vec2 p, vec2 h, float r) {
 	vec2 q = abs(p) - h + r;

@@ -5,12 +5,20 @@ shader_type canvas_item;
 
 uniform vec2 card = vec2(360.0, 640.0);
 uniform float frame_in = 7.0;
-uniform float frame_r = 12.0;
+uniform float frame_r = 19.5;
+uniform float win_r = 15.0;
 uniform float rim_bot = 406.0;
 uniform float t = 0.0;
 uniform float seed = 0.0;
 uniform float k = 1.0;
 
+// (27.11) the stone's window inside the frame: inset frame_in, its corners win_r — the brass is what lies inside the
+// card's outline (frame_r: the frame picture's own corner, ~19.5 pt — at 12 the effects stood out past the corners and
+// missed the brass plates there) and outside this
+float sd_win(vec2 p, vec2 card_sz, float inset, float r) {
+	vec2 q = abs(p - card_sz * 0.5) - (card_sz * 0.5 - inset) + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
 float h2(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
@@ -37,7 +45,7 @@ void fragment() {
 	vec2 p = UV * card;
 	vec2 cq = abs(p - card * 0.5) - card * 0.5 + frame_r;
 	float e = -(length(max(cq, 0.0)) + min(max(cq.x, cq.y), 0.0) - frame_r);
-	float inside = step(rim_bot, p.y) * smoothstep(0.0, 2.5, e - frame_in);
+	float inside = step(rim_bot, p.y) * smoothstep(0.0, 2.5, -sd_win(p, card, frame_in, win_r));
 	// the night: deep blue, darker to the foot; the Milky Way a slanting band of faint cloud and star dust
 	float down = clamp((p.y - rim_bot) / max(1.0, card.y - rim_bot), 0.0, 1.0);
 	vec3 sky = mix(vec3(0.02, 0.035, 0.09), vec3(0.006, 0.01, 0.03), down);

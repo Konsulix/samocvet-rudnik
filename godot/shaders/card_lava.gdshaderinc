@@ -16,7 +16,8 @@ uniform float rim_l = 30.0;           // its straight stretch
 uniform float rim_r = 330.0;
 uniform float heat = 0.3;             // the whole frame's heat (more drops, hotter)
 uniform float frame_in = 7.0;         // the card's brass frame: this far in from its edge
-uniform float frame_r = 12.0;         // (26.11) its corners' radius: the veins kept off the square corners outside it
+uniform float frame_r = 19.5;
+uniform float win_r = 15.0;         // (26.11) its corners' radius: the veins kept off the square corners outside it
 // a drop: x, where it falls from (y), when it began, its size; and its own seed, drip length, drip offset, puddle width
 uniform vec4 da[8];
 uniform vec4 db[8];
@@ -29,6 +30,13 @@ const float COOL = 2.4;      // how fast it cools on the brass
 const float KEEP = 15.0;     // the crust stays this long
 const float GONE = 3.0;      // and crumbles away over this
 
+// (27.11) the stone's window inside the frame: inset frame_in, its corners win_r — the brass is what lies inside the
+// card's outline (frame_r: the frame picture's own corner, ~19.5 pt — at 12 the effects stood out past the corners and
+// missed the brass plates there) and outside this
+float sd_win(vec2 p, vec2 card_sz, float inset, float r) {
+	vec2 q = abs(p - card_sz * 0.5) - (card_sz * 0.5 - inset) + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
@@ -216,7 +224,7 @@ void fragment() {
 		vec2 cq = abs(p - card * 0.5) - card * 0.5 + frame_r;
 		float e = -(length(max(cq, 0.0)) + min(max(cq.x, cq.y), 0.0) - frame_r);
 		// (the brass: the card's first frame_in points, its dark outer line left alone)
-		float brass = smoothstep(1.0, 2.0, e) * smoothstep(frame_in + 0.3, frame_in - 0.9, e);
+		float brass = smoothstep(1.0, 2.0, e) * smoothstep(-0.9, 0.3, sd_win(p, card, frame_in, win_r));
 		float ribbon = (1.0 - smoothstep(0.0, (rim_bot - rim_top) * 0.5 + 1.0, abs(p.y - (rim_top + rim_bot) * 0.5)))
 			* step(rim_l - 24.0, p.x) * step(p.x, rim_r + 24.0);
 		float metal = max(brass, ribbon);

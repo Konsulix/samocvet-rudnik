@@ -113,8 +113,8 @@ func _draw_fig() -> void:
 func _rim_pt(s: float) -> Vector2:
 	var w := card.size.x
 	var h := card.size.y
-	var r := 12.0
 	var inset := Reveal.CARD_PAD * 0.5
+	var r := Reveal.CARD_R - inset   # (27.11: the frame's own corner; 12 cut inside it)
 	var a := Vector2(inset, inset)
 	var b := Vector2(w - inset, h - inset)
 	var straight_w := (b.x - a.x) - r * 2.0

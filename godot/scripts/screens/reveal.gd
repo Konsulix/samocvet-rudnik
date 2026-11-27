@@ -197,6 +197,9 @@ func unmask(s: Dictionary) -> void:
 ## (the card's box now sits inside that panel). Rarity is the colour of the card's glow. Shared with the museum.
 ## on_close: the ✕ (the museum's card), instead of a Close button
 const CARD_PAD := 7.0        # the card's frame to the stone: just inside the brass rim
+## (27.11) the card frame's outer corner: window_frame.png, ~70 px of its picture at 3.6 px a point (effects drawn
+## on the brass follow it — at 12 they stood out past the corners)
+const CARD_R := 19.5
 const INFO_R := 22.0         # the info panel's top corners
 const TITLE_H := 64.0        # the name in the corner covers this much of the stone's frame
 const CHIPS_MAX := 5

@@ -9,7 +9,8 @@ render_mode blend_add;
 
 uniform vec2 card = vec2(360.0, 640.0);
 uniform float frame_in = 7.0;          // the card's brass rim: this wide
-uniform float frame_r = 12.0;          // its corners' radius (outside)
+uniform float frame_r = 19.5;          // its corners' radius (outside: the frame picture's own, 27.11)
+uniform float win_r = 15.0;
 // the ribbon (Reveal._info_rim): its middle line across the top, the two corners' centres and radii (ellipses), the
 // sides' x down the card's rim, how far down they run; its width
 uniform float rib_y = 400.0;
@@ -22,6 +23,13 @@ uniform float rib_end = 470.0;
 uniform float rib_w = 5.6;
 uniform vec2 tilt = vec2(0.0);         // the phone's tilt (or the drift), -1..1 each way
 
+// (27.11) the stone's window inside the frame: inset frame_in, its corners win_r — the brass is what lies inside the
+// card's outline (frame_r: the frame picture's own corner, ~19.5 pt — at 12 the effects stood out past the corners and
+// missed the brass plates there) and outside this
+float sd_win(vec2 p, vec2 card_sz, float inset, float r) {
+	vec2 q = abs(p - card_sz * 0.5) - (card_sz * 0.5 - inset) + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
 vec3 spectrum(float x) {
 	x = fract(x);
 	vec3 a = vec3(0.1, 1.0, 0.45), b = vec3(0.2, 0.85, 1.0), c = vec3(0.6, 0.3, 1.0), d = vec3(1.0, 0.35, 0.65);
@@ -49,7 +57,7 @@ void fragment() {
 	float d = (p.x / card.x * 0.7 + p.y / card.y * 0.55) + tilt.x * 0.6 + tilt.y * 0.45;
 	// the card's rim: inside the rounded outline, as wide as the brass
 	float sd = -sd_round_box(p - card * 0.5, card * 0.5, frame_r);
-	float card_m = smoothstep(0.6, 1.6, sd) * smoothstep(frame_in + 0.3, frame_in - 1.0, sd);
+	float card_m = smoothstep(0.6, 1.6, sd) * smoothstep(-0.7, 0.6, sd_win(p, card, frame_in, win_r));
 	// the ribbon: its distance to the middle line, part by part
 	float rd = 1e4;
 	if (p.x >= rib_cl.x && p.x <= rib_cr.x) rd = abs(p.y - rib_y);

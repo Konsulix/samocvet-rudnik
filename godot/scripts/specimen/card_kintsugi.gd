@@ -19,7 +19,7 @@ const EMBLEM := Vector2(0.5, 0.27)   # the emblem on the card's back (assets/ui/
 ## what breaks: the card's lower block - the info panel and the card's frame round it, from the panel's top down (the
 ## screen behind shows through) - but the brass ribbon over the panel stays, live (24.11); no gold on the brass
 const TOP_R := 0.0             # the block's top corners: square (it starts on the card's straight sides)
-const CORNER := 14.0           # the card's rounded corners below
+const CORNER := Reveal.CARD_R  # the card's rounded corners below (27.11: the frame's own, was 14)
 const SEAM_W := 3.3            # a seam, points across (24.11: thinner, as the stone's own seams)
 const HP := 40.0               # room round the card for its rarity glow, turned with it
 ## (25.11) room round the turning picture on the screen, of its size: its near side grows in perspective past the

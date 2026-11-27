@@ -8,7 +8,8 @@ render_mode blend_add;
 
 uniform vec2 card = vec2(360.0, 640.0);
 uniform float frame_in = 7.0;         // the card's brass frame: this far in from its edge
-uniform float frame_r = 12.0;         // its corners' radius
+uniform float frame_r = 19.5;
+uniform float win_r = 15.0;         // its corners' radius
 uniform float rim_top = 400.0;        // the ribbon over the info panel
 uniform float rim_bot = 406.0;
 uniform float rim_l = 30.0;
@@ -27,6 +28,13 @@ uniform float hist[48];
 uniform float hoff = 0.0;
 uniform float flow = 0.0;             // how far the beats have driven the light on (it grows with every beat)
 
+// (27.11) the stone's window inside the frame: inset frame_in, its corners win_r — the brass is what lies inside the
+// card's outline (frame_r: the frame picture's own corner, ~19.5 pt — at 12 the effects stood out past the corners and
+// missed the brass plates there) and outside this
+float sd_win(vec2 p, vec2 card_sz, float inset, float r) {
+	vec2 q = abs(p - card_sz * 0.5) - (card_sz * 0.5 - inset) + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
@@ -51,7 +59,7 @@ void fragment() {
 	vec2 p = UV * card;
 	vec2 cq = abs(p - card * 0.5) - card * 0.5 + frame_r;
 	float e = -(length(max(cq, 0.0)) + min(max(cq.x, cq.y), 0.0) - frame_r);
-	float brass = smoothstep(1.0, 2.0, e) * smoothstep(frame_in + 0.3, frame_in - 0.9, e);
+	float brass = smoothstep(1.0, 2.0, e) * smoothstep(-0.9, 0.3, sd_win(p, card, frame_in, win_r));
 	float ribbon = (1.0 - smoothstep(0.0, (rim_bot - rim_top) * 0.5 + 1.0, abs(p.y - (rim_top + rim_bot) * 0.5)))
 		* step(rim_l - 24.0, p.x) * step(p.x, rim_r + 24.0);
 	float metal = max(brass, ribbon);
@@ -66,7 +74,7 @@ void fragment() {
 	if (part == 1) {
 		// the slate: a few main vessels running down from the ribbon, bending, a fine net between them; fainter than
 		// the brass's, and fading toward the panel's foot — the words over them stay easy to read
-		float inside = step(rim_bot, p.y) * smoothstep(0.0, 3.0, e - frame_in);
+		float inside = step(rim_bot, p.y) * smoothstep(0.0, 3.0, -sd_win(p, card, frame_in, win_r));
 		if (inside > 0.0) {
 			float down = p.y - rim_bot;
 			vec2 q = vec2(p.x * 0.028 + fbm(vec2(p.y * 0.012, 3.0)) * 1.6, p.y * 0.006);
