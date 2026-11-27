@@ -323,6 +323,8 @@ func _set_skin(w: float) -> void:
 	_skin.set_shader_parameter("wave", lerpf(-0.1, 1.1, w))
 
 ## the panel's and the brass's layers (over the slate, under the words; over the brass)
+## the card frame's outer corner (window_frame.png: ~70 px of its picture at 3.6 px a point)
+const FRAME_R := 19.5
 func _build_ui() -> void:
 	var sh := preload("res://shaders/card_cham_tint.gdshader")
 	_pan_hold = Control.new()
@@ -354,6 +356,7 @@ func _build_ui() -> void:
 	fm.shader = sh
 	fm.set_shader_parameter("mode", 1)
 	fm.set_shader_parameter("k", 0.6)
+	fm.set_shader_parameter("frame_r", FRAME_R)
 	_frame.material = fm
 	# (25.11: a dark strip over the panel's top) the screen this layer reads was copied when the panel's layer read it —
 	# before the ribbon and the words were drawn: on the ribbon it drew the slate under it. A fresh copy first

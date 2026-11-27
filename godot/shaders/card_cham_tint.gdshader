@@ -15,6 +15,7 @@ uniform float k = 0.5;
 // mode 1: the brass (as card_aurora_foil.gdshader's)
 uniform float frame_in = 7.0;
 uniform float frame_r = 12.0;
+uniform float win_r = 15.0;      // the stone's window's corners, inside the frame (Reveal: 15)
 uniform float rib_y = 400.0;
 uniform vec2 rib_cl = vec2(30.0, 420.0);
 uniform vec2 rib_cr = vec2(330.0, 420.0);
@@ -38,7 +39,12 @@ void fragment() {
 	float m = 1.0;
 	if (mode == 1) {
 		float sd = -sd_round_box(p - rsize * 0.5, rsize * 0.5, frame_r);
-		float card_m = smoothstep(0.6, 1.6, sd) * smoothstep(frame_in + 0.3, frame_in - 1.0, sd);
+		// (27.11, «the effect along the frame is rounded wrong»: the frame's outer corner is rounded ~19.5 pt, not 12 —
+		// the tint stood out past the corner; and its corner plates of brass, deeper than the band, stayed brass) the
+		// frame is what lies inside its outer outline and outside the stone's window (inset frame_in, its corners win_r):
+		// a band along the sides, thicker round each corner, over the plates
+		float sd_win = sd_round_box(p - rsize * 0.5, rsize * 0.5 - frame_in, win_r);
+		float card_m = smoothstep(0.6, 1.6, sd) * smoothstep(-0.7, 0.6, sd_win);
 		float rd = 1e4;
 		if (p.x >= rib_cl.x && p.x <= rib_cr.x) rd = abs(p.y - rib_y);
 		if (p.y >= rib_cl.y && p.y <= rib_end) rd = min(rd, min(abs(p.x - rib_xl), abs(p.x - rib_xr)));
