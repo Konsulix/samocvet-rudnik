@@ -114,9 +114,12 @@ func _ready() -> void:
 	forge_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# (20.11) the stones come in from under the frame: they are clipped at the top of the first row, not at the frame's
 	# outer edge (they slid in over its top bar). Left, right and bottom as wide as the board
+	# (27.11) the clip is the board's own shape (_draw_clip): a column under a hole or a notch gets its new stones
+	# from the top of its first cell, not from the top of the whole board (they fell through the notch in view)
 	gem_clip = Control.new()
-	gem_clip.clip_contents = true
+	gem_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	gem_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gem_clip.draw.connect(_draw_clip)
 	add_child(gem_clip)
 	gems = Node2D.new()
 	gems.light_mask = 0
@@ -174,9 +177,30 @@ func layout(avail: Vector2, rows: int, cols: int) -> void:
 
 func _fit_clip() -> void:
 	if gem_clip == null: return
-	gem_clip.position = Vector2(0, PAD)
-	gem_clip.size = Vector2(size.x, maxf(0.0, size.y - PAD))
-	gems.position = Vector2(0, -PAD)
+	gem_clip.position = Vector2.ZERO
+	gem_clip.size = size
+	gems.position = Vector2.ZERO
+	gem_clip.queue_redraw()
+
+## the stones' mask: every cell of the board, widened by the frame's room at the board's outer left, right and bottom
+## edges, and a little sideways and downward into holes (a landing or popping stone is not cut flat). Never upward
+## into a hole or past the top row: that is where new stones come from
+func _draw_clip() -> void:
+	if model == null:
+		gem_clip.draw_rect(Rect2(0, PAD, size.x, maxf(0.0, size.y - PAD)), Color.WHITE)
+		return
+	var soft := TS * 0.15
+	for r in R:
+		for c in C:
+			if not model.playable(r, c): continue
+			var x0 := PAD + c * TS
+			var y0 := PAD + r * TS
+			var x1 := x0 + TS
+			var y1 := y0 + TS
+			x0 -= PAD if c == 0 else (soft if not model.playable(r, c - 1) else 0.0)
+			x1 += PAD if c == C - 1 else (soft if not model.playable(r, c + 1) else 0.0)
+			y1 += PAD if r == R - 1 else (soft if not model.playable(r + 1, c) else 0.0)
+			gem_clip.draw_rect(Rect2(x0, y0, x1 - x0, y1 - y0), Color.WHITE)
 
 func cell_center(r: float, c: float) -> Vector2:
 	return Vector2(PAD + (c + 0.5) * TS, PAD + (r + 0.5) * TS)
@@ -188,6 +212,7 @@ func cell_at(p: Vector2) -> Vector2i:
 
 func rebuild(m: BoardModel) -> void:
 	model = m
+	if gem_clip: gem_clip.queue_redraw()
 	_eye_tex = {}
 	_whirl_tex = null
 	if _whirl:
