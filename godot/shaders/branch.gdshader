@@ -286,13 +286,29 @@ void fragment() {
 		float gl = COLOR.b + (vn(vec3(p * 30.0)) - 0.5) * 0.5;
 		if (gl > 0.5) discard;
 		// sand crust: grains of several sizes, a few dark ones
-		vec3 g1 = vec3(vn(p * 700.0), vn(p * 260.0), vn(p * 90.0));
-		float grit = g1.x * 0.45 + g1.y * 0.35 + g1.z * 0.2;
+		// (27.11, «the sand shimmers, as the rocks once did»: grains and specks finer than a pixel changed from frame to
+		// frame as it turned) each finer than ~2.5 pixels fades to its middle
+		float px = length(fwidth(p));
+		float a700 = 1.0 - smoothstep(0.2, 0.45, px * 700.0);
+		float a260 = 1.0 - smoothstep(0.2, 0.45, px * 260.0);
+		float a140 = 1.0 - smoothstep(0.2, 0.45, px * 140.0);
+		vec3 g1 = vec3(mix(0.5, vn(p * 700.0), a700), mix(0.5, vn(p * 260.0), a260), vn(p * 90.0));
+		// (a grain that stays above a pixel at the card's size: the sand keeps its tooth)
+		float g140 = mix(0.5, vn(p * 140.0), a140);
+		float grit = g1.x * 0.3 + g1.y * 0.25 + g140 * 0.3 + g1.z * 0.15;
 		// real sand, scanned, wrapped round the tube
 		vec2 suv = vec2(u * 0.35, a * 0.9 + rid * 0.1);
 		vec3 sc = texture(sand_tex, suv).rgb;
 		grit = mix(grit, clamp(lum3(sc) / max(lum3(textureLod(sand_tex, suv, 5.0).rgb), 0.03), 0.3, 1.8) * 0.55, scan_k);
-		float dark = step(0.955, h3(floor(p * 420.0) + rid)) + step(0.985, h3(floor(p * 180.0) + rid)) * 0.7;
+		// the dark specks: soft dots in their cells, not whole hard cells; too small to see — a faint grey instead
+		vec3 q4 = p * 95.0;
+		vec3 q1 = p * 45.0;
+		float s4 = step(0.86, h3(floor(q4) + rid)) * (1.0 - smoothstep(0.12, 0.3, length(fract(q4) - 0.5 - (vec3(h3(floor(q4) + 3.0), h3(floor(q4) + 5.0), h3(floor(q4) + 7.0)) - 0.5) * 0.35)));
+		float s1 = step(0.95, h3(floor(q1) + rid)) * (1.0 - smoothstep(0.1, 0.28, length(fract(q1) - 0.5 - (vec3(h3(floor(q1) + 3.0), h3(floor(q1) + 5.0), h3(floor(q1) + 7.0)) - 0.5) * 0.35))) * 0.7;
+		// (bigger than they were — 420 and 180 a unit, under a pixel at the card's size: they were the shimmer)
+		float a420 = 1.0 - smoothstep(0.25, 0.5, px * 95.0);
+		float a180 = 1.0 - smoothstep(0.25, 0.5, px * 45.0);
+		float dark = mix(0.14 * 0.3, s4, a420) + mix(0.05 * 0.3, s1, a180);
 		dark = min(dark, 1.0);
 		c = lin(c_light) * (0.7 + 0.45 * grit);
 		c = mix(c, lin(c_bark) * 0.4, dark * 0.85);
