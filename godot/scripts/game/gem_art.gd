@@ -287,9 +287,8 @@ static func goal_icon(ci: CanvasItem, k: String, colour: int, S: float, glow := 
 	match k:
 		"find":
 			if BoardSprites.zone_style != "classic" and BoardSprites.gem_style != "":
-				# the sealed block as it lies on the board, glowing in its rarity's colour
-				# the glow is a texture too: on iPhone a texture drawn right after polygons in one item came out white
-				ci.draw_texture_rect(glow_tex(), Rect2(Vector2(S, S) * 0.5 - Vector2(S, S) * 0.6, Vector2(S, S) * 1.2), false, Color(glow, 1.0))
+				# the sealed block as it lies on the board (27.11: no glow behind it — in its rarity's colour it told what was
+				# inside, and whether it was worth keeping whole; the player finds out when it is out)
 				ci.draw_texture_rect(BoardSprites.zone_icon("find_" + BoardSprites.find_shape), Rect2(Vector2(S, S) * 0.025, Vector2(S, S) * 0.95), false)
 			else:
 				find_icon(ci, S, glow)

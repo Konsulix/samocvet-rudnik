@@ -543,7 +543,7 @@ func _render_hud() -> void:
 		box.add_theme_constant_override("separation", -2)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var glow := Data.rarity_color(model.find.stone.tier) if g.k == "find" else Color("#c8b0ff")
+		var glow := Color("#c8b0ff")   # (27.11: not the find's rarity — it is told when the find is out)
 		var k: String = g.k
 		var colour: int = rock_mix() if k == "rock" else g.t
 		var isz := 32 if model.goals.size() <= 3 else 28
@@ -1247,7 +1247,7 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 		"goal":
 			_flights += 1
 			var gi: int = e.gi
-			var glow := Data.rarity_color(model.find.stone.tier) if e.k == "find" else Color("#c8b0ff")
+			var glow := Color("#c8b0ff")
 			fx.fly_icon(e.r, e.c, _goal_target(gi), e.k, e.color, glow, func():
 				_flights -= 1
 				var gb: Dictionary = goal_boxes[gi]
