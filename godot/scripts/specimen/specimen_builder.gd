@@ -974,6 +974,9 @@ func _specimen(o: Dictionary) -> Node3D:
 			# (no crust on the grains: its islands showed as rusty blobs on the nest)
 			var nd: Dictionary = cmat_spec.call()
 			nd.erase("dirt")
+			# (27.11: the grains' own material never took the legend's glass — an olivine with opal fire, a night
+			# sky, a chameleon showed nothing of it in the stone)
+			nd.merge(SpecLegend.shader_params(gene.fx, gene.fx_v), true)
 			var nm := SpecMat.make(nd)
 			main = U.mesh(nod, nm, root)
 			main.set_meta("col", true)
