@@ -106,7 +106,7 @@ const BEAST_NOT := ["needle", "ember", "japan_quartz", "millerite"]   # (the leg
 static func beast_from(area: int) -> int:
 	return int(Data.depths(area).size() * BEAST_FROM)
 const BEAST_SKIN := [["bone", 6.0], ["lapis", 1.0], ["feathers", 0.9], ["sugar", 1.2], ["rhodo", 0.9], ["gilt", 1.0], ["nacre", 1.0],
-	["kintsugi", 0.7], ["agate", 0.6], ["opal", 0.4], ["gold", 0.35], ["silver", 0.2], ["copper", 0.15]]
+	["agate", 0.6], ["opal", 0.4], ["gold", 0.35], ["silver", 0.2], ["copper", 0.15]]
 const SKULL_AREAS := {6: 0.36}   # (of the finds that can be one: about every fourth find in all)
 const SKULL_SP := ["vivianite", "apatite", "morion", "pyrope", "venom"]   # (prisms and garnets grow a crown; not the needle)
 const SKULL_SKINS := ["bone", "pyrite", "agate", "nacre", "gilt", "geode", "kintsugi", "opal", "glass", "gold", "silver", "copper"]
@@ -124,12 +124,12 @@ const SKULL_COL := {bone = Color("#cfc2a4"), nacre = Color("#9fb6c9"), gilt = Co
 const SKULL_AT := [
 	[["bone", 1.0]], [["bone", 1.0]],
 	[["bone", 70.0], ["pyrite", 8.0], ["agate", 6.0], ["nacre", 10.0], ["gilt", 6.0]],
-	[["bone", 65.0], ["pyrite", 6.0], ["agate", 8.0], ["nacre", 12.0], ["gilt", 8.0], ["kintsugi", 4.0]],
-	[["bone", 62.0], ["pyrite", 6.0], ["agate", 8.0], ["nacre", 12.0], ["gilt", 8.0], ["kintsugi", 4.0], ["geode", 3.0]],
-	[["bone", 55.0], ["nacre", 10.0], ["gilt", 6.0], ["kintsugi", 4.0], ["glass", 15.0], ["geode", 6.0], ["agate", 4.0]],
-	[["bone", 55.0], ["nacre", 12.0], ["gilt", 10.0], ["kintsugi", 7.0], ["geode", 8.0], ["opal", 4.0]],
-	[["bone", 50.0], ["nacre", 10.0], ["gilt", 15.0], ["kintsugi", 8.0], ["gold", 8.0], ["silver", 5.0], ["copper", 4.0]],
-	[["bone", 55.0], ["nacre", 12.0], ["gilt", 8.0], ["kintsugi", 8.0], ["glass", 7.0], ["opal", 6.0], ["geode", 4.0]]]
+	[["bone", 65.0], ["pyrite", 6.0], ["agate", 8.0], ["nacre", 12.0], ["gilt", 8.0]],
+	[["bone", 62.0], ["pyrite", 6.0], ["agate", 8.0], ["nacre", 12.0], ["gilt", 8.0], ["geode", 3.0]],
+	[["bone", 55.0], ["nacre", 10.0], ["gilt", 6.0], ["glass", 15.0], ["geode", 6.0], ["agate", 4.0]],
+	[["bone", 55.0], ["nacre", 12.0], ["gilt", 10.0], ["geode", 8.0], ["opal", 4.0]],
+	[["bone", 50.0], ["nacre", 10.0], ["gilt", 15.0], ["gold", 8.0], ["silver", 5.0], ["copper", 4.0]],
+	[["bone", 55.0], ["nacre", 12.0], ["gilt", 8.0], ["glass", 7.0], ["opal", 6.0], ["geode", 4.0]]]
 
 ## the very first find in a mine with skulls is one picked by eye (the seed and genes as `spec_gallery -- area=6
 ## sp=pyrope form=skull base=700 skin=bone moss=cap tree_kind=blossom stream=1 wine=1` draws its second): a dark skull,
@@ -328,6 +328,10 @@ static func roll(seed_id: int, area: int, luck: float, dl: int = 0, sure_legend 
 		go.skin = skull
 		if beast != "": go.beast = beast
 	var gene := SpecGenome.of(go)
+	# (27.11) a kintsugi skull is only ever the kintsugi legend (SpecSkull.genes): the skull takes the mosaic
+	if skull != "" and String(gene.fx) == "kintsugi":
+		skull = "kintsugi"
+		go.skin = skull
 	# what this body cannot show is not rolled at all (a twin on a skull, rainbow film on metal); a fossil keeps its
 	# traits (they make its own genes: rainbow film is its ammolite) — they are only not priced twice
 	if kind != "fossil" and (gene.lost as Array).size():

@@ -133,6 +133,7 @@ func _ready() -> void:
 		for s in d.coll:
 			note_find(s, int(s.get("area", 0)), int(s.get("dl", 0)))
 	_mend_beasts()
+	_kintsugi_skulls()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
 	if not d.get("leg_v", false):
 		Stones.reprice_legends(-1, reached())
@@ -142,6 +143,23 @@ func _ready() -> void:
 		d.leg_any = (d.coll as Array).any(func(s: Dictionary) -> bool: return bool(s.get("legend", false))) 			or (d.atlas as Dictionary).values().any(func(e: Dictionary) -> bool: return bool((e.get("best", {}) as Dictionary).get("legend", false)))
 	# the atlas' records by what the kept stones are worth now (mend_best)
 	for aid: String in (d.atlas as Dictionary).keys(): mend_best(aid)
+
+## (27.11) the kintsugi skull is the kintsugi legend now (SpecSkull.genes): one found before, as a plain coat, becomes
+## legendary — its effect pinned, its tier and price as a legendary's. Once
+func _kintsugi_skulls() -> void:
+	if d.get("kin_skull", false): return
+	d.kin_skull = true
+	var n := 0
+	for s: Dictionary in d.coll:
+		if String(s.get("form", "")) != "skull" or String(s.get("skin", "")) != "kintsugi" or bool(s.get("legend", false)): continue
+		s.legend = true
+		s.fx = "kintsugi"
+		s.tier = Stones.tier_of(String(s.sid), int(s.get("gi", 0)), true)
+		s.value = Stones.price(s, int(s.get("area", 0)), int(s.get("dl", 0)))
+		n += 1
+	if n:
+		print("save: ", n, " kintsugi skull(s) made legendary")
+		persist()
 
 ## (18.11) before the fix a beast's skull lost its genes on the way: the atlas kept it as a man's skull (no `beast`), and
 ## Keep put it into the inventory as a plain crystal (no `form` either) — its page then read "sold". The page's own name

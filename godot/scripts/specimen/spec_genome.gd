@@ -293,10 +293,11 @@ static func of(o: Dictionary) -> Dictionary:
 	# a skull's own living things (SpecSkullFx): Yaga's fire in the eyes, a candle burning on the crown, eyes that
 	# follow you, cracks healing with light, a cloud of butterflies, a swarm of fireflies
 	# (25.11: and the chameleon — its skeleton on its twig in the card's corner, CardChameleon)
-	if form == "skull": fpool = ["yaga", "yaga", "candle", "watching", "deathless", "flutter", "fireflies", "chameleon"]
+	# (27.11: and kintsugi — the skull its gold-seamed mosaic, the card cracking and mended)
+	if form == "skull": fpool = ["yaga", "yaga", "candle", "watching", "deathless", "flutter", "fireflies", "chameleon", "kintsugi"]
 	# an animal's skull: its own kind's legends (SpecBeastFx), and a swarm of fireflies
 	if form == "skull" and String(o.get("beast", "")) != "":
-		fpool = SpecBeastFx.pool(String(o.beast)) + ["fireflies", "chameleon"]
+		fpool = SpecBeastFx.pool(String(o.beast)) + ["fireflies", "chameleon", "kintsugi"]
 	if o.get("legend", false):
 		fx = fpool[int(rng.next() * fpool.size())]
 	# an effect given from outside (the admin's finds, tests) is kept when the body can show it — a glass effect on a
@@ -346,6 +347,10 @@ static func of(o: Dictionary) -> Dictionary:
 			if o.has(k): sk_o[k] = o[k]
 		sk_o.fx = fx
 		var skg := SpecSkull.genes(seed_v, sk_o)
+		# (27.11) a coat known only with the legend (kintsugi): nothing of the shared layer on it either
+		if String(skg.skin) in ["gold", "silver", "copper", "kintsugi", "glass", "lapis", "feathers"]:
+			acc = acc.filter(func(a: String) -> bool: return not a in ["lichen", "fronds", "flowers", "inkspots", "clouds", "mushrooms"])
+			shroom = -1
 		acc.append_array(SpecSkull.accents(skg))
 		fly_kinds = skg.fly_kinds
 	var anomaly := "anomaly" in tr and not "anomaly" in SpecLooks.never(sid)   # (not on native metal: 20.11)

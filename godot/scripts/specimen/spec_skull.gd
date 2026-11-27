@@ -574,7 +574,7 @@ static func genes(seed_v: int, o: Dictionary) -> Dictionary:
 		fly_seed = int(r.next() * 100000),
 		# what the skull is made of / dressed in: bone, gold leaf over part, cast in molten gold, a kintsugi mosaic of
 		# stones on gold seams, turned to mother-of-pearl, or the whole skull in clear glass with flowers inside
-		skin = o.get("skin", Stones.pick_w([["bone", 6.0], ["nacre", 1.4], ["gilt", 1.0], ["gold", 0.35], ["silver", 0.21], ["copper", 0.14], ["kintsugi", 0.7], ["glass", 0.5]], r)),
+		skin = o.get("skin", Stones.pick_w([["bone", 6.0], ["nacre", 1.4], ["gilt", 1.0], ["gold", 0.35], ["silver", 0.21], ["copper", 0.14], ["kintsugi", 0.0], ["glass", 0.5]], r)),
 		skin_k = r.next(),
 		skin_seed = int(r.next() * 100000),
 		gilt_dir = [(r.next() - 0.5) * 2.0, r.next() - 0.3, r.next()],
@@ -601,6 +601,9 @@ static func genes(seed_v: int, o: Dictionary) -> Dictionary:
 	# (a pile of skulls: built, but not rolled — set aside 7.11; the admin or tests can still pin it)
 	g.pile = int(o.get("pile", 0))
 	g.fx = String(o.get("fx", ""))
+	# (27.11, «a kintsugi skull, yet not legendary — odd?») the kintsugi mosaic is no plain coat any more: it is the
+	# kintsugi legend on a skull — the skull its gold-seamed shards, the card cracking and mended (CardKintsugi)
+	if g.fx == "kintsugi": g.skin = "kintsugi"
 	if g.show == "rock": g.pile = 0
 	# what fills the eyes: a fire, watching eyes or fireflies need them open; obols lie over them
 	# a cloud of butterflies: many, all resting to begin with (SpecSkullFx.Flock sends them up together)
@@ -1055,6 +1058,8 @@ static func accents(sk: Dictionary) -> Array:
 	var out := []
 	match String(sk.skin):
 		"gilt", "gold", "silver", "copper", "kintsugi", "glass", "nacre", "agate", "opal", "pyrite", "geode", "lapis", "feathers", "sugar", "rhodo": out.append("sk_" + String(sk.skin))
+	# (27.11: the kintsugi coat is the kintsugi legend's — one badge, the legend's, not two "kintsugi" side by side)
+	if String(sk.get("fx", "")) == "kintsugi": out.erase("sk_kintsugi")
 	if sk.get("coins", false): out.append("sk_coins")
 	if sk.get("diadem", false): out.append("sk_diadem")
 	if sk.get("lantern", false): out.append("sk_lantern")
