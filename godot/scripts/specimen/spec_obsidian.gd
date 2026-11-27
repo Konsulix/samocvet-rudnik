@@ -206,7 +206,11 @@ static func _tears(b: RefCounted, rng: Rng32, gs: float) -> MeshInstance3D:
 		if rn[i].y > 0.15 and rg.v[i].y > -0.1 * gs:
 			cand.append(i)
 	# the old skin dull and pitted, the broken scoops mirror-black
-	var skin_m := SpecMat.make({col = Color(1, 1, 1), rough = 0.5, coat = 0.15, coat_r = 0.3, env = 0.7, grain = 0.9})
+	# (27.11, "soapy": glossy with a big ripple of normal noise, close up the skin read as hammered wet plastic — now a
+	# dull weathered crust with a rock's scan in it, fine pits over it, only a faint sheen)
+	var skin_m := SpecMat.make({col = Color(1, 1, 1), rough = 0.85, ao = 1.0, micro = 0.8,
+		dirt = {h = 99.0, a = 0.3, col = Color(0.012, 0.011, 0.011), fr = 0.0, scan = RockKit.SCAN_OF["basalt"]}})
+	skin_m.set_shader_parameter("ir_k", 0.0)
 	var glass_m := SpecMat.make({col = Color(1, 1, 1), rough = 0.03, coat = 0.4, coat_r = 0.01, env = 1.1})
 	var first: Node3D = null
 	# (the find's main piece is the lantern's skin: its box is where nothing of the rock's life may grow)
