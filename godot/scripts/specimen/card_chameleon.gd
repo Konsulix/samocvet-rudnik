@@ -375,7 +375,6 @@ func _colour(dt: float) -> void:
 		_from = _pal
 		_pal = (_pal + 1 + randi() % (PALS.size() - 1)) % PALS.size()
 		_hold_for = randf_range(HOLD[0], HOLD[1])
-		Sfx.play("cham_shift")
 	_set_skin(clampf(_t / T_BODY, 0.0, 1.0))
 	var a: Color = (PALS[_from] as Array)[0]
 	var b: Color = (PALS[_pal] as Array)[0]
@@ -589,7 +588,8 @@ func _build_hunt() -> void:
 		_prey_mat.set_shader_parameter("glow", 2.8)
 		_prey_mat.set_shader_parameter("cap_from", -10.0)
 		_prey_mat.set_shader_parameter("gain", 0.35)
-	# the whirr of its wings: a loop, loud as it flies, quiet as it hangs
+	# the whirr of its wings: a loop, loud as it flies, quiet as it hangs (27.11: a big fly's flight, BigSoundBank CC0,
+	# lowered — a dragonfly's wings beat slower and deeper)
 	_wing_snd = AudioStreamPlayer.new()
 	var ws := load("res://assets/audio/sfx/cham_wings.ogg") as AudioStreamOggVorbis
 	if ws:
@@ -597,7 +597,7 @@ func _build_hunt() -> void:
 		ws.loop = true
 	_wing_snd.stream = ws
 	_wing_snd.volume_db = -80.0
-	_wing_snd.pitch_scale = 0.8 if skel else 1.0
+	_wing_snd.pitch_scale = 0.62 if skel else 0.78
 	add_child(_wing_snd)
 	_tmesh = ImmediateMesh.new()
 	_tongue = MeshInstance3D.new()

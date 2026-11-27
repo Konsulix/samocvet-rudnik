@@ -135,3 +135,8 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 
 ## amb/wolf (27.11, the wolf's moon: CardMoon)
 - `howl_0..1`, `far_0..1` — [Wolf howls.ogg](https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg), U.S. Fish and Wildlife Service (public domain, PD-USGov-FWS). Cut at 7.7–12.9 s and 20.2–26.0 s (one wolf), 0–3.5 s and 13.6–19.4 s (several together; for the pack far off: low-passed and echoed).
+
+## sfx/cham_* (27.11, the chameleon: CardChameleon) — BigSoundBank, CC0
+- `cham_wings` — [Fly and Glass](https://bigsoundbank.com/fly-and-glass-s0759.html), a big fly's steady flight at 10.3–16.9 s, looped (crossfaded), played lower.
+- `cham_tongue` — the sharpest of [Tongue clicks](https://bigsoundbank.com/tongue-clicks-s1038.html), with the start of [Licking #1](https://bigsoundbank.com/licking-1-s0238.html) after it.
+- `cham_catch` — [Licking #2](https://bigsoundbank.com/licking-2-s0239.html), its wet start.

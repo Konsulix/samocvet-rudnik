@@ -91,9 +91,11 @@ const SAMPLES := {
 	sea_roar = {f = ["roar_04", "roar_05", "roar_06"], db = -10.0, pitch = 0.42},
 	# (26.11) the chameleon (CardChameleon): its tongue's wet slap, the catch, a soft chime as its colour turns (the wings'
 	# whirr is its own looped player there)
-	cham_tongue = {f = ["amb/sea/squelch"], db = -9.0, pitch = 2.3},
-	cham_catch = {f = ["amb/sea/squelch"], db = -13.0, pitch = 1.5},
-	cham_shift = {f = ["magical_1", "magical_5"], db = -19.0, pitch = 1.45},
+	# (27.11, «all its sounds are awful»: a sea squelch pitched up, a chime) recordings, BigSoundBank CC0 (CREDITS):
+	# the tongue a sharp click of a tongue and a wet lick after it; the catch a wet lick. The colour's change: no sound
+	# (a chameleon's is silent — the chime read as a game's, not the animal's)
+	cham_tongue = {f = ["cham_tongue"], db = -8.0},
+	cham_catch = {f = ["cham_catch"], db = -12.0},
 	# the wolf's moon (CardMoon): a real wolf's howl (27.11, «the sounds came out very bad» — they were a dog's, lowered):
 	# US Fish and Wildlife Service, public domain (amb/wolf, CREDITS); the pack far off — where several howl together,
 	# dulled and echoing
