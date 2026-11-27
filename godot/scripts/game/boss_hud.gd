@@ -247,9 +247,10 @@ func _draw_bubble() -> void:
 	var cc := Vector2(r.end.x - 25, cy)
 	bubble.draw_circle(cc, 17, METAL, true, -1.0, true)
 	bubble.draw_circle(cc, 15, Color8(16, 14, 12), true, -1.0, true)
-	var n := str(int(intent.left))
+	# (a boss fought again at tier III does not say when: -1, a "?")
+	var n := str(int(intent.left)) if int(intent.left) >= 0 else "?"
 	var nw := UI.display.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	bubble.draw_string(UI.display, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#ff7a5a") if int(intent.left) <= 1 else INK)
+	bubble.draw_string(UI.display, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#ff7a5a") if int(intent.left) >= 0 and int(intent.left) <= 1 else INK)
 
 ## the action's sign: the board's own pieces where it has them
 func _draw_act(act: String, c: Vector2) -> void:

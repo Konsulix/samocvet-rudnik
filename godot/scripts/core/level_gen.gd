@@ -191,7 +191,11 @@ static func new_kind(dl: int, area := 0) -> String:
 ## the level waiting at a depth of the current mine; one below the last depth: the boss's fight
 static func current(dl: int) -> Dictionary:
 	if dl >= Data.depths(Save.area()).size():
-		return boss_fight(Save.area())
+		# (test key `boss_tier=2|3`: a replay's tier, LevelBoss.tier_of — fewer warnings)
+		var bt := 1
+		for ar in OS.get_cmdline_user_args():
+			if ar.begins_with("boss_tier="): bt = int(ar.get_slice("=", 1))
+		return boss_fight(Save.area(), bt)
 	var dw: Array = Save.d.dwins
 	var wins: int = int(dw[dl]) if dl < dw.size() else 0
 	var beat := beat_of(int(Save.d.level))

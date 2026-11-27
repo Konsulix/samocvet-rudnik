@@ -1183,7 +1183,8 @@ func _replay_boss(a: int) -> void:
 	Save.persist()
 	show_level(Save.d.level, [], Data.depths(a).size(), LevelGen.boss_fight(a, _replay_tier))
 	if _replay_tier > 1:
-		Ov.toast("%s %s: more health, fewer moves" % [Awards.TIER_N[_replay_tier], Data.AREAS[a].boss.n])
+		# (27.11: and he tells less of what is coming — II: no cells outlined, III: not even when)
+		Ov.toast("%s %s: more health, fewer moves, %s" % [Awards.TIER_N[_replay_tier], Data.AREAS[a].boss.n, "no warnings where he strikes" if _replay_tier == 2 else "no warnings where or when"])
 
 ## the prologue plays once, for a new game in the first mine (`prologue` shows it anyway; test runs go without it)
 func _prologue_due() -> bool:

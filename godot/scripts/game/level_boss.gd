@@ -211,6 +211,12 @@ static func start(lv: Level) -> void:
 	line(lv, "start")
 	show_intent(lv)
 
+## (27.11, by the player's wish: «showing his next blow makes it too easy») a boss fought again tells less: at tier II
+## no cells outlined (the hammer's shadow, the thunderbolt's columns, the lizards' marks), at III not even when
+## (the bubble says what is coming, its count a "?") — the first fight stays fair, the furious ones test who knows him
+static func tier_of(lv: Level) -> int:
+	return int((lv.model.boss.get("B", {}) as Dictionary).get("tier", 1))
+
 ## the next action and how many moves until it; its cells outlined on the last move before it
 static func show_intent(lv: Level) -> void:
 	var b: Dictionary = lv.model.boss
@@ -219,12 +225,14 @@ static func show_intent(lv: Level) -> void:
 	# the lizards' marks are taken the move before they come: the greens there are then
 	if it.act == "lizards" and left <= 1: it.cells = lv.model.lizard_marks()
 	var h := hud(lv)
-	if h: h.set_intent(String(it.act), left)
-	else: lv.hint_label.text = "%s · %s in %d %s" % [b.B.n, ACTS.get(it.act, it.act), left, "move" if left == 1 else "moves"]
-	lv.board.marks = it.cells if left <= 1 else []
-	lv.board.bolt_marks = lv.model.bolt_cells()
+	var tier := tier_of(lv)
+	if h: h.set_intent(String(it.act), left if tier < 3 else -1)
+	elif tier < 3: lv.hint_label.text = "%s · %s in %d %s" % [b.B.n, ACTS.get(it.act, it.act), left, "move" if left == 1 else "moves"]
+	else: lv.hint_label.text = "%s · %s soon" % [b.B.n, ACTS.get(it.act, it.act)]
+	lv.board.marks = it.cells if left <= 1 and tier < 2 else []
+	lv.board.bolt_marks = lv.model.bolt_cells() if tier < 2 else []
 	lv.board.hammer_over = Vector2(-1, -1)
-	if it.act == "hammer" and left <= 1 and not (it.cells as Array).is_empty():
+	if it.act == "hammer" and left <= 1 and tier < 2 and not (it.cells as Array).is_empty():
 		var mid := Vector2.ZERO
 		for p: Vector2i in it.cells: mid += Vector2(p)
 		lv.board.hammer_over = mid / (it.cells as Array).size()
@@ -499,7 +507,7 @@ static func _forge(lv: Level) -> void:
 	var res := m.forge_turn()
 	var b := lv.board
 	b.redraw_under()
-	b.bolt_marks = m.bolt_cells()
+	b.bolt_marks = m.bolt_cells() if tier_of(lv) < 2 else []
 	b.over.queue_redraw()
 	if not res.bolt.is_empty():
 		await _thunder(lv, res.bolt)
