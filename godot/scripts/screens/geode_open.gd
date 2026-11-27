@@ -61,6 +61,9 @@ static func meta() -> Dictionary:
 		if f: _meta = JSON.parse_string(f.get_as_text())
 	return _meta
 
+## how many openings are on the screen (Home: a window it opens by itself waits for them)
+static var live := 0
+
 static func run(list: Array, opts := {}) -> void:
 	if list.is_empty(): return
 	var g := GeodeOpen.new()
@@ -68,7 +71,9 @@ static func run(list: Array, opts := {}) -> void:
 	g.title = String(opts.get("title", ""))
 	g.short = bool(opts.get("short", false))
 	(Engine.get_main_loop() as SceneTree).root.add_child(g)
+	live += 1
 	await g.done
+	live = maxi(0, live - 1)
 
 ## one geode on the screen: where it is, how far it is cracked, its light; drawn in four layers (glow behind, the
 ## rind in its own shader, the dark gaps / the halves, light in front)
@@ -314,7 +319,7 @@ func _hit(g: Geode) -> void:
 	for i in 5 + g.tier * 3 + g.hits * 2:
 		var a := _rng.randf_range(-PI, 0.0)
 		_sparks.append({p = g.at + g.origin * R, v = Vector2(cos(a), sin(a)) * _rng.randf_range(90, 260), life = 0.0, max = _rng.randf_range(0.4, 0.9), col = _col(g)})
-	if g.hits == 1: _hint.text = ""
+	if g.hits >= 1: _hint.text = ""   # (27.11: one tap, `short`, jumps to the last — the hint stayed)
 	if g.hits >= HITS:
 		g.hold_t = _t
 		get_tree().create_timer(HOLD).timeout.connect(func(): _split(g))
@@ -339,13 +344,32 @@ func _split(g: Geode) -> void:
 	Ov.born_at = _orb(g)
 	var rv := Reveal.new()
 	rv.show_stone(g.s)
+	var mine := Ov.holder()
 	# the card shows two frames on (Ov._grow_from lays it out first): the light goes into it then, not before
 	get_tree().create_timer(0.04).timeout.connect(func():
 		g.orb_gone = true
 		var fl := create_tween()
 		fl.tween_property(_flash, "color", Color(g.col.lightened(0.4), 0.35 + g.tier * 0.06), 0.05)
 		fl.tween_property(_flash, "color", Color(g.col, 0.0), 0.45))
-	await rv.finished
+	# (27.11, the game locked here: a window opened over it — Ov.card closes the open card without a word — and the
+	# stone's card was gone, its `finished` never came) waited a frame at a time: if the card is gone without being
+	# finished, it is shown again once the other window has gone
+	var state := {done = false}
+	rv.finished.connect(func() -> void: state.done = true)
+	while not bool(state.done):
+		await get_tree().process_frame
+		if bool(state.done) or (Ov.is_open() and Ov.holder() == mine): continue
+		while Ov.is_open() and not bool(state.done): await get_tree().create_timer(0.2).timeout
+		# (the card's own window — a sale's question — ends the card itself, or brings it back: then nothing to do)
+		await get_tree().create_timer(0.3).timeout
+		if bool(state.done): break
+		if Ov.is_open():
+			mine = Ov.holder()
+			continue
+		rv = Reveal.new()
+		rv.show_stone(g.s)
+		mine = Ov.holder()
+		rv.finished.connect(func() -> void: state.done = true)
 	# that one is done: the halves go, the rest come back
 	_geo.erase(g)
 	for c: Control in [g.back, g.rind, g.body, g.front]: c.queue_free()

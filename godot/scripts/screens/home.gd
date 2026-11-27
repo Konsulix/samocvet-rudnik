@@ -919,6 +919,14 @@ func _profile() -> void:
 func _award_frame() -> void:
 	ProfileCard.award_frame(Save.area())
 
+## (27.11, the game locked: a geode of an award opened in the 3.2 s after a build, and the depth window, opening on
+## its own, closed the stone's card under it — the geode waited for that card for ever) a window the mine opens by
+## itself waits while another window or a geode's opening is on the screen
+func _open_next_when_free() -> void:
+	while is_inside_tree() and (Ov.is_open() or GeodeOpen.live > 0):
+		await get_tree().create_timer(0.3).timeout
+	if is_inside_tree() and is_visible_in_tree(): _open_next()
+
 func _open_next() -> void:
 	var a := ai()
 	var st := next_step()
@@ -1193,7 +1201,7 @@ func _build(tid: String, i: int) -> void:
 	_build_pop()
 	get_tree().create_timer(0.5).timeout.connect(func(): Ov.toast("Mine chest: " + chest_text(ch)))
 	if i < Data.depths(a).size() - 1:
-		get_tree().create_timer(3.2 if uses_view() else 0.9).timeout.connect(_open_next)   # the drawn mine plays the change first
+		get_tree().create_timer(3.2 if uses_view() else 0.9).timeout.connect(_open_next_when_free)   # the drawn mine plays the change first
 	var all := true
 	for x in A.tasks:
 		if not x[0] in Save.d.built[a]: all = false

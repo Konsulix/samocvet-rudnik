@@ -872,6 +872,16 @@ func _ready() -> void:
 		if args.has("crack"): GeodeOpen.run([st])
 		else: Reveal.new().show_stone(st)
 	if args.has("geodes"):   # geodes=N [tiers=0,2,4] [auto] [short]: the opening of N geodes (GeodeOpen), `auto` plays it through
+		# geo_clash=S: S s on, another window opens over it and closes 1.5 s later (27.11: the depth window, opening by
+		# itself, closed the stone's card under a geode — the game locked)
+		if args.has("geo_clash"):
+			get_tree().create_timer(float(args.geo_clash)).timeout.connect(func() -> void:
+				var v := Ov.card(300)
+				v.add_child(Ov.text("Another window"))
+				print("CLASH opened")
+				get_tree().create_timer(1.5).timeout.connect(func() -> void:
+					Ov.close()
+					print("CLASH closed")))
 		GeodeOpen.auto = args.has("auto")
 		var opts := {short = true, title = "Your find"} if args.has("short") else {}
 		var tiers := Array(String(args.get("tiers", "")).split(",", false))
