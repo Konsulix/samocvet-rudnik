@@ -681,6 +681,9 @@ func _specimen(o: Dictionary) -> Node3D:
 				bd = float(oq.get("bd", 0.0)), ir = maxf(float(oq.get("ir", 0.0)), irk2 * 0.3 if irk2 >= 1.0 else 0.0), emis = col * float(oq.get("glow", 0.0))}
 		# (SpecLooks ir: how much rainbow film and sheen the species takes — none on realgar's red or aragonite's milk)
 		var irm := float(look.get("ir", 1.0))
+		# (27.11, aragonite "aurora" unseen: the species' damping took it to 0.35 and the milky glass hid the rest — a paid
+		# gene showed nothing. The gene is the species' rainbow at its strongest: the damping halves it at most)
+		if "aurora" in tr: irm = maxf(irm, 0.85)
 		var d := {col = Color(1, 1, 1), flat = true, glass = true, ir = irk2 * 0.5 * irm, rf = 0.3, st = stria, st_mode = st_mode, dirt = dt, prio = 2,
 			holo = float(gene.holo) * irm, emis = col * 0.1 if gene.anomaly else Color(0, 0, 0),
 			lava = 1.0 if gene.fx == "lava" else 0.0,
@@ -697,6 +700,10 @@ func _specimen(o: Dictionary) -> Node3D:
 			d.tint_body = maxf(float(d.tint_body), 0.85)
 			d.deep_body = maxf(float(d.deep_body), 0.5)
 			d.frost = minf(float(d.frost), 0.08)
+		if "aurora" in tr:
+			d.frost = minf(float(d.frost), 0.3)
+			# (a honey body swallowed the film: the colour of the body halves under it)
+			d.tint_body = float(d.tint_body) * 0.5
 		if gene.anomaly:
 			d.tint_body = maxf(float(d.tint_body), 0.85)
 			d.deep_body = maxf(float(d.deep_body), 0.35)
