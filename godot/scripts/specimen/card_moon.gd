@@ -5,11 +5,13 @@ extends Control
 ## - a tap on the stone and the skull howls: its eyes light, the moon's halo swells, the phone hums with the howl;
 ##   under a full moon the pack answers from far off, twice;
 ## - at the new moon, when the card is at its darkest, a wolf's tracks come up across the info panel's slate, one
-##   paw after another, and fade.
+##   paw after another, and fade;
+## - (27.11, by request) and on every tap on the stone a wolf runs across the panel, a way of its own each time —
+##   across, up, slantwise, bending a little; several can be on it at once.
 ## Keys: `moon_at=0..1` the month starts here (0 new, 0.5 full), `moon_tap=S` a tap every S seconds.
 
-const HOWL_T := 3.4          # a howl, seconds
-const HOWL_REST := 5.0       # not oftener than this
+const HOWL_T := 5.0          # a howl, seconds (27.11: the real recordings, 5.2 and 5.8 s)
+const HOWL_REST := 6.0       # not oftener than this
 const FULL := 0.82           # the moon is full enough for the pack to answer
 const STEP := 0.34           # a paw after a paw, seconds
 const HOLD := 2.6
@@ -62,7 +64,7 @@ func _ready() -> void:
 	info.move_child(_tracks, mini(1, info.get_child_count() - 1))
 	_tracks.draw.connect(_draw_tracks)
 	tree_exiting.connect(func() -> void: if is_instance_valid(_tracks): _tracks.queue_free())
-	view.tapped.connect(howl)
+	view.tapped.connect(_tapped)
 	_was_new = _is_new()
 
 func _is_new() -> bool:
@@ -78,7 +80,7 @@ func _process(dt: float) -> void:
 		_tap_in -= dt
 		if _tap_in <= 0.0:
 			_tap_in = _tap_every
-			howl()
+			_tapped()
 	# (a container lays its children out in its margins: the tracks' layer covers the whole panel)
 	_tracks.position = Vector2.ZERO
 	_tracks.size = info.size
@@ -87,11 +89,16 @@ func _process(dt: float) -> void:
 	_was_new = new_now
 	if not _prints.is_empty():
 		_tracks.queue_redraw()
-		if _t - float(_prints.back()[2]) > 0.5 + HOLD + FADE:
-			_prints.clear()
-			_tracks.queue_redraw()
+		var gone := 0.5 + HOLD + FADE
+		_prints = _prints.filter(func(pr: Array) -> bool: return _t - float(pr[2]) <= gone)
+		if _prints.is_empty(): _tracks.queue_redraw()
 
-## the skull howls (a tap on the stone); under a full moon the pack answers
+## a tap on the stone: a wolf runs over the panel (every tap), and the skull howls (not oftener than HOWL_REST)
+func _tapped() -> void:
+	_run()
+	howl()
+
+## the skull howls; under a full moon the pack answers
 func howl() -> void:
 	if _t - _howl_at < HOWL_REST or not is_instance_valid(moon): return
 	_howl_at = _t
@@ -100,10 +107,39 @@ func howl() -> void:
 	# the phone hums as the howl swells and trails off
 	for i in 7:
 		var ms := [40, 70, 110, 130, 110, 70, 40][i] as int
-		get_tree().create_timer(0.15 + i * 0.36).timeout.connect(func() -> void: Sfx.buzz(ms))
+		get_tree().create_timer(0.3 + i * 0.6).timeout.connect(func() -> void: Sfx.buzz(ms))
 	if moon.full() >= FULL:
-		for d: float in [2.3, 3.9]:
+		for d: float in [4.4, 7.0]:
 			get_tree().create_timer(d).timeout.connect(func() -> void: Sfx.play("wolf_far"))
+
+## a wolf runs across the panel any way: a line through a point of it at an angle of its own, bending a little,
+## from beyond one edge to beyond the other; its paws a little quicker than the new moon's walk
+func _run() -> void:
+	_seed += 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed * 7919 + int(info.size.x)
+	var sz := info.size
+	var c := Vector2(sz.x * rng.randf_range(0.25, 0.75), sz.y * rng.randf_range(0.25, 0.75))
+	var dir := Vector2.from_angle(rng.randf() * TAU)
+	var side := Vector2(-dir.y, dir.x)
+	# how far along the line the panel goes on either side of c (a little beyond its edge)
+	var reach := func(d: Vector2) -> float:
+		var tx := INF if absf(d.x) < 1e-4 else ((sz.x + 14.0 if d.x > 0.0 else -14.0) - c.x) / d.x
+		var ty := INF if absf(d.y) < 1e-4 else ((sz.y + 14.0 if d.y > 0.0 else -14.0) - c.y) / d.y
+		return minf(tx, ty)
+	var t0: float = -float(reach.call(-dir))
+	var t1: float = reach.call(dir)
+	var bend := rng.randf_range(-0.18, 0.18)
+	var stride := 40.0
+	var n := int((t1 - t0) / stride)
+	for i in n:
+		var u := t0 + stride * (i + 0.5)
+		var f := (u - t0) / maxf(1.0, t1 - t0)
+		# the bend: the way sways off its line and back
+		var off := sin(f * PI) * bend * (t1 - t0) * 0.5
+		var heading := dir.rotated(cos(f * PI) * bend * 1.6)
+		var p := c + dir * u + side * off + Vector2(-heading.y, heading.x) * ((6.5 if i % 2 == 0 else -6.5) + rng.randf_range(-1.5, 1.5))
+		_prints.append([p, heading.angle() + PI * 0.5 + rng.randf_range(-0.12, 0.12), _t + i * STEP * 0.6])
 
 ## a wolf walks across the panel: a line of prints, hind foot into the fore foot's place, each side in turn
 func _trail() -> void:
@@ -118,7 +154,6 @@ func _trail() -> void:
 	var side := Vector2(-dir.y, dir.x)
 	var stride := 46.0
 	var n := int(a.distance_to(b) / stride)
-	_prints.clear()
 	for i in n:
 		var p := a + dir * (stride * (i + 0.5)) + side * ((7.0 if i % 2 == 0 else -7.0) + rng.randf_range(-1.5, 1.5))
 		_prints.append([p, dir.angle() + PI * 0.5 + rng.randf_range(-0.12, 0.12), _t + i * STEP])

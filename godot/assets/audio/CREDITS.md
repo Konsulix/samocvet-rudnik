@@ -132,3 +132,6 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 - `amb/sea/whale_0..7.ogg` — whale calls cut from NOAA PMEL Acoustics Program hydrophone recordings (Alaska humpback; blue whales of the NE Pacific, W Pacific, Atlantic and S Pacific and the "52 Hz" whale, sped up 10x by NOAA), https://www.pmel.noaa.gov/acoustics/whales/sounds/ — US government work, public domain. Cut by `prototype/tools/amb_whale_rec.py`.
 
 - `sfx/cham_wings.ogg` — шорох крыльев стрекозы (охота хамелеона): синтез, шум 1,2–6 кГц с биением 28 Гц, петля 2 с.
+
+## amb/wolf (27.11, the wolf's moon: CardMoon)
+- `howl_0..1`, `far_0..1` — [Wolf howls.ogg](https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg), U.S. Fish and Wildlife Service (public domain, PD-USGov-FWS). Cut at 7.7–12.9 s and 20.2–26.0 s (one wolf), 0–3.5 s and 13.6–19.4 s (several together; for the pack far off: low-passed and echoed).
