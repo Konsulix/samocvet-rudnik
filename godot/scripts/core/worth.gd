@@ -81,6 +81,13 @@ static func points(id: String, gene: Dictionary) -> float:
 	if id.begins_with("sea:"): return SpecReef.points(id)
 	# a pseudomorph; an association, the more for a rarer second species
 	if id == "pseudo": return 2.4
+	# (29.11) a fulgurite's own: its sand and glass were always named and never paid — the cheapest stone of its mine by
+	# far (tests/species_price: 718 against ~1 800–3 300). The rarer sand and glass a little, the more of it broken open
+	# to the glass the more
+	var fg: Dictionary = gene.get("fossil", {})
+	if String(fg.get("kind", "")) == "fulgurite":
+		if id == "sand": return [0.2, 0.4, 1.0, 0.8, 0.6][int(fg.get("sand", 0))]
+		if id == "glass": return [0.3, 0.5, 0.9, 1.0][int(fg.get("glass", 0))] + 2.6 * float(fg.get("open", 0.4))
 	if id == "assoc":
 		var mate := String(gene.get("assoc", ""))
 		return 1.4 + 0.5 * float((Data.SP.get(mate, {}) as Dictionary).get("r", 0))

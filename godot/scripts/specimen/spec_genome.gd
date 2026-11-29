@@ -271,7 +271,8 @@ static func of(o: Dictionary) -> Dictionary:
 	if not (form in ["floater", "radial", "geode", "botryoid", "vein", "nugget", "sawn", "staircase", "slice"]): fpool.append("lava")
 	if habit == "fossil": fpool = ["dragonfire", "jellyfish"]
 	# a fulgurite's own: the lightning that made it runs through it still
-	if sid == "fulgurite": fpool = ["discharge", "jellyfish"]
+	# (29.11: no jellyfish — its many open branches never hide one long enough to swap it onto the card)
+	if sid == "fulgurite": fpool = ["discharge"]
 	# a fossil leaf greens again, light running up its veins
 	if sid == "fern": fpool = ["spring", "spring", "jellyfish"]
 	# a trilobite's pyrite legs walk again; a pearl glows like the moon
