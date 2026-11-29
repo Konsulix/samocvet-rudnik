@@ -469,7 +469,8 @@ func _put_rot(ci: CanvasItem, path: String, centre: Vector2, ang: float, size_px
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func _size(path: String) -> Vector2:
-	return tex(path).get_size() / K
+	var tx := tex(path)
+	return tx.get_size() / K if tx else Vector2.ZERO    # (a missing picture must not bring the game down)
 
 # ---------------------------------------------------------------- the still pictures
 

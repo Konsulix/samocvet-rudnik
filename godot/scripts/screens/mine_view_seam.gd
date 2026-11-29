@@ -916,7 +916,7 @@ func _canary(c: CanvasItem, b: Dictionary) -> void:
 	var k := int(b.k)
 	var hk: Array = J.cages[str(d)]
 	var top := Vector2(float(hk[0]), float(b.y) + float(hk[1]))
-	var quiet := _quiet.has(k)
+	var quiet := _quiet.has(k) and t >= float(_quiet[k])    # (the gas event sets the moment 1.2 s ahead: till then it sings)
 	var nm := "canaryq" if quiet else "canary"
 	if not _crew_ok(nm):
 		return
