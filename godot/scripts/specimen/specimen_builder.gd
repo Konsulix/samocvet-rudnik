@@ -432,17 +432,85 @@ func _companion(what: String, c: Color, id: String, st: Dictionary) -> void:
 			mi.set_meta("col", true)
 			if k == 0: _mark(id, _mid(mi, 0.6))
 	else:
-		var m := SpecMat.make({col = c, rough = 0.85, grain = 0.6, flat = true})
-		var grain := Geo.icosa(1.0, 1)
+		# (29.11) a bloom on the rock, not beads: it was 70–130 smooth balls a patch scattered in the plane of the
+		# patch's middle — on a rounded rock, and all over a skull, they hung in the air and read as a heap of
+		# marbles. Now flat angular grains lying on the rock's own triangles, each along its face, thick at the
+		# middle of the patch and thinning out, each its own shade; "pararealgar" (a powder) finer and duller
+		var fine := id == "pararealgar"
+		var m := SpecMat.make({col = c, rough = 0.95 if fine else 0.5, grain = 0.8, flat = true})
+		var grain := Geo.icosa(1.0, 0)
+		# the patches first: the same draws from the build's stream as the beads took (nothing else on the find moves)
+		var cs := []
 		for patch in 4 + int(r2.next() * 4):
 			var p0: Vector3 = st.pick.call()
 			var n0: Vector3 = st.nrm.call(p0)
 			if patch == 0: _mark(id, p0, n0)
-			var place := func(k: int) -> Array:
-				var off := (_rv() - n0 * _rv().dot(n0)) * 0.3
-				var s := 0.014 + pow(r2.next(), 2.0) * 0.035
-				return [Transform3D(Basis.from_scale(Vector3(s, s * 0.7, s)), p0 + off), Color(1, 1, 1)]
-			U.inst(grain, m, 70 + int(r2.next() * 60), place, root)
+			for k in (70 + int(r2.next() * 60)) * 6: rng.next()
+			cs.append({p = p0, n = n0, r = 0.15 + r2.next() * 0.12, tris = [], area = [], sum = 0.0})
+		var rk: MeshInstance3D = st.get("rock")
+		var rg: Geo = rk.get_meta("geo") if rk and rk.has_meta("geo") else null
+		var xf := U.rel_xform(rk, root) if rg else Transform3D.IDENTITY
+		if rg:
+			var ix := rg.indexed()
+			for t in rg.tri_count():
+				var a: Vector3 = xf * rg.v[rg.idx[t * 3] if ix else t * 3]
+				for cd: Dictionary in cs:
+					var rr: float = cd.r
+					if a.distance_squared_to(cd.p) > rr * rr * 2.6: continue
+					var b: Vector3 = xf * rg.v[rg.idx[t * 3 + 1] if ix else t * 3 + 1]
+					var d: Vector3 = xf * rg.v[rg.idx[t * 3 + 2] if ix else t * 3 + 2]
+					var cr := (b - a).cross(d - a)
+					var ar := cr.length() * 0.5
+					if ar <= 0.0 or absf(cr.dot(cd.n)) < ar * 0.3: continue   # (not round the edge onto the far side)
+					(cd.tris as Array).append(t)
+					(cd.area as Array).append(ar)
+					cd.sum += ar
+		for cd: Dictionary in cs:
+			var p0: Vector3 = cd.p
+			var n0: Vector3 = cd.n
+			var rr: float = cd.r
+			var want := int((620.0 if fine else 330.0) * (rr / 0.16) * (rr / 0.16))
+			var xfs := []
+			var guard := 0
+			# (the triangles' areas summed up, to pick one by its share with a search: a skull has thousands under a patch)
+			var cum := PackedFloat32Array()
+			var acc_a := 0.0
+			for ar: float in cd.area:
+				acc_a += ar
+				cum.append(acc_a)
+			while xfs.size() < want and guard < want * 12:
+				guard += 1
+				var pt := p0
+				var nn := n0
+				if float(cd.sum) > 0.0:
+					var ti := mini(cum.bsearch(r2.next() * float(cd.sum)), cum.size() - 1)
+					var t: int = (cd.tris as Array)[ti]
+					var a: Vector3 = xf * rg.v[rg.idx[t * 3] if rg.indexed() else t * 3]
+					var b: Vector3 = xf * rg.v[rg.idx[t * 3 + 1] if rg.indexed() else t * 3 + 1]
+					var d: Vector3 = xf * rg.v[rg.idx[t * 3 + 2] if rg.indexed() else t * 3 + 2]
+					var u := r2.next()
+					var w := r2.next()
+					if u + w > 1.0:
+						u = 1.0 - u
+						w = 1.0 - w
+					pt = a + (b - a) * u + (d - a) * w
+					nn = (b - a).cross(d - a).normalized()
+					if nn.dot(n0) < 0.0: nn = -nn
+				else:
+					# (no rock mesh to lie on: close round the spot, in its plane)
+					var o := Vector3(r2.next() - 0.5, r2.next() - 0.5, r2.next() - 0.5)
+					pt = p0 + (o - n0 * o.dot(n0)) * rr * 0.8
+				# a ragged edge: thick at the middle, thinning out, and farther out one way than another
+				var off := pt - p0
+				var q := off.length() / (rr * (0.7 + 0.5 * sin(atan2(off.z, off.x) * 3.0 + float(cd.r) * 90.0) * 0.5 + 0.25))
+				if q > 1.0 or r2.next() > pow(1.0 - q * q, 1.4): continue
+				var s := (0.004 + r2.next() * 0.005 if fine else 0.011 + pow(r2.next(), 2.0) * 0.02) * (1.15 - 0.5 * q)
+				var up := (nn + Vector3(r2.next() - 0.5, r2.next() - 0.5, r2.next() - 0.5) * 0.5).normalized()
+				var bx := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.FORWARD).normalized().rotated(up, r2.next() * TAU)
+				var bs := Basis(bx * s * (0.7 + r2.next() * 0.7), up * s * (0.5 if fine else 0.32 + r2.next() * 0.2), bx.cross(up) * s)
+				var sh := 0.62 + r2.next() * 0.55
+				xfs.append([Transform3D(bs, pt + nn * s * 0.08), Color(sh, sh * (0.92 + r2.next() * 0.12), sh * (0.8 + r2.next() * 0.3))])
+			U.inst(grain, m, xfs.size(), func(k: int) -> Array: return xfs[k], root)
 
 ## each crystal's box in its own axes (a leaning column's world box would cover the empty rock round its foot),
 ## a little bigger for the crust its foot still gets
