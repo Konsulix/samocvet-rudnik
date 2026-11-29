@@ -374,11 +374,14 @@ static func dupes() -> Array:
 	for st in Save.d.coll:
 		var gid := Stones.atlas_id(st)
 		if not best.has(gid) or int(st.value) > int(best[gid].value): best[gid] = st
-	var out := []
-	var keep := Awards.keepers()    # nor the last one with a gene an achievement shows
+	var safe := {}
 	for st in Save.d.coll:
-		if st == best[Stones.atlas_id(st)] or bool(st.get("legend", false)) or String(st.get("cut", "")) != "" or Save.is_gift(st) or bool(st.get("gulp", false)): continue
-		if keep.has(int(st.get("id", 0))): continue
+		if st == best[Stones.atlas_id(st)] or bool(st.get("legend", false)) or String(st.get("cut", "")) != "" or Save.is_gift(st) or bool(st.get("gulp", false)):
+			safe[int(st.get("id", 0))] = true
+	var out := []
+	var keep := Awards.keepers(safe)    # nor one with each gene an achievement shows, if no stone staying shows it
+	for st in Save.d.coll:
+		if safe.has(int(st.get("id", 0))) or keep.has(int(st.get("id", 0))): continue
 		out.append(st)
 	return out
 

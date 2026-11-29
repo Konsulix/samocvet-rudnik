@@ -513,16 +513,21 @@ static func _genes_cached(s: Dictionary) -> Array:
 	if not _gof.has(id): _gof[id] = genes_of(s)
 	return _gof[id]
 
-## ids of the stones that keep an achievement's gene in the inventory: the finest kept stone with each (selling
-## duplicates leaves them)
-static func keepers() -> Dictionary:
+## ids of the stones that keep an achievement's gene in the inventory (selling duplicates leaves them): a gene that a
+## stone staying anyway shows (`safe`: ids — the best of its species, legendary, cut…) needs no other; otherwise the
+## finest stone with it stays
+static func keepers(safe: Dictionary = {}) -> Dictionary:
 	var best := {}
+	var covered := {}
 	var tr := tracked()
 	for o in Save.d.coll:
 		for t in _genes_cached(o):
-			if tr.has(t) and (not best.has(t) or int(o.value) > int(best[t].value)): best[t] = o
+			if not tr.has(t): continue
+			if safe.has(int(o.get("id", 0))): covered[t] = true
+			elif not best.has(t) or int(o.value) > int(best[t].value): best[t] = o
 	var out := {}
-	for t in best: out[int(best[t].id)] = true
+	for t in best:
+		if not covered.has(t): out[int(best[t].id)] = true
 	return out
 
 ## the genes an achievement shows that no other kept stone has: sold, the achievement's picture of them turns grey.
