@@ -85,7 +85,8 @@ static func mount(lv: Level) -> void:
 	lv.shaker.add_child(f)
 	lv.shaker.move_child(f, lv.board.get_index() + 1)
 	# the Mistress' lizards run over her frame
-	var lz := BossLizards.load_for(id)
+	# (the apprentice's are hers too: "lizards_art")
+	var lz := BossLizards.load_for(String(B.get("lizards_art", id)))
 	if lz:
 		lz.name = "BossLizards"
 		lz.z_index = 6
@@ -110,7 +111,7 @@ static func mount(lv: Level) -> void:
 	moves(lv)
 	refresh_hp(lv)
 	v.set_phase(int(lv.model.boss.stage))
-	v.set_rest("rage" if int(lv.model.boss.stage) >= 2 else "idle")
+	v.set_rest("rage" if lv.model.boss_last_stage() else "idle")
 	# Shubin: the balance scale over the board, the canary on it; his look follows the needle
 	if lv.model.scale_on():
 		BossShubin.mount(lv)
@@ -132,6 +133,8 @@ static func place(lv: Level) -> void:
 		lz.rows = lv.model.R
 		lz.cols = lv.model.C
 		lz.fit(lv.model.playable, grid, b.TS, float(f.meta.offset))
+		# they run only over the boards where they raid (the apprentice has them on one of his four)
+		lz.visible = "lizards" in (lv.model.boss.B.stages[int(lv.model.boss.stage)].acts as Array)
 	var top_line := lv.holder.position.y + f.top_line()
 	var v := view(lv)
 	v.position = Vector2(float(v.meta.get("x", BOSS_X)), roundf(top_line + _sink(v, int(lv.model.boss.stage)) - v.size.y))
@@ -634,7 +637,7 @@ static func next_board(lv: Level) -> void:
 		moves(lv)
 		refresh_hp(lv)
 		v.set_phase(int(m.boss.stage))
-		v.set_rest("rage" if int(m.boss.stage) >= 2 else "idle")
+		v.set_rest("rage" if m.boss_last_stage() else "idle")
 	if sea(lv): sea(lv).set_board(int(m.boss.stage))
 	await lv.board.drop_in()
 	lv._toast(String(m.boss.B.stages[m.boss.stage].name))

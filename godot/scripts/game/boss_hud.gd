@@ -164,7 +164,9 @@ func _draw() -> void:
 		var fill := Rect2(inner.position, Vector2(inner.size.x * f, inner.size.y))
 		draw_rect(fill, Color8(150, 26, 24))
 		draw_rect(Rect2(fill.position, Vector2(fill.size.x, 3)), Color8(214, 58, 46))
-	for p: float in [1.0 / 3.0, 2.0 / 3.0]:
+	var n_st: int = lv.model.boss_stages() if lv.model.boss_on() else 3
+	for k in range(1, n_st):
+		var p := float(k) / n_st
 		var x := inner.position.x + inner.size.x * p
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 4, r.position.y - 1), Vector2(x + 4, r.position.y - 1), Vector2(x, r.position.y + 6)]), METAL)
 		draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color8(60, 10, 10), 1.0)
@@ -241,6 +243,9 @@ func _draw_bubble() -> void:
 	var ic := Vector2(r.position.x + BUBBLE_PAD + 15, cy)
 	_draw_act(String(intent.act), ic)
 	var nm: Array = ACT_NAMES.get(intent.act, [String(intent.act), ""])
+	# (a boss whose weak colour is not the act's own - the apprentice's lizards take rubies - words it itself: "words")
+	var own: Dictionary = (lv.model.boss.B as Dictionary).get("words", {}) if lv.model.boss_on() else {}
+	if own.has(intent.act): nm = [nm[0], String(own[intent.act])]
 	var tx := ic.x + 24
 	bubble.draw_string(UI.display, Vector2(tx, cy - 1), String(nm[0]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 50 - tx, 13, INK)
 	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), String(nm[1]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 50 - tx, 9, SUB)

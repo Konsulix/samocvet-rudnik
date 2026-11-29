@@ -213,12 +213,13 @@ static func boss_fight(area: int, tier := 1) -> Dictionary:
 	if B.is_empty(): return {}
 	tier = clampi(tier, 1, 3)
 	var tries: int = int(Save.d.boss_tries[area]) if area < Save.d.boss_tries.size() else 0
-	var hp := roundi(int(B.hp) * maxf(0.7, 1.0 - 0.05 * tries) / 3.0) * 3
+	var n_st := maxi(1, (B.stages as Array).size())
+	var hp := roundi(int(B.hp) * maxf(0.7, 1.0 - 0.05 * tries) / float(n_st)) * n_st
 	if tier > 1:
 		B = B.duplicate()
 		B.tier = tier
 		B.moves = int(B.moves) - TIER_MOVES[tier]
-		hp = roundi(int(B.hp) * TIER_HP[tier] / 3.0) * 3
+		hp = roundi(int(B.hp) * TIER_HP[tier] / float(n_st)) * n_st
 	return BoardModel.boss_level(B, 0, hp)
 
 ## a rich level doubles the ore stones, so it is not handed out on veins worked down to their last tenth

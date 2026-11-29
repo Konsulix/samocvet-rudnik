@@ -218,7 +218,10 @@ func rebuild(m: BoardModel) -> void:
 	if _whirl:
 		_whirl.queue_free()
 		_whirl = null
-	var dir := "res://assets/boss/%s/" % String(m.boss.B.get("id", "")) if m.boss_on() else ""
+	# (the apprentice fights with what he took: his boards' sea is the Kraken's, his anvil Brontes' - "sea_art", "forge_art")
+	var own := String(m.boss.B.get("id", "")) if m.boss_on() else ""
+	var dir := "res://assets/boss/%s/" % String(m.boss.B.get("sea_art", own)) if m.boss_on() else ""
+	var fdir := "res://assets/boss/%s/" % String(m.boss.B.get("forge_art", own)) if m.boss_on() else ""
 	if dir != "" and not m.ring.is_empty() and ResourceLoader.exists(dir + "whirl_hi.png"):
 		_whirl_tex = load(dir + "whirl_hi.png")
 		_whirl = PixelLayer.make(size, _draw_whirl)
@@ -251,7 +254,7 @@ func rebuild(m: BoardModel) -> void:
 		for c in m.C:
 			if m.playable(r, c) and (m.KEG[r][c] or m.BUCKET[r][c] or m.LAMP[r][c]): _has_mech = true
 	_forge_tex = {}
-	if dir != "" and ResourceLoader.exists(dir + "anvil.png"): _forge_tex.anvil = load(dir + "anvil.png")
+	if fdir != "" and ResourceLoader.exists(fdir + "anvil.png"): _forge_tex.anvil = load(fdir + "anvil.png")
 	bolt_marks = []
 	for n in gems.get_children(): n.queue_free()
 	nodes.clear()

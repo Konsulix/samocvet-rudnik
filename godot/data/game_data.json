@@ -2054,7 +2054,188 @@
       3100
      ]
     }
-   ]
+   ],
+   "boss": {
+    "id": "apprentice",
+    "n": "The Apprentice",
+    "sub": "Four shards of the heart",
+    "m": 500,
+    "hp": 2600,
+    "weak": 0,
+    "dmg": {
+     "weak": 10,
+     "ore": 25,
+     "special": 15
+    },
+    "moves": 30,
+    "stage_moves": 5,
+    "sea_art": "kraken",
+    "forge_art": "brontes",
+    "lizards_art": "mistress",
+    "act": {
+     "coils": {
+      "n": 5
+     },
+     "rockfall": {
+      "n": 4,
+      "hard": 1
+     },
+     "breath": {
+      "n": 3
+     },
+     "hoard": {
+      "per": 15,
+      "cap": 60
+     },
+     "crust": {
+      "n": 5
+     },
+     "lizards": {
+      "share": 0.5
+     },
+     "flower": {
+      "heal": 60,
+      "crust": 6
+     },
+     "tentacle": {
+      "len": [
+       3,
+       5
+      ],
+      "max": 3,
+      "drag": 20,
+      "cut": 5
+     },
+     "ink": {
+      "moves": 3
+     },
+     "tide": {
+      "rows": 2,
+      "moves": 2
+     },
+     "maelstrom": {
+      "take": 1
+     },
+     "eye": {
+      "dmg": 60,
+      "shut": 2
+     },
+     "hammer": {},
+     "crucible": {
+      "n": 2,
+      "dmg": 60
+     },
+     "forge": {
+      "len": 3,
+      "dmg": 40
+     },
+     "bolt": {
+      "dmg": 25,
+      "max": 6,
+      "reset": 2,
+      "heal": 120,
+      "daze": 2,
+      "delay": 2
+     }
+    },
+    "sfx": {
+     "hurt": "ap_hurt",
+     "phase": "ap_phase",
+     "crust": "crust",
+     "rockfall": "rockfall",
+     "lizards": "lizards",
+     "grow": "nodule",
+     "bloom": "bloom",
+     "rise": "kr_rise",
+     "tentacle": "kr_tentacle",
+     "cut": "kr_cut",
+     "drag": "kr_drag",
+     "ink": "kr_ink",
+     "tide": "kr_tide",
+     "maelstrom": "kr_maelstrom",
+     "eye": "kr_eye",
+     "suck": "kr_suck",
+     "drown": "kr_drown",
+     "hammer": "br_hammer",
+     "clang": "br_clang",
+     "anvil": "br_anvil",
+     "bellows": "br_bellows",
+     "bolt": "br_bolt",
+     "daze": "br_daze"
+    },
+    "stages": [
+     {
+      "name": "The Serpent's shard",
+      "shard": "poloz",
+      "every": 3,
+      "acts": [
+       "coils",
+       "rockfall",
+       "hoard"
+      ],
+      "map": "#.......#|.........|.........|.mm...mm.|.........|###...###|.........|..R...R..|.........|#.......#"
+     },
+     {
+      "name": "The Mistress' shard",
+      "shard": "mistress",
+      "every": 3,
+      "acts": [
+       "crust",
+       "lizards",
+       "flower"
+      ],
+      "map": "##.....##|#.......#|.........|.........|...F.....|.........|.........|.m.....m.|#.......#|##.....##"
+     },
+     {
+      "name": "The Kraken's shard",
+      "shard": "kraken",
+      "every": 3,
+      "acts": [
+       "tentacle",
+       "ink",
+       "tentacle",
+       "tide"
+      ],
+      "map": "#.......#|.........|.........|.........|...E.....|.........|.........|.........|.........|#.......#"
+     },
+     {
+      "name": "The Smith's shard",
+      "shard": "brontes",
+      "every": 3,
+      "acts": [
+       "hammer",
+       "crucible",
+       "forge"
+      ],
+      "map": "##.....##|#.......#|..P...P..|.........|...A.....|.........|.........|.........|#.......#|##.....##"
+     }
+    ],
+    "lines": {
+     "start": "You carried them all the way down for me. Now give me the rest.",
+     "stage": [
+      "The Serpent's gone quiet... no matter. She still grows in me.",
+      "Stone and scales, torn out. The deep still holds you.",
+      "Three gone. The Smith's fire is enough to finish this."
+     ],
+     "combo": "It hurts. It isn't supposed to hurt any more.",
+     "win": "It's quiet... sister? I can't hear him any more.",
+     "lose": "Stand aside. One more step and the mountains are quiet for ever.",
+     "bloom": "It mends me. Do you see? It mends me.",
+     "tear": "Don't. I need that.",
+     "drag": "Down. Everything goes down in the end.",
+     "eye": "Don't look at me like that!",
+     "billet": "His iron, my hand.",
+     "hammer": "What did you leave under it?",
+     "daze": "The thunder... it's too loud...",
+     "bolt": "Thunder!",
+     "pot": "Careful. It burns us both."
+    },
+    "after": "The Apprentice is beaten. The four shards lie cold in the ice.",
+    "words": {
+     "lizards": "steal rubies",
+     "hoard": "heals on coal"
+    }
+   }
   },
   {
    "n": "Spider Hollow",

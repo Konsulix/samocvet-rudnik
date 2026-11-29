@@ -38,6 +38,13 @@ func setup(view: BoardView) -> void:
 	if _anchor.is_empty():
 		var f := FileAccess.open("res://assets/board/forge/anchors.json", FileAccess.READ)
 		if f: _anchor = JSON.parse_string(f.get_as_text())
+	# the loose bits loaded up front: a texture first drawn the frame it loads shows as a white box (a crucible's
+	# first shard did, in the apprentice's fight)
+	for i in 6:
+		tex("shard_%d" % i)
+		tex("flake_%d" % i)
+	for i in 4: tex("drop_%d" % i)
+	tex("splash")
 	reset()
 
 func reset() -> void:

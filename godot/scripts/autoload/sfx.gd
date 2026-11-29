@@ -145,6 +145,9 @@ const SAMPLES := {
 	br_take = {f = ["amb/fire/ring", "amb/fire/sparks"], all = true, db = -7.0, pitch = 0.6},
 	br_bolt = {f = ["amb/sea/thunder_near_0", "amb/sea/thunder_near_1"], db = 0.0},
 	br_daze = {f = ["amb/fire/ring", "magical_5"], all = true, db = -3.0, pitch = 0.55},
+	# the apprentice (Proval): the ice cracks when he is hurt; a shard torn out of him - the heart's beat under the gate's groan
+	ap_hurt = {f = ["amb/ice/crack_0", "amb/ice/crack_1", "amb/ice/crack_2"], db = -3.0, pitch = 0.8},
+	ap_phase = {f = ["amb/ice/heart", "amb/ice/gate"], all = true, db = -1.0},
 }
 const MUSIC := {home = ["res://assets/audio/music/home.ogg"], level = ["res://assets/audio/music/level1.ogg", "res://assets/audio/music/level2.ogg"],
 	# a mine's own: "<track>_<area>" wins over "<track>"

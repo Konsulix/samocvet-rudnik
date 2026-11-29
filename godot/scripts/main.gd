@@ -1456,7 +1456,8 @@ func _win_card(res: Dictionary) -> void:
 	v.add_child(badge)
 	v.add_child(UI.title("Level %d complete!" % res.n, 22))
 	if res.get("boss", false):
-		v.add_child(Ov.text("%s is beaten. The way to the next mine is open." % Data.AREAS[Save.area()].boss.n))
+		var WB: Dictionary = Data.AREAS[Save.area()].boss
+		v.add_child(Ov.text(String(WB.get("after", "%s is beaten. The way to the next mine is open." % WB.n))))
 	var line := HBoxContainer.new()
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 18)

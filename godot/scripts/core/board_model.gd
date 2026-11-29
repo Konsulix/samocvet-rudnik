@@ -233,12 +233,21 @@ func set_ore(area: int, dl: int, vein: Array, rich := false, iron := true) -> vo
 func boss_on() -> bool:
 	return not boss.is_empty()
 
-## the health this board starts from and the line it can't be pushed past: each board is a third of it
+## the health this board starts from and the line it can't be pushed past: each board is an equal share of it
+## (a third at the bosses of three boards, a quarter at the apprentice's four)
+func boss_stages() -> int:
+	return maxi(1, (boss.B.stages as Array).size())
+
+func boss_last_stage() -> bool:
+	return int(boss.stage) >= boss_stages() - 1
+
 func boss_top() -> int:
-	return roundi(_boss_hp_max() * (3 - int(boss.stage)) / 3.0)
+	var n_st := boss_stages()
+	return roundi(_boss_hp_max() * (n_st - int(boss.stage)) / float(n_st))
 
 func boss_floor() -> int:
-	return roundi(_boss_hp_max() * (2 - int(boss.stage)) / 3.0)
+	var n_st := boss_stages()
+	return roundi(_boss_hp_max() * (n_st - 1 - int(boss.stage)) / float(n_st))
 
 func _boss_hp_max() -> int:
 	return int(boss.get("hp_max", int(boss.B.hp)))

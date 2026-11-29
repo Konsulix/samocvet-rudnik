@@ -441,7 +441,7 @@ static func boss_report(area: int, n: int) -> String:
 			tilt += float(r.tilt)
 		return "%s scale %s: won %.0f%% | fell %.0f%% | out of moves %.0f%% | moves used when won %.1f | tilt at the end %.1f" % [
 			B.n, JSON.stringify(B.scale), 100.0 * won / n, 100.0 * fell / n, 100.0 * (n - won - fell) / n, used / maxf(1.0, won), tilt / n]
-	var lines := PackedStringArray(["%s: hp %d, moves %d (+%d a board) | lost before | win%% | board reached 1/2/3 | hp left when lost | moves used when won" % [B.n, int(B.hp), int(B.moves), int(B.stage_moves)]])
+	var lines := PackedStringArray(["%s: hp %d, moves %d (+%d a board) | lost before | win%% | boards reached | hp left when lost | moves used when won" % [B.n, int(B.hp), int(B.moves), int(B.stage_moves)]])
 	# (sim_first: the first try only — what the health is tuned on; sim_hp=N: another health to try)
 	var first := OS.get_cmdline_user_args().has("sim_first")
 	var seed0 := 900   # (sim_seed=N: other fights, to run several processes side by side)
@@ -450,9 +450,12 @@ static func boss_report(area: int, n: int) -> String:
 		if String(x).begins_with("sim_hp="): base_hp = int(String(x).get_slice("=", 1))
 		if String(x).begins_with("sim_seed="): seed0 = int(String(x).get_slice("=", 1))
 	for tries in ([0] if first else [0, 2, 4, 6]):
-		var hp := roundi(base_hp * maxf(0.7, 1.0 - 0.05 * tries) / 3.0) * 3
+		var n_st := maxi(1, (B.stages as Array).size())
+		var hp := roundi(base_hp * maxf(0.7, 1.0 - 0.05 * tries) / float(n_st)) * n_st
 		var wins := 0
-		var reach := [0, 0, 0]
+		var reach := []
+		reach.resize(n_st)
+		reach.fill(0)
 		var hp_left := 0
 		var used := 0
 		for i in n:
@@ -463,7 +466,7 @@ static func boss_report(area: int, n: int) -> String:
 				used += int(r.used)
 			else:
 				hp_left += int(r.hp)
-		lines.append("hp %d | %d | %.0f | %d/%d/%d | %.0f | %.1f" % [hp, tries, 100.0 * wins / n, reach[0], reach[1], reach[2],
+		lines.append("hp %d | %d | %.0f | %s | %.0f | %.1f" % [hp, tries, 100.0 * wins / n, "/".join(reach.map(func(x: int) -> String: return str(x))),
 			hp_left / maxf(1.0, n - wins), used / maxf(1.0, wins)])
 	return "\n".join(lines)
 
