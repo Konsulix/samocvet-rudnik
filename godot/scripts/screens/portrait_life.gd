@@ -60,35 +60,44 @@ func _forge(dt: float) -> void:
 		_blow_next = _t + randf_range(5.0, 6.2)
 		var was := _blow_uv
 		while _blow_uv == was: _blow_uv = BLOWS[randi() % BLOWS.size()]
-		_spark(3 + randi() % 2)
+		_spark(7 + randi() % 4)
 		(material as ShaderMaterial).set_shader_parameter("origin", _blow_uv)
 	if _blow_2 > 0.0 and _t >= _blow_2:
 		_blow_2 = -1.0
 		_blow_at2 = _t
-		_spark(2)
+		_spark(4)
 	(material as ShaderMaterial).set_shader_parameter("since", _t - _blow_at)
 	(material as ShaderMaterial).set_shader_parameter("since2", _t - _blow_at2)
-	if not _sparks.is_empty():
+	if not _sparks.is_empty() or _t - maxf(_blow_at, _blow_at2) < 0.2:
 		for s: Array in _sparks:
-			s[1] = (s[1] as Vector2) * (1.0 - 1.6 * dt) + Vector2(0, f * 1.5) * dt
+			s[1] = (s[1] as Vector2) * (1.0 - 3.2 * dt) + Vector2(0, f * 2.4) * dt
 			s[0] = (s[0] as Vector2) + (s[1] as Vector2) * dt
-		_sparks = _sparks.filter(func(s: Array) -> bool: return _t - float(s[2]) < 0.6)
+		_sparks = _sparks.filter(func(s: Array) -> bool: return _t - float(s[2]) < float(s[3]))
 		_spark_node.queue_redraw()
 
+## sparks struck off the place of the blow: they fly out fast in a fan, up and to the sides, slow and fall
 func _spark(n: int) -> void:
 	for i in n:
-		var a := randf_range(-PI, 0.0)      # up and to the sides
-		_sparks.append([_blow_uv * f, Vector2(cos(a), sin(a)) * f * randf_range(0.35, 0.8), _t])
+		var a := randf_range(-PI * 0.95, -PI * 0.05)
+		_sparks.append([_blow_uv * f, Vector2(cos(a), sin(a)) * f * randf_range(0.9, 2.0), _t, randf_range(0.35, 0.7)])
 
 func _draw_sparks() -> void:
 	var puff := FxLayer.puff()
+	# the flash of the blow itself, a moment
+	var fl := 1.0 - (_t - maxf(_blow_at, _blow_at2)) / 0.14
+	if fl > 0.0:
+		var r0 := f * 0.09 * (1.2 - fl * 0.5)
+		_spark_node.draw_texture_rect(puff, Rect2(_blow_uv * f - Vector2(r0, r0), Vector2(r0, r0) * 2.0), false, Color(1.0, 0.6, 0.2, fl))
 	for s: Array in _sparks:
-		var q := (_t - float(s[2])) / 0.6
-		var r := f * 0.035 * (1.0 - 0.5 * q)
-		var col := Color(1.0, 0.6, 0.22).lerp(Color(0.95, 0.16, 0.03), q)
+		var q := (_t - float(s[2])) / float(s[3])
+		var col := Color(1.0, 0.72, 0.3).lerp(Color(0.95, 0.16, 0.03), q)
 		col.a = 1.0 - q * q
-		_spark_node.draw_texture_rect(puff, Rect2((s[0] as Vector2) - Vector2(r, r) * 2.0, Vector2(r, r) * 4.0), false, col)
-		_spark_node.draw_texture_rect(puff, Rect2((s[0] as Vector2) - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), false, Color(1.0, 0.82, 0.5, col.a))
+		# a streak along its flight (shorter as it slows), a bright head
+		var p := s[0] as Vector2
+		var tail := p - (s[1] as Vector2) * 0.035
+		_spark_node.draw_line(tail, p, col, maxf(f * 0.012, 0.8), true)
+		var r := f * 0.022 * (1.0 - 0.5 * q)
+		_spark_node.draw_texture_rect(puff, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
 
 func _draw() -> void:
 	if strip == null: return
