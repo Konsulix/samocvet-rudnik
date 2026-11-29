@@ -15,6 +15,8 @@ var _t := 0.0
 const BLOWS := [Vector2(0.2, 0.52), Vector2(0.42, 0.2), Vector2(0.8, 0.33), Vector2(0.62, 0.82), Vector2(0.78, 0.7)]
 var _blow_at := -9.0
 var _blow_next := 1.2
+var _blow_2 := -1.0         # when the second blow of the pair is due (-1: none)
+var _blow_at2 := -9.0
 var _blow_uv := Vector2(0.2, 0.52)
 var _sparks: Array = []      # [pos, vel, born]
 var _spark_node: Node2D
@@ -51,16 +53,21 @@ func _process(dt: float) -> void:
 
 ## the blows of the forged frame: now and then the hammer falls on another place of it
 func _forge(dt: float) -> void:
+	# the hammer's rhythm: a blow, a weaker one 0.4 s after on the same place, then a long breath
 	if _t >= _blow_next:
 		_blow_at = _t
-		_blow_next = _t + randf_range(2.8, 4.6)
+		_blow_2 = _t + 0.4
+		_blow_next = _t + randf_range(5.0, 6.2)
 		var was := _blow_uv
 		while _blow_uv == was: _blow_uv = BLOWS[randi() % BLOWS.size()]
-		for i in 3 + randi() % 3:
-			var a := randf_range(-PI, 0.0)      # up and to the sides
-			_sparks.append([_blow_uv * f, Vector2(cos(a), sin(a)) * f * randf_range(0.35, 0.8), _t])
+		_spark(3 + randi() % 2)
 		(material as ShaderMaterial).set_shader_parameter("origin", _blow_uv)
+	if _blow_2 > 0.0 and _t >= _blow_2:
+		_blow_2 = -1.0
+		_blow_at2 = _t
+		_spark(2)
 	(material as ShaderMaterial).set_shader_parameter("since", _t - _blow_at)
+	(material as ShaderMaterial).set_shader_parameter("since2", _t - _blow_at2)
 	if not _sparks.is_empty():
 		for s: Array in _sparks:
 			s[1] = (s[1] as Vector2) * (1.0 - 1.6 * dt) + Vector2(0, f * 1.5) * dt
@@ -68,15 +75,20 @@ func _forge(dt: float) -> void:
 		_sparks = _sparks.filter(func(s: Array) -> bool: return _t - float(s[2]) < 0.6)
 		_spark_node.queue_redraw()
 
+func _spark(n: int) -> void:
+	for i in n:
+		var a := randf_range(-PI, 0.0)      # up and to the sides
+		_sparks.append([_blow_uv * f, Vector2(cos(a), sin(a)) * f * randf_range(0.35, 0.8), _t])
+
 func _draw_sparks() -> void:
 	var puff := FxLayer.puff()
 	for s: Array in _sparks:
 		var q := (_t - float(s[2])) / 0.6
 		var r := f * 0.035 * (1.0 - 0.5 * q)
-		var col := Color(1.0, 0.85, 0.5).lerp(Color(1.0, 0.3, 0.05), q)
+		var col := Color(1.0, 0.6, 0.22).lerp(Color(0.95, 0.16, 0.03), q)
 		col.a = 1.0 - q * q
 		_spark_node.draw_texture_rect(puff, Rect2((s[0] as Vector2) - Vector2(r, r) * 2.0, Vector2(r, r) * 4.0), false, col)
-		_spark_node.draw_texture_rect(puff, Rect2((s[0] as Vector2) - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), false, Color(1, 1, 0.9, col.a))
+		_spark_node.draw_texture_rect(puff, Rect2((s[0] as Vector2) - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), false, Color(1.0, 0.82, 0.5, col.a))
 
 func _draw() -> void:
 	if strip == null: return
