@@ -49,6 +49,14 @@ func level_def(n: int) -> Dictionary:
 	base.hard = n % 8 == 0
 	return base
 
+## the mines of the story so far, one leading to the next (the first arc: Old Adit .. Proval). The ones past them are
+## built but stand outside it (opened from the admin screen only) until they get their place
+const CHAIN := 5
+
+## mine `a` leads on to another
+func has_next(a: int) -> bool:
+	return a + 1 < mini(CHAIN, AREAS.size())
+
 ## a mine's depths, top first: {m, fe, au (the veins' stock), tool, machine, drill = [iron, coins] to dig down to it}
 func depths(area: int) -> Array:
 	return AREAS[mini(area, AREAS.size() - 1)].depths

@@ -110,6 +110,20 @@ const SCENES := {
 		["sister", "resolve", "That isn't a heart. It's a key. Whatever's under the ice wants out."],
 		["brother", "angry", "Then stand aside. Both of you.", "rumble"],
 	],
+	# he is beaten (docs/story.md, "Финал арки 1" as closed on 6.11): she reaches him, the heart is torn out and goes back
+	# into the ice - the King stays bound, the gate shuts, the keepers sleep. He is a man again, less an arm and an eye
+	proval_after = [
+		["brother", "haunted", "It's gone quiet. I can't hear him. ...Sister?"],
+		["sister", "resolve", "I'm here. Open your hand. Give it to me."],
+		["sister", "shock", "It's coming out of you - the scales, the malachite, the fire. All of it.", "rumble"],
+		["brother", "haunted", "My arm. I can't feel my arm."],
+		["sister", "sad", "It took the arm. And the eye. It gave back the rest. You're you. That's enough."],
+		["voice", "", "My heart... Bring it here, little digger. One more step...", "knock"],
+		["sister", "resolve", "No. It goes back into the ice, where the gate-makers put it. Sleep, whoever you are."],
+		["sister", "worry", "Listen. The gate is shutting.", "rumble"],
+		["sister", "smile", "No knocking. Not here, not under any of them. The mountains have gone quiet."],
+		["sister", "calm", "Come up, both of you. There's a whole Earth of stones not yet in my atlas."],
+	],
 }
 
 ## the story so far (settings → Story): [scene id, title, what marks it told (Save.told)], in the order they come
@@ -128,6 +142,7 @@ const JOURNAL := [
 	["proval_dwarf", "The face in the ice", "s_proval_dwarf"],
 	["proval_voice", "The voice", "s_proval_voice"],
 	["proval_gate", "At the gate", "s_proval_gate"],
+	["proval_after", "The quiet", "s_proval_after"],
 ]
 
 ## test runs (-- story_auto): the lines go on by themselves, for screenshots

@@ -376,7 +376,7 @@ func _tasks_button() -> Button:
 	h.add_theme_constant_override("separation", 9)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if all_done:
-		h.add_child(UI.label(("%s ›" % Data.AREAS[a].boss.n) if boss else "Next mine ›" if a < Data.AREAS.size() - 1 else "✓", 14, UI.body_bold, Color("#ff8a70") if boss else UI.GOLD))
+		h.add_child(UI.label(("%s ›" % Data.AREAS[a].boss.n) if boss else "Next mine ›" if Data.has_next(a) else "The tale ›" if a == Data.CHAIN - 1 else "✓", 14, UI.body_bold, Color("#ff8a70") if boss else UI.GOLD))
 	else:
 		h.add_child(_tick("ore", "✓" if st.job_done else "%d/%d" % [mini(Save.d.ore, int(st.job[2])), int(st.job[2])], st.job_done))
 		if not st.last:
@@ -934,6 +934,10 @@ func _open_next() -> void:
 	if st.last and st.job_done and _boss_waits():
 		_fight_boss()
 		return
+	# the last mine of the tale, all done: what is left to do
+	if st.last and st.job_done and a == Data.CHAIN - 1 and not _boss_waits():
+		_arc_told()
+		return
 	var on := String(Data.ore(a).n).to_lower()
 	var v := Ov.card(350)
 	_keep_clear()
@@ -971,7 +975,7 @@ func _open_next() -> void:
 		var ok: bool = st.job_done and Save.d.fe >= fe and Save.d.coins >= cn
 		var dig := Ov.btn("Dig down · %s" % st.tool, "green" if ok else "glass", func(): _dig(), ok)
 		v.add_child(dig)
-	elif st.job_done and a < Data.AREAS.size() - 1:
+	elif st.job_done and Data.has_next(a):
 		v.add_child(_next_mine_btn(a))
 	# (18.11: no All jobs, no Close, no line on where iron comes from — the cross on the corner closes it, as the profile's)
 	var x := Reveal.thin_close()
@@ -1225,7 +1229,7 @@ func _build(tid: String, i: int) -> void:
 			if is_inside_tree() and not Ov.is_open(): _fight_boss()
 			return
 		var btns := []
-		if a < Data.AREAS.size() - 1:
+		if Data.has_next(a):
 			btns.append(["Go to %s ›" % Data.AREAS[a + 1].n, "green", func():
 				Save.open_mine(a + 1)
 				Save.persist()
@@ -1233,7 +1237,7 @@ func _build(tid: String, i: int) -> void:
 				render()
 				Stones.tell_legends(self), true])
 		btns.append(["Later", "glass", func(): Ov.close()])
-		var tail := "The way on is open." if a < Data.AREAS.size() - 1 else "New mines are coming in the next version."
+		var tail := "The way on is open." if Data.has_next(a) else "New mines are coming in the next version."
 		# Proval ends the first arc: the gate is open and the apprentice waits beyond it (his fight is still to come)
 		if a == 4 and not A.has("boss"): tail = "The dwarven gate stands open. He is waiting beyond it."
 		Ov.panel(A.n + " is fitted out!", tail, btns)
@@ -1352,6 +1356,10 @@ func _guide_later(delay: float) -> void:
 		Save.tell("s_" + beat)
 		# her atlas: the tab lit up, a touch on it opens it
 		if beat == "sister_meet": _show_atlas_tab()
+		# the tale's end: what is left to do
+		if beat == "proval_after" and is_inside_tree():
+			_arc_told()
+			return
 		_guide_later(0.5)
 		return
 	var line := _guide_line()
@@ -1398,7 +1406,51 @@ func _story_beat() -> String:
 				return String(e[0])
 		if "gate" in Save.d.built[4] and not Save.told("s_proval_gate"):
 			return "proval_gate"
+		if bool(Save.d.boss_won[4]) and not Save.told("s_proval_after"):
+			return "proval_after"
 	return ""
+
+## the first arc is told (after the scene at the gate, and from the Next plate of its last mine ever after): no "next
+## mine" to send the player to yet, so what there still is - each line counted from the save
+func _arc_told() -> void:
+	var v := Ov.card(350)
+	_keep_clear()
+	v.add_child(UI.title("The tale is told", 24))
+	var r := Kit.rule(220)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(r)
+	v.add_child(Ov.text("The heart is back in the ice, the gate is shut, and the mountains are quiet. The mines are yours now.", 14))
+	var furious := 0
+	var bosses := 0
+	for a in Data.CHAIN:
+		if not Data.AREAS[a].has("boss"): continue
+		bosses += 1
+		if Awards.tier_of(a) >= Awards.TIERS: furious += 1
+	var kinds := 0
+	var found := 0
+	for a in Data.CHAIN:
+		for sid: String in Data.AREAS[a].pool:
+			kinds += 1
+			if Save.d.atlas.has(sid): found += 1
+	var rows := [
+		["Keepers at their worst", "%d / %d" % [furious, bosses], "Fight them again from the Atlas: Furious, then Undying"],
+		["Stones in the atlas", "%d / %d" % [found, kinds], "Every mine still gives finds - the old veins too"],
+		["Awards", "", "Collections, feats and secrets: the cups in the Inventory"]]
+	for row: Array in rows:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 0)
+		var top := HBoxContainer.new()
+		var nm := UI.label(String(row[0]), 15, UI.body_bold, Kit.AMBER)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(nm)
+		if String(row[1]) != "": top.add_child(UI.label(String(row[1]), 15, UI.body_bold, UI.GOLD))
+		box.add_child(top)
+		var sub := UI.label(String(row[2]), 12, UI.body, Color("#b8ad9a"))
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(sub)
+		v.add_child(box)
+	v.add_child(Ov.text("New mines are on their way.", 12, Color("#8f8676")))
+	v.add_child(Ov.btn("Back to the mine", "green", func(): Ov.close()))
 
 ## a stone of his own in the atlas: anything but the old man's pyrite
 func _own_find() -> bool:
