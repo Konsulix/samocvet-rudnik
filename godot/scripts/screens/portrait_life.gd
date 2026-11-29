@@ -4,11 +4,20 @@ extends Node2D
 ## tail hangs out from under the frame's bottom bar (drawn under the frame, its root hidden), its tip curling; one of the Mistress' lizards runs round
 ## the frame, stops, looks about and runs on; the Kraken's arm lies along the top bar from the frame's left edge and
 ## hangs down the right bar, groping. Each is its boss' own drawing bent live (Bend), gentle bends only.
+## Brontes' forged iron: the red cracks drawn in the frame glow (shaders/frame_heat.gdshader) - they smoulder, and every
+## few seconds a hammer blow somewhere on the frame sends a wave of heat along it, with a few sparks off the place.
 
 var id := ""
 var f := 72.0                # the frame's size, pt
 var strip: Texture2D
 var _t := 0.0
+# the forged frame's blows: where (the picture's UV), when (_t) the last one fell and the next is due; its sparks
+const BLOWS := [Vector2(0.2, 0.52), Vector2(0.42, 0.2), Vector2(0.8, 0.33), Vector2(0.62, 0.82), Vector2(0.78, 0.7)]
+var _blow_at := -9.0
+var _blow_next := 1.2
+var _blow_uv := Vector2(0.2, 0.52)
+var _sparks: Array = []      # [pos, vel, born]
+var _spark_node: Node2D
 
 static func make(boss: String, size: float) -> PortraitLife:
 	var p := PortraitLife.new()
@@ -20,14 +29,60 @@ static func make(boss: String, size: float) -> PortraitLife:
 	if path != "" and ResourceLoader.exists(path): p.strip = load(path)
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	p.material = BoardSprites.plain_material()
+	if boss == "brontes":
+		# the frame's own picture once more, only its cracks, added as light
+		p.strip = Kit.tex("portrait/brontes")
+		p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/frame_heat.gdshader")
+		p.material = m
+		p._spark_node = Node2D.new()
+		p._spark_node.material = FxLayer.add_material()
+		p._spark_node.draw.connect(p._draw_sparks)
+		p.add_child(p._spark_node)
 	return p
 
 func _process(dt: float) -> void:
 	_t += dt
+	if id == "brontes":
+		_forge(dt)
+		return
 	queue_redraw()
+
+## the blows of the forged frame: now and then the hammer falls on another place of it
+func _forge(dt: float) -> void:
+	if _t >= _blow_next:
+		_blow_at = _t
+		_blow_next = _t + randf_range(2.8, 4.6)
+		var was := _blow_uv
+		while _blow_uv == was: _blow_uv = BLOWS[randi() % BLOWS.size()]
+		for i in 3 + randi() % 3:
+			var a := randf_range(-PI, 0.0)      # up and to the sides
+			_sparks.append([_blow_uv * f, Vector2(cos(a), sin(a)) * f * randf_range(0.35, 0.8), _t])
+		(material as ShaderMaterial).set_shader_parameter("origin", _blow_uv)
+	(material as ShaderMaterial).set_shader_parameter("since", _t - _blow_at)
+	if not _sparks.is_empty():
+		for s: Array in _sparks:
+			s[1] = (s[1] as Vector2) * (1.0 - 1.6 * dt) + Vector2(0, f * 1.5) * dt
+			s[0] = (s[0] as Vector2) + (s[1] as Vector2) * dt
+		_sparks = _sparks.filter(func(s: Array) -> bool: return _t - float(s[2]) < 0.6)
+		_spark_node.queue_redraw()
+
+func _draw_sparks() -> void:
+	var puff := FxLayer.puff()
+	for s: Array in _sparks:
+		var q := (_t - float(s[2])) / 0.6
+		var r := f * 0.035 * (1.0 - 0.5 * q)
+		var col := Color(1.0, 0.85, 0.5).lerp(Color(1.0, 0.3, 0.05), q)
+		col.a = 1.0 - q * q
+		_spark_node.draw_texture_rect(puff, Rect2((s[0] as Vector2) - Vector2(r, r) * 2.0, Vector2(r, r) * 4.0), false, col)
+		_spark_node.draw_texture_rect(puff, Rect2((s[0] as Vector2) - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), false, Color(1, 1, 0.9, col.a))
 
 func _draw() -> void:
 	if strip == null: return
+	if id == "brontes":
+		draw_texture_rect(strip, Rect2(Vector2.ZERO, Vector2(f, f)), false)
+		return
 	match id:
 		"poloz": _tail()
 		"mistress": _lizard()

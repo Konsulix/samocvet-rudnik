@@ -124,6 +124,10 @@ func _ready() -> void:
 		Save.d.built[Save.area()] = Array(args.built.split(","))
 		Save.d.depth[Save.area()] = int(args.get("open", "1"))
 	if args.has("beaten"): Save.d.boss_won[Save.area()] = true   # the mine's boss beaten (its flags fly)
+	if args.has("frame"):   # frame=<id>: that portrait frame worn (its boss counted as beaten)
+		for e: Dictionary in Profile.FRAMES:
+			if String(e.id) == String(args.frame) and e.has("area"): Save.d.boss_won[int(e.area)] = true
+		Profile._prof().frame = String(args.frame)
 	if args.has("wins"):   # wins per depth, e.g. wins=3,2,0 (the drawn mine fills a depth with people after two)
 		var ws: PackedStringArray = String(args.wins).split(",")
 		for i in ws.size():
