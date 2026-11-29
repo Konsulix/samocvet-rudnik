@@ -100,7 +100,9 @@ void fragment() {
 	fern *= keep;
 	// a fine rime on the faces turned up, while the frost is out
 	float rime = smoothstep(0.35, 0.9, n.y) * pow(vn(q * 18.0), 3.0) * grow * keep;
-	float wet = thaw * (1.0 - keep);
+	// (29.11) the wet sheen dries off before the cycle starts again: it was whole at the end of the thaw and gone
+	// in one frame at the wrap — the stone stood pale for seconds, then jumped back to its colour
+	float wet = thaw * (1.0 - keep) * (1.0 - smoothstep(0.86, 0.99, t));
 	// glints: single ice needles catching the light, one by one, on the ferns
 	vec3 cell = floor(q * 22.0);
 	float gl = step(0.88, h3(cell)) * pow(0.5 + 0.5 * sin(TIME * 2.3 + h3(cell + 3.0) * 40.0), 12.0) * fern;
