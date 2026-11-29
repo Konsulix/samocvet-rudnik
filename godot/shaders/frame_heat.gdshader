@@ -6,7 +6,6 @@ render_mode blend_add, unshaded;
 uniform float since = 9.0;                  // seconds since the blow
 uniform vec2 origin = vec2(0.2, 0.5);       // where it struck, in the picture's UV
 uniform float speed = 1.1;                  // the wave, UV per second
-uniform float since2 = 9.0;                 // seconds since the second, weaker one
 uniform float gain = 1.0;
 
 // how much of a hot crack a texel is: red well above green and blue
@@ -32,21 +31,17 @@ void fragment() {
 		halo += crack(texture(TEXTURE, UV + vec2(cos(a + 0.39), sin(a + 0.39)) * px * 3.2)) * 0.5;
 	}
 	halo /= 12.0;
-	// the blows' wave (the hammer falls twice: `since`, and the weaker second one `since2`): it reaches a place after
-	// dist / speed, flares there and cools
+	// the blow's wave: it reaches a place after dist / speed, flares there and cools
 	float d = distance(UV, origin);
 	float age = since - d / speed;
-	float age2 = since2 - d / speed;
-	float far = 1.0 - smoothstep(0.0, 1.5, d) * 0.45;
-	float flare = (age > 0.0 ? exp(-age * 1.5) : 0.0) + (age2 > 0.0 ? exp(-age2 * 1.8) * 0.6 : 0.0);
-	flare *= far;
+	float flare = age > 0.0 ? exp(-age * 1.5) * (1.0 - smoothstep(0.0, 1.5, d) * 0.45) : 0.0;
 	// between the blows each crack smoulders in its own slow breath
 	vec2 cell = floor(UV / (px * 4.0));
 	float ember = 0.3 + 0.14 * sin(TIME * (0.9 + h2(cell) * 1.3) + h2(cell + 7.0) * 6.28);
 	float heat = clamp(ember + flare * 1.7, 0.0, 1.6);
-	// dark red -> orange -> hot orange-yellow at the very front only
-	vec3 col = mix(vec3(0.8, 0.06, 0.015), vec3(1.0, 0.33, 0.04), smoothstep(0.25, 0.8, heat));
-	col = mix(col, vec3(1.0, 0.66, 0.26), smoothstep(1.0, 1.55, heat));
+	// deep red -> bright red -> red-orange at the very front only
+	vec3 col = mix(vec3(0.75, 0.03, 0.01), vec3(1.0, 0.12, 0.02), smoothstep(0.25, 0.85, heat));
+	col = mix(col, vec3(1.0, 0.34, 0.07), smoothstep(1.1, 1.6, heat));
 	float k = (m * heat * 1.5 + halo * heat * heat * 1.5) * gain;
 	COLOR = vec4(col, clamp(k, 0.0, 1.0));
 }

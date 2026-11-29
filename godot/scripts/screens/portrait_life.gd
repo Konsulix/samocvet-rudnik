@@ -15,8 +15,6 @@ var _t := 0.0
 const BLOWS := [Vector2(0.2, 0.52), Vector2(0.42, 0.2), Vector2(0.8, 0.33), Vector2(0.62, 0.82), Vector2(0.78, 0.7)]
 var _blow_at := -9.0
 var _blow_next := 1.2
-var _blow_2 := -1.0         # when the second blow of the pair is due (-1: none)
-var _blow_at2 := -9.0
 var _blow_uv := Vector2(0.2, 0.52)
 var _sparks: Array = []      # [pos, vel, born]
 var _spark_node: Node2D
@@ -53,22 +51,15 @@ func _process(dt: float) -> void:
 
 ## the blows of the forged frame: now and then the hammer falls on another place of it
 func _forge(dt: float) -> void:
-	# the hammer's rhythm: a blow, a weaker one 0.4 s after on the same place, then a long breath
 	if _t >= _blow_next:
 		_blow_at = _t
-		_blow_2 = _t + 0.4
-		_blow_next = _t + randf_range(5.0, 6.2)
+		_blow_next = _t + randf_range(3.6, 5.4)
 		var was := _blow_uv
 		while _blow_uv == was: _blow_uv = BLOWS[randi() % BLOWS.size()]
 		_spark(7 + randi() % 4)
 		(material as ShaderMaterial).set_shader_parameter("origin", _blow_uv)
-	if _blow_2 > 0.0 and _t >= _blow_2:
-		_blow_2 = -1.0
-		_blow_at2 = _t
-		_spark(4)
 	(material as ShaderMaterial).set_shader_parameter("since", _t - _blow_at)
-	(material as ShaderMaterial).set_shader_parameter("since2", _t - _blow_at2)
-	if not _sparks.is_empty() or _t - maxf(_blow_at, _blow_at2) < 0.2:
+	if not _sparks.is_empty() or _t - _blow_at < 0.2:
 		for s: Array in _sparks:
 			s[1] = (s[1] as Vector2) * (1.0 - 3.2 * dt) + Vector2(0, f * 2.4) * dt
 			s[0] = (s[0] as Vector2) + (s[1] as Vector2) * dt
@@ -84,13 +75,13 @@ func _spark(n: int) -> void:
 func _draw_sparks() -> void:
 	var puff := FxLayer.puff()
 	# the flash of the blow itself, a moment
-	var fl := 1.0 - (_t - maxf(_blow_at, _blow_at2)) / 0.14
+	var fl := 1.0 - (_t - _blow_at) / 0.14
 	if fl > 0.0:
 		var r0 := f * 0.09 * (1.2 - fl * 0.5)
-		_spark_node.draw_texture_rect(puff, Rect2(_blow_uv * f - Vector2(r0, r0), Vector2(r0, r0) * 2.0), false, Color(1.0, 0.6, 0.2, fl))
+		_spark_node.draw_texture_rect(puff, Rect2(_blow_uv * f - Vector2(r0, r0), Vector2(r0, r0) * 2.0), false, Color(1.0, 0.3, 0.08, fl))
 	for s: Array in _sparks:
 		var q := (_t - float(s[2])) / float(s[3])
-		var col := Color(1.0, 0.72, 0.3).lerp(Color(0.95, 0.16, 0.03), q)
+		var col := Color(1.0, 0.5, 0.16).lerp(Color(0.9, 0.08, 0.02), q)
 		col.a = 1.0 - q * q
 		# a streak along its flight (shorter as it slows), a bright head
 		var p := s[0] as Vector2
