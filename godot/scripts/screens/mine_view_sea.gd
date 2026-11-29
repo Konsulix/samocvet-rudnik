@@ -96,8 +96,8 @@ func setup(a: int) -> void:
 		_set_area = a
 	surf.texture = tex("surface.png")
 	surf.scale = Vector2.ONE / K
-	surf.material = null
-	still.material = null
+	surf.material = BoardSprites.plain_material()   # (not null: on the iPhone what the stock shader draws after a node with its own shader is lost)
+	still.material = BoardSprites.plain_material()
 	_changes()
 	if not last_result.is_empty() and int(last_result.area) == a:
 		var k := clampi(int(last_result.k), 0, _bands.size() - 1)

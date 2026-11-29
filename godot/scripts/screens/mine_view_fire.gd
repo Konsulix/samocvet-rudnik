@@ -101,8 +101,8 @@ func setup(a: int) -> void:
 		(_stream.material as ShaderMaterial).set_shader_parameter("speed", float(J.stream.speed) * K)
 		# while the stair is not built the section is drawn dark: so is its stream
 		_stream.modulate = Color.WHITE if int(steps.get("stair", 0)) >= 3 else Color(0.62, 0.6, 0.58)
-	surf.material = null
-	still.material = null
+	surf.material = BoardSprites.plain_material()   # (not null: on the iPhone what the stock shader draws after a node with its own shader is lost)
+	still.material = BoardSprites.plain_material()
 	_changes()
 	if not last_result.is_empty() and int(last_result.area) == a:
 		var k := clampi(int(last_result.k), 0, _bands.size() - 1)

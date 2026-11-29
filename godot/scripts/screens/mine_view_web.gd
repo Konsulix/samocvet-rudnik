@@ -104,8 +104,8 @@ func setup(a: int) -> void:
 		_bk_to = sel
 	surf.texture = tex("surface.png")
 	surf.scale = Vector2.ONE / K
-	surf.material = null
-	still.material = null
+	surf.material = BoardSprites.plain_material()   # (not null: on the iPhone what the stock shader draws after a node with its own shader is lost)
+	still.material = BoardSprites.plain_material()
 	if J.has("sway") and ResourceLoader.exists(dir + "web_mask.png"):
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://shaders/mine_sway_mask.gdshader")

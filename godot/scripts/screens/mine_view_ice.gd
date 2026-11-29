@@ -101,8 +101,8 @@ func setup(a: int) -> void:
 		_kib_to = sel
 	surf.texture = tex("surface.png")
 	surf.scale = Vector2.ONE / K
-	surf.material = null
-	still.material = null
+	surf.material = BoardSprites.plain_material()   # (not null: on the iPhone what the stock shader draws after a node with its own shader is lost)
+	still.material = BoardSprites.plain_material()
 	if J.has("aurora"):
 		var ar: Array = J.aurora
 		_ic_aurora.texture = tex("aurora_mask.png")
