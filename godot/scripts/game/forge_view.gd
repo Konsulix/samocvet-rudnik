@@ -304,8 +304,10 @@ func _draw_tube(ti: int, now: float, k: float) -> void:
 		var src := Rect2(u0 * sz.x, 0, (x1 - x0) * sz.x, sz.y)
 		draw_texture_rect_region(t, Rect2(Vector2(x0 * TS, -h * 0.5), Vector2(w + 0.6, h)), src)
 	if ln <= 1.0:
-		# the base cell itself melting: the bracket stays, the stub glows
-		piece.call(tb, 0.0, ln)
+		# the last cell: the bracket and the glowing tip's end in one (29.11: the bracket piece alone had no hot end)
+		var h := 0.45 * ln
+		piece.call(tb, 0.0, h)
+		piece.call(tt, h, ln, 1.0 - (ln - h))
 	else:
 		piece.call(tb, 0.0, 1.0)
 		var x := 1.0
