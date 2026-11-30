@@ -14,7 +14,7 @@ const MARGIN := 70.0          # how far past the card the layer reaches
 const WAVE := 250.0           # the growth's wave out from the stone, points a second
 const BEAT := 0.2             # one layer of growth
 const STEPS := 4
-const GROW_K := [1.0, 1.0, 1.22, 1.45]   # how big they stand, by the level of the bloom (1..3)
+const GROW_K := [1.0, 1.0, 1.1, 1.2]   # how big they stand, by the level of the bloom (1..3)
 
 static var test_tap := 0.0    # a test key (-- bloom_tap=S): a tap on the stone S s after the card opens...
 static var test_taps := 1     # ...(-- bloom_taps=N) and N-1 more while it grows, 1.3 s apart
@@ -24,9 +24,10 @@ var view: SpecView
 var info: Control
 var find: Node3D
 var _holder: Control
-## three layers of one 3D world (render layers, a camera each): IN over the card, cut to the stone's window - what
-## grows there comes out from under the brass and from behind the panel's top; BACK behind the card - out past its
-## rim; TOP over the card, cut above the buttons - at their corners, from behind them
+## three layers of one 3D world (render layers, a camera each): IN inside the stone's window itself, over its
+## picture and under its name and the info panel - what grows there comes out from under the brass and from behind
+## the panel's rounded top (30.11: cut by a straight line over the panel it looked sawn off); BACK behind the card -
+## out past its rim; TOP over the card, cut above the buttons - at their corners, from behind them
 const IN := 1
 const BACK := 2
 const TOP := 4
@@ -43,6 +44,8 @@ var _level := 0
 var _mul := 1.0               # their size now (eases to GROW_K[_level])
 var _break := false           # the third level's end: they break off and fall
 var _drift := {}
+var _in: Array = []           # the places round the stone not grown over yet (this bloom)
+var _outp: Array = []         # and those outside the card
 var _lvl_at := -9.0
 var _test_t := 0.0
 var _test_n := 0
@@ -93,7 +96,7 @@ func _ready() -> void:
 		cam.current = true
 		var clip := Control.new()
 		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clip.clip_contents = bit != BACK
+		clip.clip_contents = bit == TOP
 		clip.visible = false
 		var tex := TextureRect.new()
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -101,8 +104,12 @@ func _ready() -> void:
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_SCALE
 		clip.add_child(tex)
-		_holder.add_child(clip)
-		if bit == BACK: _holder.move_child(clip, card.get_index())
+		if bit == IN:
+			view.add_child(clip)
+			view.move_child(clip, view._img.get_index() + 1)
+		else:
+			_holder.add_child(clip)
+			if bit == BACK: _holder.move_child(clip, card.get_index())
 		_layers[bit] = {vp = vp, cam = cam, clip = clip, tex = tex}
 	# lit as the stone's studio lights the stone (CardLevitate): its sky for the glass to reflect, a warm key, a cold
 	# and a warm rim, a fill from below
@@ -137,12 +144,19 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- where they grow
 
-## a place in the card (points, from its corner) and a direction: a little druse - a bigger crystal and a fan of
-## smaller ones from the same foot, one glass for them all. Its foot is sunk back out of sight (under the brass,
-## behind the card)
-func _site(at: Vector2, dir: Vector2, len_pt: float, layer: int, delay := -1.0) -> void:
+## a formation at a place of the card (points, from its corner), growing along `dir`, `size` points long at its
+## longest; its foot sunk back out of sight (under the brass, behind the panel, behind the card). One glass for it all.
+## (30.11: an even ring of like fans all round read as untidy spikes - now a few formations, each of its own kind
+## and size, close-grown, with bare frame between them)
+##  druse  a tall crystal in a close crowd of shorter ones leaning out from the same foot
+##  spire  one long slim crystal, a few tiny ones at its foot
+##  block  two or three short thick ones side by side
+##  brush  a low crowd of tiny crystals along the edge
+func _formation(kind: String, at: Vector2, dir: Vector2, size: float, layer: int, delay := -1.0) -> void:
 	dir = dir.normalized()
 	var stone := _rel(view.get_global_rect().get_center())
+	# (never as far as the stone: room is left round it)
+	if layer == IN: size = minf(size, maxf(18.0, (at.distance_to(stone) - 108.0) / (1.45 if kind == "spire" else 1.2)))
 	var when := delay if delay >= 0.0 else _wake + 0.15 + at.distance_to(stone) / WAVE + rng.randf() * 0.12
 	var side := dir.orthogonal()
 	var foot := at - dir * 7.0
@@ -153,14 +167,43 @@ func _site(at: Vector2, dir: Vector2, len_pt: float, layer: int, delay := -1.0) 
 	m.set_shader_parameter("grow_sweep", -1000.0)
 	m.set_shader_parameter("grow_col", _hot)
 	m.set_shader_parameter("grow_heat", 0.0)
-	_crystal(foot, dir.rotated(rng.randf_range(-0.12, 0.12)), len_pt + 7.0, when, true, layer, m)
-	var n := 2 + rng.randi() % 3
-	for k in n:
-		var u := (float(k) + rng.randf_range(0.2, 0.8)) / n * 2.0 - 1.0     # across the fan
-		_crystal(foot + side * u * rng.randf_range(5.0, 9.0), dir.rotated(u * rng.randf_range(0.45, 0.8)),
-			(len_pt * rng.randf_range(0.4, 0.72)) + 7.0, when + 0.1 + rng.randf() * 0.3, false, layer, m)
+	var late := func() -> float: return when + 0.1 + rng.randf() * 0.35
+	match kind:
+		"druse":
+			_crystal(foot, dir.rotated(rng.randf_range(-0.1, 0.1)), size + 7.0, rng.randf_range(0.3, 0.36), when, true, layer, m)
+			var n := 7 + rng.randi() % 5
+			for k in n:
+				# the further out to a side, the shorter and the more it leans
+				var u := (float(k) + rng.randf_range(0.15, 0.85)) / n * 2.0 - 1.0
+				var ln := size * lerpf(0.86, 0.36, absf(u)) * rng.randf_range(0.8, 1.1)
+				_crystal(foot + side * u * size * 0.34, dir.rotated(u * rng.randf_range(0.4, 0.75)), ln + 7.0,
+					rng.randf_range(0.3, 0.42), late.call(), false, layer, m)
+		"spire":
+			_crystal(foot, dir.rotated(rng.randf_range(-0.08, 0.08)), size * 1.2 + 7.0, rng.randf_range(0.24, 0.32), when, true, layer, m)
+			for k in 3 + rng.randi() % 3:
+				var u := rng.randf_range(-1.0, 1.0)
+				_crystal(foot + side * u * size * 0.16, dir.rotated(u * 0.9), size * rng.randf_range(0.2, 0.42) + 7.0,
+					rng.randf_range(0.4, 0.6), late.call(), false, layer, m)
+		"block":
+			var n := 2 + rng.randi() % 2
+			for k in n:
+				var u := (float(k) + 0.5) / n * 2.0 - 1.0
+				_crystal(foot + side * u * size * 0.3, dir.rotated(u * rng.randf_range(0.2, 0.4)), size * rng.randf_range(0.7, 1.0) + 7.0,
+					rng.randf_range(0.5, 0.66), when + rng.randf() * 0.2, k == 0, layer, m)
+			for k in 3 + rng.randi() % 3:
+				var u := rng.randf_range(-1.0, 1.0)
+				_crystal(foot + side * u * size * 0.5, dir.rotated(u * 0.7), size * rng.randf_range(0.22, 0.4) + 7.0,
+					rng.randf_range(0.45, 0.65), late.call(), false, layer, m)
+		"brush":
+			var n := 9 + rng.randi() % 6
+			for k in n:
+				var u := (float(k) + rng.randf_range(0.1, 0.9)) / n * 2.0 - 1.0
+				_crystal(foot + side * u * size * 1.1, dir.rotated(u * 0.25 + rng.randf_range(-0.3, 0.3)),
+					size * rng.randf_range(0.35, 0.7) * (1.0 - 0.5 * u * u) + 7.0, rng.randf_range(0.42, 0.62),
+					when + absf(u) * 0.3 + rng.randf() * 0.15, false, layer, m)
 
-func _crystal(at: Vector2, dir: Vector2, len_pt: float, when: float, big: bool, layer: int, m: ShaderMaterial) -> void:
+## one crystal: `thick` its width to its length (the stone's own are stubby: each is drawn out to its own slimness)
+func _crystal(at: Vector2, dir: Vector2, len_pt: float, thick: float, when: float, big: bool, layer: int, m: ShaderMaterial) -> void:
 	var nb := mini(3, _src.size())
 	var s: Array = _src[rng.randi() % nb] if big or _src.size() <= nb else _src[nb + rng.randi() % (_src.size() - nb)]
 	var mi := MeshInstance3D.new()
@@ -171,65 +214,100 @@ func _crystal(at: Vector2, dir: Vector2, len_pt: float, when: float, big: bool, 
 	mi.visible = false
 	_world.add_child(mi)
 	# its long axis along the direction (the card's y is down, the layer's world's up), leaning out of the card a
-	# little towards the eye; turned about itself by chance. Slimmer than the stone's own stubby ones: it must read
-	# as a spike at the size of a fingertip
+	# little towards the eye; turned about itself by chance
 	var up := Vector3(dir.x, -dir.y, rng.randf_range(0.1, 0.35)).normalized()
 	var x := up.cross(Vector3(0.3, 0.2, 1.0)).normalized()
 	var b := Basis(x, up, x.cross(up)).rotated(up, rng.randf() * TAU)
 	var sc := len_pt / float(s[2])
 	var wide := (s[0] as Mesh).get_aabb().size.x * sc
-	var slim := clampf(len_pt * rng.randf_range(0.36, 0.5) / maxf(wide, 0.01), 0.3, 1.0)
+	var slim := clampf(len_pt * thick / maxf(wide, 0.01), 0.2, 1.3)
 	_cs.append({node = mi, mat = m, b = b, s = sc, slim = slim, at = when, p = at, heat = 0.0, layer = layer,
 		vel = Vector2.ZERO, spin = 0.0, ang = 0.0, gone = false, out = rng.randf() * 0.25})
 
-## the bloom's sites of a level
-func _sites(level: int, now := false) -> void:
-	var cs := card.size
+## the places round the stone's window a formation can grow from, shuffled once a bloom: [where, which way]. The
+## corners (a formation there grows across the corner), the sides, the top clear of the name, the panel's top
+func _in_places() -> Array:
 	var vr := Rect2(_rel(view.get_global_rect().position), view.size)
 	var it := _rel(info.get_global_rect().position).y
-	var pad := Reveal.CARD_PAD
+	var l := vr.position.x
+	var r := vr.end.x
+	var t := vr.position.y
+	var mid_y := lerpf(t + Reveal.TITLE_H, it, 0.5)
+	var out := [
+		[Vector2(l + 4.0, it + 6.0), Vector2(0.75, -0.66)], [Vector2(r - 4.0, it + 6.0), Vector2(-0.75, -0.66)],
+		[Vector2(l, mid_y + rng.randf_range(-50.0, 40.0)), Vector2(1.0, rng.randf_range(-0.35, 0.1))],
+		[Vector2(r, mid_y + rng.randf_range(-70.0, 40.0)), Vector2(-1.0, rng.randf_range(-0.35, 0.1))],
+		[Vector2(lerpf(l, r, rng.randf_range(0.3, 0.45)), it + 8.0), Vector2(rng.randf_range(-0.3, 0.3), -1.0)],
+		[Vector2(lerpf(l, r, rng.randf_range(0.6, 0.78)), it + 8.0), Vector2(rng.randf_range(-0.3, 0.3), -1.0)],
+		[Vector2(lerpf(l, r, rng.randf_range(0.5, 0.72)), t), Vector2(rng.randf_range(-0.3, 0.3), 1.0)],
+		[Vector2(l, t + Reveal.TITLE_H + rng.randf_range(16.0, 40.0)), Vector2(1.0, 0.25)],
+		[Vector2(r, it - rng.randf_range(60.0, 90.0)), Vector2(-1.0, -0.3)]]
+	out.shuffle()
+	return out
+
+## outside the card, from behind its rim
+func _out_places() -> Array:
+	var cs := card.size
+	var it := _rel(info.get_global_rect().position).y
+	var out := [
+		[Vector2(4.0, lerpf(it + 20.0, cs.y - 40.0, rng.randf())), Vector2(-1.0, rng.randf_range(-0.5, 0.1))],
+		[Vector2(cs.x - 4.0, lerpf(it + 20.0, cs.y - 40.0, rng.randf())), Vector2(1.0, rng.randf_range(-0.5, 0.1))],
+		[Vector2(lerpf(50.0, cs.x - 50.0, rng.randf()), cs.y - 4.0), Vector2(rng.randf_range(-0.4, 0.4), 1.0)],
+		[Vector2(lerpf(cs.x * 0.45, cs.x - 60.0, rng.randf()), 4.0), Vector2(rng.randf_range(-0.4, 0.4), -1.0)],
+		[Vector2(8.0, cs.y - 8.0), Vector2(-0.7, 0.7)], [Vector2(cs.x - 8.0, cs.y - 8.0), Vector2(0.7, 0.7)],
+		[Vector2(4.0, lerpf(120.0, it - 60.0, rng.randf())), Vector2(-1.0, rng.randf_range(-0.3, 0.3))],
+		[Vector2(cs.x - 4.0, lerpf(60.0, it - 60.0, rng.randf())), Vector2(1.0, rng.randf_range(-0.3, 0.3))]]
+	out.shuffle()
+	return out
+
+## the bloom's formations of a level: a few, each its own kind and size, bare frame between them
+func _sites(level: int, now := false) -> void:
 	var d := (_t + 0.05) if now else -1.0
 	var stagger := func() -> float:
-		return (d + rng.randf() * 0.5) if now else -1.0
+		return (d + rng.randf() * 0.6) if now else -1.0
+	var grow := func(pl: Array, kinds: Array, sizes: Array, layer: int) -> void:
+		for i in mini(kinds.size(), pl.size()):
+			var e: Array = pl[i]
+			_formation(String(kinds[i]), e[0] as Vector2, e[1] as Vector2, rng.randf_range(float((sizes[i] as Array)[0]), float((sizes[i] as Array)[1])), layer, stagger.call())
+	const BIG := [84.0, 112.0]
+	const MID := [54.0, 72.0]
+	const SMALL := [32.0, 44.0]
 	match level:
 		1:
-			# out of the brass round the stone: the sides and the top (clear of the name in its corner), then the ribbon
-			for i in 3:
-				var y := lerpf(vr.position.y + Reveal.TITLE_H + 14.0, it - 34.0, (i + rng.randf_range(0.2, 0.8)) / 3.0)
-				_site(Vector2(pad - 2.0, y), Vector2(1.0, rng.randf_range(-0.45, 0.1)), rng.randf_range(34.0, 54.0), IN, stagger.call())
-				y = lerpf(vr.position.y + 26.0, it - 34.0, (i + rng.randf_range(0.2, 0.8)) / 3.0)
-				_site(Vector2(cs.x - pad + 2.0, y), Vector2(-1.0, rng.randf_range(-0.45, 0.1)), rng.randf_range(34.0, 54.0), IN, stagger.call())
-			for i in 2:
-				var x := lerpf(cs.x * 0.5, cs.x - 52.0, (i + rng.randf_range(0.2, 0.8)) / 2.0)
-				_site(Vector2(x, pad - 2.0), Vector2(rng.randf_range(-0.35, 0.35), 1.0), rng.randf_range(26.0, 40.0), IN, stagger.call())
-			for i in 4:
-				var x := lerpf(42.0, cs.x - 42.0, (i + rng.randf_range(0.15, 0.85)) / 4.0)
-				_site(Vector2(x, it + 3.0), Vector2(rng.randf_range(-0.4, 0.4), -1.0), rng.randf_range(24.0, 42.0), IN, stagger.call())
+			# round the stone: one big druse and four more of every kind - where, by chance
+			_in = _in_places()
+			_outp = _out_places()
+			var kinds := ["spire", "block", "brush", "druse"]
+			kinds.shuffle()
+			grow.call(_in.slice(0, 5), ["druse"] + kinds, [BIG, MID, MID, MID, SMALL], IN)
+			_in = _in.slice(5)
 		2:
-			# out of the card's own rim, outwards; at the buttons' corners
-			for i in 2:
-				var y := lerpf(it + 30.0, cs.y - 30.0, (i + rng.randf_range(0.2, 0.8)) / 2.0)
-				_site(Vector2(3.0, y), Vector2(-1.0, rng.randf_range(-0.6, 0.0)), rng.randf_range(22.0, 36.0), BACK, stagger.call())
-				_site(Vector2(cs.x - 3.0, y), Vector2(1.0, rng.randf_range(-0.6, 0.0)), rng.randf_range(22.0, 36.0), BACK, stagger.call())
-			for i in 2:
-				_site(Vector2(lerpf(40.0, cs.x - 40.0, (i + rng.randf()) / 2.0), 3.0), Vector2(rng.randf_range(-0.4, 0.4), -1.0), rng.randf_range(22.0, 34.0), BACK, stagger.call())
-			for bt in _buttons():
+			# two more round the stone, two out past the card's rim, one at a button's corner
+			var kinds := ["druse", "spire", "block", "brush"]
+			kinds.shuffle()
+			grow.call(_in.slice(0, 2), kinds, [MID, SMALL], IN)
+			_in = _in.slice(2)
+			grow.call(_outp.slice(0, 2), ["druse", "spire"], [MID, SMALL], BACK)
+			_outp = _outp.slice(2)
+			var bts := _buttons()
+			if bts.size():
+				var bt: Button = bts[rng.randi() % bts.size()]
 				var r := Rect2(_rel(bt.get_global_rect().position), bt.size)
-				_site(r.position + Vector2(8.0, 3.0), Vector2(-0.45, -1.0).normalized(), rng.randf_range(16.0, 24.0), TOP, stagger.call())
-				_site(r.position + Vector2(r.size.x - 8.0, 3.0), Vector2(0.45, -1.0).normalized(), rng.randf_range(16.0, 24.0), TOP, stagger.call())
+				var left := rng.randf() < 0.5
+				_formation("druse", r.position + Vector2(10.0 if left else r.size.x - 10.0, 4.0), Vector2(-0.4 if left else 0.4, -1.0),
+					rng.randf_range(18.0, 26.0), TOP, stagger.call())
 		3:
-			# overgrown: between the others all round the stone, along the ribbon, off the card's bottom
-			for i in 4:
-				var y := lerpf(vr.position.y + Reveal.TITLE_H + 6.0, it - 22.0, (i + rng.randf_range(0.1, 0.9)) / 4.0)
-				_site(Vector2(pad - 2.0, y), Vector2(1.0, rng.randf_range(-0.6, 0.3)), rng.randf_range(40.0, 70.0), IN, stagger.call())
-				y = lerpf(vr.position.y + 20.0, it - 22.0, (i + rng.randf_range(0.1, 0.9)) / 4.0)
-				_site(Vector2(cs.x - pad + 2.0, y), Vector2(-1.0, rng.randf_range(-0.6, 0.3)), rng.randf_range(40.0, 70.0), IN, stagger.call())
-			for i in 5:
-				var x := lerpf(40.0, cs.x - 40.0, (i + rng.randf_range(0.1, 0.9)) / 5.0)
-				_site(Vector2(x, it + 3.0), Vector2(rng.randf_range(-0.5, 0.5), -1.0), rng.randf_range(34.0, 58.0), IN, stagger.call())
-			for i in 3:
-				var x := lerpf(30.0, cs.x - 30.0, (i + rng.randf_range(0.1, 0.9)) / 3.0)
-				_site(Vector2(x, cs.y - 3.0), Vector2(rng.randf_range(-0.5, 0.5), 1.0), rng.randf_range(22.0, 36.0), BACK, stagger.call())
+			# overgrown: every place left round the stone, all round the card's rim, the buttons' other corners
+			var kinds := ["druse", "block", "spire", "brush", "druse", "brush"]
+			kinds.shuffle()
+			grow.call(_in, kinds, [BIG, MID, MID, SMALL, MID, SMALL], IN)
+			_in = []
+			grow.call(_outp, ["druse", "spire", "block", "druse", "brush", "spire"], [MID, MID, SMALL, SMALL, SMALL, SMALL], BACK)
+			_outp = []
+			for bt: Button in _buttons():
+				var r := Rect2(_rel(bt.get_global_rect().position), bt.size)
+				_formation("brush", r.position + Vector2(r.size.x * rng.randf_range(0.3, 0.7), 4.0), Vector2(0, -1.0),
+					rng.randf_range(16.0, 22.0), TOP, stagger.call())
 
 func _buttons() -> Array:
 	var out: Array = []
@@ -311,12 +389,17 @@ func _process(dt: float) -> void:
 	var pad := Reveal.CARD_PAD
 	var btn_top := card.size.y
 	for bt: Button in _buttons(): btn_top = minf(btn_top, _rel(bt.get_global_rect().position).y)
-	var cuts := {IN: Rect2(pad, pad, card.size.x - pad * 2.0, it + 2.0 - pad), BACK: rect,
-		TOP: Rect2(0, it, card.size.x, btn_top + 3.0 - it)}
+	var vpos := _rel(view.get_global_rect().position)
 	for bit: int in _layers:
 		var L: Dictionary = _layers[bit]
-		var ct: Rect2 = cuts[bit]
-		(L.clip as Control).position = card.position + ct.position
+		var ct := rect
+		if bit == TOP: ct = Rect2(0, it, card.size.x, btn_top + 3.0 - it)
+		if bit == IN:
+			# (a child of the stone's window: laid over the whole of it, the frame's rounded mask and the panel cut it)
+			ct = Rect2(vpos, view.size)
+			(L.clip as Control).position = Vector2.ZERO
+		else:
+			(L.clip as Control).position = card.position + ct.position
 		(L.clip as Control).size = ct.size
 		(L.tex as Control).position = rect.position - ct.position
 		(L.tex as Control).size = rect.size
