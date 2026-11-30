@@ -541,6 +541,44 @@ func _ready() -> void:
 		fst.fx_inv = true
 		Save.d.coll.append(fst)
 		Save.persist()
+	if args.has("bloom_inv"):
+		# test data: a crystal-bloom stone of every species that can be one (crystals standing on a rock), in the inventory:
+		# `-- save=bloominv screen=stones bloom_inv`; prints who can not; marked test, the old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("bloom_inv", false))
+		var got: Array = []
+		var none: Array = []
+		for ai in Data.AREAS.size():
+			for bsid: String in (Data.AREAS[ai].pool as Dictionary).keys():
+				if bsid in got or bsid in none: continue
+				var made := false
+				for sd in range(301, 341):
+					# (only as the species really comes: its own kinds of find)
+					for bke: Array in SpecLooks.kinds(bsid):
+						var bk := String(bke[0])
+						var bs := Stones.roll(sd, ai, 0.8, 1)
+						bs.sid = bsid
+						bs.kind = bk
+						bs.legend = true
+						bs.fx = "bloom"
+						bs.erase("form")
+						if String(SpecGenome.of(Spec.of_stone(bs)).fx) != "bloom": continue
+						bs.tier = 4
+						bs.integ = 100
+						bs.area = ai
+						bs.dl = 1
+						bs.id = Save.next_uid()
+						bs.value = Stones.price(bs, ai, 1)
+						bs.test = true
+						bs.bloom_inv = true
+						Save.d.coll.append(bs)
+						made = true
+						break
+					if made: break
+				if made: got.append(bsid)
+				else: none.append(bsid)
+		print("BLOOM_INV with: ", got)
+		print("BLOOM_INV can not: ", none)
+		Save.persist()
 	if args.has("kin_inv"):
 		# test data: a kintsugi amethyst and four broken stones for it to mend (CardKintsugi): `-- save=kin screen=stones
 		# kin_inv ui=open_n card=0 ui_after=2`; marked test, the old ones replaced
