@@ -17,6 +17,7 @@ const STEPS := 4
 const GROW_K := [1.0, 1.0, 1.1, 1.2]   # how big they stand, by the level of the bloom (1..3)
 
 static var test_tap := 0.0    # a test key (-- bloom_tap=S): a tap on the stone S s after the card opens...
+static var test_push := false # (-- bloom_push) the first growth always under a button
 static var test_taps := 1     # ...(-- bloom_taps=N) and N-1 more while it grows, 1.3 s apart
 
 var card: Control
@@ -27,7 +28,8 @@ var _holder: Control
 ## three layers of one 3D world (render layers, a camera each): IN inside the stone's window itself, over its
 ## picture and under its name and the info panel - what grows there comes out from under the brass and from behind
 ## the panel's rounded top (30.11: cut by a straight line over the panel it looked sawn off); BACK behind the card -
-## out past its rim; TOP over the card, cut above the buttons - at their corners, from behind them
+## out past its rim; TOP over the card, cut to the strip between the buttons' bottoms and the panel's lower rim -
+## what grows up out of that rim goes in behind the buttons, and lifts them (30.11)
 const IN := 1
 const BACK := 2
 const TOP := 4
@@ -44,6 +46,10 @@ var _level := 0
 var _mul := 1.0               # their size now (eases to GROW_K[_level])
 var _break := false           # the third level's end: they break off and fall
 var _drift := {}
+const LIFT := 9.0             # how far a button is pushed up by what grows under it, points
+var _pushed: Array = []       # the buttons with crystals under them (instance ids), this bloom
+var _pushing := false         # the formation being made now is one of those
+var _lift := 0.0              # how far they are lifted now
 var _in: Array = []           # the places round the stone not grown over yet (this bloom)
 var _outp: Array = []         # and those outside the card
 var _lvl_at := -9.0
@@ -204,6 +210,14 @@ func _formation(kind: String, at: Vector2, dir: Vector2, size: float, layer: int
 
 ## one crystal: `thick` its width to its length (the stone's own are stubby: each is drawn out to its own slimness)
 func _crystal(at: Vector2, dir: Vector2, len_pt: float, thick: float, when: float, big: bool, layer: int, m: ShaderMaterial) -> void:
+	# (30.11: a foot showed here and there - a wide crystal leaning along the edge had a corner of its base inside
+	# it) sunk back by its own width, and as much longer; none where the window's rounded top corners would bare it
+	var sink := len_pt * thick * 0.75 + 3.0
+	at -= dir.normalized() * sink
+	len_pt += sink
+	if layer == IN:
+		var vr := Rect2(_rel(view.get_global_rect().position), view.size)
+		if at.y < vr.position.y + 30.0 and (at.x < vr.position.x + 30.0 or at.x > vr.end.x - 30.0): return
 	var nb := mini(3, _src.size())
 	var s: Array = _src[rng.randi() % nb] if big or _src.size() <= nb else _src[nb + rng.randi() % (_src.size() - nb)]
 	var mi := MeshInstance3D.new()
@@ -221,7 +235,7 @@ func _crystal(at: Vector2, dir: Vector2, len_pt: float, thick: float, when: floa
 	var sc := len_pt / float(s[2])
 	var wide := (s[0] as Mesh).get_aabb().size.x * sc
 	var slim := clampf(len_pt * thick / maxf(wide, 0.01), 0.2, 1.3)
-	_cs.append({node = mi, mat = m, b = b, s = sc, slim = slim, at = when, p = at, heat = 0.0, layer = layer,
+	_cs.append({node = mi, mat = m, b = b, s = sc, slim = slim, at = when, p = at, heat = 0.0, layer = layer, push = _pushing,
 		vel = Vector2.ZERO, spin = 0.0, ang = 0.0, gone = false, out = rng.randf() * 0.25})
 
 ## the places round the stone's window a formation can grow from, shuffled once a bloom: [where, which way]. The
@@ -281,6 +295,8 @@ func _sites(level: int, now := false) -> void:
 			kinds.shuffle()
 			grow.call(_in.slice(0, 5), ["druse"] + kinds, [BIG, MID, MID, MID, SMALL], IN)
 			_in = _in.slice(5)
+			# and, every other time, up out of the panel's lower rim under one of the buttons
+			if rng.randf() < 0.5 or test_push: _under_button(1, -1.0)
 		2:
 			# two more round the stone, two out past the card's rim, one at a button's corner
 			var kinds := ["druse", "spire", "block", "brush"]
@@ -289,13 +305,7 @@ func _sites(level: int, now := false) -> void:
 			_in = _in.slice(2)
 			grow.call(_outp.slice(0, 2), ["druse", "spire"], [MID, SMALL], BACK)
 			_outp = _outp.slice(2)
-			var bts := _buttons()
-			if bts.size():
-				var bt: Button = bts[rng.randi() % bts.size()]
-				var r := Rect2(_rel(bt.get_global_rect().position), bt.size)
-				var left := rng.randf() < 0.5
-				_formation("druse", r.position + Vector2(10.0 if left else r.size.x - 10.0, 4.0), Vector2(-0.4 if left else 0.4, -1.0),
-					rng.randf_range(18.0, 26.0), TOP, stagger.call())
+			_under_button(1, stagger.call())
 		3:
 			# overgrown: every place left round the stone, all round the card's rim, the buttons' other corners
 			var kinds := ["druse", "block", "spire", "brush", "druse", "brush"]
@@ -304,10 +314,21 @@ func _sites(level: int, now := false) -> void:
 			_in = []
 			grow.call(_outp, ["druse", "spire", "block", "druse", "brush", "spire"], [MID, MID, SMALL, SMALL, SMALL, SMALL], BACK)
 			_outp = []
-			for bt: Button in _buttons():
-				var r := Rect2(_rel(bt.get_global_rect().position), bt.size)
-				_formation("brush", r.position + Vector2(r.size.x * rng.randf_range(0.3, 0.7), 4.0), Vector2(0, -1.0),
-					rng.randf_range(16.0, 22.0), TOP, stagger.call())
+			_under_button(99, stagger.call())
+
+## crystals grow up out of the panel's lower rim under `n` more of the buttons, and push them up
+func _under_button(n: int, delay: float) -> void:
+	var bts := _buttons().filter(func(b: Button) -> bool: return not b.get_instance_id() in _pushed)
+	bts.shuffle()
+	var low := card.size.y - Reveal.CARD_PAD - 1.0
+	_pushing = true
+	for bt: Button in bts.slice(0, n):
+		_pushed.append(bt.get_instance_id())
+		var r := Rect2(_rel(bt.get_global_rect().position), bt.size)
+		for f: float in [rng.randf_range(0.22, 0.34), rng.randf_range(0.66, 0.78)]:
+			_formation("brush", Vector2(r.position.x + r.size.x * f, low), Vector2(rng.randf_range(-0.1, 0.1), -1.0),
+				rng.randf_range(26.0, 34.0), TOP, delay if delay >= 0.0 else _wake + 0.9 + rng.randf() * 0.5)
+	_pushing = false
 
 func _buttons() -> Array:
 	var out: Array = []
@@ -332,6 +353,7 @@ func _begin(wake: float, hold: float, hot: Vector3) -> void:
 	_level = 1
 	_mul = 1.0
 	_break = false
+	_pushed = []
 	_lvl_at = -9.0
 	_sites(1)
 
@@ -387,13 +409,16 @@ func _process(dt: float) -> void:
 	var want := Vector2i((rect.size * dens).round())
 	var it := _rel(info.get_global_rect().position).y
 	var pad := Reveal.CARD_PAD
-	var btn_top := card.size.y
-	for bt: Button in _buttons(): btn_top = minf(btn_top, _rel(bt.get_global_rect().position).y)
+	# (where the pushed buttons' bottoms are now: where they lie, less what they are lifted by)
+	var btn_low := card.size.y
+	for bt: Button in _buttons():
+		if bt.get_instance_id() in _pushed:
+			btn_low = minf(btn_low, _rel(bt.get_global_rect().position).y + bt.size.y - 1.0)
 	var vpos := _rel(view.get_global_rect().position)
 	for bit: int in _layers:
 		var L: Dictionary = _layers[bit]
 		var ct := rect
-		if bit == TOP: ct = Rect2(0, it, card.size.x, btn_top + 3.0 - it)
+		if bit == TOP: ct = Rect2(0, btn_low, card.size.x, maxf(1.0, card.size.y - pad - 1.0 - btn_low))
 		if bit == IN:
 			# (a child of the stone's window: laid over the whole of it, the frame's rounded mask and the panel cut it)
 			ct = Rect2(vpos, view.size)
@@ -408,6 +433,7 @@ func _process(dt: float) -> void:
 	var mid := card.size / 2.0
 	var busy := false
 	var used := {}
+	var push := 0.0
 	var heats := {}
 	for c: Dictionary in _cs:
 		var mi: MeshInstance3D = c.node
@@ -450,6 +476,7 @@ func _process(dt: float) -> void:
 		var w := s * float(c.slim)
 		mi.transform = Transform3D(b * Basis.from_scale(Vector3(w, s, w)), Vector3(p.x - mid.x, mid.y - p.y, 0.0))
 		used[int(c.layer)] = true
+		if c.push: push = maxf(push, g)
 		heats[c.mat] = maxf(float(heats.get(c.mat, 0.0)), heat)
 	for m: ShaderMaterial in heats: m.set_shader_parameter("grow_heat", float(heats[m]))
 	var settled := card.scale.is_equal_approx(Vector2.ONE)
@@ -457,6 +484,8 @@ func _process(dt: float) -> void:
 		var on: bool = used.has(bit) and settled
 		((_layers[bit] as Dictionary).clip as Control).visible = on
 		((_layers[bit] as Dictionary).vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	# what grows under a button lifts it, gently; it settles back as they go
+	_lift = lerpf(_lift, LIFT * smoothstep(0.0, 0.7, push), minf(1.0, dt * 7.0))
 	# the badges, the figures, the buttons: pushed up as the wave passes them, and again at each new level
 	var stone := _rel(view.get_global_rect().get_center())
 	for n in info.find_children("*", "", true, false):
@@ -467,6 +496,7 @@ func _process(dt: float) -> void:
 		var dist := _rel(cn.get_global_rect().get_center()).distance_to(stone)
 		var j := _jump(_t - _wake - 0.15 - dist / WAVE) * 5.0 + _jump(_t - _lvl_at - dist / (WAVE * 3.0)) * 4.0
 		var o := Vector2(0, -j) if busy else Vector2.ZERO
+		if id in _pushed: o.y -= _lift
 		var last: Vector2 = _drift.get(id, Vector2.ZERO)
 		cn.position += o - last
 		_drift[id] = o

@@ -161,6 +161,7 @@ func _ready() -> void:
 	if args.has("lev_tap"): CardLevitate.test_tap = float(args.lev_tap)
 	if args.has("bloom_tap"): CardBloom.test_tap = float(args.bloom_tap)   # (a tap S s after the card; bloom_taps=N: N taps)
 	if args.has("bloom_taps"): CardBloom.test_taps = int(args.bloom_taps)
+	if args.has("bloom_push"): CardBloom.test_push = true
 	if args.has("flies_spot"): CardFlies.test_spot = int(args.flies_spot)
 	if args.has("frost_code"): CardFrost.photo = false
 	# (the hunt's ribbon in a state, for pictures: hunt=N fights won, +g the geode opened, +x just lost — hunt=3, hunt=4g, hunt=4gx)
