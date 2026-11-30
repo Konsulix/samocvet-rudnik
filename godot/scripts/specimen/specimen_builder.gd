@@ -1847,6 +1847,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		rng = keep_rng
 		if made > 0:
 			root.set_meta("sprout", true)
+			if String(gene.fx) == "bloom": root.set_meta("bloom", true)   # (its card grows them too: CardBloom)
 			_mark("sprout", st.pick.call())
 	if limonite:
 		# rusty limonite stains (G3): the crust at the crystals' feet turned rust-brown and climbing higher up them

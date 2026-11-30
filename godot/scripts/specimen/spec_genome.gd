@@ -36,6 +36,8 @@ const ACC_N := {pompom = "fibre puffs", straw = "golden strands", lichen = "lich
 
 ## the layouts without a rock floor (SpecimenBuilder: has_base)
 const SPROUT_P := 0.05   # how many crystal finds on a rock are a living druse
+const SPROUT_HABITS := ["prism", "blade", "barrel", "scaleno", "cube", "rhomb", "octa", "dodeca", "dipyr", "tetra", "hexbarrel", "hexbevel"]
+const SPROUT_FORMS := ["single", "cluster", "pile", "slabs", "hopper"]
 const NO_BASE := ["floater", "radial", "columnar", "geode", "nugget", "botryoid", "vein", "obsidian", "sawn", "septaria", "spray", "slice"]
 ## the showy minerals built as one lit mesh (SpecForms): no glass to hold an effect, no crystal to twin
 const ONE_MESH := ["balls", "fans", "staircase", "grapes"]
@@ -222,7 +224,7 @@ static func of(o: Dictionary) -> Dictionary:
 		acc.append("cats_eye")
 	# (21.11) a living druse: a tap on the card and new crystals shoot up over the rock, glow, and sink back into it
 	# (SpecView._sprout). Crystals standing on a rock only; its own stream
-	if habit in ["prism", "blade", "barrel", "scaleno", "cube", "rhomb", "octa", "dodeca", "dipyr", "tetra", "hexbarrel", "hexbevel"] 			and form in ["single", "cluster", "pile", "slabs", "hopper"] and not o.get("form", "") == "skull" 			and Rng32.new((seed_v * 2654435761 + 311) % 4294967296).next() < SPROUT_P:
+	if habit in SPROUT_HABITS and form in SPROUT_FORMS and not o.get("form", "") == "skull" 			and Rng32.new((seed_v * 2654435761 + 311) % 4294967296).next() < SPROUT_P:
 		acc.append("sprout")
 	# the species' companions (celestine blades on sulphur, sulphur on aragonite, orpiment on realgar): each on its
 	# own stream, so no other gene moves
@@ -291,6 +293,10 @@ static func of(o: Dictionary) -> Dictionary:
 	var glassy := not metal and not habit in ["fossil", "obsidian"] and not (form in ["geode", "botryoid", "vein", "nugget", "sawn"]) and not form in ONE_MESH and pseudo == ""
 	if lustre == "glass" and glassy:
 		fpool.append_array(in_glass)
+	# (30.11) crystal bloom — the living druse grown to a legend: a tap and crystals of the stone's own kind grow not
+	# only out of its rock but out of its card's frame, ribbon and rim (CardBloom). Where a living druse can be:
+	# crystals standing on a rock
+	if habit in SPROUT_HABITS and form in SPROUT_FORMS: fpool.append("bloom")
 	# a skull's own living things (SpecSkullFx): Yaga's fire in the eyes, a candle burning on the crown, eyes that
 	# follow you, cracks healing with light, a cloud of butterflies, a swarm of fireflies
 	# (25.11: and the chameleon — its skeleton on its twig in the card's corner, CardChameleon)
@@ -311,6 +317,11 @@ static func of(o: Dictionary) -> Dictionary:
 			fx = want
 		elif want in fpool or o.has("lustre"):
 			fx = want
+	# a crystal bloom's stone is a living druse too (its own crystals grow by the same tap); pinned from outside on a
+	# stone whose form was pinned after the pool was made: only where a druse can be
+	if fx == "bloom":
+		if not (habit in SPROUT_HABITS and form in SPROUT_FORMS and form != "skull"): fx = fpool[0]
+		elif not "sprout" in acc: acc.append("sprout")
 	# mushrooms on the host rock: decided on their own random stream, so adding this gene changed
 	# no other gene of any stone that already existed
 	var shroom: int = o.get("shroom", SpecFungi.roll(seed_v))

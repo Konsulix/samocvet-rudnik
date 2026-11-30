@@ -51,7 +51,7 @@ const FX_TIER := {fluor = 1, levitate = 1, glow = 1, frost = 1, kintsugi = 1, ch
 	lava = 2, heart = 2, lightning = 2, starry = 2, opal = 2, spring = 2, moon = 2, borealis = 2, fireflies = 2, discharge = 2,
 	awaken = 2, yaga = 2, blossom = 2, starhorn = 2, thunder = 2, foxfire = 2, wolfmoon = 2, breath = 2, raveneye = 2,
 	lavaborn = 2, amberdrop = 2,
-	jellyfish = 3, dragonfire = 3, hunter = 3, deathless = 3, flutter = 3, phoenix = 3, ghost = 3}
+	jellyfish = 3, dragonfire = 3, hunter = 3, deathless = 3, flutter = 3, phoenix = 3, ghost = 3, bloom = 3}
 const FX_V := [0.0, 1100.0, 1700.0, 2600.0]
 
 static func fx_value(fx: String) -> float:

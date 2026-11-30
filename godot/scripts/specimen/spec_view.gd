@@ -8,6 +8,7 @@ extends Control
 
 signal built(p: Node3D)   # the specimen is on screen (its meta "grown": what really grew on it)
 signal tapped             # a short touch that neither turned nor zoomed the stone
+signal sprouted(wake: float, hold: float, hot: Vector3)   # a living druse began to grow: when its crystals start, when they go back, its light
 
 const MAX_PX := 800   # longest side of the render, to keep the phone cool
 const FPS := 60.0      # a slow-turning stone needs no more; on a 120 Hz iPhone this halves the work
@@ -616,6 +617,7 @@ func _sprout() -> void:
 	# 3: a while standing, then back into the rock: each shrinks away into its foot, the cracks flash again
 	var hold := grown + 3.0
 	tw.tween_callback(func() -> void: Sfx.play("reveal_1")).set_delay(hold)
+	sprouted.emit(wake, hold, hot)
 	var end := hold
 	for i in cs.size():
 		var c := cs[i] as MeshInstance3D

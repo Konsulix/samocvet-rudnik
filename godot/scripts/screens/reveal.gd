@@ -403,6 +403,8 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		CardLevitate.attach(card, view, info, p)
 		# and the jellyfish swim out over a card sunk in deep water (CardJelly)
 		CardJelly.attach(card, view, info, p)
+		# and the crystal bloom grows its crystals out of the card's frame too (CardBloom)
+		CardBloom.attach(card, view, info, p)
 		# and the star heart beats through its card (CardHeart)
 		CardHeart.attach(card, view, info, p)
 		# and the fluorescent stone keeps a secret on its card's back (CardFluor)
@@ -462,6 +464,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		if is_skull and (a in SKULL_STONE or a in SKULL_MUTE) and a != "sk_maw": continue
 		# (a butterfly cloud says it all: not "monarch ×7" beside it as well)
 		if String(gene.fx) == "flutter" and String(a).begins_with("fly_"): continue
+		if String(gene.fx) == "bloom" and String(a) == "sprout": continue   # (the legend says it)
 		var fn := SpecFossil.gene_name(a, gene.get("fossil", {}))
 		if String(a).begins_with("sk_"): fn = SpecSkull.gene_name(a, SpecSkull.genes(int(so.seed), gene.get("skull", {})))
 		# butterflies by kind, how many of it: "Apollo ×2"

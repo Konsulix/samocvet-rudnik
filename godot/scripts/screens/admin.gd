@@ -715,7 +715,7 @@ static func _each(ids: Array, what: String) -> void:
 
 ## the living effects, by what carries them (an effect the body cannot carry is swapped for one it can)
 const FX_GROUPS := [
-	["Any stone", ["lava", "heart", "fluor", "levitate", "chameleon", "lightning", "starry", "opal", "kintsugi", "jellyfish", "borealis", "frost"]],
+	["Any stone", ["lava", "heart", "fluor", "levitate", "chameleon", "lightning", "starry", "opal", "kintsugi", "jellyfish", "borealis", "frost", "bloom"]],
 	["Fossils and their kin", ["dragonfire", "discharge", "awaken", "hunter", "glow", "moon", "spring"]],
 	["Skulls", ["yaga", "candle", "watching", "deathless", "flutter", "fireflies"]],
 	["Skulls of beasts", ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]]]
