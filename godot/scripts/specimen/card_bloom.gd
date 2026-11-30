@@ -48,12 +48,16 @@ var _mul := 1.0               # their size now (eases to GROW_K[_level])
 var _break := false           # the third level's end: they break off and fall
 var _drift := {}
 ## a button torn up by what grows under it (30.11: "as if the crystals tore them out of the ground" - a lift of a
-## few points read as nothing): lifted high and thrown askew, one side higher, on a spring - it jolts with every
-## layer the crystals grow by, and drops back when they go. What moves is a copy of the button laid over the
+## few points read as nothing): lifted high and thrown askew, one side higher. It is carried by the crystals' own
+## tips (30.11: lifted by how far they had grown, it rose before any of them reached it): each side of it rests on
+## the highest tip under that side, on a stiff spring - it does not stir until a crystal reaches it, jolts with
+## every layer they grow by, and drops back when they go. What moves is a copy of the button laid over the
 ## crystals' layer (a press on it presses the real one, which stays in its place unseen)
+const EMBED := 5.0            # how far a tip goes in behind the button before it lifts it, points
+const LIFT_MAX := 78.0
 var _pushed: Array = []       # the buttons with crystals under them (instance ids), this bloom
 var _pushing := 0             # the formation being made now is under this button (its id; 0: none)
-var _ghosts := {}             # id -> {bt, ghost, lift, ang, dx, y, vy, a, va, filter}
+var _ghosts := {}             # id -> {bt, ghost, dx, l, vl, r, vr, filter, alpha}: its left and right sides' lift
 var _in: Array = []           # the places round the stone not grown over yet (this bloom)
 var _outp: Array = []         # and those outside the card
 var _lvl_at := -9.0
@@ -255,7 +259,7 @@ func _crystal(at: Vector2, dir: Vector2, len_pt: float, thick: float, when: floa
 	var sc := len_pt / float(s[2])
 	var wide := (s[0] as Mesh).get_aabb().size.x * sc
 	var slim := clampf(len_pt * thick / maxf(wide, 0.01), 0.2, 1.3)
-	_cs.append({node = mi, mat = m, b = b, s = sc, slim = slim, at = when, p = at, heat = 0.0, layer = layer, push = _pushing,
+	_cs.append({node = mi, mat = m, b = b, s = sc, slim = slim, at = when, p = at, heat = 0.0, layer = layer, push = _pushing, d2 = dir.normalized(), len = len_pt,
 		vel = Vector2.ZERO, spin = 0.0, ang = 0.0, gone = false, out = rng.randf() * 0.25})
 
 ## the places round the stone's window a formation can grow from, shuffled once a bloom: [where, which way]. The
@@ -347,12 +351,10 @@ func _under_button(n: int, delay: float) -> void:
 		_pushed.append(id)
 		var r := Rect2(_rel(bt.get_global_rect().position), bt.size)
 		var sg := -1.0 if rng.randf() < 0.5 else 1.0          # which side goes higher
-		var lift := rng.randf_range(38.0, 56.0)
-		var ang := -sg * rng.randf_range(0.15, 0.27)
 		var when := delay if delay >= 0.0 else _wake + 0.9 + rng.randf() * 0.4
 		_pushing = id
-		_formation("druse", Vector2(r.get_center().x + r.size.x * 0.24 * sg, low), Vector2(0.14 * sg, -1.0), lift + r.size.y * 0.5 + 26.0, TOP, when)
-		_formation("block", Vector2(r.get_center().x - r.size.x * 0.27 * sg, low), Vector2(-0.1 * sg, -1.0), lift * 0.6 + 22.0, TOP, when + 0.15)
+		_formation("druse", Vector2(r.get_center().x + r.size.x * 0.24 * sg, low), Vector2(0.14 * sg, -1.0), rng.randf_range(70.0, 90.0), TOP, when)
+		_formation("block", Vector2(r.get_center().x - r.size.x * 0.27 * sg, low), Vector2(-0.1 * sg, -1.0), rng.randf_range(44.0, 58.0), TOP, when + 0.15)
 		_formation("brush", Vector2(r.get_center().x, low), Vector2(0, -1.0), r.size.x * 0.3, TOP, when + 0.1)
 		_pushing = 0
 		# its copy, over the crystals
@@ -363,7 +365,7 @@ func _under_button(n: int, delay: float) -> void:
 		_holder.add_child(g)
 		g.size = bt.size
 		g.pivot_offset = bt.size / 2.0
-		_ghosts[id] = {bt = bt, ghost = g, lift = lift, ang = ang, dx = sg * rng.randf_range(3.0, 9.0), y = 0.0, vy = 0.0, a = 0.0, va = 0.0,
+		_ghosts[id] = {bt = bt, ghost = g, dx = sg * rng.randf_range(3.0, 9.0), l = 0.0, vl = 0.0, r = 0.0, vr = 0.0,
 			filter = bt.mouse_filter, alpha = bt.modulate.a}
 		bt.modulate.a = 0.0
 		bt.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -452,6 +454,7 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_mul = lerpf(_mul, float(GROW_K[_level]), minf(1.0, dt * 5.0))
+	if absf(_mul - float(GROW_K[_level])) < 0.004: _mul = float(GROW_K[_level])
 	# the layers: each the card's rect and a margin, cut to its part of the card
 	var rect := Rect2(-Vector2.ONE * MARGIN, card.size + Vector2.ONE * MARGIN * 2.0)
 	var dens := clampf(_holder.get_viewport().get_final_transform().get_scale().x, 2.0, 3.0)
@@ -477,7 +480,14 @@ func _process(dt: float) -> void:
 	var mid := card.size / 2.0
 	var busy := false
 	var used := {}
-	var push := {}
+	var rest := {}                # a torn button's id -> [its bottom where it rests, its middle x]
+	var tips := {}                # -> [how high over that bottom the highest tip under its left side is, its right]
+	for id: int in _ghosts:
+		var rb := _ghosts[id].bt as Button
+		if not is_instance_valid(rb): continue
+		var rr := Rect2(_rel(rb.get_global_rect().position), rb.size)
+		rest[id] = [rr.end.y, rr.get_center().x]
+		tips[id] = [0.0, 0.0]
 	var heats := {}
 	for c: Dictionary in _cs:
 		var mi: MeshInstance3D = c.node
@@ -520,7 +530,12 @@ func _process(dt: float) -> void:
 		var w := s * float(c.slim)
 		mi.transform = Transform3D(b * Basis.from_scale(Vector3(w, s, w)), Vector3(p.x - mid.x, mid.y - p.y, 0.0))
 		used[int(c.layer)] = true
-		if int(c.push) != 0: push[int(c.push)] = maxf(float(push.get(int(c.push), 0.0)), g)
+		# (a tip under a torn button: what it holds up; one broken off and falling holds nothing)
+		if int(c.push) != 0 and rest.has(int(c.push)) and not (_break and back > 0.0):
+			var tip: Vector2 = p + (c.d2 as Vector2) * float(c.len) * g * _mul
+			var e: Array = rest[int(c.push)]
+			var side := 0 if tip.x < float(e[1]) else 1
+			(tips[int(c.push)] as Array)[side] = maxf(float((tips[int(c.push)] as Array)[side]), float(e[0]) - tip.y - EMBED)
 		heats[c.mat] = maxf(float(heats.get(c.mat, 0.0)), heat)
 	for m: ShaderMaterial in heats: m.set_shader_parameter("grow_heat", float(heats[m]))
 	var settled := card.scale.is_equal_approx(Vector2.ONE)
@@ -531,20 +546,33 @@ func _process(dt: float) -> void:
 	_seal.visible = used.has(IN) and settled
 	_seal.position = Vector2(-1.0, _rel(info.get_global_rect().position).y - _rel(view.get_global_rect().position).y - 3.0)
 	_seal.size = Vector2(view.size.x + 2.0, Reveal.INFO_R * 2.0 + 8.0)
-	# the torn buttons: each on its spring towards where its crystals have pushed it by now
+	# the torn buttons: each side on its stiff spring towards the highest tip under it
 	for id: int in _ghosts:
 		var gh: Dictionary = _ghosts[id]
 		var bt := gh.bt as Button
 		var g := gh.ghost as Button
 		if not is_instance_valid(bt) or not is_instance_valid(g): continue
-		var k := smoothstep(0.05, 0.75, float(push.get(id, 0.0)))
-		gh.vy = float(gh.vy) + ((k - float(gh.y)) * 170.0 - float(gh.vy) * 11.0) * dt
-		gh.y = float(gh.y) + float(gh.vy) * dt
-		gh.va = float(gh.va) + ((k - float(gh.a)) * 120.0 - float(gh.va) * 8.0) * dt
-		gh.a = float(gh.a) + float(gh.va) * dt
+		var held: Array = tips.get(id, [0.0, 0.0])
+		var t_l := clampf(float(held[0]), 0.0, LIFT_MAX)
+		var t_r := clampf(float(held[1]), 0.0, LIFT_MAX)
+		# (a stiff board: the side with nothing under it is carried up by the other, a third as far)
+		t_l = maxf(t_l, t_r * 0.33)
+		t_r = maxf(t_r, t_l * 0.33)
+		gh.vl = float(gh.vl) + ((t_l - float(gh.l)) * 260.0 - float(gh.vl) * 27.0) * dt
+		gh.l = float(gh.l) + float(gh.vl) * dt
+		gh.vr = float(gh.vr) + ((t_r - float(gh.r)) * 260.0 - float(gh.vr) * 27.0) * dt
+		gh.r = float(gh.r) + float(gh.vr) * dt
+		# (at rest it stands still: a spring's last hair-wide swings shimmered in its words)
+		if absf(t_l - float(gh.l)) < 0.05 and absf(float(gh.vl)) < 0.5:
+			gh.l = t_l
+			gh.vl = 0.0
+		if absf(t_r - float(gh.r)) < 0.05 and absf(float(gh.vr)) < 0.5:
+			gh.r = t_r
+			gh.vr = 0.0
+		var lift := (float(gh.l) + float(gh.r)) / 2.0
 		g.size = bt.size
-		g.position = card.position + _rel(bt.get_global_rect().position) + Vector2(float(gh.dx) * float(gh.y), -float(gh.lift) * float(gh.y))
-		g.rotation = float(gh.ang) * float(gh.a)
+		g.position = (card.position + _rel(bt.get_global_rect().position) + Vector2(float(gh.dx) * lift / 50.0, -lift)).round()
+		g.rotation = clampf(atan2(float(gh.l) - float(gh.r), bt.size.x * 0.62), -0.34, 0.34)
 		g.visible = settled
 	# the badges, the figures, the buttons: pushed up as the wave passes them, and again at each new level
 	var stone := _rel(view.get_global_rect().get_center())
@@ -564,7 +592,7 @@ func _process(dt: float) -> void:
 		# (the buttons have a moment to settle on their springs)
 		var still := true
 		for gh: Dictionary in _ghosts.values():
-			if absf(float(gh.y)) > 0.01 or absf(float(gh.vy)) > 0.05: still = false
+			if absf(float(gh.l)) > 0.01 or absf(float(gh.r)) > 0.01: still = false
 		if still or _t > _hold + 3.0:
 			_on = false
 			_drop_ghosts()
