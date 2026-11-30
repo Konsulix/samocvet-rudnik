@@ -164,6 +164,18 @@ func _ready() -> void:
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.environment = e
 	_world.add_child(env)
+	# (30.11: a dark metal's crystals - stibnite - came out pale silver on the card: with nothing dark round them they
+	# mirror the bright sky and the lamps whole, while the stone's own stand before the studio's dark backdrop) a metal
+	# is lit low here, and mirrors less
+	var mk := 0.0
+	for sr: Array in _src:
+		var mv: Variant = (sr[1] as ShaderMaterial).get_shader_parameter("metal")
+		if mv != null: mk = maxf(mk, float(mv))
+	if mk > 0.3:
+		e.ambient_light_energy = 0.14
+		e.tonemap_exposure = 0.8
+		for n in _world.get_children():
+			if n is DirectionalLight3D: (n as DirectionalLight3D).light_energy *= 0.45
 	view.sprouted.connect(_begin)
 	view.tapped.connect(_tap)
 	tree_exiting.connect(func() -> void:
