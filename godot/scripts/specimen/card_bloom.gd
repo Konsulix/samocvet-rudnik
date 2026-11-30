@@ -15,6 +15,13 @@ const WAVE := 250.0           # the growth's wave out from the stone, points a s
 const BEAT := 0.2             # one layer of growth
 const STEPS := 4
 const GROW_K := [1.0, 1.0, 1.1, 1.2]   # how big they stand, by the level of the bloom (1..3)
+## (30.11, the iPhone: "very heavy, freezes badly". Each of the three layers was the whole card and its margins at
+## the screen's density - some 4 million pixels each there, smoothed x4, with a glow, and the glass read "what is
+## behind it" 27 times a pixel where nothing is behind it.) Now each layer is only its own part of the card, at the
+## density the stone's own picture has, smoothed x2, no glow, and the glass reads nothing behind (see_k 0)
+const DENS := 2.0             # the layers' pixels to a point (the stone's own picture: 800 px to ~376 points)
+const TOP_H := 170.0          # how high over the panel's lower rim the layer of the torn buttons' crystals reaches
+const TOP_SIDE := 24.0        # and how far past the card's sides
 
 static var test_tap := 0.0    # a test key (-- bloom_tap=S): a tap on the stone S s after the card opens...
 static var test_push := false # (-- bloom_push) the first growth always under a button
@@ -91,7 +98,8 @@ func _ready() -> void:
 	for bit: int in [IN, BACK, TOP]:
 		var vp := SubViewport.new()
 		vp.transparent_bg = true
-		vp.msaa_3d = Viewport.MSAA_4X
+		vp.msaa_3d = Viewport.MSAA_2X
+		vp.size = Vector2i(64, 64)
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(vp)
 		if bit == IN:
@@ -158,10 +166,6 @@ func _ready() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = 1.05
 	e.tonemap_white = 6.0
-	e.glow_enabled = true
-	e.glow_intensity = 0.55
-	e.glow_hdr_threshold = 1.0
-	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.environment = e
 	_world.add_child(env)
 	# (30.11: a dark metal's crystals - stibnite - came out pale silver on the card: with nothing dark round them they
@@ -176,6 +180,24 @@ func _ready() -> void:
 		e.tonemap_exposure = 0.8
 		for n in _world.get_children():
 			if n is DirectionalLight3D: (n as DirectionalLight3D).light_energy *= 0.45
+	# (what the video chip has to prepare to draw them - in each layer, for each of the stone's shapes - it prepares
+	# now, as the card opens, not at the tap: each layer drawn once, small, with them all)
+	var warm: Array = []
+	for bit: int in [IN, BACK, TOP]:
+		for i in _src.size():
+			var mi := MeshInstance3D.new()
+			mi.mesh = (_src[i] as Array)[0]
+			mi.material_override = _glass((_src[i] as Array)[1] as ShaderMaterial)
+			mi.layers = bit
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.scale = Vector3.ONE * (20.0 / float((_src[i] as Array)[2]))
+			_world.add_child(mi)
+			warm.append(mi)
+		(_layers[bit].cam as Camera3D).size = 64.0
+		(_layers[bit].vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		for n: Node in warm:
+			if is_instance_valid(n): n.queue_free())
 	view.sprouted.connect(_begin)
 	view.tapped.connect(_tap)
 	tree_exiting.connect(func() -> void:
@@ -202,13 +224,7 @@ func _formation(kind: String, at: Vector2, dir: Vector2, size: float, layer: int
 	var when := delay if delay >= 0.0 else _wake + 0.15 + at.distance_to(stone) / WAVE + rng.randf() * 0.12
 	var side := dir.orthogonal()
 	var foot := at - dir * 7.0
-	var m := SpecUtil.mat_copy((_src[rng.randi() % _src.size()] as Array)[1] as ShaderMaterial)
-	m.set_shader_parameter("grow_on", 1.0)
-	m.set_shader_parameter("grow_h", 10000.0)
-	m.set_shader_parameter("grow_w", 0.0001)
-	m.set_shader_parameter("grow_sweep", -1000.0)
-	m.set_shader_parameter("grow_col", _hot)
-	m.set_shader_parameter("grow_heat", 0.0)
+	var m := _glass((_src[rng.randi() % _src.size()] as Array)[1] as ShaderMaterial)
 	var late := func() -> float: return when + 0.1 + rng.randf() * 0.35
 	match kind:
 		"druse":
@@ -243,6 +259,18 @@ func _formation(kind: String, at: Vector2, dir: Vector2, size: float, layer: int
 				_crystal(foot + side * u * size * 1.1, dir.rotated(u * 0.25 + rng.randf_range(-0.3, 0.3)),
 					size * rng.randf_range(0.35, 0.7) * (1.0 - 0.5 * u * u) + 7.0, rng.randf_range(0.42, 0.62),
 					when + absf(u) * 0.3 + rng.randf() * 0.15, false, layer, m)
+
+## a formation's glass: a copy of the stone's own; nothing is behind it in its layer - it reads nothing there
+func _glass(from: ShaderMaterial) -> ShaderMaterial:
+	var m := SpecUtil.mat_copy(from)
+	m.set_shader_parameter("grow_on", 1.0)
+	m.set_shader_parameter("grow_h", 10000.0)
+	m.set_shader_parameter("grow_w", 0.0001)
+	m.set_shader_parameter("grow_sweep", -1000.0)
+	m.set_shader_parameter("grow_col", _hot)
+	m.set_shader_parameter("grow_heat", 0.0)
+	m.set_shader_parameter("see_k", 0.0)
+	return m
 
 ## one crystal: `thick` its width to its length (the stone's own are stubby: each is drawn out to its own slimness)
 func _crystal(at: Vector2, dir: Vector2, len_pt: float, thick: float, when: float, big: bool, layer: int, m: ShaderMaterial) -> void:
@@ -467,28 +495,25 @@ func _process(dt: float) -> void:
 	_t += dt
 	_mul = lerpf(_mul, float(GROW_K[_level]), minf(1.0, dt * 5.0))
 	if absf(_mul - float(GROW_K[_level])) < 0.004: _mul = float(GROW_K[_level])
-	# the layers: each the card's rect and a margin, cut to its part of the card
-	var rect := Rect2(-Vector2.ONE * MARGIN, card.size + Vector2.ONE * MARGIN * 2.0)
-	var dens := clampf(_holder.get_viewport().get_final_transform().get_scale().x, 2.0, 3.0)
-	var want := Vector2i((rect.size * dens).round())
-	var it := _rel(info.get_global_rect().position).y
+	# the layers: each its own part of the card (in the card's points) - BACK the card and a margin, IN the stone's
+	# window, TOP a strip over the panel's lower rim
 	var pad := Reveal.CARD_PAD
 	var vpos := _rel(view.get_global_rect().position)
+	var low := card.size.y - pad - 1.0
 	for bit: int in _layers:
 		var L: Dictionary = _layers[bit]
-		var ct := rect
-		if bit == TOP: ct = Rect2(-MARGIN, -MARGIN, card.size.x + MARGIN * 2.0, card.size.y - pad - 1.0 + MARGIN)
+		var rg := Rect2(-Vector2.ONE * MARGIN, card.size + Vector2.ONE * MARGIN * 2.0)
+		if bit == TOP: rg = Rect2(-TOP_SIDE, low - TOP_H, card.size.x + TOP_SIDE * 2.0, TOP_H)
 		if bit == IN:
 			# (a child of the stone's window: laid over the whole of it, the frame's rounded mask and the panel cut it)
-			ct = Rect2(vpos, view.size)
+			rg = Rect2(vpos, view.size)
 			(L.clip as Control).position = Vector2.ZERO
 		else:
-			(L.clip as Control).position = card.position + ct.position
-		(L.clip as Control).size = ct.size
-		(L.tex as Control).position = rect.position - ct.position
-		(L.tex as Control).size = rect.size
-		if (L.vp as SubViewport).size != want: (L.vp as SubViewport).size = want
-		(L.cam as Camera3D).size = rect.size.y
+			(L.clip as Control).position = card.position + rg.position
+		(L.clip as Control).size = rg.size
+		(L.tex as Control).position = Vector2.ZERO
+		(L.tex as Control).size = rg.size
+		L.rg = rg
 	var mid := card.size / 2.0
 	var busy := false
 	var used := {}
@@ -553,8 +578,20 @@ func _process(dt: float) -> void:
 	var settled := card.scale.is_equal_approx(Vector2.ONE)
 	for bit: int in _layers:
 		var on: bool = used.has(bit) and settled
-		((_layers[bit] as Dictionary).clip as Control).visible = on
-		((_layers[bit] as Dictionary).vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+		var L: Dictionary = _layers[bit]
+		(L.clip as Control).visible = on
+		var vp := L.vp as SubViewport
+		if on:
+			var rg: Rect2 = L.rg
+			var want := Vector2i((rg.size * DENS).round()).max(Vector2i(8, 8))
+			if vp.size != want: vp.size = want
+			var cam := L.cam as Camera3D
+			cam.size = rg.size.y
+			var ctr := rg.get_center()
+			cam.position = Vector3(ctr.x - mid.x, mid.y - ctr.y, 400.0)
+		elif vp.render_target_update_mode == SubViewport.UPDATE_ALWAYS and vp.size != Vector2i(64, 64):
+			vp.size = Vector2i(64, 64)     # (its big picture let go)
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	_seal.visible = used.has(IN) and settled
 	_seal.position = Vector2(-1.0, _rel(info.get_global_rect().position).y - _rel(view.get_global_rect().position).y - 3.0)
 	_seal.size = Vector2(view.size.x + 2.0, Reveal.INFO_R * 2.0 + 8.0)

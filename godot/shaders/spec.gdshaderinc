@@ -120,6 +120,7 @@ uniform float frost_k = 0.0;    // milky clouds inside the body
 uniform float smoke_k = 0.0;    // smoky veils drifting through it
 uniform vec3 smoke_col = vec3(0.2, 0.15, 0.1);
 uniform float thick = 1.0;      // how strongly it bends what is behind
+uniform float see_k = 1.0;      // 0: nothing is behind it (a layer of its own over a card) - it is not read
 uniform float g_seed = 0.0;
 uniform float rim_k = 0.0;      // frosted silver along the real edges of the faces
 uniform float holo_k = 0.0;     // broad holographic sheen in patches
@@ -536,7 +537,8 @@ void fragment() {
 	float split = 0.18 + 0.35 * edge_k;
 	float blur = (0.002 + 0.012 * milk) * (0.5 + 0.5 * thick);
 	vec2 uv = SCREEN_UV - bend;
-	vec3 refr = vec3(behind(uv - bend * split, blur).r, behind(uv, blur).g, behind(uv + bend * split, blur).b);
+	vec3 refr = vec3(0.0);
+	if (see_k > 0.0) refr = vec3(behind(uv - bend * split, blur).r, behind(uv, blur).g, behind(uv + bend * split, blur).b);
 	if (cham_k > 0.0) {
 		// alexandrite-like: one colour face-on, another at a glance, the balance breathing over time
 		float cm = clamp(edge_k * 1.6 + 0.25 * sin(TIME * 0.6 + v_op.y * 2.0), 0.0, 1.0);
