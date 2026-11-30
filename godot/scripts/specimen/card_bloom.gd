@@ -35,6 +35,7 @@ const BACK := 2
 const TOP := 4
 var _layers := {}             # bit -> {vp, cam, clip, tex}
 var _world: Node3D
+var _seal: Panel
 var _src: Array = []          # the stone's druse crystals: [mesh, material, its height], the big ones first
 var _cs: Array = []           # the card's crystals (dictionaries)
 var _t := 0.0                 # since the bloom began
@@ -113,6 +114,20 @@ func _ready() -> void:
 		if bit == IN:
 			view.add_child(clip)
 			view.move_child(clip, view._img.get_index() + 1)
+			# (30.11: between the panel's slate and its brass rim there are a couple of pixels of the stone's picture -
+			# a crystal showed through them) a dark backing a little larger than the panel's top, under it, over the
+			# crystals, while they stand
+			_seal = Panel.new()
+			_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color("#1c1812")
+			sb.corner_radius_top_left = int(Reveal.INFO_R) + 3
+			sb.corner_radius_top_right = int(Reveal.INFO_R) + 3
+			sb.anti_aliasing = true
+			_seal.add_theme_stylebox_override("panel", sb)
+			_seal.visible = false
+			view.add_child(_seal)
+			view.move_child(_seal, clip.get_index() + 1)
 		else:
 			_holder.add_child(clip)
 			if bit == BACK: _holder.move_child(clip, card.get_index())
@@ -145,6 +160,7 @@ func _ready() -> void:
 	view.sprouted.connect(_begin)
 	view.tapped.connect(_tap)
 	tree_exiting.connect(func() -> void:
+		if is_instance_valid(_seal): _seal.queue_free()
 		for L: Dictionary in _layers.values():
 			if is_instance_valid(L.clip): (L.clip as Node).queue_free())
 
@@ -484,6 +500,9 @@ func _process(dt: float) -> void:
 		var on: bool = used.has(bit) and settled
 		((_layers[bit] as Dictionary).clip as Control).visible = on
 		((_layers[bit] as Dictionary).vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	_seal.visible = used.has(IN) and settled
+	_seal.position = Vector2(-1.0, _rel(info.get_global_rect().position).y - _rel(view.get_global_rect().position).y - 3.0)
+	_seal.size = Vector2(view.size.x + 2.0, Reveal.INFO_R * 2.0 + 8.0)
 	# what grows under a button lifts it, gently; it settles back as they go
 	_lift = lerpf(_lift, LIFT * smoothstep(0.0, 0.7, push), minf(1.0, dt * 7.0))
 	# the badges, the figures, the buttons: pushed up as the wave passes them, and again at each new level
