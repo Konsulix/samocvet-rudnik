@@ -13,6 +13,8 @@ const FIRST := 3.2           # the first leap after the stone is built, then eve
 const EVERY := Vector2(8.0, 14.0)
 const T_STRIKE := 0.28       # the bolt from the stone to the rim (its brightness is the stone's own flash)
 const T_CHARGE := 0.6        # the build-up before: the stone crackles faster, the rivets smoulder
+## (2.12: its own for a card — the musk ox draws back long before it butts: CardBull)
+var charge_t := T_CHARGE
 const CRAWL_V := 430.0       # the charge along the rim, points a second
 const CORNER := Reveal.CARD_R - 3.5   # the rim's middle line round the card's corners (27.11: the frame's own, was 14)
 const UP_LEN := 300.0        # how far the charge runs the other way round the rim before it dies
@@ -140,10 +142,10 @@ func _process(dt: float) -> void:
 			Sfx.play("bolt_build")
 		if _charging >= 0.0:
 			_charging += dt
-			bolt.rush = clampf(_charging / T_CHARGE, 0.0, 1.0)
+			bolt.rush = clampf(_charging / charge_t, 0.0, 1.0)
 			# sparks spitting off the stone, more and more
 			if rng.randf() < bolt.rush * 0.6: _burst(_stone_pt(), 1, 70.0)
-			if _charging >= T_CHARGE:
+			if _charging >= charge_t:
 				_charging = -1.0
 				bolt.rush = 0.0
 				_start()
@@ -581,7 +583,7 @@ func _draw_shine() -> void:
 		_shine.draw_texture_rect(pt0, Rect2(gp - Vector2(gr, gr) * 0.35, Vector2(gr, gr) * 0.7), false, Color(1, 1, 1, gu))
 	# the build-up: the rivets in the corners smoulder and flicker, the crystal's flicker in them
 	if _charging >= 0.0:
-		var cu := clampf(_charging / T_CHARGE, 0.0, 1.0)
+		var cu := clampf(_charging / charge_t, 0.0, 1.0)
 		var cr0 := Rect2(_in(card.global_position), card.size)
 		for c in 4:
 			var cp := Vector2(cr0.position.x + 9.0 if c % 2 == 0 else cr0.end.x - 9.0, cr0.position.y + 9.0 if c < 2 else cr0.end.y - 9.0)

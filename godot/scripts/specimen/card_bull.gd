@@ -5,7 +5,8 @@ extends Node
 ## the brass, the price). Their head is seen by the lightning, a flash at a time (HornArc.ghost), and:
 ## - the strike that leaps out to the card is its butt: as the horns charge the head comes out of the dark and draws
 ##   back (the skull with it, a little), then it is thrown forward — and the card is knocked aside and swings back,
-##   its figures and badges jolted after it; it bellows;
+##   its figures and badges jolted after it. The bull is quick; the musk ox heavy: it draws back more than twice as
+##   long and further, and knocks the card nearly twice as hard. It bellows only when the butt was teased out of it;
 ## - a tap on the stone teases it, by degrees: the first and its eyes flare, it blows sparks from its nose; the
 ##   second and the head is half there, drawn back, the horns crackling; the third and it butts at once (the
 ##   callouts open from the badges, as the other beasts': Reveal).
@@ -22,6 +23,8 @@ var arc: SpecBeastFx.HornArc
 var _rot := 0.0
 var _vel := 0.0
 var _teased := 0
+var _provoked := false       # the butt coming was teased out of it: it bellows (not at every butt: «it will pall»)
+var _slowed := false
 var _tease_t := 0.0
 var _tap_every := 0.0
 var _tap_in := 0.0
@@ -54,11 +57,12 @@ func _ready() -> void:
 ## the strike has leapt out: the card takes the blow
 func _butt() -> void:
 	if not view.is_visible_in_tree(): return
-	_vel += (1.0 if rng.randf() < 0.5 else -1.0) * KICK * 22.0
+	_vel += (1.0 if rng.randf() < 0.5 else -1.0) * KICK * 22.0 * (1.9 if arc.heavy else 1.0)
 	_teased = 0
 	Sfx.play("bull_butt")
-	Sfx.play("bull_bellow")
-	Sfx.buzz(60)
+	if _provoked: Sfx.play("bull_bellow")
+	_provoked = false
+	Sfx.buzz(110 if arc.heavy else 60)
 	# what is jolted after the card: the figures and the badges, each a little late
 	_jolt.clear()
 	for n in info.find_children("*", "Label", true, false):
@@ -79,7 +83,9 @@ func _tease() -> void:
 	if _teased >= TEASES:
 		_teased = 0
 		for c in card.get_children():
-			if c is CardBolt and (c as CardBolt)._t < 0.0 and (c as CardBolt)._charging < 0.0: (c as CardBolt)._wait = 0.0
+			if c is CardBolt and (c as CardBolt)._t < 0.0 and (c as CardBolt)._charging < 0.0:
+				(c as CardBolt)._wait = 0.0
+				_provoked = true
 
 func _rest() -> void:
 	if is_instance_valid(card): card.rotation = 0.0
@@ -91,6 +97,11 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(arc) or not is_instance_valid(card):
 		queue_free()
 		return
+	if not _slowed:
+		for c in card.get_children():
+			if c is CardBolt:
+				_slowed = true
+				if arc.heavy: (c as CardBolt).charge_t = 1.4
 	if _tease_t > 0.0: _tease_t -= dt
 	if _tap_every > 0.0:
 		_tap_in -= dt
@@ -99,7 +110,7 @@ func _process(dt: float) -> void:
 			_tease()
 	# the skull moves with its head: back a little as it draws back, at the viewer with the butt
 	if is_instance_valid(view.live):
-		view.live.scale = Vector3.ONE * (1.0 - 0.05 * arc.pull + 0.1 * arc.lunge * arc.lunge)
+		view.live.scale = Vector3.ONE * (1.0 - (0.09 if arc.heavy else 0.05) * arc.pull + (0.16 if arc.heavy else 0.1) * arc.lunge * arc.lunge)
 	# a spring: the card swings back and settles
 	var steps := maxi(1, int(ceil(dt / 0.008)))
 	for i in steps:

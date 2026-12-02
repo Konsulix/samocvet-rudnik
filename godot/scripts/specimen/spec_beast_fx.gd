@@ -624,6 +624,8 @@ static func _thunder(root: Node3D, sk: Dictionary, r: Rng32, bones: Array = [], 
 		arc.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(0.45, 0.62, 1.0), 1.15, 0.8)
 		if arc.ghost:
 			arc.ghost.snap = true
+			# (the musk ox is the heavy one: a long drawing back, a harder butt — CardBull; the bull is quick)
+			arc.heavy = String(sk.beast) == "musk_ox"
 			# its breath: sparks blown from its nose when it is teased
 			arc.snort = arc._spark_emitter(22, 0.55, 0.5, true)
 			arc.snort.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -645,6 +647,7 @@ class HornArc extends SpecBolt:
 	var snort: CPUParticles3D
 	var eye_hold := 0.0
 	var tease_t := 0.0
+	var heavy := false
 	var pull := 0.0           # drawn back before it butts (0..1)
 	var lunge := 0.0          # thrown forward by the butt, dying away
 	## (CardBull, a tap: teased, by degrees) the first time its eyes flare and it blows; the second its head comes
@@ -700,7 +703,7 @@ class HornArc extends SpecBolt:
 			lunge = move_toward(lunge, 0.0, dt * 2.6)
 			if ghost.mi:
 				var back := pull * pull * (3.0 - 2.0 * pull)
-				ghost.mi.position = ghost.axis * ghost.length * (0.24 * lunge * lunge - 0.15 * back) + Vector3.DOWN * ghost.length * 0.05 * back
+				ghost.mi.position = ghost.axis * ghost.length * ((0.36 if heavy else 0.24) * lunge * lunge - (0.26 if heavy else 0.15) * back) + Vector3.DOWN * ghost.length * (0.09 if heavy else 0.05) * back
 			if head_hold > 0.0: head_hold -= dt
 			else: head = move_toward(head, 0.0, dt * 1.3)
 			# (it flickers with the lightning's own light while it is there)

@@ -113,7 +113,7 @@ const SAMPLES := {
 	# (recordings now, Freesound CC0, CREDITS: a bison's huffs, a Hereford bull's bellow — the pony pitched down was a
 	# stand-in)
 	bull_snort = {f = ["amb/bull/huff_0", "amb/bull/huff_1", "amb/bull/huff_2"], db = -6.0},
-	bull_bellow = {f = ["amb/bull/bellow"], db = -7.0},
+	bull_bellow = {f = ["amb/bull/bellow"], db = -10.0},
 	bull_butt = {f = ["impactPunch_heavy_000", "impactPunch_heavy_001"], db = -5.0, pitch = 0.7},
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
