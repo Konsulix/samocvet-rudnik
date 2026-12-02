@@ -437,7 +437,7 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 	# the ember in the throat: behind the snout, low
 	var throat := Vector3(bb.get_center().x, bb.position.y + bb.size.y * 0.3, lerpf(bb.get_center().z, tip.z, 0.35))
 	var em := _glow_mat(Color(1.0, 0.45, 0.12), 1.0, 3.0)
-	_quad(root, s * 0.45, em, throat)
+	var throat_q := _quad(root, s * 0.45, em, throat)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.5, 0.2)
 	l.omni_range = s * 0.9
@@ -455,6 +455,9 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 		# something demonic»: black smoke now, from its nostrils and its sockets, coals in the sockets, a head of fire)
 		var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.3, 0.06), 1.12, 0.0)
 		if gh:
+			# (the ember in its throat is a big glow inside the skull: on the horse it shone out through the cheek under
+			# the socket, and read as an eye in the wrong place — smaller here; its eyes are the coals below)
+			throat_q.scale = Vector3.ONE * 0.4
 			gh.mat.set_shader_parameter("smoke", 1.0)
 			gh.light.light_color = Color(1.0, 0.4, 0.12)
 			# its breath is black smoke, thick, and reaches further
@@ -470,9 +473,12 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 			for sx: float in [-1.0, 1.0]:
 				var e := SpecSkullFx.eye(surf, sx, sk)
 				if e.is_empty(): continue
-				var at: Vector3 = (e.deep as Vector3).lerp(e.front, 0.6)
+				# (near the socket's mouth: deep in it the bone hid the coal from the side)
+				var at: Vector3 = (e.deep as Vector3).lerp(e.front, 0.8)
 				var cm := _glow_mat(Color(1.0, 0.28, 0.04), 1.6, r.next() * 9.0)
-				_quad(root, float(e.r) * 2.6, cm, at)
+				# (a horse's eyes look out sideways: the glow faces out of the socket, not down the nose — seen from
+				# the side it stood edge-on, and was not seen at all)
+				_quad(root, float(e.r) * 3.6, cm, at)
 				coals.append(cm)
 				var sv := PackedVector3Array()
 				var su := PackedVector2Array()
@@ -557,8 +563,8 @@ class Steed extends Node3D:
 		return at >= T_HEAD and at < T_GO
 	func _process(dt: float) -> void:
 		# the coals in its sockets: smouldering, flaring as it comes, blazing while it is here
-		var burn := 1.3 + 0.35 * sin(Time.get_ticks_msec() * 0.004) + 0.2 * sin(Time.get_ticks_msec() * 0.011)
-		if at >= 0.0: burn += 2.2 * maxf(gallop, 1.0 if here() else 0.0)
+		var burn := 4.2 + 0.8 * sin(Time.get_ticks_msec() * 0.004) + 0.2 * sin(Time.get_ticks_msec() * 0.011)
+		if at >= 0.0: burn += 4.0 * maxf(gallop, 1.0 if here() else 0.0)
 		for cm: ShaderMaterial in coals: cm.set_shader_parameter("power", burn)
 		if at < 0.0:
 			gallop = 0.0
