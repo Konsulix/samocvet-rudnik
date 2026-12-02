@@ -161,7 +161,11 @@ func _process(dt: float) -> void:
 	var burst_k := clampf(_b / 0.15, 0.0, 1.0) * clampf((FADE - _b) / 1.4, 0.0, 1.0) if _b >= 0.0 else 0.0
 	var rot := view.live.rotation.y * TURN
 	var ctr := _proj(view.live.global_position)
-	var r0 := view.size.x * 0.23
+	# (2.12, asked: zoomed in, the coil lay over the stone) the coil begins at the shell's edge as it is shown: it
+	# widens with the zoom, out of the stone's way
+	# (the zoom narrows the camera's angle: SpecView, fov = _fov0 / _zoom)
+	var zk := tan(deg_to_rad(view._fov0) * 0.5) / tan(deg_to_rad(view._fov0 / maxf(1.0, view._zoom)) * 0.5)
+	var r0 := view.size.x * 0.23 * zk
 	var ig: Rect2 = card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	const WIDE := 20.0 / 3.6
 	for r: ColorRect in [_over, _slate]:
