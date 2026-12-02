@@ -271,7 +271,13 @@ static func of(o: Dictionary) -> Dictionary:
 	var fx := ""
 	var fpool := ["fluor", "levitate", "jellyfish"]
 	if not (form in ["floater", "radial", "geode", "botryoid", "vein", "nugget", "sawn", "staircase", "slice"]): fpool.append("lava")
-	if habit == "fossil": fpool = ["dragonfire", "jellyfish"]
+	# (2.12) dragon fire is the ammonite's alone — its ammolite the dragon's scales (CardDragon). It showed as three
+	# different things on three bodies: flames inside amber (weak — amber and the flower in quartz have none now) and
+	# opal flowing in petrified wood, which is the opal fire — and is called so, with the opal's card (CardOpal)
+	if habit == "fossil": fpool = ["jellyfish"]
+	if sid == "ammonite": fpool = ["dragonfire", "jellyfish"]
+	if sid == "petrified_wood" and not (String(fossil.get("show", "")) == "driftwood" and String(fossil.get("core", "")) != "opal"):
+		fpool = ["opal", "jellyfish"]
 	# a fulgurite's own: the lightning that made it runs through it still
 	# (29.11: no jellyfish — its many open branches never hide one long enough to swap it onto the card)
 	if sid == "fulgurite": fpool = ["discharge"]
@@ -415,7 +421,7 @@ static func of(o: Dictionary) -> Dictionary:
 	# (21.11, playtest: «phantom and chlorite phantom?») a chlorite phantom is a phantom — dusted green — so one ghost
 	# inside: the green one stays, the plain one goes (two shrunk crystals in one, two callouts into the same spot)
 	if "chlorite" in tr and "phantom" in tr and not "phantom" in lost: lost.append("phantom")
-	if fx in ["heart", "chameleon", "lightning", "starry", "opal", "kintsugi", "fluor"] and form != "skull":
+	if fx in ["heart", "chameleon", "lightning", "starry", "opal", "kintsugi", "fluor"] and form != "skull" and habit != "fossil":
 		for t: String in ["limonite", "moss", "coral"]:
 			if t in tr and not t in lost: lost.append(t)
 	# a desert rose (gypsum full of sand) or an iron rose is opaque petals: nothing inside it shows — no water bubble,

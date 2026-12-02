@@ -421,7 +421,7 @@ static func build(b: RefCounted, gene: Dictionary) -> MeshInstance3D:
 	# the heart's crystals
 	if String(f.heart) != "":
 		_heart(b, f, holder, main)
-	if gene.fx == "dragonfire":
+	if gene.fx == "opal":
 		root.set_meta("dim", true)
 		m.set_shader_parameter("flow_k", 1.0)
 	_marks(b, f, nz, ck, holder)
@@ -552,7 +552,7 @@ static func _twig(b: RefCounted, gene: Dictionary) -> MeshInstance3D:
 	var barks := ["res://assets/textures/bark_willow_02/bark_willow_02_diff_1k.jpg", "res://assets/textures/pine_bark/pine_bark_diff_1k.jpg"]
 	m.set_shader_parameter("bark_tex", load(barks[int(f.seed) % barks.size()]))
 	m.set_shader_parameter("bark_k", 1.0)
-	if gene.fx == "dragonfire":
+	if gene.fx == "opal":
 		b.root.set_meta("dim", true)
 		m.set_shader_parameter("flow_k", 1.0)
 	var holder := Node3D.new()
@@ -658,7 +658,7 @@ static func _drift(b: RefCounted, gene: Dictionary) -> MeshInstance3D:
 	for q in tp: ctr += q as Vector3
 	ctr /= tp.size()
 	holder.position = -(holder.transform.basis * ctr)
-	if gene.fx == "dragonfire":
+	if gene.fx == "opal":
 		b.root.set_meta("dim", true)
 	var r0 := 0.3
 	if f.core == "opal":
@@ -675,7 +675,7 @@ static func _drift(b: RefCounted, gene: Dictionary) -> MeshInstance3D:
 		# a narrower play than in slices: one warm colour flashing, a little of the rest
 		om.set_shader_parameter("opal_spread", float(f.get("spread", 0.3)) * 0.4)
 		om.set_shader_parameter("opal_scale", 1.6)
-		if gene.fx == "dragonfire": om.set_shader_parameter("flow_k", 1.0)
+		if gene.fx == "opal": om.set_shader_parameter("flow_k", 1.0)
 		# chunks packed into the hollow, big ones and small, standing a little proud of it: broken pieces, a few big
 		# flat facets each (an icosahedron pulled out of shape), so they read as broken glass-like stone
 		var n := 22 + int(rng.next() * 10)
