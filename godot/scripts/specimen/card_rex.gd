@@ -70,7 +70,9 @@ var _target := Vector2.ZERO   # where it bites: on the panel's top edge
 var _bite_t := -100.0
 var _hole := PackedVector2Array()   # the piece bitten out (the card's points), and its toothed edge
 var _arc := PackedVector2Array()
-var _plates := []             # [polygon, when it sets (seconds after the bite), its grey]: the lava's crust in the bite
+var _lava_r: ColorRect        # the lava in the bite (card_rex_lava.gdshader), over the pit
+const HW := 82.0              # the bite: half its width, and how deep
+const DEEP := 62.0
 var rng := RandomNumberGenerator.new()
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
@@ -128,6 +130,14 @@ func _ready() -> void:
 	_pit.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pit.draw.connect(_draw_pit)
 	add_child(_pit)
+	_lava_r = ColorRect.new()
+	_lava_r.color = Color.WHITE
+	_lava_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lm := ShaderMaterial.new()
+	lm.shader = preload("res://shaders/card_rex_lava.gdshader")
+	_lava_r.material = lm
+	_lava_r.visible = false
+	_pit.add_child(_lava_r)
 	_glow = Control.new()
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.material = FxLayer.add_material()
@@ -348,10 +358,9 @@ func _bite() -> void:
 	_bite_t = _t
 	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
 	var c := Vector2(_target.x, off.y)
-	const HW := 82.0
-	const DEEP := 62.0
-	# (its top edge at the brass band's own: it stood a few points over it, a patch of lava above the panel)
-	_hole = PackedVector2Array([Vector2(c.x - HW * 0.9, off.y - 3.0), Vector2(c.x + HW * 0.9, off.y - 3.0)])
+	# (the bite takes the brass band over the panel with it — left, it lay across the hole; the lava in it stands
+	# no higher than the panel's own edge: it stood over the band, a patch above the panel)
+	_hole = PackedVector2Array([Vector2(c.x - HW * 0.9, off.y - 8.0), Vector2(c.x + HW * 0.9, off.y - 8.0)])
 	_arc = PackedVector2Array()
 	for i in 61:
 		var a := PI * i / 60.0
@@ -361,18 +370,6 @@ func _bite() -> void:
 		_hole.append(p)
 		_arc.append(p)
 	_ash = _ash.filter(func(q: Dictionary) -> bool: return not (int(q.st) == 1 and Geometry2D.is_point_in_polygon(q.p, _hole)))
-	# the crust the lava in it will set to: plates, the ones by the edge first, glowing seams between them
-	_plates.clear()
-	for tries in 400:
-		if _plates.size() >= 34: break
-		var q := c + Vector2(rng.randf_range(-HW, HW), rng.randf_range(-6.0, DEEP))
-		if not Geometry2D.is_point_in_polygon(q, _hole): continue
-		var r := rng.randf_range(7.0, 13.0)
-		var poly := PackedVector2Array()
-		var a0 := rng.randf() * TAU
-		for k in 6: poly.append(q + Vector2.from_angle(a0 + TAU * k / 6.0) * r * rng.randf_range(0.7, 1.15))
-		var mid := 1.0 - clampf(q.distance_to(c + Vector2(0, DEEP * 0.3)) / HW, 0.0, 1.0)
-		_plates.append([poly, 4.6 + mid * 2.2 + rng.randf_range(0.0, 0.7), rng.randf_range(0.07, 0.13)])
 	# cracks out from the bite
 	_segs.clear()
 	_crack_t = _t
@@ -469,10 +466,25 @@ func _process(dt: float) -> void:
 		if _next <= 0.0: _call()
 	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
 	_drive_head()
-	if not _hole.is_empty() and _t - _bite_t > 10.0:
+	if not _hole.is_empty() and _t - _bite_t > 11.6:
 		_hole = PackedVector2Array()
 		_arc = PackedVector2Array()
-		_plates.clear()
+	# the lava in the bite
+	_lava_r.visible = not _hole.is_empty()
+	if _lava_r.visible:
+		var b := _t - _bite_t
+		_lava_r.position = Vector2.ZERO
+		_lava_r.size = size
+		var lm := _lava_r.material as ShaderMaterial
+		lm.set_shader_parameter("card", size)
+		lm.set_shader_parameter("c", Vector2(_target.x, off.y))
+		lm.set_shader_parameter("hw", HW)
+		lm.set_shader_parameter("deep", DEEP)
+		lm.set_shader_parameter("top", off.y - 1.0)
+		lm.set_shader_parameter("level", _lava_k(b))
+		lm.set_shader_parameter("cool", smoothstep(4.2, 9.0, b))
+		lm.set_shader_parameter("gone", 1.0 - smoothstep(9.4, 11.4, b))
+		lm.set_shader_parameter("now", _t)
 	# the veins of heat in the brass: a smoulder, more as it heats, a blaze as it roars
 	var ig: Rect2 = card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	_vein.global_position = card.global_position
@@ -638,16 +650,12 @@ func _draw_glow() -> void:
 	# the bite: its edge molten, cooling; lava welling up in it, and going dark
 	if not _hole.is_empty():
 		var b := _t - _bite_t
-		var well := smoothstep(1.3, 2.2, b) * (1.0 - smoothstep(4.6, 7.6, b))
+		# its light on what is round it, while it is molten
+		var well := smoothstep(1.3, 2.6, b) * (1.0 - smoothstep(4.4, 8.0, b))
 		if well > 0.01:
-			# its light, and its skin: a bright swollen line along the top of it as it rises
-			for poly: PackedVector2Array in _lava(b): _glow.draw_colored_polygon(poly, Color(1.0, 0.34, 0.06, 0.5 * well))
-			var top := _lava_top(b)
-			if top.size() > 1 and b < 5.2:
-				var k := well * (1.0 - smoothstep(4.4, 5.2, b))
-				_glow.draw_polyline(top, Color(1.0, 0.4, 0.08, 0.35 * k), 9.0, true)
-				_glow.draw_polyline(top, Color(1.0, 0.85, 0.5, 0.8 * k), 2.4, true)
-		var hot := maxf(exp(-b * 0.55), well * 0.8) * (1.0 - smoothstep(7.0, 9.5, b))
+			var mid := (_arc[30] + _arc[0] + _arc[60]) / 3.0
+			_glow.draw_texture_rect(FxLayer.puff(), Rect2(mid - Vector2(105.0, 66.0), Vector2(210.0, 132.0)), false, Color(1.0, 0.42, 0.1, 0.3 * well * (0.85 + 0.15 * sin(_t * 2.6))))
+		var hot := maxf(exp(-b * 0.55), well * 0.8) * (1.0 - smoothstep(8.0, 10.5, b))
 		if hot > 0.02:
 			var col := Color(0.8, 0.1, 0.02).lerp(Color(1.0, 0.4, 0.08), smoothstep(0.1, 0.5, hot)).lerp(Color(1.0, 0.9, 0.6), smoothstep(0.7, 1.0, hot))
 			_glow.draw_polyline(_arc, Color(1.0, 0.25, 0.04, 0.3 * hot), 11.0, true)
@@ -668,50 +676,15 @@ func _lava_k(b: float) -> float:
 	var u := clampf((b - 1.3) / 3.1, 0.0, 1.0)
 	return 1.0 - pow(1.0 - u, 2.2)
 
-## the lava's surface across the bite: a thick liquid's — swollen in the middle, a slow heave along it
-func _lava_top(b: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	if _hole.is_empty(): return out
-	var k := _lava_k(b)
-	if k <= 0.0: return out
-	var x0 := _hole[0].x
-	var x1 := _hole[1].x
-	var top := _hole[0].y
-	var bot := top
-	for p in _arc: bot = maxf(bot, p.y)
-	var y := lerpf(bot, top, k)
-	var live := 1.0 - k
-	for i in 33:
-		var f := i / 32.0
-		var x := lerpf(x0 - 4.0, x1 + 4.0, f)
-		out.append(Vector2(x, maxf(top, y - sin(f * PI) * 5.0 * live + (sin(f * 9.0 + _t * 1.6) * 2.2 + sin(f * 17.0 - _t * 1.1) * 1.1) * live)))
-	return out
-
-## the lava in the bite: the bite under its surface
-func _lava(b: float) -> Array:
-	var top := _lava_top(b)
-	if top.size() < 2: return []
-	var body := PackedVector2Array(top)
-	body.append(Vector2(top[top.size() - 1].x, top[0].y + 400.0))
-	body.append(Vector2(top[0].x, top[0].y + 400.0))
-	return Geometry2D.intersect_polygons(_hole, body)
-
 ## the piece bitten out: dark behind the panel; lava wells up in it (its light: _draw_glow), crusts over, and the
 ## slate is whole again
 func _draw_pit() -> void:
 	if _hole.is_empty(): return
 	var b := _t - _bite_t
-	var gone := 1.0 - smoothstep(8.2, 10.5, b)
+	var gone := 1.0 - smoothstep(9.4, 11.4, b)
 	_pit.draw_colored_polygon(_hole, Color(0.045, 0.03, 0.022, gone))
-	# the lava: thick, filling the bite from the bottom up (a first one was the whole bite turning orange at once)
-	var col := Color(0.42, 0.1, 0.015).lerp(Color(0.1, 0.095, 0.1), smoothstep(6.0, 8.0, b))
-	col.a = gone
-	for poly: PackedVector2Array in _lava(b): _pit.draw_colored_polygon(poly, col)
-	for pl: Array in _plates:
-		var set_k := smoothstep(float(pl[1]), float(pl[1]) + 0.9, b)
-		if set_k > 0.0: _pit.draw_colored_polygon(pl[0], Color(float(pl[2]), float(pl[2]) * 0.95, float(pl[2]), set_k * col.a))
 	# (the cut edge of the slate: a dark lip inside it)
-	_pit.draw_polyline(_arc, Color(0.0, 0.0, 0.0, 0.7 * col.a), 5.0, true)
+	_pit.draw_polyline(_arc, Color(0.0, 0.0, 0.0, 0.7 * gone), 5.0, true)
 
 func _draw_ash() -> void:
 	for q: Dictionary in _ash:
