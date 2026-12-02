@@ -1,13 +1,14 @@
 class_name CardDragon
 extends Control
 ## (2.12) The dragon fire (the ammonite's legend) and its card — the two things a legendary card does (out past the
-## stone's frame; the interface played with). The card is the shell's outer whorl: the ammonite's spiral winds on
-## outward from the stone through the whole card — its chamber walls cross the frame's brass and the info panel's
-## slate (under the words), ammolite of the stone's own fire lying in the chambers between them
-## (card_dragon.gdshader). The wave that lights the stone's chambers one after another runs on out along the card's
-## chambers; the badges, figures and buttons light with their chamber as it passes them. The stone is the handle:
-## turn it with a finger and the card's spiral turns with it, flick it round and the wave races; a tap and every
-## chamber flares at once.
+## stone's frame; the interface played with). Two layers (card_dragon.gdshader):
+## — the info panel's slate (under its words) and the card's brass are covered with ammolite as it lies on the shell:
+##   big angular plates with dark cracks between, each a colour of its own — and they turn from colour to colour on
+##   the stone's own clock, as its nacre flows (the stone goes green, the card goes green with it);
+## — round the stone, in its window and on the frame beside it (never on the panel), the shell's spiral winds on
+##   outward: its chamber walls, and the wave that lights the stone's chambers one after another running on along them.
+## The stone is the handle: turn it and the spiral and the plates turn with it, flick it round and the wave races; a
+## tap and it all flares at once, the panel's badges and figures with it.
 ## (A first try the same day — a scaled body sliding by under the slate and a jet of flame along the ribbon — was
 ## thrown out: neither came from the stone, «not tied to what is on the screen».)
 
@@ -18,11 +19,16 @@ const FIRES := {
 	blue = [Vector3(0.08, 0.42, 1.0), Vector3(0.1, 0.95, 0.75)],
 	violet = [Vector3(0.6, 0.16, 1.0), Vector3(0.2, 0.4, 1.0)],
 }
+## each fire's hue on the wheel, and how far its plates stray from it (red runs to gold and green, not to purple)
+const HUES := {red = [0.075, 0.24], green = [0.33, 0.3], blue = [0.6, 0.28], violet = [0.76, 0.3]}
+const BASE := 0.5             # how bright the ammolite lies in the panel and the brass
 const SEPT := 0.26            # the angle between chamber walls (the shell's own is 0.48: at the card's size its
                               # chambers were great petals, a pinwheel and not a shell)
 const TURN := 0.5             # how much of the stone's turning the card's spiral takes
 const FLICK := 1.2            # the stone turning faster than this drives the wave on
 
+## (a test key, -- dragon_mode=plain: without the coil round the stone)
+static var mode := "both"
 static var test_tap := 0.0    # a test key (-- dragon_tap=S): a tap every S s
 
 var card: Control
@@ -64,6 +70,7 @@ func _ready() -> void:
 	z_index = 5
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("dragon_tap="): test_tap = float(ar.get_slice("=", 1))
+		if ar.begins_with("dragon_mode="): mode = ar.get_slice("=", 1)
 	_over = _piece(0, self)
 	# inside the info panel, over its slate (its first child) and under its words
 	var hold := Control.new()
@@ -92,6 +99,8 @@ func _piece(part: int, host: Control) -> ColorRect:
 	m.set_shader_parameter("grow", grow)
 	m.set_shader_parameter("hand", hand)
 	m.set_shader_parameter("sept", SEPT)
+	m.set_shader_parameter("fh", HUES[fire][0])
+	m.set_shader_parameter("fspread", HUES[fire][1])
 	r.material = m
 	host.add_child(r)
 	return r
@@ -105,18 +114,6 @@ func _proj(w: Vector3) -> Vector2:
 	var cam := view.studio.cam
 	var kk := view.size / Vector2(maxi(1, view.studio.vp.size.x), maxi(1, view.studio.vp.size.y))
 	return card.get_global_transform().affine_inverse() * (view.get_global_transform() * (cam.unproject_position(w) * kk))
-
-## the wave at a point of the card, 0..1 (as the shader has it)
-func _pulse_at(p: Vector2, ctr: Vector2, r0: float, rot: float, t: float) -> float:
-	var dd := p - ctr
-	var rho := maxf(dd.length(), 1.0)
-	var a := (atan2(dd.y, dd.x) * hand + rot) / TAU
-	a -= floorf(a + 0.5)
-	var u := log(rho / r0) / log(grow) - a
-	var nw := floorf(u)
-	var v := u - nw
-	var chamber := floorf((TAU * (nw + a) + SEPT * (0.5 * sin(v * TAU) + 0.7 * (v - 0.5))) / SEPT)
-	return pow(0.5 + 0.5 * sin(t * 1.3 + _ph - chamber * 0.3), 6.0)
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card) or not is_instance_valid(find) \
@@ -157,6 +154,8 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("rot", rot)
 		m.set_shader_parameter("ph", _ph)
 		m.set_shader_parameter("wake", _wake)
+		m.set_shader_parameter("base_k", BASE)
+		m.set_shader_parameter("coil_k", 0.0 if mode == "plain" else 1.0)
 	# the panel's badges, figures and buttons light with their chamber as the wave passes them
 	var tint := Color(FIRES[fire][1].x, FIRES[fire][1].y, FIRES[fire][1].z).lerp(Color.WHITE, 0.45)
 	_lit.clear()
@@ -165,7 +164,8 @@ func _process(dt: float) -> void:
 		var c := n as Control
 		if c.get_parent() is Button: continue
 		var at: Vector2 = card.get_global_transform().affine_inverse() * (c.get_global_transform() * (c.size * 0.5))
-		var b := minf(1.0, _pulse_at(at, ctr, r0, rot, t) + _wake * 0.7) * _k
+		# (the wave keeps to the stone's window now: the panel's things flare only with a tap)
+		var b := minf(1.0, _wake) * _k
 		c.pivot_offset = c.size / 2.0
 		c.scale = Vector2.ONE * (1.0 + (0.02 if c is Button else 0.05) * b)
 		if c is Label: c.self_modulate = Color.WHITE.lerp(tint * 1.25, 0.55 * b)
