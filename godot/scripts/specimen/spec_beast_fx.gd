@@ -15,6 +15,7 @@ const MOON := preload("res://shaders/beast_moon.gdshader")
 const STEAM := preload("res://shaders/beast_steam.gdshader")
 const PETALS := preload("res://shaders/beast_petals.gdshader")
 const GHOST := preload("res://shaders/beast_ghost.gdshader")
+const FOX_TAIL := preload("res://shaders/fox_tail.gdshader")
 const STAR_HORN := preload("res://shaders/horn_star.gdshader")
 const GHOST_DIR := "res://assets/specimen/ghosts/"
 const U := preload("res://scripts/specimen/spec_util.gd")
@@ -154,6 +155,22 @@ static func _foxfire(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, surf: Spec
 	# the fox's head of light, in the fires' colour: shown by the fires (its own stream of numbers: theirs stay)
 	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "foxfire":
 		w.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, base.lerp(Color(0.6, 0.85, 1.0), 0.35))
+		# and a tail of flame for every fire (2.12: «fires with beads on them» — tails of flame wanted): a ribbon
+		# rebuilt each frame while the fox is here, facing whoever looks (fox_tail.gdshader)
+		var tr := Rng32.new(int(sk.skin_seed) + 983)
+		for it: Dictionary in w.items:
+			var tm := MeshInstance3D.new()
+			tm.mesh = ImmediateMesh.new()
+			tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tm.visible = false
+			var tmat := ShaderMaterial.new()
+			tmat.shader = FOX_TAIL
+			tmat.set_shader_parameter("col", Vector3(base.r, base.g, base.b).lerp(Vector3(0.5, 0.75, 1.0), 0.25))
+			tmat.set_shader_parameter("seed", tr.next() * 40.0)
+			tmat.render_priority = 4
+			tm.material_override = tmat
+			w.add_child(tm)
+			it.tail = tm
 		w.fan_c = Vector3(bb.get_center().x, bb.get_center().y + bb.size.y * 0.05, bb.position.z + bb.size.z * 0.12)
 	(sk.marks as Array).append(["fx", w.c + Vector3(0, w.rad * 0.6, w.rad * 0.4), Vector3.BACK])
 
@@ -233,9 +250,37 @@ class Wisps extends Node3D:
 					var q := tail_from.lerp(mid, u).lerp(mid.lerp(p, u), u)
 					tp = tp.lerp(q, gk)
 				(trail[j] as Node3D).position = tp
-				# (a fox's brush: thin where it leaves the body, full toward the tip — the sparks swell into it)
-				var full := rad * (0.14 + 0.24 * sin((1.0 - float(j) / float(trail.size())) * PI * 0.62))
-				(trail[j] as Node3D).scale = Vector3.ONE * lerpf(1.0, full / (rad * (0.13 - j * 0.014)), gk)
+				# (sparks inside the tail's flame: smaller there)
+				(trail[j] as Node3D).scale = Vector3.ONE * lerpf(1.0, 0.55, gk)
+			# the tail itself: a ribbon of flame along the same curve, a fox's brush — thin where it leaves the
+			# head, full past its middle, drawn to a point at the fire
+			if it.has("tail"):
+				var tm: MeshInstance3D = it.tail
+				tm.visible = gk > 0.01
+				if tm.visible:
+					(tm.material_override as ShaderMaterial).set_shader_parameter("k", gk)
+					var im := tm.mesh as ImmediateMesh
+					im.clear_surfaces()
+					var cam2 := get_viewport().get_camera_3d()
+					var eye := to_local(cam2.global_position) if cam2 else Vector3(0, 0, 9)
+					var mid2 := (tail_from + p) * 0.5 + tail_bend
+					const SEG := 16
+					im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+					for q in SEG + 1:
+						var u2 := float(q) / SEG
+						var a0 := tail_from.lerp(mid2, u2)
+						var a1 := mid2.lerp(p, u2)
+						var at := a0.lerp(a1, u2)
+						var tan := (a1 - a0).normalized()
+						var side := tan.cross(eye - at).normalized()
+						var wd := rad * (0.035 * (1.0 - u2) + 0.13 * pow(sin(PI * pow(u2, 1.35)), 0.8))
+						# (the flame licks past the ribbon's nominal width: the shader eats the edge away)
+						wd *= 1.35
+						im.surface_set_uv(Vector2(0.0, u2))
+						im.surface_add_vertex(at - side * wd)
+						im.surface_set_uv(Vector2(1.0, u2))
+						im.surface_add_vertex(at + side * wd)
+					im.surface_end()
 			avg += p
 		if light and items.size():
 			light.position = avg / items.size()
