@@ -622,7 +622,16 @@ static func _thunder(root: Node3D, sk: Dictionary, r: Rng32, bones: Array = [], 
 	# the strike leaps out to the card (CardBull)
 	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "thunder":
 		arc.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(0.45, 0.62, 1.0), 1.15, 0.8)
-		if arc.ghost: arc.ghost.snap = true
+		if arc.ghost:
+			arc.ghost.snap = true
+			# its breath: sparks blown from its nose when it is teased
+			arc.snort = arc._spark_emitter(22, 0.55, 0.5, true)
+			arc.snort.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			arc.snort.emission_sphere_radius = arc.ghost.length * 0.04
+			arc.snort.position = arc.ghost.nose
+			arc.snort.direction = arc.ghost.axis
+			arc.snort.spread = 28.0
+			arc.snort.gravity = Vector3(0, 0.25, 0)
 
 class HornArc extends SpecBolt:
 	## a strike that leaps out to the card: the bull butts it (CardBull)
@@ -633,15 +642,24 @@ class HornArc extends SpecBolt:
 	var ghost: Ghost
 	var head := 0.0           # how much of the head is seen now
 	var head_hold := 0.0
-	## (CardBull, a tap: teased — its eyes and a glimpse of the head)
-	func tease() -> void:
-		head = maxf(head, 0.6)
-		head_hold = maxf(head_hold, 0.15)
+	var snort: CPUParticles3D
+	var eye_hold := 0.0
+	var tease_t := 0.0
+	var pull := 0.0           # drawn back before it butts (0..1)
+	var lunge := 0.0          # thrown forward by the butt, dying away
+	## (CardBull, a tap: teased, by degrees) the first time its eyes flare and it blows; the second its head comes
+	## half out of the dark, drawn back and down, its horns crackling; the third it butts (the card's leap)
+	func tease(n := 1) -> void:
+		eye_hold = 1.3
+		if snort: snort.restart()
+		if n >= 2: tease_t = 1.5
 	func _strike() -> void:
 		_t = 0.0
 		head = 1.0
 		head_hold = 2.0 if _force_out else 0.12
-		if _force_out: butted.emit()
+		if _force_out:
+			lunge = 1.0
+			butted.emit()
 		_next = 1.6 + rng.randf() * 2.4
 		var segs := []
 		var halo := []
@@ -670,11 +688,24 @@ class HornArc extends SpecBolt:
 		var build := smoothstep(0.55, 1.0, k) * 1.6 + (1.0 - smoothstep(0.0, 0.25, _t)) * 2.0
 		for g: ShaderMaterial in tip_glow: g.set_shader_parameter("power", build)
 		if ghost:
+			if tease_t > 0.0:
+				tease_t -= dt
+				rush = maxf(rush, 0.65) if tease_t > 0.0 else 0.0
+			if eye_hold > 0.0: eye_hold -= dt
+			# charged (for the card's leap, or teased): the head comes out of the dark and draws back
+			if rush > 0.0:
+				head = maxf(head, rush * 0.8)
+				head_hold = maxf(head_hold, 0.1)
+			pull = move_toward(pull, rush, dt * (2.5 if rush > pull else 4.0))
+			lunge = move_toward(lunge, 0.0, dt * 2.6)
+			if ghost.mi:
+				var back := pull * pull * (3.0 - 2.0 * pull)
+				ghost.mi.position = ghost.axis * ghost.length * (0.24 * lunge * lunge - 0.15 * back) + Vector3.DOWN * ghost.length * 0.05 * back
 			if head_hold > 0.0: head_hold -= dt
 			else: head = move_toward(head, 0.0, dt * 1.3)
 			# (it flickers with the lightning's own light while it is there)
 			ghost.level = head * (0.8 + 0.2 * clampf(flash, 0.0, 1.0))
-			ghost.eye_k = maxf(head, maxf(smoothstep(0.55, 1.0, k), rush) * 0.9)
+			ghost.eye_k = maxf(maxf(head, 1.0 if eye_hold > 0.0 else 0.0), maxf(smoothstep(0.55, 1.0, k), rush) * 0.9)
 
 # ---------------------------------------------------------------- birds
 
@@ -915,6 +946,9 @@ class Drifters extends Node3D:
 
 # ---------------------------------------------------------------- every beast
 
+## a head that does not sit right fitted nose to nose: its size, and how far back along the skull (in skull lengths)
+const GHOST_FIT := {musk_ox = [1.2, 0.14]}
+
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
 ## nose — its eyes kindling in the sockets, holds a breath, and dissolves away into sparks (a low-poly head cut by
 ## prototype/tools/skull/ghost_prep.py, fitted nose to nose, a little bigger than the bone)
@@ -972,10 +1006,11 @@ static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: S
 			gn += 1
 	gt /= maxf(1.0, gn)
 	# (`big`: the deer's — its skull hangs face-on, and a head its own size was hidden in the bone but for the ears)
-	var k := (hi - lo) * 1.1 * big / maxf(0.001, hb.size.z)
+	var fit: Array = GHOST_FIT.get(String(sk.beast), [1.0, 0.0])
+	var k := (hi - lo) * 1.1 * big * float(fit[0]) / maxf(0.001, hb.size.z)
 	var R := Basis(SpecUtil.quat_to(Vector3.BACK, axis))
 	for i in g.v.size():
-		g.v[i] = tip + axis * (hi - lo) * 0.04 + R * ((g.v[i] - gt) * k)
+		g.v[i] = tip + axis * (hi - lo) * (0.04 - float(fit[1])) + R * ((g.v[i] - gt) * k)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = g.v
@@ -1001,6 +1036,10 @@ static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: S
 	root.add_child(mi)
 	var gh := Ghost.new()
 	gh.mat = m
+	gh.mi = mi
+	gh.axis = axis
+	gh.nose = tip
+	gh.length = hi - lo
 	gh.t = 0.0   # (it forms as the card opens)
 	gh.led = led
 	for sx: float in [-1.0, 1.0]:
@@ -1030,6 +1069,10 @@ class Ghost extends Node:
 	var t := 0.0
 	var led := false      # shown by another legend (level), not by its own clock
 	var level := 0.0
+	var mi: MeshInstance3D
+	var axis := Vector3.BACK      # the skull's, back of the head to the nose
+	var nose := Vector3.ZERO
+	var length := 1.0
 	var snap := false     # led, and at once: no easing in and out (the bull's, seen by flashes)
 	var eye_k := -1.0     # led: its eyes on their own (>= 0), not with the head
 	var _shown := 0.0

@@ -3,9 +3,11 @@ extends Node
 ## (2.12) The thunder horns of the bull and the musk ox (a beast skull's legend «thunder», SpecBeastFx.HornArc) and
 ## what they do to the card, over the lightning's own card (CardBolt: the strike out to the frame, the charge round
 ## the brass, the price). Their head is seen by the lightning, a flash at a time (HornArc.ghost), and:
-## - the strike that leaps out to the card is its butt: the card is knocked aside and swings back, its figures and
-##   badges jolted after it;
-## - a tap on the stone teases it: its eyes flare, it snorts; the third tap in a row and it charges at once (the
+## - the strike that leaps out to the card is its butt: as the horns charge the head comes out of the dark and draws
+##   back (the skull with it, a little), then it is thrown forward — and the card is knocked aside and swings back,
+##   its figures and badges jolted after it; it bellows;
+## - a tap on the stone teases it, by degrees: the first and its eyes flare, it blows sparks from its nose; the
+##   second and the head is half there, drawn back, the horns crackling; the third and it butts at once (the
 ##   callouts open from the badges, as the other beasts': Reveal).
 ## Keys: `bull_tap=S` a tap every S seconds.
 
@@ -55,6 +57,7 @@ func _butt() -> void:
 	_vel += (1.0 if rng.randf() < 0.5 else -1.0) * KICK * 22.0
 	_teased = 0
 	Sfx.play("bull_butt")
+	Sfx.play("bull_bellow")
 	Sfx.buzz(60)
 	# what is jolted after the card: the figures and the badges, each a little late
 	_jolt.clear()
@@ -68,7 +71,7 @@ func _tease() -> void:
 	if not is_instance_valid(arc): return
 	_teased = _teased + 1 if _tease_t > 0.0 else 1
 	_tease_t = TEASE_FOR
-	arc.tease()
+	arc.tease(_teased)
 	Sfx.play("bull_snort")
 	Sfx.buzz(18 + 10 * _teased)
 	# (it shies: a small start of the card)
@@ -80,6 +83,7 @@ func _tease() -> void:
 
 func _rest() -> void:
 	if is_instance_valid(card): card.rotation = 0.0
+	if is_instance_valid(view) and is_instance_valid(view.live): view.live.scale = Vector3.ONE
 	for j: Array in _jolt:
 		if is_instance_valid(j[0]): (j[0] as Control).rotation = 0.0
 
@@ -93,6 +97,9 @@ func _process(dt: float) -> void:
 		if _tap_in <= 0.0:
 			_tap_in = _tap_every
 			_tease()
+	# the skull moves with its head: back a little as it draws back, at the viewer with the butt
+	if is_instance_valid(view.live):
+		view.live.scale = Vector3.ONE * (1.0 - 0.05 * arc.pull + 0.1 * arc.lunge * arc.lunge)
 	# a spring: the card swings back and settles
 	var steps := maxi(1, int(ceil(dt / 0.008)))
 	for i in steps:

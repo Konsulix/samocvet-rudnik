@@ -143,3 +143,7 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 
 ## amb/fox (2.12, the kitsune fire: CardFox)
 - `laugh_0` — [HyenaLaugh2.wav](https://freesound.org/people/sounagix/sounds/680845/), sounagix (CC0). Played higher in the game (×1.4).
+
+## amb/bull (2.12, the bull's and the musk ox's thunder horns: CardBull)
+- `bellow` — [Bovines - Cattle; Loud Bellow from Hereford Bull](https://freesound.org/people/TheKingOfGeeks360/sounds/827111/), TheKingOfGeeks360 (CC0).
+- `huff_0..2` — [Bovines - American Bison; Nasal Huffs, Close Perspective](https://freesound.org/people/TheKingOfGeeks360/sounds/867549/), TheKingOfGeeks360 (CC0). Cut into three (0, 1.3, 2.5 s).
