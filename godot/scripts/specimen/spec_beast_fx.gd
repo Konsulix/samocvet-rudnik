@@ -451,10 +451,63 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 	# (2.12) the horse: the steed of the tales — «flame from its nostrils, smoke from its ears» — and it comes when
 	# called (CardSteed): its head gathers out of its own steam, rears, neighs, blows fire, and is steam again
 	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "breath":
-		var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.93, 0.84), 1.12, 0.5)
+		# (a second go: the first was pale steam and a polite head — «weak; I thought there would be more smoke,
+		# something demonic»: black smoke now, from its nostrils and its sockets, coals in the sockets, a head of fire)
+		var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.3, 0.06), 1.12, 0.0)
 		if gh:
 			gh.mat.set_shader_parameter("smoke", 1.0)
-			gh.light.light_color = Color(1.0, 0.8, 0.6)
+			gh.light.light_color = Color(1.0, 0.4, 0.12)
+			# its breath is black smoke, thick, and reaches further
+			# (black on the dark studio it was not seen: a dark grey, with the fire's light in it)
+			m.set_shader_parameter("tint", Vector3(0.2, 0.15, 0.13))
+			m.set_shader_parameter("dens", 0.85)
+			m.set_shader_parameter("reach", s * 0.7)
+			m.set_shader_parameter("size", s * 0.085)
+			m.set_shader_parameter("always", 1.0)
+			# coals in its sockets, and smoke going up out of them without a pause
+			var coals := []
+			for sx: float in [-1.0, 1.0]:
+				var e := SpecSkullFx.eye(surf, sx, sk)
+				if e.is_empty(): continue
+				var at: Vector3 = (e.deep as Vector3).lerp(e.front, 0.6)
+				var cm := _glow_mat(Color(1.0, 0.28, 0.04), 1.6, r.next() * 9.0)
+				_quad(root, float(e.r) * 2.6, cm, at)
+				coals.append(cm)
+				var sv := PackedVector3Array()
+				var su := PackedVector2Array()
+				var sc := PackedColorArray()
+				var si := PackedInt32Array()
+				for k in 18:
+					var c := Color(r.next(), r.next(), r.next(), 1.0)
+					var i0 := sv.size()
+					for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+						sv.append(at)
+						su.append(corner)
+						sc.append(c)
+					si.append_array([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3])
+				var sa := []
+				sa.resize(Mesh.ARRAY_MAX)
+				sa[Mesh.ARRAY_VERTEX] = sv
+				sa[Mesh.ARRAY_TEX_UV2] = su
+				sa[Mesh.ARRAY_COLOR] = sc
+				sa[Mesh.ARRAY_INDEX] = si
+				var sm := ArrayMesh.new()
+				sm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
+				sm.custom_aabb = AABB(at - Vector3.ONE * s, Vector3.ONE * s * 2.0)
+				var smi := MeshInstance3D.new()
+				smi.mesh = sm
+				smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var smat := ShaderMaterial.new()
+				smat.shader = STEAM
+				smat.set_shader_parameter("dir", Vector3(sx * 0.25, 1.0, -0.25).normalized())
+				smat.set_shader_parameter("reach", s * 0.5)
+				smat.set_shader_parameter("size", s * 0.05)
+				smat.set_shader_parameter("tint", Vector3(0.2, 0.15, 0.13))
+				smat.set_shader_parameter("dens", 0.7)
+				smat.set_shader_parameter("always", 1.0)
+				smat.render_priority = 3
+				smi.material_override = smat
+				root.add_child(smi)
 			var fm := ShaderMaterial.new()
 			fm.shader = FIRE
 			# (down and out: the skull's nose is at the window's edge — blown straight ahead the flame left the picture;
@@ -473,6 +526,7 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 			st.fire = fm
 			st.breather = bn
 			st.nose = nose
+			st.coals = coals
 			root.add_child(st)
 			bn.steed = st
 
@@ -490,6 +544,7 @@ class Steed extends Node3D:
 	var fire: ShaderMaterial
 	var breather: Breather
 	var nose := Vector3.ZERO
+	var coals := []
 	var at := -1.0
 	var gallop := 0.0
 	var blast := -1.0
@@ -500,6 +555,10 @@ class Steed extends Node3D:
 	func here() -> bool:
 		return at >= T_HEAD and at < T_GO
 	func _process(dt: float) -> void:
+		# the coals in its sockets: smouldering, flaring as it comes, blazing while it is here
+		var burn := 1.3 + 0.35 * sin(Time.get_ticks_msec() * 0.004) + 0.2 * sin(Time.get_ticks_msec() * 0.011)
+		if at >= 0.0: burn += 2.2 * maxf(gallop, 1.0 if here() else 0.0)
+		for cm: ShaderMaterial in coals: cm.set_shader_parameter("power", burn)
 		if at < 0.0:
 			gallop = 0.0
 			return

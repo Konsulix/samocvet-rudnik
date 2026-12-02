@@ -42,7 +42,7 @@ void fragment() {
 		float wisp = fbm(lp * 9.0 + vec3(0.0, -TIME * 0.9, seed));
 		// (thin in places, thick in others, the thin places drifting: a first one was a white shell)
 		float thick = smoothstep(0.3, 0.75, fbm(lp * 2.3 + vec3(seed * 2.0, -TIME * 0.3, TIME * 0.1)));
-		vec3 sm = col * (0.05 + 0.5 * bil * bil * (0.3 + 0.7 * thick) + 0.26 * wisp * (0.3 + 0.7 * thick) * pow(fres, 1.2) + 0.38 * pow(fres, 3.0)) * on
+		vec3 sm = (col * (0.1 + 0.9 * bil * bil * (0.3 + 0.7 * thick) + 0.5 * pow(fres, 2.5)) + vec3(1.0, 0.75, 0.3) * pow(wisp, 3.0) * (0.3 + 0.7 * thick) * 1.4) * on
 			+ mix(col, vec3(1.0), 0.4) * edge * 0.6;
 		c = mix(c, sm, smoke);
 	}

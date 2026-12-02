@@ -8,6 +8,10 @@ render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled;
 uniform vec3 dir = vec3(0.0, 0.25, 1.0);
 uniform float reach = 0.4;
 uniform float size = 0.08;
+// (2.12, the steed: black smoke, thick) its colour and how thick; `swirl` > 0: it never stops — no drawing of breath
+uniform vec3 tint = vec3(0.86, 0.88, 0.9);
+uniform float dens = 0.22;
+uniform float always = 0.0;
 
 varying float age;
 varying vec2 cor;
@@ -17,6 +21,7 @@ void vertex() {
 	float ph = fract(TIME / 4.0);
 	float born = COLOR.r * 0.42;
 	age = (ph - born) / 0.5;
+	if (always > 0.0) age = fract(TIME / 3.2 + COLOR.r);
 	vec3 c = VERTEX;
 	float a = clamp(age, 0.0, 1.0);
 	vec3 side = normalize(cross(dir, vec3(0.0, 1.0, 0.0)) + vec3(1e-4));
@@ -35,6 +40,6 @@ void fragment() {
 	float n = fbm(vec3(cor * 1.6 + seed, TIME * 0.4));
 	float a = smoothstep(1.0, 0.1, d + (n - 0.5) * 0.9) * (0.6 + 0.8 * fbm(vec3(cor * 3.0 + seed * 2.0, TIME * 0.6)));
 	float life = step(0.0, age) * (1.0 - smoothstep(0.2, 1.0, age)) * smoothstep(0.0, 0.06, age);
-	ALBEDO = vec3(0.86, 0.88, 0.9);
-	ALPHA = clamp(a * life * 0.22, 0.0, 1.0);
+	ALBEDO = tint;
+	ALPHA = clamp(a * life * dens, 0.0, 1.0);
 }
