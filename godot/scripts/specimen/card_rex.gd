@@ -4,11 +4,16 @@ extends Control
 ## not died, it has cooled — and now and then it wakes.
 ## - its steps before it roars: three, heavier each — the card shaken, a ring of heat running out over the panel's
 ##   slate from under the stone, the words hopping as it passes them;
-## - its roar: the slate cracks from the top down, the cracks white-hot; the figures and the badges are thrown back
-##   from the stone and glow; ash flies out over the card and settles on it, and lies there till a finger brushes it
-##   off; the brass of the frame runs with veins of heat (CardLava's, with no drops);
-## - then it cools: the cracks go orange, red, dark, crust over and close in a quarter of a minute; a tap on a crack
-##   while it is still there blows it hot again;
+## - its roar: the figures and the badges are thrown back from the stone and glow; ash flies out over the card and
+##   settles on it, and lies there till a finger brushes it off; the brass of the frame runs with veins of heat
+##   (CardLava's, with no drops);
+## - and it bites the card (a first one only roared, and cracked the slate: «boring» — the beast itself did nothing):
+##   its head of heat comes off the bone, grows to the size of the window, its jaws wide, comes down on the panel's
+##   top edge and shuts them (a layer of its own over the card: the skull's shell again, big — Rex.shell); it tugs,
+##   and lets go. A piece is bitten out of the panel, its edge scalloped by the teeth and molten: what was written
+##   there is gone, cracks run out from the bite; then lava wells up in it, crusts over, and the panel is whole;
+## - the cracks cool: orange, red, dark, crust over and close in a quarter of a minute; a tap on a crack while it is
+##   still there blows it hot again;
 ## - a tap on the stone wakes it at once; by itself it wakes every so often (the callouts open from the badges, as the
 ##   other beasts': Reveal).
 ## Keys: `rex_tap=S` a tap on the stone every S seconds, `rex_every=S` the first waking after S seconds.
@@ -29,6 +34,7 @@ var _in: Control              # the cracks' dark crust, in the panel: over its s
 var _brand: Control           # the cracks' heat and the rings, in the panel too: added light
 var _glow: Control            # sparks, the frame's flash: added, over the card
 var _top: Control             # the ash: over the card and its words
+var _pit: Control             # the piece bitten out of the panel: over its words, under the glow
 var _vein: ColorRect          # veins of heat in the brass (card_lava_glow)
 var _segs := []               # {a, b, d0, d1, w, t0}: a crack's piece, `d` along it from where it began
 var _crack_t := -100.0
@@ -49,6 +55,22 @@ var _ember := 0.0
 var _roaring := false
 var _tap_every := 0.0
 var _tap_in := 0.0
+var _roar_t := -100.0
+const VM := 44.0              # the big head's layer: this much wider than the card each side
+var _vp: SubViewport
+var _vrect: TextureRect
+var _hcam: Camera3D
+var _head: MeshInstance3D
+var _hmat: ShaderMaterial
+var _lunging := false
+var _p0 := Vector2.ZERO       # the skull's mouth on the card as it leaves the bone, and its size there (pt a unit)
+var _k0 := 1.0
+var _hb := Basis.IDENTITY     # how the skull is turned to the eye
+var _target := Vector2.ZERO   # where it bites: on the panel's top edge
+var _bite_t := -100.0
+var _hole := PackedVector2Array()   # the piece bitten out (the card's points), and its toothed edge
+var _arc := PackedVector2Array()
+var _plates := []             # [polygon, when it sets (seconds after the bite), its grey]: the lava's crust in the bite
 var rng := RandomNumberGenerator.new()
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
@@ -102,6 +124,10 @@ func _ready() -> void:
 	vm.set_shader_parameter("dc", ones)
 	_vein.material = vm
 	add_child(_vein)
+	_pit = Control.new()
+	_pit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pit.draw.connect(_draw_pit)
+	add_child(_pit)
 	_glow = Control.new()
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.material = FxLayer.add_material()
@@ -113,6 +139,7 @@ func _ready() -> void:
 	add_child(_top)
 	rex.stepped.connect(_step)
 	rex.roared.connect(_roar)
+	rex.bit.connect(_bite)
 	view.tapped.connect(_call)
 	tree_exiting.connect(_rest)
 
@@ -188,12 +215,7 @@ func _roar() -> void:
 	_roaring = true
 	_warm = 1.0
 	_origin = Vector2(_mouth_x(), 0.0)
-	_segs.clear()
-	_crack_t = _t
-	var n := 5
-	for i in n:
-		var ang := lerpf(0.3, PI - 0.3, (i + rng.randf_range(0.2, 0.8)) / n)
-		_crack(_origin + Vector2(rng.randf_range(-8.0, 8.0), 0.0), ang, 0.0, rng.randf_range(150.0, 340.0), rng.randf_range(2.2, 3.0), 0)
+	_roar_t = _t
 	for l: Array in _lean:
 		if is_instance_valid(l[0]):
 			(l[0] as Control).rotation = 0.0
@@ -209,6 +231,159 @@ func _roar() -> void:
 	for i in 46:
 		var d := Vector2.from_angle(rng.randf_range(0.1, PI - 0.1))
 		_sparks.append({p = off + _origin + d * 6.0, v = d * rng.randf_range(160.0, 520.0), age = 0.0, life = rng.randf_range(0.5, 1.3)})
+
+## a point of the stone's scene on the card
+func _proj(w: Vector3) -> Vector2:
+	var cam := view.studio.cam
+	var k := view.size / Vector2(maxi(1, view.studio.vp.size.x), maxi(1, view.studio.vp.size.y))
+	return get_global_transform().affine_inverse() * (view.get_global_transform() * (cam.unproject_position(w) * k))
+
+## the big head's layer: a world of its own, a point of the card a unit of it, seen square on; black, added to the card
+func _head_layer() -> void:
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.transparent_bg = false
+	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_vp)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color.BLACK
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.environment = e
+	_vp.add_child(env)
+	_hcam = Camera3D.new()
+	_hcam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_hcam.near = 1.0
+	_hcam.far = 4000.0
+	_vp.add_child(_hcam)
+	_hcam.current = true
+	_head = MeshInstance3D.new()
+	_head.mesh = rex.shell
+	_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hmat = ShaderMaterial.new()
+	_hmat.shader = SpecBeastFx.GHOST
+	# (dim: the shell is thousands of facets one over another, added — a first one burnt out white)
+	_hmat.set_shader_parameter("col", Vector3(0.26, 0.05, 0.008))
+	_hmat.set_shader_parameter("seed", 3.0)
+	_hmat.set_shader_parameter("fill", 0.0)
+	_hmat.set_shader_parameter("smoke", 1.0)
+	_hmat.set_shader_parameter("jaw_hinge", SpecBeastFx.REX_HINGE)
+	_head.material_override = _hmat
+	_vp.add_child(_head)
+	_vrect = TextureRect.new()
+	_vrect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vrect.texture = _vp.get_texture()
+	_vrect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vrect.stretch_mode = TextureRect.STRETCH_SCALE
+	var am := ShaderMaterial.new()
+	am.shader = preload("res://shaders/add_rgb.gdshader")
+	_vrect.material = am
+	add_child(_vrect)
+	# (under the sparks and the ash)
+	move_child(_vrect, _glow.get_index())
+
+## its head over the card: off the bone where the skull is, drawn back a moment, then down on the panel's edge growing,
+## its jaws wide; they shut (Rex.bit); it tugs at what it has hold of, lets go, and is gone
+func _drive_head() -> void:
+	var on := rex.at >= SpecBeastFx.Rex.T_LUNGE and rex.at < SpecBeastFx.Rex.T_SNAP + 0.8 and rex.shell != null and view.is_visible_in_tree()
+	if not on:
+		if _vrect and _vrect.visible:
+			_vrect.visible = false
+			_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_lunging = false
+		return
+	if _vp == null: _head_layer()
+	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
+	if not _lunging:
+		_lunging = true
+		var cam := view.studio.cam
+		var w0 := rex.global_transform * SpecBeastFx.REX_GAPE
+		_p0 = _proj(w0)
+		_k0 = _proj(w0 + cam.global_basis.x.normalized()).distance_to(_p0) * rex.global_basis.x.length()
+		_hb = (cam.global_basis.orthonormalized().inverse() * rex.global_basis).orthonormalized()
+		_target = Vector2(clampf(_p0.x, size.x * 0.32, size.x * 0.68), off.y + 8.0)
+	var lw := size + Vector2(VM, VM) * 2.0
+	var want := Vector2i(lw * 2.0)
+	if _vp.size != want: _vp.size = want
+	_vrect.position = -Vector2(VM, VM)
+	_vrect.size = lw
+	_vrect.visible = true
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_hcam.size = lw.y
+	_hcam.position = Vector3(lw.x * 0.5, -lw.y * 0.5, 2000.0)
+	var u := clampf((rex.at - SpecBeastFx.Rex.T_LUNGE) / (SpecBeastFx.Rex.T_SNAP - SpecBeastFx.Rex.T_LUNGE), 0.0, 1.0)
+	var after := rex.at - SpecBeastFx.Rex.T_SNAP
+	# (drawn back first, then down fast)
+	var e := pow(u, 2.4) - 0.22 * sin(u * PI) * (1.0 - u)
+	var k1 := maxf(_k0 * 1.9, size.x * 0.95 / 1.45)
+	var k := lerpf(_k0, k1, clampf(e, -0.1, 1.0))
+	var at := _p0.lerp(_target, e)
+	var jaw := 0.34 * smoothstep(0.0, 0.5, u)
+	var shown := smoothstep(0.0, 0.3, u)
+	if after >= 0.0:
+		jaw = lerpf(0.34, -0.44, smoothstep(0.0, 0.06, after))
+		at += Vector2(sin(after * 38.0) * 5.0 * exp(-after * 4.0), -22.0 * smoothstep(0.08, 0.4, after) - 130.0 * smoothstep(0.45, 1.15, after))
+		k *= 1.0 - 0.22 * smoothstep(0.45, 1.15, after)
+		shown = 1.0 - smoothstep(0.22, 0.75, after)
+	_hmat.set_shader_parameter("jaw_a", jaw)
+	_hmat.set_shader_parameter("show", shown)
+	var bas := _hb.scaled(Vector3.ONE * k)
+	var lp := at + Vector2(VM, VM)
+	_head.transform = Transform3D(bas, Vector3(lp.x, -lp.y, 0.0) - bas * SpecBeastFx.REX_GAPE)
+
+## its jaws shut on the panel: a piece bitten out of it, cracks out from the bite, chips of slate and sparks
+func _bite() -> void:
+	if not view.is_visible_in_tree() or not _lunging: return
+	Sfx.play("rex_bite")
+	Sfx.buzz(140)
+	_trem_v += 1.1
+	_warm = 1.0
+	_bite_t = _t
+	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
+	var c := Vector2(_target.x, off.y)
+	const HW := 82.0
+	const DEEP := 62.0
+	_hole = PackedVector2Array([Vector2(c.x - HW * 0.9, off.y - 9.0), Vector2(c.x + HW * 0.9, off.y - 9.0)])
+	_arc = PackedVector2Array()
+	for i in 61:
+		var a := PI * i / 60.0
+		# (each tooth leaves its scoop: cusps of slate between them)
+		var r := 0.84 + 0.18 * absf(sin(a * 5.0)) + 0.03 * sin(a * 23.0 + 1.3)
+		var p := c + Vector2(cos(a) * HW * r, sin(a) * DEEP * r)
+		_hole.append(p)
+		_arc.append(p)
+	_ash = _ash.filter(func(q: Dictionary) -> bool: return not (int(q.st) == 1 and Geometry2D.is_point_in_polygon(q.p, _hole)))
+	# the crust the lava in it will set to: plates, the ones by the edge first, glowing seams between them
+	_plates.clear()
+	for tries in 400:
+		if _plates.size() >= 34: break
+		var q := c + Vector2(rng.randf_range(-HW, HW), rng.randf_range(-6.0, DEEP))
+		if not Geometry2D.is_point_in_polygon(q, _hole): continue
+		var r := rng.randf_range(7.0, 13.0)
+		var poly := PackedVector2Array()
+		var a0 := rng.randf() * TAU
+		for k in 6: poly.append(q + Vector2.from_angle(a0 + TAU * k / 6.0) * r * rng.randf_range(0.7, 1.15))
+		var mid := 1.0 - clampf(q.distance_to(c + Vector2(0, DEEP * 0.3)) / HW, 0.0, 1.0)
+		_plates.append([poly, 3.3 + mid * 2.6 + rng.randf_range(0.0, 0.8), rng.randf_range(0.07, 0.13)])
+	# cracks out from the bite
+	_segs.clear()
+	_crack_t = _t
+	_origin = c - off
+	for i in 5:
+		var a := lerpf(0.3, PI - 0.3, (i + rng.randf_range(0.15, 0.85)) / 5.0)
+		_crack(_arc[clampi(int(a / PI * 60.0), 0, 60)] - off, a, 0.0, rng.randf_range(50.0, 150.0), rng.randf_range(2.0, 2.8), 0)
+	# chips of slate thrown up, and sparks
+	for i in 16:
+		var d := Vector2.from_angle(-rng.randf_range(0.2, PI - 0.2))
+		var g := rng.randf_range(0.09, 0.2)
+		_ash.append({p = c + Vector2(rng.randf_range(-HW, HW) * 0.8, rng.randf_range(0.0, 20.0)), v = d * rng.randf_range(120.0, 420.0) + Vector2(0, 260.0),
+			rot = rng.randf() * TAU, spin = rng.randf_range(-12.0, 12.0), sz = Vector2(rng.randf_range(5.0, 11.0), rng.randf_range(4.0, 8.0)),
+			col = Color(g, g, g * 1.08), st = 0, age = 0.0, fly = rng.randf_range(0.5, 1.1)})
+	for i in 40:
+		var d := Vector2.from_angle(rng.randf() * TAU)
+		_sparks.append({p = c + Vector2(rng.randf_range(-HW, HW) * 0.8, rng.randf_range(-4.0, 30.0)), v = d * rng.randf_range(80.0, 420.0), age = 0.0, life = rng.randf_range(0.4, 1.2)})
 
 func _flake(off: Vector2) -> void:
 	var d := Vector2.from_angle(rng.randf_range(0.05, PI - 0.05))
@@ -276,6 +451,7 @@ func _process(dt: float) -> void:
 	_brand.size = info.size
 	_glow.size = size
 	_top.size = size
+	_pit.size = size
 	var shown := view.is_visible_in_tree()
 	if _tap_every > 0.0:
 		_tap_in -= dt
@@ -286,6 +462,11 @@ func _process(dt: float) -> void:
 		_next -= dt
 		if _next <= 0.0: _call()
 	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
+	_drive_head()
+	if not _hole.is_empty() and _t - _bite_t > 10.0:
+		_hole = PackedVector2Array()
+		_arc = PackedVector2Array()
+		_plates.clear()
 	# the veins of heat in the brass: a smoulder, more as it heats, a blaze as it roars
 	var ig: Rect2 = card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	_vein.global_position = card.global_position
@@ -362,7 +543,7 @@ func _process(dt: float) -> void:
 		if is_instance_valid(j[0]): (j[0] as Control).rotation = 0.0
 		return false)
 	if not _lean.is_empty():
-		var since0 := _t - _crack_t
+		var since0 := _t - _roar_t
 		for l: Array in _lean:
 			if not is_instance_valid(l[0]): continue
 			var c: Control = l[0]
@@ -404,6 +585,7 @@ func _process(dt: float) -> void:
 	_brand.queue_redraw()
 	_glow.queue_redraw()
 	_top.queue_redraw()
+	_pit.queue_redraw()
 
 ## how much of a crack's piece the front has reached: its far end, or INF if none of it yet
 func _reached(sg: Dictionary) -> Vector2:
@@ -447,6 +629,20 @@ func _draw_heat() -> void:
 			_brand.draw_texture_rect(FxLayer.puff(), Rect2(_origin - Vector2(r0, r0 * 0.6), Vector2(r0 * 2.0, r0 * 1.2)), false, Color(1.0, 0.5, 0.15, 0.7 * h0))
 
 func _draw_glow() -> void:
+	# the bite: its edge molten, cooling; lava welling up in it, and going dark
+	if not _hole.is_empty():
+		var b := _t - _bite_t
+		var well := smoothstep(1.8, 3.4, b) * (1.0 - smoothstep(3.6, 7.2, b))
+		# (it wells up from the bottom of the bite: a soft glow there, the flat of it faint)
+		if well > 0.01:
+			_glow.draw_colored_polygon(_hole, Color(1.0, 0.3, 0.05, 0.3 * well))
+			var mid := (_arc[30] + _arc[0] + _arc[60]) / 3.0
+			_glow.draw_texture_rect(FxLayer.puff(), Rect2(mid - Vector2(70.0, 44.0), Vector2(140.0, 88.0)), false, Color(1.0, 0.6, 0.2, 0.55 * well * (0.8 + 0.2 * sin(_t * 3.0))))
+		var hot := maxf(exp(-b * 0.55), well * 0.8) * (1.0 - smoothstep(7.0, 9.5, b))
+		if hot > 0.02:
+			var col := Color(0.8, 0.1, 0.02).lerp(Color(1.0, 0.4, 0.08), smoothstep(0.1, 0.5, hot)).lerp(Color(1.0, 0.9, 0.6), smoothstep(0.7, 1.0, hot))
+			_glow.draw_polyline(_arc, Color(1.0, 0.25, 0.04, 0.3 * hot), 11.0, true)
+			_glow.draw_polyline(_arc, Color(col.r, col.g, col.b, hot), 2.6, true)
 	for s: Dictionary in _sparks:
 		var u := float(s.age) / float(s.life)
 		var a := smoothstep(0.0, 0.1, u) * (1.0 - u)
@@ -458,6 +654,20 @@ func _draw_glow() -> void:
 			_glow.draw_circle(q.p, 2.2, Color(1.0, 0.45, 0.1, 0.5 * (1.0 - float(q.age) / 0.6)))
 
 ## the ash: flakes, grey, lying where they fell
+## the piece bitten out: dark behind the panel; lava wells up in it (its light: _draw_glow), crusts over, and the
+## slate is whole again
+func _draw_pit() -> void:
+	if _hole.is_empty(): return
+	var b := _t - _bite_t
+	var col := Color(0.045, 0.03, 0.022).lerp(Color(0.42, 0.1, 0.015), smoothstep(1.8, 3.4, b)).lerp(Color(0.1, 0.095, 0.1), smoothstep(5.5, 7.6, b))
+	col.a = 1.0 - smoothstep(7.6, 10.0, b)
+	_pit.draw_colored_polygon(_hole, col)
+	for pl: Array in _plates:
+		var set_k := smoothstep(float(pl[1]), float(pl[1]) + 0.9, b)
+		if set_k > 0.0: _pit.draw_colored_polygon(pl[0], Color(float(pl[2]), float(pl[2]) * 0.95, float(pl[2]), set_k * col.a))
+	# (the cut edge of the slate: a dark lip inside it)
+	_pit.draw_polyline(_arc, Color(0.0, 0.0, 0.0, 0.7 * col.a), 5.0, true)
+
 func _draw_ash() -> void:
 	for q: Dictionary in _ash:
 		var a := 0.9

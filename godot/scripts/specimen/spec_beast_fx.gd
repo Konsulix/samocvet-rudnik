@@ -1040,7 +1040,9 @@ static func _lavaborn(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: M
 		rex.mouth = mouth
 		# its head of heat: a shell of the bone itself, a little out from it, in the ghosts' shader as smoke (the
 		# ghost's own low-poly head sat badly on this skull — flat plates stood out of it round the jaw)
-		rex.ghost = _shell(root, bones, Color(1.0, 0.22, 0.03), s * 0.035)
+		rex.ghost = _shell(root, bones, Color(1.0, 0.22, 0.03), s * 0.035, REX_MOUTH)
+		rex.ghost.mat.set_shader_parameter("jaw_hinge", REX_HINGE)
+		rex.shell = rex.ghost.mi.mesh
 		# coals in its sockets
 		for sx: float in [-1.0, 1.0]:
 			var e := SpecSkullFx.eye(surf, sx, sk)
@@ -1096,7 +1098,13 @@ static func _lavaborn(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: M
 
 ## a head of light that is the bone's own shape: its cranium pushed out along its normals by `out`, in the ghosts'
 ## shader as smoke; led (Ghost.level), as a ghost that is the face of a legend
-static func _shell(root: Node3D, bones: Array, tint: Color, out: float) -> Ghost:
+## `mouth`: the line between its jaws, seen from the side — [z, y] along the head; the points under it (and ahead of
+## the hinge) are the lower jaw, marked in UV.y for the shader to turn (the tyrannosaur's scan is one mesh, jaw and all)
+const REX_MOUTH := [[-0.15, -0.03], [-0.05, -0.06], [0.0, -0.08], [0.05, -0.125], [0.1, -0.18], [0.15, -0.195], [0.2, -0.23], [0.25, -0.255], [0.3, -0.265], [0.4, -0.295], [0.5, -0.31], [0.75, -0.34]]
+const REX_HINGE := Vector3(0.0, -0.03, -0.15)
+const REX_GAPE := Vector3(0.0, -0.27, 0.42)     # the middle of its open mouth, between the front teeth
+
+static func _shell(root: Node3D, bones: Array, tint: Color, out: float, mouth: Array = []) -> Ghost:
 	var cr: Geo = bones[0]
 	var nr := cr.normals()
 	var v := PackedVector3Array()
@@ -1105,7 +1113,16 @@ static func _shell(root: Node3D, bones: Array, tint: Color, out: float) -> Ghost
 	uv.resize(cr.v.size())
 	for i in cr.v.size():
 		v[i] = cr.v[i] + nr[i] * out
-		uv[i] = Vector2(1.0, 0.0)
+		var jaw := 0.0
+		if not mouth.is_empty():
+			var p := cr.v[i]
+			var my := float(mouth[0][1])
+			for k in range(1, mouth.size()):
+				if p.z <= float(mouth[k][0]) or k == mouth.size() - 1:
+					my = lerpf(float(mouth[k - 1][1]), float(mouth[k][1]), clampf((p.z - float(mouth[k - 1][0])) / (float(mouth[k][0]) - float(mouth[k - 1][0])), 0.0, 1.0))
+					break
+			jaw = smoothstep(0.0, 0.03, my - p.y) * smoothstep(float(mouth[0][0]) - 0.03, float(mouth[0][0]) + 0.08, p.z)
+		uv[i] = Vector2(1.0, jaw)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -1151,9 +1168,12 @@ static func _shell(root: Node3D, bones: Array, tint: Color, out: float) -> Ghost
 class Rex extends Node3D:
 	signal stepped(k: int)
 	signal roared
+	signal bit
 	const STEPS := [0.0, 0.95, 1.75]
 	const T_WAKE := 1.75
 	const T_ROAR := 2.85
+	const T_LUNGE := 4.75      # (2.12, «boring»: it bites the card) its head leaves the bone and comes at the panel
+	const T_SNAP := 5.5        # its jaws shut on the panel's edge
 	const T_HUSH := 6.1        # (its roar as long as its recording: three seconds and a tail)
 	const T_END := 7.6
 	const REST := 0.22
@@ -1164,6 +1184,7 @@ class Rex extends Node3D:
 	var glow: ShaderMaterial
 	var coals := []
 	var mouth := Vector3.ZERO
+	var shell: Mesh            # its head of heat's mesh (CardRex draws it again, big, over the card)
 	var at := -1.0
 	var heat := REST
 	var roar := 0.0
@@ -1189,8 +1210,11 @@ class Rex extends Node3D:
 			if was < T_ROAR and at >= T_ROAR:
 				blast = 0.0
 				roared.emit()
+			if was < T_SNAP and at >= T_SNAP: bit.emit()
 			if ghost:
-				ghost.level = 1.0 if (at >= T_WAKE - 0.6 and at < T_HUSH) else 0.0
+				# (over the bone till it lunges: then the card's own takes it up)
+				ghost.level = 1.0 if (at >= T_WAKE - 0.6 and at < T_LUNGE + 0.1) else 0.0
+				ghost.mat.set_shader_parameter("jaw_a", 0.2 * roar + 0.02 * roar * sin(at * 31.0))
 				# drawn back and up as it fills its chest; thrown forward and shaking as it roars
 				var back := smoothstep(T_WAKE - 0.4, T_ROAR - 0.1, at) * (1.0 - smoothstep(T_ROAR - 0.05, T_ROAR + 0.1, at))
 				if ghost.mi:

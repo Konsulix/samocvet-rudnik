@@ -16,10 +16,23 @@ uniform float fill = 0.0;
 // edge of forming torn and moving
 uniform float smoke = 0.0;
 
+// (2.12, the tyrannosaur's head of heat: a shell of its own skull, whose jaw is one mesh with the rest) the lower jaw
+// — the points marked in UV.y — turned about the hinge by `jaw_a` (radians, opening; below 0 it shuts)
+uniform float jaw_a = 0.0;
+uniform vec3 jaw_hinge = vec3(0.0);
+
 varying vec3 lp;
 
 void vertex() {
 	lp = VERTEX;
+	if (jaw_a != 0.0 && UV.y > 0.0) {
+		vec3 q = VERTEX - jaw_hinge;
+		float a = jaw_a * UV.y;
+		float c = cos(a);
+		float s = sin(a);
+		q.yz = vec2(q.y * c - q.z * s, q.y * s + q.z * c);
+		VERTEX = q + jaw_hinge;
+	}
 }
 
 void fragment() {

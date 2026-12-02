@@ -121,6 +121,7 @@ const SAMPLES := {
 	rex_step_1 = {f = ["impactPunch_heavy_001", "bfh1_rock_falling_07"], all = true, db = -8.0, pitch = 0.42},
 	rex_step_2 = {f = ["impactPunch_heavy_000", "bfh1_rock_falling_04"], all = true, db = -3.0, pitch = 0.38},
 	rex_roar = {f = ["amb/rex/roar_0", "amb/rex/roar_1"], db = -4.0},
+	rex_bite = {f = ["impactPunch_heavy_001", "bfh1_rock_falling_07", "impactMining_002"], all = true, db = -2.0, pitch = 0.75},
 	rex_growl = {f = ["amb/rex/growl"], db = -10.0},
 	steed_hoof = {f = ["amb/copper/hoof_0", "amb/copper/hoof_1"], db = -6.0, pitch = 0.7},
 	steed_hoof_far = {f = ["amb/copper/hoof_0", "amb/copper/hoof_1"], db = -19.0, pitch = 0.8},
