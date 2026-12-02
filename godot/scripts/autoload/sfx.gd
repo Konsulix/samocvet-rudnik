@@ -102,6 +102,8 @@ const SAMPLES := {
 	wolf_howl = {f = ["amb/wolf/howl_0", "amb/wolf/howl_1"], db = -6.0},
 	wolf_far = {f = ["amb/wolf/far_0", "amb/wolf/far_1"], db = -15.0},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
+	# (2.12) the surge of the dragon fire (CardDragon): a bowl note and a glitter of chimes over it, soft
+	dragon_ring = {f = ["bowl_ping", "magical_5"], all = true, db = -16.0, pitch = 1.3},
 	# buttons and windows: a book set down, a page turned (Kenney RPG Audio) — the old digital clicks were out of place
 	click = {f = ["bookPlace1", "bookPlace2", "bookPlace3"], db = -10.0},
 	tab = {f = ["switch_002"], db = -8.0},

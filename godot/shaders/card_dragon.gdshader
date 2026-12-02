@@ -35,6 +35,8 @@ uniform float fh = 0.05;               // the fire's own hue (0 red .. 0.76 viol
 uniform float fspread = 0.3;
 uniform float base_k = 0.0;           // the ammolite lying in the slate all the while (0: only where the wave is)
 uniform float coil_k = 1.0;           // the coil: its walls and its wave (0: plain ammolite, no shell)
+uniform float burst = -1.0;            // the surge: how far its ring has run out from the shell, card points (< 0: none)
+uniform float burst_k = 0.0;           // and how strong it still is
 uniform float wake = 0.0;             // stirred (a tap): every chamber flares
 
 float sd_win(vec2 p, vec2 card_sz, float inset, float r) {
@@ -72,7 +74,7 @@ vec3 hue(float h) {
 // `sp`: the place in the stone's own measure (shell radii from its middle) — the stone's flow (fossil.gdshader,
 // flow_k: the whole wheel drifting TIME * 0.05, a wave sin(TIME * 0.4 + place) * 0.12 over it) carried on across
 // the card on the same clock, so the card turns from colour to colour with the stone, not by itself
-vec4 plates(vec2 q, vec2 sp) {
+vec4 plates(vec2 q, vec2 sp, float flash) {
 	// (bent, so no edge runs straight and no two plates are alike)
 	q += (vec2(vn(q * 0.6 + seed), vn(q * 0.6 + seed + 5.0)) - 0.5) * 1.3;
 	vec2 c = floor(q);
@@ -99,6 +101,14 @@ vec4 plates(vec2 q, vec2 sp) {
 	col = mix(vec3(dot(col, vec3(0.3, 0.5, 0.2))), col, 0.72);
 	col = col * col * lit * sheen;
 	float on = smoothstep(0.03, 0.13, d2 - d1);
+	// a stone, not glass: each plate lies at its own slight tilt and mirrors the light for a moment as the wave goes
+	// over it — a hard, pale glint running across the plate — and its broken edge catches light on one side
+	float gl = pow(max(0.0, sin(wave + r * 6.283 + across * 1.6)), 14.0);
+	float rim = (1.0 - smoothstep(0.13, 0.3, d2 - d1)) * on * smoothstep(-0.2, 0.5, dot(normalize(q - pc + 0.0001), vec2(-0.6, -0.8)));
+	vec3 pale = mix(vec3(1.0, 0.97, 0.9), hue(h + 0.08), 0.45);
+	col += pale * (gl * 0.55 + rim * 0.22 * (0.4 + lit)) * on;
+	// the surge going over: the plate blazes in its own colour, whitening
+	col += (hue(h) * 0.9 + pale * 0.5) * flash * on;
 	return vec4(col, on);
 }
 
@@ -127,17 +137,29 @@ void fragment() {
 	// the ammolite: plates and cracks, turning with the coil
 	float cr = cos(rot * hand), sr = sin(rot * hand);
 	vec2 pr = vec2(dd.x * cr - dd.y * sr, dd.x * sr + dd.y * cr);
-	vec4 pl = plates(pr / 27.0 + seed, dd / r0 * 0.45);
+	// the surge: every so often the wave in the stone's chambers spills over the shell's edge — a ring running out
+	// along the coil (a little ahead where the coil is ahead), through the frame and down the whole card; behind it
+	// a tail dying away
+	float rs = rho * pow(grow, -a * 0.6);
+	float ring = 0.0, tail = 0.0;
+	if (burst >= 0.0) {
+		float db = burst - rs;
+		ring = exp(-db * db / (2.0 * 16.0 * 16.0)) * burst_k;
+		tail = step(0.0, db) * exp(-db / 110.0) * burst_k;
+	}
+	float flash = ring * 1.1 + tail * 0.35;
+	// (quieter under the words, and in the window — there it is the walls that light, not a sheet of glass)
+	vec4 pl = plates(pr / 27.0 + seed, dd / r0 * 0.45, flash * (part == 1 ? 0.4 : 0.5));
 	// (a finer net of cracks inside each plate, faint)
 	vec3 film = pl.rgb * (0.12 + 0.88 * pl.a) * (0.72 + 0.28 * cracks(pr / 8.5 + seed)) * (0.8 + 0.4 * vn(pr / 5.0 + 9.0));
 	vec3 cream = vec3(0.9, 0.84, 0.7);
 	// two layers. The ammolite lying in the card all the while (the panel's slate, the brass) —
-	vec3 Lb = film * (base_k + wake * 0.5);
+	vec3 Lb = film * (base_k + wake * 0.5 + flash * 0.25);
 	// — and the coil, only round the stone (its window, and the frame beside the window): never on the info panel
 	// (2.12, asked: with the chambers' walls under the words the panel was too much). In a chamber the ammolite is
 	// brighter toward its outer wall: it has depth
-	vec3 Lc = film * (0.55 + 0.45 * smoothstep(0.0, 1.0, v)) * min(1.6, 0.05 + pulse + wake * 0.7) * 1.5 * (1.0 - line)
-		+ cream * line * (0.1 + 0.55 * min(1.0, pulse + wake));
+	vec3 Lc = film * (0.55 + 0.45 * smoothstep(0.0, 1.0, v)) * min(1.5, 0.05 + pulse + wake * 0.7 + flash * 0.5) * 1.5 * (1.0 - line)
+		+ cream * line * (0.1 + 0.55 * min(1.0, pulse + wake) + ring * 1.2 + tail * 0.4);
 	vec3 L;
 	if (part == 1) {
 		float mask = step(rim_bot, p.y) * smoothstep(0.0, 2.5, -sd_win(p, card, frame_in, win_r));
@@ -153,8 +175,9 @@ void fragment() {
 			* step(rim_l - 24.0, p.x) * step(p.x, rim_r + 24.0);
 		float above = 1.0 - smoothstep(rim_top - 14.0, rim_top, p.y);       // the coil dies away before the ribbon
 		// the stone's window, between the shell and the frame: none of it over the shell itself
-		float win = smoothstep(0.3, -0.9, sw) * step(p.y, rim_top) * smoothstep(r0 * 1.02, r0 * 1.7, rho);
-		L = Lb * max(brass, ribbon) * 0.8 + Lc * coil_k * above * max(brass * 0.8, win * 0.45);
+		float win = smoothstep(0.3, -0.9, sw) * step(p.y, rim_top) * smoothstep(r0 * 1.02, r0 * 1.7, rho)
+			* (0.35 + 0.65 * smoothstep(60.0, 110.0, p.y));          // (fainter behind the stone's name)
+		L = Lb * max(brass, ribbon) * 0.8 + Lc * coil_k * above * max(brass * 0.8, win * 0.6);
 	}
 	L *= k;
 	// (one shader, the usual blending: the light's strength is its alpha)
