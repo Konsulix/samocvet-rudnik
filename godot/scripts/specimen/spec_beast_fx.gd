@@ -25,13 +25,16 @@ const POOL := {
 	deer = ["blossom", "blossom", "starhorn", "thunder"], mouflon = ["blossom", "starhorn", "thunder", "thunder"],
 	ram = ["thunder", "thunder", "starhorn", "blossom"], longhorn = ["thunder", "starhorn", "blossom"],
 	musk_ox = ["thunder", "starhorn", "blossom", "breath"],
-	wolf = ["wolfmoon", "wolfmoon", "foxfire", "breath"], fox = ["foxfire", "foxfire", "wolfmoon"],
-	lion = ["breath", "breath", "foxfire", "wolfmoon"], bear = ["breath", "breath", "wolfmoon", "foxfire"],
-	horse = ["breath", "wolfmoon", "foxfire"],
+	# (2.12) a legend named for a beast is that beast's alone: the wolf's moon the wolf's, the kitsune fire the fox's
+	# (they rolled on the lion, the bear and the horse too, and on each other). The lion and the bear: their own, later
+	wolf = ["wolfmoon", "wolfmoon", "breath"], fox = ["foxfire"],
+	lion = ["breath"], bear = ["breath"],
+	horse = ["breath"],
 	raven = ["raveneye", "raveneye", "phoenix"], spoonbill = ["phoenix", "raveneye"], hornbill = ["phoenix", "phoenix", "raveneye"],
 	alligator = ["lavaborn", "amberdrop"], trex = ["lavaborn", "lavaborn", "amberdrop"], triceratops = ["amberdrop", "lavaborn"]}
 ## the beasts whose ghost is part of a legend of their own (26.11; the wolf first: its ghost under the full moon)
-const GHOST_IN := {wolf = "wolfmoon"}
+## (2.12: and the fox — a kitsune is the fox's spirit: its fires gather into its head)
+const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire"}
 const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
@@ -48,7 +51,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 	var r := Rng32.new(int(sk.skin_seed) + 911)
 	var cr: Geo = bones[0]
 	match String(sk.fx):
-		"foxfire": _foxfire(root, sk, r, cr, surf)
+		"foxfire": _foxfire(root, sk, r, cr, surf, bones)
 		"wolfmoon": _wolfmoon(root, sk, r, cr, surf, bones)
 		"breath": _breath(root, sk, r, cr)
 		"blossom": _blossom(root, sk, r)
@@ -101,7 +104,10 @@ static func _quad(parent: Node3D, size: float, m: Material, at := Vector3.ZERO) 
 
 ## kitsune fire: 3 to 9 blue wisps (as many as a fox's tails) circle the head on their own tilted rings, each a soft
 ## ball of cold fire with a tail of fading sparks; now and then one dives into an eye and out again
-static func _foxfire(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, surf: SpecSurf) -> void:
+## (2.12) The fox's own, and its ghost with it (the kitsune is the fox's spirit): every so often the fires leave their
+## rings and draw in behind the skull, and the fox's living head forms over the bone out of their light — the fires
+## standing in a fan behind it, its tails; it holds, looking, then the head goes out and the fires scatter back
+static func _foxfire(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, surf: SpecSurf, bones: Array = []) -> void:
 	root.set_meta("dark", true)
 	var bb := _box(cr)
 	var w := Wisps.new()
@@ -145,6 +151,10 @@ static func _foxfire(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, surf: Spec
 	w.light = l
 	w.add_child(l)
 	root.add_child(w)
+	# the fox's head of light, in the fires' colour: shown by the fires (its own stream of numbers: theirs stay)
+	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "foxfire":
+		w.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, base.lerp(Color(0.6, 0.85, 1.0), 0.35))
+		w.fan_c = Vector3(bb.get_center().x, bb.get_center().y + bb.size.y * 0.05, bb.position.z + bb.size.z * 0.12)
 	(sk.marks as Array).append(["fx", w.c + Vector3(0, w.rad * 0.6, w.rad * 0.4), Vector3.BACK])
 
 class Wisps extends Node3D:
@@ -158,10 +168,24 @@ class Wisps extends Node3D:
 	var dive := -1
 	var dive_t := 0.0
 	var next_dive := 4.0
+	var ghost: Ghost            # the fox's head of light (the fox only)
+	var fan_c := Vector3.ZERO   # where the fires stand in a fan behind it
+	var gather := 0.0           # 0 on their rings .. 1 in the fan
+	var g_t := 8.5              # the round's clock: the first gathering soon after the card opens
+	const ROUND := 15.0         # rings (to 10 s), drawing in, the head held (to 14), scattering
+	## (CardFox, a tap: it comes now)
+	func call_fox() -> void:
+		if gather < 0.05: g_t = 10.0
 	func _process(dt: float) -> void:
 		t += dt
 		next_dive -= dt
-		if dive < 0 and next_dive <= 0.0 and eyes.size():
+		if ghost:
+			g_t = fmod(g_t + dt, ROUND)
+			var want := 1.0 if g_t >= 10.0 and g_t < 14.0 else 0.0
+			gather = move_toward(gather, want, dt / (1.3 if want > gather else 0.8))
+			ghost.level = 1.0 if gather > 0.55 and want > 0.0 else 0.0
+		var gk := smoothstep(0.0, 1.0, gather)
+		if dive < 0 and next_dive <= 0.0 and eyes.size() and gather <= 0.0:
 			dive = int(r.next() * items.size())
 			dive_t = 0.0
 		var avg := Vector3.ZERO
@@ -178,6 +202,11 @@ class Wisps extends Node3D:
 				if dive_t >= 2.4:
 					dive = -1
 					next_dive = 5.0 + r.next() * 6.0
+			if gk > 0.0:
+				# its tails: a fan behind the head, the fires swaying a little, each in its place
+				var fa := lerpf(-1.2, 1.2, float(k) / maxf(1.0, items.size() - 1.0)) + sin(t * 1.3 + k * 1.7) * 0.06
+				var fr := rad * (0.92 + 0.07 * sin(t * 1.9 + k * 2.3))
+				p = p.lerp(fan_c + Vector3(sin(fa) * fr, cos(fa) * fr * 0.95, 0.0), gk)
 			var n: Node3D = it.node
 			n.position = p
 			var hist: Array = it.hist
@@ -187,7 +216,9 @@ class Wisps extends Node3D:
 			for j in trail.size():
 				(trail[j] as Node3D).position = hist[mini(hist.size() - 1, (j + 1) * 2)]
 			avg += p
-		if light and items.size(): light.position = avg / items.size()
+		if light and items.size():
+			light.position = avg / items.size()
+			light.light_energy = 1.4 + 0.9 * gk
 
 ## the wolf's moon: a small moon hangs over the head in its own halo, going round its phases (half a minute a month);
 ## its cold light on the bone; at the full the eyes flash
