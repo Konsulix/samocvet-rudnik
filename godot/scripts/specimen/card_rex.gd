@@ -698,7 +698,14 @@ func _draw_pit() -> void:
 	if _hole.is_empty(): return
 	var b := _t - _bite_t
 	var gone := 1.0 - smoothstep(9.4, 11.4, b)
-	_pit.draw_colored_polygon(_hole, Color(0.045, 0.03, 0.022, gone))
+	# (a hole, not a dark patch: the stone's own picture goes on behind the panel — it is drawn again in the bite, so
+	# what is behind the panel there is seen; a flat dark backing stood out against the stone when it was zoomed in)
+	var to_view := view.get_global_transform().affine_inverse() * get_global_transform()
+	var uvs := PackedVector2Array()
+	for q in _hole: uvs.append((to_view * q) / view.size)
+	_pit.draw_colored_polygon(_hole, Color(1, 1, 1, gone), uvs, view._img.texture)
+	# (in the depth of it a little shade, under the panel's thickness)
+	_pit.draw_polyline(_arc, Color(0.0, 0.0, 0.0, 0.35 * gone), 14.0, true)
 	# (the cut edge of the slate: a dark lip inside it)
 	_pit.draw_polyline(_arc, Color(0.0, 0.0, 0.0, 0.7 * gone), 5.0, true)
 
