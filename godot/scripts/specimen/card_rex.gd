@@ -372,8 +372,13 @@ func _bite() -> void:
 	var c := Vector2(_target.x, off.y)
 	# (the bite takes the brass band over the panel with it — left, it lay across the hole; the lava in it stands
 	# no higher than the panel's own edge: it stood over the band, a patch above the panel)
-	_hole = PackedVector2Array([Vector2(c.x - HW * 0.9, off.y - 8.0), Vector2(c.x + HW * 0.9, off.y - 8.0)])
-	_arc = PackedVector2Array()
+	# (its toothed edge runs on up through the band to the band's top, flaring a little: it stopped at the panel's
+	# edge, a straight step above it with no edge at all)
+	var up_r := Vector2(c.x + HW * 0.9, off.y - 8.0)
+	var up_l := Vector2(c.x - HW * 0.9, off.y - 8.0)
+	_hole = PackedVector2Array([up_l, up_r])
+	_arc = PackedVector2Array([up_r, Vector2(c.x + HW * 0.875, off.y - 3.5)])
+	_hole.append(_arc[1])
 	for i in 61:
 		var a := PI * i / 60.0
 		# (each tooth leaves its scoop: cusps of slate between them)
@@ -381,6 +386,9 @@ func _bite() -> void:
 		var p := c + Vector2(cos(a) * HW * r, sin(a) * DEEP * r)
 		_hole.append(p)
 		_arc.append(p)
+	_arc.append(Vector2(c.x - HW * 0.875, off.y - 3.5))
+	_hole.append(_arc[_arc.size() - 1])
+	_arc.append(up_l)
 	_ash = _ash.filter(func(q: Dictionary) -> bool: return not (int(q.st) == 1 and Geometry2D.is_point_in_polygon(q.p, _hole)))
 	# cracks out from the bite
 	_segs.clear()
@@ -388,7 +396,7 @@ func _bite() -> void:
 	_origin = c - off
 	for i in 5:
 		var a := lerpf(0.3, PI - 0.3, (i + rng.randf_range(0.15, 0.85)) / 5.0)
-		_crack(_arc[clampi(int(a / PI * 60.0), 0, 60)] - off, a, 0.0, rng.randf_range(50.0, 150.0), rng.randf_range(2.0, 2.8), 0)
+		_crack(_arc[2 + clampi(int(a / PI * 60.0), 0, 60)] - off, a, 0.0, rng.randf_range(50.0, 150.0), rng.randf_range(2.0, 2.8), 0)
 	# chips of slate thrown up, and sparks
 	for i in 16:
 		var d := Vector2.from_angle(-rng.randf_range(0.2, PI - 0.2))
@@ -669,13 +677,16 @@ func _draw_glow() -> void:
 		# its light on what is round it, while it is molten
 		var well := smoothstep(1.3, 2.6, b) * (1.0 - smoothstep(4.4, 8.0, b))
 		if well > 0.01:
-			var mid := (_arc[30] + _arc[0] + _arc[60]) / 3.0
+			var mid := (_arc[32] + _arc[2] + _arc[62]) / 3.0
 			_glow.draw_texture_rect(FxLayer.puff(), Rect2(mid - Vector2(105.0, 66.0), Vector2(210.0, 132.0)), false, Color(1.0, 0.42, 0.1, 0.3 * well * (0.85 + 0.15 * sin(_t * 2.6))))
 		var hot := maxf(exp(-b * 0.55), well * 0.8) * (1.0 - smoothstep(8.0, 10.5, b))
 		if hot > 0.02:
 			var col := Color(0.8, 0.1, 0.02).lerp(Color(1.0, 0.4, 0.08), smoothstep(0.1, 0.5, hot)).lerp(Color(1.0, 0.9, 0.6), smoothstep(0.7, 1.0, hot))
 			_glow.draw_polyline(_arc, Color(1.0, 0.25, 0.04, 0.3 * hot), 11.0, true)
 			_glow.draw_polyline(_arc, Color(col.r, col.g, col.b, hot), 2.6, true)
+			# the bitten ends of the brass band: molten, a bead of light on each
+			for e: Vector2 in [_arc[0], _arc[_arc.size() - 1]]:
+				_glow.draw_texture_rect(FxLayer.puff(), Rect2(e + Vector2(-9.0, -5.0), Vector2(18.0, 16.0)), false, Color(1.0, 0.6, 0.2, 0.8 * hot))
 	for s: Dictionary in _sparks:
 		var u := float(s.age) / float(s.life)
 		var a := smoothstep(0.0, 0.1, u) * (1.0 - u)
