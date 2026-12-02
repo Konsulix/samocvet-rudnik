@@ -106,7 +106,8 @@ const SAMPLES := {
 	# foxes' calls were tried — «a rasp», «recordings with noise, far off»: a clean, uncanny laugh was wanted)
 	fox_call = {f = ["amb/fox/laugh_0"], db = -9.0, pitch = 1.4},
 	# (2.12) the deer's blossoming horns (CardDeer): a gust takes the petals; the deer's head comes in a soft chime
-	deer_gust = {f = ["amb/ice/gust_0", "amb/ice/gust_1", "amb/ice/gust_2"], db = -12.0, pitch = 1.25},
+	# (the Proval's gust, pitched up, was «a strange sound»: a soft breath and a rustle of pages now)
+	deer_gust = {f = ["breath_02", "bookFlip1"], all = true, db = -11.0, pitch = 0.75},
 	deer_bloom = {f = ["magical_1", "magical_6"], db = -17.0, pitch = 0.8},
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},

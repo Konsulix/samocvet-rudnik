@@ -127,7 +127,7 @@ func _here(n: Control) -> Rect2:
 # ---------------------------------------------------------------- the vine and its flowers
 
 ## a wavering line through `way`, a point every few pt
-func _vine(way: Array, thin := false) -> void:
+func _vine(way: Array, thin := false) -> Dictionary:
 	var pts := PackedVector2Array()
 	var sd := rng.randf() * 50.0
 	var run := 0.0
@@ -142,7 +142,7 @@ func _vine(way: Array, thin := false) -> void:
 			pts.append(a.lerp(b, f) + side * w * (0.6 if thin else 1.0))
 			run += a.distance_to(b) / n
 	pts.append(way[way.size() - 1])
-	var v := {pts = pts, len = run, thin = thin}
+	var v := {pts = pts, len = run, thin = thin, flowers = []}
 	_vines.append(v)
 	# its flowers: one every so often, the first a little way along; each opens when the vine has reached it
 	var step := 13.0 if thin else rng.randf_range(24.0, 34.0)
@@ -153,8 +153,16 @@ func _vine(way: Array, thin := false) -> void:
 		var big := rng.randf() < 0.3 and not thin
 		_flowers.append({at = pts[i] + dir.orthogonal() * rng.randf_range(-2.0, 2.0), r = (rng.randf_range(5.0, 6.0) if thin else (rng.randf_range(9.5, 11.5) if big else rng.randf_range(6.5, 8.0))),
 			rot = rng.randf() * TAU, u = at / run * (0.5 if thin else 1.0) + (0.45 if thin else 0.0), fall = rng.randf(), shed = false, seed = rng.randf(), bud = rng.randf() < 0.18})
+		(v.flowers as Array).append(_flowers[_flowers.size() - 1])
 		at += step * rng.randf_range(0.8, 1.25)
 	if thin: (_flowers[_flowers.size() - 1] as Dictionary).u = 0.95
+	return v
+
+## where a little vine starts on its badge or button
+func _foot(host: Control, left: bool, button: bool) -> Vector2:
+	var r := _here(host)
+	if button: return Vector2(r.position.x + 8.0 if left else r.end.x - 8.0, r.position.y + 3.0)
+	return Vector2(r.position.x + 1.0 if left else r.end.x - 1.0, r.position.y + r.size.y * 0.5)
 
 ## the corner of the card's frame, cut by an arc: from a up the side, round, and along the top to b
 func _round(from: Vector2, corner: Vector2, to: Vector2) -> Array:
@@ -198,15 +206,15 @@ func _build() -> void:
 	var chips: Array = info.find_children("*", "Label", true, false).filter(func(n: Node) -> bool: return n.has_meta("chip") and (n as Control).is_visible_in_tree())
 	chips.shuffle()
 	for i in mini(2, chips.size()):
-		var r := _here(chips[i])
 		var left := rng.randf() < 0.5
-		var c := Vector2(r.position.x + 1.0 if left else r.end.x - 1.0, r.position.y + r.size.y * 0.5)
-		_vine([c, c + Vector2(-5.0 if left else 5.0, -9.0), c + Vector2(-3.0 if left else 3.0, -17.0)], true)
+		var c := _foot(chips[i], left, false)
+		var lv := _vine([c, c + Vector2(-5.0 if left else 5.0, -9.0), c + Vector2(-3.0 if left else 3.0, -17.0)], true)
+		lv.merge({host = chips[i], left = left, button = false, foot = c})
 	for bt: Control in _buttons():
-		var r := _here(bt)
 		var left := rng.randf() < 0.5
-		var c := Vector2(r.position.x + 8.0 if left else r.end.x - 8.0, r.position.y + 3.0)
-		_vine([c, c + Vector2(3.0 if left else -3.0, -8.0), c + Vector2(-2.0 if left else 2.0, -15.0)], true)
+		var c := _foot(bt, left, true)
+		var lv := _vine([c, c + Vector2(3.0 if left else -3.0, -8.0), c + Vector2(-2.0 if left else 2.0, -15.0)], true)
+		lv.merge({host = bt, left = left, button = true, foot = c})
 	_plant()
 
 func _buttons() -> Array:
@@ -299,6 +307,35 @@ func _process(dt: float) -> void:
 		if _tap_in <= 0.0:
 			_tap_in = _tap_every
 			_gust()
+	# a little vine stays on its badge or button: the panel lays its badges out again after the card is up (they
+	# come once the stone is built), and a flower was left hanging over bare slate where a badge had been
+	for v: Dictionary in _vines:
+		if not v.has("host"): continue
+		if not is_instance_valid(v.host):
+			# (the badges are made anew when the stone is built: another badge for this vine, one no vine is on)
+			v.host = null
+			if not bool(v.button):
+				var taken := _vines.map(func(o: Dictionary) -> Variant: return o.get("host"))
+				for n in info.find_children("*", "Label", true, false):
+					if n.has_meta("chip") and (n as Control).is_visible_in_tree() and not taken.has(n):
+						v.host = n
+						break
+		v.gone = v.host == null or not (v.host as Control).is_visible_in_tree()
+		if bool(v.gone): continue
+		var host: Control = v.host
+		var d := _foot(host, bool(v.left), bool(v.button)) - (v.foot as Vector2)
+		if d.length_squared() < 0.01: continue
+		v.foot = (v.foot as Vector2) + d
+		var pts: PackedVector2Array = v.pts
+		for i in pts.size(): pts[i] += d
+		v.pts = pts
+		for f: Dictionary in v.flowers:
+			f.at = (f.at as Vector2) + d
+			if f.has("node"): (f.node as Node3D).position += Vector3(d.x, -d.y, 0.0)
+			f.gone = false
+	for v: Dictionary in _vines:
+		if v.has("host"):
+			for f: Dictionary in v.flowers: f.gone = bool(v.gone)
 	_ledge_in -= dt
 	if _ledge_in <= 0.0:
 		_ledge_in = 0.5
@@ -384,7 +421,7 @@ func _process(dt: float) -> void:
 		var k := _open(f, ph) * (1.0 - smoothstep(B.BARE, B.BARE + 1.2, ph))
 		var have := float(f.get("k", 0.0))
 		# (shed, only its heart is left)
-		var aim := k * (0.3 if bool(f.shed) and not bool(f.bud) else 1.0)
+		var aim := k * (0.3 if bool(f.shed) and not bool(f.bud) else 1.0) * (0.0 if bool(f.get("gone", false)) else 1.0)
 		have = move_toward(have, aim, dt * 3.0)
 		f.k = have
 		var n: Node3D = f.node
@@ -419,6 +456,7 @@ func _draw() -> void:
 	var leaf_d := leaf.darkened(0.3)
 	for v: Dictionary in _vines:
 		var pts: PackedVector2Array = v.pts
+		if bool(v.get("gone", false)): continue
 		var k := grown if not bool(v.thin) else clampf(grown * 2.0 - 0.9, 0.0, 1.0)
 		var n := int((pts.size() - 1) * k)
 		if n < 1: continue
