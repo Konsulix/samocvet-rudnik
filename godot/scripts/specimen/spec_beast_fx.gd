@@ -23,9 +23,11 @@ const U := preload("res://scripts/specimen/spec_util.gd")
 ## which legends each beast can have (SpecGenome's pool for an animal's skull)
 const HORNED := ["deer", "mouflon", "ram", "longhorn", "musk_ox"]
 const POOL := {
-	deer = ["blossom", "blossom", "starhorn", "thunder"], mouflon = ["blossom", "starhorn", "thunder", "thunder"],
-	ram = ["thunder", "thunder", "starhorn", "blossom"], longhorn = ["thunder", "starhorn", "blossom"],
-	musk_ox = ["thunder", "starhorn", "blossom", "breath"],
+	# (2.12) the blossoming horns are the deer's alone, and all it has (they rolled on the mouflon, the ram, the bull
+	# and the musk ox too; the deer had starlit and thunder horns besides)
+	deer = ["blossom"], mouflon = ["starhorn", "thunder", "thunder"],
+	ram = ["thunder", "thunder", "starhorn"], longhorn = ["thunder", "starhorn"],
+	musk_ox = ["thunder", "starhorn", "breath"],
 	# (2.12) a legend named for a beast is that beast's alone: the wolf's moon the wolf's, the kitsune fire the fox's
 	# (they rolled on the lion, the bear and the horse too, and on each other). The lion and the bear: their own, later
 	wolf = ["wolfmoon", "wolfmoon", "breath"], fox = ["foxfire"],
@@ -35,7 +37,8 @@ const POOL := {
 	alligator = ["lavaborn", "amberdrop"], trex = ["lavaborn", "lavaborn", "amberdrop"], triceratops = ["amberdrop", "lavaborn"]}
 ## the beasts whose ghost is part of a legend of their own (26.11; the wolf first: its ghost under the full moon)
 ## (2.12: and the fox — a kitsune is the fox's spirit: its fires gather into its head)
-const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire"}
+## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
+const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom"}
 const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
@@ -55,7 +58,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 		"foxfire": _foxfire(root, sk, r, cr, surf, bones)
 		"wolfmoon": _wolfmoon(root, sk, r, cr, surf, bones)
 		"breath": _breath(root, sk, r, cr)
-		"blossom": _blossom(root, sk, r)
+		"blossom": _blossom(root, sk, r, bones, surf)
 		"starhorn": _starhorn(sk)
 		"thunder": _thunder(root, sk, r)
 		"phoenix": _phoenix(root, sk, r, cr, bone_m)
@@ -490,14 +493,18 @@ static func _horn_tips(sk: Dictionary) -> Array:
 
 ## blossoming horns: blossom along the horns — they open, petals stream off them on the air, they fall and close, and
 ## flower again (a quarter of a minute round)
-static func _blossom(root: Node3D, sk: Dictionary, r: Rng32) -> void:
+static func _blossom(root: Node3D, sk: Dictionary, r: Rng32, bones: Array = [], surf: SpecSurf = null) -> void:
 	var pts := _horn_pts(sk, 24, 0.15, 0.97, r)
 	if pts.is_empty(): return
 	var pals := [[Color(1.0, 0.82, 0.88), Color(0.95, 0.45, 0.62)], [Color(1.0, 1.0, 0.97), Color(1.0, 0.75, 0.82)],
 		[Color(0.98, 0.72, 0.4), Color(0.85, 0.3, 0.2)], [Color(0.75, 0.6, 1.0), Color(1.0, 0.95, 0.6)]]
 	var pal: Array = pals[int(r.next() * pals.size())]
 	var bl := Blossom.new()
+	bl.pal = pal
 	root.add_child(bl)
+	# (2.12) the deer's own head, of light the blossom's colour, while the horns are in full flower
+	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "blossom":
+		bl.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, (pal[0] as Color).lerp(pal[1], 0.45), 1.35)
 	for q: Array in pts:
 		var node := Node3D.new()
 		node.position = q[0]
@@ -546,22 +553,36 @@ static func _blossom(root: Node3D, sk: Dictionary, r: Rng32) -> void:
 	(sk.marks as Array).append(["fx", pts[0][0], pts[0][1]])
 
 class Blossom extends Node3D:
+	## (2.12: the year a third longer — the deer's head stands through the summer; the card keeps the same year,
+	## CardDeer) spring to SPRING, summer to FALL, the blossom drops to BARE, winter to ROUND
+	const SPRING := 3.0
+	const FALL := 11.5
+	const BARE := 15.5
+	const ROUND := 20.0
 	var flowers := []
 	var petals: ShaderMaterial
+	var pal: Array = [Color(1.0, 0.82, 0.88), Color(0.95, 0.45, 0.62)]
+	var ghost: Ghost
 	var t := 0.0
+	func phase() -> float:
+		return fmod(t, ROUND)
+	## (CardDeer, a tap: a gust — the blossom goes now, and the deer with it)
+	func gust() -> void:
+		var ph := phase()
+		if ph > 1.0 and ph < FALL: t += FALL - ph
 	func _process(dt: float) -> void:
 		t += dt
-		var ph := fmod(t, 15.0)
+		var ph := phase()
 		var open := 0.0
 		for f: Array in flowers:
 			var d := float(f[1])
-			# open (0–3 s), full (3–9), shedding and closing (9–13), bare (13–15)
-			var k := smoothstep(d, d + 2.5, ph) * (1.0 - smoothstep(9.5 + d, 12.5 + d * 0.5, ph))
+			var k := smoothstep(d, d + 2.5, ph) * (1.0 - smoothstep(FALL + d, FALL + 3.0 + d * 0.5, ph))
 			(f[0] as Node3D).scale = Vector3.ONE * maxf(0.01, k)
 			open += k
 		open /= maxf(1.0, flowers.size())
+		if ghost: ghost.level = 1.0 if ph > SPRING + 0.3 and ph < FALL - 0.6 else 0.0
 		# (petals only off open flowers: a few on the air while they bloom, a shower as they drop, none once bare)
-		var shower := smoothstep(7.0, 9.5, ph) * (1.0 - smoothstep(11.5, 13.0, ph))
+		var shower := smoothstep(FALL - 2.5, FALL, ph) * (1.0 - smoothstep(BARE - 2.0, BARE - 0.5, ph))
 		if petals: petals.set_shader_parameter("shed", clampf(minf(1.0, open * 1.6) * (0.2 + 0.8 * shower), 0.0, 1.0))
 
 ## starlit horns: the horns turned to dark glass with a night sky deep in them (horn.gdshader mode 5)
@@ -874,7 +895,7 @@ class Drifters extends Node3D:
 ## prototype/tools/skull/ghost_prep.py, fitted nose to nose, a little bigger than the bone)
 ## (26.11) `led`: the ghost is the face of another legend of this beast (the wolf's moon) - that legend shows and
 ## hides it (Ghost.level), in its colour `tint`; it brings no eyes, sparks or callout of its own. Returns the Ghost
-static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf, led := false, tint := Color.BLACK) -> Ghost:
+static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf, led := false, tint := Color.BLACK, big := 1.0) -> Ghost:
 	var path := GHOST_DIR + String(sk.beast) + ".json"
 	if not ResourceLoader.exists(path): return null
 	root.set_meta("dark", true)
@@ -925,7 +946,8 @@ static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: S
 			gt += p
 			gn += 1
 	gt /= maxf(1.0, gn)
-	var k := (hi - lo) * 1.1 / maxf(0.001, hb.size.z)
+	# (`big`: the deer's — its skull hangs face-on, and a head its own size was hidden in the bone but for the ears)
+	var k := (hi - lo) * 1.1 * big / maxf(0.001, hb.size.z)
 	var R := Basis(SpecUtil.quat_to(Vector3.BACK, axis))
 	for i in g.v.size():
 		g.v[i] = tip + axis * (hi - lo) * 0.04 + R * ((g.v[i] - gt) * k)
