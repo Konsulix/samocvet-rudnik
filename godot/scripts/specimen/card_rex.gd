@@ -682,11 +682,10 @@ func _draw_glow() -> void:
 		var hot := maxf(exp(-b * 0.55), well * 0.8) * (1.0 - smoothstep(8.0, 10.5, b))
 		if hot > 0.02:
 			var col := Color(0.8, 0.1, 0.02).lerp(Color(1.0, 0.4, 0.08), smoothstep(0.1, 0.5, hot)).lerp(Color(1.0, 0.9, 0.6), smoothstep(0.7, 1.0, hot))
-			_glow.draw_polyline(_arc, Color(1.0, 0.25, 0.04, 0.3 * hot), 11.0, true)
-			_glow.draw_polyline(_arc, Color(col.r, col.g, col.b, hot), 2.6, true)
-			# the bitten ends of the brass band: molten, a bead of light on each
-			for e: Vector2 in [_arc[0], _arc[_arc.size() - 1]]:
-				_glow.draw_texture_rect(FxLayer.puff(), Rect2(e + Vector2(-9.0, -5.0), Vector2(18.0, 16.0)), false, Color(1.0, 0.6, 0.2, 0.8 * hot))
+			# (thinning and going out toward its two ends: a broad orange stripe broke off short at the band, whether it
+			# ran through the brass or stopped under it — «not neat» both ways)
+			_edge(_glow, Color(1.0, 0.25, 0.04, 0.3 * hot), 11.0)
+			_edge(_glow, Color(col.r, col.g, col.b, hot), 2.6)
 	for s: Dictionary in _sparks:
 		var u := float(s.age) / float(s.life)
 		var a := smoothstep(0.0, 0.1, u) * (1.0 - u)
@@ -703,6 +702,25 @@ func _lava_k(b: float) -> float:
 	var u := clampf((b - 1.3) / 3.1, 0.0, 1.0)
 	return 1.0 - pow(1.0 - u, 2.2)
 
+## the bite's edge as a line, `w` wide: going out to nothing over its last points at either end
+func _edge(ci: Control, col: Color, w: float) -> void:
+	const TAPER := 22.0
+	var n := _arc.size()
+	if n < 2: return
+	var along := PackedFloat32Array()
+	along.resize(n)
+	along[0] = 0.0
+	for i in range(1, n): along[i] = along[i - 1] + _arc[i].distance_to(_arc[i - 1])
+	var total := along[n - 1]
+	# (one line, its colour going out along it: pieces of their own widths with a round at each joint were a string
+	# of beads — the rounds doubled the light)
+	var cols := PackedColorArray()
+	cols.resize(n)
+	for i in n:
+		var f := smoothstep(0.0, TAPER, minf(along[i], total - along[i]))
+		cols[i] = Color(col.r, col.g, col.b, col.a * f * f)
+	ci.draw_polyline_colors(_arc, cols, w, true)
+
 ## the piece bitten out: dark behind the panel; lava wells up in it (its light: _draw_glow), crusts over, and the
 ## slate is whole again
 func _draw_pit() -> void:
@@ -716,9 +734,9 @@ func _draw_pit() -> void:
 	for q in _hole: uvs.append((to_view * q) / view.size)
 	_pit.draw_colored_polygon(_hole, Color(1, 1, 1, gone), uvs, view._img.texture)
 	# (in the depth of it a little shade, under the panel's thickness)
-	_pit.draw_polyline(_arc, Color(0.0, 0.0, 0.0, 0.35 * gone), 14.0, true)
+	_edge(_pit, Color(0.0, 0.0, 0.0, 0.35 * gone), 14.0)
 	# (the cut edge of the slate: a dark lip inside it)
-	_pit.draw_polyline(_arc, Color(0.0, 0.0, 0.0, 0.7 * gone), 5.0, true)
+	_edge(_pit, Color(0.0, 0.0, 0.0, 0.7 * gone), 5.0)
 
 func _draw_ash() -> void:
 	for q: Dictionary in _ash:
