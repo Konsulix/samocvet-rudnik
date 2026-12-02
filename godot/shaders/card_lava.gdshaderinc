@@ -64,6 +64,18 @@ float cracks(vec2 p) {
 	}
 	return 1.0 - smoothstep(0.0, 0.06, d2 - d1);
 }
+// (2.12) the plates a cooling crust sets in: x — how far to the nearest seam, y — the plate's own number
+vec2 plates(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	float d1 = 8.0, d2 = 8.0, id = 0.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 g = vec2(float(x), float(y));
+		vec2 o = vec2(hash(i + g), hash(i + g + 17.3)) * 0.8 + 0.1;
+		float d = length(g + o - f);
+		if (d < d1) { d2 = d1; d1 = d; id = hash(i + g + 5.5); } else if (d < d2) { d2 = d; }
+	}
+	return vec2(d2 - d1, id);
+}
 float smin(float a, float b, float k) {
 	float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
 	return mix(b, a, h) - k * h * (1.0 - h);
@@ -187,25 +199,36 @@ void fragment() {
 		if (a >= land && p.y > rim_bot + 1.0) soot = max(soot, (1.0 - smoothstep(0.0, 7.0, d)) * smoothstep(0.0, 1.5, a - land) * fade);
 		float in_l = 1.0 - smoothstep(-0.7, 0.7, d);
 		if (in_l <= 0.0) continue;
-		// the surface: hot lava rolls and glows; cooling, a crust forms with its cracks still lit
-		float flow = fbm(p * 0.35 + vec2(B.x * 13.0, now * 0.6 * t));
-		vec3 hot = lava_col(clamp(t * (0.8 + 0.4 * flow), 0.0, 1.0));
-		// body: thicker is brighter, the thin edge darker and redder; a soft sheen near the top
+		// the surface (2.12, as the lava in the tyrannosaur's bite — CardRex: this one was a flat orange going brown,
+		// thin cracks all of one width): molten, it churns — lighter and darker, rafts of scum riding in it, a bright
+		// skin where it is thick; cooling, it sets plate by plate from its thin edge in: dark crust, the seams
+		// between the plates glowing — wide at first, drawing in, going red, going out
 		float thick = clamp(-d / 3.5, 0.0, 1.0);
-		hot *= 0.6 + 0.5 * thick;
+		vec2 q = p * 0.3 + vec2(B.x * 13.0, 0.0);
+		q += (vec2(fbm(q * 0.6 + vec2(0.0, now * 0.25 * t)), fbm(q * 0.6 + vec2(5.0, -now * 0.2 * t))) - 0.5) * 1.6;
+		q.y -= now * 0.35 * t * (p.y > rim_bot ? 1.0 : 0.3);
+		float churn = fbm(q * 1.1);
+		float raft = smoothstep(0.52, 0.7, noise(q * 0.7 + 3.0));
+		float molten = clamp(t * (0.7 + 0.5 * churn - 0.3 * raft) + 0.22 * thick * t, 0.0, 1.0);
+		vec3 hot = lava_col(molten) * (0.62 + 0.48 * thick);
 		hot += vec3(1.0, 0.85, 0.55) * smoothstep(0.5, 1.0, thick) * 0.25 * t;
-		float crust_k = smoothstep(0.55, 0.12, t);
-		float cr = cracks(p * 0.17 + B.x * 7.0);
-		vec3 crust = mix(vec3(0.045, 0.035, 0.032), vec3(0.11, 0.085, 0.07), noise(p * 0.6));
-		// a lit top edge on the crust (the light from the top left)
+		float cool = smoothstep(0.6, 0.05, t);
+		vec2 pl = plates(q * 0.62);
+		float set_k = smoothstep(0.0, 0.3, cool * 1.75 - pl.y * 0.55 + (1.0 - thick) * 0.3 - 0.12);
+		float sw = mix(0.32, 0.04, smoothstep(0.1, 0.8, cool));
+		float cr = (1.0 - smoothstep(0.0, sw, pl.x)) * (1.0 - smoothstep(0.6, 1.0, cool));
+		vec3 crust = mix(vec3(0.04, 0.03, 0.028), vec3(0.1, 0.08, 0.07), noise(p * 0.6));
+		// (a plate stands a little proud of its seams; a lit top edge on the crust — the light from the top left)
+		crust *= 0.75 + 0.4 * smoothstep(0.0, 0.25, pl.x);
 		crust += vec3(0.12, 0.1, 0.08) * smoothstep(-1.5, 0.0, d) * smoothstep(0.6, 0.0, -d);
-		vec3 crack_col = lava_col(clamp(t * 2.2 + 0.1, 0.0, 0.7));
-		vec3 col = mix(hot, mix(crust, crack_col, cr * smoothstep(0.02, 0.25, t)), crust_k);
+		vec3 crack_col = lava_col(clamp(mix(0.9, 0.3, smoothstep(0.2, 0.9, cool)), 0.0, 1.0));
+		float crust_k = set_k;
+		vec3 col = mix(hot, mix(crust, crack_col, cr), crust_k);
 		// a crust crumbles away: it breaks into bits at its edges first
 		float alpha = in_l * fade;
 		if (fade < 1.0) alpha *= step(1.0 - fade, noise(p * 0.7 + B.x * 3.0) * 0.8 + 0.2 + clamp(-d / 6.0, 0.0, 1.0) * 0.4);
 		lava = mix(lava, vec4(col, 1.0), alpha);
-		light += crack_col * cr * crust_k * smoothstep(0.02, 0.25, t) * in_l * 0.35 * fade;
+		light += crack_col * cr * crust_k * in_l * 0.35 * fade;
 	}
 	// each piece draws its own side of the ribbon's lower edge
 	float mine = part == 0 ? 1.0 - smoothstep(rim_bot - 0.5, rim_bot + 0.5, p.y) : smoothstep(rim_bot - 1.0, rim_bot, p.y);
