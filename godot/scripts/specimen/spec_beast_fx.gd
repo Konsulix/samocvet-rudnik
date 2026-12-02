@@ -624,6 +624,27 @@ static func _thunder(root: Node3D, sk: Dictionary, r: Rng32, bones: Array = [], 
 		arc.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(0.45, 0.62, 1.0), 1.15, 0.8)
 		if arc.ghost:
 			arc.ghost.snap = true
+			# (2.12) horns whose tips stand either side of the face (the musk ox's hang down beside it): the spark
+			# between them bowed up and back and ran behind the skull. It leaps across the face now, clear of the bone
+			var lm: Dictionary = SpecSkull.body(String(sk.beast)).get("lm", {})
+			var cr0: Geo = bones[0]
+			var cbox := cr0.aabb()
+			var m0 := a.lerp(z, 0.5)
+			if lm.has("eye_front") and cbox.grow(cbox.size.length() * 0.05).has_point(m0):
+				var ey := SpecSkull.lm_v(lm, "eye_front")
+				ey.x = 0.0
+				var cb := cbox.get_center()
+				cb.x = 0.0
+				var ax := arc.ghost.axis
+				var front := ((ey - cb) - ax * (ey - cb).dot(ax)).normalized()
+				var reach := 0.0
+				var span := (z - a).normalized()
+				for q in cr0.v:
+					# (the bone under the spark's way: near the line between the tips)
+					var off := (q - m0) - span * (q - m0).dot(span)
+					if absf(off.dot(ax)) < cbox.size.length() * 0.18: reach = maxf(reach, off.dot(front))
+				arc.bow_dir = front
+				arc.bow = reach + a.distance_to(z) * 0.1
 			# (the musk ox is the heavy one: a long drawing back, a harder butt — CardBull; the bull is quick)
 			arc.heavy = String(sk.beast) == "musk_ox"
 			# its breath: sparks blown from its nose when it is teased
@@ -647,6 +668,8 @@ class HornArc extends SpecBolt:
 	var snort: CPUParticles3D
 	var eye_hold := 0.0
 	var tease_t := 0.0
+	var bow_dir := Vector3.ZERO   # the spark between the horns bows this way, this far (across the face: _thunder)
+	var bow := 0.0
 	var heavy := false
 	var pull := 0.0           # drawn back before it butts (0..1)
 	var lunge := 0.0          # thrown forward by the butt, dying away
@@ -669,6 +692,7 @@ class HornArc extends SpecBolt:
 		var d := pa.distance_to(pz)
 		# (bowed up between the horns, as a spark leaps)
 		var mid := pa.lerp(pz, 0.5) + Vector3(0, d * rng.randf_range(0.05, 0.25), d * rng.randf_range(-0.1, 0.15))
+		if bow > 0.0: mid = pa.lerp(pz, 0.5) + bow_dir * bow * rng.randf_range(1.0, 1.35) + Vector3(0, d * rng.randf_range(-0.08, 0.08), 0)
 		var big := AABB(bounds.position - bounds.size, bounds.size * 3.0)
 		_bolt(pa, mid, d * 0.12, 6, segs, halo, 1.0, 0.012 + d * 0.012, big.position, big.end, rng.randf())
 		_bolt(mid, pz, d * 0.12, 6, segs, halo, 1.0, 0.012 + d * 0.012, big.position, big.end, rng.randf())
@@ -1012,6 +1036,17 @@ static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: S
 	var fit: Array = GHOST_FIT.get(String(sk.beast), [1.0, 0.0])
 	var k := (hi - lo) * 1.1 * big * float(fit[0]) / maxf(0.001, hb.size.z)
 	var R := Basis(SpecUtil.quat_to(Vector3.BACK, axis))
+	# (2.12) and the right way up: the turn above only lays the head along the skull, any way round it — the musk ox's
+	# came out upside down. The top of the head is the side the eyes are on
+	if lm.has("eye_front"):
+		var ey := SpecSkull.lm_v(lm, "eye_front")
+		ey.x = 0.0
+		var cb := (bones[0] as Geo).aabb().get_center()
+		cb.x = 0.0
+		var up_side := (ey - cb) - axis * (ey - cb).dot(axis)
+		if up_side.length() > bb.size.length() * 0.02 and (R * Vector3.UP).dot(up_side) < 0.0:
+			R = Basis(axis, PI) * R
+			print("GHOST turned the right way up: ", sk.beast)
 	for i in g.v.size():
 		g.v[i] = tip + axis * (hi - lo) * (0.04 - float(fit[1])) + R * ((g.v[i] - gt) * k)
 	var arr := []
