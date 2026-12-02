@@ -44,19 +44,23 @@ void fragment() {
 	float ax = abs(x);
 	float r = reach(v, ax, side);
 	// it grows out from the head: only so much of its length is there yet
-	float grown = step(v, k * 1.1);
 	// the tip: the layers close to a point, the pale heart first
 	float close = 1.0 - smoothstep(0.72, 1.0, v);
 	float base = smoothstep(0.0, 0.07, v);
-	float aa = fwidth(ax) * 1.5 + 0.01;
-	float outer = (1.0 - smoothstep(r * close - aa, r * close + aa, ax)) * base;
-	float mid = 1.0 - smoothstep(r * 0.6 * close - 0.08 - aa, r * 0.6 * close - 0.08 + aa, ax + (vn(vec2(x * 3.0, v * 9.0 - TIME * 2.0 + seed)) - 0.5) * 0.12);
-	float heart = 1.0 - smoothstep(r * 0.24 * close - 0.08 - aa, r * 0.24 * close - 0.08 + aa, ax + (vn(vec2(x * 4.0, v * 12.0 - TIME * 3.0 + seed)) - 0.5) * 0.1);
+	// (2.12: «rather sharp edges» — the outline and the layers melt into one another now, a soft flame)
+	float aa = fwidth(ax) * 1.5 + 0.09;
+	float outer = (1.0 - smoothstep(r * close - aa * 1.6, r * close + aa * 0.4, ax)) * base;
+	float mid = 1.0 - smoothstep(r * 0.6 * close - 0.08 - aa, r * 0.6 * close - 0.08 + aa * 1.5, ax + (vn(vec2(x * 3.0, v * 9.0 - TIME * 2.0 + seed)) - 0.5) * 0.12);
+	float heart = 1.0 - smoothstep(r * 0.24 * close - 0.08 - aa, r * 0.24 * close - 0.08 + aa * 1.5, ax + (vn(vec2(x * 4.0, v * 12.0 - TIME * 3.0 + seed)) - 0.5) * 0.1);
 	// (kept under white: the studio's glow blew the pale heart out into a blaze)
-	vec3 deep = col * col * 0.5 + vec3(0.01, 0.0, 0.06);
-	vec3 pale = mix(col, vec3(1.0), 0.45) * 0.85;
-	vec3 c = mix(deep, col * 0.8, mid);
+	// (and paler and thinner, of a kind with the head of light they grow from: beside it they were far too solid)
+	vec3 tone = mix(col, vec3(0.6, 0.8, 1.0), 0.45);
+	vec3 deep = tone * 0.55;
+	vec3 pale = mix(tone, vec3(1.0), 0.5) * 0.9;
+	vec3 c = mix(deep, tone * 0.85, mid);
 	c = mix(c, pale, heart);
 	ALBEDO = c;
-	ALPHA = outer * grown * smoothstep(0.0, 0.2, k) * 0.94;
+	// see-through, most at its edge and toward the tip
+	float grown_s = 1.0 - smoothstep(k * 1.1 - 0.12, k * 1.1, v);
+	ALPHA = outer * grown_s * smoothstep(0.0, 0.2, k) * (0.3 + 0.22 * mid + 0.14 * heart) * (1.0 - 0.35 * v);
 }
