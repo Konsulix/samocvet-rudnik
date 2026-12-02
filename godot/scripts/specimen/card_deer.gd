@@ -3,7 +3,7 @@ extends Control
 ## (2.12) The deer's blossoming horns (a beast skull's legend «blossom», SpecBeastFx.Blossom) and their card: the
 ## year goes round the whole card in step with the horns (the same clock, Blossom.phase).
 ## - spring: as the horns come into flower a vine creeps out along the brass of the frame and the band over the
-##   panel, and little ones up from the corners of a badge and the buttons; buds on them, opening;
+##   panel; buds on it, opening;
 ## - summer: the deer's head of light stands over the skull, the card is in flower;
 ## - autumn: the head goes, the flowers drop — their petals fall through the card (and the horns' own, out of the
 ##   stone's window and on down the panel), and lie in drifts on the band, on the badges, on the buttons, at the
@@ -202,19 +202,8 @@ func _build() -> void:
 	# along the band over the panel, from either side
 	_vine([Vector2(MID, top + 0.2), Vector2(w * 0.54, top + 0.2)])
 	_vine([Vector2(w - MID, top + 1.8), Vector2(w * 0.44, top + 1.8)])
-	# and little ones: up from a corner of a badge or two, and of each button
-	var chips: Array = info.find_children("*", "Label", true, false).filter(func(n: Node) -> bool: return n.has_meta("chip") and (n as Control).is_visible_in_tree())
-	chips.shuffle()
-	for i in mini(2, chips.size()):
-		var left := rng.randf() < 0.5
-		var c := _foot(chips[i], left, false)
-		var lv := _vine([c, c + Vector2(-5.0 if left else 5.0, -9.0), c + Vector2(-3.0 if left else 3.0, -17.0)], true)
-		lv.merge({host = chips[i], left = left, button = false, foot = c})
-	for bt: Control in _buttons():
-		var left := rng.randf() < 0.5
-		var c := _foot(bt, left, true)
-		var lv := _vine([c, c + Vector2(3.0 if left else -3.0, -8.0), c + Vector2(-2.0 if left else 2.0, -15.0)], true)
-		lv.merge({host = bt, left = left, button = true, foot = c})
+	# (2.12: little ones up from the corners of a badge and of the buttons were tried — a flower or two over the
+	# panel's slate read as left hanging there, whatever they were tied to: the panel has only the fallen petals)
 	_plant()
 
 func _buttons() -> Array:
