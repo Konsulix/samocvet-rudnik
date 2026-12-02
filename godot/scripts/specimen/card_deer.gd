@@ -12,12 +12,14 @@ extends Control
 ##   brushes them off or a gust takes them.
 ## A tap on the stone is a gust: it takes everything that has fallen, and the blossom off the horns and the frame
 ## before its time (the callouts open from the badges, as the wolf's and the fox's: Reveal).
-## Drawn in code, in the blossom's own two colours. Keys: `deer_at=S` the year starts S seconds in, `deer_tap=S`.
+## The flowers are the horns' own (SpecBloom), in a 3D layer of their own over the card, lit — drawn flat in code they
+## were «poor beside everything else»; the vine and the falling petals are drawn in code, in the blossom's two colours. Keys: `deer_at=S` the year starts S seconds in, `deer_tap=S`.
 
 const MID := 3.5              # the middle of the brass, from the card's edge
 const CORNER := 16.0
 const LIE_MAX := 170
 const BRUSH := 26.0
+const EDGE := 16.0             # the flowers' layer reaches this far past the card
 
 var card: Control
 var view: SpecView
@@ -27,6 +29,11 @@ var _t := 0.0
 var _ph0 := 0.0
 var _vines := []              # {pts: PackedVector2Array, len: float, thin: bool}
 var _flowers := []            # {at, r, rot, u (when in the spring), fall (when in the autumn), shed: bool, seed}
+var _vp: SubViewport
+var _cam: Camera3D
+var _hold: Node3D
+var _rect: TextureRect
+var _top: Control             # the petals, over the flowers
 var _petals := []             # {p, v, rot, spin, sz, c, st (0 falling, 1 lying, 2 blown), age, ph}
 var _built_for := Vector2.ZERO
 var _ledges := []             # [y, x0, x1, chance]
@@ -67,6 +74,50 @@ func _ready() -> void:
 	_tap_in = _tap_every
 	_ph0 = bl.phase()
 	view.tapped.connect(_gust)
+	# the flowers' layer: a world of its own, a point of the card a unit of it, seen square on
+	_vp = SubViewport.new()
+	_vp.transparent_bg = true
+	_vp.own_world_3d = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_vp)
+	_hold = Node3D.new()
+	_vp.add_child(_hold)
+	_cam = Camera3D.new()
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.position = Vector3(0, 0, 300.0)
+	_cam.near = 1.0
+	_cam.far = 600.0
+	_vp.add_child(_cam)
+	_cam.current = true
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_color = Color(0.62, 0.6, 0.62)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.environment = e
+	_vp.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.rotation = Vector3(-0.9, 0.5, 0.0)
+	key.light_color = Color(1.0, 0.95, 0.88)
+	key.light_energy = 1.25
+	_vp.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation = Vector3(0.5, -2.4, 0.0)
+	rim.light_color = Color(0.7, 0.8, 1.0)
+	rim.light_energy = 0.5
+	_vp.add_child(rim)
+	_rect = TextureRect.new()
+	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rect.texture = _vp.get_texture()
+	_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	add_child(_rect)
+	_top = Control.new()
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.draw.connect(_draw_petals)
+	add_child(_top)
 
 func _here(n: Control) -> Rect2:
 	var inv := get_global_transform().affine_inverse()
@@ -100,7 +151,7 @@ func _vine(way: Array, thin := false) -> void:
 		var i := clampi(int(at / 5.0), 0, pts.size() - 2)
 		var dir := (pts[i + 1] - pts[i]).normalized()
 		var big := rng.randf() < 0.3 and not thin
-		_flowers.append({at = pts[i] + dir.orthogonal() * rng.randf_range(-2.0, 2.0), r = (rng.randf_range(4.0, 5.0) if thin else (rng.randf_range(7.5, 9.0) if big else rng.randf_range(5.0, 6.5))),
+		_flowers.append({at = pts[i] + dir.orthogonal() * rng.randf_range(-2.0, 2.0), r = (rng.randf_range(5.0, 6.0) if thin else (rng.randf_range(9.5, 11.5) if big else rng.randf_range(6.5, 8.0))),
 			rot = rng.randf() * TAU, u = at / run * (0.5 if thin else 1.0) + (0.45 if thin else 0.0), fall = rng.randf(), shed = false, seed = rng.randf(), bud = rng.randf() < 0.18})
 		at += step * rng.randf_range(0.8, 1.25)
 	if thin: (_flowers[_flowers.size() - 1] as Dictionary).u = 0.95
@@ -115,6 +166,21 @@ func _round(from: Vector2, corner: Vector2, to: Vector2) -> Array:
 		out.append(a.lerp(corner, f).lerp(corner.lerp(b, f), f))
 	out.append(to)
 	return out
+
+## the flowers themselves, in their layer: the horns' own heads, facing out of the card, each a little its own way
+func _plant() -> void:
+	for c in _hold.get_children(): c.queue_free()
+	var r := Rng32.new(rng.randi() % 100000)
+	for f: Dictionary in _flowers:
+		var node := Node3D.new()
+		node.position = Vector3((f.at as Vector2).x - size.x * 0.5, size.y * 0.5 - (f.at as Vector2).y, 0.0)
+		_hold.add_child(node)
+		var bt := SpecBloom.batch()
+		var face := Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(-0.1, 0.45), 1.0).normalized()
+		SpecBloom.head(bt, r, "bud" if bool(f.bud) else "cosmos", Vector3.ZERO, face, 1.0, bl.pal[0], bl.pal[1])
+		SpecBloom.flush(bt, node)
+		node.scale = Vector3.ONE * 0.01
+		f.node = node
 
 func _build() -> void:
 	_vines.clear()
@@ -140,6 +206,7 @@ func _build() -> void:
 		var left := rng.randf() < 0.5
 		var c := Vector2(r.position.x + 8.0 if left else r.end.x - 8.0, r.position.y + 3.0)
 		_vine([c, c + Vector2(3.0 if left else -3.0, -8.0), c + Vector2(-2.0 if left else 2.0, -15.0)], true)
+	_plant()
 
 func _buttons() -> Array:
 	return info.find_children("*", "BaseButton", true, false).filter(func(n: Node) -> bool: return (n as Control).is_visible_in_tree() and (n as Control).size.x > 60.0)
@@ -302,7 +369,33 @@ func _process(dt: float) -> void:
 				(_petals[i] as Dictionary).st = 2
 				(_petals[i] as Dictionary).age = 1.0
 				drop -= 1
+	# the flowers: a bud swelling, opening; shed, it draws in; all in for the winter
+	_rect.position = -Vector2(EDGE, EDGE)
+	_rect.size = size + Vector2(EDGE, EDGE) * 2.0
+	_top.size = size
+	var px := clampf(float(get_window().size.x) / maxf(1.0, get_viewport_rect().size.x), 1.0, 3.0)
+	var want := Vector2i((_rect.size * px).round())
+	if _vp.size != want: _vp.size = want
+	_cam.size = _rect.size.y
+	var any := false
+	for f: Dictionary in _flowers:
+		if not f.has("node"): continue
+		var k := _open(f, ph) * (1.0 - smoothstep(B.BARE, B.BARE + 1.2, ph))
+		var have := float(f.get("k", 0.0))
+		# (shed, only its heart is left)
+		var aim := k * (0.3 if bool(f.shed) and not bool(f.bud) else 1.0)
+		have = move_toward(have, aim, dt * 3.0)
+		f.k = have
+		var n: Node3D = f.node
+		n.visible = have > 0.02
+		if n.visible:
+			any = true
+			n.scale = Vector3.ONE * float(f.r) * 2.0 * have
+			n.rotation.z = sin(_t * 1.1 + float(f.seed) * 20.0) * 0.07
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if any else SubViewport.UPDATE_DISABLED
+	_rect.visible = any
 	queue_redraw()
+	_top.queue_redraw()
 
 # ---------------------------------------------------------------- drawing
 
@@ -341,31 +434,15 @@ func _draw() -> void:
 			var ang := dir.angle() + sd * 0.9 + sin(_t * 1.3 + i) * 0.08
 			_oval(at, 3.4 * young, 1.6 * young, ang, leaf_d, 6)
 			_oval(at - Vector2(0.3, 0.4), 2.7 * young, 1.1 * young, ang, leaf, 6)
-	# the flowers: a bud swelling, five petals opening; shed, only its heart is left, and that draws in
-	var c0: Color = bl.pal[0]
-	var c1: Color = bl.pal[1]
-	for f: Dictionary in _flowers:
-		var k := _open(f, ph) * (1.0 - smoothstep(B.BARE, B.BARE + 1.2, ph))
-		if k <= 0.01: continue
-		var at: Vector2 = f.at
-		var r := float(f.r)
-		var rot := float(f.rot) + sin(_t * 1.1 + float(f.seed) * 20.0) * 0.07
-		if bool(f.shed) or bool(f.bud):
-			var kb := k if bool(f.bud) and not bool(f.shed) else k * 0.8
-			_oval(at, r * 0.36 * kb, r * 0.36 * kb, 0.0, stem.lightened(0.15), 6)
-			if bool(f.bud) and not bool(f.shed): _oval(at, r * 0.26 * kb, r * 0.4 * kb, rot, c1, 6)
-			continue
-		draw_circle(at + Vector2(0.6, 1.2), r * 0.95 * k, Color(0, 0, 0, 0.22))
-		# (it opens: the petals lie back from a tight cup)
-		var spread := smoothstep(0.35, 1.0, k)
-		for i in 5:
-			var a := rot + TAU * i / 5.0
-			var d := Vector2.from_angle(a)
-			var pc := at + d * r * (0.2 + 0.36 * spread) * k
-			_oval(pc, r * 0.5 * k, r * (0.2 + 0.2 * spread) * k, a, c1.lerp(c0, 0.35))
-			_oval(pc + d * r * 0.06, r * 0.38 * k, r * (0.14 + 0.15 * spread) * k, a, c0)
-		draw_circle(at, r * 0.2 * k, Color(1.0, 0.86, 0.4))
-		draw_circle(at, r * 0.1 * k, Color(0.85, 0.55, 0.15))
+
+func _oval_on(ci: Control, at: Vector2, rx: float, ry: float, rot: float, col: Color, n := 7) -> void:
+	var pts := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		pts.append(at + Vector2(cos(a) * rx, sin(a) * ry).rotated(rot))
+	ci.draw_colored_polygon(pts, col)
+
+func _draw_petals() -> void:
 	# the petals
 	for q: Dictionary in _petals:
 		var st := int(q.st)
@@ -377,5 +454,7 @@ func _draw() -> void:
 		var wide := 0.35 + 0.65 * absf(cos(_t * 3.0 + float(q.ph))) if st != 1 else 1.0
 		if st == 1:
 			col = col.darkened(0.08)
-			_oval((q.p as Vector2) + Vector2(0.4, 0.8), sz * 1.02, sz * 0.5, float(q.rot), Color(0, 0, 0, 0.25), 6)
-		_oval(q.p, sz, sz * 0.55 * wide, float(q.rot), Color(col.r, col.g, col.b, a), 7)
+			_oval_on(_top, (q.p as Vector2) + Vector2(0.4, 0.8), sz * 1.02, sz * 0.5, float(q.rot), Color(0, 0, 0, 0.25), 6)
+		_oval_on(_top, q.p, sz, sz * 0.55 * wide, float(q.rot), Color(col.r, col.g, col.b, a), 7)
+		# (a petal's fold: its far half a little lighter)
+		_oval_on(_top, (q.p as Vector2) + Vector2.from_angle(float(q.rot) - PI * 0.5) * sz * 0.14 * wide, sz * 0.7, sz * 0.26 * wide, float(q.rot), Color(1, 1, 1, 0.22 * a), 6)

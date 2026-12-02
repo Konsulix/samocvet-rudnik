@@ -504,7 +504,7 @@ static func _blossom(root: Node3D, sk: Dictionary, r: Rng32, bones: Array = [], 
 	root.add_child(bl)
 	# (2.12) the deer's own head, of light the blossom's colour, while the horns are in full flower
 	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "blossom":
-		bl.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, (pal[0] as Color).lerp(pal[1], 0.45), 1.35)
+		bl.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, (pal[0] as Color).lerp(pal[1], 0.6), 1.25, 1.0)
 	for q: Array in pts:
 		var node := Node3D.new()
 		node.position = q[0]
@@ -895,7 +895,7 @@ class Drifters extends Node3D:
 ## prototype/tools/skull/ghost_prep.py, fitted nose to nose, a little bigger than the bone)
 ## (26.11) `led`: the ghost is the face of another legend of this beast (the wolf's moon) - that legend shows and
 ## hides it (Ghost.level), in its colour `tint`; it brings no eyes, sparks or callout of its own. Returns the Ghost
-static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf, led := false, tint := Color.BLACK, big := 1.0) -> Ghost:
+static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf, led := false, tint := Color.BLACK, big := 1.0, fill := 0.0) -> Ghost:
 	var path := GHOST_DIR + String(sk.beast) + ".json"
 	if not ResourceLoader.exists(path): return null
 	root.set_meta("dark", true)
@@ -969,6 +969,7 @@ static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: S
 	if led: col = tint
 	m.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
 	m.set_shader_parameter("seed", r.next() * 50.0)
+	m.set_shader_parameter("fill", fill)
 	m.render_priority = 5
 	mi.material_override = m
 	# (not part of the find's box: the studio frames the skull, the ghost may reach past it)
@@ -978,7 +979,8 @@ static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: S
 	gh.t = 0.0   # (it forms as the card opens)
 	gh.led = led
 	for sx: float in [-1.0, 1.0]:
-		if led: break
+		# (a led ghost has no eyes of its own — but the deer's, whose face is seen head-on: `fill`)
+		if led and fill <= 0.0: break
 		var e := SpecSkullFx.eye(surf, sx, sk)
 		if e.is_empty(): continue
 		var em := _glow_mat(col.lerp(Color.WHITE, 0.3), 0.0, r.next() * 9.0)
@@ -1016,4 +1018,4 @@ class Ghost extends Node:
 		var breath := 1.0 + 0.08 * sin(t * 2.2) * s
 		mat.set_shader_parameter("show", s * breath)
 		light.light_energy = s * 1.4
-		for em: ShaderMaterial in eyes: em.set_shader_parameter("power", smoothstep(1.2, 2.2, ph) * (1.0 - smoothstep(5.0, 6.0, ph)) * 2.4)
+		for em: ShaderMaterial in eyes: em.set_shader_parameter("power", (smoothstep(0.6, 1.0, _shown) if led else smoothstep(1.2, 2.2, ph) * (1.0 - smoothstep(5.0, 6.0, ph))) * 2.4)

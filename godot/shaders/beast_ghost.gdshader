@@ -9,6 +9,9 @@ render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
 uniform vec3 col : source_color = vec3(0.45, 0.9, 1.0);
 uniform float show = 1.0;
 uniform float seed = 0.0;
+// (2.12, the deer: its skull hangs face-on, and a shell lit only at its rim was a faint outline) light on the facets
+// that face the eye too
+uniform float fill = 0.0;
 
 varying vec3 lp;
 
@@ -29,7 +32,7 @@ void fragment() {
 	float edge = smoothstep(0.0, 0.05, d) * (1.0 - smoothstep(0.05, 0.16, d));
 	float sweep = pow(0.5 + 0.5 * sin(lp.y * 18.0 - TIME * 2.5 + seed), 12.0);
 	float shimmer = 0.75 + 0.25 * sin(TIME * 3.0 + h3(floor(lp * 20.0)) * 20.0);
-	vec3 c = col * (pow(fres, 2.2) * 1.4 + 0.05 + sweep * 0.25) * shimmer;
+	vec3 c = col * (pow(fres, 2.2) * 1.4 + 0.05 + sweep * 0.25 + fill * (0.35 + 0.65 * fres) * (0.7 + 0.3 * nz)) * shimmer;
 	c = c * on + mix(col, vec3(1.0), 0.6) * edge * 2.2;
 	c *= smoothstep(0.0, 0.3, u);
 	ALBEDO = c;
