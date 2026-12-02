@@ -4,8 +4,8 @@ extends Control
 ## barrow — coals for eyes, black smoke from its nostrils and sockets, fire when it blows; and it comes when called.
 ## (A first one was a polite pony: pale steam, a warm frame — «weak, nothing; I thought there would be more smoke,
 ## something demonic».)
-## - always: black smoke pours over the foot of the stone's window onto the panel, rolls over its slate under the
-##   words, thicker with every breath out; embers drift up over the whole card; the brass of the frame glows like
+## - it breathes: with every breath out black smoke rolls over the foot of the stone's window onto the panel, over
+##   its slate under the words, and thins as it draws breath (it poured without a pause at first — the breath was lost); embers drift up over the whole card; the brass of the frame glows like
 ##   iron in a forge, brighter as it draws breath;
 ## - the steed comes — at a tap on the stone, and by itself every so often: hooves from far off, nearer, the card
 ##   shaken in their time, and each hoof burns a shoe's print into the panel — white-hot, cooling to red, to a scorch;
@@ -172,7 +172,7 @@ func _process(dt: float) -> void:
 	_breath_k = smoothstep(0.35, 0.85, ph) * (1.0 - smoothstep(0.92, 1.0, ph))
 	var near := 1.0 if steed.here() else steed.gallop
 	if shown:
-		_spawn += dt * (9.0 + out * 20.0 + near * 18.0)
+		_spawn += dt * (2.0 + out * 26.0 + near * 18.0)
 		while _spawn >= 1.0:
 			_spawn -= 1.0
 			var nx := _nose_x()
@@ -262,9 +262,9 @@ func _process(dt: float) -> void:
 
 ## a horse's shoe: an arc open behind, its two heels
 func _shoe(ci: Control, at: Vector2, ang: float, col: Color, w: float) -> void:
-	ci.draw_set_transform(at, ang - PI * 0.5, Vector2(1.0, 1.15))
-	ci.draw_arc(Vector2.ZERO, 9.0, PI * 0.18, PI * 1.82 - PI, 2, col, 0.01, true)
-	ci.draw_arc(Vector2.ZERO, 9.0, -PI * 0.82 - PI * 0.5 + PI * 0.5, PI * 0.82 - PI * 0.5 + PI * 0.5, 18, col, w, true)
+	# (its toe the way it runs, `ang`; open behind — a first one lay a quarter turn off, open to the side)
+	ci.draw_set_transform(at, ang, Vector2(1.15, 1.0))
+	ci.draw_arc(Vector2.ZERO, 9.0, -PI * 0.76, PI * 0.76, 18, col, w, true)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## the smoke in the panel, black and thick, and under it the scorches the hooves left

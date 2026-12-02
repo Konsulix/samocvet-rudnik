@@ -463,7 +463,8 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 			m.set_shader_parameter("dens", 0.85)
 			m.set_shader_parameter("reach", s * 0.7)
 			m.set_shader_parameter("size", s * 0.085)
-			m.set_shader_parameter("always", 1.0)
+			# (in breaths, as the other beasts': pouring without a pause it was a chimney, not a breath; the sockets
+			# smoulder on between)
 			# coals in its sockets, and smoke going up out of them without a pause
 			var coals := []
 			for sx: float in [-1.0, 1.0]:

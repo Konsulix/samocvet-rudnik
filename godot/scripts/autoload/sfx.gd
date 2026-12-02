@@ -120,7 +120,9 @@ const SAMPLES := {
 	steed_hoof_far = {f = ["amb/copper/hoof_0", "amb/copper/hoof_1"], db = -19.0, pitch = 0.8},
 	# (lower, and a roar under it: a scream, not a pony's whinny)
 	steed_neigh = {f = ["amb/copper/neigh_0", "roar_05"], all = true, db = -8.0, pitch = 0.68},
-	steed_blow = {f = ["amb/copper/snort_0", "amb/fire/burn", "roar_06"], all = true, db = -8.0, pitch = 0.7},
+	# (`amb/fire/burn` is a fifteen-second bed: played at every blow it never stopped — «a noise like surf, all the
+	# time»; a second and a half cut from it now, `amb/horse/flame`)
+	steed_blow = {f = ["amb/copper/snort_0", "amb/horse/flame", "roar_06"], all = true, db = -8.0, pitch = 0.7},
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
 	# (2.12) the surge of the dragon fire (CardDragon): a bowl note and a glitter of chimes over it, soft
