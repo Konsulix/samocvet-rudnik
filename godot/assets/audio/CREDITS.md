@@ -140,3 +140,6 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 - `cham_wings` — [Fly and Glass](https://bigsoundbank.com/fly-and-glass-s0759.html), a big fly's steady flight at 10.3–16.9 s, looped (crossfaded), played lower.
 - `cham_tongue` — the sharpest of [Tongue clicks](https://bigsoundbank.com/tongue-clicks-s1038.html), with the start of [Licking #1](https://bigsoundbank.com/licking-1-s0238.html) after it.
 - `cham_catch` — [Licking #2](https://bigsoundbank.com/licking-2-s0239.html), its wet start.
+
+## amb/fox (2.12, the kitsune fire: CardFox)
+- `call_0..2` — [Fox scream in the forest](https://freesound.org/people/nielstii/sounds/554308/), nielstii (CC0). Three calls cut out (10.55, 16.72, 3.28 s), band-passed 350–4200 Hz (the birds behind it), a little echo.

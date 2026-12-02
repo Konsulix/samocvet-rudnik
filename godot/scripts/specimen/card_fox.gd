@@ -6,7 +6,7 @@ extends Control
 ## figure turns back to what the stone is worth, and a leaf drifts down from where the gold was (a kitsune's coins
 ## are leaves by morning). The stone's real price never changes: Sell says the true one all along.
 ## A tap on the stone calls the fox at once (the callouts open from the badges, as the wolf's: Reveal); it
-## comes with a low bowl note over its fires (a real fox's yowl was tried: «a rasp»).
+## comes calling — a fox far off in a forest (Freesound, CC0).
 ## Keys: `fox_tap=S` a tap every S seconds.
 
 const FOOL := [9.0, 40.0]     # how many times over the fox's gold is

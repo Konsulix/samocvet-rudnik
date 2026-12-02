@@ -189,7 +189,8 @@ class Wisps extends Node3D:
 	var fan_c := Vector3.ZERO   # where the fires stand in a fan behind it
 	var gather := 0.0           # 0 on their rings .. 1 in the fan
 	var g_t := 8.5              # the round's clock: the first gathering soon after the card opens
-	const ROUND := 15.0         # rings (to 10 s), drawing in, the head held (to 14), scattering
+	const ROUND := 19.0         # rings (to 10 s), drawing in, the head held (to 18 — 2.12: twice as long, they
+	                            # were gone too soon), scattering
 	## a tail's line from its root to its tip: an S — it leaves the head bent one way and curls back the other
 	func _tail_at(a: Vector3, b: Vector3, bend: Vector3, u: float) -> Vector3:
 		var c1 := a.lerp(b, 0.33) + bend
@@ -204,7 +205,7 @@ class Wisps extends Node3D:
 		next_dive -= dt
 		if ghost:
 			g_t = fmod(g_t + dt, ROUND)
-			var want := 1.0 if g_t >= 10.0 and g_t < 14.0 else 0.0
+			var want := 1.0 if g_t >= 10.0 and g_t < 18.0 else 0.0
 			gather = move_toward(gather, want, dt / (1.3 if want > gather else 0.8))
 			ghost.level = 1.0 if gather > 0.55 and want > 0.0 else 0.0
 		var gk := smoothstep(0.0, 1.0, gather)
@@ -241,7 +242,7 @@ class Wisps extends Node3D:
 				p = p.lerp(root_at + out * fr, gk)
 				tail_from = root_at + out * rad * 0.12
 				# (a tail curls: an S, the bend swaying)
-				tail_bend = (across * cos(fa) - up_back * sin(fa)).normalized() * rad * (0.62 + 0.14 * sin(t * 1.6 + k * 2.0)) * (1.0 if fa >= 0.0 else -1.0)
+				tail_bend = (across * cos(fa) - up_back * sin(fa)).normalized() * rad * (0.62 + 0.14 * sin(t * 1.6 + k * 2.0)) * (1.0 if float(k) >= (items.size() - 1) * 0.5 else -1.0)
 			var n: Node3D = it.node
 			n.position = p
 			var hist: Array = it.hist
@@ -269,12 +270,20 @@ class Wisps extends Node3D:
 					var cam2 := get_viewport().get_camera_3d()
 					var eye := to_local(cam2.global_position) if cam2 else Vector3(0, 0, 9)
 					const SEG := 22
+					# (2.12, «a tail's shape jumps once as it forms») the ribbon's side is the tail's direction crossed
+					# with the line to the eye: where a tail swings through pointing at the eye that flips over, and the
+					# flame's two edges change places at a stroke. The side keeps its hand now: along the tail from the
+					# one before, and at the root from the frame before
+					var prev_side: Vector3 = it.get("side0", Vector3.ZERO)
 					im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 					for q in SEG + 1:
 						var u2 := float(q) / SEG
 						var at := _tail_at(tail_from, p, tail_bend, u2)
 						var tan := (_tail_at(tail_from, p, tail_bend, u2 + 0.02) - _tail_at(tail_from, p, tail_bend, u2 - 0.02)).normalized()
 						var side := tan.cross(eye - at).normalized()
+						if prev_side != Vector3.ZERO and side.dot(prev_side) < 0.0: side = -side
+						prev_side = side
+						if q == 0: it.side0 = side
 						# a fox's brush: narrow where it leaves the head, full past its middle (the shader draws it to a
 						# point at the tip and cuts the tongues out of its edge)
 						var wd := rad * (0.06 + 0.2 * pow(sin(PI * pow(clampf(u2, 0.0, 1.0), 0.8) * 0.78), 1.2))
