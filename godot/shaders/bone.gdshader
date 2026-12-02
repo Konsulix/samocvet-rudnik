@@ -37,6 +37,7 @@ uniform float patina_k = 0.0;    // nacre: the hue of its fire (as ammolite: red
 uniform int mosaic_pal = 0;   // kintsugi: 0 carnelian, opal, amethyst, peach; 1 lapis, turquoise, labradorite, chrysocolla
 uniform int agate_pal = 0;    // agate: 0 cream, carnelian, rust, smoke; 1 rhodochrosite pinks with grey and white
 uniform vec3 druse_col : source_color = vec3(0.45, 0.85, 0.3);   // skin 10: the sugar druse's colour
+uniform float lava_heat = 1.0;    // (2.12) how hot it is: 1 as it was; the tyrannosaur's cools to a crust (~0.2) and blazes (~2.6)
 uniform float lava = 0.0;         // a beast's legend: the bone dark basalt, lava breathing in its cracks
 uniform float ember = 0.0;        // a beast's legend: phoenix feathers smouldering
 uniform float ember_flare = 0.0;  // ... and flaring up once a round
@@ -520,11 +521,13 @@ void fragment() {
 		float flow = 0.55 + 0.45 * sin(TIME * 1.2 - q.y * 6.0 + fbm(q * 2.0) * 6.0);
 		vec3 basalt = vec3(0.035, 0.032, 0.03) * (0.7 + 0.6 * fbm(q * 14.0));
 		c = mix(c, basalt, lava);
-		c = mix(c, vec3(0.3, 0.05, 0.01), crack * lava);
+		c = mix(c, vec3(0.3, 0.05, 0.01) * min(1.0, lava_heat), crack * lava);
 		rough = mix(rough, 0.85, lava);
 		spec = mix(spec, 0.25, lava);
 		metal = mix(metal, 0.0, lava);
-		emis += mix(vec3(1.0, 0.25, 0.03), vec3(1.0, 0.7, 0.2), crack * flow) * crack * lava * (1.2 + 2.2 * flow);
+		emis += mix(vec3(1.0, 0.25, 0.03), vec3(1.0, 0.7, 0.2), crack * flow) * crack * lava * (1.2 + 2.2 * flow) * lava_heat
+			// (blazing: the stone between the cracks glows too, deep red)
+			+ vec3(1.0, 0.16, 0.02) * lava * max(0.0, lava_heat - 1.1) * 0.12 * (0.4 + 0.6 * fbm(q * 5.0 + 3.0));
 		h = mix(h, -crack * 1.5 + fbm(q * 14.0) * 0.6, lava);
 	}
 	// a stone skull wet where water runs: darker and glossy too (its skin painted over the bone's own wetness)

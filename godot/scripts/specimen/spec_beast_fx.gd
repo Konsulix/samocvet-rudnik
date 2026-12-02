@@ -35,12 +35,15 @@ const POOL := {
 	lion = ["breath"], bear = ["breath"],
 	horse = ["breath"],
 	raven = ["raveneye", "raveneye", "phoenix"], spoonbill = ["phoenix", "raveneye"], hornbill = ["phoenix", "phoenix", "raveneye"],
-	alligator = ["lavaborn", "amberdrop"], trex = ["lavaborn", "lavaborn", "amberdrop"], triceratops = ["amberdrop", "lavaborn"]}
+	alligator = ["lavaborn", "amberdrop"],
+	# (2.12) the tyrannosaur: the lava awakening alone, and its own — it wakes and roars (Rex, CardRex); the amber drop
+	# is the others'
+	trex = ["lavaborn"], triceratops = ["amberdrop", "lavaborn"]}
 ## the beasts whose ghost is part of a legend of their own (26.11; the wolf first: its ghost under the full moon)
 ## (2.12: and the fox — a kitsune is the fox's spirit: its fires gather into its head)
 ## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
 ## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
-const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath"}
+const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn"}
 const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
@@ -65,7 +68,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 		"thunder": _thunder(root, sk, r, bones, surf)
 		"phoenix": _phoenix(root, sk, r, cr, bone_m)
 		"raveneye": _raveneye(root, sk, r, cr, surf)
-		"lavaborn": _lavaborn(root, sk, r, cr, bone_m)
+		"lavaborn": _lavaborn(root, sk, r, cr, bone_m, bones, surf)
 		"amberdrop": _amberdrop(root, sk, r, bones)
 		"ghost": _ghost(root, sk, r, bones, surf)
 
@@ -1011,7 +1014,7 @@ class BirdEye extends Node:
 
 ## lava awakening: the bone gone to dark basalt, lava glowing in its cracks and breathing (bone.gdshader lava); every
 ## few seconds the jaw drops a little and heat and ash pour out of the mouth
-static func _lavaborn(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: Material) -> void:
+static func _lavaborn(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: Material, bones: Array = [], surf: SpecSurf = null) -> void:
 	root.set_meta("dark", true)
 	var bb := _box(cr)
 	var s := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
@@ -1026,6 +1029,61 @@ static func _lavaborn(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: M
 	l.omni_range = s * 1.6
 	l.position = mouth + Vector3(0, s * 0.05, s * 0.1)
 	root.add_child(l)
+	(sk.marks as Array).append(["fx", bb.get_center() + Vector3(0, bb.size.y * 0.3, bb.size.z * 0.2), Vector3.UP])
+	# (2.12) the tyrannosaur: it has not died, it has cooled — a crust over what is still liquid; and now and then it
+	# wakes (Rex; CardRex calls it and shows its steps and its roar on the card)
+	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "lavaborn":
+		var rex := Rex.new()
+		rex.bone = bone_m as ShaderMaterial
+		rex.light = l
+		rex.glow = g
+		rex.mouth = mouth
+		# its head of heat: a shell of the bone itself, a little out from it, in the ghosts' shader as smoke (the
+		# ghost's own low-poly head sat badly on this skull — flat plates stood out of it round the jaw)
+		rex.ghost = _shell(root, bones, Color(1.0, 0.22, 0.03), s * 0.035)
+		# coals in its sockets
+		for sx: float in [-1.0, 1.0]:
+			var e := SpecSkullFx.eye(surf, sx, sk)
+			if e.is_empty(): continue
+			var cm := _glow_mat(Color(1.0, 0.3, 0.04), 0.5, r.next() * 9.0)
+			_quad(root, float(e.r) * 3.2, cm, (e.deep as Vector3).lerp(e.front, 0.75))
+			rex.coals.append(cm)
+		# what it roars out: fire and ash, out of the mouth and down across the window (the steed's mesh of puffs)
+		var fv := PackedVector3Array()
+		var fu := PackedVector2Array()
+		var fc := PackedColorArray()
+		var fi := PackedInt32Array()
+		for k in 56:
+			var c := Color(r.next(), r.next(), r.next(), 1.0)
+			var i0 := fv.size()
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				fv.append(mouth)
+				fu.append(corner)
+				fc.append(c)
+			fi.append_array([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3])
+		var fa := []
+		fa.resize(Mesh.ARRAY_MAX)
+		fa[Mesh.ARRAY_VERTEX] = fv
+		fa[Mesh.ARRAY_TEX_UV2] = fu
+		fa[Mesh.ARRAY_COLOR] = fc
+		fa[Mesh.ARRAY_INDEX] = fi
+		var fmesh := ArrayMesh.new()
+		fmesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fa)
+		fmesh.custom_aabb = AABB(mouth - Vector3.ONE * s * 2.0, Vector3.ONE * s * 4.0)
+		var fm := ShaderMaterial.new()
+		fm.shader = FIRE
+		fm.set_shader_parameter("dir", Vector3(0, -0.45, 1).normalized())
+		fm.set_shader_parameter("reach", s * 1.0)
+		fm.set_shader_parameter("size", s * 0.065)
+		fm.render_priority = 6
+		var fmi := MeshInstance3D.new()
+		fmi.mesh = fmesh
+		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fmi.material_override = fm
+		root.add_child(fmi)
+		rex.fire = fm
+		root.add_child(rex)
+		return
 	var jw := JawHeat.new()
 	jw.light = l
 	jw.glow = g
@@ -1035,7 +1093,126 @@ static func _lavaborn(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: M
 		var jb := ((sk.jaw_mi as MeshInstance3D).mesh as ArrayMesh).get_aabb()
 		jw.hinge = Vector3(jb.get_center().x, jb.end.y, jb.position.z + jb.size.z * 0.08)
 	root.add_child(jw)
-	(sk.marks as Array).append(["fx", bb.get_center() + Vector3(0, bb.size.y * 0.3, bb.size.z * 0.2), Vector3.UP])
+
+## a head of light that is the bone's own shape: its cranium pushed out along its normals by `out`, in the ghosts'
+## shader as smoke; led (Ghost.level), as a ghost that is the face of a legend
+static func _shell(root: Node3D, bones: Array, tint: Color, out: float) -> Ghost:
+	var cr: Geo = bones[0]
+	var nr := cr.normals()
+	var v := PackedVector3Array()
+	v.resize(cr.v.size())
+	var uv := PackedVector2Array()
+	uv.resize(cr.v.size())
+	for i in cr.v.size():
+		v[i] = cr.v[i] + nr[i] * out
+		uv[i] = Vector2(1.0, 0.0)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = cr.idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = GHOST
+	m.set_shader_parameter("col", Vector3(tint.r, tint.g, tint.b))
+	m.set_shader_parameter("seed", 7.0)
+	m.set_shader_parameter("fill", 0.0)
+	m.set_shader_parameter("smoke", 1.0)
+	m.render_priority = 5
+	mi.material_override = m
+	root.add_child(mi)
+	var bb := cr.aabb()
+	var gh := Ghost.new()
+	gh.mat = m
+	gh.mi = mi
+	gh.axis = Vector3.BACK
+	gh.nose = _snout(cr)
+	gh.length = bb.size.z
+	gh.led = true
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.4, 0.1)
+	l.omni_range = bb.size.length() * 1.5
+	l.position = bb.get_center() + Vector3(0, bb.size.y * 0.3, bb.size.z * 0.3)
+	root.add_child(l)
+	gh.light = l
+	root.add_child(gh)
+	return gh
+
+## the tyrant (the tyrannosaur's lava awakening). Between its roars the lava in its cracks barely smoulders under the
+## crust (`heat`, bone.gdshader lava_heat). It wakes — `wake()`: three steps, heavier each (`stepped`), the cracks
+## blaze up, the coals in its sockets kindle, its head stands over the bone in heat and smoke, drawn back; it roars
+## (`roared`; `roar` 0..1 while it does): the head thrown forward, shaking, fire and ash out of its mouth; then it
+## is bone again, and cools for a quarter of a minute
+class Rex extends Node3D:
+	signal stepped(k: int)
+	signal roared
+	const STEPS := [0.0, 0.95, 1.75]
+	const T_WAKE := 1.75
+	const T_ROAR := 2.85
+	const T_HUSH := 6.1        # (its roar as long as its recording: three seconds and a tail)
+	const T_END := 7.6
+	const REST := 0.22
+	var bone: ShaderMaterial
+	var ghost: Ghost
+	var fire: ShaderMaterial
+	var light: OmniLight3D
+	var glow: ShaderMaterial
+	var coals := []
+	var mouth := Vector3.ZERO
+	var at := -1.0
+	var heat := REST
+	var roar := 0.0
+	var blast := -1.0
+	func wake() -> bool:
+		if at >= 0.0: return false
+		at = 0.0
+		stepped.emit(0)
+		return true
+	func here() -> bool:
+		return at >= T_WAKE and at < T_HUSH
+	func _process(dt: float) -> void:
+		var t := Time.get_ticks_msec() / 1000.0
+		var want := REST + 0.05 * sin(t * 0.9)
+		roar = 0.0
+		if at >= 0.0:
+			var was := at
+			at += dt
+			for k in range(1, STEPS.size()):
+				if was < float(STEPS[k]) and at >= float(STEPS[k]): stepped.emit(k)
+			if at < T_HUSH: want = lerpf(REST, 1.25, smoothstep(0.4, T_ROAR, at))
+			roar = smoothstep(T_ROAR, T_ROAR + 0.12, at) * (1.0 - smoothstep(T_HUSH - 1.0, T_HUSH, at))
+			if was < T_ROAR and at >= T_ROAR:
+				blast = 0.0
+				roared.emit()
+			if ghost:
+				ghost.level = 1.0 if (at >= T_WAKE - 0.6 and at < T_HUSH) else 0.0
+				# drawn back and up as it fills its chest; thrown forward and shaking as it roars
+				var back := smoothstep(T_WAKE - 0.4, T_ROAR - 0.1, at) * (1.0 - smoothstep(T_ROAR - 0.05, T_ROAR + 0.1, at))
+				if ghost.mi:
+					var side := ghost.axis.cross(Vector3.UP).normalized()
+					var pivot := ghost.nose - ghost.axis * ghost.length * 0.95
+					var bas := Basis(side, 0.07 * back - 0.04 * roar + 0.02 * roar * sin(at * 47.0)) * Basis(Vector3.UP, 0.025 * roar * sin(at * 39.0))
+					var grow := 1.0 + 0.05 * back + 0.1 * roar
+					bas = bas.scaled(Vector3.ONE * grow)
+					ghost.mi.transform = Transform3D(bas, pivot - bas * pivot + ghost.axis * ghost.length * (0.05 * roar - 0.03 * back))
+			if at >= T_END: at = -1.0
+		elif ghost: ghost.level = 0.0
+		# (the heat comes quickly and goes slowly: a quarter of a minute to cool)
+		heat = move_toward(heat, want, dt * (2.0 if want > heat else 0.11))
+		if bone: bone.set_shader_parameter("lava_heat", heat)
+		for cm: ShaderMaterial in coals: cm.set_shader_parameter("power", 0.4 + heat * 2.2 + roar * 3.0 + 0.2 * sin(t * 5.0))
+		if light: light.light_energy = 0.25 + heat * 0.7 + roar * 1.6 + 0.1 * sin(t * 6.0) * sin(t * 2.3)
+		if glow: glow.set_shader_parameter("power", 0.15 + heat * 0.5 + roar * 2.0)
+		# its roar: blast after blast while it lasts
+		if blast >= 0.0:
+			blast += dt / 0.95
+			if blast >= 1.0: blast = 0.0 if roar > 0.6 else -1.0
+		if fire: fire.set_shader_parameter("t", blast)
 
 class JawHeat extends Node:
 	var jaw: MeshInstance3D

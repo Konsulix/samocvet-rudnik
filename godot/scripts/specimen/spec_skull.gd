@@ -317,6 +317,8 @@ static func _beast_genes(g: Dictionary, o: Dictionary) -> void:
 			if not o.has("skin"): g.skin = "bone"
 			g.moss = "none"
 			g.trees = 0
+			# (nothing lives on it: butterflies sat on the lava)
+			g.flies = 0
 			g.stream = false
 			g.bloom = false
 			g.roots = false
