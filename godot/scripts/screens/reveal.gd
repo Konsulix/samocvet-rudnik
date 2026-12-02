@@ -408,7 +408,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# and the star heart beats through its card (CardHeart)
 		CardHeart.attach(card, view, info, p)
 		# and the fluorescent stone keeps a secret on its card's back (CardFluor)
-		CardFluor.attach(card, view, info, p, s))
+		CardFluor.attach(card, view, info, p, s)
+		# and the kitsune pays in fox money: the Value bewitched while the fox is here (CardFox)
+		CardFox.attach(card, view, info, vl, String(SpecGenome.of(so).get("fx", "")), p, s))
 	# its weight from what was built (Stones.settle, 20.11): the first time the stone is built, the card's figures move to it
 	view.built.connect(func(p: Node3D) -> void:
 		if Stones.settle(s, p):
@@ -542,7 +544,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# (an alexandrite's tap is its lamp, SpecView._lamp: its callouts open from the chips only; one already open closes)
 		view.tapped.connect(func() -> void:
 			if co.open: co.hide_all()
-			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false))): co.show_all())
+			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false))): co.show_all())
 		for it: Dictionary in list:
 			var id: String = it.id
 			if not chips.has(id): continue

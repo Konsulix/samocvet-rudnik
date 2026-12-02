@@ -202,11 +202,22 @@ class Wisps extends Node3D:
 				if dive_t >= 2.4:
 					dive = -1
 					next_dive = 5.0 + r.next() * 6.0
+			var tail_from := Vector3.ZERO
+			var tail_bend := Vector3.ZERO
 			if gk > 0.0:
-				# its tails: a fan behind the head, the fires swaying a little, each in its place
-				var fa := lerpf(-1.2, 1.2, float(k) / maxf(1.0, items.size() - 1.0)) + sin(t * 1.3 + k * 1.7) * 0.06
-				var fr := rad * (0.92 + 0.07 * sin(t * 1.9 + k * 2.3))
-				p = p.lerp(fan_c + Vector3(sin(fa) * fr, cos(fa) * fr * 0.95, 0.0), gk)
+				# its tails: a fan behind the head, each fire the tip of one, swaying. Laid out facing whoever looks
+				# (in the skull's own space the fan lay behind a skull turned sideways, and was not seen)
+				var cam := get_viewport().get_camera_3d()
+				var cb := cam.global_basis if cam else Basis.IDENTITY
+				var gs := global_basis.get_scale().x
+				var fa := lerpf(-1.15, 1.15, float(k) / maxf(1.0, items.size() - 1.0)) + sin(t * 1.3 + k * 1.7) * 0.07
+				var fr := rad * gs * (1.3 + 0.08 * sin(t * 1.9 + k * 2.3))
+				var base_g := to_global(c) - cb.y * rad * gs * 0.2 - cb.z * rad * gs * 0.45
+				var out := cb.x * sin(fa) + cb.y * cos(fa)
+				p = p.lerp(to_local(base_g + out * fr), gk)
+				tail_from = to_local(base_g + out * rad * gs * 0.25)
+				# (a tail curls: bent to one side, the bend swaying)
+				tail_bend = (global_basis.inverse() * (cb.x * cos(fa) - cb.y * sin(fa))) * rad * gs * (0.22 + 0.08 * sin(t * 1.6 + k * 2.0)) * (1.0 if fa >= 0.0 else -1.0)
 			var n: Node3D = it.node
 			n.position = p
 			var hist: Array = it.hist
@@ -214,7 +225,17 @@ class Wisps extends Node3D:
 			if hist.size() > 24: hist.pop_back()
 			var trail: Array = it.trail
 			for j in trail.size():
-				(trail[j] as Node3D).position = hist[mini(hist.size() - 1, (j + 1) * 2)]
+				var tp: Vector3 = hist[mini(hist.size() - 1, (j + 1) * 2)]
+				if gk > 0.0:
+					# the fire's sparks draw out into the tail itself, from the head's back to its tip
+					var u := 1.0 - float(j + 1) / float(trail.size() + 1)
+					var mid := (tail_from + p) * 0.5 + tail_bend
+					var q := tail_from.lerp(mid, u).lerp(mid.lerp(p, u), u)
+					tp = tp.lerp(q, gk)
+				(trail[j] as Node3D).position = tp
+				# (a fox's brush: thin where it leaves the body, full toward the tip — the sparks swell into it)
+				var full := rad * (0.14 + 0.24 * sin((1.0 - float(j) / float(trail.size())) * PI * 0.62))
+				(trail[j] as Node3D).scale = Vector3.ONE * lerpf(1.0, full / (rad * (0.13 - j * 0.014)), gk)
 			avg += p
 		if light and items.size():
 			light.position = avg / items.size()

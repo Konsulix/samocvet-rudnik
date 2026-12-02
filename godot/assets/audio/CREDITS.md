@@ -140,3 +140,6 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 - `cham_wings` — [Fly and Glass](https://bigsoundbank.com/fly-and-glass-s0759.html), a big fly's steady flight at 10.3–16.9 s, looped (crossfaded), played lower.
 - `cham_tongue` — the sharpest of [Tongue clicks](https://bigsoundbank.com/tongue-clicks-s1038.html), with the start of [Licking #1](https://bigsoundbank.com/licking-1-s0238.html) after it.
 - `cham_catch` — [Licking #2](https://bigsoundbank.com/licking-2-s0239.html), its wet start.
+
+## amb/fox (2.12, the kitsune fire: CardFox)
+- `yowl_0..3` — [Sound Library - Red Fox](https://www.nps.gov/yell/learn/photosmultimedia/sounds-redfox.htm), NPS / Shan Burson, Yellowstone National Park, 2008 (U.S. National Park Service: public domain). The four yowls cut apart (0.55, 2.28, 4.14, 7.52 s), high-passed, a little echo.

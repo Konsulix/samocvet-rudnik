@@ -101,6 +101,9 @@ const SAMPLES := {
 	# dulled and echoing
 	wolf_howl = {f = ["amb/wolf/howl_0", "amb/wolf/howl_1"], db = -6.0},
 	wolf_far = {f = ["amb/wolf/far_0", "amb/wolf/far_1"], db = -15.0},
+	# (2.12) the kitsune (CardFox): a red fox yowling in the night (NPS, Yellowstone: public domain), and its fires
+	fox_call = {f = ["amb/fox/yowl_0", "amb/fox/yowl_1", "amb/fox/yowl_2", "amb/fox/yowl_3"], db = -7.0},
+	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
 	# (2.12) the surge of the dragon fire (CardDragon): a bowl note and a glitter of chimes over it, soft
 	dragon_ring = {f = ["bowl_ping", "magical_5"], all = true, db = -16.0, pitch = 1.3},
