@@ -434,8 +434,8 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	view.built.connect(func(_p: Node3D) -> void: CardStarry.attach(card, view, info, kin_fx, s))
 	# the wolf's moon: a tap and the skull howls; a wolf's tracks across the panel at the new moon (CardMoon)
 	view.built.connect(func(p: Node3D) -> void: CardMoon.attach(card, view, info, kin_fx, p))
-	# and the dragon fire's dragon slides by under the panel and breathes along the ribbon (CardDragon)
-	view.built.connect(func(_p: Node3D) -> void: CardDragon.attach(card, view, info, gene, s))
+	# and the dragon fire: the card is the shell's outer whorl, its chambers lit by the stone's own wave (CardDragon)
+	view.built.connect(func(p: Node3D) -> void: CardDragon.attach(card, view, info, gene, s, p))
 	# the chameleon on its twig in the window's corner (CardChameleon); on a skull, its skeleton
 	var sk_cham := String(gene.get("form", "")) == "skull"
 	view.built.connect(func(_p: Node3D) -> void: CardChameleon.attach(card, view, info, kin_fx, sk_cham))

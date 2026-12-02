@@ -524,6 +524,10 @@ func _ready() -> void:
 		fst.kind = "crystal"
 		fst.legend = true
 		fst.fx = String(args.fx_inv)
+		# (a fossil's legend wants its fossil: `fx_inv=dragonfire fx_sid=ammonite`)
+		if args.has("fx_sid"):
+			fst.sid = String(args.fx_sid)
+			if String(Data.HABIT.get(fst.sid, "")) == "fossil": fst.kind = "fossil"
 		# (a beast's legend wants its skull: `fx_inv=wolfmoon fx_beast=wolf`)
 		if args.has("fx_beast"):
 			fst.sid = "quartz"
