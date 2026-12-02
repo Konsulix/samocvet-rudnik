@@ -1,8 +1,11 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-// A kitsune's tail of cold fire (SpecBeastFx.Wisps): a ribbon from the back of the fox's head of light to a fire at
-// its tip. UV.x across it, UV.y along (0 where it leaves the head, 1 the tip). Flame running up it toward the tip,
-// its edges licking, a pale heart down its middle, the tip breaking into tongues.
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+// A kitsune's tail of cold fire (SpecBeastFx.Wisps): a ribbon from the back of the fox's head of light to its tip.
+// UV.x across it, UV.y along (0 where it leaves the head, 1 the tip).
+// (2.12, by the user's picture of a fire fox: it was a soft blue smear) a drawn flame, not a glow: a clear outline
+// with tongues peeling off its edge and running to the tip, each side in its own step, and three flat layers of
+// colour inside one another — deep at the edge, the fire's own colour, a pale heart. Laid over what is behind it,
+// not added: nine of them one over another stay nine tails, not a white cloud.
 
 uniform vec3 col = vec3(0.1, 0.5, 1.0);
 uniform float k = 1.0;               // how much of it there is (it grows out, and draws back)
@@ -18,30 +21,42 @@ float vn(vec2 p) {
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), u.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), u.x), u.y);
 }
-float fbm(vec2 p) {
-	return vn(p) * 0.55 + vn(p * 2.1 + 7.3) * 0.3 + vn(p * 4.3 + 1.9) * 0.15;
+
+// how far out the flame reaches on one side at v: tongues, each swelling out and cut off sharp on its tip side,
+// running toward the tail's tip
+// (2.12: straight across the tail they were a saw's teeth, «shards of ice» — swept back now: the further out, the
+// further toward the tip, so each tongue leans along the tail and hooks to a point, as a flame's does; few and big)
+float reach(float v, float ax, float side) {
+	float run = v * 3.1 - ax * 1.5 - TIME * 0.8 + seed + side * 0.43;
+	float i = floor(run);
+	float f = run - i;
+	float big = 0.5 + 0.5 * h2(vec2(i, side + seed));
+	// a tongue: a long swell from its root, rounding over and falling away to the next
+	float lick = pow(f, 1.25) * (1.0 - smoothstep(0.8, 1.0, f)) * big;
+	float sway = (vn(vec2(v * 2.2 - TIME * 0.6, side * 5.0 + seed)) - 0.5) * 0.3;
+	return 0.5 + 0.5 * lick + sway;
 }
 
 void fragment() {
 	float x = UV.x * 2.0 - 1.0;
 	float v = UV.y;
-	// the fire streams toward the tip
-	float n = fbm(vec2(x * 1.5 + seed, v * 4.5 - TIME * 1.9 + seed));
-	float n2 = vn(vec2(x * 3.5 + seed * 2.0, v * 11.0 - TIME * 4.2));
+	float side = x < 0.0 ? 0.0 : 1.0;
+	float ax = abs(x);
+	float r = reach(v, ax, side);
 	// it grows out from the head: only so much of its length is there yet
-	float grown = smoothstep(k * 1.15, k * 1.15 - 0.3, v);
-	// the licking edge, wilder toward the tip
-	float edge = 1.0 - abs(x) - (n - 0.5) * 1.1 * (0.35 + v) - (n2 - 0.5) * 0.4;
-	float body = smoothstep(0.05, 0.4, edge);
-	float core = smoothstep(0.6, 1.1, edge + (n - 0.5) * 0.3);
-	float tip = smoothstep(1.0, 0.7, v + (n - 0.5) * 0.4);
-	float base = smoothstep(0.0, 0.1, v);
-	// (deep at its edge, the colour itself through most of it, pale only in the heart)
-	vec3 c = mix(col * col * 1.2, mix(col, vec3(1.0), 0.55), core) * (0.55 + 0.45 * body);
-	float a = body * tip * base * grown * (0.6 + 0.4 * n2) * smoothstep(0.0, 0.25, k);
-	// (the light's strength in ALPHA: added with an alpha of 1 it squares off on the see-through thumbnails — 26.11)
-	vec3 L = c * a * 0.5;
-	float la = clamp(max(L.r, max(L.g, L.b)), 0.0, 1.0);
-	ALBEDO = L / max(la, 0.0001);
-	ALPHA = la;
+	float grown = step(v, k * 1.1);
+	// the tip: the layers close to a point, the pale heart first
+	float close = 1.0 - smoothstep(0.72, 1.0, v);
+	float base = smoothstep(0.0, 0.07, v);
+	float aa = fwidth(ax) * 1.5 + 0.01;
+	float outer = (1.0 - smoothstep(r * close - aa, r * close + aa, ax)) * base;
+	float mid = 1.0 - smoothstep(r * 0.6 * close - 0.08 - aa, r * 0.6 * close - 0.08 + aa, ax + (vn(vec2(x * 3.0, v * 9.0 - TIME * 2.0 + seed)) - 0.5) * 0.12);
+	float heart = 1.0 - smoothstep(r * 0.24 * close - 0.08 - aa, r * 0.24 * close - 0.08 + aa, ax + (vn(vec2(x * 4.0, v * 12.0 - TIME * 3.0 + seed)) - 0.5) * 0.1);
+	// (kept under white: the studio's glow blew the pale heart out into a blaze)
+	vec3 deep = col * col * 0.5 + vec3(0.01, 0.0, 0.06);
+	vec3 pale = mix(col, vec3(1.0), 0.45) * 0.85;
+	vec3 c = mix(deep, col * 0.8, mid);
+	c = mix(c, pale, heart);
+	ALBEDO = c;
+	ALPHA = outer * grown * smoothstep(0.0, 0.2, k) * 0.94;
 }

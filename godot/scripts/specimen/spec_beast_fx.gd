@@ -190,6 +190,12 @@ class Wisps extends Node3D:
 	var gather := 0.0           # 0 on their rings .. 1 in the fan
 	var g_t := 8.5              # the round's clock: the first gathering soon after the card opens
 	const ROUND := 15.0         # rings (to 10 s), drawing in, the head held (to 14), scattering
+	## a tail's line from its root to its tip: an S — it leaves the head bent one way and curls back the other
+	func _tail_at(a: Vector3, b: Vector3, bend: Vector3, u: float) -> Vector3:
+		var c1 := a.lerp(b, 0.33) + bend
+		var c2 := a.lerp(b, 0.72) - bend * 0.9
+		var v := 1.0 - u
+		return a * v * v * v + c1 * 3.0 * v * v * u + c2 * 3.0 * v * u * u + b * u * u * u
 	## (CardFox, a tap: it comes now)
 	func call_fox() -> void:
 		if gather < 0.05: g_t = 10.0
@@ -222,19 +228,20 @@ class Wisps extends Node3D:
 			var tail_from := Vector3.ZERO
 			var tail_bend := Vector3.ZERO
 			if gk > 0.0:
-				# its tails: a fan behind the head, each fire the tip of one, swaying. Laid out facing whoever looks
-				# (in the skull's own space the fan lay behind a skull turned sideways, and was not seen)
-				var cam := get_viewport().get_camera_3d()
-				var cb := cam.global_basis if cam else Basis.IDENTITY
-				var gs := global_basis.get_scale().x
-				var fa := lerpf(-1.15, 1.15, float(k) / maxf(1.0, items.size() - 1.0)) + sin(t * 1.3 + k * 1.7) * 0.07
-				var fr := rad * gs * (1.3 + 0.08 * sin(t * 1.9 + k * 2.3))
-				var base_g := to_global(c) - cb.y * rad * gs * 0.2 - cb.z * rad * gs * 0.45
-				var out := cb.x * sin(fa) + cb.y * cos(fa)
-				p = p.lerp(to_local(base_g + out * fr), gk)
-				tail_from = to_local(base_g + out * rad * gs * 0.25)
-				# (a tail curls: bent to one side, the bend swaying)
-				tail_bend = (global_basis.inverse() * (cb.x * cos(fa) - cb.y * sin(fa))) * rad * gs * (0.22 + 0.08 * sin(t * 1.6 + k * 2.0)) * (1.0 if fa >= 0.0 else -1.0)
+				# its tails: they grow out of the back of the head, up and back, spread in a fan and set a little
+				# before and behind one another — the fox's own, turning with its skull (2.12: laid out to face
+				# whoever looked, they stood still while the skull turned under them: a sticker)
+				var fa := lerpf(-1.05, 1.05, float(k) / maxf(1.0, items.size() - 1.0)) + sin(t * 1.3 + k * 1.7) * 0.06
+				var up_back := Vector3(0.0, 0.8, -0.6)
+				var across := Vector3.RIGHT
+				var depth := up_back.cross(across).normalized()
+				var out := (across * sin(fa) + up_back * cos(fa) + depth * (0.3 if k % 2 == 0 else -0.3)).normalized()
+				var root_at := c + Vector3(0.0, rad * 0.02, -rad * 0.42)
+				var fr := rad * (1.45 + 0.08 * sin(t * 1.9 + k * 2.3))
+				p = p.lerp(root_at + out * fr, gk)
+				tail_from = root_at + out * rad * 0.12
+				# (a tail curls: an S, the bend swaying)
+				tail_bend = (across * cos(fa) - up_back * sin(fa)).normalized() * rad * (0.62 + 0.14 * sin(t * 1.6 + k * 2.0)) * (1.0 if fa >= 0.0 else -1.0)
 			var n: Node3D = it.node
 			n.position = p
 			var hist: Array = it.hist
@@ -246,12 +253,10 @@ class Wisps extends Node3D:
 				if gk > 0.0:
 					# the fire's sparks draw out into the tail itself, from the head's back to its tip
 					var u := 1.0 - float(j + 1) / float(trail.size() + 1)
-					var mid := (tail_from + p) * 0.5 + tail_bend
-					var q := tail_from.lerp(mid, u).lerp(mid.lerp(p, u), u)
-					tp = tp.lerp(q, gk)
+					tp = tp.lerp(_tail_at(tail_from, p, tail_bend, u), gk)
 				(trail[j] as Node3D).position = tp
 				# (sparks inside the tail's flame: smaller there)
-				(trail[j] as Node3D).scale = Vector3.ONE * lerpf(1.0, 0.55, gk)
+				(trail[j] as Node3D).scale = Vector3.ONE * lerpf(1.0, 0.3, gk)
 			# the tail itself: a ribbon of flame along the same curve, a fox's brush — thin where it leaves the
 			# head, full past its middle, drawn to a point at the fire
 			if it.has("tail"):
@@ -263,19 +268,16 @@ class Wisps extends Node3D:
 					im.clear_surfaces()
 					var cam2 := get_viewport().get_camera_3d()
 					var eye := to_local(cam2.global_position) if cam2 else Vector3(0, 0, 9)
-					var mid2 := (tail_from + p) * 0.5 + tail_bend
-					const SEG := 16
+					const SEG := 22
 					im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 					for q in SEG + 1:
 						var u2 := float(q) / SEG
-						var a0 := tail_from.lerp(mid2, u2)
-						var a1 := mid2.lerp(p, u2)
-						var at := a0.lerp(a1, u2)
-						var tan := (a1 - a0).normalized()
+						var at := _tail_at(tail_from, p, tail_bend, u2)
+						var tan := (_tail_at(tail_from, p, tail_bend, u2 + 0.02) - _tail_at(tail_from, p, tail_bend, u2 - 0.02)).normalized()
 						var side := tan.cross(eye - at).normalized()
-						var wd := rad * (0.035 * (1.0 - u2) + 0.13 * pow(sin(PI * pow(u2, 1.35)), 0.8))
-						# (the flame licks past the ribbon's nominal width: the shader eats the edge away)
-						wd *= 1.35
+						# a fox's brush: narrow where it leaves the head, full past its middle (the shader draws it to a
+						# point at the tip and cuts the tongues out of its edge)
+						var wd := rad * (0.06 + 0.2 * pow(sin(PI * pow(clampf(u2, 0.0, 1.0), 0.8) * 0.78), 1.2))
 						im.surface_set_uv(Vector2(0.0, u2))
 						im.surface_add_vertex(at - side * wd)
 						im.surface_set_uv(Vector2(1.0, u2))
