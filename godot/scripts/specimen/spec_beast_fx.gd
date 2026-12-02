@@ -200,6 +200,9 @@ class Wisps extends Node3D:
 	## (CardFox, a tap: it comes now)
 	func call_fox() -> void:
 		if gather < 0.05: g_t = 10.0
+	## (CardFox, a tap while it is here: startled, it goes at once)
+	func shoo() -> void:
+		if g_t >= 10.0 and g_t < 18.0: g_t = 18.0
 	func _process(dt: float) -> void:
 		t += dt
 		next_dive -= dt
