@@ -17,6 +17,7 @@ const PETALS := preload("res://shaders/beast_petals.gdshader")
 const GHOST := preload("res://shaders/beast_ghost.gdshader")
 const FOX_TAIL := preload("res://shaders/fox_tail.gdshader")
 const FIRE := preload("res://shaders/beast_fire.gdshader")
+const GHOST_THROUGH := preload("res://shaders/beast_ghost_through.gdshader")
 const STAR_HORN := preload("res://shaders/horn_star.gdshader")
 const GHOST_DIR := "res://assets/specimen/ghosts/"
 const U := preload("res://scripts/specimen/spec_util.gd")
@@ -35,15 +36,16 @@ const POOL := {
 	lion = ["breath"], bear = ["breath"],
 	horse = ["breath"],
 	raven = ["raveneye", "raveneye", "phoenix"], spoonbill = ["phoenix", "raveneye"], hornbill = ["phoenix", "phoenix", "raveneye"],
-	alligator = ["lavaborn", "amberdrop"],
+	alligator = ["lavaborn"],
 	# (2.12) the tyrannosaur: the lava awakening alone, and its own — it wakes and roars (Rex, CardRex); the amber drop
 	# is the others'
-	trex = ["lavaborn"], triceratops = ["amberdrop", "lavaborn"]}
+	# (2.12) the triceratops: the amber drop alone, and its own — the amber thaws and it is alive in it (Thaw, CardAmber)
+	trex = ["lavaborn"], triceratops = ["amberdrop"]}
 ## the beasts whose ghost is part of a legend of their own (26.11; the wolf first: its ghost under the full moon)
 ## (2.12: and the fox — a kitsune is the fox's spirit: its fires gather into its head)
 ## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
 ## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
-const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn"}
+const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn", triceratops = "amberdrop"}
 const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
@@ -69,7 +71,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 		"phoenix": _phoenix(root, sk, r, cr, bone_m)
 		"raveneye": _raveneye(root, sk, r, cr, surf)
 		"lavaborn": _lavaborn(root, sk, r, cr, bone_m, bones, surf)
-		"amberdrop": _amberdrop(root, sk, r, bones)
+		"amberdrop": _amberdrop(root, sk, r, bones, surf)
 		"ghost": _ghost(root, sk, r, bones, surf)
 
 ## the head's middle and size
@@ -1256,7 +1258,7 @@ class JawHeat extends Node:
 
 ## the amber drop: the whole skull sealed in a drop of amber (SpecFlower's resin), and in it old insects drifting slowly
 ## round the head, as if the amber had not set
-static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array) -> void:
+static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf = null) -> void:
 	# everything on the skull so far (the bone, its crystals, its horns) goes inside
 	var bb := (bones[0] as Geo).aabb()
 	for n in root.find_children("*", "MeshInstance3D", true, false):
@@ -1279,7 +1281,8 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array) -> 
 	g.col.resize(g.v.size())
 	g.orient_out()
 	SpecFlower._smooth(g, -1.0)
-	var drop := U.mesh(g, SpecFlower.amber_mat(f, g), root)
+	var amber_m := SpecFlower.amber_mat(f, g)
+	var drop := U.mesh(g, amber_m, root)
 	drop.set_meta("col", true)
 	# the insects
 	var sw := Drifters.new()
@@ -1304,13 +1307,98 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array) -> 
 		sw.items.append({node = holder, inner = inner, ph = r.next() * TAU, sp = (0.06 + r.next() * 0.06) * (1.0 if r.next() < 0.5 else -1.0),
 			e = Vector3(0.75 + r.next() * 0.2, (r.next() - 0.5) * 0.9, 0.75 + r.next() * 0.2), spin = Vector3(r.next() - 0.5, r.next() - 0.5, r.next() - 0.5) * 0.25})
 	(sk.marks as Array).append(["fx", c + Vector3(ext.x * 0.6, ext.y * 0.5, ext.z * 0.7), Vector3(0.5, 0.5, 0.7).normalized()])
+	# (2.12) the triceratops: time stopped in the drop — and now and then it runs again (Thaw; CardAmber calls it)
+	if surf != null and GHOST_IN.get(String(sk.get("beast", "")), "") == "amberdrop":
+		# (its head of light: a shell of the bone itself — the frill and the horns are the skull's own; the ghosts'
+		# low-poly head stood in the drop as flat pale plates, as it did on the tyrannosaur)
+		# (dim: seen through the drop it is drawn whole, front and back, thousands of facets added — it burnt out white)
+		var gh := _shell(root, bones, Color(0.3, 0.14, 0.025), maxf(ext.x, ext.y) * 0.03)
+		var th := Thaw.new()
+		th.amber = amber_m
+		th.drop = drop
+		th.drift = sw
+		th.c = c
+		if gh:
+			# (the drop's skin writes depth: the head inside it is seen through it)
+			gh.mat.shader = GHOST_THROUGH
+			gh.light.light_color = Color(1.0, 0.75, 0.4)
+			th.ghost = gh
+		th.base_k = float(amber_m.get_shader_parameter("base_k")) if amber_m.get_shader_parameter("base_k") != null else 0.3
+		th.flow_k = float(amber_m.get_shader_parameter("flow_k")) if amber_m.get_shader_parameter("flow_k") != null else 0.6
+		root.add_child(th)
+
+## the amber thawing (the triceratops's amber drop). It stands still: the resin set, the insects all but still. It
+## thaws — `wake()`: the resin lightens and runs (`melt` 0..1), the insects fly about the drop, and round the bone the
+## living head stands in honey light, turning to look; it calls (`called`); then the resin sets again (`set_again`),
+## the head goes, the insects stop where they are. `knock()`: a rap on the amber — a flash in it, the head seen a moment
+class Thaw extends Node3D:
+	signal thawed
+	signal called
+	signal set_again
+	const T_MELT := 1.4
+	const T_CALL := 2.7
+	const T_SET := 6.6
+	const T_END := 8.2
+	var amber: ShaderMaterial
+	var drop: MeshInstance3D
+	var drift: Drifters
+	var ghost: Ghost
+	var c := Vector3.ZERO
+	var base_k := 0.3
+	var flow_k := 0.6
+	var at := -1.0
+	var melt := 0.0
+	var flash := 0.0
+	func wake() -> bool:
+		if at >= 0.0: return false
+		at = 0.0
+		thawed.emit()
+		return true
+	func knock() -> void:
+		flash = 1.0
+	func liquid() -> bool:
+		return at >= 0.0 and at < T_SET
+	func _process(dt: float) -> void:
+		var want := 0.0
+		if at >= 0.0:
+			var was := at
+			at += dt
+			want = 1.0 if at < T_SET else 0.0
+			if was < T_CALL and at >= T_CALL: called.emit()
+			if was < T_SET and at >= T_SET: set_again.emit()
+			if at >= T_END: at = -1.0
+		melt = move_toward(melt, want, dt / (T_MELT if want > melt else 1.6))
+		flash = move_toward(flash, 0.0, dt * 1.6)
+		if amber:
+			amber.set_shader_parameter("base_k", base_k + 0.28 * melt + 0.3 * flash)
+			amber.set_shader_parameter("flow_k", flow_k * (1.0 + 1.5 * melt))
+		if is_instance_valid(drop):
+			# (soft while it runs: the drop heaves a little)
+			var t := Time.get_ticks_msec() / 1000.0
+			var sw := 1.0 + 0.012 * melt * sin(t * 2.1)
+			var bs := Basis.from_scale(Vector3(sw, 2.0 - sw, sw))
+			drop.transform = Transform3D(bs, c - bs * c)
+		if drift: drift.speed = 1.0 + 11.0 * melt
+		if ghost:
+			var here := at >= T_MELT * 0.6 and at < T_SET - 0.2
+			ghost.level = 1.0 if (here or flash > 0.45) else 0.0
+			if ghost.mi:
+				# it looks about, and throws its head up to call
+				var up := 0.0
+				if at >= 0.0: up = smoothstep(T_CALL - 0.5, T_CALL, at) * (1.0 - smoothstep(T_CALL + 0.9, T_CALL + 1.6, at))
+				var side := ghost.axis.cross(Vector3.UP).normalized()
+				var pivot := ghost.nose - ghost.axis * ghost.length * 0.9
+				var bas := Basis(Vector3.UP, 0.16 * sin(at * 1.1) * melt) * Basis(side, 0.16 * up)
+				ghost.mi.transform = Transform3D(bas, pivot - bas * pivot)
 
 class Drifters extends Node3D:
 	var c := Vector3.ZERO
 	var ext := Vector3.ONE
 	var items := []
 	var t := 0.0
+	var speed := 1.0     # (the amber thawed: they fly)
 	func _process(dt: float) -> void:
+		dt *= speed
 		t += dt
 		for it: Dictionary in items:
 			var a := float(it.ph) + t * float(it.sp)

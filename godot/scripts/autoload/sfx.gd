@@ -116,6 +116,11 @@ const SAMPLES := {
 	bull_bellow = {f = ["amb/bull/bellow"], db = -10.0},
 	bull_butt = {f = ["impactPunch_heavy_000", "impactPunch_heavy_001"], db = -5.0, pitch = 0.7},
 	# (2.12) the steed (CardSteed): its hooves far and near, its neigh, its blowing (Copper Mountain's pony), the fire
+	# the triceratops's amber (CardAmber): a rap on it, its thaw, its call, the resin setting
+	amber_knock = {f = ["impactGlass_medium_000", "impactGlass_medium_001", "impactGlass_medium_002"], db = -9.0, pitch = 0.62},
+	amber_thaw = {f = ["amb/sea/squelch"], db = -14.0, pitch = 0.55},
+	amber_call = {f = ["amb/sea/whale_0", "amb/sea/whale_3"], db = -6.0, pitch = 1.5},
+	amber_set = {f = ["impactGlass_light_000", "impactGlass_light_002"], all = true, db = -14.0, pitch = 0.5},
 	# the tyrannosaur waking (CardRex): its steps, heavier each, and its roar
 	rex_step_0 = {f = ["impactPunch_heavy_000", "bfh1_rock_falling_04"], all = true, db = -13.0, pitch = 0.45},
 	rex_step_1 = {f = ["impactPunch_heavy_001", "bfh1_rock_falling_07"], all = true, db = -8.0, pitch = 0.42},
