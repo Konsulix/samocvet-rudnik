@@ -115,6 +115,11 @@ const SAMPLES := {
 	bull_snort = {f = ["amb/bull/huff_0", "amb/bull/huff_1", "amb/bull/huff_2"], db = -6.0},
 	bull_bellow = {f = ["amb/bull/bellow"], db = -10.0},
 	bull_butt = {f = ["impactPunch_heavy_000", "impactPunch_heavy_001"], db = -5.0, pitch = 0.7},
+	# (2.12) the steed (CardSteed): its hooves far and near, its neigh, its blowing (Copper Mountain's pony), the fire
+	steed_hoof = {f = ["amb/copper/hoof_0", "amb/copper/hoof_1"], db = -9.0, pitch = 0.9},
+	steed_hoof_far = {f = ["amb/copper/hoof_0", "amb/copper/hoof_1"], db = -19.0, pitch = 0.8},
+	steed_neigh = {f = ["amb/copper/neigh_0", "amb/copper/neigh_1", "amb/copper/neigh_2"], db = -8.0, pitch = 0.92},
+	steed_blow = {f = ["amb/copper/snort_0", "amb/fire/burn"], all = true, db = -9.0, pitch = 0.85},
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
 	# (2.12) the surge of the dragon fire (CardDragon): a bowl note and a glitter of chimes over it, soft

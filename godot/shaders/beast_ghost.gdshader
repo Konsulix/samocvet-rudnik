@@ -12,6 +12,9 @@ uniform float seed = 0.0;
 // (2.12, the deer: its skull hangs face-on, and a shell lit only at its rim was a faint outline) light on the facets
 // that face the eye too
 uniform float fill = 0.0;
+// (2.12, the steed: a head of steam, not of light) the facets go: billows of noise drifting up over the shell, its
+// edge of forming torn and moving
+uniform float smoke = 0.0;
 
 varying vec3 lp;
 
@@ -25,7 +28,7 @@ void fragment() {
 	float fres = 1.0 - abs(dot(n, normalize(VIEW)));
 	float u = UV.x;
 	// dissolving in and out: noise over the shell, the threshold running from the neck to the nose
-	float nz = fbm(lp * 6.0 + seed);
+	float nz = fbm(lp * 6.0 + seed + vec3(0.0, -TIME * 0.35, 0.0) * smoke);
 	float th = show * 1.35 - 0.2;
 	float d = th - (u * 0.75 + nz * 0.5);
 	float on = smoothstep(0.0, 0.06, d);
@@ -34,6 +37,15 @@ void fragment() {
 	float shimmer = 0.75 + 0.25 * sin(TIME * 3.0 + h3(floor(lp * 20.0)) * 20.0);
 	vec3 c = col * (pow(fres, 2.2) * 1.4 + 0.05 + sweep * 0.25 + fill * (0.35 + 0.65 * fres) * (0.7 + 0.3 * nz)) * shimmer;
 	c = c * on + mix(col, vec3(1.0), 0.6) * edge * 2.2;
+	if (smoke > 0.0) {
+		float bil = fbm(lp * 3.2 + vec3(seed, -TIME * 0.5, TIME * 0.12));
+		float wisp = fbm(lp * 9.0 + vec3(0.0, -TIME * 0.9, seed));
+		// (thin in places, thick in others, the thin places drifting: a first one was a white shell)
+		float thick = smoothstep(0.3, 0.75, fbm(lp * 2.3 + vec3(seed * 2.0, -TIME * 0.3, TIME * 0.1)));
+		vec3 sm = col * (0.05 + 0.5 * bil * bil * (0.3 + 0.7 * thick) + 0.26 * wisp * (0.3 + 0.7 * thick) * pow(fres, 1.2) + 0.38 * pow(fres, 3.0)) * on
+			+ mix(col, vec3(1.0), 0.4) * edge * 0.6;
+		c = mix(c, sm, smoke);
+	}
 	c *= smoothstep(0.0, 0.3, u);
 	ALBEDO = c;
 	// (a see-through picture - the inventory's tiles: added with an alpha of 1, every pixel it covers became opaque,

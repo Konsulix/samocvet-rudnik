@@ -16,6 +16,7 @@ const STEAM := preload("res://shaders/beast_steam.gdshader")
 const PETALS := preload("res://shaders/beast_petals.gdshader")
 const GHOST := preload("res://shaders/beast_ghost.gdshader")
 const FOX_TAIL := preload("res://shaders/fox_tail.gdshader")
+const FIRE := preload("res://shaders/beast_fire.gdshader")
 const STAR_HORN := preload("res://shaders/horn_star.gdshader")
 const GHOST_DIR := "res://assets/specimen/ghosts/"
 const U := preload("res://scripts/specimen/spec_util.gd")
@@ -39,7 +40,7 @@ const POOL := {
 ## (2.12: and the fox — a kitsune is the fox's spirit: its fires gather into its head)
 ## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
 ## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
-const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder"}
+const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath"}
 const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
@@ -58,7 +59,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 	match String(sk.fx):
 		"foxfire": _foxfire(root, sk, r, cr, surf, bones)
 		"wolfmoon": _wolfmoon(root, sk, r, cr, surf, bones)
-		"breath": _breath(root, sk, r, cr)
+		"breath": _breath(root, sk, r, cr, bones, surf)
 		"blossom": _blossom(root, sk, r, bones, surf)
 		"starhorn": _starhorn(sk)
 		"thunder": _thunder(root, sk, r, bones, surf)
@@ -395,7 +396,7 @@ class MoonNode extends Node3D:
 
 ## the beast's breath: it breathes — slow puffs of steam from its nose every four seconds, and in the dark of its
 ## throat an ember that glows up as it draws breath and dims as it lets it out
-static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo) -> void:
+static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Array = [], surf: SpecSurf = null) -> void:
 	root.set_meta("dim", true)
 	var bb := _box(cr)
 	var s := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
@@ -447,15 +448,94 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo) -> void:
 	bn.light = l
 	root.add_child(bn)
 	(sk.marks as Array).append(["fx", nose + Vector3(0, 0, s * 0.1), Vector3.BACK])
+	# (2.12) the horse: the steed of the tales — «flame from its nostrils, smoke from its ears» — and it comes when
+	# called (CardSteed): its head gathers out of its own steam, rears, neighs, blows fire, and is steam again
+	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "breath":
+		var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.93, 0.84), 1.12, 0.5)
+		if gh:
+			gh.mat.set_shader_parameter("smoke", 1.0)
+			gh.light.light_color = Color(1.0, 0.8, 0.6)
+			var fm := ShaderMaterial.new()
+			fm.shader = FIRE
+			# (down and out: the skull's nose is at the window's edge — blown straight ahead the flame left the picture;
+			# it goes down across the window to its foot, and the card's gust takes it on over the panel)
+			fm.set_shader_parameter("dir", Vector3(0, -0.6, 1).normalized())
+			fm.set_shader_parameter("reach", s * 1.25)
+			fm.set_shader_parameter("size", s * 0.1)
+			fm.render_priority = 6
+			var fi := MeshInstance3D.new()
+			fi.mesh = mesh
+			fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			fi.material_override = fm
+			root.add_child(fi)
+			var st := Steed.new()
+			st.ghost = gh
+			st.fire = fm
+			st.breather = bn
+			st.nose = nose
+			root.add_child(st)
+			bn.steed = st
+
+## the steed (the horse's breath): it comes when it is called — `come()`; where it is in its coming is `at` (seconds,
+## < 0 away) and `gallop` (how near its hooves are, 0..1); it says when it neighs and when it blows
+class Steed extends Node3D:
+	signal neighed
+	signal blew
+	const T_HEAD := 1.3        # the head gathers out of the steam
+	const T_REAR := 1.9        # it throws its head up
+	const T_BLOW := 3.3        # it blows fire
+	const T_GO := 5.6          # it is steam again
+	const T_END := 7.4
+	var ghost: Ghost
+	var fire: ShaderMaterial
+	var breather: Breather
+	var nose := Vector3.ZERO
+	var at := -1.0
+	var gallop := 0.0
+	var blast := -1.0
+	func come() -> bool:
+		if at >= 0.0: return false
+		at = 0.0
+		return true
+	func here() -> bool:
+		return at >= T_HEAD and at < T_GO
+	func _process(dt: float) -> void:
+		if at < 0.0:
+			gallop = 0.0
+			return
+		var was := at
+		at += dt
+		# its hooves: nearer and nearer, there, and away
+		gallop = smoothstep(0.0, T_HEAD, at) * (1.0 - smoothstep(T_HEAD, T_REAR + 0.2, at)) + smoothstep(T_GO, T_GO + 0.3, at) * (1.0 - smoothstep(T_GO + 0.3, T_END, at)) * 0.7
+		ghost.level = 1.0 if here() else 0.0
+		if was < T_REAR + 0.15 and at >= T_REAR + 0.15: neighed.emit()
+		if was < T_BLOW and at >= T_BLOW:
+			blast = 0.0
+			blew.emit()
+		# it throws its head up, holds it, and brings it down to blow
+		var up := smoothstep(T_REAR, T_REAR + 0.35, at) * (1.0 - smoothstep(T_BLOW - 0.55, T_BLOW - 0.1, at))
+		if ghost.mi:
+			var side := ghost.axis.cross(Vector3.UP).normalized()
+			var pivot := ghost.nose - ghost.axis * ghost.length * 0.95
+			var bas := Basis(side, 0.24 * up + 0.03 * sin(at * 2.4))
+			ghost.mi.transform = Transform3D(bas, pivot - bas * pivot)
+		if blast >= 0.0:
+			blast += dt / 1.1
+			if blast >= 1.0: blast = -1.0
+		fire.set_shader_parameter("t", blast)
+		if at >= T_END: at = -1.0
 
 class Breather extends Node:
 	var ember: ShaderMaterial
 	var light: OmniLight3D
+	var steed: Steed
 	func _process(_dt: float) -> void:
 		# the same four-second breath as the steam (beast_steam.gdshader): out in the first third, in after
 		var ph := fmod(Time.get_ticks_msec() / 1000.0 / 4.0, 1.0)
 		var inhale := smoothstep(0.35, 0.85, ph) * (1.0 - smoothstep(0.92, 1.0, ph))
 		var k := 0.25 + 0.75 * inhale
+		# (the steed blowing fire: the throat blazes)
+		if steed and steed.blast >= 0.0: k = maxf(k, 2.6 * (1.0 - steed.blast))
 		ember.set_shader_parameter("power", 0.6 + k * 1.4)
 		light.light_energy = 0.3 + k * 1.6
 
