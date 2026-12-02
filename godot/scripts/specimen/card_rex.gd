@@ -70,6 +70,7 @@ var _target := Vector2.ZERO   # where it bites: on the panel's top edge
 var _bite_t := -100.0
 var _hole := PackedVector2Array()   # the piece bitten out (the card's points), and its toothed edge
 var _arc := PackedVector2Array()
+var _crk: Array[ColorRect] = []   # the cracks (card_rex_cracks: the split, and its light), in the panel
 var _lava_r: ColorRect        # the lava in the bite (card_rex_lava.gdshader), over the pit
 const HW := 82.0              # the bite: half its width, and how deep
 const DEEP := 62.0
@@ -109,6 +110,17 @@ func _ready() -> void:
 	info.add_child(_brand)
 	info.move_child(_brand, mini(2, info.get_child_count() - 1))
 	_brand.draw.connect(_draw_heat)
+	# the cracks: a shader's (lines drawn by code were «poor beside the rest»)
+	for k in 2:
+		var cr := ColorRect.new()
+		cr.color = Color.WHITE
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cm := ShaderMaterial.new()
+		cm.shader = preload("res://shaders/card_rex_cracks.gdshader") if k == 0 else preload("res://shaders/card_rex_cracks_glow.gdshader")
+		cr.material = cm
+		cr.visible = false
+		(_in if k == 0 else _brand).add_child(cr)
+		_crk.append(cr)
 	_vein = ColorRect.new()
 	_vein.color = Color.WHITE
 	_vein.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -208,7 +220,7 @@ func _crack(at: Vector2, ang: float, d: float, left: float, w: float, depth: int
 		# (down and out: never back up toward the stone)
 		ang = clampf(ang, 0.12, PI - 0.12)
 		var to := here + Vector2.from_angle(ang) * st
-		if to.x < 4.0 or to.x > info.size.x - 4.0 or to.y > info.size.y - 4.0: return
+		if to.x < 4.0 or to.x > info.size.x - 4.0 or to.y > info.size.y - 4.0 or _segs.size() >= 48: return
 		_segs.append({a = here, b = to, d0 = d, d1 = d + st, w = w, t0 = -100.0})
 		d += st
 		left -= st
@@ -599,6 +611,27 @@ func _process(dt: float) -> void:
 	if card.scale.is_equal_approx(Vector2.ONE):
 		card.pivot_offset = Vector2(card.size.x * 0.5, card.size.y)
 		card.rotation = _trem
+	# the cracks, to their shader
+	var sa: Array[Vector4] = []
+	var sb: Array[Vector4] = []
+	var front := (_t - _crack_t) * SPEED
+	for sg: Dictionary in _segs:
+		sa.append(Vector4((sg.a as Vector2).x, (sg.a as Vector2).y, (sg.b as Vector2).x, (sg.b as Vector2).y))
+		sb.append(Vector4(clampf((front - float(sg.d0)) / (float(sg.d1) - float(sg.d0)), 0.0, 1.0), float(sg.w) * 1.9, _hot_since(sg), 0.0))
+	while sa.size() < 48:
+		sa.append(Vector4.ZERO)
+		sb.append(Vector4.ZERO)
+	for cr in _crk:
+		cr.visible = not _segs.is_empty()
+		cr.position = Vector2.ZERO
+		cr.size = info.size
+		var cm := cr.material as ShaderMaterial
+		cm.set_shader_parameter("area", info.size)
+		cm.set_shader_parameter("n", _segs.size())
+		cm.set_shader_parameter("sa", sa)
+		cm.set_shader_parameter("sb", sb)
+		cm.set_shader_parameter("now", _t)
+		cm.set_shader_parameter("cool_k", COOL)
 	_in.queue_redraw()
 	_brand.queue_redraw()
 	_glow.queue_redraw()
@@ -611,15 +644,8 @@ func _reached(sg: Dictionary) -> Vector2:
 	if front <= float(sg.d0): return Vector2.INF
 	return (sg.a as Vector2).lerp(sg.b, clampf((front - float(sg.d0)) / (float(sg.d1) - float(sg.d0)), 0.0, 1.0))
 
-## the cracks' crust: dark in the slate, staying after the heat has gone, closing at the last
 func _draw_crust() -> void:
-	for sg: Dictionary in _segs:
-		var to := _reached(sg)
-		if to == Vector2.INF: continue
-		var a := 0.85 * (1.0 - smoothstep(12.0, 18.0, _hot_since(sg)))
-		if a <= 0.0: continue
-		_in.draw_line(sg.a, to, Color(0.015, 0.01, 0.008, a * 0.45), float(sg.w) + 4.0, true)
-		_in.draw_line(sg.a, to, Color(0.0, 0.0, 0.0, a), float(sg.w) + 1.2, true)
+	pass
 
 ## the cracks' heat — white-yellow, orange, a dull red, out — and a step's ring of heat running out over the slate
 func _draw_heat() -> void:
@@ -629,16 +655,6 @@ func _draw_heat() -> void:
 		var a := (1.0 - u) * (1.0 - u) * 0.55 * float(rg.k)
 		_brand.draw_arc(_origin, r, 0.0, PI, 40, Color(1.0, 0.3, 0.05, a * 0.45), 16.0, true)
 		_brand.draw_arc(_origin, r, 0.0, PI, 40, Color(1.0, 0.55, 0.18, a), 3.0, true)
-	for sg: Dictionary in _segs:
-		var to := _reached(sg)
-		if to == Vector2.INF: continue
-		var heat := exp(-_hot_since(sg) * COOL)
-		if heat < 0.02: continue
-		var col := Color(0.7, 0.06, 0.01).lerp(Color(1.0, 0.3, 0.05), smoothstep(0.1, 0.4, heat)).lerp(Color(1.0, 0.85, 0.5), smoothstep(0.82, 1.0, heat))
-		var w := float(sg.w)
-		_brand.draw_line(sg.a, to, Color(1.0, 0.25, 0.04, 0.16 * heat), w * 4.0 + 3.0, true)
-		_brand.draw_line(sg.a, to, Color(col.r, col.g, col.b, 0.9 * heat), w, true)
-		_brand.draw_circle(to, w * 0.5, Color(col.r, col.g, col.b, 0.9 * heat))
 	# where it broke out: a glow under the stone while it is hot
 	if not _segs.is_empty():
 		var h0 := exp(-(_t - _crack_t) * 0.5)
