@@ -38,7 +38,8 @@ const POOL := {
 ## the beasts whose ghost is part of a legend of their own (26.11; the wolf first: its ghost under the full moon)
 ## (2.12: and the fox — a kitsune is the fox's spirit: its fires gather into its head)
 ## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
-const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom"}
+## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
+const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder"}
 const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
@@ -60,7 +61,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 		"breath": _breath(root, sk, r, cr)
 		"blossom": _blossom(root, sk, r, bones, surf)
 		"starhorn": _starhorn(sk)
-		"thunder": _thunder(root, sk, r)
+		"thunder": _thunder(root, sk, r, bones, surf)
 		"phoenix": _phoenix(root, sk, r, cr, bone_m)
 		"raveneye": _raveneye(root, sk, r, cr, surf)
 		"lavaborn": _lavaborn(root, sk, r, cr, bone_m)
@@ -597,7 +598,7 @@ static func _starhorn(sk: Dictionary) -> void:
 		if tips.size(): (sk.marks as Array).append(["fx", tips[0], Vector3.UP])
 
 ## thunder horns: every few seconds lightning leaps from one horn's tip to the other's, the tips glowing hot before
-static func _thunder(root: Node3D, sk: Dictionary, r: Rng32) -> void:
+static func _thunder(root: Node3D, sk: Dictionary, r: Rng32, bones: Array = [], surf: SpecSurf = null) -> void:
 	var tips := _horn_tips(sk)
 	if tips.size() < 2: return
 	root.set_meta("dim", true)
@@ -616,13 +617,31 @@ static func _thunder(root: Node3D, sk: Dictionary, r: Rng32) -> void:
 		_quad(arc, a.distance_to(z) * 0.18, g, p)
 		arc.tip_glow.append(g)
 	(sk.marks as Array).append(["fx", a.lerp(z, 0.5), Vector3.BACK])
+	# (2.12) the bull's and the musk ox's own head, seen by the lightning: its eyes kindle as the horns charge, the
+	# whole head flashes up with a strike and is gone in a second, an afterimage; it stands a couple of seconds when
+	# the strike leaps out to the card (CardBull)
+	if not bones.is_empty() and GHOST_IN.get(String(sk.get("beast", "")), "") == "thunder":
+		arc.ghost = _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(0.45, 0.62, 1.0), 1.15, 0.8)
+		if arc.ghost: arc.ghost.snap = true
 
 class HornArc extends SpecBolt:
+	## a strike that leaps out to the card: the bull butts it (CardBull)
+	signal butted
 	var pa := Vector3.ZERO
 	var pz := Vector3.ZERO
 	var tip_glow := []
+	var ghost: Ghost
+	var head := 0.0           # how much of the head is seen now
+	var head_hold := 0.0
+	## (CardBull, a tap: teased — its eyes and a glimpse of the head)
+	func tease() -> void:
+		head = maxf(head, 0.6)
+		head_hold = maxf(head_hold, 0.15)
 	func _strike() -> void:
 		_t = 0.0
+		head = 1.0
+		head_hold = 2.0 if _force_out else 0.12
+		if _force_out: butted.emit()
 		_next = 1.6 + rng.randf() * 2.4
 		var segs := []
 		var halo := []
@@ -650,6 +669,12 @@ class HornArc extends SpecBolt:
 		var k := _t / maxf(0.001, _next)
 		var build := smoothstep(0.55, 1.0, k) * 1.6 + (1.0 - smoothstep(0.0, 0.25, _t)) * 2.0
 		for g: ShaderMaterial in tip_glow: g.set_shader_parameter("power", build)
+		if ghost:
+			if head_hold > 0.0: head_hold -= dt
+			else: head = move_toward(head, 0.0, dt * 1.3)
+			# (it flickers with the lightning's own light while it is there)
+			ghost.level = head * (0.8 + 0.2 * clampf(flash, 0.0, 1.0))
+			ghost.eye_k = maxf(head, maxf(smoothstep(0.55, 1.0, k), rush) * 0.9)
 
 # ---------------------------------------------------------------- birds
 
@@ -1005,6 +1030,8 @@ class Ghost extends Node:
 	var t := 0.0
 	var led := false      # shown by another legend (level), not by its own clock
 	var level := 0.0
+	var snap := false     # led, and at once: no easing in and out (the bull's, seen by flashes)
+	var eye_k := -1.0     # led: its eyes on their own (>= 0), not with the head
 	var _shown := 0.0
 	func _process(dt: float) -> void:
 		t += dt
@@ -1014,8 +1041,9 @@ class Ghost extends Node:
 		if led:
 			# (it forms quicker than it goes)
 			_shown = move_toward(_shown, level, dt * (1.1 if level > _shown else 0.55))
+			if snap: _shown = level
 			s = _shown
 		var breath := 1.0 + 0.08 * sin(t * 2.2) * s
 		mat.set_shader_parameter("show", s * breath)
 		light.light_energy = s * 1.4
-		for em: ShaderMaterial in eyes: em.set_shader_parameter("power", (smoothstep(0.6, 1.0, _shown) if led else smoothstep(1.2, 2.2, ph) * (1.0 - smoothstep(5.0, 6.0, ph))) * 2.4)
+		for em: ShaderMaterial in eyes: em.set_shader_parameter("power", ((eye_k if eye_k >= 0.0 else smoothstep(0.6, 1.0, _shown)) if led else smoothstep(1.2, 2.2, ph) * (1.0 - smoothstep(5.0, 6.0, ph))) * 2.4)

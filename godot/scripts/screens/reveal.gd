@@ -439,6 +439,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# the deer's blossoming horns: the year goes round the card with them — a vine flowers along the frame, its
 	# petals fall and lie on the panel, a tap is a gust (CardDeer)
 	view.built.connect(func(p: Node3D) -> void: CardDeer.attach(card, view, info, kin_fx, p))
+	# the bull's and the musk ox's thunder horns: the strike that leaps to the card is its butt — the card is knocked;
+	# a tap teases it, the third and it charges (CardBull, over CardBolt)
+	view.built.connect(func(p: Node3D) -> void: CardBull.attach(card, view, info, kin_fx, p))
 	# and the dragon fire: the card is the shell's outer whorl, its chambers lit by the stone's own wave (CardDragon)
 	view.built.connect(func(p: Node3D) -> void: CardDragon.attach(card, view, info, gene, s, p))
 	# the chameleon on its twig in the window's corner (CardChameleon); on a skull, its skeleton
@@ -547,7 +550,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# (an alexandrite's tap is its lamp, SpecView._lamp: its callouts open from the chips only; one already open closes)
 		view.tapped.connect(func() -> void:
 			if co.open: co.hide_all()
-			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false))): co.show_all())
+			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false))): co.show_all())
 		for it: Dictionary in list:
 			var id: String = it.id
 			if not chips.has(id): continue

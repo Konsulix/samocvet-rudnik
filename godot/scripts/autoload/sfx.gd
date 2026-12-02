@@ -109,6 +109,9 @@ const SAMPLES := {
 	# (the Proval's gust, pitched up, was «a strange sound»: a soft breath and a rustle of pages now)
 	deer_gust = {f = ["breath_02", "bookFlip1"], all = true, db = -11.0, pitch = 0.75},
 	deer_bloom = {f = ["magical_1", "magical_6"], db = -17.0, pitch = 0.8},
+	# (2.12) the bull and the musk ox (CardBull): teased, it snorts (Copper Mountain's pony, lower); its butt on the card
+	bull_snort = {f = ["amb/copper/snort_0", "amb/copper/snort_1"], db = -7.0, pitch = 0.62},
+	bull_butt = {f = ["impactPunch_heavy_000", "impactPunch_heavy_001"], db = -5.0, pitch = 0.7},
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
 	# (2.12) the surge of the dragon fire (CardDragon): a bowl note and a glitter of chimes over it, soft
