@@ -147,7 +147,7 @@ func _vine(way: Array, thin := false) -> void:
 	# its flowers: one every so often, the first a little way along; each opens when the vine has reached it
 	var step := 13.0 if thin else rng.randf_range(24.0, 34.0)
 	var at := step * (0.9 if thin else 0.6)
-	while at < run - 2.0:
+	while at < run - (2.0 if thin else 26.0):
 		var i := clampi(int(at / 5.0), 0, pts.size() - 2)
 		var dir := (pts[i + 1] - pts[i]).normalized()
 		var big := rng.randf() < 0.3 and not thin
@@ -187,12 +187,13 @@ func _build() -> void:
 	_flowers.clear()
 	var w := size.x
 	var top := _here(info).position.y
+	# (the ends that meet run past one another, each on its own side of the brass: no gap between them)
 	# up each side of the stone's window and along its top, the left one further
-	_vine(_round(Vector2(MID, top - 4.0), Vector2(MID, MID), Vector2(w * 0.6, MID)))
-	_vine(_round(Vector2(w - MID, top - 4.0), Vector2(w - MID, MID), Vector2(w * 0.68, MID)))
+	_vine(_round(Vector2(MID, top - 4.0), Vector2(MID, MID), Vector2(w * 0.66, MID)))
+	_vine(_round(Vector2(w - MID, top - 4.0), Vector2(w - MID, MID), Vector2(w * 0.58, MID)))
 	# along the band over the panel, from either side
-	_vine([Vector2(MID, top + 1.0), Vector2(w * 0.4, top + 1.0)])
-	_vine([Vector2(w - MID, top + 1.0), Vector2(w * 0.58, top + 1.0)])
+	_vine([Vector2(MID, top + 0.2), Vector2(w * 0.54, top + 0.2)])
+	_vine([Vector2(w - MID, top + 1.8), Vector2(w * 0.44, top + 1.8)])
 	# and little ones: up from a corner of a badge or two, and of each button
 	var chips: Array = info.find_children("*", "Label", true, false).filter(func(n: Node) -> bool: return n.has_meta("chip") and (n as Control).is_visible_in_tree())
 	chips.shuffle()
@@ -421,14 +422,24 @@ func _draw() -> void:
 		var k := grown if not bool(v.thin) else clampf(grown * 2.0 - 0.9, 0.0, 1.0)
 		var n := int((pts.size() - 1) * k)
 		if n < 1: continue
-		var part := pts.slice(0, n + 1)
-		draw_polyline(part, Color(0.05, 0.08, 0.03, 0.5), 3.0 if not bool(v.thin) else 2.2, true)
-		draw_polyline(part, stem, 1.7 if not bool(v.thin) else 1.2, true)
+		# (its tip goes in under the brass: it thins and fades over its last stretch — it broke off short before)
+		var tail := mini(8, n - 1) if not bool(v.thin) else 0
+		var part := pts.slice(0, n + 1 - tail)
+		var wd := 1.7 if not bool(v.thin) else 1.2
+		if part.size() >= 2:
+			draw_polyline(part, Color(0.05, 0.08, 0.03, 0.5), wd + 1.3, true)
+			draw_polyline(part, stem, wd, true)
+		for i in tail:
+			var f := 1.0 - float(i + 1) / (tail + 1)
+			var a := pts[n - tail + i]
+			var b := pts[n - tail + i + 1]
+			draw_line(a, b, Color(0.05, 0.08, 0.03, 0.5 * f), (wd + 1.3) * (0.4 + 0.6 * f), true)
+			draw_line(a, b, Color(stem.r, stem.g, stem.b, f), wd * (0.35 + 0.65 * f), true)
 		# leaves, a pair every so often, the younger ones smaller
 		var every := 4 if not bool(v.thin) else 2
 		for i in range(1, n, every):
 			var dir := (pts[i + 1] - pts[i]).normalized() if i + 1 < pts.size() else Vector2.RIGHT
-			var young := clampf(float(n - i) / 5.0, 0.0, 1.0) * (1.0 - 0.5 * turn * fposmod(float(i) * 0.37, 1.0))
+			var young := clampf(float(n - i - tail * 0.6) / 5.0, 0.0, 1.0) * (1.0 - 0.5 * turn * fposmod(float(i) * 0.37, 1.0))
 			var sd := 1.0 if (i / every) % 2 == 0 else -1.0
 			var at := pts[i] + dir.orthogonal() * sd * 2.6
 			var ang := dir.angle() + sd * 0.9 + sin(_t * 1.3 + i) * 0.08
