@@ -8,7 +8,9 @@ extends Control
 ##   its slate under the words, and thins as it draws breath (it poured without a pause at first — the breath was lost); embers drift up over the whole card; the brass of the frame glows like
 ##   iron in a forge, brighter as it draws breath;
 ## - the steed comes — at a tap on the stone, and by itself every so often: hooves from far off, nearer, the card
-##   shaken in their time, and each hoof burns a shoe's print into the panel — white-hot, cooling to red, to a scorch;
+##   shaken in their time, and each hoof burns a shoe's print into the panel — a flash and sparks thrown back as it
+##   lands, the words by it jolted; white-hot, cooling through orange to a dull red, its nail holes the last to go
+##   out; then a sooty scorch, a crumb or two of ember smouldering at its edge;
 ##   its head gathers out of fire and smoke, is thrown up, it screams; it blows fire, and a sheet of flame and sparks
 ##   sweeps the panel — the figures and badges lean away from it, glow hot and cool; then it is smoke again and its
 ##   hooves go away (the callouts open from the badges, as the other beasts': Reveal).
@@ -27,7 +29,8 @@ var _glow: Control            # the heat on the brass, the flame, the embers: ad
 var _puffs := []              # {p, v, r, grow, age, life}
 var _flames := []             # {p, v, r, age, life}
 var _sparks := []             # {p, v, age, life, rise}
-var _prints := []             # {p, ang, age}
+var _prints := []             # {p, ang, age, seed}
+var _jolts := []              # [Control, age, k]: words a hoof landed by
 var _t := 0.0
 var _next := FIRST
 var _spawn := 0.0
@@ -101,6 +104,20 @@ func _rest() -> void:
 		if is_instance_valid(l[0]):
 			(l[0] as Control).rotation = 0.0
 			(l[0] as Control).self_modulate = l[3]
+
+## a hoof lands: sparks thrown back and aside from under it, and the words near it jolted
+func _strike(pr: Dictionary) -> void:
+	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
+	var back := Vector2.from_angle(float(pr.ang) + PI)
+	for i in 12:
+		var d := back.rotated(rng.randf_range(-1.1, 1.1))
+		_sparks.append({p = off + (pr.p as Vector2) + d * 6.0, v = d * rng.randf_range(70.0, 230.0) + Vector2(0, -rng.randf_range(10.0, 70.0)), age = 0.0, life = rng.randf_range(0.35, 0.9), rise = 160.0})
+	if _gust >= 0.0: return
+	for n in info.find_children("*", "Label", true, false):
+		var l := n as Label
+		if not l.is_visible_in_tree() or l.size.x < 4.0: continue
+		var c := info.get_global_transform().affine_inverse() * l.get_global_rect().get_center()
+		if c.distance_to(pr.p) < 60.0: _jolts.append([l, 0.0, (1.0 if c.x > (pr.p as Vector2).x else -1.0) * rng.randf_range(0.6, 1.0)])
 
 ## a tap on the stone: the steed is called
 func _call() -> void:
@@ -213,13 +230,30 @@ func _process(dt: float) -> void:
 			_hoof_i += 1
 			Sfx.play("steed_hoof" if steed.gallop > 0.5 else "steed_hoof_far")
 			_trem_v += (1.0 if _hoof_i % 2 == 0 else -1.0) * 0.3 * steed.gallop
-			if steed.gallop > 0.4:
+			if steed.gallop > 0.22:
 				Sfx.buzz(int(12 + 22 * steed.gallop))
-				_walk += rng.randf_range(0.11, 0.17)
-				if _walk < 1.05:
-					var f := _walk if _walk_dir > 0.0 else 1.0 - _walk
-					var side := 1.0 if _hoof_i % 2 == 0 else -1.0
-					_prints.append({p = Vector2(info.size.x * f, info.size.y * (0.5 + 0.13 * side) + rng.randf_range(-5.0, 5.0)), ang = (0.0 if _walk_dir > 0.0 else PI) + rng.randf_range(-0.25, 0.25), age = 0.0})
+				# a gallop's stride, as its prints lie: a hind hoof, then the other hind and a fore together (a pair, one
+				# a little ahead of the other, either side of its line), then the leading fore — and a long reach to the
+				# next stride (they lay in one even row, a side at a time: a walk's)
+				var beat := (_hoof_i - 1) % 3
+				var marks := [[[0.0, -1.0]], [[0.045, 1.0], [0.075, -0.45]], [[0.13, 0.7]]][beat] as Array
+				for mk: Array in marks:
+					var w := _walk + float(mk[0])
+					if w > 1.04: continue
+					var f := w if _walk_dir > 0.0 else 1.0 - w
+					_prints.append({p = Vector2(info.size.x * f, info.size.y * (0.5 + 0.12 * float(mk[1])) + rng.randf_range(-3.0, 3.0)), ang = (0.0 if _walk_dir > 0.0 else PI) + rng.randf_range(-0.2, 0.2), age = 0.0, seed = rng.randi() % 10000})
+					_strike(_prints[_prints.size() - 1])
+				if beat == 2: _walk += rng.randf_range(0.27, 0.32)
+	for j: Array in _jolts:
+		j[1] = float(j[1]) + dt
+		if is_instance_valid(j[0]) and _gust < 0.0:
+			var c: Control = j[0]
+			c.pivot_offset = c.size * 0.5
+			c.rotation = sin(float(j[1]) * 34.0) * exp(-float(j[1]) * 9.0) * 0.09 * float(j[2])
+	_jolts = _jolts.filter(func(j: Array) -> bool:
+		if float(j[1]) < 0.6: return true
+		if is_instance_valid(j[0]) and _gust < 0.0: (j[0] as Control).rotation = 0.0
+		return false)
 	var steps := maxi(1, int(ceil(dt / 0.008)))
 	for i in steps:
 		var h := dt / steps
@@ -261,10 +295,30 @@ func _process(dt: float) -> void:
 	_glow.queue_redraw()
 
 ## a horse's shoe: an arc open behind, its two heels
-func _shoe(ci: Control, at: Vector2, ang: float, col: Color, w: float) -> void:
-	# (its toe the way it runs, `ang`; open behind — a first one lay a quarter turn off, open to the side)
-	ci.draw_set_transform(at, ang, Vector2(1.15, 1.0))
-	ci.draw_arc(Vector2.ZERO, 9.0, -PI * 0.76, PI * 0.76, 18, col, w, true)
+## a point of the shoe: `u` -1..1 round it from one heel over the toe to the other; its toe the way it runs (+x), longer
+## than it is wide, the branches drawing in toward the heels
+func _shoe_pt(u: float) -> Vector2:
+	var th := u * PI * 0.8
+	var pinch := 1.0 - 0.2 * pow(absf(u), 3.0)
+	return Vector2(cos(th) * 12.0 + 1.5, sin(th) * 8.6 * pinch)
+
+## a horse's shoe (its toe the way it runs, `ang`; open behind): an iron bar bent round, widest at the toe and thinning
+## to the heels; `nails`: its eight nail holes instead, four a side (a first one was an arc of a circle of one width
+## — «a letter C»)
+func _shoe(ci: Control, at: Vector2, ang: float, col: Color, w: float, nails := false) -> void:
+	ci.draw_set_transform(at, ang, Vector2.ONE)
+	if nails:
+		for sd: float in [-1.0, 1.0]:
+			for k in 4:
+				ci.draw_circle(_shoe_pt(sd * (0.2 + k * 0.19)), w, col)
+	else:
+		const N := 26
+		for k in N:
+			var u0 := -1.0 + 2.0 * k / N
+			var u1 := -1.0 + 2.0 * (k + 1) / N
+			var um := (u0 + u1) * 0.5
+			ci.draw_line(_shoe_pt(u0), _shoe_pt(u1), col, w * (1.0 - 0.6 * um * um), true)
+			ci.draw_circle(_shoe_pt(u1), w * (1.0 - 0.6 * u1 * u1) * 0.5, col)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## the smoke in the panel, black and thick, and under it the scorches the hooves left
@@ -272,7 +326,17 @@ func _draw_smoke() -> void:
 	for pr: Dictionary in _prints:
 		var age := float(pr.age)
 		var a := smoothstep(0.3, 1.5, age) * (1.0 - smoothstep(9.0, 14.0, age)) * 0.6
-		if a > 0.0: _shoe(_in, pr.p, float(pr.ang), Color(0.02, 0.01, 0.01, a), 5.0)
+		if a <= 0.0: continue
+		# the scorch: soot round it, uneven (a few soft blots of its own), the burnt bar, the nail holes burnt deepest
+		var sr := RandomNumberGenerator.new()
+		sr.seed = int(pr.seed)
+		var soot := FxLayer.puff()
+		for k in 6:
+			var q := (pr.p as Vector2) + (_shoe_pt(sr.randf_range(-1.0, 1.0)) + Vector2(sr.randf_range(-4.0, 4.0), sr.randf_range(-4.0, 4.0))).rotated(float(pr.ang))
+			var r := sr.randf_range(7.0, 13.0)
+			_in.draw_texture_rect(soot, Rect2(q - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.02, 0.015, 0.01, a * 0.55))
+		_shoe(_in, pr.p, float(pr.ang), Color(0.02, 0.01, 0.01, a), 4.6)
+		_shoe(_in, pr.p, float(pr.ang), Color(0.0, 0.0, 0.0, a * 1.3), 1.3, true)
 	var tex := FxLayer.puff()
 	for q: Dictionary in _puffs:
 		var f := float(q.age) / float(q.life)
@@ -286,11 +350,27 @@ func _draw_smoke() -> void:
 func _draw_brand() -> void:
 	for pr: Dictionary in _prints:
 		var age := float(pr.age)
-		if age > 4.5: continue
+		if age > 8.0: continue
+		# the hoof lands: a flash
+		if age < 0.16:
+			var fr := 26.0 * (0.5 + age / 0.16)
+			_brand.draw_texture_rect(FxLayer.puff(), Rect2((pr.p as Vector2) - Vector2(fr, fr), Vector2(fr, fr) * 2.0), false, Color(1.0, 0.8, 0.45, 0.8 * (1.0 - age / 0.16)))
+		# white-yellow, orange, a dull red; the nail holes are the last to go out
 		var heat := exp(-age * 0.9)
-		var col := Color(1.0, 0.25, 0.04).lerp(Color(1.0, 0.75, 0.3), smoothstep(0.5, 1.0, heat))
-		_shoe(_brand, pr.p, float(pr.ang), Color(col.r, col.g, col.b, 0.35 * heat), 9.0)
-		_shoe(_brand, pr.p, float(pr.ang), Color(col.r, col.g, col.b, heat), 3.4)
+		var col := Color(0.7, 0.06, 0.01).lerp(Color(1.0, 0.3, 0.05), smoothstep(0.12, 0.45, heat)).lerp(Color(1.0, 0.88, 0.55), smoothstep(0.55, 1.0, heat))
+		if age < 4.5:
+			_shoe(_brand, pr.p, float(pr.ang), Color(col.r, col.g, col.b, 0.3 * heat), 8.5)
+			_shoe(_brand, pr.p, float(pr.ang), Color(col.r, col.g, col.b, heat), 3.2)
+		var nh := exp(-age * 0.45)
+		_shoe(_brand, pr.p, float(pr.ang), Color(1.0, 0.45, 0.1, nh * 0.9), 1.2, true)
+		# a crumb or two of ember at its edge, smouldering on a while
+		var sr := RandomNumberGenerator.new()
+		sr.seed = int(pr.seed) + 7
+		for k in 3:
+			var q := (pr.p as Vector2) + (_shoe_pt(sr.randf_range(-1.0, 1.0)) * sr.randf_range(1.1, 1.5)).rotated(float(pr.ang))
+			var ph := sr.randf() * TAU
+			var live := (1.0 - smoothstep(4.0, 8.0, age)) * (0.55 + 0.45 * sin(_t * 5.0 + ph))
+			if age > 0.2: _brand.draw_circle(q, 1.3, Color(1.0, 0.4, 0.08, 0.8 * live))
 
 ## the heat: the brass of the frame and the band glowing like iron, blazing as it blows; the flame; the embers
 func _draw_glow() -> void:
