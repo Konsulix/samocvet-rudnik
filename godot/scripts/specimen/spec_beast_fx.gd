@@ -1347,7 +1347,7 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		amber_m.set_shader_parameter("sag_ext", ext)
 		amber_m.set_shader_parameter("pool_c", Vector3(c.x, c.y - hs.y * 0.92, c.z))
 		amber_m.set_shader_parameter("pool_e", Vector3(hs.x * 0.8, ext.y * 5.0, hs.z * 0.8))
-		amber_m.set_shader_parameter("sag_th", maxf(hs.x, hs.z) * 1.5)
+		amber_m.set_shader_parameter("sag_th", maxf(hs.x, hs.z) * 0.9)
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(1.0, 0.62, 0.22)
 		lamp.light_energy = 0.0
@@ -1401,6 +1401,7 @@ class Thaw extends Node3D:
 	var at := -1.0
 	var melt := 0.0
 	var sag := 0.0
+	var run_w := 1.0
 	var flash := 0.0
 	func wake() -> bool:
 		if at >= 0.0: return false
@@ -1432,6 +1433,10 @@ class Thaw extends Node3D:
 			amber.set_shader_parameter("base_k", base_k + 0.3 * melt * (1.0 - 0.85 * sag) + 0.3 * flash)
 			amber.set_shader_parameter("flow_k", flow_k * (1.0 + 1.5 * melt))
 			amber.set_shader_parameter("sag", sag)
+			# (run off, the last drops fall and there is none; coming back, they climb)
+			run_w = move_toward(run_w, 0.0 if sag >= 1.0 and down else 1.0, dt / (1.1 if sag >= 1.0 and down else 0.3))
+			amber.set_shader_parameter("sag_w", run_w)
+			amber.set_shader_parameter("sag_run", 1.0 if down or at < 0.0 else -1.0)
 			if sag > 0.0 and is_instance_valid(drop): amber.set_shader_parameter("sag_down", drop.global_basis.orthonormalized().inverse() * Vector3.DOWN)
 		if lamp: lamp.light_energy = 1.1 * melt * (1.0 - 0.6 * sag) + 0.8 * flash
 		# (loose, the insects fly wider and faster)

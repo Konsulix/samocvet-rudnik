@@ -175,27 +175,24 @@ func _shook(k: int) -> void:
 	Sfx.buzz(60 if k == 0 else 35)
 	var from := _stone_pt()
 	var ioff := get_global_transform().affine_inverse() * info.get_global_rect().position
-	# (the insects the resin took down with it: one in a gob, two of them at most — amber with its catch in it)
-	var who: Array = (thaw.drift.crawlers() if thaw.drift else []) if k == 0 else []
-	who = who.slice(0, 2)
-	for i in (7 if k == 0 else 4):
+	# (7.12, «выглядит странно»: eleven ragged blots all over the card and its words were stickers on it) three or
+	# four big round drops, on the glass before the stone and the frame round it only — none on the panel; each
+	# slides slowly down the glass, a wet track behind it
+	var who: Array = []
+	var vr := Rect2(get_global_transform().affine_inverse() * view.get_global_rect().position, view.size)
+	for i in (3 if k == 0 else 1):
 		if _gobs.size() >= GOBS: break
-		# where it lands: thrown out all round — more of them down over the panel, where there is something to stick to
-		var to := Vector2.ZERO
-		if rng.randf() < 0.55:
-			to = ioff + Vector2(rng.randf_range(16.0, info.size.x - 16.0), rng.randf_range(10.0, info.size.y - 14.0))
-		else:
-			var a := rng.randf() * TAU
-			to = from + Vector2(cos(a), sin(a) * 0.9) * rng.randf_range(70.0, 190.0)
-			to = to.clamp(Vector2(6.0, 8.0), size - Vector2(6.0, 8.0))
-		if _gobs.any(func(g: Dictionary) -> bool: return (g.to as Vector2).distance_to(to) < 52.0): continue
+		var a := rng.randf_range(-PI * 0.95, -PI * 0.05) if rng.randf() < 0.7 else rng.randf() * TAU
+		var to := from + Vector2(cos(a) * 1.15, sin(a)) * rng.randf_range(95.0, 170.0)
+		to = to.clamp(vr.position + Vector2(4.0, 62.0), Vector2(vr.end.x - 4.0, ioff.y - 46.0))
+		if _gobs.any(func(g: Dictionary) -> bool: return (g.to as Vector2).distance_to(to) < 70.0): continue
 		var bug: Node3D = null
 		if not who.is_empty():
 			bug = Node3D.new()
 			_vp.add_child(bug)
 			SpecFlower._insect(bug, Rng32.new(rng.randi()), {bug = String(who.pop_back())})
 			bug.visible = false
-		_gobs.append({bug = bug, turn = rng.randf() * TAU, p = from, to = to, from = from, r = rng.randf_range(24.0, 29.0) if bug else rng.randf_range(12.0, 27.0) * (1.0 if rng.randf() < 0.7 else 0.6), seed = rng.randf() * 30.0, st = 0, t = -rng.randf_range(0.0, 0.14),
+		_gobs.append({bug = bug, turn = rng.randf() * TAU, p = from, to = to, from = from, r = rng.randf_range(17.0, 27.0), floor_y = ioff.y - 30.0, slide = rng.randf_range(5.0, 11.0), seed = rng.randf() * 30.0, st = 0, t = -rng.randf_range(0.0, 0.14),
 			drip = 0.0, drip_to = rng.randf_range(16.0, 70.0) * (1.0 if rng.randf() < 0.75 else 0.0), wait = 0.0, fly = rng.randf_range(0.2, 0.34)})
 
 ## a tap on a gob takes it off (and is its alone: what lies under it is stuck till then)
@@ -229,8 +226,10 @@ func _gobs_run(dt: float) -> void:
 					g.t = 0.0
 			1:
 				# hung: it creeps down a little, its drip grows
-				g.p = (g.p as Vector2) + Vector2(0.0, 2.2 * dt)
-				g.drip = move_toward(float(g.drip), float(g.drip_to), dt * 9.0)
+				# (down the glass, slower as it thins; it stops short of the panel)
+				if (g.p as Vector2).y < float(g.floor_y):
+					g.p = (g.p as Vector2) + Vector2(0.0, float(g.slide) * dt)
+					g.drip = maxf(float(g.drip) - float(g.slide) * dt, -70.0)
 			2:
 				# the thread out to it, drawing tight
 				g.wait = float(g.wait) - dt
@@ -238,7 +237,7 @@ func _gobs_run(dt: float) -> void:
 					g.t = 0.0
 				else:
 					g.thread = clampf(float(g.t) / 0.3, 0.0, 1.0)
-					g.drip = move_toward(float(g.drip), 0.0, dt * 120.0)
+					g.drip = move_toward(float(g.drip), 0.0, dt * 220.0)
 					if float(g.t) > 0.42:
 						g.st = 3
 						g.t = 0.0

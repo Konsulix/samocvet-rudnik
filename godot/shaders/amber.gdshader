@@ -45,6 +45,8 @@ uniform vec3 sag_ext = vec3(1.0);    // its half size
 uniform vec3 pool_c = vec3(0.0);     // the skull's foot: where the skirt gathers
 uniform vec3 pool_e = vec3(1.0);     // the skirt's half width (x, z), the stream's length (y)
 uniform vec3 sag_down = vec3(0.0, -1.0, 0.0);   // the world's down in the drop's own space: the stream hangs plumb as the stone turns
+uniform float sag_w = 1.0;
+uniform float sag_run = 1.0;
 uniform float sag_th = 0.1;          // how thick the run resin is to look through
 
 varying vec3 v_op;
@@ -61,18 +63,17 @@ void vertex() {
 		float start = (1.0 - h) * 0.5 + lag * 0.2 * h;
 		float k = clamp((sag - start) / 0.3, 0.0, 1.0);
 		k = k * k * (3.0 - 2.0 * k);
-		// where it ends: the skirt (what was the drop's top half), the stream below it (what was its lower half)
-		float down = 1.0 - smoothstep(0.0, 0.62, h);
-		float wide = mix(1.0, 0.06, smoothstep(0.0, 0.3, down));
-		// (thick resin, not honey: slow beads of it crawl down the rope)
-		wide *= 1.0 + 0.55 * smoothstep(0.3, 0.45, down) * pow(0.5 + 0.5 * sin(down * down * 46.0 - TIME * 1.1 + seed), 3.0);
-		float ang = atan(dn.z, dn.x);
-		float rag = 1.0 + 0.16 * sin(ang * 5.0 + seed) + 0.08 * sin(ang * 11.0 + seed * 2.0);
+		// where it ends (7.12: a skirt round the skull's foot and a steady thread under it read as the stem of a
+		// glass): gone under the skull's foot and off it in heavy drops, one after another — each round below,
+		// drawn to a point above — falling (`sag_run` 1) or, as it comes back, climbing (-1); `sag_w`: how much is
+		// still running (0: all of it has gone)
+		float down = 1.0 - h;
+		float dist = down * down * pool_e.y;
+		float u = fract(dist / (pool_e.x * 1.5) - TIME * 1.25 * sag_run + seed);
+		float bead = u < 0.62 ? pow(u / 0.62, 0.6) * sqrt(max(1.0 - u / 0.62, 0.0)) * 1.9 : 0.0;
+		float wide = (0.035 + 0.3 * bead) * sag_w * (1.0 - 0.5 * smoothstep(0.3, 1.0, down));
 		vec2 dir = length(dn.xz) > 1e-4 ? normalize(dn.xz) : vec2(0.0);
-		float rr = length(dn.xz);
-		vec3 pt = pool_c + vec3(dir.x * rr * pool_e.x * wide * rag, (1.0 - rr) * (1.0 - down) * pool_e.x * 0.16, dir.y * rr * pool_e.z * wide * rag) + sag_down * (down * down * pool_e.y);
-		// (a slow wander of the thread)
-		pt.xz += vec2(sin(TIME * 1.3 + pt.y * 2.0), cos(TIME * 1.1 + pt.y * 1.7)) * 0.012 * down * pool_e.x;
+		vec3 pt = pool_c + vec3(dir.x * pool_e.x * wide, 0.0, dir.y * pool_e.z * wide) + sag_down * dist;
 		vec3 was = VERTEX;
 		VERTEX.y = mix(was.y, pt.y, k);
 		VERTEX.xz = mix(was.xz, pt.xz, k * k);

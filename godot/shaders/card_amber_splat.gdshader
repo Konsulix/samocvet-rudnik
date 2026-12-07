@@ -38,7 +38,8 @@ void fragment() {
 		float hh = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
 		float ang = atan(pa.y, pa.x);
 		// (a blot's ragged edge; in flight it is a smooth gob)
-		float wob = 1.0 + (0.2 * sin(ang * 3.0 + a.w) + 0.11 * sin(ang * 7.0 + a.w * 2.3) + 0.07 * sin(ang * 13.0 + a.w * 4.1)) * (1.0 - fly);
+		// (7.12: ragged, they were maple leaves stuck on the card — a drop on glass is round)
+		float wob = 1.0 + (0.07 * sin(ang * 2.0 + a.w) + 0.04 * sin(ang * 3.0 + a.w * 2.3)) * (1.0 - fly);
 		float db = length(pa - ba * hh) - r * mix(wob, 0.28, hh);
 		// its drip: down from it, thinning, a bead at its end
 		float dl = b.z;
@@ -48,12 +49,18 @@ void fragment() {
 			float dd = length(vec2(pa.x - sx, pa.y - hy * dl)) - r * mix(0.4, 0.16, hy);
 			float bead = length(pa - vec2(sx, dl)) - r * 0.27;
 			db = smin(db, min(dd, bead), r * 0.35);
+		} else if (dl < -1.0) {
+			// (below 0: the wet track it leaves above it as it slides down the glass, thinning away)
+			float hy = clamp(pa.y / dl, 0.0, 1.0);
+			float tx = sin(hy * 5.0 + a.w) * r * 0.12 * hy;
+			float dd = length(vec2(pa.x - tx, pa.y - hy * dl)) - r * mix(0.5, 0.05, hy);
+			db = smin(db, dd, r * 0.4);
 		}
 		// droplets thrown round it as it struck
-		for (int k = 0; k < 4; k++) {
+		for (int k = 0; k < 2; k++) {
 			float fk = float(k) + a.w;
 			vec2 o = vec2(cos(fk * 2.4), sin(fk * 2.4)) * r * (1.45 + 0.55 * fract(fk * 0.618));
-			float ds = length(pa - o) - r * (0.12 + 0.12 * fract(fk * 1.37)) * (1.0 - fly);
+			float ds = length(pa - o) - r * (0.07 + 0.08 * fract(fk * 1.37)) * (1.0 - fly);
 			db = min(db, ds + fly * 99.0);
 		}
 		d = smin(d, db, 5.0);
