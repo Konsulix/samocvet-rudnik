@@ -1286,7 +1286,7 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	SpecFlower._smooth(g, -1.0)
 	var amber_m := SpecFlower.amber_mat(f, g)
 	# (between honey and cognac: honey ran yellow, cognac thick ran red as syrup)
-	if melts: amber_m.set_shader_parameter("sigma", Vector3(0.07, 0.5, 2.7))
+	if melts: amber_m.set_shader_parameter("sigma", Vector3(0.06, 0.4, 2.6))
 	# (what is on the skull, and the skull: the bare head moves as one — Thaw)
 	var parts := root.get_children().filter(func(n: Node) -> bool: return n is Node3D)
 	var drop := U.mesh(g, amber_m, root)
@@ -1304,15 +1304,31 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		# (the scans held in amber finds: an insect mostly, now and then a leaf or a sprig in flower)
 		var kind: String = Stones.pick_w(SpecFlower.INSECTS, r)
 		var sd := int(r.next() * 1000)
+		var bug := ""
 		if r.next() < 0.25:
 			var pl: Array = SpecFlower.SPRIGS.flower + SpecFlower.SPRIGS.fern
 			SpecFlower._insect(inner, r, {bug = (pl[mini(int(r.next() * pl.size()), pl.size() - 1)] as Array)[0]})
 		else:
-			SpecFlower._insect(inner, r, {insect = kind, seed = sd})
+			bug = SpecFlower.find_bug(sd, kind)
+			# (a test key, `amber_bugs=moth_luna,wasp_carpenter,beetle_stag`: these models in the drop, in turn)
+			for ar in OS.get_cmdline_user_args():
+				if ar.begins_with("amber_bugs="):
+					var want := ar.get_slice("=", 1).split(",")
+					bug = want[k % want.size()]
+			SpecFlower._insect(inner, r, {bug = bug})
+		# (7.12) one with wings that beat flies when the amber lets it go: its own material, to flap by
+		var wing: ShaderMaterial = null
+		if melts and WINGS.has(bug):
+			var bm := inner.get_child(inner.get_child_count() - 1) as MeshInstance3D
+			wing = U.mat_copy(bm.material_override as ShaderMaterial)
+			wing.set_shader_parameter("flap_hinge", WINGS[bug][0])
+			wing.set_shader_parameter("flap_tail", WINGS[bug][1])
+			bm.material_override = wing
 		inner.scale = Vector3.ONE * (0.2 + r.next() * 0.08) * maxf(ext.x, ext.y)
 		inner.rotation = Vector3(r.next() * TAU, r.next() * TAU, r.next() * TAU)
 		sw.items.append({node = holder, inner = inner, ph = r.next() * TAU, sp = (0.06 + r.next() * 0.06) * (1.0 if r.next() < 0.5 else -1.0),
-			e = Vector3(0.75 + r.next() * 0.2, (r.next() - 0.5) * 0.9, 0.75 + r.next() * 0.2), spin = Vector3(r.next() - 0.5, r.next() - 0.5, r.next() - 0.5) * 0.25})
+			e = Vector3(0.75 + r.next() * 0.2, (r.next() - 0.5) * 0.9, 0.75 + r.next() * 0.2), spin = Vector3(r.next() - 0.5, r.next() - 0.5, r.next() - 0.5) * 0.25,
+			bug = bug, wing = wing, st = 0, q = 0.0, p = Vector3.ZERO, v = Vector3.ZERO, tgt = Vector3.ZERO, hop = 0.0, life = 0.0, fph = r.next() * TAU, sc = inner.scale})
 	(sk.marks as Array).append(["fx", c + Vector3(ext.x * 0.6, ext.y * 0.5, ext.z * 0.7), Vector3(0.5, 0.5, 0.7).normalized()])
 	# (2.12) the triceratops: time stopped in the drop — and now and then it runs again (Thaw; CardAmber calls it)
 	# (7.12, «полная хрень — надо, чтобы янтарь прямо расплавлялся и обнажал череп»: the drop only lightened, a pale
@@ -1322,6 +1338,9 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		th.amber = amber_m
 		th.drop = drop
 		th.drift = sw
+		sw.thaw = th
+		sw.foot = Vector3(c.x, c.y - hs.y * 0.92, c.z)
+		sw.reach = ext.y * 5.0
 		th.c = c
 		for n in parts: th.parts.append([n, (n as Node3D).transform])
 		amber_m.set_shader_parameter("sag_c", c)
@@ -1340,10 +1359,18 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		th.flow_k = float(amber_m.get_shader_parameter("flow_k")) if amber_m.get_shader_parameter("flow_k") != null else 0.6
 		root.add_child(th)
 
+## the models whose wings beat (fungi_model.gdshader `flap`): [the hinge line (x along the body, the wings' height, how far
+## off the middle they start), what stays behind it (flap_tail; 99: nothing)]. Spread scans only: the others' wings
+## lie folded along the body
+const WINGS := {moth_tiger = [Vector3(0.0, 0.03, 0.05), Vector2(99.0, 0.0)], moth_sphinx = [Vector3(-0.1, 0.03, 0.05), Vector2(99.0, 0.0)],
+	moth_morpho = [Vector3(0.0, 0.02, 0.05), Vector2(99.0, 0.0)], moth_luna = [Vector3(0.0, 0.01, 0.05), Vector2(99.0, 0.0)],
+	moth_silk = [Vector3(0.0, 0.04, 0.05), Vector2(99.0, 0.0)], wasp_carpenter = [Vector3(0.0, 0.1, 0.06), Vector2(99.0, 0.0)],
+	dragonfly_demoiselle = [Vector3(-0.165, 0.1, 0.035), Vector2(-0.06, 1.5)]}
+
 ## the amber melting off the skull (the triceratops's amber drop). It stands still: the resin set, the insects all but
 ## still. `wake()`: the resin lightens and runs (`melt` 0..1), and sinks off the bone from the top down (`sag` 0..1,
-## amber.gdshader) — horns and frill first, then the face — running off under the skull in a stream; its insects are
-## loose and fly about. Bare, the skull shivers the last of it off, throws its head up and calls (`called`), looks
+## amber.gdshader) — horns and frill first, then the face — running off under the skull in a stream; its insects come
+## loose as the resin's level passes them (Drifters): the winged fly off, the rest go down with the resin. Bare, the skull shivers the last of it off, throws its head up and calls (`called`), looks
 ## about. Then the resin comes back (`rising`): up the bone from its foot, over the horns, and sets as the drop it
 ## was (`set_again`). `knock()`: a rap on the amber — a flash in it
 class Thaw extends Node3D:
@@ -1401,9 +1428,7 @@ class Thaw extends Node3D:
 			if sag > 0.0 and is_instance_valid(drop): amber.set_shader_parameter("sag_down", drop.global_basis.orthonormalized().inverse() * Vector3.DOWN)
 		if lamp: lamp.light_energy = 1.1 * melt * (1.0 - 0.6 * sag) + 0.8 * flash
 		# (loose, the insects fly wider and faster)
-		if drift:
-			drift.speed = 1.0 + 11.0 * melt
-			drift.wide = 1.0 + 0.45 * sag
+		if drift and is_instance_valid(drop): drift.down = drop.global_basis.orthonormalized().inverse() * Vector3.DOWN
 		# the bare skull: a shiver as the last of the resin leaves it, its head thrown up to call, a slow look about
 		var shiver := 0.0
 		var up := 0.0
@@ -1423,15 +1448,148 @@ class Drifters extends Node3D:
 	var items := []
 	var t := 0.0
 	var speed := 1.0     # (the amber thawed: they fly)
-	var wide := 1.0      # (and melted off: wider)
-	func _process(dt: float) -> void:
-		dt *= speed
-		t += dt
+	# (7.12, «там просто по кругу крутятся модельки насекомых?») a drop that melts (Thaw): each insect is let go as the
+	# resin's level sinks past it. One with wings that beat (WINGS) flies — darts and hovers about the bare skull,
+	# then off out of sight; the rest (and a leaf, a sprig) go down with the resin, to the skull's foot and away down
+	# the stream (CardAmber brings the same ones out onto the panel). As the resin climbs back the fliers come home
+	# and the others ride up with it — to new places — and are held where it takes them
+	var thaw: Thaw
+	var foot := Vector3.ZERO     # the skull's foot, where the stream starts
+	var reach := 1.0             # the stream's length
+	var down := Vector3.DOWN     # the world's down, in the stone's space
+	var eye := Vector3.BACK      # towards the camera, in the stone's space
+	const FREE_K := 2.1          # a flier out of the amber, beside its size in it
+	var rng := RandomNumberGenerator.new()
+	func _ready() -> void:
+		rng.randomize()
+	## the models that went down the stream (not leaves): the card's crawlers
+	func crawlers() -> Array:
+		var out := []
 		for it: Dictionary in items:
-			var a := float(it.ph) + t * float(it.sp)
-			var e: Vector3 = it.e
-			(it.node as Node3D).position = c + Vector3(cos(a) * ext.x * e.x * wide, e.y * ext.y + sin(t * 0.13 + float(it.ph)) * ext.y * 0.1, sin(a) * ext.z * e.z * wide)
-			(it.inner as Node3D).rotation += (it.spin as Vector3) * dt
+			var bug := String(it.get("bug", ""))
+			if it.get("wing") == null and bug != "" and SpecFlower.group_of(bug) != "moth": out.append(bug)
+		return out
+	func _home(it: Dictionary) -> Vector3:
+		var a := float(it.ph) + t * float(it.sp)
+		var e: Vector3 = it.e
+		return c + Vector3(cos(a) * ext.x * e.x, e.y * ext.y + sin(t * 0.13 + float(it.ph)) * ext.y * 0.1, sin(a) * ext.z * e.z)
+	## the resin's level (Thaw.sag) at which this one comes loose: the higher in the drop, the sooner
+	func _lets_go(it: Dictionary) -> float:
+		return 0.3 + 0.45 * (1.0 - clampf((it.e as Vector3).y + 0.5, 0.0, 1.0))
+	func _process(dt: float) -> void:
+		t += dt * speed
+		if thaw == null:
+			for it: Dictionary in items:
+				(it.node as Node3D).position = _home(it)
+				(it.inner as Node3D).rotation += (it.spin as Vector3) * dt * speed
+			return
+		var going := thaw.at >= 0.0 and thaw.at < Thaw.T_BACK
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam: eye = (global_transform.affine_inverse() * cam.global_position - c).normalized()
+		for it: Dictionary in items:
+			var node: Node3D = it.node
+			var inner: Node3D = it.inner
+			var wing: ShaderMaterial = it.wing
+			var st := int(it.st)
+			match st:
+				0:
+					# held in the amber: all but still
+					it.p = _home(it)
+					inner.rotation += (it.spin as Vector3) * dt
+					node.basis = Basis.IDENTITY
+					if going and thaw.sag > _lets_go(it):
+						it.q = 0.0
+						it.life = 0.0
+						it.hop = 0.0
+						it.v = Vector3.ZERO
+						it.from = it.p
+						it.rot0 = inner.quaternion
+						it.st = 1 if wing else 4
+				1, 2, 3:
+					# on the wing: darts and hovers (1), then away (2); home again as the resin comes back (3)
+					it.fph = float(it.fph) + dt * TAU * (13.0 if String(it.bug).begins_with("moth") else 24.0)
+					wing.set_shader_parameter("flap", 0.9)
+					wing.set_shader_parameter("flap_ph", fmod(float(it.fph), TAU * 100.0))
+					it.life = float(it.life) + dt
+					it.hop = float(it.hop) - dt
+					var sp := 3.2
+					if st == 1:
+						if float(it.hop) <= 0.0:
+							# (on the eye's side of the skull, where it is seen)
+							var d := (eye * 0.9 + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.3, 1.0), rng.randf_range(-1.0, 1.0))).normalized()
+							it.tgt = c + d * ext * rng.randf_range(1.1, 1.8)
+							it.hop = rng.randf_range(0.35, 1.0)
+						if float(it.life) > 2.6 + float(it.ph) * 0.4 or not going:
+							var o := Vector3(1.0 if rng.randf() < 0.5 else -1.0, rng.randf_range(0.5, 1.2), rng.randf_range(-0.2, 0.6)).normalized()
+							it.tgt = c + o * ext.length() * 4.5
+							it.st = 2
+					elif st == 2:
+						sp = 5.0
+						if (it.p as Vector3).distance_to(it.tgt) < ext.length() * 0.5:
+							node.visible = false
+							it.st = 5
+					else:
+						it.tgt = _home(it)
+						sp = 4.0
+						if (it.p as Vector3).distance_to(it.tgt) < ext.length() * 0.06 or thaw.sag < _lets_go(it) - 0.12:
+							# (the resin has it: wings still, where it is)
+							wing.set_shader_parameter("flap", 0.0)
+							it.st = 7
+							it.q = 0.0
+							it.from = it.p
+					var want: Vector3 = ((it.tgt as Vector3) - (it.p as Vector3)) * sp
+					var top := ext.length() * (4.0 if st == 2 else 2.4)
+					if want.length() > top: want = want.normalized() * top
+					it.v = (it.v as Vector3).lerp(want, minf(1.0, dt * 5.0))
+					it.p = (it.p as Vector3) + (it.v as Vector3) * dt + Vector3(0, sin(float(it.fph) * 0.5) * 0.004, 0) * ext.y
+					# (its head the way it goes, its back up; its own tumble in the amber let go of)
+					var vv: Vector3 = it.v
+					if vv.length() > 0.02 * ext.length():
+						var fx := vv.normalized()
+						var fz := fx.cross(Vector3.UP)
+						if fz.length() > 0.05:
+							fz = fz.normalized()
+							node.basis = node.basis.slerp(Basis(fx, fz.cross(fx), fz).orthonormalized(), minf(1.0, dt * 8.0))
+					inner.quaternion = inner.quaternion.slerp(Quaternion.IDENTITY, minf(1.0, dt * 6.0))
+					# (out of the amber it is seen bare, and nearer: bigger than it lay in the drop; small again to be held)
+					it.big = move_toward(float(it.get("big", 1.0)), 1.0 if st == 3 and (it.p as Vector3).distance_to(it.tgt) < ext.length() * 0.8 else FREE_K, dt * 1.6)
+					inner.scale = (it.sc as Vector3) * float(it.big)
+				4, 6:
+					# with the resin: down to the skull's foot and away down the stream (4); up it again (6)
+					it.q = clampf(float(it.q) + dt / (2.6 if st == 4 else -2.4), 0.0, 1.0)
+					var q := float(it.q)
+					var a := smoothstep(0.0, 0.55, q)
+					var b := clampf((q - 0.5) / 0.5, 0.0, 1.0)
+					it.p = (it.from as Vector3).lerp(foot, a) + down * (b * b * reach)
+					inner.rotation += (it.spin as Vector3) * dt * 6.0
+					inner.scale = (it.sc as Vector3) * (1.0 - 0.45 * b)
+					if st == 4 and q >= 1.0:
+						node.visible = false
+						it.st = 5
+					elif st == 6 and q <= 0.0:
+						inner.scale = it.sc
+						it.st = 0
+				5:
+					# away: back when the resin starts up — to a new place in the drop
+					if not going:
+						it.ph = rng.randf() * TAU
+						node.visible = true
+						if wing:
+							it.p = c + Vector3(1.0 if rng.randf() < 0.5 else -1.0, rng.randf_range(0.4, 1.0), rng.randf_range(0.0, 0.6)).normalized() * ext.length() * 4.5
+							it.v = Vector3.ZERO
+							it.st = 3
+						else:
+							it.from = _home(it)
+							it.q = 1.0
+							it.st = 6
+				7:
+					# taken by the resin on the wing: it settles the last of the way to its place
+					it.q = minf(1.0, float(it.q) + dt / 1.2)
+					it.p = (it.from as Vector3).lerp(_home(it), smoothstep(0.0, 1.0, float(it.q)))
+					it.big = move_toward(float(it.get("big", 1.0)), 1.0, dt * 1.6)
+					inner.scale = (it.sc as Vector3) * float(it.big)
+					if float(it.q) >= 1.0 and float(it.big) <= 1.0: it.st = 0
+			node.position = it.p
 
 # ---------------------------------------------------------------- every beast
 

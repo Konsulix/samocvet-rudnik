@@ -139,18 +139,18 @@ func _thawed() -> void:
 	# (7.12: every thaw the drop melts off the skull — what runs off it runs out here; `rising` takes it back)
 	_to = FULL
 	if view.is_visible_in_tree(): Sfx.play("amber_thaw")
-	if _bugs.size() < 3:
-		# an insect or two out of the drop, down onto the panel
-		var off := get_global_transform().affine_inverse() * info.get_global_rect().position
-		for i in 1 + rng.randi() % 2:
-			var hold := Node3D.new()
-			_vp.add_child(hold)
-			# (what crawls: no butterfly or dragonfly walking down the panel)
-			var kind: String = Stones.pick_w(SpecFlower.INSECTS.filter(func(g: Array) -> bool: return not String(g[0]) in ["moth", "dragonfly", "wasp"]), Rng32.new(rng.randi()))
-			SpecFlower._insect(hold, Rng32.new(rng.randi()), {insect = kind, seed = rng.randi() % 1000})
-			hold.visible = false
-			_bugs.append({node = hold, p = _lip_pt() + Vector2(rng.randf_range(-16.0, 16.0), 0.0), head = PI * 0.5, st = 0, wait = 0.3 + i * 0.9, ph = rng.randf() * TAU,
-				to = off + Vector2(rng.randf_range(40.0, info.size.x - 40.0), rng.randf_range(18.0, info.size.y * 0.42))})
+	# the insects that went down the stream with it (Drifters.crawlers) come out from under the panel's lip
+	for b: Dictionary in _bugs: (b.node as Node3D).queue_free()
+	_bugs.clear()
+	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
+	var who: Array = thaw.drift.crawlers() if thaw.drift else []
+	for i in mini(who.size(), 3):
+		var hold := Node3D.new()
+		_vp.add_child(hold)
+		SpecFlower._insect(hold, Rng32.new(rng.randi()), {bug = String(who[i])})
+		hold.visible = false
+		_bugs.append({node = hold, p = _lip_pt() + Vector2(rng.randf_range(-16.0, 16.0), 0.0), head = PI * 0.5, st = 0, wait = 0.6 + i * 1.1, ph = rng.randf() * TAU,
+			to = off + Vector2(rng.randf_range(40.0, info.size.x - 40.0), rng.randf_range(18.0, info.size.y * 0.42))})
 
 ## where the resin comes down onto the panel: under the drop, just above the panel's lip (out of sight there)
 func _lip_pt() -> Vector2:
