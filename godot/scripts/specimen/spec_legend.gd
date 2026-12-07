@@ -125,12 +125,17 @@ static func _anim(root: Node3D, n: Node3D, ax: String, v: float) -> void:
 	a.append([n, ax, v])
 	root.set_meta("anim", a)
 
+## what the heart is sized by: the crystal's width — but a thin plate (selenite's slabs, a blade) has next to none
+## one way, and its heart was a speck nobody saw (7.12): never less than three tenths of the crystal's diagonal
+static func heart_span(bb: AABB) -> float:
+	return maxf(minf(bb.size.x, bb.size.z), bb.size.length() * 0.3)
+
 ## a heart of light inside the main crystal: a throbbing core, a real light, sparks circling it
 static func heart(root: Node3D, main: Node3D, rng: Rng32, col: Color) -> void:
 	if not main: return
 	var bb: AABB = (main.get_meta("geo") as Geo).aabb()
 	var c := bb.get_center() + Vector3(0, bb.size.y * 0.05, 0)
-	var r := minf(bb.size.x, bb.size.z) * 0.22
+	var r := heart_span(bb) * 0.22
 	var hc := heart_color(col)
 	# a hot core, a wide halo round it; both additive with soft edges, both beating with the light
 	SpecUtil.mesh(Geo.sphere(r, 24, 16), heart_mat(hc * 3.0, 1.2, 0.45), main, c)

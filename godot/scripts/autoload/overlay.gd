@@ -53,6 +53,14 @@ func card(width := 340.0, glow := Color.TRANSPARENT) -> VBoxContainer:
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.resized.connect(func(): holder.custom_minimum_size = _card.size)
+	# (7.12) a dark strip under a stone card's buttons, bare of a legendary card's slate: the card had not followed its
+	# content down. A control whose size was never set shrinks with its minimum by itself — but anything that places
+	# the card (the slide-in of a swipe through a pile: Museum._swipe_between) pins the height it had then, the one
+	# with the badges of what the stone will not grow; built, those go, and the card stayed tall
+	var c0 := _card
+	c0.minimum_size_changed.connect(func():
+		(func():
+			if is_instance_valid(c0) and c0.size.y > c0.get_combined_minimum_size().y + 0.5: c0.reset_size()).call_deferred())
 	if glow.a > 0.0:
 		holder.add_child(_halo(glow, _card))
 	holder.add_child(_card)

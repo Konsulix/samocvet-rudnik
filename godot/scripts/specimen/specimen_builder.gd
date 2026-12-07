@@ -1455,6 +1455,7 @@ func _specimen(o: Dictionary) -> Node3D:
 			var n := 3 + int(rng.next() * 4)
 			var w0 := (0.22 + rng.next() * 0.16) * gs
 			var off := -n * 0.5
+			var big := 0.0
 			for k in n:
 				var w := w0 * (0.6 + rng.next() * 0.6)
 				var d := w * (0.22 + rng.next() * 0.2)
@@ -1471,7 +1472,11 @@ func _specimen(o: Dictionary) -> Node3D:
 					c.set_meta("lying", true)
 				else:
 					c.transform = Transform3D(common * fan, at)
-					if not main: main = c
+					# (7.12) the main plate is the biggest standing one (it was the first: often a small one at the foot,
+					# and what lives in the main crystal — the star heart, lightning — hid down by the rock)
+					if w * d * h > big:
+						big = w * d * h
+						main = c
 				c.set_meta("col", true)
 			if not main: main = root.get_child(-1)
 			dt.h = 0.25 + rng.next() * 0.3
@@ -1779,7 +1784,7 @@ func _specimen(o: Dictionary) -> Node3D:
 				var bb: AABB = (main.get_meta("geo") as Geo).aabb()
 				var hc := SpecLegend.heart_color(col) * 2.0
 				hm.set_shader_parameter("heart_pos", bb.get_center() + Vector3(0, bb.size.y * 0.05, 0))
-				hm.set_shader_parameter("heart_r", minf(bb.size.x, bb.size.z) * 0.32)
+				hm.set_shader_parameter("heart_r", SpecLegend.heart_span(bb) * 0.32)
 				hm.set_shader_parameter("heart_col", Vector3(hc.r, hc.g, hc.b))
 				main.material_override = hm
 				if mat in dt_mats: dt_mats.append(hm)

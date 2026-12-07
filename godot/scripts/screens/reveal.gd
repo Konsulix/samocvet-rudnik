@@ -545,6 +545,11 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 					c.queue_free()
 					continue
 			list.append({id = id, name = genes[id][0], rare = genes[id][1], pts = grown[id]})
+		# (a test key, `chips_drop`: only the first badge stays — the card must follow its content down, Ov.card)
+		if OS.get_cmdline_user_args().has("chips_drop"):
+			for id: String in chips.keys().slice(1):
+				(chips[id] as Label).queue_free()
+				chips.erase(id)
 		if list.is_empty():
 			flow.queue_free()
 			return

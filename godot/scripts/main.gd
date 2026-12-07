@@ -543,6 +543,8 @@ func _ready() -> void:
 		if args.has("fx_sid"):
 			fst.sid = String(args.fx_sid)
 			if String(Data.HABIT.get(fst.sid, "")) == "fossil": fst.kind = "fossil"
+		# (its rare traits by hand, as the admin panel sets them — also ones its body will not grow: `fx_tr=twin,moss,phantom`)
+		if args.has("fx_tr"): fst.traits = Array(String(args.fx_tr).split(","))
 		# (a beast's legend wants its skull: `fx_inv=wolfmoon fx_beast=wolf`)
 		if args.has("fx_beast"):
 			fst.sid = "quartz"
