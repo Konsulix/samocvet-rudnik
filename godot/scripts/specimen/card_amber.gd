@@ -3,11 +3,13 @@ extends Control
 ## (2.12) The triceratops's amber drop (a beast skull's legend «amberdrop», SpecBeastFx.Thaw) and its card: time
 ## stopped in the drop — and now and then it runs again.
 ## - the amber melts off the skull, by itself every so often (7.12; it only lightened before, a pale head of light in
-##   it): the drop sinks from the top down, the bone comes up bare — horns and frill, then the face — and the resin
-##   runs off under it in a stream, down to the panel, and out over it (card_amber_resin.gdshader, over the panel's
-##   words: what is written there is seen through it, bent and carried a little by it). Bare, the skull shivers,
-##   throws its head up and calls, looks about; then the resin is drawn back off the panel and climbs the bone again,
-##   and sets as the drop it was;
+##   it): the drop sinks fast from the top down, the bone comes up bare, the resin runs off under it in a stream down
+##   to the panel and a little out over it (card_amber_resin.gdshader). Then the skull shakes itself like a wet
+##   beast, and the resin still on it flies: gobs of it land all over the card — frame, panel, the glass before the
+##   stone — and hang there dripping (card_amber_splat.gdshader), what is under them seen through them. It throws its
+##   head up and calls, looks about. Then the resin goes back: a thread from each gob to the stone draws tight and
+##   takes it home, the resin climbs the bone again and sets as the drop it was. A tap on a gob takes it off at once
+##   (the tap is the gob's: a button under one is stuck till then);
 ## - an insect or two come out with it and crawl down onto the panel (the scans held in amber finds, a layer of
 ##   their own under the resin); as the resin goes back they crawl home;
 ## - a tap on the stone is a rap on the amber: it rings, fine cracks flash through the resin on the panel; the third
@@ -17,7 +19,7 @@ extends Control
 ## Keys: `amber_tap=S` a rap every S seconds, `amber_every=S` the first thaw after S seconds.
 
 const FIRST := 5.0
-const EVERY := Vector2(12.0, 18.0)
+const EVERY := Vector2(11.0, 17.0)
 const FULL := 0.56            # how far down the panel the resin comes
 
 var card: Control
@@ -43,6 +45,12 @@ var _vrect: TextureRect
 var _vclip: Control
 var _bugs := []               # {node, p, to, head, st (0 out, 1 held, 2 home), wait, ph}
 var rng := RandomNumberGenerator.new()
+# (7.12) the resin shaken off the skull: gobs thrown over the whole card, that hang and drip there; a tap takes one
+# off; as the resin goes back a thread from each draws tight and takes it home (card_amber_splat.gdshader)
+const GOBS := 14
+var _gobs := []               # {p, to, from, r, seed, st (0 flying, 1 hung, 2 thread, 3 home), t, drip, drip_to, wait}
+var _sbb: BackBufferCopy
+var _splat: ColorRect
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "amberdrop" or card_.has_meta("amber_card"): return
@@ -118,6 +126,18 @@ func _ready() -> void:
 	_resin.material = m
 	_resin.visible = false
 	add_child(_resin)
+	_sbb = BackBufferCopy.new()
+	_sbb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(_sbb)
+	_splat = ColorRect.new()
+	_splat.color = Color.WHITE
+	_splat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/card_amber_splat.gdshader")
+	_splat.material = sm
+	_splat.visible = false
+	add_child(_splat)
+	thaw.shook.connect(_shook)
 	thaw.thawed.connect(_thawed)
 	thaw.called.connect(func() -> void:
 		if view.is_visible_in_tree():
@@ -131,13 +151,19 @@ func _ready() -> void:
 		for b: Dictionary in _bugs:
 			b.st = 2
 			b.to = _lip_pt()
-			b.wait = rng.randf_range(0.2, 1.0))
+			b.wait = rng.randf_range(0.2, 1.0)
+		# and the gobs: the far ones first
+		for g: Dictionary in _gobs:
+			if int(g.st) == 1:
+				g.st = 2
+				g.t = 0.0
+				g.wait = rng.randf_range(0.0, 1.5))
 	view.tapped.connect(_rap)
 
 ## it thaws: the resin runs out over the panel — or, if it lies there already, back up into the stone
 func _thawed() -> void:
 	# (7.12: every thaw the drop melts off the skull — what runs off it runs out here; `rising` takes it back)
-	_to = FULL
+	_to = FULL * 0.4
 	if view.is_visible_in_tree(): Sfx.play("amber_thaw")
 	# the insects that went down the stream with it (Drifters.crawlers) come out from under the panel's lip
 	for b: Dictionary in _bugs: (b.node as Node3D).queue_free()
@@ -151,6 +177,103 @@ func _thawed() -> void:
 		hold.visible = false
 		_bugs.append({node = hold, p = _lip_pt() + Vector2(rng.randf_range(-16.0, 16.0), 0.0), head = PI * 0.5, st = 0, wait = 0.6 + i * 1.1, ph = rng.randf() * TAU,
 			to = off + Vector2(rng.randf_range(40.0, info.size.x - 40.0), rng.randf_range(18.0, info.size.y * 0.42))})
+
+## the skull shakes itself: a volley of gobs from the stone, out over the card
+func _shook(k: int) -> void:
+	if not view.is_visible_in_tree(): return
+	Sfx.play("cham_catch")
+	Sfx.buzz(60 if k == 0 else 35)
+	var from := _stone_pt()
+	var ioff := get_global_transform().affine_inverse() * info.get_global_rect().position
+	for i in (7 if k == 0 else 4):
+		if _gobs.size() >= GOBS: break
+		# where it lands: thrown out all round — more of them down over the panel, where there is something to stick to
+		var to := Vector2.ZERO
+		if rng.randf() < 0.55:
+			to = ioff + Vector2(rng.randf_range(16.0, info.size.x - 16.0), rng.randf_range(10.0, info.size.y - 14.0))
+		else:
+			var a := rng.randf() * TAU
+			to = from + Vector2(cos(a), sin(a) * 0.9) * rng.randf_range(70.0, 190.0)
+			to = to.clamp(Vector2(6.0, 8.0), size - Vector2(6.0, 8.0))
+		if _gobs.any(func(g: Dictionary) -> bool: return (g.to as Vector2).distance_to(to) < 52.0): continue
+		_gobs.append({p = from, to = to, from = from, r = rng.randf_range(12.0, 27.0) * (1.0 if rng.randf() < 0.7 else 0.6), seed = rng.randf() * 30.0, st = 0, t = -rng.randf_range(0.0, 0.14),
+			drip = 0.0, drip_to = rng.randf_range(16.0, 70.0) * (1.0 if rng.randf() < 0.75 else 0.0), wait = 0.0, fly = rng.randf_range(0.2, 0.34)})
+
+## a tap on a gob takes it off (and is its alone: what lies under it is stuck till then)
+func _gob_tap(pos: Vector2) -> bool:
+	var lp := get_global_transform().affine_inverse() * pos
+	for g: Dictionary in _gobs:
+		if int(g.st) == 1 and (g.p as Vector2).distance_to(lp) < float(g.r) * 1.25 + 4.0:
+			g.st = 2
+			g.t = 0.2
+			g.wait = 0.0
+			Sfx.play("cham_tongue")
+			Sfx.buzz(14)
+			return true
+	return false
+
+func _gobs_run(dt: float) -> void:
+	var home := _stone_pt()
+	for g: Dictionary in _gobs:
+		g.t = float(g.t) + dt
+		g.tail = g.p
+		g.thread = 0.0
+		match int(g.st):
+			0:
+				var q := clampf(float(g.t) / float(g.fly), 0.0, 1.0)
+				var e := 1.0 - (1.0 - q) * (1.0 - q)
+				g.p = (g.from as Vector2).lerp(g.to, e)
+				# (drawn out behind it as it flies)
+				g.tail = (g.from as Vector2).lerp(g.to, maxf(0.0, e - 0.38 * (1.0 - q * q)))
+				if q >= 1.0:
+					g.st = 1
+					g.t = 0.0
+			1:
+				# hung: it creeps down a little, its drip grows
+				g.p = (g.p as Vector2) + Vector2(0.0, 2.2 * dt)
+				g.drip = move_toward(float(g.drip), float(g.drip_to), dt * 9.0)
+			2:
+				# the thread out to it, drawing tight
+				g.wait = float(g.wait) - dt
+				if float(g.wait) > 0.0:
+					g.t = 0.0
+				else:
+					g.thread = clampf(float(g.t) / 0.3, 0.0, 1.0)
+					g.drip = move_toward(float(g.drip), 0.0, dt * 120.0)
+					if float(g.t) > 0.42:
+						g.st = 3
+						g.t = 0.0
+						g.from = g.p
+			3:
+				var q := clampf(float(g.t) / 0.3, 0.0, 1.0)
+				g.thread = 1.0
+				g.p = (g.from as Vector2).lerp(home, q * q)
+				g.tail = (g.from as Vector2).lerp(home, minf(1.0, q * q + 0.3 * q))
+				if q >= 1.0: g.st = 4
+	_gobs = _gobs.filter(func(g: Dictionary) -> bool: return int(g.st) != 4)
+	_splat.visible = not _gobs.is_empty()
+	if not _splat.visible: return
+	_splat.position = Vector2.ZERO
+	_splat.size = size
+	var a: Array[Vector4] = []
+	var b: Array[Vector4] = []
+	for g: Dictionary in _gobs:
+		var r := float(g.r)
+		# (it strikes: a quick swell, and back)
+		if int(g.st) == 1: r *= 1.0 + 0.3 * exp(-float(g.t) * 9.0) * cos(float(g.t) * 22.0)
+		if int(g.st) == 0 and float(g.t) < 0.0: r = 0.0
+		if int(g.st) == 3: r *= 1.0 - 0.5 * clampf(float(g.t) / 0.3, 0.0, 1.0)
+		a.append(Vector4((g.p as Vector2).x, (g.p as Vector2).y, r, float(g.seed)))
+		b.append(Vector4((g.tail as Vector2).x, (g.tail as Vector2).y, float(g.drip), float(g.thread)))
+	while a.size() < GOBS:
+		a.append(Vector4.ZERO)
+		b.append(Vector4.ZERO)
+	var m := _splat.material as ShaderMaterial
+	m.set_shader_parameter("area", size)
+	m.set_shader_parameter("n", _gobs.size())
+	m.set_shader_parameter("blob_a", a)
+	m.set_shader_parameter("blob_b", b)
+	m.set_shader_parameter("src", home)
 
 ## where the resin comes down onto the panel: under the drop, just above the panel's lip (out of sight there)
 func _lip_pt() -> Vector2:
@@ -182,6 +305,10 @@ func _rap() -> void:
 ## a finger over the resin while it runs leaves a furrow in it
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree() or not is_instance_valid(info) or not is_instance_valid(thaw): return
+	if not _gobs.is_empty() and ((e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and e.is_pressed()) or (e is InputEventScreenTouch and e.is_pressed())):
+		if _gob_tap((e as InputEventMouseButton).position if e is InputEventMouseButton else (e as InputEventScreenTouch).position):
+			get_viewport().set_input_as_handled()
+			return
 	var pos := Vector2.ZERO
 	if e is InputEventScreenDrag: pos = (e as InputEventScreenDrag).position
 	elif e is InputEventMouseMotion and ((e as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0: pos = (e as InputEventMouseMotion).position
@@ -232,7 +359,7 @@ func _process(dt: float) -> void:
 		for b: Dictionary in _bugs:
 			b.wait = float(b.wait) - dt
 			# (out with the resin, not before it)
-			if int(b.st) == 0 and _cover < FULL * 0.25: b.wait = maxf(float(b.wait), 0.1)
+			if int(b.st) == 0 and _cover < FULL * 0.12: b.wait = maxf(float(b.wait), 0.1)
 			(b.node as Node3D).visible = float(b.wait) <= 0.0 or int(b.st) != 0
 			var moving := float(b.wait) <= 0.0 and thaw.melt > 0.4 and int(b.st) != 1
 			if moving:
@@ -252,6 +379,7 @@ func _process(dt: float) -> void:
 		for b: Dictionary in _bugs:
 			if int(b.st) == 3: (b.node as Node3D).queue_free()
 		_bugs = _bugs.filter(func(b: Dictionary) -> bool: return int(b.st) != 3)
+	_gobs_run(dt)
 	_knock.z += dt
 	for tr: Array in _trail: tr[1] = float(tr[1]) + dt * (1.0 if thaw.melt > 0.3 else 0.0)
 	_trail = _trail.filter(func(tr: Array) -> bool: return float(tr[1]) < 3.2)

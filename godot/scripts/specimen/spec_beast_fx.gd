@@ -1375,16 +1375,21 @@ const WINGS := {moth_tiger = [Vector3(0.0, 0.03, 0.05), Vector2(99.0, 0.0)], mot
 ## was (`set_again`). `knock()`: a rap on the amber — a flash in it
 class Thaw extends Node3D:
 	signal thawed
+	signal shook(k: int)
 	signal called
 	signal rising
 	signal set_again
-	const T_MELT := 1.2
-	const T_SAG := 5.0      # how long it takes to run off
-	const T_CALL := 5.9
-	const T_BACK := 12.5    # the resin starts back up
-	const T_RISE := 4.6
-	const T_SET := 17.1
-	const T_END := 18.3
+	# (7.12, «выглядит довольно скучно»: eighteen seconds of one slow run and no moment in it) it melts fast, and the
+	# bare skull shakes the resin off like a wet beast — `shook` twice, the card is spattered with it (CardAmber)
+	const T_MELT := 0.7
+	const T_SAG := 2.0      # how long it takes to run off
+	const T_SHAKE := 2.05   # it shakes itself
+	const SHAKE := 0.95
+	const T_CALL := 3.7
+	const T_BACK := 10.0    # the resin starts back
+	const T_RISE := 3.2
+	const T_SET := 13.4
+	const T_END := 14.4
 	var amber: ShaderMaterial
 	var drop: MeshInstance3D
 	var drift: Drifters
@@ -1414,6 +1419,8 @@ class Thaw extends Node3D:
 			at += dt
 			want = 1.0 if at < T_SET else 0.0
 			down = at < T_BACK
+			if was < T_SHAKE + 0.1 and at >= T_SHAKE + 0.1: shook.emit(0)
+			if was < T_SHAKE + 0.45 and at >= T_SHAKE + 0.45: shook.emit(1)
 			if was < T_CALL and at >= T_CALL: called.emit()
 			if was < T_BACK and at >= T_BACK: rising.emit()
 			if was < T_SET and at >= T_SET: set_again.emit()
@@ -1434,10 +1441,10 @@ class Thaw extends Node3D:
 		var up := 0.0
 		var look := 0.0
 		if at >= 0.0:
-			shiver = smoothstep(T_SAG - 0.5, T_SAG, at) * (1.0 - smoothstep(T_SAG + 0.35, T_SAG + 0.7, at))
+			shiver = smoothstep(T_SHAKE - 0.05, T_SHAKE + 0.08, at) * (1.0 - smoothstep(T_SHAKE + SHAKE * 0.5, T_SHAKE + SHAKE, at))
 			up = smoothstep(T_CALL - 0.45, T_CALL, at) * (1.0 - smoothstep(T_CALL + 0.9, T_CALL + 1.7, at))
 			look = smoothstep(T_CALL + 1.4, T_CALL + 2.6, at) * (1.0 - smoothstep(T_BACK - 1.2, T_BACK, at))
-		var bas := Basis(Vector3.UP, 0.05 * shiver * sin(at * 44.0) + 0.14 * look * sin((at - T_CALL) * 1.15)) * Basis(Vector3.RIGHT, -0.17 * up + 0.012 * up * sin(at * 31.0))
+		var bas := Basis(Vector3.UP, 0.42 * shiver * sin((at - T_SHAKE) * 52.0) + 0.14 * look * sin((at - T_CALL) * 1.15)) * Basis(Vector3.BACK, 0.16 * shiver * sin((at - T_SHAKE) * 52.0 + 1.3)) * Basis(Vector3.RIGHT, -0.17 * up + 0.012 * up * sin(at * 31.0))
 		var xf := Transform3D(bas, c - bas * c)
 		for pr: Array in parts:
 			if is_instance_valid(pr[0]): (pr[0] as Node3D).transform = xf * (pr[1] as Transform3D)
