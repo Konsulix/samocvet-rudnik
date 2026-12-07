@@ -847,6 +847,23 @@ func _ready() -> void:
 	# (with adm_count they count as found: the atlas's rows of bones fill)
 	if args.has("adm_count"): Save.d.adm_count = true
 	if args.has("adm_beasts"): Admin._beast_set()
+	# (7.12) every living effect asked of the admin's finds, n of each: does the find carry the one asked for?
+	# `-- save=x adm_fx_check=6 [adm_sid=pyrite] [area=N]` prints a line per effect and quits
+	if args.has("adm_fx_check"):
+		var n_each := maxi(1, int(args.adm_fx_check))
+		for fx: String in SpecLegend.FX_N:
+			if fx == "ghost": continue
+			var hit := 0
+			var seen_as := {}
+			for k in n_each:
+				var st := Admin._find(1 + randi() % 999999, String(args.get("adm_sid", "")), fx)
+				var got := Admin.fx_of(st)
+				if SpecLegend.one(got) == SpecLegend.one(fx): hit += 1
+				var word := Admin._told(st)
+				seen_as[word] = int(seen_as.get(word, 0)) + 1
+			print("ADMFX %-11s %d/%d  %s" % [fx, hit, n_each, seen_as.keys().slice(0, 3)])
+		get_tree().quit()
+		return
 	if args.has("admin"):
 		# the tester's panel, for a look: `-- screen=home admin`
 		# (admin=species|legend|traits: one of its lists; adm_scroll=N: the panel scrolled down; adm_add: the species

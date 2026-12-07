@@ -291,7 +291,7 @@ static func _finds(n: int) -> void:
 		var st := _find(1 + randi() % 999999, f_sid, f_fx) if f_tie == "" else _tie_find(f_sid, f_fx, f_tie)
 		if st.is_empty(): continue
 		_add(st)
-		names.append(String(Data.SP[st.sid].n) + _tie_word(st) + (" · " + String(SpecLegend.FX_N.get(st.get("fx", ""), "legendary")) if st.legend else ""))
+		names.append(_told(st))
 	Save.persist()
 	Ov.toast("Added: " + ", ".join(names) if names.size() else "No such find: this species does not take that tie (try another species, kind or traits)")
 	_reopen()
@@ -367,20 +367,65 @@ static func _pseudos() -> void:
 	Ov.toast("Added %d pseudomorphs" % n)
 	_reopen()
 
+## the effects that are one body's alone: asked for, the find is that body whatever the panel's species says
+const FX_SID := {dragonfire = "ammonite", discharge = "fulgurite", spring = "fern", awaken = "trilobite", hunter = "trilobite",
+	glow = "trilobite", moon = "trilobite"}
+## the effects of a few species only (Proval's polar night): asked of another, one of these is taken
+const FX_SIDS := {borealis = ["siderite", "barite", "galena", "sphalerite", "chalcedony", "rhodochrosite"],
+	frost = ["siderite", "barite", "galena", "sphalerite", "chalcedony", "rhodochrosite"]}
+const FX_SKULL := ["yaga", "candle", "watching", "deathless", "flutter", "fireflies"]
+
+## the beasts whose skull can carry an effect (SpecBeastFx.pool); [] for an effect that is no beast's own
+static func fx_beasts(fx: String) -> Array:
+	if fx in FX_SKULL or fx in (FX_GROUPS[0][1] as Array): return []
+	return SpecSkull.BEASTS.filter(func(b: String) -> bool: return fx in SpecBeastFx.pool(b))
+
+## the effect a find will really show (its genome's: one its body cannot carry was swapped for one it can)
+static func fx_of(st: Dictionary) -> String:
+	return String(SpecGenome.of(Spec.of_stone(st)).get("fx", ""))
+
+## A find as the panel says. (7.12) An effect asked for by name is the one the find has: the body is made to fit it —
+## a beast's own legend makes that beast's skull, a skull's a skull, a fossil's its fossil — and seeds are tried until
+## the genome keeps it (it swaps an effect the body cannot carry: a glass effect on a dark or metal stone, the hunter
+## on a rolled-up trilobite). If the panel's species can never carry it, another species is taken; `swapped` on the
+## find then says so, for the toast
 static func _find(sd: int, sid: String, fx: String) -> Dictionary:
+	var st := _make(sd, sid, fx)
+	if fx != "" and fx != "?":
+		var want := SpecLegend.one(fx)
+		var k := 0
+		while SpecLegend.one(fx_of(st)) != want and k < 500:
+			k += 1
+			# (the panel's species first; then any)
+			st = _make(1 + randi() % 999999, sid if k < 250 else "", fx)
+			if k >= 250 and sid != "": st.swapped = true
+		if SpecLegend.one(fx_of(st)) != want: st.missed = true
+	if not st.sid in Save.d.seen: Save.d.seen.append(st.sid)
+	return st
+
+static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 	var a := Save.area()
 	var st := Stones.roll(sd, a, 1.5, 3)
+	var beasts := fx_beasts(fx)
+	var own := true
+	if FX_SID.has(fx): sid = String(FX_SID[fx])
+	elif FX_SIDS.has(fx) and not sid in (FX_SIDS[fx] as Array):
+		own = sid == ""
+		sid = String((FX_SIDS[fx] as Array)[randi() % (FX_SIDS[fx] as Array).size()])
 	if sid != "":
 		st.sid = sid
 		# (its kind as the species itself grows — the roll's was another species')
 		if sid in Data.NUGGETY: st.kind = "nugget"
 		elif Data.HABIT.get(sid, "") == "fossil": st.kind = "fossil"
 		else: st.kind = String(Stones.pick_w(SpecLooks.kinds(sid), Rng32.new(sd)))
-	if f_kind == "skull":
+	if not own: st.swapped = true
+	if (f_kind == "skull" or fx in FX_SKULL or beasts.size() > 0) and not FX_SID.has(fx) and not FX_SIDS.has(fx):
 		# a skull of Koschei's barrow: its genes come from the seed (SpecSkull.genes)
 		if sid == "" or st.kind in ["nugget", "fossil"]: st.sid = SKULL_SP[randi() % SKULL_SP.size()]
 		st.kind = "druse"
 		st.form = "skull"
+		# (a beast's own legend: the skull of a beast that has it)
+		if beasts.size() > 0: st.beast = String(beasts[randi() % beasts.size()])
 	elif f_kind != "" and not (st.kind in ["nugget", "fossil"]):
 		st.kind = f_kind
 	if f_traits == ["?"]:
@@ -401,8 +446,16 @@ static func _find(sd: int, sid: String, fx: String) -> Dictionary:
 		st.skin = Stones.skin_of(st)
 		st.tier = maxi(int(st.tier), int(Stones.SKULL_TIER.get(st.skin, 1)))
 	st.value = Stones.price(st, a, int(st.dl))
-	if not st.sid in Save.d.seen: Save.d.seen.append(st.sid)
 	return st
+
+## what was added, for the toast: its name, its tie, the effect it really has
+static func _told(st: Dictionary) -> String:
+	var s := String(Stones.name_of(st)) + _tie_word(st)
+	if st.get("legend", false):
+		s += " · " + String(SpecLegend.FX_N.get(fx_of(st), "legendary"))
+		if st.get("missed", false): s += " (no body here takes the effect asked for)"
+		elif st.get("swapped", false): s += " (the species asked for cannot carry it)"
+	return s
 
 ## six skulls that are the same on every install (fixed seeds, as `spec_gallery -- area=0 sp=amethyst form=skull
 ## base=500 skin=…` builds them), to measure a phone's frame before and after a change: three bone ones heavy with
@@ -688,9 +741,8 @@ static func pick_species() -> void:
 			if add_now and _added.has(sid): nm += " ×%d" % int(_added[sid])
 			row.add_child(_btn(nm, (add_now and _added.has(sid)) or (not add_now and f_sid == sid), func():
 				if add_now:
-					_one(sid)
+					Ov.toast("Added: " + _one(sid))
 					Save.persist()
-					Ov.toast("Added: " + String(Data.SP[sid].n))
 					pick_species()
 				else:
 					f_sid = sid
@@ -698,9 +750,11 @@ static func pick_species() -> void:
 		v.add_child(row)
 
 ## one find of a species into the collection, as the panel says
-static func _one(sid: String) -> void:
-	_add(_find(1 + randi() % 999999, sid, f_fx))
+static func _one(sid: String) -> String:
+	var st := _find(1 + randi() % 999999, sid, f_fx)
+	_add(st)
 	_added[sid] = int(_added.get(sid, 0)) + 1
+	return _told(st)
 
 ## one of each of these species (a mine's eight, the showy nine)
 static func _each(ids: Array, what: String) -> void:
@@ -718,10 +772,10 @@ const FX_GROUPS := [
 	["Any stone", ["lava", "heart", "fluor", "levitate", "chameleon", "lightning", "starry", "opal", "kintsugi", "jellyfish", "borealis", "frost", "bloom"]],
 	["Fossils and their kin", ["dragonfire", "discharge", "awaken", "hunter", "glow", "moon", "spring"]],
 	["Skulls", ["yaga", "candle", "watching", "deathless", "flutter", "fireflies"]],
-	["Skulls of beasts", ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]]]
+	["Skulls of beasts", ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop"]]]
 
 static func pick_legend() -> void:
-	var v := _picker("Legendary effect", "The effect the next finds are made with. One the body cannot carry is swapped for one it can.")
+	var v := _picker("Legendary effect", "The effect the next finds are made with. The find is made to fit it: a beast's legend makes that beast's skull, a skull's a skull, a fossil's its fossil.")
 	var top := _row()
 	top.add_child(_btn("Not legendary", f_fx == "", func():
 		f_fx = ""
@@ -734,7 +788,7 @@ static func pick_legend() -> void:
 	var groups: Array = FX_GROUPS.duplicate()
 	for grp: Array in groups:
 		for id: String in grp[1]: listed[id] = true
-	var rest: Array = (SpecLegend.FX_N.keys() as Array).filter(func(id: String) -> bool: return not listed.has(id))
+	var rest: Array = (SpecLegend.FX_N.keys() as Array).filter(func(id: String) -> bool: return not listed.has(id) and id != "ghost")
 	if rest.size(): groups.append(["Other", rest])
 	for grp: Array in groups:
 		v.add_child(_head(String(grp[0])))
