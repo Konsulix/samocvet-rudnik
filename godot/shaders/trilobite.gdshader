@@ -56,7 +56,9 @@ vec4 tri(sampler2D t, vec3 q, vec3 w) {
 
 void vertex() {
 	v_op = VERTEX;
-	v_no = NORMAL;
+	// (7.12: a spine's tip is a ring of radius 0 — its vertex normals are NaN; the colour reads the stone's scan by
+	// them, and on a phone the NaN ran down the spine's last length in dark blue and yellow)
+	v_no = (any(isnan(NORMAL)) || dot(NORMAL, NORMAL) < 1e-12) ? vec3(0.0, 1.0, 0.0) : NORMAL;
 	v_cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	// rolling up, as SpecTrilobite._bend does it on the CPU: the pleurae curl down round the sides, the body round a
 	// circle below it (written so it stays exact as the curl goes to nothing), the ball lifted to sit on the rock
@@ -221,6 +223,10 @@ void fragment() {
 		ro = sqrt(clamp(ro * ro + min(nv, 0.25), 0.0, 1.0));
 		if (isnan(ro)) ro = rough_k;
 	}
+	// (and whatever NaN still slips through: the shell's own colour, the plain normal - never garbage)
+	if (any(isnan(c)) || any(isinf(c))) c = base_col;
+	if (any(isnan(NORMAL)) || any(isinf(NORMAL))) NORMAL = n;
+	if (any(isnan(EMISSION))) EMISSION = vec3(0.0);
 	ALBEDO = c;
 	ROUGHNESS = clamp(ro, 0.04, 1.0);
 	METALLIC = me;

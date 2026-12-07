@@ -36,11 +36,47 @@ uniform float blue_k = 0.0;     // simetite: a blue glow on its skin, strongest 
 // the legendary dragon fire (27.11: it rolled on amber and showed nothing): the resin wakes molten — tongues of flame
 // curling up through it, its flow sheets running with fire, embers rising, all of it breathing
 uniform float fire_k = 0.0;
+// (7.12) the triceratops's drop melts off its skull (SpecBeastFx.Thaw): the skin sinks from the top down — the bone
+// comes up out of it — and runs off under the skull in a stream that thins to a thread; `sag` 0 set … 1 run off.
+// What is left: a skirt of resin round the skull's foot, the thread hanging from it
+uniform float sag = 0.0;
+uniform vec3 sag_c = vec3(0.0);      // the drop's middle
+uniform vec3 sag_ext = vec3(1.0);    // its half size
+uniform vec3 pool_c = vec3(0.0);     // the skull's foot: where the skirt gathers
+uniform vec3 pool_e = vec3(1.0);     // the skirt's half width (x, z), the stream's length (y)
+uniform vec3 sag_down = vec3(0.0, -1.0, 0.0);   // the world's down in the drop's own space: the stream hangs plumb as the stone turns
+uniform float sag_th = 0.1;          // how thick the run resin is to look through
 
 varying vec3 v_op;
 varying vec3 v_cam;
+varying float v_sag;
 
 void vertex() {
+	v_sag = 0.0;
+	if (sag > 0.0) {
+		vec3 dn = normalize((VERTEX - sag_c) / sag_ext);
+		float h = clamp(dn.y * 0.5 + 0.5, 0.0, 1.0);
+		// (the top goes first; in places the resin hangs back in tongues)
+		float lag = 0.5 + 0.5 * sin(dn.x * 6.0 + seed) * sin(dn.z * 7.0 + seed * 1.7);
+		float start = (1.0 - h) * 0.5 + lag * 0.2 * h;
+		float k = clamp((sag - start) / 0.3, 0.0, 1.0);
+		k = k * k * (3.0 - 2.0 * k);
+		// where it ends: the skirt (what was the drop's top half), the stream below it (what was its lower half)
+		float down = 1.0 - smoothstep(0.0, 0.62, h);
+		float wide = mix(1.0, 0.035, smoothstep(0.0, 0.3, down));
+		float ang = atan(dn.z, dn.x);
+		float rag = 1.0 + 0.16 * sin(ang * 5.0 + seed) + 0.08 * sin(ang * 11.0 + seed * 2.0);
+		vec2 dir = length(dn.xz) > 1e-4 ? normalize(dn.xz) : vec2(0.0);
+		float rr = length(dn.xz);
+		vec3 pt = pool_c + vec3(dir.x * rr * pool_e.x * wide * rag, (1.0 - rr) * (1.0 - down) * pool_e.x * 0.16, dir.y * rr * pool_e.z * wide * rag) + sag_down * (down * down * pool_e.y);
+		// (a slow wander of the thread)
+		pt.xz += vec2(sin(TIME * 1.3 + pt.y * 2.0), cos(TIME * 1.1 + pt.y * 1.7)) * 0.012 * down * pool_e.x;
+		vec3 was = VERTEX;
+		VERTEX.y = mix(was.y, pt.y, k);
+		VERTEX.xz = mix(was.xz, pt.xz, k * k);
+		NORMAL = normalize(mix(NORMAL, normalize(vec3(dn.x, mix(0.12, 1.3, h * h), dn.z)), k));
+		v_sag = k;
+	}
 	v_op = VERTEX;
 	v_cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
@@ -70,6 +106,8 @@ void fragment() {
 	vp.xyz /= vp.w;
 	float t_hit = dz > 1e-6 ? distance(vp.xyz, VERTEX) / ms : 99.0;
 	float chord = exit_t(v_op, d);
+	// (run off the skull it is no ellipsoid: a thin sheet of resin)
+	if (v_sag > 0.0) chord = mix(chord, sag_th, v_sag);
 	bool held = hold_k > 0.5 && t_hit < chord;
 	float t_end = min(t_hit, chord);
 	float rad = max(axes.x, axes.y);
@@ -214,6 +252,7 @@ void fragment() {
 		vec3 dn_in = refract(d, nm, 1.0 / 1.54);
 		if (dot(dn_in, dn_in) < 1e-4) dn_in = d;
 		float te = exit_t(v_op, dn_in);
+		if (v_sag > 0.0) te = mix(te, sag_th, v_sag);
 		vec3 pe = v_op + dn_in * te;
 		vec3 ne = normalize(pe / (axes * axes));
 		vec3 dout = refract(dn_in, -ne, 1.54);

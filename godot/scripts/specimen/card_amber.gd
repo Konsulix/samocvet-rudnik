@@ -2,21 +2,22 @@ class_name CardAmber
 extends Control
 ## (2.12) The triceratops's amber drop (a beast skull's legend «amberdrop», SpecBeastFx.Thaw) and its card: time
 ## stopped in the drop — and now and then it runs again.
-## - the amber thaws, by itself every so often: the resin in the stone runs, its insects fly, the living head stands
-##   in it in honey light, looks about, calls; and the resin runs out over the panel (card_amber_resin.gdshader, over
-##   the panel's words): what is written there is seen through it, bent and carried a little by it; then it sets, and
-##   the panel stays under amber till the next thaw — which draws it back up into the stone (pour, draw back, pour);
-## - an insect or two come out of the drop with it and crawl down onto the panel (the scans held in amber finds, a
-##   layer of their own under the resin): the resin takes them, and they stay in it where it set; the thaw that
-##   draws it back lets them go, and they crawl home;
-## - a tap on the stone is a rap on the amber: it rings, fine cracks flash through the resin on the panel, the head
-##   is seen in the drop a moment; the third rap running wakes it;
+## - the amber melts off the skull, by itself every so often (7.12; it only lightened before, a pale head of light in
+##   it): the drop sinks from the top down, the bone comes up bare — horns and frill, then the face — and the resin
+##   runs off under it in a stream, down to the panel, and out over it (card_amber_resin.gdshader, over the panel's
+##   words: what is written there is seen through it, bent and carried a little by it). Bare, the skull shivers,
+##   throws its head up and calls, looks about; then the resin is drawn back off the panel and climbs the bone again,
+##   and sets as the drop it was;
+## - an insect or two come out with it and crawl down onto the panel (the scans held in amber finds, a layer of
+##   their own under the resin); as the resin goes back they crawl home;
+## - a tap on the stone is a rap on the amber: it rings, fine cracks flash through the resin on the panel; the third
+##   rap running melts it;
 ## - a finger over the panel while the resin runs leaves a furrow in it, that closes
 ##   (the callouts open from the badges, as the other beasts': Reveal).
 ## Keys: `amber_tap=S` a rap every S seconds, `amber_every=S` the first thaw after S seconds.
 
 const FIRST := 5.0
-const EVERY := Vector2(16.0, 22.0)
+const EVERY := Vector2(12.0, 18.0)
 const FULL := 0.56            # how far down the panel the resin comes
 
 var card: Control
@@ -116,13 +117,21 @@ func _ready() -> void:
 			Sfx.buzz(120))
 	thaw.set_again.connect(func() -> void:
 		if view.is_visible_in_tree(): Sfx.play("amber_set"))
+	# (7.12) the resin goes back up the bone: off the panel with it, its insects home
+	thaw.rising.connect(func() -> void:
+		_to = 0.0
+		for b: Dictionary in _bugs:
+			b.st = 2
+			b.to = _stone_pt()
+			b.wait = rng.randf_range(0.2, 1.0))
 	view.tapped.connect(_rap)
 
 ## it thaws: the resin runs out over the panel — or, if it lies there already, back up into the stone
 func _thawed() -> void:
-	_to = FULL if _cover < FULL * 0.4 else 0.0
+	# (7.12: every thaw the drop melts off the skull — what runs off it runs out here; `rising` takes it back)
+	_to = FULL
 	if view.is_visible_in_tree(): Sfx.play("amber_thaw")
-	if _to > 0.0:
+	if _bugs.size() < 3:
 		# an insect or two out of the drop, down onto the panel
 		var off := get_global_transform().affine_inverse() * info.get_global_rect().position
 		var from := _stone_pt()
@@ -131,13 +140,8 @@ func _thawed() -> void:
 			_vp.add_child(hold)
 			var kind: String = Stones.pick_w(SpecFlower.INSECTS, Rng32.new(rng.randi()))
 			SpecFlower._insect(hold, Rng32.new(rng.randi()), {insect = kind, seed = rng.randi() % 1000})
-			_bugs.append({node = hold, p = from + Vector2(rng.randf_range(-20.0, 20.0), 0.0), head = PI * 0.5, st = 0, wait = 0.25 + i * 0.7, ph = rng.randf() * TAU,
+			_bugs.append({node = hold, p = from + Vector2(rng.randf_range(-20.0, 20.0), 0.0), head = PI * 0.5, st = 0, wait = 2.6 + i * 0.7, ph = rng.randf() * TAU,
 				to = off + Vector2(rng.randf_range(40.0, info.size.x - 40.0), rng.randf_range(18.0, info.size.y * 0.42))})
-	else:
-		for b: Dictionary in _bugs:
-			b.st = 2
-			b.to = _stone_pt()
-			b.wait = rng.randf_range(0.4, 1.4)
 
 ## where the drop is on the card
 func _stone_pt() -> Vector2:
@@ -193,7 +197,8 @@ func _process(dt: float) -> void:
 		if _next <= 0.0 and thaw.wake(): _next = rng.randf_range(EVERY.x, EVERY.y)
 	# the resin moves only while it is thawed: out over the panel, or back; set, it stays as it is
 	if thaw.melt > 0.05:
-		_cover = move_toward(_cover, _to, dt * 0.21 * thaw.melt)
+		# (out only once the resin has run down off the skull to the window's foot)
+		if _to == 0.0 or thaw.sag > 0.45: _cover = move_toward(_cover, _to, dt * 0.19 * thaw.melt)
 		_flow += dt * thaw.melt
 	# the insects: out of the drop to a place on the panel in starts and stops, and held there when the resin sets;
 	# home again when it is drawn back

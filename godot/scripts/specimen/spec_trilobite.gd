@@ -389,7 +389,7 @@ static func spine_geo(pts: Array, r0: float, r1: float, m := 7) -> Geo:
 		prev_side = side
 		var up := t.cross(side)
 		var r := lerpf(r0, r1, pow(float(i) / (n - 1), 0.8))
-		if i == n - 1: r = 0.0
+		if i == n - 1: r = r1 * 0.12    # (a hair, not a point: a ring of radius 0 made NaN normals - 7.12)
 		for j in m + 1:
 			var a := TAU * float(j) / m
 			g.v.append(p + (side * cos(a) + up * sin(a)) * r)

@@ -1282,6 +1282,8 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	g.orient_out()
 	SpecFlower._smooth(g, -1.0)
 	var amber_m := SpecFlower.amber_mat(f, g)
+	# (what is on the skull, and the skull: the bare head moves as one — Thaw)
+	var parts := root.get_children().filter(func(n: Node) -> bool: return n is Node3D)
 	var drop := U.mesh(g, amber_m, root)
 	drop.set_meta("col", true)
 	# the insects
@@ -1308,46 +1310,60 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 			e = Vector3(0.75 + r.next() * 0.2, (r.next() - 0.5) * 0.9, 0.75 + r.next() * 0.2), spin = Vector3(r.next() - 0.5, r.next() - 0.5, r.next() - 0.5) * 0.25})
 	(sk.marks as Array).append(["fx", c + Vector3(ext.x * 0.6, ext.y * 0.5, ext.z * 0.7), Vector3(0.5, 0.5, 0.7).normalized()])
 	# (2.12) the triceratops: time stopped in the drop — and now and then it runs again (Thaw; CardAmber calls it)
+	# (7.12, «полная хрень — надо, чтобы янтарь прямо расплавлялся и обнажал череп»: the drop only lightened, a pale
+	# head of light stood in it) it melts off the skull: the bone comes up bare out of the sinking resin
 	if surf != null and GHOST_IN.get(String(sk.get("beast", "")), "") == "amberdrop":
-		# (its head of light: a shell of the bone itself — the frill and the horns are the skull's own; the ghosts'
-		# low-poly head stood in the drop as flat pale plates, as it did on the tyrannosaur)
-		# (dim: seen through the drop it is drawn whole, front and back, thousands of facets added — it burnt out white)
-		var gh := _shell(root, bones, Color(0.3, 0.14, 0.025), maxf(ext.x, ext.y) * 0.03)
 		var th := Thaw.new()
 		th.amber = amber_m
 		th.drop = drop
 		th.drift = sw
 		th.c = c
-		if gh:
-			# (the drop's skin writes depth: the head inside it is seen through it)
-			gh.mat.shader = GHOST_THROUGH
-			gh.light.light_color = Color(1.0, 0.75, 0.4)
-			th.ghost = gh
+		for n in parts: th.parts.append([n, (n as Node3D).transform])
+		amber_m.set_shader_parameter("sag_c", c)
+		amber_m.set_shader_parameter("sag_ext", ext)
+		amber_m.set_shader_parameter("pool_c", Vector3(c.x, c.y - hs.y * 0.92, c.z))
+		amber_m.set_shader_parameter("pool_e", Vector3(hs.x * 0.8, ext.y * 5.0, hs.z * 0.8))
+		amber_m.set_shader_parameter("sag_th", maxf(hs.x, hs.z) * 1.1)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.62, 0.22)
+		lamp.light_energy = 0.0
+		lamp.omni_range = bb.size.length() * 1.4
+		lamp.position = c + Vector3(0, hs.y * 0.3, hs.z * 1.2)
+		root.add_child(lamp)
+		th.lamp = lamp
 		th.base_k = float(amber_m.get_shader_parameter("base_k")) if amber_m.get_shader_parameter("base_k") != null else 0.3
 		th.flow_k = float(amber_m.get_shader_parameter("flow_k")) if amber_m.get_shader_parameter("flow_k") != null else 0.6
 		root.add_child(th)
 
-## the amber thawing (the triceratops's amber drop). It stands still: the resin set, the insects all but still. It
-## thaws — `wake()`: the resin lightens and runs (`melt` 0..1), the insects fly about the drop, and round the bone the
-## living head stands in honey light, turning to look; it calls (`called`); then the resin sets again (`set_again`),
-## the head goes, the insects stop where they are. `knock()`: a rap on the amber — a flash in it, the head seen a moment
+## the amber melting off the skull (the triceratops's amber drop). It stands still: the resin set, the insects all but
+## still. `wake()`: the resin lightens and runs (`melt` 0..1), and sinks off the bone from the top down (`sag` 0..1,
+## amber.gdshader) — horns and frill first, then the face — running off under the skull in a stream; its insects are
+## loose and fly about. Bare, the skull shivers the last of it off, throws its head up and calls (`called`), looks
+## about. Then the resin comes back (`rising`): up the bone from its foot, over the horns, and sets as the drop it
+## was (`set_again`). `knock()`: a rap on the amber — a flash in it
 class Thaw extends Node3D:
 	signal thawed
 	signal called
+	signal rising
 	signal set_again
-	const T_MELT := 1.4
-	const T_CALL := 2.7
-	const T_SET := 6.6
-	const T_END := 8.2
+	const T_MELT := 1.2
+	const T_SAG := 5.0      # how long it takes to run off
+	const T_CALL := 5.9
+	const T_BACK := 12.5    # the resin starts back up
+	const T_RISE := 4.6
+	const T_SET := 17.1
+	const T_END := 18.3
 	var amber: ShaderMaterial
 	var drop: MeshInstance3D
 	var drift: Drifters
-	var ghost: Ghost
+	var lamp: OmniLight3D
+	var parts := []         # [node, its transform at rest]: the skull and what is on it
 	var c := Vector3.ZERO
 	var base_k := 0.3
 	var flow_k := 0.6
 	var at := -1.0
 	var melt := 0.0
+	var sag := 0.0
 	var flash := 0.0
 	func wake() -> bool:
 		if at >= 0.0: return false
@@ -1360,36 +1376,41 @@ class Thaw extends Node3D:
 		return at >= 0.0 and at < T_SET
 	func _process(dt: float) -> void:
 		var want := 0.0
+		var down := false
 		if at >= 0.0:
 			var was := at
 			at += dt
 			want = 1.0 if at < T_SET else 0.0
+			down = at < T_BACK
 			if was < T_CALL and at >= T_CALL: called.emit()
+			if was < T_BACK and at >= T_BACK: rising.emit()
 			if was < T_SET and at >= T_SET: set_again.emit()
 			if at >= T_END: at = -1.0
-		melt = move_toward(melt, want, dt / (T_MELT if want > melt else 1.6))
+		melt = move_toward(melt, want, dt / (T_MELT if want > melt else 1.2))
+		sag = move_toward(sag, 1.0 if down else 0.0, dt / (T_SAG if down else T_RISE))
 		flash = move_toward(flash, 0.0, dt * 1.6)
 		if amber:
-			amber.set_shader_parameter("base_k", base_k + 0.28 * melt + 0.3 * flash)
+			amber.set_shader_parameter("base_k", base_k + 0.3 * melt * (1.0 - 0.85 * sag) + 0.3 * flash)
 			amber.set_shader_parameter("flow_k", flow_k * (1.0 + 1.5 * melt))
-		if is_instance_valid(drop):
-			# (soft while it runs: the drop heaves a little)
-			var t := Time.get_ticks_msec() / 1000.0
-			var sw := 1.0 + 0.012 * melt * sin(t * 2.1)
-			var bs := Basis.from_scale(Vector3(sw, 2.0 - sw, sw))
-			drop.transform = Transform3D(bs, c - bs * c)
-		if drift: drift.speed = 1.0 + 11.0 * melt
-		if ghost:
-			var here := at >= T_MELT * 0.6 and at < T_SET - 0.2
-			ghost.level = 1.0 if (here or flash > 0.45) else 0.0
-			if ghost.mi:
-				# it looks about, and throws its head up to call
-				var up := 0.0
-				if at >= 0.0: up = smoothstep(T_CALL - 0.5, T_CALL, at) * (1.0 - smoothstep(T_CALL + 0.9, T_CALL + 1.6, at))
-				var side := ghost.axis.cross(Vector3.UP).normalized()
-				var pivot := ghost.nose - ghost.axis * ghost.length * 0.9
-				var bas := Basis(Vector3.UP, 0.16 * sin(at * 1.1) * melt) * Basis(side, 0.16 * up)
-				ghost.mi.transform = Transform3D(bas, pivot - bas * pivot)
+			amber.set_shader_parameter("sag", sag)
+			if sag > 0.0 and is_instance_valid(drop): amber.set_shader_parameter("sag_down", drop.global_basis.orthonormalized().inverse() * Vector3.DOWN)
+		if lamp: lamp.light_energy = 1.1 * melt * (1.0 - 0.6 * sag) + 0.8 * flash
+		# (loose, the insects fly wider and faster)
+		if drift:
+			drift.speed = 1.0 + 11.0 * melt
+			drift.wide = 1.0 + 0.45 * sag
+		# the bare skull: a shiver as the last of the resin leaves it, its head thrown up to call, a slow look about
+		var shiver := 0.0
+		var up := 0.0
+		var look := 0.0
+		if at >= 0.0:
+			shiver = smoothstep(T_SAG - 0.5, T_SAG, at) * (1.0 - smoothstep(T_SAG + 0.35, T_SAG + 0.7, at))
+			up = smoothstep(T_CALL - 0.45, T_CALL, at) * (1.0 - smoothstep(T_CALL + 0.9, T_CALL + 1.7, at))
+			look = smoothstep(T_CALL + 1.4, T_CALL + 2.6, at) * (1.0 - smoothstep(T_BACK - 1.2, T_BACK, at))
+		var bas := Basis(Vector3.UP, 0.05 * shiver * sin(at * 44.0) + 0.14 * look * sin((at - T_CALL) * 1.15)) * Basis(Vector3.RIGHT, -0.17 * up + 0.012 * up * sin(at * 31.0))
+		var xf := Transform3D(bas, c - bas * c)
+		for pr: Array in parts:
+			if is_instance_valid(pr[0]): (pr[0] as Node3D).transform = xf * (pr[1] as Transform3D)
 
 class Drifters extends Node3D:
 	var c := Vector3.ZERO
@@ -1397,13 +1418,14 @@ class Drifters extends Node3D:
 	var items := []
 	var t := 0.0
 	var speed := 1.0     # (the amber thawed: they fly)
+	var wide := 1.0      # (and melted off: wider)
 	func _process(dt: float) -> void:
 		dt *= speed
 		t += dt
 		for it: Dictionary in items:
 			var a := float(it.ph) + t * float(it.sp)
 			var e: Vector3 = it.e
-			(it.node as Node3D).position = c + Vector3(cos(a) * ext.x * e.x, e.y * ext.y + sin(t * 0.13 + float(it.ph)) * ext.y * 0.1, sin(a) * ext.z * e.z)
+			(it.node as Node3D).position = c + Vector3(cos(a) * ext.x * e.x * wide, e.y * ext.y + sin(t * 0.13 + float(it.ph)) * ext.y * 0.1, sin(a) * ext.z * e.z * wide)
 			(it.inner as Node3D).rotation += (it.spin as Vector3) * dt
 
 # ---------------------------------------------------------------- every beast
