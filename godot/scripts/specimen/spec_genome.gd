@@ -422,7 +422,8 @@ static func of(o: Dictionary) -> Dictionary:
 	# inside: the green one stays, the plain one goes (two shrunk crystals in one, two callouts into the same spot)
 	if "chlorite" in tr and "phantom" in tr and not "phantom" in lost: lost.append("phantom")
 	if fx in ["heart", "chameleon", "lightning", "starry", "opal", "kintsugi", "fluor"] and form != "skull" and habit != "fossil":
-		for t: String in ["limonite", "moss", "coral"]:
+		# (7.12: + the druzy coat — its white grains over the faces hid a star heart whole)
+		for t: String in ["limonite", "moss", "coral", "druzy"]:
 			if t in tr and not t in lost: lost.append(t)
 	# a desert rose (gypsum full of sand) or an iron rose is opaque petals: nothing inside it shows — no water bubble,
 	# phantom, rutile, chlorite (it was rolled and named on the card, an "enhydro" on a rose of sand)
