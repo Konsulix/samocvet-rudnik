@@ -165,18 +165,8 @@ func _thawed() -> void:
 	# (7.12: every thaw the drop melts off the skull — what runs off it runs out here; `rising` takes it back)
 	_to = FULL * 0.4
 	if view.is_visible_in_tree(): Sfx.play("amber_thaw")
-	# the insects that went down the stream with it (Drifters.crawlers) come out from under the panel's lip
-	for b: Dictionary in _bugs: (b.node as Node3D).queue_free()
-	_bugs.clear()
-	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
-	var who: Array = thaw.drift.crawlers() if thaw.drift else []
-	for i in mini(who.size(), 3):
-		var hold := Node3D.new()
-		_vp.add_child(hold)
-		SpecFlower._insect(hold, Rng32.new(rng.randi()), {bug = String(who[i])})
-		hold.visible = false
-		_bugs.append({node = hold, p = _lip_pt() + Vector2(rng.randf_range(-16.0, 16.0), 0.0), head = PI * 0.5, st = 0, wait = 0.6 + i * 1.1, ph = rng.randf() * TAU,
-			to = off + Vector2(rng.randf_range(40.0, info.size.x - 40.0), rng.randf_range(18.0, info.size.y * 0.42))})
+	# (7.12, «это выглядит странно»: beetles walking over the panel's words, out of any resin) no insect walks the
+	# panel now: the ones that went down with the resin are thrown out in the gobs, each shut in its own (_shook)
 
 ## the skull shakes itself: a volley of gobs from the stone, out over the card
 func _shook(k: int) -> void:
@@ -185,6 +175,9 @@ func _shook(k: int) -> void:
 	Sfx.buzz(60 if k == 0 else 35)
 	var from := _stone_pt()
 	var ioff := get_global_transform().affine_inverse() * info.get_global_rect().position
+	# (the insects the resin took down with it: one in a gob, two of them at most — amber with its catch in it)
+	var who: Array = (thaw.drift.crawlers() if thaw.drift else []) if k == 0 else []
+	who = who.slice(0, 2)
 	for i in (7 if k == 0 else 4):
 		if _gobs.size() >= GOBS: break
 		# where it lands: thrown out all round — more of them down over the panel, where there is something to stick to
@@ -196,7 +189,13 @@ func _shook(k: int) -> void:
 			to = from + Vector2(cos(a), sin(a) * 0.9) * rng.randf_range(70.0, 190.0)
 			to = to.clamp(Vector2(6.0, 8.0), size - Vector2(6.0, 8.0))
 		if _gobs.any(func(g: Dictionary) -> bool: return (g.to as Vector2).distance_to(to) < 52.0): continue
-		_gobs.append({p = from, to = to, from = from, r = rng.randf_range(12.0, 27.0) * (1.0 if rng.randf() < 0.7 else 0.6), seed = rng.randf() * 30.0, st = 0, t = -rng.randf_range(0.0, 0.14),
+		var bug: Node3D = null
+		if not who.is_empty():
+			bug = Node3D.new()
+			_vp.add_child(bug)
+			SpecFlower._insect(bug, Rng32.new(rng.randi()), {bug = String(who.pop_back())})
+			bug.visible = false
+		_gobs.append({bug = bug, turn = rng.randf() * TAU, p = from, to = to, from = from, r = rng.randf_range(24.0, 29.0) if bug else rng.randf_range(12.0, 27.0) * (1.0 if rng.randf() < 0.7 else 0.6), seed = rng.randf() * 30.0, st = 0, t = -rng.randf_range(0.0, 0.14),
 			drip = 0.0, drip_to = rng.randf_range(16.0, 70.0) * (1.0 if rng.randf() < 0.75 else 0.0), wait = 0.0, fly = rng.randf_range(0.2, 0.34)})
 
 ## a tap on a gob takes it off (and is its alone: what lies under it is stuck till then)
@@ -250,6 +249,17 @@ func _gobs_run(dt: float) -> void:
 				g.p = (g.from as Vector2).lerp(home, q * q)
 				g.tail = (g.from as Vector2).lerp(home, minf(1.0, q * q + 0.3 * q))
 				if q >= 1.0: g.st = 4
+	for g: Dictionary in _gobs:
+		var bug: Node3D = g.bug
+		if bug == null: continue
+		if int(g.st) == 4:
+			bug.queue_free()
+			continue
+		# its catch: in the gob's middle, lying as it was thrown, smaller than the gob
+		bug.visible = float(g.t) >= 0.0 or int(g.st) != 0
+		var gp: Vector2 = g.p
+		var k := float(g.r) * 1.35 * (1.0 if int(g.st) != 3 else 1.0 - 0.5 * clampf(float(g.t) / 0.3, 0.0, 1.0))
+		bug.transform = Transform3D(Basis(Vector3.BACK, float(g.turn)) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * k), Vector3(gp.x, -gp.y, 0.0))
 	_gobs = _gobs.filter(func(g: Dictionary) -> bool: return int(g.st) != 4)
 	_splat.visible = not _gobs.is_empty()
 	if not _splat.visible: return
@@ -343,14 +353,16 @@ func _process(dt: float) -> void:
 		_flow += dt * thaw.melt
 	# the insects: out of the drop to a place on the panel in starts and stops, and held there when the resin sets;
 	# home again when it is drawn back
-	_vrect.visible = not _bugs.is_empty()
+	_vrect.visible = not _bugs.is_empty() or _gobs.any(func(g: Dictionary) -> bool: return g.bug != null)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _vrect.visible else SubViewport.UPDATE_DISABLED
 	if _vrect.visible:
 		var want := Vector2i(size * 2.0)
 		if _vp.size != want: _vp.size = want
 		var ioff := get_global_transform().affine_inverse() * info.get_global_rect().position
+		# (the gobs lie anywhere on the card: the layer is the card's whole)
+		ioff = Vector2.ZERO
 		_vclip.position = ioff
-		_vclip.size = info.size
+		_vclip.size = size
 		_vrect.position = -ioff
 		_vrect.size = size
 		var cam := _vp.get_node("cam") as Camera3D
