@@ -1266,6 +1266,9 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	var c := bb.get_center()
 	var hs := bb.size * 0.5
 	var f := {host = "amber", tone = ["honey", "lemon", "cognac"][int(r.next() * 3.0)], crust = 0.0, window = false, seed = int(r.next() * 10000), cloud = 0.03, spangle = r.next() < 0.5}
+	# (7.12, «больше похоже на мёд»: the triceratops's drop melts and runs — deep cognac amber, not a yellow one)
+	var melts: bool = surf != null and GHOST_IN.get(String(sk.get("beast", "")), "") == "amberdrop"
+	if melts: f.tone = "cognac"
 	# a drop as resin runs: round and heavy below, drawn up to a blunt point where it hung, its skin gently uneven
 	var ext := Vector3(hs.x * 1.42 + 0.06, hs.y * 1.3 + 0.06, hs.z * 1.42 + 0.06)
 	var g := Geo.icosa(1.0, 5).to_soup()
@@ -1282,6 +1285,8 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	g.orient_out()
 	SpecFlower._smooth(g, -1.0)
 	var amber_m := SpecFlower.amber_mat(f, g)
+	# (between honey and cognac: honey ran yellow, cognac thick ran red as syrup)
+	if melts: amber_m.set_shader_parameter("sigma", Vector3(0.07, 0.5, 2.7))
 	# (what is on the skull, and the skull: the bare head moves as one — Thaw)
 	var parts := root.get_children().filter(func(n: Node) -> bool: return n is Node3D)
 	var drop := U.mesh(g, amber_m, root)
@@ -1323,7 +1328,7 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		amber_m.set_shader_parameter("sag_ext", ext)
 		amber_m.set_shader_parameter("pool_c", Vector3(c.x, c.y - hs.y * 0.92, c.z))
 		amber_m.set_shader_parameter("pool_e", Vector3(hs.x * 0.8, ext.y * 5.0, hs.z * 0.8))
-		amber_m.set_shader_parameter("sag_th", maxf(hs.x, hs.z) * 1.1)
+		amber_m.set_shader_parameter("sag_th", maxf(hs.x, hs.z) * 1.5)
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(1.0, 0.62, 0.22)
 		lamp.light_energy = 0.0

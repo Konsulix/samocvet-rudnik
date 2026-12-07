@@ -40,6 +40,7 @@ var _tap_in := 0.0
 const BUG_PT := 46.0          # an insect's length on the card
 var _vp: SubViewport
 var _vrect: TextureRect
+var _vclip: Control
 var _bugs := []               # {node, p, to, head, st (0 out, 1 held, 2 home), wait, ph}
 var rng := RandomNumberGenerator.new()
 
@@ -96,7 +97,13 @@ func _ready() -> void:
 	_vrect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vrect.stretch_mode = TextureRect.STRETCH_SCALE
 	_vrect.visible = false
-	add_child(_vrect)
+	# (7.12, «просто рисуешь слой с ними поверх всего»: an insect stood on the stone's picture and walked down over it)
+	# they are seen in the panel only: they come out from under its lip with the resin, and go back under it
+	_vclip = Control.new()
+	_vclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vclip.clip_contents = true
+	add_child(_vclip)
+	_vclip.add_child(_vrect)
 	# (the resin reads the screen under it: the panel and its words, copied afresh just before it)
 	_bbc = BackBufferCopy.new()
 	_bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -107,6 +114,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/card_amber_resin.gdshader")
 	m.set_shader_parameter("seed", rng.randf() * 20.0)
+	m.set_shader_parameter("tone", Vector3(1.0, 0.44, 0.1))   # (cognac, as the drop: it read as honey)
 	_resin.material = m
 	_resin.visible = false
 	add_child(_resin)
@@ -122,7 +130,7 @@ func _ready() -> void:
 		_to = 0.0
 		for b: Dictionary in _bugs:
 			b.st = 2
-			b.to = _stone_pt()
+			b.to = _lip_pt()
 			b.wait = rng.randf_range(0.2, 1.0))
 	view.tapped.connect(_rap)
 
@@ -134,14 +142,20 @@ func _thawed() -> void:
 	if _bugs.size() < 3:
 		# an insect or two out of the drop, down onto the panel
 		var off := get_global_transform().affine_inverse() * info.get_global_rect().position
-		var from := _stone_pt()
 		for i in 1 + rng.randi() % 2:
 			var hold := Node3D.new()
 			_vp.add_child(hold)
-			var kind: String = Stones.pick_w(SpecFlower.INSECTS, Rng32.new(rng.randi()))
+			# (what crawls: no butterfly or dragonfly walking down the panel)
+			var kind: String = Stones.pick_w(SpecFlower.INSECTS.filter(func(g: Array) -> bool: return not String(g[0]) in ["moth", "dragonfly", "wasp"]), Rng32.new(rng.randi()))
 			SpecFlower._insect(hold, Rng32.new(rng.randi()), {insect = kind, seed = rng.randi() % 1000})
-			_bugs.append({node = hold, p = from + Vector2(rng.randf_range(-20.0, 20.0), 0.0), head = PI * 0.5, st = 0, wait = 2.6 + i * 0.7, ph = rng.randf() * TAU,
+			hold.visible = false
+			_bugs.append({node = hold, p = _lip_pt() + Vector2(rng.randf_range(-16.0, 16.0), 0.0), head = PI * 0.5, st = 0, wait = 0.3 + i * 0.9, ph = rng.randf() * TAU,
 				to = off + Vector2(rng.randf_range(40.0, info.size.x - 40.0), rng.randf_range(18.0, info.size.y * 0.42))})
+
+## where the resin comes down onto the panel: under the drop, just above the panel's lip (out of sight there)
+func _lip_pt() -> Vector2:
+	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
+	return Vector2(clampf(_stone_pt().x, off.x + 50.0, off.x + info.size.x - 50.0), off.y - BUG_PT * 0.7)
 
 ## where the drop is on the card
 func _stone_pt() -> Vector2:
@@ -207,13 +221,19 @@ func _process(dt: float) -> void:
 	if _vrect.visible:
 		var want := Vector2i(size * 2.0)
 		if _vp.size != want: _vp.size = want
-		_vrect.position = Vector2.ZERO
+		var ioff := get_global_transform().affine_inverse() * info.get_global_rect().position
+		_vclip.position = ioff
+		_vclip.size = info.size
+		_vrect.position = -ioff
 		_vrect.size = size
 		var cam := _vp.get_node("cam") as Camera3D
 		cam.size = size.y
 		cam.position = Vector3(size.x * 0.5, -size.y * 0.5, 600.0)
 		for b: Dictionary in _bugs:
 			b.wait = float(b.wait) - dt
+			# (out with the resin, not before it)
+			if int(b.st) == 0 and _cover < FULL * 0.25: b.wait = maxf(float(b.wait), 0.1)
+			(b.node as Node3D).visible = float(b.wait) <= 0.0 or int(b.st) != 0
 			var moving := float(b.wait) <= 0.0 and thaw.melt > 0.4 and int(b.st) != 1
 			if moving:
 				var d: Vector2 = (b.to as Vector2) - (b.p as Vector2)

@@ -63,7 +63,9 @@ void vertex() {
 		k = k * k * (3.0 - 2.0 * k);
 		// where it ends: the skirt (what was the drop's top half), the stream below it (what was its lower half)
 		float down = 1.0 - smoothstep(0.0, 0.62, h);
-		float wide = mix(1.0, 0.035, smoothstep(0.0, 0.3, down));
+		float wide = mix(1.0, 0.06, smoothstep(0.0, 0.3, down));
+		// (thick resin, not honey: slow beads of it crawl down the rope)
+		wide *= 1.0 + 0.55 * smoothstep(0.3, 0.45, down) * pow(0.5 + 0.5 * sin(down * down * 46.0 - TIME * 1.1 + seed), 3.0);
 		float ang = atan(dn.z, dn.x);
 		float rag = 1.0 + 0.16 * sin(ang * 5.0 + seed) + 0.08 * sin(ang * 11.0 + seed * 2.0);
 		vec2 dir = length(dn.xz) > 1e-4 ? normalize(dn.xz) : vec2(0.0);
