@@ -119,8 +119,13 @@ const SAMPLES := {
 	# the triceratops's amber (CardAmber): a rap on it, its thaw, its call, the resin setting
 	amber_knock = {f = ["impactGlass_medium_000", "impactGlass_medium_001", "impactGlass_medium_002"], db = -9.0, pitch = 0.62},
 	amber_thaw = {f = ["amb/sea/squelch"], db = -14.0, pitch = 0.55},
-	amber_call = {f = ["amb/sea/whale_0", "amb/sea/whale_3"], db = -6.0, pitch = 1.5},
+	amber_call = {f = ["amb/bull/bellow", "amb/sea/whale_3"], all = true, db = -6.0, pitch = 0.66},
 	amber_set = {f = ["impactGlass_light_000", "impactGlass_light_002"], all = true, db = -14.0, pitch = 0.5},
+	# (7.12: the melt made anew — a heavy drop lands, the skull shakes the resin off, time is pulled back)
+	amber_plop = {f = ["amb/sea/squelch", "impactPunch_heavy_000"], all = true, db = -8.0, pitch = 0.45},
+	amber_shake = {f = ["cham_catch", "amb/bull/huff_1"], all = true, db = -8.0, pitch = 0.85},
+	amber_drip = {f = ["amb/sea/squelch"], db = -15.0, pitch = 0.95},
+	amber_rewind = {f = ["amber_rewind"], db = -9.0},
 	# the tyrannosaur waking (CardRex): its steps, heavier each, and its roar
 	rex_step_0 = {f = ["impactPunch_heavy_000", "bfh1_rock_falling_04"], all = true, db = -13.0, pitch = 0.45},
 	rex_step_1 = {f = ["impactPunch_heavy_001", "bfh1_rock_falling_07"], all = true, db = -8.0, pitch = 0.42},

@@ -34,6 +34,10 @@ var _pinch_zoom := 1.0
 # at in its lower third — the rock, what grows on it, where the butterflies sit — not the bare middle of the crystal
 var _aim := NAN
 var _v0 := 0.0
+# a legend's own lean-in (the amber melting off its skull, CardAmber): the camera closes in by this much, the stone
+# staying where it is in the window
+var lean := 1.0
+var _lean_on := false
 var _since := 0.0
 var hold := false      # callouts are open: the stone stops drifting round (a finger still turns it)
 var _press := Vector2.ZERO
@@ -341,7 +345,7 @@ func _process(dt: float) -> void:
 		_since = 0.0
 		studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	# (the camera's own rise is kept while the stone is not zoomed: the card sets it as it lays itself out)
-	if _zoom <= 1.001 and _zoom_to <= 1.001: _v0 = studio.cam.v_offset
+	if _zoom <= 1.001 and _zoom_to <= 1.001 and lean <= 1.001 and not _lean_on: _v0 = studio.cam.v_offset
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt * 2.4)
 		studio.cam.h_offset = sin(_shake * 46.0) * 0.07 * _shake * _shake
@@ -350,6 +354,10 @@ func _process(dt: float) -> void:
 		_zoom = lerpf(_zoom, _zoom_to, minf(1.0, dt * 12.0))
 		studio.cam.fov = _fov0 / _zoom
 	if not is_nan(_aim) and _zoom > 1.001: studio.cam.v_offset = _v0 + _aim * (1.0 - 1.0 / _zoom)
+	if lean > 1.001 or _lean_on:
+		_lean_on = lean > 1.001
+		studio.cam.fov = _fov0 / (_zoom * lean)
+		if _zoom <= 1.001: studio.cam.v_offset = _v0 / lean
 	# a fluorescent find: the studio goes dark in step with its glow; a star heart dims it a little
 	studio.set_aurora(live != null and live.has_meta("aurora"), float(live.get_meta("aurora", 0.0)) if live else 0.0)
 	if live and live.has_meta("aurora"): _hide_curtain()

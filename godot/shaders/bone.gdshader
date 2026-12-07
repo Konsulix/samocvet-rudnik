@@ -31,6 +31,7 @@ uniform float fire = 0.33;
 uniform vec3 metal_col = vec3(0.95, 0.68, 0.28);   // cast metal: gold, silver, copper
 uniform float metal_rough = 0.16;
 uniform vec3 patina_col = vec3(0.25, 0.55, 0.45); // in the pits: verdigris on copper, black tarnish on silver
+uniform float resin_k = 0.0;        // (7.12) the triceratops's amber melted off it (SpecBeastFx.Thaw): wet with resin
 uniform vec3 wet_col = vec3(1.0);   // what wet bone turns (a scarlet spring stains it red)
 uniform float patina_k = 0.0;    // nacre: the hue of its fire (as ammolite: red 0, green 0.33, blue 0.6, violet 0.75)     // ridges rubbed lighter (a dark skull still reads as bone)
 
@@ -537,6 +538,14 @@ void fragment() {
 	}
 	// the inside of the vault, seen through a break: dim bone
 	if (!FRONT_FACING) c = c * vec3(0.32, 0.28, 0.24);
+	if (resin_k > 0.0) {
+		// glossy all over, honey where it still lies in runnels down the bone
+		float rrun = smoothstep(0.4, 0.62, fbm(vec3(atan(mp.z, mp.x) * 2.6, mp.y * 0.9, seed)));
+		float rw = resin_k * (0.45 + 0.55 * rrun);
+		c = mix(c, c * vec3(1.0, 0.64, 0.26), rw * 0.85);
+		rough = mix(rough, 0.07, rw);
+		spec = mix(spec, 0.9, rw);
+	}
 	ALBEDO = c;
 	// deathless: light runs over the cracks and sutures in slow waves, as if they were healing
 	EMISSION = emis + rhodo_glow;

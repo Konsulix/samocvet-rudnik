@@ -1271,7 +1271,8 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	if melts: f.tone = "cognac"
 	# a drop as resin runs: round and heavy below, drawn up to a blunt point where it hung, its skin gently uneven
 	var ext := Vector3(hs.x * 1.42 + 0.06, hs.y * 1.3 + 0.06, hs.z * 1.42 + 0.06)
-	var g := Geo.icosa(1.0, 5).to_soup()
+	# (a drop that melts is a fine skin — twenty thousand triangles: it is drawn down onto the skull, and out in drips)
+	var g := Geo.icosa(1.0, 31 if melts else 5).to_soup()
 	var nz := FastNoiseLite.new()
 	nz.seed = int(f.seed)
 	nz.frequency = 0.7
@@ -1284,9 +1285,20 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	g.col.resize(g.v.size())
 	g.orient_out()
 	SpecFlower._smooth(g, -1.0)
+	var drips := []
+	var spray_at := []
+	if melts:
+		var wr := _wrap_on(g, root, bones, c)
+		drips = wr.drips
+		spray_at = wr.spray
+		_refine(g, c, drips)
 	var amber_m := SpecFlower.amber_mat(f, g)
 	# (between honey and cognac: honey ran yellow, cognac thick ran red as syrup)
-	if melts: amber_m.set_shader_parameter("sigma", Vector3(0.06, 0.4, 2.6))
+	if melts:
+		amber_m.set_shader_parameter("sigma", Vector3(0.06, 0.4, 2.6))
+		# (after the skull's crystals: they are glass, and the screen it looks through has no glass in it — drawn
+		# before it they show through its thin coat (its ALPHA), and stand before it once it has sunk under their faces)
+		amber_m.render_priority = 30
 	# (what is on the skull, and the skull: the bare head moves as one — Thaw)
 	var parts := root.get_children().filter(func(n: Node) -> bool: return n is Node3D)
 	var drop := U.mesh(g, amber_m, root)
@@ -1332,22 +1344,86 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	(sk.marks as Array).append(["fx", c + Vector3(ext.x * 0.6, ext.y * 0.5, ext.z * 0.7), Vector3(0.5, 0.5, 0.7).normalized()])
 	# (2.12) the triceratops: time stopped in the drop — and now and then it runs again (Thaw; CardAmber calls it)
 	# (7.12, «полная хрень — надо, чтобы янтарь прямо расплавлялся и обнажал череп»: the drop only lightened, a pale
-	# head of light stood in it) it melts off the skull: the bone comes up bare out of the sinking resin
-	if surf != null and GHOST_IN.get(String(sk.get("beast", "")), "") == "amberdrop":
+	# head of light stood in it) it melts off the skull: the bone comes up out of the resin that clings to it
+	if melts:
 		var th := Thaw.new()
 		th.amber = amber_m
 		th.drop = drop
 		th.drift = sw
 		sw.thaw = th
-		sw.foot = Vector3(c.x, c.y - hs.y * 0.92, c.z)
-		sw.reach = ext.y * 5.0
 		th.c = c
+		th.size = maxf(ext.x, ext.z)
+		th.half = ext.y * 1.25
+		th.sd = float(amber_m.get_shader_parameter("seed"))
 		for n in parts: th.parts.append([n, (n as Node3D).transform])
-		amber_m.set_shader_parameter("sag_c", c)
-		amber_m.set_shader_parameter("sag_ext", ext)
-		amber_m.set_shader_parameter("pool_c", Vector3(c.x, c.y - hs.y * 0.92, c.z))
-		amber_m.set_shader_parameter("pool_e", Vector3(hs.x * 0.8, ext.y * 5.0, hs.z * 0.8))
-		amber_m.set_shader_parameter("sag_th", maxf(hs.x, hs.z) * 0.9)
+		amber_m.set_shader_parameter("mt_on", 1.0)
+		amber_m.set_shader_parameter("mt_c", c)
+		amber_m.set_shader_parameter("mt_size", th.size)
+		amber_m.set_shader_parameter("mt_half", th.half)
+		# the drips: the first under the middle, big, early, and a second after it; the others later, smaller, each in
+		# its own time (when it starts, when it parts, its size, how far it hangs before it parts, a second one's time)
+		var dr := RandomNumberGenerator.new()
+		dr.seed = int(f.seed) + 77
+		var da: Array[Vector4] = []
+		var db: Array[Vector4] = []
+		var dc: Array[Vector4] = []
+		for k in drips.size():
+			var d: Array = drips[k]
+			var plan := [1.3, 3.0, 1.0, 0.75, 1.0]
+			if k > 0:
+				var t0 := 2.0 + 0.33 * (k - 1) + dr.randf() * 0.15
+				plan = [t0, minf(t0 + 1.3 + dr.randf() * 0.25, Thaw.T_SHAKE - 0.2), 0.58 + dr.randf() * 0.2, 0.4 + dr.randf() * 0.2, 0.0]
+			d.append_array(plan)
+			var dir: Vector3 = d[0]
+			da.append(Vector4(dir.x, dir.y, dir.z, float(d[1])))
+			db.append(Vector4(float(d[2]), float(d[3]), float(d[5]), float(d[6])))
+			dc.append(Vector4(float(d[7]), float(d[8]), float(d[9]), float(d[4])))
+		th.drips = drips
+		while da.size() < 5:
+			da.append(Vector4(0, -1, 0, 0.01))
+			db.append(Vector4(1, 1, 99, 100))
+			dc.append(Vector4(0, 0, 0, 0))
+		amber_m.set_shader_parameter("mt_drips", drips.size())
+		amber_m.set_shader_parameter("mt_da", da)
+		amber_m.set_shader_parameter("mt_db", db)
+		amber_m.set_shader_parameter("mt_dc", dc)
+		# the spray of the shake: small beads of resin thrown off the skull — each where the clock puts it, so that run
+		# back they fly home (amber_spray.gdshader: an instance is where it starts; its speed and when it leaves; its size)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = QuadMesh.new()
+		mm.instance_count = spray_at.size()
+		for i in spray_at.size():
+			var sp: Array = spray_at[i]
+			var dir: Vector3 = sp[1]
+			# (two throws, as the head goes one way and back: off sideways with it, out, and up a little)
+			var second := i % 3 == 0
+			var side := Vector3.UP.cross(dir).normalized() * (-1.0 if second else 1.0)
+			var vel := (dir * dr.randf_range(2.2, 5.5) + side * dr.randf_range(0.8, 3.2) + Vector3.UP * dr.randf_range(0.3, 2.2)) * th.size
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, sp[0]))
+			mm.set_instance_custom_data(i, Color(vel.x, vel.y, vel.z, (0.32 if second else 0.0) + dr.randf() * 0.12))
+			# (fine drops mostly, a few heavy ones)
+			var big := dr.randf()
+			mm.set_instance_color(i, Color(th.size * (0.005 + 0.011 * big * big + (0.012 if i % 9 == 0 else 0.0)), dr.randf(), 0.0, 1.0))
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/amber_spray.gdshader")
+		sm.set_shader_parameter("grav", th.size * 4.0)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = sm
+		mmi.extra_cull_margin = th.size * 8.0
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mmi)
+		th.spray = sm
+		# (the bone left wet with resin: a material of its own to be wetted — bone.gdshader `resin_k`)
+		for n in parts:
+			var bm := n as MeshInstance3D
+			if bm and bm.material_override is ShaderMaterial and (bm.material_override as ShaderMaterial).shader == SpecSkull.BONE:
+				var own := U.mat_copy(bm.material_override as ShaderMaterial)
+				bm.material_override = own
+				th.bone_mats.append(own)
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(1.0, 0.62, 0.22)
 		lamp.light_energy = 0.0
@@ -1359,6 +1435,241 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		th.flow_k = float(amber_m.get_shader_parameter("flow_k")) if amber_m.get_shader_parameter("flow_k") != null else 0.6
 		root.add_child(th)
 
+## (7.12) where the drop's skin comes to lie when it melts: on the skull and all that is on it, as seen from the drop's
+## middle — the farthest surface along every ray (a map of rays: longitude by latitude). Each vertex of the drop is
+## given how far in along its own ray that is, the normal of the wrapped skin there (Geo.rp → UV, UV2.x: read by
+## amber.gdshader), and how much of a pool it is — a ray that met nothing far and wide: an eye socket, the open
+## underside (its colour's red). Returns `drips` — where they hang: for each [its ray from the middle, its cap's half
+## angle, the drop's own skin along that ray, the bone's, how much of a pool], the first straight down under the
+## middle (the bag's lowest point), the others at the skull's own low points on the side that is looked at — and
+## `spray`: places on the skull the shake throws drops off [where, which way out]
+static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3) -> Dictionary:
+	const W := 128
+	const H := 64
+	var rad := PackedFloat32Array()
+	rad.resize(W * H)
+	rad.fill(-1.0)
+	var feeds := []
+	for b: Geo in bones: feeds.append([b.v, Transform3D.IDENTITY])
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		if n.has_meta("geo"): feeds.append([(n.get_meta("geo") as Geo).v, U.rel_xform(n as Node3D, root)])
+	for fd: Array in feeds:
+		var pts: PackedVector3Array = fd[0]
+		var xf: Transform3D = fd[1]
+		var plain := xf == Transform3D.IDENTITY
+		# (a part of very many points — moss: a share of them says as much)
+		var hop := maxi(1, pts.size() / 40000)
+		for qi in range(0, pts.size(), hop):
+			var q := pts[qi]
+			var pt := q if plain else xf * q
+			var d := pt - c
+			var r := d.length()
+			if r < 0.0001: continue
+			var ix := int((atan2(d.z, d.x) + PI) / TAU * W) % W
+			var iy := clampi(int((asin(clampf(d.y / r, -1.0, 1.0)) + PI * 0.5) / PI * H), 0, H - 1)
+			if r > rad[iy * W + ix]: rad[iy * W + ix] = r
+	var met := rad.duplicate()
+	# rays that met nothing take what their neighbours met (the later, the deeper in a hole: a pool); then a soft
+	# widening (never lower than what was found)
+	var deep := PackedFloat32Array()
+	deep.resize(W * H)
+	deep.fill(0.0)
+	for pass_k in 24:
+		var holes := 0
+		var nxt := rad.duplicate()
+		for iy in H:
+			for ix in W:
+				if rad[iy * W + ix] >= 0.0: continue
+				var sum := 0.0
+				var cnt := 0
+				for dy in [-1, 0, 1]:
+					var y2: int = iy + dy
+					if y2 < 0 or y2 >= H: continue
+					for dx in [-1, 0, 1]:
+						var v2 := rad[y2 * W + posmod(ix + dx, W)]
+						if v2 >= 0.0:
+							sum += v2
+							cnt += 1
+				if cnt > 0:
+					nxt[iy * W + ix] = sum / cnt
+					deep[iy * W + ix] = smoothstep(0.5, 2.5, float(pass_k))
+				else: holes += 1
+		rad = nxt
+		if holes == 0: break
+	# the resin lies on it as a liquid does: smooth — over what is small, across the hollows. What stands out is
+	# spread a little (a cell takes the highest of its neighbours), then all of it is evened, four times over
+	# (as the points fell it was a crumpled thing: every cell its own height)
+	for pass_k in 5:
+		var nxt := rad.duplicate()
+		for iy in H:
+			for ix in W:
+				var sum := 0.0
+				var cnt := 0
+				var best := 0.0
+				for dy in [-1, 0, 1]:
+					var y2: int = iy + dy
+					if y2 < 0 or y2 >= H: continue
+					for dx in [-1, 0, 1]:
+						var v2 := rad[y2 * W + posmod(ix + dx, W)]
+						sum += v2
+						cnt += 1
+						best = maxf(best, v2)
+				nxt[iy * W + ix] = best if pass_k == 0 else sum / cnt
+		rad = nxt
+	# the wrapped skin's normal at every ray
+	var pts3 := PackedVector3Array()
+	pts3.resize(W * H)
+	for iy in H:
+		var lat := (iy + 0.5) / H * PI - PI * 0.5
+		for ix in W:
+			var lon := (ix + 0.5) / W * TAU - PI
+			pts3[iy * W + ix] = Vector3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon)) * maxf(rad[iy * W + ix], 0.001)
+	var nrm := PackedVector3Array()
+	nrm.resize(W * H)
+	for iy in H:
+		for ix in W:
+			var pc := pts3[iy * W + ix]
+			var n := (pts3[iy * W + posmod(ix + 1, W)] - pts3[iy * W + posmod(ix - 1, W)]).cross(pts3[mini(iy + 1, H - 1) * W + ix] - pts3[maxi(iy - 1, 0) * W + ix])
+			if n.length() < 1e-9: n = pc
+			n = n.normalized()
+			if n.dot(pc) < 0.0: n = -n
+			# (the wrap is seen from outside: a normal turned far from its ray is a cliff's side — eased back to the ray)
+			nrm[iy * W + ix] = (n + pc.normalized() * 0.6).normalized()
+	# what lies along a ray: [how far the bone is, the wrapped skin's normal there, how much of a pool]
+	var at := func(d: Vector3) -> Array:
+		var r0 := maxf(d.length(), 0.0001)
+		var fx := (atan2(d.z, d.x) + PI) / TAU * W - 0.5
+		var fy := clampf((asin(clampf(d.y / r0, -1.0, 1.0)) + PI * 0.5) / PI * H - 0.5, 0.0, H - 1.0)
+		var x0 := floori(fx)
+		var tx := fx - x0
+		var xa := posmod(x0, W)
+		var xb := posmod(x0 + 1, W)
+		var y0 := int(fy)
+		var y1 := mini(y0 + 1, H - 1)
+		var ty := fy - y0
+		return [lerpf(lerpf(rad[y0 * W + xa], rad[y0 * W + xb], tx), lerpf(rad[y1 * W + xa], rad[y1 * W + xb], tx), ty),
+			(nrm[y0 * W + xa].lerp(nrm[y0 * W + xb], tx)).lerp(nrm[y1 * W + xa].lerp(nrm[y1 * W + xb], tx), ty).normalized(),
+			lerpf(lerpf(deep[y0 * W + xa], deep[y0 * W + xb], tx), lerpf(deep[y1 * W + xa], deep[y1 * W + xb], tx), ty)]
+	g.rp.resize(g.v.size())
+	g.col.resize(g.v.size())
+	g.tag = 0.0
+	# (a point of the skin is the corner of six triangles: worked out once)
+	var seen := {}
+	for i in g.v.size():
+		var was: Variant = seen.get(g.v[i])
+		if was != null:
+			g.rp[i] = (was as Array)[0]
+			g.col[i] = (was as Array)[1]
+			continue
+		var d := g.v[i] - c
+		var got: Array = at.call(d)
+		var nn: Vector3 = got[1]
+		# (octahedral: two numbers for a direction)
+		var on := nn / (absf(nn.x) + absf(nn.y) + absf(nn.z))
+		var ox := on.x
+		var oy := on.y
+		if on.z < 0.0:
+			ox = (1.0 - absf(on.y)) * (1.0 if on.x >= 0.0 else -1.0)
+			oy = (1.0 - absf(on.x)) * (1.0 if on.y >= 0.0 else -1.0)
+		g.rp[i] = Vector3(clampf(float(got[0]) / maxf(d.length(), 0.0001), 0.03, 0.97), ox * 0.5 + 0.5, oy * 0.5 + 0.5)
+		g.col[i] = Color(float(got[2]), 0.0, 0.0, 1.0)
+		seen[g.v[i]] = [g.rp[i], g.col[i]]
+	# where the drips hang
+	var picks := [[Vector3.DOWN, 0.27]]
+	var cand := []
+	for iy in H:
+		for ix in W:
+			if met[iy * W + ix] < 0.0: continue
+			var dir := pts3[iy * W + ix].normalized()
+			if dir.y > -0.15 or dir.dot(SpecimenBuilder.VIEW_DIR) < -0.25: continue
+			cand.append([pts3[iy * W + ix].y, dir])
+	cand.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for cd: Array in cand:
+		if picks.size() >= 4: break
+		var ok := true
+		for pk: Array in picks:
+			if (pk[0] as Vector3).angle_to(cd[1]) < float(pk[1]) + 0.21 + 0.16: ok = false
+		if ok: picks.append([cd[1], 0.21])
+	var out := []
+	for pk: Array in picks:
+		var dir: Vector3 = pk[0]
+		# (the drop's own skin along that ray: the vertex that lies nearest it)
+		var best := -2.0
+		var r0 := 1.0
+		for qi in range(0, g.v.size(), 3):
+			var q := g.v[qi]
+			var dd := q - c
+			var l := dd.length()
+			if l < 0.0001: continue
+			var k := dd.dot(dir) / l
+			if k > best:
+				best = k
+				r0 = l
+		var got: Array = at.call(dir)
+		out.append([dir, float(pk[1]), r0, clampf(float(got[0]), r0 * 0.03, r0 * 0.97), float(got[2])])
+	var seeds := []
+	var srng := RandomNumberGenerator.new()
+	srng.seed = 4242
+	for attempt in 4000:
+		if seeds.size() >= 72: break
+		var i := srng.randi() % (W * H)
+		if met[i] < 0.0: continue
+		var dir := pts3[i].normalized()
+		if dir.dot(SpecimenBuilder.VIEW_DIR) < -0.1: continue
+		seeds.append([c + pts3[i], dir])
+	return {drips = out, spray = seeds}
+
+## (7.12) the drips are drawn out of small caps of the drop's skin: the skin is cut finer there (each triangle into
+## sixteen; all a vertex carries is shared out along the cut — so what lies on a cut edge is just what the uncut side
+## has there, and no crack opens between them)
+static func _refine(g: Geo, c: Vector3, caps: Array) -> void:
+	var lim := []
+	for cp: Array in caps: lim.append([cp[0], cos(float(cp[1]) + 0.05)])
+	for level in 2:
+		var n := g.v.size()
+		var nv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var nr := PackedVector3Array()
+		var nc := PackedColorArray()
+		nv.resize(n * 4)
+		nn.resize(n * 4)
+		nr.resize(n * 4)
+		nc.resize(n * 4)
+		var w := 0
+		for k in range(0, n, 3):
+			var mid := ((g.v[k] + g.v[k + 1] + g.v[k + 2]) / 3.0 - c).normalized()
+			var fine := false
+			for lm: Array in lim:
+				if mid.dot(lm[0]) > float(lm[1]): fine = true
+			if not fine:
+				for q in 3:
+					nv[w + q] = g.v[k + q]
+					nn[w + q] = g.own_n[k + q]
+					nr[w + q] = g.rp[k + q]
+					nc[w + q] = g.col[k + q]
+				w += 3
+				continue
+			var a := k
+			var b := k + 1
+			var d := k + 2
+			# (a, ab, ca) (ab, b, bc) (ca, bc, c) (ab, bc, ca): a pair of the same number is the corner itself
+			for pr: Array in [[a, a], [a, b], [d, a], [a, b], [b, b], [b, d], [d, a], [b, d], [d, d], [a, b], [b, d], [d, a]]:
+				var i0: int = pr[0]
+				var i1: int = pr[1]
+				nv[w] = (g.v[i0] + g.v[i1]) * 0.5
+				nn[w] = (g.own_n[i0] + g.own_n[i1]).normalized()
+				nr[w] = (g.rp[i0] + g.rp[i1]) * 0.5
+				nc[w] = g.col[i0].lerp(g.col[i1], 0.5)
+				w += 1
+		nv.resize(w)
+		nn.resize(w)
+		nr.resize(w)
+		nc.resize(w)
+		g.v = nv
+		g.own_n = nn
+		g.rp = nr
+		g.col = nc
+
 ## the models whose wings beat (fungi_model.gdshader `flap`): [the hinge line (x along the body, the wings' height, how far
 ## off the middle they start), what stays behind it (flap_tail; 99: nothing)]. Spread scans only: the others' wings
 ## lie folded along the body
@@ -1368,113 +1679,195 @@ const WINGS := {moth_tiger = [Vector3(0.0, 0.03, 0.05), Vector2(99.0, 0.0)], mot
 	dragonfly_demoiselle = [Vector3(-0.165, 0.1, 0.035), Vector2(-0.06, 1.5)]}
 
 ## the amber melting off the skull (the triceratops's amber drop). It stands still: the resin set, the insects all but
-## still. `wake()`: the resin lightens and runs (`melt` 0..1), and sinks off the bone from the top down (`sag` 0..1,
-## amber.gdshader) — horns and frill first, then the face — running off under the skull in a stream; its insects come
-## loose as the resin's level passes them (Drifters): the winged fly off, the rest go down with the resin. Bare, the skull shivers the last of it off, throws its head up and calls (`called`), looks
-## about. Then the resin comes back (`rising`): up the bone from its foot, over the horns, and sets as the drop it
-## was (`set_again`). `knock()`: a rap on the amber — a flash in it
+## still. `wake()` starts its clock (`tau`, seconds); everything is a number of that clock, so that run back it all
+## comes back — and it is run back: time, let go, is pulled in again.
+##   it warms and runs (`heat`); its skin sinks onto the skull from the top down (`wrap`) and lies on the bone as a
+##   thick coat that thins till the bone comes up through it — horns and frill first; what has not come down hangs
+##   under the skull as a bag; drips are drawn out of it (`drips`: a thread, a bead at its end, that parts and falls —
+##   `bead(k)` is where; all of it amber.gdshader's, the numbers given it here);
+##   the skull, still coated below, lifts its head — and shakes the resin off like a wet beast (`shook` twice: what
+##   is left of the coat goes, drops fly — the spray here, the drops on the card's glass in CardAmber); bare and wet,
+##   it throws its head up and calls (`called`), looks about;
+##   then time is pulled back (`rising`), REWIND times faster, and the drop is whole and set again (`set_again`).
+## `knock()`: a rap on the amber — a flash in it
 class Thaw extends Node3D:
 	signal thawed
 	signal shook(k: int)
 	signal called
 	signal rising
 	signal set_again
-	# (7.12, «выглядит довольно скучно»: eighteen seconds of one slow run and no moment in it) it melts fast, and the
-	# bare skull shakes the resin off like a wet beast — `shook` twice, the card is spattered with it (CardAmber)
-	const T_MELT := 0.7
-	const T_SAG := 2.0      # how long it takes to run off
-	const T_SHAKE := 2.05   # it shakes itself
-	const SHAKE := 0.95
-	const T_CALL := 3.7
-	const T_BACK := 10.0    # the resin starts back
-	const T_RISE := 3.2
-	const T_SET := 13.4
-	const T_END := 14.4
+	const T_WRAP := Vector2(0.5, 3.0)     # (amber.gdshader's MT_T0, MT_T: the same numbers)
+	const T_LIFT := 4.0       # it lifts its head
+	const T_SHAKE := 4.5
+	const SHAKE := 1.0
+	const T_CALL := 5.7
+	const T_BACK := 7.5
+	const REWIND := 3.3
 	var amber: ShaderMaterial
 	var drop: MeshInstance3D
 	var drift: Drifters
 	var lamp: OmniLight3D
+	var spray: ShaderMaterial
+	var bone_mats := []
 	var parts := []         # [node, its transform at rest]: the skull and what is on it
 	var c := Vector3.ZERO
+	var size := 1.0
+	var half := 1.0
+	var sd := 0.0               # the resin's own seed (amber.gdshader `seed`)
+	var drips := []             # [ray, cap's half angle, the drop's skin along it, the bone's, pool, starts, parts, size, hangs, a second one's time]
+	var down := Vector3.DOWN    # the world's down, in the stone's space
+	var dn := Vector3.DOWN      # … and in the drop's own (it goes with the skull)
 	var base_k := 0.3
 	var flow_k := 0.6
-	var at := -1.0
-	var melt := 0.0
-	var sag := 0.0
-	var run_w := 1.0
+	var tau := 0.0
+	var dir := 0                # 0 set, 1 time runs, -1 it is pulled back
+	var hold := -1.0            # (a test key, `amber_hold=S`: the clock stands at S)
+	var heat := 0.0
+	var wrap := 0.0
+	var film := 1.0
 	var flash := 0.0
+	func _ready() -> void:
+		for ar in OS.get_cmdline_user_args():
+			if ar.begins_with("amber_hold="): hold = float(ar.get_slice("=", 1))
 	func wake() -> bool:
-		if at >= 0.0: return false
-		at = 0.0
+		if dir != 0: return false
+		dir = 1
+		tau = 0.0
 		thawed.emit()
 		return true
 	func knock() -> void:
 		flash = 1.0
 	func liquid() -> bool:
-		return at >= 0.0 and at < T_SET
+		return dir != 0
+	static func _seg(t: float, ab: Vector2) -> float:
+		return clampf((t - ab.x) / (ab.y - ab.x), 0.0, 1.0)
+	## where the skin is along a ray from the middle, in the drop's own space (amber.gdshader's melt_body: the same numbers)
+	func body_at(dv: Vector3, r0: float, re: float, pool: float) -> Vector3:
+		var up := -dn
+		var du := dv.dot(up)
+		var hn := clampf(du * r0 / half * 0.5 + 0.5, 0.0, 1.0)
+		var hz := dv - up * du
+		var ang := atan2(hz.z, hz.x)
+		var polar := smoothstep(0.0, 0.35, hz.length())
+		var lag := lerpf(0.5, 0.5 + 0.5 * sin(ang * 3.0 + sd) * sin(ang * 5.0 + hn * 4.0 + sd * 1.7), polar)
+		var a := (1.0 - hn) * 0.6 + lag * 0.12
+		var sig := smoothstep(a, a + 0.28, wrap)
+		var age := tau - (T_WRAP.x + (a + 0.28) * (T_WRAP.y - T_WRAP.x))
+		var run := lerpf(0.3, pow(0.5 + 0.5 * sin(ang * 9.0 + sd * 3.0 + sin(hn * 7.0 + sd) * 0.9), 2.0), polar)
+		var left := clampf(1.0 - maxf(age, 0.0) / lerpf(2.2, 3.8, run), 0.0, 1.0) * film
+		var coat := size * lerpf(-0.075, 0.05 + 0.02 * run, smoothstep(0.0, 0.5, left)) - re * 0.75 * pool * (1.0 - smoothstep(0.0, 0.35, left))
+		var gap := (r0 - re) * (1.0 - sig) + coat * sig
+		var sw := (0.25 * heat + 0.75 * wrap) * (1.0 - sig) * (1.0 - hn)
+		return c + dv * (re + gap) + (hz * 0.06 + dn * 0.15) * size * sw
+	## drip k's bead (amber.gdshader's melt_pos: the same numbers): [its middle (in the drop's own space), its radius,
+	## 0 not begun · 1 hanging · 2 parted and falling · 3 gone]
+	func bead(k: int) -> Array:
+		var d: Array = drips[k]
+		var t0 := float(d[5])
+		var tp := float(d[6])
+		var m := float(d[7])
+		if float(d[9]) > 0.0 and tau > tp + 0.95:
+			t0 = tp + 0.95
+			tp = t0 + float(d[9])
+			m *= 0.62
+		var x := (tau - t0) / (tp - t0)
+		var dtf := maxf(tau - tp, 0.0)
+		var xc := clampf(x, 0.0, 1.0)
+		var rb := m * size * 0.105 * (0.45 + 0.55 * smoothstep(0.0, 1.0, xc))
+		var lm := float(d[8]) * size
+		var snap := smoothstep(0.0, 0.2, dtf)
+		var yb := lm * (0.12 * xc + 0.88 * xc * xc * xc) + lm * 2.76 / (tp - t0) * dtf + 8.0 * size * dtf * dtf
+		var yf := size * 0.07 * m
+		var hb := rb * lerpf(2.4, 2.05, snap)
+		var yt := maxf(yf + yb - hb * 0.58, yf)
+		var st := 0 if x <= 0.0 else (1 if dtf <= 0.0 else (2 if dtf < 0.5 else 3))
+		if film < 0.4 and st < 2: st = 3
+		return [body_at(d[0], float(d[2]), float(d[3]), float(d[4])) + dn * (yt + hb * 0.6), rb, st]
+	## the drip whose bead parts soonest after `t` (the first, if none will)
+	func drip_for(t: float) -> int:
+		var best := 0
+		var at := 1e9
+		for k in drips.size():
+			var tp := float((drips[k] as Array)[6])
+			if tp > t and tp < at:
+				at = tp
+				best = k
+		return best
 	func _process(dt: float) -> void:
-		var want := 0.0
-		var down := false
-		if at >= 0.0:
-			var was := at
-			at += dt
-			want = 1.0 if at < T_SET else 0.0
-			down = at < T_BACK
-			if was < T_SHAKE + 0.1 and at >= T_SHAKE + 0.1: shook.emit(0)
-			if was < T_SHAKE + 0.45 and at >= T_SHAKE + 0.45: shook.emit(1)
-			if was < T_CALL and at >= T_CALL: called.emit()
-			if was < T_BACK and at >= T_BACK: rising.emit()
-			if was < T_SET and at >= T_SET: set_again.emit()
-			if at >= T_END: at = -1.0
-		melt = move_toward(melt, want, dt / (T_MELT if want > melt else 1.2))
-		sag = move_toward(sag, 1.0 if down else 0.0, dt / (T_SAG if down else T_RISE))
+		var was := tau
+		if hold >= 0.0:
+			if dir != 0: tau = hold
+		elif dir > 0:
+			tau += dt
+			if was < T_SHAKE + 0.1 and tau >= T_SHAKE + 0.1: shook.emit(0)
+			if was < T_SHAKE + 0.42 and tau >= T_SHAKE + 0.42: shook.emit(1)
+			if was < T_CALL and tau >= T_CALL: called.emit()
+			if tau >= T_BACK:
+				dir = -1
+				rising.emit()
+		elif dir < 0:
+			tau = maxf(0.0, tau - dt * REWIND)
+			if tau <= 0.0:
+				dir = 0
+				flash = 1.0
+				set_again.emit()
 		flash = move_toward(flash, 0.0, dt * 1.6)
-		if amber:
-			amber.set_shader_parameter("base_k", base_k + 0.3 * melt * (1.0 - 0.85 * sag) + 0.3 * flash)
-			amber.set_shader_parameter("flow_k", flow_k * (1.0 + 1.5 * melt))
-			amber.set_shader_parameter("sag", sag)
-			# (run off, the last drops fall and there is none; coming back, they climb)
-			run_w = move_toward(run_w, 0.0 if sag >= 1.0 and down else 1.0, dt / (1.1 if sag >= 1.0 and down else 0.3))
-			amber.set_shader_parameter("sag_w", run_w)
-			amber.set_shader_parameter("sag_run", 1.0 if down or at < 0.0 else -1.0)
-			if sag > 0.0 and is_instance_valid(drop): amber.set_shader_parameter("sag_down", drop.global_basis.orthonormalized().inverse() * Vector3.DOWN)
-		if lamp: lamp.light_energy = 1.1 * melt * (1.0 - 0.6 * sag) + 0.8 * flash
-		# (loose, the insects fly wider and faster)
-		if drift and is_instance_valid(drop): drift.down = drop.global_basis.orthonormalized().inverse() * Vector3.DOWN
-		# the bare skull: a shiver as the last of the resin leaves it, its head thrown up to call, a slow look about
-		var shiver := 0.0
-		var up := 0.0
+		heat = smoothstep(0.0, 0.9, tau)
+		wrap = _seg(tau, T_WRAP)
+		# the coat: what the shake leaves of it
+		film = 1.0 - smoothstep(T_SHAKE + 0.05, T_SHAKE + 0.5, tau)
+		var top := get_parent() as Node3D
+		if top: down = top.global_basis.orthonormalized().inverse() * Vector3.DOWN
+		# the skull: it lifts its head (still coated), shakes the resin off, throws its head up to call, looks about
+		var x := (tau - T_SHAKE) / SHAKE
+		var env := (1.0 - x) * (1.0 - x) * smoothstep(0.0, 0.08, x) if x > 0.0 and x < 1.0 else 0.0
+		var lift := smoothstep(T_LIFT, T_SHAKE, tau) * (1.0 - smoothstep(T_SHAKE, T_SHAKE + 0.3, tau))
+		var up := smoothstep(T_CALL - 0.4, T_CALL, tau) * (1.0 - smoothstep(T_CALL + 0.8, T_CALL + 1.5, tau))
 		var look := 0.0
-		if at >= 0.0:
-			shiver = smoothstep(T_SHAKE - 0.05, T_SHAKE + 0.08, at) * (1.0 - smoothstep(T_SHAKE + SHAKE * 0.5, T_SHAKE + SHAKE, at))
-			up = smoothstep(T_CALL - 0.45, T_CALL, at) * (1.0 - smoothstep(T_CALL + 0.9, T_CALL + 1.7, at))
-			look = smoothstep(T_CALL + 1.4, T_CALL + 2.6, at) * (1.0 - smoothstep(T_BACK - 1.2, T_BACK, at))
-		var bas := Basis(Vector3.UP, 0.42 * shiver * sin((at - T_SHAKE) * 52.0) + 0.14 * look * sin((at - T_CALL) * 1.15)) * Basis(Vector3.BACK, 0.16 * shiver * sin((at - T_SHAKE) * 52.0 + 1.3)) * Basis(Vector3.RIGHT, -0.17 * up + 0.012 * up * sin(at * 31.0))
+		var sh := (tau - T_SHAKE) * TAU * 6.5
+		var bas := Basis(Vector3.UP, 0.5 * env * sin(sh) + 0.14 * look * sin((tau - T_CALL) * 1.15)) * Basis(Vector3.BACK, 0.2 * env * sin(sh + 1.2)) \
+			* Basis(Vector3.RIGHT, -0.12 * lift - 0.3 * up + 0.016 * up * sin(tau * 31.0))
 		var xf := Transform3D(bas, c - bas * c)
 		for pr: Array in parts:
 			if is_instance_valid(pr[0]): (pr[0] as Node3D).transform = xf * (pr[1] as Transform3D)
+		# (the coat lies on the skull: it goes with it)
+		if is_instance_valid(drop): drop.transform = xf
+		dn = bas.inverse() * down
+		if amber:
+			amber.set_shader_parameter("base_k", base_k + 0.3 * heat * (1.0 - 0.8 * wrap) + 0.3 * flash)
+			amber.set_shader_parameter("flow_k", flow_k * (1.0 + 1.5 * heat))
+			amber.set_shader_parameter("mt_heat", heat)
+			amber.set_shader_parameter("mt_tau", tau)
+			amber.set_shader_parameter("mt_wrap", wrap)
+			amber.set_shader_parameter("mt_film", film)
+			amber.set_shader_parameter("mt_down", dn)
+		if lamp: lamp.light_energy = 1.2 * heat * (1.0 - 0.7 * smoothstep(3.2, T_SHAKE + 0.5, tau)) + 0.8 * flash
+		# the bone under it: wet with resin as the coat leaves it, drying slowly
+		var wet := smoothstep(T_WRAP.x + 0.3, 2.4, tau) * (1.0 - 0.7 * smoothstep(T_SHAKE + 0.5, T_BACK, tau))
+		for bm: ShaderMaterial in bone_mats: bm.set_shader_parameter("resin_k", wet)
+		if spray:
+			spray.set_shader_parameter("t", tau - T_SHAKE - 0.08)
+			spray.set_shader_parameter("down", down)
 
 class Drifters extends Node3D:
 	var c := Vector3.ZERO
 	var ext := Vector3.ONE
 	var items := []
 	var t := 0.0
-	var speed := 1.0     # (the amber thawed: they fly)
+	var speed := 1.0
 	# (7.12, «там просто по кругу крутятся модельки насекомых?») a drop that melts (Thaw): each insect is let go as the
-	# resin's level sinks past it. One with wings that beat (WINGS) flies — darts and hovers about the bare skull,
-	# then off out of sight; the rest (and a leaf, a sprig) go down with the resin, to the skull's foot and away down
-	# the stream (CardAmber brings the same ones out onto the panel). As the resin climbs back the fliers come home
-	# and the others ride up with it — to new places — and are held where it takes them
+	# skin sinks past it. One with wings that beat (WINGS) flies — darts and hovers about the skull on the eye's side,
+	# then off out of sight; the rest (and a leaf, a sprig) are carried down with the resin into a drip's bead, small
+	# in it, and fall with it. Every frame of it is kept (`_rec`): when time is pulled back they fly it all backwards, and are
+	# held again where they were
 	var thaw: Thaw
-	var foot := Vector3.ZERO     # the skull's foot, where the stream starts
-	var reach := 1.0             # the stream's length
-	var down := Vector3.DOWN     # the world's down, in the stone's space
 	var eye := Vector3.BACK      # towards the camera, in the stone's space
 	const FREE_K := 2.1          # a flier out of the amber, beside its size in it
 	var rng := RandomNumberGenerator.new()
+	var _rec := []               # [tau, [for every insect: where, its turn, its own turn, its size, seen]]
 	func _ready() -> void:
 		rng.randomize()
-	## the models that went down the stream (not leaves): the card's crawlers
+	## the models that went down with the resin (not leaves)
 	func crawlers() -> Array:
 		var out := []
 		for it: Dictionary in items:
@@ -1485,76 +1878,87 @@ class Drifters extends Node3D:
 		var a := float(it.ph) + t * float(it.sp)
 		var e: Vector3 = it.e
 		return c + Vector3(cos(a) * ext.x * e.x, e.y * ext.y + sin(t * 0.13 + float(it.ph)) * ext.y * 0.1, sin(a) * ext.z * e.z)
-	## the resin's level (Thaw.sag) at which this one comes loose: the higher in the drop, the sooner
+	## how far the skin has sunk (Thaw.wrap) when this one comes loose: the higher in the drop, the sooner
 	func _lets_go(it: Dictionary) -> float:
-		return 0.3 + 0.45 * (1.0 - clampf((it.e as Vector3).y + 0.5, 0.0, 1.0))
+		return 0.22 + 0.45 * (1.0 - clampf((it.e as Vector3).y + 0.5, 0.0, 1.0))
 	func _process(dt: float) -> void:
-		t += dt * speed
-		if thaw == null:
+		if thaw == null or thaw.dir == 0:
+			if not _rec.is_empty():
+				# set again: every one as it was held
+				_rec.clear()
+				for it: Dictionary in items:
+					it.st = 0
+					(it.node as Node3D).visible = true
+					(it.node as Node3D).basis = Basis.IDENTITY
+					(it.inner as Node3D).scale = it.sc
+					if it.wing: (it.wing as ShaderMaterial).set_shader_parameter("flap", 0.0)
+			t += dt * speed
 			for it: Dictionary in items:
 				(it.node as Node3D).position = _home(it)
 				(it.inner as Node3D).rotation += (it.spin as Vector3) * dt * speed
 			return
-		var going := thaw.at >= 0.0 and thaw.at < Thaw.T_BACK
+		for it: Dictionary in items:
+			if it.wing and int(it.st) != 0:
+				it.fph = float(it.fph) + dt * TAU * (13.0 if String(it.bug).begins_with("moth") else 24.0)
+				(it.wing as ShaderMaterial).set_shader_parameter("flap", 0.9)
+				(it.wing as ShaderMaterial).set_shader_parameter("flap_ph", fmod(float(it.fph), TAU * 100.0))
+		if thaw.dir < 0:
+			# time pulled back: what they did, backwards
+			while _rec.size() > 1 and float(_rec[_rec.size() - 1][0]) > thaw.tau: _rec.pop_back()
+			if _rec.is_empty(): return
+			var fr: Array = _rec[_rec.size() - 1][1]
+			for i in items.size():
+				var q: Array = fr[i]
+				var node: Node3D = items[i].node
+				node.position = q[0]
+				node.basis = q[1]
+				(items[i].inner as Node3D).quaternion = q[2]
+				(items[i].inner as Node3D).scale = q[3]
+				node.visible = q[4]
+			return
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		if cam: eye = (global_transform.affine_inverse() * cam.global_position - c).normalized()
+		var shot := []
 		for it: Dictionary in items:
 			var node: Node3D = it.node
 			var inner: Node3D = it.inner
-			var wing: ShaderMaterial = it.wing
 			var st := int(it.st)
 			match st:
 				0:
-					# held in the amber: all but still
 					it.p = _home(it)
-					inner.rotation += (it.spin as Vector3) * dt
-					node.basis = Basis.IDENTITY
-					if going and thaw.sag > _lets_go(it):
+					if thaw.wrap > _lets_go(it):
 						it.q = 0.0
 						it.life = 0.0
 						it.hop = 0.0
 						it.v = Vector3.ZERO
 						it.from = it.p
-						it.rot0 = inner.quaternion
-						it.st = 1 if wing else 4
-				1, 2, 3:
-					# on the wing: darts and hovers (1), then away (2); home again as the resin comes back (3)
-					it.fph = float(it.fph) + dt * TAU * (13.0 if String(it.bug).begins_with("moth") else 24.0)
-					wing.set_shader_parameter("flap", 0.9)
-					wing.set_shader_parameter("flap_ph", fmod(float(it.fph), TAU * 100.0))
+						it.big = 1.0
+						it.st = 1 if it.wing else 4
+						# (carried down: into the bead that parts soonest of those it can still reach)
+						it.drip = thaw.drip_for(thaw.tau + 1.3)
+				1, 2:
+					# on the wing: darts and hovers (1), then away (2)
 					it.life = float(it.life) + dt
 					it.hop = float(it.hop) - dt
 					var sp := 3.2
 					if st == 1:
 						if float(it.hop) <= 0.0:
-							# (on the eye's side of the skull, where it is seen)
 							var d := (eye * 0.9 + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.3, 1.0), rng.randf_range(-1.0, 1.0))).normalized()
 							it.tgt = c + d * ext * rng.randf_range(1.1, 1.8)
 							it.hop = rng.randf_range(0.35, 1.0)
-						if float(it.life) > 2.6 + float(it.ph) * 0.4 or not going:
-							var o := Vector3(1.0 if rng.randf() < 0.5 else -1.0, rng.randf_range(0.5, 1.2), rng.randf_range(-0.2, 0.6)).normalized()
-							it.tgt = c + o * ext.length() * 4.5
+						if float(it.life) > 2.6 + float(it.ph) * 0.4:
+							it.tgt = c + Vector3(1.0 if rng.randf() < 0.5 else -1.0, rng.randf_range(0.5, 1.2), rng.randf_range(-0.2, 0.6)).normalized() * ext.length() * 4.5
 							it.st = 2
-					elif st == 2:
+					else:
 						sp = 5.0
 						if (it.p as Vector3).distance_to(it.tgt) < ext.length() * 0.5:
 							node.visible = false
 							it.st = 5
-					else:
-						it.tgt = _home(it)
-						sp = 4.0
-						if (it.p as Vector3).distance_to(it.tgt) < ext.length() * 0.06 or thaw.sag < _lets_go(it) - 0.12:
-							# (the resin has it: wings still, where it is)
-							wing.set_shader_parameter("flap", 0.0)
-							it.st = 7
-							it.q = 0.0
-							it.from = it.p
 					var want: Vector3 = ((it.tgt as Vector3) - (it.p as Vector3)) * sp
 					var top := ext.length() * (4.0 if st == 2 else 2.4)
 					if want.length() > top: want = want.normalized() * top
 					it.v = (it.v as Vector3).lerp(want, minf(1.0, dt * 5.0))
 					it.p = (it.p as Vector3) + (it.v as Vector3) * dt + Vector3(0, sin(float(it.fph) * 0.5) * 0.004, 0) * ext.y
-					# (its head the way it goes, its back up; its own tumble in the amber let go of)
 					var vv: Vector3 = it.v
 					if vv.length() > 0.02 * ext.length():
 						var fx := vv.normalized()
@@ -1563,45 +1967,22 @@ class Drifters extends Node3D:
 							fz = fz.normalized()
 							node.basis = node.basis.slerp(Basis(fx, fz.cross(fx), fz).orthonormalized(), minf(1.0, dt * 8.0))
 					inner.quaternion = inner.quaternion.slerp(Quaternion.IDENTITY, minf(1.0, dt * 6.0))
-					# (out of the amber it is seen bare, and nearer: bigger than it lay in the drop; small again to be held)
-					it.big = move_toward(float(it.get("big", 1.0)), 1.0 if st == 3 and (it.p as Vector3).distance_to(it.tgt) < ext.length() * 0.8 else FREE_K, dt * 1.6)
+					it.big = move_toward(float(it.big), FREE_K, dt * 1.6)
 					inner.scale = (it.sc as Vector3) * float(it.big)
-				4, 6:
-					# with the resin: down to the skull's foot and away down the stream (4); up it again (6)
-					it.q = clampf(float(it.q) + dt / (2.6 if st == 4 else -2.4), 0.0, 1.0)
-					var q := float(it.q)
-					var a := smoothstep(0.0, 0.55, q)
-					var b := clampf((q - 0.5) / 0.5, 0.0, 1.0)
-					it.p = (it.from as Vector3).lerp(foot, a) + down * (b * b * reach)
-					inner.rotation += (it.spin as Vector3) * dt * 6.0
-					inner.scale = (it.sc as Vector3) * (1.0 - 0.45 * b)
-					if st == 4 and q >= 1.0:
+				4:
+					# carried down with the resin: into a drip's bead, small in it, and down with it
+					it.q = minf(1.0, float(it.q) + dt / 1.2)
+					var bd: Array = thaw.bead(int(it.get("drip", 0)))
+					var e := smoothstep(0.0, 1.0, float(it.q))
+					it.p = (it.from as Vector3).lerp(thaw.drop.transform * (bd[0] as Vector3), e)
+					inner.rotation += (it.spin as Vector3) * dt * 5.0
+					inner.scale = (it.sc as Vector3) * lerpf(1.0, clampf(float(bd[1]) * 1.5 / maxf((it.sc as Vector3).x, 0.0001), 0.2, 1.0), e)
+					if int(bd[2]) == 3:
 						node.visible = false
 						it.st = 5
-					elif st == 6 and q <= 0.0:
-						inner.scale = it.sc
-						it.st = 0
-				5:
-					# away: back when the resin starts up — to a new place in the drop
-					if not going:
-						it.ph = rng.randf() * TAU
-						node.visible = true
-						if wing:
-							it.p = c + Vector3(1.0 if rng.randf() < 0.5 else -1.0, rng.randf_range(0.4, 1.0), rng.randf_range(0.0, 0.6)).normalized() * ext.length() * 4.5
-							it.v = Vector3.ZERO
-							it.st = 3
-						else:
-							it.from = _home(it)
-							it.q = 1.0
-							it.st = 6
-				7:
-					# taken by the resin on the wing: it settles the last of the way to its place
-					it.q = minf(1.0, float(it.q) + dt / 1.2)
-					it.p = (it.from as Vector3).lerp(_home(it), smoothstep(0.0, 1.0, float(it.q)))
-					it.big = move_toward(float(it.get("big", 1.0)), 1.0, dt * 1.6)
-					inner.scale = (it.sc as Vector3) * float(it.big)
-					if float(it.q) >= 1.0 and float(it.big) <= 1.0: it.st = 0
 			node.position = it.p
+			shot.append([node.position, node.basis, inner.quaternion, inner.scale, node.visible])
+		_rec.append([thaw.tau, shot])
 
 # ---------------------------------------------------------------- every beast
 

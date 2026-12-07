@@ -1,32 +1,27 @@
-// The triceratops shakes the molten amber off (CardAmber, 7.12): gobs of resin thrown from the stone land all over its
-// card — the frame, the panel, the glass before the stone — and hang there: a blot with a few droplets round it and a
-// drip growing down from it. What is under one is seen through it, tinted and bent. In flight a gob is drawn out along
-// its way (its `tail`); going home, a thread runs from it to the stone, draws tight, and takes it.
+// The triceratops's molten amber on its card (CardAmber, 7.12): drops of it — thrown onto the glass before the stone
+// by the shake, fallen onto the panel and running down it. Each is a lens of clear resin, the same gold as the beads
+// that fall off the skull: pale where it is thin, amber in its depth, lit from inside (it lies before a dark room);
+// what is behind it is drawn in and bent in it; the lamp's light gathers in a crescent on its far side, a hard glint
+// on its near one. In flight a drop is drawn out along its way (its `tail`); landed on the glass it has a ring of
+// fine spray round it (`splash` 0 → 1 as it flies out and sticks); as it creeps down it leaves a wet track above it,
+// thinning away.
 shader_type canvas_item;
 
 uniform sampler2D screen : hint_screen_texture, filter_linear;
 uniform vec2 area = vec2(350.0, 600.0);
 uniform int n = 0;
-uniform vec4 blob_a[14];      // x, y, radius, seed
-uniform vec4 blob_b[14];      // its tail's end x, y; its drip's length; its thread 0..1
-uniform vec2 src = vec2(0.0); // the stone
-uniform vec3 tone = vec3(1.0, 0.56, 0.14);
+uniform vec4 blob_a[8];       // x, y, radius, seed
+uniform vec4 blob_b[8];       // its tail's end x, y; its track (below 0: that long above it); its spray 0..1
+uniform vec3 tone = vec3(1.0, 0.6, 0.14);
 
 float smin(float a, float b, float k) {
 	float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
 	return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-float seg(vec2 p, vec2 a, vec2 b) {
-	vec2 pa = p - a;
-	vec2 ba = b - a;
-	return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0));
-}
-
 void fragment() {
 	vec2 p = UV * area;
 	float d = 1e5;
-	float th = 0.0;
 	for (int i = 0; i < n; i++) {
 		vec4 a = blob_a[i];
 		vec4 b = blob_b[i];
@@ -34,63 +29,59 @@ void fragment() {
 		if (r <= 0.0) continue;
 		vec2 pa = p - a.xy;
 		vec2 ba = b.xy - a.xy;
+		float reach = r * 3.2 + abs(b.z) + length(ba);
+		if (dot(pa, pa) > reach * reach) continue;
 		float fly = smoothstep(0.0, 6.0, length(ba));
 		float hh = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
 		float ang = atan(pa.y, pa.x);
-		// (a blot's ragged edge; in flight it is a smooth gob)
-		// (7.12: ragged, they were maple leaves stuck on the card — a drop on glass is round)
-		float wob = 1.0 + (0.07 * sin(ang * 2.0 + a.w) + 0.04 * sin(ang * 3.0 + a.w * 2.3)) * (1.0 - fly);
-		float db = length(pa - ba * hh) - r * mix(wob, 0.28, hh);
-		// its drip: down from it, thinning, a bead at its end
-		float dl = b.z;
-		if (dl > 1.0) {
-			float sx = sin(a.w * 3.7) * r * 0.3;
-			float hy = clamp(pa.y / dl, 0.0, 1.0);
-			float dd = length(vec2(pa.x - sx, pa.y - hy * dl)) - r * mix(0.4, 0.16, hy);
-			float bead = length(pa - vec2(sx, dl)) - r * 0.27;
-			db = smin(db, min(dd, bead), r * 0.35);
-		} else if (dl < -1.0) {
-			// (below 0: the wet track it leaves above it as it slides down the glass, thinning away)
-			float hy = clamp(pa.y / dl, 0.0, 1.0);
-			float tx = sin(hy * 5.0 + a.w) * r * 0.12 * hy;
-			float dd = length(vec2(pa.x - tx, pa.y - hy * dl)) - r * mix(0.5, 0.05, hy);
-			db = smin(db, dd, r * 0.4);
+		// (a drop on glass is all but round: a little heavier below)
+		float wob = 1.0 + (0.05 * sin(ang * 2.0 + a.w) + 0.03 * sin(ang * 3.0 + a.w * 2.3) + 0.07 * max(sin(ang), 0.0)) * (1.0 - fly);
+		float db = length(pa - ba * hh) - r * mix(wob, 0.22, hh);
+		if (b.z < -1.0) {
+			// the wet track it leaves above it: thinning, wandering a little, broken into beads at its end
+			float hy = clamp(pa.y / b.z, 0.0, 1.0);
+			float tx = sin(hy * 4.0 + a.w) * r * 0.16 * hy;
+			float bead = 0.75 + 0.25 * sin(hy * abs(b.z) * 0.5 + a.w);
+			float dd = length(vec2(pa.x - tx, pa.y - hy * b.z)) - r * mix(0.5, 0.07, sqrt(hy)) * bead;
+			db = smin(db, dd, r * 0.45);
 		}
-		// droplets thrown round it as it struck
-		for (int k = 0; k < 2; k++) {
-			float fk = float(k) + a.w;
-			vec2 o = vec2(cos(fk * 2.4), sin(fk * 2.4)) * r * (1.45 + 0.55 * fract(fk * 0.618));
-			float ds = length(pa - o) - r * (0.07 + 0.08 * fract(fk * 1.37)) * (1.0 - fly);
-			db = min(db, ds + fly * 99.0);
+		if (b.w > 0.0 && fly < 0.5) {
+			// the spray of its landing: fine drops flown out all round it, stuck where they came to
+			for (int k = 0; k < 7; k++) {
+				float fk = float(k) * 0.897 + a.w;
+				float dist = r * (1.15 + (0.5 + 1.2 * fract(fk * 0.618)) * b.w);
+				vec2 o = vec2(cos(fk * 2.4), sin(fk * 2.4)) * dist;
+				db = min(db, length(pa - o) - r * (0.05 + 0.09 * fract(fk * 1.37)));
+			}
 		}
-		d = smin(d, db, 5.0);
-		th = max(th, b.w * (1.0 - smoothstep(0.5, 1.5, seg(p, a.xy, src))));
+		d = smin(d, db, 4.0);
 	}
-	float m = 1.0 - smoothstep(-0.8, 0.8, d);
-	float al = max(m, th * 0.9);
-	if (al <= 0.003) discard;
-	float h = smoothstep(0.5, -7.0, d);
-	// its skin's slope (thick in the middle, falling to its edge): what it does to the light through it
-	vec2 g = vec2(dFdx(h), dFdy(h));
-	vec2 px = vec2(length(vec2(dFdx(SCREEN_UV.x), dFdy(SCREEN_UV.x))), length(vec2(dFdx(SCREEN_UV.y), dFdy(SCREEN_UV.y))))
-		/ max(vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))), vec2(1e-5));
-	vec2 gp = g / max(vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))), vec2(1e-5));
-	vec3 under = texture(screen, SCREEN_UV - gp * 34.0 * px).rgb;
-	// (clear resin with a little light of its own in it: over the card's dark it read as dried blood; laid on flat
-	// and bright, as paint) a domed drop: thin and clear at its edge, deep in its middle, lit from the upper left
-	vec2 gd = vec2(dFdx(d), dFdy(d)) / max(vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))), vec2(1e-5));
-	float slope = smoothstep(-11.0, 0.0, d);
-	vec3 nrm = normalize(vec3(gd * slope * 1.5, 1.0));
-	vec3 lamp = normalize(vec3(-0.5, -0.62, 0.6));
-	float lit = dot(nrm, lamp);
-	vec3 col = under * mix(vec3(1.0), tone * vec3(1.15, 0.95, 0.7), clamp(0.3 + h * 0.6, 0.0, 1.0));
-	col += tone * vec3(0.9, 0.5, 0.12) * (0.07 + 0.3 * h) * (0.55 + 0.75 * lit);
-	// the light gathered at its far edge (down and right, through the drop), its near edge in its own shade
-	col += tone * vec3(1.0, 0.75, 0.3) * 0.55 * smoothstep(0.25, 0.75, -dot(nrm.xy, lamp.xy)) * slope * m;
-	col *= 1.0 - 0.3 * smoothstep(0.3, 0.8, dot(nrm.xy, lamp.xy)) * slope * m;
-	// the lamp in its skin: a small hard glint up and to the left of its middle, a soft one round it
-	float spec = pow(max(dot(nrm, normalize(lamp + vec3(0.0, 0.0, 1.0))), 0.0), 90.0);
-	col += vec3(1.0, 0.97, 0.88) * (spec * 1.3 + pow(max(lit, 0.0), 14.0) * 0.22) * m;
-	col = mix(tone * vec3(0.95, 0.8, 0.5), col, m);
-	COLOR = vec4(col, al);
+	float m = 1.0 - smoothstep(-0.7, 0.7, d);
+	if (m <= 0.003) discard;
+	// a drop's section: steep at its edge, all but flat on top
+	float t = clamp(-d / 11.0, 0.0, 1.0);
+	float h = sqrt(max(1.0 - (1.0 - t) * (1.0 - t), 0.0));
+	vec2 pt = max(vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))), vec2(1e-5));
+	vec2 gd = vec2(dFdx(d), dFdy(d)) / pt;
+	float gl = length(gd);
+	gd = gl > 1e-4 ? gd / gl : vec2(0.0);
+	float sl = (1.0 - t) / max(h, 0.16);
+	vec3 nrm = normalize(vec3(gd * sl, 1.0));
+	// through it: what is behind, drawn in towards its middle and bent hard at its edge
+	vec2 px = vec2(length(vec2(dFdx(SCREEN_UV.x), dFdy(SCREEN_UV.x))), length(vec2(dFdx(SCREEN_UV.y), dFdy(SCREEN_UV.y)))) / pt;
+	vec3 under = texture(screen, SCREEN_UV - gd * sl * 8.0 * px).rgb;
+	// resin by its depth: pale gold where thin, amber where thick; and its own light (the beads' gold)
+	vec3 tint = mix(vec3(1.0, 0.93, 0.72), vec3(1.0, 0.72, 0.28), h);
+	vec3 col = under * tint * 0.8 + tone * (0.14 + 0.42 * h);
+	// lit from the upper left: its near edge in its own shade (a fine dark line), the light gathered in a crescent
+	// inside its far edge, a hard glint of the lamp near the lit side
+	vec2 lamp = normalize(vec2(-0.55, -0.83));
+	float side = dot(gd, lamp);
+	float edge = (1.0 - t) * (1.0 - t);
+	col *= 1.0 - 0.4 * smoothstep(0.1, 0.9, side) * edge;
+	col *= 1.0 - 0.3 * pow(1.0 - t, 6.0);
+	col += vec3(1.0, 0.86, 0.5) * 0.7 * smoothstep(0.15, 0.95, -side) * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.3, 0.8, t));
+	float spec = pow(max(dot(nrm, normalize(vec3(lamp * 0.62, 0.78))), 0.0), 140.0);
+	col += vec3(1.0, 0.98, 0.92) * spec * 1.5;
+	COLOR = vec4(col, m);
 }
