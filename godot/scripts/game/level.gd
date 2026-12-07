@@ -831,6 +831,7 @@ func _on_swipe(r1: int, c1: int, r2: int, c2: int) -> void:
 	_touched()
 	if booster != "":
 		return
+	if _no_moves(): return
 	var a: BoardModel.Gem = model.gem_at(r1, c1)
 	var b: BoardModel.Gem = model.gem_at(r2, c2)
 	if a == null or b == null: return
@@ -871,6 +872,7 @@ func _on_tap(r: int, c: int) -> void:
 	if not _coach_move.is_empty() or (_coach_cell.x >= 0 and Vector2i(r, c) != _coach_cell): return
 	var g: BoardModel.Gem = model.gem_at(r, c)
 	if g and g.sp != "" and not model.LOCK[r][c] and not model.TIDE[r][c]:
+		if _no_moves(): return
 		_coach_done()
 		busy = true
 		_code_step(Vector2i.ZERO)
@@ -880,6 +882,13 @@ func _on_tap(r: int, c: int) -> void:
 		_render_moves()
 		await _resolve([{t = 0.0, r = r, c = c, kind = "fx"}], [])
 		await _after_turn()
+
+## (7.12, iPhone: the count went to -1 in a finale — a move was taken with none left, by a path not found; every
+## move asks this first, and the log says if it ever comes)
+func _no_moves() -> bool:
+	if model.moves > 0 or _timed or not model.gulp.is_empty(): return false
+	Diag.note("a move with no moves left refused (busy %s, resolving %s)" % [busy, _resolving])
+	return true
 
 ## a swap while the board is still cascading: only stones at rest that nothing below can move, a match of their own;
 ## the swap plays first and is checked again before it counts (the cascade went on meanwhile)

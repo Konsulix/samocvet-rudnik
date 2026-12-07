@@ -197,7 +197,7 @@ static func flush(bt: Dictionary, parent: Node3D) -> void:
 	var plain_gold := StandardMaterial3D.new()
 	plain_gold.vertex_color_use_as_albedo = true
 	plain_gold.metallic = 1.0
-	plain_gold.roughness = 0.25
+	plain_gold.roughness = 0.4    # (7.12: as the gold petals, not a black mirror of the dark studio)
 	for k: String in bt:
 		var e: Array = bt[k]
 		var xs: Array = e[1]

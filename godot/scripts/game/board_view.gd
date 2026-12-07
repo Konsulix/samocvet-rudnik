@@ -214,6 +214,9 @@ func rebuild(m: BoardModel) -> void:
 	model = m
 	if gem_clip: gem_clip.queue_redraw()
 	_eye_tex = {}
+	# (the eye's layer is redrawn only while there is an eye: a board without one kept the last eye drawn over it -
+	# the Kraken's, white-squared, on the apprentice's next board, 7.12)
+	if eye_layer: eye_layer.queue_redraw()
 	_whirl_tex = null
 	if _whirl:
 		_whirl.queue_free()

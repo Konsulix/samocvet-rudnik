@@ -60,10 +60,15 @@ void fragment() {
 		if (!FRONT_FACING) c *= 0.75;
 		h = -vein * 0.5 + vn2(UV * vec2(40.0, 80.0)) * 0.15;
 		if (mode == 2) {
-			METALLIC = 1.0;
+			// (7.12, iPhone: a polished gold petal mirrored the dark studio and went black, and the fine noise in its
+			// relief - finer than a pixel on a thin blade - sparkled in all colours: brushed gold, no fine noise in
+			// the relief, a warm glow of its own so it never reads black)
+			METALLIC = 0.85;
 			c = metal_col * mix(0.6, 1.1, smoothstep(0.0, 0.7, y)) * (1.0 - vein * 0.25);
-			ROUGHNESS = 0.22 + vn2(UV * 20.0) * 0.1;
-			SPECULAR = 0.6;
+			ROUGHNESS = 0.42;
+			SPECULAR = 0.5;
+			EMISSION = c * 0.12;
+			h = -vein * 0.5;
 		} else {
 			ROUGHNESS = 0.82;
 			SPECULAR = 0.12;

@@ -2833,7 +2833,8 @@ func swap(r1: int, c1: int, r2: int, c2: int) -> Variant:
 	return {special = false, swap_cells = cells, events = []}
 
 func use_move() -> void:
-	if gulp.is_empty(): moves -= 1     # (the hunt has no count of moves: the rising water is its clock)
+	# (the hunt has no count of moves: the rising water is its clock; never below 0 — the count showed -1, 7.12)
+	if gulp.is_empty(): moves = maxi(0, moves - 1)
 	dead_cells = []
 	_gulp_fx = {}
 	gas_hit = false
