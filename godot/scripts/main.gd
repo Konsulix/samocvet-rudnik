@@ -193,6 +193,21 @@ func _ready() -> void:
 		for st in Save.d.coll: Save.note_find(st, int(st.area), int(st.dl))
 		Save.d.jewels = [{id = 77, rid = "crown", cols = ["#e0115f", "#0f52ba", "#50c878", "#e8f4ff", "#ffd700"], names = ["ruby", "sapphire"], value = 9000}]
 		Save.d.coins = 5000
+	if args.has("seal"):
+		# test data: every kind of the current mine in the atlas — its page "sealed" (`-- save=x area=N seal screen=atlas`)
+		var sa := Save.area()
+		var want: Array = Data.AREAS[sa].pool.keys()
+		var last := Data.depths(sa).size() - 1
+		var s := 7000
+		while want.size() and s < 27000:
+			var dl := s % (last + 1)
+			var st := Stones.roll(s, sa, 4.0, dl)
+			s += 1
+			if st.sid in want:
+				want.erase(st.sid)
+				st.area = sa
+				st.dl = dl
+				Save.note_find(st, sa, dl)
 	if args.has("fossils"):
 		# test data: ammonites in the collection (they are in no mine's pool yet): `-- screen=museum fossils=8`;
 		# the ones a previous run left in the save are replaced, not added to

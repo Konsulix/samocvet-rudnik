@@ -6,7 +6,7 @@ extends Control
 ## A page is a spread of a collector's album: the mine's 8 species as collectible cards 3 x 3 round the boss's
 ## medallion (three ruby sockets - a ruby per beaten difficulty, AtlasBoard.rubies - n/m and Replay in the middle).
 ## Found - a small copy of the specimen card; not found - the card's back with where it turns up (AlbumCard). Cards
-## found since last time turn over when their page shows; a whole mine found lights the spread (its seal).
+## found since last time turn over when their page shows; a whole mine found turns its count amber (its seal).
 ## Taps are hit-tested here (the cards ignore the mouse), so a swipe that starts on a card still turns the page.
 
 const STRIP_H := 50.0
@@ -139,9 +139,9 @@ func _page(a: int, sz: Vector2) -> Control:
 	var x0 := (sz.x - cw * 3 - GAP * 2) / 2.0
 	var slots := [0, 1, 2, 3, 5, 6, 7, 8]
 	var n := Atlas.found_in(a) if open else 0
+	# (7.12: no box of warm light round the sealed spread any more - it framed the empty cells too and read as a
+	# stray frame; the seal says itself in the amber count and the line under the page)
 	var done := open and n == ids.size()
-	if done:
-		p.add_child(_sealed_glow(Rect2(x0 - 6, top - 6, cw * 3 + GAP * 2 + 12, ch * 3 + GAP * 2 + 12)))
 	for i in slots.size():
 		var cell: int = slots[i]
 		var pos := Vector2(x0 + (cw + GAP) * (cell % 3), top + (ch + GAP) * (cell / 3))
@@ -194,23 +194,6 @@ func _page(a: int, sz: Vector2) -> Control:
 	ft.size = Vector2(sz.x, 18)
 	p.add_child(ft)
 	return p
-
-## a whole mine found: a warm light round the spread
-func _sealed_glow(r: Rect2) -> Control:
-	var g := Control.new()
-	g.position = r.position
-	g.size = r.size
-	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	g.draw.connect(func():
-		for k in 6:
-			var st := StyleBoxFlat.new()
-			st.bg_color = Color(0, 0, 0, 0)
-			st.border_color = Color(Kit.AMBER, 0.14 - k * 0.02)
-			st.set_border_width_all(2)
-			st.set_corner_radius_all(14 + k * 2)
-			st.anti_aliasing = true
-			g.draw_style_box(st, Rect2(Vector2(-k * 2, -k * 2), g.size + Vector2(k * 4, k * 4))))
-	return g
 
 ## a species as a collectible card: found - a small copy of the specimen card (its best stone on a ground of its
 ## colour, name and rarity rule top-left, a rim of rarity and brass; rare ones glow); not found - the card's back
