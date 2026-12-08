@@ -1431,101 +1431,32 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		lamp.position = c + Vector3(0, hs.y * 0.3, hs.z * 1.2)
 		root.add_child(lamp)
 		th.lamp = lamp
-		# (8.12, «чего-то не хватает»: the beast never came alive) the resin it shakes off gathers over the bone into its
-		# living head — amber lit from inside, the bone dark in it — that roars on the call and slumps off it in runs
-		th.head = _resin_head(root, sk, bones, c, th)
+		# (8.12, «чего-то не хватает»: the beast never came alive) with the resin shaken off, its head stands over the bone
+		# in light and calls
+		th.ghost = _light_head(root, sk, bones, surf, th)
 		th.base_k = float(amber_m.get_shader_parameter("base_k")) if amber_m.get_shader_parameter("base_k") != null else 0.3
 		th.flow_k = float(amber_m.get_shader_parameter("flow_k")) if amber_m.get_shader_parameter("flow_k") != null else 0.6
 		root.add_child(th)
 
-## (8.12) the triceratops's head of resin (Thaw.head): the ghost's head fitted to the skull a little bigger than the
-## bone, made soft (split twice and smoothed — the low-poly head drawn as resin was all facets), drawn by
-## amber_head.gdshader. It goes with the skull (one of Thaw.parts). Returns its material
-static func _resin_head(root: Node3D, sk: Dictionary, bones: Array, c: Vector3, th: Thaw) -> ShaderMaterial:
-	# (the ghost's low-poly head did not sit: its frill and horns flat plates, hung behind the bone like cardboard) the
-	# skull's own shape, pushed out along its normals and smoothed — flesh of resin over it: horns, frill and beak where
-	# the bone's are
-	var cr: Geo = bones[0]
-	var g := Geo.new()
-	g.v = cr.v.duplicate()
-	g.idx = cr.idx.duplicate()
-	_soften(g, 0, 3)
-	var nr := g.normals()
-	for i in g.v.size(): g.v[i] += nr[i] * th.size * 0.07
-	_soften(g, 0, 5)
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = g.v
-	arr[Mesh.ARRAY_NORMAL] = g.normals()
-	arr[Mesh.ARRAY_INDEX] = g.idx
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.extra_cull_margin = th.size * 3.0
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/amber_head.gdshader")
-	m.set_shader_parameter("c", c)
-	m.set_shader_parameter("size", th.size)
-	m.set_shader_parameter("axis", Vector3.BACK)
-	m.set_shader_parameter("seed", th.sd)
-	m.set_shader_parameter("form", 0.0)
-	# (after the drop's skin, 30: it stands over all of it)
-	m.render_priority = 31
-	mi.material_override = m
-	root.add_child(mi)
-	th.parts.append([mi, mi.transform])
-	# its eyes: coals in the sockets, on its skin (the triceratops has no eye mark: its socket is under the brow horn's
-	# root — read off tests/eye_check.gd's grid, 8.12; the big hole before it is the nostril)
+## (8.12) the triceratops's head of light (Thaw.ghost), as the other beasts' («голову просто из света, как у остальных»;
+## one of resin, gathered out of the spray, was tried and let go): the ghost's head in honey light, its eyes coals in
+## the sockets. It and its eyes go with the skull (Thaw.parts); Thaw shows it (Ghost.level) as time runs
+static func _light_head(root: Node3D, sk: Dictionary, bones: Array, surf: SpecSurf, th: Thaw) -> Ghost:
+	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.62, 0.2), 1.12, 0.6)
+	if gh == null: return null
+	gh.snap = true
+	th.parts.append([gh.mi, gh.mi.transform])
+	th.parts.append([gh.light, gh.light.transform])
+	# its eyes (the triceratops has no eye mark: its socket is under the brow horn's root — read off
+	# tests/eye_check.gd's grid, 8.12; the big hole before it is the nostril)
 	for sx: float in [-1.0, 1.0]:
-		# (pale yellow fire: orange on its orange was not seen)
-		var em := _glow_mat(Color(1.0, 0.9, 0.55), 0.0, th.sd + sx)
-		em.render_priority = 33
-		var q := _quad(root, th.size * 0.13, em, Vector3(sx * (TRI_EYE.x + th.size * 0.1), TRI_EYE.y, TRI_EYE.z))
+		var em := _glow_mat(Color(1.0, 0.85, 0.5), 0.0, th.sd + sx)
+		var q := _quad(root, th.size * 0.12, em, Vector3(sx * (TRI_EYE.x + th.size * 0.03), TRI_EYE.y, TRI_EYE.z))
 		th.parts.append([q, q.transform])
-		th.head_eyes.append(em)
-	return m
+		gh.eyes.append(em)
+	return gh
 
 const TRI_EYE := Vector3(0.33, -0.01, 0.0)
-
-## split an indexed mesh's every triangle into four `levels` times (shared edges at shared points), then smooth it
-## `passes` times without shrinking it (Taubin: a step in, a step out)
-static func _soften(g: Geo, levels: int, passes: int) -> void:
-	for l in levels:
-		var mid := {}
-		var ni := PackedInt32Array()
-		for k in range(0, g.idx.size(), 3):
-			var t := [g.idx[k], g.idx[k + 1], g.idx[k + 2]]
-			var m := []
-			for q in 3:
-				var a: int = t[q]
-				var b: int = t[(q + 1) % 3]
-				var key := Vector2i(mini(a, b), maxi(a, b))
-				if not mid.has(key):
-					mid[key] = g.v.size()
-					g.v.append((g.v[a] + g.v[b]) * 0.5)
-				m.append(mid[key])
-			ni.append_array(PackedInt32Array([t[0], m[0], m[2], m[0], t[1], m[1], m[2], m[1], t[2], m[0], m[1], m[2]]))
-		g.idx = ni
-	var nb := []
-	nb.resize(g.v.size())
-	for i in nb.size(): nb[i] = {}
-	for k in range(0, g.idx.size(), 3):
-		for q in 3:
-			(nb[g.idx[k + q]] as Dictionary)[g.idx[k + (q + 1) % 3]] = true
-			(nb[g.idx[k + q]] as Dictionary)[g.idx[k + (q + 2) % 3]] = true
-	for pass_i in passes * 2:
-		var lam := 0.5 if pass_i % 2 == 0 else -0.53
-		var nv := g.v.duplicate()
-		for i in g.v.size():
-			var ns: Dictionary = nb[i]
-			if ns.is_empty(): continue
-			var avg := Vector3.ZERO
-			for j: int in ns: avg += g.v[j]
-			avg /= ns.size()
-			nv[i] = g.v[i] + (avg - g.v[i]) * lam
-		g.v = nv
 
 ## (7.12) where the drop's skin comes to lie when it melts: on the skull and all that is on it, as seen from the drop's
 ## middle — the farthest surface along every ray (a map of rays: longitude by latitude). Each vertex of the drop is
@@ -1800,8 +1731,8 @@ class Thaw extends Node3D:
 	var drift: Drifters
 	var lamp: OmniLight3D
 	var spray: ShaderMaterial
-	var head: ShaderMaterial    # its head of resin (_resin_head)
-	var head_eyes := []
+	var ghost: Ghost            # its head of light (_light_head)
+	var _ghost_at := -1         # (its place in parts)
 	var bone_mats := []
 	var parts := []         # [node, its transform at rest]: the skull and what is on it
 	var c := Vector3.ZERO
@@ -1926,6 +1857,9 @@ class Thaw extends Node3D:
 			if is_instance_valid(pr[0]): (pr[0] as Node3D).transform = xf * (pr[1] as Transform3D)
 		# (the coat lies on the skull: it goes with it)
 		if is_instance_valid(drop): drop.transform = xf
+		if ghost and _ghost_at < 0:
+			for i in parts.size():
+				if parts[i][0] == ghost.mi: _ghost_at = i
 		dn = bas.inverse() * down
 		if amber:
 			amber.set_shader_parameter("base_k", base_k + 0.3 * heat * (1.0 - 0.8 * wrap) + 0.3 * flash)
@@ -1942,20 +1876,15 @@ class Thaw extends Node3D:
 		if spray:
 			spray.set_shader_parameter("t", tau - T_SHAKE - 0.08)
 			spray.set_shader_parameter("down", down)
-		# its head of resin: gathers out of what it shook off (as the spray hangs), roars with it, slumps off in runs
-		# before the resin goes home (run back: it forms again out of the runs, and flies apart into the spray)
-		if head:
-			var form := smoothstep(T_SHAKE + 0.3, T_CALL - 0.05, tau)
+		# its head of light: kindles as the resin leaves the bone, stands through the call — thrown forward with it — and
+		# fades before the resin goes home (run back, the same backwards)
+		if ghost:
+			var show := smoothstep(T_SHAKE + 0.3, T_CALL - 0.2, tau) * (1.0 - smoothstep(T_CALL + 1.0, T_BACK - 0.05, tau))
 			var roar := smoothstep(T_CALL - 0.15, T_CALL + 0.1, tau) * (1.0 - smoothstep(T_CALL + 0.45, T_CALL + 1.0, tau))
-			var slump := smoothstep(T_CALL + 0.9, T_BACK - 0.05, tau)
-			head.set_shader_parameter("form", form)
-			head.set_shader_parameter("roar", roar)
-			head.set_shader_parameter("melt", slump)
-			head.set_shader_parameter("t", tau)
-			head.set_shader_parameter("down", dn)
-			var eye := smoothstep(T_CALL - 0.6, T_CALL - 0.2, tau) * (1.0 - smoothstep(T_CALL + 1.0, T_CALL + 1.4, tau))
-			for em: ShaderMaterial in head_eyes: em.set_shader_parameter("power", eye * (4.0 + 4.0 * roar))
-			if lamp: lamp.light_energy += 1.6 * form * (1.0 - slump) * (1.0 + 0.8 * roar)
+			ghost.level = show * (1.0 + 0.5 * roar)
+			if is_instance_valid(ghost.mi):
+				ghost.mi.transform = xf * Transform3D(Basis.IDENTITY, ghost.axis * size * 0.12 * roar) * (parts[_ghost_at][1] as Transform3D)
+			if lamp: lamp.light_energy += 1.2 * show
 
 class Drifters extends Node3D:
 	var c := Vector3.ZERO
