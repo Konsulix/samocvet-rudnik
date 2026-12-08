@@ -1258,6 +1258,9 @@ class JawHeat extends Node:
 
 ## the amber drop: the whole skull sealed in a drop of amber (SpecFlower's resin), and in it old insects drifting slowly
 ## round the head, as if the amber had not set
+## (the melting drop's sphere, its corners welded to their points: [corners, points, each corner's point] — made once)
+static var _skin := []
+
 static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf = null) -> void:
 	# everything on the skull so far (the bone, its crystals, its horns) goes inside
 	var bb := (bones[0] as Geo).aabb()
@@ -1272,23 +1275,54 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 	# a drop as resin runs: round and heavy below, drawn up to a blunt point where it hung, its skin gently uneven
 	var ext := Vector3(hs.x * 1.42 + 0.06, hs.y * 1.3 + 0.06, hs.z * 1.42 + 0.06)
 	# (a drop that melts is a fine skin — twenty thousand triangles: it is drawn down onto the skull, and out in drips)
-	var g := Geo.icosa(1.0, 31 if melts else 5).to_soup()
+	# (8.12, «долгая постройка»: the skin's twenty thousand triangles share their points six ways — the work is done
+	# once a point: `wi` is each corner's point in `wu`. The sphere is the same every time: made once a run)
+	var g := Geo.new()
+	var wu := PackedVector3Array()
+	var wi := PackedInt32Array()
+	if melts:
+		if _skin.is_empty():
+			var sg := Geo.icosa(1.0, 31).to_soup()
+			var at_pt := {}
+			var su := PackedVector3Array()
+			var si := PackedInt32Array()
+			si.resize(sg.v.size())
+			for i in sg.v.size():
+				var key := sg.v[i].snapped(Vector3.ONE * 0.00001)
+				var was: Variant = at_pt.get(key)
+				if was == null:
+					was = su.size()
+					at_pt[key] = was
+					su.append(sg.v[i])
+				si[i] = int(was)
+			_skin = [sg.v, su, si]
+		g.v = (_skin[0] as PackedVector3Array).duplicate()
+		wu = (_skin[1] as PackedVector3Array).duplicate()
+		wi = _skin[2]
+	else:
+		g = Geo.icosa(1.0, 5).to_soup()
 	var nz := FastNoiseLite.new()
 	nz.seed = int(f.seed)
 	nz.frequency = 0.7
-	for i in g.v.size():
-		var d := g.v[i].normalized()
+	var shaped := wu if melts else g.v
+	for i in shaped.size():
+		var d := shaped[i].normalized()
 		var up := smoothstep(0.1, 1.0, d.y)
 		var p := Vector3(d.x * (1.0 - 0.42 * up), d.y * (1.0 + 0.5 * up * up) - 0.1, d.z * (1.0 - 0.42 * up))
 		p *= 1.0 + nz.get_noise_3dv(d * 1.5) * 0.06
-		g.v[i] = c + p * ext
+		shaped[i] = c + p * ext
+	if melts:
+		for i in wi.size(): g.v[i] = shaped[wi[i]]
+		wu = shaped
+	else: g.v = shaped
 	g.col.resize(g.v.size())
 	g.orient_out()
-	SpecFlower._smooth(g, -1.0)
+	if melts: _smooth_shared(g, wu, wi)
+	else: SpecFlower._smooth(g, -1.0)
 	var drips := []
 	var spray_at := []
 	if melts:
-		var wr := _wrap_on(g, root, bones, c)
+		var wr := _wrap_on(g, root, bones, c, wu, wi)
 		drips = wr.drips
 		spray_at = wr.spray
 		_refine(g, c, drips)
@@ -1466,7 +1500,7 @@ const TRI_EYE := Vector3(0.33, -0.01, 0.0)
 ## angle, the drop's own skin along that ray, the bone's, how much of a pool], the first straight down under the
 ## middle (the bag's lowest point), the others at the skull's own low points on the side that is looked at — and
 ## `spray`: places on the skull the shake throws drops off [where, which way out]
-static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3) -> Dictionary:
+static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3, wu := PackedVector3Array(), wi := PackedInt32Array()) -> Dictionary:
 	const W := 128
 	const H := 64
 	var rad := PackedFloat32Array()
@@ -1497,47 +1531,79 @@ static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3) -> Dictiona
 	var deep := PackedFloat32Array()
 	deep.resize(W * H)
 	deep.fill(0.0)
+	# (8.12: a wave out from what was met — each pass looks only at the holes beside the cells filled the pass before:
+	# a hole with no filled neighbour then has none now. The same numbers as walking every hole every pass)
+	var front := PackedInt32Array()
+	var edge := {}
+	for i in W * H:
+		if rad[i] >= 0.0: continue
+		var iy := i / W
+		var ix := i % W
+		for y2 in range(maxi(iy - 1, 0), mini(iy + 2, H)):
+			for dx in range(-1, 2):
+				if rad[y2 * W + posmod(ix + dx, W)] >= 0.0: edge[i] = true
+	for i: int in edge: front.append(i)
 	for pass_k in 24:
-		var holes := 0
-		var nxt := rad.duplicate()
-		for iy in H:
-			for ix in W:
-				if rad[iy * W + ix] >= 0.0: continue
-				var sum := 0.0
-				var cnt := 0
-				for dy in [-1, 0, 1]:
-					var y2: int = iy + dy
-					if y2 < 0 or y2 >= H: continue
-					for dx in [-1, 0, 1]:
-						var v2 := rad[y2 * W + posmod(ix + dx, W)]
-						if v2 >= 0.0:
-							sum += v2
-							cnt += 1
-				if cnt > 0:
-					nxt[iy * W + ix] = sum / cnt
-					deep[iy * W + ix] = smoothstep(0.5, 2.5, float(pass_k))
-				else: holes += 1
-		rad = nxt
-		if holes == 0: break
+		if front.is_empty(): break
+		var vals := PackedFloat32Array()
+		vals.resize(front.size())
+		for fi in front.size():
+			var i := front[fi]
+			var iy := i / W
+			var ix := i % W
+			var sum := 0.0
+			var cnt := 0
+			for y2 in range(maxi(iy - 1, 0), mini(iy + 2, H)):
+				var row := y2 * W
+				for dx in range(-1, 2):
+					var v2 := rad[row + posmod(ix + dx, W)]
+					if v2 >= 0.0:
+						sum += v2
+						cnt += 1
+			vals[fi] = sum / cnt
+		var nxt_front := {}
+		for fi in front.size():
+			var i := front[fi]
+			rad[i] = vals[fi]
+			deep[i] = smoothstep(0.5, 2.5, float(pass_k))
+		for i in front:
+			var iy := i / W
+			var ix := i % W
+			for y2 in range(maxi(iy - 1, 0), mini(iy + 2, H)):
+				for dx in range(-1, 2):
+					var j := y2 * W + posmod(ix + dx, W)
+					if rad[j] < 0.0: nxt_front[j] = true
+		front = PackedInt32Array(nxt_front.keys())
 	# the resin lies on it as a liquid does: smooth — over what is small, across the hollows. What stands out is
 	# spread a little (a cell takes the highest of its neighbours), then all of it is evened, four times over
 	# (as the points fell it was a crumpled thing: every cell its own height)
+	# (8.12: a row's and then a column's — the same 3×3, in a third of the time)
 	for pass_k in 5:
+		var row := rad.duplicate()
+		for iy in H:
+			var o := iy * W
+			for ix in W:
+				var l := rad[o + (ix + W - 1) % W]
+				var m := rad[o + ix]
+				var r := rad[o + (ix + 1) % W]
+				row[o + ix] = maxf(maxf(maxf(l, m), r), 0.0) if pass_k == 0 else l + m + r
 		var nxt := rad.duplicate()
 		for iy in H:
+			var y0 := maxi(iy - 1, 0)
+			var y1 := mini(iy + 1, H - 1)
 			for ix in W:
-				var sum := 0.0
-				var cnt := 0
-				var best := 0.0
-				for dy in [-1, 0, 1]:
-					var y2: int = iy + dy
-					if y2 < 0 or y2 >= H: continue
-					for dx in [-1, 0, 1]:
-						var v2 := rad[y2 * W + posmod(ix + dx, W)]
-						sum += v2
-						cnt += 1
-						best = maxf(best, v2)
-				nxt[iy * W + ix] = best if pass_k == 0 else sum / cnt
+				if pass_k == 0:
+					nxt[iy * W + ix] = maxf(maxf(row[y0 * W + ix], row[iy * W + ix]), row[y1 * W + ix])
+				else:
+					var sum := row[iy * W + ix]
+					var cnt := 3
+					if iy > 0:
+						sum += row[y0 * W + ix]
+						cnt += 3
+					if iy < H - 1:
+						sum += row[y1 * W + ix]
+						cnt += 3
+					nxt[iy * W + ix] = sum / cnt
 		rad = nxt
 	# the wrapped skin's normal at every ray
 	var pts3 := PackedVector3Array()
@@ -1576,15 +1642,21 @@ static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3) -> Dictiona
 	g.rp.resize(g.v.size())
 	g.col.resize(g.v.size())
 	g.tag = 0.0
-	# (a point of the skin is the corner of six triangles: worked out once)
+	# (a point of the skin is the corner of six triangles: worked out once — over `wu`, its points, when given)
+	var pts_u := wu if not wu.is_empty() else g.v
+	var u_rp := PackedVector3Array()
+	var u_col := PackedColorArray()
+	u_rp.resize(pts_u.size())
+	u_col.resize(pts_u.size())
 	var seen := {}
-	for i in g.v.size():
-		var was: Variant = seen.get(g.v[i])
-		if was != null:
-			g.rp[i] = (was as Array)[0]
-			g.col[i] = (was as Array)[1]
-			continue
-		var d := g.v[i] - c
+	for i in pts_u.size():
+		if wu.is_empty():
+			var was: Variant = seen.get(pts_u[i])
+			if was != null:
+				u_rp[i] = (was as Array)[0]
+				u_col[i] = (was as Array)[1]
+				continue
+		var d := pts_u[i] - c
 		var got: Array = at.call(d)
 		var nn: Vector3 = got[1]
 		# (octahedral: two numbers for a direction)
@@ -1594,9 +1666,16 @@ static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3) -> Dictiona
 		if on.z < 0.0:
 			ox = (1.0 - absf(on.y)) * (1.0 if on.x >= 0.0 else -1.0)
 			oy = (1.0 - absf(on.x)) * (1.0 if on.y >= 0.0 else -1.0)
-		g.rp[i] = Vector3(clampf(float(got[0]) / maxf(d.length(), 0.0001), 0.03, 0.97), ox * 0.5 + 0.5, oy * 0.5 + 0.5)
-		g.col[i] = Color(float(got[2]), 0.0, 0.0, 1.0)
-		seen[g.v[i]] = [g.rp[i], g.col[i]]
+		u_rp[i] = Vector3(clampf(float(got[0]) / maxf(d.length(), 0.0001), 0.03, 0.97), ox * 0.5 + 0.5, oy * 0.5 + 0.5)
+		u_col[i] = Color(float(got[2]), 0.0, 0.0, 1.0)
+		if wu.is_empty(): seen[pts_u[i]] = [u_rp[i], u_col[i]]
+	if wu.is_empty():
+		g.rp = u_rp
+		g.col = u_col
+	else:
+		for i in g.v.size():
+			g.rp[i] = u_rp[wi[i]]
+			g.col[i] = u_col[wi[i]]
 	# where the drips hang
 	var picks := [[Vector3.DOWN, 0.27]]
 	var cand := []
@@ -1619,8 +1698,8 @@ static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3) -> Dictiona
 		# (the drop's own skin along that ray: the vertex that lies nearest it)
 		var best := -2.0
 		var r0 := 1.0
-		for qi in range(0, g.v.size(), 3):
-			var q := g.v[qi]
+		for qi in range(0, pts_u.size(), 1 if not wu.is_empty() else 3):
+			var q := pts_u[qi]
 			var dd := q - c
 			var l := dd.length()
 			if l < 0.0001: continue
@@ -1642,14 +1721,44 @@ static func _wrap_on(g: Geo, root: Node3D, bones: Array, c: Vector3) -> Dictiona
 		seeds.append([c + pts3[i], dir])
 	return {drips = out, spray = seeds}
 
+## (8.12) SpecFlower._smooth(g, -1.0) for a skin whose corners' points are known (`wu`, `wi`): the same normals, without
+## a dictionary of every corner
+static func _smooth_shared(g: Geo, wu: PackedVector3Array, wi: PackedInt32Array) -> void:
+	var acc := PackedVector3Array()
+	acc.resize(wu.size())
+	var v := g.v
+	for k in range(0, v.size(), 3):
+		var a := v[k]
+		var b := v[k + 1]
+		var d := v[k + 2]
+		var n := (b - a).cross(d - a).normalized()
+		if n.dot((a + b + d) / 3.0) < 0.0: n = -n
+		acc[wi[k]] += n
+		acc[wi[k + 1]] += n
+		acc[wi[k + 2]] += n
+	var on := PackedVector3Array()
+	on.resize(v.size())
+	for i in v.size(): on[i] = acc[wi[i]].normalized()
+	g.own_n = on
+
 ## (7.12) the drips are drawn out of small caps of the drop's skin: the skin is cut finer there (each triangle into
 ## sixteen; all a vertex carries is shared out along the cut — so what lies on a cut edge is just what the uncut side
 ## has there, and no crack opens between them)
 static func _refine(g: Geo, c: Vector3, caps: Array) -> void:
-	var lim := []
-	for cp: Array in caps: lim.append([cp[0], cos(float(cp[1]) + 0.05)])
+	var ld := PackedVector3Array()
+	var lc := PackedFloat32Array()
+	for cp: Array in caps:
+		ld.append(cp[0])
+		lc.append(cos(float(cp[1]) + 0.05))
+	# (a, ab, ca) (ab, b, bc) (ca, bc, c) (ab, bc, ca): a pair of the same number is the corner itself
+	var P0 := PackedInt32Array([0, 0, 2, 0, 1, 1, 2, 1, 2, 0, 1, 2])
+	var P1 := PackedInt32Array([0, 1, 0, 1, 1, 2, 0, 2, 2, 1, 2, 0])
 	for level in 2:
-		var n := g.v.size()
+		var v := g.v
+		var on := g.own_n
+		var orp := g.rp
+		var oc := g.col
+		var n := v.size()
 		var nv := PackedVector3Array()
 		var nn := PackedVector3Array()
 		var nr := PackedVector3Array()
@@ -1660,29 +1769,25 @@ static func _refine(g: Geo, c: Vector3, caps: Array) -> void:
 		nc.resize(n * 4)
 		var w := 0
 		for k in range(0, n, 3):
-			var mid := ((g.v[k] + g.v[k + 1] + g.v[k + 2]) / 3.0 - c).normalized()
+			var mid := ((v[k] + v[k + 1] + v[k + 2]) / 3.0 - c).normalized()
 			var fine := false
-			for lm: Array in lim:
-				if mid.dot(lm[0]) > float(lm[1]): fine = true
+			for li in ld.size():
+				if mid.dot(ld[li]) > lc[li]: fine = true
 			if not fine:
 				for q in 3:
-					nv[w + q] = g.v[k + q]
-					nn[w + q] = g.own_n[k + q]
-					nr[w + q] = g.rp[k + q]
-					nc[w + q] = g.col[k + q]
+					nv[w + q] = v[k + q]
+					nn[w + q] = on[k + q]
+					nr[w + q] = orp[k + q]
+					nc[w + q] = oc[k + q]
 				w += 3
 				continue
-			var a := k
-			var b := k + 1
-			var d := k + 2
-			# (a, ab, ca) (ab, b, bc) (ca, bc, c) (ab, bc, ca): a pair of the same number is the corner itself
-			for pr: Array in [[a, a], [a, b], [d, a], [a, b], [b, b], [b, d], [d, a], [b, d], [d, d], [a, b], [b, d], [d, a]]:
-				var i0: int = pr[0]
-				var i1: int = pr[1]
-				nv[w] = (g.v[i0] + g.v[i1]) * 0.5
-				nn[w] = (g.own_n[i0] + g.own_n[i1]).normalized()
-				nr[w] = (g.rp[i0] + g.rp[i1]) * 0.5
-				nc[w] = g.col[i0].lerp(g.col[i1], 0.5)
+			for pi in 12:
+				var i0 := k + P0[pi]
+				var i1 := k + P1[pi]
+				nv[w] = (v[i0] + v[i1]) * 0.5
+				nn[w] = (on[i0] + on[i1]).normalized()
+				nr[w] = (orp[i0] + orp[i1]) * 0.5
+				nc[w] = oc[i0].lerp(oc[i1], 0.5)
 				w += 1
 		nv.resize(w)
 		nn.resize(w)
