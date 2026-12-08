@@ -63,6 +63,11 @@ func _run(ids: Array, grid: float) -> void:
 		# (read straight from the json: a script run with -s has no autoloads, and SpecSkull wants them)
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/specimen/beasts/%s.json" % id))
 		var lm: Dictionary = d.get("lm", {})
+		# (a skull with no mark yet — the triceratops: `at=` puts one, to read its place off the grid)
+		if at != Vector3.INF and not lm.has("eye_front"):
+			lm = lm.duplicate()
+			lm["eye_front"] = [at.x, at.y, at.z]
+			lm["eye_deep"] = [at.x * 0.6, at.y, at.z]
 		var hold := Node3D.new()
 		root.add_child(hold)
 		var bone := StandardMaterial3D.new()
