@@ -10,8 +10,8 @@ shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_linear;
 uniform vec2 area = vec2(350.0, 600.0);
 uniform int n = 0;
-uniform vec4 blob_a[8];       // x, y, radius, seed
-uniform vec4 blob_b[8];       // its tail's end x, y; its track (below 0: that long above it); its spray 0..1
+uniform vec4 blob_a[16];       // x, y, radius, seed
+uniform vec4 blob_b[16];       // its tail's end x, y; its track (below 0: that long above it); its spray 0..1
 uniform vec3 tone = vec3(1.0, 0.6, 0.14);
 
 float smin(float a, float b, float k) {

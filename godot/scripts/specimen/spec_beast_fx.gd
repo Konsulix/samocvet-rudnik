@@ -1369,10 +1369,10 @@ static func _amberdrop(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, sur
 		var dc: Array[Vector4] = []
 		for k in drips.size():
 			var d: Array = drips[k]
-			var plan := [1.3, 3.0, 1.0, 0.75, 1.0]
+			var plan := [0.9, 2.0, 1.0, 0.75, 0.7]
 			if k > 0:
-				var t0 := 2.0 + 0.33 * (k - 1) + dr.randf() * 0.15
-				plan = [t0, minf(t0 + 1.3 + dr.randf() * 0.25, Thaw.T_SHAKE - 0.2), 0.58 + dr.randf() * 0.2, 0.4 + dr.randf() * 0.2, 0.0]
+				var t0 := 1.3 + 0.22 * (k - 1) + dr.randf() * 0.1
+				plan = [t0, minf(t0 + 0.9 + dr.randf() * 0.2, Thaw.T_SHAKE - 0.2), 0.58 + dr.randf() * 0.2, 0.4 + dr.randf() * 0.2, 0.0]
 			d.append_array(plan)
 			var dir: Vector3 = d[0]
 			da.append(Vector4(dir.x, dir.y, dir.z, float(d[1])))
@@ -1719,12 +1719,13 @@ class Thaw extends Node3D:
 	signal called
 	signal rising
 	signal set_again
-	const T_WRAP := Vector2(0.5, 3.0)     # (amber.gdshader's MT_T0, MT_T: the same numbers)
-	const T_LIFT := 4.0       # it lifts its head
-	const T_SHAKE := 4.5
+	# (8.12, «ритм»: the slow start was longer than the climax — the melt is quicker now, the head stands longer)
+	const T_WRAP := Vector2(0.35, 2.0)     # (amber.gdshader's MT_T0, MT_T: the same numbers)
+	const T_LIFT := 2.6       # it lifts its head
+	const T_SHAKE := 3.0
 	const SHAKE := 1.0
-	const T_CALL := 5.7
-	const T_BACK := 7.5
+	const T_CALL := 4.1
+	const T_BACK := 8.0
 	const REWIND := 3.3
 	var amber: ShaderMaterial
 	var drop: MeshInstance3D
@@ -1779,7 +1780,7 @@ class Thaw extends Node3D:
 		var sig := smoothstep(a, a + 0.28, wrap)
 		var age := tau - (T_WRAP.x + (a + 0.28) * (T_WRAP.y - T_WRAP.x))
 		var run := lerpf(0.3, pow(0.5 + 0.5 * sin(ang * 9.0 + sd * 3.0 + sin(hn * 7.0 + sd) * 0.9), 2.0), polar)
-		var left := clampf(1.0 - maxf(age, 0.0) / lerpf(2.2, 3.8, run), 0.0, 1.0) * film
+		var left := clampf(1.0 - maxf(age, 0.0) / lerpf(1.4, 2.5, run), 0.0, 1.0) * film
 		var coat := size * lerpf(-0.075, 0.05 + 0.02 * run, smoothstep(0.0, 0.5, left)) - re * 0.75 * pool * (1.0 - smoothstep(0.0, 0.35, left))
 		var gap := (r0 - re) * (1.0 - sig) + coat * sig
 		var sw := (0.25 * heat + 0.75 * wrap) * (1.0 - sig) * (1.0 - hn)
@@ -1837,7 +1838,7 @@ class Thaw extends Node3D:
 				flash = 1.0
 				set_again.emit()
 		flash = move_toward(flash, 0.0, dt * 1.6)
-		heat = smoothstep(0.0, 0.9, tau)
+		heat = smoothstep(0.0, 0.6, tau)
 		wrap = _seg(tau, T_WRAP)
 		# the coat: what the shake leaves of it
 		film = 1.0 - smoothstep(T_SHAKE + 0.05, T_SHAKE + 0.5, tau)
@@ -1848,9 +1849,10 @@ class Thaw extends Node3D:
 		var env := (1.0 - x) * (1.0 - x) * smoothstep(0.0, 0.08, x) if x > 0.0 and x < 1.0 else 0.0
 		var lift := smoothstep(T_LIFT, T_SHAKE, tau) * (1.0 - smoothstep(T_SHAKE, T_SHAKE + 0.3, tau))
 		var up := smoothstep(T_CALL - 0.4, T_CALL, tau) * (1.0 - smoothstep(T_CALL + 0.8, T_CALL + 1.5, tau))
-		var look := 0.0
+		# (and while its head stands, it looks about)
+		var look := smoothstep(T_CALL + 0.9, T_CALL + 1.6, tau) * (1.0 - smoothstep(T_BACK - 1.1, T_BACK - 0.2, tau))
 		var sh := (tau - T_SHAKE) * TAU * 6.5
-		var bas := Basis(Vector3.UP, 0.5 * env * sin(sh) + 0.14 * look * sin((tau - T_CALL) * 1.15)) * Basis(Vector3.BACK, 0.2 * env * sin(sh + 1.2)) \
+		var bas := Basis(Vector3.UP, 0.5 * env * sin(sh) + 0.26 * look * sin((tau - T_CALL - 0.9) * 1.3)) * Basis(Vector3.BACK, 0.2 * env * sin(sh + 1.2)) \
 			* Basis(Vector3.RIGHT, -0.12 * lift - 0.3 * up + 0.016 * up * sin(tau * 31.0))
 		var xf := Transform3D(bas, c - bas * c)
 		for pr: Array in parts:
@@ -1869,9 +1871,9 @@ class Thaw extends Node3D:
 			amber.set_shader_parameter("mt_wrap", wrap)
 			amber.set_shader_parameter("mt_film", film)
 			amber.set_shader_parameter("mt_down", dn)
-		if lamp: lamp.light_energy = 1.2 * heat * (1.0 - 0.7 * smoothstep(3.2, T_SHAKE + 0.5, tau)) + 0.8 * flash
+		if lamp: lamp.light_energy = 1.2 * heat * (1.0 - 0.7 * smoothstep(T_SHAKE - 1.3, T_SHAKE + 0.5, tau)) + 0.8 * flash
 		# the bone under it: wet with resin as the coat leaves it, drying slowly
-		var wet := smoothstep(T_WRAP.x + 0.3, 2.4, tau) * (1.0 - 0.7 * smoothstep(T_SHAKE + 0.5, T_BACK, tau))
+		var wet := smoothstep(T_WRAP.x + 0.2, T_WRAP.y - 0.4, tau) * (1.0 - 0.7 * smoothstep(T_SHAKE + 0.5, T_BACK, tau))
 		for bm: ShaderMaterial in bone_mats: bm.set_shader_parameter("resin_k", wet)
 		if spray:
 			spray.set_shader_parameter("t", tau - T_SHAKE - 0.08)
@@ -1879,7 +1881,7 @@ class Thaw extends Node3D:
 		# its head of light: kindles as the resin leaves the bone, stands through the call — thrown forward with it — and
 		# fades before the resin goes home (run back, the same backwards)
 		if ghost:
-			var show := smoothstep(T_SHAKE + 0.3, T_CALL - 0.2, tau) * (1.0 - smoothstep(T_CALL + 1.0, T_BACK - 0.05, tau))
+			var show := smoothstep(T_SHAKE + 0.3, T_CALL - 0.2, tau) * (1.0 - smoothstep(T_BACK - 0.9, T_BACK - 0.05, tau))
 			var roar := smoothstep(T_CALL - 0.15, T_CALL + 0.1, tau) * (1.0 - smoothstep(T_CALL + 0.45, T_CALL + 1.0, tau))
 			ghost.level = show * (1.0 + 0.5 * roar)
 			if is_instance_valid(ghost.mi):
@@ -1972,7 +1974,7 @@ class Drifters extends Node3D:
 						it.big = 1.0
 						it.st = 1 if it.wing else 4
 						# (carried down: into the bead that parts soonest of those it can still reach)
-						it.drip = thaw.drip_for(thaw.tau + 1.3)
+						it.drip = thaw.drip_for(thaw.tau + 0.9)
 				1, 2:
 					# on the wing: darts and hovers (1), then away (2)
 					it.life = float(it.life) + dt

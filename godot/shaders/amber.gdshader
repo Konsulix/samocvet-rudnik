@@ -63,8 +63,8 @@ uniform vec4 mt_da[5];                          // a drip: its ray from the midd
 uniform vec4 mt_db[5];                          // the drop's skin along that ray, the bone's; when it starts, when it parts
 uniform vec4 mt_dc[5];                          // its size; how far it hangs before it parts (in sizes); how long a second one takes (0: none); pool
 
-const float MT_T0 = 0.5;      // (Thaw.T_WRAP: when the sinking starts, how long it takes)
-const float MT_T = 2.5;
+const float MT_T0 = 0.35;      // (Thaw.T_WRAP: when the sinking starts, how long it takes)
+const float MT_T = 1.65;
 
 varying vec3 v_op;
 varying vec3 v_cam;
@@ -99,7 +99,7 @@ vec3 melt_body(vec3 dv, float r0, float re, float pool, out float sig, out float
 	// the coat: thinner the longer it has lain here (slower in runnels), then under the bone's own surface
 	float age = mt_tau - (MT_T0 + (a + 0.28) * MT_T);
 	float run = mix(0.3, pow(0.5 + 0.5 * sin(ang * 9.0 + seed * 3.0 + sin(hN * 7.0 + seed) * 0.9), 2.0), polar);
-	float left = clamp(1.0 - max(age, 0.0) / mix(2.2, 3.8, run), 0.0, 1.0) * mt_film;
+	float left = clamp(1.0 - max(age, 0.0) / mix(1.4, 2.5, run), 0.0, 1.0) * mt_film;
 	float coat = mt_size * mix(-0.075, 0.05 + 0.02 * run, smoothstep(0.0, 0.5, left)) - re * 0.75 * pool * (1.0 - smoothstep(0.0, 0.35, left));
 	gap = (r0 - re) * (1.0 - sig) + coat * sig;
 	// (what has not come down yet hangs heavier and lower as the rest runs into it)

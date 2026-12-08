@@ -21,7 +21,7 @@ extends Control
 
 const FIRST := 5.0
 const EVERY := Vector2(11.0, 17.0)
-const DROPS := 8              # the most drops drawn at once (card_amber_splat.gdshader)
+const DROPS := 16             # the most drops drawn at once (card_amber_splat.gdshader)
 const LEAN := 0.85            # how much nearer the camera comes to the bare skull
 
 var card: Control
@@ -116,6 +116,19 @@ func _thawed() -> void:
 		_gobs.append({to = to, r = rng.randf_range(14.0, 21.0), seed = rng.randf() * 30.0,
 			t0 = SpecBeastFx.Thaw.T_SHAKE + 0.14 + i * 0.13 + (0.2 if i >= 2 else 0.0), fly = rng.randf_range(0.16, 0.22),
 			slide = rng.randf_range(4.0, 9.0), ph = rng.randf() * TAU, floor_y = ioff.y - 34.0, gone = -1.0, was = to, hit = false})
+	# (8.12, «больше капель на панели»: three beads were all there was) as many again thrown down onto the panel, smaller,
+	# landing among its words and creeping down it to its foot
+	var m2 := 4 + rng.randi() % 3
+	for i in m2:
+		var to := Vector2.ZERO
+		for attempt in 12:
+			# (each to its own stretch of the panel's width: thrown at random they bunched in its middle)
+			var fx := (float(i) + 0.5 + rng.randf_range(-0.3, 0.3)) / float(m2)
+			to = Vector2(ioff.x + 24.0 + fx * (info.size.x - 48.0), rng.randf_range(ioff.y + 14.0, ioff.y + info.size.y * 0.55))
+			if not _gobs.any(func(g: Dictionary) -> bool: return (g.to as Vector2).distance_to(to) < 46.0): break
+		_gobs.append({to = to, r = rng.randf_range(7.0, 11.5), seed = rng.randf() * 30.0,
+			t0 = SpecBeastFx.Thaw.T_SHAKE + 0.1 + i * 0.07 + rng.randf() * 0.12, fly = rng.randf_range(0.2, 0.28),
+			slide = rng.randf_range(7.0, 13.0), ph = rng.randf() * TAU, floor_y = ioff.y + info.size.y - 22.0, gone = -1.0, was = to, hit = false})
 
 ## a bead has fallen out of the window's foot (`at`: where, on the card): it lands on the panel's top and runs down
 ## it. The first is the heavy one — the card takes its weight
@@ -125,6 +138,11 @@ func _land(k: int, at: Vector2) -> void:
 	var x := clampf(at.x, ioff.x + 22.0, ioff.x + info.size.x - 22.0)
 	_runs.append({x = x, y0 = ioff.y + 3.0, r = 12.5 if big else rng.randf_range(7.0, 9.0), seed = rng.randf() * 30.0, t0 = thaw.tau,
 		len = rng.randf_range(74.0, 104.0) if big else rng.randf_range(26.0, 58.0), ph = rng.randf() * TAU, gone = -1.0, was = Vector2(x, ioff.y), hit = false})
+	for s in (2 if big else 1):
+		var sx := x + (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(13.0, 28.0)
+		sx = clampf(sx, ioff.x + 16.0, ioff.x + info.size.x - 16.0)
+		_runs.append({x = sx, y0 = ioff.y + 6.0 + rng.randf() * 8.0, r = rng.randf_range(4.0, 6.0), seed = rng.randf() * 30.0, t0 = thaw.tau + 0.05,
+			len = rng.randf_range(16.0, 40.0), ph = rng.randf() * TAU, gone = -1.0, was = Vector2(sx, ioff.y), hit = false})
 	if not view.is_visible_in_tree(): return
 	if big:
 		Sfx.play("amber_plop")
@@ -222,9 +240,11 @@ func _drops_run(dt: float) -> void:
 		elif on_glass and x < float(g.fly):
 			var q := x / float(g.fly)
 			var e := 1.0 - (1.0 - q) * (1.0 - q)
-			p = home.lerp(g.to, e)
-			tail = home.lerp(g.to, maxf(0.0, e - 0.16 * (1.0 - q * q)))
-			r *= 0.3 + 0.7 * e
+			# (no comet: drawn out behind it, it read as one) a round drop, far off and small, growing faster and
+			# faster as it comes at the eye
+			p = home.lerp(g.to, e) + Vector2(0.0, -26.0 * sin(q * PI))
+			tail = p
+			r *= 0.18 + 0.82 * q * q * q
 		else:
 			var ph := float(g.ph)
 			var slid := 0.0
@@ -288,7 +308,7 @@ func _process(dt: float) -> void:
 		_next -= dt
 		if _next <= 0.0 and thaw.wake(): _next = rng.randf_range(EVERY.x, EVERY.y)
 	# the camera closes in on the skull as the drop runs off it (and draws back as time is pulled back)
-	view.lean = 1.0 + LEAN * smoothstep(0.9, 3.6, thaw.tau) if thaw.dir != 0 else 1.0
+	view.lean = 1.0 + LEAN * smoothstep(0.6, 2.4, thaw.tau) if thaw.dir != 0 else 1.0
 	# the beads that fall: out of the window's foot (behind the panel's top) they land on the panel
 	if thaw.dir > 0:
 		var top_y := (get_global_transform().affine_inverse() * info.get_global_rect().position).y
