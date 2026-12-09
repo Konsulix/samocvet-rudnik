@@ -2,6 +2,7 @@
 // pale core, a yellow-orange body, a soft halo — swaying, licking, leaning when a draught takes it; one on a finger too
 shader_type canvas_item;
 render_mode blend_add;
+#include "res://shaders/opal.gdshaderinc"
 uniform vec2 card = vec2(350.0, 612.0);
 uniform vec4 fl[16];      // xy: the wick's top on the card, z: its height (pt), w: how lit (0 out .. 1, more in a flare)
 uniform vec2 fl2[16];     // x: its lean (pt at its tip, + right), y: its own seed
@@ -22,24 +23,30 @@ void fragment() {
 		float h = f.z * (0.85 + 0.25 * f.w);
 		if (q.y > 6.0 || q.y < -h * 1.6 - 10.0 || abs(q.x) > h + 14.0) continue;
 		float sd = fl2[i].y;
-		float u = clamp(-q.y / h, 0.0, 1.4);       // 0 at the wick .. 1 at its tip
-		// (it sways and licks: its body bends along its height, its tip most; a draught leans it)
-		float sway = (cn(now * 2.3 + sd) - 0.5) * 2.2 + (cn(now * 7.0 + sd * 3.0) - 0.5) * 0.8;
+		// (9.12) the very flame of the skull's candle (skull_flame.gdshader, mode 0 and its halo, mode 1), drawn flat:
+		// its quad 0.41 as wide as high, its foot a little below the wick
+		float t = now * 1.3;
+		float H = h * 1.75;
+		float v = (-q.y + h * 0.12) / H;           // 0 at the quad's foot .. 1 at its top
+		float sway = (cn(now * 2.3 + sd) - 0.5) * 1.6;
 		float lean = fl2[i].x;
-		float x = q.x - (sway + lean) * u * u;
-		float lick = 1.0 + 0.12 * sin(now * 13.0 + sd * 5.0) + 0.1 * (cn(now * 9.0 + sd) - 0.5);
-		// a teardrop: round below, drawn to a point above
-		float w = h * 0.24 * (sin(clamp(u * lick, 0.0, 1.0) * 3.1416 * 0.92 + 0.25) * (1.0 - 0.55 * u)) + 0.4;
-		float body = 1.0 - smoothstep(w * 0.55, w * 1.05, abs(x));
-		body *= smoothstep(-2.5, 0.8, -q.y) * (1.0 - smoothstep(0.85, 1.12, u * lick));
-		float core = (1.0 - smoothstep(0.0, w * 0.55, abs(x))) * (1.0 - smoothstep(0.15, 0.6, u)) * smoothstep(-1.0, 1.5, -q.y);
-		float root = (1.0 - smoothstep(0.0, w * 1.1, abs(x))) * (1.0 - smoothstep(0.0, 0.22, u)) * smoothstep(-2.0, 0.5, -q.y);
-		vec3 col = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.78, 0.3), smoothstep(0.9, 0.2, u));
-		vec3 fc = col * body * 1.2 + vec3(1.0, 0.95, 0.8) * core * 0.9 + vec3(0.15, 0.3, 1.0) * root * 0.35;
-		// its halo
-		vec2 hq = vec2(q.x - lean * 0.5, q.y + h * 0.45);
-		float halo = exp(-dot(hq, hq) / (h * h * 0.9));
-		fc += vec3(1.0, 0.55, 0.18) * halo * 0.35;
+		float px = (q.x - (sway + lean) * v * v) / (H * 0.205);
+		vec3 fc = vec3(0.0);
+		if (v > 0.0 && v < 1.0 && abs(px) < 1.0) {
+			float x = px + (vn(vec3(v * 2.5 - t * 1.8, sd, 0.0)) - 0.5) * 0.5 * v;
+			float n = fbm(vec3(px * 3.0, v * 4.0 - t * 3.2, sd));
+			float prof = pow(sin(3.1416 * clamp(v * 0.85 + 0.15, 0.0, 1.0)), 0.7) * pow(max(0.0, 1.0 - v), 0.3);
+			float w = 0.6 * prof * (0.75 + 0.5 * n);
+			float body = smoothstep(w, w * 0.15, abs(x)) * smoothstep(0.0, 0.12, v);
+			body *= 1.0 - smoothstep(0.45, 1.0, v + (n - 0.5) * 0.6);
+			float core = smoothstep(w * 0.5, 0.0, abs(x)) * (1.0 - smoothstep(0.0, 0.45, v));
+			vec3 cc = mix(vec3(1.0, 0.55, 0.15), vec3(1.0, 0.97, 0.9), core * 0.7) * (1.3 - v * 0.6);
+			fc += cc * body * 1.6 * 1.2;
+		}
+		// its halo (mode 1 of the same shader: a round soft glow round the flame)
+		vec2 hq = vec2(q.x - lean * 0.5, q.y + h * 0.36) / (H * 0.47);
+		float hd = length(hq);
+		fc += vec3(1.0, 0.55, 0.2) * pow(max(0.0, 1.0 - hd), 2.2) * (0.85 + 0.15 * sin(t * 3.0 + sd)) * 0.35;
 		c += fc * min(f.w, 1.4);
 	}
 	// (many together stay warm, not white)

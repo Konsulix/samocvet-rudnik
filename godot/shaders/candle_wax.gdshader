@@ -42,5 +42,5 @@ void fragment() {
 		g += f.w * exp(-dot(d, d) * 2.0);
 	}
 	g = 1.0 - exp(-g * 1.3);
-	EMISSION = mix(vec3(1.0, 0.5, 0.15), vec3(1.0, 0.75, 0.4), g) * g * 0.75 * mix(0.6, 1.0, ao);
+	EMISSION = mix(vec3(1.0, 0.5, 0.15), vec3(1.0, 0.75, 0.4), g) * g * 1.0 * mix(0.6, 1.0, ao);
 }

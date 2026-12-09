@@ -237,15 +237,19 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 	var nx := maxi(4, int((x1 - x0) / 2.5))
 	var nz := 7
 	# (its front edge wavers: bulges rolled forward, bays between them)
-	var front := func(x: float) -> float: return z1 + 3.5 * _noise.get_noise_2d(x * 0.9, 40.0) + 1.5
+	# (and its ends round off: pulled back and thinned — 9.12: it ended in a square wall over a button's corner)
+	var endk := func(x: float) -> float:
+		var e := clampf(minf(x - x0, x1 - x) / 14.0, 0.0, 1.0)
+		return sqrt(e * (2.0 - e))
+	var front := func(x: float) -> float: return lerpf(z0 + 1.0, z1 + 3.5 * _noise.get_noise_2d(x * 0.9, 40.0) + 1.5, float(endk.call(x)))
 	var hgt := func(x: float, z: float) -> float:
 		var h := hmax * (0.3 + 0.7 * (_noise.get_noise_2d(x * 1.6, z * 2.2) * 0.5 + 0.5)) + hmax * 0.35 * _noise.get_noise_2d(x * 4.0, z * 4.0)
 		for m: Array in mounds:
 			var d := Vector2(x - float(m[0]), (z - float(m[1])) * 1.2).length()
 			h += hmax * 0.9 * exp(-pow(d / (float(m[2]) * 1.6), 2.0))
 		# (thinning to its sides and its back)
-		var e := minf(minf(x - x0, x1 - x), 8.0) / 8.0
-		return h * e * smoothstep(z0, z0 + 3.0, z)
+		var e: float = endk.call(x)
+		return h * e * smoothstep(z0, z0 + 3.0, z) + 0.3
 	var P := func(x: float, z: float) -> Vector3: return Vector3(x - cx, float(hgt.call(x, z)), z)
 	var col := func(v: Vector3) -> Color: return Color(clampf(0.55 + v.y / hmax * 0.4, 0.4, 1.0), 0, 0)
 	var add := func(v: Vector3) -> void:
@@ -268,23 +272,30 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 		var fa: Vector3 = P.call(xa, zfa)
 		var fb: Vector3 = P.call(xb, zfa)
 		fb.z = zfb
-		var da := 2.5 + 3.0 * (_noise.get_noise_2d(xa * 0.7, 80.0) * 0.5 + 0.5)
-		var db := 2.5 + 3.0 * (_noise.get_noise_2d(xb * 0.7, 80.0) * 0.5 + 0.5)
+		var da := (2.5 + 3.0 * (_noise.get_noise_2d(xa * 0.7, 80.0) * 0.5 + 0.5)) * float(endk.call(xa)) + 0.3
+		var db := (2.5 + 3.0 * (_noise.get_noise_2d(xb * 0.7, 80.0) * 0.5 + 0.5)) * float(endk.call(xb)) + 0.3
 		var la := Vector3(fa.x, -da, zfa + 1.0)
 		var lb := Vector3(fb.x, -db, zfb + 1.0)
 		for v: Vector3 in [fa, la, lb, fa, lb, fb]: add.call(v)
 	# icicles of wax off the lip: many, short most of them, now and then a long one
-	var nd := int((x1 - x0) / 3.2)
+	var nd := int((x1 - x0) / 5.5)
 	for k in nd:
-		var x := rng.randf_range(x0 + 4.0, x1 - 4.0)
-		var u := rng.randf()
+		# (9.12: an even comb of them read as a barcode — the wax runs over where candles stand, in bunches)
+		var x := rng.randf_range(x0 + 10.0, x1 - 10.0)
+		var near := 1e9
+		if not mounds.is_empty() and rng.randf() < 0.75:
+			var m: Array = mounds[rng.randi() % mounds.size()]
+			x = float(m[0]) + rng.randf_range(-1.0, 1.0) * float(m[2]) * 1.4
+			x = clampf(x, x0 + 10.0, x1 - 10.0)
+		for m: Array in mounds: near = minf(near, absf(x - float(m[0])) / float(m[2]))
+		var u := rng.randf() * (1.0 if near < 1.6 else 0.45)
 		var len := lerpf(3.0, drip * 0.6, pow(u, 1.6))
 		if quiet.size.x > 0.0 and (x < quiet.position.x + 40.0 or x > quiet.end.x - 40.0) and rng.randf() < 0.5:
 			len = rng.randf_range(drip * 0.5, drip)
 		elif rng.randf() < 0.08: len = rng.randf_range(drip * 0.4, drip * 0.7)
 		# (over the panel's words they stay short: wax hung over "Weight" read as a mess)
 		if quiet.size.x > 0.0 and x > quiet.position.x + 40.0 and x < quiet.end.x - 40.0: len = minf(len, drip * 0.45)
-		var r0 := rng.randf_range(1.2, 2.8)
+		var r0 := rng.randf_range(1.0, 2.2) * (1.5 if near < 1.0 and rng.randf() < 0.5 else 1.0)
 		var zf: float = front.call(x)
 		_icicle(st, Vector3(x - cx, -2.0 - 2.5 * (_noise.get_noise_2d(x * 0.7, 80.0) * 0.5 + 0.5), zf + 0.6), len, r0, col)
 	st.generate_normals()
@@ -702,6 +713,7 @@ func _process(dt: float) -> void:
 	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, vr.size.y))
 	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT)
 	(_night.material as ShaderMaterial).set_shader_parameter("win_dark", 0.35)
+	(_night.material as ShaderMaterial).set_shader_parameter("card_r", Reveal.CARD_R)
 	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	_shadow.position = ig.position
 	_shadow.size = ig.size

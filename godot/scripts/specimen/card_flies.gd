@@ -690,6 +690,7 @@ func _night_layers() -> void:
 	_night.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var nm := ShaderMaterial.new()
 	nm.shader = preload("res://shaders/card_ff_night.gdshader")
+	nm.set_shader_parameter("card_r", Reveal.CARD_R)
 	_night.material = nm
 	add_child(_night)
 	_glow = ColorRect.new()
