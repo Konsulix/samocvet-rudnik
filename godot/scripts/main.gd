@@ -552,6 +552,12 @@ func _ready() -> void:
 			fst.form = "skull"
 			fst.skin = "bone"
 			fst.beast = String(args.fx_beast)
+		# (a skull's own legend wants a human skull: `fx_inv=yaga fx_skull`)
+		if args.has("fx_skull"):
+			fst.sid = "pyrope"
+			fst.kind = "crystal"
+			fst.form = "skull"
+			fst.skin = "bone"
 		fst.tier = 4
 		fst.integ = 100
 		fst.area = 0
