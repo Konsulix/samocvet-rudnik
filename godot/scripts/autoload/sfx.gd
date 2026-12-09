@@ -135,6 +135,12 @@ const SAMPLES := {
 	rex_growl = {f = ["amb/rex/growl"], db = -10.0},
 	# (9.12) Yaga's fire (CardYaga): its gaze sets a word alight, the word sizzles, the ash comes back; the fence of her
 	# hut rises with a rattle of chains, its eyes kindle one by one, the skull blazes up
+	# (9.12) the candles' card (CardCandle): a draught (a breath and a rustle, low), a candle blown out (a soft breath),
+	# a wick catching (a flame's hiss, high), a flame taken on a finger
+	candle_gust = {f = ["breath_02", "bookFlip1"], all = true, db = -9.0, pitch = 0.55},
+	candle_out = {f = ["breath_02"], db = -20.0, pitch = 1.6},
+	candle_light = {f = ["amb/seam/flame"], db = -14.0, pitch = 1.7},
+	candle_take = {f = ["amb/seam/flame"], db = -18.0, pitch = 2.0},
 	yaga_ignite = {f = ["amb/seam/flame"], db = -9.0, pitch = 1.25},
 	# (and it laughs before it looks: Koschei's barrow laugh, higher)
 	# (9.12) the fireflies' card (CardFlies): a soft high chime on each beat of their concert

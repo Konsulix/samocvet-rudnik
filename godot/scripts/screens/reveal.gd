@@ -397,6 +397,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		CardLava.attach(card, view, info, p)
 		# and the cloud of butterflies settles on its card too (CardFlies)
 		CardFlies.attach(card, view, info, p)
+		CardCandle.attach(card, view, info, String(SpecGenome.of(so).get("fx", "")), p)
 		# and the northern lights make the card a shiny one (CardAurora)
 		CardAurora.attach(card, info, p)
 		# and levitation lifts the whole card (CardLevitate)
@@ -567,7 +568,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# (an alexandrite's tap is its lamp, SpecView._lamp: its callouts open from the chips only; one already open closes)
 		view.tapped.connect(func() -> void:
 			if co.open: co.hide_all()
-			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false) or view.live.get_meta("ff_tap", false))): co.show_all())
+			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false) or view.live.get_meta("ff_tap", false) or view.live.get_meta("candle_tap", false))): co.show_all())
 		for it: Dictionary in list:
 			var id: String = it.id
 			if not chips.has(id): continue
