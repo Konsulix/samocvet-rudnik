@@ -805,6 +805,11 @@ func _test_finger() -> void:
 	_path_i += 1
 
 func _process(dt: float) -> void:
+	var us := Time.get_ticks_usec()
+	_process_body(dt)
+	if _bench_on and is_instance_valid(view): _bench(dt, (Time.get_ticks_usec() - us) / 1000.0)
+
+func _process_body(dt: float) -> void:
 	_test_finger()
 	_test_song()
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card) or not is_instance_valid(host):
@@ -1025,3 +1030,61 @@ func _draw_smoke() -> void:
 			var a := (1.0 - smoothstep(0.0, 46.0, rise)) * smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(1.0, 1.4, born)) * 0.24
 			var p := p0 + Vector2(sway, -rise)
 			_smoke.draw_texture_rect(tex, Rect2(p - Vector2(size, size), Vector2(size, size) * 2.0), false, Color(0.75, 0.73, 0.7, a))
+
+# ------------------------------------------------------------------ a test key: what each layer costs
+
+## (-- candle_bench[=all,no_shadow,…]) from 3 s, in phases of 2 s, each phase with some of its layers off: the mean GPU
+## ms of the whole frame, of the stone's studio and of the candles' 3D layer, and its own script ms — printed
+## «CANDLEBENCH». The difference between «all» and «no_x» is what x costs. Run in an iPhone-sized window: `winsize=1170x2532`
+var _bench_on: bool = Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("candle_bench"))
+var _bph := -1
+var _bn := 0
+var _bsum := {}
+const BENCH_PHASES := ["all", "no_shadow", "no_night", "no_flames", "no_omni", "msaa2", "no_3d", "none", "all"]
+func _bench_list() -> Array:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("candle_bench="): return Array(a.get_slice("=", 1).split(","))
+	return BENCH_PHASES
+func _bench(dt: float, own: float) -> void:
+	var vps := {frame = get_tree().root, stone = view.studio.vp, candles = _vp}
+	for k in vps: RenderingServer.viewport_set_measure_render_time((vps[k] as Viewport).get_viewport_rid(), true)
+	var list := _bench_list()
+	if _t < 3.0: return
+	var ph := int((_t - 3.0) / 2.0)
+	if ph != _bph:
+		if _bph >= 0 and _bph < list.size() and _bn > 0:
+			var line := "CANDLEBENCH %-10s n %d" % [list[_bph], _bn]
+			for k in _bsum: line += "  %s %.2f" % [k, float(_bsum[k]) / _bn]
+			print(line)
+		if _bph < 0:
+			var nl := 0
+			for c: Dictionary in _cs: nl += (c.lights as Array).size()
+			print("CANDLEBENCH window ", get_tree().root.size, " card ", card.size, " layer ", _vp.size, " candles ", _cs.size(), " omni ", nl)
+		_bph = ph
+		_bn = 0
+		_bsum = {}
+	if ph >= list.size(): return
+	var m: String = list[ph]
+	var none := m == "none"
+	if none or m == "no_shadow":
+		_shadow.visible = false
+		_bbc.visible = false
+	else: _bbc.visible = true
+	if none or m == "no_night":
+		_night.visible = false
+		_glow.visible = false
+	if none or m == "no_flames":
+		_flames.visible = false
+		_smoke.visible = false
+	for c: Dictionary in _cs:
+		for l: OmniLight3D in c.lights: l.visible = not (none or m == "no_omni")
+	_vp.msaa_3d = Viewport.MSAA_2X if m == "msaa2" else Viewport.MSAA_4X
+	if none or m == "no_3d":
+		_rect.visible = false
+		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# (the first quarter second of a phase is let pass: the layers just switched)
+	if fmod(_t - 3.0, 2.0) < 0.25: return
+	_bn += 1
+	for k in vps: _bsum[k] = float(_bsum.get(k, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu((vps[k] as Viewport).get_viewport_rid())
+	_bsum["cpu_ms"] = float(_bsum.get("cpu_ms", 0.0)) + dt * 1000.0
+	_bsum["own_ms"] = float(_bsum.get("own_ms", 0.0)) + own
