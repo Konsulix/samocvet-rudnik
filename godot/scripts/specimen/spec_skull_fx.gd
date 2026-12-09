@@ -36,7 +36,10 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 	if int(sk.get("pile", 0)) > 0: _pile(root, sk, r, bones, bone_m)
 	if sk.has("geode_pits"): _geode(sk, r, crystal, lean)
 	match fx:
-		"yaga": _yaga(root, sk, r, eyes)
+		"yaga":
+			_yaga(root, sk, r, eyes)
+			# (9.12) its card (CardYaga) builds the fence of Yaga's hut out of this same skull
+			root.set_meta("yaga_bone", bones[0])
 		"watching": _watching(root, r, eyes)
 		"candle": _candle(root, sk, r, bones, surf)
 		"fireflies": _swarm(root, r, bones[0], nrs[0])
@@ -353,6 +356,10 @@ static func _yaga(root: Node3D, sk: Dictionary, r: Rng32, eyes: Array) -> void:
 	var ca: Color = pair[0]
 	var cb: Color = pair[1]
 	root.set_meta("dark", true)
+	# (9.12) the card (CardYaga) is lit from these eyes: where each is, its size, its light; and the fire's two colours
+	var seen := []
+	root.set_meta("yaga", seen)
+	root.set_meta("yaga_cols", [ca, cb])
 	var breath := r.next() * 10.0
 	for e: Dictionary in eyes:
 		var rr: float = e.r
@@ -383,6 +390,7 @@ static func _yaga(root: Node3D, sk: Dictionary, r: Rng32, eyes: Array) -> void:
 		l.omni_range = 1.0
 		l.position = front + Vector3(0, rr * 0.6, 0.08)
 		root.add_child(l)
+		seen.append({front = front, deep = deep, r = rr, light = l})
 		var fl := Flicker.new()
 		fl.light = l
 		fl.base = 1.0

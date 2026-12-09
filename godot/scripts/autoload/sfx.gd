@@ -133,6 +133,14 @@ const SAMPLES := {
 	rex_roar = {f = ["amb/rex/roar_0", "amb/rex/roar_1"], db = -4.0},
 	rex_bite = {f = ["impactPunch_heavy_001", "bfh1_rock_falling_07", "impactMining_002"], all = true, db = -2.0, pitch = 0.75},
 	rex_growl = {f = ["amb/rex/growl"], db = -10.0},
+	# (9.12) Yaga's fire (CardYaga): its gaze sets a word alight, the word sizzles, the ash comes back; the fence of her
+	# hut rises with a rattle of chains, its eyes kindle one by one, the skull blazes up
+	yaga_ignite = {f = ["amb/seam/flame"], db = -9.0, pitch = 1.25},
+	yaga_sizzle = {f = ["amb/fire/sparks"], db = -13.0},
+	yaga_mend = {f = ["amber_rewind"], db = -17.0, pitch = 1.35},
+	yaga_rise = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], all = true, db = -9.0, pitch = 0.8},
+	yaga_kindle = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.6},
+	yaga_blaze = {f = ["amb/seam/flame", "roar_06"], all = true, db = -6.0, pitch = 0.6},
 	steed_hoof = {f = ["amb/copper/hoof_0", "amb/copper/hoof_1"], db = -6.0, pitch = 0.7},
 	steed_hoof_far = {f = ["amb/copper/hoof_0", "amb/copper/hoof_1"], db = -19.0, pitch = 0.8},
 	# (lower, and a roar under it: a scream, not a pony's whinny)
