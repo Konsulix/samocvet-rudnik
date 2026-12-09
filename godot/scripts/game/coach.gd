@@ -14,6 +14,7 @@ const CYCLE := 1.9
 static var off := false
 
 var holes: Array[Rect2] = []
+var radii: Array[float] = []   # each hole's corner (a disc: half its side)
 ## (9.12) what the holes show: lit themselves, breathing (a button, a plate) or hopping (a stone on the board) — no
 ## frame drawn round them any more (a frame on a button that has its own brass frame read as a frame in a frame)
 var targets: Array = []
@@ -47,8 +48,26 @@ func _ready() -> void:
 func open(rects: Array, text: String, any := false, targets_: Array = []) -> void:
 	_let_go()
 	holes.clear()
-	# (hugging the thing: the rays start at its edge)
-	for r in rects: holes.append(r.grow(0.0 if not targets_.is_empty() else 2.0))
+	radii.clear()
+	# (9.12) a hole of the thing's own shape, each part on its own: the goals plate a rounded box, the moves token a
+	# disc — set on a Control as metas: coach_parts (its parts), coach_r (a corner), coach_circle. Stones keep `rects`
+	var parts := []
+	for t in targets_:
+		if t is Control: parts.append_array((t as Control).get_meta("coach_parts", [t]))
+	if parts.is_empty():
+		for r in rects:
+			holes.append(r.grow(0.0 if not targets_.is_empty() else 2.0))
+			radii.append(minf(minf(r.size.x, r.size.y) * 0.3, 16.0))
+	else:
+		for pc: Control in parts:
+			var r := pc.get_global_rect()
+			if pc.get_meta("coach_circle", false):
+				var dd := minf(r.size.x, r.size.y)
+				holes.append(Rect2(r.get_center() - Vector2(dd, dd) * 0.5, Vector2(dd, dd)))
+				radii.append(dd * 0.5)
+			else:
+				holes.append(r)
+				radii.append(float(pc.get_meta("coach_r", minf(r.size.y * 0.2, 8.0))))
 	targets = targets_.filter(func(t) -> bool: return is_instance_valid(t))
 	# (no hole and no touch-anywhere: nothing to dim — as before, when the dark was drawn hole by hole)
 	_dim.visible = not (holes.is_empty() and not any)
@@ -231,9 +250,10 @@ func _process(dt: float) -> void:
 	m.set_shader_parameter("size", vp)
 	var hv: Array[Vector4] = []
 	var rv: Array[float] = []
-	for h in holes.slice(0, 8):
+	for i in mini(holes.size(), 8):
+		var h := holes[i]
 		hv.append(Vector4(h.position.x, h.position.y, h.size.x, h.size.y))
-		rv.append(minf(minf(h.size.x, h.size.y) * 0.3, 16.0))
+		rv.append(radii[i] if i < radii.size() else 8.0)
 	while hv.size() < 8:
 		hv.append(Vector4.ZERO)
 		rv.append(0.0)

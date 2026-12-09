@@ -453,8 +453,12 @@ func _build_hud() -> void:
 	plate.add_child(ores)
 	line.add_child(goals_panel)
 	goals_line = line
+	# (a tip on it: a hole of each part's own shape — Coach)
+	goals_panel.set_meta("coach_r", 7.0)
 	moves_token = PanelContainer.new()
 	moves_token.custom_minimum_size = Vector2(80, 80)
+	moves_token.set_meta("coach_circle", true)
+	goals_line.set_meta("coach_parts", [goals_panel, moves_token])
 	moves_token.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	# the drawn kit's token: a slate disc in a riveted brass ring, the count in its exact middle
 	var ring := Kit.tex("ring")
