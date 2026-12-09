@@ -373,7 +373,7 @@ const FX_SID := {dragonfire = "ammonite", discharge = "fulgurite", spring = "fer
 ## the effects of a few species only (Proval's polar night): asked of another, one of these is taken
 const FX_SIDS := {borealis = ["siderite", "barite", "galena", "sphalerite", "chalcedony", "rhodochrosite"],
 	frost = ["siderite", "barite", "galena", "sphalerite", "chalcedony", "rhodochrosite"]}
-const FX_SKULL := ["yaga", "candle", "watching", "deathless", "flutter"]
+const FX_SKULL := ["yaga", "candle", "watching", "deathless"]
 
 ## (9.12) a beast asked for by name ("breath@horse"): its skull, not any beast's that can carry the effect
 static var _beast := ""
@@ -790,9 +790,9 @@ static func _each(ids: Array, what: String) -> void:
 
 ## the living effects, by what carries them (an effect the body cannot carry is swapped for one it can)
 const FX_GROUPS := [
-	["Any stone", ["lava", "heart", "fluor", "levitate", "chameleon", "lightning", "starry", "opal", "kintsugi", "jellyfish", "borealis", "frost", "bloom", "fireflies"]],
+	["Any stone", ["lava", "heart", "fluor", "levitate", "chameleon", "lightning", "starry", "opal", "kintsugi", "jellyfish", "borealis", "frost", "bloom", "fireflies", "flutter"]],
 	["Fossils and their kin", ["dragonfire", "discharge", "awaken", "hunter", "glow", "moon", "spring"]],
-	["Skulls", ["yaga", "candle", "watching", "deathless", "flutter"]],
+	["Skulls", ["yaga", "candle", "watching", "deathless"]],
 	["Skulls of beasts", ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop"]]]
 
 static func pick_legend() -> void:

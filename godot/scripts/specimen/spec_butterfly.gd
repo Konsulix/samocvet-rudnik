@@ -79,8 +79,9 @@ static func area_of(sid: String) -> int:
 
 ## the butterflies on a find (its species' mine decides which), on their own random stream so no other gene moves;
 ## pinned from outside: flies=N (0 none), fly_kind=<kind>
-static func for_find(seed_v: int, sid: String, o: Dictionary) -> Array:
+static func for_find(seed_v: int, sid: String, o: Dictionary, cloud := false) -> Array:
 	var ks: Array = AREA_KINDS.get(area_of(sid), [])
+	if ks.is_empty() and cloud: ks = KINDS.keys()
 	if o.has("fly_kind") and KINDS.has(String(o.fly_kind)): ks = [String(o.fly_kind)]
 	if ks.is_empty(): return []
 	var r := Rng32.new((seed_v * 2654435761 + 433) % 4294967296)

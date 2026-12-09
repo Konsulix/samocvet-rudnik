@@ -4021,6 +4021,7 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 			if perches.is_empty(): break
 			var style := SpecButterfly.style(id)
 			var flying := fl.next() < (0.7 if style in ["hover", "flit"] else 0.45)
+			if String(gene.fx) == "flutter": flying = false   # (a cloud rests together, then rises together: Flock)
 			if SpecButterfly.fly_in != Vector3.INF: flying = true   # (a trailer's test key: it flies in from outside)
 			var q: Array = perches[int(fl.next() * perches.size())]
 			SpecButterfly.put(root, fl, id, q[0], q[1], (0.28 + fl.next() * 0.1) * gs, flying, perches)
@@ -4029,6 +4030,9 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 			if not seen.has(id):
 				seen[id] = true
 				_mark("fly_" + id, (q[0] as Vector3) + (q[1] as Vector3) * 0.04 * gs, q[1])
+	# (9.12) a cloud of butterflies on any find, as on a skull: they sit, then all rise at once and whirl round it
+	if String(gene.fx) == "flutter" and String(gene.form) != "skull" and fks.size():
+		SpecSkullFx._flock(root, Rng32.new(seed0 + 977))
 	if mat and main and gene.lustre == "glass":
 		if "inkspots" in acc:
 			var had := main.get_child_count()

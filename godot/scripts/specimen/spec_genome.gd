@@ -295,6 +295,8 @@ static func of(o: Dictionary) -> Dictionary:
 	# Proval's own, from the polar night: the northern lights over the find, frost growing over it
 	if sid in ["siderite", "barite", "galena", "sphalerite", "chalcedony", "rhodochrosite"]:
 		fpool.append_array(["borealis", "borealis", "frost", "frost"])
+	# (9.12) and a cloud of butterflies, the skulls' no more: wherever butterflies may rest on a find
+	if form != "skull" and not bare and not (habit == "fossil" and not on_rock) and not sea_floor: fpool.append("flutter")
 	# the effects that live inside clear glass (opal fire, a star heart, a night sky...)
 	var in_glass := ["heart", "chameleon", "lightning", "starry", "opal", "kintsugi"]
 	var glassy := not metal and not habit in ["fossil", "obsidian"] and not (form in ["geode", "botryoid", "vein", "nugget", "sawn"]) and not form in ONE_MESH and pseudo == ""
@@ -354,7 +356,12 @@ static func of(o: Dictionary) -> Dictionary:
 	# their own stream; a skull decides its own below
 	var fly_kinds: Array = []
 	if o.get("form", "") != "skull" and not bare and not (habit == "fossil" and not on_rock) and not sea_floor:
-		fly_kinds = SpecButterfly.for_find(seed_v, sid, o)
+		# (a cloud of butterflies: a dozen, of any mine's kinds where its own mine has none)
+		var fo := o
+		if fx == "flutter":
+			fo = o.duplicate()
+			fo.flies = 12
+		fly_kinds = SpecButterfly.for_find(seed_v, sid, fo, fx == "flutter")
 		for k: String in fly_kinds:
 			if not "fly_" + k in acc: acc.append("fly_" + k)
 	var size_k := int(Stones.pick_w([[0, 2.0], [1, 4.0], [2, 2.5], [3, 0.6]], rng))
