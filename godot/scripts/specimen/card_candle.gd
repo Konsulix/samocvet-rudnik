@@ -234,7 +234,7 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cx := card.size.x * 0.5
-	var nx := maxi(4, int((x1 - x0) / 2.5))
+	var nx := maxi(4, int((x1 - x0) / 0.5))
 	var nz := 7
 	# (its front edge wavers: bulges rolled forward, bays between them)
 	# (and its ends round off: pulled back and thinned — 9.12: it ended in a square wall over a button's corner)
@@ -259,12 +259,14 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 		var xa := lerpf(x0, x1, float(ix) / nx)
 		var xb := lerpf(x0, x1, float(ix + 1) / nx)
 		for iz in nz:
-			var za := lerpf(z0, float(front.call(xa if iz < nz else xb)), float(iz) / nz)
-			var zb := lerpf(z0, float(front.call(xa)), float(iz + 1) / nz)
-			var a: Vector3 = P.call(xa, za)
-			var b: Vector3 = P.call(xb, za)
-			var c2: Vector3 = P.call(xb, zb)
-			var d: Vector3 = P.call(xa, zb)
+			# (each corner on its own x: 9.12, the right corners took the left's front — the edge went in steps, and
+			# the sheet below, following the smooth front, showed holes along it)
+			var ua := float(iz) / nz
+			var ub := float(iz + 1) / nz
+			var a: Vector3 = P.call(xa, lerpf(z0, float(front.call(xa)), ua))
+			var b: Vector3 = P.call(xb, lerpf(z0, float(front.call(xb)), ua))
+			var c2: Vector3 = P.call(xb, lerpf(z0, float(front.call(xb)), ub))
+			var d: Vector3 = P.call(xa, lerpf(z0, float(front.call(xa)), ub))
 			for v: Vector3 in [a, d, c2, a, c2, b]: add.call(v)
 	# its front: one sheet of wax from the crust's top edge down over the brass, and the same sheet runs down in
 	# fingers — wide at the root, a rounded drop at the end (9.12: separate icicles stuck out from under the crust's
@@ -307,16 +309,18 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 				best = l
 				thick = w * 0.85 * sqrt(maxf(0.0, 1.0 - pow(dx / maxf(w, 0.01), 2.0)))
 		return Vector2(base + best, thick)
-	var step := 0.5
-	var ncol := int((x1 - x0) / step)
+	# (the same columns as the crust's: on the seam their points must be the very same, or pixel cracks show)
+	var ncol := nx
+	var step := (x1 - x0) / float(nx)
 	var rows := 9
 	var sheet := []
 	for ic in ncol + 1:
-		var x := x0 + ic * step
+		var x := lerpf(x0, x1, float(ic) / nx)
 		var zf: float = front.call(x)
 		# (starting a little back under the crust's top, so no crack shows where they meet)
-		var top: Vector3 = P.call(x, zf - 1.5) - Vector3(0, 0.4, 0)
-		top.z = zf - 1.5
+		# (tucked a little under the crust's edge: the two meshes, of different steps, leave no pinholes)
+		var top: Vector3 = P.call(x, lerpf(z0, zf, 1.0))
+		var tuck: Vector3 = P.call(x, zf - 2.5) - Vector3(0, 1.2, 0)
 		var hv: Vector2 = hang.call(x)
 		var lip := -(2.0 + 2.5 * (_noise.get_noise_2d(x * 0.7, 80.0) * 0.5 + 0.5)) * float(endk.call(x))
 		var col_pts := []
@@ -328,12 +332,17 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 			var roll := 1.4 * sin(clampf(s * 2.2, 0.0, 1.0) * PI * 0.5) * float(endk.call(x))
 			var z := zf + lerpf(roll, hv.y + 0.4, smoothstep(0.0, 0.3, below)) + hv.y * 0.5 * smoothstep(0.75, 1.0, below)
 			if ir == rows: z = zf + 0.3
+			# (its first row is the tucked top itself: it took the front's z and left a slit under the crust's edge)
+			if ir == 0:
+				col_pts.append(tuck)
+				col_pts.append(top)
+				continue
 			col_pts.append(Vector3(x - cx, yy, z))
 		sheet.append(col_pts)
 	for ic in ncol:
 		var a: Array = sheet[ic]
 		var b: Array = sheet[ic + 1]
-		for ir in rows:
+		for ir in rows + 1:
 			for v: Vector3 in [a[ir], a[ir + 1], b[ir + 1], a[ir], b[ir + 1], b[ir]]:
 				# (what stands out catches the light; the sheet between the fingers and under the lip is in shade)
 				var zf2: float = front.call(v.x + cx)
