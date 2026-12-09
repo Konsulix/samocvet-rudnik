@@ -10,6 +10,7 @@ uniform vec4 trail[48];       // the track: xy, its radius, its strength
 uniform float th[48];         // and how hot it still is
 uniform int nt = 0;
 uniform float now = 0.0;
+uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.1);
 
 float yh(vec2 p) {
 	uvec2 q = uvec2(ivec2(floor(p)) + 65536);
@@ -67,7 +68,7 @@ void fragment() {
 	vec3 c = mix(singe, soot, smoothstep(0.25, 0.75, burn));
 	float a = smoothstep(0.0, 0.35, burn) * 0.92;
 	float f = 0.75 + 0.25 * sin(now * 11.0 + p.x * 0.3);
-	c = mix(c, vec3(1.0, 0.38, 0.06) * 1.6 * f, glow * 0.9);
+	c = mix(c, ember * 1.5 * f, glow * 0.9);
 	a = max(a, glow * 0.9);
 	COLOR = vec4(c, a);
 }

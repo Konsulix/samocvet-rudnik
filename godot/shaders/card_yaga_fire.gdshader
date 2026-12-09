@@ -7,6 +7,8 @@ uniform vec2 card = vec2(360.0, 700.0);
 uniform vec4 src[12];
 uniform int ns = 0;
 uniform float now = 0.0;
+uniform vec3 col_a : source_color = vec3(0.35, 1.0, 0.4);   // the skull's own fire, now
+uniform vec3 col_b : source_color = vec3(1.0, 0.5, 0.15);   // and the colour it drifts to: the tongues' tips
 
 float yh(vec2 p) {
 	uvec2 q = uvec2(ivec2(floor(p)) + 65536);
@@ -50,12 +52,14 @@ void fragment() {
 		float streak = yn(vec2(q.x * 0.21 + float(i) * 5.0, q.y * 0.035 + now * 4.0));
 		float body = mix(smoothstep(0.2, 0.75, streak), 1.0, smoothstep(0.75, 0.25, u) * 0.35);
 		float t = heat * (1.0 - u * 0.55) * (0.45 + 0.8 * n) * body;
-		vec3 f = mix(vec3(0.5, 0.05, 0.01), vec3(1.0, 0.42, 0.06), smoothstep(0.08, 0.4, t));
-		f = mix(f, vec3(1.0, 0.88, 0.6), smoothstep(0.5, 0.95, t));
+		// (the skull's own fire, not a hearth's: its colour, pale at the root, the other colour at the tips)
+		vec3 f = mix(col_a * 0.3, col_a, smoothstep(0.08, 0.4, t));
+		f = mix(f, col_b * 0.8, smoothstep(0.45, 1.0, u) * 0.7);
+		f = mix(f, mix(col_a, vec3(1.0), 0.65), smoothstep(0.5, 0.95, t));
 		c += f * t * s.w * 1.8;
 		// its glow on the slate round its foot
 		float g = exp(-dot(q * vec2(1.0 / hw, 1.0 / 14.0), q * vec2(1.0 / hw, 1.0 / 14.0)) * 1.4);
-		c += vec3(1.0, 0.35, 0.06) * g * s.w * 0.22;
+		c += col_a * g * s.w * 0.25;
 	}
 	COLOR = vec4(c, 1.0);
 }

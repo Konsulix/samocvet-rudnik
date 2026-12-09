@@ -28,8 +28,11 @@ const S_SKULL := 34.0
 const VM := 60.0               # the fence's layer: this much past the card each side
 const T_IGNITE := 1.0
 const T_STEP := 0.24
-const T_HEAT := 0.45           # a word: heating, then crumbling
-const T_CRUMBLE := 0.85
+const T_HEAT := 0.7            # a word: heating, then crumbling, then its fire dancing on the ashes (9.12: «it burns too short»)
+const T_CRUMBLE := 1.3
+const FIRE_HOLD := 3.2
+const FIRE_OUT := 2.6
+const SPREAD := 3              # how many words a fire jumps to by itself, a gaze
 const T_MEND := 0.9
 const BURN_STEP := 0.75        # held: the next word after this long
 const MEND_AFTER := 2.6
@@ -79,6 +82,9 @@ var _gaze_w := 1.0             # its strength (eases out)
 var _step_in := 0.0
 var _words_st := {}            # label id -> {l, prev, mat, st (0 heat, 1 crumble, 2 gone, 3 mend), t, rect (panel)}
 var _mend_in := -1.0
+var _spread_left := SPREAD
+var _fcol := Vector3.ONE       # the fire's colour now: the skull's own, drifting as in its sockets
+var _fcol2 := Vector3.ONE
 var _buzz := 0.0
 var _ash: Array = []           # {p, v, age, life, sz, hot, to (flying home: its target, else null), fall}
 var _puffs: Array = []
@@ -308,6 +314,7 @@ func _gaze(ip: Vector2) -> void:
 	_gaze_w = 1.0
 	_step_in = BURN_STEP
 	_mend_in = -1.0
+	_spread_left = SPREAD
 	_flare = maxf(_flare, 0.5)
 	Sfx.play("yaga_ignite")
 	Sfx.buzz(25)
@@ -343,10 +350,10 @@ func _ignite(l: Label) -> void:
 	if not is_instance_valid(l) or _words_st.has(l.get_instance_id()): return
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/card_yaga_burn.gdshader")
-	m.set_shader_parameter("ember", Vector3(1.0, 0.45, 0.1).lerp(Vector3(ca.r, ca.g, ca.b), 0.25))
+	m.set_shader_parameter("ember", _fcol)
 	var tb := _text_box(l)
 	m.set_shader_parameter("ty", Vector2(tb.position.y, tb.end.y))
-	_words_st[l.get_instance_id()] = {l = l, prev = l.material, mat = m, st = 0, t = 0.0, rect = _panel_rect(l)}
+	_words_st[l.get_instance_id()] = {l = l, prev = l.material, mat = m, st = 0, t = 0.0, rect = _panel_rect(l), spread_at = rng.randf_range(0.6, 2.0), spread = false, burst = 0.0, gust = rng.randf() * 10.0}
 	l.material = m
 	_gaze_to = _panel_rect(l).get_center()
 	Sfx.play("yaga_sizzle")
@@ -373,6 +380,7 @@ func _drive_words(dt: float) -> void:
 				var u := float(w.t) / T_HEAT
 				m.set_shader_parameter("heat", minf(u, 1.0))
 				m.set_shader_parameter("crumble", 0.0)
+				m.set_shader_parameter("ember", _fcol)
 				if rng.randf() < dt * 10.0: _puff(cr.position + Vector2(rng.randf() * cr.size.x, 0.0), 0.7)
 				if u >= 1.0:
 					w.st = 1
@@ -392,6 +400,17 @@ func _drive_words(dt: float) -> void:
 					w.st = 2
 					w.t = 0.0
 					m.set_shader_parameter("crumble", 1.0)
+			2:
+				# its fire dances on the ashes a while, and catches the next word
+				if float(w.t) < FIRE_HOLD + FIRE_OUT * 0.6: busy = true
+				m.set_shader_parameter("ember", _fcol)
+				if not w.spread and float(w.t) > float(w.spread_at) and _spread_left > 0:
+					w.spread = true
+					var nb := _neighbour(w.rect)
+					if nb:
+						_spread_left -= 1
+						_ignite(nb)
+						Sfx.play("yaga_blaze")
 			3:
 				var u := float(w.t) / T_MEND
 				m.set_shader_parameter("crumble", 1.0 - clampf(u, 0.0, 1.0))
@@ -726,6 +745,10 @@ func _process(dt: float) -> void:
 	_shadow.position = ir.position
 	_shadow.size = ir.size
 	var shown := view.is_visible_in_tree()
+	# (in step with the flames in its sockets: shaders/skull_flame.gdshader, shift 0.45 on the engine's time)
+	var ph := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * 0.45)
+	_fcol = Vector3(ca.r, ca.g, ca.b).lerp(Vector3(cb.r, cb.g, cb.b), ph)
+	_fcol2 = Vector3(ca.r, ca.g, ca.b).lerp(Vector3(cb.r, cb.g, cb.b), 1.0 - ph)
 	_lantern()
 	if shown and _f_t < 0.0:
 		_next -= dt
@@ -797,7 +820,7 @@ func _process(dt: float) -> void:
 	# (the window goes on under the panel's top: there the night must be the panel's, not the window's lighter one —
 	# a light strip was left over the panel)
 	win.size.y = maxf(0.0, minf(win.end.y, ir.position.y) - win.position.y)
-	var col := Vector3(ca.r, ca.g, ca.b).lerp(Vector3(cb.r, cb.g, cb.b), 0.5 + 0.5 * sin(_t * 0.45))
+	var col := _fcol
 	for r: ColorRect in [_shadow, _dark, _light]:
 		var m := r.material as ShaderMaterial
 		m.set_shader_parameter("card", size)
@@ -813,6 +836,7 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("spots", spots)
 		m.set_shader_parameter("nspots", n)
 		m.set_shader_parameter("col", col)
+		m.set_shader_parameter("ember", _fcol)
 	var sm := _shadow.material as ShaderMaterial
 	sm.set_shader_parameter("org", ir.position)
 	sm.set_shader_parameter("area", ir.size)
@@ -829,6 +853,8 @@ func _process(dt: float) -> void:
 	fm.set_shader_parameter("src", fs)
 	fm.set_shader_parameter("ns", fn)
 	fm.set_shader_parameter("now", _t)
+	fm.set_shader_parameter("col_a", _fcol)
+	fm.set_shader_parameter("col_b", _fcol2)
 	_fire_r.visible = fn > 0
 	_drive_gaze_fx(dt, el, col)
 	_drive_scorch(dt)
@@ -886,7 +912,7 @@ func _draw_under() -> void:
 			_under.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_fx() -> void:
-	var col := ca.lerp(cb, 0.5 + 0.5 * sin(_t * 0.45))
+	var col := Color(_fcol.x, _fcol.y, _fcol.z)
 	var el := _e + _jit
 	for b: Dictionary in _beams:
 		var a: Vector2 = b.a
@@ -939,7 +965,7 @@ func _drive_gaze_fx(_dt: float, el: Vector2, col: Vector3) -> void:
 	m.set_shader_parameter("focus", smoothstep(0.0, 0.45, _gaze_t))
 	m.set_shader_parameter("k", _gaze_w)
 	m.set_shader_parameter("now", _t)
-	m.set_shader_parameter("col", Vector3(1.0, 0.55, 0.18).lerp(col, 0.35))
+	m.set_shader_parameter("col", _fcol)
 
 ## what burnt: the words' charred patches and the track the gaze's point left, to the scorch's shader
 func _drive_scorch(dt: float) -> void:
@@ -953,7 +979,7 @@ func _drive_scorch(dt: float) -> void:
 	else:
 		_trail_idle += dt
 	for q: Dictionary in _trail:
-		q.hot = float(q.hot) * exp(-dt * 0.9)
+		q.hot = float(q.hot) * exp(-dt * 0.4)
 		if _trail_idle > MEND_AFTER + 0.3: q.s = maxf(0.0, float(q.s) - dt / T_MEND)
 		elif live: q.s = minf(1.0, float(q.s) + dt * 2.5)
 	_trail = _trail.filter(func(q: Dictionary) -> bool: return float(q.s) > 0.0 or float(q.hot) > 0.5)
@@ -975,7 +1001,7 @@ func _drive_scorch(dt: float) -> void:
 				hot = 1.0
 			2:
 				ch = 1.0
-				hot = exp(-t * 0.7)
+				hot = 1.0 if t < FIRE_HOLD else exp(-(t - FIRE_HOLD) * 0.6)
 			3:
 				ch = 1.0 - clampf(t / T_MEND, 0.0, 1.0)
 				hot = 0.0
@@ -1003,6 +1029,7 @@ func _drive_scorch(dt: float) -> void:
 	m.set_shader_parameter("th", th)
 	m.set_shader_parameter("nt", nt)
 	m.set_shader_parameter("now", _t)
+	m.set_shader_parameter("ember", _fcol)
 	_scorch.visible = nr > 0 or nt > 0
 
 ## the fires this frame: over every burning word a wall of flame (rising as it heats, full as it crumbles, dying
@@ -1016,8 +1043,19 @@ func _gather_fires() -> void:
 		match int(w.st):
 			0: k = 0.35 + 0.55 * clampf(t / T_HEAT, 0.0, 1.0)
 			1: k = 1.0
-			2: k = exp(-t * 0.75)
+			2: k = 1.0 if t < FIRE_HOLD else exp(-(t - FIRE_HOLD) * 3.0 / FIRE_OUT)
 		if k < 0.03: continue
+		# (it gusts, and now and then flares up)
+		w.burst = float(w.burst) * exp(-get_process_delta_time() * 2.5)
+		if rng.randf() < get_process_delta_time() * 0.6 * k: w.burst = 0.6 + rng.randf() * 0.5
+		k *= 0.8 + 0.3 * sin(_t * 3.1 + float(w.gust)) * sin(_t * 1.7 + float(w.gust) * 2.0) + float(w.burst)
+		# sparks going up off it
+		var cw: float = r.size.x
+		var nsp := get_process_delta_time() * 10.0 * k * clampf(cw / 60.0, 0.5, 2.0)
+		if rng.randf() < fmod(nsp, 1.0) or nsp >= 1.0:
+			for j in maxi(1, int(nsp)):
+				var fp := _to_card(Vector2(r.position.x + rng.randf() * cw, r.end.y - rng.randf() * 14.0))
+				_sparks.append({p = fp, v = Vector2(rng.randf_range(-25.0, 25.0), -rng.randf_range(70.0, 170.0)), age = 0.0, life = rng.randf_range(0.6, 1.4)})
 		var foot := _to_card(Vector2(r.get_center().x, r.end.y + 2.0))
 		_fires.append(Vector4(foot.x, foot.y, r.size.x + 10.0, k))
 		if _fires.size() >= 7: break
@@ -1030,3 +1068,17 @@ func _gather_fires() -> void:
 		_fires.append(Vector4(c.x, c.y + 2.0, 14.0, hot * 0.6))
 		n += 1
 		if n >= 5 or _fires.size() >= 12: break
+
+## the word a fire catches next: the nearest one still whole, its edge within reach of this one's
+func _neighbour(r: Rect2) -> Label:
+	var best: Label = null
+	var bd := 70.0
+	for l: Label in _words():
+		if _words_st.has(l.get_instance_id()): continue
+		var o := _panel_rect(l)
+		var gap := Vector2(maxf(0.0, maxf(o.position.x - r.end.x, r.position.x - o.end.x)), maxf(0.0, maxf(o.position.y - r.end.y, r.position.y - o.end.y)))
+		var d := gap.length()
+		if d < bd:
+			bd = d
+			best = l
+	return best

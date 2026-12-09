@@ -29,7 +29,7 @@ void vertex() {
 void fragment() {
 	vec4 c = COLOR;
 	float fl = 0.85 + 0.15 * sin(now * 19.0 + lp.x * 0.9);
-	vec3 hot = mix(c.rgb, mix(vec3(1.0, 0.35, 0.05), vec3(1.0, 0.85, 0.5), heat * heat) * 1.7 * fl, heat);
+	vec3 hot = mix(c.rgb, mix(ember, mix(ember, vec3(1.0), 0.65), heat * heat) * 1.7 * fl, heat);
 	if (crumble > 0.0) {
 		float n = yb_n(lp * 0.3) * 0.7 + yb_n(lp * 0.8) * 0.3;
 		float fy = mix(ty.x - 4.0, ty.y + 4.0, crumble) + (n - 0.5) * 7.0;
@@ -37,7 +37,7 @@ void fragment() {
 		float edge = smoothstep(fy - 0.8, fy + 0.4, lp.y) * (1.0 - smoothstep(fy + 0.4, fy + 4.5, lp.y));
 		// (below the front it is charred, cracks of red in it)
 		float cr = smoothstep(0.5, 0.75, yb_n(lp * 0.45 + vec2(0.0, now * 0.6)));
-		vec3 charred = mix(vec3(0.07, 0.035, 0.025), vec3(0.75, 0.15, 0.03) * fl, cr * 0.7);
+		vec3 charred = mix(vec3(0.07, 0.035, 0.025), ember * 0.7 * fl, cr * 0.7);
 		hot = mix(hot, charred, smoothstep(0.0, 0.15, crumble) * 0.85);
 		hot += ember * edge * 2.2 * fl;
 		c.a *= 1.0 - gone;
