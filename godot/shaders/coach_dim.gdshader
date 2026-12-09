@@ -50,7 +50,10 @@ void fragment() {
 	// the edge's own frame: the way out of it and the way along it
 	vec2 c = hn.xy + hn.zw * 0.5;
 	vec2 inner = clamp(p, c - hn.zw * 0.5 + vec2(rn), c + hn.zw * 0.5 - vec2(rn));
-	float away = max(d, 0.0);
+	// the light starts a little inside the thing's box: its drawn edge sits there (a frame picture's edge is a pixel or
+	// two in from its rect), and from the box itself a thin dark line showed between them (9.12)
+	float dl = d + 1.6;
+	float away = max(dl, 0.0);
 	// where along the edge, continuous all round it (sides straight, corners by their arc): the rays keep an even
 	// step round the corners too
 	vec2 lo = c - hn.zw * 0.5 + vec2(rn);
@@ -86,7 +89,7 @@ void fragment() {
 	float dark = dim.a * smoothstep(0.0, feather, d);
 	// a bright skin right at the edge, and the rays off it (none past ~9 pt)
 	float skin = exp(-away / 2.0);
-	float glow = n > 0 ? glow_k * (0.6 * skin + 0.8 * ray) * smoothstep(-0.5, 1.0, d) : 0.0;
+	float glow = n > 0 ? glow_k * (0.6 * skin + 0.8 * ray) * smoothstep(-0.6, 0.6, dl) : 0.0;
 	float a = clamp(dark + glow, 0.0, 1.0);
 	vec3 col = dim.rgb * dark + warm * glow;
 	COLOR = vec4(col / max(a, 0.001), a);
