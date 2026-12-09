@@ -121,6 +121,9 @@ var _pending := false
 var _pending_at := Vector2.ZERO
 var _pending_up := false
 var _spun := 0.0
+var _laugh_spin := true       # (this laugh ends in a turn round: the first, and about one in three after)
+var _laugh_end := LAUGH_T
+var _laughs := 0
 var rng := RandomNumberGenerator.new()
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
@@ -350,6 +353,10 @@ func _gaze(ip: Vector2) -> void:
 	if (_gaze_t < 0.0 or _gaze_w < 0.6) and not _sweeping:
 		_laugh_t = 0.0
 		_spun = 0.0
+		# (9.12: a turn every time would wear thin, and keep the gaze waiting: a laugh always, a turn now and then)
+		_laugh_spin = _laughs == 0 or rng.randf() < 0.34
+		_laugh_end = LAUGH_T if _laugh_spin else 0.8
+		_laughs += 1
 		_pending = true
 		_pending_at = ip
 		_pending_up = false
@@ -1376,21 +1383,21 @@ func _drive_laugh(dt: float) -> void:
 	# (9.12, «nothing changed, even in your frames»: a jaw ajar a little and a shiver read as nothing) a real laugh
 	# now: its head thrown back, its mouth wide open and shut in a «ha-ha-ha», its eyes blazing at every «ha» — then
 	# a turn round, and its gaze
-	var lau := smoothstep(0.0, 0.1, u) * (1.0 - smoothstep(0.75, 0.95, u))
+	var lau := smoothstep(0.0, 0.1, u) * (1.0 - (smoothstep(0.75, 0.95, u) if _laugh_spin else smoothstep(0.55, 0.75, u)))
 	var ha := 0.5 + 0.5 * sin(u * TAU * 6.0 - PI * 0.5)
 	_set_jaw(0.55 * ha * lau)
 	if is_instance_valid(view.live):
 		view.live.rotation.z = 0.14 * sin(u * TAU * 6.0) * lau
 		# thrown back as it laughs (its face up), down again for the turn
 		view.tilt = -0.55 * lau + 0.1 * ha * lau
-		var turn := TAU * smoothstep(0.7, 1.2, u)
+		var turn := TAU * smoothstep(0.7, 1.2, u) if _laugh_spin else 0.0
 		view.live.rotation.y += turn - _spun
 		_spun = turn
 	_flare = maxf(_flare, 0.35 + 0.9 * ha * lau if lau > 0.01 else 0.0)
-	_flare = maxf(_flare, 1.0 * smoothstep(1.0, LAUGH_T, u))
+	_flare = maxf(_flare, 1.0 * smoothstep(_laugh_end - 0.3, _laugh_end, u))
 	if lau > 0.01 and ha > 0.95 and is_instance_valid(card) and card.scale.is_equal_approx(Vector2.ONE):
 		Sfx.buzz(12)
-	if u >= LAUGH_T:
+	if u >= _laugh_end:
 		_laugh_t = -1.0
 		_set_jaw(0.0)
 		if is_instance_valid(view.live): view.live.rotation.z = 0.0

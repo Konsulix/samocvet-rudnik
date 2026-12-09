@@ -45,30 +45,36 @@ void fragment() {
 		// narrower box, a fire showed straight edges at its sides, its top and its foot)
 		if (up < -40.0 || up > H * 1.8 + 12.0 || abs(q.x) > hw * 1.5 + 34.0) continue;
 		float u = clamp(up / H, 0.0, 1.5);
-		// (turbulence rising: the flame's sides and tongues)
-		float n1 = yn(vec2(p.x * 0.11 + sd * 7.0, q.y * 0.075 + now * 3.2 * tk));
-		float n2 = yn(vec2(p.x * 0.27 + sd * 3.0, q.y * 0.18 + now * 6.5 * tk));
-		float n = n1 * 0.65 + n2 * 0.35;
-		float x = (q.x + (n - 0.5) * 14.0 * u) / hw;
-		// tongues: the edge of the wall rises and falls along it
-		float tongue = 0.55 + 0.7 * yn(vec2(p.x * 0.09 + sd * 11.0, now * 2.2 * tk)) + 0.25 * sin(p.x * 0.4 + sd + now * 5.0 * tk);
-		float top = smoothstep(tongue, tongue * 0.35, u * (0.8 + 0.5 * n));
-		float side = 1.0 - smoothstep(0.62, 1.12, abs(x));
+		// (9.12, second pass: «a comb» — fine upright streaks with white hearts, a blue fire all one glare) big soft
+		// tongues now, licking slowly; a pale heart only low and narrow at its root; a haze of its light round it
+		float n1 = yn(vec2(p.x * 0.06 + sd * 7.0, q.y * 0.05 + now * 2.6 * tk));
+		float n2 = yn(vec2(p.x * 0.14 + sd * 3.0, q.y * 0.11 + now * 5.0 * tk));
+		float n = n1 * 0.7 + n2 * 0.3;
+		float x = (q.x + (n - 0.5) * 18.0 * u) / hw;
+		// tongues: the edge of the wall rises and falls along it, slowly
+		float tongue = 0.45 + 0.75 * yn(vec2(p.x * 0.085 + sd * 11.0, now * 1.8 * tk)) + 0.2 * sin(p.x * 0.3 + sd + now * 4.0 * tk);
+		float top = smoothstep(tongue, tongue * 0.45, u * (0.85 + 0.4 * n));
+		float side = 1.0 - smoothstep(0.5, 1.2, abs(x));
 		// (its foot: no hard line — the flame thins out below where it stands, raggedly, into a glow)
 		float foot = smoothstep(-16.0 + 8.0 * n2, 4.0, up);
 		float heat = top * side * foot;
-		// (in streaks, rising: a solid wall read as an orange slab)
-		float streak = yn(vec2(p.x * 0.21 + sd * 5.0, q.y * 0.035 + now * 4.0 * tk));
-		float body = mix(smoothstep(0.2, 0.75, streak), 1.0, smoothstep(0.75, 0.25, u) * 0.35);
-		float t = heat * (1.0 - u * 0.55) * (0.45 + 0.8 * n) * body;
-		// (the skull's own fire, not a hearth's: its colour, pale at the root, the other colour at the tips)
-		vec3 f = mix(col_a * 0.3, col_a, smoothstep(0.08, 0.4, t));
-		f = mix(f, col_b * 0.8, smoothstep(0.45, 1.0, u) * 0.7);
-		f = mix(f, mix(col_a, vec3(1.0), 0.65), smoothstep(0.5, 0.95, t));
-		c += f * t * s.w * 1.8;
-		// its glow on the slate round its foot
+		float lick = yn(vec2(p.x * 0.13 + sd * 5.0, q.y * 0.03 + now * 3.2 * tk));
+		float body = mix(0.55 + 0.45 * smoothstep(0.25, 0.75, lick), 1.0, smoothstep(0.7, 0.2, u) * 0.4);
+		float t = heat * (1.0 - u * 0.5) * (0.55 + 0.6 * n) * body;
+		// (the skull's own fire, not a hearth's: its colour, the other colour at the tips)
+		vec3 f = mix(col_a * 0.35, col_a, smoothstep(0.05, 0.35, t));
+		f = mix(f, col_b * 0.85, smoothstep(0.4, 1.0, u) * 0.7);
+		float core = smoothstep(0.65, 1.0, t) * (1.0 - smoothstep(0.0, 0.35, u)) * (1.0 - smoothstep(0.0, 0.45, abs(x)));
+		f = mix(f, mix(col_a, vec3(1.0), 0.45), core);
+		c += f * t * s.w * 1.5;
+		// a haze of its light round it, and its glow on the slate round its foot
+		float hz = exp(-(q.x * q.x) / (hw * hw * 1.6 + 200.0)) * exp(-pow(max(0.0, up - H * 0.3) / (H * 0.9), 2.0)) * smoothstep(-30.0, 0.0, up);
+		c += col_a * hz * s.w * 0.07;
 		float g = exp(-dot(q * vec2(1.0 / (hw + 10.0), 1.0 / 20.0), q * vec2(1.0 / (hw + 10.0), 1.0 / 20.0)) * 1.4);
-		c += col_a * g * s.w * 0.25;
+		c += col_a * g * s.w * 0.22;
 	}
+	// (much fire one over another: brighter, never washed out white — its strongest channel eased toward 1, its hue kept)
+	float m = max(c.r, max(c.g, c.b));
+	c *= (1.0 - exp(-m * 1.3)) / max(m, 1e-4);
 	COLOR = vec4(c, 1.0);
 }
