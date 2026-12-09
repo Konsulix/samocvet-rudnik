@@ -65,8 +65,13 @@ void fragment() {
 	float ang = s / per * 6.2831853;
 	vec2 dir = vec2(cos(ang), sin(ang));
 	float R0 = per * 0.03;
-	vec2 q = dir * (R0 + away * 0.06 - time * 0.3) + vec2(time * 0.08, -time * 0.06);
-	float f = vnoise(q);
+	// the flow outwards: two layers sliding out, each faded in and out in turn (a radius that kept shrinking with time
+	// met the noise's middle after a minute or so and every tongue turned into one fan of stripes — 9.12)
+	float t1 = fract(time * 0.12);
+	float t2 = fract(time * 0.12 + 0.5);
+	float n1 = vnoise(dir * (R0 + away * 0.06 - t1 * 2.5) + vec2(time * 0.05, 3.7));
+	float n2 = vnoise(dir * (R0 + away * 0.06 - t2 * 2.5) + vec2(-time * 0.04, 11.3));
+	float f = mix(n1, n2, abs(1.0 - 2.0 * t1));
 	float tongue = smoothstep(0.35, 0.75, f);
 	float ray = tongue * exp(-away / (3.0 + 6.0 * f));
 	float dark = dim.a * smoothstep(0.0, feather, d);
