@@ -67,7 +67,7 @@ var _crusts := []             # [MeshInstance3D, its card height]
 # Nothing tells the player; once a stone
 const SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36]
 const SONG_LUCK := 5.0
-const COLD := Color(0.3, 0.62, 1.0)
+const COLD := Color(0.85, 0.35, 0.95)   # (the witch's light: violet-pink — 9.12, cold blue was too plain)
 var stone := {}
 var _skull_mats := []          # the skull's own candle: its flame's material, its halo's, its light
 var _seq := 0                  # how many of the song lit in order so far

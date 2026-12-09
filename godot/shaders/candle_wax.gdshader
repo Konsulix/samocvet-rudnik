@@ -7,7 +7,7 @@ uniform vec3 wax_col : source_color = vec3(0.93, 0.86, 0.68);
 uniform vec4 flames[16];      // xyz: a flame's place (world), w: how lit
 uniform int nf = 0;
 uniform float reach = 22.0;
-uniform float cold = 0.0;   // (9.12) after the candles' song: their light cold
+uniform float cold = 0.0;   // (9.12) after the candles' song: their light a witch's violet-pink
 varying vec3 wpos;
 
 float wh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -47,9 +47,9 @@ void fragment() {
 		g += f.w * exp(-dot(d, d) * 2.0);
 	}
 	g = 1.0 - exp(-g * 1.3);
-	EMISSION = mix(mix(vec3(1.0, 0.5, 0.15), vec3(0.3, 0.6, 1.0), cold), mix(vec3(1.0, 0.75, 0.4), vec3(0.6, 0.85, 1.0), cold), g) * g * 1.0 * mix(0.6, 1.0, ao);
+	EMISSION = mix(mix(vec3(1.0, 0.5, 0.15), vec3(0.6, 0.2, 0.85), cold), mix(vec3(1.0, 0.75, 0.4), vec3(0.95, 0.5, 0.8), cold), g) * g * 1.0 * mix(0.6, 1.0, ao);
 	// the well round a burning wick and the thin wall under its lip: the flame shines through the wax there,
 	// a deep warm glow (COLOR.g: how much; g: is a flame lit near)
 	float well = COLOR.g * smoothstep(0.15, 0.6, g);
-	EMISSION += mix(vec3(1.0, 0.62, 0.25), vec3(0.4, 0.75, 1.0), cold) * well * well * 1.6;
+	EMISSION += mix(vec3(1.0, 0.62, 0.25), vec3(0.9, 0.35, 0.75), cold) * well * well * 1.6;
 }
