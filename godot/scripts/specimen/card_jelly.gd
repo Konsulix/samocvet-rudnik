@@ -92,6 +92,7 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("jelly_every="): test_every = float(ar.get_slice("=", 1))
 		if ar.begins_with("jelly_tap="): test_tap = float(ar.get_slice("=", 1))
+		if ar.begins_with("card_zoom="): view._zoom_to = float(ar.get_slice("=", 1))   # a test key: the stone zoomed in
 	if test_every > 0.0: _next = test_every
 	# the jellyfish's layer: black, its light added to the card (FxLayer's additive)
 	_vp = SubViewport.new()
@@ -292,6 +293,11 @@ func tap_at(cpos: Vector2) -> void:
 		_rips.append([cpos.x - ir.position.x, cpos.y - ir.position.y, 0.0])
 		if _rips.size() > 4: _rips.pop_front()
 
+## how much bigger the stone's camera shows things than unzoomed (a pinch or a double tap narrows its view)
+func _zk() -> float:
+	var f := view.studio.cam.fov
+	return tan(deg_to_rad(view._fov0 * 0.5)) / tan(deg_to_rad(maxf(f, 1.0) * 0.5)) if f > 0.0 else 1.0
+
 ## one of the stone's jellies comes out — only one the stone hides now (behind it): it changes over unseen
 func _send_one(j: Node3D) -> void:
 	var studio: SpecStudio = view.studio
@@ -330,7 +336,8 @@ func _send_one(j: Node3D) -> void:
 	_sync_env()
 	_under(node, true)
 	# (behind the stone it is DEEP of its size: `full` is its size on its orbit)
-	var full := span / DEEP
+	# (9.12: its size on the card is the one it has with the stone not zoomed — zoomed in ×2.2 it came out a giant)
+	var full := span / DEEP / _zk()
 	var size := clampf(full * 1.1, 26.0, 70.0)
 	_out.append({node = node, src = j, pos = at, head = head, kick = Vector2.ZERO, flee = Vector2.ZERO, goal = _goal(),
 		gt = 0.0, t = 0.0, life = rng.randf_range(STAY[0], STAY[1]), size = size, size0 = span, full = full, col = col,
@@ -766,7 +773,7 @@ func _process(dt: float) -> void:
 		if o.back:
 			var dh := pos.distance_to(_on_card(find.global_transform * _find_mid()))
 			o.shrink = minf(float(o.shrink), clampf((dh - 40.0) / 90.0, 0.0, 1.0))
-			sz = lerpf(float(o.full), sz, float(o.shrink)) * lerpf(1.0, DEEP, smoothstep(0.0, 1.0, float(o.dive)))
+			sz = lerpf(float(o.full) * _zk(), sz, float(o.shrink)) * lerpf(1.0, DEEP, smoothstep(0.0, 1.0, float(o.dive)))
 		# out from under the stone — clear of its silhouette, bell, halo and tentacles: into the layer over the card
 		if bool(o.under) and not bool(o.home) and float(o.t) > 0.3 \
 				and (_copy_cover(o, BELL_PTS + WIDE_PTS).y < 0.02 or not sr.grow(size * 3.0).has_point(pos)):
