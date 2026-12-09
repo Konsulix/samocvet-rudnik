@@ -27,7 +27,9 @@ void fragment() {
 	float n = wn(wpos * 0.35) * 0.6 + wn(wpos * 1.3) * 0.4;
 	vec3 col = wax_col * mix(0.82, 1.05, n);
 	col = mix(col, col * vec3(1.0, 0.9, 0.7), smoothstep(0.55, 0.9, wn(wpos * 0.12 + 7.0)) * 0.5);
-	ALBEDO = col * mix(0.3, 1.0, ao * ao);
+	ALBEDO = col * mix(0.45, 1.0, ao);
+	// (wax passes light: lit from behind or from the side, it glows through rather than going grey)
+	BACKLIGHT = col * vec3(0.7, 0.5, 0.3);
 	ROUGHNESS = 0.3 + 0.25 * n;
 	SPECULAR = 0.45;
 	RIM = 0.2;

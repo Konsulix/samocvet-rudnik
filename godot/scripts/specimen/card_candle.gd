@@ -266,21 +266,13 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 			var c2: Vector3 = P.call(xb, zb)
 			var d: Vector3 = P.call(xa, zb)
 			for v: Vector3 in [a, d, c2, a, c2, b]: add.call(v)
-		# its front: the crust's lip, rolled down over the edge
-		var zfa: float = front.call(xa)
-		var zfb: float = front.call(xb)
-		var fa: Vector3 = P.call(xa, zfa)
-		var fb: Vector3 = P.call(xb, zfa)
-		fb.z = zfb
-		var da := (2.5 + 3.0 * (_noise.get_noise_2d(xa * 0.7, 80.0) * 0.5 + 0.5)) * float(endk.call(xa)) + 0.3
-		var db := (2.5 + 3.0 * (_noise.get_noise_2d(xb * 0.7, 80.0) * 0.5 + 0.5)) * float(endk.call(xb)) + 0.3
-		var la := Vector3(fa.x, -da, zfa + 1.0)
-		var lb := Vector3(fb.x, -db, zfb + 1.0)
-		for v: Vector3 in [fa, la, lb, fa, lb, fb]: add.call(v)
-	# icicles of wax off the lip: many, short most of them, now and then a long one
+	# its front: one sheet of wax from the crust's top edge down over the brass, and the same sheet runs down in
+	# fingers — wide at the root, a rounded drop at the end (9.12: separate icicles stuck out from under the crust's
+	# lip, "налеплено одно на другое"; wax runs over as one mass)
+	var drips := []   # [x, length below the lip, half width]
 	var nd := int((x1 - x0) / 5.5)
 	for k in nd:
-		# (9.12: an even comb of them read as a barcode — the wax runs over where candles stand, in bunches)
+		# (the wax runs over where candles stand, in bunches)
 		var x := rng.randf_range(x0 + 10.0, x1 - 10.0)
 		var near := 1e9
 		if not mounds.is_empty() and rng.randf() < 0.75:
@@ -289,15 +281,64 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 			x = clampf(x, x0 + 10.0, x1 - 10.0)
 		for m: Array in mounds: near = minf(near, absf(x - float(m[0])) / float(m[2]))
 		var u := rng.randf() * (1.0 if near < 1.6 else 0.45)
-		var len := lerpf(3.0, drip * 0.6, pow(u, 1.6))
+		var len := lerpf(2.0, drip * 0.6, pow(u, 1.6))
 		if quiet.size.x > 0.0 and (x < quiet.position.x + 40.0 or x > quiet.end.x - 40.0) and rng.randf() < 0.5:
 			len = rng.randf_range(drip * 0.5, drip)
 		elif rng.randf() < 0.08: len = rng.randf_range(drip * 0.4, drip * 0.7)
-		# (over the panel's words they stay short: wax hung over "Weight" read as a mess)
+		# (over the panel's words they stay short)
 		if quiet.size.x > 0.0 and x > quiet.position.x + 40.0 and x < quiet.end.x - 40.0: len = minf(len, drip * 0.45)
-		var r0 := rng.randf_range(1.0, 2.2) * (1.5 if near < 1.0 and rng.randf() < 0.5 else 1.0)
+		var w := rng.randf_range(1.1, 2.0) * (1.5 if near < 1.0 and rng.randf() < 0.5 else 1.0)
+		drips.append([x, len, w])
+	# for each x: how far the wax hangs below the lip, and how thick it stands out there
+	var hang := func(x: float) -> Vector2:
+		var base := (2.0 + 2.5 * (_noise.get_noise_2d(x * 0.7, 80.0) * 0.5 + 0.5)) * float(endk.call(x)) + 0.3
+		var best := 0.0
+		var thick := 0.0
+		for d: Array in drips:
+			var dx := absf(x - float(d[0]))
+			var w: float = d[2]
+			var root := w * 2.6        # (it widens into the lip: a fillet, not a peg)
+			if dx > root: continue
+			var body := 1.0 - smoothstep(w * 0.55, w, dx)          # the finger itself
+			var fil := pow(1.0 - dx / root, 2.0)                    # the flare at its root
+			var cap := sqrt(maxf(0.0, 1.0 - pow(dx / w, 2.0))) * w * 0.9   # its rounded end
+			var l: float = maxf(float(d[1]) * body + cap * body, float(d[1]) * 0.18 * fil + fil * 1.5)
+			if l > best:
+				best = l
+				thick = w * 0.85 * sqrt(maxf(0.0, 1.0 - pow(dx / maxf(w, 0.01), 2.0)))
+		return Vector2(base + best, thick)
+	var step := 0.5
+	var ncol := int((x1 - x0) / step)
+	var rows := 9
+	var sheet := []
+	for ic in ncol + 1:
+		var x := x0 + ic * step
 		var zf: float = front.call(x)
-		_icicle(st, Vector3(x - cx, -2.0 - 2.5 * (_noise.get_noise_2d(x * 0.7, 80.0) * 0.5 + 0.5), zf + 0.6), len, r0, col)
+		# (starting a little back under the crust's top, so no crack shows where they meet)
+		var top: Vector3 = P.call(x, zf - 1.5) - Vector3(0, 0.4, 0)
+		top.z = zf - 1.5
+		var hv: Vector2 = hang.call(x)
+		var lip := -(2.0 + 2.5 * (_noise.get_noise_2d(x * 0.7, 80.0) * 0.5 + 0.5)) * float(endk.call(x))
+		var col_pts := []
+		for ir in rows + 1:
+			var s := float(ir) / rows
+			var yy := lerpf(top.y, -hv.x, s)
+			# (the lip rolls forward over the edge; down the finger it stands out round, swelling into its drop)
+			var below := clampf((lip - yy) / maxf(hv.x + lip, 0.5), 0.0, 1.0) if yy < lip else 0.0
+			var roll := 1.4 * sin(clampf(s * 2.2, 0.0, 1.0) * PI * 0.5) * float(endk.call(x))
+			var z := zf + lerpf(roll, hv.y + 0.4, smoothstep(0.0, 0.3, below)) + hv.y * 0.5 * smoothstep(0.75, 1.0, below)
+			if ir == rows: z = zf + 0.3
+			col_pts.append(Vector3(x - cx, yy, z))
+		sheet.append(col_pts)
+	for ic in ncol:
+		var a: Array = sheet[ic]
+		var b: Array = sheet[ic + 1]
+		for ir in rows:
+			for v: Vector3 in [a[ir], a[ir + 1], b[ir + 1], a[ir], b[ir + 1], b[ir]]:
+				# (what stands out catches the light; the sheet between the fingers and under the lip is in shade)
+				var zf2: float = front.call(v.x + cx)
+				st.set_color(Color(clampf(0.62 + 0.18 * (v.z - zf2), 0.55, 1.0), 0, 0))
+				st.add_vertex(v)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
