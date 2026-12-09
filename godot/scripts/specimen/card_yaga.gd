@@ -39,7 +39,6 @@ const T_MEND := 0.9
 const BURN_STEP := 0.75        # held: the next word after this long
 const MEND_AFTER := 2.6
 const LAUGH_T := 1.3          # (9.12) before its gaze, after a pause: it laughs, its jaw clacking, spins round once, and looks
-const LAUGH_PAUSE := 4.0
 
 var card: Control
 var view: SpecView
@@ -346,8 +345,9 @@ func _gaze(ip: Vector2) -> void:
 		_pending_at = ip
 		_pending_up = false
 		return
-	# after a while without looking: first it laughs, spins round, and then looks
-	if _t - _last_gaze > LAUGH_PAUSE and _f_t < 0.0:
+	# (9.12: «on a tap there is no laugh» — it laughed only after 4 s of not looking and never while the fence stood)
+	# whenever its gaze is not on the panel already: first it laughs, spins round, and then looks
+	if (_gaze_t < 0.0 or _gaze_w < 0.6) and not _sweeping:
 		_laugh_t = 0.0
 		_spun = 0.0
 		_pending = true
@@ -850,7 +850,7 @@ func _process(dt: float) -> void:
 		var burning := false
 		for w: Dictionary in _words_st.values():
 			if int(w.st) < 2: burning = true
-		if not _press and not burning and not _sweeping: _gaze_w = move_toward(_gaze_w, 0.0, dt * 2.5)
+		if not _press and not _sweeping and _gaze_t > 0.9: _gaze_w = move_toward(_gaze_w, 0.0, dt * 2.5)
 		if _gaze_w <= 0.0: _gaze_t = -1.0
 		if _press:
 			_buzz -= dt
