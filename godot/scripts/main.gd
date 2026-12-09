@@ -568,6 +568,32 @@ func _ready() -> void:
 		fst.fx_inv = true
 		Save.d.coll.append(fst)
 		Save.persist()
+	if args.has("yaga_inv"):
+		# test data: a dozen skulls with Yaga's fire, each another (skin, mineral, seed, condition), in the inventory, to
+		# look for bugs: `-- save=yagas screen=stones yaga_inv ui=open_n card=N`; marked test, the old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("yaga_inv", false))
+		var kinds: Array = [["bone", "pyrope", 100], ["nacre", "amethyst", 100], ["gilt", "quartz", 70], ["gold", "emerald", 100],
+			["silver", "fluorite", 40], ["copper", "smoky", 100], ["glass", "quartz", 100], ["agate", "pyrope", 100],
+			["opal", "amethyst", 90], ["pyrite", "sulphur", 100], ["geode", "amethyst", 100], ["bone", "vivianite", 30]]
+		for i in kinds.size():
+			var k: Array = kinds[i]
+			var ys := Stones.roll(700 + i * 37, 0, 0.8, 1)
+			ys.sid = String(k[1])
+			ys.kind = "crystal"
+			ys.form = "skull"
+			ys.skin = String(k[0])
+			ys.legend = true
+			ys.fx = "yaga"
+			ys.tier = 4
+			ys.integ = int(k[2])
+			ys.area = 6
+			ys.dl = 1 + i % 8
+			ys.id = Save.next_uid()
+			ys.value = Stones.price(ys, 6, ys.dl)
+			ys.test = true
+			ys.yaga_inv = true
+			Save.d.coll.append(ys)
+		Save.persist()
 	if args.has("bloom_inv"):
 		# test data: a crystal-bloom stone of every species that can be one (crystals standing on a rock), in the inventory:
 		# `-- save=bloominv screen=stones bloom_inv`; prints who can not; marked test, the old ones replaced

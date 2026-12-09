@@ -538,6 +538,27 @@ func _fence() -> void:
 	match order:
 		1: ranks.reverse()
 		2: ranks.sort_custom(func(a: int, b: int) -> bool: return absf(xs[a] - _e.x) < absf(xs[b] - _e.x))
+	# (9.12, a dozen skulls checked: two skulls of the fence could sit one in the other) sizes first, then the stakes
+	# pushed apart till no two skulls touch; where the row has no room for them, they are all made smaller
+	var ss: Array[float] = []
+	for i in _n:
+		var big := rng.randf()
+		ss.append(lerpf(26.0, 46.0, big * big))
+	var need := 0.0
+	for i in range(1, _n): need += (ss[i - 1] + ss[i]) * 0.47
+	if need > w - 28.0:
+		for i in _n: ss[i] *= (w - 28.0) / need
+	for _pass in 4:
+		for i in range(1, _n):
+			var gap := (ss[i - 1] + ss[i]) * 0.47
+			if xs[i] - xs[i - 1] < gap:
+				var push := (gap - (xs[i] - xs[i - 1])) * 0.5
+				xs[i - 1] -= push
+				xs[i] += push
+		var lo := 14.0 + ss[0] * 0.45 - xs[0]
+		if lo > 0.0: for i in _n: xs[i] += lo
+		var hi := xs[_n - 1] - (w - 14.0 - ss[_n - 1] * 0.45)
+		if hi > 0.0: for i in _n: xs[i] -= hi
 	for i in N_STAKES:
 		var st: Dictionary = _stakes[i]
 		st.on = i < _n
@@ -545,8 +566,7 @@ func _fence() -> void:
 			st.ru = 0.0
 			continue
 		st.base = Vector2(clampf(xs[i], 14.0, w - 14.0), band)
-		var big := rng.randf()
-		st.s = lerpf(26.0, 46.0, big * big)
+		st.s = ss[i]
 		st.h = rng.randf_range(24.0, 70.0) + (10.0 if i == _bare else 0.0)
 		st.tilt = rng.randf_range(-0.2, 0.2)
 		# (at first each looks its own way: they turn to the skull as their eyes kindle)
@@ -573,7 +593,7 @@ func _fence_layer() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.16, 0.16, 0.2)
-	env.ambient_light_energy = 0.4
+	env.ambient_light_energy = 0.9
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	we.environment = env
 	_vp.add_child(we)
@@ -604,11 +624,14 @@ func _fence_layer() -> void:
 	_bone_c = ab.get_center()
 	_bone_k = 1.0 / maxf(0.001, maxf(ab.size.x, ab.size.y))
 	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.46, 0.42, 0.35)
-	bm.roughness = 0.85
+	# (9.12: they came out near black balls under the card's night) paler bone, a stronger rim, a little of its own light
+	bm.albedo_color = Color(0.7, 0.64, 0.53)
+	bm.roughness = 0.8
 	bm.rim_enabled = true
-	bm.rim = 0.6
-	bm.rim_tint = 0.2
+	bm.rim = 1.0
+	bm.rim_tint = 0.35
+	bm.emission_enabled = true
+	bm.emission = Color(0.16, 0.13, 0.1)
 	var wm := StandardMaterial3D.new()
 	wm.albedo_color = Color(0.11, 0.08, 0.05)
 	wm.roughness = 0.95
@@ -735,9 +758,15 @@ func _drive_fence(dt: float) -> void:
 		pv.visible = ru > 0.03 and not st.bare and st.get("on", true)
 		var sk: MeshInstance3D = st.stake
 		var ln := float(st.h) + (0.0 if st.bare else s * 0.12) + 30.0
+		# (the bare stake is under the skull: drawn over the stone's picture, it ran up through its jaw — it stops short)
+		var bare_ok := true
+		if st.bare:
+			var room := base.y - _skull_low() - 8.0
+			bare_ok = room > 6.0
+			ln = minf(ln, maxf(0.0, room) + 30.0 - sink)
 		var bp := base + Vector2(VM, VM + sink + 30.0)
 		sk.transform = Transform3D(Basis(Vector3.BACK, float(st.tilt) * 0.6) * Basis.IDENTITY.scaled(Vector3(2.4 + s * 0.03, ln, 2.4 + s * 0.03)), Vector3(bp.x, -bp.y + ln * 0.5, -60.0))
-		sk.visible = ru > 0.03 and st.get("on", true)
+		sk.visible = ru > 0.03 and st.get("on", true) and bare_ok
 		var lamp: OmniLight3D = st.lamp
 		var eye := pv.transform * (((eyes[0].front as Vector3) + (eyes[eyes.size() - 1].front as Vector3)) * 0.5 - _bone_c)
 		lamp.position = eye + Vector3(0, 0, s * 0.6)
@@ -1405,3 +1434,15 @@ func _drive_laugh(dt: float) -> void:
 		_pending = false
 		_gaze_now(_pending_at)
 		if _pending_up: _press = false
+
+## the lowest the skull reaches on the card now (as it turns): the bone's box, its lower corners drawn in a little
+func _skull_low() -> float:
+	if bone_mesh == null or not is_instance_valid(host): return -1e9
+	var ab := bone_mesh.get_aabb()
+	var c := ab.get_center()
+	var low := -1e9
+	for dx in [-0.6, 0.0, 0.6]:
+		for dz in [-0.6, 0.0, 0.6]:
+			var lp := Vector3(c.x + ab.size.x * 0.5 * dx, ab.position.y, c.z + ab.size.z * 0.5 * dz)
+			low = maxf(low, _proj(host.global_transform * lp).y)
+	return low
