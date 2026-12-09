@@ -241,33 +241,51 @@ func _process(dt: float) -> void:
 	m.set_shader_parameter("holes", hv)
 	m.set_shader_parameter("radii", rv)
 	m.set_shader_parameter("dim", Vector4(DIM.r, DIM.g, DIM.b, DIM.a))
-	m.set_shader_parameter("glow_k", 0.22 + 0.3 * breath)
+	m.set_shader_parameter("glow_k", 0.0)   # (9.12: no light round the hole — the thing in it lights itself)
 	_lift(now, breath)
 	queue_redraw()
 
-## the things shown: a button or a plate brightens and swells a little with the breath; a stone hops now and then
-## (each a beat after the one before), brightened too. What they were is put back on close (_let_go)
+## the things shown, lit in themselves (shaders/coach_lit.gdshader, given to the thing and to all drawn inside it):
+## their brass warms with the breath and a band of light runs over them now and then; a button or a plate swells a
+## touch with it, a stone hops (each a beat after the one before). What they had is put back on close (_let_go)
+const LIT := preload("res://shaders/coach_lit.gdshader")
+const SWEEP := 2.2              # s between the bands of light
 func _lift(now: float, breath: float) -> void:
 	var i := 0
+	var sw := clampf(fmod(now, SWEEP) / 0.85, 0.0, 1.0)
 	for t in targets:
 		if not is_instance_valid(t): continue
 		var ci := t as CanvasItem
 		var id := ci.get_instance_id()
-		if not _base.has(id): _base[id] = [ci.modulate, (ci as Control).scale if ci is Control else Vector2.ONE]
-		var lit := 1.0 + 0.18 * breath
-		var base_m: Color = _base[id][0]
-		ci.modulate = Color(base_m.r * lit, base_m.g * lit, base_m.b * lit, base_m.a)
+		if not _base.has(id):
+			var m := ShaderMaterial.new()
+			m.shader = LIT
+			var kids := []
+			for n in ci.find_children("*", "CanvasItem", true, false):
+				kids.append([n, (n as CanvasItem).use_parent_material])
+				(n as CanvasItem).use_parent_material = true
+			_base[id] = [ci.material, (ci as Control).scale if ci is Control else Vector2.ONE, kids]
+			ci.material = m
+		var mat := ci.material as ShaderMaterial
+		var box: Rect2
 		if ci is Control:
 			var c := ci as Control
+			box = Rect2(c.global_position, c.size * c.get_global_transform().get_scale())
 			c.pivot_offset = c.size / 2.0
-			c.scale = (_base[id][1] as Vector2) * (1.0 + 0.025 * breath)
-		elif ci is Node2D:
+			c.scale = (_base[id][1] as Vector2) * (1.0 + 0.02 * breath)
+		else:
+			var g := ci as Node2D
+			var half := Vector2.ONE * float(g.get("S") if g.get("S") != null else 46.0) * 0.5 * g.global_scale
+			box = Rect2(g.global_position - half, half * 2.0)
 			# (a stone draws itself: it is lifted by what it hopped since the last frame — the board moves stones only
 			# by tweens, none while a tip is up — and set down by the same on close, before a swap moves it)
 			var hop := pow(maxf(0.0, sin(now * 4.2 - float(i) * 0.55)), 3.0) * 6.0
 			var last: float = _bob.get(id, 0.0)
-			(ci as Node2D).position.y -= hop - last
+			g.position.y -= hop - last
 			_bob[id] = hop
+		mat.set_shader_parameter("rect", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
+		mat.set_shader_parameter("breath", breath)
+		mat.set_shader_parameter("sweep", sw)
 		i += 1
 
 func _let_go() -> void:
@@ -276,8 +294,10 @@ func _let_go() -> void:
 		var ci := t as CanvasItem
 		var id := ci.get_instance_id()
 		if _base.has(id):
-			ci.modulate = _base[id][0]
+			ci.material = _base[id][0]
 			if ci is Control: (ci as Control).scale = _base[id][1]
+			for k: Array in _base[id][2]:
+				if is_instance_valid(k[0]): (k[0] as CanvasItem).use_parent_material = k[1]
 		if _bob.has(id) and ci is Node2D: (ci as Node2D).position.y += float(_bob[id])
 	_base.clear()
 	_bob.clear()
