@@ -216,6 +216,7 @@ func render() -> void:
 	gap2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap2)
 	ui_root.add_child(Chrome.nav_bar("home", func(id: String): go.emit(id)))
+	_coach_test.call_deferred()
 	if drawn:
 		# the scroll's floor depends on where the Play row ends up: settle it again once the row is laid out
 		(func(): _scroll_to(scroll)).call_deferred()
@@ -1566,3 +1567,20 @@ func _say(text: String) -> void:
 func _award_first() -> void:
 	var rl := Awards.rail(1)
 	if rl.size(): _open_award(String(rl[0].n))
+
+
+## a test key (-- coach_test=build|next|atlas): that first-time tip, shown on its own over the mine (a shot of it)
+func _coach_test() -> void:
+	var w := ""
+	for ar in OS.get_cmdline_user_args():
+		if ar.begins_with("coach_test="): w = ar.get_slice("=", 1)
+	if w == "": return
+	Coach.off = false
+	await get_tree().create_timer(1.0).timeout
+	match w:
+		"next":
+			if _tasks: Coach.note(self, "c_next_test", "This plate shows what to build next and what it needs. Tap it.", _tasks.get_global_rect(), 19, _tasks)
+		"atlas": _show_atlas_tab()
+		"build":
+			Save.tell("c_next")
+			_open_next()
