@@ -648,6 +648,7 @@ func _won() -> void:
 		get_tree().create_timer(0.07 * k).timeout.connect(func(): _ring(k, -12.0))
 	Sfx.play("reveal", 4)
 	Sfx.buzz(70)
+	Awards.once("candle_song")
 	if bool(stone.get("candle_done", false)): return
 	stone.candle_done = true
 	# (the prize as the fluorescent stone's code gives: the dearest of a few rolls from the bottom of the farthest
