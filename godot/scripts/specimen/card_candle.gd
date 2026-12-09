@@ -20,6 +20,8 @@ const GUST_T := 1.1           # a draught crosses the card in this long
 const PICK_R := 24.0          # how near a flame a finger must press to take it
 const WICK_R := 16.0          # how near a wick the flame on a finger must come to light it
 
+const BURN_PT := 0.07            # how many points of its height a lit candle burns down a second
+static var test_burn := 1.0     # a test key (-- candle_burn=K): K times faster
 static var test_gust := 0.0   # a test key (-- candle_gust=S): a draught every S s, the first after S
 static var test_relight := 0.0  # a test key (-- candle_relight=S): at S s a finger takes the skull's flame and draws
 								# it over every wick that is out (real mouse events)
@@ -147,7 +149,7 @@ func _layer() -> void:
 	var moon := DirectionalLight3D.new()
 	moon.rotation = Vector3(-0.7, -0.6, 0.0)
 	moon.light_color = Color(0.6, 0.66, 0.85)
-	moon.light_energy = 0.45
+	moon.light_energy = 0.7
 	_vp.add_child(moon)
 	_rect = TextureRect.new()
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -182,15 +184,20 @@ func _place() -> void:
 	# the candles on the band: spread along it, at two depths, none in another
 	var x0 := ig.position.x + 14.0
 	var x1 := ig.end.x - 14.0
-	var kinds := ["pillar", "pillar", "pillar", "taper", "taper", "tealight", "tealight", "heap", "heap", "twin", "bent"]
+	var kinds := ["pillar", "pillar", "taper", "tealight", "heap", "twin", "bent"]
 	var placed := []   # [x, z, r]
-	var n := rng.randi_range(9, 12)
+	# (9.12: fewer and bigger — a dozen little ones read as a border strip, not as candles)
+	var n := rng.randi_range(5, 7)
+	var order := range(n)
+	order.shuffle()
 	for k in n * 6:
 		if placed.size() >= n: break
 		# (the first few are always the big ones: an altar of tealights alone read as a row of dots)
-		var kind: String = ["pillar", "pillar", "taper", "pillar", "twin"][placed.size()] if placed.size() < 5 else kinds[rng.randi() % kinds.size()]
-		var x := rng.randf_range(x0, x1)
-		var z := rng.randf_range(-7.0, 6.0)
+		var kind: String = ["pillar", "pillar", "taper", "twin"][placed.size()] if placed.size() < 4 else kinds[rng.randi() % kinds.size()]
+		# (each in its own share of the band, kinds shuffled over them: 9.12, left to chance they bunched up)
+		var slot: int = order[placed.size()]
+		var x := lerpf(x0, x1, (float(slot) + rng.randf_range(0.2, 0.8)) / float(n))
+		var z := rng.randf_range(-6.0, 4.0)
 		var r := _radius_of(kind)
 		var ok := true
 		for q: Array in placed:
@@ -207,24 +214,26 @@ func _place() -> void:
 		var b := nb as Button
 		if not b.is_visible_in_tree(): continue
 		var br: Rect2 = to_card * b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
-		var bm := []
-		for i in 1 + int(rng.randf() < 0.6):
+		# (9.12: a whole strip of crust along a button read as a white plank — now each candle has its own puddle,
+		# its wax run over the button's edge)
+		var xs := [br.position.x + br.size.x * rng.randf_range(0.12, 0.3)]
+		if rng.randf() < 0.6: xs.append(br.position.x + br.size.x * rng.randf_range(0.7, 0.88))
+		for x: float in xs:
 			var kind: String = ["tealight", "heap", "pillar", "tealight"][rng.randi() % 4]
-			var r := _radius_of(kind) * (0.75 if kind == "pillar" else 1.0)
-			var x := br.position.x + br.size.x * (rng.randf_range(0.15, 0.85) if i == 0 else rng.randf_range(0.55, 0.9))
-			var c := _candle(Vector2(x, br.position.y + 1.0), rng.randf_range(-2.0, 2.0), kind, r, 14.0 if kind == "pillar" else 0.0)
+			var r := _radius_of(kind) * 0.72
+			var c := _candle(Vector2(x, br.position.y + 1.0), rng.randf_range(-1.5, 1.5), kind, r, 20.0 if kind == "pillar" else 0.0)
 			_cs.append(c)
-			bm.append([x, float(c.z), r])
-		_crust(br.position.x + 4.0, br.end.x - 4.0, br.position.y + 1.0, -4.0, 3.0, 2.0, 5.0, bm, Rect2())
+			var w := r * rng.randf_range(2.4, 3.2)
+			_crust(x - w, x + w * rng.randf_range(0.8, 1.2), br.position.y + 1.0, -4.0, 3.0, 2.4, 10.0, [[x, float(c.z), r]], Rect2())
 
 func _radius_of(kind: String) -> float:
 	match kind:
-		"pillar": return rng.randf_range(6.5, 9.5)
-		"taper": return rng.randf_range(3.0, 3.8)
-		"tealight": return rng.randf_range(5.0, 6.0)
-		"heap": return rng.randf_range(6.0, 8.0)
-		"twin": return rng.randf_range(8.5, 10.0)
-		"bent": return rng.randf_range(3.0, 3.6)
+		"pillar": return rng.randf_range(10.0, 14.0)
+		"taper": return rng.randf_range(4.2, 5.2)
+		"tealight": return rng.randf_range(6.5, 8.0)
+		"heap": return rng.randf_range(9.0, 12.0)
+		"twin": return rng.randf_range(12.0, 15.0)
+		"bent": return rng.randf_range(4.2, 5.0)
 	return 5.0
 
 ## a crust of wax along a ledge from x0 to x1 at card height y (its front at z1, its back at z0), up to hmax thick and
@@ -401,27 +410,31 @@ func _candle(at: Vector2, z: float, kind: String, r: float, hmax := 0.0) -> Dict
 	var hollow := 0.25
 	match kind:
 		"pillar":
-			h = rng.randf_range(16.0, 36.0)
-			hollow = 0.55
-		"taper": h = rng.randf_range(30.0, 46.0)
+			h = rng.randf_range(32.0, 66.0)
+			hollow = 0.5
+		"taper": h = rng.randf_range(50.0, 72.0)
 		"tealight":
-			h = rng.randf_range(3.0, 4.5)
+			h = rng.randf_range(5.0, 7.0)
 			hollow = 0.35
 		"heap":
-			h = rng.randf_range(6.0, 10.0)
+			h = rng.randf_range(12.0, 20.0)
 			hollow = 0.15
 		"twin":
-			h = rng.randf_range(14.0, 22.0)
-			hollow = 0.5
+			h = rng.randf_range(26.0, 40.0)
+			hollow = 0.45
 		"bent":
-			h = rng.randf_range(28.0, 38.0)
-			bend = rng.randf_range(7.0, 12.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+			h = rng.randf_range(44.0, 60.0)
+			bend = rng.randf_range(10.0, 16.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 	if hmax > 0.0: h = minf(h, hmax)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _body_mesh(h, r, bend, rng.randf() * 20.0, kind, hollow)
 	mi.material_override = _wax_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(mi)
+	c.body = mi
+	c.h = h
+	c.burn = 1.0
+	c.wicks = []
 	var flames := []
 	var fy := h - r * hollow * 0.6 if kind in ["pillar", "twin", "tealight"] else h
 	if kind == "twin":
@@ -440,6 +453,7 @@ func _candle(at: Vector2, z: float, kind: String, r: float, hmax := 0.0) -> Dict
 		wk.material_override = wmat
 		wk.position = Vector3(f.x, f.y + 0.8, 0)
 		node.add_child(wk)
+		(c.wicks as Array).append(wk)
 	c.flames = flames
 	c.lit = []
 	c.k = []
@@ -469,9 +483,12 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 	var seg := 20
 	var rings := maxi(4, int(h / 2.5))
 	var drips := []
-	var nd := 3 + int(fmod(sd * 7.0, 3.0)) + (5 if kind == "pillar" else (3 if kind == "twin" else 0))
+	var nd := 4 + int(fmod(sd * 7.0, 3.0)) + (6 if kind == "pillar" else (4 if kind in ["twin", "heap"] else 1))
 	for k in nd:
-		drips.append([fmod(sd * (k + 1) * 2.399, TAU), h * (0.2 + 0.75 * fmod(sd * (k + 3) * 0.618, 1.0)), r * (0.14 + 0.16 * fmod(sd * k * 1.3, 1.0))])
+		# (some run all the way down into the pool at its foot)
+		var down := fmod(sd * (k + 3) * 0.618, 1.0)
+		var full := fmod(sd * (k + 5) * 0.414, 1.0) < 0.4
+		drips.append([fmod(sd * (k + 1) * 2.399, TAU), h * (1.05 if full else 0.2 + 0.7 * down), r * (0.2 + 0.22 * fmod(sd * k * 1.3, 1.0))])
 	var lump := 0.25 if kind == "heap" else 0.06
 	var pt := func(ri: int, a: float) -> Vector3:
 		var y := h * float(ri) / float(rings)
@@ -479,15 +496,22 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 		var rr := r * (1.0 - 0.05 * u) * (1.0 + lump * sin(a * 3.0 + sd + y * 0.4) + lump * 0.6 * sin(a * 5.0 - sd * 2.0 + y * 0.9))
 		if kind == "heap": rr *= 1.0 - 0.55 * u * u
 		# (a collar of wax round its foot)
-		rr += r * 0.25 * exp(-y * 0.5)
+		rr += r * 0.35 * exp(-y * 0.28)
 		for d: Array in drips:
 			var da := absf(wrapf(a - float(d[0]), -PI, PI))
 			if y > h - float(d[1]):
 				var tip := clampf((y - (h - float(d[1]))) / 2.5, 0.0, 1.0)
-				rr += float(d[2]) * exp(-da * da / 0.05) * tip
+				# (its end a rounded drop, fatter than the run above it)
+				tip += 0.6 * exp(-pow((y - (h - float(d[1])) - 1.6) / 1.4, 2.0))
+				# (a run swells as it goes down, and spreads at the foot into the pool)
+				var swell := 1.0 + 0.7 * (1.0 - u) + 1.6 * exp(-y * 0.35)
+				rr += float(d[2]) * swell * exp(-da * da / (0.025 * (1.0 + 3.0 * exp(-y * 0.3)))) * tip
 		return Vector3(cos(a) * rr + bend * u * u, y, sin(a) * rr)
-	var add := func(v: Vector3, c: float) -> void:
-		st.set_color(Color(c, 0, 0))
+	var add := func(v: Vector3, c: float, well := -1.0) -> void:
+		# (g: how much of the flame shines through the wax here — all of it in the well, the wall below the lip
+		# the less the further down)
+		var gl := well if well >= 0.0 else clampf(1.0 - (h - v.y) / (r * 1.8 + 2.0), 0.0, 1.0) * 0.7
+		st.set_color(Color(c, gl, 0))
 		st.add_vertex(v)
 	for ri in rings:
 		for si in seg:
@@ -506,9 +530,9 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 		var e1 := t1 + Vector3(0, r * 0.18 * (0.4 + 0.6 * sin(a1 * 4.0 + sd)), 0)
 		var i0 := c + (t0 - c) * 0.75 + Vector3(0, r * hollow * 0.4, 0)
 		var i1 := c + (t1 - c) * 0.75 + Vector3(0, r * hollow * 0.4, 0)
-		for v: Vector3 in [t0, e0, e1, t0, e1, t1]: add.call(v, 1.0)
-		for v: Vector3 in [e0, i0, i1, e0, i1, e1]: add.call(v, 0.9)
-		for v: Vector3 in [i0, c, i1]: add.call(v, 0.7)
+		for v: Vector3 in [t0, e0, e1, t0, e1, t1]: add.call(v, 1.0, 0.75)
+		for v: Vector3 in [e0, i0, i1, e0, i1, e1]: add.call(v, 0.9, 1.0)
+		for v: Vector3 in [i0, c, i1]: add.call(v, 0.7, 1.0)
 	st.generate_normals()
 	return st.commit()
 
@@ -516,7 +540,7 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 func _flame_pt(c: Dictionary, i: int) -> Vector2:
 	var f: Vector2 = (c.flames as Array)[i]
 	var sp: Vector2 = c.spot
-	return sp + Vector2(f.x, -(f.y + 2.5) * cos(PITCH) + float(c.z) * sin(PITCH))
+	return sp + Vector2(f.x, -(f.y * float(c.burn) + 2.5) * cos(PITCH) + float(c.z) * sin(PITCH))
 
 func _skull_flame() -> Vector2:
 	return _proj(host.global_transform * _tip)
@@ -706,20 +730,29 @@ func _process(dt: float) -> void:
 			var flick := 0.85 + 0.15 * sin(_t * 17.0 + float(c.seed) + i) * sin(_t * 6.3 + float(c.seed) * 2.0)
 			# (a wick catching flares up, then settles)
 			flick *= 1.0 + 0.5 * exp(-(_t - float((c.lit_t as Array)[i])) * 3.5)
-			var h: float = 9.0 if String(c.kind) in ["taper", "bent"] else 11.0
+			var h: float = 10.0 + float(c.r) * 0.4
 			if lit or k > 0.02:
 				flames.append(Vector4(fp.x, fp.y, h, k * flick))
 				flames2.append(Vector2(lean, float(c.seed) + i * 7.0))
 				lights.append(Vector4(fp.x, fp.y - h * 0.5, REACH, k * flick * (1.0 - g * 0.4)))
 			var l: OmniLight3D = (c.lights as Array)[i]
 			l.light_energy = 0.9 * k * flick
+			var f0: Vector2 = (c.flames as Array)[i]
+			l.position.y = f0.y * float(c.burn) + 6.0
+			((c.wicks as Array)[i] as Node3D).position.y = f0.y * float(c.burn) + 0.8
 			if lit:
 				any = true
 				lit_n += 1
 		for i in (c.flames as Array).size():
 			if float((c.k as Array)[i]) > 0.02:
 				var f: Vector2 = (c.flames as Array)[i]
-				wf.append(Vector4(node.position.x + f.x, node.position.y + f.y + 3.0, node.position.z, float((c.k as Array)[i])))
+				wf.append(Vector4(node.position.x + f.x, node.position.y + f.y * float(c.burn) + 3.0, node.position.z, float((c.k as Array)[i])))
+		# (burning, it goes down: slowly — a few minutes take a third off it — and no lower than a stub)
+		if any:
+			var low := maxf(0.3, 6.0 / float(c.h))
+			# (a tealight is a stub already: it stays)
+			if float(c.burn) > low: c.burn = maxf(low, float(c.burn) - dt * BURN_PT * test_burn / float(c.h))
+			(c.body as Node3D).scale.y = float(c.burn)
 	if _wax_mat:
 		if wf.size() > 16: wf.resize(16)
 		var nwf := wf.size()
@@ -785,20 +818,22 @@ func _process(dt: float) -> void:
 ## smoke off a wick just blown out: soft puffs rising one after another, curling, swelling and thinning out
 ## (9.12: one grey line was poor)
 func _draw_smoke() -> void:
+	# (9.12: a thin strand off the wick — every bit of it at one height sways the same way, so it reads as one
+	# winding thread, not puffs; it widens and thins out as it climbs; the wick stops smoking after a second)
 	var tex := FxLayer.puff()
 	for w: Dictionary in _wisps:
 		var t: float = w.t
 		var p0: Vector2 = w.p
 		var sd: float = w.seed
 		var dir: float = w.dir
-		# (a thread of puffs: each set off a little after the one before, so the column grows from the wick)
-		for j in 16:
-			var age := t - float(j) * 0.06
-			if age <= 0.0 or age > 2.2: continue
-			var u := age / 2.2
-			var rise := age * (22.0 + 6.0 * sin(sd + j))
-			var curl := sin(age * 3.2 + sd + float(j) * 0.5) * (1.5 + rise * 0.3) + dir * rise * 0.35
-			var size := 3.5 + rise * 0.38 + 5.0 * u
-			var a := (1.0 - smoothstep(0.3, 1.0, u)) * smoothstep(0.0, 0.08, age) * (0.3 if j < 4 else 0.17)
-			var p := p0 + Vector2(curl, -rise)
-			_smoke.draw_texture_rect(tex, Rect2(p - Vector2(size, size), Vector2(size, size) * 2.0), false, Color(0.7, 0.68, 0.65, a))
+		for j in 60:
+			var born := float(j) * 0.03
+			if born > 1.4: break
+			var age := t - born
+			if age <= 0.0 or age > 2.4: continue
+			var rise := age * 20.0
+			var sway := sin(rise * 0.13 - t * 1.8 + sd) * (1.0 + rise * 0.16) + sin(rise * 0.27 - t * 2.9 + sd * 2.0) * rise * 0.04 + dir * rise * 0.3
+			var size := 2.2 + rise * 0.15
+			var a := (1.0 - smoothstep(0.0, 46.0, rise)) * smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(1.0, 1.4, born)) * 0.24
+			var p := p0 + Vector2(sway, -rise)
+			_smoke.draw_texture_rect(tex, Rect2(p - Vector2(size, size), Vector2(size, size) * 2.0), false, Color(0.75, 0.73, 0.7, a))

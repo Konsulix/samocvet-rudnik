@@ -532,6 +532,7 @@ func _ready() -> void:
 		Save.persist()
 	if args.has("candle_gust"): CardCandle.test_gust = float(args.candle_gust)
 	if args.has("candle_relight"): CardCandle.test_relight = float(args.candle_relight)
+	if args.has("candle_burn"): CardCandle.test_burn = float(args.candle_burn)
 	if args.has("fx_inv"):
 		# test data: a stone with this living effect in the inventory: `-- save=fx screen=stones fx_inv=jellyfish`; marked
 		# test, the old ones replaced
