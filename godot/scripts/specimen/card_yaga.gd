@@ -828,6 +828,11 @@ func _drive_fence(dt: float) -> void:
 # ------------------------------------------------------------------ the frame
 
 func _process(dt: float) -> void:
+	var us := Time.get_ticks_usec()
+	_frame(dt)
+	if _bench_on: _bench(dt, (Time.get_ticks_usec() - us) / 1000.0)
+
+func _frame(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card) or not is_instance_valid(host):
 		queue_free()
 		return
@@ -1446,3 +1451,49 @@ func _skull_low() -> float:
 			var lp := Vector3(c.x + ab.size.x * 0.5 * dx, ab.position.y, c.z + ab.size.z * 0.5 * dz)
 			low = maxf(low, _proj(host.global_transform * lp).y)
 	return low
+
+# ------------------------------------------------------------------ a test key: what each layer costs
+
+## (-- yaga_bench[=all,no_shadow,…]) from 3 s, in phases of 2 s, each phase with some of its layers off: the mean GPU ms
+## of the whole frame, of the stone's studio and of the fence's layer, and its own script ms — printed «YAGABENCH».
+## The difference between «all» and «no_x» is what x costs. Run in an iPhone-sized window: `winsize=1170x2532`
+var _bench_on: bool = Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("yaga_bench"))
+var _bph := -1
+var _bn := 0
+var _bsum := {}
+const BENCH_PHASES := ["all", "no_shadow", "no_fire", "no_scorch", "no_night", "no_gaze", "none"]
+func _bench_list() -> Array:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("yaga_bench="): return Array(a.get_slice("=", 1).split(","))
+	return BENCH_PHASES
+func _bench(dt: float, own: float) -> void:
+	var vps := {frame = get_tree().root, stone = view.studio.vp}
+	if _vp: vps["fence"] = _vp
+	for k in vps: RenderingServer.viewport_set_measure_render_time((vps[k] as Viewport).get_viewport_rid(), true)
+	var list := _bench_list()
+	if _t < 3.0: return
+	var ph := int((_t - 3.0) / 2.0)
+	if ph != _bph:
+		if _bph >= 0 and _bph < list.size() and _bn > 0:
+			var line := "YAGABENCH %-10s n %d" % [list[_bph], _bn]
+			for k in _bsum: line += "  %s %.2f" % [k, float(_bsum[k]) / _bn]
+			print(line)
+		if _bph < 0: print("YAGABENCH window ", get_tree().root.size, " card ", card.size, " info ", info.size, " stone ", view.studio.vp.size)
+		_bph = ph
+		_bn = 0
+		_bsum = {}
+	if ph >= list.size(): return
+	var m: String = list[ph]
+	var off := {
+		_shadow = m in ["no_shadow", "none"], _fire_r = m in ["no_fire", "none"], _scorch = m in ["no_scorch", "none"],
+		_dark = m in ["no_night", "none"], _light = m in ["no_night", "none"], _gaze_r = m in ["no_gaze", "none"],
+	}
+	for k in off:
+		if off[k]: (get(k) as CanvasItem).visible = false
+	if _bbc: _bbc.visible = not (m in ["no_shadow", "none"])
+	# (the first quarter second of a phase is let pass: the layers just switched)
+	if fmod(_t - 3.0, 2.0) < 0.25: return
+	_bn += 1
+	for k in vps: _bsum[k] = float(_bsum.get(k, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu((vps[k] as Viewport).get_viewport_rid())
+	_bsum["cpu_ms"] = float(_bsum.get("cpu_ms", 0.0)) + dt * 1000.0
+	_bsum["own_ms"] = float(_bsum.get("own_ms", 0.0)) + own
