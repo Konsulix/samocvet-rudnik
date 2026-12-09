@@ -47,11 +47,19 @@ void fragment() {
 		// (while hot the char glows dull red through, the cracks bright)
 		glow = max(glow, (crack * 0.9 + 0.25 * inner * (0.6 + 0.4 * yn(p * 0.25 + now * 0.7))) * inner * rk[i].y);
 	}
+	// the track: one line through its points (a run of separate dots was a string of beads); a gap where it jumped
 	for (int i = 0; i < 48; i++) {
 		if (i >= nt) break;
-		float d = length(p - trail[i].xy) - trail[i].z + rag * 0.25;
-		burn = max(burn, (1.0 - smoothstep(-1.5, 3.0, d)) * trail[i].w * 0.8);
-		glow = max(glow, (1.0 - smoothstep(-1.0, 1.5, d + trail[i].z * 0.45)) * th[i]);
+		vec2 a = trail[i].xy;
+		vec2 b = i + 1 < nt ? trail[i + 1].xy : a;
+		if (distance(a, b) > 14.0) b = a;
+		vec2 ab = b - a;
+		float h = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+		float s = mix(trail[i].w, i + 1 < nt ? trail[i + 1].w : trail[i].w, h);
+		float hot = mix(th[i], i + 1 < nt ? th[i + 1] : th[i], h);
+		float d = length(p - a - ab * h) - trail[i].z + rag * 0.2;
+		burn = max(burn, (1.0 - smoothstep(-1.5, 3.0, d)) * s * 0.8);
+		glow = max(glow, (1.0 - smoothstep(-1.0, 1.5, d + trail[i].z * 0.45)) * hot);
 	}
 	float grain = yn(p * 1.7) * 0.6 + yn(p * 4.3) * 0.4;
 	vec3 soot = mix(vec3(0.012, 0.008, 0.006), vec3(0.06, 0.04, 0.03), grain);

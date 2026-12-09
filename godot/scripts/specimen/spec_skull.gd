@@ -617,6 +617,11 @@ static func genes(seed_v: int, o: Dictionary) -> Dictionary:
 		g.crown = true
 	if g.fx in ["yaga", "watching"] or g.coins: g.stream = false
 	if g.fx in ["yaga", "watching"]: g.coins = false
+	# (9.12) Yaga's fire: a skull on its own, no rock — its eyes are its card's lantern (CardYaga), and lying in the rock
+	# they shone out of the stone
+	if g.fx == "yaga":
+		g.show = "loose"
+		g.pile = 0
 	# a diadem sits where a crown of crystals would: the crystals then come out of the eyes (if they are free)
 	if g.diadem:
 		if g.eyes == "none" and not (g.coins or g.lantern or g.fx in ["yaga", "watching"]):
