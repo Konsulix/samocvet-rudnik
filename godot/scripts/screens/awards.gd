@@ -197,7 +197,7 @@ static var LIST := [
 	{tab = "secrets", icon = "broken_heart", n = "What Have You Done", t = "Someone will buy it. Someone always does.", r = "Sold a legendary stone", one = true, hide = true, ev = "sold_legend", give = {coins = 300}, items = ["kit:coin"]},
 	{tab = "secrets", icon = "cracked", n = "Butterfingers", t = "It was a nice stone. It was.", r = "A find dug out in pieces", one = true, hide = true, ev = "broken_find", give = {coins = 200}, items = ["i:cracked"]},
 	{tab = "tales", icon = "mended", n = "Golden Joinery", t = "The break is part of its story now.", r = "Mended a broken stone with gold", one = true, ev = "mended", give = {coins = 350}, items = ["i:mended"]},
-	{tab = "secrets", icon = "candle_song", n = "The Wax Choir", t = "They had been singing it all along.", r = "Lit the candles in the skull's own tune", one = true, hide = true, ev = "candle_song", give = {coins = 350}, items = ["i:candle_choir"]},
+	{tab = "secrets", icon = "candle_song", icon_k = 1.45, n = "The Wax Choir", t = "They had been singing it all along.", r = "Lit the candles in the skull's own tune", one = true, hide = true, ev = "candle_song", give = {coins = 350}, items = ["i:candle_choir"]},
 	{tab = "secrets", icon = "duster", n = "What Did You Expect?", t = "Fifteen shakes. Still a rock.", r = "Shook the dust off one find fifteen times", one = true, hide = true, ev = "duster", give = {coins = 50}, items = ["i:duster"]},
 	{tab = "secrets", icon = "cage", n = "Don't Poke the Bird", t = "She's working. Let her work.", r = "Ten taps on the canary's cage", one = true, hide = true, ev = "poke_bird", give = {coins = 200}, items = ["i:canary"]},
 	{tab = "secrets", icon = "moon", n = "Night Shift", t = "Miners don't sleep. Apparently, neither do you.", r = "Played between midnight and four", one = true, hide = true, ev = "night", give = {lives = 2}, items = ["i:moon"]},
@@ -1097,8 +1097,11 @@ func _strip(e: Dictionary, w: float) -> Control:
 		pt.tween_property(p, "modulate", Color(1.12, 1.02, 0.82), 1.1).set_trans(Tween.TRANS_SINE)
 	elif st == "done":
 		p.modulate = Color(0.78, 0.74, 0.7)
-	var ic := _pic("question" if hidden else String(e.icon), ICON)
-	ic.position = Vector2(9, (STRIP_H - ICON) / 2.0)
+	# (icon_k: a tall drawing — it fits its square by its height and came out small; it may stand out of the square
+	# into the strip's free room, its centre where it was)
+	var isz := ICON * (1.0 if hidden else float(e.get("icon_k", 1.0)))
+	var ic := _pic("question" if hidden else String(e.icon), isz)
+	ic.position = Vector2(9 + (ICON - isz) / 2.0, (STRIP_H - isz) / 2.0)
 	if hidden: ic.modulate = Color(1, 1, 1, 0.45)
 	s.add_child(ic)
 	var rule := ColorRect.new()
