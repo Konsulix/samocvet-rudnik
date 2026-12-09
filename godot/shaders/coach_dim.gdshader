@@ -60,13 +60,15 @@ void fragment() {
 	else if (p.y > hi.y) s = 2.0 * W + 2.0 * qa + H + (atan(rel.y, rel.x) - 1.5707963) * rn;
 	else if (p.y >= lo.y) s = 2.0 * W + 3.0 * qa + H + (hi.y - p.y);
 	else s = 2.0 * W + 3.0 * qa + 2.0 * H + (atan(rel.y, rel.x) + 3.1415927) * rn;
-	// game-like rays: short soft spikes at an even step round the edge, gliding slowly along it; their lengths swell
-	// and shrink smoothly, a wave of it flowing round
-	float nr = max(4.0, floor(per / 9.0 + 0.5));
-	float u = s / per;
-	float spike = pow(0.5 + 0.5 * cos(u * nr * 6.2831853 - time * 1.0), 6.0);
-	float len = 2.0 + 3.5 * (0.5 + 0.5 * sin(u * 6.2831853 * 3.0 + time * 0.9) * sin(u * 6.2831853 * 2.0 - time * 0.6));
-	float ray = spike * exp(-away / len);
+	// soft tongues of light off the edge: one plain layer of noise (no fine grain — 9.12, the detailed corona read as a
+	// photo of the sun), taken round the edge as round a circle (no seam), flowing outwards and slowly along
+	float ang = s / per * 6.2831853;
+	vec2 dir = vec2(cos(ang), sin(ang));
+	float R0 = per * 0.03;
+	vec2 q = dir * (R0 + away * 0.06 - time * 0.3) + vec2(time * 0.08, -time * 0.06);
+	float f = vnoise(q);
+	float tongue = smoothstep(0.35, 0.75, f);
+	float ray = tongue * exp(-away / (3.0 + 6.0 * f));
 	float dark = dim.a * smoothstep(0.0, feather, d);
 	// a bright skin right at the edge, and the rays off it (none past ~9 pt)
 	float skin = exp(-away / 2.0);
