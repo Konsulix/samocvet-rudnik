@@ -71,12 +71,14 @@ const COLD := Color(0.3, 0.62, 1.0)
 var stone := {}
 var _skull_mats := []          # the skull's own candle: its flame's material, its halo's, its light
 var _seq := 0                  # how many of the song lit in order so far
+var _melody := []              # (9.12) the song: the candles' notes in this stone's own order — not by their heights
 var _songs := 0                # how many candles sing (their notes 0 .. _songs - 1)
 var _tint := 0.0               # 0 warm .. 1 the cold light after the song
 var _tint_to := 0.0
 var _hum_next := 10.0
 var _hum_t := -1.0             # the skull humming: seconds since it began
 var _hum_k := 0.0              # its flame's pulse
+var _hum_db := -22.0           # (louder when asked for with a tap)
 var _notes: Array[AudioStreamPlayer] = []
 var _note_i := 0
 static var test_song := 0.0    # a test key (-- candle_song=S): at S s every candle is put out and lit again in the song's order
@@ -596,6 +598,26 @@ func _tune() -> void:
 	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.h) > float(b.h))
 	_songs = mini(by.size(), SCALE.size())
 	for k in _songs: (by[k] as Dictionary).note = k
+	# the stone's own tune: every note once, in an order of its own (seeded by the stone, the same each time)
+	var mr := RandomNumberGenerator.new()
+	mr.seed = hash(str(stone.get("id", stone.get("seed", randi()))) + "song")
+	_melody = range(_songs)
+	for k in range(_songs - 1, 0, -1):
+		var j := mr.randi_range(0, k)
+		var t: int = _melody[k]
+		_melody[k] = _melody[j]
+		_melody[j] = t
+	# (tapping the stone while every candle is out: the skull hums its tune for you)
+	view.tapped.connect(_hum_now)
+
+## a tap on the stone with every candle out: the skull hums its tune now
+func _hum_now() -> void:
+	if _tint_to >= 1.0 or _songs < 2 or _hum_t >= 0.0: return
+	for c: Dictionary in _cs:
+		if (c.lit as Array).has(true): return
+	_hum_t = 0.0
+	_hum_db = -16.0
+	_hum_next = rng.randf_range(30.0, 45.0)
 
 ## a note of the song: the bowl, rung at its pitch (no Sfx: it shakes every pitch a little)
 func _ring(note: int, db: float) -> void:
@@ -611,8 +633,8 @@ func _sing(c: Dictionary) -> void:
 	var note: int = c.note
 	_ring(note, -13.0)
 	if _tint_to >= 1.0: return
-	if note == _seq: _seq += 1
-	else: _seq = 1 if note == 0 else 0
+	if _seq < _melody.size() and note == int(_melody[_seq]): _seq += 1
+	else: _seq = 1 if not _melody.is_empty() and note == int(_melody[0]) else 0
 	if _seq >= _songs and _songs > 1: _won()
 
 ## the song sung through: every flame flares and turns cold and pale, for good; a geode from the deep waits for
@@ -652,7 +674,7 @@ func _test_song() -> void:
 	for c: Dictionary in _cs:
 		for i in (c.flames as Array).size(): _blow(c, i, 1.0)
 	var by := _cs.filter(func(c: Dictionary) -> bool: return c.has("note"))
-	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.note) < int(b.note))
+	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _melody.find(int(a.note)) < _melody.find(int(b.note)))
 	for k in by.size():
 		var c: Dictionary = by[k]
 		get_tree().create_timer(1.0 + 0.45 * k).timeout.connect(func(): _light(c, 0))
@@ -874,11 +896,12 @@ func _process(dt: float) -> void:
 		flames.append(Vector4(_carry_at.x, _carry_at.y, 9.0, _carry_k))
 		flames2.append(Vector2(0.0, 3.3))
 		lights.append(Vector4(_carry_at.x, _carry_at.y - 4.0, REACH * 0.8, _carry_k))
-	# the skull's candle hums the song now and then, the scale up note by note, its flame swelling with each
+	# the skull's candle hums the song now and then — the stone's own tune, note by note — its flame swelling with each
 	if shown and _tint_to < 1.0 and _songs > 1 and not _carry:
 		_hum_next -= dt
 		if _hum_next <= 0.0 and _hum_t < 0.0:
 			_hum_t = 0.0
+			_hum_db = -22.0
 			_hum_next = rng.randf_range(30.0, 45.0)
 	_hum_k = maxf(0.0, _hum_k - dt * 3.0)
 	if _hum_t >= 0.0:
@@ -887,7 +910,7 @@ func _process(dt: float) -> void:
 		var n := int(floor(_hum_t / 0.34))
 		if n != was_n or (was_n == 0 and _hum_t - dt <= 0.0):
 			if n < _songs:
-				_ring(n, -22.0)
+				_ring(int(_melody[n]), _hum_db)
 				_hum_k = 1.0
 			else: _hum_t = -1.0
 	# its light, cold after the song
