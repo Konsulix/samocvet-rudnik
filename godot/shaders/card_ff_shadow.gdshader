@@ -7,6 +7,7 @@ uniform sampler2D scr : hint_screen_texture, filter_linear_mipmap;
 uniform vec2 org = vec2(0.0);            // this rect's corner on the card
 uniform vec2 area = vec2(300.0, 200.0);  // and its size
 uniform float k = 0.75;
+uniform int top = 16;   // (9.12) how many of the strongest lights cast here (the candles' card: 3 — the farther ones' shadows are faint)
 
 float ff_m(vec3 c) {
 	return smoothstep(0.24, 0.5, max(c.r, max(c.g, c.b)));
@@ -43,15 +44,32 @@ void fragment() {
 	float jit = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	float shade = 0.0;
 	if (self_m < 0.996) {
+		// (9.12, lighter: how strongly each light falls here first — cheap — then the march, strongest light first: a
+		// weaker one that cannot cast more than the shade already found is passed over; was in the lights' own order,
+		// where a far faint one could be marched before the near bright one)
+		float fks[16];
 		for (int i = 0; i < 16; i++) {
-			if (i >= nl) break;
+			fks[i] = 0.0;
+			if (i >= nl) continue;
 			vec4 q = lights[i];
-			// (only a firefly close by casts: its light falls off fast)
-			if (q.z <= 0.0) continue;   // (a lit word casts no shadows of the others)
+			// (only a firefly close by casts: its light falls off fast; a lit word casts no shadows of the others)
+			if (q.z <= 0.0) continue;
 			vec2 dd = (pc - q.xy) / (q.z * 1.6);
-			float fk = q.w * exp(-dot(dd, dd));
-			if (fk < 0.02 || fk <= shade) continue;
-			shade = max(shade, ff_shade(p, q.xy, 60.0, jit, j, SCREEN_UV) * clamp(fk * 1.4, 0.0, 1.0));
+			fks[i] = q.w * exp(-dot(dd, dd));
+		}
+		for (int n = 0; n < 16; n++) {
+			if (n >= nl || n >= top) break;
+			int bi = -1;
+			float bf = 0.02;
+			for (int i = 0; i < 16; i++) {
+				if (i >= nl) break;
+				if (fks[i] >= bf) { bf = fks[i]; bi = i; }
+			}
+			if (bi < 0 || bf <= shade) break;
+			fks[bi] = 0.0;
+			vec4 q = lights[bi];
+			shade = max(shade, ff_shade(p, q.xy, 60.0, jit, j, SCREEN_UV) * clamp(bf * 1.4, 0.0, 1.0));
+			if (shade >= 1.0) break;
 		}
 	}
 	COLOR = vec4(0.0, 0.0, 0.0, k * shade * (1.0 - self_m));

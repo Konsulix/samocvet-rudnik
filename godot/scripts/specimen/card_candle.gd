@@ -20,6 +20,7 @@ const GUST_T := 1.1           # a draught crosses the card in this long
 const PICK_R := 24.0          # how near a flame a finger must press to take it
 const WICK_R := 16.0          # how near a wick the flame on a finger must come to light it
 
+const SHADOW_TOP := 3           # (9.12) the shadows of the words: of the 3 strongest flames at each point only (all ~10 cost 1 ms)
 const BURN_PT := 0.5             # how many points of its height a lit candle burns down a second (9.12: fast
 								# enough to see while the card is open — 0.07 took minutes)
 static var test_burn := 1.0     # a test key (-- candle_burn=K): K times faster
@@ -132,6 +133,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 6
 	rng.randomize()
+	if _bench_on: rng.seed = 7   # (one layout for every bench run: the costs comparable)
 	_next_gust = test_gust if test_gust > 0.0 else rng.randf_range(10.0, 16.0)
 	_bbc = BackBufferCopy.new()
 	_bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -245,7 +247,11 @@ func _place() -> void:
 	# (9.12: fewer and bigger — a dozen little ones read as a border strip, not as candles)
 	var n := rng.randi_range(5, 7)
 	var order := range(n)
-	order.shuffle()
+	for k in range(n - 1, 0, -1):
+		var j := rng.randi_range(0, k)
+		var t: int = order[k]
+		order[k] = order[j]
+		order[j] = t
 	for k in n * 6:
 		if placed.size() >= n: break
 		# (the first few are always the big ones: an altar of tealights alone read as a row of dots)
@@ -1000,6 +1006,7 @@ func _process_body(dt: float) -> void:
 	sm.set_shader_parameter("area", ig.size)
 	sm.set_shader_parameter("lights", la)
 	sm.set_shader_parameter("nl", nl)
+	sm.set_shader_parameter("top", SHADOW_TOP)
 	# smoke off the wicks just blown out
 	for w: Dictionary in _wisps: w.t = float(w.t) + dt
 	_wisps = _wisps.filter(func(w: Dictionary) -> bool: return float(w.t) < 2.6)
@@ -1076,6 +1083,8 @@ func _bench(dt: float, own: float) -> void:
 	if none or m == "no_flames":
 		_flames.visible = false
 		_smoke.visible = false
+	# (the shadows' layer drawn, but with no lights: what reading the screen costs by itself)
+	if m == "shadow_copy": (_shadow.material as ShaderMaterial).set_shader_parameter("nl", 0)
 	for c: Dictionary in _cs:
 		for l: OmniLight3D in c.lights: l.visible = not (none or m == "no_omni")
 	_vp.msaa_3d = Viewport.MSAA_2X if m == "msaa2" else Viewport.MSAA_4X
