@@ -445,27 +445,8 @@ static func _swarm(root: Node3D, r: Rng32, cr: Geo, nr: PackedVector3Array) -> v
 		var fly := SpecButterfly.put_model(root, Rng32.new(int(r.next() * 1000000.0)), "firefly", "glow", 0.085 + r.next() * 0.035, true, q[0], q[1], haunts, false)
 		# (no shadows off them: sixteen little crosses crawling over the bone)
 		for mm in fly.model.find_children("*", "MeshInstance3D", true, false): (mm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# its lantern: the model's own glowing tail, a material of its own; and a halo round it
-		var lamp := StandardMaterial3D.new()
-		lamp.albedo_color = Color(0.5, 0.6, 0.2)
-		lamp.emission_enabled = true
-		lamp.emission = col
-		var tail := fly.model.find_child("firefly-fly_1", true, false) as MeshInstance3D
-		var at := Vector3(0, 1.63, -0.43)
-		if tail:
-			tail.set_surface_override_material(0, lamp)
-			at = tail.get_aabb().get_center()
-		var halo := _flame_mat(col, col, 1, 0.0, r.next() * 20.0, -1.0)
-		halo.set_shader_parameter("shift", 0.0)
-		var hq := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2.ONE * 5.5      # (in the model's own units: ~4 body lengths across)
-		hq.mesh = qm
-		hq.material_override = halo
-		hq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		hq.position = at
-		(tail.get_parent() if tail else fly.model).add_child(hq)
-		sw.flies.append({fly = fly, lamp = lamp, halo = halo, period = 2.6 + r.next() * 3.2, ph = r.next() * 6.0, two = r.next() < 0.3})
+		var gl := firefly_glow(fly, col, r.next() * 20.0)
+		sw.flies.append({fly = fly, lamp = gl.lamp, halo = gl.halo, period = 2.6 + r.next() * 3.2, ph = r.next() * 6.0, two = r.next() < 0.3})
 	for k in 3:
 		var l := OmniLight3D.new()
 		l.light_color = col
@@ -473,6 +454,30 @@ static func _swarm(root: Node3D, r: Rng32, cr: Geo, nr: PackedVector3Array) -> v
 		l.omni_range = 0.9
 		sw.add_child(l)
 		sw.lights.append(l)
+
+## a firefly's lantern: the model's own glowing tail, a material of its own; and a halo round it (9.12: CardFlies
+## gives the swarm's fireflies out on the card the same)
+static func firefly_glow(fly: SpecButterfly.Fly, col: Color, seed: float) -> Dictionary:
+	var lamp := StandardMaterial3D.new()
+	lamp.albedo_color = Color(0.5, 0.6, 0.2)
+	lamp.emission_enabled = true
+	lamp.emission = col
+	var tail := fly.model.find_child("firefly-fly_1", true, false) as MeshInstance3D
+	var at := Vector3(0, 1.63, -0.43)
+	if tail:
+		tail.set_surface_override_material(0, lamp)
+		at = tail.get_aabb().get_center()
+	var halo := _flame_mat(col, col, 1, 0.0, seed, -1.0)
+	halo.set_shader_parameter("shift", 0.0)
+	var hq := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2.ONE * 5.5      # (in the model's own units: ~4 body lengths across)
+	hq.mesh = qm
+	hq.material_override = halo
+	hq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hq.position = at
+	(tail.get_parent() if tail else fly.model).add_child(hq)
+	return {lamp = lamp, halo = halo}
 
 ## eyes that follow you: an eyeball in each socket, dark and wet, with a burning iris and a slit pupil that turn to the
 ## viewer as the find turns — lagging a little, darting, now and then glancing away and snapping back; they blink
@@ -832,20 +837,42 @@ class Swarm extends Node3D:
 	## a flash: up in a blink, a slow fade
 	static func _flash(u: float) -> float:
 		return 0.0 if u < 0.0 else smoothstep(0.0, 0.07, u) * exp(-u * 4.2)
+	## how strongly one is lit now (0..1): its own blink — or, while they are in step, the beat sweeping across them,
+	## at `across` 0..1 (9.12: and so the ones out on the card, CardFlies — across the card)
+	func level(f: Dictionary, across: float) -> float:
+		var sync := in_step()
+		var u := fmod(t + float(f.ph), float(f.period))
+		var own := _flash(u)
+		if f.two: own = maxf(own, _flash(u - 0.42))
+		var all := _flash(fmod(t - across * 0.55 + 30.0, 1.5))
+		return lerpf(own, all, sync)
+	## (9.12) the J of a firefly's flash: down a little just before it lights, up as it glows — an upward push to its
+	## flight now (a fraction of its own size a second², by the same clock as level's blink)
+	func j_push(f: Dictionary, across: float) -> float:
+		var sync := in_step()
+		var u := fmod(t + float(f.ph), float(f.period))
+		var ua := fmod(t - across * 0.55 + 30.0, 1.5)
+		var a := _j(u) if sync < 0.5 else _j(ua)
+		return a
+	static func _j(u: float) -> float:
+		# (u: from its flash; the period's tail end is «just before»)
+		if u < 0.0: return 0.0
+		var dip := -1.0 * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.08, 0.2, u))
+		var climb := 2.2 * smoothstep(0.12, 0.25, u) * (1.0 - smoothstep(0.35, 0.7, u))
+		return (dip + climb) * 9.0
+	## how far they are in step now: 0 each its own .. 1 all together
+	func in_step() -> float:
+		var c := fmod(t, 22.0)
+		return smoothstep(13.0, 15.0, c) * (1.0 - smoothstep(20.0, 21.5, c))
 	func _process(dt: float) -> void:
 		t += dt
-		# every 22 s the swarm falls into step for a while: one beat every 1.5 s, sweeping across it
-		var c := fmod(t, 22.0)
-		var sync := smoothstep(13.0, 15.0, c) * (1.0 - smoothstep(20.0, 21.5, c))
+		# every 22 s the swarm falls into step for a while: one beat every 1.5 s, sweeping across it (level, in_step)
 		var best := []
 		for f: Dictionary in flies:
 			var fly: SpecButterfly.Fly = f.fly
-			var u := fmod(t + float(f.ph), float(f.period))
-			var own := _flash(u)
-			if f.two: own = maxf(own, _flash(u - 0.42))
-			var delay := clampf((fly.pos.x - x0) / xs, 0.0, 1.0) * 0.55
-			var all := _flash(fmod(t - delay + 30.0, 1.5))
-			var b := lerpf(own, all, sync)
+			var acr := clampf((fly.pos.x - x0) / xs, 0.0, 1.0)
+			var b := level(f, acr)
+			fly.vel.y += j_push(f, acr) * fly.size * dt
 			(f.lamp as StandardMaterial3D).emission_energy_multiplier = 0.25 + b * 7.0
 			(f.halo as ShaderMaterial).set_shader_parameter("power", 0.05 + b * 2.2)
 			best.append([b, fly.position])

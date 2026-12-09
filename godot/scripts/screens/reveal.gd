@@ -567,7 +567,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# (an alexandrite's tap is its lamp, SpecView._lamp: its callouts open from the chips only; one already open closes)
 		view.tapped.connect(func() -> void:
 			if co.open: co.hide_all()
-			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false))): co.show_all())
+			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false) or view.live.get_meta("ff_tap", false))): co.show_all())
 		for it: Dictionary in list:
 			var id: String = it.id
 			if not chips.has(id): continue

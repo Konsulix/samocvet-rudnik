@@ -47,16 +47,35 @@ var _mask_img: Image          # the skull's silhouette read back from the GPU (_
 var _mask_at := -1.0
 var _mask_drawn := -1.0
 var rng := RandomNumberGenerator.new()
+## (9.12) the swarm of fireflies (SpecSkullFx's Swarm) leaves its skull the same way: a few of its fireflies — the very
+## same models, blinking with the swarm, in step with it when it falls into step — fly out and wander over the panel,
+## and go back under the skull. The card is night: where a firefly glows the night opens round it, its light on the brass
+## and the words, the words throwing short shadows away from it. A tap on the stone startles them all
+var fire := false
+var swarm: SpecSkullFx.Swarm
+var _bbc: BackBufferCopy
+var _shadow: ColorRect
+var _night: ColorRect
+var _glow: ColorRect
+var _scare := -100.0
+const FF_COL := Color(0.72, 1.0, 0.3)
+const FF_REACH := 56.0         # a lit firefly's light on the card, in points
+const FF_GROW := 2.6           # how much bigger one is out on the card than it was round the skull
 
 ## p: the built find; only one with the cloud of butterflies (SpecSkullFx's Flock)
 static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -> void:
 	var found := p.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecSkullFx.Flock)
-	if found.is_empty(): return
+	var sw := p.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecSkullFx.Swarm)
+	if found.is_empty() and sw.is_empty(): return
 	var cf := CardFlies.new()
 	cf.card = card_
 	cf.view = view_
 	cf.info = info_
-	cf.flock = found[0]
+	cf.fire = found.is_empty()
+	cf.flock = sw[0] if cf.fire else found[0]
+	if cf.fire:
+		cf.swarm = sw[0]
+		p.set_meta("ff_tap", true)
 	cf.find = p
 	card_.add_child(cf)
 
@@ -64,6 +83,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 6
 	rng.randomize()
+	if fire: _night_layers()
 	_vp = SubViewport.new()
 	_vp.transparent_bg = true
 	_vp.own_world_3d = true
@@ -94,8 +114,9 @@ func _ready() -> void:
 	var key := DirectionalLight3D.new()
 	key.rotation = Vector3(-0.9, 0.5, 0)
 	key.light_color = Color(1.0, 0.93, 0.82)
-	key.light_energy = 1.3
+	key.light_energy = 0.45 if fire else 1.3
 	_vp.add_child(key)
+	if fire: e.ambient_light_color = Color(0.18, 0.22, 0.2)
 	var rim := DirectionalLight3D.new()
 	rim.rotation = Vector3(-0.3, PI + 0.4, 0)
 	rim.light_color = Color(0.6, 0.75, 1.0)
@@ -436,7 +457,7 @@ func _process(dt: float) -> void:
 		_next -= dt
 		var up := true
 		if _next <= 0.0 and up and _out.size() < OUT_MAX:
-			if _leave():
+			if (_leave_fire() if fire else _leave()):
 				_next = test_every if test_every > 0.0 else (rng.randf_range(0.4, 0.9) if _out.size() < OUT_MIN else rng.randf_range(EVERY[0], EVERY[1]))
 			else:
 				_next = 0.2
@@ -453,9 +474,15 @@ func _process(dt: float) -> void:
 				fb.pos = _w(o.from)
 				fb.vel = (land - fb.pos).normalized() * fb.size * 3.0
 				fb.yaw = atan2(fb.vel.x, fb.vel.z)
-				fb.state = SpecButterfly.Fly.LAND
-				fb.spot = [land, Vector3.UP]
-				fb.land_key = Vector3.INF
+				if fire:
+					# (a firefly does not land: it drifts from one place over the panel to the next, _drive_fire)
+					fb.state = SpecButterfly.Fly.FLY
+					_steer(fb, land)
+					o.hop = rng.randf_range(1.6, 3.2)
+				else:
+					fb.state = SpecButterfly.Fly.LAND
+					fb.spot = [land, Vector3.UP]
+					fb.land_key = Vector3.INF
 				fb._m_play("fly", 0.0, 0.0, 0.0)
 				fb.visible = true
 				# the stone's own size: it stays so all the way (23.11: grown to a size of its own it looked small)
@@ -479,7 +506,17 @@ func _process(dt: float) -> void:
 					o.behind = false
 					_behind(fb, false)
 				_size(fb, float(o.k0))
-				if fb.state == SpecButterfly.Fly.SIT:
+				if fire:
+					# (out from under the skull it comes nearer: bigger — the size of the skull's own it was a speck)
+					_size(fb, float(o.k0) * lerpf(1.0, FF_GROW, smoothstep(0.0, 1.4, float(o.t))))
+					if float(o.t) > float(o.hop):
+						o.hop = float(o.t) + rng.randf_range(1.6, 3.4)
+						o.spot = _hover_pt()
+						_steer(fb, _w(o.spot))
+					if float(o.t) > float(o.life):
+						o.stage = 3
+						o.t = 0.0
+				elif fb.state == SpecButterfly.Fly.SIT:
 					fb.timer = rng.randf_range(6.0, 12.0)
 					o.stage = 2
 				elif float(o.t) > 9.0:
@@ -524,7 +561,7 @@ func _process(dt: float) -> void:
 					fb.timer = 99.0
 				# shrinking back to its twin's size as it nears it
 				var dist := fb.pos.distance_to(home)
-				_size(fb, lerpf(kt, float(o.k0), clampf(dist / (SPAN * 3.0), 0.0, 1.0)))
+				_size(fb, lerpf(kt, float(o.k0) * (FF_GROW if fire else 1.0), clampf(dist / (SPAN * 3.0), 0.0, 1.0)))
 				if not bool(o.get("behind", false)):
 					# behind the skull from now on — as soon as it is clear of the skull's silhouette (taking off from a
 					# button it is, at once), never while over it (26.11, measured: at the skull's box's edge it was still
@@ -551,3 +588,158 @@ func _process(dt: float) -> void:
 					_out.remove_at(k)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _out.size() else SubViewport.UPDATE_DISABLED
 	_rect.visible = _out.size() > 0
+	if fire: _drive_fire()
+
+# ------------------------------------------------------------------ the fireflies (9.12)
+
+## fly towards a point and keep going there (its own wandering off, landing and timing held off)
+func _steer(fb: SpecButterfly.Fly, at: Vector3) -> void:
+	fb.way = at
+	fb.far = false
+	fb.retarget = 99.0
+	fb.dwell = 99.0
+	fb.timer = 99.0
+
+## a place for a firefly over the card: most often a little over one of the panel's words, badges or buttons — the
+## brass of its frame now and then
+func _hover_pt() -> Vector2:
+	var to_card := card.get_global_transform().affine_inverse()
+	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
+	if rng.randf() < 0.75:
+		var things := []
+		for n in info.find_children("*", "Control", true, false):
+			if (n is Label or n is Button) and (n as Control).is_visible_in_tree() and (n as Control).size.x > 4.0:
+				things.append(n)
+		if things.size():
+			var c := things[rng.randi() % things.size()] as Control
+			var r: Rect2 = to_card * c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
+			return r.get_center() + Vector2(rng.randf_range(-0.45, 0.45) * r.size.x, rng.randf_range(-16.0, 2.0))
+	# (the brass: the ribbon over the panel, or a side of the card's frame by it)
+	if rng.randf() < 0.5: return Vector2(rng.randf_range(0.15, 0.85) * card.size.x, ig.position.y - 4.0)
+	var sd := 6.0 if rng.randf() < 0.5 else card.size.x - 6.0
+	return Vector2(sd, rng.randf_range(ig.position.y - 120.0, ig.end.y - 20.0))
+
+## one of the swarm's fireflies round the back of the skull, hidden by it whole, comes out over the card
+func _leave_fire() -> bool:
+	var cam := view.studio.cam
+	var deep := func(w: Vector3) -> float: return -(cam.global_transform.affine_inverse() * w).z
+	var mid: float = deep.call(find.global_position)
+	var cands := swarm.flies.filter(func(e: Dictionary) -> bool:
+		var n := e.fly as SpecButterfly.Fly
+		if not is_instance_valid(n) or not n.visible or not n.looked: return false
+		for o: Dictionary in _out:
+			if o.src == n: return false
+		return float(deep.call(n.global_position)) > mid and _cover(_proj(n.global_position), _twin_span(n) * 0.85).x >= 0.6)
+	if cands.is_empty(): return false
+	var e: Dictionary = cands[rng.randi() % cands.size()]
+	var src := e.fly as SpecButterfly.Fly
+	var at := _hover_pt()
+	var land := _w(at)
+	var fb := SpecButterfly.put_model(_hold, Rng32.new(rng.randi() % 99999), "firefly", "glow", 14.0, true, land, Vector3.UP,
+			[[land, Vector3.UP]], false)
+	for mm in fb.model.find_children("*", "MeshInstance3D", true, false):
+		(mm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gl := SpecSkullFx.firefly_glow(fb, FF_COL, rng.randf() * 20.0)
+	fb.visible = false
+	_out.append({fb = fb, src = src, spot = at, from = _proj(src.global_position), stage = 0, t = 0.0, fade = 0.0,
+		ff = e, lamp = gl.lamp, halo = gl.halo, life = rng.randf_range(8.0, 14.0), hop = 99.0, b = 0.0})
+	return true
+
+## where its lantern (its tail) is on the card now
+func _lamp_cp(fb: SpecButterfly.Fly) -> Vector2:
+	var tail := fb.model.find_child("firefly-fly_1", true, false) as MeshInstance3D
+	var w := tail.global_transform * tail.get_aabb().get_center() if tail else fb.global_position
+	return _cp(w)
+
+## a tap on the stone: the swarm startled — on the skull and out on the card they all flash at once and scatter
+func _startle() -> void:
+	_scare = _t
+	swarm.jolt(1.0)
+	Sfx.buzz(25)
+	for o: Dictionary in _out:
+		if int(o.stage) != 1: continue
+		var fb: SpecButterfly.Fly = o.fb
+		var away := (fb.pos - _w(o.spot))
+		var dir := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.2, 1.0), 0.0).normalized()
+		fb.vel += dir * fb.size * 14.0 + away * 0.0
+		o.hop = float(o.t) + rng.randf_range(0.6, 1.2)
+
+func _night_layers() -> void:
+	_bbc = BackBufferCopy.new()
+	_bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(_bbc)
+	_shadow = ColorRect.new()
+	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/card_ff_shadow.gdshader")
+	_shadow.material = sm
+	add_child(_shadow)
+	_night = ColorRect.new()
+	_night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nm := ShaderMaterial.new()
+	nm.shader = preload("res://shaders/card_ff_night.gdshader")
+	_night.material = nm
+	add_child(_night)
+	_glow = ColorRect.new()
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gm := ShaderMaterial.new()
+	gm.shader = preload("res://shaders/card_ff_light.gdshader")
+	_glow.material = gm
+	add_child(_glow)
+	view.tapped.connect(_startle)
+
+## each frame: the card fireflies' blink (the swarm's own, or its beat sweeping across the card; all at once when
+## startled), and the night with its lights — theirs and the brightest of the skull's own
+func _drive_fire() -> void:
+	var scared := 0.0 if _t - _scare < 0.0 else SpecSkullFx.Swarm._flash(_t - _scare)
+	var lights := []
+	for o: Dictionary in _out:
+		var fb: SpecButterfly.Fly = o.fb
+		if not is_instance_valid(fb): continue
+		var cp := _lamp_cp(fb)
+		var b := maxf(swarm.level(o.ff, clampf(cp.x / maxf(1.0, card.size.x), 0.0, 1.0)), scared)
+		o.b = b
+		var acr := clampf(cp.x / maxf(1.0, card.size.x), 0.0, 1.0)
+		fb.vel.y += swarm.j_push(o.ff, acr) * fb.size * get_process_delta_time()
+		(o.lamp as StandardMaterial3D).emission_energy_multiplier = 0.25 + b * 7.0
+		(o.halo as ShaderMaterial).set_shader_parameter("power", 0.05 + b * 2.2)
+		if fb.visible and not bool(o.get("behind", false)) and int(o.stage) >= 1 and int(o.stage) <= 3:
+			lights.append(Vector4(cp.x, cp.y, FF_REACH, 0.35 + b * 1.2))
+	# (the skull's own: the brightest few, their light on the card round the stone)
+	var own := []
+	for e: Dictionary in swarm.flies:
+		var n := e.fly as SpecButterfly.Fly
+		if not is_instance_valid(n) or not n.visible: continue
+		var lv := swarm.level(e, clampf((n.pos.x - swarm.x0) / swarm.xs, 0.0, 1.0))
+		own.append([maxf(lv, scared), _proj(n.global_position)])
+	own.sort_custom(func(a: Array, z: Array) -> bool: return float(a[0]) > float(z[0]))
+	for i in mini(4, own.size()):
+		if lights.size() >= 8: break
+		var q: Vector2 = own[i][1]
+		lights.append(Vector4(q.x, q.y, -FF_REACH * 0.8, 0.08 + float(own[i][0]) * 0.6))
+	var la: Array[Vector4] = []
+	for l: Vector4 in lights: la.append(l)
+	while la.size() < 8: la.append(Vector4.ZERO)
+	var shown := view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE)
+	for r: ColorRect in [_night, _glow]:
+		r.position = -position
+		r.size = card.size
+		r.visible = shown
+		var m := r.material as ShaderMaterial
+		m.set_shader_parameter("card", card.size)
+		m.set_shader_parameter("lights", la)
+		m.set_shader_parameter("nl", lights.size())
+		m.set_shader_parameter("ff_col", FF_COL)
+	var to_card := card.get_global_transform().affine_inverse()
+	var vr: Rect2 = to_card * view.get_global_transform() * Rect2(Vector2.ZERO, view.size)
+	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, vr.size.y))
+	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
+	_shadow.position = ig.position - position
+	_shadow.size = ig.size
+	_shadow.visible = shown and lights.size() > 0
+	_bbc.visible = _shadow.visible
+	var sm := _shadow.material as ShaderMaterial
+	sm.set_shader_parameter("org", ig.position)
+	sm.set_shader_parameter("area", ig.size)
+	sm.set_shader_parameter("lights", la)
+	sm.set_shader_parameter("nl", lights.size())

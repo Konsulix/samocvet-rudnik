@@ -55,7 +55,7 @@ const MODELS := {
 		tip = "r_frnt_wings08", base = "chest_jnt"},
 	# not a butterfly: the fireflies of a skull's swarm (SpecSkullFx._swarm). Its one clip is its flight, the wings a
 	# blur: looped as it is (loop: at this speed); it stands 1.6 above its own origin; a flat helper plane hidden
-	firefly = {file = "res://assets/specimen/firefly/firefly.glb", span = 2.2, yaw = PI / 2, pitch = 0.1, clips = {fly = "Take 01"},
+	firefly = {file = "res://assets/specimen/firefly/firefly.glb", span = 2.2, yaw = PI / 2, pitch = 0.55, clips = {fly = "Take 01"},
 		loop = 1.0, centre = Vector3(0.04, 1.64, 0.02), hide = ["1catalogue_Mesh"]},
 }
 
@@ -191,7 +191,9 @@ const STYLE := {
 	hover = {hz = 23.0, up = 0.85, dn = -0.35, speed = 3.6, glide = 0.0, jerk = 0.1, fly = [7.0, 12.0], sit = [4.0, 8.0], sun = 0.0, rest = -0.08, dart = 1.0},
 	drift = {hz = 2.0, up = 1.35, dn = -0.5, speed = 0.9, glide = 0.15, jerk = 0.1, fly = [6.0, 10.0], sit = [4.0, 8.0], sun = 0.0, rest = 0.2},
 	# a firefly: a slow drift on blurred wings, level (grav: its own, hardly a bounce), wandering, never still for long
-	glow = {hz = 18.0, up = 0.85, dn = -0.35, speed = 1.5, glide = 0.0, jerk = 0.6, fly = [9.0, 9.0], sit = [1.0, 1.0], sun = 0.0, rest = 0.0, grav = 90.0},
+	# (9.12: as a firefly flies — a slow, clumsy beetle, not a hawk-moth: no darting, no stopping dead; it hangs tilted,
+	# its lantern low; and as it flashes it dips and climbs, drawing a J — SpecSkullFx.Swarm.j_push)
+	glow = {hz = 18.0, up = 0.85, dn = -0.35, speed = 0.95, glide = 0.0, jerk = 0.45, fly = [9.0, 9.0], sit = [1.0, 1.0], sun = 0.0, rest = 0.0, grav = 90.0},
 	weave = {hz = 6.0, up = 1.45, dn = -0.45, speed = 1.2, glide = 0.05, jerk = 0.7, fly = [3.0, 6.0], sit = [2.0, 4.5], sun = 0.3, rest = 1.5},
 }
 
