@@ -58,7 +58,8 @@ var _scorch: ColorRect         # and what the gaze burnt there (card_yaga_scorch
 var _gaze_r: ColorRect         # the gaze itself (card_yaga_gaze)
 var _fire_r: ColorRect         # the fire it lights on the panel (card_yaga_fire)
 var _fires: Array[Vector4] = []   # this frame: the fires' feet (card), how wide, how strong
-var _fires2: Array[Vector2] = []  # and each one's own: how tall, how fast its tongues
+var _fires2: Array[Vector4] = []  # and each one's own: how tall, how fast its tongues, its own pattern
+var _trail_id := 0
 var _foci: Array = []          # fires not on a word: {kind ("fuse": burning along a line; "torch": one tall tongue), pts, cum, front, speed, t, hold, hk, tk, w, at, done}
 var _used := {}                # what has caught already this gaze (a line under a word, a button, the rim)
 var _trail: Array = []         # the track the gaze's point burnt: {p (panel), s, hot}
@@ -867,11 +868,11 @@ func _process(dt: float) -> void:
 	sm.set_shader_parameter("fire_k", minf(1.0, fire_best / 60.0))
 	var fm := _fire_r.material as ShaderMaterial
 	var fs: Array[Vector4] = _fires.duplicate()
-	var fs2: Array[Vector2] = _fires2.duplicate()
+	var fs2: Array[Vector4] = _fires2.duplicate()
 	var fn := fs.size()
 	while fs.size() < 24:
 		fs.append(Vector4.ZERO)
-		fs2.append(Vector2.ONE)
+		fs2.append(Vector4(1.0, 1.0, 0.0, 0.0))
 	fm.set_shader_parameter("src2", fs2)
 	fm.set_shader_parameter("card", size)
 	fm.set_shader_parameter("src", fs)
@@ -956,11 +957,13 @@ func _draw_fx() -> void:
 		var a := 1.0 - u
 		_fx.draw_circle(s.p, 2.4 * a + 0.5, Color(col, 0.45 * a))
 		_fx.draw_circle(s.p, 1.0, Color(1.0, 0.95, 0.75, 0.9 * a))
+	# (a fleck of ash still smouldering at its edge: a speck, the fire's colour, out in a moment — round orange dots
+	# read as beads, not ash)
 	for q: Dictionary in _ash:
-		if q.hot:
+		if q.hot and q.to == null:
 			var u := float(q.age) / float(q.life)
-			var g := (1.0 - u) * (1.0 - u) if q.to == null else u
-			_fx.draw_circle(q.p, float(q.sz) * 0.7, Color(1.0, 0.45, 0.1, 0.75 * g))
+			var g := 1.0 - smoothstep(0.05, 0.35, u)
+			if g > 0.01: _fx.draw_circle(q.p, 0.7, Color(col, 0.8 * g))
 
 func _draw_smoke() -> void:
 	for q: Dictionary in _puffs:
@@ -979,8 +982,12 @@ func _draw_smoke() -> void:
 			_smoke.draw_line(tail, pp, Color(0.1, 0.09, 0.08, a2 * 0.5), sz * 0.8, true)
 			_smoke.draw_circle(pp, sz * 0.6, Color(0.08, 0.07, 0.06, a2))
 			continue
-		var a := 0.9 * (1.0 - u)
-		_smoke.draw_rect(Rect2((q.p as Vector2) - Vector2(sz, sz * 0.7) * 0.5, Vector2(sz, sz * 0.7)), Color(0.16, 0.15, 0.14, a * 0.7))
+		# (falling: a dark flake, turning as it drifts — a thin sliver, now edge on, now flat)
+		var a := 0.8 * (1.0 - u)
+		var ang := float(q.age) * 5.0 + float(q.sz) * 3.0
+		var dv := Vector2.from_angle(ang) * sz * 0.9
+		var wid := sz * (0.35 + 0.4 * absf(sin(ang * 1.3)))
+		_smoke.draw_line((q.p as Vector2) - dv, (q.p as Vector2) + dv, Color(0.1, 0.09, 0.085, a), wid, true)
 
 ## the gaze to its shader: from the two sockets to where it falls
 func _drive_gaze_fx(_dt: float, el: Vector2, col: Vector3) -> void:
@@ -1008,7 +1015,8 @@ func _drive_scorch(dt: float) -> void:
 	if live:
 		_trail_idle = 0.0
 		if _trail.is_empty() or (_trail[_trail.size() - 1].p as Vector2).distance_to(_gaze_at) > 2.5:
-			_trail.append({p = _gaze_at, s = 0.0, hot = 1.0})
+			_trail_id += 1
+			_trail.append({p = _gaze_at, s = 0.0, hot = 1.0, id = _trail_id})
 			if _trail.size() > 96: _trail.pop_front()
 	elif _foci.is_empty():
 		_trail_idle += dt
@@ -1085,8 +1093,11 @@ func _gather_fires() -> void:
 			3: k = 0.8 * sin(PI * clampf(t / T_MEND, 0.0, 1.0))
 		if k < 0.03: continue
 		# (it gusts, and now and then flares up)
-		w.burst = float(w.burst) * exp(-get_process_delta_time() * 2.5)
-		if rng.randf() < get_process_delta_time() * 0.6 * k: w.burst = 0.6 + rng.randf() * 0.5
+		# (a flare swells and sinks: switched on at once, it made the flame leap)
+		var bdt := get_process_delta_time()
+		w.burst_to = float(w.get("burst_to", 0.0)) * exp(-bdt * 2.0)
+		if rng.randf() < bdt * 0.6 * k: w.burst_to = 0.5 + rng.randf() * 0.4
+		w.burst = lerpf(float(w.burst), float(w.burst_to), minf(1.0, bdt * 3.5))
 		k *= 0.8 + 0.3 * sin(_t * 3.1 + float(w.gust)) * sin(_t * 1.7 + float(w.gust) * 2.0) + float(w.burst)
 		# sparks going up off it
 		var cw: float = r.size.x
@@ -1097,17 +1108,20 @@ func _gather_fires() -> void:
 				_sparks.append({p = fp, v = Vector2(rng.randf_range(-25.0, 25.0), -rng.randf_range(70.0, 170.0)), age = 0.0, life = rng.randf_range(0.6, 1.4)})
 		var foot := _to_card(Vector2(r.get_center().x, r.end.y + 2.0))
 		_fires.append(Vector4(foot.x, foot.y, r.size.x + 10.0, k))
-		_fires2.append(Vector2(float(w.hk), float(w.tk)))
+		_fires2.append(Vector4(float(w.hk), float(w.tk), float(w.gust), 0.0))
 		if _fires.size() >= 8: break
 	_foci_fires()
 	var n := 0
-	for i in range(_trail.size() - 1, -1, -3):
+	# (every third point of the gaze's own track by its own number — every third from the end changed which points
+	# burnt each time one was added)
+	for i in range(_trail.size() - 1, -1, -1):
 		var q: Dictionary = _trail[i]
+		if q.has("r") or int(q.get("id", 0)) % 3 != 0: continue
 		var hot: float = q.hot
 		if hot < 0.15: continue
 		var c := _to_card(q.p)
 		_fires.append(Vector4(c.x, c.y + 2.0, 14.0, hot * 0.6))
-		_fires2.append(Vector2(0.7, 1.2))
+		_fires2.append(Vector4(0.7, 1.2, float(q.get("id", 0)) * 0.37, 0.0))
 		n += 1
 		if n >= 4 or _fires.size() >= 24: break
 
@@ -1201,13 +1215,13 @@ func _fuse(pts: PackedVector2Array, hk: float) -> void:
 	var cum := PackedFloat32Array([0.0])
 	for i in range(1, pts.size()): cum.append(cum[i - 1] + pts[i].distance_to(pts[i - 1]))
 	_foci.append({kind = "fuse", pts = pts, cum = cum, front = 0.0, speed = rng.randf_range(FUSE_SPEED.x, FUSE_SPEED.y), t = 0.0,
-		hold = FUSE_HOLD * rng.randf_range(0.8, 1.4), hk = hk * rng.randf_range(0.8, 1.3), tk = rng.randf_range(0.9, 1.6), last = -5.0,
+		seed = rng.randf() * 50.0, hold = FUSE_HOLD * rng.randf_range(0.8, 1.4), hk = hk * rng.randf_range(0.8, 1.3), tk = rng.randf_range(0.9, 1.6), last = -5.0,
 		at = pts[0], done = false, spread = false})
 	Sfx.play("yaga_sizzle")
 
 ## one tall tongue at a point (a button's corner)
 func _torch(p: Vector2, hk: float) -> void:
-	_foci.append({kind = "torch", at = p, t = 0.0, hold = rng.randf_range(2.5, 4.5), hk = hk, tk = rng.randf_range(0.8, 1.3), w = rng.randf_range(14.0, 24.0), done = false})
+	_foci.append({kind = "torch", seed = rng.randf() * 50.0, at = p, t = 0.0, hold = rng.randf_range(2.5, 4.5), hk = hk, tk = rng.randf_range(0.8, 1.3), w = rng.randf_range(14.0, 24.0), done = false})
 	_trail.append({p = p, s = 0.85, hot = 1.0, r = 6.0})
 
 func _along(f: Dictionary, d: float) -> Vector2:
@@ -1259,7 +1273,7 @@ func _foci_fires() -> void:
 			k *= 0.85 + 0.25 * sin(_t * 4.3 + float(f.hk) * 9.0)
 			var c := _to_card(f.at)
 			_fires.append(Vector4(c.x, c.y + 2.0, float(f.w), k))
-			_fires2.append(Vector2(float(f.hk), float(f.tk)))
+			_fires2.append(Vector4(float(f.hk), float(f.tk), float(f.seed), 0.0))
 			if rng.randf() < dt * 8.0 * k:
 				_sparks.append({p = c, v = Vector2(rng.randf_range(-20.0, 20.0), -rng.randf_range(80.0, 180.0)), age = 0.0, life = rng.randf_range(0.6, 1.3)})
 			continue
@@ -1286,9 +1300,9 @@ func _foci_fires() -> void:
 			var e := a.lerp(b, reach / maxf(0.001, cum[i] - cum[i - 1]))
 			var c := _to_card((a + e) * 0.5)
 			_fires.append(Vector4(c.x, c.y + 1.0, a.distance_to(e), k * 0.85))
-			_fires2.append(Vector2(float(f.hk), float(f.tk)))
+			_fires2.append(Vector4(float(f.hk), float(f.tk), float(f.seed) + float(i) * 1.7, 0.0))
 		# its running front: a small bright tongue
 		if fr < total and _fires.size() < 23:
 			var hc := _to_card(_along(f, fr))
 			_fires.append(Vector4(hc.x, hc.y + 1.0, 9.0, 0.9))
-			_fires2.append(Vector2(1.1, 1.6))
+			_fires2.append(Vector4(1.1, 1.6, float(f.seed) + 5.0, 0.0))
