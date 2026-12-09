@@ -49,7 +49,7 @@ void fragment() {
 		// its halo (mode 1 of the same shader: a round soft glow round the flame)
 		vec2 hq = vec2(q.x - lean * 0.5, q.y + h * 0.36) / (H * 0.47);
 		float hd = length(hq);
-		fc += mix(vec3(1.0, 0.55, 0.2), vec3(0.75, 0.2, 0.85), cold) * pow(max(0.0, 1.0 - hd), 2.2) * (0.85 + 0.15 * sin(t * 3.0 + sd)) * 0.35;
+		fc += mix(vec3(1.0, 0.55, 0.2), vec3(0.5, 0.12, 0.7), cold) * pow(max(0.0, 1.0 - hd), 2.2) * (0.85 + 0.15 * sin(t * 3.0 + sd)) * 0.35;
 		c += fc * min(f.w, 1.4);
 	}
 	// (many together stay warm, not white)

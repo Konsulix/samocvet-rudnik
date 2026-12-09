@@ -67,7 +67,7 @@ var _crusts := []             # [MeshInstance3D, its card height]
 # Nothing tells the player; once a stone
 const SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36]
 const SONG_LUCK := 5.0
-const COLD := Color(0.85, 0.35, 0.95)   # (the witch's light: violet-pink — 9.12, cold blue was too plain)
+const COLD := Color(0.55, 0.22, 0.75)   # (the witch's light: violet-pink — 9.12, cold blue was too plain)
 var stone := {}
 var _skull_mats := []          # the skull's own candle: its flame's material, its halo's, its light
 var _seq := 0                  # how many of the song lit in order so far
@@ -918,6 +918,8 @@ func _process(dt: float) -> void:
 	_tint = move_toward(_tint, _tint_to, dt * 0.6)
 	var warm := Color(1.0, 0.62, 0.28).lerp(COLD, _tint)
 	for r: ColorRect in [_night, _glow, _shadow]: (r.material as ShaderMaterial).set_shader_parameter("ff_col", warm)
+	# (the witch's light dimmer: 9.12, pink light added over the white bone and the brass washed them out)
+	(_glow.material as ShaderMaterial).set_shader_parameter("gain", lerpf(0.3, 0.18, _tint))
 	(_flames.material as ShaderMaterial).set_shader_parameter("cold", _tint)
 	if _wax_mat: _wax_mat.set_shader_parameter("cold", _tint)
 	for c: Dictionary in _cs:
@@ -928,7 +930,8 @@ func _process(dt: float) -> void:
 		var sl = _skull_mats[2]
 		if fm0 is ShaderMaterial: (fm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.15).lerp(Vector3(COLD.r, COLD.g, COLD.b), _tint) * (1.0 + 0.6 * _hum_k))
 		if hm0 is ShaderMaterial: (hm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.2).lerp(Vector3(COLD.r, COLD.g, COLD.b), _tint) * (1.0 + 1.2 * _hum_k))
-		if sl is OmniLight3D: (sl as OmniLight3D).light_color = Color(1.0, 0.7, 0.35).lerp(COLD, _tint)
+		# (its light on the bone only a little violet: all pink, the skull went white-pink)
+		if sl is OmniLight3D: (sl as OmniLight3D).light_color = Color(1.0, 0.7, 0.35).lerp(Color(0.8, 0.5, 0.75), _tint)
 	# the skull's own candle: its light on the card round the stone
 	var sf := _skull_flame()
 	lights.append(Vector4(sf.x, sf.y, REACH * 1.3 * (1.0 + 0.4 * _hum_k), (0.9 + 0.1 * sin(_t * 11.0)) * (1.0 + 0.8 * _hum_k)))
