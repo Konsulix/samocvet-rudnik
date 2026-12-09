@@ -1,0 +1,61 @@
+// (9.12) The fire Yaga's gaze lights on the panel (CardYaga): over a burning word a wall of flame — tongues rising off
+// it, white-yellow at their root, orange, red, their tips torn into smoke; along the gaze's track, lower flames dying
+// down. Added over the card. src: xy — the fire's foot (its middle), z — how wide, w — how strong.
+shader_type canvas_item;
+render_mode blend_add;
+uniform vec2 card = vec2(360.0, 700.0);
+uniform vec4 src[12];
+uniform int ns = 0;
+uniform float now = 0.0;
+
+float yh(vec2 p) {
+	uvec2 q = uvec2(ivec2(floor(p)) + 65536);
+	uint n = q.x * 1597334677u ^ q.y * 3812015801u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	n ^= n >> 13u;
+	return float(n & 65535u) / 65535.0;
+}
+float yn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(yh(i), yh(i + vec2(1.0, 0.0)), f.x), mix(yh(i + vec2(0.0, 1.0)), yh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void fragment() {
+	vec2 p = UV * card;
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < 12; i++) {
+		if (i >= ns) break;
+		vec4 s = src[i];
+		if (s.w <= 0.001) continue;
+		vec2 q = p - s.xy;
+		float H = (14.0 + 44.0 * s.w) * (0.6 + 0.4 * min(1.0, s.z / 60.0));
+		float up = -q.y;
+		float hw = s.z * 0.5 + 6.0;
+		if (up < -6.0 || up > H * 1.5 || abs(q.x) > hw + 10.0) continue;
+		float u = clamp(up / H, 0.0, 1.5);
+		// (turbulence rising: the flame's sides and tongues)
+		float n1 = yn(vec2(q.x * 0.11 + float(i) * 7.0, q.y * 0.075 + now * 3.2));
+		float n2 = yn(vec2(q.x * 0.27 + float(i) * 3.0, q.y * 0.18 + now * 6.5));
+		float n = n1 * 0.65 + n2 * 0.35;
+		float x = (q.x + (n - 0.5) * 14.0 * u) / hw;
+		// tongues: the edge of the wall rises and falls along it
+		float tongue = 0.55 + 0.7 * yn(vec2(q.x * 0.09 + float(i) * 11.0, now * 2.2)) + 0.25 * sin(q.x * 0.4 + now * 5.0);
+		float top = smoothstep(tongue, tongue * 0.35, u * (0.8 + 0.5 * n));
+		float side = 1.0 - smoothstep(0.75, 1.05, abs(x));
+		float foot = smoothstep(-6.0, 2.0, up);
+		float heat = top * side * foot;
+		// (in streaks, rising: a solid wall read as an orange slab)
+		float streak = yn(vec2(q.x * 0.21 + float(i) * 5.0, q.y * 0.035 + now * 4.0));
+		float body = mix(smoothstep(0.2, 0.75, streak), 1.0, smoothstep(0.75, 0.25, u) * 0.35);
+		float t = heat * (1.0 - u * 0.55) * (0.45 + 0.8 * n) * body;
+		vec3 f = mix(vec3(0.5, 0.05, 0.01), vec3(1.0, 0.42, 0.06), smoothstep(0.08, 0.4, t));
+		f = mix(f, vec3(1.0, 0.88, 0.6), smoothstep(0.5, 0.95, t));
+		c += f * t * s.w * 1.8;
+		// its glow on the slate round its foot
+		float g = exp(-dot(q * vec2(1.0 / hw, 1.0 / 14.0), q * vec2(1.0 / hw, 1.0 / 14.0)) * 1.4);
+		c += vec3(1.0, 0.35, 0.06) * g * s.w * 0.22;
+	}
+	COLOR = vec4(c, 1.0);
+}

@@ -23,7 +23,7 @@ const FIRST := 6.0
 const EVERY := Vector2(15.0, 20.0)
 const DARK := 0.78
 const REACH := 0.55            # the lantern's reach: so much of the card's height
-const N_STAKES := 7
+const N_STAKES := 8              # the most there can be; each time 5..8 of them
 const S_SKULL := 34.0
 const VM := 60.0               # the fence's layer: this much past the card each side
 const T_IGNITE := 1.0
@@ -51,6 +51,8 @@ var _light: ColorRect
 var _under: Control            # over the panel's slate, under its words: the stakes' shadows
 var _scorch: ColorRect         # and what the gaze burnt there (card_yaga_scorch)
 var _gaze_r: ColorRect         # the gaze itself (card_yaga_gaze)
+var _fire_r: ColorRect         # the fire it lights on the panel (card_yaga_fire)
+var _fires: Array[Vector4] = []   # this frame: the fires' feet (card), how wide, how strong
 var _trail: Array = []         # the track the gaze's point burnt: {p (panel), s, hot}
 var _trail_idle := 0.0
 var _fx: Control
@@ -90,6 +92,7 @@ var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _stakes: Array = []
 var _bare := 3
+var _n := 7                    # the stakes this time
 var _bone_c := Vector3.ZERO
 var _bone_k := 1.0
 var _swept := false
@@ -159,6 +162,7 @@ func _ready() -> void:
 	_shadow = _rect(preload("res://shaders/card_yaga_shadow.gdshader"))
 	_dark = _rect(preload("res://shaders/card_yaga_dark.gdshader"))
 	_light = _rect(preload("res://shaders/card_yaga_light.gdshader"))
+	_fire_r = _rect(preload("res://shaders/card_yaga_fire.gdshader"))
 	_gaze_r = _rect(preload("res://shaders/card_yaga_gaze.gdshader"))
 	_fx = Control.new()
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -206,12 +210,17 @@ func _to_card(ip: Vector2) -> Vector2:
 func _to_info(cp: Vector2) -> Vector2:
 	return info.get_global_transform().affine_inverse() * (get_global_transform() * cp)
 
+## where an eye's fire comes from, in the host's space: low in the socket, where its flames start (from the socket's
+## rim the gaze seemed to come out of the flames' tips)
+static func _eye_base(ey: Dictionary) -> Vector3:
+	return (ey.deep as Vector3).lerp(ey.front, 0.45) + Vector3(0.0, -float(ey.r) * 0.35, 0.0)
+
 ## the lantern: where the eyes are on the card, the way the face looks there, how wide its light and how much of it
 func _lantern() -> void:
 	var mid := Vector3.ZERO
 	var dir := Vector3.ZERO
 	for ey: Dictionary in eyes:
-		mid += ey.front as Vector3
+		mid += _eye_base(ey)
 		dir += (ey.front as Vector3) - (ey.deep as Vector3)
 	mid /= eyes.size()
 	var wm := host.global_transform * mid
@@ -375,7 +384,7 @@ func _drive_words(dt: float) -> void:
 				m.set_shader_parameter("crumble", minf(u, 1.0))
 				# ash off the front as it runs down the word
 				var fy := cr.position.y + cr.size.y * u
-				for i in int(ceil(dt * (40.0 + cr.size.x * 1.2))):
+				for i in int(ceil(dt * (18.0 + cr.size.x * 0.5))):
 					var p := Vector2(cr.position.x + rng.randf() * cr.size.x, fy + rng.randf_range(-2.0, 2.0))
 					_ash.append({p = p, v = Vector2(rng.randf_range(-18.0, 18.0), rng.randf_range(-30.0, 10.0)), age = 0.0, life = rng.randf_range(1.0, 2.0), sz = rng.randf_range(1.2, 3.0), hot = rng.randf() < 0.45, to = null, fall = true})
 				if rng.randf() < dt * 8.0: _puff(Vector2(cr.position.x + rng.randf() * cr.size.x, fy), 1.0)
@@ -428,19 +437,44 @@ func _fence() -> void:
 	Sfx.buzz(60)
 	var band := _band_y()
 	var w := size.x
+	# (9.12: each time a fence of its own — how many stakes, where, how tall, how big a skull, how askew; and the
+	# order its eyes kindle in: from the left, from the right, or out from the middle)
+	_n = rng.randi_range(5, N_STAKES)
+	var span := rng.randf_range(0.74, 0.88)
+	var x0 := rng.randf_range(0.04, 0.96 - span)
+	var xs: Array[float] = []
+	for i in _n: xs.append(w * (x0 + span * (float(i) + rng.randf_range(-0.3, 0.3)) / float(_n - 1)))
+	xs.sort()
 	# (the bare stake: the one under the skull — this skull was taken from it)
-	_bare = clampi(int(round((_e.x / w - 0.1) / 0.8 * (N_STAKES - 1))), 0, N_STAKES - 1)
+	_bare = 0
+	for i in _n:
+		if absf(xs[i] - _e.x) < absf(xs[_bare] - _e.x): _bare = i
+	var order := rng.randi() % 3
+	var ranks: Array = []
+	for i in _n:
+		if i == _bare: continue
+		ranks.append(i)
+	match order:
+		1: ranks.reverse()
+		2: ranks.sort_custom(func(a: int, b: int) -> bool: return absf(xs[a] - _e.x) < absf(xs[b] - _e.x))
 	for i in N_STAKES:
 		var st: Dictionary = _stakes[i]
-		st.base = Vector2(w * (0.1 + 0.8 * i / float(N_STAKES - 1)) + rng.randf_range(-6.0, 6.0), band)
-		st.h = rng.randf_range(34.0, 58.0) + (10.0 if i == _bare else 0.0)
-		st.s = S_SKULL * rng.randf_range(0.88, 1.12)
-		st.tilt = rng.randf_range(-0.09, 0.09)
-		st.yaw = 0.0
+		st.on = i < _n
+		if not st.on:
+			st.ru = 0.0
+			continue
+		st.base = Vector2(clampf(xs[i], 14.0, w - 14.0), band)
+		var big := rng.randf()
+		st.s = lerpf(26.0, 46.0, big * big)
+		st.h = rng.randf_range(24.0, 70.0) + (10.0 if i == _bare else 0.0)
+		st.tilt = rng.randf_range(-0.2, 0.2)
+		# (at first each looks its own way: they turn to the skull as their eyes kindle)
+		st.yaw0 = rng.randf_range(-0.6, 0.6)
+		st.yaw = float(st.yaw0)
 		st.pitch = 0.0
 		st.lit = false
 		st.bare = i == _bare
-		st.rank = i if i < _bare else i - 1
+		st.rank = ranks.find(i)
 
 ## the brass band over the panel, on the card
 func _band_y() -> float:
@@ -539,22 +573,23 @@ func _fence_layer() -> void:
 		stake.mesh = cyl
 		stake.material_override = wm
 		_vp.add_child(stake)
-		_stakes.append({base = Vector2.ZERO, h = 40.0, s = S_SKULL, pivot = pivot, stake = stake, lamp = lamp, flames = fl, rank = i, tilt = 0.0, yaw = 0.0, pitch = 0.0, lit = false, bare = false, ru = 0.0, lu = 0.0})
+		_stakes.append({on = false, yaw0 = 0.0, base = Vector2.ZERO, h = 40.0, s = S_SKULL, pivot = pivot, stake = stake, lamp = lamp, flames = fl, rank = i, tilt = 0.0, yaw = 0.0, pitch = 0.0, lit = false, bare = false, ru = 0.0, lu = 0.0})
 
-func _t_pour() -> float: return T_IGNITE + T_STEP * float(N_STAKES - 1) + 0.25
+func _t_pour() -> float: return T_IGNITE + T_STEP * float(_n - 2) + 0.25
 func _t_out() -> float: return _t_pour() + 3.0
 func _t_end() -> float: return _t_out() + 1.1
 
 func _rise_of(i: int) -> float:
+	if not _stakes[i].get("on", true): return 0.0
 	var r0 := float(i) * 0.07
 	if _f_t < _t_out() + 0.3:
 		var u := clampf((_f_t - r0) / 0.7, 0.0, 1.0)
 		return 1.0 + 2.4 * pow(u - 1.0, 3.0) + 1.4 * pow(u - 1.0, 2.0) if u > 0.0 else 0.0
-	var v := 1.0 - clampf((_f_t - _t_out() - 0.3 - float(N_STAKES - 1 - i) * 0.05) / 0.5, 0.0, 1.0)
+	var v := 1.0 - clampf((_f_t - _t_out() - 0.3 - float(_n - 1 - i) * 0.05) / 0.5, 0.0, 1.0)
 	return v * v
 
 func _lit_of(st: Dictionary) -> float:
-	if st.bare: return 0.0
+	if st.bare or not st.get("on", true): return 0.0
 	var on := T_IGNITE + T_STEP * float(st.rank)
 	var off := _t_out() - 0.3 + float(st.rank) * 0.03
 	return smoothstep(on, on + 0.15, _f_t) * (1.0 - smoothstep(off, off + 0.2, _f_t))
@@ -563,7 +598,7 @@ func _stake_eyes(st: Dictionary) -> Array:
 	var out := []
 	var pv: Node3D = st.pivot
 	for ey: Dictionary in eyes:
-		var w := pv.transform * ((ey.front as Vector3) - _bone_c)
+		var w := pv.transform * (_eye_base(ey) - _bone_c)
 		out.append(Vector2(w.x, -w.y) - Vector2(VM, VM))
 	return out
 
@@ -597,7 +632,7 @@ func _drive_fence(dt: float) -> void:
 		var top := base + Vector2(0, -float(st.h) * ru)
 		var at := top + Vector2(0, -s * 0.38)
 		var d := _e - at
-		var to_yaw := clampf(d.x / 200.0, -0.8, 0.8) * lu
+		var to_yaw := lerpf(float(st.get("yaw0", 0.0)), clampf(d.x / 200.0, -0.8, 0.8), lu)
 		var to_pitch := clampf(d.y / 300.0, -0.6, 0.6) * lu
 		st.yaw = lerpf(float(st.yaw), to_yaw, minf(1.0, dt * 4.0))
 		st.pitch = lerpf(float(st.pitch), to_pitch, minf(1.0, dt * 4.0))
@@ -608,12 +643,12 @@ func _drive_fence(dt: float) -> void:
 		pv.transform = Transform3D(bas, Vector3(lp.x, -lp.y, 0.0))
 		var jolt := (1.0 - smoothstep(0.0, 0.25, _f_t - T_IGNITE - T_STEP * float(st.rank))) * lu
 		pv.position += Vector3(sin(_t * 60.0 + float(i)) * 1.0 * jolt, 0, 0)
-		pv.visible = ru > 0.03 and not st.bare
+		pv.visible = ru > 0.03 and not st.bare and st.get("on", true)
 		var sk: MeshInstance3D = st.stake
 		var ln := maxf(0.5, float(st.h) * ru + (0.0 if st.bare else s * 0.12))
 		var bp := base + Vector2(VM, VM)
 		sk.transform = Transform3D(Basis(Vector3.BACK, float(st.tilt) * 0.6) * Basis.IDENTITY.scaled(Vector3(2.4 + s * 0.03, ln, 2.4 + s * 0.03)), Vector3(bp.x, -bp.y + ln * 0.5, -60.0))
-		sk.visible = ru > 0.03
+		sk.visible = ru > 0.03 and st.get("on", true)
 		var lamp: OmniLight3D = st.lamp
 		var eye := pv.transform * (((eyes[0].front as Vector3) + (eyes[eyes.size() - 1].front as Vector3)) * 0.5 - _bone_c)
 		lamp.position = eye + Vector3(0, 0, s * 0.6)
@@ -633,12 +668,12 @@ func _drive_fence(dt: float) -> void:
 		# the stake rising out of the band: a breath of dust at its foot
 		if ru > 0.02 and ru < 0.9 and rng.randf() < dt * 14.0:
 			_puff(base + Vector2(rng.randf_range(-5.0, 5.0), -2.0), 0.6)
-	_sun.light_energy = 0.3 + 0.5 * lit_n / float(N_STAKES - 1)
+	_sun.light_energy = 0.3 + 0.5 * lit_n / float(_n - 1)
 	_sun.light_color = Color(1.0, 0.85, 0.65)
 	var tp := _t_pour()
 	if _f_t >= tp and _f_t - dt < tp:
 		for st: Dictionary in _stakes:
-			if st.bare: continue
+			if st.bare or not st.get("on", true): continue
 			for q: Vector2 in _stake_eyes(st):
 				_beams.append({a = q, b = _e, age = 0.0, life = 0.8, w = 5.0, grow = true})
 	if _f_t >= tp + 0.4 and _f_t - dt < tp + 0.4:
@@ -680,7 +715,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	position = Vector2.ZERO
 	size = card.size
-	for r: Control in [_dark, _light, _gaze_r, _fx, _smoke]:
+	for r: Control in [_dark, _light, _fire_r, _gaze_r, _fx, _smoke]:
 		r.position = Vector2.ZERO
 		r.size = size
 	_under.position = Vector2.ZERO
@@ -738,15 +773,23 @@ func _process(dt: float) -> void:
 				var nw := _next_word()
 				if nw: _ignite(nw)
 	_drive_words(dt)
+	_gather_fires()
 	# the light, the night, the shadows
 	var spots: Array[Vector4] = []
+	var fire_all := 0.0
+	var fire_at := Vector2.ZERO
+	var fire_best := 0.0
+	for f: Vector4 in _fires:
+		if f.w <= 0.02: continue
+		fire_all += f.w * clampf(f.z / 60.0, 0.3, 1.0)
+		# (the fire lights the panel round it: the night gives way there, and nowhere else)
+		if spots.size() < 6: spots.append(Vector4(f.x, f.y - 12.0, f.z * 0.6 + 46.0, 1.3 * f.w))
+		if f.w * f.z > fire_best:
+			fire_best = f.w * f.z
+			fire_at = Vector2(f.x, f.y - 10.0)
 	if _gaze_t >= 0.0:
 		var gc := _to_card(_gaze_at)
 		spots.append(Vector4(gc.x, gc.y, 22.0, 0.9 * _gaze_w * smoothstep(0.0, 0.4, _gaze_t)))
-	for w: Dictionary in _words_st.values():
-		if int(w.st) < 2:
-			var c := _to_card((w.rect as Rect2).get_center())
-			spots.append(Vector4(c.x, c.y, (w.rect as Rect2).size.x * 0.6 + 8.0, 0.45))
 	while spots.size() > 8: spots.pop_back()
 	var n := spots.size()
 	while spots.size() < 8: spots.append(Vector4.ZERO)
@@ -774,7 +817,19 @@ func _process(dt: float) -> void:
 	sm.set_shader_parameter("org", ir.position)
 	sm.set_shader_parameter("area", ir.size)
 	sm.set_shader_parameter("len", (130.0 + 60.0 * fl) * (1.0 + 0.8 * _flare))
-	(_dark.material as ShaderMaterial).set_shader_parameter("dark", DARK * (1.0 - 0.3 * minf(1.0, _flare)))
+	# (and while it burns, the rest of the card goes darker still: fire and shadow)
+	(_dark.material as ShaderMaterial).set_shader_parameter("dark", minf(0.93, DARK * (1.0 - 0.3 * minf(1.0, _flare)) + 0.14 * minf(1.0, fire_all)))
+	sm.set_shader_parameter("fire_at", fire_at)
+	sm.set_shader_parameter("fire_k", minf(1.0, fire_best / 60.0))
+	var fm := _fire_r.material as ShaderMaterial
+	var fs: Array[Vector4] = _fires.duplicate()
+	var fn := fs.size()
+	while fs.size() < 12: fs.append(Vector4.ZERO)
+	fm.set_shader_parameter("card", size)
+	fm.set_shader_parameter("src", fs)
+	fm.set_shader_parameter("ns", fn)
+	fm.set_shader_parameter("now", _t)
+	_fire_r.visible = fn > 0
 	_drive_gaze_fx(dt, el, col)
 	_drive_scorch(dt)
 	# beams, sparks, ash, smoke
@@ -865,7 +920,7 @@ func _draw_smoke() -> void:
 		var u := float(q.age) / float(q.life)
 		var sz: float = q.sz
 		var a := 0.9 * (1.0 - u) if q.to == null else 0.9 * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.85, 1.0, u))
-		_smoke.draw_rect(Rect2((q.p as Vector2) - Vector2(sz, sz * 0.7) * 0.5, Vector2(sz, sz * 0.7)), Color(0.13, 0.12, 0.11, a))
+		_smoke.draw_rect(Rect2((q.p as Vector2) - Vector2(sz, sz * 0.7) * 0.5, Vector2(sz, sz * 0.7)), Color(0.16, 0.15, 0.14, a * 0.7))
 
 ## the gaze to its shader: from the two sockets to where it falls
 func _drive_gaze_fx(_dt: float, el: Vector2, col: Vector3) -> void:
@@ -875,7 +930,7 @@ func _drive_gaze_fx(_dt: float, el: Vector2, col: Vector3) -> void:
 	if not on: return
 	var d := (_aim.orthogonal() if _aim.length() > 0.1 else Vector2.RIGHT) * 5.0
 	var ep: Array = []
-	for ey: Dictionary in eyes: ep.append(_proj(host.global_transform * (ey.front as Vector3)) + _jit)
+	for ey: Dictionary in eyes: ep.append(_proj(host.global_transform * _eye_base(ey)) + _jit)
 	if ep.size() < 2: ep = [el - d, el + d]
 	m.set_shader_parameter("card", size)
 	m.set_shader_parameter("e1", ep[0])
@@ -949,3 +1004,29 @@ func _drive_scorch(dt: float) -> void:
 	m.set_shader_parameter("nt", nt)
 	m.set_shader_parameter("now", _t)
 	_scorch.visible = nr > 0 or nt > 0
+
+## the fires this frame: over every burning word a wall of flame (rising as it heats, full as it crumbles, dying
+## down after), and lower flames along the hot part of the gaze's track
+func _gather_fires() -> void:
+	_fires.clear()
+	for w: Dictionary in _words_st.values():
+		var r: Rect2 = w.rect
+		var t: float = w.t
+		var k := 0.0
+		match int(w.st):
+			0: k = 0.35 + 0.55 * clampf(t / T_HEAT, 0.0, 1.0)
+			1: k = 1.0
+			2: k = exp(-t * 0.75)
+		if k < 0.03: continue
+		var foot := _to_card(Vector2(r.get_center().x, r.end.y + 2.0))
+		_fires.append(Vector4(foot.x, foot.y, r.size.x + 10.0, k))
+		if _fires.size() >= 7: break
+	var n := 0
+	for i in range(_trail.size() - 1, -1, -3):
+		var q: Dictionary = _trail[i]
+		var hot: float = q.hot
+		if hot < 0.15: continue
+		var c := _to_card(q.p)
+		_fires.append(Vector4(c.x, c.y + 2.0, 14.0, hot * 0.6))
+		n += 1
+		if n >= 5 or _fires.size() >= 12: break
