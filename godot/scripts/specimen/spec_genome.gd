@@ -269,12 +269,13 @@ static func of(o: Dictionary) -> Dictionary:
 	lustre = o.get("lustre", lustre)
 	# a legendary find always carries one living effect, one that suits its body
 	var fx := ""
-	var fpool := ["fluor", "levitate", "jellyfish"]
+	# (9.12: and a swarm of fireflies — like the butterflies, not the skulls' alone: SpecSkullFx._swarm round any find)
+	var fpool := ["fluor", "levitate", "jellyfish", "fireflies"]
 	if not (form in ["floater", "radial", "geode", "botryoid", "vein", "nugget", "sawn", "staircase", "slice"]): fpool.append("lava")
 	# (2.12) dragon fire is the ammonite's alone — its ammolite the dragon's scales (CardDragon). It showed as three
 	# different things on three bodies: flames inside amber (weak — amber and the flower in quartz have none now) and
 	# opal flowing in petrified wood, which is the opal fire — and is called so, with the opal's card (CardOpal)
-	if habit == "fossil": fpool = ["jellyfish"]
+	if habit == "fossil": fpool = ["jellyfish", "fireflies"]
 	if sid == "ammonite": fpool = ["dragonfire", "jellyfish"]
 	if sid == "petrified_wood" and not (String(fossil.get("show", "")) == "driftwood" and String(fossil.get("core", "")) != "opal"):
 		fpool = ["opal", "jellyfish"]
@@ -290,7 +291,7 @@ static func of(o: Dictionary) -> Dictionary:
 		if fossil.get("show", "") in ["matrix", "mass", "prepared"]: fpool.append_array(["hunter", "hunter"])
 	if sid == "pearl": fpool = ["moon", "jellyfish"]
 	# obsidian is its own glass, opaque: only what lives outside it, or lights its skin
-	if habit == "obsidian": fpool = ["jellyfish", "fluor"]
+	if habit == "obsidian": fpool = ["jellyfish", "fluor", "fireflies"]
 	# Proval's own, from the polar night: the northern lights over the find, frost growing over it
 	if sid in ["siderite", "barite", "galena", "sphalerite", "chalcedony", "rhodochrosite"]:
 		fpool.append_array(["borealis", "borealis", "frost", "frost"])

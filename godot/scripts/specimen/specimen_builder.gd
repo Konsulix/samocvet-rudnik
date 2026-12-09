@@ -1793,6 +1793,21 @@ func _specimen(o: Dictionary) -> Node3D:
 			SpecLegend.lightning(main, rng)
 			if main and main.material_override != mat and mat in dt_mats: dt_mats.append(main.material_override)
 		"lava": SpecLegend.lava(root, st.rock if st.rock else main)
+		"fireflies":
+			# (9.12) a swarm of fireflies round any find, as round a skull: they hover over its upper parts — all of
+			# what is built so far, the rock and the crystals, in the find's space
+			var fg := Geo.new()
+			var fn := PackedVector3Array()
+			for n in root.find_children("*", "MeshInstance3D", true, false):
+				if not n.has_meta("geo"): continue
+				var g: Geo = n.get_meta("geo")
+				var x := SpecUtil.rel_xform(n as Node3D, root)
+				var gn := g.normals()
+				var step := maxi(1, g.v.size() / 400)
+				for i in range(0, g.v.size(), step):
+					fg.v.append(x * g.v[i])
+					fn.append((x.basis * gn[i]).normalized() if i < gn.size() else Vector3.UP)
+			if fg.v.size() > 3: SpecSkullFx._swarm(root, Rng32.new(seed_v + 911), fg, fn)
 		"starry": root.set_meta("starry", true)   # (a meteor shower behind it on its card: SpecStudio.set_meteors)
 		"fluor":
 			# nuggets, veins, kidneys, geodes and metal crystals build their own materials: light up every mineral,
