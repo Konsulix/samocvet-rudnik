@@ -70,6 +70,7 @@ var _next := FIRST
 var _every := Vector2.ZERO
 var _burn_every := 0.0
 var _burn_in := 0.0
+var _burn_n := -1              # (a test key: so many presses, then no more)
 var _flare := 0.0
 var _jit := Vector2.ZERO       # the fire's trembling: where the light is, a little off
 var _jit_to := Vector2.ZERO
@@ -153,6 +154,7 @@ func _ready() -> void:
 			var ev := float(ar.get_slice("=", 1))
 			_every = Vector2(ev, ev)
 		if ar.begins_with("yaga_burn="): _burn_every = float(ar.get_slice("=", 1))
+		if ar.begins_with("yaga_burn_n="): _burn_n = int(ar.get_slice("=", 1))
 	_burn_in = _burn_every
 	_under = Control.new()
 	_under.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -444,7 +446,7 @@ func _drive_words(dt: float) -> void:
 				var cr := Rect2(_to_card(r.position), r.size)
 				for i in int(20 + cr.size.x * 0.8):
 					var to := cr.position + Vector2(rng.randf() * cr.size.x, rng.randf() * cr.size.y)
-					_ash.append({p = to + Vector2(rng.randf_range(-30.0, 30.0), rng.randf_range(20.0, 70.0)), v = Vector2.ZERO, age = 0.0, life = T_MEND + 0.12 * k, sz = rng.randf_range(1.2, 2.6), hot = rng.randf() < 0.5, to = to, fall = false})
+					_ash.append({p = to + Vector2(rng.randf_range(-30.0, 30.0), rng.randf_range(20.0, 70.0)), v = Vector2.ZERO, age = 0.0, life = T_MEND + 0.12 * k, sz = rng.randf_range(0.8, 1.7), hot = false, to = to, fall = false, prev = to})
 
 func _puff(p: Vector2, k: float) -> void:
 	_puffs.append({p = p, v = Vector2(rng.randf_range(-8.0, 8.0), -rng.randf_range(20.0, 38.0)), age = 0.0, life = rng.randf_range(1.2, 2.2), sz = rng.randf_range(10.0, 20.0) * k})
@@ -769,7 +771,7 @@ func _process(dt: float) -> void:
 	if shown and _f_t < 0.0:
 		_next -= dt
 		if _next <= 0.0: _fence()
-	if shown and _burn_every > 0.0:
+	if shown and _burn_every > 0.0 and _burn_n != 0:
 		_burn_in -= dt
 		if _burn_in <= 0.0:
 			_burn_in = _burn_every
@@ -778,6 +780,7 @@ func _process(dt: float) -> void:
 				var l: Label = ws[rng.randi() % ws.size()]
 				_gaze(_panel_rect(l).get_center())
 				get_tree().create_timer(1.6).timeout.connect(_release)
+				if _burn_n > 0: _burn_n -= 1
 	if _f_t >= 0.0: _f_t += dt
 	_drive_fence(dt)
 	_flare = move_toward(_flare, 0.0, dt * 1.1)
@@ -892,6 +895,7 @@ func _process(dt: float) -> void:
 		if q.to != null:
 			# (flying home: from below up into its place in the word)
 			var u := clampf(float(q.age) / float(q.life), 0.0, 1.0)
+			q.prev = q.p
 			q.p = (q.p as Vector2).lerp(q.to, minf(1.0, dt * (2.0 + 14.0 * u * u)))
 		else:
 			q.v = (q.v as Vector2) * (1.0 - 1.2 * dt) + Vector2(sin(_t * 2.5 + (q.p as Vector2).y * 0.07) * 24.0, 70.0 if q.fall else -20.0) * dt
@@ -966,7 +970,16 @@ func _draw_smoke() -> void:
 	for q: Dictionary in _ash:
 		var u := float(q.age) / float(q.life)
 		var sz: float = q.sz
-		var a := 0.9 * (1.0 - u) if q.to == null else 0.9 * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.85, 1.0, u))
+		if q.to != null:
+			# (flying home: a dark flake with a streak behind it, drawn in fast)
+			var a2 := 0.85 * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.85, 1.0, u))
+			var pv: Vector2 = q.prev
+			var pp: Vector2 = q.p
+			var tail := pp + (pv - pp) * 4.0
+			_smoke.draw_line(tail, pp, Color(0.1, 0.09, 0.08, a2 * 0.5), sz * 0.8, true)
+			_smoke.draw_circle(pp, sz * 0.6, Color(0.08, 0.07, 0.06, a2))
+			continue
+		var a := 0.9 * (1.0 - u)
 		_smoke.draw_rect(Rect2((q.p as Vector2) - Vector2(sz, sz * 0.7) * 0.5, Vector2(sz, sz * 0.7)), Color(0.16, 0.15, 0.14, a * 0.7))
 
 ## the gaze to its shader: from the two sockets to where it falls
@@ -1068,6 +1081,8 @@ func _gather_fires() -> void:
 			0: k = 0.35 + 0.55 * clampf(t / T_HEAT, 0.0, 1.0)
 			1: k = 1.0
 			2: k = 1.0 if t < FIRE_HOLD else exp(-(t - FIRE_HOLD) * 3.0 / FIRE_OUT)
+			# (mended: the word is born again out of a flash of the skull's fire, as its ash flies home)
+			3: k = 0.8 * sin(PI * clampf(t / T_MEND, 0.0, 1.0))
 		if k < 0.03: continue
 		# (it gusts, and now and then flares up)
 		w.burst = float(w.burst) * exp(-get_process_delta_time() * 2.5)
@@ -1248,21 +1263,32 @@ func _foci_fires() -> void:
 			if rng.randf() < dt * 8.0 * k:
 				_sparks.append({p = c, v = Vector2(rng.randf_range(-20.0, 20.0), -rng.randf_range(80.0, 180.0)), age = 0.0, life = rng.randf_range(0.6, 1.3)})
 			continue
-		# a fuse: a handful of low flames along what is burning behind its front
+		# a fuse: the whole of the line it has run along burns, a low row of tongues all along it, as the edge of a
+		# sheet burns (9.12: a few flames only by its front crawled along like a worm of fire); a hot spark runs ahead
 		var fr: float = f.front
 		var sp: float = f.speed
 		var hold: float = f.hold
 		var total := _fuse_len(f)
 		var after := maxf(0.0, float(f.t) - total / sp)   # (since its front reached the end)
-		var seg := 16.0
-		var d := fr
-		var n := 0
-		while d > 0.0 and n < 5 and _fires.size() < 22:
-			var age := (fr - d) / sp + (after if fr >= total else 0.0)
-			var k := smoothstep(0.0, 0.25, age) * (1.0 if age < hold else exp(-(age - hold) * 1.4))
-			if k > 0.05:
-				var c := _to_card(_along(f, d))
-				_fires.append(Vector4(c.x, c.y + 1.0, seg * 1.3, k * 0.8))
-				_fires2.append(Vector2(float(f.hk) * (0.8 + 0.4 * sin(d * 0.3)), float(f.tk)))
-				n += 1
-			d -= seg
+		var k := smoothstep(0.0, 0.35, float(f.t)) * (1.0 if after < hold else exp(-(after - hold) * 1.2))
+		k *= 0.85 + 0.2 * sin(_t * 2.3 + float(f.tk) * 7.0)
+		if k < 0.04: continue
+		var pts: PackedVector2Array = f.pts
+		var cum: PackedFloat32Array = f.cum
+		for i in range(1, pts.size()):
+			if _fires.size() >= 22: break
+			var a: Vector2 = pts[i - 1]
+			var b: Vector2 = pts[i]
+			# (only a level run carries a row of flames; down a button's side it chars and sparks)
+			if absf(b.y - a.y) > 2.0: continue
+			var reach := clampf(fr - cum[i - 1], 0.0, cum[i] - cum[i - 1])
+			if reach < 4.0: continue
+			var e := a.lerp(b, reach / maxf(0.001, cum[i] - cum[i - 1]))
+			var c := _to_card((a + e) * 0.5)
+			_fires.append(Vector4(c.x, c.y + 1.0, a.distance_to(e), k * 0.85))
+			_fires2.append(Vector2(float(f.hk), float(f.tk)))
+		# its running front: a small bright tongue
+		if fr < total and _fires.size() < 23:
+			var hc := _to_card(_along(f, fr))
+			_fires.append(Vector4(hc.x, hc.y + 1.0, 9.0, 0.9))
+			_fires2.append(Vector2(1.1, 1.6))
