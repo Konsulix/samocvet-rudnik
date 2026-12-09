@@ -67,7 +67,7 @@ var _crusts := []             # [MeshInstance3D, its card height]
 # Nothing tells the player; once a stone
 const SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36]
 const SONG_LUCK := 5.0
-const COLD := Color(0.55, 0.22, 0.75)   # (the witch's light: violet-pink — 9.12, cold blue was too plain)
+var COLD := Color(0.55, 0.22, 0.75)     # (9.12) after the song: the light the colour of the find's crystals (_gem_of)
 var stone := {}
 var _skull_mats := []          # the skull's own candle: its flame's material, its halo's, its light
 var _seq := 0                  # how many of the song lit in order so far
@@ -82,6 +82,25 @@ var _hum_db := -22.0           # (louder when asked for with a tap)
 var _notes: Array[AudioStreamPlayer] = []
 var _note_i := 0
 static var test_song := 0.0    # a test key (-- candle_song=S): at S s every candle is put out and lit again in the song's order
+
+## the colour of the find's crystals: its crown's (or any crystal's) albedo, brought up to a clear bright hue; none —
+## a witch's violet
+static func _gem_of(p: Node3D) -> Color:
+	for n in p.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.has_meta("crystal"): continue
+		var mat := mi.material_override
+		if mat == null and mi.mesh and mi.mesh.get_surface_count() > 0: mat = mi.mesh.surface_get_material(0)
+		if mat is ShaderMaterial:
+			var a = (mat as ShaderMaterial).get_shader_parameter("albedo")
+			if a is Vector3 or a is Color:
+				var c := Color(a.x, a.y, a.z) if a is Vector3 else (a as Color)
+				# (a pale or grey crystal keeps a hint of its hue, not a white flame)
+				return Color.from_hsv(c.h, clampf(c.s * 1.4, 0.6, 1.0), 1.0)
+		if mat is StandardMaterial3D:
+			var c2 := (mat as StandardMaterial3D).albedo_color
+			return Color.from_hsv(c2.h, clampf(c2.s * 1.4, 0.6, 1.0), 1.0)
+	return Color(0.55, 0.22, 0.75)
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D, s := {}) -> void:
 	if fx != "candle" or card_.has_meta("candle_card"): return
@@ -105,6 +124,7 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 		cc._tint = 1.0
 		cc._tint_to = 1.0
 	cc._skull_mats = [m.get("flame"), m.get("halo"), m.get("light")]
+	cc.COLD = _gem_of(p)
 	p.set_meta("candle_tap", true)
 	card_.add_child(cc)
 
@@ -549,7 +569,7 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 	var add := func(v: Vector3, c: float, well := -1.0) -> void:
 		# (g: how much of the flame shines through the wax here — all of it in the well, the wall below the lip
 		# the less the further down)
-		var gl := well if well >= 0.0 else clampf(1.0 - (h - v.y) / (r * 1.8 + 2.0), 0.0, 1.0) * 0.7
+		var gl := well if well >= 0.0 else clampf(1.0 - (h - v.y) / minf(r * 0.6 + 1.5, 5.0), 0.0, 1.0) * 0.6
 		st.set_color(Color(c, gl, 0))
 		st.add_vertex(v)
 	for ri in rings:
@@ -916,22 +936,25 @@ func _process(dt: float) -> void:
 			else: _hum_t = -1.0
 	# its light, cold after the song
 	_tint = move_toward(_tint, _tint_to, dt * 0.6)
-	var warm := Color(1.0, 0.62, 0.28).lerp(COLD, _tint)
+	# (its light dimmer than its flame: bright, it washed the card out)
+	var warm := Color(1.0, 0.62, 0.28).lerp(COLD.darkened(0.4), _tint)
 	for r: ColorRect in [_night, _glow, _shadow]: (r.material as ShaderMaterial).set_shader_parameter("ff_col", warm)
 	# (the witch's light dimmer: 9.12, pink light added over the white bone and the brass washed them out)
 	(_glow.material as ShaderMaterial).set_shader_parameter("gain", lerpf(0.3, 0.18, _tint))
 	(_flames.material as ShaderMaterial).set_shader_parameter("cold", _tint)
+	(_flames.material as ShaderMaterial).set_shader_parameter("gem", COLD)
+	if _wax_mat: _wax_mat.set_shader_parameter("gem", COLD)
 	if _wax_mat: _wax_mat.set_shader_parameter("cold", _tint)
 	for c: Dictionary in _cs:
-		for l: OmniLight3D in c.lights: l.light_color = Color(1.0, 0.68, 0.35).lerp(COLD, _tint)
+		for l: OmniLight3D in c.lights: l.light_color = Color(1.0, 0.68, 0.35).lerp(COLD.darkened(0.3), _tint)
 	if _skull_mats.size() == 3:
 		var fm0 = _skull_mats[0]
 		var hm0 = _skull_mats[1]
 		var sl = _skull_mats[2]
-		if fm0 is ShaderMaterial: (fm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.15).lerp(Vector3(COLD.r, COLD.g, COLD.b), _tint) * (1.0 + 0.6 * _hum_k))
+		if fm0 is ShaderMaterial: (fm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.15).lerp(Vector3(COLD.r, COLD.g, COLD.b) * 0.6, _tint) * (1.0 + 0.6 * _hum_k))
 		if hm0 is ShaderMaterial: (hm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.2).lerp(Vector3(COLD.r, COLD.g, COLD.b), _tint) * (1.0 + 1.2 * _hum_k))
-		# (its light on the bone only a little violet: all pink, the skull went white-pink)
-		if sl is OmniLight3D: (sl as OmniLight3D).light_color = Color(1.0, 0.7, 0.35).lerp(Color(0.8, 0.5, 0.75), _tint)
+		# (its light on the bone only tinged: in full colour, the skull went that colour)
+		if sl is OmniLight3D: (sl as OmniLight3D).light_color = Color(1.0, 0.7, 0.35).lerp(Color(1, 1, 1).lerp(COLD, 0.4), _tint)
 	# the skull's own candle: its light on the card round the stone
 	var sf := _skull_flame()
 	lights.append(Vector4(sf.x, sf.y, REACH * 1.3 * (1.0 + 0.4 * _hum_k), (0.9 + 0.1 * sin(_t * 11.0)) * (1.0 + 0.8 * _hum_k)))
