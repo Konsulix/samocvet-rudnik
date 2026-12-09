@@ -131,7 +131,7 @@ static func open() -> void:
 		_leave()
 		_added = {}
 		pick_species()))
-	sp.add_child(_btn("Legend: %s  ▸" % ("no" if f_fx == "" else "any" if f_fx == "?" else String(SpecLegend.FX_N.get(f_fx, f_fx))), f_fx != "", func():
+	sp.add_child(_btn("Legend: %s  ▸" % ("no" if f_fx == "" else "any" if f_fx == "?" else fx_label(f_fx)), f_fx != "", func():
 		_leave()
 		pick_legend()))
 	sp.add_child(_btn("Rare traits: %s  ▸" % _traits_word(), f_traits.size() > 0, func():
@@ -375,6 +375,22 @@ const FX_SIDS := {borealis = ["siderite", "barite", "galena", "sphalerite", "cha
 	frost = ["siderite", "barite", "galena", "sphalerite", "chalcedony", "rhodochrosite"]}
 const FX_SKULL := ["yaga", "candle", "watching", "deathless", "flutter", "fireflies"]
 
+## (9.12) a beast asked for by name ("breath@horse"): its skull, not any beast's that can carry the effect
+static var _beast := ""
+## the beasts whose legend is their own, with its head and its card (SpecBeastFx.GHOST_IN): listed one by one,
+## for a shared effect (beast's breath, living lightning) rolls the skull of a beast without them
+const OWN_BEASTS := ["wolf", "fox", "deer", "longhorn", "musk_ox", "horse", "trex", "triceratops"]
+
+const BEAST_N := {longhorn = "Bull", musk_ox = "Musk ox", trex = "T-rex"}
+
+static func fx_label(fx: String) -> String:
+	if fx == "": return "no"
+	if fx == "?": return "any"
+	if "@" in fx:
+		var b := fx.get_slice("@", 1)
+		return "%s — %s" % [String(BEAST_N.get(b, b.capitalize())), String(SpecLegend.FX_N.get(fx.get_slice("@", 0), ""))]
+	return String(SpecLegend.FX_N.get(fx, fx))
+
 ## the beasts whose skull can carry an effect (SpecBeastFx.pool); [] for an effect that is no beast's own
 static func fx_beasts(fx: String) -> Array:
 	if fx in FX_SKULL or fx in (FX_GROUPS[0][1] as Array): return []
@@ -390,6 +406,10 @@ static func fx_of(st: Dictionary) -> String:
 ## on a rolled-up trilobite). If the panel's species can never carry it, another species is taken; `swapped` on the
 ## find then says so, for the toast
 static func _find(sd: int, sid: String, fx: String) -> Dictionary:
+	_beast = ""
+	if "@" in fx:
+		_beast = fx.get_slice("@", 1)
+		fx = fx.get_slice("@", 0)
 	var st := _make(sd, sid, fx)
 	if fx != "" and fx != "?":
 		var want := SpecLegend.one(fx)
@@ -425,7 +445,8 @@ static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 		st.kind = "druse"
 		st.form = "skull"
 		# (a beast's own legend: the skull of a beast that has it)
-		if beasts.size() > 0: st.beast = String(beasts[randi() % beasts.size()])
+		if _beast != "": st.beast = _beast
+		elif beasts.size() > 0: st.beast = String(beasts[randi() % beasts.size()])
 	elif f_kind != "" and not (st.kind in ["nugget", "fossil"]):
 		st.kind = f_kind
 	if f_traits == ["?"]:
@@ -790,6 +811,14 @@ static func pick_legend() -> void:
 		for id: String in grp[1]: listed[id] = true
 	var rest: Array = (SpecLegend.FX_N.keys() as Array).filter(func(id: String) -> bool: return not listed.has(id) and id != "ghost")
 	if rest.size(): groups.append(["Other", rest])
+	v.add_child(_head("Beasts' own (head and card)"))
+	var own := _row()
+	for b: String in OWN_BEASTS:
+		var key := "%s@%s" % [String(SpecBeastFx.GHOST_IN[b]), b]
+		own.add_child(_btn(fx_label(key), f_fx == key, func():
+			f_fx = key
+			open()))
+	v.add_child(own)
 	for grp: Array in groups:
 		v.add_child(_head(String(grp[0])))
 		var row := _row()
