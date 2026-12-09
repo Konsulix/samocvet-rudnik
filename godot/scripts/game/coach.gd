@@ -242,7 +242,7 @@ func _process(dt: float) -> void:
 	m.set_shader_parameter("radii", rv)
 	m.set_shader_parameter("dim", Vector4(DIM.r, DIM.g, DIM.b, DIM.a))
 	# the rays out of the thing's edge, when there is a thing (a hole with nothing named in it: just the dark)
-	m.set_shader_parameter("glow_k", (0.42 + 0.25 * breath) if not targets.is_empty() else 0.0)
+	m.set_shader_parameter("glow_k", (0.8 + 0.3 * breath) if not targets.is_empty() else 0.0)
 	m.set_shader_parameter("time", now)
 	_lift(now, breath)
 	queue_redraw()
