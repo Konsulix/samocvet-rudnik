@@ -136,6 +136,9 @@ const SAMPLES := {
 	# (9.12) Yaga's fire (CardYaga): its gaze sets a word alight, the word sizzles, the ash comes back; the fence of her
 	# hut rises with a rattle of chains, its eyes kindle one by one, the skull blazes up
 	yaga_ignite = {f = ["amb/seam/flame"], db = -9.0, pitch = 1.25},
+	# (and it laughs before it looks: Koschei's barrow laugh, higher)
+	yaga_laugh = {f = ["amb/barrow/laugh"], db = -5.0, pitch = 1.2},
+	yaga_clack = {f = ["impactMining_002"], db = -16.0, pitch = 1.8},
 	yaga_sizzle = {f = ["amb/fire/sparks"], db = -13.0},
 	yaga_mend = {f = ["amber_rewind"], db = -17.0, pitch = 1.35},
 	yaga_rise = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], all = true, db = -9.0, pitch = 0.8},

@@ -911,7 +911,11 @@ static func build(b: RefCounted, gene: Dictionary, st: Dictionary, rock_mat: Cal
 		sk.jaw_mi = jaw_mi
 		jaw_mi.set_meta("ground", true)
 		var tl := _teeth(P.teeth_low_each, _gone(sk, P.teeth_low_each.size(), 100, false))
-		if tl.v.size(): U.mesh(_shape(tl, sk.shape), bm, root).set_meta("ground", true)
+		if tl.v.size():
+			var tl_mi := U.mesh(_shape(tl, sk.shape), bm, root)
+			tl_mi.set_meta("ground", true)
+			# (9.12: what moves with the jaw — Yaga's skull laughs, CardYaga)
+			sk.jaw_teeth = tl_mi
 		_fangs(b, sk, P.teeth_low_each, _gone(sk, P.teeth_low_each.size(), 100, true), false, crystal, lean)
 		bones.append(jaw)
 	var nrs: Array = bones.map(func(g: Geo) -> PackedVector3Array: return g.normals())

@@ -38,6 +38,8 @@ const FUSE_SPEED := Vector2(55.0, 95.0)
 const T_MEND := 0.9
 const BURN_STEP := 0.75        # held: the next word after this long
 const MEND_AFTER := 2.6
+const LAUGH_T := 0.85          # (9.12) before its gaze, after a pause: it laughs, its jaw clacking, spins round once, and looks
+const LAUGH_PAUSE := 4.0
 
 var card: Control
 var view: SpecView
@@ -111,6 +113,15 @@ var _bone_c := Vector3.ZERO
 var _bone_k := 1.0
 var _swept := false
 var _sweeping := false
+var _jaw: Array = []           # its jaw and the teeth in it, and where they were: [MeshInstance3D, Transform3D]
+var _hinge := Vector3.ZERO     # (in their parent's space)
+var _laugh_t := -1.0
+var _clack_t := -1.0
+var _last_gaze := -100.0
+var _pending := false
+var _pending_at := Vector2.ZERO
+var _pending_up := false
+var _spun := 0.0
 var rng := RandomNumberGenerator.new()
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
@@ -140,6 +151,17 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 		if mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader == SpecSkullFx.FLAME:
 			cy._flames.append([mi.material_override, float((mi.material_override as ShaderMaterial).get_shader_parameter("power"))])
 	if cy.bone_mesh == null and geo is Geo: cy.bone_mesh = (geo as Geo).to_mesh()
+	var jaw: Array = h.get_meta("yaga_jaw", [])
+	var box := AABB()
+	for j: Variant in jaw:
+		if j is MeshInstance3D and is_instance_valid(j) and (j as MeshInstance3D).mesh:
+			var mi := j as MeshInstance3D
+			cy._jaw.append([mi, mi.transform])
+			var b := mi.transform * mi.mesh.get_aabb()
+			box = b if box.size == Vector3.ZERO else box.merge(b)
+	if not cy._jaw.is_empty():
+		# (the hinge: high at the back of the jaw)
+		cy._hinge = Vector3(box.get_center().x, box.end.y - box.size.y * 0.1, box.position.z + box.size.z * 0.15)
 	for n in h.find_children("*", "Node", true, false):
 		if n is SpecSkullFx.Flicker: cy._flickers.append([n, (n as SpecSkullFx.Flicker).base])
 	card_.add_child(cy)
@@ -202,6 +224,8 @@ func _rect(sh: Shader) -> ColorRect:
 	return r
 
 func _rest() -> void:
+	_set_jaw(0.0)
+	if is_instance_valid(view) and is_instance_valid(view.live): view.live.rotation.z = 0.0
 	if is_instance_valid(_under): _under.queue_free()
 	if is_instance_valid(_scorch): _scorch.queue_free()
 	if is_instance_valid(_fclip): _fclip.queue_free()
@@ -318,6 +342,27 @@ func _input(ev: InputEvent) -> void:
 ## the gaze falls on `ip` and narrows onto it; the word there (or the nearest) is set alight
 func _gaze(ip: Vector2) -> void:
 	_press = true
+	if _laugh_t >= 0.0:
+		_pending_at = ip
+		_pending_up = false
+		return
+	# after a while without looking: first it laughs, spins round, and then looks
+	if _t - _last_gaze > LAUGH_PAUSE and _f_t < 0.0:
+		_laugh_t = 0.0
+		_spun = 0.0
+		_pending = true
+		_pending_at = ip
+		_pending_up = false
+		Sfx.play("yaga_laugh")
+		Sfx.buzz(40)
+		return
+	_clack_t = 0.0
+	Sfx.play("yaga_clack")
+	_gaze_now(ip)
+
+func _gaze_now(ip: Vector2) -> void:
+	_press = true
+	_last_gaze = _t
 	_gaze_to = ip
 	if _gaze_t < 0.0 or _gaze_w < 0.2: _gaze_at = ip
 	_gaze_t = 0.0
@@ -342,6 +387,7 @@ func _gaze(ip: Vector2) -> void:
 
 func _release() -> void:
 	_press = false
+	if _pending: _pending_up = true
 
 ## the next word along: on the same line to the right first, then the nearest still whole
 func _next_word() -> Label:
@@ -764,6 +810,7 @@ func _process(dt: float) -> void:
 	_shadow.position = ir.position
 	_shadow.size = ir.size
 	var shown := view.is_visible_in_tree()
+	_drive_laugh(dt)
 	# (in step with the flames in its sockets: shaders/skull_flame.gdshader, shift 0.45 on the engine's time)
 	var ph := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * 0.45)
 	_fcol = Vector3(ca.r, ca.g, ca.b).lerp(Vector3(cb.r, cb.g, cb.b), ph)
@@ -1306,3 +1353,39 @@ func _foci_fires() -> void:
 			var hc := _to_card(_along(f, fr))
 			_fires.append(Vector4(hc.x, hc.y + 1.0, 9.0, 0.9))
 			_fires2.append(Vector4(1.1, 1.6, float(f.seed) + 5.0, 0.0))
+
+# ------------------------------------------------------------------ its laugh
+
+func _set_jaw(a: float) -> void:
+	var bas := Basis(Vector3.RIGHT, a)
+	for j: Array in _jaw:
+		if is_instance_valid(j[0]):
+			(j[0] as MeshInstance3D).transform = Transform3D(bas, _hinge - bas * _hinge) * (j[1] as Transform3D)
+
+## the laugh: its jaw clacking fast, its head shaking with it, a spin round once, its eyes kindling — then the gaze
+func _drive_laugh(dt: float) -> void:
+	if _clack_t >= 0.0:
+		_clack_t += dt
+		_set_jaw(0.2 * sin(PI * clampf(_clack_t / 0.2, 0.0, 1.0)))
+		if _clack_t > 0.2:
+			_clack_t = -1.0
+			_set_jaw(0.0)
+	if _laugh_t < 0.0: return
+	_laugh_t += dt
+	var u := _laugh_t
+	var env := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(LAUGH_T - 0.15, LAUGH_T, u))
+	_set_jaw(0.26 * absf(sin(u * 15.0)) * env)
+	if is_instance_valid(view.live):
+		view.live.rotation.z = 0.09 * sin(u * 12.0) * env
+		# (one turn round, quick in the middle)
+		var turn := TAU * smoothstep(0.1, 0.7, u)
+		view.live.rotation.y += turn - _spun
+		_spun = turn
+	_flare = maxf(_flare, 0.9 * smoothstep(0.45, LAUGH_T, u))
+	if u >= LAUGH_T:
+		_laugh_t = -1.0
+		_set_jaw(0.0)
+		if is_instance_valid(view.live): view.live.rotation.z = 0.0
+		_pending = false
+		_gaze_now(_pending_at)
+		if _pending_up: _press = false

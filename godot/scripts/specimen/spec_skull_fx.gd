@@ -40,6 +40,8 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 			_yaga(root, sk, r, eyes)
 			# (9.12) its card (CardYaga) builds the fence of Yaga's hut out of this same skull
 			root.set_meta("yaga_bone", bones[0])
+			# (and it laughs before its gaze: its jaw, and the teeth in it)
+			if sk.has("jaw_mi"): root.set_meta("yaga_jaw", [sk.jaw_mi, sk.get("jaw_teeth", null)])
 		"watching": _watching(root, r, eyes)
 		"candle": _candle(root, sk, r, bones, surf)
 		"fireflies": _swarm(root, r, bones[0], nrs[0])
