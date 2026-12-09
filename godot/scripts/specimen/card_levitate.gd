@@ -77,7 +77,9 @@ func _ready() -> void:
 	_cvp = SubViewport.new()
 	_cvp.transparent_bg = true
 	_cvp.size_2d_override_stretch = true
-	_cvp.msaa_2d = Viewport.MSAA_4X
+	# (9.12: no MSAA — the card is textures and rounded boxes, its tilt shader already takes 4 samples a pixel; MSAA 4x
+	# of a picture at the screen's density ×1.25 was a third of its cost, and showed no difference)
+	_cvp.msaa_2d = Viewport.MSAA_DISABLED
 	_show = TextureRect.new()
 	_show.texture = _cvp.get_texture()
 	_show.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -138,7 +140,7 @@ func _ready() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = 1.05
 	e.tonemap_white = 6.0
-	e.glow_enabled = true
+	e.glow_enabled = false   # (9.12: glow blurred both whole layers every frame; the shards looked the same without)
 	e.glow_intensity = 0.55
 	e.glow_hdr_threshold = 1.0
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
@@ -192,7 +194,7 @@ func _size_vp() -> void:
 func _viewport() -> SubViewport:
 	var v := SubViewport.new()
 	v.transparent_bg = true
-	v.msaa_3d = Viewport.MSAA_4X
+	v.msaa_3d = Viewport.MSAA_2X   # (9.12: 4x; small shards, the difference unseen)
 	add_child(v)
 	return v
 
@@ -253,11 +255,17 @@ func _draw_ring() -> void:
 		_ring.draw_arc(c, r - k * 7.0, 0.0, TAU, 96, Color(0.75, 0.9, 1.0, a * (0.5 - k * 0.15)), 3.0 - k, true)
 
 func _process(dt: float) -> void:
+	var _us := Time.get_ticks_usec()
+	_proc(dt)
+	if OS.get_cmdline_user_args().has("lev_bench") and _t >= 3.0 and _t <= 8.0: _bsum["own"] = float(_bsum.get("own", 0.0)) + (Time.get_ticks_usec() - _us) / 1000.0
+
+func _proc(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card):
 		queue_free()
 		return
 	_t += dt
 	_pulse += dt
+	if OS.get_cmdline_user_args().has("lev_bench"): _bench(dt)
 	if test_tap > 0.0:
 		_tap_at += dt
 		if _tap_at >= test_tap:
@@ -365,3 +373,27 @@ func _process(dt: float) -> void:
 		c.pivot_offset = c.size / 2.0
 		c.rotation = (0.012 * sin(_t * 0.7 + ph)) if settled else 0.0
 	_ring.queue_redraw()
+
+
+## a test key (-- lev_bench): from 3 s to 8 s, the mean GPU ms of each layer and of the whole frame, printed
+var _bn := 0
+var _bsum := {}
+func _bench(dt: float) -> void:
+	var vps := {main = get_tree().root, card = _cvp, back = _vb, front = _vf, stone = view.studio.vp}
+	if _t < 1.0:
+		for k in vps: RenderingServer.viewport_set_measure_render_time((vps[k] as Viewport).get_viewport_rid(), true)
+		return
+	if _t < 3.0 or _t > 8.0:
+		if _t > 8.0 and _bn > 0:
+			var line := "LEVBENCH frames %d" % _bn
+			for k in _bsum: line += " %s %.2f" % [k, float(_bsum[k]) / _bn]
+			print(line)
+			_bn = 0
+		return
+	if _bn == 0: print("LEVBENCH sizes card ", _cvp.size, " stone ", view.studio.vp.size, " shards ", _vb.size)
+	_bn += 1
+	for k in vps:
+		var rid := (vps[k] as Viewport).get_viewport_rid()
+		_bsum[k] = float(_bsum.get(k, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	_bsum["cpu_frame"] = float(_bsum.get("cpu_frame", 0.0)) + dt * 1000.0
+	_bsum["process"] = float(_bsum.get("process", 0.0)) + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
