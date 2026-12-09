@@ -568,6 +568,35 @@ func _ready() -> void:
 		fst.fx_inv = true
 		Save.d.coll.append(fst)
 		Save.persist()
+	if args.has("ff_inv"):
+		# test data: a dozen finds with the swarm of fireflies, each another body (skulls of men and beasts, crystals,
+		# metal, a geode, a fossil, obsidian), in the inventory, to look for bugs: `-- save=ffs screen=stones ff_inv
+		# ui=open_n card=N`; marked test, the old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("ff_inv", false))
+		var fk: Array = [
+			{sid = "pyrope", kind = "crystal", form = "skull", skin = "bone"},
+			{sid = "quartz", kind = "druse", form = "skull", skin = "bone", beast = "wolf"},
+			{sid = "quartz", kind = "druse", form = "skull", skin = "bone", beast = "horse"},
+			{sid = "amethyst", kind = "druse"}, {sid = "quartz", kind = "crystal"}, {sid = "fluorite", kind = "crystal"},
+			{sid = "pyrite", kind = "crystal"}, {sid = "nativecu", kind = "nugget"}, {sid = "amethyst", kind = "geode"},
+			{sid = "petrified_wood", kind = "fossil"}, {sid = "obsidian", kind = "crystal"}, {sid = "malachite", kind = "crystal", integ = 35}]
+		for i in fk.size():
+			var q: Dictionary = fk[i]
+			var fs := Stones.roll(900 + i * 41, 0, 0.8, 1)
+			for k in q: fs[k] = q[k]
+			if String(Data.HABIT.get(fs.sid, "")) == "fossil": fs.kind = "fossil"
+			fs.legend = true
+			fs.fx = "fireflies"
+			fs.tier = 4
+			if not q.has("integ"): fs.integ = 100
+			fs.area = 0
+			fs.dl = 1 + i % 6
+			fs.id = Save.next_uid()
+			fs.value = Stones.price(fs, 0, fs.dl)
+			fs.test = true
+			fs.ff_inv = true
+			Save.d.coll.append(fs)
+		Save.persist()
 	if args.has("yaga_inv"):
 		# test data: a dozen skulls with Yaga's fire, each another (skin, mineral, seed, condition), in the inventory, to
 		# look for bugs: `-- save=yagas screen=stones yaga_inv ui=open_n card=N`; marked test, the old ones replaced

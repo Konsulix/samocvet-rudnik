@@ -278,7 +278,7 @@ static func of(o: Dictionary) -> Dictionary:
 	if habit == "fossil": fpool = ["jellyfish", "fireflies"]
 	if sid == "ammonite": fpool = ["dragonfire", "jellyfish"]
 	if sid == "petrified_wood" and not (String(fossil.get("show", "")) == "driftwood" and String(fossil.get("core", "")) != "opal"):
-		fpool = ["opal", "jellyfish"]
+		fpool = ["opal", "jellyfish", "fireflies"]
 	# a fulgurite's own: the lightning that made it runs through it still
 	# (29.11: no jellyfish — its many open branches never hide one long enough to swap it onto the card)
 	if sid == "fulgurite": fpool = ["discharge"]
