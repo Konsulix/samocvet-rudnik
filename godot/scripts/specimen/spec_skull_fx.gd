@@ -860,6 +860,9 @@ class Swarm extends Node3D:
 		var dip := -1.0 * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.08, 0.2, u))
 		var climb := 2.2 * smoothstep(0.12, 0.25, u) * (1.0 - smoothstep(0.35, 0.7, u))
 		return (dip + climb) * 9.0
+	## where in its 22 s round it is (in step from 13 to 21.5 s)
+	func cycle() -> float:
+		return fmod(t, 22.0)
 	## how far they are in step now: 0 each its own .. 1 all together
 	func in_step() -> float:
 		var c := fmod(t, 22.0)

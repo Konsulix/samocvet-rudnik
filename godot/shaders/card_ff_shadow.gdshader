@@ -43,10 +43,11 @@ void fragment() {
 	float jit = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	float shade = 0.0;
 	if (self_m < 0.996) {
-		for (int i = 0; i < 8; i++) {
+		for (int i = 0; i < 16; i++) {
 			if (i >= nl) break;
 			vec4 q = lights[i];
 			// (only a firefly close by casts: its light falls off fast)
+			if (q.z <= 0.0) continue;   // (a lit word casts no shadows of the others)
 			vec2 dd = (pc - q.xy) / (q.z * 1.6);
 			float fk = q.w * exp(-dot(dd, dd));
 			if (fk < 0.02 || fk <= shade) continue;

@@ -58,6 +58,11 @@ var _shadow: ColorRect
 var _night: ColorRect
 var _glow: ColorRect
 var _scare := -100.0
+var _finger := Vector2.INF     # (9.12) a finger held on the panel: the fireflies gather round it, and light it
+var _words0 := {}              # a word's own colour, to give back after the concert
+var _beat := -1
+var _crickets: AudioStreamPlayer
+const NIGHT := 0.76
 const FF_COL := Color(0.72, 1.0, 0.3)
 const FF_REACH := 56.0         # a lit firefly's light on the card, in points
 const FF_GROW := 2.6           # how much bigger one is out on the card than it was round the skull
@@ -456,6 +461,8 @@ func _process(dt: float) -> void:
 	if view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE):
 		_next -= dt
 		var up := true
+		# (the fireflies: out more readily for their concert, or to a finger)
+		if fire and (_finger != Vector2.INF or (swarm.cycle() > 9.5 and swarm.cycle() < 19.0)): _next = minf(_next, 0.35)
 		if _next <= 0.0 and up and _out.size() < OUT_MAX:
 			if (_leave_fire() if fire else _leave()):
 				_next = test_every if test_every > 0.0 else (rng.randf_range(0.4, 0.9) if _out.size() < OUT_MIN else rng.randf_range(EVERY[0], EVERY[1]))
@@ -509,7 +516,12 @@ func _process(dt: float) -> void:
 				if fire:
 					# (out from under the skull it comes nearer: bigger — the size of the skull's own it was a speck)
 					_size(fb, float(o.k0) * lerpf(1.0, FF_GROW, smoothstep(0.0, 1.4, float(o.t))))
-					if float(o.t) > float(o.hop):
+					# (held by a finger or by the concert: there it stays — _drive_fire pins it — and does not go home)
+					if o.get("pin", Vector2.INF) != Vector2.INF:
+						_steer(fb, _w(o.pin))
+						o.hop = float(o.t) + 1.0
+						o.life = maxf(float(o.life), float(o.t) + 2.0)
+					elif float(o.t) > float(o.hop):
 						o.hop = float(o.t) + rng.randf_range(1.6, 3.4)
 						o.spot = _hover_pt()
 						_steer(fb, _w(o.spot))
@@ -687,12 +699,130 @@ func _night_layers() -> void:
 	_glow.material = gm
 	add_child(_glow)
 	view.tapped.connect(_startle)
+	# crickets under it, soft, while the card is up
+	_crickets = AudioStreamPlayer.new()
+	var cs := load("res://assets/audio/amb/crickets.ogg") as AudioStreamOggVorbis
+	if cs:
+		cs = cs.duplicate() as AudioStreamOggVorbis
+		cs.loop = true
+	_crickets.stream = cs
+	_crickets.volume_db = -80.0
+	add_child(_crickets)
+	if not Save.d.get("mute", false): _crickets.play()
+	tree_exiting.connect(_unlight_words)
 
 ## each frame: the card fireflies' blink (the swarm's own, or its beat sweeping across the card; all at once when
 ## startled), and the night with its lights — theirs and the brightest of the skull's own
+## the panel's words (not the buttons' own): [Label, its text's rect on the card]
+func _words() -> Array:
+	var to_card := card.get_global_transform().affine_inverse()
+	var out := []
+	for n in info.find_children("*", "Label", true, false):
+		var l := n as Label
+		if not l.is_visible_in_tree() or l.text.strip_edges() == "": continue
+		var p := l.get_parent()
+		var in_btn := false
+		while p and p != info:
+			if p is Button: in_btn = true
+			p = p.get_parent()
+		if in_btn: continue
+		# (its text's own box, not the label's: a centred word in a wide label)
+		var f := l.get_theme_font("font")
+		var fs := l.get_theme_font_size("font_size")
+		var tw := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if f else l.size.x
+		var r: Rect2 = to_card * l.get_global_transform() * Rect2(Vector2.ZERO, l.size)
+		var x0 := r.position.x
+		if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: x0 = r.get_center().x - tw * 0.5
+		elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT: x0 = r.end.x - tw
+		out.append([l, Rect2(x0, r.position.y, minf(tw, r.size.x), r.size.y)])
+	return out
+
+func _unlight_words() -> void:
+	for l: Variant in _words0:
+		if is_instance_valid(l): (l as Label).self_modulate = _words0[l]
+	_words0.clear()
+
+func _input(ev: InputEvent) -> void:
+	if not fire or not is_instance_valid(info) or not view.is_visible_in_tree(): return
+	var pos := Vector2.ZERO
+	var down := false
+	if ev is InputEventScreenTouch:
+		pos = (ev as InputEventScreenTouch).position
+		down = (ev as InputEventScreenTouch).pressed
+	elif ev is InputEventScreenDrag:
+		pos = (ev as InputEventScreenDrag).position
+		down = _finger != Vector2.INF
+	elif ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		pos = (ev as InputEventMouseButton).position
+		down = (ev as InputEventMouseButton).pressed
+	elif ev is InputEventMouseMotion:
+		if _finger == Vector2.INF: return
+		pos = (ev as InputEventMouseMotion).position
+		down = true
+	else: return
+	if not down:
+		_finger = Vector2.INF
+		return
+	if _finger == Vector2.INF:
+		# (only a press on the panel itself, not on a button)
+		if not info.get_global_rect().has_point(pos): return
+		for b in info.find_children("*", "Button", true, false):
+			if (b as Button).is_visible_in_tree() and (b as Button).get_global_rect().has_point(pos): return
+	_finger = card.get_global_transform().affine_inverse() * pos
+
 func _drive_fire() -> void:
 	var scared := 0.0 if _t - _scare < 0.0 else SpecSkullFx.Swarm._flash(_t - _scare)
 	var lights := []
+	# (9.12) where each one holds now: round a finger; at their concert, each over a word of the panel; else free
+	var cyc := swarm.cycle()
+	var concert := smoothstep(9.5, 12.5, cyc) * (1.0 - smoothstep(19.5, 21.0, cyc))
+	var flying := _out.filter(func(o: Dictionary) -> bool: return int(o.stage) == 1)
+	var words := _words()
+	for i in flying.size():
+		var o: Dictionary = flying[i]
+		if _finger != Vector2.INF:
+			var ang := _t * 0.9 + float(i) * TAU / float(flying.size())
+			o.pin = _finger + Vector2(cos(ang), sin(ang) * 0.75) * (20.0 + 6.0 * sin(_t * 2.3 + float(i)))
+		elif concert > 0.3 and words.size():
+			# (spread over the panel's width: each the free word nearest its own slot — 9.12, picked at random they
+			# crowded the left half and left the value alone)
+			if int(o.get("word", -1)) < 0 or int(o.word) >= words.size():
+				var used := {}
+				for q: Dictionary in flying: used[int(q.get("word", -1))] = true
+				var slot := (float(i) + 0.5) / float(flying.size()) * card.size.x
+				var pick := -1
+				var best := INF
+				for k in words.size():
+					if used.has(k): continue
+					var d: float = absf((words[k][1] as Rect2).get_center().x - slot) + rng.randf() * 20.0
+					if d < best:
+						best = d
+						pick = k
+				o.word = pick if pick >= 0 else rng.randi() % words.size()
+			var wr: Rect2 = words[int(o.word)][1]
+			o.pin = Vector2(wr.get_center().x + sin(_t * 1.3 + float(i)) * wr.size.x * 0.25, wr.position.y - 9.0)
+		else:
+			o.pin = Vector2.INF
+			o.word = -1
+	# the concert: every word lights as the beat sweeps across the card — the swarm's own beat, at the word's place
+	var st := swarm.in_step()
+	for w: Array in words:
+		var l := w[0] as Label
+		var wr: Rect2 = w[1]
+		if not _words0.has(l): _words0[l] = l.self_modulate
+		var acr := clampf(wr.get_center().x / maxf(1.0, card.size.x), 0.0, 1.0)
+		var lw := SpecSkullFx.Swarm._flash(fmod(swarm.t - acr * 0.55 + 30.0, 1.5)) * st
+		lw = maxf(lw, scared * 0.6)
+		l.self_modulate = (_words0[l] as Color).lerp(Color(1.0, 1.0, 0.7), minf(1.0, lw * 1.6))
+		if lw > 0.03: lights.append(Vector4(wr.get_center().x, wr.get_center().y, -maxf(20.0, wr.size.x * 0.7), lw * 1.4))
+	# (a soft chime on each beat while they are in step)
+	var beat := int(floor((swarm.t + 30.0) / 1.5))
+	if beat != _beat:
+		_beat = beat
+		if st > 0.5 and view.is_visible_in_tree(): Sfx.play("ff_chime")
+	if is_instance_valid(_crickets):
+		var want := -26.0 if view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE) else -80.0
+		_crickets.volume_db = move_toward(_crickets.volume_db, want, get_process_delta_time() * 30.0)
 	for o: Dictionary in _out:
 		var fb: SpecButterfly.Fly = o.fb
 		if not is_instance_valid(fb): continue
@@ -714,12 +844,13 @@ func _drive_fire() -> void:
 		own.append([maxf(lv, scared), _proj(n.global_position)])
 	own.sort_custom(func(a: Array, z: Array) -> bool: return float(a[0]) > float(z[0]))
 	for i in mini(4, own.size()):
-		if lights.size() >= 8: break
+		if lights.size() >= 16: break
 		var q: Vector2 = own[i][1]
 		lights.append(Vector4(q.x, q.y, -FF_REACH * 0.8, 0.08 + float(own[i][0]) * 0.6))
 	var la: Array[Vector4] = []
 	for l: Vector4 in lights: la.append(l)
-	while la.size() < 8: la.append(Vector4.ZERO)
+	if la.size() > 16: la.resize(16)
+	while la.size() < 16: la.append(Vector4.ZERO)
 	var shown := view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE)
 	for r: ColorRect in [_night, _glow]:
 		r.position = -position
@@ -733,6 +864,7 @@ func _drive_fire() -> void:
 	var to_card := card.get_global_transform().affine_inverse()
 	var vr: Rect2 = to_card * view.get_global_transform() * Rect2(Vector2.ZERO, view.size)
 	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, vr.size.y))
+	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT)
 	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	_shadow.position = ig.position - position
 	_shadow.size = ig.size

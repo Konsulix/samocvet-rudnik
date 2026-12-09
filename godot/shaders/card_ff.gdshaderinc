@@ -1,13 +1,13 @@
 // (9.12) The fireflies' night on the card (CardFlies, the swarm's): the lights that are lit now — the ones out on the
 // card and the brightest of the skull's own — each a point, a reach and a strength (all in the card's points)
-uniform vec4 lights[8];       // xy, its reach (pt; < 0: the skull's own — no lantern drawn, it has its own), how lit (0..)
+uniform vec4 lights[16];       // xy, its reach (pt; < 0: the skull's own — no lantern drawn, it has its own), how lit (0..)
 uniform int nl = 0;
 uniform vec3 ff_col : source_color = vec3(0.72, 1.0, 0.3);
 
 // how much of the fireflies' light falls on a card point (0..)
 float ff_lit(vec2 p) {
 	float l = 0.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 16; i++) {
 		if (i >= nl) break;
 		vec4 q = lights[i];
 		if (q.w <= 0.001) continue;
@@ -24,7 +24,7 @@ float ff_lit(vec2 p) {
 // added in their 3D layer — a clear layer drops it)
 float ff_lamp(vec2 p) {
 	float l = 0.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 16; i++) {
 		if (i >= nl) break;
 		vec4 q = lights[i];
 		if (q.z <= 0.0 || q.w <= 0.001) continue;
