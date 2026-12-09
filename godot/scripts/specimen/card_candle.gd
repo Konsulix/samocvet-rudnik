@@ -9,7 +9,7 @@ extends Control
 ## take a flame from the skull's candle, or from one still burning — it burns on the finger's tip — and touch a wick.
 ## Nothing on the card says so.
 
-const PX := 2.5               # the candles' layer: its pixels a point
+const PX := 3.0               # the candles' layer: its pixels a point (as on an iPhone: at 2.5 it was scaled up, its edges stepped)
 const PITCH := 0.32           # the camera's look down on them (their tops' craters seen)
 const MARGIN := 40.0
 const MARGIN_TOP := 70.0
@@ -20,7 +20,8 @@ const GUST_T := 1.1           # a draught crosses the card in this long
 const PICK_R := 24.0          # how near a flame a finger must press to take it
 const WICK_R := 16.0          # how near a wick the flame on a finger must come to light it
 
-const BURN_PT := 0.07            # how many points of its height a lit candle burns down a second
+const BURN_PT := 1.0             # how many points of its height a lit candle burns down a second (9.12: fast
+								# enough to see while the card is open — 0.07 took minutes)
 static var test_burn := 1.0     # a test key (-- candle_burn=K): K times faster
 static var test_gust := 0.0   # a test key (-- candle_gust=S): a draught every S s, the first after S
 static var test_relight := 0.0  # a test key (-- candle_relight=S): at S s a finger takes the skull's flame and draws
@@ -128,7 +129,8 @@ func _layer() -> void:
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
 	_vp.transparent_bg = true
-	_vp.msaa_3d = Viewport.MSAA_2X
+	# (9.12: 4x — at 2x the candles' and drips' outlines stood out in steps)
+	_vp.msaa_3d = Viewport.MSAA_4X
 	add_child(_vp)
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
@@ -357,6 +359,7 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 				var zf2: float = front.call(v.x + cx)
 				st.set_color(Color(clampf(0.62 + 0.18 * (v.z - zf2), 0.55, 1.0), 0, 0))
 				st.add_vertex(v)
+	st.index()
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -533,6 +536,7 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 		for v: Vector3 in [t0, e0, e1, t0, e1, t1]: add.call(v, 1.0, 0.75)
 		for v: Vector3 in [e0, i0, i1, e0, i1, e1]: add.call(v, 0.9, 1.0)
 		for v: Vector3 in [i0, c, i1]: add.call(v, 0.7, 1.0)
+	st.index()
 	st.generate_normals()
 	return st.commit()
 

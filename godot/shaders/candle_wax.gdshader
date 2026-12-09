@@ -25,15 +25,17 @@ void fragment() {
 	float ao = COLOR.r;
 	// (old wax: not one even colour — paler and yellower in patches, a little grime)
 	float n = wn(wpos * 0.35) * 0.6 + wn(wpos * 1.3) * 0.4;
-	vec3 col = wax_col * mix(0.9, 1.03, n);
+	// (9.12: barely a mottle — any grain read as crumpled paper in the dark)
+	vec3 col = wax_col * mix(0.95, 1.02, n);
 	col = mix(col, col * vec3(1.0, 0.9, 0.7), smoothstep(0.55, 0.9, wn(wpos * 0.12 + 7.0)) * 0.3);
 	ALBEDO = col * mix(0.45, 1.0, ao);
 	// (wax passes light: lit from behind or from the side, it glows through rather than going grey)
 	BACKLIGHT = col * vec3(0.7, 0.5, 0.3);
-	ROUGHNESS = 0.3 + 0.25 * n;
-	SPECULAR = 0.45;
-	RIM = 0.2;
-	RIM_TINT = 0.6;
+	// smooth wax: a soft broad sheen, and its edges, thin, let the light through warm
+	ROUGHNESS = 0.38;
+	SPECULAR = 0.4;
+	RIM = 0.35;
+	RIM_TINT = 0.85;
 	// glowing from within near a flame
 	float g = 0.0;
 	for (int i = 0; i < 16; i++) {
