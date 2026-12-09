@@ -45,6 +45,11 @@ void fragment() {
 		// narrower box, a fire showed straight edges at its sides, its top and its foot)
 		if (up < -40.0 || up > H * 1.8 + 12.0 || abs(q.x) > hw * 1.5 + 34.0) continue;
 		float u = clamp(up / H, 0.0, 1.5);
+		// (9.12, lighter: the flame itself — four noises — only where it can be; its glow and its haze, cheap, all
+		// round. Each bound is exact: a tongue's top at most 1.4 high over 0.85, its foot nothing below −16 pt, its side
+		// nothing past 1.2 of its half-width after the noise has moved it at most 9 pt × u)
+		bool core_in = up > -16.0 && u * 0.85 < 1.4 && abs(q.x) < hw * 1.2 + 9.0 * u + 0.01;
+		if (core_in) {
 		// (9.12, second pass: «a comb» — fine upright streaks with white hearts, a blue fire all one glare) big soft
 		// tongues now, licking slowly; a pale heart only low and narrow at its root; a haze of its light round it
 		float n1 = yn(vec2(p.x * 0.06 + sd * 7.0, q.y * 0.05 + now * 2.6 * tk));
@@ -67,6 +72,7 @@ void fragment() {
 		float core = smoothstep(0.65, 1.0, t) * (1.0 - smoothstep(0.0, 0.35, u)) * (1.0 - smoothstep(0.0, 0.45, abs(x)));
 		f = mix(f, mix(col_a, vec3(1.0), 0.45), core);
 		c += f * t * s.w * 1.5;
+		}
 		// a haze of its light round it, and its glow on the slate round its foot
 		float hz = exp(-(q.x * q.x) / (hw * hw * 1.6 + 200.0)) * exp(-pow(max(0.0, up - H * 0.3) / (H * 0.9), 2.0)) * smoothstep(-30.0, 0.0, up);
 		c += col_a * hz * s.w * 0.07;

@@ -35,6 +35,8 @@ float yz_shade(vec2 p, vec2 pc, vec2 lp, float ln, float jit, vec2 j, vec2 suv) 
 		float w = 1.0 - t / ln;
 		occ = max(occ, m * w * 0.6);
 		acc += m * w;
+		// (9.12, lighter: once this much stands in the way the shadow is full — the rest of the march cannot change it)
+		if (acc * 7.0 >= float(N)) break;
 	}
 	return clamp(max(occ, acc * 7.0 / float(N)), 0.0, 1.0);
 }
@@ -47,11 +49,16 @@ void fragment() {
 		dFdy(SCREEN_UV.y) / max(1e-7, abs(dFdy(UV.y))) * sign(dFdy(UV.y))) / area;
 	float self_m = yz_m(texture(scr, SCREEN_UV).rgb);
 	float jit = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	float shade = yz_shade(p, pc, e, len, jit, j, SCREEN_UV) * clamp(yg_eyes(pc) * 1.6, 0.0, 1.0);
-	if (fire_k > 0.01) {
+	// (9.12, lighter: no march where its result is not seen — on the bright writing itself, where the eyes' light does
+	// not reach, where the fire's light is too faint to matter: below a step of the screen's 256)
+	float shade = 0.0;
+	float eye_k = clamp(yg_eyes(pc) * 1.6, 0.0, 1.0);
+	if (self_m < 0.996 && eye_k > 0.002) shade = yz_shade(p, pc, e, len, jit, j, SCREEN_UV) * eye_k;
+	if (fire_k > 0.01 && self_m < 0.996) {
 		float df = length(fire_at - pc);
 		float fl = fire_k * exp(-df * df / (150.0 * 150.0));
-		shade = max(shade, yz_shade(p, pc, fire_at, 90.0, jit, j, SCREEN_UV) * clamp(fl * 1.5, 0.0, 1.0));
+		float fk = clamp(fl * 1.5, 0.0, 1.0);
+		if (fk > 0.002 && fk > shade) shade = max(shade, yz_shade(p, pc, fire_at, 90.0, jit, j, SCREEN_UV) * fk);
 	}
 	COLOR = vec4(0.0, 0.0, 0.0, k * shade * (1.0 - self_m));
 }

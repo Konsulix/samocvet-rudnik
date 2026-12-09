@@ -1149,6 +1149,23 @@ func _drive_scorch(dt: float) -> void:
 		tr.append(Vector4((q.p as Vector2).x, (q.p as Vector2).y, float(q.get("r", 2.6)), float(q.s)))
 		th.append(float(q.hot))
 	var nt := tr.size()
+	# (9.12, lighter: the track in runs of 8, each with the box it can reach — a pixel outside a box skips its run)
+	var cb: Array[Vector4] = []
+	for c in 12:
+		var i0 := c * 8
+		if i0 >= nt:
+			cb.append(Vector4(1e6, 1e6, -1e6, -1e6))
+			continue
+		var lo := Vector2(1e6, 1e6)
+		var hi := Vector2(-1e6, -1e6)
+		var rr := 0.0
+		for i in range(i0, mini(i0 + 9, nt)):
+			var v: Vector4 = tr[i]
+			lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
+			hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+			rr = maxf(rr, v.z)
+		var pad := rr + 4.5
+		cb.append(Vector4(lo.x - pad, lo.y - pad, hi.x + pad, hi.y + pad))
 	while tr.size() < 96:
 		tr.append(Vector4.ZERO)
 		th.append(0.0)
@@ -1160,6 +1177,7 @@ func _drive_scorch(dt: float) -> void:
 	m.set_shader_parameter("trail", tr)
 	m.set_shader_parameter("th", th)
 	m.set_shader_parameter("nt", nt)
+	m.set_shader_parameter("cbox", cb)
 	m.set_shader_parameter("now", _t)
 	m.set_shader_parameter("ember", _fcol)
 	_scorch.visible = nr > 0 or nt > 0
