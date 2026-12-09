@@ -1579,7 +1579,7 @@ func _coach_next() -> void:
 		if mv.size() < 4 or (mv[0] == mv[2] and mv[1] == mv[3]): return
 		_coach_move = mv
 		_coach_tip = "swap"
-		coach.open([_cells_rect(_match_cells(mv))], TIP.swap)
+		coach.open([_cells_rect(_match_cells(mv))], TIP.swap, false, _gem_nodes([Vector2i(mv[0], mv[1]), Vector2i(mv[2], mv[3])]))
 		coach.hand(_cell_screen(mv[0], mv[1]), _cell_screen(mv[2], mv[3]))
 		return
 	if gulp_view:
@@ -1587,7 +1587,7 @@ func _coach_next() -> void:
 		if not Save.told("gulp_zone"): _coach_tap("gulp_zone", [_cells_rect(model.gulp_zone())])
 		return
 	if not Save.told("goals"):
-		_coach_tap("goals", [goals_line.get_global_rect()])
+		_coach_tap("goals", [goals_line.get_global_rect()], [goals_line])
 		return
 	for r in model.R:
 		for c in model.C:
@@ -1595,7 +1595,7 @@ func _coach_next() -> void:
 			if g and TIP_SP.has(g.sp) and not Save.told(TIP_SP[g.sp]) and not model.LOCK[r][c]:
 				_coach_cell = Vector2i(r, c)
 				_coach_tip = TIP_SP[g.sp]
-				coach.open([_cells_rect([_coach_cell])], TIP[_coach_tip])
+				coach.open([_cells_rect([_coach_cell])], TIP[_coach_tip], false, _gem_nodes([_coach_cell]))
 				var p := _cell_screen(r, c)
 				coach.hand(p, p)
 				return
@@ -1623,9 +1623,9 @@ func _coach_next() -> void:
 		return
 
 ## a tip read and closed with a touch anywhere; the next one follows
-func _coach_tap(id: String, rects: Array) -> void:
+func _coach_tap(id: String, rects: Array, targets: Array = []) -> void:
 	busy = true
-	coach.open(rects, TIP[id], true)
+	coach.open(rects, TIP[id], true, targets)
 	await coach.dismissed
 	Save.tell(id)
 	busy = false
@@ -1711,6 +1711,14 @@ func _cell_screen(r: int, c: int) -> Vector2:
 	return board.get_global_transform_with_canvas() * board.cell_center(r, c)
 
 ## the screen rect round some cells
+## the board's stones standing in these cells (a tip lights them and makes them hop: Coach)
+func _gem_nodes(cells: Array) -> Array:
+	var out := []
+	for p: Vector2i in cells:
+		var g: BoardModel.Gem = model.G[p.x][p.y]
+		if g and board.nodes.has(g.id): out.append(board.nodes[g.id])
+	return out
+
 func _cells_rect(cells: Array) -> Rect2:
 	var xf := board.get_global_transform_with_canvas()
 	var out := Rect2()

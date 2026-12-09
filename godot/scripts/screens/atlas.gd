@@ -458,7 +458,7 @@ func _grey_note(t: Control) -> void:
 	if not is_instance_valid(t) or _intro_now: return
 	var r := t.get_global_rect()
 	var hole := r if get_viewport_rect().encloses(r) else Rect2()
-	Coach.note(self, "c_atlas_grey", "A grey page: you sold the best %s you had found. Its records stay. Find a finer one and keep it, and the page comes back to colour." % Data.SP[String(t.get_meta("sid"))].n, hole)
+	Coach.note(self, "c_atlas_grey", "A grey page: you sold the best %s you had found. Its records stay. Find a finer one and keep it, and the page comes back to colour." % Data.SP[String(t.get_meta("sid"))].n, hole, 19, t if hole.has_area() else null)
 
 ## the stage for the boss's trophy (the same for every mine), fading into the slate; on it the name and the way back
 const STAGE_H := 236.0

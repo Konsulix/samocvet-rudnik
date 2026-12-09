@@ -1051,7 +1051,7 @@ func _boss_panel(sel: Array) -> void:
 func _coach_build(bt: Button) -> void:
 	await get_tree().create_timer(0.55).timeout
 	if not (is_instance_valid(bt) and bt.is_visible_in_tree() and Ov.is_open()) or _bubble: return
-	var c := Coach.note(self, "c_build", "Build: the ore goes into the mine, and you see it change.", bt.get_global_rect(), 21)
+	var c := Coach.note(self, "c_build", "Build: the ore goes into the mine, and you see it change.", bt.get_global_rect(), 21, bt)
 	if c == null: return
 	var gone := func() -> void: if is_instance_valid(c): c.drop()
 	Ov.closed.connect(gone, CONNECT_ONE_SHOT)
@@ -1378,7 +1378,7 @@ func _guide_later(delay: float) -> void:
 		_bubble = null
 		# where to build: the Next plate shown, the first time he speaks of it
 		if String(line.id) == "g_build" and _tasks and is_instance_valid(_tasks):
-			Coach.note(self, "c_next", "This plate shows what to build next and what it needs. Tap it.", _tasks.get_global_rect())
+			Coach.note(self, "c_next", "This plate shows what to build next and what it needs. Tap it.", _tasks.get_global_rect(), 19, _tasks)
 		_guide_later(0.5))
 
 ## the story moment due on this screen (StoryScene.SCENES), once each, or ""
@@ -1467,7 +1467,7 @@ func _show_atlas_tab() -> void:
 	add_child(layer)
 	var coach := Coach.new()
 	layer.add_child(coach)
-	coach.open([tab.get_global_rect()], "Her atlas: every kind of stone you find. Have a look.")
+	coach.open([tab.get_global_rect()], "Her atlas: every kind of stone you find. Have a look.", false, [tab])
 	await coach.dismissed
 	layer.queue_free()
 
@@ -1532,7 +1532,7 @@ func _rise() -> void:
 		render()
 		await get_tree().process_frame
 		if _tasks and is_instance_valid(_tasks):
-			Coach.note(self, "c_next", "This plate shows what to build next and what it needs. Tap it.", _tasks.get_global_rect())
+			Coach.note(self, "c_next", "This plate shows what to build next and what it needs. Tap it.", _tasks.get_global_rect(), 19, _tasks)
 		# (he talks on once it is built: the build redraws the screen, and that lets him)
 		_guide_waits = false
 		return

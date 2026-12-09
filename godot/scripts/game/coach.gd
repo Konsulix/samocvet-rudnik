@@ -14,6 +14,12 @@ const CYCLE := 1.9
 static var off := false
 
 var holes: Array[Rect2] = []
+## (9.12) what the holes show: lit themselves, breathing (a button, a plate) or hopping (a stone on the board) — no
+## frame drawn round them any more (a frame on a button that has its own brass frame read as a frame in a frame)
+var targets: Array = []
+var _base := {}                # target id -> [modulate, scale] as found
+var _bob := {}                 # stone id -> the lift its pieces have now
+var _dim: ColorRect
 var tap_any := false
 var _blocks: Array[Control] = []
 var _card: PanelContainer
@@ -27,11 +33,25 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	# the dark: soft-edged rounded holes and a warm light round them (shaders/coach_dim.gdshader); under the hand
+	_dim = ColorRect.new()
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dim.show_behind_parent = true
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/coach_dim.gdshader")
+	_dim.material = m
+	add_child(_dim)
 
 ## dim all but `rects` (screen coordinates), with a line of text by them
-func open(rects: Array, text: String, any := false) -> void:
+## targets: the things in the holes (Controls, or the board's GemNodes), lit or hopping while the tip is up
+func open(rects: Array, text: String, any := false, targets_: Array = []) -> void:
+	_let_go()
 	holes.clear()
-	for r in rects: holes.append(r.grow(4.0))
+	for r in rects: holes.append(r.grow(2.0))
+	targets = targets_.filter(func(t) -> bool: return is_instance_valid(t))
+	# (no hole and no touch-anywhere: nothing to dim — as before, when the dark was drawn hole by hole)
+	_dim.visible = not (holes.is_empty() and not any)
 	tap_any = any
 	_hand_on = false
 	_cut()
@@ -53,7 +73,7 @@ func hand(from: Vector2, to: Vector2) -> void:
 ## a first-time note, once (Save.told(id)): the screen dims but for `hole` (if any), `text` on a card; a touch on the
 ## hole goes through to it, with no hole any touch closes it. Over everything but the windows (layer 19)
 ## (layer_n: over a window — Ov is layer 20 — a note on its button goes above it)
-static func note(at: Node, id: String, text: String, hole := Rect2(), layer_n := 19) -> Coach:
+static func note(at: Node, id: String, text: String, hole := Rect2(), layer_n := 19, target: CanvasItem = null) -> Coach:
 	if off or Save.told(id) or not at.is_inside_tree(): return null
 	Save.tell(id)
 	var layer := CanvasLayer.new()
@@ -61,7 +81,7 @@ static func note(at: Node, id: String, text: String, hole := Rect2(), layer_n :=
 	at.add_child(layer)
 	var c := Coach.new()
 	layer.add_child(c)
-	c.open([hole] if hole.has_area() else [], text, not hole.has_area())
+	c.open([hole] if hole.has_area() else [], text, not hole.has_area(), [target] if target else [])
 	c.close_on_hole = true
 	c.add_to_group("coach_note")
 	c.dismissed.connect(layer.queue_free)
@@ -94,6 +114,7 @@ func _input(e: InputEvent) -> void:
 
 func close() -> void:
 	if not visible: return
+	_let_go()
 	for b in _blocks: b.queue_free()
 	_blocks.clear()
 	if _fade: _fade.kill()
@@ -201,19 +222,71 @@ func _place_card(text: String) -> void:
 func _process(dt: float) -> void:
 	if not visible: return
 	_t += dt
+	var now := Time.get_ticks_msec() / 1000.0
+	var breath := 0.5 + 0.5 * sin(now * 3.2)
+	var m := _dim.material as ShaderMaterial
+	var vp := get_viewport_rect().size
+	_dim.global_position = Vector2.ZERO
+	_dim.size = vp
+	m.set_shader_parameter("size", vp)
+	var hv: Array[Vector4] = []
+	var rv: Array[float] = []
+	for h in holes.slice(0, 8):
+		hv.append(Vector4(h.position.x, h.position.y, h.size.x, h.size.y))
+		rv.append(minf(minf(h.size.x, h.size.y) * 0.3, 16.0))
+	while hv.size() < 8:
+		hv.append(Vector4.ZERO)
+		rv.append(0.0)
+	m.set_shader_parameter("n", mini(holes.size(), 8))
+	m.set_shader_parameter("holes", hv)
+	m.set_shader_parameter("radii", rv)
+	m.set_shader_parameter("dim", Vector4(DIM.r, DIM.g, DIM.b, DIM.a))
+	m.set_shader_parameter("glow_k", 0.22 + 0.3 * breath)
+	_lift(now, breath)
 	queue_redraw()
 
+## the things shown: a button or a plate brightens and swells a little with the breath; a stone hops now and then
+## (each a beat after the one before), brightened too. What they were is put back on close (_let_go)
+func _lift(now: float, breath: float) -> void:
+	var i := 0
+	for t in targets:
+		if not is_instance_valid(t): continue
+		var ci := t as CanvasItem
+		var id := ci.get_instance_id()
+		if not _base.has(id): _base[id] = [ci.modulate, (ci as Control).scale if ci is Control else Vector2.ONE]
+		var lit := 1.0 + 0.18 * breath
+		var base_m: Color = _base[id][0]
+		ci.modulate = Color(base_m.r * lit, base_m.g * lit, base_m.b * lit, base_m.a)
+		if ci is Control:
+			var c := ci as Control
+			c.pivot_offset = c.size / 2.0
+			c.scale = (_base[id][1] as Vector2) * (1.0 + 0.025 * breath)
+		elif ci is Node2D:
+			# (a stone draws itself: it is lifted by what it hopped since the last frame — the board moves stones only
+			# by tweens, none while a tip is up — and set down by the same on close, before a swap moves it)
+			var hop := pow(maxf(0.0, sin(now * 4.2 - float(i) * 0.55)), 3.0) * 6.0
+			var last: float = _bob.get(id, 0.0)
+			(ci as Node2D).position.y -= hop - last
+			_bob[id] = hop
+		i += 1
+
+func _let_go() -> void:
+	for t in targets:
+		if not is_instance_valid(t): continue
+		var ci := t as CanvasItem
+		var id := ci.get_instance_id()
+		if _base.has(id):
+			ci.modulate = _base[id][0]
+			if ci is Control: (ci as Control).scale = _base[id][1]
+		if _bob.has(id) and ci is Node2D: (ci as Node2D).position.y += float(_bob[id])
+	_base.clear()
+	_bob.clear()
+	targets = []
+
+func _exit_tree() -> void:
+	_let_go()
+
 func _draw() -> void:
-	if holes.is_empty() and not tap_any: return
-	for r in _dark(): draw_rect(r, DIM)
-	var now := Time.get_ticks_msec() / 1000.0
-	var glow := 0.55 + 0.35 * sin(now * 3.2)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(10)
-	sb.border_color = Color(Kit.AMBER, glow)
-	for h in holes: draw_style_box(sb, h)
 	if _hand_on: _draw_hand()
 
 ## one stroke of the hand: comes in, presses, slides (or taps twice), lifts, fades, rests
