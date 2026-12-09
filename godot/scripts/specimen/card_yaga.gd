@@ -38,7 +38,7 @@ const FUSE_SPEED := Vector2(55.0, 95.0)
 const T_MEND := 0.9
 const BURN_STEP := 0.75        # held: the next word after this long
 const MEND_AFTER := 2.6
-const LAUGH_T := 0.85          # (9.12) before its gaze, after a pause: it laughs, its jaw clacking, spins round once, and looks
+const LAUGH_T := 1.3          # (9.12) before its gaze, after a pause: it laughs, its jaw clacking, spins round once, and looks
 const LAUGH_PAUSE := 4.0
 
 var card: Control
@@ -1373,19 +1373,28 @@ func _drive_laugh(dt: float) -> void:
 	if _laugh_t < 0.0: return
 	_laugh_t += dt
 	var u := _laugh_t
-	var env := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(LAUGH_T - 0.15, LAUGH_T, u))
-	_set_jaw(0.26 * absf(sin(u * 15.0)) * env)
+	# (9.12, «nothing changed, even in your frames»: a jaw ajar a little and a shiver read as nothing) a real laugh
+	# now: its head thrown back, its mouth wide open and shut in a «ha-ha-ha», its eyes blazing at every «ha» — then
+	# a turn round, and its gaze
+	var lau := smoothstep(0.0, 0.1, u) * (1.0 - smoothstep(0.75, 0.95, u))
+	var ha := 0.5 + 0.5 * sin(u * TAU * 6.0 - PI * 0.5)
+	_set_jaw(0.55 * ha * lau)
 	if is_instance_valid(view.live):
-		view.live.rotation.z = 0.09 * sin(u * 12.0) * env
-		# (one turn round, quick in the middle)
-		var turn := TAU * smoothstep(0.1, 0.7, u)
+		view.live.rotation.z = 0.14 * sin(u * TAU * 6.0) * lau
+		# thrown back as it laughs (its face up), down again for the turn
+		view.tilt = -0.55 * lau + 0.1 * ha * lau
+		var turn := TAU * smoothstep(0.7, 1.2, u)
 		view.live.rotation.y += turn - _spun
 		_spun = turn
-	_flare = maxf(_flare, 0.9 * smoothstep(0.45, LAUGH_T, u))
+	_flare = maxf(_flare, 0.35 + 0.9 * ha * lau if lau > 0.01 else 0.0)
+	_flare = maxf(_flare, 1.0 * smoothstep(1.0, LAUGH_T, u))
+	if lau > 0.01 and ha > 0.95 and is_instance_valid(card) and card.scale.is_equal_approx(Vector2.ONE):
+		Sfx.buzz(12)
 	if u >= LAUGH_T:
 		_laugh_t = -1.0
 		_set_jaw(0.0)
 		if is_instance_valid(view.live): view.live.rotation.z = 0.0
+		view.tilt = 0.0
 		_pending = false
 		_gaze_now(_pending_at)
 		if _pending_up: _press = false
