@@ -1,14 +1,18 @@
-// (9.12) Yaga's fire on its card (CardYaga): the card in the dark, lit only from the skull's eye sockets; the light
-// of what burns on it. Shared by the darkness (card_yaga_dark) and the coloured light added over it (card_yaga_light).
+// (9.12) Yaga's fire on its card (CardYaga): the skull is a lantern — its light pours out of the sockets the way the
+// face looks: a cone along `aim`, wide when it looks at us, narrow turned aside, all but out turned away; a little
+// glow round the sockets always. Shared by the night (card_yaga_dark), the light (card_yaga_light) and the shadows
+// (card_yaga_shadow).
 uniform vec2 card = vec2(360.0, 700.0);
-uniform vec2 e1 = vec2(180.0, 200.0);    // the eyes on the card
-uniform vec2 e2 = vec2(200.0, 200.0);
-uniform float reach = 300.0;             // how far their light goes
-uniform float flick = 1.0;               // the fire's flicker (its lights' energy)
-uniform float flare = 0.0;               // the skull blazing up
-uniform vec4 win = vec4(0.0);            // the stone's window
+uniform vec2 e = vec2(180.0, 200.0);     // the eyes on the card
+uniform vec2 aim = vec2(0.0, 1.0);       // the way the face looks, on the card
+uniform float cos_h = -1.0;              // the cone's half-angle (its cosine)
+uniform float on = 1.0;                  // the lantern's light (0 turned away)
+uniform float reach = 300.0;
+uniform float flick = 1.0;
+uniform float flare = 0.0;
+uniform vec4 win = vec4(0.0);
 uniform float card_r = 19.5;
-uniform vec4 spots[8];                   // xy, radius, strength: what burns, the end of a gaze
+uniform vec4 spots[8];                   // xy, radius, strength: what burns, where the gaze falls
 uniform int nspots = 0;
 uniform vec3 col : source_color = vec3(0.35, 1.0, 0.4);
 uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.1);
@@ -18,17 +22,16 @@ float yg_box(vec2 p, vec2 b, float r) {
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-// the eyes' light at p: falling off softly, further down than up (it pours out of the sockets onto the panel)
 float yg_eyes(vec2 p) {
+	vec2 v = p - e;
+	float d = length(v);
+	float c = d > 0.001 ? dot(v / d, aim) : 1.0;
+	float cone = smoothstep(cos_h - 0.22, cos_h + 0.08, c);
 	float r = reach * (1.0 + 0.45 * flare);
-	float a = 0.0;
-	for (int k = 0; k < 2; k++) {
-		vec2 d = p - (k == 0 ? e1 : e2);
-		d.y *= d.y < 0.0 ? 1.5 : 0.85;
-		float q = length(d) / r;
-		a += 0.6 / (1.0 + q * q * 5.0) + 0.25 * exp(-q * q * 6.0);
-	}
-	return a * (0.8 + 0.2 * flick) * (1.0 + 0.9 * flare);
+	float q = d / r;
+	float main = cone / (1.0 + q * q * 3.5);
+	float glow = 0.4 * exp(-d * d / (65.0 * 65.0));
+	return (main * on + glow * (0.35 + 0.65 * on)) * (0.78 + 0.22 * flick) * (1.0 + 0.9 * flare);
 }
 
 float yg_spots(vec2 p) {
