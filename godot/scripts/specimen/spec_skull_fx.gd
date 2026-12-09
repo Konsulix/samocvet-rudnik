@@ -43,7 +43,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 			# (and it laughs before its gaze: its jaw, and the teeth in it)
 			if sk.has("jaw_mi"): root.set_meta("yaga_jaw", [sk.jaw_mi, sk.get("jaw_teeth", null)])
 		"watching": _watching(root, r, eyes)
-		"candle": _candle(root, sk, r, bones, surf)
+		"candle": _candle(root, sk, r, bones, surf, SpecForms.col_of(String(b._sid), int(b.seed0)) if String(b._sid) != "" and Data.SP.has(String(b._sid)) else Color(-1, 0, 0))
 		"fireflies": _swarm(root, r, bones[0], nrs[0])
 		"flutter": _flock(root, r)
 		"deathless": _shatter(root, sk, r, bones[0], bone_m)
@@ -605,7 +605,7 @@ static func _shatter(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: Ma
 
 ## a candle burning on the crown: a stub of wax stuck to the bone, its wax run down over the skull and set, its flame
 ## swaying, its light flickering over the head
-static func _candle(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf) -> void:
+static func _candle(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: SpecSurf, gem := Color(-1, 0, 0)) -> void:
 	root.set_meta("dim", true)
 	var down := SpecSkull.down_of(sk)
 	var cr: Geo = bones[0]
@@ -624,6 +624,12 @@ static func _candle(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: 
 	var rad := 0.055
 	var wax := StandardMaterial3D.new()
 	wax.albedo_color = Color(0.93, 0.88, 0.74) if r.next() < 0.7 else Color(0.7, 0.12, 0.1)
+	var ivory := Color(0.93, 0.88, 0.74)
+	# (9.12) the candle in the colour of the skull's crystals — a deep candle colour of their hue (a colourless crystal
+	# leaves it ivory): the find reads as one
+	if gem.r >= 0.0:
+		var gs := gem.linear_to_srgb()
+		if gs.s > 0.15: wax.albedo_color = Color.from_hsv(gs.h, minf(1.0, gs.s * 0.95), 0.55)
 	wax.roughness = 0.45
 	wax.rim_enabled = true
 	wax.rim = 0.4
@@ -637,17 +643,29 @@ static func _candle(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: 
 	c.material_override = wax
 	c.transform = Transform3D(Basis(U.quat_to(Vector3.UP, up)), base + up * (h * 0.5 - 0.01))
 	root.add_child(c)
-	# the wax run down over the bone
-	for k in 3 + int(r.next() * 3):
-		var a := TAU * k / 5.0 + r.next()
+	# a pool of wax round its foot, pressed onto the bone
+	var pool := MeshInstance3D.new()
+	var pm := SphereMesh.new()
+	pm.radius = rad * 1.7
+	pm.height = rad * 0.7
+	pm.radial_segments = 24
+	pm.rings = 8
+	pool.mesh = pm
+	pool.material_override = wax
+	pool.transform = Transform3D(Basis(U.quat_to(Vector3.UP, up)), base + up * 0.004)
+	root.add_child(pool)
+	# the wax run down over the bone: thin runs from the pool's edge (9.12: as wide as the candle, they stood off it
+	# in flat flaps)
+	for k in 5 + int(r.next() * 4):
+		var a := TAU * k / 7.0 + r.next() * 0.6
 		var side := Basis(U.quat_to(Vector3.UP, up)) * Vector3(cos(a), 0, sin(a))
-		var res := surf.run(base + side * rad * 1.1, down, 0.012, 0.08 + r.next() * 0.18, Vector3.ZERO, 0.65)
+		var res := surf.run(base + side * rad * 1.45, down, 0.008, 0.1 + r.next() * 0.22, Vector3.ZERO, 0.65)
 		if res.is_empty(): continue
 		var rr: Array = (res.runs as Array)[0]
 		if (rr[0] as Array).size() < 4: continue
 		var sm := SpecSkull._smooth_run(rr[0], rr[1], 0.006)
-		var w0 := 0.02 + r.next() * 0.012
-		SpecSkull._tongue(root, sm[0], sm[1], w0, w0 * 1.7, surf, wax, r.next() * 5.0)
+		var w0 := 0.008 + r.next() * 0.007
+		SpecSkull._tongue(root, sm[0], sm[1], w0, w0 * 1.5, surf, wax, r.next() * 5.0)
 	# the flame and its light
 	var tip := base + up * (h + 0.012)
 	var q := MeshInstance3D.new()
@@ -686,7 +704,7 @@ static func _candle(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: 
 	fl.r = Rng32.new(int(sk.skin_seed) + 3)
 	root.add_child(fl)
 	# (9.12) its card (CardCandle) lights its own candles from this flame: where it burns, the colour of its wax
-	root.set_meta("candle", {tip = tip + up * 0.05, wax = wax.albedo_color, wax_mat = wax, flame = m, halo = hmat, light = l})
+	root.set_meta("candle", {tip = tip + up * 0.05, wax = ivory, wax_mat = wax, flame = m, halo = hmat, light = l})
 	(sk.marks as Array).append(["fx", tip, up])
 
 ## fireflies: a swarm round the skull (the legend), or a few living inside it (seen through the eyes and the nose).

@@ -69,7 +69,6 @@ const SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36]
 const SONG_LUCK := 5.0
 var COLD := Color(0.55, 0.22, 0.75)     # (9.12) after the song: the light the colour of the find's crystals (_gem_of)
 var stone := {}
-var _skull_wax = null           # its wax (the candle and its runs over the bone): the crystal's colour after the song
 var _skull_mats := []          # the skull's own candle: its flame's material, its halo's, its light
 var _seq := 0                  # how many of the song lit in order so far
 var _melody := []              # (9.12) the song: the candles' notes in this stone's own order — not by their heights
@@ -125,7 +124,6 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 		cc._tint = 1.0
 		cc._tint_to = 1.0
 	cc._skull_mats = [m.get("flame"), m.get("halo"), m.get("light")]
-	cc._skull_wax = m.get("wax_mat")
 	cc.COLD = _gem_of(p)
 	p.set_meta("candle_tap", true)
 	card_.add_child(cc)
@@ -954,9 +952,6 @@ func _process(dt: float) -> void:
 		if fm0 is ShaderMaterial: (fm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.15).lerp(Vector3(COLD.r, COLD.g, COLD.b) * 0.6, _tint) * (1.0 + 0.6 * _hum_k))
 		if hm0 is ShaderMaterial: (hm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.2).lerp(Vector3(COLD.r, COLD.g, COLD.b), _tint) * (1.0 + 1.2 * _hum_k))
 		# (its light on the bone only tinged: in full colour, the skull went that colour)
-		if _skull_wax is StandardMaterial3D:
-			var wc := Color.from_hsv(COLD.h, minf(1.0, COLD.s * 0.95), 0.55)
-			(_skull_wax as StandardMaterial3D).albedo_color = _wax.lerp(wc, _tint)
 		if sl is OmniLight3D: (sl as OmniLight3D).light_color = Color(1.0, 0.7, 0.35).lerp(Color(1, 1, 1).lerp(COLD, 0.4), _tint)
 	# the skull's own candle: its light on the card round the stone
 	var sf := _skull_flame()
