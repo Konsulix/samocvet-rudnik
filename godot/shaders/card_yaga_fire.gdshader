@@ -4,7 +4,8 @@
 shader_type canvas_item;
 render_mode blend_add;
 uniform vec2 card = vec2(360.0, 700.0);
-uniform vec4 src[12];
+uniform vec4 src[24];
+uniform vec2 src2[24];      // each fire's own: how tall (x), how fast its tongues run (y)
 uniform int ns = 0;
 uniform float now = 0.0;
 uniform vec3 col_a : source_color = vec3(0.35, 1.0, 0.4);   // the skull's own fire, now
@@ -27,29 +28,31 @@ float yn(vec2 p) {
 void fragment() {
 	vec2 p = UV * card;
 	vec3 c = vec3(0.0);
-	for (int i = 0; i < 12; i++) {
+	for (int i = 0; i < 24; i++) {
 		if (i >= ns) break;
 		vec4 s = src[i];
 		if (s.w <= 0.001) continue;
 		vec2 q = p - s.xy;
-		float H = (14.0 + 44.0 * s.w) * (0.6 + 0.4 * min(1.0, s.z / 60.0));
+		vec2 o = src2[i];
+		float tk = max(0.3, o.y);
+		float H = (14.0 + 44.0 * s.w) * (0.6 + 0.4 * min(1.0, s.z / 60.0)) * max(0.3, o.x);
 		float up = -q.y;
 		float hw = s.z * 0.5 + 6.0;
 		if (up < -6.0 || up > H * 1.5 || abs(q.x) > hw + 10.0) continue;
 		float u = clamp(up / H, 0.0, 1.5);
 		// (turbulence rising: the flame's sides and tongues)
-		float n1 = yn(vec2(q.x * 0.11 + float(i) * 7.0, q.y * 0.075 + now * 3.2));
-		float n2 = yn(vec2(q.x * 0.27 + float(i) * 3.0, q.y * 0.18 + now * 6.5));
+		float n1 = yn(vec2(q.x * 0.11 + float(i) * 7.0, q.y * 0.075 + now * 3.2 * tk));
+		float n2 = yn(vec2(q.x * 0.27 + float(i) * 3.0, q.y * 0.18 + now * 6.5 * tk));
 		float n = n1 * 0.65 + n2 * 0.35;
 		float x = (q.x + (n - 0.5) * 14.0 * u) / hw;
 		// tongues: the edge of the wall rises and falls along it
-		float tongue = 0.55 + 0.7 * yn(vec2(q.x * 0.09 + float(i) * 11.0, now * 2.2)) + 0.25 * sin(q.x * 0.4 + now * 5.0);
+		float tongue = 0.55 + 0.7 * yn(vec2(q.x * 0.09 + float(i) * 11.0, now * 2.2 * tk)) + 0.25 * sin(q.x * 0.4 + now * 5.0 * tk);
 		float top = smoothstep(tongue, tongue * 0.35, u * (0.8 + 0.5 * n));
 		float side = 1.0 - smoothstep(0.75, 1.05, abs(x));
 		float foot = smoothstep(-6.0, 2.0, up);
 		float heat = top * side * foot;
 		// (in streaks, rising: a solid wall read as an orange slab)
-		float streak = yn(vec2(q.x * 0.21 + float(i) * 5.0, q.y * 0.035 + now * 4.0));
+		float streak = yn(vec2(q.x * 0.21 + float(i) * 5.0, q.y * 0.035 + now * 4.0 * tk));
 		float body = mix(smoothstep(0.2, 0.75, streak), 1.0, smoothstep(0.75, 0.25, u) * 0.35);
 		float t = heat * (1.0 - u * 0.55) * (0.45 + 0.8 * n) * body;
 		// (the skull's own fire, not a hearth's: its colour, pale at the root, the other colour at the tips)

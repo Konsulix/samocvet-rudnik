@@ -6,8 +6,8 @@ uniform vec2 area = vec2(300.0, 200.0);
 uniform vec4 rects[8];        // the burnt words: xy, wh (the panel's points)
 uniform vec2 rk[8];           // their char (0..1), their embers (0..1)
 uniform int nr = 0;
-uniform vec4 trail[48];       // the track: xy, its radius, its strength
-uniform float th[48];         // and how hot it still is
+uniform vec4 trail[96];       // the track: xy, its radius, its strength
+uniform float th[96];         // and how hot it still is
 uniform int nt = 0;
 uniform float now = 0.0;
 uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.1);
@@ -49,7 +49,7 @@ void fragment() {
 		glow = max(glow, (crack * 0.9 + 0.25 * inner * (0.6 + 0.4 * yn(p * 0.25 + now * 0.7))) * inner * rk[i].y);
 	}
 	// the track: one line through its points (a run of separate dots was a string of beads); a gap where it jumped
-	for (int i = 0; i < 48; i++) {
+	for (int i = 0; i < 96; i++) {
 		if (i >= nt) break;
 		vec2 a = trail[i].xy;
 		vec2 b = i + 1 < nt ? trail[i + 1].xy : a;

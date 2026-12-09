@@ -29,7 +29,7 @@ void vertex() {
 void fragment() {
 	vec4 c = COLOR;
 	float fl = 0.85 + 0.15 * sin(now * 19.0 + lp.x * 0.9);
-	vec3 hot = mix(c.rgb, mix(ember, mix(ember, vec3(1.0), 0.65), heat * heat) * 1.7 * fl, heat);
+	vec3 hot = mix(c.rgb, mix(ember, mix(ember, vec3(1.0), 0.35), heat * heat) * 1.3 * fl, heat);
 	if (crumble > 0.0) {
 		float n = yb_n(lp * 0.3) * 0.7 + yb_n(lp * 0.8) * 0.3;
 		float fy = mix(ty.x - 4.0, ty.y + 4.0, crumble) + (n - 0.5) * 7.0;

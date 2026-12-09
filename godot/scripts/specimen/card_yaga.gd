@@ -32,7 +32,9 @@ const T_HEAT := 0.7            # a word: heating, then crumbling, then its fire 
 const T_CRUMBLE := 1.3
 const FIRE_HOLD := 3.2
 const FIRE_OUT := 2.6
-const SPREAD := 3              # how many words a fire jumps to by itself, a gaze
+const SPREAD := 7              # how many times a fire jumps on by itself, a gaze (to a word, a line of brass, a button, the rim)
+const FUSE_HOLD := 1.8          # a fuse: how long the line burns behind its front
+const FUSE_SPEED := Vector2(55.0, 95.0)
 const T_MEND := 0.9
 const BURN_STEP := 0.75        # held: the next word after this long
 const MEND_AFTER := 2.6
@@ -56,6 +58,9 @@ var _scorch: ColorRect         # and what the gaze burnt there (card_yaga_scorch
 var _gaze_r: ColorRect         # the gaze itself (card_yaga_gaze)
 var _fire_r: ColorRect         # the fire it lights on the panel (card_yaga_fire)
 var _fires: Array[Vector4] = []   # this frame: the fires' feet (card), how wide, how strong
+var _fires2: Array[Vector2] = []  # and each one's own: how tall, how fast its tongues
+var _foci: Array = []          # fires not on a word: {kind ("fuse": burning along a line; "torch": one tall tongue), pts, cum, front, speed, t, hold, hk, tk, w, at, done}
+var _used := {}                # what has caught already this gaze (a line under a word, a button, the rim)
 var _trail: Array = []         # the track the gaze's point burnt: {p (panel), s, hot}
 var _trail_idle := 0.0
 var _fx: Control
@@ -94,6 +99,7 @@ var _beams: Array = []         # {a, b, age, life, w, grow}
 var _f_t := -1.0
 var _vp: SubViewport
 var _vrect: TextureRect
+var _fclip: Control            # (cut at the band: the stakes come up from behind it, and go back down behind it)
 var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _stakes: Array = []
@@ -315,6 +321,7 @@ func _gaze(ip: Vector2) -> void:
 	_step_in = BURN_STEP
 	_mend_in = -1.0
 	_spread_left = SPREAD
+	_used.clear()
 	_flare = maxf(_flare, 0.5)
 	Sfx.play("yaga_ignite")
 	Sfx.buzz(25)
@@ -353,7 +360,7 @@ func _ignite(l: Label) -> void:
 	m.set_shader_parameter("ember", _fcol)
 	var tb := _text_box(l)
 	m.set_shader_parameter("ty", Vector2(tb.position.y, tb.end.y))
-	_words_st[l.get_instance_id()] = {l = l, prev = l.material, mat = m, st = 0, t = 0.0, rect = _panel_rect(l), spread_at = rng.randf_range(0.6, 2.0), spread = false, burst = 0.0, gust = rng.randf() * 10.0}
+	_words_st[l.get_instance_id()] = {l = l, prev = l.material, mat = m, st = 0, t = 0.0, rect = _panel_rect(l), spread_at = rng.randf_range(0.6, 1.8), spreads = 0, burst = 0.0, gust = rng.randf() * 10.0, hk = rng.randf_range(0.7, 1.5), tk = rng.randf_range(0.7, 1.4)}
 	l.material = m
 	_gaze_to = _panel_rect(l).get_center()
 	Sfx.play("yaga_sizzle")
@@ -404,13 +411,10 @@ func _drive_words(dt: float) -> void:
 				# its fire dances on the ashes a while, and catches the next word
 				if float(w.t) < FIRE_HOLD + FIRE_OUT * 0.6: busy = true
 				m.set_shader_parameter("ember", _fcol)
-				if not w.spread and float(w.t) > float(w.spread_at) and _spread_left > 0:
-					w.spread = true
-					var nb := _neighbour(w.rect)
-					if nb:
-						_spread_left -= 1
-						_ignite(nb)
-						Sfx.play("yaga_blaze")
+				if int(w.spreads) < 2 and float(w.t) > float(w.spread_at) and _spread_left > 0:
+					w.spreads = int(w.spreads) + 1
+					w.spread_at = float(w.t) + rng.randf_range(0.9, 2.0)
+					_spread_from((w.rect as Rect2).get_center(), w.rect)
 			3:
 				var u := float(w.t) / T_MEND
 				m.set_shader_parameter("crumble", 1.0 - clampf(u, 0.0, 1.0))
@@ -419,6 +423,7 @@ func _drive_words(dt: float) -> void:
 					_unburn(id)
 					continue
 		m.set_shader_parameter("now", _t)
+	if not _foci.is_empty(): busy = true
 	# all burnt and let go: a moment, then the ash flies home
 	var gone := false
 	for w: Dictionary in _words_st.values():
@@ -532,8 +537,12 @@ func _fence_layer() -> void:
 	_vrect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vrect.stretch_mode = TextureRect.STRETCH_SCALE
 	_vrect.visible = false
-	add_child(_vrect)
-	move_child(_vrect, _fx.get_index())
+	_fclip = Control.new()
+	_fclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fclip.clip_contents = true
+	add_child(_fclip)
+	move_child(_fclip, _fx.get_index())
+	_fclip.add_child(_vrect)
 	var ab := bone_mesh.get_aabb()
 	_bone_c = ab.get_center()
 	_bone_k = 1.0 / maxf(0.001, maxf(ab.size.x, ab.size.y))
@@ -630,7 +639,10 @@ func _drive_fence(dt: float) -> void:
 	var lw := size + Vector2(VM, VM) * 2.0
 	var want := Vector2i(lw * 2.0)
 	if _vp.size != want: _vp.size = want
-	_vrect.position = -Vector2(VM, VM)
+	var band0 := _band_y()
+	_fclip.position = -Vector2(VM, VM)
+	_fclip.size = Vector2(lw.x, band0 + VM + 1.0)
+	_vrect.position = Vector2.ZERO
 	_vrect.size = lw
 	_vrect.visible = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -648,14 +660,16 @@ func _drive_fence(dt: float) -> void:
 		lit_n += lu
 		var base: Vector2 = st.base
 		var s: float = st.s
-		var top := base + Vector2(0, -float(st.h) * ru)
+		# (the whole stake, its skull on it, pushed up out from behind the band — not grown, not shrunk)
+		var sink := (1.0 - ru) * (float(st.h) + s * 0.9)
+		var top := base + Vector2(0, -float(st.h) + sink)
 		var at := top + Vector2(0, -s * 0.38)
 		var d := _e - at
 		var to_yaw := lerpf(float(st.get("yaw0", 0.0)), clampf(d.x / 200.0, -0.8, 0.8), lu)
 		var to_pitch := clampf(d.y / 300.0, -0.6, 0.6) * lu
 		st.yaw = lerpf(float(st.yaw), to_yaw, minf(1.0, dt * 4.0))
 		st.pitch = lerpf(float(st.pitch), to_pitch, minf(1.0, dt * 4.0))
-		var k := s * _bone_k * (0.35 + 0.65 * ru)
+		var k := s * _bone_k
 		var bas := (Basis(Vector3.UP, float(st.yaw)) * Basis(Vector3.RIGHT, float(st.pitch)) * Basis(Vector3.BACK, float(st.tilt))).scaled(Vector3.ONE * k)
 		var lp := at + Vector2(VM, VM)
 		var pv: Node3D = st.pivot
@@ -664,8 +678,8 @@ func _drive_fence(dt: float) -> void:
 		pv.position += Vector3(sin(_t * 60.0 + float(i)) * 1.0 * jolt, 0, 0)
 		pv.visible = ru > 0.03 and not st.bare and st.get("on", true)
 		var sk: MeshInstance3D = st.stake
-		var ln := maxf(0.5, float(st.h) * ru + (0.0 if st.bare else s * 0.12))
-		var bp := base + Vector2(VM, VM)
+		var ln := float(st.h) + (0.0 if st.bare else s * 0.12) + 30.0
+		var bp := base + Vector2(VM, VM + sink + 30.0)
 		sk.transform = Transform3D(Basis(Vector3.BACK, float(st.tilt) * 0.6) * Basis.IDENTITY.scaled(Vector3(2.4 + s * 0.03, ln, 2.4 + s * 0.03)), Vector3(bp.x, -bp.y + ln * 0.5, -60.0))
 		sk.visible = ru > 0.03 and st.get("on", true)
 		var lamp: OmniLight3D = st.lamp
@@ -719,6 +733,8 @@ func _drive_fence(dt: float) -> void:
 				var best: Label = ws[0]
 				for l: Label in ws:
 					if _panel_rect(l).get_center().distance_to(_gaze_to) < _panel_rect(best).get_center().distance_to(_gaze_to): best = l
+				_spread_left = 5
+				_used.clear()
 				_ignite(best)
 	if _f_t > _t_end():
 		_f_t = -1.0
@@ -796,6 +812,7 @@ func _process(dt: float) -> void:
 				var nw := _next_word()
 				if nw: _ignite(nw)
 	_drive_words(dt)
+	_drive_foci(dt)
 	_gather_fires()
 	# the light, the night, the shadows
 	var spots: Array[Vector4] = []
@@ -847,8 +864,12 @@ func _process(dt: float) -> void:
 	sm.set_shader_parameter("fire_k", minf(1.0, fire_best / 60.0))
 	var fm := _fire_r.material as ShaderMaterial
 	var fs: Array[Vector4] = _fires.duplicate()
+	var fs2: Array[Vector2] = _fires2.duplicate()
 	var fn := fs.size()
-	while fs.size() < 12: fs.append(Vector4.ZERO)
+	while fs.size() < 24:
+		fs.append(Vector4.ZERO)
+		fs2.append(Vector2.ONE)
+	fm.set_shader_parameter("src2", fs2)
 	fm.set_shader_parameter("card", size)
 	fm.set_shader_parameter("src", fs)
 	fm.set_shader_parameter("ns", fn)
@@ -975,13 +996,15 @@ func _drive_scorch(dt: float) -> void:
 		_trail_idle = 0.0
 		if _trail.is_empty() or (_trail[_trail.size() - 1].p as Vector2).distance_to(_gaze_at) > 2.5:
 			_trail.append({p = _gaze_at, s = 0.0, hot = 1.0})
-			if _trail.size() > 48: _trail.pop_front()
-	else:
+			if _trail.size() > 96: _trail.pop_front()
+	elif _foci.is_empty():
 		_trail_idle += dt
+	else:
+		_trail_idle = 0.0
 	for q: Dictionary in _trail:
 		q.hot = float(q.hot) * exp(-dt * 0.4)
 		if _trail_idle > MEND_AFTER + 0.3: q.s = maxf(0.0, float(q.s) - dt / T_MEND)
-		elif live: q.s = minf(1.0, float(q.s) + dt * 2.5)
+		elif live and not q.has("r"): q.s = minf(1.0, float(q.s) + dt * 2.5)
 	_trail = _trail.filter(func(q: Dictionary) -> bool: return float(q.s) > 0.0 or float(q.hot) > 0.5)
 	var rects: Array[Vector4] = []
 	var rk: Array[Vector2] = []
@@ -1014,10 +1037,10 @@ func _drive_scorch(dt: float) -> void:
 	var tr: Array[Vector4] = []
 	var th := PackedFloat32Array()
 	for q: Dictionary in _trail:
-		tr.append(Vector4((q.p as Vector2).x, (q.p as Vector2).y, 2.6, float(q.s)))
+		tr.append(Vector4((q.p as Vector2).x, (q.p as Vector2).y, float(q.get("r", 2.6)), float(q.s)))
 		th.append(float(q.hot))
 	var nt := tr.size()
-	while tr.size() < 48:
+	while tr.size() < 96:
 		tr.append(Vector4.ZERO)
 		th.append(0.0)
 	var m := _scorch.material as ShaderMaterial
@@ -1036,6 +1059,7 @@ func _drive_scorch(dt: float) -> void:
 ## down after), and lower flames along the hot part of the gaze's track
 func _gather_fires() -> void:
 	_fires.clear()
+	_fires2.clear()
 	for w: Dictionary in _words_st.values():
 		var r: Rect2 = w.rect
 		var t: float = w.t
@@ -1058,7 +1082,9 @@ func _gather_fires() -> void:
 				_sparks.append({p = fp, v = Vector2(rng.randf_range(-25.0, 25.0), -rng.randf_range(70.0, 170.0)), age = 0.0, life = rng.randf_range(0.6, 1.4)})
 		var foot := _to_card(Vector2(r.get_center().x, r.end.y + 2.0))
 		_fires.append(Vector4(foot.x, foot.y, r.size.x + 10.0, k))
-		if _fires.size() >= 7: break
+		_fires2.append(Vector2(float(w.hk), float(w.tk)))
+		if _fires.size() >= 8: break
+	_foci_fires()
 	var n := 0
 	for i in range(_trail.size() - 1, -1, -3):
 		var q: Dictionary = _trail[i]
@@ -1066,8 +1092,9 @@ func _gather_fires() -> void:
 		if hot < 0.15: continue
 		var c := _to_card(q.p)
 		_fires.append(Vector4(c.x, c.y + 2.0, 14.0, hot * 0.6))
+		_fires2.append(Vector2(0.7, 1.2))
 		n += 1
-		if n >= 5 or _fires.size() >= 12: break
+		if n >= 4 or _fires.size() >= 24: break
 
 ## the word a fire catches next: the nearest one still whole, its edge within reach of this one's
 func _neighbour(r: Rect2) -> Label:
@@ -1082,3 +1109,160 @@ func _neighbour(r: Rect2) -> Label:
 			bd = d
 			best = l
 	return best
+
+# ------------------------------------------------------------------ the fire spreading
+
+## a fire catches something near it: the next word, the line of brass under a word, a button's edge (a fuse running
+## along it, or a torch at its corner), the panel's brass rim (two fuses running off both ways)
+func _spread_from(at: Vector2, r: Rect2) -> void:
+	if _spread_left <= 0: return
+	var opts: Array = []   # [weight, Callable]
+	var nb := _neighbour(r)
+	if nb: opts.append([3.0, func() -> void: _ignite(nb)])
+	# the brass line under the nearest badge (or this very word)
+	var best_l: Label = null
+	var bd := 70.0
+	for l: Label in _words():
+		if _used.has("u%d" % l.get_instance_id()): continue
+		var o := _panel_rect(l)
+		var d := o.get_center().distance_to(at)
+		if d < bd:
+			bd = d
+			best_l = l
+	if best_l:
+		var o := _panel_rect(best_l)
+		var y := o.end.y + 5.0
+		var x0 := o.position.x - 8.0
+		var x1 := o.end.x + 8.0
+		var line := PackedVector2Array([Vector2(x0, y), Vector2(x1, y)]) if absf(at.x - x0) < absf(at.x - x1) else PackedVector2Array([Vector2(x1, y), Vector2(x0, y)])
+		var key2 := "u%d" % best_l.get_instance_id()
+		opts.append([2.0, func() -> void:
+			_used[key2] = true
+			_fuse(line, 0.55)])
+	# a button: along its top edge, or a torch at its corner
+	var best_b: Control = null
+	var bbd := 150.0
+	for n in info.find_children("*", "BaseButton", true, false):
+		var b := n as Control
+		if not b.is_visible_in_tree() or _used.has("b%d" % b.get_instance_id()): continue
+		var br := Rect2(info.get_global_transform().affine_inverse() * b.global_position, b.size)
+		var d := br.get_center().distance_to(at)
+		if d < bbd:
+			bbd = d
+			best_b = b
+	if best_b:
+		var br := Rect2(info.get_global_transform().affine_inverse() * best_b.global_position, best_b.size)
+		var key3 := "b%d" % best_b.get_instance_id()
+		var left := absf(at.x - br.position.x) < absf(at.x - br.end.x)
+		var a0 := br.position + Vector2(4.0, 3.0) if left else Vector2(br.end.x - 4.0, br.position.y + 3.0)
+		var a1 := Vector2(br.end.x - 4.0, br.position.y + 3.0) if left else br.position + Vector2(4.0, 3.0)
+		var a2 := a1 + Vector2(0.0, br.size.y * 0.55)
+		opts.append([2.0, func() -> void:
+			_used[key3] = true
+			if rng.randf() < 0.6: _fuse(PackedVector2Array([a0, a1, a2]), 0.7)
+			else: _torch(a0, rng.randf_range(1.4, 2.1))])
+	# the panel's brass rim, both ways from over here
+	if not _used.has("rim"):
+		var ry := 4.0
+		var ax := clampf(at.x, 20.0, info.size.x - 20.0)
+		opts.append([1.5, func() -> void:
+			_used["rim"] = true
+			_fuse(PackedVector2Array([Vector2(ax, ry), Vector2(14.0, ry)]), 0.6)
+			_fuse(PackedVector2Array([Vector2(ax, ry), Vector2(info.size.x - 14.0, ry)]), 0.6)])
+	if opts.is_empty(): return
+	var tot := 0.0
+	for o: Array in opts: tot += float(o[0])
+	var pick := rng.randf() * tot
+	for o: Array in opts:
+		pick -= float(o[0])
+		if pick <= 0.0:
+			_spread_left -= 1
+			(o[1] as Callable).call()
+			Sfx.play("yaga_blaze")
+			return
+
+## a fire running along a line (the panel's points): low flames behind its front, the line scorched as it goes
+func _fuse(pts: PackedVector2Array, hk: float) -> void:
+	var cum := PackedFloat32Array([0.0])
+	for i in range(1, pts.size()): cum.append(cum[i - 1] + pts[i].distance_to(pts[i - 1]))
+	_foci.append({kind = "fuse", pts = pts, cum = cum, front = 0.0, speed = rng.randf_range(FUSE_SPEED.x, FUSE_SPEED.y), t = 0.0,
+		hold = FUSE_HOLD * rng.randf_range(0.8, 1.4), hk = hk * rng.randf_range(0.8, 1.3), tk = rng.randf_range(0.9, 1.6), last = -5.0,
+		at = pts[0], done = false, spread = false})
+	Sfx.play("yaga_sizzle")
+
+## one tall tongue at a point (a button's corner)
+func _torch(p: Vector2, hk: float) -> void:
+	_foci.append({kind = "torch", at = p, t = 0.0, hold = rng.randf_range(2.5, 4.5), hk = hk, tk = rng.randf_range(0.8, 1.3), w = rng.randf_range(14.0, 24.0), done = false})
+	_trail.append({p = p, s = 0.85, hot = 1.0, r = 6.0})
+
+func _along(f: Dictionary, d: float) -> Vector2:
+	var pts: PackedVector2Array = f.pts
+	var cum: PackedFloat32Array = f.cum
+	for i in range(1, pts.size()):
+		if d <= cum[i]:
+			return pts[i - 1].lerp(pts[i], (d - cum[i - 1]) / maxf(0.001, cum[i] - cum[i - 1]))
+	return pts[pts.size() - 1]
+
+func _fuse_len(f: Dictionary) -> float:
+	var cum: PackedFloat32Array = f.cum
+	return cum[cum.size() - 1]
+
+func _drive_foci(dt: float) -> void:
+	for f: Dictionary in _foci:
+		f.t = float(f.t) + dt
+		if f.kind == "fuse":
+			var total := _fuse_len(f)
+			f.front = minf(total, float(f.front) + float(f.speed) * dt)
+			var fr: float = f.front
+			# the line scorched behind it, a point every few pt
+			while float(f.last) + 5.0 <= fr:
+				f.last = float(f.last) + 5.0
+				_trail.append({p = _along(f, maxf(0.0, float(f.last))), s = 0.75, hot = 1.0, r = 2.2})
+				if _trail.size() > 96: _trail.pop_front()
+			# a spray of sparks off its front, while it runs
+			if fr < total and rng.randf() < dt * 30.0:
+				var hp := _to_card(_along(f, fr))
+				_sparks.append({p = hp, v = Vector2(rng.randf_range(-60.0, 60.0), -rng.randf_range(40.0, 140.0)), age = 0.0, life = rng.randf_range(0.3, 0.8)})
+			# at its end it may catch what is there
+			if fr >= total and not f.spread:
+				f.spread = true
+				var e := _along(f, total)
+				if rng.randf() < 0.5: _spread_from(e, Rect2(e - Vector2(6, 6), Vector2(12, 12)))
+			if fr >= total and float(f.t) > total / float(f.speed) + float(f.hold) + 2.5: f.done = true
+		elif float(f.t) > float(f.hold) + 3.0:
+			f.done = true
+	_foci = _foci.filter(func(f: Dictionary) -> bool: return not f.done)
+
+## the foci's flames, as the fire shader's sources
+func _foci_fires() -> void:
+	var dt := get_process_delta_time()
+	for f: Dictionary in _foci:
+		if _fires.size() >= 22: return
+		if f.kind == "torch":
+			var t: float = f.t
+			var k := smoothstep(0.0, 0.4, t) * (1.0 if t < float(f.hold) else exp(-(t - float(f.hold)) * 1.2))
+			k *= 0.85 + 0.25 * sin(_t * 4.3 + float(f.hk) * 9.0)
+			var c := _to_card(f.at)
+			_fires.append(Vector4(c.x, c.y + 2.0, float(f.w), k))
+			_fires2.append(Vector2(float(f.hk), float(f.tk)))
+			if rng.randf() < dt * 8.0 * k:
+				_sparks.append({p = c, v = Vector2(rng.randf_range(-20.0, 20.0), -rng.randf_range(80.0, 180.0)), age = 0.0, life = rng.randf_range(0.6, 1.3)})
+			continue
+		# a fuse: a handful of low flames along what is burning behind its front
+		var fr: float = f.front
+		var sp: float = f.speed
+		var hold: float = f.hold
+		var total := _fuse_len(f)
+		var after := maxf(0.0, float(f.t) - total / sp)   # (since its front reached the end)
+		var seg := 16.0
+		var d := fr
+		var n := 0
+		while d > 0.0 and n < 5 and _fires.size() < 22:
+			var age := (fr - d) / sp + (after if fr >= total else 0.0)
+			var k := smoothstep(0.0, 0.25, age) * (1.0 if age < hold else exp(-(age - hold) * 1.4))
+			if k > 0.05:
+				var c := _to_card(_along(f, d))
+				_fires.append(Vector4(c.x, c.y + 1.0, seg * 1.3, k * 0.8))
+				_fires2.append(Vector2(float(f.hk) * (0.8 + 0.4 * sin(d * 0.3)), float(f.tk)))
+				n += 1
+			d -= seg
