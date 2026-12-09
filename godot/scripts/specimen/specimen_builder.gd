@@ -1808,7 +1808,15 @@ func _specimen(o: Dictionary) -> Node3D:
 					fg.v.append(x * g.v[i])
 					fn.append((x.basis * gn[i]).normalized() if i < gn.size() else Vector3.UP)
 			if fg.v.size() > 3: SpecSkullFx._swarm(root, Rng32.new(seed_v + 911), fg, fn)
-		"starry": root.set_meta("starry", true)   # (a meteor shower behind it on its card: SpecStudio.set_meteors)
+		"starry":
+			root.set_meta("starry", true)   # (a meteor shower behind it on its card: SpecStudio.set_meteors)
+			# (9.12) a skull's crystals are made by the skull (SpecSkull), not with this find's own glass: the night sky
+			# given to them here — the starlit horns, its horns' own (SpecBeastFx._starhorn), go with it
+			if String(gene.form) == "skull":
+				for n in root.find_children("*", "GeometryInstance3D", true, false):
+					var gm := (n as GeometryInstance3D).material_override as ShaderMaterial
+					if gm and gm.has_meta("dirt") and not gm.has_meta("rock"):
+						gm.set_shader_parameter("star_k", 1.0)
 		"fluor":
 			# nuggets, veins, kidneys, geodes and metal crystals build their own materials: light up every mineral,
 			# but not the host rock

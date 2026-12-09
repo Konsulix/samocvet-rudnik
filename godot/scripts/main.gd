@@ -413,7 +413,7 @@ func _ready() -> void:
 		# skulls=legends: an animal's skull with each of its own legends (SpecBeastFx), and the ghost of several
 		if String(args.skulls) == "legends":
 			pins = []
-			for pr: Array in [["deer", "blossom"], ["ram", "starhorn"], ["longhorn", "thunder"], ["fox", "foxfire"], ["wolf", "wolfmoon"],
+			for pr: Array in [["deer", "blossom"], ["ram", "starry"], ["longhorn", "thunder"], ["fox", "foxfire"], ["wolf", "wolfmoon"],
 				["bear", "breath"], ["raven", "phoenix"], ["raven", "raveneye"], ["trex", "lavaborn"], ["triceratops", "amberdrop"],
 				["horse", "ghost"], ["fox", "ghost"], ["longhorn", "ghost"], ["trex", "ghost"]]:
 				pins.append({beast = pr[0], legend = true, fx = pr[1]})

@@ -27,9 +27,11 @@ const HORNED := ["deer", "mouflon", "ram", "longhorn", "musk_ox"]
 const POOL := {
 	# (2.12) the blossoming horns are the deer's alone, and all it has (they rolled on the mouflon, the ram, the bull
 	# and the musk ox too; the deer had starlit and thunder horns besides)
-	deer = ["blossom"], mouflon = ["starhorn", "thunder", "thunder"],
-	ram = ["thunder", "thunder", "starhorn"], longhorn = ["thunder", "starhorn"],
-	musk_ox = ["thunder", "starhorn", "breath"],
+	# (9.12) the starlit horns are no legend of their own any more: the starry sky (CardStarry), which on a horned skull
+	# fills its horns with stars too (_starhorn) — alone they were poor, and the starry sky over again
+	deer = ["blossom"], mouflon = ["starry", "thunder", "thunder"],
+	ram = ["thunder", "thunder", "starry"], longhorn = ["thunder", "starry"],
+	musk_ox = ["thunder", "starry", "breath"],
 	# (2.12) a legend named for a beast is that beast's alone: the wolf's moon the wolf's, the kitsune fire the fox's
 	# (they rolled on the lion, the bear and the horse too, and on each other). The lion and the bear: their own, later
 	wolf = ["wolfmoon", "wolfmoon", "breath"], fox = ["foxfire"],
@@ -66,7 +68,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 		"wolfmoon": _wolfmoon(root, sk, r, cr, surf, bones)
 		"breath": _breath(root, sk, r, cr, bones, surf)
 		"blossom": _blossom(root, sk, r, bones, surf)
-		"starhorn": _starhorn(sk)
+		"starhorn", "starry": _starhorn(sk)
 		"thunder": _thunder(root, sk, r, bones, surf)
 		"phoenix": _phoenix(root, sk, r, cr, bone_m)
 		"raveneye": _raveneye(root, sk, r, cr, surf)

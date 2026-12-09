@@ -340,6 +340,9 @@ static func _beast_genes(g: Dictionary, o: Dictionary) -> void:
 		"blossom", "starhorn", "thunder":
 			if not horned: g.fx = "fireflies"
 			elif g.fx == "starhorn" and not o.has("horn"): g.horn = "natural"
+		# (9.12: the starry sky on a horned skull fills its horns with stars too — their own horn, not a crystal one)
+		"starry":
+			if horned and not o.has("horn"): g.horn = "natural"
 	if horned:
 		if g.fx == "deathless": g.fx = "flutter"
 		if g.fx == "flutter":

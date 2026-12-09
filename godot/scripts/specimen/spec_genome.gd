@@ -320,6 +320,8 @@ static func of(o: Dictionary) -> Dictionary:
 	# stone that rolled the dark opaque lustre makes it glassy — and otherwise swapped for one of its own: starry sky
 	# on a gold nugget or dragon fire on a crystal would show nothing at all
 	var want: String = o.get("fx", "")
+	# (9.12) the starlit horns are the starry sky now: a skull found with them keeps its stars
+	if want == "starhorn": want = "starry"
 	if want != "":
 		if want in in_glass and glassy and not o.has("lustre"):
 			lustre = "glass"

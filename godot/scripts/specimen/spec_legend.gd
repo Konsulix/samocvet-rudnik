@@ -17,7 +17,7 @@ const FX_N := {lava = "lava", heart = "star heart", fluor = "fluorescence", levi
 ## (23.11) one living lightning: frozen in a crystal (lightning), running down a fulgurite (discharge), crackling
 ## between a beast's horns (thunder) — one effect to the player, its look the body's own. Counted as one in the
 ## living stones' collection (Awards: Once in a Blue Moon); the horns stay a beast's legend among theirs
-const SAME := {discharge = "lightning", thunder = "lightning"}
+const SAME := {discharge = "lightning", thunder = "lightning", starhorn = "starry"}
 ## the living effects, each once (the variants of one folded into it)
 static func kinds() -> Array:
 	return FX_N.keys().filter(func(k: String) -> bool: return not SAME.has(k))
