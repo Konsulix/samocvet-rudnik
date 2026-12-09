@@ -538,7 +538,7 @@ func _candle(at: Vector2, z: float, kind: String, r: float, hmax := 0.0) -> Dict
 func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var seg := 20
+	var seg := 32
 	var rings := maxi(4, int(h / 2.5))
 	var drips := []
 	var nd := 4 + int(fmod(sd * 7.0, 3.0)) + (6 if kind == "pillar" else (4 if kind in ["twin", "heap"] else 1))
@@ -546,7 +546,7 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 		# (some run all the way down into the pool at its foot)
 		var down := fmod(sd * (k + 3) * 0.618, 1.0)
 		var full := fmod(sd * (k + 5) * 0.414, 1.0) < 0.4
-		drips.append([fmod(sd * (k + 1) * 2.399, TAU), h * (1.05 if full else 0.2 + 0.7 * down), r * (0.2 + 0.22 * fmod(sd * k * 1.3, 1.0))])
+		drips.append([fmod(sd * (k + 1) * 2.399, TAU), h * (1.05 if full else 0.2 + 0.7 * down), r * (0.12 + 0.16 * fmod(sd * k * 1.3, 1.0))])
 	var lump := 0.25 if kind == "heap" else 0.06
 	var pt := func(ri: int, a: float) -> Vector3:
 		var y := h * float(ri) / float(rings)
@@ -560,11 +560,9 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 			var da := absf(wrapf(a - float(d[0]), -PI, PI))
 			if y > h - float(d[1]):
 				var tip := clampf((y - (h - float(d[1]))) / 2.5, 0.0, 1.0)
-				# (its end a rounded drop, fatter than the run above it)
-				tip += 0.6 * exp(-pow((y - (h - float(d[1])) - 1.6) / 1.4, 2.0))
 				# (a run swells as it goes down, and spreads at the foot into the pool)
 				var swell := 1.0 + 0.7 * (1.0 - u) + 1.6 * exp(-y * 0.35)
-				rr += float(d[2]) * swell * exp(-da * da / (0.025 * (1.0 + 3.0 * exp(-y * 0.3)))) * tip
+				rr += float(d[2]) * swell * exp(-da * da / (0.05 * (1.0 + 2.0 * exp(-y * 0.3)))) * tip
 		return Vector3(cos(a) * rr + bend * u * u, y, sin(a) * rr)
 	var add := func(v: Vector3, c: float, well := -1.0) -> void:
 		# (g: how much of the flame shines through the wax here — all of it in the well, the wall below the lip
