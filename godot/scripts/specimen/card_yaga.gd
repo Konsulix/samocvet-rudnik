@@ -101,7 +101,7 @@ var _beams: Array = []         # {a, b, age, life, w, grow}
 var _f_t := -1.0
 var _vp: SubViewport
 var _vrect: TextureRect
-var _fclip: Control            # (cut at the band: the stakes come up from behind it, and go back down behind it)
+var _fclip: Control            # (in the stone's window, under the info panel: the stakes come up from behind the panel itself, and go back down behind it)
 var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _stakes: Array = []
@@ -204,6 +204,7 @@ func _rect(sh: Shader) -> ColorRect:
 func _rest() -> void:
 	if is_instance_valid(_under): _under.queue_free()
 	if is_instance_valid(_scorch): _scorch.queue_free()
+	if is_instance_valid(_fclip): _fclip.queue_free()
 	for id: int in _words_st.keys(): _unburn(id)
 	for f: Array in _flickers:
 		if is_instance_valid(f[0]): (f[0] as SpecSkullFx.Flicker).base = float(f[1])
@@ -543,8 +544,8 @@ func _fence_layer() -> void:
 	_fclip = Control.new()
 	_fclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fclip.clip_contents = true
-	add_child(_fclip)
-	move_child(_fclip, _fx.get_index())
+	view.add_child(_fclip)
+	view.move_child(_fclip, view._img.get_index() + 1)
 	_fclip.add_child(_vrect)
 	var ab := bone_mesh.get_aabb()
 	_bone_c = ab.get_center()
@@ -642,10 +643,9 @@ func _drive_fence(dt: float) -> void:
 	var lw := size + Vector2(VM, VM) * 2.0
 	var want := Vector2i(lw * 2.0)
 	if _vp.size != want: _vp.size = want
-	var band0 := _band_y()
-	_fclip.position = -Vector2(VM, VM)
-	_fclip.size = Vector2(lw.x, band0 + VM + 1.0)
-	_vrect.position = Vector2.ZERO
+	_fclip.position = Vector2.ZERO
+	_fclip.size = view.size
+	_vrect.position = (view.get_global_transform().affine_inverse() * get_global_transform()) * (-Vector2(VM, VM))
 	_vrect.size = lw
 	_vrect.visible = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
