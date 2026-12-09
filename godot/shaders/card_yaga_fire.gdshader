@@ -41,7 +41,9 @@ void fragment() {
 		float H = (14.0 + 44.0 * s.w) * (0.6 + 0.4 * min(1.0, s.z / 60.0)) * max(0.3, o.x);
 		float up = -q.y;
 		float hw = s.z * 0.5 + 6.0;
-		if (up < -22.0 || up > H * 1.5 || abs(q.x) > hw + 10.0) continue;
+		// (its box must hold all of it — the glow round its foot reaches past the tongues and below them: cut by a
+		// narrower box, a fire showed straight edges at its sides, its top and its foot)
+		if (up < -40.0 || up > H * 1.8 + 12.0 || abs(q.x) > hw * 1.5 + 34.0) continue;
 		float u = clamp(up / H, 0.0, 1.5);
 		// (turbulence rising: the flame's sides and tongues)
 		float n1 = yn(vec2(p.x * 0.11 + sd * 7.0, q.y * 0.075 + now * 3.2 * tk));
@@ -51,7 +53,7 @@ void fragment() {
 		// tongues: the edge of the wall rises and falls along it
 		float tongue = 0.55 + 0.7 * yn(vec2(p.x * 0.09 + sd * 11.0, now * 2.2 * tk)) + 0.25 * sin(p.x * 0.4 + sd + now * 5.0 * tk);
 		float top = smoothstep(tongue, tongue * 0.35, u * (0.8 + 0.5 * n));
-		float side = 1.0 - smoothstep(0.75, 1.05, abs(x));
+		float side = 1.0 - smoothstep(0.62, 1.12, abs(x));
 		// (its foot: no hard line — the flame thins out below where it stands, raggedly, into a glow)
 		float foot = smoothstep(-16.0 + 8.0 * n2, 4.0, up);
 		float heat = top * side * foot;
