@@ -20,7 +20,7 @@ const GUST_T := 1.1           # a draught crosses the card in this long
 const PICK_R := 24.0          # how near a flame a finger must press to take it
 const WICK_R := 16.0          # how near a wick the flame on a finger must come to light it
 
-const BURN_PT := 1.0             # how many points of its height a lit candle burns down a second (9.12: fast
+const BURN_PT := 0.5             # how many points of its height a lit candle burns down a second (9.12: fast
 								# enough to see while the card is open — 0.07 took minutes)
 static var test_burn := 1.0     # a test key (-- candle_burn=K): K times faster
 static var test_gust := 0.0   # a test key (-- candle_gust=S): a draught every S s, the first after S
@@ -254,7 +254,8 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 		return sqrt(e * (2.0 - e))
 	var front := func(x: float) -> float: return lerpf(z0 + 1.0, z1 + 3.5 * _noise.get_noise_2d(x * 0.9, 40.0) + 1.5, float(endk.call(x)))
 	var hgt := func(x: float, z: float) -> float:
-		var h := hmax * (0.3 + 0.7 * (_noise.get_noise_2d(x * 1.6, z * 2.2) * 0.5 + 0.5)) + hmax * 0.35 * _noise.get_noise_2d(x * 4.0, z * 4.0)
+		# (rolling mounds, no fine teeth: 9.12, a fine noise made its top edge a saw)
+		var h := hmax * (0.3 + 0.7 * (_noise.get_noise_2d(x * 0.8, z * 1.4) * 0.5 + 0.5))
 		for m: Array in mounds:
 			var d := Vector2(x - float(m[0]), (z - float(m[1])) * 1.2).length()
 			h += hmax * 0.9 * exp(-pow(d / (float(m[2]) * 1.6), 2.0))
@@ -496,7 +497,8 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 	var pt := func(ri: int, a: float) -> Vector3:
 		var y := h * float(ri) / float(rings)
 		var u := y / h
-		var rr := r * (1.0 - 0.05 * u) * (1.0 + lump * sin(a * 3.0 + sd + y * 0.4) + lump * 0.6 * sin(a * 5.0 - sd * 2.0 + y * 0.9))
+		# (9.12: broad slow swellings up its length — with y * 0.9 the outline went in a fine saw)
+		var rr := r * (1.0 - 0.05 * u) * (1.0 + lump * sin(a * 3.0 + sd + y * 0.09) + lump * 0.6 * sin(a * 2.0 - sd * 2.0 + y * 0.16))
 		if kind == "heap": rr *= 1.0 - 0.55 * u * u
 		# (a collar of wax round its foot)
 		rr += r * 0.35 * exp(-y * 0.28)
