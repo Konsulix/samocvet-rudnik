@@ -67,7 +67,9 @@ func open(rects: Array, text: String, any := false, targets_: Array = []) -> voi
 				radii.append(dd * 0.5)
 			else:
 				holes.append(r)
-				radii.append(float(pc.get_meta("coach_r", minf(r.size.y * 0.2, 8.0))))
+				# coach_cham: the corners cut at 45 degrees, that far along each side (the kit's plates and buttons)
+				if pc.has_meta("coach_cham"): radii.append(-float(pc.get_meta("coach_cham")))
+				else: radii.append(float(pc.get_meta("coach_r", minf(r.size.y * 0.2, 8.0))))
 	targets = targets_.filter(func(t) -> bool: return is_instance_valid(t))
 	# (no hole and no touch-anywhere: nothing to dim — as before, when the dark was drawn hole by hole)
 	_dim.visible = not (holes.is_empty() and not any)

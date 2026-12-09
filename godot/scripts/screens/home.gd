@@ -208,6 +208,7 @@ func render() -> void:
 	row.add_child(play)
 	var task := _tasks_button()
 	_tasks = task
+	task.set_meta("coach_cham", 11.5)   # (btn_slate's cut corners: a tip's hole of its shape — Coach)
 	task.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(task)
 	col.add_child(row)
@@ -1052,6 +1053,7 @@ func _boss_panel(sel: Array) -> void:
 func _coach_build(bt: Button) -> void:
 	await get_tree().create_timer(0.55).timeout
 	if not (is_instance_valid(bt) and bt.is_visible_in_tree() and Ov.is_open()) or _bubble: return
+	bt.set_meta("coach_cham", 9.0)   # (btn_gold's cut corners: Coach's hole of its shape)
 	var c := Coach.note(self, "c_build", "Build: the ore goes into the mine, and you see it change.", bt.get_global_rect(), 21, bt)
 	if c == null: return
 	var gone := func() -> void: if is_instance_valid(c): c.drop()
@@ -1468,6 +1470,7 @@ func _show_atlas_tab() -> void:
 	add_child(layer)
 	var coach := Coach.new()
 	layer.add_child(coach)
+	tab.set_meta("coach_r", 5.0)
 	coach.open([tab.get_global_rect()], "Her atlas: every kind of stone you find. Have a look.", false, [tab])
 	await coach.dismissed
 	layer.queue_free()

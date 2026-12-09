@@ -4,7 +4,7 @@ shader_type canvas_item;
 uniform vec2 size = vec2(390.0, 844.0);
 uniform int n = 0;
 uniform vec4 holes[8];          // x, y, w, h (points, screen)
-uniform float radii[8];
+uniform float radii[8];         // a corner's round; below 0, its bevel instead (a chamfered plate: -size)
 uniform vec4 dim = vec4(0.02, 0.02, 0.03, 0.66);
 uniform vec3 warm = vec3(1.0, 0.78, 0.42);
 uniform float glow_k = 0.5;     // the light round the holes, breathing
@@ -24,6 +24,15 @@ float fbm(vec2 q) {
 
 float sd_round(vec2 p, vec4 h, float r) {
 	vec2 c = h.xy + h.zw * 0.5;
+	if (r < 0.0) {
+		// corners cut at 45 degrees, -r along each side (the kit's plates and buttons)
+		vec2 a = abs(p - c);
+		vec2 hb = h.zw * 0.5;
+		vec2 qb = a - hb;
+		float box = length(max(qb, vec2(0.0))) + min(max(qb.x, qb.y), 0.0);
+		float cut = (a.x + a.y - (hb.x + hb.y + r)) * 0.70710678;
+		return max(box, cut);
+	}
 	vec2 q = abs(p - c) - (h.zw * 0.5 - vec2(r));
 	return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
@@ -36,7 +45,7 @@ void fragment() {
 	for (int i = 0; i < 8; i++) {
 		if (i >= n) break;
 		float di = sd_round(p, holes[i], radii[i]);
-		if (di < d) { d = di; hn = holes[i]; rn = radii[i]; }
+		if (di < d) { d = di; hn = holes[i]; rn = abs(radii[i]); }   // (a bevel walked round as an arc of its size: near enough for the tongues)
 	}
 	// the edge's own frame: the way out of it and the way along it
 	vec2 c = hn.xy + hn.zw * 0.5;
