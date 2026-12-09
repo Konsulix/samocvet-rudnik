@@ -1,6 +1,6 @@
 shader_type canvas_item;
 // The tutorial's dark (Coach): the screen dims but for a few rounded holes, soft at their edge; round each hole a warm
-// corona flickers off the edge of the thing shown there (the thing lights itself: coach_lit.gdshader).
+// short rays glide off the edge of the thing shown there (the thing lights itself: coach_lit.gdshader).
 uniform vec2 size = vec2(390.0, 844.0);
 uniform int n = 0;
 uniform vec4 holes[8];          // x, y, w, h (points, screen)
@@ -38,24 +38,39 @@ void fragment() {
 		float di = sd_round(p, holes[i], radii[i]);
 		if (di < d) { d = di; hn = holes[i]; rn = radii[i]; }
 	}
-	// a corona on the edge, as on the rim of the sun: short flame-like wisps, flowing out of the edge and along it,
-	// each its own length, melting into one another (noise stretched along the way out, drifting outwards)
+	// the edge's own frame: the way out of it and the way along it
 	vec2 c = hn.xy + hn.zw * 0.5;
 	vec2 inner = clamp(p, c - hn.zw * 0.5 + vec2(rn), c + hn.zw * 0.5 - vec2(rn));
-	vec2 out_d = p - inner;
-	out_d = length(out_d) > 0.001 ? normalize(out_d) : vec2(0.0, -1.0);
-	vec2 tg = vec2(-out_d.y, out_d.x);
-	float along = dot(p, tg);
 	float away = max(d, 0.0);
-	vec2 q = vec2(along * 0.14 + time * 0.12, away * 0.085 - time * 0.55);
-	q += 0.8 * vec2(vnoise(q * 0.6 + time * 0.15), vnoise(q * 0.6 - time * 0.13));
-	float f = fbm(q);
-	float wisp = smoothstep(0.38, 0.78, f);
+	// where along the edge, continuous all round it (sides straight, corners by their arc): the rays keep an even
+	// step round the corners too
+	vec2 lo = c - hn.zw * 0.5 + vec2(rn);
+	vec2 hi = c + hn.zw * 0.5 - vec2(rn);
+	float W = hi.x - lo.x;
+	float H = hi.y - lo.y;
+	float qa = rn * 1.5707963;
+	float per = 2.0 * (W + H) + 4.0 * qa;
+	float s;
+	vec2 rel = p - inner;
+	if (p.y < lo.y && p.x >= lo.x && p.x <= hi.x) s = p.x - lo.x;
+	else if (p.x > hi.x && p.y < lo.y) s = W + (atan(rel.y, rel.x) + 1.5707963) * rn;
+	else if (p.x > hi.x && p.y <= hi.y) s = W + qa + (p.y - lo.y);
+	else if (p.x > hi.x) s = W + qa + H + atan(rel.y, rel.x) * rn;
+	else if (p.y > hi.y && p.x >= lo.x) s = W + 2.0 * qa + H + (hi.x - p.x);
+	else if (p.y > hi.y) s = 2.0 * W + 2.0 * qa + H + (atan(rel.y, rel.x) - 1.5707963) * rn;
+	else if (p.y >= lo.y) s = 2.0 * W + 3.0 * qa + H + (hi.y - p.y);
+	else s = 2.0 * W + 3.0 * qa + 2.0 * H + (atan(rel.y, rel.x) + 3.1415927) * rn;
+	// game-like rays: short soft spikes at an even step round the edge, gliding slowly along it; their lengths swell
+	// and shrink smoothly, a wave of it flowing round
+	float nr = max(4.0, floor(per / 9.0 + 0.5));
+	float u = s / per;
+	float spike = pow(0.5 + 0.5 * cos(u * nr * 6.2831853 - time * 1.0), 6.0);
+	float len = 2.0 + 3.5 * (0.5 + 0.5 * sin(u * 6.2831853 * 3.0 + time * 0.9) * sin(u * 6.2831853 * 2.0 - time * 0.6));
+	float ray = spike * exp(-away / len);
 	float dark = dim.a * smoothstep(0.0, feather, d);
-	// the bright skin right at the edge, and the wisps off it (none past ~9 pt)
-	float skin = exp(-away / 2.5);
-	float flame = wisp * exp(-away / (2.5 + 7.0 * f));
-	float glow = n > 0 ? glow_k * (0.7 * skin + 1.2 * flame) * smoothstep(-0.5, 1.0, d) : 0.0;
+	// a bright skin right at the edge, and the rays off it (none past ~9 pt)
+	float skin = exp(-away / 2.0);
+	float glow = n > 0 ? glow_k * (0.6 * skin + 0.8 * ray) * smoothstep(-0.5, 1.0, d) : 0.0;
 	float a = clamp(dark + glow, 0.0, 1.0);
 	vec3 col = dim.rgb * dark + warm * glow;
 	COLOR = vec4(col / max(a, 0.001), a);
