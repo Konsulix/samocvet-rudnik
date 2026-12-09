@@ -55,6 +55,9 @@ var _last_t := 0.0
 var _down := false
 var _crackle: AudioStreamPlayer
 var rng := RandomNumberGenerator.new()
+var _wax_mat: ShaderMaterial
+var _noise: FastNoiseLite
+var _crusts := []             # [MeshInstance3D, its card height]
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "candle" or card_.has_meta("candle_card"): return
@@ -163,109 +166,219 @@ func _proj(w: Vector3) -> Vector2:
 	var k := view.size / Vector2(maxi(1, view.studio.vp.size.x), maxi(1, view.studio.vp.size.y))
 	return card.get_global_transform().affine_inverse() * (view.get_global_transform() * (cam.unproject_position(w) * k))
 
-## where the candles stand: on top of the buttons, on the brass band over the panel, at the panel's upper corners
+## the altar: a thick crust of old wax along the brass band over the panel, icicles of it hanging over the edge, and
+## a lesser one over each button; candles all along it, two deep — fat pillars hollowed round their flames, tall
+## tapers, tealights, melted heaps with a wick in them (9.12, after photos of altars: wax everywhere, not a few sticks)
 func _place() -> void:
 	if not is_instance_valid(info): return
+	_wax_mat = ShaderMaterial.new()
+	_wax_mat.shader = preload("res://shaders/candle_wax.gdshader")
+	_wax_mat.set_shader_parameter("wax_col", _wax.lerp(Color(0.86, 0.76, 0.56), 0.6))
+	_noise = FastNoiseLite.new()
+	_noise.seed = rng.randi()
+	_noise.frequency = 0.08
 	var to_card := card.get_global_transform().affine_inverse()
 	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
-	var spots := []   # [card point, the edge it stands by: how far wax can run down it]
-	for n in info.find_children("*", "Button", true, false):
-		var b := n as Button
-		if not b.is_visible_in_tree(): continue
-		var r: Rect2 = to_card * b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
-		var k := 1 + int(rng.randf() < 0.5)
-		for i in k:
-			spots.append([Vector2(r.position.x + r.size.x * rng.randf_range(0.15, 0.85) if k == 1 else r.position.x + r.size.x * (0.2 + 0.6 * i) + rng.randf_range(-6, 6), r.position.y + 1.0), 7.0, true])
-	for i in 3:
-		spots.append([Vector2(ig.position.x + ig.size.x * (0.18 + 0.32 * i) + rng.randf_range(-14, 14), ig.position.y - 1.0), 5.0, false])
-	spots.append([Vector2(ig.position.x + 10.0, ig.position.y + 6.0), 8.0, false])
-	spots.append([Vector2(ig.end.x - 10.0, ig.position.y + 6.0), 8.0, false])
-	# (not two on one spot)
-	var kept := []
-	for s: Array in spots:
+	# the candles on the band: spread along it, at two depths, none in another
+	var x0 := ig.position.x + 14.0
+	var x1 := ig.end.x - 14.0
+	var kinds := ["pillar", "pillar", "pillar", "taper", "taper", "tealight", "tealight", "heap", "heap", "twin", "bent"]
+	var placed := []   # [x, z, r]
+	var n := rng.randi_range(9, 12)
+	for k in n * 6:
+		if placed.size() >= n: break
+		# (the first few are always the big ones: an altar of tealights alone read as a row of dots)
+		var kind: String = ["pillar", "pillar", "taper", "pillar", "twin"][placed.size()] if placed.size() < 5 else kinds[rng.randi() % kinds.size()]
+		var x := rng.randf_range(x0, x1)
+		var z := rng.randf_range(-7.0, 6.0)
+		var r := _radius_of(kind)
 		var ok := true
-		for q: Array in kept:
-			if (q[0] as Vector2).distance_to(s[0]) < 24.0: ok = false
-		if ok: kept.append(s)
-	var kinds := ["taper", "taper", "stub", "stub", "twin", "bent", "cluster"]
-	for i in kept.size():
-		var s: Array = kept[i]
-		var kind: String = kinds[rng.randi() % kinds.size()]
-		# (9.12: on a button only the low ones — a tall one stood up over the panel's words)
-		if s.size() > 2 and bool(s[2]): kind = ["stub", "stub", "twin", "cluster"][rng.randi() % 4]
-		_cs.append(_candle(s[0], kind, float(s[1])))
+		for q: Array in placed:
+			if Vector2(x, z).distance_to(Vector2(float(q[0]), float(q[1]))) < r + float(q[2]) + 1.5: ok = false
+		if not ok: continue
+		placed.append([x, z, r])
+		_cs.append(_candle(Vector2(x, ig.position.y), z, kind, r))
+	# the band's crust, its mounds round the candles' feet
+	var mounds := []
+	for c: Dictionary in _cs: mounds.append([float((c.spot as Vector2).x), float(c.z), float(c.r)])
+	_crust(x0 - 8.0, x1 + 8.0, ig.position.y, -11.0, 8.0, 7.0, 34.0, mounds, ig)
+	# the buttons: a lesser crust each, a low candle or two on it
+	for nb in info.find_children("*", "Button", true, false):
+		var b := nb as Button
+		if not b.is_visible_in_tree(): continue
+		var br: Rect2 = to_card * b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
+		var bm := []
+		for i in 1 + int(rng.randf() < 0.6):
+			var kind: String = ["tealight", "heap", "pillar", "tealight"][rng.randi() % 4]
+			var r := _radius_of(kind) * (0.75 if kind == "pillar" else 1.0)
+			var x := br.position.x + br.size.x * (rng.randf_range(0.15, 0.85) if i == 0 else rng.randf_range(0.55, 0.9))
+			var c := _candle(Vector2(x, br.position.y + 1.0), rng.randf_range(-2.0, 2.0), kind, r, 14.0 if kind == "pillar" else 0.0)
+			_cs.append(c)
+			bm.append([x, float(c.z), r])
+		_crust(br.position.x + 4.0, br.end.x - 4.0, br.position.y + 1.0, -4.0, 3.0, 2.0, 5.0, bm, Rect2())
 
-## one candle: its body, its pool of wax, wax run down over the edge it stands by, its wicks
-func _candle(at: Vector2, kind: String, edge: float) -> Dictionary:
-	var c := {spot = at, kind = kind, seed = rng.randf() * 50.0}
-	var wax := _wax.lerp(Color(0.95, 0.9, 0.78), rng.randf_range(0.0, 0.5)) if rng.randf() < 0.75 else Color(0.92, 0.86, 0.7)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = wax
-	mat.roughness = 0.62
-	mat.rim_enabled = true
-	mat.rim = 0.5
-	mat.rim_tint = 0.6
-	# (wax lets light through: a little of its own glow from inside, more near a flame — _process)
-	mat.emission_enabled = true
-	mat.emission = wax * Color(1.0, 0.6, 0.3)
-	mat.emission_energy_multiplier = 0.0
-	c.mat = mat
+func _radius_of(kind: String) -> float:
+	match kind:
+		"pillar": return rng.randf_range(6.5, 9.5)
+		"taper": return rng.randf_range(3.0, 3.8)
+		"tealight": return rng.randf_range(5.0, 6.0)
+		"heap": return rng.randf_range(6.0, 8.0)
+		"twin": return rng.randf_range(8.5, 10.0)
+		"bent": return rng.randf_range(3.0, 3.6)
+	return 5.0
+
+## a crust of wax along a ledge from x0 to x1 at card height y (its front at z1, its back at z0), up to hmax thick and
+## heaped round the candles' feet; icicles of wax hanging off its front edge, up to drip long (longer by the ends of
+## the panel, where nothing is written: `quiet` the panel's rect — none if empty)
+func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, drip: float, mounds: Array, quiet: Rect2) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cx := card.size.x * 0.5
+	var nx := maxi(4, int((x1 - x0) / 2.5))
+	var nz := 7
+	# (its front edge wavers: bulges rolled forward, bays between them)
+	var front := func(x: float) -> float: return z1 + 3.5 * _noise.get_noise_2d(x * 0.9, 40.0) + 1.5
+	var hgt := func(x: float, z: float) -> float:
+		var h := hmax * (0.3 + 0.7 * (_noise.get_noise_2d(x * 1.6, z * 2.2) * 0.5 + 0.5)) + hmax * 0.35 * _noise.get_noise_2d(x * 4.0, z * 4.0)
+		for m: Array in mounds:
+			var d := Vector2(x - float(m[0]), (z - float(m[1])) * 1.2).length()
+			h += hmax * 0.9 * exp(-pow(d / (float(m[2]) * 1.6), 2.0))
+		# (thinning to its sides and its back)
+		var e := minf(minf(x - x0, x1 - x), 8.0) / 8.0
+		return h * e * smoothstep(z0, z0 + 3.0, z)
+	var P := func(x: float, z: float) -> Vector3: return Vector3(x - cx, float(hgt.call(x, z)), z)
+	var col := func(v: Vector3) -> Color: return Color(clampf(0.55 + v.y / hmax * 0.4, 0.4, 1.0), 0, 0)
+	var add := func(v: Vector3) -> void:
+		st.set_color(col.call(v))
+		st.add_vertex(v)
+	for ix in nx:
+		var xa := lerpf(x0, x1, float(ix) / nx)
+		var xb := lerpf(x0, x1, float(ix + 1) / nx)
+		for iz in nz:
+			var za := lerpf(z0, float(front.call(xa if iz < nz else xb)), float(iz) / nz)
+			var zb := lerpf(z0, float(front.call(xa)), float(iz + 1) / nz)
+			var a: Vector3 = P.call(xa, za)
+			var b: Vector3 = P.call(xb, za)
+			var c2: Vector3 = P.call(xb, zb)
+			var d: Vector3 = P.call(xa, zb)
+			for v: Vector3 in [a, d, c2, a, c2, b]: add.call(v)
+		# its front: the crust's lip, rolled down over the edge
+		var zfa: float = front.call(xa)
+		var zfb: float = front.call(xb)
+		var fa: Vector3 = P.call(xa, zfa)
+		var fb: Vector3 = P.call(xb, zfa)
+		fb.z = zfb
+		var da := 2.5 + 3.0 * (_noise.get_noise_2d(xa * 0.7, 80.0) * 0.5 + 0.5)
+		var db := 2.5 + 3.0 * (_noise.get_noise_2d(xb * 0.7, 80.0) * 0.5 + 0.5)
+		var la := Vector3(fa.x, -da, zfa + 1.0)
+		var lb := Vector3(fb.x, -db, zfb + 1.0)
+		for v: Vector3 in [fa, la, lb, fa, lb, fb]: add.call(v)
+	# icicles of wax off the lip: many, short most of them, now and then a long one
+	var nd := int((x1 - x0) / 3.2)
+	for k in nd:
+		var x := rng.randf_range(x0 + 4.0, x1 - 4.0)
+		var u := rng.randf()
+		var len := lerpf(3.0, drip * 0.6, pow(u, 1.6))
+		if quiet.size.x > 0.0 and (x < quiet.position.x + 40.0 or x > quiet.end.x - 40.0) and rng.randf() < 0.5:
+			len = rng.randf_range(drip * 0.5, drip)
+		elif rng.randf() < 0.08: len = rng.randf_range(drip * 0.4, drip * 0.7)
+		# (over the panel's words they stay short: wax hung over "Weight" read as a mess)
+		if quiet.size.x > 0.0 and x > quiet.position.x + 40.0 and x < quiet.end.x - 40.0: len = minf(len, drip * 0.45)
+		var r0 := rng.randf_range(1.2, 2.8)
+		var zf: float = front.call(x)
+		_icicle(st, Vector3(x - cx, -2.0 - 2.5 * (_noise.get_noise_2d(x * 0.7, 80.0) * 0.5 + 0.5), zf + 0.6), len, r0, col)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _wax_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vp.add_child(mi)
+	mi.position = _w(Vector2(cx, y))
+	_crusts.append([mi, y])
+
+## a hanging drip of wax: a tapering, wavering stem with a drop swelling at its end
+func _icicle(st: SurfaceTool, top: Vector3, len: float, r0: float, col: Callable) -> void:
+	var seg := 6
+	var rings := maxi(3, int(len / 2.0))
+	var sw := rng.randf() * 10.0
+	var ring := func(i: int) -> Array:
+		var u := float(i) / float(rings)
+		var y := -len * u
+		var r := r0 * (1.0 - 0.6 * u) + r0 * 0.55 * exp(-pow((1.0 - u) * 6.0, 2.0))
+		var off := Vector3(sin(u * 4.0 + sw) * 0.5, 0, 0)
+		var out := []
+		for s in seg:
+			var a := TAU * s / seg
+			out.append(top + off + Vector3(cos(a) * r, y, sin(a) * r * 0.8))
+		return out
+	var prev: Array = ring.call(0)
+	for i in range(1, rings + 1):
+		var cur: Array = ring.call(i)
+		for s in seg:
+			var a: Vector3 = prev[s]
+			var b: Vector3 = prev[(s + 1) % seg]
+			var c: Vector3 = cur[(s + 1) % seg]
+			var d: Vector3 = cur[s]
+			for v: Vector3 in [a, b, c, a, c, d]:
+				st.set_color(Color(0.85, 0, 0))
+				st.add_vertex(v)
+		prev = cur
+	var tip := top + Vector3(0, -len - r0 * 0.5, 0)
+	for s in seg:
+		for v: Vector3 in [prev[s], prev[(s + 1) % seg], tip]:
+			st.set_color(Color(0.9, 0, 0))
+			st.add_vertex(v)
+
+## one candle at a card point on its ledge (z: how deep on it): its body, its wick(s), lights
+func _candle(at: Vector2, z: float, kind: String, r: float, hmax := 0.0) -> Dictionary:
+	var c := {spot = at, z = z, kind = kind, r = r, seed = rng.randf() * 50.0}
 	var node := Node3D.new()
 	_vp.add_child(node)
-	node.position = _w(at)
 	c.node = node
-	var bodies := []   # [x offset, height, radius, bend]
+	var h := 0.0
+	var bend := 0.0
+	var hollow := 0.25
 	match kind:
-		"taper": bodies = [[0.0, rng.randf_range(36, 50), rng.randf_range(3.2, 4.2), 0.0]]
-		"stub": bodies = [[0.0, rng.randf_range(12, 20), rng.randf_range(7, 9), 0.0]]
-		"twin": bodies = [[0.0, rng.randf_range(18, 26), rng.randf_range(9, 11), 0.0]]
-		"bent": bodies = [[0.0, rng.randf_range(32, 42), rng.randf_range(3.2, 4.0), rng.randf_range(7, 12) * (1.0 if rng.randf() < 0.5 else -1.0)]]
-		"cluster": bodies = [[-7.0, rng.randf_range(10, 16), 4.5, 0.0], [5.0, rng.randf_range(18, 26), 4.0, 0.0], [0.5, rng.randf_range(6, 10), 4.0, 0.0]]
+		"pillar":
+			h = rng.randf_range(16.0, 36.0)
+			hollow = 0.55
+		"taper": h = rng.randf_range(30.0, 46.0)
+		"tealight":
+			h = rng.randf_range(3.0, 4.5)
+			hollow = 0.35
+		"heap":
+			h = rng.randf_range(6.0, 10.0)
+			hollow = 0.15
+		"twin":
+			h = rng.randf_range(14.0, 22.0)
+			hollow = 0.5
+		"bent":
+			h = rng.randf_range(28.0, 38.0)
+			bend = rng.randf_range(7.0, 12.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+	if hmax > 0.0: h = minf(h, hmax)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _body_mesh(h, r, bend, rng.randf() * 20.0, kind, hollow)
+	mi.material_override = _wax_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(mi)
 	var flames := []
-	var span := 0.0
-	for bd: Array in bodies:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _body_mesh(float(bd[1]), float(bd[2]), float(bd[3]), rng.randf() * 20.0)
-		mi.material_override = mat
-		mi.position = Vector3(float(bd[0]), 0, 0)
-		node.add_child(mi)
-		var top := Vector2(float(bd[0]) + float(bd[3]), float(bd[1]))
-		if kind == "twin":
-			flames.append(top + Vector2(-float(bd[2]) * 0.45, 0))
-			flames.append(top + Vector2(float(bd[2]) * 0.45, 0))
-		else: flames.append(top)
-		span = maxf(span, absf(float(bd[0])) + float(bd[2]))
-		# its wick
-		for fx in ([top.x - float(bd[2]) * 0.45, top.x + float(bd[2]) * 0.45] if kind == "twin" else [top.x]):
-			var wk := MeshInstance3D.new()
-			var wm := CylinderMesh.new()
-			wm.top_radius = 0.45
-			wm.bottom_radius = 0.6
-			wm.height = 4.0
-			wm.radial_segments = 6
-			wk.mesh = wm
-			var wmat := StandardMaterial3D.new()
-			wmat.albedo_color = Color(0.06, 0.04, 0.03)
-			wk.material_override = wmat
-			wk.position = Vector3(float(fx), float(bd[1]) + 0.6, 0)
-			node.add_child(wk)
-	# the pool of wax round its foot, and wax run over the edge, hanging down in front
-	var pool := MeshInstance3D.new()
-	pool.mesh = _pool_mesh(span * rng.randf_range(1.5, 2.1) + 3.0, rng.randf() * 20.0)
-	pool.material_override = mat
-	node.add_child(pool)
-	for k in 1 + rng.randi() % 2:
-		var dr := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		var len := rng.randf_range(2.0, edge)
-		cap.radius = rng.randf_range(1.8, 2.8)
-		cap.height = len + cap.radius * 2.0
-		cap.radial_segments = 8
-		cap.rings = 2
-		dr.mesh = cap
-		dr.material_override = mat
-		dr.position = Vector3(rng.randf_range(-span, span) * 0.9, -len * 0.5 + 0.5, span * 0.6 + 1.0)
-		node.add_child(dr)
+	var fy := h - r * hollow * 0.6 if kind in ["pillar", "twin", "tealight"] else h
+	if kind == "twin":
+		flames = [Vector2(-r * 0.42, fy), Vector2(r * 0.42, fy)]
+	else: flames = [Vector2(bend, fy)]
+	for f: Vector2 in flames:
+		var wk := MeshInstance3D.new()
+		var wm := CylinderMesh.new()
+		wm.top_radius = 0.4
+		wm.bottom_radius = 0.55
+		wm.height = 3.5
+		wm.radial_segments = 6
+		wk.mesh = wm
+		var wmat := StandardMaterial3D.new()
+		wmat.albedo_color = Color(0.06, 0.04, 0.03)
+		wk.material_override = wmat
+		wk.position = Vector3(f.x, f.y + 0.8, 0)
+		node.add_child(wk)
 	c.flames = flames
 	c.lit = []
 	c.k = []
@@ -279,81 +392,70 @@ func _candle(at: Vector2, kind: String, edge: float) -> Dictionary:
 		c.lean.append(0.0)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.68, 0.35)
-		l.omni_range = 34.0
+		l.omni_range = 40.0
 		l.omni_attenuation = 1.4
-		l.position = Vector3(f.x, f.y + 6.0, 6.0)
+		l.shadow_enabled = false
+		l.position = Vector3(f.x, f.y + 6.0, 4.0)
 		node.add_child(l)
 		c.lights.append(l)
 	return c
 
-## a candle's body, lathed: a lumpy taper, wax drips run down its side from the rim, the top a shallow crater with a
-## ragged rim; bent: its top swept aside (a candle sagged in the heat)
-func _body_mesh(h: float, r: float, bend: float, sd: float) -> ArrayMesh:
+## a candle's body, lathed: lumpy, wax runs down its side from the rim (a pillar heavy with them), its top hollowed
+## round the wick under a ragged lip; a heap is all lumps; bent: its top swept aside (a candle sagged in the heat)
+func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var seg := 18
-	var rings := 14
+	var seg := 20
+	var rings := maxi(4, int(h / 2.5))
 	var drips := []
-	for k in 3 + int(fmod(sd * 7.0, 3.0)):
-		drips.append([fmod(sd * (k + 1) * 2.399, TAU), h * (0.25 + 0.6 * fmod(sd * (k + 3) * 0.618, 1.0)), r * (0.18 + 0.12 * fmod(sd * k * 1.3, 1.0))])
+	var nd := 3 + int(fmod(sd * 7.0, 3.0)) + (5 if kind == "pillar" else (3 if kind == "twin" else 0))
+	for k in nd:
+		drips.append([fmod(sd * (k + 1) * 2.399, TAU), h * (0.2 + 0.75 * fmod(sd * (k + 3) * 0.618, 1.0)), r * (0.14 + 0.16 * fmod(sd * k * 1.3, 1.0))])
+	var lump := 0.25 if kind == "heap" else 0.06
 	var pt := func(ri: int, a: float) -> Vector3:
 		var y := h * float(ri) / float(rings)
-		var rr := r * (1.0 - 0.04 * float(ri) / float(rings)) * (1.0 + 0.05 * sin(a * 3.0 + sd + y * 0.3))
+		var u := y / h
+		var rr := r * (1.0 - 0.05 * u) * (1.0 + lump * sin(a * 3.0 + sd + y * 0.4) + lump * 0.6 * sin(a * 5.0 - sd * 2.0 + y * 0.9))
+		if kind == "heap": rr *= 1.0 - 0.55 * u * u
+		# (a collar of wax round its foot)
+		rr += r * 0.25 * exp(-y * 0.5)
 		for d: Array in drips:
 			var da := absf(wrapf(a - float(d[0]), -PI, PI))
 			if y > h - float(d[1]):
-				var tip := clampf((y - (h - float(d[1]))) / 3.0, 0.0, 1.0)
-				rr += float(d[2]) * exp(-da * da / 0.06) * tip
-		var u := y / h
+				var tip := clampf((y - (h - float(d[1]))) / 2.5, 0.0, 1.0)
+				rr += float(d[2]) * exp(-da * da / 0.05) * tip
 		return Vector3(cos(a) * rr + bend * u * u, y, sin(a) * rr)
+	var add := func(v: Vector3, c: float) -> void:
+		st.set_color(Color(c, 0, 0))
+		st.add_vertex(v)
 	for ri in rings:
 		for si in seg:
 			var a0 := TAU * si / seg
 			var a1 := TAU * (si + 1) / seg
-			var p00: Vector3 = pt.call(ri, a0)
-			var p01: Vector3 = pt.call(ri, a1)
-			var p10: Vector3 = pt.call(ri + 1, a0)
-			var p11: Vector3 = pt.call(ri + 1, a1)
-			for v: Vector3 in [p00, p10, p11, p00, p11, p01]: st.add_vertex(v)
-	# the top: a ragged rim, down into a shallow crater round the wick
-	var c := Vector3(bend, h - r * 0.22, 0)
+			for v: Vector3 in [pt.call(ri, a0), pt.call(ri + 1, a0), pt.call(ri + 1, a1), pt.call(ri, a0), pt.call(ri + 1, a1), pt.call(ri, a1)]:
+				add.call(v, 0.75 + 0.25 * clampf(v.y / h, 0.0, 1.0))
+	# the top: a ragged lip, down into a hollow round the wick
+	var c := Vector3(bend, h - r * hollow, 0)
 	for si in seg:
 		var a0 := TAU * si / seg
 		var a1 := TAU * (si + 1) / seg
-		var e0: Vector3 = pt.call(rings, a0) + Vector3(0, r * 0.12 * (0.5 + 0.5 * sin(a0 * 5.0 + sd)), 0)
-		var e1: Vector3 = pt.call(rings, a1) + Vector3(0, r * 0.12 * (0.5 + 0.5 * sin(a1 * 5.0 + sd)), 0)
-		var i0 := c + (e0 - c) * 0.6 + Vector3(0, -r * 0.05, 0)
-		var i1 := c + (e1 - c) * 0.6 + Vector3(0, -r * 0.05, 0)
 		var t0: Vector3 = pt.call(rings, a0)
 		var t1: Vector3 = pt.call(rings, a1)
-		for v: Vector3 in [t0, e0, e1, t0, e1, t1, e0, i0, i1, e0, i1, e1, i0, c, i1]: st.add_vertex(v)
+		var e0 := t0 + Vector3(0, r * 0.18 * (0.4 + 0.6 * sin(a0 * 4.0 + sd)), 0)
+		var e1 := t1 + Vector3(0, r * 0.18 * (0.4 + 0.6 * sin(a1 * 4.0 + sd)), 0)
+		var i0 := c + (t0 - c) * 0.75 + Vector3(0, r * hollow * 0.4, 0)
+		var i1 := c + (t1 - c) * 0.75 + Vector3(0, r * hollow * 0.4, 0)
+		for v: Vector3 in [t0, e0, e1, t0, e1, t1]: add.call(v, 1.0)
+		for v: Vector3 in [e0, i0, i1, e0, i1, e1]: add.call(v, 0.9)
+		for v: Vector3 in [i0, c, i1]: add.call(v, 0.7)
 	st.generate_normals()
 	return st.commit()
 
-## a pool of wax round a candle's foot: a low lobed dome
-func _pool_mesh(rad: float, sd: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var seg := 24
-	var c := Vector3(0, 1.6, 0)
-	for si in seg:
-		var a0 := TAU * si / seg
-		var a1 := TAU * (si + 1) / seg
-		var r0 := rad * (0.75 + 0.25 * sin(a0 * 3.0 + sd) + 0.1 * sin(a0 * 7.0 + sd * 2.0))
-		var r1 := rad * (0.75 + 0.25 * sin(a1 * 3.0 + sd) + 0.1 * sin(a1 * 7.0 + sd * 2.0))
-		var e0 := Vector3(cos(a0) * r0, 0.0, sin(a0) * r0 * 0.75)
-		var e1 := Vector3(cos(a1) * r1, 0.0, sin(a1) * r1 * 0.75)
-		var m0 := e0 * 0.65 + Vector3(0, 1.1, 0)
-		var m1 := e1 * 0.65 + Vector3(0, 1.1, 0)
-		for v: Vector3 in [e0, m0, m1, e0, m1, e1, m0, c, m1]: st.add_vertex(v)
-	st.generate_normals()
-	return st.commit()
-
-## a candle's flame on the card: its wick's top
+## a candle's flame on the card: its wick's top (its depth on the ledge seen a little lower: the camera looks down)
 func _flame_pt(c: Dictionary, i: int) -> Vector2:
 	var f: Vector2 = (c.flames as Array)[i]
 	var sp: Vector2 = c.spot
-	return sp + Vector2(f.x, -(f.y + 2.5) * cos(PITCH))
+	return sp + Vector2(f.x, -(f.y + 2.5) * cos(PITCH) + float(c.z) * sin(PITCH))
 
 func _skull_flame() -> Vector2:
 	return _proj(host.global_transform * _tip)
@@ -501,7 +603,10 @@ func _process(dt: float) -> void:
 			_next_gust = test_gust if test_gust > 0.0 else rng.randf_range(GUST_EVERY.x, GUST_EVERY.y)
 			Sfx.play("candle_gust")
 	var front := -1e9
+	var was := -1e9
 	if _gust >= 0.0:
+		var u0 := _gust / GUST_T
+		was = lerpf(-30.0, card.size.x + 30.0, u0) if _gust_dir > 0.0 else lerpf(card.size.x + 30.0, -30.0, u0)
 		_gust += dt
 		var u := _gust / GUST_T
 		front = lerpf(-30.0, card.size.x + 30.0, u) if _gust_dir > 0.0 else lerpf(card.size.x + 30.0, -30.0, u)
@@ -510,9 +615,11 @@ func _process(dt: float) -> void:
 	var flames2: Array[Vector2] = []
 	var lights := []
 	var lit_n := 0
+	var wf: Array[Vector4] = []   # (the flames in the wax's world: it glows from within near them)
+	for cr: Array in _crusts: (cr[0] as Node3D).position = _w(Vector2(card.size.x * 0.5, float(cr[1])))
 	for c: Dictionary in _cs:
 		var node: Node3D = c.node
-		node.position = _w(c.spot)
+		node.position = _w(c.spot) + Vector3(0, 0, float(c.z))
 		var any := false
 		for i in (c.flames as Array).size():
 			var fp := _flame_pt(c, i)
@@ -524,7 +631,9 @@ func _process(dt: float) -> void:
 			if _gust >= 0.0:
 				var d := (fp.x - front) * _gust_dir
 				g = exp(-d * d / 900.0)
-				if lit and absf(d) < 8.0 and not c.has("spared_%d" % i):
+				# (crossed since the last frame: a slow frame must not let the front jump over a candle)
+				var crossed := (fp.x - was) * _gust_dir >= 0.0 and d <= 0.0
+				if lit and crossed and not c.has("spared_%d" % i):
 					if rng.randf() < 0.85: _blow(c, i, _gust_dir)
 					else: c["spared_%d" % i] = true
 			elif c.has("spared_%d" % i): c.erase("spared_%d" % i)
@@ -546,7 +655,16 @@ func _process(dt: float) -> void:
 			if lit:
 				any = true
 				lit_n += 1
-		(c.mat as StandardMaterial3D).emission_energy_multiplier = 0.08 if any else 0.0
+		for i in (c.flames as Array).size():
+			if float((c.k as Array)[i]) > 0.02:
+				var f: Vector2 = (c.flames as Array)[i]
+				wf.append(Vector4(node.position.x + f.x, node.position.y + f.y + 3.0, node.position.z, float((c.k as Array)[i])))
+	if _wax_mat:
+		if wf.size() > 16: wf.resize(16)
+		var nwf := wf.size()
+		while wf.size() < 16: wf.append(Vector4.ZERO)
+		_wax_mat.set_shader_parameter("flames", wf)
+		_wax_mat.set_shader_parameter("nf", nwf)
 	# the flame on a finger
 	if _carry:
 		_carry_k = move_toward(_carry_k, 1.0, dt * 6.0)
@@ -602,18 +720,23 @@ func _process(dt: float) -> void:
 		var want_db := (-34.0 + 2.0 * minf(float(lit_n), 6.0)) if shown and lit_n > 0 else -80.0
 		_crackle.volume_db = move_toward(_crackle.volume_db, want_db, dt * 30.0)
 
-## a curl of smoke off a wick: a thin grey line rising and swaying, spreading and fading
+## smoke off a wick just blown out: soft puffs rising one after another, curling, swelling and thinning out
+## (9.12: one grey line was poor)
 func _draw_smoke() -> void:
+	var tex := FxLayer.puff()
 	for w: Dictionary in _wisps:
 		var t: float = w.t
 		var p0: Vector2 = w.p
 		var sd: float = w.seed
-		var pts := PackedVector2Array()
-		var n := 14
-		for j in n:
-			var u := float(j) / float(n - 1)
-			var hgt := u * (14.0 + t * 26.0)
-			var x := sin(u * 5.0 + t * 2.2 + sd) * (2.0 + u * 7.0) + float(w.dir) * u * 6.0
-			pts.append(p0 + Vector2(x, -hgt))
-		var a := (1.0 - smoothstep(0.6, 2.6, t)) * 0.45
-		_smoke.draw_polyline(pts, Color(0.75, 0.72, 0.68, a), 1.6 + t * 1.2, true)
+		var dir: float = w.dir
+		# (a thread of puffs: each set off a little after the one before, so the column grows from the wick)
+		for j in 16:
+			var age := t - float(j) * 0.06
+			if age <= 0.0 or age > 2.2: continue
+			var u := age / 2.2
+			var rise := age * (22.0 + 6.0 * sin(sd + j))
+			var curl := sin(age * 3.2 + sd + float(j) * 0.5) * (1.5 + rise * 0.3) + dir * rise * 0.35
+			var size := 3.5 + rise * 0.38 + 5.0 * u
+			var a := (1.0 - smoothstep(0.3, 1.0, u)) * smoothstep(0.0, 0.08, age) * (0.3 if j < 4 else 0.17)
+			var p := p0 + Vector2(curl, -rise)
+			_smoke.draw_texture_rect(tex, Rect2(p - Vector2(size, size), Vector2(size, size) * 2.0), false, Color(0.7, 0.68, 0.65, a))
