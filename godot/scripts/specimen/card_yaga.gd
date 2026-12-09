@@ -48,7 +48,11 @@ var _bbc: BackBufferCopy
 var _shadow: ColorRect
 var _dark: ColorRect
 var _light: ColorRect
-var _under: Control            # over the panel's slate, under its words: soot, the stakes' shadows
+var _under: Control            # over the panel's slate, under its words: the stakes' shadows
+var _scorch: ColorRect         # and what the gaze burnt there (card_yaga_scorch)
+var _gaze_r: ColorRect         # the gaze itself (card_yaga_gaze)
+var _trail: Array = []         # the track the gaze's point burnt: {p (panel), s, hot}
+var _trail_idle := 0.0
 var _fx: Control
 var _smoke: Control
 var _t := 0.0
@@ -140,6 +144,14 @@ func _ready() -> void:
 	info.add_child(_under)
 	info.move_child(_under, mini(1, info.get_child_count() - 1))
 	_under.draw.connect(_draw_under)
+	_scorch = ColorRect.new()
+	_scorch.color = Color.WHITE
+	_scorch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var scm := ShaderMaterial.new()
+	scm.shader = preload("res://shaders/card_yaga_scorch.gdshader")
+	_scorch.material = scm
+	info.add_child(_scorch)
+	info.move_child(_scorch, _under.get_index())
 	# (the screen as it is now — the card with its words — for the shadows to read)
 	_bbc = BackBufferCopy.new()
 	_bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -147,6 +159,7 @@ func _ready() -> void:
 	_shadow = _rect(preload("res://shaders/card_yaga_shadow.gdshader"))
 	_dark = _rect(preload("res://shaders/card_yaga_dark.gdshader"))
 	_light = _rect(preload("res://shaders/card_yaga_light.gdshader"))
+	_gaze_r = _rect(preload("res://shaders/card_yaga_gaze.gdshader"))
 	_fx = Control.new()
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx.material = FxLayer.add_material()
@@ -171,6 +184,7 @@ func _rect(sh: Shader) -> ColorRect:
 
 func _rest() -> void:
 	if is_instance_valid(_under): _under.queue_free()
+	if is_instance_valid(_scorch): _scorch.queue_free()
 	for id: int in _words_st.keys(): _unburn(id)
 	for f: Array in _flickers:
 		if is_instance_valid(f[0]): (f[0] as SpecSkullFx.Flicker).base = float(f[1])
@@ -666,11 +680,13 @@ func _process(dt: float) -> void:
 	_t += dt
 	position = Vector2.ZERO
 	size = card.size
-	for r: Control in [_dark, _light, _fx, _smoke]:
+	for r: Control in [_dark, _light, _gaze_r, _fx, _smoke]:
 		r.position = Vector2.ZERO
 		r.size = size
 	_under.position = Vector2.ZERO
 	_under.size = info.size
+	_scorch.position = Vector2.ZERO
+	_scorch.size = info.size
 	var ir := Rect2(_to_card(Vector2.ZERO), info.size)
 	_shadow.position = ir.position
 	_shadow.size = ir.size
@@ -735,6 +751,9 @@ func _process(dt: float) -> void:
 	var n := spots.size()
 	while spots.size() < 8: spots.append(Vector4.ZERO)
 	var win: Rect2 = get_global_transform().affine_inverse() * view.get_global_rect()
+	# (the window goes on under the panel's top: there the night must be the panel's, not the window's lighter one —
+	# a light strip was left over the panel)
+	win.size.y = maxf(0.0, minf(win.end.y, ir.position.y) - win.position.y)
 	var col := Vector3(ca.r, ca.g, ca.b).lerp(Vector3(cb.r, cb.g, cb.b), 0.5 + 0.5 * sin(_t * 0.45))
 	for r: ColorRect in [_shadow, _dark, _light]:
 		var m := r.material as ShaderMaterial
@@ -756,6 +775,8 @@ func _process(dt: float) -> void:
 	sm.set_shader_parameter("area", ir.size)
 	sm.set_shader_parameter("len", (130.0 + 60.0 * fl) * (1.0 + 0.8 * _flare))
 	(_dark.material as ShaderMaterial).set_shader_parameter("dark", DARK * (1.0 - 0.3 * minf(1.0, _flare)))
+	_drive_gaze_fx(dt, el, col)
+	_drive_scorch(dt)
 	# beams, sparks, ash, smoke
 	for b: Dictionary in _beams: b.age = float(b.age) + dt
 	_beams = _beams.filter(func(b: Dictionary) -> bool: return float(b.age) < float(b.life))
@@ -787,20 +808,6 @@ func _process(dt: float) -> void:
 
 ## under the words: soot where a word burnt away; the fence's long shadows over the panel
 func _draw_under() -> void:
-	for w: Dictionary in _words_st.values():
-		var st := int(w.st)
-		if st == 0: continue
-		var r: Rect2 = w.rect
-		var k := 1.0
-		if st == 1: k = clampf(float(w.t) / T_CRUMBLE, 0.0, 1.0)
-		elif st == 3: k = 1.0 - clampf(float(w.t) / T_MEND, 0.0, 1.0)
-		var c := r.get_center()
-		var pts := PackedVector2Array()
-		for i in 24:
-			var a := TAU * i / 24.0
-			var wob := 1.0 + 0.18 * sin(a * 3.0 + c.x) + 0.1 * sin(a * 7.0 + c.y)
-			pts.append(c + Vector2(cos(a) * (r.size.x * 0.5 + 6.0), sin(a) * (r.size.y * 0.5 + 4.0)) * wob)
-		_under.draw_colored_polygon(pts, Color(0.02, 0.012, 0.008, 0.55 * k))
 	if _f_t < 0.0: return
 	var el := _to_info(_e + _jit)
 	var fl := _flick()
@@ -826,24 +833,6 @@ func _draw_under() -> void:
 func _draw_fx() -> void:
 	var col := ca.lerp(cb, 0.5 + 0.5 * sin(_t * 0.45))
 	var el := _e + _jit
-	# the gaze: wide as it falls, narrowing onto the spot as through a lens; a white-hot point there
-	if _gaze_t >= 0.0 and _gaze_w > 0.0:
-		var to := _to_card(_gaze_at)
-		var foc := smoothstep(0.0, 0.45, _gaze_t)
-		var wd := lerpf(30.0, 3.0, foc)
-		var k := _gaze_w
-		var dv := to - el
-		if dv.length() > 2.0:
-			var nn := dv.normalized().orthogonal()
-			for sx: float in [-1.0, 1.0]:
-				var a := el + nn * sx * 5.0
-				_fx.draw_polygon(PackedVector2Array([a + nn * 2.0, to + nn * wd, to - nn * wd, a - nn * 2.0]),
-					PackedColorArray([Color(col, 0.5 * k), Color(col, 0.12 * k), Color(col, 0.12 * k), Color(col, 0.5 * k)]))
-				_fx.draw_polygon(PackedVector2Array([a + nn * 0.8, to + nn * wd * 0.3, to - nn * wd * 0.3, a - nn * 0.8]),
-					PackedColorArray([Color(1, 0.95, 0.8, 0.45 * k), Color(1, 0.9, 0.6, 0.35 * k), Color(1, 0.9, 0.6, 0.35 * k), Color(1, 0.95, 0.8, 0.45 * k)]))
-		var hot := foc * k
-		_fx.draw_texture_rect(FxLayer.puff(), Rect2(to - Vector2(26, 26), Vector2(52, 52)), false, Color(1.0, 0.5, 0.12, 0.55 * hot))
-		_fx.draw_circle(to, 2.5 + 1.5 * sin(_t * 30.0), Color(1.0, 0.95, 0.85, 0.9 * hot))
 	for b: Dictionary in _beams:
 		var a: Vector2 = b.a
 		var to: Vector2 = b.b
@@ -877,3 +866,86 @@ func _draw_smoke() -> void:
 		var sz: float = q.sz
 		var a := 0.9 * (1.0 - u) if q.to == null else 0.9 * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.85, 1.0, u))
 		_smoke.draw_rect(Rect2((q.p as Vector2) - Vector2(sz, sz * 0.7) * 0.5, Vector2(sz, sz * 0.7)), Color(0.13, 0.12, 0.11, a))
+
+## the gaze to its shader: from the two sockets to where it falls
+func _drive_gaze_fx(_dt: float, el: Vector2, col: Vector3) -> void:
+	var m := _gaze_r.material as ShaderMaterial
+	var on := _gaze_t >= 0.0 and _gaze_w > 0.0
+	_gaze_r.visible = on
+	if not on: return
+	var d := (_aim.orthogonal() if _aim.length() > 0.1 else Vector2.RIGHT) * 5.0
+	var ep: Array = []
+	for ey: Dictionary in eyes: ep.append(_proj(host.global_transform * (ey.front as Vector3)) + _jit)
+	if ep.size() < 2: ep = [el - d, el + d]
+	m.set_shader_parameter("card", size)
+	m.set_shader_parameter("e1", ep[0])
+	m.set_shader_parameter("e2", ep[1])
+	m.set_shader_parameter("to", _to_card(_gaze_at))
+	m.set_shader_parameter("focus", smoothstep(0.0, 0.45, _gaze_t))
+	m.set_shader_parameter("k", _gaze_w)
+	m.set_shader_parameter("now", _t)
+	m.set_shader_parameter("col", Vector3(1.0, 0.55, 0.18).lerp(col, 0.35))
+
+## what burnt: the words' charred patches and the track the gaze's point left, to the scorch's shader
+func _drive_scorch(dt: float) -> void:
+	# the track: a point where the gaze's white-hot point has moved on a little, while it is narrowed
+	var live := _gaze_t > 0.35 and _gaze_w > 0.5
+	if live:
+		_trail_idle = 0.0
+		if _trail.is_empty() or (_trail[_trail.size() - 1].p as Vector2).distance_to(_gaze_at) > 2.5:
+			_trail.append({p = _gaze_at, s = 0.0, hot = 1.0})
+			if _trail.size() > 48: _trail.pop_front()
+	else:
+		_trail_idle += dt
+	for q: Dictionary in _trail:
+		q.hot = float(q.hot) * exp(-dt * 0.9)
+		if _trail_idle > MEND_AFTER + 0.3: q.s = maxf(0.0, float(q.s) - dt / T_MEND)
+		elif live: q.s = minf(1.0, float(q.s) + dt * 2.5)
+	_trail = _trail.filter(func(q: Dictionary) -> bool: return float(q.s) > 0.0 or float(q.hot) > 0.5)
+	var rects: Array[Vector4] = []
+	var rk: Array[Vector2] = []
+	for w: Dictionary in _words_st.values():
+		if rects.size() >= 8: break
+		var r: Rect2 = w.rect
+		var st := int(w.st)
+		var t: float = w.t
+		var ch := 0.0
+		var hot := 0.0
+		match st:
+			0:
+				ch = 0.25 * clampf(t / T_HEAT, 0.0, 1.0)
+				hot = ch
+			1:
+				ch = 0.25 + 0.75 * clampf(t / T_CRUMBLE, 0.0, 1.0)
+				hot = 1.0
+			2:
+				ch = 1.0
+				hot = exp(-t * 0.7)
+			3:
+				ch = 1.0 - clampf(t / T_MEND, 0.0, 1.0)
+				hot = 0.0
+		rects.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+		rk.append(Vector2(ch, hot))
+	var nr := rects.size()
+	while rects.size() < 8:
+		rects.append(Vector4.ZERO)
+		rk.append(Vector2.ZERO)
+	var tr: Array[Vector4] = []
+	var th := PackedFloat32Array()
+	for q: Dictionary in _trail:
+		tr.append(Vector4((q.p as Vector2).x, (q.p as Vector2).y, 2.6, float(q.s)))
+		th.append(float(q.hot))
+	var nt := tr.size()
+	while tr.size() < 48:
+		tr.append(Vector4.ZERO)
+		th.append(0.0)
+	var m := _scorch.material as ShaderMaterial
+	m.set_shader_parameter("area", info.size)
+	m.set_shader_parameter("rects", rects)
+	m.set_shader_parameter("rk", rk)
+	m.set_shader_parameter("nr", nr)
+	m.set_shader_parameter("trail", tr)
+	m.set_shader_parameter("th", th)
+	m.set_shader_parameter("nt", nt)
+	m.set_shader_parameter("now", _t)
+	_scorch.visible = nr > 0 or nt > 0
