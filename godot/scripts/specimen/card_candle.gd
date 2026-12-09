@@ -61,8 +61,27 @@ var rng := RandomNumberGenerator.new()
 var _wax_mat: ShaderMaterial
 var _noise: FastNoiseLite
 var _crusts := []             # [MeshInstance3D, its card height]
+# (9.12) the candles' song: each candle rings its own note as it catches — the tallest the lowest, up a pentatonic
+# scale to the smallest; now and then the skull's candle hums the scale through, its flame pulsing with each note.
+# Light them all in that order (tallest first) — the light turns cold and pale, for good, and a geode waits.
+# Nothing tells the player; once a stone
+const SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36]
+const SONG_LUCK := 5.0
+const COLD := Color(0.3, 0.62, 1.0)
+var stone := {}
+var _skull_mats := []          # the skull's own candle: its flame's material, its halo's, its light
+var _seq := 0                  # how many of the song lit in order so far
+var _songs := 0                # how many candles sing (their notes 0 .. _songs - 1)
+var _tint := 0.0               # 0 warm .. 1 the cold light after the song
+var _tint_to := 0.0
+var _hum_next := 10.0
+var _hum_t := -1.0             # the skull humming: seconds since it began
+var _hum_k := 0.0              # its flame's pulse
+var _notes: Array[AudioStreamPlayer] = []
+var _note_i := 0
+static var test_song := 0.0    # a test key (-- candle_song=S): at S s every candle is put out and lit again in the song's order
 
-static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
+static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D, s := {}) -> void:
 	if fx != "candle" or card_.has_meta("candle_card"): return
 	var h: Node3D = null
 	for n in [p] + p.find_children("*", "Node3D", true, false):
@@ -79,6 +98,11 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	var m: Dictionary = h.get_meta("candle")
 	cc._tip = m.tip
 	cc._wax = m.wax
+	cc.stone = s
+	if bool(s.get("candle_done", false)):
+		cc._tint = 1.0
+		cc._tint_to = 1.0
+	cc._skull_mats = [m.get("flame"), m.get("halo"), m.get("light")]
 	p.set_meta("candle_tap", true)
 	card_.add_child(cc)
 
@@ -113,7 +137,15 @@ func _ready() -> void:
 	_crackle.volume_db = -80.0
 	add_child(_crackle)
 	if not Save.d.get("mute", false): _crackle.play()
+	var bell := load("res://assets/audio/sfx/bowl_ping.ogg") as AudioStream
+	for k in 5:
+		var np := AudioStreamPlayer.new()
+		np.stream = bell
+		add_child(np)
+		_notes.append(np)
+	_hum_next = rng.randf_range(8.0, 12.0)
 	_place.call_deferred()
+	_tune.call_deferred()
 
 func _rect_of(sh: Shader) -> ColorRect:
 	var r := ColorRect.new()
@@ -558,8 +590,78 @@ func _blow(c: Dictionary, i: int, dir: float) -> void:
 	_wisps.append({p = _flame_pt(c, i), t = 0.0, seed = rng.randf() * 10.0, dir = dir})
 	Sfx.play("candle_out")
 
+## each candle its note: the tallest the lowest
+func _tune() -> void:
+	var by := _cs.duplicate()
+	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.h) > float(b.h))
+	_songs = mini(by.size(), SCALE.size())
+	for k in _songs: (by[k] as Dictionary).note = k
+
+## a note of the song: the bowl, rung at its pitch (no Sfx: it shakes every pitch a little)
+func _ring(note: int, db: float) -> void:
+	if Save.d.get("mute", false): return
+	var np := _notes[_note_i]
+	_note_i = (_note_i + 1) % _notes.size()
+	np.pitch_scale = 0.75 * pow(2.0, float(SCALE[note]) / 12.0)
+	np.volume_db = db
+	np.play()
+
+## a candle has caught: its note; is the song going right?
+func _sing(c: Dictionary) -> void:
+	var note: int = c.note
+	_ring(note, -13.0)
+	if _tint_to >= 1.0: return
+	if note == _seq: _seq += 1
+	else: _seq = 1 if note == 0 else 0
+	if _seq >= _songs and _songs > 1: _won()
+
+## the song sung through: every flame flares and turns cold and pale, for good; a geode from the deep waits for
+## the card to close
+func _won() -> void:
+	_tint_to = 1.0
+	_seq = 0
+	for c: Dictionary in _cs:
+		for i in (c.lit_t as Array).size(): (c.lit_t as Array)[i] = _t
+	for k in _songs:
+		get_tree().create_timer(0.07 * k).timeout.connect(func(): _ring(k, -12.0))
+	Sfx.play("reveal", 4)
+	Sfx.buzz(70)
+	if bool(stone.get("candle_done", false)): return
+	stone.candle_done = true
+	# (the prize as the fluorescent stone's code gives: the dearest of a few rolls from the bottom of the farthest
+	# mine reached, never a legendary)
+	var far := Save.reached()
+	var deep := Data.depths(far).size() - 1
+	var gs := {}
+	for n in 16:
+		var g := Stones.roll(Save.next_uid(), far, SONG_LUCK, deep)
+		if bool(g.get("legend", false)): continue
+		g.area = far
+		if gs.is_empty() or int(g.get("value", 0)) > int(gs.get("value", 0)): gs = g
+	Save.owe(gs)
+	Save.persist()
+	Diag.note("candles' song sung: a geode owed")
+	var tree := get_tree()
+	card.tree_exiting.connect(func():
+		tree.create_timer(0.35).timeout.connect(func(): GeodeOpen.run([gs], {title = "The candles' song", short = true})))
+
+## the test: every candle out, then lit again one by one in the song's order
+func _test_song() -> void:
+	if test_song <= 0.0 or _t < test_song or _songs == 0: return
+	test_song = 0.0
+	for c: Dictionary in _cs:
+		for i in (c.flames as Array).size(): _blow(c, i, 1.0)
+	var by := _cs.filter(func(c: Dictionary) -> bool: return c.has("note"))
+	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.note) < int(b.note))
+	for k in by.size():
+		var c: Dictionary = by[k]
+		get_tree().create_timer(1.0 + 0.45 * k).timeout.connect(func(): _light(c, 0))
+
 func _light(c: Dictionary, i: int) -> void:
 	if bool((c.lit as Array)[i]): return
+	# (the candle catching — not its twin's second wick: that one is already singing)
+	var first := not (c.lit as Array).has(true)
+	if first and c.has("note"): _sing(c)
 	(c.lit as Array)[i] = true
 	(c.k as Array)[i] = 0.0
 	(c.lit_t as Array)[i] = _t
@@ -663,6 +765,7 @@ func _test_finger() -> void:
 
 func _process(dt: float) -> void:
 	_test_finger()
+	_test_song()
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card) or not is_instance_valid(host):
 		queue_free()
 		return
@@ -771,9 +874,40 @@ func _process(dt: float) -> void:
 		flames.append(Vector4(_carry_at.x, _carry_at.y, 9.0, _carry_k))
 		flames2.append(Vector2(0.0, 3.3))
 		lights.append(Vector4(_carry_at.x, _carry_at.y - 4.0, REACH * 0.8, _carry_k))
+	# the skull's candle hums the song now and then, the scale up note by note, its flame swelling with each
+	if shown and _tint_to < 1.0 and _songs > 1 and not _carry:
+		_hum_next -= dt
+		if _hum_next <= 0.0 and _hum_t < 0.0:
+			_hum_t = 0.0
+			_hum_next = rng.randf_range(30.0, 45.0)
+	_hum_k = maxf(0.0, _hum_k - dt * 3.0)
+	if _hum_t >= 0.0:
+		var was_n := int(floor(_hum_t / 0.34))
+		_hum_t += dt
+		var n := int(floor(_hum_t / 0.34))
+		if n != was_n or (was_n == 0 and _hum_t - dt <= 0.0):
+			if n < _songs:
+				_ring(n, -22.0)
+				_hum_k = 1.0
+			else: _hum_t = -1.0
+	# its light, cold after the song
+	_tint = move_toward(_tint, _tint_to, dt * 0.6)
+	var warm := Color(1.0, 0.62, 0.28).lerp(COLD, _tint)
+	for r: ColorRect in [_night, _glow, _shadow]: (r.material as ShaderMaterial).set_shader_parameter("ff_col", warm)
+	(_flames.material as ShaderMaterial).set_shader_parameter("cold", _tint)
+	if _wax_mat: _wax_mat.set_shader_parameter("cold", _tint)
+	for c: Dictionary in _cs:
+		for l: OmniLight3D in c.lights: l.light_color = Color(1.0, 0.68, 0.35).lerp(COLD, _tint)
+	if _skull_mats.size() == 3:
+		var fm0 = _skull_mats[0]
+		var hm0 = _skull_mats[1]
+		var sl = _skull_mats[2]
+		if fm0 is ShaderMaterial: (fm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.15).lerp(Vector3(COLD.r, COLD.g, COLD.b), _tint) * (1.0 + 0.6 * _hum_k))
+		if hm0 is ShaderMaterial: (hm0 as ShaderMaterial).set_shader_parameter("col", Vector3(1.0, 0.55, 0.2).lerp(Vector3(COLD.r, COLD.g, COLD.b), _tint) * (1.0 + 1.2 * _hum_k))
+		if sl is OmniLight3D: (sl as OmniLight3D).light_color = Color(1.0, 0.7, 0.35).lerp(COLD, _tint)
 	# the skull's own candle: its light on the card round the stone
 	var sf := _skull_flame()
-	lights.append(Vector4(sf.x, sf.y, REACH * 1.3, 0.9 + 0.1 * sin(_t * 11.0)))
+	lights.append(Vector4(sf.x, sf.y, REACH * 1.3 * (1.0 + 0.4 * _hum_k), (0.9 + 0.1 * sin(_t * 11.0)) * (1.0 + 0.8 * _hum_k)))
 	if flames.size() > 16: flames.resize(16)
 	if flames2.size() > 16: flames2.resize(16)
 	while flames.size() < 16:

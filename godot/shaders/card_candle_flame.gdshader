@@ -8,6 +8,7 @@ uniform vec4 fl[16];      // xy: the wick's top on the card, z: its height (pt),
 uniform vec2 fl2[16];     // x: its lean (pt at its tip, + right), y: its own seed
 uniform int nf = 0;
 uniform float now = 0.0;
+uniform float cold = 0.0;   // (9.12) the candles' song sung: the flames burn cold and pale
 
 float ch(float x) { return fract(sin(x * 91.7) * 43758.5453); }
 float cn(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(ch(i), ch(i + 1.0), f); }
@@ -40,13 +41,13 @@ void fragment() {
 			float body = smoothstep(w, w * 0.15, abs(x)) * smoothstep(0.0, 0.12, v);
 			body *= 1.0 - smoothstep(0.45, 1.0, v + (n - 0.5) * 0.6);
 			float core = smoothstep(w * 0.5, 0.0, abs(x)) * (1.0 - smoothstep(0.0, 0.45, v));
-			vec3 cc = mix(vec3(1.0, 0.55, 0.15), vec3(1.0, 0.97, 0.9), core * 0.7) * (1.3 - v * 0.6);
+			vec3 cc = mix(mix(vec3(1.0, 0.55, 0.15), vec3(0.25, 0.6, 1.0), cold), mix(vec3(1.0, 0.97, 0.9), vec3(0.75, 0.9, 1.0), cold), core * 0.7) * (1.3 - v * 0.6);
 			fc += cc * body * 1.6 * 1.2;
 		}
 		// its halo (mode 1 of the same shader: a round soft glow round the flame)
 		vec2 hq = vec2(q.x - lean * 0.5, q.y + h * 0.36) / (H * 0.47);
 		float hd = length(hq);
-		fc += vec3(1.0, 0.55, 0.2) * pow(max(0.0, 1.0 - hd), 2.2) * (0.85 + 0.15 * sin(t * 3.0 + sd)) * 0.35;
+		fc += mix(vec3(1.0, 0.55, 0.2), vec3(0.2, 0.45, 1.0), cold) * pow(max(0.0, 1.0 - hd), 2.2) * (0.85 + 0.15 * sin(t * 3.0 + sd)) * 0.35;
 		c += fc * min(f.w, 1.4);
 	}
 	// (many together stay warm, not white)

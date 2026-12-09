@@ -397,7 +397,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		CardLava.attach(card, view, info, p)
 		# and the cloud of butterflies settles on its card too (CardFlies)
 		CardFlies.attach(card, view, info, p)
-		CardCandle.attach(card, view, info, String(SpecGenome.of(so).get("fx", "")), p)
+		CardCandle.attach(card, view, info, String(SpecGenome.of(so).get("fx", "")), p, s)
 		# and the northern lights make the card a shiny one (CardAurora)
 		CardAurora.attach(card, info, p)
 		# and levitation lifts the whole card (CardLevitate)

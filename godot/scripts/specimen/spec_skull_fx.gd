@@ -686,7 +686,7 @@ static func _candle(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: 
 	fl.r = Rng32.new(int(sk.skin_seed) + 3)
 	root.add_child(fl)
 	# (9.12) its card (CardCandle) lights its own candles from this flame: where it burns, the colour of its wax
-	root.set_meta("candle", {tip = tip + up * 0.05, wax = wax.albedo_color})
+	root.set_meta("candle", {tip = tip + up * 0.05, wax = wax.albedo_color, flame = m, halo = hmat, light = l})
 	(sk.marks as Array).append(["fx", tip, up])
 
 ## fireflies: a swarm round the skull (the legend), or a few living inside it (seen through the eyes and the nose).
