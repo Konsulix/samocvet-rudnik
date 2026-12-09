@@ -569,7 +569,7 @@ func _body_mesh(h: float, r: float, bend: float, sd: float, kind: String, hollow
 	var add := func(v: Vector3, c: float, well := -1.0) -> void:
 		# (g: how much of the flame shines through the wax here — all of it in the well, the wall below the lip
 		# the less the further down)
-		var gl := well if well >= 0.0 else clampf(1.0 - (h - v.y) / minf(r * 0.6 + 1.5, 5.0), 0.0, 1.0) * 0.6
+		var gl := well if well >= 0.0 else clampf(1.0 - (h - v.y) / (r * 1.8 + 2.0), 0.0, 1.0) * 0.7
 		st.set_color(Color(c, gl, 0))
 		st.add_vertex(v)
 	for ri in rings:

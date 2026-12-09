@@ -48,10 +48,9 @@ void fragment() {
 		g += f.w * exp(-dot(d, d) * 2.0);
 	}
 	g = 1.0 - exp(-g * 1.3);
-	// (9.12: weaker — a big candle near its flame glowed all over, flat, a smeared pale blob)
-	EMISSION = mix(mix(vec3(1.0, 0.5, 0.15), gem * 0.7, cold), mix(vec3(1.0, 0.75, 0.4), mix(gem, vec3(1.0), 0.3), cold), g) * g * 0.45 * mix(0.6, 1.0, ao);
+	EMISSION = mix(mix(vec3(1.0, 0.5, 0.15), gem * 0.7, cold), mix(vec3(1.0, 0.75, 0.4), mix(gem, vec3(1.0), 0.3), cold), g) * g * 1.0 * mix(0.6, 1.0, ao);
 	// the well round a burning wick and the thin wall under its lip: the flame shines through the wax there,
 	// a deep warm glow (COLOR.g: how much; g: is a flame lit near)
 	float well = COLOR.g * smoothstep(0.15, 0.6, g);
-	EMISSION += mix(vec3(1.0, 0.62, 0.25), gem, cold) * well * well * 1.2;
+	EMISSION += mix(vec3(1.0, 0.62, 0.25), gem, cold) * well * well * 1.6;
 }
