@@ -62,7 +62,7 @@ var _finger := Vector2.INF     # (9.12) a finger held on the panel: the fireflie
 var _words0 := {}              # a word's own colour, to give back after the concert
 var _beat := -1
 var _crickets: AudioStreamPlayer
-const NIGHT := 0.76
+const NIGHT := 0.6
 const FF_COL := Color(0.72, 1.0, 0.3)
 const FF_REACH := 56.0         # a lit firefly's light on the card, in points
 const FF_GROW := 2.6           # how much bigger one is out on the card than it was round the skull
@@ -702,6 +702,10 @@ func _leave_fire() -> bool:
 	for mm in fb.model.find_children("*", "MeshInstance3D", true, false):
 		(mm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var gl := SpecSkullFx.firefly_glow(fb, FF_COL, rng.randf() * 20.0)
+	# (10.12: its 3D halo quad stood out in the clear layer as a hard little disc round the tail — the card's own
+	# light layer draws the glow, ff_lamp)
+	for mm in fb.model.find_children("*", "MeshInstance3D", true, false):
+		if (mm as MeshInstance3D).material_override == gl.halo: (mm as MeshInstance3D).visible = false
 	fb.visible = false
 	_out.append({fb = fb, src = src, spot = at, from = _proj(src.global_position), stage = 0, t = 0.0, fade = 0.0,
 		ff = e, lamp = gl.lamp, halo = gl.halo, life = rng.randf_range(8.0, 14.0), hop = 99.0, b = 0.0})
@@ -872,7 +876,7 @@ func _drive_fire() -> void:
 		_beat = beat
 		if st > 0.5 and view.is_visible_in_tree(): Sfx.play("ff_chime")
 	if is_instance_valid(_crickets):
-		var want := -26.0 if view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE) else -80.0
+		var want := -34.0 if view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE) else -80.0
 		_crickets.volume_db = move_toward(_crickets.volume_db, want, get_process_delta_time() * 30.0)
 	for o: Dictionary in _out:
 		var fb: SpecButterfly.Fly = o.fb
@@ -915,9 +919,12 @@ func _drive_fire() -> void:
 		m.set_shader_parameter("ff_col", FF_COL)
 	var to_card := card.get_global_transform().affine_inverse()
 	var vr: Rect2 = to_card * view.get_global_transform() * Rect2(Vector2.ZERO, view.size)
-	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, vr.size.y))
-	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT)
 	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
+	# (10.12: the stone's window runs on under the panel's top, and the window's night is lighter — a light strip stood
+	# over the panel; the window's zone stops at the panel)
+	var wy := minf(vr.end.y, ig.position.y) - vr.position.y
+	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, wy))
+	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT)
 	_shadow.position = ig.position - position
 	_shadow.size = ig.size
 	_shadow.visible = shown and lights.size() > 0
