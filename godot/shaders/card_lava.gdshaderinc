@@ -9,6 +9,10 @@ uniform int glow = 0;
 // slate and under its words (CardLava: the drips hang under the lettering), everything below the ribbon
 uniform int part = 0;
 uniform vec2 card = vec2(360.0, 640.0);
+// (10.12) a kintsugi card's block broken off (CardKintsugi, the pair «seams of fire»): below hole_y the card is a hole
+// for now — nothing of the lava there (hole_k 1: gone, 0: whole)
+uniform float hole_y = 100000.0;
+uniform float hole_k = 0.0;
 uniform float now = 0.0;
 uniform float rim_top = 400.0;        // the ribbon's upper edge (the drops land on it)
 uniform float rim_bot = 406.0;        // its lower edge (the drips hang off it)
@@ -270,4 +274,5 @@ void fragment() {
 	} else {
 		COLOR = lava;
 	}
+	if (p.y > hole_y) COLOR *= 1.0 - hole_k;
 }

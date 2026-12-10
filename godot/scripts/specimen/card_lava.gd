@@ -42,6 +42,8 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -
 	cl.drips = found[0]
 	card_.add_child(cl)
 
+var _hole_k := 0.0
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -128,6 +130,9 @@ func _process(dt: float) -> void:
 			_land[i] = -1.0
 			Sfx.play("sh_flame")
 			_steam(Vector2(_a[i].x, float(rim[0])), _a[i].w)
+	# (a kintsugi's block broken off — seams of fire: no lava over the hole, gone at once, back as the seams fill)
+	_hole_k = 1.0 if card.get_meta("kin_hole", false) else move_toward(_hole_k, 0.0, dt / 0.6)
+	var hole_y := info.global_position.y - card.global_position.y
 	for r in _pieces:
 		# over the whole card, frame and all (this layer is laid out inside the card's padding: the brass rim is
 		# outside it - 23.11: the veins ran inside the rim; the panel's pieces likewise, wherever they sit)
@@ -137,6 +142,8 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("card", card.size)
 		m.set_shader_parameter("frame_in", Reveal.CARD_PAD)
 		m.set_shader_parameter("now", _now)
+		m.set_shader_parameter("hole_y", hole_y)
+		m.set_shader_parameter("hole_k", _hole_k)
 		m.set_shader_parameter("rim_top", float(rim[0]))
 		m.set_shader_parameter("rim_bot", float(rim[1]))
 		m.set_shader_parameter("rim_l", float(rim[2]))

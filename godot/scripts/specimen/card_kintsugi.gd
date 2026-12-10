@@ -321,6 +321,8 @@ func _break() -> void:
 ## the card whole (its block home) or broken: broken, its frame is drawn by the still behind it (the card's own frame
 ## box empty), the stone's window kept above the block (its mask's foot raised), the panel and its brass hidden
 func _whole(on: bool) -> void:
+	# (10.12) the block is a hole: what other legends draw over the card's frame keeps off it (CardHeart, CardLava)
+	card.set_meta("kin_hole", not on)
 	var win := view.get_parent() as Control
 	# the card's rarity glow is a shadow filling the card's whole shape: through the broken block it showed as a
 	# coloured sheet — it fades out while the block is off

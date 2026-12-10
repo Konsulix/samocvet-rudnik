@@ -7,6 +7,10 @@ shader_type canvas_item;
 render_mode blend_add;
 
 uniform vec2 card = vec2(360.0, 640.0);
+// (10.12) a kintsugi card's block broken off (CardKintsugi, the pair «mended heart»): below hole_y the card is a hole
+// for now — no veins there (hole_k 1: gone, 0: whole)
+uniform float hole_y = 100000.0;
+uniform float hole_k = 0.0;
 uniform float frame_in = 7.0;         // the card's brass frame: this far in from its edge
 uniform float frame_r = 19.5;
 uniform float win_r = 15.0;         // its corners' radius
@@ -102,5 +106,5 @@ void fragment() {
 		light = col * metal * far * (veins * (0.32 + 0.45 * blood + 1.25 * b) + 0.06 * b * b);
 		light += vec3(1.0) * metal * far * veins * b * b * 0.22;
 	}
-	COLOR = vec4(light * k, 1.0);
+	COLOR = vec4(light * k * (p.y > hole_y ? 1.0 - hole_k : 1.0), 1.0);
 }

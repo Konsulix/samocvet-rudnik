@@ -48,6 +48,8 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -
 	ch.light = l
 	card_.add_child(ch)
 
+var _hole_k := 0.0
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -117,6 +119,8 @@ func _process(dt: float) -> void:
 	var ig: Rect2 = card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	const WIDE := 20.0 / 3.6
 	var lc := light.light_color
+	# (a kintsugi's block broken off: no veins over the hole — gone at once, back as the gold runs in)
+	_hole_k = 1.0 if card.get_meta("kin_hole", false) else move_toward(_hole_k, 0.0, dt / 0.6)
 	for r: ColorRect in [_rect, _slate]:
 		# over the whole card, frame and all (these are laid out inside the card's padding, the panel's)
 		# (in the card's own space, not the screen's: the card's scale starts with the beat, and a place taken on the
@@ -131,6 +135,8 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("rim_l", ig.position.x + Reveal.INFO_R + 6.0)
 		m.set_shader_parameter("rim_r", ig.end.x - Reveal.INFO_R - 6.0)
 		m.set_shader_parameter("src", src)
+		m.set_shader_parameter("hole_y", ig.position.y)
+		m.set_shader_parameter("hole_k", _hole_k)
 		m.set_shader_parameter("t", _age)
 		m.set_shader_parameter("speed", SPEED)
 		m.set_shader_parameter("col", Vector3(lc.r, lc.g, lc.b))

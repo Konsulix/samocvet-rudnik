@@ -605,6 +605,18 @@ func _ready() -> void:
 		fst.fx_inv = true
 		Save.d.coll.append(fst)
 		Save.persist()
+	if args.has("pairs_inv"):
+		# (10.12) test data: two finds of each pair of legends (SpecLegend.PAIRS), made as the admin makes them, in the
+		# inventory: `-- save=pairs screen=stones pairs_inv`; marked test, the old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("pairs_inv", false))
+		for pid: String in SpecLegend.PAIRS:
+			for k in 2:
+				var pst := Admin._find(1 + randi() % 999999, "", pid)
+				pst.id = Save.next_uid()
+				pst.pairs_inv = true
+				print("PAIRS_INV ", pid, " -> ", Admin.fx_of(pst), " ", Stones.name_of(pst), " ", pst.value)
+				Save.d.coll.append(pst)
+		Save.persist()
 	if args.has("ff_inv"):
 		# test data: a dozen finds with the swarm of fireflies, each another body (skulls of men and beasts, crystals,
 		# metal, a geode, a fossil, obsidian), in the inventory, to look for bugs: `-- save=ffs screen=stones ff_inv
