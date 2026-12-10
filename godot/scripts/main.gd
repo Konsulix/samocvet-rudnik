@@ -10,6 +10,9 @@ func _taps(spec: String, gap: float) -> void:
 	for pt in spec.split(";"):
 		await get_tree().create_timer(gap).timeout
 		# (`x,y@S`: the finger held S s before it lets go — a press that straddles something coming up)
+		if ">" in pt:
+			await _finger_drag(pt)
+			continue
 		var hold := float(pt.get_slice("@", 1)) if "@" in pt else 0.0
 		var xy: PackedStringArray = pt.get_slice("@", 0).split(",")
 		for down in [true, false]:
@@ -21,6 +24,35 @@ func _taps(spec: String, gap: float) -> void:
 			ev.global_position = ev.position
 			Input.parse_input_event(ev)
 			await get_tree().process_frame
+
+## `x,y>x2,y2`: a finger put down, dragged over 0.3 s and lifted — as touch events, like the phone sends them
+## (the mouse is emulated from them by the engine)
+func _finger_drag(pt: String) -> void:
+	var a: PackedStringArray = pt.get_slice(">", 0).split(",")
+	var b: PackedStringArray = pt.get_slice(">", 1).split(",")
+	var p0 := Vector2(float(a[0]), float(a[1]))
+	var p1 := Vector2(float(b[0]), float(b[1]))
+	var t := InputEventScreenTouch.new()
+	t.position = p0
+	t.pressed = true
+	Input.parse_input_event(t)
+	await get_tree().process_frame
+	var n := 18
+	var last := p0
+	for i in range(1, n + 1):
+		var p := p0.lerp(p1, float(i) / n)
+		var d := InputEventScreenDrag.new()
+		d.position = p
+		d.relative = p - last
+		last = p
+		Input.parse_input_event(d)
+		await get_tree().process_frame
+	var u := InputEventScreenTouch.new()
+	u.position = p1
+	u.pressed = false
+	Input.parse_input_event(u)
+	await get_tree().process_frame
+	print("DRAG done: card open=%s" % Ov.is_open())
 
 func _exit_tree() -> void:
 	if args.has("diag"): print(Diag.text())

@@ -72,6 +72,12 @@ func _input(e: InputEvent) -> void:
 
 ## the button under the finger is let go away from it, so it does not fire
 func _cancel_press() -> void:
+	# first the finger «moves away» off the button: a button decides on release whether the press was still inside by
+	# the last motion it saw, not by where the release is — a release far away alone fired it (any drag opened a tile)
+	var away := InputEventMouseMotion.new()
+	away.button_mask = MOUSE_BUTTON_MASK_LEFT
+	away.position = Vector2(-10000, -10000)
+	away.global_position = away.position
 	var off := InputEventMouseButton.new()
 	off.button_index = MOUSE_BUTTON_LEFT
 	off.pressed = false
@@ -80,6 +86,7 @@ func _cancel_press() -> void:
 	if not is_inside_tree(): return
 	_releasing = true
 	cancelling = true
+	get_viewport().push_input(away)
 	get_viewport().push_input(off)
 	cancelling = false
 	_releasing = false
