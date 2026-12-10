@@ -384,7 +384,12 @@ func _draw_glow() -> void:
 	sb.border_blend = false
 	_glow.draw_style_box(sb, Rect2(Vector2.ZERO, size))
 	var off := get_global_transform().affine_inverse() * info.get_global_rect().position
-	_glow.draw_rect(Rect2(Reveal.CARD_PAD, off.y - 2.0, size.x - Reveal.CARD_PAD * 2.0, 5.0), Color(1.0, 0.22, 0.04, k))
+	# the band over the panel: along the brass ribbon itself, round the panel's rounded corners (a straight bar at the
+	# panel's top ran past them and sat off the ribbon)
+	var to_g := _glow.get_global_transform().affine_inverse()
+	var cg: Rect2 = to_g * get_global_transform() * Rect2(Vector2.ZERO, size)
+	var ig: Rect2 = to_g * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
+	Reveal.draw_on_rim(_glow, cg, ig, Color(1.0, 0.22, 0.04, k))
 	var tex := FxLayer.puff()
 	for f: Dictionary in _flames:
 		var u := float(f.age) / float(f.life)

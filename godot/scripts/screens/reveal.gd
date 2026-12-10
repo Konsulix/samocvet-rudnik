@@ -596,6 +596,47 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 
 static var auto_callouts := ""   # for screenshots: open the callouts once built ("1": none picked)
 
+## the middle line of that ribbon in the space the two rects are in (card's and info panel's): up the card's rim on
+## either side, round the panel's top corners outside them, across (a heat or a light laid on the band follows it)
+const RIM_OUT := 5.0 / 3.6     # the frame's rim strip (rule.png's rows) starts this far in from the card's edge
+const RIM_WIDE := 20.0 / 3.6   # and is this wide
+const RIM_UP := 46.0           # how far up the card's rim the ribbon fades in
+static func rim_path(cg: Rect2, ig: Rect2) -> PackedVector2Array:
+	var top := ig.position.y
+	var R := INFO_R
+	var mid := R + RIM_WIDE / 2.0                      # the ribbon's middle line: just outside the panel's corner
+	var cl := Vector2(ig.position.x + R, top + R)      # the corners' centres
+	var cr := Vector2(ig.end.x - R, top + R)
+	var xl := cg.position.x + RIM_OUT + RIM_WIDE / 2.0  # down the sides: right over the card's own rim
+	var xr := cg.end.x - RIM_OUT - RIM_WIDE / 2.0
+	var path := PackedVector2Array()
+	path.append(Vector2(xl, top + R + RIM_UP))
+	path.append(Vector2(xl, top + R))
+	for k in 17:
+		var a := PI - k * (PI / 2.0) / 16.0
+		path.append(cl + Vector2(cos(a) * (cl.x - xl), -sin(a) * mid))
+	for k in 17:
+		var a := PI / 2.0 - k * (PI / 2.0) / 16.0
+		path.append(cr + Vector2(cos(a) * (xr - cr.x), -sin(a) * mid))
+	path.append(Vector2(xr, top + R + RIM_UP))
+	return path
+
+## a band of colour laid exactly over that ribbon (its legs fading in up the card's rim, as the ribbon's do)
+static func draw_on_rim(ci: CanvasItem, cg: Rect2, ig: Rect2, col: Color, wide := RIM_WIDE) -> void:
+	var path := rim_path(cg, ig)
+	var low := ig.position.y + INFO_R + RIM_UP
+	for i in range(path.size() - 1):
+		var p0 := path[i]
+		var p1 := path[i + 1]
+		var n0 := (path[mini(path.size() - 1, i + 1)] - path[maxi(0, i - 1)]).normalized().orthogonal()
+		var n1 := (path[mini(path.size() - 1, i + 2)] - path[i]).normalized().orthogonal()
+		var f0 := clampf((low - p0.y) / RIM_UP, 0.0, 1.0)
+		var f1 := clampf((low - p1.y) / RIM_UP, 0.0, 1.0)
+		var c0 := Color(col, col.a * f0 * f0)
+		var c1 := Color(col, col.a * f1 * f1)
+		ci.draw_polygon(PackedVector2Array([p0 - n0 * wide / 2.0, p1 - n1 * wide / 2.0, p1 + n1 * wide / 2.0, p0 + n0 * wide / 2.0]),
+			PackedColorArray([c0, c1, c1, c0]))
+
 ## the info panel's rim over the card (stone_card): a ribbon of the frame's own brass (art/ui_kit/rule.png is cut
 ## from its top edge: dark outline, brass band, inner shade) laid on the card's rim on either side — fading in up it,
 ## exactly over it — then round the panel's top corners (outside them: its inner edge is the panel's edge) and across
@@ -604,34 +645,17 @@ static func _info_rim(card: Control, info: Control) -> Control:
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var tex := Kit.tex("rule")
-	const OUT := 5.0 / 3.6       # the frame's rim strip (rule.png's rows) starts this far in from the card's edge
-	const WIDE := 20.0 / 3.6     # and is this wide
-	const UP := 46.0             # how far up the card's rim the ribbon fades in
+	const WIDE := RIM_WIDE
+	const UP := RIM_UP
 	rim.draw.connect(func():
 		# all in this layer's own space, through the transforms (the card opens with a scale tween: global rects
 		# taken mid-way would be off once it settles)
 		var to_me := rim.get_global_transform().affine_inverse()
 		var cg: Rect2 = to_me * card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
 		var ig: Rect2 = to_me * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
-		var card_l := cg.position.x
-		var card_r := cg.end.x
 		var top := ig.position.y
 		var R := INFO_R
-		var mid := R + WIDE / 2.0                        # the ribbon's middle line: just outside the panel's corner
-		var cl := Vector2(ig.position.x + R, top + R)    # the corners' centres
-		var cr := Vector2(ig.end.x - R, top + R)
-		var xl := card_l + OUT + WIDE / 2.0              # down the sides: right over the card's own rim
-		var xr := card_r - OUT - WIDE / 2.0
-		var path := PackedVector2Array()
-		path.append(Vector2(xl, top + R + UP))
-		path.append(Vector2(xl, top + R))
-		for k in 17:
-			var a := PI - k * (PI / 2.0) / 16.0
-			path.append(cl + Vector2(cos(a) * (cl.x - xl), -sin(a) * mid))
-		for k in 17:
-			var a := PI / 2.0 - k * (PI / 2.0) / 16.0
-			path.append(cr + Vector2(cos(a) * (xr - cr.x), -sin(a) * mid))
-		path.append(Vector2(xr, top + R + UP))
+		var path := rim_path(cg, ig)
 		var lens := [0.0]
 		for i in range(1, path.size()): lens.append(float(lens[i - 1]) + path[i].distance_to(path[i - 1]))
 		var total: float = lens[-1]
