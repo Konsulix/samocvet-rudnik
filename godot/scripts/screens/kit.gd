@@ -135,8 +135,15 @@ static func _coin_in(b: Button) -> void:
 	var pre := f.get_string_size(b.text.substr(0, at), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var em := f.get_string_size("\u2003", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var c := Vector2(x0 + pre + em * 0.5, mt + (b.size.y - mt - mb) * 0.5)
-	var r := fs * 0.5
-	b.draw_texture_rect(tex("icons/" + res_name("coin")), Rect2(c - Vector2(r, r) * 1.1, Vector2(r, r) * 2.2), false, Color(1, 1, 1, 0.4) if b.disabled else Color.WHITE)
+	# (a size bigger than the letters, and a soft dark shadow under it: gold on the gold plate it got lost)
+	var r := fs * 0.5 * 1.15
+	var ct := tex("icons/" + res_name("coin"))
+	var rc := Rect2(c - Vector2(r, r) * 1.1, Vector2(r, r) * 2.2)
+	var al := 0.4 if b.disabled else 1.0
+	for k in 3:
+		var g := 1.5 + 1.2 * k
+		b.draw_texture_rect(ct, Rect2(rc.position + Vector2(0.6, 1.2) - Vector2(g, g) * 0.5, rc.size + Vector2(g, g)), false, Color(0, 0, 0, 0.16 * al))
+	b.draw_texture_rect(ct, rc, false, Color(1, 1, 1, al))
 
 ## a square button with a kit icon in it (close, plus, minus, gear...)
 static func icon_button(name: String, size := 44.0, frame := "sq_dark") -> Button:
