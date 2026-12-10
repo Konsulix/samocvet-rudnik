@@ -176,8 +176,8 @@ vec3 melt_pos(vec3 dv, float r0, float re, float pool, out vec4 mi) {
 		} else {
 			// the mouth: from the skin round about, in to the thread — wide and shallow, then turning down
 			float b = 1.0 - (s - 0.5) / 0.5;
-			float br = 1.0 - pow(1.0 - b, 2.6);
-			float by = pow(b, 2.4);
+			float br = 1.0 - pow(max(1.0 - b, 0.0), 2.6);
+			float by = pow(max(b, 0.0), 2.4);
 			vec3 dl = pos - A;
 			float dvv = dot(dl, mt_down);
 			vec3 dh = dl - mt_down * dvv;
@@ -476,13 +476,13 @@ void fragment() {
 	vec3 body = back * tr + acc;
 	// light caught inside bouncing off the far skin brightens the rim
 	float cv = clamp(dot(n, VIEW), 0.0, 1.0);
-	body += vec3(1.0, 0.7, 0.3) * absorb(chord * 0.5 + 0.1) * pow(1.0 - cv, 2.0) * 0.35 * (1.0 - 0.65 * v_lie);
+	body += vec3(1.0, 0.7, 0.3) * absorb(chord * 0.5 + 0.1) * ((1.0 - cv) * (1.0 - cv)) * 0.35 * (1.0 - 0.65 * v_lie);
 
 	// ---- the skin
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec3 wv = (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz;
 	vec3 refl = studio(reflect(wv, wn));
-	float fr = 0.04 + 0.96 * pow(1.0 - cv, 5.0);
+	float fr = 0.04 + 0.96 * pow(max(1.0 - cv, 0.0), 5.0);
 	// weathered crust in patches: dull red-brown, crazed with fine cracks, opaque where thick
 	float crust = 0.0;
 	vec3 crust_c = vec3(0.0);
@@ -507,12 +507,12 @@ void fragment() {
 	EMISSION = (body + refl * fr * 1.1 * (1.0 - 0.45 * v_lie)) * (1.0 - crust) + body * crust * 0.12;
 	if (blue_k > 0.0) {
 		float bp = 0.55 + 0.45 * fbm(v_op / rad * 1.6 + seed + vec3(0.0, TIME * 0.04, 0.0));
-		EMISSION += vec3(0.05, 0.3, 0.8) * blue_k * (0.02 + 1.2 * pow(1.0 - cv, 3.0)) * bp * (1.0 - crust);
+		EMISSION += vec3(0.05, 0.3, 0.8) * blue_k * (0.02 + 1.2 * pow(max(1.0 - cv, 0.0), 3.0)) * bp * (1.0 - crust);
 	}
 	if (fire_k > 0.0) {
 		// the skin glows at its edges with the fire inside, a little through the crust too
 		float fp = 0.7 + 0.3 * sin(TIME * 2.3 + seed) * sin(TIME * 0.9);
-		EMISSION += vec3(1.0, 0.35, 0.05) * fire_k * fp * (0.02 + 0.5 * pow(1.0 - cv, 2.5)) * (1.0 - crust * 0.7);
+		EMISSION += vec3(1.0, 0.35, 0.05) * fire_k * fp * (0.02 + 0.5 * pow(max(1.0 - cv, 0.0), 2.5)) * (1.0 - crust * 0.7);
 	}
 	ROUGHNESS = mix(0.04, 0.8, crust);
 	SPECULAR = mix(0.5, 0.2, crust);

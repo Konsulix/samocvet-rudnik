@@ -28,11 +28,11 @@ float vn(vec3 x) {
 
 // one swim stroke: a quick contraction (the first fifth), then a long slow relaxation
 float beat(float u) {
-	return u < 0.2 ? sin(u / 0.2 * 1.5708) : pow(1.0 - (u - 0.2) / 0.8, 2.0);
+	return u < 0.2 ? sin(u / 0.2 * 1.5708) : ((1.0 - (u - 0.2) / 0.8) * (1.0 - (u - 0.2) / 0.8));
 }
 // how far ahead of its steady drift the jelly is: it shoots forward on the stroke, then glides and falls back
 float surge(float u) {
-	float e = 1.0 - pow(1.0 - min(u / 0.35, 1.0), 3.0);
+	float e = 1.0 - pow(max(1.0 - min(u / 0.35, 1.0), 0.0), 3.0);
 	return e - u;
 }
 
@@ -91,12 +91,12 @@ void fragment() {
 			float ak = 0.785 + float(k) * 1.5708;
 			vec2 cen = vec2(cos(ak), sin(ak)) * 0.2;
 			float rr = length(v_l.xz / 0.6 - cen);
-			gon = max(gon, exp(-pow((rr - 0.12) / 0.035, 2.0)) * smoothstep(0.0, 0.08, rr));
+			gon = max(gon, exp(-((rr - 0.12) / 0.035) * ((rr - 0.12) / 0.035)) * smoothstep(0.0, 0.08, rr));
 		}
 		// radial canals from the middle to the rim, a ring canal at the rim
 		// (soft and wavering, fading in from the middle: veins, not wheel spokes)
 		float canals = pow(abs(cos(a * 8.0 + sin(r * 9.0) * 0.12)), 30.0) * smoothstep(0.3, 0.6, r) * (0.5 + 0.5 * vn(v_l * 12.0));
-		float ring = exp(-pow((r - 0.93) / 0.03, 2.0));
+		float ring = exp(-((r - 0.93) / 0.03) * ((r - 0.93) / 0.03));
 		// the jelly itself: a faint grain, clear in the middle, bright at the edges seen side-on
 		float grain = 0.75 + 0.5 * vn(v_l * 40.0);
 		// little bulbs along the rim where the tentacles hang
@@ -113,7 +113,7 @@ void fragment() {
 		float skin = smoothstep(0.35, 0.75, dm);
 		float glint = pow(max(0.0, dot(reflect(-VIEW, normalize(NORMAL)), normalize(vec3(-0.4, 0.8, 0.5)))), 24.0);
 		float face = 1.0 - fr;
-		c = col * (0.01 + 0.55 * pow(fr, 2.5) * (0.7 + 0.5 * skin)) * grain;
+		c = col * (0.01 + 0.55 * pow(max(fr, 0.0), 2.5) * (0.7 + 0.5 * skin)) * grain;
 		c += vec3(1.0) * glint * 0.25;
 		gon *= 1.0 + 1.4 * face * face;
 		canals *= 1.0 + 1.8 * face * face;
@@ -126,10 +126,10 @@ void fragment() {
 		vec3 q = v_l * 2.5 + vec3(seed, TIME * 0.08, TIME * 0.055);
 		float n = vn(q) * 0.6 + vn(q * 2.3 + 5.0) * 0.4;
 		float flick = 0.94 + 0.06 * sin(TIME * 1.1 + seed);
-		c = col * 0.09 * halo_k * pow(f, 1.6) * smoothstep(0.25, 0.85, n) * flick;   // (not with the stroke: a steady glow)
+		c = col * 0.09 * halo_k * pow(max(f, 0.0), 1.6) * smoothstep(0.25, 0.85, n) * flick;   // (not with the stroke: a steady glow)
 	} else if (part == 3) {
 		// the inner layer, seen through the jelly: a softer, warmer glow, so the bell has a thickness
-		c = mix(col, vec3(1.2, 0.8, 1.0), 0.3) * (0.03 + 0.22 * pow(fr, 1.6)) * glow;
+		c = mix(col, vec3(1.2, 0.8, 1.0), 0.3) * (0.03 + 0.22 * pow(max(fr, 0.0), 1.6)) * glow;
 	} else if (part == 1) {
 		c = mix(col, vec3(1.3, 0.75, 0.95), 0.3) * (0.16 + 0.3 * fr) * exp(-v_d * 0.7) * glow * (0.7 + 0.5 * vn(v_l * 30.0));
 	} else {

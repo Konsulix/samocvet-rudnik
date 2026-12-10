@@ -88,7 +88,7 @@ void fragment() {
 		vec3 clay = mix(c_a, c_b, shade * 0.65 + fbm2(uv * 9.0 + c.yz) * 0.25) * grain;
 		clay = mix(clay, c_b * 0.55, seam * 0.6);
 		vec3 g = cells(uv * 46.0 + 3.0).yzx;
-		float sp = pow(h2(g.xy), 8.0);
+		float sp = pow(max(h2(g.xy), 0.0), 8.0);
 		float mid = smoothstep(vw, 0.0, c.x);
 		vec3 cal = mix(c_vein * 0.45, c_vein * 1.15, mid) * (0.85 + 0.3 * h2(g.xy + 1.3)) + sp * 0.6;
 		col = mix(clay, cal, vein);
@@ -121,7 +121,7 @@ void fragment() {
 		// the hollow: chalcedony lining, grey-blue and faintly banded, under the crystals
 		// a crust of tiny quartz points: every grain its own facet, some catching the light
 		vec3 gr = cells(uv * 70.0 + 11.0);
-		float gl = pow(h2(gr.yz + 3.7), 6.0);
+		float gl = pow(max(h2(gr.yz + 3.7), 0.0), 6.0);
 		float tilt = h2(gr.yz + 9.1);
 		vec3 lin = mix(vec3(0.1, 0.1, 0.12), vec3(0.32, 0.33, 0.37), tilt) * (0.7 + 0.6 * smoothstep(0.0, 0.08, gr.x)) + gl * 1.4;
 		col = mix(col, lin, hole);
@@ -134,7 +134,7 @@ void fragment() {
 	vec3 ps = v_op * 1.3 + seed * 0.05;
 	vec3 rk = texture(rind_scan, ps.yz).rgb * an.x + texture(rind_scan, ps.xz).rgb * an.y + texture(rind_scan, ps.xy).rgb * an.z;
 	float rl = lum(rk) / max(lum(textureLod(rind_scan, ps.xz, 5.0).rgb), 0.03);
-	vec3 rind = c_rind * clamp(pow(rl, 1.4), 0.35, 1.6) * (1.0 - 0.55 * COLOR.g);
+	vec3 rind = c_rind * clamp(pow(max(rl, 0.0), 1.4), 0.35, 1.6) * (1.0 - 0.55 * COLOR.g);
 	col = mix(rind, col, on);
 	rough = mix(0.93, rough, on);
 	coat *= on;

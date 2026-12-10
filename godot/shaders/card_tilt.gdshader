@@ -45,7 +45,7 @@ void fragment() {
 	float z = s.x * sn.x + s.y * sn.y;
 	c.rgb *= 1.0 - clamp(z * 1.6, -0.12, 0.12);
 	vec2 cu = (uv - pad) / (1.0 - pad * 2.0);
-	float band = exp(-pow((cu.x * 0.7 + cu.y * 0.5) - (0.6 + tilt.x * 5.0 - tilt.y * 4.0), 2.0) / 0.03);
+	float band = exp(-(((cu.x * 0.7 + cu.y * 0.5) - (0.6 + tilt.x * 5.0 - tilt.y * 4.0)) * ((cu.x * 0.7 + cu.y * 0.5) - (0.6 + tilt.x * 5.0 - tilt.y * 4.0))) / 0.03);
 	c.rgb += vec3(1.0, 0.96, 0.88) * band * 0.06 * c.a;
 	if (hole.x > 0.0) {
 		vec2 hp = (uv - 0.5) * asp;

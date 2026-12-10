@@ -21,7 +21,7 @@ void fragment() {
 	vec2 pu = vec2(uv.x * 90.0, uv.y * 22.0);
 	float pap = vn2(pu) * 0.6 + vn2(pu * 2.3) * 0.4;
 	// the groove along its top (uv.y 0 / 1 meet there)
-	float gr = exp(-pow(min(uv.y, 1.0 - uv.y) / 0.06, 2.0));
+	float gr = exp(-((min(uv.y, 1.0 - uv.y) / 0.06) * (min(uv.y, 1.0 - uv.y) / 0.06)));
 	vec3 flesh = mix(vec3(0.6, 0.16, 0.24), vec3(0.75, 0.3, 0.36), smoothstep(0.3, 0.8, pap) * 0.6);
 	flesh = mix(flesh, vec3(0.38, 0.08, 0.14), gr * 0.5);
 	flesh = mix(flesh, vec3(0.5, 0.1, 0.18), tip);

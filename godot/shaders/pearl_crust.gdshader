@@ -30,7 +30,7 @@ void fragment() {
 	// clouds in the colour, a touch of the neighbouring hues
 	float cl = fbm(v_op * 5.0 + seed);
 	base *= 0.55 + 0.9 * cl * cl;
-	float rim = pow(1.0 - ndv, 1.7);
+	float rim = pow(max(1.0 - ndv, 0.0), 1.7);
 	vec3 tintc = base / max(0.001, max(base.r, max(base.g, base.b)));
 	// the room, soft: three looks at it through the fibres
 	vec3 nw = (INV_VIEW_MATRIX * vec4(nb, 0.0)).xyz;

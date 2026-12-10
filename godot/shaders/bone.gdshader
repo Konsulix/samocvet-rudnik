@@ -479,7 +479,7 @@ void fragment() {
 				float wave = 0.5 + 0.5 * sin(TIME * 1.4 - mp.z * 9.0 + fid * 4.0);
 				float edge = smoothstep(0.7, 0.98, r) + shaft * 0.6;
 				vec3 hot = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.75, 0.25), wave);
-				emis += hot * cover * ember * (edge * (0.4 + 1.6 * pow(wave, 3.0)) + 0.08 + ember_flare * 1.2 * (0.3 + edge));
+				emis += hot * cover * ember * (edge * (0.4 + 1.6 * pow(max(wave, 0.0), 3.0)) + 0.08 + ember_flare * 1.2 * (0.3 + edge));
 				c = mix(c, c * 0.5, ember * cover * 0.4);
 				// catching fire: the whole feather blazes, white-hot at its edge, and shrivels
 				emis += mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.9, 0.6), fe_fire) * cover * fe_fire * (1.4 + 2.0 * smoothstep(0.5, 1.0, r));

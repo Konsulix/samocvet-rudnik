@@ -130,7 +130,7 @@ void fragment() {
 			near += exp(-length(p - vec2(x, rim_top)) / 110.0) * exp(-s0 / (COOL * 1.5)) * fd;
 			// the brass heating round it: along the ribbon, fading with the lava's heat
 			float rb = 1.0 - smoothstep(0.0, (rim_bot - rim_top) * 0.9 + 2.0, abs(p.y - (rim_top + rim_bot) * 0.5));
-			light += vec3(1.0, 0.3, 0.04) * rb * exp(-pow((p.x - x) / (w0 + 26.0), 2.0)) * exp(-s0 / (COOL * 1.6)) * 0.7 * fd;
+			light += vec3(1.0, 0.3, 0.04) * rb * exp(-(((p.x - x) / (w0 + 26.0)) * ((p.x - x) / (w0 + 26.0)))) * exp(-s0 / (COOL * 1.6)) * 0.7 * fd;
 		}
 		float reach = (B.w + sz) * 1.9 + abs(C.x) * B.y * 1.3 + 40.0;
 		if (abs(p.x - x) > reach || p.y < y0 - sz * 2.0 - 30.0 || p.y > rim_bot + B.y * 1.3 + sz * 2.0 + 30.0) continue;
@@ -162,7 +162,7 @@ void fragment() {
 			float dx = (p.x - x) / wside;
 			// the puddle: a low dome over the ribbon's top, the lava covering the ribbon's face near its middle
 			float prof = sqrt(max(0.0, 1.0 - dx * dx));
-			float top_y = rim_top - h * pow(prof, 0.7) + noise(vec2(p.x * 0.4, B.x * 9.0)) * 1.2;
+			float top_y = rim_top - h * pow(max(prof, 0.0), 0.7) + noise(vec2(p.x * 0.4, B.x * 9.0)) * 1.2;
 			float cover = rim_top + (rim_bot - rim_top) * (0.3 + 0.9 * smoothstep(1.0, 0.25, abs(dx)));
 			float dp = max(max(top_y - p.y, p.y - cover), (abs(p.x - x) - wside));
 			// the drip: down from under the ribbon, leaning a little as it lengthens, a bead at its tip; now and then

@@ -10,7 +10,7 @@ uniform float seed = 0.0;
 void fragment() {
 	float h = 1.0 - UV.y;
 	float t = TIME;
-	float off = amp * pow(h, 1.5) * (0.65 * sin(t * 0.55 + seed - h * 2.2) + 0.35 * sin(t * 1.25 + seed * 2.3 - h * 4.6));
+	float off = amp * pow(max(h, 0.0), 1.5) * (0.65 * sin(t * 0.55 + seed - h * 2.2) + 0.35 * sin(t * 1.25 + seed * 2.3 - h * 4.6));
 	off += amp * 0.12 * h * sin(t * 2.1 + seed * 3.1 - h * 9.0);      // the fronds' own flutter
 	vec4 here = texture(TEXTURE, UV);
 	vec4 c = texture(TEXTURE, UV - vec2(off * TEXTURE_PIXEL_SIZE.x, 0.0));

@@ -56,7 +56,7 @@ void fragment() {
 		c *= 1.0 - smoothstep(0.82, 1.0, abs(x)) * 0.25;
 		c *= 0.9 + 0.2 * vn2(UV * vec2(4.0, 12.0) + seed);
 		// velvet: a soft brightening toward the edges of the view
-		c += c * pow(1.0 - face, 3.0) * 0.6;
+		c += c * pow(max(1.0 - face, 0.0), 3.0) * 0.6;
 		if (!FRONT_FACING) c *= 0.75;
 		h = -vein * 0.5 + vn2(UV * vec2(40.0, 80.0)) * 0.15;
 		if (mode == 2) {

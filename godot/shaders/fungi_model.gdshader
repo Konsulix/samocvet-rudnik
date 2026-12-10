@@ -53,7 +53,7 @@ void vertex() {
 		float up = smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.55, 0.95, u));
 		// (one arm: the angle off the moving one, wrapped round; an arm's width is a share of the circle)
 		float da = abs(mod(an - which + 3.14159, 6.28318) - 3.14159);
-		float near = exp(-pow(da * arms / 2.6, 2.0));
+		float near = exp(-((da * arms / 2.6) * (da * arms / 2.6)));
 		float lift = up * near * smoothstep(0.25, 1.0, rr);
 		VERTEX.y += lift * lift * arm_lift * arm_r;
 		VERTEX.xz *= 1.0 - lift * 0.08;

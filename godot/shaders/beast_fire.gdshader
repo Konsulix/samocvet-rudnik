@@ -21,7 +21,7 @@ void vertex() {
 	vec3 c = VERTEX;
 	float a = clamp(age, 0.0, 1.0);
 	vec3 side = normalize(cross(dir, vec3(0.0, 1.0, 0.0)) + vec3(1e-4));
-	c += dir * reach * (1.0 - pow(1.0 - a, 2.4)) + vec3(0.0, a * a * reach * 0.28, 0.0)
+	c += dir * reach * (1.0 - pow(max(1.0 - a, 0.0), 2.4)) + vec3(0.0, a * a * reach * 0.28, 0.0)
 		+ side * (COLOR.g - 0.5) * reach * 0.42 * a + vec3(0.0, (COLOR.b - 0.5) * reach * 0.3 * a, 0.0);
 	float sc = length(MODEL_MATRIX[0].xyz);
 	vec4 vc = MODELVIEW_MATRIX * vec4(c, 1.0);

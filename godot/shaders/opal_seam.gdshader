@@ -89,7 +89,7 @@ void fragment() {
 		// core all fire. (Thin bands with hard edges read as a contour map)
 		float w = 1.0 - v_u + (fbm(v_op * 2.4 + seed) - 0.5) * 0.12;
 		// a wide haze by the rind; then clear opal, dark, with a glowing ring of fire in it; the core all fire
-		float ring = exp(-pow((w - 0.4) / 0.05, 2.0));
+		float ring = exp(-(((w - 0.4) / 0.05) * ((w - 0.4) / 0.05)));
 		fire_m = clamp(0.22 + 0.78 * smoothstep(0.54, 0.68, w) + ring * 0.85, 0.0, 1.0);
 		milk = 1.0 - smoothstep(0.17, 0.3, w);
 		edge_dark = 0.55 + 0.45 * smoothstep(0.0, 0.25, w);
@@ -115,7 +115,7 @@ void fragment() {
 		// shrink away as it dries
 		vec3 dc = vor2(v_op.xy * 7.0 + seed * 3.0);
 		float dr = (0.16 + 0.24 * dc.z) * smoothstep(0.0, 0.6, wet) * step(0.4, dc.z);
-		float dome = sqrt(max(0.0, 1.0 - pow(dc.x / max(dr, 1e-4), 2.0)));
+		float dome = sqrt(max(0.0, 1.0 - ((dc.x / max(dr, 1e-4)) * (dc.x / max(dr, 1e-4)))));
 		h += dome * 0.012;
 		drop = step(0.001, dome);
 		if (egg_crack > 0.0) {

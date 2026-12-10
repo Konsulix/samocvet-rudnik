@@ -46,7 +46,7 @@ float sd_round_box(vec2 p, vec2 b, float r) {
 vec3 sheen(vec2 p, float d, float shift) {
 	float band = fract(d * 0.9 + shift);
 	float lit = smoothstep(0.0, 0.25, band) * (1.0 - smoothstep(0.35, 0.6, band));
-	float glint = exp(-pow((band - 0.3) / 0.025, 2.0));
+	float glint = exp(-(((band - 0.3) / 0.025) * ((band - 0.3) / 0.025)));
 	float lines = 0.7 + 0.3 * sin((p.x + p.y) * 2.2 + d * 40.0);
 	return spectrum(d * 2.5 + p.x * 0.004 + shift) * lit * lines * 0.85 + vec3(1.0) * glint * 0.7
 		+ spectrum(d * 2.5 + 0.5 + shift) * 0.08;

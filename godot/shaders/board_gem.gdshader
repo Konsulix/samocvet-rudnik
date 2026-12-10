@@ -34,7 +34,7 @@ void fragment() {
 	vec3 thru = vec3(studio(refract(iw, nw, 0.64)).r, studio(r0).g, studio(refract(iw, nw, 0.6)).b);
 	float lum = dot(thru, vec3(0.33));
 	// deep colour in most facets; the light coming through only lifts it, tinted by the stone
-	vec3 body = mix(col_d * 0.6, col_c, pow(facet, 1.3) * 0.85);
+	vec3 body = mix(col_d * 0.6, col_c, pow(max(facet, 0.0), 1.3) * 0.85);
 	body += col_c * smoothstep(0.3, 1.0, lum) * 0.55;
 	body = mix(body, col_l, smoothstep(0.85, 1.0, lum) * 0.35);
 	// fire: pure spectral sparks in a few facets

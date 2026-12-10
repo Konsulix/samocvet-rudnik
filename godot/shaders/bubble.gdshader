@@ -6,7 +6,7 @@ uniform vec3 tint : source_color = vec3(0.8, 0.92, 1.0);
 
 void fragment() {
 	float nv = abs(dot(normalize(NORMAL), VIEW));
-	float rim = pow(1.0 - nv, 3.0);
+	float rim = pow(max(1.0 - nv, 0.0), 3.0);
 	float pin = smoothstep(0.93, 0.99, dot(normalize(NORMAL), normalize(vec3(-0.4, 0.6, 0.7))));
 	ALBEDO = tint * (rim * 0.9 + pin * 1.2);
 	// (a see-through picture - the inventory's tiles: added with an alpha of 1, every pixel it covers became opaque,

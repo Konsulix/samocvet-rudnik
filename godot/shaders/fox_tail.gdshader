@@ -32,7 +32,7 @@ float reach(float v, float ax, float side) {
 	float f = run - i;
 	float big = 0.5 + 0.5 * h2(vec2(i, side + seed));
 	// a tongue: a long swell from its root, rounding over and falling away to the next
-	float lick = pow(f, 1.25) * (1.0 - smoothstep(0.8, 1.0, f)) * big;
+	float lick = pow(max(f, 0.0), 1.25) * (1.0 - smoothstep(0.8, 1.0, f)) * big;
 	float sway = (vn(vec2(v * 2.2 - TIME * 0.6, side * 5.0 + seed)) - 0.5) * 0.3;
 	return 0.5 + 0.5 * lick + sway;
 }

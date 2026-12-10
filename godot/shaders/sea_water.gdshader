@@ -38,17 +38,17 @@ void fragment() {
 		float deep = UV.y;
 		// shafts of light from the top, leaning, crawling slowly
 		float r = sin((p.x + p.y * 0.42) * 0.012 + t * 0.15) * 0.5 + sin((p.x + p.y * 0.38) * 0.031 - t * 0.23) * 0.5;
-		float shaft = smoothstep(0.35, 0.95, r) * pow(1.0 - deep, 1.6) * rays;
+		float shaft = smoothstep(0.35, 0.95, r) * pow(max(1.0 - deep, 0.0), 1.6) * rays;
 		col += vec3(0.05, 0.11, 0.13) * shaft;
 		// dapples under the surface
 		float dp = sin(p.x * 0.07 + sin(p.y * 0.05 + t) * 2.0 + t * 0.8) * sin(p.y * 0.09 - t * 1.1 + sin(p.x * 0.04) * 2.0);
 		col += vec3(0.05, 0.09, 0.1) * smoothstep(0.6, 1.0, dp) * smoothstep(0.35, 0.0, deep);
 		// the lighthouse's beam reaching down into the water as a pale cone
 		float bx = abs(UV.x - beam_x - (UV.y) * 0.18);
-		col += vec3(0.16, 0.15, 0.1) * beam * smoothstep(0.09, 0.0, bx) * pow(1.0 - deep, 2.2);
+		col += vec3(0.16, 0.15, 0.1) * beam * smoothstep(0.09, 0.0, bx) * pow(max(1.0 - deep, 0.0), 2.2);
 	}
 	// a lightning flash: the water lit cold and pale for an instant, fading with depth in the section
-	float fk = flash * (mode == 0 ? 1.0 : pow(1.0 - UV.y, 1.3));
+	float fk = flash * (mode == 0 ? 1.0 : pow(max(1.0 - UV.y, 0.0), 1.3));
 	col = mix(col, col * 2.2 + vec3(0.07, 0.09, 0.13), fk);
 	// COLOR already holds the picture (times the modulate): only the change is added, the tone stays
 	COLOR.rgb += col - here.rgb;

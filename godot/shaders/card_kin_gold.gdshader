@@ -90,7 +90,7 @@ void fragment() {
 		c = gold * (0.42 + 0.72 * dif) + gold * (spec * 1.3 + fill) + vec3(1.0, 0.95, 0.8) * spec * 0.35;
 		// a glint sliding along the seams now and then (the stone's gleam)
 		float gx = fract((lp.x * 0.6 + lp.y * 0.4) / 320.0 - TIME * 0.16) * 320.0;
-		c += vec3(1.0, 0.85, 0.5) * exp(-pow(gx - 24.0, 2.0) / 160.0) * 0.5 * (1.0 - gr);
+		c += vec3(1.0, 0.85, 0.5) * exp(-((gx - 24.0) * (gx - 24.0)) / 160.0) * 0.5 * (1.0 - gr);
 		if (kin_mode > 1.5) {
 			// seams of fire: dark rock at the bead's sides, lava running along its crest
 			float crest = 1.0 - clamp(a, 0.0, 1.0);
@@ -104,7 +104,7 @@ void fragment() {
 			// the mended heart: each beat runs out from the heart along the gold, a lub and a dub, the seams flushing
 			float d = distance(lp, heart_at);
 			float tt = mod(heart_t - d / 620.0, heart_per);
-			float b = exp(-pow((tt - 0.07) / 0.05, 2.0)) + 0.6 * exp(-pow((tt - 0.07 - heart_gap) / 0.065, 2.0));
+			float b = exp(-(((tt - 0.07) / 0.05) * ((tt - 0.07) / 0.05))) + 0.6 * exp(-(((tt - 0.07 - heart_gap) / 0.065) * ((tt - 0.07 - heart_gap) / 0.065)));
 			b *= 0.45 + 0.55 * exp(-d / 420.0);
 			c = mix(c, c * 0.55 + heart_col * 0.9, clamp(b, 0.0, 1.0) * 0.8) + heart_col * b * 0.55 * (1.0 - a);
 		}

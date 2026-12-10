@@ -96,7 +96,7 @@ void fragment() {
 		// each lobe domed with its own little midvein, the pinna's midrib pressed in down the middle
 		float nl = max(COLOR.a * 64.0, 1.0);
 		float lob = fract(UV.x * nl);
-		float prof = 0.5 + 0.5 * pow(sin(3.14159 * lob), 0.6);
+		float prof = 0.5 + 0.5 * pow(max(sin(3.14159 * lob), 0.0), 0.6);
 		if (ay > prof) discard;
 		float yl = ay / prof;
 		float mid = 1.0 - smoothstep(0.0, 0.1, ay);
@@ -139,7 +139,7 @@ void fragment() {
 		vec2 sc = (f - vec2(0.62, 0.62));
 		float sd = length(vec2(sc.x + sc.y, (sc.x - sc.y) * 1.8));
 		float scar = 1.0 - smoothstep(0.1, 0.15, sd);
-		h = (1.0 - pow(min(d, 1.0), 2.5)) * (0.7 + 0.35 * hc) + scar * 0.2 + keel * 0.12;
+		h = (1.0 - pow(max(min(d, 1.0), 0.0), 2.5)) * (0.7 + 0.35 * hc) + scar * 0.2 + keel * 0.12;
 		marks = 0.9 * smoothstep(0.86, 0.98, d) + 0.6 * scar * (1.0 - smoothstep(0.04, 0.08, sd)) + 0.25 * keel;
 		// the broken edge of the bark: thin and darker
 		edge = smoothstep(0.82, 1.0, abs(UV2.x - 0.5) * 2.0) * 0.5;
@@ -188,7 +188,7 @@ void fragment() {
 	if (rocky > 0.5) {
 		vec2 sp = v_rp.xz * 1.3;
 		vec3 sd = texture(scan_diff, sp).rgb;
-		rk = pow(mix(sd * 0.8, sd * rock_col / 0.3, 0.75), vec3(1.15)) * ao_k;
+		rk = pow(max(mix(sd * 0.8, sd * rock_col / 0.3, 0.75), vec3(0.0)), vec3(1.15)) * ao_k;
 		s_rough = texture(scan_rough, sp).r;
 		vec3 ty = texture(scan_nrm, sp).xyz * 2.0 - 1.0;
 		vec3 ns = normalize(vec3(ty.x, abs(ty.z), ty.y));

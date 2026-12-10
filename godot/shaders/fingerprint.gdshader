@@ -30,7 +30,7 @@ void fragment() {
 		// streaks along the drag: the ridges as they crossed the pad's trailing edge, wavering a little
 		float st = sin(across * ridges * 2.2 + noise(vec2(UV.x * 3.0, across * 4.0) + sd) * 2.5);
 		float streak = smoothstep(0.1, 0.7, st) * smoothstep(0.25, 0.6, noise(vec2(UV.x * 9.0, across * 14.0) + sd));
-		float body = (1.0 - smoothstep(0.55, 1.0, abs(across) + UV.x * 0.35)) * pow(1.0 - UV.x, 1.6) * smoothstep(0.0, 0.12, UV.x);
+		float body = (1.0 - smoothstep(0.55, 1.0, abs(across) + UV.x * 0.35)) * pow(max(1.0 - UV.x, 0.0), 1.6) * smoothstep(0.0, 0.12, UV.x);
 		COLOR = vec4(col * streak * body * k * smear, 1.0);
 	} else {
 	// the pad: x -1..1 across, y -1 (tip) .. 1 (foot), taller than wide by the rect's own shape

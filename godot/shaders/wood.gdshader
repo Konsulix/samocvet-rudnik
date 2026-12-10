@@ -80,7 +80,7 @@ void fragment() {
 	float f = fract(x);
 	float yr = floor(x);
 	// earlywood light, darkening through the year to a thin dark latewood line, then light again
-	float late = pow(f, 3.0) * (1.0 - smoothstep(0.94, 1.0, f));
+	float late = pow(max(f, 0.0), 3.0) * (1.0 - smoothstep(0.94, 1.0, f));
 	float aa = clamp(fwidth(x) * 1.2, 0.0, 1.0);
 	late = mix(late, 0.28, aa);
 	float yv = h3(vec3(yr, seed, 5.0));
@@ -90,7 +90,7 @@ void fragment() {
 	if (end_k > 0.0) {
 		vec2 eq = (p.xy - ecc * (1.0 - clamp(rel, 0.0, 1.0))) / R * end_r;
 		float hp = detail(end_tex, vec2(0.5) + vec2(eq.x, -eq.y));
-		c *= mix(1.0, pow(hp, 1.7), end_k);
+		c *= mix(1.0, pow(max(hp, 0.0), 1.7), end_k);
 	}
 	// flames: colour running out from the pith in long streaks, across the rings
 	float fl1 = fbm(vec3(cs * 7.0, u * 1.2 + seed + 31.0));
@@ -202,7 +202,7 @@ void fragment() {
 		float dt = dot(rel2, vec2(-ax.y, ax.x)) + (vn(vec3(u * 12.0, fk, seed + 5.0)) - 0.5) * wd * 0.6;
 		float along = abs(dr) / ln;
 		if (along >= 1.0) continue;
-		float wl = wd * pow(1.0 - along * along, 0.6);
+		float wl = wd * pow(max(1.0 - along * along, 0.0), 0.6);
 		float e = abs(dt) / max(wl, 1e-4);
 		float inside = 1.0 - smoothstep(0.92, 1.0, e);
 		if (inside > pk) {
@@ -281,7 +281,7 @@ void fragment() {
 			float t = (1.0 - rel) / cv.y;
 			float a = cv.x + 0.06 * sin(rel * 11.0 + cv.w) + (vn(vec3(rel * 7.0, p.z * 1.5, cv.w)) - 0.5) * 0.1;
 			float da = abs(mod(ga - a + 3.14159, 6.28318) - 3.14159) * rl;
-			float wd = cv.z * pow(1.0 - t, 1.3) * (0.6 + 0.8 * vn(vec3(rel * 30.0, p.z * 5.0, cv.w)));
+			float wd = cv.z * pow(max(1.0 - t, 0.0), 1.3) * (0.6 + 0.8 * vn(vec3(rel * 30.0, p.z * 5.0, cv.w)));
 			float cr = 1.0 - smoothstep(wd * 0.55, wd + 0.002, da);
 			if (cr > crack) { crack = cr; ckid = cv.w; }
 			halo = max(halo, (1.0 - smoothstep(wd, wd * 3.0 + 0.01, da)) * (1.0 - t));

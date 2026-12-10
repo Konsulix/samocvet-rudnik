@@ -39,7 +39,7 @@ void fragment() {
 		if (v > 0.0 && v < 1.0 && abs(px) < 1.0) {
 			float x = px + (vn(vec3(v * 2.5 - t * 1.8, sd, 0.0)) - 0.5) * 0.5 * v;
 			float n = fbm(vec3(px * 3.0, v * 4.0 - t * 3.2, sd));
-			float prof = pow(sin(3.1416 * clamp(v * 0.85 + 0.15, 0.0, 1.0)), 0.7) * pow(max(0.0, 1.0 - v), 0.3);
+			float prof = pow(max(sin(3.1416 * clamp(v * 0.85 + 0.15, 0.0, 1.0)), 0.0), 0.7) * pow(max(0.0, 1.0 - v), 0.3);
 			float w = 0.6 * prof * (0.75 + 0.5 * n);
 			float body = smoothstep(w, w * 0.15, abs(x)) * smoothstep(0.0, 0.12, v);
 			body *= 1.0 - smoothstep(0.45, 1.0, v + (n - 0.5) * 0.6);

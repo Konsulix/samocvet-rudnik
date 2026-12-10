@@ -93,7 +93,7 @@ void fragment() {
 	fire *= fire;        // (deep, not pastel)
 	// the band of light that rolls across a turned opal
 	float roll = dot(p - card * 0.5, normalize(vec2(0.8, 0.6))) / 150.0 - tilt.x * 2.4 - tilt.y * 1.6;
-	float band = 0.55 + 0.75 * exp(-pow(sin(roll * 1.6), 2.0) * 6.0);
+	float band = 0.55 + 0.75 * exp(-((sin(roll * 1.6)) * (sin(roll * 1.6))) * 6.0);
 	// pinfire: a few tiny sparks, each at its own lean
 	vec2 sp = p / 5.0 + seed;
 	vec2 sq = floor(sp);

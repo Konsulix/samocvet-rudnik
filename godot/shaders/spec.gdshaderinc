@@ -345,7 +345,7 @@ void fragment() {
 		if (dot(s_nv, VIEW) < 0.0) s_nv = -s_nv;
 		// the scan gives the grain, the rock's own palette sets how dark and what colour it is
 		vec3 tinted = mix(sd * 0.8, sd * d_col / 0.3, 0.75);
-		tinted = pow(tinted, vec3(1.15));
+		tinted = pow(max(tinted, vec3(0.0)), vec3(1.15));
 		rk = mix(rk, tinted * (1.0 + rim * 0.5) + vec3(0.5, 0.48, 0.44) * grains * 0.25, scan_k);
 	}
 	rk *= mix(1.0, COLOR.r * 1.25, d_ao);
@@ -901,7 +901,7 @@ void fragment() {
 		// (the brass is the metal's colour alone: under the species' own brass in the vertices it came out orange —
 		// only how light the vertex is stays)
 		float pvl = clamp(max(COLOR.r, max(COLOR.g, COLOR.b)) * 1.6, 0.6, 1.0);
-		base = mix(base, albedo * pvl, pow(1.0 - dirt, 3.0));
+		base = mix(base, albedo * pvl, pow(max(1.0 - dirt, 0.0), 3.0));
 		vec3 pfn = normalize(cross(dFdx(v_op), dFdy(v_op)) + vec3(1e-6));
 		float pf = dot(pfn, vec3(1.7, 2.3, 1.1));
 		float plo = mix(0.64, 0.3, clamp(peacock_k - 0.5, 0.0, 1.0));

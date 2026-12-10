@@ -69,7 +69,7 @@ void fragment() {
 	if (m <= 0.0) discard;
 	float d = length(p - src);
 	float inside = 1.0 - smoothstep(rad - 14.0, rad, d);
-	float edge = exp(-pow((d - rad) / 9.0, 2.0)) * step(rad, 2000.0);
+	float edge = exp(-(((d - rad) / 9.0) * ((d - rad) / 9.0))) * step(rad, 2000.0);
 	vec3 col = mix(col_a, col_b, inside);
 	if (mode == 0) {
 		// (the panel: a wash of the colour over its slate, not reading the screen — the screen this layer saw had no slate

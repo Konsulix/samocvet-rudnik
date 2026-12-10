@@ -128,10 +128,10 @@ void fragment() {
 		float along = dot(q, -dd);
 		float across = abs(q.x * dd.y - q.y * dd.x);
 		float life = smoothstep(0.0, 0.15, u) * (1.0 - smoothstep(0.8, 1.0, u));
-		float flare = 1.0 + 1.5 * exp(-pow((u - 0.78) / 0.06, 2.0));
+		float flare = 1.0 + 1.5 * exp(-(((u - 0.78) / 0.06) * ((u - 0.78) / 0.06)));
 		float len = 0.16 * min(1.0, u * 3.0);
 		float tl = clamp(along / max(len, 1e-4), 0.0, 1.0);
-		float tail = step(0.0, along) * (1.0 - smoothstep(0.6, 1.0, tl)) * exp(-across * across / pow(0.0022 * (1.0 - tl * 0.7), 2.0));
+		float tail = step(0.0, along) * (1.0 - smoothstep(0.6, 1.0, tl)) * exp(-across * across / ((0.0022 * (1.0 - tl * 0.7)) * (0.0022 * (1.0 - tl * 0.7))));
 		vec3 tcol = mix(vec3(1.0, 0.98, 0.92), vec3(0.45, 0.65, 1.0), tl);
 		float headg = exp(-dot(q, q) / 0.00002) * 2.5 + exp(-dot(q, q) / 0.0004) * 0.35;
 		float sparks = 0.0;

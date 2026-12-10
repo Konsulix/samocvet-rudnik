@@ -42,7 +42,7 @@ void fragment() {
 		vec2 q = (wpos - rect.xy) / max(rect.zw, vec2(1.0));
 		float u = (q.x * rect.z + q.y * rect.w * 0.7) / (rect.z + rect.w * 0.7);
 		float s = mix(-0.4, 1.4, sweep);
-		float b = exp(-pow((u - s) / 0.16, 2.0)) * sin(sweep * 3.14159);
+		float b = exp(-(((u - s) / 0.16) * ((u - s) / 0.16))) * sin(sweep * 3.14159);
 		c.rgb += warm * b * 0.28 * smoothstep(0.08, 0.4, max(c.r, max(c.g, c.b)));
 	}
 	COLOR = c;

@@ -116,14 +116,14 @@ void fragment() {
 		}
 		// what the reference pearls show: the rim greys (it mirrors the dark room), and a crisp window of light
 		// near the top with a soft second one opposite — luster is how sharp they are
-		c *= mix(1.0, 0.42, pow(fr, 1.2) * (0.4 + 0.6 * luster));
+		c *= mix(1.0, 0.42, pow(max(fr, 0.0), 1.2) * (0.4 + 0.6 * luster));
 		vec3 rv = reflect(-VIEW, n);
 		float win = pow(max(dot(rv, normalize(vec3(-0.45, 0.55, 0.7))), 0.0), mix(25.0, 260.0, luster));
 		float win2 = pow(max(dot(rv, normalize(vec3(0.6, -0.3, 0.75))), 0.0), mix(10.0, 60.0, luster));
 		em += vec3(1.0, 0.98, 0.95) * (win * (0.5 + 0.8 * luster) + win2 * 0.08) * (1.0 - moon_k * 0.5);
-		ro = mix(ro, 0.55, pow(fr, 2.5));
+		ro = mix(ro, 0.55, pow(max(fr, 0.0), 2.5));
 		METALLIC = 0.0;
-		SPECULAR = 0.45 * (1.0 - 0.6 * pow(fr, 2.0));
+		SPECULAR = 0.45 * (1.0 - 0.6 * ((fr) * (fr)));
 	} else {
 		float rho = UV.x;
 		float bt = UV.y;

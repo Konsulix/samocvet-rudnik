@@ -198,7 +198,7 @@ void light() {
 	float D = a2 / (PI * dd * dd);
 	float vh = clamp(dot(VIEW, h), 0.0, 1.0);
 	vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC);
-	vec3 F = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0);
+	vec3 F = f0 + (1.0 - f0) * pow(max(1.0 - vh, 0.0), 5.0);
 	float spec = min(D * 0.25, mix(2.2, 0.5, step(0.5, v_c.g)));   // (the polished face lower still)
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * nl * spec * F;
 }

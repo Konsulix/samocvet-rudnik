@@ -34,7 +34,7 @@ void fragment() {
 	float ndv = clamp(dot(nb, VIEW), 0.0, 1.0);
 	vec3 base = COLOR.rgb;
 	// thin places let light through: the tip, the two edges, any face seen at a glance
-	float thin = clamp(smoothstep(0.5, 1.0, along) * 0.55 + smoothstep(0.55, 1.0, abs(v_t.x)) * 0.35 + pow(1.0 - ndv, 2.0) * 0.55, 0.0, 1.0);
+	float thin = clamp(smoothstep(0.5, 1.0, along) * 0.55 + smoothstep(0.55, 1.0, abs(v_t.x)) * 0.35 + ((1.0 - ndv) * (1.0 - ndv)) * 0.55, 0.0, 1.0);
 	vec3 body = mix(base, thin_col * (0.5 + 0.5 * along), thin * 0.55 * glow);
 	// the room in each facet
 	vec3 nw = (INV_VIEW_MATRIX * vec4(nb, 0.0)).xyz;
@@ -48,6 +48,6 @@ void fragment() {
 	SPECULAR = mix(0.6, 0.25, pearl);
 	// (all of it kept low and pure: a bright colour, or one with a tenth of white in it, is a pastel on the screen)
 	EMISSION = body * (0.2 + 0.55 * thin * glow) + tintc * (0.2 * l3 + 0.5 * l3 * l3 * l3) * gloss * (0.3 + 0.7 * along)
-		+ vec3(1.0) * pow(lamp, 12.0) * 0.12 * gloss * along + thin_col * pow(1.0 - ndv, 1.5) * pearl * 0.12 * along;
+		+ vec3(1.0) * pow(max(lamp, 0.0), 12.0) * 0.12 * gloss * along + thin_col * pow(max(1.0 - ndv, 0.0), 1.5) * pearl * 0.12 * along;
 	NORMAL = nb;
 }

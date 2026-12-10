@@ -71,11 +71,11 @@ void fragment() {
 	vec3 rd = reflect(-vw, nw);
 	float fill = clamp((studio(rd).r - 0.102) / 0.9, 0.0, 1.0);
 	float key = max(dot(rd, normalize(vec3(-0.45, 0.8, 0.4))), 0.0);
-	float flare = pow(key, 5.0);
+	float flare = pow(max(key, 0.0), 5.0);
 	// (a second, lower lamp beside the viewer: a sheen on the risers that look at them, no more — lifting every
 	// face out of the dark made it matt)
 	float key2 = max(dot(rd, normalize(vec3(-0.35, 0.3, 0.9))), 0.0);
-	float lit = 0.07 + 0.2 * fill + 1.5 * flare + 0.5 * pow(key2, 7.0) + pow(1.0 - ndv, 3.0) * 0.16;
+	float lit = 0.07 + 0.2 * fill + 1.5 * flare + 0.5 * pow(max(key2, 0.0), 7.0) + pow(max(1.0 - ndv, 0.0), 3.0) * 0.16;
 	// grooves between the ribs hold shadow, their crests catch light
 	lit *= 1.0 + 0.3 * l1 * fine * ribbed * lines + 0.12 * l2 * lines;
 	ALBEDO = mc * 0.06 * shade;
@@ -83,6 +83,6 @@ void fragment() {
 	ROUGHNESS = 0.14 + 0.2 * ribbed * (0.5 + 0.5 * l1 * fine);
 	SPECULAR = 0.45;
 	// (in the heart of the flare the metal goes towards white, as polished metal does)
-	EMISSION = (mc * lit + vec3(0.9, 0.86, 0.8) * pow(key, 40.0) * 0.45) * shade;
+	EMISSION = (mc * lit + vec3(0.9, 0.86, 0.8) * pow(max(key, 0.0), 40.0) * 0.45) * shade;
 	NORMAL = nb;
 }

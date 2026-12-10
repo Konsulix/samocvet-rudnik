@@ -23,7 +23,7 @@ float caustic(vec2 q, float t) {
 		c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
 	}
 	c /= 4.0;
-	c = 1.17 - pow(c, 1.4);
+	c = 1.17 - pow(max(c, 0.0), 1.4);
 	return clamp(pow(abs(c), 8.0), 0.0, 1.0);
 }
 
@@ -38,7 +38,7 @@ void fragment() {
 		float dl = length(d);
 		float r = rip[n].z * 140.0;
 		float fade = exp(-rip[n].z * 1.6) * smoothstep(0.0, 0.08, rip[n].z);
-		float w = sin((dl - r) / 3.5) * exp(-pow((dl - r) / 16.0, 2.0)) * fade;
+		float w = sin((dl - r) / 3.5) * exp(-(((dl - r) / 16.0) * ((dl - r) / 16.0))) * fade;
 		bend += normalize(d + vec2(0.001)) * w * 4.0;
 		crest += max(w, 0.0);
 	}

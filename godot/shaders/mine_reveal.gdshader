@@ -36,7 +36,7 @@ void fragment() {
 	float show_col = smoothstep(n - 0.18, n + 0.05, pc * 1.25);
 	vec3 rgb = mix(c.rgb * 0.55, c.rgb, show_col);
 	// a warm glow running along the edge where the ink is spreading
-	float edge = exp(-pow(front_i * 14.0, 2.0)) * (1.0 - show_col) * step(0.001, p) * step(p, 0.98);
+	float edge = exp(-((front_i * 14.0) * (front_i * 14.0))) * (1.0 - show_col) * step(0.001, p) * step(p, 0.98);
 	rgb += vec3(1.0, 0.7, 0.3) * edge * 0.8;
 	float a = max(max(ink * show_ink, show_col), edge * 0.6);
 	// unchanged spots: the new picture is the old one, show it as it is

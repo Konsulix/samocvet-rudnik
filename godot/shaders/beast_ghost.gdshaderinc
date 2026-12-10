@@ -46,14 +46,14 @@ void fragment() {
 	float edge = smoothstep(0.0, 0.05, d) * (1.0 - smoothstep(0.05, 0.16, d));
 	float sweep = pow(0.5 + 0.5 * sin(lp.y * 18.0 - TIME * 2.5 + seed), 12.0);
 	float shimmer = 0.75 + 0.25 * sin(TIME * 3.0 + h3(floor(lp * 20.0)) * 20.0);
-	vec3 c = col * (pow(fres, 2.2) * 1.4 + 0.05 + sweep * 0.25 + fill * (0.35 + 0.65 * fres) * (0.7 + 0.3 * nz)) * shimmer;
+	vec3 c = col * (pow(max(fres, 0.0), 2.2) * 1.4 + 0.05 + sweep * 0.25 + fill * (0.35 + 0.65 * fres) * (0.7 + 0.3 * nz)) * shimmer;
 	c = c * on + mix(col, vec3(1.0), 0.6) * edge * 2.2;
 	if (smoke > 0.0) {
 		float bil = fbm(lp * 3.2 + vec3(seed, -TIME * 0.5, TIME * 0.12));
 		float wisp = fbm(lp * 9.0 + vec3(0.0, -TIME * 0.9, seed));
 		// (thin in places, thick in others, the thin places drifting: a first one was a white shell)
 		float thick = smoothstep(0.3, 0.75, fbm(lp * 2.3 + vec3(seed * 2.0, -TIME * 0.3, TIME * 0.1)));
-		vec3 sm = (col * (0.1 + 0.9 * bil * bil * (0.3 + 0.7 * thick) + 0.5 * pow(fres, 2.5)) + vec3(1.0, 0.75, 0.3) * pow(wisp, 3.0) * (0.3 + 0.7 * thick) * 1.4) * on
+		vec3 sm = (col * (0.1 + 0.9 * bil * bil * (0.3 + 0.7 * thick) + 0.5 * pow(max(fres, 0.0), 2.5)) + vec3(1.0, 0.75, 0.3) * pow(max(wisp, 0.0), 3.0) * (0.3 + 0.7 * thick) * 1.4) * on
 			+ mix(col, vec3(1.0), 0.4) * edge * 0.6;
 		c = mix(c, sm, smoke);
 	}

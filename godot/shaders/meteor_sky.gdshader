@@ -53,7 +53,7 @@ void fragment() {
 		float glow = exp(-dot(rel, rel) / mix(0.00008, 0.0004, big));
 		float life = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.7, 1.0, u));
 		// (a fireball flares as it dies)
-		float burst = big * exp(-pow((u - 0.82) / 0.07, 2.0)) * exp(-dot(rel, rel) / 0.004) * 1.2;
+		float burst = big * exp(-(((u - 0.82) / 0.07) * ((u - 0.82) / 0.07))) * exp(-dot(rel, rel) / 0.004) * 1.2;
 		vec3 tint = mix(vec3(0.8, 0.88, 1.0), vec3(1.0, 0.85, 0.6), big);
 		c += (tint * body * 0.9 + vec3(1.0) * glow * 1.4) * life * bright + tint * burst;
 	}

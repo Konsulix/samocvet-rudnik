@@ -79,7 +79,7 @@ void fragment() {
 	float side = dot(gd, lamp);
 	float edge = (1.0 - t) * (1.0 - t);
 	col *= 1.0 - 0.4 * smoothstep(0.1, 0.9, side) * edge;
-	col *= 1.0 - 0.3 * pow(1.0 - t, 6.0);
+	col *= 1.0 - 0.3 * pow(max(1.0 - t, 0.0), 6.0);
 	col += vec3(1.0, 0.86, 0.5) * 0.7 * smoothstep(0.15, 0.95, -side) * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.3, 0.8, t));
 	float spec = pow(max(dot(nrm, normalize(vec3(lamp * 0.62, 0.78))), 0.0), 140.0);
 	col += vec3(1.0, 0.98, 0.92) * spec * 1.5;

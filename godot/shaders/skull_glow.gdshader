@@ -22,7 +22,7 @@ void vertex() {
 		float f = fract(TIME * (0.45 + COLOR.g * 0.5) + ph);
 		c.y += f * rise;
 		c.x += sin(f * 9.0 + ph * 5.0) * rise * 0.06;
-		blink = pow(1.0 - f, 1.5) * (0.6 + 0.4 * sin(TIME * 30.0 + ph * 40.0));
+		blink = pow(max(1.0 - f, 0.0), 1.5) * (0.6 + 0.4 * sin(TIME * 30.0 + ph * 40.0));
 	}
 	float sc = length(MODEL_MATRIX[0].xyz);
 	vec4 vc = MODELVIEW_MATRIX * vec4(c, 1.0);

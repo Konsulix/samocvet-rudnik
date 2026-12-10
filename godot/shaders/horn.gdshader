@@ -67,7 +67,7 @@ void fragment() {
 		float band = dot(on_horn(ring_tex, ruv, vec2(g_an.x, g_al.x * 2.6), vec2(g_an.y, g_al.y * 2.6)).rgb, vec3(0.333));
 		float bdisp = on_horn(ring_disp, ruv, vec2(g_an.x, g_al.x * 2.6), vec2(g_an.y, g_al.y * 2.6)).r;
 		band = clamp(band * 3.2, 0.0, 1.0);
-		float ridge = pow(ring, 2.2);
+		float ridge = pow(max(ring, 0.0), 2.2);
 		vec3 b = mix(base_col, tip_col, smoothstep(0.2, 0.95, u));
 		b *= 0.4 + 0.85 * fib;
 		b *= 0.7 + 0.5 * band;

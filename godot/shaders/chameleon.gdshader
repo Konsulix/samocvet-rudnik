@@ -137,7 +137,7 @@ void fragment() {
 	float L = dot(sc, vec3(0.3, 0.59, 0.11));
 	// the wave of a change: new colours ahead of the head... the front at `wave`, bright where it passes
 	float nw = 1.0 - smoothstep(wave - 0.08, wave, v_s);
-	float flush = exp(-pow((v_s - wave) / 0.05, 2.0)) * step(0.0, wave) * step(wave, 1.08);
+	float flush = exp(-(((v_s - wave) / 0.05) * ((v_s - wave) / 0.05))) * step(0.0, wave) * step(wave, 1.08);
 	vec3 base = mix(main_a, main_b, nw);
 	vec3 pat = mix(pat_a, pat_b, nw);
 	// a real chameleon's pattern (25.11: "a wash with spots"): broad bars across the flanks, darker and lighter by
@@ -148,7 +148,7 @@ void fragment() {
 	float bar = sin(v_s * 26.0 + n * 1.6 + v_dv * 0.6) * 0.5 + 0.5;
 	vec3 col = mix(base * 0.4, base * 1.3, smoothstep(0.3, 0.7, bar) * body + (1.0 - body) * 0.6);
 	// the pale line low along the flank, a little wavy, broken now and then
-	float line = exp(-pow((v_dv + 0.15 + (n - 0.5) * 0.2) / 0.2, 2.0)) * body * smoothstep(0.3, 0.6, vn(vec3(v_s * 30.0, seed, 1.0)) + 0.4);
+	float line = exp(-(((v_dv + 0.15 + (n - 0.5) * 0.2) / 0.2) * ((v_dv + 0.15 + (n - 0.5) * 0.2) / 0.2))) * body * smoothstep(0.3, 0.6, vn(vec3(v_s * 30.0, seed, 1.0)) + 0.4);
 	col = mix(col, pat * 1.15 + 0.04, clamp(line, 0.0, 1.0) * 0.85);
 	// the belly
 	col = mix(col, mix(pat, vec3(0.8, 0.78, 0.65), 0.4), smoothstep(-0.55, -0.95, v_dv) * 0.7);

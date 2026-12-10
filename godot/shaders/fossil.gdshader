@@ -438,12 +438,12 @@ void fragment() {
 				// how blurred a wall is down there wanders too
 				float wq = wall_at(sq.x, sq.y, sq.z, clamp(sk * (0.7 + 0.8 * vn(q * 25.0)), 0.0, 1.0));
 				float tq = clamp(sq.x / t_end, 0.0, 1.0);
-				vec3 bodyc = mix(pale, deep, clamp(pow(tq, 1.3) * 1.1 + sk * 0.35, 0.0, 1.0));
+				vec3 bodyc = mix(pale, deep, clamp(pow(max(tq, 0.0), 1.3) * 1.1 + sk * 0.35, 0.0, 1.0));
 				float cl_q = smoothstep(0.5, 0.85, fbm(q * 7.0 + 9.0)) * 0.55;
 				// a wall down there, lit through the calcite: pale, but tinted by what lies above it
 				vec3 here = mix(bodyc, haze, cl_q * 0.6);
 				// deeper layers: darker and fainter, step by step — the near ones clear, the far ones barely there
-				float near = pow(1.0 - sk, 2.2);
+				float near = pow(max(1.0 - sk, 0.0), 2.2);
 				here = mix(here, lin(vec3(0.85, 0.78, 0.62)), wq) * mix(0.25, 1.0, near);
 				float a = mix(0.1 + cl_q * 0.16, 0.05 + 0.45 * near, wq);
 				acc += tr * a * here;
