@@ -30,8 +30,14 @@ float yz_shade(vec2 p, vec2 pc, vec2 lp, float ln, float jit, vec2 j, vec2 suv) 
 		vec2 q = p + d * t;
 		// (the panel's own brass rim is not something written on it: it casts nothing)
 		if (q.x < 9.0 || q.y < 12.0 || q.x > area.x - 9.0 || q.y > area.y - 6.0) break;
-		float lod = 2.0 + t / ln * 2.5;
-		float m = yz_m(textureLod(scr, suv + (q - p) * j, lod).rgb);
+		// (10.12, «strange shadows» on the iPhone: there the screen's blur levels are each just the last one halved —
+		// sampled at levels 2–4.5 the shadow came out in blocks. Now the screen is read nearly sharp (level ≤ 1.2) and
+		// the softness is our own: each step of the march looks a little to one side of the ray, further the further
+		// from the writing — a penumbra widening with distance, the steps' own scatter averaging it out)
+		float lod = min(0.4 + t / ln * 1.6, 1.2);
+		float side = (fract(jit * 7.31 + float(i) * 0.618034) - 0.5) * 2.0;
+		vec2 qs = q + vec2(-d.y, d.x) * side * (1.5 + t * 0.16);
+		float m = yz_m(textureLod(scr, suv + (qs - p) * j, lod).rgb);
 		float w = 1.0 - t / ln;
 		occ = max(occ, m * w * 0.6);
 		acc += m * w;
