@@ -259,7 +259,7 @@ func coins(n: int) -> String:
 	return "%s %s" % [fmt(n), plural(n, "coin", "coins")]
 
 ## (10.12) a price on a kit button: a coin drawn in place of the word — the em space here is where Kit.button puts it
-const COIN := "   "
+const COIN := " · \u2003\u200a"   # (the dot kept, the coin just before the number: «Sell · ◆287»)
 func price(n: int) -> String:
 	return COIN + fmt(n)
 
