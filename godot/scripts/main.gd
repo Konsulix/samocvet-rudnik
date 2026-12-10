@@ -564,6 +564,7 @@ func _ready() -> void:
 		Save.persist()
 	if args.has("candle_gust"): CardCandle.test_gust = float(args.candle_gust)
 	if args.has("candle_relight"): CardCandle.test_relight = float(args.candle_relight)
+	if args.has("candle_taps"): CardCandle.test_taps = float(args.candle_taps)
 	if args.has("candle_burn"): CardCandle.test_burn = float(args.candle_burn)
 	if args.has("candle_song"): CardCandle.test_song = float(args.candle_song)
 	if args.has("fx_inv"):

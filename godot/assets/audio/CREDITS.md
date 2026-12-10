@@ -153,3 +153,7 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 
 ## amb/rex (2.12, the tyrannosaur waking: CardRex)
 - `roar_0`, `roar_1`, `growl` — [T-Rex Calls](https://freesound.org/people/CaveboyTup/sounds/529462/), CaveboyTup (CC0; made by its author from CC0 samples of an alligator, a lion and an elk). Cut: 4.2–8.1 s, 10.4–14.3 s, 19.6–21.9 s, faded.
+
+## amb/yaga (10.12, Baba Yaga's laugh: CardYaga)
+- `laugh_0` — [Witch's Laugh.wav](https://freesound.org/people/NikoMyth/sounds/348142/), NikoMyth (CC0). Cut: 0.45–3.15 s, faded, levelled.
+- `laugh_1` — [Witch Cackle](https://freesound.org/people/AntumDeluge/sounds/417826/), AntumDeluge (CC0). Faded, levelled.

@@ -17,7 +17,7 @@ const NIGHT := 0.86
 const REACH := 70.0           # a candle's light on the card, in points
 const GUST_EVERY := Vector2(20.0, 30.0)
 const GUST_T := 1.1           # a draught crosses the card in this long
-const PICK_R := 24.0          # how near a flame a finger must press to take it
+const PICK_R := 40.0          # how near a flame a finger must press to take it (a finger is wide, the flame sways)
 const WICK_R := 16.0          # how near a wick the flame on a finger must come to light it
 
 const SHADOW_TOP := 3           # (9.12) the shadows of the words: of the 3 strongest flames at each point only (all ~10 cost 1 ms)
@@ -57,6 +57,11 @@ var _carry_k := 0.0
 var _last := Vector2.INF
 var _last_t := 0.0
 var _down := false
+var _held := false            # the flame stays on the finger after a tap on a flame: tap a wick to light it
+var _lit_now := false         # this press lit a wick
+var _press_at := Vector2.ZERO
+var _press_t := 0.0
+var _held_t := 0.0
 var _crackle: AudioStreamPlayer
 var rng := RandomNumberGenerator.new()
 var _wax_mat: ShaderMaterial
@@ -82,6 +87,9 @@ var _hum_k := 0.0              # its flame's pulse
 var _hum_db := -22.0           # (louder when asked for with a tap)
 var _notes: Array[AudioStreamPlayer] = []
 var _note_i := 0
+static var test_taps := 0.0    # a test key (-- candle_taps=S): at S s every candle goes out, then taps — real touches,
+                              # as on the phone — on the skull's flame and on each wick in turn
+var _taps_i := -1
 static var test_song := 0.0    # a test key (-- candle_song=S): at S s every candle is put out and lit again in the song's order
 
 ## the colour of the find's crystals: its crown's (or any crystal's) albedo, brought up to a clear bright hue; none —
@@ -693,6 +701,37 @@ func _won() -> void:
 		tree.create_timer(0.35).timeout.connect(func(): GeodeOpen.run([gs], {title = "The candles' song", short = true})))
 
 ## the test: every candle out, then lit again one by one in the song's order
+func _test_taps() -> void:
+	if test_taps <= 0.0 or _t < test_taps: return
+	if _taps_i < 0:
+		for c: Dictionary in _cs:
+			for i in (c.flames as Array).size(): _blow(c, i, 1.0)
+		_taps_i = 0
+		return
+	# (a tap every 0.4 s: down on one frame, up 0.1 s later)
+	var pts: Array[Vector2] = [_skull_flame()]
+	for c: Dictionary in _cs:
+		for i in (c.flames as Array).size(): pts.append(_flame_pt(c, i))
+	var step := _taps_i
+	if step >= pts.size() * 2:
+		test_taps = 0.0
+		print("TAPS done: lit %d of %d, flame on the finger %s, stone turned %.3f" % [_lit_count(), pts.size() - 1, _carry, view.live.rotation.y if view.live else 0.0])
+		return
+	var due := float(step / 2) * 0.4 + (0.1 if step % 2 == 1 else 0.0)
+	if _t - test_taps - 1.0 < due: return
+	var e := InputEventScreenTouch.new()
+	e.pressed = step % 2 == 0
+	e.position = card.get_global_transform() * pts[step / 2] + Vector2(6.0, 5.0)
+	Input.parse_input_event(e)
+	if step == 0: print("TAPS start: stone turned %.3f" % (view.live.rotation.y if view.live else 0.0))
+	_taps_i += 1
+
+func _lit_count() -> int:
+	var n := 0
+	for c: Dictionary in _cs:
+		for l: bool in c.lit: if l: n += 1
+	return n
+
 func _test_song() -> void:
 	if test_song <= 0.0 or _t < test_song or _songs == 0: return
 	test_song = 0.0
@@ -740,6 +779,21 @@ func _input(ev: InputEvent) -> void:
 			_down = true
 			_last = cp
 			_last_t = _t
+			_press_at = cp
+			_press_t = _t
+			_lit_now = false
+			if _held:
+				# the flame already on the finger: this press carries it on (a tap on a wick lights it)
+				_carry = true
+				_carry_at = cp
+				_light_near(cp, WICK_R * 1.8)
+				# (a tap on any candle, lit or not, or on the skull's: the flame stays on the finger)
+				if cp.distance_to(_skull_flame()) < PICK_R: _lit_now = true
+				for c: Dictionary in _cs:
+					for i in (c.flames as Array).size():
+						if cp.distance_to(_flame_pt(c, i)) < PICK_R: _lit_now = true
+				get_viewport().set_input_as_handled()
+				return
 			# a press on a flame takes it: the skull's own candle, or one still burning
 			var near := cp.distance_to(_skull_flame()) < PICK_R
 			for c: Dictionary in _cs:
@@ -754,15 +808,19 @@ func _input(ev: InputEvent) -> void:
 		elif not down and _down:
 			_down = false
 			if _carry:
-				_carry = false
-				_wisps.append({p = _carry_at, t = 0.0, seed = rng.randf() * 10.0, dir = 0.0})
+				var tap := _t - _press_t < 0.4 and cp.distance_to(_press_at) < 16.0
+				# a tap on a flame leaves it on the finger; a tap that lit a wick keeps it there for the next; a drag,
+				# or a tap on nothing, lets it go
+				if tap and (not _held or _lit_now):
+					_held = true
+					_held_t = _t
+				else:
+					_drop_flame()
 				get_viewport().set_input_as_handled()
 		return
 	if _carry:
 		_carry_at = cp
-		for c: Dictionary in _cs:
-			for i in (c.flames as Array).size():
-				if not bool((c.lit as Array)[i]) and cp.distance_to(_flame_pt(c, i)) < WICK_R: _light(c, i)
+		_light_near(cp, WICK_R)
 		get_viewport().set_input_as_handled()
 		return
 	# a quick sweep of the finger: the flames it passes are blown out, leaning its way
@@ -776,6 +834,20 @@ func _input(ev: InputEvent) -> void:
 					_blow(c, i, signf(v.x) if absf(v.x) > 1.0 else 1.0)
 	_last = cp
 	_last_t = _t
+
+## the flame on the finger lights the unlit wicks it comes near
+func _light_near(cp: Vector2, r: float) -> void:
+	for c: Dictionary in _cs:
+		for i in (c.flames as Array).size():
+			if not bool((c.lit as Array)[i]) and cp.distance_to(_flame_pt(c, i)) < r:
+				_light(c, i)
+				_lit_now = true
+				_held_t = _t
+
+func _drop_flame() -> void:
+	_carry = false
+	_held = false
+	_wisps.append({p = _carry_at, t = 0.0, seed = rng.randf() * 10.0, dir = 0.0})
 
 func _test_finger() -> void:
 	if test_relight > 0.0 and _path_i < 0 and _t >= test_relight:
@@ -818,6 +890,7 @@ func _process(dt: float) -> void:
 func _process_body(dt: float) -> void:
 	_test_finger()
 	_test_song()
+	_test_taps()
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card) or not is_instance_valid(host):
 		queue_free()
 		return
@@ -921,6 +994,8 @@ func _process_body(dt: float) -> void:
 		_wax_mat.set_shader_parameter("flames", wf)
 		_wax_mat.set_shader_parameter("nf", nwf)
 	# the flame on a finger
+	# (a flame left on the finger goes out if it is not used)
+	if _held and not _down and _t - _held_t > 8.0: _drop_flame()
 	if _carry:
 		_carry_k = move_toward(_carry_k, 1.0, dt * 6.0)
 		flames.append(Vector4(_carry_at.x, _carry_at.y, 9.0, _carry_k))

@@ -145,7 +145,7 @@ const SAMPLES := {
 	# (and it laughs before it looks: Koschei's barrow laugh, higher)
 	# (9.12) the fireflies' card (CardFlies): a soft high chime on each beat of their concert
 	ff_chime = {f = ["bowl_ping", "magical_5"], all = true, db = -22.0, pitch = 2.3},
-	yaga_laugh = {f = ["amb/barrow/laugh"], db = -5.0, pitch = 1.2},
+	yaga_laugh = {f = ["amb/yaga/laugh_0", "amb/yaga/laugh_1"], db = -6.0, pitch = 1.0},
 	yaga_clack = {f = ["impactMining_002"], db = -16.0, pitch = 1.8},
 	yaga_sizzle = {f = ["amb/fire/sparks"], db = -13.0},
 	yaga_mend = {f = ["amber_rewind"], db = -17.0, pitch = 1.35},
