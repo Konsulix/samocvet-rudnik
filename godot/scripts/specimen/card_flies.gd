@@ -129,6 +129,10 @@ func _ready() -> void:
 	rim.light_color = Color(0.6, 0.75, 1.0)
 	rim.light_energy = 0.8
 	_vp.add_child(rim)
+	# (10.12: on their way home they turned very dark — the layer behind the skull (camera on layer 2) saw no lamps:
+	# a light is culled by the camera's mask like anything else; both lamps are in both layers)
+	key.layers = 3
+	rim.layers = 3
 	_rect = TextureRect.new()
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rect.texture = _vp.get_texture()
