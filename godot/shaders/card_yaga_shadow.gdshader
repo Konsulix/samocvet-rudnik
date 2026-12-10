@@ -11,6 +11,7 @@ uniform float len = 150.0;
 uniform float k = 0.9;
 uniform vec2 fire_at = vec2(0.0);   // (the strongest fire on the panel: a second light, its own shadows)
 uniform float fire_k = 0.0;
+uniform vec2 jpt = vec2(0.0);   // (10.12) screen uv per card point, from the code: 0 — from derivatives
 
 float yz_m(vec3 c) {
 	return smoothstep(0.26, 0.5, max(c.r, max(c.g, c.b)));
@@ -53,6 +54,9 @@ void fragment() {
 	// (the screen's uv for a point of this rect: how SCREEN_UV runs with UV here)
 	vec2 j = vec2(dFdx(SCREEN_UV.x) / max(1e-7, abs(dFdx(UV.x))) * sign(dFdx(UV.x)),
 		dFdy(SCREEN_UV.y) / max(1e-7, abs(dFdy(UV.y))) * sign(dFdy(UV.y))) / area;
+	// (10.12, the iPhone: shadows stopped at a rectangle all round — the derivatives there gave a wrong step, so the march
+	// read the wrong part of the screen; the code knows the step exactly)
+	if (jpt.x != 0.0) j = jpt;
 	float self_m = yz_m(texture(scr, SCREEN_UV).rgb);
 	float jit = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	// (9.12, lighter: no march where its result is not seen — on the bright writing itself, where the eyes' light does

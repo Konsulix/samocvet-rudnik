@@ -984,6 +984,10 @@ func _frame(dt: float) -> void:
 	var sm := _shadow.material as ShaderMaterial
 	sm.set_shader_parameter("org", ir.position)
 	sm.set_shader_parameter("area", ir.size)
+	var sx := _shadow.get_global_transform_with_canvas()
+	var vs := get_viewport().get_visible_rect().size
+	var jpt := Vector2(sx.x.length(), sx.y.length()) / vs
+	sm.set_shader_parameter("jpt", jpt if not OS.get_cmdline_user_args().has("jpt_off") else Vector2.ZERO)
 	sm.set_shader_parameter("len", (130.0 + 60.0 * fl) * (1.0 + 0.8 * _flare))
 	# (and while it burns, the rest of the card goes darker still: fire and shadow)
 	(_dark.material as ShaderMaterial).set_shader_parameter("dark", minf(0.93, DARK * (1.0 - 0.3 * minf(1.0, _flare)) + 0.14 * minf(1.0, fire_all)))

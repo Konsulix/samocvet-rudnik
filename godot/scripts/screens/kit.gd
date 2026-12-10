@@ -133,8 +133,13 @@ static func _coin_in(b: Button) -> void:
 	var mb := st.get_margin(SIDE_BOTTOM) if st else 0.0
 	var x0 := ml + (b.size.x - ml - mr - tw) * 0.5
 	var pre := f.get_string_size(b.text.substr(0, at), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var em := f.get_string_size("\u2003", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var c := Vector2(x0 + pre + em * 0.5, mt + (b.size.y - mt - mb) * 0.5)
+	# (10.12: the coin stands halfway between the dot before it and the number after it — the same gap on each side)
+	var dot := b.text.rfind("·", at)
+	var l := x0 + (f.get_string_size(b.text.substr(0, dot + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if dot >= 0 else pre)
+	var e := at + 1
+	while e < b.text.length() and b.text[e] in [" ", "\u2009"]: e += 1
+	var rgt := x0 + f.get_string_size(b.text.substr(0, e), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var c := Vector2((l + rgt) * 0.5, mt + (b.size.y - mt - mb) * 0.5)
 	# (a size bigger than the letters, and a soft dark shadow under it: gold on the gold plate it got lost)
 	var r := fs * 0.5 * 1.15
 	var ct := tex("icons/" + res_name("coin"))
