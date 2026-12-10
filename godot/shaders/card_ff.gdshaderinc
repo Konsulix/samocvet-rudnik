@@ -20,7 +20,7 @@ float ff_lit(vec2 p) {
 	return l;
 }
 
-// the lanterns themselves, of the ones out on the card: a hot point and a small soft halo (their own halo is light
+// the lanterns themselves, of the ones out on the card: a small hot core, a halo and a wide faint bloom (their own halo is light
 // added in their 3D layer — a clear layer drops it)
 float ff_lamp(vec2 p) {
 	float l = 0.0;
@@ -29,8 +29,10 @@ float ff_lamp(vec2 p) {
 		vec4 q = lights[i];
 		if (q.z <= 0.0 || q.w <= 0.001) continue;
 		float dd = dot(p - q.xy, p - q.xy);
-		if (dd > 900.0) continue;
-		l += q.w * (exp(-dd / 5.0) * 1.6 + exp(-dd / 60.0) * 0.5);
+		if (dd > 1600.0) continue;
+		// (10.12: a hard bright point and a tight halo read as a ball on its tail — the light spreads now, as it
+		// would in night air: a small hot core, a wider halo, a faint wide bloom)
+		l += q.w * (exp(-dd / 4.0) * 0.9 + exp(-dd / 45.0) * 0.6 + exp(-dd / 260.0) * 0.32);
 	}
 	return l;
 }

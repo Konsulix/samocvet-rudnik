@@ -88,6 +88,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 6
 	rng.randomize()
+	for ar in OS.get_cmdline_user_args():
+		if ar.begins_with("card_zoom="): view._zoom_to = float(ar.get_slice("=", 1))   # a test key: the stone zoomed in
 	if fire: _night_layers()
 	_vp = SubViewport.new()
 	_vp.transparent_bg = true
@@ -272,6 +274,11 @@ func _twin_span(src: Node3D) -> float:
 	var wide := turn.global_transform.basis.get_scale().x * float(SpecButterfly.MODELS[f.kind].span)
 	var side := view.studio.cam.global_transform.basis.x
 	return maxf(4.0, _proj(src.global_position + side * wide).distance_to(_proj(src.global_position)))
+
+## how many times the stone's camera blows things up now (pinch, double tap): 1 not zoomed
+func _zk() -> float:
+	var f := view.studio.cam.fov
+	return tan(deg_to_rad(view._fov0 * 0.5)) / tan(deg_to_rad(maxf(f, 1.0) * 0.5)) if f > 0.0 else 1.0
 
 ## the card butterfly's own wingspan in points at k 1 (the layer's world is in points, its camera orthographic)
 func _own_span(fb: SpecButterfly.Fly) -> float:
@@ -494,6 +501,9 @@ func _process(dt: float) -> void:
 				fb.visible = true
 				# the stone's own size: it stays so all the way (23.11: grown to a size of its own it looked small)
 				o.k0 = clampf(_twin_span(o.src) / _own_span(fb), 0.2, 3.0)
+				# its size out on the card: as with the stone not zoomed (10.12: pinched in, the stone's camera blows all
+				# up 2-3 times — a firefly copied at that size crossed the card huge), a firefly bigger again (FF_GROW)
+				o.kc = float(o.k0) / _zk() * (FF_GROW if fire else 1.0)
 				_size(fb, o.k0)
 				# it takes its twin's place at once, behind the skull as its twin was, and comes out from under it
 				_fade(fb, 0.0)
@@ -512,10 +522,9 @@ func _process(dt: float) -> void:
 				if bool(o.behind) and _cover(_cp(fb.pos), _own_span(fb) * float(o.k0) * 0.55).y < 0.05:
 					o.behind = false
 					_behind(fb, false)
-				_size(fb, float(o.k0))
+				# (out from under the stone it takes its card size: a firefly comes nearer, bigger — round the stone a speck)
+				_size(fb, lerpf(float(o.k0), float(o.kc), smoothstep(0.0, 1.4, float(o.t))))
 				if fire:
-					# (out from under the skull it comes nearer: bigger — the size of the skull's own it was a speck)
-					_size(fb, float(o.k0) * lerpf(1.0, FF_GROW, smoothstep(0.0, 1.4, float(o.t))))
 					# (held by a finger or by the concert: there it stays — _drive_fire pins it — and does not go home)
 					if o.get("pin", Vector2.INF) != Vector2.INF:
 						_steer(fb, _w(o.pin))
@@ -535,7 +544,7 @@ func _process(dt: float) -> void:
 					o.stage = 3   # (never got down: home)
 			2:
 				# sitting: warming its wings, as it landed (23.11: no turning round on the spot - it looked odd)
-				_size(fb, float(o.k0))
+				_size(fb, float(o.kc))
 				if fb.state == SpecButterfly.Fly.OFF or fb.state == SpecButterfly.Fly.FLY:
 					o.stage = 3
 					o.t = 0.0
@@ -573,7 +582,7 @@ func _process(dt: float) -> void:
 					fb.timer = 99.0
 				# shrinking back to its twin's size as it nears it
 				var dist := fb.pos.distance_to(home)
-				_size(fb, lerpf(kt, float(o.k0) * (FF_GROW if fire else 1.0), clampf(dist / (SPAN * 3.0), 0.0, 1.0)))
+				_size(fb, lerpf(kt, float(o.kc), clampf(dist / (SPAN * 3.0), 0.0, 1.0)))
 				if not bool(o.get("behind", false)):
 					# behind the skull from now on — as soon as it is clear of the skull's silhouette (taking off from a
 					# button it is, at once), never while over it (26.11, measured: at the skull's box's edge it was still
@@ -832,7 +841,8 @@ func _drive_fire() -> void:
 		o.b = b
 		var acr := clampf(cp.x / maxf(1.0, card.size.x), 0.0, 1.0)
 		fb.vel.y += swarm.j_push(o.ff, acr) * fb.size * get_process_delta_time()
-		(o.lamp as StandardMaterial3D).emission_energy_multiplier = 0.25 + b * 7.0
+		# (its tail lit, not blazing: at 7 it was a flat solid ball — the glow round it is the light layer's, ff_lamp)
+		(o.lamp as StandardMaterial3D).emission_energy_multiplier = 0.25 + b * 2.6
 		(o.halo as ShaderMaterial).set_shader_parameter("power", 0.05 + b * 2.2)
 		if fb.visible and not bool(o.get("behind", false)) and int(o.stage) >= 1 and int(o.stage) <= 3:
 			lights.append(Vector4(cp.x, cp.y, FF_REACH, 0.35 + b * 1.2))
