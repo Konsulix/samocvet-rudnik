@@ -62,7 +62,7 @@ var _finger := Vector2.INF     # (9.12) a finger held on the panel: the fireflie
 var _words0 := {}              # a word's own colour, to give back after the concert
 var _beat := -1
 var _crickets: AudioStreamPlayer
-const NIGHT := 0.6
+const NIGHT := 0.5
 const FF_COL := Color(0.72, 1.0, 0.3)
 const FF_REACH := 56.0         # a lit firefly's light on the card, in points
 const FF_GROW := 2.6           # how much bigger one is out on the card than it was round the skull
