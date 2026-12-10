@@ -59,7 +59,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 		await Awards.say_after_find(says_before)
 		finished.emit()
 	# (a new record says so by its ribbon - a tap on it tells the rule the first time - not by a line on every find)
-	_row_make = func() -> Control: return action_row(Kit.button("Sell · " + UI.coins(roundi(float(s.value) * Save.coin_mul())), "btn_gold", 16, 4.0), sell, Kit.button("Keep", "btn_green", 17, 4.0), keep)
+	_row_make = func() -> Control: return action_row(Kit.button("Sell" + UI.price(roundi(float(s.value) * Save.coin_mul())), "btn_gold", 16, 4.0), sell, Kit.button("Keep", "btn_green", 17, 4.0), keep)
 	# (the card weighed it by its model — Stones.settle on `shown`: the find takes the weight and price, the Sell button too)
 	view.built.connect(func(_p: Node3D) -> void:
 		if not shown.get("gm", false) or s.get("gm", false): return
@@ -92,7 +92,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 ## a card's Sell button told its new price (once the stone was weighed by its model)
 static func sell_text(row: Node, price: int) -> void:
 	for b in row.find_children("*", "Button", true, false):
-		if (b as Button).text.begins_with("Sell ·"): (b as Button).text = "Sell · " + UI.coins(price)
+		if (b as Button).text.begins_with("Sell" + UI.COIN): (b as Button).text = "Sell" + UI.price(price)
 
 ## what goes into the inventory for a kept find: `entry` (what Keep sets: where it was found, the traits and tier as the
 ## card shows them) and everything else the find carries as it is — its integrity above all (18.11: Keep built its

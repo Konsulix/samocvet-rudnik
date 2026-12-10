@@ -258,5 +258,10 @@ func plural(n: int, one: String, many: String) -> String:
 func coins(n: int) -> String:
 	return "%s %s" % [fmt(n), plural(n, "coin", "coins")]
 
+## (10.12) a price on a kit button: a coin drawn in place of the word — the em space here is where Kit.button puts it
+const COIN := "   "
+func price(n: int) -> String:
+	return COIN + fmt(n)
+
 func moves_text(n: int) -> String:
 	return "%d %s" % [n, plural(n, "move", "moves")]

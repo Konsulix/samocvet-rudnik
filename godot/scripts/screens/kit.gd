@@ -116,7 +116,27 @@ static func button(text: String, frame := "btn_dark", font_size := 18, pad := -1
 	b.pressed.connect(func():
 		Sfx.buzz(8)
 		Sfx.play("click"))
+	# (10.12) a price in its text (UI.price): the coin drawn in the gap left for it
+	b.draw.connect(func(): _coin_in(b))
 	return b
+
+static func _coin_in(b: Button) -> void:
+	var at := b.text.find(UI.COIN)
+	if at < 0: return
+	var f := b.get_theme_font("font")
+	var fs := b.get_theme_font_size("font_size")
+	var tw := f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var st := b.get_theme_stylebox("normal")
+	var ml := st.get_margin(SIDE_LEFT) if st else 0.0
+	var mr := st.get_margin(SIDE_RIGHT) if st else 0.0
+	var mt := st.get_margin(SIDE_TOP) if st else 0.0
+	var mb := st.get_margin(SIDE_BOTTOM) if st else 0.0
+	var x0 := ml + (b.size.x - ml - mr - tw) * 0.5
+	var pre := f.get_string_size(b.text.substr(0, at + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var em := f.get_string_size("\u2003", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var c := Vector2(x0 + pre + em * 0.5, mt + (b.size.y - mt - mb) * 0.5)
+	var r := fs * 0.5
+	b.draw_texture_rect(tex("icons/" + res_name("coin")), Rect2(c - Vector2(r, r) * 1.1, Vector2(r, r) * 2.2), false, Color(1, 1, 1, 0.4) if b.disabled else Color.WHITE)
 
 ## a square button with a kit icon in it (close, plus, minus, gear...)
 static func icon_button(name: String, size := 44.0, frame := "sq_dark") -> Button:

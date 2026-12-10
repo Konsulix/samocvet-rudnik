@@ -391,7 +391,7 @@ func _sell_bar(dup: Array) -> Control:
 	var m := MarginContainer.new()
 	for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, 12)
 	m.add_theme_constant_override("margin_bottom", 6)
-	var b := Kit.button("Sell %d duplicates · %s" % [dup.size(), UI.coins(sum)], "btn_gold", 15, 4.0)
+	var b := Kit.button("Sell %d duplicates%s" % [dup.size(), UI.price(sum)], "btn_gold", 15, 4.0)
 	b.custom_minimum_size = Vector2(0, 46)
 	b.pressed.connect(func(): _sell_dupes(dup, sum))
 	m.add_child(b)
@@ -399,7 +399,7 @@ func _sell_bar(dup: Array) -> Control:
 
 func _sell_dupes(dup: Array, sum: int) -> void:
 	Ov.panel("Sell duplicates?", "%d stones go, the best of every species stays, and the best with every gene the awards show. Legendary and cut stones are never sold here." % dup.size(), [
-		["Sell · " + UI.coins(sum), "gold", func():
+		["Sell" + UI.price(sum), "gold", func():
 			for st in dup:
 				Save.gone(st)
 				Save.d.coll.erase(st)
@@ -517,7 +517,7 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 	# (get_meta with a null default still errors when the key is missing: has_meta first)
 	var rib: RecordRibbon = v.get_meta("ribbon_last") if v.has_meta("ribbon_last") else (v.get_meta("ribbon_rec") if v.has_meta("ribbon_rec") else null)
 	var armed := [rib == null]
-	var sell_b := Kit.button("Sell · " + UI.coins(price), "btn_gold", 16, 4.0)
+	var sell_b := Kit.button("Sell" + UI.price(price), "btn_gold", 16, 4.0)
 	var sell := func():
 		if not armed[0]:
 			armed[0] = true
@@ -536,13 +536,13 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 		var plain := sell
 		sell = func():
 			Ov.panel("His gift", "\"You'd sell what I gave you? ...Well. It's yours to sell.\"", [
-				["Sell it · " + UI.coins(price), "gold", func():
+				["Sell it" + UI.price(price), "gold", func():
 					Ov.close()
 					plain.call()],
 				["Keep it", "glass", func(): _open_stone(s, group)]])
 	# (weighed by its model when first built — Stones.settle in the card: the button follows)
 	view.built.connect(func(_p: Node3D) -> void:
-		if is_instance_valid(sell_b) and sell_b.text.begins_with("Sell ·"): sell_b.text = "Sell · " + UI.coins(roundi(float(s.value) * Save.coin_mul())))
+		if is_instance_valid(sell_b) and sell_b.text.begins_with("Sell" + UI.COIN): sell_b.text = "Sell" + UI.price(roundi(float(s.value) * Save.coin_mul())))
 	if cut_done:
 		sell_b.custom_minimum_size = Vector2(0, 48)
 		sell_b.pressed.connect(sell)
@@ -879,7 +879,7 @@ func _show_jewel(j: Dictionary, fresh := false) -> void:
 		v.add_child(c)
 	var price := roundi(float(j.value) * Save.coin_mul())
 	var armed := [false]
-	var sell := Ov.btn("Sell · " + UI.coins(price), "gold", func(): pass)
+	var sell := Ov.btn("Sell" + UI.price(price), "gold", func(): pass)
 	sell.pressed.connect(func():
 		if not armed[0]:
 			armed[0] = true
