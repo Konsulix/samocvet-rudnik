@@ -430,6 +430,8 @@ func _input(e: InputEvent) -> void:
 		_press = mp
 		_begin()
 		d = Vector2.ZERO
+	# (10.12: a turn of the card is not a swipe through the pile under it — Museum waits on this mark)
+	Engine.set_meta("card_turn_ms", Time.get_ticks_msec())
 	_ang_to = clampf(_grab + d.x / (card.size.x * 0.85) * PI, -PI * 1.05, PI * 1.05)
 	_vel = mv.x
 	get_viewport().set_input_as_handled()

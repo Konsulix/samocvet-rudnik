@@ -476,7 +476,16 @@ func _open_n() -> void:
 	for i in Save.d.coll.size():
 		var c: Dictionary = Save.d.coll[i]
 		print("card ", i, ": ", c.sid, " integ ", c.get("integ", 100), " id ", c.get("id", 0))
-	if want < Save.d.coll.size(): _open_stone(Save.d.coll[want])
+	if want >= Save.d.coll.size(): return
+	# (`card_pile`: opened as from its tile, with the rest of its species' pile to swipe through)
+	if "card_pile" in OS.get_cmdline_user_args():
+		var me: Dictionary = Save.d.coll[want]
+		var pile: Array = Save.d.coll.filter(func(c: Dictionary) -> bool: return Stones.atlas_id(c) == Stones.atlas_id(me))
+		pile.sort_custom(func(a, b): return int(a.value) > int(b.value))
+		print("pile of ", pile.size(), ", this one at ", pile.find(me))
+		_open_stone(me, pile)
+		return
+	_open_stone(Save.d.coll[want])
 
 ## for screenshots: ui=open_record - a stone that is its species' atlas record (the "best of its kind" mark)
 func _open_record() -> void:
@@ -585,7 +594,9 @@ func _swipe_between(v: VBoxContainer, s: Dictionary, group: Array, from: int) ->
 		elif start[1]:
 			start[1] = false
 			var d: Vector2 = e.position - start[0]
-			if absf(d.x) > 48.0 and absf(d.x) > absf(d.y) * 1.5 and not v.has_meta("flip_swipe"):
+			# (10.12: not when the finger was turning a card over — the fluorescent's, kintsugi's: it took both at once)
+			var turned := Time.get_ticks_msec() - int(Engine.get_meta("card_turn_ms", -100000)) < 400
+			if absf(d.x) > 48.0 and absf(d.x) > absf(d.y) * 1.5 and not v.has_meta("flip_swipe") and not turned:
 				var step := -1 if d.x > 0.0 else 1
 				var j := clampi(i + step, 0, group.size() - 1)
 				if j != i:

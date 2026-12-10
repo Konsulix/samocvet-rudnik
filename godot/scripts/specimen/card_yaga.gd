@@ -124,6 +124,10 @@ var _spun := 0.0
 var _laugh_spin := true       # (this laugh ends in a turn round: the first, and about one in three after)
 var _laugh_end := LAUGH_T
 var _laughs := 0
+const ARM_T := 0.14           # (10.12) a press held this still this long is a look, not a swipe
+const ARM_MOVE := 12.0
+var _arm_t := -1.0
+var _arm_at := Vector2.ZERO
 var _take := -1               # (10.12) which recorded laugh this is: its loudness, frame by frame, works the jaw
 static var _env: Array = []   # the takes' loudness, 30 a second (assets/audio/amb/yaga/laugh_env.json)
 var rng := RandomNumberGenerator.new()
@@ -336,12 +340,35 @@ func _input(ev: InputEvent) -> void:
 	elif ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		down = (ev as InputEventMouseButton).pressed
 		pos = (ev as InputEventMouseButton).position
+	elif ev is InputEventScreenDrag or ev is InputEventMouseMotion:
+		# (10.12: a swipe across the panel — to the next stone of the pile — is not a look: a finger that moves off
+		# before the gaze has begun lets it be)
+		if _arm_t >= 0.0:
+			var mp: Vector2 = (ev as InputEventScreenDrag).position if ev is InputEventScreenDrag else (ev as InputEventMouseMotion).position
+			if mp.distance_to(_arm_at) > ARM_MOVE: _arm_t = -1.0
+		return
 	else: return
 	if not down:
+		# a tap let go before the gaze began: it looks now (and the finger is already up)
+		if _arm_t >= 0.0 and pos.distance_to(_arm_at) <= ARM_MOVE:
+			_arm_t = -1.0
+			_gaze(info.get_global_transform().affine_inverse() * _arm_at)
+		_arm_t = -1.0
 		_release()
 		return
 	if not info.get_global_rect().has_point(pos) or _on_button(pos): return
-	_gaze(info.get_global_transform().affine_inverse() * pos)
+	# (10.12) not at once: a moment's wait, to tell a press from a swipe through the pile
+	if _arm_t < 0.0:
+		_arm_t = 0.0
+		_arm_at = pos
+
+## the press held still a moment: now it looks
+func _arm_tick(dt: float) -> void:
+	if _arm_t < 0.0: return
+	_arm_t += dt
+	if _arm_t >= ARM_T:
+		_arm_t = -1.0
+		_gaze(info.get_global_transform().affine_inverse() * _arm_at)
 
 ## the gaze falls on `ip` and narrows onto it; the word there (or the nearest) is set alight
 func _gaze(ip: Vector2) -> void:
@@ -843,6 +870,7 @@ func _frame(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card) or not is_instance_valid(host):
 		queue_free()
 		return
+	_arm_tick(dt)
 	dt = minf(dt, 0.05)
 	_t += dt
 	position = Vector2.ZERO
