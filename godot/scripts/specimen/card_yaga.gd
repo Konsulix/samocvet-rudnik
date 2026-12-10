@@ -124,6 +124,8 @@ var _spun := 0.0
 var _laugh_spin := true       # (this laugh ends in a turn round: the first, and about one in three after)
 var _laugh_end := LAUGH_T
 var _laughs := 0
+var _take := -1               # (10.12) which recorded laugh this is: its loudness, frame by frame, works the jaw
+static var _env: Array = []   # the takes' loudness, 30 a second (assets/audio/amb/yaga/laugh_env.json)
 var rng := RandomNumberGenerator.new()
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
@@ -355,12 +357,17 @@ func _gaze(ip: Vector2) -> void:
 		_spun = 0.0
 		# (9.12: a turn every time would wear thin, and keep the gaze waiting: a laugh always, a turn now and then)
 		_laugh_spin = _laughs == 0 or rng.randf() < 0.34
-		_laugh_end = LAUGH_T if _laugh_spin else 0.8
+		# (10.12: a crone's laugh, one of a few recorded takes, not the last one again; it lasts as the take does)
+		var envs := _laugh_env()
+		var tk := rng.randi_range(0, maxi(envs.size() - 1, 0))
+		if envs.size() > 1 and tk == _take: tk = (tk + 1) % envs.size()
+		_take = tk
+		_laugh_end = float((envs[tk] as Array).size()) / 30.0 if not envs.is_empty() else (LAUGH_T if _laugh_spin else 0.8)
 		_laughs += 1
 		_pending = true
 		_pending_at = ip
 		_pending_up = false
-		Sfx.play("yaga_laugh")
+		Sfx.play("yaga_laugh", _take)
 		Sfx.buzz(40)
 		return
 	_clack_t = 0.0
@@ -1435,14 +1442,17 @@ func _drive_laugh(dt: float) -> void:
 	# (9.12, «nothing changed, even in your frames»: a jaw ajar a little and a shiver read as nothing) a real laugh
 	# now: its head thrown back, its mouth wide open and shut in a «ha-ha-ha», its eyes blazing at every «ha» — then
 	# a turn round, and its gaze
-	var lau := smoothstep(0.0, 0.1, u) * (1.0 - (smoothstep(0.75, 0.95, u) if _laugh_spin else smoothstep(0.55, 0.75, u)))
-	var ha := 0.5 + 0.5 * sin(u * TAU * 6.0 - PI * 0.5)
-	_set_jaw(0.55 * ha * lau)
+	var e := _laugh_end
+	# (10.12) the jaw goes with the recorded laugh: open on every «ha» as loud as it is; the turn round in its tail
+	var spin_at := e - 0.55
+	var lau := smoothstep(0.0, 0.1, u) * ((1.0 - smoothstep(spin_at - 0.2, spin_at, u)) if _laugh_spin else (1.0 - smoothstep(e - 0.2, e, u)))
+	var ha := _env_at(u)
+	_set_jaw(0.6 * ha * lau)
 	if is_instance_valid(view.live):
-		view.live.rotation.z = 0.14 * sin(u * TAU * 6.0) * lau
+		view.live.rotation.z = 0.12 * ha * sin(u * 23.0) * lau
 		# thrown back as it laughs (its face up), down again for the turn
-		view.tilt = -0.55 * lau + 0.1 * ha * lau
-		var turn := TAU * smoothstep(0.7, 1.2, u) if _laugh_spin else 0.0
+		view.tilt = -0.55 * lau + 0.12 * ha * lau
+		var turn := TAU * smoothstep(spin_at, e, u) if _laugh_spin else 0.0
 		view.live.rotation.y += turn - _spun
 		_spun = turn
 	_flare = maxf(_flare, 0.35 + 0.9 * ha * lau if lau > 0.01 else 0.0)
@@ -1457,6 +1467,24 @@ func _drive_laugh(dt: float) -> void:
 		_pending = false
 		_gaze_now(_pending_at)
 		if _pending_up: _press = false
+
+static func _laugh_env() -> Array:
+	if _env.is_empty():
+		var f := FileAccess.open("res://assets/audio/amb/yaga/laugh_env.json", FileAccess.READ)
+		if f:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary: _env = (d as Dictionary).get("takes", [])
+	return _env
+
+## the take's loudness at `u` s (0..1)
+func _env_at(u: float) -> float:
+	var envs := _laugh_env()
+	if _take < 0 or _take >= envs.size(): return 0.5 + 0.5 * sin(u * TAU * 6.0 - PI * 0.5)
+	var a: Array = envs[_take]
+	var x := u * 30.0
+	var i := clampi(int(x), 0, a.size() - 1)
+	var j := mini(i + 1, a.size() - 1)
+	return lerpf(float(a[i]), float(a[j]), x - float(i))
 
 ## the lowest the skull reaches on the card now (as it turns): the bone's box, its lower corners drawn in a little
 func _skull_low() -> float:

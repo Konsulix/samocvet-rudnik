@@ -145,7 +145,7 @@ const SAMPLES := {
 	# (and it laughs before it looks: Koschei's barrow laugh, higher)
 	# (9.12) the fireflies' card (CardFlies): a soft high chime on each beat of their concert
 	ff_chime = {f = ["bowl_ping", "magical_5"], all = true, db = -22.0, pitch = 2.3},
-	yaga_laugh = {f = ["amb/yaga/laugh_0", "amb/yaga/laugh_1"], db = -6.0, pitch = 1.0},
+	yaga_laugh = {f = ["amb/yaga/laugh_0", "amb/yaga/laugh_1", "amb/yaga/laugh_2", "amb/yaga/laugh_3", "amb/yaga/laugh_4"], db = -6.0, pick = true, exact = true},
 	yaga_clack = {f = ["impactMining_002"], db = -16.0, pitch = 1.8},
 	yaga_sizzle = {f = ["amb/fire/sparks"], db = -13.0},
 	yaga_mend = {f = ["amber_rewind"], db = -17.0, pitch = 1.35},
@@ -268,12 +268,14 @@ func play(sfx_name: String, arg := 0) -> void:
 	if SAMPLES.has(sfx_name):
 		var d: Dictionary = SAMPLES[sfx_name]
 		var takes: Array = d.f
-		var pick: Array = takes if d.get("all", false) else [takes[randi() % takes.size()]]
+		# («pick»: the caller names the take — a jaw is kept in step with it; «exact»: no shake of pitch, nor of its pace)
+		var pick: Array = takes if d.get("all", false) else [takes[(arg if d.get("pick", false) else randi()) % takes.size()]]
 		for f in pick:
 			var p := _player()
 			p.stream = _sample(f)
 			p.volume_db = d.get("db", 0.0)
 			p.pitch_scale = float(d.get("pitch", 1.0)) * (1.0 + float(d.get("step", 0.0)) * mini(arg, 10)) * randf_range(0.96, 1.04)
+			if d.get("exact", false): p.pitch_scale = float(d.get("pitch", 1.0))
 			p.play()
 		if not d.get("synth", false):
 			return
