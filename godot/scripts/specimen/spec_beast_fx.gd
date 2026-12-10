@@ -1485,6 +1485,10 @@ static func _light_head(root: Node3D, sk: Dictionary, bones: Array, surf: SpecSu
 	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.62, 0.2), 1.12, 0.6)
 	if gh == null: return null
 	gh.snap = true
+	# (10.12: the card was dark all the time — the dark studio every ghost asks for; the amber wants its lamps)
+	# dark only while the head of light is up, as much as it is
+	root.remove_meta("dark")
+	root.set_meta("dark_ghost", gh)
 	th.parts.append([gh.mi, gh.mi.transform])
 	th.parts.append([gh.light, gh.light.transform])
 	# its eyes (the triceratops has no eye mark: its socket is under the brow horn's root — read off
