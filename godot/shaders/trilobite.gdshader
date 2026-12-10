@@ -50,6 +50,14 @@ float aa3(vec3 u, float f) {
 	return 1.0 - smoothstep(0.2, 0.6, length(fwidth(u)) * f);
 }
 
+// (10.12, the iPhone: Metal compiles with fast math and drops isnan() — the guards below never fired there. An
+// interpolated normal crosses zero inside thin tubes (eye stalks, spines, legs) and normalize(0) is NaN: the colour
+// read the scan by it and drew dark streaks, blue and yellow. Never normalize a zero: no NaN is made at all)
+vec3 sn(vec3 v) {
+	float d = dot(v, v);
+	return d > 1e-12 ? v * inversesqrt(d) : vec3(0.0, 1.0, 0.0);
+}
+
 vec4 tri(sampler2D t, vec3 q, vec3 w) {
 	return texture(t, q.yz) * w.x + texture(t, q.xz) * w.y + texture(t, q.xy) * w.z;
 }
@@ -111,14 +119,16 @@ void fragment() {
 		c = mix(rim, lc, lens);
 		// no lids to blink: now and then a ripple of light runs across the lenses instead, front to back
 		float ph = fract(TIME * 0.17 + seed * 0.13);
-		float band = exp(-pow((UV.x - mix(0.22, 0.78, ph * 1.7)) / 0.045, 2.0)) * step(ph, 0.6);
+		// (10.12: pow() of a negative number is NaN on the iPhone (Metal), whatever the power — half the eye drew black)
+		float bx = (UV.x - mix(0.22, 0.78, ph * 1.7)) / 0.045;
+		float band = exp(-bx * bx) * step(ph, 0.6);
 		c = mix(c, vec3(0.95, 0.85, 0.62), band * lens * 0.7);
 		if (lens_on < 0.5) c = mix(base_col * 0.35, vec3(0.03), 0.6);   // a smooth eye: dark and glossy
 		ro = mix(rough_k, 0.06, max(lens, 1.0 - lens_on));
 		me = mix(metal_k, 0.0, lens);
 		NORMAL = bump(n, VERTEX, h, 1.0);
 	} else if (part == 2) {
-		vec3 tw = pow(abs(normalize(v_no)), vec3(4.0));
+		vec3 tw = pow(abs(sn(v_no)), vec3(4.0));
 		tw /= tw.x + tw.y + tw.z;
 		vec3 sc = tri(rock_tex, p * 1.7, tw).rgb;
 		c = rock_col * (0.55 + 0.7 * sc) * (0.8 + 0.3 * fbm(p * 30.0));
@@ -138,7 +148,7 @@ void fragment() {
 		vec3 fine = vor2(b * 260.0 + seed * 3.0);
 		float grain = (1.0 - smoothstep(0.1, 0.4, fine.x)) * 0.35 * aa(b, 260.0);
 		float wear = fbm(vec3(b * 18.0, seed));
-		vec3 tw0 = pow(abs(normalize(v_no)), vec3(4.0));
+		vec3 tw0 = pow(abs(sn(v_no)), vec3(4.0));
 		tw0 /= tw0.x + tw0.y + tw0.z;
 		vec3 sc = tri(scan_tex, p * 2.4 + seed, tw0).rgb;
 		float sl = dot(sc, vec3(0.3, 0.5, 0.2));
@@ -179,7 +189,7 @@ void fragment() {
 		c = mix(c, fill * mix(1.0, 1.25, step(0.3, COLOR.a)), gone);
 		ro = mix(ro, 0.9, gone);
 		me = mix(me, 0.0, gone);
-		vec3 tw = pow(abs(normalize(v_no)), vec3(4.0));
+		vec3 tw = pow(abs(sn(v_no)), vec3(4.0));
 		tw /= tw.x + tw.y + tw.z;
 		vec3 rc = rock_col * (0.6 + 0.8 * tri(rock_tex, p * 2.0, tw).rgb);
 		c = mix(c, rc, dirt);
@@ -188,7 +198,7 @@ void fragment() {
 		// opal: the shell gone to precious opal, its fire over a dark body, glossy (the furrows keep their rock)
 		if (opal_k > 0.0) {
 			float glow;
-			vec3 fire = opal_play(p * 3.0, normalize(v_cam - p), normalize(v_no), opal_h, 0.45, seed, 0.0, 2.5, 0.7, 1.0, glow);
+			vec3 fire = opal_play(p * 3.0, sn(v_cam - p), sn(v_no), opal_h, 0.45, seed, 0.0, 2.5, 0.7, 1.0, glow);
 			c = mix(c, c * 0.6 + fire * 0.7, opal_k * (1.0 - dirt));
 			ro = mix(ro, 0.12, opal_k * (1.0 - dirt));
 		}
