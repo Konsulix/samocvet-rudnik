@@ -3,10 +3,10 @@ extends RefCounted
 ## Rolling a mineral find: species from the mine's pool, kind, quality, rare traits, weight and price.
 ## Same formulas and seeds as the prototype.
 
-const LEGEND_P := 0.002  # how often a find is legendary, × (1 + luck): a jackpot, kept, but rare (was 0.02, playtest 31.10)
+const LEGEND_P := 0.004  # how often a find is legendary, × (1 + luck): a jackpot, kept, but rare (was 0.02, playtest 31.10; 0.002 until 10.12)
 ## (23.11) …but never more than this many levels won without one: a level's find then is legendary for certain
 ## (BoardModel; Save.d.leg_lv counts the wins since the last legendary find came to hand — Save.note_find)
-const LEGEND_EVERY := 150
+const LEGEND_EVERY := 100   # (150 until 10.12)
 ## …and the very first one sooner: by the 25th win, near the end of Old Adit before the Serpent — a player should know
 ## such stones are there before the first mine is behind him (at 150 most would leave Old Adit without seeing one)
 const LEGEND_FIRST := 25
