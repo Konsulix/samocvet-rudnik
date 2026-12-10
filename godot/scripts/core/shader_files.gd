@@ -41,6 +41,7 @@ static func sources() -> Dictionary:
 	out.plants = SpecPlants.SHADER
 	out.plants_bed = SpecPlants.BED_SHADER
 	out.bolt = SpecBolt.SHADER
+	out.bolt_depth = SpecBolt.DEPTH_SHADER
 	return out
 
 ## write them all (the old files of names no longer asked for are removed)

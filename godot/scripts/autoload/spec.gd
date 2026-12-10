@@ -105,7 +105,7 @@ func _warm() -> void:
 	wm.shader = SpecWood.SHADER
 	mats.append(wm)
 	var src := ShaderFiles.sources()
-	for nm in ["legend_over", "foliage", "plants", "plants_bed", "bolt"]:
+	for nm in ["legend_over", "foliage", "plants", "plants_bed", "bolt", "bolt_depth"]:
 		var gm := ShaderMaterial.new()
 		gm.shader = ShaderFiles.get_shader(nm, src[nm])
 		mats.append(gm)

@@ -764,6 +764,10 @@ static func _thunder(root: Node3D, sk: Dictionary, r: Rng32, bones: Array = [], 
 	arc.pz = z
 	root.add_child(arc)
 	arc.setup(bb, int(r.next() * 100000), Color(0.55, 0.65, 3.4))
+	# (10.12) the spark is outside the bone: the skull hides it when turned away (in a crystal it shows through)
+	var dsh := ShaderFiles.get_shader("bolt_depth", SpecBolt.DEPTH_SHADER)
+	arc._mat.shader = dsh
+	arc._arc_mat.shader = dsh
 	# the tips: a glow that builds before each leap
 	for p: Vector3 in [a, z]:
 		var g := _glow_mat(Color(0.6, 0.75, 1.0), 0.0, r.next() * 9.0)

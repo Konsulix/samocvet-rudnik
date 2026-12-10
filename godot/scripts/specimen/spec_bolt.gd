@@ -8,6 +8,10 @@ extends MeshInstance3D
 ## new path; each flash lights the crystal from inside.
 
 const STRANDS := preload("res://assets/fx/lightning_strands.png")
+## the same, but hidden by what stands in front (10.12): a spark between a skull's horns is outside the bone, and
+## seen through it when the skull is turned away it read as drawn on top; lightning inside a crystal keeps SHADER
+static var DEPTH_SHADER: String:
+	get: return SHADER.replace("depth_test_disabled, ", "")
 
 const SHADER := """
 shader_type spatial;
