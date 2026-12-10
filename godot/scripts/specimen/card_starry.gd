@@ -38,6 +38,33 @@ const MAX_FALLEN := 14
 var _tapped := false
 var _turn := 0
 var rng := RandomNumberGenerator.new()
+## (10.12) the storm under the stars: the bolt that leaps to the rim (CardBolt, its card meta "storm_hit") lights the
+## panel's whole night, the stars outshone a blink; out of where it struck a shooting star tears loose along the rim
+var _storm_seen := 0
+var _storm_t := -1.0
+var _storm_at := Vector2.ZERO
+var _storm_d2 := 0.2
+var _storm_shot := false
+
+## the strike's light on the sky: the first flash, the second strike, the restrikes down the first channel
+func _storm_flash() -> float:
+	if _storm_t < 0.0: return 0.0
+	var f := exp(-_storm_t * 5.0)
+	for q: Array in [[_storm_d2, 0.8], [0.27, 0.55], [0.44, 0.4]]:
+		var u := _storm_t - float(q[0])
+		if u >= 0.0: f = maxf(f, float(q[1]) * exp(-u * 6.0))
+	return f
+
+## the rim's place nearest a point of the card
+func _rim_s(p: Vector2) -> float:
+	var best := 0.0
+	var bd := INF
+	for i in 160:
+		var d := _rim_pt(i / 160.0).distance_squared_to(p)
+		if d < bd:
+			bd = d
+			best = i / 160.0
+	return best
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, s: Dictionary) -> void:
 	if fx != "starry" or card_.has_meta("starry_card"): return
@@ -243,6 +270,25 @@ func _process(dt: float) -> void:
 	if test_tap > 0.0 and _t >= test_tap and not _tapped:
 		_tapped = true
 		for q: Vector2 in [Vector2(0.14, 0.42), Vector2(0.42, 0.14), Vector2(0.62, 0.44), Vector2(0.9, 0.2)]: touch(q * info.size)
+	if card.has_meta("storm_hit"):
+		var sh: Array = card.get_meta("storm_hit")
+		if int(sh[0]) != _storm_seen:
+			_storm_seen = int(sh[0])
+			_storm_t = 0.0
+			_storm_shot = false
+			_storm_d2 = float(sh[2])
+			_storm_at = card.get_global_transform().affine_inverse() * (sh[1] as Vector2)
+	if _storm_t >= 0.0:
+		_storm_t += dt
+		# the strike knocks a star loose: it runs off along the rim from where the bolt hit
+		if not _storm_shot and _storm_t > 0.32:
+			_storm_shot = true
+			_shoot = 0.0
+			_shoot_from = _rim_s(_storm_at)
+			_shoot_dir = 1.0 if _storm_at.y < card.size.y * 0.5 else -1.0
+			_fall = {}
+			_next = maxf(_next, 2.0)
+		if _storm_t > 3.0: _storm_t = -1.0
 	for q: Array in _own: q[1] = float(q[1]) + dt
 	_own = _own.filter(func(q: Array) -> bool: return float(q[1]) < KEEP)
 	for q: Array in _fallen: q[1] = float(q[1]) + dt
@@ -286,5 +332,7 @@ func _process(dt: float) -> void:
 	m.set_shader_parameter("rim_bot", ig.position.y)
 	m.set_shader_parameter("t", _t)
 	m.set_shader_parameter("k", _k)
+	m.set_shader_parameter("flash", _storm_flash())
+	m.set_shader_parameter("flash_at", _storm_at)
 	_fig.queue_redraw()
 	_rim.queue_redraw()

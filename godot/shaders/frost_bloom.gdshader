@@ -11,7 +11,9 @@ uniform float y0 = 0.0;        // the stone's foot and height, for frost creepin
 uniform float hgt = 1.0;
 uniform float phase = 0.0;
 uniform float period = 16.0;
-uniform mat4 to_root = mat4(1.0);   // the crystal's space -> the find's: the frost stays on the stone as it turns
+uniform mat4 to_root = mat4(1.0);
+// (10.12) the polar night (a pair of legends): the ice lit by the aurora round it, green low, violet high, breathing
+uniform float aurora = 0.0;   // the crystal's space -> the find's: the frost stays on the stone as it turns
 
 varying vec3 v_p;
 varying vec3 v_n;
@@ -110,6 +112,13 @@ void fragment() {
 	ROUGHNESS = mix(0.4, 0.08, wet);
 	SPECULAR = 0.7;
 	EMISSION = vec3(0.45, 0.65, 0.95) * fern * 0.1 + vec3(0.9, 0.97, 1.0) * gl * 2.0;
+	if (aurora > 0.0) {
+		float up = clamp((q.y / max(0.001, k) - y0) / max(0.001, hgt), 0.0, 1.0);
+		vec3 tint = mix(vec3(0.2, 1.0, 0.5), vec3(0.7, 0.35, 1.0), clamp(up + 0.3 * sin(TIME * 0.4 + q.x * 2.0), 0.0, 1.0));
+		float breath = 0.6 + 0.4 * sin(TIME * 0.7 + q.x * 3.0);
+		ALBEDO = mix(ALBEDO, tint * 0.8, 0.65 * aurora);
+		EMISSION += tint * (fern * 0.9 + rime * 0.4 + gl * 1.5) * breath * aurora;
+	}
 	// the ferns stand white, the crystal shows between them; where it has thawed, a wet sheen for a moment
 	ALPHA = clamp(fern * 0.78 + rime * 0.25 + wet * 0.12 + gl, 0.0, 1.0);
 }

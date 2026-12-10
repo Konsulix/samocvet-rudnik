@@ -113,6 +113,7 @@ func _process(dt: float) -> void:
 		_hist[0] = Spec.beat
 	_flow += Spec.beat * dt * 1.5
 	var src := _proj(light.global_position)
+	card.set_meta("heart_at", src)   # (the mended heart's seams beat from here: CardKintsugi)
 	var ig: Rect2 = card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	const WIDE := 20.0 / 3.6
 	var lc := light.light_color

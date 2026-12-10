@@ -204,6 +204,23 @@ func _process(dt: float) -> void:
 	for n: Control in [_hole, _pieces, _cracks, _gold, _in_pieces, _in_gold]:
 		n.global_position = at
 		n.size = _block.size
+	# (10.12) a pair of legends (SpecLegend.PAIRS): the seams of fire, or the heart's beat running along the gold
+	var km := SpecLegend.kin_mode({pair = String(find.get_meta("pair", ""))}) if is_instance_valid(find) else 0.0
+	if km > 0.0:
+		var hc := Color(1.0, 0.25, 0.3)
+		if km < 1.5 and is_instance_valid(find) and find.has_meta("heart_light"):
+			var hl := find.get_meta("heart_light") as OmniLight3D
+			if is_instance_valid(hl): hc = hl.light_color.srgb_to_linear()
+		var hat: Vector2 = card.get_meta("heart_at", Vector2(card.size.x * 0.5, _block.position.y - 120.0))
+		for n: Control in [_gold, _in_gold, _bgold]:
+			if not is_instance_valid(n): continue
+			var gm := n.material as ShaderMaterial
+			gm.set_shader_parameter("kin_mode", km)
+			gm.set_shader_parameter("heart_at", hat - _block.position)
+			gm.set_shader_parameter("heart_col", Vector3(hc.r, hc.g, hc.b))
+			gm.set_shader_parameter("heart_t", Spec.heart_t)
+			gm.set_shader_parameter("heart_gap", Spec.heart_gap)
+			gm.set_shader_parameter("heart_per", Spec.heart_per)
 	# mended: the overlay keeps off the panel (the panel's own layer draws there, under its words)
 	var cut := Vector4(_cut.position.x, _cut.position.y, _cut.size.x, _cut.size.y) if not _flying() else Vector4.ZERO
 	(_pieces.material as ShaderMaterial).set_shader_parameter("cut", cut)

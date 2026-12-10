@@ -63,7 +63,12 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 	var root: Node3D = b.root
 	var r := Rng32.new(int(sk.skin_seed) + 911)
 	var cr: Geo = bones[0]
-	match String(sk.fx):
+	# (10.12: and a pair's second, SpecLegend.PAIRS — the storm under the stars: thunder, and the stars in the horns)
+	for lfx: String in [String(sk.fx), String(sk.get("fx2", ""))]:
+		_dress_one(lfx, b, root, sk, r, cr, bones, nrs, bone_m, surf)
+
+static func _dress_one(lfx: String, _b: RefCounted, root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Array, _nrs: Array, bone_m: Material, surf: SpecSurf) -> void:
+	match lfx:
 		"foxfire": _foxfire(root, sk, r, cr, surf, bones)
 		"wolfmoon": _wolfmoon(root, sk, r, cr, surf, bones)
 		"breath": _breath(root, sk, r, cr, bones, surf)

@@ -16,6 +16,8 @@ uniform float thaw = 0.0;
 uniform float depth = 150.0; // how deep the strip runs in from the rim, points
 uniform float opacity = 0.72; // how strong the frost is over the card
 uniform float zone = 0.0;    // 0: the stone's frame, 1: the info panel
+// (10.12) the polar night (a pair of legends): the frost lit by the aurora — green low, violet high, breathing with it
+uniform float aurora = 0.0;
 // not alike, side to side (22.11: "grow it asymmetrically"): each side (bottom, top, left, right) starts at its own
 // moment of the growth (sd), grows at its own pace (ss), and spreads along the rim from its own point (sa, 0..1 along)
 uniform vec4 sd = vec4(0.0);
@@ -94,5 +96,14 @@ void fragment() {
 	gl += step(0.86, h2) * w2 * star * 1.4;
 	gl *= fm * sweep;
 	vec3 gcol = vec3(1.0, 0.98, 0.92) * gl + vec3(0.55, 0.75, 1.0) * gl * gl * 0.3;
+	if (aurora > 0.0) {
+		float up = clamp(1.0 - zp.y / max(1.0, card.y), 0.0, 1.0);
+		float sway = 0.5 + 0.5 * sin(zp.x / 70.0 + zp.y / 110.0 - TIME * 0.35);
+		vec3 tint = mix(vec3(0.25, 1.0, 0.55), vec3(0.75, 0.4, 1.0), clamp(up * 0.8 + sway * 0.45 - 0.15, 0.0, 1.0));
+		float breath = 0.65 + 0.35 * sin(TIME * 0.7 + zp.x / 160.0);
+		float lum = max(col.r, max(col.g, col.b));
+		col = mix(col, tint * lum * 1.25, clamp(fr * 1.6, 0.0, 1.0) * 0.85 * breath * aurora);
+		gcol *= mix(vec3(1.0), tint * 1.3, 0.6 * aurora);
+	}
 	COLOR = vec4(min(col + gcol, vec3(1.4)), clamp(fr * opacity + gl * 0.9, 0.0, 1.0));
 }

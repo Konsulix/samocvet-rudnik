@@ -333,6 +333,22 @@ static func of(o: Dictionary) -> Dictionary:
 	if fx == "bloom":
 		if not (habit in SPROUT_HABITS and form in SPROUT_FORMS and form != "skull"): fx = fpool[0]
 		elif not "sprout" in acc: acc.append("sprout")
+	# (10.12) a pair of legends: two that tell one story together (SpecLegend.PAIRS — a storm under the stars, a heart
+	# mended with gold, seams of fire, the polar night, the deer's spring), one effect to the player with a name of its
+	# own. Rarely, where the body carries both halves, on its own stream (no find that already exists changes); or
+	# pinned from outside (the admin, tests) by the pair's name
+	var fx2 := ""
+	var pair := ""
+	var can := SpecLegend.pairs_for(fpool)
+	var want_p := String(o.get("fx", ""))
+	if SpecLegend.PAIRS.has(want_p) and can.has(want_p): pair = want_p
+	elif o.get("legend", false) and not o.has("fx") and can.size():
+		var pr := Rng32.new((seed_v * 2654435761 + 1213) % 4294967296)
+		if pr.next() < SpecLegend.PAIR_P: pair = String(can.keys()[int(pr.next() * can.size())])
+	if pair != "":
+		fx = String((can[pair] as Array)[0])
+		fx2 = String((can[pair] as Array)[1])
+		if fx in in_glass and glassy: lustre = "glass"
 	# mushrooms on the host rock: decided on their own random stream, so adding this gene changed
 	# no other gene of any stone that already existed
 	var shroom: int = o.get("shroom", SpecFungi.roll(seed_v))
@@ -360,10 +376,10 @@ static func of(o: Dictionary) -> Dictionary:
 	if o.get("form", "") != "skull" and not bare and not (habit == "fossil" and not on_rock) and not sea_floor:
 		# (a cloud of butterflies: a dozen, of any mine's kinds where its own mine has none)
 		var fo := o
-		if fx == "flutter":
+		if fx == "flutter" or fx2 == "flutter":
 			fo = o.duplicate()
 			fo.flies = 12
-		fly_kinds = SpecButterfly.for_find(seed_v, sid, fo, fx == "flutter")
+		fly_kinds = SpecButterfly.for_find(seed_v, sid, fo, fx == "flutter" or fx2 == "flutter")
 		for k: String in fly_kinds:
 			if not "fly_" + k in acc: acc.append("fly_" + k)
 	var size_k := int(Stones.pick_w([[0, 2.0], [1, 4.0], [2, 2.5], [3, 0.6]], rng))
@@ -374,6 +390,7 @@ static func of(o: Dictionary) -> Dictionary:
 		for k in SpecSkull.KEYS:
 			if o.has(k): sk_o[k] = o[k]
 		sk_o.fx = fx
+		sk_o.fx2 = fx2
 		var skg := SpecSkull.genes(seed_v, sk_o)
 		# (27.11) a coat known only with the legend (kintsugi): nothing of the shared layer on it either
 		if String(skg.skin) in ["gold", "silver", "copper", "kintsugi", "glass", "lapis", "feathers"]:
@@ -387,6 +404,7 @@ static func of(o: Dictionary) -> Dictionary:
 	for k in SpecSkull.KEYS:
 		if o.has(k): skull_o[k] = o[k]
 	skull_o.fx = fx
+	skull_o.fx2 = fx2
 	# the species' own crystals by turns (SpecLooks habits: calcite's rhombs, nailheads and dogteeth), on their own
 	# stream so no other gene moves
 	if odd_habit == "" and look.has("habits"):
@@ -457,6 +475,8 @@ static func of(o: Dictionary) -> Dictionary:
 		cu = cu,
 		lustre = lustre,
 		fx = fx,
+		fx2 = fx2,
+		pair = pair,
 		fx_v = rng.next(),
 		accents = o.get("accents", acc),
 		# where moss, lichen and little plants settle: over the rock, or only in its pits and pockets
@@ -505,7 +525,7 @@ static func describe(g: Dictionary) -> Array:
 	var fname: String = SpecCopper.NAMES.get("bookends" if cug.get("pair", false) else String(cug.get("kind", "")), FORM_N.get(g.form, g.form))
 	var out := [["Form", fname], ["Lustre", lus.get(g.lustre, "")], ["Rock", ROCK_N.get(g.rock, g.rock) + (", crumbly" if float(g.loose) > 0.0 else "")], ["Size", SIZE_N[int(g.size)]]]
 	if g.fx != "":
-		out.push_front(["Legendary effect", SpecLegend.FX_N.get(g.fx, g.fx)])
+		out.push_front(["Legendary effect", SpecLegend.name_of(g)])
 	if g.accents.size():
 		var names := []
 		for a in g.accents: names.append(ACC_N.get(a, a))

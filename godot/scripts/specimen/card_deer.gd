@@ -421,6 +421,14 @@ func _process(dt: float) -> void:
 			n.rotation.z = sin(_t * 1.1 + float(f.seed) * 20.0) * 0.07
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if any else SubViewport.UPDATE_DISABLED
 	_rect.visible = any
+	# (10.12, the deer's spring — a pair of legends) the open flowers on the frame, for the cloud's butterflies to
+	# land on (CardFlies): in the card's space, [point, radius]
+	var open_f := []
+	var to_card := card.get_global_transform().affine_inverse() * get_global_transform()
+	for f: Dictionary in _flowers:
+		if bool(f.bud) or bool(f.shed) or bool(f.get("gone", false)) or float(f.get("k", 0.0)) < 0.85: continue
+		open_f.append([to_card * (f.at as Vector2), float(f.r)])
+	card.set_meta("deer_flowers", open_f)
 	queue_redraw()
 	_top.queue_redraw()
 

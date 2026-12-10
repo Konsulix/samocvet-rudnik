@@ -745,7 +745,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		if look.has("opaque"):
 			var oq: Dictionary = look.opaque
 			return {col = Color(1, 1, 1), rough = float(oq.get("rough", 0.35)), coat = float(oq.get("coat", 0.4)), coat_r = 0.15, flat = true, st = stria, st_mode = st_mode,
-				dirt = dt, prio = 2, env = 1.3, grain = float(oq.get("grain", 0.1)), lava = 1.0 if gene.fx == "lava" else 0.0,
+				dirt = dt, prio = 2, env = 1.3, grain = float(oq.get("grain", 0.1)), lava = 1.0 if SpecLegend.has(gene, "lava") else 0.0,
 				bd = float(oq.get("bd", 0.0)), ir = maxf(float(oq.get("ir", 0.0)), irk2 * 0.3 if irk2 >= 1.0 else 0.0), emis = col * float(oq.get("glow", 0.0))}
 		# (SpecLooks ir: how much rainbow film and sheen the species takes — none on realgar's red or aragonite's milk)
 		var irm := float(look.get("ir", 1.0))
@@ -754,7 +754,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		if "aurora" in tr: irm = maxf(irm, 0.85)
 		var d := {col = Color(1, 1, 1), flat = true, glass = true, ir = irk2 * 0.5 * irm, rf = 0.3, st = stria, st_mode = st_mode, dirt = dt, prio = 2,
 			holo = float(gene.holo) * irm, emis = col * 0.1 if gene.anomaly else Color(0, 0, 0),
-			lava = 1.0 if gene.fx == "lava" else 0.0,
+			lava = 1.0 if SpecLegend.has(gene, "lava") else 0.0,
 			frost = float((look.get("glass", {}) as Dictionary).get("frost", 0.85 - gi * 0.3 if gi < 2 else 0.1 + rng.next() * 0.25)), thick = 1.0 + op * 0.4, seed = float(seed_v % 97),
 			dark_body = float((look.get("glass", {}) as Dictionary).get("dark", 0.0)), tint_body = float((look.get("glass", {}) as Dictionary).get("tint", 0.0)),
 			tint_glow = float((look.get("glass", {}) as Dictionary).get("glow", 0.06)), deep_body = float((look.get("glass", {}) as Dictionary).get("deep", 0.0))}
@@ -792,7 +792,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		return m
 	var rock_mat := func(c: Color) -> ShaderMaterial:
 		var rd := {col = Color(1, 1, 1), rough = 0.95, grain = 0.35, ao = 1.0, dirt = {h = 99.0, a = 0.3, col = c, fr = 0.0, scan = scan}, silv = gene.silv}
-		if gene.fx == "lava": rd.lava = 1.0
+		if SpecLegend.has(gene, "lava"): rd.lava = 1.0
 		var rm := SpecMat.make(rd)
 		rm.set_meta("rock", true)   # ultraviolet lights the crystals, never the rock
 		st.rocky = true
@@ -826,8 +826,8 @@ func _specimen(o: Dictionary) -> Node3D:
 			dt.fb = 0.15
 			dt.fr = 0.0
 			d = {col = dc, metal = 0.55, rough = 0.16, coat = 0.5, coat_r = 0.1, flat = true, oil = 1.0, st = stria, dirt = dt, prio = 2, env = 1.4,
-				lava = 1.0 if gene.fx == "lava" else 0.0}
-		d.merge(SpecLegend.shader_params(gene.fx, gene.fx_v), true)
+				lava = 1.0 if SpecLegend.has(gene, "lava") else 0.0}
+		d.merge(SpecLegend.gene_params(gene), true)
 		mat = make_cmat.call(d)
 	var any_cmat := func() -> ShaderMaterial: return mat if mat else make_cmat.call(cmat_spec.call())
 	var main: MeshInstance3D = null
@@ -1051,7 +1051,7 @@ func _specimen(o: Dictionary) -> Node3D:
 			nd.erase("dirt")
 			# (27.11: the grains' own material never took the legend's glass — an olivine with opal fire, a night
 			# sky, a chameleon showed nothing of it in the stone)
-			nd.merge(SpecLegend.shader_params(gene.fx, gene.fx_v), true)
+			nd.merge(SpecLegend.gene_params(gene), true)
 			var nm := SpecMat.make(nd)
 			main = U.mesh(nod, nm, root)
 			main.set_meta("col", true)
@@ -1084,7 +1084,7 @@ func _specimen(o: Dictionary) -> Node3D:
 			# now and then the rock climbs one side of it: the crystal half sunk in it, as it grew (its own stream)
 			var hug_r := Rng32.new((seed_v * 1812433253 + 97) % 4294967296)
 			# (25.11) a legend living in the glass shows its crystal whole: no rock climbing it, its crust only at the foot
-			var leg_glass := String(gene.fx) in ["heart", "chameleon", "lightning", "starry", "opal", "kintsugi", "fluor"]
+			var leg_glass := SpecLegend.both(gene).any(func(f: String) -> bool: return f in ["heart", "chameleon", "lightning", "starry", "opal", "kintsugi", "fluor"])
 			if hug_r.next() < HUG_P and not leg_glass: _hug_rock(srk, main, st, rtype, hug_r)
 			dt.h = at.y + 0.1 + rng.next() * 0.25
 			if leg_glass: dt.h = at.y - 0.02
@@ -1350,7 +1350,7 @@ func _specimen(o: Dictionary) -> Node3D:
 			if look.has("rose"):
 				var rd: Dictionary = cmat_spec.call()
 				rd.merge({frost = 1.0, holo = 0.0, ir = 0.04}, true)
-				rd.merge(SpecLegend.shader_params(gene.fx, gene.fx_v), true)
+				rd.merge(SpecLegend.gene_params(gene), true)
 				rose_m = make_cmat.call(rd)
 				var rc: Array = look.rose
 				rx.merge({cA = SpecMat.lin(int(rc[0])), cB = SpecMat.lin(int(rc[1])), zk = 1.0}, true)
@@ -1773,61 +1773,64 @@ func _specimen(o: Dictionary) -> Node3D:
 			return q
 		st.hollows = (st.hollows as Array).filter(func(h: Array) -> bool: return _free(h[0]))
 
-	match gene.fx:
-		"jellyfish": SpecJelly.swarm(root, rng)
-		"borealis": SpecPolar.borealis(root, rng)
-		"heart":
-			SpecLegend.heart(root, main, rng, col)
-			if main and main.material_override is ShaderMaterial:
-				# the core glows through the main crystal's own glass, whatever the angle
-				var hm := U.mat_copy(main.material_override as ShaderMaterial)
-				var bb: AABB = (main.get_meta("geo") as Geo).aabb()
-				var hc := SpecLegend.heart_color(col) * 2.0
-				hm.set_shader_parameter("heart_pos", bb.get_center() + Vector3(0, bb.size.y * 0.05, 0))
-				hm.set_shader_parameter("heart_r", SpecLegend.heart_span(bb) * 0.32)
-				hm.set_shader_parameter("heart_col", Vector3(hc.r, hc.g, hc.b))
-				main.material_override = hm
-				if mat in dt_mats: dt_mats.append(hm)
-		"levitate": SpecLegend.levitate(root, mat if mat else any_cmat.call(), rng, habit, zcfg)
-		"lightning":
-			SpecLegend.lightning(main, rng)
-			if main and main.material_override != mat and mat in dt_mats: dt_mats.append(main.material_override)
-		"lava": SpecLegend.lava(root, st.rock if st.rock else main)
-		"fireflies":
-			# (9.12) a swarm of fireflies round any find, as round a skull: they hover over its upper parts — all of
-			# what is built so far, the rock and the crystals, in the find's space
-			var fg := Geo.new()
-			var fn := PackedVector3Array()
-			for n in root.find_children("*", "MeshInstance3D", true, false):
-				if not n.has_meta("geo"): continue
-				var g: Geo = n.get_meta("geo")
-				var x := SpecUtil.rel_xform(n as Node3D, root)
-				var gn := g.normals()
-				var step := maxi(1, g.v.size() / 400)
-				for i in range(0, g.v.size(), step):
-					fg.v.append(x * g.v[i])
-					fn.append((x.basis * gn[i]).normalized() if i < gn.size() else Vector3.UP)
-			if fg.v.size() > 3: SpecSkullFx._swarm(root, Rng32.new(seed_v + 911), fg, fn)
-		"starry":
-			root.set_meta("starry", true)   # (a meteor shower behind it on its card: SpecStudio.set_meteors)
-			# (9.12) a skull's crystals are made by the skull (SpecSkull), not with this find's own glass: the night sky
-			# given to them here — the starlit horns, its horns' own (SpecBeastFx._starhorn), go with it
-			if String(gene.form) == "skull":
+	for lfx: String in SpecLegend.both(gene):
+		match lfx:
+			"jellyfish": SpecJelly.swarm(root, rng)
+			"borealis": SpecPolar.borealis(root, rng)
+			"heart":
+				SpecLegend.heart(root, main, rng, col)
+				if main and main.material_override is ShaderMaterial:
+					# the core glows through the main crystal's own glass, whatever the angle
+					var hm := U.mat_copy(main.material_override as ShaderMaterial)
+					var bb: AABB = (main.get_meta("geo") as Geo).aabb()
+					var hc := SpecLegend.heart_color(col) * 2.0
+					hm.set_shader_parameter("heart_pos", bb.get_center() + Vector3(0, bb.size.y * 0.05, 0))
+					hm.set_shader_parameter("heart_r", SpecLegend.heart_span(bb) * 0.32)
+					hm.set_shader_parameter("heart_col", Vector3(hc.r, hc.g, hc.b))
+					main.material_override = hm
+					if mat in dt_mats: dt_mats.append(hm)
+			"levitate": SpecLegend.levitate(root, mat if mat else any_cmat.call(), rng, habit, zcfg)
+			"lightning":
+				SpecLegend.lightning(main, rng)
+				if main and main.material_override != mat and mat in dt_mats: dt_mats.append(main.material_override)
+			"lava": SpecLegend.lava(root, st.rock if st.rock else main)
+			"fireflies":
+				# (9.12) a swarm of fireflies round any find, as round a skull: they hover over its upper parts — all of
+				# what is built so far, the rock and the crystals, in the find's space
+				var fg := Geo.new()
+				var fn := PackedVector3Array()
+				for n in root.find_children("*", "MeshInstance3D", true, false):
+					if not n.has_meta("geo"): continue
+					var g: Geo = n.get_meta("geo")
+					var x := SpecUtil.rel_xform(n as Node3D, root)
+					var gn := g.normals()
+					var step := maxi(1, g.v.size() / 400)
+					for i in range(0, g.v.size(), step):
+						fg.v.append(x * g.v[i])
+						fn.append((x.basis * gn[i]).normalized() if i < gn.size() else Vector3.UP)
+				if fg.v.size() > 3: SpecSkullFx._swarm(root, Rng32.new(seed_v + 911), fg, fn)
+			"starry":
+				root.set_meta("starry", true)   # (a meteor shower behind it on its card: SpecStudio.set_meteors)
+				# (9.12) a skull's crystals are made by the skull (SpecSkull), not with this find's own glass: the night sky
+				# given to them here — the starlit horns, its horns' own (SpecBeastFx._starhorn), go with it
+				if String(gene.form) == "skull":
+					for n in root.find_children("*", "GeometryInstance3D", true, false):
+						var gm := (n as GeometryInstance3D).material_override as ShaderMaterial
+						if gm and gm.has_meta("dirt") and not gm.has_meta("rock"):
+							gm.set_shader_parameter("star_k", 1.0)
+			"fluor":
+				# nuggets, veins, kidneys, geodes and metal crystals build their own materials: light up every mineral,
+				# but not the host rock
+				root.set_meta("fluor", true)
+				var fc: Color = SpecLegend.shader_params("fluor", gene.fx_v).fluor_col
+				root.set_meta("fluor_col", fc)   # (the plan on its card's back glows so: CardFluor)
 				for n in root.find_children("*", "GeometryInstance3D", true, false):
 					var gm := (n as GeometryInstance3D).material_override as ShaderMaterial
-					if gm and gm.has_meta("dirt") and not gm.has_meta("rock"):
-						gm.set_shader_parameter("star_k", 1.0)
-		"fluor":
-			# nuggets, veins, kidneys, geodes and metal crystals build their own materials: light up every mineral,
-			# but not the host rock
-			root.set_meta("fluor", true)
-			var fc: Color = SpecLegend.shader_params("fluor", gene.fx_v).fluor_col
-			root.set_meta("fluor_col", fc)   # (the plan on its card's back glows so: CardFluor)
-			for n in root.find_children("*", "GeometryInstance3D", true, false):
-				var gm := (n as GeometryInstance3D).material_override as ShaderMaterial
-				if gm and gm.has_meta("dirt") and not gm.has_meta("rock"):   # made by SpecMat (asking the shader for its uniforms would stall the renderer)
-					gm.set_shader_parameter("fluor_k", 1.0)
-					gm.set_shader_parameter("fluor_col", Vector3(fc.r, fc.g, fc.b))
+					if gm and gm.has_meta("dirt") and not gm.has_meta("rock"):   # made by SpecMat (asking the shader for its uniforms would stall the renderer)
+						gm.set_shader_parameter("fluor_k", 1.0)
+						gm.set_shader_parameter("fluor_col", Vector3(fc.r, fc.g, fc.b))
+	# (10.12) a pair of legends: its card knows which (CardKintsugi's seams of fire, the heart beating in its gold)
+	if String(gene.get("pair", "")) != "": root.set_meta("pair", String(gene.pair))
 	crust_ok = layout != "geode"
 	crust_once = layout == "skull"
 	_inside(main, mat, habit, col, gi, tr, legend, layout, seed_v)
@@ -1909,7 +1912,7 @@ func _specimen(o: Dictionary) -> Node3D:
 	if root.has_meta("sea"):
 		SpecSea.caustics(root)
 	# frost over the crystals (their meshes, too, exist only now)
-	if gene.fx == "frost":
+	if SpecLegend.has(gene, "frost"):
 		SpecPolar.frost(root, rng)
 	if legend:
 		root.set_meta("glow", U.raw(0xe4ae39))

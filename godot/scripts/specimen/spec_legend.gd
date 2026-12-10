@@ -18,6 +18,66 @@ const FX_N := {lava = "lava", heart = "star heart", fluor = "fluorescence", levi
 ## between a beast's horns (thunder) — one effect to the player, its look the body's own. Counted as one in the
 ## living stones' collection (Awards: Once in a Blue Moon); the horns stay a beast's legend among theirs
 const SAME := {discharge = "lightning", thunder = "lightning", starhorn = "starry"}
+## (10.12) pairs of legends: two effects that tell one story together, a legend of their own with its own name.
+## [the leading one, the second]: the leading one's code (its card, its price class) is the find's `fx`, the second its
+## `fx2`; each pair ties its halves together in their cards (CardStarry hit by the storm, the heart's beat running along
+## the gold seams, the seams in lava, the frost lit by the aurora, butterflies on the flowers). Living lightning on a
+## horned skull is its thunder between the horns
+const PAIRS := {storm = ["lightning", "starry"], kinheart = ["kintsugi", "heart"], kinlava = ["kintsugi", "lava"],
+	polar = ["borealis", "frost"], springtide = ["blossom", "flutter"]}
+const PAIR_N := {storm = "starry storm", kinheart = "mended heart", kinlava = "seams of fire", polar = "polar night",
+	springtide = "springtide"}
+## how often a legend that could be a pair is one
+const PAIR_P := 0.12
+
+## the pairs a body can carry, by its pool of legends: {pair: [fx, fx2]}
+static func pairs_for(fpool: Array) -> Dictionary:
+	var out := {}
+	for p: String in PAIRS:
+		var a := String(PAIRS[p][0])
+		var b := String(PAIRS[p][1])
+		if a == "lightning" and "thunder" in fpool: a = "thunder"
+		# (butterflies settle on any skull: the deer's spring wants only its blossom)
+		if (a in fpool) and (b in fpool or (p == "springtide")): out[p] = [a, b]
+	return out
+
+## a find's legend as the player knows it: its pair, or its one effect
+static func id_of(gene: Dictionary) -> String:
+	var p := String(gene.get("pair", ""))
+	return p if p != "" else String(gene.get("fx", ""))
+
+static func name_of(gene: Dictionary) -> String:
+	var p := String(gene.get("pair", ""))
+	if p != "": return String(PAIR_N.get(p, p))
+	var f := String(gene.get("fx", ""))
+	return String(FX_N.get(f, f))
+
+## the effects a find carries: its own, and a pair's second
+static func both(gene: Dictionary) -> Array:
+	var out := []
+	if String(gene.get("fx", "")) != "": out.append(String(gene.fx))
+	if String(gene.get("fx2", "")) != "": out.append(String(gene.fx2))
+	return out
+
+static func has(gene: Dictionary, fx: String) -> bool:
+	return String(gene.get("fx", "")) == fx or String(gene.get("fx2", "")) == fx
+
+## the glass's legend parameters of both halves
+static func gene_params(gene: Dictionary) -> Dictionary:
+	var d := {}
+	for f: String in both(gene): d.merge(shader_params(f, float(gene.get("fx_v", 0.0))), true)
+	var km := kin_mode(gene)
+	if km > 0.0: d.kin_mode = km
+	return d
+
+## a kintsugi's seams (spec.gdshaderinc kin_mode, CardKintsugi): 0 gold; 1 the mended heart's, its beat running in
+## them; 2 seams of fire, lava
+static func kin_mode(gene: Dictionary) -> float:
+	match String(gene.get("pair", "")):
+		"kinheart": return 1.0
+		"kinlava": return 2.0
+	return 0.0
+
 ## the living effects, each once (the variants of one folded into it)
 static func kinds() -> Array:
 	return FX_N.keys().filter(func(k: String) -> bool: return not SAME.has(k))

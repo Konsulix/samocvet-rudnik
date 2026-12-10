@@ -92,6 +92,7 @@ static func frost(root: Node3D, rng: Rng32) -> void:
 			continue
 		var fm := ShaderMaterial.new()
 		fm.shader = FROST
+		fm.set_shader_parameter("aurora", 1.0 if root.has_meta("aurora") else 0.0)   # (the polar night: a pair of legends)
 		# a fern or two to a crystal: on a small crystal the ferns are as small, but never finer than on the stone
 		var cs := mi.mesh.get_aabb().size.length() * U.rel_xform(mi, root).basis.get_scale().x
 		fm.set_shader_parameter("k", maxf(k, 1.5 / maxf(0.02, cs)))

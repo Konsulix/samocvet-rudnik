@@ -51,8 +51,10 @@ const FX_TIER := {fluor = 1, levitate = 1, glow = 1, frost = 1, kintsugi = 1, ch
 	lava = 2, heart = 2, lightning = 2, starry = 2, opal = 2, spring = 2, moon = 2, borealis = 2, fireflies = 2, discharge = 2,
 	awaken = 2, yaga = 2, blossom = 2, starhorn = 2, thunder = 2, foxfire = 2, wolfmoon = 2, breath = 2, raveneye = 2,
 	lavaborn = 2, amberdrop = 2,
-	jellyfish = 3, dragonfire = 3, hunter = 3, deathless = 3, flutter = 3, phoenix = 3, ghost = 3, bloom = 3}
-const FX_V := [0.0, 1100.0, 1700.0, 2600.0]
+	jellyfish = 3, dragonfire = 3, hunter = 3, deathless = 3, flutter = 3, phoenix = 3, ghost = 3, bloom = 3,
+	# (10.12) a pair of legends (SpecLegend.PAIRS): above any one
+	storm = 4, kinheart = 4, kinlava = 4, polar = 4, springtide = 4}
+const FX_V := [0.0, 1100.0, 1700.0, 2600.0, 3800.0]
 
 static func fx_value(fx: String) -> float:
 	return FX_V[int(FX_TIER.get(fx, 2))]
@@ -105,7 +107,7 @@ static func gene_points(traits: Array, gene: Dictionary) -> float:
 
 ## how high a gene stands among the card's badges: the living effect first, a skull's skin, then by points
 static func rank(id: String, gene: Dictionary) -> float:
-	if id == "fx": return 100.0 + float(FX_TIER.get(String(gene.get("fx", "")), 2))
+	if id == "fx": return 100.0 + float(FX_TIER.get(SpecLegend.id_of(gene), 2))
 	if id in SKINS: return 50.0
 	if id == "mended": return 60.0
 	if id == "nacre": return 1.0 + 4.0 * float((gene.get("fossil", {}) as Dictionary).get("nacre", 0.0))

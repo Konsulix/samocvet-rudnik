@@ -343,6 +343,8 @@ static func _beast_genes(g: Dictionary, o: Dictionary) -> void:
 		# (9.12: the starry sky on a horned skull fills its horns with stars too — their own horn, not a crystal one)
 		"starry":
 			if horned and not o.has("horn"): g.horn = "natural"
+	# (10.12) a pair's second half: the starry sky's stars in the horns, a cloud of butterflies resting all over it
+	if g.get("fx2", "") == "starry" and horned and not o.has("horn"): g.horn = "natural"
 	if horned:
 		if g.fx == "deathless": g.fx = "flutter"
 		if g.fx == "flutter":
@@ -606,13 +608,14 @@ static func genes(seed_v: int, o: Dictionary) -> Dictionary:
 	# (a pile of skulls: built, but not rolled — set aside 7.11; the admin or tests can still pin it)
 	g.pile = int(o.get("pile", 0))
 	g.fx = String(o.get("fx", ""))
+	g.fx2 = String(o.get("fx2", ""))   # (a pair's second legend, SpecLegend.PAIRS)
 	# (27.11, «a kintsugi skull, yet not legendary — odd?») the kintsugi mosaic is no plain coat any more: it is the
 	# kintsugi legend on a skull — the skull its gold-seamed shards, the card cracking and mended (CardKintsugi)
 	if g.fx == "kintsugi": g.skin = "kintsugi"
 	if g.show == "rock": g.pile = 0
 	# what fills the eyes: a fire, watching eyes or fireflies need them open; obols lie over them
 	# a cloud of butterflies: many, all resting to begin with (SpecSkullFx.Flock sends them up together)
-	if g.fx == "flutter":
+	if g.fx == "flutter" or g.fx2 == "flutter":   # (10.12: or a pair's second — the deer's spring)
 		g.flies = 12   # (24.11: 7 - "it should be a real cloud")
 		g.fly_mode = 0
 	if g.fx in ["yaga", "watching"] or g.lantern or g.coins:
@@ -975,7 +978,7 @@ static func build(b: RefCounted, gene: Dictionary, st: Dictionary, rock_mat: Cal
 		var fr := Rng32.new(int(sk.fly_seed))
 		# where they may land: the crown of the head, facing up
 		var perches := []
-		for q in (140 if String(sk.get("fx", "")) == "flutter" else 40):
+		for q in (140 if "flutter" in [String(sk.get("fx", "")), String(sk.get("fx2", ""))] else 40):
 			var j: int = top[int(fr.next() * top.size())]
 			if nr[j].y > 0.45: perches.append([cr.v[j], nr[j]])
 		# a skull in bloom: they land on the flowers, not on the bone hidden under them

@@ -39,6 +39,7 @@ var _was_t2 := 2.0
 ## the wall clock it was read from ran ahead of a recording)
 var _now := Time.get_ticks_msec() / 1000.0
 var _rng := RandomNumberGenerator.new()
+var aurora := 0.0
 
 ## p: the built find; view: its stone's frame; info: the panel under it (its first child is its slate)
 static func attach(card_: Control, view: Control, info: Control, p: Node3D) -> void:
@@ -48,6 +49,7 @@ static func attach(card_: Control, view: Control, info: Control, p: Node3D) -> v
 	cf.phase = float(m[0])
 	cf.period = float(m[1])
 	cf.card = card_
+	cf.aurora = 1.0 if p.has_meta("aurora") else 0.0   # (10.12: the polar night — the frost lit by the aurora)
 	card_.add_child(cf)
 	var at := (view as SpecView)._img.get_index() + 1 if view is SpecView else 1
 	if not photo:
@@ -163,4 +165,5 @@ func _process(dt: float) -> void:
 		var z := float(r.get_meta("zone", 0.0))
 		sm.set_shader_parameter("zone", z)
 		sm.set_shader_parameter("opacity", float(K.opacity))
+		sm.set_shader_parameter("aurora", aurora)
 		sm.set_shader_parameter("depth", DEPTH * (float(K.panel_depth) if z > 0.5 else 1.0))

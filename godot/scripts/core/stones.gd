@@ -365,7 +365,7 @@ static func price(st: Dictionary, area: int, dl := 0, reach := -1) -> int:
 	var value: float = (Worth.body(sid) * kind_m + Worth.UNIT * pts) * VALUE_K
 	var fx := 0.0
 	if bool(st.get("legend", false)) and String(gene.fx) != "":
-		fx = Worth.fx_value(String(gene.fx))
+		fx = Worth.fx_value(SpecLegend.id_of(gene))
 		value += fx
 	# a bigger stone is dearer (the square root of its weight against its kind's middle size): deeper ones grow bigger
 	value *= 1.3 * size_k(st) * Worth.PRICE

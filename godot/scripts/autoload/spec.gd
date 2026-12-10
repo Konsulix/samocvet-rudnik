@@ -49,6 +49,7 @@ var warm_all_done := false
 var heart_rush := 0.0
 var heart_t := 0.0       # seconds into this beat
 var heart_gap := 0.3     # the dub after the lub, s
+var heart_per := 1.3     # this beat's length, s
 var _heart_ph := 0.0
 
 func _process(_dt: float) -> void:
@@ -64,6 +65,7 @@ func _process(_dt: float) -> void:
 	var period := lerpf(1.3, 0.57, rush)
 	_heart_ph = fposmod(_heart_ph + _dt / period, 1.0)
 	heart_t = _heart_ph * period
+	heart_per = period
 	heart_gap = lerpf(0.3, 0.21, rush)
 	beat = (exp(-pow((heart_t - 0.07) / 0.045, 2.0)) + 0.6 * exp(-pow((heart_t - 0.07 - heart_gap) / 0.06, 2.0))) * lerpf(0.7, 1.0, rush)
 	RenderingServer.global_shader_parameter_set("heart_beat", beat)

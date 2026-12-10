@@ -434,7 +434,8 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# and the opal fire turns the panel's slate to opal (CardOpal)
 	view.built.connect(func(_p: Node3D) -> void: CardOpal.attach(card, view, info, kin_fx, s))
 	# and the starry sky makes the panel a night sky, its traits a constellation (CardStarry)
-	view.built.connect(func(_p: Node3D) -> void: CardStarry.attach(card, view, info, kin_fx, s))
+	var star_fx := "starry" if SpecLegend.has(gene, "starry") else kin_fx   # (or a pair's second half: the storm's)
+	view.built.connect(func(_p: Node3D) -> void: CardStarry.attach(card, view, info, star_fx, s))
 	# the wolf's moon: a tap and the skull howls; a wolf's tracks across the panel at the new moon (CardMoon)
 	view.built.connect(func(p: Node3D) -> void: CardMoon.attach(card, view, info, kin_fx, p))
 	# the deer's blossoming horns: the year goes round the card with them — a vine flowers along the frame, its
@@ -471,7 +472,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# every gene the find rolled, keyed as the builder marks them: [name, rare]; hidden until the stone is built
 	var genes := {}
 	if String(gene.fx) != "":
-		genes.fx = [SpecLegend.FX_N.get(gene.fx, gene.fx), true]
+		genes.fx = [SpecLegend.name_of(gene), true]
 	for id in s.get("traits", []):
 		# (a skull's crystals are small: what is inside their glass - a phantom, chlorite, a twin - is not to be seen;
 		# moss on it and the colour of its crystals are)
@@ -486,7 +487,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	for a in gene.accents:
 		if is_skull and (a in SKULL_STONE or a in SKULL_MUTE) and a != "sk_maw": continue
 		# (a butterfly cloud says it all: not "monarch ×7" beside it as well)
-		if String(gene.fx) == "flutter" and String(a).begins_with("fly_"): continue
+		if SpecLegend.has(gene, "flutter") and String(a).begins_with("fly_"): continue
 		if String(gene.fx) == "bloom" and String(a) == "sprout": continue   # (the legend says it)
 		var fn := SpecFossil.gene_name(a, gene.get("fossil", {}))
 		if String(a).begins_with("sk_"): fn = SpecSkull.gene_name(a, SpecSkull.genes(int(so.seed), gene.get("skull", {})))

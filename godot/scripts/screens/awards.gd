@@ -262,7 +262,7 @@ static func genes_of(s: Dictionary) -> Array:
 	var out: Array = []
 	var seed_v := maxi(1, int(o.get("seed", 1)))
 	var sid := String(o.get("sid", ""))
-	if String(g.fx) != "": out.append("fx:" + String(g.fx))
+	for f: String in SpecLegend.both(g): out.append("fx:" + f)   # (a pair counts as both its halves)
 	if int(g.shroom) >= 0: out.append("shroom:%d" % int(g.shroom))
 	for t in s.get("traits", []): out.append("tr:" + String(t))
 	# (the living sea floor's scans are their own: "sea:coral_red", SpecReef)

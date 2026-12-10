@@ -11,6 +11,26 @@ uniform sampler2D gold_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D gold_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D gold_rough : filter_linear_mipmap, repeat_enable;
 uniform vec4 cut = vec4(0.0);
+// (10.12, pairs of legends) 0 gold; 1 the mended heart — its beat runs out along the seams from the heart (heart_at,
+// the node's space; heart_t into this beat, heart_gap to the second, heart_per the beat's length), flushing them its
+// colour; 2 seams of fire — a dark crust, lava along the crest, flowing
+uniform float kin_mode = 0.0;
+uniform vec2 heart_at = vec2(0.0);
+uniform vec3 heart_col = vec3(1.0, 0.25, 0.3);
+uniform float heart_t = 0.0;
+uniform float heart_gap = 0.3;
+uniform float heart_per = 1.3;
+
+float vn2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+	float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+	float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 
 varying vec2 lp;
 
@@ -71,8 +91,25 @@ void fragment() {
 		// a glint sliding along the seams now and then (the stone's gleam)
 		float gx = fract((lp.x * 0.6 + lp.y * 0.4) / 320.0 - TIME * 0.16) * 320.0;
 		c += vec3(1.0, 0.85, 0.5) * exp(-pow(gx - 24.0, 2.0) / 160.0) * 0.5 * (1.0 - gr);
+		if (kin_mode > 1.5) {
+			// seams of fire: dark rock at the bead's sides, lava running along its crest
+			float crest = 1.0 - clamp(a, 0.0, 1.0);
+			float flow = vn2(lp * 0.09 + vec2(TIME * 0.5, -TIME * 0.8)) * 0.6 + vn2(lp * 0.23 - vec2(0.0, TIME * 1.3)) * 0.4;
+			float heat = smoothstep(0.25, 0.95, crest) * (0.45 + 0.75 * flow);
+			heat *= 0.8 + 0.2 * sin(TIME * 2.1 + lp.x * 0.05 + lp.y * 0.03);
+			vec3 crust = vec3(0.07, 0.045, 0.035) * (0.55 + 0.9 * gd.r) * (0.5 + 0.8 * dif) + vec3(0.12, 0.1, 0.09) * spec * 0.6;
+			vec3 lava = mix(vec3(0.85, 0.12, 0.01), vec3(1.0, 0.78, 0.3), clamp(heat * heat * 1.3, 0.0, 1.0));
+			c = mix(crust, lava * 1.25, clamp(heat * 1.4, 0.0, 1.0));
+		} else if (kin_mode > 0.5) {
+			// the mended heart: each beat runs out from the heart along the gold, a lub and a dub, the seams flushing
+			float d = distance(lp, heart_at);
+			float tt = mod(heart_t - d / 620.0, heart_per);
+			float b = exp(-pow((tt - 0.07) / 0.05, 2.0)) + 0.6 * exp(-pow((tt - 0.07 - heart_gap) / 0.065, 2.0));
+			b *= 0.45 + 0.55 * exp(-d / 420.0);
+			c = mix(c, c * 0.55 + heart_col * 0.9, clamp(b, 0.0, 1.0) * 0.8) + heart_col * b * 0.55 * (1.0 - a);
+		}
 		// molten: white-hot, cooling
-		c = mix(c, vec3(1.0, 0.86, 0.55) * 1.3, vc.r);
+		c = mix(c, (kin_mode > 1.5 ? vec3(1.0, 0.6, 0.2) : vec3(1.0, 0.86, 0.55)) * 1.3, vc.r);
 		float aa = max(fwidth(a), 0.02);
 		alpha = 1.0 - smoothstep(1.0 - aa * 1.5, 1.0, a);
 	}

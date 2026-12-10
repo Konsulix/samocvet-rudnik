@@ -210,6 +210,9 @@ func _spots() -> Array:
 	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	out.append([Vector2(card.size.x * 0.5, ig.position.y - 1.5), (ig.size.x - Reveal.INFO_R * 2.0) * 0.42, 1])
 	out.append([Vector2(card.size.x * 0.6, 2.0), card.size.x * 0.3, 2])
+	# (10.12) the deer's spring (a pair of legends): the flowers open on the card's frame (CardDeer)
+	for q: Array in card.get_meta("deer_flowers", []):
+		out.append([(q[0] as Vector2) + Vector2(0.0, -float(q[1]) * 0.25), float(q[1]) * 0.35, 3])
 	if test_spot >= 0: out = out.filter(func(q: Array) -> bool: return int(q[2]) == test_spot)
 	return out
 
@@ -226,6 +229,8 @@ func _leave() -> bool:
 	while kind < 2 and pick > float(SPOT_W[kind]):
 		pick -= float(SPOT_W[kind])
 		kind += 1
+	# (to the deer's flowers first, while they are open: what they came for)
+	if spots.any(func(q: Array) -> bool: return int(q[2]) == 3) and rng.randf() < 0.8: kind = 3
 	spots.sort_custom(func(a: Array, b: Array) -> bool: return int(int(a[2]) == kind) > int(int(b[2]) == kind))
 	# (most often to where one or two already sit: two or three together on a button - 24.11, "a cloud")
 	if rng.randf() < 0.7:
@@ -259,7 +264,10 @@ func _leave() -> bool:
 	flies = flies.filter(func(n: Node) -> bool:
 		return float(deep.call((n as Node3D).global_position)) > mid \
 			and _cover(_proj((n as Node3D).global_position), _twin_span(n as Node3D) * 0.85).x >= 0.6)
-	if flies.is_empty(): return false
+	# (10.12, the deer's spring) none hidden: to its flowers they come in from beyond the card's edge instead, and go
+	# off there again — a thin stag's skull hides almost none of its cloud, and these are visitors to the blossom
+	if flies.is_empty():
+		return kind == 3 and _visitor(at)
 	var src: SpecButterfly.Fly = flies[rng.randi() % flies.size()]
 	if not SpecButterfly.KINDS.has(src.kind): return false
 	var land := _w(at)
@@ -267,6 +275,20 @@ func _leave() -> bool:
 			SPAN / float(SpecButterfly.KINDS[src.kind].span) / maxf(SpecButterfly.fly_big, 0.01), false, [[land, Vector3.UP]]) as SpecButterfly.Fly
 	fb.visible = false
 	_out.append({fb = fb, src = src, spot = at, from = _proj(src.global_position), stage = 0, t = 0.0, fade = 0.0})
+	return true
+
+## a butterfly of the cloud's kind flying in from past the card's edge to a flower on its frame (the deer's spring)
+func _visitor(at: Vector2) -> bool:
+	var kin := find.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecButterfly.Fly and SpecButterfly.KINDS.has((n as SpecButterfly.Fly).kind))
+	if kin.is_empty(): return false
+	var src: SpecButterfly.Fly = kin[rng.randi() % kin.size()]
+	var land := _w(at)
+	var fb := SpecButterfly.put(_hold, Rng32.new(rng.randi() % 99999), src.kind, land, Vector3.UP,
+			SPAN / float(SpecButterfly.KINDS[src.kind].span) / maxf(SpecButterfly.fly_big, 0.01), false, [[land, Vector3.UP]]) as SpecButterfly.Fly
+	fb.visible = false
+	var sd := -1.0 if at.x < card.size.x * 0.5 else 1.0
+	var from := Vector2(card.size.x * 0.5 + sd * (card.size.x * 0.5 + MARGIN * 0.8), at.y + rng.randf_range(-140.0, 40.0))
+	_out.append({fb = fb, src = src, spot = at, from = from, stage = 0, t = 0.0, fade = 0.0, visitor = true})
 	return true
 
 ## how wide the stone's butterfly is on the card now, in points: its model's own wingspan (MODELS' span, times the
@@ -513,10 +535,10 @@ func _process(dt: float) -> void:
 				_fade(fb, 0.0)
 				# (behind the skull only if its twin was: one in front of it comes out in front)
 				var ct := view.studio.cam.global_transform.affine_inverse()
-				var back := is_instance_valid(o.src) and -(ct * (o.src as Node3D).global_position).z > -(ct * find.global_position).z
+				var back: bool = not bool(o.get("visitor", false)) and is_instance_valid(o.src) and -(ct * (o.src as Node3D).global_position).z > -(ct * find.global_position).z
 				_behind(fb, back)
 				o.behind = back
-				if is_instance_valid(o.src): (o.src as Node3D).visible = false
+				if is_instance_valid(o.src) and not o.get("visitor", false): (o.src as Node3D).visible = false
 				o.stage = 1
 				o.t = 0.0
 			1:
@@ -552,6 +574,21 @@ func _process(dt: float) -> void:
 				if fb.state == SpecButterfly.Fly.OFF or fb.state == SpecButterfly.Fly.FLY:
 					o.stage = 3
 					o.t = 0.0
+			3 when o.get("visitor", false):
+				# (a visitor to the deer's flowers: off again past the card's edge it came in by)
+				var off := _w(o.from)
+				if fb.state == SpecButterfly.Fly.FLY:
+					fb.beats_left = 9
+					fb.want_glide = false
+					fb.way = off
+					fb.far = true
+					fb.retarget = 99.0
+					fb.dwell = 99.0
+					fb.timer = 99.0
+				_size(fb, float(o.kc))
+				if fb.pos.distance_to(off) < SPAN or float(o.t) > 7.0:
+					fb.queue_free()
+					_out.remove_at(k)
 			3:
 				# home: in behind the skull (24.11: melting into its twin in mid-air it simply vanished) — its twin waits,
 				# hidden, at a door just past the skull's edge and a little behind it; the card one flies there, hands over

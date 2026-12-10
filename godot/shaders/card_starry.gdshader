@@ -11,6 +11,10 @@ uniform float rim_bot = 406.0;
 uniform float t = 0.0;
 uniform float seed = 0.0;
 uniform float k = 1.0;
+// (10.12) the storm under the stars: a bolt struck the rim at flash_at — the whole night lit cold, brightest near it,
+// the stars outshone for the blink
+uniform float flash = 0.0;
+uniform vec2 flash_at = vec2(0.0);
 
 // (27.11) the stone's window inside the frame: inset frame_in, its corners win_r — the brass is what lies inside the
 // card's outline (frame_r: the frame picture's own corner, ~19.5 pt — at 12 the effects stood out past the corners and
@@ -60,5 +64,10 @@ void fragment() {
 	vec3 tint = mix(vec3(1.0, 0.8, 0.6), vec3(0.65, 0.8, 1.0), step(0.5, h2(bc + 29.0)));
 	float big = stars(p + 77.0, 41.0, 0.45, 2.3);
 	vec3 col = sky + vec3(0.92, 0.95, 1.0) * (s - big) + tint * big * 1.2;
+	if (flash > 0.001) {
+		float near_f = exp(-distance(p, flash_at) / 140.0);
+		vec3 lit = vec3(0.32, 0.4, 0.75) * (0.35 + 0.65 * vn(p / 30.0 + seed * 3.0)) + vec3(0.7, 0.8, 1.0) * near_f;
+		col = mix(col, col * 0.25, flash * 0.8) + lit * flash;
+	}
 	COLOR = vec4(col, clamp(0.86 + s, 0.0, 1.0) * inside * k);
 }

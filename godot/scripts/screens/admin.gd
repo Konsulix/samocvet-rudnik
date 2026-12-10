@@ -389,6 +389,7 @@ static func fx_label(fx: String) -> String:
 	if "@" in fx:
 		var b := fx.get_slice("@", 1)
 		return "%s — %s" % [String(BEAST_N.get(b, b.capitalize())), String(SpecLegend.FX_N.get(fx.get_slice("@", 0), ""))]
+	if SpecLegend.PAIRS.has(fx): return String(SpecLegend.PAIR_N[fx])
 	return String(SpecLegend.FX_N.get(fx, fx))
 
 ## the beasts whose skull can carry an effect (SpecBeastFx.pool); [] for an effect that is no beast's own
@@ -398,7 +399,10 @@ static func fx_beasts(fx: String) -> Array:
 
 ## the effect a find will really show (its genome's: one its body cannot carry was swapped for one it can)
 static func fx_of(st: Dictionary) -> String:
-	return String(SpecGenome.of(Spec.of_stone(st)).get("fx", ""))
+	return SpecLegend.id_of(SpecGenome.of(Spec.of_stone(st)))   # (a pair by its own name)
+
+## (10.12) a pair of legends asked for: the body is made as for its leading half (the storm's thunder on a bull)
+const PAIR_BODY := {storm = "thunder", kinheart = "kintsugi", kinlava = "kintsugi", polar = "borealis", springtide = "blossom"}
 
 ## A find as the panel says. (7.12) An effect asked for by name is the one the find has: the body is made to fit it —
 ## a beast's own legend makes that beast's skull, a skull's a skull, a fossil's its fossil — and seeds are tried until
@@ -426,6 +430,8 @@ static func _find(sd: int, sid: String, fx: String) -> Dictionary:
 static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 	var a := Save.area()
 	var st := Stones.roll(sd, a, 1.5, 3)
+	var pair_fx := fx
+	fx = String(PAIR_BODY.get(fx, fx))
 	var beasts := fx_beasts(fx)
 	var own := true
 	if FX_SID.has(fx): sid = String(FX_SID[fx])
@@ -457,7 +463,7 @@ static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 		st.traits = f_traits.duplicate()
 	if fx != "":
 		st.legend = true
-		if fx != "?": st.fx = fx
+		if fx != "?": st.fx = pair_fx
 	st.tier = Stones.tier_of(st.sid, int(st.gi), bool(st.legend))
 	st.area = a
 	st.dl = randi() % Data.depths(a).size()
@@ -473,7 +479,7 @@ static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 static func _told(st: Dictionary) -> String:
 	var s := String(Stones.name_of(st)) + _tie_word(st)
 	if st.get("legend", false):
-		s += " · " + String(SpecLegend.FX_N.get(fx_of(st), "legendary"))
+		s += " · " + fx_label(fx_of(st))
 		if st.get("missed", false): s += " (no body here takes the effect asked for)"
 		elif st.get("swapped", false): s += " (the species asked for cannot carry it)"
 	return s
@@ -819,6 +825,15 @@ static func pick_legend() -> void:
 			f_fx = key
 			open()))
 	v.add_child(own)
+	# (10.12) pairs of legends: two in one (SpecLegend.PAIRS)
+	v.add_child(_head("Pairs"))
+	var prow := _row()
+	for pid: String in SpecLegend.PAIRS:
+		var key := pid
+		prow.add_child(_btn(String(SpecLegend.PAIR_N[key]).capitalize(), f_fx == key, func():
+			f_fx = key
+			open()))
+	v.add_child(prow)
 	for grp: Array in groups:
 		v.add_child(_head(String(grp[0])))
 		var row := _row()

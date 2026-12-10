@@ -140,6 +140,8 @@ static func _one(o: Dictionary, sh: Shader) -> ShaderMaterial:
 	m.set_shader_parameter("peacock_k", o.get("peacock", 0.0))
 	for k in ["lava", "fluor", "cham", "opal", "star", "kin"]:
 		if o.has(k): m.set_shader_parameter(k + "_k", o[k])
+	if o.has("kin_mode"):
+		m.set_shader_parameter("kin_mode", o.kin_mode)
 	for k in ["fluor_col", "cham_col"]:
 		if o.has(k):
 			var kc: Color = o[k]
