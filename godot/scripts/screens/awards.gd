@@ -47,6 +47,10 @@ static var LIST := [
 		one = true, ev = "hunt_clean", give = {coins = 900, geode = 2}, items = ["i:hunt_spit"]},
 	{tab = "tales", icon = "tsar", n = "Tsar's Stone", t = "Green by day, red by candlelight: the colours of the Tsar's army.", r = "Light a lamp over an alexandrite",
 		one = true, ev = "tsar_stone", give = {coins = 350, geode = 1}, items = ["sp:alexandrite"]},
+	# (10.12) a pair of legends (SpecLegend.PAIRS): the first one found. Not all five — one pair in some thousand wins,
+	# a collection of them nobody would finish
+	{tab = "tales", icon = "legend_pair", n = "Better Together", t = "Some legends are never told alone.", r = "Find a stone with two legends in one",
+		one = true, ev = "legend_pair", give = {coins = 900, geode = 2}, items = ["i:legend_pair"]},
 	{tab = "tales", icon = "oyster_moon", n = "Moonlit Sea", t = "It waited four hundred million years for the moon.", r = "pearl gems", items = ["i:oyster_moon"], one = true, ev = "gene:fx:moon"},
 
 	{tab = "coll", icon = "butterfly", n = "Pinned by Nature", t = "They landed on the stone and never left.", r = "butterfly board frame",
@@ -263,6 +267,8 @@ static func genes_of(s: Dictionary) -> Array:
 	var seed_v := maxi(1, int(o.get("seed", 1)))
 	var sid := String(o.get("sid", ""))
 	for f: String in SpecLegend.both(g): out.append("fx:" + f)   # (a pair counts as both its halves)
+	# (10.12: and a pair of legends as itself — Better Together; "pair:" is the classic mineral pairs')
+	if String(g.get("pair", "")) != "": out.append("lpair:" + String(g.pair))
 	if int(g.shroom) >= 0: out.append("shroom:%d" % int(g.shroom))
 	for t in s.get("traits", []): out.append("tr:" + String(t))
 	# (the living sea floor's scans are their own: "sea:coral_red", SpecReef)
@@ -406,6 +412,7 @@ static func find_marks(s: Dictionary, gs: Array) -> Array:
 	if gs.has("acc:tm_slice"): out.append("tm_slice")
 	if gs.has("pseudo:gold:pyrite"): out.append("gold_pyrite")
 	if gs.has("perched:gold"): out.append("perched_gold")
+	if gs.any(func(t: String) -> bool: return t.begins_with("lpair:")): out.append("legend_pair")
 	return out
 
 ## the luck of the collector: a collection begun is never left to the dice alone. Every find that brings nothing new to
