@@ -834,11 +834,18 @@ void fragment() {
 				body += vec3(1.6, 1.1, 0.45) * gleam * k * (1.0 - gr);
 				// the mended heart: every beat flushes the gold seams with the heart's light
 				if (kin_mode > 2.5) {
-					// a golden vein: the lightning runs in the gold — the crest flashes with each strike, sparks crawling
-					float crawl = vn(v_op * 22.0 + vec3(TIME * 7.0, -TIME * 5.0, 0.0));
+					// (11.12) a golden vein: lightning in the seams, not gold — a dark groove, a crackling white core
+					// along its crest, a blue glow, flaring with each strike of the stone's own lightning (zap)
+					ALBEDO = mix(ALBEDO, vec3(0.03, 0.035, 0.05), k);
+					METALLIC = mix(METALLIC, 0.0, k);
+					ROUGHNESS = mix(ROUGHNESS, 0.5, k);
+					float crest = 1.0 - slope;
+					float crawl = vn(v_op * 22.0 + vec3(TIME * 7.0, -TIME * 5.0, 0.0)) * 0.6 + vn(v_op * 55.0 - vec3(0.0, TIME * 13.0, TIME * 9.0)) * 0.4;
+					float flick = 0.7 + 0.3 * sin(TIME * 37.0 + v_op.x * 40.0) * sin(TIME * 23.0 - v_op.y * 30.0);
 					float zf = smoothstep(0.4, 1.0, zap);   // (its flash idles at 0.3: only the strikes)
-					float lit = zf * (0.5 + 0.8 * smoothstep(0.45, 0.85, crawl)) + 0.1 * smoothstep(0.8, 0.93, crawl);
-					body += (zap_col * 1.6 + vec3(0.4)) * lit * k * (0.5 + 0.7 * (1.0 - slope));
+					float core = smoothstep(0.5, 0.92, crest) * (0.5 + 0.7 * crawl) * flick;
+					vec3 zc = mix(vec3(0.35, 0.6, 1.0), zap_col / max(0.001, max(zap_col.r, max(zap_col.g, zap_col.b))), 0.4);
+					body += (zc * (0.35 + 0.7 * crest) + vec3(0.85, 0.92, 1.0) * core * 1.2) * (0.9 + 2.2 * zf) * k;
 				} else if (kin_mode > 0.5) body += heart_col * heart_beat * k * (0.7 + 0.5 * (1.0 - slope));
 			}
 		}

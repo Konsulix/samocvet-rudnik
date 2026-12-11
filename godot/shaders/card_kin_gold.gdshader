@@ -64,8 +64,18 @@ void fragment() {
 	if (vc.b > 0.5) {
 		// the molten glow
 		float g = pow(max(0.0, 1.0 - a), 2.0);
-		c = vec3(1.0, 0.55, 0.15);
+		c = kin_mode > 2.5 ? vec3(0.35, 0.6, 1.0) : vec3(1.0, 0.55, 0.15);   // (a golden vein: the charge, not molten gold)
 		alpha = g * vc.r * 0.65;
+		if (kin_mode > 2.5) {
+			// the charge glows round its seams always, flickering, and flares where a strike runs along them
+			float t8 = floor(TIME * 18.0);
+			float d = distance(lp, zap_at);
+			float surge = step(0.0, zap_t) * (exp(-((d - zap_t * 1100.0) / 30.0) * ((d - zap_t * 1100.0) / 30.0)) * 1.4 + step(d, zap_t * 1100.0) * exp(-(zap_t - d / 1100.0) * 2.2));
+			float fl = 0.55 + 0.45 * vn2(lp * 0.04 + vec2(t8 * 2.3, t8 * 0.9));
+			vec3 zc = mix(vec3(0.35, 0.6, 1.0), zap_col / max(0.001, max(zap_col.r, max(zap_col.g, zap_col.b))), 0.4);
+			c = vec3(1.0) * mix(zc, vec3(1.0), 0.15 * surge);
+			alpha = max(alpha, g * (0.5 * fl + 0.6 * clamp(surge, 0.0, 1.5)));
+		}
 	} else {
 		// the gold of the stone's own seams (spec.gdshaderinc kin_k), 24.11 ("piping with knobs, as the mines' ore"):
 		// native gold under the worked-gold texture, a metal lit by the studio's key from up left; a low crest across
@@ -106,16 +116,24 @@ void fragment() {
 			vec3 lava = mix(vec3(0.85, 0.12, 0.01), vec3(1.0, 0.78, 0.3), clamp(heat * heat * 1.3, 0.0, 1.0));
 			c = mix(crust, lava * 1.25, clamp(heat * 1.4, 0.0, 1.0));
 		} else if (kin_mode > 2.5) {
+			// (11.12, "fill the seams with lightning, not gold") a golden vein: no gold in the seam — a dark scorched
+			// groove, and in it the discharge's thread: wandering across the seam, jagged, re-struck many times a second,
+			// breaking here and there; a strike that leapt to the rim (zap_at, zap_t) floods along it from where it hit
+			float crest = 1.0 - clamp(a, 0.0, 1.0);
+			float t8 = floor(TIME * 18.0);
+			float wob = (vn2(lp * 0.09 + vec2(t8 * 3.7, t8 * 1.3)) - 0.5) * 0.9 + (vn2(lp * 0.33 + vec2(t8 * 5.1)) - 0.5) * 0.35;
+			float thread = 1.0 - smoothstep(0.0, 0.22, abs((1.0 - crest) - abs(wob) * 0.7));
+			float gap = 0.35 + 0.65 * smoothstep(0.2, 0.45, vn2(lp * 0.05 + vec2(TIME * 3.0, t8 * 0.7)));
+			float flick = 0.65 + 0.35 * vn2(vec2(t8 * 7.3, lp.x * 0.01));
 			float d = distance(lp, zap_at);
-			float run = zap_t * 1100.0;
-			float front = exp(-((d - run) / 26.0) * ((d - run) / 26.0)) * step(0.0, zap_t);
-			float behind = step(d, run) * exp(-(zap_t - d / 1100.0) * 2.6);
-			float crawl = vn2(lp * 0.35 + vec2(TIME * 31.0, -TIME * 23.0));
-			float lit = front * 1.5 + behind * (0.35 + 0.9 * smoothstep(0.5, 0.85, crawl));
-			// (between strikes: now and then a spark creeps along the gold)
-			lit += 0.25 * smoothstep(0.86, 0.95, vn2(lp * 0.12 + vec2(TIME * 2.0, 0.0)));
-			lit *= 1.0 - clamp(a, 0.0, 1.0) * 0.5;
-			c = mix(c, zap_col * 1.4 + vec3(0.25), clamp(lit, 0.0, 1.0) * 0.85) + zap_col * lit * 0.4;
+			float front = exp(-((d - zap_t * 1100.0) / 30.0) * ((d - zap_t * 1100.0) / 30.0)) * step(0.0, zap_t);
+			float surge = front * 1.4 + step(d, zap_t * 1100.0) * exp(-(zap_t - d / 1100.0) * 2.2);
+			vec3 zc = zap_col / max(0.001, max(zap_col.r, max(zap_col.g, zap_col.b)));
+			zc = mix(vec3(0.35, 0.6, 1.0), zc, 0.4);   // (lightning's own blue first, the stone's after)
+			float core = thread * mix(gap, 1.0, clamp(surge, 0.0, 1.0)) * flick;
+			float halo_k = smoothstep(0.0, 0.8, crest) * (0.55 + 0.6 * core);
+			vec3 groove = vec3(0.02, 0.025, 0.045) * (0.6 + 0.6 * dif);
+			c = groove + zc * halo_k * (0.8 + 1.4 * surge) + vec3(0.8, 0.9, 1.0) * core * (1.5 + 1.3 * surge);
 		} else if (kin_mode > 0.5) {
 			// the mended heart: each beat runs out from the heart along the gold, a lub and a dub, the seams flushing
 			float d = distance(lp, heart_at);
@@ -125,7 +143,7 @@ void fragment() {
 			c = mix(c, c * 0.55 + heart_col * 0.9, clamp(b, 0.0, 1.0) * 0.8) + heart_col * b * 0.55 * (1.0 - a);
 		}
 		// molten: white-hot, cooling
-		c = mix(c, (abs(kin_mode - 2.0) < 0.5 ? vec3(1.0, 0.6, 0.2) : vec3(1.0, 0.86, 0.55)) * 1.3, vc.r);
+		c = mix(c, (abs(kin_mode - 2.0) < 0.5 ? vec3(1.0, 0.6, 0.2) : kin_mode > 2.5 ? vec3(0.45, 0.7, 1.0) * (0.6 + 0.6 * vn2(lp * 0.2 + vec2(floor(TIME * 18.0) * 3.1))) : vec3(1.0, 0.86, 0.55)) * 1.3, vc.r);
 		float aa = max(fwidth(a), 0.02);
 		alpha = 1.0 - smoothstep(1.0 - aa * 1.5, 1.0, a);
 	}

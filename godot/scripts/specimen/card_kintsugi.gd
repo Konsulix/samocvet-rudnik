@@ -92,6 +92,7 @@ var _drag := false
 var _grab := 0.0               # the turn when the finger took it
 var _vel := 0.0
 var _crossed := false
+var _bolt_vein := false        # (11.12) a golden vein: its seams glow always
 var _halo: Array[CanvasItem] = []   # the card's rarity glow (the holder's own children)
 var _hvp: SubViewport          # the glow drawn again, turned with the card
 var _hshow: TextureRect
@@ -206,6 +207,7 @@ func _process(dt: float) -> void:
 		n.size = _block.size
 	# (10.12) a pair of legends (SpecLegend.PAIRS): the seams of fire, or the heart's beat running along the gold
 	var km := SpecLegend.kin_mode({pair = String(find.get_meta("pair", ""))}) if is_instance_valid(find) else 0.0
+	_bolt_vein = km > 2.5
 	if km > 0.0:
 		var hc := Color(1.0, 0.25, 0.3)
 		if km < 1.5 and is_instance_valid(find) and find.has_meta("heart_light"):
@@ -593,7 +595,8 @@ func _draw_gold(n: Control) -> void:
 		var pts: PackedVector2Array = e.pts
 		var m := maxi(2, roundi(pts.size() * fill))
 		_strip(pts, e.w, m, Color(hot, 0.0, 0.0, 1.0), 1.0, pts_all, cols, uvs, idx)
-		if hot > 0.0: _strip(pts, e.w, m, Color(hot, 0.0, 1.0, 1.0), 3.2, glow_pts, glow_cols, glow_uvs, glow_idx)
+		# (11.12) a golden vein's seams glow always — their charge (card_kin_gold.gdshader draws it, kin_mode 3)
+		if hot > 0.0 or _bolt_vein: _strip(pts, e.w, m, Color(hot, 0.0, 1.0, 1.0), 3.2, glow_pts, glow_cols, glow_uvs, glow_idx)
 		for p: Vector2 in [pts[0], pts[pts.size() - 1]]:
 			var kk := "%d,%d" % [roundi(p.x), roundi(p.y)]
 			lit_at[kk] = maxf(float(lit_at.get(kk, -1.0)), hot) if fill >= 1.0 else float(lit_at.get(kk, -1.0))
