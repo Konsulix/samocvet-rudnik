@@ -39,12 +39,27 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	float open = s.x;
 	float sd = x.x * 17.0;
 	float r0 = length(q);
-	// the pit round the ball: dark, wet, a red rim lit on its lower edge
-	float pit = 1.0 - smoothstep(1.0, 1.32, r0);
-	if (pit <= 0.001) return vec4(0.0);
-	vec3 pitc = mix(vec3(0.03, 0.0, 0.0), vec3(0.32, 0.05, 0.04), smoothstep(1.32, 1.02, r0) * (0.4 + 0.6 * smoothstep(-0.4, 0.8, q.y)));
-	pitc *= 1.0 - 0.6 * smoothstep(1.06, 0.98, r0);
-	vec4 o = vec4(pitc, pit * 0.92);
+	// its setting: a swollen ring of the card's brass round the ball, lumpy, lit from above left, as if the metal had
+	// grown round it (the reference: every eye in its own socket); a dark wet crease between it and the ball
+	float ang0 = atan(q.y, q.x);
+	float r_out = 1.31 + 0.035 * (vn(vec2(ang0 * 2.5 + sd, sd)) - 0.5);
+	float ring = 1.0 - smoothstep(r_out - px * 1.5, r_out + px, r0);
+	if (ring <= 0.001) return vec4(0.0);
+	float u = clamp((r0 - 1.0) / (r_out - 1.0), 0.0, 1.0);
+	vec2 dir = r0 > 0.0001 ? q / r0 : vec2(0.0);
+	float bump = 0.15 * (vn(vec2(ang0 * 9.0 + sd, u * 3.0)) - 0.5);
+	vec3 rn = normalize(vec3(dir * (-cos(u * 3.14159) * 0.95 + bump), 0.62));
+	vec3 Lr = normalize(vec3(-0.45, -0.6, 0.66));
+	float rd = max(dot(rn, Lr), 0.0);
+	vec3 brass = mix(vec3(0.16, 0.1, 0.04), vec3(0.78, 0.58, 0.3), rd);
+	brass *= 0.8 + 0.4 * vn(vec2(ang0 * 14.0 + sd, r0 * 20.0));
+	brass += vec3(0.95, 0.8, 0.5) * pow(max(dot(reflect(vec3(0.0, 0.0, -1.0), rn), Lr), 0.0), 18.0) * 0.6;
+	// rusted red where it meets the flesh, dark in the crease
+	brass = mix(brass, vec3(0.3, 0.06, 0.03), smoothstep(0.75, 1.0, u) * 0.5);
+	brass *= mix(0.15, 1.0, smoothstep(0.0, 0.18, u));
+	// the burning iris lights its own setting, warm
+	brass += iris * glow * 0.12 * (1.0 - u) * (0.4 + 0.6 * smoothstep(0.2, -0.8, dir.y));
+	vec4 o = vec4(brass, ring);
 	// the lids, of the same flesh: they close from above and below (a blink, a squint, asleep)
 	float xx = clamp(abs(q.x), 0.0, 1.0);
 	float arc = sqrt(max(1.0 - xx * xx, 0.0));
@@ -73,13 +88,14 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	float r = length(e);
 	float ang = atan(e.y, e.x);
 	// the white: a man's sickly cream, bloodshot to its rim; a beast's dark amber-brown; a bird's black
-	vec3 white = bird == 1 ? vec3(0.02, 0.015, 0.012) : (glow > 1.5 ? vec3(0.6, 0.36, 0.28) : vec3(0.3, 0.16, 0.08));
+	vec3 white = bird == 1 ? vec3(0.02, 0.015, 0.012) : (glow > 1.5 ? vec3(0.55, 0.2, 0.14) : vec3(0.32, 0.12, 0.06));
 	// (thin branching vessels in from the rim, not blotches: a crease of noise along the angle)
 	float vw = 0.035 + px * 0.5;
 	float veins = (1.0 - smoothstep(0.0, vw, abs(vn(vec2(ang * 5.0 + sd, r * 2.5)) - 0.5))) * smoothstep(ir, 1.0, r);
 	veins = max(veins, (1.0 - smoothstep(0.0, vw * 0.7, abs(vn(vec2(ang * 11.0 + sd * 2.0, r * 5.0)) - 0.5))) * smoothstep(ir + 0.1, 1.0, r) * 0.7);
 	veins = max(veins, smoothstep(0.75, 1.0, r0) * 0.55);
-	white = mix(white, vec3(0.5, 0.04, 0.03), veins * (bird == 1 ? 0.0 : 0.9));
+	white = mix(white, vec3(0.42, 0.02, 0.02), veins * (bird == 1 ? 0.0 : 0.9));
+	white = mix(white, vec3(0.25, 0.02, 0.02), smoothstep(0.6, 1.0, r0) * (bird == 1 ? 0.0 : 0.6));
 	vec3 col = white * dif;
 	// the iris: fire — bright about the pupil, fibres out, a dark ring at its edge; it burns on its own
 	float fib = 0.55 + 0.65 * vn(vec2(ang * 13.0 + sd, r * 26.0)) * vn(vec2(ang * 29.0, r * 6.0));

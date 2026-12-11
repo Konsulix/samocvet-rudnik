@@ -58,6 +58,7 @@ var _whisper_at := 0.0
 var _whisper := {}
 var _open_snd := 0.0
 var _crack := 0.0
+var _segs: Array = []           # [a, b, at (s), width]
 var _rng := RandomNumberGenerator.new()
 
 ## p: the built find; only one with the watching eyes
@@ -119,6 +120,7 @@ func _ready() -> void:
 	m.set_shader_parameter("pupil", {"slit": 0, "round": 1, "bar": 2}.get(String(look_d.get("pupil", "slit")), 0))
 	m.set_shader_parameter("bird", 1 if look_d.get("bird", false) else 0)
 	_mmi.material = m
+	fm.set_shader_parameter("glow_col", Vector3(c.r, c.g, c.b) * (0.3 if look_d.get("bird", false) else 1.0))
 	add_child(_mmi)
 	tree_exiting.connect(func() -> void:
 		_unwhisper()
@@ -161,26 +163,74 @@ func _plan() -> void:
 	var keep_out := []
 	for b in card.find_children("*", "Button", true, false):
 		if not info.is_ancestor_of(b): keep_out.append(_rect_of(b as Control).grow(4.0))
+	# (as the reference: in the frame's corners, and where the window meets the panel — the frame's own joints)
 	var corners := [Vector2(10, 10), Vector2(W - 10, 10), Vector2(10, H - 10), Vector2(W - 10, H - 10)]
-	var sides := [Vector2(6, win.get_center().y), Vector2(W - 6, win.get_center().y), Vector2(6, ig.position.y + ig.size.y * 0.5),
-		Vector2(W - 6, ig.position.y + ig.size.y * 0.4)]
+	var joints := [Vector2(6, ig.position.y), Vector2(W - 6, ig.position.y)]
 	corners.shuffle()
-	sides.shuffle()
-	var spots := [corners[0], sides[0]]
-	if _rng.randf() < 0.85: spots.append(corners[1])
-	if _rng.randf() < 0.45: spots.append(corners[2] if _rng.randf() < 0.5 else sides[1])
+	joints.shuffle()
+	var spots := [corners[0], corners[1], joints[0]]
+	if _rng.randf() < 0.6: spots.append(corners[2])
+	if _rng.randf() < 0.3: spots.append(joints[1])
 	var t0 := 0.6
 	for sp: Vector2 in spots:
-		var cl := {c = sp, len = _rng.randf_range(95.0, 160.0), big = _rng.randf_range(18.0, 27.0), start = 0.0 if test_fast else t0,
+		var cl := {c = sp, len = _rng.randf_range(85.0, 135.0), big = _rng.randf_range(26.0, 36.0), start = 0.0 if test_fast else t0,
 			eyes = [], shown = 0, next = 0.0, wave_at = _rng.randf_range(5.0, 10.0)}
 		t0 += _rng.randf_range(1.2, 2.6)
 		_pack(cl, W, H, keep_out)
 		_clusters.append(cl)
+	_crack_plan(ig)
 	var mw := int(ceil(W / MPT))
 	var mh := int(ceil(H / MPT))
 	_mask_img = Image.create(mw, mh, true, Image.FORMAT_L8)
 	_mask_tex = ImageTexture.create_from_image(_mask_img)
 	(_flesh.material as ShaderMaterial).set_shader_parameter("mask", _mask_tex)
+
+## the cracks over the panel's slate: from each cluster that reaches the panel, two or three breaks running in over
+## it — jagged, wide where they start, a branch now and then; each piece opens when the flesh near it has grown
+func _crack_plan(ig: Rect2) -> void:
+	# (over the slate above the buttons: cracks over a button read as black scratches on it)
+	var low := ig.end.y
+	for b in info.find_children("*", "Button", true, false):
+		low = minf(low, _rect_of(b as Control).position.y - 4.0)
+	ig = Rect2(ig.position, Vector2(ig.size.x, maxf(20.0, low - ig.position.y)))
+	for cl: Dictionary in _clusters:
+		var c: Vector2 = cl.c
+		var near := Vector2(clampf(c.x, ig.position.x + 4.0, ig.end.x - 4.0), clampf(c.y, ig.position.y + 4.0, ig.end.y - 4.0))
+		if near.distance_to(c) > 70.0: continue
+		var n := _rng.randi_range(2, 3)
+		for k in n:
+			var to_mid := (ig.get_center() - near).normalized().rotated(_rng.randf_range(-0.9, 0.9))
+			var a := near + to_mid * _rng.randf_range(10.0, 30.0)
+			var w := _rng.randf_range(3.2, 4.6)
+			var at := float(cl.start) + 1.2 + k * 0.5
+			var dir := to_mid
+			for j in _rng.randi_range(4, 7):
+				dir = dir.rotated(_rng.randf_range(-0.6, 0.6))
+				var b := a + dir * _rng.randf_range(16.0, 32.0)
+				b = Vector2(clampf(b.x, ig.position.x + 3.0, ig.end.x - 3.0), clampf(b.y, ig.position.y + 3.0, ig.end.y - 3.0))
+				_segs.append([a, b, at, w])
+				# a branch, thinner
+				if _rng.randf() < 0.3 and _segs.size() < 60:
+					var bd := dir.rotated(_rng.randf_range(0.6, 1.1) * (1.0 if _rng.randf() < 0.5 else -1.0))
+					var bb := b + bd * _rng.randf_range(12.0, 24.0)
+					bb = Vector2(clampf(bb.x, ig.position.x + 3.0, ig.end.x - 3.0), clampf(bb.y, ig.position.y + 3.0, ig.end.y - 3.0))
+					_segs.append([b, bb, at + 0.2, w * 0.55])
+				at += 0.16
+				w *= 0.82
+				a = b
+				if _segs.size() >= 64: return
+	var sg := PackedVector4Array()
+	var st := PackedVector2Array()
+	for s: Array in _segs:
+		sg.append(Vector4((s[0] as Vector2).x, (s[0] as Vector2).y, (s[1] as Vector2).x, (s[1] as Vector2).y))
+		st.append(Vector2(float(s[2]), float(s[3])))
+	while sg.size() < 64:
+		sg.append(Vector4.ZERO)
+		st.append(Vector2(1e6, 0.0))
+	var fm := _flesh.material as ShaderMaterial
+	fm.set_shader_parameter("seg", sg)
+	fm.set_shader_parameter("segt", st)
+	fm.set_shader_parameter("nseg", _segs.size())
 
 ## how far in from the card's edge
 func _in(p: Vector2, W: float, H: float) -> float:
@@ -199,12 +249,14 @@ func _pack(cl: Dictionary, W: float, H: float, keep_out: Array) -> void:
 		var d := p.distance_to(c) / L
 		if d > 1.0: continue
 		var din := _in(p, W, H)
-		var band := lerpf(58.0, 12.0, d)
+		var band := lerpf(60.0, 10.0, d)
 		if din < 3.0 or din > band: continue
 		# (bigger on the frame line itself and where it began)
-		var t := clampf(d * 0.75 + (din / band) * 0.45, 0.0, 1.0)
-		var want := lerpf(big, 4.0, pow(t, 0.85)) * _rng.randf_range(0.85, 1.12)
-		var r := want
+		var t := clampf(d * 1.05, 0.0, 1.0)
+		var want := lerpf(big, 4.0, pow(t, 0.55)) * _rng.randf_range(0.85, 1.12)
+		# (11.12, the user: in the reference the eyes come out past the frame only a little, and that holds the picture
+		# together — an eye with its setting (1.31 of it) out past the card's edge by a few points at most)
+		var r := minf(want, (din + 4.5) / 1.31)
 		for ko: Rect2 in keep_out:
 			if ko.grow(r).has_point(p): r = 0.0
 		if r < 3.0: continue
@@ -509,7 +561,6 @@ func _process(dt: float) -> void:
 	var ig := _rect_of(info)
 	fm.set_shader_parameter("card", card.size)
 	fm.set_shader_parameter("panel", Vector4(ig.position.x, ig.position.y, ig.end.x, ig.end.y))
-	fm.set_shader_parameter("crack_k", minf(_crack, 1.0))
 	fm.set_shader_parameter("t", _age)
 	fm.set_shader_parameter("pulse", sin(_age * 1.3))
 	fm.set_shader_parameter("pt_px", card.get_global_transform_with_canvas().get_scale().x)
