@@ -35,6 +35,11 @@ var _rim: Control
 var _gone := 0.0               # all burnt: the dark itself fades, the screen behind the card shows through
 var _halo: Array = []
 var _crackle_at := -9.0
+var _embers: Embers
+var _amb := 0.0
+var _down_at := Vector2(-1, -1)
+var _down_t := 0.0
+var _down_skull := false
 var _touch: Array = []          # where a finger went over the feathers: x, y (card), when
 
 static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -> void:
@@ -55,6 +60,9 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("phx_burn="): _next = float(ar.get_slice("=", 1))
 	flare.held = true
+	_embers = Embers.new()
+	_embers.z_index = 5
+	card.add_child.call_deferred(_embers)
 	var pal := 2
 	if flare.mat: pal = int(flare.mat.get_shader_parameter("feather_pal"))
 	var sh := preload("res://shaders/card_phx_plume.gdshader")
@@ -191,6 +199,7 @@ func _process(dt: float) -> void:
 		_rim.modulate.a = 1.0 - (smoothstep(rd, rd + CATCH * 2.0, reach) if burning else 0.0)
 	var win := _to_card(view)
 	var pan := _to_card(info)
+	_spawn_embers(dt, win, org, reach)
 	for h: Array in _hosts:
 		var hold: Control = h[0]
 		var r: ColorRect = h[1]
@@ -275,6 +284,37 @@ func _window_clear(on: bool) -> void:
 		st.cam.cull_mask = _cull
 		st.vp.transparent_bg = false
 
+func _feathered(p: Vector2, win: Rect2) -> bool:
+	if not Rect2(Vector2.ZERO, card.size).grow(-3.0).has_point(p): return false
+	return not win.grow(-6.0).has_point(p) or p.y > _to_card(info).position.y - 8.0
+
+func _spawn_embers(dt: float, win: Rect2, org: Vector2, reach: float) -> void:
+	if not is_instance_valid(_embers): return
+	# off the smouldering feathers, all the time (not off what has burnt)
+	_amb += dt * 16.0
+	while _amb >= 1.0:
+		_amb -= 1.0
+		var p := Vector2(_rng.randf() * card.size.x, _rng.randf() * card.size.y)
+		if not _feathered(p, win): continue
+		if reach > 0.0 and org.distance_to(p) < reach: continue
+		if _state == "hold": continue
+		_embers.add(p, Vector2(_rng.randf_range(-8, 8), _rng.randf_range(-30, -10)), _rng.randf_range(1.6, 3.2), _rng.randf_range(1.4, 2.8))
+	# off the fire's front while it burns: thick
+	if _state == "burn" and reach > 0.0:
+		for i in int(dt * 140.0) + 1:
+			var a := _rng.randf() * TAU
+			var p := org + Vector2(cos(a), sin(a)) * (reach + _rng.randf_range(-10.0, 20.0))
+			if not _feathered(p, win): continue
+			_embers.add(p, Vector2(cos(a), sin(a)) * _rng.randf_range(10, 40) + Vector2(0, -_rng.randf_range(30, 80)), _rng.randf_range(0.8, 1.8), _rng.randf_range(1.6, 3.6))
+
+func _burst(p: Vector2, n: int) -> void:
+	if not is_instance_valid(_embers): return
+	# the flash where the finger went
+	_embers.add(p, Vector2.ZERO, 0.35, 9.0)
+	for i in n:
+		var a := _rng.randf_range(-PI * 0.95, -PI * 0.05)
+		_embers.add(p + Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-6, 6)), Vector2(cos(a), sin(a)) * _rng.randf_range(40, 130), _rng.randf_range(0.7, 1.9), _rng.randf_range(1.4, 3.4))
+
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or _state != "": return
 	var pos := Vector2(-1, -1)
@@ -289,16 +329,26 @@ func _input(ev: InputEvent) -> void:
 		press = true
 	elif ev is InputEventMouseMotion and ((ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 		pos = (ev as InputEventMouseMotion).position
+	if ev is InputEventScreenTouch and not (ev as InputEventScreenTouch).pressed: pos = (ev as InputEventScreenTouch).position
+	if ev is InputEventMouseButton and not (ev as InputEventMouseButton).pressed: pos = (ev as InputEventMouseButton).position
 	if pos.x < 0.0: return
 	var g := get_viewport().get_canvas_transform().affine_inverse() * pos
 	var cp := card.get_global_transform().affine_inverse() * g
 	var win := _to_card(view)
-	# a tap on the skull: it all goes up now
-	if press and win.has_point(cp) and not info.get_global_rect().has_point(g):
-		_next = _t
+	# a tap on the skull — a real tap, not a turn of the stone: down and up again, close, quick — it all goes up now
+	var release := (ev is InputEventScreenTouch and not (ev as InputEventScreenTouch).pressed) or (ev is InputEventMouseButton and not (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)
+	var in_skull := win.has_point(cp) and not info.get_global_rect().has_point(g)
+	if press:
+		_down_at = pos
+		_down_t = _t
+		_down_skull = in_skull
+	if release:
+		if _down_skull and _down_at.distance_to(pos) < 12.0 and _t - _down_t < 0.35: _next = _t
+		_down_skull = false
 		return
+	if in_skull: return
 	# (11.12, the user) a finger over the feathers: they flare up under it, smoulder down after
-	if Rect2(Vector2.ZERO, card.size).has_point(cp) and (_touch.is_empty() or Vector2((_touch[_touch.size() - 1] as Vector4).x, (_touch[_touch.size() - 1] as Vector4).y).distance_to(cp) > 12.0 or press):
+	if _feathered(cp, win) and (_touch.is_empty() or Vector2((_touch[_touch.size() - 1] as Vector4).x, (_touch[_touch.size() - 1] as Vector4).y).distance_to(cp) > 12.0 or press):
 		# (a fast drag skips: fill the gap so the line burns whole)
 		if not press and not _touch.is_empty():
 			var lt: Vector4 = _touch[_touch.size() - 1]
@@ -309,7 +359,51 @@ func _input(ev: InputEvent) -> void:
 				_touch.append(Vector4(q.x, q.y, _t, 0))
 		_touch.append(Vector4(cp.x, cp.y, _t, 0))
 		while _touch.size() > 16: _touch.remove_at(0)
+		_burst(cp, 10 if press else 6)
 		if _t - _crackle_at > 0.18:
 			_crackle_at = _t
 			Sfx.play("candle_take")
 			Sfx.buzz(8)
+
+## (11.12, the user: the card should give off heat and embers as the skull does; a finger's sparks were sticks) soft
+## glowing embers, the skull's own: they rise off the feathers all the time, pour off the fire's front as it burns,
+## and burst out where a finger goes over the feathers
+class Embers extends Node2D:
+	var ps: Array = []            # [pos, vel, age, life, size, seed]
+	var tex: Texture2D
+	func _ready() -> void:
+		tex = FxLayer.puff()
+		material = FxLayer.add_material()
+	func add(p: Vector2, v: Vector2, life: float, sz: float) -> void:
+		if ps.size() > 260: return
+		ps.append([p, v, 0.0, life, sz, randf() * 10.0])
+	func _process(dt: float) -> void:
+		var i := 0
+		while i < ps.size():
+			var e: Array = ps[i]
+			e[2] = float(e[2]) + dt
+			if float(e[2]) >= float(e[3]):
+				ps.remove_at(i)
+				continue
+			var sd: float = e[5]
+			var a: float = e[2]
+			# rising, drifting side to side, slowing
+			var v: Vector2 = e[1]
+			v = v * pow(0.35, dt) + Vector2(sin(a * 3.0 + sd) * 30.0, -22.0) * dt
+			e[1] = v
+			e[0] = (e[0] as Vector2) + v * dt
+			i += 1
+		queue_redraw()
+	func _draw() -> void:
+		for e: Array in ps:
+			var k: float = float(e[2]) / float(e[3])
+			var sd: float = e[5]
+			var fl := 0.75 + 0.25 * sin(float(e[2]) * 18.0 + sd * 7.0)
+			var hot := 1.0 - k
+			# white-yellow, cooling through orange to deep red
+			var c := Color(1.0, 0.45 + 0.5 * hot * hot, 0.1 + 0.35 * hot * hot * hot) * (fl * (1.0 - k * k) * minf(1.0, float(e[2]) * 8.0))
+			var sz: float = e[4]
+			var pos: Vector2 = e[0]
+			# a wide soft glow and its hot core
+			draw_texture_rect(tex, Rect2(pos - Vector2.ONE * sz * 3.0, Vector2.ONE * sz * 6.0), false, c * 0.45)
+			draw_texture_rect(tex, Rect2(pos - Vector2.ONE * sz * 1.1, Vector2.ONE * sz * 2.2), false, c * 1.8)

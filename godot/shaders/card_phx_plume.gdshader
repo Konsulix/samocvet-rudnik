@@ -52,29 +52,6 @@ float touch_k(vec2 cp) {
 	return tk;
 }
 
-// sparks thrown up from where a finger went: each a streak rising and fading, clock-driven
-float touch_sparks(vec2 cp) {
-	float sp = 0.0;
-	for (int i = 0; i < 16; i++) {
-		float ta = now_t - touch[i].z;
-		if (ta < 0.0 || ta > 1.6) continue;
-		for (int k = 0; k < 4; k++) {
-			float sd = touch[i].z * 13.7 + float(k) * 7.31;
-			float a = fract(sin(sd) * 43758.5);
-			float b = fract(sin(sd + 1.7) * 43758.5);
-			vec2 p0 = touch[i].xy + vec2((a - 0.5) * 40.0, (b - 0.5) * 20.0);
-			vec2 v = vec2((a - 0.5) * 30.0, -60.0 - b * 70.0);
-			vec2 p = p0 + v * ta + vec2(0.0, 25.0) * ta * ta;
-			vec2 dv = normalize(v + vec2(0.0, 50.0) * ta);
-			vec2 q = cp - p;
-			float along = dot(q, dv);
-			float off = length(q - dv * clamp(along, -6.0, 0.0));
-			sp += (1.0 - smoothstep(0.4, 1.6, off)) * (1.0 - ta / 1.6);
-		}
-	}
-	return sp;
-}
-
 vec3 fire(float h) {
 	h = clamp(h, 0.0, 1.0);
 	vec3 c = mix(vec3(0.45, 0.04, 0.02), vec3(1.0, 0.35, 0.05), smoothstep(0.0, 0.4, h));
@@ -225,10 +202,6 @@ void fragment() {
 		}
 	}
 	// (soft at the card's very edge)
-	if (!in_win) {
-		float sp = touch_sparks(cp);
-		if (sp > 0.0) outc = vec4(outc.rgb + vec3(1.0, 0.65, 0.25) * sp * 1.5, max(outc.a, min(1.0, sp)));
-	}
 	outc.a *= smoothstep(0.0, -0.8, dc);
 	COLOR = outc;
 }
