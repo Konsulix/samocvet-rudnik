@@ -21,7 +21,9 @@ uniform float burn = -1.0;              // the fire's reach (pt); < 0: none
 uniform float clock = 0.0;              // the burn's own time (s): what is falling falls by it
 uniform float flare = 0.0;              // the embers flaring
 uniform float speed = 260.0;            // the fire's pace (pt/s), as CardPhoenix drives it
-uniform int pal = 2;                    // the skull's bird: 0 magpie, 1 starling, 2 pheasant, 3 peacock, 4 owl
+uniform int pal = 2;
+uniform bool live = false;               // burning: this stands in for the card itself (its frame, slate, window's backdrop hidden)
+uniform vec3 win_col = vec3(0.16, 0.12, 0.06);                    // the skull's bird: 0 magpie, 1 starling, 2 pheasant, 3 peacock, 4 owl
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -57,9 +59,14 @@ void fragment() {
 	// where this rect draws at all
 	float dc = sd_round(cp, card * 0.5, card * 0.5, corner);
 	if (dc > 0.0) discard;
+	bool in_win = false;
 	if (mode == 0) {
-		if (sd_round(cp, win.xy + win.zw * 0.5, win.zw * 0.5, win_r) < 0.0) discard;
 		if (cp.x > pan.x && cp.x < pan.x + pan.z && cp.y > pan.y + 4.0) discard;
+		if (sd_round(cp, win.xy + win.zw * 0.5, win.zw * 0.5, win_r) < 0.0) {
+			// (the window: its backdrop is ours while it burns — the studio is drawn clear over it)
+			if (!live) discard;
+			in_win = true;
+		}
 	}
 	// the plumage: feathers in cells, pointing away from the skull, the one rooted nearer the skull on top
 	vec2 away = normalize(cp - org + vec2(0.0, 1e-3));
@@ -88,7 +95,12 @@ void fragment() {
 	}
 	float here = fire_at(cp);
 	vec4 outc = vec4(0.0);
-	if (top > -1e8) {
+	if (in_win) {
+		// the studio's dark backdrop, its warm haze round the stone
+		vec2 wc = win.xy + win.zw * vec2(0.5, 0.45);
+		float rr = length((cp - wc) / (win.zw * vec2(0.62, 0.55)));
+		outc = vec4(mix(win_col, vec3(0.012, 0.01, 0.009), smoothstep(0.0, 1.0, rr)), 1.0);
+	} else if (top > -1e8) {
 		float lx = loc.x, ly = loc.y;
 		float r = sqrt(lx * lx + (ly - 0.5) * (ly - 0.5) * 4.0);
 		float ang = atan(lx, ly - 0.5);
@@ -129,6 +141,9 @@ void fragment() {
 		// (under the words: darker and calmer, the words must read over it)
 		if (mode == 1) fe = mix(fe * 0.55, fe, smoothstep(0.0, 0.3, f_fire));
 		outc = vec4(fe, 1.0);
+	} else {
+		// (between feathers: their dark down, the card never shows through)
+		outc = vec4(mode == 1 ? vec3(0.06, 0.04, 0.03) : vec3(0.09, 0.05, 0.03), 1.0);
 	}
 	// where the fire has passed: the card itself burnt through — a ragged charred edge glowing, nothing past it
 	float through = here - 1.4;
@@ -138,12 +153,13 @@ void fragment() {
 		float rim = smoothstep(-0.6 + rag, -0.05 + rag, through) * (1.0 - hole);
 		vec3 char_c = mix(vec3(0.05, 0.03, 0.02), fire(0.5 + 0.3 * vn(cp * 0.3 + clock)), smoothstep(0.4, 1.0, rim));
 		outc = vec4(mix(outc.rgb, char_c, rim), max(outc.a, rim));
-		// the hole: dark, as the screen behind the card in its dimmed overlay
-		outc = vec4(mix(outc.rgb, vec3(0.012, 0.01, 0.01), hole), max(outc.a, hole));
+		// the hole: nothing — the screen behind the card
+		outc.a *= 1.0 - hole;
 	}
 	// ash: flakes falling from where it burned (each cell's flake starts falling as the fire reaches it), the same
 	// clock run back lifts them home
-	if (burn > 0.0) {
+	// (11.12, the user: no ash hanging in the empty air — off)
+	if (false) {
 		vec2 cell = floor(cp / 7.0);
 		for (int k = 0; k < 18; k++) {
 			vec2 c0 = cell - vec2(0.0, float(k));

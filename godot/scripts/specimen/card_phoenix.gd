@@ -12,7 +12,7 @@ extends Control
 const SPEED := 260.0            # the fire's pace (pt/s)
 const CATCH := 34.0             # (as the shader)
 const EVERY := [30.0, 40.0]
-const HOLD := 2.2               # burnt through, nothing: this long
+const HOLD := 2.0               # burnt through, nothing: this long
 const BACK := 1.7               # the rewind runs this much faster than the fire
 
 var card: Control
@@ -114,6 +114,10 @@ func _process(dt: float) -> void:
 			if _t >= _next:
 				_state = "burn"
 				_clock = 0.0
+				# (11.12, the user: no dark stage — the feathers lay bare the clear at once) the card itself hides under
+				# its plumage, which stands in for it whole (the window's backdrop too); the fire burns that through to
+				# the screen behind
+				_set_gone(1.0)
 				Sfx.play("yaga_blaze")
 				Sfx.buzz(70)
 		"burn":
@@ -123,20 +127,14 @@ func _process(dt: float) -> void:
 				_hold_t = 0.0
 		"hold":
 			_hold_t += dt
-			# (11.12, the user: the burnt card left a black card behind — the dark itself goes, the screen behind it
-			# shows; the card's rim and glow go with it)
-			_set_gone(minf(1.0, _gone + dt / 0.45))
 			if _hold_t >= HOLD:
 				_state = "back"
 				Sfx.play("amber_rewind")
 		"back":
-			# (the dark first comes back, then the fire runs home)
-			if _gone > 0.0:
-				_set_gone(maxf(0.0, _gone - dt / 0.3))
-				return
 			_clock -= dt * BACK
 			if _clock <= 0.0:
 				_clock = 0.0
+				_set_gone(0.0)
 				_state = ""
 				_next = _t + _rng.randf_range(EVERY[0], EVERY[1])
 	var burning := _state != ""
@@ -169,6 +167,7 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("burn", reach)
 		m.set_shader_parameter("clock", _clock)
 		m.set_shader_parameter("flare", fl)
+		m.set_shader_parameter("live", _gone > 0.5)
 
 func _set_gone(g: float) -> void:
 	_gone = g
@@ -184,11 +183,9 @@ func _set_gone(g: float) -> void:
 	if is_instance_valid(view):
 		for c in view.get_children():
 			if c is TextureRect and (c as TextureRect).texture is GradientTexture2D: (c as CanvasItem).modulate.a = a
+	# (the glow round the card: it fades as the fire leaves, and comes back with it)
 	for h: CanvasItem in _halo:
-		if is_instance_valid(h): h.modulate.a = a
-	for hh: Array in _hosts:
-		var rr: ColorRect = hh[1]
-		if is_instance_valid(rr): rr.modulate.a = a
+		if is_instance_valid(h): h.create_tween().tween_property(h, "modulate:a", a, 0.6 if g > 0.0 else 0.4)
 
 var _clear := false
 var _bg_mode := Environment.BG_SKY
