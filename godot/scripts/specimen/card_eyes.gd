@@ -65,6 +65,7 @@ var _agit := 0.0                 # 0..1: reaching for Sell — whispers crowding
 var _whisper_next := 0.0
 var _sell_tgt := Vector2(-2, -2)
 var _pulse_t := 0.0
+var _card_sz := Vector2.ZERO
 var _open_snd := 0.0
 var _crack := 0.0
 var _segs: Array = []           # [a, b, at (s), width]
@@ -283,6 +284,26 @@ func _crack_plan(ig: Rect2) -> void:
 	fm.set_shader_parameter("segt", st)
 	fm.set_shader_parameter("nseg", _segs.size())
 
+## the card changed its size (its panel laid out anew: a button's word, a chip): what grew on its right and lower
+## halves moves with those edges, so the clusters stay on the frame
+func _resized(was: Vector2, now: Vector2) -> void:
+	var d := now - was
+	var mv := func(p: Vector2) -> Vector2:
+		return p + Vector2(d.x if p.x > was.x * 0.5 else 0.0, d.y if p.y > was.y * 0.5 else 0.0)
+	for e: Dictionary in _eyes: e.p = mv.call(e.p)
+	for cl: Dictionary in _clusters: cl.c = mv.call(cl.c)
+	if not _great.is_empty() and _great.has("eye"):
+		_great.eye.to = mv.call(_great.eye.to)
+	_mask_dirty = true
+	if _mask_img != null:
+		var mw := int(ceil((now.x + 2.0 * PAD) / MPT))
+		var mh := int(ceil((now.y + 2.0 * PAD) / MPT))
+		if mw != _mask_img.get_width() or mh != _mask_img.get_height():
+			_mask_img = Image.create(mw, mh, true, Image.FORMAT_L8)
+			_mask_tex = ImageTexture.create_from_image(_mask_img)
+			for h: Array in _hosts:
+				((h[1] as ColorRect).material as ShaderMaterial).set_shader_parameter("mask", _mask_tex)
+
 ## how far in from the card's edge
 func _in(p: Vector2, W: float, H: float) -> float:
 	return minf(minf(p.x, p.y), minf(W - p.x, H - p.y))
@@ -429,8 +450,7 @@ func _sell_button() -> Button:
 				_sell_on = true
 				# (pressed: all at once — a gasp)
 				_agit = maxf(_agit, 0.7)
-				Sfx.play("eye_stare")
-				Sfx.buzz(30))
+				Sfx.buzz(20))
 			bt.button_up.connect(func() -> void: _sell_on = false)
 			bt.mouse_entered.connect(func() -> void: _sell_on = true)
 			bt.mouse_exited.connect(func() -> void: _sell_on = false)
@@ -455,13 +475,26 @@ func _whisper_now() -> void:
 	var w: String = pool[_rng.randi() % pool.size()]
 	if l.text.replace(",", "").replace(".", "").is_valid_int() and _rng.randf() < 0.5: w = "Do not sell me"
 	if _agit > 0.4 and _rng.randf() < 0.35: w = ["DON'T", "NO", "Mine", "Stay", "Do not sell me"][_rng.randi() % 5]
+	# (a word that fits the label: a longer one widened it, the panel was laid out anew and the card's size jumped —
+	# its eyes with it; the shortest ones as the last resort)
+	var font := l.get_theme_font("font")
+	var fs := l.get_theme_font_size("font_size")
+	if font and font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x * 1.05:
+		var fits := pool.filter(func(x: String) -> bool: return font.get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= l.size.x * 1.05)
+		fits.append_array(["NO", "Stay"].filter(func(x: String) -> bool: return font.get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= l.size.x * 1.05))
+		if fits.is_empty(): return
+		w = fits[_rng.randi() % fits.size()]
 	# (its own colour kept: a gene's amber label came back white)
 	var had := l.has_theme_color_override("font_color")
 	_whispers.append({label = l, was = l.text, said = w, t = 0.0, len = 1.1 + _agit * 0.8, had = had,
-		col = l.get_theme_color("font_color") if had else Color.WHITE})
-	if _age - _whisper_snd > 0.18:
+		col = l.get_theme_color("font_color") if had else Color.WHITE, min = l.custom_minimum_size, clip = l.clip_text})
+	# (and it keeps its size whatever it says)
+	l.custom_minimum_size = l.size
+	l.clip_text = true
+	# (11.12, the user: the storm's sounds were unpleasant — a clip on every word; now a soft one, seldom)
+	if _age - _whisper_snd > (0.9 if _agit > 0.2 else 0.18):
 		_whisper_snd = _age
-		Sfx.play("eye_whisper")
+		Sfx.play("eye_whisper" if _agit < 0.2 else "eye_murmur")
 	# all of them glance at it (not while they watch the Sell)
 	if _agit < 0.3:
 		var at := _rect_of(l).get_center()
@@ -470,15 +503,20 @@ func _whisper_now() -> void:
 func _unwhisper() -> void:
 	for wd: Dictionary in _whispers:
 		var l: Label = wd.label
-		if is_instance_valid(l):
-			if l.text == wd.said: l.text = wd.was
-			_recolour(l, wd)
+		if is_instance_valid(l): _restore(l, wd)
 	_whispers = []
 
 ## the label's own colour back
 func _recolour(l: Label, wd: Dictionary) -> void:
 	if wd.had: l.add_theme_color_override("font_color", wd.col)
 	else: l.remove_theme_color_override("font_color")
+
+## the label as it was, all of it
+func _restore(l: Label, wd: Dictionary) -> void:
+	if l.text == wd.said: l.text = wd.was
+	_recolour(l, wd)
+	l.clip_text = wd.clip
+	l.custom_minimum_size = wd.min
 
 func _whisper_tick(dt: float) -> void:
 	for wd: Dictionary in _whispers.duplicate():
@@ -498,8 +536,7 @@ func _whisper_tick(dt: float) -> void:
 			if l.text == wd.said: l.text = wd.was
 			_recolour(l, wd)
 		if tt > len_t:
-			if l.text == wd.said: l.text = wd.was
-			_recolour(l, wd)
+			_restore(l, wd)
 			_whispers.erase(wd)
 
 # ---------------------------------------------------------------- living
@@ -537,6 +574,8 @@ func _process(dt: float) -> void:
 	if not view.is_visible_in_tree(): return
 	# over the whole card (as the heart's vessels: a child of the card, laid out inside its padding)
 	position = ((get_parent() as Control).get_global_transform().affine_inverse() * card.get_global_transform()).origin
+	if _card_sz != Vector2.ZERO and card.size != _card_sz: _resized(_card_sz, card.size)
+	_card_sz = card.size
 	size = card.size
 	_dark.size = card.size
 	for h: Array in _hosts:

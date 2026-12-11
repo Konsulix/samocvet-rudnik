@@ -108,6 +108,8 @@ const SAMPLES := {
 	eye_shut = {f = ["cham_catch"], db = -18.0, pitch = 1.4},
 	eye_stare = {f = ["amb/barrow/heart"], db = -10.0, pitch = 0.7},
 	eye_whisper = {f = ["breath_02", "weird_09"], all = true, db = -14.0, pitch = 0.62},
+	# (the storm when Sell is reached for: a soft breath alone, low — the whisper on every word was unpleasant)
+	eye_murmur = {f = ["breath_02"], db = -20.0, pitch = 0.55},
 	eye_great = {f = ["amb/sea/squelch", "amb/barrow/heart"], all = true, db = -8.0, pitch = 0.4},
 	# the wolf's moon (CardMoon): a real wolf's howl (27.11, «the sounds came out very bad» — they were a dog's, lowered):
 	# US Fish and Wildlife Service, public domain (amb/wolf, CREDITS); the pack far off — where several howl together,
