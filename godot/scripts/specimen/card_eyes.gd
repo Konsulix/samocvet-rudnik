@@ -26,6 +26,8 @@ const PAD := 20.0                # the flesh's rect past the card's edge
 const WHISPERS := ["It sees you", "Don't", "Look closer", "Stay", "Not yet", "Behind you", "Closer"]
 const WHISPERS_OF := {human = ["Mine", "Who are you"], bird = ["Nevermore"], beast = ["Hungry", "Run"]}
 const IDLE_GREAT := 15.0
+const GREAT_P := 0.12             # the chance, each time
+var _great_done := false
 
 static var test_great := 0.0     # test key (-- eyes_great=S): the great eye after S s, whatever
 static var test_sell := 0.0      # test key (-- eyes_sell=S): Sell held from S s, for 3 s
@@ -630,10 +632,16 @@ func _process(dt: float) -> void:
 		_whisper_now()
 		_whisper_next = _age + lerpf(0.55, 0.12, _agit)
 	_whisper_tick(dt)
-	# left alone long enough: the great eye
-	if _great.is_empty() and _great_cool <= 0.0 and not _clusters.is_empty() and (_idle >= IDLE_GREAT or (test_great > 0.0 and _age >= test_great)):
+	# left alone long enough: the great eye — seldom (11.12, the user: every time, and the achievement was too easy): each
+	# time the card is left be IDLE_GREAT s, a GREAT_P chance, and once at most a card's opening
+	if test_great > 0.0 and _age >= test_great and _great.is_empty():
 		test_great = 0.0
 		_great = {t = 0.0}
+	elif _great.is_empty() and not _great_done and not _clusters.is_empty() and _idle >= IDLE_GREAT:
+		_idle = 0.0
+		if _rng.randf() < GREAT_P:
+			_great_done = true
+			_great = {t = 0.0}
 	var finger := _age - _finger_t < 0.8
 	var sell := _sell_on and is_instance_valid(_sell)
 	var sell_at := _rect_of(_sell).get_center() if sell else Vector2.ZERO
