@@ -40,6 +40,9 @@ var _snap_t := 99.0
 var _drops := []             # {x, y, r, seed, t0, slide, ph, gone}
 var _next_drop := 0.0
 var _first := true
+var _src: Array[Vector4] = []   # where the frost runs out from: x, y, its start (s after the freeze), drop 1 / stone 0
+var _ticks := 0                 # drops left to tick as they freeze
+var _snapped := true            # the big crack sounded
 var view: Control
 var info: Control
 ## the photo strip (GPT) through shaders/card_frost.gdshader — or, `-- frost_code`, the frost drawn by code
@@ -171,13 +174,34 @@ func _stone_at() -> Vector2:
 	var r: Rect2 = card.get_global_transform().affine_inverse() * view.get_global_transform() * Rect2(Vector2.ZERO, view.size)
 	return Vector2(r.get_center().x, r.position.y + r.size.y * 0.45)
 
+## (11.12, user: "I don't see what happens after the thaw") the freeze has a cause: the drops left by the thaw seize
+## where they are and freeze one by one — milky, a star of frost in each — and the frost runs out from them (and from
+## the stone), slower, over the card; round each a patch of rime blooms and stays while the ferns grow in
 func _freeze() -> void:
 	_snap_t = 0.0
-	Sfx.play("frost_snap")
-	Sfx.buzz(18)
-	# the drops still on the card freeze where they are and are gone
-	for d: Dictionary in _drops:
-		if float(d.gone) < 0.0: d.gone = 0.0
+	_src.clear()
+	var t0 := 0.0
+	var order := _drops.duplicate()
+	order.shuffle()
+	for d: Dictionary in order:
+		if float(d.gone) >= 0.0 or float(d.get("frz", -1.0)) >= 0.0: continue
+		var p: Vector2 = d.get("pos", Vector2(float(d.x), float(d.y)))
+		if _drop_r(d) < 1.5: continue
+		d.stop = _now               # it stops sliding at once
+		d.frz = _now + t0           # and freezes a moment later, one after another
+		_src.append(Vector4(p.x, p.y, t0 + 0.2, 1.0))
+		t0 += _rng.randf_range(0.06, 0.14)
+	# the stone freezes too (frost_bloom: it whitens from its foot), after the first drops
+	var at := _stone_at()
+	_src.append(Vector4(at.x, at.y, minf(t0, 0.45) + 0.15, 0.0))
+	_ticks = mini(4, _src.size() - 1)
+	_snapped = false
+	Sfx.buzz(12)
+
+## a drop's size now, without its freezing (gathering, drying)
+func _drop_r(d: Dictionary) -> float:
+	var x := _now - float(d.t0)
+	return float(d.r) * smoothstep(0.0, 0.35, x) * (1.0 - smoothstep(7.0, 10.0, x))
 
 ## a drop of the thaw: on the window's glass or the panel, gathering, then running down in starts
 func _drop() -> void:
@@ -200,23 +224,37 @@ func _drops_run(dt: float, thawing: bool) -> void:
 	var a: Array[Vector4] = []
 	var b: Array[Vector4] = []
 	for d: Dictionary in _drops:
+		var frz := float(d.get("frz", -1.0))
 		var x := _now - float(d.t0)
-		var r := float(d.r) * smoothstep(0.0, 0.35, x)   # gathering out of the frost
+		var r := float(d.r) * smoothstep(0.0, 0.35, x)   # gathering out of the thaw
 		var ph := float(d.ph)
-		# creeping in starts and stops, never back up, down to the card's foot
-		var tl := maxf(0.0, x - 0.5)
+		# creeping in starts and stops, never back up, down to the card's foot; a frozen one stopped where it was
+		var tl := maxf(0.0, minf(_now, float(d.get("stop", 1e9))) - float(d.t0) - 0.5)
 		var slid := minf(float(d.slide) * (tl + 0.6 * (sin(1.7 * tl + ph) - sin(ph)) / 1.7), maxf(0.0, float(d.floor) - float(d.y)))
-		r *= 1.0 - smoothstep(7.0, 10.0, x)   # (drying, at last)
+		var fz := 0.0
+		if frz >= 0.0:
+			fz = clampf((_now - frz) / 0.45, 0.0, 1.0)
+			# a frozen bead holds a while, then fades as the ferns take the card
+			r = float(d.r) * (1.0 + 0.08 * fz) * (1.0 - smoothstep(4.5, 7.5, _now - frz))
+			if _ticks > 0 and _now >= frz and not d.get("ticked", false):
+				d.ticked = true
+				_ticks -= 1
+				Sfx.play("frost_tick")
+		else:
+			r *= 1.0 - smoothstep(7.0, 10.0, x)   # (drying, at last)
 		if float(d.gone) >= 0.0:
 			d.gone = float(d.gone) + dt
 			r *= 1.0 - smoothstep(0.0, 0.6, float(d.gone))
 		var p := Vector2(float(d.x) + sin(slid * 0.1 + ph) * 1.8, float(d.y) + slid)
+		d.pos = p
 		a.append(Vector4(p.x, p.y, r, float(d.seed)))
-		b.append(Vector4(p.x, p.y, -minf(slid, 80.0), 0.0))
+		b.append(Vector4(p.x, p.y, -minf(slid, 80.0), fz))
 	var keep := []
 	for i in _drops.size():
 		var d: Dictionary = _drops[i]
-		if float(d.gone) < 0.6 and _now - float(d.t0) < 10.0: keep.append(d)
+		var frz := float(d.get("frz", -1.0))
+		var alive := _now - frz < 7.5 if frz >= 0.0 else _now - float(d.t0) < 10.0
+		if float(d.gone) < 0.6 and alive: keep.append(d)
 	_drops = keep
 	var any := false
 	for q: Vector4 in a:
@@ -276,6 +314,15 @@ func _process(dt: float) -> void:
 		sm.set_shader_parameter("info_y", _info_y())
 		sm.set_shader_parameter("at", _stone_at())
 		sm.set_shader_parameter("snap_t", _snap_t)
+		var src := _src.duplicate()
+		while src.size() < 17: src.append(Vector4(0, 0, 1e4, 0))
+		sm.set_shader_parameter("src", src.slice(0, 17))
+		sm.set_shader_parameter("n_src", mini(17, _src.size()))
+		# the big crack, as the frost leaves the first drops
+		if not _snapped and _src.size() and _snap_t >= _src[0].z:
+			_snapped = true
+			Sfx.play("frost_snap")
+			Sfx.buzz(18)
 		sm.set_shader_parameter("rime", minf(1.0, grow / CAP) * (1.0 - thaw))
 		_drops_run(dt, t > 0.74 and t < 0.995)
 	var inv := card.get_global_transform().affine_inverse()

@@ -13,7 +13,11 @@ uniform float info_y = 500.0;    // the info panel's top: the window's glass is 
 uniform vec2 at = vec2(180.0, 200.0);  // the stone, where the front starts
 uniform float snap_t = 99.0;     // seconds since the freeze began (large: long since — all of the card passed)
 uniform float rime = 0.0;        // the rime on the brass, 0..1 (the frost's growth, its thaw)
-const float SPEED = 760.0;       // the front, points a second
+// (11.12) where the frost runs out from: the thaw's drops, frozen one by one, and the stone — x, y, the moment it starts
+// (s after the freeze began), 1 for a drop (a patch of rime blooms round it and stays a while)
+uniform vec4 src[17];
+uniform int n_src = 0;
+const float SPEED = 290.0;       // the front, points a second (11.12: at 760 it was gone before it was seen)
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -56,16 +60,31 @@ void fragment() {
 	float sw = sd_win(p, card, frame_in, win_r);
 	float brass = smoothstep(-0.9, 0.3, sw) * smoothstep(1.0, 2.0, e);
 	float glass = (1.0 - smoothstep(-0.9, 0.3, sw)) * (1.0 - smoothstep(info_y - 8.0, info_y, p.y));
-	// the front: a jagged ring out from the stone
-	vec2 dv = p - at;
-	float dl = length(dv);
-	vec2 dir = dv / max(dl, 1e-3);
-	float R = snap_t * SPEED;
-	float jag = noise(dir * 3.0 + 4.0) * 30.0 + noise(dir * 11.0 + 1.0) * 12.0 + noise(dir * 37.0) * 5.0;
-	float front = dl - (R - jag);                // below 0: behind the front
+	// the front: jagged rings out from every source, merging (the nearest ahead wins)
+	float front = 1e5;
+	vec2 dir = vec2(1.0, 0.0);
+	float bloom = 0.0;
+	for (int i = 0; i < n_src; i++) {
+		vec4 sr = src[i];
+		float st = snap_t - sr.z;
+		if (st <= 0.0) continue;
+		vec2 dv = p - sr.xy;
+		float dl = length(dv);
+		vec2 di = dv / max(dl, 1e-3);
+		float jag = noise(di * 3.0 + 4.0 + sr.x * 0.1) * 26.0 + noise(di * 11.0 + 1.0) * 10.0 + noise(di * 37.0) * 4.0;
+		float f = dl - (st * SPEED - jag * smoothstep(0.0, 0.4, st));
+		if (f < front) { front = f; dir = di; }
+		// round a frozen drop a patch of rime blooms out, and stays while the ferns grow in
+		if (sr.w > 0.5) {
+			float rr = 42.0 * smoothstep(0.0, 1.4, st) * (0.75 + 0.5 * noise(di * 4.0 + sr.y * 0.1));
+			float keep = 1.0 - smoothstep(4.0, 7.0, st);
+			bloom = max(bloom, (1.0 - smoothstep(rr * 0.45, rr, dl)) * keep);
+		}
+	}
+	if (n_src == 0) front = -1e4;   // (no freeze yet since the card opened: all of it long since passed)
 	float passed = 1.0 - smoothstep(-14.0, 0.0, front);
-	float age = snap_t - (dl + jag) / SPEED;     // how long since the front passed here
-	float live = 1.0 - smoothstep(0.9, 1.7, snap_t);
+	float age = max(-front, 0.0) / SPEED;        // how long since the front passed here
+	float live = 1.0 - smoothstep(2.2, 3.2, snap_t);
 	vec4 o = vec4(0.0);
 	// the rime left on the brass: grains of hoar, denser at the frame's outer edge and its corners
 	float rg = fbm(p / 6.0);
@@ -80,16 +99,19 @@ void fragment() {
 	// (heavier at the window's edges, the stone's middle barely misted; it clears from the middle out)
 	float rim_w = 1.0 - smoothstep(0.0, 150.0, -sw);
 	// (a mist all over read grey: it is rime, in flowers and patches, and soon gone)
-	float clear_at = 0.15 + 0.75 * rim_w + 0.3 * fbm(p / 40.0);
+	float clear_at = 0.5 + 1.6 * rim_w + 0.6 * fbm(p / 40.0);
 	float flowers = smoothstep(0.3, 0.8, fbm(p / 6.5)) * 0.75 + smoothstep(0.5, 0.9, fbm(p / 2.6 + 5.0)) * 0.45;
-	float fog = glass * passed * (1.0 - smoothstep(clear_at - 0.3, clear_at, age)) * (0.04 + 0.42 * rim_w) * flowers;
+	float fog = glass * passed * (1.0 - smoothstep(clear_at - 0.3, clear_at, age)) * (0.02 + 0.3 * rim_w * rim_w) * flowers;
 	o = over(o, vec3(0.88, 0.95, 1.0), clamp(fog, 0.0, 0.5));
+	// the rime blooming round the frozen drops: feathery flowers, denser near the drop
+	float fl2 = smoothstep(0.3, 0.75, fbm(p / 4.5 + 3.0)) * 0.7 + smoothstep(0.55, 0.85, fbm(p / 1.8)) * 0.5;
+	o = over(o, vec3(0.9, 0.96, 1.0), clamp(bloom * fl2 * 0.5, 0.0, 0.5) * inside);
 	// fine cracks just behind the front, gone as soon as it is past
 	float ck = 1.0 - smoothstep(0.0, 0.035, cracks(p / 34.0 + dir * 0.3));
 	float crack_a = ck * passed * clamp(1.0 - age / 0.18, 0.0, 1.0) * 0.3 * live;
 	o = over(o, vec3(0.92, 0.97, 1.0), crack_a);
 	// a burst of cold light behind the front
-	float burst = passed * exp(-max(-front, 0.0) / 120.0) * live * 0.35;
+	float burst = passed * exp(-max(-front, 0.0) / 70.0) * live * 0.3;
 	o = over(o, vec3(0.75, 0.9, 1.0), burst);
 	// the front's own edge: white, crackling
 	float line = exp(-abs(front) / 2.5) * live * (0.6 + 0.4 * noise(dir * 60.0 + snap_t * 9.0));

@@ -24,6 +24,11 @@ float smin(float a, float b, float k) {
 void fragment() {
 	vec2 p = UV * area;
 	float d = 1e5;
+	// (water) the drop nearest: how frozen it is (blob_b.w, in water mode), and where its middle is
+	float nb = 1e5;
+	float fz = 0.0;
+	vec2 npa = vec2(0.0);
+	float nr = 1.0;
 	for (int i = 0; i < n; i++) {
 		vec4 a = blob_a[i];
 		vec4 b = blob_b[i];
@@ -47,7 +52,9 @@ void fragment() {
 			float dd = length(vec2(pa.x - tx, pa.y - hy * b.z)) - r * mix(0.5, 0.07, sqrt(hy)) * bead;
 			db = smin(db, dd, r * 0.45);
 		}
-		if (b.w > 0.0 && fly < 0.5) {
+		if (water > 0.5) {
+			if (db < nb) { nb = db; fz = b.w; npa = pa; nr = r; }
+		} else if (b.w > 0.0 && fly < 0.5) {
 			// the spray of its landing: fine drops flown out all round it, stuck where they came to
 			for (int k = 0; k < 7; k++) {
 				float fk = float(k) * 0.897 + a.w;
@@ -87,5 +94,15 @@ void fragment() {
 	col += vec3(1.0, 0.98, 0.92) * spec * 1.5;
 	// water: a pale rim where its edge bends the light, so a clear drop reads on the dark card
 	col += vec3(0.7, 0.85, 1.0) * water * 0.35 * pow(max(1.0 - t, 0.0), 3.0) * smoothstep(0.0, 0.1, t);
+	if (fz > 0.0) {
+		// (11.12) frozen: the drop goes milky from its rim in, a six-armed star of frost in it, the rim bright with rime
+		float rr = length(npa) / max(nr, 1e-3);
+		float ang = atan(npa.y, npa.x);
+		float arms = pow(abs(cos(ang * 3.0)), 14.0) * (1.0 - smoothstep(0.1, 0.95, rr));
+		float twig = pow(abs(cos(ang * 9.0)), 20.0) * smoothstep(0.35, 0.6, rr) * (1.0 - smoothstep(0.7, 0.95, rr)) * 0.6;
+		float milk = smoothstep(1.0 - fz * 1.2, 1.15 - fz, rr) * 0.35 + fz * 0.12;
+		col = mix(col, vec3(0.82, 0.9, 0.98), clamp(milk, 0.0, 0.45));
+		col += vec3(0.85, 0.95, 1.0) * (max(arms, twig) * 0.7 + smoothstep(0.8, 1.0, rr) * 0.25) * fz;
+	}
 	COLOR = vec4(col, m);
 }
