@@ -38,9 +38,12 @@ const PAIRS := {storm = ["lightning", "starry"], kinheart = ["kintsugi", "heart"
 	# (11.12) a magnetic storm: the lightning leaps between the shards flying round the card
 	magnet = ["levitate", "lightning"],
 	# (11.12) the deep: jellies swimming through the starry night, the stars round them waking as plankton
-	deep = ["starry", "jellyfish"]}
+	deep = ["starry", "jellyfish"],
+	# (11.12) the heart of the volcano: the star heart beats in a lava stone — each beat throbs through its veins of
+	# lava, the card's brass heats with it, and now and then a beat pumps out a drop
+	lavaheart = ["heart", "lava"]}
 const PAIR_N := {storm = "starry storm", kinheart = "mended heart", kinlava = "seams of fire", polar = "polar night",
-	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night", kinbolt = "golden vein", magnet = "magnetic storm", deep = "the deep"}
+	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night", kinbolt = "golden vein", magnet = "magnetic storm", deep = "the deep", lavaheart = "heart of the volcano"}
 ## how often a legend that could be a pair is one
 const PAIR_P := 0.12
 
@@ -72,6 +75,11 @@ static func both(gene: Dictionary) -> Array:
 	if String(gene.get("fx", "")) != "": out.append(String(gene.fx))
 	if String(gene.get("fx2", "")) != "": out.append(String(gene.fx2))
 	return out
+
+## (11.12) the rock's molten veins (spec.gdshaderinc lava_k): 1, or 2 — throbbing with the heart's beat (lavaheart)
+static func lava_k(gene: Dictionary) -> float:
+	if not has(gene, "lava"): return 0.0
+	return 2.0 if String(gene.get("pair", "")) == "lavaheart" else 1.0
 
 static func has(gene: Dictionary, fx: String) -> bool:
 	return String(gene.get("fx", "")) == fx or String(gene.get("fx2", "")) == fx

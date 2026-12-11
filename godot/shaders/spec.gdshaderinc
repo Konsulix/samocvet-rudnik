@@ -357,8 +357,10 @@ void fragment() {
 		float vein = 1.0 - smoothstep(0.0, 0.045, abs(fbm(v_rp * 3.2 + vec3(0.0, TIME * 0.04, 0.0)) - 0.5));
 		float flow = 0.55 + 0.45 * sin(TIME * 2.2 + fbm(v_rp * 6.0 + TIME * 0.1) * 9.0);
 		float heat = clamp(vein * 1.2 + hollow_r * 0.8, 0.0, 1.0) * flow;
-		rk = mix(rk * 0.35, vec3(0.04, 0.02, 0.015), 0.5 * lava_k);
-		lava_e = mix(vec3(2.2, 0.35, 0.03), vec3(4.0, 1.9, 0.35), heat * heat) * heat * lava_k * dirt;
+		rk = mix(rk * 0.35, vec3(0.04, 0.02, 0.015), 0.5 * min(lava_k, 1.0));
+		lava_e = mix(vec3(2.2, 0.35, 0.03), vec3(4.0, 1.9, 0.35), heat * heat) * heat * min(lava_k, 1.0) * dirt;
+		// (11.12) the heart of the volcano (lava_k 2): the veins dim between the beats and surge white-hot on each
+		if (lava_k > 1.5) lava_e *= 0.45 + 1.9 * heart_beat + 0.6 * heart_beat * heart_beat;
 	}
 	vec3 f_col = vec3(0.86, 0.88, 0.9);
 	if (d_lim > 0.0) {

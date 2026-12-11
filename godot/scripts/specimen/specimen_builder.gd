@@ -745,7 +745,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		if look.has("opaque"):
 			var oq: Dictionary = look.opaque
 			return {col = Color(1, 1, 1), rough = float(oq.get("rough", 0.35)), coat = float(oq.get("coat", 0.4)), coat_r = 0.15, flat = true, st = stria, st_mode = st_mode,
-				dirt = dt, prio = 2, env = 1.3, grain = float(oq.get("grain", 0.1)), lava = 1.0 if SpecLegend.has(gene, "lava") else 0.0,
+				dirt = dt, prio = 2, env = 1.3, grain = float(oq.get("grain", 0.1)), lava = SpecLegend.lava_k(gene),
 				bd = float(oq.get("bd", 0.0)), ir = maxf(float(oq.get("ir", 0.0)), irk2 * 0.3 if irk2 >= 1.0 else 0.0), emis = col * float(oq.get("glow", 0.0))}
 		# (SpecLooks ir: how much rainbow film and sheen the species takes — none on realgar's red or aragonite's milk)
 		var irm := float(look.get("ir", 1.0))
@@ -754,7 +754,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		if "aurora" in tr: irm = maxf(irm, 0.85)
 		var d := {col = Color(1, 1, 1), flat = true, glass = true, ir = irk2 * 0.5 * irm, rf = 0.3, st = stria, st_mode = st_mode, dirt = dt, prio = 2,
 			holo = float(gene.holo) * irm, emis = col * 0.1 if gene.anomaly else Color(0, 0, 0),
-			lava = 1.0 if SpecLegend.has(gene, "lava") else 0.0,
+			lava = SpecLegend.lava_k(gene),
 			frost = float((look.get("glass", {}) as Dictionary).get("frost", 0.85 - gi * 0.3 if gi < 2 else 0.1 + rng.next() * 0.25)), thick = 1.0 + op * 0.4, seed = float(seed_v % 97),
 			dark_body = float((look.get("glass", {}) as Dictionary).get("dark", 0.0)), tint_body = float((look.get("glass", {}) as Dictionary).get("tint", 0.0)),
 			tint_glow = float((look.get("glass", {}) as Dictionary).get("glow", 0.06)), deep_body = float((look.get("glass", {}) as Dictionary).get("deep", 0.0))}
@@ -792,7 +792,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		return m
 	var rock_mat := func(c: Color) -> ShaderMaterial:
 		var rd := {col = Color(1, 1, 1), rough = 0.95, grain = 0.35, ao = 1.0, dirt = {h = 99.0, a = 0.3, col = c, fr = 0.0, scan = scan}, silv = gene.silv}
-		if SpecLegend.has(gene, "lava"): rd.lava = 1.0
+		if SpecLegend.has(gene, "lava"): rd.lava = SpecLegend.lava_k(gene)
 		var rm := SpecMat.make(rd)
 		rm.set_meta("rock", true)   # ultraviolet lights the crystals, never the rock
 		st.rocky = true
@@ -826,7 +826,7 @@ func _specimen(o: Dictionary) -> Node3D:
 			dt.fb = 0.15
 			dt.fr = 0.0
 			d = {col = dc, metal = 0.55, rough = 0.16, coat = 0.5, coat_r = 0.1, flat = true, oil = 1.0, st = stria, dirt = dt, prio = 2, env = 1.4,
-				lava = 1.0 if SpecLegend.has(gene, "lava") else 0.0}
+				lava = SpecLegend.lava_k(gene)}
 		d.merge(SpecLegend.gene_params(gene), true)
 		mat = make_cmat.call(d)
 	var any_cmat := func() -> ShaderMaterial: return mat if mat else make_cmat.call(cmat_spec.call())
@@ -1778,7 +1778,8 @@ func _specimen(o: Dictionary) -> Node3D:
 			"jellyfish": SpecJelly.swarm(root, rng)
 			"borealis": SpecPolar.borealis(root, rng)
 			"heart":
-				SpecLegend.heart(root, main, rng, col)
+				# (11.12) the heart of the volcano: a heart of fire, the lava's own colour, whatever the stone's
+				SpecLegend.heart(root, main, rng, Color.from_hsv(0.56, 0.8, 0.8).srgb_to_linear() if String(gene.get("pair", "")) == "lavaheart" else col)   # (heart_color turns the stone's hue round: this comes out lava orange)
 				if main and main.material_override is ShaderMaterial:
 					# the core glows through the main crystal's own glass, whatever the angle
 					var hm := U.mat_copy(main.material_override as ShaderMaterial)

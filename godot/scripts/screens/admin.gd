@@ -402,7 +402,7 @@ static func fx_of(st: Dictionary) -> String:
 	return SpecLegend.id_of(SpecGenome.of(Spec.of_stone(st)))   # (a pair by its own name)
 
 ## (10.12) a pair of legends asked for: the body is made as for its leading half (the storm's thunder on a bull)
-const PAIR_BODY := {storm = "thunder", kinheart = "kintsugi", kinlava = "kintsugi", polar = "borealis", springtide = "blossom", fireice = "frost", snack = "chameleon", witch = "yaga", summer = "flutter", kinbolt = "kintsugi", magnet = "lightning", deep = "starry"}
+const PAIR_BODY := {storm = "thunder", kinheart = "kintsugi", kinlava = "kintsugi", polar = "borealis", springtide = "blossom", fireice = "frost", snack = "chameleon", witch = "yaga", summer = "flutter", kinbolt = "kintsugi", magnet = "lightning", deep = "starry", lavaheart = "heart"}
 
 ## A find as the panel says. (7.12) An effect asked for by name is the one the find has: the body is made to fit it —
 ## a beast's own legend makes that beast's skull, a skull's a skull, a fossil's its fossil — and seeds are tried until

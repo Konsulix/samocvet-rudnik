@@ -43,6 +43,10 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -
 	card_.add_child(cl)
 
 var _hole_k := 0.0
+var _pump := false           # (11.12) the heart of the volcano: a beat pumps the drops out
+var _was_t := 9.0
+var _since := 0.0
+var _hot := 0.0              # the beat's heat on the brass
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,6 +122,19 @@ func _process(dt: float) -> void:
 		return
 	_now += dt
 	var rim := _rim()
+	if _now < 0.1 and is_instance_valid(view.live): _pump = String(view.live.get_meta("pair", "")) == "lavaheart"
+	# (11.12) the heart of the volcano: the drops come on the heart's beat — one in two or three, never two too close;
+	# the brass's heat throbs with each beat (its veins, the ribbon round the drops)
+	_since += dt
+	if _pump:
+		_hot = Spec.beat
+		var lub := _was_t < 0.07 and Spec.heart_t >= 0.07
+		_was_t = Spec.heart_t
+		_next = 99.0
+		if lub and _since > (test_every if test_every > 0.0 else 1.9) and rng.randf() < (1.0 if test_every > 0.0 else 0.45) \
+				and view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE) and _now > FIRST:
+			_since = 0.0
+			_drop(rim)
 	# only while the card is open and settled (it opens with a scale tween)
 	if view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE):
 		_next -= dt
@@ -157,7 +174,7 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("rim_bot", float(rim[1]))
 		m.set_shader_parameter("rim_l", float(rim[2]))
 		m.set_shader_parameter("rim_r", float(rim[3]))
-		m.set_shader_parameter("heat", 0.22)
+		m.set_shader_parameter("heat", 0.22 + (0.15 + 0.75 * _hot if _pump else 0.0))
 		m.set_shader_parameter("chill", 1.0 if card.get_meta("frost_card", false) else 0.0)
 		m.set_shader_parameter("da", _a)
 		m.set_shader_parameter("db", _b)
