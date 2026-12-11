@@ -37,7 +37,8 @@ const POOL := {
 	wolf = ["wolfmoon", "wolfmoon", "breath"], fox = ["foxfire"],
 	lion = ["breath"], bear = ["breath"],
 	horse = ["breath"],
-	raven = ["raveneye", "raveneye", "phoenix"], spoonbill = ["phoenix", "raveneye"], hornbill = ["phoenix", "phoenix", "raveneye"],
+	# (11.12) the raven's eye is the watching eyes now (SpecSkullFx: a bird's eye in a bird's skull)
+	raven = ["watching", "watching", "phoenix"], spoonbill = ["phoenix", "watching"], hornbill = ["phoenix", "phoenix", "watching"],
 	alligator = ["lavaborn"],
 	# (2.12) the tyrannosaur: the lava awakening alone, and its own — it wakes and roars (Rex, CardRex); the amber drop
 	# is the others'
@@ -48,7 +49,7 @@ const POOL := {
 ## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
 ## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
 const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn", triceratops = "amberdrop"}
-const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop", "ghost"]
+const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
 static func pool(beast: String) -> Array:
@@ -76,7 +77,6 @@ static func _dress_one(lfx: String, _b: RefCounted, root: Node3D, sk: Dictionary
 		"starhorn", "starry": _starhorn(sk)
 		"thunder": _thunder(root, sk, r, bones, surf)
 		"phoenix": _phoenix(root, sk, r, cr, bone_m)
-		"raveneye": _raveneye(root, sk, r, cr, surf)
 		"lavaborn": _lavaborn(root, sk, r, cr, bone_m, bones, surf)
 		"amberdrop": _amberdrop(root, sk, r, bones, surf)
 		"ghost": _ghost(root, sk, r, bones, surf)
@@ -937,91 +937,6 @@ class Flare extends Node:
 			mat.set_shader_parameter("regrow_front", regrow)
 			mat.set_shader_parameter("ember_flare", blaze * 0.6)
 		light.light_energy = 0.5 + 0.25 * sin(t * 7.0) * sin(t * 3.1) + blaze * 3.0
-
-## the raven's eye: a living eye in its socket — black, wet, a dark gold ring — following you as the skull turns,
-## blinking
-static func _raveneye(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, surf: SpecSurf) -> void:
-	var bb := _box(cr)
-	var s := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
-	var ball_m := StandardMaterial3D.new()
-	ball_m.albedo_color = Color(0.02, 0.018, 0.016)
-	ball_m.roughness = 0.05
-	ball_m.metallic_specular = 1.0
-	var iris_m := StandardMaterial3D.new()
-	iris_m.albedo_color = Color(0.35, 0.22, 0.06)
-	iris_m.emission_enabled = true
-	iris_m.emission = Color(0.6, 0.38, 0.1)
-	iris_m.emission_energy_multiplier = 0.6
-	iris_m.roughness = 0.1
-	var pupil_m := StandardMaterial3D.new()
-	pupil_m.albedo_color = Color(0, 0, 0)
-	pupil_m.roughness = 0.05
-	var ey := BirdEye.new()
-	for sx: float in [-1.0, 1.0]:
-		var e := SpecSkullFx.eye(surf, sx, sk)
-		if e.is_empty(): continue
-		var rr: float = e.r
-		var c: Vector3 = (e.deep as Vector3).lerp(e.front, 0.35)
-		var axis := ((e.front as Vector3) - (e.deep as Vector3)).normalized()
-		var R := rr * 0.8
-		var ball := MeshInstance3D.new()
-		var bs := SphereMesh.new()
-		bs.radius = R
-		bs.height = R * 2.0
-		ball.mesh = bs
-		ball.material_override = ball_m
-		ball.position = c
-		root.add_child(ball)
-		var eye_n := Node3D.new()
-		eye_n.position = c
-		root.add_child(eye_n)
-		var iris := MeshInstance3D.new()
-		var im := SphereMesh.new()
-		im.radius = R * 0.62
-		im.height = R * 0.3
-		iris.mesh = im
-		iris.material_override = iris_m
-		iris.position = Vector3(0, 0, R * 0.86)
-		iris.rotation = Vector3(PI * 0.5, 0, 0)
-		eye_n.add_child(iris)
-		var pupil := MeshInstance3D.new()
-		var pm := SphereMesh.new()
-		pm.radius = R * 0.44
-		pm.height = R * 0.22
-		pupil.mesh = pm
-		pupil.material_override = pupil_m
-		pupil.position = Vector3(0, 0, R * 0.97)
-		pupil.rotation = Vector3(PI * 0.5, 0, 0)
-		eye_n.add_child(pupil)
-		ey.eyes.append([eye_n, c, axis])
-	root.add_child(ey)
-	if ey.eyes.size(): (sk.marks as Array).append(["fx", ey.eyes[0][1], ey.eyes[0][2]])
-
-class BirdEye extends Node:
-	var eyes := []   # [node, centre, the socket's axis]
-	var t := 2.0
-	var blink := 0.0
-	func _process(dt: float) -> void:
-		var cam := get_viewport().get_camera_3d() if get_viewport() else null
-		t -= dt
-		if t <= 0.0:
-			blink = 0.18
-			t = 2.0 + randf() * 3.5
-		blink = maxf(0.0, blink - dt)
-		var shut := 1.0 - sin(clampf(blink / 0.18, 0.0, 1.0) * PI)
-		for e: Array in eyes:
-			var n: Node3D = e[0]
-			if not is_instance_valid(n) or cam == null: continue
-			var parent := n.get_parent() as Node3D
-			var to := (parent.to_local(cam.global_position) - (e[1] as Vector3)).normalized()
-			var ax: Vector3 = e[2]
-			var ang := ax.angle_to(to)
-			if ang > 0.7: to = ax.slerp(to, 0.7 / ang)
-			if e.size() < 4: e.append(ax)
-			var cur: Vector3 = (e[3] as Vector3).slerp(to, 1.0 - exp(-dt * 6.0))
-			e[3] = cur
-			var up := Vector3.UP if absf(cur.y) < 0.95 else Vector3.BACK
-			n.basis = Basis.looking_at(-cur, up).scaled(Vector3(1.0, maxf(0.05, shut), 1.0))
 
 # ---------------------------------------------------------------- the old reptiles
 

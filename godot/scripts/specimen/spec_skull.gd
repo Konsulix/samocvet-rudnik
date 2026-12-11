@@ -302,13 +302,8 @@ static func _beast_genes(g: Dictionary, o: Dictionary) -> void:
 	if g.lie in ["side", "up", "down"] and not o.has("lie"): g.lie = "tilt" if r.next() < 0.5 else "upright"
 	# a beast's own legends (SpecBeastFx) and what each wants of the rest
 	match String(g.fx):
-		"raveneye", "wolfmoon":
+		"wolfmoon":
 			if not lm.has("eye_front"): g.fx = "fireflies"
-			elif g.fx == "raveneye":
-				# (the eye lives in the socket: nothing else there)
-				g.eyes = "none"
-				g.stream = false
-				g.crown = true
 		"phoenix":
 			g.skin = "feathers"
 			g.feather_k = maxf(float(g.feather_k), 0.75)

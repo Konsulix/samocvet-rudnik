@@ -42,7 +42,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 			root.set_meta("yaga_bone", bones[0])
 			# (and it laughs before its gaze: its jaw, and the teeth in it)
 			if sk.has("jaw_mi"): root.set_meta("yaga_jaw", [sk.jaw_mi, sk.get("jaw_teeth", null)])
-		"watching": _watching(root, r, eyes)
+		"watching": _watching(root, r, eyes, sk)
 		"candle": _candle(root, sk, r, bones, surf, SpecForms.col_of(String(b._sid), int(b.seed0)) if String(b._sid) != "" and Data.SP.has(String(b._sid)) else Color(-1, 0, 0))
 		"fireflies": _swarm(root, r, bones[0], nrs[0])
 		"flutter": _flock(root, r)
@@ -482,29 +482,59 @@ static func firefly_glow(fly: SpecButterfly.Fly, col: Color, seed: float) -> Dic
 	(tail.get_parent() if tail else fly.model).add_child(hq)
 	return {lamp = lamp, halo = halo}
 
-## eyes that follow you: an eyeball in each socket, dark and wet, with a burning iris and a slit pupil that turn to the
-## viewer as the find turns — lagging a little, darting, now and then glancing away and snapping back; they blink
-static func _watching(root: Node3D, r: Rng32, eyes: Array) -> void:
+## eyes that follow you: an eyeball in each socket, dark and wet, that turn to the viewer as the find turns — lagging
+## a little, darting, now and then glancing away and snapping back; they blink.
+## (11.12) one legend on any skull with sockets (the raven's eye of the birds folded into it): the eye is the skull's
+## own — a man's burns with a slit pupil, a bird's is black with a dark gold ring, a beast's is its kind's (EYE_OF):
+## a hunter's slit, a round one, or a grazer's bar across
+const EYES := {
+	human = {cols = [Color(1.0, 0.3, 0.1), Color(0.85, 0.95, 0.35)], pupil = "slit", emis = 2.5, glow = 0.5, sink = 0.2, size = 0.72},
+	bird = {cols = [Color(0.6, 0.38, 0.1)], pupil = "round", emis = 0.6, glow = 0.0, sink = 0.35, size = 0.8, dim = 0.6},
+	slit = {cols = [Color(1.0, 0.55, 0.1)], pupil = "slit", emis = 1.6, glow = 0.32, sink = 0.28, size = 0.76},
+	round = {cols = [Color(1.0, 0.72, 0.18)], pupil = "round", emis = 1.4, glow = 0.28, sink = 0.28, size = 0.76},
+	bar = {cols = [Color(0.95, 0.72, 0.2)], pupil = "bar", emis = 1.3, glow = 0.25, sink = 0.28, size = 0.78},
+}
+## each beast: its eye, and the iris colour of its own kind
+const EYE_OF := {
+	raven = ["bird"], spoonbill = ["bird", Color(0.7, 0.12, 0.1)], hornbill = ["bird", Color(0.85, 0.75, 0.55)],
+	fox = ["slit", Color(1.0, 0.5, 0.08)], alligator = ["slit", Color(0.72, 0.85, 0.22)], trex = ["slit", Color(1.0, 0.38, 0.06)],
+	triceratops = ["slit", Color(0.9, 0.6, 0.12)],
+	wolf = ["round", Color(1.0, 0.78, 0.22)], lion = ["round", Color(0.95, 0.62, 0.14)], bear = ["round", Color(0.75, 0.42, 0.12)],
+	ram = ["bar", Color(0.95, 0.78, 0.22)], mouflon = ["bar", Color(0.98, 0.7, 0.18)], longhorn = ["bar", Color(0.7, 0.42, 0.14)],
+	musk_ox = ["bar", Color(0.62, 0.36, 0.12)], deer = ["bar", Color(0.68, 0.4, 0.14)], horse = ["bar", Color(0.6, 0.34, 0.12)],
+}
+static func eye_look(beast: String) -> Dictionary:
+	if beast == "": return EYES.human
+	var e: Array = EYE_OF.get(beast, ["round"])
+	var look: Dictionary = (EYES[e[0]] as Dictionary).duplicate()
+	if e.size() > 1: look.cols = [e[1]]
+	return look
+
+static func _watching(root: Node3D, r: Rng32, eyes: Array, sk: Dictionary = {}) -> void:
 	root.set_meta("dark", true)
-	var col := Color(1.0, 0.3, 0.1) if r.next() < 0.6 else Color(0.85, 0.95, 0.35)
+	var look := eye_look(String(sk.get("beast", "")))
+	var cols: Array = look.cols
+	var col: Color = cols[0] if cols.size() == 1 or r.next() < 0.6 else cols[1]
 	var w := Watch.new()
 	var ball_m := StandardMaterial3D.new()
 	ball_m.albedo_color = Color(0.03, 0.025, 0.025)
-	ball_m.roughness = 0.08
-	ball_m.metallic_specular = 0.9
+	ball_m.roughness = 0.06
+	ball_m.metallic_specular = 0.95
 	var iris_m := StandardMaterial3D.new()
-	iris_m.albedo_color = col
+	iris_m.albedo_color = col * float(look.get("dim", 1.0))
 	iris_m.emission_enabled = true
 	iris_m.emission = col
-	iris_m.emission_energy_multiplier = 2.5
+	iris_m.emission_energy_multiplier = float(look.emis)
+	iris_m.roughness = 0.1
 	var pupil_m := StandardMaterial3D.new()
 	pupil_m.albedo_color = Color(0, 0, 0)
-	pupil_m.roughness = 0.1
+	pupil_m.roughness = 0.05
 	for e: Dictionary in eyes:
 		var rr: float = e.r
-		# (sunk well into the socket: only the front of the ball shows)
-		var c: Vector3 = (e.deep as Vector3).lerp(e.front, 0.2)
-		var R := rr * 0.72
+		# (sunk into the socket: only the front of the ball shows)
+		var c: Vector3 = (e.deep as Vector3).lerp(e.front, float(look.sink))
+		var axis := ((e.front as Vector3) - (e.deep as Vector3)).normalized()
+		var R := rr * float(look.size)
 		var ball := MeshInstance3D.new()
 		var bs := SphereMesh.new()
 		bs.radius = R
@@ -518,37 +548,43 @@ static func _watching(root: Node3D, r: Rng32, eyes: Array) -> void:
 		root.add_child(eye_n)
 		var iris := MeshInstance3D.new()
 		var im := SphereMesh.new()
-		im.radius = R * 0.55
+		im.radius = R * 0.6
 		im.height = R * 0.3
 		iris.mesh = im
 		iris.material_override = iris_m
-		iris.position = Vector3(0, 0, R * 0.9)
+		iris.position = Vector3(0, 0, R * 0.88)
 		iris.rotation = Vector3(PI * 0.5, 0, 0)
 		eye_n.add_child(iris)
 		var pupil := MeshInstance3D.new()
 		var pm := SphereMesh.new()
-		pm.radius = R * 0.4
+		pm.radius = R * 0.42
 		pm.height = R * 0.2
 		pupil.mesh = pm
 		pupil.material_override = pupil_m
-		pupil.position = Vector3(0, 0, R * 1.0)
+		pupil.position = Vector3(0, 0, R * 0.99)
 		pupil.rotation = Vector3(PI * 0.5, 0, 0)
-		pupil.scale = Vector3(0.28, 1.0, 1.0)
+		# (a slit up and down, a round hole, or a goat's bar across)
+		match String(look.pupil):
+			"slit": pupil.scale = Vector3(0.28, 1.0, 1.0)
+			"bar": pupil.scale = Vector3(1.35, 1.0, 0.32)
+			_: pupil.scale = Vector3(0.9, 1.0, 0.9)
 		eye_n.add_child(pupil)
-		var glow := MeshInstance3D.new()
-		var gq := QuadMesh.new()
-		gq.size = Vector2.ONE * R * 2.2
-		glow.mesh = gq
-		var gm := ShaderMaterial.new()
-		gm.shader = FLAME
-		gm.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
-		gm.set_shader_parameter("mode", 1)
-		gm.set_shader_parameter("power", 0.5)
-		glow.material_override = gm
-		glow.position = Vector3(0, 0, R * 1.1)
-		eye_n.add_child(glow)
-		w.eyes.append([eye_n, c])
+		if float(look.glow) > 0.0:
+			var glow := MeshInstance3D.new()
+			var gq := QuadMesh.new()
+			gq.size = Vector2.ONE * R * 2.2
+			glow.mesh = gq
+			var gm := ShaderMaterial.new()
+			gm.shader = FLAME
+			gm.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
+			gm.set_shader_parameter("mode", 1)
+			gm.set_shader_parameter("power", float(look.glow))
+			glow.material_override = gm
+			glow.position = Vector3(0, 0, R * 1.1)
+			eye_n.add_child(glow)
+		w.eyes.append([eye_n, c, axis])
 	root.add_child(w)
+	if w.eyes.size() and sk.has("marks"): (sk.marks as Array).append(["fx", w.eyes[0][1], w.eyes[0][2]])
 
 ## deathless: the skull lies broken in shards on the ground, rises and gathers itself into the whole (light running
 ## along its cracks as they close), stays a while, and falls apart again — every seven seconds. The bone is cut into
@@ -780,7 +816,7 @@ static func _flock(root: Node3D, r: Rng32) -> void:
 ## the watching eyes: each eye turns (with a little lag) to look at the viewer, darts now and then, sometimes glances
 ## away and snaps back; the pupils narrow as they find you; both blink
 class Watch extends Node:
-	var eyes := []   # [eye node (its iris and pupil on +Z), centre]
+	var eyes := []   # [eye node (its iris and pupil on +Z), centre, the socket's axis, (where it looks now)]
 	var t := 2.0
 	var blink := 0.0
 	var away := 0.0
@@ -795,29 +831,31 @@ class Watch extends Node:
 			t = 2.5 + randf() * 4.0
 			if randf() < 0.35:
 				away = 0.9
-				away_dir = Vector3(randf() - 0.5, randf() * 0.4 - 0.3, 0.0).normalized()
+				away_dir = Vector3(randf() - 0.5, randf() * 0.4 - 0.3, randf() - 0.5).normalized()
 		blink = maxf(0.0, blink - dt)
 		away = maxf(0.0, away - dt)
 		dart_t -= dt
 		if dart_t <= 0.0:
-			dart = Vector3(randf() - 0.5, randf() - 0.5, 0.0) * 0.18
+			dart = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.18
 			dart_t = 0.4 + randf() * 1.2
 		var shut := 1.0 - sin(clampf(blink / 0.22, 0.0, 1.0) * PI)
 		for e: Array in eyes:
 			var n: Node3D = e[0]
 			if not is_instance_valid(n) or cam == null: continue
 			var parent := n.get_parent() as Node3D
+			# (11.12: about each socket's own axis — a beast's skull lies turned on its card, a bird's looks sideways)
+			var ax: Vector3 = e[2]
 			var to := (parent.to_local(cam.global_position) - (e[1] as Vector3)).normalized()
-			if away > 0.0: to = (Vector3(0, 0, 1) + away_dir * 1.2).normalized()
+			if away > 0.0: to = (ax + away_dir * 1.2).normalized()
 			to = (to + dart).normalized()
 			# (it can only roll so far in its socket)
-			var fwd := Vector3(0, 0, 1)
-			var ang := fwd.angle_to(to)
-			if ang > 0.8: to = fwd.slerp(to, 0.8 / ang)
-			if e.size() < 3: e.append(to)
-			var cur: Vector3 = (e[2] as Vector3).slerp(to, 1.0 - exp(-dt * 7.0))
-			e[2] = cur
-			n.basis = Basis.looking_at(-cur, Vector3.UP).scaled(Vector3(1.0, maxf(0.06, shut), 1.0))
+			var ang := ax.angle_to(to)
+			if ang > 0.8: to = ax.slerp(to, 0.8 / ang)
+			if e.size() < 4: e.append(to)
+			var cur: Vector3 = (e[3] as Vector3).slerp(to, 1.0 - exp(-dt * 7.0))
+			e[3] = cur
+			var up := Vector3.UP if absf(cur.y) < 0.95 else Vector3.BACK
+			n.basis = Basis.looking_at(-cur, up).scaled(Vector3(1.0, maxf(0.06, shut), 1.0))
 
 ## a light flickering as a flame does, its colour drifting between two (col_b = col_a: one colour)
 class Flicker extends Node:

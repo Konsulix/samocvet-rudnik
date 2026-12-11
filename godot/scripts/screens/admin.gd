@@ -799,7 +799,7 @@ const FX_GROUPS := [
 	["Any stone", ["lava", "heart", "fluor", "levitate", "chameleon", "lightning", "starry", "opal", "kintsugi", "jellyfish", "borealis", "frost", "bloom", "fireflies", "flutter"]],
 	["Fossils and their kin", ["dragonfire", "discharge", "awaken", "hunter", "glow", "moon", "spring"]],
 	["Skulls", ["yaga", "candle", "watching", "deathless"]],
-	["Skulls of beasts", ["blossom", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "raveneye", "lavaborn", "amberdrop"]]]
+	["Skulls of beasts", ["blossom", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop"]]]
 
 static func pick_legend() -> void:
 	var v := _picker("Legendary effect", "The effect the next finds are made with. The find is made to fit it: a beast's legend makes that beast's skull, a skull's a skull, a fossil's its fossil.")

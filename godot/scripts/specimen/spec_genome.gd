@@ -313,7 +313,7 @@ static func of(o: Dictionary) -> Dictionary:
 	if form == "skull": fpool = ["yaga", "yaga", "candle", "watching", "deathless", "flutter", "fireflies", "chameleon", "kintsugi"]
 	# an animal's skull: its own kind's legends (SpecBeastFx), and a swarm of fireflies
 	if form == "skull" and String(o.get("beast", "")) != "":
-		fpool = SpecBeastFx.pool(String(o.beast)) + ["fireflies", "chameleon", "kintsugi"]
+		fpool = SpecBeastFx.pool(String(o.beast)) + ["fireflies", "chameleon", "kintsugi", "watching"]
 	if o.get("legend", false):
 		fx = fpool[int(rng.next() * fpool.size())]
 	# an effect given from outside (the admin's finds, tests) is kept when the body can show it — a glass effect on a
@@ -322,6 +322,8 @@ static func of(o: Dictionary) -> Dictionary:
 	var want: String = o.get("fx", "")
 	# (9.12) the starlit horns are the starry sky now: a skull found with them keeps its stars
 	if want == "starhorn": want = "starry"
+	# (11.12) and the raven's eye the watching eyes
+	if want == "raveneye": want = "watching"
 	if want != "":
 		if want in in_glass and glassy and not o.has("lustre"):
 			lustre = "glass"
