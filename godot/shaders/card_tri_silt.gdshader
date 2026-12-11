@@ -13,6 +13,14 @@ uniform float tw = 10.0;     // the furrow's half width (pt)
 uniform vec4 bugs[4];              // each crawler: x, y, heading x, heading y (x < -900: none)
 uniform vec4 bug_up = vec4(0.0);   // how high each is off the silt (rolled up: a ball, its shadow rounder)
 uniform float bug_r = 20.0;
+uniform vec4 hollows[4];           // where one lay buried and rose: x, y, heading
+uniform vec4 hollow_k = vec4(0.0);
+// (the cover pass: the same floor drawn again over the crawlers where one is burying itself or rising — the silt
+// closing over it, heaped in a little mound, a puff of it round)
+uniform bool cover_pass = false;
+uniform vec4 digs[4];              // x, y, heading
+uniform vec4 dig_k = vec4(0.0);    // how far under it is
+uniform vec4 puff = vec4(-99.0);   // the puff's age (s)
 uniform vec4 hunt = vec4(-999.0);  // the hunter's shadow: x, y, heading x, heading y
 uniform float hunt_k = 0.0;
 uniform float hunt_len = 150.0;
@@ -52,6 +60,7 @@ float caust(vec2 q) {
 void fragment() {
 	vec2 p = UV * size;
 	vec4 outc = vec4(0.0);
+	vec4 cov_out = vec4(0.0);
 	// (11.12) the floor of a deep sea: fine silt over a sand scan's grain, in asymmetric ripple marks bent by the
 	// current, a soft heave, little burrows with their rims, shell grit gathered in the troughs; lit from above
 	// through the water, a slow faint play of light over it, motes of marine snow drifting down
@@ -88,7 +97,35 @@ void fragment() {
 		float ed = min(min(p.x, size.x - p.x), min(p.y, size.y - p.y));
 		sc *= mix(0.55, 1.0, smoothstep(0.0, 28.0, ed)) * mix(1.0, 0.8, smoothstep(0.4, 1.0, UV.y));
 		outc = vec4(sc, silt);
+		if (cover_pass) {
+			float cov = 0.0;
+			float cloud = 0.0;
+			for (int b = 0; b < 4; b++) {
+				vec4 dg = digs[b];
+				if (dg.x < -900.0) continue;
+				vec2 hd = normalize(dg.zw + vec2(0.0001));
+				vec2 q = p - dg.xy;
+				vec2 lq = vec2(dot(q, vec2(hd.y, -hd.x)), dot(q, hd)) / vec2(bug_r * 0.7, bug_r * 1.05);
+				float r = length(lq);
+				// the silt closes in from its edges, raggedly, as it sinks
+				float k = dig_k[b];
+				// (covered: what lies further out than the edge, the edge closing in toward its middle as it sinks)
+				float edge = 1.1 - k * 1.25 + 0.2 * (vn(p * 0.35) - 0.5);
+				cov = max(cov, smoothstep(edge - 0.07, edge + 0.07, r) * (1.0 - smoothstep(1.3, 1.6, r)) * smoothstep(0.0, 0.05, k));
+				// a little mound over it once under
+				float mound = (1.0 - smoothstep(0.3, 1.1, r)) * k;
+				outc.rgb *= 1.0 + 0.6 * mound * clamp(0.5 - lq.x * 0.6 - lq.y * 0.4, 0.0, 1.0);
+				// the puff: a soft cloud of silt rising and spreading, thinning
+				float pa = puff[b];
+				if (pa >= 0.0 && pa < 3.0) {
+					float rr = length(q) / (bug_r * (0.9 + pa * 1.1));
+					cloud = max(cloud, (1.0 - smoothstep(0.2, 1.0, rr)) * (0.55 + 0.45 * vn(p * 0.12 + pa)) * (1.0 - smoothstep(0.6, 3.0, pa)));
+				}
+			}
+			cov_out = vec4(mix(outc.rgb, vec3(0.42, 0.43, 0.38), cloud * 0.75), max(cov, cloud * 0.85));
+		}
 	}
+	if (!cover_pass) {
 	// the furrow it ploughed: the nearest stretch of its path
 	float best = 1e9;
 	float al = 0.0;
@@ -119,40 +156,47 @@ void fragment() {
 			}
 		}
 	}
-	if (best < tw * 2.0) {
+	// (11.12, the user: the furrows looked silly) a walking trace, as Diplichnites: no ploughed furrow, only its
+	// legs' prints in the silt — two rows of little dimples either side of its path, each a short slanted dab, a dark
+	// pit with its rim lit; fresh and sharp, slowly softening back into the silt
+	if (best < tw * 1.3) {
 		float age = now - max(born, 0.0);
-		// (its width wanders as it went, deeper and shallower)
-		float wk = 0.8 + 0.35 * vn(vec2(al * 0.05, 3.7)) + 0.1 * vn(vec2(al * 0.3, 9.1));
-		float x = side / (tw * wk);     // -1 .. 1 across
+		float x = side / tw;
 		float ax = abs(x);
-		// a Cruziana: two rounded lobes side by side, a thin furrow down their middle, the silt heaped at the edges;
-		// each lobe scored with the legs' scratches in a V, its point forward
-		float u = (ax - 0.52) / 0.44;
-		float ridge = max(0.0, 1.0 - u * u);
-		float mid = 1.0 - smoothstep(0.0, 0.12, ax);
-		float bank = smoothstep(1.3, 1.02, ax) * smoothstep(0.88, 1.02, ax);
-		float per = 3.2;
-		// each scratch its own: some missing, some short, a little askew
-		float sa = (al - ax * tw * (0.75 + 0.2 * sign(x))) / per;
+		float row = 1.0 - smoothstep(0.12, 0.3, abs(ax - 0.62));
+		// the prints along each row: the rows out of step, each print its own (some missing, some smudged)
+		float per = 2.4;
+		float sa = al / per + (x > 0.0 ? 0.5 : 0.0);
 		float sid = floor(sa) + (x > 0.0 ? 101.0 : 0.0);
-		float sc = fract(sa + (h2(vec2(sid, 1.3)) - 0.5) * 0.25);
-		float keep = step(0.22, h2(vec2(sid, 7.7))) * smoothstep(0.95, 0.6 + 0.35 * h2(vec2(sid, 3.1)), ax);
-		float scratch = (1.0 - smoothstep(0.0, 0.16, min(sc, 1.0 - sc))) * ridge * keep;
-		// light from the upper left, across: the slope of the lobe toward it lit, away from it dark
-		float slope = -2.0 * u / 0.44 * sign(x);           // d(height)/d(across)
-		float lit = clamp(0.55 + 0.22 * slope * ridge - 0.5 * mid - 0.35 * scratch + 0.25 * bank, 0.0, 1.0);
-		// fresh: pale stirred silt; turning to stone over a few seconds: dark slate, crisp, a warm rust in its furrow
-		float stone = smoothstep(2.0, 7.0, age);
-		vec3 fresh = mix(vec3(0.14, 0.13, 0.1), vec3(0.58, 0.54, 0.44), lit);
-		vec3 rock = mix(vec3(0.06, 0.06, 0.065), vec3(0.44, 0.42, 0.39), lit) + vec3(0.1, 0.05, 0.0) * mid;
-		vec3 tc = mix(fresh, rock, stone);
-		float a = clamp(max(max(ridge, mid), bank * 0.8) * mix(0.85, 0.95, stone), 0.0, 1.0);
-		a *= smoothstep(0.0, 0.6, age + 0.6) * smoothstep(tw * 2.0, tw * 1.5, best) * (1.0 - smoothstep(30.0, 45.0, age));
+		float f = fract(sa) - 0.5 - (h2(vec2(sid, 2.1)) - 0.5) * 0.3;
+		float along = 1.0 - smoothstep(0.12, 0.3, abs(f + (ax - 0.62) * 0.8 * sign(x)));
+		float keep = step(0.2, h2(vec2(sid, 5.5)));
+		float pit = row * along * keep;
+		float lit = clamp(0.5 - 0.6 * pit + 0.35 * row * (1.0 - along) * keep * step(0.0, f), 0.0, 1.0);
+		vec3 tc = mix(vec3(0.07, 0.075, 0.07), vec3(0.42, 0.42, 0.37), lit);
+		float a = max(pit * 0.85, row * keep * 0.18) * smoothstep(0.0, 0.5, age + 0.5) * (1.0 - smoothstep(18.0, 30.0, age));
 		outc.rgb = mix(outc.rgb, tc, a / max(outc.a + a * (1.0 - outc.a), 0.001));
 		outc.a = outc.a + a * (1.0 - outc.a);
-		float rim = bank;
-		// a thin bright line where the hardened edge catches the light
-		outc.rgb += vec3(0.2, 0.18, 0.15) * stone * rim * step(0.0, -side) * 0.6;
+	}
+	// where one lay buried and rose again: its resting hollow, as Rusophycus — two shallow lobes side by side with a
+	// groove between, scratched across, the silt heaped round, slowly filling in
+	for (int h = 0; h < 4; h++) {
+		vec4 ho = hollows[h];
+		float hk = hollow_k[h];
+		if (hk <= 0.0) continue;
+		vec2 hd = normalize(ho.zw + vec2(0.0001));
+		vec2 q = p - ho.xy;
+		vec2 lq = vec2(dot(q, vec2(hd.y, -hd.x)), dot(q, hd)) / vec2(bug_r * 0.62, bug_r * 0.95);
+		float r = length(lq);
+		if (r > 1.5) continue;
+		float lobe = (1.0 - smoothstep(0.6, 1.0, r)) * smoothstep(0.0, 0.2, abs(lq.x));
+		float bank = smoothstep(1.4, 1.05, r) * smoothstep(0.85, 1.05, r);
+		float scr = 0.5 + 0.5 * sin(lq.y * 26.0 + abs(lq.x) * 8.0);
+		float lit = clamp(0.5 - 0.35 * lobe * sign(lq.x) - 0.2 * lobe * scr + 0.3 * bank, 0.0, 1.0);
+		vec3 tc = mix(vec3(0.07, 0.075, 0.07), vec3(0.44, 0.43, 0.38), lit);
+		float a = max(lobe * 0.8, bank * 0.5) * hk;
+		outc.rgb = mix(outc.rgb, tc, a / max(outc.a + a * (1.0 - outc.a), 0.001));
+		outc.a = outc.a + a * (1.0 - outc.a);
 	}
 	// each one's own shadow under it
 	for (int b = 0; b < 4; b++) {
@@ -187,5 +231,6 @@ void fragment() {
 		outc.rgb = mix(outc.rgb, vec3(0.0), sh / max(outc.a + sh * (1.0 - outc.a), 0.001));
 		outc.a = outc.a + sh * (1.0 - outc.a);
 	}
-	COLOR = outc;
+	}
+	COLOR = cover_pass ? cov_out : outc;
 }

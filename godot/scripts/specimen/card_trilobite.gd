@@ -28,7 +28,10 @@ var _hold: Control
 var _floor_r: ColorRect
 var _rect: TextureRect
 var _sm: ShaderMaterial
+var _cm: ShaderMaterial          # the cover pass: the silt again, over them, as one burrows or rises
+var _hollows: Array = []        # [pos, heading, born]
 var _rim: ColorRect
+var _cover: ColorRect
 var _rm: ShaderMaterial
 var _bugs: Array = []           # each: a Dictionary (see _new_bug)
 var _rng := RandomNumberGenerator.new()
@@ -37,6 +40,7 @@ var _hunt := {}                 # {p, d, t, len, sp}
 var _hunt_next := 0.0
 var test_tap := -1.0
 var test_hunt := -1.0
+var test_dig := -1.0
 
 static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -> void:
 	var h: Node3D = p if p.has_meta("awaken") else null
@@ -61,6 +65,7 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("tri_tap="): test_tap = float(ar.get_slice("=", 1))
 		if ar.begins_with("tri_hunt="): test_hunt = float(ar.get_slice("=", 1))
+		if ar.begins_with("tri_dig="): test_dig = float(ar.get_slice("=", 1))
 	# the floor and the crawlers: in the panel, over its slate, under its words
 	_hold = Control.new()
 	_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -122,6 +127,14 @@ func _ready() -> void:
 	# (seen through the water: a little dimmer and colder than in the stone)
 	_rect.modulate = Color(0.82, 0.9, 0.94)
 	_hold.add_child(_rect)
+	var cov := ColorRect.new()
+	cov.color = Color.WHITE
+	cov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cm = _sm.duplicate() as ShaderMaterial
+	_cm.set_shader_parameter("cover_pass", true)
+	cov.material = _cm
+	_hold.add_child(cov)
+	_cover = cov
 	# the deep-sea glow on the frame: photophores down its brass, waves of cold light running round
 	_rim = ColorRect.new()
 	_rim.color = Color.WHITE
@@ -133,6 +146,8 @@ func _ready() -> void:
 	add_child(_rim)
 	var n := _rng.randi_range(int(COUNT[0]), int(COUNT[1]))
 	for k in n: _bugs.append(_new_bug(k))
+	if test_dig > 0.0:
+		for b: Dictionary in _bugs: b.dig_in = test_dig
 
 ## one crawler: the fossil's own genus and keeping, legs and antennae, its own wander
 func _new_bug(k: int) -> Dictionary:
@@ -157,7 +172,8 @@ func _new_bug(k: int) -> Dictionary:
 		pos = Vector2(-1, -1), hd = Vector2.from_angle(_rng.randf() * TAU), spd = 0.0, gait = _rng.randf() * 10.0,
 		pause = _rng.randf_range(0.0, 1.5), spin = 0.0, nz = 0.0, ph = _rng.randf() * TAU, stop_in = _rng.randf_range(2.0, 6.0),
 		roll = 0.0, roll_to = 0.0, flee = 0.0, from = Vector2.ZERO, gap_in = _rng.randf_range(40.0, 120.0),
-		last = Vector2.INF, walked = 0.0, pts = [], hold = 0.0}
+		last = Vector2.INF, walked = 0.0, pts = [], hold = 0.0,
+		dig = "", dig_k = 0.0, dig_t = 0.0, puff = -99.0, dig_in = _rng.randf_range(6.0, 20.0)}
 
 ## how low they may walk: down to the buttons' tops
 func _floor() -> float:
@@ -187,6 +203,8 @@ func _process(dt: float) -> void:
 	_floor_r.size = ps
 	_rect.position = _floor_r.position
 	_rect.size = ps
+	_cover.position = _floor_r.position
+	_cover.size = ps
 	var px := Vector2i(maxi(8, int(ps.x * PX)), maxi(8, int(ps.y * PX)))
 	if _vp.size != px: _vp.size = px
 	_vp.get_camera_3d().size = ps.y
@@ -207,6 +225,8 @@ func _process(dt: float) -> void:
 	_send(ps)
 
 func _think(b: Dictionary, dt: float, ps: Vector2) -> void:
+	if float(b.puff) > -90.0: b.puff = float(b.puff) + dt
+	if _digging(b, dt): return
 	b.roll = move_toward(float(b.roll), float(b.roll_to), dt * (3.2 if float(b.roll_to) > float(b.roll) else 1.6))
 	if float(b.hold) > 0.0:
 		b.hold = float(b.hold) - dt
@@ -271,6 +291,54 @@ func _think(b: Dictionary, dt: float, ps: Vector2) -> void:
 	_furrow(b)
 	_legs(b, dt)
 
+## (11.12, the user) now and then one burrows into the silt: it stops, shimmies, the silt closes over it in a puff;
+## a while under (a little mound), then it rises in another puff and walks off, leaving its resting hollow
+func _digging(b: Dictionary, dt: float) -> bool:
+	match String(b.dig):
+		"":
+			if float(b.roll) > 0.0 or float(b.flee) > 0.0: return false
+			b.dig_in = float(b.dig_in) - dt
+			if float(b.dig_in) > 0.0: return false
+			b.dig = "down"
+			b.dig_t = 0.0
+			b.puff = -0.25
+			return true
+		"down":
+			b.dig_t = float(b.dig_t) + dt
+			b.spd = 0.0
+			b.dig_k = smoothstep(0.5, 3.2, float(b.dig_t))
+			# the shimmy: legs fast, the body rocking
+			b.gait = float(b.gait) + dt * 9.0
+			_legs(b, 0.0)
+			if float(b.dig_k) >= 1.0:
+				b.dig = "under"
+				b.dig_t = _rng.randf_range(4.0, 9.0)
+			return true
+		"under":
+			b.dig_t = float(b.dig_t) - dt
+			if float(b.dig_t) <= 0.0: _rise(b)
+			return true
+		"up":
+			b.dig_t = float(b.dig_t) + dt
+			b.dig_k = 1.0 - smoothstep(0.2, 2.2, float(b.dig_t))
+			b.gait = float(b.gait) + dt * 5.0
+			_legs(b, 0.0)
+			if float(b.dig_k) <= 0.0:
+				b.dig = ""
+				b.dig_in = _rng.randf_range(14.0, 28.0)
+				b.pause = 0.5
+				_hollows.append([b.pos, b.hd, _t])
+				if _hollows.size() > 4: _hollows.remove_at(0)
+			return true
+	return false
+
+func _rise(b: Dictionary) -> void:
+	if String(b.dig) != "under": return
+	b.dig = "up"
+	b.dig_t = 0.0
+	b.puff = 0.0
+	b.hd = (b.hd as Vector2).rotated(_rng.randf_range(-1.2, 1.2))
+
 ## the furrow: a point every STEP walked; now and then a short gap (it lifted a little); the oldest go
 func _furrow(b: Dictionary) -> void:
 	var pos: Vector2 = b.pos
@@ -319,7 +387,10 @@ func _place(b: Dictionary, ps: Vector2) -> void:
 	var hd: Vector2 = b.hd
 	var dir := Vector3(hd.x, 0.0, hd.y).normalized()
 	var node: Node3D = b.node
-	node.transform = Transform3D(Basis.looking_at(-dir, Vector3.UP).scaled(Vector3.ONE * SIZE * float(b.k)), _w(b.pos as Vector2, ps) + Vector3(0, SIZE * 0.03, 0))
+	var dk := float(b.dig_k)
+	var rock := sin(_t * 30.0) * 0.12 * (1.0 if String(b.dig) in ["down", "up"] else 0.0)
+	node.visible = String(b.dig) != "under"
+	node.transform = Transform3D(Basis.looking_at(-dir, Vector3.UP).rotated(dir, rock).scaled(Vector3.ONE * SIZE * float(b.k)), _w(b.pos as Vector2, ps) + Vector3(0, SIZE * (0.03 - 0.18 * dk), 0))
 	var r := smoothstep(0.0, 1.0, float(b.roll))
 	for m: ShaderMaterial in b.mats:
 		m.set_shader_parameter("roll", r)
@@ -328,6 +399,9 @@ func _place(b: Dictionary, ps: Vector2) -> void:
 func _poke(at: Vector2) -> void:
 	for b: Dictionary in _bugs:
 		var d := at.distance_to(b.pos as Vector2)
+		if String(b.dig) != "":
+			if d < SIZE * 0.9: _rise(b)
+			continue
 		if d < SIZE * 0.9:
 			_roll_up(b, at, _rng.randf_range(1.8, 2.8))
 			Sfx.play("glass_tap")
@@ -358,6 +432,7 @@ func _hunter(dt: float, ps: Vector2) -> void:
 	_hunt.p = (_hunt.p as Vector2) + (_hunt.d as Vector2) * float(_hunt.sp) * dt
 	var hp: Vector2 = _hunt.p
 	for b: Dictionary in _bugs:
+		if String(b.dig) != "": continue
 		var near := hp.distance_to(b.pos as Vector2)
 		if near < 100.0 and float(b.roll_to) <= 0.0:
 			b.pause = maxf(float(b.pause), 0.8)
@@ -366,18 +441,52 @@ func _hunter(dt: float, ps: Vector2) -> void:
 	if float(_hunt.t) > 4.2: _hunt = {}
 
 func _send(ps: Vector2) -> void:
-	_sm.set_shader_parameter("size", ps)
-	_sm.set_shader_parameter("now", _t)
+	_send_to(_sm, ps)
+	_send_to(_cm, ps)
+	var dg := PackedVector4Array()
+	dg.resize(4)
+	var dk := Vector4.ZERO
+	var pf := Vector4(-99, -99, -99, -99)
+	for i in 4:
+		dg[i] = Vector4(-999, -999, 0, 1)
+		if i >= _bugs.size(): continue
+		var b: Dictionary = _bugs[i]
+		pf[i] = float(b.puff)
+		if String(b.dig) == "": continue
+		var p: Vector2 = b.pos
+		var h: Vector2 = b.hd
+		dg[i] = Vector4(p.x, p.y, h.x, h.y)
+		dk[i] = float(b.dig_k)
+	_cm.set_shader_parameter("digs", dg)
+	_cm.set_shader_parameter("dig_k", dk)
+	_cm.set_shader_parameter("puff", pf)
+	var ho := PackedVector4Array()
+	ho.resize(4)
+	var hk := Vector4.ZERO
+	for i in 4:
+		ho[i] = Vector4(-999, -999, 0, 1)
+		if i >= _hollows.size(): continue
+		var h: Array = _hollows[i]
+		var hp: Vector2 = h[0]
+		var hh: Vector2 = h[1]
+		ho[i] = Vector4(hp.x, hp.y, hh.x, hh.y)
+		hk[i] = 1.0 - smoothstep(10.0, 28.0, _t - float(h[2]))
+	_sm.set_shader_parameter("hollows", ho)
+	_sm.set_shader_parameter("hollow_k", hk)
+
+func _send_to(m: ShaderMaterial, ps: Vector2) -> void:
+	m.set_shader_parameter("size", ps)
+	m.set_shader_parameter("now", _t)
 	# all their furrows, one after another (each path's first point marks its start)
 	var all: Array = []
 	for b: Dictionary in _bugs: all.append_array(b.pts)
 	var arr := PackedVector4Array()
 	arr.resize(128)
 	for i in mini(all.size(), 128): arr[i] = all[i]
-	_sm.set_shader_parameter("pts", arr)
-	_sm.set_shader_parameter("n", mini(all.size(), 128))
-	var tw := SIZE * 0.2
-	_sm.set_shader_parameter("tw", tw)
+	m.set_shader_parameter("pts", arr)
+	m.set_shader_parameter("n", mini(all.size(), 128))
+	var tw := SIZE * 0.32
+	m.set_shader_parameter("tw", tw)
 	var boxes := PackedVector4Array()
 	boxes.resize(16)
 	for c in 16:
@@ -390,7 +499,7 @@ func _send(ps: Vector2) -> void:
 			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
 			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
 		boxes[c] = Vector4(lo.x - tw * 2.1, lo.y - tw * 2.1, hi.x + tw * 2.1, hi.y + tw * 2.1)
-	_sm.set_shader_parameter("cbox", boxes)
+	m.set_shader_parameter("cbox", boxes)
 	var bs := PackedVector4Array()
 	bs.resize(4)
 	var ups := Vector4.ZERO
@@ -399,22 +508,22 @@ func _send(ps: Vector2) -> void:
 			var b: Dictionary = _bugs[i]
 			var p: Vector2 = b.pos
 			var h: Vector2 = b.hd
-			bs[i] = Vector4(p.x, p.y, h.x, h.y)
+			bs[i] = Vector4(p.x, p.y, h.x, h.y) if float(b.dig_k) < 0.5 else Vector4(-999, -999, 0, 1)
 			ups[i] = smoothstep(0.0, 1.0, float(b.roll))
 		else:
 			bs[i] = Vector4(-999, -999, 0, 1)
-	_sm.set_shader_parameter("bugs", bs)
-	_sm.set_shader_parameter("bug_up", ups)
-	_sm.set_shader_parameter("bug_r", SIZE * 0.5)
+	m.set_shader_parameter("bugs", bs)
+	m.set_shader_parameter("bug_up", ups)
+	m.set_shader_parameter("bug_r", SIZE * 0.5)
 	if _hunt.is_empty():
-		_sm.set_shader_parameter("hunt_k", 0.0)
+		m.set_shader_parameter("hunt_k", 0.0)
 	else:
 		var hp: Vector2 = _hunt.p
 		var hd: Vector2 = _hunt.d
 		var ht := float(_hunt.t)
-		_sm.set_shader_parameter("hunt", Vector4(hp.x, hp.y, hd.x, hd.y))
-		_sm.set_shader_parameter("hunt_len", float(_hunt.len))
-		_sm.set_shader_parameter("hunt_k", smoothstep(0.0, 0.6, ht) * smoothstep(4.2, 3.5, ht))
+		m.set_shader_parameter("hunt", Vector4(hp.x, hp.y, hd.x, hd.y))
+		m.set_shader_parameter("hunt_len", float(_hunt.len))
+		m.set_shader_parameter("hunt_k", smoothstep(0.0, 0.6, ht) * smoothstep(4.2, 3.5, ht))
 
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or not is_instance_valid(info): return
