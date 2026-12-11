@@ -74,7 +74,8 @@ static func attach(card_: Control, view: Control, info: Control, p: Node3D) -> v
 	cf.view = view
 	cf.info = info
 	card_.add_child(cf)
-	cf._make_top()
+	# (11.12, user: the polar night looks right as it is — the freeze and the drops only for the frost on its own)
+	if cf.aurora < 0.5: cf._make_top()
 	var at := (view as SpecView)._img.get_index() + 1 if view is SpecView else 1
 	if not photo:
 		# over the stone's picture, under the name...: from the frame's left, top and right; the stone's oval clear
@@ -299,7 +300,7 @@ func _process(dt: float) -> void:
 	if t < _was_t:
 		_reroll()
 		# and the freeze cracks out over the card (not as it opens: there the cycle is wherever it was)
-		if not _first and card.is_visible_in_tree(): _freeze()
+		if not _first and card.is_visible_in_tree() and is_instance_valid(_top): _freeze()
 	_first = false
 	_was_t = t
 	var grow := CAP * smoothstep(0.0, 0.5, t)

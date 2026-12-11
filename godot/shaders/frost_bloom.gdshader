@@ -131,7 +131,7 @@ void fragment() {
 	}
 	// (11.12) the freeze: at the start of each cycle the whole stone whitens in a moment, from its foot up, and the
 	// white falls back to the first fine ferns (the card's crackling front goes out with it: CardFrost)
-	float snap = smoothstep(0.03 + up * 0.035, 0.035 + up * 0.035, t) * (1.0 - smoothstep(0.09, 0.16, t));
+	float snap = smoothstep(0.03 + up * 0.035, 0.035 + up * 0.035, t) * (1.0 - smoothstep(0.09, 0.16, t)) * cold;   // (not in the polar night)
 	float frost_n = vn(q * 9.0) * 0.6 + vn(q * 23.0) * 0.4;
 	EMISSION += vec3(0.75, 0.9, 1.0) * snap * (0.4 + 0.6 * frost_n);
 	ALBEDO = mix(ALBEDO, vec3(0.95, 0.98, 1.0), snap * 0.7);
