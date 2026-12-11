@@ -149,6 +149,9 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	cy.info = info_
 	cy.host = h
 	cy.eyes = h.get_meta("yaga")
+	# (11.12) the witch's fire (with the candle): the candles stand on the ribbon over the panel — the fence comes in
+	# from the window's frame instead, its stakes pointing in at the skull
+	cy.frame_fence = String(p.get_meta("pair", "")) == "witch"
 	var cols: Array = h.get_meta("yaga_cols", [Color.GREEN, Color.ORANGE])
 	cy.ca = cols[0]
 	cy.cb = cols[1]
@@ -612,6 +615,8 @@ func _fence() -> void:
 		st.lit = false
 		st.bare = i == _bare
 		st.rank = ranks.find(i)
+		st.dir = Vector2.UP
+	if frame_fence: _frame_layout()
 
 ## the brass band over the panel, on the card
 func _band_y() -> float:
@@ -719,7 +724,7 @@ func _fence_layer() -> void:
 		_vp.add_child(stake)
 		_stakes.append({on = false, yaw0 = 0.0, base = Vector2.ZERO, h = 40.0, s = S_SKULL, pivot = pivot, stake = stake, lamp = lamp, flames = fl, rank = i, tilt = 0.0, yaw = 0.0, pitch = 0.0, lit = false, bare = false, ru = 0.0, lu = 0.0})
 
-func _t_pour() -> float: return T_IGNITE + T_STEP * float(_n - 2) + 0.25
+func _t_pour() -> float: return T_IGNITE + T_STEP * float(_n - (1 if frame_fence else 2)) + 0.25
 func _t_out() -> float: return _t_pour() + 3.0
 func _t_end() -> float: return _t_out() + 1.1
 
@@ -767,7 +772,8 @@ func _drive_fence(dt: float) -> void:
 	var lit_n := 0.0
 	for i in _stakes.size():
 		var st: Dictionary = _stakes[i]
-		st.base = Vector2((st.base as Vector2).x, band)
+		if not frame_fence: st.base = Vector2((st.base as Vector2).x, band)
+		var dir: Vector2 = st.get("dir", Vector2.UP)
 		var ru := _rise_of(i)
 		var lu := _lit_of(st)
 		st.ru = ru
@@ -777,8 +783,8 @@ func _drive_fence(dt: float) -> void:
 		var s: float = st.s
 		# (the whole stake, its skull on it, pushed up out from behind the band — not grown, not shrunk)
 		var sink := (1.0 - ru) * (float(st.h) + s * 0.9)
-		var top := base + Vector2(0, -float(st.h) + sink)
-		var at := top + Vector2(0, -s * 0.38)
+		var top := base + dir * (float(st.h) - sink)
+		var at := top + dir * s * 0.38
 		var d := _e - at
 		var to_yaw := lerpf(float(st.get("yaw0", 0.0)), clampf(d.x / 200.0, -0.8, 0.8), lu)
 		var to_pitch := clampf(d.y / 300.0, -0.6, 0.6) * lu
@@ -800,8 +806,11 @@ func _drive_fence(dt: float) -> void:
 			var room := base.y - _skull_low() - 8.0
 			bare_ok = room > 6.0
 			ln = minf(ln, maxf(0.0, room) + 30.0 - sink)
-		var bp := base + Vector2(VM, VM + sink + 30.0)
-		sk.transform = Transform3D(Basis(Vector3.BACK, float(st.tilt) * 0.6) * Basis.IDENTITY.scaled(Vector3(2.4 + s * 0.03, ln, 2.4 + s * 0.03)), Vector3(bp.x, -bp.y + ln * 0.5, -60.0))
+		# (its foot behind the edge it comes out of; along `dir`, up for the band's, inward for the frame's)
+		var foot := base - dir * (sink + 30.0) + Vector2(VM, VM)
+		var mid := foot + dir * ln * 0.5
+		var ang := atan2(-dir.x, -dir.y) + float(st.tilt) * 0.6
+		sk.transform = Transform3D(Basis(Vector3.BACK, ang) * Basis.IDENTITY.scaled(Vector3(2.4 + s * 0.03, ln, 2.4 + s * 0.03)), Vector3(mid.x, -mid.y, -60.0))
 		sk.visible = ru > 0.03 and st.get("on", true) and bare_ok
 		var lamp: OmniLight3D = st.lamp
 		var eye := pv.transform * (((eyes[0].front as Vector3) + (eyes[eyes.size() - 1].front as Vector3)) * 0.5 - _bone_c)
@@ -821,7 +830,7 @@ func _drive_fence(dt: float) -> void:
 					_sparks.append({p = q, v = Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40.0, 150.0), age = 0.0, life = rng.randf_range(0.3, 0.8)})
 		# the stake rising out of the band: a breath of dust at its foot
 		if ru > 0.02 and ru < 0.9 and rng.randf() < dt * 14.0:
-			_puff(base + Vector2(rng.randf_range(-5.0, 5.0), -2.0), 0.6)
+			_puff(base + dir.orthogonal() * rng.randf_range(-5.0, 5.0) + dir * 2.0, 0.6)
 	_sun.light_energy = 0.3 + 0.5 * lit_n / float(_n - 1)
 	_sun.light_color = Color(1.0, 0.85, 0.65)
 	var tp := _t_pour()
@@ -1052,7 +1061,7 @@ func _frame(dt: float) -> void:
 
 ## under the words: soot where a word burnt away; the fence's long shadows over the panel
 func _draw_under() -> void:
-	if _f_t < 0.0: return
+	if _f_t < 0.0 or frame_fence: return
 	var el := _to_info(_e + _jit)
 	var fl := _flick()
 	for st: Dictionary in _stakes:
@@ -1585,3 +1594,55 @@ func _bench(dt: float, own: float) -> void:
 	for k in vps: _bsum[k] = float(_bsum.get(k, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu((vps[k] as Viewport).get_viewport_rid())
 	_bsum["cpu_ms"] = float(_bsum.get("cpu_ms", 0.0)) + dt * 1000.0
 	_bsum["own_ms"] = float(_bsum.get("own_ms", 0.0)) + own
+
+
+# ------------------------------------------------------------------ the fence from the frame (11.12)
+## the witch's fire (a pair with the candle, whose candles stand on the ribbon over the panel): the stakes come in from
+## the stone's window's frame — up its left side, along its top (clear of the name), down its right — pointing in at
+## the skull, each pushed out of the frame and drawn back into it; no bare stake (none stands under the skull)
+var frame_fence := false
+
+func _frame_layout() -> void:
+	var vr: Rect2 = get_global_transform().affine_inverse() * view.get_global_transform() * Rect2(Vector2.ZERO, view.size)
+	var y_lo := minf(vr.end.y, _band_y()) - 46.0      # the sides stop well above the panel (the candles' ribbon)
+	var y_hi := vr.position.y + 34.0
+	var x_lo := vr.position.x + vr.size.x * 0.42      # the top: right of the name
+	var x_hi := vr.end.x - 30.0
+	var side := maxf(0.0, y_lo - y_hi)
+	var top := maxf(0.0, x_hi - x_lo)
+	var total := side * 2.0 + top
+	_bare = -1
+	var k := 0
+	var ts: Array[float] = []
+	for i in _n: ts.append((float(i) + 0.5 + rng.randf_range(-0.25, 0.25)) / float(_n))
+	ts.sort()
+	for i in N_STAKES:
+		var st: Dictionary = _stakes[i]
+		if not st.on: continue
+		var u := ts[k] * total
+		k += 1
+		var base: Vector2
+		var dir: Vector2
+		if u < side:
+			base = Vector2(vr.position.x, y_lo - u)
+			dir = Vector2.RIGHT
+		elif u < side + top:
+			base = Vector2(x_lo + (u - side), vr.position.y)
+			dir = Vector2.DOWN
+		else:
+			base = Vector2(vr.end.x, y_hi + (u - side - top))
+			dir = Vector2.LEFT
+		# (leaning a little toward the skull)
+		dir = dir.lerp((_e - base).normalized(), 0.25).normalized()
+		st.base = base
+		st.dir = dir
+		st.bare = false
+		st.h = rng.randf_range(20.0, 48.0)
+		st.s = minf(float(st.s), 36.0)
+		st.rank = i if i < _n else 0
+	# the order their eyes kindle in: round the frame
+	var r := 0
+	for i in N_STAKES:
+		if (_stakes[i] as Dictionary).on:
+			(_stakes[i] as Dictionary).rank = r
+			r += 1
