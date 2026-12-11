@@ -34,6 +34,7 @@ var _hold_t := 0.0
 var _rim: Control
 var _gone := 0.0               # all burnt: the dark itself fades, the screen behind the card shows through
 var _halo: Array = []
+var _crackle_at := -9.0
 var _touch: Array = []          # where a finger went over the feathers: x, y (card), when
 
 static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -> void:
@@ -213,8 +214,8 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("flare", fl)
 		m.set_shader_parameter("live", _gone > 0.5)
 		var tp := PackedVector4Array()
-		tp.resize(8)
-		for i in 8:
+		tp.resize(16)
+		for i in 16:
 			tp[i] = Vector4(-999, -999, -99, 0)
 			if i < _touch.size(): tp[i] = _touch[i]
 		m.set_shader_parameter("touch", tp)
@@ -297,7 +298,18 @@ func _input(ev: InputEvent) -> void:
 		_next = _t
 		return
 	# (11.12, the user) a finger over the feathers: they flare up under it, smoulder down after
-	if Rect2(Vector2.ZERO, card.size).has_point(cp) and (_touch.is_empty() or Vector2((_touch[_touch.size() - 1] as Vector4).x, (_touch[_touch.size() - 1] as Vector4).y).distance_to(cp) > 8.0 or press):
+	if Rect2(Vector2.ZERO, card.size).has_point(cp) and (_touch.is_empty() or Vector2((_touch[_touch.size() - 1] as Vector4).x, (_touch[_touch.size() - 1] as Vector4).y).distance_to(cp) > 12.0 or press):
+		# (a fast drag skips: fill the gap so the line burns whole)
+		if not press and not _touch.is_empty():
+			var lt: Vector4 = _touch[_touch.size() - 1]
+			var lp := Vector2(lt.x, lt.y)
+			var n := mini(4, int(lp.distance_to(cp) / 18.0))
+			for j in range(1, n):
+				var q := lp.lerp(cp, float(j) / n)
+				_touch.append(Vector4(q.x, q.y, _t, 0))
 		_touch.append(Vector4(cp.x, cp.y, _t, 0))
-		if _touch.size() > 8: _touch.remove_at(0)
-		if press: Sfx.play("candle_take")
+		while _touch.size() > 16: _touch.remove_at(0)
+		if _t - _crackle_at > 0.18:
+			_crackle_at = _t
+			Sfx.play("candle_take")
+			Sfx.buzz(8)

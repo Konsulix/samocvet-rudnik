@@ -23,7 +23,7 @@ uniform float clock = 0.0;              // the burn's own time (s): what is fall
 uniform float flare = 0.0;              // the embers flaring
 uniform float speed = 260.0;            // the fire's pace (pt/s), as CardPhoenix drives it
 uniform int pal = 2;
-uniform vec4 touch[8];                  // where a finger went over the feathers (card): x, y, when
+uniform vec4 touch[16];                  // where a finger went over the feathers (card): x, y, when
 uniform float now_t = 0.0;
 uniform bool live = false;               // burning: this stands in for the card itself (its frame, slate, window's backdrop hidden)
 uniform vec3 win_col = vec3(0.16, 0.12, 0.06);
@@ -41,6 +41,40 @@ float sd_round(vec2 p, vec2 c, vec2 hs, float r) {
 	vec2 q = abs(p - c) - (hs - vec2(r));
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+float touch_k(vec2 cp) {
+	float tk = 0.0;
+	for (int i = 0; i < 16; i++) {
+		float ta = now_t - touch[i].z;
+		if (ta < 0.0 || ta > 4.0) continue;
+		float d = length(cp - touch[i].xy);
+		tk = max(tk, (1.0 - smoothstep(10.0, 34.0, d)) * (1.0 - smoothstep(0.6, 4.0, ta)));
+	}
+	return tk;
+}
+
+// sparks thrown up from where a finger went: each a streak rising and fading, clock-driven
+float touch_sparks(vec2 cp) {
+	float sp = 0.0;
+	for (int i = 0; i < 16; i++) {
+		float ta = now_t - touch[i].z;
+		if (ta < 0.0 || ta > 1.6) continue;
+		for (int k = 0; k < 4; k++) {
+			float sd = touch[i].z * 13.7 + float(k) * 7.31;
+			float a = fract(sin(sd) * 43758.5);
+			float b = fract(sin(sd + 1.7) * 43758.5);
+			vec2 p0 = touch[i].xy + vec2((a - 0.5) * 40.0, (b - 0.5) * 20.0);
+			vec2 v = vec2((a - 0.5) * 30.0, -60.0 - b * 70.0);
+			vec2 p = p0 + v * ta + vec2(0.0, 25.0) * ta * ta;
+			vec2 dv = normalize(v + vec2(0.0, 50.0) * ta);
+			vec2 q = cp - p;
+			float along = dot(q, dv);
+			float off = length(q - dv * clamp(along, -6.0, 0.0));
+			sp += (1.0 - smoothstep(0.4, 1.6, off)) * (1.0 - ta / 1.6);
+		}
+	}
+	return sp;
+}
+
 vec3 fire(float h) {
 	h = clamp(h, 0.0, 1.0);
 	vec3 c = mix(vec3(0.45, 0.04, 0.02), vec3(1.0, 0.35, 0.05), smoothstep(0.0, 0.4, h));
@@ -137,13 +171,7 @@ void fragment() {
 		float edge = smoothstep(0.7, 0.98, r) + shaft * 0.6;
 		vec3 hot = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.75, 0.25), wave);
 		// a finger over them: the feathers under it flare bright, their embers running, and smoulder down
-		float tk = 0.0;
-		for (int i = 0; i < 8; i++) {
-			float ta = now_t - touch[i].z;
-			if (ta < 0.0 || ta > 2.5) continue;
-			tk = max(tk, (1.0 - smoothstep(10.0, 34.0, length(cp - touch[i].xy))) * (1.0 - smoothstep(0.2, 2.5, ta)));
-		}
-		fe += hot * (edge * (0.25 + 0.9 * pow(wave, 3.0)) * (1.0 + flare * 2.0 + tk * 5.0) + 0.03 + tk * 0.35);
+		fe += hot * (edge * (0.25 + 0.9 * pow(wave, 3.0)) * (1.0 + flare * 2.0) + 0.03);
 		// catching fire: the whole feather blazes, white-hot at its edge, and shrivels
 		// (blazing from its edge in: a white-hot rim, red-orange flame flickering over it, its heart charring dark)
 		float fl_n = vn(vec2(ang * 6.0 + TIME * 3.0, fid * 30.0 + TIME * 4.0));
@@ -151,6 +179,16 @@ void fragment() {
 		fe = mix(fe, blaze, smoothstep(0.0, 0.3, f_fire));
 		// (under the words: darker and calmer, the words must read over it)
 		if (mode == 1) fe = mix(fe * 0.55, fe, smoothstep(0.0, 0.3, f_fire));
+		// a finger over them (11.12, the user: too weak) — the feathers under it catch: flame licks over them from
+		// their edges, white-hot where it passed just now, then they glow red and smoulder down over seconds
+		float tk = touch_k(cp);
+		if (tk > 0.0) {
+			float tf = vn(vec2(ang * 7.0 + TIME * 4.0, fid * 30.0 - TIME * 6.0));
+			vec3 lick = fire(0.12 + 0.35 * smoothstep(0.4, 1.0, r) + 0.2 * tf + 0.2 * tk);
+			float lk = tk * smoothstep(0.35, 0.95, r + tf * 0.35);
+			fe = mix(fe, lick * (mode == 1 ? 0.75 : 0.95), min(1.0, lk * 1.15));
+			fe += hot * tk * edge * (0.25 + 0.35 * tf) * (mode == 1 ? 0.5 : 1.0);
+		}
 		outc = vec4(fe, 1.0);
 	} else {
 		// (between feathers: their dark down, the card never shows through)
@@ -187,6 +225,10 @@ void fragment() {
 		}
 	}
 	// (soft at the card's very edge)
+	if (!in_win) {
+		float sp = touch_sparks(cp);
+		if (sp > 0.0) outc = vec4(outc.rgb + vec3(1.0, 0.65, 0.25) * sp * 1.5, max(outc.a, min(1.0, sp)));
+	}
 	outc.a *= smoothstep(0.0, -0.8, dc);
 	COLOR = outc;
 }
