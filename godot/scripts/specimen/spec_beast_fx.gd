@@ -924,6 +924,7 @@ class Flare extends Node:
 	var mat: ShaderMaterial
 	var head := Vector3.ZERO       # the skull's middle, in the find's space (its card's wings open from it)
 	var size := 1.0
+	var held := false              # (its card burns instead: it only smoulders, the card flaring it — CardPhoenix)
 	var t := 0.0
 	## (11.12, with its card: stretched from 12 s, the card burning and rising with it) smoulder 0–14 s, the fire
 	## runs from the beak back over the head 14–16.5, charred and glowing 16.5–20, the feathers grow again 20–25,
@@ -941,6 +942,12 @@ class Flare extends Node:
 		var p := ph()
 		var burn := 2.0
 		var regrow := -1.0
+		if held:
+			if mat:
+				mat.set_shader_parameter("burn_front", 2.0)
+				mat.set_shader_parameter("regrow_front", -1.0)
+			light.light_energy = 0.5 + 0.25 * sin(t * 7.0) * sin(t * 3.1)
+			return
 		if p >= BLAZE and p < 25.0:
 			burn = lerpf(1.15, -0.2, smoothstep(BLAZE, 16.5, p))
 			if p >= 20.0: regrow = lerpf(-0.2, 1.2, smoothstep(20.0, 25.0, p))
