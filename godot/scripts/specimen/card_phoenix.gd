@@ -12,7 +12,7 @@ extends Control
 const SPEED := 260.0            # the fire's pace (pt/s)
 const CATCH := 34.0             # (as the shader)
 const EVERY := [30.0, 40.0]
-const HOLD := 1.4               # burnt through, nothing: this long
+const HOLD := 2.2               # burnt through, nothing: this long
 const BACK := 1.7               # the rewind runs this much faster than the fire
 
 var card: Control
@@ -32,6 +32,8 @@ var _clock := 0.0
 var _end := 0.0                 # the clock when all has burnt
 var _hold_t := 0.0
 var _rim: Control
+var _gone := 0.0               # all burnt: the dark itself fades, the screen behind the card shows through
+var _halo: Array = []
 
 static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -> void:
 	var found := p.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecBeastFx.Flare)
@@ -67,9 +69,14 @@ func _ready() -> void:
 	_host(card, 0, _mat0, 0)
 	_host(info, 1, _mat1, 1)
 	_rim = card.get_node_or_null("InfoRim")
+	var holder := card.get_parent()
+	if holder:
+		for h in holder.get_children():
+			if h != card and h is CanvasItem and h.has_meta("halo"): _halo.append(h)
 	tree_exiting.connect(func() -> void:
 		if is_instance_valid(flare): flare.held = false
-		if is_instance_valid(_rim): _rim.modulate.a = 1.0)
+		if is_instance_valid(_rim): _rim.modulate.a = 1.0
+		_set_gone(0.0))
 
 func _host(host: Control, at: int, m: ShaderMaterial, mode: int) -> void:
 	var hold := Control.new()
@@ -116,10 +123,17 @@ func _process(dt: float) -> void:
 				_hold_t = 0.0
 		"hold":
 			_hold_t += dt
+			# (11.12, the user: the burnt card left a black card behind — the dark itself goes, the screen behind it
+			# shows; the card's rim and glow go with it)
+			_set_gone(minf(1.0, _gone + dt / 0.45))
 			if _hold_t >= HOLD:
 				_state = "back"
 				Sfx.play("amber_rewind")
 		"back":
+			# (the dark first comes back, then the fire runs home)
+			if _gone > 0.0:
+				_set_gone(maxf(0.0, _gone - dt / 0.3))
+				return
 			_clock -= dt * BACK
 			if _clock <= 0.0:
 				_clock = 0.0
@@ -155,6 +169,20 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("burn", reach)
 		m.set_shader_parameter("clock", _clock)
 		m.set_shader_parameter("flare", fl)
+
+func _set_gone(g: float) -> void:
+	_gone = g
+	var a := 1.0 - g
+	if is_instance_valid(card): card.self_modulate.a = a
+	# (the panel's rounded shape is the mask its words are cut by: it stays; the slate drawn in it fades)
+	if is_instance_valid(info) and info.get_child_count() > 0:
+		var sl := info.get_child(0) as CanvasItem
+		if sl and sl.get_child_count() == 0: sl.modulate.a = a
+	for h: CanvasItem in _halo:
+		if is_instance_valid(h): h.modulate.a = a
+	for hh: Array in _hosts:
+		var rr: ColorRect = hh[1]
+		if is_instance_valid(rr): rr.modulate.a = a
 
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or _state != "": return
