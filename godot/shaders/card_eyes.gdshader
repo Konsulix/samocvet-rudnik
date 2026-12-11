@@ -1,26 +1,23 @@
 shader_type canvas_item;
-// (11.12) The watching eyes' card (CardEyes): the card grows eyes — in the dark round the stone, in the brass of its
-// frame, in the slate between its words — each a slit in the card's skin that parts on a wet eyeball. One rect over
-// the whole card (part 0: over it; part 1: inside the info panel, under its words); lengths in the card's points.
-// The eye is the skull's own: a man's (a sickly bloodshot white, a burning iris, a slit pupil), a bird's (all black and
-// wet, a dark gold ring), a beast's (a great amber iris, a slit, a round pupil or a goat's bar).
-// (COLOR comes in already multiplied by the texture: written whole here.)
+// (11.12) The watching eyes' card (CardEyes): clusters of eyes packed close on the card — trypophobic. Each eye its
+// own quad of a MultiMesh (QuadMesh 2.7 wide: the eye 2 of it, the wet dark round it the rest), its state in the
+// instance's colour (how open 0..1, where it looks x, y: -1..1, its pupil 0.6 tight .. 1.7 wide) and custom data (a
+// seed, a squint 0..1, a flinch 0..1, how round 0 almond .. 1 round). The eye is the skull's own: a man's (a sickly
+// bloodshot white, a burning iris, a slit pupil), a bird's (all black and wet, a dark gold ring), a beast's.
+// (11.12, first: lone eyes scattered over the free places of the card — «stuck on, a scattered mess»)
 
-uniform vec2 card = vec2(360.0, 640.0);
-uniform int part = 0;
-uniform int n = 0;
-// each eye: centre x, y, half-width, tilt
-uniform vec4 ep[25];
-// how open 0..1, where it looks (x, y: -1..1 of its reach), its pupil 0.6 tight .. 1.6 wide
-uniform vec4 es[25];
-// its layer (0 over the card, 1 the panel), a seed, a squint 0..1, a flinch (hit) 0..1
-uniform vec4 ex[25];
 uniform vec3 iris = vec3(1.0, 0.3, 0.1);
 uniform float glow = 1.0;          // how much the iris burns
 uniform int pupil = 0;             // 0 slit, 1 round, 2 a bar across
 uniform int bird = 0;              // all black, a gold ring
-uniform float dark = 0.0;          // the card darkened (the great eye's coming)
-uniform float t = 0.0;
+
+varying vec4 st;
+varying vec4 cu;
+
+void vertex() {
+	st = COLOR;
+	cu = INSTANCE_CUSTOM;
+}
 
 float h21(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
@@ -36,24 +33,26 @@ float vn(vec2 p) {
 
 // one eye at q (its own frame: x -1..1 across, y down), its state; returns premultiplied colour + alpha
 vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
+	// x: seed, squint, flinch, round
 	float open = s.x;
-	float sd = x.y * 17.0;
+	float sd = x.x * 17.0;
+	float rnd = x.w;
 	// the slit in the skin: the almond the lids part into (a little ragged, as torn flesh)
 	float xx = clamp(abs(q.x), 0.0, 1.0);
-	float shape = pow(max(1.0 - xx * xx, 0.0), 0.75);
+	float shape = pow(max(1.0 - xx * xx, 0.0), mix(0.75, 0.5, rnd));
 	float rag = (vn(vec2(q.x * 6.0 + sd, sd)) - 0.5) * 0.06;
-	float hu = 0.58 * shape * open * (1.0 - 0.55 * x.z) + rag;   // upper lid
-	float hd = 0.42 * shape * open * (1.0 - 0.25 * x.z) + rag;   // lower lid
+	float hu = mix(0.58, 0.9, rnd) * shape * open * (1.0 - 0.55 * x.y) + rag;   // upper lid
+	float hd = mix(0.42, 0.86, rnd) * shape * open * (1.0 - 0.25 * x.y) + rag;   // lower lid
 	float lid_d = (q.y < 0.0) ? (-q.y - hu) : (q.y - hd);      // < 0 inside the opening
 	float in_eye = 1.0 - smoothstep(-px, px, lid_d);
 	in_eye *= step(abs(q.x), 1.0);
 	// the lids: a fleshy rim round the opening, pale and bruised, puffed — there even while it sleeps, a scar shut;
 	// and round them a wet dark shadow, the wound in whatever the card is
 	float ext = 1.0 + 0.12 * (1.0 - open);
-	float lid_w = 0.1 + 0.16 * shape;
+	float lid_w = (0.1 + 0.16 * shape) * mix(1.0, 0.45, rnd);
 	float in_lid = (1.0 - smoothstep(lid_w - px, lid_w + px, lid_d)) * (1.0 - smoothstep(ext, ext + 0.05 + px, abs(q.x)));
-	float shade_w = lid_w + 0.22;
-	float in_shade = (1.0 - smoothstep(lid_w, shade_w, lid_d)) * (1.0 - smoothstep(ext, ext + 0.25, abs(q.x)));
+	float shade_w = lid_w + mix(0.22, 0.3, rnd);
+	float in_shade = (1.0 - smoothstep(lid_w, shade_w, lid_d)) * (1.0 - smoothstep(ext, ext + 0.3, abs(q.x)));
 	if (in_shade <= 0.001 && in_eye <= 0.001) return vec4(0.0);
 	float lt = clamp(lid_d / lid_w, 0.0, 1.0);
 	// (a puffed lid: lit over its top, dark in the fold at the lash line and at its outer edge)
@@ -66,7 +65,7 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	vec3 skin = mix(vec3(0.0), flesh, in_lid);
 	float crease_a = max(in_lid, in_shade * 0.7);
 	// the eyeball, looking: its iris slides with the look
-	vec2 lk = s.yz * vec2(0.42, 0.18);
+	vec2 lk = s.yz * vec2(0.42, mix(0.18, 0.4, rnd));
 	vec2 e = q - lk;
 	float ball = 1.0 - dot(q * vec2(0.85, 1.4), q * vec2(0.85, 1.4)) * 0.35;
 	vec3 col;
@@ -102,7 +101,7 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	col += vec3(1.0) * (1.0 - smoothstep(0.035, 0.07, length(hl * vec2(1.0, 1.4)))) * 0.85;
 	col += vec3(0.6) * (1.0 - smoothstep(0.02, 0.04, length(q - vec2(0.18, 0.12)))) * 0.4;
 	// hit: it flinches — a red flush
-	col = mix(col, vec3(0.5, 0.02, 0.02), x.w * 0.5);
+	col = mix(col, vec3(0.5, 0.02, 0.02), x.z * 0.5);
 	// the wet pink rim at the lids
 	col = mix(col, vec3(0.55, 0.16, 0.14), (1.0 - smoothstep(0.0, 0.05, -lid_d)) * in_eye * 0.7);
 	vec3 outc = mix(skin, col, in_eye);
@@ -111,20 +110,8 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 }
 
 void fragment() {
-	vec2 p = UV * card;
-	vec4 acc = vec4(0.0);
-	for (int i = 0; i < n; i++) {
-		if (int(ex[i].x + 0.5) != part) continue;
-		vec4 e = ep[i];
-		vec2 d = p - e.xy;
-		if (abs(d.x) > e.z * 1.45 || abs(d.y) > e.z * 1.45) continue;
-		float c = cos(e.w);
-		float s = sin(e.w);
-		vec2 q = vec2(c * d.x + s * d.y, -s * d.x + c * d.y) / e.z;
-		vec4 o = eye(q, 1.2 / e.z, es[i], ex[i]);
-		acc = o + acc * (1.0 - o.a);
-	}
-	// the card darkened while the great eye comes
-	if (part == 0 && dark > 0.0) acc = acc + vec4(0.0, 0.0, 0.0, dark) * (1.0 - acc.a);
-	COLOR = acc.a > 0.0 ? vec4(acc.rgb / acc.a, acc.a) : vec4(0.0);
+	vec2 q = (UV - 0.5) * 2.7;
+	float px = max(fwidth(q.x), 0.002) * 1.2;
+	vec4 o = eye(q, px, st, cu);
+	COLOR = o.a > 0.0 ? vec4(o.rgb / o.a, o.a) : vec4(0.0);
 }
