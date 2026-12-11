@@ -202,7 +202,7 @@ void fragment() {
 			light += vec3(1.0, 0.42, 0.08) * exp(-max(d, 0.0) / 4.0) * exp(-s / COOL) * 0.5;
 		}
 		// the slate round a drip, scorched where the lava hung (below the ribbon)
-		if (a >= land && p.y > rim_bot + 1.0) soot = max(soot, (1.0 - smoothstep(0.0, 7.0, d)) * smoothstep(0.0, 1.5, a - land) * fade);
+		if (a >= land && p.y > rim_bot + 1.0 && chill < 0.5) soot = max(soot, (1.0 - smoothstep(0.0, 7.0, d)) * smoothstep(0.0, 1.5, a - land) * fade);
 		float in_l = 1.0 - smoothstep(-0.7, 0.7, d);
 		if (in_l <= 0.0) continue;
 		// the surface (2.12, as the lava in the tyrannosaur's bite — CardRex: this one was a flat orange going brown,
@@ -229,8 +229,14 @@ void fragment() {
 		crust += vec3(0.12, 0.1, 0.08) * smoothstep(-1.5, 0.0, d) * smoothstep(0.6, 0.0, -d);
 		if (chill > 0.0) {
 			// obsidian: near black, glassy — a cold glint on its thick top, a thin lit rim
-			vec3 glass = vec3(0.012, 0.013, 0.02) + vec3(0.5, 0.62, 0.8) * smoothstep(0.5, 0.95, thick) * smoothstep(0.45, 0.85, noise(p * 0.22 + B.x * 5.0)) * 0.55;
-			glass += vec3(0.35, 0.45, 0.6) * smoothstep(-1.2, 0.0, d) * smoothstep(0.8, 0.0, -d) * 0.6;
+			// (11.12: a glint by noise left white blotches over the black — now the light is the drop's own shape's: a
+			// smooth sheen on the side that faces the light from the top left, and the thin lit rim)
+			vec2 gd = vec2(dFdx(d), dFdy(d));
+			vec2 nrm = gd / max(length(gd), 1e-4);
+			float face = max(dot(-nrm, normalize(vec2(-0.6, -0.8))), 0.0);
+			float sheen = face * face * smoothstep(0.0, 2.0, -d) * (1.0 - smoothstep(2.0, 5.0, -d));
+			vec3 glass = vec3(0.012, 0.013, 0.02) + vec3(0.45, 0.55, 0.7) * sheen * 0.6;
+			glass += vec3(0.3, 0.38, 0.5) * smoothstep(-1.2, 0.0, d) * smoothstep(0.8, 0.0, -d) * 0.4;
 			crust = mix(crust, glass, chill);
 		}
 		vec3 crack_col = lava_col(clamp(mix(0.9, 0.3, smoothstep(0.2, 0.9, cool)), 0.0, 1.0));
