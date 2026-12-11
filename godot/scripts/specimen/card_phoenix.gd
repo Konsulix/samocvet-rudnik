@@ -178,11 +178,35 @@ func _set_gone(g: float) -> void:
 	if is_instance_valid(info) and info.get_child_count() > 0:
 		var sl := info.get_child(0) as CanvasItem
 		if sl and sl.get_child_count() == 0: sl.modulate.a = a
+	# (11.12, the user: the stone's window hung on as a dark box) its backdrop goes too — the studio drawn clear, the
+	# skull alone in the air; the shade under its name fades
+	_window_clear(g > 0.0)
+	if is_instance_valid(view):
+		for c in view.get_children():
+			if c is TextureRect and (c as TextureRect).texture is GradientTexture2D: (c as CanvasItem).modulate.a = a
 	for h: CanvasItem in _halo:
 		if is_instance_valid(h): h.modulate.a = a
 	for hh: Array in _hosts:
 		var rr: ColorRect = hh[1]
 		if is_instance_valid(rr): rr.modulate.a = a
+
+var _clear := false
+var _bg_mode := Environment.BG_SKY
+var _cull := 0
+func _window_clear(on: bool) -> void:
+	if on == _clear or not is_instance_valid(view) or not is_instance_valid(view.studio): return
+	_clear = on
+	var st := view.studio
+	if on:
+		_bg_mode = st.env.background_mode
+		_cull = st.cam.cull_mask
+		st.env.background_mode = Environment.BG_CLEAR_COLOR
+		st.cam.cull_mask = _cull & ~SpecStudio.BACKDROP
+		st.vp.transparent_bg = true
+	else:
+		st.env.background_mode = _bg_mode
+		st.cam.cull_mask = _cull
+		st.vp.transparent_bg = false
 
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or _state != "": return
