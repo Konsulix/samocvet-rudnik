@@ -42,7 +42,15 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	// its setting: a swollen ring of the card's brass round the ball, lumpy, lit from above left, as if the metal had
 	// grown round it (the reference: every eye in its own socket); a dark wet crease between it and the ball
 	float ang0 = atan(q.y, q.x);
-	float r_out = 1.31 + 0.035 * (vn(vec2(ang0 * 2.5 + sd, sd)) - 0.5);
+	// (the great eye, x.w 2: a thinner setting, and round it a soft dark wet halo of flesh, its own — it is drawn over
+	// everything, its cluster's flesh under the darkness)
+	float great = step(1.5, x.w);
+	float r_out = mix(1.31, 1.12, great) + 0.035 * (vn(vec2(ang0 * 2.5 + sd, sd)) - 0.5);
+	if (great > 0.5 && r0 > r_out - px) {
+		float hk = 1.0 - smoothstep(r_out, 1.35, r0);
+		vec3 hc = mix(vec3(0.02, 0.0, 0.0), vec3(0.16, 0.02, 0.02), hk) * (0.7 + 0.6 * vn(q * 7.0 + sd));
+		if (r0 > r_out + px) return vec4(hc * hk, hk);
+	}
 	float ring = 1.0 - smoothstep(r_out - px * 1.5, r_out + px, r0);
 	if (ring <= 0.001) return vec4(0.0);
 	float u = clamp((r0 - 1.0) / (r_out - 1.0), 0.0, 1.0);
@@ -70,9 +78,19 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	float lid = ball * (1.0 - seen);
 	// the lid: fleshy, lit on its edge
 	if (lid > 0.001) {
-		float edge = min(abs(q.y - up), abs(q.y - dn));
-		vec3 lc = mix(vec3(0.42, 0.1, 0.08), vec3(0.16, 0.03, 0.03), smoothstep(0.0, 0.5, edge));
-		lc *= 0.75 + 0.5 * vn(q * vec2(6.0, 18.0) + sd);
+		// a puffed fold of flesh: lit on its crest just back from the edge, dark into the lash line and toward the
+		// setting; fine veins across it
+		bool upper = q.y < (up + dn) * 0.5;
+		float edge = upper ? (up - q.y) : (q.y - dn);
+		float span_l = upper ? (up + arc) : (arc - dn);
+		float tl = clamp(edge / max(span_l, 0.05), 0.0, 1.0);
+		float crest = sin(clamp(tl * 1.6, 0.0, 1.0) * 3.14159);
+		vec3 lc = mix(vec3(0.07, 0.01, 0.01), vec3(0.46, 0.13, 0.1), crest * (upper ? 1.0 : 0.65));
+		lc *= mix(0.35, 1.0, smoothstep(0.0, 0.08, edge));
+		lc *= mix(1.0, 0.45, smoothstep(0.6, 1.0, tl));
+		lc *= 0.8 + 0.35 * vn(q * vec2(9.0, 26.0) + sd);
+		float lv = 1.0 - smoothstep(0.0, 0.03, abs(vn(vec2(q.x * 4.0 + sd, q.y * 9.0)) - 0.5));
+		lc = mix(lc, vec3(0.2, 0.02, 0.03), lv * 0.5);
 		o = mix(o, vec4(lc, 1.0), lid);
 	}
 	if (seen <= 0.001) return vec4(o.rgb * o.a, o.a);

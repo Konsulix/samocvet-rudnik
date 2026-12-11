@@ -28,6 +28,7 @@ const WHISPERS_OF := {human = ["Mine", "Who are you"], bird = ["Nevermore"], bea
 const IDLE_GREAT := 15.0
 
 static var test_great := 0.0     # test key (-- eyes_great=S): the great eye after S s, whatever
+static var test_sell := 0.0      # test key (-- eyes_sell=S): Sell held from S s, for 3 s
 static var test_fast := false    # test key (-- eyes_fast): every cluster grown at once
 
 var card: Control
@@ -40,6 +41,7 @@ var _mm: MultiMesh
 var _dark: ColorRect
 var _flesh: ColorRect           # (its material is the flesh layers')
 var _hosts: Array = []           # [holder, flesh rect]
+var _mm_top: MultiMesh          # the great eye: over everything, the darkness too
 var _mask_img: Image
 var _mask_tex: ImageTexture
 var _mask_dirty := true
@@ -57,7 +59,12 @@ var _idle := 0.0
 var _great := {}
 var _great_cool := 0.0
 var _whisper_at := 0.0
-var _whisper := {}
+var _whispers: Array = []      # [{label, was, said, t, len}] — the words now whispering
+var _whisper_snd := 0.0
+var _agit := 0.0                 # 0..1: reaching for Sell — whispers crowding, the eyes frantic
+var _whisper_next := 0.0
+var _sell_tgt := Vector2(-2, -2)
+var _pulse_t := 0.0
 var _open_snd := 0.0
 var _crack := 0.0
 var _segs: Array = []           # [a, b, at (s), width]
@@ -88,6 +95,7 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("eyes_great="): test_great = float(ar.get_slice("=", 1))
 		if ar == "eyes_fast": test_fast = true
+		if ar.begins_with("eyes_sell="): test_sell = float(ar.get_slice("=", 1))
 	_stare_at = _rng.randf_range(10.0, 14.0)
 	_whisper_at = _rng.randf_range(12.0, 18.0)
 	_dark = ColorRect.new()
@@ -118,9 +126,26 @@ func _ready() -> void:
 	# over it: over the card's frame, under its window and panel; over the stone's picture, under its name and ✕; over
 	# the panel's slate, under its words and buttons — each clipped by its own host)
 	var at := (view as SpecView)._img.get_index() + 1 if view is SpecView else 1
+	# (over the shade under the name, too: under it the eyes there were dimmed in a dark band — the user)
+	for k in range(at, view.get_child_count()):
+		var ch := view.get_child(k)
+		if ch is TextureRect and (ch as TextureRect).texture is GradientTexture2D:
+			at = k + 1
+			break
 	_host(card, 0, fm, m)
 	_host(view, at, fm, m)
 	_host(info, 1, fm, m)
+	_mm_top = MultiMesh.new()
+	_mm_top.transform_format = MultiMesh.TRANSFORM_2D
+	_mm_top.use_colors = true
+	_mm_top.use_custom_data = true
+	_mm_top.mesh = _mm.mesh
+	_mm_top.instance_count = 1
+	_mm_top.visible_instance_count = 0
+	var top := MultiMeshInstance2D.new()
+	top.multimesh = _mm_top
+	top.material = m
+	add_child(top)
 	tree_exiting.connect(func() -> void:
 		_unwhisper()
 		if is_instance_valid(_sell): _sell.rotation = 0.0)
@@ -185,6 +210,10 @@ func _plan() -> void:
 	var keep_out := []
 	for b in card.find_children("*", "Button", true, false):
 		if not info.is_ancestor_of(b): keep_out.append(_rect_of(b as Control).grow(4.0))
+	# (and the bookmarks hanging from the panel's corners: over a cluster they looked stuck on — the user)
+	for rb in card.find_children("*", "RecordRibbon", true, false):
+		var rr := rb as RecordRibbon
+		keep_out.append((card.get_global_transform().affine_inverse() * rr.get_global_transform() * rr._hang()).grow(6.0))
 	# (as the reference: in the frame's corners, and where the window meets the panel — the frame's own joints)
 	var corners := [Vector2(10, 10), Vector2(W - 10, 10), Vector2(10, H - 10), Vector2(W - 10, H - 10)]
 	var joints := [Vector2(6, ig.position.y), Vector2(W - 6, ig.position.y)]
@@ -329,9 +358,6 @@ func _draw_mask() -> void:
 	var discs := []
 	for e: Dictionary in _eyes:
 		if float(e.grow) > 0.0: discs.append([e.p, float(e.r) * FLESH * float(e.grow)])
-	if not _great.is_empty() and _great.has("eye"):
-		var ge: Dictionary = _great.eye
-		discs.append([ge.p, float(ge.r) * 1.45 * float(ge.grow)])
 	for dsc: Array in discs:
 		var c: Vector2 = ((dsc[0] as Vector2) + Vector2(PAD, PAD)) / MPT
 		var rr: float = float(dsc[1]) / MPT
@@ -399,7 +425,12 @@ func _sell_button() -> Button:
 		var bt := b as Button
 		if bt.text.begins_with("Sell"):
 			_sell = bt
-			bt.button_down.connect(func() -> void: _sell_on = true)
+			bt.button_down.connect(func() -> void:
+				_sell_on = true
+				# (pressed: all at once — a gasp)
+				_agit = maxf(_agit, 0.7)
+				Sfx.play("eye_stare")
+				Sfx.buzz(30))
 			bt.button_up.connect(func() -> void: _sell_on = false)
 			bt.mouse_entered.connect(func() -> void: _sell_on = true)
 			bt.mouse_exited.connect(func() -> void: _sell_on = false)
@@ -412,43 +443,64 @@ func _whisper_now() -> void:
 	var labels := []
 	for n in info.find_children("*", "Label", true, false):
 		var l := n as Label
-		if l.is_visible_in_tree() and l.text.length() >= 3 and not l.get_parent() is Button: labels.append(l)
+		if not l.is_visible_in_tree() or l.text.length() < 3 or l.get_parent() is Button: continue
+		# (not one already whispering)
+		var busy := false
+		for w0: Dictionary in _whispers:
+			if is_same(w0.label, l): busy = true
+		if not busy: labels.append(l)
 	if labels.is_empty(): return
 	var l: Label = labels[_rng.randi() % labels.size()]
 	var pool: Array = WHISPERS + (WHISPERS_OF.get(_kind(), []) as Array)
 	var w: String = pool[_rng.randi() % pool.size()]
 	if l.text.replace(",", "").replace(".", "").is_valid_int() and _rng.randf() < 0.5: w = "Do not sell me"
-	_whisper = {label = l, was = l.text, said = w, t = 0.0}
-	Sfx.play("eye_whisper")
-	# all of them glance at it
-	var at := _rect_of(l).get_center()
-	for e: Dictionary in _eyes: _aim(e, at, true)
+	if _agit > 0.4 and _rng.randf() < 0.35: w = ["DON'T", "NO", "Mine", "Stay", "Do not sell me"][_rng.randi() % 5]
+	# (its own colour kept: a gene's amber label came back white)
+	var had := l.has_theme_color_override("font_color")
+	_whispers.append({label = l, was = l.text, said = w, t = 0.0, len = 1.1 + _agit * 0.8, had = had,
+		col = l.get_theme_color("font_color") if had else Color.WHITE})
+	if _age - _whisper_snd > 0.18:
+		_whisper_snd = _age
+		Sfx.play("eye_whisper")
+	# all of them glance at it (not while they watch the Sell)
+	if _agit < 0.3:
+		var at := _rect_of(l).get_center()
+		for e: Dictionary in _eyes: _aim(e, at, true)
 
 func _unwhisper() -> void:
-	if _whisper.is_empty(): return
-	var l: Label = _whisper.label
-	if is_instance_valid(l):
-		if l.text == _whisper.said: l.text = _whisper.was
-		l.remove_theme_color_override("font_color")
-	_whisper = {}
+	for wd: Dictionary in _whispers:
+		var l: Label = wd.label
+		if is_instance_valid(l):
+			if l.text == wd.said: l.text = wd.was
+			_recolour(l, wd)
+	_whispers = []
+
+## the label's own colour back
+func _recolour(l: Label, wd: Dictionary) -> void:
+	if wd.had: l.add_theme_color_override("font_color", wd.col)
+	else: l.remove_theme_color_override("font_color")
 
 func _whisper_tick(dt: float) -> void:
-	if _whisper.is_empty(): return
-	var l: Label = _whisper.label
-	if not is_instance_valid(l):
-		_whisper = {}
-		return
-	_whisper.t = float(_whisper.t) + dt
-	var tt: float = _whisper.t
-	# it flickers in and out, three times, then holds a moment and is gone
-	var on := tt < 1.1 and (tt > 0.6 or fmod(tt, 0.16) < 0.09)
-	if on:
-		if l.text == _whisper.was: l.text = _whisper.said
-		l.add_theme_color_override("font_color", Color(0.85, 0.2, 0.15))
-	else:
-		if l.text == _whisper.said: l.text = _whisper.was
-		l.remove_theme_color_override("font_color")
-	if tt > 1.1: _unwhisper()
+	for wd: Dictionary in _whispers.duplicate():
+		var l: Label = wd.label
+		if not is_instance_valid(l):
+			_whispers.erase(wd)
+			continue
+		wd.t = float(wd.t) + dt
+		var tt: float = wd.t
+		var len_t: float = wd.len
+		# it flickers in and out, three times, then holds a moment and is gone
+		var on := tt < len_t and (tt > len_t - 0.5 or fmod(tt, 0.16) < 0.09)
+		if on:
+			if l.text == wd.was: l.text = wd.said
+			l.add_theme_color_override("font_color", Color(0.85, 0.2, 0.15))
+		else:
+			if l.text == wd.said: l.text = wd.was
+			_recolour(l, wd)
+		if tt > len_t:
+			if l.text == wd.said: l.text = wd.was
+			_recolour(l, wd)
+			_whispers.erase(wd)
 
 # ---------------------------------------------------------------- living
 
@@ -511,10 +563,17 @@ func _process(dt: float) -> void:
 		if _great.is_empty() and _age >= float(cl.wave_at) and int(cl.shown) > 3:
 			cl.wave_at = _age + _rng.randf_range(5.0, 11.0)
 			if not staring: _wave(cl, cl.c)
-	# the whisper
+	# reaching for Sell (11.12, the user: it must work them up — more words whispering, the eyes wilder): it climbs
+	# while the button is held or hovered, and dies down slowly after
+	if test_sell > 0.0 and _age >= test_sell: _sell_on = _age < test_sell + 3.0
+	_agit = move_toward(_agit, 1.0 if _sell_on else 0.0, dt * (1.6 if _sell_on else 0.35))
+	# the whisper; worked up, they crowd in — another word every fraction of a second
 	if _great.is_empty() and _age >= _whisper_at:
 		_whisper_now()
 		_whisper_at = _age + _rng.randf_range(16.0, 28.0)
+	if _agit > 0.2 and _age >= _whisper_next:
+		_whisper_now()
+		_whisper_next = _age + lerpf(0.55, 0.12, _agit)
 	_whisper_tick(dt)
 	# left alone long enough: the great eye
 	if _great.is_empty() and _great_cool <= 0.0 and not _clusters.is_empty() and (_idle >= IDLE_GREAT or (test_great > 0.0 and _age >= test_great)):
@@ -523,9 +582,10 @@ func _process(dt: float) -> void:
 	var finger := _age - _finger_t < 0.8
 	var sell := _sell_on and is_instance_valid(_sell)
 	var sell_at := _rect_of(_sell).get_center() if sell else Vector2.ZERO
+	if sell: _sell_tgt = sell_at
 	if sell:
 		_sell.pivot_offset = _sell.size / 2.0
-		_sell.rotation = sin(_age * 47.0) * 0.012
+		_sell.rotation = sin(_age * 47.0) * (0.012 + 0.02 * _agit)
 	elif is_instance_valid(_sell) and _sell.rotation != 0.0:
 		_sell.rotation = 0.0
 	var dark := 0.0
@@ -549,10 +609,16 @@ func _process(dt: float) -> void:
 		if staring:
 			e.look_to = Vector2.ZERO
 			e.dil = lerpf(float(e.dil), 1.6, 1.0 - exp(-dt * 10.0))
-		elif sell:
-			_aim(e, sell_at)
-			e.squint = lerpf(float(e.squint), 0.7, 1.0 - exp(-dt * 8.0))
-			e.dil = lerpf(float(e.dil), 0.7, 1.0 - exp(-dt * 6.0))
+		elif sell or _agit > 0.15:
+			# frantic: darting about the button, the pupils pulsing, the lids twitching
+			if _age >= float(e.next):
+				e.next = _age + lerpf(0.4, 0.06, _agit) * _rng.randf_range(0.6, 1.4)
+				var tgt := sell_at if sell else (_sell_tgt if _sell_tgt.x > -1.0 else e.p as Vector2)
+				_aim(e, tgt + Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * 60.0 * _agit)
+				e.dil = _rng.randf_range(0.5, 1.7) if _agit > 0.5 else 0.7
+				if _rng.randf() < 0.12 * _agit: e.blink_at = _age
+			e.squint = lerpf(float(e.squint), 0.45 + 0.35 * sin(_age * 23.0 + float(e.seed) * 40.0) * _agit, 1.0 - exp(-dt * 12.0))
+			e.shake = _agit
 		elif finger:
 			dist = (e.p as Vector2).distance_to(_finger)
 			_aim(e, _finger)
@@ -565,6 +631,7 @@ func _process(dt: float) -> void:
 		if not sell:
 			e.squint = lerpf(float(e.squint), 0.55 if _age < float(e.squint_until) else 0.0, 1.0 - exp(-dt * 8.0))
 		var spd := 28.0 if not finger else 30.0 / (1.0 + dist / 90.0)
+		if _agit > 0.15: spd = 45.0
 		e.look = (e.look as Vector2).lerp(e.look_to, 1.0 - exp(-dt * spd))
 		# the lids: opening wet, a blink now and then, a wave, shut a while when touched
 		var to: float = e.open_to
@@ -591,7 +658,8 @@ func _process(dt: float) -> void:
 	fm.set_shader_parameter("pad", PAD)
 	fm.set_shader_parameter("panel", Vector4(ig.position.x, ig.position.y, ig.end.x, ig.end.y))
 	fm.set_shader_parameter("t", _age)
-	fm.set_shader_parameter("pulse", sin(_age * 1.3))
+	_pulse_t += dt * (1.3 + 6.0 * _agit)
+	fm.set_shader_parameter("pulse", sin(_pulse_t) * (1.0 + 1.5 * _agit))
 	fm.set_shader_parameter("pt_px", card.get_global_transform_with_canvas().get_scale().x)
 	_send()
 
@@ -621,7 +689,7 @@ func _great_tick(dt: float) -> float:
 		# (it stays on the card: out of a side cluster it swelled half off the card)
 		var to := (from.p as Vector2) + to_mid * R * 0.55
 		to = Vector2(clampf(to.x, R * 1.05, W - R * 1.05), clampf(to.y, R * 1.3, card.size.y - R * 1.3))
-		g.eye = {p = from.p, to = to, R = R, r = float(from.r), ang = 0.0, round = 1.0, open = 0.0,
+		g.eye = {p = from.p, to = to, R = R, r = float(from.r), ang = 0.0, round = 2.0, open = 0.0,
 			look = Vector2.ZERO, dil = 1.0, seed = _rng.randf(), squint = 0.0, flinch = 0.0, grow = 1.0}
 		Sfx.buzz(40)
 	var dark := clampf(tt / 1.2, 0.0, 1.0) * 0.55
@@ -662,11 +730,17 @@ func _great_tick(dt: float) -> float:
 	return dark
 
 func _put(i: int, e: Dictionary) -> void:
+	_put_in(_mm, i, e)
+
+func _put_in(mm: MultiMesh, i: int, e: Dictionary) -> void:
 	var r: float = float(e.r) * lerpf(0.4, 1.0, float(e.grow))
-	_mm.set_instance_transform_2d(i, Transform2D(float(e.ang), Vector2(r, r), 0.0, e.p as Vector2))
+	# (worked up, they tremble in their settings)
+	var sh := float(e.get("shake", 0.0)) * _agit
+	var jit := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * sh * 0.9 if sh > 0.0 else Vector2.ZERO
+	mm.set_instance_transform_2d(i, Transform2D(float(e.ang), Vector2(r, r), 0.0, (e.p as Vector2) + jit))
 	var lk: Vector2 = e.look
-	_mm.set_instance_color(i, Color(float(e.open), lk.x, lk.y, float(e.dil)))
-	_mm.set_instance_custom_data(i, Color(float(e.seed), float(e.squint), float(e.flinch), float(e.round)))
+	mm.set_instance_color(i, Color(float(e.open), lk.x, lk.y, float(e.dil)))
+	mm.set_instance_custom_data(i, Color(float(e.seed), float(e.squint), float(e.flinch), float(e.round)))
 
 func _send() -> void:
 	var n := 0
@@ -677,7 +751,9 @@ func _send() -> void:
 		if n >= CAP - 1: break
 		_put(n, e)
 		n += 1
-	if not _great.is_empty() and _great.has("eye"):
-		_put(n, _great.eye)
-		n += 1
 	_mm.visible_instance_count = n
+	if not _great.is_empty() and _great.has("eye"):
+		_put_in(_mm_top, 0, _great.eye)
+		_mm_top.visible_instance_count = 1
+	else:
+		_mm_top.visible_instance_count = 0
