@@ -7,7 +7,8 @@ shader_type canvas_item;
 // (by the reference the user chose: art/card_eyes_ref — the frame grown through with eyes, the slate cracked).
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform sampler2D mask : filter_linear_mipmap;
+// (black till CardEyes gives it one: white by default, the whole card flashed with flesh as it opened — the user)
+uniform sampler2D mask : filter_linear_mipmap, hint_default_black;
 uniform vec2 card = vec2(360.0, 640.0);
 // (the rect, and the mask, reach this far out past the card: the flesh bulges a little past its edge, as the eyes do)
 uniform float pad = 8.0;
