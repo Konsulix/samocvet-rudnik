@@ -97,7 +97,7 @@ BACKGROUND: one solid flat pure magenta #FF00FF everywhere around the pieces, no
 no letters anywhere (except the question mark). When done, print the absolute path of the saved image."
 # a new sheet of icons keeps to the first ones: their sheet goes along as the reference of the style
 X=""
-case "$2" in icons3|icons4|icons5|icons6|icons7|icons8|icons9|icons10|icons11|icons12|icons13|icons14|icons16) X="-i $D/sheet_icons2.png"; P="$P
+case "$2" in icons3|icons4|icons5|icons6|icons7|icons8|icons9|icons10|icons11|icons12|icons13|icons14|icons16|icons17) X="-i $D/sheet_icons2.png"; P="$P
 The LAST attached image is a sheet of icons already in the game: draw the new ones in EXACTLY that style, line and weight.";; esac
 OUT=$(printf '%s' "$P" | "$C" exec --skip-git-repo-check -s read-only -m "${CODEX_MODEL:-gpt-6-luna}" -i "$D/mock_b.png" -i "$D/screen_combo.png" $X - 2>&1); echo "$OUT" > "$1.full.log"; R=$(echo "$OUT" | grep -o 'C:.*\.png' | tail -1)
 if [ -n "$R" ]; then cp "$R" "$1" && echo "OK $1"; else echo "FAIL $1"; fi
