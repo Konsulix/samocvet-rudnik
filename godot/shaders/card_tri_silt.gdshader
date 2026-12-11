@@ -64,9 +64,11 @@ void fragment() {
 			}
 		}
 	}
-	if (best < tw * 1.6) {
+	if (best < tw * 2.0) {
 		float age = now - max(born, 0.0);
-		float x = side / tw;            // -1 .. 1 across
+		// (its width wanders as it went, deeper and shallower)
+		float wk = 0.8 + 0.35 * vn(vec2(al * 0.05, 3.7)) + 0.1 * vn(vec2(al * 0.3, 9.1));
+		float x = side / (tw * wk);     // -1 .. 1 across
 		float ax = abs(x);
 		// a Cruziana: two rounded lobes side by side, a thin furrow down their middle, the silt heaped at the edges;
 		// each lobe scored with the legs' scratches in a V, its point forward
@@ -75,8 +77,12 @@ void fragment() {
 		float mid = 1.0 - smoothstep(0.0, 0.12, ax);
 		float bank = smoothstep(1.3, 1.02, ax) * smoothstep(0.88, 1.02, ax);
 		float per = 3.2;
-		float sc = fract((al - ax * tw * 0.85) / per);
-		float scratch = (1.0 - smoothstep(0.0, 0.22, min(sc, 1.0 - sc))) * ridge;
+		// each scratch its own: some missing, some short, a little askew
+		float sa = (al - ax * tw * (0.75 + 0.2 * sign(x))) / per;
+		float sid = floor(sa) + (x > 0.0 ? 101.0 : 0.0);
+		float sc = fract(sa + (h2(vec2(sid, 1.3)) - 0.5) * 0.25);
+		float keep = step(0.22, h2(vec2(sid, 7.7))) * smoothstep(0.95, 0.6 + 0.35 * h2(vec2(sid, 3.1)), ax);
+		float scratch = (1.0 - smoothstep(0.0, 0.16, min(sc, 1.0 - sc))) * ridge * keep;
 		// light from the upper left, across: the slope of the lobe toward it lit, away from it dark
 		float slope = -2.0 * u / 0.44 * sign(x);           // d(height)/d(across)
 		float lit = clamp(0.55 + 0.22 * slope * ridge - 0.5 * mid - 0.35 * scratch + 0.25 * bank, 0.0, 1.0);
@@ -86,7 +92,7 @@ void fragment() {
 		vec3 rock = mix(vec3(0.06, 0.06, 0.065), vec3(0.44, 0.42, 0.39), lit) + vec3(0.1, 0.05, 0.0) * mid;
 		vec3 tc = mix(fresh, rock, stone);
 		float a = clamp(max(max(ridge, mid), bank * 0.8) * mix(0.85, 0.95, stone), 0.0, 1.0);
-		a *= smoothstep(0.0, 0.6, age + 0.6) * smoothstep(tw * 1.6, tw * 1.25, best);
+		a *= smoothstep(0.0, 0.6, age + 0.6) * smoothstep(tw * 2.0, tw * 1.5, best);
 		outc.rgb = mix(outc.rgb, tc, a / max(outc.a + a * (1.0 - outc.a), 0.001));
 		outc.a = outc.a + a * (1.0 - outc.a);
 		float rim = bank;

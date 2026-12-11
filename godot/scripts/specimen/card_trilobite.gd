@@ -11,7 +11,8 @@ extends Control
 
 const PX := 2.5                 # the layer's pixels a point
 const PITCH := 0.55             # how far the camera leans from straight down (a little of its height shows)
-const SIZE := 66.0              # its length on the card (pt)
+var SIZE := 66.0                # its length on the card (pt): a third of the panel's width (_process)
+const EXT := 2.8                # the layer reaches up under the brass ribbon over the panel (its middle line)
 const SPEED := 20.0             # pt/s
 const TURN := 1.7               # rad/s
 const OUT := [20.0, 30.0]       # how long it stays out
@@ -43,6 +44,11 @@ var _tgt := Vector2.ZERO
 var _spd := 0.0
 var _gait := 0.0
 var _pause := 0.0
+var _spin := 0.0
+var _nz := 0.0
+var _ph := 0.0
+var _stop_in := 4.0
+var _gap_in := 60.0
 var _roll := 0.0
 var _roll_to := 0.0
 var _flee := 0.0
@@ -71,10 +77,13 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -
 	ct.find = p
 	ct.data = h.get_meta("awaken")
 	card_.add_child(ct)
+	# under the info panel's brass ribbon (it comes out from under it)
+	var rim := card_.get_node_or_null("InfoRim")
+	if rim: card_.move_child(ct, rim.get_index())
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	z_index = 6
+	z_index = 0
 	_rng.randomize()
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("tri_every="): _until = float(ar.get_slice("=", 1))
@@ -125,7 +134,7 @@ func _ready() -> void:
 	sky.sky_material = sk
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 0.7
+	e.ambient_light_energy = 1.0
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.environment = e
@@ -133,7 +142,7 @@ func _ready() -> void:
 	var key := DirectionalLight3D.new()
 	key.rotation = Vector3(-1.0, 0.7, 0)
 	key.light_color = Color(1.0, 0.94, 0.84)
-	key.light_energy = 1.4
+	key.light_energy = 2.0
 	_vp.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation = Vector3(-0.35, PI + 0.5, 0)
@@ -167,7 +176,6 @@ func _build() -> void:
 	_bug.add_child(body)
 	SpecTrilobite.animal(f, body, sm, em, 0.0)
 	_legs = SpecTrilobite.legs(f, body, sm)
-	_bug.scale = Vector3.ONE * SIZE
 
 func _pr() -> Rect2:
 	return card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
@@ -181,15 +189,19 @@ func _process(dt: float) -> void:
 	_t += dt
 	var pr := _pr()
 	var ps := pr.size
+	SIZE = clampf(minf(ps.x * 0.3, _floor() * 0.62), 60.0, 120.0)
 	size = card.size
-	_clip.position = pr.position
-	_clip.size = ps
-	_rect.size = ps
+	# (11.12, the user: it was cut off by a straight line across the slate) the layer reaches up under the brass
+	# ribbon over the panel: it comes out from under the ribbon, drawn over it (this layer is under the card's rim)
+	var ls := ps + Vector2(0, EXT)
+	_clip.position = pr.position - Vector2(0, EXT)
+	_clip.size = ls
+	_rect.size = ls
 	_silt.size = info.size
-	var px := Vector2i(maxi(8, int(ps.x * PX)), maxi(8, int(ps.y * PX)))
+	var px := Vector2i(maxi(8, int(ls.x * PX)), maxi(8, int(ls.y * PX)))
 	if _vp.size != px: _vp.size = px
 	var cam := _vp.get_camera_3d()
-	cam.size = ps.y
+	cam.size = ls.y
 	if test_tap > 0.0 and _t >= test_tap and _state != "away":
 		test_tap = -1.0
 		_poke(_pos + _hd * 4.0)
@@ -205,7 +217,7 @@ func _process(dt: float) -> void:
 	if out:
 		var dir := Vector3(_hd.x, 0.0, _hd.y).normalized()
 		var bs := Basis.looking_at(-dir, Vector3.UP).scaled(Vector3.ONE * SIZE)
-		_bug.transform = Transform3D(bs, _w(_pos, ps) + Vector3(0, SIZE * 0.03, 0))
+		_bug.transform = Transform3D(bs, _w(_pos + Vector2(0, EXT), ls) + Vector3(0, SIZE * 0.03, 0))
 		var r := smoothstep(0.0, 1.0, _roll)
 		for m: ShaderMaterial in _mats:
 			m.set_shader_parameter("roll", r)
@@ -220,7 +232,9 @@ func _think(dt: float, ps: Vector2) -> void:
 		"away":
 			if _t >= _until:
 				_state = "out"
-				_pos = Vector2(ps.x * _rng.randf_range(0.25, 0.75), -SIZE * 0.6)
+				_pos = Vector2(ps.x * _rng.randf_range(0.3, 0.7), -SIZE * 0.55)
+				_ph = _rng.randf() * TAU
+				_stop_in = _rng.randf_range(2.5, 5.0)
 				_hd = Vector2(_rng.randf_range(-0.3, 0.3), 1.0).normalized()
 				_tgt = Vector2(_pos.x + _rng.randf_range(-40, 40), ps.y * _rng.randf_range(0.35, 0.6))
 				_until = _t + _rng.randf_range(OUT[0], OUT[1])
@@ -235,31 +249,69 @@ func _think(dt: float, ps: Vector2) -> void:
 			if _roll_to > 0.0 or _roll > 0.02:
 				_spd = 0.0
 				return
-			if _pause > 0.0:
-				_pause -= dt
-				_spd = move_toward(_spd, 0.0, dt * 60.0)
-			else:
-				var want := _tgt - _pos
-				if _flee > 0.0:
-					_flee -= dt
-					want = (_pos - _flee_from).normalized() * 100.0
-				if want.length() < 6.0 and _state == "out":
-					_pause = _rng.randf_range(0.4, 1.6)
-					_tgt = _pick(ps)
-				# steer: turn toward it at its own pace; keep off the panel's edges
-				var a := _hd.angle_to(want)
-				var tr := TURN * (2.0 if _flee > 0.0 else 1.0)
-				_hd = _hd.rotated(clampf(a, -tr * dt, tr * dt))
-				var v := SPEED * (2.2 if _flee > 0.0 else 1.0) * (0.55 + 0.45 * cos(clampf(a, -1.5, 1.5)))
-				_spd = move_toward(_spd, v, dt * 80.0)
+			if _state == "out" and _pos.y < SIZE * 0.6:
+				# coming out from under the ribbon: straight on in
+				_hd = _hd.rotated(clampf(_hd.angle_to(Vector2(0.0, 1.0)), -1.0, 1.0) * dt)
+				_spd = move_toward(_spd, SPEED * 0.8, dt * 40.0)
+				_pos += _hd * _spd * dt
+				_furrow()
+				return
+			_wander(dt, ps)
 			_pos += _hd * _spd * dt
-			if _state == "out":
-				_pos.x = clampf(_pos.x, SIZE * 0.45, ps.x - SIZE * 0.45)
-				_pos.y = clampf(_pos.y, -SIZE, maxf(SIZE * 0.5, _floor() - SIZE * 0.55))
+			_keep_in(ps)
 			_furrow()
-			if _state == "home" and _pos.y < -SIZE * 0.6:
+			if _state == "home" and _pos.y < -SIZE * 0.55:
 				_state = "away"
 				_until = _t + _rng.randf_range(AWAY[0], AWAY[1])
+
+## (11.12, the user: its paths were pipes, straight with right angles) it wanders as a living thing: its heading
+## drifts on a slow noise, now and then it stops to feel about, or turns on the spot; near an edge it bends away
+## from it; fleeing, it runs from the finger; going home, it heads for the lip
+func _wander(dt: float, ps: Vector2) -> void:
+	if _pause > 0.0:
+		_pause -= dt
+		_spd = move_toward(_spd, 0.0, dt * 70.0)
+		# turning on the spot, its legs still going
+		if _spin != 0.0:
+			_hd = _hd.rotated(_spin * dt)
+			_spd = maxf(_spd, 4.0)
+		return
+	_spin = 0.0
+	var tr := TURN
+	var turn := 0.0
+	if _flee > 0.0:
+		_flee -= dt
+		turn = _hd.angle_to(_pos - _flee_from) * 3.0
+		tr *= 2.0
+	elif _state == "home":
+		turn = _hd.angle_to(_tgt - _pos) * 2.0
+	else:
+		_nz += dt
+		turn = (sin(_nz * 0.9 + _ph) * 0.6 + sin(_nz * 0.37 + _ph * 2.0) * 0.8) * 1.1
+		# bend away from the edges (and the buttons), the nearer the harder
+		var lo := maxf(SIZE * 0.5, _floor() - SIZE * 0.4)
+		var inset := SIZE * 0.85
+		var push := Vector2.ZERO
+		push.x += maxf(0.0, inset - _pos.x) - maxf(0.0, _pos.x - (ps.x - inset))
+		push.y += maxf(0.0, inset * 0.6 - _pos.y) - maxf(0.0, _pos.y - (lo - SIZE * 0.1))
+		if push.length() > 0.5:
+			turn += _hd.angle_to(push) * clampf(push.length() / (SIZE * 0.4), 0.0, 1.0) * 3.0
+		# now and then: a stop to feel about, or a turn on the spot
+		_stop_in -= dt
+		if _stop_in <= 0.0:
+			_stop_in = _rng.randf_range(3.0, 7.0)
+			_pause = _rng.randf_range(0.6, 1.8)
+			if _rng.randf() < 0.4: _spin = (1.0 if _rng.randf() < 0.5 else -1.0) * _rng.randf_range(1.2, 2.2)
+	_hd = _hd.rotated(clampf(turn, -tr, tr) * dt)
+	var v := SPEED * (2.2 if _flee > 0.0 else 1.0) * (0.7 + 0.3 * sin(_nz * 1.7 + _ph))
+	_spd = move_toward(_spd, v, dt * 60.0)
+
+## its body kept on the panel and off the buttons, by its own extent along its heading
+func _keep_in(ps: Vector2) -> void:
+	var ex := absf(_hd.x) * SIZE * 0.5 + absf(_hd.y) * SIZE * 0.32
+	var ey := absf(_hd.y) * SIZE * 0.5 + absf(_hd.x) * SIZE * 0.32
+	_pos.x = clampf(_pos.x, ex, ps.x - ex)
+	_pos.y = clampf(_pos.y, -SIZE, maxf(ey, _floor() - ey))
 
 func _pick(ps: Vector2) -> Vector2:
 	return Vector2(_rng.randf_range(SIZE * 0.7, ps.x - SIZE * 0.7), _rng.randf_range(SIZE * 0.6, maxf(SIZE * 0.7, _floor() - SIZE * 0.6)))
@@ -280,8 +332,15 @@ func _furrow() -> void:
 		_pts.append(Vector4(_pos.x, _pos.y, -1.0, _walked))
 		_last = _pos
 	elif _pos.distance_to(_last) >= STEP:
-		_walked += _pos.distance_to(_last)
-		_pts.append(Vector4(_pos.x, _pos.y, _t, _walked))
+		var dd := _pos.distance_to(_last)
+		_walked += dd
+		# (now and then it lifted a little as it went: a short gap in the furrow)
+		_gap_in -= dd
+		var born := _t
+		if _gap_in <= 0.0:
+			_gap_in = _rng.randf_range(50.0, 140.0)
+			born = -1.0
+		_pts.append(Vector4(_pos.x, _pos.y, born, _walked))
 		_last = _pos
 	while _pts.size() > NPT:
 		_pts.remove_at(0)
@@ -363,7 +422,7 @@ func _send(ps: Vector2) -> void:
 	for i in _pts.size(): arr[i] = _pts[i]
 	_sm.set_shader_parameter("pts", arr)
 	_sm.set_shader_parameter("n", _pts.size())
-	var tw := SIZE * 0.24
+	var tw := SIZE * 0.17
 	_sm.set_shader_parameter("tw", tw)
 	var boxes := PackedVector4Array()
 	boxes.resize(16)
