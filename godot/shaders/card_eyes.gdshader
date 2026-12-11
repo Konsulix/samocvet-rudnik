@@ -31,82 +31,86 @@ float vn(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// one eye at q (its own frame: x -1..1 across, y down), its state; returns premultiplied colour + alpha
+// one eye at q (its own frame: the ball r 1, y down), its state; returns premultiplied colour + alpha.
+// (by the reference the user chose, art/card_eyes_ref: a round wet ball in a pit of flesh — not a slit with lids on
+// the card; the flesh round it is CardEyes' own layer, card_eyes_flesh.gdshader)
+// s: open, look x, look y, pupil; x: seed, squint, flinch, round (here: how far the ball bulges)
 vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
-	// x: seed, squint, flinch, round
 	float open = s.x;
 	float sd = x.x * 17.0;
-	float rnd = x.w;
-	// the slit in the skin: the almond the lids part into (a little ragged, as torn flesh)
+	float r0 = length(q);
+	// the pit round the ball: dark, wet, a red rim lit on its lower edge
+	float pit = 1.0 - smoothstep(1.0, 1.32, r0);
+	if (pit <= 0.001) return vec4(0.0);
+	vec3 pitc = mix(vec3(0.03, 0.0, 0.0), vec3(0.32, 0.05, 0.04), smoothstep(1.32, 1.02, r0) * (0.4 + 0.6 * smoothstep(-0.4, 0.8, q.y)));
+	pitc *= 1.0 - 0.6 * smoothstep(1.06, 0.98, r0);
+	vec4 o = vec4(pitc, pit * 0.92);
+	// the lids, of the same flesh: they close from above and below (a blink, a squint, asleep)
 	float xx = clamp(abs(q.x), 0.0, 1.0);
-	float shape = pow(max(1.0 - xx * xx, 0.0), mix(0.75, 0.5, rnd));
-	float rag = (vn(vec2(q.x * 6.0 + sd, sd)) - 0.5) * 0.06;
-	float hu = mix(0.58, 0.9, rnd) * shape * open * (1.0 - 0.55 * x.y) + rag;   // upper lid
-	float hd = mix(0.42, 0.86, rnd) * shape * open * (1.0 - 0.25 * x.y) + rag;   // lower lid
-	float lid_d = (q.y < 0.0) ? (-q.y - hu) : (q.y - hd);      // < 0 inside the opening
-	float in_eye = 1.0 - smoothstep(-px, px, lid_d);
-	in_eye *= step(abs(q.x), 1.0);
-	// the lids: a fleshy rim round the opening, pale and bruised, puffed — there even while it sleeps, a scar shut;
-	// and round them a wet dark shadow, the wound in whatever the card is
-	float ext = 1.0 + 0.12 * (1.0 - open);
-	float lid_w = (0.1 + 0.16 * shape) * mix(1.0, 0.45, rnd);
-	float in_lid = (1.0 - smoothstep(lid_w - px, lid_w + px, lid_d)) * (1.0 - smoothstep(ext, ext + 0.05 + px, abs(q.x)));
-	float shade_w = lid_w + mix(0.22, 0.3, rnd);
-	float in_shade = (1.0 - smoothstep(lid_w, shade_w, lid_d)) * (1.0 - smoothstep(ext, ext + 0.3, abs(q.x)));
-	if (in_shade <= 0.001 && in_eye <= 0.001) return vec4(0.0);
-	float lt = clamp(lid_d / lid_w, 0.0, 1.0);
-	// (a puffed lid: lit over its top, dark in the fold at the lash line and at its outer edge)
-	float puff = sin(lt * 3.14159);
-	vec3 flesh = mix(vec3(0.2, 0.12, 0.12), vec3(0.42, 0.3, 0.28), puff * (q.y < 0.0 ? 1.0 : 0.6));
-	flesh *= 0.75 + 0.5 * vn(q * vec2(14.0, 30.0) + sd);
-	// wrinkles along the lid
-	flesh *= 0.8 + 0.25 * smoothstep(0.3, 0.7, vn(vec2(q.x * 5.0 + sd, lt * 9.0)));
-	flesh = mix(flesh, vec3(0.35, 0.06, 0.06), smoothstep(0.35, 0.0, lt) * 0.6);
-	vec3 skin = mix(vec3(0.0), flesh, in_lid);
-	float crease_a = max(in_lid, in_shade * 0.7);
-	// the eyeball, looking: its iris slides with the look
-	vec2 lk = s.yz * vec2(0.42, mix(0.18, 0.4, rnd));
+	float arc = sqrt(max(1.0 - xx * xx, 0.0));
+	float up = mix(-0.08, -1.05, open * (1.0 - 0.6 * x.y)) * arc;
+	float dn = mix(0.08, 1.05, open * (1.0 - 0.3 * x.y)) * arc;
+	float ball = 1.0 - smoothstep(1.0 - px, 1.0 + px, r0);
+	float seen = ball * smoothstep(up - px, up + px, q.y) * (1.0 - smoothstep(dn - px, dn + px, q.y));
+	float lid = ball * (1.0 - seen);
+	// the lid: fleshy, lit on its edge
+	if (lid > 0.001) {
+		float edge = min(abs(q.y - up), abs(q.y - dn));
+		vec3 lc = mix(vec3(0.42, 0.1, 0.08), vec3(0.16, 0.03, 0.03), smoothstep(0.0, 0.5, edge));
+		lc *= 0.75 + 0.5 * vn(q * vec2(6.0, 18.0) + sd);
+		o = mix(o, vec4(lc, 1.0), lid);
+	}
+	if (seen <= 0.001) return vec4(o.rgb * o.a, o.a);
+	// the ball, round: lit from above left
+	float z = sqrt(max(1.0 - r0 * r0, 0.0));
+	vec3 n = normalize(vec3(q.x, q.y, z));
+	vec3 L = normalize(vec3(-0.45, -0.6, 0.66));
+	float dif = 0.35 + 0.75 * max(dot(n, L), 0.0);
+	// where it looks: the iris slides over the ball
+	vec2 lk = s.yz * 0.38;
 	vec2 e = q - lk;
-	float ball = 1.0 - dot(q * vec2(0.85, 1.4), q * vec2(0.85, 1.4)) * 0.35;
-	vec3 col;
-	float ir = bird == 1 ? 0.62 : (pupil == 0 && glow > 1.5 ? 0.44 : 0.58);
-	float r = length(e * vec2(1.0, 1.05));
+	float ir = bird == 1 ? 0.8 : (glow > 1.5 ? 0.62 : 0.7);
+	float r = length(e);
 	float ang = atan(e.y, e.x);
-	// the white: a man's sickly cream, bloodshot to its corners; a beast's a dark brown; a bird's none — all black
-	vec3 white = bird == 1 ? vec3(0.015, 0.012, 0.01) : (glow > 1.5 ? vec3(0.62, 0.55, 0.42) : vec3(0.2, 0.12, 0.07));
-	float veins = smoothstep(0.62, 0.95, vn(vec2(ang * 3.0 + sd, r * 14.0)) * vn(vec2(ang * 9.0, r * 5.0 + sd)) * 2.0);
-	veins *= smoothstep(ir, 1.0, abs(q.x));
-	white = mix(white, vec3(0.55, 0.05, 0.04), veins * (bird == 1 ? 0.0 : 0.85));
-	col = white * ball;
-	// the iris: fibres out from the pupil, a dark ring at its edge; it burns (a man's, a beast's), or is a gold ring
-	float fib = 0.65 + 0.55 * vn(vec2(ang * 11.0 + sd, r * 30.0)) * vn(vec2(ang * 23.0, r * 7.0));
-	vec3 ic = iris * fib;
-	if (bird == 1) ic = mix(vec3(0.02), iris * 1.3, smoothstep(ir * 0.62, ir * 0.72, r) * (1.0 - smoothstep(ir * 0.85, ir * 0.95, r)));
-	ic *= mix(1.0, 0.25, smoothstep(ir * 0.78, ir, r));
+	// the white: a man's sickly cream, bloodshot to its rim; a beast's dark amber-brown; a bird's black
+	vec3 white = bird == 1 ? vec3(0.02, 0.015, 0.012) : (glow > 1.5 ? vec3(0.6, 0.36, 0.28) : vec3(0.3, 0.16, 0.08));
+	// (thin branching vessels in from the rim, not blotches: a crease of noise along the angle)
+	float vw = 0.035 + px * 0.5;
+	float veins = (1.0 - smoothstep(0.0, vw, abs(vn(vec2(ang * 5.0 + sd, r * 2.5)) - 0.5))) * smoothstep(ir, 1.0, r);
+	veins = max(veins, (1.0 - smoothstep(0.0, vw * 0.7, abs(vn(vec2(ang * 11.0 + sd * 2.0, r * 5.0)) - 0.5))) * smoothstep(ir + 0.1, 1.0, r) * 0.7);
+	veins = max(veins, smoothstep(0.75, 1.0, r0) * 0.55);
+	white = mix(white, vec3(0.5, 0.04, 0.03), veins * (bird == 1 ? 0.0 : 0.9));
+	vec3 col = white * dif;
+	// the iris: fire — bright about the pupil, fibres out, a dark ring at its edge; it burns on its own
+	float fib = 0.55 + 0.65 * vn(vec2(ang * 13.0 + sd, r * 26.0)) * vn(vec2(ang * 29.0, r * 6.0));
+	vec3 ic = iris * fib * mix(1.6, 0.55, smoothstep(0.0, ir, r));
+	ic = mix(ic, vec3(1.0, 0.85, 0.5), smoothstep(ir * 0.55, 0.0, r) * 0.35 * min(glow, 2.0) * 0.5);
+	if (bird == 1) ic = mix(vec3(0.02), iris * 1.4, smoothstep(ir * 0.6, ir * 0.7, r) * (1.0 - smoothstep(ir * 0.84, ir * 0.94, r)));
+	ic *= mix(1.0, 0.12, smoothstep(ir * 0.82, ir, r));
 	float in_iris = 1.0 - smoothstep(ir - px, ir + px, r);
-	col = mix(col, ic * (0.6 + glow * 0.55), in_iris);
-	// the pupil: its own shape, wider or tighter
+	col = mix(col, ic * (0.55 + glow * 0.45) * (0.6 + 0.4 * dif), in_iris);
+	// the pupil
 	float dil = s.w;
 	float pd;
-	if (pupil == 0) pd = max(abs(e.x) / (0.075 * dil), abs(e.y) / (ir * 0.92)) - 1.0;
-	else if (pupil == 2) pd = max(abs(e.x) / (ir * 0.75), abs(e.y) / (0.07 * dil)) - 1.0;
-	else pd = r / (0.17 * dil * (bird == 1 ? 1.6 : 1.0)) - 1.0;
+	if (pupil == 0) pd = max(abs(e.x) / (0.085 * dil), abs(e.y) / (ir * 0.95)) - 1.0;
+	else if (pupil == 2) pd = max(abs(e.x) / (ir * 0.78), abs(e.y) / (0.08 * dil)) - 1.0;
+	else pd = r / (0.2 * dil * (bird == 1 ? 1.6 : 1.0)) - 1.0;
 	float in_pupil = 1.0 - smoothstep(-px * 3.0, px * 3.0, pd);
 	col = mix(col, vec3(0.0), in_pupil * in_iris);
-	// a burning iris glows out a little round the pupil
-	col += iris * glow * 0.25 * in_iris * (1.0 - in_pupil) * smoothstep(ir, 0.0, r);
-	// wet: the lids' shadow over it, a hard highlight that stays put as the eye rolls
-	col *= mix(0.35, 1.0, smoothstep(0.0, 0.22, -lid_d));
-	vec2 hl = q - vec2(-0.22, -0.16);
-	col += vec3(1.0) * (1.0 - smoothstep(0.035, 0.07, length(hl * vec2(1.0, 1.4)))) * 0.85;
-	col += vec3(0.6) * (1.0 - smoothstep(0.02, 0.04, length(q - vec2(0.18, 0.12)))) * 0.4;
+	// the lids' shadow over the ball, the rim darker
+	float lidd = min(q.y - up, dn - q.y);
+	col *= mix(0.25, 1.0, smoothstep(0.0, 0.3, lidd));
+	col *= mix(1.0, 0.45, smoothstep(0.7, 1.0, r0));
+	// wet: a hard highlight (a window), a soft one, and a little one low right
+	vec3 rf = reflect(vec3(0.0, 0.0, -1.0), n);
+	float spec = pow(max(dot(rf, L), 0.0), 60.0);
+	col += vec3(1.0, 0.95, 0.9) * spec * 1.4;
+	col += vec3(1.0) * (1.0 - smoothstep(0.05, 0.1, length((q - vec2(-0.32, -0.38)) * vec2(1.0, 1.3)))) * 0.9;
+	col += vec3(0.7) * (1.0 - smoothstep(0.03, 0.06, length(q - vec2(0.3, 0.42)))) * 0.35;
 	// hit: it flinches — a red flush
 	col = mix(col, vec3(0.5, 0.02, 0.02), x.z * 0.5);
-	// the wet pink rim at the lids
-	col = mix(col, vec3(0.55, 0.16, 0.14), (1.0 - smoothstep(0.0, 0.05, -lid_d)) * in_eye * 0.7);
-	vec3 outc = mix(skin, col, in_eye);
-	float a = max(crease_a, in_eye);
-	return vec4(outc * a, a);
+	o = mix(o, vec4(col, 1.0), seen);
+	return vec4(o.rgb * o.a, o.a);
 }
 
 void fragment() {

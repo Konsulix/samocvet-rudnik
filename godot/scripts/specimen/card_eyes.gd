@@ -1,22 +1,27 @@
 class_name CardEyes
 extends Control
-## (11.12) The watching eyes (SpecSkullFx._watching) and their card: the card breaks out in eyes. Decided with the user:
-## many restless eyes, as the Kraken's on the board — uneasy, a little creepy; a shader; sounds; the whisper and the
-## great eye. First try: lone eyes in the card's free places — «stuck on, a scattered mess». Now (asked: «clusters,
-## in the corners, never mind what's under them — a trypophobe's nightmare»):
-##  - clusters of eyes packed close, a great one in the middle, smaller and smaller out to the edge, near round — in
-##    three or four parts of the card (its corners, its sides), over whatever is there; each cluster opens from its
-##    middle out, one eye after another, faster and faster (shaders/card_eyes.gdshader, an eye a quad of a MultiMesh);
-##  - each eye restless, its own way: darts, bursts of quick darts, a roll round, a squint, a blink; a cluster now and
-##    then blinks in a wave out from its middle. Now and then they all freeze and stare at you together;
-##  - a finger on the card: they follow it, the far ones late. Touch a cluster: it blinks away from the finger in a
-##    wave. Reach for Sell: all of them turn on the button and narrow;
-##  - a whisper: now and then a word of the panel is something else for a blink («It sees you»);
-##  - leave the card be (no touch, 15 s): the clusters shut, the card goes dark, one great eye opens over the panel,
-##    looks, stares at you, and shuts.
+## (11.12) The watching eyes (SpecSkullFx._watching) and their card: the card grows eyes. Decided with the user: many
+## restless eyes, as the Kraken's on the board — uneasy, a little creepy; a shader; sounds; the whisper and the great
+## eye. Tried first: lone eyes in the card's free places («stuck on, a scattered mess»), then clusters packed over it
+## («still stickers»: they lay on the card, its own light and material not theirs). Now — by the reference the user
+## chose (art/card_eyes_ref: the frame grown through with eyes, the slate cracked):
+##  - the card's frame breaks out in flesh, in two to four places (its corners, a stretch of a side), growing before
+##    your eyes: dark red, wet, veined; round it the card's own brass is torn and curled up into a lip; from it cracks
+##    run over the panel's slate (shaders/card_eyes_flesh.gdshader, over a copy of the card; where the flesh is —
+##    a small mask drawn here);
+##  - in the flesh, eyes packed close: great ones on the frame where it began, smaller and smaller out along it; each a
+##    round wet ball in its pit, lids of the flesh (shaders/card_eyes.gdshader, an eye a quad of a MultiMesh); the
+##    skull's own kind of eye;
+##  - each restless its own way; a cluster blinks in a wave now and then; now and then all of them freeze and stare at
+##    you. A finger: they follow it; touch a cluster — it blinks away from the finger. Reach for Sell: all of them
+##    turn on the button and narrow. A whisper: a word of the panel is something else for a blink;
+##  - leave the card be (15 s): the eyes shut, the card darkens, and out of the greatest cluster one great eye swells
+##    open, looks about, stares at you, and sinks back.
 
 const CAP := 240                 # instances in the MultiMesh
-const QUAD := 2.7                # the eye's quad, in its half-widths (shaders/card_eyes.gdshader)
+const QUAD := 2.7                # the eye's quad, in its radii (shaders/card_eyes.gdshader)
+const MPT := 3.0                 # the flesh mask: points a texel
+const FLESH := 1.8               # the flesh round an eye: its radii
 const WHISPERS := ["It sees you", "Don't", "Look closer", "Stay", "Not yet", "Behind you", "Closer"]
 const WHISPERS_OF := {human = ["Mine", "Who are you"], bird = ["Nevermore"], beast = ["Hungry", "Run"]}
 const IDLE_GREAT := 15.0
@@ -32,7 +37,12 @@ var look_d: Dictionary
 var _mmi: MultiMeshInstance2D
 var _mm: MultiMesh
 var _dark: ColorRect
-var _clusters: Array = []        # {c, r, start, eyes (indices, from the middle out), shown}
+var _flesh: ColorRect
+var _mask_img: Image
+var _mask_tex: ImageTexture
+var _mask_dirty := true
+var _mask_at := 0.0
+var _clusters: Array = []        # {c, len, start, eyes (indices, from where it began out), shown, next, wave_at}
 var _eyes: Array = []            # of Dictionary
 var _age := 0.0
 var _stare_at := 0.0
@@ -47,6 +57,7 @@ var _great_cool := 0.0
 var _whisper_at := 0.0
 var _whisper := {}
 var _open_snd := 0.0
+var _crack := 0.0
 var _rng := RandomNumberGenerator.new()
 
 ## p: the built find; only one with the watching eyes
@@ -74,12 +85,23 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("eyes_great="): test_great = float(ar.get_slice("=", 1))
 		if ar == "eyes_fast": test_fast = true
-	_stare_at = _rng.randf_range(8.0, 12.0)
-	_whisper_at = _rng.randf_range(9.0, 15.0)
+	_stare_at = _rng.randf_range(10.0, 14.0)
+	_whisper_at = _rng.randf_range(12.0, 18.0)
 	_dark = ColorRect.new()
 	_dark.color = Color(0, 0, 0, 0)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dark)
+	# the flesh reads the card under it
+	var bb := BackBufferCopy.new()
+	bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(bb)
+	_flesh = ColorRect.new()
+	_flesh.color = Color.WHITE
+	_flesh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fm := ShaderMaterial.new()
+	fm.shader = preload("res://shaders/card_eyes_flesh.gdshader")
+	_flesh.material = fm
+	add_child(_flesh)
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_2D
 	_mm.use_colors = true
@@ -128,69 +150,81 @@ func _rect_of(c: Control) -> Rect2:
 
 # ---------------------------------------------------------------- the clusters
 
-## three or four clusters in the card's corners and on its sides, each packed with eyes: a great one in the middle,
-## smaller and smaller out to the edge
+## two to four places of the frame — corners, a stretch of a side — each to break out in flesh and eyes
 func _plan() -> void:
 	if not is_instance_valid(card) or not is_instance_valid(view) or not is_instance_valid(info): return
 	var W := card.size.x
 	var H := card.size.y
-	var win := _rect_of(view)
 	var ig := _rect_of(info)
+	var win := _rect_of(view)
 	# (the close cross stays clear: the card must still shut)
 	var keep_out := []
 	for b in card.find_children("*", "Button", true, false):
-		if not info.is_ancestor_of(b): keep_out.append(_rect_of(b as Control).grow(6.0))
-	var corners := [Vector2(26, 96), Vector2(W - 26, 110), Vector2(26, H - 30), Vector2(W - 26, H - 30)]
-	var sides := [Vector2(22, win.get_center().y + 20.0), Vector2(W - 22, win.get_center().y - 30.0),
-		Vector2(ig.position.x + 40.0, ig.position.y + 4.0), Vector2(ig.end.x - 40.0, ig.position.y + 4.0)]
+		if not info.is_ancestor_of(b): keep_out.append(_rect_of(b as Control).grow(4.0))
+	var corners := [Vector2(10, 10), Vector2(W - 10, 10), Vector2(10, H - 10), Vector2(W - 10, H - 10)]
+	var sides := [Vector2(6, win.get_center().y), Vector2(W - 6, win.get_center().y), Vector2(6, ig.position.y + ig.size.y * 0.5),
+		Vector2(W - 6, ig.position.y + ig.size.y * 0.4)]
 	corners.shuffle()
 	sides.shuffle()
-	var spots := [corners[0], corners[1], sides[0]]
-	if _rng.randf() < 0.7: spots.append(corners[2])
-	if _rng.randf() < 0.4: spots.append(sides[1])
-	var t0 := 0.8
+	var spots := [corners[0], sides[0]]
+	if _rng.randf() < 0.85: spots.append(corners[1])
+	if _rng.randf() < 0.45: spots.append(corners[2] if _rng.randf() < 0.5 else sides[1])
+	var t0 := 0.6
 	for sp: Vector2 in spots:
-		var R := _rng.randf_range(48.0, 82.0)
-		var c := sp + Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-10, 10))
-		var cl := {c = c, r = R, start = 0.0 if test_fast else t0, eyes = [], shown = 0, next = 0.0, wave_at = _rng.randf_range(4.0, 9.0)}
-		t0 += _rng.randf_range(1.6, 3.4)
+		var cl := {c = sp, len = _rng.randf_range(95.0, 160.0), big = _rng.randf_range(18.0, 27.0), start = 0.0 if test_fast else t0,
+			eyes = [], shown = 0, next = 0.0, wave_at = _rng.randf_range(5.0, 10.0)}
+		t0 += _rng.randf_range(1.2, 2.6)
 		_pack(cl, W, H, keep_out)
 		_clusters.append(cl)
+	var mw := int(ceil(W / MPT))
+	var mh := int(ceil(H / MPT))
+	_mask_img = Image.create(mw, mh, true, Image.FORMAT_L8)
+	_mask_tex = ImageTexture.create_from_image(_mask_img)
+	(_flesh.material as ShaderMaterial).set_shader_parameter("mask", _mask_tex)
 
+## how far in from the card's edge
+func _in(p: Vector2, W: float, H: float) -> float:
+	return minf(minf(p.x, p.y), minf(W - p.x, H - p.y))
+
+## the cluster packed: along the frame from where it begins, thick there and thinning out along it; each new eye as big
+## as its place allows, up to the size it wants there — great ones on the frame where it began, smaller further on
 func _pack(cl: Dictionary, W: float, H: float, keep_out: Array) -> void:
 	var c: Vector2 = cl.c
-	var R: float = cl.r
-	var big := R * _rng.randf_range(0.17, 0.24)
+	var L: float = cl.len
+	var big: float = cl.big
 	var mine := []
-	# (packed tight: each new eye as big as its place allows, up to the size its distance from the middle wants — the
-	# first try took a size and kept it only where it fitted, and left the gaps empty)
-	for k in 2600:
+	for k in 3000:
 		if _eyes.size() >= CAP - 2: break
-		var d := sqrt(_rng.randf()) if k > 0 else 0.0
-		var p := c + Vector2.from_angle(_rng.randf() * TAU) * d * R
-		var want := lerpf(big, 3.6, pow(d, 0.7)) * _rng.randf_range(0.85, 1.12)
-		if k == 0: want = big * 1.15
+		var p := c + Vector2(_rng.randf_range(-L, L), _rng.randf_range(-L, L))
+		var d := p.distance_to(c) / L
+		if d > 1.0: continue
+		var din := _in(p, W, H)
+		var band := lerpf(58.0, 12.0, d)
+		if din < 3.0 or din > band: continue
+		# (bigger on the frame line itself and where it began)
+		var t := clampf(d * 0.75 + (din / band) * 0.45, 0.0, 1.0)
+		var want := lerpf(big, 4.0, pow(t, 0.85)) * _rng.randf_range(0.85, 1.12)
 		var r := want
-		r = minf(r, minf(minf(p.x - 3.0, p.y - 3.0), minf(W - 3.0 - p.x, H - 3.0 - p.y)))
 		for ko: Rect2 in keep_out:
-			if ko.has_point(p): r = 0.0
-		if r < 3.2: continue
+			if ko.grow(r).has_point(p): r = 0.0
+		if r < 3.0: continue
 		for e: Dictionary in _eyes:
-			var gap := (e.p as Vector2).distance_to(p) / 1.04 - float(e.r) - 0.6
+			var gap := (e.p as Vector2).distance_to(p) / 1.05 - float(e.r) - 0.8
 			if gap < r:
 				r = gap
-				if r < 3.2: break
-		if r < 3.2 or r < want * 0.6: continue
-		var e := {p = p, r = r, ang = _rng.randf_range(-0.5, 0.5), round = clampf(_rng.randf_range(0.55, 1.0) - (0.25 if r > 9.0 else 0.0), 0.2, 1.0),
-			d = d + _rng.randf_range(0.0, 0.08), open = 0.0, open_to = 0.0, look = Vector2.ZERO, look_to = Vector2.ZERO,
-			next = 0.5, burst = 0, roll_until = -1.0, roll_a = 0.0, blink_at = 1000.0, blink_len = 0.2, squint = 0.0,
-			squint_until = -1.0, flinch = 0.0, dil = 1.0, seed = _rng.randf(), shut_until = -1.0, grow = 0.0}
+				if r < 3.0: break
+		if r < 3.6 or r < want * 0.6: continue
+		var e := {p = p, r = r, ang = _rng.randf_range(-0.4, 0.4), round = 1.0, d = d + _rng.randf_range(0.0, 0.06),
+			open = 0.0, open_to = 0.0, wake = -1.0, look = Vector2.ZERO, look_to = Vector2.ZERO, next = 0.5, burst = 0,
+			roll_until = -1.0, roll_a = 0.0, blink_at = 1000.0, blink_len = 0.2, squint = 0.0, squint_until = -1.0,
+			flinch = 0.0, dil = 1.0, seed = _rng.randf(), shut_until = -1.0, grow = 0.0, sched = false}
 		_eyes.append(e)
 		mine.append(_eyes.size() - 1)
 	mine.sort_custom(func(a: int, b: int) -> bool: return float(_eyes[a].d) < float(_eyes[b].d))
 	cl.eyes = mine
 
-## the cluster's next eyes open: from its middle out, faster and faster
+## the flesh creeps out along the frame, an eye's place at a time, faster and faster; each eye opens a moment after its
+## flesh is there
 func _grow(dt: float) -> void:
 	if not _great.is_empty(): return
 	for cl: Dictionary in _clusters:
@@ -198,13 +232,10 @@ func _grow(dt: float) -> void:
 		cl.next = float(cl.next) - dt
 		while float(cl.next) <= 0.0 and int(cl.shown) < (cl.eyes as Array).size():
 			var e: Dictionary = _eyes[cl.eyes[cl.shown]]
-			e.open_to = 1.0
-			e.blink_at = _age + _rng.randf_range(1.5, 5.0)
+			e.sched = true
+			e.wake = _age + 0.45
 			cl.shown = int(cl.shown) + 1
-			cl.next = float(cl.next) + (0.0 if test_fast else maxf(0.03, 0.42 * pow(0.9, float(cl.shown))))
-			if _age - _open_snd > 0.22:
-				_open_snd = _age
-				Sfx.play("eye_open")
+			cl.next = float(cl.next) + (0.0 if test_fast else maxf(0.035, 0.5 * pow(0.9, float(cl.shown))))
 
 ## a cluster blinks in a wave out from a point
 func _wave(cl: Dictionary, from: Vector2, shut := 0.16) -> void:
@@ -213,6 +244,39 @@ func _wave(cl: Dictionary, from: Vector2, shut := 0.16) -> void:
 		if float(e.open_to) <= 0.0: continue
 		e.blink_at = _age + (e.p as Vector2).distance_to(from) / 160.0
 		e.blink_len = shut
+
+## where the flesh is: a disc round every eye there (and the great eye), drawn into the small mask
+func _draw_mask() -> void:
+	if _mask_img == null: return
+	var w := _mask_img.get_width()
+	var h := _mask_img.get_height()
+	var data := PackedByteArray()
+	data.resize(w * h)
+	var discs := []
+	for e: Dictionary in _eyes:
+		if float(e.grow) > 0.0: discs.append([e.p, float(e.r) * FLESH * float(e.grow)])
+	if not _great.is_empty() and _great.has("eye"):
+		var ge: Dictionary = _great.eye
+		discs.append([ge.p, float(ge.r) * 1.45 * float(ge.grow)])
+	for dsc: Array in discs:
+		var c: Vector2 = (dsc[0] as Vector2) / MPT
+		var rr: float = float(dsc[1]) / MPT
+		var x0 := maxi(0, int(c.x - rr - 1.0))
+		var x1 := mini(w - 1, int(c.x + rr + 1.0))
+		var y0 := maxi(0, int(c.y - rr - 1.0))
+		var y1 := mini(h - 1, int(c.y + rr + 1.0))
+		for y in range(y0, y1 + 1):
+			var dy := (float(y) + 0.5 - c.y)
+			for x in range(x0, x1 + 1):
+				var dx := (float(x) + 0.5 - c.x)
+				var v := clampf((rr - sqrt(dx * dx + dy * dy)) / 2.5 + 0.5, 0.0, 1.0)
+				if v <= 0.0: continue
+				var i := y * w + x
+				var nv := int(v * 255.0)
+				if nv > data[i]: data[i] = nv
+	_mask_img = Image.create_from_data(w, h, false, Image.FORMAT_L8, data)
+	_mask_img.generate_mipmaps()
+	_mask_tex.update(_mask_img)
 
 # ---------------------------------------------------------------- touch
 
@@ -242,13 +306,15 @@ func _input(ev: InputEvent) -> void:
 	# touched a cluster: it blinks away from the finger in a wave, and the eyes under it flinch shut a while
 	if press and _great.is_empty():
 		for cl: Dictionary in _clusters:
-			if (cl.c as Vector2).distance_to(cp) < float(cl.r) * 1.1 and int(cl.shown) > 0:
+			var hit := false
+			for i: int in cl.eyes:
+				var e: Dictionary = _eyes[i]
+				if float(e.open_to) > 0.0 and (e.p as Vector2).distance_to(cp) < float(e.r) + 14.0:
+					e.shut_until = _age + 1.4
+					e.flinch = 1.0
+					hit = true
+			if hit:
 				_wave(cl, cp, 0.3)
-				for i: int in cl.eyes:
-					var e: Dictionary = _eyes[i]
-					if (e.p as Vector2).distance_to(cp) < float(e.r) + 14.0 and float(e.open_to) > 0.0:
-						e.shut_until = _age + 1.4
-						e.flinch = 1.0
 				Sfx.play("eye_shut")
 				Sfx.buzz(14)
 				break
@@ -347,6 +413,7 @@ func _process(dt: float) -> void:
 	position = ((get_parent() as Control).get_global_transform().affine_inverse() * card.get_global_transform()).origin
 	size = card.size
 	_dark.size = card.size
+	_flesh.size = card.size
 	_age += dt
 	_idle += dt
 	_great_cool = maxf(0.0, _great_cool - dt)
@@ -359,7 +426,7 @@ func _process(dt: float) -> void:
 		Sfx.play("eye_stare")
 		Sfx.buzz(10)
 	var staring := _age < _stare_until
-	# a cluster blinks in a wave out from its middle, now and then
+	# a cluster blinks in a wave out from where it began, now and then
 	for cl: Dictionary in _clusters:
 		if _great.is_empty() and _age >= float(cl.wave_at) and int(cl.shown) > 3:
 			cl.wave_at = _age + _rng.randf_range(5.0, 11.0)
@@ -370,7 +437,7 @@ func _process(dt: float) -> void:
 		_whisper_at = _age + _rng.randf_range(16.0, 28.0)
 	_whisper_tick(dt)
 	# left alone long enough: the great eye
-	if _great.is_empty() and _great_cool <= 0.0 and (_idle >= IDLE_GREAT or (test_great > 0.0 and _age >= test_great)):
+	if _great.is_empty() and _great_cool <= 0.0 and not _clusters.is_empty() and (_idle >= IDLE_GREAT or (test_great > 0.0 and _age >= test_great)):
 		test_great = 0.0
 		_great = {t = 0.0}
 	var finger := _age - _finger_t < 0.8
@@ -384,8 +451,20 @@ func _process(dt: float) -> void:
 	var dark := 0.0
 	if not _great.is_empty(): dark = _great_tick(dt)
 	_dark.color = Color(0, 0, 0, dark)
+	var grown := 0
 	for e: Dictionary in _eyes:
-		if float(e.open_to) <= 0.0 and float(e.grow) <= 0.0: continue
+		if not e.sched: continue
+		grown += 1
+		# the flesh swells out first, then the eye opens in it
+		var g0: float = e.grow
+		e.grow = move_toward(float(e.grow), 1.0, dt * 2.6)
+		if float(e.grow) != g0: _mask_dirty = true
+		if float(e.open_to) <= 0.0 and _age >= float(e.wake):
+			e.open_to = 1.0
+			e.blink_at = _age + _rng.randf_range(1.5, 5.0)
+			if _age - _open_snd > 0.22:
+				_open_snd = _age
+				Sfx.play("eye_open")
 		var dist := 0.0
 		if staring:
 			e.look_to = Vector2.ZERO
@@ -417,50 +496,83 @@ func _process(dt: float) -> void:
 		var b := _age - float(e.blink_at)
 		if not staring and b >= 0.0 and b < bl: to = minf(to, absf(b - bl * 0.5) / (bl * 0.5))
 		if _age < float(e.shut_until): to = 0.0
-		var rate := 3.0 if float(e.open) < to else 22.0
+		var rate := 2.5 if float(e.open) < to else 22.0
 		e.open = move_toward(float(e.open), to, dt * rate)
-		# a new eye swells out as it opens
-		e.grow = move_toward(float(e.grow), 1.0 if float(e.open_to) > 0.0 else 0.0, dt * 3.0)
 		e.flinch = maxf(0.0, float(e.flinch) - dt * 1.5)
+	# the cracks run out over the slate as the flesh spreads
+	_crack = move_toward(_crack, clampf(float(grown) / 60.0, 0.0, 1.0) * (1.4 if not _great.is_empty() else 1.0), dt * 0.25)
+	if _mask_dirty and _age - _mask_at > 0.06:
+		_mask_dirty = false
+		_mask_at = _age
+		_draw_mask()
+	var fm := _flesh.material as ShaderMaterial
+	var ig := _rect_of(info)
+	fm.set_shader_parameter("card", card.size)
+	fm.set_shader_parameter("panel", Vector4(ig.position.x, ig.position.y, ig.end.x, ig.end.y))
+	fm.set_shader_parameter("crack_k", minf(_crack, 1.0))
+	fm.set_shader_parameter("t", _age)
+	fm.set_shader_parameter("pulse", sin(_age * 1.3))
+	fm.set_shader_parameter("pt_px", card.get_global_transform_with_canvas().get_scale().x)
 	_send()
 
-## the great eye: the clusters shut, the card goes dark, one eye opens over the panel, looks about, stares, shuts, and
-## the clusters open again, each from its middle. Returns how dark the card is.
+## the great eye: the clusters' eyes shut, the card darkens, and out of the greatest cluster's greatest eye one great
+## eye swells open — looks about, stares at you, sinks back. Returns how dark the card is.
 func _great_tick(dt: float) -> float:
 	var g := _great
 	g.t = float(g.t) + dt
 	var tt: float = g.t
-	if not g.has("shut"):
-		g.shut = true
+	if not g.has("from"):
+		# the greatest eye of all, where it swells from
+		var best := {}
+		for e: Dictionary in _eyes:
+			if e.sched and (best.is_empty() or float(e.r) > float(best.r)): best = e
+		if best.is_empty():
+			_great = {}
+			return 0.0
+		g.from = best
 		for e: Dictionary in _eyes:
 			e.shut_until = _age + 1000.0
-	if tt > 1.3 and not g.has("eye"):
-		var ig := _rect_of(info)
-		var r := ig.size.x * 0.36
-		g.eye = {p = Vector2(ig.get_center().x, ig.position.y + minf(ig.size.y * 0.45, r * 0.8)), r = r, ang = 0.0, round = 0.7,
-			open = 0.0, look = Vector2.ZERO, dil = 1.0, seed = _rng.randf(), squint = 0.0, flinch = 0.0, grow = 1.0}
 		Sfx.play("eye_great")
+	var from: Dictionary = g.from
+	if tt > 0.9 and not g.has("eye"):
+		var W := card.size.x
+		var to_mid := (card.size * 0.5 - (from.p as Vector2)).normalized()
+		var R := W * 0.3
+		# (it stays on the card: out of a side cluster it swelled half off the card)
+		var to := (from.p as Vector2) + to_mid * R * 0.55
+		to = Vector2(clampf(to.x, R * 1.05, W - R * 1.05), clampf(to.y, R * 1.3, card.size.y - R * 1.3))
+		g.eye = {p = from.p, to = to, R = R, r = float(from.r), ang = 0.0, round = 1.0, open = 0.0,
+			look = Vector2.ZERO, dil = 1.0, seed = _rng.randf(), squint = 0.0, flinch = 0.0, grow = 1.0}
 		Sfx.buzz(40)
-	var dark := clampf(tt / 1.2, 0.0, 1.0) * 0.6
+	var dark := clampf(tt / 1.2, 0.0, 1.0) * 0.55
 	if g.has("eye"):
 		var ge: Dictionary = g.eye
-		var u := tt - 1.3
-		ge.open = clampf(u / 1.6, 0.0, 1.0) * (1.0 - clampf((u - 6.2) / 0.8, 0.0, 1.0))
-		if u < 4.6:
+		var u := tt - 0.9
+		# it swells out of its cluster (a heavy start, a slow finish), opens, looks about, stares, and sinks back
+		var sw := clampf(u / 1.8, 0.0, 1.0)
+		sw = 1.0 - pow(1.0 - sw, 3.0)
+		var back := clampf((u - 7.0) / 1.2, 0.0, 1.0)
+		var k := sw * (1.0 - back * back)
+		ge.r = lerpf(float(from.r), float(ge.R), k)
+		ge.p = (from.p as Vector2).lerp(ge.to as Vector2, k)
+		_mask_dirty = true
+		ge.open = clampf((u - 1.0) / 1.2, 0.0, 1.0) * (1.0 - clampf((u - 6.4) / 0.6, 0.0, 1.0))
+		if u < 4.8:
 			ge.look = Vector2(sin(u * 0.9) * 0.8, cos(u * 0.6) * 0.5)
 			ge.dil = 1.0
 		else:
 			ge.look = (ge.look as Vector2).lerp(Vector2.ZERO, 1.0 - exp(-dt * 6.0))
 			ge.dil = lerpf(float(ge.dil), 1.7, 1.0 - exp(-dt * 4.0))
-		if u > 4.6 and not ge.has("stared"):
+		if u > 4.8 and not ge.has("stared"):
 			ge.stared = true
 			Sfx.play("eye_stare")
 			Sfx.buzz(25)
-		if u > 7.0: dark *= clampf(1.0 - (u - 7.0) / 1.0, 0.0, 1.0)
-		if u > 8.0:
+		if u > 7.0: dark *= clampf(1.0 - (u - 7.0) / 1.2, 0.0, 1.0)
+		if u > 8.3:
 			_great = {}
 			_great_cool = 40.0
 			_idle = 0.0
+			_mask_dirty = true
 			for cl: Dictionary in _clusters:
 				for i: int in cl.eyes:
 					var e: Dictionary = _eyes[i]
@@ -470,7 +582,7 @@ func _great_tick(dt: float) -> float:
 	return dark
 
 func _put(i: int, e: Dictionary) -> void:
-	var r: float = float(e.r) * lerpf(0.55, 1.0, float(e.grow))
+	var r: float = float(e.r) * lerpf(0.4, 1.0, float(e.grow))
 	_mm.set_instance_transform_2d(i, Transform2D(float(e.ang), Vector2(r, r), 0.0, e.p as Vector2))
 	var lk: Vector2 = e.look
 	_mm.set_instance_color(i, Color(float(e.open), lk.x, lk.y, float(e.dil)))
@@ -478,8 +590,10 @@ func _put(i: int, e: Dictionary) -> void:
 
 func _send() -> void:
 	var n := 0
+	var hide: Dictionary = _great.get("from", {}) if _great.has("eye") else {}
 	for e: Dictionary in _eyes:
-		if float(e.grow) <= 0.0 and float(e.open) <= 0.0: continue
+		if float(e.grow) <= 0.0: continue
+		if is_same(e, hide): continue
 		if n >= CAP - 1: break
 		_put(n, e)
 		n += 1
