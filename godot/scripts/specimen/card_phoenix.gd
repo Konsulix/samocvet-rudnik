@@ -291,10 +291,23 @@ func _feathered(p: Vector2, win: Rect2) -> bool:
 func _spawn_embers(dt: float, win: Rect2, org: Vector2, reach: float) -> void:
 	if not is_instance_valid(_embers): return
 	# off the smouldering feathers, all the time (not off what has burnt)
-	_amb += dt * 16.0
+	_amb += dt * 22.0
 	while _amb >= 1.0:
 		_amb -= 1.0
-		var p := Vector2(_rng.randf() * card.size.x, _rng.randf() * card.size.y)
+		# (11.12, the user: off the frame too, its top as well — the panel's area outweighed the thin frame) half
+		# off the frame's brass round the window, half off the panel
+		var p: Vector2
+		if _rng.randf() < 0.55:
+			var per := 2.0 * (win.size.x + win.size.y)
+			var u := _rng.randf() * per
+			var band := _rng.randf_range(1.0, maxf(3.0, win.position.x - 1.0))
+			if u < win.size.x: p = Vector2(win.position.x + u, win.position.y - band)
+			elif u < win.size.x + win.size.y: p = Vector2(win.end.x + band, win.position.y + u - win.size.x)
+			elif u < 2.0 * win.size.x + win.size.y: p = Vector2(win.position.x + u - win.size.x - win.size.y, win.end.y)
+			else: p = Vector2(win.position.x - band, win.position.y + u - 2.0 * win.size.x - win.size.y)
+		else:
+			var pr := _to_card(info)
+			p = Vector2(pr.position.x + _rng.randf() * pr.size.x, pr.position.y + _rng.randf() * pr.size.y)
 		if not _feathered(p, win): continue
 		if reach > 0.0 and org.distance_to(p) < reach: continue
 		if _state == "hold": continue
