@@ -113,14 +113,33 @@ void fragment() {
 		if (pupil == 0) pd = abs(e.x) / (0.075 * dl * pow(max(1.0 - pow(e.y / (ir * 0.95), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
 		else if (pupil == 2) pd = abs(e.y) / (0.075 * dl * pow(max(1.0 - pow(e.x / (ir * 0.8), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
 		else pd = r / (0.17 * dil * (bird == 1 ? 1.6 : 1.0)) - 1.0;
-		col = mix(col, vec3(0.0), (1.0 - smoothstep(-px * 4.0, px * 4.0, pd)) * in_iris);
+		// the iris gathers toward the pupil — fibres brighter, a pale collar, a dark ring tight at its edge — and the
+		// pupil soft-edged and deep: dark red at its rim, black at its heart, the iris's fire glinting in it
+		if (bird == 0) {
+			col += iris * glow * 0.14 * (1.0 - smoothstep(0.3, 2.6, pd)) * in_iris;
+			col += iris * 0.32 * smoothstep(0.35, 0.8, pd) * (1.0 - smoothstep(0.9, 1.8, pd)) * in_iris;
+			col *= mix(1.0, 0.42, (1.0 - smoothstep(0.0, 0.45, pd)) * in_iris);
+			// (the fibres drawn in toward it)
+			col += iris * 0.2 * smoothstep(0.55, 0.9, vn(vec2(a * 40.0, pd * 3.0))) * (1.0 - smoothstep(0.5, 3.0, pd)) * in_iris;
+		}
+		float in_pupil = 1.0 - smoothstep(-px * 6.0, px * 4.0, pd);
+		vec3 pc = mix(vec3(0.0), vec3(0.2, 0.025, 0.02), smoothstep(-0.8, 0.0, pd)) + iris * 0.05;
+		col = mix(col, pc, in_pupil * in_iris);
 		// unseeing at first: a milky film over it
 		col = mix(col, vec3(0.55, 0.5, 0.48), (1.0 - focus) * 0.65);
 		// the lids' shadow on it
 		float edge = hh - abs(dy);
 		col *= mix(0.08, 1.0, smoothstep(0.0, 40.0, edge));
 		// wet: a window's highlight, and a tear welling along the lower lid as the stare goes on
-		col += vec3(1.0) * (1.0 - smoothstep(0.03, 0.06, length((q - vec2(-0.2, -0.12)) * vec2(1.0, 1.4)))) * 0.9;
+		// a window reflected over the pupil itself (four panes), and a small glint below
+		// (curved over the cornea, soft, half over the pupil: a plain square of panes read as a window icon)
+		vec2 wq0 = q - vec2(-0.045, -0.1);
+		wq0.x += wq0.y * wq0.y * 0.9;
+		vec2 wq = wq0 / vec2(0.05, 0.07);
+		float wbox = 1.0 - smoothstep(0.6, 1.0, length(pow(abs(wq), vec2(2.5))) );
+		float bars = mix(1.0, 0.35, (1.0 - smoothstep(0.04, 0.1, abs(wq.x))) + (1.0 - smoothstep(0.04, 0.1, abs(wq.y + 0.1))));
+		col = mix(col, vec3(1.0, 0.97, 0.93), clamp(wbox * bars, 0.0, 1.0) * 0.7);
+		col += vec3(1.0) * (1.0 - smoothstep(0.012, 0.025, length(q - vec2(0.06, 0.1)))) * 0.6;
 	col += vec3(1.0, 0.95, 0.9) * pow(max(dot(reflect(vec3(0.0, 0.0, -1.0), bn), normalize(vec3(-0.4, -0.55, 0.7))), 0.0), 120.0) * 0.6;
 		col += vec3(0.8, 0.85, 0.9) * strain * (1.0 - smoothstep(0.0, 10.0, edge)) * step(0.0, dy) * 0.5;
 		col = mix(col, vec3(0.6, 0.02, 0.02), flinch * 0.6);

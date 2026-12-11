@@ -767,12 +767,14 @@ func _great_tick(dt: float) -> float:
 			if tt > 4.0:
 				g.phase = "stare"
 				g.t0 = tt
+				g.dil = 0.45
 				Sfx.play("eye_stare")
 		"stare":
 			dark = 0.55
 			var u := tt - float(g.t0)
 			g.strain = clampf(u / STARE, 0.0, 1.0)
-			g.dil = lerpf(1.0, 1.7, g.strain)
+			# (it snaps tight as it finds you, then slowly opens wide as the stare goes on; and breathes)
+			g.dil = lerpf(float(g.dil), lerpf(1.0, 1.6, g.strain) * (1.0 + 0.05 * sin(_age * 2.3)), 1.0 - exp(-dt * 1.2))
 			g.look = (g.look as Vector2).lerp(Vector2.ZERO, 1.0 - exp(-dt * 8.0))
 			# the clusters stir as the stare goes on
 			_agit = maxf(_agit, g.strain * 0.6)

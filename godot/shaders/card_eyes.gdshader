@@ -124,15 +124,25 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	float in_iris = 1.0 - smoothstep(ir - px, ir + px, r);
 	col = mix(col, ic * (0.55 + glow * 0.45) * (0.6 + 0.4 * dif), in_iris);
 	// the pupil
-	float dil = s.w;
+	// (it breathes a little on its own)
+	float dil = s.w * (1.0 + 0.07 * sin(TIME * 1.7 + sd));
 	float pd;
 	// (tapering to points at its ends, as a cat's: a straight-sided slit read as a stripe)
 	float dl = min(dil, 1.35);
 	if (pupil == 0) pd = abs(e.x) / (0.09 * dl * pow(max(1.0 - pow(e.y / (ir * 0.95), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
 	else if (pupil == 2) pd = abs(e.y) / (0.085 * dl * pow(max(1.0 - pow(e.x / (ir * 0.78), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
 	else pd = r / (0.2 * dil * (bird == 1 ? 1.6 : 1.0)) - 1.0;
-	float in_pupil = 1.0 - smoothstep(-px * 3.0, px * 3.0, pd);
-	col = mix(col, vec3(0.0), in_pupil * in_iris);
+	// (11.12, «the pupil lacks something»: a cut-out of flat black) the iris gathers toward the pupil — its fibres
+	// brighter, a pale collar round it, a dark ring tight at its edge; the pupil soft-edged, deep: dark red at its rim,
+	// black at its heart, a glint of the iris's own fire in it
+	if (bird == 0) {
+		col += iris * glow * 0.12 * (1.0 - smoothstep(0.3, 2.6, pd)) * in_iris;
+		col += iris * 0.3 * smoothstep(0.35, 0.8, pd) * (1.0 - smoothstep(0.9, 1.7, pd)) * in_iris;
+		col *= mix(1.0, 0.45, (1.0 - smoothstep(0.0, 0.45, pd)) * in_iris);
+	}
+	float in_pupil = 1.0 - smoothstep(-px * 5.0, px * 3.0, pd);
+	vec3 pc = mix(vec3(0.0), vec3(0.17, 0.02, 0.015), smoothstep(-0.8, 0.0, pd)) + iris * 0.04;
+	col = mix(col, pc, in_pupil * in_iris);
 	// the lids' shadow over the ball, the rim darker
 	float lidd = min(q.y - up, dn - q.y);
 	col *= mix(0.25, 1.0, smoothstep(0.0, 0.3, lidd));
@@ -141,7 +151,9 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	vec3 rf = reflect(vec3(0.0, 0.0, -1.0), n);
 	float spec = pow(max(dot(rf, L), 0.0), 60.0);
 	col += vec3(1.0, 0.95, 0.9) * spec * 1.4;
-	col += vec3(1.0) * (1.0 - smoothstep(0.05, 0.1, length((q - vec2(-0.32, -0.38)) * vec2(1.0, 1.3)))) * 0.9;
+	// (the window over the pupil itself, where it looks at you: the eye reads wet and round)
+	col += vec3(1.0) * (1.0 - smoothstep(0.06, 0.1, length((q - vec2(-0.14, -0.2)) * vec2(1.0, 1.25)))) * 0.95;
+	col += vec3(1.0) * (1.0 - smoothstep(0.02, 0.045, length(q - vec2(-0.02, -0.08)))) * 0.6;
 	col += vec3(0.7) * (1.0 - smoothstep(0.03, 0.06, length(q - vec2(0.3, 0.42)))) * 0.35;
 	// hit: it flinches — a red flush
 	col = mix(col, vec3(0.5, 0.02, 0.02), x.z * 0.5);
