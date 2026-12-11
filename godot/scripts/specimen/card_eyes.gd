@@ -29,6 +29,7 @@ const IDLE_GREAT := 15.0
 const GREAT_P := 0.12             # the chance, each time
 var _great_done := false
 
+static var admin_great := false   # (admin) the great eye on every card opened, 5 s in — it is rare in play
 static var test_great := 0.0     # test key (-- eyes_great=S): the great eye after S s, whatever
 static var test_sell := 0.0      # test key (-- eyes_sell=S): Sell held from S s, for 3 s
 static var test_fast := false    # test key (-- eyes_fast): every cluster grown at once
@@ -100,6 +101,7 @@ func _ready() -> void:
 		if ar.begins_with("eyes_great="): test_great = float(ar.get_slice("=", 1))
 		if ar == "eyes_fast": test_fast = true
 		if ar.begins_with("eyes_sell="): test_sell = float(ar.get_slice("=", 1))
+	if admin_great: test_great = 5.0
 	_stare_at = _rng.randf_range(10.0, 14.0)
 	_whisper_at = _rng.randf_range(12.0, 18.0)
 	_dark = ColorRect.new()

@@ -179,6 +179,10 @@ static func open() -> void:
 	mk.add_child(_btn("Finds count for awards: %s" % ("yes" if counts else "no"), counts, func():
 		Save.d.adm_count = not counts
 		_saved()))
+	# (11.12) the watching eyes' great eye is rare in play (12% per 15 s of not touching): here, on every card, 5 s in
+	mk.add_child(_btn("Great eye: %s" % ("every card, 5 s" if CardEyes.admin_great else "rare (as in play)"), CardEyes.admin_great, func():
+		CardEyes.admin_great = not CardEyes.admin_great
+		_reopen()))
 	mk.add_child(_btn("Remove test finds", false, func():
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("test", false))
 		_saved()))
