@@ -183,6 +183,7 @@ func _ready() -> void:
 	if args.has("card_bolt"): CardBolt.test_at = float(args.card_bolt)
 	# (the frost bloom's card, CardFrost: frost_period=S — its cycle S s long, starting at once)
 	if args.has("frost_period"): CardFrost.test_period = float(args.frost_period)
+	if args.has("frost_at"): CardFrost.test_at = float(args.frost_at)
 	if args.has("lava_every"): CardLava.test_every = float(args.lava_every)
 	if args.has("kin_every"): CardKintsugi.test_every = float(args.kin_every)
 	if args.has("kin_flip"): CardKintsugi.test_flip = float(args.kin_flip)
@@ -604,6 +605,17 @@ func _ready() -> void:
 		fst.test = true
 		fst.fx_inv = true
 		Save.d.coll.append(fst)
+		Save.persist()
+	if args.has("fx_list"):
+		# test data: one find per listed legend, made as the admin makes them (`fx@beast` — that beast's skull):
+		# `-- save=eyes screen=stones fx_list=watching,watching,raveneye@raven`; marked test, the old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("fx_list", false))
+		for fx_one: String in String(args.fx_list).split(","):
+			var lst := Admin._find(1 + randi() % 999999, "", fx_one)
+			if lst.is_empty(): continue
+			lst.test = true
+			lst.fx_list = true
+			Save.d.coll.append(lst)
 		Save.persist()
 	if args.has("pairs_inv"):
 		# (10.12) test data: two finds of each pair of legends (SpecLegend.PAIRS), made as the admin makes them, in the

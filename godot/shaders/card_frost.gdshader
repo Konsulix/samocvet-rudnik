@@ -18,6 +18,9 @@ uniform float opacity = 0.72; // how strong the frost is over the card
 uniform float zone = 0.0;    // 0: the stone's frame, 1: the info panel
 // (10.12) the polar night (a pair of legends): the frost lit by the aurora — green low, violet high, breathing with it
 uniform float aurora = 0.0;
+// (11.12) frost bloom on its own: the frost lights itself — whiter, a soft cold halo round the fronds, breathing, a pale
+// light slowly running along it (beside the polar night the plain frost looked weak)
+uniform float cold = 0.0;
 // not alike, side to side (22.11: "grow it asymmetrically"): each side (bottom, top, left, right) starts at its own
 // moment of the growth (sd), grows at its own pace (ss), and spreads along the rim from its own point (sa, 0..1 along)
 uniform vec4 sd = vec4(0.0);
@@ -39,7 +42,7 @@ float n2(vec2 p) {
 // The frost shows as it grows ALONG its fronds (strip.g: how far a point is from the root along the frost, worked out
 // from the picture), so the front runs out along each frond, the tips last — not on a line parallel to the rim
 // (22.11: "rectangles in the growth" — fronts parallel to each side met at right angles).
-float side(float a, float d, float len, float salt, float i0, float i1, float i2, float i3) {
+vec2 side(float a, float d, float len, float salt, float i0, float i1, float i2, float i3) {
 	float u = d / depth;
 	// (no early return before the texture is read: a branch there broke the GPU's choice of the texture's blur)
 	// (the strip repeats along the rim, and so — the texture's own setting — up and down too: its blur near u = 1 drew
@@ -62,7 +65,10 @@ float side(float a, float d, float len, float salt, float i0, float i1, float i2
 	// (22.11: thawing in patches of a value noise cut square holes — its cells show)
 	float reach = spread * (0.2 + 0.85 * n) * 1.05 * (1.0 - thaw * (1.05 + 0.25 * n));
 	float shown = 1.0 - smoothstep(reach - 0.08, reach, tx.g);
-	return tx.r * shown * inside;
+	// its halo: the strip blurred (its own small mip), shown a little more loosely
+	vec2 th = textureLod(strip, vec2(a / (depth * 2.1) + salt * 0.37, 1.0 - clamp(u, 0.0, 1.0) * 0.975), 3.5).rg;
+	float shown_h = 1.0 - smoothstep(reach - 0.15, reach + 0.04, th.g);
+	return vec2(tx.r * shown, th.r * shown_h) * inside;
 }
 
 void fragment() {
@@ -70,12 +76,16 @@ void fragment() {
 	vec2 zs = zone > 0.5 ? rsize : card;
 	vec2 zp = zone > 0.5 ? lp : origin + lp;
 	// the four sides, each with its roots on its own edge
-	float fr = max(max(side(zp.x, zs.y - zp.y, zs.x, 0.0, 1.0, 0.0, 0.0, 0.0), side(zs.x - zp.x, zp.y, zs.x, 1.0, 0.0, 1.0, 0.0, 0.0)),
+	vec2 fr2 = max(max(side(zp.x, zs.y - zp.y, zs.x, 0.0, 1.0, 0.0, 0.0, 0.0), side(zs.x - zp.x, zp.y, zs.x, 1.0, 0.0, 1.0, 0.0, 0.0)),
 		max(side(zp.y, zp.x, zs.y, 2.0, 0.0, 0.0, 1.0, 0.0), side(zs.y - zp.y, zs.x - zp.x, zs.y, 3.0, 0.0, 0.0, 0.0, 1.0)));
+	float fr = fr2.x;
+	float halo = fr2.y;
 	// the stone's oval stays clear
 	if (zone < 0.5) {
 		vec2 so = (origin + lp - card * vec2(0.5, 0.34)) / (card * vec2(0.36, 0.22));
-		fr *= smoothstep(0.4, 1.4, dot(so, so));
+		float clear = smoothstep(0.4, 1.4, dot(so, so));
+		fr *= clear;
+		halo *= clear;
 	}
 	vec3 col = mix(vec3(0.62, 0.76, 0.92), vec3(0.97, 0.99, 1.0), smoothstep(0.3, 0.9, fr));
 	// glitter, as snow in the sun (24.11: "a bit dull without it"): fine grains winking one by one, brighter in a band of
@@ -105,5 +115,18 @@ void fragment() {
 		col = mix(col, tint * lum * 1.25, clamp(fr * 1.6, 0.0, 1.0) * 0.85 * breath * aurora);
 		gcol *= mix(vec3(1.0), tint * 1.3, 0.6 * aurora);
 	}
-	COLOR = vec4(min(col + gcol, vec3(1.4)), clamp(fr * opacity + gl * 0.9, 0.0, 1.0));
+	float a_f = clamp(fr * opacity * (1.0 + 0.45 * cold) + gl * 0.9, 0.0, 1.0);
+	vec3 c_f = min(col + gcol, vec3(1.4));
+	if (cold > 0.0) {
+		float breath = 0.75 + 0.25 * sin(TIME * 0.8 + zp.x / 140.0);
+		float run = pow(max(0.5 + 0.5 * sin((zp.y * 0.8 - zp.x * 0.3) / 60.0 + TIME * 1.1), 0.0), 8.0);
+		c_f = mix(c_f, vec3(0.9, 0.97, 1.0), clamp(fr * 1.4, 0.0, 1.0) * 0.5 * cold) + vec3(0.25, 0.4, 0.5) * fr * run * cold;
+		// the halo under the frost: a cold pale blue
+		float a_h = clamp(halo * 1.3 - fr * 0.3, 0.0, 1.0) * 0.42 * cold * (breath + run * 0.6);
+		vec3 c_h = vec3(0.55, 0.8, 1.0);
+		float a = a_f + a_h * (1.0 - a_f);
+		COLOR = vec4((c_f * a_f + c_h * a_h * (1.0 - a_f)) / max(a, 1e-4), a);
+	} else {
+		COLOR = vec4(c_f, a_f);
+	}
 }

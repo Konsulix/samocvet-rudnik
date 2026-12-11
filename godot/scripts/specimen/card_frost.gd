@@ -24,6 +24,24 @@ const DEPTH := 120.0         # how deep the strip runs in from the stone's frame
 const CAP := 0.8             # how far it reaches at its fullest (the shader's growth)
 
 static var test_period := 0.0   # a test key (-- frost_period=S): the cycle S s long, starting now
+static var test_at := 0.0       # with it (-- frost_at=F): starting F of the way through its cycle (0.7: at the thaw)
+
+## (11.12, user: beside the polar night the plain frost looked weak) three more: its own cold light (cold, in
+## card_frost and frost_bloom), the freeze — a crackling front out from the stone over the card at each cycle's start, the
+## window frosting white and clearing, rime left on the brass (card_frost_snap) — and the thaw running down the card in
+## drops of water (card_amber_splat with `water`, the triceratops's drops)
+const DROPS := 16
+const SNAP_SHADER := preload("res://shaders/card_frost_snap.gdshader")
+var _top: Control
+var _snap: ColorRect
+var _bbc: BackBufferCopy
+var _splat: ColorRect
+var _snap_t := 99.0
+var _drops := []             # {x, y, r, seed, t0, slide, ph, gone}
+var _next_drop := 0.0
+var _first := true
+var view: Control
+var info: Control
 ## the photo strip (GPT) through shaders/card_frost.gdshader — or, `-- frost_code`, the frost drawn by code
 ## (FrostFronds; 22.11: tried, "bad" — a vector drawing beside the photo)
 static var photo := true
@@ -50,7 +68,10 @@ static func attach(card_: Control, view: Control, info: Control, p: Node3D) -> v
 	cf.period = float(m[1])
 	cf.card = card_
 	cf.aurora = 1.0 if p.has_meta("aurora") else 0.0   # (10.12: the polar night — the frost lit by the aurora)
+	cf.view = view
+	cf.info = info
 	card_.add_child(cf)
+	cf._make_top()
 	var at := (view as SpecView)._img.get_index() + 1 if view is SpecView else 1
 	if not photo:
 		# over the stone's picture, under the name...: from the frame's left, top and right; the stone's oval clear
@@ -109,7 +130,110 @@ func _piece(host: Control, at: int) -> ColorRect:
 func _ready() -> void:
 	if test_period > 0.0:
 		period = test_period
-		phase = -_now / period
+		phase = -_now / period + test_at
+	_rng.randomize()
+
+## over the whole card (its frame too): the freeze, and the thaw's drops over it all
+func _make_top() -> void:
+	_top = Control.new()
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(_top)
+	tree_exiting.connect(func() -> void: if is_instance_valid(_top): _top.queue_free())
+	_snap = ColorRect.new()
+	_snap.color = Color.WHITE
+	_snap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = SNAP_SHADER
+	_snap.material = sm
+	_top.add_child(_snap)
+	_bbc = BackBufferCopy.new()
+	_bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_bbc.visible = false
+	_top.add_child(_bbc)
+	_splat = ColorRect.new()
+	_splat.color = Color.WHITE
+	_splat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dm := ShaderMaterial.new()
+	dm.shader = preload("res://shaders/card_amber_splat.gdshader")
+	dm.set_shader_parameter("water", 1.0)
+	dm.set_shader_parameter("tone", Vector3(0.05, 0.08, 0.12))
+	_splat.material = dm
+	_splat.visible = false
+	_top.add_child(_splat)
+
+## the card's own space: the info panel's top, and the stone's middle
+func _info_y() -> float:
+	if not is_instance_valid(info): return card.size.y * 0.62
+	return (card.get_global_transform().affine_inverse() * info.global_position).y
+
+func _stone_at() -> Vector2:
+	if not is_instance_valid(view): return card.size * Vector2(0.5, 0.34)
+	var r: Rect2 = card.get_global_transform().affine_inverse() * view.get_global_transform() * Rect2(Vector2.ZERO, view.size)
+	return Vector2(r.get_center().x, r.position.y + r.size.y * 0.45)
+
+func _freeze() -> void:
+	_snap_t = 0.0
+	Sfx.play("frost_snap")
+	Sfx.buzz(18)
+	# the drops still on the card freeze where they are and are gone
+	for d: Dictionary in _drops:
+		if float(d.gone) < 0.0: d.gone = 0.0
+
+## a drop of the thaw: on the window's glass or the panel, gathering, then running down in starts
+func _drop() -> void:
+	var iy := _info_y()
+	var pad := Reveal.CARD_PAD + 12.0
+	var x := _rng.randf_range(pad, card.size.x - pad)
+	var y := _rng.randf_range(pad + 24.0, iy - 30.0) if _rng.randf() < 0.6 else _rng.randf_range(iy + 8.0, card.size.y - 80.0)
+	var big := _rng.randf() < 0.25
+	var r := _rng.randf_range(11.0, 15.0) if big else _rng.randf_range(6.0, 10.0)
+	_drops.append({x = x, y = y, r = r, seed = _rng.randf() * 30.0, t0 = _now, slide = r * _rng.randf_range(1.6, 3.6),
+		ph = _rng.randf() * TAU, gone = -1.0, floor = card.size.y - Reveal.CARD_PAD - r - 6.0})
+	if big: Sfx.play("frost_drip")
+
+func _drops_run(dt: float, thawing: bool) -> void:
+	if thawing and card.scale.is_equal_approx(Vector2.ONE):
+		_next_drop -= dt
+		if _next_drop <= 0.0 and _drops.size() < DROPS:
+			_drop()
+			_next_drop = _rng.randf_range(0.12, 0.3)
+	var a: Array[Vector4] = []
+	var b: Array[Vector4] = []
+	for d: Dictionary in _drops:
+		var x := _now - float(d.t0)
+		var r := float(d.r) * smoothstep(0.0, 0.35, x)   # gathering out of the frost
+		var ph := float(d.ph)
+		# creeping in starts and stops, never back up, down to the card's foot
+		var tl := maxf(0.0, x - 0.5)
+		var slid := minf(float(d.slide) * (tl + 0.6 * (sin(1.7 * tl + ph) - sin(ph)) / 1.7), maxf(0.0, float(d.floor) - float(d.y)))
+		r *= 1.0 - smoothstep(7.0, 10.0, x)   # (drying, at last)
+		if float(d.gone) >= 0.0:
+			d.gone = float(d.gone) + dt
+			r *= 1.0 - smoothstep(0.0, 0.6, float(d.gone))
+		var p := Vector2(float(d.x) + sin(slid * 0.1 + ph) * 1.8, float(d.y) + slid)
+		a.append(Vector4(p.x, p.y, r, float(d.seed)))
+		b.append(Vector4(p.x, p.y, -minf(slid, 80.0), 0.0))
+	var keep := []
+	for i in _drops.size():
+		var d: Dictionary = _drops[i]
+		if float(d.gone) < 0.6 and _now - float(d.t0) < 10.0: keep.append(d)
+	_drops = keep
+	var any := false
+	for q: Vector4 in a:
+		if q.z > 0.05: any = true
+	_splat.visible = any
+	_bbc.visible = any
+	if not any: return
+	while a.size() < DROPS:
+		a.append(Vector4.ZERO)
+		b.append(Vector4.ZERO)
+	_splat.position = Vector2.ZERO
+	_splat.size = card.size
+	var m := _splat.material as ShaderMaterial
+	m.set_shader_parameter("area", card.size)
+	m.set_shader_parameter("n", mini(DROPS, a.size()))
+	m.set_shader_parameter("blob_a", a.slice(0, DROPS))
+	m.set_shader_parameter("blob_b", b.slice(0, DROPS))
 
 func _reroll() -> void:
 	for r in _pieces:
@@ -131,10 +255,29 @@ func _process(dt: float) -> void:
 	# the stone's own cycle: grow, hold, thaw (as shaders/frost_bloom.gdshader keeps it)
 	var t := fposmod(_now / period + phase, 1.0)
 	# a new cycle: each side of each zone its own start, pace and spot along the rim, this time
-	if t < _was_t: _reroll()
+	if t < _was_t:
+		_reroll()
+		# and the freeze cracks out over the card (not as it opens: there the cycle is wherever it was)
+		if not _first and card.is_visible_in_tree(): _freeze()
+	_first = false
 	_was_t = t
 	var grow := CAP * smoothstep(0.0, 0.5, t)
 	var thaw := smoothstep(0.76, 0.98, t)
+	_snap_t += dt
+	if is_instance_valid(_top):
+		_top.global_position = card.global_position
+		_top.size = card.size
+		_snap.position = Vector2.ZERO
+		_snap.size = card.size
+		var sm := _snap.material as ShaderMaterial
+		sm.set_shader_parameter("card", card.size)
+		sm.set_shader_parameter("frame_in", Reveal.CARD_PAD)
+		sm.set_shader_parameter("frame_r", Reveal.CARD_R)
+		sm.set_shader_parameter("info_y", _info_y())
+		sm.set_shader_parameter("at", _stone_at())
+		sm.set_shader_parameter("snap_t", _snap_t)
+		sm.set_shader_parameter("rime", minf(1.0, grow / CAP) * (1.0 - thaw))
+		_drops_run(dt, t > 0.74 and t < 0.995)
 	var inv := card.get_global_transform().affine_inverse()
 	for f in _fronds:
 		if not is_instance_valid(f): continue
@@ -166,4 +309,5 @@ func _process(dt: float) -> void:
 		sm.set_shader_parameter("zone", z)
 		sm.set_shader_parameter("opacity", float(K.opacity))
 		sm.set_shader_parameter("aurora", aurora)
+		sm.set_shader_parameter("cold", 1.0 - aurora)
 		sm.set_shader_parameter("depth", DEPTH * (float(K.panel_depth) if z > 0.5 else 1.0))

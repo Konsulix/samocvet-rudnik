@@ -14,6 +14,9 @@ uniform float period = 16.0;
 uniform mat4 to_root = mat4(1.0);
 // (10.12) the polar night (a pair of legends): the ice lit by the aurora round it, green low, violet high, breathing
 uniform float aurora = 0.0;   // the crystal's space -> the find's: the frost stays on the stone as it turns
+// (11.12) frost bloom on its own (no aurora): the ice lights itself, a cold pale glow breathing and rising up the stone
+// (user: beside the polar night the plain frost looked weak — white on a pale stone, nothing happening)
+uniform float cold = 0.0;
 
 varying vec3 v_p;
 varying vec3 v_n;
@@ -119,6 +122,19 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, tint * 0.8, 0.65 * aurora);
 		EMISSION += tint * (fern * 0.9 + rime * 0.4 + gl * 1.5) * breath * aurora;
 	}
+	if (cold > 0.0) {
+		float breath = 0.7 + 0.3 * sin(TIME * 0.8 + q.y * 2.0);
+		float sweep = pow(max(0.5 + 0.5 * sin(up * 6.0 - TIME * 0.9), 0.0), 6.0);
+		vec3 ice = vec3(0.42, 0.76, 1.0);
+		ALBEDO = mix(ALBEDO, vec3(0.78, 0.9, 1.0), 0.25 * cold);
+		EMISSION += ice * (fern * (0.5 + 0.6 * sweep) + rime * 0.4) * breath * cold;
+	}
+	// (11.12) the freeze: at the start of each cycle the whole stone whitens in a moment, from its foot up, and the
+	// white falls back to the first fine ferns (the card's crackling front goes out with it: CardFrost)
+	float snap = smoothstep(up * 0.025, up * 0.025 + 0.004, t) * (1.0 - smoothstep(0.03, 0.08, t));
+	float frost_n = vn(q * 9.0) * 0.6 + vn(q * 23.0) * 0.4;
+	EMISSION += vec3(0.75, 0.9, 1.0) * snap * (0.6 + 0.9 * frost_n);
+	ALBEDO = mix(ALBEDO, vec3(0.95, 0.98, 1.0), snap);
 	// the ferns stand white, the crystal shows between them; where it has thawed, a wet sheen for a moment
-	ALPHA = clamp(fern * 0.78 + rime * 0.25 + wet * 0.12 + gl, 0.0, 1.0);
+	ALPHA = clamp(fern * 0.78 + rime * 0.25 + wet * 0.12 + gl + snap * (0.35 + 0.45 * frost_n), 0.0, 1.0);
 }

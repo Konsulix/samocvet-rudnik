@@ -13,6 +13,8 @@ uniform int n = 0;
 uniform vec4 blob_a[16];       // x, y, radius, seed
 uniform vec4 blob_b[16];       // its tail's end x, y; its track (below 0: that long above it); its spray 0..1
 uniform vec3 tone = vec3(1.0, 0.6, 0.14);
+// (11.12) water, not resin: the frost bloom's thaw (CardFrost) runs down the card in clear drops
+uniform float water = 0.0;
 
 float smin(float a, float b, float k) {
 	float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -71,8 +73,8 @@ void fragment() {
 	vec2 px = vec2(length(vec2(dFdx(SCREEN_UV.x), dFdy(SCREEN_UV.x))), length(vec2(dFdx(SCREEN_UV.y), dFdy(SCREEN_UV.y)))) / pt;
 	vec3 under = texture(screen, SCREEN_UV - gd * sl * 8.0 * px).rgb;
 	// resin by its depth: pale gold where thin, amber where thick; and its own light (the beads' gold)
-	vec3 tint = mix(vec3(1.0, 0.93, 0.72), vec3(1.0, 0.72, 0.28), h);
-	vec3 col = under * tint * 0.8 + tone * (0.14 + 0.42 * h);
+	vec3 tint = mix(mix(vec3(1.0, 0.93, 0.72), vec3(1.0, 0.72, 0.28), h), mix(vec3(0.97, 0.99, 1.0), vec3(0.86, 0.94, 1.0), h), water);
+	vec3 col = under * tint * mix(0.8, 0.95, water) + tone * (0.14 + 0.42 * h);
 	// lit from the upper left: its near edge in its own shade (a fine dark line), the light gathered in a crescent
 	// inside its far edge, a hard glint of the lamp near the lit side
 	vec2 lamp = normalize(vec2(-0.55, -0.83));
@@ -80,8 +82,10 @@ void fragment() {
 	float edge = (1.0 - t) * (1.0 - t);
 	col *= 1.0 - 0.4 * smoothstep(0.1, 0.9, side) * edge;
 	col *= 1.0 - 0.3 * pow(max(1.0 - t, 0.0), 6.0);
-	col += vec3(1.0, 0.86, 0.5) * 0.7 * smoothstep(0.15, 0.95, -side) * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.3, 0.8, t));
+	col += mix(vec3(1.0, 0.86, 0.5), vec3(0.8, 0.92, 1.0), water) * 0.7 * smoothstep(0.15, 0.95, -side) * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.3, 0.8, t));
 	float spec = pow(max(dot(nrm, normalize(vec3(lamp * 0.62, 0.78))), 0.0), 140.0);
 	col += vec3(1.0, 0.98, 0.92) * spec * 1.5;
+	// water: a pale rim where its edge bends the light, so a clear drop reads on the dark card
+	col += vec3(0.7, 0.85, 1.0) * water * 0.35 * pow(max(1.0 - t, 0.0), 3.0) * smoothstep(0.0, 0.1, t);
 	COLOR = vec4(col, m);
 }
