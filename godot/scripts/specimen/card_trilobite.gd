@@ -38,6 +38,7 @@ var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _hunt := {}                 # {p, d, t, len, sp}
 var _hunt_next := 0.0
+var _tap := Vector4(-999, -999, -99, 0)
 var _hunt_span := 1.1           # the silhouette picture's side, in its body lengths
 var test_tap := -1.0
 var test_hunt := -1.0
@@ -146,6 +147,8 @@ func _ready() -> void:
 	_rm.shader = preload("res://shaders/card_tri_rim.gdshader")
 	_rm.set_shader_parameter("r", Reveal.CARD_R)
 	_rim.material = _rm
+	# (11.12: the photophores on the frame read as a string of lights — the glow lives in the silt now)
+	_rim.visible = false
 	add_child(_rim)
 	var n := _rng.randi_range(int(COUNT[0]), int(COUNT[1]))
 	for k in n: _bugs.append(_new_bug(k))
@@ -430,6 +433,7 @@ func _place(b: Dictionary, ps: Vector2) -> void:
 
 ## a tap on one: it rolls up, lies a while, unrolls and runs from the finger; near ones scurry off
 func _poke(at: Vector2) -> void:
+	_tap = Vector4(at.x, at.y, _t, 0)
 	for b: Dictionary in _bugs:
 		var d := at.distance_to(b.pos as Vector2)
 		if String(b.dig) != "":
@@ -493,6 +497,16 @@ func _send(ps: Vector2) -> void:
 	_cm.set_shader_parameter("digs", dg)
 	_cm.set_shader_parameter("dig_k", dk)
 	_cm.set_shader_parameter("puff", pf)
+	_sm.set_shader_parameter("puff", pf)
+	var pa := PackedVector4Array()
+	pa.resize(4)
+	for i in 4:
+		pa[i] = Vector4(-999, -999, 0, 0)
+		if i < _bugs.size():
+			var bp: Vector2 = (_bugs[i] as Dictionary).pos
+			pa[i] = Vector4(bp.x, bp.y, 0, 0)
+	_sm.set_shader_parameter("puff_at", pa)
+	_sm.set_shader_parameter("tap", _tap)
 	var ho := PackedVector4Array()
 	ho.resize(4)
 	var hk := Vector4.ZERO

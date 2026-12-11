@@ -21,6 +21,8 @@ uniform bool cover_pass = false;
 uniform vec4 digs[4];              // x, y, heading
 uniform vec4 dig_k = vec4(0.0);    // how far under it is
 uniform vec4 puff = vec4(-99.0);   // the puff's age (s)
+uniform vec4 puff_at[4];           // where each puffed
+uniform vec4 tap = vec4(-999.0, -999.0, -99.0, 0.0);   // the last tap: x, y, when
 uniform vec4 hunt = vec4(-999.0);  // the hunter's shadow: x, y, heading x, heading y
 uniform float hunt_k = 0.0;
 uniform float hunt_len = 150.0;
@@ -126,6 +128,7 @@ void fragment() {
 			cov_out = vec4(mix(outc.rgb, vec3(0.42, 0.43, 0.38), cloud * 0.75), max(cov, cloud * 0.85));
 		}
 	}
+	float stir = 0.0;      // how hard the floor here is stirred: its plankton lights
 	if (!cover_pass) {
 	// the furrow it ploughed: the nearest stretch of its path
 	float best = 1e9;
@@ -164,6 +167,7 @@ void fragment() {
 		float age = now - max(born, 0.0);
 		float x = side / tw;
 		float ax = abs(x);
+		stir += (1.0 - smoothstep(0.0, 2.2, age)) * (1.0 - smoothstep(0.7, 1.3, ax)) * 0.9;
 		float row = 1.0 - smoothstep(0.12, 0.3, abs(ax - 0.62));
 		// the prints along each row: the rows out of step, each print its own (some missing, some smudged)
 		float per = 2.4;
@@ -229,9 +233,36 @@ void fragment() {
 		sil /= 9.0;
 		sil *= step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
 		float sh = sil * 0.6 * hunt_k;
+		// the plankton panicking under it, most where its edge sweeps over
+		stir += hunt_k * (sil * 0.7 + smoothstep(0.05, 0.3, sil) * (1.0 - smoothstep(0.4, 0.8, sil)) * 1.2);
 		outc.rgb = mix(outc.rgb, vec3(0.0), sh / max(outc.a + sh * (1.0 - outc.a), 0.001));
 		outc.a = outc.a + sh * (1.0 - outc.a);
 	}
+	// a puff of silt as one burrows or rises, and a finger's tap: the plankton round them stirred
+	for (int b = 0; b < 4; b++) {
+		float pa = puff[b];
+		if (pa < 0.0 || pa > 3.0) continue;
+		float rr = length(p - puff_at[b].xy) / (bug_r * (1.0 + pa * 1.2));
+		stir += (1.0 - smoothstep(0.3, 1.2, rr)) * (1.0 - smoothstep(0.5, 3.0, pa)) * 1.2;
+	}
+	float ta = now - tap.z;
+	if (ta >= 0.0 && ta < 2.5) {
+		float tr = length(p - tap.xy);
+		// a ring running out from the finger, the middle lit too
+		stir += (1.0 - smoothstep(0.0, 9.0, abs(tr - ta * 45.0))) * (1.0 - smoothstep(0.8, 2.5, ta)) * 1.4;
+		stir += (1.0 - smoothstep(0.0, 22.0, tr)) * (1.0 - smoothstep(0.0, 1.5, ta)) * 0.8;
+	}
+	// (11.12, the deep-sea glow moved here from the frame and the stone, with the user) the plankton in the silt:
+	// cold sparks where it is stirred, each its own flicker, a soft haze round them; a rare idle twinkle
+	vec2 pc = floor(p / 3.6);
+	vec2 pq = p / 3.6 - pc - (vec2(h2(pc + 1.7), h2(pc + 5.3)) * 0.7 + 0.15);
+	float fl = 0.5 + 0.5 * sin(now * (5.0 + 6.0 * h2(pc + 9.9)) + h2(pc) * 6.28);
+	float spk = (1.0 - smoothstep(0.03, 0.14, length(pq))) * step(0.45, h2(pc + 3.3));
+	float idle = step(0.985, h2(pc + floor(now * 0.7) * 0.37)) * 0.25;
+	float lit = clamp(stir, 0.0, 1.5);
+	vec3 glow_c = vec3(0.3, 1.0, 0.85);
+	vec3 add = glow_c * (spk * (lit * 1.6 + idle) * fl + lit * 0.07);
+	outc.rgb += add / max(outc.a, 0.001) * step(0.001, outc.a);
 	}
 	COLOR = cover_pass ? cov_out : outc;
 }

@@ -874,8 +874,9 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable) -> MeshIn
 		root.set_meta("dark", true)
 		# a cold blue-green, not neon
 		var gc := Color(0.3, 0.9, 0.8)
+		# (11.12: an awakened one keeps its own shell — only its eyes glow; the cold light is in its card's silt)
 		for m: ShaderMaterial in [sm, em]:
-			m.set_shader_parameter("glow_k", 3.0)
+			m.set_shader_parameter("glow_k", 0.0 if fx_s == "awaken" else 3.0)
 			m.set_shader_parameter("glow_col", gc)
 		em.set_shader_parameter("eye_glow", 0.7)
 		var lamp := OmniLight3D.new()
