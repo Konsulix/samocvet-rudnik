@@ -50,6 +50,9 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 	# (10.12) a pair's second legend (SpecLegend.PAIRS): the deer's spring brings the butterflies
 	var fx2 := String(sk.get("fx2", ""))
 	if fx2 == "flutter": _flock(root, r)
+	# (11.12) the witch's fire: Yaga's eyes and a candle on the crown; a light snack: the chameleon and the swarm
+	if fx2 == "candle": _candle(root, sk, r, bones, surf, SpecForms.col_of(String(b._sid), int(b.seed0)) if String(b._sid) != "" and Data.SP.has(String(b._sid)) else Color(-1, 0, 0))
+	if fx2 == "fireflies": _swarm(root, r, bones[0], nrs[0])
 	if fx in SpecBeastFx.ALL or ("starry" in [fx, fx2] and sk.has("horn_mi")): SpecBeastFx.dress(b, sk, bones, nrs, bone_m, surf)
 
 ## an eye socket of this skull, found on the skull itself (as SpecSkull._lip): rays straight at the face fall deep into

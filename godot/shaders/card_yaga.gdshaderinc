@@ -12,7 +12,7 @@ uniform float flick = 1.0;
 uniform float flare = 0.0;
 uniform vec4 win = vec4(0.0);
 uniform float card_r = 19.5;
-uniform vec4 spots[8];                   // xy, radius, strength: what burns, where the gaze falls
+uniform vec4 spots[16];                   // xy, radius, strength: what burns, where the gaze falls
 uniform int nspots = 0;
 uniform vec3 col : source_color = vec3(0.35, 1.0, 0.4);
 uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.1);
@@ -36,7 +36,7 @@ float yg_eyes(vec2 p) {
 
 float yg_spots(vec2 p) {
 	float a = 0.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 16; i++) {
 		if (i >= nspots) break;
 		float q = length(p - spots[i].xy) / max(1.0, spots[i].z);
 		a += spots[i].w / (1.0 + q * q * 2.5);

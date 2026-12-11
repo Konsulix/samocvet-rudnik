@@ -28,9 +28,11 @@ const PAIRS := {storm = ["lightning", "starry"], kinheart = ["kintsugi", "heart"
 	# (11.12) fire and ice: lava drops on a frosted card hiss, thaw the frost round them, set into black glass
 	fireice = ["frost", "lava"],
 	# (11.12) a light snack: the chameleon hunts the swarm's fireflies, one glowing on inside it
-	snack = ["chameleon", "fireflies"]}
+	snack = ["chameleon", "fireflies"],
+	# (11.12) the witch's fire: Yaga's skull with a candle on its crown — the candles burn her fire, her gaze lights them
+	witch = ["yaga", "candle"]}
 const PAIR_N := {storm = "starry storm", kinheart = "mended heart", kinlava = "seams of fire", polar = "polar night",
-	springtide = "springtide", fireice = "fire and ice", snack = "a light snack"}
+	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire"}
 ## how often a legend that could be a pair is one
 const PAIR_P := 0.12
 

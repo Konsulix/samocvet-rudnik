@@ -1026,7 +1026,8 @@ func _snack_lights() -> void:
 		var bp := _on_card(_tail.global_transform * _tail.get_aabb().get_center() if is_instance_valid(_tail) else _prey.global_position)
 		var on := 1.0 if _prey.get_meta("stuck", false) else 0.3 + 0.7 * pow(maxf(sin(_bug_blink * 2.4), 0.0), 3.0)
 		ls.append(Vector4(bp.x, bp.y, 40.0, 0.2 + on * 0.6))
-	var g := float(_skin.get_shader_parameter("gulp"))
+	var gv: Variant = _skin.get_shader_parameter("gulp")
+	var g := float(gv) if gv != null else 0.0
 	if g > 0.01:
 		ls.append(Vector4(body.x + 4.0, body.y + 14.0, -45.0, g * 0.35))
 	card.set_meta("ff_extra", ls)

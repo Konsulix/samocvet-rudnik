@@ -112,7 +112,8 @@ static func _gem_of(p: Node3D) -> Color:
 	return Color(0.55, 0.22, 0.75)
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D, s := {}) -> void:
-	if fx != "candle" or card_.has_meta("candle_card"): return
+	# (11.12: or the second of a pair — the witch's fire, its first Yaga's)
+	if (fx != "candle" and String(p.get_meta("pair", "")) != "witch") or card_.has_meta("candle_card"): return
 	var h: Node3D = null
 	for n in [p] + p.find_children("*", "Node3D", true, false):
 		if (n as Node).has_meta("candle"):
@@ -135,6 +136,7 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	cc._skull_mats = [m.get("flame"), m.get("halo"), m.get("light")]
 	cc.COLD = _gem_of(p)
 	p.set_meta("candle_tap", true)
+	cc.witch = String(p.get_meta("pair", "")) == "witch"
 	card_.add_child(cc)
 
 func _ready() -> void:
@@ -1018,6 +1020,9 @@ func _process_body(dt: float) -> void:
 				_ring(int(_melody[n]), _hum_db)
 				_hum_k = 1.0
 			else: _hum_t = -1.0
+	# (11.12) the witch's fire: they burn her colour; her gaze lights the wicks it passes
+	if witch:
+		_witch(dt)
 	# its light, cold after the song
 	_tint = move_toward(_tint, _tint_to, dt * 0.6)
 	# (its light dimmer than its flame: bright, it washed the card out)
@@ -1076,6 +1081,16 @@ func _process_body(dt: float) -> void:
 	_shadow.size = ig.size
 	_shadow.visible = shown
 	_bbc.visible = shown
+	if witch:
+		# (her night is the card's: one darkness, not two — the flames are lights in hers, CardYaga reads them)
+		_night.visible = false
+		_glow.visible = false
+		_shadow.visible = false
+		_bbc.visible = false
+		var ws: Array[Vector4] = []
+		for l: Vector4 in lights:
+			if l.w > 0.05: ws.append(Vector4(l.x, l.y, 30.0, minf(1.2, l.w * 0.9)))
+		card.set_meta("witch_spots", ws)
 	var sm := _shadow.material as ShaderMaterial
 	sm.set_shader_parameter("org", ig.position)
 	sm.set_shader_parameter("area", ig.size)
@@ -1172,3 +1187,26 @@ func _bench(dt: float, own: float) -> void:
 	for k in vps: _bsum[k] = float(_bsum.get(k, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu((vps[k] as Viewport).get_viewport_rid())
 	_bsum["cpu_ms"] = float(_bsum.get("cpu_ms", 0.0)) + dt * 1000.0
 	_bsum["own_ms"] = float(_bsum.get("own_ms", 0.0)) + own
+
+
+# ------------------------------------------------------------------ the witch's fire (11.12)
+## A pair of legends (SpecLegend.PAIRS "witch": Yaga's skull with a candle on its crown): the candles burn her fire —
+## the colour of the flames in her sockets, drifting with them — and where her gaze falls on a blown-out wick, it lights
+var witch := false
+
+func _witch(_dt: float) -> void:
+	var yc: Color = card.get_meta("yaga_col", COLD)
+	COLD = yc
+	_tint_to = 1.0
+	_tint = 1.0
+	var g: Vector3 = card.get_meta("yaga_gaze", Vector3.ZERO)
+	if g.z < 0.3: return
+	# (her beam runs from her eyes down to the panel, over the candles on the ribbon: any wick it crosses catches)
+	var at := Vector2(g.x, g.y)
+	var from: Vector2 = card.get_meta("yaga_eyes", at)
+	for c: Dictionary in _cs:
+		for i in (c.lit as Array).size():
+			if bool((c.lit as Array)[i]): continue
+			var fp := _flame_pt(c, i)
+			if Geometry2D.get_closest_point_to_segment(fp, from, at).distance_to(fp) < 22.0 or at.distance_to(fp) < 40.0:
+				_light(c, i)

@@ -157,7 +157,9 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 		var mi := n as MeshInstance3D
 		if geo != null and mi.has_meta("geo") and mi.get_meta("geo") == geo and mi.mesh: cy.bone_mesh = mi.mesh
 		if mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader == SpecSkullFx.FLAME:
-			cy._flames.append([mi.material_override, float((mi.material_override as ShaderMaterial).get_shader_parameter("power"))])
+			# (11.12: a candle's flame on the same skull — the witch's fire — has no power of its own: not hers)
+			var pw: Variant = (mi.material_override as ShaderMaterial).get_shader_parameter("power")
+			if pw != null: cy._flames.append([mi.material_override, float(pw)])
 	if cy.bone_mesh == null and geo is Geo: cy.bone_mesh = (geo as Geo).to_mesh()
 	var jaw: Array = h.get_meta("yaga_jaw", [])
 	var box := AABB()
@@ -957,9 +959,17 @@ func _frame(dt: float) -> void:
 	if _gaze_t >= 0.0:
 		var gc := _to_card(_gaze_at)
 		spots.append(Vector4(gc.x, gc.y, 22.0, 0.9 * _gaze_w * smoothstep(0.0, 0.4, _gaze_t)))
-	while spots.size() > 8: spots.pop_back()
+	# (11.12, the witch's fire — a pair of legends with the candle: CardCandle) the candles' flames are lights in her
+	# night too; and she tells them her fire's colour and where her gaze falls (it lights the wicks)
+	for w: Vector4 in card.get_meta("witch_spots", []):
+		if spots.size() < 16: spots.append(w)
+	card.set_meta("yaga_col", Color(_fcol.x, _fcol.y, _fcol.z))
+	var gzc := _to_card(_gaze_at)
+	card.set_meta("yaga_gaze", Vector3(gzc.x, gzc.y, _gaze_w * smoothstep(0.0, 0.4, _gaze_t) if _gaze_t >= 0.0 else 0.0))
+	card.set_meta("yaga_eyes", _e)
+	while spots.size() > 16: spots.pop_back()
 	var n := spots.size()
-	while spots.size() < 8: spots.append(Vector4.ZERO)
+	while spots.size() < 16: spots.append(Vector4.ZERO)
 	var win: Rect2 = get_global_transform().affine_inverse() * view.get_global_rect()
 	# (the window goes on under the panel's top: there the night must be the panel's, not the window's lighter one —
 	# a light strip was left over the panel)

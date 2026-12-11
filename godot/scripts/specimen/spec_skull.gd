@@ -638,7 +638,7 @@ static func genes(seed_v: int, o: Dictionary) -> Dictionary:
 		g.stream = false
 		g.pile = 0
 	# a candle on the crown: no crystal crown under it, no tree in the way
-	if g.fx == "candle":
+	if g.fx == "candle" or g.fx2 == "candle":   # (11.12: or a pair's second — the witch's fire)
 		g.roots = false
 		g.crown = false
 		g.bloom = false
