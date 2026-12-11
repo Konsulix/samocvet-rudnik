@@ -183,6 +183,11 @@ static func open() -> void:
 	mk.add_child(_btn("Great eye: %s" % ("every card, 5 s" if CardEyes.admin_great else "rare (as in play)"), CardEyes.admin_great, func():
 		CardEyes.admin_great = not CardEyes.admin_great
 		_reopen()))
+	# (11.12) a trial look of the card's brass rim (Reveal.rim_new): on and off, to compare on the phone
+	var rn: bool = Save.d.get("rim_new", false)
+	mk.add_child(_btn("Card rim: %s" % ("new (trial)" if rn else "old"), rn, func():
+		Save.d.rim_new = not rn
+		_saved()))
 	mk.add_child(_btn("Remove test finds", false, func():
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("test", false))
 		_saved()))
