@@ -221,6 +221,15 @@ func _process(dt: float) -> void:
 			gm.set_shader_parameter("heart_t", Spec.heart_t)
 			gm.set_shader_parameter("heart_gap", Spec.heart_gap)
 			gm.set_shader_parameter("heart_per", Spec.heart_per)
+			# (11.12) a golden vein: where the lightning struck the rim, and how long since
+			if km > 2.5:
+				var hit: Array = card.get_meta("storm_hit", [])
+				if hit.size() >= 2:
+					var cp: Vector2 = card.get_global_transform().affine_inverse() * (hit[1] as Vector2)
+					gm.set_shader_parameter("zap_at", cp - _block.position)
+					gm.set_shader_parameter("zap_t", (Time.get_ticks_msec() - int(hit[0])) / 1000.0)
+				var bc: Color = card.get_meta("bolt_col", Color(0.6, 0.8, 1.0))
+				gm.set_shader_parameter("zap_col", Vector3(bc.r, bc.g, bc.b))
 	# mended: the overlay keeps off the panel (the panel's own layer draws there, under its words)
 	var cut := Vector4(_cut.position.x, _cut.position.y, _cut.size.x, _cut.size.y) if not _flying() else Vector4.ZERO
 	(_pieces.material as ShaderMaterial).set_shader_parameter("cut", cut)

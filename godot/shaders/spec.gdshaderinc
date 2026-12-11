@@ -77,7 +77,9 @@ uniform float alex_eye = 0.0;    // chrysoberyl's cat's eye: a thin line of ligh
 uniform vec2 alex_ew = vec2(0.03, 0.5);   // its half-width, how far it slides (model units)
 uniform float alex_p = 0.0;      // alexandrite's pleochroism: its faces by their way to the crystal's axis — the top warm orange, the sides green to violet by turns, violet at a glance
 uniform float kin_k = 0.0;      // kintsugi: veins of gold with a sliding gleam
-uniform float kin_mode = 0.0;   // (10.12, pairs of legends) 0 gold; 1 the mended heart: the heart's beat in the gold; 2 seams of fire: lava
+uniform float kin_mode = 0.0;
+uniform float zap = 0.0;                      // (11.12) a golden vein (kin_mode 3): the lightning's flash, in the seams
+uniform vec3 zap_col = vec3(0.6, 0.8, 1.0);   // (10.12, pairs of legends) 0 gold; 1 the mended heart: the heart's beat in the gold; 2 seams of fire: lava
 uniform float mend_k = 0.0;     // mended with gold (CardKintsugi): its pits and breaks filled — how far the gold has run, 0..1
 uniform float mend_hot = 0.0;   // the gold still molten, glowing as it cools
 uniform sampler2D gold_diff : source_color, filter_linear_mipmap, repeat_enable;
@@ -808,7 +810,7 @@ void fragment() {
 			float gleam = pow(0.5 + 0.5 * sin(dot(v_op, vec3(3.0, 5.0, 2.0)) * 1.5 - TIME * 1.8), 12.0);
 			float k = vk * kin_k;
 			body *= 1.0 - k;
-			if (kin_mode > 1.5) {
+			if (abs(kin_mode - 2.0) < 0.5) {
 				// seams of fire: no gold — a dark crust of cooled rock at the bead's sides, lava along its crest,
 				// flowing and breathing
 				float crest = 1.0 - slope;
@@ -831,7 +833,13 @@ void fragment() {
 				n = normalize(mix(n, gn, k));
 				body += vec3(1.6, 1.1, 0.45) * gleam * k * (1.0 - gr);
 				// the mended heart: every beat flushes the gold seams with the heart's light
-				if (kin_mode > 0.5) body += heart_col * heart_beat * k * (0.7 + 0.5 * (1.0 - slope));
+				if (kin_mode > 2.5) {
+					// a golden vein: the lightning runs in the gold — the crest flashes with each strike, sparks crawling
+					float crawl = vn(v_op * 22.0 + vec3(TIME * 7.0, -TIME * 5.0, 0.0));
+					float zf = smoothstep(0.4, 1.0, zap);   // (its flash idles at 0.3: only the strikes)
+					float lit = zf * (0.5 + 0.8 * smoothstep(0.45, 0.85, crawl)) + 0.1 * smoothstep(0.8, 0.93, crawl);
+					body += (zap_col * 1.6 + vec3(0.4)) * lit * k * (0.5 + 0.7 * (1.0 - slope));
+				} else if (kin_mode > 0.5) body += heart_col * heart_beat * k * (0.7 + 0.5 * (1.0 - slope));
 			}
 		}
 	}

@@ -311,6 +311,7 @@ func _start() -> void:
 	Sfx.buzz(30)
 	# (10.12) the storm under the stars (a pair, SpecLegend.PAIRS): the panel's night sky catches the strike (CardStarry)
 	card.set_meta("storm_hit", [Time.get_ticks_msec(), get_global_transform() * _h, _d2, get_global_transform() * _h2])
+	card.set_meta("bolt_col", bolt.col)
 	get_tree().create_timer(_d2).timeout.connect(func() -> void:
 		Sfx.play("card_arc")
 		Sfx.buzz(14))

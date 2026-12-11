@@ -20,6 +20,11 @@ uniform vec3 heart_col = vec3(1.0, 0.25, 0.3);
 uniform float heart_t = 0.0;
 uniform float heart_gap = 0.3;
 uniform float heart_per = 1.3;
+// (11.12) 3: a golden vein — the lightning that leapt to the card's rim (CardBolt, card meta storm_hit) runs on along
+// the seams from where it struck (zap_at, the node's space; zap_t since), white-blue, crackling as it fades
+uniform vec2 zap_at = vec2(-9999.0);
+uniform float zap_t = 99.0;
+uniform vec3 zap_col = vec3(0.6, 0.8, 1.0);
 
 float vn2(vec2 p) {
 	vec2 i = floor(p);
@@ -91,7 +96,7 @@ void fragment() {
 		// a glint sliding along the seams now and then (the stone's gleam)
 		float gx = fract((lp.x * 0.6 + lp.y * 0.4) / 320.0 - TIME * 0.16) * 320.0;
 		c += vec3(1.0, 0.85, 0.5) * exp(-((gx - 24.0) * (gx - 24.0)) / 160.0) * 0.5 * (1.0 - gr);
-		if (kin_mode > 1.5) {
+		if (abs(kin_mode - 2.0) < 0.5) {
 			// seams of fire: dark rock at the bead's sides, lava running along its crest
 			float crest = 1.0 - clamp(a, 0.0, 1.0);
 			float flow = vn2(lp * 0.09 + vec2(TIME * 0.5, -TIME * 0.8)) * 0.6 + vn2(lp * 0.23 - vec2(0.0, TIME * 1.3)) * 0.4;
@@ -100,6 +105,17 @@ void fragment() {
 			vec3 crust = vec3(0.07, 0.045, 0.035) * (0.55 + 0.9 * gd.r) * (0.5 + 0.8 * dif) + vec3(0.12, 0.1, 0.09) * spec * 0.6;
 			vec3 lava = mix(vec3(0.85, 0.12, 0.01), vec3(1.0, 0.78, 0.3), clamp(heat * heat * 1.3, 0.0, 1.0));
 			c = mix(crust, lava * 1.25, clamp(heat * 1.4, 0.0, 1.0));
+		} else if (kin_mode > 2.5) {
+			float d = distance(lp, zap_at);
+			float run = zap_t * 1100.0;
+			float front = exp(-((d - run) / 26.0) * ((d - run) / 26.0)) * step(0.0, zap_t);
+			float behind = step(d, run) * exp(-(zap_t - d / 1100.0) * 2.6);
+			float crawl = vn2(lp * 0.35 + vec2(TIME * 31.0, -TIME * 23.0));
+			float lit = front * 1.5 + behind * (0.35 + 0.9 * smoothstep(0.5, 0.85, crawl));
+			// (between strikes: now and then a spark creeps along the gold)
+			lit += 0.25 * smoothstep(0.86, 0.95, vn2(lp * 0.12 + vec2(TIME * 2.0, 0.0)));
+			lit *= 1.0 - clamp(a, 0.0, 1.0) * 0.5;
+			c = mix(c, zap_col * 1.4 + vec3(0.25), clamp(lit, 0.0, 1.0) * 0.85) + zap_col * lit * 0.4;
 		} else if (kin_mode > 0.5) {
 			// the mended heart: each beat runs out from the heart along the gold, a lub and a dub, the seams flushing
 			float d = distance(lp, heart_at);
@@ -109,7 +125,7 @@ void fragment() {
 			c = mix(c, c * 0.55 + heart_col * 0.9, clamp(b, 0.0, 1.0) * 0.8) + heart_col * b * 0.55 * (1.0 - a);
 		}
 		// molten: white-hot, cooling
-		c = mix(c, (kin_mode > 1.5 ? vec3(1.0, 0.6, 0.2) : vec3(1.0, 0.86, 0.55)) * 1.3, vc.r);
+		c = mix(c, (abs(kin_mode - 2.0) < 0.5 ? vec3(1.0, 0.6, 0.2) : vec3(1.0, 0.86, 0.55)) * 1.3, vc.r);
 		float aa = max(fwidth(a), 0.02);
 		alpha = 1.0 - smoothstep(1.0 - aa * 1.5, 1.0, a);
 	}

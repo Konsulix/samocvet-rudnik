@@ -176,6 +176,9 @@ func _process(dt: float) -> void:
 	# the storm lights the crystal's own body with each flash
 	if glass:
 		glass.set_shader_parameter("emis", Vector3(col.r, col.g, col.b) * (0.015 + f * 0.1))
+		# (11.12, a golden vein: its kintsugi seams carry the flash — spec.gdshaderinc kin_mode 3)
+		glass.set_shader_parameter("zap", f)
+		glass.set_shader_parameter("zap_col", Vector3(col.r, col.g, col.b))
 
 ## a strike that leaps out of the stone for certain: the card carries it on from where it leaves (returns `leap`)
 func strike_out() -> Array:

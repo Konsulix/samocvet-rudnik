@@ -32,9 +32,11 @@ const PAIRS := {storm = ["lightning", "starry"], kinheart = ["kintsugi", "heart"
 	# (11.12) the witch's fire: Yaga's skull with a candle on its crown — the candles burn her fire, her gaze lights them
 	witch = ["yaga", "candle"],
 	# (11.12) a summer night: butterflies by day, fireflies by night, on one find
-	summer = ["flutter", "fireflies"]}
+	summer = ["flutter", "fireflies"],
+	# (11.12) a golden vein: the kintsugi's gold seams carry the lightning — it runs along them, they crackle
+	kinbolt = ["kintsugi", "lightning"]}
 const PAIR_N := {storm = "starry storm", kinheart = "mended heart", kinlava = "seams of fire", polar = "polar night",
-	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night"}
+	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night", kinbolt = "golden vein"}
 ## how often a legend that could be a pair is one
 const PAIR_P := 0.12
 
@@ -83,6 +85,7 @@ static func gene_params(gene: Dictionary) -> Dictionary:
 static func kin_mode(gene: Dictionary) -> float:
 	match String(gene.get("pair", "")):
 		"kinheart": return 1.0
+		"kinbolt": return 3.0
 		"kinlava": return 2.0
 	return 0.0
 
