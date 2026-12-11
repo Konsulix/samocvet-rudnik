@@ -85,6 +85,7 @@ void fragment() {
 	float halo = fr2.y;
 	vec2 pc = origin + lp;
 	float wet = 0.0;
+	float fr0 = fr;   // (11.12: the wet ring lay over the bare card too — a grey mottled patch on the dark; only on the frost now)
 	for (int i = 0; i < 8; i++) {
 		vec4 hh = holes[i];
 		if (hh.z > 30.0) continue;
@@ -131,7 +132,7 @@ void fragment() {
 		gcol *= mix(vec3(1.0), tint * 1.3, 0.6 * aurora);
 	}
 	gl *= step(0.02, fr);
-	float a_f = clamp(fr * opacity * (1.0 + 0.45 * cold) + gl * 0.9 + wet * 0.12, 0.0, 1.0);
+	float a_f = clamp(fr * opacity * (1.0 + 0.45 * cold) + gl * 0.9 + wet * 0.12 * smoothstep(0.05, 0.4, fr0), 0.0, 1.0);
 	vec3 c_f = min(col + gcol, vec3(1.4));
 	if (cold > 0.0) {
 		float breath = 0.75 + 0.25 * sin(TIME * 0.8 + zp.x / 140.0);
