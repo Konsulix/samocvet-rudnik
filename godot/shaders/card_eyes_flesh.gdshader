@@ -9,6 +9,8 @@ shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D mask : filter_linear_mipmap;
 uniform vec2 card = vec2(360.0, 640.0);
+// (the rect, and the mask, reach this far out past the card: the flesh bulges a little past its edge, as the eyes do)
+uniform float pad = 8.0;
 uniform vec4 panel = vec4(0.0, 400.0, 360.0, 640.0);   // the info panel: x0, y0, x1, y1
 uniform vec3 glow_col = vec3(1.0, 0.35, 0.05);   // the irises' light
 // the cracks over the slate: segments (a, b), each its own time to appear and width; drawn as breaks into plates
@@ -51,12 +53,16 @@ float cell_edge(vec2 p) {
 }
 
 void fragment() {
-	vec2 p = UV * card;
+	vec2 p = UV * (card + 2.0 * pad) - pad;
 	vec2 muv = UV;
 	// the flesh's edge, ragged
 	float m = texture(mask, muv).r;
 	float rag = (fbm(p * 0.09) - 0.5) * 0.5 + (vn(p * 0.35) - 0.5) * 0.18;
 	float f = m + rag * smoothstep(0.0, 0.35, m) * (1.0 - smoothstep(0.65, 1.0, m));
+	// out past the card's own rounded edge it bulges only a few points, raggedly
+	vec2 hq = abs(p - card * 0.5) - (card * 0.5 - vec2(19.5));
+	float out_d = length(max(hq, vec2(0.0))) + min(max(hq.x, hq.y), 0.0) - 19.5;
+	f -= smoothstep(1.0, 6.5 + 3.0 * vn(p * 0.2), out_d);
 	// how near the flesh is (its mask blurred): near and far
 	float near = textureLod(mask, muv, 3.0).r;
 	float far = textureLod(mask, muv, 5.0).r;
@@ -102,6 +108,8 @@ void fragment() {
 	// brass grown through: knotted cords of the frame's metal reaching out from the flesh over the card, thinning as
 	// they go; across the flesh too, between the eyes
 	float reach = smoothstep(0.12, 0.5, near) * smoothstep(0.02, 0.2, far);
+	// (on the card only: off it they hung in the air as gold scribbles)
+	reach *= 1.0 - smoothstep(-6.0, -1.0, out_d);
 	if (reach > 0.01) {
 		vec2 wp = p * 0.026 + vec2(fbm(p * 0.018), fbm(p * 0.018 + 5.0)) * 1.6;
 		float n1 = fbm(wp) - 0.5;

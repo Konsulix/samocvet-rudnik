@@ -22,6 +22,7 @@ const CAP := 240                 # instances in the MultiMesh
 const QUAD := 2.7                # the eye's quad, in its radii (shaders/card_eyes.gdshader)
 const MPT := 3.0                 # the flesh mask: points a texel
 const FLESH := 1.8               # the flesh round an eye: its radii
+const PAD := 20.0                # the flesh's rect past the card's edge
 const WHISPERS := ["It sees you", "Don't", "Look closer", "Stay", "Not yet", "Behind you", "Closer"]
 const WHISPERS_OF := {human = ["Mine", "Who are you"], bird = ["Nevermore"], beast = ["Hungry", "Run"]}
 const IDLE_GREAT := 15.0
@@ -37,7 +38,8 @@ var look_d: Dictionary
 var _mmi: MultiMeshInstance2D
 var _mm: MultiMesh
 var _dark: ColorRect
-var _flesh: ColorRect
+var _flesh: ColorRect           # (its material is the flesh layers')
+var _hosts: Array = []           # [holder, flesh rect]
 var _mask_img: Image
 var _mask_tex: ImageTexture
 var _mask_dirty := true
@@ -92,17 +94,9 @@ func _ready() -> void:
 	_dark.color = Color(0, 0, 0, 0)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dark)
-	# the flesh reads the card under it
-	var bb := BackBufferCopy.new()
-	bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	add_child(bb)
 	_flesh = ColorRect.new()
-	_flesh.color = Color.WHITE
-	_flesh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fm := ShaderMaterial.new()
 	fm.shader = preload("res://shaders/card_eyes_flesh.gdshader")
-	_flesh.material = fm
-	add_child(_flesh)
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_2D
 	_mm.use_colors = true
@@ -110,8 +104,6 @@ func _ready() -> void:
 	_mm.mesh = _quad()
 	_mm.instance_count = CAP
 	_mm.visible_instance_count = 0
-	_mmi = MultiMeshInstance2D.new()
-	_mmi.multimesh = _mm
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/card_eyes.gdshader")
 	var c: Color = look_d.get("col", Color(1, 0.3, 0.1))
@@ -119,14 +111,44 @@ func _ready() -> void:
 	m.set_shader_parameter("glow", float(look_d.get("glow", 1.0)))
 	m.set_shader_parameter("pupil", {"slit": 0, "round": 1, "bar": 2}.get(String(look_d.get("pupil", "slit")), 0))
 	m.set_shader_parameter("bird", 1 if look_d.get("bird", false) else 0)
-	_mmi.material = m
 	fm.set_shader_parameter("glow_col", Vector3(c.r, c.g, c.b) * (0.3 if look_d.get("bird", false) else 1.0))
-	add_child(_mmi)
+	_flesh.material = fm
+	# (11.12, the user: «work on the layers» — in the reference the eyes are under the card's interface: its name, the
+	# ✕, the panel's words and buttons lie over them. The same flesh and eyes, drawn three times, each under what is
+	# over it: over the card's frame, under its window and panel; over the stone's picture, under its name and ✕; over
+	# the panel's slate, under its words and buttons — each clipped by its own host)
+	var at := (view as SpecView)._img.get_index() + 1 if view is SpecView else 1
+	_host(card, 0, fm, m)
+	_host(view, at, fm, m)
+	_host(info, 1, fm, m)
 	tree_exiting.connect(func() -> void:
 		_unwhisper()
 		if is_instance_valid(_sell): _sell.rotation = 0.0)
 	# (the clusters are planned once the card is laid out)
 	get_tree().create_timer(0.3).timeout.connect(_plan)
+
+## one copy of the flesh and the eyes under a host's own children from `at` on (a holder it may lay out; its place set
+## to the card's own each frame)
+func _host(host: Control, at: int, fm: ShaderMaterial, m: ShaderMaterial) -> void:
+	var hold := Control.new()
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(hold)
+	host.move_child(hold, mini(at, host.get_child_count() - 1))
+	# the flesh reads the card under it
+	var bb := BackBufferCopy.new()
+	bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	hold.add_child(bb)
+	var fr := ColorRect.new()
+	fr.color = Color.WHITE
+	fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fr.material = fm
+	hold.add_child(fr)
+	var mi := MultiMeshInstance2D.new()
+	mi.multimesh = _mm
+	mi.material = m
+	hold.add_child(mi)
+	_hosts.append([hold, fr])
+	tree_exiting.connect(func() -> void: if is_instance_valid(hold): hold.queue_free())
 
 ## a unit quad, its UVs the 2D way up (a QuadMesh is y-up: the eye came out upside down)
 func _quad() -> ArrayMesh:
@@ -179,8 +201,8 @@ func _plan() -> void:
 		_pack(cl, W, H, keep_out)
 		_clusters.append(cl)
 	_crack_plan(ig)
-	var mw := int(ceil(W / MPT))
-	var mh := int(ceil(H / MPT))
+	var mw := int(ceil((W + 2.0 * PAD) / MPT))
+	var mh := int(ceil((H + 2.0 * PAD) / MPT))
 	_mask_img = Image.create(mw, mh, true, Image.FORMAT_L8)
 	_mask_tex = ImageTexture.create_from_image(_mask_img)
 	(_flesh.material as ShaderMaterial).set_shader_parameter("mask", _mask_tex)
@@ -311,7 +333,7 @@ func _draw_mask() -> void:
 		var ge: Dictionary = _great.eye
 		discs.append([ge.p, float(ge.r) * 1.45 * float(ge.grow)])
 	for dsc: Array in discs:
-		var c: Vector2 = (dsc[0] as Vector2) / MPT
+		var c: Vector2 = ((dsc[0] as Vector2) + Vector2(PAD, PAD)) / MPT
 		var rr: float = float(dsc[1]) / MPT
 		var x0 := maxi(0, int(c.x - rr - 1.0))
 		var x1 := mini(w - 1, int(c.x + rr + 1.0))
@@ -465,7 +487,13 @@ func _process(dt: float) -> void:
 	position = ((get_parent() as Control).get_global_transform().affine_inverse() * card.get_global_transform()).origin
 	size = card.size
 	_dark.size = card.size
-	_flesh.size = card.size
+	for h: Array in _hosts:
+		var hold: Control = h[0]
+		if not is_instance_valid(hold): continue
+		hold.position = ((hold.get_parent() as Control).get_global_transform().affine_inverse() * card.get_global_transform()).origin
+		hold.size = card.size
+		(h[1] as ColorRect).position = -Vector2(PAD, PAD)
+		(h[1] as ColorRect).size = card.size + Vector2(PAD, PAD) * 2.0
 	_age += dt
 	_idle += dt
 	_great_cool = maxf(0.0, _great_cool - dt)
@@ -560,6 +588,7 @@ func _process(dt: float) -> void:
 	var fm := _flesh.material as ShaderMaterial
 	var ig := _rect_of(info)
 	fm.set_shader_parameter("card", card.size)
+	fm.set_shader_parameter("pad", PAD)
 	fm.set_shader_parameter("panel", Vector4(ig.position.x, ig.position.y, ig.end.x, ig.end.y))
 	fm.set_shader_parameter("t", _age)
 	fm.set_shader_parameter("pulse", sin(_age * 1.3))
