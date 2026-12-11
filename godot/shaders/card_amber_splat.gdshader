@@ -49,7 +49,7 @@ void fragment() {
 			float hy = clamp(pa.y / b.z, 0.0, 1.0);
 			float tx = sin(hy * 4.0 + a.w) * r * 0.16 * hy;
 			float bead = 0.75 + 0.25 * sin(hy * abs(b.z) * 0.5 + a.w);
-			float dd = length(vec2(pa.x - tx, pa.y - hy * b.z)) - r * mix(0.5, 0.07, sqrt(hy)) * bead;
+			float dd = length(vec2(pa.x - tx, pa.y - hy * b.z)) - r * mix(0.5, mix(0.07, 0.22, water), sqrt(hy)) * bead;
 			db = smin(db, dd, r * 0.45);
 		}
 		if (water > 0.5) {

@@ -247,8 +247,11 @@ func _drops_run(dt: float, thawing: bool) -> void:
 			r *= 1.0 - smoothstep(0.0, 0.6, float(d.gone))
 		var p := Vector2(float(d.x) + sin(slid * 0.1 + ph) * 1.8, float(d.y) + slid)
 		d.pos = p
+		# (11.12: the wet track stayed a thin line when its drop had dried — it dries with the drop, shorter and gone)
+		var left := clampf(r / maxf(float(d.r), 0.01), 0.0, 1.0) if x > 0.35 else 1.0
+		if r < 0.8: r = 0.0
 		a.append(Vector4(p.x, p.y, r, float(d.seed)))
-		b.append(Vector4(p.x, p.y, -minf(slid, 80.0), fz))
+		b.append(Vector4(p.x, p.y, -minf(slid, 40.0) * left * left, fz))
 	var keep := []
 	for i in _drops.size():
 		var d: Dictionary = _drops[i]
