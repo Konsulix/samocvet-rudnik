@@ -838,6 +838,33 @@ func _hunting(dt: float) -> void:
 				_bug_at = _path[0]
 				_prey.position = _bug_at
 				_prey.visible = true
+		1 when snack:
+			# (11.12) a firefly is no dragonfly: a slow clumsy drift along one smooth curve through the same points, never
+			# a dart, never still; with each flash of its lantern the J — a little drop just before, a lift as it glows
+			_seg_t += dt
+			var p0: Vector3 = _path[maxi(_seg - 1, 0)]
+			var p1: Vector3 = _path[_seg]
+			var p2: Vector3 = _path[_seg + 1]
+			var p3: Vector3 = _path[mini(_seg + 2, _path.size() - 1)]
+			var dur := clampf((p2 - p1).length() * 3.0, 0.7, 1.8)
+			var u := clampf(_seg_t / dur, 0.0, 1.0)
+			var was := _bug_at
+			_bug_at = _cr(p0, p1, p2, p3, u) + Vector3.UP * _j_bob() * _mk
+			if (_bug_at - was).length() > 0.0001: _nose = _nose.lerp((_bug_at - was).normalized(), minf(1.0, dt * 3.0)).normalized()
+			if u >= 1.0:
+				_seg += 1
+				_seg_t = 0.0
+				if _seg >= _path.size() - 1:
+					_hunt = 2
+					_ht = 0.0
+		2 when snack:
+			# seen: it hangs about the spot, still drifting a little, still bobbing
+			_bug_at = spot + Vector3(sin(_ht * 1.3) * 0.012, 0.0, cos(_ht * 1.1) * 0.01) * _mk + Vector3.UP * _j_bob() * _mk
+			if _ht > 1.1:
+				_hunt = 3
+				_ht = 0.0
+				_tseed = randf() * 10.0
+				Sfx.play("cham_tongue")
 		1:
 			# (26.11) out from behind the stone, as the butterflies of a skull's cloud come out from under it: quick darts,
 			# a hover between them
@@ -978,6 +1005,28 @@ const FIREFLY := "res://assets/specimen/firefly/firefly.glb"
 func _build_firefly() -> Node3D:
 	var f := Node3D.new()
 	var model := (load(FIREFLY) as PackedScene).instantiate() as Node3D
+	# (11.12: the tongue went past it — the model stands far above its own origin, where the tongue was aimed:
+	# brought to it, as the butterflies' Fly does, SpecButterfly.MODELS.firefly.centre)
+	var md: Dictionary = SpecButterfly.MODELS.firefly
+	model.position = -(md.centre as Vector3)
+	for nm: String in md.get("hide", []):
+		var hn := model.find_child(nm, true, false) as Node3D
+		if hn: hn.visible = false
+	# (and the middle of what is drawn of it brought onto the point the tongue goes for)
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.visible or not mi.mesh: continue
+		var xf := Transform3D.IDENTITY
+		var at: Node = mi
+		while at != model and at is Node3D:
+			xf = (at as Node3D).transform * xf
+			at = at.get_parent()
+		var bb := xf * mi.get_aabb()
+		lo = lo.min(bb.position)
+		hi = hi.max(bb.end)
+	if lo.x < INF: model.position = -(lo + hi) * 0.5
 	var turn := Node3D.new()
 	turn.rotation = Vector3(0, PI / 2, 0)
 	turn.scale = Vector3.ONE * PREY_LEN * 0.8 / 2.2
@@ -1031,3 +1080,17 @@ func _snack_lights() -> void:
 	if g > 0.01:
 		ls.append(Vector4(body.x + 4.0, body.y + 14.0, -45.0, g * 0.35))
 	card.set_meta("ff_extra", ls)
+
+## a Catmull-Rom point between p1 and p2
+static func _cr(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: float) -> Vector3:
+	var u2 := u * u
+	var u3 := u2 * u
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3)
+
+## the J of its flash (as the swarm's, SpecSkullFx.Swarm._j): down a hair before it lights, up as it glows — by the
+## same clock as its lantern (_beat: a flash at each crest of sin(2.4 t))
+func _j_bob() -> float:
+	var u := fposmod(_bug_blink * 2.4 - PI * 0.5 + 0.6, TAU) / 2.4    # (seconds from a little before its flash)
+	var dip := -smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.2, 0.45, u))
+	var climb := smoothstep(0.35, 0.7, u) * (1.0 - smoothstep(0.9, 2.2, u))
+	return (dip * 0.6 + climb * 1.4) * 0.02
