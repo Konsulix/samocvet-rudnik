@@ -15,6 +15,10 @@ uniform float k = 1.0;
 // the stars outshone for the blink
 uniform float flash = 0.0;
 uniform vec2 flash_at = vec2(0.0);
+// (11.12) the deep: jellies swimming through the night (CardJelly: x, y, size, how far out) — round each the stars
+// wake as plankton, pale blue-green, pulsing out from it with its strokes
+uniform vec4 jel[6];
+uniform int njel = 0;
 
 // (27.11) the stone's window inside the frame: inset frame_in, its corners win_r — the brass is what lies inside the
 // card's outline (frame_r: the frame picture's own corner, ~19.5 pt — at 12 the effects stood out past the corners and
@@ -64,6 +68,22 @@ void fragment() {
 	vec3 tint = mix(vec3(1.0, 0.8, 0.6), vec3(0.65, 0.8, 1.0), step(0.5, h2(bc + 29.0)));
 	float big = stars(p + 77.0, 41.0, 0.45, 2.3);
 	vec3 col = sky + vec3(0.92, 0.95, 1.0) * (s - big) + tint * big * 1.2;
+	if (njel > 0) {
+		float pl = 0.0;
+		for (int i = 0; i < 6; i++) {
+			if (i >= njel) break;
+			vec4 jj = jel[i];
+			float d = distance(p, jj.xy);
+			float q = d / max(8.0, jj.z * 2.3);
+			float pulse = 0.55 + 0.45 * sin(t * 3.0 - d * 0.07 + float(i) * 1.7);
+			pl += exp(-q * q * 1.8) * pulse * jj.w;
+		}
+		pl = clamp(pl, 0.0, 1.5);
+		float dust = stars(p + 13.0, 4.0, 0.5, 1.15);
+		vec3 sea = vec3(0.3, 0.95, 1.0);
+		col += sea * (s * 2.2 + dust * 2.4) * pl + vec3(0.03, 0.16, 0.2) * pl;
+		s += dust * pl;
+	}
 	if (flash > 0.001) {
 		float near_f = exp(-distance(p, flash_at) / 140.0);
 		vec3 lit = vec3(0.32, 0.4, 0.75) * (0.35 + 0.65 * vn(p / 30.0 + seed * 3.0)) + vec3(0.7, 0.8, 1.0) * near_f;

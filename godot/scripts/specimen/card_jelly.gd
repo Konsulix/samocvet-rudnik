@@ -575,6 +575,17 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(card) or not is_instance_valid(view) or not is_instance_valid(info): return
 	_t += dt
 	_layout_panel_if()
+	# (11.12) the deep — a pair of legends with the starry sky: no sea over the panel, its night is the sky's; the
+	# jellies swim through it, and it reads where (card meta "jelly_pts": x, y, size, how far out) to light the
+	# plankton round them (CardStarry)
+	if String(find.get_meta("pair", "")) == "deep":
+		_water.visible = false
+		_krect.visible = false
+		var jp: Array[Vector4] = []
+		for o: Dictionary in _out:
+			if bool(o.get("under", false)) or not is_instance_valid(o.node): continue
+			jp.append(Vector4((o.pos as Vector2).x, (o.pos as Vector2).y, float(o.size), float(o.get("fade", 1.0))))
+		card.set_meta("jelly_pts", jp)
 	if test_tap > 0.0 and _t >= test_tap:
 		test_tap = 0.0
 		if not _out.is_empty(): tap_at((_out[0].pos as Vector2) + Vector2(4, 4))

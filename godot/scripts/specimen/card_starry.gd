@@ -334,5 +334,13 @@ func _process(dt: float) -> void:
 	m.set_shader_parameter("k", _k)
 	m.set_shader_parameter("flash", _storm_flash())
 	m.set_shader_parameter("flash_at", _storm_at)
+	# (11.12) the deep: the jellies out on the card light the plankton round them
+	var jp: Array = card.get_meta("jelly_pts", [])
+	var jv: Array[Vector4] = []
+	for v: Vector4 in jp: if jv.size() < 6: jv.append(v)
+	var njel := jv.size()
+	while jv.size() < 6: jv.append(Vector4.ZERO)
+	m.set_shader_parameter("jel", jv)
+	m.set_shader_parameter("njel", njel)
 	_fig.queue_redraw()
 	_rim.queue_redraw()

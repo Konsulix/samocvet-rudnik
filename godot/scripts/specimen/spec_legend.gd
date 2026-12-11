@@ -36,9 +36,11 @@ const PAIRS := {storm = ["lightning", "starry"], kinheart = ["kintsugi", "heart"
 	# (11.12) a golden vein: the kintsugi's gold seams carry the lightning — it runs along them, they crackle
 	kinbolt = ["kintsugi", "lightning"],
 	# (11.12) a magnetic storm: the lightning leaps between the shards flying round the card
-	magnet = ["levitate", "lightning"]}
+	magnet = ["levitate", "lightning"],
+	# (11.12) the deep: jellies swimming through the starry night, the stars round them waking as plankton
+	deep = ["starry", "jellyfish"]}
 const PAIR_N := {storm = "starry storm", kinheart = "mended heart", kinlava = "seams of fire", polar = "polar night",
-	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night", kinbolt = "golden vein", magnet = "magnetic storm"}
+	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night", kinbolt = "golden vein", magnet = "magnetic storm", deep = "the deep"}
 ## how often a legend that could be a pair is one
 const PAIR_P := 0.12
 
