@@ -83,13 +83,27 @@ func _ready() -> void:
 	_host(card, 0, _mat0, 0)
 	_host(info, 1, _mat1, 1)
 	_rim = card.get_node_or_null("InfoRim")
+	# (11.12, the user: the brass ribbon over the panel under feathers too, as the rest of the frame — not hidden: its
+	# own shape is the mask of a feather layer laid on it)
+	if _rim:
+		_rim.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		var m2 := ShaderMaterial.new()
+		m2.shader = sh
+		m2.set_shader_parameter("mode", 2)
+		m2.set_shader_parameter("corner", Reveal.CARD_R)
+		m2.set_shader_parameter("info_r", Reveal.INFO_R)
+		m2.set_shader_parameter("pal", pal)
+		m2.set_shader_parameter("speed", SPEED)
+		_host(_rim, 0, m2, 2)
 	var holder := card.get_parent()
 	if holder:
 		for h in holder.get_children():
 			if h != card and h is CanvasItem and h.has_meta("halo"): _halo.append(h)
 	tree_exiting.connect(func() -> void:
 		if is_instance_valid(flare): flare.held = false
-		if is_instance_valid(_rim): _rim.modulate.a = 1.0
+		if is_instance_valid(_rim):
+			_rim.modulate.a = 1.0
+			_rim.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 		_set_gone(0.0))
 
 func _host(host: Control, at: int, m: ShaderMaterial, mode: int) -> void:
@@ -165,8 +179,8 @@ func _process(dt: float) -> void:
 	if is_instance_valid(_rim):
 		var ir := _to_card(info)
 		var rd := org.distance_to(Vector2(ir.get_center().x, ir.position.y))
-		# (11.12, the user: the ribbon too under feathers — it is hidden; the frame's layer has its place)
-		_rim.modulate.a = 0.0
+		# the ribbon, under its own feathers, goes as the fire passes over it, and comes back with the rest
+		_rim.modulate.a = 1.0 - (smoothstep(rd, rd + CATCH * 2.0, reach) if burning else 0.0)
 	var win := _to_card(view)
 	var pan := _to_card(info)
 	for h: Array in _hosts:
@@ -174,11 +188,15 @@ func _process(dt: float) -> void:
 		var r: ColorRect = h[1]
 		var host := hold.get_parent() as Control
 		# (a container lays its children in its margins: the rect back over the whole of its host)
-		r.position = hold.get_global_transform().affine_inverse() * host.global_position
-		r.size = host.size
+		if host == _rim:
+			r.position = hold.get_global_transform().affine_inverse() * card.global_position
+			r.size = card.size
+		else:
+			r.position = hold.get_global_transform().affine_inverse() * host.global_position
+			r.size = host.size
 		var m := r.material as ShaderMaterial
 		m.set_shader_parameter("size", r.size)
-		m.set_shader_parameter("pos", _to_card(host).position)
+		m.set_shader_parameter("pos", Vector2.ZERO if host == _rim else _to_card(host).position)
 		m.set_shader_parameter("card", card.size)
 		m.set_shader_parameter("win", Vector4(win.position.x, win.position.y, win.size.x, win.size.y))
 		m.set_shader_parameter("pan", Vector4(pan.position.x, pan.position.y, pan.size.x, pan.size.y))

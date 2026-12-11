@@ -12,7 +12,7 @@ uniform vec2 size = vec2(300.0, 200.0);
 uniform vec2 pos = vec2(0.0);           // this rect's top left on the card
 uniform vec2 card = vec2(360.0, 600.0);
 uniform float corner = 19.5;
-uniform int mode = 0;                   // 0: the frame (not over the window, not over the panel); 1: the panel
+uniform int mode = 0;                   // 0: the frame (not over the window, not over the panel); 1: the panel; 2: the ribbon over the panel (its own shape the mask)
 uniform vec4 win = vec4(0.0);           // the stone's window on the card: x, y, w, h
 uniform vec4 pan = vec4(0.0);           // the info panel on the card
 uniform float win_r = 15.0;
@@ -66,9 +66,7 @@ void fragment() {
 		// (not over the panel itself — its own layer has it; the brass below and beside it is the frame's)
 		float pr = cp.y < pan.y + info_r ? info_r : 13.0;
 		if (sd_round(cp, pan.xy + pan.zw * 0.5, pan.zw * 0.5 - vec2(1.0), pr) < 0.0) discard;
-		// (the brass ribbon over the panel's top and round its corners — CardPhoenix hides it — is the frame's too)
-		bool ribbon = cp.y > pan.y - 7.0;
-		if (!ribbon && sd_round(cp, win.xy + win.zw * 0.5, win.zw * 0.5, win_r) < 0.0) {
+		if (sd_round(cp, win.xy + win.zw * 0.5, win.zw * 0.5, win_r) < 0.0) {
 			// (the window: its backdrop is ours while it burns — the studio is drawn clear over it)
 			if (!live) discard;
 			in_win = true;
