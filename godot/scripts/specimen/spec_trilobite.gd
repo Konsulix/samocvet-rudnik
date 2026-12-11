@@ -868,56 +868,57 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable) -> MeshIn
 		var wk := Walker.new()
 		wk.pivots = walkers
 		holder.add_child(wk)
-		# and it crawls: to and fro across its rock, turning a little as it goes
-		if show in ["matrix", "mass", "prepared"]:
-			wk.body = main.node
-			wk.base = (main.node as Node3D).transform
+		# (11.12: it no longer crawls to and fro on its rock — the hunter circling it rolls it up where it lies; the
+		# crawling is on its card, a whole sea floor of them)
 	var nd0: Node3D = main.node
-	match String(gene.fx):
-		"glow":
-			# the room goes dark; cold light runs in waves down its rings, its eyes lit, plankton glinting round it
-			root.set_meta("dark", true)
-			# a cold blue-green, not neon
-			var gc := Color(0.3, 0.9, 0.8)
-			for m: ShaderMaterial in [sm, em]:
-				m.set_shader_parameter("glow_k", 3.0)
-				m.set_shader_parameter("glow_col", gc)
-			em.set_shader_parameter("eye_glow", 0.7)
-			var lamp := OmniLight3D.new()
-			lamp.light_color = gc
-			lamp.light_energy = 0.35
-			lamp.omni_range = 1.4
-			lamp.position = Vector3(0, 0.25, 0.3)
-			nd0.add_child(lamp)
-			var pc := nd0.position
-			var sz: float = nd0.transform.basis.get_scale().x
-			var pk := SpecSea.bubbles(holder, [pc + Vector3(sz * 0.5, 0, 0.1 * sz), pc + Vector3(-sz * 0.5, 0, -0.1 * sz), pc + Vector3(0, 0, sz * 0.55)], Vector3.UP, sz * 1.1, sz * 0.012, 14)
-			for it: Array in pk.items:
-				var bm := U.mat_copy((it[0] as MeshInstance3D).material_override as ShaderMaterial)
-				bm.set_shader_parameter("tint", Color(0.5, 1.6, 1.4))
-				(it[0] as MeshInstance3D).material_override = bm
-		"hunter":
-			# Anomalocaris circles over the slab; as it passes over, the trilobite rolls up, then slowly uncurls
-			var sz: float = nd0.transform.basis.get_scale().x
-			var hn := Hunter.new()
-			holder.add_child(hn)
-			var hm := MeshInstance3D.new()
-			hm.mesh = hunter_geo(Rng32.new(int(f.seed) + 77)).to_mesh()
-			hm.material_override = SpecSea.life_mat(3, 1.0, 0.03, 0.8, 0.35, 0.12)
-			hn.add_child(hm)
-			hn.body = hm
-			# a thin trail of bubbles from its mouth as it swims
-			SpecSea.bubbles(hm, [Vector3(0, -0.02, 0.4), Vector3(0, 0.02, 0.2)], Vector3.UP, 0.5, 0.014, 4)
-			hn.sc = sz * 0.72
-			hn.target = nd0.position
-			hn.radius = sz * 0.9
-			hn.height = sz * 0.75
-			hn.mats = [sm, em]
-			# an unseen box round the whole loop: the studio frames the find by its meshes, and would otherwise cut
-			# the hunter off at the edge of the card
-			var fb := Geo.box(hn.radius * 2.0 + sz * 0.9, hn.height + sz * 0.5, hn.radius * 1.4 + sz * 0.9)
-			var fm := U.mesh(fb, sm, holder, nd0.position + Vector3(hn.radius * 0.3, hn.height * 0.55, 0))
-			fm.visible = false
+	# (11.12, with the user: the deep-sea glow and the hunter are no legends alone — both are now part of the
+	# awakened one: its rings light in cold waves, and the hunter circles its slab, rolling it up as it passes)
+	var fx_s := String(gene.fx)
+	if fx_s == "glow" or fx_s == "awaken":
+		# the room goes dark; cold light runs in waves down its rings, its eyes lit, plankton glinting round it
+		root.set_meta("dark", true)
+		# a cold blue-green, not neon
+		var gc := Color(0.3, 0.9, 0.8)
+		for m: ShaderMaterial in [sm, em]:
+			m.set_shader_parameter("glow_k", 3.0)
+			m.set_shader_parameter("glow_col", gc)
+		em.set_shader_parameter("eye_glow", 0.7)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = gc
+		lamp.light_energy = 0.35
+		lamp.omni_range = 1.4
+		lamp.position = Vector3(0, 0.25, 0.3)
+		nd0.add_child(lamp)
+		var pc := nd0.position
+		var sz: float = nd0.transform.basis.get_scale().x
+		var pk := SpecSea.bubbles(holder, [pc + Vector3(sz * 0.5, 0, 0.1 * sz), pc + Vector3(-sz * 0.5, 0, -0.1 * sz), pc + Vector3(0, 0, sz * 0.55)], Vector3.UP, sz * 1.1, sz * 0.012, 14)
+		for it: Array in pk.items:
+			var bm := U.mat_copy((it[0] as MeshInstance3D).material_override as ShaderMaterial)
+			bm.set_shader_parameter("tint", Color(0.5, 1.6, 1.4))
+			(it[0] as MeshInstance3D).material_override = bm
+	if fx_s == "hunter" or (fx_s == "awaken" and show in ["matrix", "mass", "prepared"]):
+		# Anomalocaris circles over the slab; as it passes over, the trilobite rolls up, then slowly uncurls
+		var sz: float = nd0.transform.basis.get_scale().x
+		var hn := Hunter.new()
+		holder.add_child(hn)
+		var hm := MeshInstance3D.new()
+		hm.mesh = hunter_geo(Rng32.new(int(f.seed) + 77)).to_mesh()
+		hm.material_override = SpecSea.life_mat(3, 1.0, 0.03, 0.8, 0.35, 0.12)
+		hn.add_child(hm)
+		hn.body = hm
+		# a thin trail of bubbles from its mouth as it swims
+		SpecSea.bubbles(hm, [Vector3(0, -0.02, 0.4), Vector3(0, 0.02, 0.2)], Vector3.UP, 0.5, 0.014, 4)
+		hn.sc = sz * 0.72
+		hn.target = nd0.position
+		hn.radius = sz * 0.9
+		hn.height = sz * 0.75
+		hn.mats = [sm, em]
+		hn.legs = walkers
+		# an unseen box round the whole loop: the studio frames the find by its meshes, and would otherwise cut
+		# the hunter off at the edge of the card
+		var fb := Geo.box(hn.radius * 2.0 + sz * 0.9, hn.height + sz * 0.5, hn.radius * 1.4 + sz * 0.9)
+		var fm := U.mesh(fb, sm, holder, nd0.position + Vector3(hn.radius * 0.3, hn.height * 0.55, 0))
+		fm.visible = false
 	var xf := U.rel_xform(nd0, root)
 	for p: Vector3 in main.get("eyes", []):
 		if "eyes" in gene.accents: b._mark("eyes", xf * p, (xf.basis * Vector3(signf(p.x), 1, 0)).normalized())
@@ -1417,6 +1418,7 @@ class Hunter extends Node3D:
 	var radius := 0.5
 	var height := 0.3
 	var mats: Array = []
+	var legs: Array = []        # (an awakened one's legs: tucked away as it rolls up)
 	var a := 0.0
 	var rolled := 0.0
 	var bank := 0.0
@@ -1450,6 +1452,8 @@ class Hunter extends Node3D:
 		var r := smoothstep(0.0, 1.0, rolled)
 		for m: ShaderMaterial in mats:
 			m.set_shader_parameter("roll", r)
+		for lg: Array in legs:
+			(lg[0] as Node3D).visible = r < 0.05
 
 ## the legendary awakening: swings each leg on its pivot, a wave running down the body; the antennae sweep slowly
 class Walker extends Node3D:
