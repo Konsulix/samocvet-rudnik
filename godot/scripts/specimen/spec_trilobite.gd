@@ -863,13 +863,8 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable) -> MeshIn
 	if gene.fx == "awaken" and main.has("node"):
 		# (11.12) its card: a living one walks out from under the panel's lip (CardTrilobite)
 		root.set_meta("awaken", {f = f.duplicate(true), rock = rock})
-		if walkers.is_empty():
-			walkers = legs(f, main.node as Node3D, sm)
-		var wk := Walker.new()
-		wk.pivots = walkers
-		holder.add_child(wk)
-		# (11.12: it no longer crawls to and fro on its rock — the hunter circling it rolls it up where it lies; the
-		# crawling is on its card, a whole sea floor of them)
+		# (11.12, the user: no fidgeting on its rock — it only rolls up as the hunter passes; the walking is on its
+		# card, a whole sea floor of them: no legs stirring here, no crawling)
 	var nd0: Node3D = main.node
 	# (11.12, with the user: the deep-sea glow and the hunter are no legends alone — both are now part of the
 	# awakened one: its rings light in cold waves, and the hunter circles its slab, rolling it up as it passes)

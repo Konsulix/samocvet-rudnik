@@ -38,6 +38,7 @@ var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _hunt := {}                 # {p, d, t, len, sp}
 var _hunt_next := 0.0
+var _hunt_span := 1.1           # the silhouette picture's side, in its body lengths
 var test_tap := -1.0
 var test_hunt := -1.0
 var test_dig := -1.0
@@ -135,6 +136,8 @@ func _ready() -> void:
 	cov.material = _cm
 	_hold.add_child(cov)
 	_cover = cov
+	# the hunter's shadow: its own silhouette (the stone's anomalocaris, the same seed), drawn once from above
+	_sm.set_shader_parameter("hunt_tex", _hunter_silhouette())
 	# the deep-sea glow on the frame: photophores down its brass, waves of cold light running round
 	_rim = ColorRect.new()
 	_rim.color = Color.WHITE
@@ -148,6 +151,36 @@ func _ready() -> void:
 	for k in n: _bugs.append(_new_bug(k))
 	if test_dig > 0.0:
 		for b: Dictionary in _bugs: b.dig_in = test_dig
+
+## the anomalocaris of the stone seen from straight above, white on clear, head up — its shadow's shape
+func _hunter_silhouette() -> Texture2D:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(256, 256)
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(vp)
+	var mi := MeshInstance3D.new()
+	var f: Dictionary = data.f
+	mi.mesh = SpecTrilobite.hunter_geo(Rng32.new(int(f.seed) + 77)).to_mesh()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color.WHITE
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	vp.add_child(mi)
+	var bb := mi.mesh.get_aabb()
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	# looking straight down, its head (+Z) up the picture
+	cam.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI / 2.0), bb.get_center() + Vector3(0, 50, 0))
+	cam.size = maxf(bb.size.x, bb.size.z) * 1.1
+	cam.near = 0.1
+	cam.far = 200.0
+	vp.add_child(cam)
+	cam.current = true
+	_hunt_span = maxf(bb.size.x, bb.size.z) * 1.1 / maxf(bb.size.z, 0.001)
+	return vp.get_texture()
 
 ## one crawler: the fossil's own genus and keeping, legs and antennae, its own wander
 func _new_bug(k: int) -> Dictionary:

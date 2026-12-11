@@ -24,6 +24,7 @@ uniform vec4 puff = vec4(-99.0);   // the puff's age (s)
 uniform vec4 hunt = vec4(-999.0);  // the hunter's shadow: x, y, heading x, heading y
 uniform float hunt_k = 0.0;
 uniform float hunt_len = 150.0;
+uniform sampler2D hunt_tex : filter_linear;
 uniform sampler2D sand_h : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sand_c : source_color, filter_linear_mipmap, repeat_enable;
 
@@ -217,17 +218,17 @@ void fragment() {
 		vec2 q = p - hunt.xy;
 		float al2 = dot(q, hd) / hunt_len;                 // -0.5 tail .. 0.5 head
 		float ac = dot(q, vec2(hd.y, -hd.x)) / hunt_len;
-		// (soft, as a shadow come down through water: a flapping body, a tail fan, two arms curled before it)
-		float wob = 0.06 * sin(al2 * 18.0 - now * 5.0);
-		float w = 0.19 * sqrt(max(0.0, 1.0 - pow(al2 / 0.5, 2.0))) * (1.0 + wob);
-		float body = 1.0 - smoothstep(w - 0.05, w + 0.08, abs(ac));
-		float fan = 1.0 - smoothstep(0.02, 0.14, length(vec2(al2 + 0.56, ac * 0.7)));
-		float arms = 0.0;
-		for (int s = -1; s <= 1; s += 2) {
-			vec2 aq = vec2(al2, ac) - vec2(0.58, float(s) * 0.05);
-			arms = max(arms, (1.0 - smoothstep(0.01, 0.05, abs(length(aq) - 0.08))) * step(0.0, aq.x + 0.02));
+		// (11.12, the user: the drawn one's arms curled like tentacles) its own silhouette, the stone's anomalocaris
+		// seen from above, softened as a shadow come down through water
+		vec2 uv = vec2(0.5 + ac, 0.5 - al2);
+		float sil = 0.0;
+		for (int k = 0; k < 9; k++) {
+			vec2 o = vec2(float(k % 3) - 1.0, float(k / 3) - 1.0) * 0.008;
+			sil += texture(hunt_tex, uv + o).a;
 		}
-		float sh = max(max(body, fan), arms * 0.8) * 0.42 * hunt_k;
+		sil /= 9.0;
+		sil *= step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+		float sh = sil * 0.6 * hunt_k;
 		outc.rgb = mix(outc.rgb, vec3(0.0), sh / max(outc.a + sh * (1.0 - outc.a), 0.001));
 		outc.a = outc.a + sh * (1.0 - outc.a);
 	}
