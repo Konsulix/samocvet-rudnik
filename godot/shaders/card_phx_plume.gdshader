@@ -23,7 +23,8 @@ uniform float flare = 0.0;              // the embers flaring
 uniform float speed = 260.0;            // the fire's pace (pt/s), as CardPhoenix drives it
 uniform int pal = 2;
 uniform bool live = false;               // burning: this stands in for the card itself (its frame, slate, window's backdrop hidden)
-uniform vec3 win_col = vec3(0.16, 0.12, 0.06);                    // the skull's bird: 0 magpie, 1 starling, 2 pheasant, 3 peacock, 4 owl
+uniform vec3 win_col = vec3(0.16, 0.12, 0.06);
+uniform sampler2D win_tex : filter_linear;   // the studio's own backdrop, no find                    // the skull's bird: 0 magpie, 1 starling, 2 pheasant, 3 peacock, 4 owl
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -61,7 +62,8 @@ void fragment() {
 	if (dc > 0.0) discard;
 	bool in_win = false;
 	if (mode == 0) {
-		if (cp.x > pan.x && cp.x < pan.x + pan.z && cp.y > pan.y + 4.0) discard;
+		// (not over the panel itself — its own layer has it; the brass below and beside it is the frame's)
+		if (sd_round(cp, pan.xy + pan.zw * 0.5, pan.zw * 0.5 - vec2(2.0), 13.0) < 0.0 && cp.y > pan.y + 4.0) discard;
 		if (sd_round(cp, win.xy + win.zw * 0.5, win.zw * 0.5, win_r) < 0.0) {
 			// (the window: its backdrop is ours while it burns — the studio is drawn clear over it)
 			if (!live) discard;
@@ -97,9 +99,7 @@ void fragment() {
 	vec4 outc = vec4(0.0);
 	if (in_win) {
 		// the studio's dark backdrop, its warm haze round the stone
-		vec2 wc = win.xy + win.zw * vec2(0.5, 0.45);
-		float rr = length((cp - wc) / (win.zw * vec2(0.62, 0.55)));
-		outc = vec4(mix(win_col, vec3(0.012, 0.01, 0.009), smoothstep(0.0, 1.0, rr)), 1.0);
+		outc = vec4(texture(win_tex, (cp - win.xy) / win.zw).rgb, 1.0);
 	} else if (top > -1e8) {
 		float lx = loc.x, ly = loc.y;
 		float r = sqrt(lx * lx + (ly - 0.5) * (ly - 0.5) * 4.0);

@@ -66,6 +66,19 @@ func _ready() -> void:
 		m.set_shader_parameter("corner", Reveal.CARD_R)
 		m.set_shader_parameter("pal", pal)
 		m.set_shader_parameter("speed", SPEED)
+	# (11.12, the user: the halo behind the stone jumped as the burning card took the window's place) the window's
+	# backdrop while it burns is the studio's own, drawn now and then by a camera that sees only it
+	if is_instance_valid(view.studio):
+		_bgvp = SubViewport.new()
+		_bgvp.own_world_3d = false
+		_bgvp.world_3d = view.studio.vp.find_world_3d()
+		_bgvp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(_bgvp)
+		_bgcam = Camera3D.new()
+		_bgcam.cull_mask = SpecStudio.BACKDROP
+		_bgvp.add_child(_bgcam)
+		_bgcam.current = true
+		_mat0.set_shader_parameter("win_tex", _bgvp.get_texture())
 	_host(card, 0, _mat0, 0)
 	_host(info, 1, _mat1, 1)
 	_rim = card.get_node_or_null("InfoRim")
@@ -109,6 +122,10 @@ func _process(dt: float) -> void:
 	for c: Vector2 in [Vector2.ZERO, Vector2(card.size.x, 0), Vector2(0, card.size.y), card.size]:
 		far = maxf(far, org.distance_to(c))
 	_end = (far + 25.0 + CATCH * 2.6) / SPEED
+	# keep the backdrop's picture fresh while all is quiet (the camera may have zoomed, the light dimmed)
+	if _state == "" and _bgvp and _t - _bg_at > 1.5:
+		_bg_at = _t
+		_bg_shot()
 	match _state:
 		"":
 			if _t >= _next:
@@ -188,8 +205,26 @@ func _set_gone(g: float) -> void:
 		if is_instance_valid(h): h.create_tween().tween_property(h, "modulate:a", a, 0.6 if g > 0.0 else 0.4)
 
 var _clear := false
+var _bgvp: SubViewport           # the studio's backdrop alone (its haze and sky, no find), the same camera
+var _bgcam: Camera3D
+var _bg_at := -99.0
 var _bg_mode := Environment.BG_SKY
 var _cull := 0
+func _bg_shot() -> void:
+	var st := view.studio
+	if not is_instance_valid(st) or not st.cam: return
+	_bgvp.size = st.vp.size
+	_bgvp.msaa_3d = st.vp.msaa_3d
+	_bgcam.global_transform = st.cam.global_transform
+	_bgcam.fov = st.cam.fov
+	_bgcam.near = st.cam.near
+	_bgcam.far = st.cam.far
+	_bgcam.h_offset = st.cam.h_offset
+	_bgcam.v_offset = st.cam.v_offset
+	# (its own copy of the studio's light and sky: the studio's is made clear while it burns)
+	_bgcam.environment = st.env.duplicate() as Environment
+	_bgvp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
 func _window_clear(on: bool) -> void:
 	if on == _clear or not is_instance_valid(view) or not is_instance_valid(view.studio): return
 	_clear = on
