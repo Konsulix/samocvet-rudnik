@@ -618,11 +618,15 @@ func _ready() -> void:
 			lst.fx_list = true
 			Save.d.coll.append(lst)
 		Save.persist()
-	if args.has("pairs_inv"):
+	var pinv := ""
+	for ar in OS.get_cmdline_user_args():
+		if ar.begins_with("pairs_inv="): pinv = ar.get_slice("=", 1)
+	if args.has("pairs_inv") or pinv != "":
 		# (10.12) test data: two finds of each pair of legends (SpecLegend.PAIRS), made as the admin makes them, in the
 		# inventory: `-- save=pairs screen=stones pairs_inv`; marked test, the old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("pairs_inv", false))
 		for pid: String in SpecLegend.PAIRS:
+			if pinv != "" and not pid in pinv.split(","): continue   # (`pairs_inv=fireice,kinbolt`: only these)
 			for k in 2:
 				var pst := Admin._find(1 + randi() % 999999, "", pid)
 				pst.id = Save.next_uid()
