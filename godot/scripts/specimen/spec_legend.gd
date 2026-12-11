@@ -17,7 +17,7 @@ const FX_N := {lava = "lava", heart = "star heart", fluor = "fluorescence", levi
 ## (23.11) one living lightning: frozen in a crystal (lightning), running down a fulgurite (discharge), crackling
 ## between a beast's horns (thunder) — one effect to the player, its look the body's own. Counted as one in the
 ## living stones' collection (Awards: Once in a Blue Moon); the horns stay a beast's legend among theirs
-const SAME := {discharge = "lightning", thunder = "lightning", starhorn = "starry", raveneye = "watching"}
+const SAME := {discharge = "lightning", thunder = "lightning", starhorn = "starry", raveneye = "watching", hunter = "awaken", glow = "awaken"}
 ## (10.12) pairs of legends: two effects that tell one story together, a legend of their own with its own name.
 ## [the leading one, the second]: the leading one's code (its card, its price class) is the find's `fx`, the second its
 ## `fx2`; each pair ties its halves together in their cards (CardStarry hit by the storm, the heart's beat running along

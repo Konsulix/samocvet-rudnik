@@ -286,9 +286,8 @@ static func of(o: Dictionary) -> Dictionary:
 	if sid == "fern": fpool = ["spring", "spring", "jellyfish"]
 	# a trilobite's pyrite legs walk again; a pearl glows like the moon
 	if sid == "trilobite":
-		fpool = ["awaken", "jellyfish", "glow"] + (["moon", "moon"] if int(fossil.get("oysters", 0)) > 0 else [])
-		# a hunter circles only a trilobite lying out on its rock
-		if fossil.get("show", "") in ["matrix", "mass", "prepared"]: fpool.append_array(["hunter", "hunter"])
+		# (11.12: the hunter and the deep-sea glow are gone — neither a legend; the awakened one walks out on its card)
+		fpool = ["awaken", "awaken", "jellyfish"] + (["moon", "moon"] if int(fossil.get("oysters", 0)) > 0 else [])
 	if sid == "pearl": fpool = ["moon", "jellyfish"]
 	# obsidian is its own glass, opaque: only what lives outside it, or lights its skin
 	if habit == "obsidian": fpool = ["jellyfish", "fluor", "fireflies"]
@@ -324,6 +323,7 @@ static func of(o: Dictionary) -> Dictionary:
 	if want == "starhorn": want = "starry"
 	# (11.12) and the raven's eye the watching eyes
 	if want == "raveneye": want = "watching"
+	if want == "hunter" or want == "glow": want = "awaken"
 	if want != "":
 		if want in in_glass and glassy and not o.has("lustre"):
 			lustre = "glass"

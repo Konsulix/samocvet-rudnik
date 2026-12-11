@@ -861,6 +861,8 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable) -> MeshIn
 			pass
 	# the legendary awakening: the pyrite legs walk in a wave down the body, the antennae feel about
 	if gene.fx == "awaken" and main.has("node"):
+		# (11.12) its card: a living one walks out from under the panel's lip (CardTrilobite)
+		root.set_meta("awaken", {f = f.duplicate(true), rock = rock})
 		if walkers.is_empty():
 			walkers = legs(f, main.node as Node3D, sm)
 		var wk := Walker.new()
