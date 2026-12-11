@@ -41,6 +41,7 @@ var _mm: MultiMesh
 var _dark: ColorRect
 var _flesh: ColorRect           # (its material is the flesh layers')
 var _hosts: Array = []           # [holder, flesh rect]
+var _great_rect: ColorRect
 var _mm_top: MultiMesh          # the great eye: over everything, the darkness too
 var _mask_img: Image
 var _mask_tex: ImageTexture
@@ -103,6 +104,17 @@ func _ready() -> void:
 	_dark.color = Color(0, 0, 0, 0)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dark)
+	# the great eye: the card read under it and torn open (over everything)
+	var gb := BackBufferCopy.new()
+	gb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(gb)
+	_great_rect = ColorRect.new()
+	_great_rect.color = Color.WHITE
+	_great_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_great_rect.material = ShaderMaterial.new()
+	(_great_rect.material as ShaderMaterial).shader = preload("res://shaders/card_eyes_great.gdshader")
+	_great_rect.visible = false
+	add_child(_great_rect)
 	_flesh = ColorRect.new()
 	var fm := ShaderMaterial.new()
 	fm.shader = preload("res://shaders/card_eyes_flesh.gdshader")
@@ -425,6 +437,9 @@ func _input(ev: InputEvent) -> void:
 	_finger = cp
 	_finger_t = _age
 	# touched a cluster: it blinks away from the finger in a wave, and the eyes under it flinch shut a while
+	if press and not _great.is_empty():
+		_great_touch(cp)
+		return
 	if press and _great.is_empty():
 		for cl: Dictionary in _clusters:
 			var hit := false
@@ -459,7 +474,7 @@ func _sell_button() -> Button:
 
 # ---------------------------------------------------------------- the whisper
 
-func _whisper_now() -> void:
+func _whisper_now(force := "") -> void:
 	var labels := []
 	for n in info.find_children("*", "Label", true, false):
 		var l := n as Label
@@ -475,6 +490,7 @@ func _whisper_now() -> void:
 	var w: String = pool[_rng.randi() % pool.size()]
 	if l.text.replace(",", "").replace(".", "").is_valid_int() and _rng.randf() < 0.5: w = "Do not sell me"
 	if _agit > 0.4 and _rng.randf() < 0.35: w = ["DON'T", "NO", "Mine", "Stay", "Do not sell me"][_rng.randi() % 5]
+	if force != "": w = force
 	# (a word that fits the label: a longer one widened it, the panel was laid out anew and the card's size jumped —
 	# its eyes with it; the shortest ones as the last resort)
 	var font := l.get_theme_font("font")
@@ -629,7 +645,8 @@ func _process(dt: float) -> void:
 		_sell.rotation = 0.0
 	var dark := 0.0
 	if not _great.is_empty(): dark = _great_tick(dt)
-	_dark.color = Color(0, 0, 0, dark)
+	_dark.color = Color(0, 0, 0, 0)
+	_great_send(dark)
 	var grown := 0
 	for e: Dictionary in _eyes:
 		if not e.sched: continue
@@ -702,71 +719,158 @@ func _process(dt: float) -> void:
 	fm.set_shader_parameter("pt_px", card.get_global_transform_with_canvas().get_scale().x)
 	_send()
 
-## the great eye: the clusters' eyes shut, the card darkens, and out of the greatest cluster's greatest eye one great
-## eye swells open — looks about, stares at you, sinks back. Returns how dark the card is.
+## the great eye (11.12, the user: the swelling eye was dull — the card itself is its lids; and a staring contest, an
+## achievement): the clusters shut, the card darkens; a red crack runs across it where the window meets the panel; the
+## card splits along it — the window goes up as an upper lid, the panel down as a lower one — and in the gap one great
+## eye, milky, then sharp, finds you. Then it stares: touch the screen and you lose (it narrows: «Weak»); poke its
+## pupil and it recoils bleeding, every eye on the card screwing shut; hold out (STARE s) and it blinks first — you won
+## (Awards «stared_down»). Then the lids close, the crack seals, the clusters open again. Returns how dark the card is.
+const STARE := 8.0
 func _great_tick(dt: float) -> float:
 	var g := _great
 	g.t = float(g.t) + dt
 	var tt: float = g.t
-	if not g.has("from"):
-		# the greatest eye of all, where it swells from
-		var best := {}
-		for e: Dictionary in _eyes:
-			if e.sched and (best.is_empty() or float(e.r) > float(best.r)): best = e
-		if best.is_empty():
-			_great = {}
-			return 0.0
-		g.from = best
+	if not g.has("phase"):
+		g.phase = "come"
+		g.crack = 0.0
+		g.open = 0.0
+		g.focus = 0.0
+		g.look = Vector2(0.6, -0.3)
+		g.dil = 1.0
+		g.strain = 0.0
+		g.flinch = 0.0
 		for e: Dictionary in _eyes:
 			e.shut_until = _age + 1000.0
-		Sfx.play("eye_great")
-	var from: Dictionary = g.from
-	if tt > 0.9 and not g.has("eye"):
-		var W := card.size.x
-		var to_mid := (card.size * 0.5 - (from.p as Vector2)).normalized()
-		var R := W * 0.3
-		# (it stays on the card: out of a side cluster it swelled half off the card)
-		var to := (from.p as Vector2) + to_mid * R * 0.55
-		to = Vector2(clampf(to.x, R * 1.05, W - R * 1.05), clampf(to.y, R * 1.3, card.size.y - R * 1.3))
-		g.eye = {p = from.p, to = to, R = R, r = float(from.r), ang = 0.0, round = 2.0, open = 0.0,
-			look = Vector2.ZERO, dil = 1.0, seed = _rng.randf(), squint = 0.0, flinch = 0.0, grow = 1.0}
-		Sfx.buzz(40)
-	var dark := clampf(tt / 1.2, 0.0, 1.0) * 0.55
-	if g.has("eye"):
-		var ge: Dictionary = g.eye
-		var u := tt - 0.9
-		# it swells out of its cluster (a heavy start, a slow finish), opens, looks about, stares, and sinks back
-		var sw := clampf(u / 1.8, 0.0, 1.0)
-		sw = 1.0 - pow(1.0 - sw, 3.0)
-		var back := clampf((u - 7.0) / 1.2, 0.0, 1.0)
-		var k := sw * (1.0 - back * back)
-		ge.r = lerpf(float(from.r), float(ge.R), k)
-		ge.p = (from.p as Vector2).lerp(ge.to as Vector2, k)
-		_mask_dirty = true
-		ge.open = clampf((u - 1.0) / 1.2, 0.0, 1.0) * (1.0 - clampf((u - 6.4) / 0.6, 0.0, 1.0))
-		if u < 4.8:
-			ge.look = Vector2(sin(u * 0.9) * 0.8, cos(u * 0.6) * 0.5)
-			ge.dil = 1.0
-		else:
-			ge.look = (ge.look as Vector2).lerp(Vector2.ZERO, 1.0 - exp(-dt * 6.0))
-			ge.dil = lerpf(float(ge.dil), 1.7, 1.0 - exp(-dt * 4.0))
-		if u > 4.8 and not ge.has("stared"):
-			ge.stared = true
-			Sfx.play("eye_stare")
-			Sfx.buzz(25)
-		if u > 7.0: dark *= clampf(1.0 - (u - 7.0) / 1.2, 0.0, 1.0)
-		if u > 8.3:
-			_great = {}
-			_great_cool = 40.0
-			_idle = 0.0
-			_mask_dirty = true
-			for cl: Dictionary in _clusters:
-				for i: int in cl.eyes:
-					var e: Dictionary = _eyes[i]
-					e.shut_until = _age + 0.3 + (e.p as Vector2).distance_to(cl.c) / 120.0
-					e.blink_at = _age + _rng.randf_range(3.0, 7.0)
-			return 0.0
+	var dark := 0.0
+	match String(g.phase):
+		"come":
+			dark = clampf(tt / 1.0, 0.0, 1.0) * 0.55
+			# the crack runs across from the left
+			if tt > 1.0:
+				if not g.has("cracked"):
+					g.cracked = true
+					Sfx.play("eye_crack")
+					Sfx.buzz(30)
+				g.crack = clampf((tt - 1.0) / 0.5, 0.0, 1.0)
+			# and it parts: heavy, slow, then all at once
+			if tt > 1.7:
+				if not g.has("parted"):
+					g.parted = true
+					Sfx.play("eye_great")
+					Sfx.buzz(45)
+				var k := clampf((tt - 1.7) / 1.3, 0.0, 1.0)
+				g.open = k * k * (3.0 - 2.0 * k)
+			# milky, unseeing; it rolls about, then finds you
+			if tt > 3.0:
+				g.focus = clampf((tt - 3.0) / 0.9, 0.0, 1.0)
+			g.look = (g.look as Vector2).lerp(Vector2(sin(tt * 1.7) * 0.7, cos(tt * 1.1) * 0.4) if tt < 3.4 else Vector2.ZERO, 1.0 - exp(-dt * 5.0))
+			if tt > 4.0:
+				g.phase = "stare"
+				g.t0 = tt
+				Sfx.play("eye_stare")
+		"stare":
+			dark = 0.55
+			var u := tt - float(g.t0)
+			g.strain = clampf(u / STARE, 0.0, 1.0)
+			g.dil = lerpf(1.0, 1.7, g.strain)
+			g.look = (g.look as Vector2).lerp(Vector2.ZERO, 1.0 - exp(-dt * 8.0))
+			# the clusters stir as the stare goes on
+			_agit = maxf(_agit, g.strain * 0.6)
+			if u >= STARE:
+				# it blinks first
+				g.phase = "won"
+				g.t0 = tt
+				Awards.once("stared_down")
+				Sfx.play("eye_shut")
+				Sfx.buzz(30)
+		"won":
+			dark = 0.55
+			var u := tt - float(g.t0)
+			# a hard blink, twice; it looks away
+			g.open = 1.0 - (sin(clampf(u / 0.25, 0.0, 1.0) * PI) + sin(clampf((u - 0.4) / 0.25, 0.0, 1.0) * PI) * 0.8)
+			g.look = (g.look as Vector2).lerp(Vector2(-0.9, 0.5), 1.0 - exp(-dt * 6.0))
+			g.strain = maxf(0.0, float(g.strain) - dt)
+			if u > 1.3: _great_close(g, tt)
+		"lost":
+			dark = 0.55
+			var u := tt - float(g.t0)
+			g.dil = lerpf(float(g.dil), 0.4, 1.0 - exp(-dt * 6.0))
+			g.strain = maxf(0.0, float(g.strain) - dt * 0.5)
+			if u > 1.6: _great_close(g, tt)
+		"close":
+			var u := tt - float(g.t0)
+			g.open = float(g.open_at) * (1.0 - clampf(u / 1.0, 0.0, 1.0))
+			g.crack = 1.0 - clampf((u - 1.0) / 0.5, 0.0, 1.0)
+			dark = 0.55 * (1.0 - clampf((u - 0.8) / 0.9, 0.0, 1.0))
+			if u > 1.8:
+				_great = {}
+				_great_cool = 40.0
+				_idle = 0.0
+				for cl: Dictionary in _clusters:
+					for i: int in cl.eyes:
+						var e: Dictionary = _eyes[i]
+						e.shut_until = _age + 0.3 + (e.p as Vector2).distance_to(cl.c) / 120.0
+						e.blink_at = _age + _rng.randf_range(3.0, 7.0)
+				return 0.0
+	g.flinch = maxf(0.0, float(g.flinch) - dt * 0.8)
 	return dark
+
+## the great eye's state into its shader
+func _great_send(dark: float) -> void:
+	_great_rect.visible = not _great.is_empty()
+	if _great.is_empty() or not _great.has("phase"): return
+	var g := _great
+	var gm := _great_rect.material as ShaderMaterial
+	var ig := _rect_of(info)
+	_great_rect.position = -Vector2(PAD, PAD)
+	_great_rect.size = card.size + Vector2(PAD, PAD) * 2.0
+	gm.set_shader_parameter("card", card.size)
+	gm.set_shader_parameter("pad", PAD)
+	gm.set_shader_parameter("pt_px", card.get_global_transform_with_canvas().get_scale().x)
+	gm.set_shader_parameter("split", ig.position.y)
+	gm.set_shader_parameter("hmax", minf(card.size.x * 0.34, minf(ig.position.y - 40.0, card.size.y - ig.position.y - 10.0)))
+	gm.set_shader_parameter("crack", float(g.crack))
+	gm.set_shader_parameter("open", float(g.open))
+	gm.set_shader_parameter("look", g.look as Vector2)
+	gm.set_shader_parameter("dil", float(g.dil))
+	gm.set_shader_parameter("focus", float(g.focus))
+	gm.set_shader_parameter("strain", float(g.strain))
+	gm.set_shader_parameter("flinch", float(g.flinch))
+	gm.set_shader_parameter("dark", dark)
+	gm.set_shader_parameter("t", _age)
+	var c: Color = look_d.get("col", Color(1, 0.3, 0.1))
+	gm.set_shader_parameter("iris", Vector3(c.r, c.g, c.b))
+	gm.set_shader_parameter("glow", float(look_d.get("glow", 1.0)))
+	gm.set_shader_parameter("pupil", {"slit": 0, "round": 1, "bar": 2}.get(String(look_d.get("pupil", "slit")), 0))
+	gm.set_shader_parameter("bird", 1 if look_d.get("bird", false) else 0)
+
+func _great_close(g: Dictionary, tt: float) -> void:
+	g.phase = "close"
+	g.t0 = tt
+	g.open_at = g.open
+
+## a touch while the great eye is out: during the stare you lose; on its pupil, it recoils
+func _great_touch(cp: Vector2) -> void:
+	var g := _great
+	if not g.has("phase") or float(g.open) < 0.5: return
+	var ig := _rect_of(info)
+	var cen := Vector2(card.size.x * 0.5, ig.position.y)
+	var R := card.size.x * 0.5
+	var iris_at := cen + (g.look as Vector2) * Vector2(0.42, 0.25) * R
+	var poked := cp.distance_to(iris_at) < R * 0.44
+	if poked and String(g.phase) in ["come", "stare"]:
+		g.flinch = 1.0
+		g.phase = "lost"
+		g.t0 = g.t
+		g.dil = 0.35
+		Sfx.play("eye_shut")
+		Sfx.buzz(60)
+		_whisper_now("NO")
+	elif String(g.phase) == "stare":
+		# you looked away first
+		g.phase = "lost"
+		g.t0 = g.t
+		_whisper_now(["Weak", "Mine", "Blink"][_rng.randi() % 3])
 
 func _put(i: int, e: Dictionary) -> void:
 	_put_in(_mm, i, e)
@@ -783,7 +887,7 @@ func _put_in(mm: MultiMesh, i: int, e: Dictionary) -> void:
 
 func _send() -> void:
 	var n := 0
-	var hide: Dictionary = _great.get("from", {}) if _great.has("eye") else {}
+	var hide := {}
 	for e: Dictionary in _eyes:
 		if float(e.grow) <= 0.0: continue
 		if is_same(e, hide): continue
