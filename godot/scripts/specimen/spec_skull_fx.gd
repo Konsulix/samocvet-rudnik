@@ -516,6 +516,8 @@ static func _watching(root: Node3D, r: Rng32, eyes: Array, sk: Dictionary = {}) 
 	var cols: Array = look.cols
 	var col: Color = cols[0] if cols.size() == 1 or r.next() < 0.6 else cols[1]
 	var w := Watch.new()
+	# (its card, CardEyes, grows eyes of the same kind)
+	root.set_meta("watching", {col = col, pupil = String(look.pupil), bird = String(look.pupil) == "round" and float(look.glow) == 0.0, glow = float(look.emis), watch = w})
 	var ball_m := StandardMaterial3D.new()
 	ball_m.albedo_color = Color(0.03, 0.025, 0.025)
 	ball_m.roughness = 0.06
