@@ -46,6 +46,9 @@ uniform vec2 head_rot = vec2(0.0);
 uniform vec4 head_lo = vec4(-0.155, 0.0, 0.015, 0.0);
 // the skeleton's bones flash with a catch
 uniform float flash = 0.0;
+// (11.12) a light snack (a pair of legends): a swallowed firefly glowing inside it — how bright, and how far down
+uniform float gulp = 0.0;
+uniform float gulp_s = 0.15;
 // a front leg lifted off the twig: from its shoulder `arm_a` to its hand `arm_b`, what lies along it turns about the
 // shoulder (about `lat`) by `arm_lift`, more toward the hand
 uniform vec3 arm_a = vec3(0.0, -9.0, 0.0);
@@ -172,5 +175,13 @@ void fragment() {
 		ALBEDO = mix(vec3(0.62, 0.59, 0.53), base * 1.2, 0.5) * (0.55 + 0.45 * L);
 		EMISSION = mix(base, pat, smoothstep(0.25, 0.75, bar) * 0.5) * (0.4 + 0.6 * pulse) * 1.05 + pat * flush * 1.4 + pat * flash * 2.2;
 		ROUGHNESS = 0.6;
+	}
+	if (gulp > 0.0) {
+		// the firefly's light inside: round where it is, low in the body, shining through the thin skin of the throat
+		float along = exp(-((v_s - gulp_s) / 0.07) * ((v_s - gulp_s) / 0.07));
+		float low = smoothstep(0.5, -0.5, v_dv);
+		vec3 fly = vec3(0.72, 1.0, 0.3);
+		EMISSION += fly * gulp * along * (0.3 + 0.7 * low) * (bone > 0.5 ? 0.9 : 0.55);
+		ALBEDO = mix(ALBEDO, fly * 0.45, gulp * along * low * 0.25);
 	}
 }

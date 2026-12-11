@@ -26,7 +26,11 @@ const PALS := [
 	[Color(0.1, 0.2, 0.42), Color(0.45, 0.7, 0.72)],       # slate blue, pale cyan
 	[Color(0.32, 0.12, 0.3), Color(0.8, 0.5, 0.55)],       # plum, dusty rose
 	[Color(0.45, 0.3, 0.08), Color(0.82, 0.72, 0.42)],     # ochre, cream
+	# (11.12, a light snack — the pair with the swarm of fireflies: after a firefly, the firefly's own; never by chance)
+	[Color(0.16, 0.3, 0.05), Color(0.95, 1.0, 0.35)],      # moss, firefly yellow-green
 ]
+const N_PAL := 6        # the ones it turns by chance
+const SNACK_PAL := 6
 ## how long a colour holds; how a change runs: the chameleon first, head to tail, then the stone, the panel, the brass
 const HOLD := [6.0, 10.0]
 const T_BODY := 1.3
@@ -123,6 +127,7 @@ static func _mat(tex: String, tint := Color.WHITE) -> ShaderMaterial:
 
 func _ready() -> void:
 	var studio: SpecStudio = view.studio
+	snack = is_instance_valid(view.live) and String(view.live.get_meta("pair", "")) == "snack"
 	_hold = Node3D.new()
 	studio.vp.add_child(_hold)
 	var body := MeshInstance3D.new()
@@ -247,11 +252,11 @@ func _ready() -> void:
 		_skin.set_shader_parameter("head_dir", _head_dir)
 		_skin.set_shader_parameter("head_up", _head_up)
 		_build_hunt()
-	_pal = randi() % PALS.size()
+	_pal = randi() % N_PAL
 	# (tests: cham_pal=N — that colour, held)
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("cham_pal="):
-			_pal = int(ar.get_slice("=", 1)) % PALS.size()
+			_pal = int(ar.get_slice("=", 1)) % N_PAL
 			_hold_for = 1e9
 	_from = _pal
 	_set_skin(1.0)
@@ -373,7 +378,11 @@ func _colour(dt: float) -> void:
 	if _t > _hold_for:
 		_t = 0.0
 		_from = _pal
-		_pal = (_pal + 1 + randi() % (PALS.size() - 1)) % PALS.size()
+		_pal = (_pal + 1 + randi() % (N_PAL - 1)) % N_PAL
+		# (a light snack: the firefly just eaten turns it the firefly's colour)
+		if _snack_pal:
+			_snack_pal = false
+			_pal = SNACK_PAL
 		_hold_for = randf_range(HOLD[0], HOLD[1])
 	_set_skin(clampf(_t / T_BODY, 0.0, 1.0))
 	var a: Color = (PALS[_from] as Array)[0]
@@ -572,8 +581,8 @@ func _on_head(p: Vector3) -> Vector3:
 	return _neck + q
 
 func _build_hunt() -> void:
-	# (26.11) the prey: a demoiselle, its wings beating
-	_prey = _build_fly()
+	# (26.11) the prey: a demoiselle, its wings beating; (11.12) in a light snack, a firefly of the swarm
+	_prey = _build_firefly() if snack else _build_fly()
 	_prey.scale = Vector3.ONE * _mk
 	_prey.visible = false
 	_hold.add_child(_prey)
@@ -584,7 +593,7 @@ func _build_hunt() -> void:
 	tm.set_shader_parameter("ghost", 1.0 if skel else 0.0)
 	var cm := tm.duplicate() as ShaderMaterial
 	cm.set_shader_parameter("tip", 1.0)
-	if skel:
+	if skel and _prey_mat:
 		_prey_mat.set_shader_parameter("glow", 2.8)
 		_prey_mat.set_shader_parameter("cap_from", -10.0)
 		_prey_mat.set_shader_parameter("gain", 0.35)
@@ -655,6 +664,14 @@ func _build_fly() -> Node3D:
 
 ## its wings beat: quick, but seen (a demoiselle's flutter), the hind pair leading
 func _beat(dt: float) -> void:
+	if snack:
+		# its lantern blinks as the swarm's do; brighter, held fast on the tongue
+		_bug_blink += dt
+		var bl := 0.25 + 0.75 * pow(maxf(sin(_bug_blink * 2.4), 0.0), 3.0)
+		if _prey.get_meta("stuck", false): bl = 1.0
+		_lamp_mat.emission_energy_multiplier = 1.0 + 5.0 * bl
+		_bug_light.light_energy = 0.25 * bl * _mk
+		return
 	_flap_ph += dt * TAU * 11.0
 	_prey_mat.set_shader_parameter("flap", _flap_k)
 	_prey_mat.set_shader_parameter("flap_ph", fmod(_flap_ph, TAU * 100.0))
@@ -892,6 +909,11 @@ func _hunting(dt: float) -> void:
 				_flap_k = 0.85
 				_jerk = 0.08
 				_hunt = 5
+				# a light snack: the firefly glows on inside it, going down; its colour turns the firefly's
+				if snack:
+					_gulp_t = 0.0
+					_snack_pal = true
+					_t = _hold_for - 0.8
 				_ht = 0.0
 		5:
 			# it chews, its head still turned; then back
@@ -901,6 +923,8 @@ func _hunting(dt: float) -> void:
 				_hwait = randf_range(10.0, 18.0)
 				_head_next = 0.0
 	if _prey.visible: _beat(dt)
+	if snack: _gulped(dt)
+	if snack: _snack_lights()
 	# its wings' whirr: up as it darts, down as it hangs, gone once caught
 	if _wing_snd and _wing_snd.stream:
 		var mute: bool = Save.d.get("mute", false)
@@ -935,3 +959,74 @@ func _hunting(dt: float) -> void:
 		xv = xv.normalized()
 		var zv := xv.cross(up).normalized()
 		_prey.basis = Basis(xv, up, zv).rotated(zv, 0.12).orthonormalized()
+
+
+# ------------------------------------------------------------------ a light snack (11.12)
+## A pair of legends (SpecLegend.PAIRS "snack": the chameleon and the swarm of fireflies): it hunts the swarm's
+## fireflies, not a demoiselle; one swallowed glows on inside it — a blinking light in its throat going down to its
+## belly, fading — and it turns the firefly's colour (PALS[SNACK_PAL])
+var snack := false
+var _snack_pal := false
+var _gulp_t := 99.0
+var _bug_blink := 0.0
+var _lamp_mat: StandardMaterial3D
+var _bug_light: OmniLight3D
+var _tail: MeshInstance3D
+const FIREFLY := "res://assets/specimen/firefly/firefly.glb"
+
+## its own axes as the demoiselle's: +x its nose, +y its back
+func _build_firefly() -> Node3D:
+	var f := Node3D.new()
+	var model := (load(FIREFLY) as PackedScene).instantiate() as Node3D
+	var turn := Node3D.new()
+	turn.rotation = Vector3(0, PI / 2, 0)
+	turn.scale = Vector3.ONE * PREY_LEN * 0.8 / 2.2
+	turn.add_child(model)
+	f.add_child(turn)
+	var ap := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap and ap.has_animation("Take 01"):
+		ap.get_animation("Take 01").loop_mode = Animation.LOOP_LINEAR
+		ap.play("Take 01")
+	_lamp_mat = StandardMaterial3D.new()
+	_lamp_mat.albedo_color = Color(0.5, 0.6, 0.2)
+	_lamp_mat.emission_enabled = true
+	_lamp_mat.emission = Color(0.72, 1.0, 0.3)
+	var tail := model.find_child("firefly-fly_1", true, false) as MeshInstance3D
+	if tail: tail.set_surface_override_material(0, _lamp_mat)
+	_tail = tail
+	_bug_light = OmniLight3D.new()
+	_bug_light.light_color = Color(0.72, 1.0, 0.3)
+	_bug_light.omni_range = 0.35
+	_bug_light.light_energy = 0.0
+	f.add_child(_bug_light)
+	return f
+
+func _gulped(dt: float) -> void:
+	_gulp_t += dt
+	var g := 0.0
+	if _gulp_t < 9.0:
+		# a firefly's flash, slower and slower, dimmer and dimmer
+		var bl := 0.3 + 0.7 * pow(maxf(sin(_gulp_t * 2.6 - _gulp_t * _gulp_t * 0.06), 0.0), 3.0)
+		g = bl * (1.0 - smoothstep(4.0, 9.0, _gulp_t)) * smoothstep(0.0, 0.15, _gulp_t)
+	_skin.set_shader_parameter("gulp", g)
+	_skin.set_shader_parameter("gulp_s", lerpf(0.1, 0.42, smoothstep(0.0, 4.5, _gulp_t)))
+
+## its lights on the card's night (CardFlies reads them: card meta "ff_extra"): the firefly it hunts, the one inside it,
+## and a faint light on the chameleon itself
+func _on_card(w: Vector3) -> Vector2:
+	var studio: SpecStudio = view.studio
+	var k := view.size / Vector2(maxi(1, studio.vp.size.x), maxi(1, studio.vp.size.y))
+	return card.get_global_transform().affine_inverse() * (view.get_global_transform() * (studio.cam.unproject_position(w) * k))
+
+func _snack_lights() -> void:
+	var ls: Array[Vector4] = []
+	var body := _on_card(_hold.global_transform * _neck)
+	ls.append(Vector4(body.x - 6.0, body.y + 10.0, -60.0, 0.22))
+	if _prey.visible:
+		var bp := _on_card(_tail.global_transform * _tail.get_aabb().get_center() if is_instance_valid(_tail) else _prey.global_position)
+		var on := 1.0 if _prey.get_meta("stuck", false) else 0.3 + 0.7 * pow(maxf(sin(_bug_blink * 2.4), 0.0), 3.0)
+		ls.append(Vector4(bp.x, bp.y, 40.0, 0.2 + on * 0.6))
+	var g := float(_skin.get_shader_parameter("gulp"))
+	if g > 0.01:
+		ls.append(Vector4(body.x + 4.0, body.y + 14.0, -45.0, g * 0.35))
+	card.set_meta("ff_extra", ls)

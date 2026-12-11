@@ -891,6 +891,11 @@ func _drive_fire() -> void:
 		(o.halo as ShaderMaterial).set_shader_parameter("power", 0.05 + b * 2.2)
 		if fb.visible and not bool(o.get("behind", false)) and int(o.stage) >= 1 and int(o.stage) <= 3:
 			lights.append(Vector4(cp.x, cp.y, FF_REACH, 0.35 + b * 1.2))
+	# (11.12) lights of another legend on the same card (a light snack: the chameleon's firefly on its tongue, the one
+	# glowing inside it; a little light on the chameleon itself, so the night does not swallow it): card meta
+	# "ff_extra" — x, y, reach (below 0: no lantern drawn), strength
+	for l: Vector4 in card.get_meta("ff_extra", []):
+		if lights.size() < 16: lights.append(l)
 	# (the skull's own: the brightest few, their light on the card round the stone)
 	var own := []
 	for e: Dictionary in swarm.flies:
