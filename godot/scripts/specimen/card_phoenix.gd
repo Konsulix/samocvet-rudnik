@@ -12,7 +12,7 @@ extends Control
 const SPEED := 260.0            # the fire's pace (pt/s)
 const CATCH := 34.0             # (as the shader)
 const EVERY := [30.0, 40.0]
-const HOLD := 2.0               # burnt through, nothing: this long
+const HOLD := 3.6               # burnt through, nothing: this long
 const BACK := 1.7               # the rewind runs this much faster than the fire
 
 var card: Control
@@ -34,6 +34,7 @@ var _hold_t := 0.0
 var _rim: Control
 var _gone := 0.0               # all burnt: the dark itself fades, the screen behind the card shows through
 var _halo: Array = []
+var _touch: Array = []          # where a finger went over the feathers: x, y (card), when
 
 static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -> void:
 	var found := p.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecBeastFx.Flare)
@@ -173,7 +174,13 @@ func _process(dt: float) -> void:
 	# the skull flares as the fire leaves it, and as it comes home
 	var fl := 0.0
 	if burning: fl = clampf(1.0 - _clock / 0.8, 0.0, 1.0)
-	if flare.mat: flare.mat.set_shader_parameter("ember_flare", fl * 0.8)
+	# (11.12, the user: the skull's own feathers never burnt) they burn on the card's clock — from its beak back over
+	# its head as the fire leaves it, its bone charred and glowing while the card is gone (bright alone in the air),
+	# and back again as the clock runs home
+	flare.burn_drive = lerpf(1.15, -0.2, smoothstep(0.0, 1.1, _clock)) if burning else 2.0
+	var alone := 0.0
+	if _state == "hold": alone = smoothstep(0.0, 0.5, _hold_t) * (1.0 - smoothstep(HOLD - 0.4, HOLD, _hold_t))
+	if flare.mat: flare.mat.set_shader_parameter("ember_flare", fl * 0.8 + alone * 0.9)
 	var reach := _clock * SPEED - 20.0 if burning else -1.0
 	# the panel's brass ribbon goes as the fire passes over it, and comes back with the rest
 	if is_instance_valid(_rim):
@@ -205,6 +212,13 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("clock", _clock)
 		m.set_shader_parameter("flare", fl)
 		m.set_shader_parameter("live", _gone > 0.5)
+		var tp := PackedVector4Array()
+		tp.resize(8)
+		for i in 8:
+			tp[i] = Vector4(-999, -999, -99, 0)
+			if i < _touch.size(): tp[i] = _touch[i]
+		m.set_shader_parameter("touch", tp)
+		m.set_shader_parameter("now_t", _t)
 
 func _set_gone(g: float) -> void:
 	_gone = g
@@ -263,12 +277,27 @@ func _window_clear(on: bool) -> void:
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or _state != "": return
 	var pos := Vector2(-1, -1)
+	var press := false
 	if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed:
 		pos = (ev as InputEventScreenTouch).position
+		press = true
+	elif ev is InputEventScreenDrag:
+		pos = (ev as InputEventScreenDrag).position
 	elif ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		pos = (ev as InputEventMouseButton).position
+		press = true
+	elif ev is InputEventMouseMotion and ((ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		pos = (ev as InputEventMouseMotion).position
 	if pos.x < 0.0: return
 	var g := get_viewport().get_canvas_transform().affine_inverse() * pos
+	var cp := card.get_global_transform().affine_inverse() * g
+	var win := _to_card(view)
 	# a tap on the skull: it all goes up now
-	if view.get_global_rect().has_point(g) and not info.get_global_rect().has_point(g):
+	if press and win.has_point(cp) and not info.get_global_rect().has_point(g):
 		_next = _t
+		return
+	# (11.12, the user) a finger over the feathers: they flare up under it, smoulder down after
+	if Rect2(Vector2.ZERO, card.size).has_point(cp) and (_touch.is_empty() or Vector2((_touch[_touch.size() - 1] as Vector4).x, (_touch[_touch.size() - 1] as Vector4).y).distance_to(cp) > 8.0 or press):
+		_touch.append(Vector4(cp.x, cp.y, _t, 0))
+		if _touch.size() > 8: _touch.remove_at(0)
+		if press: Sfx.play("candle_take")

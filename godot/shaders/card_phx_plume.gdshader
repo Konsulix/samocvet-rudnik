@@ -23,6 +23,8 @@ uniform float clock = 0.0;              // the burn's own time (s): what is fall
 uniform float flare = 0.0;              // the embers flaring
 uniform float speed = 260.0;            // the fire's pace (pt/s), as CardPhoenix drives it
 uniform int pal = 2;
+uniform vec4 touch[8];                  // where a finger went over the feathers (card): x, y, when
+uniform float now_t = 0.0;
 uniform bool live = false;               // burning: this stands in for the card itself (its frame, slate, window's backdrop hidden)
 uniform vec3 win_col = vec3(0.16, 0.12, 0.06);
 uniform sampler2D win_tex : filter_linear;   // the studio's own backdrop, no find                    // the skull's bird: 0 magpie, 1 starling, 2 pheasant, 3 peacock, 4 owl
@@ -134,7 +136,14 @@ void fragment() {
 		float wave = 0.5 + 0.5 * sin(TIME * 1.4 - length(cp - org) * 0.035 + fid * 4.0);
 		float edge = smoothstep(0.7, 0.98, r) + shaft * 0.6;
 		vec3 hot = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.75, 0.25), wave);
-		fe += hot * (edge * (0.25 + 0.9 * pow(wave, 3.0)) * (1.0 + flare * 2.0) + 0.03);
+		// a finger over them: the feathers under it flare bright, their embers running, and smoulder down
+		float tk = 0.0;
+		for (int i = 0; i < 8; i++) {
+			float ta = now_t - touch[i].z;
+			if (ta < 0.0 || ta > 2.5) continue;
+			tk = max(tk, (1.0 - smoothstep(10.0, 34.0, length(cp - touch[i].xy))) * (1.0 - smoothstep(0.2, 2.5, ta)));
+		}
+		fe += hot * (edge * (0.25 + 0.9 * pow(wave, 3.0)) * (1.0 + flare * 2.0 + tk * 5.0) + 0.03 + tk * 0.35);
 		// catching fire: the whole feather blazes, white-hot at its edge, and shrivels
 		// (blazing from its edge in: a white-hot rim, red-orange flame flickering over it, its heart charring dark)
 		float fl_n = vn(vec2(ang * 6.0 + TIME * 3.0, fid * 30.0 + TIME * 4.0));
