@@ -1,6 +1,6 @@
 #!/bin/sh
 # Pieces of the achievements screen for the game, drawn by GPT on magenta (cut by cut_parts.py):
-#   sh gen_parts.sh <out png> icons1|icons2|icons3|icons4|icons5|icons6|icons7|icons8|icons9|icons10|icons11|icons12|icons13|icons14|icons15|icons16|parts
+#   sh gen_parts.sh <out png> icons1|icons2|icons3|icons4|icons5|icons6|icons7|icons8|icons9|icons10|icons11|icons12|icons13|icons14|icons15|icons16|icons17|parts
 D="$(cd "$(dirname "$0")" && pwd -W)"
 C=$(ls -t "$LOCALAPPDATA"/OpenAI/Codex/bin/*/codex.exe | head -1)
 ICON="Each icon is an INK DRAWING like the emblems on the left of the strips in the attached mock-ups: dark brown ink
@@ -70,6 +70,7 @@ billowing cloud of dust, short motion arcs on both sides as if it were being sha
 icons14) L="(left) a single pointed crystal broken in two, the two pieces put back together and joined along the break by one bright seam of GOLD (kintsugi), a drop of gold on it; (right) a round stone shattered into many pieces and mended whole again with a web of bright GOLD seams (kintsugi)";;
 icons15) L="(left) a human skull with a melted candle standing on its crown, its flame lit, and from the flame a few small MUSICAL NOTES rising and curling away with a thin wisp of smoke; (right) a row of four or five melted candles of different heights on a ledge of dripping wax, each with its flame lit, and a few small musical notes floating above them";;
 icons16) L="(left) TWO crystals growing out of one small rock, leaning into each other and crossed near their tips like a pair, each with its own small wonder inside it - in the left one a jagged LIGHTNING bolt, in the right one a few tiny STARS - and one soft shared glow drawn round both tips; (right) a single crystal standing on a small rock, a little HEART of light shining inside it, the crystal cracked and mended with bright GOLD seams (kintsugi) running out from the heart";;
+icons17) L="(left) ONE great eye, wide open, almond shaped, its iris drawn with fine radiating lines and a narrow cat-like slit pupil, looking straight out; round it a crack running across like a torn seam, its torn edges curling back like lids; three or four tiny eyes peeping from the edges of the tear; (right) the same great eye CLOSED in a blink, its lids shut along the crack, a single drop (a tear) running down from its corner, a few tiny eyes round it still open";;
 icons13) L="(left) a plesiosaur's long neck rising out of rippling water in an S, its head turned back, jaws wide, a
 round faceted gem flying out of the open jaws with a few drops of water; (right) a round faceted gem held up in a
 miner's gloved hand, behind it a plesiosaur's long neck and head sinking back under the water, rings of ripples";;
@@ -84,7 +85,7 @@ strip, wide (about 4:1), EMPTY; [g] a book icon; [h] a butterfly icon;
 (row 3) [i] a pickaxe icon; [j] a horned mask icon; [k] an hourglass icon; [l] a keyhole icon.
 The icons g-l are for the leather tabs: drawn in LIGHT warm brass/cream lines (not dark ink), NO frame around them.";;
 esac
-case "$2" in parts) G="a 4 columns x 3 rows grid";; icons4|icons9) G="a 3 columns x 2 rows grid of 6 icons, in this order";; icons5) G="a 4 columns x 2 rows grid of 8 icons, in this order";; icons6|icons7|icons8|icons10|icons11|icons12|icons13|icons14|icons15|icons16) G="a 2 columns x 1 row grid of 2 icons, in this order";; *) G="a 6 columns x 4 rows grid of 24 icons, in this order";; esac
+case "$2" in parts) G="a 4 columns x 3 rows grid";; icons4|icons9) G="a 3 columns x 2 rows grid of 6 icons, in this order";; icons5) G="a 4 columns x 2 rows grid of 8 icons, in this order";; icons6|icons7|icons8|icons10|icons11|icons12|icons13|icons14|icons15|icons16|icons17) G="a 2 columns x 1 row grid of 2 icons, in this order";; *) G="a 6 columns x 4 rows grid of 24 icons, in this order";; esac
 case "$2" in parts) S="";; *) S="$ICON";; esac
 P="\$imagegen Create ONE new image and save it as ONE PNG file, 1536x1024. Do not edit any other files, do not run anything else.
 It is a SPRITE SHEET for the achievements screen of a mobile game about mines and minerals (the attached images are

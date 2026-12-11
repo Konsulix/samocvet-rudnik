@@ -126,8 +126,10 @@ vec4 eye(vec2 q, float px, vec4 s, vec4 x) {
 	// the pupil
 	float dil = s.w;
 	float pd;
-	if (pupil == 0) pd = max(abs(e.x) / (0.085 * dil), abs(e.y) / (ir * 0.95)) - 1.0;
-	else if (pupil == 2) pd = max(abs(e.x) / (ir * 0.78), abs(e.y) / (0.08 * dil)) - 1.0;
+	// (tapering to points at its ends, as a cat's: a straight-sided slit read as a stripe)
+	float dl = min(dil, 1.35);
+	if (pupil == 0) pd = abs(e.x) / (0.09 * dl * pow(max(1.0 - pow(e.y / (ir * 0.95), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
+	else if (pupil == 2) pd = abs(e.y) / (0.085 * dl * pow(max(1.0 - pow(e.x / (ir * 0.78), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
 	else pd = r / (0.2 * dil * (bird == 1 ? 1.6 : 1.0)) - 1.0;
 	float in_pupil = 1.0 - smoothstep(-px * 3.0, px * 3.0, pd);
 	col = mix(col, vec3(0.0), in_pupil * in_iris);

@@ -107,8 +107,11 @@ void fragment() {
 		float in_iris = 1.0 - smoothstep(ir - px, ir + px, r);
 		col = mix(col, ic * (0.55 + glow * 0.45), in_iris);
 		float pd;
-		if (pupil == 0) pd = max(abs(e.x) / (0.07 * dil), abs(e.y) / (ir * 0.95)) - 1.0;
-		else if (pupil == 2) pd = max(abs(e.x) / (ir * 0.8), abs(e.y) / (0.07 * dil)) - 1.0;
+		// (a slit that tapers to points at its ends, as a cat's — a straight-sided slit read as a black stripe — the user;
+		// and it widens less than it would: a wide one read as a bar)
+		float dl = min(dil, 1.35);
+		if (pupil == 0) pd = abs(e.x) / (0.075 * dl * pow(max(1.0 - pow(e.y / (ir * 0.95), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
+		else if (pupil == 2) pd = abs(e.y) / (0.075 * dl * pow(max(1.0 - pow(e.x / (ir * 0.8), 2.0), 0.0), 0.75) + 0.0001) - 1.0;
 		else pd = r / (0.17 * dil * (bird == 1 ? 1.6 : 1.0)) - 1.0;
 		col = mix(col, vec3(0.0), (1.0 - smoothstep(-px * 4.0, px * 4.0, pd)) * in_iris);
 		// unseeing at first: a milky film over it
