@@ -36,6 +36,8 @@ var _vf: SubViewport
 var _world: Node3D
 var _shards := []             # {node, a, speed, spin, s}
 var _arc: ShardArc            # (11.12) a magnetic storm: the arcs between the shards
+var _flat: Array[FlatArcs] = []   # their channels, drawn flat: behind the card, in front of it
+var _seen_strikes := 0
 var _t := 0.0
 var _pulse := 99.0            # seconds since the last tap
 var _tap_at := 0.0
@@ -179,6 +181,16 @@ func _ready() -> void:
 		var span := card.size.x + 200.0
 		_arc.setup(AABB(Vector3(-span * 0.5, -card.size.y * 0.6, -220.0), Vector3(span, card.size.y * 1.2, 440.0)), rng.randi(), glow)
 		_arc.tune()
+		# (11.12, "a pale rope": the 3D bolt read as a thick cord beside the card's flat one) the arcs themselves are drawn
+		# flat, as the card's lightning is (CardBolt's channels: shaders/card_bolt.gdshader), in front of the card or
+		# behind it; the 3D one keeps only its light and sparks on the shards
+		for front: bool in [false, true]:
+			var fa := FlatArcs.new()
+			fa.glow = glow
+			fa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_holder.add_child(fa)
+			_holder.move_child(fa, (_front if front else _back).get_index() + 1)
+			_flat.append(fa)
 	# the ring of force on a tap, over everything
 	_ring = Control.new()
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -387,6 +399,7 @@ func _proc(dt: float) -> void:
 		c.pivot_offset = c.size / 2.0
 		c.rotation = (0.012 * sin(_t * 0.7 + ph)) if settled else 0.0
 	_ring.queue_redraw()
+	if _arc: _drive_arcs(dt)
 
 
 ## a test key (-- lev_bench): from 3 s to 8 s, the mean GPU ms of each layer and of the whole frame, printed
@@ -418,6 +431,8 @@ func _bench(dt: float) -> void:
 ## one to its nearest, in front of the card or behind it as the arc's middle is, the shards lit with each strike
 class ShardArc extends SpecBolt:
 	var shards := []
+	var strikes := 0
+	var last := []
 	func tune() -> void:
 		if sparks:
 			sparks.emission_box_extents = Vector3.ONE * 5.0
@@ -465,7 +480,9 @@ class ShardArc extends SpecBolt:
 		var big := AABB(bounds.position - bounds.size, bounds.size * 3.0)
 		_bolt(a, mid, d * 0.14, 5, segs, halo, 1.0, 5.0 + d * 0.028, big.position, big.end, rng.randf())
 		_bolt(mid, z, d * 0.14, 5, segs, halo, 1.0, 5.0 + d * 0.028, big.position, big.end, rng.randf())
-		mesh = _build(segs, halo)
+		mesh = null   # (drawn flat by the card: FlatArcs)
+		strikes += 1
+		last = [i, j, mid.z > 0.0]
 		# (in front of the card or behind it, as the shards are: CardLevitate's two cameras, FRONT 1, BACK 2)
 		layers = 1 if mid.z > 0.0 else 2
 		light.layers = 3
@@ -477,3 +494,102 @@ class ShardArc extends SpecBolt:
 	func _crackle() -> void:
 		_arc_t = 0.0
 		if arcs: arcs.mesh = null
+
+
+## a shard's place on the layer the shards are drawn into (both cameras alike)
+func _shard_pt(i: int) -> Vector2:
+	var p: Vector3 = (_shards[i].node as Node3D).global_position
+	var cam := _vb.get_camera_3d()
+	return _back.position + cam.unproject_position(p) * (_back.size / Vector2(maxi(1, _vb.size.x), maxi(1, _vb.size.y)))
+
+func _drive_arcs(dt: float) -> void:
+	if _arc.strikes != _seen_strikes and _arc.last.size() == 3:
+		_seen_strikes = _arc.strikes
+		var fa: FlatArcs = _flat[1 if bool(_arc.last[2]) else 0]
+		fa.arcs.append({i = int(_arc.last[0]), j = int(_arc.last[1]), age = 0.0, dur = 0.42, salt = rng.randi() % 900})
+	for fa in _flat:
+		fa.position = _back.position
+		fa.size = _back.size
+		fa.offset = -_back.position
+		fa.tick(dt, self)
+
+## the arcs between shards, flat: the card's own lightning (CardBolt's channels, grown the same way, drawn by its shader)
+class FlatArcs extends Control:
+	var glow := Color(0.6, 0.8, 1.0)
+	var arcs := []
+	var offset := Vector2.ZERO
+	var _jag := 0.0
+	var _seed := 1
+	var _ends := {}
+	func _ready() -> void:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/card_bolt.gdshader")
+		m.set_shader_parameter("strands", SpecBolt.STRANDS)
+		m.set_shader_parameter("glow_col", Vector3(glow.r, glow.g, glow.b))
+		material = m
+	func tick(dt: float, owner_: CardLevitate) -> void:
+		_jag += dt
+		if _jag > 0.045:
+			_jag = 0.0
+			_seed = randi()
+		for a: Dictionary in arcs: a.age = float(a.age) + dt
+		arcs = arcs.filter(func(a: Dictionary) -> bool: return float(a.age) < float(a.dur))
+		_ends.clear()
+		for a: Dictionary in arcs:
+			_ends[a] = [owner_._shard_pt(int(a.i)) + offset, owner_._shard_pt(int(a.j)) + offset]
+		queue_redraw()
+	func _draw() -> void:
+		for a: Dictionary in arcs:
+			if not _ends.has(a): continue
+			var au := float(a.age) / float(a.dur)
+			var aa := 1.0 if au < 0.3 else 0.3 if au < 0.45 else 0.95 * (1.0 - smoothstep(0.55, 1.0, au))
+			var pa: Vector2 = _ends[a][0]
+			var pb: Vector2 = _ends[a][1]
+			var dist := pa.distance_to(pb)
+			var r := RandomNumberGenerator.new()
+			r.seed = _seed + int(a.salt) * 7919
+			var segs := []
+			_grow(r, pa, pb, dist * 0.2, 5 if dist > 120.0 else 4, segs, 1.0, 5.0, r.randf(), 0.35)
+			_ribbons(segs, aa)
+	func _grow(r: RandomNumberGenerator, p0: Vector2, p1: Vector2, disp: float, depth: int, segs: Array, bright: float, w: float, br: float, forks := 0.35) -> void:
+		if depth == 2:
+			segs.append([p0, p1, w * 2.6, bright * 0.7, br, 0.0])
+		if depth == 0:
+			segs.append([p0, p1, w, bright, br, 1.0])
+			return
+		var d := p1 - p0
+		var perp := d.orthogonal().normalized()
+		var m := (p0 + p1) * 0.5 + perp * r.randf_range(-disp, disp)
+		_grow(r, p0, m, disp * 0.5, depth - 1, segs, bright, w, br, forks)
+		_grow(r, m, p1, disp * 0.5, depth - 1, segs, bright, w, br, forks)
+		if depth >= 2 and r.randf() < forks and bright > 0.2:
+			var bd := (d.normalized() + perp * r.randf_range(0.6, 1.4) * (1.0 if r.randf() < 0.5 else -1.0)).normalized()
+			_grow(r, m, m + bd * d.length() * r.randf_range(0.35, 0.7), disp * 0.5, depth - 1, segs, bright * 0.55, w * 0.6, r.randf(), forks)
+	## (as CardBolt._ribbons: a quad to a segment, its UV across and along, as the shader reads them)
+	func _ribbons(segs: Array, a: float) -> void:
+		if segs.is_empty() or a <= 0.01: return
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
+		for pass_core: float in [0.0, 1.0]:
+			var along := 0.0
+			for sg: Array in segs:
+				if float(sg[5]) != pass_core: continue
+				var p0: Vector2 = sg[0]
+				var p1: Vector2 = sg[1]
+				var w: float = sg[2]
+				var d := p1 - p0
+				var l := d.length()
+				if l < 0.01: continue
+				var side := d.orthogonal() / l * w
+				var e := d / l * w * 0.25
+				var c := Color(float(sg[5]), float(sg[4]), 0.0, float(sg[3]) * a)
+				var i0 := pts.size()
+				pts.append_array(PackedVector2Array([p0 - e - side, p0 - e + side, p1 + e + side, p1 + e - side]))
+				uvs.append_array(PackedVector2Array([Vector2(-1, along), Vector2(1, along), Vector2(1, along + l / 46.0), Vector2(-1, along + l / 46.0)]))
+				cols.append_array(PackedColorArray([c, c, c, c]))
+				idx.append_array(PackedInt32Array([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3]))
+				along += l / 46.0
+		if idx.size():
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols, uvs)
