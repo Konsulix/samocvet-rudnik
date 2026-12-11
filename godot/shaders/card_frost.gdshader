@@ -21,6 +21,9 @@ uniform float aurora = 0.0;
 // (11.12) frost bloom on its own: the frost lights itself — whiter, a soft cold halo round the fronds, breathing, a pale
 // light slowly running along it (beside the polar night the plain frost looked weak)
 uniform float cold = 0.0;
+// (11.12) fire and ice (a pair of legends): where a lava drop landed — x, y (the card's), seconds since, its size: the
+// frost thaws back in a ring round it, its edge wet, and grows over it again
+uniform vec4 holes[8];
 // not alike, side to side (22.11: "grow it asymmetrically"): each side (bottom, top, left, right) starts at its own
 // moment of the growth (sd), grows at its own pace (ss), and spreads along the rim from its own point (sa, 0..1 along)
 uniform vec4 sd = vec4(0.0);
@@ -80,6 +83,18 @@ void fragment() {
 		max(side(zp.y, zp.x, zs.y, 2.0, 0.0, 0.0, 1.0, 0.0), side(zs.y - zp.y, zs.x - zp.x, zs.y, 3.0, 0.0, 0.0, 0.0, 1.0)));
 	float fr = fr2.x;
 	float halo = fr2.y;
+	vec2 pc = origin + lp;
+	float wet = 0.0;
+	for (int i = 0; i < 8; i++) {
+		vec4 hh = holes[i];
+		if (hh.z > 30.0) continue;
+		float R = (26.0 + hh.w * 5.0) * smoothstep(0.0, 0.7, hh.z) * (1.0 - smoothstep(8.0, 20.0, hh.z));
+		float dd = length((pc - hh.xy) * vec2(1.0, 1.25)) + (n2(pc * 0.07 + hh.w) - 0.5) * 26.0 + (n2(pc * 0.25 + hh.w * 3.0) - 0.5) * 9.0;
+		float keep = smoothstep(R * 0.75, R, dd);
+		wet = max(wet, (1.0 - smoothstep(0.0, 9.0, abs(dd - R * 0.8))) * step(0.5, R) * n2(pc * 0.2 + 7.0));
+		fr *= keep;
+		halo *= keep;
+	}
 	// the stone's oval stays clear
 	if (zone < 0.5) {
 		vec2 so = (origin + lp - card * vec2(0.5, 0.34)) / (card * vec2(0.36, 0.22));
@@ -115,7 +130,8 @@ void fragment() {
 		col = mix(col, tint * lum * 1.25, clamp(fr * 1.6, 0.0, 1.0) * 0.85 * breath * aurora);
 		gcol *= mix(vec3(1.0), tint * 1.3, 0.6 * aurora);
 	}
-	float a_f = clamp(fr * opacity * (1.0 + 0.45 * cold) + gl * 0.9, 0.0, 1.0);
+	gl *= step(0.02, fr);
+	float a_f = clamp(fr * opacity * (1.0 + 0.45 * cold) + gl * 0.9 + wet * 0.12, 0.0, 1.0);
 	vec3 c_f = min(col + gcol, vec3(1.4));
 	if (cold > 0.0) {
 		float breath = 0.75 + 0.25 * sin(TIME * 0.8 + zp.x / 140.0);

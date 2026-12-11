@@ -58,6 +58,7 @@ const SAMPLES := {
 	# (11.12) the frost bloom's card (CardFrost): the freeze crackling out over it, its thaw dripping
 	frost_snap = {f = ["amb/ice/crack_0", "amb/ice/crack_1", "amb/ice/crack_2"], db = -9.0, pitch = 1.25},
 	frost_tick = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -20.0, pitch = 1.9},
+	steam_hiss = {f = ["amb/fire/steam"], db = -9.0, pitch = 1.2},
 	frost_drip = {f = ["amb/fire/drip"], db = -17.0, pitch = 1.15},
 	nodule = {f = ["bfh1_rock_breaking_03", "bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -5.0, step = 0.08},
 	rockfall = {f = ["bfh1_rock_falling_04", "bfh1_rock_falling_06", "bfh1_rock_falling_07", "bfh1_rock_falling_08"], db = -4.0},
@@ -100,6 +101,14 @@ const SAMPLES := {
 	# (a chameleon's is silent — the chime read as a game's, not the animal's)
 	cham_tongue = {f = ["cham_tongue"], db = -8.0},
 	cham_catch = {f = ["cham_catch"], db = -12.0},
+	# (11.12) the watching eyes' card (CardEyes): a lid parting wet, a blink, an eye flinching shut, all of them turning
+	# at once, a whisper, the great eye opening — from what the game has (not listened to)
+	eye_open = {f = ["amb/sea/squelch"], db = -22.0, pitch = 1.6},
+	eye_blink = {f = ["cham_tongue"], db = -28.0, pitch = 1.8},
+	eye_shut = {f = ["cham_catch"], db = -18.0, pitch = 1.4},
+	eye_stare = {f = ["amb/barrow/heart"], db = -10.0, pitch = 0.7},
+	eye_whisper = {f = ["breath_02", "weird_09"], all = true, db = -14.0, pitch = 0.62},
+	eye_great = {f = ["amb/sea/squelch", "amb/barrow/heart"], all = true, db = -8.0, pitch = 0.4},
 	# the wolf's moon (CardMoon): a real wolf's howl (27.11, «the sounds came out very bad» — they were a dog's, lowered):
 	# US Fish and Wildlife Service, public domain (amb/wolf, CREDITS); the pack far off — where several howl together,
 	# dulled and echoing

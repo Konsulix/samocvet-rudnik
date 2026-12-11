@@ -30,7 +30,9 @@ uniform vec4 dc[8];
 
 const float FORM = 0.45;     // swelling under the stone
 const float G = 1100.0;      // its fall, points/s²
-const float COOL = 2.4;      // how fast it cools on the brass
+// (11.12) fire and ice (a pair of legends): on a frosted card the lava cools fast, into black glass
+uniform float chill = 0.0;
+#define COOL (2.4 / (1.0 + 1.6 * chill))      // how fast it cools on the brass
 const float KEEP = 15.0;     // the crust stays this long
 const float GONE = 3.0;      // and crumbles away over this
 
@@ -220,11 +222,17 @@ void fragment() {
 		vec2 pl = plates(q * 0.62);
 		float set_k = smoothstep(0.0, 0.3, cool * 1.75 - pl.y * 0.55 + (1.0 - thick) * 0.3 - 0.12);
 		float sw = mix(0.32, 0.04, smoothstep(0.1, 0.8, cool));
-		float cr = (1.0 - smoothstep(0.0, sw, pl.x)) * (1.0 - smoothstep(0.6, 1.0, cool));
+		float cr = (1.0 - smoothstep(0.0, sw, pl.x)) * (1.0 - smoothstep(0.6, 1.0, cool)) * (1.0 - 0.7 * chill);
 		vec3 crust = mix(vec3(0.04, 0.03, 0.028), vec3(0.1, 0.08, 0.07), noise(p * 0.6));
 		// (a plate stands a little proud of its seams; a lit top edge on the crust — the light from the top left)
 		crust *= 0.75 + 0.4 * smoothstep(0.0, 0.25, pl.x);
 		crust += vec3(0.12, 0.1, 0.08) * smoothstep(-1.5, 0.0, d) * smoothstep(0.6, 0.0, -d);
+		if (chill > 0.0) {
+			// obsidian: near black, glassy — a cold glint on its thick top, a thin lit rim
+			vec3 glass = vec3(0.012, 0.013, 0.02) + vec3(0.5, 0.62, 0.8) * smoothstep(0.5, 0.95, thick) * smoothstep(0.45, 0.85, noise(p * 0.22 + B.x * 5.0)) * 0.55;
+			glass += vec3(0.35, 0.45, 0.6) * smoothstep(-1.2, 0.0, d) * smoothstep(0.8, 0.0, -d) * 0.6;
+			crust = mix(crust, glass, chill);
+		}
 		vec3 crack_col = lava_col(clamp(mix(0.9, 0.3, smoothstep(0.2, 0.9, cool)), 0.0, 1.0));
 		float crust_k = set_k;
 		vec3 col = mix(hot, mix(crust, crack_col, cr), crust_k);

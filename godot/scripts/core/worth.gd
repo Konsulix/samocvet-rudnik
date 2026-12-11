@@ -53,7 +53,7 @@ const FX_TIER := {fluor = 1, levitate = 1, glow = 1, frost = 1, kintsugi = 1, ch
 	lavaborn = 2, amberdrop = 2,
 	jellyfish = 3, dragonfire = 3, hunter = 3, deathless = 3, flutter = 3, phoenix = 3, ghost = 3, bloom = 3,
 	# (10.12) a pair of legends (SpecLegend.PAIRS): above any one
-	storm = 4, kinheart = 4, kinlava = 4, polar = 4, springtide = 4}
+	storm = 4, kinheart = 4, kinlava = 4, polar = 4, springtide = 4, fireice = 4}
 const FX_V := [0.0, 1100.0, 1700.0, 2600.0, 3800.0]
 
 static func fx_value(fx: String) -> float:

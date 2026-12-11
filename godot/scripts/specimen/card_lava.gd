@@ -129,7 +129,16 @@ func _process(dt: float) -> void:
 		if _land[i] > 0.0 and _now >= _land[i]:
 			_land[i] = -1.0
 			Sfx.play("sh_flame")
-			_steam(Vector2(_a[i].x, float(rim[0])), _a[i].w)
+			# (11.12) fire and ice: onto frost — a cloud of steam, a louder hiss, and the frost thaws round it (CardFrost
+			# reads where: the card's meta "lava_hits" — x, y, when, size)
+			var iced := bool(card.get_meta("frost_card", false))
+			_steam(Vector2(_a[i].x, float(rim[0])), _a[i].w * (2.0 if iced else 1.0))
+			if iced:
+				Sfx.play("steam_hiss")
+				var hits: Array = card.get_meta("lava_hits", [])
+				hits.append(Vector4(_a[i].x, float(rim[0]), Time.get_ticks_msec() / 1000.0, _a[i].w))
+				if hits.size() > 8: hits = hits.slice(hits.size() - 8)
+				card.set_meta("lava_hits", hits)
 	# (a kintsugi's block broken off — seams of fire: no lava over the hole, gone at once, back as the seams fill)
 	_hole_k = 1.0 if card.get_meta("kin_hole", false) else move_toward(_hole_k, 0.0, dt / 0.6)
 	var hole_y := info.global_position.y - card.global_position.y
@@ -149,6 +158,7 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("rim_l", float(rim[2]))
 		m.set_shader_parameter("rim_r", float(rim[3]))
 		m.set_shader_parameter("heat", 0.22)
+		m.set_shader_parameter("chill", 1.0 if card.get_meta("frost_card", false) else 0.0)
 		m.set_shader_parameter("da", _a)
 		m.set_shader_parameter("db", _b)
 		m.set_shader_parameter("dc", _c)

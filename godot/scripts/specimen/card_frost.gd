@@ -75,7 +75,9 @@ static func attach(card_: Control, view: Control, info: Control, p: Node3D) -> v
 	cf.info = info
 	card_.add_child(cf)
 	# (11.12, user: the polar night looks right as it is — the freeze and the drops only for the frost on its own)
-	if cf.aurora < 0.5: cf._make_top()
+	# (and in no pair: beside a second legend it would be too much)
+	if cf.aurora < 0.5 and String(p.get_meta("pair", "")) == "": cf._make_top()
+	card_.set_meta("frost_card", true)
 	var at := (view as SpecView)._img.get_index() + 1 if view is SpecView else 1
 	if not photo:
 		# over the stone's picture, under the name...: from the frame's left, top and right; the stone's oval clear
@@ -361,4 +363,11 @@ func _process(dt: float) -> void:
 		sm.set_shader_parameter("opacity", float(K.opacity))
 		sm.set_shader_parameter("aurora", aurora)
 		sm.set_shader_parameter("cold", 1.0 - aurora)
+		# (11.12) fire and ice: where lava landed the frost thaws in a ring, and creeps back over it after a while
+		var hits: Array = card.get_meta("lava_hits", [])
+		var hv: Array[Vector4] = []
+		var wall := Time.get_ticks_msec() / 1000.0
+		for h: Vector4 in hits: hv.append(Vector4(h.x, h.y, wall - h.z, h.w))
+		while hv.size() < 8: hv.append(Vector4(0, 0, 999.0, 0))
+		sm.set_shader_parameter("holes", hv)
 		sm.set_shader_parameter("depth", DEPTH * (float(K.panel_depth) if z > 0.5 else 1.0))

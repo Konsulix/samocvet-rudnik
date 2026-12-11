@@ -24,9 +24,11 @@ const SAME := {discharge = "lightning", thunder = "lightning", starhorn = "starr
 ## the gold seams, the seams in lava, the frost lit by the aurora, butterflies on the flowers). Living lightning on a
 ## horned skull is its thunder between the horns
 const PAIRS := {storm = ["lightning", "starry"], kinheart = ["kintsugi", "heart"], kinlava = ["kintsugi", "lava"],
-	polar = ["borealis", "frost"], springtide = ["blossom", "flutter"]}
+	polar = ["borealis", "frost"], springtide = ["blossom", "flutter"],
+	# (11.12) fire and ice: lava drops on a frosted card hiss, thaw the frost round them, set into black glass
+	fireice = ["frost", "lava"]}
 const PAIR_N := {storm = "starry storm", kinheart = "mended heart", kinlava = "seams of fire", polar = "polar night",
-	springtide = "springtide"}
+	springtide = "springtide", fireice = "fire and ice"}
 ## how often a legend that could be a pair is one
 const PAIR_P := 0.12
 
