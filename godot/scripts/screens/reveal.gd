@@ -371,7 +371,6 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	var rim := _info_rim(card, info)
 	rim.name = "InfoRim"   # (CardKintsugi hides it while the block it lies on is broken)
 	card.add_child(rim)
-	if rim_new(): card.add_child(_card_bevel(card))
 	# (the plesiosaur swallowed it: the card has only the plesiosaur, and says so)
 	if gulp:
 		gulp_info(v)
@@ -648,76 +647,13 @@ static func draw_on_rim(ci: CanvasItem, cg: Rect2, ig: Rect2, col: Color, wide :
 ## the info panel's rim over the card (stone_card): a ribbon of the frame's own brass (art/ui_kit/rule.png is cut
 ## from its top edge: dark outline, brass band, inner shade) laid on the card's rim on either side — fading in up it,
 ## exactly over it — then round the panel's top corners (outside them: its inner edge is the panel's edge) and across
-const RIM_NEW_WIDE := 3.4
-
-## (11.12) a trial of the card's brass rim, all of it in one switch (the admin's "Card rim", or -- rim=new|old): a
-## bevel on the frame's own brass, a thinner ribbon over the info panel, a darker, narrower glow. Off — as before
-static func rim_new() -> bool:
-	for a in OS.get_cmdline_user_args():
-		if a == "rim=new": return true
-		if a == "rim=old": return false
-	return bool(Save.d.get("rim_new", false))
-
-## the rounded rect `d` in from a rect's edge: points with their outward normals
-static func _round_rect(r: Rect2, d: float, rad: float) -> Array:
-	var pts := PackedVector2Array()
-	var nrm := PackedVector2Array()
-	var rr := maxf(rad - d, 0.5)
-	var a := r.grow(-d)
-	var cs := [Vector2(a.end.x - rr, a.position.y + rr), Vector2(a.end.x - rr, a.end.y - rr),
-		Vector2(a.position.x + rr, a.end.y - rr), Vector2(a.position.x + rr, a.position.y + rr)]
-	for c in 4:
-		for k in 13:
-			var ang := -PI / 2.0 + c * PI / 2.0 + k * (PI / 2.0) / 12.0
-			var n := Vector2(cos(ang), sin(ang))
-			pts.append(cs[c] + n * rr)
-			nrm.append(n)
-	pts.append(pts[0])
-	nrm.append(nrm[0])
-	return [pts, nrm]
-
-## the bevel over the card's own brass rim (window_frame.png: a dark outline, then ~5.6 pt of brass): its outer edge
-## lit on the top and left and shaded on the bottom and right, the inner edge the other way round — a metal profile,
-## not a flat line. Drawn over everything on the card, only on the rim
-static func _card_bevel(card: Control) -> Control:
-	var bv := Control.new()
-	bv.name = "CardBevel"
-	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	const L := Vector2(-0.55, -0.83)
-	bv.draw.connect(func():
-		var to_me := bv.get_global_transform().affine_inverse()
-		var cg: Rect2 = to_me * card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
-		var lines := [  # [inset, width, colour, by light (+1), against it (-1) or both (0)]
-			[0.55, 1.1, Color(0, 0, 0, 0.6), 0],
-			[RIM_OUT + 0.7, 1.0, Color(1.0, 0.93, 0.72, 0.75), 1],
-			[RIM_OUT + 0.7, 1.2, Color(0.12, 0.07, 0.02, 0.5), -1],
-			[RIM_OUT + RIM_WIDE - 0.9, 0.9, Color(1.0, 0.9, 0.66, 0.45), -1],
-			[RIM_OUT + RIM_WIDE - 0.2, 1.0, Color(0, 0, 0, 0.45), 0],
-		]
-		for ln: Array in lines:
-			var rr: Array = _round_rect(cg, float(ln[0]), CARD_R)
-			var pts: PackedVector2Array = rr[0]
-			var ns: PackedVector2Array = rr[1]
-			var col: Color = ln[2]
-			var cols := PackedColorArray()
-			for n in ns:
-				var k := 1.0
-				if int(ln[3]) != 0: k = clampf(n.dot(L) * float(ln[3]) * 1.3, 0.0, 1.0)
-				cols.append(Color(col, col.a * k))
-			bv.draw_polyline_colors(pts, cols, float(ln[1]), true))
-	card.item_rect_changed.connect(func(): bv.queue_redraw())
-	return bv
-
 static func _info_rim(card: Control, info: Control) -> Control:
 	var rim := Control.new()
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var tex := Kit.tex("rule")
-	# (11.12, a trial: rim_new) thinner than the card's own rim, so the two do not read as two equal frames; its legs
-	# fade in quicker, a lit line along its top
-	var neu := rim_new()
-	var WIDE := RIM_NEW_WIDE if neu else RIM_WIDE
-	var UP := 18.0 if neu else RIM_UP
+	const WIDE := RIM_WIDE
+	const UP := RIM_UP
 	rim.draw.connect(func():
 		# all in this layer's own space, through the transforms (the card opens with a scale tween: global rects
 		# taken mid-way would be off once it settles)
@@ -727,14 +663,6 @@ static func _info_rim(card: Control, info: Control) -> Control:
 		var top := ig.position.y
 		var R := INFO_R
 		var path := rim_path(cg, ig)
-		if neu:
-			# its inner edge stays on the panel's edge: the thinner band moves in, towards it
-			var sh := PackedVector2Array()
-			for i in path.size():
-				var a := path[maxi(0, i - 1)]
-				var b := path[mini(path.size() - 1, i + 1)]
-				sh.append(path[i] - (b - a).normalized().orthogonal() * (RIM_WIDE - WIDE) * 0.5)
-			path = sh
 		var lens := [0.0]
 		for i in range(1, path.size()): lens.append(float(lens[i - 1]) + path[i].distance_to(path[i - 1]))
 		var total: float = lens[-1]
@@ -756,16 +684,7 @@ static func _info_rim(card: Control, info: Control) -> Control:
 			var c1 := Color(1, 1, 1, f1 * f1)
 			rim.draw_primitive(PackedVector2Array([p0 - n0 * WIDE / 2.0, p1 - n1 * WIDE / 2.0, p1 + n1 * WIDE / 2.0, p0 + n0 * WIDE / 2.0]),
 				PackedColorArray([c0, c1, c1, c0]),
-				PackedVector2Array([Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 1.0), Vector2(u0, 1.0)]), tex)
-		if neu:
-			# the light catches the ribbon's top edge (lit from the top left, as the kit's brass is)
-			for i in range(path.size() - 1):
-				var n0: Vector2 = nrm.call(i)
-				var n1: Vector2 = nrm.call(i + 1)
-				var f := clampf((top + R + UP - path[i].y) / UP, 0.0, 1.0)
-				var k := clampf(-n0.y * 0.8 - n0.x * 0.3, 0.0, 1.0) * f * f
-				if k <= 0.01: continue
-				rim.draw_line(path[i] - n0 * (WIDE * 0.5 - 0.9), path[i + 1] - n1 * (WIDE * 0.5 - 0.9), Color(1.0, 0.92, 0.7, 0.55 * k), 0.8, true))
+				PackedVector2Array([Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 1.0), Vector2(u0, 1.0)]), tex))
 	info.item_rect_changed.connect(func(): rim.queue_redraw())
 	card.item_rect_changed.connect(func(): rim.queue_redraw())
 	return rim

@@ -123,10 +123,7 @@ func _halo(glow: Color, card: Control) -> Control:
 	var brass := Color("#c9a35a")
 	var layers: Array = []      # [colour, size, radius]
 	match glow_look:
-		"muted":
-			# (11.12, the rim trial) a dark shadow round the card and a thin line of the colour: the brass's edge clear
-			if Reveal.rim_new(): layers = [[Color(0, 0, 0, 0.6), 14, 22], [Color(glow.lerp(brass, 0.5), 0.5), 3, 20]]
-			else: layers = [[Color(glow.lerp(brass, 0.55), 0.45), 7, 20]]
+		"muted": layers = [[Color(glow.lerp(brass, 0.55), 0.45), 7, 20]]
 		"lamp": layers = [[Color(1.0, 0.78, 0.45, 0.3), 18, 22]]
 		"ember": layers = [[Color(glow.darkened(0.35), 0.55), 12, 22], [Color(glow.lerp(brass, 0.3), 0.25), 3, 18]]
 		"rim": layers = [[Color(0, 0, 0, 0.7), 18, 22], [Color(glow.lerp(brass, 0.25), 0.7), 2, 18]]
