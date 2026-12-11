@@ -412,6 +412,8 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		CardEyes.attach(card, view, info, p)
 		# and the awakened trilobite walks out over its card's panel, ploughing the silt (CardTrilobite)
 		CardTrilobite.attach(card, view, info, p)
+		# and the phoenix burns and rises again over its card (CardPhoenix)
+		CardPhoenix.attach(card, view, info, p)
 		# and the fluorescent stone keeps a secret on its card's back (CardFluor)
 		CardFluor.attach(card, view, info, p, s)
 		# and the kitsune pays in fox money: the Value bewitched while the fox is here (CardFox)

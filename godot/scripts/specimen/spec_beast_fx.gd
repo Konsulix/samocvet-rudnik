@@ -914,24 +914,37 @@ static func _phoenix(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bone_m: Ma
 	var fl := Flare.new()
 	fl.light = l
 	fl.mat = bone_m as ShaderMaterial
+	fl.head = bb.get_center()
+	fl.size = s
 	root.add_child(fl)
 	(sk.marks as Array).append(["fx", Vector3(bb.get_center().x, bb.end.y, bb.get_center().z), Vector3.UP])
 
 class Flare extends Node:
 	var light: OmniLight3D
 	var mat: ShaderMaterial
+	var head := Vector3.ZERO       # the skull's middle, in the find's space (its card's wings open from it)
+	var size := 1.0
 	var t := 0.0
+	## (11.12, with its card: stretched from 12 s, the card burning and rising with it) smoulder 0–14 s, the fire
+	## runs from the beak back over the head 14–16.5, charred and glowing 16.5–20, the feathers grow again 20–25,
+	## whole 25–28
+	const PERIOD := 28.0
+	const BLAZE := 14.0
+	func ph() -> float:
+		return fmod(t, PERIOD)
+	## catch fire now (a tap on it, smouldering, from its card)
+	func ignite() -> void:
+		var p := ph()
+		if p < BLAZE - 0.6: t += BLAZE - 0.4 - p
 	func _process(dt: float) -> void:
 		t += dt
-		# smoulder (0–4 s), the fire runs from the nose back over the head (4–6.5), charred and glowing (6.5–8), the
-		# feathers grow again from the back of the head to the nose (8–11), whole (11–12)
-		var ph := fmod(t, 12.0)
+		var p := ph()
 		var burn := 2.0
 		var regrow := -1.0
-		if ph >= 4.0 and ph < 11.0:
-			burn = lerpf(1.15, -0.2, smoothstep(4.0, 6.5, ph))
-			if ph >= 8.0: regrow = lerpf(-0.2, 1.2, smoothstep(8.0, 11.0, ph))
-		var blaze := smoothstep(3.6, 4.4, ph) * (1.0 - smoothstep(6.2, 7.2, ph))
+		if p >= BLAZE and p < 25.0:
+			burn = lerpf(1.15, -0.2, smoothstep(BLAZE, 16.5, p))
+			if p >= 20.0: regrow = lerpf(-0.2, 1.2, smoothstep(20.0, 25.0, p))
+		var blaze := smoothstep(BLAZE - 0.4, BLAZE + 0.4, p) * (1.0 - smoothstep(16.2, 17.2, p))
 		if mat:
 			mat.set_shader_parameter("burn_front", burn)
 			mat.set_shader_parameter("regrow_front", regrow)
