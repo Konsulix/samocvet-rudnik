@@ -72,6 +72,24 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -
 	var found := p.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecSkullFx.Flock)
 	var sw := p.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecSkullFx.Swarm)
 	if found.is_empty() and sw.is_empty(): return
+	# (11.12) a summer night (a pair of legends): the butterflies' and the fireflies' both, taking turns — day, dusk,
+	# night, dawn (night_k); the fireflies' card keeps the clock
+	if not found.is_empty() and not sw.is_empty() and String(p.get_meta("pair", "")) == "summer":
+		for want_fire: bool in [false, true]:
+			var c2 := CardFlies.new()
+			c2.card = card_
+			c2.view = view_
+			c2.info = info_
+			c2.fire = want_fire
+			c2.summer = true
+			c2.flock = sw[0] if want_fire else found[0]
+			if want_fire:
+				c2.swarm = sw[0]
+				c2.stone_flock = found[0]
+				p.set_meta("ff_tap", true)
+			c2.find = p
+			card_.add_child(c2)
+		return
 	var cf := CardFlies.new()
 	cf.card = card_
 	cf.view = view_
@@ -436,6 +454,7 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(flock) or not is_instance_valid(info):
 		queue_free()
 		return
+	if summer: _summer(dt)
 	# over the card and MARGIN past it all round, MARGIN_TOP above; the camera looks at the rect's middle (_w is the
 	# card's: its middle at 0)
 	_rect.position = -position - Vector2(MARGIN, MARGIN_TOP)
@@ -494,6 +513,8 @@ func _process(dt: float) -> void:
 	if view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE):
 		_next -= dt
 		var up := true
+		# (a summer night: the butterflies out by day, the fireflies by night)
+		if summer: up = night_k > 0.8 if fire else night_k < 0.15
 		# (the fireflies: out more readily for their concert, or to a finger)
 		if fire and (_finger != Vector2.INF or (swarm.cycle() > 9.5 and swarm.cycle() < 19.0)): _next = minf(_next, 0.35)
 		if _next <= 0.0 and up and _out.size() < OUT_MAX:
@@ -909,10 +930,10 @@ func _drive_fire() -> void:
 		var q: Vector2 = own[i][1]
 		lights.append(Vector4(q.x, q.y, -FF_REACH * 0.8, 0.08 + float(own[i][0]) * 0.6))
 	var la: Array[Vector4] = []
-	for l: Vector4 in lights: la.append(l)
+	for l: Vector4 in lights: la.append(Vector4(l.x, l.y, l.z, l.w * (night_k if summer else 1.0)))
 	if la.size() > 16: la.resize(16)
 	while la.size() < 16: la.append(Vector4.ZERO)
-	var shown := view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE)
+	var shown := view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE) and (not summer or night_k > 0.01)
 	for r: ColorRect in [_night, _glow]:
 		r.position = -position
 		r.size = card.size
@@ -929,7 +950,7 @@ func _drive_fire() -> void:
 	# over the panel; the window's zone stops at the panel)
 	var wy := minf(vr.end.y, ig.position.y) - vr.position.y
 	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, wy))
-	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT)
+	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT * (night_k if summer else 1.0))
 	_shadow.position = ig.position - position
 	_shadow.size = ig.size
 	_shadow.visible = shown and lights.size() > 0
@@ -939,3 +960,33 @@ func _drive_fire() -> void:
 	sm.set_shader_parameter("area", ig.size)
 	sm.set_shader_parameter("lights", la)
 	sm.set_shader_parameter("nl", lights.size())
+
+
+# ------------------------------------------------------------------ a summer night (11.12)
+## A pair of legends (SpecLegend.PAIRS "summer": a cloud of butterflies and a swarm of fireflies on one find): they take
+## turns. By day the butterflies fly and come out onto the card, the fireflies are dark beetles sitting it out; at dusk
+## the butterflies settle on the stone and fold their wings, the night comes down over the card and the fireflies wake;
+## at dawn the other way round. One clock, the fireflies' card's (card meta "summer_k")
+const SUMMER := [13.0, 3.5, 13.0, 3.5]   # day, dusk, night, dawn (s)
+static var test_summer := -1.0           # a test key (-- summer_at=S): the round starting S s in
+var summer := false
+var night_k := 0.0
+var stone_flock: Node
+var _sum_t := 0.0
+
+func _summer(dt: float) -> void:
+	if fire:
+		if _sum_t == 0.0 and test_summer >= 0.0: _sum_t = test_summer
+		_sum_t += dt
+		var round_t := 0.0
+		for d: float in SUMMER: round_t += d
+		var u := fmod(_sum_t, round_t)
+		var a: float = SUMMER[0]
+		var b: float = a + float(SUMMER[1])
+		var c: float = b + float(SUMMER[2])
+		night_k = smoothstep(a, b, u) * (1.0 - smoothstep(c, round_t, u))
+		card.set_meta("summer_k", night_k)
+		if is_instance_valid(swarm): swarm.day_k = night_k
+		if is_instance_valid(stone_flock): (stone_flock as SpecSkullFx.Flock).hold = night_k > 0.3
+	else:
+		night_k = float(card.get_meta("summer_k", 0.0))

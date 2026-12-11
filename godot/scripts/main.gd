@@ -184,6 +184,7 @@ func _ready() -> void:
 	# (the frost bloom's card, CardFrost: frost_period=S — its cycle S s long, starting at once)
 	if args.has("frost_period"): CardFrost.test_period = float(args.frost_period)
 	if args.has("frost_at"): CardFrost.test_at = float(args.frost_at)
+	if args.has("summer_at"): CardFlies.test_summer = float(args.summer_at)
 	if args.has("lava_every"): CardLava.test_every = float(args.lava_every)
 	if args.has("kin_every"): CardKintsugi.test_every = float(args.kin_every)
 	if args.has("kin_flip"): CardKintsugi.test_flip = float(args.kin_flip)

@@ -888,6 +888,8 @@ class Flicker extends Node:
 class Swarm extends Node3D:
 	var flies := []
 	var lights := []
+	## (11.12) a summer night: by day (0) their lanterns are out and they hide; at night (1) as ever
+	var day_k := 1.0
 	## (19.11) shaken (SpecView.shake_find): the swarm bursts outward and every one flashes at once, then drifts back
 	func jolt(k: float) -> void:
 		t = fmod(t, 22.0)
@@ -942,8 +944,9 @@ class Swarm extends Node3D:
 			var acr := clampf((fly.pos.x - x0) / xs, 0.0, 1.0)
 			var b := level(f, acr)
 			fly.vel.y += j_push(f, acr) * fly.size * dt
-			(f.lamp as StandardMaterial3D).emission_energy_multiplier = 0.25 + b * 7.0
-			(f.halo as ShaderMaterial).set_shader_parameter("power", 0.05 + b * 2.2)
+			(f.lamp as StandardMaterial3D).emission_energy_multiplier = (0.25 + b * 7.0) * day_k
+			(f.halo as ShaderMaterial).set_shader_parameter("power", (0.05 + b * 2.2) * day_k)
+			if is_instance_valid(fly.model): fly.model.visible = day_k > 0.04
 			best.append([b, fly.position])
 		# the light goes with the brightest of them
 		best.sort_custom(func(a: Array, z: Array) -> bool: return float(a[0]) > float(z[0]))
@@ -951,7 +954,7 @@ class Swarm extends Node3D:
 			var l: OmniLight3D = lights[i]
 			if i < best.size():
 				l.position = best[i][1]
-				l.light_energy = float(best[i][0]) * 1.3
+				l.light_energy = float(best[i][0]) * 1.3 * day_k
 
 ## the cloud of butterflies: they sit on the skull opening and closing their wings, then all at once take off, whirl
 ## round it for a few seconds, and settle again. While they sit, any still flying is sent to a free spot of its own
@@ -960,8 +963,13 @@ class Flock extends Node:
 	var r: Rng32
 	var phase := 0    # 0 sitting, 1 up
 	var t := 8.0
+	## (11.12) a summer night: held sitting, wings folded, while it is dark (CardFlies)
+	var hold := false
 	func _process(dt: float) -> void:
 		t -= dt
+		if hold:
+			phase = 0
+			t = maxf(t, 1.5)
 		var flies := get_parent().find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecButterfly.Fly)
 		if phase == 0:
 			for f in flies:
