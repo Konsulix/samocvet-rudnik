@@ -35,6 +35,7 @@ var _vb: SubViewport
 var _vf: SubViewport
 var _world: Node3D
 var _shards := []             # {node, a, speed, spin, s}
+var _arc: ShardArc            # (11.12) a magnetic storm: the arcs between the shards
 var _t := 0.0
 var _pulse := 99.0            # seconds since the last tap
 var _tap_at := 0.0
@@ -165,6 +166,19 @@ func _ready() -> void:
 		_shards.append({node = mi, a = float(k) / SHARDS * TAU + rng.randf_range(-0.3, 0.3), speed = rng.randf_range(0.22, 0.32),
 			spin = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * rng.randf_range(1.3, 2.8),
 			s = rng.randf_range(32.0, 44.0) / wide, rr = rng.randf_range(0.92, 1.08), b = Basis(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU)})
+	# (11.12) a magnetic storm — a pair of legends with the living lightning: arcs leap between the flying shards
+	if String(find.get_meta("pair", "")) == "magnet" and _shards.size() > 1:
+		var glow := Color(0.6, 0.8, 1.0)
+		for b in find.find_children("*", "MeshInstance3D", true, false):
+			if b is SpecBolt:
+				glow = (b as SpecBolt).col
+				break
+		_arc = ShardArc.new()
+		_arc.shards = _shards
+		_world.add_child(_arc)
+		var span := card.size.x + 200.0
+		_arc.setup(AABB(Vector3(-span * 0.5, -card.size.y * 0.6, -220.0), Vector3(span, card.size.y * 1.2, 440.0)), rng.randi(), glow)
+		_arc.tune()
 	# the ring of force on a tap, over everything
 	_ring = Control.new()
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -397,3 +411,69 @@ func _bench(dt: float) -> void:
 		_bsum[k] = float(_bsum.get(k, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	_bsum["cpu_frame"] = float(_bsum.get("cpu_frame", 0.0)) + dt * 1000.0
 	_bsum["process"] = float(_bsum.get("process", 0.0)) + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+
+
+## (11.12) A magnetic storm (SpecLegend.PAIRS "magnet": the levitation and the living lightning): the stone's own
+## lightning (SpecBolt — its strands, its flicker, its light) leaping between the shards flying round the card — from
+## one to its nearest, in front of the card or behind it as the arc's middle is, the shards lit with each strike
+class ShardArc extends SpecBolt:
+	var shards := []
+	func tune() -> void:
+		if sparks:
+			sparks.emission_box_extents = Vector3.ONE * 5.0
+			sparks.initial_velocity_min = 40.0
+			sparks.initial_velocity_max = 110.0
+			sparks.scale_amount_min = 1.0
+			sparks.scale_amount_max = 2.2
+			sparks.gravity = Vector3(0, -60.0, 0)
+		if fizz: fizz.emitting = false
+		light.omni_range = 260.0
+	func _strike() -> void:
+		_t = 0.0
+		_next = 0.5 + rng.randf() * 1.4
+		if shards.size() < 2: return
+		var i := rng.randi() % shards.size()
+		var a: Vector3 = (shards[i].node as Node3D).position
+		# (not the nearest — it hangs right by it, the spark was a stub: one a good way off, in front of the card if it can)
+		var j := -1
+		var cands := []
+		for k in shards.size():
+			if k == i: continue
+			var q: Vector3 = (shards[k].node as Node3D).position
+			var dk := a.distance_to(q)
+			if dk > 110.0 and dk < 420.0: cands.append([k, 2.0 if q.z > 0.0 else 1.0])
+		if cands.size():
+			var tot := 0.0
+			for c: Array in cands: tot += float(c[1])
+			var pick := rng.randf() * tot
+			for c: Array in cands:
+				pick -= float(c[1])
+				if pick <= 0.0:
+					j = int(c[0])
+					break
+		if j < 0:
+			var bd := INF
+			for k in shards.size():
+				if k != i and a.distance_to((shards[k].node as Node3D).position) < bd:
+					bd = a.distance_to((shards[k].node as Node3D).position)
+					j = k
+		var z: Vector3 = (shards[j].node as Node3D).position
+		var d := a.distance_to(z)
+		var mid := a.lerp(z, 0.5) + Vector3(0, d * rng.randf_range(0.05, 0.2), 0)
+		var segs := []
+		var halo := []
+		var big := AABB(bounds.position - bounds.size, bounds.size * 3.0)
+		_bolt(a, mid, d * 0.14, 5, segs, halo, 1.0, 5.0 + d * 0.028, big.position, big.end, rng.randf())
+		_bolt(mid, z, d * 0.14, 5, segs, halo, 1.0, 5.0 + d * 0.028, big.position, big.end, rng.randf())
+		mesh = _build(segs, halo)
+		# (in front of the card or behind it, as the shards are: CardLevitate's two cameras, FRONT 1, BACK 2)
+		layers = 1 if mid.z > 0.0 else 2
+		light.layers = 3
+		light.position = mid
+		if sparks:
+			sparks.layers = layers
+			sparks.position = (a if rng.randf() < 0.5 else z)
+			sparks.restart()
+	func _crackle() -> void:
+		_arc_t = 0.0
+		if arcs: arcs.mesh = null
