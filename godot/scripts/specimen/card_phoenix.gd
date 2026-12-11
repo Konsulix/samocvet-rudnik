@@ -64,6 +64,7 @@ func _ready() -> void:
 	_mat1.set_shader_parameter("mode", 1)
 	for m: ShaderMaterial in [_mat0, _mat1]:
 		m.set_shader_parameter("corner", Reveal.CARD_R)
+		m.set_shader_parameter("info_r", Reveal.INFO_R)
 		m.set_shader_parameter("pal", pal)
 		m.set_shader_parameter("speed", SPEED)
 	# (11.12, the user: the halo behind the stone jumped as the burning card took the window's place) the window's
@@ -164,7 +165,8 @@ func _process(dt: float) -> void:
 	if is_instance_valid(_rim):
 		var ir := _to_card(info)
 		var rd := org.distance_to(Vector2(ir.get_center().x, ir.position.y))
-		_rim.modulate.a = 1.0 - (smoothstep(rd, rd + CATCH * 2.0, reach) if burning else 0.0)
+		# (11.12, the user: the ribbon too under feathers — it is hidden; the frame's layer has its place)
+		_rim.modulate.a = 0.0
 	var win := _to_card(view)
 	var pan := _to_card(info)
 	for h: Array in _hosts:

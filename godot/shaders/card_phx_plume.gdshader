@@ -16,6 +16,7 @@ uniform int mode = 0;                   // 0: the frame (not over the window, no
 uniform vec4 win = vec4(0.0);           // the stone's window on the card: x, y, w, h
 uniform vec4 pan = vec4(0.0);           // the info panel on the card
 uniform float win_r = 15.0;
+uniform float info_r = 30.0;
 uniform vec2 org = vec2(180.0, 200.0);  // the skull on the card: the fire runs out from it
 uniform float burn = -1.0;              // the fire's reach (pt); < 0: none
 uniform float clock = 0.0;              // the burn's own time (s): what is falling falls by it
@@ -63,8 +64,11 @@ void fragment() {
 	bool in_win = false;
 	if (mode == 0) {
 		// (not over the panel itself — its own layer has it; the brass below and beside it is the frame's)
-		if (sd_round(cp, pan.xy + pan.zw * 0.5, pan.zw * 0.5 - vec2(2.0), 13.0) < 0.0 && cp.y > pan.y + 4.0) discard;
-		if (sd_round(cp, win.xy + win.zw * 0.5, win.zw * 0.5, win_r) < 0.0) {
+		float pr = cp.y < pan.y + info_r ? info_r : 13.0;
+		if (sd_round(cp, pan.xy + pan.zw * 0.5, pan.zw * 0.5 - vec2(1.0), pr) < 0.0) discard;
+		// (the brass ribbon over the panel's top and round its corners — CardPhoenix hides it — is the frame's too)
+		bool ribbon = cp.y > pan.y - 7.0;
+		if (!ribbon && sd_round(cp, win.xy + win.zw * 0.5, win.zw * 0.5, win_r) < 0.0) {
 			// (the window: its backdrop is ours while it burns — the studio is drawn clear over it)
 			if (!live) discard;
 			in_win = true;
