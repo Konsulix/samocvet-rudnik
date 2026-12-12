@@ -76,5 +76,7 @@ void fragment() {
 			if (shade >= 1.0) break;
 		}
 	}
-	COLOR = vec4(0.0, 0.0, 0.0, k * shade * (1.0 - self_m));
+	// (12.12: the shadows thin out to the panel's edge, not stop dead there — a crisp rectangle inside its rim)
+	float edge = smoothstep(6.0, 26.0, min(p.x, area.x - p.x)) * smoothstep(4.0, 22.0, area.y - p.y) * smoothstep(8.0, 20.0, p.y);
+	COLOR = vec4(0.0, 0.0, 0.0, k * shade * (1.0 - self_m) * edge);
 }

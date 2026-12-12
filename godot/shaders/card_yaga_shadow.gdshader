@@ -75,5 +75,8 @@ void fragment() {
 		float fk = clamp(fl * 1.5, 0.0, 1.0);
 		if (fk > 0.002 && fk > shade) shade = max(shade, yz_shade(p, pc, fire_at, 90.0, jit, j, SCREEN_UV) * fk);
 	}
-	COLOR = vec4(0.0, 0.0, 0.0, k * shade * (1.0 - self_m));
+	// (12.12, «a black rectangle made of shadows»: the words' shadows cover the panel below them, and stopped dead at the
+	// rim — a crisp dark rectangle inside it; now they thin out over the last points to the panel's edge)
+	float edge = smoothstep(6.0, 26.0, min(p.x, area.x - p.x)) * smoothstep(4.0, 22.0, area.y - p.y) * smoothstep(8.0, 20.0, p.y);
+	COLOR = vec4(0.0, 0.0, 0.0, k * shade * (1.0 - self_m) * edge);
 }
