@@ -2400,6 +2400,12 @@ static func _ghost_rest(root: Node3D, sk: Dictionary, r: Rng32, surf: SpecSurf, 
 	gh.axis = axis
 	gh.nose = tip
 	gh.length = length
+	# (12.12: for these the skull's own axis runs back to front — what was taken for the nose is the back of the head,
+	# where the crown and the flowers grow; their ghosts are turned round (GHOST_TURN), and the head's forward and its
+	# muzzle with them: the breath, the roar's wave, the lunge come out of the face, not the nape)
+	if String(sk.get("beast", "")) in GHOST_TURN:
+		gh.nose = tip - axis * length
+		gh.axis = -axis
 	gh.t = 0.0   # (it forms as the card opens)
 	gh.led = led
 	for sx: float in [-1.0, 1.0]:
