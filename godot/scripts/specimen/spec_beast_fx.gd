@@ -635,14 +635,20 @@ class Denner extends Node3D:
 	const T_END := 4.4
 	var ghost: Ghost
 	var at := -1.0
+	var lurk := 0.0           # watching from the dark (a finger on the wall): its eyes lit, its head a shadow
 	func come() -> bool:
 		if at >= 0.0: return false
 		at = 0.0
 		return true
+	## goaded: it strikes now (if it is out and has not yet)
+	func pounce() -> void:
+		if at >= 0.0 and at < T_CLAW - 0.25: at = T_CLAW - 0.25
 	func _process(dt: float) -> void:
 		if at < 0.0:
-			ghost.level = 0.0
+			ghost.level = 0.3 * lurk
+			ghost.eye_k = 1.2 * lurk
 			return
+		ghost.eye_k = -1.0
 		var was := at
 		at += dt
 		ghost.level = smoothstep(0.0, 0.9, at) * (1.0 - smoothstep(T_GO, T_END, at))
