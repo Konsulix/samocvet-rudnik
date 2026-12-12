@@ -52,6 +52,7 @@ var _wrapped := false
 var _fall_t := 0.0             # since the card began to fall
 var _grp := 0                  # which word a letter was of (the wrong assembly changes over two of one word)
 var _box: Control              # the falling copies
+var _clip: Control             # the needle's: the panel, so it comes out from behind its rim
 var _ground: StaticBody2D      # the panel's floor and sides, while it lies in a heap
 var _glow: Control             # the light over the pieces as they fly home (additive)
 var _pieces := []              # {node, size, home, aim, aim_r, pile, pile_r, delay, dur, land, rise_at, src, kind}
@@ -248,14 +249,25 @@ func _fall() -> void:
 	_needle = {}
 	if _test_needle or rng.randf() < NEEDLE_P:
 		var nd := Control.new()
-		nd.size = Vector2(54.0, 10.0)
+		nd.size = Vector2(40.0, 7.5)
 		nd.draw.connect(func() -> void: _draw_needle(nd))
+		# (the user: it showed itself too plainly) it is not seen to fall from the skull: it slips out from behind
+		# the panel's rim, as if from under the heap of bones in the window, and goes back the same way
 		var vr := to_me * view.get_global_rect()
-		var at := Vector2(vr.get_center().x + rng.randf_range(-30.0, 30.0), vr.position.y + vr.size.y * 0.55)
-		_add(nd, at, nd.size, "needle", null)
+		var ir := to_me * info.get_global_rect()
+		if not is_instance_valid(_clip):
+			_clip = Control.new()
+			_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_clip.clip_contents = true
+			add_child(_clip)
+			move_child(_clip, _box.get_index() + 1)
+		_clip.position = ir.position
+		_clip.size = ir.size
+		var at := Vector2(vr.get_center().x + rng.randf_range(-40.0, 40.0), ir.position.y - 26.0)
+		_add(nd, at, nd.size, "needle", null, Vector2.ZERO, _clip)
 		_needle = _pieces.back()
 	_heap()
-	if not _needle.is_empty(): _box.move_child(_needle.node as Node, -1)
+	if not _needle.is_empty(): (_needle.node as Node).get_parent().move_child(_needle.node as Node, -1)
 	Sfx.play("dl_fall")
 	Sfx.buzz(30)
 	_st = 0.0
@@ -314,7 +326,7 @@ func _chip_bar(l: Label, to_me: Transform2D) -> void:
 	var at := l.get_global_transform() * Vector2(l.size.x * 0.5, l.size.y - h * 0.5 + 0.5)
 	_add(bar, to_me * at, bar.size, "bit", null)
 
-func _add(copy: Control, home: Vector2, sz: Vector2, kind: String, src: Node, off := Vector2.ZERO) -> void:
+func _add(copy: Control, home: Vector2, sz: Vector2, kind: String, src: Node, off := Vector2.ZERO, into: Control = null) -> void:
 	# the copy in a holder that turns about its middle
 	var h := Control.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -331,9 +343,15 @@ func _add(copy: Control, home: Vector2, sz: Vector2, kind: String, src: Node, of
 	h.add_child(sh)
 	copy.position = off
 	h.add_child(copy)
-	_box.add_child(h)
+	var org := Vector2.ZERO
+	if into:
+		into.add_child(h)
+		org = into.position
+		h.position -= org
+	else:
+		_box.add_child(h)
 	_pieces.append({node = h, size = sz, home = home, aim = home, aim_r = 0.0, pile = home, pile_r = 0.0,
-		delay = 0.0, dur = 0.5, rise_at = 0.0, kind = kind, src = src, landed = false, pos = home, rot = 0.0, lit = 0.0, heap_i = 0, shade = 0.0, shadow = sh})
+		delay = 0.0, dur = 0.5, rise_at = 0.0, kind = kind, src = src, landed = false, pos = home, rot = 0.0, lit = 0.0, heap_i = 0, shade = 0.0, shadow = sh, org = org})
 
 ## the highest the heap stands between two x (from the left of the floor)
 static func _top_at(cols: PackedFloat32Array, x0: float, x1: float) -> float:
@@ -573,7 +591,7 @@ static func _draw_needle(c: Control) -> void:
 	var w := 38.0
 	var y := 3.5
 	var pts := PackedVector2Array([Vector2(0.0, y - 1.6), Vector2(w * 0.82, y - 1.1), Vector2(w, y), Vector2(w * 0.82, y + 1.1), Vector2(0.0, y + 1.6)])
-	c.draw_colored_polygon(pts, Color(0.55, 0.58, 0.64))
+	c.draw_colored_polygon(pts, Color(0.44, 0.46, 0.5))
 	c.draw_line(Vector2(1.0, y - 0.9), Vector2(w * 0.9, y - 0.4), Color(0.86, 0.9, 0.95, 0.9), 0.7, true)
 	c.draw_arc(Vector2(3.2, y), 2.4, 0.0, TAU, 14, Color(0.3, 0.32, 0.36), 1.3, true)
 	c.draw_circle(Vector2(3.2, y), 1.0, Color(0.05, 0.05, 0.06))
@@ -659,7 +677,7 @@ func _break_needle() -> void:
 			c.draw_set_transform(Vector2(-19.0 * h, 0.0), 0.0, Vector2.ONE)
 			_draw_needle_cut(c, h))
 		var off := Vector2(cos(r), sin(r)) * (half * 2 - 1) * 10.0
-		_add(c, at + off, c.size, "bit", null)
+		_add(c, at + off, c.size, "bit", null, Vector2.ZERO, _clip if is_instance_valid(_clip) else null)
 		var p: Dictionary = _pieces.back()
 		var body := RigidBody2D.new()
 		body.physics_material_override = mat
@@ -784,10 +802,20 @@ func _drive_fall() -> void:
 				b.linear_velocity = Vector2(rng.randf_range(-90.0, 90.0), -380.0)
 				b.angular_velocity = rng.randf_range(-5.0, 5.0)
 		# (back in touch with its plate once it is off it)
-		if p.get("jump", false) and tt > 0.45 and p.has("plate"):
-			var pb: Variant = (p.plate as Dictionary).get("body")
-			if pb != null and is_instance_valid(pb): b.remove_collision_exception_with(pb)
-			p.jump = false
+		# (12.12, the coin jumped about: put back in touch while still inside its fallen plate, it was shoved out
+		# of it in jerks) — only once it is clear of the plate; if it never is, it stays on it untouched
+		if p.get("jump", false) and tt > 0.3 and p.has("plate"):
+			var pl: Dictionary = p.plate
+			var pb: Variant = pl.get("body")
+			if pb != null and is_instance_valid(pb):
+				var pr := pb as RigidBody2D
+				var d := (b.position - pr.position).rotated(-pr.rotation)
+				var half := (pl.size as Vector2) * 0.5 + (p.size as Vector2) * 0.5 + Vector2(3.0, 3.0)
+				if absf(d.x) > half.x or absf(d.y) > half.y:
+					b.remove_collision_exception_with(pr)
+					p.jump = false
+			else:
+				p.jump = false
 		var v := b.linear_velocity
 		# a knock: it was falling and has stopped short
 		if float(p.vy) > 260.0 and v.y < 80.0:
@@ -913,7 +941,7 @@ func _place() -> void:
 		var h := p.node as Control
 		if not is_instance_valid(h): continue
 		var sz: Vector2 = p.size
-		h.position = (p.pos as Vector2) - sz * 0.5
+		h.position = (p.pos as Vector2) - sz * 0.5 - (p.get("org", Vector2.ZERO) as Vector2)
 		h.rotation = float(p.rot)
 		var l := float(p.lit)
 		# lit by the light along the skull's cracks as it flies home
@@ -931,14 +959,15 @@ func _draw() -> void:
 func _draw_glow() -> void:
 	# the needle catches the light now and then: something there that is not a letter
 	if not _needle.is_empty() and is_instance_valid(_needle.node):
-		var k := pow(maxf(0.0, sin(_t * 2.4)), 10.0)
+		var out := (_needle.pos as Vector2).y > (get_global_transform().affine_inverse() * info.get_global_rect()).position.y + 4.0
+		var k := pow(maxf(0.0, sin(_t * 1.3)), 16.0) * 0.7 if out else 0.0
 		var a := float(_needle.rot)
-		var tip := (_needle.pos as Vector2) + Vector2(cos(a), sin(a)) * 12.0
+		var tip := (_needle.pos as Vector2) + Vector2(cos(a), sin(a)) * 9.0
 		var cold := Color(0.75, 0.88, 1.0)
-		_glow.draw_circle(_needle.pos, 16.0, cold * (0.06 + 0.1 * k))
+		if out: _glow.draw_circle(_needle.pos, 12.0, cold * (0.03 + 0.08 * k))
 		if k > 0.02:
-			_glow.draw_line(tip - Vector2(9, 0) * k, tip + Vector2(9, 0) * k, cold * k, 1.4, true)
-			_glow.draw_line(tip - Vector2(0, 9) * k, tip + Vector2(0, 9) * k, cold * k, 1.4, true)
+			_glow.draw_line(tip - Vector2(7, 0) * k, tip + Vector2(7, 0) * k, cold * k, 1.2, true)
+			_glow.draw_line(tip - Vector2(0, 7) * k, tip + Vector2(0, 7) * k, cold * k, 1.2, true)
 			_glow.draw_circle(tip, 2.5 * k, cold * k)
 	for p: Dictionary in _pieces:
 		var l := float(p.lit)
