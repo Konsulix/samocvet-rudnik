@@ -143,8 +143,10 @@ func _nap_fit() -> void:
 ## down or across it lies smooth and sand-coloured again
 func _dab(at: Vector2, dv: Vector2) -> void:
 	_nap_fit()
-	var up := dv.normalized().y < -0.2
-	var to := 1.0 if up else 0.0
+	# (12.12, the user: draw any way, wipe downward) only a stroke with the grain — the way the fur lies, down and a
+	# little fanned out to the sides (as card_pelt's `base`) — lays it smooth; any other way turns it to its dark side
+	var lie := Vector2.from_angle(PI * 0.5 + (at.x - info.size.x * 0.5) / maxf(info.size.x, 1.0) * 0.55)
+	var to := 0.0 if dv.normalized().dot(lie) > 0.7 else 1.0
 	# (a finger is not a round pen: a few smaller touches scattered round its path, each its own size)
 	for j in 3:
 		var r := rng.randf_range(7.0, 16.0) / NAP_PX
