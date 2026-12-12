@@ -21,7 +21,10 @@ var info: Control
 var lion: SpecBeastFx.Roarer
 var _in: Control              # the gashes' dark cuts, in the panel: over its slate, under its words
 var _mane: ColorRect          # (12.12) its mane: grown in round the stone's window, over the stone, under its name
-var _combs := []              # fingers through the mane: [point in the window, freshness 1 → 0]
+var _pelt: ColorRect          # (12.12) the panel's slate is its pelt (card_pelt.gdshader), under the cuts and the words
+var _strokes := []            # a finger over the pelt: [point in the panel, angle, strength 1 → 0]
+var _last_at := Vector2.INF
+var _test_stroke := false
 var _bristle := 0.0
 var _glow: Control            # the mane's light, the wave, the hot edges: added light over the card
 var _t := 0.0
@@ -57,23 +60,34 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("roar_tap="): _tap_every = float(ar.get_slice("=", 1))
 		if ar == "roar_swipe": _tap_swipe = true
+		if ar == "pelt_stroke": _test_stroke = true
 	_tap_in = _tap_every
 	_mane = ColorRect.new()
 	_mane.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mm := ShaderMaterial.new()
 	mm.shader = preload("res://shaders/card_mane.gdshader")
+	mm.set_shader_parameter("fur", preload("res://assets/specimen/lion/fur.jpg"))
 	mm.set_shader_parameter("seed", rng.randf() * 20.0)
 	_mane.material = mm
 	view.add_child(_mane)
 	view.move_child(_mane, mini(view._img.get_index() + 1, view.get_child_count() - 1))
+	_pelt = ColorRect.new()
+	_pelt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pm := ShaderMaterial.new()
+	pm.shader = preload("res://shaders/card_pelt.gdshader")
+	pm.set_shader_parameter("fur", preload("res://assets/specimen/lion/fur.jpg"))
+	pm.set_shader_parameter("seed", rng.randf() * 20.0)
+	_pelt.material = pm
+	info.add_child(_pelt)
 	_in = Control.new()
 	_in.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(_in)
-	info.move_child(_in, mini(1, info.get_child_count() - 1))
+	info.move_child(_pelt, mini(1, info.get_child_count() - 1))
+	info.move_child(_in, mini(2, info.get_child_count() - 1))
 	# (12.12: the panel is a container — when it lays its children out it puts these inside its margins, a strip of
 	# its slate left at each side until the next frame; they go back over the whole panel right after it)
 	if info is Container: (info as Container).sort_children.connect(func() -> void:
-		for n: Control in [_in]:
+		for n: Control in [_in, _pelt]:
 			if is_instance_valid(n) and is_instance_valid(info):
 				n.position = Vector2.ZERO
 				n.size = info.size)
@@ -90,6 +104,7 @@ func _ready() -> void:
 func _rest() -> void:
 	if is_instance_valid(_in): _in.queue_free()
 	if is_instance_valid(_mane): _mane.queue_free()
+	if is_instance_valid(_pelt): _pelt.queue_free()
 	_unbend()
 
 ## the words and the buttons back as they were
@@ -110,22 +125,34 @@ func _tap() -> void:
 		return
 	if lion.roar(): _last_roar = _t + SpecBeastFx.Roarer.T_ROAR
 
-## a finger drawn through the mane parts it (the stone still turns: the touch is not taken)
+## a finger over the pelt strokes it, as over velvet: the fur lies the way it went (the touch is not taken — but the
+## stack of cards in the inventory does not flip to the next stone on a stroke)
 func _input(e: InputEvent) -> void:
-	if not is_instance_valid(view) or not view.is_visible_in_tree(): return
+	if not is_instance_valid(info) or not info.is_visible_in_tree(): return
 	var at := Vector2.INF
 	if e is InputEventScreenDrag: at = (e as InputEventScreenDrag).position
 	elif e is InputEventMouseMotion and ((e as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0: at = (e as InputEventMouseMotion).position
+	elif (e is InputEventScreenTouch and not (e as InputEventScreenTouch).pressed) or (e is InputEventMouseButton and not (e as InputEventMouseButton).pressed):
+		_last_at = Vector2.INF
+		return
 	if at == Vector2.INF: return
-	var lp := view.get_global_transform_with_canvas().affine_inverse() * at
-	if not Rect2(Vector2.ZERO, view.size).has_point(lp): return
-	# only where the mane is: near the window's edge
-	var edge := minf(minf(lp.x, view.size.x - lp.x), minf(lp.y, view.size.y - lp.y))
-	if edge > minf(view.size.x, view.size.y) * 0.3: return
-	if not _combs.is_empty() and (_combs[-1][0] as Vector2).distance_to(lp) < 10.0: return
-	_combs.append([lp, 1.0])
+	var lp := info.get_global_transform_with_canvas().affine_inverse() * at
+	if not Rect2(Vector2.ZERO, info.size).has_point(lp):
+		_last_at = Vector2.INF
+		return
+	if _last_at == Vector2.INF:
+		_last_at = lp
+		return
+	var dv := lp - _last_at
+	if dv.length() < 6.0: return
+	# (along the way it went, a dab every few points)
+	var n := int(dv.length() / 8.0) + 1
+	for k in n:
+		_strokes.append([_last_at + dv * (float(k + 1) / n), dv.angle(), 1.0])
+	_last_at = lp
+	while _strokes.size() > 48: _strokes.pop_front()
 	_idle = 0.0
-	while _combs.size() > 8: _combs.pop_front()
+	Engine.set_meta("card_turn_ms", Time.get_ticks_msec())
 
 ## the skull's muzzle on the card (where the wave goes out from)
 func _muzzle() -> Vector2:
@@ -178,6 +205,13 @@ func _process(dt: float) -> void:
 		queue_free()
 		return
 	_t += dt
+	# (a test: a finger drawn across the pelt, left to right in an arc, at 2 s)
+	if _test_stroke and _t > 2.0 and _t < 2.8:
+		var k := (_t - 2.0) / 0.8
+		var p := Vector2(info.size.x * (0.1 + 0.8 * k), info.size.y * (0.55 - 0.25 * sin(k * PI)))
+		var p0 := Vector2(info.size.x * (0.1 + 0.8 * (k - 0.02)), info.size.y * (0.55 - 0.25 * sin((k - 0.02) * PI)))
+		_strokes.append([p, (p - p0).angle(), 1.0])
+		while _strokes.size() > 48: _strokes.pop_front()
 	position = Vector2.ZERO
 	size = card.size
 	_glow.size = size
@@ -185,6 +219,8 @@ func _process(dt: float) -> void:
 	_in.size = info.size
 	_mane.position = Vector2.ZERO
 	_mane.size = view.size
+	_pelt.position = Vector2.ZERO
+	_pelt.size = info.size
 	var shown := view.is_visible_in_tree()
 	if _tap_every > 0.0:
 		_tap_in -= dt
@@ -230,14 +266,21 @@ func _process(dt: float) -> void:
 	# the mane: bristling on the roar and slowly lying back, breathing, settling as it lies down; fingers parting it
 	var mm := _mane.material as ShaderMaterial
 	_bristle = maxf(0.0, _bristle - dt * 0.55)
-	for cb: Array in _combs: cb[1] = float(cb[1]) - dt * 0.45
-	_combs = _combs.filter(func(cb: Array) -> bool: return float(cb[1]) > 0.0)
-	var pts := PackedVector4Array()
-	for cb: Array in _combs: pts.append(Vector4((cb[0] as Vector2).x, (cb[0] as Vector2).y, smoothstep(0.0, 0.5, float(cb[1])), 0.0))
-	while pts.size() < 8: pts.append(Vector4.ZERO)
 	mm.set_shader_parameter("size", view.size)
-	mm.set_shader_parameter("combs", pts)
-	mm.set_shader_parameter("comb_n", _combs.size())
+	# the pelt: its strokes slowly standing up again (a stroke lasts ~6 s), the roar's wave through it
+	for st: Array in _strokes: st[2] = float(st[2]) - dt / 6.0
+	_strokes = _strokes.filter(func(st: Array) -> bool: return float(st[2]) > 0.0)
+	var sp := PackedVector4Array()
+	for st: Array in _strokes: sp.append(Vector4((st[0] as Vector2).x, (st[0] as Vector2).y, float(st[1]), smoothstep(0.0, 0.6, float(st[2]))))
+	while sp.size() < 48: sp.append(Vector4.ZERO)
+	var pm := _pelt.material as ShaderMaterial
+	pm.set_shader_parameter("size", info.size)
+	pm.set_shader_parameter("strokes", sp)
+	pm.set_shader_parameter("stroke_n", _strokes.size())
+	pm.set_shader_parameter("wave_at", (info.get_global_transform().affine_inverse() * get_global_transform()) * _wave_at)
+	pm.set_shader_parameter("wave_r", _wave * WAVE if _wave >= 0.0 else -1.0)
+	pm.set_shader_parameter("wave_k", 1.0 - smoothstep(1.0, 2.2, _wave) if _wave >= 0.0 else 0.0)
+	pm.set_shader_parameter("settle", lying)
 	mm.set_shader_parameter("bristle", smoothstep(0.0, 0.35, _bristle) * (1.0 - smoothstep(0.35, 1.0, 1.0 - _bristle) * 0.0) * minf(1.0, _bristle * 2.5))
 	mm.set_shader_parameter("settle", lying)
 	mm.set_shader_parameter("breathe", sin(_t * TAU / 4.0))

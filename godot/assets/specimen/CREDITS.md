@@ -39,3 +39,5 @@ See `butterflies/CREDITS.md`.
 "Firefly" by 1catalogue, CC BY 4.0 — https://sketchfab.com/3d-models/firefly-111cc8dc99c84940a8bd4dc83a4f430a
 (its flight clip looped; its lantern lit by the game — `SpecSkullFx._swarm`)
 
+## lion/fur.jpg
+- [Fur Texture of Animals (Fabrics 0037)](https://www.texturecan.com/details/266/), TextureCan, CC0 — карта цвета 1k.

@@ -15,6 +15,9 @@ uniform float seed = 0.0;
 uniform vec4 combs[8];            // fingers through it: xy where (points), z how fresh (1 → 0), w unused
 uniform int comb_n = 0;
 uniform vec2 light = vec2(-0.6, -0.8);
+uniform sampler2D fur : source_color, filter_linear_mipmap, repeat_enable;
+const float HAIR = 2.3387;
+vec2 rot2(vec2 v, float an) { float cs = cos(an), sn = sin(an); return vec2(cs * v.x - sn * v.y, sn * v.x + cs * v.y); }
 
 float sd_box(vec2 p, vec2 b, float r) {
 	vec2 q = abs(p) - b + r;
@@ -42,68 +45,40 @@ void fragment() {
 		part = max(part, k);
 		push += normalize(dv + vec2(1e-3)) * k;
 	}
-	// the locks: tapering flames of fur lying inward, each its own length, overlapping in two rows; curling, swaying,
-	// standing out on the roar, settling heavy as it lies
+	// (the same fur as the pelt: TextureCan's scan) hairs running inward from the brass, in locks of different
+	// lengths, each lock curling; dark at the roots, tawny, gold at the tips; it breathes, bristles on the roar,
+	// settles as it lies down
 	float sway = sin(t * 0.9 + a * 3.0 + seed) * 0.5 + sin(t * 1.7 + a * 7.0) * 0.25;
-	float shake = bristle * sin(t * 38.0 + a * 11.0) * 0.5;
-	float droop = settle * 0.3 * sign(rel.x) * smoothstep(-0.2, 0.6, -rel.y);
+	float shake = bristle * sin(t * 38.0 + a * 11.0) * 0.35;
+	float droop = settle * 0.35 * sign(rel.x) * smoothstep(-0.2, 0.6, -rel.y);
 	float sides = 0.8 + 0.3 * smoothstep(0.2, 0.95, abs(rel.x)) - 0.2 * smoothstep(0.3, 1.0, rel.y);
-	float base = mn * 0.17 * sides * (1.0 + 0.4 * bristle + 0.03 * breathe) * (1.0 - 0.2 * settle) * (1.0 - 0.55 * part);
-	vec3 col = vec3(0.0);
-	float alpha = 0.0;
-	// the under-fur at the roots: thick everywhere, so no lock shows the dark through
-	float under = 1.0 - smoothstep(base * 0.4, base * 0.62 + 6.0 * fbm(vec3(cos(a) * 14.0, sin(a) * 14.0, seed + 5.0)), d);
-	if (under > 0.0) {
-		float uf = fbm(vec3(cos(a) * 90.0, sin(a) * 90.0, d * 0.02 + seed));
-		vec3 uc = mix(vec3(0.14, 0.06, 0.02), vec3(0.5, 0.28, 0.1), smoothstep(0.0, base * 0.6, d)) * (0.8 + 0.35 * uf);
-		uc *= 0.8 + 0.35 * clamp(dot(-rel, normalize(light)), -1.0, 1.0);
-		col = uc;
-		alpha = under;
+	float lk = fbm(vec3(cos(a) * 4.0, sin(a) * 4.0, seed));
+	float lk2 = fbm(vec3(cos(a) * 13.0, sin(a) * 13.0, seed + 4.0));
+	float len = mn * (0.1 + 0.13 * lk + 0.07 * lk2) * sides * (1.0 + 0.45 * bristle + 0.03 * breathe) * (1.0 - 0.22 * settle);
+	float u = d / max(len, 1.0);
+	// the hairs' way: inward (toward the middle), curling as they go, swaying
+	vec2 inward = normalize(c - p + vec2(1e-3));
+	float ang = atan(inward.y, inward.x) + ((lk - 0.5) * 2.4 + sway * 0.5 + shake + droop) * u * 0.6;
+	vec2 q = rot2(p, HAIR - ang) / 120.0;
+	float hair = dot(texture(fur, q).rgb, vec3(0.3, 0.5, 0.2));
+	float hair2 = dot(texture(fur, q * 1.7 + 0.37).rgb, vec3(0.3, 0.5, 0.2));
+	// ragged tips: past the lock's length only the brighter hairs reach on
+	float reach = 1.0 + 0.55 * smoothstep(0.12, 0.45, max(hair, hair2 * 0.9)) - 0.25 * (1.0 - lk2);
+	float on = 1.0 - smoothstep(reach - 0.12, reach, u);
+	if (on <= 0.0) {
+		// its shadow on the stone, a little past the tips
+		float sh = (1.0 - smoothstep(1.0, 1.5, u)) * 0.4;
+		if (sh <= 0.0) discard;
+		COLOR = vec4(0.0, 0.0, 0.0, sh);
+	} else {
+		float h = smoothstep(0.03, 0.42, hair);
+		vec3 col = mix(vec3(0.12, 0.05, 0.02), vec3(0.62, 0.38, 0.16), h * smoothstep(0.0, 0.35, u));
+		col = mix(col, vec3(0.95, 0.72, 0.4) * (0.75 + 0.45 * h), smoothstep(0.3, 0.95, u) * 0.85);
+		col *= 0.8 + 0.35 * clamp(dot(-rel, normalize(light)), -1.0, 1.0);
+		col += vec3(1.0, 0.75, 0.35) * smoothstep(0.35, 0.8, hair) * smoothstep(0.4, 1.0, u) * (0.15 + 0.55 * bristle);
+		col *= 1.0 - 0.3 * settle;
+		// the tips thin to single hairs
+		float a_ = on * mix(1.0, smoothstep(0.08, 0.35, hair), smoothstep(0.65, 1.0, u));
+		COLOR = vec4(col, a_);
 	}
-	for (int row = 0; row < 3; row++) {
-		float fr = float(row);
-		float n = 22.0 + fr * 7.0;                      // locks round the window
-		float dz = d / base;                             // 0 at the brass .. 1 at a lock's mean length
-		float x0 = a / 6.2831853 * n + fr * 0.37 + seed;
-		float id0 = floor(x0);
-		float ph0 = fract(sin(id0 * 3.71 + fr) * 9631.7) * 6.28;
-		// each lock an S: curling one way then the other toward its tip
-		float bend = (sin(dz * 2.6 + ph0) * 0.55 * dz + sway * 0.45 * dz * dz + shake * dz + droop * dz)
-			+ dot(push, vec2(-sin(a), cos(a))) * 0.04;
-		float x = x0 + bend;
-		float id = floor(x);
-		float f = fract(x) - 0.5;                        // across the lock: -0.5 .. 0.5
-		float h1 = fract(sin(id * 12.9898 + fr * 7.0 + seed) * 43758.5453);
-		float h2 = fract(sin(id * 78.233 + fr * 3.0 + seed) * 12543.231);
-		float ll = base * (0.8 + 0.55 * h1) * (1.0 - 0.17 * fr);
-		float u = d / ll;                                // along the lock
-		// a lock's width tapers to its point; the edge feathered with strands
-		float strand = fbm(vec3(f * 9.0 + id, u * 2.5, seed + fr)) ;
-		float hw = 0.78 * (1.0 - pow(clamp(u, 0.0, 1.0), 1.7)) + 0.1 * (strand - 0.5);
-		float in_lock = 1.0 - smoothstep(hw - 0.16, hw + 0.04, abs(f));
-		in_lock *= 1.0 - smoothstep(0.92, 1.02, u + 0.1 * (strand - 0.5));
-		if (in_lock <= 0.0) continue;
-		// hairs: fine lines running down the lock, wavering; toward the tip they part into wisps
-		float hl = f / max(hw, 0.08) * 13.0 + (fbm(vec3(f * 4.0 + id, u * 1.5, fr)) - 0.5) * 0.6 + id * 1.3;
-		float hair = fbm(vec3(hl * 0.9, u * 1.2, fr + 1.0));
-		hair = mix(hair, fbm(vec3(f * 50.0 + id * 4.0, u * 2.0, fr + 3.0)), 0.5);
-		in_lock *= 1.0 - smoothstep(0.6, 1.0, u) * smoothstep(0.35, 0.7, 1.0 - hair) * 0.85;
-		// colour along it: dark root, tawny, gold tips; round across it (lit down the middle, dark at its edges)
-		vec3 c = mix(vec3(0.16, 0.07, 0.025), vec3(0.62, 0.36, 0.13), smoothstep(0.0, 0.4, u));
-		c = mix(c, vec3(0.98, 0.76, 0.4), smoothstep(0.45, 0.95, u) * (0.65 + 0.35 * h2));
-		float round_ = 1.0 - pow(abs(f) / max(hw, 0.05), 2.0);
-		c *= (0.45 + 0.7 * clamp(round_, 0.0, 1.0)) * (0.75 + 0.5 * strand) * (0.85 + 0.3 * h2) * (0.82 + 0.3 * hair);
-		// strands' sheen, golden on the roar
-		float fine = fbm(vec3(f * 40.0 + id * 3.0, u * 6.0, seed + 2.0));
-		c += vec3(1.0, 0.78, 0.4) * pow(fine, 3.0) * smoothstep(0.3, 1.0, u) * (0.35 + 0.7 * bristle);
-		// the lit side of the window (above-left) brighter
-		c *= 0.8 + 0.35 * clamp(dot(-rel, normalize(light)), -1.0, 1.0);
-		c *= 1.0 - 0.3 * settle;
-		col = mix(col, c, in_lock * (1.0 - alpha * 0.0));
-		alpha = max(alpha, in_lock);
-	}
-	// a soft shadow of the mane falls in on the stone a little past its tips
-	float sh = (1.0 - smoothstep(base * 0.9, base * 1.35, d)) * 0.45;
-	if (alpha <= 0.0 && sh <= 0.0) discard;
-	COLOR = vec4(col, max(alpha, sh * (1.0 - alpha)));
 }
