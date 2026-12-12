@@ -31,11 +31,14 @@ void fragment() {
 	float base = 1.5708 + (p.x - c.x) / size.x * 0.55 + (fbm(vec3(p * 0.006, seed)) - 0.5) * 0.35;
 	// stroked: each stroke pulls the hairs round to its way, near it
 	float sx = 0.0, sy = 0.0, sw = 0.0, grain = 0.0;
+	// (12.12, «a worm»: a glowing band of one width. A hand's mark on velvet is wide and ragged at its edges, and
+	// it shows only as the nap turned — not as a light of its own)
+	float rr = 30.0 * (0.7 + 0.6 * fbm(vec3(p * 0.045, seed + 7.0)));
 	for (int i = 0; i < 48; i++) {
 		if (i >= stroke_n) break;
 		vec4 s = strokes[i];
 		vec2 dv = p - s.xy;
-		float w = exp(-dot(dv, dv) / (19.0 * 19.0)) * s.w;
+		float w = exp(-dot(dv, dv) / (rr * rr)) * s.w;
 		sx += cos(s.z) * w;
 		sy += sin(s.z) * w;
 		sw += w;
@@ -83,9 +86,7 @@ void fragment() {
 	float sheen = pow(abs(dot(hd, normalize(vec2(-light.y, light.x)))), 6.0);
 	col += vec3(0.5, 0.36, 0.18) * sheen * h * 0.35;
 	// stroked: with the grain flatter and brighter, against it darker, the roots showing
-	col *= 1.0 + brushed * (0.35 * with_ - 0.08);
-	col += vec3(0.55, 0.4, 0.2) * brushed * max(with_, 0.0) * (0.15 + 0.5 * h);
-	col *= 1.0 - brushed * max(-with_, 0.0) * 0.45;
+	col *= 1.0 + brushed * 0.1 * with_ * (0.5 + 0.8 * h);
 	// the wave: bristling — the roots show darker, the tips flash
 	col = mix(col, col * 0.7 + vec3(0.6, 0.42, 0.2) * h * 0.6, lift);
 	col *= 1.0 - 0.3 * settle;
