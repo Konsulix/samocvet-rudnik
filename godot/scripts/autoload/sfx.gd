@@ -103,7 +103,7 @@ const SAMPLES := {
 	cham_catch = {f = ["cham_catch"], db = -12.0},
 	# (11.12) the watching eyes' card (CardEyes): a lid parting wet, a blink, an eye flinching shut, all of them turning
 	# at once, a whisper, the great eye opening — from what the game has (not listened to)
-	eye_open = {f = ["amb/sea/squelch"], db = -22.0, pitch = 1.6},
+	eye_open = {f = ["eye_open"], db = -24.0},   # (12.12, chosen by the user: the chameleon's tongue, lower and softer)
 	eye_blink = {f = ["cham_tongue"], db = -28.0, pitch = 1.8},
 	eye_shut = {f = ["cham_catch"], db = -18.0, pitch = 1.4},
 	eye_stare = {f = ["amb/barrow/heart"], db = -10.0, pitch = 0.7},
