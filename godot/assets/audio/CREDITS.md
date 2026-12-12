@@ -156,3 +156,6 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 
 ## amb/yaga (10.12, Baba Yaga's laugh: CardYaga)
 - `laugh_0` … `laugh_4` — [Witch Laughter/Cackle.wav](https://freesound.org/people/tedboothinnit/sounds/707058/), tedboothinnit (CC0): its five takes, cut 0.25–4.95, 5.75–10.1, 11.25–15.15, 16.5–19.35, 20.65–24.6 s, faded, levelled. `laugh_env.json` — each take's loudness, 30 a second (works the skull's jaw).
+
+## amb/bear
+- `roar_0..2`, `growl`, `huff` — гризли, [Grizzly Bear's Roar](https://www.nps.gov/subjects/bears/sounds.htm) (Служба национальных парков США, Йеллоустон, общественное достояние); нарезаны ffmpeg (срез ниже 55 Гц, громкость −16 LUFS).

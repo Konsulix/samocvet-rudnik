@@ -387,7 +387,7 @@ func _process(dt: float) -> void:
 	if _hold >= 0.0: _hold += dt
 	var watch := smoothstep(0.6, 1.4, _hold) if _hold >= 0.0 else 0.0
 	bear.lurk = move_toward(bear.lurk, watch, dt * 1.5)
-	if watch > 0.9 and shown and rng.randf() < dt / 3.0: Sfx.play("bear_growl")
+	if watch > 0.9 and shown and rng.randf() < dt / 3.0: Sfx.play("bear_lurk")
 	for a: Array in _answer.duplicate():
 		if _t >= float(a[0]):
 			_answer.erase(a)

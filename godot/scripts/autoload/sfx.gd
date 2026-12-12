@@ -154,12 +154,14 @@ const SAMPLES := {
 	lion_roar = {f = ["amb/rex/roar_0", "amb/rex/roar_1"], db = -5.0, pitch = 1.22},
 	lion_growl = {f = ["amb/rex/growl"], db = -14.0, pitch = 1.3},
 	lion_swipe = {f = ["impactMining_002", "bfh1_rock_falling_04"], all = true, db = -6.0, pitch = 1.35},
-	bear_growl = {f = ["amb/rex/growl"], db = -7.0, pitch = 0.82},
+	# (12.12) a real grizzly's roar (NPS, Yellowstone, public domain), a little lower: a cave bear was bigger
+	bear_growl = {f = ["amb/bear/roar_0", "amb/bear/roar_1", "amb/bear/roar_2"], db = -5.0, pitch = 0.9},
+	bear_lurk = {f = ["amb/bear/growl"], db = -15.0, pitch = 0.85},
 	bear_claw = {f = ["impactMining_002", "bfh1_rock_falling_07"], all = true, db = -4.0, pitch = 0.85},
 	# (12.12) the den's own: its heavy breath out (a bison's huff, lower), its steps out of the dark, the torches roaring
 	# up in the draught of its growl, the claws scraping stone, a hand's ochre blown («pff»), its paw pressed on the
 	# wall, water dripping somewhere in the cave
-	den_huff = {f = ["amb/bull/huff_0", "amb/bull/huff_1", "amb/bull/huff_2"], db = -9.0, pitch = 0.62},
+	den_huff = {f = ["amb/bear/huff", "amb/bull/huff_0", "amb/bull/huff_2"], db = -9.0, pitch = 0.7},
 	den_step = {f = ["impactPunch_heavy_000", "bfh1_rock_falling_04"], all = true, db = -16.0, pitch = 0.5},
 	den_torch = {f = ["amb/horse/flame"], db = -13.0, pitch = 0.75},
 	den_scrape = {f = ["amb/ice/crack_1", "bfh1_rock_falling_06"], all = true, db = -9.0, pitch = 1.3},
