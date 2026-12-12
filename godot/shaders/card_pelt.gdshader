@@ -58,10 +58,17 @@ void fragment() {
 		wd = normalize(p - wave_at + vec2(1e-3)) * lift * 3.0;
 		ang = mix(ang, atan(p.y - wave_at.y, p.x - wave_at.x), lift * 0.6);
 	}
-	// the fur, turned so its hairs lie at ang
-	vec2 q = rot(p + wd, HAIR - ang) / scale;
+	// the fur, turned so its hairs lie at ang. (12.12, «the stroke a smear»: turning the picture by an angle that
+	// changes from point to point twists it — a swirl of smeared hairs. Now the fur is sampled at fixed turns, 16
+	// round, and the two nearest the lie are blended: the hairs straight, only their way changing)
 	float breath = sin(t * 1.57 + p.y * 0.02) * 0.004;
-	vec3 tx = texture(fur, q + vec2(breath, 0.0)).rgb;
+	vec2 pp = p + wd;
+	float k = ang / (6.2831853 / 16.0);
+	float k0 = floor(k);
+	float fk = k - k0;
+	vec3 t0 = texture(fur, rot(pp, HAIR - k0 * 6.2831853 / 16.0) / scale + vec2(breath, 0.0)).rgb;
+	vec3 t1 = texture(fur, rot(pp, HAIR - (k0 + 1.0) * 6.2831853 / 16.0) / scale + vec2(breath, 0.0)).rgb;
+	vec3 tx = mix(t0, t1, smoothstep(0.0, 1.0, fk));
 	float hair = dot(tx, vec3(0.3, 0.5, 0.2));
 	float h = smoothstep(0.03, 0.42, hair);
 	// tawny: dark at the roots, sandy, pale gold where hairs catch light

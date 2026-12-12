@@ -20,7 +20,6 @@ var view: SpecView
 var info: Control
 var lion: SpecBeastFx.Roarer
 var _in: Control              # the gashes' dark cuts, in the panel: over its slate, under its words
-var _mane: ColorRect          # (12.12) its mane: grown in round the stone's window, over the stone, under its name
 var _pelt: ColorRect          # (12.12) the panel's slate is its pelt (card_pelt.gdshader), under the cuts and the words
 var _strokes := []            # a finger over the pelt: [point in the panel, angle, strength 1 → 0]
 var _last_at := Vector2.INF
@@ -62,15 +61,6 @@ func _ready() -> void:
 		if ar == "roar_swipe": _tap_swipe = true
 		if ar == "pelt_stroke": _test_stroke = true
 	_tap_in = _tap_every
-	_mane = ColorRect.new()
-	_mane.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mm := ShaderMaterial.new()
-	mm.shader = preload("res://shaders/card_mane.gdshader")
-	mm.set_shader_parameter("fur", preload("res://assets/specimen/lion/fur.jpg"))
-	mm.set_shader_parameter("seed", rng.randf() * 20.0)
-	_mane.material = mm
-	view.add_child(_mane)
-	view.move_child(_mane, mini(view._img.get_index() + 1, view.get_child_count() - 1))
 	_pelt = ColorRect.new()
 	_pelt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pm := ShaderMaterial.new()
@@ -103,7 +93,6 @@ func _ready() -> void:
 
 func _rest() -> void:
 	if is_instance_valid(_in): _in.queue_free()
-	if is_instance_valid(_mane): _mane.queue_free()
 	if is_instance_valid(_pelt): _pelt.queue_free()
 	_unbend()
 
@@ -217,8 +206,6 @@ func _process(dt: float) -> void:
 	_glow.size = size
 	_in.position = Vector2.ZERO
 	_in.size = info.size
-	_mane.position = Vector2.ZERO
-	_mane.size = view.size
 	_pelt.position = Vector2.ZERO
 	_pelt.size = info.size
 	var shown := view.is_visible_in_tree()
@@ -263,10 +250,7 @@ func _process(dt: float) -> void:
 			_unbend()
 	for g: Dictionary in _gashes: g.age = float(g.age) + dt
 	_gashes = _gashes.filter(func(g: Dictionary) -> bool: return float(g.age) < GASH_LIFE)
-	# the mane: bristling on the roar and slowly lying back, breathing, settling as it lies down; fingers parting it
-	var mm := _mane.material as ShaderMaterial
 	_bristle = maxf(0.0, _bristle - dt * 0.55)
-	mm.set_shader_parameter("size", view.size)
 	# the pelt: its strokes slowly standing up again (a stroke lasts ~6 s), the roar's wave through it
 	for st: Array in _strokes: st[2] = float(st[2]) - dt / 6.0
 	_strokes = _strokes.filter(func(st: Array) -> bool: return float(st[2]) > 0.0)
@@ -281,9 +265,6 @@ func _process(dt: float) -> void:
 	pm.set_shader_parameter("wave_r", _wave * WAVE if _wave >= 0.0 else -1.0)
 	pm.set_shader_parameter("wave_k", 1.0 - smoothstep(1.0, 2.2, _wave) if _wave >= 0.0 else 0.0)
 	pm.set_shader_parameter("settle", lying)
-	mm.set_shader_parameter("bristle", smoothstep(0.0, 0.35, _bristle) * (1.0 - smoothstep(0.35, 1.0, 1.0 - _bristle) * 0.0) * minf(1.0, _bristle * 2.5))
-	mm.set_shader_parameter("settle", lying)
-	mm.set_shader_parameter("breathe", sin(_t * TAU / 4.0))
 	_glow.queue_redraw()
 	_in.queue_redraw()
 
