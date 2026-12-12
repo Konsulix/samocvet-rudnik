@@ -109,6 +109,7 @@ func _ready() -> void:
 	(_shadow.material as ShaderMaterial).set_shader_parameter("top", 2)
 	(_shadow.material as ShaderMaterial).set_shader_parameter("k", 0.85)
 	(_shadow.material as ShaderMaterial).set_shader_parameter("by_min", 1.0)
+	(_shadow.material as ShaderMaterial).set_shader_parameter("held_on", 0.0)
 	_sticks = Control.new()
 	_sticks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sticks.draw.connect(_draw_sticks)

@@ -29,14 +29,19 @@ float yz_shade(vec2 p, vec2 pc, vec2 lp, float ln, float jit, vec2 j, vec2 suv, 
 	// surroundings, `near` of it, cast nothing)
 	float L = min(ln, dl - near);
 	if (L <= 0.0) return 0.0;
+	// (12.12: the march goes from the light's end — whatever bright the light sits in, inside the panel, casts nothing
+	// until the way is out of it, whatever its size, on every side; the eyes up in the stone's window sit in nothing)
+	vec2 lq = lp - (pc - p);
+	bool held = lq.x > 9.0 && lq.y > 12.0 && lq.x < area.x - 9.0 && lq.y < area.y - 6.0
+		&& yz_m(textureLod(scr, suv + (lq - p) * j, 3.0).rgb) > 0.08;   // (blurred: a word whole, not one letter)
 	float occ = 0.0;
 	float acc = 0.0;
 	const int N = 40;
-	for (int i = 0; i < N; i++) {
+	for (int i = N - 1; i >= 0; i--) {
 		float t = (float(i) + jit) / float(N) * L;
 		vec2 q = p + d * t;
 		// (the panel's own brass rim is not something written on it: it casts nothing)
-		if (q.x < 9.0 || q.y < 12.0 || q.x > area.x - 9.0 || q.y > area.y - 6.0) break;
+		if (q.x < 9.0 || q.y < 12.0 || q.x > area.x - 9.0 || q.y > area.y - 6.0) continue;
 		// (10.12, «strange shadows» on the iPhone: there the screen's blur levels are each just the last one halved —
 		// sampled at levels 2–4.5 the shadow came out in blocks. Now the screen is read nearly sharp (level ≤ 1.2) and
 		// the softness is our own: each step of the march looks a little to one side of the ray, further the further
@@ -48,6 +53,10 @@ float yz_shade(vec2 p, vec2 pc, vec2 lp, float ln, float jit, vec2 j, vec2 suv, 
 		// a point aside on the rim casts nothing either)
 		if (qs.x < 9.0 || qs.y < 12.0 || qs.x > area.x - 9.0 || qs.y > area.y - 6.0) continue;
 		float m = yz_m(textureLod(scr, suv + (qs - p) * j, lod).rgb);
+		if (held) {
+			if (m > 0.3 || yz_m(textureLod(scr, suv + (qs - p) * j, 3.0).rgb) > 0.08) continue;
+			held = false;
+		}
 		float w = 1.0 - t / ln;
 		occ = max(occ, m * w * 0.6);
 		acc += m * w;

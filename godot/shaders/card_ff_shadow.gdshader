@@ -17,20 +17,37 @@ float ff_m(vec3 c) {
 	return smoothstep(0.24, 0.5, max(c.r, max(c.g, c.b)));
 }
 
+uniform float held_on = 1.0;   // (the bear's den: 0 — its torches stand on a bright wall, not in a word)
+
+// (whether a spot is in something bright, blurred — a word whole: by its brightest channel, whatever casts here)
+float ff_in(vec3 c) {
+	return smoothstep(0.24, 0.5, max(c.r, max(c.g, c.b)));
+}
+
 float ff_shade(vec2 p, vec2 lp, float ln, float jit, vec2 j, vec2 suv) {
 	vec2 to = lp - (org + p);
 	float dl = length(to);
 	vec2 d = to / max(dl, 0.001);
 	float L = min(ln, dl - 3.0);
 	if (L <= 0.0) return 0.0;
+	// (12.12, a dark rectangle round a light: a firefly sits on a word (or a button) — bright, so every way to it ended
+	// inside a caster and all round was in its shadow. The march now goes from the light's end: whatever bright the
+	// light itself sits in casts nothing until the way is out of it — whatever its size, on every side)
+	vec2 lq = lp - org;   // (the light in this rect: over the window or the skull it sits in nothing of the panel's)
+	bool held = held_on > 0.5 && lq.x > 9.0 && lq.y > 12.0 && lq.x < area.x - 9.0 && lq.y < area.y - 6.0
+		&& ff_in(textureLod(scr, suv + (lq - p) * j, 3.0).rgb) > 0.08;   // (blurred: a word whole, not one letter)
 	float occ = 0.0;
 	float acc = 0.0;
 	const int N = 20;
-	for (int i = 0; i < N; i++) {
-		float t = (float(i) + jit) / float(N) * L;
+	for (int k2 = N - 1; k2 >= 0; k2--) {
+		float t = (float(k2) + jit) / float(N) * L;
 		vec2 q = p + d * t;
-		if (q.x < 9.0 || q.y < 12.0 || q.x > area.x - 9.0 || q.y > area.y - 6.0) break;
+		if (q.x < 9.0 || q.y < 12.0 || q.x > area.x - 9.0 || q.y > area.y - 6.0) continue;
 		float m = ff_m(textureLod(scr, suv + (q - p) * j, 1.5 + t / ln * 2.0).rgb);
+		if (held) {
+			if (m > 0.3 || ff_in(textureLod(scr, suv + (q - p) * j, 3.0).rgb) > 0.08) continue;
+			held = false;
+		}
 		float w = 1.0 - t / ln;
 		occ = max(occ, m * w * 0.6);
 		acc += m * w;
