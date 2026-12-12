@@ -12,16 +12,21 @@ uniform float size = 0.08;
 uniform vec3 tint = vec3(0.86, 0.88, 0.9);
 uniform float dens = 0.22;
 uniform float always = 0.0;
+// (12.12, the bear's den: its breath on its own clock — out as the card's moments come — and only while it is there)
+uniform float clock = -1.0;    // >= 0: this, not TIME
+uniform float period = 4.0;
+uniform float gain = 1.0;
 
 varying float age;
 varying vec2 cor;
 varying float seed;
 
 void vertex() {
-	float ph = fract(TIME / 4.0);
+	float tm = clock >= 0.0 ? clock : TIME;
+	float ph = fract(tm / period);
 	float born = COLOR.r * 0.42;
 	age = (ph - born) / 0.5;
-	if (always > 0.0) age = fract(TIME / 3.2 + COLOR.r);
+	if (always > 0.0) age = fract(tm / 3.2 + COLOR.r);
 	vec3 c = VERTEX;
 	float a = clamp(age, 0.0, 1.0);
 	vec3 side = normalize(cross(dir, vec3(0.0, 1.0, 0.0)) + vec3(1e-4));
@@ -41,5 +46,5 @@ void fragment() {
 	float a = smoothstep(1.0, 0.1, d + (n - 0.5) * 0.9) * (0.6 + 0.8 * fbm(vec3(cor * 3.0 + seed * 2.0, TIME * 0.6)));
 	float life = step(0.0, age) * (1.0 - smoothstep(0.2, 1.0, age)) * smoothstep(0.0, 0.06, age);
 	ALBEDO = tint;
-	ALPHA = clamp(a * life * dens, 0.0, 1.0);
+	ALPHA = clamp(a * life * dens * gain, 0.0, 1.0);
 }

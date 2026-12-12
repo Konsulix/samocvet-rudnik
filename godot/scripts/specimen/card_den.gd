@@ -49,6 +49,9 @@ var _jolt := -1.0             # the card knocked by the strike
 var _hold := -1.0             # how long a finger has been on the wall
 var _answer := []             # [time, panel point]: the bear's paw to come beside a hand
 var _test_hand := Vector2(-1, -1)
+var _amb: Array[AudioStreamPlayer] = []   # (12.12) the cave's hum, the torches crackling — while the card is up
+var _drip_in := 2.0
+var _steps := []              # its steps out of the dark, still to come (times)
 var _sil_x := 0.0             # (12.12) the bear's shadow on the wall: where it stands (panel x), how dark, its pose
 var _sil_k := 0.0
 var _shake := 0.0             # the paintings jolted by the strike
@@ -126,6 +129,17 @@ func _ready() -> void:
 	bear.growled.connect(_growled)
 	bear.clawed.connect(_clawed)
 	view.tapped.connect(_call)
+	for pair: Array in [["res://assets/audio/amb/cave.ogg", -24.0], ["res://assets/audio/amb/fire/burn.ogg", -30.0]]:
+		var ap := AudioStreamPlayer.new()
+		var snd := load(String(pair[0])) as AudioStreamOggVorbis
+		if snd:
+			snd = snd.duplicate() as AudioStreamOggVorbis
+			snd.loop = true
+		ap.stream = snd
+		ap.volume_db = float(pair[1])
+		add_child(ap)
+		if not Save.d.get("mute", false): ap.play()
+		_amb.append(ap)
 	tree_exiting.connect(_rest)
 	_lay_paintings.call_deferred()
 
@@ -234,6 +248,12 @@ func _lay_paintings() -> void:
 	# (12.12, the user: no place of its own for the bear — one of them all, coming and going as they do)
 	for i in rng.randi_range(2, 3): _spawn_fig(rng.randf_range(2.0, 6.0))
 
+## it comes out of the dark: heavy steps, a breath out
+func _coming() -> void:
+	if not view.is_visible_in_tree(): return
+	_steps = [_t + 0.05, _t + 0.42, _t + 0.78]
+	Sfx.play("den_huff")
+
 ## a tap on the stone: it comes; a third tap in a row and it strikes at once
 func _call() -> void:
 	if not is_instance_valid(bear): return
@@ -241,12 +261,14 @@ func _call() -> void:
 	_taps = _taps.filter(func(x: float) -> bool: return _t - x < 4.0)
 	if bear.come():
 		_next = rng.randf_range(EVERY.x, EVERY.y)
+		_coming()
 	elif _taps.size() >= 3:
 		bear.pounce()
 
 func _growled() -> void:
 	if not view.is_visible_in_tree(): return
 	Sfx.play("bear_growl")
+	Sfx.play("den_torch")
 	Sfx.buzz(40)
 	_dip = 1.0
 
@@ -257,7 +279,9 @@ func _panel_off() -> Vector2:
 func _clawed() -> void:
 	if not view.is_visible_in_tree(): return
 	Sfx.play("bear_claw")
+	Sfx.play("den_scrape")
 	Sfx.buzz(120)
+	get_tree().create_timer(0.7).timeout.connect(func() -> void: if is_instance_valid(self) and view.is_visible_in_tree(): Sfx.play("den_huff"))
 	_jolt = 0.0
 	_shake = 1.0
 	var w := info.size.x
@@ -295,9 +319,10 @@ func _hand_at(p: Vector2, by_bear := false) -> void:
 	_hands.append({p = p, ang = rng.randf_range(-0.45, 0.45), s = rng.randf_range(14.0, 18.0) * (1.15 if by_bear else 1.0), age = 0.0, kind = 1.0 if by_bear else 0.0, seed = rng.randf()})
 	while _hands.size() > 10: _hands.pop_front()
 	if by_bear:
-		Sfx.play("bear_growl")
+		Sfx.play("den_paw")
 		Sfx.buzz(30)
 	else:
+		Sfx.play("den_spray")
 		Sfx.buzz(12)
 		# (it answers — a little after, beside your hand, toward the middle of the wall)
 		if bear.at < 0.0 and rng.randf() < 0.85:
@@ -346,6 +371,15 @@ func _process(dt: float) -> void:
 	if _test_hand.x >= 0.0 and _t > 3.0:
 		_hand_at(_test_hand)
 		_test_hand = Vector2(-1, -1)
+	for st: float in _steps.duplicate():
+		if _t >= st:
+			_steps.erase(st)
+			if shown: Sfx.play("den_step")
+	_drip_in -= dt
+	if _drip_in <= 0.0:
+		_drip_in = rng.randf_range(2.5, 7.0)
+		if shown: Sfx.play("den_drip")
+	for ap: AudioStreamPlayer in _amb: ap.stream_paused = not shown
 	if shown and bear.at < 0.0:
 		_next -= dt
 		if _next <= 0.0: _call()

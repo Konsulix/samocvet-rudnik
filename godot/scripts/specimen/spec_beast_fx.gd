@@ -577,7 +577,54 @@ static func _den(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: Spec
 	gh.light.light_color = Color(1.0, 0.55, 0.25)
 	var dn := Denner.new()
 	dn.ghost = gh
+	# (12.12) its breath in the cold cave: puffs of white steam from its nostrils, on its own clock (Denner)
+	dn.steam = _den_steam(gh)
 	root.add_child(dn)
+
+static func _den_steam(gh: Ghost) -> ShaderMaterial:
+	var s := gh.length
+	var v := PackedVector3Array()
+	var uv2 := PackedVector2Array()
+	var cl := PackedColorArray()
+	var idx := PackedInt32Array()
+	var side := gh.axis.cross(Vector3.UP).normalized()
+	var r := Rng32.new(4471)
+	for k in 40:
+		var c := Color(r.next(), r.next(), r.next(), 1.0)
+		var i0 := v.size()
+		var at := gh.nose + side * (float(k % 2) - 0.5) * s * 0.09 - Vector3.UP * s * 0.03
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			v.append(at)
+			uv2.append(corner)
+			cl.append(c)
+		idx.append_array([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	arr[Mesh.ARRAY_COLOR] = cl
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.custom_aabb = AABB(gh.nose - Vector3.ONE * s, Vector3.ONE * s * 2.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = STEAM
+	m.set_shader_parameter("dir", (gh.axis - Vector3.UP * 0.25).normalized())
+	m.set_shader_parameter("reach", s * 0.55)
+	m.set_shader_parameter("size", s * 0.032)
+	m.set_shader_parameter("tint", Vector3(0.84, 0.86, 0.9))
+	m.set_shader_parameter("dens", 0.14)
+	m.set_shader_parameter("period", 1.8)
+	m.set_shader_parameter("clock", 0.0)
+	m.set_shader_parameter("gain", 0.0)
+	m.render_priority = 6
+	mi.material_override = m
+	# (it rides with the head: rearing, roaring, lunging)
+	gh.mi.add_child(mi)
+	return m
 
 ## the lion: `roar()` (false if it is roaring already), `swipe()`; `rest` 0 awake .. 1 lying down (the card says)
 class Roarer extends Node3D:
@@ -636,6 +683,7 @@ class Denner extends Node3D:
 	var ghost: Ghost
 	var at := -1.0
 	var lurk := 0.0           # watching from the dark (a finger on the wall): its eyes lit, its head a shadow
+	var steam: ShaderMaterial
 	func come() -> bool:
 		if at >= 0.0: return false
 		at = 0.0
@@ -658,8 +706,29 @@ class Denner extends Node3D:
 			# it leans out of the dark, and lunges down at the card with its paw
 			var lunge := smoothstep(T_CLAW - 0.35, T_CLAW, at) * (1.0 - smoothstep(T_CLAW + 0.1, T_CLAW + 0.8, at))
 			var out := smoothstep(0.0, 1.2, at) * (1.0 - smoothstep(T_GO, T_END, at))
-			ghost.mi.position = ghost.axis * ghost.length * (0.08 * out + 0.12 * lunge) - Vector3.UP * ghost.length * 0.1 * lunge
-		if at >= T_END: at = -1.0
+			# (12.12, «does the head move as a roar wants?» — it did not: now it draws breath, its head thrown back and
+			# up; on the growl it thrusts forward and down, shaking, the shaking dying with the sound)
+			var rear := smoothstep(T_GROWL - 0.45, T_GROWL - 0.05, at) * (1.0 - smoothstep(T_GROWL - 0.05, T_GROWL + 0.12, at))
+			var thrust := smoothstep(T_GROWL - 0.05, T_GROWL + 0.12, at) * (1.0 - smoothstep(T_GROWL + 0.5, T_CLAW - 0.3, at))
+			var shake := thrust * exp(-maxf(0.0, at - T_GROWL) * 2.2) * sin(at * 46.0) * 0.06
+			var pitch := -0.32 * rear + 0.2 * thrust + 0.25 * lunge + shake
+			var yaw := shake * 0.7
+			var ax := ghost.axis.cross(Vector3.UP).normalized()
+			var b := Basis(ax, pitch) * Basis(Vector3.UP, yaw)
+			# (turned about the head's own middle, not the skull's)
+			var c := ghost.nose - ghost.axis * ghost.length * 0.5
+			var off := ghost.axis * ghost.length * (0.08 * out + 0.12 * lunge + 0.1 * thrust - 0.06 * rear) \
+				- Vector3.UP * ghost.length * (0.1 * lunge - 0.05 * rear)
+			ghost.mi.transform = Transform3D(b, c - b * c + off)
+		# its breath: quick and heavy while it is out; a blast on the growl (a breath out lands on it), one after the strike
+		if steam:
+			steam.set_shader_parameter("clock", at - T_GROWL + 0.25)
+			var g := ghost.level * (0.7 + 1.6 * smoothstep(T_GROWL - 0.1, T_GROWL + 0.05, at) * (1.0 - smoothstep(T_GROWL + 0.6, T_GROWL + 1.2, at)))
+			steam.set_shader_parameter("gain", g)
+		if at >= T_END:
+			at = -1.0
+			if steam: steam.set_shader_parameter("gain", 0.0)
+			if ghost.mi: ghost.mi.transform = Transform3D()
 
 ## the steed (the horse's breath): it comes when it is called — `come()`; where it is in its coming is `at` (seconds,
 ## < 0 away) and `gallop` (how near its hooves are, 0..1); it says when it neighs and when it blows

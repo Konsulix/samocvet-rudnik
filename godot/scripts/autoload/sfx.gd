@@ -156,6 +156,16 @@ const SAMPLES := {
 	lion_swipe = {f = ["impactMining_002", "bfh1_rock_falling_04"], all = true, db = -6.0, pitch = 1.35},
 	bear_growl = {f = ["amb/rex/growl"], db = -7.0, pitch = 0.82},
 	bear_claw = {f = ["impactMining_002", "bfh1_rock_falling_07"], all = true, db = -4.0, pitch = 0.85},
+	# (12.12) the den's own: its heavy breath out (a bison's huff, lower), its steps out of the dark, the torches roaring
+	# up in the draught of its growl, the claws scraping stone, a hand's ochre blown («pff»), its paw pressed on the
+	# wall, water dripping somewhere in the cave
+	den_huff = {f = ["amb/bull/huff_0", "amb/bull/huff_1", "amb/bull/huff_2"], db = -9.0, pitch = 0.62},
+	den_step = {f = ["impactPunch_heavy_000", "bfh1_rock_falling_04"], all = true, db = -16.0, pitch = 0.5},
+	den_torch = {f = ["amb/horse/flame"], db = -13.0, pitch = 0.75},
+	den_scrape = {f = ["amb/ice/crack_1", "bfh1_rock_falling_06"], all = true, db = -9.0, pitch = 1.3},
+	den_spray = {f = ["breath_02"], db = -15.0, pitch = 1.55},
+	den_paw = {f = ["impactMining_002", "amb/bull/huff_1"], all = true, db = -12.0, pitch = 0.55},
+	den_drip = {f = ["amb/fire/drip"], db = -21.0, pitch = 1.0},
 	# (9.12) Yaga's fire (CardYaga): its gaze sets a word alight, the word sizzles, the ash comes back; the fence of her
 	# hut rises with a rattle of chains, its eyes kindle one by one, the skull blazes up
 	# (9.12) the candles' card (CardCandle): a draught (a breath and a rustle, low), a candle blown out (a soft breath),
