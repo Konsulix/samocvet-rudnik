@@ -561,9 +561,11 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 static func _roar(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: SpecSurf) -> void:
 	(sk.marks as Array).append(["fx", _snout(cr), Vector3.BACK])
 	if bones.is_empty(): return
-	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.68, 0.22), 1.0, 0.35)
+	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.68, 0.22), 1.12, 0.35)
 	if not gh: return
 	gh.light.light_color = Color(1.0, 0.72, 0.3)
+	# (12.12: its mane is round the card's window now; its head a darkness caught gold at the edges, as the bear's)
+	gh.mat.shader = DARK_GHOST
 	var ro := Roarer.new()
 	ro.ghost = gh
 	root.add_child(ro)

@@ -20,8 +20,9 @@ var view: SpecView
 var info: Control
 var lion: SpecBeastFx.Roarer
 var _in: Control              # the gashes' dark cuts, in the panel: over its slate, under its words
-var _sav: ColorRect           # (12.12) the savanna at sundown: the panel's slate, under the cuts and the words
-var _dust := 0.0
+var _mane: ColorRect          # (12.12) its mane: grown in round the stone's window, over the stone, under its name
+var _combs := []              # fingers through the mane: [point in the window, freshness 1 → 0]
+var _bristle := 0.0
 var _glow: Control            # the mane's light, the wave, the hot edges: added light over the card
 var _t := 0.0
 var _idle := 0.0
@@ -57,22 +58,22 @@ func _ready() -> void:
 		if ar.begins_with("roar_tap="): _tap_every = float(ar.get_slice("=", 1))
 		if ar == "roar_swipe": _tap_swipe = true
 	_tap_in = _tap_every
-	_sav = ColorRect.new()
-	_sav.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/card_savanna.gdshader")
-	sm.set_shader_parameter("seed", rng.randf() * 20.0)
-	_sav.material = sm
-	info.add_child(_sav)
+	_mane = ColorRect.new()
+	_mane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mm := ShaderMaterial.new()
+	mm.shader = preload("res://shaders/card_mane.gdshader")
+	mm.set_shader_parameter("seed", rng.randf() * 20.0)
+	_mane.material = mm
+	view.add_child(_mane)
+	view.move_child(_mane, mini(view._img.get_index() + 1, view.get_child_count() - 1))
 	_in = Control.new()
 	_in.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(_in)
-	info.move_child(_sav, mini(1, info.get_child_count() - 1))
-	info.move_child(_in, mini(2, info.get_child_count() - 1))
+	info.move_child(_in, mini(1, info.get_child_count() - 1))
 	# (12.12: the panel is a container — when it lays its children out it puts these inside its margins, a strip of
 	# its slate left at each side until the next frame; they go back over the whole panel right after it)
 	if info is Container: (info as Container).sort_children.connect(func() -> void:
-		for n: Control in [_in, _sav]:
+		for n: Control in [_in]:
 			if is_instance_valid(n) and is_instance_valid(info):
 				n.position = Vector2.ZERO
 				n.size = info.size)
@@ -88,7 +89,7 @@ func _ready() -> void:
 
 func _rest() -> void:
 	if is_instance_valid(_in): _in.queue_free()
-	if is_instance_valid(_sav): _sav.queue_free()
+	if is_instance_valid(_mane): _mane.queue_free()
 	_unbend()
 
 ## the words and the buttons back as they were
@@ -109,6 +110,23 @@ func _tap() -> void:
 		return
 	if lion.roar(): _last_roar = _t + SpecBeastFx.Roarer.T_ROAR
 
+## a finger drawn through the mane parts it (the stone still turns: the touch is not taken)
+func _input(e: InputEvent) -> void:
+	if not is_instance_valid(view) or not view.is_visible_in_tree(): return
+	var at := Vector2.INF
+	if e is InputEventScreenDrag: at = (e as InputEventScreenDrag).position
+	elif e is InputEventMouseMotion and ((e as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0: at = (e as InputEventMouseMotion).position
+	if at == Vector2.INF: return
+	var lp := view.get_global_transform_with_canvas().affine_inverse() * at
+	if not Rect2(Vector2.ZERO, view.size).has_point(lp): return
+	# only where the mane is: near the window's edge
+	var edge := minf(minf(lp.x, view.size.x - lp.x), minf(lp.y, view.size.y - lp.y))
+	if edge > minf(view.size.x, view.size.y) * 0.3: return
+	if not _combs.is_empty() and (_combs[-1][0] as Vector2).distance_to(lp) < 10.0: return
+	_combs.append([lp, 1.0])
+	_idle = 0.0
+	while _combs.size() > 8: _combs.pop_front()
+
 ## the skull's muzzle on the card (where the wave goes out from)
 func _muzzle() -> Vector2:
 	var cam := view.studio.cam
@@ -125,7 +143,7 @@ func _roared() -> void:
 	_wave = 0.0
 	_wave_at = _muzzle()
 	_last_roar = _t
-	_dust = 1.0
+	_bristle = 1.0
 	# what bends in its wind: the words and the badges; what rattles: the buttons
 	_unbend()
 	_bend.clear()
@@ -165,8 +183,8 @@ func _process(dt: float) -> void:
 	_glow.size = size
 	_in.position = Vector2.ZERO
 	_in.size = info.size
-	_sav.position = Vector2.ZERO
-	_sav.size = info.size
+	_mane.position = Vector2.ZERO
+	_mane.size = view.size
 	var shown := view.is_visible_in_tree()
 	if _tap_every > 0.0:
 		_tap_in -= dt
@@ -209,17 +227,20 @@ func _process(dt: float) -> void:
 			_unbend()
 	for g: Dictionary in _gashes: g.age = float(g.age) + dt
 	_gashes = _gashes.filter(func(g: Dictionary) -> bool: return float(g.age) < GASH_LIFE)
-	# the savanna: the roar's wave over the grass (in the panel's points), the dust it raised settling, the sun sinking
-	# as it lies down
-	var sm := _sav.material as ShaderMaterial
-	var pan := (info.get_global_transform().affine_inverse() * get_global_transform()) * _wave_at
-	sm.set_shader_parameter("size", info.size)
-	sm.set_shader_parameter("wave_at", pan)
-	sm.set_shader_parameter("wave_r", _wave * WAVE if _wave >= 0.0 else -1.0)
-	sm.set_shader_parameter("wave_k", 1.0 - smoothstep(1.2, 2.4, _wave) if _wave >= 0.0 else 0.0)
-	_dust = maxf(0.0, _dust - dt * 0.35)
-	sm.set_shader_parameter("dust", _dust)
-	sm.set_shader_parameter("dusk", lying)
+	# the mane: bristling on the roar and slowly lying back, breathing, settling as it lies down; fingers parting it
+	var mm := _mane.material as ShaderMaterial
+	_bristle = maxf(0.0, _bristle - dt * 0.55)
+	for cb: Array in _combs: cb[1] = float(cb[1]) - dt * 0.45
+	_combs = _combs.filter(func(cb: Array) -> bool: return float(cb[1]) > 0.0)
+	var pts := PackedVector4Array()
+	for cb: Array in _combs: pts.append(Vector4((cb[0] as Vector2).x, (cb[0] as Vector2).y, smoothstep(0.0, 0.5, float(cb[1])), 0.0))
+	while pts.size() < 8: pts.append(Vector4.ZERO)
+	mm.set_shader_parameter("size", view.size)
+	mm.set_shader_parameter("combs", pts)
+	mm.set_shader_parameter("comb_n", _combs.size())
+	mm.set_shader_parameter("bristle", smoothstep(0.0, 0.35, _bristle) * (1.0 - smoothstep(0.35, 1.0, 1.0 - _bristle) * 0.0) * minf(1.0, _bristle * 2.5))
+	mm.set_shader_parameter("settle", lying)
+	mm.set_shader_parameter("breathe", sin(_t * TAU / 4.0))
 	_glow.queue_redraw()
 	_in.queue_redraw()
 
