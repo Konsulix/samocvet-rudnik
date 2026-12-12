@@ -32,6 +32,9 @@ var _nap_busy := 0.0          # seconds the nap is still turning
 var _last_at := Vector2.INF
 var _test_stroke := false
 var _test_leo := false
+var _test_care := -2.0        # a test: a finger combing the whole pelt blind, row by row; careful pauses while it growls
+var _test_blind := false
+var _test_pos := Vector2(-1, -1)
 var _test_vex := false
 var _test_pet := false
 var _bristle := 0.0
@@ -68,6 +71,8 @@ var stone := {}
 var _found := [false, false, false, false, false, false, false, false, false]
 var _star_t := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var _leo := -1.0              # seconds since the last star was found (the lines drawing, the golden roar)
+var _angered := false         # (12.12) it roared in anger this time (the award: the stars found without that)
+var _ire_max := 0.0
 var rng := RandomNumberGenerator.new()
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D, s := {}) -> void:
@@ -82,7 +87,9 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	cr.info = info_
 	cr.lion = found[0]
 	cr.stone = s
-	if bool(s.get("leo_done", false)):
+	# (found before: the stars shine on — unless the award is still to win: then they hide again to be found anew,
+	# without a second geode)
+	if bool(s.get("leo_done", false)) and Awards.n("leo_calm") > 0:
 		cr._found = [true, true, true, true, true, true, true, true, true]
 		cr._leo = 99.0
 	card_.add_child(cr)
@@ -96,6 +103,8 @@ func _ready() -> void:
 		if ar == "roar_swipe": _tap_swipe = true
 		if ar == "pelt_stroke": _test_stroke = true
 		if ar == "leo_all": _test_leo = true
+		if ar == "leo_careful": _test_care = 0.0
+		if ar == "leo_blind": _test_care = -1.0; _test_blind = true
 		if ar == "pelt_vex": _test_vex = true
 		if ar == "pelt_pet": _test_pet = true
 	_tap_in = _tap_every
@@ -264,6 +273,9 @@ func _leo_found() -> void:
 		if is_instance_valid(self) and is_instance_valid(lion):
 			lion.roar())
 	Awards.once("leo_stars")
+	Diag.note("lion's stars found, its anger at most %.2f%s" % [_ire_max, ", it roared" if _angered else ""])
+	print("LEO found angered=%s ire_max=%.2f t=%.1f" % [_angered, _ire_max, _t])
+	if not _angered: Awards.once("leo_calm")
 	if stone.is_empty() or bool(stone.get("leo_done", false)): return
 	stone.leo_done = true
 	var far := Save.reached()
@@ -294,11 +306,13 @@ func _mood(dt: float, shown: bool) -> float:
 			Sfx.buzz(20)
 		if _ire_was < 0.7 and _ire >= 0.7:
 			_twitch = 1.0
+			if _leo < 0.0: _angered = true
 			if lion.roar(): _last_roar = _t + SpecBeastFx.Roarer.T_ROAR
 		if _ire_was < 1.0 and _ire >= 1.0:
 			_swipe()
 			_ire = 0.35
 	_ire_was = _ire
+	_ire_max = maxf(_ire_max, _ire)
 	# calm: while stroked it purrs (a low rumble, a soft buzz in time)
 	var stroking := _t - _petted < 0.7
 	if shown and stroking and _calm > 0.12:
@@ -461,6 +475,24 @@ func _process(dt: float) -> void:
 		var p0 := Vector2(xx + (sin((ph - 0.02) * 25.0) * 30.0 if _test_vex else 0.0), info.size.y * (0.1 + 0.6 * (ph - 0.02)))
 		var dv := (p - p0) if _test_pet else Vector2(p.x - p0.x, -(p.y - p0.y))
 		_dab(p, dv)
+	if _test_care > -2.0 and _t > 2.0 and _leo < 0.0:
+		var care := not _test_blind
+		if care and _ire > 0.3: _test_care = 1.0      # it growled: wait for it to settle
+		if _test_care > 0.0:
+			_test_care -= dt
+			if _ire > 0.05: _test_care = maxf(_test_care, 0.05)
+		else:
+			# rows 14 pt apart, right then left, a slight lift on each stroke (so the fur turns), 140 pt/s
+			if _test_pos.x < 0.0: _test_pos = Vector2(8.0, 6.0)
+			var row := int(_test_pos.y / 14.0)
+			var dirx := 1.0 if row % 2 == 0 else -1.0
+			var np := _test_pos + Vector2(dirx * 140.0 * dt, 0.0)
+			if np.x > info.size.x - 8.0 or np.x < 8.0:
+				np = Vector2(clampf(np.x, 8.0, info.size.x - 8.0), _test_pos.y + 14.0)
+				if np.y > info.size.y * 0.75: np.y = 6.0
+			_dab(np, Vector2(dirx, -0.35))
+			_test_pos = np
+			if Engine.get_process_frames() % 120 == 0: print("CARE t=%.1f pos=%s ire=%.2f found=%d" % [_t, _test_pos, _ire, _found.count(true)])
 	position = Vector2.ZERO
 	size = card.size
 	_glow.size = size

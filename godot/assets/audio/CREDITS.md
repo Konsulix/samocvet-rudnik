@@ -159,3 +159,6 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 
 ## amb/bear
 - `roar_0..2`, `growl`, `huff` — гризли, [Grizzly Bear's Roar](https://www.nps.gov/subjects/bears/sounds.htm) (Служба национальных парков США, Йеллоустон, общественное достояние); нарезаны ffmpeg (срез ниже 55 Гц, громкость −16 LUFS).
+
+## amb/lion
+- `roar_0..2`, `growl_0..1` — львы, [G12-47-Lions Roaring](https://freesound.org/people/craigsmith/sounds/437980/) (Freesound, craigsmith, CC0); нарезаны ffmpeg (срез ниже 45 Гц, −16 LUFS).

@@ -151,10 +151,11 @@ const SAMPLES := {
 	rex_growl = {f = ["amb/rex/growl"], db = -10.0},
 	# (12.12) the lion (CardRoar) and the cave bear (CardDen): the tyrannosaur's calls (made of a lion's, an alligator's
 	# and an elk's) higher for the lion, lower for the bear; claws on stone
-	lion_roar = {f = ["amb/rex/roar_0", "amb/rex/roar_1"], db = -5.0, pitch = 1.22},
-	lion_growl = {f = ["amb/rex/growl"], db = -14.0, pitch = 1.3},
+	# (12.12) a real lion: «G12-47-Lions Roaring», Freesound, craigsmith, CC0
+	lion_roar = {f = ["amb/lion/roar_0", "amb/lion/roar_1", "amb/lion/roar_2"], db = -4.0, pitch = 0.95},
+	lion_growl = {f = ["amb/lion/growl_0", "amb/lion/growl_1"], db = -10.0, pitch = 0.9},
 	# (12.12) stroked with the grain it purrs: the grizzly's low growl, slower and softer, a rumble
-	lion_purr = {f = ["amb/bear/growl"], db = -24.0, pitch = 0.6},
+	lion_purr = {f = ["amb/lion/growl_1"], db = -22.0, pitch = 0.6},
 	lion_swipe = {f = ["impactMining_002", "bfh1_rock_falling_04"], all = true, db = -6.0, pitch = 1.35},
 	# (12.12) a real grizzly's roar (NPS, Yellowstone, public domain), a little lower: a cave bear was bigger
 	bear_growl = {f = ["amb/bear/roar_0", "amb/bear/roar_1", "amb/bear/roar_2"], db = -5.0, pitch = 0.9},

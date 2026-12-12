@@ -660,7 +660,8 @@ class Roarer extends Node3D:
 	func _process(dt: float) -> void:
 		_t += dt
 		# at rest the mane glows on, stirring; lying down it smoulders
-		var lv := lerpf(0.42, 0.12, rest) + 0.06 * sin(_t * 1.3) * (1.0 - rest)
+		# (12.12, «the ghost seen at any moment looks bad»: dark now, it shows only while it roars or strikes)
+		var lv := 0.0
 		var f := 0.0
 		if at >= 0.0:
 			var was := at
@@ -675,7 +676,7 @@ class Roarer extends Node3D:
 			lv = maxf(lv, 1.0 - smoothstep(0.3, 1.2, sw))
 			s = sin(clampf(sw / 0.45, 0.0, 1.0) * PI)
 			if sw >= 1.2: sw = -1.0
-		ghost.level = maxf(lv, 0.5 * pet + 0.6 * vex)
+		ghost.level = lv
 		# its eyes: half shut while petted, burning when vexed
 		ghost.eye_k = -1.0
 		if pet > 0.05 or vex > 0.05: ghost.eye_k = lerpf(lerpf(1.0, 0.15, pet), 2.6, vex)
@@ -2365,7 +2366,10 @@ class Drifters extends Node3D:
 
 ## a head that does not sit right fitted nose to nose: its size, and how far back along the skull (in skull lengths)
 const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
-const GHOST_TURN := ["lion", "bear"]
+const GHOST_TURN := []   # (12.12: no longer — see GHOST_BACK)
+# (12.12, «the lion's head sits wrong — here are its fangs»: these skulls' noses are at -Z, their crowns at +Z; the ghost
+# is fitted along that, nose to nose — turning the head round or flipping its nose afterwards had hidden it)
+const GHOST_BACK := ["lion", "bear"]
 
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
 ## nose — its eyes kindling in the sockets, holds a breath, and dissolves away into sparks (a low-poly head cut by
@@ -2412,7 +2416,7 @@ static func _ghost_fit(sk: Dictionary, bones: Array, big := 1.0) -> Dictionary:
 	for i in g.v.size(): uv.append(Vector2(float(fu[i]) if i < fu.size() else 1.0, 0.0))
 	# the skull's own axis, back of the head to the nose: forward, or down for one hung face-on on a wall
 	var lm: Dictionary = SpecSkull.body(String(sk.beast)).get("lm", {})
-	var axis := Vector3.BACK
+	var axis := Vector3.FORWARD if String(sk.beast) in GHOST_BACK else Vector3.BACK
 	var bb: AABB = (bones[0] as Geo).aabb()
 	for b: Geo in bones: bb = bb.merge(b.aabb())
 	if lm.get("mount", false) and lm.has("eye_front"):
