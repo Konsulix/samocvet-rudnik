@@ -97,6 +97,9 @@ func _ready() -> void:
 	_wall.material = wm
 	info.add_child(_wall)
 	info.move_child(_wall, mini(1, info.get_child_count() - 1))
+	# (the panel is a container: when it lays out its children it puts the wall inside its margins — a strip of slate
+	# was left at each side, and the words' shadows stopped at the wall's edge; it goes back over the whole panel)
+	if info is Container: (info as Container).sort_children.connect(_place_wall)
 	# over the card: the words' shadows, the sticks and smoke, the flames, the sparks
 	_bbc = BackBufferCopy.new()
 	_bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -105,6 +108,7 @@ func _ready() -> void:
 	(_shadow.material as ShaderMaterial).set_shader_parameter("ff_col", Color(1.0, 0.6, 0.3))
 	(_shadow.material as ShaderMaterial).set_shader_parameter("top", 2)
 	(_shadow.material as ShaderMaterial).set_shader_parameter("k", 0.85)
+	(_shadow.material as ShaderMaterial).set_shader_parameter("by_min", 1.0)
 	_sticks = Control.new()
 	_sticks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sticks.draw.connect(_draw_sticks)
@@ -120,6 +124,11 @@ func _ready() -> void:
 	view.tapped.connect(_call)
 	tree_exiting.connect(_rest)
 	_lay_paintings.call_deferred()
+
+func _place_wall() -> void:
+	if is_instance_valid(_wall) and is_instance_valid(info):
+		_wall.position = Vector2.ZERO
+		_wall.size = info.size
 
 func _rect_of(sh: Shader) -> ColorRect:
 	var r := ColorRect.new()

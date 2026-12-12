@@ -9,7 +9,11 @@ uniform vec2 area = vec2(300.0, 200.0);  // and its size
 uniform float k = 0.75;
 uniform int top = 16;   // (9.12) how many of the strongest lights cast here (the candles' card: 3 — the farther ones' shadows are faint)
 
+uniform float by_min = 0.0;   // (12.12) what casts: bright in its every channel (the bear's den: a torchlit rock is bright
+                              // but orange, its words white and gold — by the brightest channel the wall itself cast)
+
 float ff_m(vec3 c) {
+	if (by_min > 0.5) return smoothstep(0.3, 0.5, min(c.r, min(c.g, c.b)));
 	return smoothstep(0.24, 0.5, max(c.r, max(c.g, c.b)));
 }
 
