@@ -18,7 +18,7 @@ extends Control
 
 const FIRST := 4.0
 const EVERY := Vector2(14.0, 20.0)
-const GOUGE_LIFE := 26.0
+const GOUGE_LIFE := 9.5
 const OCHRE := Color(0.62, 0.16, 0.07)
 const CHAR := Color(0.12, 0.08, 0.06)
 const REACH := 0.85           # a torch's reach, of the panel's width
@@ -197,7 +197,7 @@ func _put_fig(n: String, width: float, at: Vector2, age := 0.0, dir := 1.0) -> b
 	var face := -1.0 if n == "bear_walk" or (not walker and not n in FACES_RIGHT) else 1.0
 	_figs.append({kind = n, r = r, flip = dir < 0.0, dir = dir, rot = rng.randf_range(-0.04, 0.04) if walker else rng.randf_range(-0.1, 0.1),
 		sx = dir * face, off = Vector2.ZERO, seed = rng.randf() * 10.0, age = age,
-		dur = INF if walker else rng.randf_range(22.0, 40.0), walk = 1.0 if walker else 0.0, drift = 0.0, gone = false,
+		dur = INF if walker else rng.randf_range(7.0, 12.0), walk = 1.0 if walker else 0.0, drift = 0.0, gone = false,
 		step = rng.randf() * 8.0})
 	return true
 
@@ -222,6 +222,9 @@ func _spawn_fig(age := 0.0, kind := "") -> void:
 			var y := rng.randf_range(h * 0.34, h * 0.46) if n == "bear_walk" else rng.randf_range(h * 0.16, h * 0.6)
 			var dir := 1.0 if rng.randf() < 0.5 else -1.0
 			var x := rng.randf_range(wd * 0.5 + 8.0, w - wd * 0.5 - 8.0)
+			# (12.12, the user: the paintings that stand still come up only by the wall's left or right edge)
+			if not n in WALKERS:
+				x = rng.randf_range(wd * 0.5 + 6.0, wd * 0.5 + w * 0.1) if rng.randf() < 0.5 else rng.randf_range(w - wd * 0.5 - w * 0.1, w - wd * 0.5 - 6.0)
 			if n in WALKERS and age <= 0.0: x = -wd * 0.5 + 2.0 if dir > 0.0 else w + wd * 0.5 - 2.0
 			if _put_fig(n, wd, Vector2(x, y), age, dir):
 				return
@@ -229,7 +232,7 @@ func _spawn_fig(age := 0.0, kind := "") -> void:
 func _lay_paintings() -> void:
 	_figs.clear()
 	_spawn_fig(9.0, "bear_walk")
-	for i in rng.randi_range(3, 4): _spawn_fig(rng.randf_range(2.0, 18.0))
+	for i in rng.randi_range(1, 2): _spawn_fig(rng.randf_range(2.0, 6.0))
 
 ## a tap on the stone: it comes; a third tap in a row and it strikes at once
 func _call() -> void:
@@ -259,15 +262,21 @@ func _clawed() -> void:
 	_shake = 1.0
 	var w := info.size.x
 	var h := info.size.y
-	var dir := Vector2(rng.randf_range(-0.45, 0.45), 1.0).normalized()
+	# (12.12, the user: «not like claw marks»: as the bears' scratches on the walls at Chauvet — four or five thin
+	# arcs side by side, spreading a little as the paw drags down, all bowed the same way, thin at both ends)
+	var dir := Vector2(rng.randf_range(-0.5, 0.5), 1.0).normalized()
 	var across := Vector2(-dir.y, dir.x)
 	# (where its shadow's paw comes down)
-	var mid := Vector2(clampf(_sil_x + w * 0.2, w * 0.25, w * 0.8), h * 0.5)
-	var ln := h * rng.randf_range(0.7, 0.9)
-	for i in 4:
-		var o := across * (float(i) - 1.5) * 15.0 + dir * absf(float(i) - 1.5) * 6.0
-		var ll := ln * (0.8 + 0.2 * sin(float(i) * 1.7 + 0.4))
-		_gouges.append({a = mid + o - dir * ll * 0.5, b = mid + o + dir * ll * 0.5, w = rng.randf_range(4.2, 5.8), age = -0.05 * i})
+	var mid := Vector2(clampf(_sil_x + w * 0.2, w * 0.25, w * 0.8), h * 0.48)
+	var ln := h * rng.randf_range(0.48, 0.66)
+	var bow := rng.randf_range(5.0, 10.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+	var nc := 4 if rng.randf() < 0.4 else 5
+	for i in nc:
+		var k := float(i) - (nc - 1) * 0.5
+		var ll := ln * rng.randf_range(0.8, 1.0) * (1.0 - 0.1 * absf(k))
+		var a := mid + across * k * 6.5 - dir * ll * 0.5 + dir * absf(k) * 3.0
+		var b := mid + across * k * 9.5 + dir * ll * 0.5
+		_gouges.append({a = a, b = b, w = rng.randf_range(1.5, 2.3), c = bow * rng.randf_range(0.85, 1.1), age = -0.04 * i})
 	while _gouges.size() > 12: _gouges.pop_front()
 	var off := _panel_off()
 	for i in 22:
@@ -442,14 +451,17 @@ func _drive_fig(f: Dictionary, dt: float) -> void:
 			else: _spawn_fig()
 	f.pos = Vector2(float(f.drift), 0.0)
 	# its time on the wall up: it fades back into the stone, and another soaks up somewhere
-	if float(f.age) > float(f.dur) + 2.5 and not bool(f.gone):
+	if float(f.age) > float(f.dur) + 4.0 and not bool(f.gone):
 		f.gone = true
 		_spawn_fig()
 
-## how much of a painting shows: soaking up for 2 s, fading for 2.5 s at its end
+## how much of a painting shows: soaking up for 2 s; one that stands still dissolves slowly back into the stone through
+## its time, then is gone in 4 s
 func _fig_k(f: Dictionary) -> float:
 	var a := float(f.age)
-	return smoothstep(0.0, 2.0, a) * (1.0 - smoothstep(float(f.dur), float(f.dur) + 2.5, a))
+	var d := float(f.dur)
+	var slow := 1.0 if is_inf(d) else 1.0 - 0.45 * clampf(a / d, 0.0, 1.0)
+	return smoothstep(0.0, 2.0, a) * slow * (1.0 - smoothstep(d, d + 4.0, a))
 
 ## the torches' flicker: ~0.6..1, each its own, ducking in a draught
 func _flame(i: int) -> float:
@@ -485,7 +497,7 @@ func _drive(shown: bool, watch: float) -> void:
 	var gb: Array[Vector4] = []
 	for g: Dictionary in _gouges:
 		ga.append(Vector4((g.a as Vector2).x, (g.a as Vector2).y, (g.b as Vector2).x, (g.b as Vector2).y))
-		gb.append(Vector4(float(g.w), maxf(0.0, float(g.age)), clampf(float(g.age) / 0.12, 0.0, 1.0), 0.0))
+		gb.append(Vector4(float(g.w), maxf(0.0, float(g.age)), clampf(float(g.age) / 0.12, 0.0, 1.0), float(g.get("c", 0.0))))
 	var ng := ga.size()
 	while ga.size() < 12:
 		ga.append(Vector4.ZERO)

@@ -123,8 +123,9 @@ void fragment() {
 		}
 	}
 
-	// the gouges: a groove — its wall toward one torch lit, the other in shadow; fresh pale stone in its floor, the
-	// flowstone crusting it over white as it ages
+	// (12.12) the claw marks: thin arcs, a fan of four or five, as bears scratched the walls of Chauvet — pale fresh
+	// stone in each, a shadow along one lip and a lit edge along the other; they dull and sink back into the rock in
+	// a few seconds
 	float crust_all = 0.0;
 	for (int i = 0; i < 12; i++) {
 		if (i >= ng) break;
@@ -132,50 +133,39 @@ void fragment() {
 		vec4 g2 = gouge2[i];
 		if (g2.z <= 0.0) continue;
 		vec2 a = g.xy;
-		vec2 b = mix(g.xy, g.zw, g2.z);
-		float t;
-		float d = seg(p, a, b, t);
-		float tt = clamp(t, 0.0, 1.0);
-		float L = length(g.zw - g.xy);
-		float sd = float(i) * 7.31;
-		// (12.12, richer: «the claw marks are very poor») the claw bites in hard at the start, a deep puncture, runs
-		// ragged — its width wandering, now and then skipping where it jumped on the rock — and tails off thin
-		float bite = 1.0 + 0.7 * (1.0 - smoothstep(0.0, 0.14, tt));
-		float wob = 0.72 + 0.5 * vn(vec2(tt * L / 9.0, sd)) ;
-		float skip = smoothstep(0.18, 0.32, vn(vec2(tt * L / 14.0 + 3.1, sd + 5.0)) + 0.12 * (1.0 - tt));
-		float w = g2.x * bite * wob * mix(0.2, 1.0, sin(tt * 3.14159 * 0.92 + 0.12)) * skip;
-		if (d > g2.x * 4.5) continue;
-		vec2 dir = normalize(b - a);
+		vec2 bf = g.zw;
+		vec2 dir0 = normalize(bf - a);
+		vec2 acr0 = vec2(-dir0.y, dir0.x);
+		vec2 m = (a + bf) * 0.5 + acr0 * g2.w;
+		// (an arc, as two straight runs through its bowed middle; drawn from the start as the claw drags)
+		float t1;
+		float t2;
+		float d1 = seg(p, a, m, t1);
+		float d2 = seg(p, m, bf, t2);
+		float t = d1 < d2 ? t1 * 0.5 : 0.5 + t2 * 0.5;
+		float d = min(d1, d2);
+		if (t > g2.z) continue;
+		vec2 dir = d1 < d2 ? normalize(m - a) : normalize(bf - m);
 		vec2 across = vec2(-dir.y, dir.x);
-		float side = dot(p - (a + (b - a) * t), across);
-		// (the edge torn: the rock broke away unevenly)
-		float tear = (vn(p * 0.9 + sd) - 0.5) * 0.55 + (vn(p * 2.3 + sd * 2.0) - 0.5) * 0.25;
-		float x = side / max(w, 0.01);
-		float ax = abs(x) + tear;
-		float in_g = (1.0 - smoothstep(0.8, 1.02, ax)) * step(0.02, w);
+		float w = g2.x * pow(max(sin(clamp(t, 0.0, 1.0) * 3.14159), 0.0), 0.55) * (0.8 + 0.4 * vn(vec2(t * 9.0, float(i) * 3.1)));
+		if (d > w + 3.5) continue;
+		vec2 foot = d1 < d2 ? mix(a, m, t1) : mix(m, bf, t2);
+		float x = dot(p - foot, across) / max(w, 0.05);
 		float age = g2.y;
-		float crust = smoothstep(6.0, 18.0, age);
-		float fade = 1.0 - smoothstep(20.0, 26.0, age);
-		float fresh = fade * (1.0 - crust);
-		// chips spalled off along its lips: flakes of the face gone, paler, shallower
-		float lipz = smoothstep(0.95, 1.2, ax) * (1.0 - smoothstep(1.6, 2.6, ax));
-		float flake = lipz * step(0.55, vn(p * 0.55 + sd * 3.0) + 0.25 * (1.0 - tt));
-		// dust: a pale powder round the fresh scratch, settling in a few seconds
-		float dust = (1.0 - smoothstep(0.0, 4.5, age)) * exp(-pow(max(d - w, 0.0) / (5.0 + 6.0 * age), 2.0)) * (1.0 - in_g)
-			* (0.6 + 0.4 * vn(p * 0.7 + sd));
-		// its walls tilt the surface: a V cut, its floor scored along by the claw's own ridges
-		float stri = sin(x * 9.0 + vn(vec2(tt * L / 6.0, sd)) * 3.0) * 0.18;
-		vec3 gn = normalize(vec3(across * (-x * 2.2 + stri), 1.0));
-		n = normalize(mix(n, gn, in_g * fade * (1.0 - crust * 0.7)));
-		n = normalize(mix(n, normalize(vec3(across * sign(x) * 0.8, 1.0)), flake * fresh * 0.6));
-		float deep = in_g * (1.0 - abs(x)) * (0.55 + 0.45 * bite - 0.4);
-		rock = mix(rock, vec3(0.74, 0.68, 0.58) * (0.85 + 0.3 * vn(p * 1.7 + sd)), in_g * fresh * 0.7);    // fresh-scraped stone
-		rock *= 1.0 - deep * fresh * 0.75;                                                             // dark in its depth
-		rock = mix(rock, vec3(0.8, 0.74, 0.64), flake * fresh * 0.55);                                 // spalled flakes
-		rock = mix(rock, rock * 0.5, lipz * (1.0 - flake) * fresh * 0.45);                            // the torn lip's shadow
-		rock = mix(rock, vec3(0.86, 0.84, 0.78), (in_g + lipz * 0.5) * crust * fade * 0.7);          // flowstone
-		rock = mix(rock, vec3(0.82, 0.77, 0.68), clamp(dust, 0.0, 1.0) * 0.5);                        // powder
-		crust_all = max(crust_all, in_g * crust * fade);
+		float life = 1.0 - smoothstep(5.0, 9.0, age);
+		float in_g = 1.0 - smoothstep(0.7, 1.05, abs(x) + (vn(p * 1.3 + float(i)) - 0.5) * 0.3);
+		// one lip in shadow, the other catching light (the torches are above: the side facing up)
+		float up = across.y < 0.0 ? 1.0 : -1.0;
+		float lip_sh = smoothstep(1.0, 1.25, x * up) * (1.0 - smoothstep(1.25, 2.6, x * up));
+		float lip_lt = smoothstep(1.0, 1.25, -x * up) * (1.0 - smoothstep(1.25, 2.0, -x * up));
+		vec3 gn = normalize(vec3(across * (-x * 1.8), 1.0));
+		n = normalize(mix(n, gn, in_g * life * 0.8));
+		rock = mix(rock, vec3(0.8, 0.74, 0.63) * (0.9 + 0.2 * vn(p * 2.0)), in_g * life * 0.8);   // fresh pale stone
+		rock *= 1.0 - lip_sh * life * 0.55;                                                     // shadow along a lip
+		rock = mix(rock, rock * 1.35 + 0.04, lip_lt * life * 0.5);                              // the other lip lit
+		// (a little powder, just struck)
+		float dust = (1.0 - smoothstep(0.0, 2.5, age)) * exp(-pow(max(d - w, 0.0) / 4.0, 2.0)) * (1.0 - in_g);
+		rock = mix(rock, vec3(0.8, 0.75, 0.66), dust * 0.4);
 	}
 
 	// the torches' light, per pixel: each its own flicker; the relief lit by it, a damp glint where it glances
