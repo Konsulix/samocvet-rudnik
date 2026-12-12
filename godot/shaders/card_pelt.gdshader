@@ -58,8 +58,14 @@ void fragment() {
 	float breath = sin(t * 1.57 + p.y * 0.02) * 0.004;
 	vec2 pp = p + wd;
 	// both sides of the fur: lying down (sand) and brushed up (the dark side), its hairs the other way round
-	float angA = base + wang * sin(atan(p.y - wave_at.y, p.x - wave_at.x) - base);
-	float angB = angA + 3.14159 + (fbm(vec3(p * 0.03, seed + 2.0)) - 0.5) * 0.6;
+	// (12.12, «not clear it is fur»: it moves) a breeze through it: gusts drifting across the pelt, the hairs swaying
+	// as one passes, a ripple of sheen running with it
+	vec2 wdir = normalize(vec2(1.0, 0.35));
+	float gust = fbm(vec3(p * 0.012 - wdir * t * 0.9, seed + 21.0));
+	float rip = sin(dot(p, wdir) * 0.05 - t * 2.2 + gust * 4.0);
+	float wind = (gust - 0.5) * 1.0 + rip * 0.18 * smoothstep(0.35, 0.7, gust);
+	float angA = base + wind + wang * sin(atan(p.y - wave_at.y, p.x - wave_at.x) - base);
+	float angB = angA - wind * 0.5 + 3.14159 + (fbm(vec3(p * 0.03, seed + 2.0)) - 0.5) * 0.6;
 	float hA = dot(fur_at(pp, angA, breath), vec3(0.3, 0.5, 0.2));
 	float hB = dot(fur_at(pp + 37.0, angB, breath), vec3(0.3, 0.5, 0.2));
 	// (12.12, «a sausage»: a hard line round the stroke. At the edge of a patch of turned fur its hairs reach over
@@ -88,6 +94,8 @@ void fragment() {
 	vec3 dark = mix(vec3(0.05, 0.02, 0.01), vec3(0.46, 0.21, 0.08), smoothstep(0.02, 0.4, hB));
 	dark = mix(dark, vec3(0.78, 0.5, 0.22), smoothstep(0.38, 0.8, hB) * 0.7);
 	col = mix(col, dark, sd);
+	// the gust's sheen: hairs lifted by it catch the light
+	col *= 1.0 + (0.16 * rip * smoothstep(0.4, 0.75, gust) + (gust - 0.5) * 0.26) * (0.4 + 0.8 * h);
 	// the pelt: lighter down its middle, darker toward the edges; patches of tone
 	vec2 r = (p - c) / c;
 	col *= 0.78 + 0.32 * (1.0 - smoothstep(0.2, 1.1, length(r * vec2(0.85, 1.0))));
