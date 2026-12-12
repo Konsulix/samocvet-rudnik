@@ -30,7 +30,9 @@ var card: Control
 var view: SpecView
 var info: Control
 var shatter: Node
+var _grp := 0                  # which word a letter was of (the wrong assembly changes over two of one word)
 var _box: Control              # the falling copies
+var _ground: StaticBody2D      # the panel's floor and sides, while it lies in a heap
 var _glow: Control             # the light over the pieces as they fly home (additive)
 var _pieces := []              # {node, size, home, aim, aim_r, pile, pile_r, delay, dur, land, rise_at, src, kind}
 var _hidden := []              # [node, modulate.a, mouse_filter]
@@ -115,40 +117,26 @@ func _fall() -> void:
 	_since = 0.0
 	_next = _every()
 	_pieces.clear()
+	_grp = 0
 	var to_me := get_global_transform().affine_inverse()
-	# the name, letter by letter (a copy of the label for each letter, the real one hidden)
+	# the name, letter by letter (the user: every word falls apart into letters, not the title only)
 	var nl := Reveal._name_l
 	if is_instance_valid(nl) and card.is_ancestor_of(nl) and nl.is_visible_in_tree() and nl.text.strip_edges() != "":
-		var font := nl.get_theme_font("font")
-		var fs := nl.get_theme_font_size("font_size")
-		var fh := font.get_height(fs)
 		var clip := Rect2(nl.get_global_rect())
 		var par := nl.get_parent() as Control
 		if par and par.clip_contents: clip = clip.intersection(par.get_global_rect())
-		var ox := 0.0
-		if nl.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: ox = (nl.size.x - font.get_string_size(nl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) * 0.5
-		var oy := 0.0
-		if nl.vertical_alignment == VERTICAL_ALIGNMENT_CENTER: oy = (nl.size.y - fh) * 0.5
-		elif nl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM: oy = nl.size.y - fh
-		for i in nl.text.length():
-			var ch := nl.text[i]
-			if ch == " ": continue
-			var x0 := ox + font.get_string_size(nl.text.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var w := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var lr := Rect2(x0, oy, w, fh)
-			var g := Rect2(nl.get_global_transform() * lr.position, lr.size)
-			if not clip.intersects(g): continue
-			var l := nl.duplicate(Node.DUPLICATE_SCRIPTS) as Label
-			l.text = ch
-			l.clip_text = false
-			l.autowrap_mode = TextServer.AUTOWRAP_OFF
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-			l.custom_minimum_size = Vector2.ZERO
-			l.size = lr.size
-			_add(l, to_me * g.get_center(), lr.size, "letter", null)
+		_spell(nl, nl.text, _text_box(nl), func() -> Label: return _letter_of(nl), to_me, clip, "letter")
 		_hide(nl)
-	# the panel: its words, figures, badges and buttons (a button's own label goes with it)
+	# and the short rule in the rarity's colour under the name
+	for r: Node in card.find_children("*", "ColorRect", true, false):
+		if r.has_meta("name_rule") and (r as Control).is_visible_in_tree():
+			var rc := r as Control
+			var rcp := rc.duplicate(Node.DUPLICATE_SCRIPTS) as Control
+			rcp.size = rc.size
+			_add(rcp, to_me * rc.get_global_rect().get_center(), rc.size, "bit", rc)
+			_hide(rc)
+	# the panel: its words and figures letter by letter, a badge's brass bar on its own, the buttons' plates, their
+	# words letter by letter and their coin
 	var items: Array = info.find_children("*", "Control", true, false).filter(func(n: Node) -> bool:
 		if not (n is Label or n is BaseButton): return false
 		if not (n as Control).is_visible_in_tree(): return false
@@ -158,14 +146,24 @@ func _fall() -> void:
 			up = up.get_parent()
 		return (n as Control).size.x > 2.0 and (n is BaseButton or (n as Label).text.strip_edges() != ""))
 	for n: Control in items:
-		var kind := "button" if n is BaseButton else ("chip" if n.has_meta("chip") else "word")
-		var cp := n.duplicate(Node.DUPLICATE_SCRIPTS) as Control
-		cp.size = n.size
-		# (a kit button draws its coin from its draw signal, which a copy does not carry)
-		if cp is Button: cp.draw.connect(func() -> void: Kit._coin_in(cp as Button))
-		# a word falls as wide as its letters, not as its cell (a figure's cell is a third of the panel)
-		var box := Rect2(Vector2.ZERO, n.size) if n is BaseButton else _text_box(n as Label)
-		_add(cp, to_me * (n.get_global_transform() * box.get_center()), box.size, kind, n, -box.position)
+		if n is Button:
+			var b := n as Button
+			var cp := b.duplicate(Node.DUPLICATE_SCRIPTS) as Button
+			cp.size = b.size
+			cp.text = ""
+			_add(cp, to_me * b.get_global_rect().get_center(), b.size, "button", b)
+			var plate: Dictionary = _pieces.back()
+			var n0 := _pieces.size()
+			if b.text.strip_edges() != "": _button_words(b, to_me)
+			for k in range(n0, _pieces.size()): (_pieces[k] as Dictionary).plate = plate
+		elif n is Label:
+			var l := n as Label
+			var whole := Rect2(l.get_global_rect()).grow(4.0)
+			if l.get_line_count() > 1 or not _spell(l, l.text, _text_box(l), func() -> Label: return _letter_of(l), to_me, whole, "letter"):
+				var cp2 := l.duplicate(Node.DUPLICATE_SCRIPTS) as Control
+				cp2.size = l.size
+				_add(cp2, to_me * l.get_global_rect().get_center(), l.size, "word", l)
+			if l.has_meta("chip"): _chip_bar(l, to_me)
 		_hide(n)
 	if _pieces.is_empty():
 		_state = "whole"
@@ -175,6 +173,60 @@ func _fall() -> void:
 	Sfx.buzz(30)
 	_st = 0.0
 
+## a letter of a label: a copy of it (its font, colour, outline, shadow) with no box and no drawing of its own
+static func _letter_of(l: Label) -> Label:
+	var c := l.duplicate(Node.DUPLICATE_SCRIPTS) as Label
+	c.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	c.clip_text = false
+	c.autowrap_mode = TextServer.AUTOWRAP_OFF
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	c.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	c.custom_minimum_size = Vector2.ZERO
+	return c
+
+## a text cut into its letters, each a piece of its own (the spaces left out); box: where the line stands in src.
+## false if it could not be (no font)
+func _spell(src: Control, text: String, box: Rect2, make: Callable, to_me: Transform2D, clip: Rect2, kind: String) -> bool:
+	var font := src.get_theme_font("font")
+	var fs := src.get_theme_font_size("font_size")
+	if font == null: return false
+	var fh := font.get_height(fs)
+	_grp += 1
+	for i in text.length():
+		var ch := text[i]
+		if ch in [" ", "\u2003", "\u2009", "\u00a0"]: continue
+		var x0 := box.position.x + font.get_string_size(text.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if w < 1.0: continue
+		var lr := Rect2(x0, box.position.y, w, fh)
+		var g := Rect2(src.get_global_transform() * lr.position, lr.size)
+		if not clip.intersects(g): continue
+		var l: Label = make.call()
+		l.text = ch
+		l.size = lr.size
+		_add(l, to_me * g.get_center(), lr.size, kind, null)
+		(_pieces.back() as Dictionary).grp = _grp
+	return true
+
+## a badge's brass bar under its word (Reveal.chip draws it from the label's draw signal), as a piece of its own
+func _chip_bar(l: Label, to_me: Transform2D) -> void:
+	var col := l.get_theme_color("font_color")
+	var tint := Color.WHITE if col.is_equal_approx(Kit.AMBER) else Color(0.4, 0.37, 0.33, 0.55) if col.is_equal_approx(Kit.DIM) else Color(0.85, 0.8, 0.74, 0.85)
+	var h := 6.0
+	var bar := Control.new()
+	bar.size = Vector2(l.size.x, h)
+	var tex := Kit.tex("underline")
+	bar.draw.connect(func() -> void:
+		var ts := tex.get_size()
+		var e := ts.y * 4.0 / 8.0
+		var ep := h * 4.0 / 8.0
+		var w := bar.size.x
+		bar.draw_texture_rect_region(tex, Rect2(0, 0, ep, h), Rect2(0, 0, e, ts.y), tint)
+		bar.draw_texture_rect_region(tex, Rect2(ep, 0, w - ep * 2, h), Rect2(e, 0, ts.x - e * 2, ts.y), tint)
+		bar.draw_texture_rect_region(tex, Rect2(w - ep, 0, ep, h), Rect2(ts.x - e, 0, e, ts.y), tint))
+	var at := l.get_global_transform() * Vector2(l.size.x * 0.5, l.size.y - h * 0.5 + 0.5)
+	_add(bar, to_me * at, bar.size, "bit", null)
+
 func _add(copy: Control, home: Vector2, sz: Vector2, kind: String, src: Node, off := Vector2.ZERO) -> void:
 	# the copy in a holder that turns about its middle
 	var h := Control.new()
@@ -183,25 +235,82 @@ func _add(copy: Control, home: Vector2, sz: Vector2, kind: String, src: Node, of
 	h.pivot_offset = sz * 0.5
 	h.position = home - sz * 0.5
 	_quiet(copy)
+	# its shadow on the slate: the same thing again, dark, a little down and right (shown while it lies or falls)
+	var sh := copy.duplicate(Node.DUPLICATE_SCRIPTS) as Control
+	if sh is Button: sh.draw.connect(func() -> void: Kit._coin_in(sh as Button))
+	_quiet(sh)
+	sh.position = off + Vector2(1.5, 3.0)
+	sh.modulate = Color(0.0, 0.0, 0.0, 0.0)
+	h.add_child(sh)
 	copy.position = off
 	h.add_child(copy)
 	_box.add_child(h)
 	_pieces.append({node = h, size = sz, home = home, aim = home, aim_r = 0.0, pile = home, pile_r = 0.0,
-		delay = 0.0, dur = 0.5, rise_at = 0.0, kind = kind, src = src, landed = false, pos = home, rot = 0.0, lit = 0.0, heap_i = 0})
+		delay = 0.0, dur = 0.5, rise_at = 0.0, kind = kind, src = src, landed = false, pos = home, rot = 0.0, lit = 0.0, heap_i = 0, shade = 0.0, shadow = sh})
+
+## the highest the heap stands between two x (from the left of the floor)
+static func _top_at(cols: PackedFloat32Array, x0: float, x1: float) -> float:
+	var c0 := clampi(int(x0 / 2.0), 0, cols.size() - 1)
+	var c1 := clampi(int(x1 / 2.0), 0, cols.size() - 1)
+	var t := 0.0
+	for c in range(c0, c1 + 1): t = maxf(t, cols[c])
+	return t
+
+## a button's words, letter by letter in its own font and colour, and its coin (Kit._coin_in) as a piece of its own
+func _button_words(b: Button, to_me: Transform2D) -> void:
+	var f := b.get_theme_font("font")
+	var fs := b.get_theme_font_size("font_size")
+	var nb := b.get_theme_stylebox("normal")
+	var ml := nb.get_margin(SIDE_LEFT) if nb else 0.0
+	var mr := nb.get_margin(SIDE_RIGHT) if nb else 0.0
+	var mt := nb.get_margin(SIDE_TOP) if nb else 0.0
+	var mb := nb.get_margin(SIDE_BOTTOM) if nb else 0.0
+	var tw := f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var th := f.get_height(fs)
+	var box := Rect2(ml + (b.size.x - ml - mr - tw) * 0.5, mt + (b.size.y - mt - mb - th) * 0.5, tw, th)
+	var make := func() -> Label:
+		var l := Label.new()
+		l.add_theme_font_override("font", f)
+		l.add_theme_font_size_override("font_size", fs)
+		l.add_theme_color_override("font_color", b.get_theme_color("font_color"))
+		l.add_theme_color_override("font_outline_color", b.get_theme_color("font_outline_color"))
+		l.add_theme_constant_override("outline_size", b.get_theme_constant("outline_size"))
+		return l
+	_spell(b, b.text, box, make, to_me, Rect2(b.get_global_rect()).grow(4.0), "letter")
+	# the coin: where Kit._coin_in puts it (between the dot before the gap and the number after it)
+	var at := b.text.find("\u2003")
+	if at < 0: return
+	var dot := b.text.rfind("·", at)
+	var lx := box.position.x + (f.get_string_size(b.text.substr(0, dot + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if dot >= 0 else f.get_string_size(b.text.substr(0, at), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var e := at + 1
+	while e < b.text.length() and b.text[e] in [" ", "\u2009"]: e += 1
+	var rx := box.position.x + f.get_string_size(b.text.substr(0, e), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var c := Vector2((lx + rx) * 0.5, mt + (b.size.y - mt - mb) * 0.5)
+	var r := fs * 0.5 * 1.15 * 1.1
+	var coin := TextureRect.new()
+	coin.texture = Kit.tex("icons/" + Kit.res_name("coin"))
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin.size = Vector2(r, r) * 2.0
+	_add(coin, to_me * (b.get_global_transform() * c), coin.size, "bit", null)
 
 ## where a label's text stands in it (one line: its width by the font, placed by its alignment)
 static func _text_box(l: Label) -> Rect2:
 	var font := l.get_theme_font("font")
 	var fs := l.get_theme_font_size("font_size")
 	if font == null or l.get_line_count() > 1: return Rect2(Vector2.ZERO, l.size)
-	var tw := minf(l.size.x, font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 4.0)
-	var th := minf(l.size.y, font.get_height(fs) + 2.0)
-	var x := 0.0
-	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: x = (l.size.x - tw) * 0.5
-	elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT: x = l.size.x - tw
-	var y := 0.0
-	if l.vertical_alignment == VERTICAL_ALIGNMENT_CENTER: y = (l.size.y - th) * 0.5
-	elif l.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM: y = l.size.y - th
+	var st := l.get_theme_stylebox("normal")
+	var inner := Rect2(Vector2.ZERO, l.size)
+	if st:
+		inner = Rect2(st.get_margin(SIDE_LEFT), st.get_margin(SIDE_TOP), l.size.x - st.get_margin(SIDE_LEFT) - st.get_margin(SIDE_RIGHT), l.size.y - st.get_margin(SIDE_TOP) - st.get_margin(SIDE_BOTTOM))
+	var tw := minf(inner.size.x, font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var th := font.get_height(fs)
+	var x := inner.position.x
+	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: x += (inner.size.x - tw) * 0.5
+	elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT: x += inner.size.x - tw
+	var y := inner.position.y
+	if l.vertical_alignment == VERTICAL_ALIGNMENT_CENTER: y += (inner.size.y - th) * 0.5
+	elif l.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM: y += inner.size.y - th
 	return Rect2(x, y, tw, th)
 
 static func _quiet(n: Node) -> void:
@@ -215,6 +324,7 @@ func _hide(n: Control) -> void:
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _restore() -> void:
+	_drop_bodies()
 	for h: Array in _hidden:
 		var n: Control = h[0]
 		if not is_instance_valid(n): continue
@@ -225,46 +335,78 @@ func _restore() -> void:
 		if is_instance_valid(p.node): (p.node as Node).queue_free()
 	_pieces.clear()
 
-## where each piece comes to lie: a heap at the bottom of the panel, the lowest things first (they land first),
-## each on what is already there (a height map in 2-pt columns), turned as it fell
+## (12.12, the user: «this block does not look fallen apart» — laid out by a height map the pieces stood in rows and
+## towers.) Now they really fall: each piece a body (Godot 2D physics) the size of its letters, dropped on the
+## panel's floor between its sides; they knock, tip over, lean on one another and come to rest in a heap of their own.
 func _heap() -> void:
 	var ir := get_global_transform().affine_inverse() * info.get_global_rect()
-	var left := ir.position.x + 14.0
-	var right := ir.end.x - 14.0
-	var floor_y := ir.end.y - 10.0
-	var cols := PackedFloat32Array()
-	cols.resize(int((right - left) / 2.0) + 1)
+	var left := ir.position.x + 8.0
+	var right := ir.end.x - 8.0
+	var floor_y := ir.end.y - 7.0
+	_ground = StaticBody2D.new()
+	# (thick, not lines: a light piece pushed hard went through a line)
+	for r: Rect2 in [Rect2(left - 60.0, floor_y, right - left + 120.0, 80.0),
+			Rect2(left - 80.0, ir.position.y - 700.0, 80.0, floor_y - ir.position.y + 780.0),
+			Rect2(right, ir.position.y - 700.0, 80.0, floor_y - ir.position.y + 780.0)]:
+		var cs := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = r.size
+		cs.shape = sh
+		cs.position = r.get_center()
+		_ground.add_child(cs)
+	add_child(_ground)
+	var mat := PhysicsMaterial.new()
+	mat.friction = 0.85
+	mat.bounce = 0.12
 	var order := range(_pieces.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return (_pieces[a].home as Vector2).y > (_pieces[b].home as Vector2).y)
 	for oi in order.size():
 		var p: Dictionary = _pieces[order[oi]]
 		var sz: Vector2 = p.size
-		var rr := 0.0
-		match String(p.kind):
-			"button": rr = rng.randf_range(-0.14, 0.14)
-			"letter": rr = rng.randf_range(-PI, PI)
-			_: rr = rng.randf_range(-0.55, 0.55) + (PI if rng.randf() < 0.15 else 0.0)
-		var ex := (absf(sz.x * cos(rr)) + absf(sz.y * sin(rr))) * 0.5
-		var ey := (absf(sz.x * sin(rr)) + absf(sz.y * cos(rr))) * 0.5
-		var x := clampf(lerpf((p.home as Vector2).x, rng.randf_range(left, right), 0.65), left + ex, maxf(left + ex, right - ex))
-		var c0 := clampi(int((x - ex - left) / 2.0), 0, cols.size() - 1)
-		var c1 := clampi(int((x + ex - left) / 2.0), 0, cols.size() - 1)
-		var top := 0.0
-		for c in range(c0, c1 + 1): top = maxf(top, cols[c])
-		for c in range(c0, c1 + 1): cols[c] = top + ey * 2.0 * (0.6 if String(p.kind) == "button" else (0.3 if String(p.kind) == "letter" else 0.4))
-		p.pile = Vector2(x, floor_y - top - ey)
-		p.pile_r = rr
+		var body := RigidBody2D.new()
+		body.physics_material_override = mat
+		body.position = p.home
+		body.mass = 3.0 if String(p.kind) == "button" else 0.4
+		body.linear_damp = 0.3
+		body.angular_damp = 1.5
+		body.freeze = true
+		body.can_sleep = true
+		var cs2 := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		# (a word's box is taller than its letters: the heap would stand on air)
+		rect.size = sz * (Vector2(0.96, 0.94) if String(p.kind) == "button" else Vector2(0.92, 0.62))
+		cs2.shape = rect
+		body.add_child(cs2)
+		add_child(body)
+		p.body = body
 		# a tremble, then it lets go: the lower things first, a little out of step
-		p.delay = 0.08 + float(oi) / float(order.size()) * 0.35 + rng.randf() * 0.12
-		var dist := maxf(4.0, (p.pile as Vector2).y - (p.home as Vector2).y)
-		p.dur = sqrt(2.0 * dist / G) + 0.05
-		p.rise_at = 0.0
+		p.delay = 0.08 + float(oi) / float(order.size()) * 0.3 + rng.randf() * 0.12
 		p.heap_i = oi
+		p.vy = 0.0
+	# a button's words do not touch their own plate at first: they jump off it, then it falls
+	for p: Dictionary in _pieces:
+		if p.has("plate"):
+			var pl: Dictionary = p.plate
+			(p.body as RigidBody2D).add_collision_exception_with(pl.body)
+			p.delay = float(pl.delay)
+			pl.delay = float(pl.delay) + 0.18
+			p.jump = true
 	_clacks = 0.0
+
+func _drop_bodies() -> void:
+	for p: Dictionary in _pieces:
+		if p.has("body") and is_instance_valid(p.body):
+			var b := p.body as RigidBody2D
+			p.pile = b.position
+			p.pile_r = b.rotation
+			b.queue_free()
+		p.erase("body")
+	if is_instance_valid(_ground): _ground.queue_free()
 
 # ---------------------------------------------------------------- the rising
 
 func _rise() -> void:
+	_drop_bodies()
 	_state = "rising"
 	_st = 0.0
 	# the last to fall first: the top of the heap leaves first, the buttons last
@@ -294,6 +436,7 @@ func _apply_glitch() -> void:
 				var i := rng.randi() % (ls.size() - 1)
 				var a: Dictionary = ls[i]
 				var b: Dictionary = ls[i + 1]
+				if int(a.get("grp", -1)) != int(b.get("grp", -2)): continue
 				if (a.size as Vector2).is_equal_approx(b.size) and tries < 12: continue
 				var ah: Vector2 = a.home
 				a.aim = Vector2((b.home as Vector2).x, ah.y)
@@ -302,7 +445,7 @@ func _apply_glitch() -> void:
 			_glitch = "tilt"
 			_apply_glitch()
 		"tilt":
-			var ws: Array = by.call(["word", "chip"])
+			var ws: Array = by.call(["letter", "word", "bit"])
 			if ws.is_empty():
 				_glitch = ""
 				return
@@ -310,8 +453,7 @@ func _apply_glitch() -> void:
 			w.aim_r = rng.randf_range(0.18, 0.3) * (1.0 if rng.randf() < 0.5 else -1.0)
 			w.aim = (w.home as Vector2) + Vector2(rng.randf_range(-5.0, 5.0), 4.0)
 		"flip":
-			var cs: Array = by.call(["chip"])
-			if cs.is_empty(): cs = by.call(["word"])
+			var cs: Array = by.call(["letter"])
 			if cs.is_empty():
 				_glitch = ""
 				return
@@ -359,7 +501,7 @@ func _process(dt: float) -> void:
 		if crossed_fall and _armed and _state == "whole":
 			_armed = false
 			_fall()
-		elif crossed_rise and _state == "down":
+		elif crossed_rise and (_state == "down" or (_state == "falling" and _st > 1.0)):
 			_rise()
 	_prev_t = st
 	match _state:
@@ -383,46 +525,58 @@ func _process(dt: float) -> void:
 	_glow.queue_redraw()
 
 func _drive_fall() -> void:
-	if _st < 0.0: return
-	var all_down := true
+	var resting := 0
 	for p: Dictionary in _pieces:
+		if not p.has("body") or not is_instance_valid(p.body): continue
+		var b := p.body as RigidBody2D
 		var tt := _st - float(p.delay)
 		var home: Vector2 = p.home
-		var pile: Vector2 = p.pile
-		if tt < 0.0:
-			# it trembles before it lets go
-			var k := clampf(1.0 + tt / 0.25, 0.0, 1.0)
-			p.pos = home + Vector2(sin(_t * 61.0 + home.x) * 1.2, cos(_t * 53.0 + home.y) * 0.8) * k
-			p.rot = sin(_t * 47.0 + home.x) * 0.03 * k
-			all_down = false
-			continue
-		var dur: float = p.dur
-		if tt < dur:
-			var u := tt / dur
-			p.pos = Vector2(lerpf(home.x, pile.x, u), home.y + 0.5 * G * tt * tt * ((pile.y - home.y) / maxf(1.0, 0.5 * G * dur * dur)))
-			p.rot = lerpf(0.0, float(p.pile_r), u * u)
-			all_down = false
-			continue
-		if not p.landed:
-			p.landed = true
+		if b.freeze:
+			if tt < 0.0:
+				# it trembles before it lets go
+				var k := clampf(1.0 + tt / 0.25, 0.0, 1.0)
+				p.pos = home + Vector2(sin(_t * 61.0 + home.x) * 1.2, cos(_t * 53.0 + home.y) * 0.8) * k
+				p.rot = sin(_t * 47.0 + home.x) * 0.03 * k
+				continue
+			b.freeze = false
+			# (a nudge each its own way: nothing falls quite straight)
+			b.linear_velocity = Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(-40.0, 20.0))
+			b.angular_velocity = rng.randf_range(-3.0, 3.0) * (0.3 if String(p.kind) == "button" else 1.0)
+			# (a plate left without its words is knocked askew by what falls on it)
+			if String(p.kind) == "button":
+				b.angular_velocity = rng.randf_range(1.6, 2.6) * (1.0 if rng.randf() < 0.5 else -1.0)
+				b.linear_velocity = Vector2(rng.randf_range(-70.0, 70.0), -60.0)
+			if p.get("jump", false):
+				b.linear_velocity = Vector2(rng.randf_range(-90.0, 90.0), -380.0)
+				b.angular_velocity = rng.randf_range(-5.0, 5.0)
+		# (back in touch with its plate once it is off it)
+		if p.get("jump", false) and tt > 0.45 and p.has("plate"):
+			var pb: Variant = (p.plate as Dictionary).get("body")
+			if pb != null and is_instance_valid(pb): b.remove_collision_exception_with(pb)
+			p.jump = false
+		var v := b.linear_velocity
+		# a knock: it was falling and has stopped short
+		if float(p.vy) > 260.0 and v.y < 80.0:
 			_clacks += 1.0
-			# (one knock for every few that land, or it is a rattle of a hundred)
 			if int(_clacks) % 3 == 1: Sfx.play("dl_clack")
-			for i in 3: _motes.append([pile + Vector2(rng.randf_range(-6.0, 6.0), 2.0), Vector2(rng.randf_range(-30.0, 30.0), rng.randf_range(-40.0, -10.0)), _t, true])
-		# one small bounce, a wobble, and it lies
-		var b := tt - dur
-		var hop := maxf(0.0, sin(clampf(b / 0.2, 0.0, 1.0) * PI)) * minf(10.0, (pile.y - home.y) * 0.05)
-		p.pos = pile - Vector2(0.0, hop)
-		p.rot = float(p.pile_r) + sin(b * 30.0) * 0.08 * maxf(0.0, 1.0 - b / 0.3)
-		if b < 0.3: all_down = false
-	if all_down:
+			for i in 2: _motes.append([b.position + Vector2(rng.randf_range(-6.0, 6.0), 4.0), Vector2(rng.randf_range(-30.0, 30.0), rng.randf_range(-40.0, -10.0)), _t, true])
+		p.vy = v.y
+		p.pos = b.position
+		p.rot = b.rotation
+		p.shade = clampf(float(p.shade) + get_process_delta_time() * 3.0, 0.0, 1.0)
+		if b.sleeping or (v.length() < 6.0 and absf(b.angular_velocity) < 0.2): resting += 1
+	if _st > 1.0 and (resting == _pieces.size() or _st > 3.0):
 		_state = "down"
 		_st = 0.0
 
 func _drive_down() -> void:
 	for p: Dictionary in _pieces:
-		p.pos = p.pile
-		p.rot = p.pile_r
+		if p.has("body") and is_instance_valid(p.body):
+			p.pos = (p.body as RigidBody2D).position
+			p.rot = (p.body as RigidBody2D).rotation
+		else:
+			p.pos = p.pile
+			p.rot = p.pile_r
 
 func _drive_still() -> void:
 	for p: Dictionary in _pieces:
@@ -448,6 +602,7 @@ func _drive_rise() -> void:
 		var e := 1.0 - pow(1.0 - u, 3.0)
 		var arc := sin(u * PI) * -26.0
 		p.pos = pile.lerp(aim, e) + Vector2(sin(u * PI) * 8.0 * signf(aim.x - pile.x), arc)
+		p.shade = 1.0 - e
 		# the shortest way round to its own turn
 		var from := float(p.pile_r)
 		var to := float(p.aim_r)
@@ -492,6 +647,8 @@ func _place() -> void:
 		var l := float(p.lit)
 		# lit by the light along the skull's cracks as it flies home
 		h.modulate = Color(1.0 + 0.18 * l * LIFE.r, 1.0 + 0.4 * l * LIFE.g, 1.0 + 0.28 * l * LIFE.b)
+		var sh := p.shadow as Control
+		if is_instance_valid(sh): sh.modulate = Color(0.0, 0.0, 0.0, 0.55 * float(p.shade))
 
 func _draw() -> void:
 	# bone dust where a piece knocked down

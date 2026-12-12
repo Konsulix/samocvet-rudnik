@@ -287,6 +287,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	rule.custom_minimum_size = Vector2(28, 1.5)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)
 	view.add_child(head)
 	# (a long name would run under the ✕: one line still, its end fading out before the ✕, slid along with a finger)
