@@ -159,14 +159,27 @@ static func _paint_tex(n: String) -> Texture2D:
 	if not _ptex.has(n): _ptex[n] = load(PAINT_DIR % n)
 	return _ptex[n]
 
-const WALKERS := ["bear_walk", "horse", "lions", "reindeer", "bison", "mammoth", "hunters", "bear_stand"]
-const FACES_RIGHT := ["bear_stand", "lion_head", "horse", "lions", "reindeer", "hunters", "mammoth"]
+## a frame of its walk (or its one drawing, for those that do not walk)
+static func _fig_tex(n: String, frame: int) -> Texture2D:
+	if not WALK_OF.has(n): return _paint_tex(n)
+	var key := "%s_%d" % [WALK_OF[n], frame]
+	if not _ptex.has(key): _ptex[key] = load(WALK_DIR % [WALK_OF[n], frame])
+	return _ptex[key]
+
+## (12.12) their walk cycles: 8 frames each, drawn by GPT (art/cave_paintings/walk/, cut by cut_walk.py), all facing
+## right, feet on one line — the painting's legs move as it goes along the wall
+const WALK_OF := {bear_walk = "bear", horse = "horse", lions = "lions", reindeer = "reindeer", bison = "bison",
+	mammoth = "mammoth", hunters = "hunters"}
+const WALK_FPS := {horse = 9.0, hunters = 8.0}
+const WALKERS := ["bear_walk", "horse", "lions", "reindeer", "bison", "mammoth", "hunters"]
+const FACES_RIGHT := ["bear_stand", "lion_head", "horse", "lions", "reindeer", "hunters", "mammoth", "bear_walk", "bison"]
+const WALK_DIR := "res://assets/specimen/den/walk/%s_%d.png"
 
 ## a painting on the wall: where, how big, which way, how long it has been there (12.12: they come and go — soaking up
 ## out of the stone in patches, fading back into it; the beasts and hunters walk slowly along the wall the way they
 ## face, bobbing to their step; the bear stays)
 func _put_fig(n: String, width: float, at: Vector2, age := 0.0) -> bool:
-	var t := _paint_tex(n)
+	var t := _fig_tex(n, 0)
 	if t == null: return false
 	var sz := Vector2(width, width * t.get_height() / t.get_width())
 	var r := Rect2(at - sz * 0.5, sz)
@@ -179,7 +192,8 @@ func _put_fig(n: String, width: float, at: Vector2, age := 0.0) -> bool:
 	var stays := n == "bear_walk"
 	_figs.append({kind = n, r = r, flip = flip, rot = rng.randf_range(-0.1, 0.1), sx = -1.0 if flip else 1.0,
 		off = Vector2.ZERO, seed = rng.randf() * 10.0, age = age, dur = INF if stays else rng.randf_range(22.0, 40.0),
-		walk = rng.randf_range(2.0, 4.5) if n in WALKERS else 0.0, drift = 0.0, gone = false})
+		walk = (rng.randf_range(5.0, 8.0) if n == "horse" else rng.randf_range(2.0, 4.5)) if n in WALKERS else 0.0,
+		drift = 0.0, gone = false, step = rng.randf() * 8.0})
 	return true
 
 func _spawn_fig(age := 0.0) -> void:
@@ -417,7 +431,12 @@ func _drive_fig(f: Dictionary, dt: float) -> void:
 		var half := r.size.x * 0.5
 		if (cx - half < 4.0 and facing < 0.0) or (cx + half > info.size.x - 4.0 and facing > 0.0):
 			f.flip = not bool(f.flip)
-	var bob := absf(sin(_t * 3.2 + float(f.seed))) * 1.1 if float(f.walk) > 0.0 and not scared else 0.0
+	# (its legs: the walk's frames, in step with how fast it goes — faster when it shies)
+	if WALK_OF.has(n):
+		var fps := float(WALK_FPS.get(WALK_OF[n], 5.5)) * (1.8 if scared else 1.0)
+		if n == "bear_walk": fps *= 1.0 + 1.5 * (smoothstep(0.6, 1.4, _hold) if _hold >= 0.0 else 0.0)
+		f.step = fmod(float(f.step) + dt * fps, 8.0)
+	var bob := absf(sin(_t * 3.2 + float(f.seed))) * 0.5 if float(f.walk) > 0.0 and not scared and not WALK_OF.has(n) else 0.0
 	f.off = (f.off as Vector2).lerp(to_off, minf(1.0, dt * 2.2))
 	f.pos = Vector2(float(f.drift), -bob) + (f.off as Vector2)
 	# its time on the wall up: it fades back into the stone, and another soaks up somewhere
@@ -512,9 +531,7 @@ func _draw_paintings() -> void:
 		var n := String(f.kind)
 		var k := _fig_k(f)
 		if k <= 0.0: continue
-		# (the bear walks: its two drawings by turns, quicker when the wall comes alive)
-		if n == "bear_walk" and int(_t * lerpf(1.3, 5.0, alive) + float(f.seed)) % 2 == 1: n = "bear_walk2"
-		var t := _paint_tex(n)
+		var t := _fig_tex(n, int(float(f.get("step", 0.0))) % 8)
 		var r: Rect2 = f.r
 		var sh := Vector2(sin(_t * 47.0 + float(f.seed)), cos(_t * 39.0 + float(f.seed))) * 1.6 * _shake
 		var c := (r.get_center() + (f.get("pos", Vector2.ZERO) as Vector2) + sh) * 2.0
