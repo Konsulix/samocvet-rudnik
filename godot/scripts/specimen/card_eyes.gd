@@ -43,7 +43,7 @@ var _mmi: MultiMeshInstance2D
 var _mm: MultiMesh
 var _dark: ColorRect
 var _flesh: ColorRect           # (its material is the flesh layers')
-var _hosts: Array = []           # [holder, flesh rect]
+var _hosts: Array = []           # [holder, flesh rect, its back-buffer copy]
 var _great_rect: ColorRect
 var _mm_top: MultiMesh          # the great eye: over everything, the darkness too
 var _mask_img: Image
@@ -178,7 +178,7 @@ func _host(host: Control, at: int, fm: ShaderMaterial, m: ShaderMaterial) -> voi
 	host.move_child(hold, mini(at, host.get_child_count() - 1))
 	# the flesh reads the card under it
 	var bb := BackBufferCopy.new()
-	bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	bb.copy_mode = BackBufferCopy.COPY_MODE_RECT
 	hold.add_child(bb)
 	var fr := ColorRect.new()
 	fr.color = Color.WHITE
@@ -189,8 +189,27 @@ func _host(host: Control, at: int, fm: ShaderMaterial, m: ShaderMaterial) -> voi
 	mi.multimesh = _mm
 	mi.material = m
 	hold.add_child(mi)
-	_hosts.append([hold, fr])
+	_hosts.append([hold, fr, bb])
+	if host is Container:
+		(host as Container).sort_children.connect(_place_hosts)
 	tree_exiting.connect(func() -> void: if is_instance_valid(hold): hold.queue_free())
+
+## each copy's holder laid over the card itself. (12.12, the user: hovering Sell, the layers jumped — a cluster of the
+## frame's showed on the panel, another slid under the frame.) The panel is a container: each time its words changed
+## (Sell anyway, the whispers) it laid its children out anew, the holder too, at its own slot, and that frame was drawn
+## so; so the holder is put back as soon as the container has laid out, not only each frame
+func _place_hosts() -> void:
+	if not is_instance_valid(card): return
+	for h: Array in _hosts:
+		var hold: Control = h[0]
+		if not is_instance_valid(hold): continue
+		hold.position = ((hold.get_parent() as Control).get_global_transform().affine_inverse() * card.get_global_transform()).origin
+		hold.size = card.size
+		var fr := h[1] as ColorRect
+		fr.position = -Vector2(PAD, PAD)
+		fr.size = card.size + Vector2(PAD, PAD) * 2.0
+		# the flesh reads only the card under it, not the whole screen (three copies a frame)
+		(h[2] as BackBufferCopy).rect = Rect2(fr.position, fr.size)
 
 ## a unit quad, its UVs the 2D way up (a QuadMesh is y-up: the eye came out upside down)
 func _quad() -> ArrayMesh:
@@ -598,13 +617,7 @@ func _process(dt: float) -> void:
 	_card_sz = card.size
 	size = card.size
 	_dark.size = card.size
-	for h: Array in _hosts:
-		var hold: Control = h[0]
-		if not is_instance_valid(hold): continue
-		hold.position = ((hold.get_parent() as Control).get_global_transform().affine_inverse() * card.get_global_transform()).origin
-		hold.size = card.size
-		(h[1] as ColorRect).position = -Vector2(PAD, PAD)
-		(h[1] as ColorRect).size = card.size + Vector2(PAD, PAD) * 2.0
+	_place_hosts()
 	_age += dt
 	_idle += dt
 	_great_cool = maxf(0.0, _great_cool - dt)
