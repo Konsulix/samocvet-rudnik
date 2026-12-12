@@ -137,7 +137,7 @@ func _ready() -> void:
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.material = FxLayer.add_material()
 	_glow.draw.connect(_draw_glow)
-	_glow.draw.connect(_draw_eyes)
+	# (12.12, the user: the drawn eye — away too; its mood is in its sounds, the pelt's warmth and its anger)
 	add_child(_glow)
 	lion.roared.connect(_roared)
 	view.tapped.connect(_tap)
