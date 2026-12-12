@@ -459,7 +459,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# (12.12) the lion's roar: a tap and it roars — a shock wave through the card, a second and its paw slashes it
 	# (CardRoar); the cave bear's den: the panel a cave wall by torchlight, its paw rakes it, a finger leaves a hand
 	# stencil (CardDen)
-	view.built.connect(func(p: Node3D) -> void: CardRoar.attach(card, view, info, kin_fx, p))
+	view.built.connect(func(p: Node3D) -> void: CardRoar.attach(card, view, info, kin_fx, p, s))
 	view.built.connect(func(p: Node3D) -> void: CardDen.attach(card, view, info, kin_fx, p))
 	# the triceratops's amber drop: the amber thaws and runs out over the panel; a tap on the stone raps on it
 	# (CardAmber)

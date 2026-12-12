@@ -153,6 +153,8 @@ const SAMPLES := {
 	# and an elk's) higher for the lion, lower for the bear; claws on stone
 	lion_roar = {f = ["amb/rex/roar_0", "amb/rex/roar_1"], db = -5.0, pitch = 1.22},
 	lion_growl = {f = ["amb/rex/growl"], db = -14.0, pitch = 1.3},
+	# (12.12) stroked with the grain it purrs: the grizzly's low growl, slower and softer, a rumble
+	lion_purr = {f = ["amb/bear/growl"], db = -24.0, pitch = 0.6},
 	lion_swipe = {f = ["impactMining_002", "bfh1_rock_falling_04"], all = true, db = -6.0, pitch = 1.35},
 	# (12.12) a real grizzly's roar (NPS, Yellowstone, public domain), a little lower: a cave bear was bigger
 	bear_growl = {f = ["amb/bear/roar_0", "amb/bear/roar_1", "amb/bear/roar_2"], db = -5.0, pitch = 0.9},

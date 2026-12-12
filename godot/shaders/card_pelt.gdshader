@@ -14,6 +14,21 @@ uniform float scale = 150.0;          // points per tile of the fur
 // against it (the dark side, the mane's chestnut) — drawn by the finger, kept
 uniform sampler2D nap : filter_linear, repeat_disable;
 uniform vec2 nap_px = vec2(3.0);
+// (12.12) its mood: stroked with the grain the fur warms (it purrs); vexed, it darkens and its coat twitches
+uniform float warm = 0.0;
+uniform float twitch = 0.0;
+uniform float vex = 0.0;
+// the stars of Leo hidden in the fur: xy where (points), z how lit (0..1), w found; the lines joining them; `leo`
+// how far the lines are drawn, `leo_flash` the golden roar
+uniform vec4 stars[9];
+uniform vec4 lines[10];
+uniform float leo = 0.0;
+uniform float leo_flash = 0.0;
+
+float seg_d(vec2 p, vec2 a, vec2 b) {
+	vec2 pa = p - a, ba = b - a;
+	return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0));
+}
 uniform vec2 wave_at = vec2(-999.0);
 uniform float wave_r = -1.0;
 uniform float wave_k = 0.0;
@@ -56,6 +71,8 @@ void fragment() {
 		wang = lift * 0.6;
 	}
 	float breath = sin(t * 1.57 + p.y * 0.02) * 0.004;
+	// a twitch of its coat: a shiver running across the skin
+	wd += vec2(sin(p.y * 0.35 + t * 55.0), cos(p.x * 0.3 + t * 47.0)) * twitch * 2.2;
 	vec2 pp = p + wd;
 	// both sides of the fur: lying down (sand) and brushed up (the dark side), its hairs the other way round
 	// (12.12, «not clear it is fur»: it moves) a breeze through it: gusts drifting across the pelt, the hairs swaying
@@ -109,5 +126,36 @@ void fragment() {
 	col *= 1.0 - 0.3 * settle;
 	// a touch darker overall at the top, under the figures
 	col *= 0.85 + 0.15 * smoothstep(0.0, 0.5, UV.y);
+	// calm: a warm glow in the coat, breathing slowly
+	col *= 1.0 + warm * (0.18 + 0.08 * sin(t * 2.5));
+	col += vec3(0.25, 0.13, 0.03) * warm * 0.35 * (0.5 + h);
+	// vexed: darker, ruddier, the shade gathering at the edges
+	col *= 1.0 - vex * 0.25 * smoothstep(0.2, 1.0, length(r));
+	col = mix(col, col * vec3(1.15, 0.85, 0.75), vex * 0.4);
+	// the stars of Leo: each lit star a point of gold-white with a soft cross, twinkling; the lines joining them
+	vec3 gold = vec3(1.0, 0.82, 0.45);
+	for (int i = 0; i < 9; i++) {
+		if (stars[i].w < 0.5) continue;
+		vec2 dv = p - stars[i].xy;
+		float dd = length(dv);
+		float tw = 0.75 + 0.25 * sin(t * 3.1 + float(i) * 1.7);
+		float core = exp(-dd * dd / 3.0);
+		float halo = exp(-dd / 7.0) * 0.45;
+		float cross_ = (exp(-abs(dv.x) * 1.6) * exp(-abs(dv.y) / 9.0) + exp(-abs(dv.y) * 1.6) * exp(-abs(dv.x) / 9.0)) * 0.4;
+		col += gold * (core * 1.6 + halo + cross_) * stars[i].z * tw * (1.0 + 2.0 * leo_flash);
+	}
+	if (leo > 0.0) {
+		for (int i = 0; i < 10; i++) {
+			// drawn one after another
+			float k = clamp(leo * 10.0 - float(i), 0.0, 1.0);
+			if (k <= 0.0) continue;
+			vec2 a = lines[i].xy;
+			vec2 b = mix(a, lines[i].zw, k);
+			float dd = seg_d(p, a, b);
+			col += gold * (exp(-dd * dd / 0.9) * 0.7 + exp(-dd / 4.0) * 0.18) * (1.0 + leo_flash);
+		}
+		// the golden roar: the whole coat flushed gold
+		col += vec3(0.5, 0.35, 0.1) * leo_flash * 0.5 * h;
+	}
 	COLOR = vec4(col, 1.0);
 }

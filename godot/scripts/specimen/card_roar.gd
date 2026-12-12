@@ -31,6 +31,9 @@ var _nap_h := 0
 var _nap_busy := 0.0          # seconds the nap is still turning
 var _last_at := Vector2.INF
 var _test_stroke := false
+var _test_leo := false
+var _test_vex := false
+var _test_pet := false
 var _bristle := 0.0
 var _glow: Control            # the mane's light, the wave, the hot edges: added light over the card
 var _t := 0.0
@@ -44,9 +47,28 @@ var _last_roar := -99.0
 var _tap_every := 0.0
 var _tap_in := 0.0
 var _tap_swipe := false
+# (12.12) its mood, from how the pelt is stroked: with the grain it calms — purrs, the fur warms, it lies down and
+# sleeps; ruffled against it, it is vexed — its coat twitches, it growls, it roars, and at last it rakes the pelt
+var _calm := 0.0
+var _ire := 0.0
+var _ire_was := 0.0
+var _petted := -99.0          # when it was last stroked with the grain
+var _purr_in := 0.0
+var _twitch := 0.0
+# (12.12) a secret in its fur: the stars of Leo, each lit where the fur is turned to its dark side over it; all nine
+# found, they join into the constellation and it roars in gold — once, a geode when the card is closed
+const LEO := [Vector2(0.78, 0.86), Vector2(0.75, 0.6), Vector2(0.7, 0.4), Vector2(0.75, 0.2), Vector2(0.86, 0.1),
+	Vector2(0.93, 0.25), Vector2(0.38, 0.36), Vector2(0.4, 0.72), Vector2(0.1, 0.55)]
+const LEO_N := ["Regulus", "Eta Leonis", "Algieba", "Adhafera", "Rasalas", "Ras Elased", "Zosma", "Chertan", "Denebola"]
+const LEO_LINES := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 8], [8, 7], [7, 0], [6, 7]]
+const LEO_LUCK := 5.0
+var stone := {}
+var _found := [false, false, false, false, false, false, false, false, false]
+var _star_t := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _leo := -1.0              # seconds since the last star was found (the lines drawing, the golden roar)
 var rng := RandomNumberGenerator.new()
 
-static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
+static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D, s := {}) -> void:
 	if fx != "roar" or card_.has_meta("roar_card"): return
 	var found := p.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SpecBeastFx.Roarer)
 	if found.is_empty(): return
@@ -57,6 +79,10 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	cr.view = view_
 	cr.info = info_
 	cr.lion = found[0]
+	cr.stone = s
+	if bool(s.get("leo_done", false)):
+		cr._found = [true, true, true, true, true, true, true, true, true]
+		cr._leo = 99.0
 	card_.add_child(cr)
 
 func _ready() -> void:
@@ -67,6 +93,9 @@ func _ready() -> void:
 		if ar.begins_with("roar_tap="): _tap_every = float(ar.get_slice("=", 1))
 		if ar == "roar_swipe": _tap_swipe = true
 		if ar == "pelt_stroke": _test_stroke = true
+		if ar == "leo_all": _test_leo = true
+		if ar == "pelt_vex": _test_vex = true
+		if ar == "pelt_pet": _test_pet = true
 	_tap_in = _tap_every
 	_pelt = ColorRect.new()
 	_pelt.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -147,6 +176,14 @@ func _dab(at: Vector2, dv: Vector2) -> void:
 	# little fanned out to the sides (as card_pelt's `base`) — lays it smooth; any other way turns it to its dark side
 	var lie := Vector2.from_angle(PI * 0.5 + (at.x - info.size.x * 0.5) / maxf(info.size.x, 1.0) * 0.55)
 	var to := 0.0 if dv.normalized().dot(lie) > 0.7 else 1.0
+	# its mood: each dab a little calmer (with the grain) or more vexed (against it)
+	if to == 0.0:
+		_calm = minf(1.0, _calm + 0.012)
+		_ire = maxf(0.0, _ire - 0.01)
+		_petted = _t
+	else:
+		_ire = minf(1.2, _ire + 0.011)
+		_calm = maxf(0.0, _calm - 0.04)
 	# (a finger is not a round pen: a few smaller touches scattered round its path, each its own size)
 	for j in 3:
 		var r := rng.randf_range(7.0, 16.0) / NAP_PX
@@ -160,6 +197,7 @@ func _dab(at: Vector2, dv: Vector2) -> void:
 				var i := y * _nap_w + x
 				_nap_tgt[i] = lerpf(_nap_tgt[i], to, smoothstep(r, r * 0.4, d) * rng.randf_range(0.6, 1.0))
 	_nap_busy = 0.6
+	_seek_stars()
 
 ## the nap turning toward what the finger left (quick, a flip), and the picture sent on
 func _nap_turn(dt: float) -> void:
@@ -186,6 +224,85 @@ func _nap_shake() -> void:
 			if _nap_tgt[i] > 0.0 and Vector2((x + 0.5) * NAP_PX, (y + 0.5) * NAP_PX).distance_to(at) < front:
 				_nap_tgt[i] = 0.0
 				_nap_busy = 0.6
+
+## a star of Leo's: where it is in the panel (points)
+func _star_at(i: int) -> Vector2:
+	var v: Vector2 = LEO[i]
+	return Vector2(info.size.x * (0.07 + 0.86 * v.x), info.size.y * (0.08 + 0.52 * v.y))
+
+## a star is found where the fur over it is turned to the dark side
+func _seek_stars() -> void:
+	if _leo >= 0.0 or _nap_w == 0: return
+	var all := true
+	for i in LEO.size():
+		if _found[i]:
+			continue
+		var p := _star_at(i)
+		var x := clampi(int(p.x / NAP_PX), 0, _nap_w - 1)
+		var y := clampi(int(p.y / NAP_PX), 0, _nap_h - 1)
+		if _nap_tgt[y * _nap_w + x] > 0.6:
+			_found[i] = true
+			_star_t[i] = _t
+			Sfx.play("ff_chime")
+			Sfx.buzz(12)
+		else:
+			all = false
+	if all: _leo_found()
+
+## all nine: the lines join them, it roars in gold — and once a stone, a geode when the card is closed
+func _leo_found() -> void:
+	_leo = 0.0
+	_ire = 0.0
+	Sfx.play("reveal", 4)
+	Sfx.buzz(80)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		if is_instance_valid(self) and is_instance_valid(lion):
+			lion.roar())
+	Awards.once("leo_stars")
+	if stone.is_empty() or bool(stone.get("leo_done", false)): return
+	stone.leo_done = true
+	var far := Save.reached()
+	var deep := Data.depths(far).size() - 1
+	var gs := {}
+	for n in 16:
+		var g := Stones.roll(Save.next_uid(), far, LEO_LUCK, deep)
+		if bool(g.get("legend", false)): continue
+		g.area = far
+		if gs.is_empty() or int(g.get("value", 0)) > int(gs.get("value", 0)): gs = g
+	Save.owe(gs)
+	Save.persist()
+	Diag.note("the lion's stars found: a geode owed")
+	var tree := get_tree()
+	card.tree_exiting.connect(func():
+		tree.create_timer(0.35).timeout.connect(func(): GeodeOpen.run([gs], {title = "The lion's stars", short = true})))
+
+## its mood each frame: calm or vexed
+func _mood(dt: float, shown: bool) -> float:
+	_calm = maxf(0.0, _calm - dt * 0.012)
+	_ire = maxf(0.0, _ire - dt * 0.05)
+	_twitch = maxf(0.0, _twitch - dt * 2.5)
+	# vexed: the coat twitches, it growls, it roars, it rakes the pelt
+	if shown:
+		if _ire_was < 0.35 and _ire >= 0.35:
+			_twitch = 1.0
+			Sfx.play("lion_growl")
+			Sfx.buzz(20)
+		if _ire_was < 0.7 and _ire >= 0.7:
+			_twitch = 1.0
+			if lion.roar(): _last_roar = _t + SpecBeastFx.Roarer.T_ROAR
+		if _ire_was < 1.0 and _ire >= 1.0:
+			_swipe()
+			_ire = 0.35
+	_ire_was = _ire
+	# calm: while stroked it purrs (a low rumble, a soft buzz in time)
+	var stroking := _t - _petted < 0.7
+	if shown and stroking and _calm > 0.12:
+		_purr_in -= dt
+		if _purr_in <= 0.0:
+			_purr_in = 1.25
+			Sfx.play("lion_purr")
+			Sfx.buzz(6)
+	return smoothstep(0.45, 0.95, _calm)
 
 ## a finger over the pelt turns its nap like a two-sided sequin: up against the grain it shows the dark side (the touch is not taken — but the
 ## stack of cards in the inventory does not flip to the next stone on a stroke)
@@ -272,6 +389,18 @@ func _process(dt: float) -> void:
 		var p := Vector2(info.size.x * (0.1 + 0.8 * k), info.size.y * (0.55 - 0.25 * sin(k * PI)))
 		var p0 := Vector2(info.size.x * (0.1 + 0.8 * (k - 0.02)), info.size.y * (0.55 - 0.25 * sin((k - 0.02) * PI)))
 		_dab(p, p - p0)
+	# (tests: every star found at 2 s; ruffling, zig-zag across, from 2 s; petting, down strokes, from 2 s)
+	if _test_leo and _t > 2.0 and _leo < 0.0:
+		for i in LEO.size():
+			var sp := _star_at(i)
+			_dab(sp + Vector2(-3, 0), Vector2(1, 0))
+	if (_test_vex or _test_pet) and _t > 2.0 and _t < 9.0:
+		var ph := fmod((_t - 2.0) * 1.3, 1.0)
+		var xx := info.size.x * (0.15 + 0.7 * fmod(floor((_t - 2.0) * 1.3) * 0.37, 1.0))
+		var p := Vector2(xx + (sin(ph * 25.0) * 30.0 if _test_vex else 0.0), info.size.y * (0.1 + 0.6 * ph))
+		var p0 := Vector2(xx + (sin((ph - 0.02) * 25.0) * 30.0 if _test_vex else 0.0), info.size.y * (0.1 + 0.6 * (ph - 0.02)))
+		var dv := (p - p0) if _test_pet else Vector2(p.x - p0.x, -(p.y - p0.y))
+		_dab(p, dv)
 	position = Vector2.ZERO
 	size = card.size
 	_glow.size = size
@@ -290,8 +419,10 @@ func _process(dt: float) -> void:
 					if is_instance_valid(self): _tap())
 	# left alone, it lies down; a growl now and then while it lies
 	_idle += dt
-	var lying := smoothstep(REST_AFTER, REST_AFTER + 3.0, _idle)
+	var lying := maxf(smoothstep(REST_AFTER, REST_AFTER + 3.0, _idle), _mood(dt, shown))
+	if _ire > 0.3: lying = 0.0
 	lion.rest = lying
+	if _leo >= 0.0: _leo += dt
 	if shown and lying > 0.9 and rng.randf() < dt / 9.0: Sfx.play("lion_growl")
 	# the wave going out: the words bend away as it reaches them and spring back
 	if _wave >= 0.0:
@@ -327,6 +458,24 @@ func _process(dt: float) -> void:
 	pm.set_shader_parameter("size", info.size)
 	_nap_shake()
 	_nap_turn(dt)
+	pm.set_shader_parameter("warm", smoothstep(0.1, 0.8, _calm) * (0.6 + 0.4 * (1.0 if _t - _petted < 0.7 else 0.0)))
+	pm.set_shader_parameter("twitch", _twitch)
+	pm.set_shader_parameter("vex", smoothstep(0.2, 0.9, _ire))
+	var st := PackedVector4Array()
+	for i in LEO.size():
+		var sp := _star_at(i)
+		var k := 0.0
+		if _found[i]: k = smoothstep(0.0, 0.25, _t - float(_star_t[i])) if _leo < 0.0 or _leo > 90.0 else 1.0
+		st.append(Vector4(sp.x, sp.y, k, 1.0 if _found[i] else 0.0))
+	pm.set_shader_parameter("stars", st)
+	var ln := PackedVector4Array()
+	for l: Array in LEO_LINES:
+		var a := _star_at(int(l[0]))
+		var b := _star_at(int(l[1]))
+		ln.append(Vector4(a.x, a.y, b.x, b.y))
+	pm.set_shader_parameter("lines", ln)
+	pm.set_shader_parameter("leo", clampf(_leo / 1.6, 0.0, 1.0) if _leo >= 0.0 else 0.0)
+	pm.set_shader_parameter("leo_flash", exp(-maxf(_leo - 1.6, 0.0) * 1.5) * smoothstep(1.4, 1.7, _leo) if _leo >= 0.0 and _leo < 90.0 else 0.0)
 
 	pm.set_shader_parameter("wave_at", (info.get_global_transform().affine_inverse() * get_global_transform()) * _wave_at)
 	pm.set_shader_parameter("wave_r", _wave * WAVE if _wave >= 0.0 else -1.0)
