@@ -2369,7 +2369,9 @@ const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
 # (12.12) the lion's and the bear's heads (Google Poly) face the other way to Quaternius': turned round at load. Both
 # skulls' noses are at +Z, like the rest (the fangs there, the crown and flowers on the back — the user, by their
 # fangs; an earlier «fix» fitting them along -Z was wrong, for each in turn)
-const GHOST_TURN := ["lion", "bear"]
+# (12.12, the user's frame of the den: the bear's head looked back — its ears over the muzzle. Its model faces +Z as
+# it is; only the lion's needs turning (with it, its mane is behind its face))
+const GHOST_TURN := ["lion"]
 const GHOST_BACK := []
 
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
