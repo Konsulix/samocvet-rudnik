@@ -138,7 +138,9 @@ func _ready() -> void:
 	_hold.add_child(cov)
 	_cover = cov
 	# the hunter's shadow: its own silhouette (the stone's anomalocaris, the same seed), drawn once from above
-	_sm.set_shader_parameter("hunt_tex", _hunter_silhouette())
+	var sil_tex := _hunter_silhouette()
+	_sm.set_shader_parameter("hunt_tex", sil_tex)
+	_cm.set_shader_parameter("hunt_tex", sil_tex)   # (the shadow itself is laid by the cover pass)
 	# the deep-sea glow on the frame: photophores down its brass, waves of cold light running round
 	_rim = ColorRect.new()
 	_rim.color = Color.WHITE

@@ -60,6 +60,24 @@ float caust(vec2 q) {
 	return 0.5 + 0.25 * (sin(a.x + sin(a.y * 1.3)) + sin(b.y + sin(b.x * 0.9)));
 }
 
+// the hunter's shadow at p: its own silhouette (the stone's anomalocaris seen from above), softened as a shadow come
+// down through water (11.12, the user: the drawn one's arms curled like tentacles)
+float hunt_sil(vec2 p) {
+	vec2 hd = normalize(hunt.zw + vec2(0.0001));
+	vec2 q = p - hunt.xy;
+	float al2 = dot(q, hd) / hunt_len;                 // -0.5 tail .. 0.5 head
+	float ac = dot(q, vec2(hd.y, -hd.x)) / hunt_len;
+	vec2 uv = vec2(0.5 + ac, 0.5 - al2);
+	if (uv.x < -0.05 || uv.x > 1.05 || uv.y < -0.05 || uv.y > 1.05) return 0.0;
+	float sil = 0.0;
+	for (int k = 0; k < 9; k++) {
+		vec2 o = vec2(float(k % 3) - 1.0, float(k / 3) - 1.0) * 0.008;
+		sil += texture(hunt_tex, uv + o).a;
+	}
+	sil /= 9.0;
+	return sil * step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+}
+
 void fragment() {
 	vec2 p = UV * size;
 	vec4 outc = vec4(0.0);
@@ -216,27 +234,11 @@ void fragment() {
 		outc.rgb = mix(outc.rgb, vec3(0.0), sh / max(outc.a + sh * (1.0 - outc.a), 0.001));
 		outc.a = outc.a + sh * (1.0 - outc.a);
 	}
-	// the hunter's shadow sliding over: a long body fringed with flaps, two arms curled out in front, soft
+	// the hunter's shadow sliding over: here only the plankton it stirs; the shadow itself is laid by the cover pass,
+	// over the crawlers and the silt they burrow under (12.12, the user: it lay under the silt of a burrowed one)
 	if (hunt_k > 0.0) {
-		vec2 hd = normalize(hunt.zw + vec2(0.0001));
-		vec2 q = p - hunt.xy;
-		float al2 = dot(q, hd) / hunt_len;                 // -0.5 tail .. 0.5 head
-		float ac = dot(q, vec2(hd.y, -hd.x)) / hunt_len;
-		// (11.12, the user: the drawn one's arms curled like tentacles) its own silhouette, the stone's anomalocaris
-		// seen from above, softened as a shadow come down through water
-		vec2 uv = vec2(0.5 + ac, 0.5 - al2);
-		float sil = 0.0;
-		for (int k = 0; k < 9; k++) {
-			vec2 o = vec2(float(k % 3) - 1.0, float(k / 3) - 1.0) * 0.008;
-			sil += texture(hunt_tex, uv + o).a;
-		}
-		sil /= 9.0;
-		sil *= step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-		float sh = sil * 0.6 * hunt_k;
-		// the plankton panicking under it, most where its edge sweeps over
+		float sil = hunt_sil(p);
 		stir += hunt_k * (sil * 0.7 + smoothstep(0.05, 0.3, sil) * (1.0 - smoothstep(0.4, 0.8, sil)) * 1.2);
-		outc.rgb = mix(outc.rgb, vec3(0.0), sh / max(outc.a + sh * (1.0 - outc.a), 0.001));
-		outc.a = outc.a + sh * (1.0 - outc.a);
 	}
 	// a puff of silt as one burrows or rises, and a finger's tap: the plankton round them stirred
 	for (int b = 0; b < 4; b++) {
@@ -263,6 +265,12 @@ void fragment() {
 	vec3 glow_c = vec3(0.3, 1.0, 0.85);
 	vec3 add = glow_c * (spk * (lit * 1.6 + idle) * fl + lit * 0.07);
 	outc.rgb += add / max(outc.a, 0.001) * step(0.001, outc.a);
+	}
+	if (cover_pass && hunt_k > 0.0) {
+		// the shadow over all of it: the floor, the crawlers, the silt closed over one; the words stay above
+		float sh = hunt_sil(p) * 0.6 * hunt_k;
+		cov_out.rgb = mix(cov_out.rgb, vec3(0.0), sh / max(cov_out.a + sh * (1.0 - cov_out.a), 0.001));
+		cov_out.a = cov_out.a + sh * (1.0 - cov_out.a);
 	}
 	COLOR = cover_pass ? cov_out : outc;
 }
