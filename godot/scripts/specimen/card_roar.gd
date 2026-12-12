@@ -30,6 +30,8 @@ var _nap_w := 0
 var _nap_h := 0
 var _nap_busy := 0.0          # seconds the nap is still turning
 var _last_at := Vector2.INF
+var _g_from := Vector2.INF   # where and when this touch began (a quick sideways flick is the stack's, not the fur's)
+var _g_t := 0.0
 var _test_stroke := false
 var _test_leo := false
 var _test_care := -2.0        # a test: a finger combing the whole pelt blind, row by row; careful pauses while it growls
@@ -340,6 +342,8 @@ func _input(e: InputEvent) -> void:
 		return
 	if _last_at == Vector2.INF:
 		_last_at = lp
+		_g_from = lp
+		_g_t = Time.get_ticks_msec() / 1000.0
 		return
 	var dv := lp - _last_at
 	if dv.length() < 6.0: return
@@ -349,7 +353,11 @@ func _input(e: InputEvent) -> void:
 		_dab(_last_at + dv * (float(k + 1) / n), dv)
 	_last_at = lp
 	_idle = 0.0
-	Engine.set_meta("card_turn_ms", Time.get_ticks_msec())
+	# (12.12, «I can't flip to the next lion card»: every stroke held the stack still) a quick flick mostly sideways is
+	# the inventory's swipe to the next stone — only a slower stroke, or one that goes up or down, keeps it
+	var g := lp - _g_from
+	var flick := Time.get_ticks_msec() / 1000.0 - _g_t < 0.45 and absf(g.x) > absf(g.y) * 1.5
+	if not flick: Engine.set_meta("card_turn_ms", Time.get_ticks_msec())
 
 ## (12.12, «the lion itself barely shows»: its head is behind the skull) its eyes in the skull's sockets answer the
 ## hand: half-shut gold slits while it is petted, wide and burning red-orange when vexed, a soft ember otherwise;
