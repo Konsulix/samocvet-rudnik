@@ -50,13 +50,21 @@ void fragment() {
 	// lit only where it grazes: its outline caught by the firelight — strongest on the side the torch is, a faint line
 	// on the other (a ridge, a brow, an ear), not the faces turned to us
 	float rim = pow(smoothstep(0.25, 1.0, fres), 2.0);
-	float lit = rim * (0.22 + d1 * f1 + 0.45 * d2 * f2) * (0.5 + 1.0 * fur * fur);
-	vec3 c = col * lit * 1.5 + vec3(0.006, 0.004, 0.003);
+	// (12.12, «the edge is smooth, it wants ragged fur») tufts: fine strands, long along the head, short across; at
+	// the outline they eat the shape away in uneven tufts and the light breaks along them, the tufts stirring
+	vec3 sp = lp * vec3(46.0, 46.0, 13.0) + vec3(seed, TIME * 0.15, 0.0);
+	float strand = fbm(sp) * 0.65 + fbm(sp * 2.3 + 7.0) * 0.35;
+	float tuft = fbm(lp * 9.0 + seed * 1.7);
+	float lit = rim * (0.22 + d1 * f1 + 0.45 * d2 * f2) * (0.25 + 1.6 * strand * strand) * (0.6 + 0.8 * tuft);
+	vec3 c = col * lit * 1.9 + vec3(0.006, 0.004, 0.003);
 	// the muzzle is nearer the light: a little more of it
 	c *= 0.75 + 0.5 * smoothstep(0.55, 0.95, u);
 	// darkness, thick at the silhouette and thinner in the middle — the skull a shape inside it
 	float body = 0.42 + 0.5 * smoothstep(0.05, 0.75, fres);
 	c *= smoothstep(0.0, 0.3, u);
 	ALBEDO = c;
-	ALPHA = clamp((body + lit * 0.4) * on * smoothstep(0.0, 0.35, u), 0.0, 0.95);
+	// the outline gnawed into tufts: the nearer the silhouette, the more of it only where a strand is
+	float cut = 0.4 + 0.62 * (strand * 0.75 + tuft * 0.45);
+	float ragged = 1.0 - smoothstep(cut, cut + 0.06, fres);
+	ALPHA = clamp((body + lit * 0.4) * on * smoothstep(0.0, 0.35, u) * ragged, 0.0, 0.95);
 }
