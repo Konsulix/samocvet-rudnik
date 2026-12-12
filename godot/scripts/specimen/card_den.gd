@@ -41,7 +41,7 @@ var _tap_every := 0.0
 var _tap_in := 0.0
 var _taps := []               # times of the last taps on the stone
 var _dip := 0.0               # the torches ducking in a draught
-var _figs := []               # {kind, p, s, flip, seed, col}: panel space
+var _figs := []               # {kind, r, flip, rot}: panel space
 var _hands := []              # {p, ang, s, age, kind, seed}: panel space
 var _gouges := []             # {a, b, w, age}: panel space
 var _chips := []              # {p, v, rot, w, age, life, pts}: card space
@@ -144,18 +144,46 @@ func _rest() -> void:
 	if is_instance_valid(_wall): _wall.queue_free()
 	if is_instance_valid(card): card.rotation = 0.0
 
-## the paintings on the wall: a bear or two, hunters with spears, rows of dots — spread over the panel
+## the paintings on the wall (12.12: drawn by GPT, art/cave_paintings/ → assets/specimen/den/paint_*.png): the cave bear
+## big, walking (when the wall comes alive it walks — the sheet has it twice, its legs drawn again, as at Chauvet), and
+## three or four others about it — beasts of the ice age, hunters, rows of dots — each its own size, turned this way or
+## that, a little askew; they may overlap a little, as on a real wall
+const PAINT_DIR := "res://assets/specimen/den/paint_%s.png"
+const OTHERS := ["bear_stand", "lion_head", "bison", "horse", "lions", "reindeer", "hunters", "dots", "mammoth", "claws"]
+static var _ptex := {}
+
+static func _paint_tex(n: String) -> Texture2D:
+	if not _ptex.has(n): _ptex[n] = load(PAINT_DIR % n)
+	return _ptex[n]
+
 func _lay_paintings() -> void:
 	var w := info.size.x
 	var h := info.size.y
 	_figs.clear()
-	_figs.append({kind = "bear", p = Vector2(w * rng.randf_range(0.3, 0.5), h * rng.randf_range(0.34, 0.48)), s = clampf(w * 0.13, 32.0, 50.0), flip = rng.randf() < 0.5, seed = rng.randf(), col = OCHRE})
-	if w > 260.0:
-		_figs.append({kind = "bear", p = Vector2(w * rng.randf_range(0.72, 0.86), h * rng.randf_range(0.6, 0.76)), s = clampf(w * 0.08, 22.0, 34.0), flip = rng.randf() < 0.5, seed = rng.randf(), col = CHAR})
-	for i in rng.randi_range(2, 3):
-		_figs.append({kind = "hunter", p = Vector2(w * rng.randf_range(0.06, 0.94), h * rng.randf_range(0.6, 0.9)), s = rng.randf_range(18.0, 25.0), flip = rng.randf() < 0.5, seed = rng.randf(), col = OCHRE if rng.randf() < 0.6 else CHAR})
-	for i in 2:
-		_figs.append({kind = "dots", p = Vector2(w * rng.randf_range(0.1, 0.75), h * rng.randf_range(0.2, 0.9)), s = rng.randf_range(4.0, 6.0), flip = false, seed = rng.randf(), col = OCHRE})
+	var taken: Array[Rect2] = []
+	var put := func(n: String, width: float, at: Vector2) -> bool:
+		var t := _paint_tex(n)
+		if t == null: return false
+		var sz := Vector2(width, width * t.get_height() / t.get_width())
+		var r := Rect2(at - sz * 0.5, sz)
+		for o: Rect2 in taken:
+			var c := o.intersection(r)
+			if c.get_area() > 0.3 * minf(o.get_area(), r.get_area()): return false
+		taken.append(r)
+		_figs.append({kind = n, r = r, flip = rng.randf() < 0.5, rot = rng.randf_range(-0.1, 0.1)})
+		return true
+	put.call("bear_walk", w * rng.randf_range(0.38, 0.44), Vector2(w * rng.randf_range(0.3, 0.7), h * rng.randf_range(0.34, 0.46)))
+	var pool := OTHERS.duplicate()
+	pool.shuffle()
+	var want := rng.randi_range(3, 4)
+	for n: String in pool:
+		if want <= 0: break
+		var wd := w * (rng.randf_range(0.13, 0.18) if n in ["dots", "claws"] else rng.randf_range(0.2, 0.28))
+		for k in 12:
+			# (above the buttons: what is under them is never seen)
+			if put.call(n, wd, Vector2(rng.randf_range(wd * 0.5 + 8.0, w - wd * 0.5 - 8.0), rng.randf_range(h * 0.16, h * 0.6))):
+				want -= 1
+				break
 
 ## a tap on the stone: it comes; a third tap in a row and it strikes at once
 func _call() -> void:
@@ -405,48 +433,21 @@ func _drive(shown: bool, watch: float) -> void:
 	_sticks.queue_redraw()
 	_glow.queue_redraw()
 
-## the paintings, to the wall's texture (2 px a point): full pigment, the wall soaks it in patchily
+## the paintings, to the wall's texture (2 px a point): full pigment, the wall soaks it in patchily; when the wall comes
+## alive the bear walks — its two drawings by turns
 func _draw_paintings() -> void:
 	var alive := smoothstep(0.6, 1.4, _hold) if _hold >= 0.0 else 0.0
 	var step := int(_t * lerpf(1.4, 6.0, alive) + 0.6 * sin(_t * 2.6)) % 2
 	for f: Dictionary in _figs:
-		var p: Vector2 = (f.p as Vector2) * 2.0
-		var s := float(f.s) * 2.0
-		var col: Color = f.col
-		match String(f.kind):
-			"bear": _draw_bear(p, s, bool(f.flip), step, col)
-			"hunter": _draw_hunter(p, s, bool(f.flip), col)
-			"dots": _draw_dots(p, s, float(f.seed), col)
-
-## a bear as the cave painters drew it: an outline, the body only washed in; its legs in two poses (it walks)
-func _draw_bear(p: Vector2, s: float, flip: bool, step: int, col: Color) -> void:
-	var fx := -1.0 if flip else 1.0
-	var body := [Vector2(-1.0, 0.1), Vector2(-0.95, -0.25), Vector2(-0.6, -0.45), Vector2(-0.15, -0.6), Vector2(0.2, -0.55),
-		Vector2(0.55, -0.42), Vector2(0.78, -0.3), Vector2(0.98, -0.18), Vector2(1.1, -0.05), Vector2(1.02, 0.08),
-		Vector2(0.75, 0.12), Vector2(0.55, 0.25), Vector2(0.0, 0.3), Vector2(-0.55, 0.28), Vector2(-0.9, 0.25)]
-	var pts := PackedVector2Array()
-	for q: Vector2 in body: pts.append(p + Vector2(q.x * fx, q.y) * s)
-	_paint.draw_colored_polygon(pts, Color(col, 0.45))
-	var ring := pts.duplicate()
-	ring.append(pts[0])
-	_paint.draw_polyline(ring, col, maxf(2.0, s * 0.07), true)
-	_paint.draw_circle(p + Vector2(0.72 * fx, -0.38) * s, s * 0.08, col)
-	var legs := [[-0.75, -0.6], [-0.45, -0.3], [0.35, 0.55], [0.6, 0.8]] if step == 0 else [[-0.75, -0.9], [-0.45, -0.15], [0.35, 0.2], [0.6, 0.95]]
-	for lg: Array in legs:
-		_paint.draw_line(p + Vector2(float(lg[0]) * fx, 0.22) * s, p + Vector2(float(lg[1]) * fx, 0.8) * s, col, s * 0.13, true)
-
-func _draw_hunter(p: Vector2, s: float, flip: bool, col: Color) -> void:
-	var fx := -1.0 if flip else 1.0
-	_paint.draw_circle(p + Vector2(0, -0.95) * s, s * 0.15, col)
-	_paint.draw_line(p + Vector2(0, -0.8) * s, p + Vector2(0, -0.1) * s, col, s * 0.12, true)
-	_paint.draw_line(p + Vector2(0, -0.1) * s, p + Vector2(-0.3 * fx, 0.5) * s, col, s * 0.11, true)
-	_paint.draw_line(p + Vector2(0, -0.1) * s, p + Vector2(0.3 * fx, 0.5) * s, col, s * 0.11, true)
-	_paint.draw_line(p + Vector2(0, -0.6) * s, p + Vector2(0.5 * fx, -0.5) * s, col, s * 0.1, true)
-	_paint.draw_line(p + Vector2(0.1 * fx, -0.2) * s, p + Vector2(1.1 * fx, -1.0) * s, col, s * 0.07, true)
-
-func _draw_dots(p: Vector2, s: float, sd: float, col: Color) -> void:
-	for i in 7:
-		_paint.draw_circle(p + Vector2(float(i) * s * 1.9, sin(float(i) * 1.3 + sd * 9.0) * s * 0.6), s * 0.5, col)
+		var n := String(f.kind)
+		if n == "bear_walk" and step == 1 and alive > 0.05: n = "bear_walk2"
+		var t := _paint_tex(n)
+		var r: Rect2 = f.r
+		var c := r.get_center() * 2.0
+		var sz := r.size * 2.0
+		_paint.draw_set_transform(c, float(f.rot), Vector2(-1.0 if bool(f.flip) else 1.0, 1.0))
+		_paint.draw_texture_rect(t, Rect2(-sz * 0.5, sz), false)
+	_paint.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## the torches' sticks (wrapped, charred at the top), their smoke, the chips of rock flying
 func _draw_sticks() -> void:
