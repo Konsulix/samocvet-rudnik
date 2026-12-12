@@ -187,6 +187,11 @@ const SAMPLES := {
 	yaga_clack = {f = ["impactMining_002"], db = -16.0, pitch = 1.8},
 	yaga_sizzle = {f = ["amb/fire/sparks"], db = -13.0},
 	yaga_mend = {f = ["amber_rewind"], db = -17.0, pitch = 1.35},
+	# (12.12) deathless: its card falls apart (a rattle of bone), knocks, gathers itself, clicks into place
+	dl_fall = {f = ["bfh1_rock_falling_04", "bfh1_rock_falling_07"], db = -13.0, pitch = 1.35},
+	dl_clack = {f = ["impactMining_000", "impactMining_002"], db = -17.0, pitch = 1.7},
+	dl_mend = {f = ["amber_rewind"], db = -15.0, pitch = 0.85},
+	dl_snap = {f = ["impactMining_002"], db = -12.0, pitch = 2.3},
 	yaga_rise = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], all = true, db = -9.0, pitch = 0.8},
 	yaga_kindle = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.6},
 	yaga_blaze = {f = ["amb/seam/flame", "roar_06"], all = true, db = -6.0, pitch = 0.6},
