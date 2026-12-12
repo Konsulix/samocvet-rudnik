@@ -34,7 +34,7 @@ const POOL := {
 	musk_ox = ["thunder", "starry", "breath"],
 	# (2.12) a legend named for a beast is that beast's alone: the wolf's moon the wolf's, the kitsune fire the fox's
 	# (they rolled on the lion, the bear and the horse too, and on each other). The lion and the bear: their own, later
-	wolf = ["wolfmoon", "wolfmoon", "breath"], fox = ["foxfire"],
+	wolf = ["wolfmoon"], fox = ["foxfire"],
 	lion = ["breath"], bear = ["breath"],
 	horse = ["breath"],
 	# (11.12) the raven's eye is the watching eyes now (SpecSkullFx: a bird's eye in a bird's skull)
