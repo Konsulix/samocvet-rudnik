@@ -2366,10 +2366,11 @@ class Drifters extends Node3D:
 
 ## a head that does not sit right fitted nose to nose: its size, and how far back along the skull (in skull lengths)
 const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
-const GHOST_TURN := []   # (12.12: no longer — see GHOST_BACK)
-# (12.12, «the lion's head sits wrong — here are its fangs»: these skulls' noses are at -Z, their crowns at +Z; the ghost
-# is fitted along that, nose to nose — turning the head round or flipping its nose afterwards had hidden it)
-const GHOST_BACK := ["lion", "bear"]
+# (12.12) the lion's head (Google Poly) faces the other way to Quaternius': turned round at load
+const GHOST_TURN := ["lion"]
+# the bear's skull: its nose at -Z (checked by its breath out of its nostrils); the ghost fitted along that, nose to
+# nose. (The lion's was put here too, by mistake — the user: its head looked away from its mouth on two finds)
+const GHOST_BACK := ["bear"]
 
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
 ## nose — its eyes kindling in the sockets, holds a breath, and dissolves away into sparks (a low-poly head cut by
@@ -2505,12 +2506,6 @@ static func _ghost_rest(root: Node3D, sk: Dictionary, r: Rng32, surf: SpecSurf, 
 	gh.axis = axis
 	gh.nose = tip
 	gh.length = length
-	# (12.12: for these the skull's own axis runs back to front — what was taken for the nose is the back of the head,
-	# where the crown and the flowers grow; their ghosts are turned round (GHOST_TURN), and the head's forward and its
-	# muzzle with them: the breath, the roar's wave, the lunge come out of the face, not the nape)
-	if String(sk.get("beast", "")) in GHOST_TURN:
-		gh.nose = tip - axis * length
-		gh.axis = -axis
 	gh.t = 0.0   # (it forms as the card opens)
 	gh.led = led
 	for sx: float in [-1.0, 1.0]:
