@@ -82,6 +82,13 @@ func _ready() -> void:
 	_brand.material = FxLayer.add_material()
 	info.add_child(_brand)
 	info.move_child(_brand, mini(2, info.get_child_count() - 1))
+	# (12.12: the panel is a container — when it lays its children out it puts these inside its margins, a strip of
+	# its slate left at each side until the next frame; they go back over the whole panel right after it)
+	if info is Container: (info as Container).sort_children.connect(func() -> void:
+		for n: Control in [_in, _brand]:
+			if is_instance_valid(n) and is_instance_valid(info):
+				n.position = Vector2.ZERO
+				n.size = info.size)
 	_brand.draw.connect(_draw_brand)
 	_glow = Control.new()
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE

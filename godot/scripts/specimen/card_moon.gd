@@ -62,6 +62,13 @@ func _ready() -> void:
 	_tracks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(_tracks)
 	info.move_child(_tracks, mini(1, info.get_child_count() - 1))
+	# (12.12: the panel is a container — when it lays its children out it puts these inside its margins, a strip of
+	# its slate left at each side until the next frame; they go back over the whole panel right after it)
+	if info is Container: (info as Container).sort_children.connect(func() -> void:
+		for n: Control in [_tracks]:
+			if is_instance_valid(n) and is_instance_valid(info):
+				n.position = Vector2.ZERO
+				n.size = info.size)
 	_tracks.draw.connect(_draw_tracks)
 	tree_exiting.connect(func() -> void: if is_instance_valid(_tracks): _tracks.queue_free())
 	view.tapped.connect(_tapped)
