@@ -1021,6 +1021,8 @@ class Shatter extends Node:
 	var pieces := []   # [node, home, floor, delay, spin axis]
 	var t := 3.2       # (begins whole: the card's first look is the skull)
 	var ready_ := false
+	var slow := 1.0    # (CardDeathless: its needle broken, it gathers itself slowly…)
+	var dead := 0.0    # (…and the light in its cracks is out)
 	func _setup() -> void:
 		var top := get_parent() as Node3D
 		# the ground below it, in the space its pieces live in (the skull may be posed in a leaning node)
@@ -1112,7 +1114,7 @@ class Shatter extends Node:
 	func _process(dt: float) -> void:
 		if not ready_:
 			_setup()
-		t = fmod(t + dt, ROUND)
+		t = fmod(t + dt * slow, ROUND)
 		var glow := 0.0
 		for p: Array in pieces:
 			var n: Node3D = p[0]
@@ -1138,4 +1140,4 @@ class Shatter extends Node:
 			n.transform = x
 		# the cracks light up as it closes, and fade while it stands whole
 		if t > 2.4 and t < 5.3: glow = clampf(1.0 - (t - 2.6) / 2.4, 0.0, 1.0)
-		if bone_m: bone_m.set_shader_parameter("deathless", 0.2 + glow * 1.4)
+		if bone_m: bone_m.set_shader_parameter("deathless", (0.2 + glow * 1.4) * (1.0 - dead))

@@ -192,6 +192,7 @@ const SAMPLES := {
 	dl_clack = {f = ["impactMining_000", "impactMining_002"], db = -17.0, pitch = 1.7},
 	dl_mend = {f = ["amber_rewind"], db = -15.0, pitch = 0.85},
 	dl_snap = {f = ["impactMining_002"], db = -12.0, pitch = 2.3},
+	dl_break = {f = ["impactGlass_light_000", "impactGlass_light_001"], db = -6.0, pitch = 1.5},
 	yaga_rise = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], all = true, db = -9.0, pitch = 0.8},
 	yaga_kindle = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.6},
 	yaga_blaze = {f = ["amb/seam/flame", "roar_06"], all = true, db = -6.0, pitch = 0.6},

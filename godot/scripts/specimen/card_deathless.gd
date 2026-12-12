@@ -11,12 +11,20 @@ extends Control
 ## it falls at once (the skull with it). While the card lies in a heap its buttons are not pressed. The ✕ stays.
 ## Everything that falls is a picture of itself taken off the screen: the real labels and buttons stay where they
 ## are, hidden, and come back when the pieces are home.
-## Keys: `dl_every=S` the card falls every S seconds (the first after S); `dl_tap=S` a tap every S seconds;
+## (12.12, the user's choice of two) While it lies in a heap a finger plays with it: a touch knocks the pieces up, a
+## drag pushes them about; they settle again, and it all gathers itself anyway. And sometimes a needle falls out of
+## the skull among them — Koschei's death. Tap it and it snaps: the light in the skull's cracks goes out, and this
+## once it gathers itself slowly and grey, as if it hardly could (a secret award, «Death in a Needle»). Then it is
+## deathless again.
+## Keys: `dl_needle` the needle every time; `dl_break=S` its needle tapped S s after the card lies down;
+## `dl_poke=S` a finger dragged through the heap S s after it lies down. And `dl_every=S` the card falls every S seconds (the first after S); `dl_tap=S` a tap every S seconds;
 ## `dl_glitch=swap|tilt|flip|shift|none` this wrong assembly every time.
 
 const FIRST := 20.0           # the first fall, after the card opens (s)
 const EVERY := 28.0           # and then
 const G := 2600.0             # gravity, pt/s²
+const NEEDLE_P := 0.3          # how often the needle falls out
+const POKE_R := 36.0           # a finger reaches the pieces this near
 const LIE := 6.5              # from the fall to the rise (the skull waits in shards with it)
 const RISE := 0.7             # one piece's flight home
 const RISE_ALL := 1.25        # the whole heap's rising, from the first piece's start to the last's
@@ -31,6 +39,16 @@ var card: Control
 var view: SpecView
 var info: Control
 var shatter: Node
+var _needle: Dictionary = {}    # the needle's piece, while there is one
+var _dead := false             # its needle broken: this round it gathers itself slowly and grey
+var _rise_k := 1.0
+var _drag := false
+var _drag_at := Vector2.ZERO
+var _test_needle := false
+var _test_break := -1.0
+var _test_poke := -1.0
+var _down_t := 0.0
+var _wrapped := false
 var _fall_t := 0.0             # since the card began to fall
 var _grp := 0                  # which word a letter was of (the wrong assembly changes over two of one word)
 var _box: Control              # the falling copies
@@ -83,6 +101,9 @@ func _ready() -> void:
 			_next = float(ar.get_slice("=", 1))
 		if ar.begins_with("dl_tap="): _tap_every = float(ar.get_slice("=", 1))
 		if ar.begins_with("dl_glitch="): test_glitch = ar.get_slice("=", 1)
+		if ar == "dl_needle": _test_needle = true
+		if ar.begins_with("dl_break="): _test_break = float(ar.get_slice("=", 1))
+		if ar.begins_with("dl_poke="): _test_poke = float(ar.get_slice("=", 1))
 	_tap_in = _tap_every
 	_box = Control.new()
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -223,7 +244,18 @@ func _fall() -> void:
 	if _pieces.is_empty():
 		_state = "whole"
 		return
+	# Koschei's death falls out of it now and then: a needle, from the skull in the window
+	_needle = {}
+	if _test_needle or rng.randf() < NEEDLE_P:
+		var nd := Control.new()
+		nd.size = Vector2(54.0, 10.0)
+		nd.draw.connect(func() -> void: _draw_needle(nd))
+		var vr := to_me * view.get_global_rect()
+		var at := Vector2(vr.get_center().x + rng.randf_range(-30.0, 30.0), vr.position.y + vr.size.y * 0.55)
+		_add(nd, at, nd.size, "needle", null)
+		_needle = _pieces.back()
 	_heap()
+	if not _needle.is_empty(): _box.move_child(_needle.node as Node, -1)
 	Sfx.play("dl_fall")
 	Sfx.buzz(30)
 	_st = 0.0
@@ -463,17 +495,20 @@ func _drop_bodies() -> void:
 
 func _rise() -> void:
 	_drop_bodies()
+	_drag = false
+	_rise_k = 2.4 if _dead else 1.0
 	_state = "rising"
 	_st = 0.0
 	# the last to fall first: the top of the heap leaves first, the buttons last
 	var n := _pieces.size()
 	for p: Dictionary in _pieces:
 		var k := 1.0 - float(p.heap_i) / maxf(1.0, float(n - 1))
-		p.rise_at = k * (RISE_ALL - RISE) * (1.0 if n > 1 else 0.0) + rng.randf() * 0.06
+		p.rise_at = k * (RISE_ALL - RISE) * _rise_k * (1.0 if n > 1 else 0.0) + rng.randf() * 0.06
 		p.aim = p.home
 		p.aim_r = 0.0
 	_glitch = ""
-	if test_glitch != "":
+	if _dead: pass
+	elif test_glitch != "":
 		_glitch = "" if test_glitch == "none" else test_glitch
 	elif rng.randf() < GLITCH_P:
 		_glitch = ["swap", "tilt", "flip", "shift"][rng.randi() % 4]
@@ -526,8 +561,142 @@ func _apply_glitch() -> void:
 
 func _done() -> void:
 	_restore()
+	if _dead:
+		_dead = false
+		shatter.set("dead", 0.0)
 	_state = "whole"
 	_st = 0.0
+
+## the needle: dark steel, a bright edge along it, an eye at one end, sharp at the other, a cold glint
+static func _draw_needle(c: Control) -> void:
+	c.draw_set_transform(Vector2.ZERO, 0.0, c.size / Vector2(38.0, 7.0))
+	var w := 38.0
+	var y := 3.5
+	var pts := PackedVector2Array([Vector2(0.0, y - 1.6), Vector2(w * 0.82, y - 1.1), Vector2(w, y), Vector2(w * 0.82, y + 1.1), Vector2(0.0, y + 1.6)])
+	c.draw_colored_polygon(pts, Color(0.55, 0.58, 0.64))
+	c.draw_line(Vector2(1.0, y - 0.9), Vector2(w * 0.9, y - 0.4), Color(0.86, 0.9, 0.95, 0.9), 0.7, true)
+	c.draw_arc(Vector2(3.2, y), 2.4, 0.0, TAU, 14, Color(0.3, 0.32, 0.36), 1.3, true)
+	c.draw_circle(Vector2(3.2, y), 1.0, Color(0.05, 0.05, 0.06))
+	c.draw_circle(Vector2(w * 0.7, y - 0.6), 1.2, Color(1.0, 1.0, 1.0, 0.7))
+
+func _input(e: InputEvent) -> void:
+	if not (_state == "falling" or _state == "down") or _st < 0.0 or not is_visible_in_tree(): return
+	var press := (e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch
+	var move := e is InputEventMouseMotion or e is InputEventScreenDrag
+	if not (press or move): return
+	var le := make_input_local(e)
+	var lp: Vector2 = le.get("position")
+	if press:
+		var down: bool = e.get("pressed")
+		if not down:
+			_drag = false
+			return
+		# (the real ✕ still closes the card)
+		for h: Array in _hidden:
+			var n: Control = h[0]
+			if is_instance_valid(n) and n.has_meta("thin_close") and (get_global_transform().affine_inverse() * n.get_global_rect()).has_point(lp): return
+		if not _near_heap(lp): return
+		get_viewport().set_input_as_handled()
+		if not _needle.is_empty() and is_instance_valid(_needle.node) and (_needle.pos as Vector2).distance_to(lp) < 20.0:
+			_break_needle()
+			return
+		_drag = true
+		_drag_at = lp
+		_poke(lp, Vector2(0.0, -1.0) * 320.0, true)
+	elif move and _drag:
+		get_viewport().set_input_as_handled()
+		var vel := (lp - _drag_at) / maxf(get_process_delta_time(), 1.0 / 120.0)
+		_drag_at = lp
+		_poke(lp, vel.limit_length(900.0) * 0.7, false)
+
+func _near_heap(lp: Vector2) -> bool:
+	if (get_global_transform().affine_inverse() * info.get_global_rect()).has_point(lp): return true
+	for p: Dictionary in _pieces:
+		if (p.pos as Vector2).distance_to(lp) < POKE_R: return true
+	return false
+
+## a finger among the pieces: those near it woken and knocked (a touch: up and away from it; a drag: along with it)
+func _poke(lp: Vector2, push: Vector2, pop: bool) -> void:
+	var hit := false
+	for p: Dictionary in _pieces:
+		if not p.has("body") or not is_instance_valid(p.body): continue
+		var b := p.body as RigidBody2D
+		var d := (p.pos as Vector2) - lp
+		if d.length() > POKE_R: continue
+		var k := 1.0 - d.length() / POKE_R
+		b.freeze = false
+		b.sleeping = false
+		p.settled = false
+		p.still = 0.0
+		var light := 0.35 if String(p.kind) == "button" else 1.0
+		if pop: b.linear_velocity += (d.normalized() * 160.0 + push) * k * light
+		else: b.linear_velocity = b.linear_velocity.lerp(push, 0.5 * k * light)
+		b.angular_velocity += rng.randf_range(-6.0, 6.0) * k * light
+		hit = true
+	if hit:
+		# (it waits while it is played with)
+		_fall_t = minf(_fall_t, LIE - 1.4)
+		if pop:
+			Sfx.play("dl_clack")
+			Sfx.buzz(10)
+
+## the needle snaps: two halves fly, the light in the skull's cracks goes out; this round it gathers itself slowly
+func _break_needle() -> void:
+	var nd: Dictionary = _needle
+	_needle = {}
+	var at: Vector2 = nd.pos
+	var r := float(nd.rot)
+	if nd.has("body") and is_instance_valid(nd.body): (nd.body as Node).queue_free()
+	(nd.node as Node).queue_free()
+	_pieces.erase(nd)
+	var mat := PhysicsMaterial.new()
+	mat.bounce = 0.2
+	for half in 2:
+		var c := Control.new()
+		c.size = Vector2(19.0, 7.0)
+		var h := half
+		c.draw.connect(func() -> void:
+			c.draw_set_transform(Vector2(-19.0 * h, 0.0), 0.0, Vector2.ONE)
+			_draw_needle_cut(c, h))
+		var off := Vector2(cos(r), sin(r)) * (half * 2 - 1) * 10.0
+		_add(c, at + off, c.size, "bit", null)
+		var p: Dictionary = _pieces.back()
+		var body := RigidBody2D.new()
+		body.physics_material_override = mat
+		body.position = at + off
+		body.rotation = r
+		body.mass = 0.2
+		var cs := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(17.0, 3.0)
+		cs.shape = rect
+		body.add_child(cs)
+		add_child(body)
+		body.linear_velocity = Vector2(cos(r), sin(r)) * (half * 2 - 1) * 220.0 + Vector2(0.0, -260.0)
+		body.angular_velocity = (half * 2 - 1) * 9.0
+		p.body = body
+		p.heap_i = 0
+		p.shade = 1.0
+		p.vy = 0.0
+	_dead = true
+	shatter.set("dead", 1.0)
+	shatter.set("slow", 0.35)
+	_fall_t = minf(_fall_t, LIE - 1.8)
+	for i in 14: _motes.append([at, Vector2(rng.randf_range(-120.0, 120.0), rng.randf_range(-160.0, 20.0)), _t, false])
+	Sfx.play("dl_break")
+	Sfx.buzz(45)
+	Awards.once("deathless_needle")
+
+## one half of the needle (the eye's half or the point's): the whole drawn and cut at its middle
+static func _draw_needle_cut(c: Control, half: int) -> void:
+	var w := 38.0
+	var y := 3.5
+	if half == 0:
+		c.draw_colored_polygon(PackedVector2Array([Vector2(0.0, y - 1.6), Vector2(19.0, y - 1.4), Vector2(18.0, y + 0.3), Vector2(19.0, y + 1.4), Vector2(0.0, y + 1.6)]), Color(0.36, 0.38, 0.42))
+		c.draw_arc(Vector2(3.2, y), 2.4, 0.0, TAU, 14, Color(0.3, 0.32, 0.36), 1.3, true)
+		c.draw_circle(Vector2(3.2, y), 1.0, Color(0.05, 0.05, 0.06))
+	else:
+		c.draw_colored_polygon(PackedVector2Array([Vector2(19.0, y - 1.4), Vector2(w * 0.82, y - 1.1), Vector2(w, y), Vector2(w * 0.82, y + 1.1), Vector2(19.0, y + 1.4), Vector2(20.0, y)]), Color(0.36, 0.38, 0.42))
 
 # ---------------------------------------------------------------- each frame
 
@@ -554,16 +723,19 @@ func _process(dt: float) -> void:
 	# (the user: let it all lie a while longer) the skull is kept in shards until the card has lain its time
 	if _state == "falling" or _state == "down":
 		_fall_t += get_process_delta_time()
-		if _fall_t < LIE and st < 1.1 and (_prev_t <= st or _prev_t > 6.0):
-			shatter.set("t", minf(st, 1.0))
-			st = minf(st, 1.0)
+		# (held by setting its clock back: a slow frame can jump it past any one moment)
+		if _prev_t > st + 3.0: _wrapped = true   # it went round to its time on the ground
+		if _fall_t < LIE and _wrapped and st > 1.0 and st < 3.0:
+			shatter.set("t", 1.0)
+			st = 1.0
+	if not _dead and float(shatter.get("slow")) < 1.0 and st > 3.0: shatter.set("slow", 1.0)
 	if _prev_t >= 0.0:
 		var crossed_fall := _prev_t < 5.3 and st >= 5.3
-		var crossed_rise := (_prev_t < 1.2 and st >= 1.2) or (_prev_t > st and st >= 1.2)
 		if crossed_fall and _armed and _state == "whole":
 			_armed = false
+			_wrapped = false
 			_fall()
-		elif crossed_rise and (_state == "down" or (_state == "falling" and _st > 1.0)):
+		elif (_state == "down" or (_state == "falling" and _st > 1.0)) and _wrapped and _fall_t >= LIE and st >= 1.2 and st < 3.5:
 			_rise()
 	_prev_t = st
 	match _state:
@@ -641,15 +813,41 @@ func _drive_fall() -> void:
 			if p.has("body") and is_instance_valid(p.body): (p.body as RigidBody2D).set_deferred("freeze", true)
 		_state = "down"
 		_st = 0.0
+		_down_t = 0.0
 
 func _drive_down() -> void:
+	_down_t += get_process_delta_time()
 	for p: Dictionary in _pieces:
 		if p.has("body") and is_instance_valid(p.body):
-			p.pos = (p.body as RigidBody2D).position
-			p.rot = (p.body as RigidBody2D).rotation
+			var b := p.body as RigidBody2D
+			p.pos = b.position
+			p.rot = b.rotation
+			# (stirred by a finger: it settles and is set down again)
+			if not b.freeze:
+				var v := b.linear_velocity
+				if v.length() < 8.0 and absf(b.angular_velocity) < 0.25:
+					p.still = float(p.get("still", 0.0)) + get_process_delta_time()
+					if float(p.still) > 0.3: b.set_deferred("freeze", true)
+				else:
+					p.still = 0.0
+				if float(p.get("vy", 0.0)) > 260.0 and v.y < 80.0: Sfx.play("dl_clack")
+				p.vy = v.y
 		else:
 			p.pos = p.pile
 			p.rot = p.pile_r
+	# (test keys: a finger through the heap, a tap on the needle)
+	if _test_poke >= 0.0 and _down_t >= _test_poke:
+		_test_poke = -1.0
+		var ir := get_global_transform().affine_inverse() * info.get_global_rect()
+		var tw := create_tween()
+		_drag = true
+		_poke(Vector2(ir.position.x + 30.0, ir.end.y - 20.0), Vector2(0, -320), true)
+		tw.tween_method(func(x: float) -> void:
+			var lp := Vector2(lerpf(ir.position.x + 30.0, ir.end.x - 30.0, x), ir.end.y - 22.0)
+			_poke(lp, Vector2(700.0, -120.0), false), 0.0, 1.0, 0.5)
+	if _test_break >= 0.0 and _down_t >= _test_break and not _needle.is_empty():
+		_test_break = -1.0
+		_break_needle()
 
 func _drive_still() -> void:
 	for p: Dictionary in _pieces:
@@ -671,7 +869,7 @@ func _drive_rise() -> void:
 			p.lit = 0.3 * k
 			all_home = false
 			continue
-		var u := clampf(tt / RISE, 0.0, 1.0)
+		var u := clampf(tt / (RISE * _rise_k), 0.0, 1.0)
 		var e := 1.0 - pow(1.0 - u, 3.0)
 		var arc := sin(u * PI) * -26.0
 		p.pos = pile.lerp(aim, e) + Vector2(sin(u * PI) * 8.0 * signf(aim.x - pile.x), arc)
@@ -681,14 +879,14 @@ func _drive_rise() -> void:
 		var to := float(p.aim_r)
 		var d := wrapf(to - from, -PI, PI)
 		p.rot = from + d * e
-		p.lit = sin(u * PI) * 1.0 + (1.0 - u) * 0.3
+		p.lit = 0.0 if _dead else sin(u * PI) * 1.0 + (1.0 - u) * 0.3
 		if u >= 1.0:
-			p.lit = maxf(0.0, 1.0 - (tt - RISE) / 0.4)
+			p.lit = maxf(0.0, 1.0 - (tt - RISE * _rise_k) / 0.4)
 			p.rot = to
-			if tt < RISE + 0.4: all_home = false
+			if tt < RISE * _rise_k + 0.4: all_home = false
 		else:
 			all_home = false
-			if rng.randf() < 0.25: _motes.append([p.pos + Vector2(rng.randf_range(-8.0, 8.0), rng.randf_range(-4.0, 4.0)), Vector2(0.0, -20.0), _t, false])
+			if not _dead and rng.randf() < 0.25: _motes.append([p.pos + Vector2(rng.randf_range(-8.0, 8.0), rng.randf_range(-4.0, 4.0)), Vector2(0.0, -20.0), _t, false])
 	if all_home:
 		if _glitch != "":
 			_state = "wrong"
@@ -719,7 +917,7 @@ func _place() -> void:
 		h.rotation = float(p.rot)
 		var l := float(p.lit)
 		# lit by the light along the skull's cracks as it flies home
-		h.modulate = Color(1.0 + 0.18 * l * LIFE.r, 1.0 + 0.4 * l * LIFE.g, 1.0 + 0.28 * l * LIFE.b)
+		h.modulate = Color(0.5, 0.5, 0.52) if _dead and _state == "rising" else Color(1.0 + 0.18 * l * LIFE.r, 1.0 + 0.4 * l * LIFE.g, 1.0 + 0.28 * l * LIFE.b)
 		var sh := p.shadow as Control
 		if is_instance_valid(sh): sh.modulate = Color(0.0, 0.0, 0.0, 0.55 * float(p.shade))
 
@@ -731,6 +929,17 @@ func _draw() -> void:
 		draw_circle(m[0], 1.2 + 2.2 * (1.0 - a), Color(0.86, 0.82, 0.72, 0.45 * a))
 
 func _draw_glow() -> void:
+	# the needle catches the light now and then: something there that is not a letter
+	if not _needle.is_empty() and is_instance_valid(_needle.node):
+		var k := pow(maxf(0.0, sin(_t * 2.4)), 10.0)
+		var a := float(_needle.rot)
+		var tip := (_needle.pos as Vector2) + Vector2(cos(a), sin(a)) * 12.0
+		var cold := Color(0.75, 0.88, 1.0)
+		_glow.draw_circle(_needle.pos, 16.0, cold * (0.06 + 0.1 * k))
+		if k > 0.02:
+			_glow.draw_line(tip - Vector2(9, 0) * k, tip + Vector2(9, 0) * k, cold * k, 1.4, true)
+			_glow.draw_line(tip - Vector2(0, 9) * k, tip + Vector2(0, 9) * k, cold * k, 1.4, true)
+			_glow.draw_circle(tip, 2.5 * k, cold * k)
 	for p: Dictionary in _pieces:
 		var l := float(p.lit)
 		if l <= 0.01: continue
