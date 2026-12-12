@@ -14,7 +14,9 @@ uniform float fire_k = 0.0;
 uniform vec2 jpt = vec2(0.0);   // (10.12) screen uv per card point, from the code: 0 — from derivatives
 
 float yz_m(vec3 c) {
-	return smoothstep(0.26, 0.5, max(c.r, max(c.g, c.b)));
+	// (12.12, as the bear's den: the panel's brass — yellow-brown, dark in its blue — cast a strip along each side;
+	// the writing is bright in every channel, white and gold)
+	return smoothstep(0.26, 0.5, max(c.r, max(c.g, c.b))) * smoothstep(0.17, 0.3, min(c.r, min(c.g, c.b)));
 }
 
 // what of the panel stands between p and a light at `lp` (in the card's points): soft, a step of its own per pixel
@@ -38,6 +40,9 @@ float yz_shade(vec2 p, vec2 pc, vec2 lp, float ln, float jit, vec2 j, vec2 suv) 
 		float lod = min(0.4 + t / ln * 1.6, 1.2);
 		float side = (fract(jit * 7.31 + float(i) * 0.618034) - 0.5) * 2.0;
 		vec2 qs = q + vec2(-d.y, d.x) * side * (1.5 + t * 0.16);
+		// (12.12, a dark strip along each side of the panel: the look aside reached the brass rim past the check above —
+		// a point aside on the rim casts nothing either)
+		if (qs.x < 9.0 || qs.y < 12.0 || qs.x > area.x - 9.0 || qs.y > area.y - 6.0) continue;
 		float m = yz_m(textureLod(scr, suv + (qs - p) * j, lod).rgb);
 		float w = 1.0 - t / ln;
 		occ = max(occ, m * w * 0.6);

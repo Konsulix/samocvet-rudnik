@@ -760,6 +760,7 @@ func _night_layers() -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/card_ff_shadow.gdshader")
 	_shadow.material = sm
+	sm.set_shader_parameter("by_min", 1.0)   # (12.12: the brass rim casts nothing, only the writing)
 	add_child(_shadow)
 	_night = ColorRect.new()
 	_night.mouse_filter = Control.MOUSE_FILTER_IGNORE

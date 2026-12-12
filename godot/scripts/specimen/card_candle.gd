@@ -149,6 +149,7 @@ func _ready() -> void:
 	_bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	add_child(_bbc)
 	_shadow = _rect_of(preload("res://shaders/card_ff_shadow.gdshader"))
+	(_shadow.material as ShaderMaterial).set_shader_parameter("by_min", 1.0)   # (12.12: the brass rim casts nothing)
 	_night = _rect_of(preload("res://shaders/card_ff_night.gdshader"))
 	_glow = _rect_of(preload("res://shaders/card_ff_light.gdshader"))
 	(_glow.material as ShaderMaterial).set_shader_parameter("lamp_k", 0.0)
