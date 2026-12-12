@@ -1168,6 +1168,8 @@ func kelp_grow(cells: Array) -> void:
 func _draw_sea_over(ci: Node2D) -> void:
 	if model == null: return
 	var now := Time.get_ticks_msec() / 1000.0
+	# the tentacles first: where the tide is in, they lie under its water like everything else
+	for tn: Dictionary in model.tentacles: _draw_tentacle(ci, tn, now)
 	for r in R:
 		for c in C:
 			if not model.playable(r, c): continue
@@ -1202,7 +1204,6 @@ func _draw_sea_over(ci: Node2D) -> void:
 				var x := i / 8.0
 				wave.append(q + Vector2(x * TS, TS * 0.12 + sin(now * 3.4 + (c + x) * 2.4) * TS * 0.05))
 			ci.draw_polyline(wave, Color(0.75, 0.92, 0.98, 0.55), maxf(1.2, TS * 0.04), true)
-	for tn: Dictionary in model.tentacles: _draw_tentacle(ci, tn, now)
 
 ## the stones under the cove's ink (LOCK 7) and Fire Horizon's metal (LOCK 6, once it has landed) are hidden outright -
 ## a roof tile, not a cloud; Royal Match's honey - and come back as it is washed or cracked off (the held grid keeps

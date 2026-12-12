@@ -974,6 +974,10 @@ func _ready() -> void:
 		if screen.has_method("_" + args.ui): screen.call("_" + args.ui)
 		# the end-of-level card and a toast, without playing (playtest 31.10)
 		elif args.ui == "win_card": _win_card({n = Save.d.level, coins = 152, mined = {iron = 11, ore = 9}})
+		elif args.ui == "hunt_card":   # the window after hunt level 4 (test save): `-- save=x ui=hunt_card`
+			Save.d.hunt = {won = 3, geode = true, lost = false, clean = true}
+			_hunt_lv = 3
+			_hunt_level_done({won = true, coins = 1298})
 		elif args.ui == "kit_toast": Ov.toast("Added to the inventory")
 	if args.has("tap"):
 		# real taps at points of the screen (pt), ui_after s apart: `-- screen=museum tap=370,400` or `tap=200,300;180,700`;
@@ -1507,22 +1511,33 @@ func _hunt_level_done(res: Dictionary) -> void:
 	var later := ["Later", "dark", func():
 		Ov.close()
 		go("stones")]
+	var go_on := func():
+		Ov.close()
+		hunt_next()
+	var coins := int(res.get("coins", 0)) if res.won else 0
 	if not res.won:
-		Ov.panel("It slipped away", HuntRibbon.line_text(hs), [["Hunt again", "green", func():
-			Ov.close()
-			hunt_next()], later])
+		_hunt_card("It slipped away", HuntRibbon.line_text(hs), 0, ["Hunt again", "green", go_on], later)
 	elif HuntRibbon.at_geode(hs):
-		Ov.panel("Halfway", "Something washed up in his wake - a geode. And a save point.", [["Open the geode", "gold", func():
-			Ov.close()
-			hunt_next()], later])
+		_hunt_card("Halfway", "Something washed up in his wake: a geode, and a save point.", coins, ["Open the geode", "gold", go_on], later)
 	elif int(hs.won) >= HuntRibbon.FIGHTS - 1:
-		Ov.panel("He is close", "+%s coins. The water stirs: the plesiosaur himself." % UI.fmt(int(res.get("coins", 0))), [["Face the plesiosaur", "ruby", func():
-			Ov.close()
-			hunt_next()], later])
+		_hunt_card("He is close", "The water stirs: the plesiosaur himself.", coins, ["Face the plesiosaur", "ruby", go_on], later)
 	else:
-		Ov.panel("On his trail", "+%s coins. %s" % [UI.fmt(int(res.get("coins", 0))), HuntRibbon.line_text(hs)], [["Hunt on", "green", func():
-			Ov.close()
-			hunt_next()], later])
+		_hunt_card("On his trail", "The water still ripples where he went.", coins, ["Hunt on", "green", go_on], later)
+
+## the window after a hunt level: where the hunt stands on its own ribbon (the one on the swallowed find's card),
+## a line, the coins as a badge, and the way on
+func _hunt_card(title: String, line: String, coins: int, on: Array, later: Array) -> void:
+	var v := Ov.card()
+	v.add_child(UI.title(title, 22))
+	v.add_child(HuntRibbon.new())
+	v.add_child(Ov.text(line, 14))
+	if coins > 0:
+		var h := HBoxContainer.new()
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.add_child(_res_chip("coin", coins))
+		v.add_child(h)
+	v.add_child(Ov.btn(on[0], on[1], on[2]))
+	v.add_child(Ov.btn(later[0], later[1], later[2]))
 
 ## the plesiosaur beaten: the find back, his mark on it, coins and a geode of the cove's best luck
 const HUNT_COINS := 1200
