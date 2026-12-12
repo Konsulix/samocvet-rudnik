@@ -20,6 +20,8 @@ var view: SpecView
 var info: Control
 var lion: SpecBeastFx.Roarer
 var _in: Control              # the gashes' dark cuts, in the panel: over its slate, under its words
+var _sav: ColorRect           # (12.12) the savanna at sundown: the panel's slate, under the cuts and the words
+var _dust := 0.0
 var _glow: Control            # the mane's light, the wave, the hot edges: added light over the card
 var _t := 0.0
 var _idle := 0.0
@@ -55,14 +57,22 @@ func _ready() -> void:
 		if ar.begins_with("roar_tap="): _tap_every = float(ar.get_slice("=", 1))
 		if ar == "roar_swipe": _tap_swipe = true
 	_tap_in = _tap_every
+	_sav = ColorRect.new()
+	_sav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/card_savanna.gdshader")
+	sm.set_shader_parameter("seed", rng.randf() * 20.0)
+	_sav.material = sm
+	info.add_child(_sav)
 	_in = Control.new()
 	_in.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(_in)
-	info.move_child(_in, mini(1, info.get_child_count() - 1))
+	info.move_child(_sav, mini(1, info.get_child_count() - 1))
+	info.move_child(_in, mini(2, info.get_child_count() - 1))
 	# (12.12: the panel is a container — when it lays its children out it puts these inside its margins, a strip of
 	# its slate left at each side until the next frame; they go back over the whole panel right after it)
 	if info is Container: (info as Container).sort_children.connect(func() -> void:
-		for n: Control in [_in]:
+		for n: Control in [_in, _sav]:
 			if is_instance_valid(n) and is_instance_valid(info):
 				n.position = Vector2.ZERO
 				n.size = info.size)
@@ -78,6 +88,7 @@ func _ready() -> void:
 
 func _rest() -> void:
 	if is_instance_valid(_in): _in.queue_free()
+	if is_instance_valid(_sav): _sav.queue_free()
 	_unbend()
 
 ## the words and the buttons back as they were
@@ -114,6 +125,7 @@ func _roared() -> void:
 	_wave = 0.0
 	_wave_at = _muzzle()
 	_last_roar = _t
+	_dust = 1.0
 	# what bends in its wind: the words and the badges; what rattles: the buttons
 	_unbend()
 	_bend.clear()
@@ -153,6 +165,8 @@ func _process(dt: float) -> void:
 	_glow.size = size
 	_in.position = Vector2.ZERO
 	_in.size = info.size
+	_sav.position = Vector2.ZERO
+	_sav.size = info.size
 	var shown := view.is_visible_in_tree()
 	if _tap_every > 0.0:
 		_tap_in -= dt
@@ -195,6 +209,17 @@ func _process(dt: float) -> void:
 			_unbend()
 	for g: Dictionary in _gashes: g.age = float(g.age) + dt
 	_gashes = _gashes.filter(func(g: Dictionary) -> bool: return float(g.age) < GASH_LIFE)
+	# the savanna: the roar's wave over the grass (in the panel's points), the dust it raised settling, the sun sinking
+	# as it lies down
+	var sm := _sav.material as ShaderMaterial
+	var pan := (info.get_global_transform().affine_inverse() * get_global_transform()) * _wave_at
+	sm.set_shader_parameter("size", info.size)
+	sm.set_shader_parameter("wave_at", pan)
+	sm.set_shader_parameter("wave_r", _wave * WAVE if _wave >= 0.0 else -1.0)
+	sm.set_shader_parameter("wave_k", 1.0 - smoothstep(1.2, 2.4, _wave) if _wave >= 0.0 else 0.0)
+	_dust = maxf(0.0, _dust - dt * 0.35)
+	sm.set_shader_parameter("dust", _dust)
+	sm.set_shader_parameter("dusk", lying)
 	_glow.queue_redraw()
 	_in.queue_redraw()
 
