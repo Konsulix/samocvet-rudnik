@@ -159,36 +159,48 @@ static func _paint_tex(n: String) -> Texture2D:
 	if not _ptex.has(n): _ptex[n] = load(PAINT_DIR % n)
 	return _ptex[n]
 
+const WALKERS := ["bear_walk", "horse", "lions", "reindeer", "bison", "mammoth", "hunters", "bear_stand"]
+const FACES_RIGHT := ["bear_stand", "lion_head", "horse", "lions", "reindeer", "hunters", "mammoth"]
+
+## a painting on the wall: where, how big, which way, how long it has been there (12.12: they come and go — soaking up
+## out of the stone in patches, fading back into it; the beasts and hunters walk slowly along the wall the way they
+## face, bobbing to their step; the bear stays)
+func _put_fig(n: String, width: float, at: Vector2, age := 0.0) -> bool:
+	var t := _paint_tex(n)
+	if t == null: return false
+	var sz := Vector2(width, width * t.get_height() / t.get_width())
+	var r := Rect2(at - sz * 0.5, sz)
+	for f: Dictionary in _figs:
+		var o: Rect2 = (f.r as Rect2)
+		o.position += f.off as Vector2
+		var c := o.intersection(r)
+		if c.get_area() > 0.3 * minf(o.get_area(), r.get_area()): return false
+	var flip := rng.randf() < 0.5
+	var stays := n == "bear_walk"
+	_figs.append({kind = n, r = r, flip = flip, rot = rng.randf_range(-0.1, 0.1), sx = -1.0 if flip else 1.0,
+		off = Vector2.ZERO, seed = rng.randf() * 10.0, age = age, dur = INF if stays else rng.randf_range(22.0, 40.0),
+		walk = rng.randf_range(2.0, 4.5) if n in WALKERS else 0.0, drift = 0.0, gone = false})
+	return true
+
+func _spawn_fig(age := 0.0) -> void:
+	var w := info.size.x
+	var h := info.size.y
+	var have := _figs.map(func(f: Dictionary) -> String: return String(f.kind))
+	var pool := OTHERS.filter(func(n: String) -> bool: return not n in have)
+	pool.shuffle()
+	for n: String in pool:
+		var wd := w * (rng.randf_range(0.13, 0.18) if n in ["dots", "claws"] else rng.randf_range(0.2, 0.28))
+		for k in 12:
+			# (above the buttons: what is under them is never seen)
+			if _put_fig(n, wd, Vector2(rng.randf_range(wd * 0.5 + 8.0, w - wd * 0.5 - 8.0), rng.randf_range(h * 0.16, h * 0.6)), age):
+				return
+
 func _lay_paintings() -> void:
 	var w := info.size.x
 	var h := info.size.y
 	_figs.clear()
-	var taken: Array[Rect2] = []
-	var put := func(n: String, width: float, at: Vector2) -> bool:
-		var t := _paint_tex(n)
-		if t == null: return false
-		var sz := Vector2(width, width * t.get_height() / t.get_width())
-		var r := Rect2(at - sz * 0.5, sz)
-		for o: Rect2 in taken:
-			var c := o.intersection(r)
-			if c.get_area() > 0.3 * minf(o.get_area(), r.get_area()): return false
-		taken.append(r)
-		var flip := rng.randf() < 0.5
-		_figs.append({kind = n, r = r, flip = flip, rot = rng.randf_range(-0.1, 0.1), sx = -1.0 if flip else 1.0,
-			off = Vector2.ZERO, seed = rng.randf() * 10.0})
-		return true
-	put.call("bear_walk", w * rng.randf_range(0.38, 0.44), Vector2(w * rng.randf_range(0.3, 0.7), h * rng.randf_range(0.34, 0.46)))
-	var pool := OTHERS.duplicate()
-	pool.shuffle()
-	var want := rng.randi_range(3, 4)
-	for n: String in pool:
-		if want <= 0: break
-		var wd := w * (rng.randf_range(0.13, 0.18) if n in ["dots", "claws"] else rng.randf_range(0.2, 0.28))
-		for k in 12:
-			# (above the buttons: what is under them is never seen)
-			if put.call(n, wd, Vector2(rng.randf_range(wd * 0.5 + 8.0, w - wd * 0.5 - 8.0), rng.randf_range(h * 0.16, h * 0.6))):
-				want -= 1
-				break
+	_put_fig("bear_walk", w * rng.randf_range(0.38, 0.44), Vector2(w * rng.randf_range(0.3, 0.7), h * rng.randf_range(0.34, 0.46)), 9.0)
+	for i in rng.randi_range(3, 4): _spawn_fig(rng.randf_range(2.0, 18.0))
 
 ## a tap on the stone: it comes; a third tap in a row and it strikes at once
 func _call() -> void:
@@ -226,7 +238,7 @@ func _clawed() -> void:
 	for i in 4:
 		var o := across * (float(i) - 1.5) * 15.0 + dir * absf(float(i) - 1.5) * 6.0
 		var ll := ln * (0.8 + 0.2 * sin(float(i) * 1.7 + 0.4))
-		_gouges.append({a = mid + o - dir * ll * 0.5, b = mid + o + dir * ll * 0.5, w = rng.randf_range(3.4, 4.6), age = -0.05 * i})
+		_gouges.append({a = mid + o - dir * ll * 0.5, b = mid + o + dir * ll * 0.5, w = rng.randf_range(4.2, 5.8), age = -0.05 * i})
 	while _gouges.size() > 12: _gouges.pop_front()
 	var off := _panel_off()
 	for i in 22:
@@ -340,7 +352,8 @@ func _process(dt: float) -> void:
 			var inward := 1.0 if i == 0 else -1.0
 			_sparks.append({p = tp + Vector2(inward * rng.randf_range(10.0, 22.0), rng.randf_range(-6.0, 10.0)), v = Vector2(inward * rng.randf_range(14.0, 40.0), rng.randf_range(-40.0, -8.0)), age = 0.0, life = rng.randf_range(0.8, 1.6)})
 	_drive_shadow(dt)
-	for f: Dictionary in _figs: _drive_fig(f, dt)
+	for f: Dictionary in _figs.duplicate(): _drive_fig(f, dt)
+	_figs = _figs.filter(func(f: Dictionary) -> bool: return not bool(f.gone))
 	_drive(shown, watch)
 
 ## (12.12) the bear's shadow on the wall, from the torches: as it comes out of the dark its shadow rises up the wall from
@@ -377,25 +390,45 @@ func _drive_shadow(dt: float) -> void:
 	_shake = maxf(0.0, _shake - dt * 1.6)
 
 ## (12.12) the paintings answer it: the beasts it hunts turn from its shadow and shy away, the hunters turn to face it;
-## gone, they all drift back
+## gone, they all drift back. And they live: come, walk their way, go
 func _drive_fig(f: Dictionary, dt: float) -> void:
 	var n := String(f.kind)
-	var faces_right := n in ["bear_stand", "lion_head", "horse", "lions", "reindeer", "hunters", "mammoth"]
+	var faces_right := n in FACES_RIGHT
 	var r: Rect2 = f.r
+	f.age = float(f.age) + dt
 	var base_sx := -1.0 if bool(f.flip) else 1.0
 	var to_sx := base_sx
 	var to_off := Vector2.ZERO
-	if _sil_k > 0.3 and n in ["horse", "lions", "reindeer", "bison", "mammoth", "hunters"]:
-		var side := signf(r.get_center().x - _sil_x)
+	var scared := _sil_k > 0.3 and n in ["horse", "lions", "reindeer", "bison", "mammoth", "hunters"]
+	if scared:
+		var side := signf(r.get_center().x + float(f.drift) - _sil_x)
 		if side == 0.0: side = 1.0
 		var want_dir := side if n != "hunters" else -side   # (away from it — the hunters toward it)
 		to_sx = want_dir * (1.0 if faces_right else -1.0)
-		if n != "hunters": to_off = Vector2(side * 7.0, 0.0)
-		else: to_off = Vector2(-side * 3.0, 0.0)
+		to_off = Vector2(side * 7.0, 0.0) if n != "hunters" else Vector2(-side * 3.0, 0.0)
 	# (turning: squashed through nothing to its other side)
 	f.sx = move_toward(float(f.sx), to_sx, dt * 5.0)
 	if absf(float(f.sx)) < 0.08 and signf(to_sx) != 0.0: f.sx = signf(to_sx) * 0.08
+	# walking the way it faces, slowly; at the wall's end it turns about
+	var facing := signf(float(f.sx)) * (1.0 if faces_right else -1.0)
+	if float(f.walk) > 0.0 and not scared:
+		f.drift = float(f.drift) + facing * float(f.walk) * dt
+		var cx := r.get_center().x + float(f.drift)
+		var half := r.size.x * 0.5
+		if (cx - half < 4.0 and facing < 0.0) or (cx + half > info.size.x - 4.0 and facing > 0.0):
+			f.flip = not bool(f.flip)
+	var bob := absf(sin(_t * 3.2 + float(f.seed))) * 1.1 if float(f.walk) > 0.0 and not scared else 0.0
 	f.off = (f.off as Vector2).lerp(to_off, minf(1.0, dt * 2.2))
+	f.pos = Vector2(float(f.drift), -bob) + (f.off as Vector2)
+	# its time on the wall up: it fades back into the stone, and another soaks up somewhere
+	if float(f.age) > float(f.dur) + 2.5 and not bool(f.gone):
+		f.gone = true
+		_spawn_fig()
+
+## how much of a painting shows: soaking up for 2 s, fading for 2.5 s at its end
+func _fig_k(f: Dictionary) -> float:
+	var a := float(f.age)
+	return smoothstep(0.0, 2.0, a) * (1.0 - smoothstep(float(f.dur), float(f.dur) + 2.5, a))
 
 ## the torches' flicker: ~0.6..1, each its own, ducking in a draught
 func _flame(i: int) -> float:
@@ -475,19 +508,21 @@ func _drive(shown: bool, watch: float) -> void:
 ## alive the bear walks — its two drawings by turns
 func _draw_paintings() -> void:
 	var alive := smoothstep(0.6, 1.4, _hold) if _hold >= 0.0 else 0.0
-	var step := int(_t * lerpf(1.4, 6.0, alive) + 0.6 * sin(_t * 2.6)) % 2
 	for f: Dictionary in _figs:
 		var n := String(f.kind)
-		if n == "bear_walk" and step == 1 and alive > 0.05: n = "bear_walk2"
+		var k := _fig_k(f)
+		if k <= 0.0: continue
+		# (the bear walks: its two drawings by turns, quicker when the wall comes alive)
+		if n == "bear_walk" and int(_t * lerpf(1.3, 5.0, alive) + float(f.seed)) % 2 == 1: n = "bear_walk2"
 		var t := _paint_tex(n)
 		var r: Rect2 = f.r
 		var sh := Vector2(sin(_t * 47.0 + float(f.seed)), cos(_t * 39.0 + float(f.seed))) * 1.6 * _shake
-		var c := (r.get_center() + (f.off as Vector2) + sh) * 2.0
-		var sz := r.size * 2.0
+		var c := (r.get_center() + (f.get("pos", Vector2.ZERO) as Vector2) + sh) * 2.0
+		var sz := r.size * 2.0 * (0.97 + 0.03 * k)
 		# (they breathe in the torchlight: the pigment comes and goes a little, each in its own time)
 		var br := 0.84 + 0.16 * sin(_t * 0.9 + float(f.seed)) * (0.6 + 0.4 * sin(_t * 0.37 + float(f.seed) * 2.0))
 		_paint.draw_set_transform(c, float(f.rot), Vector2(float(f.sx), 1.0))
-		_paint.draw_texture_rect(t, Rect2(-sz * 0.5, sz), false, Color(1, 1, 1, br))
+		_paint.draw_texture_rect(t, Rect2(-sz * 0.5, sz), false, Color(1, 1, 1, br * k))
 	_paint.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## the chips of rock flying off the strike
@@ -498,6 +533,22 @@ func _draw_sticks() -> void:
 		for q: Vector2 in c.pts as PackedVector2Array: pts.append((c.p as Vector2) + q.rotated(float(c.rot)))
 		_sticks.draw_colored_polygon(pts, Color(0.55, 0.47, 0.38, k))
 
+static var _warm: GradientTexture2D
+
+static func _warm_tex() -> GradientTexture2D:
+	if _warm == null:
+		var gr := Gradient.new()
+		gr.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+		gr.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.13), Color(1, 1, 1, 0)])
+		_warm = GradientTexture2D.new()
+		_warm.gradient = gr
+		_warm.fill = GradientTexture2D.FILL_RADIAL
+		_warm.fill_from = Vector2(0.5, 0.5)
+		_warm.fill_to = Vector2(1.0, 0.5)
+		_warm.width = 128
+		_warm.height = 128
+	return _warm
+
 func _draw_glow() -> void:
 	var off := _panel_off()
 	# the fire's warmth spilling over the card's edge from the torches out of sight: on the brass of its sides and the
@@ -505,9 +556,9 @@ func _draw_glow() -> void:
 	for i in 2:
 		var tp := off + _torch_pos(i)
 		var f := _flame(i)
-		for k in 5:
-			var r := 30.0 + k * 22.0
-			_glow.draw_circle(tp, r * f, Color(1.0, 0.42, 0.1, 0.035 * f))
+		# (one soft radial falloff — five stacked discs read as rings)
+		var r := 130.0 * (0.92 + 0.08 * f)
+		_glow.draw_texture_rect(_warm_tex(), Rect2(tp - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.5, 0.16, 0.3 * f))
 	for s: Dictionary in _sparks:
 		var k := 1.0 - float(s.age) / float(s.life)
 		_glow.draw_circle(s.p, 1.4, Color(1.0, 0.7, 0.3, k))

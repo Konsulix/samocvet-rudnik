@@ -1,0 +1,17 @@
+Attach: art/cave_paintings/sheet_a.webp (the style and the very animal — keep it the same).
+
+Image 1536x1024, PNG. An 8-frame WALK CYCLE of ONE cave painting in the manner of Chauvet: the <ANIMAL> exactly as in
+the attached sheet, same painter, same red ochre and black charcoal, same blotchy wash and dry-brushed outline.
+A 4 x 2 grid of cells on a FLAT PURE MAGENTA (#FF00FF) background, no rock, no frame, no shadow, generous magenta between
+cells. In every cell the SAME animal at the SAME size, side view facing RIGHT, standing on the SAME ground line, its body
+in the same place in the cell — only the legs (and a little the head and tail) move, frame by frame through one full
+walking stride, so that the 8 frames loop. Frame order: left to right, top row then bottom row.
+
+<ANIMAL>, one sheet each:
+- the cave bear (the walking red-ochre bear of the sheet, its heavy hump, low head)
+- the horse (black charcoal), a gallop instead of a walk
+- the reindeer with antlers (red ochre)
+- the bison (charcoal and red ochre)
+- the mammoth (black charcoal)
+- the pair of cave lions walking (charcoal)
+- the two hunters with spears (red ochre): running, the last two frames throwing the spear

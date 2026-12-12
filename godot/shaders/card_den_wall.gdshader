@@ -92,6 +92,10 @@ void fragment() {
 	vec4 pg = texture(paint, UV);
 	float patchy = smoothstep(0.25, 0.75, fbm(p / 9.0) * 0.7 + lum * 0.6);
 	float pa = pg.a * mix(0.6, 1.0, patchy) * (1.0 + 0.3 * alive);
+	// (12.12: soaking up out of the stone and fading back in patches — a faint painting shows only where the rock takes
+	// the pigment best, the wash going before the lines)
+	float nz = 0.3 * vn(p / 5.0 + 11.0) + 0.1 * vn(p / 1.7);
+	pa *= smoothstep(nz - 0.06, nz + 0.06, pg.a);
 	// (soaked in: the pigment stains the rock — it darkens and colours it, its grain still through; mixed over it, the
 	// red was lost in the torches' own orange)
 	rock *= mix(vec3(1.0), pg.rgb * 1.25, clamp(pa, 0.0, 0.92));
@@ -131,22 +135,46 @@ void fragment() {
 		vec2 b = mix(g.xy, g.zw, g2.z);
 		float t;
 		float d = seg(p, a, b, t);
-		float w = g2.x * (0.35 + 0.65 * sin(clamp(t, 0.0, 1.0) * 3.14159));   // tapered at both ends
-		if (d > w * 2.2) continue;
-		vec2 across = normalize(vec2(-(b - a).y, (b - a).x));
+		float tt = clamp(t, 0.0, 1.0);
+		float L = length(g.zw - g.xy);
+		float sd = float(i) * 7.31;
+		// (12.12, richer: «the claw marks are very poor») the claw bites in hard at the start, a deep puncture, runs
+		// ragged — its width wandering, now and then skipping where it jumped on the rock — and tails off thin
+		float bite = 1.0 + 0.7 * (1.0 - smoothstep(0.0, 0.14, tt));
+		float wob = 0.72 + 0.5 * vn(vec2(tt * L / 9.0, sd)) ;
+		float skip = smoothstep(0.18, 0.32, vn(vec2(tt * L / 14.0 + 3.1, sd + 5.0)) + 0.12 * (1.0 - tt));
+		float w = g2.x * bite * wob * mix(0.2, 1.0, sin(tt * 3.14159 * 0.92 + 0.12)) * skip;
+		if (d > g2.x * 4.5) continue;
+		vec2 dir = normalize(b - a);
+		vec2 across = vec2(-dir.y, dir.x);
 		float side = dot(p - (a + (b - a) * t), across);
-		float x = side / max(w, 0.01);                                  // -1..1 across the groove
-		float in_g = 1.0 - smoothstep(0.85, 1.05, abs(x));
-		float lip = smoothstep(1.0, 1.4, abs(x)) * (1.0 - smoothstep(1.4, 2.1, abs(x)));
+		// (the edge torn: the rock broke away unevenly)
+		float tear = (vn(p * 0.9 + sd) - 0.5) * 0.55 + (vn(p * 2.3 + sd * 2.0) - 0.5) * 0.25;
+		float x = side / max(w, 0.01);
+		float ax = abs(x) + tear;
+		float in_g = (1.0 - smoothstep(0.8, 1.02, ax)) * step(0.02, w);
 		float age = g2.y;
 		float crust = smoothstep(6.0, 18.0, age);
 		float fade = 1.0 - smoothstep(20.0, 26.0, age);
-		// its walls tilt the surface across it: the normal leans with the slope of the groove
-		vec3 gn = normalize(vec3(across * (-x) * 1.6, 1.0));
+		float fresh = fade * (1.0 - crust);
+		// chips spalled off along its lips: flakes of the face gone, paler, shallower
+		float lipz = smoothstep(0.95, 1.2, ax) * (1.0 - smoothstep(1.6, 2.6, ax));
+		float flake = lipz * step(0.55, vn(p * 0.55 + sd * 3.0) + 0.25 * (1.0 - tt));
+		// dust: a pale powder round the fresh scratch, settling in a few seconds
+		float dust = (1.0 - smoothstep(0.0, 4.5, age)) * exp(-pow(max(d - w, 0.0) / (5.0 + 6.0 * age), 2.0)) * (1.0 - in_g)
+			* (0.6 + 0.4 * vn(p * 0.7 + sd));
+		// its walls tilt the surface: a V cut, its floor scored along by the claw's own ridges
+		float stri = sin(x * 9.0 + vn(vec2(tt * L / 6.0, sd)) * 3.0) * 0.18;
+		vec3 gn = normalize(vec3(across * (-x * 2.2 + stri), 1.0));
 		n = normalize(mix(n, gn, in_g * fade * (1.0 - crust * 0.7)));
-		rock = mix(rock, vec3(0.72, 0.66, 0.56), in_g * fade * (1.0 - crust) * 0.65);         // fresh-scraped stone
-		rock = mix(rock, vec3(0.86, 0.84, 0.78), (in_g + lip * 0.5) * crust * fade * 0.7);    // flowstone
-		rock = mix(rock, rock * 0.55, lip * fade * (1.0 - crust) * 0.5);                       // the torn lip's shadow
+		n = normalize(mix(n, normalize(vec3(across * sign(x) * 0.8, 1.0)), flake * fresh * 0.6));
+		float deep = in_g * (1.0 - abs(x)) * (0.55 + 0.45 * bite - 0.4);
+		rock = mix(rock, vec3(0.74, 0.68, 0.58) * (0.85 + 0.3 * vn(p * 1.7 + sd)), in_g * fresh * 0.7);    // fresh-scraped stone
+		rock *= 1.0 - deep * fresh * 0.75;                                                             // dark in its depth
+		rock = mix(rock, vec3(0.8, 0.74, 0.64), flake * fresh * 0.55);                                 // spalled flakes
+		rock = mix(rock, rock * 0.5, lipz * (1.0 - flake) * fresh * 0.45);                            // the torn lip's shadow
+		rock = mix(rock, vec3(0.86, 0.84, 0.78), (in_g + lipz * 0.5) * crust * fade * 0.7);          // flowstone
+		rock = mix(rock, vec3(0.82, 0.77, 0.68), clamp(dust, 0.0, 1.0) * 0.5);                        // powder
 		crust_all = max(crust_all, in_g * crust * fade);
 	}
 

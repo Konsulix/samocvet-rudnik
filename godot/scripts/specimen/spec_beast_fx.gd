@@ -2195,6 +2195,7 @@ class Drifters extends Node3D:
 
 ## a head that does not sit right fitted nose to nose: its size, and how far back along the skull (in skull lengths)
 const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
+const GHOST_TURN := ["lion", "bear"]
 
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
 ## nose — its eyes kindling in the sockets, holds a breath, and dissolves away into sparks (a low-poly head cut by
@@ -2232,6 +2233,10 @@ static func _ghost_fit(sk: Dictionary, bones: Array, big := 1.0) -> Dictionary:
 	var g := Geo.new()
 	g.v.resize(fv.size() / 3)
 	for i in g.v.size(): g.v[i] = Vector3(float(fv[i * 3]), float(fv[i * 3 + 1]), float(fv[i * 3 + 2]))
+	# (12.12, the user: the lion's and the bear's heads (Google Poly, poly.pizza) sat back to front — muzzle over the crown
+	# of flowers, which grows on the back of the head; their models face the other way to Quaternius': turned round)
+	if String(sk.beast) in GHOST_TURN:
+		for i in g.v.size(): g.v[i] = Vector3(-g.v[i].x, g.v[i].y, -g.v[i].z)
 	for x in ff: g.idx.append(int(x))
 	var uv := PackedVector2Array()
 	for i in g.v.size(): uv.append(Vector2(float(fu[i]) if i < fu.size() else 1.0, 0.0))
