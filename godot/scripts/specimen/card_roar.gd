@@ -119,6 +119,7 @@ func _ready() -> void:
 				n.position = Vector2.ZERO
 				n.size = info.size)
 	_in.draw.connect(_draw_cuts)
+	_in.draw.connect(_draw_tufts)
 	_glow = Control.new()
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.material = FxLayer.add_material()
@@ -369,14 +370,22 @@ func _swipe() -> void:
 	lion.swipe()
 	Sfx.play("lion_swipe")
 	Sfx.buzz(70)
-	var dir := Vector2(1, 1.25).normalized() if rng.randf() < 0.5 else Vector2(-1, 1.25).normalized()
+	# (12.12, «just white stripes»: the claws tear the pelt itself — card_pelt.gdshader's `rips`: torn open to the
+	# dark hide beneath, the fur at the lips ragged and lifted; four claws, bowed alike, raking down across it)
+	var ps := info.size
+	var dir := Vector2(rng.randf_range(0.35, 0.8) * (1.0 if rng.randf() < 0.5 else -1.0), 1.0).normalized()
 	var across := Vector2(-dir.y, dir.x)
-	var mid := Vector2(size.x * rng.randf_range(0.4, 0.6), size.y * rng.randf_range(0.55, 0.7))
-	var ln := size.y * 0.42
-	for i in 3:
-		var o := across * (float(i) - 1.0) * 26.0 + dir * rng.randf_range(-14.0, 14.0)
-		_gashes.append({a = mid + o - dir * ln * 0.5, b = mid + o + dir * ln * 0.5 * rng.randf_range(0.85, 1.0), age = -0.05 * i, w = rng.randf_range(4.5, 6.5)})
-	while _gashes.size() > 9: _gashes.pop_front()
+	var mid := Vector2(ps.x * rng.randf_range(0.3, 0.7), ps.y * rng.randf_range(0.35, 0.55))
+	var ln := ps.y * rng.randf_range(0.8, 1.0)
+	var bow := rng.randf_range(6.0, 14.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+	for i in 4:
+		var k := float(i) - 1.5
+		var o := across * k * 26.0 + dir * (-absf(k) * 6.0 + rng.randf_range(-5.0, 5.0))
+		var ll := ln * rng.randf_range(0.82, 1.0) * (1.0 - 0.12 * absf(k))
+		_gashes.append({a = mid + o - dir * ll * 0.5, b = mid + o + dir * ll * 0.5, age = -0.03 * i,
+			w = rng.randf_range(8.0, 11.0) * (1.0 - 0.15 * absf(k)), bow = bow, seed = rng.randf() * 50.0})
+	while _gashes.size() > 8: _gashes.pop_front()
+	_tufts(mid, dir)
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(lion) or not is_instance_valid(card):
@@ -451,6 +460,12 @@ func _process(dt: float) -> void:
 			_wave = -1.0
 			_unbend()
 	for g: Dictionary in _gashes: g.age = float(g.age) + dt
+	for f: Dictionary in _tuft:
+		f.age = float(f.age) + dt
+		f.v = (f.v as Vector2) * (1.0 - dt * 1.5) + Vector2(0, 220.0) * dt
+		f.p = (f.p as Vector2) + (f.v as Vector2) * dt
+		f.a = float(f.a) + dt * 4.0
+	_tuft = _tuft.filter(func(f: Dictionary) -> bool: return float(f.age) < float(f.life))
 	_gashes = _gashes.filter(func(g: Dictionary) -> bool: return float(g.age) < GASH_LIFE)
 	_bristle = maxf(0.0, _bristle - dt * 0.55)
 	# the pelt: its strokes slowly standing up again (a stroke lasts ~6 s), the roar's wave through it
@@ -460,6 +475,21 @@ func _process(dt: float) -> void:
 	_nap_turn(dt)
 	pm.set_shader_parameter("warm", smoothstep(0.1, 0.8, _calm) * (0.6 + 0.4 * (1.0 if _t - _petted < 0.7 else 0.0)))
 	pm.set_shader_parameter("twitch", _twitch)
+	var ra := PackedVector4Array()
+	var rb := PackedVector4Array()
+	for g: Dictionary in _gashes:
+		var gk := _gash_k(g)
+		var a: Vector2 = g.a
+		var b: Vector2 = a.lerp(g.b as Vector2, gk.x)
+		ra.append(Vector4(a.x, a.y, b.x, b.y))
+		# w: width; y: how open (heals: the fur closing over it); z: seed; w: the bow
+		rb.append(Vector4(float(g.w), gk.y * (1.0 - 0.5 * smoothstep(2.0, GASH_LIFE, float(g.age))), float(g.get("seed", 0.0)), float(g.get("bow", 0.0))))
+	while ra.size() < 8:
+		ra.append(Vector4.ZERO)
+		rb.append(Vector4.ZERO)
+	pm.set_shader_parameter("rips", ra)
+	pm.set_shader_parameter("rips2", rb)
+	pm.set_shader_parameter("rip_n", _gashes.size())
 	pm.set_shader_parameter("vex", smoothstep(0.2, 0.9, _ire))
 	var st := PackedVector4Array()
 	for i in LEO.size():
@@ -492,7 +522,7 @@ func _gash_k(g: Dictionary) -> Vector2:
 ## the gashes' dark cuts in the slate (under the words)
 func _draw_cuts() -> void:
 	var off := info.get_global_transform().affine_inverse() * get_global_transform().origin
-	for g: Dictionary in _gashes:
+	for g: Dictionary in []:
 		var k := _gash_k(g)
 		if k.x <= 0.0: continue
 		var a: Vector2 = off + (g.a as Vector2)
@@ -501,6 +531,29 @@ func _draw_cuts() -> void:
 		# the torn slate's pale lip along one side
 		var n := (b - a).normalized().orthogonal()
 		_slash(_in, a + n * float(g.w) * 0.9, b + n * float(g.w) * 0.9, float(g.w) * 0.35, Color(0.75, 0.7, 0.62, 0.35 * k.y))
+
+## tufts of fur torn out by the claws: flung off and falling, turning (drawn over the pelt, under the words)
+var _tuft := []
+func _tufts(mid: Vector2, dir: Vector2) -> void:
+	for i in 14:
+		_tuft.append({p = mid + Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 30)),
+			v = (dir.orthogonal() * rng.randf_range(-1.0, 1.0) + Vector2(0, -0.6)) * rng.randf_range(60.0, 170.0),
+			a = rng.randf() * TAU, s = rng.randf_range(7.0, 13.0), life = rng.randf_range(0.7, 1.3), age = 0.0,
+			dark = rng.randf() < 0.4})
+
+func _draw_tufts() -> void:
+	for f: Dictionary in _tuft:
+		var k := 1.0 - float(f.age) / float(f.life)
+		if k <= 0.0: continue
+		var p: Vector2 = f.p
+		var col := Color(0.25, 0.12, 0.05, 0.9 * k) if bool(f.dark) else Color(0.85, 0.62, 0.32, 0.9 * k)
+		# a clump: a dozen hairs from one root, fanned a little, curving
+		for j in 12:
+			var an := float(f.a) + (float(j) - 5.5) * 0.06
+			var l := float(f.s) * (0.6 + 0.5 * fmod(float(j) * 0.37, 1.0))
+			var q := p + Vector2.from_angle(an) * l * 0.5
+			var e := q + Vector2.from_angle(an + 0.25) * l * 0.5
+			_in.draw_polyline(PackedVector2Array([p, q, e]), Color(col, col.a * (0.5 + 0.5 * fmod(float(j) * 0.61, 1.0))), 0.7, true)
 
 ## a tapered stroke: thin at both ends
 func _slash(ci: CanvasItem, a: Vector2, b: Vector2, w: float, c: Color) -> void:
@@ -527,8 +580,8 @@ func _draw_glow() -> void:
 			var fade := exp(-w2 * 1.6)
 			_glow.draw_arc(_wave_at, rad, 0.0, TAU, 96, Color(1.0, 0.8, 0.45, 0.55 * fade), 9.0 - j * 3.0, true)
 			_glow.draw_arc(_wave_at, rad * 0.97, 0.0, TAU, 96, Color(1.0, 0.6, 0.2, 0.25 * fade), 18.0, true)
-	# the gashes' hot edges: white, then orange, then a dull red as they cool
-	for g: Dictionary in _gashes:
+	# (the gashes are torn in the pelt now: card_pelt.gdshader)
+	for g: Dictionary in []:
 		var k := _gash_k(g)
 		if k.x <= 0.0: continue
 		var a: Vector2 = g.a

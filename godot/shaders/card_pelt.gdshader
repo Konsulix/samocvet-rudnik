@@ -24,6 +24,10 @@ uniform vec4 stars[9];
 uniform vec4 lines[10];
 uniform float leo = 0.0;
 uniform float leo_flash = 0.0;
+// the claws' rips: xy..zw the line (points); rips2: width, how open (it heals), seed, bow
+uniform vec4 rips[8];
+uniform vec4 rips2[8];
+uniform int rip_n = 0;
 
 float seg_d(vec2 p, vec2 a, vec2 b) {
 	vec2 pa = p - a, ba = b - a;
@@ -126,6 +130,35 @@ void fragment() {
 	col *= 1.0 - 0.3 * settle;
 	// a touch darker overall at the top, under the figures
 	col *= 0.85 + 0.15 * smoothstep(0.0, 0.5, UV.y);
+	// the claws' rips: the pelt torn open along a bowed line, widest a third of the way, to the dark hide; the
+	// fur at the lips pulled up and ragged hair by hair, a shadow along the lower lip
+	for (int i = 0; i < 8; i++) {
+		if (i >= rip_n) break;
+		vec2 a = rips[i].xy, b = rips[i].zw;
+		vec2 ab = b - a;
+		float L = length(ab);
+		if (L < 1.0 || rips2[i].y <= 0.0) continue;
+		vec2 dir = ab / L;
+		vec2 nrm = vec2(-dir.y, dir.x);
+		float u = clamp(dot(p - a, dir) / L, 0.0, 1.0);
+		float bowo = sin(u * 3.14159) * rips2[i].w;
+		float sdist = dot(p - a, nrm) - bowo;
+		float along = dot(p - a, dir);
+		if (along < -6.0 || along > L + 6.0) continue;
+		float prof = pow(sin(clamp(u, 0.0, 1.0) * 3.14159), 0.55) * (1.0 - 0.35 * u);
+		float rag = (fbm(vec3(along * 0.18, sdist * 0.08, rips2[i].z)) - 0.5) * 5.0 + (hair - 0.25) * 6.0;
+		float w = rips2[i].x * prof * rips2[i].y;
+		float edge = abs(sdist) - w - rag * 0.6 * prof;
+		// inside: the hide, raw — dark, a ruddy brown at the lips, darker in its depth
+		float inside = 1.0 - smoothstep(-0.6, 0.6, edge);
+		vec3 hide = mix(vec3(0.03, 0.012, 0.008), vec3(0.32, 0.1, 0.05), smoothstep(-w * 0.9, 0.0, edge));
+		hide *= 0.8 + 0.4 * fbm(vec3(p * 0.4, rips2[i].z));
+		// the lips: fur torn and lifted, paler at its broken tips; the lower lip's shadow
+		float lip = (1.0 - smoothstep(0.0, 5.0, edge)) * step(0.0, edge);
+		col = mix(col, col * 1.5 + vec3(0.2, 0.13, 0.05) * h, lip * 0.8 * prof);
+		col *= 1.0 - (1.0 - smoothstep(0.0, 5.0, edge)) * step(0.0, edge) * step(0.0, sdist) * 0.45 * prof;
+		col = mix(col, hide, inside * prof);
+	}
 	// calm: a warm glow in the coat, breathing slowly
 	col *= 1.0 + warm * (0.18 + 0.08 * sin(t * 2.5));
 	col += vec3(0.25, 0.13, 0.03) * warm * 0.35 * (0.5 + h);
