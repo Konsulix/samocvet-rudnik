@@ -32,8 +32,7 @@ var _paint_vp: SubViewport    # the paintings, drawn to a texture the wall soaks
 var _paint: Control
 var _bbc: BackBufferCopy
 var _shadow: ColorRect        # the words' shadows from the torches
-var _sticks: Control          # the torches' sticks, their smoke, the flying chips (over the card)
-var _flames: ColorRect        # the flames (added)
+var _sticks: Control          # the flying chips (over the card)
 var _glow: Control            # sparks, the warmth on the brass (added)
 var _t := 0.0
 var _next := FIRST
@@ -46,11 +45,13 @@ var _hands := []              # {p, ang, s, age, kind, seed}: panel space
 var _gouges := []             # {a, b, w, age}: panel space
 var _chips := []              # {p, v, rot, w, age, life, pts}: card space
 var _sparks := []             # {p, v, age, life}: card space
-var _smoke := []              # {p, v, r, age, life}: card space
 var _jolt := -1.0             # the card knocked by the strike
 var _hold := -1.0             # how long a finger has been on the wall
 var _answer := []             # [time, panel point]: the bear's paw to come beside a hand
 var _test_hand := Vector2(-1, -1)
+var _sil_x := 0.0             # (12.12) the bear's shadow on the wall: where it stands (panel x), how dark, its pose
+var _sil_k := 0.0
+var _shake := 0.0             # the paintings jolted by the strike
 var rng := RandomNumberGenerator.new()
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
@@ -94,6 +95,9 @@ func _ready() -> void:
 	wm.set_shader_parameter("rock_d", load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
 	wm.set_shader_parameter("rock_n", load("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
 	wm.set_shader_parameter("paint", _paint_vp.get_texture())
+	var st := _paint_tex("bear_stand")
+	wm.set_shader_parameter("sil", st)
+	wm.set_shader_parameter("sil_asp", float(st.get_width()) / st.get_height())
 	_wall.material = wm
 	info.add_child(_wall)
 	info.move_child(_wall, mini(1, info.get_child_count() - 1))
@@ -114,7 +118,6 @@ func _ready() -> void:
 	_sticks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sticks.draw.connect(_draw_sticks)
 	add_child(_sticks)
-	_flames = _rect_of(preload("res://shaders/card_candle_flame.gdshader"))
 	_glow = Control.new()
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.material = FxLayer.add_material()
@@ -170,7 +173,9 @@ func _lay_paintings() -> void:
 			var c := o.intersection(r)
 			if c.get_area() > 0.3 * minf(o.get_area(), r.get_area()): return false
 		taken.append(r)
-		_figs.append({kind = n, r = r, flip = rng.randf() < 0.5, rot = rng.randf_range(-0.1, 0.1)})
+		var flip := rng.randf() < 0.5
+		_figs.append({kind = n, r = r, flip = flip, rot = rng.randf_range(-0.1, 0.1), sx = -1.0 if flip else 1.0,
+			off = Vector2.ZERO, seed = rng.randf() * 10.0})
 		return true
 	put.call("bear_walk", w * rng.randf_range(0.38, 0.44), Vector2(w * rng.randf_range(0.3, 0.7), h * rng.randf_range(0.34, 0.46)))
 	var pool := OTHERS.duplicate()
@@ -210,11 +215,13 @@ func _clawed() -> void:
 	Sfx.play("bear_claw")
 	Sfx.buzz(120)
 	_jolt = 0.0
+	_shake = 1.0
 	var w := info.size.x
 	var h := info.size.y
 	var dir := Vector2(rng.randf_range(-0.45, 0.45), 1.0).normalized()
 	var across := Vector2(-dir.y, dir.x)
-	var mid := Vector2(w * rng.randf_range(0.3, 0.7), h * 0.5)
+	# (where its shadow's paw comes down)
+	var mid := Vector2(clampf(_sil_x + w * 0.2, w * 0.25, w * 0.8), h * 0.5)
 	var ln := h * rng.randf_range(0.7, 0.9)
 	for i in 4:
 		var o := across * (float(i) - 1.5) * 15.0 + dir * absf(float(i) - 1.5) * 6.0
@@ -325,29 +332,80 @@ func _process(dt: float) -> void:
 		s.v = (s.v as Vector2) + Vector2(0, -30.0) * dt
 		s.p = (s.p as Vector2) + (s.v as Vector2) * dt
 	_sparks = _sparks.filter(func(s: Dictionary) -> bool: return float(s.age) < float(s.life))
-	# smoke and sparks off the torches
+	# sparks off the torches out of sight drift in over the card's edge, now and then
 	var off := _panel_off()
 	for i in 2:
 		var tp := off + _torch_pos(i)
-		if shown and rng.randf() < dt * 3.5:
-			_smoke.append({p = tp + Vector2(0, -14), v = Vector2(rng.randf_range(-6.0, 6.0) + (_dip * 30.0 * (1.0 if i == 0 else -1.0)), rng.randf_range(-26.0, -14.0)), r = rng.randf_range(4.0, 7.0), age = 0.0, life = rng.randf_range(1.8, 2.8)})
-		if shown and rng.randf() < dt * 2.0:
-			_sparks.append({p = tp + Vector2(0, -10), v = Vector2(rng.randf_range(-18.0, 18.0), rng.randf_range(-70.0, -30.0)), age = 0.0, life = rng.randf_range(0.6, 1.2)})
-	for s: Dictionary in _smoke:
-		s.age = float(s.age) + dt
-		s.p = (s.p as Vector2) + (s.v as Vector2) * dt
-		s.r = float(s.r) + dt * 7.0
-	_smoke = _smoke.filter(func(s: Dictionary) -> bool: return float(s.age) < float(s.life))
+		if shown and rng.randf() < dt * (1.2 + 3.0 * _dip):
+			var inward := 1.0 if i == 0 else -1.0
+			_sparks.append({p = tp + Vector2(inward * rng.randf_range(10.0, 22.0), rng.randf_range(-6.0, 10.0)), v = Vector2(inward * rng.randf_range(14.0, 40.0), rng.randf_range(-40.0, -8.0)), age = 0.0, life = rng.randf_range(0.8, 1.6)})
+	_drive_shadow(dt)
+	for f: Dictionary in _figs: _drive_fig(f, dt)
 	_drive(shown, watch)
+
+## (12.12) the bear's shadow on the wall, from the torches: as it comes out of the dark its shadow rises up the wall from
+## below, over the paintings; it rears on the growl, leans in and swipes on the strike (the gouges come down where its
+## paw falls), sinks away as it goes. A finger held on the wall: its shadow stirs, faint, deep down
+func _drive_shadow(dt: float) -> void:
+	var w := info.size.x
+	var h := info.size.y
+	var t := bear.at
+	var k := 0.0
+	var height := h
+	var lean := 0.0
+	var feet := h * 1.25
+	if t >= 0.0:
+		if _sil_k <= 0.01 and t < 0.3: _sil_x = w * rng.randf_range(0.28, 0.5)
+		const D := SpecBeastFx.Denner
+		var rise := smoothstep(0.0, D.T_GROWL, t)
+		var rear := smoothstep(D.T_GROWL, D.T_GROWL + 0.5, t) * (1.0 - smoothstep(D.T_CLAW - 0.15, D.T_CLAW, t))
+		var swipe := smoothstep(D.T_CLAW - 0.15, D.T_CLAW + 0.05, t) * (1.0 - smoothstep(D.T_CLAW + 0.6, D.T_GO, t))
+		var go := smoothstep(D.T_GO, D.T_END, t)
+		k = rise * (1.0 - go)
+		height = h * (0.78 + 0.24 * rise + 0.14 * rear + 0.06 * swipe) * (1.0 - 0.3 * go)
+		feet = h * (1.5 - 0.48 * rise + 0.5 * go)
+		lean = -0.12 * rear + 0.42 * swipe
+	elif bear.lurk > 0.01:
+		if _sil_k <= 0.01: _sil_x = w * rng.randf_range(0.3, 0.6)
+		k = 0.35 * bear.lurk
+		height = h * (0.85 + 0.05 * sin(_t * 1.3))
+		feet = h * 1.5
+	_sil_k = move_toward(_sil_k, k, dt * 3.0)
+	var wm := _wall.material as ShaderMaterial
+	wm.set_shader_parameter("sil_box", Vector4(_sil_x, feet, height, _sil_k))
+	wm.set_shader_parameter("sil_lean", lean)
+	_shake = maxf(0.0, _shake - dt * 1.6)
+
+## (12.12) the paintings answer it: the beasts it hunts turn from its shadow and shy away, the hunters turn to face it;
+## gone, they all drift back
+func _drive_fig(f: Dictionary, dt: float) -> void:
+	var n := String(f.kind)
+	var faces_right := n in ["bear_stand", "lion_head", "horse", "lions", "reindeer", "hunters", "mammoth"]
+	var r: Rect2 = f.r
+	var base_sx := -1.0 if bool(f.flip) else 1.0
+	var to_sx := base_sx
+	var to_off := Vector2.ZERO
+	if _sil_k > 0.3 and n in ["horse", "lions", "reindeer", "bison", "mammoth", "hunters"]:
+		var side := signf(r.get_center().x - _sil_x)
+		if side == 0.0: side = 1.0
+		var want_dir := side if n != "hunters" else -side   # (away from it — the hunters toward it)
+		to_sx = want_dir * (1.0 if faces_right else -1.0)
+		if n != "hunters": to_off = Vector2(side * 7.0, 0.0)
+		else: to_off = Vector2(-side * 3.0, 0.0)
+	# (turning: squashed through nothing to its other side)
+	f.sx = move_toward(float(f.sx), to_sx, dt * 5.0)
+	if absf(float(f.sx)) < 0.08 and signf(to_sx) != 0.0: f.sx = signf(to_sx) * 0.08
+	f.off = (f.off as Vector2).lerp(to_off, minf(1.0, dt * 2.2))
 
 ## the torches' flicker: ~0.6..1, each its own, ducking in a draught
 func _flame(i: int) -> float:
 	var f := 0.84 + 0.09 * sin(_t * 7.3 + i * 2.1) + 0.05 * sin(_t * 17.9 + i * 0.7) + 0.03 * sin(_t * 31.0 + i * 1.3)
 	return f * (1.0 - 0.45 * _dip * (0.6 + 0.4 * sin(_t * 23.0 + i)))
 
-## where a torch's flame stands: the panel's top corners, a little in
+## (12.12: the torches stand out of sight — past the card's sides, above the panel: on it, sticks with a flame were
+## poor beside the rest, and stood on the bookmarks; their light, their warmth on the brass, their sparks are seen)
 func _torch_pos(i: int) -> Vector2:
-	return Vector2(18.0 if i == 0 else info.size.x - 18.0, 30.0)
+	return Vector2(-26.0 if i == 0 else info.size.x + 26.0, -34.0)
 
 func _drive(shown: bool, watch: float) -> void:
 	var off := _panel_off()
@@ -408,26 +466,6 @@ func _drive(shown: bool, watch: float) -> void:
 	sm.set_shader_parameter("nl", 2)
 	_shadow.visible = shown
 	_bbc.visible = shown
-	# the flames
-	var fl: Array[Vector4] = []
-	var fl2: Array[Vector2] = []
-	for i in 2:
-		var tp := off + _torch_pos(i)
-		var lean := sin(_t * 2.3 + i * 1.7) * 1.5 + _dip * 7.0 * (1.0 if i == 0 else -1.0)
-		fl.append(Vector4(tp.x, tp.y, 17.0 * _flame(i), 1.0))
-		fl2.append(Vector2(lean, 0.31 + i * 0.4))
-	while fl.size() < 16:
-		fl.append(Vector4.ZERO)
-		fl2.append(Vector2.ZERO)
-	var fm := _flames.material as ShaderMaterial
-	_flames.position = Vector2.ZERO
-	_flames.size = card.size
-	fm.set_shader_parameter("card", card.size)
-	fm.set_shader_parameter("fl", fl)
-	fm.set_shader_parameter("fl2", fl2)
-	fm.set_shader_parameter("nf", 2)
-	fm.set_shader_parameter("now", _t)
-	_flames.visible = shown
 	_sticks.size = size
 	_glow.size = size
 	_sticks.queue_redraw()
@@ -443,28 +481,17 @@ func _draw_paintings() -> void:
 		if n == "bear_walk" and step == 1 and alive > 0.05: n = "bear_walk2"
 		var t := _paint_tex(n)
 		var r: Rect2 = f.r
-		var c := r.get_center() * 2.0
+		var sh := Vector2(sin(_t * 47.0 + float(f.seed)), cos(_t * 39.0 + float(f.seed))) * 1.6 * _shake
+		var c := (r.get_center() + (f.off as Vector2) + sh) * 2.0
 		var sz := r.size * 2.0
-		_paint.draw_set_transform(c, float(f.rot), Vector2(-1.0 if bool(f.flip) else 1.0, 1.0))
-		_paint.draw_texture_rect(t, Rect2(-sz * 0.5, sz), false)
+		# (they breathe in the torchlight: the pigment comes and goes a little, each in its own time)
+		var br := 0.84 + 0.16 * sin(_t * 0.9 + float(f.seed)) * (0.6 + 0.4 * sin(_t * 0.37 + float(f.seed) * 2.0))
+		_paint.draw_set_transform(c, float(f.rot), Vector2(float(f.sx), 1.0))
+		_paint.draw_texture_rect(t, Rect2(-sz * 0.5, sz), false, Color(1, 1, 1, br))
 	_paint.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-## the torches' sticks (wrapped, charred at the top), their smoke, the chips of rock flying
+## the chips of rock flying off the strike
 func _draw_sticks() -> void:
-	var off := _panel_off()
-	for i in 2:
-		var tp := off + _torch_pos(i)
-		var dirx := -1.0 if i == 0 else 1.0
-		var foot := tp + Vector2(dirx * 7.0, 34.0)
-		_sticks.draw_line(tp + Vector2(0, 2), foot, Color(0.22, 0.13, 0.07), 4.0, true)
-		_sticks.draw_line(tp + Vector2(0, 2), foot, Color(0.4, 0.26, 0.14, 0.6), 1.5, true)
-		# the wrapping, charred
-		for k in 3:
-			var c := tp + Vector2(dirx * 0.6 * k, 3.0 + k * 3.0)
-			_sticks.draw_line(c + Vector2(-3.2, 0), c + Vector2(3.2, 1.2), Color(0.14, 0.09, 0.06), 2.2, true)
-	for s: Dictionary in _smoke:
-		var k := float(s.age) / float(s.life)
-		_sticks.draw_circle(s.p, float(s.r), Color(0.16, 0.13, 0.12, 0.22 * (1.0 - k) * smoothstep(0.0, 0.15, k)))
 	for c: Dictionary in _chips:
 		var k := 1.0 - float(c.age) / float(c.life)
 		var pts := PackedVector2Array()
@@ -473,12 +500,14 @@ func _draw_sticks() -> void:
 
 func _draw_glow() -> void:
 	var off := _panel_off()
-	# the fire's warmth on the brass round the torches
+	# the fire's warmth spilling over the card's edge from the torches out of sight: on the brass of its sides and the
+	# panel's corners, flickering with them
 	for i in 2:
-		var tp := off + _torch_pos(i) + Vector2(0, -6)
+		var tp := off + _torch_pos(i)
 		var f := _flame(i)
-		_glow.draw_circle(tp, 34.0 * f, Color(1.0, 0.45, 0.12, 0.08 * f))
-		_glow.draw_circle(tp, 16.0 * f, Color(1.0, 0.55, 0.18, 0.12 * f))
+		for k in 5:
+			var r := 30.0 + k * 22.0
+			_glow.draw_circle(tp, r * f, Color(1.0, 0.42, 0.1, 0.035 * f))
 	for s: Dictionary in _sparks:
 		var k := 1.0 - float(s.age) / float(s.life)
 		_glow.draw_circle(s.p, 1.4, Color(1.0, 0.7, 0.3, k))

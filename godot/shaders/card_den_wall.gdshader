@@ -18,6 +18,23 @@ uniform vec4 hand2[10];         // x: age, y: kind (0 a hand stencil, 1 the bear
 uniform int nh = 0;
 uniform float now = 0.0;
 uniform float alive = 0.0;      // the paintings stirring (a finger held on the wall)
+// (12.12) the bear's shadow on the wall: thrown by each torch, a silhouette rising from below, rearing, swiping
+uniform sampler2D sil : filter_linear_mipmap, repeat_disable;   // its silhouette (alpha), upright
+uniform vec4 sil_box = vec4(0.0);   // x: its middle, y: its feet, z: its height (pt), w: how dark (0 — none)
+uniform float sil_lean = 0.0;       // leaning over (+ toward +x), by height
+uniform float sil_asp = 0.68;       // the silhouette's width to its height
+
+// how much of the bear's shadow at q, as a torch at `lp` throws it: farther from the torch, bigger and softer
+float sil_at(vec2 q, vec2 lp, float flick) {
+	if (sil_box.w <= 0.001) return 0.0;
+	// (from the torch the shadow spreads: the point is read back toward the light, the flame's trembling with it)
+	vec2 qq = lp + (q - lp) * (0.965 + 0.02 * (1.0 - flick));
+	float v = (sil_box.y - qq.y) / sil_box.z;
+	float u = (qq.x - sil_box.x) / (sil_box.z * sil_asp) + 0.5 - sil_lean * v;
+	if (u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0) return 0.0;
+	float blur = 0.8 + 1.8 * clamp(length(q - lp) / 260.0, 0.0, 1.0);
+	return textureLod(sil, vec2(u, 1.0 - v), blur).a;
+}
 
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -142,12 +159,15 @@ void fragment() {
 		float dist = length(L.xy);
 		L = normalize(L);
 		float fall = tq.w * exp(-pow(dist / tq.z, 2.0) * 1.1);
+		fall *= 1.0 - sil_box.w * sil_at(p, tq.xy, tq.w);
 		float lam = max(dot(n, L), 0.0);
 		lit += vec3(1.0, 0.74, 0.48) * fall * (0.25 + 0.95 * lam);
 		vec3 hv = normalize(L + vec3(0.0, 0.0, 1.0));
 		spec += pow(max(dot(n, hv), 0.0), 40.0) * fall * (wet * 0.8 + crust_all * 0.5);
 	}
 	vec3 col = rock * (vec3(0.1, 0.085, 0.08) + lit) + vec3(1.0, 0.8, 0.55) * spec * 0.5;
+	// (in its shadow the cave's own dim light goes too — the shadow reads as a shape, not a dimming)
+	col *= 1.0 - 0.55 * sil_box.w * sil_at(p, 0.5 * (torch[0].xy + torch[1].xy), 1.0);
 	// the cave's dark: what the fire does not reach sinks almost to black
 	COLOR = vec4(col, 0.94);
 }
