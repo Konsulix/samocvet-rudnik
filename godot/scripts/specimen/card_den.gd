@@ -370,7 +370,7 @@ func _process(dt: float) -> void:
 	for g: Dictionary in _gouges: g.age = float(g.age) + dt
 	_gouges = _gouges.filter(func(g: Dictionary) -> bool: return float(g.age) < GOUGE_LIFE)
 	for hd: Dictionary in _hands: hd.age = float(hd.age) + dt
-	_hands = _hands.filter(func(hd: Dictionary) -> bool: return float(hd.age) < 70.0)
+	_hands = _hands.filter(func(hd: Dictionary) -> bool: return float(hd.age) < HAND_LIFE)
 	for c: Dictionary in _chips:
 		c.age = float(c.age) + dt
 		c.v = (c.v as Vector2) + Vector2(0, 520.0) * dt
@@ -515,7 +515,7 @@ func _drive(shown: bool, watch: float) -> void:
 		hb.append(Vector4.ZERO)
 	wm.set_shader_parameter("hand", ha)
 	wm.set_shader_parameter("hand2", hb)
-	wm.set_shader_parameter("nh", nh)
+	wm.set_shader_parameter("nh", 0)   # (12.12: the prints go into the paintings' texture now — see _draw_paintings)
 	# the words' shadows from the torches
 	var la: Array[Vector4] = []
 	for i in 2:
@@ -553,7 +553,29 @@ func _draw_paintings() -> void:
 		var br := 0.84 + 0.16 * sin(_t * 0.9 + float(f.seed)) * (0.6 + 0.4 * sin(_t * 0.37 + float(f.seed) * 2.0))
 		_paint.draw_set_transform(c, float(f.rot), Vector2(float(f.sx), 1.0))
 		_paint.draw_texture_rect(t, Rect2(-sz * 0.5, sz), false, Color(1, 1, 1, br * k))
+	# (12.12) the hands and the bear's paws: prints drawn by GPT (art/cave_paintings/prints/, cut_prints.py) —
+	# stencils blown in ochre or soot round an empty hand, palms pressed in paint; the bear's own paw with its claws.
+	# Into the same texture as the paintings: the wall soaks them in alike
+	for hd: Dictionary in _hands:
+		var ag := float(hd.age)
+		var k := smoothstep(0.0, 0.45, ag) * (1.0 - smoothstep(HAND_LIFE - 6.0, HAND_LIFE, ag))
+		if k <= 0.0: continue
+		var names: Array = PAWS if float(hd.kind) > 0.5 else HANDS
+		var t := _print_tex(String(names[int(float(hd.seed) * 997.0) % names.size()]))
+		var sz := float(hd.s) * (4.2 if float(hd.kind) > 0.5 else 4.4) * 2.0
+		_paint.draw_set_transform((hd.p as Vector2) * 2.0, float(hd.ang), Vector2.ONE)
+		# (twice: the pigment thick enough to hold on the rock — blown ochre is thin)
+		for rep in 2: _paint.draw_texture_rect(t, Rect2(-Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, Color(1, 1, 1, k))
 	_paint.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+const HAND_LIFE := 20.0
+const HANDS := ["stencil_0", "stencil_1", "stencil_2", "stencil_soot", "print_0", "print_1"]
+const PAWS := ["paw_0", "paw_1", "paw_2"]
+
+static func _print_tex(n: String) -> Texture2D:
+	var key := "print:" + n
+	if not _ptex.has(key): _ptex[key] = load("res://assets/specimen/den/prints/%s.png" % n)
+	return _ptex[key]
 
 ## the chips of rock flying off the strike
 func _draw_sticks() -> void:
