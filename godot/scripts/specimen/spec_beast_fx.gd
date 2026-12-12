@@ -13,6 +13,7 @@ const FLAME := preload("res://shaders/skull_flame.gdshader")
 const GLOW := preload("res://shaders/skull_glow.gdshader")
 const MOON := preload("res://shaders/beast_moon.gdshader")
 const STEAM := preload("res://shaders/beast_steam.gdshader")
+const DARK_GHOST := preload("res://shaders/beast_ghost_dark.gdshader")
 const PETALS := preload("res://shaders/beast_petals.gdshader")
 const GHOST := preload("res://shaders/beast_ghost.gdshader")
 const FOX_TAIL := preload("res://shaders/fox_tail.gdshader")
@@ -572,9 +573,11 @@ static func _roar(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: Spe
 static func _den(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: SpecSurf) -> void:
 	(sk.marks as Array).append(["fx", _snout(cr), Vector3.BACK])
 	if bones.is_empty(): return
-	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.52, 0.2), 1.0, 0.25)
+	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.52, 0.2), 1.12, 0.25)
 	if not gh: return
 	gh.light.light_color = Color(1.0, 0.55, 0.25)
+	# (12.12, «a cardboard mask»: its head is darkness now, caught by the torches at its edges — beast_ghost_dark)
+	gh.mat.shader = DARK_GHOST
 	var dn := Denner.new()
 	dn.ghost = gh
 	# (12.12) its breath in the cold cave: puffs of white steam from its nostrils, on its own clock (Denner)
@@ -676,43 +679,120 @@ class Roarer extends Node3D:
 class Denner extends Node3D:
 	signal growled
 	signal clawed
+	signal rumbled
 	const T_GROWL := 1.0
 	const T_CLAW := 1.9
 	const T_GO := 3.2
 	const T_END := 4.4
+	# (12.12, «the same 4.4 s every time»: four ways it comes) 0 the strike — out, roars, rakes the wall; 1 it only
+	# looks — out, a low rumble, its head turning, sniffing, back into the dark; 2 both paws — roars, rakes twice;
+	# 3 the ambush — creeps out slow and silent, then all at once roars and strikes
+	const KINDS := [
+		{rise = 1.0, growl = 1.0, rumble = -1.0, claws = [1.9], go = 3.2, end = 4.4},
+		{rise = 1.4, growl = -1.0, rumble = 1.2, claws = [], go = 3.6, end = 4.9},
+		{rise = 1.0, growl = 1.0, rumble = -1.0, claws = [1.9, 2.55], go = 3.7, end = 4.9},
+		{rise = 2.1, growl = 2.2, rumble = -1.0, claws = [2.55], go = 3.8, end = 5.0},
+	]
+	const ODDS := [0.35, 0.25, 0.2, 0.2]
 	var ghost: Ghost
 	var at := -1.0
 	var lurk := 0.0           # watching from the dark (a finger on the wall): its eyes lit, its head a shadow
 	var steam: ShaderMaterial
+	var kind := 0
+	var plan: Dictionary = KINDS[0]
+	var claw_i := 0           # which of its strikes this is (the card puts the second beside the first)
+	var force := -1           # the next coming's kind (a test key)
+	# for the card's shadow on the wall: how far it has risen, rears, swipes, goes (0..1)
+	var k_rise := 0.0
+	var k_rear := 0.0
+	var k_swipe := 0.0
+	var k_go := 0.0
+	var _rng := RandomNumberGenerator.new()
+	func _ready() -> void:
+		_rng.randomize()
 	func come() -> bool:
 		if at >= 0.0: return false
 		at = 0.0
+		kind = force
+		if kind < 0:
+			var x := _rng.randf()
+			kind = 0
+			for i in ODDS.size():
+				x -= float(ODDS[i])
+				if x < 0.0:
+					kind = i
+					break
+		plan = KINDS[kind]
+		claw_i = 0
 		return true
-	## goaded: it strikes now (if it is out and has not yet)
+	## goaded: it strikes now (if it is out and has not yet) — and one that came only to look strikes too
 	func pounce() -> void:
-		if at >= 0.0 and at < T_CLAW - 0.25: at = T_CLAW - 0.25
+		if at < 0.0: return
+		var claws: Array = plan.claws
+		if claws.is_empty() or at < float(claws[0]) - 0.25:
+			var p := plan.duplicate(true)
+			if claws.is_empty():
+				p.growl = maxf(at + 0.05, 0.0) if float(p.growl) < 0.0 else p.growl
+				p.go = maxf(float(p.go), at + 1.6)
+				p.end = float(p.go) + 1.2
+			p.claws = [maxf(at + 0.3, float(p.growl) + 0.35)] if float(p.growl) >= at else [at + 0.25]
+			plan = p
 	func _process(dt: float) -> void:
 		if at < 0.0:
 			ghost.level = 0.3 * lurk
 			ghost.eye_k = 1.2 * lurk
+			k_rise = 0.0
+			k_rear = 0.0
+			k_swipe = 0.0
+			k_go = 0.0
 			return
-		ghost.eye_k = -1.0
 		var was := at
 		at += dt
-		ghost.level = smoothstep(0.0, 0.9, at) * (1.0 - smoothstep(T_GO, T_END, at))
-		if was < T_GROWL and at >= T_GROWL: growled.emit()
-		if was < T_CLAW and at >= T_CLAW: clawed.emit()
+		# (its eyes the brightest of it: two embers in the dark)
+		ghost.eye_k = 1.8 * smoothstep(0.0, 0.6, at) * (1.0 - smoothstep(float(plan.go), float(plan.end), at))
+		var tg := float(plan.growl)
+		var tr := float(plan.rumble)
+		var t_go := float(plan.go)
+		var t_end := float(plan.end)
+		var rise_t := float(plan.rise)
+		ghost.level = smoothstep(0.0, 0.9 * rise_t, at) * (1.0 - smoothstep(t_go, t_end, at))
+		if tg >= 0.0 and was < tg and at >= tg: growled.emit()
+		if tr >= 0.0 and was < tr and at >= tr: rumbled.emit()
+		var lunge := 0.0
+		var swipe := 0.0
+		var ci := 0
+		for c: float in plan.claws:
+			if was < c and at >= c:
+				claw_i = ci
+				clawed.emit()
+			lunge = maxf(lunge, smoothstep(c - 0.35, c, at) * (1.0 - smoothstep(c + 0.1, c + 0.8, at)))
+			swipe = maxf(swipe, smoothstep(c - 0.15, c + 0.05, at) * (1.0 - smoothstep(c + 0.45, c + 0.9, at)))
+			ci += 1
+		var rear := 0.0
+		var thrust := 0.0
+		var shake := 0.0
+		if tg >= 0.0:
+			rear = smoothstep(tg - 0.45, tg - 0.05, at) * (1.0 - smoothstep(tg - 0.05, tg + 0.12, at))
+			thrust = smoothstep(tg - 0.05, tg + 0.12, at) * (1.0 - smoothstep(tg + 0.5, tg + 0.6 + 0.3, at))
+			shake = thrust * exp(-maxf(0.0, at - tg) * 2.2) * sin(at * 46.0) * 0.06
+		# the one that only looks: its head turns this way and that, and its nose twitches, scenting
+		var look := 0.0
+		var sniff := 0.0
+		if tr >= 0.0:
+			var lk := smoothstep(tr - 0.4, tr + 0.2, at) * (1.0 - smoothstep(t_go - 0.6, t_go, at))
+			look = lk * 0.42 * sin((at - tr) * 2.1)
+			sniff = lk * pow(maxf(0.0, sin(at * 17.0)), 6.0) * 0.035
+		var out := smoothstep(0.0, 1.2 * rise_t, at) * (1.0 - smoothstep(t_go, t_end, at))
+		k_rise = smoothstep(0.0, rise_t, at)
+		k_rear = smoothstep(tg, tg + 0.5, at) * (1.0 - swipe) if tg >= 0.0 else 0.0
+		k_swipe = swipe
+		k_go = smoothstep(t_go, t_end, at)
 		if ghost.mi:
-			# it leans out of the dark, and lunges down at the card with its paw
-			var lunge := smoothstep(T_CLAW - 0.35, T_CLAW, at) * (1.0 - smoothstep(T_CLAW + 0.1, T_CLAW + 0.8, at))
-			var out := smoothstep(0.0, 1.2, at) * (1.0 - smoothstep(T_GO, T_END, at))
 			# (12.12, «does the head move as a roar wants?» — it did not: now it draws breath, its head thrown back and
-			# up; on the growl it thrusts forward and down, shaking, the shaking dying with the sound)
-			var rear := smoothstep(T_GROWL - 0.45, T_GROWL - 0.05, at) * (1.0 - smoothstep(T_GROWL - 0.05, T_GROWL + 0.12, at))
-			var thrust := smoothstep(T_GROWL - 0.05, T_GROWL + 0.12, at) * (1.0 - smoothstep(T_GROWL + 0.5, T_CLAW - 0.3, at))
-			var shake := thrust * exp(-maxf(0.0, at - T_GROWL) * 2.2) * sin(at * 46.0) * 0.06
-			var pitch := -0.32 * rear + 0.2 * thrust + 0.25 * lunge + shake
-			var yaw := shake * 0.7
+			# up; on the growl it thrusts forward and down, shaking, the shaking dying with the sound; it lunges with each
+			# strike, the second the other way)
+			var pitch := -0.32 * rear + 0.2 * thrust + 0.25 * lunge + shake - sniff
+			var yaw := shake * 0.7 + look + (0.18 * lunge if claw_i == 1 else 0.0)
 			var ax := ghost.axis.cross(Vector3.UP).normalized()
 			var b := Basis(ax, pitch) * Basis(Vector3.UP, yaw)
 			# (turned about the head's own middle, not the skull's)
@@ -720,12 +800,16 @@ class Denner extends Node3D:
 			var off := ghost.axis * ghost.length * (0.08 * out + 0.12 * lunge + 0.1 * thrust - 0.06 * rear) \
 				- Vector3.UP * ghost.length * (0.1 * lunge - 0.05 * rear)
 			ghost.mi.transform = Transform3D(b, c - b * c + off)
-		# its breath: quick and heavy while it is out; a blast on the growl (a breath out lands on it), one after the strike
+		# its breath: quick and heavy while it is out; a blast on the growl (a breath out lands on it), softer if it
+		# only looks
 		if steam:
-			steam.set_shader_parameter("clock", at - T_GROWL + 0.25)
-			var g := ghost.level * (0.7 + 1.6 * smoothstep(T_GROWL - 0.1, T_GROWL + 0.05, at) * (1.0 - smoothstep(T_GROWL + 0.6, T_GROWL + 1.2, at)))
+			var beat := tg if tg >= 0.0 else tr
+			steam.set_shader_parameter("clock", at - beat + 0.25 + 18.0)
+			var blast := 0.0
+			if tg >= 0.0: blast = smoothstep(tg - 0.1, tg + 0.05, at) * (1.0 - smoothstep(tg + 0.6, tg + 1.2, at))
+			var g := ghost.level * ((0.7 if tg >= 0.0 else 0.55) + 1.6 * blast)
 			steam.set_shader_parameter("gain", g)
-		if at >= T_END:
+		if at >= t_end:
 			at = -1.0
 			if steam: steam.set_shader_parameter("gain", 0.0)
 			if ghost.mi: ghost.mi.transform = Transform3D()

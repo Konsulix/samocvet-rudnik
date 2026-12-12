@@ -13,7 +13,7 @@ extends Control
 ##   crusting them white), chips of rock flying, the card knocked; a third tap on the stone and it strikes at once;
 ## - a finger on the wall leaves a hand sprayed round in ochre; and the bear answers it — beside your hand, its paw;
 ##   a finger held on the wall: its eyes light in the dark over the stone, it growls low, the paintings stir.
-## Keys: `den_every=S` the first coming after S s (then every 14–20 s), `den_tap=S`, `den_hand=x,y` a hand at 3 s
+## Keys: `den_every=S` the first coming after S s (then every 14–20 s), `den_tap=S`, `den_hand=x,y` a hand at 3 s, `den_kind=0..3` how it comes (strike, looks, both paws, ambush)
 ## (panel points).
 
 const FIRST := 4.0
@@ -76,6 +76,7 @@ func _ready() -> void:
 	rng.randomize()
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("den_every="): _next = float(ar.get_slice("=", 1))
+		if ar.begins_with("den_kind="): bear.force = int(ar.get_slice("=", 1))
 		if ar.begins_with("den_tap="): _tap_every = float(ar.get_slice("=", 1))
 		if ar.begins_with("den_hand="):
 			var xy := ar.get_slice("=", 1).split(",")
@@ -128,6 +129,7 @@ func _ready() -> void:
 	add_child(_glow)
 	bear.growled.connect(_growled)
 	bear.clawed.connect(_clawed)
+	bear.rumbled.connect(_rumbled)
 	view.tapped.connect(_call)
 	for pair: Array in [["res://assets/audio/amb/cave.ogg", -24.0], ["res://assets/audio/amb/fire/burn.ogg", -30.0]]:
 		var ap := AudioStreamPlayer.new()
@@ -272,6 +274,14 @@ func _growled() -> void:
 	Sfx.buzz(40)
 	_dip = 1.0
 
+## the one that only looks: a low rumble out of the dark, a breath; the torches stir
+func _rumbled() -> void:
+	if not view.is_visible_in_tree(): return
+	Sfx.play("bear_lurk")
+	get_tree().create_timer(0.9).timeout.connect(func() -> void: if is_instance_valid(self) and view.is_visible_in_tree(): Sfx.play("den_huff"))
+	Sfx.buzz(15)
+	_dip = 0.4
+
 func _panel_off() -> Vector2:
 	return get_global_transform().affine_inverse() * info.get_global_rect().position
 
@@ -292,6 +302,8 @@ func _clawed() -> void:
 	var across := Vector2(-dir.y, dir.x)
 	# (where its shadow's paw comes down)
 	var mid := Vector2(clampf(_sil_x + w * 0.2, w * 0.25, w * 0.8), h * 0.48)
+	# (its second strike, the other paw: beside the first)
+	if bear.claw_i == 1: mid.x = clampf(mid.x + (w * 0.24 if mid.x < w * 0.5 else -w * 0.24), w * 0.2, w * 0.8)
 	var ln := h * rng.randf_range(0.48, 0.66)
 	var bow := rng.randf_range(5.0, 10.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 	var nc := 4 if rng.randf() < 0.4 else 5
@@ -441,11 +453,10 @@ func _drive_shadow(dt: float) -> void:
 	var feet := h * 1.25
 	if t >= 0.0:
 		if _sil_k <= 0.01 and t < 0.3: _sil_x = w * rng.randf_range(0.28, 0.5)
-		const D := SpecBeastFx.Denner
-		var rise := smoothstep(0.0, D.T_GROWL, t)
-		var rear := smoothstep(D.T_GROWL, D.T_GROWL + 0.5, t) * (1.0 - smoothstep(D.T_CLAW - 0.15, D.T_CLAW, t))
-		var swipe := smoothstep(D.T_CLAW - 0.15, D.T_CLAW + 0.05, t) * (1.0 - smoothstep(D.T_CLAW + 0.6, D.T_GO, t))
-		var go := smoothstep(D.T_GO, D.T_END, t)
+		var rise := bear.k_rise
+		var rear := bear.k_rear
+		var swipe := bear.k_swipe
+		var go := bear.k_go
 		k = rise * (1.0 - go)
 		height = h * (0.78 + 0.24 * rise + 0.14 * rear + 0.06 * swipe) * (1.0 - 0.3 * go)
 		feet = h * (1.5 - 0.48 * rise + 0.5 * go)
