@@ -53,6 +53,8 @@ var _calm := 0.0
 var _ire := 0.0
 var _ire_was := 0.0
 var _petted := -99.0          # when it was last stroked with the grain
+var _pet_x := 0.5             # where (0..1 across the panel)
+var _pet_k := 0.0
 var _purr_in := 0.0
 var _twitch := 0.0
 # (12.12) a secret in its fur: the stars of Leo, each lit where the fur is turned to its dark side over it; all nine
@@ -124,6 +126,7 @@ func _ready() -> void:
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.material = FxLayer.add_material()
 	_glow.draw.connect(_draw_glow)
+	_glow.draw.connect(_draw_eyes)
 	add_child(_glow)
 	lion.roared.connect(_roared)
 	view.tapped.connect(_tap)
@@ -182,6 +185,7 @@ func _dab(at: Vector2, dv: Vector2) -> void:
 		_calm = minf(1.0, _calm + 0.012)
 		_ire = maxf(0.0, _ire - 0.01)
 		_petted = _t
+		_pet_x = at.x / maxf(info.size.x, 1.0)
 	else:
 		_ire = minf(1.2, _ire + 0.011)
 		_calm = maxf(0.0, _calm - 0.04)
@@ -333,6 +337,53 @@ func _input(e: InputEvent) -> void:
 	_idle = 0.0
 	Engine.set_meta("card_turn_ms", Time.get_ticks_msec())
 
+## (12.12, «the lion itself barely shows»: its head is behind the skull) its eyes in the skull's sockets answer the
+## hand: half-shut gold slits while it is petted, wide and burning red-orange when vexed, a soft ember otherwise;
+## on the card, where the sockets are (only those turned to us)
+func _eyes() -> Array:
+	var out := []
+	var gh: SpecBeastFx.Ghost = lion.ghost
+	if gh == null: return out
+	var cam := view.studio.cam
+	var k := view.size / Vector2(maxi(1, view.studio.vp.size.x), maxi(1, view.studio.vp.size.y))
+	var inv := get_global_transform().affine_inverse()
+	for e: Array in gh.eye_pts:
+		var w: Vector3 = lion.global_transform * (e[0] as Vector3)
+		var out_dir: Vector3 = (lion.global_transform.basis * ((e[1] as Vector3) - (e[2] as Vector3))).normalized()
+		var face := out_dir.dot((cam.global_position - w).normalized())
+		if face < 0.05: continue
+		var c := inv * (view.get_global_transform() * (cam.unproject_position(w) * k))
+		var rim: Vector3 = lion.global_transform * ((e[0] as Vector3) + lion.global_transform.basis.inverse() * cam.global_transform.basis.x * float(e[3]))
+		var r := (inv * (view.get_global_transform() * (cam.unproject_position(rim) * k))).distance_to(c)
+		out.append([c, maxf(r, 3.0), face])
+	return out
+
+func _draw_eyes() -> void:
+	var pet := lion.pet
+	var vex := lion.vex
+	var calm := 0.3 * (1.0 - lion.rest)
+	var on := maxf(maxf(pet, vex), calm)
+	if on < 0.02: return
+	for e: Array in _eyes():
+		var c: Vector2 = e[0]
+		var r: float = float(e[1]) * 1.6
+		var face: float = e[2]
+		# open: a slit when petted, wide when vexed; it blinks now and then
+		var blink := 1.0 - smoothstep(0.93, 1.0, absf(sin(_t * 0.7)))
+		var h := lerpf(lerpf(0.45, 0.14, pet), 0.95, vex) * blink
+		var col := Color(1.0, 0.78, 0.35).lerp(Color(1.0, 0.3, 0.08), vex)
+		var a := minf(1.0, on * 1.8) * (0.4 + 0.6 * face) * (0.85 + 0.15 * sin(_t * (3.0 + 20.0 * vex)))
+		# the glow round it, then the almond itself, then a hot pupil
+		for i in 3:
+			var g := 1.0 + i * 0.9
+			_glow.draw_set_transform(c, 0.0, Vector2(1.0, h * (1.0 + i * 0.4)))
+			_glow.draw_circle(Vector2.ZERO, r * g, Color(col, a * (0.45 - i * 0.13)))
+		_glow.draw_set_transform(c, 0.0, Vector2(1.0, h))
+		_glow.draw_circle(Vector2.ZERO, r * 0.8, Color(col.lightened(0.3), a))
+		_glow.draw_set_transform(c, 0.0, Vector2(lerpf(0.35, 0.18, vex), h))
+		_glow.draw_circle(Vector2.ZERO, r * 0.7, Color(1.0, 0.95, 0.8, a * 0.8))
+	_glow.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 ## the skull's muzzle on the card (where the wave goes out from)
 func _muzzle() -> Vector2:
 	var cam := view.studio.cam
@@ -431,6 +482,11 @@ func _process(dt: float) -> void:
 	var lying := maxf(smoothstep(REST_AFTER, REST_AFTER + 3.0, _idle), _mood(dt, shown))
 	if _ire > 0.3: lying = 0.0
 	lion.rest = lying
+	# its head answers the hand: leaning to it while petted, dropped and trembling when vexed
+	_pet_k = move_toward(_pet_k, (1.0 if _t - _petted < 0.7 else 0.0) * smoothstep(0.05, 0.4, _calm + 0.15), dt * 2.0)
+	lion.pet = _pet_k
+	lion.pet_side = lerpf(lion.pet_side, clampf((_pet_x - 0.5) * 2.0, -1.0, 1.0), minf(1.0, dt * 4.0))
+	lion.vex = smoothstep(0.25, 0.95, _ire)
 	if _leo >= 0.0: _leo += dt
 	if shown and lying > 0.9 and rng.randf() < dt / 9.0: Sfx.play("lion_growl")
 	# the wave going out: the words bend away as it reaches them and spring back
@@ -498,6 +554,21 @@ func _process(dt: float) -> void:
 		if _found[i]: k = smoothstep(0.0, 0.25, _t - float(_star_t[i])) if _leo < 0.0 or _leo > 90.0 else 1.0
 		st.append(Vector4(sp.x, sp.y, k, 1.0 if _found[i] else 0.0))
 	pm.set_shader_parameter("stars", st)
+	# (12.12: the stars and lines went across the words — «Value 371» struck through) the words' boxes: the stars and
+	# lines fade under them
+	var wr := PackedVector4Array()
+	var to_panel := info.get_global_transform().affine_inverse()
+	for n in info.find_children("*", "Label", true, false):
+		var l := n as Label
+		if not l.is_visible_in_tree() or wr.size() >= 16: continue
+		var rr := l.get_global_rect()
+		var a0 := to_panel * rr.position
+		var a1 := to_panel * rr.end
+		wr.append(Vector4(a0.x, a0.y, a1.x, a1.y))
+	var wn := wr.size()
+	while wr.size() < 16: wr.append(Vector4.ZERO)
+	pm.set_shader_parameter("words", wr)
+	pm.set_shader_parameter("word_n", wn)
 	var ln := PackedVector4Array()
 	for l: Array in LEO_LINES:
 		var a := _star_at(int(l[0]))

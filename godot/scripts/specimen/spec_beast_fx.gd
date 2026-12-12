@@ -642,6 +642,11 @@ class Roarer extends Node3D:
 	var at := -1.0
 	var sw := -1.0
 	var rest := 0.0
+	# (12.12) its mood, from its card's pelt: petted (0..1, and the side the hand is on, -1..1) — its head leans to the
+	# hand, its eyes close; vexed (0..1) — its head drops, its eyes burn, it trembles
+	var pet := 0.0
+	var pet_side := 0.0
+	var vex := 0.0
 	var _t := 0.0
 	func roar() -> bool:
 		if at >= 0.0 and at < T_ROAR + 0.5: return false
@@ -670,12 +675,22 @@ class Roarer extends Node3D:
 			lv = maxf(lv, 1.0 - smoothstep(0.3, 1.2, sw))
 			s = sin(clampf(sw / 0.45, 0.0, 1.0) * PI)
 			if sw >= 1.2: sw = -1.0
-		ghost.level = lv
+		ghost.level = maxf(lv, 0.5 * pet + 0.6 * vex)
+		# its eyes: half shut while petted, burning when vexed
+		ghost.eye_k = -1.0
+		if pet > 0.05 or vex > 0.05: ghost.eye_k = lerpf(lerpf(1.0, 0.15, pet), 2.6, vex)
 		if ghost.mi:
 			var side := ghost.axis.cross(Vector3.UP).normalized()
 			# thrown forward with the roar, shaking with it; a sweep aside with the paw
 			var shake := f * 0.018 * sin(_t * 55.0)
-			ghost.mi.position = ghost.axis * ghost.length * (0.14 * f) + side * ghost.length * (shake + 0.16 * s) + Vector3.UP * ghost.length * 0.05 * f
+			var pos := ghost.axis * ghost.length * (0.14 * f) + side * ghost.length * (shake + 0.16 * s) + Vector3.UP * ghost.length * 0.05 * f
+			# petted: its head tipped to the hand and rubbing slowly against it; vexed: dropped low, drawn back, trembling
+			var roll := pet * pet_side * 0.32 + pet * sin(_t * 1.8) * 0.06
+			var pitch := -0.12 * pet + 0.22 * vex + vex * sin(_t * 31.0) * 0.015
+			var b := Basis(ghost.axis, roll) * Basis(side, pitch)
+			var c := ghost.nose - ghost.axis * ghost.length * 0.5
+			pos += side * ghost.length * 0.06 * pet * pet_side - ghost.axis * ghost.length * 0.06 * vex
+			ghost.mi.transform = Transform3D(b, c - b * c + pos)
 
 ## the bear: `come()`; where it is in its coming is `at` (< 0 away)
 class Denner extends Node3D:
@@ -2502,6 +2517,7 @@ static func _ghost_rest(root: Node3D, sk: Dictionary, r: Rng32, surf: SpecSurf, 
 		var em := _glow_mat(col.lerp(Color.WHITE, 0.3), 0.0, r.next() * 9.0)
 		_quad(root, float(e.r) * 3.0, em, (e.deep as Vector3).lerp(e.front, 0.7))
 		gh.eyes.append(em)
+		gh.eye_pts.append([(e.deep as Vector3).lerp(e.front, 0.7), e.front, e.deep, float(e.r)])
 	var l := OmniLight3D.new()
 	l.light_color = col
 	l.omni_range = bb.size.length() * 1.5
@@ -2527,6 +2543,7 @@ class Ghost extends Node:
 	var length := 1.0
 	var snap := false     # led, and at once: no easing in and out (the bull's, seen by flashes)
 	var eye_k := -1.0     # led: its eyes on their own (>= 0), not with the head
+	var eye_pts := []    # (12.12) its eyes' places on the skull: [point, socket's mouth, its depth, radius]
 	var _shown := 0.0
 	func _process(dt: float) -> void:
 		t += dt

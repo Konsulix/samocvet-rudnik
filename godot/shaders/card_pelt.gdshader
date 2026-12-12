@@ -28,6 +28,9 @@ uniform float leo_flash = 0.0;
 uniform vec4 rips[8];
 uniform vec4 rips2[8];
 uniform int rip_n = 0;
+// the words' boxes (points): the stars and their lines fade under them
+uniform vec4 words[16];
+uniform int word_n = 0;
 
 float seg_d(vec2 p, vec2 a, vec2 b) {
 	vec2 pa = p - a, ba = b - a;
@@ -167,6 +170,14 @@ void fragment() {
 	col = mix(col, col * vec3(1.15, 0.85, 0.75), vex * 0.4);
 	// the stars of Leo: each lit star a point of gold-white with a soft cross, twinkling; the lines joining them
 	vec3 gold = vec3(1.0, 0.82, 0.45);
+	float txt = 0.0;
+	for (int i = 0; i < 16; i++) {
+		if (i >= word_n) break;
+		vec2 q0 = words[i].xy - 5.0, q1 = words[i].zw + 5.0;
+		vec2 dd2 = max(max(q0 - p, p - q1), 0.0);
+		txt = max(txt, 1.0 - smoothstep(0.0, 6.0, length(dd2)));
+	}
+	float sk = 1.0 - 0.88 * txt;
 	for (int i = 0; i < 9; i++) {
 		if (stars[i].w < 0.5) continue;
 		vec2 dv = p - stars[i].xy;
@@ -175,7 +186,7 @@ void fragment() {
 		float core = exp(-dd * dd / 3.0);
 		float halo = exp(-dd / 7.0) * 0.45;
 		float cross_ = (exp(-abs(dv.x) * 1.6) * exp(-abs(dv.y) / 9.0) + exp(-abs(dv.y) * 1.6) * exp(-abs(dv.x) / 9.0)) * 0.4;
-		col += gold * (core * 1.6 + halo + cross_) * stars[i].z * tw * (1.0 + 2.0 * leo_flash);
+		col += gold * (core * 1.6 + halo + cross_) * stars[i].z * tw * (1.0 + 2.0 * leo_flash) * sk;
 	}
 	if (leo > 0.0) {
 		for (int i = 0; i < 10; i++) {
@@ -185,7 +196,7 @@ void fragment() {
 			vec2 a = lines[i].xy;
 			vec2 b = mix(a, lines[i].zw, k);
 			float dd = seg_d(p, a, b);
-			col += gold * (exp(-dd * dd / 0.9) * 0.7 + exp(-dd / 4.0) * 0.18) * (1.0 + leo_flash);
+			col += gold * (exp(-dd * dd / 0.9) * 0.7 + exp(-dd / 4.0) * 0.18) * (1.0 + leo_flash) * sk;
 		}
 		// the golden roar: the whole coat flushed gold
 		col += vec3(0.5, 0.35, 0.1) * leo_flash * 0.5 * h;
