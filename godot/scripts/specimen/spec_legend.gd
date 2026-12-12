@@ -12,7 +12,7 @@ const FX_N := {lava = "lava", heart = "star heart", fluor = "fluorescence", levi
 	yaga = "Yaga's fire", candle = "burning candle", watching = "watching eyes", deathless = "deathless", flutter = "butterfly cloud",
 	fireflies = "firefly swarm", blossom = "blossoming horns", starhorn = "starlit horns", thunder = "living lightning",
 	foxfire = "kitsune fire", wolfmoon = "wolf's moon", breath = "beast's breath", phoenix = "phoenix feathers",
-	raveneye = "raven's eye", lavaborn = "lava awakening", amberdrop = "amber drop", ghost = "the beast's ghost",
+	raveneye = "raven's eye", lavaborn = "lava awakening", amberdrop = "amber drop", roar = "the lion's roar", den = "the cave bear's den", ghost = "the beast's ghost",
 	bloom = "crystal bloom"}
 ## (23.11) one living lightning: frozen in a crystal (lightning), running down a fulgurite (discharge), crackling
 ## between a beast's horns (thunder) — one effect to the player, its look the body's own. Counted as one in the

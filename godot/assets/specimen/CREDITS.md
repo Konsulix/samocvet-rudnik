@@ -28,6 +28,9 @@
 Cut out of low-poly animals by Quaternius (quaternius.com), CC0 1.0 — `prototype/tools/skull/ghost_prep.py`:
 - wolf, fox, horse, deer (Stag), longhorn and musk_ox (Bull) — *Ultimate Animated Animals* (July 2021)
 - trex, triceratops — *Dinosaur Animated Pack* (Dec 2018)
+- bear — "Bear" by Poly by Google (https://poly.pizza/m/a4hZyH8vVph), CC BY 3.0; its head cut out by `ghost_prep.py`
+- lion — "Lion" by Poly by Google (https://poly.pizza/m/3XAJojWxSWz), CC BY 3.0
+  (https://creativecommons.org/licenses/by/3.0/); its head cut out by `ghost_prep.py`
 
 ## Butterflies
 See `butterflies/CREDITS.md`.

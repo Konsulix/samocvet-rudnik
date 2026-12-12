@@ -35,7 +35,8 @@ const POOL := {
 	# (2.12) a legend named for a beast is that beast's alone: the wolf's moon the wolf's, the kitsune fire the fox's
 	# (they rolled on the lion, the bear and the horse too, and on each other). The lion and the bear: their own, later
 	wolf = ["wolfmoon"], fox = ["foxfire"],
-	lion = ["breath"], bear = ["breath"],
+	# (12.12) and now their own: the lion's roar (Roarer, CardRoar), the cave bear's den (Denner, CardDen)
+	lion = ["roar"], bear = ["den"],
 	horse = ["breath"],
 	# (11.12) the raven's eye is the watching eyes now (SpecSkullFx: a bird's eye in a bird's skull)
 	raven = ["watching", "watching", "phoenix"], spoonbill = ["phoenix", "watching"], hornbill = ["phoenix", "phoenix", "watching"],
@@ -48,8 +49,9 @@ const POOL := {
 ## (2.12: and the fox — a kitsune is the fox's spirit: its fires gather into its head)
 ## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
 ## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
-const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn", triceratops = "amberdrop"}
-const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "ghost"]
+const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn", triceratops = "amberdrop",
+	lion = "roar", bear = "den"}
+const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "roar", "den", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
 static func pool(beast: String) -> Array:
@@ -79,6 +81,8 @@ static func _dress_one(lfx: String, _b: RefCounted, root: Node3D, sk: Dictionary
 		"phoenix": _phoenix(root, sk, r, cr, bone_m)
 		"lavaborn": _lavaborn(root, sk, r, cr, bone_m, bones, surf)
 		"amberdrop": _amberdrop(root, sk, r, bones, surf)
+		"roar": _roar(root, sk, cr, bones, surf)
+		"den": _den(root, sk, cr, bones, surf)
 		"ghost": _ghost(root, sk, r, bones, surf)
 
 ## the head's middle and size
@@ -548,6 +552,108 @@ static func _breath(root: Node3D, sk: Dictionary, r: Rng32, cr: Geo, bones: Arra
 			st.coals = coals
 			root.add_child(st)
 			bn.steed = st
+
+# ---------------------------------------------------------------- the lion and the bear (12.12)
+
+## the lion's roar: its head of golden light over the bone, its mane stirring; a roar at a tap (CardRoar: the wave
+## through the card), a swipe of its paw at a second; left alone it lies down, its light smouldering
+static func _roar(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: SpecSurf) -> void:
+	(sk.marks as Array).append(["fx", _snout(cr), Vector3.BACK])
+	if bones.is_empty(): return
+	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.68, 0.22), 1.0, 0.35)
+	if not gh: return
+	gh.light.light_color = Color(1.0, 0.72, 0.3)
+	var ro := Roarer.new()
+	ro.ghost = gh
+	root.add_child(ro)
+
+## the cave bear's den: its head comes out of the dark at a tap or by itself, growls, and its paw rakes the card
+## (CardDen: the panel a cave wall by torchlight, its paintings, the claw marks, the hand stencils)
+static func _den(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: SpecSurf) -> void:
+	(sk.marks as Array).append(["fx", _snout(cr), Vector3.BACK])
+	if bones.is_empty(): return
+	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 977), bones, surf, true, Color(1.0, 0.52, 0.2), 1.0, 0.25)
+	if not gh: return
+	gh.light.light_color = Color(1.0, 0.55, 0.25)
+	var dn := Denner.new()
+	dn.ghost = gh
+	root.add_child(dn)
+
+## the lion: `roar()` (false if it is roaring already), `swipe()`; `rest` 0 awake .. 1 lying down (the card says)
+class Roarer extends Node3D:
+	signal roared
+	signal swiped
+	const T_UP := 0.35         # its head rises, gathers
+	const T_ROAR := 0.6        # the roar itself
+	const T_END := 2.6
+	var ghost: Ghost
+	var at := -1.0
+	var sw := -1.0
+	var rest := 0.0
+	var _t := 0.0
+	func roar() -> bool:
+		if at >= 0.0 and at < T_ROAR + 0.5: return false
+		at = 0.0
+		return true
+	func roaring() -> bool:
+		return at >= T_ROAR and at < T_END - 0.6
+	func swipe() -> void:
+		sw = 0.0
+		swiped.emit()
+	func _process(dt: float) -> void:
+		_t += dt
+		# at rest the mane glows on, stirring; lying down it smoulders
+		var lv := lerpf(0.42, 0.12, rest) + 0.06 * sin(_t * 1.3) * (1.0 - rest)
+		var f := 0.0
+		if at >= 0.0:
+			var was := at
+			at += dt
+			lv = maxf(lv, smoothstep(0.0, T_UP, at) * (1.0 - smoothstep(T_END - 0.8, T_END, at)))
+			f = smoothstep(T_UP - 0.15, T_ROAR, at) * (1.0 - smoothstep(T_ROAR + 0.9, T_END, at))
+			if was < T_ROAR and at >= T_ROAR: roared.emit()
+			if at >= T_END: at = -1.0
+		var s := 0.0
+		if sw >= 0.0:
+			sw += dt
+			lv = maxf(lv, 1.0 - smoothstep(0.3, 1.2, sw))
+			s = sin(clampf(sw / 0.45, 0.0, 1.0) * PI)
+			if sw >= 1.2: sw = -1.0
+		ghost.level = lv
+		if ghost.mi:
+			var side := ghost.axis.cross(Vector3.UP).normalized()
+			# thrown forward with the roar, shaking with it; a sweep aside with the paw
+			var shake := f * 0.018 * sin(_t * 55.0)
+			ghost.mi.position = ghost.axis * ghost.length * (0.14 * f) + side * ghost.length * (shake + 0.16 * s) + Vector3.UP * ghost.length * 0.05 * f
+
+## the bear: `come()`; where it is in its coming is `at` (< 0 away)
+class Denner extends Node3D:
+	signal growled
+	signal clawed
+	const T_GROWL := 1.0
+	const T_CLAW := 1.9
+	const T_GO := 3.2
+	const T_END := 4.4
+	var ghost: Ghost
+	var at := -1.0
+	func come() -> bool:
+		if at >= 0.0: return false
+		at = 0.0
+		return true
+	func _process(dt: float) -> void:
+		if at < 0.0:
+			ghost.level = 0.0
+			return
+		var was := at
+		at += dt
+		ghost.level = smoothstep(0.0, 0.9, at) * (1.0 - smoothstep(T_GO, T_END, at))
+		if was < T_GROWL and at >= T_GROWL: growled.emit()
+		if was < T_CLAW and at >= T_CLAW: clawed.emit()
+		if ghost.mi:
+			# it leans out of the dark, and lunges down at the card with its paw
+			var lunge := smoothstep(T_CLAW - 0.35, T_CLAW, at) * (1.0 - smoothstep(T_CLAW + 0.1, T_CLAW + 0.8, at))
+			var out := smoothstep(0.0, 1.2, at) * (1.0 - smoothstep(T_GO, T_END, at))
+			ghost.mi.position = ghost.axis * ghost.length * (0.08 * out + 0.12 * lunge) - Vector3.UP * ghost.length * 0.1 * lunge
+		if at >= T_END: at = -1.0
 
 ## the steed (the horse's breath): it comes when it is called — `come()`; where it is in its coming is `at` (seconds,
 ## < 0 away) and `gallop` (how near its hooves are, 0..1); it says when it neighs and when it blows
@@ -2082,7 +2188,7 @@ class Drifters extends Node3D:
 # ---------------------------------------------------------------- every beast
 
 ## a head that does not sit right fitted nose to nose: its size, and how far back along the skull (in skull lengths)
-const GHOST_FIT := {musk_ox = [1.2, 0.14]}
+const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
 
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
 ## nose — its eyes kindling in the sockets, holds a breath, and dissolves away into sparks (a low-poly head cut by
@@ -2177,6 +2283,17 @@ static func _ghost_fit(sk: Dictionary, bones: Array, big := 1.0) -> Dictionary:
 			print("GHOST turned the right way up: ", sk.beast)
 	for i in g.v.size():
 		g.v[i] = tip + axis * (hi - lo) * (0.04 - float(fit[1])) + R * ((g.v[i] - gt) * k)
+	# (a check: GHOST_DUMP=1 writes the skull's points and the fitted head's to user://ghostfit_<beast>.json)
+	if OS.get_environment("GHOST_DUMP") != "":
+		var sp := []
+		for bn: Geo in bones:
+			for p in bn.v: sp.append([p.x, p.y, p.z])
+		var gp := []
+		for p in g.v: gp.append([p.x, p.y, p.z])
+		var lmd := {}
+		for key: String in lm: lmd[key] = lm[key]
+		var fa := FileAccess.open("user://ghostfit_%s.json" % String(sk.beast), FileAccess.WRITE)
+		fa.store_string(JSON.stringify({skull = sp, ghost = gp, gf = Array(g.idx), lm = lmd, axis = [axis.x, axis.y, axis.z]}))
 	return {g = g, uv = uv, axis = axis, tip = tip, lo = lo, hi = hi, bb = bb}
 
 static func _ghost_rest(root: Node3D, sk: Dictionary, r: Rng32, surf: SpecSurf, led: bool, tint: Color, fill: float, arr: Array, axis: Vector3, tip: Vector3, length: float, bb: AABB) -> Ghost:
