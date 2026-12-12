@@ -10,8 +10,10 @@ shader_type canvas_item;
 uniform sampler2D fur : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec2 size = vec2(340.0, 200.0);
 uniform float scale = 150.0;          // points per tile of the fur
-uniform vec4 strokes[48];             // xy where (points), z the angle it was stroked (radians, y down), w strength 0..1
-uniform int stroke_n = 0;
+// (12.12, the user: «a two-sided sequin») the nap's side, per point of the panel: 0 lying down (sand), 1 brushed up
+// against it (the dark side, the mane's chestnut) — drawn by the finger, kept
+uniform sampler2D nap : filter_linear, repeat_disable;
+uniform vec2 nap_px = vec2(3.0);
 uniform vec2 wave_at = vec2(-999.0);
 uniform float wave_r = -1.0;
 uniform float wave_k = 0.0;
@@ -23,60 +25,69 @@ const float HAIR = 2.3387;            // 134°: how the hairs lie in the picture
 
 vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
 
+// the fur with its hairs lying at `ang` (y down). (12.12, «the stroke a smear»: turning the picture by an angle that
+// changes from point to point twists it into a swirl; sampled at fixed turns, 16 round, the two nearest blended)
+vec3 fur_at(vec2 pp, float ang, float breath) {
+	float k = ang / (6.2831853 / 16.0);
+	float k0 = floor(k);
+	vec3 t0 = texture(fur, rot(pp, HAIR - k0 * 6.2831853 / 16.0) / scale + vec2(breath, 0.0)).rgb;
+	vec3 t1 = texture(fur, rot(pp, HAIR - (k0 + 1.0) * 6.2831853 / 16.0) / scale + vec2(breath, 0.0)).rgb;
+	return mix(t0, t1, smoothstep(0.0, 1.0, k - k0));
+}
+
 void fragment() {
 	vec2 p = UV * size;
 	vec2 c = size * 0.5;
 	float t = TIME;
 	// the lie of the coat: down from the top, fanning out to the sides, with whorls and drifts
 	float base = 1.5708 + (p.x - c.x) / size.x * 0.55 + (fbm(vec3(p * 0.006, seed)) - 0.5) * 0.35;
-	// stroked: each stroke pulls the hairs round to its way, near it
-	float sx = 0.0, sy = 0.0, sw = 0.0, grain = 0.0;
-	// (12.12, «a worm»: a glowing band of one width. A hand's mark on velvet is wide and ragged at its edges, and
-	// it shows only as the nap turned — not as a light of its own)
-	float rr = 30.0 * (0.7 + 0.6 * fbm(vec3(p * 0.045, seed + 7.0)));
-	for (int i = 0; i < 48; i++) {
-		if (i >= stroke_n) break;
-		vec4 s = strokes[i];
-		vec2 dv = p - s.xy;
-		float w = exp(-dot(dv, dv) / (rr * rr)) * s.w;
-		sx += cos(s.z) * w;
-		sy += sin(s.z) * w;
-		sw += w;
-	}
-	float brushed = clamp(sw, 0.0, 1.0);
-	float ang = base;
-	float with_ = 0.0;
-	if (sw > 0.001) {
-		float sa = atan(sy, sx);
-		// with the grain (the way it lies) or against it
-		with_ = cos(sa - base);
-		ang = mix(base, sa, brushed);
-	}
+	// the nap: which side shows here (a soft edge where the finger passed)
+	// (12.12, «a sausage»: read wobbled, so its outline is never a pen's line)
+	vec2 wob = vec2(fbm(vec3(p * 0.07, seed + 11.0)), fbm(vec3(p * 0.07, seed + 13.0))) - 0.5;
+	float side = texture(nap, (p + wob * 14.0) / (vec2(textureSize(nap, 0)) * nap_px)).r;
 	// the roar's wave: the hairs lift and shiver as its front passes
 	float lift = 0.0;
 	vec2 wd = vec2(0.0);
+	float wang = 0.0;
 	if (wave_r >= 0.0) {
 		float dd = distance(p, wave_at);
 		lift = exp(-pow((dd - wave_r) / 26.0, 2.0)) * wave_k;
 		wd = normalize(p - wave_at + vec2(1e-3)) * lift * 3.0;
-		ang = mix(ang, atan(p.y - wave_at.y, p.x - wave_at.x), lift * 0.6);
+		wang = lift * 0.6;
 	}
-	// the fur, turned so its hairs lie at ang. (12.12, «the stroke a smear»: turning the picture by an angle that
-	// changes from point to point twists it — a swirl of smeared hairs. Now the fur is sampled at fixed turns, 16
-	// round, and the two nearest the lie are blended: the hairs straight, only their way changing)
 	float breath = sin(t * 1.57 + p.y * 0.02) * 0.004;
 	vec2 pp = p + wd;
-	float k = ang / (6.2831853 / 16.0);
-	float k0 = floor(k);
-	float fk = k - k0;
-	vec3 t0 = texture(fur, rot(pp, HAIR - k0 * 6.2831853 / 16.0) / scale + vec2(breath, 0.0)).rgb;
-	vec3 t1 = texture(fur, rot(pp, HAIR - (k0 + 1.0) * 6.2831853 / 16.0) / scale + vec2(breath, 0.0)).rgb;
-	vec3 tx = mix(t0, t1, smoothstep(0.0, 1.0, fk));
-	float hair = dot(tx, vec3(0.3, 0.5, 0.2));
+	// both sides of the fur: lying down (sand) and brushed up (the dark side), its hairs the other way round
+	float angA = base + wang * sin(atan(p.y - wave_at.y, p.x - wave_at.x) - base);
+	float angB = angA + 3.14159 + (fbm(vec3(p * 0.03, seed + 2.0)) - 0.5) * 0.6;
+	float hA = dot(fur_at(pp, angA, breath), vec3(0.3, 0.5, 0.2));
+	float hB = dot(fur_at(pp + 37.0, angB, breath), vec3(0.3, 0.5, 0.2));
+	// (12.12, «a sausage»: a hard line round the stroke. At the edge of a patch of turned fur its hairs reach over
+	// the other side: a sand hair rooted just upstream lies over the dark, a dark hair rooted just past it lies back
+	// over the sand — the edge is the hairs' own, combed along the lie)
+	vec2 bd = vec2(cos(base), sin(base));
+	vec2 sz = vec2(textureSize(nap, 0)) * nap_px;
+	vec2 pw = p + wob * 10.0;
+	float rA = 16.0 * smoothstep(0.04, 0.4, hA);
+	float rB = 16.0 * smoothstep(0.04, 0.4, hB);
+	float under = smoothstep(0.4, 0.6, side);
+	float sandOver = 1.0 - smoothstep(0.4, 0.6, texture(nap, (pw - bd * rA) / sz).r);
+	float darkOver = smoothstep(0.4, 0.6, texture(nap, (pw + bd * rB) / sz).r);
+	// which shows: the dark where it is (or reaches) and no sand hair lies over it — or the dark hair is the brighter
+	float sd = max(under, darkOver) * (1.0 - sandOver * step(hB, hA * 1.1));
+	float tuft = fbm(vec3(p * 0.11, seed + 17.0));
+	sd = clamp(sd + (tuft - 0.5) * 0.25 * under * (1.0 - under) * 4.0, 0.0, 1.0);
+	float hair = mix(hA, hB, sd);
 	float h = smoothstep(0.03, 0.42, hair);
+	float ang = mix(angA, angB, step(0.5, sd));
 	// tawny: dark at the roots, sandy, pale gold where hairs catch light
-	vec3 col = mix(vec3(0.16, 0.08, 0.03), vec3(0.66, 0.42, 0.19), h);
-	col = mix(col, vec3(0.98, 0.82, 0.52), smoothstep(0.42, 0.85, hair) * 0.75);
+	float hh = smoothstep(0.03, 0.42, hA);
+	vec3 col = mix(vec3(0.16, 0.08, 0.03), vec3(0.66, 0.42, 0.19), hh);
+	col = mix(col, vec3(0.98, 0.82, 0.52), smoothstep(0.42, 0.85, hA) * 0.75);
+	// the other side: the under-fur — deep chestnut, almost black, the tips a dull bronze
+	vec3 dark = mix(vec3(0.05, 0.02, 0.01), vec3(0.46, 0.21, 0.08), smoothstep(0.02, 0.4, hB));
+	dark = mix(dark, vec3(0.78, 0.5, 0.22), smoothstep(0.38, 0.8, hB) * 0.7);
+	col = mix(col, dark, sd);
 	// the pelt: lighter down its middle, darker toward the edges; patches of tone
 	vec2 r = (p - c) / c;
 	col *= 0.78 + 0.32 * (1.0 - smoothstep(0.2, 1.1, length(r * vec2(0.85, 1.0))));
@@ -85,8 +96,6 @@ void fragment() {
 	vec2 hd = vec2(cos(ang), sin(ang));
 	float sheen = pow(abs(dot(hd, normalize(vec2(-light.y, light.x)))), 6.0);
 	col += vec3(0.5, 0.36, 0.18) * sheen * h * 0.35;
-	// stroked: with the grain flatter and brighter, against it darker, the roots showing
-	col *= 1.0 + brushed * 0.1 * with_ * (0.5 + 0.8 * h);
 	// the wave: bristling — the roots show darker, the tips flash
 	col = mix(col, col * 0.7 + vec3(0.6, 0.42, 0.2) * h * 0.6, lift);
 	col *= 1.0 - 0.3 * settle;

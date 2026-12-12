@@ -21,7 +21,14 @@ var info: Control
 var lion: SpecBeastFx.Roarer
 var _in: Control              # the gashes' dark cuts, in the panel: over its slate, under its words
 var _pelt: ColorRect          # (12.12) the panel's slate is its pelt (card_pelt.gdshader), under the cuts and the words
-var _strokes := []            # a finger over the pelt: [point in the panel, angle, strength 1 → 0]
+const NAP_PX := 3.0           # points of the panel per pixel of the nap
+var _nap_img: Image           # which side of the fur shows (a two-sided sequin): 0 sand .. 1 the dark side
+var _nap_tex: ImageTexture
+var _nap_cur := PackedFloat32Array()
+var _nap_tgt := PackedFloat32Array()
+var _nap_w := 0
+var _nap_h := 0
+var _nap_busy := 0.0          # seconds the nap is still turning
 var _last_at := Vector2.INF
 var _test_stroke := false
 var _bristle := 0.0
@@ -74,6 +81,7 @@ func _ready() -> void:
 	info.add_child(_in)
 	info.move_child(_pelt, mini(1, info.get_child_count() - 1))
 	info.move_child(_in, mini(2, info.get_child_count() - 1))
+	_nap_fit.call_deferred()
 	# (12.12: the panel is a container — when it lays its children out it puts these inside its margins, a strip of
 	# its slate left at each side until the next frame; they go back over the whole panel right after it)
 	if info is Container: (info as Container).sort_children.connect(func() -> void:
@@ -114,7 +122,70 @@ func _tap() -> void:
 		return
 	if lion.roar(): _last_roar = _t + SpecBeastFx.Roarer.T_ROAR
 
-## a finger over the pelt strokes it, as over velvet: the fur lies the way it went (the touch is not taken — but the
+## the nap's picture, its size the panel's (made again if the panel is resized)
+func _nap_fit() -> void:
+	var w := maxi(8, int(ceil(info.size.x / NAP_PX)))
+	var h := maxi(8, int(ceil(info.size.y / NAP_PX)))
+	if w == _nap_w and h == _nap_h: return
+	_nap_w = w
+	_nap_h = h
+	_nap_cur.resize(w * h)
+	_nap_cur.fill(0.0)
+	_nap_tgt.resize(w * h)
+	_nap_tgt.fill(0.0)
+	_nap_img = Image.create(w, h, false, Image.FORMAT_L8)
+	_nap_tex = ImageTexture.create_from_image(_nap_img)
+	var pm := _pelt.material as ShaderMaterial
+	pm.set_shader_parameter("nap", _nap_tex)
+	pm.set_shader_parameter("nap_px", Vector2(NAP_PX, NAP_PX))
+
+## a dab of the finger: the fur under it turned — brushed up (against the grain) it shows its dark side, brushed
+## down or across it lies smooth and sand-coloured again
+func _dab(at: Vector2, dv: Vector2) -> void:
+	_nap_fit()
+	var up := dv.normalized().y < -0.2
+	var to := 1.0 if up else 0.0
+	# (a finger is not a round pen: a few smaller touches scattered round its path, each its own size)
+	for j in 3:
+		var r := rng.randf_range(7.0, 16.0) / NAP_PX
+		var off := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * 9.0
+		var cx := (at.x + off.x) / NAP_PX
+		var cy := (at.y + off.y) / NAP_PX
+		for y in range(maxi(0, int(cy - r - 1)), mini(_nap_h, int(cy + r + 2))):
+			for x in range(maxi(0, int(cx - r - 1)), mini(_nap_w, int(cx + r + 2))):
+				var d := Vector2(x + 0.5 - cx, y + 0.5 - cy).length()
+				if d > r: continue
+				var i := y * _nap_w + x
+				_nap_tgt[i] = lerpf(_nap_tgt[i], to, smoothstep(r, r * 0.4, d) * rng.randf_range(0.6, 1.0))
+	_nap_busy = 0.6
+
+## the nap turning toward what the finger left (quick, a flip), and the picture sent on
+func _nap_turn(dt: float) -> void:
+	if _nap_busy <= 0.0: return
+	_nap_busy -= dt
+	var k := minf(1.0, dt * 14.0)
+	for i in _nap_cur.size():
+		var c := _nap_cur[i]
+		var g := _nap_tgt[i]
+		if c == g: continue
+		c = move_toward(c, g, k) if absf(g - c) < 0.02 else lerpf(c, g, k)
+		_nap_cur[i] = c
+		_nap_img.set_pixel(i % _nap_w, i / _nap_w, Color(c, c, c))
+	_nap_tex.update(_nap_img)
+
+## the roar shakes the coat: its wave lays the fur smooth again as it passes
+func _nap_shake() -> void:
+	if _nap_w == 0 or _wave < 0.0: return
+	var front := _wave * WAVE
+	var at := (info.get_global_transform().affine_inverse() * get_global_transform()) * _wave_at
+	for y in _nap_h:
+		for x in _nap_w:
+			var i := y * _nap_w + x
+			if _nap_tgt[i] > 0.0 and Vector2((x + 0.5) * NAP_PX, (y + 0.5) * NAP_PX).distance_to(at) < front:
+				_nap_tgt[i] = 0.0
+				_nap_busy = 0.6
+
+## a finger over the pelt turns its nap like a two-sided sequin: up against the grain it shows the dark side (the touch is not taken — but the
 ## stack of cards in the inventory does not flip to the next stone on a stroke)
 func _input(e: InputEvent) -> void:
 	if not is_instance_valid(info) or not info.is_visible_in_tree(): return
@@ -135,11 +206,10 @@ func _input(e: InputEvent) -> void:
 	var dv := lp - _last_at
 	if dv.length() < 6.0: return
 	# (along the way it went, a dab every few points)
-	var n := int(dv.length() / 8.0) + 1
+	var n := int(dv.length() / 6.0) + 1
 	for k in n:
-		_strokes.append([_last_at + dv * (float(k + 1) / n), dv.angle(), 1.0])
+		_dab(_last_at + dv * (float(k + 1) / n), dv)
 	_last_at = lp
-	while _strokes.size() > 48: _strokes.pop_front()
 	_idle = 0.0
 	Engine.set_meta("card_turn_ms", Time.get_ticks_msec())
 
@@ -199,8 +269,7 @@ func _process(dt: float) -> void:
 		var k := (_t - 2.0) / 0.8
 		var p := Vector2(info.size.x * (0.1 + 0.8 * k), info.size.y * (0.55 - 0.25 * sin(k * PI)))
 		var p0 := Vector2(info.size.x * (0.1 + 0.8 * (k - 0.02)), info.size.y * (0.55 - 0.25 * sin((k - 0.02) * PI)))
-		_strokes.append([p, (p - p0).angle(), 1.0])
-		while _strokes.size() > 48: _strokes.pop_front()
+		_dab(p, p - p0)
 	position = Vector2.ZERO
 	size = card.size
 	_glow.size = size
@@ -252,15 +321,11 @@ func _process(dt: float) -> void:
 	_gashes = _gashes.filter(func(g: Dictionary) -> bool: return float(g.age) < GASH_LIFE)
 	_bristle = maxf(0.0, _bristle - dt * 0.55)
 	# the pelt: its strokes slowly standing up again (a stroke lasts ~6 s), the roar's wave through it
-	for st: Array in _strokes: st[2] = float(st[2]) - dt / 6.0
-	_strokes = _strokes.filter(func(st: Array) -> bool: return float(st[2]) > 0.0)
-	var sp := PackedVector4Array()
-	for st: Array in _strokes: sp.append(Vector4((st[0] as Vector2).x, (st[0] as Vector2).y, float(st[1]), smoothstep(0.0, 0.6, float(st[2]))))
-	while sp.size() < 48: sp.append(Vector4.ZERO)
 	var pm := _pelt.material as ShaderMaterial
 	pm.set_shader_parameter("size", info.size)
-	pm.set_shader_parameter("strokes", sp)
-	pm.set_shader_parameter("stroke_n", _strokes.size())
+	_nap_shake()
+	_nap_turn(dt)
+
 	pm.set_shader_parameter("wave_at", (info.get_global_transform().affine_inverse() * get_global_transform()) * _wave_at)
 	pm.set_shader_parameter("wave_r", _wave * WAVE if _wave >= 0.0 else -1.0)
 	pm.set_shader_parameter("wave_k", 1.0 - smoothstep(1.0, 2.2, _wave) if _wave >= 0.0 else 0.0)
