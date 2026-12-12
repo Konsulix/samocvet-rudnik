@@ -47,6 +47,7 @@ var _pump := false           # (11.12) the heart of the volcano: a beat pumps th
 var _was_t := 9.0
 var _since := 0.0
 var _hot := 0.0              # the beat's heat on the brass
+var _settled := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -126,17 +127,21 @@ func _process(dt: float) -> void:
 	# (11.12) the heart of the volcano: the drops come on the heart's beat — one in two or three, never two too close;
 	# the brass's heat throbs with each beat (its veins, the ribbon round the drops)
 	_since += dt
+	# opened and settled once (it opens with a scale tween); after that the heart's own beat swells the card a hair,
+	# and that must not hold the drops back (12.12, the user: the heart of the volcano dropped no lava at all)
+	if not _settled and view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE): _settled = true
+	var open_ := _settled and view.is_visible_in_tree()
 	if _pump:
 		_hot = Spec.beat
 		var lub := _was_t < 0.07 and Spec.heart_t >= 0.07
 		_was_t = Spec.heart_t
 		_next = 99.0
 		if lub and _since > (test_every if test_every > 0.0 else 1.9) and rng.randf() < (1.0 if test_every > 0.0 else 0.45) \
-				and view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE) and _now > FIRST:
+				and open_ and _now > FIRST:
 			_since = 0.0
 			_drop(rim)
 	# only while the card is open and settled (it opens with a scale tween)
-	if view.is_visible_in_tree() and card.scale.is_equal_approx(Vector2.ONE):
+	if open_:
 		_next -= dt
 		if _next <= 0.0:
 			_drop(rim)
