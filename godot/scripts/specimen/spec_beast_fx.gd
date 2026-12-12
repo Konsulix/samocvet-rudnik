@@ -31,7 +31,7 @@ const POOL := {
 	# fills its horns with stars too (_starhorn) — alone they were poor, and the starry sky over again
 	deer = ["blossom"], mouflon = ["starry", "thunder", "thunder"],
 	ram = ["thunder", "thunder", "starry"], longhorn = ["thunder", "starry"],
-	musk_ox = ["thunder", "starry", "breath"],
+	musk_ox = ["thunder", "starry"],
 	# (2.12) a legend named for a beast is that beast's alone: the wolf's moon the wolf's, the kitsune fire the fox's
 	# (they rolled on the lion, the bear and the horse too, and on each other). The lion and the bear: their own, later
 	wolf = ["wolfmoon"], fox = ["foxfire"],
