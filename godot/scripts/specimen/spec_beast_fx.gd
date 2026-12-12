@@ -2366,11 +2366,11 @@ class Drifters extends Node3D:
 
 ## a head that does not sit right fitted nose to nose: its size, and how far back along the skull (in skull lengths)
 const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
-# (12.12) the lion's head (Google Poly) faces the other way to Quaternius': turned round at load
-const GHOST_TURN := ["lion"]
-# the bear's skull: its nose at -Z (checked by its breath out of its nostrils); the ghost fitted along that, nose to
-# nose. (The lion's was put here too, by mistake — the user: its head looked away from its mouth on two finds)
-const GHOST_BACK := ["bear"]
+# (12.12) the lion's and the bear's heads (Google Poly) face the other way to Quaternius': turned round at load. Both
+# skulls' noses are at +Z, like the rest (the fangs there, the crown and flowers on the back — the user, by their
+# fangs; an earlier «fix» fitting them along -Z was wrong, for each in turn)
+const GHOST_TURN := ["lion", "bear"]
+const GHOST_BACK := []
 
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
 ## nose — its eyes kindling in the sockets, holds a breath, and dissolves away into sparks (a low-poly head cut by
