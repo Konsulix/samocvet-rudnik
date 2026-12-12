@@ -705,19 +705,22 @@ static func thin_close() -> Button:
 	b.custom_minimum_size = Vector2(34, 34)
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	b.draw.connect(func():
-		var c := b.size / 2
-		var r := 16.0
-		var k := 0.75 if b.button_pressed else 1.0
-		b.draw_circle(c, r, Color(0, 0, 0, 0.35), true, -1.0, true)
-		b.draw_arc(c, r, 0, TAU, 40, Color(Kit.CREAM, 0.45 * k), 1.0, true)
-		var d := 5.5
-		for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
-			b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true))
+	b.draw.connect(func(): draw_thin_close(b))
+	b.set_meta("thin_close", true)   # (CardDeathless: it falls with the rest, a copy drawn the same way)
 	b.pressed.connect(func():
 		Sfx.buzz(8)
 		Sfx.play("click"))
 	return b
+
+static func draw_thin_close(b: Button) -> void:
+	var c := b.size / 2
+	var r := 16.0
+	var k := 0.75 if b.button_pressed else 1.0
+	b.draw_circle(c, r, Color(0, 0, 0, 0.35), true, -1.0, true)
+	b.draw_arc(c, r, 0, TAU, 40, Color(Kit.CREAM, 0.45 * k), 1.0, true)
+	var d := 5.5
+	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
+		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
 
 ## two quiet buttons side by side: [left] [right]
 static func action_row(left: Button, on_left: Callable, right: Button, on_right: Callable) -> HBoxContainer:

@@ -17,6 +17,7 @@ extends Control
 const FIRST := 20.0           # the first fall, after the card opens (s)
 const EVERY := 28.0           # and then
 const G := 2600.0             # gravity, pt/s²
+const LIE := 6.5              # from the fall to the rise (the skull waits in shards with it)
 const RISE := 0.7             # one piece's flight home
 const RISE_ALL := 1.25        # the whole heap's rising, from the first piece's start to the last's
 const GLITCH_P := 0.5         # how often it gathers itself wrong
@@ -30,6 +31,7 @@ var card: Control
 var view: SpecView
 var info: Control
 var shatter: Node
+var _fall_t := 0.0             # since the card began to fall
 var _grp := 0                  # which word a letter was of (the wrong assembly changes over two of one word)
 var _box: Control              # the falling copies
 var _ground: StaticBody2D      # the panel's floor and sides, while it lies in a heap
@@ -118,7 +120,60 @@ func _fall() -> void:
 	_next = _every()
 	_pieces.clear()
 	_grp = 0
+	_fall_t = 0.0
+	_st = -10.0   # (held while the ribbons are taken off the screen)
 	var to_me := get_global_transform().affine_inverse()
+	# the silk ribbons in the panel's corners (the record's red, the last example's green): they are drawn against the
+	# panel and cut by its shape, so they are taken off the screen — once with them, once without; what differs is
+	# the ribbon, and how much it differs is how solid it is
+	var ribbons: Array = info.find_children("*", "RecordRibbon", true, false).filter(func(n: Node) -> bool: return (n as Control).is_visible_in_tree())
+	if not ribbons.is_empty():
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(info): return
+		var vp := get_viewport()
+		var with_img := vp.get_texture().get_image()
+		for rb: RecordRibbon in ribbons: rb.visible = false
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(info): return
+		var without := vp.get_texture().get_image()
+		var bounds := Rect2i(Vector2i.ZERO, with_img.get_size())
+		for rb: RecordRibbon in ribbons:
+			var hang := rb._hang()
+			var top := (rb.get_global_transform().affine_inverse() * info.global_position).y
+			hang = hang.intersection(Rect2(hang.position.x, top, hang.size.x, hang.end.y - top))   # (its top is under the rim)
+			var g := Rect2(rb.get_global_transform() * hang.position, hang.size)
+			var xf := vp.get_final_transform() * rb.get_global_transform_with_canvas()
+			var pr := Rect2i(xf * hang).intersection(bounds)
+			if pr.size.x < 2 or pr.size.y < 2: continue
+			var a_img := with_img.get_region(pr)
+			var b_img := without.get_region(pr)
+			a_img.convert(Image.FORMAT_RGBA8)
+			b_img.convert(Image.FORMAT_RGBA8)
+			for y in a_img.get_height():
+				for x in a_img.get_width():
+					var ca := a_img.get_pixel(x, y)
+					var cb := b_img.get_pixel(x, y)
+					var d := maxf(absf(ca.r - cb.r), maxf(absf(ca.g - cb.g), absf(ca.b - cb.b)))
+					ca.a = clampf(d * 9.0, 0.0, 1.0)
+					a_img.set_pixel(x, y, ca)
+			var tr := TextureRect.new()
+			tr.texture = ImageTexture.create_from_image(a_img)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.size = g.size
+			_add(tr, to_me * g.get_center(), g.size, "bit", null)
+			_hidden.append([rb, 1.0, rb.mouse_filter, true])
+			rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# the ✕ falls too (a copy drawn the same way); the real one stays where it was, unseen, and still closes the card
+	for x: Node in card.find_children("*", "Button", true, false):
+		if x.has_meta("thin_close") and (x as Control).is_visible_in_tree():
+			var xb := x as Button
+			var xc := Button.new()
+			xc.size = xb.size
+			for st in ["normal", "hover", "pressed", "focus"]: xc.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+			xc.draw.connect(func() -> void: Reveal.draw_thin_close(xc))
+			_add(xc, to_me * xb.get_global_rect().get_center(), xb.size, "bit", null)
+			_hidden.append([xb, xb.modulate.a, xb.mouse_filter])
+			xb.modulate.a = 0.0
 	# the name, letter by letter (the user: every word falls apart into letters, not the title only)
 	var nl := Reveal._name_l
 	if is_instance_valid(nl) and card.is_ancestor_of(nl) and nl.is_visible_in_tree() and nl.text.strip_edges() != "":
@@ -328,7 +383,8 @@ func _restore() -> void:
 	for h: Array in _hidden:
 		var n: Control = h[0]
 		if not is_instance_valid(n): continue
-		n.modulate.a = float(h[1])
+		if h.size() > 3: n.visible = true
+		else: n.modulate.a = float(h[1])
 		n.mouse_filter = h[2]
 	_hidden.clear()
 	for p: Dictionary in _pieces:
@@ -495,6 +551,12 @@ func _process(dt: float) -> void:
 	if _since >= _next and _state == "whole": _armed = true
 	# the skull's own round: it falls at 5.3 s, starts to rise at 1.2 s of the next round
 	var st := float(shatter.get("t"))
+	# (the user: let it all lie a while longer) the skull is kept in shards until the card has lain its time
+	if _state == "falling" or _state == "down":
+		_fall_t += get_process_delta_time()
+		if _fall_t < LIE and st < 1.1 and (_prev_t <= st or _prev_t > 6.0):
+			shatter.set("t", minf(st, 1.0))
+			st = minf(st, 1.0)
 	if _prev_t >= 0.0:
 		var crossed_fall := _prev_t < 5.3 and st >= 5.3
 		var crossed_rise := (_prev_t < 1.2 and st >= 1.2) or (_prev_t > st and st >= 1.2)
@@ -564,8 +626,19 @@ func _drive_fall() -> void:
 		p.pos = b.position
 		p.rot = b.rotation
 		p.shade = clampf(float(p.shade) + get_process_delta_time() * 3.0, 0.0, 1.0)
-		if b.sleeping or (v.length() < 6.0 and absf(b.angular_velocity) < 0.2): resting += 1
-	if _st > 1.0 and (resting == _pieces.size() or _st > 3.0):
+		# (once it has lain still a moment it is set down for good: a heap of light bodies never quite stops
+		# shivering)
+		if b.sleeping or (v.length() < 8.0 and absf(b.angular_velocity) < 0.25):
+			p.still = float(p.get("still", 0.0)) + get_process_delta_time()
+			if float(p.still) > 0.25 and _st > 0.8:
+				b.set_deferred("freeze", true)
+				p.settled = true
+		else:
+			p.still = 0.0
+		if p.get("settled", false): resting += 1
+	if _st > 1.0 and (resting == _pieces.size() or _st > 3.2):
+		for p: Dictionary in _pieces:
+			if p.has("body") and is_instance_valid(p.body): (p.body as RigidBody2D).set_deferred("freeze", true)
 		_state = "down"
 		_st = 0.0
 
