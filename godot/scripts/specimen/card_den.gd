@@ -170,7 +170,9 @@ static func _fig_tex(n: String, frame: int) -> Texture2D:
 ## right, feet on one line — the painting's legs move as it goes along the wall
 const WALK_OF := {bear_walk = "bear", horse = "horse", lions = "lions", reindeer = "reindeer", bison = "bison",
 	mammoth = "mammoth", hunters = "hunters"}
-const WALK_FPS := {horse = 9.0, hunters = 8.0}
+const WALK_FPS := {bear = 2.6, mammoth = 2.4, bison = 2.8, reindeer = 3.2, lions = 3.2, horse = 5.0, hunters = 5.0}
+## how far a cycle of its walk carries it, by its length: a walk a little over half, a gallop and a run more
+const STRIDE := {bear = 0.5, mammoth = 0.45, bison = 0.5, reindeer = 0.6, lions = 0.6, horse = 1.1, hunters = 0.75}
 const WALKERS := ["bear_walk", "horse", "lions", "reindeer", "bison", "mammoth", "hunters"]
 const FACES_RIGHT := ["bear_stand", "lion_head", "horse", "lions", "reindeer", "hunters", "mammoth", "bear_walk", "bison"]
 const WALK_DIR := "res://assets/specimen/den/walk/%s_%d.png"
@@ -183,37 +185,46 @@ func _put_fig(n: String, width: float, at: Vector2, age := 0.0) -> bool:
 	if t == null: return false
 	var sz := Vector2(width, width * t.get_height() / t.get_width())
 	var r := Rect2(at - sz * 0.5, sz)
+	var walker := n in WALKERS
 	for f: Dictionary in _figs:
 		var o: Rect2 = (f.r as Rect2)
-		o.position += f.off as Vector2
+		o.position += f.get("pos", Vector2.ZERO) as Vector2
 		var c := o.intersection(r)
 		if c.get_area() > 0.3 * minf(o.get_area(), r.get_area()): return false
-	var flip := rng.randf() < 0.5
-	var stays := n == "bear_walk"
-	_figs.append({kind = n, r = r, flip = flip, rot = rng.randf_range(-0.1, 0.1), sx = -1.0 if flip else 1.0,
-		off = Vector2.ZERO, seed = rng.randf() * 10.0, age = age, dur = INF if stays else rng.randf_range(22.0, 40.0),
-		walk = (rng.randf_range(5.0, 8.0) if n == "horse" else rng.randf_range(2.0, 4.5)) if n in WALKERS else 0.0,
-		drift = 0.0, gone = false, step = rng.randf() * 8.0})
+	# (12.12, the user: «turning round by a mirror looks awful» — none is mirrored: they all face right, as drawn, and
+	# the walkers go right: in from behind the wall's left edge, out past its right)
+	_figs.append({kind = n, r = r, flip = false, rot = rng.randf_range(-0.04, 0.04) if walker else rng.randf_range(-0.1, 0.1),
+		sx = 1.0, off = Vector2.ZERO, seed = rng.randf() * 10.0, age = age,
+		dur = INF if walker else rng.randf_range(22.0, 40.0), walk = 1.0 if walker else 0.0, drift = 0.0, gone = false,
+		step = rng.randf() * 8.0})
 	return true
 
-func _spawn_fig(age := 0.0) -> void:
+func _width_of(n: String) -> float:
+	var w := info.size.x
+	if n == "bear_walk": return w * rng.randf_range(0.38, 0.44)
+	return w * (rng.randf_range(0.13, 0.18) if n in ["dots", "claws"] else rng.randf_range(0.2, 0.28))
+
+## another painting: a walker comes in from behind the wall's left edge; the rest soak up somewhere on it
+func _spawn_fig(age := 0.0, kind := "") -> void:
 	var w := info.size.x
 	var h := info.size.y
-	var have := _figs.map(func(f: Dictionary) -> String: return String(f.kind))
-	var pool := OTHERS.filter(func(n: String) -> bool: return not n in have)
-	pool.shuffle()
+	var pool: Array = [kind]
+	if kind == "":
+		var have := _figs.map(func(f: Dictionary) -> String: return String(f.kind))
+		pool = OTHERS.filter(func(n: String) -> bool: return not n in have)
+		pool.shuffle()
 	for n: String in pool:
-		var wd := w * (rng.randf_range(0.13, 0.18) if n in ["dots", "claws"] else rng.randf_range(0.2, 0.28))
+		var wd := _width_of(n)
 		for k in 12:
 			# (above the buttons: what is under them is never seen)
-			if _put_fig(n, wd, Vector2(rng.randf_range(wd * 0.5 + 8.0, w - wd * 0.5 - 8.0), rng.randf_range(h * 0.16, h * 0.6)), age):
+			var y := rng.randf_range(h * 0.34, h * 0.46) if n == "bear_walk" else rng.randf_range(h * 0.16, h * 0.6)
+			var x := -wd * 0.5 + 2.0 if n in WALKERS and age <= 0.0 else rng.randf_range(wd * 0.5 + 8.0, w - wd * 0.5 - 8.0)
+			if _put_fig(n, wd, Vector2(x, y), age):
 				return
 
 func _lay_paintings() -> void:
-	var w := info.size.x
-	var h := info.size.y
 	_figs.clear()
-	_put_fig("bear_walk", w * rng.randf_range(0.38, 0.44), Vector2(w * rng.randf_range(0.3, 0.7), h * rng.randf_range(0.34, 0.46)), 9.0)
+	_spawn_fig(9.0, "bear_walk")
 	for i in rng.randi_range(3, 4): _spawn_fig(rng.randf_range(2.0, 18.0))
 
 ## a tap on the stone: it comes; a third tap in a row and it strikes at once
@@ -407,38 +418,24 @@ func _drive_shadow(dt: float) -> void:
 ## gone, they all drift back. And they live: come, walk their way, go
 func _drive_fig(f: Dictionary, dt: float) -> void:
 	var n := String(f.kind)
-	var faces_right := n in FACES_RIGHT
 	var r: Rect2 = f.r
 	f.age = float(f.age) + dt
-	var base_sx := -1.0 if bool(f.flip) else 1.0
-	var to_sx := base_sx
-	var to_off := Vector2.ZERO
+	# (when its shadow is on the wall, the beasts it hunts break into a run; the hunters run to it — the same way)
 	var scared := _sil_k > 0.3 and n in ["horse", "lions", "reindeer", "bison", "mammoth", "hunters"]
-	if scared:
-		var side := signf(r.get_center().x + float(f.drift) - _sil_x)
-		if side == 0.0: side = 1.0
-		var want_dir := side if n != "hunters" else -side   # (away from it — the hunters toward it)
-		to_sx = want_dir * (1.0 if faces_right else -1.0)
-		to_off = Vector2(side * 7.0, 0.0) if n != "hunters" else Vector2(-side * 3.0, 0.0)
-	# (turning: squashed through nothing to its other side)
-	f.sx = move_toward(float(f.sx), to_sx, dt * 5.0)
-	if absf(float(f.sx)) < 0.08 and signf(to_sx) != 0.0: f.sx = signf(to_sx) * 0.08
-	# walking the way it faces, slowly; at the wall's end it turns about
-	var facing := signf(float(f.sx)) * (1.0 if faces_right else -1.0)
-	if float(f.walk) > 0.0 and not scared:
-		f.drift = float(f.drift) + facing * float(f.walk) * dt
-		var cx := r.get_center().x + float(f.drift)
-		var half := r.size.x * 0.5
-		if (cx - half < 4.0 and facing < 0.0) or (cx + half > info.size.x - 4.0 and facing > 0.0):
-			f.flip = not bool(f.flip)
-	# (its legs: the walk's frames, in step with how fast it goes — faster when it shies)
 	if WALK_OF.has(n):
-		var fps := float(WALK_FPS.get(WALK_OF[n], 5.5)) * (1.8 if scared else 1.0)
-		if n == "bear_walk": fps *= 1.0 + 1.5 * (smoothstep(0.6, 1.4, _hold) if _hold >= 0.0 else 0.0)
+		var fps := float(WALK_FPS.get(WALK_OF[n], 3.2)) * (1.8 if scared else 1.0)
+		if n == "bear_walk": fps *= 1.0 + 1.2 * (smoothstep(0.6, 1.4, _hold) if _hold >= 0.0 else 0.0)
 		f.step = fmod(float(f.step) + dt * fps, 8.0)
-	var bob := absf(sin(_t * 3.2 + float(f.seed))) * 0.5 if float(f.walk) > 0.0 and not scared and not WALK_OF.has(n) else 0.0
-	f.off = (f.off as Vector2).lerp(to_off, minf(1.0, dt * 2.2))
-	f.pos = Vector2(float(f.drift), -bob) + (f.off as Vector2)
+		# (12.12, «why do they tread on the spot»: it goes a stride a cycle — as far as its legs carry it, not a few
+		# points a second while they stride along)
+		var stride := float(STRIDE.get(WALK_OF[n], 0.5)) * r.size.x
+		f.drift = float(f.drift) + stride * fps / 8.0 * dt
+		# out past the wall's right edge: gone; another comes (the bear itself, round again after a while)
+		if r.position.x + float(f.drift) > info.size.x + 4.0 and not bool(f.gone):
+			f.gone = true
+			if n == "bear_walk": _spawn_fig(0.0, "bear_walk")
+			else: _spawn_fig()
+	f.pos = Vector2(float(f.drift), 0.0)
 	# its time on the wall up: it fades back into the stone, and another soaks up somewhere
 	if float(f.age) > float(f.dur) + 2.5 and not bool(f.gone):
 		f.gone = true
