@@ -20,11 +20,15 @@ float yz_m(vec3 c) {
 }
 
 // what of the panel stands between p and a light at `lp` (in the card's points): soft, a step of its own per pixel
-float yz_shade(vec2 p, vec2 pc, vec2 lp, float ln, float jit, vec2 j, vec2 suv) {
+float yz_shade(vec2 p, vec2 pc, vec2 lp, float ln, float jit, vec2 j, vec2 suv, float near) {
 	vec2 to = lp - pc;
 	float dl = length(to);
 	vec2 d = to / max(dl, 0.001);
-	float L = min(ln, dl);
+	// (12.12, «a black rectangle of shadows»: the fire's light stands on the word that burns — bright, so every ray to it
+	// ended inside a caster and the whole panel was in its shadow, up to the panel's square edge; the light's own
+	// surroundings, `near` of it, cast nothing)
+	float L = min(ln, dl - near);
+	if (L <= 0.0) return 0.0;
 	float occ = 0.0;
 	float acc = 0.0;
 	const int N = 40;
@@ -68,12 +72,12 @@ void fragment() {
 	// not reach, where the fire's light is too faint to matter: below a step of the screen's 256)
 	float shade = 0.0;
 	float eye_k = clamp(yg_eyes(pc) * 1.6, 0.0, 1.0);
-	if (self_m < 0.996 && eye_k > 0.002) shade = yz_shade(p, pc, e, len, jit, j, SCREEN_UV) * eye_k;
+	if (self_m < 0.996 && eye_k > 0.002) shade = yz_shade(p, pc, e, len, jit, j, SCREEN_UV, 0.0) * eye_k;
 	if (fire_k > 0.01 && self_m < 0.996) {
 		float df = length(fire_at - pc);
 		float fl = fire_k * exp(-df * df / (150.0 * 150.0));
 		float fk = clamp(fl * 1.5, 0.0, 1.0);
-		if (fk > 0.002 && fk > shade) shade = max(shade, yz_shade(p, pc, fire_at, 90.0, jit, j, SCREEN_UV) * fk);
+		if (fk > 0.002 && fk > shade) shade = max(shade, yz_shade(p, pc, fire_at, 90.0, jit, j, SCREEN_UV, 28.0) * fk);
 	}
 	// (12.12, «a black rectangle made of shadows»: the words' shadows cover the panel below them, and stopped dead at the
 	// rim — a crisp dark rectangle inside it; now they thin out over the last points to the panel's edge)
