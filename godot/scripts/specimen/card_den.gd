@@ -152,7 +152,7 @@ func _rest() -> void:
 ## three or four others about it — beasts of the ice age, hunters, rows of dots — each its own size, turned this way or
 ## that, a little askew; they may overlap a little, as on a real wall
 const PAINT_DIR := "res://assets/specimen/den/paint_%s.png"
-const OTHERS := ["bear_stand", "lion_head", "bison", "horse", "lions", "reindeer", "hunters", "dots", "mammoth", "claws"]
+const OTHERS := ["bear_walk", "bear_stand", "lion_head", "bison", "horse", "lions", "reindeer", "hunters", "dots", "mammoth", "claws"]
 static var _ptex := {}
 
 static func _paint_tex(n: String) -> Texture2D:
@@ -203,7 +203,7 @@ func _put_fig(n: String, width: float, at: Vector2, age := 0.0, dir := 1.0) -> b
 
 func _width_of(n: String) -> float:
 	var w := info.size.x
-	if n == "bear_walk": return w * rng.randf_range(0.38, 0.44)
+	if n == "bear_walk": return w * rng.randf_range(0.26, 0.32)
 	return w * (rng.randf_range(0.13, 0.18) if n in ["dots", "claws"] else rng.randf_range(0.2, 0.28))
 
 ## another painting: a walker comes in from behind the wall's left edge; the rest soak up somewhere on it
@@ -219,7 +219,7 @@ func _spawn_fig(age := 0.0, kind := "") -> void:
 		var wd := _width_of(n)
 		for k in 12:
 			# (above the buttons: what is under them is never seen)
-			var y := rng.randf_range(h * 0.34, h * 0.46) if n == "bear_walk" else rng.randf_range(h * 0.16, h * 0.6)
+			var y := rng.randf_range(h * 0.16, h * 0.6)
 			var dir := 1.0 if rng.randf() < 0.5 else -1.0
 			var x := rng.randf_range(wd * 0.5 + 8.0, w - wd * 0.5 - 8.0)
 			# (12.12, the user: the paintings that stand still come up only by the wall's left or right edge)
@@ -231,8 +231,8 @@ func _spawn_fig(age := 0.0, kind := "") -> void:
 
 func _lay_paintings() -> void:
 	_figs.clear()
-	_spawn_fig(9.0, "bear_walk")
-	for i in rng.randi_range(1, 2): _spawn_fig(rng.randf_range(2.0, 6.0))
+	# (12.12, the user: no place of its own for the bear — one of them all, coming and going as they do)
+	for i in rng.randi_range(2, 3): _spawn_fig(rng.randf_range(2.0, 6.0))
 
 ## a tap on the stone: it comes; a third tap in a row and it strikes at once
 func _call() -> void:
@@ -447,8 +447,7 @@ func _drive_fig(f: Dictionary, dt: float) -> void:
 		var x0 := r.position.x + float(f.drift)
 		if (x0 > info.size.x + 4.0 or x0 + r.size.x < -4.0) and not bool(f.gone):
 			f.gone = true
-			if n == "bear_walk": _spawn_fig(0.0, "bear_walk")
-			else: _spawn_fig()
+			_spawn_fig()
 	f.pos = Vector2(float(f.drift), 0.0)
 	# its time on the wall up: it fades back into the stone, and another soaks up somewhere
 	if float(f.age) > float(f.dur) + 4.0 and not bool(f.gone):
