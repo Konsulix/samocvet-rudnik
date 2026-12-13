@@ -248,6 +248,10 @@ func _warm_cards(done_mats: Array[Material]) -> void:
 			if _queue.size(): _pump()
 		cards_warmed += 1
 	layer.queue_free()
+	# and the scans some cards load as they open (13.12: the chameleon's — its first opening ~70 ms more)
+	while not _warm_ok():
+		await get_tree().create_timer(0.25).timeout
+	CardChameleon.prewarm()
 	cards_warm_done = true
 	Diag.note("cards' effect shaders warmed: %d in %.1f s" % [cards_warmed, (Time.get_ticks_msec() - t0) / 1000.0])
 

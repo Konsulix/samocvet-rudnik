@@ -113,11 +113,33 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	cc.skel = skull
 	view_.add_child(cc)
 
+## (13.12) what the card loads and reads of its scans, kept for the whole run: loaded again from disk at each opening
+## (freed with the card), and get_faces() read the meshes back from the GPU, waiting on it — ~60 ms an opening
+static var _res := {}
+static func _ld(path: String) -> Resource:
+	if not _res.has(path): _res[path] = load(path)
+	return _res[path]
+static var _faces := {}
+static func _faces_of(m: Mesh) -> PackedVector3Array:
+	var k := m.resource_path
+	if k == "" or not _faces.has(k):
+		var f := m.get_faces()
+		if k == "": return f
+		_faces[k] = f
+	return _faces[k]
+
+## loaded and read ahead, behind the home screen when nothing goes on (Spec._warm_cards): the first opening light too
+static func prewarm() -> void:
+	for f in ["cham_body.obj", "cham_branch.obj", "cham_skel.obj", "cham_skel_branch.obj", "cham_d.png", "cham_n.png", "bone_d.png"]:
+		var r := _ld(DIR + f)
+		if r is Mesh: _faces_of(r as Mesh)
+	for f in [PREY + ".obj", PREY + "_d.png", PREY + "_n.png", "res://assets/audio/sfx/cham_wings.ogg"]: _ld(f)
+
 static func _mat(tex: String, tint := Color.WHITE) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SpecFungi.SHADER
-	m.set_shader_parameter("tex_d", load(DIR + tex))
-	m.set_shader_parameter("tex_n", load(DIR + "cham_n.png"))
+	m.set_shader_parameter("tex_d", _ld(DIR + tex))
+	m.set_shader_parameter("tex_n", _ld(DIR + "cham_n.png"))
 	m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	m.set_shader_parameter("gain", 1.0)
 	m.set_shader_parameter("sat", 1.0)
@@ -133,29 +155,29 @@ func _ready() -> void:
 	var body := MeshInstance3D.new()
 	var twig := MeshInstance3D.new()
 	if skel:
-		body.mesh = load(DIR + "cham_skel.obj")
+		body.mesh = _ld(DIR + "cham_skel.obj")
 		_skin = ShaderMaterial.new()
 		_skin.shader = preload("res://shaders/chameleon.gdshader")
-		_skin.set_shader_parameter("tex_d", load(DIR + "bone_d.png"))
+		_skin.set_shader_parameter("tex_d", _ld(DIR + "bone_d.png"))
 		_skin.set_shader_parameter("bone", 1.0)
 		_skin.set_shader_parameter("seed", randf() * 10.0)
 		body.material_override = _skin
-		twig.mesh = load(DIR + "cham_skel_branch.obj")
+		twig.mesh = _ld(DIR + "cham_skel_branch.obj")
 		twig.material_override = _mat("bone_d.png", Color(0.45, 0.3, 0.2))
 	else:
-		body.mesh = load(DIR + "cham_body.obj")
-		twig.mesh = load(DIR + "cham_branch.obj")
+		body.mesh = _ld(DIR + "cham_body.obj")
+		twig.mesh = _ld(DIR + "cham_branch.obj")
 		twig.material_override = _mat("cham_d.png")
 		_skin = ShaderMaterial.new()
 		_skin.shader = preload("res://shaders/chameleon.gdshader")
-		_skin.set_shader_parameter("tex_d", load(DIR + "cham_d.png"))
+		_skin.set_shader_parameter("tex_d", _ld(DIR + "cham_d.png"))
 		_skin.set_shader_parameter("seed", randf() * 10.0)
 		body.material_override = _skin
 	_hold.add_child(twig)
 	_hold.add_child(body)
 	_body = body
 	# the twig's run: its two ends farthest apart; the lower one (the scan's own up is +y) goes into the corner
-	var pts := (twig.mesh as Mesh).get_faces()
+	var pts := _faces_of(twig.mesh as Mesh)
 	var c := Vector3.ZERO
 	for p in pts: c += p
 	c /= maxf(1.0, pts.size())
@@ -165,7 +187,7 @@ func _ready() -> void:
 	for p in pts: if p.distance_squared_to(a) > b.distance_squared_to(a): b = p
 	# (the end farther from the animal goes into the corner: it climbs up the twig, away from the frame)
 	var bc0 := Vector3.ZERO
-	var bp0 := (body.mesh as Mesh).get_faces()
+	var bp0 := _faces_of(body.mesh as Mesh)
 	for p in bp0: bc0 += p
 	bc0 /= maxf(1.0, bp0.size())
 	if (a.distance_squared_to(bc0) > b.distance_squared_to(bc0)) != OS.get_cmdline_user_args().has("cham_flip"):
@@ -180,7 +202,7 @@ func _ready() -> void:
 	# (the skeleton as it was first, 25.11 by request: its twig out of the corner up and in, its middle a little up it)
 	if skel: _base = a + ax0 * (bc0 - a).dot(ax0)
 	var bc := Vector3.ZERO
-	var bp := (body.mesh as Mesh).get_faces()
+	var bp := _faces_of(body.mesh as Mesh)
 	for p in bp: bc += p
 	bc /= maxf(1.0, bp.size())
 	# turned: the twig up and in from the corner (up-left on the screen, a little toward the camera), then about it, so
@@ -600,7 +622,7 @@ func _build_hunt() -> void:
 	# the whirr of its wings: a loop, loud as it flies, quiet as it hangs (27.11: a big fly's flight, BigSoundBank CC0,
 	# lowered — a dragonfly's wings beat slower and deeper)
 	_wing_snd = AudioStreamPlayer.new()
-	var ws := load("res://assets/audio/sfx/cham_wings.ogg") as AudioStreamOggVorbis
+	var ws := _ld("res://assets/audio/sfx/cham_wings.ogg") as AudioStreamOggVorbis
 	if ws:
 		ws = ws.duplicate() as AudioStreamOggVorbis
 		ws.loop = true
@@ -647,11 +669,11 @@ var _tmesh: ImmediateMesh
 func _build_fly() -> Node3D:
 	var f := Node3D.new()
 	var mi := MeshInstance3D.new()
-	mi.mesh = load(PREY + ".obj")
+	mi.mesh = _ld(PREY + ".obj")
 	_prey_mat = ShaderMaterial.new()
 	_prey_mat.shader = SpecFungi.SHADER
-	_prey_mat.set_shader_parameter("tex_d", load(PREY + "_d.png"))
-	_prey_mat.set_shader_parameter("tex_n", load(PREY + "_n.png"))
+	_prey_mat.set_shader_parameter("tex_d", _ld(PREY + "_d.png"))
+	_prey_mat.set_shader_parameter("tex_n", _ld(PREY + "_n.png"))
 	_prey_mat.set_shader_parameter("gain", 1.25)
 	_prey_mat.set_shader_parameter("back_k", 0.8)
 	# its hinges: along its length, at the thorax's top, the wings out beyond its sides; fore and hind split there
@@ -1004,7 +1026,7 @@ const FIREFLY := "res://assets/specimen/firefly/firefly.glb"
 ## its own axes as the demoiselle's: +x its nose, +y its back
 func _build_firefly() -> Node3D:
 	var f := Node3D.new()
-	var model := (load(FIREFLY) as PackedScene).instantiate() as Node3D
+	var model := (_ld(FIREFLY) as PackedScene).instantiate() as Node3D
 	# (11.12: the tongue went past it — the model stands far above its own origin, where the tongue was aimed:
 	# brought to it, as the butterflies' Fly does, SpecButterfly.MODELS.firefly.centre)
 	var md: Dictionary = SpecButterfly.MODELS.firefly
