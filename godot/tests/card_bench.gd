@@ -91,6 +91,7 @@ func _run() -> void:
 					(sv as Node).disconnect("built", cn.callable)
 		await get_tree().create_timer(hold).timeout
 		_rec = false
+		if "cb_layers" in OS.get_cmdline_user_args(): await _layers(String(Admin.fx_of(s)))
 		var r := _sum(s, hold)
 		rows.append(r)
 		print("CARDBENCH ", r)
@@ -98,6 +99,55 @@ func _run() -> void:
 		await get_tree().create_timer(1.5).timeout
 	print("CARDBENCH done")
 	get_tree().quit()
+
+## (`cb_layers`) what each layer of the open card costs the GPU: every visible CanvasItem with a shader of its own,
+## hidden for a moment, and the frame's GPU time with and without it; a SubViewport — its updates stopped
+func _gpu_avg(n: int) -> float:
+	for k in 4: await RenderingServer.frame_post_draw
+	var sum := 0.0
+	for k in n:
+		await RenderingServer.frame_post_draw
+		var vps: Array = [get_tree().root] + get_tree().root.find_children("*", "SubViewport", true, false)
+		for v: Viewport in vps:
+			var rid := v.get_viewport_rid()
+			if not _measured.has(rid):
+				_measured[rid] = true
+				RenderingServer.viewport_set_measure_render_time(rid, true)
+			sum += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	return sum / n
+
+func _layers(fx: String) -> void:
+	var root: Node = get_tree().root.get_node_or_null("Ov")
+	if root == null: return
+	var items: Array = []
+	for n in root.find_children("*", "", true, false):
+		if n is CanvasItem and (n as CanvasItem).is_visible_in_tree() and (n as CanvasItem).material is ShaderMaterial:
+			var sh := ((n as CanvasItem).material as ShaderMaterial).shader
+			if sh and not sh.resource_path.ends_with("plain.gdshader"): items.append(n)
+		elif n is SubViewport and (n as SubViewport).render_target_update_mode != SubViewport.UPDATE_DISABLED:
+			items.append(n)
+	var rows: Array = []
+	for n: Node in items:
+		if not is_instance_valid(n): continue
+		var base := await _gpu_avg(30)
+		var what := ""
+		if n is SubViewport:
+			var was := (n as SubViewport).render_target_update_mode
+			(n as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
+			var off := await _gpu_avg(30)
+			if is_instance_valid(n): (n as SubViewport).render_target_update_mode = was
+			what = "viewport %s %s" % [n.name, str((n as SubViewport).size)]
+			rows.append([base - off, what])
+		else:
+			var ci := n as CanvasItem
+			ci.visible = false
+			var off := await _gpu_avg(30)
+			if is_instance_valid(ci): ci.visible = true
+			what = "%s %s" % [(ci.material as ShaderMaterial).shader.resource_path.get_file(), str(ci.get("size")) if "size" in ci else ""]
+			rows.append([base - off, what])
+	rows.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+	for r: Array in rows.slice(0, 8):
+		print("CARDBENCH   layer %-10s %+.2f ms  %s" % [fx, float(r[0]), r[1]])
 
 ## frame ms = logic + draw (the gap between frames on a desktop is vsync — left out)
 func _sum(s: Dictionary, hold: float) -> String:

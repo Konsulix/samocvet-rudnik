@@ -17,6 +17,10 @@ uniform float rime = 0.0;        // the rime on the brass, 0..1 (the frost's gro
 // (s after the freeze began), 1 for a drop (a patch of rime blooms round it and stays a while)
 uniform vec4 src[17];
 uniform int n_src = 0;
+// (13.12) the freeze long over (every front past the whole card, the blooms gone, the window cleared, the light out):
+// only the rime on the brass is left, and only it is drawn — the fronts' 17 sources, 3 noises each, cost the GPU
+// ~2.4 ms a frame over the whole card for nothing (CardFrost sets it; the picture is the same)
+uniform bool settled = false;
 const float SPEED = 290.0;       // the front, points a second (11.12: at 760 it was gone before it was seen)
 
 float hash(vec2 p) {
@@ -59,6 +63,17 @@ void fragment() {
 	if (inside <= 0.0) discard;
 	float sw = sd_win(p, card, frame_in, win_r);
 	float brass = smoothstep(-0.9, 0.3, sw) * smoothstep(1.0, 2.0, e);
+	if (settled) {
+		if (brass <= 0.0 || rime <= 0.0) discard;
+		float rg0 = fbm(p / 6.0);
+		float grain0 = step(0.55, hash(floor(p / 1.6))) * 0.5;
+		float edge0 = 1.0 - smoothstep(0.0, frame_in * 1.6, e);
+		float ra = brass * rime * clamp(0.2 + 0.55 * smoothstep(0.35, 0.75, rg0) + grain0 * rg0 + edge0 * 0.3, 0.0, 0.9);
+		float tw0 = step(0.93, hash(floor(p / 3.0) + 9.0)) * pow(max(sin(TIME * 2.0 + hash(floor(p / 3.0)) * 50.0), 0.0), 20.0);
+		vec4 o0 = over(vec4(0.0), vec3(0.86, 0.94, 1.0), ra);
+		o0 = over(o0, vec3(1.0), tw0 * ra * 1.2);
+		COLOR = vec4(o0.rgb, o0.a * inside);
+	} else {
 	float glass = (1.0 - smoothstep(-0.9, 0.3, sw)) * (1.0 - smoothstep(info_y - 8.0, info_y, p.y));
 	// the front: jagged rings out from every source, merging (the nearest ahead wins)
 	float front = 1e5;
@@ -117,4 +132,5 @@ void fragment() {
 	float line = exp(-abs(front) / 2.5) * live * (0.6 + 0.4 * noise(dir * 60.0 + snap_t * 9.0));
 	o = over(o, vec3(0.95, 0.99, 1.0), clamp(line, 0.0, 1.0));
 	COLOR = vec4(o.rgb, o.a * inside);
+	}
 }

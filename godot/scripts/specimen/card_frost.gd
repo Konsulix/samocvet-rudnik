@@ -329,7 +329,15 @@ func _process(dt: float) -> void:
 			_snapped = true
 			Sfx.play("frost_snap")
 			Sfx.buzz(18)
-		sm.set_shader_parameter("rime", minf(1.0, grow / CAP) * (1.0 - thaw))
+		var rime := minf(1.0, grow / CAP) * (1.0 - thaw)
+		sm.set_shader_parameter("rime", rime)
+		# (13.12) the freeze long over: 12 s past its last source the fronts have crossed the card, the blooms, the
+		# window's frost and the light are gone (snap: settled) — and with no rime nothing of it shows at all
+		var last := -1e9
+		for v: Vector4 in _src: last = maxf(last, v.z)
+		var settled := _src.is_empty() or _snap_t - last > 12.0
+		sm.set_shader_parameter("settled", settled)
+		_snap.visible = not (settled and rime <= 0.0)
 		_drops_run(dt, t > 0.74 and t < 0.995)
 	var inv := card.get_global_transform().affine_inverse()
 	for f in _fronds:
