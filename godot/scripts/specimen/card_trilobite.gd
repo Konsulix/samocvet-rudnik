@@ -79,8 +79,8 @@ func _ready() -> void:
 	_floor_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sm = ShaderMaterial.new()
 	_sm.shader = preload("res://shaders/card_tri_silt.gdshader")
-	_sm.set_shader_parameter("sand_h", load("res://assets/textures/dense_sand/dense_sand_disp_1k.jpg"))
-	_sm.set_shader_parameter("sand_c", load("res://assets/textures/dense_sand/dense_sand_diff_1k.jpg"))
+	_sm.set_shader_parameter("sand_h", Keep.res("res://assets/textures/dense_sand/dense_sand_disp_1k.jpg"))
+	_sm.set_shader_parameter("sand_c", Keep.res("res://assets/textures/dense_sand/dense_sand_diff_1k.jpg"))
 	_sm.set_shader_parameter("silt", 1.0)
 	_floor_r.material = _sm
 	_hold.add_child(_floor_r)

@@ -122,9 +122,9 @@ static func attach(card_: Control, view_: SpecView, info_: Control, v_: VBoxCont
 
 ## the stone's own gold (its worked-gold textures, spec_mat) for the seams' shader
 static func _gold_maps(m: ShaderMaterial) -> void:
-	m.set_shader_parameter("gold_tex", load("res://assets/textures/gold/gold_diff.png"))
-	m.set_shader_parameter("gold_nrm", load("res://assets/textures/gold/gold_nrm.png"))
-	m.set_shader_parameter("gold_rough", load("res://assets/textures/gold/gold_rough.png"))
+	m.set_shader_parameter("gold_tex", Keep.res("res://assets/textures/gold/gold_diff.png"))
+	m.set_shader_parameter("gold_nrm", Keep.res("res://assets/textures/gold/gold_nrm.png"))
+	m.set_shader_parameter("gold_rough", Keep.res("res://assets/textures/gold/gold_rough.png"))
 
 func _layer(parent: Node, shader: Shader, draw: Callable) -> Control:
 	var n := Control.new()
@@ -145,10 +145,10 @@ func _ready() -> void:
 	# the back: a polished stone, edge to edge - malachite, lapis or agate, the stone's own (24.11: the user's pictures)
 	var which: String = ["malachite", "lapis", "agate"][absi(int(s.get("seed", hash(str(s.get("id", "")))))) % 3]
 	if test_back != "": which = test_back
-	_back = load("res://assets/ui/card_back/back_%s.png" % which) as Texture2D
+	_back = Keep.res("res://assets/ui/card_back/back_%s.png" % which) as Texture2D
 	var shard := preload("res://shaders/card_kin_shard.gdshader")
 	var gold := preload("res://shaders/card_kin_gold.gdshader")
-	var gtex := load("res://assets/textures/gold/gold_diff.png")
+	var gtex := Keep.res("res://assets/textures/gold/gold_diff.png")
 	_hole = _layer(self, null, _draw_hole)
 	_pieces = _layer(self, shard, _draw_pieces)
 	_cracks = _layer(self, null, _draw_cracks)
@@ -726,7 +726,7 @@ func _build_back() -> void:
 	_logo_sh = TextureRect.new()
 	_logo = TextureRect.new()
 	for t: TextureRect in [_logo_sh, _logo]:
-		t.texture = load("res://assets/ui/card_back/logo.png")
+		t.texture = Keep.res("res://assets/ui/card_back/logo.png")
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_SCALE
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -767,7 +767,7 @@ func _build_back() -> void:
 
 func _sprite(n: String) -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = load("res://assets/ui/card_back/%s.png" % n)
+	t.texture = Keep.res("res://assets/ui/card_back/%s.png" % n)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE

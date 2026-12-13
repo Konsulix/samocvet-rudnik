@@ -790,7 +790,7 @@ func _night_layers() -> void:
 	view.tapped.connect(_startle)
 	# crickets under it, soft, while the card is up
 	_crickets = AudioStreamPlayer.new()
-	var cs := load("res://assets/audio/amb/crickets.ogg") as AudioStreamOggVorbis
+	var cs := Keep.res("res://assets/audio/amb/crickets.ogg") as AudioStreamOggVorbis
 	if cs:
 		cs = cs.duplicate() as AudioStreamOggVorbis
 		cs.loop = true

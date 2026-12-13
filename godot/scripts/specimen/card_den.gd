@@ -96,8 +96,8 @@ func _ready() -> void:
 	_wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var wm := ShaderMaterial.new()
 	wm.shader = preload("res://shaders/card_den_wall.gdshader")
-	wm.set_shader_parameter("rock_d", load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
-	wm.set_shader_parameter("rock_n", load("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
+	wm.set_shader_parameter("rock_d", Keep.res("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
+	wm.set_shader_parameter("rock_n", Keep.res("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
 	wm.set_shader_parameter("paint", _paint_vp.get_texture())
 	var st := _paint_tex("bear_stand")
 	wm.set_shader_parameter("sil", st)

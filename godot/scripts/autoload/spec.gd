@@ -252,6 +252,11 @@ func _warm_cards(done_mats: Array[Material]) -> void:
 	while not _warm_ok():
 		await get_tree().create_timer(0.25).timeout
 	CardChameleon.prewarm()
+	for path: String in Keep.PATHS:
+		while not _warm_ok():
+			await get_tree().create_timer(0.25).timeout
+		Keep.res(path)
+		await get_tree().process_frame
 	cards_warm_done = true
 	Diag.note("cards' effect shaders warmed: %d in %.1f s" % [cards_warmed, (Time.get_ticks_msec() - t0) / 1000.0])
 

@@ -164,7 +164,7 @@ func _ready() -> void:
 	_smoke.draw.connect(_draw_smoke)
 	add_child(_smoke)
 	_crackle = AudioStreamPlayer.new()
-	var cs := load("res://assets/audio/amb/fire/burn.ogg") as AudioStreamOggVorbis
+	var cs := Keep.res("res://assets/audio/amb/fire/burn.ogg") as AudioStreamOggVorbis
 	if cs:
 		cs = cs.duplicate() as AudioStreamOggVorbis
 		cs.loop = true
@@ -172,7 +172,7 @@ func _ready() -> void:
 	_crackle.volume_db = -80.0
 	add_child(_crackle)
 	if not Save.d.get("mute", false): _crackle.play()
-	var bell := load("res://assets/audio/sfx/bowl_ping.ogg") as AudioStream
+	var bell := Keep.res("res://assets/audio/sfx/bowl_ping.ogg") as AudioStream
 	for k in 5:
 		var np := AudioStreamPlayer.new()
 		np.stream = bell

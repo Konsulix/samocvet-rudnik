@@ -1,0 +1,19 @@
+## (13.12) Pictures and sounds a card loads as it opens, kept for the whole run (`Keep.res(path)` for `load(path)`):
+## loaded from disk at each opening, freed with the card, they held it up to ~50 ms (the trilobite's two sand scans).
+## `Spec._warm_cards` loads them ahead, behind the home screen, one at a time (PATHS).
+class_name Keep
+
+static var _r := {}
+
+static func res(path: String) -> Resource:
+	if not _r.has(path): _r[path] = load(path)
+	return _r[path]
+
+const PATHS := [
+	"res://assets/textures/dense_sand/dense_sand_disp_1k.jpg", "res://assets/textures/dense_sand/dense_sand_diff_1k.jpg",
+	"res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg", "res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg",
+	"res://assets/textures/gold/gold_diff.png", "res://assets/textures/gold/gold_nrm.png", "res://assets/textures/gold/gold_rough.png",
+	"res://assets/ui/card_back.png", "res://assets/ui/card_back/logo.png", "res://assets/ui/card_back/plate.png",
+	"res://assets/ui/card_back/vial.png", "res://assets/ui/card_back/back_agate.png", "res://assets/ui/card_back/back_lapis.png",
+	"res://assets/ui/card_back/back_malachite.png", "res://assets/audio/amb/fire/burn.ogg", "res://assets/audio/sfx/bowl_ping.ogg",
+	"res://assets/audio/amb/crickets.ogg"]

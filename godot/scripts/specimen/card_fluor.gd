@@ -187,7 +187,7 @@ func _build_back() -> void:
 	_aclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bvp.add_child(_aclip)
 	_art = TextureRect.new()
-	_art.texture = load("res://assets/ui/card_back.png")
+	_art.texture = Keep.res("res://assets/ui/card_back.png")
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_art.stretch_mode = TextureRect.STRETCH_SCALE
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -196,7 +196,7 @@ func _build_back() -> void:
 	_logo_sh = TextureRect.new()
 	_logo = TextureRect.new()
 	for t: TextureRect in [_logo_sh, _logo]:
-		t.texture = load("res://assets/ui/card_back/logo.png")
+		t.texture = Keep.res("res://assets/ui/card_back/logo.png")
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_SCALE
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
