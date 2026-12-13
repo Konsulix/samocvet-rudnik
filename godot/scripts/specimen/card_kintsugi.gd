@@ -171,6 +171,9 @@ func _ready() -> void:
 		if c and (c is Button or not c.find_children("*", "Button", true, false).is_empty()):
 			row = c
 			break
+	# (13.12) the buttons may be on the back (a SubViewport outside the card): whoever changes their words on the card
+	# (the lightning's new price — Reveal.sell_text) finds them through this
+	if row: card.set_meta("back_row", row)
 	_build_back()
 	_still = TextureRect.new()
 	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE

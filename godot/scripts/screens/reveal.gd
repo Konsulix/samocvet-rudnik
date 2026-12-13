@@ -91,7 +91,13 @@ func show_stone(s: Dictionary, others := []) -> void:
 
 ## a card's Sell button told its new price (once the stone was weighed by its model)
 static func sell_text(row: Node, price: int) -> void:
-	for b in row.find_children("*", "Button", true, false):
+	var bs := row.find_children("*", "Button", true, false)
+	# (13.12) a kintsugi card keeps its buttons on its back while the face is broken: they are not under the card then
+	var back: Node = row.get_meta("back_row") as Node if row.has_meta("back_row") else null
+	if is_instance_valid(back) and not row.is_ancestor_of(back):
+		bs.append_array(back.find_children("*", "Button", true, false))
+		if back is Button: bs.append(back)
+	for b in bs:
 		if (b as Button).text.begins_with("Sell" + UI.COIN): (b as Button).text = "Sell" + UI.price(price)
 
 ## what goes into the inventory for a kept find: `entry` (what Keep sets: where it was found, the traits and tier as the
