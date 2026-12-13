@@ -18,16 +18,9 @@ signal warmed
 var warm_done := false
 var warm_progress := 0.0
 var warm_secs := 0.0     # how long the shader warm-up took this launch (Boot writes it to the journal)
-## (15.11) the loading screen waits only for the common stone shaders (the mine's niches, a find's usual glass and
-## rock); the rest — mushrooms, legends, fossils, the sea, the showy minerals — warm up behind the home screen, one
-## at a time, and not while a level is being played (warm_pause: Level sets it). After iOS cleared its shader cache
-## the whole warm-up took ~30 s on the loading screen
+## (13.12) every shader is warmed on the loading screen (see the end of _warm): nothing compiles behind the home
+## screen any more. warm_pause / warm_rest / _warm_ok are kept for whatever else should wait for a quiet moment
 var warm_pause := false
-const COLD_N := 3
-const COLD_MS := 300
-## ...and only while nothing is going on (26.11): no touch for IDLE_S, no window open, the rest asked for
-## (warm_rest) over. A compile stalls the frame (up to ~0.7 s each on a phone whose shader cache iOS cleared), so
-## it must not land on a scroll, a window opening or the mine screen's own scenes
 const IDLE_S := 2.5
 var _touch_ms := 0
 var _rest_ms := 0
@@ -139,38 +132,15 @@ func _warm() -> void:
 		var xm := ShaderMaterial.new()
 		xm.shader = sh
 		mats.append(xm)
-	# how many the loading screen waits for: the common ones - or all of them when the phone has none of them ready
-	# (26.11): the first launch of a build, or iOS has cleared its shader cache (the first few took long, COLD_MS
-	# each). Left for later, some 20 s of compiles came as stalls on the mine screen and under the first level's
-	# finale; on the loading screen they are a longer bar, once
-	var first := SpecMat.COMMON.size()
-	var whole := Boot._first_of_build() or OS.get_cmdline_user_args().has("warm_all")
-	if whole: first = mats.size()
-	var done := 0
-	var cold_t0 := 0
+	# (13.12) everything warms on the loading screen, every launch: the materials above and every other shader of
+	# res://shaders (the cards' effects). A compile stalls the frame — behind the home screen those stalls jerked the
+	# birds and the scenes at moments nobody expected; on the loading screen they are only a longer bar. With the
+	# phone's shader cache full each one is short; after a new build or iOS clearing the cache the bar is long, once
+	var cards := _card_shaders(mats)
+	var total := float(mats.size() + cards.size() + 1)
+	_wdone = 0
+	_wtotal = total
 	for m in mats:
-		# (timed from the second one: the first carries the studio's own start)
-		if done == 1: cold_t0 = Time.get_ticks_msec()
-		if done == COLD_N + 1 and not whole and (Time.get_ticks_msec() - cold_t0) > COLD_MS * COLD_N:
-			whole = true
-			first = mats.size()
-			Diag.note("shader cache is cold (%d ms for %d shaders): warming everything on the loading screen" % [Time.get_ticks_msec() - cold_t0, COLD_N])
-		if done == first:
-			# the loading screen may go: the rest warms behind the home screen
-			BoardSprites.preload_all()
-			warm_secs = (Time.get_ticks_msec() - warm_t0) / 1000.0
-			warm_done = true
-			warmed.emit()
-			_busy = false
-			# (a picture asked for meanwhile waited in the queue: _pump starts only when the studio is free)
-			if _queue.size(): _pump()
-		if done >= first:
-			# (one every few frames, never while a level is played or a stone is being built)
-			for k in 6:
-				await get_tree().process_frame
-			while not _warm_ok():
-				await get_tree().create_timer(0.25).timeout
-			_busy = true
 		# (a picture built between two of these clears the studio, and the balls' node with it: made again then)
 		if not is_instance_valid(balls) or not balls.is_inside_tree():
 			balls = Node3D.new()
@@ -182,40 +152,36 @@ func _warm() -> void:
 		studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		mi.visible = false
-		if done >= first:
-			_busy = false
-			if _queue.size(): _pump()
-		else:
-			# breathe between compiles, so the loading screen keeps moving and its bar keeps filling
-			for k in 3:
-				await get_tree().process_frame
-		done += 1
-		if done <= first: warm_progress = done / float(first)
+		# breathe between compiles, so the loading screen keeps moving and its bar keeps filling
+		await get_tree().process_frame
+		_warm_step()
 	if is_instance_valid(balls): balls.queue_free()
-	if not warm_done:
-		# (all of them were warmed on the loading screen: it may go now)
-		BoardSprites.preload_all()
-		warm_secs = (Time.get_ticks_msec() - warm_t0) / 1000.0
-		warm_progress = 1.0
-		warm_done = true
-		warmed.emit()
-		_busy = false
+	var t1 := Time.get_ticks_msec()
+	await _warm_cards(cards, mesh)
+	# and the scans some cards load as they open (the chameleon's: its first opening ~70 ms more)
+	CardChameleon.prewarm()
+	for path: String in Keep.PATHS:
+		Keep.res(path)
+	BoardSprites.preload_all()
+	warm_secs = (Time.get_ticks_msec() - warm_t0) / 1000.0
+	Diag.note("shaders warmed on the loading screen: %d stone ones, %d cards' in %.1f s; %.1f s in all" % [mats.size(), cards.size(), (Time.get_ticks_msec() - t1) / 1000.0, warm_secs])
+	warm_progress = 1.0
+	warm_done = true
 	warm_all_done = true
-	if first < mats.size(): Diag.note("background shader warm-up done: %d more in %.1f s from the start" % [mats.size() - first, (Time.get_ticks_msec() - warm_t0) / 1000.0])
-	else: Diag.note("all %d shaders warmed on the loading screen" % mats.size())
+	cards_warm_done = true
+	warmed.emit()
+	_busy = false
 	if _queue.size():
 		_pump()
-	_warm_cards(mats)
 
 ## (13.12) the cards' effects: their own shaders — 2D layers (shadows, fire, flesh, ink, lava, frost…) and the 3D ones
 ## of their layers (heads of light, steam, the steed's fire, candles' wax, swimmers…) — compiled the first time a card
-## showed them: a stall of 80–280 ms as the card opened (tests/card_bench.gd, a cleared cache). Warmed here, one every
-## few frames, only behind the home screen when nothing is going on (as the rest above) — never on the loading screen:
-## every shader in res://shaders not warmed already. A 2D one drawn as a 2-pt rect in the screen's corner, all but
-## transparent; a 3D one as a ball in the studio
+## showed them: a stall of 80–280 ms as the card opened (tests/card_bench.gd, a cleared cache). Every shader in
+## res://shaders not warmed already: a 2D one drawn as a 2-pt rect in the screen's corner, all but transparent; a 3D
+## one as a ball in the studio
 var cards_warmed := 0
 var cards_warm_done := false
-func _warm_cards(done_mats: Array[Material]) -> void:
+func _card_shaders(done_mats: Array[Material]) -> Array[String]:
 	var have := {}
 	for m in done_mats:
 		if m is ShaderMaterial and (m as ShaderMaterial).shader: have[(m as ShaderMaterial).shader.resource_path] = true
@@ -223,57 +189,43 @@ func _warm_cards(done_mats: Array[Material]) -> void:
 	for f in DirAccess.get_files_at("res://shaders"):
 		var nm := f.trim_suffix(".remap")
 		if nm.ends_with(".gdshader") and not have.has("res://shaders/" + nm): paths.append("res://shaders/" + nm)
-	var t0 := Time.get_ticks_msec()
+	return paths
+
+var _wdone := 0
+var _wtotal := 1.0
+func _warm_step() -> void:
+	_wdone += 1
+	warm_progress = _wdone / _wtotal
+
+func _warm_cards(paths: Array[String], mesh: Mesh) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 127
 	add_child(layer)
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.2
-	mesh.height = 0.4
-	mesh.radial_segments = 8
-	mesh.rings = 4
 	for path in paths:
-		for k in 6:
-			await get_tree().process_frame
-		while not _warm_ok():
-			await get_tree().create_timer(0.25).timeout
 		var sh := load(path) as Shader
-		if sh == null: continue
-		var m := ShaderMaterial.new()
-		m.shader = sh
-		if sh.get_mode() == Shader.MODE_CANVAS_ITEM:
-			var r := ColorRect.new()
-			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			r.size = Vector2(2, 2)
-			r.color = Color(1, 1, 1, 0.004)
-			r.material = m
-			layer.add_child(r)
-			await RenderingServer.frame_post_draw
-			r.queue_free()
-		elif sh.get_mode() == Shader.MODE_SPATIAL:
-			_busy = true
-			var mi := MeshInstance3D.new()
-			mi.mesh = mesh
-			mi.material_override = m
-			studio.stage.add_child(mi)
-			studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-			await RenderingServer.frame_post_draw
-			mi.queue_free()
-			_busy = false
-			if _queue.size(): _pump()
-		cards_warmed += 1
+		if sh:
+			var m := ShaderMaterial.new()
+			m.shader = sh
+			if sh.get_mode() == Shader.MODE_CANVAS_ITEM:
+				var r := ColorRect.new()
+				r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				r.size = Vector2(2, 2)
+				r.color = Color(1, 1, 1, 0.004)
+				r.material = m
+				layer.add_child(r)
+				await RenderingServer.frame_post_draw
+				r.queue_free()
+			elif sh.get_mode() == Shader.MODE_SPATIAL:
+				var mi := MeshInstance3D.new()
+				mi.mesh = mesh
+				mi.material_override = m
+				studio.stage.add_child(mi)
+				studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+				await RenderingServer.frame_post_draw
+				mi.queue_free()
+			cards_warmed += 1
+		_warm_step()
 	layer.queue_free()
-	# and the scans some cards load as they open (13.12: the chameleon's — its first opening ~70 ms more)
-	while not _warm_ok():
-		await get_tree().create_timer(0.25).timeout
-	CardChameleon.prewarm()
-	for path: String in Keep.PATHS:
-		while not _warm_ok():
-			await get_tree().create_timer(0.25).timeout
-		Keep.res(path)
-		await get_tree().process_frame
-	cards_warm_done = true
-	Diag.note("cards' effect shaders warmed: %d in %.1f s" % [cards_warmed, (Time.get_ticks_msec() - t0) / 1000.0])
 
 static func key_of(o: Dictionary) -> String:
 	var j: Dictionary = o.get("jewel", {})

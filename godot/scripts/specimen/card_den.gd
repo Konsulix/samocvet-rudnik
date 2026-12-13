@@ -168,7 +168,7 @@ func _rest() -> void:
 ## three or four others about it — beasts of the ice age, hunters, rows of dots — each its own size, turned this way or
 ## that, a little askew; they may overlap a little, as on a real wall
 const PAINT_DIR := "res://assets/specimen/den/paint_%s.png"
-const OTHERS := ["bear_walk", "bear_stand", "lion_head", "bison", "horse", "lions", "reindeer", "hunters", "dots", "mammoth", "claws"]
+const OTHERS := ["bear_walk", "bear_stand", "lion_head", "bison", "horse", "lions", "reindeer", "hunters", "mammoth", "claws"]
 static var _ptex := {}
 
 static func _paint_tex(n: String) -> Texture2D:
@@ -220,7 +220,7 @@ func _put_fig(n: String, width: float, at: Vector2, age := 0.0, dir := 1.0) -> b
 func _width_of(n: String) -> float:
 	var w := info.size.x
 	if n == "bear_walk": return w * rng.randf_range(0.26, 0.32)
-	return w * (rng.randf_range(0.13, 0.18) if n in ["dots", "claws"] else rng.randf_range(0.2, 0.28))
+	return w * (rng.randf_range(0.13, 0.18) if n in ["claws"] else rng.randf_range(0.2, 0.28))
 
 ## another painting: a walker comes in from behind the wall's left edge; the rest soak up somewhere on it
 func _spawn_fig(age := 0.0, kind := "") -> void:
