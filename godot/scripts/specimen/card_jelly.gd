@@ -398,10 +398,22 @@ func _set_trip(j: Node3D, at: Vector3, want: Quaternion, rate: float, k: float, 
 ## gaps between it and its moss: jellies changed over and vanished in plain sight)
 var _mask_img: Image
 var _mask_at := -1.0
+var _mask_wait := false
 func _mask_refresh() -> void:
-	if _t - _mask_at > 0.1 or not _mask_img:
+	# (13.12) the first one read at once (till it's there nothing can tell hidden from clear); the rest without
+	# stopping for the GPU — a mask a frame or two old (GpuRead)
+	if not _mask_img:
 		_mask_at = _t
 		_mask_img = _mvp.get_texture().get_image()
+	elif _t - _mask_at > 0.1 and not _mask_wait:
+		_mask_at = _t
+		_mask_wait = true
+		var me: WeakRef = weakref(self)
+		GpuRead.image_async(_mvp.get_texture(), func(img: Image) -> void:
+			var it: Node = me.get_ref() as Node
+			if it == null: return
+			it.set("_mask_wait", false)
+			if img: it.set("_mask_img", img))
 
 ## the mask at a card point: 0 clear .. 1 stone (the layer under the stone is gone from 0.14 up: jelly_behind.gdshader)
 func _mask_a(cp: Vector2) -> float:

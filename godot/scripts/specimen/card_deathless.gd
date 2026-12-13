@@ -20,6 +20,7 @@ extends Control
 ## `dl_poke=S` a finger dragged through the heap S s after it lies down. And `dl_every=S` the card falls every S seconds (the first after S); `dl_tap=S` a tap every S seconds;
 ## `dl_glitch=swap|tilt|flip|shift|none` this wrong assembly every time.
 
+const RIBBON_DIFF := preload("res://shaders/ribbon_diff.gdshader")
 const FIRST := 20.0           # the first fall, after the card opens (s)
 const EVERY := 28.0           # and then
 const G := 2600.0             # gravity, pt/s²
@@ -153,11 +154,14 @@ func _fall() -> void:
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(info): return
 		var vp := get_viewport()
-		var with_img := vp.get_texture().get_image()
+		# (13.12: read back without stopping for the GPU — GpuRead; the copy is what was on screen when asked for)
+		var with_img := await GpuRead.image(vp.get_texture())
+		if not is_instance_valid(info) or with_img == null: return
 		for rb: RecordRibbon in ribbons: rb.visible = false
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(info): return
-		var without := vp.get_texture().get_image()
+		var without := await GpuRead.image(vp.get_texture())
+		if not is_instance_valid(info) or without == null: return
 		var bounds := Rect2i(Vector2i.ZERO, with_img.get_size())
 		for rb: RecordRibbon in ribbons:
 			var hang := rb._hang()
@@ -169,17 +173,13 @@ func _fall() -> void:
 			if pr.size.x < 2 or pr.size.y < 2: continue
 			var a_img := with_img.get_region(pr)
 			var b_img := without.get_region(pr)
-			a_img.convert(Image.FORMAT_RGBA8)
-			b_img.convert(Image.FORMAT_RGBA8)
-			for y in a_img.get_height():
-				for x in a_img.get_width():
-					var ca := a_img.get_pixel(x, y)
-					var cb := b_img.get_pixel(x, y)
-					var d := maxf(absf(ca.r - cb.r), maxf(absf(ca.g - cb.g), absf(ca.b - cb.b)))
-					ca.a = clampf(d * 9.0, 0.0, 1.0)
-					a_img.set_pixel(x, y, ca)
+			# (13.12: the difference is taken by the GPU as it draws — a pixel loop in GDScript held the frame)
 			var tr := TextureRect.new()
 			tr.texture = ImageTexture.create_from_image(a_img)
+			var dm := ShaderMaterial.new()
+			dm.shader = RIBBON_DIFF
+			dm.set_shader_parameter("without", ImageTexture.create_from_image(b_img))
+			tr.material = dm
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.size = g.size
 			_add(tr, to_me * g.get_center(), g.size, "bit", null)

@@ -368,10 +368,22 @@ func _pin(n: Node3D, at: Vector3, go: bool) -> void:
 ## The skull's silhouette (the mask: the find unshaded by the stone's camera), read back from the GPU ten times a second
 ## while a butterfly is changing over — what truly hides one (26.11, as with the jellyfish: «behind the skull» was only
 ## «farther than its middle», and «under it» was «inside the find's box»: butterflies changed over in plain sight)
+var _mask_wait := false
 func _mask_refresh() -> void:
-	if _t - _mask_at > 0.1 or not _mask_img:
+	# (13.12) the first one read at once (till it's there nothing can tell hidden from clear); the rest without
+	# stopping for the GPU — a mask a frame or two old (GpuRead)
+	if not _mask_img:
 		_mask_at = _t
 		_mask_img = _mvp.get_texture().get_image()
+	elif _t - _mask_at > 0.1 and not _mask_wait:
+		_mask_at = _t
+		_mask_wait = true
+		var me: WeakRef = weakref(self)
+		GpuRead.image_async(_mvp.get_texture(), func(img: Image) -> void:
+			var it: Node = me.get_ref() as Node
+			if it == null: return
+			it.set("_mask_wait", false)
+			if img: it.set("_mask_img", img))
 
 ## the mask at a card point: 0 clear .. 1 skull (the layer behind the skull is gone from 0.6 up: fly_behind.gdshader)
 func _mask_a(cp: Vector2) -> float:

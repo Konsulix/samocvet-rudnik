@@ -471,7 +471,8 @@ func _begin() -> void:
 		var vp := get_viewport()
 		var xf := vp.get_final_transform() * card.get_global_transform_with_canvas()
 		var r := Rect2i(xf * Rect2(Vector2.ZERO, card.size))
-		var img := vp.get_texture().get_image()
+		var img := await GpuRead.image(vp.get_texture())
+		if not is_instance_valid(card) or img == null: return
 		r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
 		_snap = ImageTexture.create_from_image(img.get_region(r))
 	_bshow.visible = true
