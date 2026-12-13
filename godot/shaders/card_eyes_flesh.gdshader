@@ -56,6 +56,14 @@ float cell_edge(vec2 p) {
 void fragment() {
 	vec2 p = UV * (card + 2.0 * pad) - pad;
 	vec2 muv = UV;
+	// (13.12) nothing near: the flesh's blurred mask is empty here and no crack can reach (they lie on the panel's
+	// slate) — the card shows through untouched. Most of the card is so; the full work below ran in every pixel of
+	// three card-sized copies (the eyes' card cost the GPU 13–17 ms a frame on a desktop)
+	float far = textureLod(mask, muv, 5.0).r;
+	bool on_panel = nseg > 0 && p.x > panel.x - 16.0 && p.x < panel.z + 16.0 && p.y > panel.y - 16.0 && p.y < panel.w + 16.0;
+	if (far < 0.0005 && !on_panel) {
+		COLOR = vec4(0.0);
+	} else {
 	// the flesh's edge, ragged
 	float m = texture(mask, muv).r;
 	float rag = (fbm(p * 0.09) - 0.5) * 0.5 + (vn(p * 0.35) - 0.5) * 0.18;
@@ -66,7 +74,6 @@ void fragment() {
 	f -= smoothstep(1.0, 6.5 + 3.0 * vn(p * 0.2), out_d);
 	// how near the flesh is (its mask blurred): near and far
 	float near = textureLod(mask, muv, 3.0).r;
-	float far = textureLod(mask, muv, 5.0).r;
 	vec4 outc = vec4(0.0);
 	vec2 tx = 1.0 / vec2(textureSize(mask, 0));
 	float gx = textureLod(mask, muv + vec2(tx.x, 0.0), 1.0).r - textureLod(mask, muv - vec2(tx.x, 0.0), 1.0).r;
@@ -80,7 +87,7 @@ void fragment() {
 	float gap = 0.0;
 	float chip = 0.0;
 	float lift = 0.0;
-	for (int i = 0; i < nseg; i++) {
+	for (int i = 0; i < (on_panel ? nseg : 0); i++) {
 		vec4 sg = seg[i];
 		float k = clamp((t - segt[i].x) / 0.18, 0.0, 1.0);
 		if (k <= 0.0) continue;
@@ -90,6 +97,8 @@ void fragment() {
 		float h = clamp(dot(p - a, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
 		vec2 dv = p - (a + ab * h);
 		float d = length(dv);
+		// (far from it: no noise can bring it near — w ≤ 1.3 its width, the wobble ±0.25 of that)
+		if (d > segt[i].y * 1.3 * 1.25 + 6.5) continue;
 		float w = segt[i].y * (0.7 + 0.6 * vn(p * 0.5));
 		d += (vn(p * 0.8 + float(i)) - 0.5) * w * 0.5;
 		if (d > w + 6.0) continue;
@@ -176,4 +185,5 @@ void fragment() {
 		outc = mix(outc, vec4(c, 1.0), fl);
 	}
 	COLOR = outc;
+	}
 }
