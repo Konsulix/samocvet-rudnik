@@ -161,15 +161,9 @@ func _build_bugs(n: int) -> void:
 	var f0: Dictionary = (data.f as Dictionary).duplicate(true)
 	var rock := String(data.get("rock", "slate"))
 	var out: Array = []
-	var id := WorkerThreadPool.add_task(func() -> void:
-		for k in n: out.append(_bug_parts(f0, rock, k)), true, "trilobites")
-	var tree := get_tree()
-	var me: WeakRef = weakref(self)
-	while not WorkerThreadPool.is_task_completed(id):
-		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
-	var it := me.get_ref() as Node
-	if it == null or not is_instance_valid(_vp):
+	if not await BgTask.run(func() -> void:
+		for k in n: out.append(_bug_parts(f0, rock, k)), self, out): return
+	if not is_instance_valid(_vp):
 		for parts: Dictionary in out: (parts.node as Node).free()
 		return
 	for parts: Dictionary in out:

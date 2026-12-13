@@ -222,7 +222,14 @@ func _fall() -> void:
 			if up is BaseButton: return false
 			up = up.get_parent()
 		return (n as Control).size.x > 2.0 and (n is BaseButton or (n as Label).text.strip_edges() != ""))
+	# (13.12) a hundred copies made in one frame held it ~0.1 s: made a few frames over now (the fall's clock waits —
+	# _st held — as it did for the ribbons; each word is hidden as its own copies are made, so nothing is missing)
+	var slice := Time.get_ticks_usec()
 	for n: Control in items:
+		if Time.get_ticks_usec() - slice > 8000:
+			await get_tree().process_frame
+			if not is_instance_valid(info) or not is_instance_valid(n): return
+			slice = Time.get_ticks_usec()
 		if n is Button:
 			var b := n as Button
 			var cp := b.duplicate(Node.DUPLICATE_SCRIPTS) as Button

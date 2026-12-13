@@ -260,14 +260,10 @@ func _place() -> void:
 	_root = Node3D.new()
 	_cs_b = []
 	_crusts_b = []
-	var id := WorkerThreadPool.add_task(func() -> void: _place_build(ig0, brs), true, "candles")
-	var tree := get_tree()
-	var me: WeakRef = weakref(self)
-	while not WorkerThreadPool.is_task_completed(id):
-		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
-	if me.get_ref() == null or not is_instance_valid(_vp):
-		_root.free()
+	var root := _root
+	if not await BgTask.run(func() -> void: _place_build(ig0, brs), self, [root]): return
+	if not is_instance_valid(_vp):
+		root.free()
 		return
 	_vp.add_child(_root)
 	_cs = _cs_b
