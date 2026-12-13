@@ -93,6 +93,8 @@ func _run() -> void:
 		_rec = false
 		if "cb_layers" in OS.get_cmdline_user_args(): await _layers(String(Admin.fx_of(s)))
 		var r := _sum(s, hold)
+		for sv in get_tree().root.find_children("*", "Control", true, false):
+			if sv is SpecView: r += " | lively %s" % str(sv.get("_lively"))
 		rows.append(r)
 		print("CARDBENCH ", r)
 		Ov.close()
