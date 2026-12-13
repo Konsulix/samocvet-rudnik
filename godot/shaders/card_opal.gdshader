@@ -84,13 +84,23 @@ void fragment() {
 	vec2 p = UV * card;
 	vec2 cq = abs(p - card * 0.5) - card * 0.5 + frame_r;
 	float e = -(length(max(cq, 0.0)) + min(max(cq.x, cq.y), 0.0) - frame_r);
+	// (13.12) where this part shows nothing (the slate's outside the panel, the brass's off the metal) the fire is not
+	// worked out at all; and each part works out only its own mosaic (the brass took the slate's two, unused: both
+	// card-sized, ~2.4 ms of GPU a frame on a desktop). The same picture
+	float inside = 0.0;
+	float metal = 0.0;
+	if (part == 1) {
+		inside = step(rim_bot, p.y) * smoothstep(0.0, 2.5, -sd_win(p, card, frame_in, win_r));
+	} else {
+		float brass = smoothstep(1.0, 2.0, e) * smoothstep(-0.9, 0.3, sd_win(p, card, frame_in, win_r));
+		float ribbon = (1.0 - smoothstep(0.0, (rim_bot - rim_top) * 0.5 + 1.0, abs(p.y - (rim_top + rim_bot) * 0.5)))
+			* step(rim_l - 24.0, p.x) * step(p.x, rim_r + 24.0);
+		metal = max(brass, ribbon);
+	}
+	if ((part == 1 && inside <= 0.0) || (part != 1 && metal <= 0.0)) {
+		COLOR = vec4(0.0);
+	} else {
 	vec3 lean = normalize(vec3(tilt.x, tilt.y, 0.75));
-	// two layers at two depths: the deeper one slides under the upper as the card leans (it reads as depth)
-	// (26.11: finer — at 21 and 34 points a patch they read as stained glass)
-	vec4 f1 = layer(p / 12.5 + seed, lean, 0.0);
-	vec4 f2 = layer((p + tilt * 9.0) / 21.0 + seed + 40.0, lean, 17.0);
-	vec3 fire = f1.rgb + f2.rgb * (1.0 - clamp(f1.a, 0.0, 1.0)) * 0.75;
-	fire *= fire;        // (deep, not pastel)
 	// the band of light that rolls across a turned opal
 	float roll = dot(p - card * 0.5, normalize(vec2(0.8, 0.6))) / 150.0 - tilt.x * 2.4 - tilt.y * 1.6;
 	float band = 0.55 + 0.75 * exp(-((sin(roll * 1.6)) * (sin(roll * 1.6))) * 6.0);
@@ -102,7 +112,12 @@ void fragment() {
 	float dot_ = 1.0 - smoothstep(0.0, 0.22, length(fract(sp) - 0.5 - (vec2(h2(sq + 7.0), h2(sq + 8.0)) - 0.5) * 0.5));
 	float spark = step(0.975, sr) * dot_ * smoothstep(0.75, 1.0, sin(dot(lean.xy, vec2(sr, h2(sq + 5.0)) - 0.5) * 60.0 + sr * 50.0) * 0.5 + 0.5);
 	if (part == 1) {
-		float inside = step(rim_bot, p.y) * smoothstep(0.0, 2.5, -sd_win(p, card, frame_in, win_r));
+		// two layers at two depths: the deeper one slides under the upper as the card leans (it reads as depth)
+		// (26.11: finer — at 21 and 34 points a patch they read as stained glass)
+		vec4 f1 = layer(p / 12.5 + seed, lean, 0.0);
+		vec4 f2 = layer((p + tilt * 9.0) / 21.0 + seed + 40.0, lean, 17.0);
+		vec3 fire = f1.rgb + f2.rgb * (1.0 - clamp(f1.a, 0.0, 1.0)) * 0.75;
+		fire *= fire;        // (deep, not pastel)
 		// the body: dark blue-black, clouded; the fire in it, dimmer toward the panel's foot — the words stay easy
 		vec3 body = mix(vec3(0.012, 0.02, 0.05), vec3(0.03, 0.06, 0.11), vn(p / 60.0 + seed));
 		float down = clamp((p.y - rim_bot) / max(1.0, card.y - rim_bot), 0.0, 1.0);
@@ -112,15 +127,12 @@ void fragment() {
 		COLOR = vec4(col, a);
 	} else {
 		// the brass: only its sheen takes the colour — along the frame and the ribbon, added
-		float brass = smoothstep(1.0, 2.0, e) * smoothstep(-0.9, 0.3, sd_win(p, card, frame_in, win_r));
-		float ribbon = (1.0 - smoothstep(0.0, (rim_bot - rim_top) * 0.5 + 1.0, abs(p.y - (rim_top + rim_bot) * 0.5)))
-			* step(rim_l - 24.0, p.x) * step(p.x, rim_r + 24.0);
-		float metal = max(brass, ribbon);
 		vec4 fb = layer(p / 13.0 + seed + 80.0, lean, 31.0);
 		vec3 fbc = fb.rgb * fb.rgb;
 		// (one shader, the usual blending: the light's strength is its alpha)
 		vec3 L = (fbc * band * 0.6 + vec3(1.0) * spark * 0.3) * metal * k;
 		float la = clamp(max(L.r, max(L.g, L.b)), 0.0, 1.0);
 		COLOR = vec4(L / max(la, 0.0001), la * 0.8);
+	}
 	}
 }
