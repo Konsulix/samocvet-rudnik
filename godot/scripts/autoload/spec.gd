@@ -181,6 +181,66 @@ func _warm() -> void:
 	else: Diag.note("all %d shaders warmed on the loading screen" % mats.size())
 	if _queue.size():
 		_pump()
+	_warm_cards(mats)
+
+## (13.12) the cards' effects: their own shaders — 2D layers (shadows, fire, flesh, ink, lava, frost…) and the 3D ones
+## of their layers (heads of light, steam, the steed's fire, candles' wax, swimmers…) — compiled the first time a card
+## showed them: a stall of 80–280 ms as the card opened (tests/card_bench.gd, a cleared cache). Warmed here, one every
+## few frames, only behind the home screen when nothing is going on (as the rest above) — never on the loading screen:
+## every shader in res://shaders not warmed already. A 2D one drawn as a 2-pt rect in the screen's corner, all but
+## transparent; a 3D one as a ball in the studio
+var cards_warmed := 0
+var cards_warm_done := false
+func _warm_cards(done_mats: Array[Material]) -> void:
+	var have := {}
+	for m in done_mats:
+		if m is ShaderMaterial and (m as ShaderMaterial).shader: have[(m as ShaderMaterial).shader.resource_path] = true
+	var paths: Array[String] = []
+	for f in DirAccess.get_files_at("res://shaders"):
+		var nm := f.trim_suffix(".remap")
+		if nm.ends_with(".gdshader") and not have.has("res://shaders/" + nm): paths.append("res://shaders/" + nm)
+	var t0 := Time.get_ticks_msec()
+	var layer := CanvasLayer.new()
+	layer.layer = 127
+	add_child(layer)
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.2
+	mesh.height = 0.4
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	for path in paths:
+		for k in 6:
+			await get_tree().process_frame
+		while not _warm_ok():
+			await get_tree().create_timer(0.25).timeout
+		var sh := load(path) as Shader
+		if sh == null: continue
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		if sh.get_mode() == Shader.MODE_CANVAS_ITEM:
+			var r := ColorRect.new()
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r.size = Vector2(2, 2)
+			r.color = Color(1, 1, 1, 0.004)
+			r.material = m
+			layer.add_child(r)
+			await RenderingServer.frame_post_draw
+			r.queue_free()
+		elif sh.get_mode() == Shader.MODE_SPATIAL:
+			_busy = true
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.material_override = m
+			studio.stage.add_child(mi)
+			studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			mi.queue_free()
+			_busy = false
+			if _queue.size(): _pump()
+		cards_warmed += 1
+	layer.queue_free()
+	cards_warm_done = true
+	Diag.note("cards' effect shaders warmed: %d in %.1f s" % [cards_warmed, (Time.get_ticks_msec() - t0) / 1000.0])
 
 static func key_of(o: Dictionary) -> String:
 	var j: Dictionary = o.get("jewel", {})

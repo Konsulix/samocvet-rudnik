@@ -49,6 +49,12 @@ func _run() -> void:
 		if a.begins_with("cb_hold="): hold = float(a.get_slice("=", 1))
 		if a.begins_with("cb_only="): only = int(a.get_slice("=", 1))
 	await get_tree().create_timer(2.0).timeout
+	# (`cb_warm`: first wait for the background warm-up of the cards' shaders, as a player idling on a screen would)
+	if "cb_warm" in OS.get_cmdline_user_args():
+		var w0 := Time.get_ticks_msec()
+		while not Spec.cards_warm_done:
+			await get_tree().create_timer(0.5).timeout
+		print("CARDBENCH warm-up waited %.1f s" % ((Time.get_ticks_msec() - w0) / 1000.0))
 	var list: Array = Save.d.coll.filter(func(c: Dictionary) -> bool: return c.get("fx_list", false) or "cb_all" in OS.get_cmdline_user_args())
 	print("CARDBENCH cards ", list.size())
 	var rows: Array = []

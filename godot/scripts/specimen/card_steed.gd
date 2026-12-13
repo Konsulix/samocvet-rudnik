@@ -313,20 +313,70 @@ func _shoe_pt(u: float) -> Vector2:
 ## to the heels; `nails`: its eight nail holes instead, four a side (a first one was an arc of a circle of one width
 ## — «a letter C»)
 func _shoe(ci: Control, at: Vector2, ang: float, col: Color, w: float, nails := false) -> void:
-	ci.draw_set_transform(at, ang, Vector2.ONE)
+	# (13.12) one ready mesh a call: it was 26 lines and 26 dots a shoe, three to five shoes a print, a frame — with
+	# dozens of prints on the panel, thousands of draw calls from GDScript (3–5 ms a frame on a desktop)
+	ci.draw_mesh(_shoe_mesh(w, nails), null, Transform2D(ang, at), col)
+
+## the shoe as a mesh, made once per width: the bar a strip widest at the toe, its edges feathered half a point (the
+## lines were antialiased), round at the heels; or the eight nail holes, dots of radius w
+static var _shoe_meshes := {}
+static func _shoe_mesh(w: float, nails: bool) -> ArrayMesh:
+	var key := "%s%.2f" % ["n" if nails else "b", w]
+	if _shoe_meshes.has(key): return _shoe_meshes[key]
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	const FE := 0.5   # the feather, pt
+	var disc := func(c: Vector2, r: float) -> void:
+		var base := pts.size()
+		pts.append(c)
+		cols.append(Color.WHITE)
+		const S := 14
+		for k in S + 1:
+			var d := Vector2.from_angle(TAU * k / S)
+			pts.append(c + d * maxf(r - FE, 0.0))
+			cols.append(Color.WHITE)
+			pts.append(c + d * (r + FE))
+			cols.append(Color(1, 1, 1, 0))
+		for k in S:
+			var a := base + 1 + k * 2
+			idx.append_array([base, a, a + 2, a, a + 1, a + 3, a, a + 3, a + 2])
 	if nails:
 		for sd: float in [-1.0, 1.0]:
 			for k in 4:
-				ci.draw_circle(_shoe_pt(sd * (0.2 + k * 0.19)), w, col)
+				disc.call(_shoe_pt_s(sd * (0.2 + k * 0.19)), w)
 	else:
-		const N := 26
-		for k in N:
-			var u0 := -1.0 + 2.0 * k / N
-			var u1 := -1.0 + 2.0 * (k + 1) / N
-			var um := (u0 + u1) * 0.5
-			ci.draw_line(_shoe_pt(u0), _shoe_pt(u1), col, w * (1.0 - 0.6 * um * um), true)
-			ci.draw_circle(_shoe_pt(u1), w * (1.0 - 0.6 * u1 * u1) * 0.5, col)
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		const N := 40
+		for k in N + 1:
+			var u := -1.0 + 2.0 * k / N
+			var c := _shoe_pt_s(u)
+			var t := (_shoe_pt_s(minf(u + 0.01, 1.0)) - _shoe_pt_s(maxf(u - 0.01, -1.0))).normalized()
+			var n := t.orthogonal()
+			var h := w * (1.0 - 0.6 * u * u) * 0.5
+			pts.append_array([c - n * (h + FE), c - n * maxf(h - FE, 0.0), c + n * maxf(h - FE, 0.0), c + n * (h + FE)])
+			cols.append_array([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+			if k < N:
+				var a := k * 4
+				var b := a + 4
+				for j in 3:
+					idx.append_array([a + j, a + j + 1, b + j + 1, a + j, b + j + 1, b + j])
+		# round heels
+		disc.call(_shoe_pt_s(-1.0), w * 0.4 * 0.5)
+		disc.call(_shoe_pt_s(1.0), w * 0.4 * 0.5)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pts
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_shoe_meshes[key] = m
+	return m
+
+static func _shoe_pt_s(u: float) -> Vector2:
+	var th := u * PI * 0.8
+	var pinch := 1.0 - 0.2 * pow(absf(u), 3.0)
+	return Vector2(cos(th) * 12.0 + 1.5, sin(th) * 8.6 * pinch)
 
 ## the smoke in the panel, black and thick, and under it the scorches the hooves left
 func _draw_smoke() -> void:
