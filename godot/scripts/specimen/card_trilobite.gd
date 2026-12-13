@@ -153,9 +153,30 @@ func _ready() -> void:
 	_rim.visible = false
 	add_child(_rim)
 	var n := _rng.randi_range(int(COUNT[0]), int(COUNT[1]))
-	for k in n: _bugs.append(_new_bug(k))
-	if test_dig > 0.0:
-		for b: Dictionary in _bugs: b.dig_in = test_dig
+	_build_bugs(n)
+
+## (13.12) the little trilobites built on a worker thread (~80 ms each on the main one: the card stalled a third of
+## a second as it opened); they come out on the silt as soon as they are made
+func _build_bugs(n: int) -> void:
+	var f0: Dictionary = (data.f as Dictionary).duplicate(true)
+	var rock := String(data.get("rock", "slate"))
+	var out: Array = []
+	var id := WorkerThreadPool.add_task(func() -> void:
+		for k in n: out.append(_bug_parts(f0, rock, k)), true, "trilobites")
+	var tree := get_tree()
+	var me: WeakRef = weakref(self)
+	while not WorkerThreadPool.is_task_completed(id):
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(id)
+	var it := me.get_ref() as Node
+	if it == null or not is_instance_valid(_vp):
+		for parts: Dictionary in out: (parts.node as Node).free()
+		return
+	for parts: Dictionary in out:
+		_vp.add_child(parts.node)
+		var b := _new_bug(parts)
+		if test_dig > 0.0: b.dig_in = test_dig
+		_bugs.append(b)
 
 ## the anomalocaris of the stone seen from straight above, white on clear, head up — its shadow's shape
 func _hunter_silhouette() -> Texture2D:
@@ -188,24 +209,30 @@ func _hunter_silhouette() -> Texture2D:
 	return vp.get_texture()
 
 ## one crawler: the fossil's own genus and keeping, legs and antennae, its own wander
-func _new_bug(k: int) -> Dictionary:
-	var f: Dictionary = (data.f as Dictionary).duplicate(true)
+## one little trilobite, off the tree (a worker thread may make it): its node, legs, materials
+static func _bug_parts(f0: Dictionary, rock: String, k: int) -> Dictionary:
+	var f: Dictionary = f0.duplicate(true)
 	f.show = "matrix"
 	f.fx = ""
 	f.seed = int(f.seed) + k * 17
 	f.keep = maxf(float(f.get("keep", 1.0)), 0.9)
 	f.bite = false
-	var rock := String(data.get("rock", "slate"))
 	var sm := SpecTrilobite.mat(f, 0, rock)
 	var em := SpecTrilobite.mat(f, 1, rock)
 	for m: ShaderMaterial in [sm, em]:
 		m.set_shader_parameter("dirt_k", 0.08)
 	var node := Node3D.new()
-	_vp.add_child(node)
 	var body := Node3D.new()
 	node.add_child(body)
 	SpecTrilobite.animal(f, body, sm, em, 0.0)
 	var legs := SpecTrilobite.legs(f, body, sm)
+	return {node = node, legs = legs, sm = sm, em = em}
+
+func _new_bug(parts: Dictionary) -> Dictionary:
+	var node: Node3D = parts.node
+	var legs: Array = parts.legs
+	var sm: ShaderMaterial = parts.sm
+	var em: ShaderMaterial = parts.em
 	return {node = node, legs = legs, mats = [sm, em], k = 0.85 + 0.3 * _rng.randf(),
 		pos = Vector2(-1, -1), hd = Vector2.from_angle(_rng.randf() * TAU), spd = 0.0, gait = _rng.randf() * 10.0,
 		pause = _rng.randf_range(0.0, 1.5), spin = 0.0, nz = 0.0, ph = _rng.randf() * TAU, stop_in = _rng.randf_range(2.0, 6.0),
@@ -248,8 +275,9 @@ func _process(dt: float) -> void:
 	_vp.get_camera_3d().size = ps.y
 	if test_tap > 0.0 and _t >= test_tap:
 		test_tap = -1.0
-		var b0: Dictionary = _bugs[0]
-		_poke(b0.pos as Vector2)
+		if _bugs.size():
+			var b0: Dictionary = _bugs[0]
+			_poke(b0.pos as Vector2)
 	if test_hunt > 0.0 and _t >= test_hunt:
 		test_hunt = -1.0
 		_hunt_next = 0.0
