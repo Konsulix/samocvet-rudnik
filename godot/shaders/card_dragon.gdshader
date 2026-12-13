@@ -116,6 +116,26 @@ void fragment() {
 	vec2 p = UV * card;
 	vec2 dd = p - ctr;
 	float rho = max(length(dd), 1.0);
+	// (13.12) where this part lights nothing — the slate's outside the panel; the brass's off the metal and off the
+	// window's ring round the shell — nothing is worked out (two card-sized copies, ~1.9 ms of GPU on a desktop; the
+	// same picture: there it came out black and clear)
+	float mask1 = 0.0;
+	float m0 = 0.0;
+	if (part == 1) {
+		mask1 = step(rim_bot, p.y) * smoothstep(0.0, 2.5, -sd_win(p, card, frame_in, win_r));
+	} else {
+		vec2 cq0 = abs(p - card * 0.5) - card * 0.5 + frame_r;
+		float e0 = -(length(max(cq0, 0.0)) + min(max(cq0.x, cq0.y), 0.0) - frame_r);
+		float sw0 = sd_win(p, card, frame_in, win_r);
+		float brass0 = smoothstep(1.0, 2.0, e0) * smoothstep(-0.9, 0.3, sw0);
+		float ribbon0 = (1.0 - smoothstep(0.0, (rim_bot - rim_top) * 0.5 + 1.0, abs(p.y - (rim_top + rim_bot) * 0.5)))
+			* step(rim_l - 24.0, p.x) * step(p.x, rim_r + 24.0);
+		float win0 = smoothstep(0.3, -0.9, sw0) * step(p.y, rim_top) * smoothstep(r0 * 1.02, r0 * 1.7, rho);
+		m0 = max(max(brass0, ribbon0), win0 * coil_k);
+	}
+	if ((part == 1 && mask1 <= 0.0) || (part != 1 && m0 <= 0.0)) {
+		COLOR = vec4(0.0);
+	} else {
 	// where on the coil: th along it (a turn is TAU), v across the whorl (0 its inner wall, 1 its outer)
 	float a = (atan(dd.y, dd.x) * hand + rot) / TAU;
 	a -= floor(a + 0.5);
@@ -183,4 +203,5 @@ void fragment() {
 	// (one shader, the usual blending: the light's strength is its alpha)
 	float la = clamp(max(L.r, max(L.g, L.b)), 0.0, 1.0);
 	COLOR = vec4(L / max(la, 0.0001), la);
+	}
 }
