@@ -75,6 +75,15 @@ func _ready() -> void:
 	studio.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(studio.vp)
 	_disk_init()
+	# (13.12) the ribbons' textures (the record's and the last example's: silk, brass, laurel, the cup, the butterfly)
+	# are made by code the first time a ribbon is drawn — 150 ms on a desktop, on the first card that had one; made
+	# here on a worker thread at launch instead (images only, nothing of the scene)
+	WorkerThreadPool.add_task(func() -> void:
+		RecordRibbon.silk()
+		RecordRibbon.brass()
+		RecordRibbon.laurel()
+		RecordRibbon.trophy()
+		RecordRibbon.butterfly(), false, "ribbons")
 	_warm()
 
 ## compile the specimen shaders right at launch, while the boot splash is still up (the first one takes
