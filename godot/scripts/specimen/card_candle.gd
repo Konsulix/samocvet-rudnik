@@ -228,8 +228,10 @@ func _layer() -> void:
 	add_child(_rect)
 
 ## a card point (x right, y down) into the layer's world: the plane z = 0, its height stretched by the camera's tilt
+## (the card's size as the main thread last saw it: the altar's builder thread may not ask the card)
+var _csz := Vector2.ZERO
 func _w(p: Vector2) -> Vector3:
-	return Vector3(p.x - card.size.x * 0.5, (card.size.y * 0.5 - p.y) / cos(PITCH), 0.0)
+	return Vector3(p.x - _csz.x * 0.5, (_csz.y * 0.5 - p.y) / cos(PITCH), 0.0)
 
 ## the stone's scene on the card
 func _proj(w: Vector3) -> Vector2:
@@ -240,16 +242,44 @@ func _proj(w: Vector3) -> Vector2:
 ## the altar: a thick crust of old wax along the brass band over the panel, icicles of it hanging over the edge, and
 ## a lesser one over each button; candles all along it, two deep — fat pillars hollowed round their flames, tall
 ## tapers, tealights, melted heaps with a wick in them (9.12, after photos of altars: wax everywhere, not a few sticks)
+## (13.12) the altar is built on a worker thread, off the tree (on the main one the candles and the crust held the
+## card's opening ~0.4 s); what the thread needs of the card is read here first, and the altar goes in whole
+var _root: Node3D            # where the candles and crusts are put while they are built
+var _cs_b := []
+var _crusts_b := []
 func _place() -> void:
 	if not is_instance_valid(info): return
+	var to_card0 := card.get_global_transform().affine_inverse()
+	var ig0: Rect2 = to_card0 * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
+	var brs: Array[Rect2] = []
+	for nb in info.find_children("*", "Button", true, false):
+		var b := nb as Button
+		if not b.is_visible_in_tree(): continue
+		brs.append(to_card0 * b.get_global_transform() * Rect2(Vector2.ZERO, b.size))
+	_csz = card.size
+	_root = Node3D.new()
+	_cs_b = []
+	_crusts_b = []
+	var id := WorkerThreadPool.add_task(func() -> void: _place_build(ig0, brs), true, "candles")
+	var tree := get_tree()
+	var me: WeakRef = weakref(self)
+	while not WorkerThreadPool.is_task_completed(id):
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(id)
+	if me.get_ref() == null or not is_instance_valid(_vp):
+		_root.free()
+		return
+	_vp.add_child(_root)
+	_cs = _cs_b
+	_crusts = _crusts_b
+
+func _place_build(ig: Rect2, brs: Array[Rect2]) -> void:
 	_wax_mat = ShaderMaterial.new()
 	_wax_mat.shader = preload("res://shaders/candle_wax.gdshader")
 	_wax_mat.set_shader_parameter("wax_col", _wax.lerp(Color(0.86, 0.76, 0.56), 0.6))
 	_noise = FastNoiseLite.new()
 	_noise.seed = rng.randi()
 	_noise.frequency = 0.08
-	var to_card := card.get_global_transform().affine_inverse()
-	var ig: Rect2 = to_card * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	# the candles on the band: spread along it, at two depths, none in another
 	var x0 := ig.position.x + 14.0
 	var x1 := ig.end.x - 14.0
@@ -277,16 +307,13 @@ func _place() -> void:
 			if Vector2(x, z).distance_to(Vector2(float(q[0]), float(q[1]))) < r + float(q[2]) + 1.5: ok = false
 		if not ok: continue
 		placed.append([x, z, r])
-		_cs.append(_candle(Vector2(x, ig.position.y), z, kind, r))
+		_cs_b.append(_candle(Vector2(x, ig.position.y), z, kind, r))
 	# the band's crust, its mounds round the candles' feet
 	var mounds := []
-	for c: Dictionary in _cs: mounds.append([float((c.spot as Vector2).x), float(c.z), float(c.r)])
+	for c: Dictionary in _cs_b: mounds.append([float((c.spot as Vector2).x), float(c.z), float(c.r)])
 	_crust(x0 - 8.0, x1 + 8.0, ig.position.y, -11.0, 8.0, 7.0, 34.0, mounds, ig)
 	# the buttons: a lesser crust each, a low candle or two on it
-	for nb in info.find_children("*", "Button", true, false):
-		var b := nb as Button
-		if not b.is_visible_in_tree(): continue
-		var br: Rect2 = to_card * b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
+	for br: Rect2 in brs:
 		# (9.12: a whole strip of crust along a button read as a white plank — now each candle has its own puddle,
 		# its wax run over the button's edge)
 		var xs := [br.position.x + br.size.x * rng.randf_range(0.12, 0.3)]
@@ -295,7 +322,7 @@ func _place() -> void:
 			var kind: String = ["tealight", "heap", "pillar", "tealight"][rng.randi() % 4]
 			var r := _radius_of(kind) * 0.72
 			var c := _candle(Vector2(x, br.position.y + 1.0), rng.randf_range(-1.5, 1.5), kind, r, 20.0 if kind == "pillar" else 0.0)
-			_cs.append(c)
+			_cs_b.append(c)
 			var w := r * rng.randf_range(2.4, 3.2)
 			_crust(x - w, x + w * rng.randf_range(0.8, 1.2), br.position.y + 1.0, -4.0, 3.0, 2.4, 10.0, [[x, float(c.z), r]], Rect2())
 
@@ -315,7 +342,7 @@ func _radius_of(kind: String) -> float:
 func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, drip: float, mounds: Array, quiet: Rect2) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cx := card.size.x * 0.5
+	var cx := _csz.x * 0.5
 	var nx := maxi(4, int((x1 - x0) / 0.5))
 	var nz := 7
 	# (its front edge wavers: bulges rolled forward, bays between them)
@@ -437,9 +464,9 @@ func _crust(x0: float, x1: float, y: float, z0: float, z1: float, hmax: float, d
 	mi.mesh = st.commit()
 	mi.material_override = _wax_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_vp.add_child(mi)
+	_root.add_child(mi)
 	mi.position = _w(Vector2(cx, y))
-	_crusts.append([mi, y])
+	_crusts_b.append([mi, y])
 
 ## a hanging drip of wax: a tapering, wavering stem with a drop swelling at its end
 func _icicle(st: SurfaceTool, top: Vector3, len: float, r0: float, col: Callable) -> void:
@@ -478,7 +505,7 @@ func _icicle(st: SurfaceTool, top: Vector3, len: float, r0: float, col: Callable
 func _candle(at: Vector2, z: float, kind: String, r: float, hmax := 0.0) -> Dictionary:
 	var c := {spot = at, z = z, kind = kind, r = r, seed = rng.randf() * 50.0}
 	var node := Node3D.new()
-	_vp.add_child(node)
+	_root.add_child(node)
 	c.node = node
 	var h := 0.0
 	var bend := 0.0
@@ -891,6 +918,7 @@ func _process(dt: float) -> void:
 	if _bench_on and is_instance_valid(view): _bench(dt, (Time.get_ticks_usec() - us) / 1000.0)
 
 func _process_body(dt: float) -> void:
+	if is_instance_valid(card): _csz = card.size
 	_test_finger()
 	_test_song()
 	_test_taps()
