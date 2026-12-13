@@ -650,8 +650,11 @@ static func draw_on_rim(ci: CanvasItem, cg: Rect2, ig: Rect2, col: Color, wide :
 		var f1 := clampf((low - p1.y) / RIM_UP, 0.0, 1.0)
 		var c0 := Color(col, col.a * f0 * f0)
 		var c1 := Color(col, col.a * f1 * f1)
-		ci.draw_polygon(PackedVector2Array([p0 - n0 * wide / 2.0, p1 - n1 * wide / 2.0, p1 + n1 * wide / 2.0, p0 + n0 * wide / 2.0]),
-			PackedColorArray([c0, c1, c1, c0]))
+		# (13.12) a quad as it is: draw_polygon triangulated each one and failed on a degenerate piece — an error a
+		# frame, the steed's card spending ~4 ms a frame on it
+		if p0.distance_squared_to(p1) < 0.0001: continue
+		ci.draw_primitive(PackedVector2Array([p0 - n0 * wide / 2.0, p1 - n1 * wide / 2.0, p1 + n1 * wide / 2.0, p0 + n0 * wide / 2.0]),
+			PackedColorArray([c0, c1, c1, c0]), PackedVector2Array())
 
 ## the info panel's rim over the card (stone_card): a ribbon of the frame's own brass (art/ui_kit/rule.png is cut
 ## from its top edge: dark outline, brass band, inner shade) laid on the card's rim on either side — fading in up it,

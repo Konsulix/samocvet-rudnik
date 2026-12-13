@@ -468,6 +468,12 @@ func _open_last() -> void:
 			pick = s
 	if most: _open_stone(pick)
 
+## (13.12) for the freeze hunt: ui=card_bench - opens the test finds' cards one by one and times their frames (tests/card_bench.gd)
+func _card_bench() -> void:
+	var b: Node = load("res://tests/card_bench.gd").new()
+	b.museum = self
+	get_tree().root.add_child(b)
+
 ## for screenshots: ui=open_n card=N - the card of the N-th stone of the collection (prints the list: N, species, integrity)
 func _open_n() -> void:
 	var want := 0
