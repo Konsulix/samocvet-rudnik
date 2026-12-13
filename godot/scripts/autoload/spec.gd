@@ -94,6 +94,21 @@ func _warm() -> void:
 	RecordRibbon.laurel()
 	RecordRibbon.trophy()
 	RecordRibbon.butterfly()
+	# (13.12) the letters of the game's three fonts at every size, drawn once all but unseen: the first card of a run
+	# rasterized its glyphs as it opened (~25 ms of its ~70 on a desktop)
+	var lay := CanvasLayer.new()
+	add_child(lay)
+	var txt := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'-·%×()/"
+	for f: Font in [UI.display, UI.body, UI.body_bold]:
+		for sz in range(8, 41):
+			var l := Label.new()
+			l.text = txt
+			l.add_theme_font_override("font", f)
+			l.add_theme_font_size_override("font_size", sz)
+			l.modulate = Color(1, 1, 1, 0.004)
+			lay.add_child(l)
+	await RenderingServer.frame_post_draw
+	lay.queue_free()
 	var balls := Node3D.new()
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.2
