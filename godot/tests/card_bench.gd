@@ -55,6 +55,22 @@ func _run() -> void:
 		while not Spec.cards_warm_done:
 			await get_tree().create_timer(0.5).timeout
 		print("CARDBENCH warm-up waited %.1f s" % ((Time.get_ticks_msec() - w0) / 1000.0))
+	if "cb_fonts" in OS.get_cmdline_user_args():
+		# (a test: the letters of the game's fonts at every size, drawn once, all but unseen)
+		var lay := CanvasLayer.new()
+		add_child(lay)
+		var txt := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'-·%×()/"
+		for f: Font in [UI.display, UI.body, UI.body_bold]:
+			for sz in range(8, 41):
+				var l := Label.new()
+				l.text = txt
+				l.add_theme_font_override("font", f)
+				l.add_theme_font_size_override("font_size", sz)
+				l.modulate = Color(1, 1, 1, 0.004)
+				lay.add_child(l)
+		await RenderingServer.frame_post_draw
+		lay.queue_free()
+		await get_tree().create_timer(0.5).timeout
 	var list: Array = Save.d.coll.filter(func(c: Dictionary) -> bool: return c.get("fx_list", false) or "cb_all" in OS.get_cmdline_user_args())
 	print("CARDBENCH cards ", list.size())
 	var rows: Array = []
@@ -65,6 +81,14 @@ func _run() -> void:
 		_open_at = Time.get_ticks_usec()
 		_rec = true
 		museum.call("_open_stone", s)
+		# (`cb_nofx`: the card without its effect's layers — what is left is the card and the stone; the difference is
+		# what the effect costs)
+		if "cb_nofx" in OS.get_cmdline_user_args():
+			await get_tree().process_frame
+			for sv in get_tree().root.find_children("*", "SubViewportContainer", true, false) + get_tree().root.find_children("*", "Control", true, false).filter(func(n: Node) -> bool: return n is SpecView):
+				if not sv is SpecView: continue
+				for cn in (sv as Node).get_signal_connection_list("built"):
+					(sv as Node).disconnect("built", cn.callable)
 		await get_tree().create_timer(hold).timeout
 		_rec = false
 		var r := _sum(s, hold)
