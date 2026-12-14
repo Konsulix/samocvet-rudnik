@@ -19,6 +19,9 @@ uniform float now = 0.0;
 uniform float panel_y = 400.0;     // the waterline: the info panel's top
 uniform float stir = 0.0;          // how stirred the water is now (rings, the creature moving), 0..1
 uniform float wet = 0.0;           // the splash: the frame wet all over, drying
+uniform vec4 panel = vec4(0.0);    // the info panel in the card's points: x, y, width (the ribbon runs round its top)
+uniform float panel_r = 22.0;      // its top corners
+uniform vec4 flags[2];             // the ribbons' boxes: nothing stuck over them
 
 float h2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -60,8 +63,17 @@ void fragment() {
 	vec2 c = size * 0.5;
 	float sd = -sd_box(p - c, c, r);
 	float win = sd_box(p - c, c - vec2(frame_in), win_r);
-	// the ribbon over the panel: the waterline itself, a strip across the card
-	float rib = smoothstep(4.5, 2.5, abs(p.y - panel_y + 1.0)) * step(-0.5, sd);
+	// the ribbon over the panel: the waterline itself — along the panel's top and round its rounded corners, as the
+	// brass ribbon runs (not straight across: it stuck out past the corners — «as was fixed for the horse»)
+	vec2 pq = p - vec2(panel.x, panel.y);
+	float pr = panel_r;
+	vec2 cc2 = vec2(clamp(pq.x, pr, panel.z - pr), pr);
+	float rd = (pq.y < pr && (pq.x < pr || pq.x > panel.z - pr)) ? length(pq - cc2) - pr : -pq.y;
+	float rib = smoothstep(4.5, 2.0, abs(rd + 1.0)) * step(-0.5, sd) * step(0.0, pq.x + 2.0) * step(pq.x, panel.z + 2.0);
+	for (int i = 0; i < 2; i++) {
+		vec4 f = flags[i];
+		if (f.z > 0.0 && p.x > f.x && p.x < f.x + f.z && p.y > f.y && p.y < f.y + f.w) rib = 0.0;
+	}
 	float band = smoothstep(-0.5, 1.0, sd) * smoothstep(-0.8, 0.6, win);
 	float m = max(band, rib);
 	if (m <= 0.001) discard;
@@ -96,6 +108,29 @@ void fragment() {
 	vec3 moss = mix(vec3(0.1, 0.17, 0.04), vec3(0.24, 0.34, 0.08), vn(p * 0.9));
 	col = mix(col, moss, corner * band);
 	a = mix(a, 1.0, corner * band);
+	// the top of the frame, far over the water: the swamp's damp — moss in clumps along the bars, beads of
+	// condensation that swell, shine, and now and then run down
+	float high = smoothstep(-120.0, -220.0, wl) * band;
+	float clump = smoothstep(0.55, 0.68, fbm(p * 0.09 + 41.0)) * high;
+	vec3 mc = mix(vec3(0.08, 0.14, 0.03), vec3(0.26, 0.38, 0.09), vn(p * 1.1 + 3.0));
+	col = mix(col, mc, clump * 0.9);
+	a = mix(a, 1.0, clump * 0.9);
+	{
+		vec2 bq = p / 4.0;
+		vec2 bi = floor(bq);
+		float bd = 0.0;
+		for (int k = 0; k < 4; k++) {
+			vec2 ci = bi + vec2(float(k % 2), float(k / 2));
+			if (h2(ci + 61.0) > 0.22) continue;
+			float life = fract(now / mix(6.0, 13.0, h2(ci + 67.0)) + h2(ci + 71.0));
+			float rr = mix(0.12, 0.38, smoothstep(0.0, 0.85, life)) * (1.0 - smoothstep(0.9, 1.0, life));
+			vec2 cc = ci + vec2(h2(ci + 73.0), h2(ci + 79.0)) * 0.6 + 0.2;
+			cc.y += smoothstep(0.88, 1.0, life) * 2.5;
+			float d = length(bq - cc);
+			bd = max(bd, smoothstep(rr, rr * 0.5, d) * 0.5 + smoothstep(rr * 0.45, 0.0, length(bq - cc + vec2(rr, rr) * 0.3)) * 0.9 * step(0.01, rr));
+		}
+		col += vec3(0.75, 0.85, 0.8) * bd * high * (1.0 - clump);
+	}
 	// the swamp's light on the brass: bands of light rippling up from the water, over the waterline, fading upward
 	float up = smoothstep(150.0, 0.0, -wl) * (1.0 - under);
 	// (soft: the light off the water is wide and blurred, it swells and fades rather than striping)

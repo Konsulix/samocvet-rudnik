@@ -639,7 +639,20 @@ func _send_rim() -> void:
 	_rm.set_shader_parameter("size", card.size)
 	_rm.set_shader_parameter("now", _t)
 	var to_c := card.get_global_transform().affine_inverse() * info.get_global_transform()
-	_rm.set_shader_parameter("panel_y", (to_c * Vector2.ZERO).y)
+	var pt := to_c * Vector2.ZERO
+	_rm.set_shader_parameter("panel_y", pt.y)
+	_rm.set_shader_parameter("panel", Vector4(pt.x, pt.y, info.size.x, 0.0))
+	_rm.set_shader_parameter("panel_r", Reveal.INFO_R)
+	# the ribbons: nothing stuck over them (their boxes from the water's, in the card's points)
+	var fl := PackedVector4Array()
+	var to_card := card.get_global_transform().affine_inverse()
+	for n in card.find_children("*", "Control", true, false):
+		if fl.size() >= 2 or not (n is RecordRibbon) or not (n as Control).is_visible_in_tree(): continue
+		var rc := n as Control
+		var r: Rect2 = (to_card * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)).grow(14.0)
+		fl.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	while fl.size() < 2: fl.append(Vector4.ZERO)
+	_rm.set_shader_parameter("flags", fl)
 	_rm.set_shader_parameter("stir", _stir)
 	_rm.set_shader_parameter("wet", smoothstep(0.0, 0.4, _wet))
 
@@ -685,6 +698,10 @@ func _send(ps: Vector2) -> void:
 		var x0 := r.position.x
 		if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: x0 = r.get_center().x - tw * 0.5
 		elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT: x0 = r.end.x - tw
+		# (a gene's chip: its brass bar under the word is the label's whole width — the duckweed lay over it)
+		if l.has_meta("chip"):
+			ws.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y + 2.0))
+			continue
 		ws.append(Vector4(x0, r.position.y, minf(tw, r.size.x), r.size.y))
 	while ws.size() < 8: ws.append(Vector4.ZERO)
 	_m.set_shader_parameter("words", ws)
