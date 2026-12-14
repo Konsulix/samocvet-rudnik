@@ -18,7 +18,8 @@ uniform float win_r = 15.0;
 uniform float now = 0.0;
 uniform float panel_y = 400.0;     // the waterline: the info panel's top
 uniform float stir = 0.0;          // how stirred the water is now (rings, the creature moving), 0..1
-uniform float wet = 0.0;           // the splash: the frame wet all over, drying
+uniform float wet = 0.0;
+uniform float grow = 0.0;          // the layer runs this far out past the card all round (its brass picture does)           // the splash: the frame wet all over, drying
 uniform vec4 panel = vec4(0.0);    // the info panel in the card's points: x, y, width (the ribbon runs round its top)
 uniform float panel_r = 22.0;      // its top corners
 uniform vec4 flags[2];             // the ribbons' boxes: nothing stuck over them
@@ -62,9 +63,9 @@ float fronds(vec2 p, float dens) {
 }
 
 void fragment() {
-	vec2 p = UV * size;
+	vec2 p = UV * (size + 2.0 * grow) - grow;
 	vec2 c = size * 0.5;
-	float sd = -sd_box(p - c, c, r);
+	float sd = -sd_box(p - c, c + grow, r + grow);
 	float win = sd_box(p - c, c - vec2(frame_in), win_r);
 	// the ribbon over the panel: the waterline itself — along the panel's top and round its rounded corners, as the
 	// brass ribbon runs (not straight across: it stuck out past the corners — «as was fixed for the horse»)

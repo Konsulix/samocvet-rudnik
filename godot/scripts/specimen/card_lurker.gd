@@ -88,7 +88,15 @@ var _fish_in := 6.0
 var _blink_in := 3.0
 var _ghost_k := 0.0           # the window's head of light, lit by the tap
 var _test_drag := -1.0
-var _ftrail: Array = []        # Vector4: where a finger was drawn through the duckweed, when
+## (14.12, the lane a finger leaves: was a short chain of 24 points, each shoving the duckweed off round itself —
+## beads, a fixed-length «sausage», a muddle drawn back over) a mask of the panel, a texel per FPX points: r how open,
+## g when it was opened (the card's seconds) — painted along the finger's way, any length; it closes in the shader
+var _fimg: Image
+var _ftex: ImageTexture
+var _flast := Vector2(-999, -999)
+const FPX := 2.0
+const RIM_OUT := 6.0
+const FBRUSH := 8.0
 var _spd := 0.0               # its glide (points/s), along its heading
 var _beat := 0.0              # its tail's beats
 var _lie := 0.0               # lying still
@@ -259,8 +267,9 @@ func _place() -> void:
 	# the copy: the whole card (the window over the panel is mirrored in the water)
 	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
 	_bbc.rect = to_c * Rect2(Vector2.ZERO, card.size)
-	_rim.position = to_c * Vector2.ZERO
-	_rim.size = card.size
+	# (a little past the card: the brass picture's outer edge lies outside its rectangle — left clean, a bright line)
+	_rim.position = to_c * Vector2(-RIM_OUT, -RIM_OUT)
+	_rim.size = card.size + Vector2(RIM_OUT, RIM_OUT) * 2.0
 
 func _cleanup() -> void:
 	if is_instance_valid(card): card.rotation = 0.0
@@ -335,11 +344,12 @@ func _process(dt: float) -> void:
 			lurk.bite = 0.0
 		lurk.show = smoothstep(0.0, 0.5, _ghost_k)
 	# (a test: `lurk_drag=x` — a finger drawn down the panel at x (its points) from the 8th second, 0.5 s)
-	if _test_drag >= 0.0 and _t > 8.0 and _t < 8.5:
-		var fy := lerpf(10.0, _dry_top() - 8.0, (_t - 8.0) / 0.5)
-		if _ftrail.is_empty() or Vector2(_ftrail[-1].x, _ftrail[-1].y).distance_to(Vector2(_test_drag, fy)) > 9.0:
-			_ftrail.append(Vector4(_test_drag, fy, _t, 1.0))
-			if _ftrail.size() > 24: _ftrail.pop_front()
+	if _test_drag >= 0.0 and _t > 8.0 and _t < 9.2:
+		# (down, then back up a little to the side: a drawn line, then over it the other way)
+		var k := (_t - 8.0) / 1.2
+		var fy := lerpf(10.0, _dry_top() - 8.0, k * 2.0) if k < 0.5 else lerpf(_dry_top() - 8.0, 30.0, (k - 0.5) * 2.0)
+		var fx := _test_drag + (0.0 if k < 0.5 else (k - 0.5) * 2.0 * 50.0)
+		_paint_to(Vector2(fx, fy), _t - dt <= 8.0)
 	_drive_floats(dt)
 	_word(dt)
 	_drive_drops(dt)
@@ -739,6 +749,35 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 var _wb: Array = []
 var _wb_f := -1
 
+## paint the finger's way into the lane mask: from where it was to here, a soft round brush every 2 pt
+func _paint_to(lp: Vector2, start: bool) -> void:
+	var ps := info.size
+	var w := int(ceilf(ps.x / FPX))
+	var h := int(ceilf(ps.y / FPX))
+	if _fimg == null or _fimg.get_width() != w or _fimg.get_height() != h:
+		_fimg = Image.create_empty(w, h, false, Image.FORMAT_RGF)
+		_fimg.fill(Color(0, -99, 0))
+		_ftex = ImageTexture.create_from_image(_fimg)
+	var a := lp if start or _flast.x < -900.0 else _flast
+	_flast = lp
+	var n := maxi(1, int(a.distance_to(lp) / 2.0))
+	var rr := int(ceilf(FBRUSH / FPX)) + 1
+	for i in n + 1:
+		var c := a.lerp(lp, float(i) / n) / FPX
+		var cx := int(c.x)
+		var cy := int(c.y)
+		for y in range(maxi(0, cy - rr), mini(h, cy + rr + 1)):
+			for x in range(maxi(0, cx - rr), mini(w, cx + rr + 1)):
+				var d := Vector2(x + 0.5, y + 0.5).distance_to(c) * FPX
+				var k := clampf(1.0 - d / FBRUSH, 0.0, 1.0)
+				if k <= 0.0: continue
+				k = k * k * (3.0 - 2.0 * k)
+				var old := _fimg.get_pixel(x, y)
+				# (what is left of an older opening, as the shader would close it)
+				var left := old.r * (1.0 - smoothstep(2.5, 6.5, _t - old.g))
+				if k > left: _fimg.set_pixel(x, y, Color(k, _t, 0))
+	_ftex.update(_fimg)
+
 func _word_boxes(grow: float) -> Array:
 	# (the words looked up once a frame: find_children is not free)
 	var f := Engine.get_process_frames()
@@ -838,6 +877,7 @@ func _send_rim() -> void:
 	_stir = clampf(maxf(_stir - dt * 0.45, _up * clampf(_vel.length() / 30.0, 0.0, 1.0) * 0.6), 0.0, 1.0)
 	_wet = maxf(_wet - dt / 7.0, 0.0)
 	_rm.set_shader_parameter("size", card.size)
+	_rm.set_shader_parameter("grow", RIM_OUT)
 	_rm.set_shader_parameter("now", _t)
 	var to_c := card.get_global_transform().affine_inverse() * info.get_global_transform()
 	var pt := to_c * Vector2.ZERO
@@ -907,9 +947,9 @@ func _send(ps: Vector2) -> void:
 			sv.append(Vector4(vv.x, vv.y, since, fr))
 		else: sv.append(Vector4.ZERO)
 	_m.set_shader_parameter("strider_v", sv)
-	var ft := PackedVector4Array()
-	for i in 24: ft.append(_ftrail[i] if i < _ftrail.size() else Vector4(-999, -999, -99, 0))
-	_m.set_shader_parameter("ftrail", ft)
+	if _ftex:
+		_m.set_shader_parameter("fclear", _ftex)
+		_m.set_shader_parameter("fclear_on", 1.0)
 	var tr := PackedVector4Array()
 	# (it went under: its trail breaks there — the next one starts anew)
 	for i in 24: tr.append(_trail[i] if i < _trail.size() else Vector4.ZERO)
@@ -1000,6 +1040,7 @@ func _input(e: InputEvent) -> void:
 	else: return
 	if press < 0:
 		_finger = Vector2(-1, -1)
+		_flast = Vector2(-999, -999)
 		return
 	if not info.get_global_rect().has_point(pos):
 		_finger = Vector2(-1, -1)
@@ -1014,7 +1055,5 @@ func _input(e: InputEvent) -> void:
 	if press > 0: _ring(lp, 0.35)
 	if press > 0 or _finger.x >= 0.0:
 		_finger = lp
-		# (14.12, «let the duckweed part as a finger is drawn through the swamp») its way through the mat
-		if _ftrail.is_empty() or Vector2(_ftrail[-1].x, _ftrail[-1].y).distance_to(lp) > 9.0:
-			_ftrail.append(Vector4(lp.x, lp.y, _t, 1.0))
-			if _ftrail.size() > 24: _ftrail.pop_front()
+		# (14.12, «let the duckweed part as a finger is drawn through the swamp») its way painted into the lane mask
+		_paint_to(lp, press > 0)
