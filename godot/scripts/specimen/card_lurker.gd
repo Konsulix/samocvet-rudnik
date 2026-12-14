@@ -93,6 +93,10 @@ var _test_drag := -1.0
 var _fk := 0.0
 var _fpos := Vector2(-999, -999)
 var _fvel := Vector2.ZERO
+## (14.12, «let the drop bend; the duckweed closing more slowly») the finger's way: points 5 pt apart, when — the
+## tail of the drop runs along it, bending as it went, and narrows as it ages (FAGE s)
+var _fpath: Array = []         # Vector4: x, y, when, 1
+const FAGE := 5.0
 const RIM_OUT := 6.0
 var _spd := 0.0               # its glide (points/s), along its heading
 var _beat := 0.0              # its tail's beats
@@ -920,18 +924,26 @@ func _send(ps: Vector2) -> void:
 	# the finger on the water: eased in and out, so the fronds part and drift back
 	var on := _finger.x >= 0.0
 	_fk = clampf(_fk + (1.0 if on else -1.0) * get_process_delta_time() / 0.25, 0.0, 1.0)
-	var fdt := maxf(get_process_delta_time(), 0.001)
 	if on:
-		# (a new touch: no jump from where the last one was)
-		var moved := _finger - _fpos if _fpos.x > -900.0 and _fk > 0.05 else Vector2.ZERO
-		_fvel = _fvel.lerp(moved / fdt, 1.0 - exp(-fdt * 10.0))
-		# (when it stops, its tail draws up to it)
-		if moved.length() < 0.01: _fvel = _fvel.lerp(Vector2.ZERO, 1.0 - exp(-fdt * 3.0))
+		if _fpath.is_empty() or Vector2(_fpath[-1].x, _fpath[-1].y).distance_to(_finger) > 5.0 or _fk < 0.05:
+			_fpath.append(Vector4(_finger.x, _finger.y, _t, 1.0))
+			if _fpath.size() > 32: _fpath.pop_front()
 		_fpos = _finger
-	else:
-		_fvel = _fvel.lerp(Vector2.ZERO, 1.0 - exp(-fdt * 4.0))
+	while not _fpath.is_empty() and _t - float(_fpath[0].z) > FAGE: _fpath.pop_front()
 	_m.set_shader_parameter("finger", Vector4(_fpos.x, _fpos.y, smoothstep(0.0, 1.0, _fk), 0.0))
-	_m.set_shader_parameter("finger_v", _fvel)
+	var fp := PackedVector4Array()
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for i in 32:
+		if i < _fpath.size():
+			var q: Vector4 = _fpath[i]
+			fp.append(q)
+			lo = lo.min(Vector2(q.x, q.y))
+			hi = hi.max(Vector2(q.x, q.y))
+		else: fp.append(Vector4(0, 0, -99, 0))
+	_m.set_shader_parameter("fpath", fp)
+	_m.set_shader_parameter("fpath_n", _fpath.size())
+	_m.set_shader_parameter("fpath_box", Vector4(lo.x - 20.0, lo.y - 20.0, hi.x + 20.0, hi.y + 20.0) if not _fpath.is_empty() else Vector4(1, 1, -1, -1))
 	var tr := PackedVector4Array()
 	# (it went under: its trail breaks there — the next one starts anew)
 	for i in 24: tr.append(_trail[i] if i < _trail.size() else Vector4.ZERO)

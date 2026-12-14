@@ -29,9 +29,12 @@ uniform vec4 striders[3];                 // water striders: x, y, heading, 1
 // (14.12, the user: «just as from a strider — what is hard?») a finger on the water: x, y, strength 0..1 — it shoves
 // the fronds off round itself, whole, as a strider does, only wider; gone, they drift back
 uniform vec4 finger = vec4(-999.0, -999.0, 0.0, 0.0);
-// (14.12, «a long, long drop — not a circle, not a sausage») its way: the velocity (points/s, smoothed) — behind the
-// finger the parting draws out into a tapering tail, as long as it is moving fast, the fronds there pushed aside
-uniform vec2 finger_v = vec2(0.0);
+// (14.12, «a long drop — not a circle, not a sausage… let it bend, the duckweed closing more slowly») its way: points
+// 5 pt apart (x, y, when) — the drop's tail runs along it, bending as the finger went, narrowing as it ages
+uniform vec4 fpath[32];
+uniform int fpath_n = 0;
+uniform vec4 fpath_box = vec4(1.0, 1.0, -1.0, -1.0);
+uniform float fpath_age = 5.0;
 uniform vec4 strider_v[3];                // their velocity (points/s), how long since the last push, the sprite's frame
 // (14.12, the user: «find it on Sketchfab») the striders are ffishAsia's CC0 scans rendered from above into one strip
 // of 256 px frames: 0–6 the giant strider's stroke (its middle legs forward, swept back, forward again), 7 the common
@@ -70,7 +73,7 @@ float sw(vec2 p) { return fbm(p * vec2(0.035, 0.05) + vec2(now * 0.12, now * 0.0
 
 // how far a frond whose centre is at q (panel points) is shoved by the striders: out from each, the most at its legs,
 // none past ~20 pt; ahead of its glide (the bow) harder
-vec2 strider_push(vec2 q) {
+vec2 strider_push(vec2 q, int seg) {
 	vec2 d = vec2(0.0);
 	for (int i = 0; i < 3; i++) {
 		vec4 st = striders[i];
@@ -84,25 +87,35 @@ vec2 strider_push(vec2 q) {
 		float bow = 1.0 + 0.6 * max(dot(sdir, sp > 1.0 ? v / sp : vec2(0.0)), 0.0) * smoothstep(5.0, 60.0, sp);
 		d += sdir * 6.5 * bow * exp(-pow2(r / (10.0 * bow)));
 	}
+	// the finger: round where it is now…
+	vec2 fd = vec2(0.0);
 	if (finger.z > 0.0) {
 		vec2 sq = q - finger.xy;
-		float sp = length(finger_v);
-		vec2 bk = sp > 1.0 ? -finger_v / sp : vec2(1.0, 0.0);
-		vec2 sd = vec2(-bk.y, bk.x);
-		float L = clamp(sp * 0.45, 0.0, 110.0);      // the tail's length
-		float al = dot(sq, bk);                       // how far behind the finger
-		float la = dot(sq, sd);
-		// the nearest point on its middle line: the finger itself ahead, along the tail behind
-		float t = clamp(al, 0.0, L);
-		vec2 off = sq - bk * t;
-		float r = length(off);
-		// the drop: full at the finger, tapering to a point down the tail
-		float w = 13.0 * (L > 0.0 ? pow(max(1.0 - t / L, 0.0), 0.6) : 1.0);
-		if (r < w * 3.0 && w > 0.5) {
-			float k = 9.0 * finger.z * exp(-pow2(r / w)) * (L > 0.0 ? (1.0 - 0.5 * t / L) : 1.0);
-			d += (r > 0.01 ? off / r : vec2(1.0, 0.0)) * k;
-		}
+		float r = length(sq);
+		if (r < 40.0) fd = (r > 0.01 ? sq / r : vec2(1.0, 0.0)) * 9.0 * finger.z * exp(-pow2(r / 13.0));
 	}
+	// …and its tail along the way it came, the nearest stretch of it (a sum of points made beads)
+	if (seg >= 0) {
+		float best = 1e9;
+		vec2 bd = vec2(0.0);
+		for (int j = seg - 1; j <= seg + 1; j++) {
+			if (j < 0 || j >= fpath_n - 1) continue;
+			vec4 a = fpath[j];
+			vec4 b = fpath[j + 1];
+			vec2 ab = b.xy - a.xy;
+			float h = clamp(dot(q - a.xy, ab) / max(dot(ab, ab), 0.001), 0.0, 1.0);
+			vec2 m = a.xy + ab * h;
+			float r = length(q - m);
+			if (r < best) {
+				best = r;
+				float age = clamp((now - mix(a.z, b.z, h)) / fpath_age, 0.0, 1.0);
+				float w = 13.0 * pow(1.0 - age, 0.7);
+				bd = w > 0.5 ? (r > 0.01 ? (q - m) / r : vec2(1.0, 0.0)) * 9.0 * (1.0 - age * 0.6) * exp(-pow2(r / w)) : vec2(0.0);
+			}
+		}
+		if (length(bd) > length(fd)) fd = bd;
+	}
+	d += fd;
 	return d;
 }
 
@@ -203,7 +216,21 @@ void fragment() {
 	// (14.12, «they push the duckweed aside unrealistically» — erased in a circle, then bent into crescents by a warp
 	// of the field) the fronds are pushed whole: each frond's own centre is moved out from a strider near it
 	// (strider_push), its leaf drawn round the moved centre — open water where it stands, the fronds crowding round
-	bool near_strider = finger.z > 0.0 && distance(p, finger.xy) < 40.0 + length(finger_v) * 0.45;
+	bool near_strider = finger.z > 0.0 && distance(p, finger.xy) < 40.0;
+	// the finger's way: the stretch of it nearest this point (the fronds round here are shoved off it)
+	int fseg = -1;
+	if (fpath_n > 1 && p.x > fpath_box.x && p.y > fpath_box.y && p.x < fpath_box.z && p.y < fpath_box.w) {
+		float best = 1e9;
+		for (int j = 0; j < 31; j++) {
+			if (j >= fpath_n - 1) break;
+			vec2 a = fpath[j].xy;
+			vec2 ab = fpath[j + 1].xy - a;
+			float h = clamp(dot(p - a, ab) / max(dot(ab, ab), 0.001), 0.0, 1.0);
+			float r = length(p - a - ab * h);
+			if (r < best) { best = r; fseg = j; }
+		}
+		if (best < 30.0) near_strider = true; else fseg = -1;
+	}
 	for (int i = 0; i < 3; i++) {
 		if (striders[i].w > 0.0 && distance(p, striders[i].xy) < 32.0) near_strider = true;
 	}
@@ -302,7 +329,7 @@ void fragment() {
 			if (h21(ci + 11.0) > mat * 1.08) continue;
 			vec2 c = ci + 0.5 + (vec2(h21(ci), h21(ci + 7.0)) - 0.5) * 0.95;
 			// shoved by a strider: its centre (in panel points, as near as the flow lets) moved, the leaf with it
-			if (near_strider) c += strider_push(p + (c - cq) * 3.2) / 3.2;
+			if (near_strider) c += strider_push(p + (c - cq) * 3.2, fseg) / 3.2;
 			float rr = mix(0.3, 0.7, pow2(h21(ci + 3.0)));
 			float an = h21(ci + 5.0) * 6.283;
 			vec2 fq = cq - c;
