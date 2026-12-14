@@ -540,6 +540,12 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 					at = q
 					break
 			_striders.append({p = at, v = Vector2.ZERO, a = _rng.randf() * TAU, rest = _rng.randf_range(0.2, 1.5)})
+		# (a test: the first one put at x,y of the panel and kept there a while)
+		for ar in OS.get_cmdline_user_args():
+			if ar.begins_with("lurk_strider="):
+				var xy := ar.get_slice("=", 1).split(",")
+				_striders[0].p = Vector2(float(xy[0]), float(xy[1]))
+				_striders[0].rest = 30.0
 	for st: Dictionary in _striders:
 		st.rest = float(st.rest) - dt
 		var v: Vector2 = st.v

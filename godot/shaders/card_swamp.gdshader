@@ -32,7 +32,7 @@ uniform vec4 strider_v[3];                // their velocity (points/s), how long
 // strider; the head to the left (−x)
 uniform sampler2D strider_tex : filter_linear_mipmap, repeat_disable;
 uniform float strider_n = 8.0;
-uniform float strider_pt = 74.0;          // a frame's side, in points
+uniform float strider_pt = 55.0;          // a frame's side, in points
 uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
 uniform float corner = 22.0;              // the panel's round top corners, points
 
@@ -44,6 +44,25 @@ float vn(vec2 p) {
 float fbm(vec2 p) { return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 - 3.7) * 0.15; }
 float pow2(float x) { return x * x; }
 float sw(vec2 p) { return fbm(p * vec2(0.035, 0.05) + vec2(now * 0.12, now * 0.05)) + 0.6 * fbm(p * 0.07 - vec2(now * 0.09, -now * 0.07)); }
+
+// how far a frond whose centre is at q (panel points) is shoved by the striders: out from each, the most at its legs,
+// none past ~20 pt; ahead of its glide (the bow) harder
+vec2 strider_push(vec2 q) {
+	vec2 d = vec2(0.0);
+	for (int i = 0; i < 3; i++) {
+		vec4 st = striders[i];
+		if (st.w <= 0.0) continue;
+		vec2 sq = q - st.xy;
+		float r = length(sq);
+		if (r > 28.0) continue;
+		vec2 v = strider_v[i].xy;
+		float sp = length(v);
+		vec2 sdir = r > 0.01 ? sq / r : vec2(1.0, 0.0);
+		float bow = 1.0 + 0.6 * max(dot(sdir, sp > 1.0 ? v / sp : vec2(0.0)), 0.0) * smoothstep(5.0, 60.0, sp);
+		d += sdir * 6.5 * bow * exp(-pow2(r / (10.0 * bow)));
+	}
+	return d;
+}
 
 void fragment() {
 	vec2 p = UV * size;
@@ -130,6 +149,13 @@ void fragment() {
 	// (14.12) it flows: a slow drift and a swirl that changes, the mat turning in it
 	vec2 fl = vec2(fbm(p * 0.008 + vec2(now * 0.02, 3.0)), fbm(p * 0.008 + vec2(7.0, -now * 0.025))) - 0.5;
 	vec2 dp = p + vec2(now * 0.6, sin(now * 0.13) * 2.0) + fl * 26.0 + g * 6.0;
+	// (14.12, «they push the duckweed aside unrealistically» — erased in a circle, then bent into crescents by a warp
+	// of the field) the fronds are pushed whole: each frond's own centre is moved out from a strider near it
+	// (strider_push), its leaf drawn round the moved centre — open water where it stands, the fronds crowding round
+	bool near_strider = false;
+	for (int i = 0; i < 3; i++) {
+		if (striders[i].w > 0.0 && distance(p, striders[i].xy) < 32.0) near_strider = true;
+	}
 	float cov = fbm(dp * 0.011 + 4.0) + 0.3 * fbm(dp * 0.045 + 9.0);
 	float mat = smoothstep(0.42, 0.5, cov);
 	float wn = fbm(p * 0.09 + 2.0) - 0.5;
@@ -169,21 +195,6 @@ void fragment() {
 		mat *= 1.0 - (1.0 - smoothstep(R - 14.0, R, d)) * held;
 		heave += exp(-pow2((d - R) / 6.0)) * held;
 	}
-	// (14.12, «let the striders push the duckweed aside») each strider pushes the fronds off round its legs, and its
-	// glide leaves a short lane of open water behind it that closes up again
-	for (int i = 0; i < 3; i++) {
-		vec4 st = striders[i];
-		if (st.w <= 0.0) continue;
-		vec2 sq = p - st.xy;
-		if (dot(sq, sq) > 2500.0) continue;
-		vec2 v = strider_v[i].xy;
-		float sp = length(v);
-		vec2 bk = sp > 1.0 ? -v / sp : -vec2(cos(st.z), sin(st.z));
-		float along = clamp(dot(sq, bk), 0.0, 10.0 + sp * 0.25);
-		float lane = length(sq - bk * along);
-		float rr = mix(10.0, 6.0, along / (10.0 + sp * 0.25 + 0.001));
-		mat *= smoothstep(rr * 0.65, rr * 1.25, lane);
-	}
 	// bubbles: each pushes the duckweed aside as it comes up
 	vec3 bub_c = vec3(0.0);
 	float bub_a = 0.0;
@@ -219,10 +230,14 @@ void fragment() {
 	float frond = 0.0;
 	vec3 dw = vec3(0.0);
 	if (mat > 0.02) {
-		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		int rg = near_strider ? 2 : 1;
+		for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+			if (abs(x) > rg || abs(y) > rg) continue;
 			vec2 ci = ci0 + vec2(float(x), float(y));
 			if (h21(ci + 11.0) > mat * 1.08) continue;
 			vec2 c = ci + 0.5 + (vec2(h21(ci), h21(ci + 7.0)) - 0.5) * 0.95;
+			// shoved by a strider: its centre (in panel points, as near as the flow lets) moved, the leaf with it
+			if (near_strider) c += strider_push(p + (c - cq) * 3.2) / 3.2;
 			float rr = mix(0.3, 0.7, pow2(h21(ci + 3.0)));
 			float an = h21(ci + 5.0) * 6.283;
 			vec2 fq = cq - c;
