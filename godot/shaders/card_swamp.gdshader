@@ -35,7 +35,15 @@ void fragment() {
 	float dryk = 0.0;
 	for (int i = 0; i < 4; i++) {
 		vec4 b = dry[i];
-		if (b.z > 0.0 && p.x > b.x - 3.0 && p.x < b.x + b.z + 3.0 && p.y > b.y - 3.0 && p.y < b.y + b.w + 3.0) dryk = 1.0;
+		// (14.12, a grey frame round the buttons: cut 3 pt wide of them, a square cut round their bevelled corners —
+		// the bare slate showed) exactly the button's own shape: a little inside it, its corners cut at 45°
+		if (b.z > 0.0) {
+			vec2 c = b.xy + b.zw * 0.5;
+			vec2 hd = b.zw * 0.5 - 1.5;
+			vec2 d = abs(p - c);
+			float cham = 8.0;
+			if (d.x < hd.x && d.y < hd.y && (d.x - (hd.x - cham)) + (d.y - (hd.y - cham)) < cham) dryk = 1.0;
+		}
 	}
 	// the swell: a slope from a slow noise; the rings add their own
 	float h0 = sw(p);
