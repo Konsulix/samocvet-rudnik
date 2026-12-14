@@ -86,6 +86,7 @@ var _fish_in := 6.0
 ## (14.12, «the brass frame needs an effect of its own») the frame in the swamp: drowned under the waterline, slime
 ## creeping up over it, duckweed stuck along the ribbon, the water's light rippling up the brass; wet after the splash
 var _blink_in := 3.0
+var _ghost_k := 0.0           # the window's head of light, lit by the tap
 var _spd := 0.0               # its glide (points/s), along its heading
 var _beat := 0.0              # its tail's beats
 var _lie := 0.0               # lying still
@@ -266,7 +267,9 @@ func _cleanup() -> void:
 	for l in _floats.keys():
 		if is_instance_valid(l): (l as Label).material = _floats[l].mat0
 	_floats.clear()
-	if is_instance_valid(lurk): lurk.away = 0.0
+	if is_instance_valid(lurk):
+		lurk.away = 0.0
+		lurk.card = false
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card):
@@ -307,16 +310,27 @@ func _process(dt: float) -> void:
 				_snap.shut = true
 				_shut()
 			if float(_snap.t) >= LUNGE_T:
+				# (14.12, the user: its eyes showed for a second after the word went under — odd) it stays down
 				_pos = _snap.at
 				_snap = {}
-				_go("sink")
-				_up = 1.0
+				_go("under")
+				_up = 0.0
+				_wait = _rng.randf_range(4.0, 7.0)
 	# its way through the duckweed: a point each 7 pt it moves while up
 	if _up > 0.6 and _snap.is_empty() and (_trail.is_empty() or Vector2(_trail[-1].x, _trail[-1].y).distance_to(_pos) > 7.0):
 		_trail.append(Vector4(_pos.x, _pos.y, _t, 1.0))
 		if _trail.size() > 24: _trail.pop_front()
-	# the head in the window fades while this one is out
-	if is_instance_valid(lurk): lurk.away = clampf(_up, 0.0, 1.0) * 0.85
+	# the head in the window: lit by the tap — it lunges with the one in the water, jaws wide, snapping shut on the word
+	if is_instance_valid(lurk):
+		lurk.card = true
+		if not _snap.is_empty():
+			var st := float(_snap.t)
+			_ghost_k = 1.0
+			lurk.bite = smoothstep(0.0, 0.3, st) * (1.0 - smoothstep(0.38, 0.46, st))
+		else:
+			_ghost_k = maxf(0.0, _ghost_k - dt / 1.6)
+			lurk.bite = 0.0
+		lurk.show = smoothstep(0.0, 0.5, _ghost_k)
 	_drive_floats(dt)
 	_word(dt)
 	_drive_drops(dt)
@@ -481,6 +495,8 @@ func _drive_head(ps: Vector2) -> void:
 
 ## the lunge: a tap on the stone — the nearest word, the head from where it is (or up out of the water by it)
 func _lunge() -> void:
+	# (the head in the window answers every tap, even one too soon for another lunge)
+	_ghost_k = maxf(_ghost_k, 0.8)
 	if _cool > 0.0 or not _snap.is_empty() or not _taken.is_empty(): return
 	var words := _words()
 	if words.is_empty(): return
@@ -545,6 +561,7 @@ func _word(dt: float) -> void:
 		wet = 1.0 - clampf((t - 1.45 - hold) / 3.0, 0.0, 1.0)
 	m.set_shader_parameter("box", l.size)
 	m.set_shader_parameter("sink", sink)
+	_taken.sink = sink
 	m.set_shader_parameter("roll", float(_taken.roll))
 	m.set_shader_parameter("wet", wet)
 	m.set_shader_parameter("now", _t)
@@ -899,6 +916,15 @@ func _send(ps: Vector2) -> void:
 		# (a gene's chip: its brass bar under the word is the label's whole width — the duckweed lay over it)
 		# (the word floats: its window in the duckweed goes with it)
 		var fo: Vector2 = _floats[l].get("off", Vector2.ZERO) if _floats.has(l) else Vector2.ZERO
+		# (14.12, «a square after the snatch»: its window in the duckweed stayed open, empty — the duckweed closes over
+		# it as it goes under, opens again as it comes up)
+		if not _taken.is_empty() and _taken.label == l:
+			var k := 1.0 - float(_taken.get("sink", 0.0))
+			if k < 0.05: continue
+			var cc := r.get_center()
+			r = Rect2(cc - r.size * 0.5 * k, r.size * k)
+			tw *= k
+			x0 = cc.x - tw * 0.5
 		if l.has_meta("chip"):
 			ws.append(Vector4(r.position.x + fo.x, r.position.y + fo.y, r.size.x, r.size.y + 2.0))
 			continue

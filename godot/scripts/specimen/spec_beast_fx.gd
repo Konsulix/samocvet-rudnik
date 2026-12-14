@@ -596,7 +596,8 @@ static func _den(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: Spec
 static func _lurker(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: SpecSurf) -> void:
 	(sk.marks as Array).append(["fx", _snout(cr), Vector3.BACK])
 	if bones.is_empty(): return
-	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 983), bones, surf, true, LURK_COL, 1.06, 0.15)
+	# (brighter all over, a little bigger round the skull: it was hard to see)
+	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 983), bones, surf, true, LURK_COL, 1.12, 0.45)
 	if not gh: return
 	gh.light.light_color = LURK_COL
 	var lk := Lurker.new()
@@ -660,10 +661,19 @@ class Lurker extends Node:
 	var ghost: Ghost
 	var t := 0.0
 	var away := 0.0
+	## (14.12, the user: it showed only once the word had gone under, and small — «not logical, not on the tap») on its
+	## card it is shown by the tap: `show` 1 as it lunges, its jaws opening wide and snapping shut with the one in the
+	## water (`bite` 0..1 open), fading after; off its card (a thumbnail) it stays lit as before
+	var card := false
+	var show := 0.0
+	var bite := 0.0
+	var jaw0 := -1.0
 	func _process(dt: float) -> void:
 		t += dt
 		if not is_instance_valid(ghost): return
-		ghost.level = 0.85 * (1.0 - away)
+		ghost.level = show if card else 0.85 * (1.0 - away)
+		if jaw0 < 0.0: jaw0 = float(ghost.mat.get_shader_parameter("jaw_a")) if ghost.mat.get_shader_parameter("jaw_a") != null else 0.0
+		ghost.mat.set_shader_parameter("jaw_a", jaw0 * (1.0 - bite) + (jaw0 + 0.45) * bite)
 
 static func _den_steam(gh: Ghost) -> ShaderMaterial:
 	var s := gh.length
