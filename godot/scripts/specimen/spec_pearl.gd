@@ -413,7 +413,7 @@ static func oyster(parent: Node3D, f: Dictionary, pm: ShaderMaterial, pg: Geo, r
 ## the legendary moon pearl's light: a cold lamp in the pearl (its shell lit by it), the room darkened, glowing
 ## plankton drifting up round it (parent: the oyster's or the floor's node, in valve units; reach: the lamp's range
 ## in world units). The pearl's own glow is its material's moon_k.
-static func moon_glow(root: Node3D, parent: Node3D, pearl: Node3D, reach: float) -> void:
+static func moon_glow(root: Node3D, parent: Node3D, pearl: Node3D, reach: float) -> OmniLight3D:
 	root.set_meta("dark", true)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(0.75, 0.82, 1.0)
@@ -426,6 +426,7 @@ static func moon_glow(root: Node3D, parent: Node3D, pearl: Node3D, reach: float)
 		var bm2 := U.mat_copy((it[0] as MeshInstance3D).material_override as ShaderMaterial)
 		bm2.set_shader_parameter("tint", Color(0.9, 1.0, 1.0) * 2.2)
 		(it[0] as MeshInstance3D).material_override = bm2
+	return lamp
 
 ## the sea floor: a low rippled mound of sand (radius r), its rim rolling under; COLOR.r the shade under the find
 static func _sand(f: Dictionary, r: float, y0: float) -> Geo:

@@ -768,13 +768,19 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable) -> MeshIn
 				holder.add_child(on)
 				on.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * os), oat)
 				var ppm := SpecPearl.mat(fp, 0)
-				# the legendary moon pearl: the pearls glow, the first lights its oyster and the slab
-				if gene.fx == "moon": ppm.set_shader_parameter("moon_k", 1.0)
-				# (a moon pearl's oyster lies open: its light is the point)
-				var opened: bool = fp.get("open", true) or (gene.fx == "moon" and oys_n == 0)
+				# (14.12) the moon pearl is part of the awakened one now: in the deep sea its oysters' pearls glow from
+				# within (softly — the plankton on its card makes them flash: CardTrilobite reads `awaken_pearls`), the
+				# first one's oyster lies open and lights the slab. An old moon pearl find is an awakened one
+				var lit_p: bool = gene.fx == "awaken" or gene.fx == "moon"
+				if lit_p:
+					ppm.set_shader_parameter("moon_k", PEARL_GLOW)
+					var pl: Array = root.get_meta("awaken_pearls", [])
+					pl.append(ppm)
+					root.set_meta("awaken_pearls", pl)
+				var opened: bool = fp.get("open", true) or (lit_p and oys_n == 0)
 				var oys := SpecPearl.oyster(on, fp, ppm, SpecPearl.pearl_geo(String(fp.shape), int(fp.seed)), lrng, true, 0.72, opened)
-				if gene.fx == "moon":
-					SpecPearl.moon_glow(root, on, (oys.pearls as Array)[0] as Node3D, span * (0.9 if oys_n == 0 else 0.5))
+				if lit_p and oys_n == 0:
+					root.set_meta("awaken_lamp", SpecPearl.moon_glow(root, on, (oys.pearls as Array)[0] as Node3D, span * 0.6))
 				var oc := oat + Basis(Vector3.UP, yaw) * Vector3(0, 0, -0.25 * os)
 				occ.append([Vector2(oc.x, oc.z), os * 1.15])
 				if oys_n == 0: marks.oyster = (oys.pearls as Array)[0]
@@ -1405,8 +1411,12 @@ static func hunter_geo(rng: Rng32) -> Geo:
 			g.idx.append(e0 + i)
 	return g
 
+## (14.12) an awakened one's pearls: their glow at rest (the moon pearl's was 1.0)
+const PEARL_GLOW := 0.45
+
 ## the legendary hunter: Anomalocaris swims a loop over the slab that passes right over the trilobite; while it is
 ## near, the trilobite rolls up (fast), and when it has gone uncurls (slowly)
+
 class Hunter extends Node3D:
 	var body: Node3D
 	var sc := 1.0

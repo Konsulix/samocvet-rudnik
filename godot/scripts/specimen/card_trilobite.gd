@@ -41,6 +41,11 @@ var _hunt := {}                 # {p, d, t, len, sp}
 var _hunt_next := 0.0
 var _tap := Vector4(-999, -999, -99, 0)
 var _hunt_span := 1.1           # the silhouette picture's side, in its body lengths
+## (14.12) the moon pearl folded into the awakened one: its oysters' pearls (their materials) flash with the plankton
+## — a tap's ring, the hunter's shadow passing, one rising out of the silt
+var _pearls: Array = []
+var _plamp: OmniLight3D           # the open oyster's pearl's lamp: it lights the slab as they flare
+var _pflash := 0.0
 var test_tap := -1.0
 var test_hunt := -1.0
 var test_dig := -1.0
@@ -59,6 +64,8 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -
 	ct.info = info_
 	ct.find = p
 	ct.data = h.get_meta("awaken")
+	ct._pearls = p.get_meta("awaken_pearls", h.get_meta("awaken_pearls", []))
+	ct._plamp = p.get_meta("awaken_lamp", null)
 	card_.add_child(ct)
 
 func _ready() -> void:
@@ -287,6 +294,28 @@ func _process(dt: float) -> void:
 		_place(b, ps)
 	_hunter(dt, ps)
 	_send(ps)
+	_glow_pearls(dt)
+
+## the pearls in the stone's oysters: a slow breath at rest, flaring as the silt's plankton wakes
+func _glow_pearls(dt: float) -> void:
+	if _pearls.is_empty(): return
+	var hk := 0.0
+	if not _hunt.is_empty():
+		var ht := float(_hunt.t)
+		hk = smoothstep(0.0, 0.6, ht) * smoothstep(4.2, 3.5, ht)
+	_pflash = maxf(_pflash - dt * 0.9, hk * 0.8)
+	for i in _pearls.size():
+		var m := _pearls[i] as ShaderMaterial
+		if not is_instance_valid(m): continue
+		# each its own breath; a flash reaches the farther ones a moment later
+		var br := 0.85 + 0.15 * sin(_t * 1.3 + float(i) * 2.1)
+		var fl := clampf(_pflash - float(i) * 0.12, 0.0, 1.0)
+		m.set_shader_parameter("moon_k", SpecTrilobite.PEARL_GLOW * br + 2.2 * fl * fl)
+	if is_instance_valid(_plamp):
+		_plamp.light_energy = 0.3 * (0.85 + 0.15 * sin(_t * 1.3)) + 2.2 * _pflash * _pflash
+
+func _flash_pearls(k: float) -> void:
+	_pflash = maxf(_pflash, k)
 
 func _think(b: Dictionary, dt: float, ps: Vector2) -> void:
 	if float(b.puff) > -90.0: b.puff = float(b.puff) + dt
@@ -401,6 +430,7 @@ func _rise(b: Dictionary) -> void:
 	b.dig = "up"
 	b.dig_t = 0.0
 	b.puff = 0.0
+	_flash_pearls(0.6)
 	b.hd = (b.hd as Vector2).rotated(_rng.randf_range(-1.2, 1.2))
 
 ## the furrow: a point every STEP walked; now and then a short gap (it lifted a little); the oldest go
@@ -462,6 +492,7 @@ func _place(b: Dictionary, ps: Vector2) -> void:
 ## a tap on one: it rolls up, lies a while, unrolls and runs from the finger; near ones scurry off
 func _poke(at: Vector2) -> void:
 	_tap = Vector4(at.x, at.y, _t, 0)
+	_flash_pearls(1.0)
 	for b: Dictionary in _bugs:
 		var d := at.distance_to(b.pos as Vector2)
 		if String(b.dig) != "":

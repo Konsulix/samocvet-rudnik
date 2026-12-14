@@ -287,7 +287,9 @@ static func of(o: Dictionary) -> Dictionary:
 	# a trilobite's pyrite legs walk again; a pearl glows like the moon
 	if sid == "trilobite":
 		# (11.12: the hunter and the deep-sea glow are gone — neither a legend; the awakened one walks out on its card)
-		fpool = ["awaken", "awaken", "jellyfish"] + (["moon", "moon"] if int(fossil.get("oysters", 0)) > 0 else [])
+		# (14.12: the moon pearl is no legend of its own either — an awakened one's oysters glow, their pearls flashing
+		# with the plankton on its card)
+		fpool = ["awaken", "awaken", "jellyfish"]
 	if sid == "pearl": fpool = ["moon", "jellyfish"]
 	# obsidian is its own glass, opaque: only what lives outside it, or lights its skin
 	if habit == "obsidian": fpool = ["jellyfish", "fluor", "fireflies"]
@@ -323,7 +325,7 @@ static func of(o: Dictionary) -> Dictionary:
 	if want == "starhorn": want = "starry"
 	# (11.12) and the raven's eye the watching eyes
 	if want == "raveneye": want = "watching"
-	if want == "hunter" or want == "glow": want = "awaken"
+	if want == "hunter" or want == "glow" or (want == "moon" and sid == "trilobite"): want = "awaken"
 	if want != "":
 		if want in in_glass and glassy and not o.has("lustre"):
 			lustre = "glass"
