@@ -73,6 +73,13 @@ var _jolt := 0.0
 var _mud := Vector4(-999, -999, -99, 0)
 var _trail: Array = []         # Vector4: where it swam (panel points), when
 var _burst := Vector4(-999, -999, -99, 0)
+## (14.12, «more life») bubbles up through the duckweed — a chain ahead of it where it lies, and now and then out of
+## the silt anywhere; water striders skating over it in jerks; a fish rising, rings on the water
+var _bubs: Array = []          # Vector4: x, y, born, radius
+var _bub_in := 0.5
+var _silt_in := 1.0
+var _striders: Array = []      # {p, v, a, rest}
+var _fish_in := 6.0
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "lurker" or card_.has_meta("lurk_card"): return
@@ -281,6 +288,7 @@ func _process(dt: float) -> void:
 	if is_instance_valid(lurk): lurk.away = clampf(_up, 0.0, 1.0) * 0.85
 	_word(dt)
 	_drive_drops(dt)
+	_drive_life(dt, ps)
 	_drive_head(ps)
 	_send(ps)
 
@@ -479,6 +487,61 @@ func _give_back() -> void:
 	if is_instance_valid(l): l.material = _taken.mat0
 	_taken = {}
 
+## the swamp's life: bubbles, striders, a fish
+func _drive_life(dt: float, ps: Vector2) -> void:
+	# bubbles: a chain over where it lies, a little ahead of it; while under, now and then from it
+	_bub_in -= dt
+	if _bub_in <= 0.0:
+		if _up > 0.5:
+			_bub(_pos + _dir * _rng.randf_range(10, 30) + Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6)), _rng.randf_range(1.6, 3.2))
+			_bub_in = _rng.randf_range(0.25, 0.9)
+		elif _state == "under":
+			_bub(_pos + Vector2(_rng.randf_range(-15, 15), _rng.randf_range(-8, 8)), _rng.randf_range(2.0, 3.6))
+			_bub_in = _rng.randf_range(0.8, 2.0)
+		else:
+			_bub_in = 0.4
+	# out of the silt, anywhere: one, or a little cluster of them
+	_silt_in -= dt
+	if _silt_in <= 0.0:
+		_silt_in = _rng.randf_range(1.2, 3.5)
+		var at := Vector2(_rng.randf_range(12, ps.x - 12), _rng.randf_range(12, _dry_top() - 12))
+		for k in (1 if _rng.randf() < 0.6 else _rng.randi_range(2, 4)):
+			_bub(at + Vector2(_rng.randf_range(-7, 7), _rng.randf_range(-5, 5)), _rng.randf_range(1.2, 2.6), k * 0.15)
+	# water striders: rest, then a push — a glide that slows; a tiny ring from each push
+	if _striders.is_empty():
+		for i in 2 + _rng.randi_range(0, 1):
+			_striders.append({p = Vector2(_rng.randf_range(20, ps.x - 20), _rng.randf_range(20, _dry_top() - 20)), v = Vector2.ZERO, a = _rng.randf() * TAU, rest = _rng.randf_range(0.2, 1.5)})
+	for st: Dictionary in _striders:
+		st.rest = float(st.rest) - dt
+		var v: Vector2 = st.v
+		if float(st.rest) <= 0.0:
+			# a new push: mostly onward, now and then a sharp turn; away from the panel's edges and from where it lies
+			var a := float(st.a) + _rng.randf_range(-1.2, 1.2)
+			var pp: Vector2 = st.p
+			var away := (pp - _pos)
+			if away.length() < 60.0 and _up > 0.5: a = away.angle()
+			var c := Vector2(ps.x * 0.5, _dry_top() * 0.5)
+			if pp.x < 25.0 or pp.x > ps.x - 25.0 or pp.y < 20.0 or pp.y > _dry_top() - 20.0: a = (c - pp).angle() + _rng.randf_range(-0.5, 0.5)
+			st.a = a
+			v = Vector2.from_angle(a) * _rng.randf_range(70.0, 140.0)
+			st.rest = _rng.randf_range(0.5, 2.2)
+			_ring(pp, 0.12)
+		v *= exp(-dt * 4.0)
+		st.v = v
+		st.p = (st.p as Vector2) + v * dt
+	# a fish rising: a ring and a second, now and then
+	_fish_in -= dt
+	if _fish_in <= 0.0:
+		_fish_in = _rng.randf_range(7.0, 15.0)
+		var fp := Vector2(_rng.randf_range(20, ps.x - 20), _rng.randf_range(20, _dry_top() - 20))
+		_ring(fp, 0.45)
+		_bub(fp, 1.4)
+		get_tree().create_timer(0.35).timeout.connect(func() -> void: if is_instance_valid(self): _ring(fp, 0.3))
+
+func _bub(at: Vector2, r: float, delay := 0.0) -> void:
+	_bubs.append(Vector4(at.x, at.y, _t + delay, r))
+	if _bubs.size() > 12: _bubs.pop_front()
+
 ## the splash: the jaws slam shut on the water — a fountain of drops, the card jolted, silt churned up
 func _splash(at: Vector2) -> void:
 	var to_me := get_global_transform().affine_inverse() * info.get_global_transform()
@@ -562,6 +625,17 @@ func _send(ps: Vector2) -> void:
 	if not _taken.is_empty(): _m.set_shader_parameter("sink_at", _taken.at)
 	_m.set_shader_parameter("mud", _mud)
 	_m.set_shader_parameter("burst", _burst)
+	var bs := PackedVector4Array()
+	for i in 12: bs.append(_bubs[i] if i < _bubs.size() else Vector4.ZERO)
+	_m.set_shader_parameter("bubs", bs)
+	var ss := PackedVector4Array()
+	for i in 3:
+		if i < _striders.size():
+			var st: Dictionary = _striders[i]
+			var sp2: Vector2 = st.p
+			ss.append(Vector4(sp2.x, sp2.y, float(st.a), 1.0))
+		else: ss.append(Vector4.ZERO)
+	_m.set_shader_parameter("striders", ss)
 	var tr := PackedVector4Array()
 	# (it went under: its trail breaks there — the next one starts anew)
 	for i in 24: tr.append(_trail[i] if i < _trail.size() else Vector4.ZERO)

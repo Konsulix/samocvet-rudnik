@@ -23,6 +23,9 @@ uniform vec2 sink_at = vec2(-999.0);
 uniform vec4 words[8];                    // the words' boxes (points): the mat keeps off them
 uniform vec4 trail[24];                   // where it swam: x, y, when, 1
 uniform vec4 burst = vec4(-999.0, -999.0, -99.0, 0.0);   // the lunge: the mat blasted away
+uniform vec4 bubs[12];                    // bubbles: x, y, born, radius (points) — rising, then popping
+uniform float bub_life = 1.6;
+uniform vec4 striders[3];                 // water striders: x, y, heading, 1
 uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
 uniform float corner = 22.0;              // the panel's round top corners, points
 
@@ -117,10 +120,13 @@ void fragment() {
 	// the water, dark leads of open water through it; cleared round the words (they float in windows of dark water);
 	// a channel cut through it where the lurker swam, closing up again; the mat heaving over it where it is now; a
 	// lunge blasts it away in a ring
-	vec2 dp = p + vec2(now * 0.6, sin(now * 0.13) * 2.0);
+	// (14.12) it flows: a slow drift and a swirl that changes, the mat turning in it
+	vec2 fl = vec2(fbm(p * 0.008 + vec2(now * 0.02, 3.0)), fbm(p * 0.008 + vec2(7.0, -now * 0.025))) - 0.5;
+	vec2 dp = p + vec2(now * 0.6, sin(now * 0.13) * 2.0) + fl * 26.0 + g * 6.0;
 	float cov = fbm(dp * 0.011 + 4.0) + 0.3 * fbm(dp * 0.045 + 9.0);
 	float mat = smoothstep(0.42, 0.5, cov);
 	float wn = fbm(p * 0.09 + 2.0) - 0.5;
+	float wclear = 1.0;            // 0 in the words' windows: nothing floats over them
 	for (int i = 0; i < 8; i++) {
 		vec4 w = words[i];
 		if (w.z <= 0.0) continue;
@@ -128,6 +134,7 @@ void fragment() {
 		vec2 dq = abs(p - c) - w.zw * 0.5;
 		float d = length(max(dq, 0.0)) + min(max(dq.x, dq.y), 0.0);
 		mat *= smoothstep(4.0, 12.0, d + wn * 8.0);
+		wclear *= smoothstep(2.0, 9.0, d);
 	}
 	for (int i = 0; i < 23; i++) {
 		vec4 a = trail[i];
@@ -155,6 +162,34 @@ void fragment() {
 		mat *= 1.0 - (1.0 - smoothstep(R - 14.0, R, d)) * held;
 		heave += exp(-pow2((d - R) / 6.0)) * held;
 	}
+	// bubbles: each pushes the duckweed aside as it comes up
+	vec3 bub_c = vec3(0.0);
+	float bub_a = 0.0;
+	for (int i = 0; i < 12; i++) {
+		vec4 b = bubs[i];
+		float a = now - b.z;
+		if (b.w <= 0.0 || a < 0.0 || a > bub_life + 0.5) continue;
+		float d = distance(p, b.xy);
+		if (d > b.w * 3.5 + 4.0) continue;
+		float grow = smoothstep(0.0, 0.35, a);
+		float r = b.w * grow;
+		if (a < bub_life) {
+			mat *= smoothstep(r * 0.9, r * 1.6 + 1.5, d);
+			// a dome of skin: dark rim, the sky in it, a bright point, a thin film of colour
+			float k = smoothstep(r + 0.6, r - 0.4, d);
+			float rim = smoothstep(r * 0.55, r, d);
+			vec3 bc = mix(vec3(0.05, 0.07, 0.05), vec3(0.35, 0.4, 0.36), rim * 0.6) + vec3(0.12, 0.08, 0.16) * rim * rim;
+			bc += vec3(1.0) * smoothstep(r * 0.35, 0.0, distance(p, b.xy + vec2(-r, -r) * 0.35)) * 0.9;
+			bub_c = mix(bub_c, bc, k);
+			bub_a = max(bub_a, k * 0.85);
+		} else {
+			// popped: a thin ring running out, a few droplets of the film
+			float pa = (a - bub_life) / 0.5;
+			float R = b.w * (1.0 + pa * 2.5);
+			bub_c = mix(bub_c, vec3(0.55, 0.6, 0.55), exp(-pow2((d - R) / 0.6)) * (1.0 - pa));
+			bub_a = max(bub_a, exp(-pow2((d - R) / 0.6)) * (1.0 - pa) * 0.8);
+		}
+	}
 	// the fronds: oval leaves scattered irregularly (each cell of 3.2 pt holds one, thrown well off its middle; the
 	// nearest of the 3x3 round — not a grid), of all sizes and turns, in the mat densely, thinning at its edge
 	vec2 cq = dp / 3.2 + bend * 0.04;
@@ -171,7 +206,7 @@ void fragment() {
 			vec2 fq = cq - c;
 			fq = vec2(fq.x * cos(an) - fq.y * sin(an), fq.x * sin(an) + fq.y * cos(an));
 			float e = length(fq / vec2(rr, rr * 0.72));
-			float on = smoothstep(1.0, 0.82, e);
+			float on = smoothstep(1.05, 0.7, e);
 			if (on > frond) {
 				frond = on;
 				float sh = h21(ci + 13.0);
@@ -184,6 +219,68 @@ void fragment() {
 	// between the fronds of the mat the water is in their shade
 	col *= 1.0 - 0.45 * smoothstep(0.2, 0.8, mat);
 	col = mix(col, dw, frond);
+	// scum: a brownish film on the open water, in drifting patches
+	float scum = smoothstep(0.58, 0.72, fbm(dp * 0.03 + 31.0)) * (1.0 - mat) * 0.35;
+	col = mix(col, vec3(0.16, 0.13, 0.06), scum);
+	// frogbit: now and then a big round leaf with its notch, glossy, sitting in the mat or at its edge
+	{
+		vec2 bq = dp / 15.0;
+		vec2 bi = floor(bq);
+		if (h21(bi + 41.0) < 0.22 * smoothstep(0.1, 0.6, mat + 0.3)) {
+			vec2 bc = bi + 0.5 + (vec2(h21(bi + 43.0), h21(bi + 47.0)) - 0.5) * 0.5;
+			float br = mix(0.22, 0.34, h21(bi + 53.0));
+			vec2 lq = (bq - bc) / br;
+			float ba2 = h21(bi + 59.0) * 6.283;
+			lq = vec2(lq.x * cos(ba2) - lq.y * sin(ba2), lq.x * sin(ba2) + lq.y * cos(ba2));
+			float notch = step(0.0, lq.y) * smoothstep(0.1, 0.0, abs(lq.x) - lq.y * 0.12);
+			float leaf = smoothstep(1.0, 0.93, length(lq)) * (1.0 - notch);
+			vec3 lc = vec3(0.16, 0.3, 0.07) * (0.8 + 0.4 * (0.5 - lq.y * 0.5));
+			lc += vec3(0.35, 0.4, 0.3) * smoothstep(0.5, 0.0, length(lq + vec2(0.35, 0.4))) * 0.5;
+			lc *= 1.0 - 0.35 * smoothstep(0.6, 1.0, length(lq));
+			col = mix(col * (1.0 - 0.4 * wclear * smoothstep(1.25, 1.0, length(lq - vec2(0.08, -0.1)))), lc, leaf * wclear);
+		}
+	}
+	// a fallen leaf drifting: brown, long, a midrib — on the open water as well
+	{
+		vec2 fq2 = (p + vec2(now * 1.1, 0.0) + fl * 40.0) / 34.0;
+		vec2 fi = floor(fq2);
+		if (h21(fi + 71.0) < 0.12) {
+			vec2 fc = fi + 0.5 + (vec2(h21(fi + 73.0), h21(fi + 79.0)) - 0.5) * 0.5;
+			vec2 lq = (fq2 - fc) * 34.0;
+			float fa = h21(fi + 83.0) * 6.283 + sin(now * 0.3 + h21(fi) * 9.0) * 0.2;
+			lq = vec2(lq.x * cos(fa) - lq.y * sin(fa), lq.x * sin(fa) + lq.y * cos(fa));
+			float L = mix(7.0, 11.0, h21(fi + 89.0));
+			float wdt = L * 0.38 * sqrt(max(0.0, 1.0 - pow2(lq.x / L)));
+			float leaf = smoothstep(wdt + 0.5, wdt - 0.5, abs(lq.y));
+			vec3 lc = mix(vec3(0.32, 0.18, 0.06), vec3(0.5, 0.34, 0.1), h21(fi + 97.0)) * (0.85 + 0.3 * smoothstep(0.0, wdt, -lq.y));
+			lc *= 1.0 - 0.45 * smoothstep(0.7, 0.0, abs(lq.y)) * step(abs(lq.x), L * 0.9);
+			col = mix(col, lc, leaf * wclear);
+		}
+	}
+	// the bubbles
+	col = mix(col, bub_c, bub_a);
+	// water striders: a slim dark body on four dimples of the surface, the dimples' shadows and bright rims
+	for (int i = 0; i < 3; i++) {
+		vec4 st = striders[i];
+		if (st.w <= 0.0) continue;
+		vec2 sq = p - st.xy;
+		if (dot(sq, sq) > 400.0) continue;
+		vec2 hd = vec2(cos(st.z), sin(st.z));
+		vec2 sd = vec2(-hd.y, hd.x);
+		vec2 lq = vec2(dot(sq, hd), dot(sq, sd));
+		col = mix(col, vec3(0.03, 0.025, 0.02), smoothstep(1.0, 0.6, length(lq / vec2(2.2, 0.6))));
+		for (int k = 0; k < 4; k++) {
+			float fx = (k < 2) ? 3.2 : -4.5;
+			float fy = (k % 2 == 0) ? 4.5 : -4.5;
+			vec2 fp2 = hd * fx + sd * fy;
+			float dd = distance(sq, fp2);
+			col += vec3(0.25, 0.28, 0.25) * exp(-pow2((dd - 1.3) / 0.4)) - vec3(0.03) * smoothstep(1.3, 0.0, dd);
+			// the legs: thin lines from the body to the dimples
+			vec2 ab = fp2;
+			float hh = clamp(dot(sq, ab) / dot(ab, ab), 0.0, 1.0);
+			col = mix(col, vec3(0.04), smoothstep(0.35, 0.0, length(sq - ab * hh)) * 0.8);
+		}
+	}
 	// the surface: a lamp's glint on the swell's slopes, the rings bright
 	float sp = pow(clamp(0.5 + dot(g, normalize(vec2(-0.6, -0.8))) * 6.0, 0.0, 1.0), 6.0);
 	col += vec3(0.16, 0.18, 0.15) * sp * (1.0 - frond);
