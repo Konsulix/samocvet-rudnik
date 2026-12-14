@@ -240,23 +240,6 @@ void fragment() {
 			col = mix(col * (1.0 - 0.4 * wclear * smoothstep(1.25, 1.0, length(lq - vec2(0.08, -0.1)))), lc, leaf * wclear);
 		}
 	}
-	// a fallen leaf drifting: brown, long, a midrib — on the open water as well
-	{
-		vec2 fq2 = (p + vec2(now * 1.1, 0.0) + fl * 40.0) / 34.0;
-		vec2 fi = floor(fq2);
-		if (h21(fi + 71.0) < 0.12) {
-			vec2 fc = fi + 0.5 + (vec2(h21(fi + 73.0), h21(fi + 79.0)) - 0.5) * 0.5;
-			vec2 lq = (fq2 - fc) * 34.0;
-			float fa = h21(fi + 83.0) * 6.283 + sin(now * 0.3 + h21(fi) * 9.0) * 0.2;
-			lq = vec2(lq.x * cos(fa) - lq.y * sin(fa), lq.x * sin(fa) + lq.y * cos(fa));
-			float L = mix(7.0, 11.0, h21(fi + 89.0));
-			float wdt = L * 0.38 * sqrt(max(0.0, 1.0 - pow2(lq.x / L)));
-			float leaf = smoothstep(wdt + 0.5, wdt - 0.5, abs(lq.y));
-			vec3 lc = mix(vec3(0.32, 0.18, 0.06), vec3(0.5, 0.34, 0.1), h21(fi + 97.0)) * (0.85 + 0.3 * smoothstep(0.0, wdt, -lq.y));
-			lc *= 1.0 - 0.45 * smoothstep(0.7, 0.0, abs(lq.y)) * step(abs(lq.x), L * 0.9);
-			col = mix(col, lc, leaf * wclear);
-		}
-	}
 	// the bubbles
 	col = mix(col, bub_c, bub_a);
 	// water striders: a slim dark body on four dimples of the surface, the dimples' shadows and bright rims
