@@ -87,6 +87,8 @@ var _fish_in := 6.0
 ## creeping up over it, duckweed stuck along the ribbon, the water's light rippling up the brass; wet after the splash
 var _blink_in := 3.0
 var _ghost_k := 0.0           # the window's head of light, lit by the tap
+var _test_drag := -1.0
+var _ftrail: Array = []        # Vector4: where a finger was drawn through the duckweed, when
 var _spd := 0.0               # its glide (points/s), along its heading
 var _beat := 0.0              # its tail's beats
 var _lie := 0.0               # lying still
@@ -121,6 +123,7 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("lurk_tap="): _test_tap = float(ar.get_slice("=", 1))
 		if ar == "lurk_roll": _test_roll = true
+		if ar.begins_with("lurk_drag="): _test_drag = float(ar.get_slice("=", 1))
 		# (a test: it stays under — its head of light over the skull in the window all the while)
 		if ar == "lurk_under": _wait = 1e9
 	# the water: over the panel's words, reading the card under it
@@ -331,6 +334,12 @@ func _process(dt: float) -> void:
 			_ghost_k = maxf(0.0, _ghost_k - dt / 1.6)
 			lurk.bite = 0.0
 		lurk.show = smoothstep(0.0, 0.5, _ghost_k)
+	# (a test: `lurk_drag=x` — a finger drawn down the panel at x (its points) from the 8th second, 0.5 s)
+	if _test_drag >= 0.0 and _t > 8.0 and _t < 8.5:
+		var fy := lerpf(10.0, _dry_top() - 8.0, (_t - 8.0) / 0.5)
+		if _ftrail.is_empty() or Vector2(_ftrail[-1].x, _ftrail[-1].y).distance_to(Vector2(_test_drag, fy)) > 9.0:
+			_ftrail.append(Vector4(_test_drag, fy, _t, 1.0))
+			if _ftrail.size() > 24: _ftrail.pop_front()
 	_drive_floats(dt)
 	_word(dt)
 	_drive_drops(dt)
@@ -898,6 +907,9 @@ func _send(ps: Vector2) -> void:
 			sv.append(Vector4(vv.x, vv.y, since, fr))
 		else: sv.append(Vector4.ZERO)
 	_m.set_shader_parameter("strider_v", sv)
+	var ft := PackedVector4Array()
+	for i in 24: ft.append(_ftrail[i] if i < _ftrail.size() else Vector4(-999, -999, -99, 0))
+	_m.set_shader_parameter("ftrail", ft)
 	var tr := PackedVector4Array()
 	# (it went under: its trail breaks there — the next one starts anew)
 	for i in 24: tr.append(_trail[i] if i < _trail.size() else Vector4.ZERO)
@@ -1000,4 +1012,9 @@ func _input(e: InputEvent) -> void:
 		_ring(_pos, 1.0)
 		return
 	if press > 0: _ring(lp, 0.35)
-	if press > 0 or _finger.x >= 0.0: _finger = lp
+	if press > 0 or _finger.x >= 0.0:
+		_finger = lp
+		# (14.12, «let the duckweed part as a finger is drawn through the swamp») its way through the mat
+		if _ftrail.is_empty() or Vector2(_ftrail[-1].x, _ftrail[-1].y).distance_to(lp) > 9.0:
+			_ftrail.append(Vector4(lp.x, lp.y, _t, 1.0))
+			if _ftrail.size() > 24: _ftrail.pop_front()

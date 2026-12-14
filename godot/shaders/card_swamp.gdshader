@@ -26,6 +26,7 @@ uniform vec4 burst = vec4(-999.0, -999.0, -99.0, 0.0);   // the lunge: the mat b
 uniform vec4 bubs[12];                    // bubbles: x, y, born, radius (points) — rising, then popping
 uniform float bub_life = 1.6;
 uniform vec4 striders[3];                 // water striders: x, y, heading, 1
+uniform vec4 ftrail[24];                  // a finger drawn through it: x, y, when (the mat parted, closing again)
 uniform vec4 strider_v[3];                // their velocity (points/s), how long since the last push, the sprite's frame
 // (14.12, the user: «find it on Sketchfab») the striders are ffishAsia's CC0 scans rendered from above into one strip
 // of 256 px frames: 0–6 the giant strider's stroke (its middle legs forward, swept back, forward again), 7 the common
@@ -78,7 +79,20 @@ vec2 strider_push(vec2 q) {
 		float bow = 1.0 + 0.6 * max(dot(sdir, sp > 1.0 ? v / sp : vec2(0.0)), 0.0) * smoothstep(5.0, 60.0, sp);
 		d += sdir * 6.5 * bow * exp(-pow2(r / (10.0 * bow)));
 	}
-	return d;
+	// a finger drawn through it: shoved aside wider, the lane drifting shut over some seconds
+	for (int i = 0; i < 24; i++) {
+		vec4 f = ftrail[i];
+		float age = now - f.z;
+		if (f.w <= 0.0 || age < 0.0 || age > 6.0) continue;
+		vec2 sq = q - f.xy;
+		float r = length(sq);
+		if (r > 34.0) continue;
+		float k = smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(1.5, 6.0, age));
+		d += (r > 0.01 ? sq / r : vec2(1.0, 0.0)) * 7.5 * k * exp(-pow2(r / 10.0));
+	}
+	// (the points of a lane overlap: their shoves add up — kept to a fair width)
+	float dl = length(d);
+	return dl > 9.0 ? d * (9.0 / dl) : d;
 }
 
 // the picture's uv of a panel point: its eyes' middle at the head point, its snout (−x) ahead
@@ -181,6 +195,9 @@ void fragment() {
 	bool near_strider = false;
 	for (int i = 0; i < 3; i++) {
 		if (striders[i].w > 0.0 && distance(p, striders[i].xy) < 32.0) near_strider = true;
+	}
+	for (int i = 0; i < 24; i++) {
+		if (ftrail[i].w > 0.0 && now - ftrail[i].z < 6.0 && distance(p, ftrail[i].xy) < 36.0) near_strider = true;
 	}
 	float cov = fbm(dp * 0.011 + 4.0) + 0.3 * fbm(dp * 0.045 + 9.0);
 	float mat = smoothstep(0.42, 0.5, cov);
@@ -310,7 +327,7 @@ void fragment() {
 			// longer than the panel, read as one more dark wedge)
 			float back = max(0.0, bu.x - body_eyes.x - 0.06);
 			float deep = exp(-back / 0.16);
-			float sil = textureLod(body_tex, bu, mix(3.6, 1.8, deep)).a;
+			float sil = textureLod(body_tex, bu, mix(3.6, 1.8, deep)).r;   // (a grey picture: its outline is its brightness — read as .a it was 1 all over, a dark box)
 			col *= 1.0 - 0.5 * sil * up * deep * (1.0 - emerge);
 		}
 	}
