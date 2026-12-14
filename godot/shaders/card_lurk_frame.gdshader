@@ -69,7 +69,8 @@ void fragment() {
 	float pr = panel_r;
 	vec2 cc2 = vec2(clamp(pq.x, pr, panel.z - pr), pr);
 	float rd = (pq.y < pr && (pq.x < pr || pq.x > panel.z - pr)) ? length(pq - cc2) - pr : -pq.y;
-	float rib = smoothstep(4.5, 2.0, abs(rd + 1.0)) * step(-0.5, sd) * step(0.0, pq.x + 2.0) * step(pq.x, panel.z + 2.0);
+	// (rd: how far out of the panel's outline — the ribbon lies just outside it, as the straight strip did)
+	float rib = smoothstep(5.0, 2.5, abs(rd - 1.0)) * step(-0.5, sd) * step(0.0, pq.x + 2.0) * step(pq.x, panel.z + 2.0);
 	for (int i = 0; i < 2; i++) {
 		vec4 f = flags[i];
 		if (f.z > 0.0 && p.x > f.x && p.x < f.x + f.z && p.y > f.y && p.y < f.y + f.w) rib = 0.0;
