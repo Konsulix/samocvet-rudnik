@@ -26,9 +26,9 @@ uniform vec4 burst = vec4(-999.0, -999.0, -99.0, 0.0);   // the lunge: the mat b
 uniform vec4 bubs[12];                    // bubbles: x, y, born, radius (points) — rising, then popping
 uniform float bub_life = 1.6;
 uniform vec4 striders[3];                 // water striders: x, y, heading, 1
-// a finger drawn through it: the lane mask (CardLurker._paint_to) — r how open, g when (the card's seconds)
-uniform sampler2D fclear : filter_linear, repeat_disable;
-uniform float fclear_on = 0.0;
+// (14.12, the user: «just as from a strider — what is hard?») a finger on the water: x, y, strength 0..1 — it shoves
+// the fronds off round itself, whole, as a strider does, only wider; gone, they drift back
+uniform vec4 finger = vec4(-999.0, -999.0, 0.0, 0.0);
 uniform vec4 strider_v[3];                // their velocity (points/s), how long since the last push, the sprite's frame
 // (14.12, the user: «find it on Sketchfab») the striders are ffishAsia's CC0 scans rendered from above into one strip
 // of 256 px frames: 0–6 the giant strider's stroke (its middle legs forward, swept back, forward again), 7 the common
@@ -81,6 +81,11 @@ vec2 strider_push(vec2 q) {
 		float bow = 1.0 + 0.6 * max(dot(sdir, sp > 1.0 ? v / sp : vec2(0.0)), 0.0) * smoothstep(5.0, 60.0, sp);
 		d += sdir * 6.5 * bow * exp(-pow2(r / (10.0 * bow)));
 	}
+	if (finger.z > 0.0) {
+		vec2 sq = q - finger.xy;
+		float r = length(sq);
+		if (r < 40.0) d += (r > 0.01 ? sq / r : vec2(1.0, 0.0)) * 9.0 * finger.z * exp(-pow2(r / 13.0));
+	}
 	return d;
 }
 
@@ -97,13 +102,6 @@ float head_h(vec2 q) {
 	if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return 0.0;
 	// (the scan ends in a cut at the neck: the back of the head sinks away so it is never seen)
 	return textureLod(head_tex, u, 0.0).a * (1.0 - 0.3 * smoothstep(0.74, 0.97, u.x));
-}
-
-// how open the finger's lane is at a point (its mask, closing unevenly with time)
-float lane_at(vec2 q) {
-	vec2 c = texture(fclear, q / size).rg;
-	float lag = (fbm(q * 0.06 + 17.0) - 0.5) * 3.0;
-	return c.r * (1.0 - smoothstep(2.5, 6.5, now - c.g + lag));
 }
 
 void fragment() {
@@ -188,18 +186,7 @@ void fragment() {
 	// (14.12, «they push the duckweed aside unrealistically» — erased in a circle, then bent into crescents by a warp
 	// of the field) the fronds are pushed whole: each frond's own centre is moved out from a strider near it
 	// (strider_push), its leaf drawn round the moved centre — open water where it stands, the fronds crowding round
-	// the finger's lane: open water along it, the duckweed shoved to its sides (bunched along its edges); it closes
-	// unevenly — from the edges in, earlier here, later there
-	float lane = 0.0;
-	if (fclear_on > 0.0) {
-		vec2 fu = p / size;
-		float lag = (fbm(p * 0.06 + 17.0) - 0.5) * 3.0;
-		vec2 tx = vec2(1.0) / size * 3.0;
-		vec2 c0 = texture(fclear, fu).rg;
-		float k0 = c0.r * (1.0 - smoothstep(2.5, 6.5, now - c0.g + lag));
-		lane = k0;
-	}
-	bool near_strider = false;
+	bool near_strider = finger.z > 0.0 && distance(p, finger.xy) < 40.0;
 	for (int i = 0; i < 3; i++) {
 		if (striders[i].w > 0.0 && distance(p, striders[i].xy) < 32.0) near_strider = true;
 	}
@@ -284,15 +271,6 @@ void fragment() {
 			bub_a = max(bub_a, exp(-pow2((d - R) / 0.6)) * (1.0 - pa) * 0.8);
 		}
 	}
-	// (14.12, «a more ragged edge — you are not rubbing it out»: decided frond by frond, not pixel by pixel) a frond
-	// whose middle is in the lane is gone whole, each at its own threshold — the edge made of leaves; just outside it
-	// they lie thicker, shoved there
-	bool near_lane = false;
-	if (fclear_on > 0.0) {
-		near_lane = lane > 0.0 || texture(fclear, (p + vec2(5.0, 0.0)) / size).r > 0.0 || texture(fclear, (p - vec2(5.0, 0.0)) / size).r > 0.0
-			|| texture(fclear, (p + vec2(0.0, 5.0)) / size).r > 0.0 || texture(fclear, (p - vec2(0.0, 5.0)) / size).r > 0.0;
-		mat = min(1.0, mat + 0.5 * smoothstep(0.02, 0.25, lane) * (1.0 - smoothstep(0.25, 0.5, lane)) * smoothstep(0.05, 0.4, mat + 0.25));
-	}
 	// the fronds: oval leaves scattered irregularly (each cell of 3.2 pt holds one, thrown well off its middle; the
 	// nearest of the 3x3 round — not a grid), of all sizes and turns, in the mat densely, thinning at its edge
 	vec2 cq = dp / 3.2 + bend * 0.04;
@@ -308,7 +286,6 @@ void fragment() {
 			vec2 c = ci + 0.5 + (vec2(h21(ci), h21(ci + 7.0)) - 0.5) * 0.95;
 			// shoved by a strider: its centre (in panel points, as near as the flow lets) moved, the leaf with it
 			if (near_strider) c += strider_push(p + (c - cq) * 3.2) / 3.2;
-			if (near_lane && lane_at(p + (c - cq) * 3.2) > 0.25 + 0.6 * h21(ci + 91.0)) continue;
 			float rr = mix(0.3, 0.7, pow2(h21(ci + 3.0)));
 			float an = h21(ci + 5.0) * 6.283;
 			vec2 fq = cq - c;
