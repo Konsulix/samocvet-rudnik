@@ -530,13 +530,13 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 	if _striders.is_empty():
 		for i in 2 + _rng.randi_range(0, 1):
 			# (born on open water, off the words)
-			var at := Vector2(ps.x * 0.5, _dry_top() * 0.75)
-			for k in 20:
-				var q := Vector2(_rng.randf_range(20, ps.x - 20), _rng.randf_range(20, _dry_top() - 20))
+			var at := Vector2(_rng.randf_range(16, ps.x - 16), _rng.randf_range(14, _dry_top() - 12))
+			for k in 80:
+				var q := Vector2(_rng.randf_range(16, ps.x - 16), _rng.randf_range(14, _dry_top() - 12))
 				var near := false
 				for o: Dictionary in _striders:
 					if q.distance_to(o.p as Vector2) < 60.0: near = true
-				if not near and not _glide_hits(q, Vector2.ZERO, _word_boxes(16.0)):
+				if not near and not _glide_hits(q, Vector2.ZERO, _word_boxes(4.0)):
 					at = q
 					break
 			_striders.append({p = at, v = Vector2.ZERO, a = _rng.randf() * TAU, rest = _rng.randf_range(0.2, 1.5)})
@@ -549,15 +549,20 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 			# water: of a dozen tried 18–50 pt off, one whose glide keeps off the words and the edges, away from it if it
 			# is up, mostly onward
 			var pp: Vector2 = st.p
-			var wr := _word_boxes(16.0)
-			var lo := Vector2(18, 16)
-			var hi := Vector2(ps.x - 18, _dry_top() - 16)
+			# (14.12, a packed panel — the inventory's: with 16 pt round each word no spot was left, and all three went to
+			# one fallback point and stood there) off the words themselves; over the duckweed is fine — they push it aside
+			var wr := _word_boxes(4.0)
+			var lo := Vector2(14, 12)
+			var hi := Vector2(ps.x - 14, _dry_top() - 10)
 			var best := Vector2.INF
 			var best_s := -INF
-			for k in 14:
+			var free_end := Vector2.INF
+			for k in 24:
 				var ang := float(st.a) + _rng.randf_range(-2.4, 2.4)
 				var to := pp + Vector2.from_angle(ang) * _rng.randf_range(18.0, 50.0)
 				if to.x < lo.x or to.y < lo.y or to.x > hi.x or to.y > hi.y: continue
+				if _glide_hits(to, Vector2.ZERO, wr): continue
+				if free_end == Vector2.INF: free_end = to
 				if _glide_hits(pp, to - pp, wr): continue
 				var sc := -absf(angle_difference(float(st.a), ang)) * 0.6 + _rng.randf()
 				if _up > 0.5 and to.distance_to(_pos) < 60.0: sc -= 3.0
@@ -568,8 +573,9 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 					best_s = sc
 					best = to
 			if best == Vector2.INF:
-				# boxed in: out towards the open middle of the lower panel
-				best = pp + (Vector2(ps.x * 0.5, _dry_top() * 0.75) - pp).limit_length(40.0)
+				# boxed in: a spot off the words even if the glide skims one (it passes under the letters' gaps)
+				best = free_end if free_end != Vector2.INF else pp + Vector2.from_angle(_rng.randf() * TAU) * 25.0
+				best = best.clamp(lo, hi)
 			var a := (best - pp).angle()
 			var spd := pp.distance_to(best) * 4.0
 			st.a = a
@@ -580,7 +586,7 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 		st.push = float(st.get("push", 9.0)) + dt
 		# (and if it is gliding onto one all the same, it pulls up short)
 		var nxt: Vector2 = (st.p as Vector2) + v * 0.12
-		for r: Rect2 in _word_boxes(10.0):
+		for r: Rect2 in _word_boxes(2.0):
 			if r.has_point(nxt) and not r.has_point(st.p as Vector2): v *= 0.5
 		v *= exp(-dt * 4.0)
 		st.v = v
