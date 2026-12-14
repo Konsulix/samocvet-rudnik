@@ -1,57 +1,79 @@
 class_name CardLurker
 extends Control
-## (14.12) The alligator's legend, «the lurker» (SpecSkullFx: its eyes live in the skull's sockets), and its card:
-## - the info panel's slate is a swamp (card_swamp.gdshader): dark peaty water, rafts of duckweed, the sky on it;
-## - an alligator lies in it: only its eyes and nostrils come up through the water, its head a dark shape under it.
-##   While they are up, the skull's own eyes go dark — they have left it. It drifts slowly about, a V of ripples
-##   behind it, blinks, its pupils on your finger; hold a finger on the panel and it comes for it. After a while it
-##   sinks, a few bubbles, and comes up somewhere else;
-## - a tap on its eyes: it ducks under with a splash;
-## - a tap on the stone: it lunges — its jaws burst up out of the water and slam shut on one of the panel's words,
-##   and drag it under (card_sink.gdshader; now and then in a death roll, the word turning over as it goes). A few
-##   seconds later the word bobs back up, wet.
-## Keys: `lurk_tap=S` a tap on the stone at S s, `lurk_roll` every lunge a death roll, `lurk_up` up at once.
+## (14.12) The alligator's legend, «the lurker», and its card. Second way (the user: «nowhere near» a first one drawn in
+## code; its head should be the beast's ghost, as the lion's and the bear's, and tied to the panel's ground):
+## - in the window the skull, its head of light over it (SpecBeastFx._lurker: a Google Poly caiman's head);
+## - the info panel lies under shallow swamp water (card_swamp.gdshader, over its words): the slate and the words seen
+##   through it, wavering with the swell; the window mirrored in the water near its top edge — the skull and its head
+##   of light broken by the ripples; rafts of duckweed where there are no words;
+## - the alligator lies in that water: the same head of light, drawn in a layer of its own and cut at the waterline —
+##   its eyes and the top of its head out, the rest a dim shape under; its body a dark shadow behind it. While it is
+##   out here, the head in the window fades. It drifts, a V of ripples behind it; a finger held on the panel and it
+##   comes for it; a tap on it — it ducks under; after a while it sinks, and comes up elsewhere;
+## - a tap on the stone: it lunges — up out of the water an open crocodile's head of light (a Google Poly crocodile's),
+##   its jaws slam shut on one of the panel's words, and it goes back under with it (card_sink.gdshader; now and then a
+##   death roll). A few seconds later the word bobs up, wet.
+## Keys: `lurk_tap=S` a tap on the stone at S s of the card, `lurk_roll` every lunge a death roll.
 
-const SPEED := 11.0          # pt/s, drifting
-const CHASE := 22.0          # pt/s, coming for a finger
-const RISE_T := 1.3
-const SINK_T := 0.9
-const SNAP_T := 0.9          # the lunge's jaws, s
-const UNDER_HOLD := Vector2(3.5, 5.0)   # how long a word stays under
-const ROLL_P := 0.25         # a death roll
+const SPEED := 11.0
+const CHASE := 24.0
+const RISE_T := 1.4
+const SINK_T := 1.0
+const LUNGE_T := 1.1
+const HEAD_PT := 118.0       # the head's length on the panel, points
+const TILT := 0.62           # the water seen from above at this much from straight down (radians)
+const UNDER := 0.16          # the head under the water: this bright
+const UNDER_HOLD := Vector2(3.5, 5.0)
+const ROLL_P := 0.25
+const DENS := 2.0
+
+static var _rest_mesh: Dictionary
+static var _open_mesh: Dictionary
 
 var card: Control
 var view: SpecView
 var info: Control
-var eyes_m: StandardMaterial3D     # the skull's own irises (they go dark while it is up)
-var eyes_e := 1.0
+var lurk: SpecBeastFx.Lurker
+var _bbc: BackBufferCopy
 var _water: ColorRect
 var _m: ShaderMaterial
+var _vp: SubViewport
+var _cam: Camera3D
+var _vr: TextureRect
+var _rest: MeshInstance3D
+var _open: MeshInstance3D
+var _rest_m: ShaderMaterial
+var _open_m: ShaderMaterial
+var _eye_m: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _state := "under"
-var _st := 0.0               # time in this state
-var _wait := 1.2             # under: how long till it rises
-var _drift_for := 12.0
+var _st := 0.0
+var _wait := 1.0
+var _drift_for := 14.0
 var _up := 0.0
 var _pos := Vector2(-999, -999)
-var _dir := Vector2.RIGHT
+var _dir := Vector2(1, -0.2).normalized()
 var _vel := Vector2.ZERO
 var _goal := Vector2.ZERO
 var _goal_in := 0.0
 var _finger := Vector2(-1, -1)
-var _blink := 0.0
-var _blink_in := 3.0
-var _look := Vector2.ZERO
-var _rings: Array = []       # Vector4 x, y, born, strength
-var _snap := {}              # {at, from, t, label, roll}
-var _taken := {}             # {label, mat0, t, hold, roll, phase: "down"|"under"|"up", wet}
+var _rings: Array = []
+var _snap := {}
+var _taken := {}
 var _cool := 0.0
 var _test_tap := -1.0
 var _test_roll := false
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "lurker" or card_.has_meta("lurk_card"): return
+	var h: Node3D = p if p.has_meta("lurker_node") else null
+	if h == null:
+		for n in p.find_children("*", "Node3D", true, false):
+			if n.has_meta("lurker_node"):
+				h = n as Node3D
+				break
+	if h == null: return
 	card_.set_meta("lurk_card", true)
 	# (a tap on this stone is its lunge: the callouts open from the badges, Reveal)
 	p.set_meta("lurk_tap", true)
@@ -59,17 +81,7 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	cl.card = card_
 	cl.view = view_
 	cl.info = info_
-	var h: Node3D = p if p.has_meta("lurker") else null
-	if h == null:
-		for n in p.find_children("*", "Node3D", true, false):
-			if n.has_meta("lurker"):
-				h = n as Node3D
-				break
-	if h:
-		var md: Dictionary = h.get_meta("lurker")
-		if md.has("iris"):
-			cl.eyes_m = md.iris
-			cl.eyes_e = cl.eyes_m.emission_energy_multiplier
+	cl.lurk = h.get_meta("lurker_node")
 	card_.add_child(cl)
 
 func _ready() -> void:
@@ -78,31 +90,128 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("lurk_tap="): _test_tap = float(ar.get_slice("=", 1))
 		if ar == "lurk_roll": _test_roll = true
-		if ar == "lurk_up": _wait = 0.0
-	# the water: inside the info panel, over its slate (its first child) and under its words
+	# the water: over the panel's words, reading the card under it
+	# (14.12: inside the panel — it is a mask, clip_children — the copy of the screen had none of its words: the water
+	# and its copy are this node's, over the card, laid over the panel's rectangle, cut to its round top corners)
+	_bbc = BackBufferCopy.new()
+	_bbc.copy_mode = BackBufferCopy.COPY_MODE_RECT
+	add_child(_bbc)
 	_water = ColorRect.new()
 	_water.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_m = ShaderMaterial.new()
 	_m.shader = Keep.res("res://shaders/card_swamp.gdshader") as Shader
 	_water.material = _m
-	info.add_child(_water)
-	info.move_child(_water, mini(1, info.get_child_count() - 1))
-	# (the panel is a container: it lays its children out inside its margins — the water back over the whole panel)
+	add_child(_water)
+	_head_layer()
 	if info is Container: (info as Container).sort_children.connect(_place)
 	tree_exiting.connect(_cleanup)
 	view.tapped.connect(_lunge)
-	if eyes_m: _m.set_shader_parameter("iris_col", Vector3(eyes_m.emission.r, eyes_m.emission.g, eyes_m.emission.b))
 	_place()
 
+## the head's layer: a world of its own, a point of the panel a unit of it, seen square on; added over the water
+func _head_layer() -> void:
+	if _rest_mesh.is_empty(): _rest_mesh = SpecBeastFx.ghost_mesh("alligator")
+	if _open_mesh.is_empty(): _open_mesh = SpecBeastFx.ghost_mesh("alligator_open", true)
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.transparent_bg = false
+	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_vp)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color.BLACK
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.environment = e
+	_vp.add_child(env)
+	_cam = Camera3D.new()
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.near = 1.0
+	_cam.far = 4000.0
+	_vp.add_child(_cam)
+	_cam.current = true
+	_rest = MeshInstance3D.new()
+	_rest.mesh = _rest_mesh.mesh
+	_rest_m = _ghost_mat(_rest_mesh)
+	_rest.material_override = _rest_m
+	_vp.add_child(_rest)
+	_open = MeshInstance3D.new()
+	_open.mesh = _open_mesh.mesh
+	_open_m = _ghost_mat(_open_mesh)
+	_open_m.set_shader_parameter("jaw_hinge", _open_mesh.hinge)
+	_open.material_override = _open_m
+	_open.visible = false
+	_vp.add_child(_open)
+	# its eyes: two embers on the top of its head, out of the water
+	# (a shader of res://shaders: warmed on the loading screen — a StandardMaterial3D's was built at its first showing)
+	_eye_m = ShaderMaterial.new()
+	_eye_m.shader = Keep.res("res://shaders/lurk_eye.gdshader") as Shader
+	var bb: AABB = _rest_mesh.aabb
+	for sx: float in [-1.0, 1.0]:
+		var ep := _eye_point(sx)
+		var s := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = bb.size.x * 0.075
+		sm.height = sm.radius * 1.6
+		s.mesh = sm
+		s.material_override = _eye_m
+		s.position = ep
+		_rest.add_child(s)
+	_vr = TextureRect.new()
+	_vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vr.texture = _vp.get_texture()
+	_vr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vr.stretch_mode = TextureRect.STRETCH_SCALE
+	var am := ShaderMaterial.new()
+	am.shader = preload("res://shaders/add_rgb.gdshader")
+	_vr.material = am
+	add_child(_vr)
+
+func _ghost_mat(gm: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SpecBeastFx.GHOST
+	var c := SpecBeastFx.LURK_COL * 0.75
+	m.set_shader_parameter("col", Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter("seed", 7.0)
+	m.set_shader_parameter("fill", 0.35)
+	var bb: AABB = gm.aabb
+	m.set_shader_parameter("cut_y", bb.position.y + bb.size.y * 0.66)
+	m.set_shader_parameter("cut_soft", bb.size.y * 0.04)
+	m.set_shader_parameter("cut_under", UNDER)
+	return m
+
+## an eye of the head at rest: the highest point of its back half on that side
+func _eye_point(sx: float) -> Vector3:
+	var bb: AABB = _rest_mesh.aabb
+	var best := Vector3(sx * bb.size.x * 0.25, bb.end.y, bb.position.z + bb.size.z * 0.35)
+	var hy := -INF
+	var arr := (_rest_mesh.mesh as ArrayMesh).surface_get_arrays(0)
+	for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+		if p.x * sx < bb.size.x * 0.12: continue
+		if p.z < bb.position.z + bb.size.z * 0.2 or p.z > bb.position.z + bb.size.z * 0.6: continue
+		if p.y > hy:
+			hy = p.y
+			best = p
+	return best + Vector3(0, bb.size.y * 0.02, 0)
+
 func _place() -> void:
-	if is_instance_valid(_water) and is_instance_valid(info):
-		_water.position = Vector2.ZERO
-		_water.size = info.size
+	if not is_instance_valid(info): return
+	var to_me := get_global_transform().affine_inverse() * info.get_global_transform()
+	var at := to_me * Vector2.ZERO
+	_water.position = at
+	_water.size = info.size
+	_vr.position = at
+	_vr.size = info.size
+	# the copy: the whole card (the window over the panel is mirrored in the water)
+	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
+	_bbc.rect = to_c * Rect2(Vector2.ZERO, card.size)
 
 func _cleanup() -> void:
-	if is_instance_valid(_water): _water.queue_free()
-	_give_back(true)
-	if is_instance_valid(eyes_m): eyes_m.emission_energy_multiplier = eyes_e
+	for n: Node in [_water, _vr, _bbc]:
+		if is_instance_valid(n): n.queue_free()
+	_give_back()
+	if is_instance_valid(lurk): lurk.away = 0.0
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(view) or not is_instance_valid(info) or not is_instance_valid(card):
@@ -113,22 +222,20 @@ func _process(dt: float) -> void:
 	_cool = maxf(0.0, _cool - dt)
 	_place()
 	var ps := info.size
-	if _pos.x < -900.0: _pos = Vector2(ps.x * 0.6, ps.y * 0.45)
+	if _pos.x < -900.0: _pos = Vector2(ps.x * 0.62, ps.y * 0.42)
 	if _test_tap > 0.0 and _t >= _test_tap:
 		_test_tap = -1.0
 		_lunge()
 	match _state:
 		"under":
 			_up = maxf(0.0, _up - dt / SINK_T)
-			# a bubble now and then where it lies
-			if _rng.randf() < dt * 0.6: _ring(_pos + Vector2(_rng.randf_range(-20, 20), _rng.randf_range(-10, 10)), 0.25)
-			if _st >= _wait:
-				_rise_at(_spot(ps))
+			if _rng.randf() < dt * 0.5: _ring(_pos + Vector2(_rng.randf_range(-20, 20), _rng.randf_range(-8, 8)), 0.2)
+			if _st >= _wait: _rise_at(_spot(ps))
 		"rise":
-			_up = minf(1.0, _st / RISE_T)
+			_up = smoothstep(0.0, 1.0, _st / RISE_T)
 			if _st >= RISE_T:
 				_go("drift")
-				_drift_for = _rng.randf_range(10.0, 18.0)
+				_drift_for = _rng.randf_range(12.0, 20.0)
 		"drift":
 			_up = 1.0
 			_drift(dt, ps)
@@ -137,49 +244,45 @@ func _process(dt: float) -> void:
 			_up = maxf(0.0, 1.0 - _st / SINK_T)
 			if _st >= SINK_T:
 				_go("under")
-				_wait = _rng.randf_range(3.0, 7.0)
+				_wait = _rng.randf_range(3.0, 6.0)
 		"lunge":
 			_up = 1.0
-			var s := float(_snap.t) + dt
-			_snap.t = s
-			# the head follows the jaws to the word
-			_pos = _pos.lerp(_snap.at as Vector2, minf(1.0, dt * 9.0))
-			if s >= 0.24 and not _snap.get("shut", false):
+			_snap.t = float(_snap.t) + dt
+			if float(_snap.t) >= 0.42 and not _snap.get("shut", false):
 				_snap.shut = true
 				_shut()
-			if s >= SNAP_T:
+			if float(_snap.t) >= LUNGE_T:
+				_pos = _snap.at
 				_snap = {}
 				_go("sink")
-	_eyes(dt)
+				_up = 1.0
+	# the head in the window fades while this one is out
+	if is_instance_valid(lurk): lurk.away = clampf(_up, 0.0, 1.0) * 0.85
 	_word(dt)
-	# the skull's own eyes go dark while its eyes are up here
-	if is_instance_valid(eyes_m): eyes_m.emission_energy_multiplier = eyes_e * (1.0 - 0.92 * _up)
+	_drive_head(ps)
 	_send(ps)
 
 func _go(s: String) -> void:
 	_state = s
 	_st = 0.0
 
-## a place for it to come up: well inside the panel, clear of its buttons where it can be
 func _spot(ps: Vector2) -> Vector2:
-	return Vector2(_rng.randf_range(ps.x * 0.18, ps.x * 0.82), _rng.randf_range(ps.y * 0.18, ps.y * 0.7))
+	return Vector2(_rng.randf_range(ps.x * 0.25, ps.x * 0.75), _rng.randf_range(ps.y * 0.3, ps.y * 0.6))
 
 func _rise_at(at: Vector2) -> void:
 	_pos = at
-	_dir = Vector2.from_angle(_rng.randf() * TAU)
+	_dir = Vector2.from_angle(_rng.randf_range(-0.6, 0.6) + (PI if _rng.randf() < 0.5 else 0.0))
 	_vel = Vector2.ZERO
 	_go("rise")
 	_ring(at, 0.6)
-	_ring(at + _dir * 30.0, 0.35)
 	if view.is_visible_in_tree(): Sfx.play("lurk_rise")
 
 func _sink() -> void:
-	if _state in ["under", "sink"]: return
+	if _state in ["under", "sink", "lunge"]: return
 	_go("sink")
 	_ring(_pos, 0.7)
 	if view.is_visible_in_tree(): Sfx.play("lurk_sink")
 
-## drifting: to a goal of its own every few seconds, or to a finger held on the panel; it turns slowly, a log
 func _drift(dt: float, ps: Vector2) -> void:
 	var sp := SPEED
 	if _finger.x >= 0.0:
@@ -189,36 +292,80 @@ func _drift(dt: float, ps: Vector2) -> void:
 		_goal_in -= dt
 		if _goal_in <= 0.0 or _pos.distance_to(_goal) < 12.0:
 			_goal = _spot(ps)
-			_goal_in = _rng.randf_range(4.0, 8.0)
+			_goal_in = _rng.randf_range(5.0, 9.0)
 	var to := _goal - _pos
 	var want := to.normalized() if to.length() > 4.0 else _dir
-	# turn slowly toward it (no faster than 0.9 rad/s)
 	var a := _dir.angle_to(want)
-	_dir = _dir.rotated(clampf(a, -0.9 * dt, 0.9 * dt))
-	var go := sp * clampf(to.length() / 30.0, 0.0, 1.0) * clampf(1.0 - absf(a) / PI, 0.2, 1.0)
-	# (coming for a finger: it stops short of it, its snout to it)
-	if _finger.x >= 0.0 and to.length() < 40.0: go = 0.0
+	_dir = _dir.rotated(clampf(a, -0.7 * dt, 0.7 * dt))
+	var go := sp * clampf(to.length() / 30.0, 0.0, 1.0) * clampf(1.0 - absf(a) / PI, 0.15, 1.0)
+	if _finger.x >= 0.0 and to.length() < HEAD_PT * 0.55: go = 0.0
 	_vel = _vel.lerp(_dir * go, minf(1.0, dt * 2.0))
 	_pos += _vel * dt
-	_pos = _pos.clamp(Vector2(14, 14), ps - Vector2(14, 14))
+	_pos = _pos.clamp(Vector2(20, 20), ps - Vector2(20, 20))
 
-func _eyes(dt: float) -> void:
-	_blink_in -= dt
-	if _blink_in <= 0.0:
-		_blink = 0.18
-		_blink_in = _rng.randf_range(2.8, 6.0)
-	_blink = maxf(0.0, _blink - dt)
-	var target := Vector2.ZERO
-	if _finger.x >= 0.0: target = (_finger - _pos).normalized()
-	elif not _snap.is_empty(): target = ((_snap.at as Vector2) - _pos).normalized()
-	_look = _look.lerp(target, minf(1.0, dt * 4.0))
+## the head in its layer: lying in the water, turned its way; on a lunge the open head rears up and bites
+func _drive_head(ps: Vector2) -> void:
+	var on := _up > 0.001 or not _snap.is_empty()
+	_vr.visible = on and view.is_visible_in_tree()
+	if not _vr.visible:
+		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var want := Vector2i(maxi(8, int(ps.x * DENS)), maxi(8, int(ps.y * DENS)))
+	if _vp.size != want: _vp.size = want
+	_cam.size = ps.y
+	_cam.position = Vector3(ps.x * 0.5, -ps.y * 0.5, 2000.0)
+	# the water seen from above at an angle: its normal toward the eye and up the screen
+	var nw := Vector3(0.0, sin(TILT), cos(TILT))
+	var pup := (Vector3.UP - nw * nw.y).normalized()
+	var lunging := not _snap.is_empty()
+	var t := float(_snap.get("t", 0.0))
+	var heading := _dir
+	var at := _pos
+	var k := 1.0
+	var rear := 0.0
+	if lunging:
+		var to: Vector2 = _snap.at
+		heading = (to - (_snap.from as Vector2)).normalized()
+		var e := smoothstep(0.0, 0.42, t)
+		at = (_snap.from as Vector2).lerp(to - heading * HEAD_PT * 0.42, e)
+		k = 1.0 + 0.45 * sin(clampf(t / LUNGE_T, 0.0, 1.0) * PI)
+		rear = 0.55 * sin(clampf(t / 0.5, 0.0, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.42, 0.9, t))
+	var f := (Vector3(heading.x, 0, 0) + pup * -heading.y).normalized()
+	var x := nw.cross(f).normalized()
+	var b := Basis(x, nw, f)
+	# rearing: the nose up out of the water, about its own right
+	b = Basis(x, -rear) * b
+	var mi := _open if lunging else _rest
+	var gm: Dictionary = _open_mesh if lunging else _rest_mesh
+	_open.visible = lunging
+	_rest.visible = not lunging
+	var bb: AABB = gm.aabb
+	var sc := HEAD_PT * k / bb.size.z
+	var anchor := Vector3(0.0, bb.position.y + bb.size.y * 0.66, bb.position.z + bb.size.z * 0.45)
+	var bs := b.scaled(Vector3.ONE * sc)
+	mi.transform = Transform3D(bs, Vector3(at.x, -at.y, 0.0) - bs * anchor)
+	var mm := _open_m if lunging else _rest_m
+	# (fully formed: at 1 the head still burns at its nose, forming) — it rises and sinks through the water's level
+	# rather than dissolving: the waterline moves over it, and only at the last it fades
+	var show := smoothstep(0.0, 0.35, _up) * (1.3 + 0.08 * sin(_t * 1.7))
+	var gbb: AABB = gm.aabb
+	mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.66 + 0.45 * (1.0 - _up)))
+	if lunging:
+		show = 1.3 * (1.0 - smoothstep(0.8, LUNGE_T, t))
+		mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.66 + 0.6 * smoothstep(0.6, LUNGE_T, t)))
+		mm.set_shader_parameter("cut_under", lerpf(UNDER, 1.0, smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.7, 1.0, t))))
+		# its jaws: wide, then slammed shut
+		mm.set_shader_parameter("jaw_a", lerpf(0.15, -0.5, smoothstep(0.36, 0.44, t)))
+	mm.set_shader_parameter("show", show)
+	var ek := 0.35 + 0.65 * _up
+	_eye_m.set_shader_parameter("col", Vector3(0.95, 0.85, 0.25) * ek)
 
-## the lunge: a tap on the stone — the jaws come up and shut on the nearest word, and drag it under
+## the lunge: a tap on the stone — the nearest word, the head from where it is (or up out of the water by it)
 func _lunge() -> void:
 	if _cool > 0.0 or not _snap.is_empty() or not _taken.is_empty(): return
 	var words := _words()
 	if words.is_empty(): return
-	# (from under, it comes up first right by the word)
 	var best: Array = words[0]
 	var bd := INF
 	for w: Array in words:
@@ -227,23 +374,21 @@ func _lunge() -> void:
 			bd = d
 			best = w
 	var at := (best[1] as Rect2).get_center()
-	if _state in ["under", "sink", "rise"]:
-		_pos = at - Vector2.from_angle(_rng.randf() * TAU) * 60.0
-		_pos = _pos.clamp(Vector2(14, 14), info.size - Vector2(14, 14))
-	_dir = (at - _pos).normalized() if at.distance_to(_pos) > 1.0 else _dir
-	_snap = {at = at, from = _pos, t = 0.0, label = best[0]}
+	var from := _pos
+	if _state in ["under", "sink", "rise"] or from.distance_to(at) < 30.0:
+		from = at + Vector2(-1.0 if at.x > info.size.x * 0.5 else 1.0, 0.25).normalized() * HEAD_PT * 0.8
+	_snap = {at = at, from = from, t = 0.0, label = best[0]}
 	_go("lunge")
 	_cool = 3.0
-	_ring(_pos, 1.0)
+	_ring(from, 1.0)
 	if view.is_visible_in_tree():
 		Sfx.play("lurk_lunge")
 		Sfx.buzz(30)
 
-## the jaws shut: a splash, and the word is taken under
 func _shut() -> void:
 	var at: Vector2 = _snap.at
 	_ring(at, 1.2)
-	_ring(at + Vector2(10, 4), 0.6)
+	_ring(at + Vector2(12, 4), 0.6)
 	if view.is_visible_in_tree():
 		Sfx.play("lurk_snap")
 		Sfx.buzz(60)
@@ -257,13 +402,11 @@ func _shut() -> void:
 	m.set_shader_parameter("box", l.size)
 	l.material = m
 	if roll and view.is_visible_in_tree():
-		# a death roll: the water churns, the phone shudders with it
 		for i in 4:
 			get_tree().create_timer(0.15 + i * 0.22).timeout.connect(func() -> void:
 				if is_instance_valid(self): _ring(at + Vector2(_rng.randf_range(-12, 12), _rng.randf_range(-6, 6)), 0.8)
 				Sfx.buzz(40))
 
-## the taken word: down, under a while, back up wet, dried off
 func _word(dt: float) -> void:
 	if _taken.is_empty(): return
 	var l := _taken.label as Label
@@ -279,8 +422,7 @@ func _word(dt: float) -> void:
 	if t < 0.55: sink = smoothstep(0.0, 0.55, t)
 	elif t < 0.55 + hold: sink = 1.0
 	elif t < 1.45 + hold:
-		var k := (t - 0.55 - hold) / 0.9
-		sink = 1.0 - smoothstep(0.0, 1.0, k)
+		sink = 1.0 - smoothstep(0.0, 1.0, (t - 0.55 - hold) / 0.9)
 		wet = 1.0
 		if not _taken.get("rose", false):
 			_taken.rose = true
@@ -295,7 +437,7 @@ func _word(dt: float) -> void:
 	m.set_shader_parameter("now", _t)
 	if t >= 4.45 + hold: _give_back()
 
-func _give_back(now := false) -> void:
+func _give_back() -> void:
 	if _taken.is_empty(): return
 	var l := _taken.label as Label
 	if is_instance_valid(l): l.material = _taken.mat0
@@ -308,23 +450,28 @@ func _ring(at: Vector2, k: float) -> void:
 func _send(ps: Vector2) -> void:
 	_m.set_shader_parameter("size", ps)
 	_m.set_shader_parameter("now", _t)
-	_m.set_shader_parameter("head", _pos)
+	# the screen's UV a point of the panel (by code: the GPU's own derivatives were wrong on iPhone — Yaga's shadows)
+	var vs := get_viewport().get_visible_rect().size
+	var sc := info.get_global_transform_with_canvas().get_scale()
+	_m.set_shader_parameter("spx", sc / vs)
+	_m.set_shader_parameter("head", _pos if _snap.is_empty() else (_snap.at as Vector2))
 	_m.set_shader_parameter("dir", _dir)
-	_m.set_shader_parameter("up", _up)
+	_m.set_shader_parameter("up", _up if _snap.is_empty() else 0.0)
 	_m.set_shader_parameter("speed", clampf(_vel.length() / CHASE, 0.0, 1.0) * _up)
-	_m.set_shader_parameter("look", _look)
-	_m.set_shader_parameter("lid", 1.0 - absf(_blink / 0.09 - 1.0) if _blink > 0.0 else 0.0)
-	_m.set_shader_parameter("dilate", 1.0 if _finger.x >= 0.0 or not _snap.is_empty() else 0.15)
+	_m.set_shader_parameter("sink_k", (1.0 - smoothstep(0.3, 1.4, float(_taken.t))) if not _taken.is_empty() else 0.0)
+	if not _taken.is_empty(): _m.set_shader_parameter("sink_at", _taken.at)
 	var rs := PackedVector4Array()
-	for i in 10:
-		rs.append(_rings[i] if i < _rings.size() else Vector4(0, 0, -99, 0))
+	for i in 10: rs.append(_rings[i] if i < _rings.size() else Vector4(0, 0, -99, 0))
 	_m.set_shader_parameter("rings", rs)
-	if _snap.is_empty():
-		_m.set_shader_parameter("snap", Vector4(-999, -999, 9, 0))
-	else:
-		var at: Vector2 = _snap.at
-		_m.set_shader_parameter("snap", Vector4(at.x, at.y, float(_snap.t), 1.0))
-		_m.set_shader_parameter("snap_from", _snap.from)
+	var dr := PackedVector4Array()
+	var to_p := info.get_global_transform().affine_inverse()
+	for n in info.find_children("*", "Button", true, false):
+		var bt := n as Button
+		if dr.size() >= 4 or not bt.is_visible_in_tree(): continue
+		var r: Rect2 = to_p * bt.get_global_transform() * Rect2(Vector2.ZERO, bt.size)
+		dr.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	while dr.size() < 4: dr.append(Vector4.ZERO)
+	_m.set_shader_parameter("dry", dr)
 
 ## the panel's words (not on its buttons), in the panel's points
 func _words() -> Array:
@@ -364,10 +511,11 @@ func _input(e: InputEvent) -> void:
 		_finger = Vector2(-1, -1)
 		return
 	var lp := info.get_global_transform().affine_inverse() * pos
-	# a tap right on its eyes: it ducks under
-	if press > 0 and _state == "drift" and lp.distance_to(_pos) < 22.0:
+	# a tap on its head: it ducks under
+	if press > 0 and _state == "drift" and lp.distance_to(_pos) < HEAD_PT * 0.35:
 		_finger = Vector2(-1, -1)
 		_sink()
 		_ring(_pos, 1.0)
 		return
+	if press > 0: _ring(lp, 0.35)
 	if press > 0 or _finger.x >= 0.0: _finger = lp

@@ -19,7 +19,14 @@ uniform float smoke = 0.0;
 uniform float jaw_a = 0.0;
 uniform vec3 jaw_hinge = vec3(0.0);
 
+// (14.12, the alligator's lurker on its card: a head lying in the swamp) below the water's level `cut_y` (the
+// mesh's own y) it is dimmed to `cut_under` — under the water; 1 (the default): no water
+uniform float cut_y = -1000000.0;
+uniform float cut_under = 1.0;
+uniform float cut_soft = 0.03;
+
 varying vec3 lp;
+varying float wy;
 
 void vertex() {
 	lp = VERTEX;
@@ -31,6 +38,7 @@ void vertex() {
 		q.yz = vec2(q.y * c - q.z * s, q.y * s + q.z * c);
 		VERTEX = q + jaw_hinge;
 	}
+	wy = VERTEX.y;
 }
 
 void fragment() {
@@ -58,6 +66,13 @@ void fragment() {
 		c = mix(c, sm, smoke);
 	}
 	c *= smoothstep(0.0, 0.3, u);
+	if (cut_under < 1.0) {
+		float above = smoothstep(cut_y - cut_soft, cut_y + cut_soft, wy);
+		// the waterline round it: a bright thin line where it breaks the surface
+		float lz = (wy - cut_y) / max(cut_soft * 0.6, 1e-4);
+		float line = exp(-lz * lz);
+		c = c * mix(cut_under, 1.0, above) + col * line * 0.6 * show;
+	}
 	ALBEDO = c;
 	// (a see-through picture - the inventory's tiles: added with an alpha of 1, every pixel it covers became opaque,
 	// a black shape round the light; the strength goes in ALPHA, the colour comes out the same - fungi_halo too)

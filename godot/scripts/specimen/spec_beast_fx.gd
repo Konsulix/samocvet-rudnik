@@ -53,7 +53,7 @@ const POOL := {
 ## (2.12: and the deer — its head of light stands over the skull while its horns are in full flower)
 ## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
 const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn", triceratops = "amberdrop",
-	lion = "roar", bear = "den"}
+	lion = "roar", bear = "den", alligator = "lurker"}
 const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "roar", "den", "lurker", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
@@ -86,6 +86,7 @@ static func _dress_one(lfx: String, _b: RefCounted, root: Node3D, sk: Dictionary
 		"amberdrop": _amberdrop(root, sk, r, bones, surf)
 		"roar": _roar(root, sk, cr, bones, surf)
 		"den": _den(root, sk, cr, bones, surf)
+		"lurker": _lurker(root, sk, cr, bones, surf)
 		"ghost": _ghost(root, sk, r, bones, surf)
 
 ## the head's middle and size
@@ -587,6 +588,82 @@ static func _den(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: Spec
 	# (12.12) its breath in the cold cave: puffs of white steam from its nostrils, on its own clock (Denner)
 	dn.steam = _den_steam(gh)
 	root.add_child(dn)
+
+## (14.12) the alligator's lurker: its head of light (a
+## Google Poly caiman's, `ghosts/alligator.json`) lies over it in the water, only its eyes and the top of its head
+## above it. Now and then it sinks and comes up again; its card (CardLurker) makes the panel the same water, and on a
+## tap its head lunges out of the window over it (the open crocodile's head, `ghosts/alligator_open.json`)
+static func _lurker(root: Node3D, sk: Dictionary, cr: Geo, bones: Array, surf: SpecSurf) -> void:
+	(sk.marks as Array).append(["fx", _snout(cr), Vector3.BACK])
+	if bones.is_empty(): return
+	var gh := _ghost(root, sk, Rng32.new(int(sk.skin_seed) + 983), bones, surf, true, LURK_COL, 1.06, 0.15)
+	if not gh: return
+	gh.light.light_color = LURK_COL
+	var lk := Lurker.new()
+	lk.ghost = gh
+	root.add_child(lk)
+	root.set_meta("lurker_node", lk)
+
+## its light: a marsh-green
+const LURK_COL := Color(0.55, 0.9, 0.35)
+
+## a ghost's head as it is in its file (ghost_prep.py: +Z its nose, y up), for a layer of its own (the lurker's card):
+## a mesh whose UV.x runs neck to nose. `jaw`: the lower jaw of an open mouth marked in UV.y (below the gap between
+## the jaws, in the front 60% of it) and its hinge — {mesh, aabb, hinge}
+static func ghost_mesh(name: String, jaw := false) -> Dictionary:
+	var path := GHOST_DIR + name + ".json"
+	if not ResourceLoader.exists(path): return {}
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var fv: Array = d.v
+	var ff: Array = d.f
+	var fu: Array = d.get("u", [])
+	var g := Geo.new()
+	g.v.resize(fv.size() / 3)
+	for i in g.v.size(): g.v[i] = Vector3(float(fv[i * 3]), float(fv[i * 3 + 1]), float(fv[i * 3 + 2]))
+	for x in ff: g.idx.append(int(x))
+	var bb := g.aabb()
+	var uv := PackedVector2Array()
+	uv.resize(g.v.size())
+	var hinge := Vector3.ZERO
+	var gap_y := 0.0
+	if jaw:
+		# the gap between the jaws: the emptiest band of height among the front half's points
+		var bins := PackedInt32Array()
+		bins.resize(24)
+		for p in g.v:
+			if p.z > bb.position.z + bb.size.z * 0.55:
+				var bi := clampi(int((p.y - bb.position.y) / bb.size.y * 24.0), 0, 23)
+				bins[bi] += 1
+		var best := 12
+		for bi in range(5, 19):
+			if bins[bi] < bins[best]: best = bi
+		gap_y = bb.position.y + (float(best) + 0.5) / 24.0 * bb.size.y
+		hinge = Vector3(0.0, gap_y, bb.position.z + bb.size.z * 0.4)
+	for i in g.v.size():
+		var p := g.v[i]
+		var low := 0.0
+		if jaw and p.z > hinge.z - bb.size.z * 0.05 and p.y < gap_y: low = 1.0
+		uv[i] = Vector2(float(fu[i]) if i < fu.size() else 1.0, low)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = g.v
+	arr[Mesh.ARRAY_NORMAL] = g.normals()
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = g.idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return {mesh = mesh, aabb = bb, hinge = hinge}
+
+## the lurker's clock in the stone: its head of light over the skull, breathing; while its head is out on the card
+## (in the swamp there, or lunging) the one in the window fades (`away`)
+class Lurker extends Node:
+	var ghost: Ghost
+	var t := 0.0
+	var away := 0.0
+	func _process(dt: float) -> void:
+		t += dt
+		if not is_instance_valid(ghost): return
+		ghost.level = 0.85 * (1.0 - away)
 
 static func _den_steam(gh: Ghost) -> ShaderMaterial:
 	var s := gh.length

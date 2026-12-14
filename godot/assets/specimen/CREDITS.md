@@ -30,6 +30,8 @@ Cut out of low-poly animals by Quaternius (quaternius.com), CC0 1.0 — `prototy
 - trex, triceratops — *Dinosaur Animated Pack* (Dec 2018)
 - bear — "Bear" by Poly by Google (https://poly.pizza/m/a4hZyH8vVph), CC BY 3.0; its head cut out by `ghost_prep.py`
 - lion — "Lion" by Poly by Google (https://poly.pizza/m/3XAJojWxSWz), CC BY 3.0
+- alligator — "Black caiman" by Poly by Google (https://poly.pizza/m/5etIv4omd7Z), CC BY 3.0; its head cut out by `ghost_prep.py`
+- alligator_open — "Crocodile" by Poly by Google (https://poly.pizza/m/2an6E2WjW3z), CC BY 3.0; its head (jaws open) cut out by `ghost_prep.py`
   (https://creativecommons.org/licenses/by/3.0/); its head cut out by `ghost_prep.py`
 
 ## Butterflies
