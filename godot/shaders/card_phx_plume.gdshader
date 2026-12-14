@@ -25,6 +25,7 @@ uniform float speed = 260.0;            // the fire's pace (pt/s), as CardPhoeni
 uniform int pal = 2;
 uniform vec4 touch[16];                  // where a finger went over the feathers (card): x, y, when
 uniform float now_t = 0.0;
+uniform int touch_n = 16;               // how many of touch[] are live (the rest skipped)
 uniform bool live = false;               // burning: this stands in for the card itself (its frame, slate, window's backdrop hidden)
 uniform vec3 win_col = vec3(0.16, 0.12, 0.06);
 uniform sampler2D win_tex : filter_linear;   // the studio's own backdrop, no find                    // the skull's bird: 0 magpie, 1 starling, 2 pheasant, 3 peacock, 4 owl
@@ -43,7 +44,7 @@ float sd_round(vec2 p, vec2 c, vec2 hs, float r) {
 }
 float touch_k(vec2 cp) {
 	float tk = 0.0;
-	for (int i = 0; i < 16; i++) {
+	for (int i = 0; i < touch_n; i++) {
 		float ta = now_t - touch[i].z;
 		if (ta < 0.0 || ta > 4.0) continue;
 		float d = length(cp - touch[i].xy);
@@ -65,6 +66,11 @@ const float CATCH = 34.0;    // the blazing band at the fire's front (pt)
 // how a point stands to the fire: 0 untouched, 0..1 its feather catching, past 1 burnt
 float fire_at(vec2 cp) {
 	if (burn < 0.0) return 0.0;
+	// (14.12, cheaper, the same: the ragged front's wobble is within ±25 pt — far from it the answer is known)
+	float d0 = length(cp - org);
+	if (burn - d0 + 25.0 < 0.0) return 0.0;
+	// (past 1.9 every use saturates: the feather gone, the card burnt through)
+	if (burn - d0 - 25.0 > CATCH * 1.9) return (burn - d0 - 25.0) / CATCH;
 	float d = length(cp - org) + (fbm(cp * 0.04) - 0.5) * 50.0;
 	return (burn - d) / CATCH;
 }
@@ -96,8 +102,12 @@ void fragment() {
 	vec2 loc = vec2(0.0);
 	float fid = 0.0;
 	float f_fire = 0.0;
-	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+	// (14.12) in the window only its backdrop shows: no feathers to find there
+	if (!in_win) for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
 		vec2 g = base + vec2(float(x), float(y));
+		// (14.12, cheaper, the same: a feather reaches at most ~1.34 cells from its centre, which lies in g + 0.1..0.9 —
+		// a cell further than that can't hold this point)
+		if (length(fq - clamp(fq, g + 0.1, g + 0.9)) > 1.4) continue;
 		vec2 cen = g + vec2(h2(g), h2(g + 17.0)) * 0.8 + 0.1;
 		vec2 d = fq - cen;
 		float k = 0.8 + 0.4 * h2(g + 5.0);

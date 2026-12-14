@@ -200,6 +200,8 @@ func _process(dt: float) -> void:
 	var win := _to_card(view)
 	var pan := _to_card(info)
 	_spawn_embers(dt, win, org, reach)
+	# (14.12) a finger's trace older than the shader's 4 s is nothing: dropped, so the shader runs only over live ones
+	while not _touch.is_empty() and _t - (_touch[0] as Vector4).z > 4.5: _touch.remove_at(0)
 	for h: Array in _hosts:
 		var hold: Control = h[0]
 		var r: ColorRect = h[1]
@@ -228,6 +230,7 @@ func _process(dt: float) -> void:
 			tp[i] = Vector4(-999, -999, -99, 0)
 			if i < _touch.size(): tp[i] = _touch[i]
 		m.set_shader_parameter("touch", tp)
+		m.set_shader_parameter("touch_n", _touch.size())
 		m.set_shader_parameter("now_t", _t)
 
 func _set_gone(g: float) -> void:
@@ -252,11 +255,22 @@ var _clear := false
 var _bgvp: SubViewport           # the studio's backdrop alone (its haze and sky, no find), the same camera
 var _bgcam: Camera3D
 var _bg_at := -99.0
+var _bg_key: Array = []
 var _bg_mode := Environment.BG_SKY
 var _cull := 0
 func _bg_shot() -> void:
 	var st := view.studio
 	if not is_instance_valid(st) or not st.cam: return
+	# (14.12) nothing changed since the last picture — the camera, the light — nothing to draw (a new Environment each
+	# 1.5 s made the backdrop's own sky and light be set up again, and the whole studio redrawn, for the same picture)
+	var e := st.env
+	var key := [st.vp.size, st.vp.msaa_3d, st.cam.global_transform, st.cam.fov, st.cam.h_offset, st.cam.v_offset,
+		e.background_mode, e.background_color, e.background_energy_multiplier, e.ambient_light_color, e.ambient_light_energy,
+		e.ambient_light_sky_contribution, e.tonemap_exposure, e.tonemap_white, e.glow_enabled, e.glow_intensity, e.fog_enabled,
+		e.adjustment_enabled, e.adjustment_brightness, e.glow_hdr_threshold, e.glow_bloom, e.sky,
+		st._haze.get_shader_parameter("haze") if st._haze else null]
+	if key == _bg_key: return
+	_bg_key = key
 	_bgvp.size = st.vp.size
 	_bgvp.msaa_3d = st.vp.msaa_3d
 	_bgcam.global_transform = st.cam.global_transform

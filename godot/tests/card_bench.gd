@@ -181,5 +181,20 @@ func _sum(s: Dictionary, hold: float) -> String:
 			sg += f[1]
 			nv = maxi(nv, f[4])
 			sn += 1
+	# (`cb_trace`) the GPU and the frame, every half second of the hold: how a card's load moves with its own clock
+	if "cb_trace" in OS.get_cmdline_user_args():
+		var bins := {}
+		for f: Array in _frames:
+			var b := int(float(f[0]) * 2.0)
+			if not bins.has(b): bins[b] = [0.0, 0.0, 0.0, 0]
+			bins[b][0] += float(f[1])
+			bins[b][1] += float(f[2]) + float(f[3])
+			bins[b][2] = maxf(bins[b][2], float(f[2]) + float(f[3]))
+			bins[b][3] += 1
+		var keys := bins.keys()
+		keys.sort()
+		for b: int in keys:
+			var v: Array = bins[b]
+			print("CARDBENCH   t %4.1f  gpu %5.2f ms  frame %5.1f ms (worst %4.0f)" % [b * 0.5, v[0] / v[3], v[1] / v[3], v[2]])
 	return "%-18s worst %5.0f ms (logic %4.0f, draw %4.0f) at %.1f s | >50ms: %d frames, %5.0f ms | steady logic %.2f draw %.2f gpu %.2f ms, %d viewports" % [
 		String(Admin.fx_of(s)), worst, wl, wd, wt, big, hitch_ms, sl / maxi(sn, 1), sd / maxi(sn, 1), sg / maxi(sn, 1), nv]
