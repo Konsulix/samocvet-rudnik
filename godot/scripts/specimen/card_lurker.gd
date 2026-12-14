@@ -71,6 +71,8 @@ var _fx: Node2D               # the drops, drawn over the card
 var _drops: Array = []        # {p, v, life, k, glass}: flying (in the card's points), or stuck on the window's glass
 var _jolt := 0.0
 var _mud := Vector4(-999, -999, -99, 0)
+var _trail: Array = []         # Vector4: where it swam (panel points), when
+var _burst := Vector4(-999, -999, -99, 0)
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "lurker" or card_.has_meta("lurk_card"): return
@@ -109,7 +111,8 @@ func _ready() -> void:
 	_m.shader = Keep.res("res://shaders/card_swamp.gdshader") as Shader
 	_water.material = _m
 	add_child(_water)
-	_head_layer()
+	# (14.12, the user: a head drawn on the panel looks «super silly», of light or of dark — none there now: it is
+	# seen by the duckweed it moves, the mat heaving over it and a channel left behind)
 	_fx = Node2D.new()
 	add_child(_fx)
 	_fx.draw.connect(_draw_drops)
@@ -211,10 +214,11 @@ func _place() -> void:
 	var at := to_me * Vector2.ZERO
 	_water.position = at
 	_water.size = info.size
-	_vr.position = at
-	_vr.size = info.size
-	_vr2.position = at
-	_vr2.size = info.size
+	if _vr:
+		_vr.position = at
+		_vr.size = info.size
+		_vr2.position = at
+		_vr2.size = info.size
 	# the copy: the whole card (the window over the panel is mirrored in the water)
 	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
 	_bbc.rect = to_c * Rect2(Vector2.ZERO, card.size)
@@ -269,6 +273,10 @@ func _process(dt: float) -> void:
 				_snap = {}
 				_go("sink")
 				_up = 1.0
+	# its way through the duckweed: a point each 7 pt it moves while up
+	if _up > 0.6 and _snap.is_empty() and (_trail.is_empty() or Vector2(_trail[-1].x, _trail[-1].y).distance_to(_pos) > 7.0):
+		_trail.append(Vector4(_pos.x, _pos.y, _t, 1.0))
+		if _trail.size() > 24: _trail.pop_front()
 	# the head in the window fades while this one is out
 	if is_instance_valid(lurk): lurk.away = clampf(_up, 0.0, 1.0) * 0.85
 	_word(dt)
@@ -298,13 +306,12 @@ func _rise_at(at: Vector2) -> void:
 	_vel = Vector2.ZERO
 	_go("rise")
 	_ring(at, 0.6)
-	if view.is_visible_in_tree(): Sfx.play("lurk_rise")
 
 func _sink() -> void:
 	if _state in ["under", "sink", "lunge"]: return
+	if not _trail.is_empty(): _trail.append(Vector4.ZERO)
 	_go("sink")
 	_ring(_pos, 0.7)
-	if view.is_visible_in_tree(): Sfx.play("lurk_sink")
 
 func _drift(dt: float, ps: Vector2) -> void:
 	var sp := SPEED
@@ -329,6 +336,7 @@ func _drift(dt: float, ps: Vector2) -> void:
 
 ## the head in its layer: lying in the water, turned its way; on a lunge the open head rears up and bites
 func _drive_head(ps: Vector2) -> void:
+	if _vp == null: return
 	var on := _up > 0.001 or not _snap.is_empty()
 	_vr.visible = on and view.is_visible_in_tree()
 	if not _vr.visible:
@@ -413,17 +421,13 @@ func _lunge() -> void:
 	_go("lunge")
 	_cool = 3.0
 	_ring(from, 1.0)
-	if view.is_visible_in_tree():
-		Sfx.play("lurk_lunge")
-		Sfx.buzz(30)
+	if view.is_visible_in_tree(): Sfx.buzz(30)
 
 func _shut() -> void:
 	var at: Vector2 = _snap.at
 	_ring(at, 1.2)
 	_ring(at + Vector2(12, 4), 0.6)
-	if view.is_visible_in_tree():
-		Sfx.play("lurk_snap")
-		Sfx.buzz(60)
+	if view.is_visible_in_tree(): Sfx.buzz(60)
 	_splash(at)
 	var l := _snap.label as Label
 	if not is_instance_valid(l): return
@@ -460,7 +464,6 @@ func _word(dt: float) -> void:
 		if not _taken.get("rose", false):
 			_taken.rose = true
 			_ring(_taken.at as Vector2, 0.6)
-			if view.is_visible_in_tree(): Sfx.play("lurk_rise")
 	else:
 		wet = 1.0 - clampf((t - 1.45 - hold) / 3.0, 0.0, 1.0)
 	m.set_shader_parameter("box", l.size)
@@ -489,6 +492,7 @@ func _splash(at: Vector2) -> void:
 			k = _rng.randf_range(2.0, 4.4), glass = false, top = top, land = cp.y + _rng.randf_range(-6, 6)})
 	_jolt = 1.0
 	_mud = Vector4(at.x, at.y, _t, 1.0)
+	_burst = Vector4(at.x, at.y, _t, 1.0)
 
 ## the drops: flying under gravity; back into the water below the panel's top (a ring there), or onto the window's
 ## glass above it — stuck there, running down a little, drying
@@ -557,6 +561,25 @@ func _send(ps: Vector2) -> void:
 	_m.set_shader_parameter("sink_k", (1.0 - smoothstep(0.3, 1.4, float(_taken.t))) if not _taken.is_empty() else 0.0)
 	if not _taken.is_empty(): _m.set_shader_parameter("sink_at", _taken.at)
 	_m.set_shader_parameter("mud", _mud)
+	_m.set_shader_parameter("burst", _burst)
+	var tr := PackedVector4Array()
+	# (it went under: its trail breaks there — the next one starts anew)
+	for i in 24: tr.append(_trail[i] if i < _trail.size() else Vector4.ZERO)
+	_m.set_shader_parameter("trail", tr)
+	var ws := PackedVector4Array()
+	for w: Array in _words():
+		if ws.size() >= 8: break
+		var r: Rect2 = w[1]
+		# (its text's own width, not the label's: a centred word in a wide label)
+		var l := w[0] as Label
+		var f := l.get_theme_font("font")
+		var tw := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x if f else r.size.x
+		var x0 := r.position.x
+		if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: x0 = r.get_center().x - tw * 0.5
+		elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT: x0 = r.end.x - tw
+		ws.append(Vector4(x0, r.position.y, minf(tw, r.size.x), r.size.y))
+	while ws.size() < 8: ws.append(Vector4.ZERO)
+	_m.set_shader_parameter("words", ws)
 	var rs := PackedVector4Array()
 	for i in 10: rs.append(_rings[i] if i < _rings.size() else Vector4(0, 0, -99, 0))
 	_m.set_shader_parameter("rings", rs)

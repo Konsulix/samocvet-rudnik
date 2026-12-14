@@ -236,12 +236,6 @@ const SAMPLES := {
 	kr_suck = {f = ["amb/sea/bubble_0", "amb/sea/squelch"], all = true, db = -5.0, pitch = 0.5},
 	kr_eye = {f = ["weird_08", "weird_09"], db = -3.0, pitch = 0.6},
 	kr_gulls = {f = ["amb/sea/gull_1", "amb/sea/gull_2", "amb/sea/gull_4"], all = true, db = -6.0},
-	# (14.12) the alligator's lurker (CardLurker): its eyes coming up through the water and going under, its lunge
-	# and its jaws slamming shut on a word — the sea's own recordings, lower and wetter
-	lurk_rise = {f = ["amb/sea/bubble_1"], db = -17.0, pitch = 0.75},
-	lurk_sink = {f = ["amb/sea/bubble_0", "amb/sea/bubble_2"], db = -16.0, pitch = 0.6},
-	lurk_lunge = {f = ["amb/sea/crash_1", "amb/sea/squelch"], all = true, db = -10.0, pitch = 0.9},
-	lurk_snap = {f = ["impactPunch_heavy_000", "amb/sea/squelch"], all = true, db = -7.0, pitch = 0.55},
 	kr_drown = {f = ["amb/sea/deep", "amb/sea/bubble_0"], all = true, db = -2.0, pitch = 0.8},
 	# Brontes (Fire Horizon): the mine's own forge recordings (amb/fire: his hammer, the anvil's ring, burning sulphur,
 	# steam), the storm's thunder for his bolt, the creature roars taken low for a giant

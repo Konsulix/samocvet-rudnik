@@ -20,6 +20,9 @@ uniform float up = 0.0;
 uniform float speed = 0.0;
 uniform float sink_k = 0.0;               // a word going under: the water there churned
 uniform vec2 sink_at = vec2(-999.0);
+uniform vec4 words[8];                    // the words' boxes (points): the mat keeps off them
+uniform vec4 trail[24];                   // where it swam: x, y, when, 1
+uniform vec4 burst = vec4(-999.0, -999.0, -99.0, 0.0);   // the lunge: the mat blasted away
 uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
 uniform float corner = 22.0;              // the panel's round top corners, points
 
@@ -29,6 +32,7 @@ float vn(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
 float fbm(vec2 p) { return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 - 3.7) * 0.15; }
+float pow2(float x) { return x * x; }
 float sw(vec2 p) { return fbm(p * vec2(0.035, 0.05) + vec2(now * 0.12, now * 0.05)) + 0.6 * fbm(p * 0.07 - vec2(now * 0.09, -now * 0.07)); }
 
 void fragment() {
@@ -102,13 +106,6 @@ void fragment() {
 		float mk = cloud * smoothstep(0.0, 0.3, ma) * (1.0 - smoothstep(2.5, 7.0, ma));
 		col = mix(col, vec3(0.09, 0.075, 0.04) + col * 0.25, mk * 0.75);
 	}
-	// its body under the water, behind the head: a long dark shape
-	if (up > 0.0) {
-		float ca = clamp(along, -150.0, 10.0);
-		float hd = length(vec2(along - ca, lat));
-		float w = mix(22.0, 8.0, smoothstep(-40.0, -150.0, along));
-		col *= 1.0 - 0.55 * up * smoothstep(w + 6.0, w - 4.0, hd) * smoothstep(-150.0, -60.0, along);
-	}
 	// the window mirrored near the top: the screen above the panel's top edge, turned over, broken by the swell
 	float depth = p.y;
 	// (squeezed: the skull stands well above the panel — mirrored true, only the dark under it came into the water)
@@ -116,40 +113,80 @@ void fragment() {
 	vec3 refl = textureLod(screen, ru, 0.0).rgb;
 	float rk = 0.7 * (1.0 - smoothstep(10.0, 80.0, depth)) * (1.0 - smoothstep(0.3, 0.65, lum));
 	col = mix(col, refl * vec3(0.85, 0.95, 0.85) * 1.3, rk);
-	// the duckweed, in rafts drifting, where there are no words; parted round the head
-	vec2 dp = p + vec2(now * 1.3, sin(now * 0.21) * 3.0);
-	float raft = smoothstep(0.5, 0.64, fbm(dp * 0.015 + 4.0));
-	raft *= 1.0 - smoothstep(0.18, 0.4, lum);
-	raft *= 1.0 - up * smoothstep(60.0, 30.0, length(q));
-	// fronds: in each cell of 6 pt two little oval leaves, each its own size, turn and place (kept inside the cell),
-	// lighter at their middles, a dark rim, a wet glint — not a grid of dots
+	// --- the duckweed (14.12, «it does not read»: sparse dim dots — now a mat): a carpet of bright fronds over most of
+	// the water, dark leads of open water through it; cleared round the words (they float in windows of dark water);
+	// a channel cut through it where the lurker swam, closing up again; the mat heaving over it where it is now; a
+	// lunge blasts it away in a ring
+	vec2 dp = p + vec2(now * 0.6, sin(now * 0.13) * 2.0);
+	float cov = fbm(dp * 0.011 + 4.0) + 0.3 * fbm(dp * 0.045 + 9.0);
+	float mat = smoothstep(0.42, 0.5, cov);
+	float wn = fbm(p * 0.09 + 2.0) - 0.5;
+	for (int i = 0; i < 8; i++) {
+		vec4 w = words[i];
+		if (w.z <= 0.0) continue;
+		vec2 c = w.xy + w.zw * 0.5;
+		vec2 dq = abs(p - c) - w.zw * 0.5;
+		float d = length(max(dq, 0.0)) + min(max(dq.x, dq.y), 0.0);
+		mat *= smoothstep(4.0, 12.0, d + wn * 8.0);
+	}
+	for (int i = 0; i < 23; i++) {
+		vec4 a = trail[i];
+		vec4 b = trail[i + 1];
+		if (a.w <= 0.0 || b.w <= 0.0) continue;
+		float age = now - max(a.z, b.z);
+		if (age > 16.0) continue;
+		vec2 ab = b.xy - a.xy;
+		float hh = clamp(dot(p - a.xy, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0);
+		float d = length(p - a.xy - ab * hh);
+		float r = 15.0 * (1.0 - smoothstep(3.0, 16.0, age));
+		mat *= smoothstep(r - 4.0, r + 3.0, d + wn * 6.0);
+	}
+	float heave = 0.0;
+	if (up > 0.0) {
+		float d = length(q);
+		mat *= mix(1.0, smoothstep(6.0, 16.0, d + wn * 5.0), up);
+		heave = up * exp(-pow2((d - 18.0) / 7.0));
+	}
+	float ba = now - burst.z;
+	if (burst.w > 0.0 && ba > 0.0 && ba < 8.0) {
+		float R = 85.0 * (1.0 - exp(-ba * 3.5));
+		float d = distance(p, burst.xy) + wn * 10.0;
+		float held = 1.0 - smoothstep(2.5, 8.0, ba);
+		mat *= 1.0 - (1.0 - smoothstep(R - 14.0, R, d)) * held;
+		heave += exp(-pow2((d - R) / 6.0)) * held;
+	}
+	// the fronds: oval leaves scattered irregularly (each cell of 3.2 pt holds one, thrown well off its middle; the
+	// nearest of the 3x3 round — not a grid), of all sizes and turns, in the mat densely, thinning at its edge
+	vec2 cq = dp / 3.2 + bend * 0.04;
+	vec2 ci0 = floor(cq);
 	float frond = 0.0;
 	vec3 dw = vec3(0.0);
-	if (raft > 0.01) {
-		vec2 cq = dp / 6.0 + bend * 0.02;
-		vec2 ci = floor(cq);
-		vec2 cf = fract(cq);
-		for (int k = 0; k < 2; k++) {
-			vec2 hk = vec2(h21(ci + float(k) * 7.3), h21(ci + float(k) * 3.1 + 5.0));
-			float rr = mix(0.13, 0.24, h21(ci + float(k) * 11.0));
-			vec2 c = mix(vec2(rr + 0.02), vec2(1.0 - rr - 0.02), hk);
-			float an = h21(ci + float(k) * 2.7 + 9.0) * 6.283;
-			vec2 q2 = cf - c;
-			q2 = vec2(q2.x * cos(an) - q2.y * sin(an), q2.x * sin(an) + q2.y * cos(an));
-			float e = length(q2 / vec2(rr, rr * 0.72));
-			float on = smoothstep(1.0, 0.82, e) * step(0.25, h21(ci + float(k) * 5.5 + 1.0));
+	if (mat > 0.02) {
+		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+			vec2 ci = ci0 + vec2(float(x), float(y));
+			if (h21(ci + 11.0) > mat * 1.08) continue;
+			vec2 c = ci + 0.5 + (vec2(h21(ci), h21(ci + 7.0)) - 0.5) * 0.95;
+			float rr = mix(0.3, 0.7, pow2(h21(ci + 3.0)));
+			float an = h21(ci + 5.0) * 6.283;
+			vec2 fq = cq - c;
+			fq = vec2(fq.x * cos(an) - fq.y * sin(an), fq.x * sin(an) + fq.y * cos(an));
+			float e = length(fq / vec2(rr, rr * 0.72));
+			float on = smoothstep(1.0, 0.82, e);
 			if (on > frond) {
 				frond = on;
-				float sh = h21(ci + float(k) * 4.4);
-				dw = mix(vec3(0.07, 0.14, 0.03), vec3(0.17, 0.27, 0.06), sh) * (1.15 - 0.55 * e);
-				dw += vec3(0.25, 0.3, 0.2) * smoothstep(0.35, 0.0, length(q2 / rr + vec2(0.3, 0.35))) * 0.5;
+				float sh = h21(ci + 13.0);
+				dw = mix(vec3(0.27, 0.43, 0.06), vec3(0.52, 0.62, 0.13), sh) * (1.12 - 0.42 * e);
+				dw += vec3(0.25, 0.28, 0.15) * smoothstep(0.45, 0.0, length(fq / rr + vec2(0.25, 0.3))) * 0.6;
 			}
 		}
 	}
-	col = mix(col, dw, raft * frond);
+	dw *= 1.0 + heave * 0.5;
+	// between the fronds of the mat the water is in their shade
+	col *= 1.0 - 0.45 * smoothstep(0.2, 0.8, mat);
+	col = mix(col, dw, frond);
 	// the surface: a lamp's glint on the swell's slopes, the rings bright
 	float sp = pow(clamp(0.5 + dot(g, normalize(vec2(-0.6, -0.8))) * 6.0, 0.0, 1.0), 6.0);
-	col += vec3(0.16, 0.18, 0.15) * sp * (1.0 - raft * frond);
+	col += vec3(0.16, 0.18, 0.15) * sp * (1.0 - frond);
 	col += vec3(0.12, 0.14, 0.12) * max(rip, 0.0);
 	// the panel's own shape: its top corners round
 	vec2 cq2 = vec2(min(p.x, size.x - p.x), p.y);
