@@ -38,7 +38,7 @@ uniform vec4 strider_v[3];                // their velocity (points/s), how long
 // strider; the head to the left (−x)
 uniform sampler2D strider_tex : filter_linear_mipmap, repeat_disable;
 uniform float strider_n = 8.0;
-uniform float strider_pt = 55.0;          // a frame's side, in points
+uniform float strider_pt = 41.0;          // a frame's side, in points
 // (14.12, «eyes from the depth… not clumsy») its head: the RISD Nature Lab's alligator head scan (CC BY) rendered from
 // above — rgb its skin, a its height (0 outside, 1 the eyes' tops; corrected so both eyes stand level). The water cuts
 // it at a level that drops as it rises: the eye bumps first, then the nostrils and the ridges, then the wet head with
