@@ -457,7 +457,8 @@ func _send(ps: Vector2) -> void:
 	for n in card.find_children("*", "Control", true, false):
 		if fl.size() >= 2 or not (n is RecordRibbon) or not (n as Control).is_visible_in_tree(): continue
 		var rc := n as Control
-		var r: Rect2 = to_p * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)
+		# (the ribbon draws past its own box — its tail, its fold over the rim: half of it was left under the water)
+		var r: Rect2 = (to_p * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)).grow(40.0)
 		fl.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	while fl.size() < 2: fl.append(Vector4.ZERO)
 	_m.set_shader_parameter("flag", fl)
