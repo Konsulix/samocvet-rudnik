@@ -51,7 +51,6 @@ static var LIST := [
 	# a collection of them nobody would finish
 	{tab = "tales", icon = "legend_pair", n = "Better Together", t = "Some legends are never told alone.", r = "Find a stone with two legends in one",
 		one = true, ev = "legend_pair", give = {coins = 900, geode = 2}, items = ["i:legend_pair"]},
-	{tab = "tales", icon = "oyster_moon", n = "Moonlit Sea", t = "It waited four hundred million years for the moon.", r = "pearl gems", items = ["i:oyster_moon"], one = true, ev = "gene:moonlit"},
 
 	{tab = "coll", icon = "butterfly", n = "Pinned by Nature", t = "They landed on the stone and never left.", r = "butterfly board frame",
 		tags = ["fly:monarch", "fly:apollo", "fly:peacock", "fly:swallowtail", "fly:bluetiger", "fly:hawkmoth", "fly:chestnut", "fly:bluebottle", "fly:silkmoth", "fly:spangle"],
@@ -283,8 +282,6 @@ static func genes_of(s: Dictionary) -> Array:
 		"trilobite":
 			out.append("genus:" + String(f.genus))
 			for p in f.get("pearls", []): out.append("pearl:" + String(p.body))
-			# (14.12) Moonlit Sea: the moon pearl is part of the awakened one now — its oysters' pearls glowing
-			if SpecLegend.has(g, "awaken") and (f.get("pearls", []) as Array).size() > 0: out.append("moonlit")
 		"obsidian": out.append("ob:" + String(f.kind))
 		"ammonite":
 			if float(f.get("nacre", 0.0)) > 0.0: out.append("fire:" + String(f.fire))
@@ -605,7 +602,7 @@ func _shown(item: String) -> Array:
 ## the genes of every find kept before the achievements came: read once (gver 3: the first finds as summaries,
 ## so a tap can open their card)
 static func backfill() -> void:
-	if int(Save.d.get("gver", 0)) >= 13: return
+	if int(Save.d.get("gver", 0)) >= 12: return
 	var seen: Array = Save.d.get("genes", [])
 	var first: Dictionary = Save.d.get("gfirst", {})
 	for s in Save.d.coll:
@@ -622,9 +619,8 @@ static func backfill() -> void:
 	# (gver 7: pseudomorphs and pairs; the pairs seen so far, counted for Matchmaker)
 	Save.d.aw_ev.pairs = seen.filter(func(t: String) -> bool: return t.begins_with("pair:")).size()
 	# (gver 8: hopper fluorite for Matryoshka; gver 9: the kinds of flowers for Rock Garden; gver 10: every model held
-	# in amber and quartz — bug:, sprig:, quartz:; gver 11: the living sea floor — sea:; gver 12: its small fish;
-	# gver 13: an awakened one's glowing pearls — moonlit)
-	Save.d.gver = 13
+	# in amber and quartz — bug:, sprig:, quartz:; gver 11: the living sea floor — sea:; gver 12: its small fish)
+	Save.d.gver = 12
 	Save.persist()
 
 ## one award's sheet alone, over another screen (the mine screen's medallions, AwardsRail): no list behind it.
