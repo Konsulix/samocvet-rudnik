@@ -47,3 +47,6 @@ See `butterflies/CREDITS.md`.
 - Water striders (`lurker/strider.png`, rendered from above in Blender, the stroke from the scan's own animation):
   «CC0 オオアメンボ Giant Water Strider | Animation» and «CC0 アメンボ ♀ Common Water Strider, A. paludum» —
   ffishAsia-and-floraZia, Sketchfab, CC0.
+
+- The lurker's head in the swamp (`lurker/head.png`: its skin and height, rendered from above in Blender):
+  «Alligator Head» — RISD Nature Lab, Sketchfab, CC BY 4.0.

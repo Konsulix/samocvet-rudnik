@@ -85,6 +85,7 @@ var _striders: Array = []      # {p, v, a, rest}
 var _fish_in := 6.0
 ## (14.12, «the brass frame needs an effect of its own») the frame in the swamp: drowned under the waterline, slime
 ## creeping up over it, duckweed stuck along the ribbon, the water's light rippling up the brass; wet after the splash
+var _blink_in := 3.0
 var _rim: ColorRect
 var _rm: ShaderMaterial
 var _stir := 0.0
@@ -128,6 +129,7 @@ func _ready() -> void:
 	_m = ShaderMaterial.new()
 	_m.shader = Keep.res("res://shaders/card_swamp.gdshader") as Shader
 	_m.set_shader_parameter("strider_tex", Keep.res("res://assets/specimen/lurker/strider.png"))
+	_m.set_shader_parameter("head_tex", Keep.res("res://assets/specimen/lurker/head.png"))
 	_water.material = _m
 	add_child(_water)
 	# (14.12, the user: a head drawn on the panel looks «super silly», of light or of dark — none there now: it is
@@ -802,6 +804,10 @@ func _send(ps: Vector2) -> void:
 	_m.set_shader_parameter("head", _pos if _snap.is_empty() else (_snap.at as Vector2))
 	_m.set_shader_parameter("dir", _dir)
 	_m.set_shader_parameter("up", _up if _snap.is_empty() else 0.0)
+	# a blink now and then: the lids over its gold, quick
+	_blink_in -= get_process_delta_time()
+	if _blink_in < -0.22: _blink_in = _rng.randf_range(2.5, 7.0)
+	_m.set_shader_parameter("blink", 1.0 if _blink_in < 0.0 else 0.0)
 	_m.set_shader_parameter("speed", clampf(_vel.length() / CHASE, 0.0, 1.0) * _up)
 	_m.set_shader_parameter("sink_k", (1.0 - smoothstep(0.3, 1.4, float(_taken.t))) if not _taken.is_empty() else 0.0)
 	if not _taken.is_empty(): _m.set_shader_parameter("sink_at", _taken.at)

@@ -33,6 +33,15 @@ uniform vec4 strider_v[3];                // their velocity (points/s), how long
 uniform sampler2D strider_tex : filter_linear_mipmap, repeat_disable;
 uniform float strider_n = 8.0;
 uniform float strider_pt = 55.0;          // a frame's side, in points
+// (14.12, «eyes from the depth… not clumsy») its head: the RISD Nature Lab's alligator head scan (CC BY) rendered from
+// above — rgb its skin, a its height (0 outside, 1 the eyes' tops; corrected so both eyes stand level). The water cuts
+// it at a level that drops as it rises: the eye bumps first, then the nostrils and the ridges, then the wet head with
+// duckweed draped on it; below the level only a darkness through the peat — and its eyes' shine
+uniform sampler2D head_tex : filter_linear_mipmap, repeat_disable;
+uniform float head_pt = 110.0;            // the picture's side, in points
+uniform vec2 eye1 = vec2(0.612, 0.359);  // the eyes' tops, in the picture
+uniform vec2 eye2 = vec2(0.643, 0.552);
+uniform float blink = 0.0;                // 1 lids shut
 uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
 uniform float corner = 22.0;              // the panel's round top corners, points
 
@@ -62,6 +71,21 @@ vec2 strider_push(vec2 q) {
 		d += sdir * 6.5 * bow * exp(-pow2(r / (10.0 * bow)));
 	}
 	return d;
+}
+
+// the picture's uv of a panel point: its eyes' middle at the head point, its snout (−x) ahead
+vec2 head_uv(vec2 q) {
+	vec2 hd = normalize(dir + vec2(0.0001));
+	vec2 sd = vec2(-hd.y, hd.x);
+	vec2 e = (eye1 + eye2) * 0.5;
+	vec2 l = q - head;
+	return e + vec2(-dot(l, hd), dot(l, sd)) / head_pt;
+}
+float head_h(vec2 q) {
+	vec2 u = head_uv(q);
+	if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return 0.0;
+	// (the scan ends in a cut at the neck: the back of the head sinks away so it is never seen)
+	return textureLod(head_tex, u, 0.0).a * (1.0 - 0.3 * smoothstep(0.74, 0.97, u.x));
 }
 
 void fragment() {
@@ -163,6 +187,7 @@ void fragment() {
 		mat *= smoothstep(4.0, 12.0, d + wn * 8.0);
 		wclear *= smoothstep(2.0, 9.0, d);
 	}
+	float wclear_inv = 1.0 - wclear;
 	for (int i = 0; i < 23; i++) {
 		vec4 a = trail[i];
 		vec4 b = trail[i + 1];
@@ -176,10 +201,22 @@ void fragment() {
 		mat *= smoothstep(r - 4.0, r + 3.0, d + wn * 6.0);
 	}
 	float heave = 0.0;
-	if (up > 0.0) {
-		float d = length(p - head);
-		mat *= mix(1.0, smoothstep(6.0, 16.0, d + wn * 5.0), up);
-		heave = up * exp(-pow2((d - 18.0) / 7.0));
+	// its head: cut by the water at a level dropping as it rises
+	float lvl = mix(1.08, 0.875, up);
+	float hh = 0.0;
+	float emerge = 0.0;
+	float drape = 0.0;
+	if (up > 0.0 && distance(p, head) < head_pt * 0.75) {
+		hh = head_h(p);
+		emerge = hh > 0.0 ? smoothstep(lvl, lvl + 0.012, hh) : 0.0;
+		// duckweed left lying on the wet skin: in patches, mostly near the waterline
+		// (as on the photo: specks of it all over the head, thicker low down by the water)
+		drape = smoothstep(0.38, 0.62, fbm(dp * 0.11 + 5.0)) * (0.5 + 0.5 * (1.0 - smoothstep(lvl + 0.01, lvl + 0.1, hh)));
+		mat *= 1.0 - emerge * (1.0 - drape);
+		// the mat heaves up round it, just under the surface along its outline
+		heave = up * exp(-pow2((hh - lvl + 0.03) / 0.03)) * step(0.001, hh);
+		// and shoved off a little round it
+		mat *= 1.0 - 0.6 * up * smoothstep(lvl - 0.12, lvl - 0.02, hh) * (1.0 - emerge);
 	}
 	float ba = now - burst.z;
 	if (burst.w > 0.0 && ba > 0.0 && ba < 8.0) {
@@ -250,6 +287,49 @@ void fragment() {
 	// between the fronds of the mat the water is in their shade
 	col *= 1.0 - 0.45 * smoothstep(0.2, 0.8, mat);
 	col = mix(col, dw, frond);
+	// its head: under the level a darkness through the peat; over it the wet scanned skin, lit by its own relief, the
+	// draped duckweed staying on top; its eyes gold with a slit, shining up through the water before they break it
+	if (hh > 0.0) {
+		float under_k = (1.0 - emerge) * smoothstep(lvl - 0.35, lvl, hh) * up;
+		col *= 1.0 - 0.55 * under_k;
+		vec2 u = head_uv(p);
+		vec3 skin = textureLod(head_tex, u, 0.0).rgb;
+		float hx = head_h(p + vec2(1.0, 0.0)) - head_h(p - vec2(1.0, 0.0));
+		float hy = head_h(p + vec2(0.0, 1.0)) - head_h(p - vec2(0.0, 1.0));
+		vec3 n = normalize(vec3(-hx * 26.0, -hy * 26.0, 1.0));
+		vec3 L = normalize(vec3(-0.5, -0.6, 0.62));
+		float dif = 0.4 + 0.75 * max(dot(n, L), 0.0);
+		float spe = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0);
+		vec3 hc = skin * 1.7 * dif + vec3(0.75, 0.8, 0.7) * spe * 0.55;
+		// wet just over the line, a thin bright meniscus where it breaks the water
+		hc *= 1.0 - 0.25 * (1.0 - smoothstep(lvl, lvl + 0.04, hh));
+		float men = exp(-pow2((hh - lvl) / 0.008));
+		// (the words float on the water: they stay on top, riding on its back)
+		float wordk = smoothstep(0.33, 0.55, lum) * wclear_inv;
+		col = mix(col, hc, emerge * (1.0 - frond * drape) * (1.0 - wordk));
+		col += vec3(0.25, 0.3, 0.25) * men * up * 0.6;
+	}
+	if (up > 0.0) {
+		vec2 u = head_uv(p);
+		for (int k = 0; k < 2; k++) {
+			vec2 ec = k == 0 ? eye1 : eye2;
+			vec2 d = (u - ec) * head_pt;          // points from the eye's top
+			float r = length(d);
+			if (r > 9.0) continue;
+			float eh = textureLod(head_tex, ec, 0.0).a;
+			float out_k = smoothstep(lvl, lvl + 0.01, eh);
+			// the iris: gold, darker to its rim, a slit pupil across it; the lid shuts over it in a blink
+			float iris = smoothstep(3.1, 2.5, r) * (1.0 - blink);
+			float slit = smoothstep(0.55, 0.25, abs(d.x)) * step(r, 2.8);
+			vec3 ic = mix(vec3(0.85, 0.62, 0.2), vec3(0.45, 0.28, 0.06), smoothstep(0.5, 2.8, r));
+			ic = mix(ic, vec3(0.02, 0.015, 0.01), slit);
+			ic += vec3(1.0) * smoothstep(0.9, 0.0, length(d - vec2(-0.8, -0.9))) * 0.8;
+			col = mix(col, ic, iris * out_k);
+			// from the depth: their shine through the peat, before they break the surface
+			float deep = (1.0 - out_k) * smoothstep(lvl - 0.3, lvl, eh) * up * (1.0 - blink);
+			col += vec3(0.6, 0.45, 0.12) * exp(-r * r / 9.0) * deep * 0.9;
+		}
+	}
 	// scum: a brownish film on the open water, in drifting patches
 	float scum = smoothstep(0.58, 0.72, fbm(dp * 0.03 + 31.0)) * (1.0 - mat) * 0.35;
 	col = mix(col, vec3(0.16, 0.13, 0.06), scum);
