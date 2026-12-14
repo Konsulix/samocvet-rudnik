@@ -3,7 +3,7 @@ shader_type canvas_item;
 // the panel's words, reading the screen under it (a BackBufferCopy over the card): the slate and the words seen
 // through the water — wavering with its swell and its rings, peat-tinted, dimmer with depth; the stone's window over
 // the panel mirrored in its surface near its top edge (the skull and its head of light, broken by the ripples);
-// rafts of duckweed drifting where there are no words; a dark shape under the water behind the head (its body).
+// rafts of duckweed drifting where there are no words.
 // The head itself is a layer of its own over this (the same head of light as in the window). The panel's buttons
 // stay dry: rectangles where the water is not.
 
@@ -97,19 +97,8 @@ void fragment() {
 		rip += k * wv;
 		g += normalize(dv + vec2(0.001)) * wv * k * 0.12;
 	}
-	// behind the head, a V of ripples as it drifts
-	vec2 D = normalize(dir);
-	vec2 S = vec2(-D.y, D.x);
-	vec2 q = p - head;
-	float along = dot(q, D);
-	float lat = dot(q, S);
-	if (speed > 0.01 && along < -10.0 && along > -160.0) {
-		float arm = abs(lat) - (-along) * 0.42;
-		float z = arm / 2.5;
-		float wv = exp(-z * z) * sin(along * 0.4 - now * 6.0);
-		g += S * sign(lat) * wv * speed * 0.15;
-		rip += wv * speed * 0.6;
-	}
+	// (14.12, the user: «a triangle under the water now and then — left from the ghost») no V of ripples behind it any
+	// more: it bent the slate into a wedge; it is seen by its channel in the duckweed
 	g *= 1.0 + sink_k * 1.2 * smoothstep(70.0, 20.0, distance(p, sink_at));
 	// what is under the water: the slate and the words, bent by its slope
 	vec2 bend = g * 14.0;
@@ -183,7 +172,7 @@ void fragment() {
 	}
 	float heave = 0.0;
 	if (up > 0.0) {
-		float d = length(q);
+		float d = length(p - head);
 		mat *= mix(1.0, smoothstep(6.0, 16.0, d + wn * 5.0), up);
 		heave = up * exp(-pow2((d - 18.0) / 7.0));
 	}
