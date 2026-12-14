@@ -92,6 +92,7 @@ var _test_drag := -1.0
 ## beads, a painted lane an «eraser» edge — the user: «just as from a strider»); eased in and out
 var _fk := 0.0
 var _fpos := Vector2(-999, -999)
+var _fvel := Vector2.ZERO
 const RIM_OUT := 6.0
 var _spd := 0.0               # its glide (points/s), along its heading
 var _beat := 0.0              # its tail's beats
@@ -919,8 +920,18 @@ func _send(ps: Vector2) -> void:
 	# the finger on the water: eased in and out, so the fronds part and drift back
 	var on := _finger.x >= 0.0
 	_fk = clampf(_fk + (1.0 if on else -1.0) * get_process_delta_time() / 0.25, 0.0, 1.0)
-	if on: _fpos = _finger
+	var fdt := maxf(get_process_delta_time(), 0.001)
+	if on:
+		# (a new touch: no jump from where the last one was)
+		var moved := _finger - _fpos if _fpos.x > -900.0 and _fk > 0.05 else Vector2.ZERO
+		_fvel = _fvel.lerp(moved / fdt, 1.0 - exp(-fdt * 10.0))
+		# (when it stops, its tail draws up to it)
+		if moved.length() < 0.01: _fvel = _fvel.lerp(Vector2.ZERO, 1.0 - exp(-fdt * 3.0))
+		_fpos = _finger
+	else:
+		_fvel = _fvel.lerp(Vector2.ZERO, 1.0 - exp(-fdt * 4.0))
 	_m.set_shader_parameter("finger", Vector4(_fpos.x, _fpos.y, smoothstep(0.0, 1.0, _fk), 0.0))
+	_m.set_shader_parameter("finger_v", _fvel)
 	var tr := PackedVector4Array()
 	# (it went under: its trail breaks there — the next one starts anew)
 	for i in 24: tr.append(_trail[i] if i < _trail.size() else Vector4.ZERO)

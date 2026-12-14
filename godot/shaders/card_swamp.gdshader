@@ -29,6 +29,9 @@ uniform vec4 striders[3];                 // water striders: x, y, heading, 1
 // (14.12, the user: «just as from a strider — what is hard?») a finger on the water: x, y, strength 0..1 — it shoves
 // the fronds off round itself, whole, as a strider does, only wider; gone, they drift back
 uniform vec4 finger = vec4(-999.0, -999.0, 0.0, 0.0);
+// (14.12, «a long, long drop — not a circle, not a sausage») its way: the velocity (points/s, smoothed) — behind the
+// finger the parting draws out into a tapering tail, as long as it is moving fast, the fronds there pushed aside
+uniform vec2 finger_v = vec2(0.0);
 uniform vec4 strider_v[3];                // their velocity (points/s), how long since the last push, the sprite's frame
 // (14.12, the user: «find it on Sketchfab») the striders are ffishAsia's CC0 scans rendered from above into one strip
 // of 256 px frames: 0–6 the giant strider's stroke (its middle legs forward, swept back, forward again), 7 the common
@@ -83,8 +86,22 @@ vec2 strider_push(vec2 q) {
 	}
 	if (finger.z > 0.0) {
 		vec2 sq = q - finger.xy;
-		float r = length(sq);
-		if (r < 40.0) d += (r > 0.01 ? sq / r : vec2(1.0, 0.0)) * 9.0 * finger.z * exp(-pow2(r / 13.0));
+		float sp = length(finger_v);
+		vec2 bk = sp > 1.0 ? -finger_v / sp : vec2(1.0, 0.0);
+		vec2 sd = vec2(-bk.y, bk.x);
+		float L = clamp(sp * 0.45, 0.0, 110.0);      // the tail's length
+		float al = dot(sq, bk);                       // how far behind the finger
+		float la = dot(sq, sd);
+		// the nearest point on its middle line: the finger itself ahead, along the tail behind
+		float t = clamp(al, 0.0, L);
+		vec2 off = sq - bk * t;
+		float r = length(off);
+		// the drop: full at the finger, tapering to a point down the tail
+		float w = 13.0 * (L > 0.0 ? pow(max(1.0 - t / L, 0.0), 0.6) : 1.0);
+		if (r < w * 3.0 && w > 0.5) {
+			float k = 9.0 * finger.z * exp(-pow2(r / w)) * (L > 0.0 ? (1.0 - 0.5 * t / L) : 1.0);
+			d += (r > 0.01 ? off / r : vec2(1.0, 0.0)) * k;
+		}
 	}
 	return d;
 }
@@ -186,7 +203,7 @@ void fragment() {
 	// (14.12, «they push the duckweed aside unrealistically» — erased in a circle, then bent into crescents by a warp
 	// of the field) the fronds are pushed whole: each frond's own centre is moved out from a strider near it
 	// (strider_push), its leaf drawn round the moved centre — open water where it stands, the fronds crowding round
-	bool near_strider = finger.z > 0.0 && distance(p, finger.xy) < 40.0;
+	bool near_strider = finger.z > 0.0 && distance(p, finger.xy) < 40.0 + length(finger_v) * 0.45;
 	for (int i = 0; i < 3; i++) {
 		if (striders[i].w > 0.0 && distance(p, striders[i].xy) < 32.0) near_strider = true;
 	}
