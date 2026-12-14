@@ -42,6 +42,14 @@ uniform float head_pt = 110.0;            // the picture's side, in points
 uniform vec2 eye1 = vec2(0.612, 0.359);  // the eyes' tops, in the picture
 uniform vec2 eye2 = vec2(0.643, 0.552);
 uniform float blink = 0.0;                // 1 lids shut
+// (14.12, «the head is cut off at the skull») its body under the water: the Darwin Museum's black caiman scan (CC0)
+// from above, only its outline — a darkness through the peat behind the head: neck, shoulders, legs, the long tail
+// swinging with the beats. Fitted so its eyes are the head's eyes (its snout-to-eyes as the head's)
+uniform sampler2D body_tex : filter_linear_mipmap, repeat_disable;
+uniform vec2 body_eyes = vec2(0.15, 0.635);   // the caiman's eyes in its picture
+uniform float body_len = 480.0;              // the picture's width, in points
+uniform float body_asp = 0.375;              // its height / width
+uniform float beat = 0.0;                    // the tail's beats
 uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
 uniform float corner = 22.0;              // the panel's round top corners, points
 
@@ -289,6 +297,23 @@ void fragment() {
 	col = mix(col, dw, frond);
 	// its head: under the level a darkness through the peat; over it the wet scanned skin, lit by its own relief, the
 	// draped duckweed staying on top; its eyes gold with a slit, shining up through the water before they break it
+	// its body: a long darkness under the peat behind its head, the tail swinging
+	if (up > 0.0) {
+		vec2 hd2 = normalize(dir + vec2(0.0001));
+		vec2 sd2 = vec2(-hd2.y, hd2.x);
+		vec2 l2 = p - head;
+		vec2 bu = body_eyes + vec2(-dot(l2, hd2) / body_len, dot(l2, sd2) / (body_len * body_asp));
+		float tl = clamp((bu.x - 0.3) / 0.7, 0.0, 1.0);
+		bu.y += sin(beat * 6.2832 - bu.x * 9.0) * 0.06 * tl * tl;
+		if (bu.x > 0.0 && bu.x < 1.0 && bu.y > 0.0 && bu.y < 1.0) {
+			// deeper behind the head: neck and shoulders plain, the body sinking away past them (the whole of it,
+			// longer than the panel, read as one more dark wedge)
+			float back = max(0.0, bu.x - body_eyes.x - 0.06);
+			float deep = exp(-back / 0.16);
+			float sil = textureLod(body_tex, bu, mix(3.6, 1.8, deep)).a;
+			col *= 1.0 - 0.5 * sil * up * deep * (1.0 - emerge);
+		}
+	}
 	if (hh > 0.0) {
 		float under_k = (1.0 - emerge) * smoothstep(lvl - 0.35, lvl, hh) * up;
 		col *= 1.0 - 0.55 * under_k;

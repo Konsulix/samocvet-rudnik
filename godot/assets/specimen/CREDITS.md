@@ -50,3 +50,6 @@ See `butterflies/CREDITS.md`.
 
 - The lurker's head in the swamp (`lurker/head.png`: its skin and height, rendered from above in Blender):
   «Alligator Head» — RISD Nature Lab, Sketchfab, CC BY 4.0.
+
+- The lurker's body under the swamp (`lurker/body.png`: its outline from above, rendered in Blender):
+  «Черный кайман | Black caiman» — Darwin Museum (darwinmuseum.ru), Sketchfab, CC0.

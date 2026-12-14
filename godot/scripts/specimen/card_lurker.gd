@@ -86,6 +86,10 @@ var _fish_in := 6.0
 ## (14.12, «the brass frame needs an effect of its own») the frame in the swamp: drowned under the waterline, slime
 ## creeping up over it, duckweed stuck along the ribbon, the water's light rippling up the brass; wet after the splash
 var _blink_in := 3.0
+var _spd := 0.0               # its glide (points/s), along its heading
+var _beat := 0.0              # its tail's beats
+var _lie := 0.0               # lying still
+var _yaw := 0.0               # its head's sway
 var _rim: ColorRect
 var _rm: ShaderMaterial
 var _stir := 0.0
@@ -130,6 +134,7 @@ func _ready() -> void:
 	_m.shader = Keep.res("res://shaders/card_swamp.gdshader") as Shader
 	_m.set_shader_parameter("strider_tex", Keep.res("res://assets/specimen/lurker/strider.png"))
 	_m.set_shader_parameter("head_tex", Keep.res("res://assets/specimen/lurker/head.png"))
+	_m.set_shader_parameter("body_tex", Keep.res("res://assets/specimen/lurker/body.png"))
 	_water.material = _m
 	add_child(_water)
 	# (14.12, the user: a head drawn on the panel looks «super silly», of light or of dark — none there now: it is
@@ -339,6 +344,9 @@ func _rise_at(at: Vector2) -> void:
 	_pos = at
 	_dir = Vector2.from_angle(_rng.randf_range(-0.6, 0.6) + (PI if _rng.randf() < 0.5 else 0.0))
 	_vel = Vector2.ZERO
+	_spd = 0.0
+	_lie = _rng.randf_range(1.0, 2.5)
+	_goal_in = 0.0
 	_go("rise")
 	_ring(at, 0.6)
 
@@ -348,26 +356,61 @@ func _sink() -> void:
 	_go("sink")
 	_ring(_pos, 0.7)
 
+## (14.12, the user: «it just turns on the spot — not realistic») it glides as an alligator does: lies still a
+## while, then a few slow beats of its tail push it on, and it coasts; it turns only while moving and only in arcs
+## (the faster, the wider it can swing — never round on the spot); its head sways a little with each beat
 func _drift(dt: float, ps: Vector2) -> void:
 	var sp := SPEED
-	if _finger.x >= 0.0:
+	var chasing := _finger.x >= 0.0
+	if chasing:
 		_goal = _finger
 		sp = CHASE
+		_lie = 0.0
 	else:
 		_goal_in -= dt
-		if _goal_in <= 0.0 or _pos.distance_to(_goal) < 12.0:
+		if _goal_in <= 0.0:
 			_goal = _spot(ps)
-			_goal_in = _rng.randf_range(5.0, 9.0)
+			_goal_in = _rng.randf_range(7.0, 12.0)
 	var to := _goal - _pos
-	var want := to.normalized() if to.length() > 4.0 else _dir
+	var dist := to.length()
+	# arrived: it lies still a while before it goes on
+	if not chasing and dist < 16.0 and _lie <= 0.0 and _spd < 3.0:
+		_lie = _rng.randf_range(2.0, 5.0)
+		_goal_in = _lie + 0.5
+	var want := to / maxf(dist, 0.001)
+	# (away from the panel's edges: an arc back in before it runs into them)
+	var lo := Vector2(28, 26)
+	var hi := Vector2(ps.x - 28.0, minf(ps.y - 26.0, _dry_top() - 26.0))
+	var edge := Vector2.ZERO
+	if _pos.x < lo.x + 30.0: edge.x += 1.0
+	if _pos.x > hi.x - 30.0: edge.x -= 1.0
+	if _pos.y < lo.y + 20.0: edge.y += 1.0
+	if _pos.y > hi.y - 20.0: edge.y -= 1.0
+	if edge != Vector2.ZERO: want = (want + edge.normalized() * 1.5).normalized()
+	var thrusting := false
+	if _lie > 0.0: _lie -= dt
+	elif dist > 14.0 or chasing: thrusting = true
+	# the tail's beats: each one a push on
+	var stroke := 0.8 if chasing else 1.4
+	if thrusting:
+		var before := _beat
+		_beat += dt / stroke
+		if floorf(_beat) != floorf(before):
+			# (gentler when it is facing away from where it wants to go: it is turning)
+			var facing := clampf(_dir.dot(want) * 0.5 + 0.5, 0.35, 1.0)
+			_spd += sp * 0.55 * facing
+	_spd *= exp(-dt * 0.55)
+	_spd = minf(_spd, sp * 1.4)
+	if chasing and dist < HEAD_PT * 0.4: _spd *= exp(-dt * 4.0)
+	# turning: only under way, an arc no tighter than ~40 pt across
 	var a := _dir.angle_to(want)
-	_dir = _dir.rotated(clampf(a, -0.7 * dt, 0.7 * dt))
-	var go := sp * clampf(to.length() / 30.0, 0.0, 1.0) * clampf(1.0 - absf(a) / PI, 0.15, 1.0)
-	if _finger.x >= 0.0 and to.length() < HEAD_PT * 0.55: go = 0.0
-	_vel = _vel.lerp(_dir * go, minf(1.0, dt * 2.0))
+	var turn := _spd * dt / 40.0
+	_dir = _dir.rotated(clampf(a, -turn, turn))
+	_vel = _dir * _spd
 	_pos += _vel * dt
-	# (not over the buttons: its head stays in the water above them)
 	_pos = _pos.clamp(Vector2(20, 20), Vector2(ps.x - 20.0, minf(ps.y - 20.0, _dry_top() - 22.0)))
+	# the head's sway with the beats
+	_yaw = sin(_beat * TAU) * 0.07 * clampf(_spd / sp, 0.0, 1.0)
 
 ## the head in its layer: lying in the water, turned its way; on a lunge the open head rears up and bites
 func _drive_head(ps: Vector2) -> void:
@@ -802,7 +845,8 @@ func _send(ps: Vector2) -> void:
 	var sc := info.get_global_transform_with_canvas().get_scale()
 	_m.set_shader_parameter("spx", sc / vs)
 	_m.set_shader_parameter("head", _pos if _snap.is_empty() else (_snap.at as Vector2))
-	_m.set_shader_parameter("dir", _dir)
+	_m.set_shader_parameter("dir", _dir.rotated(_yaw))
+	_m.set_shader_parameter("beat", _beat)
 	_m.set_shader_parameter("up", _up if _snap.is_empty() else 0.0)
 	# a blink now and then: the lids over its gold, quick
 	_blink_in -= get_process_delta_time()
