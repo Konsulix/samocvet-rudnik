@@ -50,7 +50,7 @@ const SKINS := ["sk_gilt", "sk_gold", "sk_silver", "sk_copper", "sk_kintsugi", "
 const FX_TIER := {fluor = 1, levitate = 1, glow = 1, frost = 1, kintsugi = 1, chameleon = 1, candle = 1, watching = 1,
 	lava = 2, heart = 2, lightning = 2, starry = 2, opal = 2, spring = 2, moon = 2, borealis = 2, fireflies = 2, discharge = 2,
 	awaken = 2, yaga = 2, blossom = 2, starhorn = 2, thunder = 2, foxfire = 2, wolfmoon = 2, breath = 2, raveneye = 2,
-	lavaborn = 2, amberdrop = 2, roar = 2, den = 2,
+	lavaborn = 2, amberdrop = 2, roar = 2, den = 2, lurker = 2,
 	jellyfish = 3, dragonfire = 3, hunter = 3, deathless = 3, flutter = 3, phoenix = 3, ghost = 3, bloom = 3,
 	# (10.12) a pair of legends (SpecLegend.PAIRS): above any one
 	storm = 4, kinheart = 4, kinlava = 4, polar = 4, springtide = 4, fireice = 4, snack = 4, witch = 4, summer = 4, kinbolt = 4, magnet = 4, deep = 4, lavaheart = 4}

@@ -23,7 +23,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 	for k in bones.size(): surf.add(bones[k], nrs[k])
 	var fx := String(sk.get("fx", ""))
 	var eyes := []
-	if fx in ["yaga", "watching"] or sk.get("coins", false) or sk.get("lantern", false):
+	if fx in ["yaga", "watching", "lurker"] or sk.get("coins", false) or sk.get("lantern", false):
 		for sx: float in [-1.0, 1.0]:
 			var e := eye(surf, sx, sk)
 			if not e.is_empty(): eyes.append(e)
@@ -43,6 +43,8 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 			# (and it laughs before its gaze: its jaw, and the teeth in it)
 			if sk.has("jaw_mi"): root.set_meta("yaga_jaw", [sk.jaw_mi, sk.get("jaw_teeth", null)] + sk.get("jaw_fangs", []))
 		"watching": _watching(root, r, eyes, sk)
+		# (14.12) the alligator's lurker: its eyes in the skull — they go dark while they are up in the card's swamp
+		"lurker": _watching(root, r, eyes, sk, "lurker")
 		"candle": _candle(root, sk, r, bones, surf, SpecForms.col_of(String(b._sid), int(b.seed0)) if String(b._sid) != "" and Data.SP.has(String(b._sid)) else Color(-1, 0, 0))
 		"fireflies": _swarm(root, r, bones[0], nrs[0])
 		"flutter": _flock(root, r)
@@ -513,14 +515,15 @@ static func eye_look(beast: String) -> Dictionary:
 	if e.size() > 1: look.cols = [e[1]]
 	return look
 
-static func _watching(root: Node3D, r: Rng32, eyes: Array, sk: Dictionary = {}) -> void:
+static func _watching(root: Node3D, r: Rng32, eyes: Array, sk: Dictionary = {}, key := "watching") -> void:
 	root.set_meta("dark", true)
 	var look := eye_look(String(sk.get("beast", "")))
 	var cols: Array = look.cols
 	var col: Color = cols[0] if cols.size() == 1 or r.next() < 0.6 else cols[1]
 	var w := Watch.new()
 	# (its card, CardEyes, grows eyes of the same kind)
-	root.set_meta("watching", {col = col, pupil = String(look.pupil), bird = String(look.pupil) == "round" and float(look.glow) == 0.0, glow = float(look.emis), watch = w})
+	var meta := {col = col, pupil = String(look.pupil), bird = String(look.pupil) == "round" and float(look.glow) == 0.0, glow = float(look.emis), watch = w}
+	root.set_meta(key, meta)
 	var ball_m := StandardMaterial3D.new()
 	ball_m.albedo_color = Color(0.03, 0.025, 0.025)
 	ball_m.roughness = 0.06
@@ -531,6 +534,8 @@ static func _watching(root: Node3D, r: Rng32, eyes: Array, sk: Dictionary = {}) 
 	iris_m.emission = col
 	iris_m.emission_energy_multiplier = float(look.emis)
 	iris_m.roughness = 0.1
+	# (14.12: the lurker's card dims them while its eyes are up in the swamp)
+	meta.iris = iris_m
 	var pupil_m := StandardMaterial3D.new()
 	pupil_m.albedo_color = Color(0, 0, 0)
 	pupil_m.roughness = 0.05

@@ -383,7 +383,7 @@ const FX_SKULL := ["yaga", "candle", "watching", "deathless"]
 static var _beast := ""
 ## the beasts whose legend is their own, with its head and its card (SpecBeastFx.GHOST_IN): listed one by one,
 ## for a shared effect (beast's breath, living lightning) rolls the skull of a beast without them
-const OWN_BEASTS := ["wolf", "fox", "deer", "longhorn", "musk_ox", "horse", "trex", "triceratops", "lion", "bear"]
+const OWN_BEASTS := ["wolf", "fox", "deer", "longhorn", "musk_ox", "horse", "trex", "triceratops", "lion", "bear", "alligator"]
 
 const BEAST_N := {longhorn = "Bull", musk_ox = "Musk ox", trex = "T-rex"}
 
@@ -803,7 +803,7 @@ const FX_GROUPS := [
 	["Any stone", ["lava", "heart", "fluor", "levitate", "chameleon", "lightning", "starry", "opal", "kintsugi", "jellyfish", "borealis", "frost", "bloom", "fireflies", "flutter"]],
 	["Fossils and their kin", ["dragonfire", "discharge", "awaken", "spring"]],
 	["Skulls", ["yaga", "candle", "watching", "deathless"]],
-	["Skulls of beasts", ["blossom", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "roar", "den"]]]
+	["Skulls of beasts", ["blossom", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "roar", "den", "lurker"]]]
 
 static func pick_legend() -> void:
 	var v := _picker("Legendary effect", "The effect the next finds are made with. The find is made to fit it: a beast's legend makes that beast's skull, a skull's a skull, a fossil's its fossil.")

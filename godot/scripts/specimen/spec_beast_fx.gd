@@ -41,7 +41,9 @@ const POOL := {
 	horse = ["breath"],
 	# (11.12) the raven's eye is the watching eyes now (SpecSkullFx: a bird's eye in a bird's skull)
 	raven = ["watching", "watching", "phoenix"], spoonbill = ["phoenix", "watching"], hornbill = ["phoenix", "phoenix", "watching"],
-	alligator = ["lavaborn"],
+	# (14.12) the alligator: its own, the lurker — the panel a swamp, its eyes and nostrils above the water (CardLurker);
+	# the lava awakening is the tyrannosaur's alone
+	alligator = ["lurker"],
 	# (2.12) the tyrannosaur: the lava awakening alone, and its own — it wakes and roars (Rex, CardRex); the amber drop
 	# is the others'
 	# (2.12) the triceratops: the amber drop alone, and its own — the amber thaws and it is alive in it (Thaw, CardAmber)
@@ -52,7 +54,7 @@ const POOL := {
 ## (2.12: and the bull and the musk ox — their head is seen in the lightning between their horns, a flash at a time)
 const GHOST_IN := {wolf = "wolfmoon", fox = "foxfire", deer = "blossom", longhorn = "thunder", musk_ox = "thunder", horse = "breath", trex = "lavaborn", triceratops = "amberdrop",
 	lion = "roar", bear = "den"}
-const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "roar", "den", "ghost"]
+const ALL := ["blossom", "starhorn", "thunder", "foxfire", "wolfmoon", "breath", "phoenix", "lavaborn", "amberdrop", "roar", "den", "lurker", "ghost"]
 
 ## a beast's legends: its kind's, and its ghost if there is a head for it (assets/specimen/ghosts)
 static func pool(beast: String) -> Array:
