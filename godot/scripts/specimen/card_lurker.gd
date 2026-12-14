@@ -62,6 +62,9 @@ var _finger := Vector2(-1, -1)
 var _rings: Array = []
 var _snap := {}
 var _taken := {}
+## (14.12, «floating words») each word of the panel: its own card_sink material for good (sink 0 while it floats),
+## its drift, bob and turn, and how high the lurker under it has lifted it
+var _floats := {}              # Label → {mat, mat0, ph, lift}
 var _cool := 0.0
 var _test_tap := -1.0
 var _test_roll := false
@@ -253,6 +256,9 @@ func _cleanup() -> void:
 	for n: Node in [_water, _vr, _vr2, _bbc, _rim]:
 		if is_instance_valid(n): n.queue_free()
 	_give_back()
+	for l in _floats.keys():
+		if is_instance_valid(l): (l as Label).material = _floats[l].mat0
+	_floats.clear()
 	if is_instance_valid(lurk): lurk.away = 0.0
 
 func _process(dt: float) -> void:
@@ -304,6 +310,7 @@ func _process(dt: float) -> void:
 		if _trail.size() > 24: _trail.pop_front()
 	# the head in the window fades while this one is out
 	if is_instance_valid(lurk): lurk.away = clampf(_up, 0.0, 1.0) * 0.85
+	_drive_floats(dt)
 	_word(dt)
 	_drive_drops(dt)
 	_drive_life(dt, ps)
@@ -457,13 +464,11 @@ func _shut() -> void:
 	_splash(at)
 	var l := _snap.label as Label
 	if not is_instance_valid(l): return
-	var m := ShaderMaterial.new()
-	m.shader = Keep.res("res://shaders/card_sink.gdshader") as Shader
+	var m := _float_of(l).mat as ShaderMaterial
 	var roll := _test_roll or _rng.randf() < ROLL_P
-	_taken = {label = l, mat0 = l.material, mat = m, t = 0.0, hold = _rng.randf_range(UNDER_HOLD.x, UNDER_HOLD.y),
+	_taken = {label = l, mat = m, t = 0.0, hold = _rng.randf_range(UNDER_HOLD.x, UNDER_HOLD.y),
 		roll = (TAU * 2.0 * (1.0 if _rng.randf() < 0.5 else -1.0)) if roll else 0.0, at = at}
 	m.set_shader_parameter("box", l.size)
-	l.material = m
 	if view.is_visible_in_tree(): Sfx.play("lurk_gulp")
 	if roll and view.is_visible_in_tree():
 		for i in 4:
@@ -502,9 +507,63 @@ func _word(dt: float) -> void:
 
 func _give_back() -> void:
 	if _taken.is_empty(): return
-	var l := _taken.label as Label
-	if is_instance_valid(l): l.material = _taken.mat0
+	var m := _taken.mat as ShaderMaterial
+	m.set_shader_parameter("sink", 0.0)
+	m.set_shader_parameter("roll", 0.0)
+	m.set_shader_parameter("wet", 0.0)
 	_taken = {}
+
+## a word's float: made the first time it is seen
+func _float_of(l: Label) -> Dictionary:
+	if not _floats.has(l):
+		var m := ShaderMaterial.new()
+		m.shader = Keep.res("res://shaders/card_sink.gdshader") as Shader
+		m.set_shader_parameter("box", l.size)
+		_floats[l] = {mat = m, mat0 = l.material, ph = _rng.randf() * TAU, lift = 0.0}
+		l.material = m
+	return _floats[l]
+
+## the words float: a slow drift of their own, a bob as the swell passes along the panel, a nudge from the rings, and
+## riding up on its back when it passes under one (pushed aside along its way, turned a little)
+func _drive_floats(dt: float) -> void:
+	var seen := {}
+	for w: Array in _words():
+		var l := w[0] as Label
+		var r: Rect2 = w[1]
+		seen[l] = true
+		var f := _float_of(l)
+		var m := f.mat as ShaderMaterial
+		var ph := float(f.ph)
+		var c := r.get_center()
+		var off := Vector2(sin(_t * 0.31 + ph) * 1.6 + sin(_t * 0.17 + ph * 2.3) * 1.0, sin(_t * 0.23 + ph * 1.7) * 1.2)
+		# the swell running along the panel
+		off.y += sin(_t * 1.4 - c.x * 0.035 + ph * 0.3) * 0.7
+		var tilt := sin(_t * 0.27 + ph * 3.1) * 0.012
+		# the rings: a ring passing under it heaves it up and pushes it out
+		for rg: Vector4 in _rings:
+			var age := _t - rg.z
+			if age < 0.0 or age > 2.0: continue
+			var d := Vector2(rg.x, rg.y).distance_to(c)
+			var front := age * 60.0
+			var k := exp(-pow((d - front) / 12.0, 2.0)) * rg.w * (1.0 - age / 2.0)
+			off += (c - Vector2(rg.x, rg.y)).normalized() * k * 2.2
+		# riding on its back
+		var under := _up * clampf(1.0 - _pos.distance_to(c) / (r.size.x * 0.5 + 30.0), 0.0, 1.0)
+		f.lift = lerpf(float(f.lift), under, 1.0 - exp(-dt * 3.0))
+		var lk := float(f.lift)
+		off += _dir * lk * 4.0 + (c - _pos).normalized() * lk * 3.0
+		tilt += lk * 0.08 * signf(_dir.cross(c - _pos))
+		# (a long word turns less: its ends swung far)
+		tilt *= minf(1.0, 70.0 / maxf(r.size.x, 1.0))
+		f.off = off
+		m.set_shader_parameter("box", l.size)
+		m.set_shader_parameter("off", off)
+		m.set_shader_parameter("tilt", tilt)
+		m.set_shader_parameter("lift", lk)
+		m.set_shader_parameter("now", _t)
+	# words gone from the panel (rebuilt): forget them
+	for l in _floats.keys():
+		if not seen.has(l) and not (is_instance_valid(l) and _taken.get("label") == l): _floats.erase(l)
 
 ## the swamp's life: bubbles, striders, a fish
 func _drive_life(dt: float, ps: Vector2) -> void:
@@ -788,10 +847,12 @@ func _send(ps: Vector2) -> void:
 		if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: x0 = r.get_center().x - tw * 0.5
 		elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT: x0 = r.end.x - tw
 		# (a gene's chip: its brass bar under the word is the label's whole width — the duckweed lay over it)
+		# (the word floats: its window in the duckweed goes with it)
+		var fo: Vector2 = _floats[l].get("off", Vector2.ZERO) if _floats.has(l) else Vector2.ZERO
 		if l.has_meta("chip"):
-			ws.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y + 2.0))
+			ws.append(Vector4(r.position.x + fo.x, r.position.y + fo.y, r.size.x, r.size.y + 2.0))
 			continue
-		ws.append(Vector4(x0, r.position.y, minf(tw, r.size.x), r.size.y))
+		ws.append(Vector4(x0 + fo.x, r.position.y + fo.y, minf(tw, r.size.x), r.size.y))
 	while ws.size() < 8: ws.append(Vector4.ZERO)
 	_m.set_shader_parameter("words", ws)
 	var rs := PackedVector4Array()

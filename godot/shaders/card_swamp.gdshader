@@ -115,6 +115,11 @@ void fragment() {
 	}
 	// peat: it tints and dims what is under it, the words a little less (they are just under the surface)
 	vec3 col = under * mix(vec3(0.42, 0.52, 0.36), vec3(0.78, 0.86, 0.7), smoothstep(0.25, 0.6, lum)) + vec3(0.008, 0.016, 0.008);
+	// (14.12, «floating words») the words lie on the water: each throws a soft shadow down onto the silt, off to the
+	// lower right (the screen's own copy, a little back up the light, where it is a word's bright letters)
+	vec3 sh_u = textureLod(screen, SCREEN_UV - vec2(2.2, 3.2) * spx, 1.5).rgb;
+	float sh_l = dot(sh_u, vec3(0.3, 0.55, 0.15));
+	col *= 1.0 - 0.45 * smoothstep(0.32, 0.6, sh_l) * (1.0 - smoothstep(0.3, 0.55, lum));
 	// the silt the lunge churned up: a brown murk billowing out from the bite, settling over some seconds
 	float ma = now - mud.z;
 	if (mud.w > 0.0 && ma > 0.0 && ma < 7.0) {

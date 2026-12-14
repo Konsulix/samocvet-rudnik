@@ -8,6 +8,11 @@ uniform float sink = 0.0;              // 0 up, 1 gone under
 uniform float roll = 0.0;              // a death roll's turn, radians
 uniform float wet = 0.0;               // just back up: 1, dried: 0
 uniform float now = 0.0;
+// (14.12, «floating words») every word of the panel lies on the swamp's water: it drifts and bobs (off), turns a little
+// (tilt), and rides up on the lurker's back as it passes under (lift: a touch bigger, as nearer the eye)
+uniform vec2 off = vec2(0.0);
+uniform float tilt = 0.0;
+uniform float lift = 0.0;
 
 varying float wy;
 varying float wx;
@@ -19,9 +24,11 @@ void vertex() {
 	v.y *= cos(roll * smoothstep(0.2, 1.0, sink));
 	v.y += sink * box.y * 1.25;
 	v.x += sin(VERTEX.y * 0.35 + now * 7.0) * (sink * 2.2 + wet * 0.9);
-	VERTEX = v + c;
-	wy = VERTEX.y;
-	wx = VERTEX.x;
+	wy = v.y + c.y;
+	wx = v.x + c.x;
+	float ct = cos(tilt), st = sin(tilt);
+	v = vec2(v.x * ct - v.y * st, v.x * st + v.y * ct) * (1.0 + lift * 0.05);
+	VERTEX = v + c + off;
 }
 
 void fragment() {
