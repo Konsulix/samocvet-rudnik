@@ -44,7 +44,6 @@ var _rest: MeshInstance3D
 var _open: MeshInstance3D
 var _rest_m: ShaderMaterial
 var _open_m: ShaderMaterial
-var _eye_m: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _state := "under"
@@ -143,32 +142,6 @@ func _head_layer() -> void:
 	_open.material_override = _open_m
 	_open.visible = false
 	_vp.add_child(_open)
-	# its eyes: two embers on the top of its head, out of the water
-	# (a shader of res://shaders: warmed on the loading screen — a StandardMaterial3D's was built at its first showing)
-	_eye_m = ShaderMaterial.new()
-	_eye_m.shader = Keep.res("res://shaders/lurk_eye.gdshader") as Shader
-	var bb: AABB = _rest_mesh.aabb
-	for sx: float in [-1.0, 1.0]:
-		var ep := _eye_point(sx)
-		var s := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = bb.size.x * 0.075
-		sm.height = sm.radius * 1.6
-		s.mesh = sm
-		s.material_override = _eye_m
-		s.position = ep
-		_rest.add_child(s)
-	# its nostrils: two small embers on top of the snout's tip
-	var tip := _tip_point()
-	for sx: float in [-1.0, 1.0]:
-		var nn := MeshInstance3D.new()
-		var nm := SphereMesh.new()
-		nm.radius = bb.size.x * 0.04
-		nm.height = nm.radius * 1.4
-		nn.mesh = nm
-		nn.material_override = _eye_m
-		nn.position = tip + Vector3(sx * bb.size.x * 0.07, 0.0, 0.0)
-		_rest.add_child(nn)
 	_vr = TextureRect.new()
 	_vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vr.texture = _vp.get_texture()
@@ -191,33 +164,6 @@ func _ghost_mat(gm: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("cut_soft", bb.size.y * 0.04)
 	m.set_shader_parameter("cut_under", UNDER)
 	return m
-
-## an eye of the head at rest: the highest point of its back half on that side
-func _eye_point(sx: float) -> Vector3:
-	var bb: AABB = _rest_mesh.aabb
-	var best := Vector3(sx * bb.size.x * 0.25, bb.end.y, bb.position.z + bb.size.z * 0.35)
-	var hy := -INF
-	var arr := (_rest_mesh.mesh as ArrayMesh).surface_get_arrays(0)
-	for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
-		if p.x * sx < bb.size.x * 0.08 or p.x * sx > bb.size.x * 0.4: continue
-		if p.z < bb.position.z + bb.size.z * 0.32 or p.z > bb.position.z + bb.size.z * 0.55: continue
-		if p.y > hy:
-			hy = p.y
-			best = p
-	return best + Vector3(0, bb.size.y * 0.02, 0)
-
-## the top of the snout's tip: the highest point of its front tenth
-func _tip_point() -> Vector3:
-	var bb: AABB = _rest_mesh.aabb
-	var best := Vector3(0.0, bb.end.y, bb.end.z)
-	var hy := -INF
-	var arr := (_rest_mesh.mesh as ArrayMesh).surface_get_arrays(0)
-	for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
-		if p.z < bb.end.z - bb.size.z * 0.12 or absf(p.x) > bb.size.x * 0.2: continue
-		if p.y > hy:
-			hy = p.y
-			best = p
-	return Vector3(0.0, best.y + bb.size.y * 0.02, best.z - bb.size.z * 0.03)
 
 func _place() -> void:
 	if not is_instance_valid(info): return
@@ -392,9 +338,7 @@ func _drive_head(ps: Vector2) -> void:
 		# its jaws: wide, then slammed shut
 		mm.set_shader_parameter("jaw_a", lerpf(0.15, -0.5, smoothstep(0.36, 0.44, t)))
 	mm.set_shader_parameter("show", show)
-	# (its eyes go under with it: they were left floating on the water as dots)
-	var ek := smoothstep(0.55, 1.0, _up)
-	_eye_m.set_shader_parameter("col", Vector3(0.62, 0.34, 0.05) * ek)
+
 
 ## the lunge: a tap on the stone — the nearest word, the head from where it is (or up out of the water by it)
 func _lunge() -> void:
@@ -507,6 +451,16 @@ func _send(ps: Vector2) -> void:
 		dr.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	while dr.size() < 4: dr.append(Vector4.ZERO)
 	_m.set_shader_parameter("dry", dr)
+	# (14.12, the user: the record's ribbon was under the water too) the ribbons in the panel's corners stay dry —
+	# by their own coloured pixels inside their box (a box cut dry showed the bare slate round them)
+	var fl := PackedVector4Array()
+	for n in card.find_children("*", "Control", true, false):
+		if fl.size() >= 2 or not (n is RecordRibbon) or not (n as Control).is_visible_in_tree(): continue
+		var rc := n as Control
+		var r: Rect2 = to_p * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)
+		fl.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	while fl.size() < 2: fl.append(Vector4.ZERO)
+	_m.set_shader_parameter("flag", fl)
 
 ## the panel's words (not on its buttons), in the panel's points
 func _words() -> Array:

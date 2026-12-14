@@ -13,6 +13,7 @@ uniform vec2 spx = vec2(0.002, 0.001);    // the screen's UV a point
 uniform float now = 0.0;
 uniform vec4 rings[10];                   // x, y (points), born, strength
 uniform vec4 dry[4];                      // the buttons: x, y, w, h (points)
+uniform vec4 flag[2];                     // the ribbons' boxes: dry where their own colour is
 uniform vec2 head = vec2(-999.0);
 uniform vec2 dir = vec2(1.0, 0.0);
 uniform float up = 0.0;
@@ -80,6 +81,15 @@ void fragment() {
 	vec2 bend = g * 14.0;
 	vec3 under = textureLod(screen, SCREEN_UV + bend * spx, 0.0).rgb;
 	float lum = dot(under, vec3(0.3, 0.55, 0.15));
+	// the ribbons: dry by their pixels — coloured silk and brass, where the slate is grey
+	for (int i = 0; i < 2; i++) {
+		vec4 f = flag[i];
+		if (f.z > 0.0 && p.x > f.x && p.x < f.x + f.z && p.y > f.y && p.y < f.y + f.w) {
+			vec3 u0 = textureLod(screen, SCREEN_UV, 0.0).rgb;
+			float chroma = max(u0.r, max(u0.g, u0.b)) - min(u0.r, min(u0.g, u0.b));
+			dryk = max(dryk, smoothstep(0.06, 0.14, chroma));
+		}
+	}
 	// peat: it tints and dims what is under it, the words a little less (they are just under the surface)
 	vec3 col = under * mix(vec3(0.42, 0.52, 0.36), vec3(0.78, 0.86, 0.7), smoothstep(0.25, 0.6, lum)) + vec3(0.008, 0.016, 0.008);
 	// its body under the water, behind the head: a long dark shape
