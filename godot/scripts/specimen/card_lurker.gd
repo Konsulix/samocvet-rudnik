@@ -20,9 +20,9 @@ const CHASE := 24.0
 const RISE_T := 1.4
 const SINK_T := 1.0
 const LUNGE_T := 1.1
-const HEAD_PT := 118.0       # the head's length on the panel, points
-const TILT := 0.62           # the water seen from above at this much from straight down (radians)
-const UNDER := 0.16          # the head under the water: this bright
+const HEAD_PT := 150.0       # the head's length on the panel, points
+const TILT := 1.05           # the water seen from above at this much from straight down (radians)
+const UNDER := 0.3          # the head under the water: this bright
 const UNDER_HOLD := Vector2(3.5, 5.0)
 const ROLL_P := 0.25
 const DENS := 2.0
@@ -158,6 +158,17 @@ func _head_layer() -> void:
 		s.material_override = _eye_m
 		s.position = ep
 		_rest.add_child(s)
+	# its nostrils: two small embers on top of the snout's tip
+	var tip := _tip_point()
+	for sx: float in [-1.0, 1.0]:
+		var nn := MeshInstance3D.new()
+		var nm := SphereMesh.new()
+		nm.radius = bb.size.x * 0.04
+		nm.height = nm.radius * 1.4
+		nn.mesh = nm
+		nn.material_override = _eye_m
+		nn.position = tip + Vector3(sx * bb.size.x * 0.07, 0.0, 0.0)
+		_rest.add_child(nn)
 	_vr = TextureRect.new()
 	_vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vr.texture = _vp.get_texture()
@@ -171,10 +182,10 @@ func _head_layer() -> void:
 func _ghost_mat(gm: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SpecBeastFx.GHOST
-	var c := SpecBeastFx.LURK_COL * 0.75
+	var c := SpecBeastFx.LURK_COL * 1.05
 	m.set_shader_parameter("col", Vector3(c.r, c.g, c.b))
 	m.set_shader_parameter("seed", 7.0)
-	m.set_shader_parameter("fill", 0.35)
+	m.set_shader_parameter("fill", 0.18)
 	var bb: AABB = gm.aabb
 	m.set_shader_parameter("cut_y", bb.position.y + bb.size.y * 0.66)
 	m.set_shader_parameter("cut_soft", bb.size.y * 0.04)
@@ -188,12 +199,25 @@ func _eye_point(sx: float) -> Vector3:
 	var hy := -INF
 	var arr := (_rest_mesh.mesh as ArrayMesh).surface_get_arrays(0)
 	for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
-		if p.x * sx < bb.size.x * 0.12: continue
-		if p.z < bb.position.z + bb.size.z * 0.2 or p.z > bb.position.z + bb.size.z * 0.6: continue
+		if p.x * sx < bb.size.x * 0.08 or p.x * sx > bb.size.x * 0.4: continue
+		if p.z < bb.position.z + bb.size.z * 0.32 or p.z > bb.position.z + bb.size.z * 0.55: continue
 		if p.y > hy:
 			hy = p.y
 			best = p
 	return best + Vector3(0, bb.size.y * 0.02, 0)
+
+## the top of the snout's tip: the highest point of its front tenth
+func _tip_point() -> Vector3:
+	var bb: AABB = _rest_mesh.aabb
+	var best := Vector3(0.0, bb.end.y, bb.end.z)
+	var hy := -INF
+	var arr := (_rest_mesh.mesh as ArrayMesh).surface_get_arrays(0)
+	for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+		if p.z < bb.end.z - bb.size.z * 0.12 or absf(p.x) > bb.size.x * 0.2: continue
+		if p.y > hy:
+			hy = p.y
+			best = p
+	return Vector3(0.0, best.y + bb.size.y * 0.02, best.z - bb.size.z * 0.03)
 
 func _place() -> void:
 	if not is_instance_valid(info): return
@@ -266,8 +290,17 @@ func _go(s: String) -> void:
 	_state = s
 	_st = 0.0
 
+## the buttons' top, in the panel's points
+func _dry_top() -> float:
+	var top := INF
+	var to_p := info.get_global_transform().affine_inverse()
+	for n in info.find_children("*", "Button", true, false):
+		var bt := n as Button
+		if bt.is_visible_in_tree(): top = minf(top, (to_p * bt.get_global_transform() * Vector2.ZERO).y)
+	return top if top < INF else info.size.y
+
 func _spot(ps: Vector2) -> Vector2:
-	return Vector2(_rng.randf_range(ps.x * 0.25, ps.x * 0.75), _rng.randf_range(ps.y * 0.3, ps.y * 0.6))
+	return Vector2(_rng.randf_range(ps.x * 0.25, ps.x * 0.75), clampf(_rng.randf_range(ps.y * 0.3, ps.y * 0.6), 20.0, _dry_top() - 22.0))
 
 func _rise_at(at: Vector2) -> void:
 	_pos = at
@@ -301,7 +334,8 @@ func _drift(dt: float, ps: Vector2) -> void:
 	if _finger.x >= 0.0 and to.length() < HEAD_PT * 0.55: go = 0.0
 	_vel = _vel.lerp(_dir * go, minf(1.0, dt * 2.0))
 	_pos += _vel * dt
-	_pos = _pos.clamp(Vector2(20, 20), ps - Vector2(20, 20))
+	# (not over the buttons: its head stays in the water above them)
+	_pos = _pos.clamp(Vector2(20, 20), Vector2(ps.x - 20.0, minf(ps.y - 20.0, _dry_top() - 22.0)))
 
 ## the head in its layer: lying in the water, turned its way; on a lunge the open head rears up and bites
 func _drive_head(ps: Vector2) -> void:
@@ -358,8 +392,9 @@ func _drive_head(ps: Vector2) -> void:
 		# its jaws: wide, then slammed shut
 		mm.set_shader_parameter("jaw_a", lerpf(0.15, -0.5, smoothstep(0.36, 0.44, t)))
 	mm.set_shader_parameter("show", show)
-	var ek := 0.35 + 0.65 * _up
-	_eye_m.set_shader_parameter("col", Vector3(0.95, 0.85, 0.25) * ek)
+	# (its eyes go under with it: they were left floating on the water as dots)
+	var ek := smoothstep(0.55, 1.0, _up)
+	_eye_m.set_shader_parameter("col", Vector3(0.62, 0.34, 0.05) * ek)
 
 ## the lunge: a tap on the stone — the nearest word, the head from where it is (or up out of the water by it)
 func _lunge() -> void:

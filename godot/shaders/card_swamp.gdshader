@@ -83,18 +83,19 @@ void fragment() {
 	}
 	// the window mirrored near the top: the screen above the panel's top edge, turned over, broken by the swell
 	float depth = p.y;
-	vec2 ru = vec2(SCREEN_UV.x + bend.x * spx.x * 2.0, SCREEN_UV.y - 2.0 * depth * spx.y - bend.y * spx.y * 3.0);
-	vec3 refl = textureLod(screen, ru, 1.5).rgb;
-	float rk = 0.5 * (1.0 - smoothstep(10.0, 110.0, depth)) * (1.0 - smoothstep(0.3, 0.65, lum));
-	col = mix(col, refl * vec3(0.75, 0.85, 0.75), rk);
+	// (squeezed: the skull stands well above the panel — mirrored true, only the dark under it came into the water)
+	vec2 ru = vec2(SCREEN_UV.x + bend.x * spx.x * 2.0, SCREEN_UV.y - (1.0 + 3.6) * depth * spx.y - bend.y * spx.y * 6.0);
+	vec3 refl = textureLod(screen, ru, 0.0).rgb;
+	float rk = 0.7 * (1.0 - smoothstep(10.0, 80.0, depth)) * (1.0 - smoothstep(0.3, 0.65, lum));
+	col = mix(col, refl * vec3(0.85, 0.95, 0.85) * 1.3, rk);
 	// the duckweed, in rafts drifting, where there are no words; parted round the head
 	vec2 dp = p + vec2(now * 1.3, sin(now * 0.21) * 3.0);
 	float raft = smoothstep(0.5, 0.64, fbm(dp * 0.015 + 4.0));
 	raft *= 1.0 - smoothstep(0.18, 0.4, lum);
 	raft *= 1.0 - up * smoothstep(60.0, 30.0, length(q));
-	vec2 cq = dp / 3.6 + bend * 0.05;
+	vec2 cq = dp / 2.6 + bend * 0.05;
 	vec2 cf = fract(cq) - 0.5;
-	float frond = smoothstep(0.42, 0.22, length(cf + (vec2(h21(floor(cq)), h21(floor(cq) + 7.0)) - 0.5) * 0.3)) * step(0.3, h21(floor(cq) + 3.0));
+	float frond = smoothstep(0.42, 0.22, length(cf + (vec2(h21(floor(cq)), h21(floor(cq) + 7.0)) - 0.5) * 0.3)) * step(0.3, h21(floor(cq) + 3.0)) * smoothstep(0.35, 0.7, fbm(dp * 0.09 + 11.0));
 	vec3 dw = mix(vec3(0.09, 0.17, 0.035), vec3(0.2, 0.3, 0.07), h21(floor(cq) + 9.0)) * (0.8 + 0.5 * (0.5 - cf.y));
 	col = mix(col, dw, raft * frond);
 	// the surface: a lamp's glint on the swell's slopes, the rings bright
