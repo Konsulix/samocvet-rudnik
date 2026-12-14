@@ -22,7 +22,6 @@ const SINK_T := 1.0
 const LUNGE_T := 1.1
 const HEAD_PT := 150.0       # the head's length on the panel, points
 const TILT := 1.05           # the water seen from above at this much from straight down (radians)
-const UNDER := 0.3          # the head under the water: this bright
 const UNDER_HOLD := Vector2(3.5, 5.0)
 const ROLL_P := 0.25
 const DENS := 2.0
@@ -40,6 +39,9 @@ var _m: ShaderMaterial
 var _vp: SubViewport
 var _cam: Camera3D
 var _vr: TextureRect
+var _vp2: SubViewport        # the lunge's head of light: the same world, black, added over the card
+var _cam2: Camera3D
+var _vr2: TextureRect
 var _rest: MeshInstance3D
 var _open: MeshInstance3D
 var _rest_m: ShaderMaterial
@@ -63,6 +65,12 @@ var _taken := {}
 var _cool := 0.0
 var _test_tap := -1.0
 var _test_roll := false
+## (14.12, «the lunge has no weight») a splash: drops thrown up out of the water, falling back in; some land on the
+## stone's window and run down it; the card jolts; silt churns up where it bit and settles
+var _fx: Node2D               # the drops, drawn over the card
+var _drops: Array = []        # {p, v, life, k, glass}: flying (in the card's points), or stuck on the window's glass
+var _jolt := 0.0
+var _mud := Vector4(-999, -999, -99, 0)
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "lurker" or card_.has_meta("lurk_card"): return
@@ -102,6 +110,9 @@ func _ready() -> void:
 	_water.material = _m
 	add_child(_water)
 	_head_layer()
+	_fx = Node2D.new()
+	add_child(_fx)
+	_fx.draw.connect(_draw_drops)
 	if info is Container: (info as Container).sort_children.connect(_place)
 	tree_exiting.connect(_cleanup)
 	view.tapped.connect(_lunge)
@@ -110,18 +121,19 @@ func _ready() -> void:
 ## the head's layer: a world of its own, a point of the panel a unit of it, seen square on; added over the water
 func _head_layer() -> void:
 	if _rest_mesh.is_empty(): _rest_mesh = SpecBeastFx.ghost_mesh("alligator")
+	# (the lunge: the head of light out of the window — the crocodile's open head, its jaws slamming shut; dark,
+	# like the head in the water, it came out a black slab)
 	if _open_mesh.is_empty(): _open_mesh = SpecBeastFx.ghost_mesh("alligator_open", true)
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
-	_vp.transparent_bg = false
+	# (a head of darkness now: laid over the water as it is, see-through round it)
+	_vp.transparent_bg = true
 	_vp.msaa_3d = Viewport.MSAA_2X
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_vp)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color.BLACK
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.background_mode = Environment.BG_CLEAR_COLOR
 	env.environment = e
 	_vp.add_child(env)
 	_cam = Camera3D.new()
@@ -137,32 +149,60 @@ func _head_layer() -> void:
 	_vp.add_child(_rest)
 	_open = MeshInstance3D.new()
 	_open.mesh = _open_mesh.mesh
-	_open_m = _ghost_mat(_open_mesh)
+	_open_m = ShaderMaterial.new()
+	_open_m.shader = SpecBeastFx.GHOST
+	var gc := SpecBeastFx.LURK_COL * 0.8
+	_open_m.set_shader_parameter("col", Vector3(gc.r, gc.g, gc.b))
+	_open_m.set_shader_parameter("seed", 7.0)
+	_open_m.set_shader_parameter("fill", 0.3)
 	_open_m.set_shader_parameter("jaw_hinge", _open_mesh.hinge)
 	_open.material_override = _open_m
 	_open.visible = false
+	_open.layers = 2
+	_rest.layers = 1
+	_cam.cull_mask = 1
 	_vp.add_child(_open)
+	_vp2 = SubViewport.new()
+	_vp2.world_3d = _vp.find_world_3d()
+	_vp2.transparent_bg = false
+	_vp2.msaa_3d = Viewport.MSAA_2X
+	_vp2.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_vp2)
+	_cam2 = Camera3D.new()
+	_cam2.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam2.near = 1.0
+	_cam2.far = 4000.0
+	_cam2.cull_mask = 2
+	var e2 := Environment.new()
+	e2.background_mode = Environment.BG_COLOR
+	e2.background_color = Color.BLACK
+	e2.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_cam2.environment = e2
+	_vp2.add_child(_cam2)
+	_cam2.current = true
 	_vr = TextureRect.new()
 	_vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vr.texture = _vp.get_texture()
 	_vr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vr.stretch_mode = TextureRect.STRETCH_SCALE
+	add_child(_vr)
+	_vr2 = TextureRect.new()
+	_vr2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vr2.texture = _vp2.get_texture()
+	_vr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vr2.stretch_mode = TextureRect.STRETCH_SCALE
 	var am := ShaderMaterial.new()
 	am.shader = preload("res://shaders/add_rgb.gdshader")
-	_vr.material = am
-	add_child(_vr)
+	_vr2.material = am
+	_vr2.visible = false
+	add_child(_vr2)
 
 func _ghost_mat(gm: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = SpecBeastFx.GHOST
-	var c := SpecBeastFx.LURK_COL * 1.05
-	m.set_shader_parameter("col", Vector3(c.r, c.g, c.b))
-	m.set_shader_parameter("seed", 7.0)
-	m.set_shader_parameter("fill", 0.18)
+	m.shader = Keep.res("res://shaders/lurk_head.gdshader") as Shader
 	var bb: AABB = gm.aabb
-	m.set_shader_parameter("cut_y", bb.position.y + bb.size.y * 0.66)
+	m.set_shader_parameter("cut_y", bb.position.y + bb.size.y * 0.5)
 	m.set_shader_parameter("cut_soft", bb.size.y * 0.04)
-	m.set_shader_parameter("cut_under", UNDER)
 	return m
 
 func _place() -> void:
@@ -173,12 +213,15 @@ func _place() -> void:
 	_water.size = info.size
 	_vr.position = at
 	_vr.size = info.size
+	_vr2.position = at
+	_vr2.size = info.size
 	# the copy: the whole card (the window over the panel is mirrored in the water)
 	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
 	_bbc.rect = to_c * Rect2(Vector2.ZERO, card.size)
 
 func _cleanup() -> void:
-	for n: Node in [_water, _vr, _bbc]:
+	if is_instance_valid(card): card.rotation = 0.0
+	for n: Node in [_water, _vr, _vr2, _bbc]:
 		if is_instance_valid(n): n.queue_free()
 	_give_back()
 	if is_instance_valid(lurk): lurk.away = 0.0
@@ -229,6 +272,7 @@ func _process(dt: float) -> void:
 	# the head in the window fades while this one is out
 	if is_instance_valid(lurk): lurk.away = clampf(_up, 0.0, 1.0) * 0.85
 	_word(dt)
+	_drive_drops(dt)
 	_drive_head(ps)
 	_send(ps)
 
@@ -289,12 +333,21 @@ func _drive_head(ps: Vector2) -> void:
 	_vr.visible = on and view.is_visible_in_tree()
 	if not _vr.visible:
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_vr2.visible = false
+		_vp2.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var want := Vector2i(maxi(8, int(ps.x * DENS)), maxi(8, int(ps.y * DENS)))
 	if _vp.size != want: _vp.size = want
 	_cam.size = ps.y
 	_cam.position = Vector3(ps.x * 0.5, -ps.y * 0.5, 2000.0)
+	var lunging0 := not _snap.is_empty()
+	_vr2.visible = lunging0
+	_vp2.render_target_update_mode = SubViewport.UPDATE_ALWAYS if lunging0 else SubViewport.UPDATE_DISABLED
+	if lunging0:
+		if _vp2.size != want: _vp2.size = want
+		_cam2.size = ps.y
+		_cam2.position = _cam.position
 	# the water seen from above at an angle: its normal toward the eye and up the screen
 	var nw := Vector3(0.0, sin(TILT), cos(TILT))
 	var pup := (Vector3.UP - nw * nw.y).normalized()
@@ -328,13 +381,13 @@ func _drive_head(ps: Vector2) -> void:
 	var mm := _open_m if lunging else _rest_m
 	# (fully formed: at 1 the head still burns at its nose, forming) — it rises and sinks through the water's level
 	# rather than dissolving: the waterline moves over it, and only at the last it fades
-	var show := smoothstep(0.0, 0.35, _up) * (1.3 + 0.08 * sin(_t * 1.7))
+	var show := smoothstep(0.0, 0.35, _up)
 	var gbb: AABB = gm.aabb
-	mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.66 + 0.45 * (1.0 - _up)))
+	mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.5 + 0.6 * (1.0 - _up)))
 	if lunging:
-		show = 1.3 * (1.0 - smoothstep(0.8, LUNGE_T, t))
-		mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.66 + 0.6 * smoothstep(0.6, LUNGE_T, t)))
-		mm.set_shader_parameter("cut_under", lerpf(UNDER, 1.0, smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.7, 1.0, t))))
+		show = 1.3 * (1.0 - smoothstep(0.85, LUNGE_T, t))
+		mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.3 + 0.8 * smoothstep(0.6, LUNGE_T, t)))
+		mm.set_shader_parameter("wet", 1.0)
 		# its jaws: wide, then slammed shut
 		mm.set_shader_parameter("jaw_a", lerpf(0.15, -0.5, smoothstep(0.36, 0.44, t)))
 	mm.set_shader_parameter("show", show)
@@ -371,6 +424,7 @@ func _shut() -> void:
 	if view.is_visible_in_tree():
 		Sfx.play("lurk_snap")
 		Sfx.buzz(60)
+	_splash(at)
 	var l := _snap.label as Label
 	if not is_instance_valid(l): return
 	var m := ShaderMaterial.new()
@@ -422,6 +476,69 @@ func _give_back() -> void:
 	if is_instance_valid(l): l.material = _taken.mat0
 	_taken = {}
 
+## the splash: the jaws slam shut on the water — a fountain of drops, the card jolted, silt churned up
+func _splash(at: Vector2) -> void:
+	var to_me := get_global_transform().affine_inverse() * info.get_global_transform()
+	var cp := to_me * at
+	var top := (to_me * Vector2.ZERO).y
+	for i in 26:
+		var a := -PI * 0.5 + _rng.randf_range(-0.8, 0.8)
+		# (half of them high: up past the panel's top, onto the window's glass)
+		var sp := _rng.randf_range(260.0, 480.0) if i % 2 == 0 else _rng.randf_range(560.0, 760.0)
+		_drops.append({p = cp + Vector2(_rng.randf_range(-14, 14), 0), v = Vector2.from_angle(a) * sp, life = 0.0,
+			k = _rng.randf_range(2.0, 4.4), glass = false, top = top, land = cp.y + _rng.randf_range(-6, 6)})
+	_jolt = 1.0
+	_mud = Vector4(at.x, at.y, _t, 1.0)
+
+## the drops: flying under gravity; back into the water below the panel's top (a ring there), or onto the window's
+## glass above it — stuck there, running down a little, drying
+func _drive_drops(dt: float) -> void:
+	if _jolt > 0.0:
+		_jolt = maxf(0.0, _jolt - dt * 2.2)
+		card.pivot_offset = card.size * 0.5
+		card.rotation = sin(_jolt * 30.0) * 0.012 * _jolt
+		if _jolt <= 0.0: card.rotation = 0.0
+	if _drops.is_empty(): return
+	var to_info := info.get_global_transform().affine_inverse() * get_global_transform()
+	for d: Dictionary in _drops:
+		d.life = float(d.life) + dt
+		if d.glass:
+			# on the glass: slides down slowly, now and then a jerk
+			d.p = (d.p as Vector2) + Vector2(0, (4.0 + (12.0 if fmod(float(d.life) * 1.7 + float(d.k), 2.0) < 0.2 else 0.0)) * dt)
+			continue
+		d.v = (d.v as Vector2) + Vector2(0, 900.0) * dt
+		d.p = (d.p as Vector2) + (d.v as Vector2) * dt
+		var pp: Vector2 = d.p
+		# above the panel, on the way up or down: some catch on the window's glass
+		if pp.y < float(d.top) - 10.0 and float(d.v.y) > -60.0 and _rng.randf() < 0.6 and not d.get("tried", false):
+			d.glass = true
+			d.life = 0.0
+			d.k = float(d.k) * 2.4
+		d.tried = d.get("tried", false) or pp.y < float(d.top) - 10.0
+		if float(d.v.y) > 0.0 and pp.y >= float(d.land):
+			_ring(to_info * pp, 0.25)
+			d.life = 99.0
+	_drops = _drops.filter(func(d: Dictionary) -> bool: return float(d.life) < (4.5 if d.glass else 3.0))
+	_fx.queue_redraw()
+
+func _draw_drops() -> void:
+	for d: Dictionary in _drops:
+		var p: Vector2 = d.p
+		var r := float(d.k)
+		var a := 1.0
+		if d.glass:
+			a = 1.0 - smoothstep(3.0, 4.5, float(d.life))
+			# a drop on the glass: a lens — the dark behind it bent bright along its lower edge, a dark rim, a glint
+			_fx.draw_circle(p, r, Color(0.0, 0.0, 0.0, 0.22 * a))
+			_fx.draw_arc(p, r * 0.82, 0.25, PI - 0.25, 14, Color(0.7, 0.8, 0.7, 0.45 * a), r * 0.32)
+			_fx.draw_arc(p, r, 0.0, TAU, 20, Color(0.02, 0.03, 0.02, 0.5 * a), maxf(0.8, r * 0.14))
+			_fx.draw_circle(p + Vector2(-r, -r) * 0.38, r * 0.22, Color(1, 1, 1, 0.85 * a))
+		else:
+			var v: Vector2 = d.v
+			var tail := v.normalized() * minf(v.length() * 0.018, 7.0)
+			_fx.draw_line(p - tail, p, Color(0.55, 0.62, 0.52, 0.55), r * 0.9)
+			_fx.draw_circle(p, r * 0.6, Color(0.75, 0.82, 0.72, 0.85))
+
 func _ring(at: Vector2, k: float) -> void:
 	_rings.append(Vector4(at.x, at.y, _t, k))
 	if _rings.size() > 10: _rings.pop_front()
@@ -439,6 +556,7 @@ func _send(ps: Vector2) -> void:
 	_m.set_shader_parameter("speed", clampf(_vel.length() / CHASE, 0.0, 1.0) * _up)
 	_m.set_shader_parameter("sink_k", (1.0 - smoothstep(0.3, 1.4, float(_taken.t))) if not _taken.is_empty() else 0.0)
 	if not _taken.is_empty(): _m.set_shader_parameter("sink_at", _taken.at)
+	_m.set_shader_parameter("mud", _mud)
 	var rs := PackedVector4Array()
 	for i in 10: rs.append(_rings[i] if i < _rings.size() else Vector4(0, 0, -99, 0))
 	_m.set_shader_parameter("rings", rs)

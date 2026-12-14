@@ -20,6 +20,7 @@ uniform float up = 0.0;
 uniform float speed = 0.0;
 uniform float sink_k = 0.0;               // a word going under: the water there churned
 uniform vec2 sink_at = vec2(-999.0);
+uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
 uniform float corner = 22.0;              // the panel's round top corners, points
 
 float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -92,6 +93,15 @@ void fragment() {
 	}
 	// peat: it tints and dims what is under it, the words a little less (they are just under the surface)
 	vec3 col = under * mix(vec3(0.42, 0.52, 0.36), vec3(0.78, 0.86, 0.7), smoothstep(0.25, 0.6, lum)) + vec3(0.008, 0.016, 0.008);
+	// the silt the lunge churned up: a brown murk billowing out from the bite, settling over some seconds
+	float ma = now - mud.z;
+	if (mud.w > 0.0 && ma > 0.0 && ma < 7.0) {
+		float mr = 26.0 + 40.0 * (1.0 - exp(-ma * 0.9));
+		float md = distance(p, mud.xy) / mr;
+		float cloud = smoothstep(1.1, 0.2, md + (fbm(p * 0.06 + vec2(now * 0.2, -now * 0.1)) - 0.5) * 0.9);
+		float mk = cloud * smoothstep(0.0, 0.3, ma) * (1.0 - smoothstep(2.5, 7.0, ma));
+		col = mix(col, vec3(0.09, 0.075, 0.04) + col * 0.25, mk * 0.75);
+	}
 	// its body under the water, behind the head: a long dark shape
 	if (up > 0.0) {
 		float ca = clamp(along, -150.0, 10.0);
@@ -111,10 +121,31 @@ void fragment() {
 	float raft = smoothstep(0.5, 0.64, fbm(dp * 0.015 + 4.0));
 	raft *= 1.0 - smoothstep(0.18, 0.4, lum);
 	raft *= 1.0 - up * smoothstep(60.0, 30.0, length(q));
-	vec2 cq = dp / 2.6 + bend * 0.05;
-	vec2 cf = fract(cq) - 0.5;
-	float frond = smoothstep(0.42, 0.22, length(cf + (vec2(h21(floor(cq)), h21(floor(cq) + 7.0)) - 0.5) * 0.3)) * step(0.3, h21(floor(cq) + 3.0)) * smoothstep(0.35, 0.7, fbm(dp * 0.09 + 11.0));
-	vec3 dw = mix(vec3(0.09, 0.17, 0.035), vec3(0.2, 0.3, 0.07), h21(floor(cq) + 9.0)) * (0.8 + 0.5 * (0.5 - cf.y));
+	// fronds: in each cell of 6 pt two little oval leaves, each its own size, turn and place (kept inside the cell),
+	// lighter at their middles, a dark rim, a wet glint — not a grid of dots
+	float frond = 0.0;
+	vec3 dw = vec3(0.0);
+	if (raft > 0.01) {
+		vec2 cq = dp / 6.0 + bend * 0.02;
+		vec2 ci = floor(cq);
+		vec2 cf = fract(cq);
+		for (int k = 0; k < 2; k++) {
+			vec2 hk = vec2(h21(ci + float(k) * 7.3), h21(ci + float(k) * 3.1 + 5.0));
+			float rr = mix(0.13, 0.24, h21(ci + float(k) * 11.0));
+			vec2 c = mix(vec2(rr + 0.02), vec2(1.0 - rr - 0.02), hk);
+			float an = h21(ci + float(k) * 2.7 + 9.0) * 6.283;
+			vec2 q2 = cf - c;
+			q2 = vec2(q2.x * cos(an) - q2.y * sin(an), q2.x * sin(an) + q2.y * cos(an));
+			float e = length(q2 / vec2(rr, rr * 0.72));
+			float on = smoothstep(1.0, 0.82, e) * step(0.25, h21(ci + float(k) * 5.5 + 1.0));
+			if (on > frond) {
+				frond = on;
+				float sh = h21(ci + float(k) * 4.4);
+				dw = mix(vec3(0.07, 0.14, 0.03), vec3(0.17, 0.27, 0.06), sh) * (1.15 - 0.55 * e);
+				dw += vec3(0.25, 0.3, 0.2) * smoothstep(0.35, 0.0, length(q2 / rr + vec2(0.3, 0.35))) * 0.5;
+			}
+		}
+	}
 	col = mix(col, dw, raft * frond);
 	// the surface: a lamp's glint on the swell's slopes, the rings bright
 	float sp = pow(clamp(0.5 + dot(g, normalize(vec2(-0.6, -0.8))) * 6.0, 0.0, 1.0), 6.0);
