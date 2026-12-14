@@ -917,7 +917,8 @@ static func build(b: RefCounted, gene: Dictionary, st: Dictionary, rock_mat: Cal
 			tl_mi.set_meta("ground", true)
 			# (9.12: what moves with the jaw — Yaga's skull laughs, CardYaga)
 			sk.jaw_teeth = tl_mi
-		_fangs(b, sk, P.teeth_low_each, _gone(sk, P.teeth_low_each.size(), 100, true), false, crystal, lean)
+		# (14.12: crystal teeth of the lower jaw move with it too — Yaga's laugh left them hanging in the air)
+		sk.jaw_fangs = _fangs(b, sk, P.teeth_low_each, _gone(sk, P.teeth_low_each.size(), 100, true), false, crystal, lean)
 		bones.append(jaw)
 	var nrs: Array = bones.map(func(g: Geo) -> PackedVector3Array: return g.normals())
 	if sk.maw and sk.skin != "glass":
@@ -1292,15 +1293,18 @@ static func _gone(sk: Dictionary, n: int, off: int, crystal: bool) -> Dictionary
 	return cry
 
 ## crystals in the sockets of the teeth: out of the gum line, down (upper jaw) or up (lower), leaning a little forward
-static func _fangs(b: RefCounted, sk: Dictionary, each: Array, which: Dictionary, upper: bool, crystal: Callable, lean: Callable) -> void:
+static func _fangs(b: RefCounted, sk: Dictionary, each: Array, which: Dictionary, upper: bool, crystal: Callable, lean: Callable) -> Array:
 	var rng: Rng32 = b.rng
+	var out_n: Array = []
 	for t: int in which:
 		var tooth := _shape(_copy(each[t]), sk.shape)
 		var bb := tooth.aabb()
 		var c := bb.get_center()
 		var root := Vector3(c.x, bb.position.y + bb.size.y * (0.85 if upper else 0.15), c.z)
 		var out := Vector3(c.x * 0.4, -1.0 if upper else 1.0, 0.3).normalized()
-		crystal.call(0.05 + rng.next() * 0.15, root, lean.call(out, 0.35), 0.35)
+		var cn: Variant = crystal.call(0.05 + rng.next() * 0.15, root, lean.call(out, 0.35), 0.35)
+		if cn is Node3D: out_n.append(cn)
+	return out_n
 
 static func _teeth(each: Array, gone: Dictionary) -> Geo:
 	var g := Geo.new()

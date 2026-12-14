@@ -63,6 +63,7 @@ var _words0 := {}              # a word's own colour, to give back after the con
 var _beat := -1
 var _crickets: AudioStreamPlayer
 const NIGHT := 0.5
+const SNACK_NIGHT := 0.2       # (14.12) a light snack's night: this much of the fireflies' own
 const FF_COL := Color(0.72, 1.0, 0.3)
 const FF_REACH := 56.0         # a lit firefly's light on the card, in points
 const FF_GROW := 2.6           # how much bigger one is out on the card than it was round the skull
@@ -963,7 +964,10 @@ func _drive_fire() -> void:
 	# over the panel; the window's zone stops at the panel)
 	var wy := minf(vr.end.y, ig.position.y) - vr.position.y
 	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, wy))
-	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT * (night_k if summer else 1.0))
+	# (14.12: a light snack was too dark — the chameleon's colours lost in it: its night is a dusk, over twice as light)
+	var snack := is_instance_valid(find) and String(find.get_meta("pair", "")) == "snack"
+	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT * (night_k if summer else 1.0) * (SNACK_NIGHT if snack else 1.0))
+	(_night.material as ShaderMaterial).set_shader_parameter("win_dark", 0.3 * (SNACK_NIGHT if snack else 1.0))
 	_shadow.position = ig.position - position
 	_shadow.size = ig.size
 	_shadow.visible = shown and lights.size() > 0

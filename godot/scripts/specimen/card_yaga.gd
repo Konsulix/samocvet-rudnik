@@ -170,6 +170,8 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 		if j is MeshInstance3D and is_instance_valid(j) and (j as MeshInstance3D).mesh:
 			var mi := j as MeshInstance3D
 			cy._jaw.append([mi, mi.transform])
+			# (14.12: only the bone of the jaw sets its hinge — crystal teeth sticking up off it would lift it)
+			if cy._jaw.size() > 2: continue
 			var b := mi.transform * mi.mesh.get_aabb()
 			box = b if box.size == Vector3.ZERO else box.merge(b)
 	if not cy._jaw.is_empty():

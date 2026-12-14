@@ -41,7 +41,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 			# (9.12) its card (CardYaga) builds the fence of Yaga's hut out of this same skull
 			root.set_meta("yaga_bone", bones[0])
 			# (and it laughs before its gaze: its jaw, and the teeth in it)
-			if sk.has("jaw_mi"): root.set_meta("yaga_jaw", [sk.jaw_mi, sk.get("jaw_teeth", null)])
+			if sk.has("jaw_mi"): root.set_meta("yaga_jaw", [sk.jaw_mi, sk.get("jaw_teeth", null)] + sk.get("jaw_fangs", []))
 		"watching": _watching(root, r, eyes, sk)
 		"candle": _candle(root, sk, r, bones, surf, SpecForms.col_of(String(b._sid), int(b.seed0)) if String(b._sid) != "" and Data.SP.has(String(b._sid)) else Color(-1, 0, 0))
 		"fireflies": _swarm(root, r, bones[0], nrs[0])

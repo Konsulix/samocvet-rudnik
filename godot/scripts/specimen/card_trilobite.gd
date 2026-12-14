@@ -31,6 +31,7 @@ var _sm: ShaderMaterial
 var _cm: ShaderMaterial          # the cover pass: the silt again, over them, as one burrows or rises
 var _hollows: Array = []        # [pos, heading, born]
 var _rim: ColorRect
+var _frame_tex: Texture2D
 var _cover: ColorRect
 var _rm: ShaderMaterial
 var _bugs: Array = []           # each: a Dictionary (see _new_bug)
@@ -141,16 +142,18 @@ func _ready() -> void:
 	var sil_tex := _hunter_silhouette()
 	_sm.set_shader_parameter("hunt_tex", sil_tex)
 	_cm.set_shader_parameter("hunt_tex", sil_tex)   # (the shadow itself is laid by the cover pass)
+	_frame_tex = sil_tex
 	# the deep-sea glow on the frame: photophores down its brass, waves of cold light running round
 	_rim = ColorRect.new()
 	_rim.color = Color.WHITE
 	_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rm = ShaderMaterial.new()
-	_rm.shader = preload("res://shaders/card_tri_rim.gdshader")
+	# (11.12: the photophores on the frame read as a string of lights — the glow lives in the silt now)
+	# (14.12, «the frame needs an effect of its own»: the brass at the bottom of the Cambrian sea — patina, silt, the
+	# sun's caustics crawling over it, little fossils in its corner plates, the hunter's shadow sweeping over it too)
+	_rm.shader = preload("res://shaders/card_tri_frame.gdshader")
 	_rm.set_shader_parameter("r", Reveal.CARD_R)
 	_rim.material = _rm
-	# (11.12: the photophores on the frame read as a string of lights — the glow lives in the silt now)
-	_rim.visible = false
 	add_child(_rim)
 	var n := _rng.randi_range(int(COUNT[0]), int(COUNT[1]))
 	_build_bugs(n)
@@ -255,6 +258,7 @@ func _process(dt: float) -> void:
 	_rim.size = card.size
 	_rm.set_shader_parameter("size", card.size)
 	_rm.set_shader_parameter("now", _t)
+	_rm.set_shader_parameter("panel_y", (card.get_global_transform().affine_inverse() * info.get_global_transform() * Vector2.ZERO).y)
 	var ps := info.size
 	SIZE = clampf(ps.x * 0.11, 28.0, 42.0)
 	# (the panel's container lays its children inside its margins: the floor and the layer back over the whole panel)
@@ -595,6 +599,18 @@ func _send_to(m: ShaderMaterial, ps: Vector2) -> void:
 		m.set_shader_parameter("hunt", Vector4(hp.x, hp.y, hd.x, hd.y))
 		m.set_shader_parameter("hunt_len", float(_hunt.len))
 		m.set_shader_parameter("hunt_k", smoothstep(0.0, 0.6, ht) * smoothstep(4.2, 3.5, ht))
+	# (14.12) its shadow over the frame: the same place in the card's points, bigger and softer
+	if _hunt.is_empty():
+		_rm.set_shader_parameter("hunt_k", 0.0)
+	else:
+		var to_card := card.get_global_transform().affine_inverse() * info.get_global_transform()
+		var cp: Vector2 = to_card * (_hunt.p as Vector2)
+		var cd: Vector2 = to_card.basis_xform(_hunt.d as Vector2).normalized()
+		var ht2 := float(_hunt.t)
+		_rm.set_shader_parameter("hunt", Vector4(cp.x, cp.y, cd.x, cd.y))
+		_rm.set_shader_parameter("hunt_len", float(_hunt.len) * 1.5)
+		_rm.set_shader_parameter("hunt_k", smoothstep(0.0, 0.6, ht2) * smoothstep(4.2, 3.5, ht2))
+		if _frame_tex: _rm.set_shader_parameter("hunt_tex", _frame_tex)
 
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or not is_instance_valid(info): return

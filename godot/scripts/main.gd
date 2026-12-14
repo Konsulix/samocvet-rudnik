@@ -1074,7 +1074,7 @@ func _ready() -> void:
 				if args.has(k): st[k] = args[k]
 			for k in ["trees", "flies", "bloom_pal"]:
 				if args.has(k): st[k] = int(args[k])
-			for k in ["stream", "roots", "bloom", "crown", "maw"]:
+			for k in ["stream", "roots", "bloom", "crown", "maw", "jaw"]:
 				if args.has(k): st[k] = args[k] == "1"
 		if args.has("legend"):
 			st.legend = true
