@@ -13,6 +13,7 @@ const PATHS := [
 	"res://assets/textures/dense_sand/dense_sand_disp_1k.jpg", "res://assets/textures/dense_sand/dense_sand_diff_1k.jpg",
 	"res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg", "res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg",
 	"res://assets/textures/gold/gold_diff.png", "res://assets/textures/gold/gold_nrm.png", "res://assets/textures/gold/gold_rough.png",
+	"res://assets/specimen/lurker/strider.png",
 	"res://assets/ui/card_back.png", "res://assets/ui/card_back/logo.png", "res://assets/ui/card_back/plate.png",
 	"res://assets/ui/card_back/vial.png", "res://assets/ui/card_back/back_agate.png", "res://assets/ui/card_back/back_lapis.png",
 	"res://assets/ui/card_back/back_malachite.png", "res://assets/audio/amb/fire/burn.ogg", "res://assets/audio/sfx/bowl_ping.ogg",

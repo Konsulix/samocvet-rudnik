@@ -124,6 +124,7 @@ func _ready() -> void:
 	_water.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_m = ShaderMaterial.new()
 	_m.shader = Keep.res("res://shaders/card_swamp.gdshader") as Shader
+	_m.set_shader_parameter("strider_tex", Keep.res("res://assets/specimen/lurker/strider.png"))
 	_water.material = _m
 	add_child(_water)
 	# (14.12, the user: a head drawn on the panel looks «super silly», of light or of dark — none there now: it is
@@ -532,7 +533,10 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 			var at := Vector2(ps.x * 0.5, _dry_top() * 0.75)
 			for k in 20:
 				var q := Vector2(_rng.randf_range(20, ps.x - 20), _rng.randf_range(20, _dry_top() - 20))
-				if not _glide_hits(q, Vector2.ZERO, _word_boxes(16.0)):
+				var near := false
+				for o: Dictionary in _striders:
+					if q.distance_to(o.p as Vector2) < 60.0: near = true
+				if not near and not _glide_hits(q, Vector2.ZERO, _word_boxes(16.0)):
 					at = q
 					break
 			_striders.append({p = at, v = Vector2.ZERO, a = _rng.randf() * TAU, rest = _rng.randf_range(0.2, 1.5)})
@@ -559,7 +563,7 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 				if _up > 0.5 and to.distance_to(_pos) < 60.0: sc -= 3.0
 				# (and apart: two of them tangled into one knot of legs)
 				for o: Dictionary in _striders:
-					if o != st and to.distance_to(o.p as Vector2) < 34.0: sc -= 2.0
+					if o != st and to.distance_to(o.p as Vector2) < 50.0: sc -= 2.0
 				if sc > best_s:
 					best_s = sc
 					best = to
@@ -748,7 +752,12 @@ func _send(ps: Vector2) -> void:
 		if i < _striders.size():
 			var st2: Dictionary = _striders[i]
 			var vv: Vector2 = st2.v
-			sv.append(Vector4(vv.x, vv.y, float(st2.get("push", 9.0)), 0.0))
+			# the stroke: legs swept back fast (frames 0→4), held through the glide, brought forward (→6); the third
+			# one is the common strider, one still frame
+			var since := float(st2.get("push", 9.0))
+			var fr := 7.0 if i == 2 else (since / 0.2 * 4.0 if since < 0.2 else (4.0 + (since - 0.45) / 0.3 * 2.0 if since > 0.45 else 4.0))
+			if i != 2 and since > 0.75: fr = 6.0
+			sv.append(Vector4(vv.x, vv.y, since, fr))
 		else: sv.append(Vector4.ZERO)
 	_m.set_shader_parameter("strider_v", sv)
 	var tr := PackedVector4Array()

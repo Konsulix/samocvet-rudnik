@@ -43,3 +43,7 @@ See `butterflies/CREDITS.md`.
 
 ## lion/fur.jpg
 - [Fur Texture of Animals (Fabrics 0037)](https://www.texturecan.com/details/266/), TextureCan, CC0 — карта цвета 1k.
+
+- Water striders (`lurker/strider.png`, rendered from above in Blender, the stroke from the scan's own animation):
+  «CC0 オオアメンボ Giant Water Strider | Animation» and «CC0 アメンボ ♀ Common Water Strider, A. paludum» —
+  ffishAsia-and-floraZia, Sketchfab, CC0.
