@@ -22,6 +22,9 @@ uniform float wet = 0.0;           // the splash: the frame wet all over, drying
 uniform vec4 panel = vec4(0.0);    // the info panel in the card's points: x, y, width (the ribbon runs round its top)
 uniform float panel_r = 22.0;      // its top corners
 uniform vec4 flags[2];             // the ribbons' boxes: nothing stuck over them
+uniform vec2 rim_x = vec2(9.0, 351.0);   // the ribbon's legs: the middle of the card's rim strip, left and right
+uniform float rim_w = 5.6;               // Reveal.RIM_WIDE
+uniform float rim_up = 46.0;             // Reveal.RIM_UP: how far down the card's rim its legs run
 
 float h2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -65,12 +68,31 @@ void fragment() {
 	float win = sd_box(p - c, c - vec2(frame_in), win_r);
 	// the ribbon over the panel: the waterline itself — along the panel's top and round its rounded corners, as the
 	// brass ribbon runs (not straight across: it stuck out past the corners — «as was fixed for the horse»)
+	// (14.12, the user: still bare in the corners) the ribbon is no circle there: Reveal.rim_path — round each corner an
+	// ellipse from the panel's corner centre out to the card's own rim (rim_x: its left and right legs), up by R + w/2
 	vec2 pq = p - vec2(panel.x, panel.y);
 	float pr = panel_r;
-	vec2 cc2 = vec2(clamp(pq.x, pr, panel.z - pr), pr);
-	float rd = (pq.y < pr && (pq.x < pr || pq.x > panel.z - pr)) ? length(pq - cc2) - pr : -pq.y;
-	// (rd: how far out of the panel's outline — the ribbon lies just outside it, as the straight strip did)
-	float rib = smoothstep(5.0, 2.5, abs(rd - 1.0)) * step(-0.5, sd) * step(0.0, pq.x + 2.0) * step(pq.x, panel.z + 2.0);
+	float rw = rim_w;
+	float rd;
+	float yc = pr;
+	if (pq.y < yc && (pq.x < pr || pq.x > panel.z - pr)) {
+		bool left = pq.x < pr;
+		vec2 cc2 = left ? vec2(pr, yc) : vec2(panel.z - pr, yc);
+		float ax = left ? cc2.x - (rim_x.x - panel.x) : (rim_x.y - panel.x) - cc2.x;
+		float ay = pr + rw * 0.5;
+		vec2 q = (pq - cc2) / vec2(ax, ay);
+		// the distance off its middle line, in points (the ellipse scaled back by its radius along the way out)
+		float e = length(q);
+		vec2 dir = q / max(e, 0.0001);
+		rd = (e - 1.0) * length(dir * vec2(ax, ay));
+	} else if (pq.x < pr || pq.x > panel.z - pr) {
+		// the legs down the card's rim, under the corners
+		rd = min(abs(p.x - rim_x.x), abs(p.x - rim_x.y));
+	} else {
+		rd = -pq.y - rw * 0.5;
+	}
+	float rib = smoothstep(rw * 0.5 + 2.5, rw * 0.5, abs(rd)) * step(-0.5, sd);
+	if (pq.y > yc) rib *= smoothstep(yc + rim_up, yc, pq.y);
 	for (int i = 0; i < 2; i++) {
 		vec4 f = flags[i];
 		if (f.z > 0.0 && p.x > f.x && p.x < f.x + f.z && p.y > f.y && p.y < f.y + f.w) rib = 0.0;

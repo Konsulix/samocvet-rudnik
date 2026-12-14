@@ -528,22 +528,56 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 	# water striders: rest, then a push — a glide that slows; a tiny ring from each push
 	if _striders.is_empty():
 		for i in 2 + _rng.randi_range(0, 1):
-			_striders.append({p = Vector2(_rng.randf_range(20, ps.x - 20), _rng.randf_range(20, _dry_top() - 20)), v = Vector2.ZERO, a = _rng.randf() * TAU, rest = _rng.randf_range(0.2, 1.5)})
+			# (born on open water, off the words)
+			var at := Vector2(ps.x * 0.5, _dry_top() * 0.75)
+			for k in 20:
+				var q := Vector2(_rng.randf_range(20, ps.x - 20), _rng.randf_range(20, _dry_top() - 20))
+				if not _glide_hits(q, Vector2.ZERO, _word_boxes(16.0)):
+					at = q
+					break
+			_striders.append({p = at, v = Vector2.ZERO, a = _rng.randf() * TAU, rest = _rng.randf_range(0.2, 1.5)})
 	for st: Dictionary in _striders:
 		st.rest = float(st.rest) - dt
 		var v: Vector2 = st.v
 		if float(st.rest) <= 0.0:
 			# a new push: mostly onward, now and then a sharp turn; away from the panel's edges and from where it lies
-			var a := float(st.a) + _rng.randf_range(-1.2, 1.2)
+			# (14.12, they skated over the words and stuck between them and the panel's edge) a push to a spot of open
+			# water: of a dozen tried 18–50 pt off, one whose glide keeps off the words and the edges, away from it if it
+			# is up, mostly onward
 			var pp: Vector2 = st.p
-			var away := (pp - _pos)
-			if away.length() < 60.0 and _up > 0.5: a = away.angle()
-			var c := Vector2(ps.x * 0.5, _dry_top() * 0.5)
-			if pp.x < 25.0 or pp.x > ps.x - 25.0 or pp.y < 20.0 or pp.y > _dry_top() - 20.0: a = (c - pp).angle() + _rng.randf_range(-0.5, 0.5)
+			var wr := _word_boxes(16.0)
+			var lo := Vector2(18, 16)
+			var hi := Vector2(ps.x - 18, _dry_top() - 16)
+			var best := Vector2.INF
+			var best_s := -INF
+			for k in 14:
+				var ang := float(st.a) + _rng.randf_range(-2.4, 2.4)
+				var to := pp + Vector2.from_angle(ang) * _rng.randf_range(18.0, 50.0)
+				if to.x < lo.x or to.y < lo.y or to.x > hi.x or to.y > hi.y: continue
+				if _glide_hits(pp, to - pp, wr): continue
+				var sc := -absf(angle_difference(float(st.a), ang)) * 0.6 + _rng.randf()
+				if _up > 0.5 and to.distance_to(_pos) < 60.0: sc -= 3.0
+				# (and apart: two of them tangled into one knot of legs)
+				for o: Dictionary in _striders:
+					if o != st and to.distance_to(o.p as Vector2) < 34.0: sc -= 2.0
+				if sc > best_s:
+					best_s = sc
+					best = to
+			if best == Vector2.INF:
+				# boxed in: out towards the open middle of the lower panel
+				best = pp + (Vector2(ps.x * 0.5, _dry_top() * 0.75) - pp).limit_length(40.0)
+			var a := (best - pp).angle()
+			var spd := pp.distance_to(best) * 4.0
 			st.a = a
-			v = Vector2.from_angle(a) * _rng.randf_range(70.0, 140.0)
+			v = Vector2.from_angle(a) * spd
 			st.rest = _rng.randf_range(0.5, 2.2)
+			st.push = 0.0
 			_ring(pp, 0.12)
+		st.push = float(st.get("push", 9.0)) + dt
+		# (and if it is gliding onto one all the same, it pulls up short)
+		var nxt: Vector2 = (st.p as Vector2) + v * 0.12
+		for r: Rect2 in _word_boxes(10.0):
+			if r.has_point(nxt) and not r.has_point(st.p as Vector2): v *= 0.5
 		v *= exp(-dt * 4.0)
 		st.v = v
 		st.p = (st.p as Vector2) + v * dt
@@ -555,6 +589,27 @@ func _drive_life(dt: float, ps: Vector2) -> void:
 		_ring(fp, 0.45)
 		_bub(fp, 1.4)
 		get_tree().create_timer(0.35).timeout.connect(func() -> void: if is_instance_valid(self): _ring(fp, 0.3))
+
+var _wb: Array = []
+var _wb_f := -1
+
+func _word_boxes(grow: float) -> Array:
+	# (the words looked up once a frame: find_children is not free)
+	var f := Engine.get_process_frames()
+	if f != _wb_f:
+		_wb_f = f
+		_wb.clear()
+		for w: Array in _words(): _wb.append(w[1])
+	var out := []
+	for r: Rect2 in _wb: out.append(r.grow(grow))
+	return out
+
+func _glide_hits(from: Vector2, run: Vector2, boxes: Array) -> bool:
+	for i in 6:
+		var q := from + run * (float(i + 1) / 6.0)
+		for r: Rect2 in boxes:
+			if r.has_point(q): return true
+	return false
 
 func _bub(at: Vector2, r: float, delay := 0.0) -> void:
 	_bubs.append(Vector4(at.x, at.y, _t + delay, r))
@@ -643,13 +698,18 @@ func _send_rim() -> void:
 	_rm.set_shader_parameter("panel_y", pt.y)
 	_rm.set_shader_parameter("panel", Vector4(pt.x, pt.y, info.size.x, 0.0))
 	_rm.set_shader_parameter("panel_r", Reveal.INFO_R)
+	_rm.set_shader_parameter("rim_x", Vector2(Reveal.RIM_OUT + Reveal.RIM_WIDE * 0.5, card.size.x - Reveal.RIM_OUT - Reveal.RIM_WIDE * 0.5))
+	_rm.set_shader_parameter("rim_w", Reveal.RIM_WIDE)
+	_rm.set_shader_parameter("rim_up", Reveal.RIM_UP)
 	# the ribbons: nothing stuck over them (their boxes from the water's, in the card's points)
 	var fl := PackedVector4Array()
 	var to_card := card.get_global_transform().affine_inverse()
 	for n in card.find_children("*", "Control", true, false):
 		if fl.size() >= 2 or not (n is RecordRibbon) or not (n as Control).is_visible_in_tree(): continue
 		var rc := n as Control
-		var r: Rect2 = (to_card * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)).grow(14.0)
+		# (its own box, a little down from the top: grown, it swallowed the whole corner of the ribbon)
+		var r: Rect2 = to_card * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)
+		r = Rect2(r.position + Vector2(0, 4), r.size - Vector2(0, 4)).grow_individual(2, 0, 2, 12)
 		fl.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	while fl.size() < 2: fl.append(Vector4.ZERO)
 	_rm.set_shader_parameter("flags", fl)
@@ -683,6 +743,14 @@ func _send(ps: Vector2) -> void:
 			ss.append(Vector4(sp2.x, sp2.y, float(st.a), 1.0))
 		else: ss.append(Vector4.ZERO)
 	_m.set_shader_parameter("striders", ss)
+	var sv := PackedVector4Array()
+	for i in 3:
+		if i < _striders.size():
+			var st2: Dictionary = _striders[i]
+			var vv: Vector2 = st2.v
+			sv.append(Vector4(vv.x, vv.y, float(st2.get("push", 9.0)), 0.0))
+		else: sv.append(Vector4.ZERO)
+	_m.set_shader_parameter("strider_v", sv)
 	var tr := PackedVector4Array()
 	# (it went under: its trail breaks there — the next one starts anew)
 	for i in 24: tr.append(_trail[i] if i < _trail.size() else Vector4.ZERO)

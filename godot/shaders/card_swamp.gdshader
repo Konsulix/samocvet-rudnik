@@ -26,6 +26,7 @@ uniform vec4 burst = vec4(-999.0, -999.0, -99.0, 0.0);   // the lunge: the mat b
 uniform vec4 bubs[12];                    // bubbles: x, y, born, radius (points) — rising, then popping
 uniform float bub_life = 1.6;
 uniform vec4 striders[3];                 // water striders: x, y, heading, 1
+uniform vec4 strider_v[3];                // their velocity (points/s), and how long since the last push
 uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
 uniform float corner = 22.0;              // the panel's round top corners, points
 
@@ -162,6 +163,21 @@ void fragment() {
 		mat *= 1.0 - (1.0 - smoothstep(R - 14.0, R, d)) * held;
 		heave += exp(-pow2((d - R) / 6.0)) * held;
 	}
+	// (14.12, «let the striders push the duckweed aside») each strider pushes the fronds off round its legs, and its
+	// glide leaves a short lane of open water behind it that closes up again
+	for (int i = 0; i < 3; i++) {
+		vec4 st = striders[i];
+		if (st.w <= 0.0) continue;
+		vec2 sq = p - st.xy;
+		if (dot(sq, sq) > 2500.0) continue;
+		vec2 v = strider_v[i].xy;
+		float sp = length(v);
+		vec2 bk = sp > 1.0 ? -v / sp : -vec2(cos(st.z), sin(st.z));
+		float along = clamp(dot(sq, bk), 0.0, 10.0 + sp * 0.25);
+		float lane = length(sq - bk * along);
+		float rr = mix(10.0, 6.0, along / (10.0 + sp * 0.25 + 0.001));
+		mat *= smoothstep(rr * 0.65, rr * 1.25, lane);
+	}
 	// bubbles: each pushes the duckweed aside as it comes up
 	vec3 bub_c = vec3(0.0);
 	float bub_a = 0.0;
@@ -242,26 +258,66 @@ void fragment() {
 	}
 	// the bubbles
 	col = mix(col, bub_c, bub_a);
-	// water striders: a slim dark body on four dimples of the surface, the dimples' shadows and bright rims
+	// water striders: a slim body in three parts (head, thorax, the long abdomen), the short front legs held forward,
+	// the long middle pair rowing out to the sides, the hind pair trailing; each foot dents the surface — a dimple with
+	// a bright rim and its shadow — and only the feet touch the water
 	for (int i = 0; i < 3; i++) {
 		vec4 st = striders[i];
 		if (st.w <= 0.0) continue;
 		vec2 sq = p - st.xy;
-		if (dot(sq, sq) > 400.0) continue;
+		if (dot(sq, sq) > 2600.0) continue;
 		vec2 hd = vec2(cos(st.z), sin(st.z));
 		vec2 sd = vec2(-hd.y, hd.x);
-		vec2 lq = vec2(dot(sq, hd), dot(sq, sd));
-		col = mix(col, vec3(0.03, 0.025, 0.02), smoothstep(1.0, 0.6, length(lq / vec2(2.2, 0.6))));
-		for (int k = 0; k < 4; k++) {
-			float fx = (k < 2) ? 3.2 : -4.5;
-			float fy = (k % 2 == 0) ? 4.5 : -4.5;
-			vec2 fp2 = hd * fx + sd * fy;
-			float dd = distance(sq, fp2);
-			col += vec3(0.25, 0.28, 0.25) * exp(-pow2((dd - 1.3) / 0.4)) - vec3(0.03) * smoothstep(1.3, 0.0, dd);
-			// the legs: thin lines from the body to the dimples
-			vec2 ab = fp2;
-			float hh = clamp(dot(sq, ab) / dot(ab, ab), 0.0, 1.0);
-			col = mix(col, vec3(0.04), smoothstep(0.35, 0.0, length(sq - ab * hh)) * 0.8);
+		// (bigger: at its first size it was lost against the dark water)
+		vec2 lq = vec2(dot(sq, hd), dot(sq, sd)) / 1.9;
+		float since = strider_v[i].z;
+		// the stroke: the middle legs sweep back on a push and come forward again as it glides
+		float row = exp(-since * 5.0);
+		// the body's shadow on the silt, off to one side, and the body
+		float shb = smoothstep(1.0, 0.3, length((lq - vec2(-1.0, 2.2)) / vec2(4.5, 1.4)));
+		col *= 1.0 - 0.25 * shb;
+		float eh = length((lq - vec2(3.7, 0.0)) / vec2(1.05, 0.85));
+		float et = length((lq - vec2(1.7, 0.0)) / vec2(1.6, 1.05));
+		float ea = length((lq - vec2(-2.3, 0.0)) / vec2(3.2, 0.85));
+		float e3 = min(eh, min(et, ea));
+		float body = smoothstep(1.0, 0.82, e3);
+		// a dark edge round a brown-grey body, lit from above-left, a glint along the back
+		vec3 bc = mix(vec3(0.36, 0.31, 0.22), vec3(0.14, 0.12, 0.08), smoothstep(-0.6, 0.7, lq.y));
+		bc = mix(bc, vec3(0.04, 0.035, 0.03), smoothstep(0.62, 0.95, e3));
+		bc += vec3(0.4, 0.38, 0.32) * smoothstep(0.3, 0.0, abs(lq.y + 0.3)) * smoothstep(4.0, 0.0, abs(lq.x - 0.6)) * 0.55;
+		// the eyes: two dark beads on the head
+		bc = mix(bc, vec3(0.02), smoothstep(0.45, 0.25, length(vec2(lq.x - 4.0, abs(lq.y) - 0.55))));
+		col = mix(col, bc, body);
+		// the legs: two joints each, thin, a little bent — and the dimple under each foot
+		for (int k = 0; k < 6; k++) {
+			float side = (k % 2 == 0) ? 1.0 : -1.0;
+			int pair = k / 2;
+			vec2 hip = pair == 0 ? vec2(2.6, 0.4) : (pair == 1 ? vec2(1.4, 0.6) : vec2(0.8, 0.5));
+			vec2 knee;
+			vec2 foot;
+			if (pair == 0) { knee = vec2(4.6, 1.6); foot = vec2(5.4, 1.4); }
+			else if (pair == 1) { knee = vec2(2.6 - row * 1.5, 5.0); foot = vec2(1.5 - row * 4.5, 11.5); }
+			else { knee = vec2(-1.0, 3.6); foot = vec2(-7.5, 6.5); }
+			hip.y *= side; knee.y *= side; foot.y *= side;
+			float lw = pair == 0 ? 0.32 : 0.26;
+			vec2 a1 = knee - hip;
+			float h1 = clamp(dot(lq - hip, a1) / dot(a1, a1), 0.0, 1.0);
+			vec2 a2 = foot - knee;
+			float h2l = clamp(dot(lq - knee, a2) / dot(a2, a2), 0.0, 1.0);
+			float dl = min(length(lq - hip - a1 * h1), length(lq - knee - a2 * h2l));
+			col = mix(col, vec3(0.16, 0.14, 0.1), smoothstep(lw + 0.3, lw, dl));
+			if (pair > 0) {
+				// the dent: the water pressed down round the foot — dark inside, a bright ring, a shadow on the silt
+				float dd = length(lq - foot);
+				float dr = pair == 1 ? 1.7 : 1.4;
+				// (a lens, not a ring: bright on the side towards the light, dark on the other — it read as a bubble)
+				vec2 fd = (lq - foot) / max(dd, 0.001);
+				float lit = 0.5 + 0.5 * dot(fd, vec2(-0.6, -0.8));
+				col *= 1.0 - 0.3 * smoothstep(dr, dr * 0.2, dd);
+				col += vec3(0.4, 0.45, 0.4) * exp(-pow2((dd - dr) / 0.45)) * lit * 0.8;
+				col *= 1.0 - 0.25 * exp(-pow2((dd - dr) / 0.5)) * (1.0 - lit);
+				col *= 1.0 - 0.2 * smoothstep(dr * 1.6, dr * 0.5, length(lq - foot - vec2(-0.8, 2.6)));
+			}
 		}
 	}
 	// the surface: a lamp's glint on the swell's slopes, the rings bright
