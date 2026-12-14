@@ -318,13 +318,25 @@ void fragment() {
 			if (r > 9.0) continue;
 			float eh = textureLod(head_tex, ec, 0.0).a;
 			float out_k = smoothstep(lvl, lvl + 0.01, eh);
-			// the iris: gold, darker to its rim, a slit pupil across it; the lid shuts over it in a blink
-			float iris = smoothstep(3.1, 2.5, r) * (1.0 - blink);
-			float slit = smoothstep(0.55, 0.25, abs(d.x)) * step(r, 2.8);
-			vec3 ic = mix(vec3(0.85, 0.62, 0.2), vec3(0.45, 0.28, 0.06), smoothstep(0.5, 2.8, r));
-			ic = mix(ic, vec3(0.02, 0.015, 0.01), slit);
-			ic += vec3(1.0) * smoothstep(0.9, 0.0, length(d - vec2(-0.8, -0.9))) * 0.8;
-			col = mix(col, ic, iris * out_k);
+			// (14.12, the user: «the eyes look very clumsy — from this angle it does not look up») from above an alligator's
+			// eye looks out sideways: the dome under its heavy lid, and of the iris only a narrow gold crescent on its outer
+			// flank, long along the head, its slit pupil a dark stroke across it; a wet glint on the dome
+			vec2 hdir = vec2(1.0, 0.0);                     // along the head, in the picture (snout to −x)
+			float outs = ec.y < (eye1.y + eye2.y) * 0.5 ? -1.0 : 1.0;
+			vec2 lq = vec2(d.x, d.y * outs);                // x along, y outward
+			float R = 3.4;
+			// the crescent: an ellipse set out on the flank, cut by the lid above (towards the dome's top)
+			vec2 cq = (lq - vec2(-0.3, R * 0.62)) / vec2(R * 0.95, R * 0.34);
+			float cres = smoothstep(1.0, 0.75, length(cq)) * smoothstep(R * 0.32, R * 0.52, lq.y);
+			cres *= 1.0 - blink;
+			vec3 ic = mix(vec3(0.62, 0.45, 0.12), vec3(0.85, 0.66, 0.24), smoothstep(-1.0, 1.0, cq.y));
+			// the slit: a thin dark stroke across the crescent
+			ic = mix(ic, vec3(0.02, 0.015, 0.01), smoothstep(0.38, 0.15, abs(lq.x + 0.3)));
+			// the lid's edge: a dark line along the top of the crescent
+			ic *= 1.0 - 0.5 * smoothstep(0.35, 0.0, abs(cq.y + 0.75));
+			col = mix(col, ic, cres * out_k);
+			// the dome: a wet glint high on it
+			col += vec3(0.8, 0.85, 0.8) * smoothstep(0.9, 0.0, length(lq - vec2(-0.6, -0.4))) * 0.35 * out_k;
 			// from the depth: their shine through the peat, before they break the surface
 			float deep = (1.0 - out_k) * smoothstep(lvl - 0.3, lvl, eh) * up * (1.0 - blink);
 			col += vec3(0.6, 0.45, 0.12) * exp(-r * r / 9.0) * deep * 0.9;
