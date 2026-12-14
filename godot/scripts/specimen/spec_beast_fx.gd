@@ -2444,7 +2444,7 @@ class Drifters extends Node3D:
 # ---------------------------------------------------------------- every beast
 
 ## a head that does not sit right fitted nose to nose: its size, and how far back along the skull (in skull lengths)
-const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
+const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0], alligator = [0.95, 0.06]}
 # (12.12) the lion's and the bear's heads (Google Poly) face the other way to Quaternius': turned round at load. Both
 # skulls' noses are at +Z, like the rest (the fangs there, the crown and flowers on the back — the user, by their
 # fangs; an earlier «fix» fitting them along -Z was wrong, for each in turn)
@@ -2453,6 +2453,10 @@ const GHOST_FIT := {musk_ox = [1.2, 0.14], lion = [1.0, 0.0]}
 # (12.12, «the lion still looks the wrong way»: plotted from the side, fitted on its skull, the turned lion's muzzle was
 # at the back of the skull. Neither head needs turning — both face +Z, like the skulls)
 const GHOST_TURN := []
+## (14.12) skulls scanned with their jaws open (the alligator's): the ghost's head is laid along the upper jaw (its tip
+## was in the gap between the jaws, its snout sticking out of the mouth) and its own lower jaw opened as wide —
+## marked at the seam of its mouth (as ghost_mesh), turned by the shader's jaw_a about its hinge
+const GHOST_GAPE := ["alligator"]
 const GHOST_BACK := []
 
 ## the beast's ghost: every ten seconds the living head forms over the skull out of cold light — from the neck to the
@@ -2477,7 +2481,12 @@ static func _ghost(root: Node3D, sk: Dictionary, r: Rng32, bones: Array, surf: S
 	arr[Mesh.ARRAY_NORMAL] = g.normals()
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = g.idx
-	return _ghost_rest(root, sk, r, surf, led, tint, fill, arr, axis, tip, hi - lo, bb)
+	var gh := _ghost_rest(root, sk, r, surf, led, tint, fill, arr, axis, tip, hi - lo, bb)
+	# (14.12) a skull with its jaws open: the ghost's open as wide
+	if gh and fit.has("gape"):
+		gh.mat.set_shader_parameter("jaw_a", float(fit.gape))
+		gh.mat.set_shader_parameter("jaw_hinge", fit.hinge)
+	return gh
 
 ## the ghost's head (a low-poly head cut by ghost_prep.py) fitted to the skull: nose to nose, along its axis, the
 ## right way up, a little bigger than the bone (`big` more). {g, uv, axis, tip, lo, hi, bb}; empty if this beast has none
@@ -2497,7 +2506,23 @@ static func _ghost_fit(sk: Dictionary, bones: Array, big := 1.0) -> Dictionary:
 		for i in g.v.size(): g.v[i] = Vector3(-g.v[i].x, g.v[i].y, -g.v[i].z)
 	for x in ff: g.idx.append(int(x))
 	var uv := PackedVector2Array()
-	for i in g.v.size(): uv.append(Vector2(float(fu[i]) if i < fu.size() else 1.0, 0.0))
+	var gape := String(sk.beast) in GHOST_GAPE
+	var mb := g.aabb()
+	var gap_y := 0.0
+	var hinge_m := Vector3.ZERO
+	if gape:
+		var bins := PackedInt32Array()
+		bins.resize(24)
+		for p in g.v:
+			if p.z > mb.position.z + mb.size.z * 0.55: bins[clampi(int((p.y - mb.position.y) / mb.size.y * 24.0), 0, 23)] += 1
+		var best := 12
+		for bi in range(5, 19):
+			if bins[bi] < bins[best]: best = bi
+		gap_y = mb.position.y + (float(best) + 0.5) / 24.0 * mb.size.y
+		hinge_m = Vector3(0.0, gap_y, mb.position.z + mb.size.z * 0.4)
+	for i in g.v.size():
+		var low := 1.0 if gape and g.v[i].z > hinge_m.z - mb.size.z * 0.05 and g.v[i].y < gap_y else 0.0
+		uv.append(Vector2(float(fu[i]) if i < fu.size() else 1.0, low))
 	# the skull's own axis, back of the head to the nose: forward, or down for one hung face-on on a wall
 	var lm: Dictionary = SpecSkull.body(String(sk.beast)).get("lm", {})
 	var axis := Vector3.FORWARD if String(sk.beast) in GHOST_BACK else Vector3.BACK
@@ -2526,6 +2551,56 @@ static func _ghost_fit(sk: Dictionary, bones: Array, big := 1.0) -> Dictionary:
 				tip += p
 				tn += 1
 	tip /= maxf(1.0, tn)
+	var gape_a := 0.0
+	if gape:
+		# the upper jaw's tip and the lower's: the front points above and below their middle
+		var front := []
+		for b: Geo in bones:
+			for p in b.v:
+				if p.dot(axis) > hi - (hi - lo) * 0.1: front.append(p)
+		var ys := front.map(func(p: Vector3) -> float: return p.y)
+		ys.sort()
+		var mid := float(ys[ys.size() / 2]) if ys.size() else tip.y
+		var up_t := Vector3.ZERO
+		var lo_t := Vector3.ZERO
+		var nu := 0
+		var nl := 0
+		for p: Vector3 in front:
+			if p.y >= mid:
+				up_t += p
+				nu += 1
+			else:
+				lo_t += p
+				nl += 1
+		if nu > 0 and nl > 0:
+			up_t /= nu
+			lo_t /= nl
+			# the back of the skull: its hindmost tenth
+			var back := Vector3.ZERO
+			var nb := 0
+			for b: Geo in bones:
+				for p in b.v:
+					if p.dot(axis) < lo + (hi - lo) * 0.1:
+						back += p
+						nb += 1
+			back /= maxf(1.0, nb)
+			gape_a = absf((up_t - back).angle_to(lo_t - back))
+			axis = (up_t - back).normalized()
+			# its length and nose along that line: the farthest of the bone along it
+			lo = INF
+			hi = -INF
+			for b: Geo in bones:
+				for p in b.v:
+					lo = minf(lo, p.dot(axis))
+					hi = maxf(hi, p.dot(axis))
+			tip = Vector3.ZERO
+			tn = 0
+			for b: Geo in bones:
+				for p in b.v:
+					if p.dot(axis) > hi - (hi - lo) * 0.04:
+						tip += p
+						tn += 1
+			tip /= maxf(1.0, tn)
 	# the ghost's nose and length (its axis is +Z), fitted nose to nose, a little bigger than the bone
 	var hb := g.aabb()
 	var gt := Vector3.ZERO
@@ -2550,8 +2625,14 @@ static func _ghost_fit(sk: Dictionary, bones: Array, big := 1.0) -> Dictionary:
 		if up_side.length() > bb.size.length() * 0.02 and (R * Vector3.UP).dot(up_side) < 0.0:
 			R = Basis(axis, PI) * R
 			print("GHOST turned the right way up: ", sk.beast)
+	# (14.12) the alligator's: its own head's brow slopes down to its nose — turned up a little more, onto the snout
+	if gape:
+		var side := axis.cross(Vector3.UP).normalized()
+		if side.length() > 0.5: R = Basis(side, 0.3) * R
+	# (and lifted onto the upper jaw: turned about its nose, its head sank into the open mouth)
+	var lift := Vector3.UP * (hi - lo) * 0.15 if gape else Vector3.ZERO
 	for i in g.v.size():
-		g.v[i] = tip + axis * (hi - lo) * (0.04 - float(fit[1])) + R * ((g.v[i] - gt) * k)
+		g.v[i] = tip + lift + axis * (hi - lo) * (0.04 - float(fit[1])) + R * ((g.v[i] - gt) * k)
 	# (a check: GHOST_DUMP=1 writes the skull's points and the fitted head's to user://ghostfit_<beast>.json)
 	if OS.get_environment("GHOST_DUMP") != "":
 		var sp := []
@@ -2563,7 +2644,11 @@ static func _ghost_fit(sk: Dictionary, bones: Array, big := 1.0) -> Dictionary:
 		for key: String in lm: lmd[key] = lm[key]
 		var fa := FileAccess.open("user://ghostfit_%s.json" % String(sk.beast), FileAccess.WRITE)
 		fa.store_string(JSON.stringify({skull = sp, ghost = gp, gf = Array(g.idx), lm = lmd, axis = [axis.x, axis.y, axis.z]}))
-	return {g = g, uv = uv, axis = axis, tip = tip, lo = lo, hi = hi, bb = bb}
+	var fit_r := {g = g, uv = uv, axis = axis, tip = tip, lo = lo, hi = hi, bb = bb}
+	if gape:
+		fit_r.gape = gape_a
+		fit_r.hinge = tip + lift + axis * (hi - lo) * (0.04 - float(fit[1])) + R * ((hinge_m - gt) * k)
+	return fit_r
 
 static func _ghost_rest(root: Node3D, sk: Dictionary, r: Rng32, surf: SpecSurf, led: bool, tint: Color, fill: float, arr: Array, axis: Vector3, tip: Vector3, length: float, bb: AABB) -> Ghost:
 	var mesh := ArrayMesh.new()

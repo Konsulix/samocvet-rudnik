@@ -80,6 +80,12 @@ var _bub_in := 0.5
 var _silt_in := 1.0
 var _striders: Array = []      # {p, v, a, rest}
 var _fish_in := 6.0
+## (14.12, «the brass frame needs an effect of its own») the frame in the swamp: drowned under the waterline, slime
+## creeping up over it, duckweed stuck along the ribbon, the water's light rippling up the brass; wet after the splash
+var _rim: ColorRect
+var _rm: ShaderMaterial
+var _stir := 0.0
+var _wet := 0.0
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "lurker" or card_.has_meta("lurk_card"): return
@@ -106,6 +112,8 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("lurk_tap="): _test_tap = float(ar.get_slice("=", 1))
 		if ar == "lurk_roll": _test_roll = true
+		# (a test: it stays under — its head of light over the skull in the window all the while)
+		if ar == "lurk_under": _wait = 1e9
 	# the water: over the panel's words, reading the card under it
 	# (14.12: inside the panel — it is a mask, clip_children — the copy of the screen had none of its words: the water
 	# and its copy are this node's, over the card, laid over the panel's rectangle, cut to its round top corners)
@@ -120,6 +128,13 @@ func _ready() -> void:
 	add_child(_water)
 	# (14.12, the user: a head drawn on the panel looks «super silly», of light or of dark — none there now: it is
 	# seen by the duckweed it moves, the mat heaving over it and a channel left behind)
+	_rim = ColorRect.new()
+	_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rm = ShaderMaterial.new()
+	_rm.shader = Keep.res("res://shaders/card_lurk_frame.gdshader") as Shader
+	_rm.set_shader_parameter("r", Reveal.CARD_R)
+	_rim.material = _rm
+	add_child(_rim)
 	_fx = Node2D.new()
 	add_child(_fx)
 	_fx.draw.connect(_draw_drops)
@@ -229,10 +244,12 @@ func _place() -> void:
 	# the copy: the whole card (the window over the panel is mirrored in the water)
 	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
 	_bbc.rect = to_c * Rect2(Vector2.ZERO, card.size)
+	_rim.position = to_c * Vector2.ZERO
+	_rim.size = card.size
 
 func _cleanup() -> void:
 	if is_instance_valid(card): card.rotation = 0.0
-	for n: Node in [_water, _vr, _vr2, _bbc]:
+	for n: Node in [_water, _vr, _vr2, _bbc, _rim]:
 		if is_instance_valid(n): n.queue_free()
 	_give_back()
 	if is_instance_valid(lurk): lurk.away = 0.0
@@ -446,6 +463,7 @@ func _shut() -> void:
 		roll = (TAU * 2.0 * (1.0 if _rng.randf() < 0.5 else -1.0)) if roll else 0.0, at = at}
 	m.set_shader_parameter("box", l.size)
 	l.material = m
+	if view.is_visible_in_tree(): Sfx.play("lurk_gulp")
 	if roll and view.is_visible_in_tree():
 		for i in 4:
 			get_tree().create_timer(0.15 + i * 0.22).timeout.connect(func() -> void:
@@ -554,6 +572,8 @@ func _splash(at: Vector2) -> void:
 		_drops.append({p = cp + Vector2(_rng.randf_range(-14, 14), 0), v = Vector2.from_angle(a) * sp, life = 0.0,
 			k = _rng.randf_range(2.0, 4.4), glass = false, top = top, land = cp.y + _rng.randf_range(-6, 6)})
 	_jolt = 1.0
+	_wet = 1.0
+	_stir = 1.0
 	_mud = Vector4(at.x, at.y, _t, 1.0)
 	_burst = Vector4(at.x, at.y, _t, 1.0)
 
@@ -608,9 +628,23 @@ func _draw_drops() -> void:
 
 func _ring(at: Vector2, k: float) -> void:
 	_rings.append(Vector4(at.x, at.y, _t, k))
+	_stir = minf(1.0, _stir + k * 0.8)
 	if _rings.size() > 10: _rings.pop_front()
 
+func _send_rim() -> void:
+	var dt := get_process_delta_time()
+	# stirred: by the rings, and by it moving under the duckweed; settles in a couple of seconds
+	_stir = clampf(maxf(_stir - dt * 0.45, _up * clampf(_vel.length() / 30.0, 0.0, 1.0) * 0.6), 0.0, 1.0)
+	_wet = maxf(_wet - dt / 7.0, 0.0)
+	_rm.set_shader_parameter("size", card.size)
+	_rm.set_shader_parameter("now", _t)
+	var to_c := card.get_global_transform().affine_inverse() * info.get_global_transform()
+	_rm.set_shader_parameter("panel_y", (to_c * Vector2.ZERO).y)
+	_rm.set_shader_parameter("stir", _stir)
+	_rm.set_shader_parameter("wet", smoothstep(0.0, 0.4, _wet))
+
 func _send(ps: Vector2) -> void:
+	_send_rim()
 	_m.set_shader_parameter("size", ps)
 	_m.set_shader_parameter("now", _t)
 	# the screen's UV a point of the panel (by code: the GPU's own derivatives were wrong on iPhone — Yaga's shadows)

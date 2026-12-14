@@ -236,6 +236,9 @@ const SAMPLES := {
 	kr_suck = {f = ["amb/sea/bubble_0", "amb/sea/squelch"], all = true, db = -5.0, pitch = 0.5},
 	kr_eye = {f = ["weird_08", "weird_09"], db = -3.0, pitch = 0.6},
 	kr_gulls = {f = ["amb/sea/gull_1", "amb/sea/gull_2", "amb/sea/gull_4"], all = true, db = -6.0},
+	# (14.12) the lurker (CardLurker): a word dragged under — a wet gulp and the water closing over it (the only sound
+	# it has: the user wanted none, then «without one at all it is bad» for this one moment)
+	lurk_gulp = {f = ["amb/sea/squelch", "amb/sea/bubble_0"], all = true, db = -9.0, pitch = 0.8},
 	kr_drown = {f = ["amb/sea/deep", "amb/sea/bubble_0"], all = true, db = -2.0, pitch = 0.8},
 	# Brontes (Fire Horizon): the mine's own forge recordings (amb/fire: his hammer, the anvil's ring, burning sulphur,
 	# steam), the storm's thunder for his bolt, the creature roars taken low for a giant

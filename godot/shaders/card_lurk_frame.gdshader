@@ -1,0 +1,121 @@
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+// (14.12) The lurker's card: its brass frame in the swamp («the frame needs an effect of its own»). Only on the brass
+// band of the card (inside its rounded outline, outside the window) and on the ribbon over the panel — the waterline:
+//  - under the waterline (the band down the panel's sides and along the bottom) the brass is drowned: dark, slimy green,
+//    duckweed stuck to it;
+//  - just over it a tide line: green slime creeping up in streaks, a dark wet band;
+//  - the swamp's light thrown up on the brass: rippling bands of light crawling up from the water, brighter when the
+//    water is stirred (rings, the lunge);
+//  - duckweed stuck along the ribbon, and moss in the corners;
+//  - after the lunge's splash the whole frame is wet: a sheen, and drops running down it.
+// Premultiplied: the slime laid over the brass, the light added. Lengths in the card's points.
+
+uniform vec2 size = vec2(360.0, 600.0);
+uniform float r = 19.5;
+uniform float frame_in = 7.0;
+uniform float win_r = 15.0;
+uniform float now = 0.0;
+uniform float panel_y = 400.0;     // the waterline: the info panel's top
+uniform float stir = 0.0;          // how stirred the water is now (rings, the creature moving), 0..1
+uniform float wet = 0.0;           // the splash: the frame wet all over, drying
+
+float h2(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+float vn(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	return vn(p) * 0.55 + vn(p * 2.1 + 7.3) * 0.3 + vn(p * 4.3 + 3.1) * 0.15;
+}
+float sd_box(vec2 p, vec2 b, float rr) {
+	vec2 q = abs(p) - b + rr;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr;
+}
+// duckweed stuck to the brass: little ovals, scattered irregularly
+float fronds(vec2 p, float dens) {
+	vec2 q = p / 3.0;
+	vec2 i = floor(q);
+	float on = 0.0;
+	for (int k = 0; k < 4; k++) {
+		vec2 c = i + vec2(float(k % 2), float(k / 2));
+		if (h2(c + 5.0) > dens) continue;
+		vec2 cc = c + vec2(h2(c + 7.0), h2(c + 9.0));
+		float a = h2(c + 11.0) * 6.283;
+		vec2 d = q - cc;
+		d = vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));
+		float rr = mix(0.32, 0.55, h2(c + 13.0));
+		on = max(on, smoothstep(1.0, 0.7, length(d / vec2(rr, rr * 0.72))));
+	}
+	return on;
+}
+
+void fragment() {
+	vec2 p = UV * size;
+	vec2 c = size * 0.5;
+	float sd = -sd_box(p - c, c, r);
+	float win = sd_box(p - c, c - vec2(frame_in), win_r);
+	// the ribbon over the panel: the waterline itself, a strip across the card
+	float rib = smoothstep(4.5, 2.5, abs(p.y - panel_y + 1.0)) * step(-0.5, sd);
+	float band = smoothstep(-0.5, 1.0, sd) * smoothstep(-0.8, 0.6, win);
+	float m = max(band, rib);
+	if (m <= 0.001) discard;
+	float wl = p.y - panel_y;           // over the water < 0, under it > 0
+	vec3 col = vec3(0.0);
+	float a = 0.0;
+	// under the water: the brass drowned — dark slimy green, duckweed stuck on it
+	float under = smoothstep(-2.0, 3.0, wl);
+	float sl = fbm(p * 0.12 + 4.0);
+	vec3 slime = mix(vec3(0.03, 0.06, 0.02), vec3(0.16, 0.26, 0.05), smoothstep(0.3, 0.75, sl));
+	float uk = under * (0.7 + 0.25 * smoothstep(0.4, 0.6, sl));
+	col += slime * uk;
+	a += uk;
+	// the tide line: slime creeping up in streaks over the waterline, a dark wet band under it
+	float streak = fbm(vec2(p.x * 0.25, p.y * 0.02) + 9.0);
+	float reach = 14.0 + 90.0 * streak * streak;
+	float tide = (1.0 - under) * smoothstep(-reach, -reach * 0.25, wl) * smoothstep(0.3, 0.55, fbm(p * 0.18 + 2.0) + 0.25);
+	col += mix(vec3(0.06, 0.11, 0.03), vec3(0.18, 0.27, 0.06), vn(p * 0.5)) * tide * 0.85;
+	a += tide * 0.85 * (1.0 - a);
+	float wetband = (1.0 - under) * smoothstep(-22.0, -2.0, wl);
+	col = col * (1.0 - wetband * 0.25);
+	a += wetband * 0.45 * (1.0 - a);
+	// duckweed stuck along the waterline (the ribbon), thinning out down the sides under it and up the tide line
+	float stick = exp(-pow(abs(wl + 1.0) / 6.0, 2.0)) * 0.6 + under * 0.4 * smoothstep(0.35, 0.65, fbm(p * 0.04 + 31.0)) + tide * 0.25;
+	float fr = fronds(p + vec2(0.0, sin(now * 0.4 + p.x * 0.05) * 0.4), stick);
+	vec3 fc = mix(vec3(0.27, 0.43, 0.06), vec3(0.5, 0.6, 0.13), h2(floor(p / 3.0) + 3.0));
+	col = mix(col, fc, fr);
+	a = mix(a, 1.0, fr);
+	// moss in the corners of the card
+	vec2 cq = min(p, size - p);
+	float corner = smoothstep(26.0, 8.0, length(cq)) * smoothstep(0.45, 0.6, fbm(p * 0.3 + 17.0));
+	vec3 moss = mix(vec3(0.1, 0.17, 0.04), vec3(0.24, 0.34, 0.08), vn(p * 0.9));
+	col = mix(col, moss, corner * band);
+	a = mix(a, 1.0, corner * band);
+	// the swamp's light on the brass: bands of light rippling up from the water, over the waterline, fading upward
+	float up = smoothstep(150.0, 0.0, -wl) * (1.0 - under);
+	// (soft: the light off the water is wide and blurred, it swells and fades rather than striping)
+	float rip = sin(-wl * 0.12 - now * 1.6 + fbm(p * 0.03 + vec2(0.0, now * 0.15)) * 6.0);
+	float rip2 = sin(-wl * 0.07 - now * 1.0 + p.x * 0.02 + fbm(p * 0.025 + 5.0) * 4.0);
+	float lightk = (smoothstep(0.1, 1.0, rip) * 0.6 + smoothstep(0.3, 1.0, rip2) * 0.45) * up;
+	lightk *= 0.4 + 0.9 * stir;
+	vec3 light = vec3(0.75, 0.95, 0.5) * lightk * 0.7 * (1.0 - tide * 0.5) * band;
+	// the splash: wet all over — a sheen, drops running down
+	if (wet > 0.0) {
+		float sheen = smoothstep(0.55, 0.9, vn(vec2(p.x * 0.06, p.y * 0.015 - now * 0.3))) * wet;
+		vec2 dq = vec2(p.x / 6.0, 0.0);
+		float col_i = floor(dq.x);
+		float sp = mix(14.0, 34.0, h2(vec2(col_i, 3.0)));
+		float dy = fract((p.y + now * sp + h2(vec2(col_i, 7.0)) * 400.0) / 90.0);
+		float drop = step(h2(vec2(col_i, 1.0)), 0.55) * smoothstep(0.35, 0.0, abs(fract(dq.x) - 0.5) - 0.12)
+			* (smoothstep(0.0, 0.03, dy) * smoothstep(0.12, 0.04, dy) + smoothstep(0.12, 0.4, dy) * 0.25 * smoothstep(0.6, 0.12, dy));
+		light += vec3(0.8, 0.9, 0.85) * (sheen * 0.35 + drop * 0.8 * wet);
+		col *= 1.0 - wet * 0.2;
+		a += wet * 0.2 * (1.0 - a);
+	}
+	COLOR = vec4((col + light) * m, a * m);
+}
