@@ -39,9 +39,11 @@ var info: Control
 var root: Node3D
 var _slate: ColorRect
 var _fronds_layer: Control
-var _vp: SubViewport    # the fronds: scans of a real one in their own 3D layer (fern_frond.gdshader rolls them up)
-var _cam: Camera3D
-var _tr: TextureRect
+## the fronds: scans of a real one in their own 3D layers (fern_frond.gdshader rolls them up) — [0] in the stone's
+## window, under the panel, the clumps coming up from behind its ribbon; [1] in the panel, over its slate and under its
+## words, the clumps coming up from the card's bottom edge: {vp, cam, tr, host}
+var _layers: Array = []
+var _bottom: Control
 var _fern_mats: Array = []
 var _fern_nodes: Array = []
 const PX := 2.5
@@ -98,7 +100,12 @@ func _ready() -> void:
 	view.add_child(_fronds_layer)
 	view.move_child(_fronds_layer, view._img.get_index() + 1)
 	_fronds_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_layer()
+	_bottom = Control.new()
+	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bottom.clip_contents = true
+	hold.add_child(_bottom)
+	_layers.append(_layer(_fronds_layer))
+	_layers.append(_layer(_bottom))
 	_ci_top = RenderingServer.canvas_item_create()
 	RenderingServer.canvas_item_set_parent(_ci_top, get_canvas_item())
 	view.tapped.connect(_spore_puff)
@@ -108,14 +115,14 @@ func _ready() -> void:
 		if is_instance_valid(hold): hold.queue_free()
 		if is_instance_valid(_fronds_layer): _fronds_layer.queue_free())
 
-## the fronds' 3D layer: its world in the window's points, an orthographic camera straight on
-func _layer() -> void:
-	_vp = SubViewport.new()
-	_vp.own_world_3d = true
-	_vp.transparent_bg = true
-	_vp.msaa_3d = Viewport.MSAA_4X
-	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_vp)
+## a fronds' 3D layer: its world in its host's points, an orthographic camera straight on
+func _layer(host: Control) -> Dictionary:
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(vp)
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
@@ -124,38 +131,40 @@ func _layer() -> void:
 	env.ambient_light_energy = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	we.environment = env
-	_vp.add_child(we)
-	_cam = Camera3D.new()
-	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.near = 1.0
-	_cam.far = 2000.0
-	_cam.position = Vector3(0, 0, 600)
-	_vp.add_child(_cam)
-	_cam.current = true
+	vp.add_child(we)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.near = 1.0
+	cam.far = 2000.0
+	cam.position = Vector3(0, 0, 600)
+	vp.add_child(cam)
+	cam.current = true
 	# (the stone's studio light: warm from above-left, a cool fill from the right)
 	var key := DirectionalLight3D.new()
 	key.rotation = Vector3(-0.8, -0.6, 0.0)
 	key.light_color = Color(1.0, 0.92, 0.78)
 	key.light_energy = 0.7
-	_vp.add_child(key)
+	vp.add_child(key)
 	var fill := DirectionalLight3D.new()
 	fill.rotation = Vector3(-0.2, 2.2, 0.0)
 	fill.light_color = Color(0.6, 0.75, 0.9)
 	fill.light_energy = 0.35
-	_vp.add_child(fill)
-	for k in ["a", "b"]:
-		var fm := ShaderMaterial.new()
-		fm.shader = preload("res://shaders/fern_frond.gdshader")
-		fm.set_shader_parameter("tex_d", Keep.res("res://assets/specimen/fern3d/frond_%s_d.png" % k))
-		fm.set_shader_parameter("tex_n", Keep.res("res://assets/specimen/fern3d/frond_%s_n.png" % k))
-		_fern_mats.append(fm)
-	_tr = TextureRect.new()
-	_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tr.texture = _vp.get_texture()
-	_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_tr.stretch_mode = TextureRect.STRETCH_SCALE
-	_fronds_layer.add_child(_tr)
-	_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vp.add_child(fill)
+	if _fern_mats.is_empty():
+		for k in ["a", "b"]:
+			var fm := ShaderMaterial.new()
+			fm.shader = preload("res://shaders/fern_frond.gdshader")
+			fm.set_shader_parameter("tex_d", Keep.res("res://assets/specimen/fern3d/frond_%s_d.png" % k))
+			fm.set_shader_parameter("tex_n", Keep.res("res://assets/specimen/fern3d/frond_%s_n.png" % k))
+			_fern_mats.append(fm)
+	var tr := TextureRect.new()
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.texture = vp.get_texture()
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	host.add_child(tr)
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return {vp = vp, cam = cam, tr = tr, host = host}
 
 # ---------------------------------------------------------------- the layout (once the panel has its size)
 
@@ -202,7 +211,19 @@ func _lay_out() -> void:
 			var lean := corner * lerpf(0.75, -0.05, t) + _rng.randf_range(-0.12, 0.12)
 			_fronds.append({x = x, len = (_rng.randf_range(125.0, 150.0) if big else _rng.randf_range(65.0, 115.0) * lerpf(1.0, 0.75, t)),
 				lean = lean, side = -corner, yaw_k = _rng.randf_range(0.6, 1.3) * (1.0 if _rng.randf() < 0.75 else -1.0),
-				delay = _rng.randf_range(0.0, 1.6), w = 3.0, seed = _rng.randf() * 10.0, z = -float(k) * 3.0})
+				delay = _rng.randf_range(0.0, 1.6), w = 3.0, seed = _rng.randf() * 10.0, z = -float(k) * 3.0, layer = 0})
+	# (15.12, «from the bottom too, as from the top») and up from the card's bottom edge over the panel's lower corners,
+	# under its words and buttons: lower clumps, three or four a corner
+	var pw := info.size.x
+	for corner: float in [-1.0, 1.0]:
+		var n := 3 + _rng.randi() % 2
+		for k in n:
+			var t := (float(k) + _rng.randf_range(-0.3, 0.3)) / float(n - 1)
+			var x := pw * (0.5 + corner * lerpf(0.5, 0.36, t))
+			var lean := corner * lerpf(0.55, 0.0, t) + _rng.randf_range(-0.1, 0.1)
+			_fronds.append({x = x, len = _rng.randf_range(115.0, 160.0) * lerpf(1.0, 0.75, t), lean = lean, side = -corner,
+				yaw_k = _rng.randf_range(0.6, 1.3) * (1.0 if _rng.randf() < 0.75 else -1.0),
+				delay = _rng.randf_range(0.3, 2.0), w = 3.0, seed = _rng.randf() * 10.0, z = -float(k) * 3.0, layer = 1})
 	for n in _fern_nodes: (n as Node).queue_free()
 	_fern_nodes.clear()
 	for i in _fronds.size():
@@ -210,10 +231,17 @@ func _lay_out() -> void:
 		mi.mesh = Keep.res(FROND_MESH[i % 2]) as Mesh
 		mi.material_override = _fern_mats[i % 2]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_vp.add_child(mi)
+		(_layers[int(_fronds[i].layer)].vp as SubViewport).add_child(mi)
 		_fern_nodes.append(mi)
-	# (the layer's size once, now: resized midway it would rebuild its buffers)
-	_vp.size = Vector2i((view.size * PX).round())
+	# (the layers' sizes once, now: resized midway they would rebuild their buffers)
+	_place_bottom()
+	(_layers[0].vp as SubViewport).size = Vector2i((view.size * PX).round())
+	(_layers[1].vp as SubViewport).size = Vector2i((info.size * PX).round())
+
+## the panel's fronds' host: over the whole panel (its holder is laid out inside the panel's margins)
+func _place_bottom() -> void:
+	_bottom.position = ((_bottom.get_parent() as Control).get_global_transform().affine_inverse() * info.get_global_transform()).origin
+	_bottom.size = info.size
 
 func _info_rect() -> Rect2:
 	return card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
@@ -321,19 +349,22 @@ func _unpress(all: bool) -> void:
 # ---------------------------------------------------------------- the fronds
 
 func _draw_fronds(go: float) -> void:
-	var on := _t >= 0.0 and not _fronds.is_empty() and _t < T_DOWN + 2.0 + 1.3
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-	_tr.visible = on
+	var on := _t >= 0.0 and not _fronds.is_empty() and _t < T_DOWN + 2.0 + 2.0
+	for L: Dictionary in _layers:
+		(L.vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+		(L.tr as TextureRect).visible = on
 	if not on: return
+	_place_bottom()
 	var foot := _info_rect()
 	var ptop: float = (view.get_global_transform().affine_inverse() * card.get_global_transform() * foot.position).y
-	var vs := view.size
-	_cam.size = vs.y
+	for L: Dictionary in _layers:
+		(L.cam as Camera3D).size = (L.host as Control).size.y
 	for i in _fronds.size():
 		var f: Dictionary = _fronds[i]
 		var mi := _fern_nodes[i] as MeshInstance3D
+		var vs: Vector2 = (_layers[int(f.layer)].host as Control).size
 		var td: float = _t - float(f.delay)
-		# up from behind the panel, uncoiling; rolled up again and sunk back as the spring goes
+		# up from behind the panel (or the card's edge), uncoiling; rolled up again and sunk back as the spring goes
 		var up := smoothstep(T_UP, T_UP + 1.6, td) * (1.0 - smoothstep(T_DOWN, T_DOWN + 1.6, _t))
 		mi.visible = up > 0.0
 		if up <= 0.0: continue
@@ -344,7 +375,8 @@ func _draw_fronds(go: float) -> void:
 			up = 1.0
 		var length: float = float(f.len)
 		var shown := length * (0.45 + 0.55 * u)   # (the coil's height, not its length, is what stands up)
-		var base := Vector2(float(f.x), ptop + 12.0 + shown * (1.0 - up) * 1.1)
+		var foot_y: float = ptop + 12.0 if int(f.layer) == 0 else vs.y + 8.0
+		var base := Vector2(float(f.x), foot_y + shown * (1.0 - up) * 1.1)
 		var w3 := Vector3(base.x - vs.x * 0.5, vs.y * 0.5 - base.y, float(f.get("z", 0.0)))
 		var sd: float = float(f.side)
 		# seen from its side while it is rolled (the spiral shows), turning its face to us as it opens
@@ -409,7 +441,7 @@ func _free_spots(want: int) -> Array:
 			# not where the big fronds stand)
 			p = Vector2(_rng.randf_range(ig.position.x + Reveal.INFO_R + 6.0, ig.end.x - Reveal.INFO_R - 6.0), ig.position.y - 2.5)
 			for f: Dictionary in _fronds:
-				if absf(p.x - (vx0 + float(f.x))) < 34.0: ok = false
+				if int(f.layer) == 0 and absf(p.x - (vx0 + float(f.x))) < 34.0: ok = false
 		else:
 			p = Vector2(_rng.randf_range(ig.position.x + 12.0, ig.end.x - 12.0), _rng.randf_range(ig.position.y + 44.0, ig.end.y - 10.0))
 		# (the shoot rises from it: none of its height on a word)
