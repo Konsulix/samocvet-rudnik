@@ -97,7 +97,7 @@ var _fvel := Vector2.ZERO
 ## tail of the drop runs along it, bending as it went, and narrows as it ages (FAGE s)
 var _fpath: Array = []         # Vector4: x, y, when, 1
 const FAGE := 5.0
-const RIM_OUT := 6.0
+const RIM_OUT := 0.0
 var _spd := 0.0               # its glide (points/s), along its heading
 var _beat := 0.0              # its tail's beats
 var _lie := 0.0               # lying still
