@@ -113,7 +113,7 @@ float room(vec2 p) {
 // z — pits worn in its face (0..1). (15.12, «more variety in the shapes: something elongated here, a hollow there»)
 // Each boulder cell is one of: a chunk of 5..7 broken faces (as before); a long slab lying along the edge; a small
 // chip; or a bite — a piece broken out of the stone's edge.
-vec4 stone(vec2 p, float b0) {
+vec4 stone_bare(vec2 p, float b0) {
 	float d = b0;
 	float dome = 0.0;
 	float tone = 0.5;   // (the boulder on top here: its own shade, 0..1; 0.5 for the band itself)
@@ -122,13 +122,14 @@ vec4 stone(vec2 p, float b0) {
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		vec2 cell = g + vec2(float(i), float(j));
 		vec2 o = h22(cell);
+		if (o.x < 0.05) continue;                              // (below the threshold however crowded)
 		vec2 cp0 = (cell + 0.15 + 0.7 * o) * CELL;
-		// (a rhythm: calm stretches of bare band, then clusters where the boulders crowd and grow bigger)
-		float crowd = smoothstep(0.38, 0.62, fbm(cp0 * 0.011 + 23.0));
-		if (o.x < mix(0.92, 0.05, crowd)) continue;
 		vec2 cp = cp0;
 		float cb = base_sd(cp);
 		if (cb > 2.0 || cb < -6.0) continue;                   // only along the stone's edges
+		// (a rhythm: calm stretches of bare band, then clusters where the boulders crowd and grow bigger)
+		float crowd = smoothstep(0.38, 0.62, fbm(cp0 * 0.011 + 23.0));
+		if (o.x < mix(0.92, 0.05, crowd)) continue;
 		float kind = h2(cell + 11.3);
 		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp) * mix(0.8, 1.25, crowd);
 		float ang = h2(cell + 8.7) * 6.283;
@@ -165,7 +166,70 @@ vec4 stone(vec2 p, float b0) {
 		if (dm > dome) { dome = dm; tone = h2(cell + 19.0); }
 		if (dd < 0.0 && dome <= 0.0) tone = h2(cell + 19.0);
 	}
-	// pits and hollows worn in its face, here and there
+	return vec4(d, dome, 0.0, tone);
+}
+// (one boulder's mark on one point: the same reckoning as in stone_bare, shared by the two gradient points)
+void boulder_at(vec2 q, vec2 cell, vec2 cp, float cb, float kind, float rad, float ang, vec2 stretch, float mixv,
+		inout float d, inout float dome) {
+	vec2 v = q - cp;
+	v = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * v;
+	v /= stretch;
+	float ns = floor(mix(5.0, 8.0, h2(cell + 5.9)));
+	float an = 6.283 / ns;
+	float aa0 = atan(v.y, v.x);
+	float lv = length(v) * (1.0 + (vn(q * 0.22 + cell) - 0.5) * 0.18);
+	float poly = cos(floor(0.5 + aa0 / an) * an - aa0) * lv;
+	float dd = (poly - rad) * min(stretch.x, stretch.y);
+	if (kind > 0.36 && kind < 0.5 && cb > -3.0) {
+		d = max(d, -(dd + 1.0));
+		return;
+	}
+	d = smin(d, dd, 2.2);
+	float top = kind < 0.24 ? 0.6 : 1.0;
+	float dm = min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mixv * top;
+	if (dm > dome) dome = dm;
+}
+// (15.12) the stone's height a little to the right and a little below p, for its relief: stone_bare at both, but each
+// boulder cell worked out once for the two (their 3x3 neighbourhoods overlap) — each point still sees its own nine
+// cells in the same order, so the result is the same
+vec4 stone_pair(vec2 px, vec2 py, float bx, float by) {
+	float dx = bx, dmx = 0.0, dy = by, dmy = 0.0;
+	vec2 c0 = size * 0.5;
+	vec2 gx = floor(px / CELL), gy = floor(py / CELL);
+	vec2 g = min(gx, gy);
+	for (int j = -1; j <= 2; j++) for (int i = -1; i <= 2; i++) {
+		vec2 cell = g + vec2(float(i), float(j));
+		bool in_x = abs(cell.x - gx.x) <= 1.0 && abs(cell.y - gx.y) <= 1.0;
+		bool in_y = abs(cell.x - gy.x) <= 1.0 && abs(cell.y - gy.y) <= 1.0;
+		if (!in_x && !in_y) continue;
+		vec2 o = h22(cell);
+		if (o.x < 0.05) continue;
+		vec2 cp0 = (cell + 0.15 + 0.7 * o) * CELL;
+		vec2 cp = cp0;
+		float cb = base_sd(cp);
+		if (cb > 2.0 || cb < -6.0) continue;
+		float crowd = smoothstep(0.38, 0.62, fbm(cp0 * 0.011 + 23.0));
+		if (o.x < mix(0.92, 0.05, crowd)) continue;
+		float kind = h2(cell + 11.3);
+		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp) * mix(0.8, 1.25, crowd);
+		float ang = h2(cell + 8.7) * 6.283;
+		vec2 stretch = vec2(mix(0.7, 1.35, h2(cell + 2.3)), 1.0);
+		if (kind < 0.24) {
+			vec2 ap = abs(cp - c0) / c0;
+			ang = (ap.x > ap.y ? 1.5708 : 0.0) + (h2(cell + 9.1) - 0.5) * 0.3;
+			stretch = vec2(1.0, mix(0.28, 0.42, h2(cell + 3.9)));
+			rad = mix(9.0, 16.0, h2(cell + 4.7)) * room(cp);
+		} else if (kind < 0.36) {
+			rad *= 0.45;
+		}
+		float mixv = mix(0.6, 1.0, h2(cell + 1.7));
+		if (in_x) boulder_at(px, cell, cp, cb, kind, rad, ang, stretch, mixv, dx, dmx);
+		if (in_y) boulder_at(py, cell, cp, cb, kind, rad, ang, stretch, mixv, dy, dmy);
+	}
+	return vec4(dx, dmx, dy, dmy);
+}
+// pits and hollows worn in its face, here and there (0..1)
+float pits(vec2 p) {
 	float pit = 0.0;
 	vec2 g2 = floor(p / 9.0);
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
@@ -177,11 +241,18 @@ vec4 stone(vec2 p, float b0) {
 		float t = clamp(1.0 - length(dv) / rr, 0.0, 1.0);
 		pit = max(pit, sqrt(t));
 	}
-	return vec4(d, dome, pit, tone);
+	return pit;
+}
+vec4 stone(vec2 p, float b0) {
+	vec4 st = stone_bare(p, b0);
+	st.z = pits(p);
+	return st;
 }
 // the stone's height (points-ish): a low plateau rounded at its edges, the boulders' faceted domes, the pits
-float hgt(vec2 p) {
-	vec4 st = stone(p, base_sd(p));
+// (15.12, lighter: the same picture, less work — the cells cheaply rejected first; the pits apart, the shadow needs
+// none; the height at p is the stone already known; the two gradient points share their cells (stone_pair); the
+// cracks and moss not worked out where they cannot reach; no gradient where neither stone nor moss shows)
+float hgt_of(vec4 st) {
 	return sqrt(clamp(-st.x / 4.0, 0.0, 1.0)) * 2.2 + st.y * 5.5 - st.z * 2.4;
 }
 // the cracks: the edges of a coarse cellular pattern, how near (points)
@@ -220,32 +291,44 @@ void fragment() {
 			if (i >= n_roots) break;
 			dr = min(dr, distance(p, roots[i]));
 		}
+		// (rag lies in [-30, 30): beyond these the cracks and the moss are nothing here — none of it is worked out)
+		bool crack_on = dr - 30.0 < crack_r + 8.0;
+		bool moss_on = dr - 24.0 < moss_r + 4.0;
+		float crk = 0.0, a_m = 0.0, mfield = 0.0, cush = 0.0;
+		vec2 cid = vec2(0.0);
+		if (crack_on || moss_on) {
 		float rag = (fbm(p * 0.045 + 3.0) - 0.5) * 60.0;
 		// ---- the cracks in the stone (spring), round each root
-		float cr = crack_line(p);
-		float cracked = 1.0 - smoothstep(crack_r - 14.0, crack_r + 8.0, dr + rag);
-		float crack_w = 0.5 + 0.6 * vn(p * 0.2);
-		float crk = smoothstep(crack_w + 0.7, crack_w - 0.3, cr) * cracked * a_st;
+		float cr = 9.0, cracked = 0.0;
+		if (crack_on) {
+			cr = crack_line(p);
+			cracked = 1.0 - smoothstep(crack_r - 14.0, crack_r + 8.0, dr + rag);
+			float crack_w = 0.5 + 0.6 * vn(p * 0.2);
+			crk = smoothstep(crack_w + 0.7, crack_w - 0.3, cr) * cracked * a_st;
+		}
 		// ---- the moss: cushions grown from the cracks, over the stone and hanging over its edge in a hairy fringe.
 		// It is made of little round cushions (a cellular pattern, each a dome), in patches, not a coat of paint.
+		if (moss_on) {
 		float grow_k = 1.0 - smoothstep(moss_r - 22.0, moss_r + 4.0, dr + rag * 0.8);
 		float cl = fbm(p * 0.05 + 29.0);
 		float near_crack = smoothstep(6.0, 0.5, cr) * cracked;
 		float hair = (vn(p * 1.4 + 5.0) - 0.5) * 0.1 + (vn(p * vec2(3.3, 1.0) + 9.0) - 0.5) * 0.07;
 		// (it settles on the boulders' crowns and in the hollows at their feet, not flat over everything)
 		float foot = smoothstep(4.0, 0.0, abs(st.x + 1.5)) * step(st.y, 0.05);
-		float mfield = cl + near_crack * 0.3 + hair + grow_k * 0.06 + st.y * 0.28 + foot * 0.08 - 0.8;
+		mfield = cl + near_crack * 0.3 + hair + grow_k * 0.06 + st.y * 0.28 + foot * 0.08 - 0.8;
 		vec2 cq = p / mix(3.2, 6.5, vn(p * 0.04 + 70.0));
 		vec2 cg = floor(cq);
 		float f1 = 9.0;
-		vec2 cid = cg;
+		cid = cg;
 		for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 			vec2 cell = cg + vec2(float(i), float(j));
 			float dd = length(cq - cell - h22(cell + 61.0)) * mix(0.8, 1.2, h2(cell + 7.0));
 			if (dd < f1) { f1 = dd; cid = cell; }
 		}
-		float cush = clamp(1.0 - f1 * 1.15, 0.0, 1.0);
-		float a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(3.0 + hair * 25.0, -1.0, sd);
+		cush = clamp(1.0 - f1 * 1.15, 0.0, 1.0);
+		a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(3.0 + hair * 25.0, -1.0, sd);
+		}
+		}
 		// ---- the stone's relief and colour
 		vec2 tq = p / 95.0;
 		vec3 rc = texture(rock_tex, tq).rgb;
@@ -264,9 +347,11 @@ void fragment() {
 		// the relief by differences of the height itself (smooth: no 2x2 steps), the moss and cracks on top
 		// (flat on the plateau away from the edges and the boulders: no need to look round)
 		vec2 gH = vec2(0.0);
-		if (st.y > 0.0 || st.z > 0.0 || sd > -4.5) {
-			float H0 = hgt(p);
-			gH = vec2(hgt(p + vec2(0.7, 0.0)) - H0, hgt(p + vec2(0.0, 0.7)) - H0) / 0.7;
+		if ((st.y > 0.0 || st.z > 0.0 || sd > -4.5) && (a_st > 0.0 || a_m > 0.0)) {   // (nothing shows off the stone and moss)
+			float H0 = hgt_of(st);
+			vec2 pxx = p + vec2(0.7, 0.0), pyy = p + vec2(0.0, 0.7);
+			vec4 sp2 = stone_pair(pxx, pyy, base_sd(pxx), base_sd(pyy));
+			gH = vec2(hgt_of(vec4(sp2.x, sp2.y, pits(pxx), 0.0)) - H0, hgt_of(vec4(sp2.z, sp2.w, pits(pyy), 0.0)) - H0) / 0.7;
 		}
 		float Hm = - crk * 1.2 + (min(mfield, 0.1) * 30.0 + sqrt(cush) * 2.2) * a_m;
 		vec2 px = vec2(max(fwidth(p.x), 0.001), max(fwidth(p.y), 0.001));
@@ -322,7 +407,7 @@ void fragment() {
 		float sh = 0.0;
 		if (A < 0.99) {
 			vec2 sp = p - vec2(2.0, 2.8);
-			sh = smoothstep(2.5, -2.0, stone(sp, base_sd(sp)).x) * (1.0 - A) * 0.5;
+			sh = smoothstep(2.5, -2.0, stone_bare(sp, base_sd(sp)).x) * (1.0 - A) * 0.5;
 		}
 		COLOR = vec4(col, A + sh);
 	}

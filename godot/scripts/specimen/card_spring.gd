@@ -410,8 +410,8 @@ func _drive_frame() -> void:
 	_rm.set_shader_parameter("rim_w", Reveal.RIM_WIDE)
 	_rm.set_shader_parameter("rim_up", Reveal.RIM_UP)
 	var fl := PackedVector4Array()
-	for nr in card.find_children("*", "Control", true, false):
-		if nr is RecordRibbon and (nr as Control).is_visible_in_tree() and fl.size() < 2:
+	for nr in _ribbons():
+		if is_instance_valid(nr) and (nr as Control).is_visible_in_tree() and fl.size() < 2:
 			var rc := nr as Control
 			var r: Rect2 = to_card * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)
 			r = r.grow_individual(16, 14, 4, 12)
@@ -423,6 +423,17 @@ func _drive_frame() -> void:
 	_rm.set_shader_parameter("crack_r", crack)
 	_rm.set_shader_parameter("moss_r", moss)
 	_rm.set_shader_parameter("dry", dry)
+
+## the card's ribbons (record, last example) — the whole card walked for them a few times a second, not every frame
+var _ribs: Array = []
+var _ribs_f := -999
+
+func _ribbons() -> Array:
+	var f := Engine.get_process_frames()
+	if f - _ribs_f >= 20:
+		_ribs_f = f
+		_ribs = card.find_children("*", "Control", true, false).filter(func(n: Node) -> bool: return n is RecordRibbon)
+	return _ribs
 
 # ---------------------------------------------------------------- the fronds
 
