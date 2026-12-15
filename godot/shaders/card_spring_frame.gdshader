@@ -114,12 +114,12 @@ float room(vec2 p) {
 // stones, one or two across), each a low plate of its own height with a flat top and its edges eased into the seams;
 // the band's own edges stay clean.
 // x — signed distance to the band's edge (< 0 on it), y — height (0..1), z — distance to the seam between stones
-vec3 stone(vec2 p, float b0) {
+vec4 stone(vec2 p, float b0) {
 	vec2 c = size * 0.5;
 	vec2 rel = abs(p - c) / c;
 	// along the sides the stones run up and down, along the top and bottom across
 	bool upright = rel.x > rel.y;
-	vec2 cs = upright ? vec2(13.0, 28.0) : vec2(28.0, 13.0);
+	vec2 cs = upright ? vec2(16.0, 34.0) : vec2(34.0, 16.0);
 	vec2 q = p / cs + (vec2(vn(p * 0.09), vn(p * 0.09 + 9.0)) - 0.5) * 0.35;
 	vec2 g = floor(q);
 	float d1 = 9.0, d2 = 9.0;
@@ -132,8 +132,10 @@ vec3 stone(vec2 p, float b0) {
 	}
 	float seam = (d2 - d1) * 0.5;
 	float top = mix(0.55, 1.0, h2(id + 1.7));
-	float h = top * smoothstep(0.0, mix(1.2, 2.2, h2(id + 6.1)), min(seam, -b0));
-	return vec3(b0, h, seam);
+	// (a soft cushion of a top, its edges rounded over: the light catches them)
+	float e = smoothstep(0.0, mix(2.2, 3.6, h2(id + 6.1)), min(seam, -b0));
+	float h = top * sqrt(e);
+	return vec4(b0, h, seam, h2(id + 4.4));
 }
 // the stone's height (points-ish)
 float hgt(vec2 p) {
@@ -157,7 +159,7 @@ void fragment() {
 	float b0 = base_sd(p);
 	if (b0 > 16.0) { COLOR = vec4(0.0); }
 	else {
-		vec3 st = stone(p, b0);
+		vec4 st = stone(p, b0);
 		// (a little grit on the broken edge)
 		float sd = st.x;
 		float aa = max(fwidth(sd), 0.4);
@@ -187,7 +189,7 @@ void fragment() {
 		float corner_k = smoothstep(130.0, 30.0, length(cc0) + (fbm(p * 0.03 + 61.0) - 0.5) * 70.0);
 		float spots = fbm(p * 0.09 + 77.0);
 		float mfield = mix(spots - 0.22, cl, corner_k) + near_crack * 0.12 + hair + corner_k * 0.35 - 0.78;
-		vec2 cq = p / mix(3.2, 6.5, vn(p * 0.04 + 70.0));
+		vec2 cq = p / (mix(3.2, 6.5, vn(p * 0.04 + 70.0)) + corner_k * 2.5);
 		vec2 cg = floor(cq);
 		float f1 = 9.0;
 		vec2 cid = cg;
@@ -197,7 +199,11 @@ void fragment() {
 			if (dd < f1) { f1 = dd; cid = cell; }
 		}
 		float cush = clamp(1.0 - f1 * 1.15, 0.0, 1.0);
-		float a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(3.0 + hair * 25.0, -1.0, sd);
+		// (in the corners it heaps up and spills well over the stone, onto the window, in lumps)
+		float spill = 2.5 + corner_k * (2.5 + 6.0 * fbm(p * 0.07 + 5.0)) + hair * 25.0;
+		// (never past the card's own edge)
+		float out_card = sd_box(p - size * 0.5, size * 0.5, r);
+		float a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(spill, spill - 3.0, sd) * smoothstep(1.0, -0.5, out_card);
 		// ---- the stone's relief and colour
 		vec2 tq = p / 95.0;
 		vec3 rc = texture(rock_tex, tq).rgb;
@@ -206,9 +212,11 @@ void fragment() {
 		// more contrast than the scan: pale grains, dark pits
 		float lc = clamp(mix(0.5, pow(lum * 1.6, 1.25), 0.5), 0.0, 1.3);
 		// pale warm flagstone, each stone a shade of its own (sand, taupe, a cooler grey)
-		rc = mix(vec3(lc) * vec3(0.9, 0.82, 0.7), rc * lc / max(lum, 0.01), 0.35) * 1.05;
-		vec2 sid = floor(p / 12.0);
-		rc *= mix(vec3(0.82, 0.84, 0.88), vec3(1.08, 1.0, 0.88), vn(p * 0.06 + 31.0)) * (0.85 + 0.3 * fbm(p * 0.05 + 17.0));
+		// each stone its own colour: sand, a pinkish taupe, a cool grey, a paler buff; the scan only grains it
+		vec3 tone = mix(vec3(0.8, 0.7, 0.56), vec3(0.66, 0.6, 0.56), smoothstep(0.2, 0.5, st.w));
+		tone = mix(tone, vec3(0.62, 0.62, 0.6), smoothstep(0.55, 0.75, st.w));
+		tone = mix(tone, vec3(0.86, 0.8, 0.68), smoothstep(0.82, 0.95, st.w));
+		rc = tone * mix(1.0, lc * 1.25, 0.55) * (0.88 + 0.24 * fbm(p * 0.05 + 17.0));
 		vec3 tn = texture(rock_nrm, tq).rgb * 2.0 - 1.0;
 		// height: a low plateau, the boulders' domes, rounded down at every edge
 		float edge_round = clamp(-sd / 4.0, 0.0, 1.0);
@@ -219,7 +227,7 @@ void fragment() {
 			float H0 = hgt(p);
 			gH = vec2(hgt(p + vec2(0.7, 0.0)) - H0, hgt(p + vec2(0.0, 0.7)) - H0) / 0.7;
 		}
-		float Hm = - crk * 1.2 + (min(mfield, 0.1) * 30.0 + sqrt(cush) * 2.2) * a_m;
+		float Hm = - crk * 1.2 + (min(mfield, 0.12) * 30.0 + sqrt(cush) * (2.2 + corner_k * 1.5)) * a_m;
 		vec2 px = vec2(max(fwidth(p.x), 0.001), max(fwidth(p.y), 0.001));
 		gH += vec2(dFdx(Hm), dFdy(Hm)) / px;
 		vec3 n = normalize(vec3(-gH * 0.7 + tn.xy * vec2(1.0, -1.0) * 0.45, 1.0));
@@ -232,7 +240,7 @@ void fragment() {
 		shade *= mix(0.5, 1.0, smoothstep(0.1, 0.7, st.z));
 		vec3 sc = rc * shade;
 		// a cold glint on the boulders' crowns
-		sc += vec3(0.75, 0.8, 0.85) * pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 12.0) * 0.2 * (0.3 + st.y);
+		sc += vec3(1.0, 0.95, 0.85) * pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 10.0) * 0.12;
 		// the moss's colour, lit by the same relief and by its own normal map
 		vec3 mc = vec3(0.0);
 		if (a_m > 0.0) {
@@ -273,6 +281,8 @@ void fragment() {
 			vec2 sp = p - vec2(2.0, 2.8);
 			sh = smoothstep(2.5, -2.0, stone(sp, base_sd(sp)).x) * (1.0 - A) * 0.5;
 		}
+		// the moss's heaps darken the window just past them
+		sh = max(sh, smoothstep(spill + 4.0, spill - 2.0, sd) * step(out_card, 0.0) * corner_k * grow_k * smoothstep(-0.12, 0.0, mfield) * (1.0 - A) * 0.45);
 		COLOR = vec4(col, A + sh);
 	}
 }
