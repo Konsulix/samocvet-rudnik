@@ -2,16 +2,14 @@ class_name CardSpring
 extends Control
 ## (15.12) The fern's spring (SpecFern, fx "spring") and its card — not the deer's year of flowers: a fern's own
 ## spring, and back to stone.
-##  - the info panel's slate is the fern's shale, and under its words lie the prints of the rest of its forest
-##    (card_spring.gdshader: a frond, a horsetail, Annularia's star whorls, scale-tree bark) — carbon film;
-##  - spring comes as a wave from the leaf on the stone: the prints green as it reaches them, light runs up their veins,
-##    and from behind the panel's brass ribbon young fronds come up into the window as fiddleheads and uncoil, tip
+##  - spring comes as a wave from the leaf on the stone: from behind the panel's brass ribbon, the window's frame and
+##    the card's bottom edge, clumps of young fronds (scans of a real royal fern) come up as fiddleheads and uncoil, tip
 ##    last (the one move only a fern makes);
 ##  - then it goes: the green drains back to carbon, the fronds roll up and sink behind the panel, and for a moment the
 ##    panel's words are pressed into the stone too; a while of stone, and spring again. The leaf on the stone greens
 ##    and darkens with it (fern_film.gdshader `life`);
 ##  - a tap on the stone: a puff of rusty spores off the leaf, drifting out over the card; where one settles it
-##    sprouts — a tiny green heart, and a fiddlehead uncoiling out of it.
+##    sprouts: a young bracken shoot (a scan) rises out of it, its foot fading under the brass or the slate.
 ## Keys: `spring_at=S` the cycle starts S s in, `spring_tap=S` a tap on the stone at S s.
 
 const CYCLE := 26.0
@@ -37,7 +35,6 @@ var card: Control
 var view: SpecView
 var info: Control
 var root: Node3D
-var _slate: ColorRect
 var _fronds_layer: Control
 ## the fronds: scans of a real one in their own 3D layers (fern_frond.gdshader rolls them up) — [0] in the stone's
 ## window, under the panel, the clumps coming up from behind its ribbon; [1] in the panel, over its slate and under its
@@ -51,7 +48,6 @@ const FROND_MESH := ["res://assets/specimen/fern3d/frond_a.obj", "res://assets/s
 var _ci_top: RID        # the spores and sprouts
 var _age := 0.0
 var _t := -1.0          # in the cycle; < 0 before the first spring
-var _imps: Array = []   # [pos, size, turn, kind, seed]
 var _fronds: Array = []
 var _spores: Array = []
 var _sprouts: Array = []
@@ -80,19 +76,11 @@ func _ready() -> void:
 		if ar.begins_with("spring_tap="): test_tap = float(ar.get_slice("=", 1))
 		if ar.begins_with("spring_u="): test_u = float(ar.get_slice("=", 1))
 	_rng.seed = hash(root.get_instance_id()) if test_at < 0.0 else 7
-	# the prints in the panel's slate: over the slate (its first child), under its words
+	# a holder in the panel, over its slate (its first child) and under its words: the panel's fronds go in it
 	var hold := Control.new()
 	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(hold)
 	info.move_child(hold, mini(1, info.get_child_count() - 1))
-	_slate = ColorRect.new()
-	_slate.color = Color.WHITE
-	_slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/card_spring.gdshader")
-	m.set_shader_parameter("prints", Keep.res("res://assets/specimen/fern3d/prints.png"))
-	_slate.material = m
-	hold.add_child(_slate)
 	# the fronds: in the stone's window, over its picture and under the panel (they come up from behind it)
 	_fronds_layer = Control.new()
 	_fronds_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -169,34 +157,6 @@ func _layer(host: Control) -> Dictionary:
 # ---------------------------------------------------------------- the layout (once the panel has its size)
 
 func _lay_out() -> void:
-	var ig := _info_rect()
-	_imps.clear()
-	# (15.12, «looks bad»: big prints under the words read as a green smudge) three, smaller, each where it covers the
-	# fewest words — often at the panel's edge and running off it, as a print on a slab broken off does
-	var words := _word_rects(2.0)
-	var kinds := [0, 1, 2, 3, 4, 5]
-	kinds.shuffle()
-	for k in 3:
-		var best: Array = []
-		var best_s := INF
-		for t in 70:
-			var sz := _rng.randf_range(70.0, 100.0)
-			var at := Vector2(_rng.randf_range(ig.position.x - 10.0, ig.end.x + 10.0), _rng.randf_range(ig.position.y + 6.0, ig.end.y + 10.0))
-			var turn := _rng.randf_range(-1.2, 1.2) + (PI if _rng.randf() < 0.3 else 0.0)
-			var dir := Vector2(sin(turn), -cos(turn))
-			var sc := 0.0
-			# (its length sampled along: how much of it lies on a word, how much off the panel)
-			for j in 9:
-				var q := at + dir * sz * (float(j) / 8.0 - 0.5)
-				for r: Rect2 in words:
-					if r.has_point(q): sc += 1.0
-				if not ig.has_point(q): sc += 0.8
-			for o: Array in _imps:
-				if (o[0] as Vector2).distance_to(at) < (float(o[1]) + sz) * 0.42: sc += 20.0
-			if sc < best_s:
-				best_s = sc
-				best = [at, sz, turn, float(kinds[k]), _rng.randf() * 10.0]
-		_imps.append(best)
 	# the fronds: up from behind the panel's ribbon, at its corners and once between (not over the stone's middle)
 	_fronds.clear()
 	var w := view.size.x
@@ -274,8 +234,8 @@ func _process(dt: float) -> void:
 		return
 	if not view.is_visible_in_tree(): return
 	_age += dt
-	if _imps.is_empty() and info.size.y > 40.0: _lay_out()
-	if _imps.is_empty(): return
+	if _fronds.is_empty() and info.size.y > 40.0: _lay_out()
+	if _fronds.is_empty(): return
 	var start := test_at if test_at >= 0.0 else 1.0
 	if _age >= start:
 		_t = fmod(_age - start, CYCLE)
@@ -288,32 +248,7 @@ func _process(dt: float) -> void:
 		_spore_puff()
 	var go := _go_k()
 	var src := _src()
-	# the panel's prints: alive as the wave reaches them, back to carbon as the spring goes
-	var ig := _info_rect()
-	var pa: Array = []
-	var pb: Array = []
-	for o: Array in _imps:
-		var lv := 0.0
-		if _t >= 0.0:
-			var r := (_t - T_WAKE) * WAVE
-			lv = clampf((r - (o[0] as Vector2).distance_to(src)) / 90.0, 0.0, 1.0) * (1.0 - go)
-		pa.append(Vector4((o[0] as Vector2).x, (o[0] as Vector2).y, float(o[1]), float(o[2])))
-		pb.append(Vector4(float(o[3]), float(o[4]), lv, 0.0))
-	while pa.size() < 8:
-		pa.append(Vector4.ZERO)
-		pb.append(Vector4.ZERO)
 	var press := _press_k()
-	_slate.position = ((_slate.get_parent() as Control).get_global_transform().affine_inverse() * card.get_global_transform()).origin
-	_slate.size = card.size
-	var m := _slate.material as ShaderMaterial
-	m.set_shader_parameter("card", card.size)
-	m.set_shader_parameter("panel", Vector4(ig.position.x, ig.position.y, ig.end.x, ig.end.y))
-	m.set_shader_parameter("panel_r", Reveal.INFO_R)
-	m.set_shader_parameter("imp", pa)
-	m.set_shader_parameter("imp2", pb)
-	m.set_shader_parameter("n", _imps.size())
-	m.set_shader_parameter("t", _age)
-	m.set_shader_parameter("press", press)
 	# the leaf on the stone greens and darkens with the spring
 	var life := 0.0
 	if _t >= 0.0: life = smoothstep(T_WAKE, T_WAKE + 0.8, _t) * (1.0 - go)
@@ -517,7 +452,24 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 		RenderingServer.canvas_item_add_set_transform(_ci_top, xf)
 		var c := Color(0.95, 1.12, 0.82).lerp(Color(0.16, 0.15, 0.14), gone)
 		c.a = smoothstep(0.0, 0.15, up)
-		RenderingServer.canvas_item_add_texture_rect(_ci_top, Rect2(Vector2(-w * 0.5, -h), Vector2(w, h)), tex.get_rid(), false, c)
+		# (15.12, «its foot always hidden, as under a layer»: it fades out down to the point it comes from, a little
+		# below it — never a cut-off stem standing on the brass or the slate)
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var cs := PackedColorArray()
+		var ii := PackedInt32Array()
+		var rows := [[0.0, 1.0], [0.62, 1.0], [0.82, 0.35], [1.0, 0.0]]
+		for r in rows.size():
+			var v: float = rows[r][0]
+			var a_: float = rows[r][1]
+			var y := -h + v * (h + 4.0)
+			pts.append_array([Vector2(-w * 0.5, y), Vector2(w * 0.5, y)])
+			uvs.append_array([Vector2(0, v), Vector2(1, v)])
+			cs.append_array([Color(c, c.a * a_), Color(c, c.a * a_)])
+			if r > 0:
+				var b0 := (r - 1) * 2
+				ii.append_array([b0, b0 + 1, b0 + 2, b0 + 1, b0 + 3, b0 + 2])
+		RenderingServer.canvas_item_add_triangle_array(_ci_top, ii, pts, cs, uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 	RenderingServer.canvas_item_add_set_transform(_ci_top, Transform2D.IDENTITY)
 	_sprouts = live
 
