@@ -112,8 +112,9 @@ static func pick(area: int) -> Dictionary:
 	var wrap := CenterContainer.new()
 	wrap.add_child(h)
 	v.add_child(wrap)
+	# (no Gear screen any more to get a lens from: without one, no word of where to find it)
 	var lv: int = int(Save.d.eq.get("lens", 0))
-	var info := Ov.text("The Geologist's lens shows %d of them." % lv if lv else "A Geologist's lens (Machines → Gear) would show what lies inside.", 13, UI.GOLD if lv else UI.MUTED)
+	var info := Ov.text("The Geologist's lens shows %d of them." % lv if lv else "Which of them holds the best stone, the rock will not tell.", 13, UI.GOLD if lv else UI.MUTED)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size = Vector2(320, 0)
