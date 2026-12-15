@@ -590,7 +590,9 @@ func _process(dt: float) -> void:
 	# (11.12) the deep — a pair of legends with the starry sky: no sea over the panel, its night is the sky's; the
 	# jellies swim through it, and it reads where (card meta "jelly_pts": x, y, size, how far out) to light the
 	# plankton round them (CardStarry)
-	if String(find.get_meta("pair", "")) == "deep":
+	# (15.12) and a Cambrian night — with the awakened trilobites: the panel is their silt, not a sea; it reads the same
+	# points to wake the silt's plankton under them and roll the crawlers up (CardTrilobite)
+	if String(find.get_meta("pair", "")) in ["deep", "cambrian"]:
 		_water.visible = false
 		_krect.visible = false
 		var jp: Array[Vector4] = []

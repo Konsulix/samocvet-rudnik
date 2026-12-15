@@ -371,12 +371,10 @@ func _pin(n: Node3D, at: Vector3, go: bool) -> void:
 ## «farther than its middle», and «under it» was «inside the find's box»: butterflies changed over in plain sight)
 var _mask_wait := false
 func _mask_refresh() -> void:
-	# (13.12) the first one read at once (till it's there nothing can tell hidden from clear); the rest without
-	# stopping for the GPU — a mask a frame or two old (GpuRead)
-	if not _mask_img:
-		_mask_at = _t
-		_mask_img = _mvp.get_texture().get_image()
-	elif _t - _mask_at > 0.1 and not _mask_wait:
+	# (13.12) without stopping for the GPU — a mask a frame or two old (GpuRead)
+	# (15.12, measured: that first read at once stopped the card for 100–310 ms while the GPU caught up — read without
+	# stopping from the first: till it is there none leaves the stone, as none is ever seen hidden — _leave, _leave_fire)
+	if (not _mask_img or _t - _mask_at > 0.1) and not _mask_wait:
 		_mask_at = _t
 		_mask_wait = true
 		var me: WeakRef = weakref(self)
@@ -608,6 +606,18 @@ func _process(dt: float) -> void:
 				if fb.state == SpecButterfly.Fly.OFF or fb.state == SpecButterfly.Fly.FLY:
 					o.stage = 3
 					o.t = 0.0
+			5:
+				# (15.12) snapped by the lurker (a swamp night, eat): gone under; its twin round the skull lights again a
+				# while later, fading in behind the stone
+				if float(o.t) > 3.0 and is_instance_valid(o.src):
+					var src := o.src as Node3D
+					if not src.visible:
+						src.visible = true
+						_fade(src, 1.0)
+					_fade(src, 1.0 - clampf((float(o.t) - 3.0) / 1.5, 0.0, 1.0))
+				if float(o.t) > 4.5 or not is_instance_valid(o.src):
+					if is_instance_valid(fb): fb.queue_free()
+					_out.remove_at(k)
 			3 when o.get("visitor", false):
 				# (a visitor to the deer's flowers: off again past the card's edge it came in by)
 				var off := _w(o.from)
@@ -744,6 +754,26 @@ func _leave_fire() -> bool:
 	_out.append({fb = fb, src = src, spot = at, from = _proj(src.global_position), stage = 0, t = 0.0, fade = 0.0,
 		ff = e, lamp = gl.lamp, halo = gl.halo, life = rng.randf_range(8.0, 14.0), hop = 99.0, b = 0.0})
 	return true
+
+## (15.12) a swamp night (SpecLegend.PAIRS "swamp"): the fireflies out over the card, for the lurker in the water
+## under them — [where its lantern is (card points), how bright, its entry]
+func prey() -> Array:
+	var out := []
+	if not fire: return out
+	for o: Dictionary in _out:
+		var fb: SpecButterfly.Fly = o.fb
+		if int(o.stage) != 1 or not is_instance_valid(fb) or not fb.visible or bool(o.get("behind", false)): continue
+		out.append([_lamp_cp(fb), float(o.get("b", 0.0)), o])
+	return out
+
+## snapped by the lurker: gone at once, its light with it (its twin back on the skull later, stage 5)
+func eat(o: Dictionary) -> void:
+	if not _out.any(func(q: Dictionary) -> bool: return is_same(q, o)) or int(o.stage) == 5: return
+	var fb: SpecButterfly.Fly = o.fb
+	if is_instance_valid(fb): fb.visible = false
+	o.stage = 5
+	o.t = 0.0
+	o.pin = Vector2.INF
 
 ## where its lantern (its tail) is on the card now
 func _lamp_cp(fb: SpecButterfly.Fly) -> Vector2:

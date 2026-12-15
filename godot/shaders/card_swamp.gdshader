@@ -60,7 +60,12 @@ uniform float body_len = 480.0;              // the picture's width, in points
 uniform float body_asp = 0.375;              // its height / width
 uniform float beat = 0.0;                    // the tail's beats
 uniform vec4 mud = vec4(-999.0, -999.0, -99.0, 0.0);   // silt churned up by the lunge: x, y, born, strength
-uniform float corner = 22.0;              // the panel's round top corners, points
+uniform float corner = 22.0;
+// (15.12) a swamp night (SpecLegend.PAIRS "swamp"): the fireflies over the water — x, y (points), brightness, 1 —
+// their lights in it, broken by the swell; and a snapped one's light going out under the water (x, y, when, 1)
+uniform vec4 ffs[6];
+uniform vec3 ff_col = vec3(0.72, 1.0, 0.3);
+uniform vec4 drown = vec4(-999.0, -999.0, -99.0, 0.0);              // the panel's round top corners, points
 
 float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p) {
@@ -529,6 +534,28 @@ void fragment() {
 		float sp = pow(clamp(0.5 + dot(g, normalize(vec2(-0.6, -0.8))) * 6.0, 0.0, 1.0), 6.0);
 		col += vec3(0.16, 0.18, 0.15) * sp * (1.0 - frond);
 		col += vec3(0.12, 0.14, 0.12) * max(rip, 0.0);
+		// (15.12) the fireflies' lights in the open water: a little below each (it hovers over the surface), drawn out
+		// down the swell and broken by it — not on the duckweed, which takes their light flat (their own light layer)
+		for (int i = 0; i < 6; i++) {
+			vec4 f = ffs[i];
+			if (f.w <= 0.0) continue;
+			vec2 rq = p - (f.xy + vec2(0.0, 13.0)) - g * 70.0 - vec2(0.0, rip * 6.0);
+			if (abs(rq.x) > 14.0 || abs(rq.y) > 30.0) continue;
+			float glim = exp(-rq.x * rq.x / 6.0 - rq.y * rq.y / 90.0);
+			// (breaking into bits along the swell's crests)
+			glim *= 0.55 + 0.45 * sin(rq.y * 0.9 + now * 3.0 + g.x * 60.0);
+			col += ff_col * glim * f.z * 0.55 * (1.0 - frond);
+		}
+		// the snapped one: its light down under the water, spreading and dying, flickering
+		{
+			float age = now - drown.z;
+			if (drown.w > 0.0 && age > 0.0 && age < 3.5) {
+				vec2 dq = p - drown.xy - vec2(0.0, age * 3.0) - g * 30.0;
+				float R = 6.0 + age * 7.0;
+				float lk = exp(-dot(dq, dq) / (R * R)) * exp(-age * 1.2) * (0.75 + 0.25 * sin(age * 21.0));
+				col += ff_col * lk * 0.9 * (1.0 - 0.55 * frond);
+			}
+		}
 		COLOR = vec4(col, 1.0) * (1.0 - dryk) * (1.0 - outside);
 	}
 }

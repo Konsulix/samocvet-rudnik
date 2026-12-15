@@ -14,7 +14,8 @@ extends Control
 ##   one in the water takes one of the panel's words under (card_sink.gdshader; now and then a death roll). A few
 ##   seconds later the word bobs up, wet.
 ## (15.12: its first way's 3D layers of the head in the water were never shown any more — removed)
-## Keys: `lurk_tap=S` a tap on the stone at S s of the card, `lurk_roll` every lunge a death roll.
+## Keys: `lurk_tap=S` a tap on the stone at S s of the card, `lurk_roll` every lunge a death roll, `lurk_ff=S` (a
+## swamp night) it snaps the nearest firefly over the water at S s.
 
 const SPEED := 11.0
 const CHASE := 24.0
@@ -94,6 +95,14 @@ var _rim: ColorRect
 var _rm: ShaderMaterial
 var _stir := 0.0
 var _wet := 0.0
+# (15.12) a swamp night (SpecLegend.PAIRS "swamp": the lurker and a swarm of fireflies): the fireflies hover over its
+# water, their lights in it; it swims after one and now and then snaps it — the light dies away under the water
+var swamp := false
+var _flies: CardFlies
+var _prey := {}                # the firefly it is after (CardFlies' entry)
+var _prey_in := 4.0            # till it looks for one
+var _drown := Vector4(-999, -999, -99, 0)
+var _test_ff := -1.0           # a test key (-- lurk_ff=S): at S s it snaps the nearest firefly over the water   # a snapped light going out under the water: x, y (panel points), when, 1
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "lurker" or card_.has_meta("lurk_card"): return
@@ -112,6 +121,7 @@ static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, 
 	cl.view = view_
 	cl.info = info_
 	cl.lurk = h.get_meta("lurker_node")
+	cl.swamp = String(p.get_meta("pair", "")) == "swamp"
 	card_.add_child(cl)
 
 func _ready() -> void:
@@ -119,6 +129,7 @@ func _ready() -> void:
 	_rng.randomize()
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("lurk_tap="): _test_tap = float(ar.get_slice("=", 1))
+		if ar.begins_with("lurk_ff="): _test_ff = float(ar.get_slice("=", 1))
 		if ar == "lurk_roll": _test_roll = true
 		if ar.begins_with("lurk_drag="): _test_drag = float(ar.get_slice("=", 1))
 		# (a test: it stays under — its head of light over the skull in the window all the while)
@@ -215,6 +226,8 @@ func _process(dt: float) -> void:
 		"lunge":
 			_up = 1.0
 			_snap.t = float(_snap.t) + dt
+			# (after a firefly: it follows the light till the jaws shut)
+			if _snap.has("ff") and float(_snap.t) < 0.42 and _alive(_snap.ff as Dictionary): _snap.at = _prey_pt_of(_snap.ff as Dictionary)
 			if float(_snap.t) >= 0.42 and not _snap.get("shut", false):
 				_snap.shut = true
 				_shut()
@@ -249,11 +262,105 @@ func _process(dt: float) -> void:
 		_finger = Vector2(fx, fy)
 	elif _test_drag >= 0.0 and _t >= 9.2 and _t < 9.3:
 		_finger = Vector2(-1, -1)
+	if swamp: _hunt(dt)
 	_drive_floats(dt)
 	_word(dt)
 	_drive_drops(dt)
 	_drive_life(dt, ps)
 	_send(ps)
+
+# ------------------------------------------------------------------ a swamp night (15.12)
+
+## the fireflies' card beside it (one with the swarm)
+func _ff() -> CardFlies:
+	if not is_instance_valid(_flies):
+		_flies = null
+		for c in card.get_children():
+			if c is CardFlies and (c as CardFlies).fire: _flies = c
+	return _flies
+
+## a card point → the panel's points
+func _to_panel(cp: Vector2) -> Vector2:
+	return info.get_global_transform().affine_inverse() * card.get_global_transform() * cp
+
+## the fireflies out over the card, once a frame (each asked for walks their models)
+var _pl: Array = []
+var _pl_f := -1
+func _prey_list() -> Array:
+	if _pl_f != Engine.get_process_frames():
+		_pl_f = Engine.get_process_frames()
+		_pl = _flies.prey() if is_instance_valid(_ff()) else []
+	return _pl
+
+func _alive(o: Dictionary) -> bool:
+	return not o.is_empty() and _prey_list().any(func(q: Array) -> bool: return is_same(q[2], o))
+
+func _prey_pt_of(o: Dictionary) -> Vector2:
+	for q: Array in _prey_list():
+		if is_same(q[2], o): return _to_panel(q[0])
+	return _pos
+
+func _prey_pt() -> Vector2:
+	return _prey_pt_of(_prey)
+
+## over the water: inside the panel, above its buttons (their top once a frame)
+var _dt := 0.0
+var _dt_f := -1
+func _wet_pt(pp: Vector2) -> bool:
+	if _dt_f != Engine.get_process_frames():
+		_dt_f = Engine.get_process_frames()
+		_dt = _dry_top()
+	return pp.x > 24.0 and pp.x < info.size.x - 24.0 and pp.y > 16.0 and pp.y < _dt - 18.0
+
+## the nearest light over the water within r of its head
+func _near_prey(r: float) -> Dictionary:
+	if not is_instance_valid(_ff()): return {}
+	var best := {}
+	var bd := r
+	for q: Array in _prey_list():
+		var pp := _to_panel(q[0])
+		if not _wet_pt(pp): continue
+		var d := pp.distance_to(_pos)
+		if d < bd:
+			bd = d
+			best = q[2]
+	return best
+
+## it goes after a light over the water now and then; near enough, it snaps it
+func _hunt(dt: float) -> void:
+	if not is_instance_valid(_ff()): return
+	if _test_ff > 0.0 and _t >= _test_ff and _snap.is_empty():
+		var tp := _near_prey(INF)
+		if not tp.is_empty():
+			_test_ff = -1.0
+			_cool = 0.0
+			_lunge_ff(tp)
+	if not _prey.is_empty() and (not _alive(_prey) or not _wet_pt(_prey_pt())): _prey = {}
+	_prey_in -= dt
+	if _prey.is_empty() and _prey_in <= 0.0 and _state == "drift" and _finger.x < 0.0:
+		_prey_in = _rng.randf_range(5.0, 9.0)
+		if _rng.randf() < 0.7: _prey = _near_prey(INF)
+	if not _prey.is_empty() and _state == "drift" and _cool <= 0.0 and _snap.is_empty() and _taken.is_empty() \
+			and _prey_pt().distance_to(_pos) < HEAD_PT * 0.35:
+		_lunge_ff(_prey)
+	# the snapped light: the night drawn back round it as it fades under the water (CardFlies' lights: ff_extra)
+	var age := _t - _drown.z
+	if age < 3.5:
+		var cp: Vector2 = card.get_global_transform().affine_inverse() * info.get_global_transform() * Vector2(_drown.x, _drown.y)
+		card.set_meta("ff_extra", [Vector4(cp.x, cp.y, -(28.0 + age * 10.0), 0.9 * exp(-age * 1.1) * (0.8 + 0.2 * sin(age * 23.0)))])
+	elif card.has_meta("ff_extra"): card.remove_meta("ff_extra")
+
+func _lunge_ff(o: Dictionary) -> void:
+	var at := _prey_pt_of(o)
+	var from := _pos
+	if _state in ["under", "sink", "rise"] or from.distance_to(at) < 30.0:
+		from = at + Vector2(-1.0 if at.x > info.size.x * 0.5 else 1.0, 0.25).normalized() * HEAD_PT * 0.8
+	_snap = {at = at, from = from, t = 0.0, label = null, ff = o}
+	_ghost_k = maxf(_ghost_k, 0.8)
+	_go("lunge")
+	_cool = 6.0
+	_ring(from, 1.0)
+	if view.is_visible_in_tree(): Sfx.buzz(30)
 
 func _go(s: String) -> void:
 	_state = s
@@ -297,6 +404,11 @@ func _drift(dt: float, ps: Vector2) -> void:
 		_goal = _finger
 		sp = CHASE
 		_lie = 0.0
+	elif not _prey.is_empty():
+		# (a swamp night: after a light over the water — slow, then a last few strong beats)
+		_goal = _prey_pt()
+		_lie = 0.0
+		sp = SPEED * 1.5
 	else:
 		_goal_in -= dt
 		if _goal_in <= 0.0:
@@ -305,7 +417,7 @@ func _drift(dt: float, ps: Vector2) -> void:
 	var to := _goal - _pos
 	var dist := to.length()
 	# arrived: it lies still a while before it goes on
-	if not chasing and dist < 16.0 and _lie <= 0.0 and _spd < 3.0:
+	if not chasing and _prey.is_empty() and dist < 16.0 and _lie <= 0.0 and _spd < 3.0:
 		_lie = _rng.randf_range(2.0, 5.0)
 		_goal_in = _lie + 0.5
 	var want := to / maxf(dist, 0.001)
@@ -320,7 +432,7 @@ func _drift(dt: float, ps: Vector2) -> void:
 	if edge != Vector2.ZERO: want = (want + edge.normalized() * 1.5).normalized()
 	var thrusting := false
 	if _lie > 0.0: _lie -= dt
-	elif dist > 14.0 or chasing: thrusting = true
+	elif dist > 14.0 or chasing or not _prey.is_empty(): thrusting = true
 	# the tail's beats: each one a push on
 	var stroke := 0.8 if chasing else 1.4
 	if thrusting:
@@ -332,7 +444,7 @@ func _drift(dt: float, ps: Vector2) -> void:
 			_spd += sp * 0.55 * facing
 	_spd *= exp(-dt * 0.55)
 	_spd = minf(_spd, sp * 1.4)
-	if chasing and dist < HEAD_PT * 0.4: _spd *= exp(-dt * 4.0)
+	if (chasing or not _prey.is_empty()) and dist < HEAD_PT * 0.4: _spd *= exp(-dt * 4.0)
 	# turning: only under way, an arc no tighter than ~40 pt across
 	var a := _dir.angle_to(want)
 	var turn := _spd * dt / 40.0
@@ -347,6 +459,12 @@ func _lunge() -> void:
 	# (the head in the window answers every tap, even one too soon for another lunge)
 	_ghost_k = maxf(_ghost_k, 0.8)
 	if _cool > 0.0 or not _snap.is_empty() or not _taken.is_empty(): return
+	if swamp:
+		# (a swamp night: a light over the water near its head, more often than not, is what it goes for)
+		var near := _near_prey(HEAD_PT * 0.7)
+		if not near.is_empty() and _rng.randf() < 0.65:
+			_lunge_ff(near)
+			return
 	var words := _words()
 	if words.is_empty(): return
 	var best: Array = words[0]
@@ -368,6 +486,18 @@ func _lunge() -> void:
 
 func _shut() -> void:
 	var at: Vector2 = _snap.at
+	if _snap.has("ff"):
+		# (a swamp night) the firefly snapped: its light goes down with it, under the water
+		_ring(at, 1.0)
+		_splash(at)
+		if is_instance_valid(_flies): _flies.eat(_snap.ff as Dictionary)
+		_prey = {}
+		_drown = Vector4(at.x, at.y, _t, 1.0)
+		for i in 4: _bub(at + Vector2(_rng.randf_range(-8, 8), _rng.randf_range(-5, 5)), _rng.randf_range(1.5, 3.0), 0.6 + i * 0.5)
+		if view.is_visible_in_tree():
+			Sfx.buzz(50)
+			Sfx.play("lurk_gulp")
+		return
 	_ring(at, 1.2)
 	_ring(at + Vector2(12, 4), 0.6)
 	if view.is_visible_in_tree(): Sfx.buzz(60)
@@ -722,6 +852,17 @@ func _send(ps: Vector2) -> void:
 	_m.set_shader_parameter("sink_k", (1.0 - smoothstep(0.3, 1.4, float(_taken.t))) if not _taken.is_empty() else 0.0)
 	if not _taken.is_empty(): _m.set_shader_parameter("sink_at", _taken.at)
 	_m.set_shader_parameter("mud", _mud)
+	# (a swamp night) the fireflies' lights in the water under them, and a snapped one going out down in it
+	var fl2 := PackedVector4Array()
+	if swamp and is_instance_valid(_ff()):
+		for q: Array in _prey_list():
+			if fl2.size() >= 6: break
+			var pp := _to_panel(q[0])
+			if pp.x > -20.0 and pp.x < ps.x + 20.0 and pp.y > -30.0 and pp.y < ps.y: fl2.append(Vector4(pp.x, pp.y, 0.35 + float(q[1]), 1.0))
+	while fl2.size() < 6: fl2.append(Vector4.ZERO)
+	_m.set_shader_parameter("ffs", fl2)
+	_m.set_shader_parameter("ff_col", Vector3(CardFlies.FF_COL.r, CardFlies.FF_COL.g, CardFlies.FF_COL.b))
+	_m.set_shader_parameter("drown", _drown)
 	_m.set_shader_parameter("burst", _burst)
 	var bs := PackedVector4Array()
 	for i in 12: bs.append(_bubs[i] if i < _bubs.size() else Vector4.ZERO)

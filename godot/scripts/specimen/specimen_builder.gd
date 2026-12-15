@@ -1795,7 +1795,9 @@ func _specimen(o: Dictionary) -> Node3D:
 				SpecLegend.lightning(main, rng)
 				if main and main.material_override != mat and mat in dt_mats: dt_mats.append(main.material_override)
 			"lava": SpecLegend.lava(root, st.rock if st.rock else main)
-			"fireflies":
+			"fireflies" when String(gene.form) != "skull":
+				# (15.12, measured: on a skull it was built twice — the skull's own swarm, SpecSkullFx, and this one over all
+				# of it; twice the fireflies' work each frame, a 100–400 ms hitch as the card opened)
 				# (9.12) a swarm of fireflies round any find, as round a skull: they hover over its upper parts — all of
 				# what is built so far, the rock and the crystals, in the find's space
 				var fg := Geo.new()

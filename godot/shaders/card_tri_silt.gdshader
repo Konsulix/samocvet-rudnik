@@ -26,6 +26,9 @@ uniform vec4 tap = vec4(-999.0, -999.0, -99.0, 0.0);   // the last tap: x, y, wh
 uniform vec4 hunt = vec4(-999.0);  // the hunter's shadow: x, y, heading x, heading y
 uniform float hunt_k = 0.0;
 uniform float hunt_len = 150.0;
+// (15.12) a Cambrian night (SpecLegend.PAIRS "cambrian"): the jellies drifting over — x, y, radius (pt), how far out —
+// their glow a soft pool on the silt, the plankton under them waking
+uniform vec4 jel[4];
 uniform sampler2D hunt_tex : filter_linear;
 uniform sampler2D sand_h : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sand_c : source_color, filter_linear_mipmap, repeat_enable;
@@ -240,6 +243,15 @@ void fragment() {
 		float sil = hunt_sil(p);
 		stir += hunt_k * (sil * 0.7 + smoothstep(0.05, 0.3, sil) * (1.0 - smoothstep(0.4, 0.8, sil)) * 1.2);
 	}
+	float pool = 0.0;
+	for (int j = 0; j < 4; j++) {
+		vec4 q = jel[j];
+		if (q.w <= 0.0) continue;
+		float jr = length(p - q.xy) / max(q.z, 1.0);
+		if (jr > 3.0) continue;
+		stir += q.w * (1.0 - smoothstep(0.2, 1.6, jr)) * 1.3;
+		pool += q.w * exp(-jr * jr * 0.9);
+	}
 	// a puff of silt as one burrows or rises, and a finger's tap: the plankton round them stirred
 	for (int b = 0; b < 4; b++) {
 		float pa = puff[b];
@@ -264,6 +276,7 @@ void fragment() {
 	float lit = clamp(stir, 0.0, 1.5);
 	vec3 glow_c = vec3(0.3, 1.0, 0.85);
 	vec3 add = glow_c * (spk * (lit * 1.6 + idle) * fl + lit * 0.07);
+	add += vec3(0.42, 0.55, 1.0) * pool * 0.3;
 	outc.rgb += add / max(outc.a, 0.001) * step(0.001, outc.a);
 	}
 	if (cover_pass && hunt_k > 0.0) {

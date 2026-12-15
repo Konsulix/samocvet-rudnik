@@ -41,9 +41,15 @@ const PAIRS := {storm = ["lightning", "starry"], kinheart = ["kintsugi", "heart"
 	deep = ["starry", "jellyfish"],
 	# (11.12) the heart of the volcano: the star heart beats in a lava stone — each beat throbs through its veins of
 	# lava, the card's brass heats with it, and now and then a beat pumps out a drop
-	lavaheart = ["heart", "lava"]}
+	lavaheart = ["heart", "lava"],
+	# (15.12) a swamp night: fireflies over the lurker's duckweed, their lights in the water; it swims to a light and
+	# now and then its lunge takes a firefly instead of a word — the light dies under the water
+	swamp = ["lurker", "fireflies"],
+	# (15.12) a Cambrian night: jellies drift over the trilobites' silt, the plankton waking under them, a trilobite they
+	# pass over rolling up as under the hunter's shadow
+	cambrian = ["awaken", "jellyfish"]}
 const PAIR_N := {storm = "starry storm", kinheart = "mended heart", kinlava = "seams of fire", polar = "polar night",
-	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night", kinbolt = "broken sky", magnet = "magnetic storm", deep = "the deep", lavaheart = "heart of the volcano"}
+	springtide = "springtide", fireice = "fire and ice", snack = "a light snack", witch = "witch's fire", summer = "summer night", kinbolt = "broken sky", magnet = "magnetic storm", deep = "the deep", lavaheart = "heart of the volcano", swamp = "swamp night", cambrian = "Cambrian night"}
 ## how often a legend that could be a pair is one
 const PAIR_P := 0.12
 

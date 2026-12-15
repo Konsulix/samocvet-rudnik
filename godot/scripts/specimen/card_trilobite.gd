@@ -65,7 +65,7 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D) -
 	ct.find = p
 	ct.data = h.get_meta("awaken")
 	ct._pearls = p.get_meta("awaken_pearls", h.get_meta("awaken_pearls", []))
-	ct._plamp = p.get_meta("awaken_lamp", null)
+	ct._plamp = p.get_meta("awaken_lamp") if p.has_meta("awaken_lamp") else null   # (a null default counts as none: an error each card without pearls)
 	card_.add_child(ct)
 
 func _ready() -> void:
@@ -293,6 +293,7 @@ func _process(dt: float) -> void:
 		_think(b, dt, ps)
 		_place(b, ps)
 	_hunter(dt, ps)
+	_jellies(ps)
 	_send(ps)
 	_glow_pearls(dt)
 
@@ -536,7 +537,34 @@ func _hunter(dt: float, ps: Vector2) -> void:
 		if near < 50.0: _roll_up(b, hp, _rng.randf_range(2.2, 3.2))
 	if float(_hunt.t) > 4.2: _hunt = {}
 
+## (15.12) a Cambrian night (SpecLegend.PAIRS "cambrian"): the jellies of the same find drift out over the card
+## (CardJelly, card meta "jelly_pts": x, y, size, how far out); over the silt their glow wakes its plankton, and a
+## crawler one passes over freezes and rolls up, as under the hunter's shadow
+var _jel: Array[Vector4] = []
+func _jellies(ps: Vector2) -> void:
+	_jel.clear()
+	if not card.has_meta("jelly_pts"): return
+	var to_p := info.get_global_transform().affine_inverse() * card.get_global_transform()
+	for q: Vector4 in card.get_meta("jelly_pts"):
+		var pp: Vector2 = to_p * Vector2(q.x, q.y)
+		var r := maxf(18.0, q.z * 0.6)
+		if pp.x < -r * 2.0 or pp.x > ps.x + r * 2.0 or pp.y < -r * 2.0 or pp.y > ps.y + r * 2.0: continue
+		var k := clampf(q.w, 0.0, 1.0)
+		_jel.append(Vector4(pp.x, pp.y, r, k))
+		for b: Dictionary in _bugs:
+			if String(b.dig) != "" or k < 0.5: continue
+			var near := pp.distance_to(b.pos as Vector2)
+			if near < r * 2.6 and float(b.roll_to) <= 0.0:
+				b.pause = maxf(float(b.pause), 0.6)
+				b.spin = 0.0
+			if near < r * 1.1 and _t - float(b.get("jel_t", -99.0)) > 6.0:
+				b.jel_t = _t
+				_roll_up(b, pp, _rng.randf_range(1.8, 2.8))
+
 func _send(ps: Vector2) -> void:
+	var jl := PackedVector4Array()
+	for i in 4: jl.append(_jel[i] if i < _jel.size() else Vector4.ZERO)
+	_sm.set_shader_parameter("jel", jl)
 	_send_to(_sm, ps)
 	_send_to(_cm, ps)
 	var dg := PackedVector4Array()
