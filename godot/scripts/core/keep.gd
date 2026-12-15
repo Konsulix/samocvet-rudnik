@@ -19,6 +19,8 @@ const PATHS := [
 	"res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg", "res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg",
 	"res://assets/textures/gold/gold_diff.png", "res://assets/textures/gold/gold_nrm.png", "res://assets/textures/gold/gold_rough.png",
 	"res://assets/specimen/lurker/strider.png", "res://assets/specimen/lurker/head.png", "res://assets/specimen/lurker/body.png",
+	"res://assets/specimen/fern3d/frond_a.obj", "res://assets/specimen/fern3d/frond_b.obj", "res://assets/specimen/fern3d/frond_a_d.png",
+	"res://assets/specimen/fern3d/frond_a_n.png", "res://assets/specimen/fern3d/frond_b_d.png", "res://assets/specimen/fern3d/frond_b_n.png",
 	"res://assets/ui/card_back.png", "res://assets/ui/card_back/logo.png", "res://assets/ui/card_back/plate.png",
 	"res://assets/ui/card_back/vial.png", "res://assets/ui/card_back/back_agate.png", "res://assets/ui/card_back/back_lapis.png",
 	"res://assets/ui/card_back/back_malachite.png", "res://assets/audio/amb/fire/burn.ogg", "res://assets/audio/sfx/bowl_ping.ogg",

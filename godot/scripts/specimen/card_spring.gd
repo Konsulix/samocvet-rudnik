@@ -30,6 +30,7 @@ const SPROUTS := 9
 
 static var test_at := -1.0
 static var test_tap := -1.0
+static var test_u := -1.0     # a test: the fronds up and held this far unrolled (`spring_u=U`)
 
 var card: Control
 var view: SpecView
@@ -37,7 +38,13 @@ var info: Control
 var root: Node3D
 var _slate: ColorRect
 var _fronds_layer: Control
-var _ci: RID            # the fronds, one draw call
+var _vp: SubViewport    # the fronds: scans of a real one in their own 3D layer (fern_frond.gdshader rolls them up)
+var _cam: Camera3D
+var _tr: TextureRect
+var _fern_mats: Array = []
+var _fern_nodes: Array = []
+const PX := 2.5
+const FROND_MESH := ["res://assets/specimen/fern3d/frond_a.obj", "res://assets/specimen/fern3d/frond_b.obj"]
 var _ci_top: RID        # the spores and sprouts
 var _age := 0.0
 var _t := -1.0          # in the cycle; < 0 before the first spring
@@ -68,6 +75,7 @@ func _ready() -> void:
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("spring_at="): test_at = float(ar.get_slice("=", 1))
 		if ar.begins_with("spring_tap="): test_tap = float(ar.get_slice("=", 1))
+		if ar.begins_with("spring_u="): test_u = float(ar.get_slice("=", 1))
 	_rng.seed = hash(root.get_instance_id()) if test_at < 0.0 else 7
 	# the prints in the panel's slate: over the slate (its first child), under its words
 	var hold := Control.new()
@@ -88,17 +96,64 @@ func _ready() -> void:
 	view.add_child(_fronds_layer)
 	view.move_child(_fronds_layer, view._img.get_index() + 1)
 	_fronds_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ci = RenderingServer.canvas_item_create()
-	RenderingServer.canvas_item_set_parent(_ci, _fronds_layer.get_canvas_item())
+	_layer()
 	_ci_top = RenderingServer.canvas_item_create()
 	RenderingServer.canvas_item_set_parent(_ci_top, get_canvas_item())
 	view.tapped.connect(_spore_puff)
 	tree_exiting.connect(func() -> void:
-		RenderingServer.free_rid(_ci)
 		RenderingServer.free_rid(_ci_top)
 		_unpress(true)
 		if is_instance_valid(hold): hold.queue_free()
 		if is_instance_valid(_fronds_layer): _fronds_layer.queue_free())
+
+## the fronds' 3D layer: its world in the window's points, an orthographic camera straight on
+func _layer() -> void:
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.transparent_bg = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_vp)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.6, 0.5)
+	env.ambient_light_energy = 0.32
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	we.environment = env
+	_vp.add_child(we)
+	_cam = Camera3D.new()
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.near = 1.0
+	_cam.far = 2000.0
+	_cam.position = Vector3(0, 0, 600)
+	_vp.add_child(_cam)
+	_cam.current = true
+	# (the stone's studio light: warm from above-left, a cool fill from the right)
+	var key := DirectionalLight3D.new()
+	key.rotation = Vector3(-0.8, -0.6, 0.0)
+	key.light_color = Color(1.0, 0.92, 0.78)
+	key.light_energy = 0.7
+	_vp.add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.rotation = Vector3(-0.2, 2.2, 0.0)
+	fill.light_color = Color(0.6, 0.75, 0.9)
+	fill.light_energy = 0.35
+	_vp.add_child(fill)
+	for k in ["a", "b"]:
+		var fm := ShaderMaterial.new()
+		fm.shader = preload("res://shaders/fern_frond.gdshader")
+		fm.set_shader_parameter("tex_d", Keep.res("res://assets/specimen/fern3d/frond_%s_d.png" % k))
+		fm.set_shader_parameter("tex_n", Keep.res("res://assets/specimen/fern3d/frond_%s_n.png" % k))
+		_fern_mats.append(fm)
+	_tr = TextureRect.new()
+	_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tr.texture = _vp.get_texture()
+	_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tr.stretch_mode = TextureRect.STRETCH_SCALE
+	_fronds_layer.add_child(_tr)
+	_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 # ---------------------------------------------------------------- the layout (once the panel has its size)
 
@@ -127,9 +182,20 @@ func _lay_out() -> void:
 	for i in xs.size():
 		var x: float = xs[i]
 		var lean := (0.5 - x / w) * 0.9 + _rng.randf_range(-0.15, 0.15)
-		_fronds.append({x = x, len = _rng.randf_range(80.0, 128.0) * (0.8 if i >= 2 else 1.0), lean = lean,
+		_fronds.append({x = x, len = _rng.randf_range(105.0, 150.0) * (0.8 if i >= 2 else 1.0), lean = lean,
 			side = (1.0 if x < w * 0.5 else -1.0) * (1.0 if _rng.randf() < 0.8 else -1.0),
 			delay = _rng.randf_range(0.0, 1.3), w = _rng.randf_range(2.6, 3.4), seed = _rng.randf() * 10.0})
+	for n in _fern_nodes: (n as Node).queue_free()
+	_fern_nodes.clear()
+	for i in _fronds.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = Keep.res(FROND_MESH[i % 2]) as Mesh
+		mi.material_override = _fern_mats[i % 2]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vp.add_child(mi)
+		_fern_nodes.append(mi)
+	# (the layer's size once, now: resized midway it would rebuild its buffers)
+	_vp.size = Vector2i((view.size * PX).round())
 
 func _info_rect() -> Rect2:
 	return card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
@@ -259,27 +325,39 @@ static func frond_line(base: Vector2, dir_a: float, length: float, u: float, sid
 	return pts
 
 func _draw_fronds(go: float) -> void:
-	RenderingServer.canvas_item_clear(_ci)
-	if _t < 0.0 or _fronds.is_empty(): return
+	var on := _t >= 0.0 and not _fronds.is_empty() and _t < T_DOWN + 2.0 + 1.3
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	_tr.visible = on
+	if not on: return
 	var foot := _info_rect()
 	var ptop: float = (view.get_global_transform().affine_inverse() * card.get_global_transform() * foot.position).y
-	var verts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
-	for f: Dictionary in _fronds:
+	var vs := view.size
+	_cam.size = vs.y
+	for i in _fronds.size():
+		var f: Dictionary = _fronds[i]
+		var mi := _fern_nodes[i] as MeshInstance3D
 		var td: float = _t - float(f.delay)
 		# up from behind the panel, uncoiling; rolled up again and sunk back as the spring goes
 		var up := smoothstep(T_UP, T_UP + 1.6, td) * (1.0 - smoothstep(T_DOWN, T_DOWN + 1.6, _t))
+		mi.visible = up > 0.0
 		if up <= 0.0: continue
-		var u := 0.08 + 0.92 * _ease(clampf((td - T_OPEN) / T_OPEN_D, 0.0, 1.0))
-		u = lerpf(u, 0.12, go)
+		var u := 0.06 + 0.94 * _ease(clampf((td - T_OPEN) / T_OPEN_D, 0.0, 1.0))
+		u = lerpf(u, 0.1, go)
+		if test_u >= 0.0:
+			u = test_u
+			up = 1.0
 		var length: float = float(f.len)
-		var shown := length * (0.35 + 0.65 * u)   # (the coil's height, not its length, is what stands up)
-		var base := Vector2(float(f.x), ptop + 10.0 + shown * (1.0 - up) * 1.15)
-		var sway := sin(_age * 0.9 + float(f.seed)) * 0.05 * u
-		var line := frond_line(base, -PI * 0.5 + float(f.lean) * 0.5 + sway, length, u, float(f.side), 40)
-		_frond_mesh(verts, cols, idx, line, length, u, float(f.w), float(f.side), go, float(f.seed))
-	if idx.size() > 0: RenderingServer.canvas_item_add_triangle_array(_ci, idx, verts, cols)
+		var shown := length * (0.45 + 0.55 * u)   # (the coil's height, not its length, is what stands up)
+		var base := Vector2(float(f.x), ptop + 12.0 + shown * (1.0 - up) * 1.1)
+		var w3 := Vector3(base.x - vs.x * 0.5, vs.y * 0.5 - base.y, 0.0)
+		var sd: float = float(f.side)
+		# seen from its side while it is rolled (the spiral shows), turning its face to us as it opens
+		var yaw := sd * lerpf(1.3, 0.45, smoothstep(0.2, 0.9, u))
+		var lean: float = -float(f.lean) * 0.5 - sin(_age * 0.9 + float(f.seed)) * 0.04 * u
+		mi.transform = Transform3D(Basis(Vector3.BACK, lean) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * length), w3)
+		mi.set_instance_shader_parameter("unroll", u)
+		mi.set_instance_shader_parameter("side", 1.0)
+		mi.set_instance_shader_parameter("carbon", go)
 
 static func _ease(x: float) -> float:
 	return 1.0 - pow(1.0 - x, 2.2)
