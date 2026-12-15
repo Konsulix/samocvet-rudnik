@@ -46,7 +46,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 		# (14.12) the alligator's lurker: its eyes in the skull — they go dark while they are up in the card's swamp
 		"lurker": _watching(root, r, eyes, sk, "lurker")
 		"candle": _candle(root, sk, r, bones, surf, SpecForms.col_of(String(b._sid), int(b.seed0)) if String(b._sid) != "" and Data.SP.has(String(b._sid)) else Color(-1, 0, 0))
-		"fireflies": _swarm(root, r, bones[0], nrs[0])
+		"fireflies": _swarm(root, r, bones[0], nrs[0], SKULL_FIREFLY_N)
 		"flutter": _flock(root, r)
 		"deathless": _shatter(root, sk, r, bones[0], bone_m)
 	# (10.12) a pair's second legend (SpecLegend.PAIRS): the deer's spring brings the butterflies
@@ -54,7 +54,7 @@ static func dress(b: RefCounted, sk: Dictionary, bones: Array, nrs: Array, bone_
 	if fx2 == "flutter": _flock(root, r)
 	# (11.12) the witch's fire: Yaga's eyes and a candle on the crown; a light snack: the chameleon and the swarm
 	if fx2 == "candle": _candle(root, sk, r, bones, surf, SpecForms.col_of(String(b._sid), int(b.seed0)) if String(b._sid) != "" and Data.SP.has(String(b._sid)) else Color(-1, 0, 0))
-	if fx2 == "fireflies": _swarm(root, r, bones[0], nrs[0])
+	if fx2 == "fireflies": _swarm(root, r, bones[0], nrs[0], SKULL_FIREFLY_N)
 	if fx in SpecBeastFx.ALL or ("starry" in [fx, fx2] and sk.has("horn_mi")): SpecBeastFx.dress(b, sk, bones, nrs, bone_m, surf)
 
 ## an eye socket of this skull, found on the skull itself (as SpecSkull._lip): rays straight at the face fall deep into
@@ -428,7 +428,10 @@ static func _flame_mat(ca: Color, cb: Color, mode: int, power: float, seed: floa
 ## head), each flashing its lantern in its own rhythm — a quick flare and a slow fade, a soft halo round it, the bone
 ## lit by the nearest of them; and every so often the whole swarm falls into step, a wave of light crossing it
 const FIREFLY_N := 16
-static func _swarm(root: Node3D, r: Rng32, cr: Geo, nr: PackedVector3Array) -> void:
+## (15.12) a skull's own: half again — it had a second swarm over it till then (SpecimenBuilder, by mistake), twice
+## the fireflies; the user kept half of what that one gave, in this one swarm, all flashing in step
+const SKULL_FIREFLY_N := 24
+static func _swarm(root: Node3D, r: Rng32, cr: Geo, nr: PackedVector3Array, n := FIREFLY_N) -> void:
 	root.set_meta("dark", true)
 	var bb := cr.aabb()
 	# points to hover over: all round the head, not only its top
@@ -448,7 +451,7 @@ static func _swarm(root: Node3D, r: Rng32, cr: Geo, nr: PackedVector3Array) -> v
 	sw.xs = maxf(bb.size.x, 0.1)
 	root.add_child(sw)
 	var col := Color(0.72, 1.0, 0.3)
-	for k in FIREFLY_N:
+	for k in n:
 		var q: Array = haunts[int(r.next() * haunts.size())]
 		var fly := SpecButterfly.put_model(root, Rng32.new(int(r.next() * 1000000.0)), "firefly", "glow", 0.085 + r.next() * 0.035, true, q[0], q[1], haunts, false)
 		# (no shadows off them: sixteen little crosses crawling over the bone)
