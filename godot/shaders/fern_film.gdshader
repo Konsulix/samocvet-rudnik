@@ -384,7 +384,7 @@ void fragment() {
 		float w = fract(UV2.x * 1.3 - TIME * 0.22);
 		float pulse = smoothstep(0.0, 0.08, w) * (1.0 - smoothstep(0.08, 0.35, w));
 		float alive = 0.5 + 0.5 * sin(TIME * 0.6 + UV2.x * 3.0);
-		ALBEDO = mix(ALBEDO, vec3(0.12, 0.32, 0.08), (0.35 * alive + 0.25) * life);
+		ALBEDO = mix(ALBEDO, vec3(0.1, 0.3, 0.06), (0.3 * alive + 0.5) * life);
 		EMISSION += vec3(0.45, 1.3, 0.35) * (pulse * (0.35 + 1.4 * marks + stem) + 0.06 * alive) * spring * (0.15 + 0.85 * life);
 	}
 }

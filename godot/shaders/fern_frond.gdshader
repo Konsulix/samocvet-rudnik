@@ -17,6 +17,7 @@ const float B = 0.2;          // the spiral's pitch: smaller is tighter
 const float RHO_MIN = 0.012;
 
 varying float coil;
+varying float along;
 
 vec2 spiral(float rho) {
 	float c = B / sqrt(1.0 + B * B);
@@ -41,6 +42,7 @@ void vertex() {
 	// (its stalk and the first pinnae stand straight from the start: a crozier rises on its stalk)
 	float sf = 0.3 + 0.7 * clamp(unroll, 0.0, 1.0);
 	coil = 0.0;
+	along = s;
 	// (it nods a little, more to its tip)
 	float bend = sway * s * s;
 	if (s > sf) {
@@ -74,9 +76,11 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(tex_d, UV);
-	vec3 col = c.rgb * vec3(0.68, 0.72, 0.6);   // (the scan, lit flat, is pale lime: deeper here, as under the card's light)
+	vec3 col = c.rgb * vec3(0.5, 0.56, 0.42);   // (the scan, lit flat, is pale lime: deeper here, as under the card's light)
 	// a young crozier: paler, browner, downy
 	col = mix(col, col * vec3(1.05, 0.78, 0.5) + vec3(0.07, 0.04, 0.01), coil * 0.8);
+	// (darker down into the shade behind the panel)
+	col *= mix(0.35, 1.0, smoothstep(0.0, 0.5, along));
 	vec3 carb = vec3(0.05, 0.046, 0.042) + col * 0.06;
 	col = mix(col, carb, carbon);
 	ALBEDO = col;

@@ -59,7 +59,7 @@ void fragment() {
 			float cs = cos(q.w);
 			float sn = sin(q.w);
 			vec2 u = vec2(cs * d.x + sn * d.y, -sn * d.x + cs * d.y) / q.z;
-			vec2 tc = vec2(0.5 + u.x, 0.5 + u.y);
+			vec2 tc = vec2(0.5 + u.x * 2.0, 0.5 + u.y);   // (a picture half as wide as it is long)
 			if (tc.x < 0.01 || tc.x > 0.99 || tc.y < 0.005 || tc.y > 0.995) continue;
 			vec4 tx = texture(prints, vec2((imp2[i].x + tc.x) / NK, tc.y));
 			if (tx.a <= 0.01) continue;
@@ -70,7 +70,7 @@ void fragment() {
 			vec3 green = mix(vec3(0.05, 0.15, 0.04), vec3(0.3, 0.55, 0.16), pr.y);
 			float pulse = smoothstep(0.0, 0.06, fract(pr.z * 1.4 - t * 0.35)) * (1.0 - smoothstep(0.06, 0.3, fract(pr.z * 1.4 - t * 0.35)));
 			vec3 pc = mix(carbon, green, life) + vec3(0.25, 0.7, 0.2) * pulse * pr.y * pr.y * life * 0.8;
-			float pa = pr.x * mix(0.42, 0.62, life);
+			float pa = pr.x * mix(0.42, 0.66, life);
 			col = mix(col, pc, pa / max(a + pa, 1e-4));
 			a = max(a, pa);
 		}

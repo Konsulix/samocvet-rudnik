@@ -27,7 +27,7 @@ const T_PRESS := 18.6    # the words pressed into the stone
 const T_PRESS_D := 2.6
 const SPORES := 46
 const SHOOT := "res://assets/specimen/fern3d/shoot.png"
-const SPROUTS := 9
+const SPROUTS := 10
 
 static var test_at := -1.0
 static var test_tap := -1.0
@@ -121,7 +121,7 @@ func _layer() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.6, 0.5)
-	env.ambient_light_energy = 0.32
+	env.ambient_light_energy = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	we.environment = env
 	_vp.add_child(we)
@@ -162,31 +162,45 @@ func _layer() -> void:
 func _lay_out() -> void:
 	var ig := _info_rect()
 	_imps.clear()
-	var tries := 0
-	var want := 3 + _rng.randi() % 2
+	# (15.12, «looks bad»: big prints under the words read as a green smudge) three, smaller, each where it covers the
+	# fewest words — often at the panel's edge and running off it, as a print on a slab broken off does
+	var words := _word_rects(2.0)
 	var kinds := [0, 1, 2, 3, 4, 5]
 	kinds.shuffle()
-	while _imps.size() < want and tries < 60:
-		tries += 1
-		var sz := _rng.randf_range(90.0, 130.0)
-		var at := Vector2(_rng.randf_range(ig.position.x + 20.0, ig.end.x - 20.0), _rng.randf_range(ig.position.y + 18.0, ig.end.y - 50.0))
-		var ok := true
-		for o: Array in _imps:
-			if (o[0] as Vector2).distance_to(at) < (float(o[1]) + sz) * 0.3: ok = false
-		if not ok: continue
-		_imps.append([at, sz, _rng.randf_range(-0.9, 0.9) + (PI if _rng.randf() < 0.3 else 0.0), float(kinds[_imps.size() % kinds.size()]), _rng.randf() * 10.0])
+	for k in 3:
+		var best: Array = []
+		var best_s := INF
+		for t in 70:
+			var sz := _rng.randf_range(70.0, 100.0)
+			var at := Vector2(_rng.randf_range(ig.position.x - 10.0, ig.end.x + 10.0), _rng.randf_range(ig.position.y + 6.0, ig.end.y + 10.0))
+			var turn := _rng.randf_range(-1.2, 1.2) + (PI if _rng.randf() < 0.3 else 0.0)
+			var dir := Vector2(sin(turn), -cos(turn))
+			var sc := 0.0
+			# (its length sampled along: how much of it lies on a word, how much off the panel)
+			for j in 9:
+				var q := at + dir * sz * (float(j) / 8.0 - 0.5)
+				for r: Rect2 in words:
+					if r.has_point(q): sc += 1.0
+				if not ig.has_point(q): sc += 0.8
+			for o: Array in _imps:
+				if (o[0] as Vector2).distance_to(at) < (float(o[1]) + sz) * 0.42: sc += 20.0
+			if sc < best_s:
+				best_s = sc
+				best = [at, sz, turn, float(kinds[k]), _rng.randf() * 10.0]
+		_imps.append(best)
 	# the fronds: up from behind the panel's ribbon, at its corners and once between (not over the stone's middle)
 	_fronds.clear()
 	var w := view.size.x
-	var xs := [w * _rng.randf_range(0.1, 0.2), w * _rng.randf_range(0.8, 0.9)]
-	if _rng.randf() < 0.75: xs.append(w * (_rng.randf_range(0.27, 0.34) if _rng.randf() < 0.5 else _rng.randf_range(0.66, 0.73)))
-	if _rng.randf() < 0.5: xs.append(w * (_rng.randf_range(0.03, 0.08) if _rng.randf() < 0.5 else _rng.randf_range(0.92, 0.97)))
+	# (15.12, «looks bad»: a pot of greens over the stone — now two at the window's lower corners, leaning out to the
+	# frame, now and then a small third at the very edge)
+	var xs := [w * _rng.randf_range(0.1, 0.17), w * _rng.randf_range(0.83, 0.9)]
+	if _rng.randf() < 0.35: xs.append(w * (_rng.randf_range(0.16, 0.22) if _rng.randf() < 0.5 else _rng.randf_range(0.78, 0.84)))
 	for i in xs.size():
 		var x: float = xs[i]
-		var lean := (0.5 - x / w) * 0.9 + _rng.randf_range(-0.15, 0.15)
-		_fronds.append({x = x, len = _rng.randf_range(105.0, 150.0) * (0.8 if i >= 2 else 1.0), lean = lean,
-			side = (1.0 if x < w * 0.5 else -1.0) * (1.0 if _rng.randf() < 0.8 else -1.0),
-			delay = _rng.randf_range(0.0, 1.3), w = _rng.randf_range(2.6, 3.4), seed = _rng.randf() * 10.0})
+		var lean := (x / w - 0.5) * 0.8 + _rng.randf_range(-0.1, 0.1)
+		_fronds.append({x = x, len = _rng.randf_range(110.0, 140.0) * (0.7 if i >= 2 else 1.0), lean = lean,
+			side = (1.0 if x < w * 0.5 else -1.0),
+			delay = _rng.randf_range(0.0, 1.0) + (0.8 if i >= 2 else 0.0), w = 3.0, seed = _rng.randf() * 10.0})
 	for n in _fern_nodes: (n as Node).queue_free()
 	_fern_nodes.clear()
 	for i in _fronds.size():
@@ -356,7 +370,16 @@ func _spore_puff() -> void:
 		else: tgt = src + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(60.0, 220.0)
 		var ctrl := src.lerp(tgt, 0.4) + Vector2(_rng.randf_range(-60.0, 60.0), _rng.randf_range(-110.0, -30.0))
 		_spores.append({a = src, c = ctrl, b = tgt, t = -_rng.randf_range(0.0, 0.35), dur = _rng.randf_range(1.1, 2.0),
-			r = _rng.randf_range(0.9, 1.7), sprout = sprout, seed = _rng.randf() * 10.0})
+			r = _rng.randf_range(1.5, 2.6), sprout = sprout, seed = _rng.randf() * 10.0})
+
+## the panel's words and buttons, in the card's points, grown by g
+func _word_rects(g: float) -> Array:
+	var out := []
+	for n in info.find_children("*", "", true, false):
+		if (n is Label or n is Button) and (n as Control).is_visible_in_tree():
+			var c := n as Control
+			out.append((card.get_global_transform().affine_inverse() * c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).grow(g))
+	return out
 
 ## where a spore may settle and sprout: the panel's slate between its words (not on a word or a button; on the brass
 ## round the window they read as sticks)
@@ -368,17 +391,31 @@ func _free_spots(want: int) -> Array:
 		if (n is Label or n is Button) and (n as Control).is_visible_in_tree():
 			var c := n as Control
 			keep.append((card.get_global_transform().affine_inverse() * c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).grow(4.0))
+	var vx0: float = (card.get_global_transform().affine_inverse() * view.get_global_transform() * Vector2.ZERO).x
 	var tries := 0
 	while out.size() < want and tries < 200:
 		tries += 1
-		var p := Vector2(_rng.randf_range(ig.position.x + 12.0, ig.end.x - 12.0), _rng.randf_range(ig.position.y + 44.0, ig.end.y - 10.0))
+		var p: Vector2
 		var ok := true
+		var on_rib := 0
+		for q: Vector2 in out:
+			if q.y < ig.position.y: on_rib += 1
+		for sp: Dictionary in _sprouts:
+			if (sp.at as Vector2).y < ig.position.y: on_rib += 1
+		if on_rib < 4 and _rng.randf() < 0.6:
+			# (most along the brass ribbon over the panel: they come up into the stone's window, clear of the words —
+			# not where the big fronds stand)
+			p = Vector2(_rng.randf_range(ig.position.x + Reveal.INFO_R + 6.0, ig.end.x - Reveal.INFO_R - 6.0), ig.position.y - 2.5)
+			for f: Dictionary in _fronds:
+				if absf(p.x - (vx0 + float(f.x))) < 34.0: ok = false
+		else:
+			p = Vector2(_rng.randf_range(ig.position.x + 12.0, ig.end.x - 12.0), _rng.randf_range(ig.position.y + 44.0, ig.end.y - 10.0))
 		# (the shoot rises from it: none of its height on a word)
 		for r: Rect2 in keep:
 			for k in 5:
 				if r.has_point(p - Vector2(0, k * 9.0)): ok = false
 		for q: Vector2 in out:
-			if q.distance_to(p) < 16.0: ok = false
+			if q.distance_to(p) < 30.0: ok = false
 		for s: Dictionary in _sprouts:
 			if (s.at as Vector2).distance_to(p) < 16.0: ok = false
 		if ok: out.append(p)
@@ -400,15 +437,16 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 			continue
 		if x >= 1.0:
 			if s.sprout and _sprouts.size() < SPROUTS * 2:
-				_sprouts.append({at = s.b, t = 0.0, seed = float(s.seed), len = _rng.randf_range(24.0, 36.0),
-					side = 1.0 if _rng.randf() < 0.5 else -1.0, lean = _rng.randf_range(-0.5, 0.5)})
+				_sprouts.append({at = s.b, t = 0.0, seed = float(s.seed), len = _rng.randf_range(26.0, 58.0),
+					side = 1.0 if _rng.randf() < 0.5 else -1.0, lean = _rng.randf_range(-0.9, 0.9)})
 			continue
 		keep.append(s)
 		var e := 1.0 - pow(1.0 - x, 2.0)
 		var p := (s.a as Vector2).lerp(s.c, e).lerp((s.c as Vector2).lerp(s.b, e), e)
 		p += Vector2(sin(_age * 3.0 + float(s.seed)), cos(_age * 2.3 + float(s.seed) * 1.7)) * 3.0 * x
 		var a := smoothstep(0.0, 0.08, x) * (1.0 - smoothstep(0.85, 1.0, x) * (0.0 if s.sprout else 1.0))
-		_dot(verts, cols, idx, p, float(s.r), Color(0.78, 0.48, 0.2, 0.9 * a))
+		_dot(verts, cols, idx, p, float(s.r) * 3.2, Color(1.0, 0.72, 0.3, 0.16 * a))
+		_dot(verts, cols, idx, p, float(s.r), Color(1.0, 0.78, 0.4, 0.95 * a))
 	_spores = keep
 	if idx.size() > 0: RenderingServer.canvas_item_add_triangle_array(_ci_top, idx, verts, cols)
 	# the sprouts: a young shoot of bracken out of each — a scan of a real one (shoot.png, fern_sprite.py), rising from
@@ -429,7 +467,7 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 		var lean: float = float(s.lean) * 0.4 + sin(_age * 1.3 + float(s.seed)) * 0.05
 		var xf := Transform2D(lean, at)
 		RenderingServer.canvas_item_add_set_transform(_ci_top, xf)
-		var c := Color(1, 1, 1).lerp(Color(0.16, 0.15, 0.14), gone)
+		var c := Color(0.95, 1.12, 0.82).lerp(Color(0.16, 0.15, 0.14), gone)
 		c.a = smoothstep(0.0, 0.15, up)
 		RenderingServer.canvas_item_add_texture_rect(_ci_top, Rect2(Vector2(-w * 0.5, -h), Vector2(w, h)), tex.get_rid(), false, c)
 	RenderingServer.canvas_item_add_set_transform(_ci_top, Transform2D.IDENTITY)
