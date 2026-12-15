@@ -34,7 +34,7 @@ uniform sampler2D rock_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_nrm : filter_linear_mipmap, repeat_enable;
 
-const float CELL = 11.0;           // the boulders' grid
+const float CELL = 13.0;           // the boulders' grid
 
 float h2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -99,7 +99,7 @@ float base_sd(vec2 p) {
 	vec2 c = size * 0.5;
 	float out_d = sd_box(p - c, c, r);                       // < 0 inside the card
 	// (the stone is thicker than the brass under it: it creeps a few points over the window's edge)
-	float win = sd_box(p - c, c - vec2(frame_in + 5.0), win_r + 5.0);
+	float win = sd_box(p - c, c - vec2(frame_in + 3.0), win_r + 3.0) + (vn(p * 0.09) - 0.5) * 3.0;
 	float band = max(out_d, -win);
 	return min(band, rib_sd(p));
 }
@@ -109,63 +109,41 @@ float room(vec2 p) {
 	bool over_panel = pq.y > rim_w && pq.x > panel_r * 0.6 && pq.x < panel.z - panel_r * 0.6;
 	return over_panel ? 0.4 : 1.0;
 }
-// (15.12, «a leopard, not a stone facade»: no cells with dark rims and puffed tops any more) the stone is laid as
-// masonry: one course of oblong blocks running along the band, their joints straight (each a little askew), some
-// blocks split into two courses; a block of its own in each corner; the ribbon over the panel one course too.
-// Flat faces with a small chamfer, tones close together.
-// x — signed distance to the band's edge (< 0 on it), y — height (0..1), z — distance to the joint, w — the block's hash
-float joint_at(float i, float key, float v, float W) {
-	return i * 42.0 + (h2(vec2(i, key)) - 0.5) * 22.0 + (v - W * 0.5) * (h2(vec2(i, key + 9.0)) - 0.5) * 0.35;
-}
-vec4 stone(vec2 p, float b0) {
-	vec2 c = size * 0.5;
-	vec2 ap = abs(p - c);
-	float W = frame_in + 5.0;
-	float u, v, key;
-	float rb = rib_sd(p);
-	float band = max(sd_box(p - c, c, r), -sd_box(p - c, c - vec2(W), win_r + 5.0));
-	float to_end = 99.0;
-	if (rb < band) {
-		// the ribbon: along it, across it
-		u = p.x; v = rb + rim_w * 0.5; key = 4.0;
-	} else {
-		bool upright = ap.x / c.x > ap.y / c.y;
-		v = -sd_box(p - c, c, r);
-		u = upright ? p.y : p.x;
-		key = upright ? (p.x < c.x ? 0.0 : 1.0) : (p.y < c.y ? 2.0 : 3.0);
-		// up to the corner block
-		float Wc = W + 5.0;
-		to_end = upright ? (c.y - Wc) - ap.y : (c.x - Wc) - ap.x;
-		if (ap.x > c.x - Wc && ap.y > c.y - Wc) {
-			// the corner block
-			vec2 q = vec2(p.x < c.x ? 0.0 : 1.0, p.y < c.y ? 0.0 : 1.0);
-			float seam = min(ap.x - (c.x - Wc), ap.y - (c.y - Wc));
-			float h = mix(0.85, 1.0, h2(q + 20.0)) * smoothstep(0.0, 1.4, min(seam, -b0));
-			return vec4(b0, h, seam, h2(q + 30.0));
-		}
+// the stone with its boulders: x — signed distance (< 0 on the stone), y — the boulders' dome height (0..1)
+vec2 stone(vec2 p, float b0) {
+	float d = b0;
+	float dome = 0.0;
+	vec2 g = floor(p / CELL);
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 cell = g + vec2(float(i), float(j));
+		vec2 o = h22(cell);
+		if (o.x < 0.1) continue;                              // some cells have none
+		vec2 cp = (cell + 0.15 + 0.7 * o) * CELL;
+		float cb = base_sd(cp);
+		if (cb > 2.0 || cb < -6.0) continue;                   // only along the stone's edges
+		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp);
+		// a little squashed and turned: no two the same
+		float ang = h2(cell + 8.7) * 6.283;
+		vec2 v = p - cp;
+		v = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * v;
+		v.x *= mix(0.7, 1.35, h2(cell + 2.3));
+		// a chunk of rock, not a bead: a polygon of 5..7 broken faces, its outline warped a little
+		float ns = floor(mix(5.0, 8.0, h2(cell + 5.9)));
+		float an = 6.283 / ns;
+		float aa0 = atan(v.y, v.x);
+		float lv = length(v) * (1.0 + (vn(p * 0.6 + cell) - 0.5) * 0.25);
+		float poly = cos(floor(0.5 + aa0 / an) * an - aa0) * lv;
+		float dd = poly - rad;
+		d = smin(d, dd, 2.2);
+		// faceted: planes rising to a ridge, a flattish top
+		dome = max(dome, min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mix(0.6, 1.0, h2(cell + 1.7)));
 	}
-	float i = floor(u / 42.0);
-	float bl, bh, id;
-	float b1 = joint_at(i, key, v, W);
-	if (u < b1) { bl = joint_at(i - 1.0, key, v, W); bh = b1; id = i - 1.0; }
-	else { bl = b1; bh = joint_at(i + 1.0, key, v, W); id = i; }
-	float seam = min(min(u - bl, bh - u), to_end);
-	vec2 bid = vec2(id, key);
-	// some blocks laid as two courses
-	if (key < 3.5 && h2(bid + 7.0) > 0.6) {
-		float split = W * mix(0.42, 0.58, h2(bid + 8.0));
-		seam = min(seam, abs(v - split));
-		bid += vec2(0.0, v > split ? 10.0 : 20.0);
-	}
-	// weathered: the joints and the arrises chipped and worn unevenly
-	seam += (vn(p * 0.7 + bid) - 0.5) * 1.4 + (vn(p * 2.2) - 0.5) * 0.5;
-	float wear = (vn(p * 0.5 + 40.0) - 0.5) * 1.6;
-	float h = mix(0.85, 1.0, h2(bid + 1.7)) * smoothstep(0.0, 1.6, min(seam, -b0 + wear)) + (fbm(p * 0.35 + bid) - 0.5) * 0.12;
-	return vec4(b0, h, seam, h2(bid + 4.4));
+	return vec2(d, dome);
 }
-// the stone's height (points-ish)
+// the stone's height (points-ish): a low plateau rounded at its edges, and the boulders' faceted domes
 float hgt(vec2 p) {
-	return stone(p, base_sd(p)).y * 5.0;
+	vec2 st = stone(p, base_sd(p));
+	return sqrt(clamp(-st.x / 4.0, 0.0, 1.0)) * 2.2 + st.y * 5.5;
 }
 // the cracks: the edges of a coarse cellular pattern, how near (points)
 float crack_line(vec2 p) {
@@ -185,9 +163,9 @@ void fragment() {
 	float b0 = base_sd(p);
 	if (b0 > 16.0) { COLOR = vec4(0.0); }
 	else {
-		vec4 st = stone(p, b0);
-		// (a little grit on the broken edge)
-		float sd = st.x;
+		vec2 st = stone(p, b0);
+		// the boulders' warped edge: no ruler lines
+		float sd = st.x + (fbm(p * 0.25) - 0.5) * 2.2;
 		float aa = max(fwidth(sd), 0.4);
 		float a_st = smoothstep(aa, -aa, sd);
 		// how far from the nearest root, a little ragged
@@ -198,25 +176,18 @@ void fragment() {
 		}
 		float rag = (fbm(p * 0.045 + 3.0) - 0.5) * 60.0;
 		// ---- the cracks in the stone (spring), round each root
-		// (in spring the joints open round each root: the moss comes out of them)
-		float cr = st.z;
+		float cr = crack_line(p);
 		float cracked = 1.0 - smoothstep(crack_r - 14.0, crack_r + 8.0, dr + rag);
-		float crk = smoothstep(1.3, 0.3, cr) * cracked * a_st;
-		// (no joint lines drawn through the moss over them)
+		float crack_w = 0.5 + 0.6 * vn(p * 0.2);
+		float crk = smoothstep(crack_w + 0.7, crack_w - 0.3, cr) * cracked * a_st;
 		// ---- the moss: cushions grown from the cracks, over the stone and hanging over its edge in a hairy fringe.
 		// It is made of little round cushions (a cellular pattern, each a dome), in patches, not a coat of paint.
-		// (it grows out of the card's corners too)
-		dr = min(dr, length(abs(p - size * 0.5) - size * 0.5 + vec2(8.0)));
 		float grow_k = 1.0 - smoothstep(moss_r - 22.0, moss_r + 4.0, dr + rag * 0.8);
 		float cl = fbm(p * 0.05 + 29.0);
-		float near_crack = smoothstep(5.0, 0.5, cr) * cracked;
-		float hair = (vn(p * 1.4 + 5.0) - 0.5) * 0.1 + (vn(p * 3.1 + 9.0) - 0.5) * 0.06;
-		// (heavy in the card's four corners, in patches along the sides)
-		vec2 cc0 = abs(p - size * 0.5) - size * 0.5;
-		float corner_k = smoothstep(130.0, 30.0, length(cc0) + (fbm(p * 0.03 + 61.0) - 0.5) * 70.0);
-		float spots = fbm(p * 0.09 + 77.0);
-		float mfield = mix(spots - 0.22, cl, corner_k) + near_crack * 0.12 + hair + corner_k * 0.35 - 0.78;
-		vec2 cq = p / (mix(3.5, 6.0, vn(p * 0.04 + 70.0)) + corner_k * 1.5);
+		float near_crack = smoothstep(6.0, 0.5, cr) * cracked;
+		float hair = (vn(p * 1.4 + 5.0) - 0.5) * 0.1 + (vn(p * vec2(3.3, 1.0) + 9.0) - 0.5) * 0.07;
+		float mfield = cl + near_crack * 0.35 + hair + grow_k * 0.08 - 0.75;
+		vec2 cq = p / mix(3.2, 6.5, vn(p * 0.04 + 70.0));
 		vec2 cg = floor(cq);
 		float f1 = 9.0;
 		vec2 cid = cg;
@@ -226,63 +197,50 @@ void fragment() {
 			if (dd < f1) { f1 = dd; cid = cell; }
 		}
 		float cush = clamp(1.0 - f1 * 1.15, 0.0, 1.0);
-		// (in the corners it heaps up and spills well over the stone, onto the window, in lumps)
-		float spill = 2.5 + corner_k * (2.5 + 6.0 * fbm(p * 0.07 + 5.0)) + hair * 25.0;
-		// (never past the card's own edge)
-		float out_card = sd_box(p - size * 0.5, size * 0.5, r);
-		float a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(spill, spill - 3.0, sd) * smoothstep(1.0, -0.5, out_card);
+		float a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(3.0 + hair * 25.0, -1.0, sd);
 		// ---- the stone's relief and colour
 		vec2 tq = p / 95.0;
 		vec3 rc = texture(rock_tex, tq).rgb;
 		// cooled to the fern's dark grey shale, its own mottling kept
 		float lum = dot(rc, vec3(0.3, 0.5, 0.2));
 		// more contrast than the scan: pale grains, dark pits
-		float lc = clamp(mix(0.5, pow(lum * 1.6, 1.25), 0.5), 0.0, 1.3);
-		// pale warm flagstone, each stone a shade of its own (sand, taupe, a cooler grey)
-		// each stone its own colour: sand, a pinkish taupe, a cool grey, a paler buff; the scan only grains it
-		// (close together: a weathered sandstone, each block only a shade warmer or cooler, lighter or darker)
-		vec3 tone = vec3(0.74, 0.68, 0.6) * mix(0.86, 1.08, st.w) * mix(vec3(1.03, 1.0, 0.95), vec3(0.96, 0.98, 1.03), h2(vec2(st.w * 91.0)));
-		rc = tone * mix(1.0, lc * 1.25, 0.55) * (0.88 + 0.24 * fbm(p * 0.05 + 17.0));
+		float lc = clamp(pow(lum * 1.6, 1.25), 0.0, 1.3);
+		rc = mix(vec3(lc) * vec3(0.84, 0.88, 0.92), rc * lc / max(lum, 0.01), 0.3) * 0.8;
+		rc *= 0.75 + 0.5 * fbm(p * 0.02 + 17.0);
 		vec3 tn = texture(rock_nrm, tq).rgb * 2.0 - 1.0;
 		// height: a low plateau, the boulders' domes, rounded down at every edge
 		float edge_round = clamp(-sd / 4.0, 0.0, 1.0);
 		// the relief by differences of the height itself (smooth: no 2x2 steps), the moss and cracks on top
 		// (flat on the plateau away from the edges and the boulders: no need to look round)
 		vec2 gH = vec2(0.0);
-		if (sd < 3.0) {
+		if (st.y > 0.0 || sd > -4.5) {
 			float H0 = hgt(p);
 			gH = vec2(hgt(p + vec2(0.7, 0.0)) - H0, hgt(p + vec2(0.0, 0.7)) - H0) / 0.7;
 		}
-		float Hm = - crk * 1.2 + (min(mfield, 0.12) * 30.0 + sqrt(cush) * (2.2 + corner_k * 1.5)) * a_m;
+		float Hm = - crk * 1.2 + (min(mfield, 0.1) * 30.0 + sqrt(cush) * 2.2) * a_m;
 		vec2 px = vec2(max(fwidth(p.x), 0.001), max(fwidth(p.y), 0.001));
 		gH += vec2(dFdx(Hm), dFdy(Hm)) / px;
-		vec3 n = normalize(vec3(-gH * 0.7 + tn.xy * vec2(1.0, -1.0) * 0.45, 1.0));
+		vec3 n = normalize(vec3(-gH * 0.9 + tn.xy * vec2(1.0, -1.0) * 0.7, 1.0));
 		vec3 L = normalize(vec3(-0.55, -0.7, 0.75));
 		float dif = clamp(dot(n, L), 0.0, 1.0);
 		float shade = 0.3 + 1.0 * dif;
 		// a little occlusion at the stone's foot and deep in the cracks
 		shade *= mix(0.6, 1.0, edge_round) * (1.0 - crk * 0.8);
-		// the seams between the plates: a dark hairline in a little shadow
-		shade *= mix(0.55, 1.0, smoothstep(0.1, 0.6, st.z));
 		vec3 sc = rc * shade;
 		// a cold glint on the boulders' crowns
-		sc += vec3(1.0, 0.95, 0.85) * pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 10.0) * 0.12;
+		sc += vec3(0.75, 0.8, 0.85) * pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 12.0) * 0.2 * (0.3 + st.y);
 		// the moss's colour, lit by the same relief and by its own normal map
 		vec3 mc = vec3(0.0);
 		if (a_m > 0.0) {
 			vec2 mq = p / 55.0;
-			// (a moss green of its own; the scan only flecks it — alone it came out streaky, like slime)
-			vec3 ms = texture(moss_tex, mq).rgb;
-			mc = vec3(0.25, 0.33, 0.1) * mix(0.8, 1.25, dot(ms, vec3(0.33)) * 2.0);
+			mc = texture(moss_tex, mq).rgb;
+			mc = pow(mc, vec3(1.1)) * 1.35;
 			vec3 mn = texture(moss_nrm, mq).rgb * 2.0 - 1.0;
-			vec3 nn = normalize(n + vec3(mn.xy * vec2(1.0, -1.0) * 0.4, 0.0));
+			vec3 nn = normalize(n + vec3(mn.xy * vec2(1.0, -1.0) * 0.9, 0.0));
 			float crown = smoothstep(0.0, 0.14, mfield);
-			mc *= (0.55 + 0.6 * clamp(dot(nn, L), 0.0, 1.0)) * mix(0.6, 1.1, crown);
+			mc *= (0.25 + 1.0 * clamp(dot(nn, L), 0.0, 1.0)) * mix(0.55, 1.1, crown);
 			// each cushion: dark in the gaps between, a bright yellow-green top
-			// (each a little dome, lit from the upper left: bright on that side, dark down the other)
-			vec2 cdir = cq - cid - h22(cid + 61.0);
-			float side_l = clamp(0.5 - dot(normalize(cdir + vec2(0.0001)), vec2(0.6, 0.8)) * 0.5 * (1.0 - cush), 0.0, 1.0);
-			mc *= mix(0.18, 1.3, pow(smoothstep(0.0, 0.95, cush), 0.7)) * mix(0.7, 1.2, side_l);
+			mc *= mix(0.3, 1.15, smoothstep(0.0, 0.8, cush));
 			mc = mix(mc * vec3(0.55, 0.85, 0.45), mc * vec3(0.95, 1.08, 0.55), smoothstep(0.55, 0.95, cush) * crown);
 			// (15.12, «shades, more natural») patches of a different moss: fresh yellow-green, deep green, a cool
 			// bluish green, an olive going rusty; and each cushion a shade apart from its neighbours
@@ -295,11 +253,11 @@ void fragment() {
 			tint *= mix(vec3(0.78, 0.86, 0.88), vec3(1.18, 1.12, 0.82), hc);
 			mc *= tint;
 			// fine hairs catching the light
-			mc *= 0.88 + 0.24 * vn(p * 2.4 + 40.0);
+			mc *= 0.85 + 0.3 * vn(p * vec2(2.6, 0.7) + 40.0);
 			mc = mix(mc, vec3(dot(mc, vec3(0.5, 0.4, 0.1))) * vec3(1.15, 0.82, 0.45), dry);
 			// dew here and there while it is fresh
-			vec2 dc = floor(p / 3.0);
-			float dew = step(0.975, h2(dc)) * smoothstep(0.45, 0.15, length(fract(p / 3.0) - 0.5)) * (0.5 + 0.5 * sin(now * 2.0 + h2(dc + 3.0) * 6.28)) * (1.0 - dry) * crown;
+			vec2 dc = floor(p / 2.5);
+			float dew = step(0.985, h2(dc)) * (0.5 + 0.5 * sin(now * 2.0 + h2(dc + 3.0) * 6.28)) * (1.0 - dry) * crown;
 			mc += vec3(0.75, 0.85, 0.75) * dew * 0.7;
 		}
 		// the moss lies on the stone, then hangs past it
@@ -311,8 +269,6 @@ void fragment() {
 			vec2 sp = p - vec2(2.0, 2.8);
 			sh = smoothstep(2.5, -2.0, stone(sp, base_sd(sp)).x) * (1.0 - A) * 0.5;
 		}
-		// the moss's heaps darken the window just past them
-		sh = max(sh, smoothstep(spill + 4.0, spill - 2.0, sd) * step(out_card, 0.0) * corner_k * grow_k * smoothstep(-0.12, 0.0, mfield) * (1.0 - A) * 0.45);
 		COLOR = vec4(col, A + sh);
 	}
 }
