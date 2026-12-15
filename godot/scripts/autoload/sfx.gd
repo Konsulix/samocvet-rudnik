@@ -335,6 +335,30 @@ func play(sfx_name: String, arg := 0) -> void:
 	sp.pitch_scale = 1.0
 	sp.play()
 
+## (14.12) every recorded sound, read now (the loading screen) — not off disk the first time it plays, in the middle
+## of an effect
+func request_all() -> void:
+	for f in _sample_files():
+		if not _streams.has(f): ResourceLoader.load_threaded_request(_sample_path(f), "", true)
+
+func preload_all() -> void:
+	for f in _sample_files():
+		if _streams.has(f): continue
+		var path := _sample_path(f)
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE: _sample(f)
+		else: _streams[f] = ResourceLoader.load_threaded_get(path)
+
+func _sample_files() -> Array[String]:
+	var out: Array[String] = []
+	for d: Dictionary in SAMPLES.values():
+		for f in (d.f as Array):
+			if not out.has(String(f)): out.append(String(f))
+	return out
+
+func _sample_path(f: String) -> String:
+	return ("res://assets/audio/" if "/" in f else SFX) + f + ".ogg"
+
 func _player() -> AudioStreamPlayer:
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()

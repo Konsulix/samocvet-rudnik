@@ -78,6 +78,8 @@ func _warm() -> void:
 		await get_tree().process_frame
 	_busy = true
 	var warm_t0 := Time.get_ticks_msec()
+	# (14.12) the sounds: read on worker threads while the shaders compile, taken at the end
+	Sfx.request_all()
 	# (13.12) the ribbons' textures (the record's and the last example's: silk, brass, laurel, the cup, the butterfly)
 	# are made by code the first time a ribbon is drawn — 150 ms on a desktop, on the first card that had one; made
 	# here, under the loading screen, instead. (On a worker thread the game crashed as it quit: textures made there
@@ -163,6 +165,11 @@ func _warm() -> void:
 	for path: String in Keep.PATHS:
 		Keep.res(path)
 	BoardSprites.preload_all()
+	# (14.12) and the sounds: each was read off disk the first time it played — 10–15 ms on the PC right at an effect's
+	# moment (the phoenix's blaze, its rewind); all of them, ~3 MB, read meanwhile on worker threads — taken now
+	var ts := Time.get_ticks_msec()
+	Sfx.preload_all()
+	Diag.note("sounds loaded on the loading screen in %.2f s" % ((Time.get_ticks_msec() - ts) / 1000.0))
 	warm_secs = (Time.get_ticks_msec() - warm_t0) / 1000.0
 	Diag.note("shaders warmed on the loading screen: %d stone ones, %d cards' in %.1f s; %.1f s in all" % [mats.size(), cards.size(), (Time.get_ticks_msec() - t1) / 1000.0, warm_secs])
 	warm_progress = 1.0

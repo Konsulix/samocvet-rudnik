@@ -90,6 +90,9 @@ func _ready() -> void:
 		_bgvp.add_child(_bgcam)
 		_bgcam.current = true
 		_mat0.set_shader_parameter("win_tex", _bgvp.get_texture())
+		# (14.12) the studio drawn see-through from the start: switched over at the blaze it had its buffers made anew
+		# — a 40 ms stall right as the fire caught (its sky covers it all the while, so nothing shows of it)
+		view.studio.vp.transparent_bg = true
 	_host(card, 0, _mat0, 0)
 	_host(info, 1, _mat1, 1)
 	_rim = card.get_node_or_null("InfoRim")
@@ -292,11 +295,9 @@ func _window_clear(on: bool) -> void:
 		_cull = st.cam.cull_mask
 		st.env.background_mode = Environment.BG_CLEAR_COLOR
 		st.cam.cull_mask = _cull & ~SpecStudio.BACKDROP
-		st.vp.transparent_bg = true
 	else:
 		st.env.background_mode = _bg_mode
 		st.cam.cull_mask = _cull
-		st.vp.transparent_bg = false
 
 func _feathered(p: Vector2, win: Rect2) -> bool:
 	if not Rect2(Vector2.ZERO, card.size).grow(-3.0).has_point(p): return false
