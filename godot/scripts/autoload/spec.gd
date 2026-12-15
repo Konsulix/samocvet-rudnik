@@ -209,7 +209,9 @@ func _warm_cards(paths: Array[String], mesh: Mesh) -> void:
 	layer.layer = 127
 	add_child(layer)
 	for path in paths:
-		var sh := load(path) as Shader
+		# (15.12: kept for the run, Keep — loaded and let go here, a card opening loaded it anew: the lurker's water and
+		# frame ~35 ms each on its first opening)
+		var sh := Keep.res(path) as Shader
 		if sh:
 			var m := ShaderMaterial.new()
 			m.shader = sh

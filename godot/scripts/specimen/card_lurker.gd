@@ -6,13 +6,14 @@ extends Control
 ## - the info panel lies under shallow swamp water (card_swamp.gdshader, over its words): the slate and the words seen
 ##   through it, wavering with the swell; the window mirrored in the water near its top edge — the skull and its head
 ##   of light broken by the ripples; rafts of duckweed where there are no words;
-## - the alligator lies in that water: the same head of light, drawn in a layer of its own and cut at the waterline —
-##   its eyes and the top of its head out, the rest a dim shape under; its body a dark shadow behind it. While it is
-##   out here, the head in the window fades. It drifts, a V of ripples behind it; a finger held on the panel and it
-##   comes for it; a tap on it — it ducks under; after a while it sinks, and comes up elsewhere;
-## - a tap on the stone: it lunges — up out of the water an open crocodile's head of light (a Google Poly crocodile's),
-##   its jaws slam shut on one of the panel's words, and it goes back under with it (card_sink.gdshader; now and then a
-##   death roll). A few seconds later the word bobs up, wet.
+## - the alligator lies in that water, drawn by the water's shader (its scanned head cut at the waterline — eyes and
+##   the top of its head out; its body a darkness behind it; the duckweed heaving over it, a channel left behind). It
+##   drifts; a finger held on the panel and it comes for it; a tap on it — it ducks under; after a while it sinks, and
+##   comes up elsewhere;
+## - a tap on the stone: it lunges — the head of light in the window rears with jaws wide and snaps them shut as the
+##   one in the water takes one of the panel's words under (card_sink.gdshader; now and then a death roll). A few
+##   seconds later the word bobs up, wet.
+## (15.12: its first way's 3D layers of the head in the water were never shown any more — removed)
 ## Keys: `lurk_tap=S` a tap on the stone at S s of the card, `lurk_roll` every lunge a death roll.
 
 const SPEED := 11.0
@@ -21,13 +22,8 @@ const RISE_T := 1.4
 const SINK_T := 1.0
 const LUNGE_T := 1.1
 const HEAD_PT := 150.0       # the head's length on the panel, points
-const TILT := 1.05           # the water seen from above at this much from straight down (radians)
 const UNDER_HOLD := Vector2(3.5, 5.0)
 const ROLL_P := 0.25
-const DENS := 2.0
-
-static var _rest_mesh: Dictionary
-static var _open_mesh: Dictionary
 
 var card: Control
 var view: SpecView
@@ -36,16 +32,6 @@ var lurk: SpecBeastFx.Lurker
 var _bbc: BackBufferCopy
 var _water: ColorRect
 var _m: ShaderMaterial
-var _vp: SubViewport
-var _cam: Camera3D
-var _vr: TextureRect
-var _vp2: SubViewport        # the lunge's head of light: the same world, black, added over the card
-var _cam2: Camera3D
-var _vr2: TextureRect
-var _rest: MeshInstance3D
-var _open: MeshInstance3D
-var _rest_m: ShaderMaterial
-var _open_m: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _state := "under"
@@ -169,104 +155,12 @@ func _ready() -> void:
 	view.tapped.connect(_lunge)
 	_place()
 
-## the head's layer: a world of its own, a point of the panel a unit of it, seen square on; added over the water
-func _head_layer() -> void:
-	if _rest_mesh.is_empty(): _rest_mesh = SpecBeastFx.ghost_mesh("alligator")
-	# (the lunge: the head of light out of the window — the crocodile's open head, its jaws slamming shut; dark,
-	# like the head in the water, it came out a black slab)
-	if _open_mesh.is_empty(): _open_mesh = SpecBeastFx.ghost_mesh("alligator_open", true)
-	_vp = SubViewport.new()
-	_vp.own_world_3d = true
-	# (a head of darkness now: laid over the water as it is, see-through round it)
-	_vp.transparent_bg = true
-	_vp.msaa_3d = Viewport.MSAA_2X
-	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_vp)
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_CLEAR_COLOR
-	env.environment = e
-	_vp.add_child(env)
-	_cam = Camera3D.new()
-	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.near = 1.0
-	_cam.far = 4000.0
-	_vp.add_child(_cam)
-	_cam.current = true
-	_rest = MeshInstance3D.new()
-	_rest.mesh = _rest_mesh.mesh
-	_rest_m = _ghost_mat(_rest_mesh)
-	_rest.material_override = _rest_m
-	_vp.add_child(_rest)
-	_open = MeshInstance3D.new()
-	_open.mesh = _open_mesh.mesh
-	_open_m = ShaderMaterial.new()
-	_open_m.shader = SpecBeastFx.GHOST
-	var gc := SpecBeastFx.LURK_COL * 0.8
-	_open_m.set_shader_parameter("col", Vector3(gc.r, gc.g, gc.b))
-	_open_m.set_shader_parameter("seed", 7.0)
-	_open_m.set_shader_parameter("fill", 0.3)
-	_open_m.set_shader_parameter("jaw_hinge", _open_mesh.hinge)
-	_open.material_override = _open_m
-	_open.visible = false
-	_open.layers = 2
-	_rest.layers = 1
-	_cam.cull_mask = 1
-	_vp.add_child(_open)
-	_vp2 = SubViewport.new()
-	_vp2.world_3d = _vp.find_world_3d()
-	_vp2.transparent_bg = false
-	_vp2.msaa_3d = Viewport.MSAA_2X
-	_vp2.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_vp2)
-	_cam2 = Camera3D.new()
-	_cam2.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam2.near = 1.0
-	_cam2.far = 4000.0
-	_cam2.cull_mask = 2
-	var e2 := Environment.new()
-	e2.background_mode = Environment.BG_COLOR
-	e2.background_color = Color.BLACK
-	e2.tonemap_mode = Environment.TONE_MAPPER_ACES
-	_cam2.environment = e2
-	_vp2.add_child(_cam2)
-	_cam2.current = true
-	_vr = TextureRect.new()
-	_vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vr.texture = _vp.get_texture()
-	_vr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_vr.stretch_mode = TextureRect.STRETCH_SCALE
-	add_child(_vr)
-	_vr2 = TextureRect.new()
-	_vr2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vr2.texture = _vp2.get_texture()
-	_vr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_vr2.stretch_mode = TextureRect.STRETCH_SCALE
-	var am := ShaderMaterial.new()
-	am.shader = preload("res://shaders/add_rgb.gdshader")
-	_vr2.material = am
-	_vr2.visible = false
-	add_child(_vr2)
-
-func _ghost_mat(gm: Dictionary) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = Keep.res("res://shaders/lurk_head.gdshader") as Shader
-	var bb: AABB = gm.aabb
-	m.set_shader_parameter("cut_y", bb.position.y + bb.size.y * 0.5)
-	m.set_shader_parameter("cut_soft", bb.size.y * 0.04)
-	return m
-
 func _place() -> void:
 	if not is_instance_valid(info): return
 	var to_me := get_global_transform().affine_inverse() * info.get_global_transform()
 	var at := to_me * Vector2.ZERO
 	_water.position = at
 	_water.size = info.size
-	if _vr:
-		_vr.position = at
-		_vr.size = info.size
-		_vr2.position = at
-		_vr2.size = info.size
 	# the copy: the whole card (the window over the panel is mirrored in the water)
 	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
 	_bbc.rect = to_c * Rect2(Vector2.ZERO, card.size)
@@ -276,7 +170,7 @@ func _place() -> void:
 
 func _cleanup() -> void:
 	if is_instance_valid(card): card.rotation = 0.0
-	for n: Node in [_water, _vr, _vr2, _bbc, _rim]:
+	for n: Node in [_water, _bbc, _rim]:
 		if is_instance_valid(n): n.queue_free()
 	_give_back()
 	for l in _floats.keys():
@@ -359,7 +253,6 @@ func _process(dt: float) -> void:
 	_word(dt)
 	_drive_drops(dt)
 	_drive_life(dt, ps)
-	_drive_head(ps)
 	_send(ps)
 
 func _go(s: String) -> void:
@@ -450,74 +343,6 @@ func _drift(dt: float, ps: Vector2) -> void:
 	# the head's sway with the beats
 	_yaw = sin(_beat * TAU) * 0.07 * clampf(_spd / sp, 0.0, 1.0)
 
-## the head in its layer: lying in the water, turned its way; on a lunge the open head rears up and bites
-func _drive_head(ps: Vector2) -> void:
-	if _vp == null: return
-	var on := _up > 0.001 or not _snap.is_empty()
-	_vr.visible = on and view.is_visible_in_tree()
-	if not _vr.visible:
-		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_vr2.visible = false
-		_vp2.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		return
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var want := Vector2i(maxi(8, int(ps.x * DENS)), maxi(8, int(ps.y * DENS)))
-	if _vp.size != want: _vp.size = want
-	_cam.size = ps.y
-	_cam.position = Vector3(ps.x * 0.5, -ps.y * 0.5, 2000.0)
-	var lunging0 := not _snap.is_empty()
-	_vr2.visible = lunging0
-	_vp2.render_target_update_mode = SubViewport.UPDATE_ALWAYS if lunging0 else SubViewport.UPDATE_DISABLED
-	if lunging0:
-		if _vp2.size != want: _vp2.size = want
-		_cam2.size = ps.y
-		_cam2.position = _cam.position
-	# the water seen from above at an angle: its normal toward the eye and up the screen
-	var nw := Vector3(0.0, sin(TILT), cos(TILT))
-	var pup := (Vector3.UP - nw * nw.y).normalized()
-	var lunging := not _snap.is_empty()
-	var t := float(_snap.get("t", 0.0))
-	var heading := _dir
-	var at := _pos
-	var k := 1.0
-	var rear := 0.0
-	if lunging:
-		var to: Vector2 = _snap.at
-		heading = (to - (_snap.from as Vector2)).normalized()
-		var e := smoothstep(0.0, 0.42, t)
-		at = (_snap.from as Vector2).lerp(to - heading * HEAD_PT * 0.42, e)
-		k = 1.0 + 0.45 * sin(clampf(t / LUNGE_T, 0.0, 1.0) * PI)
-		rear = 0.55 * sin(clampf(t / 0.5, 0.0, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.42, 0.9, t))
-	var f := (Vector3(heading.x, 0, 0) + pup * -heading.y).normalized()
-	var x := nw.cross(f).normalized()
-	var b := Basis(x, nw, f)
-	# rearing: the nose up out of the water, about its own right
-	b = Basis(x, -rear) * b
-	var mi := _open if lunging else _rest
-	var gm: Dictionary = _open_mesh if lunging else _rest_mesh
-	_open.visible = lunging
-	_rest.visible = not lunging
-	var bb: AABB = gm.aabb
-	var sc := HEAD_PT * k / bb.size.z
-	var anchor := Vector3(0.0, bb.position.y + bb.size.y * 0.66, bb.position.z + bb.size.z * 0.45)
-	var bs := b.scaled(Vector3.ONE * sc)
-	mi.transform = Transform3D(bs, Vector3(at.x, -at.y, 0.0) - bs * anchor)
-	var mm := _open_m if lunging else _rest_m
-	# (fully formed: at 1 the head still burns at its nose, forming) — it rises and sinks through the water's level
-	# rather than dissolving: the waterline moves over it, and only at the last it fades
-	var show := smoothstep(0.0, 0.35, _up)
-	var gbb: AABB = gm.aabb
-	mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.5 + 0.6 * (1.0 - _up)))
-	if lunging:
-		show = 1.3 * (1.0 - smoothstep(0.85, LUNGE_T, t))
-		mm.set_shader_parameter("cut_y", gbb.position.y + gbb.size.y * (0.3 + 0.8 * smoothstep(0.6, LUNGE_T, t)))
-		mm.set_shader_parameter("wet", 1.0)
-		# its jaws: wide, then slammed shut
-		mm.set_shader_parameter("jaw_a", lerpf(0.15, -0.5, smoothstep(0.36, 0.44, t)))
-	mm.set_shader_parameter("show", show)
-
-
-## the lunge: a tap on the stone — the nearest word, the head from where it is (or up out of the water by it)
 func _lunge() -> void:
 	# (the head in the window answers every tap, even one too soon for another lunge)
 	_ghost_k = maxf(_ghost_k, 0.8)
@@ -866,9 +691,8 @@ func _send_rim() -> void:
 	# the ribbons: nothing stuck over them (their boxes from the water's, in the card's points)
 	var fl := PackedVector4Array()
 	var to_card := card.get_global_transform().affine_inverse()
-	for n in card.find_children("*", "Control", true, false):
-		if fl.size() >= 2 or not (n is RecordRibbon) or not (n as Control).is_visible_in_tree(): continue
-		var rc := n as Control
+	for rc: Control in _ribbons():
+		if fl.size() >= 2: continue
 		# (its own box, a little down from the top: grown, it swallowed the whole corner of the ribbon)
 		var r: Rect2 = to_card * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)
 		r = Rect2(r.position + Vector2(0, 4), r.size - Vector2(0, 4)).grow_individual(2, 0, 2, 12)
@@ -994,19 +818,38 @@ func _send(ps: Vector2) -> void:
 	# (14.12, the user: the record's ribbon was under the water too) the ribbons in the panel's corners stay dry —
 	# by their own coloured pixels inside their box (a box cut dry showed the bare slate round them)
 	var fl := PackedVector4Array()
-	for n in card.find_children("*", "Control", true, false):
-		if fl.size() >= 2 or not (n is RecordRibbon) or not (n as Control).is_visible_in_tree(): continue
-		var rc := n as Control
+	for rc: Control in _ribbons():
+		if fl.size() >= 2: continue
 		# (the ribbon draws past its own box — its tail, its fold over the rim: half of it was left under the water)
 		var r: Rect2 = (to_p * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)).grow(40.0)
 		fl.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	while fl.size() < 2: fl.append(Vector4.ZERO)
 	_m.set_shader_parameter("flag", fl)
 
+## the record's and the last example's ribbons on the card, shown (once a frame: every Control of the card walked)
+var _rb: Array = []
+var _rb_f := -1
+func _ribbons() -> Array:
+	var fr := Engine.get_process_frames()
+	if fr == _rb_f: return _rb
+	_rb_f = fr
+	_rb = []
+	for n in card.find_children("*", "Control", true, false):
+		if n is RecordRibbon and (n as Control).is_visible_in_tree(): _rb.append(n)
+	return _rb
+
 ## the panel's words (not on its buttons), in the panel's points
+## (15.12, lighter: looked up once a frame — floats, the water, the striders and the lunge all asked for them anew,
+## each a walk of the panel's whole tree)
+var _wd: Array = []
+var _wd_f := -1
 func _words() -> Array:
+	var fr := Engine.get_process_frames()
+	if fr == _wd_f: return _wd
+	_wd_f = fr
 	var to_p := info.get_global_transform().affine_inverse()
 	var out := []
+	_wd = out
 	for n in info.find_children("*", "Label", true, false):
 		var l := n as Label
 		if not l.is_visible_in_tree() or l.text.strip_edges() == "": continue

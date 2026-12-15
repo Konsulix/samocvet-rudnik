@@ -2735,4 +2735,10 @@ class Ghost extends Node:
 		var breath := 1.0 + 0.08 * sin(t * 2.2) * s
 		mat.set_shader_parameter("show", s * breath)
 		light.light_energy = s * 1.4
+		# (15.12, lighter) at 0 its shell draws nothing (no facet past the threshold) and its light adds nothing: hidden
+		# then, not drawn for nothing — the lurker's head of light is out only on a tap. (Not a shell that carries
+		# something of its own: the den's steam rides on it.)
+		var on := s > 0.0
+		if light and light.visible != on: light.visible = on
+		if mi and mi.get_child_count() == 0 and mi.visible != on: mi.visible = on
 		for em: ShaderMaterial in eyes: em.set_shader_parameter("power", ((eye_k if eye_k >= 0.0 else smoothstep(0.6, 1.0, _shown)) if led else smoothstep(1.2, 2.2, ph) * (1.0 - smoothstep(5.0, 6.0, ph))) * 2.4)

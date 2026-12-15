@@ -9,6 +9,11 @@ static func res(path: String) -> Resource:
 	if not _r.has(path): _r[path] = load(path)
 	return _r[path]
 
+## (at the game's end: let go before the renderer is — held in a static past it, the shaders kept for the cards
+## since 15.12 were reported leaked)
+static func release() -> void:
+	_r.clear()
+
 const PATHS := [
 	"res://assets/textures/dense_sand/dense_sand_disp_1k.jpg", "res://assets/textures/dense_sand/dense_sand_diff_1k.jpg",
 	"res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg", "res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg",

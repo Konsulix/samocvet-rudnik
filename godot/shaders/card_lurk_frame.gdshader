@@ -106,35 +106,45 @@ void fragment() {
 	float a = 0.0;
 	// under the water: the brass drowned — dark slimy green, duckweed stuck on it
 	float under = smoothstep(-2.0, 3.0, wl);
-	float sl = fbm(p * 0.12 + 4.0);
-	vec3 slime = mix(vec3(0.03, 0.06, 0.02), vec3(0.16, 0.26, 0.05), smoothstep(0.3, 0.75, sl));
-	float uk = under * (0.7 + 0.25 * smoothstep(0.4, 0.6, sl));
-	col += slime * uk;
-	a += uk;
+	// (15.12, lighter: each noise only where its part can show — the result the same)
+	if (under > 0.0) {
+		float sl = fbm(p * 0.12 + 4.0);
+		vec3 slime = mix(vec3(0.03, 0.06, 0.02), vec3(0.16, 0.26, 0.05), smoothstep(0.3, 0.75, sl));
+		float uk = under * (0.7 + 0.25 * smoothstep(0.4, 0.6, sl));
+		col += slime * uk;
+		a += uk;
+	}
 	// the tide line: slime creeping up in streaks over the waterline, a dark wet band under it
-	float streak = fbm(vec2(p.x * 0.25, p.y * 0.02) + 9.0);
-	float reach = 14.0 + 90.0 * streak * streak;
-	float tide = (1.0 - under) * smoothstep(-reach, -reach * 0.25, wl) * smoothstep(0.3, 0.55, fbm(p * 0.18 + 2.0) + 0.25);
-	col += mix(vec3(0.06, 0.11, 0.03), vec3(0.18, 0.27, 0.06), vn(p * 0.5)) * tide * 0.85;
-	a += tide * 0.85 * (1.0 - a);
+	// (none under the water, nor past its reach — 104 pt at most)
+	float tide = 0.0;
+	if (under < 1.0 && wl > -104.0) {
+		float streak = fbm(vec2(p.x * 0.25, p.y * 0.02) + 9.0);
+		float reach = 14.0 + 90.0 * streak * streak;
+		tide = (1.0 - under) * smoothstep(-reach, -reach * 0.25, wl) * smoothstep(0.3, 0.55, fbm(p * 0.18 + 2.0) + 0.25);
+		col += mix(vec3(0.06, 0.11, 0.03), vec3(0.18, 0.27, 0.06), vn(p * 0.5)) * tide * 0.85;
+		a += tide * 0.85 * (1.0 - a);
+	}
 	float wetband = (1.0 - under) * smoothstep(-22.0, -2.0, wl);
 	col = col * (1.0 - wetband * 0.25);
 	a += wetband * 0.45 * (1.0 - a);
 	// duckweed stuck along the waterline (the ribbon), thinning out down the sides under it and up the tide line
-	float stick = exp(-pow(abs(wl + 1.0) / 6.0, 2.0)) * 0.6 + under * 0.4 * smoothstep(0.35, 0.65, fbm(p * 0.04 + 31.0)) + tide * 0.25;
+	float stick = exp(-pow(abs(wl + 1.0) / 6.0, 2.0)) * 0.6 + (under > 0.0 ? under * 0.4 * smoothstep(0.35, 0.65, fbm(p * 0.04 + 31.0)) : 0.0) + tide * 0.25;
 	float fr = fronds(p + vec2(0.0, sin(now * 0.4 + p.x * 0.05) * 0.4), stick);
 	vec3 fc = mix(vec3(0.27, 0.43, 0.06), vec3(0.5, 0.6, 0.13), h2(floor(p / 3.0) + 3.0));
 	col = mix(col, fc, fr);
 	a = mix(a, 1.0, fr);
 	// moss in the corners of the card
 	vec2 cq = min(p, size - p);
-	float corner = smoothstep(26.0, 8.0, length(cq)) * smoothstep(0.45, 0.6, fbm(p * 0.3 + 17.0));
-	vec3 moss = mix(vec3(0.1, 0.17, 0.04), vec3(0.24, 0.34, 0.08), vn(p * 0.9));
-	col = mix(col, moss, corner * band);
-	a = mix(a, 1.0, corner * band);
+	if (length(cq) < 26.0) {
+		float corner = smoothstep(26.0, 8.0, length(cq)) * smoothstep(0.45, 0.6, fbm(p * 0.3 + 17.0));
+		vec3 moss = mix(vec3(0.1, 0.17, 0.04), vec3(0.24, 0.34, 0.08), vn(p * 0.9));
+		col = mix(col, moss, corner * band);
+		a = mix(a, 1.0, corner * band);
+	}
 	// the top of the frame, far over the water: the swamp's damp — moss in clumps along the bars, beads of
 	// condensation that swell, shine, and now and then run down
 	float high = smoothstep(-120.0, -220.0, wl) * band;
+	if (high > 0.0) {
 	float clump = smoothstep(0.55, 0.68, fbm(p * 0.09 + 41.0)) * high;
 	vec3 mc = mix(vec3(0.08, 0.14, 0.03), vec3(0.26, 0.38, 0.09), vn(p * 1.1 + 3.0));
 	col = mix(col, mc, clump * 0.9);
@@ -155,14 +165,18 @@ void fragment() {
 		}
 		col += vec3(0.75, 0.85, 0.8) * bd * high * (1.0 - clump);
 	}
+	}
 	// the swamp's light on the brass: bands of light rippling up from the water, over the waterline, fading upward
 	float up = smoothstep(150.0, 0.0, -wl) * (1.0 - under);
 	// (soft: the light off the water is wide and blurred, it swells and fades rather than striping)
-	float rip = sin(-wl * 0.12 - now * 1.6 + fbm(p * 0.03 + vec2(0.0, now * 0.15)) * 6.0);
-	float rip2 = sin(-wl * 0.07 - now * 1.0 + p.x * 0.02 + fbm(p * 0.025 + 5.0) * 4.0);
-	float lightk = (smoothstep(0.1, 1.0, rip) * 0.6 + smoothstep(0.3, 1.0, rip2) * 0.45) * up;
-	lightk *= 0.4 + 0.9 * stir;
-	vec3 light = vec3(0.75, 0.95, 0.5) * lightk * 0.7 * (1.0 - tide * 0.5) * band;
+	vec3 light = vec3(0.0);
+	if (up > 0.0 && band > 0.0) {
+		float rip = sin(-wl * 0.12 - now * 1.6 + fbm(p * 0.03 + vec2(0.0, now * 0.15)) * 6.0);
+		float rip2 = sin(-wl * 0.07 - now * 1.0 + p.x * 0.02 + fbm(p * 0.025 + 5.0) * 4.0);
+		float lightk = (smoothstep(0.1, 1.0, rip) * 0.6 + smoothstep(0.3, 1.0, rip2) * 0.45) * up;
+		lightk *= 0.4 + 0.9 * stir;
+		light = vec3(0.75, 0.95, 0.5) * lightk * 0.7 * (1.0 - tide * 0.5) * band;
+	}
 	// the splash: wet all over — a sheen, drops running down
 	if (wet > 0.0) {
 		float sheen = smoothstep(0.55, 0.9, vn(vec2(p.x * 0.06, p.y * 0.015 - now * 0.3))) * wet;

@@ -64,6 +64,7 @@ func _exit_tree() -> void:
 	Atlas.release()
 	BoardMech.release()
 	FxLayer.release()
+	Keep.release()
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
