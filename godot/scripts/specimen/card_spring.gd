@@ -25,6 +25,9 @@ const T_PRESS := 18.6    # the words pressed into the stone
 const T_PRESS_D := 2.6
 const SPORES := 46
 const SHOOT := "res://assets/specimen/fern3d/shoot.png"
+const CRUST := "res://assets/textures/rock_surface/rock_surface_diff_1k.jpg"
+const MOSS := "res://assets/textures/concrete_moss/concrete_moss_diff_1k.jpg"
+const MOSS_N := "res://assets/textures/concrete_moss/concrete_moss_nor_gl_1k.jpg"
 const SPROUTS := 10
 
 static var test_at := -1.0
@@ -41,6 +44,8 @@ var _fronds_layer: Control
 ## words, the clumps coming up from the card's bottom edge: {vp, cam, tr, host}
 var _layers: Array = []
 var _bottom: Control
+var _rim: ColorRect      # the frame's brass: stone and moss (card_spring_frame.gdshader)
+var _rm: ShaderMaterial
 var _fern_mats: Array = []
 var _fern_nodes: Array = []
 const PX := 2.5
@@ -96,6 +101,18 @@ func _ready() -> void:
 	hold.add_child(_bottom)
 	_layers.append(_layer(_fronds_layer))
 	_layers.append(_layer(_bottom))
+	# (15.12, «the frame needs an effect»: stone and moss) the frame's layer, under the spores
+	_rim = ColorRect.new()
+	_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rm = ShaderMaterial.new()
+	_rm.shader = preload("res://shaders/card_spring_frame.gdshader")
+	_rm.set_shader_parameter("r", Reveal.CARD_R)
+	_rm.set_shader_parameter("frame_in", Reveal.CARD_PAD)
+	_rm.set_shader_parameter("crust_tex", Keep.res(CRUST))
+	_rm.set_shader_parameter("moss_tex", Keep.res(MOSS))
+	_rm.set_shader_parameter("moss_nrm", Keep.res(MOSS_N))
+	_rim.material = _rm
+	add_child(_rim)
 	_ci_top = RenderingServer.canvas_item_create()
 	RenderingServer.canvas_item_set_parent(_ci_top, get_canvas_item())
 	_low = Control.new()
@@ -265,6 +282,7 @@ func _process(dt: float) -> void:
 	var lamp := root.get_meta("spring_lamp", null) as OmniLight3D
 	if is_instance_valid(lamp): lamp.light_energy = 0.3 * (0.2 + 0.8 * life)
 	_press_words(press)
+	_drive_frame()
 	_draw_fronds(go)
 	_drive_spores(dt, src, go)
 
@@ -300,6 +318,65 @@ func _unpress(all: bool) -> void:
 	for e: Array in _labels:
 		if is_instance_valid(e[0]): (e[0] as CanvasItem).modulate = e[1]
 	_labels.clear()
+
+# ---------------------------------------------------------------- the frame: stone and moss
+
+func _drive_frame() -> void:
+	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
+	_rim.position = to_c.origin
+	_rim.size = card.size
+	var to_card := card.get_global_transform().affine_inverse()
+	var ig := _info_rect()
+	# the roots: where the clumps come from — the window's lower corners, the frame's sides, the card's bottom corners
+	var rts := PackedVector2Array()
+	var vt := to_card * view.get_global_transform()
+	var bt := to_card * _bottom.get_global_transform()
+	var sides := {}
+	for f: Dictionary in _fronds:
+		if rts.size() >= 10: break
+		if int(f.layer) == 0:
+			if f.has("y"): rts.append(vt * Vector2(float(f.x), float(f.y)))
+			else:
+				var k := 0 if float(f.x) < view.size.x * 0.5 else 1
+				if not sides.has(k):
+					sides[k] = true
+					rts.append(Vector2((vt * Vector2(float(f.x), 0.0)).x, ig.position.y))
+		else:
+			var k2 := 2 if float(f.x) < _bottom.size.x * 0.5 else 3
+			if not sides.has(k2):
+				sides[k2] = true
+				rts.append(bt * Vector2(float(f.x), _bottom.size.y))
+	var n := rts.size()
+	while rts.size() < 10: rts.append(Vector2(-9999, -9999))
+	var tt := _t
+	var crack := 0.0
+	var moss := 0.0
+	var dry := 0.0
+	if tt >= 0.0:
+		crack = clampf((tt - 0.6) * 140.0, 0.0, 260.0) * (1.0 - smoothstep(T_DOWN + 0.5, T_DOWN + 3.5, tt))
+		moss = clampf((tt - 1.5) * 30.0, 0.0, 120.0) * (1.0 - smoothstep(T_DOWN, T_DOWN + 3.0, tt))
+		dry = smoothstep(T_GO, T_GO + 3.5, tt)
+	_rm.set_shader_parameter("size", card.size)
+	_rm.set_shader_parameter("now", _age)
+	_rm.set_shader_parameter("panel", Vector4(ig.position.x, ig.position.y, ig.size.x, 0.0))
+	_rm.set_shader_parameter("panel_r", Reveal.INFO_R)
+	_rm.set_shader_parameter("rim_x", Vector2(Reveal.RIM_OUT + Reveal.RIM_WIDE * 0.5, card.size.x - Reveal.RIM_OUT - Reveal.RIM_WIDE * 0.5))
+	_rm.set_shader_parameter("rim_w", Reveal.RIM_WIDE)
+	_rm.set_shader_parameter("rim_up", Reveal.RIM_UP)
+	var fl := PackedVector4Array()
+	for nr in card.find_children("*", "Control", true, false):
+		if nr is RecordRibbon and (nr as Control).is_visible_in_tree() and fl.size() < 2:
+			var rc := nr as Control
+			var r: Rect2 = to_card * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)
+			r = Rect2(r.position + Vector2(0, 4), r.size - Vector2(0, 4)).grow_individual(2, 0, 2, 12)
+			fl.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	while fl.size() < 2: fl.append(Vector4.ZERO)
+	_rm.set_shader_parameter("flags", fl)
+	_rm.set_shader_parameter("roots", rts)
+	_rm.set_shader_parameter("n_roots", n)
+	_rm.set_shader_parameter("crack_r", crack)
+	_rm.set_shader_parameter("moss_r", moss)
+	_rm.set_shader_parameter("dry", dry)
 
 # ---------------------------------------------------------------- the fronds
 
