@@ -191,16 +191,18 @@ func _lay_out() -> void:
 	# the fronds: up from behind the panel's ribbon, at its corners and once between (not over the stone's middle)
 	_fronds.clear()
 	var w := view.size.x
-	# (15.12, «looks bad»: a pot of greens over the stone — now two at the window's lower corners, leaning out to the
-	# frame, now and then a small third at the very edge)
-	var xs := [w * _rng.randf_range(0.1, 0.17), w * _rng.randf_range(0.83, 0.9)]
-	if _rng.randf() < 0.35: xs.append(w * (_rng.randf_range(0.16, 0.22) if _rng.randf() < 0.5 else _rng.randf_range(0.78, 0.84)))
-	for i in xs.size():
-		var x: float = xs[i]
-		var lean := (x / w - 0.5) * 0.8 + _rng.randf_range(-0.1, 0.1)
-		_fronds.append({x = x, len = _rng.randf_range(110.0, 140.0) * (0.7 if i >= 2 else 1.0), lean = lean,
-			side = (1.0 if x < w * 0.5 else -1.0),
-			delay = _rng.randf_range(0.0, 1.0) + (0.8 if i >= 2 else 0.0), w = 3.0, seed = _rng.randf() * 10.0})
+	# (15.12, «looks bad»: a pot of greens over the stone — then «fuller thickets»): a clump at each of the window's lower
+	# corners, one tall frond and three or four lesser ones fanned out round it, the outer ones leaning out to the frame
+	for corner: float in [-1.0, 1.0]:
+		var n := 4 + _rng.randi() % 2
+		for k in n:
+			var t := (float(k) + _rng.randf_range(-0.3, 0.3)) / float(n - 1)   # 0 at the frame … 1 inward
+			var x := w * (0.5 + corner * lerpf(0.47, 0.2, t))
+			var big := k == 1
+			var lean := corner * lerpf(0.75, -0.05, t) + _rng.randf_range(-0.12, 0.12)
+			_fronds.append({x = x, len = (_rng.randf_range(125.0, 150.0) if big else _rng.randf_range(65.0, 115.0) * lerpf(1.0, 0.75, t)),
+				lean = lean, side = -corner, yaw_k = _rng.randf_range(0.6, 1.3) * (1.0 if _rng.randf() < 0.75 else -1.0),
+				delay = _rng.randf_range(0.0, 1.6), w = 3.0, seed = _rng.randf() * 10.0, z = -float(k) * 3.0})
 	for n in _fern_nodes: (n as Node).queue_free()
 	_fern_nodes.clear()
 	for i in _fronds.size():
@@ -343,11 +345,11 @@ func _draw_fronds(go: float) -> void:
 		var length: float = float(f.len)
 		var shown := length * (0.45 + 0.55 * u)   # (the coil's height, not its length, is what stands up)
 		var base := Vector2(float(f.x), ptop + 12.0 + shown * (1.0 - up) * 1.1)
-		var w3 := Vector3(base.x - vs.x * 0.5, vs.y * 0.5 - base.y, 0.0)
+		var w3 := Vector3(base.x - vs.x * 0.5, vs.y * 0.5 - base.y, float(f.get("z", 0.0)))
 		var sd: float = float(f.side)
 		# seen from its side while it is rolled (the spiral shows), turning its face to us as it opens
-		var yaw := sd * lerpf(1.3, 0.45, smoothstep(0.2, 0.9, u))
-		var lean: float = -float(f.lean) * 0.5 - sin(_age * 0.9 + float(f.seed)) * 0.04 * u
+		var yaw := sd * lerpf(1.3, 0.45 * float(f.get("yaw_k", 1.0)), smoothstep(0.2, 0.9, u))
+		var lean: float = -float(f.lean) * 0.6 - sin(_age * 0.9 + float(f.seed)) * 0.04 * u
 		mi.transform = Transform3D(Basis(Vector3.BACK, lean) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * length), w3)
 		mi.set_instance_shader_parameter("unroll", u)
 		mi.set_instance_shader_parameter("side", 1.0)
