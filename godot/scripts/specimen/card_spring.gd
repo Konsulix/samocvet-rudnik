@@ -34,6 +34,8 @@ const SPROUTS := 10
 
 static var test_at := -1.0
 static var test_tap := -1.0
+static var test_poke := -1.0  # a test: a finger on a frond at S s (`spring_poke=S`)
+static var test_hold := -1.0  # a test: a finger held on the stone from S s (`spring_hold=S`)
 static var test_u := -1.0     # a test: the fronds up and held this far unrolled (`spring_u=U`)
 
 var card: Control
@@ -65,6 +67,13 @@ var _labels: Array = []   # [label, modulate it had]
 var _tapped_at := -1.0
 var _pressed := false
 var _woke := false
+var _called := false     # a spring called up by a held finger (the cycle runs from then, first spring or not)
+var _shift := 0.0         # the cycle moved on by a held finger (a spring called up at once)
+var _hold_ms := -1        # a finger held on the stone since then (ms); -1 none
+var _hold_at := Vector2.ZERO
+var _hold_k := 0.0        # how far the hold has gone to calling the spring, 0..1
+var _press_ms := -1       # the last press seen (touch and the mouse it emulates count once)
+const HOLD := 0.7         # (15.12) a finger held this long on the stone calls the spring up at once
 
 static func attach(card_: Control, view_: SpecView, info_: Control, fx: String, p: Node3D) -> void:
 	if fx != "spring" or not p.has_meta("spring_mats") or card_.has_meta("spring_card"): return
@@ -84,6 +93,8 @@ func _ready() -> void:
 		if ar.begins_with("spring_at="): test_at = float(ar.get_slice("=", 1))
 		if ar.begins_with("spring_tap="): test_tap = float(ar.get_slice("=", 1))
 		if ar.begins_with("spring_u="): test_u = float(ar.get_slice("=", 1))
+		if ar.begins_with("spring_poke="): test_poke = float(ar.get_slice("=", 1))
+		if ar.begins_with("spring_hold="): test_hold = float(ar.get_slice("=", 1))
 	_rng.seed = hash(root.get_instance_id()) if test_at < 0.0 else 7
 	# a holder in the panel, over its slate (its first child) and under its words: the panel's fronds go in it
 	var hold := Control.new()
@@ -266,12 +277,40 @@ func _process(dt: float) -> void:
 	if _fronds.is_empty() and info.size.y > 40.0: _lay_out()
 	if _fronds.is_empty(): return
 	var start := test_at if test_at >= 0.0 else 1.0
-	if _age >= start:
-		_t = fmod(_age - start, CYCLE)
+	if _age >= start or _called:
+		_t = fmod(_age - start - _shift, CYCLE)
 		if _t < dt * 1.5 and not _woke:
 			_woke = true
 			Sfx.play("ff_chime")
 		if _t > T_WAKE + 1.0: _woke = false
+	if test_poke >= 0.0 and _age >= test_poke:
+		test_poke = -1.0
+		var tall := -1
+		for i in _fronds.size():
+			var tf0: Dictionary = _fronds[i]
+			if tf0.has("hit_a") and int(tf0.layer) == 0 and (_fern_nodes[i] as Node3D).visible:
+				if tall < 0 or float(tf0.len) > float(_fronds[tall].len): tall = i
+		for i in ([tall] if tall >= 0 else []):
+			var tf: Dictionary = _fronds[i]
+			if true:
+				var host := _layers[0].host as Control
+				var gp: Vector2 = host.get_global_transform() * ((tf.hit_a as Vector2).lerp(tf.hit_b, 0.6))
+				print("SPRING poke frond ", i, " at ", gp)
+				_test_snap("before", 0.0)
+				_test_press(gp, true)
+				_test_press(gp, false)
+				for k in [0.5, 1.4, 2.6, 3.6]: _test_snap("t%s" % k, k)
+				break
+	if test_hold >= 0.0 and _age >= test_hold:
+		test_hold = -1.0
+		var hp := view.get_global_rect().get_center()
+		print("SPRING hold at ", hp, " t=", _t)
+		_test_press(hp, true)
+		_test_snap("hold0", 0.0)
+		get_tree().create_timer(HOLD + 0.3).timeout.connect(func() -> void:
+			_test_press(hp, false)
+			print("SPRING after hold t=", _t))
+		for k in [0.4, 3.0, 7.0]: _test_snap("hold%s" % k, k)
 	if test_tap >= 0.0 and _age >= test_tap and _tapped_at < 0.0:
 		_tapped_at = _age
 		_spore_puff()
@@ -281,6 +320,9 @@ func _process(dt: float) -> void:
 	# the leaf on the stone greens and darkens with the spring
 	var life := 0.0
 	if _t >= 0.0: life = smoothstep(T_WAKE, T_WAKE + 0.8, _t) * (1.0 - go)
+	_drive_hold(dt)
+	# (while a finger is held on the stone, its leaf wakes under it)
+	life = maxf(life, _hold_k * 0.7)
 	for sm in root.get_meta("spring_mats", []):
 		if sm is ShaderMaterial: (sm as ShaderMaterial).set_shader_parameter("life", life)
 	var lamp := root.get_meta("spring_lamp", null) as OmniLight3D
@@ -406,6 +448,9 @@ func _draw_fronds(go: float) -> void:
 		if up <= 0.0: continue
 		var u := 0.06 + 0.94 * _ease(clampf((td - T_OPEN) / T_OPEN_D, 0.0, 1.0))
 		u = lerpf(u, 0.1, go)
+		# (15.12) touched: it starts, rolls up quick into its crozier, waits, and slowly opens again
+		var ck := _curl_k(f)
+		u = lerpf(u, minf(u, 0.14), ck)
 		if test_u >= 0.0:
 			u = test_u
 			up = 1.0
@@ -420,6 +465,12 @@ func _draw_fronds(go: float) -> void:
 		# seen from its side while it is rolled (the spiral shows), turning its face to us as it opens
 		var yaw := sd * lerpf(1.3, 0.45 * float(f.get("yaw_k", 1.0)), smoothstep(0.2, 0.9, u))
 		var lean: float = a0 - sin(_age * 0.9 + float(f.seed)) * 0.04 * u
+		if f.has("curl"):
+			var ct: float = _age - float(f.curl)
+			lean += sin(ct * 38.0) * 0.06 * exp(-ct * 5.0)
+		# where it stands on the screen, for a finger to find it (its host's points: foot, tip)
+		f["hit_a"] = base
+		f["hit_b"] = base + Vector2(-sin(lean), -cos(lean)) * shown * up
 		mi.transform = Transform3D(Basis(Vector3.BACK, lean) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * length), w3)
 		mi.set_instance_shader_parameter("unroll", u)
 		mi.set_instance_shader_parameter("side", 1.0)
@@ -436,6 +487,92 @@ static func _green(seed: float) -> Color:
 	var a: Color = GREENS[int(h * GREENS.size()) % GREENS.size()]
 	var b: Color = GREENS[int(h2 * GREENS.size()) % GREENS.size()]
 	return a.lerp(b, h2 * 0.35) * lerpf(0.8, 1.15, fposmod(h * 7.31, 1.0))
+
+## a frond's curl from a touch: up fast (0.25 s), held, then open again slowly (1.8 s)
+func _curl_k(f: Dictionary) -> float:
+	if not f.has("curl"): return 0.0
+	var ct: float = _age - float(f.curl)
+	return smoothstep(0.0, 0.25, ct) * (1.0 - smoothstep(1.1, 2.9, ct))
+
+# ---------------------------------------------------------------- touches: a frond, a held finger
+
+func _input(e: InputEvent) -> void:
+	if not is_visible_in_tree() or _fronds.is_empty(): return
+	var down := (e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch
+	if down:
+		var pressed: bool = e.is_pressed()
+		var now := Time.get_ticks_msec()
+		var gp: Vector2 = (e as InputEventMouseButton).global_position if e is InputEventMouseButton else (e as InputEventScreenTouch).position
+		if pressed:
+			if _press_ms >= 0 and now - _press_ms < 60: return
+			_press_ms = now
+			var fi := _frond_at(gp)
+			if fi >= 0:
+				var fd: Dictionary = _fronds[fi]
+				if not fd.has("curl") or _age - float(fd.curl) > 2.2:
+					fd["curl"] = _age
+					Sfx.play("deer_gust")
+					Sfx.buzz(12)
+				get_viewport().set_input_as_handled()
+				_hold_ms = -1
+				return
+			# a finger on the stone itself, while it is stone: hold it and the spring comes
+			if view.get_global_rect().has_point(gp) and not info.get_global_rect().has_point(gp) and _go_k() > 0.5:
+				_hold_ms = now
+				_hold_at = gp
+		else:
+			_hold_ms = -1
+	elif _hold_ms >= 0:
+		var mp := Vector2.INF
+		if e is InputEventMouseMotion: mp = (e as InputEventMouseMotion).global_position
+		elif e is InputEventScreenDrag: mp = (e as InputEventScreenDrag).position
+		if mp != Vector2.INF and mp.distance_to(_hold_at) > 14.0: _hold_ms = -1   # (it turns the stone, it is no hold)
+
+func _test_snap(tag: String, after: float) -> void:
+	await get_tree().create_timer(after).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("user://spring_%s.png" % tag)
+
+func _test_press(gp: Vector2, down: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = down
+	# (the window's own pixels: the engine maps them back to the canvas)
+	var wp := get_viewport().get_screen_transform() * gp
+	ev.position = wp
+	ev.global_position = wp
+	Input.parse_input_event(ev)
+
+## which frond is under this screen point (-1: none)
+func _frond_at(gp: Vector2) -> int:
+	var best := -1
+	var bd := 18.0
+	for i in _fronds.size():
+		var f: Dictionary = _fronds[i]
+		if not f.has("hit_a") or not (_fern_nodes[i] as Node3D).visible: continue
+		var host := _layers[int(f.layer)].host as Control
+		var lp := host.get_global_transform().affine_inverse() * gp
+		var q := Geometry2D.get_closest_point_to_segment(lp, f.hit_a, f.hit_b)
+		var d := lp.distance_to(q)
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+func _drive_hold(dt: float) -> void:
+	if _hold_ms < 0:
+		_hold_k = maxf(0.0, _hold_k - dt * 3.0)
+		return
+	_hold_k = clampf((Time.get_ticks_msec() - _hold_ms) / (HOLD * 1000.0), 0.0, 1.0)
+	if _hold_k >= 1.0:
+		# the spring, now: the cycle moved so it begins this moment
+		var start := test_at if test_at >= 0.0 else 1.0
+		_shift = _age - start
+		_called = true
+		_t = 0.0
+		_hold_ms = -1
+		_woke = false
+		Sfx.buzz(25)
 
 static func _ease(x: float) -> float:
 	return 1.0 - pow(1.0 - x, 2.2)
