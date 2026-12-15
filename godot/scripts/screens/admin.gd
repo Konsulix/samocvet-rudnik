@@ -168,12 +168,7 @@ static func open() -> void:
 	# the living sea floor (SpecReef): a slab for every model of a group, to see them all and close its achievement
 	for rg: Array in [["coral", "coral"], ["star", "star"], ["shell", "shell"], ["crab", "crab"], ["swim", "swimmer"]]:
 		mk.add_child(_btn("+1 slab per %s" % String(rg[1]), false, func(): _reef_set(String(rg[0]), String(rg[1]))))
-	mk.add_child(_btn("+6 test skulls (same every time)", false, func(): _skull_set()))
 	mk.add_child(_btn("+16 beast skulls, one each", false, func(): _beast_set()))
-	# before / after on one install: the old bone shader and no batching of soil and moss (reopen the card to rebuild)
-	mk.add_child(_btn("Skull speedups: %s" % ("on" if SpecUtil.fast else "OFF (old)"), not SpecUtil.fast, func():
-		SpecUtil.fast = not SpecUtil.fast
-		_reopen()))
 	# on: the panel's finds count as found in a mine (genes, the atlas, achievements); off: only into the inventory
 	var counts: bool = Save.d.get("adm_count", false)
 	mk.add_child(_btn("Finds count for awards: %s" % ("yes" if counts else "no"), counts, func():
@@ -264,13 +259,12 @@ static func open() -> void:
 	v.add_child(_head("Mine screen"))
 	var ms := _row()
 	ms.add_child(_btn("All animations on", false, func(): _alive()))
-	var evs: Array = ["hole", "coil", "eyes", "bat", "lizard"]
-	if a == 1: evs = ["lizard", "reflection", "window", "brine"]
-	elif a == 2: evs = ["ink", "bubbles", "tip", "compass", "sulphur", "bolt_far", "bolt_near", "sheet", "bolt_rod", "elmo", "gull"]
-	elif a == 5: evs = ["monk", "eyes", "thread", "skitter", "tug"]
+	var evs: Array = (MINE_EVENTS[a] if a < MINE_EVENTS.size() else []) as Array
 	for ev in evs:
 		ms.add_child(_btn("Event: " + ev, false, func():
-			MineView.force_event = ev
+			# (the Fire Maiden comes with the next event, ~10-16 s)
+			if ev == "maiden": MineView.force_maiden = true
+			else: MineView.force_event = ev
 			Ov.close()
 			_refresh()))
 	v.add_child(ms)
@@ -406,7 +400,7 @@ static func fx_of(st: Dictionary) -> String:
 	return SpecLegend.id_of(SpecGenome.of(Spec.of_stone(st)))   # (a pair by its own name)
 
 ## (10.12) a pair of legends asked for: the body is made as for its leading half (the storm's thunder on a bull)
-const PAIR_BODY := {storm = "thunder", kinheart = "kintsugi", kinlava = "kintsugi", polar = "borealis", springtide = "blossom", fireice = "frost", snack = "chameleon", witch = "yaga", summer = "flutter", kinbolt = "kintsugi", magnet = "lightning", deep = "starry", lavaheart = "heart"}
+const PAIR_BODY := {storm = "thunder", kinheart = "kintsugi", kinlava = "kintsugi", polar = "borealis", springtide = "blossom", fireice = "frost", snack = "chameleon", witch = "yaga", summer = "flutter", kinbolt = "kintsugi", magnet = "lightning", deep = "starry", lavaheart = "heart", swamp = "lurker", cambrian = "awaken"}
 
 ## A find as the panel says. (7.12) An effect asked for by name is the one the find has: the body is made to fit it —
 ## a beast's own legend makes that beast's skull, a skull's a skull, a fossil's its fossil — and seeds are tried until
@@ -487,32 +481,6 @@ static func _told(st: Dictionary) -> String:
 		if st.get("missed", false): s += " (no body here takes the effect asked for)"
 		elif st.get("swapped", false): s += " (the species asked for cannot carry it)"
 	return s
-
-## six skulls that are the same on every install (fixed seeds, as `spec_gallery -- area=0 sp=amethyst form=skull
-## base=500 skin=…` builds them), to measure a phone's frame before and after a change: three bone ones heavy with
-## growth (trees and moss, a crystal crown, roots), cast gold, the stone mosaic, and glass — the light one
-static func _skull_set() -> void:
-	for e: Array in [[508, "bone"], [515, "bone"], [543, "bone"], [501, "gold"], [522, "kintsugi"], [529, "glass"]]:
-		var st := Stones.roll(int(e[0]), 0, 1.5, 3)
-		st.id = int(e[0])
-		st.sid = "amethyst"
-		st.kind = "druse"
-		st.gi = 2
-		st.traits = []
-		st.legend = false
-		st.erase("fx")
-		st.form = "skull"
-		st.skin = String(e[1])
-		st.tier = Stones.tier_of(st.sid, int(st.gi), false)
-		st.area = 0
-		st.dl = 0
-		st.test = true
-		st.value = Stones.price(st, 0, 3)
-		_add(st)
-	if not "amethyst" in Save.d.seen: Save.d.seen.append("amethyst")
-	Save.persist()
-	Ov.toast("Added 6 test skulls: bone ×3, gold, mosaic, glass")
-	_reopen()
 
 ## an animal's skull of every kind (SpecSkull.BEASTS), one each; the skins and crystals vary, so every new look shows
 ## (bone, lapis, feathers, sugar druse, rhodochrosite, gilt...), the open-mouthed ones with a druse in the maw
@@ -656,6 +624,17 @@ static func _reopen() -> void:
 static func _refresh() -> void:
 	var m := main()
 	if m.screen is Home: m.show_home()
+
+## each mine screen's own events (MineView.force_event), as its view knows them
+const MINE_EVENTS := [
+	["hole", "coil", "eyes", "bat", "lizard", "maiden"],
+	["lizard", "reflection", "window", "brine"],
+	["ink", "bubbles", "tip", "compass", "sulphur", "bolt_far", "bolt_near", "sheet", "bolt_rod", "elmo", "gull"],
+	["etna", "sparks", "vent", "shadow", "herald"],
+	["brother", "lantern", "heart", "signs", "dwarf", "bear"],
+	["monk", "eyes", "thread", "skitter", "web", "tug"],
+	["chest", "hand", "shadow", "horse", "hare", "duck", "egg", "coin"],
+	["cough", "knock", "gas", "flame", "rats", "shubin", "eyes", "whistle", "jackdaws"]]
 
 static func _head(t: String) -> Label:
 	return UI.label(t, 13, UI.body_bold, UI.GOLD)
@@ -819,7 +798,9 @@ static func pick_legend() -> void:
 	var groups: Array = FX_GROUPS.duplicate()
 	for grp: Array in groups:
 		for id: String in grp[1]: listed[id] = true
-	var rest: Array = (SpecLegend.FX_N.keys() as Array).filter(func(id: String) -> bool: return not listed.has(id) and id != "ghost")
+	# (merged into others — moon pearl, the hunter, deep-sea glow into awakened, raven's eye into the watching eyes,
+	# starlit horns into the starry sky — and the beast's ghost, which nobody carries: not offered)
+	var rest: Array = (SpecLegend.FX_N.keys() as Array).filter(func(id: String) -> bool: return not listed.has(id) and id != "ghost" and not SpecLegend.SAME.has(id))
 	if rest.size(): groups.append(["Other", rest])
 	v.add_child(_head("Beasts' own (head and card)"))
 	var own := _row()
