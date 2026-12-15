@@ -113,20 +113,24 @@ float room(vec2 p) {
 // z — pits worn in its face (0..1). (15.12, «more variety in the shapes: something elongated here, a hollow there»)
 // Each boulder cell is one of: a chunk of 5..7 broken faces (as before); a long slab lying along the edge; a small
 // chip; or a bite — a piece broken out of the stone's edge.
-vec3 stone(vec2 p, float b0) {
+vec4 stone(vec2 p, float b0) {
 	float d = b0;
 	float dome = 0.0;
+	float tone = 0.5;   // (the boulder on top here: its own shade, 0..1; 0.5 for the band itself)
 	vec2 c0 = size * 0.5;
 	vec2 g = floor(p / CELL);
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		vec2 cell = g + vec2(float(i), float(j));
 		vec2 o = h22(cell);
-		if (o.x < 0.1) continue;                              // some cells have none
-		vec2 cp = (cell + 0.15 + 0.7 * o) * CELL;
+		vec2 cp0 = (cell + 0.15 + 0.7 * o) * CELL;
+		// (a rhythm: calm stretches of bare band, then clusters where the boulders crowd and grow bigger)
+		float crowd = smoothstep(0.38, 0.62, fbm(cp0 * 0.011 + 23.0));
+		if (o.x < mix(0.92, 0.05, crowd)) continue;
+		vec2 cp = cp0;
 		float cb = base_sd(cp);
 		if (cb > 2.0 || cb < -6.0) continue;                   // only along the stone's edges
 		float kind = h2(cell + 11.3);
-		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp);
+		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp) * mix(0.8, 1.25, crowd);
 		float ang = h2(cell + 8.7) * 6.283;
 		vec2 stretch = vec2(mix(0.7, 1.35, h2(cell + 2.3)), 1.0);
 		if (kind < 0.24) {
@@ -157,7 +161,9 @@ vec3 stone(vec2 p, float b0) {
 		d = smin(d, dd, 2.2);
 		// faceted: planes rising to a ridge, a flattish top (the slabs lower and flatter)
 		float top = kind < 0.24 ? 0.6 : 1.0;
-		dome = max(dome, min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mix(0.6, 1.0, h2(cell + 1.7)) * top);
+		float dm = min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mix(0.6, 1.0, h2(cell + 1.7)) * top;
+		if (dm > dome) { dome = dm; tone = h2(cell + 19.0); }
+		if (dd < 0.0 && dome <= 0.0) tone = h2(cell + 19.0);
 	}
 	// pits and hollows worn in its face, here and there
 	float pit = 0.0;
@@ -171,11 +177,11 @@ vec3 stone(vec2 p, float b0) {
 		float t = clamp(1.0 - length(dv) / rr, 0.0, 1.0);
 		pit = max(pit, sqrt(t));
 	}
-	return vec3(d, dome, pit);
+	return vec4(d, dome, pit, tone);
 }
 // the stone's height (points-ish): a low plateau rounded at its edges, the boulders' faceted domes, the pits
 float hgt(vec2 p) {
-	vec3 st = stone(p, base_sd(p));
+	vec4 st = stone(p, base_sd(p));
 	return sqrt(clamp(-st.x / 4.0, 0.0, 1.0)) * 2.2 + st.y * 5.5 - st.z * 2.4;
 }
 // the cracks: the edges of a coarse cellular pattern, how near (points)
@@ -196,7 +202,7 @@ void fragment() {
 	float b0 = base_sd(p);
 	if (b0 > 16.0) { COLOR = vec4(0.0); }
 	else {
-		vec3 st = stone(p, b0);
+		vec4 st = stone(p, b0);
 		// the boulders' warped edge: no ruler lines
 		float sd = st.x + (fbm(p * 0.25) - 0.5) * 2.2;
 		float aa = max(fwidth(sd), 0.4);
@@ -240,6 +246,9 @@ void fragment() {
 		float lc = clamp(pow(lum * 1.6, 1.25), 0.0, 1.3);
 		rc = mix(vec3(lc) * vec3(0.84, 0.88, 0.92), rc * lc / max(lum, 0.01), 0.3) * 0.8;
 		rc *= 0.75 + 0.5 * fbm(p * 0.02 + 17.0);
+		// (each boulder a shade of its own — warmer or cooler, lighter or darker — so they read as stones apart)
+		float tw = st.w - 0.5;
+		rc *= mix(vec3(1.0), mix(vec3(0.84, 0.88, 0.95), vec3(1.12, 1.05, 0.95), st.w) * mix(0.85, 1.15, h2(vec2(st.w * 57.0))), step(0.001, abs(tw)));
 		vec3 tn = texture(rock_nrm, tq).rgb * 2.0 - 1.0;
 		// height: a low plateau, the boulders' domes, rounded down at every edge
 		float edge_round = clamp(-sd / 4.0, 0.0, 1.0);
