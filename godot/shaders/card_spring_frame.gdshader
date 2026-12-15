@@ -1,15 +1,19 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha;
-// (15.12) The fern's spring (CardSpring): its card's brass frame, stone and moss. Only on the brass band of the card
-// (inside its rounded outline, outside the stone's window) and on the ribbon over the panel:
-//  - while it is stone, a crust of shale lies over the brass in patches (a scan of rock, rock_surface), darker at its
-//    broken edges;
-//  - spring cracks it away from the roots of the clumps outward (`crack_r`), and moss (a scan, concrete_moss) creeps
-//    over the bare brass from the same roots (`moss_r`), damp, with a dew glint;
-//  - as the spring goes the moss browns (`dry`), draws back, and the crust closes over again.
-// Premultiplied. Lengths in the card's points.
+// (15.12) The fern's spring (CardSpring): the card's frame turned to stone, with moss in spring.
+//  - The brass band round the card (inside its rounded outline, outside the stone's window) and the ribbon over the
+//    panel are stone: a scan of rock (rock_face_03, its colour and its normal map), cooled to the fern's grey shale,
+//    lit from the upper left by its own relief.
+//  - Along both edges of the stone, boulders of the same rock grow out of it (`stone`: discs on a jittered grid whose
+//    centres lie on the stone's edge, joined to it smoothly, each a dome) — over the card's outer edge, over the
+//    window's, a little down over the panel; they cast a soft shadow down and to the right.
+//  - Spring cracks the stone from the clumps' roots outward (`crack_r`: a network of fissures), and moss (a scan,
+//    concrete_moss) grows out of the cracks and over the boulders (`moss_r`), in raised cushions with a hairy fringe
+//    hanging over the stone's edges; as the spring goes it browns (`dry`), draws back, and the cracks close.
+// Premultiplied. Lengths in the card's points; the layer is `pad` larger than the card on every side.
 
 uniform vec2 size = vec2(360.0, 600.0);
+uniform float pad = 12.0;
 uniform float r = 19.5;
 uniform float frame_in = 7.0;
 uniform float win_r = 15.0;
@@ -22,17 +26,25 @@ uniform float rim_up = 46.0;
 uniform vec4 flags[2];             // the ribbons' boxes: nothing over them
 uniform vec2 roots[10];            // where the clumps come from (card points)
 uniform int n_roots = 0;
-uniform float crack_r = 0.0;       // the crust gone this far round each root
+uniform float crack_r = 0.0;       // the cracks this far round each root
 uniform float moss_r = 0.0;        // the moss this far round each root
 uniform float dry = 0.0;           // the moss browning, 0..1
-uniform sampler2D crust_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_nrm : filter_linear_mipmap, repeat_enable;
+
+const float CELL = 13.0;           // the boulders' grid
 
 float h2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
 	return fract((q.x + q.y) * q.z);
+}
+vec2 h22(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.xx + q.yz) * q.zy);
 }
 float vn(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -46,13 +58,14 @@ float sd_box(vec2 p, vec2 b, float rr) {
 	vec2 q = abs(p) - b + rr;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr;
 }
+float smin(float a, float b, float k) {
+	float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+	return mix(b, a, h) - k * h * (1.0 - h);
+}
 
-void fragment() {
-	vec2 p = UV * size;
-	vec2 c = size * 0.5;
-	float sd = -sd_box(p - c, c, r);
-	float win = sd_box(p - c, c - vec2(frame_in), win_r);
-	// the ribbon over the panel (as the lurker's frame: Reveal.rim_path, an ellipse round each of the panel's corners)
+// the ribbon over the panel (as the lurker's frame: Reveal.rim_path, an ellipse round each of the panel's corners):
+// signed distance, < 0 on it
+float rib_sd(vec2 p) {
 	vec2 pq = p - vec2(panel.x, panel.y);
 	float pr = panel_r;
 	float rw = rim_w;
@@ -72,64 +85,178 @@ void fragment() {
 	} else {
 		rd = -pq.y - rw * 0.5;
 	}
-	float rib = smoothstep(rw * 0.5 + 2.0, rw * 0.5, abs(rd)) * step(-0.5, sd);
-	if (pq.y > yc) rib *= smoothstep(yc + rim_up, yc, pq.y);
+	float d = abs(rd) - rw * 0.5;
+	// down the card's sides it thins away
+	if (pq.y > yc) d += smoothstep(yc, yc + rim_up, pq.y) * (rw + 8.0);
 	for (int i = 0; i < 2; i++) {
 		vec4 f = flags[i];
-		if (f.z > 0.0 && p.x > f.x && p.x < f.x + f.z && p.y > f.y && p.y < f.y + f.w) rib = 0.0;
+		if (f.z > 0.0 && p.x > f.x - 3.0 && p.x < f.x + f.z + 3.0 && p.y > f.y - 3.0 && p.y < f.y + f.w + 3.0) d = 99.0;
 	}
-	float band = smoothstep(-0.5, 1.0, sd) * smoothstep(-0.8, 0.6, win);
-	// (the moss is no paint on the band: in clumps, and spilling over the brass's inner edge, ragged, up to ~8 pt)
-	float spill = smoothstep(-0.5, 1.0, sd) * smoothstep(-9.0, -1.0, win + (fbm(p * 0.11 + 51.0) - 0.5) * 12.0);
-	float m = max(band, rib);
-	if (max(m, spill) <= 0.001 || moss_r <= 0.0 && m <= 0.001) { COLOR = vec4(0.0); }
+	return d;
+}
+// the stone band and ribbon, before the boulders: signed distance, < 0 on it
+float base_sd(vec2 p) {
+	vec2 c = size * 0.5;
+	float out_d = sd_box(p - c, c, r);                       // < 0 inside the card
+	// (the stone is thicker than the brass under it: it creeps a few points over the window's edge)
+	float win = sd_box(p - c, c - vec2(frame_in + 3.0), win_r + 3.0) + (vn(p * 0.09) - 0.5) * 3.0;
+	float band = max(out_d, -win);
+	return min(band, rib_sd(p));
+}
+// how much a boulder may stand out here: less over the panel's words
+float room(vec2 p) {
+	vec2 pq = p - vec2(panel.x, panel.y);
+	bool over_panel = pq.y > rim_w && pq.x > panel_r * 0.6 && pq.x < panel.z - panel_r * 0.6;
+	return over_panel ? 0.4 : 1.0;
+}
+// the stone with its boulders: x — signed distance (< 0 on the stone), y — the boulders' dome height (0..1)
+vec2 stone(vec2 p, float b0) {
+	float d = b0;
+	float dome = 0.0;
+	vec2 g = floor(p / CELL);
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 cell = g + vec2(float(i), float(j));
+		vec2 o = h22(cell);
+		if (o.x < 0.1) continue;                              // some cells have none
+		vec2 cp = (cell + 0.15 + 0.7 * o) * CELL;
+		float cb = base_sd(cp);
+		if (cb > 2.0 || cb < -6.0) continue;                   // only along the stone's edges
+		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp);
+		// a little squashed and turned: no two the same
+		float ang = h2(cell + 8.7) * 6.283;
+		vec2 v = p - cp;
+		v = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * v;
+		v.x *= mix(0.7, 1.35, h2(cell + 2.3));
+		// a chunk of rock, not a bead: a polygon of 5..7 broken faces, its outline warped a little
+		float ns = floor(mix(5.0, 8.0, h2(cell + 5.9)));
+		float an = 6.283 / ns;
+		float aa0 = atan(v.y, v.x);
+		float lv = length(v) * (1.0 + (vn(p * 0.6 + cell) - 0.5) * 0.25);
+		float poly = cos(floor(0.5 + aa0 / an) * an - aa0) * lv;
+		float dd = poly - rad;
+		d = smin(d, dd, 2.2);
+		// faceted: planes rising to a ridge, a flattish top
+		dome = max(dome, min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mix(0.6, 1.0, h2(cell + 1.7)));
+	}
+	return vec2(d, dome);
+}
+// the stone's height (points-ish): a low plateau rounded at its edges, and the boulders' faceted domes
+float hgt(vec2 p) {
+	vec2 st = stone(p, base_sd(p));
+	return sqrt(clamp(-st.x / 4.0, 0.0, 1.0)) * 2.2 + st.y * 5.5;
+}
+// the cracks: the edges of a coarse cellular pattern, how near (points)
+float crack_line(vec2 p) {
+	vec2 q = p / 22.0 + (vec2(vn(p * 0.08), vn(p * 0.08 + 5.0)) - 0.5) * 0.9;
+	vec2 g = floor(q);
+	float f1 = 9.0, f2 = 9.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 cell = g + vec2(float(i), float(j));
+		float dd = length(q - cell - h22(cell + 17.0));
+		if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) { f2 = dd; }
+	}
+	return (f2 - f1) * 11.0;
+}
+
+void fragment() {
+	vec2 p = UV * (size + 2.0 * pad) - pad;
+	float b0 = base_sd(p);
+	if (b0 > 16.0) { COLOR = vec4(0.0); }
 	else {
+		vec2 st = stone(p, b0);
+		// the boulders' warped edge: no ruler lines
+		float sd = st.x + (fbm(p * 0.25) - 0.5) * 2.2;
+		float aa = max(fwidth(sd), 0.4);
+		float a_st = smoothstep(aa, -aa, sd);
 		// how far from the nearest root, a little ragged
 		float dr = 1e6;
 		for (int i = 0; i < 10; i++) {
 			if (i >= n_roots) break;
 			dr = min(dr, distance(p, roots[i]));
 		}
-		float rag = (fbm(p * 0.045 + 3.0) - 0.5) * 70.0;
-		// the crust of stone: patches over the brass, gone near the roots as the spring cracks it
-		float patchy = fbm(p * 0.035 + 11.0);
-		float gone = smoothstep(crack_r - 12.0, crack_r + 12.0, dr + rag);
-		float ac = smoothstep(0.42, 0.5, patchy) * gone * m;
-		vec3 cc = vec3(0.0);
-		if (ac > 0.0) {
-			cc = texture(crust_tex, p / 210.0).rgb * vec3(0.62, 0.6, 0.58);
-			// darker where it broke: along the crust's own edge, and flakes of it at the crack's front
-			float edge = smoothstep(0.5, 0.43, patchy) + (1.0 - smoothstep(0.0, 0.5, gone)) * 0.8;
-			cc *= 1.0 - 0.45 * clamp(edge, 0.0, 1.0);
+		float rag = (fbm(p * 0.045 + 3.0) - 0.5) * 60.0;
+		// ---- the cracks in the stone (spring), round each root
+		float cr = crack_line(p);
+		float cracked = 1.0 - smoothstep(crack_r - 14.0, crack_r + 8.0, dr + rag);
+		float crack_w = 0.5 + 0.6 * vn(p * 0.2);
+		float crk = smoothstep(crack_w + 0.7, crack_w - 0.3, cr) * cracked * a_st;
+		// ---- the moss: cushions grown from the cracks, over the stone and hanging over its edge in a hairy fringe.
+		// It is made of little round cushions (a cellular pattern, each a dome), in patches, not a coat of paint.
+		float grow_k = 1.0 - smoothstep(moss_r - 22.0, moss_r + 4.0, dr + rag * 0.8);
+		float cl = fbm(p * 0.05 + 29.0);
+		float near_crack = smoothstep(6.0, 0.5, cr) * cracked;
+		float hair = (vn(p * 1.4 + 5.0) - 0.5) * 0.1 + (vn(p * vec2(3.3, 1.0) + 9.0) - 0.5) * 0.07;
+		float mfield = cl + near_crack * 0.35 + hair + grow_k * 0.08 - 0.75;
+		vec2 cq = p / mix(3.2, 6.5, vn(p * 0.04 + 70.0));
+		vec2 cg = floor(cq);
+		float f1 = 9.0;
+		for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+			vec2 cell = cg + vec2(float(i), float(j));
+			f1 = min(f1, length(cq - cell - h22(cell + 61.0)) * mix(0.8, 1.2, h2(cell + 7.0)));
 		}
-		// the moss in clumps over the bare brass and over its inner edge, out from the roots; browning as it goes
-		// (crisp clumps with a downy fringe: the edge set by the fine noise of the moss itself)
-		float grow_k = 1.0 - smoothstep(moss_r - 18.0, moss_r + 6.0, dr + rag * 0.8);
-		float fringe = (vn(p * 0.9 + 5.0) - 0.5) * 0.09 + (vn(p * 2.3 + 9.0) - 0.5) * 0.05;
-		float cl = fbm(p * 0.07 + 29.0) + fringe;
-		float clumps = smoothstep(0.5, 0.52, cl);
-		float am = grow_k * clumps * max(m, spill) * (1.0 - ac * 0.7);
-		// its shadow on the brass, a little down and to the right
-		float sh_c = smoothstep(0.5, 0.56, fbm((p - vec2(1.2, 1.8)) * 0.07 + 29.0) + fringe) * grow_k * max(m, spill) * (1.0 - am);
+		float cush = clamp(1.0 - f1 * 1.15, 0.0, 1.0);
+		float a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(3.0 + hair * 25.0, -1.0, sd);
+		// ---- the stone's relief and colour
+		vec2 tq = p / 95.0;
+		vec3 rc = texture(rock_tex, tq).rgb;
+		// cooled to the fern's dark grey shale, its own mottling kept
+		float lum = dot(rc, vec3(0.3, 0.5, 0.2));
+		// more contrast than the scan: pale grains, dark pits
+		float lc = clamp(pow(lum * 1.6, 1.25), 0.0, 1.3);
+		rc = mix(vec3(lc) * vec3(0.84, 0.88, 0.92), rc * lc / max(lum, 0.01), 0.3) * 0.8;
+		rc *= 0.75 + 0.5 * fbm(p * 0.02 + 17.0);
+		vec3 tn = texture(rock_nrm, tq).rgb * 2.0 - 1.0;
+		// height: a low plateau, the boulders' domes, rounded down at every edge
+		float edge_round = clamp(-sd / 4.0, 0.0, 1.0);
+		// the relief by differences of the height itself (smooth: no 2x2 steps), the moss and cracks on top
+		// (flat on the plateau away from the edges and the boulders: no need to look round)
+		vec2 gH = vec2(0.0);
+		if (st.y > 0.0 || sd > -4.5) {
+			float H0 = hgt(p);
+			gH = vec2(hgt(p + vec2(0.7, 0.0)) - H0, hgt(p + vec2(0.0, 0.7)) - H0) / 0.7;
+		}
+		float Hm = - crk * 1.2 + (min(mfield, 0.1) * 30.0 + sqrt(cush) * 2.2) * a_m;
+		vec2 px = vec2(max(fwidth(p.x), 0.001), max(fwidth(p.y), 0.001));
+		gH += vec2(dFdx(Hm), dFdy(Hm)) / px;
+		vec3 n = normalize(vec3(-gH * 0.9 + tn.xy * vec2(1.0, -1.0) * 0.7, 1.0));
+		vec3 L = normalize(vec3(-0.55, -0.7, 0.75));
+		float dif = clamp(dot(n, L), 0.0, 1.0);
+		float shade = 0.3 + 1.0 * dif;
+		// a little occlusion at the stone's foot and deep in the cracks
+		shade *= mix(0.6, 1.0, edge_round) * (1.0 - crk * 0.8);
+		vec3 sc = rc * shade;
+		// a cold glint on the boulders' crowns
+		sc += vec3(0.75, 0.8, 0.85) * pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 12.0) * 0.2 * (0.3 + st.y);
+		// the moss's colour, lit by the same relief and by its own normal map
 		vec3 mc = vec3(0.0);
-		if (am > 0.0) {
-			vec2 tq = p / 70.0;
-			mc = texture(moss_tex, tq).rgb;
-			mc = pow(mc, vec3(1.25)) * 1.25;
-			vec3 nrm = texture(moss_nrm, tq).rgb * 2.0 - 1.0;
-			float sh = clamp(0.5 + 0.75 * dot(normalize(nrm), normalize(vec3(-0.5, 0.6, 0.6))), 0.3, 1.4);
-			// lighter on the clump's crown, darker down its sides
-			float crown = smoothstep(0.52, 0.62, cl);
-			mc *= sh * mix(0.6, 1.05, crown);
-			mc = mix(mc, vec3(dot(mc, vec3(0.5, 0.4, 0.1))) * vec3(1.1, 0.8, 0.45), dry);
-			// a dew glint here and there, while it is fresh
-			float dew = step(0.985, h2(floor(p / 2.5))) * (0.5 + 0.5 * sin(now * 2.0 + h2(floor(p / 2.5) + 3.0) * 6.28)) * (1.0 - dry) * crown;
-			mc += vec3(0.7, 0.8, 0.7) * dew * 0.6;
+		if (a_m > 0.0) {
+			vec2 mq = p / 55.0;
+			mc = texture(moss_tex, mq).rgb;
+			mc = pow(mc, vec3(1.1)) * 1.35;
+			vec3 mn = texture(moss_nrm, mq).rgb * 2.0 - 1.0;
+			vec3 nn = normalize(n + vec3(mn.xy * vec2(1.0, -1.0) * 0.9, 0.0));
+			float crown = smoothstep(0.0, 0.14, mfield);
+			mc *= (0.25 + 1.0 * clamp(dot(nn, L), 0.0, 1.0)) * mix(0.55, 1.1, crown);
+			// each cushion: dark in the gaps between, a bright yellow-green top
+			mc *= mix(0.3, 1.15, smoothstep(0.0, 0.8, cush));
+			mc = mix(mc * vec3(0.55, 0.85, 0.45), mc * vec3(0.95, 1.08, 0.55), smoothstep(0.55, 0.95, cush) * crown);
+			// fine hairs catching the light
+			mc *= 0.85 + 0.3 * vn(p * vec2(2.6, 0.7) + 40.0);
+			mc = mix(mc, vec3(dot(mc, vec3(0.5, 0.4, 0.1))) * vec3(1.15, 0.82, 0.45), dry);
+			// dew here and there while it is fresh
+			vec2 dc = floor(p / 2.5);
+			float dew = step(0.985, h2(dc)) * (0.5 + 0.5 * sin(now * 2.0 + h2(dc + 3.0) * 6.28)) * (1.0 - dry) * crown;
+			mc += vec3(0.75, 0.85, 0.75) * dew * 0.7;
 		}
-		// premultiplied: the moss over the crust over the brass
-		float ash = sh_c * 0.45 * (1.0 - ac);
-		float A = am + ac * (1.0 - am);
-		A = A + ash * (1.0 - A);
-		COLOR = vec4(mc * am + cc * ac * (1.0 - am), A);
+		// the moss lies on the stone, then hangs past it
+		vec3 col = mix(sc * a_st, mc, a_m);
+		float A = a_m + a_st * (1.0 - a_m);
+		// the shadow they cast down and to the right
+		float sh = 0.0;
+		if (A < 0.99) {
+			vec2 sp = p - vec2(2.0, 2.8);
+			sh = smoothstep(2.5, -2.0, stone(sp, base_sd(sp)).x) * (1.0 - A) * 0.5;
+		}
+		COLOR = vec4(col, A + sh);
 	}
 }

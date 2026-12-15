@@ -25,7 +25,9 @@ const T_PRESS := 18.6    # the words pressed into the stone
 const T_PRESS_D := 2.6
 const SPORES := 46
 const SHOOT := "res://assets/specimen/fern3d/shoot.png"
-const CRUST := "res://assets/textures/rock_surface/rock_surface_diff_1k.jpg"
+const ROCK := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
+const ROCK_N := "res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"
+const RIM_PAD := 12.0     # the frame's layer reaches this far past the card: the boulders stand out over its edge
 const MOSS := "res://assets/textures/concrete_moss/concrete_moss_diff_1k.jpg"
 const MOSS_N := "res://assets/textures/concrete_moss/concrete_moss_nor_gl_1k.jpg"
 const SPROUTS := 10
@@ -108,7 +110,9 @@ func _ready() -> void:
 	_rm.shader = preload("res://shaders/card_spring_frame.gdshader")
 	_rm.set_shader_parameter("r", Reveal.CARD_R)
 	_rm.set_shader_parameter("frame_in", Reveal.CARD_PAD)
-	_rm.set_shader_parameter("crust_tex", Keep.res(CRUST))
+	_rm.set_shader_parameter("rock_tex", Keep.res(ROCK))
+	_rm.set_shader_parameter("rock_nrm", Keep.res(ROCK_N))
+	_rm.set_shader_parameter("pad", RIM_PAD)
 	_rm.set_shader_parameter("moss_tex", Keep.res(MOSS))
 	_rm.set_shader_parameter("moss_nrm", Keep.res(MOSS_N))
 	_rim.material = _rm
@@ -323,8 +327,8 @@ func _unpress(all: bool) -> void:
 
 func _drive_frame() -> void:
 	var to_c := get_global_transform().affine_inverse() * card.get_global_transform()
-	_rim.position = to_c.origin
-	_rim.size = card.size
+	_rim.position = to_c.origin - Vector2(RIM_PAD, RIM_PAD)
+	_rim.size = card.size + Vector2(RIM_PAD, RIM_PAD) * 2.0
 	var to_card := card.get_global_transform().affine_inverse()
 	var ig := _info_rect()
 	# the roots: where the clumps come from — the window's lower corners, the frame's sides, the card's bottom corners
