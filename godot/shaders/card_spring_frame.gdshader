@@ -109,10 +109,14 @@ float room(vec2 p) {
 	bool over_panel = pq.y > rim_w && pq.x > panel_r * 0.6 && pq.x < panel.z - panel_r * 0.6;
 	return over_panel ? 0.4 : 1.0;
 }
-// the stone with its boulders: x — signed distance (< 0 on the stone), y — the boulders' dome height (0..1)
-vec2 stone(vec2 p, float b0) {
+// the stone with its boulders: x — signed distance (< 0 on the stone), y — the boulders' dome height (0..1),
+// z — pits worn in its face (0..1). (15.12, «more variety in the shapes: something elongated here, a hollow there»)
+// Each boulder cell is one of: a chunk of 5..7 broken faces (as before); a long slab lying along the edge; a small
+// chip; or a bite — a piece broken out of the stone's edge.
+vec3 stone(vec2 p, float b0) {
 	float d = b0;
 	float dome = 0.0;
+	vec2 c0 = size * 0.5;
 	vec2 g = floor(p / CELL);
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		vec2 cell = g + vec2(float(i), float(j));
@@ -121,29 +125,58 @@ vec2 stone(vec2 p, float b0) {
 		vec2 cp = (cell + 0.15 + 0.7 * o) * CELL;
 		float cb = base_sd(cp);
 		if (cb > 2.0 || cb < -6.0) continue;                   // only along the stone's edges
+		float kind = h2(cell + 11.3);
 		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp);
-		// a little squashed and turned: no two the same
 		float ang = h2(cell + 8.7) * 6.283;
+		vec2 stretch = vec2(mix(0.7, 1.35, h2(cell + 2.3)), 1.0);
+		if (kind < 0.24) {
+			// a long slab along the edge: turned to lie along the band, three or four times as long as it is thick
+			vec2 ap = abs(cp - c0) / c0;
+			ang = (ap.x > ap.y ? 1.5708 : 0.0) + (h2(cell + 9.1) - 0.5) * 0.3;
+			stretch = vec2(1.0, mix(0.28, 0.42, h2(cell + 3.9)));
+			rad = mix(9.0, 16.0, h2(cell + 4.7)) * room(cp);
+		} else if (kind < 0.36) {
+			// a small chip
+			rad *= 0.45;
+		}
 		vec2 v = p - cp;
 		v = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * v;
-		v.x *= mix(0.7, 1.35, h2(cell + 2.3));
+		v /= stretch;
 		// a chunk of rock, not a bead: a polygon of 5..7 broken faces, its outline warped a little
 		float ns = floor(mix(5.0, 8.0, h2(cell + 5.9)));
 		float an = 6.283 / ns;
 		float aa0 = atan(v.y, v.x);
 		float lv = length(v) * (1.0 + (vn(p * 0.6 + cell) - 0.5) * 0.25);
 		float poly = cos(floor(0.5 + aa0 / an) * an - aa0) * lv;
-		float dd = poly - rad;
+		float dd = (poly - rad) * min(stretch.x, stretch.y);
+		if (kind > 0.36 && kind < 0.5 && cb > -3.0) {
+			// a bite: a piece broken out of the edge, its rim sharp
+			d = max(d, -(dd + 1.0));
+			continue;
+		}
 		d = smin(d, dd, 2.2);
-		// faceted: planes rising to a ridge, a flattish top
-		dome = max(dome, min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mix(0.6, 1.0, h2(cell + 1.7)));
+		// faceted: planes rising to a ridge, a flattish top (the slabs lower and flatter)
+		float top = kind < 0.24 ? 0.6 : 1.0;
+		dome = max(dome, min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mix(0.6, 1.0, h2(cell + 1.7)) * top);
 	}
-	return vec2(d, dome);
+	// pits and hollows worn in its face, here and there
+	float pit = 0.0;
+	vec2 g2 = floor(p / 9.0);
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 cell = g2 + vec2(float(i), float(j));
+		if (h2(cell + 51.0) > 0.5) continue;
+		vec2 cp = (cell + 0.2 + 0.6 * h22(cell + 52.0)) * 9.0;
+		float rr = mix(1.0, 3.2, h2(cell + 53.0));
+		vec2 dv = (p - cp) * vec2(1.0, mix(0.6, 1.4, h2(cell + 54.0)));
+		float t = clamp(1.0 - length(dv) / rr, 0.0, 1.0);
+		pit = max(pit, sqrt(t));
+	}
+	return vec3(d, dome, pit);
 }
-// the stone's height (points-ish): a low plateau rounded at its edges, and the boulders' faceted domes
+// the stone's height (points-ish): a low plateau rounded at its edges, the boulders' faceted domes, the pits
 float hgt(vec2 p) {
-	vec2 st = stone(p, base_sd(p));
-	return sqrt(clamp(-st.x / 4.0, 0.0, 1.0)) * 2.2 + st.y * 5.5;
+	vec3 st = stone(p, base_sd(p));
+	return sqrt(clamp(-st.x / 4.0, 0.0, 1.0)) * 2.2 + st.y * 5.5 - st.z * 2.4;
 }
 // the cracks: the edges of a coarse cellular pattern, how near (points)
 float crack_line(vec2 p) {
@@ -163,7 +196,7 @@ void fragment() {
 	float b0 = base_sd(p);
 	if (b0 > 16.0) { COLOR = vec4(0.0); }
 	else {
-		vec2 st = stone(p, b0);
+		vec3 st = stone(p, b0);
 		// the boulders' warped edge: no ruler lines
 		float sd = st.x + (fbm(p * 0.25) - 0.5) * 2.2;
 		float aa = max(fwidth(sd), 0.4);
@@ -213,7 +246,7 @@ void fragment() {
 		// the relief by differences of the height itself (smooth: no 2x2 steps), the moss and cracks on top
 		// (flat on the plateau away from the edges and the boulders: no need to look round)
 		vec2 gH = vec2(0.0);
-		if (st.y > 0.0 || sd > -4.5) {
+		if (st.y > 0.0 || st.z > 0.0 || sd > -4.5) {
 			float H0 = hgt(p);
 			gH = vec2(hgt(p + vec2(0.7, 0.0)) - H0, hgt(p + vec2(0.0, 0.7)) - H0) / 0.7;
 		}
@@ -226,6 +259,8 @@ void fragment() {
 		float shade = 0.3 + 1.0 * dif;
 		// a little occlusion at the stone's foot and deep in the cracks
 		shade *= mix(0.6, 1.0, edge_round) * (1.0 - crk * 0.8);
+		// (the pits darker in their depth)
+		shade *= 1.0 - st.z * 0.55;
 		vec3 sc = rc * shade;
 		// a cold glint on the boulders' crowns
 		sc += vec3(0.75, 0.8, 0.85) * pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 12.0) * 0.2 * (0.3 + st.y);
