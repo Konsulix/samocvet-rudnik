@@ -200,7 +200,13 @@ float crack_line(vec2 p) {
 void fragment() {
 	vec2 p = UV * (size + 2.0 * pad) - pad;
 	float b0 = base_sd(p);
-	if (b0 > 16.0) { COLOR = vec4(0.0); }
+	// (the ribbons — record, last example — always lie on top: no stone, moss or shadow over them)
+	bool on_flag = false;
+	for (int i = 0; i < 2; i++) {
+		vec4 f = flags[i];
+		if (f.z > 0.0 && p.x > f.x && p.x < f.x + f.z && p.y > f.y && p.y < f.y + f.w) on_flag = true;
+	}
+	if (b0 > 16.0 || on_flag) { COLOR = vec4(0.0); }
 	else {
 		vec4 st = stone(p, b0);
 		// the boulders' warped edge: no ruler lines

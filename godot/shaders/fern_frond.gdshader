@@ -84,6 +84,8 @@ void fragment() {
 	float hv = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
 	col *= mix(vec3(0.86, 0.9, 0.95), vec3(1.1, 1.08, 0.92), hv);
 	col = mix(col, col * vec3(1.18, 1.12, 0.7), smoothstep(0.55, 1.0, along) * 0.45);
+	// (15.12, «too saturated a green»: toward an olive, greyed green, as the moss)
+	col = mix(vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.02, 1.0, 0.88), col, 0.62);
 	// a young crozier: paler, browner, downy
 	col = mix(col, col * vec3(1.05, 0.78, 0.5) + vec3(0.07, 0.04, 0.01), coil * 0.8);
 	// (darker down into the shade behind the panel)

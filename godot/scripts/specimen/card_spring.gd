@@ -372,7 +372,7 @@ func _drive_frame() -> void:
 		if nr is RecordRibbon and (nr as Control).is_visible_in_tree() and fl.size() < 2:
 			var rc := nr as Control
 			var r: Rect2 = to_card * rc.get_global_transform() * Rect2(Vector2.ZERO, rc.size)
-			r = Rect2(r.position + Vector2(0, 4), r.size - Vector2(0, 4)).grow_individual(2, 0, 2, 12)
+			r = r.grow_individual(16, 14, 4, 12)
 			fl.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	while fl.size() < 2: fl.append(Vector4.ZERO)
 	_rm.set_shader_parameter("flags", fl)
@@ -556,7 +556,8 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 		var xf := Transform2D(lean, at)
 		RenderingServer.canvas_item_add_set_transform(_ci_low, xf)
 		var g0 := _green(float(s.seed) + 3.0)
-		var c := Color(0.95 * g0.r, 1.12 * g0.g, 0.82 * g0.b).lerp(Color(0.16, 0.15, 0.14), gone)
+		var c := Color(0.95 * g0.r, 1.12 * g0.g, 0.82 * g0.b)
+		c = Color(c.get_luminance() * 1.02, c.get_luminance(), c.get_luminance() * 0.88).lerp(c, 0.62).lerp(Color(0.16, 0.15, 0.14), gone)
 		c.a = smoothstep(0.0, 0.15, up)
 		# (15.12, «its foot always hidden, as under a layer»: it fades out down to the point it comes from, a little
 		# below it — never a cut-off stem standing on the brass or the slate)
