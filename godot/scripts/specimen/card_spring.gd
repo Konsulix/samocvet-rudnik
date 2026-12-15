@@ -212,6 +212,18 @@ func _lay_out() -> void:
 			_fronds.append({x = x, len = (_rng.randf_range(125.0, 150.0) if big else _rng.randf_range(65.0, 115.0) * lerpf(1.0, 0.75, t)),
 				lean = lean, side = -corner, yaw_k = _rng.randf_range(0.6, 1.3) * (1.0 if _rng.randf() < 0.75 else -1.0),
 				delay = _rng.randf_range(0.0, 1.6), w = 3.0, seed = _rng.randf() * 10.0, z = -float(k) * 3.0, layer = 0})
+	# (15.12, «sprouts along the frame's edges too») from the window's sides: two or three small ones a side, out of
+	# the brass at different heights, growing in and up
+	var vh := view.size.y
+	for side_x: float in [-1.0, 1.0]:
+		var n := 2 + _rng.randi() % 2
+		var hs := []
+		for k in n: hs.append(lerpf(0.36, 0.78, (float(k) + _rng.randf_range(0.15, 0.85)) / float(n)))
+		for h: float in hs:
+			_fronds.append({x = w * 0.5 + side_x * (w * 0.5 + 4.0), y = vh * h, len = _rng.randf_range(45.0, 80.0),
+				lean = -side_x * _rng.randf_range(0.95, 1.35), side = -side_x,
+				yaw_k = _rng.randf_range(0.6, 1.3) * (1.0 if _rng.randf() < 0.75 else -1.0),
+				delay = _rng.randf_range(0.5, 2.4), w = 3.0, seed = _rng.randf() * 10.0, z = 4.0, layer = 0})
 	# (15.12, «from the bottom too, as from the top») and up from the card's bottom edge over the panel's lower corners,
 	# under its words and buttons: lower clumps, three or four a corner
 	var pw := info.size.x
@@ -375,13 +387,15 @@ func _draw_fronds(go: float) -> void:
 			up = 1.0
 		var length: float = float(f.len)
 		var shown := length * (0.45 + 0.55 * u)   # (the coil's height, not its length, is what stands up)
-		var foot_y: float = ptop + 12.0 if int(f.layer) == 0 else vs.y + 8.0
-		var base := Vector2(float(f.x), foot_y + shown * (1.0 - up) * 1.1)
+		var foot_y: float = (float(f.y) if f.has("y") else ptop + 12.0) if int(f.layer) == 0 else vs.y + 8.0
+		var a0: float = -float(f.lean) * (1.0 if f.has("y") else 0.6)
+		# (it comes out the way it grows from behind what hides its foot: the panel, the card's edge, the frame)
+		var base := Vector2(float(f.x), foot_y) + Vector2(sin(a0), cos(a0)) * shown * (1.0 - up) * 1.1
 		var w3 := Vector3(base.x - vs.x * 0.5, vs.y * 0.5 - base.y, float(f.get("z", 0.0)))
 		var sd: float = float(f.side)
 		# seen from its side while it is rolled (the spiral shows), turning its face to us as it opens
 		var yaw := sd * lerpf(1.3, 0.45 * float(f.get("yaw_k", 1.0)), smoothstep(0.2, 0.9, u))
-		var lean: float = -float(f.lean) * 0.6 - sin(_age * 0.9 + float(f.seed)) * 0.04 * u
+		var lean: float = a0 - sin(_age * 0.9 + float(f.seed)) * 0.04 * u
 		mi.transform = Transform3D(Basis(Vector3.BACK, lean) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * length), w3)
 		mi.set_instance_shader_parameter("unroll", u)
 		mi.set_instance_shader_parameter("side", 1.0)
