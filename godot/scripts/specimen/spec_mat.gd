@@ -170,14 +170,21 @@ static func _one(o: Dictionary, sh: Shader) -> ShaderMaterial:
 	return m
 
 ## photo-scanned rocks (Poly Haven, CC0): pitted sandstone, cracked boulder, dark cliff, lichen-covered stone
-const SCANS := ["rock_pitted_mossy", "rock_boulder_cracked", "rock_face_03", "lichen_rock", "marble_cliff_05", "rock_04"]
+const SCANS := ["rock_pitted_mossy", "rock_boulder_cracked", "rock_face_03", "lichen_rock", "marble_cliff_05", "rock_04",
+	# (16.12) fine-grained mudstone and cream marl: the beds fossil leaves split out of (their relief and normals made
+	# from the photo: art of prototype/tools/fossil_plants)
+	"rock_surface", "marble_rock_02"]
+## each scan's average colour (linear): a stone wanting its own colour over it is tinted to cancel the photo's
+const SCAN_MEAN := [Vector3(0.567, 0.348, 0.193), Vector3(0.521, 0.313, 0.171), Vector3(0.236, 0.146, 0.082), Vector3(0.067, 0.052, 0.037),
+	Vector3(0.306, 0.276, 0.239), Vector3(0.288, 0.199, 0.124), Vector3(0.162, 0.119, 0.082), Vector3(0.577, 0.461, 0.336)]
 static var _scan_tex := {}
 
 static func scan_tex(i: int, kind: String) -> Texture2D:
 	var key := "%d%s" % [i, kind]
 	if not _scan_tex.has(key):
 		var nm: String = SCANS[i]
-		_scan_tex[key] = load("res://assets/textures/%s/%s_%s_1k.jpg" % [nm, nm, kind])
+		var path := "res://assets/textures/%s/%s_%s_1k.jpg" % [nm, nm, kind]
+		_scan_tex[key] = load(path) if ResourceLoader.exists(path) else null
 	return _scan_tex[key]
 
 static func set_scan(m: ShaderMaterial, i: int) -> void:

@@ -565,6 +565,12 @@ const ROCKS := {
 	"quartzite": {h = [0.1, 0.03], s = [0.03, 0.04], l = [0.6, 0.1], crust = [0.1, 0.05, 0.85], rust = 0x9a7a5a},
 	"ironstone": {h = [0.03, 0.02], s = [0.4, 0.15], l = [0.22, 0.06], crust = [0.09, 0.5, 0.45], rust = 0x4a2010},
 	"limestone": {h = [0.1, 0.03], s = [0.15, 0.08], l = [0.5, 0.08], crust = [0.12, 0.1, 0.82], rust = 0xa07a40},
+	# (16.12) the grey mudstone a carbon film of a fossil leaf lies on
+	"shale": {h = [0.1, 0.04], s = [0.04, 0.03], l = [0.3, 0.05], crust = [0.1, 0.04, 0.5], rust = 0x5a4a3a},
+	"black_shale": {h = [0.1, 0.04], s = [0.04, 0.03], l = [0.09, 0.03], crust = [0.1, 0.04, 0.4], rust = 0x3a3028},
+	"siltstone": {h = [0.09, 0.03], s = [0.18, 0.06], l = [0.45, 0.06], crust = [0.1, 0.1, 0.7], rust = 0x8a6a40},
+	"concretion": {h = [0.07, 0.02], s = [0.3, 0.08], l = [0.32, 0.05], crust = [0.08, 0.45, 0.4], rust = 0x4a2010},
+	"marl": {h = [0.11, 0.03], s = [0.2, 0.06], l = [0.72, 0.06], crust = [0.12, 0.1, 0.85], rust = 0xa08a60},
 	"slate": {h = [0.56, 0.08], s = [0.06, 0.08], l = [0.07, 0.05], crust = [0.6, 0.05, 0.4], rust = 0x3a3028},
 	# Sicily's sulphur country: the white gypsum and limestone the sulphur grew in; Etna's grey vesicular lava
 	"gypsum": {h = [0.58, 0.04], s = [0.06, 0.04], l = [0.8, 0.06], crust = [0.12, 0.05, 0.88], rust = 0xb09a6a},
@@ -638,7 +644,7 @@ static var _sphere_cache := {}
 static var _disp := {}
 
 ## which photo scan dresses which rock
-const SCAN_OF := {limestone = 0, ironstone = 1, basalt = 2, slate = 3, quartzite = 3, gypsum = 4, lava = 5}
+const SCAN_OF := {limestone = 0, ironstone = 1, basalt = 2, slate = 3, shale = 6, black_shale = 6, siltstone = 6, marl = 7, concretion = 6, quartzite = 3, gypsum = 4, lava = 5}
 
 ## height map of a scan, for pressing its relief into the geometry
 static func disp_img(i: int) -> Image:

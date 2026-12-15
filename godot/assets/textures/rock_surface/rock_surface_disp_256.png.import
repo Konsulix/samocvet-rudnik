@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dg0lakqseudfm"
+path="res://.godot/imported/rock_surface_disp_256.png-7201d276d7019aec05cd5056530be75f.image"
+
+[deps]
+
+source_file="res://assets/textures/rock_surface/rock_surface_disp_256.png"
+dest_files=["res://.godot/imported/rock_surface_disp_256.png-7201d276d7019aec05cd5056530be75f.image"]
+
+[params]
+

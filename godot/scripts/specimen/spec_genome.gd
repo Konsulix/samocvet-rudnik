@@ -6,7 +6,7 @@ extends RefCounted
 ## The genes are read from the find's seed and traits, so the same find always grows the same way,
 ## and the reveal card can tell the player what they got.
 
-const ROCK_N := {basalt = "basalt", slate = "black slate", ironstone = "ironstone", limestone = "limestone", quartzite = "quartzite", gypsum = "white gypsum rock", lava = "Etna lava"}
+const ROCK_N := {basalt = "basalt", slate = "black slate", shale = "grey shale", black_shale = "black shale", siltstone = "siltstone", marl = "cream marl", concretion = "ironstone concretion", ironstone = "ironstone", limestone = "limestone", quartzite = "quartzite", gypsum = "white gypsum rock", lava = "Etna lava"}
 const FORM_N := {single = "single crystal", cluster = "cluster", columnar = "columnar", radial = "radial spray", rosette = "rosette",
 	floater = "floater", slabs = "slabs", hopper = "hopper cubes", pile = "rubble pile", hexplates = "hex plates",
 	tablets = "window panes", barrels = "barrels", jackstraw = "jackstraw needles", balls = "blade balls", fans = "blade fans", staircase = "hopper staircase", grapes = "bubble crust", pencils = "pencils", slice = "polished slice",

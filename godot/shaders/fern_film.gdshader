@@ -7,7 +7,7 @@ shader_type spatial;
 // relief turned inside out.
 // UV.x runs along a blade from its base to its tip, UV.y across it (-1..1); UV2.x is how far along the whole plant (0 at
 // its base), for the legendary wave; COLOR.r 1 = stem, COLOR.g a random per blade, COLOR.b the part (x10):
-// 0 blade, 3 palm segment, 4 insect body, 5 fan (ginkgo, a fin, the tail), 7 bark (UV in cushion units), 8 wing, 9 fish.
+// 0 blade, 6 a plant from a scan (UV its picture), 3 palm segment, 4 insect body, 5 fan (ginkgo, a fin, the tail), 7 bark (UV in cushion units), 8 wing, 9 fish.
 // film: 0 carbon (glossy black on grey mudstone), 1 pyrite (gold, glittering), 2 silver (pale pyrophyllite on black
 // shale), 3 iron (rusty orange on buff stone), 4 cast (the stone itself, only the relief), 5 kaolinite (chalk-white on a
 // rusty nodule), 6 brown (Green River: dark brown on cream limestone), 7 nacre (the leaf turned to ammolite: plates of
@@ -37,6 +37,9 @@ uniform float lean_a = 0.9;
 uniform float ao_k = 1.12;           // the rock's vertex shading, on average, up on its top
 uniform mat3 to_film = mat3(1.0);    // a direction in the rock's frame -> in the film's
 uniform float peel = 0.0;
+// (16.12) a plant from a scan (part 6): R where the plant is (soft at its edge), G its relief (0.5 flat), B its own lines
+uniform sampler2D print_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform float print_lines = 0.4;   // a scanned plant: how strongly its own lines (veins, ribs, cushions) show in the film
 
 varying vec3 v_op;
 varying vec3 v_cam;
@@ -87,6 +90,8 @@ void fragment() {
 	float amp = 0.004;
 	float edge = 0.0;
 	float wing = 0.0;
+	float pcv = 1.0;
+	float pmb = 0.5;   // a scanned plant's own lines, 0.5 none, above lighter, below darker     // how much of a scanned plant is here
 	if (stem > 0.5) {
 		// a stem: round, with fine ribs along it (a horsetail's broad stem shows them well)
 		h = sqrt(max(0.0, 1.0 - ay * ay)) * 0.85 + 0.08 * cos(UV.y * 9.0);
@@ -171,6 +176,24 @@ void fragment() {
 		marks = 0.7 * spine + 0.5 * ribs + 0.4 * vert + 0.8 * ring + 0.5 * gill + 0.2 * scales;
 		edge = smoothstep(0.75, 1.0, ay);
 		amp = 0.006;
+	} else if (part == 10) {
+		// a concretion's rind: rust soaking in from the rim, in bands, patchy
+		float tr = UV.x;
+		pcv = smoothstep(0.7, 0.95, tr) * (0.55 + 0.45 * vn(v_rp * 7.0 + seed)) + 0.2 * (1.0 - smoothstep(0.0, 0.05, abs(tr - 0.66 - 0.04 * vn(v_rp * 3.0))));
+		h = 0.0;
+		marks = 0.0;
+		edge = 0.0;
+		amp = 0.0;
+	} else if (part == 6) {
+		// a plant from a scan of a real slab: its shape, its relief, its own fine lines (veins, ribs, leaf scars)
+		vec3 pm = texture(print_tex, UV).rgb;
+		pcv = pm.r;
+		pmb = pm.b;
+		if (pcv < 0.03) discard;
+		h = clamp(0.2 + (pm.g - 0.5) * 2.6, 0.0, 1.0);
+		marks = clamp((pm.b - 0.5) * 1.8, 0.0, 1.0);
+		edge = (1.0 - smoothstep(0.15, 0.75, pcv)) * 0.3;
+		amp = 0.004;
 	} else {
 		// a pinnule, a needle, a horsetail leaf: domed, the midrib and the side veins pressed into it
 		float mid = 1.0 - smoothstep(0.0, 0.12, ay);
@@ -199,12 +222,16 @@ void fragment() {
 		// the leaf fades into the rock at its edges and where it flaked away in little islands
 		float fk = vn(v_rp * 26.0 + seed) * 0.6 + vn(v_rp * 80.0 + seed) * 0.4;
 		cover = (1.0 - 0.75 * clamp(edge, 0.0, 1.0)) * smoothstep(0.0, 0.12, fk - peel * 0.3);
+		if (part == 10) cover = clamp(pcv, 0.0, 0.9);
+		if (part == 6) cover = smoothstep(0.04, 0.75, pcv) * smoothstep(0.0, 0.12, fk - peel * 0.15);
 		amp *= film == 4 ? 1.8 : 0.6;
 	} else if (peel > 0.0) {
 		// the film flaked off in little islands, more of it towards its thin edges: the rock shows through
 		float fk = vn(v_wp * 26.0 + seed) * 0.6 + vn(v_wp * 80.0 + seed) * 0.4;
 		if (fk < peel * (0.28 + 0.45 * clamp(edge, 0.0, 1.0)) - 0.05 * stem) discard;
 	}
+	// off the rock a scanned plant has a hard edge where its picture says (soft only where it lies in the rock)
+	if (rocky < 0.5 && part == 6 && pcv < 0.45 + 0.15 * vn(v_op * 160.0 + seed)) discard;
 	// the counterpart is the other side of the same print: what stood up is pressed in
 	if (mould > 0.5) h = 1.0 - h;
 	float hw = h * amp * relief * length(MODEL_MATRIX[1].xyz);
@@ -335,11 +362,11 @@ void fragment() {
 		float sr = s_rough;
 		if (film == 0) {
 			// carbon: the rock blackened, the veins a little less so, a dull sheen
-			st = rk * vec3(0.085, 0.072, 0.062) * (1.0 + 0.8 * marks) + vec3(0.008, 0.006, 0.004);
-			sr = 0.45;
+			st = rk * vec3(0.06, 0.052, 0.046) * (1.0 + 0.9 * marks) + vec3(0.006, 0.005, 0.004);
+			sr = 0.3;
 		} else if (film == 3) {
 			// iron: soaked rusty orange-brown, darker along the veins
-			st = rk * vec3(0.9, 0.36, 0.12) * (1.0 - 0.35 * marks);
+			st = rk * vec3(0.56, 0.32, 0.18) * (0.75 + 0.5 * mott) * (1.0 - 0.35 * marks);
 			sr = s_rough;
 		} else if (film == 6) {
 			// Green River brown: a warm brown stain, veins darker
@@ -347,7 +374,7 @@ void fragment() {
 			sr = mix(s_rough, 0.55, 0.5);
 		} else if (film == 4) {
 			// a cast: the rock itself, only its print — a shade darker where it lay, the lines darker still
-			st = rk * vec3(0.8, 0.77, 0.74) * (1.0 - 0.3 * marks);
+			st = rk * vec3(0.66, 0.62, 0.57) * (1.0 - 0.3 * marks);
 		} else if (film == 2) {
 			// silver: pale pyrophyllite over the dark rock, the grain still in it
 			st = mix(rk, vec3(0.5, 0.52, 0.54) * (0.6 + 0.8 * lum / max(0.05, dot(rock_col, vec3(0.33)) * 1.4)), 0.75) + vec3(0.06) * marks;
@@ -363,6 +390,8 @@ void fragment() {
 			sr = rough;
 		}
 		st *= mix(1.0, cav, 0.8);
+		// a scanned plant's own lines, drawn halfway back to the stone: they show whatever the film
+		if (part == 6) st = mix(st, mix(st, rk, 0.55), clamp(print_lines * (0.12 + 3.0 * (pmb - 0.5)), 0.0, 1.0));
 		c = mix(rk, st, k);
 		rough = mix(s_rough, sr, k);
 		metal *= k;
@@ -384,7 +413,11 @@ void fragment() {
 		float w = fract(UV2.x * 1.3 - TIME * 0.22);
 		float pulse = smoothstep(0.0, 0.08, w) * (1.0 - smoothstep(0.08, 0.35, w));
 		float alive = 0.5 + 0.5 * sin(TIME * 0.6 + UV2.x * 3.0);
-		ALBEDO = mix(ALBEDO, vec3(0.1, 0.3, 0.06), (0.3 * alive + 0.5) * life);
-		EMISSION += vec3(0.45, 1.3, 0.35) * (pulse * (0.35 + 1.4 * marks + stem) + 0.06 * alive) * spring * (0.15 + 0.85 * life);
+		// (only on the plant itself: a picture's sheet is bare stone round it)
+		float sk = rocky > 0.5 ? cover : 1.0;
+		// (a picture keeps its own pattern under the green: veins and cushions greener, the rest less)
+		if (part == 6) sk *= clamp(0.45 + 2.2 * (pmb - 0.5), 0.15, 1.0);
+		ALBEDO = mix(ALBEDO, vec3(0.1, 0.3, 0.06), (0.3 * alive + 0.5) * life * sk);
+		EMISSION += vec3(0.45, 1.3, 0.35) * (pulse * (0.35 + 1.4 * marks + stem) + 0.06 * alive) * spring * (0.15 + 0.85 * life) * sk;
 	}
 }

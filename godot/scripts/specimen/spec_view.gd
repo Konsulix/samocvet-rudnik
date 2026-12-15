@@ -118,7 +118,7 @@ func show_spec(o: Dictionary) -> void:
 	spin_v = 0.45
 	tilt = 0.0
 	if still:
-		live.rotation = Vector3(0.12, 0.6, 0)
+		live.rotation = Vector3(0.12, float(live.get_meta("face_at", 0.6)) if live.has_meta("face") else 0.6, 0)
 
 ## a swimmer's voice (its song as it passes, the rush of water before it, its roar): only while this card shows
 func _sea_call(what: String) -> void:
@@ -398,7 +398,7 @@ func _process(dt: float) -> void:
 	if not _drag and live.has_meta("face") and absf(spin_v) < 1.0:
 		# a find with a front (an open oyster, a slab): it sways to and fro about its front instead of turning its back
 		spin_v = 0.0
-		var to := 0.6 + sin(_t * 0.32) * float(live.get_meta("sway", 0.75))
+		var to := float(live.get_meta("face_at", 0.6)) + sin(_t * 0.32) * float(live.get_meta("sway", 0.75))
 		live.rotation.y = lerp_angle(live.rotation.y, to, minf(1.0, dt * (0.6 if not hold else 0.0)))
 	elif not _drag:
 		spin_v += ((0.0 if hold else 0.45) - spin_v) * minf(1.0, dt * (2.5 if hold else 1.2))
