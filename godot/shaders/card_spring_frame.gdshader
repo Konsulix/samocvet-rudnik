@@ -34,7 +34,7 @@ uniform sampler2D rock_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_nrm : filter_linear_mipmap, repeat_enable;
 
-const float CELL = 13.0;           // the boulders' grid
+const float CELL = 11.0;           // the boulders' grid
 
 float h2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -109,41 +109,42 @@ float room(vec2 p) {
 	bool over_panel = pq.y > rim_w && pq.x > panel_r * 0.6 && pq.x < panel.z - panel_r * 0.6;
 	return over_panel ? 0.4 : 1.0;
 }
-// the stone with its boulders: x — signed distance (< 0 on the stone), y — the boulders' dome height (0..1)
-vec2 stone(vec2 p, float b0) {
-	float d = b0;
-	float dome = 0.0;
-	vec2 g = floor(p / CELL);
+// the stone, broken into plates (shale breaks so, not into beads): a cellular pattern, each cell a plate of its own
+// height with a flat top and chamfered sides; a cell is stone if its centre lies near enough to the band (each its
+// own reach), so the outline is all the plates' broken corners, standing out over the card's edge and the window's.
+// x — signed distance to the stone's outline (< 0 on it), y — height (0..1), z — distance to the seam between plates
+vec3 stone(vec2 p, float b0) {
+	vec2 q = p / CELL + (vec2(vn(p * 0.07), vn(p * 0.07 + 9.0)) - 0.5) * 0.5;
+	vec2 g = floor(q);
+	float di1 = 9.0, di2 = 9.0, de = 9.0;
+	vec2 id = g;
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		vec2 cell = g + vec2(float(i), float(j));
-		vec2 o = h22(cell);
-		if (o.x < 0.1) continue;                              // some cells have none
-		vec2 cp = (cell + 0.15 + 0.7 * o) * CELL;
-		float cb = base_sd(cp);
-		if (cb > 2.0 || cb < -6.0) continue;                   // only along the stone's edges
-		float rad = mix(4.0, 11.0, h2(cell + 4.1) * h2(cell + 4.1) * 0.6 + h2(cell + 4.1) * 0.4) * room(cp);
-		// a little squashed and turned: no two the same
-		float ang = h2(cell + 8.7) * 6.283;
-		vec2 v = p - cp;
-		v = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * v;
-		v.x *= mix(0.7, 1.35, h2(cell + 2.3));
-		// a chunk of rock, not a bead: a polygon of 5..7 broken faces, its outline warped a little
-		float ns = floor(mix(5.0, 8.0, h2(cell + 5.9)));
-		float an = 6.283 / ns;
-		float aa0 = atan(v.y, v.x);
-		float lv = length(v) * (1.0 + (vn(p * 0.6 + cell) - 0.5) * 0.25);
-		float poly = cos(floor(0.5 + aa0 / an) * an - aa0) * lv;
-		float dd = poly - rad;
-		d = smin(d, dd, 2.2);
-		// faceted: planes rising to a ridge, a flattish top
-		dome = max(dome, min(clamp(1.0 - poly / rad, 0.0, 1.0) * 1.6, 1.0) * mix(0.6, 1.0, h2(cell + 1.7)));
+		vec2 cp = cell + 0.1 + 0.8 * h22(cell);
+		float dd = length(q - cp);
+		float reach = mix(-2.5, 5.5, h2(cell + 3.3)) * room(cp * CELL);
+		if (base_sd(cp * CELL) < reach) {
+			if (dd < di1) { di2 = di1; di1 = dd; id = cell; } else if (dd < di2) { di2 = dd; }
+		} else {
+			de = min(de, dd);
+		}
 	}
-	return vec2(d, dome);
+	// the outline: halfway between the nearest stone cell and the nearest empty one; and a thin core along the band
+	// itself (its edge ragged), so the stone never breaks through to the brass
+	float d = (di1 - de) * 0.5 * CELL;
+	float core = b0 - 0.5 + (vn(p * 0.3) - 0.5) * 2.0;
+	d = min(d, core);
+	float seam = (di2 - di1) * 0.5 * CELL;
+	// each plate its own height, a flat top, chamfered down to its seams and to the outline
+	float top = mix(0.35, 1.0, h2(id + 1.7));
+	float bev = mix(1.6, 3.2, h2(id + 6.1));
+	float h = top * smoothstep(0.0, bev, min(seam, -d));
+	h = max(h, 0.3 * smoothstep(0.0, 2.0, -core));
+	return vec3(d, h, seam);
 }
-// the stone's height (points-ish): a low plateau rounded at its edges, and the boulders' faceted domes
+// the stone's height (points-ish)
 float hgt(vec2 p) {
-	vec2 st = stone(p, base_sd(p));
-	return sqrt(clamp(-st.x / 4.0, 0.0, 1.0)) * 2.2 + st.y * 5.5;
+	return stone(p, base_sd(p)).y * 5.0;
 }
 // the cracks: the edges of a coarse cellular pattern, how near (points)
 float crack_line(vec2 p) {
@@ -163,9 +164,9 @@ void fragment() {
 	float b0 = base_sd(p);
 	if (b0 > 16.0) { COLOR = vec4(0.0); }
 	else {
-		vec2 st = stone(p, b0);
-		// the boulders' warped edge: no ruler lines
-		float sd = st.x + (fbm(p * 0.25) - 0.5) * 2.2;
+		vec3 st = stone(p, b0);
+		// (a little grit on the broken edge)
+		float sd = st.x + (vn(p * 0.9) - 0.5) * 0.8;
 		float aa = max(fwidth(sd), 0.4);
 		float a_st = smoothstep(aa, -aa, sd);
 		// how far from the nearest root, a little ragged
@@ -213,7 +214,7 @@ void fragment() {
 		// the relief by differences of the height itself (smooth: no 2x2 steps), the moss and cracks on top
 		// (flat on the plateau away from the edges and the boulders: no need to look round)
 		vec2 gH = vec2(0.0);
-		if (st.y > 0.0 || sd > -4.5) {
+		if (sd < 3.0) {
 			float H0 = hgt(p);
 			gH = vec2(hgt(p + vec2(0.7, 0.0)) - H0, hgt(p + vec2(0.0, 0.7)) - H0) / 0.7;
 		}
@@ -226,6 +227,8 @@ void fragment() {
 		float shade = 0.3 + 1.0 * dif;
 		// a little occlusion at the stone's foot and deep in the cracks
 		shade *= mix(0.6, 1.0, edge_round) * (1.0 - crk * 0.8);
+		// the seams between the plates: a dark hairline in a little shadow
+		shade *= mix(0.35, 1.0, smoothstep(0.15, 1.1, st.z));
 		vec3 sc = rc * shade;
 		// a cold glint on the boulders' crowns
 		sc += vec3(0.75, 0.8, 0.85) * pow(clamp(dot(reflect(-L, n), vec3(0, 0, 1)), 0.0, 1.0), 12.0) * 0.2 * (0.3 + st.y);
