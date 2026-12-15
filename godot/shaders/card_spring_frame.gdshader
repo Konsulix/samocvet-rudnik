@@ -190,9 +190,11 @@ void fragment() {
 		vec2 cq = p / mix(3.2, 6.5, vn(p * 0.04 + 70.0));
 		vec2 cg = floor(cq);
 		float f1 = 9.0;
+		vec2 cid = cg;
 		for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 			vec2 cell = cg + vec2(float(i), float(j));
-			f1 = min(f1, length(cq - cell - h22(cell + 61.0)) * mix(0.8, 1.2, h2(cell + 7.0)));
+			float dd = length(cq - cell - h22(cell + 61.0)) * mix(0.8, 1.2, h2(cell + 7.0));
+			if (dd < f1) { f1 = dd; cid = cell; }
 		}
 		float cush = clamp(1.0 - f1 * 1.15, 0.0, 1.0);
 		float a_m = smoothstep(-0.012, 0.012, mfield) * grow_k * smoothstep(3.0 + hair * 25.0, -1.0, sd);
@@ -240,6 +242,16 @@ void fragment() {
 			// each cushion: dark in the gaps between, a bright yellow-green top
 			mc *= mix(0.3, 1.15, smoothstep(0.0, 0.8, cush));
 			mc = mix(mc * vec3(0.55, 0.85, 0.45), mc * vec3(0.95, 1.08, 0.55), smoothstep(0.55, 0.95, cush) * crown);
+			// (15.12, «shades, more natural») patches of a different moss: fresh yellow-green, deep green, a cool
+			// bluish green, an olive going rusty; and each cushion a shade apart from its neighbours
+			float zone = fbm(p * 0.018 + 88.0);
+			float zone2 = fbm(p * 0.03 + 140.0);
+			vec3 tint = mix(vec3(1.3, 1.15, 0.5), vec3(0.5, 0.82, 0.55), smoothstep(0.38, 0.62, zone));
+			tint = mix(tint, vec3(0.6, 0.9, 1.1), smoothstep(0.52, 0.68, zone2) * 0.9);
+			tint = mix(tint, vec3(1.3, 0.85, 0.42), smoothstep(0.58, 0.74, fbm(p * 0.025 + 210.0)) * 0.85);
+			float hc = h2(cid + 33.0);
+			tint *= mix(vec3(0.78, 0.86, 0.88), vec3(1.18, 1.12, 0.82), hc);
+			mc *= tint;
 			// fine hairs catching the light
 			mc *= 0.85 + 0.3 * vn(p * vec2(2.6, 0.7) + 40.0);
 			mc = mix(mc, vec3(dot(mc, vec3(0.5, 0.4, 0.1))) * vec3(1.15, 0.82, 0.45), dry);

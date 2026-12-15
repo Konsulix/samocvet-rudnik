@@ -424,6 +424,18 @@ func _draw_fronds(go: float) -> void:
 		mi.set_instance_shader_parameter("unroll", u)
 		mi.set_instance_shader_parameter("side", 1.0)
 		mi.set_instance_shader_parameter("carbon", go)
+		mi.set_instance_shader_parameter("tint", _green(float(f.seed)))
+
+# (15.12, «shades of green, more natural») a green of its own for each frond and sprout: fresh yellow-green, deep
+# shade green, a cool bluish one, an olive going bronze — and a little apart within each
+const GREENS := [Color(1.3, 1.22, 0.55), Color(0.6, 0.85, 0.58), Color(0.68, 0.92, 1.12), Color(1.25, 0.92, 0.48), Color(1.0, 1.0, 1.0)]
+
+static func _green(seed: float) -> Color:
+	var h := fposmod(sin(seed * 12.9898) * 43758.5453, 1.0)
+	var h2 := fposmod(sin(seed * 78.233 + 1.7) * 24634.634, 1.0)
+	var a: Color = GREENS[int(h * GREENS.size()) % GREENS.size()]
+	var b: Color = GREENS[int(h2 * GREENS.size()) % GREENS.size()]
+	return a.lerp(b, h2 * 0.35) * lerpf(0.8, 1.15, fposmod(h * 7.31, 1.0))
 
 static func _ease(x: float) -> float:
 	return 1.0 - pow(1.0 - x, 2.2)
@@ -543,7 +555,8 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 		var lean: float = float(s.lean) * 0.25 + sin(_age * 1.3 + float(s.seed)) * 0.05
 		var xf := Transform2D(lean, at)
 		RenderingServer.canvas_item_add_set_transform(_ci_low, xf)
-		var c := Color(0.95, 1.12, 0.82).lerp(Color(0.16, 0.15, 0.14), gone)
+		var g0 := _green(float(s.seed) + 3.0)
+		var c := Color(0.95 * g0.r, 1.12 * g0.g, 0.82 * g0.b).lerp(Color(0.16, 0.15, 0.14), gone)
 		c.a = smoothstep(0.0, 0.15, up)
 		# (15.12, «its foot always hidden, as under a layer»: it fades out down to the point it comes from, a little
 		# below it — never a cut-off stem standing on the brass or the slate)

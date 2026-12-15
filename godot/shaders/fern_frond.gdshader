@@ -12,6 +12,7 @@ instance uniform float unroll = 1.0;
 instance uniform float side = 1.0;
 instance uniform float carbon = 0.0;
 instance uniform float sway = 0.0;
+instance uniform vec3 tint = vec3(1.0);     // (15.12) each frond its own green: no two the same
 
 const float B = 0.2;          // the spiral's pitch: smaller is tighter
 const float RHO_MIN = 0.012;
@@ -77,6 +78,12 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex_d, UV);
 	vec3 col = c.rgb * vec3(0.5, 0.56, 0.42);   // (the scan, lit flat, is pale lime: deeper here, as under the card's light)
+	col *= tint;
+	// within the frond, too: pinnae a shade apart, the newest growth toward the tip fresher and yellower
+	vec2 g = floor(UV * vec2(9.0, 23.0));
+	float hv = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+	col *= mix(vec3(0.86, 0.9, 0.95), vec3(1.1, 1.08, 0.92), hv);
+	col = mix(col, col * vec3(1.18, 1.12, 0.7), smoothstep(0.55, 1.0, along) * 0.45);
 	// a young crozier: paler, browner, downy
 	col = mix(col, col * vec3(1.05, 0.78, 0.5) + vec3(0.07, 0.04, 0.01), coil * 0.8);
 	// (darker down into the shade behind the panel)
