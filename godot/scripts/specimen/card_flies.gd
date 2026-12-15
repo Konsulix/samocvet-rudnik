@@ -995,7 +995,8 @@ func _drive_fire() -> void:
 	var wy := minf(vr.end.y, ig.position.y) - vr.position.y
 	(_night.material as ShaderMaterial).set_shader_parameter("win", Vector4(vr.position.x, vr.position.y, vr.size.x, wy))
 	# (14.12: a light snack was too dark — the chameleon's colours lost in it: its night is a dusk, over twice as light)
-	var snack := is_instance_valid(find) and String(find.get_meta("pair", "")) == "snack"
+	# (15.12) and a swamp night as light: over the lurker's dark water the full night left the panel near black
+	var snack := is_instance_valid(find) and String(find.get_meta("pair", "")) in ["snack", "swamp"]
 	(_night.material as ShaderMaterial).set_shader_parameter("dark", NIGHT * (night_k if summer else 1.0) * (SNACK_NIGHT if snack else 1.0))
 	(_night.material as ShaderMaterial).set_shader_parameter("win_dark", 0.3 * (SNACK_NIGHT if snack else 1.0))
 	_shadow.position = ig.position - position

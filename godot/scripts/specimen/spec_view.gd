@@ -387,7 +387,7 @@ func _process(dt: float) -> void:
 	if live and live.has_meta("aurora"): _hide_curtain()
 	studio.set_meteors(live != null and live.has_meta("starry") and not studio.vp.transparent_bg)
 	var dg: Variant = live.get_meta("dark_ghost") if live and live.has_meta("dark_ghost") else null
-	studio.set_uv(Spec.uv if live and live.has_meta("fluor") else (0.1 if String(live.get_meta("pair", "")) == "snack" else 0.75) if live and live.has_meta("dark") else 0.75 * (dg as SpecBeastFx.Ghost).level if is_instance_valid(dg) else 0.4 if live and (live.has_meta("heart_light") or live.has_meta("dim")) else 0.0)
+	studio.set_uv(Spec.uv if live and live.has_meta("fluor") else (0.1 if String(live.get_meta("pair", "")) in ["snack", "swamp"] else 0.75) if live and live.has_meta("dark") else 0.75 * (dg as SpecBeastFx.Ghost).level if is_instance_valid(dg) else 0.4 if live and (live.has_meta("heart_light") or live.has_meta("dim")) else 0.0)
 	if live and live.has_meta("heart_light"):
 		var hl: OmniLight3D = live.get_meta("heart_light")
 		if is_instance_valid(hl): hl.light_energy = 1.2 + 2.2 * Spec.beat
