@@ -150,7 +150,7 @@ vec4 stone(vec2 p, float b0) {
 		float ns = floor(mix(5.0, 8.0, h2(cell + 5.9)));
 		float an = 6.283 / ns;
 		float aa0 = atan(v.y, v.x);
-		float lv = length(v) * (1.0 + (vn(p * 0.6 + cell) - 0.5) * 0.25);
+		float lv = length(v) * (1.0 + (vn(p * 0.22 + cell) - 0.5) * 0.18);
 		float poly = cos(floor(0.5 + aa0 / an) * an - aa0) * lv;
 		float dd = (poly - rad) * min(stretch.x, stretch.y);
 		if (kind > 0.36 && kind < 0.5 && cb > -3.0) {
@@ -204,7 +204,8 @@ void fragment() {
 	else {
 		vec4 st = stone(p, b0);
 		// the boulders' warped edge: no ruler lines
-		float sd = st.x + (fbm(p * 0.25) - 0.5) * 2.2;
+		// (a clean chipped edge: only a slow waver, no fuzz)
+		float sd = st.x + (vn(p * 0.12) - 0.5) * 1.0;
 		float aa = max(fwidth(sd), 0.4);
 		float a_st = smoothstep(aa, -aa, sd);
 		// how far from the nearest root, a little ragged
@@ -225,7 +226,9 @@ void fragment() {
 		float cl = fbm(p * 0.05 + 29.0);
 		float near_crack = smoothstep(6.0, 0.5, cr) * cracked;
 		float hair = (vn(p * 1.4 + 5.0) - 0.5) * 0.1 + (vn(p * vec2(3.3, 1.0) + 9.0) - 0.5) * 0.07;
-		float mfield = cl + near_crack * 0.35 + hair + grow_k * 0.08 - 0.75;
+		// (it settles on the boulders' crowns and in the hollows at their feet, not flat over everything)
+		float foot = smoothstep(4.0, 0.0, abs(st.x + 1.5)) * step(st.y, 0.05);
+		float mfield = cl + near_crack * 0.3 + hair + grow_k * 0.06 + st.y * 0.28 + foot * 0.08 - 0.8;
 		vec2 cq = p / mix(3.2, 6.5, vn(p * 0.04 + 70.0));
 		vec2 cg = floor(cq);
 		float f1 = 9.0;
@@ -298,6 +301,8 @@ void fragment() {
 			mc *= tint;
 			// fine hairs catching the light
 			mc *= 0.85 + 0.3 * vn(p * vec2(2.6, 0.7) + 40.0);
+			// (not acid green: an olive, greyed moss, as on old stone)
+			mc = mix(vec3(dot(mc, vec3(0.35, 0.5, 0.15))) * vec3(1.02, 1.0, 0.86), mc, 0.55);
 			mc = mix(mc, vec3(dot(mc, vec3(0.5, 0.4, 0.1))) * vec3(1.15, 0.82, 0.45), dry);
 			// dew here and there while it is fresh
 			vec2 dc = floor(p / 2.5);
