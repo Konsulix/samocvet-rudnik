@@ -26,6 +26,7 @@ const T_DOWN := 18.0     # and sink back
 const T_PRESS := 18.6    # the words pressed into the stone
 const T_PRESS_D := 2.6
 const SPORES := 46
+const SHOOT := "res://assets/specimen/fern3d/shoot.png"
 const SPROUTS := 9
 
 static var test_at := -1.0
@@ -87,6 +88,7 @@ func _ready() -> void:
 	_slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/card_spring.gdshader")
+	m.set_shader_parameter("prints", Keep.res("res://assets/specimen/fern3d/prints.png"))
 	_slate.material = m
 	hold.add_child(_slate)
 	# the fronds: in the stone's window, over its picture and under the panel (they come up from behind it)
@@ -162,7 +164,7 @@ func _lay_out() -> void:
 	_imps.clear()
 	var tries := 0
 	var want := 3 + _rng.randi() % 2
-	var kinds := [0, 1, 2, 3, 0, 2]
+	var kinds := [0, 1, 2, 3, 4, 5]
 	kinds.shuffle()
 	while _imps.size() < want and tries < 60:
 		tries += 1
@@ -302,28 +304,6 @@ func _unpress(all: bool) -> void:
 
 # ---------------------------------------------------------------- the fronds
 
-## a frond's midline: from its base up, the unrolled part gently bent, the rest a coil tightening to its tip
-## (circinate: `u` how much of it is unrolled)
-static func frond_line(base: Vector2, dir_a: float, length: float, u: float, side: float, nseg: int) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	var su := length * u
-	var rest := maxf(length - su, 0.001)
-	var a := dir_a
-	var p := base
-	var ds := length / nseg
-	pts.append(p)
-	for i in nseg:
-		var s := (i + 0.5) * ds
-		var k: float
-		if s < su: k = 0.55 / length
-		else:
-			var x := (s - su) / rest
-			k = 4.9 / rest / (1.0 - 0.9 * x)
-		a += k * ds * side
-		p += Vector2(cos(a), sin(a)) * ds
-		pts.append(p)
-	return pts
-
 func _draw_fronds(go: float) -> void:
 	var on := _t >= 0.0 and not _fronds.is_empty() and _t < T_DOWN + 2.0 + 1.3
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
@@ -362,69 +342,6 @@ func _draw_fronds(go: float) -> void:
 static func _ease(x: float) -> float:
 	return 1.0 - pow(1.0 - x, 2.2)
 
-## the frond's stem (a tapered strip, its edge feathered a point), its pinnae (alternate leaflets, unfurled behind the
-## coil and still tight just behind it), the coil itself thicker and brown with scales
-static func _frond_mesh(verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, line: PackedVector2Array,
-		length: float, u: float, w: float, side: float, go: float, seed_f: float) -> void:
-	var n := line.size()
-	var carbon := Color(0.08, 0.075, 0.07)
-	var green := Color(0.36, 0.58, 0.2)
-	var dark := Color(0.17, 0.33, 0.1)
-	var brown := Color(0.42, 0.31, 0.16)
-	var su := u * (n - 1)
-	# pinnae first (under the stem)
-	for i in range(3, n - 1):
-		if float(i) > su - 1.0: break
-		var s := float(i) / (n - 1)
-		var fresh := clampf((su - float(i)) / 6.0, 0.0, 1.0)   # just out of the coil: still small, curled
-		if i % 2 == 1: continue
-		var t0 := (line[i + 1] - line[i - 1]).normalized()
-		var nrm := Vector2(-t0.y, t0.x)
-		var big := length * 0.28 * pow(1.0 - s, 0.6) * (0.35 + 0.65 * fresh)
-		for sd: float in [-1.0, 1.0]:
-			var tip: Vector2 = line[i] + (nrm * sd * 0.85 + t0 * 0.55).normalized() * big
-			var c: Color = green.lerp(dark, 0.3 + 0.3 * sin(seed_f + i)).lerp(carbon, go)
-			_leaf(verts, cols, idx, line[i], tip, big * 0.24, c)
-	# the stem
-	for i in n:
-		var s := float(i) / (n - 1)
-		var t0 := (line[mini(i + 1, n - 1)] - line[maxi(i - 1, 0)]).normalized()
-		var nrm := Vector2(-t0.y, t0.x)
-		var coil := smoothstep(su - 1.0, su + 2.0, float(i))
-		var hw := w * (1.0 - 0.55 * s) * (1.0 + 0.7 * coil) * 0.5
-		var c := green.lerp(brown, coil * 0.75).lerp(carbon, go)
-		var mid := c.lightened(0.25 * (1.0 - go))
-		var base_i := verts.size()
-		verts.append_array([line[i] - nrm * (hw + 0.9), line[i] - nrm * hw, line[i], line[i] + nrm * hw, line[i] + nrm * (hw + 0.9)])
-		cols.append_array([Color(c, 0.0), c.darkened(0.25), mid, c.darkened(0.25), Color(c, 0.0)])
-		if i > 0:
-			for k in 4:
-				var a := base_i - 5 + k
-				var b := base_i + k
-				idx.append_array([a, a + 1, b, a + 1, b + 1, b])
-
-## a leaflet from a to b, half-width hw, its edge feathered
-static func _leaf(verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, a: Vector2, b: Vector2, hw: float, c: Color) -> void:
-	var d := b - a
-	var len_ := d.length()
-	if len_ < 0.8: return
-	var t0 := d / len_
-	var nrm := Vector2(-t0.y, t0.x)
-	const N := 6
-	var base_i := verts.size()
-	for i in N + 1:
-		var x := float(i) / N
-		var wv := hw * sin(PI * x) + 0.05
-		var p := a + d * x
-		verts.append_array([p - nrm * (wv + 0.8), p - nrm * wv, p, p + nrm * wv, p + nrm * (wv + 0.8)])
-		var mid := c.lightened(0.18)
-		cols.append_array([Color(c, 0.0), c.darkened(0.15), mid, c.darkened(0.15), Color(c, 0.0)])
-		if i > 0:
-			for k in 4:
-				var p0 := base_i + (i - 1) * 5 + k
-				var p1 := base_i + i * 5 + k
-				idx.append_array([p0, p0 + 1, p1, p0 + 1, p1 + 1, p1])
-
 # ---------------------------------------------------------------- the spores
 
 func _spore_puff() -> void:
@@ -454,10 +371,12 @@ func _free_spots(want: int) -> Array:
 	var tries := 0
 	while out.size() < want and tries < 200:
 		tries += 1
-		var p := Vector2(_rng.randf_range(ig.position.x + 12.0, ig.end.x - 12.0), _rng.randf_range(ig.position.y + 26.0, ig.end.y - 10.0))
+		var p := Vector2(_rng.randf_range(ig.position.x + 12.0, ig.end.x - 12.0), _rng.randf_range(ig.position.y + 44.0, ig.end.y - 10.0))
 		var ok := true
+		# (the shoot rises from it: none of its height on a word)
 		for r: Rect2 in keep:
-			if r.has_point(p): ok = false
+			for k in 5:
+				if r.has_point(p - Vector2(0, k * 9.0)): ok = false
 		for q: Vector2 in out:
 			if q.distance_to(p) < 16.0: ok = false
 		for s: Dictionary in _sprouts:
@@ -481,7 +400,7 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 			continue
 		if x >= 1.0:
 			if s.sprout and _sprouts.size() < SPROUTS * 2:
-				_sprouts.append({at = s.b, t = 0.0, seed = float(s.seed), len = _rng.randf_range(18.0, 28.0),
+				_sprouts.append({at = s.b, t = 0.0, seed = float(s.seed), len = _rng.randf_range(24.0, 36.0),
 					side = 1.0 if _rng.randf() < 0.5 else -1.0, lean = _rng.randf_range(-0.5, 0.5)})
 			continue
 		keep.append(s)
@@ -491,26 +410,30 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 		var a := smoothstep(0.0, 0.08, x) * (1.0 - smoothstep(0.85, 1.0, x) * (0.0 if s.sprout else 1.0))
 		_dot(verts, cols, idx, p, float(s.r), Color(0.78, 0.48, 0.2, 0.9 * a))
 	_spores = keep
-	# the sprouts: a tiny green heart, then a fiddlehead out of it, uncoiling; stone with the rest as the spring goes
+	if idx.size() > 0: RenderingServer.canvas_item_add_triangle_array(_ci_top, idx, verts, cols)
+	# the sprouts: a young shoot of bracken out of each — a scan of a real one (shoot.png, fern_sprite.py), rising from
+	# where the spore settled, swaying; stone with the rest as the spring goes
+	var tex := Keep.res(SHOOT) as Texture2D
+	var tsz := tex.get_size()
 	var live := []
 	for s: Dictionary in _sprouts:
 		s.t = float(s.t) + dt
 		var gone: float = go if _t >= 0.0 and _t > T_GO else 0.0
 		if float(s.t) > 40.0 or (_t > T_DOWN + 1.5 and float(s.t) > 2.0): continue
 		live.append(s)
-		var heart := smoothstep(0.1, 0.7, float(s.t))
-		var hc := Color(0.4, 0.66, 0.22).lerp(Color(0.08, 0.075, 0.07), gone)
+		var up := _ease(clampf((float(s.t) - 0.3) / 2.2, 0.0, 1.0))
+		if up <= 0.0: continue
+		var h: float = float(s.len) * up
+		var w := h * tsz.x / tsz.y
 		var at: Vector2 = s.at
-		_heart(verts, cols, idx, at, 5.0 * heart, Color(hc, heart))
-		var u := 0.08 + 0.92 * _ease(clampf((float(s.t) - 1.0) / 3.0, 0.0, 1.0))
-		u = lerpf(u, 0.1, gone)
-		var up := smoothstep(0.6, 1.3, float(s.t))
-		if up > 0.0:
-			var length: float = float(s.len) * up
-			var line := frond_line(at + Vector2(0, -1.5), -PI * 0.5 + float(s.lean), length, u, float(s.side), 16)
-			_frond_mesh(verts, cols, idx, line, length, u, 1.9, float(s.side), gone, float(s.seed))
+		var lean: float = float(s.lean) * 0.4 + sin(_age * 1.3 + float(s.seed)) * 0.05
+		var xf := Transform2D(lean, at)
+		RenderingServer.canvas_item_add_set_transform(_ci_top, xf)
+		var c := Color(1, 1, 1).lerp(Color(0.16, 0.15, 0.14), gone)
+		c.a = smoothstep(0.0, 0.15, up)
+		RenderingServer.canvas_item_add_texture_rect(_ci_top, Rect2(Vector2(-w * 0.5, -h), Vector2(w, h)), tex.get_rid(), false, c)
+	RenderingServer.canvas_item_add_set_transform(_ci_top, Transform2D.IDENTITY)
 	_sprouts = live
-	if idx.size() > 0: RenderingServer.canvas_item_add_triangle_array(_ci_top, idx, verts, cols)
 
 static func _dot(verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, p: Vector2, r: float, c: Color) -> void:
 	var base_i := verts.size()
@@ -521,19 +444,3 @@ static func _dot(verts: PackedVector2Array, cols: PackedColorArray, idx: PackedI
 		cols.append(Color(c, 0.0))
 	for i in 8:
 		idx.append_array([base_i, base_i + 1 + i, base_i + 1 + (i + 1) % 8])
-
-## the prothallus: a little heart-shaped green leaf, flat on the card
-static func _heart(verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, p: Vector2, r: float, c: Color) -> void:
-	if r < 0.3: return
-	var base_i := verts.size()
-	verts.append(p)
-	cols.append(c.lightened(0.15))
-	const N := 16
-	for i in N:
-		var a := i * TAU / N
-		# a heart: notched at the top, a little longer at the bottom
-		var k := 1.0 - 0.35 * pow(maxf(0.0, cos(a + PI * 0.5)), 6.0) + 0.15 * maxf(0.0, sin(a))
-		verts.append(p + Vector2(cos(a) * 1.15, sin(a)) * r * k)
-		cols.append(c.darkened(0.15))
-	for i in N:
-		idx.append_array([base_i, base_i + 1 + i, base_i + 1 + (i + 1) % N])
