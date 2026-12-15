@@ -45,7 +45,9 @@ var _fern_mats: Array = []
 var _fern_nodes: Array = []
 const PX := 2.5
 const FROND_MESH := ["res://assets/specimen/fern3d/frond_a.obj", "res://assets/specimen/fern3d/frond_b.obj"]
-var _ci_top: RID        # the spores and sprouts
+var _ci_top: RID        # the spores
+var _ci_low: RID        # the sprouts: in the panel, under its buttons
+var _low: Control
 var _age := 0.0
 var _t := -1.0          # in the cycle; < 0 before the first spring
 var _fronds: Array = []
@@ -96,9 +98,15 @@ func _ready() -> void:
 	_layers.append(_layer(_bottom))
 	_ci_top = RenderingServer.canvas_item_create()
 	RenderingServer.canvas_item_set_parent(_ci_top, get_canvas_item())
+	_low = Control.new()
+	_low.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bottom.add_child(_low)
+	_ci_low = RenderingServer.canvas_item_create()
+	RenderingServer.canvas_item_set_parent(_ci_low, _low.get_canvas_item())
 	view.tapped.connect(_spore_puff)
 	tree_exiting.connect(func() -> void:
 		RenderingServer.free_rid(_ci_top)
+		RenderingServer.free_rid(_ci_low)
 		_unpress(true)
 		if is_instance_valid(hold): hold.queue_free()
 		if is_instance_valid(_fronds_layer): _fronds_layer.queue_free())
@@ -349,11 +357,11 @@ func _spore_puff() -> void:
 	for i in SPORES:
 		var tgt: Vector2
 		var sprout := i < spots.size() and _sprouts.size() + i < SPROUTS * 2
-		if sprout: tgt = spots[i]
+		if sprout: tgt = spots[i][0]
 		else: tgt = src + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(60.0, 220.0)
 		var ctrl := src.lerp(tgt, 0.4) + Vector2(_rng.randf_range(-60.0, 60.0), _rng.randf_range(-110.0, -30.0))
 		_spores.append({a = src, c = ctrl, b = tgt, t = -_rng.randf_range(0.0, 0.35), dur = _rng.randf_range(1.1, 2.0),
-			r = _rng.randf_range(1.5, 2.6), sprout = sprout, seed = _rng.randf() * 10.0})
+			r = _rng.randf_range(1.5, 2.6), sprout = sprout, seed = _rng.randf() * 10.0, len = float(spots[i][1]) if sprout else 0.0})
 
 ## the panel's words and buttons, in the card's points, grown by g
 func _word_rects(g: float) -> Array:
@@ -364,44 +372,44 @@ func _word_rects(g: float) -> Array:
 			out.append((card.get_global_transform().affine_inverse() * c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).grow(g))
 	return out
 
-## where a spore may settle and sprout: the panel's slate between its words (not on a word or a button; on the brass
-## round the window they read as sticks)
+## where a spore may settle and sprout, its shoot's foot always hidden (15.12, «hide it behind the buttons, out of the
+## panel's bottom — at least two ways»): just under a button's top edge (the button over it), or below the panel's bottom
+## edge (the panel clips it) in a gap between the buttons or at a corner. [point, its length]
 func _free_spots(want: int) -> Array:
 	var out := []
 	var ig := _info_rect()
-	var keep := []
-	for n in info.find_children("*", "", true, false):
-		if (n is Label or n is Button) and (n as Control).is_visible_in_tree():
-			var c := n as Control
-			keep.append((card.get_global_transform().affine_inverse() * c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).grow(4.0))
-	var vx0: float = (card.get_global_transform().affine_inverse() * view.get_global_transform() * Vector2.ZERO).x
+	var to_c := card.get_global_transform().affine_inverse()
+	var btns: Array = []
+	for n in info.find_children("*", "Button", true, false):
+		var b := n as Button
+		if b.is_visible_in_tree(): btns.append(to_c * b.get_global_transform() * Rect2(Vector2.ZERO, b.size))
+	btns.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
+	# the gaps along the bottom: at the corners and between the buttons
+	var gaps: Array = []
+	var x0 := ig.position.x + Reveal.CARD_PAD
+	for r: Rect2 in btns:
+		if r.position.x - x0 > 6.0: gaps.append(Vector2(x0, r.position.x))
+		x0 = r.end.x
+	if ig.end.x - Reveal.CARD_PAD - x0 > 6.0: gaps.append(Vector2(x0, ig.end.x - Reveal.CARD_PAD))
 	var tries := 0
-	while out.size() < want and tries < 200:
+	while out.size() < want and tries < 120:
 		tries += 1
 		var p: Vector2
-		var ok := true
-		var on_rib := 0
-		for q: Vector2 in out:
-			if q.y < ig.position.y: on_rib += 1
-		for sp: Dictionary in _sprouts:
-			if (sp.at as Vector2).y < ig.position.y: on_rib += 1
-		if on_rib < 4 and _rng.randf() < 0.6:
-			# (most along the brass ribbon over the panel: they come up into the stone's window, clear of the words —
-			# not where the big fronds stand)
-			p = Vector2(_rng.randf_range(ig.position.x + Reveal.INFO_R + 6.0, ig.end.x - Reveal.INFO_R - 6.0), ig.position.y - 2.5)
-			for f: Dictionary in _fronds:
-				if int(f.layer) == 0 and absf(p.x - (vx0 + float(f.x))) < 34.0: ok = false
+		var length: float
+		if not btns.is_empty() and (_rng.randf() < 0.55 or gaps.is_empty()):
+			var r: Rect2 = btns[_rng.randi() % btns.size()]
+			p = Vector2(_rng.randf_range(r.position.x + 14.0, r.end.x - 14.0), r.position.y + 12.0)
+			length = 12.0 + _rng.randf_range(24.0, 46.0)
 		else:
-			p = Vector2(_rng.randf_range(ig.position.x + 12.0, ig.end.x - 12.0), _rng.randf_range(ig.position.y + 44.0, ig.end.y - 10.0))
-		# (the shoot rises from it: none of its height on a word)
-		for r: Rect2 in keep:
-			for k in 5:
-				if r.has_point(p - Vector2(0, k * 9.0)): ok = false
-		for q: Vector2 in out:
-			if q.distance_to(p) < 30.0: ok = false
+			var g: Vector2 = gaps[_rng.randi() % gaps.size()]
+			p = Vector2(_rng.randf_range(g.x + 2.0, g.y - 2.0), ig.end.y + 6.0)
+			length = (ig.end.y - (btns[0] as Rect2).position.y if not btns.is_empty() else 40.0) + _rng.randf_range(18.0, 40.0)
+		var ok := true
+		for q: Array in out:
+			if (q[0] as Vector2).distance_to(p) < 18.0: ok = false
 		for s: Dictionary in _sprouts:
-			if (s.at as Vector2).distance_to(p) < 16.0: ok = false
-		if ok: out.append(p)
+			if (s.at as Vector2).distance_to(p) < 14.0: ok = false
+		if ok: out.append([p, length])
 	return out
 
 func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
@@ -420,7 +428,7 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 			continue
 		if x >= 1.0:
 			if s.sprout and _sprouts.size() < SPROUTS * 2:
-				_sprouts.append({at = s.b, t = 0.0, seed = float(s.seed), len = _rng.randf_range(26.0, 58.0),
+				_sprouts.append({at = s.b, t = 0.0, seed = float(s.seed), len = float(s.len),
 					side = 1.0 if _rng.randf() < 0.5 else -1.0, lean = _rng.randf_range(-0.9, 0.9)})
 			continue
 		keep.append(s)
@@ -434,22 +442,26 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 	if idx.size() > 0: RenderingServer.canvas_item_add_triangle_array(_ci_top, idx, verts, cols)
 	# the sprouts: a young shoot of bracken out of each — a scan of a real one (shoot.png, fern_sprite.py), rising from
 	# where the spore settled, swaying; stone with the rest as the spring goes
+	RenderingServer.canvas_item_clear(_ci_low)
+	RenderingServer.canvas_item_set_transform(_ci_low, _low.get_global_transform().affine_inverse() * card.get_global_transform())
 	var tex := Keep.res(SHOOT) as Texture2D
 	var tsz := tex.get_size()
 	var live := []
 	for s: Dictionary in _sprouts:
 		s.t = float(s.t) + dt
 		var gone: float = go if _t >= 0.0 and _t > T_GO else 0.0
-		if float(s.t) > 40.0 or (_t > T_DOWN + 1.5 and float(s.t) > 2.0): continue
+		# (as the spring goes they draw back down behind what hides their feet, slowly — then they are gone)
+		var sink := smoothstep(T_DOWN, T_DOWN + 2.2, _t) if _t >= 0.0 and float(s.t) > 2.5 else 0.0
+		if sink >= 1.0: continue
 		live.append(s)
-		var up := _ease(clampf((float(s.t) - 0.3) / 2.2, 0.0, 1.0))
+		var up := _ease(clampf((float(s.t) - 0.3) / 2.2, 0.0, 1.0)) * (1.0 - sink)
 		if up <= 0.0: continue
 		var h: float = float(s.len) * up
 		var w := h * tsz.x / tsz.y
 		var at: Vector2 = s.at
-		var lean: float = float(s.lean) * 0.4 + sin(_age * 1.3 + float(s.seed)) * 0.05
+		var lean: float = float(s.lean) * 0.25 + sin(_age * 1.3 + float(s.seed)) * 0.05
 		var xf := Transform2D(lean, at)
-		RenderingServer.canvas_item_add_set_transform(_ci_top, xf)
+		RenderingServer.canvas_item_add_set_transform(_ci_low, xf)
 		var c := Color(0.95, 1.12, 0.82).lerp(Color(0.16, 0.15, 0.14), gone)
 		c.a = smoothstep(0.0, 0.15, up)
 		# (15.12, «its foot always hidden, as under a layer»: it fades out down to the point it comes from, a little
@@ -469,8 +481,8 @@ func _drive_spores(dt: float, _src_p: Vector2, go: float) -> void:
 			if r > 0:
 				var b0 := (r - 1) * 2
 				ii.append_array([b0, b0 + 1, b0 + 2, b0 + 1, b0 + 3, b0 + 2])
-		RenderingServer.canvas_item_add_triangle_array(_ci_top, ii, pts, cs, uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
-	RenderingServer.canvas_item_add_set_transform(_ci_top, Transform2D.IDENTITY)
+		RenderingServer.canvas_item_add_triangle_array(_ci_low, ii, pts, cs, uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+	RenderingServer.canvas_item_add_set_transform(_ci_low, Transform2D.IDENTITY)
 	_sprouts = live
 
 static func _dot(verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, p: Vector2, r: float, c: Color) -> void:
