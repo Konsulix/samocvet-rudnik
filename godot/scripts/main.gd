@@ -25,9 +25,11 @@ func _taps(spec: String, gap: float) -> void:
 			Input.parse_input_event(ev)
 			await get_tree().process_frame
 
-## `x,y>x2,y2`: a finger put down, dragged over 0.3 s and lifted — as touch events, like the phone sends them
-## (the mouse is emulated from them by the engine)
+## `x,y>x2,y2[~S]`: a finger put down, dragged over ~0.3 s (or S s) and lifted — as touch events, like the phone
+## sends them (the mouse is emulated from them by the engine)
 func _finger_drag(pt: String) -> void:
+	var secs := float(pt.get_slice("~", 1)) if pt.contains("~") else 0.0
+	pt = pt.get_slice("~", 0)
 	var a: PackedStringArray = pt.get_slice(">", 0).split(",")
 	var b: PackedStringArray = pt.get_slice(">", 1).split(",")
 	var p0 := Vector2(float(a[0]), float(a[1]))
@@ -46,7 +48,8 @@ func _finger_drag(pt: String) -> void:
 		d.relative = p - last
 		last = p
 		Input.parse_input_event(d)
-		await get_tree().process_frame
+		if secs > 0.0: await get_tree().create_timer(secs / n).timeout
+		else: await get_tree().process_frame
 	var u := InputEventScreenTouch.new()
 	u.position = p1
 	u.pressed = false

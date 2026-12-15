@@ -91,6 +91,8 @@ var _test_drag := -1.0
 ## (14.12) a finger on the water: the fronds shoved off round it, whole, as round a strider (a trail of points left
 ## beads, a painted lane an «eraser» edge — the user: «just as from a strider»); eased in and out
 var _fk := 0.0
+var _g_from := Vector2.ZERO     # where the finger came down, and when — a quick flick sideways is the stack's swipe
+var _g_t := 0.0
 var _fpos := Vector2(-999, -999)
 var _fvel := Vector2.ZERO
 ## (14.12, «let the drop bend; the duckweed closing more slowly») the finger's way: points 5 pt apart, when — the
@@ -1045,7 +1047,16 @@ func _input(e: InputEvent) -> void:
 		_sink()
 		_ring(_pos, 1.0)
 		return
-	if press > 0: _ring(lp, 0.35)
+	if press > 0:
+		_ring(lp, 0.35)
+		_g_from = lp
+		_g_t = Time.get_ticks_msec() / 1000.0
 	if press > 0 or _finger.x >= 0.0:
 		_finger = lp
+		# (15.12, «a finger through the duckweed turns the card over»: as the lion's pelt) a quick flick mostly
+		# sideways is the inventory's swipe to the next stone; a slower stroke, or one up or down, keeps the stack still
+		if press == 0:
+			var g := lp - _g_from
+			var flick := Time.get_ticks_msec() / 1000.0 - _g_t < 0.45 and absf(g.x) > absf(g.y) * 1.5
+			if not flick: Engine.set_meta("card_turn_ms", Time.get_ticks_msec())
 		# (14.12, «let the duckweed part as a finger is drawn through the swamp») as from a strider: round the finger
