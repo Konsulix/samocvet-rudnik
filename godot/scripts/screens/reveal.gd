@@ -471,6 +471,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# (14.12) the alligator's lurker: the panel a swamp, its eyes and nostrils above the water; a tap on the stone and
 	# its jaws drag one of the panel's words under (CardLurker)
 	view.built.connect(func(p: Node3D) -> void: CardLurker.attach(card, view, info, kin_fx, p))
+	# (15.12) the fern's spring: the panel the fern's shale with the prints of its forest, which green with the spring;
+	# fiddleheads come up from behind the panel and uncoil, then it all goes back to stone; a tap — spores (CardSpring)
+	view.built.connect(func(p: Node3D) -> void: CardSpring.attach(card, view, info, kin_fx, p))
 	# the triceratops's amber drop: the amber thaws and runs out over the panel; a tap on the stone raps on it
 	# (CardAmber)
 	view.built.connect(func(p: Node3D) -> void: CardAmber.attach(card, view, info, kin_fx, p))
@@ -593,7 +596,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# (an alexandrite's tap is its lamp, SpecView._lamp: its callouts open from the chips only; one already open closes)
 		view.tapped.connect(func() -> void:
 			if co.open: co.hide_all()
-			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("roar_tap", false) or view.live.get_meta("den_tap", false) or view.live.get_meta("lurk_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false) or view.live.get_meta("ff_tap", false) or view.live.get_meta("candle_tap", false) or view.live.get_meta("deathless_tap", false))): co.show_all())
+			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("roar_tap", false) or view.live.get_meta("den_tap", false) or view.live.get_meta("lurk_tap", false) or view.live.get_meta("spring_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false) or view.live.get_meta("ff_tap", false) or view.live.get_meta("candle_tap", false) or view.live.get_meta("deathless_tap", false))): co.show_all())
 		for it: Dictionary in list:
 			var id: String = it.id
 			if not chips.has(id): continue

@@ -18,7 +18,8 @@ uniform vec3 film_col : source_color = vec3(0.1, 0.09, 0.08);
 uniform vec3 stone_col : source_color = vec3(0.55, 0.52, 0.48);
 uniform int film = 0;
 uniform float mould = 0.0;
-uniform float spring = 0.0;    // the legendary "spring": light runs up the veins and the leaf greens as if alive
+uniform float spring = 0.0;
+uniform float life = 1.0;      // (15.12) the card's spring (CardSpring): 1 alive and green, 0 back to its carbon film    // the legendary "spring": light runs up the veins and the leaf greens as if alive
 uniform float seed = 0.0;
 uniform float relief = 1.0;
 uniform float fire_h = 0.3;     // nacre and opal: the main colour of the fire (0 red .. 1 violet)
@@ -383,7 +384,7 @@ void fragment() {
 		float w = fract(UV2.x * 1.3 - TIME * 0.22);
 		float pulse = smoothstep(0.0, 0.08, w) * (1.0 - smoothstep(0.08, 0.35, w));
 		float alive = 0.5 + 0.5 * sin(TIME * 0.6 + UV2.x * 3.0);
-		ALBEDO = mix(ALBEDO, vec3(0.12, 0.32, 0.08), 0.35 * alive);
-		EMISSION += vec3(0.45, 1.3, 0.35) * (pulse * (0.35 + 1.4 * marks + stem) + 0.06 * alive) * spring;
+		ALBEDO = mix(ALBEDO, vec3(0.12, 0.32, 0.08), (0.35 * alive + 0.25) * life);
+		EMISSION += vec3(0.45, 1.3, 0.35) * (pulse * (0.35 + 1.4 * marks + stem) + 0.06 * alive) * spring * (0.15 + 0.85 * life);
 	}
 }

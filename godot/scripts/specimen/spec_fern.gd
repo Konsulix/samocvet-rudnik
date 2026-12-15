@@ -179,6 +179,11 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable, st: Dicti
 			_drape_pts(made[key], h[0], hf, mould, float(h[2]))
 		var rkd := {scan = scan, col = rcol, to_film = (h[0] as Transform3D).basis.inverse()}
 		var mi := U.mesh(made.g, film_mat(f, mould, spring, stone_c, rkd), leaf)
+		if spring:
+			# (15.12) the card's spring comes and goes with it (CardSpring drives the film's life)
+			var ms: Array = root.get_meta("spring_mats", [])
+			ms.append(mi.material_override)
+			root.set_meta("spring_mats", ms)
 		if made.gd:
 			_drape(made.gd, h[0], hf, mould, float(h[2]), 0.0045)
 			var dl := Node3D.new()
@@ -208,6 +213,7 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable, st: Dicti
 		lamp.omni_range = 2.2
 		lamp.position = Vector3(sp.cx, sp.y0 + 0.6, sp.cz)
 		root.add_child(lamp)
+		root.set_meta("spring_lamp", lamp)
 	return main
 
 ## everything the leaf film holds, in the plant's own frame (its face an ellipse rx × rz round the origin)
