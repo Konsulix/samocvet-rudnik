@@ -43,8 +43,12 @@ void fragment() {
 		float a = atan(p.y, p.x);
 		// how far round from the impact, the way the disc turns (0 .. 2pi)
 		float s = mod((a - ang0) * spin_dir + 6.2832, 6.2832);
-		float carried = step(s, run) * (1.0 - s / 6.2832 * 0.7);
-		float wid = mix(0.018, 0.04, smoothstep(0.0, 0.4, age)) * (0.8 + 0.4 * n2(vec2(a * 6.0, seed)));
+		// the running front: no straight cut — a thin ragged tongue fading out, the water ahead of it in beads
+		float jag = 0.35 * (n2(vec2(r * 40.0, seed)) - 0.5) + 0.25 * (n2(vec2(r * 110.0, seed + 3.0)) - 0.5);
+		float to_front = run - s + jag;
+		float carried = smoothstep(0.0, 0.6, to_front) * (1.0 - s / 6.2832 * 0.7);
+		float tip = smoothstep(0.0, 0.9, to_front);                       // the arc narrows into its tongue
+		float wid = mix(0.018, 0.04, smoothstep(0.0, 0.4, age)) * (0.8 + 0.4 * n2(vec2(a * 6.0, seed))) * mix(0.35, 1.0, tip);
 		float band = 1.0 - smoothstep(wid * 0.4, wid, abs(r - ring_r));
 		float dry = 1.0 - smoothstep(0.35, 1.0, age);
 		// a fresh splash at the impact itself
