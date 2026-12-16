@@ -87,6 +87,14 @@ const CRANK_PIVOT := Vector3(-1.69, 0.45, -0.93)
 const ARM_END := 0.62
 var _hand: Node3D
 var _hand_rest := Vector3.ZERO
+var _hand_b0 := Basis.IDENTITY
+var _hand_tip: Node3D
+var _hand_mat: ShaderMaterial
+var _flames: Array = []          # [MeshInstance3D, ShaderMaterial, power]
+var _crank_v := 0.0              # the crank's speed now: it stops when the hand lets go
+var _flinch := 0.0               # 0..1 the hand pulled back off the handle
+var _flare := 0.0                # 0..1 its fire flaring
+var _let_go := 0.0               # seconds the hand stays off the handle
 const DRIP_EVERY := 1.6
 const DROP_R := 0.011              # a drop's radius (scene units)
 const SPLASH_W := 0.2             # the wet patch it leaves on the disc
@@ -479,6 +487,16 @@ func _ready() -> void:
 	if auto >= 0.0:
 		get_tree().create_timer(1.5).timeout.connect(_start_cutting)
 	if "lapi_drag" in OS.get_cmdline_user_args(): _test_drag.call_deferred()
+	# (test key lapi_poke=S) a real tap on the ghost hand S seconds in
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("lapi_poke="):
+			get_tree().create_timer(float(arg.split("=")[1])).timeout.connect(func() -> void:
+				var at := _cam.unproject_position(_hand.global_position.lerp(_hand_tip.global_position, 0.3))
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = true
+				ev.position = at
+				_input_at(ev))
 
 ## (test key lapi_drag) a finger drags the stone sideways for a second and lets go: it turns after it, then settles
 func _test_drag() -> void:
@@ -600,6 +618,7 @@ func _build_scene() -> void:
 		_hand = _machine.find_child("Hand", true, false) as Node3D
 		if _hand:
 			_hand_rest = _hand.position
+			_hand_b0 = _hand.basis
 			var gm := ShaderMaterial.new()
 			gm.shader = load("res://shaders/ghost_hand.gdshader")
 			var top := _hand.find_child("ArmTop", true, false) as Node3D
@@ -610,6 +629,8 @@ func _build_scene() -> void:
 				tip.position = top.position * ARM_END * 0.86   # (its root inside the arm's burning end)
 				gm.set_shader_parameter("arm_len", top.position.length() * ARM_END)
 				top = tip
+				_hand_tip = tip
+				_hand_mat = gm
 				# the spirit-fire on the arm's open end: two flames facing the camera, one behind the other
 				for fi in 2:
 					var fl := MeshInstance3D.new()
@@ -624,6 +645,7 @@ func _build_scene() -> void:
 					fl.material_override = fm
 					fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					top.add_child(fl)
+					_flames.append([fl, fm, 1.0 - 0.25 * fi])
 			for mi in ([_hand] if _hand is MeshInstance3D else []) + _hand.find_children("*", "MeshInstance3D", true, false):
 				if (mi as MeshInstance3D).material_override: continue
 				(mi as MeshInstance3D).material_override = gm
@@ -843,12 +865,17 @@ func _process(dt: float) -> void:
 	_mark = u if u < 1.0 else 2.0 - u
 	if _bar: _bar.queue_redraw()
 	if _wheel: _wheel.rotation.y -= dt * 7.0
-	_crank += dt * CRANK_SPEED
+	# the ghost hand: turning the crank it leans on the handle; poked, it lets go and the wheel runs down
+	_let_go -= dt
+	_crank_v = move_toward(_crank_v, 0.0 if _let_go > 0.0 else CRANK_SPEED, dt * (1.4 if _let_go > 0.0 else 0.8))
+	_flinch = move_toward(_flinch, 1.0 if _let_go > 0.6 else 0.0, dt * (7.0 if _let_go > 0.6 else 1.6))
+	_flare = move_toward(_flare, 0.0, dt * 0.9)
+	_crank += dt * _crank_v
 	for k in _parts:
 		var e: Array = _parts[k]
 		(e[0] as Node3D).quaternion = Quaternion(e[1] as Vector3, _crank * float(e[2])) * (e[3] as Quaternion)
 	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x = -fposmod(_crank * BELT_TRAVEL, 1.0)
-	if _hand: _hand.position = CRANK_PIVOT + Quaternion(Vector3.RIGHT, _crank) * (_hand_rest - CRANK_PIVOT)
+	if _hand: _drive_hand()
 	_drip(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
@@ -896,6 +923,41 @@ func _process(dt: float) -> void:
 		var d := absf(_mark - _zone_c) / (_zone_w * 0.5)
 		if _auto_t > 0.6 and absf(d - _auto_at) < 0.08: _hit()
 
+## the ghost hand on the crank: its grip goes round with the handle; the wrist leans into the stroke (pressing on the
+## way down, trailing on the way up), the arm breathes; pulled back off the handle when poked, its fire flaring
+func _drive_hand() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var f := _flinch * _flinch * (3.0 - 2.0 * _flinch)
+	var grip := CRANK_PIVOT + Quaternion(Vector3.RIGHT, _crank) * (_hand_rest - CRANK_PIVOT)
+	var away := Vector3(0.05, 0.22, -0.5) * f + Vector3(0.0, 0.025 * sin(t * 2.1), 0.0)
+	_hand.position = grip + away
+	var lean := 0.12 * sin(_crank) * (_crank_v / CRANK_SPEED) + 0.04 * sin(t * 1.7)
+	_hand.basis = _hand_b0 * Basis(Vector3.RIGHT, lean + 0.7 * f) * Basis(Vector3.FORWARD, 0.25 * f * sin(t * 9.0) * (1.0 - f) + 0.2 * f)
+	var breath := 0.5 + 0.5 * sin(t * 2.6)
+	if _hand_mat: _hand_mat.set_shader_parameter("power", 2.4 * (1.0 + 0.7 * _flare))
+	for e in _flames:
+		var k := 1.0 + 0.08 * breath + 0.9 * _flare
+		(e[0] as Node3D).scale = Vector3(1.0 + 0.4 * _flare, k, 1.0)
+		(e[1] as ShaderMaterial).set_shader_parameter("power", float(e[2]) * (1.0 + 1.4 * _flare))
+
+## is a screen point on the ghost arm (from its grip up to its fire)?
+func _on_hand(pos: Vector2) -> bool:
+	if not _hand or not _hand_tip or not _hand.is_visible_in_tree(): return false
+	var a := _cam.unproject_position(_hand.global_position)
+	var b := _cam.unproject_position(_hand_tip.global_position)
+	var ab := b - a
+	var k := clampf((pos - a).dot(ab) / maxf(ab.length_squared(), 1.0), 0.0, 1.0)
+	return (a + ab * k).distance_to(pos) < 26.0
+
+## poked, the ghost lets go of the crank: it flinches back, its fire flares, the wheel runs down; it comes back
+func _poke_hand() -> void:
+	if _let_go > 0.0: return
+	_let_go = 1.6
+	_flare = 1.0
+	Sfx.play("candle_gust")
+	Sfx.play("candle_light")
+	Sfx.buzz(25)
+
 ## a finger on the screen: a tap grinds; a drag turns the stone freely after the finger, and let go it settles on
 ## the facet still to cut (of the group) that faces the lap most
 func _input_at(e: InputEvent) -> void:
@@ -918,6 +980,9 @@ func _input_at(e: InputEvent) -> void:
 	elif e is InputEventScreenDrag:
 		rel = (e as InputEventScreenDrag).relative
 		pos = (e as InputEventScreenDrag).position
+	if down and _on_hand(pos):
+		_poke_hand()
+		return
 	if down:
 		_press = pos
 		_pressed = true
