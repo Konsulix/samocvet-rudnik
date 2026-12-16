@@ -264,7 +264,24 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable, st: Dicti
 			var inv := t1.affine_inverse()
 			var bare := (sp.face_pts as Array).filter(func(p: Vector3) -> bool: return _cover_at(made.scan, grid, inv * p) < 0.12)
 			if bare.size() > 8:
-				st.pick = func() -> Vector3: return bare[int(floor(srng.next() * bare.size()))]
+				# (16.12) gathered at one end of the slab, a little at the other — a forest floor round the print, not a
+				# sprinkling all round its rim
+				var cr := Rng32.new(int(f.seed) * 41 + 9)
+				var a1 := cr.next() * TAU
+				var a2 := a1 + PI + (cr.next() - 0.5) * 1.2
+				var near := func(p: Vector3, a: float, w: float) -> bool:
+					return absf(wrapf(atan2(p.z - float(sp.cz), p.x - float(sp.cx)) - a, -PI, PI)) < w
+				var main_c := bare.filter(func(p: Vector3) -> bool: return near.call(p, a1, 0.85))
+				var side_c := bare.filter(func(p: Vector3) -> bool: return near.call(p, a2, 0.5))
+				if main_c.size() < 6: main_c = bare
+				if side_c.size() < 4: side_c = main_c
+				# (and the counterpart beside it has its own: a third of what grows, on its mirrored rim)
+				var mir_x: Transform3D = (halves[1] as Array)[3] if halves.size() > 1 else Transform3D.IDENTITY
+				var two := halves.size() > 1
+				st.pick = func() -> Vector3:
+					var src: Array = main_c if srng.next() < 0.72 else side_c
+					var q: Vector3 = src[int(floor(srng.next() * src.size()))]
+					return mir_x * q if two and srng.next() < 0.35 else q
 				st.pick_any = st.pick
 			_marks(b, root, leaf, made)
 			if nod:

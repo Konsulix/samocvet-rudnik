@@ -180,8 +180,8 @@ static func of(o: Dictionary) -> Dictionary:
 	var sea_floor := on_rock and sid in ["ammonite", "trilobite"]
 	if sea_floor:
 		apool = apool.filter(func(a: Array) -> bool: return a[0] in ["crust", "dust", "bubbles"])
-	# (16.12, playtest) a fossil leaf's slab: only land plants round the print — no crust, hematite beads or puffs; no
-	# lichen either (its flat disc hung off the slab's edge as a dark blot)
+	# (16.12, playtest) a fossil leaf's slab: only land plants round the print — no crust, hematite beads or puffs.
+	# (lichen read as black holes on the pale stone: none)
 	if sid == "fern" and apool.size():
 		apool = [["fronds", 1.2], ["flowers", 1.1]]
 	# nor on a lump of glass; on the perlite of Apache tears only lichen and dry grass
@@ -217,7 +217,8 @@ static func of(o: Dictionary) -> Dictionary:
 		apool = apool.filter(func(a: Array) -> bool: return not (a[0] in ["pompom", "straw", "needles"]))
 	# (a fossil leaf: something always grows round it — the plants make the slab)
 	var n_acc := int(Stones.pick_w([[0, 2.0], [1, 4.0], [2, 3.0], [3, 1.2]], rng))
-	if sid == "fern" and n_acc == 0: n_acc = 1
+	# (16.12, «poor — more plants»: two to all three of its kinds)
+	if sid == "fern": n_acc = 2
 	for k in n_acc:
 		if apool.is_empty(): break
 		var a: String = Stones.pick_w(apool, rng)
@@ -369,7 +370,13 @@ static func of(o: Dictionary) -> Dictionary:
 			shroom = SpecFungi.roll(seed_v + 7919 * (k + 1))
 			if shroom >= 0: break
 	if "mushrooms" in no_acc: shroom = -1
-	if sid == "fern": shroom = -1   # (16.12: mushrooms on the slab's sides hung off its edge)
+	# (a fossil leaf's slab: little mushrooms on a third of them, on its rim — on its own stream, 16.12)
+	if sid == "fern":
+		shroom = -1
+		if Rng32.new((seed_v * 1597334677 + 613) % 4294967296).next() < 0.35:
+			for k in 24:
+				shroom = SpecFungi.roll(seed_v + 7919 * (k + 1))
+				if shroom >= 0: break
 	if shroom >= 0 and not bare and not form in ["slice"] and not form == "sawn" and not (form in ["floater", "radial", "geode", "nugget", "vein", "botryoid", "obsidian"] and not sid in ["flintstone", "jadeite", "hyalite", "opal"]) and not "mushrooms" in acc \
 			and not (habit == "fossil" and not on_rock) and not sea_floor:
 		acc.append("mushrooms")
@@ -391,7 +398,12 @@ static func of(o: Dictionary) -> Dictionary:
 		if fx == "flutter" or fx2 == "flutter":
 			fo = o.duplicate()
 			fo.flies = 12
-		fly_kinds = SpecButterfly.for_find(seed_v, sid, fo, fx == "flutter" or fx2 == "flutter")
+		# (a fossil leaf's slab: butterflies on every third, any mine's kinds — its own stream, 16.12)
+		if sid == "fern":
+			var fr3 := Rng32.new((seed_v * 3266489917 + 521) % 4294967296)
+			fo = o.duplicate()
+			fo.flies = (1 + int(fr3.next() * 3.0)) if fr3.next() < 0.34 else 0
+		fly_kinds = SpecButterfly.for_find(seed_v, sid, fo, fx == "flutter" or fx2 == "flutter" or sid == "fern")
 		for k: String in fly_kinds:
 			if not "fly_" + k in acc: acc.append("fly_" + k)
 	var size_k := int(Stones.pick_w([[0, 2.0], [1, 4.0], [2, 2.5], [3, 0.6]], rng))

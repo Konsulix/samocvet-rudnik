@@ -3953,7 +3953,9 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 		var lt: Color = SpecAccents.LICHEN[int(pal.lichen)]
 		for k in (5 + int(rng.next() * 5)) if in_pits else (2 + int(rng.next() * 4)):
 			var c0: Vector3 = nest_spots[int(rng.next() * nest_spots.size())][0]
-			var top := SpecPlants.cushion(root, rng, nest_spots, c0, (0.06 + rng.next() * 0.07) if in_pits else (0.1 + rng.next() * 0.14), 0.012, lt)
+			var lrad := (0.06 + rng.next() * 0.07) if in_pits else (0.1 + rng.next() * 0.14)
+			# (on a fossil leaf's slab: smaller, fraying out where the stone ends instead of hanging past it)
+			var top := SpecPlants.cushion(root, rng, nest_spots, c0, lrad * (0.55 if layout == "fern" else 1.0), 0.012, lt, layout == "fern")
 			_mark("lichen", c0, nest_spots[0][1] if top.is_empty() else (top[0][1] as Vector3))
 			for q in mini(4, top.size()):
 				var tp: Array = top[(q * top.size()) / 4]
@@ -4010,7 +4012,7 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 	var shroom_beds: Array = (nest_spots + rock_spots).filter(func(q: Array) -> bool: return _free(q[0], 0.1 * gs))
 	# (and the rock's sides: every spot above is on its top, and on a find whose top the crystals fill a grown one had
 	# nowhere to stand — taken off the rock's own surface, on a stream of their own, the near sides first)
-	if "mushrooms" in acc and st.rock and (st.rock as Node3D).has_meta("geo"):
+	if "mushrooms" in acc and st.rock and (st.rock as Node3D).has_meta("geo") and layout != "fern":
 		var sr := Rng32.new((int(gene.shroom_seed) * 1103515245 + 4321) % 4294967296)
 		for q: Array in RockKit.surf_pts(st.rock, 160, sr, func(_p: Vector3, nn: Vector3) -> bool: return nn.y > -0.15 and nn.y <= 0.3 and nn.z > -0.3, root):
 			if _free(q[0], 0.1 * gs): shroom_beds.append(q)
@@ -4022,7 +4024,7 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 		for k in 1 + int(fr.next() * (3.0 if tiny else 2.0)):
 			var n := (5 + int(fr.next() * 6)) if tiny else (3 + int(fr.next() * 4))
 			# (real mushrooms are slighter than the turned ones were: they stand taller to read on a card)
-			var cap: Array = SpecFungi.cluster(root, fr, shroom_beds, kind, n, (0.38 + fr.next() * 0.22) * gs * (0.72 if tiny else 1.0) * SHROOM_K, boxes, SpecFungi.find_look(int(gene.shroom_seed), kind))
+			var cap: Array = SpecFungi.cluster(root, fr, shroom_beds, kind, n, (0.38 + fr.next() * 0.22) * gs * (0.72 if tiny else 1.0) * SHROOM_K * (0.6 if layout == "fern" else 1.0), boxes, SpecFungi.find_look(int(gene.shroom_seed), kind))
 			if cap.size(): _mark("mushrooms", cap[0], cap[1])
 	# butterflies (SpecButterfly.for_find: the kinds of the species' mine), on their own stream: resting on the rock where
 	# a wing has room, or flying round the find; a skull places its own (SpecSkull)
@@ -4207,7 +4209,8 @@ func _growths(main: MeshInstance3D, mat: ShaderMaterial, col: Color, tr: Array, 
 			return [_rot_inst(v, e, Vector3(s, s * 1.6, s)), (pal[int(floor(rng.next() * 3))] as Color).lerp(Color(1, 1, 1), 0.45)]
 		# sparkling glassy grains rather than painted beads
 		U.inst(Geo.octa(1), SpecMat.make({col = Color(1, 1, 1), glass = true, thick = 2.0, flat = true, holo = 0.5, seed = 9.0}), 900 if strong else 300, place, root)
-	if has_base and "moss" in tr:
+	# (a fossil leaf's slab always has its moss: the forest floor it lay in, 16.12)
+	if has_base and ("moss" in tr or sid == "fern"):
 		# cushions of moss and a few young ferns where the rock faces the sky
 		var pool := []
 		for k in 900:
