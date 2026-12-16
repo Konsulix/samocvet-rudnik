@@ -1117,6 +1117,7 @@ func _ready() -> void:
 					Ov.close()
 					print("CLASH closed")))
 		GeodeOpen.auto = args.has("auto")
+		GeodeOpen.three_d = not args.has("geo2d")
 		var opts := {short = true, title = "Your find"} if args.has("short") else {}
 		var tiers := Array(String(args.get("tiers", "")).split(",", false))
 		var list := []

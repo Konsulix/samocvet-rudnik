@@ -31,6 +31,15 @@ const RISE := 0.42       # how long the light would take to reach its top: the c
 ## a tap in the "Open all" run, seconds apart; snapshots set `auto` to play it through by itself
 const AUTO_GAP := 0.42
 static var auto := false
+## 17.12: the geode is a 3D stone (model art/geode3d/model, Codex): the cracks run over its rind from where it is tapped
+## (shaders/geode_rind3d.gdshader along the model's split lines), the last tap bursts it into its 8 chunks. It holds
+## as many taps as its rarity (TAPS); `geo2d` — the old painted one.
+static var three_d := true
+const GLB := "res://assets/geode3d/geode.glb"
+const TAPS := [1, 1, 2, 2, 3]
+const VP_PX := 1024      # the stone's own viewport, pixels (square)
+const VP_K := 1.7        # the viewport shown this many times the geode's size: room for the chunks to fly
+const CAM_D := 6.3       # the camera's distance: the stone (2 wide) fills 1/VP_K of the view
 
 var stones: Array
 var title := ""
@@ -49,6 +58,7 @@ var _shake := 0.0
 var _sparks: Array[Dictionary] = []     # {p, v, life, max, col}: sparks out of the cracks, in screen points
 var _rng := RandomNumberGenerator.new()
 var _auto_run := false
+var _tap_p := Vector2(-1, -1)    # the tap that struck it (-1: none, the "Open all" run)
 
 static var _tex := {}
 static var _meta := {}
@@ -107,11 +117,28 @@ class Geode:
 	var rind: Control
 	var body: Control
 	var front: Control
+	var need := 3            # taps it holds
+	var vp: SubViewport      # the 3D stone (three_d)
+	var view: TextureRect
+	var model: Node3D
+	var whole: MeshInstance3D
+	var cam: Camera3D
+	var lamp: OmniLight3D
+	var rind_mats: Array[ShaderMaterial] = []
+	var break_mats: Array[StandardMaterial3D] = []
+	var chunks: Array[Dictionary] = []   # {n: node, rest: Vector3, v: Vector3, axis: Vector3, w: float}
+	var hit3 := Vector3(0, 0, 1)         # where it is struck, the stone's space
+	var hit_scr := Vector2.ZERO          # the same on the screen
+	var reach3 := 0.0
+	var reach3_from := 0.0
+	var reach3_to := 0.0
+	var punch := 0.0
 
 	func _init(stone: Dictionary) -> void:
 		s = stone
 		tier = 4 if s.get("legend", false) else clampi(int(s.get("tier", 0)), 0, 4)
 		col = LIGHT[tier]
+		need = TAPS[tier] if GeodeOpen.three_d else HITS
 		seed_v = int(s.get("id", 7)) * 977 + 13
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_v
@@ -219,6 +246,7 @@ func _ready() -> void:
 		rm.set_shader_parameter("aspect", float(wt.get_width()) / wt.get_height())
 		g.rind.material = rm
 		g.body = _layer(g, "body", false)
+		if three_d: _build3d(g)
 		g.front = _layer(g, "front", true)
 	_all = Kit.button("Open all", "btn_gold", 17, 4.0)
 	_all.custom_minimum_size = Vector2(200, 50)
@@ -281,7 +309,9 @@ func _input_at(e: InputEvent) -> void:
 	if not tap or auto: return
 	var p: Vector2 = e.position
 	if _focus:
-		if _focus.hits < HITS and _focus.split_t < 0.0: _hit(_focus)
+		if _focus.hits < _focus.need and _focus.split_t < 0.0:
+			_tap_p = p
+			_hit(_focus)
 		return
 	if _busy: return
 	for g in _geo:
@@ -300,13 +330,14 @@ func _choose(g: Geode) -> void:
 	if stones.size() > 1: _title.text = "A geode from the board"
 
 func _hit(g: Geode) -> void:
-	g.hits = HITS if short else g.hits + 1
+	g.hits = g.need if (short and not g.vp) else g.hits + 1
 	g.hit_t = _t
 	# the cracks run: the split line on, the gaps wider, this tap's branches start
 	g.reach_from = _reach(g)
 	g.open_from = _open(g)
-	g.reach_to = REACH[g.hits]
-	g.open_to = OPEN[g.hits]
+	g.reach_to = REACH[mini(g.hits, 3)]
+	g.open_to = OPEN[mini(g.hits, 3)]
+	if g.vp: _hit3(g)
 	g.grow_t = _t
 	for cr in g.cracks:
 		if int(cr.born) <= g.hits and float(cr.t0) < 0.0: cr.t0 = _t
@@ -318,9 +349,9 @@ func _hit(g: Geode) -> void:
 	var R := g.size * 0.5 * float(meta().get("r", 0.8))
 	for i in 5 + g.tier * 3 + g.hits * 2:
 		var a := _rng.randf_range(-PI, 0.0)
-		_sparks.append({p = g.at + g.origin * R, v = Vector2(cos(a), sin(a)) * _rng.randf_range(90, 260), life = 0.0, max = _rng.randf_range(0.4, 0.9), col = _col(g)})
+		_sparks.append({p = g.hit_scr if g.vp else g.at + g.origin * R, v = Vector2(cos(a), sin(a)) * _rng.randf_range(90, 260), life = 0.0, max = _rng.randf_range(0.4, 0.9), col = _col(g)})
 	if g.hits >= 1: _hint.text = ""   # (27.11: one tap, `short`, jumps to the last — the hint stayed)
-	if g.hits >= HITS:
+	if g.hits >= g.need:
 		g.hold_t = _t
 		get_tree().create_timer(HOLD).timeout.connect(func(): _split(g))
 
@@ -334,6 +365,7 @@ func _split(g: Geode) -> void:
 	tw.tween_property(_flash, "color", Color(g.col.lightened(0.3), 0.55 + g.tier * 0.08), 0.06)
 	tw.tween_property(_flash, "color", Color(g.col, 0.0), 0.6)
 	_chips(g, 34 + g.tier * 10)
+	if g.vp: _burst3(g)
 	# glints of the druse burst out: white and the stone's colour
 	for i in 22 + g.tier * 8:
 		var a := _rng.randf() * TAU
@@ -373,6 +405,9 @@ func _split(g: Geode) -> void:
 	# that one is done: the halves go, the rest come back
 	_geo.erase(g)
 	for c: Control in [g.back, g.rind, g.body, g.front]: c.queue_free()
+	if g.vp:
+		g.view.queue_free()
+		g.vp.queue_free()
 	_focus = null
 	_busy = false
 	if _geo.is_empty():
@@ -396,7 +431,8 @@ func _next_auto() -> void:
 	_choose(g)
 	_hint.text = ""
 	await get_tree().create_timer(0.55).timeout
-	for i in 1 if short else HITS:
+	_tap_p = Vector2(-1, -1)
+	for i in (1 if short and not g.vp else g.need):
 		_hit(g)
 		await get_tree().create_timer(AUTO_GAP).timeout
 
@@ -407,12 +443,16 @@ func _process(dt: float) -> void:
 		_shake = maxf(_shake, 1.0 + (_t - _focus.hold_t) / HOLD * (2.0 + _focus.tier))
 	_root.position = Vector2(sin(_t * 61.0), cos(_t * 47.0)) * _shake if _shake > 0.05 else Vector2.ZERO
 	for g in _geo:
-		_shape(g)
+		if g.vp: _drive3d(g, dt)
+		else: _shape(g)
 		for c: Control in [g.back, g.rind, g.body, g.front]: c.queue_redraw()
 	# sparks seep out of the cracks while they glow, and fly
-	if _focus and _focus.hits > 0 and _focus.split_t < 0.0 and _focus.vis.size():
+	if _focus and _focus.hits > 0 and _focus.split_t < 0.0 and (_focus.vis.size() or _focus.vp):
 		var g := _focus
-		if _rng.randf() < (3.0 + g.tier * 2.5) * _glow(g) * dt:
+		if g.vp:
+			if _rng.randf() < (3.0 + g.tier * 2.5) * _glow(g) * dt:
+				_sparks.append({p = g.hit_scr + Vector2(_rng.randf_range(-30, 30), _rng.randf_range(-30, 30)) * g.size / BIG, v = Vector2(_rng.randf_range(-35, 35), _rng.randf_range(-110, -40)), life = 0.0, max = _rng.randf_range(0.6, 1.3), col = _col(g)})
+		elif _rng.randf() < (3.0 + g.tier * 2.5) * _glow(g) * dt:
 			var v: Array = g.vis[_rng.randi() % g.vis.size()]
 			var P: PackedVector2Array = v[0]
 			_sparks.append({p = P[_rng.randi() % P.size()], v = Vector2(_rng.randf_range(-35, 35), _rng.randf_range(-110, -40)), life = 0.0, max = _rng.randf_range(0.6, 1.3), col = _col(g)})
@@ -426,11 +466,13 @@ func _process(dt: float) -> void:
 ## a little at a time, as a pack's glow in Hearthstone)
 func _col(g: Geode) -> Color:
 	if g.hold_t >= 0.0: return g.col
+	if g.vp: return Color(1, 0.9, 0.74).lerp(g.col, clampf(float(g.hits) / g.need, 0.0, 1.0) * 0.8)
 	return Color(1, 0.9, 0.74).lerp(g.col, [0.0, 0.3, 0.7, 1.0][clampi(g.hits, 0, 3)] as float)
 
 ## how bright the light from the cracks is now: grows with every tap, swells in the breath, flares on each tap
 func _glow(g: Geode) -> float:
 	var k := [0.0, 0.45, 0.7, 0.9][clampi(g.hits, 0, 3)] as float
+	if g.vp: k = 0.0 if g.hits == 0 else 0.45 + 0.45 * float(g.hits) / g.need
 	k += maxf(0.0, 0.6 - (_t - g.hit_t) * 1.8)
 	if g.hold_t >= 0.0: k += clampf((_t - g.hold_t) / HOLD, 0.0, 1.0) * 0.8
 	return k
@@ -552,7 +594,7 @@ func _draw_back(c: Control, g: Geode) -> void:
 
 ## the whole geode in its rind shader, lit from the cracks
 func _draw_rind(c: Control, g: Geode) -> void:
-	if g.fade <= 0.01 or g.split_t >= 0.0: return
+	if g.fade <= 0.01 or g.split_t >= 0.0 or g.vp: return
 	var m := c.material as ShaderMaterial
 	m.set_shader_parameter("count", g.uvs.size())
 	if g.uvs.size():
@@ -568,7 +610,7 @@ func _draw_rind(c: Control, g: Geode) -> void:
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw_body(c: Control, g: Geode) -> void:
-	if g.fade <= 0.01: return
+	if g.fade <= 0.01 or g.vp: return
 	var ctr := g.at + _bob(g)
 	if g.split_t < 0.0:
 		# the gaps: a soft shadow round each, then the dark crack itself
@@ -595,7 +637,7 @@ func _draw_front(c: Control, g: Geode) -> void:
 	if g.fade <= 0.01: return
 	var ctr := g.at + _bob(g)
 	if g.split_t < 0.0:
-		if g.hits > 0:
+		if g.hits > 0 and not g.vp:
 			# the light inside: a glow over each gap in its colour, then the light in the gap, then a white-hot thread
 			# down the middle - narrower than the gap, so its dark edges stay
 			var k := minf(_glow(g) * _flicker(g), 1.4) * g.fade
@@ -620,7 +662,7 @@ func _draw_front(c: Control, g: Geode) -> void:
 		# the druse in each half lit in the stone's colour, a pillar of light where the stone rises
 		var e := _ease((_t - g.split_t) / 0.5)
 		var M := meta()
-		for side: int in [-1, 1]:
+		for side: int in ([] if g.vp else [-1, 1]):
 			var nm := "half_l" if side < 0 else "half_r"
 			var h := tex(nm)
 			var sc := _scale(g, h)
@@ -707,3 +749,160 @@ func _dust() -> void:
 	p.scale_amount_max = 2.5
 	p.color = Color(1, 0.9, 0.75, 0.25)
 	_root.add_child(p)
+
+## the 3D stone of one geode: its own little world in a viewport, shown as a picture VP_K times the geode's size
+static var _mask: Texture2D
+func _build3d(g: Geode) -> void:
+	if _mask == null: _mask = load("res://assets/geode3d/geode_mask.png")
+	g.vp = SubViewport.new()
+	g.vp.size = Vector2i(VP_PX, VP_PX)
+	g.vp.own_world_3d = true
+	g.vp.transparent_bg = true
+	g.vp.msaa_3d = Viewport.MSAA_2X
+	g.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_root.add_child(g.vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.42, 0.37, 0.33)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new()
+	we.environment = env
+	g.vp.add_child(we)
+	g.cam = Camera3D.new()
+	g.cam.fov = 30.0
+	g.vp.add_child(g.cam)
+	g.cam.position = Vector3(0, 0.35, CAM_D)
+	g.cam.look_at(Vector3.ZERO)
+	# a warm key from top-left like the game's lamps, a cool rim behind, and the crack's own light
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-38, -40, 0)
+	key.light_color = Color(1.0, 0.86, 0.7)
+	key.light_energy = 1.7
+	g.vp.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-15, 150, 0)
+	rim.light_color = Color(0.6, 0.72, 1.0)
+	rim.light_energy = 0.7
+	g.vp.add_child(rim)
+	g.lamp = OmniLight3D.new()
+	g.lamp.omni_range = 2.2
+	g.lamp.light_energy = 0.0
+	g.vp.add_child(g.lamp)
+	g.model = (load(GLB) as PackedScene).instantiate()
+	g.vp.add_child(g.model)
+	for n in g.model.get_children():
+		var mi := n as MeshInstance3D
+		if mi == null: continue
+		for i in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if sm == null: continue
+			if sm.resource_name == "Break":
+				var bm := sm.duplicate() as StandardMaterial3D
+				bm.emission_enabled = true
+				bm.emission = g.col
+				bm.emission_energy_multiplier = 0.0
+				g.break_mats.append(bm)
+				mi.set_surface_override_material(i, bm)
+			else:
+				var m := ShaderMaterial.new()
+				m.shader = preload("res://shaders/geode_rind3d.gdshader")
+				m.set_shader_parameter("albedo_tex", sm.albedo_texture)
+				m.set_shader_parameter("normal_tex", sm.normal_texture)
+				m.set_shader_parameter("rough_tex", sm.roughness_texture)
+				m.set_shader_parameter("mask_tex", _mask)
+				m.set_shader_parameter("offset", mi.position)
+				g.rind_mats.append(m)
+				mi.set_surface_override_material(i, m)
+		if mi.name == "Whole": g.whole = mi
+		else:
+			mi.visible = false
+			g.chunks.append({n = mi, rest = mi.position, v = Vector3.ZERO, axis = Vector3.UP, w = 0.0})
+	g.view = TextureRect.new()
+	g.view.texture = g.vp.get_texture()
+	g.view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.view.stretch_mode = TextureRect.STRETCH_SCALE
+	g.view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(g.view)
+
+## a tap struck it: the crack's start (the first tap: where the finger is, on the stone), its run grows
+func _hit3(g: Geode) -> void:
+	g.punch = 1.0
+	if g.hits == 1: g.hit3 = _pick3(g)
+	g.reach3_from = g.reach3
+	g.reach3_to = 0.5 + 2.1 * float(g.hits) / g.need
+	g.hit_scr = _scr3(g, g.hit3)
+
+## the stone's point under the tap (a ray against a ball the stone's size), or one facing the viewer
+func _pick3(g: Geode) -> Vector3:
+	var inv := g.model.global_transform.affine_inverse()
+	if _tap_p.x >= 0.0 and g.view.size.x > 1.0:
+		var px := (_tap_p - g.view.position) / g.view.size * float(VP_PX)
+		var o: Vector3 = inv * g.cam.project_ray_origin(px)
+		var d: Vector3 = (inv.basis * g.cam.project_ray_normal(px)).normalized()
+		var r := 0.88
+		var b := o.dot(d)
+		var c := o.dot(o) - r * r
+		var disc := b * b - c
+		if disc >= 0.0:
+			return (o + d * (-b - sqrt(disc))).normalized() * 0.92
+	var to_cam: Vector3 = (inv * g.cam.global_position).normalized()
+	var side := to_cam.cross(Vector3.UP).normalized()
+	return (to_cam + side * _rng.randf_range(-0.35, 0.35) + Vector3.UP * _rng.randf_range(-0.1, 0.35)).normalized() * 0.92
+
+## a point of the stone on the screen
+func _scr3(g: Geode, p: Vector3) -> Vector2:
+	var px := g.cam.unproject_position(g.model.global_transform * p)
+	return g.view.position + px / float(VP_PX) * g.view.size
+
+## the last tap: the stone is gone, its chunks fly apart out of the light, their break faces glowing
+func _burst3(g: Geode) -> void:
+	g.whole.visible = false
+	for ch in g.chunks:
+		(ch.n as Node3D).visible = true
+		var out := (ch.rest as Vector3).normalized()
+		ch.v = (Vector3(out.x, out.y * 0.8 + 0.25, out.z * 0.15) + Vector3(_rng.randf_range(-0.2, 0.2), 0, 0)).normalized() * _rng.randf_range(1.6, 2.6)
+		ch.axis = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized()
+		ch.w = _rng.randf_range(4.0, 9.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	for m in g.rind_mats: m.set_shader_parameter("burst", 1.0)
+
+func _drive3d(g: Geode, dt: float) -> void:
+	var s := g.size * VP_K
+	g.view.position = g.at + _bob(g) - Vector2(s, s) / 2.0
+	g.view.size = Vector2(s, s)
+	g.view.modulate.a = g.fade
+	g.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if g.fade > 0.01 else SubViewport.UPDATE_DISABLED
+	var hold := clampf((_t - g.hold_t) / HOLD, 0.0, 1.0) if g.hold_t >= 0.0 else 0.0
+	g.punch = maxf(0.0, g.punch - dt * 5.0)
+	var yaw0 := float(g.seed_v % 628) * 0.01
+	g.model.rotation = Vector3(0.1 + sin(_t * 0.7 + g.seed_v) * 0.05, yaw0 + sin(_t * 0.45 + g.seed_v) * 0.45, sin(_t * 40.0) * 0.035 * hold)
+	g.model.scale = Vector3.ONE * (1.0 - g.punch * 0.07 + hold * 0.05)
+	g.reach3 = lerpf(g.reach3_from, g.reach3_to, _ease((_t - g.grow_t) / (GROW * 2.2)))
+	var col := _col(g)
+	var glow := _glow(g) * _flicker(g)
+	var st := _t - g.split_t if g.split_t >= 0.0 else -1.0
+	var fade_out := clampf(1.0 - st / 0.7, 0.0, 1.0) if st >= 0.0 else 1.0
+	for m in g.rind_mats:
+		m.set_shader_parameter("light_col", col)
+		m.set_shader_parameter("power", glow * 1.8 * (fade_out * fade_out if st >= 0.0 else 1.0))
+		m.set_shader_parameter("hit", g.hit3)
+		m.set_shader_parameter("reach", g.reach3)
+		m.set_shader_parameter("open", clampf(float(g.hits) / g.need, 0.0, 1.0) + hold * 0.3)
+	g.lamp.light_color = col
+	g.lamp.position = g.model.global_transform * (g.hit3 * 1.35)
+	g.lamp.light_energy = glow * 1.4 * fade_out if g.hits > 0 else 0.0
+	if st >= 0.0:
+		g.lamp.position = g.model.global_transform * Vector3.ZERO
+		g.lamp.omni_range = 3.5
+		g.lamp.light_energy = 2.2 * fade_out
+		for m in g.break_mats:
+			m.emission = g.col
+			m.emission_energy_multiplier = 1.2 * clampf(1.0 - st / 0.5, 0.0, 1.0)
+		for ch in g.chunks:
+			var n := ch.n as Node3D
+			var v: Vector3 = ch.v
+			n.position = (ch.rest as Vector3) + v * st + Vector3(0, -2.6, 0) * st * st
+			n.basis = Basis(ch.axis as Vector3, float(ch.w) * st)
+			n.scale = Vector3.ONE * clampf(1.0 - maxf(0.0, st - 0.3) * 1.2, 0.05, 1.0)
+			(n as GeometryInstance3D).transparency = clampf((st - 0.25) / 0.35, 0.0, 1.0)
