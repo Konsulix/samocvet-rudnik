@@ -44,61 +44,12 @@ def end():
  for k in keys:mesh.materials.append(mats[k])
  for f,c in zip(mesh.polygons,colors):f.material_index=keys.index(c);f.use_smooth=True
  if node=='Base':
-  group=mesh.attributes.new("paw","BOOLEAN","FACE")
-  for i in range(pawStart,pawEnd):group.data[i].value=True
   for i in range(rubyStart,rubyEnd):mesh.polygons[i].use_smooth=False
  layer=mesh.uv_layers.new();layer.data.foreach_set('uv',[x for pair in uv for x in pair])
  mesh.set_sharp_from_angle(angle=radians(56 if node in ("Base","Flywheel") else 39))
- if node in ('Base','Crank'):
-  import bmesh
-  bm=bmesh.new();bm.from_mesh(mesh);bm.normal_update()
-  edges=[e for e in bm.edges if e.is_manifold and e.calc_face_angle()>.65 and
-         (node=='Crank' and all(v.index<8 for v in e.verts) or
-          node=='Base' and all(f.index<rubyStart and keys[f.material_index]==PL for f in e.link_faces))]
-  if edges:bmesh.ops.bevel(bm,geom=edges,offset=.00085 if node=='Base' else .008,segments=3,affect='EDGES',clamp_overlap=True)
-  bm.to_mesh(mesh);bm.free();mesh.update()
-  mesh.set_sharp_from_angle(angle=radians(55))
- # Preserve flat end faces and the tangent at the ends of turned fillets.
- if node in ('Guard','DripCan','Crank','Flywheel','Hub','Pulley','Disc'):
-  normals=[tuple(n.vector) for n in mesh.corner_normals]
-  for f in mesh.polygons:
-   if max(abs(x) for x in f.normal)>.9999999 and len(f.vertices)==3:
-    for k in f.loop_indices:normals[k]=tuple(f.normal)
-  mesh.normals_split_custom_set(normals)
  print(node,sum(len(f)-2 for f in faces),flush=True)
-def curve(knots,steps=3):
- # Cubic Hermite interpolation for section centres and radii.
- for i,(b,c) in enumerate(zip(knots,knots[1:])):
-  a=knots[max(i-1,0)];d=knots[min(i+2,len(knots)-1)]
-  for j in range(steps):
-   t=j/steps
-   yield tuple(y+(z-y)*t*t*(3-2*t)+.5*t*(1-t)*((z-x)*(1-t)-(w-y)*t) for x,y,z,w in zip(a,b,c,d))
- yield knots[-1]
-def fillet(profile,radius,steps,closed=False):
- # Cut back both sides of each corner, keeping the original envelope.
- out=[];tags=[]
- for i,p in enumerate(profile):
-  if not closed and i in (0,len(profile)-1):
-   out.append(p);tags.append(i);continue
-  a=[x-y for x,y in zip(profile[i-1],p)]
-  b=[x-y for x,y in zip(profile[(i+1)%len(profile)],p)]
-  la,lb=hypot(*a),hypot(*b)
-  r=min(radius,.42*la,.42*lb)
-  for j in range(steps+1):
-   t=j/steps
-   out.append(tuple(x+r*((1-t)**2*u/la+t*t*v/lb) for x,u,v in zip(p,a,b)))
-   tags.append((i-int(t<.5))%len(profile))
- return out,tags
 def lat(p,ax,prof,m=G,n=32,closed=False):
  p=V(p);u,v,w=basis(ax);rows=[];dist=[0]
- rim=node=='Flywheel' and n==48
- tags=list(range(len(prof)))
- if node in ('Base','Guard','Hub','Flywheel','Crank','DripCan','Pulley','Disc'):
-  n={'Guard':144,'Disc':160,'Hub':48}.get(node,128 if rim else (48 if n>=13 else 24))
-  if node=='DripCan' and p==tip:n=32
-  if node!='Disc' and p!=tip:
-   prof,tags=fillet(prof,.002 if rim or node=="Pulley" else .004,3 if n>=48 else 2,closed)
-
  for j,(t,r) in enumerate(prof):
   if j:dist.append(dist[-1]+hypot(t-prof[j-1][0],r-prof[j-1][1]))
   rows.append([vert(p+w*t+r*(cos(i*tau/n)*u+sin(i*tau/n)*v)) for i in range(n)] if r else [vert(p+w*t)]*n)
@@ -110,19 +61,15 @@ def lat(p,ax,prof,m=G,n=32,closed=False):
    if a[i]==a[ii]:ids.pop(0);pts.pop(0)
    if b[i]==b[ii]:ids.pop();pts.pop()
    if node=='Guard':pts=[(x*5,y*1.65) for x,y in pts]
-   if rim:pts=[(x*4,y*1.25) for x,y in pts]
+   if node=='Flywheel' and n==48:pts=[(x*4,y*1.25) for x,y in pts]
    # Reserve a burnished strip for contact surfaces and raised beads.
-   if (node=='Crank' and m==G) or (node=='Guard' and tags[j] in [1,6,7]) or (rim and tags[j] in [3,4,10,11]):
+   if (node=='Crank' and m==G) or (node=='Guard' and j in [1,6,7]) or (node=='Flywheel' and n==48 and j in [3,4,10,11]):
     pts=[(x,.973+.018*y) for x,y in pts]
    if m==L:pts=[(.5+verts[h][0]*.5,.5-verts[h][1]*.5) for h in ids]
-   face(ids,m[tags[j]] if isinstance(m,list) else m,pts)
+   face(ids,m[j] if isinstance(m,list) else m,pts)
 def cyl(p,axis,a,b,r,m=G,n=16):lat(p,axis,[(a,0),(a,r),(b,r),(b,0)],m,n)
 def rod(p,q,r,m=G,n=12):cyl(p,q-p,0,(q-p).length,r,m,n)
 def tube(path,r,m=G,n=8):
- if isinstance(r,list):
-  samples=list(curve([(*p,r0) for p,r0 in zip(path,r)],4 if node=='Base' else 2))
-  path=[V(k[:3]) for k in samples];r=[k[3] for k in samples]
- n=16 if node=='Base' or not isinstance(r,list) else 10
  rows=[];prev=None
  for i,p in enumerate(path):
   w=unit(path[min(len(path)-1,i+1)]-path[max(0,i-1)])
@@ -152,7 +99,7 @@ lat(O,Y,[(-.099,1.008),(-.099,1.044),(-.089,1.054),(-.074,1.054),(-.07,1.048),(.
 end()
 start('Base')
 # Vary the drum's radius independently of the flat inspection port.
-angles=[-.395+i*(pi+.81)/123 for i in range(124)]
+angles=[-.395+i*(pi+.81)/39 for i in range(40)]
 def contour(r,d):
  return [(-1.145-d,.966+d),(-.528,.966+d),(-.464,.949+d)]+[(r*sin(t),r*cos(t)) for t in angles]+[(-.61,-.883-d),(-.85,-.817-d),(-1.02,-.73),(-1.126,-.61),(-1.173-d,-.46),(-1.173-d,.69),(-1.173-d,.84),(-1.17-d,.94+d)]
 outline=contour(.973,0)
@@ -160,52 +107,60 @@ def loop(y,r,d=0):
  return [vert((x,y,z)) for x,z in contour(r,d)]
 def join(a,b,m):
  for i in range(len(a)):
-  j=(i+1)%len(a);face([a[i],a[j],b[j],b[i]],m,[(i*.07,.972),(j*.07,.972),(j*.07,.992),(i*.07,.992)] if len(a)>40 and m==G else [(verts[k][0]*.45+.5,verts[k][2]*.5+.55) for k in (a[i],a[j],b[j],b[i])] if m==G else None)
+  j=(i+1)%len(a);face([a[i],a[j],b[j],b[i]],m,[(i*.07,.972),(j*.07,.972),(j*.07,.992),(i*.07,.992)] if len(a)>40 and m==G else None)
 levels=[(-.596,.906,-.035),(-.586,.978,-.004),(-.574,.999,.008),(-.553,.999,.008),(-.541,.971,-.002),(-.518,.939,-.014),(-.431,.963,0),(-.315,.993,0),(-.232,.979,0),(-.179,.966,0),(-.171,1.005,.009),(-.158,1.022,.016),(-.136,1.022,.016),(-.126,1.042,.018),(-.108,1.042,.018)]
-levels,bands=fillet(levels,.006,3)
 rs=[loop(*v) for v in levels]
 for i,(a,b) in enumerate(zip(rs,rs[1:])):
- if 6<=bands[i]<=8:continue
- join(a,b,G if bands[i] in (1,4,10,12) else I)
+ if 6<=i<=8:continue
+ join(a,b,G if i in (1,4,10,12) else I)
 for i in range(1,len(outline)):
  j=(i+1)%len(outline)
  if i==len(outline)-3:
   for z0,z1,y0,y1 in [(.69,.735,-.431,-.179),(.795,.84,-.431,-.179),(.735,.795,-.431,-.335),(.735,.795,-.275,-.179)]:
    face([vert((-1.173,y,z)) for z,y in [(z0,y0),(z1,y0),(z1,y1),(z0,y1)]],I)
  else:
-  for a,b in zip(rs[bands.index(6):bands.index(9)],rs[bands.index(6)+1:]):face([a[i],a[j],b[j],b[i]],I)
+  for a,b in zip(rs[6:9],rs[7:10]):face([a[i],a[j],b[j],b[i]],I)
 face(rs[0][::-1],I)
 for y,row,sign in [(-.108,rs[-1],1),(-.178,loop(-.178,.984),-1)]:
  inner=[vert(unit(X*x+Z*z)*.031+Y*y) for x,z in outline]
  for i in range(len(row)):face([row[i-1],row[i],inner[i],inner[i-1]][::sign],I)
 # port reveal and chased lip
 def frame(l,r,b,t,k,z):
- return [vert((x+k*cos(a),y+k*sin(a),z)) for j,(x,y) in enumerate([(l+k,b+k),(r-k,b+k),(r-k,t-k),(l+k,t-k)]) for a in [pi+(j+i/8)*pi/2 for i in range(9)]]
-lip,lipBands=fillet([(0,.0001,.966),(.004,.026,.981),(.016,.026,.981),(.021,.024,.963),(.021,.024,.908)],.002,3)
-frames=[frame(-1.145+d,-.528-d,-.431+d,-.179-d,k,z) for d,k,z in lip]
-for i,(a,b) in enumerate(zip(frames,frames[1:])):join(a,b,G if lipBands[i] in (0,1,2) else I)
+ return [vert((x,y,z)) for x,y in [(l,b+k),(l+k,b),(r-k,b),(r,b+k),(r,t-k),(r-k,t),(l+k,t),(l,t-k)]]
+frames=[frame(-1.145+d,-.528-d,-.431+d,-.179-d,k,z) for d,k,z in [(0,.0001,.966),(.004,.026,.981),(.016,.026,.981),(.021,.024,.963),(.021,.024,.908)]]
+for i,(a,b) in enumerate(zip(frames,frames[1:])):join(a,b,G if i in (0,1,2) else I)
 for x in [-1.125,-.548]:
  for y in [-.411,-.199]:cyl(V((x,y,.97)),Z,0,.013,.012,G,8)
 bush(O,Y,-.107,-.079,.03,.082)
 exec(compile(open('tablet.py').read(),'tablet.py','exec'))
 pawStart=len(faces)
 # Cross sections follow the hock forward into the pad.
+def curve(knots,steps=3):
+ # Cubic Hermite interpolation for section centres and radii.
+ for i,(b,c) in enumerate(zip(knots,knots[1:])):
+  a=knots[max(i-1,0)];d=knots[min(i+2,len(knots)-1)]
+  for j in range(steps):
+   t=j/steps
+   yield tuple(y+(z-y)*t*t*(3-2*t)+.5*t*(1-t)*((z-x)*(1-t)-(w-y)*t) for x,y,z,w in zip(a,b,c,d))
+ yield knots[-1]
+def bead(path,r,m):
+ samples=list(curve([(*p,r0) for p,r0 in zip(path,r)],4))
+ tube([V(k[:3]) for k in samples],[k[3] for k in samples],m,16)
 def foot(c,a):
  u=radial(a);v=radial(a+pi/2)
  def loft(sections,n,m,side=0):
   prev=None
-  n=24 if side else 32
-  for y,forward,width,depth in curve(sections,4):
+  for y,forward,width,depth in sections:
    row=[vert(c+Y*y+v*(side+width*sin(i*tau/n))+u*(forward+depth*cos(i*tau/n))) for i in range(n)]
    if prev:join(prev,row,m)
    elif y==-.76:face(row[::-1],m)
    prev=row
-  face(prev,m)
+  if not side:face(prev,m)
  loft([(-.67,0,.137,.116),(-.46,0,.107,.099),(-.343,0,.113,.109),(-.245,0,.138,.119),(-.162,0,.145,.12)],8,I)
- loft([(-.76,.033,.116,.103),(-.749,.036,.136,.116),(-.722,.042,.151,.127),(-.662,.046,.16,.133),(-.611,.032,.144,.123),(-.578,.019,.123,.119),(-.537,.012,.108,.107)],8,G)
+ loft([(-.76,.033,.116,.103),(-.722,.042,.151,.127),(-.662,.046,.16,.133),(-.611,.032,.144,.123),(-.578,.019,.123,.119),(-.537,.012,.108,.107)],8,G)
  for j in [-1.5,-.5,.5,1.5]:
   d=.151-.011*j*j
-  loft([(-.76,d,.036,.048),(-.747,d+.003,.043,.058),(-.706,d+.009,.047,.067),(-.67,d+.003,.046,.064),(-.614,d-.032,.036,.047),(-.585,d-.062,.01,.011)],8,G,j*.083)
+  loft([(-.76,d,.036,.048),(-.706,d+.009,.047,.067),(-.67,d+.003,.046,.064),(-.614,d-.032,.036,.047),(-.585,d-.062,.01,.011)],8,G,j*.083)
   # Arched talon with a broad root set into the pad.
   prev=None
   for h in range(18):
@@ -221,7 +176,7 @@ def foot(c,a):
   point=vert(c+u*(d+.135)+v*(j*.088)-Y*.759)
   for t in range(20):face([prev[t-1],prev[t],point],'bronze')
  # A single convex bead half buried in the front of the hock.
- tube([c+Y*y+u*f for y,f in [(-.69,.13),(-.65,.149),(-.614,.142),(-.577,.128),(-.539,.113),(-.494,.1),(-.46,.097),(-.4,.1),(-.343,.107),(-.245,.117),(-.19,.117),(-.17,.109)]],[.012,.025,.03,.027,.023,.02,.019,.019,.02,.023,.024,.016],G)
+ bead([c+Y*y+u*f for y,f in [(-.69,.13),(-.65,.149),(-.614,.142),(-.577,.128),(-.539,.113),(-.494,.1),(-.46,.097),(-.4,.1),(-.343,.107),(-.245,.117),(-.19,.117),(-.17,.109)]],[.012,.025,.03,.027,.023,.02,.019,.019,.02,.023,.024,.016],G)
 firstPaw=len(verts)
 foot(radial(.375)*1.012,.375)
 pawSize=len(verts)-firstPaw
@@ -274,8 +229,8 @@ grooved(F,.708,.604,48)
 for i in range(8):
  a=tau*i/8;u=Y*cos(a)+Z*sin(a);v=X.cross(u)
  prev=None
- for d,bend,width,depth in curve([(.102,0,.059,.054),(.183,.021,.044,.043),(.32,.048,.036,.036),(.465,.047,.034,.036),(.559,.02,.042,.043),(.62,0,.062,.047)],5):
-  row=[vert(F+u*d+v*(bend+width*cos(t*tau/20))+X*(depth*sin(t*tau/20))) for t in range(20)]
+ for d,bend,width,depth in [(.102,0,.059,.054),(.183,.021,.044,.043),(.32,.048,.036,.036),(.465,.047,.034,.036),(.559,.02,.042,.043),(.62,0,.062,.047)]:
+  row=[vert(F+u*d+v*(bend+width*cos(t*tau/6))+X*(depth*sin(t*tau/6))) for t in range(6)]
   if prev:join(prev,row,I)
   prev=row
 lat(F,X,[(-.104,0),(-.104,.094),(-.084,.112),(-.06,.132),(.06,.132),(.084,.112),(.105,.094),(.105,0)],I,16)
@@ -464,7 +419,7 @@ hand.location=xyz(grip)
 base=objs['Base'];proofFeet=base.copy();proofFeet.data=base.data.copy()
 sc.collection.objects.link(proofFeet)
 bm=bmesh.new();bm.from_mesh(proofFeet.data)
-bmesh.ops.delete(bm,geom=[f for f in bm.faces if not proofFeet.data.attributes["paw"].data[f.index].value],context='FACES')
+bmesh.ops.delete(bm,geom=[f for f in bm.faces if not pawStart<=f.index<pawEnd],context='FACES')
 bm.to_mesh(proofFeet.data);bm.free()
 for ob in objs.values():ob.hide_render=True
 ground.hide_render=True

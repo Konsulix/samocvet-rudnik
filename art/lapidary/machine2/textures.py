@@ -10,7 +10,7 @@ def maps(name,c,r,m,h):
  save(name+'_mr',np.stack([0*r+255,r,0*r+m],-1))
  y,x=np.gradient(h)
  save(name+'_n',np.stack([-x,-y,0*x+127],-1)+128)
-for name,col,rough,metal in [('lap',[172,185,206],57,255),('iron',[46,60,53],99,183),('gold',[218,153,75],85,250),('wood',[117,49,21],85,0),('belt',[137,65,32],132,0)]:
+for name,col,rough,metal in [('lap',[172,185,206],57,255),('iron',[53,62,54],104,184),('gold',[218,153,75],85,250),('wood',[117,49,21],85,0),('belt',[137,65,32],132,0)]:
  S=1024 if name=='lap' else 512
  y,x=np.mgrid[:S,:S]/S
  g=noise(S); b=noise(8)*.6+noise(37)*.35+noise(112)*.25
@@ -29,24 +29,23 @@ for name,col,rough,metal in [('lap',[172,185,206],57,255),('iron',[46,60,53],99,
   for i in range(520):
    u,v=rng.integers(0,S,2);draw.line((u,v,u+rng.normal()*18,v+rng.normal()*5),int(rng.integers(10,100)))
   a=np.asarray(scratches)/255
-  # Preserve the seeded sequence for the unchanged wood and belt maps.
-  rng.standard_normal((90,90))
+  f+=a*.78;h-=a*44;r+=a*55
+  # Fine oxide pits and broken burnished patches on the exposed metal.
+  oxide=np.clip((b*.66+noise(90)*.46+g*.21-.56)*2.5,0,1)
+  f-=oxide*(.27 if name=='gold' else .23)
+  h-=oxide*21
+  r+=oxide*39
   if name=='iron':
-   f=.034*g+.01*b
-   h=g*3.1
-   r=100+g*4+b*1.5
-  else:
-   f=.012*b+.012*g+.029*a
-   h=g*1.1-a*3
-   r=74+g*2+b*2
+   wear=np.clip((a+np.maximum(-b-1,0)*.35-.31)*2.1,0,1)
+   f+=wear*.75
  if name=='wood':
   grain=noise(11,184)
   f+=.14*grain; h+=grain*9
  c=(1+f[:,:,None])*col
  if name=='gold':
-  strip=(y>.966)&(y<.998)
+  strip=y>.966
   c[strip]=(1+f[strip,None]*.52)*[250,192,103]
-  r[strip]=63+g[strip]*2
+  r[strip]=54+b[strip]*7+g[strip]*4
   h[strip]*=.46
  if name=='belt':
   edge=np.minimum(y,1-y)
@@ -74,5 +73,5 @@ grain=noise(S)[:512];b=noise(19)[:512]*.6+noise(90)[:512]*.4
 patina=np.clip(.14+.24*b+.12*grain,0,1)
 dirt=np.clip((1-blur(3))*(blur(22)*1.9+blur(55)*.63),0,1)
 dirt=np.maximum(dirt,np.clip((abs(y-256)-181)/58,0,1)*.84)
-f=(1-.84*dirt)*(1+.018*b+.022*grain-.08*patina)
-maps('plate',f[:,:,None]*[226,162,82],83+grain*6+patina*23+65*dirt,248-82*dirt,grain*1.6+2*b-5*patina)
+f=(1-.84*dirt)*(1+.065*b+.044*grain-.19*patina)
+maps('plate',f[:,:,None]*[226,162,82],83+grain*6+patina*23+65*dirt,248-82*dirt,grain*4+10*b-24*patina)

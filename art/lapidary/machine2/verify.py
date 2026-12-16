@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image
 data=Path('machine.glb').read_bytes()
 magic,version,size,jlen,typ=struct.unpack_from('<4sIII4s',data)
-assert (magic,version,size,typ)==(b'glTF',2,len(data),b'JSON') and size<=8000000
+assert (magic,version,size,typ)==(b'glTF',2,len(data),b'JSON') and size<3000000
 d=json.loads(data[20:20+jlen]);buf=data[28+jlen:]
 def view(i):
  v=d['bufferViews'][i];p=v.get('byteOffset',0)
@@ -37,7 +37,7 @@ for name,n in nodes.items():
   assert idx.max()<len(attrib['POSITION']) and p.get('mode',4)==4
   count+=len(idx);pts.append(attrib['POSITION'])
   if name=='Hand':
-   assert 12000<=len(idx)<=40000 and len(d['meshes'][n['mesh']]['primitives'])==1
+   assert 2000<=len(idx)<=4000 and len(d['meshes'][n['mesh']]['primitives'])==1
    assert np.allclose(np.linalg.norm(attrib['NORMAL'],axis=1),1)
    verts=attrib['POSITION']
    edges={(int(a),int(b)) for tri in idx for a,b in zip(tri,np.roll(tri,1))}
@@ -74,18 +74,19 @@ for name,n in nodes.items():
     assert abs((path[j]-path[i])@(path[j]-c2))<1e-6
    print('belt length',length)
  pos[name]=np.concatenate(pts);total+=count;print(name,count)
-assert total<=200000
+# v7 plus sixteen 700-triangle claws and four 1408-triangle beads.
+assert total == 24956 + 16*(700-30) + 4*(1408-156)
 t=pos['Disc'];assert t[:,1].max()==0 and np.isclose(np.linalg.norm(t[t[:,1]==0][:,[0,2]],axis=1).max(),1)
 assert np.isclose(pos['Base'][:,1].min(),-.760)
 assert np.isclose(np.linalg.norm(pos['Guard'][:,[0,2]],axis=1).min(),1.008)
 soles=np.unique(pos['Base'][np.isclose(pos['Base'][:,1],-.760)],axis=0)
-assert len(soles)==512
+assert len(soles)==160
 for x,z in [(1,1),(-1,1),(1,-1),(-1,-1)]:
  pad=soles[(soles[:,0]*x>0)&(soles[:,2]*z>0)]*[x,1,z]
- assert len(pad)==128
+ assert len(pad)==40
  if x==z==1:master=pad
  assert np.max(np.min(np.linalg.norm(master[:,None]-pad,axis=2),axis=1))<1e-6
-print('Four mirrored soles, 128 points each at Y = -0.760')
+print('Four mirrored soles, 40 points each at Y = -0.760')
 assert len(d['images'])==18
 for im in d['images']:
  pic=Image.open(io.BytesIO(view(im['bufferView'])))
