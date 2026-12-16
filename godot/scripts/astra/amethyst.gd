@@ -17,6 +17,11 @@ var habit := Habit.FAN
 var zone := Zone.VIOLET
 var grape := 0.5
 var mirror := 1.0
+# Capsules of the larger crystals for local contact shading.
+var ends := PackedInt32Array()
+var source := PackedVector3Array()
+var spine := PackedVector3Array()
+var radii := PackedFloat32Array()
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -50,6 +55,7 @@ func _make(seed_v: int) -> Node3D:
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
     stone = Agate.new(rng, _f(1.11, 1.34))
     _spires()
+    _contacts()
     _druse()
     stone.make(root, rng)
     var mat := ShaderMaterial.new()
@@ -79,6 +85,10 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
         h = minf(length * 0.68, radius * 3.65)
         foot = start + shaft * (length - h)
     var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, _tint(0, _f(0.84, 1.0)), true, mantle)
+    ends.push_back(clear.positions.size())
+    source.push_back(start)
+    spine.push_back(tip - shaft * radius * 0.82 - start)
+    radii.push_back(radius)
     if leader:
         var front := Vector3.BACK.slide(shaft).normalized()
         var mark := foot + shaft * (h * 0.58) + front * radius * 0.91
@@ -131,6 +141,32 @@ func _spires() -> void:
         var size := _f(0.42, 0.98) * (1.0 - 0.23 * maxf(0,sin(a)))
         _spire(root, d, size, size * _f(0.16,0.31))
 
+func _exposure(p: Vector3, n: Vector3, ignore: int = -1) -> float:
+    var shade := 0.0
+    for i in radii.size():
+        if ignore == i:
+            continue
+        var v := p - source[i]
+        var s := spine[i]
+        var delta := s * clampf(s.dot(v) / s.length_squared(), 0.0, 1.0) - v
+        var radius := radii[i]
+        var width := 0.13 + radius * 0.75
+        if delta.length_squared() > (radius + width) * (radius + width):
+            continue
+        var dist := delta.length()
+        var falloff := 1.0 - smoothstep(radius * 0.72, radius + width, dist)
+        var toward := maxf(0.0, n.dot(delta) / maxf(0.001,dist))
+        shade += falloff * (0.84 + 1.75 * toward)
+    return 0.22 + 0.78 / (1.0 + shade)
+
+func _contacts() -> void:
+    var owner := 0
+    var colors := clear.tints
+    for i in clear.positions.size():
+        if i >= ends[owner]:
+            owner += 1
+        colors[i].a *= _exposure(clear.positions[i], clear.normals[i], owner)
+
 func _druse() -> void:
     var patches := rng.randi_range(4, 7)
     for i in patches:
@@ -143,11 +179,11 @@ func _druse() -> void:
             var axis := Vector3(cos(a) * _f(0,1.15),1,sin(a) * _f(0,1.15)).normalized()
             var length := _f(2.4,4.9) * r
             Quartz.grow(clear, rng, root - axis * (r + 0.055), axis, length + 0.066, r, _f(0,TAU),
-                    _tint(0, _f(0.35,1.0), _f(0.70,0.96)), false)
+                    _tint(0, _f(0.38,1.0), _f(0.76,0.98) * _exposure(root + axis * length * 0.6, axis)), false)
     for i in 230:
         var a := _f(0,TAU)
         var r := _f(0.018,0.055)
         var root := stone.rim(a, _f(0.6,0.977))
         var axis := Vector3(0.57 * cos(a),1,0.57 * sin(a)).normalized()
         Quartz.grow(clear, rng, root - Vector3.UP * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
-                _tint(1,0.92,_f(0.63,0.97)), false)
+                _tint(1,0.92,_f(0.6,0.97) * _exposure(root, axis)), false)
