@@ -3982,8 +3982,13 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 				var at: Array = beds[int(rng.next() * beds.size())]
 				# (and the bush leans back, its fronds spreading behind and above the find rather than over its face)
 				if skull: at = [at[0], ((at[1] as Vector3) + Vector3(0, 0.3, -0.7)).normalized()]
+				# (16.12) on a fossil leaf's slab the bush grows at the rim and leans out over it, off the print
+				if layout == "fern":
+					var outw := (at[0] as Vector3) - body.get_center()
+					outw.y = 0.0
+					at = [at[0], (Vector3.UP + outw.normalized() * 0.8).normalized()]
 				var fn := 8 + int(rng.next() * 9)
-				var fsz := minf((0.3 + rng.next() * 0.22) * gs, fcap)
+				var fsz := minf((0.3 + rng.next() * 0.22) * gs, fcap) * (0.6 if layout == "fern" else 1.0)
 				SpecAccents.fronds(root, rng, [at], fn, fsz, fp)
 				_mark("fronds", at[0], at[1])
 				keep_out.append([at[0], fsz * 0.45])

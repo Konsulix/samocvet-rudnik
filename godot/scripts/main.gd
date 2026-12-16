@@ -622,6 +622,22 @@ func _ready() -> void:
 			lst.fx_list = true
 			Save.d.coll.append(lst)
 		Save.persist()
+	if args.has("ferns"):
+		# test data: N plain plant prints (sid fern) in the inventory, each its own seed: `-- save=ferns screen=stones
+		# ferns=8`; marked test, the old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("ferns_inv", false))
+		for i in int(args.ferns):
+			var fn := Stones.roll(4000 + i * 37, 4, 0.8, 2)
+			fn.sid = "fern"
+			fn.kind = "fossil"
+			fn.legend = false
+			fn.fx = ""
+			fn.id = Save.next_uid()
+			fn.value = Stones.price(fn, 4, 2)
+			fn.test = true
+			fn.ferns_inv = true
+			Save.d.coll.append(fn)
+		Save.persist()
 	var pinv := ""
 	for ar in OS.get_cmdline_user_args():
 		if ar.begins_with("pairs_inv="): pinv = ar.get_slice("=", 1)

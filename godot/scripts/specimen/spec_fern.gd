@@ -87,6 +87,19 @@ static func genes(seed_v: int, tr: Array, o: Dictionary = {}) -> Dictionary:
 	var pr: Array = PRINTS.get(g.plant, [])
 	g.print = String(pr[int(r3.next() * pr.size()) % pr.size()]) if pr.size() else ""
 	if o.has("print"): g.print = o.print
+	# (16.12, playtest: «too perfect — in life a print is a fragment») how much of it was lost: a few nearly whole (rare,
+	# dear), most worn and broken in patches; and a third too big for the slab, cut off by its broken edge. Own stream
+	var r4 := Rng32.new((seed_v * 2654435761 + 433) % 4294967296)
+	var fr := r4.next()
+	var fv := r4.next()
+	g.frag = 0.06 if fr < 0.15 else 0.25 + fv * 0.45
+	var bg := r4.next()
+	var bk := r4.next()
+	var bs := r4.next()
+	g.big = 0.0 if bg > 0.35 else 1.22 + bk * 0.3
+	g.big_off = (bs - 0.5) * 2.0
+	if o.has("frag"): g.frag = float(o.frag)
+	if o.has("big"): g.big = float(o.big)
 	# (a scanned slab brings its own scraps: no leaf litter drawn in code beside it)
 	if g.print != "": g.litter = false
 	# what does not go together: a big palm or a strip of bark will not fit a nodule; kaolinite is a nodule's film
@@ -94,8 +107,11 @@ static func genes(seed_v: int, tr: Array, o: Dictionary = {}) -> Dictionary:
 	if g.show == "nodule":
 		g.guest = ""
 		g.dendrites = false
+	if g.show == "nodule" or String(g.guest) != "": g.big = 0.0
 	if int(g.film) in [1, 2]: g.dendrites = false
 	if int(g.film) == 5 and g.show != "nodule": g.film = 4
+	# (16.12) bark is solid: in ammolite or opal it lost its cushions and read as a coloured blot — pyrite instead
+	if g.plant == "lepido" and int(g.film) in [7, 8] and not o.has("film"): g.film = 1
 	g.rock = ["shale", "black_shale", "black_shale", "siltstone", "marl" if rk < 0.6 else "gypsum", "ironstone", "marl", "black_shale", "siltstone"][int(g.film)]
 	# (crystals would be lost on a film that glitters or burns with colour already)
 	if int(g.film) in [1, 7, 8] and not o.has("crystals"): g.crystals = ""
@@ -142,6 +158,7 @@ static func film_mat(f: Dictionary, mould: bool, spring: bool, stone_c: Color, r
 		m.set_shader_parameter("print_tex", print_tex(String(f.print)))
 		# a solid print (bark, a stem) is read by its pattern: its own lines drawn strongly
 		m.set_shader_parameter("print_lines", clampf(float(print_meta(String(f.print)).get("cover", 0.2)) * 2.2, 0.4, 0.95))
+	m.set_shader_parameter("frag", float(f.get("frag", 0.3)))
 	if rk.size():
 		var i: int = rk.scan
 		var rc: Color = rk.col
@@ -177,7 +194,14 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable, st: Dicti
 	var rz := ea * 0.95 / k
 	var yaw := PI * 0.5 if sp.ex >= sp.ez else 0.0
 	yaw += (srng.next() - 0.5) * 0.25
-	var t1 := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * k), Vector3(sp.cx, 0.0, sp.cz))
+	# (a plant too big for its slab: it runs off the broken edge at one end)
+	var big := float(f.get("big", 0.0))
+	var shift := Vector3.ZERO
+	if big > 1.0:
+		rx *= big
+		rz *= big
+		shift = Basis(Vector3.UP, yaw) * Vector3(0, 0, (big - 1.0) * rz / big * k * 0.7 * float(f.get("big_off", 0.0)))
+	var t1 := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * k), Vector3(sp.cx, 0.0, sp.cz) + shift)
 	var halves := [[t1, false, 0.0, Transform3D.IDENTITY]]
 	# the rock's top as heights: the leaf is laid over its relief, not printed on a plane
 	var hf := _hfield(rk.get_meta("geo"))
@@ -197,6 +221,9 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable, st: Dicti
 		root.add_child(leaf)
 		leaf.transform = h[0]
 		var made := _plant(f, rx, rz, mould)
+		# (the plant stops at the slab's broken edge, raggedly: COLOR.a how far inside the face a point is)
+		_clip(made.g, t1, sp)
+		if made.gq: _clip(made.gq, t1, sp)
 		_drape(made.g, h[0], hf, mould, float(h[2]), 0.006)
 		for key in ["pts", "lit", "gpts", "dpts"]:
 			_drape_pts(made[key], h[0], hf, mould, float(h[2]))
@@ -229,6 +256,13 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable, st: Dicti
 			U.mesh(made.gd, dm, dl)
 		if main == null:
 			main = mi
+			# what grows round it (lichen, ferns, flowers, moss) keeps to the bare stone of the face's rim, off the plant
+			var grid := String(print_meta(String(f.get("print", ""))).get("grid", ""))
+			var inv := t1.affine_inverse()
+			var bare := (sp.face_pts as Array).filter(func(p: Vector3) -> bool: return _cover_at(made.scan, grid, inv * p) < 0.12)
+			if bare.size() > 8:
+				st.pick = func() -> Vector3: return bare[int(floor(srng.next() * bare.size()))]
+				st.pick_any = st.pick
 			_marks(b, root, leaf, made)
 			if nod:
 				var lx0 := U.rel_xform(leaf, root)
@@ -579,16 +613,19 @@ static func _slab(rk: MeshInstance3D, st: Dictionary, rng: Rng32, nod: bool) -> 
 			var bot := PackedVector3Array()
 			var nxt := PackedVector3Array()
 			for i in M:
-				var o := nz.get_noise_2d(i * 0.12, l * 37.0 + 900.0) * 0.04 - 0.008 * l
-				var o2 := nz.get_noise_2d(i * 0.12, (l + 1) * 37.0 + 900.0) * 0.04 - 0.008 * (l + 1)
+				# (16.12, playtest: beds stepped out ±4% read as blocks glued together — a hair of a ledge now)
+				var o := nz.get_noise_2d(i * 0.12, l * 37.0 + 900.0) * 0.012 - 0.004 * l
+				var o2 := nz.get_noise_2d(i * 0.12, (l + 1) * 37.0 + 900.0) * 0.012 - 0.004 * (l + 1)
 				var p := out[i] * (1.0 + o)
 				bot.append(Vector3(p.x, yb + nz.get_noise_1d(i * 0.3 + l * 50.0) * 0.004, p.y))
 				var p2 := out[i] * (1.0 + o2)
 				nxt.append(Vector3(p2.x, bot[i].y, p2.y))
-			strip.call(top, bot, 0.86, 0.72)
+			var sa := 0.9 - 0.14 * float(l) / nb
+			var sb := 0.9 - 0.14 * float(l + 1) / nb
+			strip.call(top, bot, sa, sb)
 			sides.append(bot)
 			if l < nb - 1:
-				strip.call(bot, nxt, 0.5, 0.5)
+				strip.call(bot, nxt, sb * 0.92, sb * 0.92)
 			top = nxt
 			y = yb
 		rim = top
@@ -598,20 +635,19 @@ static func _slab(rk: MeshInstance3D, st: Dictionary, rng: Rng32, nod: bool) -> 
 	var last_r: PackedVector3Array = sides[-1]
 	for i in M:
 		bot_c.append(Vector3(last_r[i].x * 0.02, yb0 - 0.01, last_r[i].z * 0.02))
-	strip.call(last_r, bot_c, 0.6, 0.55)
+	strip.call(last_r, bot_c, 0.74, 0.7)
 	rk.set_meta("geo", g)
 	rk.mesh = null
 	st.rock_geo = g
-	# what grows on it keeps to the sides and the rim, below the face
-	var side_pts := []
-	for rr: PackedVector3Array in sides:
-		for i in range(0, M, 3):
-			side_pts.append(rr[i])
-	st.pick = func() -> Vector3: return side_pts[int(floor(rng.next() * side_pts.size()))]
+	# what grows on it: on the face, in a band inside its rim (build() keeps only the bare stone off the plant there)
+	var face_pts := []
+	for kk in range(23, 29):
+		var rr: PackedVector3Array = ring.call(float(kk) / K)
+		for i in range(0, M, 2):
+			face_pts.append(rr[i])
+	st.pick = func() -> Vector3: return face_pts[int(floor(rng.next() * face_pts.size()))]
 	st.pick_any = st.pick
-	st.nrm = func(w: Vector3) -> Vector3:
-		var r := Vector3(w.x / a, 0.0, w.z / bz)
-		return (r.normalized() + Vector3.UP * (0.6 if w.y > yt - 0.02 else 0.0)).normalized()
+	st.nrm = func(_w: Vector3) -> Vector3: return Vector3.UP
 	st.hollows = []
 	# the face's middle, and the ellipse that fits inside its outline (the plant is laid within it)
 	var c := Vector2.ZERO
@@ -627,7 +663,31 @@ static func _slab(rk: MeshInstance3D, st: Dictionary, rng: Rng32, nod: bool) -> 
 		if r < 1e-4: continue
 		if absf(dn.x) / r > 0.82: ex = minf(ex, absf(d.x))
 		if absf(dn.y) / r > 0.82: ez = minf(ez, absf(d.y))
-	return {y0 = yt, cx = c.x, cz = c.y, ex = ex * 0.97, ez = ez * 0.97, outline = out}
+	# the outline's radius round the middle, by angle (it is star-shaped from there): how far in a point lies
+	var rtab := PackedFloat32Array()
+	rtab.resize(360)
+	rtab.fill(0.0)
+	for i in M:
+		var d := out[i] - c
+		var bi := int(fposmod(atan2(d.y, d.x), TAU) / TAU * 360.0) % 360
+		rtab[bi] = maxf(rtab[bi], d.length())
+	for _pass in 3:
+		for i in 360:
+			if rtab[i] <= 0.0: rtab[i] = maxf(rtab[(i + 359) % 360], rtab[(i + 1) % 360])
+	return {y0 = yt, cx = c.x, cz = c.y, ex = ex * 0.97, ez = ez * 0.97, outline = out, rtab = rtab, face_pts = face_pts}
+
+## a picture's sheet against the slab's outline: COLOR.a 1 well inside the face, 0 at its broken edge and past it
+static func _clip(g: Geo, t1: Transform3D, sp: Dictionary) -> void:
+	var rt: PackedFloat32Array = sp.rtab
+	var cx: float = sp.cx
+	var cz: float = sp.cz
+	for i in g.v.size():
+		var p := t1 * g.v[i]
+		var d := Vector2(p.x - cx, p.z - cz)
+		var bi := int(fposmod(atan2(d.y, d.x), TAU) / TAU * 360.0) % 360
+		var c := g.col[i]
+		c.a = clampf((rt[bi] * 0.975 - d.length()) / 0.06, 0.0, 1.0)
+		g.col[i] = c
 
 ## the rock mirrored left to right (its triangles turned back the right way out), moved dz along
 static func _mirror(g: Geo, dz: float) -> Geo:

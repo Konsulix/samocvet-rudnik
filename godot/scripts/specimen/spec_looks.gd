@@ -124,7 +124,7 @@ const LOOK := {
 		palette = [[0xc81838, 0xc81838, 4.0], [0xe03a58, 0xe03a58, 2.0], [0xa00c2c, 0xa00c2c, 2.0]],
 		with = [["blades", 0xeef2f6, 0.45, "rockcrystal"]]},
 	# a fossil leaf on its split rock: lichen, moss and mushrooms on the weathered rim, never the big puffs
-	fern = {rock = [["slate", 1.0]], growths = 0.8, no_acc = ["pompom", "straw", "needles"]},
+	fern = {rock = [["slate", 1.0]], growths = 1.0, no_acc = ["pompom", "straw", "needles"]},
 	# malachite: half of them sawn through and polished, the eyes of its bands
 	# (no geode: a malachite geode came out an agate rind round a nest of motley crystals — nothing of malachite)
 	malachite = {sawn = 0.5, kinds = [["crystal", 5.0], ["druse", 4.0]]},

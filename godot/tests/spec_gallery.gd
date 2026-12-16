@@ -393,7 +393,7 @@ func _ready() -> void:
 					e.plant = ["fern", "ginkgo", "redwood", "horsetail"][(k / 4) % 4]
 				# fossil leaves pinned: plant=palm film=4 show=nodule guest=dragonfly pair=1
 				# amber: content=insect insect=<group> bug=<model> (bug=all: every model in turn) host= tone=
-				for fk in ["plant", "print", "show", "guest", "crystals", "content", "insect", "bug", "sprig", "host", "tone"]:
+				for fk in ["plant", "print", "frag", "big", "show", "guest", "crystals", "content", "insect", "bug", "sprig", "host", "tone"]:
 					if args.has(fk): e[fk] = args[fk]
 				if args.has("fungi"): e.fungi = args.fungi == "1"     # petrified wood: honey fungus on it
 				if args.get("bug", "") == "all" or "," in String(args.get("bug", "")):
@@ -504,7 +504,10 @@ func _ready() -> void:
 		# yaw=R: (with still) every stone turned R rad round — yaw=3.7 shows a geode's back
 		if args.has("yaw"):
 			for c in get_children():
-				if c is SpecView and (c as SpecView).live: (c as SpecView).live.rotation.y = float(args.yaw)
+				if c is SpecView and (c as SpecView).live:
+					(c as SpecView).live.rotation.y = float(args.yaw)
+					# pitch=R: tipped about x too (a slab seen from its side)
+					if args.has("pitch"): (c as SpecView).live.rotation.x = float(args.pitch)
 			await get_tree().create_timer(0.3).timeout
 		await RenderingServer.frame_post_draw
 		var vp: Viewport = (get_child(0) as SpecView).studio.vp if args.has("alpha") else get_viewport()

@@ -39,7 +39,10 @@ uniform mat3 to_film = mat3(1.0);    // a direction in the rock's frame -> in th
 uniform float peel = 0.0;
 // (16.12) a plant from a scan (part 6): R where the plant is (soft at its edge), G its relief (0.5 flat), B its own lines
 uniform sampler2D print_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
-uniform float print_lines = 0.4;   // a scanned plant: how strongly its own lines (veins, ribs, cushions) show in the film
+uniform float print_lines = 0.4;
+// (16.12, playtest: «too perfect») how much of a scanned plant was lost: patches gone, the film worn down to a bare
+// impression in places; COLOR.a of its sheet is how far inside the slab (it stops raggedly at the broken edge)
+uniform float frag = 0.3;   // a scanned plant: how strongly its own lines (veins, ribs, cushions) show in the film
 
 varying vec3 v_op;
 varying vec3 v_cam;
@@ -80,6 +83,7 @@ void fragment() {
 	// (the film lies over the rock's relief: its normal is the rock's there, from the mesh, turned to the eye whichever way
 	// the face winds — the counterpart is mirrored)
 	vec3 n = normalize(dot(NORMAL, VIEW) < 0.0 ? -NORMAL : NORMAL);
+	vec3 n0 = n;
 	float stem = step(0.5, COLOR.r);
 	int part = int(COLOR.b * 10.0 + 0.5);
 	float ay = abs(UV.y);
@@ -179,7 +183,7 @@ void fragment() {
 	} else if (part == 10) {
 		// a concretion's rind: rust soaking in from the rim, in bands, patchy
 		float tr = UV.x;
-		pcv = smoothstep(0.7, 0.95, tr) * (0.55 + 0.45 * vn(v_rp * 7.0 + seed)) + 0.2 * (1.0 - smoothstep(0.0, 0.05, abs(tr - 0.66 - 0.04 * vn(v_rp * 3.0))));
+		pcv = smoothstep(0.66, 0.92, tr) * (0.7 + 0.3 * vn(v_rp * 7.0 + seed)) + 0.35 * (1.0 - smoothstep(0.0, 0.05, abs(tr - 0.6 - 0.04 * vn(v_rp * 3.0))));
 		h = 0.0;
 		marks = 0.0;
 		edge = 0.0;
@@ -222,9 +226,24 @@ void fragment() {
 		// the leaf fades into the rock at its edges and where it flaked away in little islands
 		float fk = vn(v_rp * 26.0 + seed) * 0.6 + vn(v_rp * 80.0 + seed) * 0.4;
 		cover = (1.0 - 0.75 * clamp(edge, 0.0, 1.0)) * smoothstep(0.0, 0.12, fk - peel * 0.3);
-		if (part == 10) cover = clamp(pcv, 0.0, 0.9);
-		if (part == 6) cover = smoothstep(0.04, 0.75, pcv) * smoothstep(0.0, 0.12, fk - peel * 0.15);
+		if (part == 10) cover = clamp(pcv, 0.0, 1.0);
+		if (part == 6) {
+			cover = smoothstep(0.04, 0.75, pcv) * smoothstep(0.0, 0.12, fk - peel * 0.15);
+			// stopped by the slab's broken edge, raggedly
+			float ea = COLOR.a + (vn(v_rp * 30.0 + seed) - 0.5) * 0.5;
+			if (ea < 0.25) discard;
+			cover *= smoothstep(0.25, 0.7, ea);
+			// whole patches of it gone with the stone that split off, their edges ragged
+			float lost = fbm(v_rp * 2.4 + seed * 0.37) + (vn(v_rp * 18.0 + seed) - 0.5) * 0.12;
+			cover *= smoothstep(frag * 0.8 - 0.03, frag * 0.8 + 0.03, lost);
+			// where nothing of it is left the stone below shows itself (the sheet's copy of the rock missed the face's
+			// own shading — a nodule's darker rings — and showed as pale patches)
+			if (cover < 0.015) discard;
+		}
 		amp *= film == 4 ? 1.8 : 0.6;
+		// a mineral film (pyrite, ammolite, opal) is smooth over the rock's grain: glossy on the scan's rough normals it
+		// glittered in white specks
+		if (film == 7 || film == 8) n = normalize(mix(n, n0, 0.85 * cover));
 	} else if (peel > 0.0) {
 		// the film flaked off in little islands, more of it towards its thin edges: the rock shows through
 		float fk = vn(v_wp * 26.0 + seed) * 0.6 + vn(v_wp * 80.0 + seed) * 0.4;
@@ -277,6 +296,8 @@ void fragment() {
 	} else if (film == 1) {
 		// pyrite: brassy gold in tiny crystals that flash as the slab turns, darker veins, a rainbow tarnish here and there
 		c = film_col * (0.75 + 0.4 * mott) * (1.0 - 0.3 * marks);
+		// rusted to limonite in brown blotches here and there
+		c = mix(c, vec3(0.2, 0.09, 0.03) * (0.7 + 0.6 * mott), 0.85 * smoothstep(0.58, 0.78, vn(v_op * 6.0 + seed + 11.0)));
 		float tar = smoothstep(0.55, 0.8, vn(v_op * 14.0 + seed + 3.0));
 		c = mix(c, c * vec3(0.7, 0.8, 1.25), tar * 0.5);
 		metal = 0.9;
@@ -310,26 +331,39 @@ void fragment() {
 		spec = 0.45;
 		glit = 0.25;
 	} else if (film == 7) {
-		// nacre: the leaf turned to ammolite - plates of thin-film fire, each its own colour, cracked between like
-		// dragon scales; the colours slide with the angle and drift slowly
-		vec3 pl = vor2(v_op.xz * 13.0 + seed);
-		float crack = 1.0 - smoothstep(0.0, 0.04, pl.y);
-		float th = fire_h + (pl.z - 0.5) * 0.35 + (fbm(v_op * 4.0 + seed) - 0.5) * 0.4 + (1.0 - abs(dot(n, VIEW))) * 0.9 + h * 0.15 + TIME * 0.015;
+		// nacre: the leaf turned to ammolite. (16.12, playtest: a solid acid blot read as a bug) Not a sheet of fire: a
+		// dark film whose plates catch fire only along the plant's own pattern (its veins, ribs, cushions) and in
+		// patches; the fire's colours softened, sliding with the angle
+		// (the pattern read off the picture's coarser levels: its fine grain made the fire speckle like glitter)
+		vec3 pz = textureLod(print_tex, UV, 1.5).rgb;
+		float pat = part == 6 ? clamp(0.3 + 3.2 * (pz.b - 0.5) + 1.4 * (pz.g - 0.5), 0.0, 1.0) : 1.0;
+		float patch = smoothstep(0.4, 0.62, vn(v_op * 5.0 + seed));
+		float fk = pat * (0.3 + 0.7 * patch);
+		// (broad plates, their colours close: a mosaic of tiny cells read as glitter)
+		vec3 pl = vor2(v_op.xz * 5.0 + seed);
+		float crack = 1.0 - smoothstep(0.0, 0.025, pl.y);
+		float th = fire_h + (pl.z - 0.5) * 0.16 + (fbm(v_op * 2.0 + seed) - 0.5) * 0.22 + (1.0 - abs(dot(n, VIEW))) * 0.45 + TIME * 0.015;
 		vec3 fire = lin(spectral(th));
-		c = mix(vec3(0.02, 0.015, 0.012), fire, 0.82) * (1.0 - 0.75 * crack) * (1.0 - 0.3 * marks);
-		metal = 0.55;
-		rough = 0.16;
-		spec = 0.7;
-		EMISSION = fire * 0.1 * (1.0 - crack);
+		fire = mix(vec3(dot(fire, vec3(0.3, 0.55, 0.15))), fire, 0.7);
+		vec3 dark = vec3(0.03, 0.025, 0.02) * (0.85 + 0.3 * vn(v_op * 12.0 + seed));
+		c = mix(dark, fire * 0.8, fk * 0.85) * (1.0 - 0.6 * crack * fk) * (1.0 - 0.3 * marks);
+		metal = 0.45 * fk;
+		rough = mix(0.4, 0.18, fk);
+		spec = 0.6;
+		EMISSION = fire * 0.06 * fk * (1.0 - crack);
 	} else if (film == 8) {
-		// opal: the leaf's shape in precious opal - a dark body, its fire in clouds and flakes that slide as it turns
+		// opal: the leaf's shape in precious opal — a dark body, its fire following the plant's pattern, in clouds and
+		// flakes that slide as it turns; elsewhere the plain dark potch
+		vec3 pz = textureLod(print_tex, UV, 1.5).rgb;
+		float pat = part == 6 ? clamp(0.35 + 3.0 * (pz.b - 0.5) + 1.2 * (pz.g - 0.5), 0.0, 1.0) : 1.0;
+		float fk = pat * (0.35 + 0.65 * smoothstep(0.38, 0.62, vn(v_op * 4.0 + seed + 7.0)));
 		vec3 v = normalize(v_cam - v_op);
 		float gl;
 		vec3 fire = opal_play(v_op * 3.0, v, vec3(0.0, 1.0, 0.0), fire_h, 0.3, seed, TIME * 0.2, 1.6, 0.6, 1.0, gl);
-		c = opal_body_col(0, v_op, seed) * (1.0 - 0.3 * marks) + fire * 0.45;
-		rough = 0.1;
+		c = opal_body_col(0, v_op, seed) * (1.0 - 0.3 * marks) + fire * 0.4 * fk;
+		rough = 0.12;
 		spec = 0.6;
-		EMISSION = fire * 0.25;
+		EMISSION = fire * 0.18 * fk;
 	} else {
 		// Green River brown: a thin dark-brown film, thinner and warmer at its edges, the veins darker
 		c = film_col * (0.75 + 0.45 * mott) * (1.0 - 0.3 * marks);
@@ -357,6 +391,9 @@ void fragment() {
 	if (rocky > 0.5) {
 		// IN the rock: its own colour and grain, stained where the leaf lay
 		float k = cover * (mould > 0.5 ? 0.85 : 1.0);
+		// (a scanned plant) the film worn off in places down to the bare impression it left: the stone, its lines pressed in
+		float worn = 0.0;
+		if (part == 6) worn = (1.0 - smoothstep(0.38, 0.6, fbm(v_rp * 5.0 + seed * 1.3 + 4.0))) * clamp(frag * 1.5, 0.2, 0.72);
 		float lum = dot(rk, vec3(0.3, 0.55, 0.15));
 		vec3 st = rk;
 		float sr = s_rough;
@@ -367,6 +404,7 @@ void fragment() {
 		} else if (film == 3) {
 			// iron: soaked rusty orange-brown, darker along the veins
 			st = rk * vec3(0.56, 0.32, 0.18) * (0.75 + 0.5 * mott) * (1.0 - 0.35 * marks);
+			if (part == 10) st *= vec3(0.62, 0.55, 0.5);   // a concretion's rind: deep iron, darker than the stone
 			sr = s_rough;
 		} else if (film == 6) {
 			// Green River brown: a warm brown stain, veins darker
@@ -374,7 +412,7 @@ void fragment() {
 			sr = mix(s_rough, 0.55, 0.5);
 		} else if (film == 4) {
 			// a cast: the rock itself, only its print — a shade darker where it lay, the lines darker still
-			st = rk * vec3(0.66, 0.62, 0.57) * (1.0 - 0.3 * marks);
+			st = rk * vec3(0.52, 0.48, 0.43) * (1.0 - 0.5 * marks);
 		} else if (film == 2) {
 			// silver: pale pyrophyllite over the dark rock, the grain still in it
 			st = mix(rk, vec3(0.5, 0.52, 0.54) * (0.6 + 0.8 * lum / max(0.05, dot(rock_col, vec3(0.33)) * 1.4)), 0.75) + vec3(0.06) * marks;
@@ -390,14 +428,19 @@ void fragment() {
 			sr = rough;
 		}
 		st *= mix(1.0, cav, 0.8);
+		// pyrite grew in clumps and grains, not a sheet of gold: between them the bare impression
+		if (film == 1 && part == 6) worn = max(worn, 1.0 - smoothstep(0.3, 0.55, vn(v_rp * 22.0 + seed) * 0.7 + vn(v_rp * 60.0 + seed) * 0.3));
+		vec3 imp = rk * mix(1.0, cav, 0.9) * (1.0 - 0.38 * marks) * (film == 4 ? 1.0 : 0.88);
+		st = mix(st, imp, worn);
 		// a scanned plant's own lines, drawn halfway back to the stone: they show whatever the film
 		if (part == 6) st = mix(st, mix(st, rk, 0.55), clamp(print_lines * (0.12 + 3.0 * (pmb - 0.5)), 0.0, 1.0));
 		c = mix(rk, st, k);
 		rough = mix(s_rough, sr, k);
-		metal *= k;
+		metal *= k * (1.0 - worn);
 		spec = mix(0.5, spec, k);
 		EMISSION *= k;
-		glit *= k;
+		glit *= k * (1.0 - worn);
+		EMISSION *= 1.0 - worn;
 	}
 	if (glit > 0.0) {
 		vec3 gc = film == 1 ? vec3(1.0, 0.85, 0.5) : vec3(0.95, 0.95, 1.0);

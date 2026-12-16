@@ -172,7 +172,7 @@ static func of(o: Dictionary) -> Dictionary:
 	if form in ["floater", "radial", "vein", "slice"]:
 		apool = apool.filter(func(a: Array) -> bool: return not (a[0] in ["lichen", "fronds", "flowers"]))
 	# a fossil without its slab of rock has nowhere for things to grow (a fossil leaf lies on a split rock)
-	var on_rock: bool = fossil.get("show", "") == "matrix" or (sid == "fern" and fossil.get("show", "") == "slab")
+	var on_rock: bool = fossil.get("show", "") == "matrix" or (sid == "fern" and fossil.get("show", "") in ["slab", "nodule"])
 	if habit == "fossil" and not on_rock:
 		apool = []
 	# an ammonite or a trilobite on its slab lies on the sea floor (SpecSea: sunlight through the water, bubbles, sea
@@ -180,6 +180,10 @@ static func of(o: Dictionary) -> Dictionary:
 	var sea_floor := on_rock and sid in ["ammonite", "trilobite"]
 	if sea_floor:
 		apool = apool.filter(func(a: Array) -> bool: return a[0] in ["crust", "dust", "bubbles"])
+	# (16.12, playtest) a fossil leaf's slab: only land plants round the print — no crust, hematite beads or puffs; no
+	# lichen either (its flat disc hung off the slab's edge as a dark blot)
+	if sid == "fern" and apool.size():
+		apool = [["fronds", 1.2], ["flowers", 1.1]]
 	# nor on a lump of glass; on the perlite of Apache tears only lichen and dry grass
 	if habit == "obsidian":
 		apool = [["lichen", 1.6], ["straw", 1.0]] if tears else []
@@ -211,7 +215,10 @@ static func of(o: Dictionary) -> Dictionary:
 	# a trilobite's slab holds the sea's own life: big puffs and sprays would bury the animal
 	if sid == "trilobite":
 		apool = apool.filter(func(a: Array) -> bool: return not (a[0] in ["pompom", "straw", "needles"]))
-	for k in int(Stones.pick_w([[0, 2.0], [1, 4.0], [2, 3.0], [3, 1.2]], rng)):
+	# (a fossil leaf: something always grows round it — the plants make the slab)
+	var n_acc := int(Stones.pick_w([[0, 2.0], [1, 4.0], [2, 3.0], [3, 1.2]], rng))
+	if sid == "fern" and n_acc == 0: n_acc = 1
+	for k in n_acc:
 		if apool.is_empty(): break
 		var a: String = Stones.pick_w(apool, rng)
 		if not a in acc: acc.append(a)
@@ -362,6 +369,7 @@ static func of(o: Dictionary) -> Dictionary:
 			shroom = SpecFungi.roll(seed_v + 7919 * (k + 1))
 			if shroom >= 0: break
 	if "mushrooms" in no_acc: shroom = -1
+	if sid == "fern": shroom = -1   # (16.12: mushrooms on the slab's sides hung off its edge)
 	if shroom >= 0 and not bare and not form in ["slice"] and not form == "sawn" and not (form in ["floater", "radial", "geode", "nugget", "vein", "botryoid", "obsidian"] and not sid in ["flintstone", "jadeite", "hyalite", "opal"]) and not "mushrooms" in acc \
 			and not (habit == "fossil" and not on_rock) and not sea_floor:
 		acc.append("mushrooms")
@@ -443,6 +451,8 @@ static func of(o: Dictionary) -> Dictionary:
 		if t in SpecLooks.never(sid) and not t in lost: lost.append(t)
 	for t in ["irid", "aurora"]:
 		if t in tr and not t in lost and (lustre in ["metal", "dark", "fossil"] or habit == "obsidian") and form != "botryoid": lost.append(t)
+	if "bubbles" in tr and sid == "fern": lost.append("bubbles")   # (glass beads on shale: not there)
+	if "moss" in tr and sid == "fern": lost.append("moss")   # (its cushion stuck out past the slab's edge, 16.12)
 	if "bubbles" in tr and (form in ["radial", "floater", "obsidian", "simetite"] or (habit == "fossil" and not on_rock)): lost.append("bubbles")
 	if "moss" in tr and (form in NO_BASE or sea_floor): lost.append("moss")   # (no moss on the sea floor)
 	if "silver" in tr and form in ["botryoid", "geode"]: lost.append("silver")
