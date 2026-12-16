@@ -2,7 +2,7 @@ class_name Mines
 extends Control
 ## The Mines tab (16.12): a screen of its own, like the other tabs (it was a card over the mine). The mines in order,
 ## each a banner of its own painted picture (the atlas's banners, assets/atlas/banner_<a>.png) in a brass frame: its
-## name, its jobs built and kinds found, the boss's sign (an empty socket while he stands, a lock on a mine not
+## name, the kinds found, the boss's sign (an empty socket while he stands, a lock on a mine not
 ## reached). The one you work in is lit, a lantern hanging in its corner; the ones not reached dark; the last one "???".
 ## Concept: art/ui_redesign/mines/concept_a.png. A tap on a reached mine goes there (Main._go_mine).
 
@@ -80,14 +80,10 @@ func _banner(a: int) -> Control:
 	t.add_child(Atlas._shadowed(nm, 22 if cur else 19, Kit.AMBER if cur else Kit.CREAM if open else Kit.DIM))
 	if open:
 		var A: Dictionary = Data.AREAS[a]
-		var jobs: Array = A.get("tasks", [])
-		var built := 0
-		for j: Array in jobs:
-			if (Save.d.built[a] as Array).has(j[0]): built += 1
+		# (only the kinds found: the jobs are all built in a mine you have passed — the boss opens after the last one)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if jobs.size(): row.add_child(_chip("build", "%d/%d" % [built, jobs.size()]))
 		row.add_child(_chip("collection", "%d/%d" % [Atlas.found_in(a), (A.pool as Dictionary).size() if A.pool is Dictionary else (A.pool as Array).size()]))
 		t.add_child(row)
 	elif a >= 0:
