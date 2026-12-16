@@ -24,31 +24,39 @@ static func clip(points: PackedVector3Array, plane: Vector3, d: float) -> Packed
     return result
 
 static func face(batch: Batch, poly: PackedVector3Array, normal: Vector3, tint: Color, bevel: float) -> void:
-    if poly.size() < 3:
+    var corners := PackedVector3Array()
+    for i in poly.size():
+        if poly[i].distance_squared_to(poly[i - 1]) > 1e-10:
+            corners.append(poly[i])
+    if corners.size() < 3:
         return
     var center := Vector3.ZERO
-    for p in poly:
+    for p in corners:
         center += p
-    center /= poly.size()
-    var core := Vector3.UP * (batch.height * 0.52)
+    center /= corners.size()
     var uv := Vector2(0, batch.scale)
     var edge_uv := Vector2(1, batch.scale)
-    # Meet on a common, slightly recessed edge. Both sides of the bevel catch light.
-    var last := poly[-1]
-    var a := last.lerp(center, bevel * 2.6)
-    for p in poly:
-        var b := p.lerp(center, bevel * 2.6)
-        batch.local_tri(center, a, b, normal, tint, uv)
-        if bevel > 0.0:
-            var u := last.lerp(core, bevel)
-            var v := p.lerp(core, bevel)
-            batch.local_tri(a, u, b, normal, tint, edge_uv)
-            batch.local_tri(b, u, v, normal, tint, edge_uv)
-        a = b
-        last = p
+    # Keep shared edges fixed, including where all six terminal planes meet.
+    # Lift the interior of the face normally and inset along each corner bisector.
+    var rise := normal.normalized() * (bevel * 0.48)
+    var inset := PackedVector3Array()
+    for i in corners.size():
+        var p := corners[i]
+        var u := corners[i - 1] - p
+        var v := corners[(i + 1) % corners.size()] - p
+        var bisector := u.normalized() + v.normalized()
+        var sine := maxf(0.25, bisector.normalized().cross(v.normalized()).length())
+        var width := minf(bevel / sine, 0.34 * minf(u.length(), v.length()))
+        inset.push_back(p + bisector.normalized() * width + rise)
+    for i in corners.size():
+        var a := inset[i - 1]
+        var b := inset[i]
+        batch.local_tri(center + rise, a, b, normal, tint, uv)
+        batch.local_tri(a, corners[i - 1], b, normal, tint, edge_uv)
+        batch.local_tri(b, corners[i - 1], corners[i], normal, tint, edge_uv)
 
 static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: Vector3,
-        length: float, radius: float, roll: float, tint: Color, detail: bool = true) -> Vector3:
+        length: float, radius: float, roll: float, tint: Color, detail: bool = true, mantle: bool = false) -> Vector3:
     var frame := basis(axis, roll)
     batch.frame = frame
     batch.rotation = frame.get_rotation_quaternion()
@@ -69,11 +77,22 @@ static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: 
             var n := (ring[(i + 1) % 6] - ring[i]).cross(Vector3.UP).normalized()
             var slope := steep * (contrast if i % 2 else 1.0) * rng.randf_range(0.94, 1.06)
             planes.push_back(Vector3.UP - n * slope)
-        var bevel := rng.randf_range(0.006, 0.014)
+        var bevel := rng.randf_range(0.014, 0.024)
+        var collar := PackedVector3Array()
+        if mantle:
+            for i in 6:
+                var p := ring[i]
+                collar.append(p * 0.48)
+                ring[i] += Vector3.UP * minf(h * 0.24, 0.58 + 0.2 * sin(2.0 * i + roll))
         for i in 6:
             var a := ring[i]
             var b := ring[(i + 1) % 6]
             var sheet := PackedVector3Array([a, b, b + Vector3.UP * h, a + Vector3.UP * h])
+            if mantle:
+                var u := collar[i]
+                var v := collar[(i + 1) % 6]
+                var skirt := PackedVector3Array([a,b,v,u])
+                face(batch, skirt, a + b + Vector3.DOWN * 1.6, tint, bevel)
             var top := PackedVector3Array()
             var plane := planes[i]
             for p in ring:
@@ -83,9 +102,9 @@ static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: 
                 sheet = clip(sheet, other, other.dot(tip))
                 if j != i:
                     top = clip(top, other, other.dot(tip))
-            face(batch, sheet, a + b, tint, bevel)
+            face(batch, sheet, (a + b).slide(Vector3.UP), tint, bevel)
             face(batch, top, plane, tint, bevel)
-        face(batch, ring, Vector3.DOWN, tint, bevel)
+        face(batch, collar if mantle else ring, Vector3.DOWN, tint, bevel)
     else:
         var dy := Vector3.UP * (h - steep * 0.83)
         var uv := Vector2(0, radius)

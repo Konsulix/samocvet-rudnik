@@ -73,18 +73,19 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
     var roll := _f(0.0, TAU)
     var foot := start
     var h := length
-    if habit == Habit.SCEPTRE and radius > 0.16:
-        Quartz.grow(clear, rng, start, shaft, length * 0.81, radius * 0.53, roll, _tint(1,0.89))
-        h = minf(length * 0.6, radius * 3.2)
+    var mantle := habit == Habit.SCEPTRE and (leader or radius > 0.24 and length > 1.3)
+    if mantle:
+        Quartz.grow(clear, rng, start, shaft, length * 0.81, radius * 0.59, roll, _tint(1,0.89))
+        h = minf(length * 0.68, radius * 3.65)
         foot = start + shaft * (length - h)
-    var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, _tint(0, _f(0.84, 1.0)))
+    var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, _tint(0, _f(0.84, 1.0)), true, mantle)
     if leader:
         var front := Vector3.BACK.slide(shaft).normalized()
         var mark := foot + shaft * (h * 0.58) + front * radius * 0.91
         match habit:
             Habit.TWINS: _badge("twins", "Twins", tip, shaft)
             Habit.CATHEDRAL: _badge("cathedral", "Cathedral", tip, shaft)
-            Habit.SCEPTRE: _badge("sceptre", "Sceptre", foot + front * radius * 0.9, front)
+            Habit.SCEPTRE: _badge("sceptre", "Sceptre", foot + shaft * radius * 0.7 + front * radius * 0.9, front)
         match zone:
             Zone.AMETRINE: _badge("ametrine", "Ametrine", mark - shaft * h * 0.18, front)
             Zone.AURORA: _badge("aurora", "Aurora", mark + shaft * h * 0.26, front)
