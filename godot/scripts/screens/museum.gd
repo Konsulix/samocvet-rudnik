@@ -445,8 +445,21 @@ func _open_first() -> void:
 ## for screenshots: ui=cut_first - the cutting card of the first uncut stone
 func _cut_first() -> void:
 	for s in Save.d.coll:
+		if Lapidary.can_cut(s):
+			_cut_panel(s)
+			return
+	for s in Save.d.coll:
 		if s.get("cut", "") == "":
 			_cut_panel(s)
+			return
+
+## for screenshots: ui=lapidary - the first stone the lapidary's wheel takes, cut there
+func _lapidary() -> void:
+	for s in Save.d.coll:
+		if Lapidary.can_cut(s):
+			await Lapidary.run(s)
+			render()
+			_open_stone(s)
 			return
 
 ## for screenshots: ui=open_uncut
@@ -525,7 +538,7 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 		return
 	var cut_done: bool = s.get("cut", "") != ""
 	if cut_done:
-		v.add_child(Ov.text("Cut: " + String(Data.CUTN[s.cut]), 13))
+		v.add_child(Ov.text("Cut: " + (String(Data.CUTN[s.cut]) if Data.CUTN.has(s.cut) else "Brilliant, grade " + String(s.get("grade", "?"))), 13))
 	var price := roundi(float(s.value) * Save.coin_mul())
 	# the last kept stone with an achievement's gene, or the species' record: the first press opens its ribbon's sheet
 	# (what would be lost), the second sells
@@ -624,6 +637,16 @@ func _swipe_between(v: VBoxContainer, s: Dictionary, group: Array, from: int) ->
 # ---------------------------------------------------------------- cutting
 
 func _cut_panel(s: Dictionary) -> void:
+	# (16.12, branch `cutting`) a clear crystal goes to the lapidary's wheel: cut by hand, not by a roll
+	if Lapidary.can_cut(s):
+		Ov.panel("Cut it into a gem?", "The specimen goes to the wheel and comes out a gem. All that grew on it — the rock, moss, butterflies — stays behind. How fine the gem is depends on your hand.", [
+			["Cut", "green", func():
+				Ov.close()
+				await Lapidary.run(s)
+				render()
+				_open_stone(s)],
+			["Keep it as it is", "glass", func(): _open_stone(s)]])
+		return
 	var chance := func(c: Dictionary) -> float: return minf(0.98, float(c.p) + int(s.gi) * 0.025)
 	var v := Ov.card(350)
 	v.add_child(UI.title("Cutting", 22))

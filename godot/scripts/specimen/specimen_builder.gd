@@ -656,6 +656,11 @@ func _specimen(o: Dictionary) -> Node3D:
 	var metal := habit == "nugget" or sid in ["pyrite", "hematite"] or look.has("metal_col")
 	var cut: String = o.get("cut", "")
 	# a cut stone floats alone, tilted to show its table and pavilion
+	# (16.12, branch `cutting`) a faceted gem is SpecGem's round brilliant, polished stage by stage at the wheel
+	# (only the clear species the wheel takes — Lapidary.MOHS; a copper or an opal cut the old way keeps the old gem)
+	if cut == "brilliant" or (cut in ["facet", "master"] and Lapidary.MOHS.has(sid)):
+		SpecGem.build(root, o, col, trs, seed_v)
+		return root
 	if cut != "" and cut != "broken":
 		var gm := SpecMat.make({col = col, flat = cut != "cab", glass = true, thick = 1.6, rf = 1.0, ir = 0.45 if cut == "master" else 0.2, seed = float(seed_v % 97), prio = 2})
 		U.mesh(RockKit.gem(cut), gm, root, Vector3.ZERO, U.eul(-0.9 if cut == "cab" else PI - 0.55, 0, 0.15))

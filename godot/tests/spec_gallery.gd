@@ -340,6 +340,10 @@ func _ready() -> void:
 				# how well it came out of the rock (0..100: the damage of a careless dig, SpecimenBuilder)
 				if args.has("integ"): e.integ = int(args.integ)
 				if args.has("mend"): e.mend = true   # (mended with gold: CardKintsugi)
+				# cut=brilliant [cq=0..1] [cstage=0..11]: the stone as a cut gem (SpecGem), its cut quality, how far cut
+				if args.has("cut"): e.cut = String(args.cut)
+				if args.has("cq"): e.cq = float(args.cq)
+				if args.has("cstage"): e.cut_stage = float(args.cstage)
 				# rock=<type>|all: the rock pinned (all: each rock type in turn — a review of how each looks close up)
 				if args.has("rock"):
 					var rts := ["limestone", "ironstone", "basalt", "slate", "quartzite", "gypsum", "lava"]
