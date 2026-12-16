@@ -61,6 +61,24 @@ vec3 soft_boxes(vec3 r) {
 }
 
 float square(float x) { return x * x; }
+float vmax(vec3 p) { return max(max(p.x,p.y),p.z); }
+
+// A family of healed, inclined fractures is suspended inside the prism.
+// Its finite boundary is the intersection of one ray segment with a plane.
+vec3 film(vec3 p, vec3 ray, float reach, float height, float seed, vec3 light) {
+    vec3 sheet = vec3(1.8 * seed - 0.87, 1.0, 0.42 - 0.96 * fract(5.3 * seed));
+    float dy = dot(ray,sheet);
+    float s = (height * (0.32 + 0.22 * seed) - dot(sheet,p)) / (dy + (dy < 0.0 ? -0.001 : 0.001));
+    vec3 q = p + clamp(s,0.0,reach) * ray;
+    vec3 gr = texture(veils, q.xz * 0.31 + seed).rgb;
+    float rim = min(s,reach - s);
+    float mask = smoothstep(0.0,0.12,rim) * smoothstep(0.32,0.59,gr.r) * smoothstep(0.08,0.38,abs(dy));
+    float hue = fract(0.39 * q.x + 0.24 * q.z + 0.31 * light.x + gr.g * 0.21 + seed);
+    vec3 spectrum = mix(vec3(0.04,0.22,1.26),vec3(1.21,0.037,0.61),smoothstep(0.13,0.45,hue));
+    spectrum = mix(spectrum,vec3(1.22,0.76,0.31),smoothstep(0.59,0.84,hue));
+    float reflectivity = square(gr.g) * (0.26 + 0.92 * smoothstep(-0.2,0.85,light.y + gr.g - 0.5));
+    return mask * (spectrum * (reflectivity + 0.08) + vec3(1.0,0.86,0.89) * gr.b * 0.46);
+}
 
 void fragment() {
     mat3 frame = mat3(east, up, north);
@@ -100,14 +118,14 @@ void fragment() {
     float f = square(1.0 - angle);
     float fresnel = 0.043 + 0.65 * f * f;
     vec3 key = vec3(-0.49,0.78,0.38);
-    float light = clamp(0.40 + 0.58 * dot(first, key) + 0.27 * escaped.y, 0.0, 1.0);
+    float light = clamp(0.46 + 0.61 * dot(first, key) + 0.31 * escaped.y, 0.0, 1.0);
     float rebound = clamp(0.38 - 0.46 * dot(second, key) + 0.36 * echo.y, 0.0, 1.0);
     float flash = smoothstep(0.63,0.96,returned.y + 0.26 * returned.x) * internal;
     float shard = (b.g - 0.5) * (0.35 + veil) + (a.g - 0.5) * 0.23;
     float sparkle = smoothstep(0.64,0.87, b.g + 0.21 * returned.y) * veil;
-    float value = 0.24 + 0.74 * light + (0.11 + 0.4 * internal) * rebound + 0.68 * flash;
+    float value = 0.27 + 0.84 * light + (0.19 + 0.5 * internal) * rebound + 0.68 * flash;
     value += 0.08 * seed + 0.16 * dot(normal,key) + 0.22 * shard;
-    value *= 1.1 - 0.165 * path;
+    value *= 1.11 - 0.158 * path;
     float blend = clamp(0.03 + 0.80 * grape + 0.36 * (seed-0.5) + 0.19 * a.r, 0.0, 1.0);
     vec3 low = mix(vec3(0.006,0.0004,0.027), vec3(0.026,0.0005,0.042), blend);
     vec3 gem = mix(vec3(0.108,0.008,0.739), vec3(0.50,0.004,0.58), blend);
@@ -116,8 +134,8 @@ void fragment() {
     float roof = max(abs(hp.x), max(abs(hp.y),abs(hp.z)));
     float growth = (mid.y + 1.03 * roof) / h + (a.r - 0.5) * 0.041;
     float band = smoothstep(0.53,0.56,growth) - smoothstep(0.61,0.68,growth);
-    float water = (1.0 - smoothstep(0.12, 0.55, t + (a.r - 0.5) * 0.39)) * 0.76;
-    water = water * water + 0.019 * band + 0.72 * square(1.0 - COLOR.b) + 0.033 * small;
+    float water = (1.0 - smoothstep(0.21, 0.51, growth + (a.r - 0.5) * 0.19)) * 0.85;
+    water = water * water + 0.019 * band + 0.72 * square(1.0 - COLOR.b) + 0.018 * small;
     if (kind > 0.5) {
         water += kind > 1.5 ? 0.64 : 0.22;
     }
@@ -129,29 +147,44 @@ void fragment() {
         water *= 1.0 - 0.82 * honey;
     }
     if (zone == 2 && kind < 0.5) {
-        float sea = smoothstep(0.78,0.94,growth + 0.14 * mid.z + 0.22 * (a.r - 0.5));
+        float sea = smoothstep(0.76,0.93,growth + 0.125 * mid.z + 0.15 * (a.r - 0.5));
         gem = mix(gem,vec3(0.025,0.71,0.9),sea);
         flare = mix(flare,vec3(0.41,1.62,1.19),sea);
         low = mix(low,vec3(0.001,0.069,0.21),sea);
     }
     if (zone == 3 && kind < 0.5) {
         float phantom = abs(fract((growth - 0.16) * 6.7) - 0.5);
-        water += (1.0 - smoothstep(0.04,0.16,phantom)) * smoothstep(0.34,0.44,growth) * 0.94;
+        water += (1.0 - smoothstep(0.04,0.16,phantom)) * smoothstep(0.34,0.44,growth) * (0.85 - small * 0.68);
     }
     water = clamp(water, 0.0, 1.0);
-    value = clamp(value + (density - 0.49) * 0.38 - 0.072 * band,0.045,1.41);
+    value = clamp(value + (density - 0.49) * 0.33 - 0.072 * band,0.045,1.41);
     vec3 body = low + gem * (value * value * 0.91) + flare * max(0.0, value - 0.85);
     body += (0.38 * gem + 0.12 * flare) * (1.0 - smoothstep(0.26,1.16,hit.w));
     body *= 0.86 + 0.40 * smoothstep(0.53,0.94,t);
     body = mix(body, (vec3(0.74,0.69,1.0) * (0.10 + 0.78 * value)) + gem * 0.11, water);
-    body += (0.054 * veil + sparkle * 0.41 + a.b * 0.082 + 0.17 * b.b) * flare;
+    body += (0.064 * veil + sparkle * 0.32 + a.b * 0.050 + 0.075 * b.b) * flare;
+    vec3 sides = hex(far_point.xz);
+    vec3 side = abs(sides);
+    float shoulder = h + 0.26 - far_point.y - max(1.16 * vmax(sides), 0.97 * vmax(-sides));
+    float side2 = max(min(side.x,side.y),min(max(side.x,side.y),side.z));
+    float gap = hit.y > 0.2 ? 0.887 - vmax(side) : min(0.887-side2,shoulder);
+    float caustic = square(max(0.0,1.0 - abs(gap) * 5.2));
+    float corona = smoothstep(0.58,0.95,dot(echo,vec3(0.54,0.78,-0.28)));
+    vec3 fire = mix(vec3(0.085,0.23,1.2),vec3(1.1,0.045,0.39),smoothstep(-0.7,0.7,returned.x + seed-0.4));
+    fire = mix(fire,flare * 0.74,0.27);
+    float lower = 1.0 - smoothstep(0.22,0.63,t);
+    float sliver = smoothstep(0.24,0.91,first.x - second.y * 0.75 + 0.25 * shard);
+    body += fire * (0.43 * caustic + 0.29 * corona + sliver * 0.23) * (0.56 + 0.82 * b.g);
+    body += (0.16 + 0.6 * light) * lower * (0.72 * flare + gem) * (0.32 + a.r + 0.34 * shard);
+    body += film(start,ray,hit.w,h,seed,returned) * (1.0 - small * 0.88);
+    body += flare * square(max(0.0,1.0 - abs(growth - 0.83) * 21.0)) * (0.31 + 0.46 * shard);
     float lines = texture(veils, vec2(0.18 * dot(cell.xz,tangent) + seed, cell.y * 1.94)).r;
     float stria = smoothstep(0.58,0.78, lines) * (1.0 - smoothstep(0.02,0.19,abs(n.y))) * (1.0 - small);
     vec3 r = reflect(-VIEW,normal);
     vec3 spec = max(vec3(0), soft_boxes(r)) * fresnel;
-    spec *= 0.60 + surface.g * 0.57 + stria * 0.49;
+    spec *= (0.54 + surface.g * 0.52 + stria * 0.56) * (0.43 + 0.82 * t);
     spec += vec3(0.047,0.067,0.16) * f;
-    spec += vec3(0.64,0.70,1.0) * (UV.x * (0.082 + 0.66 * max(0.0,r.y)) + 0.023 * stria);
-    float ao = mix(0.086,1.0,smoothstep(0.09,0.74,t)) * COLOR.a;
+    spec += vec3(0.64,0.70,1.0) * (UV.x * (0.038 + 0.48 * max(0.0,r.y)) + 0.012 * stria);
+    float ao = mix(0.15,1.0,smoothstep(0.08,0.68,t)) * COLOR.a;
     ALBEDO = body * ao + spec * (0.28 + 0.72 * ao);
 }
