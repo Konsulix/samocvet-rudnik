@@ -92,8 +92,9 @@ func _tint(kind := 0, depth := 0.93, light := 1.0) -> Color:
 
 func _spire(site: Vector3, direction: Vector3, length: float, radius: float, leader := false) -> void:
     var shaft := direction.normalized()
-    var start := site - shaft * (radius * 0.8)
-    length += radius * 0.8
+    var buried := minf(0.31, radius * 0.67 + 0.027)
+    var start := site - shaft * buried
+    length += buried
     var roll := _f(0.0, TAU)
     var foot := start
     var h := length
@@ -156,6 +157,7 @@ func _spires() -> void:
                 var a := TAU * (i + _f(-0.15,0.15)) / 7.0
                 var away := Vector3(cos(a),0,sin(a))
                 var foot := main + away * breadth * _f(0.74,1.03)
+                foot = stone.point(foot.x,foot.z)
                 var extent := _f(0.45,0.85) - 0.22 * maxf(0,away.z)
                 _spire(foot, axis + away * _f(0.015,0.14), extent * height, breadth * _f(0.34,0.63))
         _:

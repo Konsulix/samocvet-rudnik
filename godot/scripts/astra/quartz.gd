@@ -79,20 +79,18 @@ static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: 
             planes.push_back(Vector3.UP - n * slope)
         var bevel := rng.randf_range(0.014, 0.024)
         var collar := PackedVector3Array()
-        if mantle:
-            for i in 6:
-                var p := ring[i]
-                collar.append(p * 0.48)
-                ring[i] += Vector3.UP * minf(h * 0.24, 0.58 + 0.2 * sin(2.0 * i + roll))
+        for i in 6:
+            collar.append(ring[i] * (0.48 if mantle else 0.21))
+            var rise := 0.58 + 0.2 * sin(2.0 * i + roll) if mantle else 0.68
+            ring[i] += Vector3.UP * minf(h * 0.24, rise)
         for i in 6:
             var a := ring[i]
             var b := ring[(i + 1) % 6]
             var sheet := PackedVector3Array([a, b, b + Vector3.UP * h, a + Vector3.UP * h])
-            if mantle:
-                var u := collar[i]
-                var v := collar[(i + 1) % 6]
-                var skirt := PackedVector3Array([a,b,v,u])
-                face(batch, skirt, a + b + Vector3.DOWN * 1.6, tint, bevel)
+            var u := collar[i]
+            var v := collar[(i + 1) % 6]
+            var skirt := PackedVector3Array([a,b,v,u])
+            face(batch, skirt, a + b + Vector3.DOWN * 1.6, tint, bevel)
             var top := PackedVector3Array()
             var plane := planes[i]
             for p in ring:
@@ -104,7 +102,7 @@ static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: 
                     top = clip(top, other, other.dot(tip))
             face(batch, sheet, (a + b).slide(Vector3.UP), tint, bevel)
             face(batch, top, plane, tint, bevel)
-        face(batch, collar if mantle else ring, Vector3.DOWN, tint, bevel)
+        face(batch, collar, Vector3.DOWN, tint, bevel)
     else:
         var dy := Vector3.UP * (h - steep * 0.83)
         var uv := Vector2(0, radius)
