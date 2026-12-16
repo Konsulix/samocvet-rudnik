@@ -341,7 +341,8 @@ static func never(sid: String) -> Array:
 	var habit: String = Data.HABIT.get(sid, "prism")
 	if habit in ["fossil", "obsidian"]:
 		for t: Dictionary in Data.TRAITS:
-			if not t.id in FOSSIL_KEEPS: out.append(t.id)
+			# (a fossil leaf's slab keeps its moss too: cushions on its bare rim, 16.12)
+			if not t.id in FOSSIL_KEEPS and not (sid == "fern" and t.id == "moss"): out.append(t.id)
 	elif habit in ["botryoid", "nugget"]:
 		out.append_array(ON_CRYSTALS)
 		# (20.11) native metal keeps its metal's colour (SpecimenBuilder): an «anomalous» colour showed only in the

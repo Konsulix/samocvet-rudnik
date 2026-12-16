@@ -4220,10 +4220,14 @@ func _growths(main: MeshInstance3D, mat: ShaderMaterial, col: Color, tr: Array, 
 		for k in (7 + int(rng.next() * 5)) if in_pits else (4 + int(rng.next() * 3)):
 			var c0: Vector3 = (pool[int(rng.next() * pool.size())][0] as Vector3) if in_pits else (pick_any.call() as Vector3)
 			var rad := (0.07 + rng.next() * 0.09) if in_pits else (0.18 + rng.next() * 0.2)
+			# (a fossil leaf's slab: smaller cushions on its bare rim, fraying out where the stone ends — past its edge it
+			# hung in the air, 16.12)
+			var leaf_slab := sid == "fern"
+			if leaf_slab: rad *= 0.6
 			green_spots.append([c0, nrm.call(c0)])
 			var tint: Color = (SpecAccents.MOSS[int(gene_m.palette.moss)] as Color).lerp(Color(1.2, 1.1, 0.6), rng.next() * 0.3)
 			# a cushion of moss bed, then sprigs, blades and the odd fern standing in it
-			var top := SpecPlants.cushion(root, rng, pool, c0, rad, 0.035 + rng.next() * 0.03, tint)
+			var top := SpecPlants.cushion(root, rng, pool, c0, rad, 0.035 + rng.next() * 0.03, tint, leaf_slab)
 			# a few spots over the whole cushion: its middle may be under a crystal while its edge shows
 			for q in mini(6, top.size()):
 				var tp: Array = top[(q * top.size()) / 6]
@@ -4249,7 +4253,8 @@ func _growths(main: MeshInstance3D, mat: ShaderMaterial, col: Color, tr: Array, 
 		# (19.11) a sea floor's fossil (a trilobite's, an ammonite's slab): the bubbles cling to its rock, small — its
 		# slab is moved and turned after its rock was laid (SpecTrilobite), and picked in the rock's own space, lifted
 		# up to half a unit they hung off the slab in the air, big as marbles
-		var sea_f: bool = Data.HABIT.get(sid, "") == "fossil" and st.rock is Node3D
+		# (a fossil leaf's slab is no sea floor: its bubbles float in the air over it, as on any stone — 16.12)
+		var sea_f: bool = Data.HABIT.get(sid, "") == "fossil" and st.rock is Node3D and sid != "fern"
 		var rt: Transform3D = U.rel_xform(st.rock, root) if sea_f and (st.rock as Node3D).is_inside_tree() else Transform3D.IDENTITY
 		var place := func(k: int) -> Array:
 			var v: Vector3 = (pick.call() as Vector3) * 1.02
