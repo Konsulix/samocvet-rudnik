@@ -29,14 +29,14 @@ void fragment() {
     t += 0.075 * sin(p.x * 4.2 + p.z) + 0.43 * (stain.r - 0.5) + 0.015 * (value - 1.0);
     float chalcedony = 1.0 - smoothstep(0.28, 0.36, t);
     float lace = band(t, 0.21, 0.035) + band(t, 0.295, 0.009) + 0.37 * band(t, 0.383, 0.014);
-    vec3 base = mix(vec3(0.039, 0.035, 0.058), vec3(0.14, 0.095, 0.084), stain.g * stain.g);
-    vec3 rind = mix(vec3(0.18, 0.094, 0.28), vec3(0.38, 0.32, 0.42), smoothstep(-0.15, 0.19, t));
+    vec3 base = mix(vec3(0.022, 0.02, 0.039), vec3(0.076, 0.051, 0.04), stain.g * stain.g);
+    vec3 rind = mix(vec3(0.058, 0.022, 0.11), vec3(0.135, 0.105, 0.18), smoothstep(-0.15, 0.19, t));
     vec3 albedo = mix(base, rind, chalcedony);
-    albedo = mix(albedo, vec3(0.75, 0.61, 0.49), lace);
-    albedo += smoothstep(0.63, 0.82, stain.r) * vec3(0.28, 0.11, 0.027);
-    albedo *= (0.25 + 0.8 * value) * (0.78 + 0.48 * COLOR.r);
-    albedo *= 0.52 + 0.48 * smoothstep(0.28, 0.89, length(rock.xz));
+    albedo = mix(albedo, vec3(0.52, 0.44, 0.41), lace);
+    albedo += smoothstep(0.63, 0.82, stain.r) * vec3(0.077, 0.038, 0.009);
+    albedo *= (0.12 + 0.53 * value) * (0.78 + 0.48 * COLOR.r);
+    albedo *= 0.23 + 0.77 * smoothstep(0.28, 0.89, length(rock.xz));
     ALBEDO = albedo;
     ROUGHNESS = clamp(0.93 - 0.43 * chalcedony - 0.22 * stain.g, 0.3, 0.94);
-    SPECULAR = 0.32;
+    SPECULAR = 0.23;
 }
