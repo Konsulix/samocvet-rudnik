@@ -38,6 +38,9 @@ const SAMPLES := {
 	coin = {f = ["chips-stack-1", "chips-stack-2", "chips-collide-1"], db = -6.0},
 	# a step of building: a plank set down, two hammer knocks, a brass latch (sfx_cut.py; was a digital ding)
 	build = {f = ["build_knock"], db = 0.0},
+	# the lapidary's wheel (Lapidary; synthesised — prototype/tools/lap_sounds.py): a stone ground, a chip flying
+	lap_grind = {f = ["lap_grind"], db = -12.0},
+	lap_chip = {f = ["lap_chip", "bfh1_glass_breaking_05"], db = -6.0, all = true},
 	# the end of a level, put together from the game's own stones and crystals (prototype/tools/sfx_cut.py):
 	# won — a geode splits and its crystals ring out over the singing bowl; lost — rock comes down over a low hum
 	# and a slow heavy bell

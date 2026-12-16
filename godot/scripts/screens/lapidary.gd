@@ -44,7 +44,7 @@ const GROUPS := [
 	["Stars and upper girdles", [[32, 33, 34, 35, 36, 37, 38, 39], [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55]]],
 ]
 const CENTRE := Vector3(0, -0.27, 0)    # the gem's middle (the rough is laid round it)
-const STONE_K := 0.33                   # the stone's size in the scene
+const STONE_K := 0.27                   # the stone's size in the scene
 const STONE_Y := 0.62                   # held above the lap
 const PERFECT := 0.3
 const CHIPS := 3
@@ -103,6 +103,20 @@ var _total := 0
 var _done_n := 0
 
 static var _gem_pts: PackedVector3Array
+
+const BG := "res://assets/ui/lapidary_bg.png"
+var _painted := false
+var _rays: Control
+var _diag: Control
+var _chips_c: Control
+var _arrows: Array[Label] = []
+var _hum: AudioStreamPlayer
+var _shake := 0.0
+var _bar_flash := 0.0
+var _bar_col := Color.WHITE
+var _quit_at := -10.0
+var _final := 0.0           # seconds since the gem was finished (it rises and turns, rays behind it)
+var _chip_at: Array = []    # the facings (model space) where chips flew: red on the map
 
 static func can_cut(s: Dictionary) -> bool:
 	if s.get("cut", "") != "" or s.get("gulp", false) or s.get("legend", false): return false
@@ -234,52 +248,122 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.gui_input.connect(_input_at)
 	add_child(_root)
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.022, 0.03)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(bg)
 	var vs := _root.get_viewport_rect().size
+	# the workshop behind (painted: art/lapidary/gen_bg.sh), the wheel in 3D over it, the whole screen
+	var bgc := ColorRect.new()
+	bgc.color = Color(0.03, 0.028, 0.03)
+	bgc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bgc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bgc)
+	if ResourceLoader.exists(BG):
+		var bg := TextureRect.new()
+		bg.texture = load(BG)
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(bg)
+		_painted = true
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
-	svc.position = Vector2(0, 108)
-	svc.size = Vector2(vs.x, vs.y * 0.5)
+	svc.position = Vector2.ZERO
+	svc.size = vs
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(svc)
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
+	_vp.transparent_bg = _painted
 	_vp.msaa_3d = Viewport.MSAA_4X
 	svc.add_child(_vp)
 	_build_scene()
-	var title := Kit.label(Stones.name_of(stone), 22, UI.display, Kit.AMBER)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.position = Vector2(0, 50)
-	title.size = Vector2(vs.x, 30)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(title)
-	var sub := Kit.label("The lapidary's wheel · Mohs %s" % _mohs_text(), 13, UI.body, Kit.DIM)
+	# light rays behind the finished gem (shown at the end)
+	_rays = Control.new()
+	_rays.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rays.material = FxLayer.add_material()
+	_rays.draw.connect(_draw_rays)
+	_root.add_child(_rays)
+	# a dark plate under the header and the facet map (the painted shelves behind are busy)
+	var plate := Panel.new()
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.04, 0.04, 0.05, 0.8)
+	pst.border_color = Color(0.62, 0.48, 0.26, 0.9)
+	pst.set_border_width_all(2)
+	pst.set_corner_radius_all(12)
+	pst.shadow_color = Color(0, 0, 0, 0.45)
+	pst.shadow_size = 6
+	plate.add_theme_stylebox_override("panel", pst)
+	plate.position = Vector2(vs.x * 0.5 - 118, 36)
+	plate.size = Vector2(236, 160)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(plate)
+	# the header: the stone's name on the kit's plate, what it is, a quiet ✕
+	var head := VBoxContainer.new()
+	head.position = Vector2(0, 46)
+	head.size = Vector2(vs.x, 60)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", 2)
+	head.add_child(Kit.title_plate(Stones.name_of(stone)))
+	var sub := Kit.label("The lapidary's wheel · Mohs %s" % _mohs_text(), 12, UI.body, Kit.DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 80)
-	sub.size = Vector2(vs.x, 20)
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(sub)
-	var y := 112.0 + vs.y * 0.5
-	_group_l = _line(y - 4, 15, Kit.AMBER)
-	_step_l = _line(y + 18, 13, Kit.DIM)
+	head.add_child(sub)
+	_root.add_child(head)
+	var x := Reveal.thin_close()
+	x.position = Vector2(vs.x - 48, 44)
+	x.pressed.connect(_close_pressed)
+	_root.add_child(x)
+	# the facet map: the gem from above (the crown) and from below (the pavilion), filling in as it is cut
+	_diag = Control.new()
+	_diag.position = Vector2(vs.x * 0.5 - 80, 104)
+	_diag.size = Vector2(160, 70)
+	_diag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_diag.draw.connect(_draw_diag)
+	_root.add_child(_diag)
+	# turn arrows either side of the stone
+	for side in [-1, 1]:
+		var ar := Kit.label("‹" if side < 0 else "›", 54, UI.display, Kit.AMBER)
+		ar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ar.size = Vector2(44, 70)
+		ar.position = Vector2(14 if side < 0 else vs.x - 58, vs.y * 0.36)
+		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ar.add_theme_constant_override("outline_size", 6)
+		ar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+		_root.add_child(ar)
+		_arrows.append(ar)
+	# the bottom: the kit's slate panel with the work on it
+	var y := vs.y * 0.63
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", Kit.box("window", 0.0))
+	panel.position = Vector2(8, y)
+	panel.size = Vector2(vs.x - 16, vs.y - y - 10)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(panel)
+	_group_l = _line(y + 16, 16, Kit.AMBER)
+	_group_l.add_theme_font_override("font", UI.display)
+	_step_l = _line(y + 40, 12, Kit.DIM)
 	_bar = Control.new()
-	_bar.position = Vector2(30, y + 44)
-	_bar.size = Vector2(vs.x - 60, 44)
+	_bar.position = Vector2(34, y + 66)
+	_bar.size = Vector2(vs.x - 68, 40)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
-	_say = _line(y + 96, 26, Kit.CREAM)
+	_chips_c = Control.new()
+	_chips_c.position = Vector2(vs.x * 0.5 - 50, y + 122)
+	_chips_c.size = Vector2(100, 22)
+	_chips_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chips_c.draw.connect(_draw_chips)
+	_root.add_child(_chips_c)
+	_flow_l = _line(y + 150, 14, Color("#ffd36a"))
+	_say = _line(y + 176, 26, Kit.CREAM)
 	_say.add_theme_font_override("font", UI.display)
-	_chips_l = _line(y + 134, 14, Kit.DIM)
-	_flow_l = _line(y + 156, 14, Color("#ffd36a"))
-	_hint = _line(vs.y - 58, 13, Kit.DIM)
+	_chips_l = _line(-100, 1, Kit.DIM)
+	_hint = _line(vs.y - 50, 12, Kit.DIM)
+	_hum_start()
 	_rough = rough_of(String(stone.sid), int(stone.get("id", 1)))
 	_start_group(0)
 	_spin.quaternion = _goal
+	_coach_tap.call_deferred()
 
 func _line(y: float, sz: int, col: Color) -> Label:
 	var l := Kit.label("", sz, UI.body, col)
@@ -305,7 +389,7 @@ func _build_scene() -> void:
 	var w := Node3D.new()
 	_vp.add_child(w)
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_CLEAR_COLOR if _painted else Environment.BG_COLOR
 	env.background_color = Color(0.025, 0.027, 0.035)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.32, 0.3, 0.28)
@@ -317,10 +401,10 @@ func _build_scene() -> void:
 	we.environment = env
 	w.add_child(we)
 	_cam = Camera3D.new()
-	_cam.fov = 34.0
-	_cam.position = Vector3(0.15, 1.7, 3.0)
+	_cam.fov = 50.0
+	_cam.position = Vector3(0.15, 1.95, 3.25)
 	w.add_child(_cam)
-	_cam.look_at_from_position(_cam.position, Vector3(-0.15, 0.5, 0))
+	_cam.look_at_from_position(_cam.position, Vector3(-0.1, 0.32, 0))
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(-0.8, 2.6, 1.2)
 	lamp.light_color = Color(1.0, 0.86, 0.66)
@@ -339,6 +423,12 @@ func _build_scene() -> void:
 	table.mesh = tm
 	table.position.y = -0.09
 	table.material_override = _std(Color(0.16, 0.11, 0.075), 0.0, 0.85)
+	# (over the painted bench: only the shadows fall on it)
+	if _painted:
+		var sm0 := table.material_override as StandardMaterial3D
+		sm0.shadow_to_opacity = true
+		sm0.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm0.albedo_color = Color(0, 0, 0)
 	w.add_child(table)
 	# the lap: a steel disc spinning, the machine's rim round it, its hub
 	_wheel = MeshInstance3D.new()
@@ -419,6 +509,7 @@ func _start_group(g: int) -> void:
 		return
 	_g = g
 	_left = range((GROUPS[g][1] as Array).size())
+	if g == 2: _coach_swipe.call_deferred()
 	_cur = _nearest(_left)
 	_aim()
 	_next_step()
@@ -486,8 +577,23 @@ func _process(dt: float) -> void:
 	if _spin:
 		_spin.quaternion = _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
 		_dip = move_toward(_dip, 0.0, dt * 2.2)
-		_holder.position.y = STONE_Y - 0.2 * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
+		if not _over: _holder.position.y = STONE_Y - 0.2 * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
 	if _mat: _mat.set_shader_parameter("pulse", 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
+	# a chip shakes the scene; the bar flashes the colour of the last grade
+	_shake = move_toward(_shake, 0.0, dt * 2.5)
+	if _cam:
+		_cam.h_offset = _rng.randf_range(-1, 1) * _shake * 0.05
+		_cam.v_offset = _rng.randf_range(-1, 1) * _shake * 0.05
+	_bar_flash = move_toward(_bar_flash, 0.0, dt * 3.0)
+	var ak := 0.35 + 0.65 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)) if (_left.size() > 1 and not _over) else 0.0
+	for ar in _arrows: ar.modulate.a = move_toward(ar.modulate.a, ak, dt * 4.0)
+	if _diag: _diag.queue_redraw()
+	if _over:
+		# the finished gem off the wheel: up, its table to the player, turning slowly, the rays behind it
+		_final += dt
+		_holder.position.y = lerpf(_holder.position.y, STONE_Y + 0.18, minf(1.0, dt * 3.0))
+		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05)
+		_rays.queue_redraw()
 	# the planes being ground in
 	if not _anim.is_empty():
 		_anim.t = minf(1.0, float(_anim.t) + dt / 0.32)
@@ -566,13 +672,15 @@ func _hit() -> void:
 		_streak += 1
 		_say_it("Perfect!", Color("#ffd36a"))
 		Sfx.play("reveal", 2)
+		Sfx.play("lap_grind")
 		Sfx.buzz(25)
+		_hitstop(0.07)
 	elif d <= 1.0:
 		score = 0.7 - 0.2 * (d - PERFECT) / (1.0 - PERFECT)
 		deep = 0.025 * (d - PERFECT) / (1.0 - PERFECT)
 		_streak = 0
 		_say_it("Good", Color("#9ff0a8"))
-		Sfx.play("rock")
+		Sfx.play("lap_grind")
 		Sfx.buzz(12)
 	else:
 		score = 0.15
@@ -580,8 +688,10 @@ func _hit() -> void:
 		_chips += 1
 		chip = true
 		_say_it("Chip!", Color("#ff7a5c"))
-		Sfx.play("bad")
+		Sfx.play("lap_chip")
 		Sfx.buzz(60)
+		_shake = 1.0
+		_chip_at.append(_facing(_g, _cur))
 	_scores.append(score)
 	if _flow > 0: _flow -= 1
 	if _streak >= FLOW_AT and _flow == 0:
@@ -613,6 +723,10 @@ func _hit() -> void:
 	_anim = {idx = idx, from = from, to = to, t = 0.0}
 	_dip = 1.0
 	_sparks(score)
+	_bar_flash = 1.0
+	_bar_col = Color("#ffd36a") if score >= 1.0 else (Color("#9ff0a8") if not chip else Color("#ff7a5c"))
+	_pop(_say.text, _bar_col)
+	if _chips_c: _chips_c.queue_redraw()
 	_last_dir = _facing(_g, _cur)
 	_done_n += 1
 	_left.erase(_cur)
@@ -660,24 +774,237 @@ func _sparks(score: float) -> void:
 	sp.gravity = Vector2(0, 600)
 	sp.scale_amount_min = 1.4
 	sp.scale_amount_max = 3.0
-	sp.color = Color(2.0, 1.7, 1.0) if score >= 0.5 else Color(1.4, 0.6, 0.4)
+	sp.color = Color(1.0, 0.8, 0.45) if score >= 0.5 else Color(1.0, 0.45, 0.3)
+	sp.texture = FxLayer.puff()
+	sp.material = FxLayer.add_material()
+	sp.scale_amount_min = 0.06
+	sp.scale_amount_max = 0.16
 	_root.add_child(sp)
 	sp.emitting = true
 	get_tree().create_timer(1.0).timeout.connect(sp.queue_free)
 
+## the gauge: a brass-rimmed slate track, the zone glowing (gold in Flow), its Perfect middle bright, a brass needle
 func _draw_bar() -> void:
 	if _over: return
-	var r := Rect2(Vector2.ZERO, _bar.size)
-	_bar.draw_rect(r.grow(3), Color(0.55, 0.43, 0.25))
-	_bar.draw_rect(r, Color(0.07, 0.075, 0.09))
-	var w := _bar.size.x
-	var zr := Rect2(Vector2((_zone_c - _zone_w * 0.5) * w, 4), Vector2(_zone_w * w, _bar.size.y - 8))
-	_bar.draw_rect(zr, Color(0.25, 0.7, 0.35, 0.85) if _flow == 0 else Color(0.95, 0.75, 0.25, 0.9))
-	var pr := Rect2(Vector2((_zone_c - _zone_w * 0.5 * PERFECT) * w, 4), Vector2(_zone_w * PERFECT * w, _bar.size.y - 8))
-	_bar.draw_rect(pr, Color(1.0, 0.9, 0.5, 0.95))
-	var x := _mark * w
-	_bar.draw_rect(Rect2(Vector2(x - 6, -6), Vector2(12, _bar.size.y + 12)), Color(1, 1, 1, 0.18))
-	_bar.draw_rect(Rect2(Vector2(x - 2, -6), Vector2(4, _bar.size.y + 12)), Color(1, 1, 1))
+	var sz := _bar.size
+	var tr := StyleBoxFlat.new()
+	tr.bg_color = Color(0.05, 0.055, 0.065)
+	tr.border_color = Color(0.62, 0.48, 0.26)
+	tr.set_border_width_all(2)
+	tr.set_corner_radius_all(9)
+	tr.shadow_color = Color(0, 0, 0, 0.5)
+	tr.shadow_size = 4
+	_bar.draw_style_box(tr, Rect2(Vector2.ZERO, sz))
+	var w := sz.x - 8.0
+	var x0 := 4.0
+	var zc := _zone_c * w + x0
+	var zw := _zone_w * w
+	var zcol := Color(0.95, 0.72, 0.25) if _flow > 0 else Color(0.27, 0.72, 0.38)
+	# the zone: a soft glow, its body, its Perfect middle
+	for k in 3:
+		var g := zw * (1.0 + 0.35 * (3 - k))
+		_bar.draw_rect(Rect2(zc - g * 0.5, 5, g, sz.y - 10), Color(zcol, 0.07))
+	var zs := StyleBoxFlat.new()
+	zs.bg_color = Color(zcol, 0.85)
+	zs.set_corner_radius_all(4)
+	_bar.draw_style_box(zs, Rect2(zc - zw * 0.5, 6, zw, sz.y - 12))
+	var ps := StyleBoxFlat.new()
+	ps.bg_color = Color(1.0, 0.92, 0.6)
+	ps.set_corner_radius_all(3)
+	var pw := zw * PERFECT
+	var sh := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.01)
+	ps.bg_color = Color(1.0, 0.92 * sh, 0.6 * sh)
+	_bar.draw_style_box(ps, Rect2(zc - pw * 0.5, 6, pw, sz.y - 12))
+	if _bar_flash > 0.0:
+		_bar.draw_rect(Rect2(Vector2(4, 4), sz - Vector2(8, 8)), Color(_bar_col, 0.35 * _bar_flash))
+	# the needle
+	var x := _mark * w + x0
+	var brass := Color(0.95, 0.78, 0.45)
+	_bar.draw_rect(Rect2(x - 1.5, 2, 3, sz.y - 4), brass)
+	_bar.draw_colored_polygon(PackedVector2Array([Vector2(x - 7, -6), Vector2(x + 7, -6), Vector2(x, 4)]), brass)
+	_bar.draw_colored_polygon(PackedVector2Array([Vector2(x - 7, sz.y + 6), Vector2(x + 7, sz.y + 6), Vector2(x, sz.y - 4)]), brass)
+
+## the chips left: three small gems; a lost one cracked dark red
+func _draw_chips() -> void:
+	if _over: return
+	for i in CHIPS:
+		var c := Vector2(20 + i * 30, 11)
+		var lost := i < _chips
+		var pts := PackedVector2Array([c + Vector2(0, -9), c + Vector2(8, -2), c + Vector2(0, 9), c + Vector2(-8, -2)])
+		var col := Color(0.45, 0.12, 0.1) if lost else Color(_gem_col(), 1.0).lightened(0.25)
+		_chips_c.draw_colored_polygon(pts, col)
+		_chips_c.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.85, 0.66, 0.35), 1.5, true)
+		if lost:
+			_chips_c.draw_line(c + Vector2(-3, -6), c + Vector2(2, 0), Color(0.05, 0.02, 0.02), 1.5)
+			_chips_c.draw_line(c + Vector2(2, 0), c + Vector2(-1, 6), Color(0.05, 0.02, 0.02), 1.5)
+	_chips_c.draw_string(UI.body, Vector2(-38, 16), "Chips", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Kit.DIM)
+
+func _gem_col() -> Color:
+	if not _mat: return Color.WHITE
+	return (_mat.get_shader_parameter("body") as Color).linear_to_srgb()
+
+# ---------------------------------------------------------------- the facet map
+
+## SpecGem's facets in the order its mesh builds them -> the plane numbers of gem_plane
+static var _map_tris := {}    # plane -> [side (0 crown, 1 pavilion, 2 girdle), PackedVector2Array of its triangles]
+static func _map() -> Dictionary:
+	if not _map_tris.is_empty(): return _map_tris
+	var fid2p := []
+	for i in 8: fid2p.append(i)                 # mains
+	for i in 16: fid2p.append(8 + i)            # lower girdles
+	for i in 16: fid2p.append(57 + i)           # the girdle
+	for i in 8: fid2p.append(24 + i)            # bezels
+	for i in 8: fid2p.append(32 + i)            # stars
+	for i in 16: fid2p.append(40 + i)           # upper girdles
+	fid2p.append(56)                            # the table
+	var arr := SpecGem.mesh(1.0, 1).surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var u2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+	var i := 0
+	while i < v.size():
+		var fid := roundi(u2[i].y * 57.0)
+		var pl: int = fid2p[clampi(fid, 0, fid2p.size() - 1)]
+		var ny := nn[i].y
+		var side := 0 if ny > 0.05 else (1 if ny < -0.05 else 2)
+		if not _map_tris.has(pl): _map_tris[pl] = [side, PackedVector2Array()]
+		# (a packed array is a value: append to it and put it back)
+		var pts: PackedVector2Array = _map_tris[pl][1]
+		for k in 3:
+			var p := v[i + k]
+			pts.append(Vector2(p.x, p.z if side != 1 else -p.z))
+		_map_tris[pl][1] = pts
+		i += 3
+	return _map_tris
+
+func _plane_state() -> Dictionary:
+	var st := {}
+	var gi := 0
+	for g in GROUPS.size():
+		for si in (GROUPS[g][1] as Array).size():
+			var done := g < _g or (g == _g and not (si in _left))
+			var cur := g == _g and si == _cur and not _over
+			for p in (GROUPS[g][1][si] as Array):
+				st[int(p)] = 2 if cur else (1 if (done or _over) else 0)
+			gi += 1
+	return st
+
+func _draw_diag() -> void:
+	var st := _plane_state()
+	var r := 30.0
+	var centres := [Vector2(40, 35), Vector2(120, 35)]
+	var gem := _gem_col()
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+	for c in centres:
+		_diag.draw_circle(c, r + 3, Color(0.05, 0.05, 0.06, 0.85))
+	var m := _map()
+	for pl in m:
+		var side: int = m[pl][0]
+		var tris: PackedVector2Array = m[pl][1]
+		var s: int = st.get(int(pl), 0)
+		var col := Color(0.16, 0.16, 0.18) if s == 0 else (gem.lightened(0.15) if s == 1 else Color(1, 0.95, 0.8).lerp(gem, 0.3 * pulse))
+		if side == 2:
+			# the girdle: a band round the crown's map
+			var sum := Vector2.ZERO
+			for k in tris.size(): sum += tris[k]
+			if sum.length() < 0.001: continue
+			var a := sum.angle()
+			_diag.draw_arc(centres[0], r + 1.5, a - 0.2, a + 0.2, 4, col, 3.0)
+			continue
+		var c: Vector2 = centres[side]
+		var k2 := 0
+		while k2 + 2 < tris.size():
+			var tri := PackedVector2Array([c + tris[k2] * r, c + tris[k2 + 1] * r, c + tris[k2 + 2] * r])
+			_diag.draw_colored_polygon(tri, col)
+			k2 += 3
+	# the lines between facets, brass
+	for pl in m:
+		if int(m[pl][0]) == 2: continue
+		var c: Vector2 = centres[int(m[pl][0])]
+		var tris: PackedVector2Array = m[pl][1]
+		var k3 := 0
+		while k3 + 2 < tris.size():
+			for e in 3:
+				_diag.draw_line(c + tris[k3 + e] * r, c + tris[k3 + (e + 1) % 3] * r, Color(0.7, 0.55, 0.3, 0.35), 1.0)
+			k3 += 3
+	# where chips flew: red marks
+	for f: Vector3 in _chip_at:
+		var side := 0 if f.y >= 0.0 else 1
+		var p := Vector2(f.x, f.z if side == 0 else -f.z)
+		if p.length() > 0.01: p = p.normalized() * 0.8
+		_diag.draw_circle(centres[side] + p * r, 3.0, Color(1.0, 0.35, 0.25))
+	for k in 2:
+		_diag.draw_string(UI.body, centres[k] + Vector2(-30, r + 16), "crown" if k == 0 else "pavilion", HORIZONTAL_ALIGNMENT_CENTER, 60, 10, Kit.DIM)
+
+# ---------------------------------------------------------------- juice
+
+## a grade's word flies up from the stone
+func _pop(t: String, col: Color) -> void:
+	var at := _cam.unproject_position(_holder.position)
+	var l := Kit.label(t, 30, UI.display, col)
+	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(200, 40)
+	l.position = at - Vector2(100, 60)
+	l.pivot_offset = Vector2(100, 20)
+	l.scale = Vector2.ONE * 0.6
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE * 1.1, 0.12).set_trans(Tween.TRANS_BACK)
+	tw.parallel().tween_property(l, "position:y", l.position.y - 50, 0.8)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+## the world stops for a blink on a clean cut
+func _hitstop(sec: float) -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(sec, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+func _hum_start() -> void:
+	if Save.d.get("mute", false): return
+	var st: AudioStream = load("res://assets/audio/sfx/lap_hum.ogg")
+	if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
+	_hum = AudioStreamPlayer.new()
+	_hum.stream = st
+	_hum.volume_db = -18.0
+	add_child(_hum)
+	_hum.play()
+
+## ✕: pressed twice, the cut stops there — the gem is finished as it is (leaving is no way to undo a chip)
+func _close_pressed() -> void:
+	if _over: return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _quit_at < 2.5:
+		_finish(true)
+		return
+	_quit_at = now
+	_say_it("Tap ✕ again: it is finished as it is", Kit.CREAM)
+
+func _draw_rays() -> void:
+	if not _over: return
+	var c := _cam.unproject_position(_holder.position)
+	var k := minf(1.0, _final / 0.8)
+	var col := Color(_gem_col().lightened(0.5), 0.055 * k)
+	for i in 14:
+		var a := i * TAU / 14.0 + _final * 0.25
+		var l := 420.0
+		_rays.draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - 0.07), sin(a - 0.07)) * l, c + Vector2(cos(a + 0.07), sin(a + 0.07)) * l]), col)
+
+# ---------------------------------------------------------------- teaching
+
+func _coach_tap() -> void:
+	if auto >= 0.0: return
+	await get_tree().create_timer(0.8).timeout
+	if not is_inside_tree() or _over: return
+	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", _bar.get_global_rect().grow(8), 31)
+
+func _coach_swipe() -> void:
+	if auto >= 0.0: return
+	var vs := _root.get_viewport_rect().size
+	Coach.note(self, "t_lapi_swipe", "Swipe to turn the stone: cut the facets in any order. The one opposite the last is easier.", Rect2(0, vs.y * 0.2, vs.x, vs.y * 0.4), 31)
 
 func _grade(q: float) -> String:
 	for g in GRADES:
@@ -720,26 +1047,70 @@ func _finish(cracked: bool) -> void:
 	_push_planes()
 	var tw := create_tween()
 	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.9, 0.0, 0.6)
-	# the finished gem turns its table to the player
-	_goal = Quaternion(Vector3.RIGHT, 1.1)
+	# off the dop: the rod goes, the gem rises and turns its table to the player (_process), rays behind it
+	for n in _holder.get_children():
+		if n != _spin: (n as Node3D).visible = false
+	if _hum:
+		var ht := create_tween()
+		ht.tween_property(_hum, "volume_db", -60.0, 1.2)
 	Sfx.play("reveal", 4 if g == "S" else 3 if g == "A" else 1)
 	Sfx.buzz(120)
 	_bar.visible = false
-	_chips_l.text = ""
+	_chips_c.visible = false
+	_diag.queue_redraw()
 	_flow_l.text = ""
 	_hint.text = ""
-	_group_l.text = "The stone cracked — finished as it is" if cracked else "Cut"
-	_step_l.text = ""
-	_say_it(g, GRADE_COL[g])
-	_say.add_theme_font_size_override("font_size", 64)
+	_say.text = ""
+	_group_l.text = "The stone cracked — finished as it is" if cracked else "The gem is cut"
+	_step_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
 	var vs := _root.get_viewport_rect().size
-	var val := _line(_say.position.y + 72, 16, Kit.CREAM)
-	val.text = "%s  →  %s" % [UI.coins(old), UI.coins(int(stone.value))]
+	var y := vs.y * 0.63
+	# the grade, stamped: the awards' seal with the letter on it
+	var seal := Control.new()
+	seal.size = Vector2(110, 110)
+	seal.pivot_offset = Vector2(55, 55)
+	seal.position = Vector2(vs.x * 0.5 - 55, y + 58)
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := TextureRect.new()
+	st.texture = load("res://assets/awards/seal.png")
+	st.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	st.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	st.size = seal.size
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal.add_child(st)
+	var gl := Kit.label(g, 54, UI.display, GRADE_COL[g])
+	gl.add_theme_constant_override("outline_size", 10)
+	gl.add_theme_color_override("font_outline_color", Color(0.1, 0.04, 0.02, 0.9))
+	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gl.size = seal.size
+	seal.add_child(gl)
+	seal.scale = Vector2.ONE * 2.4
+	seal.rotation = -0.7
+	seal.modulate.a = 0.0
+	_root.add_child(seal)
+	var val := _line(y + 176, 18, Kit.CREAM)
+	val.add_theme_font_override("font", UI.display)
+	val.text = UI.coins(old)
+	await get_tree().create_timer(0.5).timeout
+	var stw := seal.create_tween().set_parallel()
+	stw.tween_property(seal, "modulate:a", 1.0, 0.1)
+	stw.tween_property(seal, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	stw.tween_property(seal, "rotation", -0.18, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await stw.finished
+	Sfx.play("build")
+	Sfx.buzz(40)
+	_shake = 0.5
+	# the price runs up (or down) to what it is now
+	var now := int(stone.value)
+	var vt := create_tween()
+	vt.tween_method(func(v: float): if is_instance_valid(val): val.text = "%s  →  %s" % [UI.coins(old), UI.coins(roundi(v))], float(old), float(now), 1.0)
+	Sfx.play("coin")
 	var b := Ov.btn("Great" if g in ["S", "A"] else "Done", "green", func():
 		done.emit(true)
 		queue_free())
-	b.position = Vector2(vs.x * 0.5 - 90, vs.y - 110)
-	b.size = Vector2(180, 52)
+	b.position = Vector2(vs.x * 0.5 - 90, vs.y - 78)
+	b.size = Vector2(180, 50)
 	_root.add_child(b)
 	if auto >= 0.0:
 		await get_tree().create_timer(3.0).timeout
