@@ -167,6 +167,7 @@ static func film_mat(f: Dictionary, mould: bool, spring: bool, stone_c: Color, r
 		m.set_shader_parameter("scan_nrm", SpecMat.scan_tex(i, "nor_gl"))
 		m.set_shader_parameter("scan_rough", SpecMat.scan_tex(i, "rough"))
 		m.set_shader_parameter("rock_col", Vector3(rc.r, rc.g, rc.b))
+		m.set_shader_parameter("scan_grey", 1.0)
 		m.set_shader_parameter("to_film", rk.to_film)
 		m.set_shader_parameter("lean_a", LEAN)
 		m.set_shader_parameter("peel", [0.5, 0.25, 0.4, 0.6, 0.0, 0.3, 0.5, 0.22, 0.15][int(f.film)])
@@ -476,12 +477,16 @@ static func _tone(b: RefCounted, rk: MeshInstance3D, f: Dictionary, rng: Rng32) 
 	# the rock's shader multiplies its photo by this colour (sd·0.2 + sd·d_col·2.5): ask for what makes the stone come
 	# out the colour wanted, whatever the photo's own cast
 	var mn: Vector3 = SpecMat.SCAN_MEAN[int(RockKit.SCAN_OF.get(String(f.get("rock", "shale")), 6))]
+	# (16.12) the photo taken grey (scan_grey): its own patches of blue and brown made the slab's sides look like
+	# different stones glued on — the colour is this one alone
+	mn = Vector3.ONE * (mn.x * 0.3 + mn.y * 0.5 + mn.z * 0.2)
 	c = Color(maxf(0.0, (c.r - 0.2 * mn.x) / (2.5 * mn.x)), maxf(0.0, (c.g - 0.2 * mn.y) / (2.5 * mn.y)), maxf(0.0, (c.b - 0.2 * mn.z) / (2.5 * mn.z)))
 	rk.set_meta("base", c)
 	b.dt.col = c
 	var m := rk.material_override as ShaderMaterial
 	while m:
 		m.set_shader_parameter("d_col", Vector3(c.r, c.g, c.b))
+		m.set_shader_parameter("scan_grey", 1.0)
 		m = m.next_pass as ShaderMaterial
 
 ## (16.12) the stone itself, made here rather than taken from the generator's round lump: a broken plate of shale —
@@ -599,45 +604,40 @@ static func _slab(rk: MeshInstance3D, st: Dictionary, rng: Rng32, nod: bool) -> 
 			sides.append(rr)
 			last = rr
 	else:
-		# beds: each its own little way in or out, a ledge between; the face's bed is the rim itself
-		var nb := 3 + int(rng.next() * 3)
-		var hs := []
-		var sum := 0.0
-		for l in nb:
-			var w := 0.6 + rng.next()
-			hs.append(w)
-			sum += w
-		var y := yt - 0.006
+		# (16.12, playtest: stepped beds read as blocks glued together) the side is one broken surface from the face's
+		# rim down: rough in both directions, a faint bedding in its shading only, darker towards the bottom
+		var J := 7
 		var top := rim
-		var ofs := 0.0
-		for l in nb:
-			var yb := y - (T - 0.006) * float(hs[l]) / sum
-			var bot := PackedVector3Array()
-			var nxt := PackedVector3Array()
+		for j in range(1, J + 1):
+			var t := float(j) / J
+			var rr := PackedVector3Array()
 			for i in M:
-				# (16.12, playtest: beds stepped out ±4% read as blocks glued together — a hair of a ledge now)
-				var o := nz.get_noise_2d(i * 0.12, l * 37.0 + 900.0) * 0.012 - 0.004 * l
-				var o2 := nz.get_noise_2d(i * 0.12, (l + 1) * 37.0 + 900.0) * 0.012 - 0.004 * (l + 1)
+				var o := nz.get_noise_2d(i * 0.09, t * 3.0 + 900.0) * 0.03 + nz.get_noise_2d(i * 0.45, t * 9.0 + 400.0) * 0.008 - 0.012 * t
 				var p := out[i] * (1.0 + o)
-				bot.append(Vector3(p.x, yb + nz.get_noise_1d(i * 0.3 + l * 50.0) * 0.004, p.y))
-				var p2 := out[i] * (1.0 + o2)
-				nxt.append(Vector3(p2.x, bot[i].y, p2.y))
-			var sa := 0.9 - 0.14 * float(l) / nb
-			var sb := 0.9 - 0.14 * float(l + 1) / nb
-			strip.call(top, bot, sa, sb)
-			sides.append(bot)
-			if l < nb - 1:
-				strip.call(bot, nxt, sb * 0.92, sb * 0.92)
-			top = nxt
-			y = yb
+				rr.append(Vector3(p.x, yt - 0.006 - (T - 0.006) * t + nz.get_noise_2d(i * 0.2, t * 5.0 + 70.0) * 0.006, p.y))
+			var bed := 0.04 * sin(t * 17.0 + nz.get_noise_1d(t * 3.0 + 11.0) * 4.0)
+			var ka := 0.9 - 0.16 * float(j - 1) / J + bed
+			var kb := 0.9 - 0.16 * t + bed
+			strip.call(top, rr, ka, kb)
+			sides.append(rr)
+			top = rr
 		rim = top
-	# the bottom, rough
-	var yb0: float = (sides[-1] as PackedVector3Array)[0].y if not nod else yt - T
-	var bot_c := PackedVector3Array()
+	# the bottom: a rough broken underside, bulging and pitted, not a sawn plane
 	var last_r: PackedVector3Array = sides[-1]
-	for i in M:
-		bot_c.append(Vector3(last_r[i].x * 0.02, yb0 - 0.01, last_r[i].z * 0.02))
-	strip.call(last_r, bot_c, 0.74, 0.7)
+	var JB := 5
+	for j in range(1, JB + 1):
+		var t := float(j) / JB
+		var rr := PackedVector3Array()
+		for i in M:
+			var q := last_r[i]
+			var sc := 1.0 - t * 0.98
+			var x := q.x * sc
+			var z := q.z * sc
+			var y := q.y - (0.012 + 0.04 * sin(t * PI * 0.5)) + nz.get_noise_2d(x * 3.0 + 200.0, z * 3.0) * 0.02 * (0.3 + t)
+			if nod: y = q.y - 0.002 - 0.006 * t
+			rr.append(Vector3(x, y, z))
+		strip.call(last_r if j == 1 else sides[-1], rr, 0.74 - 0.04 * (t - 1.0 / JB), 0.74 - 0.04 * t)
+		sides.append(rr)
 	rk.set_meta("geo", g)
 	rk.mesh = null
 	st.rock_geo = g

@@ -116,6 +116,7 @@ uniform sampler2D scan_diff : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D scan_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D scan_rough : filter_linear_mipmap, repeat_enable;
 uniform float scan_k = 0.0;
+uniform float scan_grey = 0.0;   // (16.12) the photo taken grey: the colour is d_col alone (a fossil leaf's slab)
 uniform float scan_scale = 1.3;
 #ifdef GLASS
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
@@ -323,6 +324,7 @@ void fragment() {
 		vec3 w = pow(abs(no), vec3(4.0));
 		w /= (w.x + w.y + w.z);
 		vec3 sd = texture(scan_diff, sp.zy).rgb * w.x + texture(scan_diff, sp.xz).rgb * w.y + texture(scan_diff, sp.xy).rgb * w.z;
+		sd = mix(sd, vec3(dot(sd, vec3(0.3, 0.5, 0.2))), scan_grey);
 		s_rough = texture(scan_rough, sp.zy).r * w.x + texture(scan_rough, sp.xz).r * w.y + texture(scan_rough, sp.xy).r * w.z;
 		vec3 tx = texture(scan_nrm, sp.zy).xyz * 2.0 - 1.0;
 		vec3 ty = texture(scan_nrm, sp.xz).xyz * 2.0 - 1.0;

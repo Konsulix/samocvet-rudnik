@@ -29,6 +29,7 @@ uniform float fire_h = 0.3;     // nacre and opal: the main colour of the fire (
 // normal map and roughness), then darkened, rusted or whitened where the leaf lay, the leaf's lines pressed in. Towards
 // its edges and where it flaked off (peel) the leaf fades into plain rock, so there is no edge to it at all.
 uniform float rocky = 0.0;
+uniform float scan_grey = 0.0;   // as the rock's: its photo taken grey
 uniform sampler2D scan_diff : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D scan_nrm : filter_linear_mipmap, repeat_enable;
 uniform sampler2D scan_rough : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -216,6 +217,7 @@ void fragment() {
 	if (rocky > 0.5) {
 		vec2 sp = v_rp.xz * 1.3;
 		vec3 sd = texture(scan_diff, sp).rgb;
+		sd = mix(sd, vec3(dot(sd, vec3(0.3, 0.5, 0.2))), scan_grey);
 		rk = pow(max(mix(sd * 0.8, sd * rock_col / 0.3, 0.75), vec3(0.0)), vec3(1.15)) * ao_k;
 		s_rough = texture(scan_rough, sp).r;
 		vec3 ty = texture(scan_nrm, sp).xyz * 2.0 - 1.0;
