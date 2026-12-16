@@ -483,21 +483,10 @@ func _build_scene() -> void:
 	hub.material_override = _std(Color(0.45, 0.42, 0.38), 0.8, 0.35)
 	_wheel.add_child(hub)
 	hub.position.y = 0.06
-	# the stone, held above the lap on a brass rod (the dop), the rod out of the top of the frame
+	# the stone hangs over the lap by itself (16.12, the user: no rod — cleaner)
 	_holder = Node3D.new()
 	_holder.position = Vector3(0, STONE_Y, 0)
 	w.add_child(_holder)
-	var dop := MeshInstance3D.new()
-	var dm := CylinderMesh.new()
-	dm.top_radius = 0.035
-	dm.bottom_radius = 0.05
-	dm.height = 1.8
-	dop.mesh = dm
-	dop.material_override = _std(Color(0.7, 0.5, 0.25), 0.9, 0.3)
-	# (from the stone up and to the right, out of the frame: its lower end at the stone's middle)
-	dop.rotation = Vector3(0, 0, -0.6)
-	dop.position = Vector3(sin(0.6), cos(0.6), 0) * 0.9
-	_holder.add_child(dop)
 	_spin = Node3D.new()
 	_holder.add_child(_spin)
 	_gem = MeshInstance3D.new()
@@ -1101,7 +1090,7 @@ func _finish(cracked: bool) -> void:
 	_push_planes()
 	var tw := create_tween()
 	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.9, 0.0, 0.6)
-	# off the dop: the rod goes, the gem rises and turns its table to the player (_process), rays behind it
+	# done: the gem rises and turns its table to the player (_process), rays behind it
 	for n in _holder.get_children():
 		if n != _spin: (n as Node3D).visible = false
 	if _hum:
