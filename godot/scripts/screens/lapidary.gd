@@ -97,11 +97,17 @@ var _flames: Array = []          # [MeshInstance3D, ShaderMaterial, power]
 var _crank_v := 0.0              # the crank's speed now: it stops when the hand lets go
 var _flare := 0.0                # 0..1 its fire flaring
 var _let_go := 0.0               # seconds the crank stands (the hand burnt away)
+var _stone_r := 0.08              # the stone's farthest point from its middle (scene units)
+var _shade: MeshInstance3D       # its soft shadow on the disc
+var _sprays: Array = []          # [MeshInstance3D, velocity, age] droplets of a splash
 var _burn_t := -1.0              # seconds since the hand was poked (it burns away and comes back), -1 none
 const DRIP_EVERY := 1.6
 const DROP_R := 0.011              # a drop's radius (scene units)
-const SPLASH_W := 0.2             # the wet patch it leaves on the disc
-const SPLASH_T := 2.6
+const SPLASH_L := 0.3              # the smear's length on the disc
+const SPRAY_N := 6
+const SPLASH_W := 0.11             # the wet patch it leaves on the disc
+const SPLASH_T := 3.2
+const DISC_R := 1.0                # the model's disc radius
 var _hub_node: Node3D
 var _crank_node: Node3D
 var _belt_mats: Array = []       # the belt's materials: their UV runs along the loop, scrolled to make it run
@@ -482,8 +488,17 @@ func _ready() -> void:
 	if _machine:
 		var reach := 0.0
 		for q in GemCuts.points(GemCuts.faces(_rough)): reach = maxf(reach, (q - CENTRE).length())
+		_stone_r = reach * STONE_K
 		_stone_at.y = _machine.position.y + reach * STONE_K + DIP + 0.015
 		_holder.position = _stone_at
+		# the stone's soft shadow on the steel under it (darker and tighter the lower it comes)
+		_shade = MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2.ONE
+		_shade.mesh = pm
+		_shade.material_override = _water_mat(2)
+		_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_scene_root().add_child(_shade)
 	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
 	_cut_ui = [_diag, _pill, _bar, _flow_l, _chips_c, _group_l]
 	_build_choose()
@@ -839,17 +854,54 @@ func _drip(dt: float) -> void:
 			var at := d.global_position
 			d.queue_free()
 			_wet = minf(1.0, _wet + 0.08)
-			# the water stays on the turning steel: a patch on the disc itself, carried round with it
+			# the drop bursts in a little crown of droplets ...
+			var disc_c := _disc_node.global_position
+			var w := Vector3(0.0, -R_OUT * signf(_crank_v + 0.0001), 0.0)   # the disc's spin (world)
+			var v := w.cross(Vector3(at.x - disc_c.x, 0.0, at.z - disc_c.z))  # its steel's motion under the drop
+			for k in SPRAY_N:
+				var sp := MeshInstance3D.new()
+				var sm2 := SphereMesh.new()
+				sm2.radius = 0.5
+				sm2.height = 1.0
+				sm2.radial_segments = 8
+				sm2.rings = 4
+				sp.mesh = sm2
+				sp.material_override = _water_mat(1)
+				_scene_root().add_child(sp)
+				sp.global_position = Vector3(at.x, top + 0.004, at.z)
+				sp.scale = Vector3.ONE * DROP_R * randf_range(0.25, 0.45)
+				var a2 := randf() * TAU
+				var out := Vector3(cos(a2), 0.0, sin(a2)) * randf_range(0.12, 0.3) + v.normalized() * 0.15
+				_sprays.append([sp, out + Vector3(0.0, randf_range(0.35, 0.6), 0.0), 0.0])
+			# ... and the turning steel carries the water round as a wet arc on the drop's radius, which dries
 			var r := MeshInstance3D.new()
 			var qm := PlaneMesh.new()
 			qm.size = Vector2.ONE
 			r.mesh = qm
-			r.material_override = _water_mat(0)
-			(r.material_override as ShaderMaterial).set_shader_parameter("seed", randf() * 50.0)
-			_disc_node.add_child(r)
-			r.global_position = Vector3(at.x, top + 0.003, at.z)
-			r.global_basis = Basis.IDENTITY.scaled(Vector3(SPLASH_W, 1.0, SPLASH_W))
+			var wm := _water_mat(3)
+			r.material_override = wm
+			var dr := DISC_R * MACHINE_K
+			var loc := Vector3(at.x - disc_c.x, 0.0, at.z - disc_c.z)
+			var after := loc + v * 0.01
+			var a0 := atan2(loc.z, loc.x)
+			wm.set_shader_parameter("seed", randf() * 50.0)
+			wm.set_shader_parameter("ring_r", loc.length() / dr)
+			wm.set_shader_parameter("ang0", a0)
+			wm.set_shader_parameter("spin_dir", signf(wrapf(atan2(after.z, after.x) - a0, -PI, PI)))
+			_scene_root().add_child(r)
+			r.global_basis = Basis.IDENTITY.scaled(Vector3(dr * 2.0, 1.0, dr * 2.0))
+			r.global_position = Vector3(disc_c.x, top + 0.003, disc_c.z)
 			_splash.append([r, 0.0])
+	for e in _sprays.duplicate():
+		var sp := e[0] as MeshInstance3D
+		e[2] = float(e[2]) + dt
+		var vel := e[1] as Vector3
+		vel.y -= 3.2 * dt
+		e[1] = vel
+		sp.global_position += vel * dt
+		if sp.global_position.y < top or float(e[2]) > 0.5:
+			_sprays.erase(e)
+			sp.queue_free()
 	for e in _splash.duplicate():
 		var r := e[0] as MeshInstance3D
 		e[1] = float(e[1]) + dt
@@ -859,6 +911,7 @@ func _drip(dt: float) -> void:
 			r.queue_free()
 			continue
 		(r.material_override as ShaderMaterial).set_shader_parameter("age", k)
+		(r.material_override as ShaderMaterial).set_shader_parameter("run", minf(float(e[1]) * absf(_crank_v) * R_OUT, TAU))
 
 func _scene_root() -> Node3D:
 	return _holder.get_parent() as Node3D
@@ -890,6 +943,13 @@ func _process(dt: float) -> void:
 	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x = -fposmod(_crank * BELT_TRAVEL, 1.0)
 	if _hand: _drive_hand()
 	_drip(dt)
+	if _shade and _disc_node:
+		var top2 := _disc_node.global_position.y
+		var hgt := maxf(_holder.global_position.y - _stone_r - top2, 0.0)
+		_shade.global_position = Vector3(_holder.global_position.x, top2 + 0.002, _holder.global_position.z)
+		var sz := _stone_r * 2.2 * (1.0 + hgt * 4.0)
+		_shade.scale = Vector3(sz, 1.0, sz * 0.9)
+		(_shade.material_override as ShaderMaterial).set_shader_parameter("dark", 0.85 * clampf(1.0 - hgt * 5.0, 0.3, 1.0))
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
 	_wet = move_toward(_wet, 0.15, dt * 0.06)

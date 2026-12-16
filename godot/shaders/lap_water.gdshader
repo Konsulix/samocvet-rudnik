@@ -1,12 +1,24 @@
 shader_type spatial;
-// Water on the lapidary's wheel (Lapidary): mode 1 — a falling drop, clear with a bright fresnel edge and a glint;
-// mode 0 — where a drop met the steel: a flat quad lying on the disc (parented to it, so the water is carried round
-// as the disc turns), a dark wet patch smeared along the turning and two thin rings running out, fading with age.
+// Water on the lapidary's wheel (Lapidary).
+// mode 1 — a falling drop or a splash droplet: clear, a bright fresnel edge and a glint.
+// mode 0 — where a drop met the turning steel: a flat quad lying on the disc (parented to it, so it is carried round).
+//   The disc ran on under the drop, so the water lies as a wet smear drawn out along the disc's motion (+x of the quad,
+//   from the impact at x = 0.25 of the quad towards its far end), widening and thinning as it goes; the film is dark
+//   (wet steel) with a thin bright meniscus along its edge; it spreads out and dries.
+// mode 2 — the soft shadow under the stone.
+// mode 3 — the wet track a drop leaves: the disc turns fast, so the water is carried round as an arc on the drop's
+//   radius, running from the impact the way the steel turns (a whole ring in about a second), thinner the farther it
+//   has been carried, then drying. A quad over the whole disc (not turning), polar coordinates.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 uniform int mode = 0;
 uniform float age = 0.0;        // 0..1 over the splash's life
 uniform float seed = 0.0;
+uniform float dark = 0.5;       // the shadow's strength (mode 2)
+uniform float ring_r = 0.6;     // mode 3: the track's radius (of the disc's)
+uniform float ang0 = 0.0;       // where the drop fell (radians, in the quad's x/y)
+uniform float spin_dir = 1.0;   // which way the steel carries it
+uniform float run = 0.0;        // radians the water has been carried
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
 float n2(vec2 p) {
@@ -21,17 +33,46 @@ void fragment() {
 		float glint = smoothstep(0.92, 0.99, dot(NORMAL, normalize(vec3(-0.4, 0.7, 0.6))));
 		ALBEDO = mix(vec3(0.7, 0.8, 0.86), vec3(1.0), glint);
 		ALPHA = clamp(0.12 + 0.7 * f + glint, 0.0, 1.0);
-	} else {
+	} else if (mode == 2) {
+		float r = length(UV * 2.0 - 1.0);
+		ALBEDO = vec3(0.02, 0.02, 0.025);
+		ALPHA = dark * (1.0 - smoothstep(0.15, 1.0, r)) * (1.0 - smoothstep(0.6, 1.0, r) * 0.5);
+	} else if (mode == 3) {
 		vec2 p = UV * 2.0 - 1.0;
-		// the patch drawn out along the disc's turning (x) and ragged at its edge
-		vec2 q = p * vec2(0.55 + 0.45 * (1.0 - age), 1.0);
-		float r = length(q) + 0.18 * (n2(p * 3.0) - 0.5);
-		float wet = smoothstep(0.85, 0.35, r) * (1.0 - age);
-		float rr = length(p);
-		float ring = exp(-pow((rr - age * 1.1) * 18.0, 2.0)) + 0.6 * exp(-pow((rr - max(age - 0.18, 0.0) * 1.1) * 22.0, 2.0));
-		ring *= (1.0 - age) * smoothstep(1.0, 0.85, rr);
-		vec3 c = mix(vec3(0.05, 0.06, 0.07), vec3(0.85, 0.9, 0.95), clamp(ring, 0.0, 1.0));
-		ALBEDO = c;
-		ALPHA = clamp(wet * 0.6 + ring * 0.95, 0.0, 1.0);
+		float r = length(p);
+		float a = atan(p.y, p.x);
+		// how far round from the impact, the way the disc turns (0 .. 2pi)
+		float s = mod((a - ang0) * spin_dir + 6.2832, 6.2832);
+		float carried = step(s, run) * (1.0 - s / 6.2832 * 0.7);
+		float wid = mix(0.018, 0.04, smoothstep(0.0, 0.4, age)) * (0.8 + 0.4 * n2(vec2(a * 6.0, seed)));
+		float band = 1.0 - smoothstep(wid * 0.4, wid, abs(r - ring_r));
+		float dry = 1.0 - smoothstep(0.35, 1.0, age);
+		// a fresh splash at the impact itself
+		vec2 imp = vec2(cos(ang0), sin(ang0)) * ring_r;
+		float spot = (1.0 - smoothstep(0.0, 0.06, length(p - imp))) * (1.0 - smoothstep(0.0, 0.25, age));
+		float edge = smoothstep(wid * 0.5, wid * 0.85, abs(r - ring_r)) * band;
+		float film = clamp(band * carried + spot, 0.0, 1.0) * dry;
+		ALBEDO = mix(vec3(0.03, 0.035, 0.045), vec3(0.8, 0.86, 0.92), edge * 0.6);
+		ALPHA = film * 0.55;
+	} else {
+		// the smear: along x from the impact (x0) it runs out to a length growing with age; its half-width grows
+		// slowly along it and with age; ragged by noise
+		float x0 = 0.18;
+		float len = mix(0.1, 0.78, smoothstep(0.0, 0.35, age));
+		float u = (UV.x - x0) / len;                 // 0 at the impact .. 1 at the smear's end
+		float y = UV.y * 2.0 - 1.0;
+		float w = mix(0.16, 0.34, clamp(u, 0.0, 1.0)) * (0.8 + 0.3 * smoothstep(0.0, 0.5, age));
+		w *= 0.85 + 0.3 * n2(vec2(UV.x * 9.0, seed));
+		// a rounded head at the impact, a tapering tail
+		float along = smoothstep(-0.12, 0.05, u) * (1.0 - smoothstep(0.7, 1.05, u));
+		float across = 1.0 - smoothstep(w * 0.55, w, abs(y + 0.08 * sin(u * 3.0 + seed)));
+		float inside = along * across;
+		// the meniscus: a thin bright line along the edge of the film
+		float edge = smoothstep(w * 0.55, w * 0.78, abs(y)) * across * along;
+		float dry = 1.0 - smoothstep(0.55, 1.0, age);
+		float film = inside * (0.55 - 0.25 * clamp(u, 0.0, 1.0)) * dry;
+		float hl = edge * 0.85 * dry;
+		ALBEDO = mix(vec3(0.03, 0.035, 0.04), vec3(0.88, 0.93, 0.97), clamp(hl / max(film + hl, 0.001), 0.0, 1.0));
+		ALPHA = clamp(film + hl, 0.0, 1.0);
 	}
 }
