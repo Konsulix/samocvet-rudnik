@@ -112,7 +112,9 @@ func _back_side(r: Rect2) -> void:
 		var p := "res://assets/atlas/album/back.png"
 		_back = load(p) if ResourceLoader.exists(p) else null
 		_bones = load("res://assets/atlas/album/back_bones.png")
-	var a := 1.0 if open else 0.55
+	# (16.12) its depth not dug yet: a lock in the recess and the back dimmer, as a shut mine's; the depth still named
+	var deep := open and dl > _dug()
+	var a := 1.0 if open and not deep else 0.55
 	var bk := _bones if bone else _back
 	if bk:
 		draw_texture_rect(bk, r, false, Color(1, 1, 1, a))
@@ -125,7 +127,7 @@ func _back_side(r: Rect2) -> void:
 		st.anti_aliasing = true
 		draw_style_box(st, r)
 	# the mine's medallion in the back's middle recess
-	var em := AtlasBoard._emblem(Atlas._sign(area, open) if open else "lock")
+	var em := AtlasBoard._emblem(Atlas._sign(area, open) if open and not deep else "lock")
 	# in the back's round recess (its middle at 0.445 of the height, 0.54 of the width across)
 	var d := size.x * 0.46
 	var ry := BONES_RY if bone else 0.445
@@ -135,4 +137,9 @@ func _back_side(r: Rect2) -> void:
 		var t := "from %d m" % Data.depth_m(area, dl)
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		draw_string(f, Vector2((size.x - w) / 2.0 + 1, size.y - 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.8))
-		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Kit.AMBER, 0.85))
+		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Kit.AMBER, 0.85) if not deep else Color(Kit.DIM, 0.9))
+
+## the deepest depth dug in this card's mine (its index)
+func _dug() -> int:
+	var dd: Array = Save.d.get("depth", [])
+	return int(dd[area]) if area >= 0 and area < dd.size() else 0

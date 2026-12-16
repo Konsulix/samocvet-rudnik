@@ -215,7 +215,9 @@ func _card(id: String, sz: Vector2, open: bool, a: int, dl: int) -> Control:
 			Sfx.play("open")
 			atlas._open_species(id)
 		elif open:
-			Ov.toast("Not found yet · turns up from %d m" % Data.depth_m(a, dl))
+			var dd: Array = Save.d.get("depth", [])
+			if dl > (int(dd[a]) if a < dd.size() else 0): Ov.toast("Dig down to %d m to find it" % Data.depth_m(a, dl))
+			else: Ov.toast("Not found yet · turns up from %d m" % Data.depth_m(a, dl))
 		else:
 			Ov.toast("%s is locked" % Data.AREAS[a].n)])
 	return c
