@@ -5,6 +5,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
 
 uniform vec3 tint : source_color = vec3(0.62, 0.85, 1.0);
 uniform float power = 2.4;
+uniform float gone = 0.0;              // 0..1 burnt away from the fingers up (poked); back again from the arm down
 uniform float arm_len = 0.45;         // from the grip to the arm's open end (its local units)
 varying vec3 v_p;
 
@@ -34,9 +35,14 @@ void fragment() {
 	// (mixed, not added: over the transparent 3D layer an added glow would leave the empty wall black)
 	float body = (0.05 + 1.1 * f + 0.1 * mist) * breathe * power;
 	float fire = burn * (0.25 + 0.55 * torn * torn + 0.2 * torn2) * power * 0.6;
-	float k = clamp(max(body, fire) * fade, 0.0, 1.0);
+	// burning away: a front of fire runs from the fingers to the arm's end; below it nothing, on it a bright band
+	float front = gone * 1.2 - 0.08;
+	float edge = d + 0.14 * (torn - 0.5) - front;
+	float band = (1.0 - smoothstep(0.0, 0.14, edge)) * step(0.001, gone);
+	float shown = smoothstep(-0.01, 0.02, edge);
+	float k = clamp(max(body, fire) * fade * shown + band * shown * (0.6 + 0.6 * torn2) * power * 0.5, 0.0, 1.0);
 	vec3 ghost = mix(tint, vec3(0.92, 0.97, 1.0), f);
 	vec3 flame = mix(vec3(0.45, 0.78, 1.0), vec3(0.95, 1.0, 1.0), smoothstep(0.75, 1.0, torn));
-	ALBEDO = mix(ghost, flame, burn);
+	ALBEDO = mix(mix(ghost, flame, burn), vec3(0.85, 0.97, 1.0), band);
 	ALPHA = k;
 }

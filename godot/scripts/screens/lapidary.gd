@@ -85,6 +85,9 @@ var _stone_at := Vector3.ZERO
 ## the ghost hand on the crank (the model's Hand: its origin the grip; it orbits the crank's axle without turning)
 const CRANK_PIVOT := Vector3(-1.69, 0.45, -0.93)
 const ARM_END := 0.62
+const BURN_OUT := 0.55
+const BURN_HOLD := 0.9
+const BURN_IN := 1.0
 var _hand: Node3D
 var _hand_rest := Vector3.ZERO
 var _hand_b0 := Basis.IDENTITY
@@ -92,9 +95,9 @@ var _hand_tip: Node3D
 var _hand_mat: ShaderMaterial
 var _flames: Array = []          # [MeshInstance3D, ShaderMaterial, power]
 var _crank_v := 0.0              # the crank's speed now: it stops when the hand lets go
-var _flinch := 0.0               # 0..1 the hand pulled back off the handle
 var _flare := 0.0                # 0..1 its fire flaring
-var _let_go := 0.0               # seconds the hand stays off the handle
+var _let_go := 0.0               # seconds the crank stands (the hand burnt away)
+var _burn_t := -1.0              # seconds since the hand was poked (it burns away and comes back), -1 none
 const DRIP_EVERY := 1.6
 const DROP_R := 0.011              # a drop's radius (scene units)
 const SPLASH_W := 0.2             # the wet patch it leaves on the disc
@@ -868,7 +871,10 @@ func _process(dt: float) -> void:
 	# the ghost hand: turning the crank it leans on the handle; poked, it lets go and the wheel runs down
 	_let_go -= dt
 	_crank_v = move_toward(_crank_v, 0.0 if _let_go > 0.0 else CRANK_SPEED, dt * (1.4 if _let_go > 0.0 else 0.8))
-	_flinch = move_toward(_flinch, 1.0 if _let_go > 0.6 else 0.0, dt * (7.0 if _let_go > 0.6 else 1.6))
+	if _burn_t >= 0.0:
+		_burn_t += dt
+		if _burn_t > BURN_OUT + BURN_HOLD + BURN_IN: _burn_t = -1.0
+		elif _burn_t < BURN_OUT + BURN_HOLD: _flare = maxf(_flare, 0.7)   # (the fire left alone burns high)
 	_flare = move_toward(_flare, 0.0, dt * 0.9)
 	_crank += dt * _crank_v
 	for k in _parts:
@@ -927,18 +933,27 @@ func _process(dt: float) -> void:
 ## way down, trailing on the way up), the arm breathes; pulled back off the handle when poked, its fire flaring
 func _drive_hand() -> void:
 	var t := Time.get_ticks_msec() * 0.001
-	var f := _flinch * _flinch * (3.0 - 2.0 * _flinch)
+	var f := 0.0
 	var grip := CRANK_PIVOT + Quaternion(Vector3.RIGHT, _crank) * (_hand_rest - CRANK_PIVOT)
 	var away := Vector3(0.05, 0.22, -0.5) * f + Vector3(0.0, 0.025 * sin(t * 2.1), 0.0)
 	_hand.position = grip + away
 	var lean := 0.12 * sin(_crank) * (_crank_v / CRANK_SPEED) + 0.04 * sin(t * 1.7)
 	_hand.basis = _hand_b0 * Basis(Vector3.RIGHT, lean + 0.7 * f) * Basis(Vector3.FORWARD, 0.25 * f * sin(t * 9.0) * (1.0 - f) + 0.2 * f)
 	var breath := 0.5 + 0.5 * sin(t * 2.6)
-	if _hand_mat: _hand_mat.set_shader_parameter("power", 2.4 * (1.0 + 0.7 * _flare))
+	if _hand_mat:
+		_hand_mat.set_shader_parameter("power", 2.4 * (1.0 + 0.7 * _flare))
+		_hand_mat.set_shader_parameter("gone", _gone())
 	for e in _flames:
 		var k := 1.0 + 0.08 * breath + 0.9 * _flare
 		(e[0] as Node3D).scale = Vector3(1.0 + 0.4 * _flare, k, 1.0)
 		(e[1] as ShaderMaterial).set_shader_parameter("power", float(e[2]) * (1.0 + 1.4 * _flare))
+
+## how much of the hand is burnt away: up from the fingers (BURN_OUT), nothing but the fire (BURN_HOLD), back down
+func _gone() -> float:
+	if _burn_t < 0.0: return 0.0
+	if _burn_t < BURN_OUT: return smoothstep(0.0, 1.0, _burn_t / BURN_OUT)
+	if _burn_t < BURN_OUT + BURN_HOLD: return 1.0
+	return 1.0 - smoothstep(0.0, 1.0, (_burn_t - BURN_OUT - BURN_HOLD) / BURN_IN)
 
 ## is a screen point on the ghost arm (from its grip up to its fire)?
 func _on_hand(pos: Vector2) -> bool:
@@ -949,10 +964,12 @@ func _on_hand(pos: Vector2) -> bool:
 	var k := clampf((pos - a).dot(ab) / maxf(ab.length_squared(), 1.0), 0.0, 1.0)
 	return (a + ab * k).distance_to(pos) < 26.0
 
-## poked, the ghost lets go of the crank: it flinches back, its fire flares, the wheel runs down; it comes back
+## poked, the ghost hand burns away into its fire — from the fingers up — the crank stands and the wheel runs down;
+## a moment later it gathers again out of the fire, from the arm down to the fingers, takes the handle and cranks on
 func _poke_hand() -> void:
-	if _let_go > 0.0: return
-	_let_go = 1.6
+	if _burn_t >= 0.0: return
+	_burn_t = 0.0
+	_let_go = BURN_OUT + BURN_HOLD + BURN_IN * 0.7
 	_flare = 1.0
 	Sfx.play("candle_gust")
 	Sfx.play("candle_light")
