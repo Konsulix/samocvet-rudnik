@@ -477,6 +477,13 @@ func _ready() -> void:
 	_hint = _line(vs.y - 34, 12, Kit.CREAM)
 	_hum_start()
 	_rough = rough_of(String(stone.sid), int(stone.get("id", 1)))
+	# the stone hangs high enough that no turn of it ever dips a corner into the steel (its farthest point from its
+	# middle, the dip of a grind and a little air under it)
+	if _machine:
+		var reach := 0.0
+		for q in GemCuts.points(GemCuts.faces(_rough)): reach = maxf(reach, (q - CENTRE).length())
+		_stone_at.y = _machine.position.y + reach * STONE_K + DIP + 0.015
+		_holder.position = _stone_at
 	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
 	_cut_ui = [_diag, _pill, _bar, _flow_l, _chips_c, _group_l]
 	_build_choose()
