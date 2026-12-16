@@ -558,7 +558,24 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# and a tap on a badge (or on the stone) draws threads from name plates to where each grew
 	view.built.connect(func(p: Node3D) -> void:
 		var grown: Dictionary = p.get_meta("grown", {})
-		Awards.saw_grown(s, grown)
+		# (astra experiment) its own genes: the root's meta astra_genes {id: name}, where each grew in `grown`
+		if s.has("astra"):
+			for c0 in chips.values(): (c0 as Label).queue_free()
+			chips.clear()
+			order.clear()
+			genes.clear()
+			var an: Dictionary = p.get_meta("astra_genes", {})
+			for id: String in an:
+				if not grown.has(id): continue
+				genes[id] = [String(an[id]), true]
+				order.append(id)
+				var ac := chip(String(an[id]), true, false)
+				ac.modulate.a = 0.0
+				chips[id] = ac
+				flow.add_child(ac)
+			if order.size() and flow.get_parent() == null: v.add_child(flow)
+		else:
+			Awards.saw_grown(s, grown)
 		var list := []
 		var shown := 0
 		for id: String in order:

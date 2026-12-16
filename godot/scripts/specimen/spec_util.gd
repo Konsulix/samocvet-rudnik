@@ -126,6 +126,7 @@ static func rel_xform(n: Node3D, top: Node3D) -> Transform3D:
 static func box_of(top: Node3D) -> AABB:
 	var out := AABB()
 	var first := true
+	var any_mesh := top.has_meta("astra_frame")   # (astra experiment: its meshes carry no Geo — framed by their own AABB)
 	var stack: Array[Node] = [top]
 	while stack.size():
 		var n: Node = stack.pop_back()
@@ -140,6 +141,14 @@ static func box_of(top: Node3D) -> AABB:
 				first = false
 			else:
 				out = out.merge(b)
+		elif any_mesh and n is MeshInstance3D and (n as MeshInstance3D).mesh and not n.has_meta("astra_no_frame"):
+			var tb := Transform3D.IDENTITY if n == top else rel_xform(n, top)
+			var ab: AABB = tb * (n as MeshInstance3D).get_aabb()
+			if first:
+				out = ab
+				first = false
+			else:
+				out = out.merge(ab)
 	return out
 
 

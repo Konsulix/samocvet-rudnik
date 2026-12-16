@@ -31,6 +31,12 @@ static func build(o: Dictionary) -> Node3D:
 		return SpecMachines.build(o.machine)
 	if o.has("jewel"):
 		return SpecJewels.build(int(o.get("seed", 1)), o.jewel)
+	# (astra experiment) a specimen from GPT-6.3 Astra's own generator: res://scripts/astra/<name>.gd, build(seed)
+	if o.has("astra"):
+		var ar: Node3D = (load("res://scripts/astra/%s.gd" % o.astra) as GDScript).call("build", int(o.get("seed", 1)))
+		if ar: ar.set_meta("astra_frame", true)
+		if ar and not ar.has_meta("mass"): ar.set_meta("mass", mass_of(ar))
+		return ar
 	b.mended = bool(o.get("mend", false))
 	var r := b._specimen(o)
 	if r: b._alex(r)

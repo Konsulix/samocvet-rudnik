@@ -1101,6 +1101,15 @@ func _ready() -> void:
 			st.tier = 4
 			if args.legend != "1": st.fx = args.legend
 		# open the callouts as soon as the stone is built: `callouts` (all) or `callouts=<gene id>` (that one picked)
+		# (astra experiment) astra=<name>: the stone is built by res://scripts/astra/<name>.gd, seed = reveal=
+		if args.has("astra"):
+			st.astra = String(args.astra)
+			st.traits = []
+			st.legend = false
+			st.erase("fx")
+			st.integ = 100
+			var asc := load("res://scripts/astra/%s.gd" % st.astra) as GDScript
+			st.name_as = String(asc.get_script_constant_map().get("TITLE", st.astra.capitalize()))
 		if args.has("callouts"): Reveal.auto_callouts = args.callouts
 		if args.has("callouts_at"): SpecCallouts.freeze = float(args.callouts_at)
 		if args.has("crack"): GeodeOpen.run([st])
