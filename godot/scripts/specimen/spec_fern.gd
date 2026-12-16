@@ -92,11 +92,11 @@ static func genes(seed_v: int, tr: Array, o: Dictionary = {}) -> Dictionary:
 	var r4 := Rng32.new((seed_v * 2654435761 + 433) % 4294967296)
 	var fr := r4.next()
 	var fv := r4.next()
-	g.frag = 0.06 if fr < 0.15 else 0.25 + fv * 0.45
+	g.frag = 0.06 if fr < 0.25 else 0.15 + fv * 0.35
 	var bg := r4.next()
 	var bk := r4.next()
 	var bs := r4.next()
-	g.big = 0.0 if bg > 0.35 else 1.22 + bk * 0.3
+	g.big = 0.0 if bg > 0.3 else 1.15 + bk * 0.2
 	g.big_off = (bs - 0.5) * 2.0
 	if o.has("frag"): g.frag = float(o.frag)
 	if o.has("big"): g.big = float(o.big)
@@ -110,8 +110,10 @@ static func genes(seed_v: int, tr: Array, o: Dictionary = {}) -> Dictionary:
 	if g.show == "nodule" or String(g.guest) != "": g.big = 0.0
 	if int(g.film) in [1, 2]: g.dendrites = false
 	if int(g.film) == 5 and g.show != "nodule": g.film = 4
-	# (16.12) bark is solid: in ammolite or opal it lost its cushions and read as a coloured blot — pyrite instead
-	if g.plant == "lepido" and int(g.film) in [7, 8] and not o.has("film"): g.film = 1
+	# (16.12) bark is solid: in pyrite, ammolite or opal it lost its cushions and read as a blot — carbon instead
+	if g.plant == "lepido" and int(g.film) in [1, 7, 8] and not o.has("film"): g.film = 0
+	# (and as a pale cast on pale stone its pattern hardly showed: iron-stained instead)
+	if g.plant == "lepido" and int(g.film) == 4 and not o.has("film"): g.film = 3
 	g.rock = ["shale", "black_shale", "black_shale", "siltstone", "marl" if rk < 0.6 else "gypsum", "ironstone", "marl", "black_shale", "siltstone"][int(g.film)]
 	# (crystals would be lost on a film that glitters or burns with colour already)
 	if int(g.film) in [1, 7, 8] and not o.has("crystals"): g.crystals = ""
@@ -201,7 +203,7 @@ static func build(b: RefCounted, gene: Dictionary, use_rock: Callable, st: Dicti
 	if big > 1.0:
 		rx *= big
 		rz *= big
-		shift = Basis(Vector3.UP, yaw) * Vector3(0, 0, (big - 1.0) * rz / big * k * 0.7 * float(f.get("big_off", 0.0)))
+		shift = Basis(Vector3.UP, yaw) * Vector3(0, 0, (big - 1.0) * rz / big * k * 0.45 * float(f.get("big_off", 0.0)))
 	var t1 := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * k), Vector3(sp.cx, 0.0, sp.cz) + shift)
 	var halves := [[t1, false, 0.0, Transform3D.IDENTITY]]
 	# the rock's top as heights: the leaf is laid over its relief, not printed on a plane
@@ -622,22 +624,52 @@ static func _slab(rk: MeshInstance3D, st: Dictionary, rng: Rng32, nod: bool) -> 
 			sides.append(rr)
 			top = rr
 		rim = top
-	# the bottom: a rough broken underside, bulging and pitted, not a sawn plane
+	# the bottom: a rough broken underside, bulging and pitted, not a sawn plane. A ring turning under the edge, then
+	# the rest filled from a grid of points (rings drawn in to the middle met there in a pinched star of creases)
 	var last_r: PackedVector3Array = sides[-1]
-	var JB := 5
-	for j in range(1, JB + 1):
-		var t := float(j) / JB
-		var rr := PackedVector3Array()
-		for i in M:
-			var q := last_r[i]
-			var sc := 1.0 - t * 0.98
-			var x := q.x * sc
-			var z := q.z * sc
-			var y := q.y - (0.012 + 0.04 * sin(t * PI * 0.5)) + nz.get_noise_2d(x * 3.0 + 200.0, z * 3.0) * 0.02 * (0.3 + t)
-			if nod: y = q.y - 0.002 - 0.006 * t
-			rr.append(Vector3(x, y, z))
-		strip.call(last_r if j == 1 else sides[-1], rr, 0.74 - 0.04 * (t - 1.0 / JB), 0.74 - 0.04 * t)
-		sides.append(rr)
+	var under := PackedVector3Array()
+	var under2 := PackedVector2Array()
+	for i in M:
+		var q := last_r[i]
+		var x := q.x * 0.9
+		var z := q.z * 0.9
+		under.append(Vector3(x, q.y - (0.004 if nod else 0.018), z))
+		under2.append(Vector2(x, z))
+	strip.call(last_r, under, 0.72, 0.6)
+	var ub := g.v.size()
+	for i in M:
+		g.v.append(under[i])
+		g.col.append(Color(0.6, 0.5, 0.6))
+	var y_u := under[0].y
+	var cpts := PackedVector2Array(under2)
+	var step := 0.07
+	var x0 := -a
+	while x0 <= a:
+		var z0 := -bz * 1.2
+		while z0 <= bz * 1.2:
+			var q := Vector2(x0 + (nz.get_noise_2d(x0 * 9.0, z0 * 9.0) * 0.4) * step, z0 + (nz.get_noise_2d(z0 * 9.0 + 7.0, x0 * 9.0) * 0.4) * step)
+			if Geometry2D.is_point_in_polygon(q / 0.97, under2):
+				cpts.append(q)
+				var dep := 0.035 + nz.get_noise_2d(q.x * 2.0 + 200.0, q.y * 2.0) * 0.02 + nz.get_noise_2d(q.x * 7.0, q.y * 7.0 + 300.0) * 0.006
+				if nod: dep = 0.006
+				g.v.append(Vector3(q.x, y_u - dep, q.y))
+				g.col.append(Color(0.55, 0.5, 0.55))
+			z0 += step
+		x0 += step
+	var tri := Geometry2D.triangulate_delaunay(cpts)
+	for t in range(0, tri.size(), 3):
+		var ia := tri[t]
+		var ib := tri[t + 1]
+		var ic := tri[t + 2]
+		if not Geometry2D.is_point_in_polygon((cpts[ia] + cpts[ib] + cpts[ic]) / 3.0, under2): continue
+		var va := g.v[ub + ia]
+		var vb := g.v[ub + ib]
+		var vc := g.v[ub + ic]
+		# facing down
+		if (vb - va).cross(vc - va).y > 0.0:
+			g.idx.append_array([ub + ia, ub + ic, ub + ib])
+		else:
+			g.idx.append_array([ub + ia, ub + ib, ub + ic])
 	rk.set_meta("geo", g)
 	rk.mesh = null
 	st.rock_geo = g

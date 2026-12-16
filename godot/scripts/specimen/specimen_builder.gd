@@ -616,7 +616,8 @@ func _specimen(o: Dictionary) -> Node3D:
 	# (21.11, tests/pair_audit) what the genome drops beside another gene (SpecGenome lost: a twin under a sceptre,
 	# silver with no rock, rutile in a small crystal of an atypical crowd) is not drawn on a stone that rolled it before
 	# either — a chip for something unseen. (A fossil's traits stay: its own genes come of them)
-	if habit != "fossil" and tr.any(func(t: String) -> bool: return t in (gene.lost as Array)):
+	# (a fossil leaf's genes are made already: its moss and bubbles the genome drops are dropped here too, 16.12)
+	if (habit != "fossil" or sid == "fern") and tr.any(func(t: String) -> bool: return t in (gene.lost as Array)):
 		tr = tr.filter(func(t: String) -> bool: return not t in (gene.lost as Array))
 		trs = tr
 	# an atypical find may grow another crystal than its species (SpecLooks.odd: apatite as a barrel)

@@ -237,7 +237,7 @@ void fragment() {
 			cover *= smoothstep(0.25, 0.7, ea);
 			// whole patches of it gone with the stone that split off, their edges ragged
 			float lost = fbm(v_rp * 2.4 + seed * 0.37) + (vn(v_rp * 18.0 + seed) - 0.5) * 0.12;
-			cover *= smoothstep(frag * 0.8 - 0.03, frag * 0.8 + 0.03, lost);
+			cover *= smoothstep(frag * 0.6 - 0.03, frag * 0.6 + 0.03, lost);
 			// where nothing of it is left the stone below shows itself (the sheet's copy of the rock missed the face's
 			// own shading — a nodule's darker rings — and showed as pale patches)
 			if (cover < 0.015) discard;
@@ -299,7 +299,7 @@ void fragment() {
 		// pyrite: brassy gold in tiny crystals that flash as the slab turns, darker veins, a rainbow tarnish here and there
 		c = film_col * (0.75 + 0.4 * mott) * (1.0 - 0.3 * marks);
 		// rusted to limonite in brown blotches here and there
-		c = mix(c, vec3(0.2, 0.09, 0.03) * (0.7 + 0.6 * mott), 0.85 * smoothstep(0.58, 0.78, vn(v_op * 6.0 + seed + 11.0)));
+		c = mix(c, vec3(0.2, 0.09, 0.03) * (0.7 + 0.6 * mott), 0.45 * smoothstep(0.62, 0.8, vn(v_op * 6.0 + seed + 11.0)));
 		float tar = smoothstep(0.55, 0.8, vn(v_op * 14.0 + seed + 3.0));
 		c = mix(c, c * vec3(0.7, 0.8, 1.25), tar * 0.5);
 		metal = 0.9;
@@ -395,7 +395,7 @@ void fragment() {
 		float k = cover * (mould > 0.5 ? 0.85 : 1.0);
 		// (a scanned plant) the film worn off in places down to the bare impression it left: the stone, its lines pressed in
 		float worn = 0.0;
-		if (part == 6) worn = (1.0 - smoothstep(0.38, 0.6, fbm(v_rp * 5.0 + seed * 1.3 + 4.0))) * clamp(frag * 1.5, 0.2, 0.72);
+		if (part == 6) worn = (1.0 - smoothstep(0.38, 0.6, fbm(v_rp * 5.0 + seed * 1.3 + 4.0))) * clamp(frag * 1.4, 0.1, 0.5);
 		float lum = dot(rk, vec3(0.3, 0.55, 0.15));
 		vec3 st = rk;
 		float sr = s_rough;
@@ -431,8 +431,10 @@ void fragment() {
 		}
 		st *= mix(1.0, cav, 0.8);
 		// pyrite grew in clumps and grains, not a sheet of gold: between them the bare impression
-		if (film == 1 && part == 6) worn = max(worn, 1.0 - smoothstep(0.3, 0.55, vn(v_rp * 22.0 + seed) * 0.7 + vn(v_rp * 60.0 + seed) * 0.3));
-		vec3 imp = rk * mix(1.0, cav, 0.9) * (1.0 - 0.38 * marks) * (film == 4 ? 1.0 : 0.88);
+		// (the plant's own lines and ribs keep their gold: the gaps open between them)
+		if (film == 1 && part == 6) worn = max(worn, (1.0 - smoothstep(0.22, 0.45, vn(v_rp * 22.0 + seed) * 0.7 + vn(v_rp * 60.0 + seed) * 0.3)) * (1.0 - clamp(3.0 * (pmb - 0.5), 0.0, 1.0)));
+		// the bare impression: the stone pressed and darkened where the leaf lay, its lines darker still
+		vec3 imp = rk * mix(1.0, cav, 0.9) * (1.0 - 0.5 * marks) * (film == 4 ? 0.85 : 0.72);
 		st = mix(st, imp, worn);
 		// a scanned plant's own lines, drawn halfway back to the stone: they show whatever the film
 		if (part == 6) st = mix(st, mix(st, rk, 0.55), clamp(print_lines * (0.12 + 3.0 * (pmb - 0.5)), 0.0, 1.0));
