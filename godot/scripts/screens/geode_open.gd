@@ -807,8 +807,8 @@ func _build3d(g: Geode) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.42, 0.37, 0.33)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.55, 0.5, 0.46)
+	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -822,12 +822,17 @@ func _build3d(g: Geode) -> void:
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-38, -40, 0)
 	key.light_color = Color(1.0, 0.86, 0.7)
-	key.light_energy = 1.7
+	key.light_energy = 2.8
 	g.vp.add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-10, 25, 0)
+	fill.light_color = Color(1.0, 0.92, 0.84)
+	fill.light_energy = 0.8
+	g.vp.add_child(fill)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-15, 150, 0)
 	rim.light_color = Color(0.6, 0.72, 1.0)
-	rim.light_energy = 0.7
+	rim.light_energy = 1.6
 	g.vp.add_child(rim)
 	g.lamp = OmniLight3D.new()
 	g.lamp.omni_range = 2.2
@@ -947,7 +952,7 @@ func _burst3(g: Geode) -> void:
 
 func _drive3d(g: Geode, dt: float) -> void:
 	var s := g.size * VP_K
-	g.view.position = g.at + _bob(g) - Vector2(s, s) / 2.0
+	g.view.position = g.at - Vector2(s, s) / 2.0
 	g.view.size = Vector2(s, s)
 	g.view.modulate.a = g.fade
 	g.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if g.fade > 0.01 else SubViewport.UPDATE_DISABLED
@@ -962,6 +967,8 @@ func _drive3d(g: Geode, dt: float) -> void:
 	var sh := (sin(_t * 47.0) * 0.6 + sin(_t * 71.0) * 0.4) * hold * hold
 	g.model.rotation = Vector3(0.1 + g.pitch_u + sin(_t * 0.7 + g.seed_v) * 0.04 + sh * 0.05, yaw0 + g.yaw_u + sin(_t * 0.45 + g.seed_v) * 0.3, sh * 0.06)
 	g.model.scale = Vector3.ONE * (1.0 - g.punch * 0.08 + hold * 0.1)
+	# the slow float, in the 3D world (moving the picture snaps it to whole pixels: it went up and down in jerks)
+	g.model.position = Vector3(0, sin(_t * 1.7 + g.seed_v * 0.3) * 0.06, 0)
 	g.reach3 = lerpf(g.reach3_from, g.reach3_to, _ease((_t - g.grow_t) / (GROW * 2.2)))
 	var col := _col(g)
 	var glow := _glow(g) * _flicker(g)

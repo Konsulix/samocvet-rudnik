@@ -24,25 +24,45 @@ void vertex() {
 	v_pos = VERTEX;
 }
 
+// a cheap smooth 3D noise (the crack's width and heat wander along it)
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vnoise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
+	float b = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
+	return mix(a, b, f.z);
+}
+
 void fragment() {
 	vec3 p = v_pos + offset;
 	vec4 m = texture(mask_tex, UV);
 	float line = m.g;
 	float vein = m.r;
-	// how far the crack has run here: from the blow outward, a soft ragged front
+	// how far the crack has run here: from the blow outward, a ragged front
 	float d = distance(p, hit);
-	float wob = sin(p.x * 23.0 + p.y * 17.0) * 0.05 + sin(p.z * 31.0 - p.x * 11.0) * 0.03;
-	float ran = max(smoothstep(reach + 0.02, reach - 0.18, d + wob), burst);
-	// the gap: narrow at the run's front and as it starts, wider with every tap
-	float w = mix(0.9, 0.62, open) ;
-	float gap = smoothstep(w, w + 0.08, line) * ran;
-	float thread = smoothstep(0.9, 0.99, line) * ran;
-	// the stone darkens along the gap; light leaks a little onto the rind round it and up the veins near it
+	float n = vnoise(p * 9.0);
+	float n2 = vnoise(p * 23.0 + 7.0);
+	float ran = max(smoothstep(reach + 0.02, reach - 0.2, d + (n - 0.5) * 0.25), burst);
+	// the crack's width wanders along it and grows with every tap; pinched here and there to a hairline
+	float wid = mix(0.1, 0.3, open) * (0.45 + 0.9 * n) * smoothstep(0.15, 0.4, n2 + 0.2);
+	float gap = smoothstep(1.0 - wid - 0.05, 1.0 - wid, line) * ran;
+	// the light deep inside: a thin white-hot thread in the gap, the rarity's colour round it
+	float core = smoothstep(1.0 - wid * 0.35 - 0.02, 1.0 - wid * 0.2, line) * ran;
+	// the stone darkens in the gap and is scorched a little round it
 	vec3 base = texture(albedo_tex, UV).rgb;
-	ALBEDO = base * (1.0 - gap * 0.85);
+	float scorch = smoothstep(0.55, 0.92, line) * ran;
+	ALBEDO = base * (1.0 - gap * 0.92) * (1.0 - scorch * 0.35);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	ROUGHNESS = texture(rough_tex, UV).g;
-	float near = smoothstep(0.35, 0.9, line) * ran;
-	float glow = thread * 2.6 + gap * 0.9 + near * 0.18 + vein * ran * 0.22 * smoothstep(0.6, 0.0, d - reach + 0.6);
-	EMISSION = light_col * glow * power * flicker;
+	// hotter near the blow, and pulses of light running out along the cracks
+	float near_hit = mix(1.0, 0.45, smoothstep(0.0, max(reach, 0.3), d));
+	float run = 0.7 + 0.3 * sin(d * 16.0 - TIME * 7.0 + n * 6.0);
+	float heat = (0.7 + 0.6 * n2) * near_hit * run;
+	vec3 hot = mix(light_col, vec3(1.0), 0.75);
+	vec3 e = light_col * gap * 1.5 + hot * core * 2.6 + light_col * scorch * 0.06;
+	// the old veins wake faintly where the light has reached
+	e += light_col * vein * ran * 0.12 * smoothstep(0.7, 0.0, d - reach + 0.7);
+	EMISSION = e * heat * power * flicker;
 }
