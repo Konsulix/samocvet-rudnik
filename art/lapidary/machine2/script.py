@@ -82,9 +82,9 @@ def box(c,a,b,d,m=I):
  ids=[vert(c+a*i+b*j+d*k) for k in [-1,1] for j in [-1,1] for i in [-1,1]]
  for f in [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)]:face([ids[i] for i in f],m)
 def block(c,x,y,z,m=I):box(V(c),X*x/2,Y*y/2,Z*z/2,m)
-F=V((-1.29,.45,-.34));P=V((-1.29,-.305,.765))
-A=V((-.93,-.305,.882));D=V((-.714,-.305,.882))
-T=V((-.93,-.305,.765));J=V((-.714,-.305,0));K=-Y*.305
+F=V((-1.69,.45,-.34));P=V((-1.69,-.305,.810))
+A=V((-1.33,-.305,.927));D=V((-1.114,-.305,.927))
+T=V((-1.33,-.305,.810));J=V((-1.114,-.305,0));K=-Y*.305
 post=V((-.936,0,-.665));tip=V((.18,.27,.55))
 def bush(p,w,a,b,r=.019,h=.045,m=G):
  lat(p,w,[(a,r),(a,h),(b,h),(b,r)],m,12 if p==F else 8,True)
@@ -99,9 +99,9 @@ lat(O,Y,[(-.099,1.008),(-.099,1.044),(-.089,1.054),(-.074,1.054),(-.07,1.048),(.
 end()
 start('Base')
 # Vary the drum's radius independently of the flat inspection port.
-angles=[-.395+i*(pi+.81)/39 for i in range(40)]
+angles=[-1.02+i*(pi+2.01)/39 for i in range(40)]
 def contour(r,d):
- return [(-1.145-d,.966+d),(-.528,.966+d),(-.464,.949+d)]+[(r*sin(t),r*cos(t)) for t in angles]+[(-.61,-.883-d),(-.85,-.817-d),(-1.02,-.73),(-1.126,-.61),(-1.173-d,-.46),(-1.173-d,.69),(-1.173-d,.84),(-1.17-d,.94+d)]
+ return [(-1.545-d,1.011+d),(-.928,1.011+d),(-.895+d,.972+d)]+[(r*sin(t),r*cos(t)) for t in angles]+[(-1.12,-.536-d),(-1.44,-.525-d),(-1.54,-.48),(-1.573-d,-.426),(-1.573-d,.735),(-1.573-d,.885),(-1.57-d,.985+d)]
 outline=contour(.973,0)
 def loop(y,r,d=0):
  return [vert((x,y,z)) for x,z in contour(r,d)]
@@ -116,21 +116,25 @@ for i,(a,b) in enumerate(zip(rs,rs[1:])):
 for i in range(1,len(outline)):
  j=(i+1)%len(outline)
  if i==len(outline)-3:
-  for z0,z1,y0,y1 in [(.69,.735,-.431,-.179),(.795,.84,-.431,-.179),(.735,.795,-.431,-.335),(.735,.795,-.275,-.179)]:
-   face([vert((-1.173,y,z)) for z,y in [(z0,y0),(z1,y0),(z1,y1),(z0,y1)]],I)
+  for z0,z1,y0,y1 in [(.735,.78,-.431,-.179),(.84,.885,-.431,-.179),(.78,.84,-.431,-.335),(.78,.84,-.275,-.179)]:
+   face([vert((-1.573,y,z)) for z,y in [(z0,y0),(z1,y0),(z1,y1),(z0,y1)]],I)
  else:
   for a,b in zip(rs[6:9],rs[7:10]):face([a[i],a[j],b[j],b[i]],I)
 face(rs[0][::-1],I)
 for y,row,sign in [(-.108,rs[-1],1),(-.178,loop(-.178,.984),-1)]:
- inner=[vert(unit(X*x+Z*z)*.031+Y*y) for x,z in outline]
- for i in range(len(row)):face([row[i-1],row[i],inner[i],inner[i-1]][::sign],I)
+ # Cap the projecting wing separately so the spindle fan never folds
+ # back over the re-entrant corner behind the inspection port.
+ drum=row[3:3+len(angles)]
+ face((row[2+len(angles):]+row[:4])[::sign],I)
+ inner=[vert(radial(t)*.031+Y*y) for t in angles]
+ for i in range(len(drum)):face([drum[i-1],drum[i],inner[i],inner[i-1]][::sign],I)
 # port reveal and chased lip
 def frame(l,r,b,t,k,z):
  return [vert((x,y,z)) for x,y in [(l,b+k),(l+k,b),(r-k,b),(r,b+k),(r,t-k),(r-k,t),(l+k,t),(l,t-k)]]
-frames=[frame(-1.145+d,-.528-d,-.431+d,-.179-d,k,z) for d,k,z in [(0,.0001,.966),(.004,.026,.981),(.016,.026,.981),(.021,.024,.963),(.021,.024,.908)]]
+frames=[frame(-1.545+d,-.928-d,-.431+d,-.179-d,k,z+.045) for d,k,z in [(0,.0001,.966),(.004,.026,.981),(.016,.026,.981),(.021,.024,.963),(.021,.024,.908)]]
 for i,(a,b) in enumerate(zip(frames,frames[1:])):join(a,b,G if i in (0,1,2) else I)
-for x in [-1.125,-.548]:
- for y in [-.411,-.199]:cyl(V((x,y,.97)),Z,0,.013,.012,G,8)
+for x in [-1.525,-.948]:
+ for y in [-.411,-.199]:cyl(V((x,y,1.015)),Z,0,.013,.012,G,8)
 bush(O,Y,-.107,-.079,.03,.082)
 exec(compile(open('tablet.py').read(),'tablet.py','exec'))
 pawStart=len(faces)
@@ -162,7 +166,7 @@ def foot(c,a):
   tube([c+Y*y+u*f+v*x*side for y,f,x in [(-.627,.139,.088),(-.577,.117,.069),(-.514,.088,.054),(-.429,.088,.043),(-.326,.095,.059),(-.25,.093,.104),(-.199,.071,.139)]],[.017,.026,.016,.009,.012,.021,.005],G,5)
  tube([c+Y*y+u*f for y,f in [(-.618,.153),(-.562,.133),(-.521,.115),(-.47,.094)]],[.024,.039,.022,.003],G,6)
 firstPaw=len(verts)
-foot(radial(.375)*1.012,.375)
+foot(radial(pi/4)*1.012,pi/4)
 pawSize=len(verts)-firstPaw
 master=faces[pawStart:].copy()
 for sx,sz in [(-1,1),(1,-1),(-1,-1)]:
@@ -171,25 +175,22 @@ for sx,sz in [(-1,1),(1,-1),(-1,-1)]:
  for i,f in enumerate(master):face([v+shift for v in f[::sx*sz]],colors[pawStart+i])
 pawEnd=len(faces)
 # Tapered palmettes with folded leaves, following the curved casting.
-for sign in [1]:
+for sign in [-1,1]:
  def leaf(coords,widths):
   pts=[]
   for t,y in coords:
-   a=.486+t*.52
+   a=.365+t*.218
    r=.993-.63*abs(y+.315)**1.5
    pts.append(radial(sign*a)*(r+.009)+Y*y)
   tube(pts,widths,G,4)
  leaf([(0,-.42),(.18,-.43),(.32,-.408),(.51,-.326),(.68,-.269),(.84,-.25),(.97,-.271),(1,-.314),(.94,-.335),(.88,-.31)],[.004,.012,.016,.018,.022,.028,.023,.016,.013,.002])
- leaf([(.31,-.409),(.49,-.375),(.69,-.38),(.79,-.415),(.81,-.453),(.76,-.465)],[.006,.018,.027,.023,.013,.001])
- leaf([(.47,-.34),(.49,-.291),(.44,-.254),(.35,-.234),(.31,-.249)],[.008,.019,.027,.016,.001])
- leaf([(.1,-.46),(.32,-.488),(.55,-.481),(.61,-.45),(.58,-.431)],[.002,.012,.019,.012,.001])
- leaf([(.49,-.31),(.568,-.247),(.66,-.222)],[.005,.014,.001])
+ leaf([(.47,-.34),(.49,-.291),(.35,-.234),(.25,-.249)],[.008,.015,.021,.001])
 # Integral projecting socket on the rear cornice
 socket=V((-.403,0,-1.08))
 lat(socket,Y,[(-.19,0),(-.19,.079),(-.135,.098),(-.108,.098),(-.108,0)],I,16)
 rod(socket-Y*.182,socket+Z*.218-Y*.242,.068,I,12)
 lat(socket,Y,[(-.134,.096),(-.13,.101),(-.119,.101),(-.116,.096)],G,16)
-q=V((-1.11,0,-.34))
+q=V((-1.51,0,-.34))
 lat(q,Y,[(-.16,.088),(-.105,.088),(-.05,.075),(.31,.052),(.39,.072),(.39,0)],I,16)
 for y in [-.083,.326]:cyl(q,Y,y,y+.021,.074,G,16)
 bush(F,X,.115,.267,.034,.093,I);bush(F,X,.112,.129,.034,.081)
@@ -285,12 +286,12 @@ def spur(p,n,u,phase):
 spur(A,19,X,0)
 end()
 start('GearB',D)
-cyl(J,Z,.047,.903,.017,I,12)
+cyl(J,Z,.047,.948,.017,I,12)
 spur(D,17,-X,.5)
 miter(J,Z,X,0)
 end()
 start('Shaft',J)
-cyl(J,X,.047,.668,.017,I,12)
+cyl(J,X,.047,1.068,.017,I,12)
 miter(J,X,Z,.5);miter(K,-X,Y,0)
 end()
 start('Spindle',O)
@@ -385,6 +386,8 @@ def render(label,eye,target,width,w,h,ortho=False):
  sc.render.resolution_x=w;sc.render.resolution_y=h;sc.render.resolution_percentage=55 if "--draft" in sys.argv else 100
  if "--draft" in sys.argv:sc.cycles.samples=6
  sc.render.filepath=os.path.abspath('preview_'+label+'.png');bpy.ops.render.render(write_still=True)
+render('close',(-.39,.38,4.45),(-.33,-.517,.96),2.85,1880,654)
+if '--close-only' in sys.argv:sys.exit(0)
 render('plate',(-.22,-.18,2.52),(0,-.466,1.02),1.34,1600,980)
 if '--plate-only' in sys.argv:sys.exit(0)
 from mathutils import Matrix
@@ -411,16 +414,16 @@ render('under',(0,-2.8,5),(0,-.475,0),2.18,1100,1200,True)
 bm=bmesh.new();bm.from_mesh(proofFeet.data)
 bmesh.ops.delete(bm,geom=[f for f in bm.faces if max(v.co.z for v in f.verts)>-.53],context='FACES')
 bm.to_mesh(proofFeet.data);bm.free()
-render('soles',(0,5,.0001),(0,-.475,0),2.82,800,1250,True)
+render('soles',(0,5,.0001),(0,-.475,0),3.48,1000,1250,True)
 under.hide_render=proofFeet.hide_render=True
 ground.hide_render=False
 for ob in objs.values():ob.hide_render=False
 if '--details' in sys.argv:sys.exit(0)
-render('34',(-6.26,3.15,12.4),(-.492,.338,0),4.25,1500,1050)
+render('34',(-6.26,3.15,12.4),(-.692,.338,0),4.45,1500,1050)
 if '--draft' in sys.argv:sys.exit(0)
-render('front',(-.34,1.095,7),(-.34,.377,0),4.56,1500,1000)
-render('top',(-.33,6,.0001),(-.33,0,0),3.52,1500,1120,True)
-render('gears',(-1.21,-.205,2.38),(-.838,-.30,.9),.87,1300,800)
+render('front',(-.59,1.095,7),(-.59,.377,0),4.56,1500,1000)
+render('top',(-.59,6,.0001),(-.59,0,0),3.86,1500,1120,True)
+render('gears',(-1.61,-.205,2.425),(-1.238,-.30,.945),.87,1300,800)
 def proof(name,p,profile,col,metal):
  m=bpy.data.materials.new(name);m.use_nodes=True;mats[name]=m
  bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(*col,1)
@@ -429,6 +432,7 @@ def proof(name,p,profile,col,metal):
  for f in objs[name].data.polygons:f.use_smooth=name!='Stone'
 proof('Stone',V((.5,.26,.4)),[(-.2,0),(0,.2),(.2,0)],(.72,.79,.91),.22)
 proof('Water',V((.18,.134,.55)),[(-.034,0),(-.03,.014),(-.019,.022),(-.007,.023),(.012,.016),(.049,.002),(.051,0)],(.47,.79,1),.55)
+render('ingame',(-.34,1.095,7),(-.59,.377,0),3.97,1500,1100)
 render('game',(.3,.7,2.6),(.35,0,.45),1.90,1500,1100)
 print('DONE')
 

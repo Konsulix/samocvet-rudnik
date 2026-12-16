@@ -65,14 +65,14 @@ const DISC_SCREEN := Rect2(18, 586, 354, 54)
 ## and its crank turn round an axle along (0.916, 0, 0.401) through their own pivots
 ## concept B (art/lapidary/machine2: concept_b.png, TASK.md, NOTES.md): disc radius 1, top at 0, paws at -0.512, the
 ## crank on the left; everything turns from the crank's angle by the model's ratios
-const MACHINE_K := 0.45
+const MACHINE_K := 0.42
 const MACHINE_YAW := 0.12
-const MACHINE_X := 0.12
+const MACHINE_X := 0.27
 const MACHINE_FEET := 0.76
 const CRANK_SPEED := 1.1                # rad/s of the crank (the disc 7.7 times that)
 const R_PULLEY := 357.0 / 62.0
 const R_OUT := 399.0 / 62.0          # GearB; the shaft and the spindle turn it back (bevel pairs)
-const BELT_TRAVEL := 0.714 * 16.0 / 5.5738451     # belt UV per crank radian
+const BELT_TRAVEL := 0.714 * 16.0 / 5.64118472    # belt UV per crank radian
 ## the stone over the disc in the machine's own units (the model's task puts the drip's landing left of it and nearer
 ## the player — on view)
 const STONE_IN := Vector3(0.5, 0.14, 0.4)
@@ -80,7 +80,7 @@ var _crank := 0.0
 var _parts := {}                 # name -> [node, axis, ratio]
 var _stone_at := Vector3.ZERO
 ## the ghost hand on the crank (the model's Hand: its origin the grip; it orbits the crank's axle without turning)
-const CRANK_PIVOT := Vector3(-1.29, 0.45, -0.34)
+const CRANK_PIVOT := Vector3(-1.69, 0.45, -0.34)
 const ARM_END := 0.62
 var _hand: Node3D
 var _hand_rest := Vector3.ZERO
