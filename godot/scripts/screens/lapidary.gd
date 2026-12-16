@@ -45,7 +45,13 @@ const GROUPS := [
 ]
 const CENTRE := Vector3(0, -0.27, 0)    # the gem's middle (the rough is laid round it)
 const STONE_K := 0.2                   # the stone's size in the scene
-const STONE_Y := 0.78                   # held above the lap
+const STONE_Y := 0.6                    # over the lap
+const STONE_Z := 0.1
+## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
+## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
+## and the disc's ellipse on the screen at zoom 1, points
+const DISC_3D := Vector4(0.0, 0.1, -0.1, 0.76)
+const DISC_SCREEN := Rect2(18, 586, 354, 54)
 const PERFECT := 0.3
 const CHIPS := 3
 const FLOW_AT := 3
@@ -129,6 +135,9 @@ var _fits := {}             # cut id -> GemCuts.fit
 var _local_faces: Array = []
 var _gpts := PackedVector3Array()
 var _choosing := true
+var _disc_fx: Array = []
+var _spin_a := 0.0
+var _wet := 0.0
 var _tiles := {}            # cut id -> its tile
 var _bgt: TextureRect
 var _zoom := 1.0
@@ -289,6 +298,19 @@ func _ready() -> void:
 		_root.add_child(bg)
 		_bgt = bg
 		_painted = true
+		# the painted disc's life: under the 3D (it is on the painting), scaled with it (children of the picture)
+		for m in [1, 0]:
+			var fx := ColorRect.new()
+			fx.position = DISC_SCREEN.position
+			fx.size = DISC_SCREEN.size
+			fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sm := ShaderMaterial.new()
+			sm.shader = load("res://shaders/lap_disc_fx.gdshader")
+			sm.set_shader_parameter("mode", m)
+			sm.set_shader_parameter("contact", Vector2(0.0, 0.45))
+			fx.material = sm
+			bg.add_child(fx)
+			_disc_fx.append(fx)
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
 	svc.position = Vector2.ZERO
@@ -481,41 +503,38 @@ func _build_scene() -> void:
 		sm0.albedo_color = Color(0, 0, 0)
 	w.add_child(table)
 	# the lap: a steel disc spinning, the machine's rim round it, its hub
-	_wheel = MeshInstance3D.new()
-	var wm := CylinderMesh.new()
-	wm.top_radius = 0.72
-	wm.bottom_radius = 0.72
-	wm.height = 0.08
-	wm.radial_segments = 96
-	_wheel.mesh = wm
-	var wmat := ShaderMaterial.new()
-	wmat.shader = load("res://shaders/lap_wheel.gdshader")
-	_wheel.material_override = wmat
-	_wheel.position = Vector3(-0.05, 0.25, -0.25)
-	_wheel.scale = Vector3.ONE
-	w.add_child(_wheel)
-	var rim := MeshInstance3D.new()
-	var rm := CylinderMesh.new()
-	rm.top_radius = 0.8
-	rm.bottom_radius = 0.92
-	rm.height = 0.34
-	rm.radial_segments = 96
-	rim.mesh = rm
-	rim.material_override = _std(Color(0.2, 0.17, 0.12), 0.4, 0.5)
-	rim.position = Vector3(-0.05, 0.08, -0.25)
-	w.add_child(rim)
-	var hub := MeshInstance3D.new()
-	var hm := CylinderMesh.new()
-	hm.top_radius = 0.07
-	hm.bottom_radius = 0.09
-	hm.height = 0.08
-	hub.mesh = hm
-	hub.material_override = _std(Color(0.45, 0.42, 0.38), 0.8, 0.35)
-	_wheel.add_child(hub)
-	hub.position.y = 0.06
+	# the lap is painted (the background): here only an unseen disc on its top that catches the stone's shadow
+	if _painted:
+		var dc := MeshInstance3D.new()
+		var dcm := CylinderMesh.new()
+		dcm.top_radius = DISC_3D.w
+		dcm.bottom_radius = DISC_3D.w
+		dcm.height = 0.01
+		dcm.radial_segments = 64
+		dc.mesh = dcm
+		var dmat := StandardMaterial3D.new()
+		dmat.shadow_to_opacity = true
+		dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dmat.albedo_color = Color(0, 0, 0)
+		dc.material_override = dmat
+		dc.position = Vector3(DISC_3D.x, DISC_3D.y, DISC_3D.z)
+		w.add_child(dc)
+	else:
+		_wheel = MeshInstance3D.new()
+		var wm := CylinderMesh.new()
+		wm.top_radius = 0.66
+		wm.bottom_radius = 0.66
+		wm.height = 0.08
+		wm.radial_segments = 96
+		_wheel.mesh = wm
+		var wmat := ShaderMaterial.new()
+		wmat.shader = load("res://shaders/lap_wheel.gdshader")
+		_wheel.material_override = wmat
+		_wheel.position = Vector3(DISC_3D.x, DISC_3D.y - 0.04, DISC_3D.z)
+		w.add_child(_wheel)
 	# the stone hangs over the lap by itself (16.12, the user: no rod — cleaner)
 	_holder = Node3D.new()
-	_holder.position = Vector3(0, STONE_Y, 0)
+	_holder.position = Vector3(0, STONE_Y, STONE_Z)
 	w.add_child(_holder)
 	_spin = Node3D.new()
 	_holder.add_child(_spin)
@@ -616,6 +635,13 @@ func _process(dt: float) -> void:
 	_mark = u if u < 1.0 else 2.0 - u
 	if _bar: _bar.queue_redraw()
 	if _wheel: _wheel.rotation.y -= dt * 7.0
+	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
+	_spin_a += dt * 7.0
+	_wet = move_toward(_wet, 0.15, dt * 0.06)
+	for fx in _disc_fx:
+		var sm := (fx as ColorRect).material as ShaderMaterial
+		sm.set_shader_parameter("spin", _spin_a)
+		sm.set_shader_parameter("wet", _wet)
 	if _spin:
 		_spin.quaternion = _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
 		_dip = move_toward(_dip, 0.0, dt * 2.2)
@@ -802,6 +828,7 @@ func _hit() -> void:
 		to.append(cw)
 	_anim = {idx = idx, from = from, to = to, t = 0.0}
 	_dip = 1.0
+	_wet = minf(1.0, _wet + 0.22)
 	_sparks(score)
 	_bar_flash = 1.0
 	_bar_col = Color("#ffd36a") if score >= 1.0 else (Color("#9ff0a8") if not chip else Color("#ff7a5c"))
@@ -1257,23 +1284,23 @@ func _build_choose() -> void:
 	bs.set_border_width_all(2)
 	bs.set_corner_radius_all(12)
 	back.add_theme_stylebox_override("panel", bs)
-	back.position = Vector2(24, vs.y - 172)
-	back.size = Vector2(vs.x - 48, 150)
+	back.position = Vector2(24, vs.y - 118)
+	back.size = Vector2(vs.x - 48, 108)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(back)
 	_choose_ui.append(back)
-	_desc = _line(vs.y - 164, 13, Kit.CREAM)
+	_desc = _line(vs.y - 112, 12, Kit.CREAM)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.position.x = 40
-	_desc.size = Vector2(vs.x - 80, 44)
+	_desc.size = Vector2(vs.x - 80, 34)
 	_choose_ui.append(_desc)
 	var go := Ov.btn("Cut", "green", _start_cutting)
-	go.position = Vector2(vs.x * 0.5 - 90, vs.y - 96)
-	go.size = Vector2(180, 52)
+	go.position = Vector2(vs.x * 0.5 - 80, vs.y - 66)
+	go.size = Vector2(160, 46)
 	_root.add_child(go)
 	_choose_ui.append(go)
-	var tip := _line(vs.y - 116, 11, Kit.DIM)
-	tip.text = "Drag to turn the rough · the white line is the cut's outline in it"
+	var tip := _line(vs.y - 146, 11, Kit.CREAM)
+	tip.text = "Drag to turn the rough · the white line: the cut in it"
 	_choose_ui.append(tip)
 
 ## a tile: the cut's outline from above (its table inside), its name, the carats it keeps of this rough, its
