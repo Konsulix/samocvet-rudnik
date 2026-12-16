@@ -3,12 +3,14 @@ extends RefCounted
 const TITLE := "Amethyst"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Quartz := preload("res://scripts/astra/quartz.gd")
+const Glints := preload("res://scripts/astra/scintillation.gd")
 const Associates := preload("res://scripts/astra/associates.gd")
 const Agate := preload("res://scripts/astra/agate.gd")
 
 enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE }
 enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM }
 
+var stars: Glints
 var associates: Associates
 var companion := 1.0
 var rng := RandomNumberGenerator.new()
@@ -57,6 +59,7 @@ func _make(seed_v: int) -> Node3D:
     grape = _f(0.0, 0.95)
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
     stone = Agate.new(rng, _f(1.11, 1.34))
+    stars = Glints.new(seed_v)
     associates = Associates.new(seed_v)
     companion = associates.rng.randf()
     _spires()
@@ -65,8 +68,12 @@ func _make(seed_v: int) -> Node3D:
         _badge("pyrite", "Pyrite", associates.pyrite(stone,mirror),Vector3(0,0.65,1))
     elif companion < 0.34:
         _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
-    _druse()
+    if companion < 0.34 and not associates.solid.positions.is_empty():
+        for j in 6:
+            var i := stars.rng.randi_range(0,associates.solid.positions.size() - 1)
+            stars.glint(associates.solid.positions[i],associates.solid.normals[i],0.144,0.92)
     stone.make(root, rng)
+    _druse()
     associates.finish(root)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst.gdshader")
@@ -74,6 +81,7 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("grape", grape)
     mat.set_shader_parameter("zone", zone)
     clear.finish(root, "Quartz", mat)
+    stars.finish(root)
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
     root.set_meta("glow", Color("774acb").lerp(Color("ac418a"), grape * 0.72))
@@ -95,6 +103,18 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
         h = minf(length * 0.68, radius * 3.65)
         foot = start + shaft * (length - h)
     var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, _tint(0, _f(0.84, 1.0)), true, mantle)
+    if leader or radius > 0.17 or stars.rng.randf() < 0.49:
+        stars.glint(tip,shaft,0.115 + radius * 0.38,stars.rng.randf() * 0.47)
+    if radius > 0.29:
+        var eye := foot + shaft * (h - radius) + Vector3.BACK.slide(shaft).normalized() * radius
+        var nearest := INF
+        var index := 0
+        for i in range(clear.positions.size() - 3, maxi(0,clear.positions.size() - 460), -3):
+            var d := clear.positions[i].distance_squared_to(eye)
+            if d < nearest:
+                nearest = d
+                index = i
+        stars.glint(clear.positions[index],clear.normals[index],0.183,0.13)
     if leader and companion >= 0.34 and companion < 0.45:
         var point := associates.spirit(clear,foot,shaft,h,radius,roll)
         _badge("spirit","Spirit",point,Vector3.BACK)
@@ -187,8 +207,9 @@ func _druse() -> void:
         var scale := _f(0.68,1.26)
         for j in rng.randi_range(17, 36):
             var a := sector + rng.randfn(0,0.32)
-            var root := stone.rim(a, _f(0.51,0.93))
-            root.y -= associates.clearance(root)
+            var root := stone.surface(a, _f(0.51,0.91))
+            if associates.crowded(root):
+                continue
             var r := scale * _f(0.031,0.105)
             var axis := Vector3(cos(a) * _f(0,1.15),1,sin(a) * _f(0,1.15)).normalized()
             var length := _f(2.4,4.9) * r
@@ -197,8 +218,9 @@ func _druse() -> void:
     for i in 230:
         var a := _f(0,TAU)
         var r := _f(0.018,0.055)
-        var root := stone.rim(a, _f(0.6,0.977))
-        root.y -= associates.clearance(root)
+        var root := stone.surface(a, _f(0.60,0.94))
+        if associates.crowded(root):
+            continue
         var axis := Vector3(0.57 * cos(a),1,0.57 * sin(a)).normalized()
-        Quartz.grow(clear, rng, root - Vector3.UP * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
+        Quartz.grow(clear, rng, root - axis * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
                 _tint(1,0.92,_f(0.6,0.97) * _exposure(root, axis)), false)

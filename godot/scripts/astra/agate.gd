@@ -39,6 +39,9 @@ func rim(a: float, radius: float = 1.0) -> Vector3:
             + 0.044 * sin(8 * a + 2.6 * phase) + 0.024 * cos(13 * a))
     return point(width * cos(a) * r, depth * sin(a) * r)
 
+func surface(a: float, radius: float) -> Vector3:
+    return _slice(a, CROWN * radius, 0.0)
+
 func _slice(a: float, level: float, rough: float) -> Vector3:
     var t := clampf((level - CROWN) / WALL, 0.0, 1.0)
     var s := clampf(1.0 - (level - CROWN - WALL) / SOLE, 0.0, 1.0)

@@ -9,12 +9,11 @@ var rng := RandomNumberGenerator.new()
 var solid := Batch.new()
 var seats := PackedVector4Array()
 
-func clearance(at: Vector3) -> float:
-    var depth := 0.0
+func crowded(at: Vector3) -> bool:
     for s in seats:
-        var d := Vector2(s.x - at.x,s.z - at.z).length() / s.w
-        depth = maxf(depth,(1.0 - smoothstep(0.65,1.18,d)) * 0.34)
-    return depth
+        if Vector2(s.x - at.x,s.z - at.z).length_squared() < s.w * s.w:
+            return true
+    return false
 
 func _init(seed_v: int) -> void:
     rng.seed = seed_v ^ 0x4ab12049
@@ -59,7 +58,7 @@ func cube(center: Vector3, frame: Basis, size: float, light: float = 1.0) -> voi
                                 face+side+up, rim)
 
 func _spray(stone: Agate, angle: float, radius: float, size: float) -> Vector3:
-    var root := stone.rim(angle, radius) + Vector3.UP * size * 0.73
+    var root := stone.surface(angle, radius) + Vector3.UP * size * 0.73
     var out := Vector3(cos(angle),0,sin(angle))
     var along := out.cross(Vector3.UP)
     var frame := Quartz.basis((Vector3.UP + out * _f(0.39,1.1) + along * _f(-0.65,0.56)),_f(0,TAU))
@@ -75,12 +74,12 @@ func _spray(stone: Agate, angle: float, radius: float, size: float) -> Vector3:
         var offset := (along * cos(a) + out * sin(a)) * size
         var sub := size * _f(0.39,0.77)
         var lean := frame.rotated(out, _f(-0.42,0.53))
-        cube(root + offset * 1.42 + Vector3.UP * _f(-0.73,0.26) * size, lean, sub, _f(0.61,1.0))
+        cube(root + offset * 1.22 + Vector3.UP * _f(-0.73,0.26) * size, lean, sub, _f(0.61,1.0))
     for i in 24:
         var r := size * _f(0.12,0.37)
-        var site := stone.rim(angle + rng.randfn(0,0.31), _f(0.72,0.99))
+        var site := stone.surface(angle + rng.randfn(0,0.31), _f(0.65,0.93))
         var local := Quartz.basis((Vector3.UP + out * _f(0.14,1.2) + along * _f(-1,1)),_f(0,TAU))
-        cube(site + Vector3.UP * r, local, r, _f(0.51,0.87))
+        cube(site + Vector3.UP * r * 0.40, local, r, _f(0.51,0.87))
     return root + frame.y * size
 
 func pyrite(stone: Agate, side: float) -> Vector3:
@@ -142,7 +141,7 @@ func _rosette(site: Vector3, out: Vector3, radius: float) -> Vector3:
 
 func rosettes(stone: Agate, side: float) -> Vector3:
     var a := PI * 0.5 + side * _f(0.40,0.64)
-    var pos := stone.rim(a,0.78) + Vector3.UP * 0.094
+    var pos := stone.surface(a,0.78) + Vector3.UP * 0.072
     var out := Vector3(0.58 * cos(a),0.60,1).normalized()
     var loc := _rosette(pos,out,_f(0.36,0.44))
     for i in 4:
@@ -151,7 +150,7 @@ func rosettes(stone: Agate, side: float) -> Vector3:
             b = a - side * 0.46
         if i == 3:
             b = a + 2.67
-        var site := stone.rim(b,0.85) + Vector3.UP * 0.062
+        var site := stone.surface(b,0.82) + Vector3.UP * 0.029
         _rosette(site,Vector3(cos(b),_f(0.47,1.05),sin(b)).normalized(),_f(0.15,0.26))
     return loc
 
