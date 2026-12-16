@@ -1,8 +1,8 @@
-# Concept B · seventh iteration
+# Concept B · eighth iteration
 
-Import **machine.glb** as a scene. The file is **2,113,604 bytes** with **24,956 triangles**, 14 mesh nodes, two empties and 18 embedded JPEGs. All scales are one. Only Hand has a nonidentity rest rotation. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
+Import **machine.glb** as a scene. The file is **5,580,204 bytes** with **182,074 triangles**, 14 mesh nodes, two empties and 18 embedded JPEGs. All scales are one. Only Hand has a nonidentity rest rotation. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
 
-For a tabletop at world Y = 0, place the machine origin at Y = 0.760 at unit scale. This raises the origin by 0.248 relative to v2. The drum extends from Y = −0.108 down to −0.596. Its mouldings continue around the left drive housing. The broad shoulders narrow into short iron legs with brass ribs. Each diagonal paw has four rounded toes with flat soles at the same height. The gear opening retains its original bounds. All working pivots remain at their v2 positions.
+For a tabletop at world Y = 0, place the machine origin at Y = 0.760 at unit scale. This raises the origin by 0.248 relative to v2. The drum extends from Y = −0.108 down to −0.596. Its mouldings continue around the left drive housing. The broad shoulders narrow into short iron legs with half-round brass beads. Each diagonal paw has four rounded toes with flat soles at the same height. The gear opening retains its original bounds. All working pivots remain at their v2 positions.
 
 ## Pivots and drive
 
@@ -10,21 +10,21 @@ Coordinates below are glTF machine coordinates. Positive rotations follow the ri
 
 | Node | Pivot (X, Y, Z) | Axis | Turns per crank turn | Triangles |
 |---|---|---|---:|---:|
-| Base | (0, 0, 0) | fixed | 0 | 6,658 |
-| Guard | (0, 0, 0) | fixed | 0 | 1,408 |
-| Crank | (−1.29, 0.45, −0.34) | +X | 1 | 756 |
-| Hand | (−1.670000, 0.11958155, −0.17349575) | translate | 0 | 3,470 |
+| Base | (0, 0, 0) | fixed | 0 | 78,834 |
+| Guard | (0, 0, 0) | fixed | 0 | 12,672 |
+| Crank | (−1.29, 0.45, −0.34) | +X | 1 | 8,012 |
+| Hand | (−1.670000, 0.11958155, −0.17349575) | translate | 0 | 20,820 |
 | Hand/ArmTop | (−1.792, 1.62458155, −0.44749575) | follows Hand | 0 | 0 |
-| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 2,426 |
+| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 29,424 |
 | Belt | (−1.29, −0.305, 0.765) | UV scroll only | 0 | 624 |
-| Pulley | (−1.29, −0.305, 0.765) | +X | 357/62 | 1,264 |
+| Pulley | (−1.29, −0.305, 0.765) | +X | 357/62 | 5,824 |
 | GearA | (−0.93, −0.305, 0.882) | +Z | −357/62 | 1,800 |
 | GearB | (−0.714, −0.305, 0.882) | +Z | 399/62 | 1,720 |
 | Shaft | (−0.714, −0.305, 0) | +X | −399/62 | 1,328 |
 | Spindle | (0, 0, 0) | +Y | −399/62 | 688 |
-| Disc | (0, 0, 0) | +Y | −399/62 | 576 |
-| Hub | (0, 0, 0) | +Y | −399/62 | 224 |
-| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 2,014 |
+| Disc | (0, 0, 0) | +Y | −399/62 | 960 |
+| Hub | (0, 0, 0) | +Y | −399/62 | 3,072 |
+| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 16,296 |
 | DripCan/DripTip | (0.18, 0.27, 0.55) | fixed empty | 0 | 0 |
 
 The casting wraps around the lap and extends left to the drive. The inspection port opens directly into that shell. Its recessed brass wheels are the 19- and 17-tooth spur pair. Three straight bevel pairs route torque between the offset axes. Each shaft, its keyed wheels and any end fasteners are part of the corresponding rotating mesh. The journal sleeves and their supports belong to Base.
@@ -74,19 +74,21 @@ Spawn at $DripCan/DripTip.global_position. The empty's **local** translation is 
 
 ## Reproduction and tests
 
-Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py generates the maps. The lap uses 1024² textures, the plate 1024 × 512 and the other four textured materials 512². Base colour is sRGB. Normals and packed roughness (G) and metallic (B) are linear. The decoded lap averages 0.220 roughness and 0.994 metallic. script.py exports before adding the studio, water and stone, then renders ten Cycles views. panels.py joins the two crank views and the two foot views into inspection pairs. The game camera looks from (0.3, 0.7, 2.6) at (0.35, 0, 0.45). Its pale radius-0.2 octahedron is centred on (0.50, 0.26, 0.40).
+Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py generates the maps. The lap uses 1024² textures, the plate 1024 × 512 and the other four textured materials 512². Base colour is sRGB. Normals and packed roughness (G) and metallic (B) are linear. The decoded lap averages 0.220 roughness and 0.994 metallic. script.py exports before adding the studio, water and stone, then renders eleven Cycles views. panels.py joins the two crank views and the two foot views into inspection pairs. The game camera looks from (0.3, 0.7, 2.6) at (0.35, 0, 0.45). Its pale radius-0.2 octahedron is centred on (0.50, 0.26, 0.40).
 
 verify.py reads the GLB and checks transforms, budgets, maps, lap, belt, spur outlines, nozzle and PNG integrity. collision.py reimports the GLB in Blender. It checks each gear mesh at 241 positions across one tooth pitch, verifies that half a pitch of intentional misalignment causes interference, and samples each rotating mesh against the fixed parts at 72 angles. The three flush mounting interfaces are excluded from the rest-pose pair test (disc/hub, crank/flywheel, post/base). These are sampled surface checks. Godot import and mobile frame time have not been tested.
 
-## Seventh iteration and visual review
+## Eighth iteration and visual review
 
-Hand is one connected, smooth, closed surface with a single plain Spirit material. The wider palm, four curled fingers, thumb, wrist, elbow and torn upper arm share 3,470 triangles. The arm is shown opaque in preview_hand.png at 0 and 180 degrees. Both views follow the grip. The game supplies the flame and transparency.
+Hand is one connected, smooth, closed surface with a single plain Spirit material. The wider palm, four curled fingers, thumb, wrist, elbow and torn upper arm share 20,820 triangles. The arm is shown opaque in preview_hand.png at 0 and 180 degrees. Both views follow the grip. The game supplies the flame and transparency.
 
-The tablet has a stepped brass frame, sloped letter walls and raised faces 0.017 above the field. The faces and field share the same worn brass maps. Grime in the field follows the letter contours in lettering.py. The O is a hexagonal brilliant with a flat table facing +Z, six star facets, six kites and twelve outer facets. Six glossy red shades (roughness 0.105) simulate internal reflections in opaque glTF. The thin brass bezel measures 0.10566 high, within the 0.1088 lettering height. See preview_plate.png for the updated close-up. The other previews retain the previous stone. Fine wear and letter counters will lose detail at the size in ingame_v5.webp.
+The tablet has a stepped brass frame, sloped letter walls and raised faces 0.017 above the field. The faces and field share the same worn brass maps. Grime in the field follows the letter contours in lettering.py. The O is a hexagonal brilliant with a flat table facing +Z, six star facets, six kites and twelve outer facets. Six glossy red shades (roughness 0.105) simulate internal reflections in opaque glTF. The thin brass bezel measures 0.10566 high, within the 0.1088 lettering height. See preview_plate.png for the updated close-up. All views use the same faceted ruby. Fine wear and letter counters will lose detail at the size in ingame_v5.webp.
 
-All four feet are reflections of one casting. The vertical shoulder axes stand at radius 1.012 and point outward at 0.375 radians (21.49 degrees) from the front or rear axis. A 45-degree layout intersected GearB. The shallower diagonals keep the legs clear of the drive and the inspection port. The soles have 40 matching points per foot at Y = −0.760. Claw tips reach −0.759. preview_paws.png isolates the four castings from below-front and removes the upper legs for a top view of the pads.
+All four feet are reflections of one casting. The vertical shoulder axes stand at radius 1.012 and point outward at 0.375 radians (21.49 degrees) from the front or rear axis. A 45-degree layout intersected GearB. The shallower diagonals keep the legs clear of the drive and the inspection port. The soles have 128 matching points per foot at Y = −0.760. Claw tips reach −0.759. preview_paws.png isolates the four castings from below-front and removes the upper legs for a top view of the pads.
 
-The flywheel uses fewer decorative rim bands and simpler spoke sections. The hub, ribs and scrollwork also use fewer triangles. The left shoulder now sits next to the window, leaving room for a scroll only on the right. The belt path, tooth profiles, gear ratios and handle geometry are unchanged.
+The legs, pads, toes, scrolls and spokes follow cubic curves. Each claw has 18 circular sections with 20 samples around each section and a single pointed tip. A rounded brass bead sinks into the iron shoulder and the pad. The stepped frame, drum, wheel and reservoir use rounded profile transitions. The crank bar and letter edges have small bevels. The hand uses one Catmull-Clark subdivision pass after fitting the grip.
+
+Dark green-black iron has fine grain. Polished brass highlights follow the raised mouldings, with darker recesses around the letters. preview_close.png shows the plate and front paws at twice the reference resolution. cmp_smooth.png places rough_v7.png on the left and the new render on the right. The framing is matched by eye.
 
 verify.py checks the ArmTop parent and offset, paired hand edges, connectivity, normals, mirrored soles, texture data, drive dimensions, budgets and preview integrity. collision.py also checks hand self-intersections and the translating hand at 144 crank angles. All clearance and engagement tests passed on the exported GLB.
 
