@@ -7,7 +7,7 @@ float h(float x) { return fract(sin(x * 91.7) * 43758.5); }
 
 void fragment() {
 	vec3 lp = (inverse(MODEL_MATRIX) * vec4((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0)).xyz;
-	float r = length(lp.xz);
+	float r = length(lp.xz) * (1.75 / 0.72);   // (the disc is 0.72 across now: its patterns laid out as for 1.75)
 	float a = atan(lp.z, lp.x);
 	float groove = 0.5 + 0.5 * sin(r * 260.0);
 	float band = smoothstep(0.0, 0.04, abs(fract(r * 2.2) - 0.5) - 0.42);
