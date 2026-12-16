@@ -53,7 +53,11 @@ void fragment() {
 	// the stone darkens in the gap and is scorched a little round it
 	vec3 base = texture(albedo_tex, UV).rgb;
 	float scorch = smoothstep(0.55, 0.92, line) * ran;
-	ALBEDO = base * (1.0 - gap * 0.92) * (1.0 - scorch * 0.35);
+	// where it was struck: a fresh pale pock where the rind flaked off, scorched dark round its rim
+	float dent = smoothstep(0.11, 0.03, d + (n2 - 0.5) * 0.04) * step(0.001, reach) * (1.0 - burst);
+	float rimd = smoothstep(0.16, 0.1, d) * (1.0 - dent) * step(0.001, reach) * (1.0 - burst);
+	ALBEDO = base * (1.0 - gap * 0.92) * (1.0 - scorch * 0.35) * (1.0 - rimd * 0.5);
+	ALBEDO = mix(ALBEDO, vec3(0.26, 0.24, 0.23) * (0.7 + 0.6 * n2), dent * 0.85);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	ROUGHNESS = texture(rough_tex, UV).g;
 	// hotter near the blow, and pulses of light running out along the cracks

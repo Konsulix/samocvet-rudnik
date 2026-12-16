@@ -41,6 +41,12 @@ const SAMPLES := {
 	# the lapidary's wheel (Lapidary; synthesised — prototype/tools/lap_sounds.py): a stone ground, a chip flying
 	lap_grind = {f = ["lap_grind"], db = -12.0},
 	lap_chip = {f = ["lap_chip", "bfh1_glass_breaking_05"], db = -6.0, all = true},
+	# the 3D geode (GeodeOpen): a blow on the rind — a dull knock of stone with chips skittering, heavier with every
+	# tap (arg = the tap); the light inside rings a little higher each time; the burst — rock splitting, glass shattering
+	geo_hit = {f = ["impactMining_001", "impactPunch_heavy_000", "chips-collide-1"], all = true, db = -3.0, pitch = 0.78, step = -0.06},
+	geo_ring = {f = ["impactGlass_light_001"], db = -14.0, pitch = 0.9, step = 0.12},
+	geo_charge = {f = ["bfh1_rock_falling_04", "magical_5"], all = true, db = -9.0, pitch = 0.6},
+	geo_burst = {f = ["bfh1_rock_breaking_02", "impactPunch_heavy_001", "bfh1_glass_breaking_05"], all = true, db = 0.0, pitch = 0.8},
 	# the end of a level, put together from the game's own stones and crystals (prototype/tools/sfx_cut.py):
 	# won — a geode splits and its crystals ring out over the singing bowl; lost — rock comes down over a low hum
 	# and a slow heavy bell

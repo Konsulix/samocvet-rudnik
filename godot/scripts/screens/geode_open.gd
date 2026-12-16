@@ -138,6 +138,7 @@ class Geode:
 	var yaw_v := 0.0
 	var pitch_v := 0.0
 	var core: MeshInstance3D # the stone's light, bared by the burst
+	var flakes: Array[Dictionary] = []   # chips of rind knocked off by the taps: {n, v, axis, w, t}
 
 	func _init(stone: Dictionary) -> void:
 		s = stone
@@ -377,8 +378,13 @@ func _hit(g: Geode) -> void:
 	g.grow_t = _t
 	for cr in g.cracks:
 		if int(cr.born) <= g.hits and float(cr.t0) < 0.0: cr.t0 = _t
-	Sfx.play("crack", g.hits)
-	Sfx.buzz(20 + g.hits * 12 + g.tier * 6)
+	if g.vp:
+		Sfx.play("geo_hit", g.hits)
+		Sfx.play("geo_ring", g.hits + g.tier)
+		Sfx.buzz(35 + g.hits * 15)
+	else:
+		Sfx.play("crack", g.hits)
+		Sfx.buzz(20 + g.hits * 12 + g.tier * 6)
 	_shake = maxf(_shake, 3.0 + g.hits * 1.5 + (g.tier * 1.5 if g.hits >= 2 else 0.0))
 	_chips(g, 10 + g.hits * 8)
 	# a burst of sparks out of the blow
@@ -389,11 +395,12 @@ func _hit(g: Geode) -> void:
 	if g.hits >= 1: _hint.text = ""   # (27.11: one tap, `short`, jumps to the last — the hint stayed)
 	if g.hits >= g.need:
 		g.hold_t = _t
+		if g.vp: Sfx.play("geo_charge")
 		get_tree().create_timer(_hold_len(g)).timeout.connect(func(): _split(g))
 
 func _split(g: Geode) -> void:
 	g.split_t = _t
-	Sfx.play("rock")
+	Sfx.play("geo_burst" if g.vp else "rock")
 	Sfx.buzz(60 + g.tier * 40)
 	_shake = 6.0 + g.tier * 3.0
 	_flash.color = Color(g.col, 0.0)
@@ -898,6 +905,7 @@ func _hit3(g: Geode) -> void:
 		g.yaw_v += off.x * 3.2
 		g.pitch_v += off.y * 2.4
 	_stop(0.05 + 0.02 * g.hits)
+	_flake3(g)
 	if g.hits == 1: g.hit3 = _pick3(g)
 	g.reach3_from = g.reach3
 	g.reach3_to = 0.5 + 2.1 * float(g.hits) / g.need
@@ -951,6 +959,7 @@ func _burst3(g: Geode) -> void:
 	g.vp.add_child(g.core)
 
 func _drive3d(g: Geode, dt: float) -> void:
+	_drive_flakes(g)
 	var s := g.size * VP_K
 	g.view.position = g.at - Vector2(s, s) / 2.0
 	g.view.size = Vector2(s, s)
@@ -1005,3 +1014,32 @@ func _drive3d(g: Geode, dt: float) -> void:
 			n.basis = Basis(ch.axis as Vector3, float(ch.w) * st)
 			n.scale = Vector3.ONE * clampf(1.0 - maxf(0.0, st - 0.3) * 1.2, 0.05, 1.0)
 			(n as GeometryInstance3D).transparency = clampf((st - 0.25) / 0.35, 0.0, 1.0)
+
+## chips of rind knocked off where it is struck: small copies of the stone's own chunks (the same rind and break
+## faces), shot out from the blow, tumbling, falling, gone in under a second
+func _flake3(g: Geode) -> void:
+	if g.chunks.is_empty(): return
+	var nrm := g.hit3.normalized()
+	for i in 3 + g.hits * 2:
+		var src: MeshInstance3D = g.chunks[_rng.randi() % g.chunks.size()].n
+		var f := src.duplicate() as MeshInstance3D
+		f.visible = true
+		f.position = g.hit3 * 1.02
+		f.scale = Vector3.ONE * _rng.randf_range(0.1, 0.2)
+		g.model.add_child(f)
+		var side := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 1), _rng.randf_range(-1, 1))
+		g.flakes.append({n = f, v = nrm * _rng.randf_range(1.6, 2.8) + side * 0.9 + Vector3.UP * 0.7 + Vector3(0, 0, 0.8),
+			axis = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized(),
+			w = _rng.randf_range(8.0, 16.0), t = _t, s = f.scale.x})
+
+func _drive_flakes(g: Geode) -> void:
+	for fl in g.flakes.duplicate():
+		var n := fl.n as MeshInstance3D
+		var a := _t - float(fl.t)
+		if a > 0.9 or not is_instance_valid(n):
+			if is_instance_valid(n): n.queue_free()
+			g.flakes.erase(fl)
+			continue
+		n.position = g.hit3 * 1.02 + (fl.v as Vector3) * a + Vector3(0, -4.5, 0) * a * a
+		n.basis = Basis(fl.axis as Vector3, float(fl.w) * a).scaled(Vector3.ONE * float(fl.s))
+		n.transparency = clampf((a - 0.5) / 0.4, 0.0, 1.0)
