@@ -88,9 +88,11 @@ vec2 strand(vec3 rel, vec3 ray, float reach, vec3 axis) {
     float s = (dot(rel,ray) - du * dot(rel,u)) / max(0.0001,1.0 - du * du);
     vec3 d = rel - clamp(s,0.0,reach) * ray;
     float along = dot(d,u);
-    vec3 near = d - clamp(along,-1.34,1.34) * u;
+    vec3 near = d - clamp(along,-1.07,1.07) * u;
     float rr = dot(near,near);
-    return exp2(-vec2(1560.0,95.0) * rr) * (1.0 - 0.67 * abs(du));
+    float length_mask = 1.0 - smoothstep(0.21,1.13,abs(along));
+    float luster = 0.28 + 0.72 * length_mask;
+    return exp2(-vec2(4600.0,190.0) * rr / luster) * luster * (1.0 - 0.65 * abs(du));
 }
 
 vec3 silk(vec3 p, vec3 ray, float path, float height, float seed) {
@@ -104,8 +106,8 @@ vec3 silk(vec3 p, vec3 ray, float path, float height, float seed) {
     gold += strand(q,ray,path,vec3(0.06,0.67,-0.85));
     gold += strand(q + vec3(0.04,-0.09,-0.018),ray,path,vec3(0.14,0.7,-0.76));
     float glow = max(0.0,gold.x-0.64);
-    return (vec3(1.86,0.72,0.079) * gold.x + vec3(0.40,0.061,0.008) * gold.y
-        + vec3(0.34,0.64,0.72) * glow) * (0.74 + 0.42 * seed);
+    return (vec3(1.41,0.54,0.047) * gold.x + vec3(0.17,0.039,0.006) * gold.y
+        + vec3(0.18,0.46,0.56) * glow) * (0.74 + 0.42 * seed);
 }
 
 void fragment() {
@@ -117,6 +119,10 @@ void fragment() {
     float h = cell.w;
     float seed = COLOR.r;
     float kind = round(COLOR.g * 8.0);
+    bool leader = kind == 2.0;
+    if (leader) {
+        kind = 0.0;
+    }
     float small = 1.0 - smoothstep(0.035,0.115,UV.y);
     float t = clamp(cell.y / h, 0.0, 1.0);
     vec3 start = vec3(cell.x * 0.86, cell.y, cell.z * 0.86);
@@ -212,8 +218,9 @@ void fragment() {
     body += (0.091 + 0.52 * light) * lower * (0.81 * flare + gem) * (0.32 + a.r + 0.34 * shard);
     body += film(start,ray,hit.w,h,seed,returned) * (1.0 - small * 0.88);
     body += flare * square(max(0.0,1.0 - abs(growth - 0.83) * 21.0)) * (0.15 + 0.23 * shard);
-    if (zone == 4 && kind < 0.5 && UV.y > 0.205) {
-        body += silk(start,ray,hit.w,h,seed);
+    if (zone == 4 && leader) {
+        vec3 gold = silk(start,ray,hit.w,h,seed);
+        body = body * (1.0 - 0.79 * smoothstep(0.08,0.71,gold.r)) + gold;
     }
     float lines = texture(veils, vec2(0.18 * dot(cell.xz,tangent) + seed, cell.y * 1.94)).r;
     float stria = smoothstep(0.58,0.78, lines) * (1.0 - smoothstep(0.02,0.19,abs(n.y))) * (1.0 - small);

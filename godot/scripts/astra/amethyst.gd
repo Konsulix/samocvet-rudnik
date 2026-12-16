@@ -113,7 +113,8 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
         Quartz.grow(clear, rng, start, shaft, length * 0.81, radius * 0.59, roll, _tint(1,0.89))
         h = minf(length * 0.68, radius * 3.65)
         foot = start + shaft * (length - h)
-    var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, _tint(0, _f(0.84, 1.0)), true, mantle)
+    var skin := _tint(2 if leader else 0, _f(0.84, 1.0))
+    var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, skin, true, mantle)
     if leader or radius > 0.17 or stars.rng.randf() < 0.49:
         stars.glint(tip,shaft,0.115 + radius * 0.38,stars.rng.randf() * 0.47)
     if radius > 0.29:
