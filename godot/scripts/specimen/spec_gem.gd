@@ -102,6 +102,9 @@ static func shader() -> Shader:
 ## the gem in place of the specimen: o.cut, o.cq (0..1, how well it was cut; a stone cut before the minigame — the
 ## old Cabochon / Faceted / Master — reads as fair, good, fine), the stone's colour and traits
 static func build(root: Node3D, o: Dictionary, col: Color, traits: Array, seed_v: int) -> void:
+	if o.has("facets"):
+		_build_carved(root, o, col, traits, seed_v)
+		return
 	var q: float = float(o.get("cq", {"cab": 0.45, "facet": 0.6, "master": 0.85}.get(String(o.get("cut", "")), 0.7)))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh(q, seed_v)
@@ -133,3 +136,46 @@ static func build(root: Node3D, o: Dictionary, col: Color, traits: Array, seed_v
 
 static func mat_of(root: Node3D) -> ShaderMaterial:
 	return root.get_meta("gem_mat", null) if root else null
+
+## (16.12) a gem cut at the lapidary's wheel: the very planes it got there (Lapidary saves them: its rough's faces
+## where the wheel never reached, the facets a hair deep, the chips), drawn by the same shader as on the wheel
+static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array, seed_v: int) -> void:
+	var pl := PackedVector4Array()
+	var kd := PackedFloat32Array()
+	for p in Lapidary.rough_of(String(o.get("sid", "")), seed_v):
+		pl.append(p)
+		kd.append(0.0)
+	for f in (o.facets as Array):
+		pl.append(Vector4(float(f[0]), float(f[1]), float(f[2]), float(f[3])))
+		kd.append(float(f[4]))
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 2.25
+	sm.height = 4.5
+	sm.radial_segments = 32
+	sm.rings = 16
+	mi.mesh = sm
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/gem_carve.gdshader")
+	m.set_shader_parameter("body", col)
+	if "zoned" in traits:
+		m.set_shader_parameter("body2", SpecMat.offset_hsl(col, 0.33, 0.0, 0.05))
+		m.set_shader_parameter("zone_k", 1.0)
+	m.set_shader_parameter("seed", float(seed_v % 997) * 0.37)
+	m.set_shader_parameter("planes", pl)
+	m.set_shader_parameter("kinds", kd)
+	m.set_shader_parameter("n_planes", pl.size())
+	m.set_shader_parameter("n_target", 0)
+	mi.material_override = m
+	mi.set_meta("gem", true)
+	# (the studio frames a find by its meshes' Geo: the gem's box round its middle)
+	var g := Geo.new()
+	var c := Lapidary.CENTRE
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				g.v.append(c + Vector3(sx, sy * 0.62, sz) * 1.05)
+	mi.set_meta("geo", g)
+	root.add_child(mi)
+	mi.rotation = Vector3(1.2, 0.0, 0.0)
+	root.set_meta("gem_mat", m)

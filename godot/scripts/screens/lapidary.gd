@@ -153,10 +153,10 @@ static func _pl(n: Vector3, r: float) -> Vector4:
 	return Vector4(n.x, n.y, n.z, n.dot(CENTRE) + r)
 
 ## the rough crystal of its species, round the gem's middle (every face at least 1.08 from it: the gem fits inside)
-func _rough_of(sid: String) -> Array[Vector4]:
+static func rough_of(sid: String, id: int) -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	var rng := RandomNumberGenerator.new()
-	rng.seed = int(stone.get("id", 1))
+	rng.seed = id
 	if sid in PRISM:
 		var tw := rng.randf() * 0.5
 		for k in 6:
@@ -277,7 +277,7 @@ func _ready() -> void:
 	_chips_l = _line(y + 134, 14, Kit.DIM)
 	_flow_l = _line(y + 156, 14, Color("#ffd36a"))
 	_hint = _line(vs.y - 58, 13, Kit.DIM)
-	_rough = _rough_of(String(stone.sid))
+	_rough = rough_of(String(stone.sid), int(stone.get("id", 1)))
 	_start_group(0)
 	_spin.quaternion = _goal
 
@@ -699,6 +699,18 @@ func _finish(cracked: bool) -> void:
 	stone.cq = snappedf(q, 0.01)
 	stone.grade = g
 	stone.value = roundi(float(old) * mult)
+	# the gem as it came off the wheel: every plane cut (a Good one a hair deep, the chips), so its card shows this
+	# very stone — a cracked one rough where the wheel never got (SpecGem.build)
+	var fs := []
+	for c in _cuts:
+		var p: Vector4 = c[0]
+		fs.append([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001), snappedf(p.z, 0.0001), snappedf(p.w, 0.0001), int(c[1])])
+	stone.facets = fs
+	# its chips show in its condition too
+	var integ := int(stone.get("integ", 100))
+	integ = mini(integ, 100 - 13 * _chips)
+	if cracked: integ = mini(integ, 45)
+	stone.integ = integ
 	Save.persist()
 	_push_planes()
 	var tw := create_tween()
