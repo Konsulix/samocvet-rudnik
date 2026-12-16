@@ -69,12 +69,13 @@ const MACHINE_K := 0.5
 const MACHINE_YAW := 0.12
 const MACHINE_X := 0.2
 const MACHINE_FEET := 0.512
-const CRANK_SPEED := 0.95                # rad/s of the crank (the disc 7.7 times that)
+const CRANK_SPEED := 1.1                # rad/s of the crank (the disc 7.7 times that)
 const R_PULLEY := 357.0 / 62.0
-const R_SPINDLE := -357.0 / 62.0 * 4.0 / 3.0
-const BELT_TRAVEL := 0.714 * 16.0 / 5.421992245   # belt UV per crank radian
-const DROP_AT := Vector3(0.45, 0.0, 0.35)          # where the nozzle's drop lands (machine units)
-const STONE_OFF := Vector3(-0.12, 0.0, 0.2)        # the stone in front of it, nearer the middle
+const R_OUT := 399.0 / 62.0          # GearB; the shaft and the spindle turn it back (bevel pairs)
+const BELT_TRAVEL := 0.714 * 16.0 / 5.5738451     # belt UV per crank radian
+## the stone over the disc in the machine's own units (the model's task puts the drip's landing left of it and nearer
+## the player — on view)
+const STONE_IN := Vector3(0.5, 0.26, 0.4)
 var _crank := 0.0
 var _parts := {}                 # name -> [node, axis, ratio]
 var _stone_at := Vector3.ZERO
@@ -568,11 +569,11 @@ func _build_scene() -> void:
 		_machine.position = Vector3(MACHINE_X, -0.09 + MACHINE_FEET * MACHINE_K, DISC_3D.z)
 		_machine.rotation.y = MACHINE_YAW
 		for e in [["Flywheel", Vector3.RIGHT, 1.0], ["Crank", Vector3.RIGHT, 1.0], ["Pulley", Vector3.RIGHT, R_PULLEY],
-				["GearA", Vector3.BACK, R_PULLEY], ["GearB", Vector3.BACK, R_SPINDLE], ["Disc", Vector3.UP, R_SPINDLE],
-				["Hub", Vector3.UP, R_SPINDLE]]:
+				["GearA", Vector3.BACK, -R_PULLEY], ["GearB", Vector3.BACK, R_OUT], ["Shaft", Vector3.RIGHT, -R_OUT],
+				["Spindle", Vector3.UP, -R_OUT], ["Disc", Vector3.UP, -R_OUT], ["Hub", Vector3.UP, -R_OUT]]:
 			var nd := _machine.find_child(String(e[0]), true, false) as Node3D
 			if nd: _parts[e[0]] = [nd, e[1], e[2], nd.quaternion]
-		_stone_at = _machine.transform * (DROP_AT + STONE_OFF) + Vector3(0, 0.13, 0)   # (its bottom just over the steel)
+		_stone_at = _machine.transform * STONE_IN
 		w.add_child(_machine)
 		_disc_node = _machine.find_child("Disc", true, false) as Node3D
 		_fly_node = _machine.find_child("Flywheel", true, false) as Node3D

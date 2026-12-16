@@ -1,4 +1,4 @@
-﻿import struct,json,io
+import struct,json,io
 import numpy as np
 from pathlib import Path
 from PIL import Image
@@ -16,12 +16,12 @@ def acc(i):
  return values
 nodes={n['name']:n for n in d['nodes']}
 pivots=dict.fromkeys(['Base','Disc','Hub','Guard'],(0,0,0))
-pivots.update(Flywheel=(-1.29,.45,-.18),Pulley=(-1.29,-.305,.82),GearA=(-.999,-.292,.86),GearB=(-.789,-.292,.86),DripCan=(-.91,0,-.655),DripTip=(1.36,.25,1.005))
+pivots.update(Flywheel=(-1.29,.45,-.34),Pulley=(-1.29,-.305,.765),GearA=(-.93,-.305,.882),GearB=(-.714,-.305,.882),DripCan=(-.936,0,-.665),DripTip=(1.116,.27,1.215),Shaft=(-.714,-.305,0),Spindle=(0,0,0))
 pivots['Crank']=pivots['Flywheel'];pivots['Belt']=pivots['Pulley']
-assert set(nodes)==set(pivots) and len(d['nodes'])==12
+assert set(nodes)==set(pivots) and len(d['nodes'])==14
 assert d['nodes'][nodes['DripCan']['children'][0]]==nodes['DripTip']
 assert 'mesh' not in nodes['DripTip']
-assert np.allclose(np.add(pivots['DripCan'],pivots['DripTip']),[.45,.25,.35])
+assert np.allclose(np.add(pivots['DripCan'],pivots['DripTip']),[.18,.27,.55])
 pos={};total=0
 for name,n in nodes.items():
  assert 'matrix' not in n and n.get('rotation',[0,0,0,1])==[0,0,0,1] and n.get('scale',[1]*3)==[1]*3
@@ -36,11 +36,26 @@ for name,n in nodes.items():
   if name=='Belt':
    uv=attrib['TEXCOORD_0'];assert np.allclose(uv.min(0),0) and np.allclose(uv.max(0),[16,1])
    rings=np.unique(uv[:,0]);assert len(rings)==79
-   path=np.array([pts[-1][uv[:,0]==u].mean(0) for u in rings])
-   assert np.allclose(path[0],path[-1])
-   assert np.allclose(np.linalg.norm(np.diff(path,axis=0),axis=1),np.diff(rings)*5.421992245/16,rtol=.002)
-   for center,part,rad in [(np.zeros(3),path[:25],.124),(np.subtract(pivots['Flywheel'],pivots['Pulley']),path[25:-1],.714)]:
-    assert np.allclose(np.linalg.norm(part-center,axis=1),rad,atol=1e-6)
+   path=[]
+   for j,u in enumerate(rings):
+    center=np.zeros(3) if j<25 or j==78 else np.subtract(pivots['Flywheel'],pivots['Pulley'])
+    row=pts[-1][uv[:,0]==u];r=.124 if j<25 or j==78 else .714
+    radii=np.linalg.norm((row-center)[:,1:],axis=1)
+    assert np.isclose(radii.max(),r+.006) and np.allclose(abs(row[:,0]),.044)
+    direction=row.mean(0)-center
+    path.append(center+r*direction/np.linalg.norm(direction))
+   path=np.array(path)
+   assert np.allclose(path[0],path[-1],atol=1e-6)
+   distance=np.linalg.norm(np.subtract(pivots['Flywheel'],pivots['Pulley']))
+   alpha=np.arccos(.59/distance)
+   length=2*(np.sqrt(distance**2-.59**2)+alpha*.124+(np.pi-alpha)*.714)
+   assert np.allclose(np.linalg.norm(np.diff(path,axis=0),axis=1),np.diff(rings)*length/16,rtol=.002)
+   for i,j in [(24,25),(77,78)]:
+    fc=np.subtract(pivots['Flywheel'],pivots['Pulley'])
+    c1,c2=(0,fc) if i==24 else (fc,0)
+    assert abs((path[j]-path[i])@(path[i]-c1))<1e-6
+    assert abs((path[j]-path[i])@(path[j]-c2))<1e-6
+   print('belt length',length)
  pos[name]=np.concatenate(pts);total+=count;print(name,count)
 assert total<25000
 t=pos['Disc'];assert t[:,1].max()==0 and np.isclose(np.linalg.norm(t[t[:,1]==0][:,[0,2]],axis=1).max(),1)
@@ -53,17 +68,17 @@ for im in d['images']:
  assert pic.size==((1024,)*2 if im['name'].startswith('lap') else (512,)*2)
  if im['name']=='lap_mr':
   mr=np.array(pic).mean((0,1))/255;print('lap MR',mr);assert abs(mr[1]-.22)<.015 and mr[2]>.99
-def outline(name,n):
- p=pos[name];p=p[np.isclose(p[:,2],-.022)]
- z=np.unique(np.round(p[:,0]+1j*p[:,1],6));assert len(z)==4*n
- return z[np.argsort(np.angle(z))]
-a0=outline('GearA',16);b0=outline('GearB',12)
-def side(a,b,c):return ((b-a).conj()*(c-a)).imag>0
-for r in np.linspace(0,1,721):
- a=a0[:,None]*np.exp(2j*np.pi*r/16);b=b0*np.exp(-2j*np.pi*r/12)+.21
- c=np.roll(a,1,0);e=np.roll(b,1)
- assert not ((side(a,c,b)!=side(a,c,e))&(side(b,e,a)!=side(b,e,c))).any(),r
+for name,n in [('GearA',19),('GearB',17)]:
+ t=pos[name];t=t[np.isclose(t[:,2],-.019)]
+ assert len(np.unique(t,axis=0))==10*n
+ assert np.isclose(np.linalg.norm(t[:,:2],axis=1).max(),.006*(n+1.96))
+assert np.isclose(np.linalg.norm(np.subtract(pivots['GearA'],pivots['GearB'])),.216)
+arm=pos['DripCan']+pivots['DripCan']
+assert arm[:,0].max()<.201
+mouth=arm[np.isclose(arm[:,1],.27)]
+assert np.isclose(np.linalg.norm(mouth[:,[0,2]]-[.18,.55],axis=1).min(),.01)
+assert np.linalg.norm([.18-.5,.55-.4])>.22
 print(total,'triangles,',size,'bytes')
-for label in ['34','front','top','game']:
+for label in ['34','front','top','game','gears']:
  im=Image.open('preview_'+label+'.png');im.verify()
 print('DONE')

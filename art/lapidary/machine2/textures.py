@@ -1,4 +1,4 @@
-﻿import numpy as np
+import numpy as np
 from PIL import Image,ImageDraw
 rng=np.random.default_rng(814)
 def noise(n,m=None):
@@ -10,7 +10,7 @@ def maps(name,c,r,m,h):
  save(name+'_mr',np.stack([0*r+255,r,0*r+m],-1))
  y,x=np.gradient(h)
  save(name+'_n',np.stack([-x,-y,0*x+127],-1)+128)
-for name,col,rough,metal in [('lap',[172,185,206],57,255),('iron',[32,45,43],89,190),('gold',[222,148,62],68,250),('wood',[117,49,21],85,0),('belt',[137,65,32],132,0)]:
+for name,col,rough,metal in [('lap',[172,185,206],57,255),('iron',[40,54,51],96,190),('gold',[217,148,69],78,250),('wood',[117,49,21],85,0),('belt',[137,65,32],132,0)]:
  S=1024 if name=='lap' else 512
  y,x=np.mgrid[:S,:S]/S
  g=noise(S); b=noise(8)*.6+noise(37)*.35+noise(112)*.25
