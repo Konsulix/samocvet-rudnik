@@ -53,6 +53,8 @@ def lat(p,ax,prof,m=G,n=32,closed=False):
    pts=[(i/n,dist[j]*2),((i+1)/n,dist[j]*2),((i+1)/n,dist[(j+1)%len(dist)]*2),(i/n,dist[(j+1)%len(dist)]*2)]
    if a[i]==a[ii]:ids.pop(0);pts.pop(0)
    if b[i]==b[ii]:ids.pop();pts.pop()
+   if node=='Guard':pts=[(x*5,y*1.65) for x,y in pts]
+   if node=='Flywheel' and n==48:pts=[(x*4,y*2.1) for x,y in pts]
    if m==L:pts=[(.5+verts[h][0]*.5,.5-verts[h][1]*.5) for h in ids]
    face(ids,m,pts)
 def cyl(p,axis,a,b,r,m=G,n=16):lat(p,axis,[(a,0),(a,r),(b,r),(b,0)],m,n)
@@ -77,72 +79,109 @@ post=V((-.936,0,-.665));tip=V((.18,.27,.55))
 def bush(p,w,a,b,r=.019,h=.045,m=G):
  lat(p,w,[(a,r),(a,h),(b,h),(b,r)],m,12,True)
 start('Disc')
-lat(O,Y,[(-.071,0),(-.071,.99),(-.06,1),(-.004,1),(0,1),(0,0)],L,128)
+lat(O,Y,[(-.071,0),(-.071,.99),(-.06,1),(-.004,1),(0,1),(0,0)],L,96)
 end()
 start('Hub')
 lat(O,Y,[(0,0),(0,.134),(.014,.134),(.022,.124),(.022,.069),(.029,.063),(.029,.044),(.049,.044),(.055,.037),(.055,0)],G,24)
 end()
 start('Guard')
-lat(O,Y,[(-.099,1.008),(-.099,1.044),(-.089,1.054),(-.076,1.054),(-.072,1.048),(.022,1.048),(.028,1.054),(.037,1.054),(.041,1.048),(.041,1.01),(.035,1.008)],G,72,True)
+lat(O,Y,[(-.099,1.008),(-.099,1.044),(-.089,1.054),(-.076,1.054),(-.072,1.048),(.022,1.048),(.028,1.054),(.037,1.054),(.041,1.048),(.041,1.01),(.035,1.008)],G,64,True)
 end()
 start('Base')
-# One continuous D-shaped shell. First edge is the inspection port.
-outline=[(-1.145,.966),(-.528,.966),(-.444,.953),(-.34,.919),(-.21,.912)]
-outline += [(.933*sin(t),.933*cos(t)) for t in [i*pi/24 for i in range(26)]]
-outline += [(-.55,-.878),(-.898,-.786),(-1.056,-.689),(-1.122,-.53),(-1.173,-.22),(-1.173,.69),(-1.173,.84),(-1.175,.932)]
-def loop(y,s):
- return [vert((x*s,y,z*s)) for x,z in outline]
-def join(a,b,m,skip=0):
- for i in range(skip,len(a)):
-  if skip and i==len(a)-3:
-   # pierced left wall around the pulley journal
-   for z0,z1,y0,y1 in [(.69,.735,-.431,-.179),(.795,.84,-.431,-.179),(.735,.795,-.431,-.335),(.735,.795,-.275,-.179)]:
-    face([vert((-1.173,y,z)) for z,y in [(z0,y0),(z1,y0),(z1,y1),(z0,y1)]],I)
-   continue
+# Vary the drum's radius independently of the flat inspection port.
+angles=[-.47+i*(pi+.84)/35 for i in range(36)]
+def contour(r,d):
+ return [(-1.145-d,.966+d),(-.528,.966+d)]+[(r*sin(t),r*cos(t)) for t in angles]+[(-.64,-.868-d),(-.94,-.782-d),(-1.09,-.68),(-1.173-d,-.46),(-1.173-d,.69),(-1.173-d,.84),(-1.17-d,.94+d)]
+outline=contour(.973,0)
+def loop(y,r,d=0):
+ return [vert((x,y,z)) for x,z in contour(r,d)]
+def join(a,b,m):
+ for i in range(len(a)):
   j=(i+1)%len(a);face([a[i],a[j],b[j],b[i]],m)
-levels=[(-.459,.991),(-.449,1.008),(-.437,1.008),(-.431,1),(-.179,1),(-.168,1.012),(-.146,1.012),(-.119,1.017),(-.108,1.008)]
+levels=[(-.596,.932,-.028),(-.585,.972,0),(-.574,.987,.009),(-.56,.987,.009),(-.547,.956,-.004),(-.524,.948,-.01),(-.431,.968,0),(-.315,.979,0),(-.221,.971,0),(-.179,.986,0),(-.165,1.008,.014),(-.153,1.014,.016),(-.133,1.035,.018),(-.108,1.035,.018)]
 rs=[loop(*v) for v in levels]
-for i,(a,b) in enumerate(zip(rs,rs[1:])):join(a,b,G if i in (1,5) else I,int(i==3))
-face(rs[0][::-1],I);face(loop(-.432,.999),I)
-# annular deck with actual shaft aperture
-for y,row,sign in [(-.108,rs[-1],1),(-.178,loop(-.178,.999),-1)]:
+for i,(a,b) in enumerate(zip(rs,rs[1:])):
+ if 6<=i<=8:continue
+ join(a,b,G if i in (2,10) else I)
+for i in range(1,len(outline)):
+ j=(i+1)%len(outline)
+ if i==len(outline)-3:
+  for z0,z1,y0,y1 in [(.69,.735,-.431,-.179),(.795,.84,-.431,-.179),(.735,.795,-.431,-.335),(.735,.795,-.275,-.179)]:
+   face([vert((-1.173,y,z)) for z,y in [(z0,y0),(z1,y0),(z1,y1),(z0,y1)]],I)
+ else:
+  for a,b in zip(rs[6:9],rs[7:10]):face([a[i],a[j],b[j],b[i]],I)
+face(rs[0][::-1],I)
+for y,row,sign in [(-.108,rs[-1],1),(-.178,loop(-.178,.984),-1)]:
  inner=[vert(unit(X*x+Z*z)*.031+Y*y) for x,z in outline]
  for i in range(len(row)):face([row[i-1],row[i],inner[i],inner[i-1]][::sign],I)
 # port reveal and chased lip
 def frame(l,r,b,t,k,z):
  return [vert((x,y,z)) for x,y in [(l,b+k),(l+k,b),(r-k,b),(r,b+k),(r,t-k),(r-k,t),(l+k,t),(l,t-k)]]
 frames=[frame(-1.145+d,-.528-d,-.431+d,-.179-d,k,z) for d,k,z in [(0,.0001,.966),(.006,.026,.978),(.014,.026,.978),(.021,.024,.963),(.021,.024,.908)]]
-for i,(a,b) in enumerate(zip(frames,frames[1:])):join(a,b,G if i==1 else I)
+for i,(a,b) in enumerate(zip(frames,frames[1:])):join(a,b,G if i in (1,2) else I)
 for x in [-1.125,-.548]:
  for y in [-.411,-.199]:cyl(V((x,y,.97)),Z,0,.013,.012,G,8)
-# circular cornice under splash tray
-lat(O,Y,[(-.164,.905),(-.142,1.013),(-.12,1.045),(-.1,1.045),(-.1,.89)],I,64,True)
 bush(O,Y,-.107,-.079,.03,.082)
+# Cast rebate below the gear opening
+for d,z,h in [(0,.968,.009),(.014,.973,.004)]:
+ a=frame(-1.137+d,-.544-d,-.531+d,-.449-d,.027,z)
+ b=frame(-1.137+d+h,-.544-d-h,-.531+d+h,-.449-d-h,.027,z+.006)
+ join(a,b,G if d==0 else I)
+ if d:face(b,I)
 # escutcheon with stepped chamfered perimeter
-outline=[(-.30,-.064),(-.264,-.105),(.264,-.105),(.30,-.064),(.30,.064),(.264,.105),(-.264,.105),(-.30,.064)]
+outline=[(-.255,-.064),(-.223,-.105),(.223,-.105),(.255,-.064),(.255,.064),(.223,.105),(-.223,.105),(-.255,.064)]
 rows=[]
-for z,s in [(.845,1),(.932,1),(.943,.96),(.943,.87),(.935,.83),(.945,.78)]:
- rows.append([vert((x*s,-.274+y*s,z)) for x,y in outline])
+normal=radial(.125);tangent=radial(.125+pi/2)
+for z,s in [(.897,1),(.987,1),(.998,.96),(.998,.87),(.99,.83),(1.001,.78)]:
+ rows.append([vert(tangent*(x*s)+Y*(-.366+y*s*1.14)+normal*z) for x,y in outline])
 for j,(a,b) in enumerate(zip(rows,rows[1:])):
  for i in range(8):face([a[i-1],a[i],b[i],b[i-1]],I if j==3 else G)
 face(rows[-1],G)
-for x in [-.245,.245]:
- p=V((x,-.274,.942));cyl(p,Z,0,.009,.023,I);cyl(p,Z,.009,.017,.016,G,8)
-# rounded cast paws, broad heel and three lobes
+for x in [-.207,.207]:
+ p=normal+tangent*x-Y*.366;cyl(p,normal,0,.009,.023,I);cyl(p,normal,.009,.017,.016,G,8)
+# Cross sections follow the hock forward into the pad.
 def foot(c,a):
  u=radial(a);v=radial(a+pi/2)
- lat(c,Y,[(-.51,0),(-.51,.114),(-.485,.126),(-.438,.119),(-.395,.084),(-.33,.06),(-.236,.076),(-.17,.102),(-.16,0)],I,12)
- for j in [-1,0,1]:
-  q=c+u*(.12-.024*j*j)+v*.076*j
-  lat(q,Y,[(-.512,0),(-.512,.043),(-.493,.056),(-.46,.057),(-.429,.043),(-.413,.022),(-.41,0)],G,9)
- lat(c+u*.049,Y,[(-.47,.109),(-.446,.122),(-.412,.113),(-.383,.085),(-.366,.05),(-.364,0)],G,12)
- lat(c,Y,[(-.392,.085),(-.374,.093),(-.36,.083),(-.35,.06)],G,12)
-for a in [.63,2.38,-2.36]:foot(radial(a)*.937,a)
-foot(V((-.456,0,.905)),-.25)
-foot(V((-1.056,0,.555)),-.6)
-for sgn in [-1,1]:
- for pts in [[(.32,-.32),(.38,-.29),(.43,-.235),(.48,-.205),(.53,-.196),(.555,-.21)],[(.385,-.29),(.445,-.268),(.489,-.274),(.51,-.303)],[(.434,-.236),(.431,-.204),(.409,-.19)]]:
-  tube([radial(sgn*t)*((.934 if sgn>0 else .964)+max(0,y+.23)*.1)+Y*y for t,y in pts],[.004]+[.014]*(len(pts)-2)+[.002],G,6)
+ def loft(sections,n,m,side=0):
+  prev=None
+  for y,forward,width,depth in sections:
+   offset=-X*.137*min(1,max(0,(-y-.33)/.27)) if a==-2.13 else O
+   row=[vert(c+offset+Y*y+v*(side+width*sin(i*tau/n))+u*(forward+depth*cos(i*tau/n))) for i in range(n)]
+   if prev:join(prev,row,m)
+   else:face(row[::-1],m)
+   prev=row
+  face(prev,m)
+ loft([(-.708,.053,.106,.094),(-.643,.039,.127,.106),(-.58,.018,.104,.09),(-.522,0,.074,.072),(-.421,-.016,.069,.069),(-.30,-.014,.092,.084),(-.21,-.008,.135,.11),(-.164,-.015,.145,.096)],10,I)
+ loft([(-.752,.068,.123,.092),(-.711,.088,.153,.104),(-.665,.089,.147,.105),(-.614,.064,.125,.095),(-.586,.046,.104,.081),(-.537,.043,.076,.063),(-.513,.037,.058,.054)],10,G)
+ for j in [-1.5,-.5,.5,1.5]:
+  d=.183-.014*j*j
+  loft([(-.76,d,.026,.037),(-.748,d+.004,.036,.052),(-.726,d+.008,.041,.059),(-.697,d,.042,.058),(-.665,d-.009,.039,.045),(-.633,d-.036,.035,.038),(-.605,d-.063,.025,.027),(-.596,d-.077,.011,.01)],10,G,j*.081)
+ for side in [-1,1]:
+  tube([c+(-X*.137*min(1,max(0,(-y-.33)/.27)) if a==-2.13 else O)+Y*y+u*f+v*x*side for y,f,x in [(-.638,.15,.101),(-.573,.098,.068),(-.51,.059,.046),(-.39,.041,.039),(-.282,.06,.061),(-.22,.079,.102),(-.191,.061,.123)]],[.015,.023,.013,.009,.012,.02,.004],G,5)
+ tube([c+(-X*.137*min(1,max(0,(-y-.33)/.27)) if a==-2.13 else O)+Y*y+u*f for y,f in [(-.603,.147),(-.541,.108),(-.48,.066),(-.451,.06)]],[.023,.038,.018,.002],G,6)
+foot(V((-.451,0,.946)),-.19)
+foot(radial(.907)*.958,.907)
+foot(radial(2.42)*.954,2.42)
+foot(V((-.966,0,-.565)),-2.13)
+# Tapered palmettes with folded leaves, following the curved casting.
+for sign in [-1,1]:
+ def leaf(coords,widths):
+  pts=[]
+  for t,y in coords:
+   a=.242+sign*.125+t*(.442 if sign>0 else .24)
+   r=.979-.24*abs(y+.315)**1.5
+   pts.append(radial(sign*a)*(r+.009)+Y*y)
+  tube(pts,widths,G,6)
+ leaf([(0,-.42),(.18,-.43),(.32,-.408),(.51,-.326),(.68,-.269),(.84,-.25),(.97,-.271),(1,-.314),(.94,-.335),(.88,-.31)],[.004,.012,.016,.018,.022,.028,.023,.016,.013,.002])
+ leaf([(.31,-.409),(.49,-.375),(.69,-.38),(.79,-.415),(.81,-.453),(.76,-.465)],[.006,.018,.027,.023,.013,.001])
+ leaf([(.47,-.34),(.49,-.291),(.44,-.254),(.35,-.234),(.31,-.249)],[.008,.019,.027,.016,.001])
+ leaf([(.1,-.46),(.32,-.488),(.55,-.481),(.61,-.45),(.58,-.431)],[.002,.012,.019,.012,.001])
+ leaf([(.49,-.31),(.568,-.247),(.66,-.222)],[.005,.014,.001])
+# Integral projecting socket on the rear cornice
+socket=V((-.403,0,-1.08))
+lat(socket,Y,[(-.19,0),(-.19,.079),(-.135,.098),(-.108,.098),(-.108,0)],I,16)
+rod(socket-Y*.182,socket+Z*.218-Y*.242,.068,I,12)
+lat(socket,Y,[(-.134,.096),(-.13,.101),(-.119,.101),(-.116,.096)],G,16)
 q=V((-1.11,0,-.34))
 lat(q,Y,[(-.16,.088),(-.105,.088),(-.05,.075),(.31,.052),(.39,.072),(.39,0)],I,16)
 for y in [-.083,.326]:cyl(q,Y,y,y+.021,.074,G,16)
@@ -156,11 +195,15 @@ bush(K,Y,.113,.215,.026,.064)
 end()
 start('Flywheel',F)
 cyl(F,X,.104,.279,.032)
-lat(F,X,[(-.081,.614),(-.081,.695),(-.074,.708),(.074,.708),(.081,.695),(.081,.614),(.069,.6),(-.069,.6)],I,48,True)
-def rim(p,r,h,n):
- for s in [-1,1]:
-  lat(p,X,[(t*s,d) for t,d in ([(h-.025,r-.032),(h-.025,r+.008),(h-.019,r+.012),(h-.004,r+.012),(h,r+.006),(h,r-.032)][::s])],G,n,True)
-rim(F,.708,.081,48)
+def grooved(p,r,inside,n):
+ profile=[(-.081,inside),(-.081,r+.014),(-.075,r+.024),(-.025,r+.024),(-.018,r),(.018,r),(.025,r+.024),(.075,r+.024),(.081,r+.014),(.081,inside)]
+ lat(p,X,profile,I if p==F else G,n,True)
+ if p==F:
+  for sign in [-1,1]:
+   lat(p,X,[(sign*x,y) for x,y in [(.08,r-.009),(.084,r-.004),(.084,r+.012),(.08,r+.017)][::sign]],G,n)
+grooved(F,.708,.604,48)
+for side in [-1,1]:
+ lat(F,X,[(side*x,r) for x,r in [(.054,.731),(.056,.734),(.063,.734),(.065,.731)][::side]],G,48)
 for i in range(8):
  a=tau*i/8;u=Y*cos(a)+Z*sin(a);v=X.cross(u)
  box(F+u*.36,X*.039,u*.265,v*.029)
@@ -169,17 +212,17 @@ lat(F,X,[(-.104,0),(-.104,.094),(-.084,.112),(-.06,.132),(.06,.132),(.084,.112),
 cyl(F,X,-.121,-.09,.091,G,24)
 end()
 start('Crank',F)
-u=unit(.77*Z-.64*Y);q=F+u*.37
+u=unit(.45*Z-.893*Y);q=F+u*.37
 box(F-X*.145+u*.185,X*.023,u*.186,X.cross(u)*.042,G)
 for p in [F,q]:
  cyl(p,X,-.179,-.121,.055);cyl(p,X,-.189,-.179,.033,I,8)
 lat(q,-X,[(.18,0),(.18,.044),(.209,.047),(.225,.037),(.225,0)],G,16)
-lat(q,-X,[(.22,0),(.22,.038),(.245,.047),(.273,.037),(.309,.036),(.411,.054),(.449,.054),(.47,.043),(.47,0)],W,20)
-cyl(q,-X,.47,.477,.03)
+lat(q,-X,[(.22,0),(.22,.038),(.245,.047),(.273,.037),(.309,.036),(.49,.062),(.531,.061),(.553,.049),(.553,0)],W,20)
+cyl(q,-X,.553,.56,.035)
 end()
 start('Pulley',P)
-lat(P,X,[(-.1,0),(-.1,.063),(-.082,.071),(-.082,.118),(.082,.118),(.082,.071),(.1,.063),(.1,0)],G,20)
-rim(P,.118,.081,24)
+cyl(P,X,-.1,.1,.071,G,16)
+grooved(P,.118,.066,24)
 cyl(P,X,-.12,-.1,.042,I,8)
 def tooth(n,bevel):
  if bevel:n*=sqrt(2)  # equivalent tooth count on the developed back cone
@@ -204,7 +247,7 @@ def wheel(p,w,u,n,phase,r,bevel=False):
     row.append(vert(pt))
   rows.append(row)
  a,b=rows
- for i in range(n*4):face([a[i-1],a[i],b[i],b[i-1]],G)
+ for i in range(len(a)):face([a[i-1],a[i],b[i],b[i-1]],G)
  if bevel:
   # recessed webs close the toothed cones
   for row,k,sg in [(a,.61,-1),(b,1,1)]:
@@ -257,7 +300,7 @@ print('belt length',length)
 rows=[]
 for index,(pt,u,d) in enumerate(seq):
  pad=.00018 if index<25 else .0007
- rows.append([vert(pt+u*h+X*w) for h,w in [(.006,-.044),(.006,.044),(-.006+pad,.044),(-.006+pad,-.044)]])
+ rows.append([vert(pt+u*h+X*w) for h,w in [(.006,-.015),(.006,.015),(-.006+pad,.015),(-.006+pad,-.015)]])
 for i,a in enumerate(rows):
  b=rows[(i+1)%len(rows)];l=seq[i][2]*16/length;r=seq[i+1][2]*16/length if i+1<len(rows) else 16
  for j,(v,w) in enumerate([(0,1),(1,.96),(1,0),(.04,0)]):
@@ -265,32 +308,36 @@ for i,a in enumerate(rows):
   face([a[j],b[j],b[k],a[k]],B,[(l,v),(r,v),(r,w),(l,w)])
 end()
 start('DripCan',post)
-direction=unit(V((tip.x-post.x,0,tip.z-post.z)))
-c=post+direction*.417
-lat(post,Y,[(-.108,0),(-.108,.071),(-.066,.071),(-.043,.05),(-.021,.04),(.625,.04),(.625,.058),(.664,.058),(.677,.048),(.677,0)],G,20)
-for y in [0,.31,.54]:
+postPivot=post
+post=V((-.403,0,-1.08))
+c=V((-.524,0,-.24))
+direction=unit(V((tip.x-c.x,0,tip.z-c.z)))
+c+=Y*.167
+lat(post,Y,[(-.108,0),(-.108,.071),(-.066,.071),(-.043,.05),(-.021,.04),(.896,.04),(.896,.058),(.935,.058),(.948,.048),(.948,0)],G,12)
+for y in [0,.38,.797]:
  lat(post,Y,[(y,.041),(y+.008,.057),(y+.036,.057),(y+.044,.041)],G,20)
  cyl(post+Y*(y+.022),Z,.05,.077,.016,G,10)
-rod(post+Y*.56,c+Y*.56,.027)
-lat(c,Y,[(.404,0),(.404,.046),(.433,.053),(.45,.128),(.465,.148),(.484,.148),(.49,.139),(.715,.139),(.72,.149),(.736,.149),(.743,.136),(.743,0)],G,24)
-lat(c,Y,[(.743,0),(.744,.149),(.753,.15),(.761,.143),(.766,.116),(.798,.065),(.805,.029),(.819,.022),(.829,.039),(.853,.037),(.869,.019),(.869,0)],G,20)
-for y in [.495,.7,.74]:
- cyl(c,Y,y,y+.006,.14,I,20)
-for a in [tau*i/5 for i in range(5)]:
- u=radial(a);v=radial(a+pi/2);p=c+u*.14+Y*.523
- tube([p,p+Y*.085,p+Y*.144],[.003,.009,.001],G,6)
+rod(post+Y*.817,c+Y*.65,.033)
+lat(c,Y,[(.404,0),(.404,.046),(.433,.053),(.45,.151),(.465,.174),(.484,.174),(.49,.164),(.767,.164),(.775,.177),(.79,.177),(.797,.161),(.797,0)],G,24)
+lat(c,Y,[(.797,0),(.797,.174),(.809,.181),(.822,.169),(.829,.146),(.856,.122),(.874,.079),(.88,.032),(.897,.024),(.907,.046),(.934,.044),(.951,.024),(.953,0)],G,20)
+for y in [.505,.751]:
+ lat(c,Y,[(y,.163),(y+.006,.17),(y+.013,.163)],G,24)
+for a in [tau*i/6 for i in range(6)]:
+ u=radial(a);v=radial(a+pi/2);p=c+u*.164+Y*.525
+ tube([p,p+Y*.11,p+Y*.156,p+Y*.196],[.004,.008,.021,.001],G,5)
  for s in [-1,1]:
-  for y in [.034]:
-   tube([p+Y*y,p+Y*(y+.035)+v*s*.018,p+Y*(y+.05)+v*s*.039-u*.004],[.003,.01,.001],G,6)
+  for y in [.018,.072]:
+   tube([p+Y*y,p+Y*(y+.047)+v*s*.027,p+Y*(y+.06)+v*s*.059-u*.01],[.004,.017,.001],G,5)
 path=[c+Y*.42]+[c+Y*(.403-.047*sin(t))+direction*.047*(1-cos(t)) for t in [i*pi/12 for i in range(7)]]
-path+=[tip+Y*(.031+.075*cos(t))-direction*.075*(1-sin(t)) for t in [i*pi/16 for i in range(9)]]+[tip+Y*.007]
-tube(path,.014,G,12)
+path+=[tip+Y*(.048+.119*cos(t))-direction*.119*(1-sin(t)) for t in [i*pi/16 for i in range(9)]]+[tip+Y*.007]
+tube(path,.017,G,9)
 cyl(c+Y*.356,direction,.084,.126,.024)
 lat(tip,Y,[(.022,.01),(0,.01),(0,.019),(.007,.019),(.012,.015),(.023,.015)],G,16)
 cyl(tip,Y,.015,.017,.011,I)
 end()
-empty=bpy.data.objects.new('DripTip',None);sc.collection.objects.link(empty);empty.parent=objs['DripCan'];empty.location=xyz(tip-post)
+empty=bpy.data.objects.new('DripTip',None);sc.collection.objects.link(empty);empty.parent=objs['DripCan'];empty.location=xyz(tip-postPivot)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath('machine.glb'),export_format='GLB',export_image_format='AUTO',export_yup=True,export_animations=False)
+if '--geometry' in sys.argv:sys.exit(0)
 sc.render.engine='CYCLES';sc.cycles.samples=24;sc.cycles.use_denoising=True
 sc.cycles.max_bounces=5
 try:
@@ -298,9 +345,9 @@ try:
  for dev in pref.devices:dev.use=dev.type=='OPTIX'
  if any(dev.use for dev in pref.devices):sc.cycles.device='GPU'
 except Exception as e:print(e)
-sc.world=bpy.data.worlds.new('Studio');sc.world.color=(.43,.44,.49)
+sc.world=bpy.data.worlds.new('Studio');sc.world.color=(.34,.36,.41)
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
-bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.513))
+bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.761))
 floor=bpy.data.materials.new('Walnut');floor.diffuse_color=(.038,.019,.012,1);floor.roughness=.86;floor.use_nodes=True;fb=floor.node_tree.nodes.get("Principled BSDF");fb.inputs["Base Color"].default_value=(.022,.010,.006,1);fb.inputs["Roughness"].default_value=.92;fb.inputs["Specular IOR Level"].default_value=.08
 fb.inputs["Emission Color"].default_value=(.022,.012,.008,1);fb.inputs["Emission Strength"].default_value=.84
 bpy.context.object.data.materials.append(floor)
@@ -311,21 +358,24 @@ def light(p,t,power,col,w,h):
  bpy.ops.object.light_add(type='AREA',location=xyz(p));ob=bpy.context.object;aim(ob,t)
  l=ob.data;l.energy=power;l.color=col;l.shape='RECTANGLE';l.size=w;l.size_y=h
 light((-3,3.8,2),O,225,(1,.67,.39),2.6,1.8)
-light((2,2,-2.8),O,39,(1,.7,.42),1.2,3)
-light((0,1.5,-4),O,17,(.72,.83,1),3,.7)
+light((2,2,-2.8),O,5,(1,.7,.42),1.2,3)
+light((0,1.5,-4),O,21,(.72,.83,1),3,.7)
 light((2,.55,3),O,74,(1,.85,.66),1.3,2.4)
 light((-.85,-.16,3.55),(-.78,-.29,.85),47,(1,.81,.62),2.3,.68)
 light((-2.9,1,1.3),F,42,(.8,.87,1),.85,2)
-light((-3,.3,-1),F,85,(1,.53,.26),.65,2.8)
+light((-3,.3,-1),F,115,(1,.53,.26),.65,2.8)
 bpy.ops.object.camera_add();cam=sc.camera=bpy.context.object
 def render(label,eye,target,width,w,h,ortho=False):
+ if "--front-only" in sys.argv and label!="front":return
  cam.location=xyz(eye);aim(cam,target);cam.data.type='ORTHO' if ortho else 'PERSP'
  cam.data.ortho_scale=width;cam.data.lens=36*(V(eye)-V(target)).length/width
- sc.render.resolution_x=w;sc.render.resolution_y=h;sc.render.resolution_percentage=100
+ sc.render.resolution_x=w;sc.render.resolution_y=h;sc.render.resolution_percentage=55 if "--draft" in sys.argv else 100
+ if "--draft" in sys.argv:sc.cycles.samples=6
  sc.render.filepath=os.path.abspath('preview_'+label+'.png');bpy.ops.render.render(write_still=True)
-render('34',(-3.63,1.52,5.65),(-.29,.23,0),3.7,1500,1050)
-render('front',(-.34,1.18,7),(-.34,.285,0),3.28,1500,1000)
-render('top',(-.33,6,.0001),(-.33,0,0),3.22,1500,1120,True)
+render('34',(-4.887,1.814,8.35),(-.487,.04,0),3.75,1500,1050)
+if '--draft' in sys.argv:sys.exit(0)
+render('front',(-.34,1.095,7),(-.34,.105,0),3.57,1500,1000)
+render('top',(-.33,6,.0001),(-.33,0,0),3.52,1500,1120,True)
 render('gears',(-1.21,-.205,2.38),(-.838,-.30,.9),.87,1300,800)
 def proof(name,p,profile,col,metal):
  m=bpy.data.materials.new(name);m.use_nodes=True;mats[name]=m
@@ -337,3 +387,5 @@ proof('Stone',V((.5,.26,.4)),[(-.2,0),(0,.2),(.2,0)],(.72,.79,.91),.22)
 proof('Water',V((.18,.134,.55)),[(-.034,0),(-.03,.014),(-.019,.022),(-.007,.023),(.012,.016),(.049,.002),(.051,0)],(.47,.79,1),.55)
 render('game',(.3,.7,2.6),(.35,0,.45),1.90,1500,1100)
 print('DONE')
+
+

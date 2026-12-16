@@ -1,4 +1,4 @@
-import struct,json,io
+﻿import struct,json,io
 import numpy as np
 from pathlib import Path
 from PIL import Image
@@ -41,7 +41,7 @@ for name,n in nodes.items():
     center=np.zeros(3) if j<25 or j==78 else np.subtract(pivots['Flywheel'],pivots['Pulley'])
     row=pts[-1][uv[:,0]==u];r=.124 if j<25 or j==78 else .714
     radii=np.linalg.norm((row-center)[:,1:],axis=1)
-    assert np.isclose(radii.max(),r+.006) and np.allclose(abs(row[:,0]),.044)
+    assert np.isclose(radii.max(),r+.006) and np.allclose(abs(row[:,0]),.015)
     direction=row.mean(0)-center
     path.append(center+r*direction/np.linalg.norm(direction))
    path=np.array(path)
@@ -59,7 +59,7 @@ for name,n in nodes.items():
  pos[name]=np.concatenate(pts);total+=count;print(name,count)
 assert total<25000
 t=pos['Disc'];assert t[:,1].max()==0 and np.isclose(np.linalg.norm(t[t[:,1]==0][:,[0,2]],axis=1).max(),1)
-assert np.isclose(pos['Base'][:,1].min(),-.512)
+assert np.isclose(pos['Base'][:,1].min(),-.760)
 assert np.isclose(np.linalg.norm(pos['Guard'][:,[0,2]],axis=1).min(),1.008)
 assert len(d['images'])==15
 for im in d['images']:
@@ -82,3 +82,4 @@ print(total,'triangles,',size,'bytes')
 for label in ['34','front','top','game','gears']:
  im=Image.open('preview_'+label+'.png');im.verify()
 print('DONE')
+

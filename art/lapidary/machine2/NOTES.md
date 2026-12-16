@@ -1,6 +1,8 @@
-﻿# Concept B · second machine
+﻿# Concept B · third iteration
 
-Import **machine.glb** as a scene. The file is **1,801,212 bytes** with **21,922 triangles**, 13 mesh nodes, one empty and 15 embedded JPEGs. All rest rotations are identity and scales are one. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = −0.512. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
+Import **machine.glb** as a scene. The file is **1,963,500 bytes** with **24,759 triangles**, 13 mesh nodes, one empty and 15 embedded JPEGs. All rest rotations are identity and scales are one. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
+
+For a tabletop at world Y = 0, place the machine origin at Y = 0.760 at unit scale. This raises the origin by 0.248 relative to v2. The drum extends from Y = −0.108 down to −0.596. Its mouldings continue around the left drive housing. Four legs flare out into brass paws with four individual toes each. The gear opening retains its original bounds. All working pivots remain at their v2 positions.
 
 ## Pivots and drive
 
@@ -8,19 +10,19 @@ Coordinates below are glTF machine coordinates. Positive rotations follow the ri
 
 | Node | Pivot (X, Y, Z) | Axis | Turns per crank turn | Triangles |
 |---|---|---|---:|---:|
-| Base | (0, 0, 0) | fixed | 0 | 6,590 |
-| Guard | (0, 0, 0) | fixed | 0 | 1,584 |
+| Base | (0, 0, 0) | fixed | 0 | 8,293 |
+| Guard | (0, 0, 0) | fixed | 0 | 1,408 |
 | Crank | (−1.29, 0.45, −0.34) | +X | 1 | 644 |
-| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 2,560 |
+| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 2,752 |
 | Belt | (−1.29, −0.305, 0.765) | UV scroll only | 0 | 624 |
-| Pulley | (−1.29, −0.305, 0.765) | +X | 357/62 | 1,344 |
-| GearA | (−0.93, −0.305, 0.882) | +Z | −357/62 | 1,380 |
-| GearB | (−0.714, −0.305, 0.882) | +Z | 399/62 | 1,324 |
-| Shaft | (−0.714, −0.305, 0) | +X | −399/62 | 944 |
-| Spindle | (0, 0, 0) | +Y | −399/62 | 496 |
-| Disc | (0, 0, 0) | +Y | −399/62 | 1,024 |
+| Pulley | (−1.29, −0.305, 0.765) | +X | 357/62 | 1,264 |
+| GearA | (−0.93, −0.305, 0.882) | +Z | −357/62 | 1,800 |
+| GearB | (−0.714, −0.305, 0.882) | +Z | 399/62 | 1,720 |
+| Shaft | (−0.714, −0.305, 0) | +X | −399/62 | 1,328 |
+| Spindle | (0, 0, 0) | +Y | −399/62 | 688 |
+| Disc | (0, 0, 0) | +Y | −399/62 | 768 |
 | Hub | (0, 0, 0) | +Y | −399/62 | 384 |
-| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 3,024 |
+| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 3,086 |
 | DripCan/DripTip | (0.18, 0.27, 0.55) | fixed empty | 0 | 0 |
 
 The casting wraps around the lap and extends left to the drive. The inspection port opens directly into that shell. Its recessed brass wheels are the 19- and 17-tooth spur pair. Three straight bevel pairs route torque between the offset axes. Each shaft, its keyed wheels and any end fasteners are part of the corresponding rotating mesh. The journal sleeves and their supports belong to Base.
@@ -34,7 +36,7 @@ All miter meshes are 16:16 with 45° pitch cones, outer pitch radius 0.083, oute
 
 ## Belt and water
 
-The open belt is centred in X = −1.29. Groove floors are 0.708 and 0.118. Nominal leather thickness is 0.012, giving pitch radii 0.714 and 0.124. Straight spans are common external tangents. The inside skin has up to 0.0007 radial relief to clear the chord approximation. The analytical pitch length is 5.57384510. U runs 0–16 per loop with +U travelling down the front span from flywheel to pulley, around the small pulley, and back along the lower span. V crosses the width. Enable repeat and sample all three belt maps at UV minus vec2(travel, 0.0).
+The open belt is centred in X = −1.29. The strap is 0.030 wide, down from 0.088. Both wheels have a 0.036-wide groove floor with sloping sides. The large wheel has a maximum diameter of 1.468 including the brass trim. Groove floors are 0.708 and 0.118. Nominal leather thickness is 0.012, giving pitch radii 0.714 and 0.124. Straight spans are common external tangents. The inside skin has up to 0.0007 radial relief to clear the chord approximation. The analytical pitch length is 5.57384510. U runs 0–16 per loop with +U travelling down the front span from flywheel to pulley, around the small pulley, and back along the lower span. V crosses the width. Enable repeat and sample all three belt maps at UV minus vec2(travel, 0.0).
 
 ~~~gdscript
 func set_crank(angle: float) -> float:
@@ -54,6 +56,8 @@ func set_crank(angle: float) -> float:
 
 Supply unwrapped radians. Vector3.BACK is +Z. The return value is the belt shader's travel uniform.
 
+The physical post stands on a rear socket at X = −0.403, Z = −1.080. The fixed DripCan node retains its original origin for scene compatibility. The can axis is at X = −0.524, Z = −0.240. The spout reaches 1.058 units horizontally from this point.
+
 Spawn at $DripCan/DripTip.global_position. The empty's **local** translation is (1.116, 0.27, 1.215). In machine space the mouth is **(0.18, 0.27, 0.55)** and the vertical landing point is **(0.18, 0, 0.55)**. The drop line is 0.3534 units horizontally from the stone centre, leaving 0.1334 beyond a radius of 0.22. The arm stays entirely to the left of the stone.
 
 ## Reproduction and tests
@@ -62,12 +66,13 @@ Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py gener
 
 verify.py reads the GLB and checks transforms, budgets, maps, lap, belt, spur outlines, nozzle and PNG integrity. collision.py reimports the GLB in Blender. It checks each gear mesh at 241 positions across one tooth pitch, verifies that half a pitch of intentional misalignment causes interference, and samples each rotating mesh against the fixed parts at 72 angles. The three flush mounting interfaces are excluded from the rest-pose pair test (disc/hub, crank/flywheel, post/base). These are sampled surface checks. Godot import and mobile frame time have not been tested.
 
-## Side-by-side review against concept_b.png
+## Visual review
 
-I compared the concept with the final three-quarter, front, gear, top and game views in comparison.png.
+cmp_concept.png pairs the lower-left concept view with preview_34.png at approximately the same disc scale. comparison.png includes the front, top, gear detail and game camera. I adjusted the camera, reservoir height, rear paw stance, plinth and trim after comparing drafts.
 
-- The new casting has a broader, flatter left shoulder and straighter lower moulding. The recessed wheels have openwork-style dark inlays and more nearly equal diameters than the solid-faced illustrated cogs. The miter stages are enclosed.
-- The leather wraps the outside of the wheel in a single plane. More leather is visible around the rim, and the two straight runs diverge farther than the near-parallel strips drawn beside the hub. The wheel hides more of the rear foot and post from the three-quarter camera.
-- The broad three-toed paws have smoother caps and less ankle carving. The reference has more individually sculpted knuckles, scrollwork and distressed metal. The front plate is blank.
-- The reservoir is farther inboard and the spout reaches farther toward the player than in the concept's top view. The game view shows a clear gap between the nozzle and the stone, with the drop just to the right of the hub in projection. The specified close camera crops the drive on the left.
-- The studio has a plain warm backdrop. The workshop, UI, ripples and finished gemstone are absent. The drop and octahedron appear only in preview_game.png.
+- The flywheel is slightly larger in projection and the handle sits lower. The fixed axle and pitch radii constrain its size and position. The belt follows the rim groove. Its two tangent runs diverge, unlike the nearly parallel strips drawn from the hub.
+- The front-left housing has a wider, flatter shoulder and a shallow panel below the window. The gear centres and window stay at their verified heights. The visible gears have dark recessed centres with brass spokes.
+- The illustrated paw joints and acanthus have finer, softer modelling. Facets are visible on the cast leaves and knuckles at close range. The rear left foot spreads farther sideways. The plate is blank.
+- The post is farther back and the can projects farther over the lap in plan view. The arm is shorter than in v2 but still reaches farther forward than the illustration to preserve the landing point. The specified game crop shows the drop beside the stone and crops most of the can and drive.
+- These are studio renders. The workshop, UI and ripples are absent. The water and octahedron appear only in preview_game.png.
+

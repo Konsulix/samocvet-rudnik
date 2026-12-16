@@ -29,7 +29,15 @@ for name,col,rough,metal in [('lap',[172,185,206],57,255),('iron',[40,54,51],96,
   for i in range(520):
    u,v=rng.integers(0,S,2);draw.line((u,v,u+rng.normal()*18,v+rng.normal()*5),int(rng.integers(10,100)))
   a=np.asarray(scratches)/255
-  f+=a*.6;h-=a*38;r+=a*55
+  f+=a*.78;h-=a*44;r+=a*55
+  # Fine oxide pits and broken burnished patches on the exposed metal.
+  oxide=np.clip((b*.66+noise(90)*.46+g*.21-.56)*2.5,0,1)
+  f-=oxide*(.36 if name=='gold' else .23)
+  h-=oxide*31
+  r+=oxide*39
+  if name=='iron':
+   wear=np.clip((a+np.maximum(-b-1,0)*.35-.31)*2.1,0,1)
+   f+=wear*.75
  if name=='wood':
   grain=noise(11,184)
   f+=.14*grain; h+=grain*9
