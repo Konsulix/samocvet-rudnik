@@ -15,6 +15,10 @@ uniform float reach = 0.0;
 uniform float open = 0.0;
 uniform float burst = 0.0;
 uniform float flicker = 1.0;
+// a legendary one smoulders before it is ever struck: its light seeps through the lines it will split along, the
+// old veins and the deepest pores, slowly throbbing (0 on any other)
+uniform float smoulder = 0.0;
+uniform vec3 smoulder_col : source_color = vec3(1.0, 0.75, 0.18);
 
 // a chunk's mesh is around its own centroid: `offset` (its rest place in the stone) brings it back to the stone's space
 uniform vec3 offset = vec3(0.0);
@@ -69,4 +73,8 @@ void fragment() {
 	// the old veins wake faintly where the light has reached
 	e += light_col * vein * ran * 0.12 * smoothstep(0.7, 0.0, d - reach + 0.7);
 	EMISSION = e * heat * power * flicker;
+	// a few tiny pinpricks of it through the deepest pores, each throbbing on its own
+	float speck = smoothstep(0.86, 0.94, vnoise(p * 70.0)) * (0.5 + 0.5 * sin(TIME * 3.0 + vnoise(p * 13.0) * 20.0));
+	float seep = smoothstep(0.84, 1.0, line) * (0.4 + 0.6 * n2) + vein * 0.35 + speck * 0.8;
+	EMISSION += smoulder_col * seep * smoulder * (1.0 - burst);
 }

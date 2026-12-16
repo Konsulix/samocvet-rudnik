@@ -133,6 +133,7 @@ class Geode:
 	var reach3_from := 0.0
 	var reach3_to := 0.0
 	var punch := 0.0
+	var stir_t := 2.0        # a legendary one's next stir (GeodeOpen._t)
 	var yaw_u := 0.0         # turned by the finger, and how fast it still turns
 	var pitch_u := 0.0
 	var yaw_v := 0.0
@@ -992,9 +993,29 @@ func _drive3d(g: Geode, dt: float) -> void:
 		m.set_shader_parameter("hit", g.hit3)
 		m.set_shader_parameter("reach", g.reach3)
 		m.set_shader_parameter("open", clampf(float(g.hits) / g.need, 0.0, 1.0) + hold * 0.3)
+		m.set_shader_parameter("smoulder", _smoulder(g))
+		m.set_shader_parameter("smoulder_col", LIGHT[4])
 	g.lamp.light_color = col
 	g.lamp.position = g.model.global_transform * (g.hit3 * 1.35)
 	g.lamp.light_energy = glow * 1.4 * fade_out if g.hits > 0 else 0.0
+	# a legendary one, before the first tap: its own faint gold light on the stone, and now and then it stirs —
+	# a shiver, a flare of the light, a few sparks and a low ring
+	if g.tier >= 4 and g.hits == 0:
+		var sm := _smoulder(g)
+		g.lamp.light_color = LIGHT[4]
+		g.lamp.position = g.model.global_transform * Vector3(0.2, 0.3, 1.4)
+		g.lamp.light_energy = sm * 0.9
+		if _t >= g.stir_t:
+			g.stir_t = _t + _rng.randf_range(2.6, 4.4)
+			if g.fade > 0.5:
+				g.punch = 0.6
+				g.yaw_v += _rng.randf_range(-1.2, 1.2)
+				if g == _focus or _focus == null:
+					Sfx.play("geo_ring", 2)
+					Sfx.buzz(15)
+				for i in 6:
+					var a := _rng.randf() * TAU
+					_sparks.append({p = g.at + Vector2(cos(a), sin(a)) * g.size * 0.3, v = Vector2(cos(a), sin(a)) * 60.0 + Vector2(0, -90), life = 0.0, max = _rng.randf_range(0.6, 1.1), col = LIGHT[4]})
 	if st >= 0.0:
 		g.lamp.position = g.model.global_transform * Vector3.ZERO
 		g.lamp.omni_range = 3.5
@@ -1043,3 +1064,9 @@ func _drive_flakes(g: Geode) -> void:
 		n.position = g.hit3 * 1.02 + (fl.v as Vector3) * a + Vector3(0, -4.5, 0) * a * a
 		n.basis = Basis(fl.axis as Vector3, float(fl.w) * a).scaled(Vector3.ONE * float(fl.s))
 		n.transparency = clampf((a - 0.5) / 0.4, 0.0, 1.0)
+
+## how much a legendary one smoulders now: a slow uneven throb, and a flare when it stirs
+func _smoulder(g: Geode) -> float:
+	if g.tier < 4 or g.hits > 0: return 0.0
+	var th := 0.5 + 0.5 * sin(_t * 2.2 + g.seed_v)
+	return (0.35 + 0.35 * th * th + g.punch * 0.9) * g.fade
