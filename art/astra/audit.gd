@@ -1,0 +1,114 @@
+## Run twice per seed on individual workers and compare outputs before animation.
+## godot --headless --path godot --script <absolute path> -- amethyst 0,1,-1,12
+extends SceneTree
+
+var failures := 0
+var seed_id := 0
+var reference := {}
+var all_genes := {}
+var count := 0
+var max_ms := 0.0
+var max_triangles := 0
+var max_surfaces := 0
+var scr: GDScript
+
+func _init() -> void:
+    run.call_deferred()
+
+func check(ok: bool, message: String) -> void:
+    if not ok:
+        print("AUDIT FAIL ", seed_id, " ", message)
+        failures += 1
+
+func make(sd: int) -> Dictionary:
+    var start := Time.get_ticks_usec()
+    var node: Node3D = scr.call("build", sd)
+    return {"node":node, "ms":(Time.get_ticks_usec() - start) / 1000.0}
+
+func inspect(node: Node3D) -> String:
+    var genes: Dictionary = node.get_meta("astra_genes",{})
+    var grown: Dictionary = node.get_meta("grown",{})
+    var glow: Color = node.get_meta("glow",Color.BLACK)
+    check(genes.size() <= 5 and genes.size() == grown.size(),"bad gene count")
+    for key in genes:
+        all_genes[key] = genes[key]
+        check(genes[key] is String and not genes[key].is_empty(),"empty badge")
+        check(grown.has(key) and grown[key] is Array and not grown[key].is_empty(),"missing pin")
+        for place in grown[key]:
+            check(place.size() == 2 and place[0] is Vector3 and place[1] is Vector3,"pin shape")
+            check(place[0].is_finite() and place[1].is_normalized(),"invalid pin")
+    var sha := HashingContext.new()
+    sha.start(HashingContext.HASH_SHA256)
+    sha.update(var_to_bytes([genes,grown,glow]))
+    var triangles := 0
+    var surfaces := 0
+    for part in node.find_children("*","Node3D",true,false):
+        var n := part as Node3D
+        check(n.transform.is_finite(),"non-finite transform")
+        sha.update(var_to_bytes([n.name,n.transform]))
+        if n is MeshInstance3D:
+            var m := (n as MeshInstance3D).mesh
+            check(m != null and m.get_aabb().is_finite(),"missing mesh or bad bounds")
+            for si in m.get_surface_count():
+                var arr := m.surface_get_arrays(si)
+                var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+                var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+                check(ns.size() == vs.size(),"missing normals")
+                for i in vs.size():
+                    if not vs[i].is_finite() or not ns[i].is_finite() or ns[i].length_squared() < 0.98:
+                        check(false,"non-finite geometry or invalid normal")
+                        break
+                var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+                triangles += floori((vs.size() if indices.is_empty() else indices.size()) / 3.0)
+                surfaces += 1
+                sha.update(var_to_bytes(arr))
+                var mat := m.surface_get_material(si)
+                check(mat != null,"missing material")
+                if mat is ShaderMaterial:
+                    var shader := (mat as ShaderMaterial).shader
+                    check(shader != null and shader.resource_path.begins_with("res://shaders/astra/"),"unexpected shader")
+                    sha.update(shader.resource_path.to_utf8_buffer())
+    check(triangles > 0 and triangles <= 200000,"triangle budget")
+    max_triangles = maxi(max_triangles,triangles)
+    max_surfaces = maxi(max_surfaces,surfaces)
+    return sha.finish().hex_encode()
+
+func run() -> void:
+    var args := OS.get_cmdline_user_args()
+    scr = load("res://scripts/astra/%s.gd" % args[0])
+    if not scr:
+        quit(1)
+        return
+    var seeds := args[1].split(",")
+    for pass_id in 2:
+        for item in seeds:
+            seed_id = int(item)
+            var thread := Thread.new()
+            var err := thread.start(make.bind(seed_id))
+            if err != OK:
+                print("AUDIT FAIL could not start worker ",err)
+                quit(1)
+                return
+            while thread.is_alive():
+                await process_frame
+            var res: Dictionary = thread.wait_to_finish()
+            var node: Node3D = res.node
+            check(is_instance_valid(node) and not node.is_inside_tree(),"worker build")
+            var stamp := inspect(node)
+            node.free()
+            max_ms = maxf(max_ms, res.ms)
+            check(res.ms < 1000.0, "time budget")
+            count += 1
+            if pass_id == 0:
+                reference[seed_id] = stamp
+            else:
+                check(stamp == reference[seed_id],"non-deterministic mesh or metadata")
+        seeds.reverse()
+    var distinct := {}
+    for value in reference.values():
+        distinct[value] = true
+    check(distinct.size() == reference.size(),"duplicate geometry and metadata for different seeds")
+    print("AUDIT ",args[0]," ",count," worker builds, ",distinct.size()," unique, max %.1f ms" % max_ms,
+            ", max ",max_triangles," triangles, max ",max_surfaces," surfaces, ",failures," failures")
+    print("AUDIT traits ",all_genes)
+    quit(0 if failures == 0 else 1)
