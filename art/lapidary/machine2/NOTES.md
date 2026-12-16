@@ -1,8 +1,8 @@
-﻿# Concept B · third iteration
+﻿# Concept B · fourth iteration
 
-Import **machine.glb** as a scene. The file is **1,963,500 bytes** with **24,759 triangles**, 13 mesh nodes, one empty and 15 embedded JPEGs. All rest rotations are identity and scales are one. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
+Import **machine.glb** as a scene. The file is **1,921,408 bytes** with **24,927 triangles**, 13 mesh nodes, one empty and 15 embedded JPEGs. All rest rotations are identity and scales are one. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
 
-For a tabletop at world Y = 0, place the machine origin at Y = 0.760 at unit scale. This raises the origin by 0.248 relative to v2. The drum extends from Y = −0.108 down to −0.596. Its mouldings continue around the left drive housing. Four legs flare out into brass paws with four individual toes each. The gear opening retains its original bounds. All working pivots remain at their v2 positions.
+For a tabletop at world Y = 0, place the machine origin at Y = 0.760 at unit scale. This raises the origin by 0.248 relative to v2. The drum extends from Y = −0.108 down to −0.596. Its mouldings continue around the left drive housing. The broad shoulders narrow into short iron legs with brass ribs. Each diagonal paw has four rounded toes with flat soles at the same height. The gear opening retains its original bounds. All working pivots remain at their v2 positions.
 
 ## Pivots and drive
 
@@ -10,19 +10,19 @@ Coordinates below are glTF machine coordinates. Positive rotations follow the ri
 
 | Node | Pivot (X, Y, Z) | Axis | Turns per crank turn | Triangles |
 |---|---|---|---:|---:|
-| Base | (0, 0, 0) | fixed | 0 | 8,293 |
+| Base | (0, 0, 0) | fixed | 0 | 8,303 |
 | Guard | (0, 0, 0) | fixed | 0 | 1,408 |
-| Crank | (−1.29, 0.45, −0.34) | +X | 1 | 644 |
-| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 2,752 |
+| Crank | (−1.29, 0.45, −0.34) | +X | 1 | 756 |
+| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 3,324 |
 | Belt | (−1.29, −0.305, 0.765) | UV scroll only | 0 | 624 |
 | Pulley | (−1.29, −0.305, 0.765) | +X | 357/62 | 1,264 |
 | GearA | (−0.93, −0.305, 0.882) | +Z | −357/62 | 1,800 |
 | GearB | (−0.714, −0.305, 0.882) | +Z | 399/62 | 1,720 |
 | Shaft | (−0.714, −0.305, 0) | +X | −399/62 | 1,328 |
 | Spindle | (0, 0, 0) | +Y | −399/62 | 688 |
-| Disc | (0, 0, 0) | +Y | −399/62 | 768 |
+| Disc | (0, 0, 0) | +Y | −399/62 | 576 |
 | Hub | (0, 0, 0) | +Y | −399/62 | 384 |
-| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 3,086 |
+| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 2,752 |
 | DripCan/DripTip | (0.18, 0.27, 0.55) | fixed empty | 0 | 0 |
 
 The casting wraps around the lap and extends left to the drive. The inspection port opens directly into that shell. Its recessed brass wheels are the 19- and 17-tooth spur pair. Three straight bevel pairs route torque between the offset axes. Each shaft, its keyed wheels and any end fasteners are part of the corresponding rotating mesh. The journal sleeves and their supports belong to Base.
@@ -36,7 +36,7 @@ All miter meshes are 16:16 with 45° pitch cones, outer pitch radius 0.083, oute
 
 ## Belt and water
 
-The open belt is centred in X = −1.29. The strap is 0.030 wide, down from 0.088. Both wheels have a 0.036-wide groove floor with sloping sides. The large wheel has a maximum diameter of 1.468 including the brass trim. Groove floors are 0.708 and 0.118. Nominal leather thickness is 0.012, giving pitch radii 0.714 and 0.124. Straight spans are common external tangents. The inside skin has up to 0.0007 radial relief to clear the chord approximation. The analytical pitch length is 5.57384510. U runs 0–16 per loop with +U travelling down the front span from flywheel to pulley, around the small pulley, and back along the lower span. V crosses the width. Enable repeat and sample all three belt maps at UV minus vec2(travel, 0.0).
+The open belt is centred in X = −1.29. The strap retains its v3 width of 0.030. Both wheels have a 0.036-wide groove floor with sloping sides. The large wheel has a maximum diameter of 1.468 including the brass trim. Groove floors are 0.708 and 0.118. Nominal leather thickness is 0.012, giving pitch radii 0.714 and 0.124. Straight spans are common external tangents. The inside skin has up to 0.0007 radial relief to clear the chord approximation. The analytical pitch length is 5.57384510. U runs 0–16 per loop with +U travelling down the front span from flywheel to pulley, around the small pulley, and back along the lower span. V crosses the width. Enable repeat and sample all three belt maps at UV minus vec2(travel, 0.0).
 
 ~~~gdscript
 func set_crank(angle: float) -> float:
@@ -66,13 +66,15 @@ Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py gener
 
 verify.py reads the GLB and checks transforms, budgets, maps, lap, belt, spur outlines, nozzle and PNG integrity. collision.py reimports the GLB in Blender. It checks each gear mesh at 241 positions across one tooth pitch, verifies that half a pitch of intentional misalignment causes interference, and samples each rotating mesh against the fixed parts at 72 angles. The three flush mounting interfaces are excluded from the rest-pose pair test (disc/hub, crank/flywheel, post/base). These are sampled surface checks. Godot import and mobile frame time have not been tested.
 
-## Visual review
+## Fourth iteration and visual review
 
-cmp_concept.png pairs the lower-left concept view with preview_34.png at approximately the same disc scale. comparison.png includes the front, top, gear detail and game camera. I adjusted the camera, reservoir height, rear paw stance, plinth and trim after comparing drafts.
+The exposed arc of the drum now uses 47 intervals over approximately 226 degrees. Its wall swells to radius 0.993 at Y = -0.315, narrows to 0.939 above the plinth and steps out to 1.042 at the crown. The wall, cornice and plinth share continuous contours with the inspection housing. Bright bands follow both mouldings. The raised brass frame, stepped plate, iron casting and crank ferrule use the revised metal maps. A polished strip in the brass texture supplies brighter highlights on the beads and handling surfaces. The flywheel has eight swept, tapered spokes, a stepped brass boss and bronze edging around the iron rim.
 
-- The flywheel is slightly larger in projection and the handle sits lower. The fixed axle and pitch radii constrain its size and position. The belt follows the rim groove. Its two tangent runs diverge, unlike the nearly parallel strips drawn from the hub.
-- The front-left housing has a wider, flatter shoulder and a shallow panel below the window. The gear centres and window stay at their verified heights. The visible gears have dark recessed centres with brass spokes.
-- The illustrated paw joints and acanthus have finer, softer modelling. Facets are visible on the cast leaves and knuckles at close range. The rear left foot spreads farther sideways. The plate is blank.
-- The post is farther back and the can projects farther over the lap in plan view. The arm is shorter than in v2 but still reaches farther forward than the illustration to preserve the landing point. The specified game crop shows the drop beside the stone and crops most of the can and drive.
-- These are studio renders. The workshop, UI and ripples are absent. The water and octahedron appear only in preview_game.png.
+I compared successive Cycles drafts with the lower-left illustration, then refined the feet, reservoir height, framing and studio reflections. The final cmp_concept.png places the illustration on the left and preview_34.png on the right at similar lap diameters. comparison.png includes preview_front.png, preview_top.png, preview_gears.png and preview_game.png. Both verify.py and collision.py passed on this export, including all four engagement tests and all nine moving-part clearance sweeps.
 
+Remaining differences from concept B
+
+- The fixed axle and rim drive put the handle lower and the wheel slightly farther forward in projection. The narrow leather spans separate as they leave the rim. The illustration shows two nearly parallel strips leaving the hub.
+- The rectangular port and pulley still require a flat left projection, visible especially from above. Its top shoulder is broader and the opening shallower than in the drawing. The high viewing angle hides part of the upper teeth. The close-up shows the recessed, spoked gear faces.
+- The tucked rear left paw is partly hidden by the drive in the three-quarter view. The toes, leaf folds and scroll tips have simpler contours than the painted relief. The left scroll is compressed between the shoulder and blank plate.
+- The post is farther back, the reservoir projects over the lap and the tube slopes more steeply to preserve the nozzle coordinates. The game camera crops most of the can and drive. Only the game preview includes the drop and placeholder stone. No workshop, interface or ripple effect is included.
