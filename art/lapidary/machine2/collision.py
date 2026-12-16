@@ -1,4 +1,4 @@
-"""Run with Blender -b --factory-startup --python-exit-code 1 -P collision.py."""
+﻿"""Run with Blender -b --factory-startup --python-exit-code 1 -P collision.py."""
 import bpy, os
 from math import tau
 from mathutils import Vector, Matrix
@@ -13,6 +13,9 @@ def tree(n,a=0,w=X):
  mat=ob.matrix_world@Matrix.Rotation(a,4,w)
  return BVHTree.FromPolygons([mat@v.co for v in m.vertices],[tuple(f.vertices) for f in m.polygons],all_triangles=True)
 trees={n:tree(n) for n in objs}
+faces=objs['Hand'].data.polygons
+crossings=[(a,b) for a,b in trees['Hand'].overlap(trees['Hand']) if a<b and not set(faces[a].vertices).intersection(faces[b].vertices)]
+assert not crossings, crossings
 joints=[{'Disc','Hub'},{'Base','DripCan'},{'Flywheel','Crank'}]
 for a,b in combinations(objs,2):
  if {a,b} not in joints:
@@ -30,4 +33,17 @@ for name,axis in [('Flywheel',X),('Crank',X),('Pulley',X),('GearA',Z),('GearB',Z
   for fixed in ['Base','Guard','Belt','DripCan']:
    assert not moving.overlap(trees[fixed]),(name,fixed,i)
  print('Passed static clearances',name,flush=True)
+home=objs['Hand'].matrix_world.copy()
+axle=objs['Crank'].matrix_world.translation
+for i in range(144):
+ angle=tau*i/144
+ mat=home.copy()
+ mat.translation=axle+Matrix.Rotation(angle,3,X)@(home.translation-axle)
+ objs['Hand'].matrix_world=mat
+ hand=tree('Hand')
+ for name in objs:
+  if name=='Hand':continue
+  other=tree(name,angle) if name in ('Crank','Flywheel') else trees[name]
+  assert not hand.overlap(other),('Hand',name,i)
+print('Passed hand orbit')
 print('DONE')

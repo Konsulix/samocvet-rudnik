@@ -11,7 +11,7 @@ def radial(a):return X*sin(a)+Z*cos(a)
 def basis(axis):
  w=unit(axis);u=unit(w.cross(Z if abs(w.z)<.95 else X));return u,w.cross(u),w
 mats={}
-for k in ['gold','iron','lap','wood','belt']:
+for k in ['gold','iron','lap','wood','belt','plate']:
  m=bpy.data.materials.new(k);m.use_nodes=True;mats[k]=m
  n=m.node_tree.nodes;link=m.node_tree.links.new;bs=n.get('Principled BSDF')
  def tex(s):
@@ -22,7 +22,12 @@ for k in ['gold','iron','lap','wood','belt']:
  sep=n.new('ShaderNodeSeparateColor');link(tex('_mr'),sep.inputs[0])
  for i,key in [(1,'Roughness'),(2,'Metallic')]:link(sep.outputs[i],bs.inputs[key])
  norm=n.new('ShaderNodeNormalMap');link(tex('_n'),norm.inputs['Color']);link(norm.outputs[0],bs.inputs['Normal'])
-G,I,L,W,B=mats
+G,I,L,W,B,PL=mats
+mats['bronze']=mats[G].copy()
+mats['bronze'].name='Worn brass'
+bs=mats['bronze'].node_tree.nodes.get('Principled BSDF')
+bs.inputs['Base Color'].default_value=(.42,.19,.055,1)
+mats['bronze'].node_tree.links.remove(bs.inputs['Base Color'].links[0])
 objs={}
 def start(name,p=O):
  global verts,faces,uv,colors,pivot,node
@@ -56,7 +61,7 @@ def lat(p,ax,prof,m=G,n=32,closed=False):
    if node=='Guard':pts=[(x*5,y*1.65) for x,y in pts]
    if node=='Flywheel' and n==48:pts=[(x*4,y*1.25) for x,y in pts]
    # Reserve a burnished strip for contact surfaces and raised beads.
-   if (node=='Crank' and m==G) or (node=='Guard' and j in [1,6,7]) or (node=='Flywheel' and n==48 and j in [4,5,15,16]):
+   if (node=='Crank' and m==G) or (node=='Guard' and j in [1,6,7]) or (node=='Flywheel' and n==48 and j in [4,5,13,14]):
     pts=[(x,.973+.018*y) for x,y in pts]
    if m==L:pts=[(.5+verts[h][0]*.5,.5-verts[h][1]*.5) for h in ids]
    face(ids,m[j] if isinstance(m,list) else m,pts)
@@ -85,14 +90,14 @@ start('Disc')
 lat(O,Y,[(-.071,0),(-.071,.99),(-.06,1),(0,1),(0,0)],L,96)
 end()
 start('Hub')
-lat(O,Y,[(0,0),(0,.134),(.014,.134),(.022,.124),(.022,.069),(.029,.063),(.029,.044),(.049,.044),(.055,.037),(.055,0)],G,24)
+lat(O,Y,[(0,0),(0,.134),(.014,.134),(.022,.124),(.022,.069),(.029,.063),(.029,.044),(.049,.044),(.055,.037),(.055,0)],G,18)
 end()
 start('Guard')
 lat(O,Y,[(-.099,1.008),(-.099,1.044),(-.089,1.054),(-.074,1.054),(-.07,1.048),(.022,1.048),(.026,1.054),(.037,1.054),(.041,1.048),(.041,1.01),(.035,1.008)],G,64,True)
 end()
 start('Base')
 # Vary the drum's radius independently of the flat inspection port.
-angles=[-.395+i*(pi+.81)/47 for i in range(48)]
+angles=[-.395+i*(pi+.81)/39 for i in range(40)]
 def contour(r,d):
  return [(-1.145-d,.966+d),(-.528,.966+d),(-.464,.949+d)]+[(r*sin(t),r*cos(t)) for t in angles]+[(-.61,-.883-d),(-.85,-.817-d),(-1.02,-.73),(-1.126,-.61),(-1.173-d,-.46),(-1.173-d,.69),(-1.173-d,.84),(-1.17-d,.94+d)]
 outline=contour(.973,0)
@@ -133,7 +138,7 @@ for z,s in [(.897,1),(.998,1),(1.012,.96),(1.012,.905),(1.001,.865),(1.009,.82)]
  rows.append([vert(tangent*(x*s)+Y*(-.366+y*s*1.14)+normal*z) for x,y in outline])
 for j,(a,b) in enumerate(zip(rows,rows[1:])):
  for i in range(8):face([a[i-1],a[i],b[i],b[i-1]],I if j==3 else G)
-face(rows[-1],G)
+face(rows[-1],PL,[(.5+x/.53,.5+y/.222) for x,y in outline])
 for x in [-.207,.207]:
  p=normal*1.01+tangent*x-Y*.366;cyl(p,normal,0,.009,.023,I);cyl(p,normal,.009,.017,.016,G,8)
 # Cross sections follow the hock forward into the pad.
@@ -146,12 +151,20 @@ def foot(c,a):
    if prev:join(prev,row,m)
    elif y==-.76:face(row[::-1],m)
    prev=row
-  face(prev,m)
- loft([(-.67,.019,.137,.116),(-.568,.005,.12,.114),(-.46,-.004,.107,.099),(-.343,-.006,.113,.109),(-.245,0,.148,.129),(-.199,-.007,.154,.132),(-.162,-.039,.146,.094)],12,I)
- loft([(-.76,.033,.116,.103),(-.722,.042,.151,.127),(-.662,.046,.16,.133),(-.611,.032,.144,.123),(-.578,.019,.123,.119),(-.537,.012,.108,.107)],12,G)
+  if not side:face(prev,m)
+ loft([(-.67,.019,.137,.116),(-.568,.005,.12,.114),(-.46,-.004,.107,.099),(-.343,-.006,.113,.109),(-.245,0,.148,.129),(-.199,-.007,.154,.132),(-.162,-.039,.146,.094)],9,I)
+ loft([(-.76,.033,.116,.103),(-.722,.042,.151,.127),(-.662,.046,.16,.133),(-.611,.032,.144,.123),(-.578,.019,.123,.119),(-.537,.012,.108,.107)],9,G)
  for j in [-1.5,-.5,.5,1.5]:
   d=.151-.011*j*j
-  loft([(-.76,d,.036,.048),(-.744,d+.007,.044,.061),(-.706,d+.009,.047,.067),(-.67,d+.003,.046,.064),(-.639,d-.008,.04,.055),(-.614,d-.032,.036,.047),(-.597,d-.046,.026,.032),(-.585,d-.062,.01,.011)],9,G,j*.083)
+  loft([(-.76,d,.036,.048),(-.706,d+.009,.047,.067),(-.67,d+.003,.046,.064),(-.614,d-.032,.036,.047),(-.585,d-.062,.01,.011)],7,G,j*.083)
+  # Arched talon with a broad root set into the pad.
+  prev=None
+  for f,y,r in [(.056,-.700,.024),(.093,-.707,.021),(.119,-.729,.013)]:
+   row=[vert(c+u*(d+f)+v*(j*(.083+.052*(f-.056))+r*cos(t*tau/5))+Y*(y+r*sin(t*tau/5))) for t in range(5)]
+   if prev:join(prev,row,'bronze')
+   prev=row
+  point=vert(c+u*(d+.135)+v*(j*.088)-Y*.759)
+  for t in range(5):face([prev[t-1],prev[t],point],'bronze')
  for side in [-1,1]:
   tube([c+Y*y+u*f+v*x*side for y,f,x in [(-.627,.139,.088),(-.577,.117,.069),(-.514,.088,.054),(-.429,.088,.043),(-.326,.095,.059),(-.25,.093,.104),(-.199,.071,.139)]],[.017,.026,.016,.009,.012,.021,.005],G,5)
  tube([c+Y*y+u*f for y,f in [(-.618,.153),(-.562,.133),(-.521,.115),(-.47,.094)]],[.024,.039,.022,.003],G,6)
@@ -195,8 +208,8 @@ def grooved(p,r,inside,n):
  profile=[(-.081,inside),(-.081,r+.014),(-.075,r+.024),(-.025,r+.024),(-.018,r),(.018,r),(.025,r+.024),(.075,r+.024),(.081,r+.014),(.081,inside)]
  if p==F:
   # Raised bronze cheek, broad shoulder and a narrow polished lip on the channel.
-  half=[(.018,r),(.025,r+.024),(.036,r+.024),(.056,r+.024),(.069,r+.026),(.077,r+.026),(.083,r+.018),(.083,r-.005),(.081,r-.011),(.081,inside+.017),(.074,inside)]
-  lat(p,X,[(-x,y) for x,y in half[::-1]]+half,[I,I,G,G,G,G,G,I,G,I,I,I,G,I,G,G,G,G,G,I,I,I],n,True)
+  half=[(.018,r),(.025,r+.024),(.046,r+.024),(.069,r+.026),(.077,r+.026),(.083,r+.018),(.083,r-.005),(.081,r-.011),(.081,inside+.017),(.074,inside)]
+  lat(p,X,[(-x,y) for x,y in half[::-1]]+half,[I,I,G,G,G,G,G,I,I,I,I,G,G,G,G,G,G,I,I,I],n,True)
  else:lat(p,X,profile,G,n,True)
 grooved(F,.708,.604,48)
 for i in range(8):
@@ -218,6 +231,7 @@ lat(q,-X,[(.18,0),(.18,.05),(.209,.052),(.225,.037),(.225,0)],G,16)
 lat(q,-X,[(.22,0),(.22,.038),(.245,.047),(.273,.037),(.309,.036),(.49,.062),(.531,.061),(.553,.049),(.553,0)],W,20)
 lat(q,-X,[(.522,.059),(.526,.064),(.54,.063),(.554,.052),(.557,.034),(.561,.031),(.561,0)],G,16)
 end()
+exec(compile(open('hand.py').read(),'hand.py','exec'))
 start('Pulley',P)
 cyl(P,X,-.1,.1,.071,G,16)
 grooved(P,.118,.066,24)
@@ -311,24 +325,24 @@ post=V((-.403,0,-1.08))
 c=V((-.524,0,-.24))
 direction=unit(V((tip.x-c.x,0,tip.z-c.z)))
 c+=Y*.228
-lat(post,Y,[(-.108,0),(-.108,.071),(-.066,.071),(-.043,.05),(-.021,.04),(.896,.04),(.896,.058),(.935,.058),(.948,.048),(.948,0)],G,12)
+lat(post,Y,[(-.108,0),(-.108,.071),(-.066,.071),(-.043,.05),(-.021,.04),(.896,.04),(.896,.058),(.935,.058),(.948,.048),(.948,0)],G,9)
 for y in [0,.38,.857]:
- lat(post,Y,[(y,.041),(y+.008,.057),(y+.036,.057),(y+.044,.041)],G,12)
- cyl(post+Y*(y+.022),Z,.05,.077,.016,G,10)
+ lat(post,Y,[(y,.041),(y+.008,.057),(y+.036,.057),(y+.044,.041)],G,9)
+ cyl(post+Y*(y+.022),Z,.05,.077,.016,G,7)
 rod(post+Y*.878,c+Y*.65,.033)
-lat(c,Y,[(.404,0),(.404,.046),(.433,.053),(.45,.151),(.465,.174),(.484,.174),(.49,.164),(.767,.164),(.775,.177),(.79,.177),(.797,.161),(.797,0)],G,20)
-lat(c,Y,[(.797,0),(.797,.174),(.809,.181),(.822,.169),(.829,.146),(.856,.122),(.874,.079),(.88,.032),(.897,.024),(.907,.046),(.934,.044),(.951,.024),(.953,0)],G,20)
+lat(c,Y,[(.404,0),(.404,.046),(.433,.053),(.45,.151),(.465,.174),(.484,.174),(.49,.164),(.767,.164),(.775,.177),(.79,.177),(.797,.161),(.797,0) ],G,13)
+lat(c,Y,[(.797,0),(.797,.174),(.809,.181),(.822,.169),(.829,.146),(.856,.122),(.874,.079),(.88,.032),(.897,.024),(.907,.046),(.934,.044),(.951,.024),(.953,0) ],G,13)
 for y in [.505,.751]:
- lat(c,Y,[(y,.163),(y+.006,.17),(y+.013,.163)],G,24)
+ lat(c,Y,[(y,.163),(y+.006,.17),(y+.013,.163) ],G,13)
 for a in [tau*i/5 for i in range(5)]:
  u=radial(a);v=radial(a+pi/2);p=c+u*.164+Y*.525
- tube([p,p+Y*.11,p+Y*.156,p+Y*.196],[.004,.008,.021,.001],G,5)
+ tube([p,p+Y*.11,p+Y*.156,p+Y*.196],[.004,.008,.021,.001],G,4)
  for s in [-1,1]:
   for y in [.018,.072]:
-   tube([p+Y*y,p+Y*(y+.047)+v*s*.027,p+Y*(y+.06)+v*s*.059-u*.01],[.004,.017,.001],G,5)
+   tube([p+Y*y,p+Y*(y+.047)+v*s*.027,p+Y*(y+.06)+v*s*.059-u*.01],[.004,.017,.001],G,4)
 path=[c+Y*.42]+[c+Y*(.403-.047*sin(t))+direction*.047*(1-cos(t)) for t in [i*pi/12 for i in range(7)]]
 path+=[tip+Y*(.048+.119*cos(t))-direction*.119*(1-sin(t)) for t in [i*pi/16 for i in range(9)]]+[tip+Y*.007]
-tube(path,.017,G,9)
+tube(path,.017,G,7)
 cyl(c+Y*.356,direction,.084,.126,.024)
 lat(tip,Y,[(.022,.01),(0,.01),(0,.019),(.007,.019),(.012,.015),(.023,.015)],G,16)
 cyl(tip,Y,.015,.017,.011,I)
@@ -372,6 +386,9 @@ def render(label,eye,target,width,w,h,ortho=False):
  sc.render.resolution_x=w;sc.render.resolution_y=h;sc.render.resolution_percentage=55 if "--draft" in sys.argv else 100
  if "--draft" in sys.argv:sc.cycles.samples=6
  sc.render.filepath=os.path.abspath('preview_'+label+'.png');bpy.ops.render.render(write_still=True)
+render('hand',(-2.44,-.23,-1.34),(-1.69,.195,-.11),.81,1350,1050)
+render('plate',(-.49,-.255,2.52),(-.23,-.494,1.03),1.31,1500,800)
+if '--details' in sys.argv:sys.exit(0)
 render('34',(-6.26,3.15,12.4),(-.492,.026,0),3.72,1500,1050)
 if '--draft' in sys.argv:sys.exit(0)
 render('front',(-.34,1.095,7),(-.34,.105,0),3.57,1500,1000)

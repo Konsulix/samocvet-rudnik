@@ -46,16 +46,16 @@ const GROUPS := [
 const CENTRE := Vector3(0, -0.27, 0)    # the gem's middle (the rough is laid round it)
 ## the stone over the lap's working edge (front right of the disc), small against the machine: the camera closes in
 ## on it while cutting (FRAME_CUT) — the whole machine only on the choosing screen (FRAME_CHOOSE)
-const STONE_K := 0.11
+const STONE_K := 0.055
 const STONE_X := 0.17
 const STONE_Y := 0.33
 const STONE_Z := 0.06
-const DIP := 0.07                       # how far it comes down onto the disc on a grind
+const DIP := 0.035                       # how far it comes down onto the disc on a grind
 ## a frame: [zoom, the point of the zoom-1 picture (points) brought to the screen point] — the 3D camera never moves
 ## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
 ## (0, 0) — the stone's own point
 const FRAME_CHOOSE := [1.02, Vector2(191, 572), Vector2(197, 548)]
-const FRAME_CUT := [2.3, Vector2(0, 0), Vector2(175, 470)]
+const FRAME_CUT := [3.0, Vector2(0, 0), Vector2(175, 500)]
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
 ## and the disc's ellipse on the screen at zoom 1, points
@@ -65,9 +65,9 @@ const DISC_SCREEN := Rect2(18, 586, 354, 54)
 ## and its crank turn round an axle along (0.916, 0, 0.401) through their own pivots
 ## concept B (art/lapidary/machine2: concept_b.png, TASK.md, NOTES.md): disc radius 1, top at 0, paws at -0.512, the
 ## crank on the left; everything turns from the crank's angle by the model's ratios
-const MACHINE_K := 0.5
+const MACHINE_K := 0.45
 const MACHINE_YAW := 0.12
-const MACHINE_X := 0.2
+const MACHINE_X := 0.24
 const MACHINE_FEET := 0.76
 const CRANK_SPEED := 1.1                # rad/s of the crank (the disc 7.7 times that)
 const R_PULLEY := 357.0 / 62.0
@@ -75,11 +75,18 @@ const R_OUT := 399.0 / 62.0          # GearB; the shaft and the spindle turn it 
 const BELT_TRAVEL := 0.714 * 16.0 / 5.5738451     # belt UV per crank radian
 ## the stone over the disc in the machine's own units (the model's task puts the drip's landing left of it and nearer
 ## the player — on view)
-const STONE_IN := Vector3(0.5, 0.26, 0.4)
+const STONE_IN := Vector3(0.5, 0.14, 0.4)
 var _crank := 0.0
 var _parts := {}                 # name -> [node, axis, ratio]
 var _stone_at := Vector3.ZERO
-const DRIP_EVERY := 1.4
+## the ghost hand on the crank (the model's Hand: its origin the grip; it orbits the crank's axle without turning)
+const CRANK_PIVOT := Vector3(-1.29, 0.45, -0.34)
+var _hand: Node3D
+var _hand_rest := Vector3.ZERO
+const DRIP_EVERY := 1.6
+const DROP_R := 0.011              # a drop's radius (scene units)
+const SPLASH_W := 0.2             # the wet patch it leaves on the disc
+const SPLASH_T := 2.6
 var _hub_node: Node3D
 var _crank_node: Node3D
 var _belt_mats: Array = []       # the belt's materials: their UV runs along the loop, scrolled to make it run
@@ -574,6 +581,14 @@ func _build_scene() -> void:
 			var nd := _machine.find_child(String(e[0]), true, false) as Node3D
 			if nd: _parts[e[0]] = [nd, e[1], e[2], nd.quaternion]
 		_stone_at = _machine.transform * STONE_IN
+		_hand = _machine.find_child("Hand", true, false) as Node3D
+		if _hand:
+			_hand_rest = _hand.position
+			var gm := ShaderMaterial.new()
+			gm.shader = load("res://shaders/ghost_hand.gdshader")
+			for mi in ([_hand] if _hand is MeshInstance3D else []) + _hand.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = gm
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(_machine)
 		_disc_node = _machine.find_child("Disc", true, false) as Node3D
 		_fly_node = _machine.find_child("Flywheel", true, false) as Node3D
@@ -728,62 +743,59 @@ func _drip(dt: float) -> void:
 		_drip_t = DRIP_EVERY * randf_range(0.7, 1.3)
 		var d := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.022
-		sm.height = 0.05
+		sm.radius = 0.5
+		sm.height = 1.0
+		sm.radial_segments = 16
+		sm.rings = 8
 		d.mesh = sm
-		d.material_override = _water_mat()
+		d.material_override = _water_mat(1)
 		_scene_root().add_child(d)
 		d.global_position = _drip_tip.global_position
-		d.scale = Vector3.ONE * 0.2
-		_drops.append([d, 0.0])
+		d.scale = Vector3.ONE * 0.002
+		_drops.append([d, 0.0, 0.0])
 	for e in _drops.duplicate():
 		var d := e[0] as MeshInstance3D
-		if d.scale.x < 1.0:
-			d.scale = d.scale.move_toward(Vector3.ONE, dt * 2.5)
+		e[2] = float(e[2]) + dt
+		if float(e[2]) < 0.45:
+			# it swells at the nozzle, hangs a moment
+			d.scale = Vector3.ONE * lerpf(0.004, DROP_R, smoothstep(0.0, 0.4, float(e[2])))
 			continue
-		e[1] = float(e[1]) + dt * 6.0
+		e[1] = float(e[1]) + dt * 9.0
 		d.global_position.y -= float(e[1]) * dt
-		d.scale.y = 1.0 + float(e[1]) * 0.15
-		if d.global_position.y <= top + 0.01:
+		d.scale = Vector3(DROP_R * 0.85, DROP_R * (1.0 + float(e[1]) * 0.35), DROP_R * 0.85)
+		if d.global_position.y <= top + DROP_R:
 			_drops.erase(e)
 			var at := d.global_position
 			d.queue_free()
 			_wet = minf(1.0, _wet + 0.08)
+			# the water stays on the turning steel: a patch on the disc itself, carried round with it
 			var r := MeshInstance3D.new()
-			var tm := TorusMesh.new()
-			tm.inner_radius = 0.9
-			tm.outer_radius = 1.0
-			tm.rings = 24
-			tm.ring_segments = 4
-			r.mesh = tm
-			r.material_override = _water_mat()
-			_scene_root().add_child(r)
-			r.global_position = Vector3(at.x, top + 0.004, at.z)
-			r.scale = Vector3(0.01, 0.002, 0.01)
+			var qm := PlaneMesh.new()
+			qm.size = Vector2.ONE
+			r.mesh = qm
+			r.material_override = _water_mat(0)
+			(r.material_override as ShaderMaterial).set_shader_parameter("seed", randf() * 50.0)
+			_disc_node.add_child(r)
+			r.global_position = Vector3(at.x, top + 0.003, at.z)
+			r.global_basis = Basis.IDENTITY.scaled(Vector3(SPLASH_W, 1.0, SPLASH_W))
 			_splash.append([r, 0.0])
 	for e in _splash.duplicate():
 		var r := e[0] as MeshInstance3D
 		e[1] = float(e[1]) + dt
-		var k := float(e[1]) / 0.6
+		var k := float(e[1]) / SPLASH_T
 		if k >= 1.0:
 			_splash.erase(e)
 			r.queue_free()
 			continue
-		var w := 0.03 + 0.16 * k
-		r.scale = Vector3(w, 0.004, w)
-		((r.material_override as StandardMaterial3D)).albedo_color.a = 0.5 * (1.0 - k)
+		(r.material_override as ShaderMaterial).set_shader_parameter("age", k)
 
 func _scene_root() -> Node3D:
 	return _holder.get_parent() as Node3D
 
-func _water_mat() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.75, 0.85, 0.9, 0.55)
-	m.metallic = 0.2
-	m.roughness = 0.05
-	m.rim_enabled = true
-	m.rim = 0.8
+func _water_mat(mode: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/lap_water.gdshader")
+	m.set_shader_parameter("mode", mode)
 	return m
 
 func _process(dt: float) -> void:
@@ -797,6 +809,7 @@ func _process(dt: float) -> void:
 		var e: Array = _parts[k]
 		(e[0] as Node3D).quaternion = Quaternion(e[1] as Vector3, _crank * float(e[2])) * (e[3] as Quaternion)
 	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x = -fposmod(_crank * BELT_TRAVEL, 1.0)
+	if _hand: _hand.position = CRANK_PIVOT + Quaternion(Vector3.RIGHT, _crank) * (_hand_rest - CRANK_PIVOT)
 	_drip(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
@@ -823,7 +836,7 @@ func _process(dt: float) -> void:
 	if _over:
 		# the finished gem off the wheel: up, its table to the player, turning slowly, the rays behind it
 		_final += dt
-		_holder.position.y = lerpf(_holder.position.y, _stone_at.y + 0.18, minf(1.0, dt * 3.0))
+		_holder.position.y = lerpf(_holder.position.y, _stone_at.y + 0.09, minf(1.0, dt * 3.0))
 		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		_rays.queue_redraw()
 	# the planes being ground in
