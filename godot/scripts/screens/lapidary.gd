@@ -54,7 +54,7 @@ const DIP := 0.035                       # how far it comes down onto the disc o
 ## a frame: [zoom, the point of the zoom-1 picture (points) brought to the screen point] — the 3D camera never moves
 ## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
 ## (0, 0) — the stone's own point
-const FRAME_CHOOSE := [1.02, Vector2(191, 572), Vector2(197, 548)]
+const FRAME_CHOOSE := [1.0, Vector2(195, 422), Vector2(195, 422)]
 const FRAME_CUT := [3.0, Vector2(0, 0), Vector2(175, 500)]
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
@@ -65,9 +65,12 @@ const DISC_SCREEN := Rect2(18, 586, 354, 54)
 ## and its crank turn round an axle along (0.916, 0, 0.401) through their own pivots
 ## concept B (art/lapidary/machine2: concept_b.png, TASK.md, NOTES.md): disc radius 1, top at 0, paws at -0.512, the
 ## crank on the left; everything turns from the crank's angle by the model's ratios
-const MACHINE_K := 0.42
-const MACHINE_YAW := 0.12
-const MACHINE_X := 0.27
+const CAM_POS := Vector3(0.0, 1.25, 3.4)
+const CAM_AT := Vector3(0.0, 0.12, -0.15)
+const MACHINE_K := 0.32
+const MACHINE_Z := 0.45            # on the bench, towards its front edge (z 1.25)
+const MACHINE_YAW := 0.5
+const MACHINE_X := 0.2
 const MACHINE_FEET := 0.76
 const CRANK_SPEED := 1.1                # rad/s of the crank (the disc 7.7 times that)
 const R_PULLEY := 357.0 / 62.0
@@ -528,7 +531,7 @@ func _build_scene() -> void:
 	env.sky = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.25
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -540,20 +543,32 @@ func _build_scene() -> void:
 	# (fitted to the painted bench: its top's back edge at 617 of 844, its front at 742, the stone at ~450 — the
 	# camera low before the bench, looking a touch up, as the painting is drawn)
 	_cam.fov = 50.0
-	_cam.position = Vector3(0.0, 0.6, 3.9)
-	_cam.rotation = Vector3(0.08, 0.0, 0.0)
+	# (the camera of the painting art/lapidary/bg_high: above the bench, looking down onto it ~18°)
+	_cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS, Vector3.UP), CAM_POS)
 	w.add_child(_cam)
+	# light as the painting has it: the oil lamp on the left wall, high — a warm key from the upper left casting shadows
+	# on the bench; a cool rim from behind on the right to cut the machine out of the dark wall; little fill
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(-0.8, 2.6, 1.2)
-	lamp.light_color = Color(1.0, 0.86, 0.66)
-	lamp.light_energy = 2.4
+	lamp.position = Vector3(-1.6, 2.4, 0.2)
+	lamp.light_color = Color(1.0, 0.8, 0.55)
+	lamp.light_energy = 2.2
 	lamp.omni_range = 7.0
+	lamp.omni_attenuation = 0.8
 	lamp.shadow_enabled = true
 	w.add_child(lamp)
 	var key := DirectionalLight3D.new()
-	key.rotation = Vector3(-1.0, 0.5, 0)
-	key.light_energy = 0.35
+	key.rotation = Vector3(-0.95, -0.75, 0)
+	key.light_color = Color(1.0, 0.85, 0.65)
+	key.light_energy = 1.1
+	key.shadow_enabled = true
+	key.shadow_opacity = 0.75
+	key.directional_shadow_max_distance = 8.0
 	w.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation = Vector3(-0.35, 2.5, 0)
+	rim.light_color = Color(0.6, 0.75, 1.0)
+	rim.light_energy = 0.7
+	w.add_child(rim)
 	# the table
 	var table := MeshInstance3D.new()
 	var tm := PlaneMesh.new()
@@ -574,7 +589,7 @@ func _build_scene() -> void:
 		_machine = (load(MACHINE) as PackedScene).instantiate()
 		_machine.scale = Vector3.ONE * MACHINE_K
 		# (its feet on the bench, at -0.09)
-		_machine.position = Vector3(MACHINE_X, -0.09 + MACHINE_FEET * MACHINE_K, DISC_3D.z)
+		_machine.position = Vector3(MACHINE_X, -0.09 + MACHINE_FEET * MACHINE_K, MACHINE_Z)
 		_machine.rotation.y = MACHINE_YAW
 		for e in [["Flywheel", Vector3.RIGHT, 1.0], ["Crank", Vector3.RIGHT, 1.0], ["Pulley", Vector3.RIGHT, R_PULLEY],
 				["GearA", Vector3.BACK, -R_PULLEY], ["GearB", Vector3.BACK, R_OUT], ["Shaft", Vector3.RIGHT, -R_OUT],
