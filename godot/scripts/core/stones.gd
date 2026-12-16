@@ -447,7 +447,8 @@ const MASS_K := 570.0
 const MODEL_REF := {crystal = 485.0, druse = 500.0, geode = 1400.0, nugget = 650.0}
 
 static func settle(s: Dictionary, root: Node3D) -> bool:
-	if s.get("gm", false) or String(s.get("kind", "")) == "fossil" or String(s.get("form", "")) == "skull" or s.get("gulp", false): return false
+	# (a cut gem is not its specimen: weighed in carats at the wheel — Lapidary)
+	if s.get("gm", false) or String(s.get("cut", "")) != "" or String(s.get("kind", "")) == "fossil" or String(s.get("form", "")) == "skull" or s.get("gulp", false): return false
 	var m: Dictionary = root.get_meta("mass", {})
 	if m.is_empty() or float(m.rock) + float(m.min) <= 0.0: return false
 	var dl := int(s.get("dl", 0))

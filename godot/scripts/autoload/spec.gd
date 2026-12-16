@@ -245,7 +245,7 @@ static func key_of(o: Dictionary) -> String:
 	if o.get("gulp", false): tail += "|gulp"
 	if o.get("mend", false): tail += "|mend"
 	if o.has("cq"): tail += "|q%d" % roundi(float(o.cq) * 100)
-	if o.has("facets"): tail += "|F%d" % hash(str(o.facets))
+	if o.has("facets"): tail += "|F%d" % hash(str(o.facets) + str(o.get("gem_col", "")))
 	if o.has("dl"): tail += "|d%d" % int(o.dl)
 	if o.has("accents"): tail += "|a" + ".".join(o.accents) + "|f%d" % int(o.get("flora", -1))
 	if o.has("flies"): tail += "|b%d%s" % [int(o.flies), String(o.get("fly_kind", ""))]
@@ -268,6 +268,7 @@ static func of_stone(s: Dictionary) -> Dictionary:
 	# (16.12) how well the lapidary's minigame cut it (SpecGem): 0..1
 	if s.has("cq"): o.cq = float(s.cq)
 	if s.has("facets"): o.facets = s.facets
+	if s.has("gem_col"): o.gem_col = s.gem_col
 	# butterflies pinned on a find (test keys, -- reveal=N flies=3 fly_kind=monarch); a rolled find leaves them to its seed
 	for k in ["flies", "fly_kind", "fly_mode"]:
 		if s.has(k): o[k] = s[k]

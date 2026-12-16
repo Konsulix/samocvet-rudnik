@@ -706,6 +706,11 @@ func _finish(cracked: bool) -> void:
 		var p: Vector4 = c[0]
 		fs.append([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001), snappedf(p.z, 0.0001), snappedf(p.w, 0.0001), int(c[1])])
 	stone.facets = fs
+	# its colour as it was on the wheel (the card draws the same stone, not the specimen's own tint)
+	var bc: Color = _mat.get_shader_parameter("body")
+	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001)]
+	# what is left of the specimen's weight: a gem, in carats (a few percent of the rough; less if it cracked)
+	stone.ct = snappedf(clampf(float(stone.get("g", 100)) * 5.0 * 0.02, 1.5, 250.0) * (0.75 + 0.25 * q) * (0.7 if cracked else 1.0), 0.1)
 	# its chips show in its condition too
 	var integ := int(stone.get("integ", 100))
 	integ = mini(integ, 100 - 13 * _chips)

@@ -140,6 +140,9 @@ static func mat_of(root: Node3D) -> ShaderMaterial:
 ## (16.12) a gem cut at the lapidary's wheel: the very planes it got there (Lapidary saves them: its rough's faces
 ## where the wheel never reached, the facets a hair deep, the chips), drawn by the same shader as on the wheel
 static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array, seed_v: int) -> void:
+	if o.has("gem_col"):
+		var gc: Array = o.gem_col
+		col = Color(float(gc[0]), float(gc[1]), float(gc[2]))
 	var pl := PackedVector4Array()
 	var kd := PackedFloat32Array()
 	for p in Lapidary.rough_of(String(o.get("sid", "")), seed_v):

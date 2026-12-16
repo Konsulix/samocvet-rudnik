@@ -384,7 +384,8 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		return view
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 8)
-	var wl := _stat(stats, "Weight", Stones.fmt_weight(int(s.g)))
+	# (a gem cut at the lapidary's wheel weighs in carats — Lapidary)
+	var wl := _stat(stats, "Weight", ("%s ct" % str(float(s.ct))) if s.has("ct") else Stones.fmt_weight(int(s.g)))
 	# the condition: how carefully it was dug out (the old grade letter is gone). A stone from a geode or a reward
 	# was never blasted: pristine
 	var cond := Stones.condition(int(s.get("integ", 100)))
