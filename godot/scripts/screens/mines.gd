@@ -3,7 +3,7 @@ extends Control
 ## The Mines tab (16.12): a screen of its own, like the other tabs (it was a card over the mine). The mines in order,
 ## each a banner of its own painted picture (the atlas's banners, assets/atlas/banner_<a>.png) in a brass frame: its
 ## name, its jobs built and kinds found, the boss's sign (an empty socket while he stands, a lock on a mine not
-## reached). The one you work in is lit, "You are here"; the ones not reached dark; the last one "???".
+## reached). The one you work in is lit, a lantern hanging in its corner; the ones not reached dark; the last one "???".
 ## Concept: art/ui_redesign/mines/concept_a.png. A tap on a reached mine goes there (Main._go_mine).
 
 signal go(screen: String)
@@ -127,7 +127,7 @@ func _chip(icon: String, txt: String) -> Control:
 	p.add_child(h)
 	return p
 
-## the mine you work in: a warm glow round its frame, breathing, and "You are here" with a lantern in its corner
+## the mine you work in: a warm glow round its frame, breathing, and a lantern hanging in its corner
 func _lit(b: Control, over: Control) -> void:
 	# rings of brass light drawn round the frame, fainter outward (a filled shadow would cover the picture)
 	var ring := Control.new()
@@ -147,26 +147,7 @@ func _lit(b: Control, over: Control) -> void:
 	var tw := ring.create_tween().set_loops()
 	tw.tween_property(ring, "modulate:a", 0.5, 1.4).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(ring, "modulate:a", 1.0, 1.4).set_trans(Tween.TRANS_SINE)
-	var tag := PanelContainer.new()
-	var ts := StyleBoxFlat.new()
-	ts.bg_color = Color(0.05, 0.035, 0.02, 0.85)
-	ts.border_color = Color(Kit.AMBER, 0.7)
-	ts.set_border_width_all(1)
-	ts.set_corner_radius_all(7)
-	ts.content_margin_left = 4
-	ts.content_margin_right = 9
-	ts.content_margin_top = 1
-	ts.content_margin_bottom = 1
-	ts.anti_aliasing = true
-	tag.add_theme_stylebox_override("panel", ts)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(Kit.icon("lantern", 20))
-	h.add_child(Kit.label("You are here", 12, UI.body_bold, Kit.AMBER))
-	tag.add_child(h)
-	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	tag.offset_left = 12
-	tag.offset_top = 10
-	over.add_child(tag)
+	# a miner's lantern hanging in the top-left corner: you dig here (no words needed)
+	var l := KitLantern.new(40.0)
+	l.position = Vector2(34, 5)
+	over.add_child(l)
