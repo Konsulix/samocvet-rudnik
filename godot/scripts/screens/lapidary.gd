@@ -54,7 +54,7 @@ const DIP := 0.07                       # how far it comes down onto the disc on
 ## a frame: [zoom, the point of the zoom-1 picture (points) brought to the screen point] — the 3D camera never moves
 ## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
 ## (0, 0) — the stone's own point
-const FRAME_CHOOSE := [1.25, Vector2(195, 560), Vector2(195, 600)]
+const FRAME_CHOOSE := [1.02, Vector2(191, 572), Vector2(197, 548)]
 const FRAME_CUT := [2.3, Vector2(0, 0), Vector2(175, 470)]
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
@@ -63,10 +63,21 @@ const DISC_3D := Vector4(0.0, 0.1, -0.1, 0.76)
 const DISC_SCREEN := Rect2(18, 586, 354, 54)
 ## the model's own numbers (art/lapidary/model3d/NOTES.md): disc radius 1, its top at y 0, feet at -0.45; the flywheel
 ## and its crank turn round an axle along (0.916, 0, 0.401) through their own pivots
-const MACHINE_K := 0.62
-const MACHINE_YAW := 0.45
-const FLY_AXIS := Vector3(0.916, 0.0, 0.401)
-const BELT_SPEED := 0.9          # UV per second along the belt
+## concept B (art/lapidary/machine2: concept_b.png, TASK.md, NOTES.md): disc radius 1, top at 0, paws at -0.512, the
+## crank on the left; everything turns from the crank's angle by the model's ratios
+const MACHINE_K := 0.5
+const MACHINE_YAW := 0.12
+const MACHINE_X := 0.2
+const MACHINE_FEET := 0.512
+const CRANK_SPEED := 0.95                # rad/s of the crank (the disc 7.7 times that)
+const R_PULLEY := 357.0 / 62.0
+const R_SPINDLE := -357.0 / 62.0 * 4.0 / 3.0
+const BELT_TRAVEL := 0.714 * 16.0 / 5.421992245   # belt UV per crank radian
+const DROP_AT := Vector3(0.45, 0.0, 0.35)          # where the nozzle's drop lands (machine units)
+const STONE_OFF := Vector3(-0.12, 0.0, 0.2)        # the stone in front of it, nearer the middle
+var _crank := 0.0
+var _parts := {}                 # name -> [node, axis, ratio]
+var _stone_at := Vector3.ZERO
 const DRIP_EVERY := 1.4
 var _hub_node: Node3D
 var _crank_node: Node3D
@@ -554,8 +565,14 @@ func _build_scene() -> void:
 		_machine = (load(MACHINE) as PackedScene).instantiate()
 		_machine.scale = Vector3.ONE * MACHINE_K
 		# (its feet on the bench, at -0.09)
-		_machine.position = Vector3(DISC_3D.x, -0.09 + 0.45 * MACHINE_K, DISC_3D.z)
+		_machine.position = Vector3(MACHINE_X, -0.09 + MACHINE_FEET * MACHINE_K, DISC_3D.z)
 		_machine.rotation.y = MACHINE_YAW
+		for e in [["Flywheel", Vector3.RIGHT, 1.0], ["Crank", Vector3.RIGHT, 1.0], ["Pulley", Vector3.RIGHT, R_PULLEY],
+				["GearA", Vector3.BACK, R_PULLEY], ["GearB", Vector3.BACK, R_SPINDLE], ["Disc", Vector3.UP, R_SPINDLE],
+				["Hub", Vector3.UP, R_SPINDLE]]:
+			var nd := _machine.find_child(String(e[0]), true, false) as Node3D
+			if nd: _parts[e[0]] = [nd, e[1], e[2], nd.quaternion]
+		_stone_at = _machine.transform * (DROP_AT + STONE_OFF) + Vector3(0, 0.13, 0)   # (its bottom just over the steel)
 		w.add_child(_machine)
 		_disc_node = _machine.find_child("Disc", true, false) as Node3D
 		_fly_node = _machine.find_child("Flywheel", true, false) as Node3D
@@ -604,7 +621,8 @@ func _build_scene() -> void:
 		w.add_child(_wheel)
 	# the stone hangs over the lap by itself (16.12, the user: no rod — cleaner)
 	_holder = Node3D.new()
-	_holder.position = Vector3(STONE_X, STONE_Y, STONE_Z)
+	if _stone_at == Vector3.ZERO: _stone_at = Vector3(STONE_X, STONE_Y, STONE_Z)
+	_holder.position = _stone_at
 	w.add_child(_holder)
 	_spin = Node3D.new()
 	_holder.add_child(_spin)
@@ -773,11 +791,11 @@ func _process(dt: float) -> void:
 	_mark = u if u < 1.0 else 2.0 - u
 	if _bar: _bar.queue_redraw()
 	if _wheel: _wheel.rotation.y -= dt * 7.0
-	if _disc_node: _disc_node.rotate_object_local(Vector3.UP, -dt * 7.0)
-	if _hub_node: _hub_node.rotate_object_local(Vector3.UP, -dt * 7.0)
-	if _fly_node: _fly_node.rotate_object_local(FLY_AXIS.normalized(), dt * 3.0)
-	if _crank_node: _crank_node.rotate_object_local(FLY_AXIS.normalized(), dt * 3.0)
-	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x -= dt * BELT_SPEED
+	_crank += dt * CRANK_SPEED
+	for k in _parts:
+		var e: Array = _parts[k]
+		(e[0] as Node3D).quaternion = Quaternion(e[1] as Vector3, _crank * float(e[2])) * (e[3] as Quaternion)
+	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x = -fposmod(_crank * BELT_TRAVEL, 1.0)
 	_drip(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
@@ -789,7 +807,7 @@ func _process(dt: float) -> void:
 	if _spin:
 		_spin.quaternion = _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
 		_dip = move_toward(_dip, 0.0, dt * 2.2)
-		if not _over: _holder.position.y = STONE_Y - DIP * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
+		if not _over: _holder.position.y = _stone_at.y - DIP * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
 	if _mat: _mat.set_shader_parameter("pulse", 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
 	if _choosing and not _dragging and _spin: _goal = (Quaternion(Vector3.UP, dt * 0.35) * _goal).normalized()
 	# a chip shakes the scene; the bar flashes the colour of the last grade
@@ -804,7 +822,7 @@ func _process(dt: float) -> void:
 	if _over:
 		# the finished gem off the wheel: up, its table to the player, turning slowly, the rays behind it
 		_final += dt
-		_holder.position.y = lerpf(_holder.position.y, STONE_Y + 0.18, minf(1.0, dt * 3.0))
+		_holder.position.y = lerpf(_holder.position.y, _stone_at.y + 0.18, minf(1.0, dt * 3.0))
 		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		_rays.queue_redraw()
 	# the planes being ground in
