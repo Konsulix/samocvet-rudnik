@@ -10,15 +10,17 @@ After a level the player finds a **mineral specimen**: a small 3D object shown o
 can be spun with a finger and zoomed. Finds are generated procedurally from a seed: every find of a species
 must be recognisably that species, yet different from the others, with rare "genes" (variants) the player
 is happy to discover. Players collect them; the specimen is the main reward of the game. It has to look
-**rich, juicy, beautiful** — like a museum or collector's specimen photo, not a programmer-art primitive.
-Realism matters for recognisability, but beauty wins over accuracy.
+**rich, juicy, beautiful and surprising** — not a programmer-art primitive.
+**Realism is NOT the goal.** The goal is the most beautiful and interesting specimen you can make: fantasy,
+magic, impossible combinations are welcome. The species only needs to stay recognisable (amethyst = violet quartz
+crystals); everything else is yours to invent.
 
 ## What to build
 1. `godot/scripts/astra/amethyst.gd` — an **amethyst** specimen generator (crystals on a piece of rock/matrix;
    druse, cluster, geode, sceptre… your call) with **several interesting genes**: rare variants that change how
    the find looks (e.g. habit, colour zoning, inclusions, companions, growths, damage… your choice — surprise us).
 2. `godot/scripts/astra/own.gd` — **the most interesting mineral specimen you can come up with**. Any mineral
-   (real, or real-ish) and any presentation, with its own genes. Pick something that will make a player say "wow".
+   (real, real-ish or invented) and any presentation, with its own genes. Pick something that will make a player say "wow".
 
 Each: a generator, not one fixed model. Same seed → same specimen; different seeds → visibly different finds.
 
@@ -27,7 +29,7 @@ This is an experiment: we compare what *you* build from scratch with the game's 
 - **Do not read** anything of the existing generator or its docs: `godot/scripts/specimen/**`,
   `godot/scripts/autoload/spec.gd`, `godot/shaders/*` (except `godot/shaders/astra/`), `CLAUDE.md`, `docs/**`,
   `art/**` (except `art/astra/`). Do not search them with grep either.
-- You **may** use: Godot's own API/docs, the web (references, photos of real specimens), your image generation,
+- You **may** use: Godot's own API/docs, the web (inspiration), your image generation,
   Blender 5.2 (`C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`, headless `-b -P script.py`), Python,
   and the rock photo scans in `godot/assets/textures/` (CC0, from Poly Haven / ambientCG — reading them is fine).
 - Write only inside: `godot/scripts/astra/`, `godot/shaders/astra/`, `godot/assets/astra/`, `art/astra/`.
@@ -76,15 +78,15 @@ static func build(seed_v: int) -> Node3D
 - For close-ups or turntables you may write your own small test scenes/scripts inside your folders.
 
 ## How to work (until done or 07:30)
-Loop: build → snapshot several seeds → look critically → compare with photos of real specimens → fix → repeat.
+Loop: build → snapshot several seeds → look critically (beauty, surprise, variety) → fix → repeat.
 After each loop append to `art/astra/PROGRESS.md`: time, what changed, what you see, what is still weak
 (score yourself 1–10 honestly), then commit.
 
 Done for a specimen means all of:
 - 6 seeds that look clearly different and all good; each gene appears on at least one of them and is visible;
 - a contact sheet `art/astra/final_<name>.png` (the 6 card snapshots side by side) + one close-up;
-- side-by-side with 2–3 real specimen photos (`art/astra/cmp_<name>.png`) — and you honestly judge yours
-  holds up as a game reward;
+- you honestly judge it as a game reward: would a player be delighted to find it? Is it more beautiful and
+  more interesting than an ordinary specimen photo? (No need to match real specimens.)
 - build ≤ 1 s, no errors, the mobile limits above;
 - one more polish loop after you think it's done.
 
