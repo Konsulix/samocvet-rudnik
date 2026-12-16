@@ -82,9 +82,10 @@ def box(c,a,b,d,m=I):
  ids=[vert(c+a*i+b*j+d*k) for k in [-1,1] for j in [-1,1] for i in [-1,1]]
  for f in [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)]:face([ids[i] for i in f],m)
 def block(c,x,y,z,m=I):box(V(c),X*x/2,Y*y/2,Z*z/2,m)
-F=V((-1.69,.45,-.34));P=V((-1.69,-.305,.810))
-A=V((-1.33,-.305,.927));D=V((-1.114,-.305,.927))
-T=V((-1.33,-.305,.810));J=V((-1.114,-.305,0));K=-Y*.305
+setback=.590
+F=V((-1.69,.45,-.34-setback));P=V((-1.69,-.305,.810-setback))
+A=V((-1.33,-.305,.927-setback));D=V((-1.114,-.305,.927-setback))
+T=V((A.x,P.y,P.z));J=V((D.x,D.y,0));K=-Y*.305
 post=V((-.936,0,-.665));tip=V((.18,.27,.55))
 def bush(p,w,a,b,r=.019,h=.045,m=G):
  lat(p,w,[(a,r),(a,h),(b,h),(b,r)],m,12 if p==F else 8,True)
@@ -99,9 +100,13 @@ lat(O,Y,[(-.099,1.008),(-.099,1.044),(-.089,1.054),(-.074,1.054),(-.07,1.048),(.
 end()
 start('Base')
 # Vary the drum's radius independently of the flat inspection port.
-angles=[-1.02+i*(pi+2.01)/39 for i in range(40)]
+angles=[-1.04+i*(pi+2.12)/39 for i in range(40)]
 def contour(r,d):
- return [(-1.545-d,1.011+d),(-.928,1.011+d),(-.895+d,.972+d)]+[(r*sin(t),r*cos(t)) for t in angles]+[(-1.12,-.536-d),(-1.44,-.525-d),(-1.54,-.48),(-1.573-d,-.426),(-1.573-d,.735),(-1.573-d,.885),(-1.57-d,.985+d)]
+ # Rejoin the drum ahead of the rear paw, then flare out to the flywheel support.
+ front=[(-1.545-d,1.011+d),(-.928,1.011+d),(-.914,1.017+d)]
+ rear=[(-1.045,-.536-d),(-1.12,-.536-d-setback),(-1.44,-.525-d-setback),(-1.54,-.48-setback),(-1.573-d,-.426-setback)]
+ side=[(-1.573-d,.735),(-1.573-d,.885),(-1.57-d,.985+d)]
+ return [(x,z-setback) for x,z in front]+[(r*sin(t),r*cos(t)) for t in angles]+rear+[(x,z-setback) for x,z in side]
 outline=contour(.973,0)
 def loop(y,r,d=0):
  return [vert((x,y,z)) for x,z in contour(r,d)]
@@ -117,7 +122,7 @@ for i in range(1,len(outline)):
  j=(i+1)%len(outline)
  if i==len(outline)-3:
   for z0,z1,y0,y1 in [(.735,.78,-.431,-.179),(.84,.885,-.431,-.179),(.78,.84,-.431,-.335),(.78,.84,-.275,-.179)]:
-   face([vert((-1.573,y,z)) for z,y in [(z0,y0),(z1,y0),(z1,y1),(z0,y1)]],I)
+   face([vert((-1.573,y,z-setback)) for z,y in [(z0,y0),(z1,y0),(z1,y1),(z0,y1)]],I)
  else:
   for a,b in zip(rs[6:9],rs[7:10]):face([a[i],a[j],b[j],b[i]],I)
 face(rs[0][::-1],I)
@@ -131,10 +136,10 @@ for y,row,sign in [(-.108,rs[-1],1),(-.178,loop(-.178,.984),-1)]:
 # port reveal and chased lip
 def frame(l,r,b,t,k,z):
  return [vert((x,y,z)) for x,y in [(l,b+k),(l+k,b),(r-k,b),(r,b+k),(r,t-k),(r-k,t),(l+k,t),(l,t-k)]]
-frames=[frame(-1.545+d,-.928-d,-.431+d,-.179-d,k,z+.045) for d,k,z in [(0,.0001,.966),(.004,.026,.981),(.016,.026,.981),(.021,.024,.963),(.021,.024,.908)]]
+frames=[frame(-1.545+d,-.928-d,-.431+d,-.179-d,k,z+.045-setback) for d,k,z in [(0,.0001,.966),(.004,.026,.981),(.016,.026,.981),(.021,.024,.963),(.021,.024,.908)]]
 for i,(a,b) in enumerate(zip(frames,frames[1:])):join(a,b,G if i in (0,1,2) else I)
 for x in [-1.525,-.948]:
- for y in [-.411,-.199]:cyl(V((x,y,1.015)),Z,0,.013,.012,G,8)
+ for y in [-.411,-.199]:cyl(V((x,y,1.015-setback)),Z,0,.013,.012,G,8)
 bush(O,Y,-.107,-.079,.03,.082)
 exec(compile(open('tablet.py').read(),'tablet.py','exec'))
 pawStart=len(faces)
@@ -190,7 +195,7 @@ socket=V((-.403,0,-1.08))
 lat(socket,Y,[(-.19,0),(-.19,.079),(-.135,.098),(-.108,.098),(-.108,0)],I,16)
 rod(socket-Y*.182,socket+Z*.218-Y*.242,.068,I,12)
 lat(socket,Y,[(-.134,.096),(-.13,.101),(-.119,.101),(-.116,.096)],G,16)
-q=V((-1.51,0,-.34))
+q=V((-1.51,0,F.z))
 lat(q,Y,[(-.16,.088),(-.105,.088),(-.05,.075),(.31,.052),(.39,.072),(.39,0)],I,16)
 for y in [-.083,.326]:cyl(q,Y,y,y+.021,.074,G,16)
 bush(F,X,.115,.267,.034,.093,I);bush(F,X,.112,.129,.034,.081)
@@ -286,7 +291,7 @@ def spur(p,n,u,phase):
 spur(A,19,X,0)
 end()
 start('GearB',D)
-cyl(J,Z,.047,.948,.017,I,12)
+cyl(J,Z,.047,D.z+.021,.017,I,12)
 spur(D,17,-X,.5)
 miter(J,Z,X,0)
 end()
@@ -380,6 +385,7 @@ light((-3.9,2.4,-2.1),F,115,(1,.86,.61),1.7,.32)
 light((1.5,3.8,-1.7),O,65,(.57,.72,1),2,.5)
 bpy.ops.object.camera_add();cam=sc.camera=bpy.context.object
 def render(label,eye,target,width,w,h,ortho=False):
+ if "--paw-only" in sys.argv and label!="paw":return
  if "--front-only" in sys.argv and label!="front":return
  cam.location=xyz(eye);aim(cam,target);cam.data.type='ORTHO' if ortho else 'PERSP'
  cam.data.ortho_scale=width;cam.data.lens=36*(V(eye)-V(target)).length/width
@@ -423,7 +429,7 @@ render('34',(-6.26,3.15,12.4),(-.692,.338,0),4.45,1500,1050)
 if '--draft' in sys.argv:sys.exit(0)
 render('front',(-.59,1.095,7),(-.59,.377,0),4.56,1500,1000)
 render('top',(-.59,6,.0001),(-.59,0,0),3.86,1500,1120,True)
-render('gears',(-1.61,-.205,2.425),(-1.238,-.30,.945),.87,1300,800)
+render('gears',(-1.61,-.205,2.425-setback),(-1.238,-.30,.945-setback),.87,1300,800)
 def proof(name,p,profile,col,metal):
  m=bpy.data.materials.new(name);m.use_nodes=True;mats[name]=m
  bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(*col,1)
@@ -434,6 +440,15 @@ proof('Stone',V((.5,.26,.4)),[(-.2,0),(0,.2),(.2,0)],(.72,.79,.91),.22)
 proof('Water',V((.18,.134,.55)),[(-.034,0),(-.03,.014),(-.019,.022),(-.007,.023),(.012,.016),(.049,.002),(.051,0)],(.47,.79,1),.55)
 render('ingame',(-.34,1.095,7),(-.59,.377,0),3.97,1500,1100)
 render('game',(.3,.7,2.6),(.35,0,.45),1.90,1500,1100)
+# Rotate the entire assembly, including the preview props, around machine +Y.
+turn=Matrix.Rotation(.5,4,V(xyz(Y)))
+bpy.context.view_layer.update()
+for ob in objs.values():
+ if not ob.parent:ob.matrix_world=turn@ob.matrix_world
+# Off-centre film crop matches the framing of paw_merge without changing camera aim.
+cam.data.shift_x=-.117
+cam.data.shift_y=-.34
+render('paw',(0,1.25/.32,3.4/.32),(0,.12/.32,-.15/.32),3.08,840,510)
 print('DONE')
 
 

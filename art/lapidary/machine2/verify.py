@@ -1,4 +1,4 @@
-﻿import struct,json,io
+import struct,json,io
 import numpy as np
 from pathlib import Path
 from PIL import Image
@@ -16,9 +16,9 @@ def acc(i):
  return values
 nodes={n['name']:n for n in d['nodes']}
 pivots=dict.fromkeys(['Base','Disc','Hub','Guard'],(0,0,0))
-pivots.update(Flywheel=(-1.69,.45,-.34),Pulley=(-1.69,-.305,.810),GearA=(-1.33,-.305,.927),GearB=(-1.114,-.305,.927),DripCan=(-.936,0,-.665),DripTip=(1.116,.27,1.215),Shaft=(-1.114,-.305,0),Spindle=(0,0,0))
+pivots.update(Flywheel=(-1.69,.45,-.93),Pulley=(-1.69,-.305,.220),GearA=(-1.33,-.305,.337),GearB=(-1.114,-.305,.337),DripCan=(-.936,0,-.665),DripTip=(1.116,.27,1.215),Shaft=(-1.114,-.305,0),Spindle=(0,0,0))
 pivots['Crank']=pivots['Flywheel'];pivots['Belt']=pivots['Pulley']
-pivots['Hand']=(-2.07,.11958155,-.17349575)
+pivots['Hand']=(-2.07,.11958155,-.76349575)
 pivots['ArmTop']=(.122,1.505,.274)
 assert d['nodes'][nodes['Hand']['children'][0]]==nodes['ArmTop'] and 'mesh' not in nodes['ArmTop']
 assert set(nodes)==set(pivots) and len(d['nodes'])==16
@@ -86,6 +86,17 @@ for x,z in [(1,1),(-1,1),(1,-1),(-1,-1)]:
  if x==z==1:master=pad
  assert np.max(np.min(np.linalg.norm(master[:,None]-pad,axis=2),axis=1))<1e-6
 print('Four mirrored soles, 40 points each at Y = -0.760')
+# Clearance in plan from the shoulder's rear edge to the inspection face.
+base=pos['Base']
+shoulder=base[(base[:,0]<-.5)&(base[:,2]>.5)&np.isclose(base[:,1],-.162)]
+rim=base[(base[:,0]<-.92)&np.isclose(base[:,1],-.179)]
+face_z=rim[:,2].max()
+assert np.isclose(face_z,.421)
+gap=shoulder[:,2].min()-face_z
+assert .15<=gap<=.25
+print('Shoulder to housing face, Z gap',gap)
+shaft=pos['GearB'][np.isclose(np.linalg.norm(pos['GearB'][:,:2],axis=1),.017)]
+assert np.allclose(np.unique(shaft[:,2]) + pivots['GearB'][2],[.047,.358])
 assert len(d['images'])==18
 for im in d['images']:
  pic=Image.open(io.BytesIO(view(im['bufferView'])))
@@ -104,7 +115,7 @@ mouth=arm[np.isclose(arm[:,1],.27)]
 assert np.isclose(np.linalg.norm(mouth[:,[0,2]]-[.18,.55],axis=1).min(),.01)
 assert np.linalg.norm([.18-.5,.55-.4])>.22
 print(total,'triangles,',size,'bytes')
-for label in ['34','front','top','game','gears','plate','hand','paws','close']:
+for label in ['34','front','top','game','gears','plate','hand','paws','close','paw']:
  im=Image.open('preview_'+label+'.png');im.verify()
 print('DONE')
 

@@ -83,7 +83,7 @@ var _crank := 0.0
 var _parts := {}                 # name -> [node, axis, ratio]
 var _stone_at := Vector3.ZERO
 ## the ghost hand on the crank (the model's Hand: its origin the grip; it orbits the crank's axle without turning)
-const CRANK_PIVOT := Vector3(-1.69, 0.45, -0.34)
+const CRANK_PIVOT := Vector3(-1.69, 0.45, -0.93)
 const ARM_END := 0.62
 var _hand: Node3D
 var _hand_rest := Vector3.ZERO
