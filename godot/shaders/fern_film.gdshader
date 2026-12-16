@@ -245,7 +245,7 @@ void fragment() {
 		amp *= film == 4 ? 1.8 : 0.6;
 		// a mineral film (pyrite, ammolite, opal) is smooth over the rock's grain: glossy on the scan's rough normals it
 		// glittered in white specks
-		if (film == 7 || film == 8) n = normalize(mix(n, n0, 0.85 * cover));
+		if (film == 1 || film == 7 || film == 8) n = normalize(mix(n, n0, 0.85 * cover));
 	} else if (peel > 0.0) {
 		// the film flaked off in little islands, more of it towards its thin edges: the rock shows through
 		float fk = vn(v_wp * 26.0 + seed) * 0.6 + vn(v_wp * 80.0 + seed) * 0.4;
@@ -271,7 +271,9 @@ void fragment() {
 	}
 	NORMAL = n;
 
-	float mott = vn(v_op * 90.0 + seed) * 0.6 + vn(v_op * 23.0 + seed) * 0.4;
+	// (fine mottling fades where it is finer than a pixel)
+	float mpx = length(fwidth(v_op)) * 90.0;
+	float mott = mix(vn(v_op * 90.0 + seed), 0.5, smoothstep(0.3, 0.6, mpx)) * 0.6 + vn(v_op * 23.0 + seed) * 0.4;
 	// hollows hold shadow, the high places catch light
 	float cav = 0.84 + 0.16 * clamp(h, 0.0, 1.0);
 	// bark is mostly carbon-darkened stone, its cushions deep
@@ -290,6 +292,10 @@ void fragment() {
 	vec3 t2 = cross(n, t1);
 	vec3 fn = normalize(n + t1 * (h3(cell) - 0.5) * 0.9 + t2 * (h3(cell + 9.1) - 0.5) * 0.9);
 	float flash = smoothstep(0.965, 0.995, dot(fn, VIEW));
+	// (16.12, «pyrite shimmers»: the grains are finer than a pixel on a card and flashed on and off frame by frame as it
+	// rocked — like the pyritized trilobite's before) a grain smaller than ~2 pixels fades to its average instead
+	float gpx = length(fwidth(v_op)) * 380.0;
+	flash *= 1.0 - smoothstep(0.3, 0.6, gpx);
 	if (film == 0) {
 		// carbon: glossy jet-black with a brown-bronze sheen, the veins a shade browner, the edges thickest and darkest
 		c = film_col * (0.8 + 0.5 * mott) + vec3(0.06, 0.04, 0.02) * marks;
@@ -432,7 +438,7 @@ void fragment() {
 		st *= mix(1.0, cav, 0.8);
 		// pyrite grew in clumps and grains, not a sheet of gold: between them the bare impression
 		// (the plant's own lines and ribs keep their gold: the gaps open between them)
-		if (film == 1 && part == 6) worn = max(worn, (1.0 - smoothstep(0.22, 0.45, vn(v_rp * 22.0 + seed) * 0.7 + vn(v_rp * 60.0 + seed) * 0.3)) * (1.0 - clamp(3.0 * (pmb - 0.5), 0.0, 1.0)));
+		if (film == 1 && part == 6) worn = max(worn, (1.0 - smoothstep(0.22, 0.45, vn(v_rp * 22.0 + seed) * 0.7 + mix(vn(v_rp * 60.0 + seed), 0.5, smoothstep(0.3, 0.6, length(fwidth(v_rp)) * 60.0)) * 0.3)) * (1.0 - clamp(3.0 * (pmb - 0.5), 0.0, 1.0)));
 		// the bare impression: the stone pressed and darkened where the leaf lay, its lines darker still
 		vec3 imp = rk * mix(1.0, cav, 0.9) * (1.0 - 0.5 * marks) * (film == 4 ? 0.85 : 0.72);
 		st = mix(st, imp, worn);

@@ -517,6 +517,11 @@ func _ready() -> void:
 			var path: String = args.shot if nf == 1 else String(args.shot).replace(".png", "_%d.png" % k)
 			vp.get_texture().get_image().save_png(path)
 			if k < nf - 1:
+				# spin=R: (with still) every stone turned R rad more for the next shot — the shimmer of what is finer than
+				# a pixel shows as the stone turns (the slow drift alone moves it too little)
+				if args.has("spin"):
+					for c in get_children():
+						if c is SpecView and (c as SpecView).live: ((c as SpecView).live.get_parent() as Node3D).rotation.y += float(args.spin)
 				await get_tree().create_timer(float(args.get("every", "0.2"))).timeout
 				await RenderingServer.frame_post_draw
 		print("shot saved")

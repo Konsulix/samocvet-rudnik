@@ -4004,7 +4004,7 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 			var beds: Array = open_rock if open_rock.size() > 12 else green.filter(func(q: Array) -> bool: return _free(q[0], 0.1 * gs))
 			if beds.is_empty(): beds = green
 			var had := root.get_child_count()
-			for fm: Array in SpecFlora.grow(root, flr, beds, fk, gs, boxes, SpecFlora.find_look(int(gene.shroom_seed), fk)):
+			for fm: Array in SpecFlora.grow(root, flr, beds, fk, gs * (0.6 if layout == "fern" else 1.0), boxes, SpecFlora.find_look(int(gene.shroom_seed), fk)):
 				_mark("flowers", fm[0], fm[1])
 			_claim(had)
 	# (the pits, and the open rock as well: on a lone crystal the pits all lie round its foot, under it, and a mushroom
