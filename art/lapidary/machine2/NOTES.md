@@ -1,6 +1,6 @@
-# Concept B · ninth iteration
+# Concept B · seventh iteration
 
-Import **machine.glb** as a scene. The file is **2,443,012 bytes** with **40,684 triangles**, 14 mesh nodes, two empties and 18 embedded JPEGs. All scales are one. Only Hand has a nonidentity rest rotation. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
+Import **machine.glb** as a scene. The file is **2,113,604 bytes** with **24,956 triangles**, 14 mesh nodes, two empties and 18 embedded JPEGs. All scales are one. Only Hand has a nonidentity rest rotation. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
 
 For a tabletop at world Y = 0, place the machine origin at Y = 0.760 at unit scale. This raises the origin by 0.248 relative to v2. The drum extends from Y = −0.108 down to −0.596. Its mouldings continue around the left drive housing. The broad shoulders narrow into short iron legs with brass ribs. Each diagonal paw has four rounded toes with flat soles at the same height. The gear opening retains its original bounds. All working pivots remain at their v2 positions.
 
@@ -10,7 +10,7 @@ Coordinates below are glTF machine coordinates. Positive rotations follow the ri
 
 | Node | Pivot (X, Y, Z) | Axis | Turns per crank turn | Triangles |
 |---|---|---|---:|---:|
-| Base | (0, 0, 0) | fixed | 0 | 22,386 |
+| Base | (0, 0, 0) | fixed | 0 | 6,658 |
 | Guard | (0, 0, 0) | fixed | 0 | 1,408 |
 | Crank | (−1.29, 0.45, −0.34) | +X | 1 | 756 |
 | Hand | (−1.670000, 0.11958155, −0.17349575) | translate | 0 | 3,470 |
@@ -74,19 +74,15 @@ Spawn at $DripCan/DripTip.global_position. The empty's **local** translation is 
 
 ## Reproduction and tests
 
-Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py generates the maps. The lap uses 1024² textures, the plate 1024 × 512 and the other four textured materials 512². Base colour is sRGB. Normals and packed roughness (G) and metallic (B) are linear. The decoded lap averages 0.220 roughness and 0.994 metallic. script.py exports before adding the studio, water and stone, then renders eleven Cycles views. panels.py joins the two crank views and the two foot views into inspection pairs. The game camera looks from (0.3, 0.7, 2.6) at (0.35, 0, 0.45). Its pale radius-0.2 octahedron is centred on (0.50, 0.26, 0.40).
+Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py generates the maps. The lap uses 1024² textures, the plate 1024 × 512 and the other four textured materials 512². Base colour is sRGB. Normals and packed roughness (G) and metallic (B) are linear. The decoded lap averages 0.220 roughness and 0.994 metallic. script.py exports before adding the studio, water and stone, then renders ten Cycles views. panels.py joins the two crank views and the two foot views into inspection pairs. The game camera looks from (0.3, 0.7, 2.6) at (0.35, 0, 0.45). Its pale radius-0.2 octahedron is centred on (0.50, 0.26, 0.40).
 
 verify.py reads the GLB and checks transforms, budgets, maps, lap, belt, spur outlines, nozzle and PNG integrity. collision.py reimports the GLB in Blender. It checks each gear mesh at 241 positions across one tooth pitch, verifies that half a pitch of intentional misalignment causes interference, and samples each rotating mesh against the fixed parts at 72 angles. The three flush mounting interfaces are excluded from the rest-pose pair test (disc/hub, crank/flywheel, post/base). These are sampled surface checks. Godot import and mobile frame time have not been tested.
 
-## Ninth iteration and visual review
+## Seventh iteration and visual review
 
 Hand is one connected, smooth, closed surface with a single plain Spirit material. The wider palm, four curled fingers, thumb, wrist, elbow and torn upper arm share 3,470 triangles. The arm is shown opaque in preview_hand.png at 0 and 180 degrees. Both views follow the grip. The game supplies the flame and transparency.
 
-The tablet has a stepped brass frame, sloped letter walls and raised faces 0.017 above the field. The faces and field share the same worn brass maps. Grime in the field follows the letter contours in lettering.py. The O is a hexagonal brilliant with a flat table facing +Z, six star facets, six kites and twelve outer facets. Six glossy red shades (roughness 0.105) simulate internal reflections in opaque glTF. The thin brass bezel measures 0.10566 high, within the 0.1088 lettering height. See preview_plate.png for the tablet and preview_close.png for the tablet between the front paws. Fine wear and letter counters will lose detail at the size in ingame_v5.webp.
-
-Only the claws and leg ribs differ from v7. Each claw uses the v8 curved taper with 18 rings of 20 vertices and a pointed tip, shaded with v7's Worn brass material. Each leg has one rounded bead with 45 rings of 16 vertices, using the same textured gold material as the v7 pads. The toes and iron legs keep their original eight-sided sections. cmp_v9.png preserves the left half of cmp_v7_v8.png and places the new 1244 x 870 close-up on the right.
-
-The restored v7 baseline matched the recorded 24,956 triangles and 2,113,604 bytes. Comparing exported triangles including normals and UVs found 23,852 unchanged triangles. The 480 old claw triangles and 624 rib triangles were replaced by 11,200 and 5,632 respectively. All 18 embedded images, material definitions and node records matched v7. The verifier checks the resulting exact total in place of the old 25,000-triangle cap.
+The tablet has a stepped brass frame, sloped letter walls and raised faces 0.017 above the field. The faces and field share the same worn brass maps. Grime in the field follows the letter contours in lettering.py. The O is a hexagonal brilliant with a flat table facing +Z, six star facets, six kites and twelve outer facets. Six glossy red shades (roughness 0.105) simulate internal reflections in opaque glTF. The thin brass bezel measures 0.10566 high, within the 0.1088 lettering height. See preview_plate.png for the updated close-up. The other previews retain the previous stone. Fine wear and letter counters will lose detail at the size in ingame_v5.webp.
 
 All four feet are reflections of one casting. The vertical shoulder axes stand at radius 1.012 and point outward at 0.375 radians (21.49 degrees) from the front or rear axis. A 45-degree layout intersected GearB. The shallower diagonals keep the legs clear of the drive and the inspection port. The soles have 40 matching points per foot at Y = −0.760. Claw tips reach −0.759. preview_paws.png isolates the four castings from below-front and removes the upper legs for a top view of the pads.
 

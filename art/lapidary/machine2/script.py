@@ -135,17 +135,6 @@ bush(O,Y,-.107,-.079,.03,.082)
 exec(compile(open('tablet.py').read(),'tablet.py','exec'))
 pawStart=len(faces)
 # Cross sections follow the hock forward into the pad.
-def curve(knots,steps=3):
- # Cubic Hermite interpolation for section centres and radii.
- for i,(b,c) in enumerate(zip(knots,knots[1:])):
-  a=knots[max(i-1,0)];d=knots[min(i+2,len(knots)-1)]
-  for j in range(steps):
-   t=j/steps
-   yield tuple(y+(z-y)*t*t*(3-2*t)+.5*t*(1-t)*((z-x)*(1-t)-(w-y)*t) for x,y,z,w in zip(a,b,c,d))
- yield knots[-1]
-def bead(path,r,m):
- samples=list(curve([(*p,r0) for p,r0 in zip(path,r)],4))
- tube([V(k[:3]) for k in samples],[k[3] for k in samples],m,16)
 def foot(c,a):
  u=radial(a);v=radial(a+pi/2)
  def loft(sections,n,m,side=0):
@@ -163,20 +152,15 @@ def foot(c,a):
   loft([(-.76,d,.036,.048),(-.706,d+.009,.047,.067),(-.67,d+.003,.046,.064),(-.614,d-.032,.036,.047),(-.585,d-.062,.01,.011)],8,G,j*.083)
   # Arched talon with a broad root set into the pad.
   prev=None
-  for h in range(18):
-   t=h/18
-   f=.046+.125*t-.036*t*t
-   y=-.699-.005*t-.055*t*t
-   r=.025*(1-t**1.55)
-   tangent=unit(u*(.125-.072*t)-Y*(.005+.11*t))
-   up=tangent.cross(v)
-   row=[vert(c+u*(d+f)+v*(j*(.083+.005*t)+r*cos(b))+Y*y+up*(r*sin(b))) for b in [k*tau/20 for k in range(20)]]
+  for f,y,r in [(.056,-.700,.024),(.093,-.707,.021),(.119,-.729,.013)]:
+   row=[vert(c+u*(d+f)+v*(j*(.083+.052*(f-.056))+r*cos(t*tau/6))+Y*(y+r*sin(t*tau/6))) for t in range(6)]
    if prev:join(prev,row,'bronze')
    prev=row
   point=vert(c+u*(d+.135)+v*(j*.088)-Y*.759)
-  for t in range(20):face([prev[t-1],prev[t],point],'bronze')
- # A single convex bead half buried in the front of the hock.
- bead([c+Y*y+u*f for y,f in [(-.69,.13),(-.65,.149),(-.614,.142),(-.577,.128),(-.539,.113),(-.494,.1),(-.46,.097),(-.4,.1),(-.343,.107),(-.245,.117),(-.19,.117),(-.17,.109)]],[.012,.025,.03,.027,.023,.02,.019,.019,.02,.023,.024,.016],G)
+  for t in range(6):face([prev[t-1],prev[t],point],'bronze')
+ for side in [-1,1]:
+  tube([c+Y*y+u*f+v*x*side for y,f,x in [(-.627,.139,.088),(-.577,.117,.069),(-.514,.088,.054),(-.429,.088,.043),(-.326,.095,.059),(-.25,.093,.104),(-.199,.071,.139)]],[.017,.026,.016,.009,.012,.021,.005],G,5)
+ tube([c+Y*y+u*f for y,f in [(-.618,.153),(-.562,.133),(-.521,.115),(-.47,.094)]],[.024,.039,.022,.003],G,6)
 firstPaw=len(verts)
 foot(radial(.375)*1.012,.375)
 pawSize=len(verts)-firstPaw
@@ -401,8 +385,6 @@ def render(label,eye,target,width,w,h,ortho=False):
  sc.render.resolution_x=w;sc.render.resolution_y=h;sc.render.resolution_percentage=55 if "--draft" in sys.argv else 100
  if "--draft" in sys.argv:sc.cycles.samples=6
  sc.render.filepath=os.path.abspath('preview_'+label+'.png');bpy.ops.render.render(write_still=True)
-render('close',(-.39,.38,4.45),(.001,-.517,1.04),1.385,1244,870)
-if '--close-only' in sys.argv:sys.exit(0)
 render('plate',(-.22,-.18,2.52),(0,-.466,1.02),1.34,1600,980)
 if '--plate-only' in sys.argv:sys.exit(0)
 from mathutils import Matrix
