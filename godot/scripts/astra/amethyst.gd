@@ -1,0 +1,152 @@
+extends RefCounted
+
+const TITLE := "Amethyst"
+const Batch := preload("res://scripts/astra/batch.gd")
+const Quartz := preload("res://scripts/astra/quartz.gd")
+const Agate := preload("res://scripts/astra/agate.gd")
+
+enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE }
+enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM }
+
+var rng := RandomNumberGenerator.new()
+var stone: Agate
+var clear := Batch.new()
+var genes := {}
+var grown := {}
+var habit := Habit.FAN
+var zone := Zone.VIOLET
+var grape := 0.5
+var mirror := 1.0
+
+static func build(seed_v: int) -> Node3D:
+    return new()._make(seed_v)
+
+func _f(low: float, high: float) -> float:
+    return rng.randf_range(low, high)
+
+func _badge(key: String, title: String, p: Vector3, n: Vector3) -> void:
+    genes[key] = title
+    grown[key] = [[p, n.normalized()]]
+
+func _make(seed_v: int) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Amethyst"
+    rng.seed = seed_v ^ 0x45ca3d25
+    var a := rng.randf()
+    if a < 0.16:
+        habit = Habit.TWINS
+    elif a < 0.33:
+        habit = Habit.CATHEDRAL
+    elif a < 0.44:
+        habit = Habit.SCEPTRE
+    a = rng.randf()
+    if a < 0.14:
+        zone = Zone.AMETRINE
+    elif a < 0.24:
+        zone = Zone.AURORA
+    elif a < 0.38:
+        zone = Zone.PHANTOM
+    grape = _f(0.0, 0.95)
+    mirror = 1.0 if rng.randf() > 0.5 else -1.0
+    stone = Agate.new(rng, _f(1.11, 1.34))
+    _spires()
+    _druse()
+    stone.make(root, rng)
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/amethyst.gdshader")
+    mat.set_shader_parameter("veils", load("res://assets/astra/inclusions.png"))
+    mat.set_shader_parameter("grape", grape)
+    mat.set_shader_parameter("zone", zone)
+    clear.finish(root, "Quartz", mat)
+    root.set_meta("astra_genes", genes)
+    root.set_meta("grown", grown)
+    root.set_meta("glow", Color("774acb").lerp(Color("ac418a"), grape * 0.72))
+    return root
+
+func _tint(kind := 0, depth := 0.93, light := 1.0) -> Color:
+    return Color(rng.randf(), kind / 8.0, depth, light)
+
+func _spire(site: Vector3, direction: Vector3, length: float, radius: float, leader := false) -> void:
+    var shaft := direction.normalized()
+    var start := site - shaft * (radius * 0.8)
+    length += radius * 0.8
+    var roll := _f(0.0, TAU)
+    var foot := start
+    var h := length
+    if habit == Habit.SCEPTRE and radius > 0.16:
+        Quartz.grow(clear, rng, start, shaft, length * 0.81, radius * 0.53, roll, _tint(1,0.89))
+        h = minf(length * 0.6, radius * 3.2)
+        foot = start + shaft * (length - h)
+    var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, _tint(0, _f(0.84, 1.0)))
+    if leader:
+        var front := Vector3.BACK.slide(shaft).normalized()
+        var mark := foot + shaft * (h * 0.58) + front * radius * 0.91
+        match habit:
+            Habit.TWINS: _badge("twins", "Twins", tip, shaft)
+            Habit.CATHEDRAL: _badge("cathedral", "Cathedral", tip, shaft)
+            Habit.SCEPTRE: _badge("sceptre", "Sceptre", foot + front * radius * 0.9, front)
+        match zone:
+            Zone.AMETRINE: _badge("ametrine", "Ametrine", mark - shaft * h * 0.18, front)
+            Zone.AURORA: _badge("aurora", "Aurora", mark + shaft * h * 0.26, front)
+            Zone.PHANTOM: _badge("phantom", "Phantom", mark, front)
+
+func _spires() -> void:
+    var height := _f(1.91, 2.58)
+    var breadth := _f(0.33, 0.52)
+    var main := stone.point(-mirror * _f(0.10, 0.27), _f(-0.25, 0.04))
+    var axis := Vector3(-mirror * _f(0.04, 0.37), 1.0, _f(-0.13, 0.15)).normalized()
+    match habit:
+        Habit.TWINS:
+            var turn := _f(0.53, 0.74)
+            axis = Vector3(-mirror * sin(turn), cos(turn), _f(-0.17, 0.06))
+            _spire(stone.point(-0.034 * mirror, -0.07), axis, height * 0.91, breadth, true)
+            _spire(stone.point(0.038 * mirror, 0.015), Vector3(mirror * cos(turn), sin(turn), 0.09),
+                    height * _f(0.69,0.95), breadth * _f(0.77,1.08))
+            _spire(stone.point(0.04, -0.43), Vector3(0.09,1,-0.33), height * 0.53, breadth * 0.60)
+        Habit.CATHEDRAL:
+            height *= 1.12
+            breadth = _f(0.45,0.62)
+            main = stone.point(0, -0.08)
+            _spire(main, axis, height, breadth, true)
+            for i in 7:
+                var a := TAU * (i + _f(-0.15,0.15)) / 7.0
+                var away := Vector3(cos(a),0,sin(a))
+                var foot := main + away * breadth * _f(0.74,1.03)
+                var extent := _f(0.45,0.85) - 0.22 * maxf(0,away.z)
+                _spire(foot, axis + away * _f(0.015,0.14), extent * height, breadth * _f(0.34,0.63))
+        _:
+            _spire(main, axis, height, breadth, true)
+            _spire(stone.point(mirror * 0.29, -0.12), Vector3(mirror * _f(0.27,0.82), 1, _f(-0.22,0.26)),
+                    height * _f(0.56,0.91), breadth * _f(0.66,1.03))
+            _spire(stone.point(-0.48 * mirror, 0.03), Vector3(-mirror * _f(0.69,1.58), 1, 0.3),
+                    height * _f(0.36,0.60), _f(0.18,0.29))
+            _spire(stone.point(mirror * 0.14, -0.46), Vector3(mirror * _f(-0.2,0.3), 1, -0.5),
+                    height * _f(0.39,0.72), breadth * 0.65)
+    var count := rng.randi_range(5,9)
+    for i in count:
+        var a := (i + _f(-0.31,0.31)) * TAU / count
+        var root := stone.rim(a, _f(0.31,0.60))
+        var d := Vector3(cos(a),_f(0.80,1.69),sin(a))
+        var size := _f(0.42, 0.98) * (1.0 - 0.23 * maxf(0,sin(a)))
+        _spire(root, d, size, size * _f(0.16,0.31))
+
+func _druse() -> void:
+    var patches := rng.randi_range(4, 7)
+    for i in patches:
+        var sector := (i + rng.randf()) * TAU / patches
+        var scale := _f(0.68,1.26)
+        for j in rng.randi_range(17, 36):
+            var a := sector + rng.randfn(0,0.32)
+            var root := stone.rim(a, _f(0.51,0.93))
+            var r := scale * _f(0.031,0.105)
+            var axis := Vector3(cos(a) * _f(0,1.15),1,sin(a) * _f(0,1.15)).normalized()
+            var length := _f(2.4,4.9) * r
+            Quartz.grow(clear, rng, root - axis * (r + 0.055), axis, length + 0.066, r, _f(0,TAU),
+                    _tint(0, _f(0.35,1.0), _f(0.70,0.96)), false)
+    for i in 230:
+        var a := _f(0,TAU)
+        var r := _f(0.018,0.055)
+        var root := stone.rim(a, _f(0.6,0.977))
+        var axis := Vector3(0.57 * cos(a),1,0.57 * sin(a)).normalized()
+        Quartz.grow(clear, rng, root - Vector3.UP * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
+                _tint(1,0.92,_f(0.63,0.97)), false)
