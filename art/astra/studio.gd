@@ -1,4 +1,4 @@
-## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale]
+## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait]
 extends SceneTree
 
 var options := OS.get_cmdline_user_args()
@@ -6,6 +6,7 @@ var stage: SubViewport
 var spin: Node3D
 var camera: Camera3D
 var resolution := 880
+var backdrop: MeshInstance3D
 
 func _init() -> void:
     go.call_deferred()
@@ -16,6 +17,36 @@ func lamp(at: Vector3, tint: Color, strength: float) -> void:
     light.light_color = tint
     light.light_energy = strength
     light.look_at_from_position(at, Vector3.ZERO)
+
+func set_backdrop(color: Color, distance: float) -> void:
+    if is_instance_valid(backdrop):
+        backdrop.free()
+    var gradient := Gradient.new()
+    gradient.offsets = PackedFloat32Array([0.0,0.22,0.55,0.8,1.0])
+    var middle := Color("17182d").lerp(color,0.29)
+    gradient.colors = PackedColorArray([middle,middle.darkened(0.10),Color("18182e"),Color("0c0d1d"),Color("070811")])
+    for i in gradient.get_point_count():
+        gradient.set_color(i,gradient.get_color(i).srgb_to_linear())
+    gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+    var radial := GradientTexture2D.new()
+    radial.width = 768
+    radial.height = 768
+    radial.use_hdr = true
+    radial.gradient = gradient
+    radial.fill = GradientTexture2D.FILL_RADIAL
+    radial.fill_from = Vector2(0.49,0.53)
+    radial.fill_to = Vector2(0.98,0.89)
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.albedo_texture = radial
+    var plane := QuadMesh.new()
+    plane.size = Vector2.ONE * (distance * 4.1 * tan(0.5 * deg_to_rad(camera.fov)))
+    plane.material = mat
+    backdrop = MeshInstance3D.new()
+    backdrop.mesh = plane
+    backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    camera.add_child(backdrop)
+    backdrop.position.z = -distance * 2
 
 func go() -> void:
     if options.size() >= 4:
@@ -79,6 +110,8 @@ func go() -> void:
         specimen.position = -box.get_center()
         var dist := box.size[box.size.max_axis_index()] * 2.96 / zoom
         camera.look_at_from_position(Vector3(0, sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt))) * dist, Vector3.ZERO)
+        if options.has("portrait"):
+            set_backdrop(specimen.get_meta("glow",Color("3b3261")),dist)
         print("STUDIO ", sd, " ", specimen.get_meta("astra_genes", {}), " ", box)
         for degrees in yaws:
             spin.rotation.y = deg_to_rad(float(degrees))
