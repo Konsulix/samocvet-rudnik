@@ -19,7 +19,9 @@ pivots=dict.fromkeys(['Base','Disc','Hub','Guard'],(0,0,0))
 pivots.update(Flywheel=(-1.29,.45,-.34),Pulley=(-1.29,-.305,.765),GearA=(-.93,-.305,.882),GearB=(-.714,-.305,.882),DripCan=(-.936,0,-.665),DripTip=(1.116,.27,1.215),Shaft=(-.714,-.305,0),Spindle=(0,0,0))
 pivots['Crank']=pivots['Flywheel'];pivots['Belt']=pivots['Pulley']
 pivots['Hand']=(-1.67,.11958155,-.17349575)
-assert set(nodes)==set(pivots) and len(d['nodes'])==15
+pivots['ArmTop']=(.122,1.505,.274)
+assert d['nodes'][nodes['Hand']['children'][0]]==nodes['ArmTop'] and 'mesh' not in nodes['ArmTop']
+assert set(nodes)==set(pivots) and len(d['nodes'])==16
 assert d['nodes'][nodes['DripCan']['children'][0]]==nodes['DripTip']
 assert 'mesh' not in nodes['DripTip']
 assert np.allclose(np.add(pivots['DripCan'],pivots['DripTip']),[.18,.27,.55])
@@ -35,7 +37,7 @@ for name,n in nodes.items():
   assert idx.max()<len(attrib['POSITION']) and p.get('mode',4)==4
   count+=len(idx);pts.append(attrib['POSITION'])
   if name=='Hand':
-   assert 2000<=len(idx)<=3500 and len(d['meshes'][n['mesh']]['primitives'])==1
+   assert 2000<=len(idx)<=4000 and len(d['meshes'][n['mesh']]['primitives'])==1
    assert np.allclose(np.linalg.norm(attrib['NORMAL'],axis=1),1)
    verts=attrib['POSITION']
    edges={(int(a),int(b)) for tri in idx for a,b in zip(tri,np.roll(tri,1))}
@@ -76,6 +78,14 @@ assert total<25000
 t=pos['Disc'];assert t[:,1].max()==0 and np.isclose(np.linalg.norm(t[t[:,1]==0][:,[0,2]],axis=1).max(),1)
 assert np.isclose(pos['Base'][:,1].min(),-.760)
 assert np.isclose(np.linalg.norm(pos['Guard'][:,[0,2]],axis=1).min(),1.008)
+soles=np.unique(pos['Base'][np.isclose(pos['Base'][:,1],-.760)],axis=0)
+assert len(soles)==160
+for x,z in [(1,1),(-1,1),(1,-1),(-1,-1)]:
+ pad=soles[(soles[:,0]*x>0)&(soles[:,2]*z>0)]*[x,1,z]
+ assert len(pad)==40
+ if x==z==1:master=pad
+ assert np.max(np.min(np.linalg.norm(master[:,None]-pad,axis=2),axis=1))<1e-6
+print('Four mirrored soles, 40 points each at Y = -0.760')
 assert len(d['images'])==18
 for im in d['images']:
  pic=Image.open(io.BytesIO(view(im['bufferView'])))
@@ -94,7 +104,7 @@ mouth=arm[np.isclose(arm[:,1],.27)]
 assert np.isclose(np.linalg.norm(mouth[:,[0,2]]-[.18,.55],axis=1).min(),.01)
 assert np.linalg.norm([.18-.5,.55-.4])>.22
 print(total,'triangles,',size,'bytes')
-for label in ['34','front','top','game','gears','plate','hand']:
+for label in ['34','front','top','game','gears','plate','hand','paws']:
  im=Image.open('preview_'+label+'.png');im.verify()
 print('DONE')
 

@@ -67,7 +67,7 @@ const DISC_SCREEN := Rect2(18, 586, 354, 54)
 ## crank on the left; everything turns from the crank's angle by the model's ratios
 const MACHINE_K := 0.45
 const MACHINE_YAW := 0.12
-const MACHINE_X := 0.24
+const MACHINE_X := 0.12
 const MACHINE_FEET := 0.76
 const CRANK_SPEED := 1.1                # rad/s of the crank (the disc 7.7 times that)
 const R_PULLEY := 357.0 / 62.0
@@ -81,6 +81,7 @@ var _parts := {}                 # name -> [node, axis, ratio]
 var _stone_at := Vector3.ZERO
 ## the ghost hand on the crank (the model's Hand: its origin the grip; it orbits the crank's axle without turning)
 const CRANK_PIVOT := Vector3(-1.29, 0.45, -0.34)
+const ARM_END := 0.62
 var _hand: Node3D
 var _hand_rest := Vector3.ZERO
 const DRIP_EVERY := 1.6
@@ -586,7 +587,30 @@ func _build_scene() -> void:
 			_hand_rest = _hand.position
 			var gm := ShaderMaterial.new()
 			gm.shader = load("res://shaders/ghost_hand.gdshader")
+			var top := _hand.find_child("ArmTop", true, false) as Node3D
+			if top:
+				# (the arm is long: it ends in fire part way up, below the cut tiles)
+				var tip := Node3D.new()
+				_hand.add_child(tip)
+				tip.position = top.position * ARM_END
+				gm.set_shader_parameter("arm_len", top.position.length() * ARM_END)
+				top = tip
+				# the spirit-fire on the arm's open end: two flames facing the camera, one behind the other
+				for fi in 2:
+					var fl := MeshInstance3D.new()
+					var qm := QuadMesh.new()
+					qm.size = Vector2(0.9, 1.4) * (1.0 - 0.3 * fi)
+					qm.center_offset = Vector3(0, qm.size.y * 0.32, 0)
+					fl.mesh = qm
+					var fm := ShaderMaterial.new()
+					fm.shader = load("res://shaders/ghost_flame.gdshader")
+					fm.set_shader_parameter("seed", 7.0 * fi)
+					fm.set_shader_parameter("power", 1.0 - 0.25 * fi)
+					fl.material_override = fm
+					fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					top.add_child(fl)
 			for mi in ([_hand] if _hand is MeshInstance3D else []) + _hand.find_children("*", "MeshInstance3D", true, false):
+				if (mi as MeshInstance3D).material_override: continue
 				(mi as MeshInstance3D).material_override = gm
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(_machine)

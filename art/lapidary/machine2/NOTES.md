@@ -1,6 +1,6 @@
-﻿# Concept B · fifth iteration
+# Concept B · sixth iteration
 
-Import **machine.glb** as a scene. The file is **2,191,916 bytes** with **24,913 triangles**, 14 mesh nodes, one empty and 18 embedded JPEGs. All scales are one. Only Hand has a nonidentity rest rotation. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
+Import **machine.glb** as a scene. The file is **2,106,856 bytes** with **24,992 triangles**, 14 mesh nodes, two empties and 18 embedded JPEGs. All scales are one. Only Hand has a nonidentity rest rotation. There are no baked animation clips. The lap has radius 1 with its working face at Y = 0. +Y is up, +Z faces the player, and the feet stand at Y = **−0.760**. The fixed guard spans radii 1.008–1.054 and reaches Y = 0.041.
 
 For a tabletop at world Y = 0, place the machine origin at Y = 0.760 at unit scale. This raises the origin by 0.248 relative to v2. The drum extends from Y = −0.108 down to −0.596. Its mouldings continue around the left drive housing. The broad shoulders narrow into short iron legs with brass ribs. Each diagonal paw has four rounded toes with flat soles at the same height. The gear opening retains its original bounds. All working pivots remain at their v2 positions.
 
@@ -10,11 +10,12 @@ Coordinates below are glTF machine coordinates. Positive rotations follow the ri
 
 | Node | Pivot (X, Y, Z) | Axis | Turns per crank turn | Triangles |
 |---|---|---|---:|---:|
-| Base | (0, 0, 0) | fixed | 0 | 6,875 |
+| Base | (0, 0, 0) | fixed | 0 | 6,694 |
 | Guard | (0, 0, 0) | fixed | 0 | 1,408 |
 | Crank | (−1.29, 0.45, −0.34) | +X | 1 | 756 |
-| Hand | (−1.670000, 0.11958155, −0.17349575) | translate | 0 | 2,400 |
-| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 3,132 |
+| Hand | (−1.670000, 0.11958155, −0.17349575) | translate | 0 | 3,470 |
+| Hand/ArmTop | (−1.792, 1.62458155, −0.44749575) | follows Hand | 0 | 0 |
+| Flywheel | (−1.29, 0.45, −0.34) | +X | 1 | 2,426 |
 | Belt | (−1.29, −0.305, 0.765) | UV scroll only | 0 | 624 |
 | Pulley | (−1.29, −0.305, 0.765) | +X | 357/62 | 1,264 |
 | GearA | (−0.93, −0.305, 0.882) | +Z | −357/62 | 1,800 |
@@ -22,8 +23,8 @@ Coordinates below are glTF machine coordinates. Positive rotations follow the ri
 | Shaft | (−0.714, −0.305, 0) | +X | −399/62 | 1,328 |
 | Spindle | (0, 0, 0) | +Y | −399/62 | 688 |
 | Disc | (0, 0, 0) | +Y | −399/62 | 576 |
-| Hub | (0, 0, 0) | +Y | −399/62 | 288 |
-| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 2,054 |
+| Hub | (0, 0, 0) | +Y | −399/62 | 224 |
+| DripCan | (−0.936, 0, −0.665) | fixed | 0 | 2,014 |
 | DripCan/DripTip | (0.18, 0.27, 0.55) | fixed empty | 0 | 0 |
 
 The casting wraps around the lap and extends left to the drive. The inspection port opens directly into that shell. Its recessed brass wheels are the 19- and 17-tooth spur pair. Three straight bevel pairs route torque between the offset axes. Each shaft, its keyed wheels and any end fasteners are part of the corresponding rotating mesh. The journal sleeves and their supports belong to Base.
@@ -39,7 +40,9 @@ All miter meshes are 16:16 with 45° pitch cones, outer pitch radius 0.083, oute
 
 Hand is a top-level sibling of Crank. Its origin is the centre of the gripping area on the tapered wood, 0.380 out from the crank plane through the axle pivot. At angle zero the grip centre is **(−1.670000, 0.11958155, −0.17349575)**. The axle passes through **(−1.29, 0.45, −0.34)** with positive axis **(1, 0, 0)**. The orbit radius is **0.370**.
 
-Keep the imported hand basis (180° around Y). Local +X points away from the wheel along machine −X, +Y points up and local −Z points toward the player. The forearm rises back toward the player. Set position in machine space every frame using the code below. Keep the basis constant for the tested motion. Any optional wrist roll should be applied relative to the rest basis around local X. The bare Spirit material is opaque. Apply the ghost shader in the game.
+Keep the imported hand basis (180° around Y). Local +X points away from the wheel along machine −X, +Y points up and local −Z points toward the player. The forearm rises to a bent elbow. The upper arm extends up, left and away from the player. Set position in machine space every frame using the code below. Keep the basis constant for the tested motion. The bare Spirit material is opaque. Apply the ghost shader in the game.
+
+Attach the ghost flame to **$Hand/ArmTop**. Its local translation is **(0.122, 1.505, 0.274)**. At crank angle zero its machine position is **(−1.792, 1.62458155, −0.44749575)**. The anchor sits in the mouth of the torn end. The rim folds into a recessed cap to keep the surface closed. The highest point is 1.6064 above the grip.
 
 ## Belt and water
 
@@ -71,28 +74,22 @@ Spawn at $DripCan/DripTip.global_position. The empty's **local** translation is 
 
 ## Reproduction and tests
 
-Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py generates the maps. The lap uses 1024² textures, the plate 1024 × 512 and the other four textured materials 512². Base colour is sRGB. Normals and packed roughness (G) and metallic (B) are linear. The decoded lap averages 0.220 roughness and 0.994 metallic. script.py exports before adding the studio, water and stone, then renders seven Cycles views. The game camera looks from (0.3, 0.7, 2.6) at (0.35, 0, 0.45). Its pale radius-0.2 octahedron is centred on (0.50, 0.26, 0.40).
+Run build.ps1 here with Python, NumPy, Pillow and Blender 5.2. textures.py generates the maps. The lap uses 1024² textures, the plate 1024 × 512 and the other four textured materials 512². Base colour is sRGB. Normals and packed roughness (G) and metallic (B) are linear. The decoded lap averages 0.220 roughness and 0.994 metallic. script.py exports before adding the studio, water and stone, then renders ten Cycles views. panels.py joins the two crank views and the two foot views into inspection pairs. The game camera looks from (0.3, 0.7, 2.6) at (0.35, 0, 0.45). Its pale radius-0.2 octahedron is centred on (0.50, 0.26, 0.40).
 
 verify.py reads the GLB and checks transforms, budgets, maps, lap, belt, spur outlines, nozzle and PNG integrity. collision.py reimports the GLB in Blender. It checks each gear mesh at 241 positions across one tooth pitch, verifies that half a pitch of intentional misalignment causes interference, and samples each rotating mesh against the fixed parts at 72 angles. The three flush mounting interfaces are excluded from the rest-pose pair test (disc/hub, crank/flywheel, post/base). These are sampled surface checks. Godot import and mobile frame time have not been tested.
 
-## Fifth iteration and visual review
+## Sixth iteration and visual review
 
-hand.py fuses the palm, opposed thumb, four curling fingers and capped forearm into a single smooth mesh. verify.py checks connectedness, paired directed edges, normals and triangle count. collision.py checks for hand self-intersections and tests the translated hand against the machine at 144 crank angles with the original wrist orientation. Both tests passed. Optional wrist rotations have not been tested.
+Hand is one connected, smooth, closed surface with a single plain Spirit material. The wider palm, four curled fingers, thumb, wrist, elbow and torn upper arm share 3,470 triangles. The arm is shown opaque in preview_hand.png at 0 and 180 degrees. Both views follow the grip. The game supplies the flame and transparency.
 
-The four paws carry 16 curved, darker brass claws. Tips reach Y = −0.759, just above the soles. The plate uses logo_ref.png for the lettering and ruby O. Its dark outlines, inset rule and four domed corner rivets are baked into the colour and relief maps. See preview_plate.png and preview_hand.png. The small in-game plate will lose fine details at the supplied screenshot size.
+The tablet has a stepped brass frame, sloped letter walls and raised faces 0.017 above the field. The faces and field share the same worn brass maps. Grime in the field follows the letter contours in lettering.py. The O is a domed red stone in a brass bezel. See preview_plate.png. Fine wear and letter counters will lose detail at the size in ingame_v5.webp.
 
-To fit the hand, I reduced subdivisions on the castings, toes, rim trim, hub and reservoir. The gear teeth, belt path and handle profile are unchanged.
+All four feet are reflections of one casting. The vertical shoulder axes stand at radius 1.012 and point outward at 0.375 radians (21.49 degrees) from the front or rear axis. A 45-degree layout intersected GearB. The shallower diagonals keep the legs clear of the drive and the inspection port. The soles have 40 matching points per foot at Y = −0.760. Claw tips reach −0.759. preview_paws.png isolates the four castings from below-front and removes the upper legs for a top view of the pads.
+
+The flywheel uses fewer decorative rim bands and simpler spoke sections. The hub, ribs and scrollwork also use fewer triangles. The left shoulder now sits next to the window, leaving room for a scroll only on the right. The belt path, tooth profiles, gear ratios and handle geometry are unchanged.
+
+verify.py checks the ArmTop parent and offset, paired hand edges, connectivity, normals, mirrored soles, texture data, drive dimensions, budgets and preview integrity. collision.py also checks hand self-intersections and the translating hand at 144 crank angles. All clearance and engagement tests passed on the exported GLB.
 
 ## Comparison with concept B
 
-The exposed arc of the drum now uses 39 intervals over approximately 226 degrees. Its wall swells to radius 0.993 at Y = -0.315, narrows to 0.939 above the plinth and steps out to 1.042 at the crown. The wall, cornice and plinth share continuous contours with the inspection housing. Bright bands follow both mouldings. The raised brass frame, stepped plate, iron casting and crank ferrule use the revised metal maps. A polished strip in the brass texture supplies brighter highlights on the beads and handling surfaces. The flywheel has eight swept, tapered spokes, a stepped brass boss and bronze edging around the iron rim.
-
-I checked the close-ups and reframed the paw to include the claw tips. The hand is shown opaque in the comparison so its grip can be inspected. The final cmp_concept.png places the illustration on the left and preview_34.png on the right at similar lap diameters. comparison.png includes preview_front.png, preview_top.png, preview_gears.png and preview_game.png. Both verify.py and collision.py passed on this export, including all four engagement tests and all nine moving-part clearance sweeps.
-
-Remaining differences from concept B
-
-- The fixed axle and rim drive put the handle lower and the wheel slightly farther forward in projection. The narrow leather spans separate as they leave the rim. The illustration shows two nearly parallel strips leaving the hub.
-- The rectangular port and pulley still require a flat left projection, visible especially from above. Its top shoulder is broader and the opening shallower than in the drawing. The high viewing angle hides part of the upper teeth. The close-up shows the recessed, spoked gear faces.
-- The tucked rear left paw is partly hidden by the drive in the three-quarter view. The toes, leaf folds and scroll tips have simpler contours than the painted relief. The left scroll is compressed between the shoulder and maker’s plate.
-- The post is farther back, the reservoir projects over the lap and the tube slopes more steeply to preserve the nozzle coordinates. The game camera crops most of the can and drive. Only the game preview includes the drop and placeholder stone. No workshop, interface or ripple effect is included.
-
+cmp_concept.png pairs the illustration with the three-quarter render. comparison.png includes the front, overhead, gear and game views. The fixed drive puts the handle lower than in the illustration. The belt separates into two tangent runs and the flat inspection housing projects beyond the drum. The rear post and steep tube preserve the existing nozzle position. The taller framing includes the whole arm. The original game camera still crops much of the drive and reservoir. Only the game preview includes the drop and placeholder stone.

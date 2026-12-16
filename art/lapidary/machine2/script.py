@@ -61,7 +61,7 @@ def lat(p,ax,prof,m=G,n=32,closed=False):
    if node=='Guard':pts=[(x*5,y*1.65) for x,y in pts]
    if node=='Flywheel' and n==48:pts=[(x*4,y*1.25) for x,y in pts]
    # Reserve a burnished strip for contact surfaces and raised beads.
-   if (node=='Crank' and m==G) or (node=='Guard' and j in [1,6,7]) or (node=='Flywheel' and n==48 and j in [4,5,13,14]):
+   if (node=='Crank' and m==G) or (node=='Guard' and j in [1,6,7]) or (node=='Flywheel' and n==48 and j in [3,4,10,11]):
     pts=[(x,.973+.018*y) for x,y in pts]
    if m==L:pts=[(.5+verts[h][0]*.5,.5-verts[h][1]*.5) for h in ids]
    face(ids,m[j] if isinstance(m,list) else m,pts)
@@ -90,7 +90,7 @@ start('Disc')
 lat(O,Y,[(-.071,0),(-.071,.99),(-.06,1),(0,1),(0,0)],L,96)
 end()
 start('Hub')
-lat(O,Y,[(0,0),(0,.134),(.014,.134),(.022,.124),(.022,.069),(.029,.063),(.029,.044),(.049,.044),(.055,.037),(.055,0)],G,18)
+lat(O,Y,[(0,0),(0,.134),(.014,.134),(.022,.124),(.022,.069),(.029,.063),(.029,.044),(.049,.044),(.055,.037),(.055,0)],G,14)
 end()
 start('Guard')
 lat(O,Y,[(-.099,1.008),(-.099,1.044),(-.089,1.054),(-.074,1.054),(-.07,1.048),(.022,1.048),(.026,1.054),(.037,1.054),(.041,1.048),(.041,1.01),(.035,1.008)],G,64,True)
@@ -130,17 +130,8 @@ for i,(a,b) in enumerate(zip(frames,frames[1:])):join(a,b,G if i in (0,1,2) else
 for x in [-1.125,-.548]:
  for y in [-.411,-.199]:cyl(V((x,y,.97)),Z,0,.013,.012,G,8)
 bush(O,Y,-.107,-.079,.03,.082)
-# escutcheon with stepped chamfered perimeter
-outline=[(-.255,-.064),(-.223,-.105),(.223,-.105),(.255,-.064),(.255,.064),(.223,.105),(-.223,.105),(-.255,.064)]
-rows=[]
-normal=radial(.077);tangent=radial(.077+pi/2)
-for z,s in [(.897,1),(.998,1),(1.012,.96),(1.012,.905),(1.001,.865),(1.009,.82)]:
- rows.append([vert(tangent*(x*s)+Y*(-.366+y*s*1.14)+normal*z) for x,y in outline])
-for j,(a,b) in enumerate(zip(rows,rows[1:])):
- for i in range(8):face([a[i-1],a[i],b[i],b[i-1]],I if j==3 else G)
-face(rows[-1],PL,[(.5+x/.53,.5+y/.222) for x,y in outline])
-for x in [-.207,.207]:
- p=normal*1.01+tangent*x-Y*.366;cyl(p,normal,0,.009,.023,I);cyl(p,normal,.009,.017,.016,G,8)
+exec(compile(open('tablet.py').read(),'tablet.py','exec'))
+pawStart=len(faces)
 # Cross sections follow the hock forward into the pad.
 def foot(c,a):
  u=radial(a);v=radial(a+pi/2)
@@ -152,35 +143,40 @@ def foot(c,a):
    elif y==-.76:face(row[::-1],m)
    prev=row
   if not side:face(prev,m)
- loft([(-.67,.019,.137,.116),(-.568,.005,.12,.114),(-.46,-.004,.107,.099),(-.343,-.006,.113,.109),(-.245,0,.148,.129),(-.199,-.007,.154,.132),(-.162,-.039,.146,.094)],9,I)
- loft([(-.76,.033,.116,.103),(-.722,.042,.151,.127),(-.662,.046,.16,.133),(-.611,.032,.144,.123),(-.578,.019,.123,.119),(-.537,.012,.108,.107)],9,G)
+ loft([(-.67,0,.137,.116),(-.46,0,.107,.099),(-.343,0,.113,.109),(-.245,0,.138,.119),(-.162,0,.145,.12)],8,I)
+ loft([(-.76,.033,.116,.103),(-.722,.042,.151,.127),(-.662,.046,.16,.133),(-.611,.032,.144,.123),(-.578,.019,.123,.119),(-.537,.012,.108,.107)],8,G)
  for j in [-1.5,-.5,.5,1.5]:
   d=.151-.011*j*j
-  loft([(-.76,d,.036,.048),(-.706,d+.009,.047,.067),(-.67,d+.003,.046,.064),(-.614,d-.032,.036,.047),(-.585,d-.062,.01,.011)],7,G,j*.083)
+  loft([(-.76,d,.036,.048),(-.706,d+.009,.047,.067),(-.67,d+.003,.046,.064),(-.614,d-.032,.036,.047),(-.585,d-.062,.01,.011)],8,G,j*.083)
   # Arched talon with a broad root set into the pad.
   prev=None
   for f,y,r in [(.056,-.700,.024),(.093,-.707,.021),(.119,-.729,.013)]:
-   row=[vert(c+u*(d+f)+v*(j*(.083+.052*(f-.056))+r*cos(t*tau/5))+Y*(y+r*sin(t*tau/5))) for t in range(5)]
+   row=[vert(c+u*(d+f)+v*(j*(.083+.052*(f-.056))+r*cos(t*tau/6))+Y*(y+r*sin(t*tau/6))) for t in range(6)]
    if prev:join(prev,row,'bronze')
    prev=row
   point=vert(c+u*(d+.135)+v*(j*.088)-Y*.759)
-  for t in range(5):face([prev[t-1],prev[t],point],'bronze')
+  for t in range(6):face([prev[t-1],prev[t],point],'bronze')
  for side in [-1,1]:
   tube([c+Y*y+u*f+v*x*side for y,f,x in [(-.627,.139,.088),(-.577,.117,.069),(-.514,.088,.054),(-.429,.088,.043),(-.326,.095,.059),(-.25,.093,.104),(-.199,.071,.139)]],[.017,.026,.016,.009,.012,.021,.005],G,5)
  tube([c+Y*y+u*f for y,f in [(-.618,.153),(-.562,.133),(-.521,.115),(-.47,.094)]],[.024,.039,.022,.003],G,6)
-foot(V((-.429,0,.912)),-.54)
-foot(radial(.946)*.935,.818)
-foot(radial(2.42)*.928,2.42)
-foot(V((-.991,0,-.55)),-2.31)
+firstPaw=len(verts)
+foot(radial(.375)*1.012,.375)
+pawSize=len(verts)-firstPaw
+master=faces[pawStart:].copy()
+for sx,sz in [(-1,1),(1,-1),(-1,-1)]:
+ shift=len(verts)-firstPaw
+ for x,z,y in verts[firstPaw:firstPaw+pawSize]:verts.append((sx*x,sz*z,y))
+ for i,f in enumerate(master):face([v+shift for v in f[::sx*sz]],colors[pawStart+i])
+pawEnd=len(faces)
 # Tapered palmettes with folded leaves, following the curved casting.
-for sign in [-1,1]:
+for sign in [1]:
  def leaf(coords,widths):
   pts=[]
   for t,y in coords:
-   a=.242+sign*.077+t*(.474 if sign>0 else .194)
+   a=.486+t*.52
    r=.993-.63*abs(y+.315)**1.5
    pts.append(radial(sign*a)*(r+.009)+Y*y)
-  tube(pts,widths,G,6)
+  tube(pts,widths,G,4)
  leaf([(0,-.42),(.18,-.43),(.32,-.408),(.51,-.326),(.68,-.269),(.84,-.25),(.97,-.271),(1,-.314),(.94,-.335),(.88,-.31)],[.004,.012,.016,.018,.022,.028,.023,.016,.013,.002])
  leaf([(.31,-.409),(.49,-.375),(.69,-.38),(.79,-.415),(.81,-.453),(.76,-.465)],[.006,.018,.027,.023,.013,.001])
  leaf([(.47,-.34),(.49,-.291),(.44,-.254),(.35,-.234),(.31,-.249)],[.008,.019,.027,.016,.001])
@@ -208,19 +204,19 @@ def grooved(p,r,inside,n):
  profile=[(-.081,inside),(-.081,r+.014),(-.075,r+.024),(-.025,r+.024),(-.018,r),(.018,r),(.025,r+.024),(.075,r+.024),(.081,r+.014),(.081,inside)]
  if p==F:
   # Raised bronze cheek, broad shoulder and a narrow polished lip on the channel.
-  half=[(.018,r),(.025,r+.024),(.046,r+.024),(.069,r+.026),(.077,r+.026),(.083,r+.018),(.083,r-.005),(.081,r-.011),(.081,inside+.017),(.074,inside)]
-  lat(p,X,[(-x,y) for x,y in half[::-1]]+half,[I,I,G,G,G,G,G,I,I,I,I,G,G,G,G,G,G,I,I,I],n,True)
+  half=[(.018,r),(.025,r+.024),(.069,r+.026),(.077,r+.026),(.083,r+.018),(.081,r-.011),(.081,inside+.017),(.074,inside)]
+  lat(p,X,[(-x,y) for x,y in half[::-1]]+half,[I,I,G,G,G,G,I,I,I,G,G,G,G,I,I,I],n,True)
  else:lat(p,X,profile,G,n,True)
 grooved(F,.708,.604,48)
 for i in range(8):
  a=tau*i/8;u=Y*cos(a)+Z*sin(a);v=X.cross(u)
  prev=None
  for d,bend,width,depth in [(.102,0,.059,.054),(.183,.021,.044,.043),(.32,.048,.036,.036),(.465,.047,.034,.036),(.559,.02,.042,.043),(.62,0,.062,.047)]:
-  row=[vert(F+u*d+v*(bend+width*cos(t*tau/8))+X*(depth*sin(t*tau/8))) for t in range(8)]
+  row=[vert(F+u*d+v*(bend+width*cos(t*tau/6))+X*(depth*sin(t*tau/6))) for t in range(6)]
   if prev:join(prev,row,I)
   prev=row
-lat(F,X,[(-.104,0),(-.104,.094),(-.084,.112),(-.06,.132),(.06,.132),(.084,.112),(.105,.094),(.105,0)],I,24)
-lat(F,X,[(-.121,0),(-.121,.082),(-.115,.096),(-.103,.097),(-.099,.111),(-.086,.118),(-.077,.109)],G,20)
+lat(F,X,[(-.104,0),(-.104,.094),(-.084,.112),(-.06,.132),(.06,.132),(.084,.112),(.105,.094),(.105,0)],I,16)
+lat(F,X,[(-.121,0),(-.121,.082),(-.115,.096),(-.103,.097),(-.099,.111),(-.086,.118),(-.077,.109)],G,14)
 end()
 start('Crank',F)
 u=unit(.45*Z-.893*Y);q=F+u*.37
@@ -344,11 +340,11 @@ path=[c+Y*.42]+[c+Y*(.403-.047*sin(t))+direction*.047*(1-cos(t)) for t in [i*pi/
 path+=[tip+Y*(.048+.119*cos(t))-direction*.119*(1-sin(t)) for t in [i*pi/16 for i in range(9)]]+[tip+Y*.007]
 tube(path,.017,G,7)
 cyl(c+Y*.356,direction,.084,.126,.024)
-lat(tip,Y,[(.022,.01),(0,.01),(0,.019),(.007,.019),(.012,.015),(.023,.015)],G,16)
+lat(tip,Y,[(.022,.01),(0,.01),(0,.019),(.007,.019),(.012,.015),(.023,.015)],G,12)
 cyl(tip,Y,.015,.017,.011,I)
 end()
 empty=bpy.data.objects.new('DripTip',None);sc.collection.objects.link(empty);empty.parent=objs['DripCan'];empty.location=xyz(tip-postPivot)
-bpy.ops.export_scene.gltf(filepath=os.path.abspath('machine.glb'),export_format='GLB',export_image_format='AUTO',export_yup=True,export_animations=False)
+if '--front-only' not in sys.argv:bpy.ops.export_scene.gltf(filepath=os.path.abspath('machine.glb'),export_format='GLB',export_image_format='AUTO',export_yup=True,export_animations=False)
 if '--geometry' in sys.argv:sys.exit(0)
 sc.render.engine='CYCLES';sc.cycles.samples=24;sc.cycles.use_denoising=True
 sc.cycles.max_bounces=5
@@ -362,6 +358,7 @@ sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High C
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.761))
 floor=bpy.data.materials.new('Walnut');floor.diffuse_color=(.038,.019,.012,1);floor.roughness=.86;floor.use_nodes=True;fb=floor.node_tree.nodes.get("Principled BSDF");fb.inputs["Base Color"].default_value=(.022,.010,.006,1);fb.inputs["Roughness"].default_value=.92;fb.inputs["Specular IOR Level"].default_value=.08
 fb.inputs["Emission Color"].default_value=(.022,.012,.008,1);fb.inputs["Emission Strength"].default_value=.84
+ground=bpy.context.object
 bpy.context.object.data.materials.append(floor)
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,12,0),rotation=(pi/2,0,0))
 bpy.context.object.data.materials.append(floor)
@@ -386,12 +383,39 @@ def render(label,eye,target,width,w,h,ortho=False):
  sc.render.resolution_x=w;sc.render.resolution_y=h;sc.render.resolution_percentage=55 if "--draft" in sys.argv else 100
  if "--draft" in sys.argv:sc.cycles.samples=6
  sc.render.filepath=os.path.abspath('preview_'+label+'.png');bpy.ops.render.render(write_still=True)
-render('hand',(-2.44,-.23,-1.34),(-1.69,.195,-.11),.81,1350,1050)
-render('plate',(-.49,-.255,2.52),(-.23,-.494,1.03),1.31,1500,800)
+render('plate',(-.22,-.18,2.52),(0,-.466,1.02),1.34,1600,980)
+from mathutils import Matrix
+for i in [0,1]:
+ rot=Matrix.Rotation(i*pi,3,V(xyz(X)))
+ for name in ['Crank','Flywheel']:objs[name].rotation_euler=rot.to_euler()
+ hand.location=V(xyz(F))+rot@V(xyz(grip-F))
+ target=hand.location+V((-.04,.08,.68))
+ target=V((target.x,target.z,-target.y))
+ render('arm'+str(i),target+V((-3.9,.26,2.65)),target,2.11,890,1360,True)
+for name in ['Crank','Flywheel']:objs[name].rotation_euler=(0,0,0)
+hand.location=xyz(grip)
+# Isolate the actual Base polygons for the orthographic inspection.
+base=objs['Base'];proofFeet=base.copy();proofFeet.data=base.data.copy()
+sc.collection.objects.link(proofFeet)
+bm=bmesh.new();bm.from_mesh(proofFeet.data)
+bmesh.ops.delete(bm,geom=[f for f in bm.faces if not pawStart<=f.index<pawEnd],context='FACES')
+bm.to_mesh(proofFeet.data);bm.free()
+for ob in objs.values():ob.hide_render=True
+ground.hide_render=True
+light((0,-3,1),O,48,(1,.84,.59),2,.5)
+under=bpy.context.object
+render('under',(0,-2.8,5),(0,-.475,0),2.18,1100,1200,True)
+bm=bmesh.new();bm.from_mesh(proofFeet.data)
+bmesh.ops.delete(bm,geom=[f for f in bm.faces if max(v.co.z for v in f.verts)>-.53],context='FACES')
+bm.to_mesh(proofFeet.data);bm.free()
+render('soles',(0,5,.0001),(0,-.475,0),2.82,800,1250,True)
+under.hide_render=proofFeet.hide_render=True
+ground.hide_render=False
+for ob in objs.values():ob.hide_render=False
 if '--details' in sys.argv:sys.exit(0)
-render('34',(-6.26,3.15,12.4),(-.492,.026,0),3.72,1500,1050)
+render('34',(-6.26,3.15,12.4),(-.492,.338,0),4.25,1500,1050)
 if '--draft' in sys.argv:sys.exit(0)
-render('front',(-.34,1.095,7),(-.34,.105,0),3.57,1500,1000)
+render('front',(-.34,1.095,7),(-.34,.377,0),4.56,1500,1000)
 render('top',(-.33,6,.0001),(-.33,0,0),3.52,1500,1120,True)
 render('gears',(-1.21,-.205,2.38),(-.838,-.30,.9),.87,1300,800)
 def proof(name,p,profile,col,metal):
