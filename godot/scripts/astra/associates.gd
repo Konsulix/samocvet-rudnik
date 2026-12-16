@@ -154,6 +154,20 @@ func rosettes(stone: Agate, side: float) -> Vector3:
         _rosette(site,Vector3(cos(b),_f(0.47,1.05),sin(b)).normalized(),_f(0.15,0.26))
     return loc
 
+func rose_on_rim(site: Vector3, mirror: float) -> Vector3:
+    var loc := _rosette(site,Vector3(0.29 * mirror,0.12,1).normalized(),0.346)
+    _rosette(site - Vector3(0.32 * mirror,0.17,0.04),Vector3.BACK,0.213)
+    return loc
+
+func pyrite_on_rim(site: Vector3, mirror: float) -> Vector3:
+    var frame := Quartz.basis(Vector3(0.41 * mirror,0.7,1),_f(0,PI))
+    cube(site,frame,0.163)
+    for i in 20:
+        var d := _f(-0.4,0.31)
+        var p := site + Vector3(mirror * d * 0.88, d * 0.63 + _f(-0.12,0.12),_f(-0.04,0.077))
+        cube(p,frame.rotated(Vector3.BACK,_f(-0.52,0.87)),_f(0.034,0.112))
+    return site + frame.y * 0.16
+
 func spirit(crystals: Batch, foot: Vector3, shaft: Vector3, height: float, radius: float, roll: float) -> Vector3:
     var frame := Quartz.basis(shaft, roll)
     var phase := _f(0, TAU)

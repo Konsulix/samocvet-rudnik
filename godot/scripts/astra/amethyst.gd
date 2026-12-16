@@ -5,9 +5,10 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Quartz := preload("res://scripts/astra/quartz.gd")
 const Glints := preload("res://scripts/astra/scintillation.gd")
 const Associates := preload("res://scripts/astra/associates.gd")
+const Crescent := preload("res://scripts/astra/crescent.gd")
 const Agate := preload("res://scripts/astra/agate.gd")
 
-enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE }
+enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE, CRESCENT }
 enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM }
 
 var stars: Glints
@@ -49,6 +50,8 @@ func _make(seed_v: int) -> Node3D:
         habit = Habit.CATHEDRAL
     elif a < 0.44:
         habit = Habit.SCEPTRE
+    elif a < 0.515:
+        habit = Habit.CRESCENT
     a = rng.randf()
     if a < 0.14:
         zone = Zone.AMETRINE
@@ -58,22 +61,25 @@ func _make(seed_v: int) -> Node3D:
         zone = Zone.PHANTOM
     grape = _f(0.0, 0.95)
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
-    stone = Agate.new(rng, _f(1.11, 1.34))
     stars = Glints.new(seed_v)
     associates = Associates.new(seed_v)
     companion = associates.rng.randf()
-    _spires()
-    _contacts()
-    if companion < 0.19:
-        _badge("pyrite", "Pyrite", associates.pyrite(stone,mirror),Vector3(0,0.65,1))
-    elif companion < 0.34:
-        _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
+    if habit == Habit.CRESCENT:
+        _cavity(root)
+    else:
+        stone = Agate.new(rng, _f(1.11, 1.34))
+        _spires()
+        _contacts()
+        if companion < 0.19:
+            _badge("pyrite", "Pyrite", associates.pyrite(stone,mirror),Vector3(0,0.65,1))
+        elif companion < 0.34:
+            _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
+        stone.make(root, rng)
+        _druse()
     if companion < 0.34 and not associates.solid.positions.is_empty():
         for j in 6:
             var i := stars.rng.randi_range(0,associates.solid.positions.size() - 1)
             stars.glint(associates.solid.positions[i],associates.solid.normals[i],0.144,0.92)
-    stone.make(root, rng)
-    _druse()
     associates.finish(root)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst.gdshader")
@@ -201,6 +207,37 @@ func _contacts() -> void:
         if i >= ends[owner]:
             owner += 1
         colors[i].a *= _exposure(clear.positions[i], clear.normals[i], owner)
+
+func _cavity(parent: Node3D) -> void:
+    var moon := Crescent.new(rng, mirror)
+    moon.make(parent,rng)
+    _badge("crescent","Crescent",moon.profile(moon.first + 0.61,PI * 0.5),Vector3.BACK)
+    var a := PI * 1.5 - _f(0.17,0.49)
+    _spire(moon.seat(a,0.12),Vector3(mirror * _f(0.31,0.55),1,_f(0.12,0.23)),
+            _f(1.36,1.67),_f(0.265,0.383),true)
+    _spire(moon.seat(a + 0.52,-0.23),Vector3(mirror * 0.96,1,-0.32),_f(0.76,1.29),_f(0.175,0.247))
+    _spire(moon.seat(a - 0.47,0.24),Vector3(-mirror * 0.1,1,0.61),_f(0.42,0.84),0.146)
+    for i in 9:
+        var angle := lerpf(moon.first+0.18,moon.last-0.18,(i+_f(0.03,0.97))/9.0)
+        var toward := _f(-0.49,0.49)
+        var axis := moon.inward(angle) + Vector3(mirror * 0.32,_f(-0.44,0.47),toward)
+        var r := _f(0.079,0.148)
+        _spire(moon.seat(angle,toward),axis,r * _f(2.4,4.0),r)
+    _contacts()
+    if companion < 0.34:
+        var mark := moon.profile(5.36,PI * 0.59)
+        if companion < 0.19:
+            _badge("pyrite","Pyrite",associates.pyrite_on_rim(mark,mirror),Vector3.BACK)
+        else:
+            _badge("rosettes","Snow roses",associates.rose_on_rim(mark,mirror),Vector3.BACK)
+    for i in 407:
+        var angle := _f(moon.first+0.07,moon.last-0.08)
+        var near := _f(-0.93,0.94)
+        var site := moon.seat(angle,near)
+        var r := _f(0.026,0.082) * (1.0 - 0.31 * absf(near))
+        var d := (moon.inward(angle) + Vector3(_f(-0.32,0.32),_f(-0.31,0.31),near*1.35)).normalized()
+        var tint := _tint(0,_f(0.4,0.99), _exposure(site + d * 1.53 * r,d) * _f(0.76,1))
+        Quartz.grow(clear,rng,site-d*0.99*r,d,r*_f(2.49,4.37),r,_f(0,TAU),tint,false)
 
 func _druse() -> void:
     var patches := rng.randi_range(4, 7)
