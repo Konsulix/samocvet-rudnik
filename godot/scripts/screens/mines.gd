@@ -3,7 +3,7 @@ extends Control
 ## The Mines tab (16.12): a screen of its own, like the other tabs (it was a card over the mine). The mines in order,
 ## each a banner of its own painted picture (the atlas's banners, assets/atlas/banner_<a>.png) in a brass frame: its
 ## name, its jobs built and kinds found, the boss's sign (an empty socket while he stands, a lock on a mine not
-## reached). The one you work in is bigger and lit, "You are here"; the ones not reached dark; the last one "???".
+## reached). The one you work in is lit, "You are here"; the ones not reached dark; the last one "???".
 ## Concept: art/ui_redesign/mines/concept_a.png. A tap on a reached mine goes there (Main._go_mine).
 
 signal go(screen: String)
@@ -61,7 +61,7 @@ func _banner(a: int) -> Control:
 	var w := size.x - 24.0
 	var cur := a == Save.area()
 	var open := a >= 0 and Atlas.is_open(a)
-	var h := w / (2.05 if cur else 2.7 if open else 3.4)
+	var h := w / (2.7 if open else 3.4)
 	var b := Atlas._picture_box(a, h, 0.0 if open else 0.5)
 	var over := Control.new()
 	over.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -92,7 +92,7 @@ func _banner(a: int) -> Control:
 		t.add_child(row)
 	elif a >= 0:
 		t.add_child(Atlas._shadowed("Not reached yet", 12, Color(Kit.DIM, 0.9)))
-	over.add_child(Atlas._emblem(Atlas._sign(a, open), 0.5 if cur else 0.58, b))
+	over.add_child(Atlas._emblem(Atlas._sign(a, open), 0.58, b))
 	if cur:
 		_here = b
 		_lit(b, over)
@@ -166,8 +166,7 @@ func _lit(b: Control, over: Control) -> void:
 	h.add_child(Kit.icon("lantern", 20))
 	h.add_child(Kit.label("You are here", 12, UI.body_bold, Kit.AMBER))
 	tag.add_child(h)
-	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	tag.offset_right = -12
+	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	tag.offset_left = 12
 	tag.offset_top = 10
 	over.add_child(tag)
