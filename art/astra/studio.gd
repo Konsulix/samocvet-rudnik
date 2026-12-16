@@ -1,0 +1,92 @@
+## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale]
+extends SceneTree
+
+var options := OS.get_cmdline_user_args()
+var stage: SubViewport
+var spin: Node3D
+var camera: Camera3D
+var resolution := 880
+
+func _init() -> void:
+    go.call_deferred()
+
+func lamp(at: Vector3, tint: Color, strength: float) -> void:
+    var light := DirectionalLight3D.new()
+    stage.add_child(light)
+    light.light_color = tint
+    light.light_energy = strength
+    light.look_at_from_position(at, Vector3.ZERO)
+
+func go() -> void:
+    if options.size() >= 4:
+        resolution = int(options[3])
+    stage = SubViewport.new()
+    stage.size = Vector2i(resolution, resolution)
+    stage.own_world_3d = true
+    stage.msaa_3d = Viewport.MSAA_4X
+    stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    root.add_child(stage)
+    var studio := WorldEnvironment.new()
+    var env := Environment.new()
+    studio.environment = env
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color("101123")
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color("c2cef3")
+    env.ambient_light_energy = 0.53
+    env.tonemap_mode = Environment.TONE_MAPPER_ACES
+    var sky := Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_horizon_color = Color("d0c8e8")
+    sky_mat.ground_horizon_color = Color("939bb5")
+    sky_mat.sky_top_color = Color("858daa")
+    sky_mat.ground_bottom_color = Color("161522")
+    sky.sky_material = sky_mat
+    env.sky = sky
+    env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+    stage.add_child(studio)
+    lamp(Vector3(-3.2, 4.9, 3.8), Color(1.0, 0.92, 0.86), 1.65)
+    lamp(Vector3(4.0, 1.2, 2.5), Color(0.71, 0.83, 1.0), 0.82)
+    lamp(Vector3(2.0, 3.0, -4.1), Color(0.96, 0.82, 1.0), 2.0)
+    spin = Node3D.new()
+    stage.add_child(spin)
+    camera = Camera3D.new()
+    stage.add_child(camera)
+    camera.fov = 22.0
+    var scr := load("res://scripts/astra/%s.gd" % options[0]) as GDScript
+    if not scr:
+        quit(1)
+        return
+    var seeds := options[1].split(",")
+    var yaws := (options[4] if options.size() >= 5 else "0").split(",")
+    var tilt := float(options[5]) if options.size() >= 6 else 12.0
+    var zoom := float(options[6]) if options.size() >= 7 else 1.0
+    var path: String = options[2]
+    for sd in seeds:
+        var specimen: Node3D = scr.call("build", int(sd))
+        if not specimen:
+            quit(2)
+            return
+        spin.add_child(specimen)
+        var box := AABB()
+        var empty := true
+        for child in specimen.find_children("*", "MeshInstance3D", true, false):
+            var mesh := child as MeshInstance3D
+            if mesh.mesh:
+                var b := specimen.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+                box = b if empty else box.merge(b)
+                empty = false
+        specimen.position = -box.get_center()
+        var dist := box.size[box.size.max_axis_index()] * 2.96 / zoom
+        camera.look_at_from_position(Vector3(0, sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt))) * dist, Vector3.ZERO)
+        print("STUDIO ", sd, " ", specimen.get_meta("astra_genes", {}), " ", box)
+        for degrees in yaws:
+            spin.rotation.y = deg_to_rad(float(degrees))
+            for frame in 4:
+                await RenderingServer.frame_post_draw
+            var pic := stage.get_texture().get_image()
+            var output := path.replace("@", sd).replace("%", degrees)
+            var err := pic.save_png(output)
+            print("STUDIO ", output, " ", error_string(err))
+        specimen.free()
+    quit()
