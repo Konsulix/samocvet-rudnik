@@ -1321,7 +1321,11 @@ func _go_mine(a: int) -> void:
 
 func go(id: String) -> void:
 	match id:
-		"map": Chrome.mines_card(_go_mine)
+		"map":
+			var mn := Mines.new()
+			_swap(mn)
+			mn.go.connect(go)
+			mn.pick.connect(_go_mine)
 		"home": show_home()
 		"depot":
 			var d := Depot.new()

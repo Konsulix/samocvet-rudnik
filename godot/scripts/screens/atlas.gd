@@ -258,7 +258,7 @@ static func _tapped(e: InputEvent) -> bool:
 	return e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not DragScroll.cancelling
 
 ## a rounded box with a slice of the mine's picture (a = -1: bare rock), darkened to the left for text, a brass rim
-func _picture_box(a: int, h: float, dark: float) -> PanelContainer:
+static func _picture_box(a: int, h: float, dark: float) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.custom_minimum_size = Vector2(0, h)
 	box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -358,7 +358,7 @@ func _boss_card(a: int) -> void:
 	v.add_child(Ov.btn("Not now", "glass", func(): Ov.close()))
 
 ## the emblem (assets/atlas/emblem_<sign>.png, drawn by GPT) at the right of `box`, `k` of its height
-func _emblem(sign: String, k: float, box: Control) -> Control:
+static func _emblem(sign: String, k: float, box: Control) -> Control:
 	var e := TextureRect.new()
 	e.texture = load("res://assets/atlas/emblem_%s.png" % sign)
 	e.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
