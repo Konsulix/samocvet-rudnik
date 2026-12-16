@@ -133,6 +133,11 @@ class Geode:
 	var reach3_from := 0.0
 	var reach3_to := 0.0
 	var punch := 0.0
+	var yaw_u := 0.0         # turned by the finger, and how fast it still turns
+	var pitch_u := 0.0
+	var yaw_v := 0.0
+	var pitch_v := 0.0
+	var core: MeshInstance3D # the stone's light, bared by the burst
 
 	func _init(stone: Dictionary) -> void:
 		s = stone
@@ -304,18 +309,49 @@ func _move(g: Geode, to: Vector2, sz: float, fade: float, dur: float) -> void:
 	tw.tween_method(func(v: float): g.size = v, g.size, sz, dur)
 	tw.tween_method(func(v: float): g.fade = v, g.fade, fade, dur * 0.8)
 
+## 3D: a drag turns the stone (it keeps turning a little after), a tap (let go without moving) strikes it where it is
+## touched; the painted one is struck on the press
+var _press := Vector2(-1, -1)
+var _last := Vector2.ZERO
+var _drag := false
 func _input_at(e: InputEvent) -> void:
-	var tap: bool = e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
-	if not tap or auto: return
-	var p: Vector2 = e.position
-	if _focus:
-		if _focus.hits < _focus.need and _focus.split_t < 0.0:
-			_tap_p = p
-			_hit(_focus)
-		return
-	if _busy: return
-	for g in _geo:
-		if p.distance_to(g.at) < g.size * 0.5: _choose(g)
+	if auto: return
+	var g := _focus
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var p: Vector2 = e.position
+		if e.pressed:
+			_press = p
+			_last = p
+			_drag = false
+			if g == null:
+				if _busy: return
+				for o in _geo:
+					if p.distance_to(o.at) < o.size * 0.5: _choose(o)
+				_press = Vector2(-1, -1)
+				return
+			if g.vp == null and g.hits < g.need and g.split_t < 0.0:
+				_tap_p = p
+				_hit(g)
+		else:
+			if g and g.vp and _press.x >= 0.0 and not _drag and g.hits < g.need and g.split_t < 0.0 and g.hold_t < 0.0:
+				_tap_p = p
+				_hit(g)
+			elif g and g.vp and _drag:
+				g.yaw_v = clampf(g.yaw_v, -7.0, 7.0)
+				g.pitch_v = clampf(g.pitch_v, -5.0, 5.0)
+			_press = Vector2(-1, -1)
+			_drag = false
+	elif e is InputEventMouseMotion and _press.x >= 0.0 and g and g.vp and g.split_t < 0.0:
+		var p: Vector2 = e.position
+		if not _drag and p.distance_to(_press) > 9.0: _drag = true
+		if _drag:
+			var d := p - _last
+			g.yaw_u += d.x * 0.012
+			g.pitch_u = clampf(g.pitch_u + d.y * 0.012, -1.1, 1.1)
+			var vel: Vector2 = (e as InputEventMouseMotion).velocity
+			g.yaw_v = vel.x * 0.012
+			g.pitch_v = vel.y * 0.012
+		_last = p
 
 ## one goes to the middle, the rest step back
 func _choose(g: Geode) -> void:
@@ -353,7 +389,7 @@ func _hit(g: Geode) -> void:
 	if g.hits >= 1: _hint.text = ""   # (27.11: one tap, `short`, jumps to the last — the hint stayed)
 	if g.hits >= g.need:
 		g.hold_t = _t
-		get_tree().create_timer(HOLD).timeout.connect(func(): _split(g))
+		get_tree().create_timer(_hold_len(g)).timeout.connect(func(): _split(g))
 
 func _split(g: Geode) -> void:
 	g.split_t = _t
@@ -362,7 +398,7 @@ func _split(g: Geode) -> void:
 	_shake = 6.0 + g.tier * 3.0
 	_flash.color = Color(g.col, 0.0)
 	var tw := create_tween()
-	tw.tween_property(_flash, "color", Color(g.col.lightened(0.3), 0.55 + g.tier * 0.08), 0.06)
+	tw.tween_property(_flash, "color", Color(g.col.lightened(0.3), (0.22 + g.tier * 0.05) if g.vp else (0.55 + g.tier * 0.08)), 0.06)
 	tw.tween_property(_flash, "color", Color(g.col, 0.0), 0.6)
 	_chips(g, 34 + g.tier * 10)
 	if g.vp: _burst3(g)
@@ -449,7 +485,14 @@ func _process(dt: float) -> void:
 	# sparks seep out of the cracks while they glow, and fly
 	if _focus and _focus.hits > 0 and _focus.split_t < 0.0 and (_focus.vis.size() or _focus.vp):
 		var g := _focus
-		if g.vp:
+		if g.vp and g.hold_t >= 0.0:
+			# the breath: light motes drawn in from all round into the stone
+			for k in 3:
+				var a := _rng.randf() * TAU
+				var r0 := g.size * _rng.randf_range(0.75, 1.1)
+				var p0 := g.at + Vector2(cos(a), sin(a)) * r0
+				_sparks.append({p = p0, v = (g.at - p0) / 0.35, life = 0.0, max = 0.33, col = _col(g)})
+		elif g.vp:
 			if _rng.randf() < (3.0 + g.tier * 2.5) * _glow(g) * dt:
 				_sparks.append({p = g.hit_scr + Vector2(_rng.randf_range(-30, 30), _rng.randf_range(-30, 30)) * g.size / BIG, v = Vector2(_rng.randf_range(-35, 35), _rng.randf_range(-110, -40)), life = 0.0, max = _rng.randf_range(0.6, 1.3), col = _col(g)})
 		elif _rng.randf() < (3.0 + g.tier * 2.5) * _glow(g) * dt:
@@ -824,11 +867,32 @@ func _build3d(g: Geode) -> void:
 	g.view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	g.view.stretch_mode = TextureRect.STRETCH_SCALE
 	g.view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new()
+	vm.shader = preload("res://shaders/geode_view.gdshader")
+	g.view.material = vm
 	_root.add_child(g.view)
 
-## a tap struck it: the crack's start (the first tap: where the finger is, on the stone), its run grows
+## the breath before the burst: longer the rarer it is (3D); the painted one keeps its own
+func _hold_len(g: Geode) -> float:
+	return 0.45 + 0.12 * g.tier if g.vp else HOLD
+
+## a moment of stopped time (the game's clock at a crawl, a real-time timer brings it back)
+func _stop(sec: float) -> void:
+	Engine.time_scale = 0.06
+	get_tree().create_timer(sec, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+## a tap struck it: the crack's start (the first tap: where the finger is, on the stone), its run grows; the blow
+## knocks the stone away from where it lands and stops time for a blink
 func _hit3(g: Geode) -> void:
 	g.punch = 1.0
+	if _tap_p.x >= 0.0:
+		var off := (_tap_p - g.at) / maxf(1.0, g.size)
+		g.yaw_v += off.x * 3.2
+		g.pitch_v += off.y * 2.4
+	_stop(0.05 + 0.02 * g.hits)
 	if g.hits == 1: g.hit3 = _pick3(g)
 	g.reach3_from = g.reach3
 	g.reach3_to = 0.5 + 2.1 * float(g.hits) / g.need
@@ -862,10 +926,24 @@ func _burst3(g: Geode) -> void:
 	for ch in g.chunks:
 		(ch.n as Node3D).visible = true
 		var out := (ch.rest as Vector3).normalized()
-		ch.v = (Vector3(out.x, out.y * 0.8 + 0.25, out.z * 0.15) + Vector3(_rng.randf_range(-0.2, 0.2), 0, 0)).normalized() * _rng.randf_range(1.6, 2.6)
+		ch.v = (Vector3(out.x, out.y * 0.8 + 0.2, out.z * 0.2 + 0.45) + Vector3(_rng.randf_range(-0.2, 0.2), 0, 0)).normalized() * _rng.randf_range(2.2, 3.4)
 		ch.axis = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized()
 		ch.w = _rng.randf_range(4.0, 9.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
 	for m in g.rind_mats: m.set_shader_parameter("burst", 1.0)
+	_stop(0.12)
+	# the stone's light, bared: a ball of it in the middle that swells and goes up into the card
+	g.core = MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 0.5
+	sp.height = 1.0
+	g.core.mesh = sp
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	cm.albedo_color = Color(g.col.lightened(0.5), 1.0)
+	g.core.material_override = cm
+	g.vp.add_child(g.core)
 
 func _drive3d(g: Geode, dt: float) -> void:
 	var s := g.size * VP_K
@@ -873,14 +951,23 @@ func _drive3d(g: Geode, dt: float) -> void:
 	g.view.size = Vector2(s, s)
 	g.view.modulate.a = g.fade
 	g.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if g.fade > 0.01 else SubViewport.UPDATE_DISABLED
-	var hold := clampf((_t - g.hold_t) / HOLD, 0.0, 1.0) if g.hold_t >= 0.0 else 0.0
+	var hold := clampf((_t - g.hold_t) / _hold_len(g), 0.0, 1.0) if g.hold_t >= 0.0 else 0.0
 	g.punch = maxf(0.0, g.punch - dt * 5.0)
+	if not (_drag and g == _focus):
+		g.yaw_u += g.yaw_v * dt
+		g.pitch_u = clampf(g.pitch_u + g.pitch_v * dt, -1.1, 1.1)
+		g.yaw_v *= pow(0.06, dt)
+		g.pitch_v *= pow(0.06, dt)
 	var yaw0 := float(g.seed_v % 628) * 0.01
-	g.model.rotation = Vector3(0.1 + sin(_t * 0.7 + g.seed_v) * 0.05, yaw0 + sin(_t * 0.45 + g.seed_v) * 0.45, sin(_t * 40.0) * 0.035 * hold)
-	g.model.scale = Vector3.ONE * (1.0 - g.punch * 0.07 + hold * 0.05)
+	var sh := (sin(_t * 47.0) * 0.6 + sin(_t * 71.0) * 0.4) * hold * hold
+	g.model.rotation = Vector3(0.1 + g.pitch_u + sin(_t * 0.7 + g.seed_v) * 0.04 + sh * 0.05, yaw0 + g.yaw_u + sin(_t * 0.45 + g.seed_v) * 0.3, sh * 0.06)
+	g.model.scale = Vector3.ONE * (1.0 - g.punch * 0.08 + hold * 0.1)
 	g.reach3 = lerpf(g.reach3_from, g.reach3_to, _ease((_t - g.grow_t) / (GROW * 2.2)))
 	var col := _col(g)
 	var glow := _glow(g) * _flicker(g)
+	# the cracks breathe between taps; in the breath before the burst they throb faster and faster
+	if g.hits > 0 and g.split_t < 0.0:
+		glow *= 0.82 + 0.18 * sin(_t * 5.0) + hold * (0.6 + 0.6 * sin(_t * (14.0 + hold * 30.0)))
 	var st := _t - g.split_t if g.split_t >= 0.0 else -1.0
 	var fade_out := clampf(1.0 - st / 0.7, 0.0, 1.0) if st >= 0.0 else 1.0
 	for m in g.rind_mats:
@@ -899,10 +986,15 @@ func _drive3d(g: Geode, dt: float) -> void:
 		for m in g.break_mats:
 			m.emission = g.col
 			m.emission_energy_multiplier = 1.2 * clampf(1.0 - st / 0.5, 0.0, 1.0)
+		if g.core:
+			var k := clampf(st / 0.12, 0.0, 1.0)
+			g.core.scale = Vector3.ONE * (0.2 + 0.9 * k) * clampf(1.4 - st * 1.6, 0.0, 1.0)
+			(g.core.material_override as StandardMaterial3D).albedo_color.a = clampf(1.0 - st * 1.4, 0.0, 1.0)
 		for ch in g.chunks:
 			var n := ch.n as Node3D
 			var v: Vector3 = ch.v
-			n.position = (ch.rest as Vector3) + v * st + Vector3(0, -2.6, 0) * st * st
+			var f := st * st * 3.0 if st < 0.2 else 0.12 + (st - 0.2) * 1.2
+			n.position = (ch.rest as Vector3) + v * f + Vector3(0, -2.0, 0) * f * f
 			n.basis = Basis(ch.axis as Vector3, float(ch.w) * st)
 			n.scale = Vector3.ONE * clampf(1.0 - maxf(0.0, st - 0.3) * 1.2, 0.05, 1.0)
 			(n as GeometryInstance3D).transparency = clampf((st - 0.25) / 0.35, 0.0, 1.0)
