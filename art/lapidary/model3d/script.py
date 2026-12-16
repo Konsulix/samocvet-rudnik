@@ -13,7 +13,7 @@ def material(name):
     def tex(tag,y):
         n=t.nodes.new('ShaderNodeTexImage')
         n.location=(-700,y)
-        n.image=bpy.data.images.load(os.path.abspath(name+'_'+tag+'.png'))
+        n.image=bpy.data.images.load(os.path.abspath(name+'_'+tag+'.jpg'))
         if tag!='color': n.image.colorspace_settings.name='Non-Color'
         return n.outputs[0]
     link=t.links.new
@@ -28,7 +28,7 @@ def material(name):
     link(tex('normal',-300),n.inputs[1])
     link(n.outputs[0],p.inputs['Normal'])
     return mat
-mats=[material('foundry'),material('lap')]
+mats=[material('foundry'),material('lap'),material('belt')]
 Z=V((0,0,1)); X=V((1,0,0)); Y=V((0,1,0)); O=Z*0
 A=V((.916,-.401,0)).normalized(); B=Z.cross(A)
 W=V((1.245,.24,.382))
@@ -39,13 +39,14 @@ def start():
     vs=[];fs=[];uvs=[];ids=[]
 def face(indices,k,uv):
     fs.append(indices);ids.append(int(k==8))
-    if k==8: uvs.extend([(.5+.490234*v.x,.5+.490234*v.y) for v in [vs[j] for j in indices]])
+    if k==9: uvs.extend(uv)
+    elif k==8: uvs.extend([(.5+.490234*v.x,.5+.490234*v.y) for v in [vs[j] for j in indices]])
     else: uvs.extend([(.018+.964*u,1-(k+.066+.868*v)/8) for u,v in uv])
 def finish(name,origin=O):
     global total
     me=bpy.data.meshes.new(name)
     me.from_pydata([v-origin for v in vs],[],fs)
-    me.materials.append(mats[0])
+    me.materials.append(mats[2 if name=='Belt' else 0])
     if 1 in ids: me.materials.append(mats[1])
     me.polygons.foreach_set('material_index',ids)
     me.uv_layers.new().data.foreach_set('uv',[f for uv in uvs for f in uv])
@@ -56,6 +57,7 @@ def finish(name,origin=O):
     count=sum(len(f)-2 for f in fs);total+=count
     print(name,count,'total',total,flush=True)
     start()
+    return ob
 def strip(a,b,n,k,v,w):
     for i in range(n):
         j=(i+1)%n
@@ -188,10 +190,18 @@ for c,r,t in [(U,.06,0),(L,.07,pi)]:
         angle=t+pi*j/12
         q=T*cos(angle)+D*sin(angle)
         loops.append((c+q*r,q))
-for j,(c,q) in enumerate(loops+[loops[0]]):
+loops.append(loops[0])
+lengths=[(b[0]-a[0]).length for a,b in zip(loops,loops[1:])]
+u=0
+for j,(c,q) in enumerate(loops):
     a=len(vs)
     vs.extend(c+A*x+q*y for x,y in [(-.033,-.004),(.033,-.004),(.033,.004),(-.033,.004)])
-    if j:strip(a-4,a,4,4,(j-1)/26,j/26)
+    if j:
+        end=u+8*lengths[j-1]/sum(lengths)
+        for i,(v,w) in enumerate([(0,1),(1,.93),(1,0),(0,.07)]):
+            b=a+(i+1)%4
+            face([a-4+i,b-4,b,a+i],9,[(u,v),(u,w),(end,w),(end,v)])
+        u=end
 finish('Belt',L)
 # oil reservoir and swan neck
 S=V((-1.15,.095,0))
@@ -210,10 +220,16 @@ for s in [-1,1]:
     for j in range(3):
         tube([R+s*x*X-sqrt(.132**2-x*x)*Y+(z+j*.031)*Z for x,z in [(0,.488),(.017,.525),(.054,.547),(.079,.537),(.066,.52),(.052,.524)]],[.003,.007,.01,.007,.005,.0015],2,6)
 path(R-.132*Y,X,Z,[(0,.484),(0,.578),(0,.647)],[.002,.006,.001],2,6)
-path(R,X,Z,[(0,.369),(0,.328),(.009,.312),(.029,.307),(.191,.29),(.224,.281),(.246,.26),(.254,.232),(.254,.174)],.014,1,12)
-cyl(R+.254*X,Z,.174,.186,.023,2,12,.004)
+path(R,X,Z,[(0,.369),(0,.328),(.009,.312),(.029,.307),(.191,.29),(.224,.281),(.246,.26),(.254,.232),(.254,.185)],.014,1,12)
+tip=R+.254*X+.174*Z
+lat(tip,Z,[(0,.009),(0,.019),(.004,.023),(.008,.023),(.012,.019),(.012,.009),(0,.009)],[2,2,2,2,1,6],12)
 cyl(R+.307*Z,X,.039,.063,.023,3,12,.004)
-finish('DripCan',S)
+can=finish('DripCan',S)
+marker=bpy.data.objects.new('DripTip',None)
+sc.collection.objects.link(marker)
+marker.parent=can
+marker.location=tip-S
+marker.empty_display_size=.01
 assert total<25000
 bpy.ops.export_scene.gltf(filepath=os.path.abspath('machine.glb'),export_format='GLB',export_image_format='AUTO',export_yup=True,export_tangents=True,export_animations=False)
 

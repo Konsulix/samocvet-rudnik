@@ -57,8 +57,15 @@ const DISC_SCREEN := Rect2(18, 586, 354, 54)
 const MACHINE_K := 0.62
 const MACHINE_YAW := 0.45
 const FLY_AXIS := Vector3(0.916, 0.0, 0.401)
+const BELT_SPEED := 0.9          # UV per second along the belt
+const DRIP_EVERY := 1.4
 var _hub_node: Node3D
 var _crank_node: Node3D
+var _belt_mats: Array = []       # the belt's materials: their UV runs along the loop, scrolled to make it run
+var _drip_tip: Node3D            # where the drip can's water leaves (the model's DripTip)
+var _drops: Array = []           # [MeshInstance3D, speed] falling drops
+var _drip_t := 1.0
+var _splash: Array = []          # [MeshInstance3D, age] rings where a drop met the disc
 const PERFECT := 0.3
 const CHIPS := 3
 const FLOW_AT := 3
@@ -481,10 +488,10 @@ func _build_scene() -> void:
 	# (metal needs something to mirror: a warm workshop sky for reflections only — the picture is the background)
 	var sky := Sky.new()
 	var skm := ProceduralSkyMaterial.new()
-	skm.sky_top_color = Color(0.55, 0.42, 0.28)
-	skm.sky_horizon_color = Color(0.85, 0.66, 0.42)
-	skm.ground_horizon_color = Color(0.35, 0.24, 0.15)
-	skm.ground_bottom_color = Color(0.12, 0.08, 0.05)
+	skm.sky_top_color = Color(0.42, 0.42, 0.44)
+	skm.sky_horizon_color = Color(0.62, 0.6, 0.58)
+	skm.ground_horizon_color = Color(0.22, 0.2, 0.18)
+	skm.ground_bottom_color = Color(0.08, 0.07, 0.06)
 	skm.sun_angle_max = 30.0
 	sky.sky_material = skm
 	env.sky = sky
@@ -543,6 +550,17 @@ func _build_scene() -> void:
 		_fly_node = _machine.find_child("Flywheel", true, false) as Node3D
 		_hub_node = _machine.find_child("Hub", true, false) as Node3D
 		_crank_node = _machine.find_child("Crank", true, false) as Node3D
+		_drip_tip = _machine.find_child("DripTip", true, false) as Node3D
+		var belt := _machine.find_child("Belt", true, false)
+		if belt:
+			for mi in ([belt] if belt is MeshInstance3D else []) + belt.find_children("*", "MeshInstance3D", true, false):
+				var bm := mi as MeshInstance3D
+				for k in bm.mesh.get_surface_count():
+					var m0 := bm.get_active_material(k)
+					if m0 is StandardMaterial3D:
+						var m1 := (m0 as StandardMaterial3D).duplicate() as StandardMaterial3D
+						bm.set_surface_override_material(k, m1)
+						_belt_mats.append(m1)
 		for n in _machine.find_children("*", "MeshInstance3D", true, false): (n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# the lap is painted (the background): here only an unseen disc on its top that catches the stone's shadow
 	elif _painted:
@@ -670,6 +688,74 @@ func _next_step() -> void:
 	_busy = false
 	_push_planes()
 
+## the drip can feeding the lap: a drop grows at the spout, falls, and wets the turning disc (a ring spreads, the
+## slurry gets wetter); a little faster while the stone grinds
+func _drip(dt: float) -> void:
+	if not _drip_tip or not _disc_node: return
+	var top := _disc_node.global_position.y
+	_drip_t -= dt * (1.6 if _dip > 0.0 else 1.0)
+	if _drip_t <= 0.0:
+		_drip_t = DRIP_EVERY * randf_range(0.7, 1.3)
+		var d := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.022
+		sm.height = 0.05
+		d.mesh = sm
+		d.material_override = _water_mat()
+		_scene_root().add_child(d)
+		d.global_position = _drip_tip.global_position
+		d.scale = Vector3.ONE * 0.2
+		_drops.append([d, 0.0])
+	for e in _drops.duplicate():
+		var d := e[0] as MeshInstance3D
+		if d.scale.x < 1.0:
+			d.scale = d.scale.move_toward(Vector3.ONE, dt * 2.5)
+			continue
+		e[1] = float(e[1]) + dt * 6.0
+		d.global_position.y -= float(e[1]) * dt
+		d.scale.y = 1.0 + float(e[1]) * 0.15
+		if d.global_position.y <= top + 0.01:
+			_drops.erase(e)
+			var at := d.global_position
+			d.queue_free()
+			_wet = minf(1.0, _wet + 0.08)
+			var r := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.9
+			tm.outer_radius = 1.0
+			tm.rings = 24
+			tm.ring_segments = 4
+			r.mesh = tm
+			r.material_override = _water_mat()
+			_scene_root().add_child(r)
+			r.global_position = Vector3(at.x, top + 0.004, at.z)
+			r.scale = Vector3(0.01, 0.002, 0.01)
+			_splash.append([r, 0.0])
+	for e in _splash.duplicate():
+		var r := e[0] as MeshInstance3D
+		e[1] = float(e[1]) + dt
+		var k := float(e[1]) / 0.6
+		if k >= 1.0:
+			_splash.erase(e)
+			r.queue_free()
+			continue
+		var w := 0.03 + 0.16 * k
+		r.scale = Vector3(w, 0.004, w)
+		((r.material_override as StandardMaterial3D)).albedo_color.a = 0.5 * (1.0 - k)
+
+func _scene_root() -> Node3D:
+	return _holder.get_parent() as Node3D
+
+func _water_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.75, 0.85, 0.9, 0.55)
+	m.metallic = 0.2
+	m.roughness = 0.05
+	m.rim_enabled = true
+	m.rim = 0.8
+	return m
+
 func _process(dt: float) -> void:
 	_t += dt * _speed
 	var u := fmod(_t, 2.0)
@@ -680,6 +766,8 @@ func _process(dt: float) -> void:
 	if _hub_node: _hub_node.rotate_object_local(Vector3.UP, -dt * 7.0)
 	if _fly_node: _fly_node.rotate_object_local(FLY_AXIS.normalized(), dt * 3.0)
 	if _crank_node: _crank_node.rotate_object_local(FLY_AXIS.normalized(), dt * 3.0)
+	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x -= dt * BELT_SPEED
+	_drip(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
 	_wet = move_toward(_wet, 0.15, dt * 0.06)
