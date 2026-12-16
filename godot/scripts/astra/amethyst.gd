@@ -3,11 +3,14 @@ extends RefCounted
 const TITLE := "Amethyst"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Quartz := preload("res://scripts/astra/quartz.gd")
+const Associates := preload("res://scripts/astra/associates.gd")
 const Agate := preload("res://scripts/astra/agate.gd")
 
 enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE }
 enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM }
 
+var associates: Associates
+var companion := 1.0
 var rng := RandomNumberGenerator.new()
 var stone: Agate
 var clear := Batch.new()
@@ -54,10 +57,17 @@ func _make(seed_v: int) -> Node3D:
     grape = _f(0.0, 0.95)
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
     stone = Agate.new(rng, _f(1.11, 1.34))
+    associates = Associates.new(seed_v)
+    companion = associates.rng.randf()
     _spires()
     _contacts()
     _druse()
+    if companion < 0.19:
+        _badge("pyrite", "Pyrite", associates.pyrite(stone,mirror),Vector3(0,0.65,1))
+    elif companion < 0.34:
+        _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
     stone.make(root, rng)
+    associates.finish(root)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst.gdshader")
     mat.set_shader_parameter("veils", load("res://assets/astra/inclusions.png"))
@@ -85,6 +95,9 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
         h = minf(length * 0.68, radius * 3.65)
         foot = start + shaft * (length - h)
     var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, _tint(0, _f(0.84, 1.0)), true, mantle)
+    if leader and companion >= 0.34 and companion < 0.45:
+        var point := associates.spirit(clear,foot,shaft,h,radius,roll)
+        _badge("spirit","Spirit",point,Vector3.BACK)
     ends.push_back(clear.positions.size())
     source.push_back(start)
     spine.push_back(tip - shaft * radius * 0.82 - start)
