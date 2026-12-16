@@ -52,6 +52,13 @@ const STONE_Z := 0.1
 ## and the disc's ellipse on the screen at zoom 1, points
 const DISC_3D := Vector4(0.0, 0.1, -0.1, 0.76)
 const DISC_SCREEN := Rect2(18, 586, 354, 54)
+## the model's own numbers (art/lapidary/model3d/NOTES.md): disc radius 1, its top at y 0, feet at -0.45; the flywheel
+## and its crank turn round an axle along (0.916, 0, 0.401) through their own pivots
+const MACHINE_K := 0.62
+const MACHINE_YAW := 0.45
+const FLY_AXIS := Vector3(0.916, 0.0, 0.401)
+var _hub_node: Node3D
+var _crank_node: Node3D
 const PERFECT := 0.3
 const CHIPS := 3
 const FLOW_AT := 3
@@ -113,6 +120,13 @@ var _done_n := 0
 static var _gem_pts: PackedVector3Array
 
 const BG := "res://assets/ui/lapidary_bg.png"
+## (16.12, the user: rather a 3D machine) the lap modelled by Codex in Blender (art/lapidary/model3d/TASK.md): when it
+## is there it stands on the bench before the plain workshop, its disc and flywheel turning; else the painted one
+const MACHINE := "res://assets/lapidary/machine.glb"
+const BG_PLAIN := "res://assets/ui/lapidary_bg_plain.png"
+var _machine: Node3D
+var _disc_node: Node3D
+var _fly_node: Node3D
 var _painted := false
 var _pill: Control
 var _plate: Control
@@ -288,9 +302,10 @@ func _ready() -> void:
 	bgc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bgc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bgc)
+	var model := ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args())
 	if ResourceLoader.exists(BG):
 		var bg := TextureRect.new()
-		bg.texture = load(BG)
+		bg.texture = load(BG_PLAIN if model else BG)
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -299,7 +314,7 @@ func _ready() -> void:
 		_bgt = bg
 		_painted = true
 		# the painted disc's life: under the 3D (it is on the painting), scaled with it (children of the picture)
-		for m in [1, 0]:
+		for m in ([] if model else [1, 0]):
 			var fx := ColorRect.new()
 			fx.position = DISC_SCREEN.position
 			fx.size = DISC_SCREEN.size
@@ -463,6 +478,19 @@ func _build_scene() -> void:
 	env.background_color = Color(0.025, 0.027, 0.035)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.32, 0.3, 0.28)
+	# (metal needs something to mirror: a warm workshop sky for reflections only — the picture is the background)
+	var sky := Sky.new()
+	var skm := ProceduralSkyMaterial.new()
+	skm.sky_top_color = Color(0.55, 0.42, 0.28)
+	skm.sky_horizon_color = Color(0.85, 0.66, 0.42)
+	skm.ground_horizon_color = Color(0.35, 0.24, 0.15)
+	skm.ground_bottom_color = Color(0.12, 0.08, 0.05)
+	skm.sun_angle_max = 30.0
+	sky.sky_material = skm
+	env.sky = sky
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.7
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -503,8 +531,21 @@ func _build_scene() -> void:
 		sm0.albedo_color = Color(0, 0, 0)
 	w.add_child(table)
 	# the lap: a steel disc spinning, the machine's rim round it, its hub
+	# the modelled lap: on the bench, its disc's top where the painted one was
+	if ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args()):
+		_machine = (load(MACHINE) as PackedScene).instantiate()
+		_machine.scale = Vector3.ONE * MACHINE_K
+		# (its feet on the bench, at -0.09)
+		_machine.position = Vector3(DISC_3D.x, -0.09 + 0.45 * MACHINE_K, DISC_3D.z)
+		_machine.rotation.y = MACHINE_YAW
+		w.add_child(_machine)
+		_disc_node = _machine.find_child("Disc", true, false) as Node3D
+		_fly_node = _machine.find_child("Flywheel", true, false) as Node3D
+		_hub_node = _machine.find_child("Hub", true, false) as Node3D
+		_crank_node = _machine.find_child("Crank", true, false) as Node3D
+		for n in _machine.find_children("*", "MeshInstance3D", true, false): (n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# the lap is painted (the background): here only an unseen disc on its top that catches the stone's shadow
-	if _painted:
+	elif _painted:
 		var dc := MeshInstance3D.new()
 		var dcm := CylinderMesh.new()
 		dcm.top_radius = DISC_3D.w
@@ -635,6 +676,10 @@ func _process(dt: float) -> void:
 	_mark = u if u < 1.0 else 2.0 - u
 	if _bar: _bar.queue_redraw()
 	if _wheel: _wheel.rotation.y -= dt * 7.0
+	if _disc_node: _disc_node.rotate_object_local(Vector3.UP, -dt * 7.0)
+	if _hub_node: _hub_node.rotate_object_local(Vector3.UP, -dt * 7.0)
+	if _fly_node: _fly_node.rotate_object_local(FLY_AXIS.normalized(), dt * 3.0)
+	if _crank_node: _crank_node.rotate_object_local(FLY_AXIS.normalized(), dt * 3.0)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
 	_wet = move_toward(_wet, 0.15, dt * 0.06)
