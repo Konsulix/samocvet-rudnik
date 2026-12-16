@@ -109,6 +109,7 @@ static var _gem_pts: PackedVector3Array
 const BG := "res://assets/ui/lapidary_bg.png"
 var _painted := false
 var _pill: Control
+var _plate: Control
 var _rays: Control
 var _diag: Control
 var _chips_c: Control
@@ -120,6 +121,20 @@ var _bar_col := Color.WHITE
 var _quit_at := -10.0
 var _final := 0.0           # seconds since the gem was finished (it rises and turns, rays behind it)
 var _chip_at: Array = []    # the facings (model space) where chips flew: red on the map
+# the cut chosen (GemCuts): its planes as they sit in this rough (turned and grown to fit it), its steps
+var _cut := "brilliant"
+var _planes: Array[Vector4] = []
+var _groups: Array = []
+var _fits := {}             # cut id -> GemCuts.fit
+var _local_faces: Array = []
+var _gpts := PackedVector3Array()
+var _choosing := true
+var _tiles := {}            # cut id -> its tile
+var _bgt: TextureRect
+var _zoom := 1.0
+var _choose_ui: Array[Control] = []
+var _cut_ui: Array[Control] = []
+var _desc: Label
 
 static func can_cut(s: Dictionary) -> bool:
 	if s.get("cut", "") != "" or s.get("gulp", false) or s.get("legend", false): return false
@@ -209,7 +224,7 @@ static func rough_of(sid: String, id: int) -> Array[Vector4]:
 
 func _step_planes(g: int, s: int) -> Array:
 	var out := []
-	for i in (GROUPS[g][1][s] as Array): out.append(gem_plane(int(i)))
+	for i in (_groups[g][1][s] as Array): out.append(_planes[int(i)])
 	return out
 
 ## which way a step's facets face (model space): the stone turns it to the lap
@@ -233,7 +248,14 @@ func _push_planes() -> void:
 	_mat.set_shader_parameter("kinds", kd)
 	_mat.set_shader_parameter("n_planes", pl.size())
 	var tg := PackedVector4Array()
-	if not _over and not _busy:
+	if _choosing:
+		# the cut chosen, its girdle traced on the rough: how it sits in the crystal
+		for g in _groups.size():
+			if String(_groups[g][0]) == "Girdle":
+				for st: Array in (_groups[g][1] as Array):
+					for i in st:
+						if tg.size() < 16: tg.append(_planes[int(i)])
+	elif not _over and not _busy:
 		for p: Vector4 in _step_planes(_g, _cur): tg.append(p)
 	_mat.set_shader_parameter("target", tg)
 	_mat.set_shader_parameter("n_target", tg.size())
@@ -245,7 +267,6 @@ func _ready() -> void:
 	_rng.randomize()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("lapi_auto="): auto = float(a.split("=")[1])
-	for gr in GROUPS: _total += (gr[1] as Array).size()
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -266,6 +287,7 @@ func _ready() -> void:
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(bg)
+		_bgt = bg
 		_painted = true
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
@@ -300,6 +322,7 @@ func _ready() -> void:
 	plate.size = Vector2(236, 160)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(plate)
+	_plate = plate
 	# the header: the stone's name on the kit's plate, what it is, a quiet ✕
 	var head := VBoxContainer.new()
 	head.position = Vector2(0, 46)
@@ -367,9 +390,16 @@ func _ready() -> void:
 	_hint = _line(vs.y - 34, 12, Kit.CREAM)
 	_hum_start()
 	_rough = rough_of(String(stone.sid), int(stone.get("id", 1)))
-	_start_group(0)
-	_spin.quaternion = _goal
-	_coach_tap.call_deferred()
+	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
+	_cut_ui = [_diag, _pill, _bar, _flow_l, _chips_c, _group_l]
+	_build_choose()
+	_apply_cut("brilliant")
+	_set_mode(true)
+	# (test keys: lapi_cut=<id> chooses it; with lapi_auto the cut begins by itself)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("lapi_cut="): _apply_cut(a.split("=")[1])
+	if auto >= 0.0:
+		get_tree().create_timer(1.5).timeout.connect(_start_cutting)
 	if "lapi_drag" in OS.get_cmdline_user_args(): _test_drag.call_deferred()
 
 ## (test key lapi_drag) a finger drags the stone sideways for a second and lets go: it turns after it, then settles
@@ -514,11 +544,11 @@ func _build_scene() -> void:
 # ---------------------------------------------------------------- the cut
 
 func _start_group(g: int) -> void:
-	if g >= GROUPS.size():
+	if g >= _groups.size():
 		_finish(false)
 		return
 	_g = g
-	_left = range((GROUPS[g][1] as Array).size())
+	_left = range((_groups[g][1] as Array).size())
 	if g == 2: _coach_swipe.call_deferred()
 	_cur = _nearest(_left)
 	_aim()
@@ -551,7 +581,9 @@ func _aim() -> void:
 func _next_step() -> void:
 	var m: float = MOHS.get(String(stone.sid), 6.0)
 	var integ := float(stone.get("integ", 100)) / 100.0
-	_zone_w = clampf(0.09 + 0.026 * (m - 2.0), 0.08, 0.3) * (0.65 + 0.35 * integ)
+	_zone_w = clampf(0.09 + 0.026 * (m - 2.0), 0.08, 0.3) * (0.65 + 0.35 * integ) * float(GemCuts.ZONE_K.get(_cut, 1.0))
+	# (a pear's point: the hardest place to grind)
+	if _cut == "pear" and (_fits[_cut].basis as Basis).inverse() * _facing(_g, _cur) * Vector3(1, 0, 1) != Vector3.ZERO and ((_fits[_cut].basis as Basis).inverse() * _facing(_g, _cur)).x > 0.6: _zone_w *= 0.75
 	_speed = 0.75 + 0.03 * _done_n + (0.35 if m < 4.0 else 0.0)
 	# the facet opposite the last one cut, on the pavilion or the crown: easier
 	_sym = false
@@ -566,7 +598,7 @@ func _next_step() -> void:
 	_zone_c = _rng.randf_range(_zone_w * 0.5 + 0.06, 1.0 - _zone_w * 0.5 - 0.06)
 	var r := _rng.randf()
 	_auto_at = 0.1 if r < auto else (0.7 if r < auto + (1.0 - auto) * 0.8 else 1.3)
-	_group_l.text = "%s · %d left · %d/%d" % [String(GROUPS[_g][0]), _left.size(), _done_n + 1, _total]
+	_group_l.text = "%s · %d left · %d/%d" % [String(_groups[_g][0]), _left.size(), _done_n + 1, _total]
 	_step_l.text = "Facet %d of %d" % [_done_n + 1, _total]
 	_chips_l.text = "Chips: " + "● ".repeat(_chips) + "○ ".repeat(CHIPS - _chips)
 	var extra := []
@@ -589,6 +621,7 @@ func _process(dt: float) -> void:
 		_dip = move_toward(_dip, 0.0, dt * 2.2)
 		if not _over: _holder.position.y = STONE_Y - 0.2 * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
 	if _mat: _mat.set_shader_parameter("pulse", 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
+	if _choosing and not _dragging and _spin: _goal = (Quaternion(Vector3.UP, dt * 0.35) * _goal).normalized()
 	# a chip shakes the scene; the bar flashes the colour of the last grade
 	_shake = move_toward(_shake, 0.0, dt * 2.5)
 	if _cam:
@@ -602,7 +635,7 @@ func _process(dt: float) -> void:
 		# the finished gem off the wheel: up, its table to the player, turning slowly, the rays behind it
 		_final += dt
 		_holder.position.y = lerpf(_holder.position.y, STONE_Y + 0.18, minf(1.0, dt * 3.0))
-		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05)
+		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		_rays.queue_redraw()
 	# the planes being ground in
 	if not _anim.is_empty():
@@ -615,7 +648,7 @@ func _process(dt: float) -> void:
 			_cuts[idx[j]][0] = p
 		_push_planes()
 		if float(_anim.t) >= 1.0: _anim = {}
-	if auto >= 0.0 and not _busy and not _over:
+	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
 		if _auto_t > 0.9 and _left.size() > 1 and _rng.randf() < 0.004:
 			_swipe(1)
@@ -654,7 +687,7 @@ func _input_at(e: InputEvent) -> void:
 		if _dragging:
 			_dragging = false
 			_settle()
-		elif (pos - _press).length() < 16.0:
+		elif (pos - _press).length() < 16.0 and not _choosing:
 			_hit()
 	elif rel != Vector2.ZERO and _pressed and not _busy:
 		if not _dragging and (pos - _press).length() >= 16.0: _dragging = true
@@ -666,6 +699,7 @@ func _turn(rel: Vector2) -> void:
 	var q := Quaternion(Vector3.UP, rel.x * 0.012) * Quaternion(right, rel.y * 0.012)
 	_spin.quaternion = (q * _spin.quaternion).normalized()
 	_goal = _spin.quaternion
+	if _choosing: return
 	# the facet nearest the lap now shows as the one to cut, while the finger is still on
 	var n := _nearest(_left)
 	if n != _cur:
@@ -674,6 +708,7 @@ func _turn(rel: Vector2) -> void:
 		Sfx.play("click")
 
 func _settle() -> void:
+	if _choosing: return
 	_cur = _nearest(_left)
 	_aim()
 	# (the same facet as before the drag keeps its zone: turning the stone is no way to move the zone)
@@ -760,7 +795,7 @@ func _hit() -> void:
 		var f := _facing(_g, _cur)
 		var side := f.cross(Vector3(0.31, 0.77, 0.56)).normalized()
 		var n := (f + side * _rng.randf_range(-0.9, 0.9) + f.cross(side) * _rng.randf_range(-0.9, 0.9)).normalized()
-		var cw := gem_reach(n) - _rng.randf_range(0.05, 0.09)
+		var cw := _reach(n) - _rng.randf_range(0.05, 0.09)
 		_cuts.append([Vector4(n.x, n.y, n.z, cw + 0.9), 2])
 		idx.append(_cuts.size() - 1)
 		from.append(cw + 0.9)
@@ -888,48 +923,39 @@ func _gem_col() -> Color:
 
 # ---------------------------------------------------------------- the facet map
 
-## SpecGem's facets in the order its mesh builds them -> the plane numbers of gem_plane
-static var _map_tris := {}    # plane -> [side (0 crown, 1 pavilion, 2 girdle), PackedVector2Array of its triangles]
-static func _map() -> Dictionary:
-	if not _map_tris.is_empty(): return _map_tris
-	var fid2p := []
-	for i in 8: fid2p.append(i)                 # mains
-	for i in 16: fid2p.append(8 + i)            # lower girdles
-	for i in 16: fid2p.append(57 + i)           # the girdle
-	for i in 8: fid2p.append(24 + i)            # bezels
-	for i in 8: fid2p.append(32 + i)            # stars
-	for i in 16: fid2p.append(40 + i)           # upper girdles
-	fid2p.append(56)                            # the table
-	var arr := SpecGem.mesh(1.0, 1).surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var u2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
-	var i := 0
-	while i < v.size():
-		var fid := roundi(u2[i].y * 57.0)
-		var pl: int = fid2p[clampi(fid, 0, fid2p.size() - 1)]
-		var ny := nn[i].y
-		var side := 0 if ny > 0.05 else (1 if ny < -0.05 else 2)
-		if not _map_tris.has(pl): _map_tris[pl] = [side, PackedVector2Array()]
-		# (a packed array is a value: append to it and put it back)
-		var pts: PackedVector2Array = _map_tris[pl][1]
-		for k in 3:
-			var p := v[i + k]
-			pts.append(Vector2(p.x, p.z if side != 1 else -p.z))
-		_map_tris[pl][1] = pts
-		i += 3
-	return _map_tris
+## the facet map of the chosen cut: each plane's face in the gem's own space, seen from above (the crown) or below
+## (the pavilion); the girdle a band round the crown's — {plane: [side, PackedVector2Array polygon or its angle]}
+var _map_cache := {}
+var _map_k := 1.0
+func _map() -> Dictionary:
+	if not _map_cache.is_empty(): return _map_cache
+	var reach := 0.01
+	for f: PackedVector3Array in _local_faces:
+		for p in f: reach = maxf(reach, Vector2(p.x, p.z).length())
+	_map_k = 1.0 / reach
+	for i in _local_faces.size():
+		var f: PackedVector3Array = _local_faces[i]
+		if f.size() < 3: continue
+		var c := Vector3.ZERO
+		for q in f: c += q
+		c /= f.size()
+		var n := (f[1] - f[0]).cross(f[2] - f[0]).normalized()
+		if n.dot(c - Vector3(0, -0.27, 0)) < 0: n = -n
+		var side := 0 if n.y > 0.08 else (1 if n.y < -0.08 else 2)
+		var poly := PackedVector2Array()
+		for q in f: poly.append(Vector2(q.x, q.z if side != 1 else -q.z) * _map_k)
+		_map_cache[i] = [side, poly]
+	return _map_cache
 
 func _plane_state() -> Dictionary:
 	var st := {}
-	var gi := 0
-	for g in GROUPS.size():
-		for si in (GROUPS[g][1] as Array).size():
+	if _choosing: return st
+	for g in _groups.size():
+		for si in (_groups[g][1] as Array).size():
 			var done := g < _g or (g == _g and not (si in _left))
 			var cur := g == _g and si == _cur and not _over
-			for p in (GROUPS[g][1][si] as Array):
+			for p in (_groups[g][1][si] as Array):
 				st[int(p)] = 2 if cur else (1 if (done or _over) else 0)
-			gi += 1
 	return st
 
 func _draw_diag() -> void:
@@ -945,35 +971,26 @@ func _draw_diag() -> void:
 		var side: int = m[pl][0]
 		var tris: PackedVector2Array = m[pl][1]
 		var s: int = st.get(int(pl), 0)
+		if side != 2 and tris.size() >= 3:
+			var poly := PackedVector2Array()
+			for q in tris: poly.append(centres[side] + q * r)
+			var colp := Color(0.16, 0.16, 0.18) if s == 0 else (gem.lightened(0.15) if s == 1 else Color(1, 0.95, 0.8).lerp(gem, 0.3 * pulse))
+			_diag.draw_colored_polygon(poly, colp)
+			_diag.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0.7, 0.55, 0.3, 0.45), 1.0, true)
+			continue
 		var col := Color(0.16, 0.16, 0.18) if s == 0 else (gem.lightened(0.15) if s == 1 else Color(1, 0.95, 0.8).lerp(gem, 0.3 * pulse))
 		if side == 2:
 			# the girdle: a band round the crown's map
-			var sum := Vector2.ZERO
-			for k in tris.size(): sum += tris[k]
-			if sum.length() < 0.001: continue
-			var a := sum.angle()
-			_diag.draw_arc(centres[0], r + 1.5, a - 0.2, a + 0.2, 4, col, 3.0)
+			var band := PackedVector2Array()
+			for q in tris: band.append(centres[0] + q * r)
+			if band.size() >= 2: _diag.draw_polyline(band, col, 3.0, true)
 			continue
-		var c: Vector2 = centres[side]
-		var k2 := 0
-		while k2 + 2 < tris.size():
-			var tri := PackedVector2Array([c + tris[k2] * r, c + tris[k2 + 1] * r, c + tris[k2 + 2] * r])
-			_diag.draw_colored_polygon(tri, col)
-			k2 += 3
-	# the lines between facets, brass
-	for pl in m:
-		if int(m[pl][0]) == 2: continue
-		var c: Vector2 = centres[int(m[pl][0])]
-		var tris: PackedVector2Array = m[pl][1]
-		var k3 := 0
-		while k3 + 2 < tris.size():
-			for e in 3:
-				_diag.draw_line(c + tris[k3 + e] * r, c + tris[k3 + (e + 1) % 3] * r, Color(0.7, 0.55, 0.3, 0.35), 1.0)
-			k3 += 3
 	# where chips flew: red marks
 	for f: Vector3 in _chip_at:
 		var side := 0 if f.y >= 0.0 else 1
-		var p := Vector2(f.x, f.z if side == 0 else -f.z)
+		var fl := (_fits[_cut].basis as Basis).inverse() * f
+		side = 0 if fl.y >= 0.0 else 1
+		var p := Vector2(fl.x, fl.z if side == 0 else -fl.z)
 		if p.length() > 0.01: p = p.normalized() * 0.8
 		_diag.draw_circle(centres[side] + p * r, 3.0, Color(1.0, 0.35, 0.25))
 	for k in 2:
@@ -1063,9 +1080,12 @@ func _finish(cracked: bool) -> void:
 		q = (q * _scores.size() + 0.25 * left) / _total
 	var g := _grade(q)
 	# (a prototype's numbers, not tuned: D ~ as it was or less, C ~x1.3, B ~x1.9, A ~x2.6, S ~x3.3; a cracked stone x0.75)
-	var mult := (0.6 + 2.9 * pow(q, 1.6)) * (0.75 if cracked else 1.0)
+	var mult := (0.6 + 2.9 * pow(q, 1.6)) * (0.75 if cracked else 1.0) * float(GemCuts.info(_cut)[3])
 	var old := int(stone.value)
-	stone.cut = "brilliant"
+	stone.cut = _cut
+	# (how the gem sits in the rough: the card turns it back table up)
+	var fb: Basis = _fits[_cut].basis
+	stone.cut_b = [fb.x.x, fb.x.y, fb.x.z, fb.y.x, fb.y.y, fb.y.z, fb.z.x, fb.z.y, fb.z.z]
 	stone.cq = snappedf(q, 0.01)
 	stone.grade = g
 	stone.value = roundi(float(old) * mult)
@@ -1080,7 +1100,7 @@ func _finish(cracked: bool) -> void:
 	var bc: Color = _mat.get_shader_parameter("body")
 	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001)]
 	# what is left of the specimen's weight: a gem, in carats (a few percent of the rough; less if it cracked)
-	stone.ct = snappedf(clampf(float(stone.get("g", 100)) * 5.0 * 0.02, 1.5, 250.0) * (0.75 + 0.25 * q) * (0.7 if cracked else 1.0), 0.1)
+	stone.ct = _carats(_cut, q, cracked)
 	# its chips show in its condition too
 	var integ := int(stone.get("integ", 100))
 	integ = mini(integ, 100 - 13 * _chips)
@@ -1176,3 +1196,153 @@ func _finish(cracked: bool) -> void:
 	if auto >= 0.0:
 		await get_tree().create_timer(3.0).timeout
 		if is_instance_valid(b): b.pressed.emit()
+
+# ---------------------------------------------------------------- choosing the cut
+
+func _reach(n: Vector3) -> float:
+	var m := -1e9
+	for p in _gpts: m = maxf(m, n.dot(p))
+	return m
+
+## the cut's planes into this rough: turned and grown to keep the most stone (GemCuts.fit)
+func _apply_cut(id: String) -> void:
+	_cut = id
+	var d := GemCuts.make(id)
+	var f: Dictionary = _fits[id]
+	_planes.clear()
+	for p: Vector4 in d.planes: _planes.append(GemCuts.moved(p, f.basis, f.s, CENTRE))
+	_groups = d.groups
+	_local_faces = GemCuts.faces(d.planes)
+	_gpts = GemCuts.points(GemCuts.faces(_planes))
+	_total = 0
+	for gr in _groups: _total += (gr[1] as Array).size()
+	_map_cache = {}
+	for k in _tiles: (_tiles[k] as Control).queue_redraw()
+	if _desc:
+		var inf := GemCuts.info(id)
+		_desc.text = String(inf[4])
+	_push_planes()
+
+## the carats a cut keeps of this rough (its volume in it against the round brilliant's at size 1)
+func _carats(id: String, q := 1.0, cracked := false) -> float:
+	var base := clampf(float(stone.get("g", 100)) * 0.1, 1.5, 250.0)
+	return snappedf(base * float(_fits[id].keep) * (0.75 + 0.25 * q) * (0.7 if cracked else 1.0), 0.1)
+
+func _build_choose() -> void:
+	var vs := _root.get_viewport_rect().size
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.position = Vector2((vs.x - 3 * 112 - 16) * 0.5, 124)
+	_root.add_child(grid)
+	_choose_ui.append(grid)
+	for c in GemCuts.LIST:
+		var id: String = c[0]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(112, 104)
+		b.focus_mode = Control.FOCUS_NONE
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		b.draw.connect(_draw_tile.bind(b, id))
+		b.pressed.connect(func():
+			Sfx.play("click")
+			_apply_cut(id))
+		grid.add_child(b)
+		_tiles[id] = b
+	# what the chosen cut is, and the button to begin
+	var back := Panel.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(0.04, 0.04, 0.05, 0.82)
+	bs.border_color = Color(0.62, 0.48, 0.26, 0.9)
+	bs.set_border_width_all(2)
+	bs.set_corner_radius_all(12)
+	back.add_theme_stylebox_override("panel", bs)
+	back.position = Vector2(24, vs.y - 172)
+	back.size = Vector2(vs.x - 48, 150)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(back)
+	_choose_ui.append(back)
+	_desc = _line(vs.y - 164, 13, Kit.CREAM)
+	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desc.position.x = 40
+	_desc.size = Vector2(vs.x - 80, 44)
+	_choose_ui.append(_desc)
+	var go := Ov.btn("Cut", "green", _start_cutting)
+	go.position = Vector2(vs.x * 0.5 - 90, vs.y - 96)
+	go.size = Vector2(180, 52)
+	_root.add_child(go)
+	_choose_ui.append(go)
+	var tip := _line(vs.y - 116, 11, Kit.DIM)
+	tip.text = "Drag to turn the rough · the white line is the cut's outline in it"
+	_choose_ui.append(tip)
+
+## a tile: the cut's outline from above (its table inside), its name, the carats it keeps of this rough, its
+## difficulty, and its price against the brilliant
+func _draw_tile(b: Button, id: String) -> void:
+	var on := id == _cut
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.05, 0.06, 0.86) if not on else Color(0.12, 0.1, 0.06, 0.92)
+	st.border_color = Color(0.95, 0.78, 0.45) if on else Color(0.55, 0.43, 0.25, 0.8)
+	st.set_border_width_all(3 if on else 1)
+	st.set_corner_radius_all(10)
+	b.draw_style_box(st, Rect2(Vector2.ZERO, b.size))
+	var fs := GemCuts.faces(GemCuts.make(id).planes)
+	var pts := PackedVector2Array()
+	var reach := 0.01
+	for f: PackedVector3Array in fs:
+		for p in f:
+			pts.append(Vector2(p.x, p.z))
+			reach = maxf(reach, Vector2(p.x, p.z).length())
+	var hull := Geometry2D.convex_hull(pts)
+	var c := Vector2(b.size.x * 0.5, 34)
+	var k := 22.0 / reach
+	var gem := _gem_col()
+	var poly := PackedVector2Array()
+	for p in hull: poly.append(c + p * k)
+	if poly.size() >= 3:
+		b.draw_colored_polygon(poly, Color(gem.lightened(0.1), 0.85))
+		# the crown's facets as lines (faces facing up)
+		for f: PackedVector3Array in fs:
+			if f.size() < 3: continue
+			var n := (f[1] - f[0]).cross(f[2] - f[0])
+			if absf(n.normalized().y) < 0.1: continue
+			var line := PackedVector2Array()
+			for p in f: line.append(c + Vector2(p.x, p.z) * k)
+			line.append(line[0])
+			b.draw_polyline(line, Color(0.25, 0.2, 0.15, 0.55), 1.0, true)
+		b.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0.95, 0.8, 0.5), 1.5, true)
+	var inf := GemCuts.info(id)
+	b.draw_string(UI.display, Vector2(0, 72), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else Kit.CREAM)
+	b.draw_string(UI.body, Vector2(0, 88), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 11, Kit.CREAM)
+	for i in 3:
+		var dc := Vector2(b.size.x * 0.5 - 12 + i * 12, 97)
+		b.draw_circle(dc, 3.2, Color(1.0, 0.55, 0.3) if i < int(inf[2]) else Color(0.3, 0.28, 0.26))
+
+func _set_mode(choosing: bool) -> void:
+	_choosing = choosing
+	for c in _choose_ui: if is_instance_valid(c): c.visible = choosing
+	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
+	_hint.visible = not choosing
+	# (choosing: the header plate only round the name; cutting: the facet map under it too)
+	if _plate: _plate.size.y = 78.0 if choosing else 160.0
+	_push_planes()
+
+## the cut chosen: the camera closes in on the wheel (the painted workshop grows with it), and the cut begins
+func _start_cutting() -> void:
+	if not _choosing: return
+	Sfx.play("click")
+	_set_mode(false)
+	_spin.quaternion = Quaternion.IDENTITY
+	_goal = Quaternion.IDENTITY
+	var tw := create_tween()
+	tw.tween_method(_set_zoom, 1.0, 1.35, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_start_group(0)
+	_coach_tap.call_deferred()
+
+## a zoom of the 3D camera (its field of view narrower) and the same zoom of the painting round the screen's middle
+func _set_zoom(z: float) -> void:
+	_zoom = z
+	_cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(25.0)) / z))
+	if _bgt:
+		_bgt.pivot_offset = _bgt.size * 0.5
+		_bgt.scale = Vector2.ONE * z

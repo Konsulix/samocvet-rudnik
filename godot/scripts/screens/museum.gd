@@ -538,7 +538,7 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 		return
 	var cut_done: bool = s.get("cut", "") != ""
 	if cut_done:
-		v.add_child(Ov.text("Cut: " + (String(Data.CUTN[s.cut]) if Data.CUTN.has(s.cut) else "Brilliant, grade " + String(s.get("grade", "?"))), 13))
+		v.add_child(Ov.text("Cut: " + (String(Data.CUTN[s.cut]) if Data.CUTN.has(s.cut) else String(GemCuts.info(String(s.cut))[1]) + ", grade " + String(s.get("grade", "?"))), 13))
 	var price := roundi(float(s.value) * Save.coin_mul())
 	# the last kept stone with an achievement's gene, or the species' record: the first press opens its ribbon's sheet
 	# (what would be lost), the second sells

@@ -18,8 +18,8 @@ uniform float ior = 1.62;
 uniform float fire = 0.035;
 uniform float seed = 0.0;
 uniform int n_planes = 0;
-uniform vec4 planes[96];        // xyz the outward normal, w the offset (inside: dot(n, x) <= w)
-uniform float kinds[96];        // 0 rough, 1 cut, 2 chip
+uniform vec4 planes[128];        // xyz the outward normal, w the offset (inside: dot(n, x) <= w)
+uniform float kinds[128];        // 0 rough, 1 cut, 2 chip
 uniform int n_target = 0;
 uniform vec4 target[16];
 uniform float pulse = 0.0;

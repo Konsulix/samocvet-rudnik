@@ -658,7 +658,7 @@ func _specimen(o: Dictionary) -> Node3D:
 	# a cut stone floats alone, tilted to show its table and pavilion
 	# (16.12, branch `cutting`) a faceted gem is SpecGem's round brilliant, polished stage by stage at the wheel
 	# (only the clear species the wheel takes — Lapidary.MOHS; a copper or an opal cut the old way keeps the old gem)
-	if cut == "brilliant" or (cut in ["facet", "master"] and Lapidary.MOHS.has(sid)):
+	if o.has("facets") or cut == "brilliant" or (cut in ["facet", "master"] and Lapidary.MOHS.has(sid)):
 		SpecGem.build(root, o, col, trs, seed_v)
 		return root
 	if cut != "" and cut != "broken":

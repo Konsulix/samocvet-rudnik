@@ -180,5 +180,10 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 				g.v.append(c + Vector3(sx, sy * 0.62, sz) * 1.05)
 	mi.set_meta("geo", g)
 	root.add_child(mi)
-	mi.rotation = Vector3(1.2, 0.0, 0.0)
+	# (turned table up: the wheel may have laid the gem in the rough on its side — Lapidary, GemCuts.fit)
+	var b := Basis.IDENTITY
+	if o.has("cut_b"):
+		var a: Array = o.cut_b
+		b = Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8]))
+	mi.basis = Basis(Vector3.RIGHT, 1.2) * b.inverse()
 	root.set_meta("gem_mat", m)

@@ -269,6 +269,7 @@ static func of_stone(s: Dictionary) -> Dictionary:
 	if s.has("cq"): o.cq = float(s.cq)
 	if s.has("facets"): o.facets = s.facets
 	if s.has("gem_col"): o.gem_col = s.gem_col
+	if s.has("cut_b"): o.cut_b = s.cut_b
 	# butterflies pinned on a find (test keys, -- reveal=N flies=3 fly_kind=monarch); a rolled find leaves them to its seed
 	for k in ["flies", "fly_kind", "fly_mode"]:
 		if s.has(k): o[k] = s[k]
