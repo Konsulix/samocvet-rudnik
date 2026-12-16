@@ -239,6 +239,19 @@ func _cavity(parent: Node3D) -> void:
         var tint := _tint(0,_f(0.4,0.99), _exposure(site + d * 1.53 * r,d) * _f(0.76,1))
         Quartz.grow(clear,rng,site-d*0.99*r,d,r*_f(2.49,4.37),r,_f(0,TAU),tint,false)
 
+    # Shallow crystal pockets interrupt the seam on the far side of the rind.
+    for i in 5:
+        var anchor := PI + (i - 2) * 0.61 + _f(-0.2,0.2)
+        for j in rng.randi_range(16, 29):
+            var angle := anchor + clampf(rng.randfn(0.0,0.084),-0.18,0.18)
+            var site := moon.seam(angle,_f(-0.088,0.088))
+            var r := _f(0.019,0.059)
+            var d := (-moon.inward(angle) + Vector3(_f(-0.61,0.61),_f(-0.61,0.61),_f(-0.46,0.56))).normalized()
+            var tip := Quartz.grow(clear,rng,site-d*0.063,d,0.066+r*_f(1.47,2.4),r,_f(0,TAU),
+                    _tint(0,_f(0.51,0.97),_f(0.66,0.94)),false)
+            if j == 0:
+                stars.glint(tip,d,0.118,0.18)
+
 func _druse() -> void:
     var patches := rng.randi_range(4, 7)
     for i in patches:

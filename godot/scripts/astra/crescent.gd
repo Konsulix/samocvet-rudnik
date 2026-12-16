@@ -47,6 +47,11 @@ func profile(a: float, b: float) -> Vector3:
     p.z += (0.11 - absf(z) * 0.068) * chisel.get_noise_3dv(p + Vector3.ONE)
     return p
 
+func seam(a: float, scatter: float) -> Vector3:
+    var p := profile(a,0.0)
+    var d := 0.29 * sin(p.y * 3.1 + phase + 0.49 * p.x) + 0.12 * sin(p.x * 6.2 + p.y * 4.8)
+    return profile(a,asin(d + scatter))
+
 func seat(angle: float, toward_camera: float) -> Vector3:
     return profile(angle, PI - toward_camera)
 
@@ -102,4 +107,4 @@ func make(parent: Node3D, rng: RandomNumberGenerator) -> void:
     mat.set_shader_parameter("stone",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("phase",phase)
-    batch.finish(parent,"Moonstone rim",mat)
+    batch.finish(parent,"Geode shell",mat)

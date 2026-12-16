@@ -141,6 +141,7 @@ void fragment() {
     }
     if (zone == 1 && kind < 0.5) {
         float honey = 1.0 - smoothstep(0.49, 0.59, growth + 0.21 * mid.x - 0.11 * mid.z);
+        honey *= 0.29 + 0.71 * smoothstep(0.049,0.14,UV.y);
         gem = mix(gem,vec3(1.22,0.38,0.013),honey);
         flare = mix(flare,vec3(1.8,1.08,0.27),honey);
         low = mix(low,vec3(0.19,0.023,0.003),honey);
@@ -148,6 +149,7 @@ void fragment() {
     }
     if (zone == 2 && kind < 0.5) {
         float sea = smoothstep(0.76,0.93,growth + 0.125 * mid.z + 0.15 * (a.r - 0.5));
+        sea *= 0.41 + 0.59 * smoothstep(0.038,0.12,UV.y);
         gem = mix(gem,vec3(0.025,0.71,0.9),sea);
         flare = mix(flare,vec3(0.41,1.62,1.19),sea);
         low = mix(low,vec3(0.001,0.069,0.21),sea);
