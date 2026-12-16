@@ -80,6 +80,34 @@ vec3 film(vec3 p, vec3 ray, float reach, float height, float seed, vec3 light) {
     return mask * (spectrum * (reflectivity + 0.08) + vec3(1.0,0.86,0.89) * gr.b * 0.46);
 }
 
+// Distance between the finite refracted path and a filament inside the stone.
+// Keeping this in crystal coordinates makes the bundle split across the facets.
+vec2 strand(vec3 rel, vec3 ray, float reach, vec3 axis) {
+    vec3 u = normalize(axis);
+    float du = dot(ray,u);
+    float s = (dot(rel,ray) - du * dot(rel,u)) / max(0.0001,1.0 - du * du);
+    vec3 d = rel - clamp(s,0.0,reach) * ray;
+    float along = dot(d,u);
+    vec3 near = d - clamp(along,-1.34,1.34) * u;
+    float rr = dot(near,near);
+    return exp2(-vec2(1560.0,95.0) * rr) * (1.0 - 0.67 * abs(du));
+}
+
+vec3 silk(vec3 p, vec3 ray, float path, float height, float seed) {
+    vec3 q = vec3(0.074,0.58 * height,-0.061) - p;
+    vec2 gold = strand(q,ray,path,vec3(0.42,1.0,0.07));
+    gold += strand(q + vec3(0.041,0.02,-0.033),ray,path,vec3(0.49,1.0,0.12));
+    gold += strand(q,ray,path,vec3(-0.74,0.63,0.17));
+    gold += strand(q + vec3(0.055,-0.084,0.058),ray,path,vec3(-0.62,0.71,0.11));
+    gold += strand(q,ray,path,vec3(0.33,0.12,1.0));
+    gold += strand(q + vec3(-0.005,0.16,0.014),ray,path,vec3(0.1,1.0,0.58));
+    gold += strand(q,ray,path,vec3(0.06,0.67,-0.85));
+    gold += strand(q + vec3(0.04,-0.09,-0.018),ray,path,vec3(0.14,0.7,-0.76));
+    float glow = max(0.0,gold.x-0.64);
+    return (vec3(1.86,0.72,0.079) * gold.x + vec3(0.40,0.061,0.008) * gold.y
+        + vec3(0.34,0.64,0.72) * glow) * (0.74 + 0.42 * seed);
+}
+
 void fragment() {
     mat3 frame = mat3(east, up, north);
     vec3 normal = normalize(NORMAL);
@@ -184,6 +212,9 @@ void fragment() {
     body += (0.091 + 0.52 * light) * lower * (0.81 * flare + gem) * (0.32 + a.r + 0.34 * shard);
     body += film(start,ray,hit.w,h,seed,returned) * (1.0 - small * 0.88);
     body += flare * square(max(0.0,1.0 - abs(growth - 0.83) * 21.0)) * (0.15 + 0.23 * shard);
+    if (zone == 4 && kind < 0.5 && UV.y > 0.205) {
+        body += silk(start,ray,hit.w,h,seed);
+    }
     float lines = texture(veils, vec2(0.18 * dot(cell.xz,tangent) + seed, cell.y * 1.94)).r;
     float stria = smoothstep(0.58,0.78, lines) * (1.0 - smoothstep(0.02,0.19,abs(n.y))) * (1.0 - small);
     vec3 r = reflect(-VIEW,normal);

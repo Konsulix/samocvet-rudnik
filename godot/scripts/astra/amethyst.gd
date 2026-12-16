@@ -9,12 +9,13 @@ const Crescent := preload("res://scripts/astra/crescent.gd")
 const Agate := preload("res://scripts/astra/agate.gd")
 
 enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE, CRESCENT }
-enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM }
+enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM, RUTILE }
 
 var stars: Glints
 var associates: Associates
 var companion := 1.0
 var rng := RandomNumberGenerator.new()
+var buds := RandomNumberGenerator.new()
 var stone: Agate
 var clear := Batch.new()
 var genes := {}
@@ -43,6 +44,7 @@ func _make(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name = "Amethyst"
     rng.seed = seed_v ^ 0x45ca3d25
+    buds.seed = seed_v ^ 0x7d1b5472
     var a := rng.randf()
     if a < 0.16:
         habit = Habit.TWINS
@@ -59,6 +61,8 @@ func _make(seed_v: int) -> Node3D:
         zone = Zone.AURORA
     elif a < 0.38:
         zone = Zone.PHANTOM
+    elif a < 0.42:
+        zone = Zone.RUTILE
     grape = _f(0.0, 0.95)
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
     stars = Glints.new(seed_v)
@@ -122,6 +126,8 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
                 nearest = d
                 index = i
         stars.glint(clear.positions[index],clear.normals[index],0.183,0.13)
+    if mantle:
+        _collar(foot,shaft,radius,roll)
     if leader and companion >= 0.34 and companion < 0.45:
         var point := associates.spirit(clear,foot,shaft,h,radius,roll)
         _badge("spirit","Spirit",point,Vector3.BACK)
@@ -140,6 +146,19 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
             Zone.AMETRINE: _badge("ametrine", "Ametrine", mark - shaft * h * 0.18, front)
             Zone.AURORA: _badge("aurora", "Aurora", mark + shaft * h * 0.26, front)
             Zone.PHANTOM: _badge("phantom", "Phantom", mark, front)
+            Zone.RUTILE: _badge("rutile", "Sun silk", mark, front)
+
+func _collar(foot: Vector3, shaft: Vector3, radius: float, roll: float) -> void:
+    var frame := Quartz.basis(shaft,roll)
+    var start := buds.randf_range(0, TAU)
+    for i in buds.randi_range(3,5):
+        var a := start + 0.77 * i
+        var ray := frame.x * cos(a) + frame.z * sin(a)
+        var r := radius * buds.randf_range(0.18,0.34)
+        var site := foot + ray * 0.43 * radius - shaft * radius * buds.randf_range(0.32,0.85)
+        var axis := (shaft + ray * buds.randf_range(0.35,0.62)).normalized()
+        var tint := Color(buds.randf(),0,buds.randf_range(0.41,0.77),0.84)
+        Quartz.grow(clear,buds,site,axis,radius * buds.randf_range(1.34,2.0),r,roll,tint)
 
 func _spires() -> void:
     var height := _f(1.91, 2.58)
