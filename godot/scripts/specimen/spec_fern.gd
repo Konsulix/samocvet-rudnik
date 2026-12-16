@@ -323,7 +323,9 @@ static func _plant(f: Dictionary, rx: float, rz: float, mould: bool) -> Dictiona
 	var dpts := []
 	if f.get("dendrites", false):
 		gd = Geo.new()
-		dpts = _dendrites(gd, Rng32.new(int(f.seed) * 11 + (3 if mould else 1)), rx, rz)
+		# (on the slab, not on a plant made too big for it; 16.12)
+		var bk := maxf(float(f.get("big", 0.0)), 1.0)
+		dpts = _dendrites(gd, Rng32.new(int(f.seed) * 11 + (3 if mould else 1)), rx / bk, rz / bk)
 		gd.own_n.resize(gd.v.size())
 		gd.own_n.fill(Vector3.UP)
 	return {g = g, pts = pts, lit = lit, gpts = gpts, gd = gd, dpts = dpts, scan = scan, gq = gq}
@@ -797,7 +799,9 @@ static func _dendro(g: Geo, rng: Rng32, at: Vector3, d: Vector2, l: float, w: fl
 	# a little blot where twigs crowd
 	if depth >= 3:
 		_fan(g, p, dd, w * (2.5 + rng.next() * 2.0), PI, false, rng.next())
-	if depth >= 5 or not _inside(p, rx, rz, 0.95): return
+	# (16.12: four branches at five levels made up to 800 thousand points — a build of 6 s, the inventory's cards
+	# waiting on it. Capped: no deeper than 4, and the whole tree no bigger than ~30 thousand points)
+	if depth >= 4 or not _inside(p, rx, rz, 0.95) or g.v.size() > 30000: return
 	var nk := 3 + int(rng.next() * 2)
 	for k in nk:
 		var t := 0.25 + 0.75 * float(k + 1) / nk
