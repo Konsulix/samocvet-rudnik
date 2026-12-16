@@ -153,8 +153,11 @@ void fragment() {
         low = mix(low,vec3(0.001,0.069,0.21),sea);
     }
     if (zone == 3 && kind < 0.5) {
-        float phantom = abs(fract((growth - 0.16) * 6.7) - 0.5);
-        water += (1.0 - smoothstep(0.04,0.16,phantom)) * smoothstep(0.34,0.44,growth) * (0.85 - small * 0.68);
+        float iso = growth + 0.046 * (seed - 0.5);
+        float crest = 1.0 - smoothstep(0.009,0.031,abs(iso - 0.79));
+        float haze = (smoothstep(0.59,0.62,iso) - smoothstep(0.642,0.68,iso));
+        float arc = (1.0 - smoothstep(0.001,0.011,abs(iso - 0.718)));
+        water += (crest * 0.84 + haze * 0.49 + arc * 0.38) * smoothstep(0.098,0.21,UV.y);
     }
     water = clamp(water, 0.0, 1.0);
     value = clamp(value + (density - 0.49) * 0.33 - 0.072 * band,0.045,1.41);

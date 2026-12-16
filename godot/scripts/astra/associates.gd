@@ -7,6 +7,14 @@ const Agate := preload("res://scripts/astra/agate.gd")
 
 var rng := RandomNumberGenerator.new()
 var solid := Batch.new()
+var seats := PackedVector4Array()
+
+func clearance(at: Vector3) -> float:
+    var depth := 0.0
+    for s in seats:
+        var d := Vector2(s.x - at.x,s.z - at.z).length() / s.w
+        depth = maxf(depth,(1.0 - smoothstep(0.65,1.18,d)) * 0.34)
+    return depth
 
 func _init(seed_v: int) -> void:
     rng.seed = seed_v ^ 0x4ab12049
@@ -18,8 +26,10 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, data
     var start := solid.positions.size()
     solid.triangle(a, b, c, normal, data)
     solid.triangle(c, d, a, normal, data)
+    var across := (d - a).normalized() * grain.length()
     for j in range(start, solid.positions.size()):
-        solid.coords[j] = Vector2((solid.positions[j] - a).dot(grain), 0)
+        var rel := solid.positions[j] - a
+        solid.coords[j] = Vector2(rel.dot(grain), rel.dot(across))
 
 func cube(center: Vector3, frame: Basis, size: float, light: float = 1.0) -> void:
     # Each corner is cut back by three long facets and a triangular truncation.
@@ -54,6 +64,12 @@ func _spray(stone: Agate, angle: float, radius: float, size: float) -> Vector3:
     var along := out.cross(Vector3.UP)
     var frame := Quartz.basis((Vector3.UP + out * _f(0.39,1.1) + along * _f(-0.65,0.56)),_f(0,TAU))
     cube(root, frame, size)
+    seats.append(Vector4(root.x,root.y,root.z,size * 1.92))
+    for j in 3:
+        var facet := frame.x if j == 0 else frame.y
+        var center := root + facet * size * 0.91 + frame.z * _f(-0.74,0.64) * size
+        center += (frame.y if j == 0 else frame.x) * _f(-0.81,0.87) * size
+        cube(center,frame,size * _f(0.21,0.39),_f(0.77,1.0))
     for i in 6:
         var a := i * TAU / 6.0
         var offset := (along * cos(a) + out * sin(a)) * size
@@ -102,6 +118,7 @@ func _blade(root: Vector3, axis: Vector3, side: Vector3, length: float, width: f
 
 func _rosette(site: Vector3, out: Vector3, radius: float) -> Vector3:
     var frame := Quartz.basis(out, _f(0,TAU))
+    seats.append(Vector4(site.x,site.y,site.z,radius * 0.87))
     var tint := _f(0.12,0.82)
     for i in 3:
         var count := 12 - i * 3
@@ -109,9 +126,9 @@ func _rosette(site: Vector3, out: Vector3, radius: float) -> Vector3:
             var a := (j + _f(-0.18,0.18)) * TAU / count + 0.41 * i
             var ray := frame.x * cos(a) + frame.z * sin(a)
             var across := ray.cross(out).normalized()
-            var elev := _f(0.12,0.41) + i * 0.42
+            var elev := _f(-0.03,0.38) + i * 0.48
             var axis := ray * cos(elev) + out * sin(elev)
-            var side := across.rotated(axis, _f(-0.4,0.42))
+            var side := across.rotated(axis, _f(-0.57,0.59))
             var length := radius * _f(0.83,1.12) * (1.0 - 0.173 * i)
             var start := site + ray * 0.071 * length + 0.051 * i * radius * out
             var data := Color(1,clampf(tint + _f(-0.18,0.18),0,1),0,0.81 + i * 0.09)
@@ -143,15 +160,15 @@ func spirit(crystals: Batch, foot: Vector3, shaft: Vector3, height: float, radiu
     var phase := _f(0, TAU)
     var best := -INF
     var mark := Vector3.ZERO
-    for i in 152:
+    for i in 117:
         var a := i * 2.39996323
         var around := frame.x * cos(a) + frame.z * sin(a)
-        var r := radius * _f(0.096,0.225)
-        var slope := 0.57 * sin(a * 2.0 + phase) + _f(-0.88,0.76)
+        var r := radius * _f(0.083,0.192)
+        var slope := 0.74 * sin(1.4 * a + phase) + _f(-1.07,0.75)
         var h := minf(0.61 * height, height - 1.15 * radius) + radius * slope
         var start := foot + shaft * maxf(0.59 * radius,h) + around * radius * 0.75
         var d := (around + _f(0.37,1.31) * shaft).normalized()
-        var tint := Color(rng.randf(),0.125,_f(0.43,0.87),_f(0.7,0.98))
+        var tint := Color(rng.randf(),0.125,_f(0.52,0.97),_f(0.63,0.98))
         var tip := Quartz.grow(crystals,rng,start,d,r * _f(2.26,3.98),r,_f(0,TAU),tint,false)
         var score := tip.z + r * 2.6
         if score > best:

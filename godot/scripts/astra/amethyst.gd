@@ -61,11 +61,11 @@ func _make(seed_v: int) -> Node3D:
     companion = associates.rng.randf()
     _spires()
     _contacts()
-    _druse()
     if companion < 0.19:
         _badge("pyrite", "Pyrite", associates.pyrite(stone,mirror),Vector3(0,0.65,1))
     elif companion < 0.34:
         _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
+    _druse()
     stone.make(root, rng)
     associates.finish(root)
     var mat := ShaderMaterial.new()
@@ -188,6 +188,7 @@ func _druse() -> void:
         for j in rng.randi_range(17, 36):
             var a := sector + rng.randfn(0,0.32)
             var root := stone.rim(a, _f(0.51,0.93))
+            root.y -= associates.clearance(root)
             var r := scale * _f(0.031,0.105)
             var axis := Vector3(cos(a) * _f(0,1.15),1,sin(a) * _f(0,1.15)).normalized()
             var length := _f(2.4,4.9) * r
@@ -197,6 +198,7 @@ func _druse() -> void:
         var a := _f(0,TAU)
         var r := _f(0.018,0.055)
         var root := stone.rim(a, _f(0.6,0.977))
+        root.y -= associates.clearance(root)
         var axis := Vector3(0.57 * cos(a),1,0.57 * sin(a)).normalized()
         Quartz.grow(clear, rng, root - Vector3.UP * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
                 _tint(1,0.92,_f(0.6,0.97) * _exposure(root, axis)), false)
