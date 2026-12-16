@@ -61,7 +61,7 @@ func _banner(a: int) -> Control:
 	var w := size.x - 24.0
 	var cur := a == Save.area()
 	var open := a >= 0 and Atlas.is_open(a)
-	var h := w / (2.7 if open else 3.4)
+	var h := w / 2.7   # every banner the same height: the medallions line up, one size
 	var b := Atlas._picture_box(a, h, 0.0 if open else 0.5)
 	var over := Control.new()
 	over.set_anchors_preset(Control.PRESET_FULL_RECT)
