@@ -24,12 +24,19 @@ void fragment() {
 	float f = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.2);
 	float mist = n3(v_p * 9.0 + vec3(0.0, TIME * 0.6, 0.0));
 	float breathe = 0.85 + 0.15 * sin(TIME * 2.1);
-	// towards its open end the arm tears into tongues of the same cold fire that burns there
+	// towards its open end the arm catches fire: first it fills with the flame's light, then tears into its tongues
 	float d = length(v_p) / arm_len;
-	float torn = n3(v_p * 14.0 - vec3(0.0, TIME * 2.2, 0.0));
-	float fade = 1.0 - smoothstep(0.55, 1.0, d + 0.25 * (torn - 0.5));
+	// (streaks drawn out along the arm, running up it)
+	float torn = n3(vec3(v_p.x * 22.0, v_p.y * 6.0 - TIME * 3.0, v_p.z * 22.0));
+	float torn2 = n3(vec3(v_p.x * 40.0, v_p.y * 11.0 - TIME * 4.5, v_p.z * 40.0));
+	float burn = smoothstep(0.4, 0.78, d + 0.2 * (torn - 0.5));
+	float fade = 1.0 - smoothstep(0.7, 1.08, d + 0.3 * (torn - 0.5) + 0.12 * (torn2 - 0.5));
 	// (mixed, not added: over the transparent 3D layer an added glow would leave the empty wall black)
-	float k = clamp((0.05 + 1.1 * f + 0.1 * mist) * breathe * fade * power, 0.0, 1.0);
-	ALBEDO = mix(tint, vec3(0.92, 0.97, 1.0), f);
+	float body = (0.05 + 1.1 * f + 0.1 * mist) * breathe * power;
+	float fire = burn * (0.25 + 0.55 * torn * torn + 0.2 * torn2) * power * 0.6;
+	float k = clamp(max(body, fire) * fade, 0.0, 1.0);
+	vec3 ghost = mix(tint, vec3(0.92, 0.97, 1.0), f);
+	vec3 flame = mix(vec3(0.45, 0.78, 1.0), vec3(0.95, 1.0, 1.0), smoothstep(0.75, 1.0, torn));
+	ALBEDO = mix(ghost, flame, burn);
 	ALPHA = k;
 }

@@ -43,6 +43,8 @@ def end():
  keys=list(dict.fromkeys(colors))
  for k in keys:mesh.materials.append(mats[k])
  for f,c in zip(mesh.polygons,colors):f.material_index=keys.index(c);f.use_smooth=True
+ if node=='Base':
+  for i in range(rubyStart,rubyEnd):mesh.polygons[i].use_smooth=False
  layer=mesh.uv_layers.new();layer.data.foreach_set('uv',[x for pair in uv for x in pair])
  mesh.set_sharp_from_angle(angle=radians(56 if node in ("Base","Flywheel") else 39))
  print(node,sum(len(f)-2 for f in faces),flush=True)
@@ -384,6 +386,7 @@ def render(label,eye,target,width,w,h,ortho=False):
  if "--draft" in sys.argv:sc.cycles.samples=6
  sc.render.filepath=os.path.abspath('preview_'+label+'.png');bpy.ops.render.render(write_still=True)
 render('plate',(-.22,-.18,2.52),(0,-.466,1.02),1.34,1600,980)
+if '--plate-only' in sys.argv:sys.exit(0)
 from mathutils import Matrix
 for i in [0,1]:
  rot=Matrix.Rotation(i*pi,3,V(xyz(X)))

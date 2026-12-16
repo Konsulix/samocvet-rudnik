@@ -592,7 +592,7 @@ func _build_scene() -> void:
 				# (the arm is long: it ends in fire part way up, below the cut tiles)
 				var tip := Node3D.new()
 				_hand.add_child(tip)
-				tip.position = top.position * ARM_END
+				tip.position = top.position * ARM_END * 0.86   # (its root inside the arm's burning end)
 				gm.set_shader_parameter("arm_len", top.position.length() * ARM_END)
 				top = tip
 				# the spirit-fire on the arm's open end: two flames facing the camera, one behind the other

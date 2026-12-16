@@ -28,12 +28,12 @@ void fragment() {
 	// the tongues: noise running upwards, stretched; the flame narrows as it rises
 	float n = fbm(vec2(p.x * 2.2, p.y * 2.6 - t * 2.4));
 	float n2v = fbm(vec2(p.x * 4.0 + 3.0, p.y * 3.5 - t * 3.3));
-	float width = mix(0.42, 0.03, pow(p.y, 0.7)) * (0.7 + 0.6 * n);
+	float width = mix(0.5, 0.03, pow(p.y, 0.75)) * (0.7 + 0.6 * n);
 	float xx = abs(p.x + 0.15 * (n2v - 0.5) * p.y);
 	float body = 1.0 - smoothstep(width * 0.35, width, xx);
 	float lick = smoothstep(0.15, 0.85, n * 1.2 - p.y * 0.9 + 0.35);
 	// a rounded root, no straight base
-	float root = smoothstep(0.0, 0.18, p.y + 0.12 - 0.5 * p.x * p.x);
+	float root = smoothstep(0.0, 0.3, p.y + 0.05 - 0.8 * p.x * p.x);
 	float k = body * lick * root;
 	float core = smoothstep(0.55, 0.95, k) * smoothstep(0.7, 0.1, p.y);
 	ALBEDO = mix(tint, vec3(0.95, 1.0, 1.0), core);
