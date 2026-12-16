@@ -62,6 +62,8 @@ static func build(seed_v: int) -> Node3D
 - Triangles are cheap-ish: up to ~200k per specimen is fine. Build time: **under 1 s** on this PC
   (measure, see below). Textures: ≤ 1024² each, a handful per specimen.
 - No errors or warnings from your scripts in Godot's output.
+  (Godot already prints some boot backtraces, "ObjectDB instances leaked" and "1 resources still in use at exit" — those
+  are the game's own, ignore them. Only messages pointing at your files count.)
 
 ## Your tools (ready)
 - Godot: `$env:USERPROFILE\Desktop\godot\Godot_v4.7.2-stable_win64_console.exe` (project: `godot/`).
