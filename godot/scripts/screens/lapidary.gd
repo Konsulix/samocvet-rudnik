@@ -44,9 +44,18 @@ const GROUPS := [
 	["Stars and upper girdles", [[32, 33, 34, 35, 36, 37, 38, 39], [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55]]],
 ]
 const CENTRE := Vector3(0, -0.27, 0)    # the gem's middle (the rough is laid round it)
-const STONE_K := 0.2                   # the stone's size in the scene
-const STONE_Y := 0.6                    # over the lap
-const STONE_Z := 0.1
+## the stone over the lap's working edge (front right of the disc), small against the machine: the camera closes in
+## on it while cutting (FRAME_CUT) — the whole machine only on the choosing screen (FRAME_CHOOSE)
+const STONE_K := 0.11
+const STONE_X := 0.17
+const STONE_Y := 0.33
+const STONE_Z := 0.06
+const DIP := 0.07                       # how far it comes down onto the disc on a grind
+## a frame: [zoom, the point of the zoom-1 picture (points) brought to the screen point] — the 3D camera never moves
+## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
+## (0, 0) — the stone's own point
+const FRAME_CHOOSE := [1.25, Vector2(195, 560), Vector2(195, 600)]
+const FRAME_CUT := [2.3, Vector2(0, 0), Vector2(175, 470)]
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
 ## and the disc's ellipse on the screen at zoom 1, points
@@ -439,6 +448,8 @@ func _ready() -> void:
 	_build_choose()
 	_apply_cut("brilliant")
 	_set_mode(true)
+	var fc := _frame_of(FRAME_CHOOSE)
+	_set_frame(float(fc[0]), fc[1], fc[2])
 	# (test keys: lapi_cut=<id> chooses it; with lapi_auto the cut begins by itself)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("lapi_cut="): _apply_cut(a.split("=")[1])
@@ -593,7 +604,7 @@ func _build_scene() -> void:
 		w.add_child(_wheel)
 	# the stone hangs over the lap by itself (16.12, the user: no rod — cleaner)
 	_holder = Node3D.new()
-	_holder.position = Vector3(0, STONE_Y, STONE_Z)
+	_holder.position = Vector3(STONE_X, STONE_Y, STONE_Z)
 	w.add_child(_holder)
 	_spin = Node3D.new()
 	_holder.add_child(_spin)
@@ -778,7 +789,7 @@ func _process(dt: float) -> void:
 	if _spin:
 		_spin.quaternion = _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
 		_dip = move_toward(_dip, 0.0, dt * 2.2)
-		if not _over: _holder.position.y = STONE_Y - 0.2 * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
+		if not _over: _holder.position.y = STONE_Y - DIP * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
 	if _mat: _mat.set_shader_parameter("pulse", 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
 	if _choosing and not _dragging and _spin: _goal = (Quaternion(Vector3.UP, dt * 0.35) * _goal).normalized()
 	# a chip shakes the scene; the bar flashes the colour of the last grade
@@ -1495,14 +1506,53 @@ func _start_cutting() -> void:
 	_spin.quaternion = Quaternion.IDENTITY
 	_goal = Quaternion.IDENTITY
 	var tw := create_tween()
-	tw.tween_method(_set_zoom, 1.0, 1.35, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	var f0 := _frame_now()
+	var f1 := _frame_of(FRAME_CUT)
+	tw.tween_method(func(t: float) -> void: _set_frame(float(f0[0]) + (float(f1[0]) - float(f0[0])) * t, (f0[1] as Vector2).lerp(f1[1], t), (f0[2] as Vector2).lerp(f1[2], t)), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_start_group(0)
 	_coach_tap.call_deferred()
 
 ## a zoom of the 3D camera (its field of view narrower) and the same zoom of the painting round the screen's middle
 func _set_zoom(z: float) -> void:
+	_set_frame(z, _vs() * 0.5, _vs() * 0.5)
+
+var _fr := [1.0, Vector2.ZERO, Vector2.ZERO]
+
+func _vs() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+## the frame's points at zoom 1 (the stone's own point resolved: where the zoom-1 camera sees it)
+func _frame_of(f: Array) -> Array:
+	var p := f[1] as Vector2
+	if p == Vector2.ZERO:
+		p = _base_point(_holder.global_position)
+	return [float(f[0]), p, f[2] as Vector2]
+
+func _frame_now() -> Array:
+	return _fr
+
+## where the zoom-1, unshifted camera sees a point (the picture's own coordinates)
+func _base_point(w: Vector3) -> Vector2:
+	var vs := _vs()
+	var t := _cam.global_transform.affine_inverse() * w
+	var f := (vs.y * 0.5) / tan(deg_to_rad(25.0))
+	return Vector2(vs.x * 0.5 + f * t.x / -t.z, vs.y * 0.5 - f * t.y / -t.z)
+
+## zoom z, the zoom-1 point p shown at the screen point at: the camera's frustum narrowed and shifted (an off-axis
+## crop — no parallax with the painting) and the painting scaled and moved the same way
+func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	_zoom = z
-	_cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(25.0)) / z))
+	_fr = [z, p, at]
+	var vs := _vs()
+	var near := 0.05
+	var h1 := 2.0 * near * tan(deg_to_rad(25.0))       # the near plane's height at zoom 1
+	var k := h1 / vs.y                                # its units per point at zoom 1
+	var c := p + (vs * 0.5 - at) / z                  # the zoom-1 point at the screen's middle
+	_cam.projection = Camera3D.PROJECTION_FRUSTUM
+	_cam.near = near
+	_cam.size = h1 / z
+	_cam.frustum_offset = Vector2((c.x - vs.x * 0.5) * k, -(c.y - vs.y * 0.5) * k)
 	if _bgt:
-		_bgt.pivot_offset = _bgt.size * 0.5
+		_bgt.pivot_offset = Vector2.ZERO
 		_bgt.scale = Vector2.ONE * z
+		_bgt.position = at - p * z
