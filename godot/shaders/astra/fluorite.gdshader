@@ -12,6 +12,7 @@ uniform vec3 water;
 uniform vec3 rim;
 uniform vec3 pearl;
 uniform int zone;
+uniform int lead;
 
 varying vec3 site;
 varying vec4 cell;
@@ -135,6 +136,12 @@ vec3 reflection(vec3 r) {
          + vec3(0.66,0.91,1.05)*(11.0*tall + 5.0*silk);
 }
 
+vec4 substrate(vec3 q) {
+    vec3 grit = textureLod(stone,q.xz*vec2(0.46,0.54)+phase,1.3).rgb;
+    float dust = textureLod(veils,q.xz*0.73,1.4).g;
+    return vec4((0.012+grit*(0.39+dust))*vec3(0.64,0.76,1.05),0.90);
+}
+
 // Trace from the rear facet in specimen space, without reading the screen.
 // The contact plane and oriented neighbours are those used by the generator.
 vec4 behind(vec3 p, vec3 d, int owner) {
@@ -146,9 +153,7 @@ vec4 behind(vec3 p, vec3 d, int owner) {
     vec3 q = p + d * max(t,0.0);
     if (grade < -0.003 && t > -0.12 && length(q.xz/shelf.xy) < 0.96) {
         distance = t;
-        vec3 grit = textureLod(stone,q.xz*vec2(0.46,0.54)+phase,1.3).rgb;
-        float dust = textureLod(veils,q.xz*0.73,1.4).g;
-        result = vec4((0.016+grit*(0.66+dust))*vec3(0.64,0.76,1.05),0.90);
+        result = substrate(q);
     }
     for (int i = 0; i < 10; ++i) {
         if (i >= count) break;
@@ -184,9 +189,17 @@ void fragment() {
     float seed = COLOR.r;
     float radius = UV.y;
     vec4 hit = escape(p,d,cell.w);
+    vec3 bed_n = vec3(-shelf.z,1,shelf.w);
+    vec3 slope = rotate_by(spin,d)*radius;
+    float floor_t = dot(site,bed_n)/max(0.0001,-dot(slope,bed_n));
+    vec3 root = site+slope*floor_t;
+    bool buried = floor_t > 0.0 && floor_t < hit.w && length(root.xz/shelf.xy) < 0.95;
+    if (buried) {
+        hit = vec4(rotate_by(vec4(-spin.xyz,spin.w),-normalize(bed_n)),floor_t);
+    }
     vec3 far = p+d*hit.w;
     vec3 mirror = reflect(d,hit.xyz);
-    float bounce = 1.0-smoothstep(0.68,0.732,dot(hit.xyz,d));
+    float bounce = buried ? 0.0 : 1.0-smoothstep(0.68,0.732,dot(hit.xyz,d));
     vec4 second = escape(far-hit.xyz*0.0005,mirror,cell.w);
     vec3 back = far + mirror*second.w*bounce;
     vec3 last = mix(d,mirror,bounce);
@@ -195,7 +208,7 @@ void fragment() {
     if (dot(outgoing,outgoing) < 0.01) outgoing = reflect(last,final_n);
     vec3 probe = site + rotate_by(spin,back-p)*radius;
     int owner = int(round(UV.x));
-    vec4 through = behind(probe,rotate_by(spin,outgoing),owner);
+    vec4 through = buried ? substrate(root) : behind(probe,rotate_by(spin,outgoing),owner);
     vec3 e = frame*final_n;
     vec3 l = frame*reflect(last,final_n);
     float total = hit.w + 0.76*bounce*second.w;
@@ -203,7 +216,7 @@ void fragment() {
     float grade = COLOR.g;
     vec3 offset = (vec3(seed,0.8*grade,fract(seed*5.29))-0.5)*0.154;
     float growth = 0.582 + 0.22*seed;
-    float core_r = growth * (0.48 + 0.25*grade);
+    float core_r = growth * (0.42 + 0.33*grade);
     vec3 start = p - offset;
     float inner = inside(start,inv_d,growth,hit.w);
     float fine = inside(start,inv_d,growth+0.013,hit.w) - inner;
@@ -223,9 +236,10 @@ void fragment() {
     vec3 edge = mix(rim,water,0.21*seed);
     if (zone==1) bands.z *= 2.77;
     vec3 weight = vec3(0.51*bands.x+1.54*bands.z,1.12*bands.y,0.37*nucleus);
+    float record = owner == lead ? 1.0 : smoothstep(0.21,0.52,radius)*smoothstep(0.32,0.79,grade);
     if (zone==4) {
-        weight.y *= 1.0-smoothstep(0.02,0.5,nucleus)*0.92;
-        weight.z *= 5.3;
+        weight.y *= 1.0-smoothstep(0.02,0.5,nucleus)*0.89*record;
+        weight.z *= 4.35*record;
     }
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
@@ -250,12 +264,18 @@ void fragment() {
     body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
     float ink = (zone==1 || zone==4) ? 0.98 : 0.19+0.49*grade;
     body += (pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
-    body += pearl*pearl*0.14*nucleus*(0.28+frost.g);
+    body += pearl*pearl*0.14*nucleus*(0.28+frost.g)*(zone==4 ? record : 1.0);
+    if (!buried) {
+        float gap = border(far,1.0);
+        float bright = sq(1.0-smoothstep(0.0,0.11,gap));
+        float arc = sq(1.0-smoothstep(0.0,0.017,abs(gap-0.032)));
+        body += (water+vec3(0.34,0.42,0.55))*(0.21*bright+0.16*arc)*(0.25+grit.g);
+    }
     vec3 r = reflect(-VIEW,NORMAL);
     vec3 window = reflection(normalize(r+frame*(cell.xyz*radius)*0.58));
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
-    vec3 spec = window * (0.018+0.12*grazing);
-    spec += vec3(0.39,0.59,0.89)*(0.37*grazing + COLOR.b*(0.045 + 0.083*max(0.0,r.y)));
+    vec3 spec = window * (0.017+0.085*grazing);
+    spec += vec3(0.39,0.59,0.89)*(0.28*grazing + COLOR.b*(0.067 + 0.19*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;

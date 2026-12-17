@@ -227,4 +227,5 @@ func _finish(parent: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("rim", rim)
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
+    mat.set_shader_parameter("lead", 1 if habit == Habit.STAIR else 0)
     batch.finish(parent, "Cleavage", mat)

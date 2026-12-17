@@ -23,54 +23,65 @@ func _face(a: Vector3, b: Vector3, c: Vector3, pivot: Vector3, shade: Color, uv:
     mesh.triangle(a, b, c, a - pivot, shade, uv)
 
 func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> void:
-    var height := r * _f(0.81,1.77)
-    var width := _f(0.54,1.01)
+    var height := r * _f(0.99,2.12)
+    var width := _f(0.46,0.93)
     var slant := _f(-0.49,0.42)
     if kind == Kind.BUD:
         height = r
         width = 1.0
         slant = 0.0
     var c := p + axes.y * (height*0.36)
-    var points := PackedVector3Array()
+    var foot := PackedVector3Array()
+    var waist := PackedVector3Array()
+    var capstone := PackedVector3Array()
     var uv := Vector2(kind, rng.randf())
+    var taper := _f(0.23,0.39) if kind != Kind.BUD else _f(0.05,0.10)
+    var strike := _f(-0.26,0.35) if kind != Kind.BUD else 0.0
+    var h := axes.y * height
     for i in 4:
         var x := 1.0 if i==1 or i==2 else -1.0
         var z := 1.0 if i>=2 else -1.0
-        points.append(c + axes*Vector3(r*(x+z*slant),0,r*z*width))
-    var h := axes.y * height
+        var radial := axes*Vector3(r*(x+z*slant),0,r*z*width)
+        var elevation := 1.0 + x*strike
+        foot.append(c + radial*0.79 - h)
+        waist.append(c + radial + h*(elevation-taper))
+        capstone.append(c + radial*(1.0-taper) + h*elevation)
     var tint := _f(0.38,1.0)
-    var edge := Color(tint,contact,0.35)
+    var edge := Color(tint,contact,0.15)
+    var shoulder := Color(tint,contact,0.76)
     var cap := Color(tint,contact,1.0)
     for i in 4:
-        var a := points[i-1]
-        var b := points[i]
-        _face(a-h,b-h,a+h,c,edge,uv)
-        _face(b-h,b+h,a+h,c,edge,uv)
+        var a := waist[i-1]
+        var b := waist[i]
+        _face(foot[i-1],foot[i],a,c,edge,uv)
+        _face(foot[i],b,a,c,edge,uv)
+        _face(a,b,capstone[i],c,shoulder,uv)
+        _face(capstone[i],capstone[i-1],a,c,shoulder,uv)
     for j in [1,2]:
-        _face(points[0]+h,points[j]+h,points[j+1]+h,c,cap,uv)
-        _face(points[0]-h,points[j]-h,points[j+1]-h,c,edge,uv)
+        _face(capstone[0],capstone[j],capstone[j+1],c,cap,uv)
+        _face(foot[0],foot[j],foot[j+1],c,edge,uv)
 
 func carpet() -> void:
     # Each pocket has a preferred cleavage direction. A sparse dusting of
     # pale rhombs catches the light between dark grains and younger fluorite.
-    var patches := rng.randi_range(38,54)
+    var patches := rng.randi_range(58,74)
     for i in patches:
         var turn := (i+rng.randf()) / patches
-        var base := bed.radial(turn,_f(0.53,0.95))
+        var base := bed.radial(turn,_f(0.56,0.97))
         var local := Basis(Vector3.UP, _f(0.0,TAU)) * Basis(Vector3.RIGHT, _f(0.14,0.89))
         var roll := rng.randf()
         var kind := Kind.ORE
-        var size := _f(0.023,0.048)
+        var size := _f(0.020,0.041)
         if roll < 0.21:
             kind = Kind.BUD
-            size = _f(0.038,0.071)
+            size = _f(0.032,0.062)
         elif roll < 0.58:
             kind = Kind.SPAR
             size *= 0.82
         elif roll < 0.68:
             kind = Kind.BRASS
             size *= 0.76
-        var number := rng.randi_range(6,14)
+        var number := rng.randi_range(8,15)
         for j in number:
             var delta := Vector2.from_angle(_f(0.0,TAU))*_f(0.0,0.142)
             var p := bed.pin(base + Vector3(delta.x,0,delta.y))

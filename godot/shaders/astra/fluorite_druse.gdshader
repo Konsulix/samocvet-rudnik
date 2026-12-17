@@ -25,20 +25,20 @@ void fragment() {
     vec3 tint;
     vec3 light;
     if (kind==0) {
-        tint = mix(vec3(0.18,0.13,0.095),vec3(0.54,0.51,0.45),hue);
+        tint = mix(vec3(0.15,0.11,0.083),vec3(0.35,0.33,0.29),hue);
         light = vec3(0.056,0.060,0.074)*(0.24+bright);
     } else if (kind==1 || kind==3) {
         vec3 metal = mix(vec3(0.12,0.095,0.106),vec3(0.28,0.29,0.36),hue);
         if (kind==3) metal = mix(vec3(0.68,0.31,0.064),vec3(0.89,0.58,0.21),hue);
         tint = metal;
-        light = metal*(0.03+0.53*bright);
-        ROUGHNESS = 0.26+0.11*dust.g;
+        light = metal*(0.015+0.42*bright);
+        ROUGHNESS = 0.29+0.14*dust.g;
         METALLIC = 0.93;
     } else {
         vec3 glass = mix(rim,water,0.12+0.79*hue);
         tint = glass*0.13;
-        light = glass*(0.14+0.26*bright+0.29*facing*dust.g)
-            + vec3(0.21,0.25,0.29)*(bright*0.37+0.41*(1.0-facing));
+        light = glass*(0.056+0.19*bright+0.18*facing*dust.g)
+            + vec3(0.21,0.25,0.29)*(bright*0.21+0.29*(1.0-facing));
         ROUGHNESS = 0.17;
     }
     ALBEDO = tint * shade * (0.32+0.70*dust.r);
