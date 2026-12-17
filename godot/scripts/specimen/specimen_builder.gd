@@ -478,52 +478,75 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 	var inward := func(a: float) -> Vector3: return -Vector3(mirror * cos(a) / width, sin(a) / rise, 0).normalized()
 	var seat := func(a: float, toward: float) -> Vector3: return profile.call(a, PI - toward)
 	var to_r := func(v: Vector3) -> Vector3: return B * (v * K)
-	# the rind
-	var LN := 120
-	var PR := 40
+	# the rind — her crescent.gd as it is: 152 x 48 small flat faces, each corner jittered, built in her units
+	# (radius ~1.5) under a transform to ours, so her shader reads the very coordinates she wrote it for.
+	# (17.12: my first port was a smooth 120 x 40 sheet — the same form, but its long soft slopes read as glaze)
+	var LN := 152
+	var PR := 48
+	var gauss := func() -> float: return (rng.next() + rng.next() + rng.next() - 1.5) * 2.0
 	var sf := SurfaceTool.new()
 	sf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var face := func(pa: Vector3, pb: Vector3, pc: Vector3, u: float, v: float, w: float) -> void:
+		var n := (pb - pa).cross(pc - pa).normalized() * mirror
+		var order := [[pa, u], [pc, w], [pb, v]] if mirror > 0.0 else [[pa, u], [pb, v], [pc, w]]
+		for o: Array in order:
+			sf.set_normal(n)
+			sf.set_color(Color.WHITE)
+			sf.set_uv(Vector2(cos(float(o[1])), sin(float(o[1]))))
+			sf.add_vertex(o[0])
+	var prev := PackedVector3Array()
+	var prev_b := PackedFloat32Array()
 	for i in LN + 1:
-		for j in PR:
-			var b := (j + (0.38 if i % 2 else 0.0)) * TAU / PR
-			sf.set_uv(Vector2(cos(b), sin(b)))
-			sf.add_vertex(to_r.call(profile.call(lerpf(first, last, float(i) / LN), b)))
-	for i in LN:
-		for j in PR:
-			var a0 := i * PR + j
-			var a1 := i * PR + (j + 1) % PR
-			sf.add_index(a0); sf.add_index(a0 + PR); sf.add_index(a1)
-			sf.add_index(a1); sf.add_index(a0 + PR); sf.add_index(a1 + PR)
-	# the two broken ends closed
-	for e in 2:
-		var at := first if e == 0 else last
-		var c0 := (LN + 1) * PR + e * (PR + 1)
+		var cs := PackedVector3Array()
+		var bs := PackedFloat32Array()
 		var mid := Vector3.ZERO
-		var ring: Array[Vector3] = []
+		var end := i == 0 or i == LN
 		for j in PR:
-			var q: Vector3 = to_r.call(profile.call(at, (j + (0.38 if (e * LN) % 2 else 0.0)) * TAU / PR))
-			ring.append(q)
-			mid += q
-		mid /= PR
-		sf.set_uv(Vector2(1, 0))
-		sf.add_vertex(mid)
-		for j in PR:
-			sf.set_uv(Vector2(1, 0))
-			sf.add_vertex(ring[j])
-		for j in PR:
-			sf.add_index(c0); sf.add_index(c0 + 1 + j); sf.add_index(c0 + 1 + (j + 1) % PR)
-	sf.generate_normals()
+			var u := i + (0.0 if end else _fr(-0.31, 0.31))
+			var v := j + _fr(-0.26, 0.26) + (i % 2) * 0.38
+			var b := v * TAU / PR
+			var p: Vector3 = profile.call(lerpf(first, last, u / LN), b)
+			var k := 1.0 - smoothstep(0.1, 1.0, absf(sin(b)))
+			p += Vector3(gauss.call(), gauss.call(), gauss.call()) * (0.003 + k * 0.013)
+			cs.append(p)
+			bs.append(b)
+			mid += p
+		if end:
+			mid /= PR
+			var out := Vector3(-sin(first) * mirror, cos(first), 0)
+			if i == 0: out = -out
+			else: out = Vector3(-sin(last) * mirror, cos(last), 0)
+			mid += out * 0.048
+			for j in PR:
+				var pa: Vector3 = mid
+				var pb: Vector3 = cs[j - 1]
+				var pc: Vector3 = cs[j]
+				var n := (pb - pa).cross(pc - pa)
+				if n.length_squared() < 1e-18: continue
+				n = n.normalized()
+				var tri := [pa, pb, pc] if n.dot(out) < 0.0 else [pa, pc, pb]
+				if n.dot(out) < 0.0: n = -n
+				for q: Vector3 in tri:
+					sf.set_normal(n)
+					sf.set_color(Color.WHITE)
+					sf.set_uv(Vector2(1.0, 0.0))
+					sf.add_vertex(q)
+		if i > 0:
+			for j in PR:
+				face.call(prev[j - 1], cs[j - 1], prev[j], prev_b[j - 1], bs[j - 1], prev_b[j])
+				face.call(prev[j], cs[j - 1], cs[j], prev_b[j], bs[j - 1], bs[j])
+		prev = cs
+		prev_b = bs
 	var rm := ShaderMaterial.new()
 	rm.shader = load("res://shaders/geode_crescent.gdshader")
 	rm.set_meta("rock", true)
 	rm.set_shader_parameter("stone", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
 	rm.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
 	rm.set_shader_parameter("phase", phase)
-	rm.set_shader_parameter("unit", K)
-	rm.set_shader_parameter("gain", 0.45)
 	var shell := MeshInstance3D.new()
 	shell.mesh = sf.commit()
 	shell.material_override = rm
+	shell.transform = Transform3D(B.scaled(Vector3(K, K, K)), Vector3.ZERO)
 	shell.set_meta("cres", true)
 	shell.set_meta("geo", _geo_of(shell.mesh))
 	shell.set_meta("col", true)
