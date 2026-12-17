@@ -1,0 +1,50 @@
+shader_type spatial;
+render_mode unshaded, cull_back;
+
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform float oxide;
+varying vec3 site;
+
+void vertex() {
+    site = VERTEX;
+}
+
+vec3 patina(float x) {
+    // Thin oxide films pass from blue-black through petroleum green to copper.
+    vec3 a = mix(vec3(0.013,0.038,0.18),vec3(0.01,0.44,0.53),smoothstep(0.0,0.25,x));
+    a = mix(a,vec3(0.025,0.76,0.47),smoothstep(0.23,0.39,x));
+    a = mix(a,vec3(0.073,0.08,0.47),smoothstep(0.38,0.58,x));
+    a = mix(a,vec3(0.49,0.039,0.26),smoothstep(0.58,0.73,x));
+    a = mix(a,vec3(0.91,0.33,0.067),smoothstep(0.72,0.83,x));
+    return mix(a,vec3(0.013,0.038,0.18),smoothstep(0.83,1.0,x));
+}
+
+void fragment() {
+    vec3 n = normalize(NORMAL);
+    vec3 eye = normalize(VIEW);
+    vec3 v = reflect(-eye,n);
+    float facing = abs(dot(eye,n));
+    vec2 uv = vec2(site.x + 0.62*site.z,site.y - 0.43*site.z);
+    vec3 grain = texture(veils,uv*0.52+oxide).rgb;
+    float light = clamp(0.5 + 0.31*n.y - 0.21*n.x + v.y*0.23,0.08,1.0);
+    float window = smoothstep(0.59,0.82,dot(v,vec3(-0.74,0.52,0.42)));
+    float rim = 1.0-smoothstep(0.029,0.08,abs(v.x+0.29*v.y-0.73));
+    float spec = window * 0.89 + rim*0.54 + 0.65*smoothstep(0.86,0.99,v.y);
+    float hue = fract(COLOR.r + 0.23*site.y + 0.24*(1.0-facing)+0.084*(grain.r-0.5));
+    float gold = COLOR.b;
+    vec3 film = patina(hue);
+    vec3 gild = mix(vec3(0.52,0.143,0.028),vec3(1.42,0.69,0.11),light);
+    float brush = texture(veils,uv*vec2(0.34,2.1)).r;
+    float k = 0.15 + 0.61 * light*light + spec + 0.18 * (brush - 0.5);
+    vec3 metal = mix(film,gild,gold*gold) * k;
+    metal += vec3(0.69,0.78,1.0)*(spec*spec*0.37 + 0.045*(1.0-facing));
+    metal += vec3(0.51,0.86,1.0) * max(0.0,0.56-length(site.xz)*0.63) * max(0.0,n.y);
+    metal *= COLOR.g * COLOR.g;
+    if (COLOR.a < 0.5) {
+        float vein = 1.0-smoothstep(0.0,0.067,abs(site.y*2.7 + 1.76 + 0.49*grain.r + 0.21*sin(site.x*6.0)));
+        vec3 base = mix(vec3(0.006,0.012,0.025),vec3(0.019,0.18,0.207),grain.r*grain.g);
+        base += vec3(0.67,0.25,0.043) * vein * (0.32 + grain.g);
+        metal = base * (0.21 + light*1.12 + grain.b*0.65) + spec*0.029;
+    }
+    ALBEDO = metal;
+}

@@ -1,0 +1,115 @@
+shader_type spatial;
+render_mode unshaded, cull_back;
+
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform float phase;
+varying vec3 skin;
+varying vec3 eye_local;
+
+void vertex() {
+    skin = NORMAL;
+    vec3 eye = -(MODELVIEW_MATRIX * vec4(VERTEX,1.0)).xyz;
+    eye_local = transpose(mat3(MODELVIEW_MATRIX)) * eye;
+}
+
+mat2 rotate2(float a) {
+    return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
+}
+
+float sq(float a) { return a*a; }
+
+vec3 stars(vec2 p, float seed) {
+    vec2 uv = p*16.0;
+    vec2 id = floor(uv);
+    vec3 random = fract(vec3(id.xyx)*vec3(0.1031,0.11369,0.13787)+seed);
+    random += dot(random,random.yzx+19.19);
+    random = fract((random.xxy+random.yzz)*random.zyx);
+    vec2 offset = fract(uv)-0.25-0.5*random.xy;
+    float fire = exp2(-dot(offset,offset)*137.0)*smoothstep(0.62,0.92,random.z);
+    return mix(vec3(0.72,0.92,1.0),vec3(1.5,0.72,0.29),random.x) * fire;
+}
+
+void fragment() {
+    vec3 p = normalize(skin);
+    vec3 look = normalize(eye_local);
+    vec3 ray = refract(-look,p,0.685);
+    float length_in_stone = -2.0 * dot(p,ray);
+    vec3 rear = p+ray*length_in_stone;
+    vec3 mid = p+ray*(0.44*length_in_stone);
+    vec3 n = normalize(NORMAL);
+    vec3 reflected = reflect(-VIEW,n);
+    float fresnel = 1.0-clamp(dot(VIEW,n),0.0,1.0);
+    float seed = COLOR.b+phase;
+    float palette = round(COLOR.r*4.0);
+    float effect = round(COLOR.g*4.0);
+    float drift = 0.09*sin(TIME*0.47+seed*6.3);
+    vec2 q = vec2(mid.x + 0.47*mid.z, mid.y - 0.29*mid.z);
+    vec2 front = vec2(p.x-0.53*p.z, p.y+0.3*p.z);
+    vec2 far = vec2(rear.x-0.27*rear.z, rear.y + 0.71*rear.z);
+    vec2 flow = rotate2(seed*5.6+drift)*q;
+    float size = length(q);
+    if (effect == 1.0) {
+        flow = rotate2(7.5*size + TIME*0.086)*q;
+    }
+    vec3 a = texture(veils, flow*0.43+seed).rgb;
+    vec3 b = texture(veils, far*0.34-seed).rgb;
+    vec3 c = texture(veils, front*0.39+seed).rgb;
+    vec3 foil = texture(veils,flow*0.96 + 0.12*b.r + seed).rgb;
+    float river = abs(flow.y + 0.23*sin(flow.x*4.1 + seed*8.0) + (a.r - 0.5)*0.52);
+    if (effect == 1.0) {
+        river = abs(flow.y + 0.118*(a.r-0.5));
+    }
+    float streak = 1.0-smoothstep(0.017,0.22,river);
+    float opal = smoothstep(0.25,0.75,0.48*a.r + 0.4*b.r + 0.13*c.r + 0.23*streak);
+    float flash = fract(0.61*c.g + 0.66*b.g + 0.24*look.x + 0.19*n.y + drift);
+    float shard = smoothstep(0.72,0.925,flash) * smoothstep(0.32,0.61,c.r);
+    vec3 ink = vec3(0.002,0.015,0.062);
+    vec3 body = vec3(0.007,0.092,0.62);
+    vec3 ice = vec3(0.016,0.93,0.83);
+    vec3 flame = vec3(0.78,1.28,0.078);
+    if (palette == 1.0) {
+        ink = vec3(0.042,0.002,0.021);
+        body = vec3(0.61,0.009,0.033);
+        ice = vec3(1.42,0.31,0.005);
+        flame = vec3(1.64,1.08,0.12);
+    } else if (palette == 2.0) {
+        ink = vec3(0.024,0.001,0.084);
+        body = vec3(0.32,0.006,0.55);
+        ice = vec3(1.21,0.056,0.349);
+        flame = vec3(1.42,0.477,0.107);
+    } else if (palette == 3.0) {
+        ink = vec3(0.029,0.106,0.24);
+        body = vec3(0.19,0.45,0.72);
+        ice = vec3(0.86,1.05,1.27);
+        flame = vec3(0.38,1.24,0.45);
+    }
+    float deep = 0.13 + 0.96 * opal + 0.46 * (foil.g-0.5);
+    vec3 gem = ink + body * deep * deep;
+    gem = mix(gem,ice,clamp((opal*opal*0.53+0.27*streak) * (a.g+0.52),0.0,1.0));
+    gem += ice * (a.b*0.42+b.b*0.55+0.056)*deep;
+    gem *= 0.45 + 0.54 * (1.0-sq(fresnel)) - 0.24*n.y;
+    gem += mix(ice,flame,smoothstep(0.38,0.76,foil.r)) * shard * (0.46+0.98*foil.g);
+    gem += stars(far + 0.24*flow,seed) * (0.78+streak);
+    if (effect == 1.0) {
+        gem += vec3(1.3,1.09,0.82) * exp2(-103.0*size*size) + 0.28*ice*streak;
+    }
+    if (effect == 2.0) {
+        vec2 st = rotate2(0.2+phase*0.8)*q;
+        vec2 tri = vec2(abs(st.y),abs(st.x));
+        float distance_line = min(tri.y,abs(tri.x*0.866-tri.y*0.5));
+        float line = exp2(-distance_line*53.0) * (1.0 - smoothstep(0.035,0.75,size));
+        gem += vec3(1.1,0.91,0.63)*(line*2.8+exp2(-49.0*size*size)*2.1);
+    }
+    // A wide caustic at the lower edge and three distinct studio reflections.
+    float crescent = sq(max(0.0,1.0-abs(fresnel-0.45)*4.1)) * smoothstep(-0.27,0.89,-n.y+n.x*0.34);
+    gem += (ice*0.56+flame*0.24) * crescent;
+    float cold = smoothstep(0.75,0.99,reflected.y) * 0.29;
+    float key = dot(n,normalize(vec3(-0.384,0.567,0.729)));
+    float pane = smoothstep(0.982,0.991,key);
+    float glint = smoothstep(0.992,0.999,dot(n,normalize(vec3(0.29,0.44,0.83))));
+    float strip = smoothstep(0.78,0.93,reflected.x) * (1.0-smoothstep(0.89,0.99,reflected.x));
+    float rim = pow(fresnel,3.8);
+    gem += vec3(0.65,0.86,1.0)*(cold+rim*0.81+strip*0.23);
+    gem += vec3(1.04,1.03,1.08)*(pane*0.95+glint+0.52*pow(max(0.0,key),39.0));
+    ALBEDO = gem;
+}
