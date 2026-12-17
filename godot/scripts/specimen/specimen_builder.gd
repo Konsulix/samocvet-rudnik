@@ -821,6 +821,71 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 			keep_out.append([xf * (a0 + sp * (float(k) / n)), r * K * 1.15])
 	return _astra_leader(A, xf)
 
+## (17.12) fluorite as a composed museum specimen (scripts/specimen/fluorite.gd): its looks, its faceted cubes, their
+## traced insides; what it shows of our genes it shows itself (twin, phantom, zoned, atypical, druzy, the inclusions)
+const FL_SHOWN := ["twin", "phantom", "zoned", "atypical", "druzy", "inkspots", "clouds", "chlorite", "limonite", "anomaly"]
+## the legends a fluorite keeps its new body under (they live round it, not in our glass)
+const FL_FX_OK := ["jellyfish", "fireflies", "flutter"]
+
+func _fluorite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String, body: Color, core: Color) -> MeshInstance3D:
+	var F = preload("res://scripts/specimen/fluorite.gd").new()
+	var K := 0.5 * gs
+	var side := UP.cross(VIEW_DIR).normalized()
+	var xf := Transform3D(Basis(side, UP, VIEW_DIR).scaled(Vector3(K, K, K)), Vector3.ZERO)
+	F.make(root, seed_v, xf, {form = layout, twin = "twin" in tr, atypical = "atypical" in tr or String(gene.get("habit", "")) == "octa",
+		druzy = "druzy" in tr, body = body, core = core, zoned = 1.0 if "zoned" in tr else 0.0, phantom = 1.0 if "phantom" in tr else 0.0,
+		clouds = 1.0 if "clouds" in tr else 0.0, ink = 1.0 if "inkspots" in tr else 0.0, chlorite = 1.0 if "chlorite" in tr else 0.0,
+		rust = 1.0 if "limonite" in tr else 0.0})
+	F.stone_mi.set_meta("geo", F.geo_of(F.stone_pos))
+	F.solid_mi.set_meta("geo", F.geo_of(F.solid.positions))
+	for mi: MeshInstance3D in [F.stone_mi, F.solid_mi]:
+		mi.set_meta("astra", true)
+	F.solid_mi.set_meta("col", true)
+	F.stone_mi.set_meta("base", Color(0.2, 0.2, 0.2))
+	var lc: Vector3 = F.boxes[F.lead][0]
+	var lh: Vector3 = F.boxes[F.lead][2]
+	for id: String in F.marks:
+		if id in tr:
+			var m: Array = F.marks[id]
+			_mark(id, xf * (m[0] as Vector3), (xf.basis * (m[1] as Vector3)).normalized())
+	for e: Array in [["inkspots", 0.2], ["clouds", -0.2], ["chlorite", 0.0], ["anomaly", 0.4]]:
+		if String(e[0]) in tr:
+			_mark(String(e[0]), xf * (lc + Vector3(0, float(e[1]), 0.9) * lh), xf.basis.z.normalized())
+	if "limonite" in tr:
+		_mark("limonite", xf * (F.stone.surface(PI * 0.5, 0.9) as Vector3), UP)
+	# the rock for our genes' life: the stone's top
+	var stone = F.stone
+	var nrm_her := func(p: Vector3) -> Vector3:
+		var e := 0.01
+		var hx: float = (stone.point(p.x + e, p.z) as Vector3).y - (stone.point(p.x - e, p.z) as Vector3).y
+		var hz: float = (stone.point(p.x, p.z + e) as Vector3).y - (stone.point(p.x, p.z - e) as Vector3).y
+		return Vector3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)).normalized()
+	var inv := xf.affine_inverse()
+	st.rocky = true
+	st.rock = F.stone_mi
+	var rg := Geo.new()
+	for v: Vector3 in stone.crown_faces: rg.v.append(xf * v)
+	st.rock_geo = rg
+	st.pick = func() -> Vector3: return xf * (stone.surface(rng.next() * TAU, sqrt(rng.next()) * 0.95) as Vector3)
+	st.nrm = func(w: Vector3) -> Vector3: return (xf.basis * (nrm_her.call(inv * w) as Vector3)).normalized()
+	var hol := []
+	for i in 60:
+		var p: Vector3 = stone.surface(rng.next() * TAU, 0.4 + rng.next() * 0.55)
+		if F.exposure(p, Vector3.UP) < 0.7: hol.append([xf * p, (xf.basis * (nrm_her.call(p) as Vector3)).normalized()])
+	st.hollows = hol
+	for bx: Array in F.boxes:
+		var hv: Vector3 = bx[2]
+		keep_out.append([xf * (bx[0] as Vector3), hv.length() * K * 1.05])
+	var mi := MeshInstance3D.new()
+	mi.mesh = F.leader_mesh()
+	mi.transparency = 1.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = xf
+	mi.set_meta("geo", F.geo_of(F.lead_pos))
+	mi.set_meta("col", true)
+	root.add_child(mi)
+	return mi
+
 func _fr(lo: float, hi: float) -> float:
 	return lerpf(lo, hi, rng.next())
 
@@ -837,7 +902,12 @@ func _geo_of(m: ArrayMesh) -> Geo:
 	g.v = arr[Mesh.ARRAY_VERTEX]
 	if arr[Mesh.ARRAY_INDEX] != null: g.idx = arr[Mesh.ARRAY_INDEX]
 	else:
-		for i in g.v.size(): g.idx.append(i)   # (a flat triangle list: every three in turn)
+		# (a flat triangle list: every three in turn; built here, then given — Geo's own array pushed to from outside
+		# is copied whole at every push: 31 thousand points took six seconds)
+		var ix := PackedInt32Array()
+		ix.resize(g.v.size())
+		for i in g.v.size(): ix[i] = i
+		g.idx = ix
 	return g
 
 ## (17.12) our layouts with Astra's prisms (amethyst, our layout's half): the shape only, see _astra_shape
@@ -1550,7 +1620,12 @@ func _specimen(o: Dictionary) -> Node3D:
 	var astra_am := sid == "amethyst" and not layout in ["geode", "skull"] and not glass_fx and (her_genes or (coin < 0.5 and not "enhydro" in tr))
 	if sid == "amethyst" and not astra_am and (String(gene.get("gshape", "")) != "crescent" or glass_fx):
 		aq_shape = true
-	match "astra" if astra_am else layout:
+	var fl_new := sid == "fluorite" and not layout in ["geode", "skull"] and not "enhydro" in tr \
+		and SpecLegend.both(gene).all(func(f: String) -> bool: return f in FL_FX_OK)
+	match "astra" if astra_am else "fluorite_new" if fl_new else layout:
+		"fluorite_new":
+			main = _fluorite(tr, gs, seed_v, st, gene, layout, col, SpecMat.lin(core_hex))
+			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
 		"astra":
 			main = _astra_amethyst(tr, gs, seed_v, st, gene, layout)
 			tr = tr.filter(func(t: String) -> bool: return not t in ASTRA_SHOWN)

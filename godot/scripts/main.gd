@@ -934,6 +934,23 @@ func _ready() -> void:
 			st.test = true
 			Save.d.coll.append(st)
 		print("amethysts: 30")
+	if args.has("fluorites"):
+		# test data (17.12, fluorite as a museum specimen — scripts/specimen/fluorite.gd): 30 fluorites, every look
+		# (its looks come of the seed) and the genes its body shows: `-- save=flt screen=stones fluorites`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("fl_test", false))
+		var genes := [[], ["twin"], ["phantom"], ["zoned"], [], ["atypical"], ["druzy"], ["clouds"], ["chlorite"], ["inkspots"],
+			["anomaly"], ["limonite"], ["twin", "phantom"], [], ["zoned", "druzy"]]
+		for i in 30:
+			var sd := 810001 + i * 41
+			var st := Stones.roll(sd, 0, 0.8, 2)
+			st.sid = "fluorite"
+			st.kind = "druse" if i % 3 else "crystal"
+			st.traits = genes[i % genes.size()]
+			st.integ = 100
+			st.fl_test = true
+			st.test = true
+			Save.d.coll.append(st)
+		print("fluorites: 30")
 	if args.has("crescents"):
 		# test data: six amethyst geodes broken as a crescent (17.12, after Astra): `-- save=cres screen=stones crescents`
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("cres", false))
