@@ -202,6 +202,69 @@ static func mass_of(r: Node3D, body := false) -> Dictionary:
 static func quat_to_l(a: Vector3, b: Vector3) -> Quaternion:
 	return U.quat_to(a, b.normalized())
 
+## (17.12, after Astra's amethyst: scripts/astra/amethyst.gd _fan) the fan composition over the rock's top: returns how
+## the leading crystal
+func _fan(st: Dictionary, crystal: Callable, gs: float) -> MeshInstance3D:
+	var side := UP.cross(VIEW_DIR).normalized()   # across the picture
+	var tops: Array[Vector3] = []
+	for k in 80: tops.append(st.pick.call())
+	var lo := INF
+	var hi := -INF
+	var c0 := Vector3.ZERO
+	for p in tops:
+		lo = minf(lo, p.dot(side))
+		hi = maxf(hi, p.dot(side))
+		c0 += p
+	c0 /= tops.size()
+	var half := maxf(0.05, (hi - lo) * 0.5)
+	# the top point nearest a spot, given across the picture (-1..1) and toward the viewer (-1..1)
+	var near := func(u: float, v: float) -> Vector3:
+		var want := c0 + side * u * half + VIEW_DIR * v * half * 0.6
+		var best := tops[0]
+		for p in tops:
+			if (p - want).length_squared() < (best - want).length_squared(): best = p
+		return best
+	var mirror := 1.0 if rng.next() < 0.5 else -1.0
+	var density := rng.next()
+	var incline := lerpf(-0.45, 0.6, rng.next())
+	var opening := lerpf(0.5, 1.0, rng.next())
+	var rise := lerpf(1.13, 0.78, density) * lerpf(0.9, 1.1, rng.next())
+	var center := mirror * incline * 0.6
+	# (slender prisms, as hers are, whatever the species' own short points: a fan of stubs read as lumps)
+	var put := func(at: Vector3, bearing: float, toward: float, h: float, s: float, wk := 0.68) -> MeshInstance3D:
+		var dir := (UP * cos(bearing) + side * sin(bearing) + VIEW_DIR * toward).normalized()
+		# (its foot sunk into the rock: no crystal stands on a point)
+		return crystal.call(h, s, at - dir * 0.04 * s * gs, dir, {hk = 1.2, wk = wk})
+	# the leader: tall, a little off the middle, leaning with the fan
+	var lead: MeshInstance3D = put.call(near.call(-center * 0.5, lerpf(-0.3, 0.1, rng.next())), center, lerpf(-0.08, 0.12, rng.next()), (0.82 + 0.25 * density) * rise, 1.0, 0.8)
+	var shoots := roundi(2.6 + 6.2 * density)
+	var left := clampi(roundi(shoots * (0.5 + 0.38 * center)), 1, maxi(1, shoots - 1))
+	var slope := 0.19 * (rng.next() * 2.0 - 1.0)
+	for j in shoots:
+		var sx := -1.0 if j < left else 1.0
+		var k := j + 1 if j < left else j - left + 1
+		var steps := left if j < left else shoots - left
+		var u := (float(k) + lerpf(-0.21, 0.13, rng.next())) / float(steps)
+		var bearing := center + (sx * opening - 0.56 * center) * u
+		var foot: Vector3 = near.call(-center * 0.5 + (sx * 0.62 + center * 0.5) * u, lerpf(-0.45, 0.35, rng.next()))
+		var share := lerpf(0.55, 1.0, smoothstep(0.0, 0.76, density))
+		var h := rise * share * lerpf(0.58, 1.0, rng.next()) * (1.0 - (0.22 + sx * slope) * u)
+		put.call(foot, bearing, lerpf(-0.3, 0.15, rng.next()), h, lerpf(0.6, 0.9, rng.next()) * (1.0 - 0.25 * u))
+	# one shorter behind: the group is not a flat card from the side
+	put.call(near.call(lerpf(-0.2, 0.2, rng.next()), -0.9), lerpf(-0.4, 0.4, rng.next()), -0.6, rise * lerpf(0.35, 0.6, rng.next()), 0.6)
+	# small ones round the edge, growing outward
+	var rim_n := 5 + int(rng.next() * 5)
+	for i in rim_n:
+		var a := (float(i) + lerpf(-0.3, 0.3, rng.next())) * TAU / float(rim_n)
+		var foot: Vector3 = near.call(cos(a) * 0.95, sin(a) * 0.95)
+		var out := (foot - c0)
+		out.y = 0.0
+		var ob := out.normalized() if out.length() > 0.001 else side
+		var dir := (UP * lerpf(0.8, 1.6, rng.next()) + ob).normalized()
+		var sz := lerpf(0.42, 0.9, rng.next())
+		crystal.call(0.35 * sz, 0.4 * sz, foot - dir * 0.03 * gs, dir)
+	return lead
+
 func _rv() -> Vector3:
 	return Vector3(rng.next() - 0.5, rng.next() - 0.5, rng.next() - 0.5)
 
@@ -1278,10 +1341,16 @@ func _specimen(o: Dictionary) -> Node3D:
 					if c.y - Vector2(c.x, c.z).length() * 0.3 > b.y - Vector2(b.x, b.z).length() * 0.3:
 						b = c
 				return b
-			for k in int((14 + int(floor(rng.next() * 14))) * float(look.get("dense", 1.0))):
-				var f := pow(rng.next(), 1.8) if k else 1.0
-				var p: Vector3 = st.pick.call() if k else top_pick.call()
-				var dir: Vector3 = lean.call((st.nrm.call(p) as Vector3).lerp(UP, 0.55 if k else 0.85), 0.6 if k else 0.25)
+			# (17.12, after Astra's amethyst) a fan: one leading crystal, its neighbours fanned out over an arc to either side,
+			# lower toward the ends and lower on one side than the other, one shorter behind, small ones round the edge
+			# growing outward — the eye takes one big shape first. Then only a few small ones over the plate
+			var fanned := rng.next() < float(look.get("fan", 0.0))
+			if fanned:
+				main = _fan(st, crystal, gs)
+			for k in int((14 + int(floor(rng.next() * 14))) * float(look.get("dense", 1.0)) * (0.45 if fanned else 1.0)):
+				var f := (pow(rng.next(), 1.8) if k else 1.0) * (0.45 if fanned else 1.0)
+				var p: Vector3 = st.pick.call() if k or fanned else top_pick.call()
+				var dir: Vector3 = lean.call((st.nrm.call(p) as Vector3).lerp(UP, 0.55 if k or fanned else 0.85), 0.6 if k or fanned else 0.25)
 				var c: MeshInstance3D
 				if cubic and look.get("steps", false):
 					# galena: true cubes with stepped terraces, tumbled at any angle, a few stood on a corner

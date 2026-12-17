@@ -711,7 +711,8 @@ void fragment() {
 				float thk = 1.0 - eg;
 				vec2 luv = SCREEN_UV - bend + env.xy * vec2(-1.0, 1.0) * 0.07 * thk;
 				vec3 lens = behind(luv, blur * 0.5) * absorb * vec3(0.92, 1.0, 1.06);
-				body = mix(body, lens * 1.05, 0.9 * enh_k);
+				// (own colour: the lens only darkens and shifts its own deep body — the card behind it was an opaque oval)
+				body = mix(body, mix(lens * 1.05, body * 0.55 + lens * 0.12, own_k), 0.9 * enh_k);
 				// its wall: a thin dark line where it turns away, a faint bright lip just inside it
 				float line = smoothstep(0.72, 0.95, eg);
 				float lip = smoothstep(0.45, 0.72, eg) * (1.0 - line);
