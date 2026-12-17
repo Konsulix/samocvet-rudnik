@@ -23,9 +23,18 @@ void fragment() {
         shade *= mix(0.68,0.98,COLOR.r);
         shade += 0.13*(1.0-smoothstep(0.05,0.18,surface.g));
     }
+    if (tissue == 2) {
+        green = mix(vec3(0.75,0.68,0.71),vec3(0.90,0.84,0.84),COLOR.g);
+        // Darkened base and under-cap shadow, satin sheen on the cuticle.
+        float pale = dot(surface,vec3(0.25,0.62,0.13));
+        surface *= vec3(0.68,0.62,0.61)/(1.0+1.08*pale);
+        shade *= 0.74+0.21*smoothstep(0.66,0.94,COLOR.r);
+        ROUGHNESS = 0.84-0.32*smoothstep(0.74,0.99,COLOR.r);
+    }
     ALBEDO = surface*shade*green;
+    if (tissue == 2) EMISSION = 0.064*ALBEDO;
     BACKLIGHT = 0.13*ALBEDO;
-    SPECULAR = 0.12;
+    SPECULAR = (tissue == 2) ? 0.21 : 0.12;
     RIM = 0.08;
     RIM_TINT = 0.90;
 }

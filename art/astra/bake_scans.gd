@@ -5,6 +5,9 @@ extends SceneTree
 
 func _init() -> void:
     var source := ["fern3d/frond_a","fern3d/frond_b"]
+    source.append_array(["fungi/agaric_gold_a", "fungi/agaric_gold_b", "fungi/agaric_red",
+            "fungi/bolete_wine", "fungi/bolete_suede",
+            "fungi/panther_0", "fungi/panther_1", "fungi/panther_2"])
     for entry: String in source:
         var path := "res://assets/specimen/"+entry+".obj"
         var original := load(path) as Mesh
