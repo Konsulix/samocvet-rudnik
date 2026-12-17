@@ -229,6 +229,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)
+    mat.set_shader_parameter("terraces", load("res://assets/astra/fluorite_steps.png"))
     mat.set_shader_parameter("cores", centers)
     mat.set_shader_parameter("spins", spins)
     mat.set_shader_parameter("count", cells.size())

@@ -3,6 +3,7 @@ render_mode unshaded, cull_back, depth_draw_always, blend_mix;
 
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
 uniform vec4 shelf;
 uniform float phase;
 uniform vec4 cores[10];
@@ -40,6 +41,13 @@ vec2 planar(vec3 p, vec3 n) {
     vec3 a = abs(n);
     if (a.x > max(a.y,a.z)) return p.yz;
     return a.y > a.z ? p.zx : p.xy;
+}
+vec3 relief(vec2 slope, vec3 n) {
+    vec3 a = abs(n);
+    vec3 t = vec3(slope,0.0);
+    if (a.x > max(a.y,a.z)) t = t.zxy;
+    else if (a.y > a.z) t = t.yzx;
+    return t - n*dot(n,t);
 }
 
 float border(vec3 p, float r) {
@@ -184,6 +192,12 @@ void fragment() {
     mat3 inverse_frame = transpose(frame);
     vec3 n = normalize(inverse_frame * NORMAL);
     vec3 view = normalize(inverse_frame * VIEW);
+    vec2 face = planar(cell.xyz,n);
+    vec2 offset_uv = vec2(COLOR.r,COLOR.g) + vec2(n.y*0.71-n.z*0.36,n.x*0.45);
+    vec3 etch = texture(terraces,face*(0.25+0.29*UV.y)+offset_uv).rgb;
+    float worn = (0.25+0.65*smoothstep(0.26,1.0,max(abs(face.x),abs(face.y)))+0.16*COLOR.g);
+    vec3 slope_n = relief(etch.xy-vec2(0.50196),n);
+    n = normalize(n + slope_n * (0.33*worn*smoothstep(0.02,0.21,dot(view,n))));
     vec3 d = refract(-view,n,0.6993);
     vec3 p = cell.xyz * 0.9998;
     float seed = COLOR.r;
@@ -271,10 +285,13 @@ void fragment() {
         float arc = sq(1.0-smoothstep(0.0,0.017,abs(gap-0.032)));
         body += (water+vec3(0.34,0.42,0.55))*(0.21*bright+0.16*arc)*(0.25+grit.g);
     }
-    vec3 r = reflect(-VIEW,NORMAL);
+    vec3 r = frame*reflect(-view,n);
     vec3 window = reflection(normalize(r+frame*(cell.xyz*radius)*0.58));
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 spec = window * (0.017+0.085*grazing);
+    float glaze = smoothstep(0.27,0.79,etch.z)*worn;
+    spec *= 1.0-0.45*glaze;
+    spec += vec3(0.28,0.39,0.56)*(0.29*glaze+0.28*length(slope_n))*(0.58+0.43*r.y);
     spec += vec3(0.39,0.59,0.89)*(0.28*grazing + COLOR.b*(0.067 + 0.19*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);
