@@ -573,6 +573,11 @@ func _ready() -> void:
 	if args.has("candle_taps"): CardCandle.test_taps = float(args.candle_taps)
 	if args.has("candle_burn"): CardCandle.test_burn = float(args.candle_burn)
 	if args.has("candle_song"): CardCandle.test_song = float(args.candle_song)
+	if args.has("astra_inv"):
+		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("amethyst", "amethyst", [84, 3, 4, 38, 21, 37])
+		Admin.astra_add("own", "opal", [25, 9, 38, 20, 22, 93])
 	if args.has("fx_inv"):
 		# test data: a stone with this living effect in the inventory: `-- save=fx screen=stones fx_inv=jellyfish`; marked
 		# test, the old ones replaced

@@ -257,7 +257,8 @@ static func key_of(o: Dictionary) -> String:
 static func of_stone(s: Dictionary) -> Dictionary:
 	var o := {seed = s.id, sid = s.sid, kind = s.get("kind", "crystal"), gi = s.gi, traits = s.get("traits", []), legend = s.get("legend", false), cut = s.get("cut", "")}
 	if s.has("fx"): o.fx = s.fx
-	if s.has("astra"): o.astra = s.astra   # (astra experiment: SpecimenBuilder.build)
+	if s.has("astra"): o.astra = s.astra
+	if s.has("astra_seed"): o.seed = int(s.astra_seed)   # (astra experiment: SpecimenBuilder.build)
 	# (the depth it came from: deeper finds grow more crowded — SpecGenome, Stones.depth_forms)
 	if s.has("dl"): o.dl = int(s.dl)
 	if s.has("shroom"): o.shroom = s.shroom
