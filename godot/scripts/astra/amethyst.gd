@@ -83,6 +83,11 @@ func _make(seed_v: int) -> Node3D:
         garden.grow(root)
         if garden.id != "":
             _badge(garden.id,garden.label,garden.marker,garden.normal)
+        if garden.with_moss and garden.id == "mushrooms":
+            var cover := Garden.new(seed_v ^ 0x593a,stone,associates,source,spine,radii)
+            cover.grow(root,garden.reserved)
+            if cover.id=="moss":
+                _badge(cover.id,cover.label,cover.marker,cover.normal)
         _druse(garden)
     associates.finish(root)
     var mask := PackedVector4Array()

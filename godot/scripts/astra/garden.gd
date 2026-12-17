@@ -12,6 +12,8 @@ var starts: PackedVector3Array
 var spans: PackedVector3Array
 var sizes: PackedFloat32Array
 var reserved: int
+var with_moss := false
+var colony_start := -1
 var rng := RandomNumberGenerator.new()
 var mesh := Batch.new()
 var scans := ArrayMesh.new()
@@ -46,7 +48,10 @@ func _room(p: Vector3) -> float:
         space = minf(space,(v-t*d).length()-sizes[i]*1.106)
     for i in reserved:
         var s := minerals.seats[i]
-        space = minf(space,p.distance_to(Vector3(s.x,s.y,s.z))-s.w)
+        # A mushroom needs its full cap radius above ground. At the base
+        # only its stem competes for space with the underlying moss.
+        var radius := 0.53*s.w if colony_start>=0 and i>=colony_start else s.w
+        space = minf(space,p.distance_to(Vector3(s.x,s.y,s.z))-radius)
     return space
 
 func _reserve(p: Vector3, r: float) -> void:
@@ -111,13 +116,15 @@ func _locate(height: float, flank: float, space_limit := 0.47) -> void:
     out = Vector3(cos(bearing),0,sin(bearing))
     across = out.cross(Vector3.UP)
 
-func grow(root: Node3D) -> void:
-    var roll := rng.randf()
+func grow(root: Node3D, beneath := -1) -> void:
+    colony_start = beneath
+    var roll := rng.randf() if beneath<0 else 0.0
     if roll < 0.16:
         _moss()
     elif roll < 0.32:
         _fern()
     elif roll < 0.48:
+        with_moss = roll < 0.36
         _mushrooms()
     elif roll < 0.64:
         _bubbles()
@@ -135,11 +142,12 @@ func grow(root: Node3D) -> void:
         mat.shader = load("res://shaders/astra/bubbles.gdshader")
         mat.render_priority = 2
     elif id == "moss":
-        _shade_roots()
+        if beneath<0:
+            _shade_roots()
         mat.shader = load("res://shaders/astra/moss.gdshader")
         mat.set_shader_parameter("moss_color",load("res://assets/textures/concrete_moss/concrete_moss_diff_1k.jpg"))
         mat.set_shader_parameter("moss_normal",load("res://assets/textures/concrete_moss/concrete_moss_nor_gl_1k.jpg"))
-    mesh.finish(root,"Garden",mat)
+    mesh.finish(root,"Garden" if beneath<0 else "Understory",mat)
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,n: Vector3,color: Color,kind := 0.0) -> void:
     mesh.triangle(a,b,c,n,color,Vector2(kind,0))
@@ -325,7 +333,9 @@ func _fruit(name: String, p: Vector3, lean: Vector3, h: float, girth: float) -> 
     var pose := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,_f(0,TAU))
     pose *= Basis.from_scale(Vector3(girth,1.0,girth)*h)
     _reserve(p,0.12+0.35*h)
-    return _scan(name,p-axis*minf(0.059,0.115*h),pose,2,0.94)
+    # The button scan includes the swollen underground foot.
+    var buried := 0.30*h if name=="panther_2" else minf(0.059,0.115*h)
+    return _scan(name,p-axis*buried,pose,2,0.94)
 
 func _mushrooms() -> void:
     _locate(0.76,0.17,0.53)

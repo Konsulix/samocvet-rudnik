@@ -57,15 +57,22 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
 # Test the badge against the actual static mesh, and the plant / bubble
 # vertices against the same large-prism capsules the optics receive.
 func inspect_growth(node: Node3D, genes: Dictionary, grown: Dictionary) -> void:
-    var key := ""
-    for trait_name in ["moss","fern","mushrooms","bubbles"]:
-        if genes.has(trait_name):
-            check(key.is_empty(),"multiple garden badges")
-            key = trait_name
-    var garden := node.get_node_or_null("Garden") as MeshInstance3D
-    check((garden != null) == (key != ""),"garden and badge disagree")
-    if not garden or key.is_empty() or not grown.has(key):
-        return
+    var count := 0
+    var both := genes.has("moss") and genes.has("mushrooms")
+    for key: String in ["moss","fern","mushrooms","bubbles"]:
+        if not genes.has(key):
+            continue
+        count += 1
+        var part := "Understory" if both and key=="moss" else "Garden"
+        var garden := node.get_node_or_null(part) as MeshInstance3D
+        check(garden != null and grown.has(key),"garden and badge disagree")
+        if garden and grown.has(key):
+            inspect_patch(node,garden,key,grown)
+    check(count <= (2 if both else 1),"unexpected growth combination")
+    check(node.has_node("Garden") == (count>0),"unlabelled garden")
+    check(node.has_node("Understory") == both,"unlabelled moss")
+
+func inspect_patch(node: Node3D, garden: MeshInstance3D, key: String, grown: Dictionary) -> void:
     var vs := PackedVector3Array()
     for surface in garden.mesh.get_surface_count():
         vs.append_array(garden.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX])

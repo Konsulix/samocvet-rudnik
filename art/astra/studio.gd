@@ -1,4 +1,4 @@
-## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait]
+## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait] [growth]
 extends SceneTree
 
 var options := OS.get_cmdline_user_args()
@@ -108,6 +108,13 @@ func go() -> void:
                 box = b if empty else box.merge(b)
                 empty = false
         specimen.position = -box.get_center()
+        if options.has("growth") and specimen.has_node("Garden"):
+            var crown := specimen.get_node("Garden") as MeshInstance3D
+            var focus := crown.get_aabb().get_center()
+            if specimen.has_node("Understory"):
+                var moss := specimen.get_node("Understory") as MeshInstance3D
+                focus = focus.lerp(moss.get_aabb().get_center(),0.38)
+            specimen.position = -focus
         var dist := box.size[box.size.max_axis_index()] * 2.96 / zoom
         camera.look_at_from_position(Vector3(0, sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt))) * dist, Vector3.ZERO)
         if options.has("portrait"):
