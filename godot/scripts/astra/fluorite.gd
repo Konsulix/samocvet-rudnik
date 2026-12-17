@@ -5,8 +5,10 @@ const Cell := preload("res://scripts/astra/fluorite_cell.gd")
 const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const LIMIT := 10
+enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
 
 var rng := RandomNumberGenerator.new()
+var habit := Habit.POCKET
 var bed: Matrix
 var cells: Array[Cell] = []
 var genes := {}
@@ -29,12 +31,37 @@ func _make(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
     rng.seed = seed_v ^ 0x5bc47f8e
+    var traits := RandomNumberGenerator.new()
+    traits.seed = seed_v ^ 0x1cb7ca42
+    var roll := traits.randf()
+    if roll < 0.18:
+        habit = Habit.TWIN
+    elif roll < 0.35:
+        habit = Habit.STAIR
+    elif roll < 0.47:
+        habit = Habit.DIAMOND
+    elif roll < 0.54:
+        habit = Habit.GATE
     hand = -1.0 if rng.randf() < 0.5 else 1.0
     var tone := rng.randf()
     water = Vector3(0.012, 0.78, 0.42).lerp(Vector3(0.021, 0.39, 1.0), tone)
     rim = Vector3(0.025, 0.22, 0.55).lerp(Vector3(0.19, 0.015, 0.61), rng.randf())
-    bed = Matrix.new(seed_v, _f(1.02, 1.15), _f(0.60, 0.80))
-    _pocket()
+    var width := _f(1.02, 1.15)
+    if habit == Habit.STAIR:
+        width *= 0.89
+    if habit == Habit.GATE:
+        width *= 1.09
+    bed = Matrix.new(seed_v, width, _f(0.60, 0.80))
+    match habit:
+        Habit.TWIN: _twins()
+        Habit.STAIR: _stair()
+        Habit.DIAMOND: _diamonds()
+        Habit.GATE: _gate()
+        _: _pocket()
+    if habit != Habit.GATE:
+        _satellites()
+    if traits.randf() < 0.20:
+        _badge("tidal", "Tidal core", cells[0], Vector3(0, 0.17, 1))
     _finish(root)
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
@@ -45,28 +72,85 @@ func _frame(roll: float, yaw: float, tilt: float) -> Basis:
     return Basis(Vector3.BACK, hand * roll) * Basis(Vector3.UP, hand * yaw) * Basis(Vector3.RIGHT, tilt)
 
 func _plant(x: float, z: float, r: float, frame: Basis, buried: float, cut: float = 0.0) -> Cell:
-    var p := bed.point(x * hand, z)
-    var c := Cell.new(p, frame, r, cut if cut > 0 else _f(2.67, 2.92), rng.randf(), _f(0.015, 0.033))
+    var c := _grow(bed.point(x * hand, z), r, frame, cut)
     var normal := Vector3(-bed.slope, 1, bed.pitch)
     c.center.y += c.reach(normal) - r * buried
+    return c
+
+func _grow(p: Vector3, r: float, frame: Basis, cut: float = 0.0) -> Cell:
+    var c := Cell.new(p, frame, r, cut if cut > 0 else _f(2.61, 2.93), rng.randf(), _f(0.015, 0.033))
     cells.append(c)
     return c
 
 func _pocket() -> void:
     var r := _f(0.48, 0.61)
     var frame := _frame(_f(-0.02, 0.66), _f(0.25, 0.76), _f(0.04, 0.49))
-    var head := _plant(_f(-0.25, -0.07), _f(-0.22, 0.01), r, frame, _f(0.49, 0.73))
+    _plant(_f(-0.25, -0.07), _f(-0.22, 0.01), r, frame, _f(0.49, 0.73))
     var side := _frame(_f(-0.67, 0.14), _f(-0.53, 0.31), _f(-0.06, 0.55))
     _plant(_f(0.44, 0.67), _f(-0.16, 0.13), _f(0.28, 0.42), side, _f(0.41, 0.72))
     _plant(_f(-0.83, -0.65), _f(-0.12, 0.19), _f(0.16, 0.28), frame, 0.52)
-    var n := rng.randi_range(2, 4)
+    if rng.randf() < 0.49:
+        _plant(_f(0.14, 0.56), -0.35, _f(0.27,0.41), frame, 0.47)
+
+func _twins() -> void:
+    # A penetration twin rotated a sixth turn about a shared body diagonal.
+    var r := _f(0.46, 0.55)
+    var axis := Vector3(hand, _f(-0.56, -0.12), _f(-0.21, 0.21)).normalized()
+    var line := Vector3(hand, 1, 1).normalized()
+    var frame := Basis(Quaternion(line,axis)) * Basis(line,_f(-0.65,0.31))
+    var a := _plant(-0.35, _f(-0.18, 0.0), r, frame, 0.47)
+    var b := _grow(a.center + axis * _f(0.63, 0.81), r*_f(0.86, 1.04), frame * Basis(line, PI / 3.0))
+    _badge("twins", "Twins", b, Vector3(hand * 0.34, 0.83, 0.52))
+    _plant(-0.71, 0.05, _f(0.14,0.23), frame, 0.63)
+    _plant(0.69, -0.13, _f(0.17,0.27), b.basis, 0.62)
+
+func _stair() -> void:
+    var frame := _frame(_f(-0.24, 0.21), _f(0.22,0.65), _f(0.03,0.22))
+    var r := _f(0.33, 0.405)
+    var foot := _plant(-0.33, -0.03, r, frame, 0.52)
+    var crown := _grow(foot.center + frame*Vector3(-0.12*hand,1.59*r,-0.13), r*_f(0.85,1.10), frame)
+    var top := _grow(crown.center + frame*Vector3(-0.092*hand,1.21*r,-0.087), r*_f(0.57,0.83), frame)
+    _badge("cascade", "Cascade", top, Vector3(0, 0.96, 0.53))
+    var p := crown.center
+    for i in 3:
+        r *= _f(0.72, 0.85)
+        p += frame * Vector3(hand*r*1.35, -1.16*r, _f(0.045,0.136))
+        p.y = maxf(p.y,bed.point(p.x,p.z).y + 0.60*r)
+        _grow(p,r,frame)
+    _plant(0.39, -0.13, _f(0.21,0.31), frame, 0.59)
+
+func _diamonds() -> void:
+    var frame := _frame(_f(-0.36, 0.29), _f(-0.58, 0.49), _f(-0.23,0.28))
+    var main := _plant(-0.18, -0.10, _f(0.72,0.85), frame, 0.34, _f(1.025,1.21))
+    _badge("octa", "Octahedra", main, Vector3(-0.16 * hand, 1, 0.26))
+    _plant(0.54, -0.04, _f(0.25,0.38), _frame(-0.44, 0.49, 0.12), 0.53)
+    _plant(-0.68, 0.035, _f(0.17,0.24), _frame(0.37, 0.2, 0.13), 0.46)
+    _plant(_f(0.21,0.44), 0.26, _f(0.28,0.41), _frame(0.59, 0.15, 0.03), 0.35, 1.10)
+
+func _gate() -> void:
+    # Two curving strings of intergrowths meet in a larger keystone.
+    var shift := _f(-0.15, 0.15)
+    var h := _f(1.40, 1.55)
+    var head := _grow(Vector3(shift, h, -0.19), _f(0.33,0.41), _frame(_f(0.43,0.96),0.38,0.19))
+    _badge("gate", "Moon gate", head, Vector3(0, 0.98, 0.14))
+    for side: float in [-1.0,1.0]:
+        var tilt := _f(-0.10, 0.10)
+        var x := side * _f(0.70,0.79)
+        var base := _plant(x, -0.08, _f(0.30,0.34), _frame(side*0.25,0.24,0.21),0.63)
+        var f := _frame(side*0.53+tilt,_f(0.07,0.65),_f(-0.19,0.46))
+        var shoulder := Vector3(0.55*side*hand+shift*0.7,h-0.21+tilt,-0.14)
+        _grow(base.center.lerp(shoulder,0.48) + Vector3(side*hand*0.13,0,0), _f(0.24,0.32), f)
+        _grow(shoulder, _f(0.27,0.34), f)
+        _plant(side*0.60, 0.28, _f(0.109,0.18), f, 0.53)
+
+func _satellites() -> void:
+    var frame := cells[0].basis
+    var n := mini(LIMIT - cells.size(),rng.randi_range(2, 4))
     for i in n:
         var x := lerpf(-0.60, 0.61, (i + _f(0.03, 0.96)) / n)
         var z := _f(0.34, 0.50) - absf(x) * 0.12
         var f := frame if rng.randf() < 0.6 else _frame(_f(-0.6, 0.6), _f(-0.79, 0.79), _f(0, 0.59))
         _plant(x, z, _f(0.093, 0.206), f, 0.69)
-    if rng.randf() < 0.37:
-        _badge("tidal", "Tidal core", head, Vector3(0, 0.23, 1))
 
 func _finish(parent: Node3D) -> void:
     var centers := PackedVector4Array()
