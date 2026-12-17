@@ -89,15 +89,15 @@ func make(root: Node3D, seed_v: int, xf: Transform3D, opts := {}) -> void:
 	# its colour on its own stream
 	var cr := RandomNumberGenerator.new()
 	cr.seed = seed_v ^ 0x1b873593
-	var tot := 0.0
-	for p: Array in PALETTE: tot += float(p[4])
-	var pick := cr.randf() * tot
-	var pi_ := 0
-	while pi_ < PALETTE.size() - 1 and pick > float(PALETTE[pi_][4]):
-		pick -= float(PALETTE[pi_][4])
-		pi_ += 1
-	# (a rhomb stack likes to be Iceland spar)
-	if look == Look.STACK and cr.randf() < 0.45: pi_ = 0
+	# the colour the species' palette gave it (SpecLooks.calcite: white, honey, pink — the awards read that pick),
+	# each in its own shades: a white Iceland spar or milky, a honey honey or orange, a pink pink
+	var pal_i := int(opts.get("pal", 0))
+	var pi_ := 2
+	if pal_i == 1: pi_ = 1 if cr.randf() < 0.65 else 4
+	elif pal_i == 2: pi_ = 3
+	else:
+		pi_ = 0 if cr.randf() < (0.6 if look == Look.STACK else 0.45) else 2
+		if cr.randf() < 0.08: pi_ = 5
 	var pal: Array = PALETTE[pi_]
 	body = Color.hex(int(pal[0]) << 8 | 0xff).srgb_to_linear()
 	core = Color.hex(int(pal[1]) << 8 | 0xff).srgb_to_linear()
@@ -114,14 +114,15 @@ func make(root: Node3D, seed_v: int, xf: Transform3D, opts := {}) -> void:
 	stone = Agate.new(rng, span)
 	# a massive plate, thicker than the fluorite's
 	stone.drop *= 0.42
+	# the rock its genome chose (Glass Half Full reads it: calcite on limestone), in our own palette
 	var kr := RandomNumberGenerator.new()
 	kr.seed = seed_v ^ 0x2545f491
-	var kw := [3.0, 2.0, 2.5, 1.0, 1.0]
-	var kp := kr.randf() * 9.5
-	rock_kind = 0
-	while rock_kind < 4 and kp > kw[rock_kind]:
-		kp -= kw[rock_kind]
-		rock_kind += 1
+	match String(opts.get("rock", "limestone")):
+		"limestone", "gypsum", "marl": rock_kind = 0 if kr.randf() < 0.75 else 1
+		"basalt", "lava": rock_kind = 2
+		"slate", "shale", "black_shale": rock_kind = 3
+		"ironstone": rock_kind = 4
+		_: rock_kind = 1
 	match look:
 		Look.BRUSH: _brush(form == "single")
 		Look.CRUST: _crust()
@@ -640,10 +641,10 @@ func leader_mesh() -> ArrayMesh:
 
 # ---- the builder's hook ----------------------------------------------------------------------------------------
 
-## whether a calcite takes this body (not a geode or skull, not an enhydro, no legend that lives in our glass)
+## whether a calcite takes this body (not a geode, skull or floater — a floater has no plate, not an enhydro, no legend that lives in our glass)
 static func takes(sid: String, layout: String, tr: Array, fx: Array) -> bool:
 	if OS.get_cmdline_user_args().has("ca_old"): return false   # (a test key: the old body, to compare)
-	return sid == "calcite" and not layout in ["geode", "skull"] and not "enhydro" in tr \
+	return sid == "calcite" and not layout in ["geode", "skull", "floater"] and not "enhydro" in tr \
 		and fx.all(func(f: String) -> bool: return f in FX_OK)
 
 ## builds it into the builder `B` (SpecimenBuilder): marks its genes, gives the shared layer its rock; returns the
@@ -661,6 +662,11 @@ static func attach(B, tr: Array, gs: float, seed_v: int, st: Dictionary, gene: D
 		clouds = 1.0 if "clouds" in tr else 0.0, ink = 1.0 if "inkspots" in tr else 0.0, chlorite = 1.0 if "chlorite" in tr else 0.0,
 		rust = 1.0 if "limonite" in tr else 0.0, film = 1.0 if "aurora" in tr else 0.55 if "irid" in tr else 0.0}
 	if "anomaly" in tr: opts.anomaly_col = col
+	opts.rock = String(gene.get("rock", "limestone"))
+	var pal: Array = SpecLooks.of("calcite").get("palette", [])
+	var ws: Array = []
+	for i in pal.size(): ws.append([i, float(pal[i][2])])
+	if ws.size(): opts.pal = int(Stones.pick_w(ws, Rng32.new((seed_v * 1597334677 + 31) % 4294967296)))
 	C.make(B.root, seed_v, xf, opts)
 	C.stone_mi.set_meta("geo", geo_of(C.stone_pos))
 	C.solid_mi.set_meta("geo", geo_of(C.solid.positions))
@@ -703,8 +709,9 @@ static func attach(B, tr: Array, gs: float, seed_v: int, st: Dictionary, gene: D
 	st.hollows = hol
 	for bx: Array in C.boxes:
 		var hv: Vector3 = bx[2]
-		if hv.y < 0.06: continue
-		B.keep_out.append([xf * (bx[0] as Vector3), hv.length() * K * 0.9])
+		# (the small crowd may be grown over: a crust of dogteeth left no room for a tuft of straw)
+		if hv.y < 0.16: continue
+		B.keep_out.append([xf * (bx[0] as Vector3), hv.length() * K * 0.8])
 	var mi := MeshInstance3D.new()
 	mi.mesh = C.leader_mesh()
 	mi.transparency = 1.0
@@ -712,5 +719,6 @@ static func attach(B, tr: Array, gs: float, seed_v: int, st: Dictionary, gene: D
 	mi.transform = xf
 	mi.set_meta("geo", geo_of(C.lead_pos))
 	mi.set_meta("col", true)
+	mi.set_meta("astra", true)   # (a metal may perch on it: SpecForms.perch reads the leader's Geo)
 	B.root.add_child(mi)
 	return mi
