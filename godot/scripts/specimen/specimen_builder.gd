@@ -1626,7 +1626,13 @@ func _specimen(o: Dictionary) -> Node3D:
 		aq_shape = true
 	var fl_new := sid == "fluorite" and not layout in ["geode", "skull"] and not "enhydro" in tr \
 		and SpecLegend.both(gene).all(func(f: String) -> bool: return f in FL_FX_OK)
-	match "astra" if astra_am else "fluorite_new" if fl_new else layout:
+	# (17.12) a calcite as a composed museum specimen (scripts/specimen/calcite.gd): its looks, its faceted solids
+	var ca_new: bool = (load("res://scripts/specimen/calcite.gd") as GDScript).takes(sid, layout, tr, SpecLegend.both(gene))
+	match "astra" if astra_am else "fluorite_new" if fl_new else "calcite_new" if ca_new else layout:
+		"calcite_new":
+			var CA := load("res://scripts/specimen/calcite.gd") as GDScript
+			main = CA.attach(self, tr, gs, seed_v, st, gene, layout, col)
+			tr = tr.filter(func(t: String) -> bool: return not t in CA.SHOWN)
 		"fluorite_new":
 			main = _fluorite(tr, gs, seed_v, st, gene, layout, col, SpecMat.lin(core_hex))
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
