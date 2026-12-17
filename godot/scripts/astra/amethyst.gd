@@ -161,6 +161,50 @@ func _collar(foot: Vector3, shaft: Vector3, radius: float, roll: float) -> void:
         var tint := Color(buds.randf(),0,buds.randf_range(0.41,0.77),0.84)
         Quartz.grow(clear,buds,site,axis,radius * buds.randf_range(1.34,2.0),r,roll,tint)
 
+# A crowd of slender neighbours fans out over a shallow arc. With more
+# space the central prism grows wider, and the lateral shoots stay low.
+func _fan(height: float, breadth: float) -> void:
+    var density := _f(0.0,1.0)
+    var incline := _f(-0.49,0.65)
+    var opening := _f(0.48,1.02)
+    var rise := _f(0.84,1.18) * lerpf(1.13,0.75,density)
+    var wide := lerpf(1.31,0.55,density)
+    var width := clampf(breadth * wide,0.207,0.58)
+    # A rim of frost needs a broad shoulder above, and clear of, the side tips.
+    var frosted := companion >= 0.34 and companion < 0.45
+    if frosted:
+        incline *= 0.47
+        opening = 0.79 + opening*0.39
+        rise = lerpf(1.05,1.14,density)
+        density = lerpf(0.66,0.93,density)
+    var center := mirror * incline
+    var x := -center * 0.53
+    var root := stone.point(x,_f(-0.2,0.04))
+    var axis := Vector3(sin(center),cos(center),_f(-0.11,0.17))
+    _spire(root,axis,height * rise,maxf(0.447,width) if frosted else width,true)
+    var shoots := roundi(1.35 + 7.5*density)
+    var slope := 0.19 * sin(stone.phase * 4.7)
+    var left := clampi(roundi(shoots*(0.5+0.38*center)),1,maxi(1,shoots-1))
+    for j in shoots:
+        var sign_x := -1.0 if j < left else 1.0
+        var k := j+1 if j < left else j-left+1
+        var steps := left if j < left else shoots-left
+        var u := (k+_f(-0.21,0.13))/steps
+        var bearing := center + (sign_x*opening - 0.56*center)*u
+        var stem := x + (sign_x*0.62 - x)*u
+        var site := stone.point(stem,-0.188 + _f(-0.235,0.22) + 0.074*u)
+        var dir := Vector3(sin(bearing),cos(bearing),_f(-0.38,0.16))
+        var share := lerpf(0.38,1.04,smoothstep(0.0,0.76,density))
+        var h := height*rise*share*_f(0.58,1.12)*(1.0-(0.22+sign_x*slope)*u)
+        var r := minf(0.29*h,width*_f(0.58,0.97))
+        if frosted:
+            h *= 0.81
+            r = minf(r,0.214)
+        _spire(site,dir,h,r)
+    # A shorter, receding growth keeps the group interesting from behind.
+    var back := stone.point(_f(-0.2,0.19),-0.46)
+    _spire(back,Vector3(_f(-0.45,0.45),1,-_f(0.44,0.89)),height*_f(0.35,0.67),width*0.61)
+
 func _spires() -> void:
     var height := _f(1.91, 2.58)
     var breadth := _f(0.33, 0.52)
@@ -186,6 +230,9 @@ func _spires() -> void:
                 foot = stone.point(foot.x,foot.z)
                 var extent := _f(0.45,0.85) - 0.22 * maxf(0,away.z)
                 _spire(foot, axis + away * _f(0.015,0.14), extent * height, breadth * _f(0.34,0.63))
+        # Rutile needs a clear view of one tall prism.
+        Habit.FAN when zone != Zone.RUTILE:
+            _fan(height,breadth)
         _:
             _spire(main, axis, height, breadth, true)
             _spire(stone.point(mirror * 0.29, -0.12), Vector3(mirror * _f(0.27,0.82), 1, _f(-0.22,0.26)),
