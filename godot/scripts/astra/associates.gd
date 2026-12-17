@@ -8,6 +8,7 @@ const Agate := preload("res://scripts/astra/agate.gd")
 var rng := RandomNumberGenerator.new()
 var solid := Batch.new()
 var seats := PackedVector4Array()
+var brass := false
 
 func crowded(at: Vector3) -> bool:
     for s in seats:
@@ -32,7 +33,7 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, data
 
 func cube(center: Vector3, frame: Basis, size: float, light: float = 1.0) -> void:
     # Each corner is cut back by three long facets and a triangular truncation.
-    var bevel := _f(0.055,0.15)
+    var bevel := _f(0.023,0.061) if brass else _f(0.055,0.15)
     var cut := 1.0 - bevel
     var c := Color(0, rng.randf(), 0, light)
     var rim := Color(0, c.g, 1, light)
@@ -68,7 +69,8 @@ func _spray(stone: Agate, angle: float, radius: float, size: float) -> Vector3:
         var facet := frame.x if j == 0 else frame.y
         var center := root + facet * size * 0.91 + frame.z * _f(-0.74,0.64) * size
         center += (frame.y if j == 0 else frame.x) * _f(-0.81,0.87) * size
-        cube(center,frame,size * _f(0.21,0.39),_f(0.77,1.0))
+        var offset_frame := frame.rotated(frame.z,0.19*cos(2.1*j+angle)).rotated(frame.x,0.14*sin(j+angle))
+        cube(center,offset_frame,size * _f(0.21,0.39),_f(0.77,1.0))
     for i in 6:
         var a := i * TAU / 6.0
         var offset := (along * cos(a) + out * sin(a)) * size
@@ -83,6 +85,7 @@ func _spray(stone: Agate, angle: float, radius: float, size: float) -> Vector3:
     return root + frame.y * size
 
 func pyrite(stone: Agate, side: float) -> Vector3:
+    brass = true
     var pos := _spray(stone, PI * 0.5 + side * _f(0.32,0.64), 0.79, _f(0.16,0.203))
     _spray(stone, PI * 0.5 - side * _f(0.76,1.36), 0.82, _f(0.088,0.126))
     _spray(stone, PI * 1.5 - side * _f(0.43,0.93), 0.81, _f(0.152,0.19))
@@ -160,6 +163,7 @@ func rose_on_rim(site: Vector3, mirror: float) -> Vector3:
     return loc
 
 func pyrite_on_rim(site: Vector3, mirror: float) -> Vector3:
+    brass = true
     var frame := Quartz.basis(Vector3(0.41 * mirror,0.7,1),_f(0,PI))
     cube(site,frame,0.163)
     for i in 20:
@@ -193,6 +197,6 @@ func finish(parent: Node3D) -> void:
     if solid.positions.is_empty():
         return
     var material := ShaderMaterial.new()
-    material.shader = load("res://shaders/astra/associates.gdshader")
+    material.shader = load("res://shaders/astra/pyrite.gdshader" if brass else "res://shaders/astra/associates.gdshader")
     material.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     solid.finish(parent, "Companions", material)

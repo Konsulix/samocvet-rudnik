@@ -1,4 +1,4 @@
-## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait] [growth]
+## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait] [growth|pyrite]
 extends SceneTree
 
 var options := OS.get_cmdline_user_args()
@@ -115,6 +115,9 @@ func go() -> void:
                 var moss := specimen.get_node("Understory") as MeshInstance3D
                 focus = focus.lerp(moss.get_aabb().get_center(),0.38)
             specimen.position = -focus
+        if options.has("pyrite") and specimen.get_meta("grown",{}).has("pyrite"):
+            var pin: Vector3 = specimen.get_meta("grown")["pyrite"][0][0]
+            specimen.position = -pin+Vector3.UP*0.045
         var dist := box.size[box.size.max_axis_index()] * 2.96 / zoom
         camera.look_at_from_position(Vector3(0, sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt))) * dist, Vector3.ZERO)
         if options.has("portrait"):
