@@ -13,12 +13,16 @@ const SHOWN := ["twin", "scepter", "atypical", "druzy", "phantom", "chlorite", "
 const FX_OK := ["jellyfish", "fireflies", "flutter", "borealis", "frost", "lava"]
 ## test: every quartz takes the old body
 static var off := false
+## the genome's rock (SpecGenome rock, its chip and Glass Half Full's own:quartz) to the stone's palette
+const ROCK_KIND := {quartzite = 0, limestone = 1, ironstone = 2, basalt = 3, slate = 4}
 ## test: every quartz takes this look (QB.Look), -1 its own
 static var pin_look := -1
 
 static func wants(sid: String, layout: String, tr: Array, gene: Dictionary) -> bool:
 	if off or sid != "quartz": return false
 	if layout in ["geode", "skull", "floater"] or "enhydro" in tr: return false
+	# (a dark, oily quartz — hematite-coated — is our glass's own: it keeps the old body)
+	if String(gene.get("lustre", "glass")) != "glass": return false
 	return SpecLegend.both(gene).all(func(f: String) -> bool: return f in FX_OK)
 
 static func build(b, tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String, col: Color) -> MeshInstance3D:
@@ -33,6 +37,7 @@ static func build(b, tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 	var opts := {form = layout, twin = "twin" in tr, scepter = "scepter" in tr, atypical = "atypical" in tr, druzy = "druzy" in tr,
 		phantom = 1.0 if "phantom" in tr else 0.0, chlorite = 1.0 if "chlorite" in tr else 0.0, clouds = 1.0 if "clouds" in tr else 0.0,
 		ink = 1.0 if "inkspots" in tr else 0.0, rutile = 1.0 if "rutile" in tr else 0.0, zoned = 1.0 if "zoned" in tr else 0.0,
+		rock_kind = ROCK_KIND.get(String(gene.get("rock", "quartzite")), 0), silver = 1.0 if "silver" in tr else 0.0,
 		film = 1.2 if "aurora" in tr else 0.6 if "irid" in tr else 0.0, rust = 1.0 if "limonite" in tr else 0.0, tint = tint}
 	if pin_look >= 0: opts.look = pin_look
 	Q.make(b.root, seed_v, xf, opts)
@@ -49,6 +54,10 @@ static func build(b, tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 			var m: Array = Q.marks[id]
 			b._mark(id, xf * (m[0] as Vector3), (xf.basis * (m[1] as Vector3)).normalized())
 	var stone = Q.stone
+	if "silver" in tr:
+		for a in [0.6, 2.2, 4.1]:
+			var sp: Vector3 = stone.surface(a, 0.85)
+			b._mark("silver", xf * sp, Vector3.UP)
 	if "limonite" in tr:
 		b._mark("limonite", xf * (stone.surface(PI * 0.5, 0.9) as Vector3), Vector3.UP)
 	# the rock for our genes' life: the stone's top
@@ -85,7 +94,7 @@ static func build(b, tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 	mi.mesh = Q.leader_mesh()
 	mi.transparency = 1.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.transform = xf
+	mi.transform = xf * Q.lead_frame
 	mi.set_meta("geo", QB.geo_of(Q.lead_pos))
 	mi.set_meta("col", true)
 	mi.set_meta("astra", true)

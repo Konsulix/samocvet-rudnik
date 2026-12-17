@@ -12,6 +12,7 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var n := int(args.get("n", "25"))
+	if args.has("qz_old"): SpecimenBuilder.QuartzHook.off = true
 	var only := String(args.get("only", ""))
 	var finds := []
 	var rng := Rng32.new(int(args.get("base", "11")))

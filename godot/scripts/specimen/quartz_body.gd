@@ -135,7 +135,7 @@ func _crystal(f: Vector3, ax: Vector3, L: float, r: float, flat := 1.0, kind := 
 		mid /= poly.size()
 		for k in poly.size():
 			_tri(mid, poly[k], poly[(k + 1) % poly.size()], n, h, tint, yt)
-	caps.append([f, b * Vector3.UP, L, r * (1.0 if flat > 0.9 else 0.8)])
+	caps.append([f, b * Vector3.UP, L, r * (1.0 if flat > 0.9 else 0.8), b])
 	ends.append(solid.positions.size())
 	return caps.size() - 1
 
@@ -507,6 +507,7 @@ func _stone_make(root: Node3D, opts: Dictionary) -> void:
 	m.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
 	m.set_shader_parameter("kind", int(opts.get("rock_kind", rng.randi_range(0, 2))))
 	m.set_shader_parameter("rust", float(opts.get("rust", 0.0)))
+	m.set_shader_parameter("silver", float(opts.get("silver", 0.0)))
 	m.set_shader_parameter("seed", rng.randf())
 	batch.finish(root, "Stone", m)
 	stone_mi = root.get_child(-1) as MeshInstance3D
@@ -532,13 +533,23 @@ func _material(opts: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("milk_k", float(opts.get("milk", 1.0)))
 	return m
 
-## the leader's own triangles, for what lives "in the main crystal" and the callouts
+## the leader's own triangles, for what lives "in the main crystal" and the callouts — in the crystal's own frame
+## (lead_frame places it): its box is the crystal's, so what is scattered in that box (gold flecks) is in the crystal
+var lead_frame := Transform3D.IDENTITY
 func leader_mesh() -> ArrayMesh:
 	var from := 0 if lead == 0 else ends[lead - 1]
+	var b: Basis = caps[lead][4]
+	lead_frame = Transform3D(b, caps[lead][0])
+	var inv := lead_frame.affine_inverse()
+	var pos := solid.positions.slice(from, ends[lead])
+	var nrm := solid.normals.slice(from, ends[lead])
+	for i in pos.size():
+		pos[i] = inv * pos[i]
+		nrm[i] = b.inverse() * nrm[i]
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = solid.positions.slice(from, ends[lead])
-	arr[Mesh.ARRAY_NORMAL] = solid.normals.slice(from, ends[lead])
+	arr[Mesh.ARRAY_VERTEX] = pos
+	arr[Mesh.ARRAY_NORMAL] = nrm
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	lead_pos = arr[Mesh.ARRAY_VERTEX]
