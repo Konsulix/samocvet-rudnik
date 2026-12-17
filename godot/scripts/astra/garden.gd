@@ -79,11 +79,17 @@ func grow(root: Node3D) -> void:
         _fern()
     elif roll < 0.48:
         _mushrooms()
+    elif roll < 0.64:
+        _bubbles()
     if mesh.positions.is_empty():
         return
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/garden.gdshader")
-    mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    if id == "bubbles":
+        mat.shader = load("res://shaders/astra/bubbles.gdshader")
+        mat.render_priority = 2
+    else:
+        mat.shader = load("res://shaders/astra/garden.gdshader")
+        mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mesh.finish(root,"Garden",mat)
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,n: Vector3,color: Color,kind := 0.0) -> void:
@@ -376,3 +382,85 @@ func _mushrooms() -> void:
         _mushroom(p,drift,h[j]*s,rad[j]*s,age[j],tint.lerp(Color("ff7326"),_f(0,0.73)))
     id = "mushrooms"
     label = "Mushrooms"
+
+# Bubbles share one transparent surface. Their centres are offset from the
+# sampled rim, with clearance for the entire sphere and its small drift.
+func _bubble(p: Vector3,r: float,biggest: bool) -> void:
+    var columns := 32 if r>0.08 else 18
+    var rows := columns/2.0
+    var tint := Color(_f(0,1),_f(0,1),0 if biggest else _f(0.39,1))
+    var prev := PackedVector3Array()
+    for j in range(int(rows)+1):
+        var t := PI*(j/rows-0.5)
+        var row := PackedVector3Array()
+        for i in columns:
+            var a := TAU*i/columns
+            row.append(Vector3(cos(a)*cos(t),sin(t),sin(a)*cos(t)))
+        if j>0:
+            for i in columns:
+                var a := prev[i-1]
+                var b := prev[i]
+                var c := row[i-1]
+                var d := row[i]
+                if j>1:
+                    mesh.vertex(p+a*r,a,tint)
+                    mesh.vertex(p+b*r,b,tint)
+                    mesh.vertex(p+c*r,c,tint)
+                if j<rows:
+                    mesh.vertex(p+c*r,c,tint)
+                    mesh.vertex(p+b*r,b,tint)
+                    mesh.vertex(p+d*r,d,tint)
+        prev = row
+
+func _bubbles() -> void:
+    _locate(0.78,0.27,0.44)
+    if not seat.is_finite():
+        return
+    var cloud := PackedVector4Array()
+    var highest := _f(1.05,1.52)
+    var spread := _f(0.22,0.34)
+    for vent in 2:
+        var a := bearing if vent==0 else (PI-0.37 if bearing<PI/2 else 0.37)
+        var forward := Vector3(cos(a),0,sin(a))
+        var drift := forward.cross(Vector3.UP)
+        var base := rock.surface(a,_f(0.83,0.94))
+        var count := rng.randi_range(10,14) if vent==0 else rng.randi_range(5,9)
+        for i in count:
+            var radius := _f(0.026,0.079)
+            var high := i==1 or (i==3 and vent==0)
+            if i==0:
+                radius = _f(0.144,0.171) if vent==0 else _f(0.087,0.129)
+            elif i==1:
+                radius = _f(0.067,0.105)
+            elif i==2:
+                radius = _f(0.084,0.118)
+            for attempt in 14:
+                var height := _f(0.116,0.64)+radius
+                if i==0:
+                    height = _f(0.37,0.61)
+                if high:
+                    height = highest*(1.0 if i==1 else 0.75)*_f(0.89,1.08)
+                if vent==1:
+                    height *= 0.77
+                var q := base+forward*(_f(0.06,0.24)+0.23*height+0.009*attempt)
+                q += Vector3.UP*height+drift*_f(-spread,spread)
+                if _room(q)<radius+0.075:
+                    continue
+                var free := true
+                for other in cloud:
+                    var gap := q-Vector3(other.x,other.y,other.z)
+                    if gap.length() < radius+other.w+0.072 or Vector2(gap.x,gap.y).length()<0.94*(radius+other.w):
+                        free = false
+                        break
+                if not free:
+                    continue
+                if cloud.is_empty():
+                    marker = q+normal*radius
+                _bubble(q,radius,cloud.is_empty())
+                cloud.append(Vector4(q.x,q.y,q.z,radius))
+                if height<0.58+radius:
+                    _reserve(q,radius+0.24)
+                break
+    if not cloud.is_empty():
+        id = "bubbles"
+        label = "Gas bubbles"
