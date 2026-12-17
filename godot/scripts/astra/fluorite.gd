@@ -175,16 +175,19 @@ func _gate() -> void:
     var shift := _f(-0.15, 0.15)
     var h := _f(1.40, 1.55)
     var head := _grow(Vector3(shift, h, -0.19), _f(0.33,0.41), _frame(_f(0.43,0.96),0.38,0.19))
-    _badge("gate", "Moon gate", head, Vector3(0, 0.98, 0.14))
     for side: float in [-1.0,1.0]:
         var tilt := _f(-0.10, 0.10)
         var x := side * _f(0.70,0.79)
         var base := _plant(x, -0.08, _f(0.30,0.34), _frame(side*0.25,0.24,0.21),0.63)
         var f := _frame(side*0.53+tilt,_f(0.07,0.65),_f(-0.19,0.46))
         var shoulder := Vector3(0.55*side*hand+shift*0.7,h-0.21+tilt,-0.14)
-        _grow(base.center.lerp(shoulder,0.48) + Vector3(side*hand*0.13,0,0), _f(0.24,0.32), f)
-        _grow(shoulder, _f(0.27,0.34), f)
+        var pier := _grow(base.center.lerp(shoulder,0.49) + Vector3(side*hand*0.116,0,0), _f(0.25,0.32), f)
+        var lintel := _grow(shoulder, _f(0.27,0.34), f)
+        base.join(pier)
+        pier.join(lintel)
+        lintel.join(head)
         _plant(side*0.60, 0.28, _f(0.109,0.18), f, 0.53)
+    _badge("gate", "Moon gate", head, Vector3(0, 0.98, 0.14))
 
 func _satellites() -> void:
     var frame := cells[0].basis

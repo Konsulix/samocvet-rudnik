@@ -41,11 +41,25 @@ func surface(direction: Vector3) -> Array[Vector3]:
     var w := local.abs()
     var normal := AXES[w.max_axis_index()] as Vector3
     var m := w[w.max_axis_index()]
+    var chamfer := (w.x + w.y + w.z - w[w.min_axis_index()]) / (2.0 - edge)
+    if chamfer > m:
+        m = chamfer
+        normal = (Vector3.ONE - AXES[w.min_axis_index()]).normalized()
     var diagonal := (w.x + w.y + w.z) / cut
     if diagonal > m:
         m = diagonal
         normal = Vector3.ONE.normalized()
     return [world(local / m), basis * (normal * local.sign())]
+
+# Require a real intersecting segment along the centres, including the cropped
+# corners. Enlarging the pair does not undo a joint already made on either end.
+func join(other: RefCounted, overlap: float = 0.062) -> void:
+    var delta: Vector3 = other.center - center
+    var a := center.distance_to(surface(delta)[0])
+    var b: float = other.center.distance_to(other.surface(-delta)[0])
+    var scale_up := maxf(1.0, (delta.length()+overlap) / (a+b))
+    size *= scale_up
+    other.size *= scale_up
 
 static func _slice(poly: PackedVector3Array, n: Vector3, h: float) -> PackedVector3Array:
     var out := PackedVector3Array()
