@@ -1967,6 +1967,7 @@ func _awards_won(stone: Dictionary) -> void:
 	if model.boss_on():
 		var a := Save.area()
 		if a == 0 and int(Save.d.boss_tries[0]) == 0: Awards.once("boss:0:first")
+		if a == 4 and int(Save.d.boss_tries[4]) == 0: Awards.once("boss:4:first")
 		if a == 0 and _sp_move: Awards.once("boss:0:special")
 		if a == 1 and int(get_meta("aw_stolen", 0)) == 0: Awards.once("boss:1:greens")
 		if a == 1 and int(get_meta("aw_stolen", 0)) == 1: Awards.once("boss:1:one")

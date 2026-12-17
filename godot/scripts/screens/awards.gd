@@ -168,6 +168,7 @@ static var LIST := [
 	{tab = "boss", icon = "lizard", n = "Keep Your Greens", t = "Not one stone for the lizards.", r = "No green stolen by the lizards", one = true, ev = "boss:1:greens", give = {geode = 2}, items = ["kit:copper"]},
 	{tab = "boss", icon = "tentacle", n = "Hold Fast", t = "Nothing goes overboard.", r = "The tentacle drags no stone", one = true, ev = "boss:2:hold", give = {geode = 2}, items = ["kit:ammonite"]},
 	{tab = "boss", icon = "lightning", n = "Thunderstruck", t = "Even a giant needs to sit down.", r = "Stun Brontes 3 times", one = true, ev = "boss:3:daze", need = 3, give = {geode = 2}, items = ["kit:sulphur"]},
+	{tab = "boss", icon = "apprentice", n = "Brother's Keeper", t = "Four shards, one try. She got him back.", r = "Win against the Apprentice first try", one = true, ev = "boss:4:first", give = {geode = 2}, items = ["kit:coal"]},
 	{tab = "boss", icon = "canary", n = "Sing, Little Bird", t = "She never stopped singing.", r = "The canary never falls silent", one = true, ev = "boss:7:song", give = {geode = 2}, items = ["kit:flint"]},
 	{tab = "boss", icon = "snake_eyes", n = "Snake Eyes", t = "Look him in the eye. Then blow it up.", r = "Finish the Serpent with a special stone", one = true, ev = "boss:0:special", give = {boost = {pick = 2}}, items = ["i:serpent"]},
 	{tab = "boss", icon = "kind_lizard", n = "The Kindly Mistress", t = "She likes a gift. Just the one.", r = "Let the lizards take exactly one green", one = true, ev = "boss:1:one", give = {geode = 1}, items = ["i:lizard"]},
@@ -177,9 +178,10 @@ static var LIST := [
 	{tab = "boss", icon = "lizard", n = "Stone Heart", t = "She never forgives. She only waits.", r = "Beat her three times, harder each time", give = {geode = 2}, items = ["i:lizard", "i:lizard", "i:lizard"], evs = ["tier:1:1", "tier:1:2", "tier:1:3"]},
 	{tab = "boss", icon = "tentacle", n = "Back to the Deep", t = "It sank. It always comes back up.", r = "Beat it three times, harder each time", give = {geode = 2}, items = ["i:tentacle", "i:tentacle", "i:tentacle"], evs = ["tier:2:1", "tier:2:2", "tier:2:3"]},
 	{tab = "boss", icon = "lightning", n = "Forged Thrice", t = "Steel is struck three times.", r = "Beat him three times, harder each time", give = {geode = 2}, items = ["i:lightning", "i:lightning", "i:lightning"], evs = ["tier:3:1", "tier:3:2", "tier:3:3"]},
+	{tab = "boss", icon = "apprentice", n = "Four Shards", t = "Every shard pulled out, three times over.", r = "Beat him three times, harder each time", give = {geode = 2}, items = ["i:apprentice", "i:apprentice", "i:apprentice"], evs = ["tier:4:1", "tier:4:2", "tier:4:3"]},
 	{tab = "boss", icon = "lord_below", n = "Lord Below", t = "Every master of the deep, at its worst. Bowed.", r = "Every boss beaten at its hardest", give = {coins = 6000, geode = 2, unlock = "golden gems"}, lords = true, items = []},
 	{tab = "boss", icon = "axe_crown", n = "Giant Slayer", t = "Every legend underground has met you.", r = "the title Slayer",
-		items = ["i:serpent", "i:lizard", "i:tentacle", "i:lightning", "i:canary"], evs = ["won:0", "won:1", "won:2", "won:3", "won:7"]},
+		items = ["i:serpent", "i:lizard", "i:tentacle", "i:lightning", "i:apprentice", "i:canary"], evs = ["won:0", "won:1", "won:2", "won:3", "won:4", "won:7"]},
 
 	{tab = "mastery", icon = "hourglass", n = "By a Hair", t = "Last move. Last chance. Done.", r = "Win a hard level on the last move", one = true, ev = "last_move", give = {boost = {pick = 3}}, items = ["res:res://assets/board/boosters/pick.png"]},
 	{tab = "mastery", icon = "rockfall", n = "Avalanche", t = "One stone moved. Then all of them.", r = "A cascade of %d" % Level.AVALANCHE, one = true, ev = "avalanche", give = {boost = {bore_h = 2, bore_v = 2}}, items = ["res:res://assets/board/boosters/bore_h.png"]},
@@ -810,7 +812,7 @@ static func _state(e: Dictionary) -> String:
 ## a boss fought again gets harder: the first win is tier 1, each replay won the next, up to TIERS
 const TIERS := 3
 const TIER_N := ["", "", "Furious", "Undying"]
-const BOSS_ICON := {poloz = "serpent", mistress = "lizard", kraken = "tentacle", brontes = "lightning", shubin = "canary", koschei = "crowned_skull"}
+const BOSS_ICON := {poloz = "serpent", mistress = "lizard", kraken = "tentacle", brontes = "lightning", apprentice = "apprentice", shubin = "canary", koschei = "crowned_skull"}
 
 static func tier_of(a: int) -> int:
 	var t: Array = Save.d.get("boss_tier", [])

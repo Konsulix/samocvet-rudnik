@@ -329,7 +329,7 @@ static func _sign(a: int, open: bool) -> String:
 	if a < 0 or not open: return "lock"
 	# (the boss's own sign once it can be fought — the snake in it — not only once beaten)
 	if AtlasBoard.fight_open(a):
-		var sg: String = {0: "poloz", 1: "mistress", 2: "kraken", 3: "brontes", 7: "shubin"}.get(a, "empty")
+		var sg: String = {0: "poloz", 1: "mistress", 2: "kraken", 3: "brontes", 4: "apprentice", 7: "shubin"}.get(a, "empty")
 		return sg if ResourceLoader.exists("res://assets/atlas/emblem_%s.png" % sg) else "empty"
 	return "empty"
 

@@ -4,7 +4,7 @@ extends Control
 ## (AtlasBoard._emblem), three sockets round it, a ruby in each difficulty beaten (AtlasBoard.rubies), the empty
 ## ones flaring red now and then — a ruby still to be won (as AtlasPages.Medallion); before the first win, the sign alone
 
-const SIGNS := {0: "poloz", 1: "mistress", 2: "kraken", 3: "brontes", 7: "shubin"}
+const SIGNS := {0: "poloz", 1: "mistress", 2: "kraken", 3: "brontes", 4: "apprentice", 7: "shubin"}
 const FLASH_EVERY := 5.0
 var a: int
 var t := 0.0

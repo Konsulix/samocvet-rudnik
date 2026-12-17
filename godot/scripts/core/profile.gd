@@ -12,6 +12,7 @@ const FRAMES := [
 	{id = "mistress", n = "Malachite and Copper", area = 1, win = [0.2778, 0.4444], span = 0.769},
 	{id = "kraken", n = "Shipwreck Timber", area = 2, win = [0.2778, 0.4444], span = 0.796},
 	{id = "brontes", n = "Forged Iron", area = 3, win = [0.2778, 0.4444], span = 0.787},
+	{id = "apprentice", n = "Ice and Coal", area = 4, win = [0.2778, 0.4444], span = 0.787},
 	{id = "shubin", n = "The Seam's Props", area = 7, win = [0.2778, 0.4444], span = 0.769},
 ]
 ## the portraits: id -> {n, how, told = a story beat that opens it (Save.told), award = an achievement claimed};
