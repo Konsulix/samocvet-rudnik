@@ -32,7 +32,7 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
     sha.update(shader.resource_path.to_utf8_buffer())
     # Uniform reflection can be empty in a headless renderer. Read the actual
     # per-instance parameters, including the texture paths, without GPU readback.
-    for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide"]:
+    for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide", "nucleus", "emitter", "spill"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue
@@ -44,7 +44,7 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
             value = [texture.resource_path,size]
         elif value is float:
             check(is_finite(value),"non-finite shader value")
-        elif value is Vector3:
+        elif value is Vector3 or value is Vector4:
             check(value.is_finite(),"non-finite shader vector")
         sha.update(var_to_bytes([key,value]))
 

@@ -27,6 +27,10 @@ var mirror := 1.0
 var radius := 0.88
 var heart := Vector3.ZERO
 var phase := 0.0
+var form := Basis.IDENTITY
+var normal_form := Basis.IDENTITY
+var taper := 0.0
+var pigment := 0.5
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -79,6 +83,7 @@ func _make(seed_v: int) -> Node3D:
         radius *= 0.82
         offset = 0.5 * radius
     heart = Vector3(mirror * offset,radius + _f(-0.19,-0.072),0.075)
+    _profile(seed_v)
     var root := Node3D.new()
     root.name = "AsterOpal"
     rock.begin(seed_v,stars,mirror)
@@ -90,13 +95,13 @@ func _make(seed_v: int) -> Node3D:
     _pearl(heart,radius,core,light,96)
     var patch := Vector3(0.48,0.29,0.83).normalized()
     match core:
-        Core.SUNFIRE: _badge("sunfire","Sunfire",heart+radius*patch,patch)
-        Core.ORCHID: _badge("orchid","Orchid",heart+radius*patch,patch)
-        Core.ICE: _badge("ice","Glacier",heart+radius*patch,patch)
+        Core.SUNFIRE: _badge("sunfire","Sunfire",heart+radius*_shell(patch),_normal(patch))
+        Core.ORCHID: _badge("orchid","Orchid",heart+radius*_shell(patch),_normal(patch))
+        Core.ICE: _badge("ice","Glacier",heart+radius*_shell(patch),_normal(patch))
     if light == Light.SWIRL:
-        _badge("swirl","Spiral",heart + Vector3.BACK*radius)
+        _badge("swirl","Spiral",heart + _shell(Vector3.BACK)*radius)
     if light == Light.STAR:
-        _badge("star","Pole star",heart + Vector3.BACK*radius)
+        _badge("star","Pole star",heart + _shell(Vector3.BACK)*radius)
     match way:
         System.RINGS:
             _orbit()
@@ -116,43 +121,78 @@ func _make(seed_v: int) -> Node3D:
     mat.shader = load("res://shaders/astra/opal.gdshader")
     mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("phase",phase)
+    mat.set_shader_parameter("nucleus",Vector4(heart.x,heart.y,heart.z,0.48 if way == System.LONE else 0.0))
     gems.finish(root,"Opal",mat)
-    rock.finish(root)
-    stars.finish(root)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",pins)
-    root.set_meta("glow",GLOWS[core])
+    var glow: Color = GLOWS[core]
+    if core == Core.LAGOON:
+        glow = Color("168056").lerp(Color("214acb"),pigment)
+    rock.finish(root,heart,radius,glow.srgb_to_linear())
+    stars.finish(root)
+    root.set_meta("glow",glow)
     return root
 
+# Orbits and satellites keep a spherical centre. Free growth gives a
+# continuous range from a low cabochon to a tilted, tapered crystal drop.
+func _profile(sd: int) -> void:
+    var cut := RandomNumberGenerator.new()
+    cut.seed = sd ^ 0x1348afbd
+    pigment = cut.randf()
+    if way != System.LONE:
+        return
+    var style := cut.randf_range(-1,1)
+    var h := 1.04 + 0.35*style
+    var w := 1.0 - 0.21*style
+    var depth := cut.randf_range(0.82,1.04)
+    var turn := mirror * cut.randf_range(0.04,0.42)
+    if habit == Habit.TOWER:
+        turn = -turn * 0.45
+    taper = 0.44 * smoothstep(-0.19,0.97,style) + cut.randf_range(-0.135,0.086)
+    form = Basis(Vector3.BACK,turn) * Basis.from_scale(Vector3(w,h,depth))
+    normal_form = form.inverse().transposed()
+    var support := Vector3(form.x.y,form.y.y,form.z.y).length()
+    heart.y += radius * (support-1.0)
+    heart.x += radius * form.y.x * 0.47
+
+func _shell(p: Vector3) -> Vector3:
+    var width := 1.0-taper*p.y
+    return form * Vector3(p.x*width,p.y,p.z*width)
+
+func _normal(p: Vector3) -> Vector3:
+    # Differentiate the profile before applying the inverse transpose.
+    var ny := p.y + taper*(1.0-2.0*p.y*p.y)
+    return (normal_form * Vector3(p.x,ny,p.z)).normalized()
+
 func _pearl(center: Vector3, r: float, hue: int, shine: int, steps: int) -> void:
-    # Manually smooth spherical normals, shared shader and per-pearl attributes.
-    var color := Color(hue / 4.0,shine / 4.0,rng.randf(),clampf(r,0.0,1.0))
+    var color := Color(hue / 4.0,shine / 4.0,rng.randf(),pigment)
     var previous := PackedVector3Array()
+    var prev_normals := PackedVector3Array()
     var rings := steps >> 1
     for j in rings + 1:
         var theta := PI * (float(j) / rings - 0.5)
         var row := PackedVector3Array()
+        var normals := PackedVector3Array()
         for i in steps:
-            var p := TAU * i / steps
-            row.push_back(Vector3(cos(p)*cos(theta),sin(theta),sin(p)*cos(theta)))
+            var a := TAU * i / steps
+            var point := Vector3(cos(a)*cos(theta),sin(theta),sin(a)*cos(theta))
+            row.push_back(center + _shell(point)*r)
+            normals.push_back(_normal(point))
         if j > 0:
             for i in steps:
-                var a := previous[i-1]
-                var b := previous[i]
-                var c := row[i-1]
-                var d := row[i]
                 if j > 1:
-                    gems.vertex(center + a*r,a,color)
-                    gems.vertex(center + b*r,b,color)
-                    gems.vertex(center + c*r,c,color)
+                    gems.vertex(previous[i-1],prev_normals[i-1],color)
+                    gems.vertex(previous[i],prev_normals[i],color)
+                    gems.vertex(row[i-1],normals[i-1],color)
                 if j < rings:
-                    gems.vertex(center + c*r,c,color)
-                    gems.vertex(center + b*r,b,color)
-                    gems.vertex(center + d*r,d,color)
+                    gems.vertex(row[i-1],normals[i-1],color)
+                    gems.vertex(previous[i],prev_normals[i],color)
+                    gems.vertex(row[i],normals[i],color)
         previous = row
+        prev_normals = normals
     if r > 0.24:
         var n := Vector3(-0.384,0.567,0.729).normalized()
-        stars.glint(center+n*r,n,r * 0.24,0.22)
+        stars.glint(center+_shell(n)*r,_normal(n),r*0.24,0.22)
 
 # A logarithmic spiral of satellite pearls. The chord lengths shrink at the
 # same rate as the radii, giving each pair a narrow gap for the gold filament.

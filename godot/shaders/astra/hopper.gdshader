@@ -3,10 +3,18 @@ render_mode unshaded, cull_back;
 
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float oxide;
+uniform vec4 emitter;
+uniform vec3 spill;
 varying vec3 site;
+varying float pool;
 
 void vertex() {
     site = VERTEX;
+    // The raised lips nearest the opal catch some of its light.
+    vec3 light = emitter.xyz - VERTEX;
+    float distance_to_stone = length(light);
+    float incidence = max(0.0,dot(NORMAL, light / max(0.001,distance_to_stone)));
+    pool = (1.0-smoothstep(-0.15,0.76,distance_to_stone-emitter.w)) * incidence;
 }
 
 vec3 patina(float x) {
@@ -40,7 +48,7 @@ void fragment() {
     metal += vec3(0.69,0.78,1.0)*(spec*spec*0.22 + 0.029*(1.0-facing));
     metal *= (0.74 + grain.g * 0.51);
     metal += (0.03 + 0.10*grain.b) * film;
-    metal += vec3(0.18,0.49,0.6) * max(0.0,0.56-length(site.xz)*0.63) * max(0.0,n.y);
+    metal = metal * (1.0-0.38*pool) + spill * pool * (0.76+0.31*spec);
     metal *= COLOR.g * COLOR.g;
     if (COLOR.a < 0.5) {
         float vein = 1.0-smoothstep(0.0,0.067,abs(site.y*2.7 + 1.76 + 0.49*grain.r + 0.21*sin(site.x*6.0)));

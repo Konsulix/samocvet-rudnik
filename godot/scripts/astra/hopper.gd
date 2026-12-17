@@ -237,9 +237,11 @@ func nugget(p: Vector3, r: float) -> void:
         metal.triangle(ring[i-1],ring[i],tip,n+frame.y*r,Color(0.2,0.96,1))
         metal.triangle(ring[i-1],ring[i],foot,n-frame.y*r,Color(0.2,0.66,1))
 
-func finish(parent: Node3D) -> void:
+func finish(parent: Node3D, center: Vector3, radius: float, glow: Color) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/hopper.gdshader")
     mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("oxide",oxide)
+    mat.set_shader_parameter("emitter",Vector4(center.x,center.y,center.z,radius))
+    mat.set_shader_parameter("spill",Vector3(glow.r,glow.g,glow.b))
     metal.finish(parent,"Bismuth",mat)

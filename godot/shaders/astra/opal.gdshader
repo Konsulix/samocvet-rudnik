@@ -3,11 +3,19 @@ render_mode unshaded, cull_back;
 
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float phase;
+uniform vec4 nucleus;
 varying vec3 skin;
+varying vec3 lens;
 varying vec3 eye_local;
 
 void vertex() {
     skin = NORMAL;
+    // The scattering layer is less tapered than the polished surface. Its
+    // normal approaches the radius vector towards a cabochon's steep edges.
+    if (nucleus.w > 0.0) {
+        skin = normalize(mix(NORMAL,normalize(VERTEX - nucleus.xyz),nucleus.w));
+    }
+    lens = normalize(mat3(MODELVIEW_MATRIX) * skin);
     vec3 eye = -(MODELVIEW_MATRIX * vec4(VERTEX,1.0)).xyz;
     eye_local = transpose(mat3(MODELVIEW_MATRIX)) * eye;
 }
@@ -45,7 +53,8 @@ void fragment() {
     float drift = 0.09*sin(TIME*0.47+seed*6.3);
     // The projected core stays round at grazing angles. Two material planes
     // exchange dominance as the local eye crosses the side of the sphere.
-    vec3 screen_mid = n + refract(-VIEW,n,0.685) * (0.44 * length_in_stone);
+    vec3 inner = normalize(lens);
+    vec3 screen_mid = inner + refract(-VIEW,inner,0.685) * (0.44 * length_in_stone);
     vec2 q = screen_mid.xy + vec2(mid.z*0.18,mid.x*0.083);
     float side = smoothstep(0.38,0.88,abs(look.x));
     vec2 front = vec2(p.x-0.53*p.z, p.y+0.3*p.z);
@@ -73,7 +82,17 @@ void fragment() {
     vec3 body = vec3(0.004,0.038,0.47);
     vec3 ice = vec3(0.004,0.81,0.56);
     vec3 flame = vec3(0.78,1.28,0.078);
-    if (palette == 1.0) {
+    if (palette == 0.0) {
+        float azure = smoothstep(0.34,0.98,COLOR.a);
+        float jade = 1.0 - smoothstep(0.02,0.46,COLOR.a);
+        ink = mix(ink,vec3(0.023,0.003,0.081),azure);
+        body = mix(body,vec3(0.039,0.018,0.73),azure);
+        body = mix(body,vec3(0.003,0.20,0.18),jade);
+        ice = mix(ice,vec3(0.053,0.28,1.11),azure);
+        ice = mix(ice,vec3(0.033,0.91,0.22),jade);
+        flame = mix(flame,vec3(1.09,0.174,0.55),azure);
+        flame = mix(flame,vec3(1.3,0.79,0.082),jade);
+    } else if (palette == 1.0) {
         ink = vec3(0.042,0.002,0.021);
         body = vec3(0.61,0.009,0.033);
         ice = vec3(1.42,0.31,0.005);
@@ -117,7 +136,9 @@ void fragment() {
     float cold = smoothstep(0.81,0.99,reflected.y) * 0.11;
     float key = dot(n,normalize(vec3(-0.384,0.567,0.729)));
     float pane = smoothstep(0.993,0.998,key);
-    float glint = smoothstep(0.997,0.999,dot(n,normalize(vec3(0.29,0.44,0.83))));
+    // Narrow reflection of a second light, with a soft halo.
+    vec2 arc = vec2(n.x - 0.29 + 0.49*(n.y-0.44), n.y-0.44) * vec2(1.0,0.36);
+    float glint = (1.0-smoothstep(0.013,0.031,length(arc))) * smoothstep(0.4,0.73,n.z);
     float strip = smoothstep(0.78,0.93,reflected.x) * (1.0-smoothstep(0.89,0.99,reflected.x));
     float rim = pow(fresnel,3.8);
     gem += vec3(0.65,0.86,1.0)*(cold+rim*0.55+strip*0.115);
