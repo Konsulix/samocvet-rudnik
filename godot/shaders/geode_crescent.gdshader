@@ -44,13 +44,25 @@ void fragment() {
 	inside *= 1.0 - 0.75 * shadow;
 	inside = mix(inside, vec3(0.36, 0.275, 0.34), white);
 	inside = mix(inside, vec3(0.62, 0.29, 0.055), gold);
+	// (17.12, playtest: «still glazed outside») the rough shell gets relief: the scan's grain at two sizes as height,
+	// bent into the normal (a smooth sweep lit by our bright studio read as lacquer), and darker in its pits
+	vec3 grit2 = texture(stone, p.xy * 1.7).rgb * w.z + texture(stone, p.zy * 1.7).rgb * w.x + texture(stone, p.xz * 1.7).rgb * w.y;
+	float hgt = dot(grit, vec3(0.33)) + 0.6 * dot(grit2, vec3(0.33));
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	vec3 r1 = cross(dpy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpx);
+	float det = dot(dpx, r1);
+	vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
+	NORMAL = normalize(mix(NORMAL, normalize(abs(det) * NORMAL - grad * 2.2), rind));
+	shell *= mix(1.0, 1.0 + 1.3 * smoothstep(0.25, 0.75, hgt * 0.62), rind);
 	vec3 albedo = mix(inside, shell, rind) * (0.38 + 0.46 * clamp(f, 0.04, 1.8));
 	// (17.12, playtest: dull bands) the studio dims the dark rock; the white and gold bands keep their light
 	ALBEDO = albedo * (0.62 + 0.35 * smoothstep(0.1, 0.34, layer)) * mix(gain, 1.0, clamp(white + gold, 0.0, 1.0) * (1.0 - rind));
 	// (17.12, playtest: «the rock looks glazed») our studio's bright sky in every gloss: the outer shell stays matte
 	// rock, the cut faces only satin, no metal on the shell's threads
-	ROUGHNESS = mix(0.97, 0.55, polish) - 0.1 * quartz * rind;
-	SPECULAR = mix(0.12, 0.3, polish);
+	ROUGHNESS = mix(1.0, 0.55, polish);
+	SPECULAR = mix(0.02, 0.3, polish) * (1.0 - 0.9 * rind);
 	METALLIC = gold * 0.25 * (1.0 - rind);
 	EMISSION = vec3(0.039, 0.016, 0.12) * (1.0 - smoothstep(0.1, 0.36, layer)) * gain;
 }
