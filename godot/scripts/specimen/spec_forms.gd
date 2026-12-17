@@ -999,7 +999,7 @@ static func partner(b: RefCounted, sid: String, st: Dictionary, gs: float, seed_
 	if habit == "nugget":
 		# native metal: a few hammered lumps in the rock
 		var copper := sid == "nativecu"
-		var mm := SpecMat.make({col = SpecMat.lin(0xd2703a if copper else 0xf0c050), metal = 1.0, rough = 0.3, coat = 0.3, env = 1.8, grain = 0.15})
+		var mm := SpecMat.make({col = SpecMat.lin(0xd2703a if copper else GOLD), metal = 1.0, rough = 0.18, coat = 0.25, env = 2.6, grain = 0.15})
 		for k in 3 + int(r.next() * 4):
 			var rad := (0.07 + r.next() * 0.05 if k == 0 else 0.03 + r.next() * 0.04) * gs
 			var p: Vector3 = near.call(0.16 * gs) if k else p0
@@ -1032,6 +1032,9 @@ static func partner(b: RefCounted, sid: String, st: Dictionary, gs: float, seed_
 ## heaps — each a cauliflower of lumps crowded on one another, crusted with glittering grains, big at the crystal's
 ## ends and smaller along it — gold on quartz, as the old "vein in quartz" finds had it. The lumps one mesh, the
 ## grains one MultiMesh; marked "assoc"
+## (17.12, «less lemon, more metal») native gold everywhere: a deeper, warmer gold — the old 0xf0c050 read as yellow paint
+const GOLD := 0xc9852a
+
 static func perch(b: RefCounted, sid: String, main: MeshInstance3D, gs: float, seed_v: int) -> void:
 	var r := Rng32.new((seed_v * 2654435761 + 1213) % 4294967296)
 	var pts: Array = RockKit.surf_pts(main, 1300, r, Callable(), b.root)
@@ -1045,11 +1048,11 @@ static func perch(b: RefCounted, sid: String, main: MeshInstance3D, gs: float, s
 	var L := maxf(H, 0.3 * gs)
 	var rocky: bool = b.st_ref.get("rocky", false)
 	var cube := sid == "pyrite"
-	var hexes := {gold = 0xf0c050, nativecu = 0xd8743c, pyrite = 0xd6c07a, marcasite = 0xcfc890}
-	var col := SpecMat.lin(int(hexes.get(sid, 0xf0c050)))
+	var hexes := {gold = GOLD, nativecu = 0xd8743c, pyrite = 0xd6c07a, marcasite = 0xcfc890}
+	var col := SpecMat.lin(int(hexes.get(sid, GOLD)))
 	# (grainy and uneven in polish: it glitters as the find turns)
-	var mm := SpecMat.make({col = col, metal = 1.0, rough = 0.3, coat = 0.25, env = 1.8, grain = 0.5, rough_var = 0.4, flat = true})
-	var gm := SpecMat.make({col = col.lerp(Color(1.0, 0.86, 0.5), 0.35), metal = 1.0, rough = 0.12, coat = 0.4, env = 2.2, flat = true})
+	var mm := SpecMat.make({col = col, metal = 1.0, rough = 0.14, coat = 0.15, env = 3.0, grain = 0.35, rough_var = 0.3, flat = true})
+	var gm := SpecMat.make({col = col.lerp(Color(1.0, 0.78, 0.42), 0.25), metal = 1.0, rough = 0.12, coat = 0.4, env = 2.2, flat = true})
 	# where: the top of the crystal first, then its foot (if it has no rock), then a few places along it
 	var centres := []
 	var want := 4 + int(r.next() * 3)

@@ -557,7 +557,6 @@ static func of(o: Dictionary) -> Dictionary:
 const GEO_SHAPES := [["half", 4.0], ["window", 2.0], ["cathedral", 1.5], ["slab", 1.5], ["crescent", 0.0]]
 static func geo_shape(seed_v: int, sid: String) -> String:
 	if sid == "opal": return "half"
-	if sid == "amethyst": return "crescent"   # (17.12: Astra's amethyst has but the one geode)
 	var opts := []
 	for e: Array in GEO_SHAPES:
 		var w := float(e[1])

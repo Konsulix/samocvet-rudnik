@@ -812,7 +812,92 @@ func _geo_of(m: ArrayMesh) -> Geo:
 	var arr := m.surface_get_arrays(0)
 	g.v = arr[Mesh.ARRAY_VERTEX]
 	if arr[Mesh.ARRAY_INDEX] != null: g.idx = arr[Mesh.ARRAY_INDEX]
+	else:
+		for i in g.v.size(): g.idx.append(i)   # (a flat triangle list: every three in turn)
 	return g
+
+## (17.12) Astra's glass for our layouts' crystals (one per find): each prism alone, so no tracing of the others and
+## no ground plane; our genes in it as on her body
+var aq_mat: ShaderMaterial = null
+func _astra_glass(tr: Array, gene: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/astra_amethyst.gdshader")
+	m.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
+	m.set_shader_parameter("rock_map", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+	m.set_shader_parameter("grape", rng.next() * 0.95)
+	m.set_shader_parameter("zone", 2 if "aurora" in tr else 3 if "phantom" in tr else 4 if "rutile" in tr else 1 if "zoned" in tr else 0)
+	m.set_shader_parameter("count", 0)
+	m.set_shader_parameter("geode", true)
+	m.set_shader_parameter("hue_shift", float(gene.get("hue", 0.0)) if "anomaly" in tr else 0.0)
+	m.set_shader_parameter("ink_k", 1.0 if "inkspots" in tr else 0.0)
+	m.set_shader_parameter("cloud_k", 1.0 if "clouds" in tr else 0.0)
+	m.set_shader_parameter("chlorite_k", 1.0 if "chlorite" in tr else 0.0)
+	m.set_shader_parameter("enh_k", 1.0 if "enhydro" in tr else 0.0)
+	aq_shards = ShaderMaterial.new()
+	aq_shards.shader = load("res://shaders/druse_shards.gdshader")
+	aq_shards.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
+	aq_shards.set_shader_parameter("grape", m.get_shader_parameter("grape"))
+	aq_shards.set_shader_parameter("exposure", 1.0)
+	aq_shards.set_shader_parameter("hue_shift", m.get_shader_parameter("hue_shift"))
+	return m
+var aq_shards: ShaderMaterial = null
+
+## her prism standing in for one of our crystals: the same height and girth as our geometry `g` (along +Y)
+func _astra_prism(g: Geo, parent: Node3D) -> MeshInstance3D:
+	var Q := preload("res://scripts/specimen/astra/quartz.gd")
+	var Bt := preload("res://scripts/specimen/astra/batch.gd")
+	var bb := g.aabb()
+	var r := maxf(0.005, maxf(bb.size.x, bb.size.z) * 0.5)
+	var qr := RandomNumberGenerator.new()
+	qr.seed = int(rng.next() * 2147483647.0)
+	var b = Bt.new()
+	Q.grow(b, qr, Vector3(0, bb.position.y, 0), Vector3.UP, maxf(r * 1.2, bb.size.y), r, qr.randf_range(0.0, TAU), Color(qr.randf(), 0.0, qr.randf_range(0.84, 1.0), 1.0), true)
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = b.positions
+	data[Mesh.ARRAY_NORMAL] = b.normals
+	data[Mesh.ARRAY_COLOR] = b.tints
+	data[Mesh.ARRAY_TEX_UV] = b.coords
+	data[Mesh.ARRAY_CUSTOM0] = b.optical
+	data[Mesh.ARRAY_CUSTOM1] = b.rotations
+	var fmt := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, fmt)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = aq_mat
+	mi.set_meta("geo", _geo_of(am))
+	mi.set_meta("col", true)
+	mi.set_meta("astra_q", true)
+	parent.add_child(mi)
+	return mi
+
+## her shader sizes its colour by the prism's radius in her units (UV.y): ours placed at their scale, in hers (K 0.5 gs)
+func _astra_units(mi: MeshInstance3D, gs: float) -> void:
+	var k := mi.transform.basis.x.length() / maxf(0.001, 0.5 * gs)
+	var am := mi.mesh as ArrayMesh
+	var arr := am.surface_get_arrays(0)
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	for i in uv.size(): uv[i].y *= k
+	# (her rule, amethyst.gd _contacts: only the large prisms let light through; the small ones are her opaque points)
+	if uv.size() and uv[0].y < 0.206 and aq_shards: mi.material_override = aq_shards
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	var fmt := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var nm := ArrayMesh.new()
+	nm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt)
+	mi.mesh = nm
+
+## the find's leading prism carries her leader's mark (kind 2): the inclusions and rutile are drawn in it
+func _astra_lead(mi: MeshInstance3D) -> void:
+	var am := mi.mesh as ArrayMesh
+	var arr := am.surface_get_arrays(0)
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	for i in cols.size(): cols[i].g = 2.0 / 8.0
+	arr[Mesh.ARRAY_COLOR] = cols
+	var fmt := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var nm := ArrayMesh.new()
+	nm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt)
+	mi.mesh = nm
 
 func _rv() -> Vector3:
 	return Vector3(rng.next() - 0.5, rng.next() - 0.5, rng.next() - 0.5)
@@ -1460,8 +1545,10 @@ func _specimen(o: Dictionary) -> Node3D:
 		cfg.merge(zcfg)
 		cfg.merge(extra, true)
 		var g := RockKit.crystal(String(extra.get("habit", habit)), rng, cfg)
-		var c := U.mesh(g, mo if mo else any_cmat.call(), parent if parent else root)
+		# (17.12) our layouts with Astra's crystals: her prism of the same height and girth, her glass
+		var c := _astra_prism(g, parent if parent else root) if aq_mat and (mo == null or extra.has("cA")) else U.mesh(g, mo if mo else any_cmat.call(), parent if parent else root)
 		_place(c, at, dir, s * gs, rng.next() * 6.28)
+		if c.has_meta("astra_q"): _astra_units(c, gs)
 		return c
 	var lean := func(d: Vector3, a: float) -> Vector3:
 		return (d + Vector3((rng.next() - 0.5) * a, 0, (rng.next() - 0.5) * a)).normalized()
@@ -1471,7 +1558,13 @@ func _specimen(o: Dictionary) -> Node3D:
 		use_rock = use_rock, any_cmat = any_cmat, cmat_spec = cmat_spec, make_cmat = make_cmat, crystal = crystal, lean = lean}
 	# (17.12) an amethyst, but for its crescent geode, is Astra's own (scripts/specimen/astra/amethyst.gd): her stone,
 	# her habits, her prisms and druse; what her body shows of our genes (twin, sceptre, the zones) it marks itself
-	var astra_am := sid == "amethyst" and layout != "geode"
+	# (17.12, «the old layouts too, with the new crystals») half of them our layouts (the cluster, the lone crystal, the
+	# geodes but the crescent) with her prisms; a twin, a sceptre, the atypical habit and a floater are her body's
+	var her_genes := tr.any(func(t: String) -> bool: return t in ["twin", "scepter", "atypical", "floater"])
+	var coin := Rng32.new((seed_v * 1103515245 + 77) % 4294967296).next()
+	var astra_am := sid == "amethyst" and layout != "geode" and (her_genes or coin < 0.5)
+	if sid == "amethyst" and not astra_am and String(gene.get("gshape", "")) != "crescent":
+		aq_mat = _astra_glass(tr, gene)
 	match "astra" if astra_am else layout:
 		"astra":
 			main = _astra_amethyst(tr, gs, seed_v, st, gene, layout)
@@ -2253,7 +2346,7 @@ func _specimen(o: Dictionary) -> Node3D:
 			st.pick = func() -> Vector3: return (raw_pick.call() as Vector3) * 0.75
 			st.nrm = func(w: Vector3) -> Vector3: return raw_nrm.call(w / 0.75)
 			st.hollows = (st.hollows as Array).map(func(h: Array) -> Array: return [(h[0] as Vector3) * 0.75, h[1]])
-			var cu := SpecMat.make({col = SpecMat.lin(0xd2703a if copper else 0xf0c050), metal = 1.0, rough = 0.32 if copper else 0.22, coat = 0.2, env = 1.8,
+			var cu := SpecMat.make({col = SpecMat.lin(0xd2703a if copper else SpecForms.GOLD), metal = 1.0, rough = 0.32 if copper else 0.16, coat = 0.2, env = 1.8 if copper else 2.6,
 				grain = 0.35, rough_var = 0.3, dirt = {h = -99.0, a = 0.3, col = SpecMat.lin(0x2f8a62 if copper else 0x7a4a18), fr = 0.0, isl = 0.3 if copper else 0.12, fb = 0.0}})
 			var holder := Node3D.new()
 			root.add_child(holder)
@@ -2311,6 +2404,11 @@ func _specimen(o: Dictionary) -> Node3D:
 						c.set_meta("col", true)
 			main = ms[0]
 
+	if aq_mat and main and main.has_meta("astra_q"):
+		_astra_lead(main)
+		for id in ["zoned", "aurora", "phantom", "rutile", "anomaly", "inkspots", "clouds", "chlorite", "enhydro"]:
+			if id in tr: _mark_on(id, main)
+		tr = tr.filter(func(t: String) -> bool: return not t in ["zoned", "aurora", "phantom", "rutile", "anomaly", "inkspots", "clouds", "chlorite", "enhydro"])
 	# the species' companions (SpecLooks with): another mineral grown on the same rock
 	if st.rocky and main:
 		for w: Array in look.get("with", []):
@@ -3359,7 +3457,7 @@ func _nugget(sid: String, col: Color) -> MeshInstance3D:
 # rust-red oxide in the hollows (green patina on copper)
 func _vein(sid: String, col: Color) -> MeshInstance3D:
 	var copper := sid == "nativecu"
-	var metal_c := SpecMat.lin(0xd9773a) if copper else SpecMat.lin(0xf0c050)
+	var metal_c := SpecMat.lin(0xd9773a) if copper else SpecMat.lin(SpecForms.GOLD)
 	var crust := SpecMat.lin(0x2f8a62) if copper else SpecMat.lin(0x7a2a10)
 	var mm := SpecMat.make({col = metal_c, metal = 1.0, rough = 0.26, coat = 0.25, env = 1.8, grain = 0.5, rough_var = 0.4,
 		dirt = {h = -99.0, a = 0.3, col = crust, fr = 0.0, isl = 0.4 if copper else 0.3, fb = 0.0}})
@@ -4307,8 +4405,9 @@ func _geode(sp: Dictionary, col: Color, rtype: String, habit: String, elongated:
 			var w := 0.05 + f * 0.13
 			var h := w * 1.4 if habit == "cube" else minf(0.42, w * (2.4 + rng.next() * 2.2))
 			var g := RockKit.prism(rng, {sides = 4 if habit == "cube" else 6, w = w, d = w * (0.8 + rng.next() * 0.3), h = h, point = habit != "cube", y0 = -w * 0.4}, {cA = c_root, cB = c_tip, zk = 1.0})
-			c = U.mesh(g, gm, shell)
+			c = _astra_prism(g, shell) if aq_mat else U.mesh(g, gm, shell)   # (17.12: Astra's prism in our geode)
 			_place(c, wall_at.call(d, 0.864), dir, 1.0, rng.next() * 6.28)
+			if c.has_meta("astra_q"): _astra_units(c, float(gene_m.get("scale", 1.0)))
 		else:
 			c = crystal.call((0.3 + f * 0.5) * sz_k, (0.4 + f * 0.5) * sz_k, wall_at.call(d, 0.864), dir, {cA = c_root, cB = c_tip, zk = 1.0, habit = inner}, gm, shell)
 		# (kept inside the shell: its foot or its tip through the back)
