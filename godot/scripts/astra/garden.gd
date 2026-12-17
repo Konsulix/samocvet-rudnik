@@ -51,6 +51,45 @@ func _room(p: Vector3) -> float:
 func _reserve(p: Vector3, r: float) -> void:
     minerals.seats.append(Vector4(p.x,p.y,p.z,r))
 
+# Clip only the fringe of an individual plant if a leaflet or cap reaches
+# the safety shell. Bounds let most stem / cushion pairs exit immediately.
+func _guard(first: int, center: Vector3, extent: float) -> void:
+    for i in starts.size():
+        var d := spans[i]
+        var inv := 1.0/maxf(0.000001,d.length_squared())
+        var p := center-starts[i]
+        var near := p-d*clampf(p.dot(d)*inv,0.0,1.0)
+        var r := sizes[i]*1.106+0.006
+        if near.length_squared()>(r+extent)*(r+extent):
+            continue
+        for k in range(first,mesh.positions.size()):
+            p = mesh.positions[k]-starts[i]
+            var delta := p-d*clampf(p.dot(d)*inv,0.0,1.0)
+            if delta.length_squared()<r*r:
+                mesh.positions[k] += delta.normalized()*r-delta
+
+# A small crystal can lean into a patch even when its root is outside.
+func blocks(start: Vector3,axis: Vector3,h: float,r: float) -> bool:
+    for i in range(reserved,minerals.seats.size()):
+        var s := minerals.seats[i]
+        var v := Vector3(s.x,s.y,s.z)-start
+        var q := v-axis*clampf(v.dot(axis),0.0,h)
+        var reach := s.w-0.09+r
+        if q.length_squared()<reach*reach:
+            return true
+    return false
+
+func _shade_roots() -> void:
+    var amount := mini(4,minerals.seats.size()-reserved)
+    var contacts := PackedVector4Array()
+    for i in amount:
+        var s := minerals.seats[i+reserved]
+        s.w = maxf(0.08,s.w*(0.54 if id=="mushrooms" else 0.87))
+        contacts.append(s)
+    contacts.resize(4)
+    rock.material.set_shader_parameter("contacts",contacts)
+    rock.material.set_shader_parameter("contact_count",amount)
+
 func _locate(height: float, flank: float, space_limit := 0.47) -> void:
     var best := -INF
     for j in 52:
@@ -88,6 +127,7 @@ func grow(root: Node3D) -> void:
         mat.shader = load("res://shaders/astra/bubbles.gdshader")
         mat.render_priority = 2
     else:
+        _shade_roots()
         mat.shader = load("res://shaders/astra/garden.gdshader")
         mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mesh.finish(root,"Garden",mat)
@@ -138,9 +178,11 @@ func _moss() -> void:
             p = rock.pin(p)
         if not p.is_finite():
             continue
-        var h := r*_f(0.50,0.83)
+        var h := r*_f(0.58,0.91)
+        var first := mesh.positions.size()
         _reserve(p,r+0.129)
         _cushion(p-Vector3.UP*h*0.144,r,h,clampf(_f(0.07,0.88)+shift,0.0,1.0))
+        _guard(first,p,1.38*r+0.17)
         if r>best:
             best = r
             marker = p+Vector3(0,h*0.84,r*0.39)
@@ -288,6 +330,7 @@ func _fern() -> void:
     _frond(p+Vector3.BACK*0.025,lower,_f(0.57,0.89),_f(0.75,1.16))
     _crozier(p+Vector3.BACK*0.057,Vector3(-side,0,0.32).normalized(),_f(0.57,0.78))
     _crozier(p+outward*0.037+Vector3.BACK*0.038,outward,_f(0.4,0.54))
+    _guard(0,seat+Vector3.UP*0.68,1.67)
     id = "fern"
     label = "Fern"
 
@@ -339,6 +382,7 @@ func _cap(p: Vector3,axis: Vector3,r: float,mature: float,scarlet: Color) -> Vec
 func _mushroom(base: Vector3,lean: Vector3,h: float,r: float,mature: float,tint: Color) -> Vector3:
     var path := PackedVector3Array()
     var widths := PackedFloat32Array()
+    var first := mesh.positions.size()
     var bend := _f(-0.15,0.15)
     var sway := across*bend-out*0.072
     var axis := (Vector3.UP+lean*0.72+Vector3.BACK*_f(-0.22,0.21)).normalized()
@@ -355,7 +399,9 @@ func _mushroom(base: Vector3,lean: Vector3,h: float,r: float,mature: float,tint:
         widths.append(w*r)
     _tube(path,widths,Color("623236"),Color("ffefb9"),14,2)
     _reserve(base,r+0.167)
-    return _cap(top,axis,r,mature,tint)
+    var mark := _cap(top,axis,r,mature,tint)
+    _guard(first,(base+top)*0.5,base.distance_to(top)*0.5+1.79*r)
+    return mark
 
 func _mushrooms() -> void:
     _locate(0.69,0.17,0.53)

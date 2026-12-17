@@ -83,7 +83,7 @@ func _make(seed_v: int) -> Node3D:
         garden.grow(root)
         if garden.id != "":
             _badge(garden.id,garden.label,garden.marker,garden.normal)
-        _druse()
+        _druse(garden)
     associates.finish(root)
     var mask := PackedVector4Array()
     var axes := PackedVector4Array()
@@ -347,7 +347,7 @@ func _cavity(parent: Node3D) -> void:
             Quartz.grow(shards,rng,site-d*0.063,d,0.066+r*_f(1.47,2.4),r,_f(0,TAU),
                     _tint(0,_f(0.51,0.97),_f(0.66,0.94)),false)
 
-func _druse() -> void:
+func _druse(garden: Garden) -> void:
     var patches := rng.randi_range(4, 7)
     for i in patches:
         var sector := (i + rng.randf()) * TAU / patches
@@ -360,6 +360,8 @@ func _druse() -> void:
             var r := scale * _f(0.031,0.105)
             var axis := Vector3(cos(a) * _f(0,1.15),1,sin(a) * _f(0,1.15)).normalized()
             var length := _f(2.4,4.9) * r
+            if garden.blocks(root,axis,length,r):
+                continue
             Quartz.grow(shards, rng, root - axis * (r + 0.055), axis, length + 0.066, r, _f(0,TAU),
                     _tint(0, _f(0.38,1.0), _f(0.76,0.98) * _exposure(root + axis * length * 0.6, axis)), false)
     for i in 230:
@@ -369,5 +371,7 @@ func _druse() -> void:
         if associates.crowded(root):
             continue
         var axis := Vector3(0.57 * cos(a),1,0.57 * sin(a)).normalized()
+        if garden.blocks(root,axis,0.09+2.0*r,r):
+            continue
         Quartz.grow(shards, rng, root - axis * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
                 _tint(1,0.92,_f(0.6,0.97) * _exposure(root, axis)), false)

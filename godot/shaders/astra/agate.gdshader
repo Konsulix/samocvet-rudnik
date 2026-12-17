@@ -4,12 +4,23 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform vec3 bed;
+uniform int contact_count = 0;
+uniform vec4 contacts[4];
+varying float contact;
 varying vec3 rock;
 varying vec3 face;
 
 void vertex() {
     rock = VERTEX;
     face = NORMAL;
+    contact = 1.0;
+    for (int i=0; i<4; ++i) {
+        if (i>=contact_count) break;
+        vec4 anchor = contacts[i];
+        vec3 delta = VERTEX-anchor.xyz;
+        float d = dot(delta,delta)/(anchor.w*anchor.w);
+        contact = min(contact,0.25+0.75*smoothstep(0.0,1.0,d));
+    }
 }
 
 float band(float x, float center, float width) {
@@ -42,7 +53,7 @@ void fragment() {
     albedo += smoothstep(0.63,0.82,stain.r) * mix(vec3(0.012,0.051,0.08),vec3(0.077,0.038,0.009),rust);
     albedo *= (0.12 + 0.53 * value) * (0.78 + 0.48 * COLOR.r);
     albedo *= 0.23 + 0.77 * smoothstep(0.28, 0.89, length(rock.xz));
-    ALBEDO = albedo;
+    ALBEDO = albedo*contact;
     ROUGHNESS = clamp(0.93 - 0.43 * chalcedony - 0.22 * stain.g, 0.3, 0.94);
     SPECULAR = 0.23;
 }

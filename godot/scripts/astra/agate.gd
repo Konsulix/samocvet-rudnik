@@ -16,6 +16,7 @@ var lean: float
 var bed := FastNoiseLite.new()
 var chisel := FastNoiseLite.new()
 var crown_faces := PackedVector3Array()
+var material := ShaderMaterial.new()
 
 func _init(rng: RandomNumberGenerator, span: float) -> void:
     width = span
@@ -84,7 +85,6 @@ func make(parent: Node3D, rng: RandomNumberGenerator) -> void:
                 batch.triangle(c, b, d, n2, shade)
         last = ring
     crown_faces = batch.positions.slice(0,6*SLICES*(CROWN+1))
-    var material := ShaderMaterial.new()
     material.shader = load("res://shaders/astra/agate.gdshader")
     material.set_shader_parameter("stone", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     material.set_shader_parameter("veils", load("res://assets/astra/inclusions.png"))
