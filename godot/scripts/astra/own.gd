@@ -7,7 +7,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Glints := preload("res://scripts/astra/scintillation.gd")
 const Crystal := preload("res://scripts/astra/hopper.gd")
 
-enum System { LONE, RINGS, BINARY, HALO }
+enum System { LONE, RINGS, BINARY, HALO, NAUTILUS }
 enum Core { LAGOON, SUNFIRE, ORCHID, ICE }
 enum Habit { CRADLE, WINGS, TOWER }
 enum Light { MILKY, SWIRL, STAR }
@@ -41,7 +41,8 @@ func _badge(id: String, title: String, at: Vector3, n := Vector3.BACK) -> void:
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x7d349a67
     stars = Glints.new(seed_v)
-    var a := rng.randf()
+    var system_roll := rng.randf()
+    var a := system_roll
     if a < 0.31:
         way = System.RINGS
     elif a < 0.48:
@@ -60,6 +61,9 @@ func _make(seed_v: int) -> Node3D:
         habit = Habit.WINGS
     elif a < 0.42:
         habit = Habit.TOWER
+    # Reserve part of the unadorned cradle group for a large open spiral.
+    if habit == Habit.CRADLE and way == System.LONE and system_roll < 0.72:
+        way = System.NAUTILUS
     a = rng.randf()
     if a < 0.18:
         light = Light.SWIRL
@@ -71,6 +75,9 @@ func _make(seed_v: int) -> Node3D:
     if way == System.BINARY:
         radius *= 0.86
     var offset := 0.26 if way == System.BINARY else (0.18 if habit == Habit.TOWER else 0.0)
+    if way == System.NAUTILUS:
+        radius *= 0.82
+        offset = 0.5 * radius
     heart = Vector3(mirror * offset,radius + _f(-0.19,-0.072),0.075)
     var root := Node3D.new()
     root.name = "AsterOpal"
@@ -93,6 +100,8 @@ func _make(seed_v: int) -> Node3D:
     match way:
         System.RINGS:
             _orbit()
+        System.NAUTILUS:
+            _nautilus()
         System.HALO:
             _badge("halo","Sun crown",rock.halo(heart,radius))
         System.BINARY:
@@ -144,6 +153,50 @@ func _pearl(center: Vector3, r: float, hue: int, shine: int, steps: int) -> void
     if r > 0.24:
         var n := Vector3(-0.384,0.567,0.729).normalized()
         stars.glint(center+n*r,n,r * 0.24,0.22)
+
+# A logarithmic spiral of satellite pearls. The chord lengths shrink at the
+# same rate as the radii, giving each pair a narrow gap for the gold filament.
+func _nautilus() -> void:
+    var tilt := _f(-0.33,0.33)
+    var x := Vector3(mirror*cos(tilt),0,sin(tilt))
+    var y := Vector3.UP.rotated(x,_f(-0.13,0.16))
+    var front := x.cross(y)*mirror
+    var ratio := _f(0.805,0.822)
+    var turn := _f(0.638,0.657)
+    var angle := _f(1.59,1.67)
+    var p := heart - x * (1.64*radius) + y * (0.418*radius)
+    var r := radius * 0.58
+    var hues := [Core.LAGOON,Core.ICE,Core.ORCHID,Core.SUNFIRE]
+    var start := (hues.find(core) + (1 if mirror > 0 else 3)) % 4
+    var previous := heart
+    var edge := PackedVector3Array()
+    for i in 15:
+        var hue: int = hues[(start + (i >> 1)) % 4]
+        var tangent := x * cos(angle) + y * sin(angle)
+        var out := y * cos(angle+0.5*turn) - x * sin(angle+0.5*turn)
+        var anchor := p + out * r * 1.06
+        edge.append(anchor)
+        _pearl(p,r,hue,Light.MILKY,clampi(2*roundi(7.0+r*37.0),14,54))
+        rock.gold_link(previous,p,front,minf(0.023,0.12*r))
+        rock.gold_link(p,anchor,front,minf(0.013,0.14*r))
+        if i%2 == 0:
+            rock.nugget(anchor,minf(0.045,r*0.25))
+        if i == 2:
+            _badge("nautilus","Nautilus",p + front*r,front)
+        if i == 1 or i == 4:
+            stars.glint(anchor,front,0.146,0.74)
+        previous = p
+        p += tangent * (r*(1.0+ratio)*1.07)
+        angle -= turn
+        r *= ratio
+    # Trace the outside with a curved gold spine, tapered at the centre.
+    for i in edge.size()-1:
+        var last := edge[i]
+        for j in range(1,9):
+            var next := edge[i].cubic_interpolate(edge[i+1],edge[maxi(0,i-1)],
+                    edge[mini(edge.size()-1,i+2)],j/8.0)
+            rock.gold_link(last,next,front,0.018*pow(0.923,i))
+            last = next
 
 func _orbit() -> void:
     var angle := mirror * _f(0.32,0.60)
