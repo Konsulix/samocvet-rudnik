@@ -301,6 +301,10 @@ func _ready() -> void:
 	# to see that every species looks like itself. base=S moves the seeds
 	# slow: build as before 7.11 (admin "Skull speedups: off") — the old bone shader, no batching
 	if args.has("slow"): SpecUtil.fast = false
+	# (17.12) rock crystal: qz_old — the old body (before the museum specimen); qz_look=0..5 — one look pinned (fan,
+	# pencil, cathedral, japan, sceptre, hedgehog; japan and sceptre come of the twin and sceptre genes)
+	if args.has("qz_old"): SpecimenBuilder.QuartzHook.off = true
+	if args.has("qz_look"): SpecimenBuilder.QuartzHook.pin_look = int(args.qz_look)
 	if args.has("crumb"): SpecSkull.CRUMB_DETAIL = int(args.crumb)
 	# beastfx=fox:foxfire,wolf:wolfmoon: an animal's skull with each legend (SpecBeastFx), bare enough to see it
 	if args.has("beastfx"):

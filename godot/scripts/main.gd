@@ -934,6 +934,30 @@ func _ready() -> void:
 			st.test = true
 			Save.d.coll.append(st)
 		print("amethysts: 30")
+	if args.has("quartzes"):
+		# test data (17.12, rock crystal as a museum specimen — scripts/specimen/quartz_body.gd): 30 quartzes, every look
+		# and the genes its body shows, a few with life and a legend: `-- save=qzt screen=stones quartzes`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("qz_test", false))
+		var genes := [[], ["twin"], ["scepter"], ["atypical"], ["phantom"], ["chlorite"], ["rutile"], ["clouds"], ["inkspots"],
+			["zoned"], ["aurora"], ["irid"], ["anomaly"], ["druzy"], ["limonite"], ["phantom", "rutile"], ["twin", "druzy"], [],
+			["enhydro"], ["scepter", "chlorite"]]
+		for i in 30:
+			var sd := 920001 + i * 43
+			var st := Stones.roll(sd, 0, 0.8, 2)
+			st.sid = "quartz"
+			st.kind = "druse" if i % 3 else "crystal"
+			st.traits = genes[i % genes.size()]
+			st.integ = 100
+			st.legend = false
+			st.erase("fx")
+			if i == 21: st.accents = ["moss", "mushrooms"]
+			if i == 22: st.accents = ["flowers", "lichen"]
+			if i == 23: st.accents = ["fly_peacock"]
+			if i == 24: st.assoc = "gold"
+			st.qz_test = true
+			st.test = true
+			Save.d.coll.append(st)
+		print("quartzes: 30")
 	if args.has("fluorites"):
 		# test data (17.12, fluorite as a museum specimen — scripts/specimen/fluorite.gd): 30 fluorites, every look
 		# (its looks come of the seed) and the genes its body shows: `-- save=flt screen=stones fluorites`
