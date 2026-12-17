@@ -99,7 +99,13 @@ void fragment() {
 	float rimk = 0.45 + 0.55 * fract(seed * 5.7);
 	// (a honey stone, yellow under a purple core, went brown as a wooden box: its zones in its own warm tones instead)
 	float honey = smoothstep(0.2, 0.5, (B.r - B.b) / max(0.05, vmax(B))) * smoothstep(0.35, 0.6, B.g / max(0.05, vmax(B)));
-	vec3 Cz = mix(C, B * vec3(1.0, 0.62, 0.3), 0.75 * honey);
+	// (Rainbow in a Cube names the colours: a yellow reads yellow, not amber; a pink pale, not crimson)
+	B.g = max(B.g, B.r * 0.97 * honey);
+	float pale = clamp(min(B.r, min(B.g, B.b)) / max(0.05, vmax(B)), 0.0, 1.0);
+	B = mix(B, vec3(vmax(B)), smoothstep(0.15, 0.4, pale) * 0.4);
+	vec3 Cz = mix(C, B * vec3(1.0, 0.9, 0.45), 0.85 * honey);
+	float soft = max(honey, smoothstep(0.1, 0.3, pale));
+	Cz = mix(Cz, B, 0.5 * soft);
 	// the zones lean a little, each stone its own way
 	vec3 tiltv = vec3(fract(seed * 3.1) - 0.5, 0.6, fract(seed * 7.7) - 0.5);
 	const int STEPS = 14;
@@ -122,7 +128,7 @@ void fragment() {
 		float coreness = 1.0 - smoothstep(0.24, 0.46, rw);
 		vec3 c = mix(B, mix(B, vec3(1.0), 0.35), coreness);
 		float rim = smoothstep(0.74, 0.97, rw + (vk.b - 0.5) * 0.12) * rimk * (0.55 + 0.45 * vl.g);
-		c = mix(c, Cz, rim);
+		c = mix(c, Cz, rim * (1.0 - 0.7 * soft));
 		float f = rw * (5.0 + 3.0 * seed) + (vk.r - 0.5) * 1.3;   // (not evenly spaced)
 		float idx = floor(f);
 		float fr = fract(f);
@@ -130,7 +136,7 @@ void fragment() {
 		float present = step(0.3, hash(vec3(idx, seed, 2.0))) * smoothstep(0.3, 0.6, vl.g + 0.3 * hash(vec3(idx, seed, 4.0)));
 		float bright = 0.3 + 0.7 * hash(vec3(idx, seed, 3.0));
 		float band = (smoothstep(0.0, 0.09, fr) - smoothstep(thick, thick + 0.12, fr)) * present * bright * smoothstep(0.35, 0.6, r) * (1.0 - small);
-		c = mix(c, Cz, band * 0.6);
+		c = mix(c, Cz, band * 0.6 * (1.0 - 0.6 * soft));
 		// the zoned gene: broad bands of its two colours, sharp-edged, the whole way out
 		float z2 = step(0.5, fract(r * 3.2 + 0.15 * seed));
 		c = mix(c, mix(mix(C, B, 0.3), mix(B, vec3(1.0), 0.15), z2), zoned * smoothstep(0.18, 0.3, r));
@@ -138,8 +144,9 @@ void fragment() {
 		float shell = 1.0 - smoothstep(0.0, 0.035, abs(r - 0.56));
 		// chlorite: a green dust on that earlier face
 		float dust = chlorite * (1.0 - smoothstep(0.0, 0.05, abs(r - 0.5))) * smoothstep(0.45, 0.7, v.g);
-		float dens = 1.05 * scale;
-		vec3 sig = -log(clamp(c, vec3(0.002), vec3(0.98))) * dens * 0.55 + vec3(0.13) * dens;
+		// (a pale colour stays pale through the stone: yellow went amber, pink crimson — Rainbow in a Cube names them)
+		float dens = 1.05 * scale * mix(1.0, 0.42, smoothstep(0.3, 0.6, dot(B, vec3(0.3, 0.55, 0.15))));
+		vec3 sig = -log(clamp(c, vec3(0.002), vec3(0.98))) * dens * 0.55 * (1.0 - 0.5 * soft) + vec3(0.13) * dens;
 		sig += ink * step(0.993, hash(floor(q * 14.0) + seed)) * 40.0;
 		sig += dust * vec3(3.0, 0.4, 3.0) * 4.0;
 		float lit = 0.55 + 0.45 * dot(normalize(q + vec3(0.0001)), key) * smoothstep(0.1, 0.7, r);
@@ -179,8 +186,8 @@ void fragment() {
 	float light = 0.2 + 0.5 * max(0.0, (frame * ray).y + 0.3) ;
 	vec3 vt = texture(veils, back_pt.xz * 0.21 + back_pt.y * 0.13 - seed).rgb;
 	float vary = 0.75 + 0.6 * (vt.r - 0.5) + 0.3 * vt.g;
-	vec3 bodycol = glow;
-	bodycol += trans * hue * light * vary * (0.16 + 0.5 * sat) * (1.0 + 0.8 * (1.0 - smoothstep(0.2, 1.4, far)));
+	vec3 bodycol = glow * (1.0 + 1.6 * soft);   // (a pale or warm stone lit from within: dark, yellow read brown)
+	bodycol += trans * hue * light * vary * (0.16 + 0.5 * sat) * (1.0 + 0.6 * soft) * (1.0 + 0.8 * (1.0 - smoothstep(0.2, 1.4, far)));
 	bodycol += trans * env1 * 0.16 + trans2 * env2 * 0.12;
 	bodycol += trans * mix(hue, vec3(1.0), 0.45) * caustic * (0.6 + 1.6 * max(0.0, wr.y + 0.2)) * (1.0 - small);
 	// a healed cleavage sheet along an octahedron's plane, catching the light like a film
@@ -218,6 +225,10 @@ void fragment() {
 	bodycol *= form;
 	float ao = COLOR.a;
 	vec3 col = bodycol * (0.35 + 0.65 * ao) * (1.0 - 0.06 * stria) + spec * (0.35 + 0.65 * ao);
+	// the named colour kept: a pale or warm stone's light turned back to its own hue, its brightness kept
+	vec3 lw = vec3(0.3, 0.55, 0.15);
+	vec3 named = hue * dot(col, lw) / max(0.05, dot(hue, lw)) * 1.15;
+	col = mix(col, named, 0.6 * soft * (1.0 - small * 0.5));
 	col *= exposure;
 	if (hue_shift != 0.0) {
 		float ha = hue_shift * 6.2831853;

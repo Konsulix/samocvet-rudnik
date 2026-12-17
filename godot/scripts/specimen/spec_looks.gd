@@ -54,7 +54,7 @@ const LOOK := {
 	calcite = {palette = [[0xf4f0e8, 0xf4f0e8, 4.0], [0xf2d8a8, 0xf2d8a8, 2.0], [0xf0c8d0, 0xf0c8d0, 0.8]], glass = {tint = 0.3, frost = 0.06}, habits = [["scaleno", 4.0], ["rhomb", 1.0], ["nailhead", 1.0]], forms = [["cluster", 5.0], ["single", 2.0], ["pile", 0.6]], kinds = [["druse", 5.0], ["crystal", 3.0]],
 		rock = [["limestone", 5.0], ["basalt", 1.0]]},
 	fluorite = {stria = [0.0, 0.0], forms = [["cluster", 5.0], ["single", 2.0], ["hopper", 0.7]], kinds = [["druse", 5.0], ["crystal", 3.0]],
-		core = [0x5a2e9a, 0.42], palette = [[0x4fae6a, 0x5a2e9a, 4.0], [0x8a5ad0, 0x3a1a6a, 4.0], [0x5aa8d8, 0x2a3a8a, 2.0],
+		core = [0x5a2e9a, 0.42], palette = [[0x4fae6a, 0x5a2e9a, 4.0], [0xa452d0, 0x4a1a6a, 4.0], [0x5aa8d8, 0x2a3a8a, 2.0],
 			[0xe0c040, 0x6a3aa0, 2.0], [0xdcdcd8, 0x7a4ab8, 1.5], [0xe8a0b8, 0x9a4a8a, 0.8]], glass = {tint = 0.55},
 		# (20.11, playtest: its colour is the point — film, zoning half round the wheel and a matte phantom made it milky,
 		# rainbow, a «Yellow» pink): a faint sheen only, zoned in its own two colours (zone_pal), its phantom the core lit (phantom_core)

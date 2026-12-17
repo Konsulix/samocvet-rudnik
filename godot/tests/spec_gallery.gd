@@ -329,6 +329,13 @@ func _ready() -> void:
 					if args.has("form"): pass
 					var want := String(args.tm) if String(args.tm) != "all" else String((SpecForms.TOURM[k % SpecForms.TOURM.size()] as Array)[0])
 					while String(SpecForms.tourm_of(sd)[0]) != want: sd += 1
+				# pal=all|N: the species' own colour (SpecLooks palette, as the builder and Rainbow in a Cube pick it by the seed)
+				if args.has("pal") and SpecLooks.of(sid).has("palette"):
+					var pl: Array = SpecLooks.of(sid).palette
+					var ws: Array = []
+					for i in pl.size(): ws.append([i, float(pl[i][2])])
+					var want_p := k % pl.size() if String(args.pal) == "all" else int(args.pal)
+					while int(Stones.pick_w(ws, Rng32.new((sd * 1597334677 + 31) % 4294967296))) != want_p: sd += 1
 				var kind: String = "nugget" if sid in Data.NUGGETY else "fossil" if Data.HABIT.get(sid, "") == "fossil" else Stones.pick_w(SpecLooks.kinds(sid), Rng32.new(sd * 977))
 				var e := {seed = sd, sid = sid, kind = kind, gi = 2 + k % 2, traits = []}
 				if args.has("form"): e.form = args.form
