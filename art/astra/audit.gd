@@ -6,6 +6,7 @@ var failures := 0
 var seed_id := 0
 var reference := {}
 var all_genes := {}
+var textures := {}
 var count := 0
 var max_ms := 0.0
 var max_triangles := 0
@@ -25,7 +26,30 @@ func make(sd: int) -> Dictionary:
     var node: Node3D = scr.call("build", sd)
     return {"node":node, "ms":(Time.get_ticks_usec() - start) / 1000.0}
 
+func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
+    var shader := mat.shader
+    check(shader != null and shader.resource_path.begins_with("res://shaders/astra/"),"unexpected shader")
+    sha.update(shader.resource_path.to_utf8_buffer())
+    # Uniform reflection can be empty in a headless renderer. Read the actual
+    # per-instance parameters, including the texture paths, without GPU readback.
+    for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide"]:
+        var value: Variant = mat.get_shader_parameter(key)
+        if value == null:
+            continue
+        if value is Texture2D:
+            var texture := value as Texture2D
+            var size := Vector2i(texture.get_width(),texture.get_height())
+            check(size.x > 0 and size.y > 0 and size.x <= 1024 and size.y <= 1024,"texture size")
+            textures[texture.resource_path] = size
+            value = [texture.resource_path,size]
+        elif value is float:
+            check(is_finite(value),"non-finite shader value")
+        elif value is Vector3:
+            check(value.is_finite(),"non-finite shader vector")
+        sha.update(var_to_bytes([key,value]))
+
 func inspect(node: Node3D) -> String:
+    check(node.has_meta("astra_genes") and node.has_meta("grown"),"missing gene metadata")
     var genes: Dictionary = node.get_meta("astra_genes",{})
     var grown: Dictionary = node.get_meta("grown",{})
     var glow: Color = node.get_meta("glow",Color.BLACK)
@@ -65,9 +89,7 @@ func inspect(node: Node3D) -> String:
                 var mat := m.surface_get_material(si)
                 check(mat != null,"missing material")
                 if mat is ShaderMaterial:
-                    var shader := (mat as ShaderMaterial).shader
-                    check(shader != null and shader.resource_path.begins_with("res://shaders/astra/"),"unexpected shader")
-                    sha.update(shader.resource_path.to_utf8_buffer())
+                    inspect_material(mat as ShaderMaterial,sha)
     check(triangles > 0 and triangles <= 200000,"triangle budget")
     max_triangles = maxi(max_triangles,triangles)
     max_surfaces = maxi(max_surfaces,surfaces)
@@ -111,4 +133,5 @@ func run() -> void:
     print("AUDIT ",args[0]," ",count," worker builds, ",distinct.size()," unique, max %.1f ms" % max_ms,
             ", max ",max_triangles," triangles, max ",max_surfaces," surfaces, ",failures," failures")
     print("AUDIT traits ",all_genes)
+    print("AUDIT textures ",textures)
     quit(0 if failures == 0 else 1)
