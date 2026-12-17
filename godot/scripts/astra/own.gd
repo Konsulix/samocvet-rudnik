@@ -97,7 +97,8 @@ func _make(seed_v: int) -> Node3D:
             _badge("halo","Sun crown",rock.halo(heart,radius))
         System.BINARY:
             var other := _f(0.41,0.56) * radius
-            var vector := Vector3(-mirror * 0.87,_f(0.45,0.83),0.17).normalized()
+            var flank := mirror if habit == Habit.TOWER else -mirror
+            var vector := Vector3(flank * 0.87,_f(0.49,0.83),0.24).normalized()
             var pos := heart + vector * (radius + other + 0.068)
             var hue := Core.LAGOON if core != Core.LAGOON else Core.SUNFIRE
             _pearl(pos,other,hue,Light.MILKY,52)

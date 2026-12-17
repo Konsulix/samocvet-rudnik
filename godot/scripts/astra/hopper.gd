@@ -170,6 +170,15 @@ func _spike(p: Vector3,d: Vector3,blade: Vector3,wide: float,tint: Color) -> voi
         var b: Vector3 = ring[i]
         metal.triangle(a,b,p,a+b-mid*2.0,tint)
         metal.triangle(b,a,tip,a+b-mid*2.0,ridge)
+    if tint.b < 0.95:
+        # Gilded centre rib and tip, cut from the same facets as the outer blade.
+        for sign_z: int in [-1,1]:
+            var spine := mid + z*wide*0.461*sign_z
+            var amber := Color(0.12,0.93,0.98)
+            var half_width := wide*0.053
+            var s := spine + z*0.003*sign_z
+            metal.triangle(p,s+x*half_width,s-x*half_width,z*sign_z,amber)
+            metal.triangle(tip,s-x*half_width,s+x*half_width,z*sign_z,amber)
 
 func wings() -> Vector3:
     var mark := Vector3.ZERO
@@ -193,6 +202,12 @@ func wings() -> Vector3:
 func halo(center: Vector3,r: float) -> Vector3:
     var mark := Vector3.ZERO
     var amount := 54
+    var prev := center + r * Vector3(1.075,0,-0.56)
+    for i in range(1,109):
+        var a := TAU*i/108.0
+        var p := center + r * Vector3(1.075*cos(a),1.075*sin(a),-0.56)
+        gold_link(prev,p,Vector3.BACK,0.013)
+        prev = p
     for i in amount:
         var a := TAU*i/amount
         var u := Vector3(cos(a),sin(a),0)

@@ -46,7 +46,10 @@ void fragment() {
         float vein = 1.0-smoothstep(0.0,0.067,abs(site.y*2.7 + 1.76 + 0.49*grain.r + 0.21*sin(site.x*6.0)));
         vec3 base = mix(vec3(0.006,0.012,0.025),vec3(0.027,0.109,0.148),grain.r*grain.g);
         base += vec3(0.67,0.25,0.043) * vein * (0.32 + grain.g);
-        metal = base * (0.21 + light*1.12 + grain.b*0.65) + spec*0.029;
+        vec3 facets = texture(veils,uv*1.84+site.z*0.38).rgb;
+        metal = base * (0.20 + light*1.12 + grain.b*0.65) + spec*0.022;
+        metal += vec3(0.023,0.097,0.128)*facets.g*facets.r*light;
+        metal += vec3(0.65,0.29,0.047) * smoothstep(0.776,0.91,facets.g) * grain.r;
     }
     ALBEDO = metal * mix(0.68,1.12,smoothstep(0.8,1.0,gold));
 }

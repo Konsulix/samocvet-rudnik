@@ -43,17 +43,23 @@ void fragment() {
     float palette = round(COLOR.r*4.0);
     float effect = round(COLOR.g*4.0);
     float drift = 0.09*sin(TIME*0.47+seed*6.3);
-    vec2 q = vec2(mid.x + 0.47*mid.z, mid.y - 0.29*mid.z);
+    // The projected core stays round at grazing angles. Two material planes
+    // exchange dominance as the local eye crosses the side of the sphere.
+    vec3 screen_mid = n + refract(-VIEW,n,0.685) * (0.44 * length_in_stone);
+    vec2 q = screen_mid.xy + vec2(mid.z*0.18,mid.x*0.083);
+    float side = smoothstep(0.38,0.88,abs(look.x));
     vec2 front = vec2(p.x-0.53*p.z, p.y+0.3*p.z);
     vec2 far = vec2(rear.x-0.27*rear.z, rear.y + 0.71*rear.z);
-    vec2 flow = rotate2(seed*5.6+drift)*q;
+    vec2 flow = rotate2(seed*5.6+drift+look.x*0.67)*q;
     float size = length(q);
     if (effect == 1.0) {
-        flow = rotate2(7.5*size + TIME*0.086)*q;
+        flow = rotate2(7.5*size + TIME*0.086 + look.x*0.7)*q;
     }
     vec3 a = texture(veils, flow*0.43+seed).rgb;
     vec3 b = texture(veils, far*0.34-seed).rgb;
     vec3 c = texture(veils, front*0.39+seed).rgb;
+    b = mix(b,texture(veils,rear.zy*0.34-seed).rgb,side);
+    c = mix(c,texture(veils,p.zy*0.39+seed).rgb,side);
     vec3 foil = texture(veils,flow*0.96 + 0.12*b.r + seed).rgb;
     float river = abs(flow.y + 0.23*sin(flow.x*4.1 + seed*8.0) + (a.r - 0.5)*0.52);
     if (effect == 1.0) {
@@ -94,7 +100,7 @@ void fragment() {
     float warmth = smoothstep(0.1,0.78,fract(0.65*a.g+0.62*b.g+drift+0.39*look.x));
     vec3 mosaic = mix(vec3(0.003,0.85,0.46),vec3(1.46,0.297,0.019),warmth);
     gem += mosaic * iridescence * (0.11+0.88*smoothstep(0.39,0.56,foil.r)) * (0.21+0.82*c.g);
-    gem += stars(far + 0.24*flow,seed) * (0.78+streak);
+    gem += stars(mix(far,rear.zy,side) + 0.24*flow,seed) * (0.78+streak);
     if (effect == 1.0) {
         gem += vec3(1.17,0.86,0.45) * exp2(-182.0*size*size) + 0.144*ice*streak;
     }
@@ -103,7 +109,7 @@ void fragment() {
         vec2 tri = vec2(abs(st.y),abs(st.x));
         float distance_line = min(tri.y,abs(tri.x*0.866-tri.y*0.5));
         float line = exp2(-distance_line*114.0) * (1.0 - smoothstep(0.035,0.75,size));
-        gem += vec3(1.1,0.91,0.63)*(line*1.67+exp2(-177.0*size*size)*1.59);
+        gem += vec3(1.1,0.91,0.63)*(line*1.42+exp2(-240.0*size*size)*1.29);
     }
     // A wide caustic at the lower edge and three distinct studio reflections.
     float crescent = sq(max(0.0,1.0-abs(fresnel-0.45)*4.1)) * smoothstep(-0.27,0.89,-n.y+n.x*0.34);
