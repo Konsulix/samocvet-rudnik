@@ -705,11 +705,33 @@ func _ax_expose(src: PackedVector3Array, spn: PackedVector3Array, rad: PackedFlo
 
 ## what Astra's amethyst shows of our genes itself (marked from her own callouts), kept from the builder's own
 static var astra_all := false
+const ASTRA_NO_FX := ["heart", "chameleon", "lightning", "starry", "opal", "kintsugi", "fluor", "levitate", "bloom"]
 const ASTRA_SHOWN := ["twin", "scepter", "zoned", "aurora", "phantom", "rutile", "atypical", "floater", "druzy", "irid",
 	"anomaly", "inkspots", "clouds", "chlorite", "enhydro"]
 
 ## Astra's amethyst as the find's body, her units under one transform (her +Z to the viewer, K ours to hers); her
 ## stone becomes the rock our genes' life grows on (st), her prisms' capsules what it grows round (keep_out)
+## her leader prism alone, unseen, as the find's main crystal: what lives "in the main crystal" (a heart, lightning,
+## the callouts) sits in it, not in the gap between her prisms (her prisms are one mesh: its middle was in the air)
+func _astra_leader(A, xf: Transform3D) -> MeshInstance3D:
+	var lp: PackedVector3Array = A.clear.positions.slice(0, A.ends[0])
+	var ln: PackedVector3Array = A.clear.normals.slice(0, A.ends[0])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = lp
+	arr[Mesh.ARRAY_NORMAL] = ln
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.transparency = 1.0   # (not hidden: what an effect hangs on it must still show)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = xf
+	mi.set_meta("geo", _geo_of(am))
+	mi.set_meta("col", true)
+	root.add_child(mi)
+	return mi
+
 func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String) -> MeshInstance3D:
 	var A = preload("res://scripts/specimen/astra/amethyst.gd").new()
 	# habit and zone by our genes; without them, hers but for those our genes name (a twin unpaid would show)
@@ -774,7 +796,7 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 			for o: Array in on:
 				if (o[0] as Vector3).distance_squared_to(w) < (best[0] as Vector3).distance_squared_to(w): best = o
 			return best[1]
-		return A.glass_mi
+		return _astra_leader(A, xf)
 	A.stone_mi.set_meta("base", Color(0.3, 0.28, 0.3))
 	st.rocky = true
 	st.rock = A.stone_mi
@@ -797,7 +819,7 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 		var n := maxi(2, int(sp.length() / r))
 		for k in n + 1:
 			keep_out.append([xf * (a0 + sp * (float(k) / n)), r * K * 1.15])
-	return A.glass_mi
+	return _astra_leader(A, xf)
 
 func _fr(lo: float, hi: float) -> float:
 	return lerpf(lo, hi, rng.next())
@@ -1522,8 +1544,11 @@ func _specimen(o: Dictionary) -> Node3D:
 	var coin := Rng32.new((seed_v * 1103515245 + 77) % 4294967296).next()
 	# (a skull stays a skull: its crown takes her prisms' shape, the skull its own)
 	# (an enhydro lives on our glass — its bubble floats up as the find turns — so it keeps our layout)
-	var astra_am := sid == "amethyst" and not layout in ["geode", "skull"] and (her_genes or (coin < 0.5 and not "enhydro" in tr))
-	if sid == "amethyst" and not astra_am and String(gene.get("gshape", "")) != "crescent":
+	# (and a legend that lives in the glass — a heart, lightning, a starry sky, opal fire, chameleon, kintsugi, a glow
+	# — is drawn by our glass only: such a find keeps our layout, her prisms' shape)
+	var glass_fx := SpecLegend.both(gene).any(func(f: String) -> bool: return f in ASTRA_NO_FX)
+	var astra_am := sid == "amethyst" and not layout in ["geode", "skull"] and not glass_fx and (her_genes or (coin < 0.5 and not "enhydro" in tr))
+	if sid == "amethyst" and not astra_am and (String(gene.get("gshape", "")) != "crescent" or glass_fx):
 		aq_shape = true
 	match "astra" if astra_am else layout:
 		"astra":
@@ -2289,7 +2314,7 @@ func _specimen(o: Dictionary) -> Node3D:
 				crystal.call(0.35 + rng.next() * 0.3, 0.45, Vector3((rng.next() - 0.5) * 0.3, 0.3 + rng.next() * 0.5, (rng.next() - 0.5) * 0.2), d, {dt = true})
 		"geode":
 			# (17.12, after Astra) a broken geode seen as a crescent: its rind round an arc, crystals from its lip
-			if String(gene.get("gshape", "")) == "crescent":
+			if String(gene.get("gshape", "")) == "crescent" and not (sid == "amethyst" and glass_fx):
 				main = _crescent(crystal, any_cmat.call(), gs)
 			else:
 				main = _geode(sp, col, rtype, habit, elongated, metal, cmat_spec, make_cmat, crystal, st)
