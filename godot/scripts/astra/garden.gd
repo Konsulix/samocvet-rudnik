@@ -77,6 +77,8 @@ func grow(root: Node3D) -> void:
         _moss()
     elif roll < 0.32:
         _fern()
+    elif roll < 0.48:
+        _mushrooms()
     if mesh.positions.is_empty():
         return
     var mat := ShaderMaterial.new()
@@ -282,3 +284,95 @@ func _fern() -> void:
     _crozier(p+outward*0.037+Vector3.BACK*0.038,outward,_f(0.4,0.54))
     id = "fern"
     label = "Fern"
+
+# Successive stages of one colony. The stem widens into a ragged veil
+# just below the cap. A second, pleated surface joins the rolled edge.
+func _cap(p: Vector3,axis: Vector3,r: float,mature: float,scarlet: Color) -> Vector3:
+    var h := r*lerpf(1.48,0.61,mature)
+    var phase := _f(0,TAU)
+    var u := Vector3.RIGHT.slide(axis).normalized()
+    var v := axis.cross(u)
+    var slices := 64
+    var prev := PackedVector3Array()
+    for j in 17:
+        var t := j/16.0
+        var theta := t*lerpf(2.12,1.79,mature)
+        var row := PackedVector3Array()
+        for i in slices:
+            var a := TAU*i/slices
+            var wave := 0.058*sin(3*a+phase)+0.029*sin(7*a-2*phase)
+            var rim := (1.0+wave+0.026*sin(2*a-phase))*sin(theta)
+            var y := (cos(theta)+0.15*mature*exp(-7.3*t*t)+wave*t*t*1.76)
+            row.append(p+(u*cos(a)+v*sin(a))*r*rim+axis*(y*h))
+        if j>0:
+            var col := scarlet.lerp(Color("ff9c36"),0.52*pow(t,4.0))
+            col = col.lerp(Color("ffdda3"),smoothstep(0.90,1.0,t)*0.82)
+            for i in slices:
+                var n := (row[i]-p).slide(axis)*h/(r*r)+axis*cos(theta)
+                var start := mesh.positions.size()
+                _tri(prev[i-1],prev[i],row[i],n,col,3)
+                _tri(row[i],row[i-1],prev[i-1],n,col,3)
+                for k in range(start,mesh.positions.size()):
+                    var d := mesh.positions[k]-p
+                    mesh.normals[k] = (d.slide(axis)*h/(r*r)+axis*d.dot(axis)/h).normalized()
+        prev = row
+    var rim := prev
+    for j in range(1,6):
+        var t := j/5.0
+        var row := PackedVector3Array()
+        for i in slices:
+            var rib := (0.08 if i%2==0 else 0.0)+0.07
+            row.append(rim[i].lerp(p-axis*r*0.17,t)-axis*r*rib*sin(t*PI))
+        for i in slices:
+            var fold := Color("ffdda2") if i%2==0 else Color("ea9762")
+            _tri(prev[i-1],prev[i],row[i],-axis,fold,2)
+            _tri(row[i],row[i-1],prev[i-1],-axis,fold,2)
+        prev = row
+    return p+axis*h*0.77+v*signf(v.z)*r*0.67
+
+func _mushroom(base: Vector3,lean: Vector3,h: float,r: float,mature: float,tint: Color) -> Vector3:
+    var path := PackedVector3Array()
+    var widths := PackedFloat32Array()
+    var bend := _f(-0.15,0.15)
+    var sway := across*bend-out*0.072
+    var axis := (Vector3.UP+lean*0.72+Vector3.BACK*_f(-0.22,0.21)).normalized()
+    var top := base+(Vector3.UP+lean)*h
+    var clear := _room(top)
+    if clear < r*1.24:
+        lean += out*maxf(0.0,r*1.24-clear)/h
+        top = base+(Vector3.UP+lean)*h
+    for j in 25:
+        var t := j/24.0
+        var w := 0.146+0.174*exp(-21.0*t*t)+0.064*t
+        w += 0.184*mature*exp(-670.0*(t-0.64)*(t-0.64))
+        path.append(base.lerp(top,t)+h*sway*sin(t*PI)+Vector3.UP*r*(0.39*t-0.31*(1.0-t)))
+        widths.append(w*r)
+    _tube(path,widths,Color("623236"),Color("ffefb9"),14,2)
+    _reserve(base,r+0.167)
+    return _cap(top,axis,r,mature,tint)
+
+func _mushrooms() -> void:
+    _locate(0.69,0.17,0.53)
+    if not seat.is_finite():
+        return
+    var side := 1.0 if _f(0,1)<0.5 else -1.0
+    var tint := Color("b71932").lerp(Color("fe5d0e"),_f(0.01,0.94))
+    var size := _f(0.85,1.12)
+    var lean := out*_f(0.14,0.35)-across*_f(0.05,0.28)*side
+    marker = _mushroom(seat,lean,0.61*size,0.272*size,_f(0.84,1.0),tint)
+    var k: Array[float] = [0.26,-0.23,0.084]
+    var h: Array[float] = [0.363,0.244,0.147]
+    var rad: Array[float] = [0.17,0.132,0.084]
+    var age: Array[float] = [0.32,0.04,0.12]
+    for j in 3:
+        var shift := across*k[j]*side+out*(0.17 if j==2 else _f(0.009,0.091))
+        var p := rock.pin(seat+shift*size)
+        if not p.is_finite() or _room(p)<0.071:
+            p = rock.pin(seat+shift*0.59)
+        if not p.is_finite() or _room(p)<0.048:
+            continue
+        var s := size*_f(0.90,1.07)
+        var drift := (across*k[j]*1.47*side+out*_f(0.29,0.51))
+        _mushroom(p,drift,h[j]*s,rad[j]*s,age[j],tint.lerp(Color("ff7326"),_f(0,0.73)))
+    id = "mushrooms"
+    label = "Mushrooms"

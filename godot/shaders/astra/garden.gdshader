@@ -26,5 +26,25 @@ void fragment() {
         col *= vec3(0.85,1.02,1.04);
         shine = shine*0.44+vec3(0.038,0.081,0.013)*back;
     }
+    if (UV.x > 1.5) {
+        vec3 base = COLOR.rgb*COLOR.rgb;
+        col = base*(0.84+0.32*dust.g);
+        light = 0.38+0.84*key+0.28*rim;
+        shine = vec3(0.12,0.038,0.009)*rim*base;
+        if (UV.x > 2.5) {
+            // Pale flecks of the broken veil anchored in object space.
+            vec2 grid = vec2(site.x+0.29*site.y,site.z-0.92*site.y)*14.0;
+            vec2 cell = floor(grid);
+            vec3 rnd = fract(vec3(cell.xyx)*vec3(0.1031,0.1030,0.0973));
+            rnd += dot(rnd,rnd.yzx+33.33);
+            rnd = fract((rnd.xxy+rnd.yzz)*rnd.zyx);
+            float d = length(fract(grid)-0.5-0.47*(rnd.xy-0.5));
+            float spots = (1.0-smoothstep(0.08,0.24,d))*smoothstep(0.41,0.86,rnd.z);
+            col = mix(col,vec3(1.0,0.84,0.55),spots);
+            float gloss = max(0.0,dot(n,normalize(sun+eye)));
+            shine += vec3(0.38,0.23,0.12)*pow(gloss,28.0);
+            shine += vec3(0.032,0.003,0.001);
+        }
+    }
     ALBEDO = col*light + shine;
 }
