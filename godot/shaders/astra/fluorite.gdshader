@@ -10,7 +10,8 @@ uniform vec4 spins[10];
 uniform int count;
 uniform vec3 water;
 uniform vec3 rim;
-uniform bool tidal;
+uniform vec3 pearl;
+uniform int zone;
 
 varying vec3 site;
 varying vec4 cell;
@@ -42,6 +43,7 @@ vec2 planar(vec3 p, vec3 n) {
 
 float border(vec3 p, float r) {
     vec3 q = abs(p);
+    if (cell.w < 1.5) return lo(q);
     float second = max(min(q.x,q.y),min(max(q.x,q.y),q.z));
     return max(0.0,r - second);
 }
@@ -79,15 +81,27 @@ vec2 interval(vec3 p, vec3 inv_d, float radius) {
     return vec2(hi(center - span), lo(center + span));
 }
 
+vec2 growth_interval(vec3 p, vec3 inv_d, float r) {
+    if (cell.w >= 1.5) return interval(p,inv_d,r);
+    // In the octahedral habit the phantom follows the cleavage planes.
+    vec4 den = diagonal(1.0/inv_d);
+    vec4 inv = mix(vec4(-1),vec4(1),step(vec4(0),den)) / max(abs(den),vec4(0.00005));
+    vec4 center = -diagonal(p) * inv;
+    vec4 span = abs(inv) * (r*cell.w);
+    vec4 a = center-span;
+    vec4 b = center+span;
+    return vec2(max(hi(a.xyz),a.w),min(lo(b.xyz),b.w));
+}
+
 float inside(vec3 p, vec3 inv_d, float r, float end) {
-    vec2 h = interval(p,inv_d,r);
+    vec2 h = growth_interval(p,inv_d,r);
     return max(0.0,min(end,h.y) - max(h.x,0.0));
 }
 
 // Deposition along the corners of a buried cube. The near and far ridges
 // move separately when seen through two different entrance faces.
 vec3 deposit(vec3 p, vec3 inv_d, vec3 d, float reach, float r, float grain) {
-    vec2 h = interval(p,inv_d,r);
+    vec2 h = growth_interval(p,inv_d,r);
     vec2 t = clamp(h,vec2(0),vec2(reach));
     vec3 a = p + t.x*d;
     vec3 b = p + t.y*d;
@@ -96,6 +110,10 @@ vec3 deposit(vec3 p, vec3 inv_d, vec3 d, float reach, float r, float grain) {
     vec2 seam = exp2(-gap*vec2(68.0,49.0)) + 0.26*exp2(-gap*11.0);
     float side = dot(abs(d),step(vec3(r-0.0004),abs(a)));
     float rear = dot(abs(d),step(vec3(r-0.0004),abs(b)));
+    if (cell.w < 1.5) {
+        side = 0.57735*abs(dot(d,sign(a)));
+        rear = 0.57735*abs(dot(d,sign(b)));
+    }
     float tint = fill * (1.0-min(1.0,side*0.68+rear*0.32));
     return vec3(seam*fill*(0.39+0.93*grain),tint);
 }
@@ -182,30 +200,35 @@ void fragment() {
     vec3 l = frame*reflect(last,final_n);
     float total = hit.w + 0.76*bounce*second.w;
     vec3 inv_d = reciprocal(d);
-    float growth = 0.64 + 0.16*seed;
-    float inner = inside(p,inv_d,growth,hit.w);
-    float fine = inside(p,inv_d,growth+0.013,hit.w) - inner;
-    float shell = inside(p,inv_d,growth+0.067,hit.w) - inner;
-    float nucleus = inside(p,inv_d,0.43+0.05*seed,hit.w);
+    float grade = COLOR.g;
+    vec3 offset = (vec3(seed,0.8*grade,fract(seed*5.29))-0.5)*0.154;
+    float growth = 0.582 + 0.22*seed;
+    float core_r = growth * (0.48 + 0.25*grade);
+    vec3 start = p - offset;
+    float inner = inside(start,inv_d,growth,hit.w);
+    float fine = inside(start,inv_d,growth+0.013,hit.w) - inner;
+    float shell = inside(start,inv_d,growth+0.067,hit.w) - inner;
+    float nucleus = inside(start,inv_d,core_r,hit.w);
     if (bounce > 0.0) {
-        inner += 0.76*bounce*inside(far,reciprocal(mirror),growth,second.w);
+        inner += 0.76*bounce*inside(far-offset,reciprocal(mirror),growth,second.w);
     }
     vec3 m = p + 0.5*hit.w*d;
     vec3 frost = texture(veils, planar(m,n) * 0.24 + seed).rgb;
     vec3 grit = texture(veils, planar(back,final_n)*0.45 - seed).rgb;
     float fog = smoothstep(0.55,0.77,0.67*frost.r+0.33*grit.r);
-    float density = (0.53 + 0.93*radius)*(0.91 + 0.18*seed + 0.16*fog);
+    float density = (0.49 + 0.94*radius)*(0.75 + 0.35*grade + 0.16*fog);
+    if (cell.w < 1.5) density *= 1.24;
     vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
-    vec3 core = mix(water, vec3(0.022,0.99,0.63),0.28*seed);
-    vec3 edge = rim;
-    if (tidal) {
-        edge = vec3(0.141,0.009,0.48);
-        core = vec3(0.014,0.92,0.53);
-        bands.z *= 2.8;
+    vec3 core = mix(water, rim, 0.34*(1.0-grade));
+    vec3 edge = mix(rim,water,0.21*seed);
+    if (zone==1) bands.z *= 2.77;
+    vec3 weight = vec3(0.51*bands.x+1.54*bands.z,1.12*bands.y,0.37*nucleus);
+    if (zone==4) {
+        weight.y *= 1.0-smoothstep(0.02,0.5,nucleus)*0.92;
+        weight.z *= 5.3;
     }
-    vec3 weight = max(vec3(0.0),vec3(0.54*bands.x+1.51*bands.z,1.12*bands.y,0.31*nucleus));
     float amount = dot(weight,vec3(1.0));
-    vec3 color = (weight.x*edge + weight.y*core + weight.z*vec3(0.21,1.15,1.17)) / max(0.001,amount);
+    vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
     float dye = 1.0-exp2(-amount*1.64);
     vec3 attenuation = exp2(-amount * (vec3(1.65)-color*1.47));
     float key = clamp(0.43+0.44*e.y-0.29*e.x+0.34*l.y+0.15*(grit.g-0.5)
@@ -218,17 +241,20 @@ void fragment() {
     body += secondary * attenuation * (0.021+0.061*bounce);
     // The thin bright contours belong to the buried layer, split by refraction.
     body += (core+0.16) * clamp(fine*0.84,0.0,0.37) * (0.14+frost.g);
-    vec3 skin = deposit(p,inv_d,d,hit.w,growth,frost.g);
-    vec3 heart = deposit(p,inv_d,d,hit.w,0.43+0.05*seed,grit.g);
-    body *= 1.0 - 0.52*skin.z;
-    body += (edge+0.072)*skin.z*0.26;
-    body += vec3(0.38,0.76,1.0)*(0.33*skin.x+0.14*skin.y);
-    body += (core+0.12)*(0.29*heart.x+0.17*heart.y+0.12*heart.z);
-    body += core*core*0.19*nucleus*(0.48+frost.g);
+    float stage = smoothstep(0.13,0.46,radius);
+    float preserved = (0.18+0.82*stage)*(0.34+0.66*smoothstep(0.26,0.58,frost.r));
+    vec3 skin = deposit(start,inv_d,d,hit.w,growth,frost.g)*preserved;
+    vec3 heart = deposit(start,inv_d,d,hit.w,core_r,grit.g)*preserved;
+    body *= 1.0 - 0.50*skin.z;
+    body += (edge+0.046)*skin.z*0.19;
+    body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
+    float ink = (zone==1 || zone==4) ? 0.98 : 0.19+0.49*grade;
+    body += (pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
+    body += pearl*pearl*0.14*nucleus*(0.28+frost.g);
     vec3 r = reflect(-VIEW,NORMAL);
     vec3 window = reflection(normalize(r+frame*(cell.xyz*radius)*0.58));
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
-    vec3 spec = window * (0.020+0.16*grazing);
+    vec3 spec = window * (0.018+0.12*grazing);
     spec += vec3(0.39,0.59,0.89)*(0.37*grazing + COLOR.b*(0.045 + 0.083*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);

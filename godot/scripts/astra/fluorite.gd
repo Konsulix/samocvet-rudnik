@@ -6,9 +6,11 @@ const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const LIMIT := 10
 enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
+enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK }
 
 var rng := RandomNumberGenerator.new()
 var habit := Habit.POCKET
+var zone := Zone.CLEAR
 var bed: Matrix
 var cells: Array[Cell] = []
 var genes := {}
@@ -16,6 +18,8 @@ var grown := {}
 var hand: float
 var water: Vector3
 var rim: Vector3
+var pearl: Vector3
+var glow := Color("236983")
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -44,8 +48,7 @@ func _make(seed_v: int) -> Node3D:
         habit = Habit.GATE
     hand = -1.0 if rng.randf() < 0.5 else 1.0
     var tone := rng.randf()
-    water = Vector3(0.012, 0.78, 0.42).lerp(Vector3(0.021, 0.39, 1.0), tone)
-    rim = Vector3(0.025, 0.22, 0.55).lerp(Vector3(0.19, 0.015, 0.61), rng.randf())
+    var shade := rng.randf()
     var width := _f(1.02, 1.15)
     if habit == Habit.STAIR:
         width *= 0.89
@@ -60,13 +63,51 @@ func _make(seed_v: int) -> Node3D:
         _: _pocket()
     if habit != Habit.GATE:
         _satellites()
-    if traits.randf() < 0.20:
-        _badge("tidal", "Tidal core", cells[0], Vector3(0, 0.17, 1))
+    _palette(traits.randf(), tone, shade)
+    for c in cells:
+        c.grade = traits.randf()
     _finish(root)
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
-    root.set_meta("glow", Color(0.14, 0.5, 0.60))
+    root.set_meta("glow", glow)
     return root
+
+func _palette(chance: float, tone: float, shade: float) -> void:
+    var head := cells[1] if habit == Habit.STAIR else cells[0]
+    var front := Vector3(0, 0.17, 1)
+    if chance < 0.18:
+        zone = Zone.TIDAL
+        water = Vector3(0.009, 0.94, 0.41).lerp(Vector3(0.003, 0.95, 0.91), tone)
+        rim = Vector3(0.22, 0.009, 0.88).lerp(Vector3(0.38, 0.013, 0.67), shade)
+        pearl = Vector3(0.22, 1.21, 0.79)
+        glow = Color("37396c")
+        _badge("tidal", "Tidal core", head, front)
+    elif chance < 0.32:
+        zone = Zone.HONEY
+        water = Vector3(1.13, 0.33, 0.019).lerp(Vector3(1.18, 0.69, 0.026), tone)
+        rim = Vector3(0.67, 0.061, 0.011).lerp(Vector3(0.96, 0.21, 0.042), shade)
+        pearl = Vector3(1.25, 0.94, 0.23)
+        glow = Color("8f4931")
+        _badge("honey", "Honey", head, front)
+    elif chance < 0.44:
+        zone = Zone.BLOSSOM
+        water = Vector3(1.08, 0.075, 0.25).lerp(Vector3(1.16, 0.21, 0.56), tone)
+        rim = Vector3(0.40, 0.015, 0.49).lerp(Vector3(0.86, 0.024, 0.26), shade)
+        pearl = Vector3(1.27, 0.57, 0.32)
+        glow = Color("803755")
+        _badge("blossom", "Wild rose", head, front)
+    elif chance < 0.52:
+        zone = Zone.DUSK
+        water = Vector3(0.24, 0.026, 0.98).lerp(Vector3(0.69, 0.039, 1.03), tone)
+        rim = Vector3(0.018, 0.034, 0.35).lerp(Vector3(0.11, 0.015, 0.60), shade)
+        pearl = Vector3(1.21, 0.42, 0.046)
+        glow = Color("4a3275")
+        _badge("dusk", "Afterglow", head, front)
+    else:
+        water = Vector3(0.009, 0.94, 0.27).lerp(Vector3(0.016, 0.31, 1.14), tone)
+        rim = Vector3(0.009, 0.32, 0.38).lerp(Vector3(0.093, 0.018, 0.59), shade)
+        pearl = Vector3(0.17, 1.05, 0.64).lerp(Vector3(0.13, 0.84, 1.24), tone)
+        glow = Color("22705d").lerp(Color("214884"), tone)
 
 func _frame(roll: float, yaw: float, tilt: float) -> Basis:
     return Basis(Vector3.BACK, hand * roll) * Basis(Vector3.UP, hand * yaw) * Basis(Vector3.RIGHT, tilt)
@@ -180,5 +221,6 @@ func _finish(parent: Node3D) -> void:
     mat.set_shader_parameter("count", cells.size())
     mat.set_shader_parameter("water", water)
     mat.set_shader_parameter("rim", rim)
-    mat.set_shader_parameter("tidal", genes.has("tidal"))
+    mat.set_shader_parameter("pearl", pearl)
+    mat.set_shader_parameter("zone", zone)
     batch.finish(parent, "Cleavage", mat)
