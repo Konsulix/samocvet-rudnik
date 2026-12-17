@@ -551,6 +551,20 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 	shell.set_meta("geo", _geo_of(shell.mesh))
 	shell.set_meta("col", true)
 	root.add_child(shell)
+	# the crystals — her amethyst.gd _cavity, _spire, _contacts as they are, in her units: the leader and the big ones
+	# (her rule: radius over 0.206 and longer than 0.91, no more than five) our glass; every other prism, the lip's
+	# 407 points and the seam's pockets her shards (her Quartz.grow, her shards shader under the shell's transform),
+	# each shaded by her _exposure against all her prisms. (17.12: my first port drew the points my way, all the
+	# prisms as glass and the shade against our crystals — the lip came out sparser and duller than hers)
+	var Q := preload("res://scripts/specimen/astra/quartz.gd")
+	var Bt := preload("res://scripts/specimen/astra/batch.gd")
+	var qr := RandomNumberGenerator.new()
+	qr.seed = int(rng.next() * 2147483647.0)
+	var shards = Bt.new()
+	var src := PackedVector3Array()
+	var spn := PackedVector3Array()
+	var rad := PackedFloat32Array()
+	var held: Array = []   # [start, shaft, length, radius, tint, index] — prisms to grow as shards
 	# our crystal's size for s = h = 1 (a probe, thrown away), to grow hers at her length and radius
 	var E := {hk = 1.2, wk = 0.8}
 	var probe: MeshInstance3D = crystal.call(1.0, 1.0, Vector3.ZERO, UP, E)
@@ -559,49 +573,101 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 	var ru := maxf(pb.size.x, pb.size.z) * 0.5 * probe.transform.basis.x.length()
 	root.remove_child(probe)
 	probe.free()
-	var spire := func(site: Vector3, dir: Vector3, length: float, radius: float) -> MeshInstance3D:
-		var d := (B * dir).normalized()
-		var s := radius * K / maxf(0.001, ru)
-		var h := length * K / maxf(0.001, hu * s)
-		return crystal.call(h, s, to_r.call(site) - d * radius * K * 0.5, d, E)
+	var glass_n := [0]
+	var spire := func(site: Vector3, dir: Vector3, length: float, radius: float, leader: bool) -> MeshInstance3D:
+		var shaft := dir.normalized()
+		var buried := minf(0.31, radius * 0.67 + 0.027)
+		var start := site - shaft * buried
+		length += buried
+		src.append(start)
+		spn.append(shaft * (length - radius * 0.82))
+		rad.append(radius)
+		if leader or (radius > 0.206 and length - radius * 0.82 > 0.91 and int(glass_n[0]) < 5):
+			glass_n[0] = int(glass_n[0]) + 1
+			var d := (B * shaft).normalized()
+			var s := radius * K / maxf(0.001, ru)
+			var h := length * K / maxf(0.001, hu * s)
+			return crystal.call(h, s, to_r.call(start), d, E)
+		held.append([start, shaft, length, radius, Color(qr.randf(), 0.0, _fr(0.84, 1.0), 1.0), rad.size() - 1])
+		return null
 	var a := PI * 1.5 - _fr(0.17, 0.49)
-	var lead: MeshInstance3D = spire.call(seat.call(a, 0.12), Vector3(mirror * _fr(0.31, 0.55), 1, _fr(0.12, 0.23)), _fr(1.36, 1.67), _fr(0.265, 0.383))
-	spire.call(seat.call(a + 0.52, -0.23), Vector3(mirror * 0.96, 1, -0.32), _fr(0.76, 1.29), _fr(0.175, 0.247))
-	spire.call(seat.call(a - 0.47, 0.24), Vector3(-mirror * 0.1, 1, 0.61), _fr(0.42, 0.84), 0.146)
+	var lead: MeshInstance3D = spire.call(seat.call(a, 0.12), Vector3(mirror * _fr(0.31, 0.55), 1, _fr(0.12, 0.23)), _fr(1.36, 1.67), _fr(0.265, 0.383), true)
+	spire.call(seat.call(a + 0.52, -0.23), Vector3(mirror * 0.96, 1, -0.32), _fr(0.76, 1.29), _fr(0.175, 0.247), false)
+	spire.call(seat.call(a - 0.47, 0.24), Vector3(-mirror * 0.1, 1, 0.61), _fr(0.42, 0.84), 0.146, false)
 	for i in 9:
 		var ang := lerpf(first + 0.18, last - 0.18, (i + _fr(0.03, 0.97)) / 9.0)
 		var toward := _fr(-0.49, 0.49)
 		var axis: Vector3 = (inward.call(ang) as Vector3) + Vector3(mirror * 0.32, _fr(-0.44, 0.47), toward)
 		var r := _fr(0.079, 0.148)
-		spire.call(seat.call(ang, toward), axis, r * _fr(2.4, 4.0), r)
-	# the lip carpeted with small points, dark in the big ones' shade; pockets in a seam on the outer shell
-	var bigs := _segs(had)
-	var specs: Array = []
+		spire.call(seat.call(ang, toward), axis, r * _fr(2.4, 4.0), r, false)
+	# her _contacts: the shard prisms darkened where the others crowd them
+	for hd: Array in held:
+		var from: int = shards.positions.size()
+		Q.grow(shards, qr, hd[0], hd[1], hd[2], hd[3], qr.randf_range(0.0, TAU), hd[4], true)
+		for k in range(from, shards.positions.size()):
+			shards.tints[k].a *= _ax_expose(src, spn, rad, shards.positions[k], shards.normals[k], int(hd[5]))
 	for i in 407:
 		var ang := _fr(first + 0.07, last - 0.08)
 		var near := _fr(-0.93, 0.94)
 		var site: Vector3 = seat.call(ang, near)
 		var r := _fr(0.026, 0.082) * (1.0 - 0.31 * absf(near))
 		var d := ((inward.call(ang) as Vector3) + Vector3(_fr(-0.32, 0.32), _fr(-0.31, 0.31), near * 1.35)).normalized()
-		var rd := (B * d).normalized()
-		var foot: Vector3 = to_r.call(site)
-		if _in_bigs(bigs, foot, r * K): continue
-		specs.append([foot - rd * 0.99 * r * K, rd, r * _fr(2.49, 4.37) * K, r * K, 0.0, _fr(0.4, 0.99), _fr(0.76, 1.0) * _expose(bigs, foot + rd * 1.53 * r * K, rd, gs)])
+		var tint := Color(qr.randf(), 0.0, _fr(0.4, 0.99), _ax_expose(src, spn, rad, site + d * 1.53 * r, d, -1) * _fr(0.76, 1.0))
+		Q.grow(shards, qr, site - d * 0.99 * r, d, r * _fr(2.49, 4.37), r, _fr(0.0, TAU), tint, false)
+	# shallow crystal pockets interrupt the seam on the far side of the rind
 	for i in 5:
 		var anchor := PI + (i - 2) * 0.61 + _fr(-0.2, 0.2)
-		for j in 16 + int(rng.next() * 14):
-			var ang := anchor + clampf((rng.next() - 0.5) * 0.3, -0.18, 0.18)
+		for j in qr.randi_range(16, 29):
+			var ang := anchor + clampf(qr.randfn(0.0, 0.084), -0.18, 0.18)
 			var p0: Vector3 = profile.call(ang, 0.0)
 			var dd := 0.29 * sin(p0.y * 3.1 + phase + 0.49 * p0.x) + 0.12 * sin(p0.x * 6.2 + p0.y * 4.8)
 			var site: Vector3 = profile.call(ang, asin(clampf(dd + _fr(-0.088, 0.088), -1.0, 1.0)))
 			var r := _fr(0.019, 0.059)
 			var d := (-(inward.call(ang) as Vector3) + Vector3(_fr(-0.61, 0.61), _fr(-0.61, 0.61), _fr(-0.46, 0.56))).normalized()
-			var rd := (B * d).normalized()
-			specs.append([to_r.call(site) - rd * 0.063 * K, rd, (0.066 + r * _fr(1.47, 2.4)) * K, r * K, 0.0, _fr(0.51, 0.97), _fr(0.66, 0.94)])
-	_points(specs, cm, null, true, K)
+			Q.grow(shards, qr, site - d * 0.063, d, 0.066 + r * _fr(1.47, 2.4), r, _fr(0.0, TAU), Color(qr.randf(), 0.0, _fr(0.51, 0.97), _fr(0.66, 0.94)), false)
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = shards.positions
+	data[Mesh.ARRAY_NORMAL] = shards.normals
+	data[Mesh.ARRAY_COLOR] = shards.tints
+	data[Mesh.ARRAY_TEX_UV] = shards.coords
+	data[Mesh.ARRAY_CUSTOM0] = shards.optical
+	data[Mesh.ARRAY_CUSTOM1] = shards.rotations
+	var fmt := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, fmt)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/druse_shards.gdshader")
+	sm.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
+	sm.set_shader_parameter("grape", rng.next() * 0.95)
+	sm.set_shader_parameter("exposure", 1.0)
+	var lip := MeshInstance3D.new()
+	lip.mesh = am
+	lip.material_override = sm
+	lip.transform = shell.transform
+	lip.set_meta("carpet", true)
+	lip.set_meta("geo", _geo_of(am))
+	root.add_child(lip)
 	root.set_meta("mass_k", 2.6)   # (by its box a thin ring weighs a third of a half geode; it is as much stone)
 	root.set_meta("face", true)   # (the card keeps its face to the viewer, swaying: a crescent seen edgewise is a stick)
 	return lead
+
+## Astra's _exposure (amethyst.gd): how open a place is among her prisms (start, spine, radius), 0.22 deep in them .. 1
+func _ax_expose(src: PackedVector3Array, spn: PackedVector3Array, rad: PackedFloat32Array, p: Vector3, n: Vector3, ignore: int) -> float:
+	var shade := 0.0
+	for i in rad.size():
+		if i == ignore: continue
+		var v := p - src[i]
+		var sp := spn[i]
+		var delta := sp * clampf(sp.dot(v) / sp.length_squared(), 0.0, 1.0) - v
+		var r := rad[i]
+		var w := 0.13 + r * 0.75
+		if delta.length_squared() > (r + w) * (r + w): continue
+		var dist := delta.length()
+		var fall := 1.0 - smoothstep(r * 0.72, r + w, dist)
+		var toward := maxf(0.0, n.dot(delta) / maxf(0.001, dist))
+		shade += fall * (0.84 + 1.75 * toward)
+	return 0.22 + 0.78 / (1.0 + shade)
 
 func _fr(lo: float, hi: float) -> float:
 	return lerpf(lo, hi, rng.next())

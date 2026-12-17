@@ -1,0 +1,86 @@
+## A CPU-side, flat-shaded triangle list. No space or resources shared between builds.
+extends RefCounted
+
+var positions := PackedVector3Array()
+var normals := PackedVector3Array()
+var tints := PackedColorArray()
+var coords := PackedVector2Array()
+var optical := PackedFloat32Array()
+var rotations := PackedFloat32Array()
+
+# Optional local frame per crystal, packed into two RGBA float attributes.
+var frame := Basis.IDENTITY
+var rotation := Quaternion.IDENTITY
+var scale := 1.0
+var origin := Vector3.ZERO
+var height := 1.0
+
+func vertex(p: Vector3, n: Vector3, c: Color, uv: Vector2 = Vector2.ZERO) -> void:
+    positions.push_back(p)
+    normals.push_back(n)
+    tints.push_back(c)
+    coords.push_back(uv)
+
+func triangle(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, shade: Color, uv: Vector2 = Vector2.ZERO) -> void:
+    var n := (b - a).cross(c - a)
+    if n.length_squared() < 1e-18:
+        return
+    n = n.normalized()
+    if n.dot(outward) < 0:
+        n = -n
+        vertex(a, n, shade, uv)
+        vertex(b, n, shade, uv)
+        vertex(c, n, shade, uv)
+    else:
+        vertex(a, n, shade, uv)
+        vertex(c, n, shade, uv)
+        vertex(b, n, shade, uv)
+
+func local_vertex(p: Vector3, n: Vector3, c: Color, uv: Vector2) -> void:
+    vertex(origin + frame * (p * scale), n, c, uv)
+    optical.push_back(p.x)
+    optical.push_back(p.y)
+    optical.push_back(p.z)
+    optical.push_back(height)
+    rotations.push_back(rotation.x)
+    rotations.push_back(rotation.y)
+    rotations.push_back(rotation.z)
+    rotations.push_back(rotation.w)
+
+func local_tri(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, shade: Color, uv: Vector2) -> void:
+    var n := (b - a).cross(c - a)
+    if n.length_squared() < 1e-13:
+        return
+    n = (frame * n).normalized()
+    if n.dot(frame * outward) < 0:
+        n = -n
+        local_vertex(a, n, shade, uv)
+        local_vertex(b, n, shade, uv)
+        local_vertex(c, n, shade, uv)
+    else:
+        local_vertex(a, n, shade, uv)
+        local_vertex(c, n, shade, uv)
+        local_vertex(b, n, shade, uv)
+
+func finish(parent: Node3D, label: String, mat: Material) -> void:
+    if positions.is_empty():
+        return
+    var data := []
+    data.resize(Mesh.ARRAY_MAX)
+    data[Mesh.ARRAY_VERTEX] = positions
+    data[Mesh.ARRAY_NORMAL] = normals
+    data[Mesh.ARRAY_COLOR] = tints
+    data[Mesh.ARRAY_TEX_UV] = coords
+    var fmt := 0
+    if not optical.is_empty():
+        data[Mesh.ARRAY_CUSTOM0] = optical
+        data[Mesh.ARRAY_CUSTOM1] = rotations
+        fmt = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+        fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, fmt)
+    mesh.surface_set_material(0, mat)
+    var instance := MeshInstance3D.new()
+    instance.name = label
+    instance.mesh = mesh
+    parent.add_child(instance)
