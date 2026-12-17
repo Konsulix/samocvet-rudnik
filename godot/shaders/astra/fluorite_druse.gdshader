@@ -48,22 +48,24 @@ void fragment() {
         float bloom = smoothstep(0.06,0.87,s);
         shade = (0.32+0.72*bloom)*(0.55+0.61*COLOR.r);
         if (kind==4) {
-            vec3 tip = mix(vec3(0.65,0.68,0.81),vec3(0.99,0.77,0.52),COLOR.r);
-            tint = mix(vec3(0.16,0.13,0.25),tip,bloom)*(0.61+stroke*0.41);
-            light = tip*((0.076+0.13*bright)+0.21*flank*flank+0.20*hue);
+            vec3 tip = mix(vec3(0.36,0.52,0.71),vec3(0.84,0.62,0.38),COLOR.r);
+            tint = mix(vec3(0.115,0.068,0.14),tip,bloom)*(0.36+stroke*0.81);
+            float band = smoothstep(0.53,0.85,dust.r+0.5*(s-0.65));
+            light = tip*((0.041+0.088*bright)+0.21*flank*flank+0.13*hue+0.21*band);
             ROUGHNESS = 0.28+0.14*stroke;
         } else if (kind==5) {
-            vec3 red = mix(vec3(0.31,0.002,0.001),vec3(0.89,0.062,0.006),s);
-            tint = red;
-            light = red*(0.092+0.18*stroke+0.17*bright);
-            light += vec3(1.0,0.31,0.016)*(0.7*hue*hue+0.31*flank*flank+0.13*stroke);
-            ROUGHNESS = 0.21;
+            vec3 red = mix(vec3(0.082,0.0007,0.0001),vec3(0.87,0.029,0.001),s);
+            tint = red*(0.31+0.74*stroke);
+            light = red*(0.18+0.45*stroke+0.22*bright);
+            light += vec3(1.0,0.22,0.004)*(0.75*hue*hue+0.096*flank*flank+0.29*stroke*stroke);
+            ROUGHNESS = 0.16;
+            SPECULAR = 0.18;
         } else {
-            vec3 alloy = mix(vec3(0.89,0.32,0.033),vec3(1.0,0.68,0.20),COLOR.r);
+            vec3 alloy = mix(vec3(0.67,0.19,0.011),vec3(1.0,0.61,0.14),COLOR.r);
             float window = 1.0-smoothstep(0.12,0.23,abs(r.x+0.43));
             tint = alloy;
             shade = 0.94;
-            light = alloy*(0.12+0.59*bright+0.67*window);
+            light = alloy*(0.059+0.47*bright+0.96*window)*(0.62+dust.g);
             METALLIC = 0.92;
             ROUGHNESS = 0.19;
         }

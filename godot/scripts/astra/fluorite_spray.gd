@@ -57,17 +57,23 @@ func grow(chance: float) -> void:
         kind = Form.BARITE
         id = "barite"
         label = "Barite fan"
-        _fan(foot,_f(0.39,0.49), _f(-0.15,0.37))
+        _fan(foot,_f(0.40,0.50), _f(-0.15,0.37))
     elif chance < 0.33:
         kind = Form.CROCOITE
         id = "crocoite"
         label = "Crocoite"
-        _fan(foot,_f(0.44,0.55), _f(0.02,0.51))
+        var tilt := _f(0.02,0.45)
+        _fan(foot,_f(0.43,0.58), tilt)
+        for i in 2:
+            var delta := -0.13 if i==0 else 0.097
+            var at := crust.bed.pin(foot + Vector3(delta*hand,0,-0.036))
+            if at.is_finite() and _clearance(at) > -0.02:
+                _fan(at,_f(0.18,0.30),tilt+delta*3.4,true)
     else:
         kind = Form.GOLD
         id = "gold"
         label = "Wire gold"
-        _twig(foot, _f(0.12,0.48)*hand, _f(0.51,0.66), 0.022, 3)
+        _twig(foot, _f(0.12,0.48)*hand, _f(0.51,0.66), 0.019, 3)
         _twig(foot, _f(-0.83,-0.56)*hand, _f(0.23,0.34), 0.015, 2)
         _twig(foot, _f(0.83,1.27)*hand, _f(0.25,0.36), 0.016, 2)
 
@@ -102,7 +108,7 @@ func _prism(origin: Vector3, direction: Vector3, span: float, width: float, thic
     var r := 1.0 - indent
     var coords := [Vector2(-1,-r),Vector2(-r,-1),Vector2(r,-1),Vector2(1,-r),
             Vector2(1,r),Vector2(r,1),Vector2(-r,1),Vector2(-1,r)]
-    var slope := _f(-0.55,0.55)
+    var slope := _f(-0.83,0.83)
     var tint := _f(0.14,1.0)
     var prev := PackedVector3Array()
     for j in 3:
@@ -115,7 +121,7 @@ func _prism(origin: Vector3, direction: Vector3, span: float, width: float, thic
         var h := -0.07 if j==0 else (1.0 if j==2 else (0.78 if plate else 0.92))
         if gold:
             taper = [0.87,1.0,0.56][j]
-            h = [-0.12,0.71,1.1][j]
+            h = [-0.19,0.71,1.16][j]
         var center := origin + h*span*axis
         for pair: Vector2 in coords:
             var x := pair.x*width*taper
@@ -133,26 +139,37 @@ func _prism(origin: Vector3, direction: Vector3, span: float, width: float, thic
                 _facet(a,b,center,axis if j==2 else -axis,origin,along,across,tint,1.0)
         prev = points
 
-func _fan(foot: Vector3, span: float, tilt: float) -> void:
+func _fan(foot: Vector3, span: float, tilt: float, young := false) -> void:
     var plate := kind == Form.BARITE
-    for row in 3:
+    for row in (1 if young else 3):
         var count := rng.randi_range(6,9) if plate else rng.randi_range(13,20)
+        if young:
+            count = rng.randi_range(6,10)
         var spread := [0.94,1.13,1.33][row] as float
         if not plate:
-            spread *= 0.75
+            spread *= 0.53
+        var shift := Vector3.ZERO
+        if not plate:
+            shift = Vector3(sin(tilt)*0.024,-0.015,0.008)
         for j in count:
             var slope := ((j+_f(0.07,0.95))/count - 0.5)*2.0
             var angle := tilt + spread*slope
+            if not plate:
+                angle += _f(-0.17,0.17) + 0.21*(row-1)
             var dir := Vector3(sin(angle)*hand, cos(angle), _f(0.15,0.34)+0.40*row).normalized()
             var length := span * (1.0-0.21*row) * (1.0-0.29*absf(slope))
             length *= _f(0.86 if plate else 0.67,1.14)
-            var wide := length * (_f(0.136,0.203) if plate else _f(0.022,0.051))
+            var wide := length * (_f(0.114,0.181) if plate else _f(0.014,0.042))
             var thick := wide * (_f(0.19,0.37) if plate else _f(0.77,1.05))
-            var start := foot + Vector3(sin(angle)*hand*0.027,0,0.012*row)
+            var start := foot + Vector3(sin(angle)*hand*0.029,-0.013,0.012*row) + shift
+            if not plate:
+                var location := crust.bed.pin(start + Vector3(_f(-0.074,0.074),0,_f(-0.054,0.054)))
+                if location.is_finite() and absf(foot.y-location.y) < 0.085:
+                    start = location - Vector3.UP*0.016
             if _clearance(start+dir*length*0.61) < 0.25*wide:
                 dir = (dir + Vector3.BACK*0.54).normalized()
             _prism(start,dir,length,wide,thick,_f(-0.73,0.73))
-            if row==0 and j==floori(count*0.5):
+            if not young and row==0 and j==floori(count*0.5):
                 pin = start + length*dir
                 normal = dir
 
@@ -162,7 +179,7 @@ func _twig(start: Vector3, angle: float, length: float, width: float, level: int
     var depth := _f(0.19,0.56)
     var turn := -1.0 if rng.randf() < 0.5 else 1.0
     for i in steps:
-        var a := angle + _f(-0.19,0.19)
+        var a := angle + _f(-0.34,0.34)
         var dir := Vector3(sin(a),cos(a),depth).normalized()
         var h := length*_f(0.75,1.23)/steps
         if _clearance(p+dir*h)<width:
@@ -170,9 +187,15 @@ func _twig(start: Vector3, angle: float, length: float, width: float, level: int
         var w := width*(1.0-0.46*float(i)/steps)
         _prism(p,dir,h,w,0.69*w,_f(-0.78,0.78))
         p += dir*h
+        if i==steps-1 or rng.randf()<0.47:
+            var twig := dir.rotated(Vector3.BACK, _f(-0.68,0.68))
+            var tip := w*_f(1.13,1.86)
+            _prism(p-twig*tip*0.74,twig,tip*1.72,tip,tip*0.87,angle)
         if level==3 and i==2:
             pin = p
             normal = dir
         if level>0 and i<steps-1:
             turn = -turn
             _twig(p,angle+turn*_f(0.72,1.19),length*_f(0.35,0.59),width*0.65,level-1)
+        elif level>0:
+            _twig(p,angle+turn*_f(0.03,0.62),length*0.26,width*0.52,level-1)
