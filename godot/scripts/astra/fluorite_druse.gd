@@ -27,6 +27,12 @@ func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> vo
     if kind == Kind.BUD:
         var bud := Cell.new(p+Vector3.UP*(r*0.44),axes,r,2.73,rng.randf(),0.054)
         bud.grade = rng.randf()*contact
+        # Keep the outline of each bud. Very close transparent faces are
+        # subpixel at card scale, even before the camera starts moving.
+        for other in buds:
+            var gap := 0.74*(other.size+r)
+            if other.center.distance_squared_to(bud.center) < gap*gap:
+                return
         buds.append(bud)
         return
     var height := r * _f(0.99,2.12)

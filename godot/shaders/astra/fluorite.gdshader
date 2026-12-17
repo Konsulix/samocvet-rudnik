@@ -150,12 +150,12 @@ float panel(vec3 ray, vec3 axis, vec3 tangent, vec2 size, float blur) {
 }
 
 vec3 reflection(vec3 r) {
-    float main = panel(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.127,0.42),0.076);
-    float tall = panel(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.067,0.65),0.039);
+    float main = panel(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.081,0.41),0.063);
+    float tall = panel(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.049,0.58),0.045);
     float silk = panel(r,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.56,0.076),0.048);
     float fill = smoothstep(0.28,0.82,r.y) + 0.75*smoothstep(0.62,0.92,-r.z);
-    return vec3(0.19,0.26,0.38)*(fill + 0.11) + vec3(1.06,0.98,0.81)*(main*11.0)
-         + vec3(0.66,0.91,1.05)*(11.0*tall + 5.0*silk);
+    return vec3(0.19,0.26,0.38)*(fill + 0.11) + vec3(1.06,0.98,0.81)*(main*8.6)
+         + vec3(0.66,0.91,1.05)*(9.3*tall + 5.0*silk);
 }
 
 vec4 substrate(vec3 q) {
@@ -251,7 +251,7 @@ vec4 film(vec3 origin, vec3 ray, float reach, float seed) {
     spectrum = spectrum*spectrum;
     float edge_light = 1.0-smoothstep(0.0,0.052,abs(rim_dist-0.75+0.18*mist.r));
     float dust = 0.014+0.27*lace.b+0.13*edge_light+0.22*fracture;
-    vec3 color = spectrum*(0.22+0.40*mist.g+0.43*lace.g)+vec3(0.56,0.77,1.0)*dust;
+    vec3 color = spectrum*(0.24+0.47*mist.g+0.53*lace.g)+vec3(0.48,0.68,0.89)*dust;
     return vec4(color,fade*patch*min(1.0,0.12+0.86*broken+0.41*fracture));
 }
 
@@ -387,7 +387,10 @@ void fragment() {
         body += (water+vec3(0.34,0.42,0.55))*(0.21*bright+0.16*arc)*(0.25+grit.g);
     }
     vec3 r = frame*reflect(-view,n);
-    vec3 window = reflection(normalize(r+frame*(cell.xyz*radius)*0.58));
+    // The light banks span the whole specimen. Parallel facets sample
+    // different parts of them even on crystals with identical orientation.
+    vec3 pivot = rotate_by(vec4(-spin.xyz,spin.w), site-vec3(0,0.54,0));
+    vec3 window = reflection(normalize(r+frame*mix(cell.xyz*radius,pivot,0.61)*0.58));
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 spec = window * (0.017+0.085*grazing);
     float glaze = smoothstep(0.27,0.79,etch.z)*worn;
@@ -399,7 +402,7 @@ void fragment() {
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
     if (inclusion==1 && owner==lead) {
         vec4 band = film(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
-        body = mix(body,body*0.26+band.rgb,band.a*0.92);
+        body = mix(body,body*0.18+band.rgb,band.a);
         alpha += band.a*0.39;
     } else if (inclusion==2 && owner==lead) {
         vec4 lace = silver(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
