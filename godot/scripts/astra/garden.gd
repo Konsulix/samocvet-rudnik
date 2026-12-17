@@ -126,6 +126,11 @@ func grow(root: Node3D) -> void:
     if id == "bubbles":
         mat.shader = load("res://shaders/astra/bubbles.gdshader")
         mat.render_priority = 2
+    elif id == "moss":
+        _shade_roots()
+        mat.shader = load("res://shaders/astra/moss.gdshader")
+        mat.set_shader_parameter("moss_color",load("res://assets/textures/concrete_moss/concrete_moss_diff_1k.jpg"))
+        mat.set_shader_parameter("moss_normal",load("res://assets/textures/concrete_moss/concrete_moss_nor_gl_1k.jpg"))
     else:
         _shade_roots()
         mat.shader = load("res://shaders/astra/garden.gdshader")
@@ -160,80 +165,86 @@ func _tube(path: PackedVector3Array, widths: PackedFloat32Array, bottom: Color,
         prev = row
 
 func _moss() -> void:
-    _locate(0.25,0.005,0.294)
+    _locate(0.24,0.041,0.38)
     var best := 0.0
-    var shift := _f(-0.14,0.16)
-    var count := 18 if absf(cos(bearing)) > 0.63 else 13
-    for j in count:
-        var q := 0.5 * (j+1) * (1 if j%2==0 else -1)
-        var a := bearing+q*0.129 if j<13 else PI-bearing+(j-15)*0.154
-        var p := seat if j==0 else rock.surface(a,_f(0.745,0.948))
-        var r := _f(0.18,0.284) if j==0 else _f(0.076,0.226)*(1.0-0.031*j)
-        if j>=13:
-            r = _f(0.103,0.174)
-        r = minf(r,_room(p+Vector3.UP*r*0.31)*0.79)
-        if r < 0.064:
+    var hue := _f(0.24,0.81)
+    # A main seam on the front and a short, broken seam on the other lip.
+    for j in 23:
+        var q := (j+1)*0.5*(1 if j%2==0 else -1)
+        var a := bearing+q*0.113 if j<16 else PI-bearing+(j-19)*0.145
+        var p := seat if j==0 else rock.surface(a,_f(0.72,0.933))
+        if not p.is_finite():
+            continue
+        var r := _f(0.211,0.285) if j==0 else _f(0.09,0.218)*(1.0-0.017*j)
+        var space := _room(p+Vector3.UP*0.066)
+        r = minf(r,space*0.91)
+        if r<0.064:
             continue
         if j>0:
             p = rock.pin(p)
         if not p.is_finite():
             continue
-        var h := r*_f(0.58,0.91)
+        var h := r*_f(0.59,0.91)
         var first := mesh.positions.size()
-        _reserve(p,r+0.129)
-        _cushion(p-Vector3.UP*h*0.144,r,h,clampf(_f(0.07,0.88)+shift,0.0,1.0))
-        _guard(first,p,1.38*r+0.17)
+        _reserve(p,r+0.104)
+        _cushion(p-Vector3.UP*h*0.161,r,h,clampf(hue+_f(-0.3,0.3),0.0,1.0))
+        _guard(first,p,1.45*r+0.118)
         if r>best:
             best = r
-            marker = p+Vector3(0,h*0.84,r*0.39)
+            marker = p+Vector3(0,h*0.73,r*0.39)
     if best>0:
         id = "moss"
         label = "Moss"
 
+func _bulge(a: float, phase: float) -> float:
+    return 1.0+0.118*sin(3*a+phase)+0.085*sin(6*a-0.6*phase)+0.026*sin(15*a+phase)
+
 func _cushion(p: Vector3,r: float,h: float,tone: float) -> void:
     var phase := _f(0,TAU)
-    var foot := Color("1c5726").lerp(Color("52651a"),tone)
-    var spring := Color("46b241").lerp(Color("abcd42"),tone)
-    var count := 29
+    var count := 28
     var prev := PackedVector3Array()
     for j in 10:
-        var t := -1.57 + j*0.349
+        var t := -PI/2.0+j*PI/9.0
         var row := PackedVector3Array()
         for i in count:
             var a := TAU*i/count
-            var wave := 1.0+0.102*sin(3*a+phase)+0.077*sin(7*a-0.6*phase)
-            var v := Vector3(cos(a)*r*wave*cos(t),h*sin(t),sin(a)*r*0.86*wave*cos(t))
-            row.append(p+v*(1.0+_f(-0.085,0.083)))
+            var wave := _bulge(a,phase)
+            var v := Vector3(cos(a)*r*wave*cos(t),h*sin(t),sin(a)*r*0.81*wave*cos(t))
+            row.append(p+v*(1.0+_f(-0.063,0.061)))
         if j>0:
             for i in count:
-                var range_start := mesh.positions.size()
+                var first := mesh.positions.size()
                 var n := row[i]-p
-                _tri(prev[i-1],prev[i],row[i],n,foot)
-                _tri(row[i],row[i-1],prev[i-1],n,foot)
-                for k in range(range_start,mesh.positions.size()):
+                _tri(prev[i-1],prev[i],row[i],n,Color.WHITE)
+                _tri(row[i],row[i-1],prev[i-1],n,Color.WHITE)
+                for k in range(first,mesh.positions.size()):
                     var v := mesh.positions[k]-p
-                    mesh.normals[k] = (v*Vector3(1,r/h,1)).normalized()
-                    mesh.tints[k] = foot.lerp(spring,smoothstep(-0.47,0.91,v.y/h)*0.84)
+                    mesh.normals[k] = (v*Vector3(1,r/h,1.11)).normalized()
+                    mesh.tints[k] = Color(smoothstep(-0.30,0.8,v.y/h),tone,0)
         prev = row
-    # Short lanceolate leaves break up the silhouette at macro scale.
-    for i in int(118+1320*r):
+    # Short velvet pile shares a soft normal with the underlying hummock.
+    # Preserve the physical silhouette at grazing angles without long blades.
+    for i in int(119+13200*r*r):
         var a := i*2.39996323
-        var v := _f(-0.19,1)
+        var v := _f(-0.16,1.0)
         var span := sqrt(1.0-v*v)
         var ray := Vector3(cos(a),0,sin(a))
-        var wave := 1.0+0.102*sin(3*a+phase)+0.077*sin(7*a-0.6*phase)
-        var d := Vector3(ray.x*r*wave*span,h*v,ray.z*r*0.86*wave*span)
-        var point := p+d*0.865
-        var leaf := (d.normalized()+Vector3.UP*_f(0.31,1.34)).normalized()
-        var x := Vector3(-ray.z,0,ray.x)*_f(0.004,0.013)
-        var end := point+leaf*_f(0.023,0.063)
-        var col := spring.lerp(Color("e6e963"),_f(0,0.4)).darkened(_f(0.0,0.36))
+        var wave := _bulge(a,phase)
+        var d := Vector3(ray.x*r*wave*span,h*v,ray.z*r*0.81*wave*span)
+        var point := p+d*0.952
+        var leaf := (d.normalized()+Vector3.UP*_f(0.26,1.18)).normalized()
+        var x := Vector3(-ray.z,0,ray.x)*_f(0.0028,0.0086)
+        var end := point+leaf*_f(0.013,0.031)
+        var first := mesh.positions.size()
+        var col := Color(smoothstep(-0.43,0.87,v),tone,_f(0.26,1))
         _tri(point-x,point+x,end,ray+leaf,col)
         _tri(point-ray*x.length(),point+ray*x.length(),end,leaf,col)
-        if i%97==0 and v>0.54:
-            var neck := point+leaf*_f(0.07,0.126)
-            _tube(PackedVector3Array([point,neck,neck+leaf*0.013,neck+leaf*0.035]),
-                    PackedFloat32Array([0.004,0.003,0.009,0.001]),foot,Color("d8b65c"),5)
+        for k in range(first,mesh.positions.size()):
+            mesh.normals[k] = leaf
+        if i%131==0 and v>0.38:
+            var neck := point+(Vector3.UP+leaf)*_f(0.026,0.056)
+            _tube(PackedVector3Array([point,point.lerp(neck,0.54)+x,neck,neck+leaf*0.009,neck+leaf*0.025]),
+                    PackedFloat32Array([0.0029,0.0024,0.002,0.0058,0.001]),Color("56351c"),Color("c98b37"),5,1)
 
 # A bent rachis with alternating, folded pinnae. Lobes are shaped in the
 # leaf plane then twisted together, so both faces stay legible in a turn.
