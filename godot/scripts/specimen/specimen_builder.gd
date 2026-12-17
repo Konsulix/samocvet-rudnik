@@ -376,6 +376,35 @@ func _carpet(st: Dictionary, gs: float, had: int, cm: ShaderMaterial) -> void:
 	m.set_meta("carpet", true)
 	root.add_child(m)
 
+## (17.12, after Astra's amethyst) the druse's plate dressed as banded agate (shaders/agate_slab): bands by the depth
+## under its top, cool chalcedony above, slate or jasper below; dark round the feet of the fan's crystals
+func _agate_plate(a: Array) -> void:
+	var rk := a[0] as MeshInstance3D
+	if rk == null or rk.mesh == null: return
+	var bb := rk.mesh.get_aabb()
+	# a thick broken lip, not a thin crust: stretched downward from its top (the top, where all grew, stays put)
+	var top_w := (rk.transform * Vector3(0, bb.end.y, 0)).y
+	var deep := 1.8
+	rk.transform = Transform3D(Basis.from_scale(Vector3(1, deep, 1)), Vector3(0, top_w * (1.0 - deep), 0)) * rk.transform
+	var inv := rk.transform.affine_inverse()
+	var am := ShaderMaterial.new()
+	am.shader = load("res://shaders/agate_slab.gdshader")
+	am.set_meta("rock", true)
+	am.set_shader_parameter("stone", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+	am.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
+	am.set_shader_parameter("top_y", bb.end.y)
+	am.set_shader_parameter("thick", bb.size.y)
+	am.set_shader_parameter("phase", lerpf(-PI, PI, float(a[2])))
+	am.set_shader_parameter("tilt", (float(a[2]) - 0.5) * 0.3)
+	am.set_shader_parameter("gain", 0.5)   # (our studio lights brighter than her scene)
+	var cs := PackedVector4Array()
+	for f: Array in a[1]:
+		var lp: Vector3 = inv * (f[0] as Vector3)
+		cs.append(Vector4(lp.x, lp.y, lp.z, float(f[1]) / maxf(0.001, rk.transform.basis.x.length())))
+	am.set_shader_parameter("contact_count", cs.size())
+	if cs.size(): am.set_shader_parameter("contacts", cs)
+	rk.material_override = am
+
 func _rv() -> Vector3:
 	return Vector3(rng.next() - 0.5, rng.next() - 0.5, rng.next() - 0.5)
 
@@ -1487,6 +1516,17 @@ func _specimen(o: Dictionary) -> Node3D:
 			# (17.12, after Astra) and a carpet of small opaque points over the plate, in patches: the plate reads bristling
 			if fanned and look.get("carpet", false):
 				_carpet(st, gs, had, cm)
+			# (17.12, after Astra) the plate a broken lip of banded agate — its material set once the rock's mesh is
+			# built (_finish), dark round the feet of the fan's biggest crystals
+			if fanned and look.get("agate", false) and st.get("rock") is MeshInstance3D:
+				var feet: Array = []
+				for i in range(had, root.get_child_count()):
+					var fm := root.get_child(i) as MeshInstance3D
+					if fm == null or fm.mesh == null or fm.has_meta("carpet"): continue
+					var fb := fm.mesh.get_aabb()
+					feet.append([fm.transform * Vector3(0, fb.position.y + fb.size.y * 0.05, 0), maxf(fb.size.x, fb.size.z) * fm.transform.basis.x.length() * 1.1, fb.size.y * fm.transform.basis.y.length()])
+				feet.sort_custom(func(x: Array, y: Array) -> bool: return float(x[2]) > float(y[2]))
+				root.set_meta("agate", [st.rock, feet.slice(0, 8), rng.next()])
 		"columnar":
 			# chunky columns pushing out of a crumbling rock that still climbs up their feet
 			var R := RockKit.rock(rng, rtype, "small" if rng.next() < 0.5 else "chunk")
@@ -2096,6 +2136,7 @@ func _specimen(o: Dictionary) -> Node3D:
 		_glassy = layout == "obsidian"
 		_shatter()
 	_finish()
+	if root.has_meta("agate"): _agate_plate(root.get_meta("agate"))
 	# (the living druse's crystals folded away until a tap: SpecView._sprout)
 	if root.has_meta("sprout"):
 		for n in root.find_children("*", "MeshInstance3D", true, false):
