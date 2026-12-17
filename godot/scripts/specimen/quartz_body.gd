@@ -185,7 +185,8 @@ func _ground_xz(x: float, z: float) -> Array:
 ## a crystal standing out of the ground at (x, z): its axis the ground's normal leaned toward `dir` by `lean`
 func _put(x: float, z: float, L: float, r: float, dir: Vector3, lean: float, kind := 0) -> int:
 	var g := _ground_xz(x, z)
-	var n: Vector3 = g[1]
+	# (the ground's slope only half: a druse grows up, toward the light, more than off its bed)
+	var n: Vector3 = ((g[1] as Vector3) + Vector3.UP * 1.2).normalized()
 	var ax := (n * cos(lean) + dir.slide(n).normalized() * sin(lean)).normalized() if dir.length() > 0.001 else n
 	return _crystal((g[0] as Vector3) - ax * r * 0.15, ax, L, r, 1.0, kind)
 
@@ -248,7 +249,8 @@ func _pencil() -> void:
 	var R := L * _f(0.11, 0.14)
 	var dir := Vector3(mirror * _f(0.6, 1.0), 0, _f(0.2, 0.5))
 	var g := _ground_xz(-mirror * stone.width * 0.32, _f(-0.1, 0.05))
-	var ax := (Vector3.UP * cos(_f(0.75, 1.0)) + dir.normalized() * sin(_f(0.75, 1.0))).normalized()
+	var tl := _f(0.55, 0.8)
+	var ax := (Vector3.UP * cos(tl) + dir.normalized() * sin(tl)).normalized()
 	var m := _crystal((g[0] as Vector3) - ax * R * 0.3, ax, L, R)
 	_leader(m)
 	for i in rng.randi_range(2, 4):

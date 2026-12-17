@@ -1624,6 +1624,8 @@ func _specimen(o: Dictionary) -> Node3D:
 	var fl_new := sid == "fluorite" and not layout in ["geode", "skull"] and not "enhydro" in tr \
 		and SpecLegend.both(gene).all(func(f: String) -> bool: return f in FL_FX_OK)
 	var qz_new := QuartzHook.wants(sid, layout, tr, gene)
+	# (a quartz whose legend lives in our glass keeps our layout, with Astra's faceted prisms as the amethyst's do)
+	if sid == "quartz" and not qz_new and glass_fx and not layout in ["geode", "skull"]: aq_shape = true
 	match "astra" if astra_am else "fluorite_new" if fl_new else "quartz_new" if qz_new else layout:
 		"quartz_new":
 			main = QuartzHook.build(self, tr, gs, seed_v, st, gene, layout, col)

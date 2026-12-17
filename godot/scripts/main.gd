@@ -537,6 +537,7 @@ func _ready() -> void:
 			var st := Stones.roll(sd, 0, 0.8, 1)
 			st.legend = false
 			st.erase("fx")
+			for k in ["form", "beast", "skin"]: st.erase(k)
 			st.integ = [30, 45, 62][k]
 			st.tier = Stones.tier_of(st.sid, int(st.gi), false)
 			st.area = 0
@@ -769,6 +770,7 @@ func _ready() -> void:
 			var st := Stones.roll(sd, 0, 0.8, 1)
 			st.legend = false
 			st.erase("fx")
+			for k in ["form", "beast", "skin"]: st.erase(k)
 			st.integ = [30, 45, 62, 76][k]
 			st.tier = Stones.tier_of(st.sid, int(st.gi), false)
 			st.area = 0
@@ -950,6 +952,7 @@ func _ready() -> void:
 			st.integ = 100
 			st.legend = false
 			st.erase("fx")
+			for k in ["form", "beast", "skin"]: st.erase(k)
 			if i == 21: st.accents = ["moss", "mushrooms"]
 			if i == 22: st.accents = ["flowers", "lichen"]
 			if i == 23: st.accents = ["fly_peacock"]
