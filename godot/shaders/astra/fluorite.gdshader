@@ -103,7 +103,7 @@ vec4 behind(vec3 p, vec3 d, int owner) {
         distance = t;
         vec3 grit = textureLod(stone,q.xz*vec2(0.46,0.54)+phase,1.3).rgb;
         float dust = textureLod(veils,q.xz*0.73,1.4).g;
-        result = vec4((0.07+grit*(1.13+dust))*vec3(0.67,0.76,1.05),0.90);
+        result = vec4((0.016+grit*(0.66+dust))*vec3(0.64,0.76,1.05),0.90);
     }
     for (int i = 0; i < 10; ++i) {
         if (i >= count) break;
@@ -157,16 +157,17 @@ void fragment() {
     vec3 inv_d = reciprocal(d);
     float growth = 0.64 + 0.16*seed;
     float inner = inside(p,inv_d,growth,hit.w);
+    float fine = inside(p,inv_d,growth+0.013,hit.w) - inner;
     float shell = inside(p,inv_d,growth+0.067,hit.w) - inner;
     float nucleus = inside(p,inv_d,0.43+0.05*seed,hit.w);
     if (bounce > 0.0) {
         inner += 0.76*bounce*inside(far,reciprocal(mirror),growth,second.w);
     }
     vec3 m = p + 0.5*hit.w*d;
-    vec3 frost = texture(veils, m.xy * 0.29 + m.z*vec2(-0.13,0.19) + seed).rgb;
-    vec3 grit = texture(veils, back.yz*0.25 + vec2(0.21,-0.08)*back.x - seed).rgb;
+    vec3 frost = texture(veils, m.xy * 0.39 + m.z*vec2(0.21,0.31) + seed).rgb;
+    vec3 grit = texture(veils, back.yz*0.39 + vec2(0.31,-0.21)*back.x - seed).rgb;
     float fog = smoothstep(0.55,0.77,0.67*frost.r+0.33*grit.r);
-    float density = (0.50 + 0.90*radius)*(0.91 + 0.18*seed + 0.16*fog);
+    float density = (0.53 + 0.93*radius)*(0.91 + 0.18*seed + 0.16*fog);
     vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
     vec3 core = mix(water, vec3(0.022,0.99,0.63),0.28*seed);
     vec3 edge = rim;
@@ -175,27 +176,29 @@ void fragment() {
         core = vec3(0.014,0.92,0.53);
         bands.z *= 2.8;
     }
-    vec3 weight = max(vec3(0.0),vec3(0.42*bands.x+1.47*bands.z,1.22*bands.y,0.31*nucleus));
+    vec3 weight = max(vec3(0.0),vec3(0.47*bands.x+1.14*bands.z,1.06*bands.y,0.093*nucleus));
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*vec3(0.21,1.15,1.17)) / max(0.001,amount);
     float dye = 1.0-exp2(-amount*1.64);
-    vec3 attenuation = exp2(-amount * (vec3(1.44)-color*1.21));
-    float key = clamp(0.39+0.29*e.y-0.24*e.x+0.32*l.y+0.13*grit.g,0.10,1.0);
-    float source = (0.18 + 0.90*key*key + 0.14*grit.g+0.12*fog) * (1.0 - 0.55*through.a);
-    vec3 body = color * dye * source;
-    body += mix(vec3(0.085,0.132,0.17)*(0.36+key),through.rgb,through.a)*attenuation;
-    body += (0.029*bounce+0.063*fog+0.16*grit.b)*vec3(0.78,0.85,1.0)*dye;
+    vec3 attenuation = exp2(-amount * (vec3(1.65)-color*1.47));
+    float key = clamp(0.43+0.44*e.y-0.29*e.x+0.34*l.y+0.15*(grit.g-0.5)
+                   + 0.23*(frame*m).y,0.04,1.0);
+    float source = (0.039 + 0.76*key*key + 0.023*grit.g+0.032*fog) * (1.0 - 0.41*through.a);
+    vec3 body = color * color * dye * source;
+    body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
+    body += (0.008*bounce+0.012*fog+0.08*grit.b)*vec3(0.69,0.84,1.0)*dye;
+    vec3 secondary = reflection(normalize(l+0.32*(frame*back)));
+    body += secondary * attenuation * (0.021+0.061*bounce);
     // The thin bright contours belong to the buried layer, split by refraction.
-    float fine = inside(p,inv_d,growth+0.013,hit.w) - inner;
-    body += (core+0.16) * clamp(fine*1.2,0.0,0.37) * (0.16+frost.g);
+    body += (core+0.16) * clamp(fine*0.84,0.0,0.37) * (0.14+frost.g);
     vec3 r = reflect(-VIEW,NORMAL);
     vec3 window = reflection(normalize(r+frame*(cell.xyz*radius)*0.58));
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
-    vec3 spec = window * (0.035+0.21*grazing);
+    vec3 spec = window * (0.020+0.16*grazing);
     spec += vec3(0.39,0.59,0.89)*(0.37*grazing + COLOR.b*(0.045 + 0.083*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);
-    float alpha = 0.13 + 0.53*dye + 0.16*bounce + 0.31*through.a;
+    float alpha = 0.17 + 0.61*dye + 0.13*bounce + 0.29*through.a;
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }
