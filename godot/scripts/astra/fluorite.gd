@@ -201,6 +201,7 @@ func _satellites() -> void:
 func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
+    var optics := PackedVector4Array()
     var batch := Batch.new()
     for i in cells.size():
         var c := cells[i]
@@ -208,8 +209,10 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         var q := c.basis.get_rotation_quaternion()
         centers.append(Vector4(p.x, p.y, p.z, c.size))
         spins.append(Vector4(-q.x, -q.y, -q.z, q.w))
+        optics.append(Vector4(c.cut, c.tone, c.grade, c.edge))
     centers.resize(LIMIT)
     spins.resize(LIMIT)
+    optics.resize(LIMIT)
     bed.bake(parent, centers, water)
     var crust := Druse.new(seed_v,bed,cells)
     crust.carpet()
@@ -240,6 +243,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("terraces", load("res://assets/astra/fluorite_steps.png"))
     mat.set_shader_parameter("cores", centers)
     mat.set_shader_parameter("spins", spins)
+    mat.set_shader_parameter("habit", optics)
     mat.set_shader_parameter("count", cells.size())
     mat.set_shader_parameter("water", water)
     mat.set_shader_parameter("rim", rim)

@@ -8,6 +8,7 @@ uniform vec4 shelf;
 uniform float phase;
 uniform vec4 cores[10];
 uniform vec4 spins[10];
+uniform vec4 habit[10];
 uniform int count;
 uniform vec3 water;
 uniform vec3 rim;
@@ -39,11 +40,18 @@ float lo(vec3 x) { return min(min(x.x,x.y),x.z); }
 float sq(float x) { return x * x; }
 vec2 planar(vec3 p, vec3 n) {
     vec3 a = abs(n);
+    if (lo(a) > 0.41) {
+        vec3 s = p*sign(n);
+        return vec2(0.707107*(s.x-s.y),0.408248*(s.x+s.y-2.0*s.z));
+    }
     if (a.x > max(a.y,a.z)) return p.yz;
     return a.y > a.z ? p.zx : p.xy;
 }
 vec3 relief(vec2 slope, vec3 n) {
     vec3 a = abs(n);
+    if (lo(a) > 0.41) {
+        return sign(n)*(slope.x*vec3(0.707107,-0.707107,0.0)+slope.y*vec3(0.408248,0.408248,-0.816497));
+    }
     vec3 t = vec3(slope,0.0);
     if (a.x > max(a.y,a.z)) t = t.zxy;
     else if (a.y > a.z) t = t.yzx;
@@ -90,16 +98,19 @@ vec2 interval(vec3 p, vec3 inv_d, float radius) {
     return vec2(hi(center - span), lo(center + span));
 }
 
-vec2 growth_interval(vec3 p, vec3 inv_d, float r) {
-    if (cell.w >= 1.5) return interval(p,inv_d,r);
-    // In the octahedral habit the phantom follows the cleavage planes.
-    vec4 den = diagonal(1.0/inv_d);
+vec2 cleavage(vec3 p, vec3 d, float limit) {
+    vec4 den = diagonal(d);
     vec4 inv = mix(vec4(-1),vec4(1),step(vec4(0),den)) / max(abs(den),vec4(0.00005));
     vec4 center = -diagonal(p) * inv;
-    vec4 span = abs(inv) * (r*cell.w);
+    vec4 span = abs(inv) * limit;
     vec4 a = center-span;
     vec4 b = center+span;
     return vec2(max(hi(a.xyz),a.w),min(lo(b.xyz),b.w));
+}
+
+vec2 growth_interval(vec3 p, vec3 inv_d, float r) {
+    if (cell.w >= 1.5) return interval(p,inv_d,r);
+    return cleavage(p,1.0/inv_d,r*cell.w);
 }
 
 float inside(vec3 p, vec3 inv_d, float r, float end) {
@@ -150,42 +161,66 @@ vec4 substrate(vec3 q) {
     return vec4((0.012+grit*(0.39+dust))*vec3(0.64,0.76,1.05),0.90);
 }
 
-// Trace from the rear facet in specimen space, without reading the screen.
-// The contact plane and oriented neighbours are those used by the generator.
+// Cast one ray through the local collection, never through a screen texture.
+// The bounding ball skips most rotations. Clip surviving slab intervals against
+// the four pairs of cleavage planes, including the faces of the octahedra.
 vec4 behind(vec3 p, vec3 d, int owner) {
     float distance = 6.0;
-    vec4 result = vec4(0);
     vec3 tilt = vec3(-shelf.z,1,shelf.w);
     float grade = dot(tilt,d);
     float t = -dot(tilt,p) / min(-0.0001,grade);
     vec3 q = p + d * max(t,0.0);
-    if (grade < -0.003 && t > -0.12 && length(q.xz/shelf.xy) < 0.96) {
-        distance = t;
-        result = substrate(q);
+    if (grade < -0.003 && t > -0.08 && length(q.xz/shelf.xy) < 0.96) {
+        distance = max(t,0.0);
     }
+    int found = -1;
+    vec3 x = vec3(0.0);
+    vec3 y = vec3(0.0);
     for (int i = 0; i < 10; ++i) {
         if (i >= count) break;
         if (i == owner) continue;
         vec4 c = cores[i];
+        vec3 delta = p-c.xyz;
+        vec3 nearest = delta+d*clamp(-dot(delta,d),0.0,distance);
+        if (dot(nearest,nearest)>3.0*c.w*c.w) continue;
         vec4 rot = spins[i];
-        vec3 v = rotate_by(rot,p-c.xyz);
+        vec3 v = rotate_by(rot,delta);
         vec3 f = rotate_by(rot,d);
-        vec2 segment = interval(v,reciprocal(f),c.w);
-        float start = max(0.0,segment.x);
-        if (segment.y > start && start < distance) {
-            distance = start;
-            vec3 x = (v + start*f) / c.w;
-            vec3 y = (v + segment.y*f) / c.w;
-            float deep = (segment.y-start) / c.w;
-            float stripe = 1.0-smoothstep(0.025,0.131,abs(hi(abs(x+y)*0.5)-0.74));
-            vec3 face = step(vec3(0.996),abs(y))*sign(y);
-            float light = clamp(0.50+dot(vec3(-0.3,0.25,-0.21),face),0.07,0.99);
-            vec3 shade = mix(rim,water,smoothstep(0.5,2.1,deep));
-            result = vec4(shade*(0.08+light*light)+vec3(0.11,0.14,0.16)*stripe,
-                          0.85*smoothstep(0.0,0.063,deep));
+        vec2 s = interval(v,reciprocal(f),c.w);
+        s.x = max(0.0,s.x);
+        if (s.y <= s.x || s.x >= distance) continue;
+        vec2 h = cleavage(v,f,c.w*habit[i].x);
+        s = vec2(max(s.x,h.x),min(s.y,h.y));
+        if (s.y > s.x && s.x < distance) {
+            found = i;
+            distance = s.x;
+            x = (v + s.x*f) / c.w;
+            y = (v + s.y*f) / c.w;
         }
     }
-    return result;
+    if (found < 0) {
+        if (distance < 6.0) return substrate(q);
+        return vec4(0.0);
+    }
+    vec4 meta = habit[found];
+    float deep = length(y-x);
+    vec3 mid = abs((x+y)*0.5);
+    float layer = max(hi(mid),dot(mid,vec3(1.0))/meta.x);
+    float border_r = 0.582+0.22*meta.y;
+    float stripe = 1.0-smoothstep(0.013,0.065,abs(layer-border_r));
+    vec3 n = hi(abs(y)) < 0.999 ? sign(y)*0.57735 : step(vec3(0.999),abs(y))*sign(y);
+    vec4 rot = spins[found];
+    vec3 face = rotate_by(vec4(-rot.xyz,rot.w),n);
+    vec3 orient = frame*rotate_by(vec4(-spin.xyz,spin.w),face);
+    float light = clamp(0.52+dot(vec3(-0.3,0.29,-0.27),orient),0.07,0.99);
+    float band = smoothstep(0.0,0.32,border_r-layer);
+    vec3 shade = mix(rim,water,band);
+    if (zone==4 && found==lead) {
+        shade = mix(shade,pearl,smoothstep(0.0,0.12,0.51*border_r-layer));
+    }
+    float polish = sq(smoothstep(0.85,1.0,hi(abs(x))-abs(dot(n,x))));
+    vec3 detail = (shade*0.68+0.22)*(0.31*stripe+0.15*polish);
+    return vec4(shade*(0.039+light*light*0.63)+detail,0.92*smoothstep(0.0,0.09,deep));
 }
 
 void fragment() {
@@ -214,10 +249,11 @@ void fragment() {
     vec3 far = p+d*hit.w;
     vec3 mirror = reflect(d,hit.xyz);
     float bounce = buried ? 0.0 : 1.0-smoothstep(0.68,0.732,dot(hit.xyz,d));
-    vec4 second = escape(far-hit.xyz*0.0005,mirror,cell.w);
+    vec4 second = hit;
+    if (bounce>0.0) second = escape(far-hit.xyz*0.0005,mirror,cell.w);
     vec3 back = far + mirror*second.w*bounce;
-    vec3 last = mix(d,mirror,bounce);
-    vec3 final_n = normalize(mix(hit.xyz,second.xyz,bounce));
+    vec3 last = normalize(mix(d,mirror,bounce));
+    vec3 final_n = normalize(mix(hit.xyz,second.xyz,bounce)+0.0001*last);
     vec3 outgoing = refract(last,-final_n,1.43);
     if (dot(outgoing,outgoing) < 0.01) outgoing = reflect(last,final_n);
     vec3 probe = site + rotate_by(spin,back-p)*radius;
