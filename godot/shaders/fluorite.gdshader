@@ -107,26 +107,30 @@ void fragment() {
 	float jit = 0.0;
 	for (int i = 0; i < STEPS; i++) {
 		vec3 q = start + ray * (ds * (float(i) + 0.5 + 0.35 * jit));
-		float r = depth_of(q, kind);
 		vec3 v = textureLod(veils, q.xz * 0.37 + q.y * 0.21 + seed, 2.0).rgb;
+		vec3 vl = textureLod(veils, q.xy * 0.23 + q.z * 0.17 - seed * 1.7, 3.0).rgb;
+		vec3 vk = textureLod(veils, q.zy * 0.19 - q.x * 0.13 + seed * 2.3, 3.0).rgb;
+		// the depth to the faces warped: the layers run with the faces only on the whole, each face's own swell
+		vec3 qw = q * (1.0 + 0.22 * (vec3(vl.r, vk.g, vl.b) - 0.5)) + 0.06 * (vk - 0.5);
+		float r = depth_of(q, kind);
+		float rz = depth_of(qw, kind);
 		r += (v.r - 0.5) * 0.04;
 		// zones: a paler core, the body, a rim in the core's colour (green fluorite with purple edges, Weardale's);
 		// growth layers parallel to the faces but not ruled: wavy, of their own thickness and strength, broken off in
 		// places, leaning (17.12 playtest: nested squares read as drawn frames)
-		vec3 vl = textureLod(veils, q.xy * 0.23 + q.z * 0.17 - seed * 1.7, 3.0).rgb;
-		float rw = r + (vl.r - 0.5) * 0.13 + (v.g - 0.5) * 0.05 + dot(q, tiltv) * 0.07;
+		float rw = rz + (vl.r - 0.5) * 0.1 + (v.g - 0.5) * 0.06 + dot(q, tiltv) * 0.07;
 		float coreness = 1.0 - smoothstep(0.24, 0.46, rw);
 		vec3 c = mix(B, mix(B, vec3(1.0), 0.35), coreness);
-		float rim = smoothstep(0.8, 0.92, rw) * rimk;
+		float rim = smoothstep(0.74, 0.97, rw + (vk.b - 0.5) * 0.12) * rimk * (0.55 + 0.45 * vl.g);
 		c = mix(c, Cz, rim);
-		float f = rw * (5.0 + 3.0 * seed);
+		float f = rw * (5.0 + 3.0 * seed) + (vk.r - 0.5) * 1.3;   // (not evenly spaced)
 		float idx = floor(f);
 		float fr = fract(f);
-		float thick = 0.05 + 0.24 * hash(vec3(idx, seed, 1.0));
+		float thick = (0.05 + 0.24 * hash(vec3(idx, seed, 1.0))) * (0.5 + v.r);   // (its edge ragged)
 		float present = step(0.3, hash(vec3(idx, seed, 2.0))) * smoothstep(0.3, 0.6, vl.g + 0.3 * hash(vec3(idx, seed, 4.0)));
 		float bright = 0.3 + 0.7 * hash(vec3(idx, seed, 3.0));
-		float band = (smoothstep(0.0, 0.04, fr) - smoothstep(thick, thick + 0.06, fr)) * present * bright * smoothstep(0.35, 0.6, r) * (1.0 - small);
-		c = mix(c, Cz, band * 0.7);
+		float band = (smoothstep(0.0, 0.09, fr) - smoothstep(thick, thick + 0.12, fr)) * present * bright * smoothstep(0.35, 0.6, r) * (1.0 - small);
+		c = mix(c, Cz, band * 0.6);
 		// the zoned gene: broad bands of its two colours, sharp-edged, the whole way out
 		float z2 = step(0.5, fract(r * 3.2 + 0.15 * seed));
 		c = mix(c, mix(mix(C, B, 0.3), mix(B, vec3(1.0), 0.15), z2), zoned * smoothstep(0.18, 0.3, r));

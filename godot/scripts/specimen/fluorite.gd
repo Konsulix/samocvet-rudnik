@@ -64,7 +64,7 @@ func make(root: Node3D, seed_v: int, xf: Transform3D, opts := {}) -> void:
 	# (playtest 17.12: a small dark lump under the crystals, "sitting on a coal") a plate, wider than they are, thin
 	span *= 1.18
 	stone = Agate.new(rng, span)
-	stone.drop *= 0.32
+	stone.drop *= 0.62   # (thick: a lump of rock, not a stand)
 	# the stone's kind on its own stream (the looks above stay as they were): 0 a cream limestone, 1 a buff dolomite,
 	# 2 a white crust of small quartz, 3 a dark limestone, 4 a rusty ironstone
 	var kr := RandomNumberGenerator.new()
@@ -212,15 +212,15 @@ func _crystal(c: Vector3, b: Basis, h: float, kind := 0, steps := true) -> int:
 ## growth hillocks on a big cube's faces: a low square step or two near the middle of some faces, its own solid
 func _terraces(c: Vector3, b: Basis, hv: Vector3) -> void:
 	for ax in [Vector3.UP, Vector3.BACK, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD]:
-		if rng.randf() < 0.45: continue
-		var lift := _f(0.004, 0.012)
+		if rng.randf() < 0.82: continue   # (17.12 playtest: a square on every face read as a frame in a frame)
+		var lift := _f(0.003, 0.008)
 		var s := _f(0.3, 0.7)
 		var off := Vector3(_f(-0.25, 0.25), _f(-0.25, 0.25), _f(-0.25, 0.25)).slide(ax)
 		var ctr: Vector3 = c + b * ((ax + off * (1.0 - s)) * hv - ax * hv * 0.05)
 		var hh := hv * s
 		hh = hh * (Vector3.ONE - ax.abs()) + ax.abs() * (hv.x * (0.05 + lift))
 		var tint := _tint(0, 1.0)
-		_solid(_cube_planes(0.25, 0.0, 0.004), ctr, b, hh, 0, tint)
+		_solid(_cube_planes(0.45, 0.0, 0.004), ctr, b, hh, 0, tint)
 
 ## a skeletal cube: each face a stair of square frames stepping in towards its middle
 func _hopper(c: Vector3, b: Basis, hv: Vector3, tint: Color) -> void:
@@ -437,34 +437,39 @@ func _crowded(g: Vector3, s: float) -> bool:
 ## the sugar: hundreds of tiny cubes in patches over the stone's top (a fluorite druse), a few milky quartz points,
 ## and with the druzy gene a dusting of points over the big cubes' faces
 func _sugar(druzy: bool) -> void:
-	var patches := rng.randi_range(3, 6)
-	for i in patches:
-		var sector := (i + rng.randf()) * TAU / patches
-		var scale := _f(0.7, 1.25)
-		for j in rng.randi_range(25, 55):
-			var a := sector + rng.randfn(0, 0.35)
-			var r := _f(0.45, 0.95)
-			var g := _ground(a, r)
-			var s := scale * _f(0.016, 0.045)
-			var p: Vector3 = g[0]
-			if _inside(p, s): continue
-			var b := Basis(Quaternion(Vector3.UP, g[1])) * Basis(Vector3.UP, _f(0, TAU)) * Basis(Vector3.RIGHT, _f(0, 1.2))
-			var q := rng.randf() < (0.75 if rock_kind == 2 else 0.18)
-			_small(p + (g[1] as Vector3) * s * 0.3, b, s, 3 if q else (1 if octa else 0))
-	# a ring of druse at the feet of every big crystal: the eye reads the ladder down from it
+	# (17.12 playtest: little cubes strewn like spilt sugar) the small fluorite grows in nests — cubes of many sizes
+	# grown into one another, most of a nest turned alike, thickest round the feet of the big crystals where they meet
+	# the stone; on the open plate a few small nests, never a lone crumb
 	for bx: Array in boxes.duplicate():
 		var hv: Vector3 = bx[2]
 		if hv.x < 0.15: continue
 		var c: Vector3 = bx[0]
-		for j in rng.randi_range(22, 38):
+		var reach: float = (bx[5] as float) * 0.72
+		var n := rng.randi_range(3, 5)
+		var a0 := _f(0, TAU)
+		for k in n:
+			var a := a0 + (k + _f(-0.3, 0.3)) * TAU / n
+			var g := _ground_xz(c.x + cos(a) * reach, c.z + sin(a) * reach)
+			_nest(g[0], g[1], rng.randi_range(9, 16), _f(0.045, 0.075))
+	for k in rng.randi_range(2, 4):
+		for tries in 8:
 			var a := _f(0, TAU)
-			var off := Vector3(cos(a), 0, sin(a)) * (bx[5] as float) * _f(0.75, 1.35)
-			var g := _ground_xz(c.x + off.x, c.z + off.z)
-			var p: Vector3 = g[0]
-			var s := _f(0.02, 0.055)
-			if _inside(p, s * 0.5): continue
-			var b := Basis(Quaternion(Vector3.UP, g[1])) * Basis(Vector3.UP, _f(0, TAU)) * Basis(Vector3.RIGHT, _f(0, 1.2))
-			_small(p + (g[1] as Vector3) * s * 0.25, b, s, 1 if octa else 0)
+			var r := _f(0.4, 0.85)
+			var g := _ground(a, r)
+			if _crowded(g[0], 0.08): continue
+			_nest(g[0], g[1], rng.randi_range(5, 9), _f(0.028, 0.045))
+			break
+	# a white quartz crust: a fine glitter of its points over the plate
+	if rock_kind == 2:
+		for i in rng.randi_range(4, 6):
+			var sector := _f(0, TAU)
+			for j in rng.randi_range(30, 60):
+				var g := _ground(sector + rng.randfn(0, 0.4), _f(0.4, 0.95))
+				var s := _f(0.012, 0.03)
+				if _inside(g[0], s): continue
+				var b := Basis(Quaternion(Vector3.UP, g[1])) * Basis(Vector3.UP, _f(0, TAU)) * Basis(Vector3.RIGHT, _f(0, 0.5))
+				_small((g[0] as Vector3) + (g[1] as Vector3) * s * 0.3, b, s, 3)
+
 	if druzy:
 		var big := boxes.size()
 		for k in 260:
@@ -478,6 +483,27 @@ func _sugar(druzy: bool) -> void:
 			var s := _f(0.006, 0.016)
 			_small(p, b * Basis(ax, _f(0, 1.0)), s, 3)
 			if k == 0: _badge("druzy", p, (b * ax).normalized())
+
+## a nest of small cubes about p on ground of normal n: the first the biggest, the rest smaller and grown into it and one
+## another, some perched on their neighbours; most turned as the first (they grew in parallel), a few askew
+func _nest(p: Vector3, n: Vector3, count: int, big: float) -> void:
+	var on := Basis(Quaternion(Vector3.UP, n))
+	var turn := on * Basis(Vector3.UP, _f(0, TAU)) * Basis(Vector3.RIGHT, _f(0, 0.5))
+	var placed := []
+	for k in count:
+		var t := pow(rng.randf(), 1.6)
+		var s := big if k == 0 else lerpf(big * 0.85, big * 0.28, t)
+		var q: Vector3
+		if k > 0 and placed.size() and rng.randf() < 0.35:
+			var pr: Array = placed[rng.randi_range(0, placed.size() - 1)]
+			q = (pr[0] as Vector3) + on * Vector3(_f(-1, 1), _f(0.5, 1.0), _f(-1, 1)) * float(pr[1]) * 0.9
+		else:
+			var off := on * Vector3(rng.randfn(0, 1), 0, rng.randfn(0, 1)) * big * (0.6 + 1.1 * t)
+			var g := _ground_xz(p.x + off.x, p.z + off.z)
+			q = (g[0] as Vector3) + (g[1] as Vector3) * s * _f(-0.15, 0.45)
+		var b := turn if rng.randf() < 0.7 else turn * Basis(Vector3(_f(-1, 1), _f(-1, 1), _f(-1, 1)).normalized(), _f(0.25, 0.9))
+		_small(q, b, s, 1 if octa else 0)
+		placed.append([q, s])
 
 ## a tiny crystal into the sugar (no exposure box of its own: it shades against the rest)
 func _small(p: Vector3, b: Basis, s: float, kind: int) -> void:
@@ -546,6 +572,10 @@ func _stone_make(root: Node3D, opts: Dictionary) -> void:
 	var total: int = Agate.CROWN + Agate.WALL + Agate.SOLE
 	var low := INF
 	for bx: Array in boxes: low = minf(low, (bx[0] as Vector3).y - float(bx[5]))
+	var lump := FastNoiseLite.new()
+	lump.seed = rng.randi()
+	lump.frequency = 0.9
+	lump.fractal_octaves = 3
 	for j in total + 1:
 		var ring := PackedVector3Array()
 		var cap := j == 0 or j == total
@@ -553,7 +583,12 @@ func _stone_make(root: Node3D, opts: Dictionary) -> void:
 			var jitter := rng.randf_range(-0.25, 0.25)
 			var bearing := TAU * (i + jitter + 0.42 * (j % 2)) / Agate.SLICES
 			var y := j + (0.0 if cap else rng.randf_range(-0.27, 0.27))
-			ring.push_back(stone._slice(bearing, y, 0.0 if cap else rng.randf_range(-0.019, 0.019)))
+			var rough := 0.0 if cap else rng.randf_range(-0.019, 0.019)
+			# below the top the break is torn: deeper chips, and the underside lumpy
+			if j > CR and not cap: rough += rng.randf_range(-0.035, 0.035) + 0.09 * lump.get_noise_2d(cos(bearing) * 3.0 + j * 0.15, sin(bearing) * 3.0)
+			var pt: Vector3 = stone._slice(bearing, y, rough)
+			if j > CR + Agate.WALL: pt.y -= 0.12 * (0.5 + 0.5 * lump.get_noise_2d(pt.x * 2.2, pt.z * 2.2)) * stone.width
+			ring.push_back(pt)
 		if j > 0:
 			for i in Agate.SLICES:
 				var a := last[i - 1]
