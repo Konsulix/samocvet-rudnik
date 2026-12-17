@@ -173,16 +173,16 @@ func spirit(crystals: Batch, foot: Vector3, shaft: Vector3, height: float, radiu
     var phase := _f(0, TAU)
     var best := -INF
     var mark := Vector3.ZERO
-    for i in 117:
+    for i in 162:
         var a := i * 2.39996323
         var around := frame.x * cos(a) + frame.z * sin(a)
-        var r := radius * _f(0.083,0.192)
-        var slope := 0.74 * sin(1.4 * a + phase) + _f(-1.07,0.75)
-        var h := minf(0.61 * height, height - 1.15 * radius) + radius * slope
-        var start := foot + shaft * maxf(0.59 * radius,h) + around * radius * 0.75
+        var r := radius * _f(0.092,0.186)
+        var slope := 0.50 * sin(2.0 * a + phase) + _f(-0.88,0.66)
+        var h := minf(0.51 * height + radius * slope, height - 1.53 * radius)
+        var start := foot + shaft * maxf(0.59 * radius,h) + around * radius * 0.724
         var d := (around + _f(0.37,1.31) * shaft).normalized()
-        var tint := Color(rng.randf(),0.125,_f(0.52,0.97),_f(0.63,0.98))
-        var tip := Quartz.grow(crystals,rng,start,d,r * _f(2.26,3.98),r,_f(0,TAU),tint,false)
+        var tint := Color(rng.randf(),0.375,_f(0.59,0.97),_f(0.71,0.98))
+        var tip := Quartz.grow(crystals,rng,start,d,r * _f(2.85,4.27),r,_f(0,TAU),tint,false)
         var score := tip.z + r * 2.6
         if score > best:
             best = score

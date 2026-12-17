@@ -170,8 +170,13 @@ void fragment() {
     float band = smoothstep(0.53,0.56,growth) - smoothstep(0.61,0.68,growth);
     float water = (1.0 - smoothstep(0.21, 0.51, growth + (a.r - 0.5) * 0.19)) * 0.85;
     water = water * water + 0.019 * band + 0.72 * square(1.0 - COLOR.b) + 0.018 * small;
-    if (kind > 0.5) {
-        water += kind > 1.5 ? 0.64 : 0.22;
+    if (kind == 3.0) {
+        float frost = smoothstep(0.39,0.95,t);
+        gem = mix(vec3(0.055,0.019,0.29), vec3(0.19,0.68,1.08), frost);
+        flare = vec3(0.58,1.04,1.2);
+        water += 0.32 * frost;
+    } else if (kind > 0.5) {
+        water += 0.22;
     }
     if (zone == 1 && kind < 0.5) {
         float honey = 1.0 - smoothstep(0.49, 0.59, growth + 0.21 * mid.x - 0.11 * mid.z);
