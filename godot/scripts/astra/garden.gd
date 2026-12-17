@@ -14,6 +14,7 @@ var sizes: PackedFloat32Array
 var reserved: int
 var rng := RandomNumberGenerator.new()
 var mesh := Batch.new()
+var scans := ArrayMesh.new()
 var id := ""
 var label := ""
 var marker := Vector3.ZERO
@@ -53,7 +54,7 @@ func _reserve(p: Vector3, r: float) -> void:
 
 # Clip only the fringe of an individual plant if a leaflet or cap reaches
 # the safety shell. Bounds let most stem / cushion pairs exit immediately.
-func _guard(first: int, center: Vector3, extent: float) -> void:
+func _guard(points: PackedVector3Array, first: int, center: Vector3, extent: float) -> void:
     for i in starts.size():
         var d := spans[i]
         var inv := 1.0/maxf(0.000001,d.length_squared())
@@ -62,11 +63,11 @@ func _guard(first: int, center: Vector3, extent: float) -> void:
         var r := sizes[i]*1.106+0.006
         if near.length_squared()>(r+extent)*(r+extent):
             continue
-        for k in range(first,mesh.positions.size()):
-            p = mesh.positions[k]-starts[i]
+        for k in range(first,points.size()):
+            p = points[k]-starts[i]
             var delta := p-d*clampf(p.dot(d)*inv,0.0,1.0)
             if delta.length_squared()<r*r:
-                mesh.positions[k] += delta.normalized()*r-delta
+                points[k] += delta.normalized()*r-delta
 
 # A small crystal can lean into a patch even when its root is outside.
 func blocks(start: Vector3,axis: Vector3,h: float,r: float) -> bool:
@@ -120,6 +121,13 @@ func grow(root: Node3D) -> void:
         _mushrooms()
     elif roll < 0.64:
         _bubbles()
+    if scans.get_surface_count()>0:
+        _shade_roots()
+        var plant := MeshInstance3D.new()
+        plant.name = "Garden"
+        plant.mesh = scans
+        root.add_child(plant)
+        return
     if mesh.positions.is_empty():
         return
     var mat := ShaderMaterial.new()
@@ -188,7 +196,7 @@ func _moss() -> void:
         var first := mesh.positions.size()
         _reserve(p,r+0.104)
         _cushion(p-Vector3.UP*h*0.161,r,h,clampf(hue+_f(-0.3,0.3),0.0,1.0))
-        _guard(first,p,1.45*r+0.118)
+        _guard(mesh.positions,first,p,1.45*r+0.118)
         if r>best:
             best = r
             marker = p+Vector3(0,h*0.73,r*0.39)
@@ -246,102 +254,69 @@ func _cushion(p: Vector3,r: float,h: float,tone: float) -> void:
             _tube(PackedVector3Array([point,point.lerp(neck,0.54)+x,neck,neck+leaf*0.009,neck+leaf*0.025]),
                     PackedFloat32Array([0.0029,0.0024,0.002,0.0058,0.001]),Color("56351c"),Color("c98b37"),5,1)
 
-# A bent rachis with alternating, folded pinnae. Lobes are shaped in the
-# leaf plane then twisted together, so both faces stay legible in a turn.
-func _pinna(p: Vector3,d: Vector3,blade: Vector3,n: Vector3,len: float,age: float) -> void:
-    var pulse := _f(0,TAU)
-    var width := len*_f(0.135,0.183)
-    var tip := Color("28a461").lerp(Color("bedc40"),age*age)
-    var dark := Color("11563d").lerp(Color("35832d"),_f(0.04,0.89))
-    var prev := [p,p,p]
-    for j in range(1,16):
-        var t := j/15.0
-        var mid := p+len*(d*t+blade*(0.14*t*t)+n*(0.077*sin(t*4.4+pulse)-0.077*sin(pulse)))
-        var wide := width*pow(maxf(0,sin(PI*pow(t,0.79))),0.62)
-        var u := blade.rotated(d,0.42*sin(t*3.1+pulse))
-        var rib := (1.0 if j%2==0 else 0.59)
-        var left := mid+wide*(u*rib-n*0.23+d*0.37)
-        var right := mid-wide*(u*(1.59-rib)+n*0.28-d*0.26)
-        var row := [left,mid,right]
-        for k in 2:
-            var col := dark.lerp(tip,0.10+0.66*t+0.18*k)
-            _tri(prev[k],row[k],row[k+1],n,col,1)
-            _tri(prev[k],row[k+1],prev[k+1],n,col,1)
-        if j<13:
-            var edge := u*0.0025*(1.0-t)
-            _tri(prev[1],mid+edge+n*0.0014,mid-edge+n*0.0014,n,tip,1)
-        prev = row
-
-func _frond(base: Vector3,lean: Vector3,size: float,arching: float) -> Vector3:
-    var path := PackedVector3Array()
-    var widths := PackedFloat32Array()
-    var orient := _f(-0.15,0.21)
-    var skew := lean.cross(Vector3.UP)
-    for i in 41:
-        var t := i/40.0
-        var y := (1.45*t-(0.43+0.34*arching)*t*t*t)
-        var x := 0.065*t+(0.52+0.44*arching)*t*t
-        var center := base+size*(Vector3.UP*y+lean*x+skew*orient*t*t)
-        path.append(center)
-        widths.append(size*lerpf(0.020,0.003,t))
-    _tube(path,widths,Color("69622a"),Color("cbe750"),8,1)
-    for i in 13:
-        for side: int in [-1,1]:
-            var j := 7+i*2+roundi(i*0.51)+(1 if side==1 else 0)
-            var t := j/40.0
-            var shaft := (path[j+1]-path[j-1]).normalized()
-            var lateral := Vector3(shaft.y,-shaft.x,0).normalized().rotated(shaft,0.36*sin(4*t)+orient+0.09*side)
-            var n := lateral.cross(shaft).normalized()
-            var d := (lateral*side+shaft*_f(0.32,0.83)+n*_f(-0.13,0.17)).normalized()
-            var blade := n.cross(d).normalized()
-            var len := size*(0.055+0.259*sin(PI*pow(t,0.77)))*_f(0.81,1.14)
-            while len>0.066 and _room(path[j]+d*len)<0.06:
-                len *= 0.73
-            if len>0.06 and _room(path[j]+d*len*0.56)>0.046:
-                _pinna(path[j],d,blade,n,len,t)
-    var end := (path[40]-path[39]).normalized()
-    _pinna(path[40],end,end.cross(Vector3.BACK).normalized(),Vector3.BACK,0.116*size,0.94)
-    return path[24]
-
-func _crozier(p: Vector3,v: Vector3,h: float) -> void:
-    # Turn an unfurling tip away from the adjacent quartz.
-    if _room(p+h*(Vector3.UP+v*0.27))<0.124:
-        v = out
-    var path := PackedVector3Array()
-    var widths := PackedFloat32Array()
-    for i in 19:
-        var t := float(i)/18.0
-        path.append(p+h*(Vector3.UP*t+v*0.108*sin(1.81*t)))
-        widths.append(0.018-0.007*t)
-    var center := path[18]+v*(h*0.162)
-    for i in range(1,57):
-        var t := i/56.0
-        var theta := t*TAU*1.53
-        var r := h*0.162*(1.0-0.88*t)
-        var normal_at := Vector3.UP*sin(theta)-v*cos(theta)
-        var q := center+normal_at*r
-        path.append(q)
-        widths.append(lerpf(0.012,0.023,t))
-        if i%2==0 and i<32:
-            var lateral := Vector3.BACK.cross(normal_at)
-            var end := q+normal_at*0.037+Vector3.BACK*_f(0,0.026)
-            _tri(q-lateral*0.022,q+lateral*0.022,end,Vector3.BACK,Color("a5cc37"),1)
-    _tube(path,widths,Color("759129"),Color("d4d945"),8,1)
+# Read the CPU arrays baked from each scan, keeping the scan's UV unwrap
+# and tangent basis intact. No mesh/texture downloads in the card worker.
+func _scan(name: String, p: Vector3, pose: Basis, group: int, focus: float) -> Vector3:
+    var source := load("res://assets/astra/"+name+"_scan.res")
+    var data: Array = source.get_meta("shape").duplicate()
+    var vs: PackedVector3Array = data[Mesh.ARRAY_VERTEX].duplicate()
+    var ns: PackedVector3Array = data[Mesh.ARRAY_NORMAL].duplicate()
+    var ts: PackedFloat32Array = data[Mesh.ARRAY_TANGENT].duplicate()
+    var normal_mat := pose.inverse().transposed()
+    var tint := PackedColorArray()
+    tint.resize(vs.size())
+    var pick := 0
+    var best := -INF
+    var hue := _f(0.1,0.9)
+    for i in vs.size():
+        var v := vs[i]
+        vs[i] = p+pose*v
+        ns[i] = (normal_mat*ns[i]).normalized()
+        var t := (pose*Vector3(ts[4*i],ts[4*i+1],ts[4*i+2])).normalized()
+        ts[4*i] = t.x
+        ts[4*i+1] = t.y
+        ts[4*i+2] = t.z
+        tint[i] = Color(clampf(v.y,0.0,1.0),hue,0)
+        var score := -absf(v.y-focus)-0.25*absf(v.x)+0.13*(vs[i].z-p.z)
+        if score>best:
+            pick = i
+            best = score
+    _guard(vs,0,p+pose.y*0.49,pose.get_scale().length()*0.79)
+    data[Mesh.ARRAY_VERTEX] = vs
+    data[Mesh.ARRAY_NORMAL] = ns
+    data[Mesh.ARRAY_TANGENT] = ts
+    data[Mesh.ARRAY_COLOR] = tint
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/herbarium.gdshader")
+    var path := "res://assets/specimen/"+("fungi/" if group==2 else "fern3d/")+name
+    mat.set_shader_parameter("tissue",group)
+    mat.set_shader_parameter("pigment",load(path+(".png" if group==1 else "_d.png")))
+    if group!=1:
+        mat.set_shader_parameter("relief",load(path+"_n.png"))
+    scans.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+    scans.surface_set_material(scans.get_surface_count()-1,mat)
+    return vs[pick]
 
 func _fern() -> void:
-    _locate(1.15,0.39,0.42)
+    _locate(1.15,0.44,0.44)
     if not seat.is_finite():
         return
     var side := 1.0 if seat.x >= 0.0 else -1.0
-    var outward := Vector3(side*0.9,0,0.34).normalized()
-    var p := seat - Vector3.UP*0.085
-    _reserve(seat,0.355)
-    marker = _frond(p,outward,_f(1.03,1.36),_f(-0.22,0.31))
-    var lower := Vector3(side*_f(0.25,0.82),0,0.95).normalized()
-    _frond(p+Vector3.BACK*0.025,lower,_f(0.57,0.89),_f(0.75,1.16))
-    _crozier(p+Vector3.BACK*0.057,Vector3(-side,0,0.32).normalized(),_f(0.57,0.78))
-    _crozier(p+outward*0.037+Vector3.BACK*0.038,outward,_f(0.4,0.54))
-    _guard(0,seat+Vector3.UP*0.68,1.67)
+    var primary := "frond_a" if side>0.0 else "frond_b"
+    var other := "frond_b" if side>0.0 else "frond_a"
+    var h := _f(1.12,1.38)
+    var tilt := _f(0.07,0.26)
+    var pose := Basis(Vector3.BACK,-side*tilt)*Basis(Vector3.RIGHT,0.19-side*0.096)
+    pose *= Basis(Vector3.UP,PI+_f(-0.21,0.25))*Basis.from_scale(Vector3(0.79,1,1)*h)
+    _reserve(seat,0.37)
+    marker = _scan(primary,seat-Vector3.UP*0.044,pose,0,0.54)
+    pose = Basis(Vector3.BACK,-side*_f(0.62,0.91))*Basis(Vector3.RIGHT,0.56)
+    pose *= Basis(Vector3.UP,PI-side*0.49)*Basis.from_scale(Vector3(0.72,1,1)*h*0.61)
+    _scan(other,seat+out*0.022-Vector3.UP*0.046,pose,0,0.50)
+    # Young woolly crown facing away from the longest blade.
+    pose = Basis(Vector3.BACK,side*_f(0.28,0.50))*Basis(Vector3.RIGHT,0.13)
+    pose *= Basis(Vector3.UP,-side*0.37)*Basis.from_scale(Vector3(1.09,1,0.9)*_f(0.68,0.83))
+    _scan("shoot",seat+Vector3.BACK*0.054-Vector3.UP*0.059,pose,1,0.86)
     id = "fern"
     label = "Fern"
 
@@ -411,7 +386,7 @@ func _mushroom(base: Vector3,lean: Vector3,h: float,r: float,mature: float,tint:
     _tube(path,widths,Color("623236"),Color("ffefb9"),14,2)
     _reserve(base,r+0.167)
     var mark := _cap(top,axis,r,mature,tint)
-    _guard(first,(base+top)*0.5,base.distance_to(top)*0.5+1.79*r)
+    _guard(mesh.positions,first,(base+top)*0.5,base.distance_to(top)*0.5+1.79*r)
     return mark
 
 func _mushrooms() -> void:

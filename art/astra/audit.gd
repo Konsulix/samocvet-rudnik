@@ -34,7 +34,8 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
     # Uniform reflection can be empty in a headless renderer. Read the actual
     # per-instance parameters, including the texture paths, without GPU readback.
     for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide", "nucleus", "emitter", "spill",
-            "rock_map", "bases", "axes", "count", "geode", "incline", "contacts", "contact_count"]:
+            "rock_map", "bases", "axes", "count", "geode", "incline", "contacts", "contact_count",
+            "moss_color", "moss_normal", "tissue", "pigment", "relief"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue
@@ -65,7 +66,9 @@ func inspect_growth(node: Node3D, genes: Dictionary, grown: Dictionary) -> void:
     check((garden != null) == (key != ""),"garden and badge disagree")
     if not garden or key.is_empty() or not grown.has(key):
         return
-    var vs: PackedVector3Array = garden.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+    var vs := PackedVector3Array()
+    for surface in garden.mesh.get_surface_count():
+        vs.append_array(garden.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX])
     var anchor: Vector3 = grown[key][0][0]
     var nearest := INF
     for p in vs:
