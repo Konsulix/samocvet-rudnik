@@ -530,7 +530,7 @@ static func of(o: Dictionary) -> Dictionary:
 
 ## a geode's shape (23.11): the open half as before, a whole one with a window broken in it, a tall cathedral, a thin
 ## slab. An opal egg stays a half (its face of opal is built on the half's lip)
-const GEO_SHAPES := [["half", 4.0], ["window", 2.0], ["cathedral", 1.5], ["slab", 1.5]]
+const GEO_SHAPES := [["half", 4.0], ["window", 2.0], ["cathedral", 1.5], ["slab", 1.5], ["crescent", 0.0]]
 static func geo_shape(seed_v: int, sid: String) -> String:
 	if sid == "opal": return "half"
 	var opts := []
@@ -539,6 +539,8 @@ static func geo_shape(seed_v: int, sid: String) -> String:
 		# (amethyst and celestine stand as cathedrals; an agate is mostly cut in slabs)
 		if e[0] == "cathedral" and sid in ["amethyst", "celestine"]: w *= 2.5
 		if e[0] == "slab" and sid in ["chalcedony"]: w *= 2.5
+		# (17.12, after Astra) a broken geode seen as a crescent: amethyst's, for now
+		if e[0] == "crescent" and sid == "amethyst": w = 3.0
 		opts.append([e[0], w])
 	return Stones.pick_w(opts, Rng32.new((seed_v * 1597334677 + 419) % 4294967296))
 

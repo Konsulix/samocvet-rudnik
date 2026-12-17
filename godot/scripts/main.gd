@@ -1074,6 +1074,12 @@ func _ready() -> void:
 				if String(cg.get("kind", "")) + ("+pair" if cg.get("pair", false) else "") == String(args.cu): break
 				rsd += 1
 			print("cu seed ", rsd)
+		# gshape=crescent|half|…: the first seed from reveal= whose geode takes that shape (SpecGenome.geo_shape)
+		if args.has("gshape"):
+			for t in 2000:
+				if SpecGenome.geo_shape(rsd, String(args.get("sid", "amethyst"))) == String(args.gshape): break
+				rsd += 1
+			print("gshape seed ", rsd)
 		var st := Stones.roll(rsd, Save.area(), 0.8, 1)
 		st.integ = 86
 		if args.has("sid"): st.sid = args.sid
