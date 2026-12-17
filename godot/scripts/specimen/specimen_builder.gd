@@ -347,9 +347,14 @@ func _in_bigs(bigs: Array, p: Vector3, pad: float) -> bool:
 
 ## small opaque points, all in one mesh with shaders/druse_carpet (colour as the glass crystals' own, cm's tint):
 ## specs of [foot, axis, length, radius, pale 0..1, deep 0..1, exposed 0..1]
-func _points(specs: Array, cm: ShaderMaterial, parent: Node3D = null) -> MeshInstance3D:
+## (shards: her own shader for them, shaders/druse_shards — each point traced inside as a little prism; `unit` our
+## size of her unit, for its radius in UV.y)
+func _points(specs: Array, cm: ShaderMaterial, parent: Node3D = null, shards := false, unit := 1.0) -> MeshInstance3D:
 	var sf := SurfaceTool.new()
 	sf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if shards:
+		sf.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+		sf.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
 	for sp: Array in specs:
 		var foot: Vector3 = sp[0]
 		var axis: Vector3 = sp[1]
@@ -359,7 +364,8 @@ func _points(specs: Array, cm: ShaderMaterial, parent: Node3D = null) -> MeshIns
 		var up := axis.normalized()
 		var ax := up.cross(Vector3(0.3, 0.1, 1.0)).normalized()
 		if ax.length() < 0.5: ax = up.cross(Vector3.RIGHT).normalized()
-		var az := up.cross(ax)
+		var az := ax.cross(up)
+		var q := Basis(ax, up, az).get_rotation_quaternion()
 		var spin := rng.next() * TAU
 		var ring: Array[Vector3] = []
 		var shoulder := length - r * lerpf(1.0, 1.5, rng.next())
@@ -379,11 +385,22 @@ func _points(specs: Array, cm: ShaderMaterial, parent: Node3D = null) -> MeshIns
 				for j in 3:
 					sf.set_normal(nn)
 					sf.set_color(col)
-					sf.set_uv(Vector2(0.0, float(t3[3 + j])))
+					if shards:
+						var lv: Vector3 = (t3[j] as Vector3) - foot
+						sf.set_custom(0, Color(lv.dot(ax) / r, lv.dot(up) / r, lv.dot(az) / r, length / r))
+						sf.set_custom(1, Color(q.x, q.y, q.z, q.w))
+						sf.set_uv(Vector2(0.0, r / unit))
+					else:
+						sf.set_uv(Vector2(0.0, float(t3[3 + j])))
 					sf.add_vertex(t3[j])
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/druse_carpet.gdshader")
-	mat.set_shader_parameter("albedo", cm.get_shader_parameter("albedo"))
+	if shards:
+		mat.shader = load("res://shaders/druse_shards.gdshader")
+		mat.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
+		mat.set_shader_parameter("grape", rng.next() * 0.95)
+	else:
+		mat.shader = load("res://shaders/druse_carpet.gdshader")
+		mat.set_shader_parameter("albedo", cm.get_shader_parameter("albedo"))
 	var m := MeshInstance3D.new()
 	m.mesh = sf.commit()
 	m.material_override = mat
@@ -558,7 +575,7 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 			var d := (-(inward.call(ang) as Vector3) + Vector3(_fr(-0.61, 0.61), _fr(-0.61, 0.61), _fr(-0.46, 0.56))).normalized()
 			var rd := (B * d).normalized()
 			specs.append([to_r.call(site) - rd * 0.063 * K, rd, (0.066 + r * _fr(1.47, 2.4)) * K, r * K, 0.0, _fr(0.51, 0.97), _fr(0.66, 0.94)])
-	_points(specs, cm)
+	_points(specs, cm, null, true, K)
 	root.set_meta("mass_k", 2.6)   # (by its box a thin ring weighs a third of a half geode; it is as much stone)
 	root.set_meta("face", true)   # (the card keeps its face to the viewer, swaying: a crescent seen edgewise is a stick)
 	return lead

@@ -45,7 +45,8 @@ void fragment() {
 	inside = mix(inside, vec3(0.36, 0.275, 0.34), white);
 	inside = mix(inside, vec3(0.62, 0.29, 0.055), gold);
 	vec3 albedo = mix(inside, shell, rind) * (0.38 + 0.46 * clamp(f, 0.04, 1.8));
-	ALBEDO = albedo * (0.62 + 0.35 * smoothstep(0.1, 0.34, layer)) * gain;
+	// (17.12, playtest: dull bands) the studio dims the dark rock; the white and gold bands keep their light
+	ALBEDO = albedo * (0.62 + 0.35 * smoothstep(0.1, 0.34, layer)) * mix(gain, 1.0, clamp(white + gold, 0.0, 1.0) * (1.0 - rind));
 	// (17.12, playtest: «the rock looks glazed») our studio's bright sky in every gloss: the outer shell stays matte
 	// rock, the cut faces only satin, no metal on the shell's threads
 	ROUGHNESS = mix(0.97, 0.55, polish) - 0.1 * quartz * rind;
