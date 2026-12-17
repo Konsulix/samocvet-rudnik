@@ -914,6 +914,23 @@ func _ready() -> void:
 			Save.d.coll.append(st)
 			made += 1
 		print("opals: ", made, " geodes: ", geodes)
+	if args.has("crescents"):
+		# test data: six amethyst geodes broken as a crescent (17.12, after Astra): `-- save=cres screen=stones crescents`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("cres", false))
+		var sd := 500
+		var made := 0
+		while made < 6 and sd < 20000:
+			sd += 1
+			if SpecGenome.geo_shape(sd, "amethyst") != "crescent": continue
+			var st := Stones.roll(sd, 0, 0.8, 1)
+			st.sid = "amethyst"
+			st.kind = "geode"
+			st.integ = 100
+			st.cres = true
+			st.test = true
+			Save.d.coll.append(st)
+			made += 1
+		print("crescents: ", made)
 	if args.has("flowers"):
 		# test data: two finds with every kind of flower (SpecFlora.KINDS), on open rock: `-- save=flowers screen=stones
 		# flowers`; marked test, old ones from a previous run are replaced (the kind is the stone's seed's: searched for)

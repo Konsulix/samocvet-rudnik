@@ -185,6 +185,9 @@ static func of(o: Dictionary) -> Dictionary:
 	if sid == "fern" and apool.size():
 		apool = [["fronds", 1.2], ["flowers", 1.1]]
 	# nor on a lump of glass; on the perlite of Apache tears only lichen and dry grass
+	# (17.12, playtest) nor on a crescent geode: puffs, straw, flowers fell anywhere on the ring
+	if form == "geode" and String(o.get("gshape", geo_shape(seed_v, sid))) == "crescent":
+		apool = []
 	if habit == "obsidian":
 		apool = [["lichen", 1.6], ["straw", 1.0]] if tears else []
 	# the species' own say (SpecLooks): accents that do not suit it, and how often anything grows on it at all — or
@@ -459,6 +462,11 @@ static func of(o: Dictionary) -> Dictionary:
 	if "scepter" in tr and "atypical" in tr and not form in ["single", "floater"] and not "scepter" in lost: lost.append("scepter")
 	if "scepter" in tr and not (form in ["single", "floater"] and hb in ["prism", "blade"]): lost.append("scepter")
 	if "floater" in tr and form != "floater": lost.append("floater")
+	# (17.12, playtest) a crescent geode (after Astra) is a ring of rind with crystals at its lip: what lies on a rock or
+	# coats the crystals — a string of bubbles, white druzy flakes, moss, the silver rim — fell anywhere on it
+	if form == "geode" and String(o.get("gshape", geo_shape(seed_v, sid))) == "crescent":
+		for t in ["bubbles", "druzy", "moss", "coral", "silver", "limonite", "chlorite"]:
+			if t in tr and not t in lost: lost.append(t)
 	for t: String in tr:
 		if t in SpecLooks.never(sid) and not t in lost: lost.append(t)
 	for t in ["irid", "aurora"]:

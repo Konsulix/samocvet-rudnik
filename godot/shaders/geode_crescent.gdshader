@@ -46,8 +46,10 @@ void fragment() {
 	inside = mix(inside, vec3(0.62, 0.29, 0.055), gold);
 	vec3 albedo = mix(inside, shell, rind) * (0.38 + 0.46 * clamp(f, 0.04, 1.8));
 	ALBEDO = albedo * (0.62 + 0.35 * smoothstep(0.1, 0.34, layer)) * gain;
-	ROUGHNESS = 0.93 - 0.63 * polish - 0.32 * quartz * rind;
-	SPECULAR = 0.35;
-	METALLIC = gold * 0.48 + 0.5 * thread * rind;
+	// (17.12, playtest: «the rock looks glazed») our studio's bright sky in every gloss: the outer shell stays matte
+	// rock, the cut faces only satin, no metal on the shell's threads
+	ROUGHNESS = mix(0.97, 0.55, polish) - 0.1 * quartz * rind;
+	SPECULAR = mix(0.12, 0.3, polish);
+	METALLIC = gold * 0.25 * (1.0 - rind);
 	EMISSION = vec3(0.039, 0.016, 0.12) * (1.0 - smoothstep(0.1, 0.36, layer)) * gain;
 }
