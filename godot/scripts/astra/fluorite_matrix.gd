@@ -9,6 +9,7 @@ const RAYS := 132
 const LIP := 18
 const WALL := 20
 const BASE := 9
+const PROFILE_SIZE := 80
 
 var width: float
 var depth: float
@@ -113,6 +114,42 @@ func pin(p: Vector3) -> Vector3:
         if s >= -0.00001 and t >= -0.00001 and s+t <= 1.00001:
             y = maxf(y, a.y + s*u.y + t*v.y)
     return Vector3(p.x,y,p.z)
+
+# Project the actual top triangles into the local XZ plane. One byte
+# encodes the residual above the tilted bed, zero marks an open edge.
+# This small map can be built entirely on the specimen worker.
+func profile() -> ImageTexture:
+    var data := PackedByteArray()
+    data.resize(PROFILE_SIZE * PROFILE_SIZE)
+    var scale2 := Vector2(PROFILE_SIZE / (2.4*width), PROFILE_SIZE / (2.4*depth))
+    var offset := Vector2.ONE * (0.5*PROFILE_SIZE - 0.5)
+    var normal := Vector3(-slope,1,pitch)
+    for i in range(0,surface.size(),3):
+        var a := surface[i]
+        var b := surface[i+1]
+        var c := surface[i+2]
+        var p := Vector2(a.x,a.z)*scale2 + offset
+        var q := Vector2(b.x,b.z)*scale2 + offset
+        var r := Vector2(c.x,c.z)*scale2 + offset
+        var low := Vector2i(p.min(q).min(r).ceil()).max(Vector2i.ZERO)
+        var high := Vector2i(p.max(q).max(r).floor()).min(Vector2i.ONE*(PROFILE_SIZE-1))
+        var u := q-p
+        var v := r-p
+        var area := u.cross(v)
+        if low.x > high.x or low.y > high.y or absf(area) < 1e-8:
+            continue
+        var base := normal.dot(a)
+        var dh := Vector2(normal.dot(b-a),normal.dot(c-a))
+        for y in range(low.y,high.y+1):
+            for x in range(low.x,high.x+1):
+                var w := Vector2(x,y)-p
+                var st := Vector2(w.cross(v),u.cross(w)) / area
+                if st.x >= -0.00001 and st.y >= -0.00001 and st.x+st.y <= 1.00001:
+                    var value := roundi((0.5+2.0*(base+st.dot(dh)))*255.0)
+                    var index := y*PROFILE_SIZE+x
+                    data[index] = maxi(data[index],clampi(value,1,255))
+    var image := Image.create_from_data(PROFILE_SIZE,PROFILE_SIZE,false,Image.FORMAT_R8,data)
+    return ImageTexture.create_from_image(image)
 
 # Blend only adjoining triangles in the same hemisphere. Broken ridges
 # retain a visible plane change while broad chips get continuous lighting.

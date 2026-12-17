@@ -38,7 +38,7 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
             "rock_map", "bases", "axes", "count", "geode", "incline", "contacts", "contact_count",
             "moss_color", "moss_normal", "tissue", "pigment", "relief",
             "cores", "spins", "habit", "shelf", "water", "rim", "pearl", "lead", "bounce", "terraces",
-            "inclusion", "sheet", "dendrites"]:
+            "inclusion", "sheet", "dendrites", "bed_profile"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue
@@ -46,7 +46,8 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
             var texture := value as Texture2D
             var size := Vector2i(texture.get_width(),texture.get_height())
             check(size.x > 0 and size.y > 0 and size.x <= 1024 and size.y <= 1024,"texture size")
-            textures[texture.resource_path] = size
+            var label: String = texture.resource_path if not texture.resource_path.is_empty() else key
+            textures[label] = size
             value = [texture.resource_path,size]
         elif value is float:
             check(is_finite(value),"non-finite shader value")

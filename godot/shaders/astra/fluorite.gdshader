@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_always, blend_mix;
 
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
 uniform sampler2D dendrites : hint_default_black, repeat_disable, filter_linear_mipmap;
@@ -158,6 +159,24 @@ vec3 reflection(vec3 r) {
          + vec3(0.66,0.91,1.05)*(9.3*tall + 5.0*silk);
 }
 
+// Correct the tilted-plane intercept with the relief under this ray.
+// The same profile serves rays inside a crystal and rays leaving it.
+float bed_hit(vec3 p, vec3 ray, float reach) {
+    vec3 n = vec3(-shelf.z,1,shelf.w);
+    float fall = -dot(n,ray);
+    float height = dot(n,p);
+    if (fall < 0.0004 || height - fall*reach > 0.23 || height < -0.24) return 7.0;
+    vec2 uv = 0.5+p.xz/(2.4*shelf.xy);
+    vec2 step_uv = ray.xz/(2.4*shelf.xy);
+    float t = clamp(height/fall,0.0,reach);
+    float a = textureLod(bed_profile,uv+step_uv*t,0.0).r;
+    float estimate = clamp((height-0.5*(a-0.5))/fall,0.0,reach);
+    float b = textureLod(bed_profile,uv+step_uv*estimate,0.0).r;
+    float relief_y = 0.5*(mix(a,b,0.66)-0.5);
+    if (b < 0.042 || height-relief_y < -0.068) return 7.0;
+    return max(0.0001,(height-relief_y)/fall);
+}
+
 vec4 substrate(vec3 q) {
     vec3 grit = textureLod(stone,q.xz*vec2(0.46,0.54)+phase,1.3).rgb;
     float dust = textureLod(veils,q.xz*0.73,1.4).g;
@@ -168,14 +187,8 @@ vec4 substrate(vec3 q) {
 // The bounding ball skips most rotations. Clip surviving slab intervals against
 // the four pairs of cleavage planes, including the faces of the octahedra.
 vec4 behind(vec3 p, vec3 d, int owner) {
-    float distance = 6.0;
-    vec3 tilt = vec3(-shelf.z,1,shelf.w);
-    float grade = dot(tilt,d);
-    float t = -dot(tilt,p) / min(-0.0001,grade);
-    vec3 q = p + d * max(t,0.0);
-    if (grade < -0.003 && t > -0.08 && length(q.xz/shelf.xy) < 0.96) {
-        distance = max(t,0.0);
-    }
+    float distance = min(6.0,bed_hit(p,d,6.0));
+    vec3 q = p + d * distance;
     int found = -1;
     vec3 x = vec3(0.0);
     vec3 y = vec3(0.0);
@@ -303,9 +316,9 @@ void fragment() {
     vec4 hit = escape(p,d,cell.w);
     vec3 bed_n = vec3(-shelf.z,1,shelf.w);
     vec3 slope = rotate_by(spin,d)*radius;
-    float floor_t = dot(site,bed_n)/max(0.0001,-dot(slope,bed_n));
+    float floor_t = bed_hit(site,slope,hit.w);
     vec3 root = site+slope*floor_t;
-    bool buried = floor_t > 0.0 && floor_t < hit.w && length(root.xz/shelf.xy) < 0.95;
+    bool buried = floor_t < hit.w;
     if (buried) {
         hit = vec4(rotate_by(vec4(-spin.xyz,spin.w),-normalize(bed_n)),floor_t);
     }
