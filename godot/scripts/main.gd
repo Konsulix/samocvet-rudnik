@@ -916,6 +916,24 @@ func _ready() -> void:
 		print("opals: ", made, " geodes: ", geodes)
 	# (17.12) test: an amethyst built all as Astra made it (her habit and zone too), its seed then her very find
 	if args.has("astra_all"): SpecimenBuilder.astra_all = true
+	if args.has("amethysts"):
+		# test data (17.12, Astra's amethyst): 30 amethysts — druses, lone crystals and geodes, her habits and our layouts,
+		# each with one of the genes her glass shows: `-- save=amt screen=stones amethysts`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("am_test", false))
+		var kinds := ["druse", "druse", "crystal", "geode", "druse"]
+		var genes := [[], ["twin"], ["scepter"], ["atypical"], ["floater"], ["anomaly"], ["inkspots"], ["clouds"], ["chlorite"],
+			["enhydro"], ["druzy"], ["aurora"], ["phantom"], ["rutile"], ["zoned"]]
+		for i in 30:
+			var sd := 700001 + i * 37
+			var st := Stones.roll(sd, 0, 0.8, 2)
+			st.sid = "amethyst"
+			st.kind = kinds[i % kinds.size()]
+			st.traits = genes[i % genes.size()]
+			st.integ = 100
+			st.am_test = true
+			st.test = true
+			Save.d.coll.append(st)
+		print("amethysts: 30")
 	if args.has("crescents"):
 		# test data: six amethyst geodes broken as a crescent (17.12, after Astra): `-- save=cres screen=stones crescents`
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("cres", false))
