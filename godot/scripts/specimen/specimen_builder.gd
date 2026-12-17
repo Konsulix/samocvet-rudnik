@@ -565,16 +565,9 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 	var spn := PackedVector3Array()
 	var rad := PackedFloat32Array()
 	var held: Array = []   # [start, shaft, length, radius, tint, index] — prisms to grow as shards
-	# our crystal's size for s = h = 1 (a probe, thrown away), to grow hers at her length and radius
-	var E := {hk = 1.2, wk = 0.8}
-	var probe: MeshInstance3D = crystal.call(1.0, 1.0, Vector3.ZERO, UP, E)
-	var pb := _mbox(probe)
-	var hu := pb.size.y * probe.transform.basis.y.length()
-	var ru := maxf(pb.size.x, pb.size.z) * 0.5 * probe.transform.basis.x.length()
-	root.remove_child(probe)
-	probe.free()
-	var glass_n := [0]
-	var spire := func(site: Vector3, dir: Vector3, length: float, radius: float, leader: bool) -> MeshInstance3D:
+	var gl = Bt.new()
+	var glassy: Array = []   # [start, shaft, length, radius, tint, index] — prisms to grow as her clear quartz
+	var spire := func(site: Vector3, dir: Vector3, length: float, radius: float, leader: bool) -> void:
 		var shaft := dir.normalized()
 		var buried := minf(0.31, radius * 0.67 + 0.027)
 		var start := site - shaft * buried
@@ -582,16 +575,13 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 		src.append(start)
 		spn.append(shaft * (length - radius * 0.82))
 		rad.append(radius)
-		if leader or (radius > 0.206 and length - radius * 0.82 > 0.91 and int(glass_n[0]) < 5):
-			glass_n[0] = int(glass_n[0]) + 1
-			var d := (B * shaft).normalized()
-			var s := radius * K / maxf(0.001, ru)
-			var h := length * K / maxf(0.001, hu * s)
-			return crystal.call(h, s, to_r.call(start), d, E)
-		held.append([start, shaft, length, radius, Color(qr.randf(), 0.0, _fr(0.84, 1.0), 1.0), rad.size() - 1])
-		return null
+		var tint := Color(qr.randf(), (2.0 if leader else 0.0) / 8.0, _fr(0.84, 1.0), 1.0)
+		if leader or (radius > 0.206 and length - radius * 0.82 > 0.91 and glassy.size() < 5):
+			glassy.append([start, shaft, length, radius, tint, rad.size() - 1])
+		else:
+			held.append([start, shaft, length, radius, tint, rad.size() - 1])
 	var a := PI * 1.5 - _fr(0.17, 0.49)
-	var lead: MeshInstance3D = spire.call(seat.call(a, 0.12), Vector3(mirror * _fr(0.31, 0.55), 1, _fr(0.12, 0.23)), _fr(1.36, 1.67), _fr(0.265, 0.383), true)
+	spire.call(seat.call(a, 0.12), Vector3(mirror * _fr(0.31, 0.55), 1, _fr(0.12, 0.23)), _fr(1.36, 1.67), _fr(0.265, 0.383), true)
 	spire.call(seat.call(a + 0.52, -0.23), Vector3(mirror * 0.96, 1, -0.32), _fr(0.76, 1.29), _fr(0.175, 0.247), false)
 	spire.call(seat.call(a - 0.47, 0.24), Vector3(-mirror * 0.1, 1, 0.61), _fr(0.42, 0.84), 0.146, false)
 	for i in 9:
@@ -600,7 +590,13 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 		var axis: Vector3 = (inward.call(ang) as Vector3) + Vector3(mirror * 0.32, _fr(-0.44, 0.47), toward)
 		var r := _fr(0.079, 0.148)
 		spire.call(seat.call(ang, toward), axis, r * _fr(2.4, 4.0), r, false)
-	# her _contacts: the shard prisms darkened where the others crowd them
+	# her _contacts: every prism darkened where the others crowd it; the clear ones keep their owner in UV.x (2 each)
+	for hd: Array in glassy:
+		var from: int = gl.positions.size()
+		Q.grow(gl, qr, hd[0], hd[1], hd[2], hd[3], qr.randf_range(0.0, TAU), hd[4], true)
+		for k in range(from, gl.positions.size()):
+			gl.tints[k].a *= _ax_expose(src, spn, rad, gl.positions[k], gl.normals[k], int(hd[5]))
+			gl.coords[k].x += 2.0 * int(hd[5])
 	for hd: Array in held:
 		var from: int = shards.positions.size()
 		Q.grow(shards, qr, hd[0], hd[1], hd[2], hd[3], qr.randf_range(0.0, TAU), hd[4], true)
@@ -648,6 +644,42 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 	lip.set_meta("carpet", true)
 	lip.set_meta("geo", _geo_of(am))
 	root.add_child(lip)
+	var bases := PackedVector4Array()
+	var axes := PackedVector4Array()
+	for i in 12:
+		if i < rad.size():
+			bases.append(Vector4(src[i].x, src[i].y, src[i].z, rad[i]))
+			axes.append(Vector4(spn[i].x, spn[i].y, spn[i].z, 1.0 / maxf(0.0001, spn[i].length_squared())))
+		else:
+			bases.append(Vector4.ZERO)
+			axes.append(Vector4.ZERO)
+	var gd := []
+	gd.resize(Mesh.ARRAY_MAX)
+	gd[Mesh.ARRAY_VERTEX] = gl.positions
+	gd[Mesh.ARRAY_NORMAL] = gl.normals
+	gd[Mesh.ARRAY_COLOR] = gl.tints
+	gd[Mesh.ARRAY_TEX_UV] = gl.coords
+	gd[Mesh.ARRAY_CUSTOM0] = gl.optical
+	gd[Mesh.ARRAY_CUSTOM1] = gl.rotations
+	var gm := ArrayMesh.new()
+	gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, gd, [], {}, fmt)
+	var qm := ShaderMaterial.new()
+	qm.shader = load("res://shaders/astra_amethyst.gdshader")
+	qm.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
+	qm.set_shader_parameter("grape", sm.get_shader_parameter("grape"))
+	qm.set_shader_parameter("zone", 0)
+	qm.set_shader_parameter("bases", bases)
+	qm.set_shader_parameter("axes", axes)
+	qm.set_shader_parameter("count", mini(12, rad.size()))
+	qm.set_shader_parameter("geode", true)
+	qm.set_shader_parameter("rock_map", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+	var lead := MeshInstance3D.new()
+	lead.mesh = gm
+	lead.material_override = qm
+	lead.transform = shell.transform
+	lead.set_meta("crystal", true)
+	lead.set_meta("geo", _geo_of(gm))
+	root.add_child(lead)
 	root.set_meta("mass_k", 2.6)   # (by its box a thin ring weighs a third of a half geode; it is as much stone)
 	root.set_meta("face", true)   # (the card keeps its face to the viewer, swaying: a crescent seen edgewise is a stick)
 	return lead
