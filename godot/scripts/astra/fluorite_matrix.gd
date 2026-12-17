@@ -5,10 +5,10 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const ROCK := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const FIELDS := "res://assets/astra/inclusions.png"
-const RAYS := 88
-const LIP := 14
-const WALL := 13
-const BASE := 8
+const RAYS := 132
+const LIP := 18
+const WALL := 20
+const BASE := 9
 
 var width: float
 var depth: float
@@ -68,9 +68,9 @@ func _split(turn: float, row: float) -> Vector3:
     var chip := chisel.get_noise_3d(p.x, t * 0.53, p.z)
     var edge := smoothstep(0.61, 1.0, r)
     var step := maxf(0.0, t - 0.34 - 0.14 * fault)
-    var shrink := 0.053 * t - 0.48 * step + 0.14 * fault + 0.056 * chip
+    var shrink := 0.041 * t - 0.51 * step + 0.132 * fault + 0.039 * chip
     var xz := Vector2(p.x, p.z) * (1.0 + edge * shrink) + t * slip
-    var y := p.y - deep * t - 0.09 * foot + edge * (0.057 * chip + 0.054 * fault)
+    var y := p.y - deep * t - 0.09 * foot + edge * (0.041 * chip + 0.055 * fault)
     return Vector3(xz.x, y, xz.y)
 
 func bind(mat: ShaderMaterial) -> void:
@@ -114,6 +114,19 @@ func pin(p: Vector3) -> Vector3:
             y = maxf(y, a.y + s*u.y + t*v.y)
     return Vector3(p.x,y,p.z)
 
+# Blend only adjoining triangles in the same hemisphere. Broken ridges
+# retain a visible plane change while broad chips get continuous lighting.
+func _polish(mesh: Batch) -> void:
+    var sum := {}
+    for i in mesh.positions.size():
+        var p := mesh.positions[i]
+        sum[p] = sum.get(p,Vector3.ZERO) + mesh.normals[i]
+    for i in mesh.positions.size():
+        var n := mesh.normals[i]
+        var shared: Vector3 = sum[mesh.positions[i]].normalized()
+        var influence := 0.76*smoothstep(-0.2,0.82,n.dot(shared))
+        mesh.normals[i] = n.lerp(shared,influence).normalized()
+
 func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
     var mesh := Batch.new()
     var prev := PackedVector3Array()
@@ -130,16 +143,18 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
                 var b := prev[i]
                 var c := ring[i-1]
                 var d := ring[i]
-                var shade := Color(_f(0.31, 0.71), clampf((j - LIP) / float(WALL), 0, 1), 0)
+                var shade := Color(_f(0.42, 0.61), clampf((j - LIP) / float(WALL), 0, 1), 0)
                 mesh.triangle(a, b, c, (b-a).cross(c-a), shade)
                 mesh.triangle(b, d, c, (d-b).cross(c-b), shade)
         prev = ring
         if j == LIP+1:
             surface = mesh.positions.duplicate()
             _index()
+    _polish(mesh)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite_matrix.gdshader")
     bind(mat)
     mat.set_shader_parameter("cores", contact)
+    mat.set_shader_parameter("relief", load("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
     mat.set_shader_parameter("bounce", tint)
     mesh.finish(parent, "Lode", mat)

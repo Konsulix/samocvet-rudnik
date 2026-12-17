@@ -197,7 +197,7 @@ void fragment() {
     vec3 etch = texture(terraces,face*(0.25+0.29*UV.y)+offset_uv).rgb;
     float worn = (0.25+0.65*smoothstep(0.26,1.0,max(abs(face.x),abs(face.y)))+0.16*COLOR.g);
     vec3 slope_n = relief(etch.xy-vec2(0.50196),n);
-    n = normalize(n + slope_n * (0.33*worn*smoothstep(0.02,0.21,dot(view,n))));
+    n = normalize(n + slope_n * (0.123*worn*smoothstep(0.02,0.21,dot(view,n))));
     vec3 d = refract(-view,n,0.6993);
     vec3 p = cell.xyz * 0.9998;
     float seed = COLOR.r;
@@ -290,8 +290,8 @@ void fragment() {
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 spec = window * (0.017+0.085*grazing);
     float glaze = smoothstep(0.27,0.79,etch.z)*worn;
-    spec *= 1.0-0.45*glaze;
-    spec += vec3(0.28,0.39,0.56)*(0.29*glaze+0.28*length(slope_n))*(0.58+0.43*r.y);
+    spec *= 1.0-0.31*glaze;
+    spec += vec3(0.28,0.39,0.56)*(0.127*glaze+0.134*length(slope_n))*(0.58+0.43*r.y);
     spec += vec3(0.39,0.59,0.89)*(0.28*grazing + COLOR.b*(0.067 + 0.19*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);
