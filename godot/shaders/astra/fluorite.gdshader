@@ -34,6 +34,17 @@ void vertex() {
 float hi(vec3 x) { return max(max(x.x,x.y),x.z); }
 float lo(vec3 x) { return min(min(x.x,x.y),x.z); }
 float sq(float x) { return x * x; }
+vec2 planar(vec3 p, vec3 n) {
+    vec3 a = abs(n);
+    if (a.x > max(a.y,a.z)) return p.yz;
+    return a.y > a.z ? p.zx : p.xy;
+}
+
+float border(vec3 p, float r) {
+    vec3 q = abs(p);
+    float second = max(min(q.x,q.y),min(max(q.x,q.y),q.z));
+    return max(0.0,r - second);
+}
 vec3 reciprocal(vec3 d) {
     return mix(vec3(-1.0), vec3(1.0), step(vec3(0.0), d)) / max(abs(d), vec3(0.00005));
 }
@@ -73,6 +84,22 @@ float inside(vec3 p, vec3 inv_d, float r, float end) {
     return max(0.0,min(end,h.y) - max(h.x,0.0));
 }
 
+// Deposition along the corners of a buried cube. The near and far ridges
+// move separately when seen through two different entrance faces.
+vec3 deposit(vec3 p, vec3 inv_d, vec3 d, float reach, float r, float grain) {
+    vec2 h = interval(p,inv_d,r);
+    vec2 t = clamp(h,vec2(0),vec2(reach));
+    vec3 a = p + t.x*d;
+    vec3 b = p + t.y*d;
+    float fill = smoothstep(0.0,0.12,t.y-t.x);
+    vec2 gap = vec2(border(a,r),border(b,r));
+    vec2 seam = exp2(-gap*vec2(68.0,49.0)) + 0.26*exp2(-gap*11.0);
+    float side = dot(abs(d),step(vec3(r-0.0004),abs(a)));
+    float rear = dot(abs(d),step(vec3(r-0.0004),abs(b)));
+    float tint = fill * (1.0-min(1.0,side*0.68+rear*0.32));
+    return vec3(seam*fill*(0.39+0.93*grain),tint);
+}
+
 // Soft boxes in the studio, viewed in the mirror of the entrance plane.
 // A finite distance gives the long banks of light a footprint on a facet.
 float panel(vec3 ray, vec3 axis, vec3 tangent, vec2 size, float blur) {
@@ -84,9 +111,9 @@ float panel(vec3 ray, vec3 axis, vec3 tangent, vec2 size, float blur) {
 vec3 reflection(vec3 r) {
     float main = panel(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.127,0.42),0.076);
     float tall = panel(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.067,0.65),0.039);
-    float silk = panel(r,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.64,0.13),0.055);
+    float silk = panel(r,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.56,0.076),0.048);
     float fill = smoothstep(0.28,0.82,r.y) + 0.75*smoothstep(0.62,0.92,-r.z);
-    return vec3(0.38,0.45,0.65)*(fill + 0.11) + vec3(1.06,0.98,0.81)*(main*11.0)
+    return vec3(0.19,0.26,0.38)*(fill + 0.11) + vec3(1.06,0.98,0.81)*(main*11.0)
          + vec3(0.66,0.91,1.05)*(11.0*tall + 5.0*silk);
 }
 
@@ -164,8 +191,8 @@ void fragment() {
         inner += 0.76*bounce*inside(far,reciprocal(mirror),growth,second.w);
     }
     vec3 m = p + 0.5*hit.w*d;
-    vec3 frost = texture(veils, m.xy * 0.39 + m.z*vec2(0.21,0.31) + seed).rgb;
-    vec3 grit = texture(veils, back.yz*0.39 + vec2(0.31,-0.21)*back.x - seed).rgb;
+    vec3 frost = texture(veils, planar(m,n) * 0.24 + seed).rgb;
+    vec3 grit = texture(veils, planar(back,final_n)*0.45 - seed).rgb;
     float fog = smoothstep(0.55,0.77,0.67*frost.r+0.33*grit.r);
     float density = (0.53 + 0.93*radius)*(0.91 + 0.18*seed + 0.16*fog);
     vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
@@ -176,21 +203,28 @@ void fragment() {
         core = vec3(0.014,0.92,0.53);
         bands.z *= 2.8;
     }
-    vec3 weight = max(vec3(0.0),vec3(0.47*bands.x+1.14*bands.z,1.06*bands.y,0.093*nucleus));
+    vec3 weight = max(vec3(0.0),vec3(0.54*bands.x+1.51*bands.z,1.12*bands.y,0.31*nucleus));
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*vec3(0.21,1.15,1.17)) / max(0.001,amount);
     float dye = 1.0-exp2(-amount*1.64);
     vec3 attenuation = exp2(-amount * (vec3(1.65)-color*1.47));
     float key = clamp(0.43+0.44*e.y-0.29*e.x+0.34*l.y+0.15*(grit.g-0.5)
                    + 0.23*(frame*m).y,0.04,1.0);
-    float source = (0.039 + 0.76*key*key + 0.023*grit.g+0.032*fog) * (1.0 - 0.41*through.a);
-    vec3 body = color * color * dye * source;
+    float source = (0.069 + 0.90*key*key + 0.065*grit.g+0.057*fog) * (1.0 - 0.41*through.a);
+    vec3 body = mix(color,color*color,0.66) * dye * source;
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
-    body += (0.008*bounce+0.012*fog+0.08*grit.b)*vec3(0.69,0.84,1.0)*dye;
+    body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
     vec3 secondary = reflection(normalize(l+0.32*(frame*back)));
     body += secondary * attenuation * (0.021+0.061*bounce);
     // The thin bright contours belong to the buried layer, split by refraction.
     body += (core+0.16) * clamp(fine*0.84,0.0,0.37) * (0.14+frost.g);
+    vec3 skin = deposit(p,inv_d,d,hit.w,growth,frost.g);
+    vec3 heart = deposit(p,inv_d,d,hit.w,0.43+0.05*seed,grit.g);
+    body *= 1.0 - 0.52*skin.z;
+    body += (edge+0.072)*skin.z*0.26;
+    body += vec3(0.38,0.76,1.0)*(0.33*skin.x+0.14*skin.y);
+    body += (core+0.12)*(0.29*heart.x+0.17*heart.y+0.12*heart.z);
+    body += core*core*0.19*nucleus*(0.48+frost.g);
     vec3 r = reflect(-VIEW,NORMAL);
     vec3 window = reflection(normalize(r+frame*(cell.xyz*radius)*0.58));
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
@@ -198,7 +232,7 @@ void fragment() {
     spec += vec3(0.39,0.59,0.89)*(0.37*grazing + COLOR.b*(0.045 + 0.083*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);
-    float alpha = 0.17 + 0.61*dye + 0.13*bounce + 0.29*through.a;
+    float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }
