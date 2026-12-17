@@ -302,6 +302,8 @@ func _ready() -> void:
 	# slow: build as before 7.11 (admin "Skull speedups: off") — the old bone shader, no batching
 	if args.has("slow"): SpecUtil.fast = false
 	if args.has("crumb"): SpecSkull.CRUMB_DETAIL = int(args.crumb)
+	# pylook=cluster|navajun|pyrito|sun|octa|caviar: every pyrite in that look (scripts/specimen/pyrite.gd)
+	if args.has("pylook"): SpecimenBuilder.py_look = String(args.pylook)
 	# beastfx=fox:foxfire,wolf:wolfmoon: an animal's skull with each legend (SpecBeastFx), bare enough to see it
 	if args.has("beastfx"):
 		list = []
