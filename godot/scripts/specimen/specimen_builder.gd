@@ -176,7 +176,7 @@ static func mass_of(r: Node3D, body := false) -> Dictionary:
 	var first := true
 	for n in r.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi.top_level or not mi.visible: continue
+		if mi.top_level or not mi.visible or mi.has_meta("carpet"): continue   # (the carpet: its box is the whole plate)
 		var top: Node = mi
 		while top.get_parent() and top.get_parent() != r: top = top.get_parent()
 		if not body and String(top.get_meta("gene", "body")) != "body": continue
@@ -264,6 +264,117 @@ func _fan(st: Dictionary, crystal: Callable, gs: float) -> MeshInstance3D:
 		var sz := lerpf(0.42, 0.9, rng.next())
 		crystal.call(0.35 * sz, 0.4 * sz, foot - dir * 0.03 * gs, dir)
 	return lead
+
+## (17.12, after Astra's amethyst _druse) a carpet of small opaque points over the plate: 4-7 patches of 17-36 and
+## a scatter of paler singles, all in one mesh with one simple unshaded material (shaders/druse_carpet) — the plate
+## reads as grown over, and hundreds of points cost what one crystal does. Their colour as the big glass crystals'
+## own; dark at the feet and where the big crystals (children since `had`) shade them
+func _carpet(st: Dictionary, gs: float, had: int, cm: ShaderMaterial) -> void:
+	# the big crystals as segments: foot, spine, radius
+	var bigs: Array = []
+	for i in range(had, root.get_child_count()):
+		var mi := root.get_child(i) as MeshInstance3D
+		if mi == null or mi.mesh == null: continue
+		var bb := mi.mesh.get_aabb()
+		var bs := mi.transform.basis
+		bigs.append([mi.transform * Vector3(0, bb.position.y, 0), bs.y * bb.size.y, maxf(bb.size.x, bb.size.z) * 0.5 * bs.x.length()])
+	var expose := func(p: Vector3, nv: Vector3) -> float:
+		var shade := 0.0
+		for sg: Array in bigs:
+			var sp: Vector3 = sg[1]
+			var v: Vector3 = p - (sg[0] as Vector3)
+			var dl := sp * clampf(sp.dot(v) / maxf(1e-6, sp.length_squared()), 0.0, 1.0) - v
+			var rr: float = sg[2]
+			var w := 0.13 * gs + rr * 0.75
+			var d := dl.length()
+			if d > rr + w: continue
+			var fall := 1.0 - smoothstep(rr * 0.72, rr + w, d)
+			shade += fall * (0.84 + 1.75 * maxf(0.0, nv.dot(dl) / maxf(0.001, d)))
+		return 0.22 + 0.78 / (1.0 + shade)
+	var inside := func(p: Vector3, pad: float) -> bool:
+		for sg: Array in bigs:
+			var sp: Vector3 = sg[1]
+			var v: Vector3 = p - (sg[0] as Vector3)
+			var dl := sp * clampf(sp.dot(v) / maxf(1e-6, sp.length_squared()), 0.0, 1.0) - v
+			if dl.length() < float(sg[2]) * 0.95 + pad: return true
+		return false
+	var pts: Array[Vector3] = []
+	for k in 1100: pts.append(st.pick.call())
+	var c0 := Vector3.ZERO
+	for p in pts: c0 += p
+	c0 /= pts.size()
+	var sf := SurfaceTool.new()
+	sf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grow := func(foot: Vector3, axis: Vector3, length: float, r: float, kind: float, deep: float, light: float) -> void:
+		var up := axis.normalized()
+		var ax := up.cross(Vector3(0.3, 0.1, 1.0)).normalized()
+		if ax.length() < 0.5: ax = up.cross(Vector3.RIGHT).normalized()
+		var az := up.cross(ax)
+		var spin := rng.next() * TAU
+		var seed_c := rng.next()
+		var ring: Array[Vector3] = []
+		var shoulder := length - r * lerpf(1.0, 1.5, rng.next())
+		for i in 6:
+			var a := spin + i * TAU / 6.0 + (rng.next() - 0.5) * 0.09
+			ring.append((ax * cos(a) + az * sin(a)) * r * lerpf(0.91, 1.09, rng.next()))
+		var tip := foot + up * length + (ax * (rng.next() - 0.5) + az * (rng.next() - 0.5)) * r * 0.25
+		var col := Color(seed_c, kind, deep, light)
+		var tri := func(p: Array, t: Array) -> void:
+			var nn := ((p[1] as Vector3) - (p[0] as Vector3)).cross((p[2] as Vector3) - (p[0] as Vector3)).normalized()
+			for j in 3:
+				sf.set_normal(nn)
+				sf.set_color(col)
+				sf.set_uv(Vector2(0.0, t[j]))
+				sf.add_vertex(p[j])
+		var tk := shoulder / length
+		for i in 6:
+			var a0: Vector3 = foot + ring[i]
+			var a1: Vector3 = foot + ring[(i + 1) % 6]
+			var b0: Vector3 = a0 + up * shoulder
+			var b1: Vector3 = a1 + up * shoulder
+			tri.call([a0, b1, a1], [0.0, tk, 0.0])
+			tri.call([a0, b0, b1], [0.0, tk, tk])
+			tri.call([b0, tip, b1], [tk, 1.0, tk])
+	# patches round the plate, each a crowd of points leaning a little outward
+	var patches := 4 + int(rng.next() * 4)
+	var made := 0
+	for i in patches:
+		var at: Vector3 = pts[int(rng.next() * pts.size())]
+		var scale := lerpf(0.68, 1.26, rng.next())
+		var byd := pts.duplicate()
+		byd.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.distance_squared_to(at) < y.distance_squared_to(at))
+		var n := 28 + int(rng.next() * 28)
+		for j in mini(n, byd.size()):
+			var root_p: Vector3 = byd[j]
+			var r := scale * lerpf(0.031, 0.105, rng.next()) * 0.55 * gs
+			if inside.call(root_p, r): continue
+			var out := root_p - c0
+			out.y = 0.0
+			var nv: Vector3 = (st.nrm.call(root_p) as Vector3).lerp(UP, 0.5)
+			var axis := (nv + out.normalized() * lerpf(0.0, 0.7, rng.next()) + _rv() * 0.5).normalized()
+			var length := lerpf(2.4, 4.9, rng.next()) * r
+			grow.call(root_p - axis * r * 1.1, axis, length + r * 1.1, r, 0.0, lerpf(0.38, 1.0, rng.next()), lerpf(0.76, 0.98, rng.next()) * float(expose.call(root_p + axis * length * 0.6, axis)))
+			made += 1
+	# and paler singles everywhere between
+	for k in 380:
+		var root_p: Vector3 = pts[int(rng.next() * pts.size())]
+		var r := lerpf(0.018, 0.055, rng.next()) * 0.55 * gs
+		if inside.call(root_p, r): continue
+		var out := root_p - c0
+		out.y = 0.0
+		var axis := (UP + out.normalized() * 0.57).normalized()
+		var length := r * 2.0 + 0.09 * 0.55 * gs
+		grow.call(root_p - axis * r * 1.2, axis, length + r * 1.2, r, 1.0, 0.92, lerpf(0.6, 0.97, rng.next()) * float(expose.call(root_p, axis)))
+		made += 1
+	if made == 0: return
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/druse_carpet.gdshader")
+	mat.set_shader_parameter("albedo", cm.get_shader_parameter("albedo"))
+	var m := MeshInstance3D.new()
+	m.mesh = sf.commit()
+	m.material_override = mat
+	m.set_meta("carpet", true)
+	root.add_child(m)
 
 func _rv() -> Vector3:
 	return Vector3(rng.next() - 0.5, rng.next() - 0.5, rng.next() - 0.5)
@@ -1345,6 +1456,7 @@ func _specimen(o: Dictionary) -> Node3D:
 			# lower toward the ends and lower on one side than the other, one shorter behind, small ones round the edge
 			# growing outward — the eye takes one big shape first. Then only a few small ones over the plate
 			var fanned := rng.next() < float(look.get("fan", 0.0))
+			var had := root.get_child_count()
 			if fanned:
 				main = _fan(st, crystal, gs)
 			for k in int((14 + int(floor(rng.next() * 14))) * float(look.get("dense", 1.0)) * (0.45 if fanned else 1.0)):
@@ -1372,6 +1484,9 @@ func _specimen(o: Dictionary) -> Node3D:
 					c = crystal.call(0.3 + f * 0.6, 0.35 + f * 0.6, p, dir)
 				c.set_meta("local", true)
 				if not main: main = c
+			# (17.12, after Astra) and a carpet of small opaque points over the plate, in patches: the plate reads bristling
+			if fanned and look.get("carpet", false):
+				_carpet(st, gs, had, cm)
 		"columnar":
 			# chunky columns pushing out of a crumbling rock that still climbs up their feet
 			var R := RockKit.rock(rng, rtype, "small" if rng.next() < 0.5 else "chunk")
