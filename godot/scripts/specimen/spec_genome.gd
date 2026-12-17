@@ -468,8 +468,8 @@ static func of(o: Dictionary) -> Dictionary:
 		for t in ["bubbles", "druzy", "moss", "coral", "silver", "limonite", "chlorite"]:
 			if t in tr and not t in lost: lost.append(t)
 	# (17.12) Astra's amethyst (all but its crescent geode, SpecimenBuilder._astra_amethyst): her body shows a twin or
-	# a sceptre on any of her habits and one zone (aurora, phantom, rutile, ametrine for zoned); what it has no glass
-	# for — the rainbow film, druzy flakes, a floater, an anomaly, an atypical crowd, inclusions — is not there
+	# a sceptre on any of her habits and one zone (aurora, phantom, rutile, ametrine for zoned); the film, druzy, a
+	# floater, an anomaly, the atypical habit and the inclusions she shows too (SpecimenBuilder._astra_amethyst)
 	if sid == "amethyst" and form != "geode":
 		if "scepter" in tr and "scepter" in lost and not "twin" in tr: lost.erase("scepter")
 		var zone_seen := false
@@ -477,8 +477,12 @@ static func of(o: Dictionary) -> Dictionary:
 			if t in tr and not t in lost:
 				if zone_seen: lost.append(t)
 				zone_seen = true
-		for t in ["irid", "druzy", "floater", "anomaly", "atypical", "enhydro", "chlorite", "inkspots", "clouds"]:
-			if t in tr and not t in lost: lost.append(t)
+		# one habit on her body: a floater (its own form), else a twin, a sceptre, the atypical cathedral — in that order
+		var habit_seen := form == "floater"
+		for t in ["twin", "scepter", "atypical"]:
+			if t in tr and not t in lost:
+				if habit_seen: lost.append(t)
+				habit_seen = true
 	for t: String in tr:
 		if t in SpecLooks.never(sid) and not t in lost: lost.append(t)
 	for t in ["irid", "aurora"]:

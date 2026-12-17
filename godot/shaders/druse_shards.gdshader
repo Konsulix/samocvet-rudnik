@@ -9,6 +9,7 @@ uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float grape = 0.5;
 uniform int zone = 0;
 uniform float exposure = 0.7;
+uniform float hue_shift = 0.0;   // (an anomaly turning the colour round, turns: SpecimenBuilder._astra_amethyst)
 
 varying vec4 cell;
 varying flat vec3 east;
@@ -219,4 +220,9 @@ void fragment() {
     float bounce = smoothstep(0.76, 0.94, dot(returned, shine));
     body += vec3(0.23,0.54,1.15) * (bounce * 0.186 * (1.0 - t) + 0.039 * (1.0 - grape) * (1.0 - water));
     ALBEDO = (body * ao + spec * (0.28 + 0.72 * ao)) * exposure;
+    if (hue_shift != 0.0) {
+        float ha = hue_shift * 6.2831853;
+        vec3 k = vec3(0.57735);
+        ALBEDO = max(vec3(0.0), ALBEDO * cos(ha) + cross(k, ALBEDO) * sin(ha) + k * dot(k, ALBEDO) * (1.0 - cos(ha)));
+    }
 }

@@ -13,6 +13,15 @@ varying flat vec4 orientation;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float grape = 0.5;
 uniform int zone = 0;
+// (17.12, our genes on her glass — SpecimenBuilder._astra_amethyst) a rainbow film on every face (film_k); an
+// anomaly turning the colour round (hue_shift, turns); in the leader (kind 2) the inclusions: dark specks (ink_k),
+// milky clouds (cloud_k), a green chlorite phantom (chlorite_k), a pocket of water with its bubble (enh_k)
+uniform float film_k = 0.0;
+uniform float hue_shift = 0.0;
+uniform float ink_k = 0.0;
+uniform float cloud_k = 0.0;
+uniform float chlorite_k = 0.0;
+uniform float enh_k = 0.0;
 
 varying vec4 cell;
 varying flat vec3 east;
@@ -72,6 +81,56 @@ vec3 soft_boxes(vec3 r) {
 }
 
 float square(float x) { return x * x; }
+
+vec3 hue_turn(vec3 c, float turns) {
+    float a = turns * 6.2831853;
+    vec3 k = vec3(0.57735);
+    return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a));
+}
+
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+
+// dark specks along the path through the prism: cells of a grid, a few holding a speck
+float specks(vec3 p, vec3 ray, float reach, float seed) {
+    float dark = 0.0;
+    for (int i = 0; i < 7; ++i) {
+        vec3 q = p + ray * reach * (float(i) + 0.5) / 7.0;
+        vec3 c = floor(q * 5.0 + seed * 3.0);
+        float h = hash3(c);
+        if (h < 0.18) {
+            vec3 at = (c + 0.25 + 0.5 * vec3(hash3(c + 1.7), hash3(c + 4.1), hash3(c + 9.3))) / 5.0 - seed * 0.6;
+            vec3 w = at - p;
+            float s = clamp(dot(w, ray), 0.0, reach);
+            float d = length(w - ray * s);
+            dark += 1.0 - smoothstep(0.012, 0.035, d);
+        }
+    }
+    return min(dark, 1.0);
+}
+
+// a pocket of water (an ellipsoid in the prism) and its gas bubble at the top, rocking a little
+vec4 pocket(vec3 p, vec3 ray, float h) {
+    vec3 c = vec3(0.05, h * 0.45, 0.0);
+    vec3 r = vec3(0.3, max(0.25, h * 0.16), 0.3);
+    vec3 o = (p - c) / r;
+    vec3 d = ray / r;
+    float A = dot(d, d);
+    float B = dot(o, d);
+    float C = dot(o, o) - 1.0;
+    float disc = B * B - A * C;
+    if (disc < 0.0) return vec4(0.0);
+    float t0 = (-B - sqrt(disc)) / A;
+    if (t0 < 0.0) return vec4(0.0);
+    float chord = 2.0 * sqrt(disc) / A;
+    float edge = 1.0 - smoothstep(0.04, 0.32, chord);
+    vec3 bc = c + vec3(0.05 * sin(TIME * 0.7), r.y * 0.6, 0.0);
+    vec3 w = bc - p;
+    float s = max(0.0, dot(w, ray));
+    float bd = length(w - ray * s);
+    float bub = 1.0 - smoothstep(0.11, 0.135, bd);
+    float bring = smoothstep(0.06, 0.125, bd) * bub;
+    return vec4(1.0, edge, bub, bring);
+}
 float vmax(vec3 p) { return max(max(p.x,p.y),p.z); }
 
 // A family of healed, inclined fractures is suspended inside the prism.
@@ -198,6 +257,10 @@ void fragment() {
     vec3 hp = hex(mid.xz);
     float growth = (mid.y+1.03*vmax(abs(hp)))/h + (a.r-0.5)*0.033;
     float phantom = 0.0;
+    if (hue_shift != 0.0) {
+        violet = max(vec3(0.0), hue_turn(violet, hue_shift));
+        glow = max(vec3(0.0), hue_turn(glow, hue_shift));
+    }
     if (kind == 3.0) {
         violet = mix(vec3(0.076,0.061,0.37),vec3(0.42,0.86,1.13),smoothstep(0.19,0.82,t));
         glow = vec3(0.45,0.82,1.22);
@@ -236,6 +299,32 @@ void fragment() {
     body += (vec3(0.39,0.38,0.62)*phantom + vec3(0.049,0.028,0.067)*fog) * (0.23+a.g);
     body += film(start,ray,hit.w,h,seed,returned)*0.48;
     float alpha = 0.15+0.54*dye+0.103*internal+0.11*fog+0.23*phantom;
+    if (kind == 2.0) {
+        if (chlorite_k > 0.0) {
+            float iso = growth + 0.05 * (a.g - 0.5);
+            float shell = (1.0 - smoothstep(0.006, 0.03, abs(iso - 0.58))) * (0.5 + 0.8 * b.r);
+            body += vec3(0.05, 0.28, 0.08) * shell * chlorite_k * 1.6;
+            alpha += 0.3 * shell * chlorite_k;
+        }
+        if (cloud_k > 0.0) {
+            float milk = smoothstep(0.36, 0.62, a.r * 0.6 + b.g * 0.4) * (1.0 - smoothstep(0.75, 1.0, t));
+            body = mix(body, vec3(0.5, 0.46, 0.58) * (0.55 + key), milk * 0.8 * cloud_k);
+            alpha += 0.25 * milk * cloud_k;
+        }
+        if (ink_k > 0.0) {
+            float ink = specks(start, ray, hit.w, seed) * ink_k;
+            body *= 1.0 - 0.85 * ink;
+            alpha += 0.35 * ink;
+        }
+        if (enh_k > 0.0) {
+            vec4 pk = pocket(start, ray, h) * enh_k;
+            body = mix(body, body * 0.45 + vec3(0.07, 0.09, 0.14) * (0.4 + key), pk.x * 0.7);
+            body *= 1.0 - 0.85 * pk.y;
+            body = mix(body, vec3(0.85, 0.88, 1.0) * (0.45 + key), pk.z * 0.8);
+            body *= 1.0 - 0.8 * pk.w;
+            alpha += 0.3 * pk.x + 0.4 * pk.z + 0.3 * pk.y;
+        }
+    }
     if (UV.y > 0.16) {
         vec3 p = site+turn(orientation,rear-start)*UV.y;
         vec4 scene = beyond(p,turn(orientation,exit_dir),owner,violet);
@@ -266,6 +355,11 @@ void fragment() {
     float caustic_band = abs(gap)/(0.28+0.59*hit.w);
     vec3 split_light = max(vec3(0.0),vec3(1.0)-abs(caustic_band-vec3(0.039,0.060,0.081))*vec3(14.0,12.0,10.0));
     body += split_light*split_light*vec3(0.23,0.39,0.71)*(0.1+0.83*key)*(0.28+0.71*a.g);
+    if (film_k > 0.0) {
+        float fh = fract(0.9 * dot(r, vec3(0.6, 0.8, 0.3)) + 0.7 * t + 1.7 * seed + 0.25 * b.g);
+        vec3 rainbow = 0.5 + 0.5 * cos(6.2831853 * (fh + vec3(0.0, 0.33, 0.67)));
+        spec += rainbow * film_k * (0.05 + 0.42 * grazing) * (0.6 + 0.6 * b.g);
+    }
     float ao = mix(0.21,1.0,smoothstep(0.05,0.61,t))*COLOR.a;
     ALPHA = clamp(alpha+0.48*grazing+0.45*vmax(spec),0.16,0.97);
     ALBEDO = (body*ao+spec*(0.42+0.58*ao)) / (0.35+0.65*ALPHA);

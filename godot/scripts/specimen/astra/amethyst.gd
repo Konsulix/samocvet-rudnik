@@ -9,7 +9,7 @@ const Batch := preload("res://scripts/specimen/astra/batch.gd")
 const Quartz := preload("res://scripts/specimen/astra/quartz.gd")
 const Agate := preload("res://scripts/specimen/astra/agate.gd")
 
-enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE }
+enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE, FLOATER }
 enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM, RUTILE }
 
 var rng := RandomNumberGenerator.new()
@@ -32,6 +32,10 @@ var marks := {}
 var stone_mi: MeshInstance3D
 var glass_mi: MeshInstance3D
 var shards_mi: MeshInstance3D
+## the leader prism (her units): foot, shaft, height, radius — where our genes inside it are called out
+var lead_info := {}
+## (17.12) more prisms than the first one let light through (a floater's second end)
+var glass_first := 1
 
 func _f(low: float, high: float) -> float:
 	return rng.randf_range(low, high)
@@ -39,7 +43,7 @@ func _f(low: float, high: float) -> float:
 func _badge(key: String, p: Vector3, n: Vector3) -> void:
 	marks[key] = [p, n]
 
-func make(root: Node3D, seed_v: int, hab: int, zn: int, xf: Transform3D) -> void:
+func make(root: Node3D, seed_v: int, hab: int, zn: int, xf: Transform3D, opts := {}) -> void:
 	rng.seed = seed_v ^ 0x45ca3d25
 	buds.seed = seed_v ^ 0x7d1b5472
 	# her own draws first, as she made them (so a seed of hers is her very find): then our genes' habit and zone
@@ -49,17 +53,23 @@ func make(root: Node3D, seed_v: int, hab: int, zn: int, xf: Transform3D) -> void
 	zone = Zone.AMETRINE if a < 0.14 else Zone.AURORA if a < 0.24 else Zone.PHANTOM if a < 0.38 else Zone.RUTILE if a < 0.42 else Zone.VIOLET
 	# (hab, zn: >= 0 ours; -1 hers but for what our genes pay for — a twin, a sceptre, a zone; -2 all hers)
 	if hab >= 0: habit = hab
-	elif hab == -1 and habit in [Habit.TWINS, Habit.SCEPTRE]: habit = Habit.FAN
+	elif hab == -1 and habit in [Habit.TWINS, Habit.SCEPTRE, Habit.CATHEDRAL]: habit = Habit.FAN   # (cathedral: our atypical)
 	if zn >= 0: zone = zn
 	elif zn == -1: zone = Zone.VIOLET
 	grape = _f(0.0, 0.95)
 	mirror = 1.0 if rng.randf() > 0.5 else -1.0
 	stone = Agate.new(rng, _f(1.11, 1.34))
-	_spires()
-	_contacts()
-	stone.make(root, rng)
-	stone_mi = root.get_child(-1) as MeshInstance3D
-	_druse()
+	if habit == Habit.FLOATER:
+		glass_first = 2
+		_floater()
+		_contacts()
+	else:
+		_spires()
+		_contacts()
+		stone.make(root, rng)
+		stone_mi = root.get_child(-1) as MeshInstance3D
+		_druse()
+	if opts.get("druzy", false): _druzy()
 	var mask := PackedVector4Array()
 	var axes := PackedVector4Array()
 	for i in 12:
@@ -78,12 +88,54 @@ func make(root: Node3D, seed_v: int, hab: int, zn: int, xf: Transform3D) -> void
 	mat.set_shader_parameter("geode", false)
 	mat.set_shader_parameter("rock_map", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
 	mat.set_shader_parameter("incline", stone.tilt)
-	shards.finish(root, "Druse", _stone_material("druse_shards"))
-	shards_mi = root.get_child(-1) as MeshInstance3D
+	if not shards.positions.is_empty():
+		shards.finish(root, "Druse", _stone_material("druse_shards"))
+		shards_mi = root.get_child(-1) as MeshInstance3D
 	glass.finish(root, "Quartz", mat)
 	glass_mi = root.get_child(-1) as MeshInstance3D
 	for mi: MeshInstance3D in [stone_mi, shards_mi, glass_mi]:
-		mi.transform = xf
+		if mi: mi.transform = xf
+
+## (17.12, our "floater" on her body) a crystal that grew loose in clay: no stone, both ends terminated, a couple of
+## small prisms clinging at its waist
+func _floater() -> void:
+	var height := _f(1.7, 2.3)
+	var r := _f(0.3, 0.42)
+	var axis := Vector3(-mirror * _f(0.25, 0.5), 1, _f(-0.12, 0.12)).normalized()
+	var waist := Vector3.ZERO
+	_spire(waist, axis, height * 0.55, r, true)
+	_spire(waist + axis * 0.01, -axis, height * 0.45, r * 0.97)
+	_badge("floater", waist + Vector3.BACK.slide(axis).normalized() * r * 0.9, Vector3.BACK)
+	for i in rng.randi_range(1, 3):
+		var a := _f(0, TAU)
+		var out := Quartz.basis(axis, a).x
+		var at := waist + axis * _f(-0.4, 0.5) + out * r * 1.02
+		_spire(at, (out + axis * _f(0.2, 0.9)).normalized(), _f(0.35, 0.6), _f(0.07, 0.12))
+
+## (17.12, our "druzy" on her body) a sugar of tiny pale points over the clear prisms' faces
+func _druzy() -> void:
+	var P := glass.positions
+	var N := glass.normals
+	var tris := P.size() / 3
+	if tris == 0: return
+	var n := 0
+	var tries := 0
+	while n < 280 and tries < 5000:
+		tries += 1
+		var i := rng.randi_range(0, tris - 1) * 3
+		var nn := N[i]
+		if nn.y < -0.15: continue
+		var u := rng.randf()
+		var v := rng.randf()
+		if u + v > 1.0:
+			u = 1.0 - u
+			v = 1.0 - v
+		var p := P[i] + (P[i + 1] - P[i]) * u + (P[i + 2] - P[i]) * v
+		var r := _f(0.008, 0.022)
+		var axis := (nn + Vector3(_f(-0.4, 0.4), _f(-0.2, 0.4), _f(-0.4, 0.4))).normalized()
+		Quartz.grow(shards, rng, p - axis * r * 0.8, axis, r * _f(1.6, 2.6), r, _f(0, TAU), _tint(1, 0.92, _f(0.78, 0.98)), false)
+		if n == 0: _badge("druzy", p, nn)
+		n += 1
 
 func _stone_material(key: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -121,10 +173,11 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
 	radii.push_back(radius)
 	if leader:
 		var front := Vector3.BACK.slide(shaft).normalized()
+		lead_info = {foot = foot, shaft = shaft, h = h, r = radius, front = front}
 		var mark := foot + shaft * (h * 0.58) + front * radius * 0.91
 		match habit:
 			Habit.TWINS: _badge("twin", tip, shaft)
-			Habit.CATHEDRAL: _badge("cathedral", tip, shaft)
+			Habit.CATHEDRAL: _badge("atypical", tip, shaft)
 			Habit.SCEPTRE: _badge("scepter", foot + shaft * radius * 0.7 + front * radius * 0.9, front)
 		match zone:
 			Zone.AMETRINE: _badge("zoned", mark - shaft * h * 0.18, front)
@@ -255,7 +308,7 @@ func _contacts() -> void:
 	for i in ends.size():
 		var last := ends[i]
 		var target := shards
-		if i == 0 or (radii[i] > 0.206 and spine[i].length() > 0.91 and translucent < 5):
+		if i < glass_first or (radii[i] > 0.206 and spine[i].length() > 0.91 and translucent < 5):
 			target = glass
 			translucent += 1
 			for j in range(start, last):

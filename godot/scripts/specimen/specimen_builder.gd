@@ -703,14 +703,18 @@ func _ax_expose(src: PackedVector3Array, spn: PackedVector3Array, rad: PackedFlo
 
 ## what Astra's amethyst shows of our genes itself (marked from her own callouts), kept from the builder's own
 static var astra_all := false
-const ASTRA_SHOWN := ["twin", "scepter", "zoned", "aurora", "phantom", "rutile"]
+const ASTRA_SHOWN := ["twin", "scepter", "zoned", "aurora", "phantom", "rutile", "atypical", "floater", "druzy", "irid",
+	"anomaly", "inkspots", "clouds", "chlorite", "enhydro"]
 
 ## Astra's amethyst as the find's body, her units under one transform (her +Z to the viewer, K ours to hers); her
 ## stone becomes the rock our genes' life grows on (st), her prisms' capsules what it grows round (keep_out)
-func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary) -> MeshInstance3D:
+func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String) -> MeshInstance3D:
 	var A = preload("res://scripts/specimen/astra/amethyst.gd").new()
 	# habit and zone by our genes; without them, hers but for those our genes name (a twin unpaid would show)
-	var hab := 1 if "twin" in tr else 3 if "scepter" in tr else -1
+	# (17.12: and what we had dropped for her glass, now on it: the floater her loose double-ended prism, the
+	# atypical habit her cathedral, druzy a sugar of points on her prisms, the film, the anomaly, the inclusions in
+	# her shader)
+	var hab := 4 if layout == "floater" else 1 if "twin" in tr else 3 if "scepter" in tr else 2 if "atypical" in tr else -1
 	var zn := 2 if "aurora" in tr else 3 if "phantom" in tr else 4 if "rutile" in tr else 1 if "zoned" in tr else -1
 	if astra_all:
 		hab = -2
@@ -718,14 +722,31 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary) -> MeshI
 	var K := 0.5 * gs
 	var side := UP.cross(VIEW_DIR).normalized()
 	var xf := Transform3D(Basis(side, UP, VIEW_DIR).scaled(Vector3(K, K, K)), Vector3.ZERO)
-	A.make(root, seed_v, hab, zn, xf)
+	A.make(root, seed_v, hab, zn, xf, {druzy = "druzy" in tr})
 	var stone = A.stone
 	stone.material.set_meta("rock", true)
+	var qm := A.glass_mi.material_override as ShaderMaterial
+	if qm == null: qm = (A.glass_mi.mesh as ArrayMesh).surface_get_material(0) as ShaderMaterial
+	if qm:
+		qm.set_shader_parameter("film_k", 1.0 if "irid" in tr else 0.0)
+		qm.set_shader_parameter("hue_shift", float(gene.get("hue", 0.0)) if "anomaly" in tr else 0.0)
+		qm.set_shader_parameter("ink_k", 1.0 if "inkspots" in tr else 0.0)
+		qm.set_shader_parameter("cloud_k", 1.0 if "clouds" in tr else 0.0)
+		qm.set_shader_parameter("chlorite_k", 1.0 if "chlorite" in tr else 0.0)
+		qm.set_shader_parameter("enh_k", 1.0 if "enhydro" in tr else 0.0)
+	if A.shards_mi and "anomaly" in tr:
+		var sm := (A.shards_mi.mesh as ArrayMesh).surface_get_material(0) as ShaderMaterial
+		if sm: sm.set_shader_parameter("hue_shift", float(gene.get("hue", 0.0)))
+	var L: Dictionary = A.lead_info
+	var at := func(k: float) -> Vector3: return (L.foot as Vector3) + (L.shaft as Vector3) * float(L.h) * k + (L.front as Vector3) * float(L.r) * 0.9
+	for e: Array in [["irid", 0.8], ["anomaly", 0.5], ["inkspots", 0.35], ["clouds", 0.62], ["chlorite", 0.58], ["enhydro", 0.45]]:
+		if String(e[0]) in tr and L.size():
+			_mark(String(e[0]), xf * (at.call(float(e[1])) as Vector3), (xf.basis * (L.front as Vector3)).normalized())
 	for mi: MeshInstance3D in [A.stone_mi, A.shards_mi, A.glass_mi]:
+		if mi == null: continue
 		mi.set_meta("astra", true)
 		mi.set_meta("geo", _geo_of(mi.mesh as ArrayMesh))
 	A.glass_mi.set_meta("col", true)
-	A.stone_mi.set_meta("base", Color(0.3, 0.28, 0.3))
 	for id: String in A.marks:
 		if id in tr:
 			var m: Array = A.marks[id]
@@ -737,6 +758,22 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary) -> MeshI
 		var hz: float = (stone.point(p.x, p.z + e) as Vector3).y - (stone.point(p.x, p.z - e) as Vector3).y
 		return Vector3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)).normalized()
 	var inv := xf.affine_inverse()
+	if A.stone_mi == null:
+		# (a floater: no stone — what little clings to it, clings to the prism, not inside it at its waist)
+		var gp: PackedVector3Array = (A.glass_mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var gn: PackedVector3Array = (A.glass_mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+		var on := []
+		for i in 160:
+			var k := int(rng.next() * gp.size())
+			on.append([xf * gp[k], (xf.basis * gn[k]).normalized()])
+		st.pick = func() -> Vector3: return (on[int(rng.next() * on.size())] as Array)[0]
+		st.nrm = func(w: Vector3) -> Vector3:
+			var best: Array = on[0]
+			for o: Array in on:
+				if (o[0] as Vector3).distance_squared_to(w) < (best[0] as Vector3).distance_squared_to(w): best = o
+			return best[1]
+		return A.glass_mi
+	A.stone_mi.set_meta("base", Color(0.3, 0.28, 0.3))
 	st.rocky = true
 	st.rock = A.stone_mi
 	var rg := Geo.new()
@@ -1437,7 +1474,7 @@ func _specimen(o: Dictionary) -> Node3D:
 	var astra_am := sid == "amethyst" and layout != "geode"
 	match "astra" if astra_am else layout:
 		"astra":
-			main = _astra_amethyst(tr, gs, seed_v, st)
+			main = _astra_amethyst(tr, gs, seed_v, st, gene, layout)
 			tr = tr.filter(func(t: String) -> bool: return not t in ASTRA_SHOWN)
 		"tablets": main = SpecForms.tablets(self, sf)
 		"barrels": main = SpecForms.barrels(self, sf)
