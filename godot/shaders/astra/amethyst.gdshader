@@ -1,5 +1,14 @@
 shader_type spatial;
-render_mode unshaded, cull_back;
+render_mode unshaded, cull_back, depth_draw_always, blend_mix;
+
+uniform sampler2D rock_map : source_color, repeat_enable, filter_linear_mipmap;
+uniform vec4 bases[12];
+uniform vec4 axes[12];
+uniform int count;
+uniform bool geode;
+uniform float incline;
+varying vec3 site;
+varying flat vec4 orientation;
 
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float grape = 0.5;
@@ -20,6 +29,8 @@ void vertex() {
     up = normalize(m * turn(CUSTOM1, vec3(0,1,0)));
     north = normalize(m * turn(CUSTOM1, vec3(0,0,1)));
     cell = CUSTOM0;
+    site = VERTEX;
+    orientation = CUSTOM1;
 }
 
 // Distance to the three pairs of opposite faces and the six roof planes.
@@ -92,164 +103,170 @@ vec2 strand(vec3 rel, vec3 ray, float reach, vec3 axis) {
     float rr = dot(near,near);
     float length_mask = 1.0 - smoothstep(0.21,1.13,abs(along));
     float luster = 0.28 + 0.72 * length_mask;
-    return exp2(-vec2(4600.0,190.0) * rr / luster) * luster * (1.0 - 0.65 * abs(du));
+    return exp2(-vec2(5700.0,262.0) * rr / luster) * luster * (1.0 - 0.65 * abs(du));
 }
 
 vec3 silk(vec3 p, vec3 ray, float path, float height, float seed) {
-    vec3 q = vec3(0.074,0.58 * height,-0.061) - p;
+    vec3 q = vec3(0.074,0.53 * height,-0.061) - p;
     vec2 gold = strand(q,ray,path,vec3(0.42,1.0,0.07));
-    gold += strand(q + vec3(0.041,0.02,-0.033),ray,path,vec3(0.49,1.0,0.12));
-    gold += strand(q,ray,path,vec3(-0.74,0.63,0.17));
-    gold += strand(q + vec3(0.055,-0.084,0.058),ray,path,vec3(-0.62,0.71,0.11));
-    gold += strand(q,ray,path,vec3(0.33,0.12,1.0));
-    gold += strand(q + vec3(-0.005,0.16,0.014),ray,path,vec3(0.1,1.0,0.58));
-    gold += strand(q,ray,path,vec3(0.06,0.67,-0.85));
-    gold += strand(q + vec3(0.04,-0.09,-0.018),ray,path,vec3(0.14,0.7,-0.76));
+    gold += strand(q + vec3(0.108,-0.17,-0.033),ray,path,vec3(0.49,1.0,0.12));
+    gold += strand(q+vec3(-0.12,0.44,0.12),ray,path,vec3(-0.74,0.63,0.17));
+    gold += strand(q + vec3(0.005,0.32,0.058),ray,path,vec3(-0.62,0.71,0.11));
+    gold += strand(q+vec3(0.23,-0.08,-0.08),ray,path,vec3(0.32,1.0,0.49));
+    gold += strand(q + vec3(-0.245,0.36,0.014),ray,path,vec3(0.1,1.0,0.58));
+    gold += strand(q + vec3(-0.22,-0.44,0.13),ray,path,vec3(0.06,0.67,-0.85));
+    gold += strand(q + vec3(0.053,-0.31,-0.039),ray,path,vec3(0.14,0.7,-0.76));
     float glow = max(0.0,gold.x-0.64);
-    return (vec3(1.41,0.54,0.047) * gold.x + vec3(0.17,0.039,0.006) * gold.y
+    return (vec3(1.41,0.54,0.047) * gold.x + vec3(0.081,0.022,0.005) * gold.y
         + vec3(0.18,0.46,0.56) * glow) * (0.74 + 0.42 * seed);
 }
 
+// Trace the exit ray in specimen space. Each neighbouring growth has a
+// finite, tapered proxy at its real position. No framebuffer copy or readback.
+vec4 beyond(vec3 p, vec3 d, int owner, vec3 violet) {
+    float nearest = 6.0;
+    vec4 result = vec4(0.0);
+    float grade = d.y+0.22*d.z-incline*d.x;
+    float plane = (-p.y-0.22*p.z+incline*p.x)/min(-0.002,grade);
+    vec3 ground = p+d*clamp(plane,0.0,5.0);
+    if (!geode && grade < -0.01 && plane > 0.0 && length(ground.xz*vec2(0.8,1.08)) < 1.01) {
+        nearest = plane;
+        vec3 grit = textureLod(rock_map,ground.xz*0.52,1.0).rgb;
+        vec3 grit_light = textureLod(veils,ground.xz*0.77,1.0).rgb;
+        result = vec4(grit*(0.37+grit_light.g)*vec3(0.74,0.69,1.05) + violet*grit_light.g*0.23,0.53);
+    }
+    for (int i=0; i<12; ++i) {
+        if (i>=count) break;
+        if (i==owner) continue;
+        vec4 a = axes[i];
+        vec4 b = bases[i];
+        vec3 w = p-b.xyz;
+        float da = dot(d,a.xyz);
+        float s = (da*dot(w,d)-dot(w,a.xyz)) * a.w/max(0.012,1.0-da*da*a.w);
+        vec3 delta = a.xyz*clamp(s,0.0,1.08)-w;
+        float t = dot(delta,d);
+        vec3 v = delta-t*d;
+        float r = b.w*(0.89-0.66*smoothstep(0.91,1.17,s));
+        float r2 = dot(v,v)/(r*r);
+        if (t > -0.06 && t < nearest && r2 < 1.0 && s < 1.18) {
+            nearest = t;
+            vec3 cut = normalize(v + d*sqrt(max(0.00001,r*r-dot(v,v))));
+            float side = floor(3.0*dot(cut,vec3(0.67,0.52,0.46))+0.5)/3.0;
+            float rim = smoothstep(0.72,1.0,r2);
+            vec3 faceted = violet*(0.22+0.19*side) + vec3(0.19,0.20,0.38)*rim;
+            result = vec4(faceted,0.74*(1.0-smoothstep(0.94,1.0,r2)));
+        }
+    }
+    return result;
+}
+
 void fragment() {
-    mat3 frame = mat3(east, up, north);
+    mat3 frame = mat3(east,up,north);
     vec3 normal = normalize(NORMAL);
     vec3 incidence = normalize(transpose(frame) * -VIEW);
     vec3 n = normalize(transpose(frame) * normal);
-    vec3 ray = refract(incidence, n, 0.645);
+    vec3 ray = refract(incidence,n,0.645);
     float h = cell.w;
     float seed = COLOR.r;
     float kind = round(COLOR.g * 8.0);
-    bool leader = kind == 2.0;
-    if (leader) {
-        kind = 0.0;
-    }
-    float small = 1.0 - smoothstep(0.035,0.115,UV.y);
-    float t = clamp(cell.y / h, 0.0, 1.0);
-    vec3 start = vec3(cell.x * 0.86, cell.y, cell.z * 0.86);
-    vec4 hit = traverse(start, ray, h + 0.26);
-    vec3 far_point = start + ray * hit.w;
-    vec3 reflected = reflect(ray, hit.xyz);
-    float internal = 1.0 - smoothstep(0.69, 0.80, dot(ray,hit.xyz));
-    vec4 next = traverse(far_point - 0.004 * hit.xyz, reflected, h + 0.26);
-    vec3 mid = start + ray * (0.33 * hit.w);
-    vec3 first = frame * hit.xyz;
-    vec3 second = frame * next.xyz;
-    vec3 returned = frame * reflected;
-    // The second reflection splits the silhouette of the far facets. The planes
-    // and cloud layers slide past each other as the player turns the specimen.
-    vec3 escaped = frame * refract(ray, -hit.xyz, 1.55);
-    vec3 echo = frame * reflect(reflected, next.xyz);
-    float path = min(3.0, hit.w + 0.5 * internal * next.w);
-    vec2 tangent = normalize(vec2(n.z + 0.001, -n.x));
-    vec2 back = vec2(dot(far_point.xz,tangent), far_point.y - 0.39 * far_point.z);
-    vec2 inner = vec2(dot(mid.xz,tangent), mid.y - 0.36 * mid.z);
-    vec3 a = texture(veils, inner * 0.179 + seed).rgb;
-    vec3 b = texture(veils, back * 0.142 - seed).rgb;
-    vec3 surface = texture(veils, vec2(dot(cell.xz,tangent),cell.y + 0.3 * cell.z) * 0.32 + seed).rgb;
-    float density = 0.65 * a.r + 0.35 * b.r;
-    float veil = smoothstep(0.58,0.80,density);
-    float angle = abs(dot(normal, VIEW));
-    float f = square(1.0 - angle);
-    float fresnel = 0.043 + 0.65 * f * f;
-    vec3 key = vec3(-0.49,0.78,0.38);
-    float light = clamp(0.46 + 0.61 * dot(first, key) + 0.31 * escaped.y, 0.0, 1.0);
-    float rebound = clamp(0.38 - 0.46 * dot(second, key) + 0.36 * echo.y, 0.0, 1.0);
-    float flash = smoothstep(0.63,0.96,returned.y + 0.26 * returned.x) * internal;
-    float shard = (b.g - 0.5) * (0.35 + veil) + (a.g - 0.5) * 0.23;
-    float sparkle = smoothstep(0.64,0.87, b.g + 0.21 * returned.y) * veil;
-    float value = 0.24 + 0.81 * light + (0.14 + 0.56 * internal) * rebound + 0.68 * flash;
-    value += 0.08 * seed + 0.16 * dot(normal,key) + 0.22 * shard;
-    value *= 1.11 - 0.158 * path;
-    float blend = clamp(0.78 * grape + 0.41 * (seed-0.5) + 0.10 * a.r, 0.0, 1.0);
-    vec3 low = mix(vec3(0.006,0.0004,0.027), vec3(0.026,0.0005,0.042), blend);
-    vec3 gem = mix(vec3(0.099,0.022,0.764), vec3(0.48,0.006,0.58), blend);
-    vec3 flare = mix(vec3(0.43,0.36,1.38), vec3(1.14,0.105,0.77), blend);
+    float t = clamp(cell.y / h,0.0,1.0);
+    float edge = mod(round(UV.x),2.0);
+    int owner = int(floor(UV.x*0.5+0.125));
+    vec3 start = vec3(cell.x*0.86,cell.y,cell.z*0.86);
+    vec4 hit = traverse(start,ray,h+0.26);
+    vec3 far_point = start+ray*hit.w;
+    vec3 reflected = reflect(ray,hit.xyz);
+    float internal = 1.0-smoothstep(0.706,0.791,dot(ray,hit.xyz));
+    vec4 next = traverse(far_point-0.004*hit.xyz,reflected,h+0.26);
+    vec3 mid = start+ray*hit.w*0.48;
+    vec3 returned = frame*reflected;
+    vec3 first = frame*hit.xyz;
+    vec3 second = frame*next.xyz;
+    vec3 escaped = refract(ray,-hit.xyz,1.55);
+    vec3 echo = reflect(reflected,next.xyz);
+    vec3 exit_dir = mix(ray,escaped,0.66);
+    vec3 rear = mix(far_point,far_point+reflected*next.w,internal);
+    exit_dir = normalize(mix(exit_dir,reflected+0.24*echo,internal)+0.001*ray);
+    float path = min(5.5,hit.w+0.61*internal*next.w);
+    vec2 tangent = normalize(vec2(n.z+0.001,-n.x));
+    vec3 a = texture(veils,vec2(dot(mid.xz,tangent),mid.y-0.32*mid.z)*0.188+seed).rgb;
+    vec3 b = texture(veils,vec2(dot(rear.xz,tangent),rear.y-0.39*rear.z)*0.145-seed).rgb;
+    float fog = smoothstep(0.515,0.78,a.r*0.55+b.r*0.45);
+    float blend = clamp(0.80*grape + 0.38*(seed-0.51)+0.13*a.r,0.0,1.0);
+    vec3 violet = mix(vec3(0.082,0.023,0.72),vec3(0.444,0.006,0.55),blend);
+    vec3 glow = mix(vec3(0.29,0.27,1.06),vec3(0.99,0.08,0.76),blend);
     vec3 hp = hex(mid.xz);
-    float roof = max(abs(hp.x), max(abs(hp.y),abs(hp.z)));
-    float growth = (mid.y + 1.03 * roof) / h + (a.r - 0.5) * 0.041;
-    float band = smoothstep(0.53,0.56,growth) - smoothstep(0.61,0.68,growth);
-    float water = (1.0 - smoothstep(0.21, 0.51, growth + (a.r - 0.5) * 0.19)) * 0.85;
-    water = water * water + 0.019 * band + 0.72 * square(1.0 - COLOR.b) + 0.018 * small;
+    float growth = (mid.y+1.03*vmax(abs(hp)))/h + (a.r-0.5)*0.033;
+    float phantom = 0.0;
     if (kind == 3.0) {
-        float frost = smoothstep(0.39,0.95,t);
-        gem = mix(vec3(0.055,0.019,0.29), vec3(0.19,0.68,1.08), frost);
-        flare = vec3(0.58,1.04,1.2);
-        water += 0.32 * frost;
-    } else if (kind > 0.5) {
-        water += 0.22;
+        violet = mix(vec3(0.076,0.061,0.37),vec3(0.42,0.86,1.13),smoothstep(0.19,0.82,t));
+        glow = vec3(0.45,0.82,1.22);
+    } else if (zone==1) {
+        float honey = 1.0-smoothstep(0.45,0.605,growth+0.21*mid.x-0.11*mid.z);
+        violet = mix(violet,vec3(1.19,0.41,0.019),honey);
+        glow = mix(glow,vec3(1.5,0.93,0.21),honey);
+    } else if (zone==2) {
+        float sea = smoothstep(0.72,0.94,growth+0.113*mid.z+0.13*(a.r-0.5));
+        violet = mix(violet,vec3(0.025,0.66,0.97),sea);
+        glow = mix(glow,vec3(0.31,1.2,1.24),sea);
+    } else if (zone==3) {
+        float iso = growth+0.046*(seed-0.5);
+        phantom = 0.45*(1.0-smoothstep(0.005,0.026,abs(iso-0.79)))
+                + 0.22*(1.0-smoothstep(0.013,0.044,abs(iso-0.63)))
+                + 0.35*(1.0-smoothstep(0.001,0.010,abs(iso-0.718)));
     }
-    if (zone == 1 && kind < 0.5) {
-        float honey = 1.0 - smoothstep(0.49, 0.59, growth + 0.21 * mid.x - 0.11 * mid.z);
-        honey *= 0.29 + 0.71 * smoothstep(0.049,0.14,UV.y);
-        gem = mix(gem,vec3(1.22,0.38,0.013),honey);
-        flare = mix(flare,vec3(1.8,1.08,0.27),honey);
-        low = mix(low,vec3(0.19,0.023,0.003),honey);
-        water *= 1.0 - 0.82 * honey;
-    }
-    if (zone == 2 && kind < 0.5) {
-        float sea = smoothstep(0.76,0.93,growth + 0.125 * mid.z + 0.15 * (a.r - 0.5));
-        sea *= 0.41 + 0.59 * smoothstep(0.038,0.12,UV.y);
-        gem = mix(gem,vec3(0.025,0.71,0.9),sea);
-        flare = mix(flare,vec3(0.41,1.62,1.19),sea);
-        low = mix(low,vec3(0.001,0.069,0.21),sea);
-    }
-    if (zone == 3 && kind < 0.5) {
-        float iso = growth + 0.046 * (seed - 0.5);
-        float crest = 1.0 - smoothstep(0.009,0.031,abs(iso - 0.79));
-        float haze = (smoothstep(0.59,0.62,iso) - smoothstep(0.642,0.68,iso));
-        float arc = (1.0 - smoothstep(0.001,0.011,abs(iso - 0.718)));
-        water += (crest * 0.84 + haze * 0.49 + arc * 0.38) * smoothstep(0.098,0.21,UV.y);
-    }
-    water = clamp(water, 0.0, 1.0);
-    value = clamp(value + (density - 0.49) * 0.33 - 0.072 * band,0.045,1.41);
-    vec3 body = low + gem * (value * value * 0.91) + flare * max(0.0, value - 0.85);
-    body += (0.38 * gem + 0.12 * flare) * (1.0 - smoothstep(0.26,1.16,hit.w));
-    body *= 0.86 + 0.40 * smoothstep(0.53,0.94,t);
-    body = mix(body, (vec3(0.74,0.69,1.0) * (0.10 + 0.78 * value)) + gem * 0.11, water);
-    body += (0.064 * veil + sparkle * 0.32 + a.b * 0.050 + 0.075 * b.b) * flare;
+    // Beer absorption through the chord, including the internally reflected leg.
+    float optical = path*(0.23+0.79*UV.y)*(0.57+0.56*smoothstep(0.05,0.80,t));
+    optical *= 0.78+0.38*a.r+0.24*fog;
+    float dye = 1.0-exp2(-1.43*optical);
+    vec3 transmission = exp2(-optical*(vec3(1.73,2.38,1.05)-0.84*violet));
+    float face = clamp(0.54 + 0.40*first.y - 0.26*first.x + 0.25*returned.y,0.08,1.0);
+    float split = clamp(0.42 - 0.38*second.y + 0.33*(frame*echo).y,0.0,1.0);
+    float key = mix(face,split,0.75*internal);
+    float light = 0.073 + 0.80*key*key + 0.113*b.g + 0.13*internal;
+    vec3 body = violet*(light+0.12*fog)*dye*(1.17-0.62*smoothstep(0.94,2.4,optical));
+    body += transmission * vec3(0.15,0.145,0.22) * (0.17+0.75*key);
     vec3 sides = hex(far_point.xz);
     vec3 side = abs(sides);
-    float shoulder = h + 0.26 - far_point.y - max(1.16 * vmax(sides), 0.97 * vmax(-sides));
+    float shoulder = h+0.26-far_point.y-max(1.16*vmax(sides),0.97*vmax(-sides));
     float side2 = max(min(side.x,side.y),min(max(side.x,side.y),side.z));
-    float gap = hit.y > 0.2 ? 0.887 - vmax(side) : min(0.887-side2,shoulder);
-    float caustic = square(max(0.0,1.0 - abs(gap) * 7.6));
-    caustic *= smoothstep(0.19,0.79, 0.53 * a.r + 0.46 * b.g + 0.34 * returned.y);
-    float corona = smoothstep(0.58,0.95,dot(echo,vec3(0.54,0.78,-0.28)));
-    vec3 fire = mix(vec3(0.058,0.21,1.2),vec3(0.96,0.045,0.41),smoothstep(-0.44,0.82,returned.x + seed-0.53));
-    fire = mix(fire,flare * 0.74,0.27);
-    float lower = 1.0 - smoothstep(0.22,0.63,t);
-    float sliver = smoothstep(0.24,0.91,first.x - second.y * 0.75 + 0.25 * shard);
-    body += fire * (0.41 * caustic + 0.18 * corona + sliver * 0.135) * (0.56 + 0.82 * b.g);
-    body += (0.091 + 0.52 * light) * lower * (0.81 * flare + gem) * (0.32 + a.r + 0.34 * shard);
-    body += film(start,ray,hit.w,h,seed,returned) * (1.0 - small * 0.88);
-    body += flare * square(max(0.0,1.0 - abs(growth - 0.83) * 21.0)) * (0.15 + 0.23 * shard);
-    // The light seen through a rear edge broadens with the optical path.
-    // Slightly offset RGB bands mimic dispersion without tracing three rays.
-    float clear_zone = smoothstep(0.07,0.205,UV.y) * (1.0 - 0.79*water);
-    float deep = smoothstep(0.83,2.43,path);
-    float facet = clamp(0.44 + 0.45*first.x - 0.41*echo.y + 0.21*shard,0.0,1.0);
-    body *= vec3(1.0) - clear_zone * deep * (0.32 + facet*0.68) * vec3(0.61,0.66,0.43);
-    float spread = abs(gap) / (0.34 + 0.59*hit.w);
-    vec3 width = vec3(0.033,0.061,0.086);
-    vec3 edge_light = max(vec3(0.0),vec3(1.0) - abs(spread-width)*vec3(14.0,12.0,9.0));
-    float pool = smoothstep(0.34,0.83,0.46*a.r + 0.26*b.g + 0.29*echo.y + 0.23*first.x);
-    vec3 split_light = (vec3(0.36,0.63,0.91) + 0.33*flare) * edge_light*edge_light;
-    body += clear_zone * (0.047 + pool*0.72) * split_light * (0.39 + 0.93*a.g);
-    body += clear_zone * (gem + flare) * (0.077*facet + 0.065*internal) * caustic;
-    if (zone == 4 && leader) {
-        vec3 gold = silk(start,ray,hit.w,h,seed);
-        body = body * (1.0 - 0.79 * smoothstep(0.08,0.71,gold.r)) + gold;
+    float gap = hit.y > 0.2 ? 0.887-vmax(side) : min(0.887-side2,shoulder);
+    float caustic = square(max(0.0,1.0-abs(gap)*8.4));
+    body += glow*(0.32*caustic+0.05*internal)*(0.13+b.g)*(0.29+key);
+    body += (vec3(0.39,0.38,0.62)*phantom + vec3(0.049,0.028,0.067)*fog) * (0.23+a.g);
+    body += film(start,ray,hit.w,h,seed,returned)*0.48;
+    float alpha = 0.15+0.54*dye+0.103*internal+0.11*fog+0.23*phantom;
+    if (UV.y > 0.16) {
+        vec3 p = site+turn(orientation,rear-start)*UV.y;
+        vec4 scene = beyond(p,turn(orientation,exit_dir),owner,violet);
+        body = mix(body,body*0.38+scene.rgb*(0.31+transmission),scene.a);
+        alpha += scene.a*0.18;
     }
-    float lines = texture(veils, vec2(0.18 * dot(cell.xz,tangent) + seed, cell.y * 1.94)).r;
-    float stria = smoothstep(0.58,0.78, lines) * (1.0 - smoothstep(0.02,0.19,abs(n.y))) * (1.0 - small);
+    if (zone==4 && kind==2.0) {
+        vec3 silk_light = silk(start,ray,hit.w,h,seed);
+        float mask = smoothstep(0.08,0.82,silk_light.r);
+        body = body*(1.0-0.76*mask)+silk_light;
+        alpha += 0.52*mask;
+    }
+    if (kind==3.0) alpha += 0.34;
+    float grazing = pow(1.0-clamp(dot(normal,VIEW),0.0,1.0),4.0);
     vec3 r = reflect(-VIEW,normal);
-    vec3 spec = max(vec3(0), soft_boxes(r)) * fresnel;
-    spec *= (0.54 + surface.g * 0.52 + stria * 0.56) * (0.43 + 0.82 * t);
-    spec += vec3(0.047,0.067,0.16) * f;
-    spec += vec3(0.64,0.70,1.0) * (UV.x * (0.038 + 0.48 * max(0.0,r.y)) + 0.012 * stria);
-    float ao = mix(0.19,1.0,smoothstep(0.08,0.65,t)) * COLOR.a;
-    vec3 shine = normalize(vec3(0.49, 0.84, -0.212));
-    float bounce = smoothstep(0.76, 0.94, dot(returned, shine));
-    body += vec3(0.23,0.54,1.15) * (bounce * 0.186 * (1.0 - t) + 0.039 * (1.0 - grape) * (1.0 - water));
-    ALBEDO = body * ao + spec * (0.28 + 0.72 * ao);
+    vec3 panel = max(vec3(0.0),soft_boxes(r));
+    vec3 spec = panel*(0.038+0.12*grazing)*(0.58+0.64*t)*(0.85+0.24*b.g);
+    spec += vec3(0.46,0.53,0.72)*(0.44*grazing+edge*(0.018+0.16*max(0.0,r.y)));
+    // A long reflected window is clipped by the actual facet. Its footprint
+    // tracks the reflected view, rather than a timer or a point sprite.
+    float across = dot(cell.xz,tangent);
+    float offset = across*0.49+r.x+0.31*r.y;
+    float window = 1.0-smoothstep(0.067,0.151,abs(offset+0.61));
+    float soft = 1.0-smoothstep(0.02,0.115,abs(offset-0.67));
+    float cut = smoothstep(0.06,0.88,t)*(1.0-smoothstep(0.75,1.0,abs(n.y)));
+    float reflection = (0.32*window+0.23*soft)*(0.36+0.64*cut);
+    spec += vec3(0.74,0.87,1.0)*reflection*(0.88+0.18*b.g);
+    float caustic_band = abs(gap)/(0.28+0.59*hit.w);
+    vec3 split_light = max(vec3(0.0),vec3(1.0)-abs(caustic_band-vec3(0.039,0.060,0.081))*vec3(14.0,12.0,10.0));
+    body += split_light*split_light*vec3(0.23,0.39,0.71)*(0.1+0.83*key)*(0.28+0.71*a.g);
+    float ao = mix(0.21,1.0,smoothstep(0.05,0.61,t))*COLOR.a;
+    ALPHA = clamp(alpha+0.48*grazing+0.45*vmax(spec),0.16,0.97);
+    ALBEDO = (body*ao+spec*(0.42+0.58*ao)) / (0.35+0.65*ALPHA);
 }

@@ -3,7 +3,6 @@ extends RefCounted
 const TITLE := "Amethyst"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Quartz := preload("res://scripts/astra/quartz.gd")
-const Glints := preload("res://scripts/astra/scintillation.gd")
 const Associates := preload("res://scripts/astra/associates.gd")
 const Crescent := preload("res://scripts/astra/crescent.gd")
 const Agate := preload("res://scripts/astra/agate.gd")
@@ -11,13 +10,14 @@ const Agate := preload("res://scripts/astra/agate.gd")
 enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE, CRESCENT }
 enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM, RUTILE }
 
-var stars: Glints
 var associates: Associates
 var companion := 1.0
 var rng := RandomNumberGenerator.new()
 var buds := RandomNumberGenerator.new()
 var stone: Agate
 var clear := Batch.new()
+var glass := Batch.new()
+var shards := Batch.new()
 var genes := {}
 var grown := {}
 var habit := Habit.FAN
@@ -65,7 +65,6 @@ func _make(seed_v: int) -> Node3D:
         zone = Zone.RUTILE
     grape = _f(0.0, 0.95)
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
-    stars = Glints.new(seed_v)
     associates = Associates.new(seed_v)
     companion = associates.rng.randf()
     if habit == Habit.CRESCENT:
@@ -80,22 +79,40 @@ func _make(seed_v: int) -> Node3D:
             _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
         stone.make(root, rng)
         _druse()
-    if companion < 0.34 and not associates.solid.positions.is_empty():
-        for j in 6:
-            var i := stars.rng.randi_range(0,associates.solid.positions.size() - 1)
-            stars.glint(associates.solid.positions[i],associates.solid.normals[i],0.144,0.92)
     associates.finish(root)
-    var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/amethyst.gdshader")
-    mat.set_shader_parameter("veils", load("res://assets/astra/inclusions.png"))
-    mat.set_shader_parameter("grape", grape)
-    mat.set_shader_parameter("zone", zone)
-    clear.finish(root, "Quartz", mat)
-    stars.finish(root)
+    var mask := PackedVector4Array()
+    var axes := PackedVector4Array()
+    for i in 12:
+        if i < radii.size():
+            var p := source[i]
+            var d := spine[i]
+            mask.push_back(Vector4(p.x,p.y,p.z,radii[i]))
+            axes.push_back(Vector4(d.x,d.y,d.z,1.0/maxf(0.0001,d.length_squared())))
+        else:
+            mask.push_back(Vector4.ZERO)
+            axes.push_back(Vector4.ZERO)
+    var mat := _stone_material("amethyst")
+    mat.set_shader_parameter("bases",mask)
+    mat.set_shader_parameter("axes",axes)
+    mat.set_shader_parameter("count",mini(12,radii.size()))
+    mat.set_shader_parameter("geode",habit == Habit.CRESCENT)
+    mat.set_shader_parameter("rock_map",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+    if stone:
+        mat.set_shader_parameter("incline",stone.tilt)
+    shards.finish(root,"Druse",_stone_material("shards"))
+    glass.finish(root,"Quartz",mat)
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
     root.set_meta("glow", Color("774acb").lerp(Color("ac418a"), grape * 0.72))
     return root
+
+func _stone_material(key: String) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/" + key + ".gdshader")
+    mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    mat.set_shader_parameter("grape",grape)
+    mat.set_shader_parameter("zone",zone)
+    return mat
 
 func _tint(kind := 0, depth := 0.93, light := 1.0) -> Color:
     return Color(rng.randf(), kind / 8.0, depth, light)
@@ -115,18 +132,6 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
         foot = start + shaft * (length - h)
     var skin := _tint(2 if leader else 0, _f(0.84, 1.0))
     var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, skin, true, mantle)
-    if leader or radius > 0.17 or stars.rng.randf() < 0.49:
-        stars.glint(tip,shaft,0.115 + radius * 0.38,stars.rng.randf() * 0.47)
-    if radius > 0.29:
-        var eye := foot + shaft * (h - radius) + Vector3.BACK.slide(shaft).normalized() * radius
-        var nearest := INF
-        var index := 0
-        for i in range(clear.positions.size() - 3, maxi(0,clear.positions.size() - 460), -3):
-            var d := clear.positions[i].distance_squared_to(eye)
-            if d < nearest:
-                nearest = d
-                index = i
-        stars.glint(clear.positions[index],clear.normals[index],0.183,0.13)
     if mantle:
         _collar(foot,shaft,radius,roll)
     if leader and companion >= 0.34 and companion < 0.45:
@@ -275,6 +280,26 @@ func _contacts() -> void:
             owner += 1
         colors[i].a *= _exposure(clear.positions[i], clear.normals[i], owner)
 
+    # Only the largest cells transmit light. Keep the opaque carpet and
+    # secondary prisms in the depth buffer, with one surface for clear quartz.
+    var start := 0
+    var translucent := 0
+    for i in ends.size():
+        var last := ends[i]
+        var target := shards
+        if i == 0 or (radii[i] > 0.206 and spine[i].length() > 0.91 and translucent < 5):
+            target = glass
+            translucent += 1
+            for j in range(start,last):
+                clear.coords[j].x += 2.0*i
+        target.positions.append_array(clear.positions.slice(start,last))
+        target.normals.append_array(clear.normals.slice(start,last))
+        target.tints.append_array(clear.tints.slice(start,last))
+        target.coords.append_array(clear.coords.slice(start,last))
+        target.optical.append_array(clear.optical.slice(4*start,4*last))
+        target.rotations.append_array(clear.rotations.slice(4*start,4*last))
+        start = last
+
 func _cavity(parent: Node3D) -> void:
     var moon := Crescent.new(rng, mirror)
     moon.make(parent,rng)
@@ -304,7 +329,7 @@ func _cavity(parent: Node3D) -> void:
         var r := _f(0.026,0.082) * (1.0 - 0.31 * absf(near))
         var d := (moon.inward(angle) + Vector3(_f(-0.32,0.32),_f(-0.31,0.31),near*1.35)).normalized()
         var tint := _tint(0,_f(0.4,0.99), _exposure(site + d * 1.53 * r,d) * _f(0.76,1))
-        Quartz.grow(clear,rng,site-d*0.99*r,d,r*_f(2.49,4.37),r,_f(0,TAU),tint,false)
+        Quartz.grow(shards,rng,site-d*0.99*r,d,r*_f(2.49,4.37),r,_f(0,TAU),tint,false)
 
     # Shallow crystal pockets interrupt the seam on the far side of the rind.
     for i in 5:
@@ -314,10 +339,8 @@ func _cavity(parent: Node3D) -> void:
             var site := moon.seam(angle,_f(-0.088,0.088))
             var r := _f(0.019,0.059)
             var d := (-moon.inward(angle) + Vector3(_f(-0.61,0.61),_f(-0.61,0.61),_f(-0.46,0.56))).normalized()
-            var tip := Quartz.grow(clear,rng,site-d*0.063,d,0.066+r*_f(1.47,2.4),r,_f(0,TAU),
+            Quartz.grow(shards,rng,site-d*0.063,d,0.066+r*_f(1.47,2.4),r,_f(0,TAU),
                     _tint(0,_f(0.51,0.97),_f(0.66,0.94)),false)
-            if j == 0:
-                stars.glint(tip,d,0.118,0.18)
 
 func _druse() -> void:
     var patches := rng.randi_range(4, 7)
@@ -332,7 +355,7 @@ func _druse() -> void:
             var r := scale * _f(0.031,0.105)
             var axis := Vector3(cos(a) * _f(0,1.15),1,sin(a) * _f(0,1.15)).normalized()
             var length := _f(2.4,4.9) * r
-            Quartz.grow(clear, rng, root - axis * (r + 0.055), axis, length + 0.066, r, _f(0,TAU),
+            Quartz.grow(shards, rng, root - axis * (r + 0.055), axis, length + 0.066, r, _f(0,TAU),
                     _tint(0, _f(0.38,1.0), _f(0.76,0.98) * _exposure(root + axis * length * 0.6, axis)), false)
     for i in 230:
         var a := _f(0,TAU)
@@ -341,5 +364,5 @@ func _druse() -> void:
         if associates.crowded(root):
             continue
         var axis := Vector3(0.57 * cos(a),1,0.57 * sin(a)).normalized()
-        Quartz.grow(clear, rng, root - axis * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
+        Quartz.grow(shards, rng, root - axis * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
                 _tint(1,0.92,_f(0.6,0.97) * _exposure(root, axis)), false)
