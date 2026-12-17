@@ -134,7 +134,7 @@ uniform float own_k = 0.0;      // (17.12, after Astra's amethyst) the crystal p
 uniform vec3 own_col = vec3(0.62, 0.02, 1.0);   // its hue when the find's own tint is colourless
 uniform float own_exp = 0.4;   // her values to our studio's exposure
 uniform float own_ph = 0.0;     // a phantom drawn as she draws it: pale growth lines inside, parallel to the tip — chevrons
-uniform vec4 own_ax = vec4(0.0, 0.0, 0.0, 1.0);   // the crystal (object space): axis x, z; its top y; its radius
+uniform vec4 own_ax = vec4(0.0, 0.0, 0.6, 1.0);   // the crystal (object space): axis x, z; its top y; its radius
 #endif
 varying vec3 v_bary;
 
@@ -616,16 +616,39 @@ void fragment() {
 		value *= 1.05 - 0.45 * edge_k;
 		value = clamp(value, 0.045, 1.41);
 		vec3 ob = low + gem * (value * value * 0.91) + flare * max(0.0, value - 0.78) * 1.4;
+		// the eye's ray in the crystal's own space, bent in at the face: what is inside is met along it, so it shifts and
+		// slides past the faces as the stone turns
+		mat4 pinv = inverse(MODEL_MATRIX);
+		vec3 po = (pinv * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+		vec3 pd = normalize(v_op - po);
+		vec3 pf = normalize(v_no);
+		if (dot(pf, pd) > 0.0) pf = -pf;
+		vec3 pr = refract(pd, pf, 0.645);
+		if (dot(pr, pr) < 1e-4) pr = pd;
+				// veils: clouds of fine inclusions met at two depths along the ray — paler where thick, a sparkle in them
+		vec3 va = v_op + pr * 0.06 + g_seed;
+		vec3 vb = v_op + pr * 0.16 - g_seed;
+		float dens = 0.65 * fbm(va * 5.5) + 0.35 * fbm(vb * 4.2);
+		float veils = smoothstep(0.5, 0.72, dens);
+		float spark = smoothstep(0.78, 0.92, vn(vb * 38.0)) * veils;
+		ob *= 0.6 + 0.9 * dens;
+		ob += (0.55 * veils * value + 1.6 * spark) * flare + gem * 0.6 * veils;
+		// a healed fracture: one tilted plane through the body, met by the ray — where the veils thin out on it, a thin
+		// film flashing blue, magenta, gold as it turns
+		vec3 fn_ = normalize(vec3(1.8 * fract(g_seed * 0.37) - 0.9, 1.0, 0.42 - 0.96 * fract(g_seed * 1.9)));
+		float fdy = dot(pr, fn_);
+		float fs = (dot(fn_, vec3(0.0, own_ax.z * 0.45, 0.0)) - dot(fn_, v_op)) / (fdy + (fdy < 0.0 ? -0.001 : 0.001));
+		if (fs > 0.0 && fs < 0.35 && own_ph <= 0.0) {
+			vec3 fq = v_op + pr * fs;
+			float fm = smoothstep(0.45, 0.62, fbm(fq * 7.0 + g_seed)) * smoothstep(0.05, 0.35, abs(fdy)) * smoothstep(0.0, 0.03, fs) * smoothstep(0.35, 0.25, fs);
+			float fh = fract(0.39 * fq.x * 8.0 + 0.24 * fq.z * 8.0 + 0.6 * pr.x + g_seed * 0.13);
+			vec3 spec_c = mix(vec3(0.04, 0.22, 1.26), vec3(1.21, 0.037, 0.61), smoothstep(0.13, 0.45, fh));
+			spec_c = mix(spec_c, vec3(1.22, 0.76, 0.31), smoothstep(0.59, 0.84, fh));
+			ob += fm * spec_c * (0.6 + 1.8 * smoothstep(0.3, 0.9, pr.y + fm - 0.4));
+		}
 		if (own_ph > 0.0) {
 			// a point a little inside along the bent eye ray: lines of equal (height + tip slope x distance from the axis)
 			// are old tips — level bands on the sides, a V seen through the face as the ray goes in
-			mat4 pinv = inverse(MODEL_MATRIX);
-			vec3 po = (pinv * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-			vec3 pd = normalize(v_op - po);
-			vec3 pf = normalize(v_no);
-			if (dot(pf, pd) > 0.0) pf = -pf;
-			vec3 pr = refract(pd, pf, 0.645);
-			if (dot(pr, pr) < 1e-4) pr = pd;
 			vec3 q = v_op + pr * own_ax.w * 0.7;
 			float rq = length(q.xz - own_ax.xy) / max(0.001, own_ax.w);
 			float g = (q.y + 1.1 * rq * own_ax.w) / max(0.001, own_ax.z) + (fbm(q * 9.0 + g_seed) - 0.5) * 0.03;
@@ -646,6 +669,14 @@ void fragment() {
 		float fresnel = 0.043 + 0.65 * fr * fr;
 		own_glint = (vec3(0.84, 0.86, 1.0) * (0.05 + 2.45 * sky) + vec3(1.05, 0.92, 0.86) * 8.6 * panel + vec3(0.57, 0.86, 1.0) * 10.5 * strip) * fresnel;
 		own_glint += gem * fr * 0.4;
+		// the real edges of the faces catch the light: a thin line, its colours split a hair apart (blue outside, red in),
+		// lit where the edge faces the key — not every edge at once
+		float eb = min(v_bary.x, min(v_bary.y, v_bary.z));
+		float ew = fwidth(eb);
+		vec3 eline = vec3(1.0 - smoothstep(0.0, ew * 1.2, eb), 1.0 - smoothstep(0.0, ew * 1.7, eb), 1.0 - smoothstep(0.0, ew * 2.3, eb));
+		float elit = smoothstep(0.35, 0.85, dot(n, key) + 0.4 * rv.y) * smoothstep(0.45, 0.75, vn(v_op * 6.0 + rv * 2.0 + g_seed));
+		eline = vec3(1.0 - smoothstep(0.0, ew * 0.7, eb), 1.0 - smoothstep(0.0, ew * 1.0, eb), 1.0 - smoothstep(0.0, ew * 1.4, eb));
+		own_glint += eline * (flare * 0.5 + vec3(0.35)) * elit * 0.9;
 		// (our card studio exposes far brighter than her scene: 0.3 of red is already bright — her numbers scaled down)
 		ob *= own_exp;
 		own_glint *= own_exp;
