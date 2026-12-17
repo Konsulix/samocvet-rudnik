@@ -21,6 +21,8 @@ var outline := PackedVector2Array()
 var ledge := FastNoiseLite.new()
 var chisel := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
+var surface := PackedVector3Array()
+var grid := {}
 
 func _init(seed_v: int, span: float, aspect: float) -> void:
     rng.seed = seed_v ^ 0x4267bd16
@@ -77,6 +79,41 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("shelf", Vector4(width, depth, slope, pitch))
     mat.set_shader_parameter("phase", phase)
 
+# Small crystals are only a few millimetres high. Ground them against the
+# actual displaced triangles, using a local spatial index for vertical rays.
+func _bucket(p: Vector3) -> Vector2i:
+    return Vector2i(floori(p.x * 9), floori(p.z * 9))
+
+func _index() -> void:
+    for i in range(0,surface.size(),3):
+        var a := surface[i]
+        var b := surface[i+1]
+        var c := surface[i+2]
+        var low := _bucket(a.min(b).min(c))
+        var high := _bucket(a.max(b).max(c))
+        for x in range(low.x,high.x+1):
+            for z in range(low.y,high.y+1):
+                var cell := Vector2i(x,z)
+                if not grid.has(cell):
+                    grid[cell] = []
+                grid[cell].append(i)
+
+func pin(p: Vector3) -> Vector3:
+    var y := -INF
+    for i: int in grid.get(_bucket(p),[]):
+        var a := surface[i]
+        var u := surface[i+1] - a
+        var v := surface[i+2] - a
+        var w := p - a
+        var area := u.x*v.z - u.z*v.x
+        if absf(area) < 1e-8:
+            continue
+        var s := (w.x*v.z - w.z*v.x) / area
+        var t := (u.x*w.z - u.z*w.x) / area
+        if s >= -0.00001 and t >= -0.00001 and s+t <= 1.00001:
+            y = maxf(y, a.y + s*u.y + t*v.y)
+    return Vector3(p.x,y,p.z)
+
 func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
     var mesh := Batch.new()
     var prev := PackedVector3Array()
@@ -97,6 +134,9 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
                 mesh.triangle(a, b, c, (b-a).cross(c-a), shade)
                 mesh.triangle(b, d, c, (d-b).cross(c-b), shade)
         prev = ring
+        if j == LIP+1:
+            surface = mesh.positions.duplicate()
+            _index()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite_matrix.gdshader")
     bind(mat)
