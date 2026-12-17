@@ -223,6 +223,19 @@ void fragment() {
     body += (0.091 + 0.52 * light) * lower * (0.81 * flare + gem) * (0.32 + a.r + 0.34 * shard);
     body += film(start,ray,hit.w,h,seed,returned) * (1.0 - small * 0.88);
     body += flare * square(max(0.0,1.0 - abs(growth - 0.83) * 21.0)) * (0.15 + 0.23 * shard);
+    // The light seen through a rear edge broadens with the optical path.
+    // Slightly offset RGB bands mimic dispersion without tracing three rays.
+    float clear_zone = smoothstep(0.07,0.205,UV.y) * (1.0 - 0.79*water);
+    float deep = smoothstep(0.83,2.43,path);
+    float facet = clamp(0.44 + 0.45*first.x - 0.41*echo.y + 0.21*shard,0.0,1.0);
+    body *= vec3(1.0) - clear_zone * deep * (0.32 + facet*0.68) * vec3(0.61,0.66,0.43);
+    float spread = abs(gap) / (0.34 + 0.59*hit.w);
+    vec3 width = vec3(0.033,0.061,0.086);
+    vec3 edge_light = max(vec3(0.0),vec3(1.0) - abs(spread-width)*vec3(14.0,12.0,9.0));
+    float pool = smoothstep(0.34,0.83,0.46*a.r + 0.26*b.g + 0.29*echo.y + 0.23*first.x);
+    vec3 split_light = (vec3(0.36,0.63,0.91) + 0.33*flare) * edge_light*edge_light;
+    body += clear_zone * (0.047 + pool*0.72) * split_light * (0.39 + 0.93*a.g);
+    body += clear_zone * (gem + flare) * (0.077*facet + 0.065*internal) * caustic;
     if (zone == 4 && leader) {
         vec3 gold = silk(start,ray,hit.w,h,seed);
         body = body * (1.0 - 0.79 * smoothstep(0.08,0.71,gold.r)) + gold;
