@@ -64,8 +64,8 @@ void fragment() {
     float flash = fract(0.61*c.g + 0.66*b.g + 0.24*look.x + 0.19*n.y + drift);
     float shard = smoothstep(0.72,0.925,flash) * smoothstep(0.32,0.61,c.r);
     vec3 ink = vec3(0.002,0.015,0.062);
-    vec3 body = vec3(0.007,0.092,0.62);
-    vec3 ice = vec3(0.016,0.93,0.83);
+    vec3 body = vec3(0.004,0.038,0.47);
+    vec3 ice = vec3(0.004,0.81,0.56);
     vec3 flame = vec3(0.78,1.28,0.078);
     if (palette == 1.0) {
         ink = vec3(0.042,0.002,0.021);
@@ -78,38 +78,43 @@ void fragment() {
         ice = vec3(1.21,0.056,0.349);
         flame = vec3(1.42,0.477,0.107);
     } else if (palette == 3.0) {
-        ink = vec3(0.029,0.106,0.24);
-        body = vec3(0.19,0.45,0.72);
-        ice = vec3(0.86,1.05,1.27);
+        ink = vec3(0.023,0.049,0.14);
+        body = vec3(0.052,0.205,0.59);
+        ice = vec3(0.54,0.78,1.04);
         flame = vec3(0.38,1.24,0.45);
     }
-    float deep = 0.13 + 0.96 * opal + 0.46 * (foil.g-0.5);
+    float deep = 0.07 + 0.74 * opal + 0.59 * (foil.g-0.5);
     vec3 gem = ink + body * deep * deep;
-    gem = mix(gem,ice,clamp((opal*opal*0.53+0.27*streak) * (a.g+0.52),0.0,1.0));
+    gem = mix(gem,ice,clamp((opal*opal*0.408+0.19*streak) * (a.g+0.52),0.0,1.0));
     gem += ice * (a.b*0.42+b.b*0.55+0.056)*deep;
-    gem *= 0.45 + 0.54 * (1.0-sq(fresnel)) - 0.24*n.y;
-    gem += mix(ice,flame,smoothstep(0.38,0.76,foil.r)) * shard * (0.46+0.98*foil.g);
+    gem *= 0.32 + 0.29 * (1.0-sq(fresnel)) - 0.18*n.y;
+    gem += mix(ice,flame,smoothstep(0.31,0.60,foil.r)) * shard * (0.22+0.61*foil.g);
+    vec3 chips = texture(veils,q*0.66 + 0.083*far + 0.073*seed).rgb;
+    float iridescence = smoothstep(0.62,0.78,chips.g + 0.19*(c.r-0.5));
+    float warmth = smoothstep(0.1,0.78,fract(0.65*a.g+0.62*b.g+drift+0.39*look.x));
+    vec3 mosaic = mix(vec3(0.003,0.85,0.46),vec3(1.46,0.297,0.019),warmth);
+    gem += mosaic * iridescence * (0.11+0.88*smoothstep(0.39,0.56,foil.r)) * (0.21+0.82*c.g);
     gem += stars(far + 0.24*flow,seed) * (0.78+streak);
     if (effect == 1.0) {
-        gem += vec3(1.3,1.09,0.82) * exp2(-103.0*size*size) + 0.28*ice*streak;
+        gem += vec3(1.17,0.86,0.45) * exp2(-182.0*size*size) + 0.144*ice*streak;
     }
     if (effect == 2.0) {
         vec2 st = rotate2(0.2+phase*0.8)*q;
         vec2 tri = vec2(abs(st.y),abs(st.x));
         float distance_line = min(tri.y,abs(tri.x*0.866-tri.y*0.5));
-        float line = exp2(-distance_line*53.0) * (1.0 - smoothstep(0.035,0.75,size));
-        gem += vec3(1.1,0.91,0.63)*(line*2.8+exp2(-49.0*size*size)*2.1);
+        float line = exp2(-distance_line*114.0) * (1.0 - smoothstep(0.035,0.75,size));
+        gem += vec3(1.1,0.91,0.63)*(line*1.67+exp2(-177.0*size*size)*1.59);
     }
     // A wide caustic at the lower edge and three distinct studio reflections.
     float crescent = sq(max(0.0,1.0-abs(fresnel-0.45)*4.1)) * smoothstep(-0.27,0.89,-n.y+n.x*0.34);
-    gem += (ice*0.56+flame*0.24) * crescent;
-    float cold = smoothstep(0.75,0.99,reflected.y) * 0.29;
+    gem += (ice*0.32+flame*0.11) * crescent;
+    float cold = smoothstep(0.81,0.99,reflected.y) * 0.11;
     float key = dot(n,normalize(vec3(-0.384,0.567,0.729)));
-    float pane = smoothstep(0.982,0.991,key);
-    float glint = smoothstep(0.992,0.999,dot(n,normalize(vec3(0.29,0.44,0.83))));
+    float pane = smoothstep(0.993,0.998,key);
+    float glint = smoothstep(0.997,0.999,dot(n,normalize(vec3(0.29,0.44,0.83))));
     float strip = smoothstep(0.78,0.93,reflected.x) * (1.0-smoothstep(0.89,0.99,reflected.x));
     float rim = pow(fresnel,3.8);
-    gem += vec3(0.65,0.86,1.0)*(cold+rim*0.81+strip*0.23);
-    gem += vec3(1.04,1.03,1.08)*(pane*0.95+glint+0.52*pow(max(0.0,key),39.0));
+    gem += vec3(0.65,0.86,1.0)*(cold+rim*0.55+strip*0.115);
+    gem += vec3(1.04,1.03,1.08)*(pane*1.14+glint*0.74+0.25*pow(max(0.0,key),68.0));
     ALBEDO = gem;
 }

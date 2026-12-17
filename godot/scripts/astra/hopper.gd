@@ -46,7 +46,22 @@ func _step(origin: Vector3, frame: Basis, size: float, height: float, levels: in
     var wall := _square(top-axis*size*0.063,frame,size)
     var ring := _square(top,frame,size*0.946)
     _quad(bottom[0],bottom[1],bottom[2],bottom[3],-axis,Color(hue,0.28,0.02))
-    _band(bottom,wall,axis,origin,1,Color(hue,0.65,0))
+    # Reentrant growth also leaves thin terraces on the outside of a hopper.
+    # Wider steps near the top break up the vertical faces of the larger crystals.
+    var terraces := clampi(roundi(height/0.115),2,8)
+    var prev := bottom
+    for i in terraces:
+        var t := (i+1.0)/terraces
+        var mid := origin + axis*(height-size*0.063)*t
+        var w := size * (0.91 + 0.09*t + 0.036*sin(t*16.0+hue*12.0))
+        var rib := _square(mid-axis*size*0.052,frame,w*0.958)
+        var step := _square(mid-axis*size*0.024,frame,w*1.034)
+        var next := wall if i==terraces-1 else _square(mid,frame,w)
+        var age := fposmod(hue - 0.091*(1.0-t),1.0)
+        _band(prev,rib,axis,origin,1.0,Color(age,0.35+0.52*t,0))
+        _band(rib,step,axis,origin,0.79,Color(age,0.51+0.41*t,0.22))
+        _band(step,next,axis,origin,0.36,Color(age,0.38+0.54*t,0.42))
+        prev = next
     _band(wall,ring,axis,origin,0.52,Color(hue,1,0.75))
     var r := size * 0.946
     var center := top
@@ -84,7 +99,7 @@ func _basalt() -> void:
             var t := PI*(j+(0.0 if j==0 or j==rows else _f(-0.24,0.24)))/rows
             var wave := 1.0 + 0.064*sin(4*a+oxide*TAU) + 0.046*sin(7*a-oxide*3.1)
             var rr := pow(maxf(0.0,sin(t)),0.85)*wave*(0.89+0.12*cos(t))
-            var p := Vector3(span*rr*cos(a),-0.654+0.39*cos(t),1.02*rr*sin(a))
+            var p := Vector3(span*rr*cos(a),-0.68+0.533*cos(t),1.02*rr*sin(a))
             var n := Vector3(p.x,1.93*(p.y+0.65),p.z).normalized()
             var cut := noise.get_noise_3dv(p)
             p += n * (0.25*cut + _f(-0.03,0.03)) * sin(t)
@@ -103,32 +118,32 @@ func _basalt() -> void:
 
 func nest(center: Vector3, radius: float) -> void:
     _basalt()
-    var total := rng.randi_range(10,13)
+    var total := rng.randi_range(7,9)
     for i in total:
         var a := TAU*(i+_f(-0.23,0.23))/total
         var out := Vector3(cos(a),0,sin(a))
-        var anchor := Vector3(out.x*span*0.62,-0.58,out.z*0.62)
-        var frame := _basis(Vector3(out.x*_f(0.16,0.65),1.0,out.z*0.43+0.29),_f(-0.75,0.74))
-        var size := _f(0.224,0.378)
+        var anchor := Vector3(out.x*span*0.615,-0.507,out.z*0.64)
+        var frame := _basis(Vector3(out.x*_f(0.16,0.65),1.0,out.z*0.53+0.37),_f(-0.75,0.74))
+        var size := _f(0.196,0.359) * (1.0 - 0.17 * maxf(0,out.z))
         var clearance := minf(1.0,(anchor-center).slide(Vector3.UP).length()/radius)
-        var h := _f(0.48,0.66)+0.41*clearance-0.33*maxf(0,out.z)
+        var h := _f(0.393,0.56)+0.37*clearance-0.286*maxf(0,out.z)
         var hue := fposmod(oxide+_f(-0.28,0.28),1)
-        var crown := _step(anchor,frame,size,h,rng.randi_range(3,5),hue)
+        var crown := _step(anchor,frame,size,h,rng.randi_range(4,6),hue)
         if i%2==0:
             stars.glint(crown+(frame.x+frame.z)*size*0.944,frame.y,0.112,0.65)
-        for k in rng.randi_range(2,5):
+        for k in rng.randi_range(3,6):
             var x := frame.x * (-1.0 if k%2==0 else 1.0)
             var sub := size*_f(0.37,0.64)
             var p := anchor + (x*0.91 + frame.z*_f(-0.98,0.99))*size
-            _step(p,frame,sub,h*_f(0.47,0.94),3,fposmod(hue+_f(-0.14,0.11),1))
-    for j in 71:
+            _step(p,frame,sub,h*_f(0.48,0.87),3,fposmod(hue+_f(-0.14,0.11),1))
+    for j in 95:
         var a := _f(0,TAU)
         var outer := Vector3(cos(a),0,sin(a))
-        var p := Vector3(outer.x*span*0.74,_f(-0.57,-0.34),outer.z*0.72)
-        nugget(p,_f(0.035,0.112))
+        var p := Vector3(outer.x*span*_f(0.65,0.83),_f(-0.57,-0.30),outer.z*_f(0.69,0.84))
+        nugget(p,_f(0.025,0.093))
 
 func tower() -> Vector3:
-    var axis := Vector3(-side*_f(0.12,0.26),1,0.26).normalized()
+    var axis := Vector3(-side*_f(0.12,0.26),1,0.49).normalized()
     var frame := _basis(axis,_f(-0.58,0.45))
     var base := Vector3(-side*0.94,-0.58,-0.21)
     var top := _step(base,frame,0.41,_f(1.68,2.13),6,oxide)
@@ -148,7 +163,7 @@ func _spike(p: Vector3,d: Vector3,blade: Vector3,wide: float,tint: Color) -> voi
     var tip := p+d
     var ring := [mid+x*wide,mid+z*wide*0.46,mid-x*wide,mid-z*wide*0.46]
     var ridge := tint
-    ridge.b = 0.57
+    ridge.b = 1.0 if tint.b > 0.95 else 0.27
     ridge.g = 1.0
     for i in 4:
         var a: Vector3 = ring[i-1]
@@ -159,11 +174,11 @@ func _spike(p: Vector3,d: Vector3,blade: Vector3,wide: float,tint: Color) -> voi
 func wings() -> Vector3:
     var mark := Vector3.ZERO
     for sign_x in [-1,1]:
-        var root := Vector3(sign_x*0.63,-0.39,-0.31)
+        var root := Vector3(sign_x*0.48,-0.366,-0.34)
         var scale := 1.0 if sign_x==side else 0.86
         for i in 15:
-            var a := 0.23 + i*0.064 + _f(-0.021,0.021)
-            var len := (2.12 - 0.072*i + _f(-0.11,0.10))*scale
+            var a := 0.17 + i*0.059 + _f(-0.021,0.021)
+            var len := (2.55 - 0.077*i + _f(-0.11,0.10))*scale
             var d := Vector3(sign_x*sin(a),cos(a),_f(-0.29,0.14)).normalized()*len
             var p := root+Vector3(_f(-0.15,0.15),0,_f(-0.11,0.12))
             var blade := Vector3(d.y,-d.x,_f(-0.55,0.55))
@@ -177,12 +192,12 @@ func wings() -> Vector3:
 
 func halo(center: Vector3,r: float) -> Vector3:
     var mark := Vector3.ZERO
-    var amount := 38
+    var amount := 54
     for i in amount:
         var a := TAU*i/amount
         var u := Vector3(cos(a),sin(a),0)
         var start := center + u * (r*0.74) + Vector3.FORWARD * r * 0.56
-        var d := u * r * (_f(0.53,0.79) if i%2==0 else _f(0.36,0.51))
+        var d := u * r * (_f(0.59,0.87) if i%2==0 else _f(0.35,0.55))
         _spike(start,d,u.cross(Vector3.BACK),r*_f(0.035,0.077),Color(0.1,1,1))
         if i%6==0:
             stars.glint(start+d,u,0.132,0.96)

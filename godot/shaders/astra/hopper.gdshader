@@ -35,16 +35,18 @@ void fragment() {
     vec3 film = patina(hue);
     vec3 gild = mix(vec3(0.52,0.143,0.028),vec3(1.42,0.69,0.11),light);
     float brush = texture(veils,uv*vec2(0.34,2.1)).r;
-    float k = 0.15 + 0.61 * light*light + spec + 0.18 * (brush - 0.5);
+    float k = 0.088 + 0.48 * light*light + spec*0.78 + 0.14 * (brush - 0.5);
     vec3 metal = mix(film,gild,gold*gold) * k;
-    metal += vec3(0.69,0.78,1.0)*(spec*spec*0.37 + 0.045*(1.0-facing));
-    metal += vec3(0.51,0.86,1.0) * max(0.0,0.56-length(site.xz)*0.63) * max(0.0,n.y);
+    metal += vec3(0.69,0.78,1.0)*(spec*spec*0.22 + 0.029*(1.0-facing));
+    metal *= (0.74 + grain.g * 0.51);
+    metal += (0.03 + 0.10*grain.b) * film;
+    metal += vec3(0.18,0.49,0.6) * max(0.0,0.56-length(site.xz)*0.63) * max(0.0,n.y);
     metal *= COLOR.g * COLOR.g;
     if (COLOR.a < 0.5) {
         float vein = 1.0-smoothstep(0.0,0.067,abs(site.y*2.7 + 1.76 + 0.49*grain.r + 0.21*sin(site.x*6.0)));
-        vec3 base = mix(vec3(0.006,0.012,0.025),vec3(0.019,0.18,0.207),grain.r*grain.g);
+        vec3 base = mix(vec3(0.006,0.012,0.025),vec3(0.027,0.109,0.148),grain.r*grain.g);
         base += vec3(0.67,0.25,0.043) * vein * (0.32 + grain.g);
         metal = base * (0.21 + light*1.12 + grain.b*0.65) + spec*0.029;
     }
-    ALBEDO = metal;
+    ALBEDO = metal * mix(0.68,1.12,smoothstep(0.8,1.0,gold));
 }
