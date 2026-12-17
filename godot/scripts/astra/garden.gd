@@ -75,6 +75,8 @@ func grow(root: Node3D) -> void:
     var roll := rng.randf()
     if roll < 0.16:
         _moss()
+    elif roll < 0.32:
+        _fern()
     if mesh.positions.is_empty():
         return
     var mat := ShaderMaterial.new()
@@ -182,3 +184,101 @@ func _cushion(p: Vector3,r: float,h: float,tone: float) -> void:
             var neck := point+leaf*_f(0.07,0.126)
             _tube(PackedVector3Array([point,neck,neck+leaf*0.013,neck+leaf*0.035]),
                     PackedFloat32Array([0.004,0.003,0.009,0.001]),foot,Color("d8b65c"),5)
+
+# A bent rachis with alternating, folded pinnae. Lobes are shaped in the
+# leaf plane then twisted together, so both faces stay legible in a turn.
+func _pinna(p: Vector3,d: Vector3,blade: Vector3,n: Vector3,len: float,age: float) -> void:
+    var pulse := _f(0,TAU)
+    var width := len*_f(0.135,0.183)
+    var tip := Color("28a461").lerp(Color("bedc40"),age*age)
+    var dark := Color("11563d").lerp(Color("35832d"),_f(0.04,0.89))
+    var prev := [p,p,p]
+    for j in range(1,16):
+        var t := j/15.0
+        var mid := p+len*(d*t+blade*(0.14*t*t)+n*(0.077*sin(t*4.4+pulse)-0.077*sin(pulse)))
+        var wide := width*pow(maxf(0,sin(PI*pow(t,0.79))),0.62)
+        var u := blade.rotated(d,0.42*sin(t*3.1+pulse))
+        var rib := (1.0 if j%2==0 else 0.59)
+        var left := mid+wide*(u*rib-n*0.23+d*0.37)
+        var right := mid-wide*(u*(1.59-rib)+n*0.28-d*0.26)
+        var row := [left,mid,right]
+        for k in 2:
+            var col := dark.lerp(tip,0.10+0.66*t+0.18*k)
+            _tri(prev[k],row[k],row[k+1],n,col,1)
+            _tri(prev[k],row[k+1],prev[k+1],n,col,1)
+        if j<13:
+            var edge := u*0.0025*(1.0-t)
+            _tri(prev[1],mid+edge+n*0.0014,mid-edge+n*0.0014,n,tip,1)
+        prev = row
+
+func _frond(base: Vector3,lean: Vector3,size: float,arching: float) -> Vector3:
+    var path := PackedVector3Array()
+    var widths := PackedFloat32Array()
+    var orient := _f(-0.15,0.21)
+    var skew := lean.cross(Vector3.UP)
+    for i in 41:
+        var t := i/40.0
+        var y := (1.45*t-(0.43+0.34*arching)*t*t*t)
+        var x := 0.065*t+(0.52+0.44*arching)*t*t
+        var center := base+size*(Vector3.UP*y+lean*x+skew*orient*t*t)
+        path.append(center)
+        widths.append(size*lerpf(0.020,0.003,t))
+    _tube(path,widths,Color("69622a"),Color("cbe750"),8,1)
+    for i in 13:
+        for side: int in [-1,1]:
+            var j := 7+i*2+roundi(i*0.51)+(1 if side==1 else 0)
+            var t := j/40.0
+            var shaft := (path[j+1]-path[j-1]).normalized()
+            var lateral := Vector3(shaft.y,-shaft.x,0).normalized().rotated(shaft,0.36*sin(4*t)+orient+0.09*side)
+            var n := lateral.cross(shaft).normalized()
+            var d := (lateral*side+shaft*_f(0.32,0.83)+n*_f(-0.13,0.17)).normalized()
+            var blade := n.cross(d).normalized()
+            var len := size*(0.055+0.259*sin(PI*pow(t,0.77)))*_f(0.81,1.14)
+            while len>0.066 and _room(path[j]+d*len)<0.06:
+                len *= 0.73
+            if len>0.06 and _room(path[j]+d*len*0.56)>0.046:
+                _pinna(path[j],d,blade,n,len,t)
+    var end := (path[40]-path[39]).normalized()
+    _pinna(path[40],end,end.cross(Vector3.BACK).normalized(),Vector3.BACK,0.116*size,0.94)
+    return path[24]
+
+func _crozier(p: Vector3,v: Vector3,h: float) -> void:
+    # Turn an unfurling tip away from the adjacent quartz.
+    if _room(p+h*(Vector3.UP+v*0.27))<0.124:
+        v = out
+    var path := PackedVector3Array()
+    var widths := PackedFloat32Array()
+    for i in 19:
+        var t := float(i)/18.0
+        path.append(p+h*(Vector3.UP*t+v*0.108*sin(1.81*t)))
+        widths.append(0.018-0.007*t)
+    var center := path[18]+v*(h*0.162)
+    for i in range(1,57):
+        var t := i/56.0
+        var theta := t*TAU*1.53
+        var r := h*0.162*(1.0-0.88*t)
+        var normal_at := Vector3.UP*sin(theta)-v*cos(theta)
+        var q := center+normal_at*r
+        path.append(q)
+        widths.append(lerpf(0.012,0.023,t))
+        if i%2==0 and i<32:
+            var lateral := Vector3.BACK.cross(normal_at)
+            var end := q+normal_at*0.037+Vector3.BACK*_f(0,0.026)
+            _tri(q-lateral*0.022,q+lateral*0.022,end,Vector3.BACK,Color("a5cc37"),1)
+    _tube(path,widths,Color("759129"),Color("d4d945"),8,1)
+
+func _fern() -> void:
+    _locate(1.15,0.39,0.42)
+    if not seat.is_finite():
+        return
+    var side := 1.0 if seat.x >= 0.0 else -1.0
+    var outward := Vector3(side*0.9,0,0.34).normalized()
+    var p := seat - Vector3.UP*0.085
+    _reserve(seat,0.355)
+    marker = _frond(p,outward,_f(1.03,1.36),_f(-0.22,0.31))
+    var lower := Vector3(side*_f(0.25,0.82),0,0.95).normalized()
+    _frond(p+Vector3.BACK*0.025,lower,_f(0.57,0.89),_f(0.75,1.16))
+    _crozier(p+Vector3.BACK*0.057,Vector3(-side,0,0.32).normalized(),_f(0.57,0.78))
+    _crozier(p+outward*0.037+Vector3.BACK*0.038,outward,_f(0.4,0.54))
+    id = "fern"
+    label = "Fern"

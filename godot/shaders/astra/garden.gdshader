@@ -19,5 +19,12 @@ void fragment() {
     col *= 0.67+0.55*dust.g+0.21*dust.b;
     vec3 nap = texture(veils,uv*7.7).rgb;
     col *= 0.54+0.98*nap.g+0.81*nap.b;
-    ALBEDO = col*light + rim*vec3(0.045,0.081,0.013);
+    vec3 shine = rim*vec3(0.045,0.081,0.013);
+    if (UV.x > 0.5 && UV.x < 1.5) {
+        float back = max(0.0,-dot(n,sun));
+        light = 0.51+0.69*key+0.40*back;
+        col *= vec3(0.85,1.02,1.04);
+        shine = shine*0.44+vec3(0.038,0.081,0.013)*back;
+    }
+    ALBEDO = col*light + shine;
 }
