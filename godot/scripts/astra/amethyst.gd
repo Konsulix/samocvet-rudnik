@@ -6,6 +6,7 @@ const Quartz := preload("res://scripts/astra/quartz.gd")
 const Associates := preload("res://scripts/astra/associates.gd")
 const Crescent := preload("res://scripts/astra/crescent.gd")
 const Agate := preload("res://scripts/astra/agate.gd")
+const Garden := preload("res://scripts/astra/garden.gd")
 
 enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE, CRESCENT }
 enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM, RUTILE }
@@ -78,6 +79,10 @@ func _make(seed_v: int) -> Node3D:
         elif companion < 0.34:
             _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
         stone.make(root, rng)
+        var garden := Garden.new(seed_v,stone,associates,source,spine,radii)
+        garden.grow(root)
+        if garden.id != "":
+            _badge(garden.id,garden.label,garden.marker,garden.normal)
         _druse()
     associates.finish(root)
     var mask := PackedVector4Array()

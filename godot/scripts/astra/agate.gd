@@ -15,6 +15,7 @@ var phase: float
 var lean: float
 var bed := FastNoiseLite.new()
 var chisel := FastNoiseLite.new()
+var crown_faces := PackedVector3Array()
 
 func _init(rng: RandomNumberGenerator, span: float) -> void:
     width = span
@@ -82,9 +83,33 @@ func make(parent: Node3D, rng: RandomNumberGenerator) -> void:
                 batch.triangle(a, b, c, n1, shade)
                 batch.triangle(c, b, d, n2, shade)
         last = ring
+    crown_faces = batch.positions.slice(0,6*SLICES*(CROWN+1))
     var material := ShaderMaterial.new()
     material.shader = load("res://shaders/astra/agate.gdshader")
     material.set_shader_parameter("stone", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     material.set_shader_parameter("veils", load("res://assets/astra/inclusions.png"))
     material.set_shader_parameter("bed", Vector3(tilt, drop, phase))
     batch.finish(parent, "Agate", material)
+
+# Vertical ray against the triangles actually used by the chipped surface.
+# Sample only the few selected roots, not every candidate or blade.
+func pin(p: Vector3) -> Vector3:
+    var height := -INF
+    for i in range(0,crown_faces.size(),3):
+        var a := crown_faces[i]
+        var b := crown_faces[i+1]
+        var c := crown_faces[i+2]
+        if (p.x < minf(a.x,minf(b.x,c.x)) or p.x > maxf(a.x,maxf(b.x,c.x))
+                or p.z < minf(a.z,minf(b.z,c.z)) or p.z > maxf(a.z,maxf(b.z,c.z))):
+            continue
+        var u := b-a
+        var v := c-a
+        var w := p-a
+        var area := u.x*v.z-u.z*v.x
+        if absf(area) < 0.0000001:
+            continue
+        var s := (w.x*v.z-w.z*v.x)/area
+        var t := (u.x*w.z-u.z*w.x)/area
+        if s >= -0.0001 and t >= -0.0001 and s+t <= 1.0001:
+            height = maxf(height,a.y+s*u.y+t*v.y)
+    return Vector3(p.x,height,p.z)
