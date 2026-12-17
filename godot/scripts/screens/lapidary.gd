@@ -128,6 +128,11 @@ static var auto := -1.0
 var stone: Dictionary
 var _root: Control
 var _vp: SubViewport
+var _dens := 1.0
+
+## a 3D point on screen, in points (the 3D view is _dens times denser)
+func _scr(p: Vector3) -> Vector2:
+	return _cam.unproject_position(p) / _dens
 var _cam: Camera3D
 var _holder: Node3D
 var _spin: Node3D
@@ -383,12 +388,17 @@ func _ready() -> void:
 			bg.add_child(fx)
 			_disc_fx.append(fx)
 	var svc := SubViewportContainer.new()
-	svc.stretch = true
+	# the 3D renders at the screen's real pixel density (a stretched container drew it
+	# at point size: on a 3x phone the machine and the stone came out blurred)
+	_dens = maxf(1.0, _root.get_viewport().get_final_transform().get_scale().x)
+	svc.stretch = false
 	svc.position = Vector2.ZERO
-	svc.size = vs
+	svc.size = vs * _dens
+	svc.scale = Vector2.ONE / _dens
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(svc)
 	_vp = SubViewport.new()
+	_vp.size = Vector2i((vs * _dens).ceil())
 	_vp.own_world_3d = true
 	_vp.transparent_bg = _painted
 	_vp.msaa_3d = Viewport.MSAA_4X
@@ -516,7 +526,7 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("lapi_poke="):
 			get_tree().create_timer(float(arg.split("=")[1])).timeout.connect(func() -> void:
-				var at := _cam.unproject_position(_hand.global_position.lerp(_hand_tip.global_position, 0.3))
+				var at := _scr(_hand.global_position.lerp(_hand_tip.global_position, 0.3))
 				var ev := InputEventMouseButton.new()
 				ev.button_index = MOUSE_BUTTON_LEFT
 				ev.pressed = true
@@ -1025,8 +1035,8 @@ func _gone() -> float:
 ## is a screen point on the ghost arm (from its grip up to its fire)?
 func _on_hand(pos: Vector2) -> bool:
 	if not _hand or not _hand_tip or not _hand.is_visible_in_tree(): return false
-	var a := _cam.unproject_position(_hand.global_position)
-	var b := _cam.unproject_position(_hand_tip.global_position)
+	var a := _scr(_hand.global_position)
+	var b := _scr(_hand_tip.global_position)
 	var ab := b - a
 	var k := clampf((pos - a).dot(ab) / maxf(ab.length_squared(), 1.0), 0.0, 1.0)
 	return (a + ab * k).distance_to(pos) < 26.0
@@ -1230,10 +1240,10 @@ func _quality() -> float:
 
 ## sparks from where the stone meets the lap
 func _sparks(score: float) -> void:
-	var at := _cam.unproject_position(_holder.position + Vector3(0, -0.42, 0.1))
+	var at := _scr(_holder.position + Vector3(0, -0.42, 0.1))
 	var cont := _vp.get_parent() as Control
 	var sp := CPUParticles2D.new()
-	sp.position = cont.position + at * (cont.size / Vector2(_vp.size))
+	sp.position = cont.position + at
 	sp.one_shot = true
 	sp.explosiveness = 0.85
 	sp.amount = 26 if score >= 1.0 else 14
@@ -1391,7 +1401,7 @@ func _draw_diag() -> void:
 
 ## a grade's word flies up from the stone
 func _pop(t: String, col: Color) -> void:
-	var at := _cam.unproject_position(_holder.position)
+	var at := _scr(_holder.position)
 	var l := Kit.label(t, 30, UI.display, col)
 	l.add_theme_constant_override("outline_size", 8)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -1436,7 +1446,7 @@ func _close_pressed() -> void:
 
 func _draw_rays() -> void:
 	if not _over: return
-	var c := _cam.unproject_position(_holder.position)
+	var c := _scr(_holder.position)
 	var k := minf(1.0, _final / 0.8)
 	var col := Color(_gem_col().lightened(0.5), 0.055 * k)
 	for i in 14:
