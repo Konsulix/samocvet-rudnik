@@ -15,6 +15,8 @@ uniform vec3 rim;
 uniform vec3 pearl;
 uniform int zone;
 uniform int lead;
+uniform int inclusion;
+uniform vec4 sheet;
 
 varying vec3 site;
 varying vec4 cell;
@@ -223,6 +225,35 @@ vec4 behind(vec3 p, vec3 d, int owner) {
     return vec4(shade*(0.039+light*light*0.63)+detail,0.92*smoothstep(0.0,0.09,deep));
 }
 
+// A healed cleavage lens in specimen coordinates. Only a ray that actually
+// crosses the finite lens before leaving the glass can see the colours.
+vec4 film(vec3 origin, vec3 ray, float reach, float seed) {
+    vec3 u = vec3(sheet.xy,0.0);
+    vec3 v = vec3(-u.y,u.x,0.0)*cos(sheet.z)+vec3(0,0,sin(sheet.z));
+    vec3 n = cross(u,v);
+    float den = dot(ray,n);
+    float t = (sheet.w-dot(origin,n)) / (den + (den < 0.0 ? -0.0001 : 0.0001));
+    float fade = smoothstep(0.0,0.096,min(t,reach-t))*smoothstep(0.058,0.45,abs(den));
+    vec3 s = origin+ray*clamp(t,0.0,reach);
+    vec2 p = vec2(dot(s,u),dot(s,v));
+    vec3 mist = texture(veils,p*vec2(0.21,0.35)+seed).rgb;
+    vec3 lace = texture(veils,p*vec2(0.54,0.81)-seed).rgb;
+    p.y += 0.24*p.x*p.x-0.092+0.08*(mist.r-0.5);
+    float rim_dist = length(p*vec2(1.04,3.98));
+    float patch = 1.0-smoothstep(0.71,1.02,rim_dist+0.58*(mist.g-0.5));
+    float broken = smoothstep(0.31,0.62,0.50*mist.r+0.32*lace.g+0.18*lace.r);
+    float vein = abs(p.y+0.085-0.025*lace.r+0.016*mist.g);
+    float fracture = 1.0-smoothstep(0.0,0.024,vein);
+    float wave = 0.52*p.x+0.63*p.y-0.48*rim_dist+0.17*mist.r+0.094*lace.g;
+    float hue = wave*(0.62+0.38*abs(den))+0.60*abs(den)+seed;
+    vec3 spectrum = 0.51+0.49*cos(6.28318*(hue+vec3(0.0,0.6667,0.3333)));
+    spectrum = spectrum*spectrum;
+    float edge_light = 1.0-smoothstep(0.0,0.052,abs(rim_dist-0.75+0.18*mist.r));
+    float dust = 0.014+0.27*lace.b+0.13*edge_light+0.22*fracture;
+    vec3 color = spectrum*(0.22+0.40*mist.g+0.43*lace.g)+vec3(0.56,0.77,1.0)*dust;
+    return vec4(color,fade*patch*min(1.0,0.12+0.86*broken+0.41*fracture));
+}
+
 void fragment() {
     mat3 inverse_frame = transpose(frame);
     vec3 n = normalize(inverse_frame * NORMAL);
@@ -334,6 +365,11 @@ void fragment() {
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
+    if (inclusion==1 && owner==lead) {
+        vec4 band = film(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
+        body = mix(body,body*0.26+band.rgb,band.a*0.92);
+        alpha += band.a*0.39;
+    }
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }

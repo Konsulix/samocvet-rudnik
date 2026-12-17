@@ -22,6 +22,8 @@ var water: Vector3
 var rim: Vector3
 var pearl: Vector3
 var glow := Color("236983")
+var inclusion := 0
+var plane := Vector4.ZERO
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -36,6 +38,14 @@ func _badge(key: String, title: String, c: Cell, direction: Vector3) -> void:
 func _make(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
+    var companion := _arrange(seed_v)
+    _finish(root, seed_v, companion)
+    root.set_meta("astra_genes", genes)
+    root.set_meta("grown", grown)
+    root.set_meta("glow", glow)
+    return root
+
+func _arrange(seed_v: int) -> float:
     rng.seed = seed_v ^ 0x5bc47f8e
     var traits := RandomNumberGenerator.new()
     traits.seed = seed_v ^ 0x1cb7ca42
@@ -68,11 +78,9 @@ func _make(seed_v: int) -> Node3D:
     _palette(traits.randf(), tone, shade)
     for c in cells:
         c.grade = traits.randf()
-    _finish(root, seed_v, traits.randf())
-    root.set_meta("astra_genes", genes)
-    root.set_meta("grown", grown)
-    root.set_meta("glow", glow)
-    return root
+    var companion := traits.randf()
+    _inclusion(traits)
+    return companion
 
 func _palette(chance: float, tone: float, shade: float) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]
@@ -110,6 +118,21 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         rim = Vector3(0.009, 0.32, 0.38).lerp(Vector3(0.093, 0.018, 0.59), shade)
         pearl = Vector3(0.17, 1.05, 0.64).lerp(Vector3(0.13, 0.84, 1.24), tone)
         glow = Color("22705d").lerp(Color("214884"), tone)
+
+func _inclusion(traits: RandomNumberGenerator) -> void:
+    # Reserve the small blocks of the stairway and arch, and the amber
+    # nucleus, for their existing silhouettes and colour zones.
+    if habit == Habit.STAIR or habit == Habit.GATE or zone == Zone.DUSK:
+        return
+    var roll := traits.randf()
+    if roll >= 0.16:
+        return
+    inclusion = 1
+    var angle := hand*traits.randf_range(0.39,0.82)
+    var axis := Vector2.from_angle(angle)
+    var tilt := traits.randf_range(0.27,0.67)
+    plane = Vector4(axis.x,axis.y,tilt,traits.randf_range(0.11,0.33))
+    _badge("iris","Iris veil",cells[0],Vector3(0.29*hand,0.51,1.0))
 
 func _frame(roll: float, yaw: float, tilt: float) -> Basis:
     return Basis(Vector3.BACK, hand * roll) * Basis(Vector3.UP, hand * yaw) * Basis(Vector3.RIGHT, tilt)
@@ -250,4 +273,6 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
     mat.set_shader_parameter("lead", 1 if habit == Habit.STAIR else 0)
+    mat.set_shader_parameter("inclusion",inclusion)
+    mat.set_shader_parameter("sheet",plane)
     batch.finish(parent, "Cleavage", mat)
