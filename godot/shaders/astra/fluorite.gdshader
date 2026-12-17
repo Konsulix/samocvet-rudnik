@@ -1,0 +1,201 @@
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_always, blend_mix;
+
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform vec4 shelf;
+uniform float phase;
+uniform vec4 cores[10];
+uniform vec4 spins[10];
+uniform int count;
+uniform vec3 water;
+uniform vec3 rim;
+uniform bool tidal;
+
+varying vec3 site;
+varying vec4 cell;
+varying flat vec4 spin;
+varying flat mat3 frame;
+
+vec3 rotate_by(vec4 q, vec3 v) {
+    return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    frame = mat3(normalize(m * rotate_by(CUSTOM1,vec3(1,0,0))),
+                 normalize(m * rotate_by(CUSTOM1,vec3(0,1,0))),
+                 normalize(m * rotate_by(CUSTOM1,vec3(0,0,1))));
+    site = VERTEX;
+    cell = CUSTOM0;
+    spin = CUSTOM1;
+}
+
+float hi(vec3 x) { return max(max(x.x,x.y),x.z); }
+float lo(vec3 x) { return min(min(x.x,x.y),x.z); }
+float sq(float x) { return x * x; }
+vec3 reciprocal(vec3 d) {
+    return mix(vec3(-1.0), vec3(1.0), step(vec3(0.0), d)) / max(abs(d), vec3(0.00005));
+}
+
+// Dot products against four body diagonals. Together with the coordinate
+// axes they describe the same fourteen bounding planes as the actual mesh.
+vec4 diagonal(vec3 p) {
+    float a = p.x + p.y + p.z;
+    return vec4(vec3(a) - 2.0 * p, a);
+}
+
+vec4 escape(vec3 p, vec3 d, float cut) {
+    vec3 travel = (1.0 - sign(d)*p) / max(abs(d),vec3(0.00005));
+    float t = lo(travel);
+    vec3 n = step(travel,vec3(t)) * sign(d);
+    vec4 den = diagonal(d);
+    vec4 near = (cut - sign(den)*diagonal(p)) / max(abs(den),vec4(0.00005));
+    float b = min(min(near.x,near.y),min(near.z,near.w));
+    if (b < t) {
+        vec4 m = step(near,vec4(b)) * sign(den);
+        n = vec3(dot(m,vec4(1.0))) - 2.0*m.xyz;
+        t = b;
+    }
+    return vec4(normalize(n),max(0.0001,t));
+}
+
+// An interval inside the crystal. Clipping both ends is important after an
+// internal reflection, or when the rock cuts a ray short.
+vec2 interval(vec3 p, vec3 inv_d, float radius) {
+    vec3 center = -p * inv_d;
+    vec3 span = abs(inv_d) * radius;
+    return vec2(hi(center - span), lo(center + span));
+}
+
+float inside(vec3 p, vec3 inv_d, float r, float end) {
+    vec2 h = interval(p,inv_d,r);
+    return max(0.0,min(end,h.y) - max(h.x,0.0));
+}
+
+// Soft boxes in the studio, viewed in the mirror of the entrance plane.
+// A finite distance gives the long banks of light a footprint on a facet.
+float panel(vec3 ray, vec3 axis, vec3 tangent, vec2 size, float blur) {
+    vec2 q = abs(vec2(dot(ray,tangent),dot(ray,cross(axis,tangent))));
+    vec2 a = 1.0 - smoothstep(size,size+blur,q);
+    return a.x*a.y*smoothstep(0.12,0.65,dot(ray,axis));
+}
+
+vec3 reflection(vec3 r) {
+    float main = panel(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.127,0.42),0.076);
+    float tall = panel(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.067,0.65),0.039);
+    float silk = panel(r,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.64,0.13),0.055);
+    float fill = smoothstep(0.28,0.82,r.y) + 0.75*smoothstep(0.62,0.92,-r.z);
+    return vec3(0.38,0.45,0.65)*(fill + 0.11) + vec3(1.06,0.98,0.81)*(main*11.0)
+         + vec3(0.66,0.91,1.05)*(11.0*tall + 5.0*silk);
+}
+
+// Trace from the rear facet in specimen space, without reading the screen.
+// The contact plane and oriented neighbours are those used by the generator.
+vec4 behind(vec3 p, vec3 d, int owner) {
+    float distance = 6.0;
+    vec4 result = vec4(0);
+    vec3 tilt = vec3(-shelf.z,1,shelf.w);
+    float grade = dot(tilt,d);
+    float t = -dot(tilt,p) / min(-0.0001,grade);
+    vec3 q = p + d * max(t,0.0);
+    if (grade < -0.003 && t > -0.12 && length(q.xz/shelf.xy) < 0.96) {
+        distance = t;
+        vec3 grit = textureLod(stone,q.xz*vec2(0.46,0.54)+phase,1.3).rgb;
+        float dust = textureLod(veils,q.xz*0.73,1.4).g;
+        result = vec4((0.07+grit*(1.13+dust))*vec3(0.67,0.76,1.05),0.90);
+    }
+    for (int i = 0; i < 10; ++i) {
+        if (i >= count) break;
+        if (i == owner) continue;
+        vec4 c = cores[i];
+        vec4 rot = spins[i];
+        vec3 v = rotate_by(rot,p-c.xyz);
+        vec3 f = rotate_by(rot,d);
+        vec2 segment = interval(v,reciprocal(f),c.w);
+        float start = max(0.0,segment.x);
+        if (segment.y > start && start < distance) {
+            distance = start;
+            vec3 x = (v + start*f) / c.w;
+            vec3 y = (v + segment.y*f) / c.w;
+            float deep = (segment.y-start) / c.w;
+            float stripe = 1.0-smoothstep(0.025,0.131,abs(hi(abs(x+y)*0.5)-0.74));
+            vec3 face = step(vec3(0.996),abs(y))*sign(y);
+            float light = clamp(0.50+dot(vec3(-0.3,0.25,-0.21),face),0.07,0.99);
+            vec3 shade = mix(rim,water,smoothstep(0.5,2.1,deep));
+            result = vec4(shade*(0.08+light*light)+vec3(0.11,0.14,0.16)*stripe,
+                          0.85*smoothstep(0.0,0.063,deep));
+        }
+    }
+    return result;
+}
+
+void fragment() {
+    mat3 inverse_frame = transpose(frame);
+    vec3 n = normalize(inverse_frame * NORMAL);
+    vec3 view = normalize(inverse_frame * VIEW);
+    vec3 d = refract(-view,n,0.6993);
+    vec3 p = cell.xyz * 0.9998;
+    float seed = COLOR.r;
+    float radius = UV.y;
+    vec4 hit = escape(p,d,cell.w);
+    vec3 far = p+d*hit.w;
+    vec3 mirror = reflect(d,hit.xyz);
+    float bounce = 1.0-smoothstep(0.68,0.732,dot(hit.xyz,d));
+    vec4 second = escape(far-hit.xyz*0.0005,mirror,cell.w);
+    vec3 back = far + mirror*second.w*bounce;
+    vec3 last = mix(d,mirror,bounce);
+    vec3 final_n = normalize(mix(hit.xyz,second.xyz,bounce));
+    vec3 outgoing = refract(last,-final_n,1.43);
+    if (dot(outgoing,outgoing) < 0.01) outgoing = reflect(last,final_n);
+    vec3 probe = site + rotate_by(spin,back-p)*radius;
+    int owner = int(round(UV.x));
+    vec4 through = behind(probe,rotate_by(spin,outgoing),owner);
+    vec3 e = frame*final_n;
+    vec3 l = frame*reflect(last,final_n);
+    float total = hit.w + 0.76*bounce*second.w;
+    vec3 inv_d = reciprocal(d);
+    float growth = 0.64 + 0.16*seed;
+    float inner = inside(p,inv_d,growth,hit.w);
+    float shell = inside(p,inv_d,growth+0.067,hit.w) - inner;
+    float nucleus = inside(p,inv_d,0.43+0.05*seed,hit.w);
+    if (bounce > 0.0) {
+        inner += 0.76*bounce*inside(far,reciprocal(mirror),growth,second.w);
+    }
+    vec3 m = p + 0.5*hit.w*d;
+    vec3 frost = texture(veils, m.xy * 0.29 + m.z*vec2(-0.13,0.19) + seed).rgb;
+    vec3 grit = texture(veils, back.yz*0.25 + vec2(0.21,-0.08)*back.x - seed).rgb;
+    float fog = smoothstep(0.55,0.77,0.67*frost.r+0.33*grit.r);
+    float density = (0.50 + 0.90*radius)*(0.91 + 0.18*seed + 0.16*fog);
+    vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
+    vec3 core = mix(water, vec3(0.022,0.99,0.63),0.28*seed);
+    vec3 edge = rim;
+    if (tidal) {
+        edge = vec3(0.141,0.009,0.48);
+        core = vec3(0.014,0.92,0.53);
+        bands.z *= 2.8;
+    }
+    vec3 weight = max(vec3(0.0),vec3(0.42*bands.x+1.47*bands.z,1.22*bands.y,0.31*nucleus));
+    float amount = dot(weight,vec3(1.0));
+    vec3 color = (weight.x*edge + weight.y*core + weight.z*vec3(0.21,1.15,1.17)) / max(0.001,amount);
+    float dye = 1.0-exp2(-amount*1.64);
+    vec3 attenuation = exp2(-amount * (vec3(1.44)-color*1.21));
+    float key = clamp(0.39+0.29*e.y-0.24*e.x+0.32*l.y+0.13*grit.g,0.10,1.0);
+    float source = (0.18 + 0.90*key*key + 0.14*grit.g+0.12*fog) * (1.0 - 0.55*through.a);
+    vec3 body = color * dye * source;
+    body += mix(vec3(0.085,0.132,0.17)*(0.36+key),through.rgb,through.a)*attenuation;
+    body += (0.029*bounce+0.063*fog+0.16*grit.b)*vec3(0.78,0.85,1.0)*dye;
+    // The thin bright contours belong to the buried layer, split by refraction.
+    float fine = inside(p,inv_d,growth+0.013,hit.w) - inner;
+    body += (core+0.16) * clamp(fine*1.2,0.0,0.37) * (0.16+frost.g);
+    vec3 r = reflect(-VIEW,NORMAL);
+    vec3 window = reflection(normalize(r+frame*(cell.xyz*radius)*0.58));
+    float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
+    vec3 spec = window * (0.035+0.21*grazing);
+    spec += vec3(0.39,0.59,0.89)*(0.37*grazing + COLOR.b*(0.045 + 0.083*max(0.0,r.y)));
+    float cover = dot(site,vec3(-shelf.z,1,shelf.w));
+    float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);
+    float alpha = 0.13 + 0.53*dye + 0.16*bounce + 0.31*through.a;
+    ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
+    ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
+}
