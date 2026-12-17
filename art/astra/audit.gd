@@ -37,7 +37,8 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
     for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide", "nucleus", "emitter", "spill",
             "rock_map", "bases", "axes", "count", "geode", "incline", "contacts", "contact_count",
             "moss_color", "moss_normal", "tissue", "pigment", "relief",
-            "cores", "spins", "habit", "shelf", "water", "rim", "pearl", "lead", "bounce", "terraces", "inclusion", "sheet"]:
+            "cores", "spins", "habit", "shelf", "water", "rim", "pearl", "lead", "bounce", "terraces",
+            "inclusion", "sheet", "dendrites"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue

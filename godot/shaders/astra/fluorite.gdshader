@@ -4,6 +4,7 @@ render_mode unshaded, cull_back, depth_draw_always, blend_mix;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
+uniform sampler2D dendrites : hint_default_black, repeat_disable, filter_linear_mipmap;
 uniform vec4 shelf;
 uniform float phase;
 uniform vec4 cores[10];
@@ -254,6 +255,37 @@ vec4 film(vec3 origin, vec3 ray, float reach, float seed) {
     return vec4(color,fade*patch*min(1.0,0.12+0.86*broken+0.41*fracture));
 }
 
+// Three nonparallel joints carry independently branched silver deposits.
+// The front stem and both side fans parallax and disappear at different
+// angles. Each channel stores a thickness field, not a lit image.
+vec4 silver(vec3 origin, vec3 ray, float reach, float seed) {
+    vec3 u = vec3(sheet.xy,0.0);
+    vec3 v = vec3(-u.y,u.x,0.0)*cos(sheet.z)+vec3(0,0,sin(sheet.z));
+    vec3 n = cross(u,v);
+    vec3 s = vec3(dot(origin,u),dot(origin,v),dot(origin,n));
+    vec3 d = vec3(dot(ray,u),dot(ray,v),dot(ray,n));
+    vec3 shear = vec3(0.0,-0.46,0.36);
+    vec3 den = d.z + shear*d.x;
+    vec3 z = sheet.w+vec3(0.0,-0.19,-0.058);
+    vec3 t = (z-s.z-shear*s.x)*reciprocal(den);
+    vec3 mask = smoothstep(vec3(0.0),vec3(0.055),min(t,reach-t))
+              *smoothstep(vec3(0.05),vec3(0.29),abs(den));
+    vec3 x = s.x+d.x*clamp(t,vec3(0),vec3(reach));
+    vec3 y = s.y+d.y*clamp(t,vec3(0),vec3(reach));
+    vec3 width = vec3(0.51,0.64-0.18*seed,0.43+0.21*seed);
+    vec3 a = x*width+0.5;
+    vec3 b = 0.5-y*vec3(0.50,0.55,0.60);
+    vec3 mass = vec3(texture(dendrites,vec2(a.x,b.x)).r,
+                     texture(dendrites,vec2(a.y,b.y)).g,
+                     texture(dendrites,vec2(a.z,b.z)).b)*mask;
+    vec3 rough = texture(veils,vec2(a.x,b.x)*1.43-seed).rgb;
+    float depth = dot(mass,vec3(1.0,0.72,0.61));
+    float metal = smoothstep(0.076,0.60,depth);
+    vec3 light = mix(vec3(0.18,0.38,0.63),vec3(1.05,0.91,0.68),rough.g);
+    float shine = 0.10+0.76*rough.g+0.16*rough.r+0.30*abs(d.x);
+    return vec4(light*shine*(0.053+0.99*metal),1.0-exp2(-4.6*depth));
+}
+
 void fragment() {
     mat3 inverse_frame = transpose(frame);
     vec3 n = normalize(inverse_frame * NORMAL);
@@ -369,6 +401,10 @@ void fragment() {
         vec4 band = film(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
         body = mix(body,body*0.26+band.rgb,band.a*0.92);
         alpha += band.a*0.39;
+    } else if (inclusion==2 && owner==lead) {
+        vec4 lace = silver(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
+        body = mix(body,lace.rgb,lace.a);
+        alpha = mix(alpha,1.0,lace.a);
     }
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);

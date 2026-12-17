@@ -125,14 +125,23 @@ func _inclusion(traits: RandomNumberGenerator) -> void:
     if habit == Habit.STAIR or habit == Habit.GATE or zone == Zone.DUSK:
         return
     var roll := traits.randf()
-    if roll >= 0.16:
+    var angle: float
+    if roll < 0.16:
+        inclusion = 1
+        angle = hand*traits.randf_range(0.39,0.82)
+        _badge("iris","Iris veil",cells[0],Vector3(0.21*hand,0.04,1.0))
+    elif habit == Habit.POCKET and roll < 0.30:
+        inclusion = 2
+        angle = hand*traits.randf_range(-0.49,0.49)
+        _badge("silver","Silver lace",cells[0],Vector3(0.035,0.16,1.0))
+    else:
         return
-    inclusion = 1
-    var angle := hand*traits.randf_range(0.39,0.82)
     var axis := Vector2.from_angle(angle)
     var tilt := traits.randf_range(0.27,0.67)
     plane = Vector4(axis.x,axis.y,tilt,traits.randf_range(0.11,0.33))
-    _badge("iris","Iris veil",cells[0],Vector3(0.29*hand,0.51,1.0))
+    if zone != Zone.CLEAR:
+        var key := ["","tidal","honey","blossom"][zone] as String
+        grown[key] = [cells[0].surface(Vector3(-0.42*hand,0.53,1.0))]
 
 func _frame(roll: float, yaw: float, tilt: float) -> Basis:
     return Basis(Vector3.BACK, hand * roll) * Basis(Vector3.UP, hand * yaw) * Basis(Vector3.RIGHT, tilt)
@@ -275,4 +284,6 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("lead", 1 if habit == Habit.STAIR else 0)
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("sheet",plane)
+    if inclusion == 2:
+        mat.set_shader_parameter("dendrites",load("res://assets/astra/fluorite_lace.png"))
     batch.finish(parent, "Cleavage", mat)
