@@ -1,0 +1,105 @@
+## A broken, tilted strip of host rock. The upper surface is shared by the
+## matrix, the crystal roots, and the approximation seen through the glass.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const ROCK := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
+const FIELDS := "res://assets/astra/inclusions.png"
+const RAYS := 88
+const LIP := 14
+const WALL := 13
+const BASE := 8
+
+var width: float
+var depth: float
+var thickness: float
+var slope: float
+var pitch: float
+var phase: float
+var slip: Vector2
+var outline := PackedVector2Array()
+var ledge := FastNoiseLite.new()
+var chisel := FastNoiseLite.new()
+var rng := RandomNumberGenerator.new()
+
+func _init(seed_v: int, span: float, aspect: float) -> void:
+    rng.seed = seed_v ^ 0x4267bd16
+    width = span
+    depth = span * aspect
+    thickness = _f(0.39, 0.53) * span
+    slope = _f(-0.15, 0.15)
+    pitch = _f(0.21, 0.32)
+    phase = _f(-3.1, 3.1)
+    slip = Vector2(_f(-0.24, 0.24), _f(-0.08, 0.16))
+    ledge.seed = rng.randi()
+    ledge.frequency = 2.8
+    ledge.fractal_octaves = 3
+    chisel.seed = rng.randi()
+    chisel.frequency = 9.5
+    chisel.fractal_octaves = 3
+    var corners := rng.randi_range(10, 14)
+    for i in corners:
+        var a := TAU * (i + _f(-0.18, 0.18)) / corners
+        outline.append(Vector2.from_angle(a) * _f(0.84, 1.11) * Vector2(width, depth))
+
+func _f(low: float, high: float) -> float:
+    return rng.randf_range(low, high)
+
+func point(x: float, z: float) -> Vector3:
+    var height := slope * x - pitch * z + 0.13 * ledge.get_noise_2d(x, z)
+    height += 0.051 * chisel.get_noise_2d(x, z) + 0.047 * sin(3.2 * x + phase)
+    return Vector3(x, height, z)
+
+func radial(turn: float, radius: float) -> Vector3:
+    var f := fposmod(turn, 1.0) * outline.size()
+    var i := floori(f)
+    var p := outline[i].lerp(outline[(i + 1) % outline.size()], f - i) * radius
+    return point(p.x, p.y)
+
+func _split(turn: float, row: float) -> Vector3:
+    var t := clampf((row - LIP) / WALL, 0, 1)
+    var foot := clampf((row - LIP - WALL) / BASE, 0, 1)
+    var r := minf(1, row / LIP) * (1.0 - foot)
+    var p := radial(turn, r)
+    var deep := thickness + 0.11 * sin(2.4 * p.x + 1.6 * p.z - phase)
+    var fault := ledge.get_noise_3d(p.x, t * 0.45, p.z)
+    var chip := chisel.get_noise_3d(p.x, t * 0.53, p.z)
+    var edge := smoothstep(0.61, 1.0, r)
+    var step := maxf(0.0, t - 0.34 - 0.14 * fault)
+    var shrink := 0.053 * t - 0.48 * step + 0.14 * fault + 0.056 * chip
+    var xz := Vector2(p.x, p.z) * (1.0 + edge * shrink) + t * slip
+    var y := p.y - deep * t - 0.09 * foot + edge * (0.057 * chip + 0.054 * fault)
+    return Vector3(xz.x, y, xz.y)
+
+func bind(mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("stone", load(ROCK))
+    mat.set_shader_parameter("veils", load(FIELDS))
+    mat.set_shader_parameter("shelf", Vector4(width, depth, slope, pitch))
+    mat.set_shader_parameter("phase", phase)
+
+func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
+    var mesh := Batch.new()
+    var prev := PackedVector3Array()
+    for j in LIP + WALL + BASE + 1:
+        var ring := PackedVector3Array()
+        var pole := j == 0 or j == LIP + WALL + BASE
+        for i in RAYS:
+            var turn := (i + 0.43 * (j % 2) + _f(-0.20, 0.20)) / RAYS
+            var h := j + (0.0 if pole else _f(-0.24, 0.24))
+            ring.append(_split(turn, h))
+        if not prev.is_empty():
+            for i in RAYS:
+                var a := prev[i-1]
+                var b := prev[i]
+                var c := ring[i-1]
+                var d := ring[i]
+                var shade := Color(_f(0.31, 0.71), clampf((j - LIP) / float(WALL), 0, 1), 0)
+                mesh.triangle(a, b, c, (b-a).cross(c-a), shade)
+                mesh.triangle(b, d, c, (d-b).cross(c-b), shade)
+        prev = ring
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/fluorite_matrix.gdshader")
+    bind(mat)
+    mat.set_shader_parameter("cores", contact)
+    mat.set_shader_parameter("bounce", tint)
+    mesh.finish(parent, "Lode", mat)
