@@ -11,6 +11,7 @@ var count := 0
 var max_ms := 0.0
 var max_triangles := 0
 var max_surfaces := 0
+var checked_growth := 0
 var scr: GDScript
 
 func _init() -> void:
@@ -32,7 +33,8 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
     sha.update(shader.resource_path.to_utf8_buffer())
     # Uniform reflection can be empty in a headless renderer. Read the actual
     # per-instance parameters, including the texture paths, without GPU readback.
-    for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide", "nucleus", "emitter", "spill"]:
+    for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide", "nucleus", "emitter", "spill",
+            "rock_map", "bases", "axes", "count", "geode", "incline", "contacts", "contact_count"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue
@@ -46,7 +48,51 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
             check(is_finite(value),"non-finite shader value")
         elif value is Vector3 or value is Vector4:
             check(value.is_finite(),"non-finite shader vector")
+        elif value is PackedVector4Array:
+            for item in value:
+                check(item.is_finite(),"non-finite shader array")
         sha.update(var_to_bytes([key,value]))
+
+# Test the badge against the actual static mesh, and the plant / bubble
+# vertices against the same large-prism capsules the optics receive.
+func inspect_growth(node: Node3D, genes: Dictionary, grown: Dictionary) -> void:
+    var key := ""
+    for trait_name in ["moss","fern","mushrooms","bubbles"]:
+        if genes.has(trait_name):
+            check(key.is_empty(),"multiple garden badges")
+            key = trait_name
+    var garden := node.get_node_or_null("Garden") as MeshInstance3D
+    check((garden != null) == (key != ""),"garden and badge disagree")
+    if not garden or key.is_empty() or not grown.has(key):
+        return
+    var vs: PackedVector3Array = garden.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+    var anchor: Vector3 = grown[key][0][0]
+    var nearest := INF
+    for p in vs:
+        nearest = minf(nearest,p.distance_squared_to(anchor))
+    check(nearest < 0.06*0.06,"callout is away from its growth")
+    var quartz := node.get_node_or_null("Quartz") as MeshInstance3D
+    if not quartz:
+        check(false,"missing quartz")
+        return
+    var mat := quartz.mesh.surface_get_material(0) as ShaderMaterial
+    var bases: PackedVector4Array = mat.get_shader_parameter("bases")
+    var axes: PackedVector4Array = mat.get_shader_parameter("axes")
+    var active: int = mat.get_shader_parameter("count")
+    check(active>0 and active<=12 and axes.size()==12 and bases.size()==12,"invalid optical proxies")
+    for j in active:
+        var a := axes[j]
+        var b := bases[j]
+        var axis := Vector3(a.x,a.y,a.z)
+        var foot := Vector3(b.x,b.y,b.z)
+        var r := b.w*1.106
+        for p in vs:
+            var delta := p-foot
+            delta -= axis*clampf(delta.dot(axis)*a.w,0.0,1.0)
+            if delta.length_squared()<r*r-0.00001:
+                check(false,"growth inside quartz safety margin")
+                return
+    checked_growth += 1
 
 func inspect(node: Node3D) -> String:
     check(node.has_meta("astra_genes") and node.has_meta("grown"),"missing gene metadata")
@@ -61,6 +107,8 @@ func inspect(node: Node3D) -> String:
         for place in grown[key]:
             check(place.size() == 2 and place[0] is Vector3 and place[1] is Vector3,"pin shape")
             check(place[0].is_finite() and place[1].is_normalized(),"invalid pin")
+    if node.name == "Amethyst":
+        inspect_growth(node,genes,grown)
     var sha := HashingContext.new()
     sha.start(HashingContext.HASH_SHA256)
     sha.update(var_to_bytes([genes,grown,glow]))
@@ -132,6 +180,8 @@ func run() -> void:
     check(distinct.size() == reference.size(),"duplicate geometry and metadata for different seeds")
     print("AUDIT ",args[0]," ",count," worker builds, ",distinct.size()," unique, max %.1f ms" % max_ms,
             ", max ",max_triangles," triangles, max ",max_surfaces," surfaces, ",failures," failures")
+    if checked_growth:
+        print("AUDIT growth ",checked_growth," verified meshes and pins")
     print("AUDIT traits ",all_genes)
     print("AUDIT textures ",textures)
     quit(0 if failures == 0 else 1)
