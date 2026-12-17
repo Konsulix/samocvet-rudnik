@@ -610,12 +610,12 @@ func _nests(druzy: bool) -> void:
 			var c: Vector3 = boxes[i][0]
 			var b: Basis = boxes[i][1]
 			var hv: Vector3 = boxes[i][2]
-			if hv.x < 0.08: continue
+			if hv.x < 0.04: continue
 			var ax: Vector3 = [Vector3.UP, Vector3.BACK, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD][rng.randi_range(0, 4)]
 			var p := c + b * ((ax + Vector3(_f(-0.85, 0.85), _f(-0.85, 0.85), _f(-0.85, 0.85)).slide(ax)) * hv)
 			var s := _f(0.006, 0.014)
 			_small(p, b * Basis(ax, _f(0, 1.0)), s, 0)
-			if k == 0: _badge("druzy", p, (b * ax).normalized())
+			_badge("druzy", p, (b * ax).normalized())
 
 ## a nest: small crystals packed tight round a point, biggest in its middle, sunk into each other
 func _nest(nc: Vector3, n: int, rad: float, kind: int, smax: float) -> void:

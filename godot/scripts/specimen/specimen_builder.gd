@@ -938,10 +938,11 @@ func _pyrite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary
 	var rg := Geo.new()
 	for v: Vector3 in stone.crown_faces: rg.v.append(xf * v)
 	st.rock_geo = rg
+	# (a place on the plate the crystals leave free: the shared layer's life grows round them, not into their boxes)
 	st.pick = func() -> Vector3:
-		for k in 8:
+		for k in 16:
 			var p: Vector3 = stone.surface(rng.next() * TAU, sqrt(rng.next()) * 0.95)
-			if not P._on_sun(p): return xf * p
+			if not P._on_sun(p) and (k > 11 or not P._inside(p, 0.04)): return xf * p
 		return xf * (stone.surface(rng.next() * TAU, 0.92) as Vector3)
 	st.nrm = func(w: Vector3) -> Vector3: return (xf.basis * (nrm_her.call(inv * w) as Vector3)).normalized()
 	var hol := []
@@ -950,9 +951,11 @@ func _pyrite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary
 		if P._on_sun(p): continue
 		if P.exposure(p, Vector3.UP) < 0.7: hol.append([xf * p, (xf.basis * (nrm_her.call(p) as Vector3)).normalized()])
 	st.hollows = hol
+	# (the cube's own half size and a margin: the ball round its diagonal took most of a crowded plate — golden strands
+	# found no room on a cluster, tests/grow_audit)
 	for bx: Array in P.boxes:
 		var hv: Vector3 = bx[2]
-		keep_out.append([xf * (bx[0] as Vector3), hv.length() * K * 1.05])
+		keep_out.append([xf * (bx[0] as Vector3), maxf(hv.x, maxf(hv.y, hv.z)) * K * 1.2])
 	if P.sun_r > 0.0: keep_out.append([xf * P.sun_c, P.sun_r * K])
 	var mi := MeshInstance3D.new()
 	mi.mesh = P.leader_mesh()

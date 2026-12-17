@@ -28,6 +28,8 @@ func _ready() -> void:
 			var h: String = Data.HABIT.get(sid, "prism")
 			if h in ["fossil", "obsidian"] or sid in Data.NUGGETY or sid in pool: continue
 			pool.append(sid)
+	# sp=pyrite: one species only
+	if args.has("sp"): pool = Array(String(args.sp).split(","))
 	var rng := Rng32.new(int(args.get("base", "7")))
 	var views: Array[SpecView] = []
 	for i in 2:
