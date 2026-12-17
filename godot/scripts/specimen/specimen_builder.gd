@@ -673,6 +673,8 @@ func _crescent(crystal: Callable, cm: ShaderMaterial, gs: float) -> MeshInstance
 	qm.set_shader_parameter("count", mini(12, rad.size()))
 	qm.set_shader_parameter("geode", true)
 	qm.set_shader_parameter("rock_map", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+	qm.set_shader_parameter("solid_k", 0.75)
+	qm.set_shader_parameter("band_k", 1.0)
 	var lead := MeshInstance3D.new()
 	lead.mesh = gm
 	lead.material_override = qm
@@ -722,7 +724,7 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 	var K := 0.5 * gs
 	var side := UP.cross(VIEW_DIR).normalized()
 	var xf := Transform3D(Basis(side, UP, VIEW_DIR).scaled(Vector3(K, K, K)), Vector3.ZERO)
-	A.make(root, seed_v, hab, zn, xf, {druzy = "druzy" in tr})
+	A.make(root, seed_v, hab, zn, xf, {druzy = "druzy" in tr, glass = tr.any(func(t: String) -> bool: return t in ["inkspots", "clouds", "chlorite", "rutile"])})
 	var stone = A.stone
 	stone.material.set_meta("rock", true)
 	var qm := A.glass_mi.material_override as ShaderMaterial

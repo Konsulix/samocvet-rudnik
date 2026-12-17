@@ -36,6 +36,11 @@ var shards_mi: MeshInstance3D
 var lead_info := {}
 ## (17.12) more prisms than the first one let light through (a floater's second end)
 var glass_first := 1
+## (17.12, playtest: her big clear prisms read as a plastic bottle in our studio) only the leader of glass, the rest
+## her solid prisms (shards) — deep violet with their growth bands, as her finds looked on the phone
+var glass_more := false
+## (a floater's two ends: one prism turned alike, no step at the waist)
+var fixed_roll := -1.0
 
 func _f(low: float, high: float) -> float:
 	return rng.randf_range(low, high)
@@ -59,8 +64,11 @@ func make(root: Node3D, seed_v: int, hab: int, zn: int, xf: Transform3D, opts :=
 	grape = _f(0.0, 0.95)
 	mirror = 1.0 if rng.randf() > 0.5 else -1.0
 	stone = Agate.new(rng, _f(1.11, 1.34))
+	# (only a leader with something in its glass — inclusions, rutile — is of glass; else every prism solid)
+	var clear_lead: bool = opts.get("glass", false)
+	glass_first = 1 if clear_lead else 0
 	if habit == Habit.FLOATER:
-		glass_first = 2
+		glass_first = 2 if clear_lead else 0
 		_floater()
 		_contacts()
 	else:
@@ -88,11 +96,16 @@ func make(root: Node3D, seed_v: int, hab: int, zn: int, xf: Transform3D, opts :=
 	mat.set_shader_parameter("geode", false)
 	mat.set_shader_parameter("rock_map", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
 	mat.set_shader_parameter("incline", stone.tilt)
+	mat.set_shader_parameter("solid_k", 0.75)   # (our studio: solid, not a bottle — SpecimenBuilder playtest 17.12)
+	mat.set_shader_parameter("band_k", 1.0)
 	if not shards.positions.is_empty():
 		shards.finish(root, "Druse", _stone_material("druse_shards"))
 		shards_mi = root.get_child(-1) as MeshInstance3D
-	glass.finish(root, "Quartz", mat)
-	glass_mi = root.get_child(-1) as MeshInstance3D
+	if not glass.positions.is_empty():
+		glass.finish(root, "Quartz", mat)
+		glass_mi = root.get_child(-1) as MeshInstance3D
+	else:
+		glass_mi = shards_mi
 	for mi: MeshInstance3D in [stone_mi, shards_mi, glass_mi]:
 		if mi: mi.transform = xf
 
@@ -103,8 +116,27 @@ func _floater() -> void:
 	var r := _f(0.3, 0.42)
 	var axis := Vector3(-mirror * _f(0.25, 0.5), 1, _f(-0.12, 0.12)).normalized()
 	var waist := Vector3.ZERO
-	_spire(waist, axis, height * 0.55, r, true)
-	_spire(waist + axis * 0.01, -axis, height * 0.45, r * 0.97)
+	# one prism from the waist up, then the same mirrored through the waist: one stone, both ends terminated
+	var from := clear.positions.size()
+	# (her prism's foot narrows to a skirt under its ring: the ring is put at the waist, the skirt hidden inside the
+	# mirrored half)
+	var buried := minf(0.31, r * 0.67 + 0.027)
+	var skirt := r * 0.68
+	_spire(waist - axis * skirt + axis * buried, axis, height * 0.5 + skirt - buried, r, true)
+	var to := clear.positions.size()
+	for i in range(from, to, 3):
+		for j in [0, 2, 1]:
+			var k: int = i + j
+			var p := clear.positions[k]
+			var n := clear.normals[k]
+			clear.positions.push_back(p - axis * 2.0 * (p - waist).dot(axis))
+			clear.normals.push_back(n - axis * 2.0 * n.dot(axis))
+			clear.tints.push_back(clear.tints[k])
+			clear.coords.push_back(clear.coords[k])
+			for c in 4:
+				clear.optical.push_back(clear.optical[4 * k + c])
+				clear.rotations.push_back(clear.rotations[4 * k + c])
+	ends[ends.size() - 1] = clear.positions.size()
 	_badge("floater", waist + Vector3.BACK.slide(axis).normalized() * r * 0.9, Vector3.BACK)
 	for i in rng.randi_range(1, 3):
 		var a := _f(0, TAU)
@@ -114,8 +146,8 @@ func _floater() -> void:
 
 ## (17.12, our "druzy" on her body) a sugar of tiny pale points over the clear prisms' faces
 func _druzy() -> void:
-	var P := glass.positions
-	var N := glass.normals
+	var P := clear.positions   # (every prism, glass or solid)
+	var N := clear.normals
 	var tris := P.size() / 3
 	if tris == 0: return
 	var n := 0
@@ -156,6 +188,7 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
 	var start := site - shaft * buried
 	length += buried
 	var roll := _f(0.0, TAU)
+	if fixed_roll >= 0.0: roll = fixed_roll
 	var foot := start
 	var h := length
 	var mantle := habit == Habit.SCEPTRE and (leader or radius > 0.24 and length > 1.3)
@@ -308,7 +341,7 @@ func _contacts() -> void:
 	for i in ends.size():
 		var last := ends[i]
 		var target := shards
-		if i < glass_first or (radii[i] > 0.206 and spine[i].length() > 0.91 and translucent < 5):
+		if i < glass_first or (glass_more and radii[i] > 0.206 and spine[i].length() > 0.91 and translucent < 5):
 			target = glass
 			translucent += 1
 			for j in range(start, last):

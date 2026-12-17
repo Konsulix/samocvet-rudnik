@@ -22,6 +22,11 @@ uniform float ink_k = 0.0;
 uniform float cloud_k = 0.0;
 uniform float chlorite_k = 0.0;
 uniform float enh_k = 0.0;
+// (17.12, playtest: «a plastic bottle») how solid the glass stands in our studio: 0 hers as she wrote it (seen through
+// to whatever is behind, sharp and unbent — on her bare card nothing was), 1 all but opaque — her own traced view of
+// the inside and the neighbours instead; band_k the colour zoning of growth an amethyst has, faint lighter layers
+uniform float solid_k = 0.0;
+uniform float band_k = 0.0;
 
 varying vec4 cell;
 varying flat vec3 east;
@@ -253,6 +258,7 @@ void fragment() {
     float fog = smoothstep(0.515,0.78,a.r*0.55+b.r*0.45);
     float blend = clamp(0.80*grape + 0.38*(seed-0.51)+0.13*a.r,0.0,1.0);
     vec3 violet = mix(vec3(0.082,0.023,0.72),vec3(0.444,0.006,0.55),blend);
+    float dye_k = 1.0 + 0.8 * solid_k;   // (solid: a deeper colour, the light no longer from behind)
     vec3 glow = mix(vec3(0.29,0.27,1.06),vec3(0.99,0.08,0.76),blend);
     vec3 hp = hex(mid.xz);
     float growth = (mid.y+1.03*vmax(abs(hp)))/h + (a.r-0.5)*0.033;
@@ -281,7 +287,7 @@ void fragment() {
     // Beer absorption through the chord, including the internally reflected leg.
     float optical = path*(0.23+0.79*UV.y)*(0.57+0.56*smoothstep(0.05,0.80,t));
     optical *= 0.78+0.38*a.r+0.24*fog;
-    float dye = 1.0-exp2(-1.43*optical);
+    float dye = 1.0-exp2(-1.43*optical*dye_k);
     vec3 transmission = exp2(-optical*(vec3(1.73,2.38,1.05)-0.84*violet));
     float face = clamp(0.54 + 0.40*first.y - 0.26*first.x + 0.25*returned.y,0.08,1.0);
     float split = clamp(0.42 - 0.38*second.y + 0.33*(frame*echo).y,0.0,1.0);
@@ -299,6 +305,18 @@ void fragment() {
     body += (vec3(0.39,0.38,0.62)*phantom + vec3(0.049,0.028,0.067)*fog) * (0.23+a.g);
     body += film(start,ray,hit.w,h,seed,returned)*0.48;
     float alpha = 0.15+0.54*dye+0.103*internal+0.11*fog+0.23*phantom;
+    if (band_k > 0.0 && zone != 3) {
+        // growth layers by her phantom's own formula (zone 3), fainter and at other levels: the colour zoning any
+        // amethyst shows — pale wavy layers across the prism — so the glass reads as a stone, not a bottle
+        float iso = growth + 0.05 * (a.r - 0.5) + 0.046 * (seed - 0.5);
+        float layers = 0.45 * (1.0 - smoothstep(0.006, 0.03, abs(iso - 0.86)))
+                + 0.3 * (1.0 - smoothstep(0.01, 0.045, abs(iso - 0.55)))
+                + 0.35 * (1.0 - smoothstep(0.003, 0.014, abs(iso - 0.7)))
+                + 0.2 * (1.0 - smoothstep(0.012, 0.05, abs(iso - 0.4)));
+        layers *= band_k * smoothstep(0.05, 0.22, t);
+        body += vec3(0.39, 0.38, 0.62) * layers * (0.23 + a.g);
+        alpha += 0.23 * layers;
+    }
     if (kind == 2.0) {
         if (chlorite_k > 0.0) {
             float iso = growth + 0.05 * (a.g - 0.5);
@@ -328,7 +346,7 @@ void fragment() {
     if (UV.y > 0.16) {
         vec3 p = site+turn(orientation,rear-start)*UV.y;
         vec4 scene = beyond(p,turn(orientation,exit_dir),owner,violet);
-        body = mix(body,body*0.38+scene.rgb*(0.31+transmission),scene.a);
+        body = mix(body,body*0.38+scene.rgb*(0.31+transmission),scene.a*(1.0-0.6*solid_k));
         alpha += scene.a*0.18;
     }
     if (zone==4 && kind==2.0) {
@@ -361,6 +379,10 @@ void fragment() {
         spec += rainbow * film_k * (0.05 + 0.42 * grazing) * (0.6 + 0.6 * b.g);
     }
     float ao = mix(0.21,1.0,smoothstep(0.05,0.61,t))*COLOR.a;
-    ALPHA = clamp(alpha+0.48*grazing+0.45*vmax(spec),0.16,0.97);
-    ALBEDO = (body*ao+spec*(0.42+0.58*ao)) / (0.35+0.65*ALPHA);
+    float a0 = clamp(alpha+0.48*grazing+0.45*vmax(spec),0.16,0.97);
+    vec3 lit = (body*ao+spec*(0.42+0.58*ao)) / (0.35+0.65*a0);
+    // (solid: what showed through her glass was the dark studio behind — kept, as a deep violet inside the stone,
+    // while the things behind are hidden)
+    ALPHA = mix(a0, 0.97, solid_k);
+    ALBEDO = mix(lit, lit * a0 + violet * 0.09 * (1.0 - a0), solid_k);
 }
