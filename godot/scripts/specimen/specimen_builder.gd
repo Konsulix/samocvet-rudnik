@@ -2405,7 +2405,8 @@ func _specimen(o: Dictionary) -> Node3D:
 	var mate := String(gene.get("assoc", ""))
 	if mate != "":
 		# a metal may grow on the crystal itself (gold clinging to quartz) — always where there is no rock to grow on
-		var perch: bool = mate in SpecLooks.PERCH and main != null and main.has_meta("geo") and mat != null and main.material_override == mat \
+		# (17.12: and on Astra's amethyst — her clear prisms, one mesh; ours, her plasticine pyrite never taken)
+		var perch: bool = mate in SpecLooks.PERCH and main != null and main.has_meta("geo") and ((mat != null and main.material_override == mat) or main.has_meta("astra")) \
 			and SpecLooks.perch_roll(seed_v, bool(st.rocky))
 		if perch:
 			SpecForms.perch(self, mate, main, gs, seed_v)
