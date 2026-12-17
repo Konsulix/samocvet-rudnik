@@ -467,6 +467,18 @@ static func of(o: Dictionary) -> Dictionary:
 	if form == "geode" and String(o.get("gshape", geo_shape(seed_v, sid))) == "crescent":
 		for t in ["bubbles", "druzy", "moss", "coral", "silver", "limonite", "chlorite"]:
 			if t in tr and not t in lost: lost.append(t)
+	# (17.12) Astra's amethyst (all but its crescent geode, SpecimenBuilder._astra_amethyst): her body shows a twin or
+	# a sceptre on any of her habits and one zone (aurora, phantom, rutile, ametrine for zoned); what it has no glass
+	# for — the rainbow film, druzy flakes, a floater, an anomaly, an atypical crowd, inclusions — is not there
+	if sid == "amethyst" and form != "geode":
+		if "scepter" in tr and "scepter" in lost and not "twin" in tr: lost.erase("scepter")
+		var zone_seen := false
+		for t in ["aurora", "phantom", "rutile", "zoned"]:
+			if t in tr and not t in lost:
+				if zone_seen: lost.append(t)
+				zone_seen = true
+		for t in ["irid", "druzy", "floater", "anomaly", "atypical", "enhydro", "chlorite", "inkspots", "clouds"]:
+			if t in tr and not t in lost: lost.append(t)
 	for t: String in tr:
 		if t in SpecLooks.never(sid) and not t in lost: lost.append(t)
 	for t in ["irid", "aurora"]:
@@ -541,6 +553,7 @@ static func of(o: Dictionary) -> Dictionary:
 const GEO_SHAPES := [["half", 4.0], ["window", 2.0], ["cathedral", 1.5], ["slab", 1.5], ["crescent", 0.0]]
 static func geo_shape(seed_v: int, sid: String) -> String:
 	if sid == "opal": return "half"
+	if sid == "amethyst": return "crescent"   # (17.12: Astra's amethyst has but the one geode)
 	var opts := []
 	for e: Array in GEO_SHAPES:
 		var w := float(e[1])

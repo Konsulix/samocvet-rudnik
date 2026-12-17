@@ -914,6 +914,8 @@ func _ready() -> void:
 			Save.d.coll.append(st)
 			made += 1
 		print("opals: ", made, " geodes: ", geodes)
+	# (17.12) test: an amethyst built all as Astra made it (her habit and zone too), its seed then her very find
+	if args.has("astra_all"): SpecimenBuilder.astra_all = true
 	if args.has("crescents"):
 		# test data: six amethyst geodes broken as a crescent (17.12, after Astra): `-- save=cres screen=stones crescents`
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("cres", false))

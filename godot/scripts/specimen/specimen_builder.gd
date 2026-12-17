@@ -701,6 +701,65 @@ func _ax_expose(src: PackedVector3Array, spn: PackedVector3Array, rad: PackedFlo
 		shade += fall * (0.84 + 1.75 * toward)
 	return 0.22 + 0.78 / (1.0 + shade)
 
+## what Astra's amethyst shows of our genes itself (marked from her own callouts), kept from the builder's own
+static var astra_all := false
+const ASTRA_SHOWN := ["twin", "scepter", "zoned", "aurora", "phantom", "rutile"]
+
+## Astra's amethyst as the find's body, her units under one transform (her +Z to the viewer, K ours to hers); her
+## stone becomes the rock our genes' life grows on (st), her prisms' capsules what it grows round (keep_out)
+func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary) -> MeshInstance3D:
+	var A = preload("res://scripts/specimen/astra/amethyst.gd").new()
+	# habit and zone by our genes; without them, hers but for those our genes name (a twin unpaid would show)
+	var hab := 1 if "twin" in tr else 3 if "scepter" in tr else -1
+	var zn := 2 if "aurora" in tr else 3 if "phantom" in tr else 4 if "rutile" in tr else 1 if "zoned" in tr else -1
+	if astra_all:
+		hab = -2
+		zn = -2
+	var K := 0.5 * gs
+	var side := UP.cross(VIEW_DIR).normalized()
+	var xf := Transform3D(Basis(side, UP, VIEW_DIR).scaled(Vector3(K, K, K)), Vector3.ZERO)
+	A.make(root, seed_v, hab, zn, xf)
+	var stone = A.stone
+	stone.material.set_meta("rock", true)
+	for mi: MeshInstance3D in [A.stone_mi, A.shards_mi, A.glass_mi]:
+		mi.set_meta("astra", true)
+		mi.set_meta("geo", _geo_of(mi.mesh as ArrayMesh))
+	A.glass_mi.set_meta("col", true)
+	A.stone_mi.set_meta("base", Color(0.3, 0.28, 0.3))
+	for id: String in A.marks:
+		if id in tr:
+			var m: Array = A.marks[id]
+			_mark(id, xf * (m[0] as Vector3), (xf.basis * (m[1] as Vector3)).normalized())
+	# the rock for our genes: her stone's top, its normal by her bed's slope
+	var nrm_her := func(p: Vector3) -> Vector3:
+		var e := 0.01
+		var hx: float = (stone.point(p.x + e, p.z) as Vector3).y - (stone.point(p.x - e, p.z) as Vector3).y
+		var hz: float = (stone.point(p.x, p.z + e) as Vector3).y - (stone.point(p.x, p.z - e) as Vector3).y
+		return Vector3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)).normalized()
+	var inv := xf.affine_inverse()
+	st.rocky = true
+	st.rock = A.stone_mi
+	var rg := Geo.new()
+	var crown: PackedVector3Array = stone.crown_faces
+	for v: Vector3 in crown: rg.v.append(xf * v)
+	st.rock_geo = rg
+	st.pick = func() -> Vector3: return xf * (stone.surface(rng.next() * TAU, sqrt(rng.next()) * 0.95) as Vector3)
+	st.nrm = func(w: Vector3) -> Vector3: return (xf.basis * (nrm_her.call(inv * w) as Vector3)).normalized()
+	var hol := []
+	for i in 60:
+		var p: Vector3 = stone.surface(rng.next() * TAU, 0.4 + rng.next() * 0.55)
+		if A.exposure(p, Vector3.UP) < 0.7: hol.append([xf * p, (xf.basis * (nrm_her.call(p) as Vector3)).normalized()])
+	st.hollows = hol
+	for i in A.radii.size():
+		var r: float = A.radii[i]
+		if r < 0.1: continue
+		var a0: Vector3 = A.source[i]
+		var sp: Vector3 = A.spine[i]
+		var n := maxi(2, int(sp.length() / r))
+		for k in n + 1:
+			keep_out.append([xf * (a0 + sp * (float(k) / n)), r * K * 1.15])
+	return A.glass_mi
+
 func _fr(lo: float, hi: float) -> float:
 	return lerpf(lo, hi, rng.next())
 
@@ -1033,6 +1092,7 @@ func _companion(what: String, c: Color, id: String, st: Dictionary) -> void:
 func _crystal_boxes(main: MeshInstance3D, mat: ShaderMaterial) -> Array:
 	var out := []
 	for c: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if c.has_meta("astra"): continue   # (her prisms are one mesh: their capsules are in keep_out instead)
 		var cm := c.material_override
 		if not c.has_meta("geo") or not (c.get_meta("col", false) or c == main or (cm and (cm == mat or cm in dt_mats))):
 			continue
@@ -1372,7 +1432,13 @@ func _specimen(o: Dictionary) -> Node3D:
 	# what the showy minerals' own layouts (SpecForms) need of all this
 	var sf := {st = st, col = col, gs = gs, look = look, zcfg = zcfg, kind = kind, gene = gene, ero = ero, seed = seed_v, sid = sid,
 		use_rock = use_rock, any_cmat = any_cmat, cmat_spec = cmat_spec, make_cmat = make_cmat, crystal = crystal, lean = lean}
-	match layout:
+	# (17.12) an amethyst, but for its crescent geode, is Astra's own (scripts/specimen/astra/amethyst.gd): her stone,
+	# her habits, her prisms and druse; what her body shows of our genes (twin, sceptre, the zones) it marks itself
+	var astra_am := sid == "amethyst" and layout != "geode"
+	match "astra" if astra_am else layout:
+		"astra":
+			main = _astra_amethyst(tr, gs, seed_v, st)
+			tr = tr.filter(func(t: String) -> bool: return not t in ASTRA_SHOWN)
 		"tablets": main = SpecForms.tablets(self, sf)
 		"barrels": main = SpecForms.barrels(self, sf)
 		"jackstraw": main = SpecForms.jackstraw(self, sf)
