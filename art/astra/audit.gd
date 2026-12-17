@@ -36,7 +36,8 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
     # per-instance parameters, including the texture paths, without GPU readback.
     for key in ["stone", "veils", "bed", "phase", "grape", "zone", "oxide", "nucleus", "emitter", "spill",
             "rock_map", "bases", "axes", "count", "geode", "incline", "contacts", "contact_count",
-            "moss_color", "moss_normal", "tissue", "pigment", "relief"]:
+            "moss_color", "moss_normal", "tissue", "pigment", "relief",
+            "cores", "spins", "shelf", "water", "rim", "pearl", "lead", "bounce"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue
