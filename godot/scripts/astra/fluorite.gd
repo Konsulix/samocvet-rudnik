@@ -5,6 +5,7 @@ const Cell := preload("res://scripts/astra/fluorite_cell.gd")
 const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Druse := preload("res://scripts/astra/fluorite_druse.gd")
+const Spray := preload("res://scripts/astra/fluorite_spray.gd")
 const LIMIT := 10
 enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
 enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK }
@@ -67,7 +68,7 @@ func _make(seed_v: int) -> Node3D:
     _palette(traits.randf(), tone, shade)
     for c in cells:
         c.grade = traits.randf()
-    _finish(root, seed_v)
+    _finish(root, seed_v, traits.randf())
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
     root.set_meta("glow", glow)
@@ -194,7 +195,7 @@ func _satellites() -> void:
         var f := frame if rng.randf() < 0.6 else _frame(_f(-0.6, 0.6), _f(-0.79, 0.79), _f(0, 0.59))
         _plant(x, z, _f(0.093, 0.206), f, 0.69)
 
-func _finish(parent: Node3D, seed_v: int) -> void:
+func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
     var batch := Batch.new()
@@ -209,6 +210,11 @@ func _finish(parent: Node3D, seed_v: int) -> void:
     bed.bake(parent, centers, water)
     var crust := Druse.new(seed_v,bed,cells)
     crust.carpet()
+    var spray := Spray.new(seed_v,crust)
+    spray.grow(companion)
+    if not spray.id.is_empty():
+        genes[spray.id] = spray.label
+        grown[spray.id] = [[spray.pin, spray.normal]]
     crust.finish(parent,water,rim)
     # Front to back at the reward's initial angle. The nearest glass writes
     # depth. Refracted neighbours are evaluated in the same coordinate system.
