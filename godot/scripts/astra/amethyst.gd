@@ -68,6 +68,7 @@ func _make(seed_v: int) -> Node3D:
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
     associates = Associates.new(seed_v)
     companion = associates.rng.randf()
+    var garden: Garden
     if habit == Habit.CRESCENT:
         _cavity(root)
     else:
@@ -79,7 +80,7 @@ func _make(seed_v: int) -> Node3D:
         elif companion < 0.34:
             _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
         stone.make(root, rng)
-        var garden := Garden.new(seed_v,stone,associates,source,spine,radii)
+        garden = Garden.new(seed_v,stone,associates,source,spine,radii)
         garden.grow(root)
         if garden.id != "":
             _badge(garden.id,garden.label,garden.marker,garden.normal)
@@ -101,6 +102,12 @@ func _make(seed_v: int) -> Node3D:
         else:
             mask.push_back(Vector4.ZERO)
             axes.push_back(Vector4.ZERO)
+    if garden and garden.marble:
+        garden.marble.set_shader_parameter("bases",mask)
+        garden.marble.set_shader_parameter("axes",axes)
+        garden.marble.set_shader_parameter("count",mini(12,radii.size()))
+        garden.marble.set_shader_parameter("grape",grape)
+        garden.marble.set_shader_parameter("zone",zone)
     var mat := _stone_material("amethyst")
     mat.set_shader_parameter("bases",mask)
     mat.set_shader_parameter("axes",axes)

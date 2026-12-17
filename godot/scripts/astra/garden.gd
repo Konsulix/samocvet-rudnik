@@ -17,6 +17,8 @@ var colony_start := -1
 var rng := RandomNumberGenerator.new()
 var mesh := Batch.new()
 var scans := ArrayMesh.new()
+var beads := PackedVector4Array()
+var marble: ShaderMaterial
 var id := ""
 var label := ""
 var marker := Vector3.ZERO
@@ -141,6 +143,11 @@ func grow(root: Node3D, beneath := -1) -> void:
     if id == "bubbles":
         mat.shader = load("res://shaders/astra/bubbles.gdshader")
         mat.render_priority = 2
+        marble = mat
+        _shade_roots()
+        mat.set_shader_parameter("bed",Vector3(rock.tilt,rock.width,rock.depth))
+        mat.set_shader_parameter("rock_map",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+        mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     elif id == "moss":
         if beneath<0:
             _shade_roots()
@@ -370,12 +377,13 @@ func _mushrooms() -> void:
     id = "mushrooms"
     label = "Mushrooms"
 
-# Bubbles share one transparent surface. Their centres are offset from the
-# sampled rim, with clearance for the entire sphere and its small drift.
-func _bubble(p: Vector3,r: float,biggest: bool) -> void:
-    var columns := 32 if r>0.08 else 18
+# A single transparent batch. UV holds the physical radius and resting
+# state, and the colour channels encode the phase and amount of drift.
+func _bubble(p: Vector3,r: float,resting: bool) -> void:
+    var columns := 32 if r>0.109 else (24 if r>0.056 else 16)
     var rows := columns/2.0
-    var tint := Color(_f(0,1),_f(0,1),0 if biggest else _f(0.39,1))
+    var tint := Color(_f(0,1),_f(0,1),0.0 if resting else _f(0.42,1))
+    var uv := Vector2(r,1 if resting else 0)
     var prev := PackedVector3Array()
     for j in range(int(rows)+1):
         var t := PI*(j/rows-0.5)
@@ -390,64 +398,100 @@ func _bubble(p: Vector3,r: float,biggest: bool) -> void:
                 var c := row[i-1]
                 var d := row[i]
                 if j>1:
-                    mesh.vertex(p+a*r,a,tint)
-                    mesh.vertex(p+b*r,b,tint)
-                    mesh.vertex(p+c*r,c,tint)
+                    mesh.vertex(p+a*r,a,tint,uv)
+                    mesh.vertex(p+b*r,b,tint,uv)
+                    mesh.vertex(p+c*r,c,tint,uv)
                 if j<rows:
-                    mesh.vertex(p+c*r,c,tint)
-                    mesh.vertex(p+b*r,b,tint)
-                    mesh.vertex(p+d*r,d,tint)
+                    mesh.vertex(p+c*r,c,tint,uv)
+                    mesh.vertex(p+b*r,b,tint,uv)
+                    mesh.vertex(p+d*r,d,tint,uv)
         prev = row
 
+func _free(p: Vector3,r: float,drift: float) -> bool:
+    if not p.is_finite() or _room(p)<r+drift+0.009:
+        return false
+    for b in beads:
+        var d := p-Vector3(b.x,b.y,b.z)
+        var distance := r+b.w+drift+0.005
+        if d.length_squared()<distance*distance:
+            return false
+        if Vector2(d.x,d.y).length() < 0.70*(r+b.w):
+            return false
+    return true
+
+func _place(p: Vector3,r: float,resting: bool) -> void:
+    if beads.is_empty():
+        marker = p+normal*r
+    _bubble(p,r,resting)
+    beads.append(Vector4(p.x,p.y,p.z,r))
+    if resting or p.y<0.44:
+        _reserve(p,r+0.094)
+
 func _bubbles() -> void:
-    _locate(0.78,0.27,0.44)
+    _locate(0.45,0.154,0.43)
     if not seat.is_finite():
         return
-    var cloud := PackedVector4Array()
-    var highest := _f(1.05,1.52)
-    var spread := _f(0.22,0.34)
-    for vent in 2:
-        var a := bearing if vent==0 else (PI-0.37 if bearing<PI/2 else 0.37)
-        var forward := Vector3(cos(a),0,sin(a))
-        var drift := forward.cross(Vector3.UP)
-        var base := rock.surface(a,_f(0.83,0.94))
-        var count := rng.randi_range(10,14) if vent==0 else rng.randi_range(5,9)
-        for i in count:
-            var radius := _f(0.026,0.079)
-            var high := i==1 or (i==3 and vent==0)
-            if i==0:
-                radius = _f(0.144,0.171) if vent==0 else _f(0.087,0.129)
-            elif i==1:
-                radius = _f(0.067,0.105)
-            elif i==2:
-                radius = _f(0.084,0.118)
-            for attempt in 14:
-                var height := _f(0.116,0.64)+radius
-                if i==0:
-                    height = _f(0.37,0.61)
-                if high:
-                    height = highest*(1.0 if i==1 else 0.75)*_f(0.89,1.08)
-                if vent==1:
-                    height *= 0.77
-                var q := base+forward*(_f(0.06,0.24)+0.23*height+0.009*attempt)
-                q += Vector3.UP*height+drift*_f(-spread,spread)
-                if _room(q)<radius+0.075:
-                    continue
-                var free := true
-                for other in cloud:
-                    var gap := q-Vector3(other.x,other.y,other.z)
-                    if gap.length() < radius+other.w+0.072 or Vector2(gap.x,gap.y).length()<0.94*(radius+other.w):
-                        free = false
-                        break
-                if not free:
-                    continue
-                if cloud.is_empty():
-                    marker = q+normal*radius
-                _bubble(q,radius,cloud.is_empty())
-                cloud.append(Vector4(q.x,q.y,q.z,radius))
-                if height<0.58+radius:
-                    _reserve(q,radius+0.24)
+    var count := rng.randi_range(34,39)
+    var anchored := rng.randi_range(20,24)
+    var second := 2.67 if bearing<PI/2 else 0.47
+    # First the largest lenses, then satellites in gaps along the lip.
+    for i in anchored:
+        var r := _f(0.023,0.063)
+        if i==0:
+            r = _f(0.168,0.201)
+        elif i==1:
+            r = _f(0.112,0.153)
+        elif i<6:
+            r = _f(0.073,0.113)
+        for k in 20:
+            var focus := second if i%3==1 else bearing
+            var a := rng.randfn(focus,0.33) if k<6 else _f(0.06,PI-0.06)
+            var foot := seat if i==0 and k==0 else rock.surface(a,_f(0.61,0.959))
+            if not _free(foot+Vector3.UP*r,r,0.0):
+                continue
+            foot = rock.pin(foot)
+            var p := foot+Vector3.UP*(r*0.93)
+            if _free(p,r,0.0):
+                _place(p,r,true)
                 break
-    if not cloud.is_empty():
+    # On a crowded front (pyrite or rosettes) follow the seam around the
+    # sides. Fill gaps with small beads before putting any in the air.
+    for k in 210:
+        if beads.size()>=anchored:
+            break
+        var a := k*2.39996323
+        if sin(a)<-0.57 and k<118:
+            continue
+        var r := _f(0.022,0.048)
+        var foot := rock.surface(a,_f(0.65,0.97))
+        if not _free(foot+Vector3.UP*r,r,0.0):
+            continue
+        var p := rock.pin(foot)+Vector3.UP*(r*0.93)
+        if _free(p,r,0.0):
+            _place(p,r,true)
+    var ceiling := 1.0
+    for j in starts.size():
+        ceiling = maxf(ceiling,starts[j].y+spans[j].y+sizes[j]*0.82)
+    ceiling = clampf((ceiling+rock.drop)*0.46,1.04,1.87)
+    var n := count-beads.size()
+    for j in n:
+        var r := _f(0.027,0.074)
+        if j==0:
+            r = _f(0.128,0.176)
+        elif j<4:
+            r = _f(0.073,0.113)
+        for k in 28:
+            var level := pow(_f(0.08,0.88),1.85)
+            if j<4:
+                level = [0.33,0.94,0.68,0.44][j]
+            var a := bearing if j%2==0 else second
+            a += _f(-0.26,0.26)*(1.0+0.046*k)
+            var h := r+0.135+(ceiling-r-0.135)*level
+            var p := rock.surface(a,_f(0.81,0.965))+Vector3.UP*h
+            p += Vector3(cos(a),0,sin(a))*(_f(0.0,0.19)+0.23*level+0.009*k)
+            if _free(p,r,0.066):
+                _place(p,r,false)
+                break
+    if not beads.is_empty():
         id = "bubbles"
         label = "Gas bubbles"

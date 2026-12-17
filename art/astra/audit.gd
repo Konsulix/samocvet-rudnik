@@ -12,6 +12,7 @@ var max_ms := 0.0
 var max_triangles := 0
 var max_surfaces := 0
 var checked_growth := 0
+var bubble_groups := {}
 var scr: GDScript
 
 func _init() -> void:
@@ -102,7 +103,45 @@ func inspect_patch(node: Node3D, garden: MeshInstance3D, key: String, grown: Dic
             if delta.length_squared()<r*r-0.00001:
                 check(false,"growth inside quartz safety margin")
                 return
+    if key == "bubbles":
+        inspect_bubbles(garden,bases,axes,active)
     checked_growth += 1
+
+# Recover every ball from its rest position, radius and normal. The check
+# uses the entire sphere plus the sway envelope, even between mesh vertices.
+func inspect_bubbles(garden: MeshInstance3D, bases: PackedVector4Array, axes: PackedVector4Array, active: int) -> void:
+    var data := garden.mesh.surface_get_arrays(0)
+    var vs: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+    var ns: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+    var uvs: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+    var group := PackedVector4Array()
+    var last := Vector3.INF
+    var on_rock := 0
+    var highest := -INF
+    for i in vs.size():
+        var r := uvs[i].x
+        var center := vs[i]-r*ns[i]
+        if center.distance_squared_to(last)<0.000001:
+            continue
+        last = center
+        var resting := uvs[i].y>0.5
+        if resting:
+            on_rock += 1
+        highest = maxf(highest,center.y)
+        var shell := r+(0.0 if resting else 0.03)
+        for j in active:
+            var v := Vector3(axes[j].x,axes[j].y,axes[j].z)
+            var d := center-Vector3(bases[j].x,bases[j].y,bases[j].z)
+            d -= v*clampf(d.dot(v)*axes[j].w,0.0,1.0)
+            check(d.length()>=shell+bases[j].w*1.106-0.0001,"bubble reaches a prism")
+        for b in group:
+            check(center.distance_to(Vector3(b.x,b.y,b.z))>=b.w+shell-0.0001,"touching gas spheres")
+        group.append(Vector4(center.x,center.y,center.z,shell))
+    check(group.size()>=30 and group.size()<=40,"number of bubbles")
+    check(on_rock>=12 and group.size()-on_rock>=5,"bad distribution of gas")
+    if not bubble_groups.has(seed_id):
+        bubble_groups[seed_id] = [group.size(),on_rock]
+        print("AUDIT gas ",seed_id," ",group.size()," balls / ",on_rock," on rock / top %.2f" % highest)
 
 func inspect(node: Node3D) -> String:
     check(node.has_meta("astra_genes") and node.has_meta("grown"),"missing gene metadata")
