@@ -825,10 +825,13 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 ## traced insides; what it shows of our genes it shows itself (twin, phantom, zoned, atypical, druzy, the inclusions)
 const FL_SHOWN := ["twin", "phantom", "zoned", "atypical", "druzy", "inkspots", "clouds", "chlorite", "limonite", "anomaly"]
 ## the legends a fluorite keeps its new body under (they live round it, not in our glass)
+## how big the shared layer's life grows against the find (a fluorite's: its crystals the point, ferns not over them)
+var life_k := 1.0
 const FL_FX_OK := ["jellyfish", "fireflies", "flutter"]
 
 func _fluorite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String, body: Color, core: Color) -> MeshInstance3D:
 	var F = preload("res://scripts/specimen/fluorite.gd").new()
+	life_k = 0.42
 	var K := 0.5 * gs
 	var side := UP.cross(VIEW_DIR).normalized()
 	var xf := Transform3D(Basis(side, UP, VIEW_DIR).scaled(Vector3(K, K, K)), Vector3.ZERO)
@@ -1335,6 +1338,7 @@ func _rot_inst(p: Vector3, e: Vector3, sc: Vector3) -> Transform3D:
 	return Transform3D(U.eul(e.x, e.y, e.z) * Basis.from_scale(sc), p)
 
 func _specimen(o: Dictionary) -> Node3D:
+	life_k = 1.0
 	var seed_v: int = int(o.get("seed", 1))
 	if seed_v == 0: seed_v = 1
 	seed0 = seed_v
@@ -4730,7 +4734,7 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 		var a: Array = on_crystal.call() if rng.next() < crystal_first else on_rock.call()
 		if a.is_empty(): a = on_rock.call() if rng.next() < 0.5 else on_crystal.call()
 		return a
-	var gs: float = gene.scale
+	var gs: float = gene.scale * life_k   # (on a fluorite: its life a third of its leader, not over it)
 	if "pompom" in acc:
 		var pc: Array = SpecAccents.POMPOM[int(pal.pompom)]
 		for k in 1 + int(rng.next() * 4):

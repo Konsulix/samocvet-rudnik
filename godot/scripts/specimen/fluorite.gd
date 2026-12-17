@@ -18,7 +18,7 @@ const Batch := preload("res://scripts/specimen/astra/batch.gd")
 const Agate := preload("res://scripts/specimen/astra/agate.gd")
 
 ## how big the crystals stand on the stone (the stone about 1.2 across: a cube is the find, the stone its stand)
-const SZ := 1.7
+const SZ := 2.05
 
 enum Look { BRUSH, SINGLE, STAIR, SCATTER, HOPPER, OCTA }
 
@@ -35,6 +35,7 @@ var marks := {}
 var stone_mi: MeshInstance3D
 var solid_mi: MeshInstance3D
 var lead := 0
+var rock_kind := 0
 var twin := false
 var octa := false
 
@@ -60,8 +61,20 @@ func make(root: Node3D, seed_v: int, xf: Transform3D, opts := {}) -> void:
 	if twin and look in [Look.SCATTER]: look = Look.BRUSH
 	var span := _f(1.05, 1.3) if look != Look.SINGLE else _f(0.85, 1.0)
 	if look == Look.SCATTER: span = _f(1.3, 1.45)
+	# (playtest 17.12: a small dark lump under the crystals, "sitting on a coal") a plate, wider than they are, thin
+	span *= 1.18
 	stone = Agate.new(rng, span)
-	stone.drop *= 0.5   # (a plate, not a boulder)
+	stone.drop *= 0.32
+	# the stone's kind on its own stream (the looks above stay as they were): 0 a cream limestone, 1 a buff dolomite,
+	# 2 a white crust of small quartz, 3 a dark limestone, 4 a rusty ironstone
+	var kr := RandomNumberGenerator.new()
+	kr.seed = seed_v ^ 0x6c1e33a7
+	var kw := [3.0, 2.0, 3.0, 1.0, 1.0]
+	var pick := kr.randf() * 10.0
+	rock_kind = 0
+	while rock_kind < 4 and pick > kw[rock_kind]:
+		pick -= kw[rock_kind]
+		rock_kind += 1
 	match look:
 		Look.BRUSH: _brush()
 		Look.SINGLE: _single()
@@ -432,12 +445,26 @@ func _sugar(druzy: bool) -> void:
 			var a := sector + rng.randfn(0, 0.35)
 			var r := _f(0.45, 0.95)
 			var g := _ground(a, r)
-			var s := scale * _f(0.012, 0.034)
+			var s := scale * _f(0.016, 0.045)
 			var p: Vector3 = g[0]
 			if _inside(p, s): continue
 			var b := Basis(Quaternion(Vector3.UP, g[1])) * Basis(Vector3.UP, _f(0, TAU)) * Basis(Vector3.RIGHT, _f(0, 1.2))
-			var q := rng.randf() < 0.18
+			var q := rng.randf() < (0.75 if rock_kind == 2 else 0.18)
 			_small(p + (g[1] as Vector3) * s * 0.3, b, s, 3 if q else (1 if octa else 0))
+	# a ring of druse at the feet of every big crystal: the eye reads the ladder down from it
+	for bx: Array in boxes.duplicate():
+		var hv: Vector3 = bx[2]
+		if hv.x < 0.15: continue
+		var c: Vector3 = bx[0]
+		for j in rng.randi_range(22, 38):
+			var a := _f(0, TAU)
+			var off := Vector3(cos(a), 0, sin(a)) * (bx[5] as float) * _f(0.75, 1.35)
+			var g := _ground_xz(c.x + off.x, c.z + off.z)
+			var p: Vector3 = g[0]
+			var s := _f(0.02, 0.055)
+			if _inside(p, s * 0.5): continue
+			var b := Basis(Quaternion(Vector3.UP, g[1])) * Basis(Vector3.UP, _f(0, TAU)) * Basis(Vector3.RIGHT, _f(0, 1.2))
+			_small(p + (g[1] as Vector3) * s * 0.25, b, s, 1 if octa else 0)
 	if druzy:
 		var big := boxes.size()
 		for k in 260:
@@ -550,7 +577,7 @@ func _stone_make(root: Node3D, opts: Dictionary) -> void:
 	m.shader = load("res://shaders/fluorite_rock.gdshader")
 	m.set_shader_parameter("stone", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
 	m.set_shader_parameter("veils", load("res://assets/specimen/agate/veils.png"))
-	m.set_shader_parameter("kind", rng.randi_range(0, 2))
+	m.set_shader_parameter("kind", rock_kind)
 	m.set_shader_parameter("rust", float(opts.get("rust", 0.0)))
 	m.set_shader_parameter("tint", opts.get("body", Color(0.3, 0.1, 0.5)))
 	batch.finish(root, "Stone", m)

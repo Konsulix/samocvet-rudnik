@@ -97,6 +97,11 @@ void fragment() {
 	float veil_acc = 0.0;
 	vec3 key = normalize(vec3(-0.45, 0.8, 0.4));
 	float rimk = 0.45 + 0.55 * fract(seed * 5.7);
+	// (a honey stone, yellow under a purple core, went brown as a wooden box: its zones in its own warm tones instead)
+	float honey = smoothstep(0.2, 0.5, (B.r - B.b) / max(0.05, vmax(B))) * smoothstep(0.35, 0.6, B.g / max(0.05, vmax(B)));
+	vec3 Cz = mix(C, B * vec3(1.0, 0.62, 0.3), 0.75 * honey);
+	// the zones lean a little, each stone its own way
+	vec3 tiltv = vec3(fract(seed * 3.1) - 0.5, 0.6, fract(seed * 7.7) - 0.5);
 	const int STEPS = 14;
 	float ds = far / float(STEPS);
 	float jit = 0.0;
@@ -105,15 +110,23 @@ void fragment() {
 		float r = depth_of(q, kind);
 		vec3 v = textureLod(veils, q.xz * 0.37 + q.y * 0.21 + seed, 2.0).rgb;
 		r += (v.r - 0.5) * 0.04;
-		// zones: a paler core, the body, a rim in the core's colour (green fluorite with purple edges, Weardale's); thin
-		// growth shells parallel to the faces, each an earlier cube's skin, drawn in that colour too
-		float coreness = 1.0 - smoothstep(0.28, 0.42, r);
+		// zones: a paler core, the body, a rim in the core's colour (green fluorite with purple edges, Weardale's);
+		// growth layers parallel to the faces but not ruled: wavy, of their own thickness and strength, broken off in
+		// places, leaning (17.12 playtest: nested squares read as drawn frames)
+		vec3 vl = textureLod(veils, q.xy * 0.23 + q.z * 0.17 - seed * 1.7, 3.0).rgb;
+		float rw = r + (vl.r - 0.5) * 0.13 + (v.g - 0.5) * 0.05 + dot(q, tiltv) * 0.07;
+		float coreness = 1.0 - smoothstep(0.24, 0.46, rw);
 		vec3 c = mix(B, mix(B, vec3(1.0), 0.35), coreness);
-		float rim = smoothstep(0.84, 0.9, r) * rimk;
-		c = mix(c, C, rim);
-		float bands = sin(r * (17.0 + 8.0 * seed) + seed * 6.0) * 0.5 + 0.5;
-		float band = smoothstep(0.9, 0.99, bands) * smoothstep(0.4, 0.62, r) * (1.0 - small);
-		c = mix(c, C, band * 0.8);
+		float rim = smoothstep(0.8, 0.92, rw) * rimk;
+		c = mix(c, Cz, rim);
+		float f = rw * (5.0 + 3.0 * seed);
+		float idx = floor(f);
+		float fr = fract(f);
+		float thick = 0.05 + 0.24 * hash(vec3(idx, seed, 1.0));
+		float present = step(0.3, hash(vec3(idx, seed, 2.0))) * smoothstep(0.3, 0.6, vl.g + 0.3 * hash(vec3(idx, seed, 4.0)));
+		float bright = 0.3 + 0.7 * hash(vec3(idx, seed, 3.0));
+		float band = (smoothstep(0.0, 0.04, fr) - smoothstep(thick, thick + 0.06, fr)) * present * bright * smoothstep(0.35, 0.6, r) * (1.0 - small);
+		c = mix(c, Cz, band * 0.7);
 		// the zoned gene: broad bands of its two colours, sharp-edged, the whole way out
 		float z2 = step(0.5, fract(r * 3.2 + 0.15 * seed));
 		c = mix(c, mix(mix(C, B, 0.3), mix(B, vec3(1.0), 0.15), z2), zoned * smoothstep(0.18, 0.3, r));
@@ -130,7 +143,9 @@ void fragment() {
 		glow += trans * c * (milk * lit) * ds * 2.0;
 		glow += trans * mix(C, vec3(1.0, 0.9, 1.0), 0.35) * shell * phantom * ds * 9.0;
 		glow += trans * vec3(0.2, 0.5, 0.15) * dust * ds * 3.0;
-		glow += trans * mix(C, vec3(1.0), 0.5) * band * ds * 0.9;
+		glow += trans * mix(Cz, vec3(1.0), 0.5) * band * ds * 0.9;
+		// light inside: the stone glows a little in its own colour (more for a warm one)
+		glow += trans * (c / max(0.05, vmax(c))) * lit * ds * (0.1 + 0.3 * honey);
 		veil_acc += trans.g * smoothstep(0.62, 0.82, v.r) * ds;
 		trans *= exp(-sig * ds);
 	}
