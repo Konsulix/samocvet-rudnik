@@ -765,6 +765,11 @@ func _specimen(o: Dictionary) -> Node3D:
 			dark_body = float((look.get("glass", {}) as Dictionary).get("dark", 0.0)), tint_body = float((look.get("glass", {}) as Dictionary).get("tint", 0.0)),
 			tint_glow = float((look.get("glass", {}) as Dictionary).get("glow", 0.06)), deep_body = float((look.get("glass", {}) as Dictionary).get("deep", 0.0))}
 		if float((look.get("glass", {}) as Dictionary).get("opal", 0.0)) > 0.0: d.opal = float(look.glass.opal)
+		# (17.12, after Astra's amethyst) the crystal paints its own deep colour; a low grade no longer goes milky white
+		var own := float((look.get("glass", {}) as Dictionary).get("own", 0.0))
+		if own > 0.0:
+			d.own = own
+			d.frost = minf(float(d.frost), 0.12)
 		# (21.11, tests/pair_audit: an anomaly glowed at 0.35 of its colour — on a pale stone a white wash that hid the
 		# rainbow film, the aurora, a chlorite phantom, an enhydro, rutile inside): its colour now in the body of the
 		# glass, the glow faint
@@ -3737,7 +3742,15 @@ func _inside(main: MeshInstance3D, mat: ShaderMaterial, habit: String, col: Colo
 		var ch := U.mesh(cg, cm, main)
 		# (high on it: a crystal grown from the rock's side has its lower half in the rock — the callout went into stone)
 		_mark("chlorite", _mid(ch, 0.8))
-	if ok and "phantom" in tr and not "chlorite" in tr and not SpecLooks.of(_sid).get("phantom_core", false):
+	if ok and "phantom" in tr and not "chlorite" in tr and float((SpecLooks.of(_sid).get("glass", {}) as Dictionary).get("own", 0.0)) > 0.0:
+		# (17.12, after Astra) an own-colour crystal draws its phantom in the glass: pale old tips inside, chevrons
+		var pm: ShaderMaterial = SpecUtil.mat_copy(mat) if main.material_override == mat else main.material_override
+		main.material_override = pm
+		if not pm in dt_mats and mat in dt_mats: dt_mats.append(pm)
+		pm.set_shader_parameter("own_ph", 1.0)
+		pm.set_shader_parameter("own_ax", Vector4(bb.get_center().x, bb.get_center().z, bb.end.y, maxf(0.001, minf(bb.size.x, bb.size.z) * 0.5)))
+		_mark("phantom", _mid(main, 0.78))
+	elif ok and "phantom" in tr and not "chlorite" in tr and not SpecLooks.of(_sid).get("phantom_core", false):
 		var pc := SpecMat.offset_hsl(col, 0.05, 0.2, -0.15)
 		var ph := U.mesh(RockKit.crystal(habit, rng, {h = h * 0.7}), SpecMat.make({col = pc * 0.8, rough = 0.6, flat = true}), main)
 		ph.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.62), Vector3(0, 0.05, 0))

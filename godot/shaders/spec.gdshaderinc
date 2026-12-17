@@ -128,6 +128,13 @@ uniform float see_k = 1.0;      // 0: nothing is behind it (a layer of its own o
 uniform float g_seed = 0.0;
 uniform float rim_k = 0.0;      // frosted silver along the real edges of the faces
 uniform float holo_k = 0.0;     // broad holographic sheen in patches
+uniform float own_k = 0.0;      // (17.12, after Astra's amethyst) the crystal paints its own colour: a deep body darkening with
+                                // the square of its light, bright only at the flashes, glints from painted softboxes — the
+                                // studio lamps no longer wash it white
+uniform vec3 own_col = vec3(0.62, 0.02, 1.0);   // its hue when the find's own tint is colourless
+uniform float own_exp = 0.4;   // her values to our studio's exposure
+uniform float own_ph = 0.0;     // a phantom drawn as she draws it: pale growth lines inside, parallel to the tip — chevrons
+uniform vec4 own_ax = vec4(0.0, 0.0, 0.0, 1.0);   // the crystal (object space): axis x, z; its top y; its radius
 #endif
 varying vec3 v_bary;
 
@@ -580,6 +587,70 @@ void fragment() {
 		vec3 hued = val * mix(vec3(0.08), tn, 0.96);
 		body = mix(body, hued, cham_k);
 	}
+	vec3 own_glint = vec3(0.0);
+	if (own_k > 0.0) {
+		// its colour from the find's own tint, pushed deep: the strongest channel carries it, the others nearly 0 (in
+		// linear light a pure colour stays pure only so); a near-black shadow of it, a bright flare of it
+		vec3 tbn = tint0 / max(0.001, max(tint0.r, max(tint0.g, tint0.b)));
+		// a pale tint keeps its hue but not its paleness: the hue stretched to full; a colourless one takes own_col
+		float tmn = min(tbn.r, min(tbn.g, tbn.b));
+		vec3 hue = clamp((tbn - tmn) / max(0.001, 1.0 - tmn), 0.0, 1.0);
+		hue = mix(own_col, hue, smoothstep(0.04, 0.16, 1.0 - tmn) * 0.4);
+		vec3 gem = pow(hue * 0.94 + 0.06, vec3(1.6)) * 0.76;
+		tbn = hue;
+		vec3 low = gem * 0.035;
+		vec3 flare = tbn * 1.25 + vec3(0.12, 0.1, 0.2);
+		// the light inside: the eye's ray bent in at the face, how it meets the key light, how it comes back off the far
+		// faces (a mirrored face standing in for them) — each flat face its own value, the group a play of light and dark
+		vec3 key = normalize(vec3(-0.49, 0.78, 0.38));
+		vec3 ray = refract(-VIEW, n, 0.645);
+		vec3 far_n = normalize(n * vec3(-1.0, -0.6, 1.0) + vec3(0.0, 0.0, -0.4));
+		vec3 back = reflect(ray, far_n);
+		float light = clamp(0.46 + 0.61 * dot(ray, key) + 0.31 * back.y, 0.0, 1.0);
+		float rebound = clamp(0.38 - 0.46 * dot(back, key) + 0.36 * back.y, 0.0, 1.0);
+		float flash = smoothstep(0.63, 0.96, back.y + 0.26 * back.x);
+		// what is behind still shows through, the veils inside cloud it
+		float seen = dot(refr, vec3(0.3, 0.5, 0.2));
+		float veil = fbm(v_op * 3.1 + ray * 0.4 + g_seed);
+		float value = 0.12 + 0.72 * light + 0.3 * rebound + 0.8 * flash + 0.25 * seen + 0.3 * (veil - 0.5) + 0.35 * dot(n, key);
+		value *= 1.05 - 0.45 * edge_k;
+		value = clamp(value, 0.045, 1.41);
+		vec3 ob = low + gem * (value * value * 0.91) + flare * max(0.0, value - 0.78) * 1.4;
+		if (own_ph > 0.0) {
+			// a point a little inside along the bent eye ray: lines of equal (height + tip slope x distance from the axis)
+			// are old tips — level bands on the sides, a V seen through the face as the ray goes in
+			mat4 pinv = inverse(MODEL_MATRIX);
+			vec3 po = (pinv * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+			vec3 pd = normalize(v_op - po);
+			vec3 pf = normalize(v_no);
+			if (dot(pf, pd) > 0.0) pf = -pf;
+			vec3 pr = refract(pd, pf, 0.645);
+			if (dot(pr, pr) < 1e-4) pr = pd;
+			vec3 q = v_op + pr * own_ax.w * 0.7;
+			float rq = length(q.xz - own_ax.xy) / max(0.001, own_ax.w);
+			float g = (q.y + 1.1 * rq * own_ax.w) / max(0.001, own_ax.z) + (fbm(q * 9.0 + g_seed) - 0.5) * 0.03;
+			float crest = 1.0 - smoothstep(0.006, 0.026, abs(g - 0.86));
+			float arc = 1.0 - smoothstep(0.002, 0.012, abs(g - 0.78));
+			float haze = smoothstep(0.62, 0.66, g) - smoothstep(0.7, 0.74, g);
+			float lines = (crest * 0.9 + arc * 0.5 + haze * 0.35) * own_ph;
+			ob = mix(ob, vec3(0.74, 0.69, 1.0) * (0.25 + 0.6 * value) + gem * 0.2, clamp(lines, 0.0, 0.85));
+		}
+		// glints: two softboxes and a rim of sky in the reflected eye ray, by Fresnel — a long window sliding over a face
+		vec3 rv = reflect(-VIEW, n);
+		vec2 pw = abs(vec2(dot(rv, normalize(vec3(0.46, 0.0, 0.89))), rv.y - 0.49));
+		float panel = (1.0 - smoothstep(0.18, 0.26, pw.x)) * (1.0 - smoothstep(0.3, 0.42, pw.y)) * smoothstep(0.0, 0.38, dot(rv, normalize(vec3(-0.77, 0.49, 0.4))));
+		vec2 sw = abs(vec2(dot(rv, normalize(vec3(0.34, 0.0, -0.94))), rv.y));
+		float strip = (1.0 - smoothstep(0.04, 0.1, sw.x)) * (1.0 - smoothstep(0.6, 0.7, sw.y)) * smoothstep(0.0, 0.38, dot(rv, normalize(vec3(0.94, 0.04, 0.34))));
+		float sky = smoothstep(0.7, 0.82, rv.y) * (1.0 - smoothstep(0.87, 0.96, rv.y));
+		float fr = (1.0 - cosv) * (1.0 - cosv);
+		float fresnel = 0.043 + 0.65 * fr * fr;
+		own_glint = (vec3(0.84, 0.86, 1.0) * (0.05 + 2.45 * sky) + vec3(1.05, 0.92, 0.86) * 8.6 * panel + vec3(0.57, 0.86, 1.0) * 10.5 * strip) * fresnel;
+		own_glint += gem * fr * 0.4;
+		// (our card studio exposes far brighter than her scene: 0.3 of red is already bright — her numbers scaled down)
+		ob *= own_exp;
+		own_glint *= own_exp;
+		body = mix(body, ob, own_k);
+	}
 	float enh_dk = 0.0;   // how much of the face's own glare to take off over the pocket (it hid it)
 	if (enh_k > 0.0) {
 		// the ray from the eye, bent in at the face (glass ~1.55), meets the pocket: its wall dark where it turns away
@@ -725,7 +796,9 @@ void fragment() {
 	// (a deep-coloured body clouds in its own colour, not to white)
 	vec3 tbm = tint0 / max(0.001, max(tint0.r, max(tint0.g, tint0.b)));
 	float dpk = min(deep_k, 1.0) * step(0.001, tint_k);
-	body = mix(body, mix(tint0 * 0.5 + vec3(0.22), tbm * 0.1 * part + tint0 * 0.06, dpk), milk * mix(0.75, 0.9, dpk));
+	// (own colour: its cloud a pale lilac of its own colour, not white, and thinner)
+	vec3 own_milk = (vec3(0.74, 0.69, 1.0) * 0.12 + tbm * 0.1) * (0.6 + 0.8 * fbm(v_op * 5.0 + g_seed)) * own_exp;
+	body = mix(body, mix(mix(tint0 * 0.5 + vec3(0.22), tbm * 0.1 * part + tint0 * 0.06, dpk), own_milk, own_k), milk * mix(mix(0.75, 0.9, dpk), 0.55, own_k));
 	// limonite: the glass's milky foot and the runs up it rust-brown (the white milk would hide the stain)
 	vec3 rust = vec3(0.24, 0.09, 0.02) * (0.7 + 0.6 * fbm(v_op * 14.0));
 #ifdef DIRT
@@ -751,7 +824,7 @@ void fragment() {
 		float hh = dot(v_op, vec3(0.7, 1.1, 0.4)) * 0.9 + fr2 * 0.9 + vn(v_op * 0.9 + g_seed) * 1.4;
 		vec3 holo = 0.5 + 0.5 * cos(6.2832 * (hh + vec3(0.0, 0.33, 0.67)));
 		float hm = smoothstep(0.35, 0.7, vn(v_op * 1.2 + g_seed + 5.0) * 0.7 + vn(v_op * 2.3 + g_seed) * 0.3);
-		body += holo * holo_k * hm * (0.35 + 0.65 * fr2) * (1.0 - milk * 0.5) * (1.0 - dirt) * (1.0 - 0.75 * star_k) * (1.0 - 0.92 * cham_k);
+		body += holo * holo_k * hm * (0.35 + 0.65 * fr2) * (1.0 - milk * 0.5) * (1.0 - dirt) * (1.0 - 0.75 * star_k) * (1.0 - 0.92 * cham_k) * (1.0 - 0.85 * own_k);
 	}
 	vec3 pitc = tint0 * 0.035 + vec3(0.004, 0.003, 0.006);
 	float hollow = smoothstep(0.3, 0.7, pit) * (1.0 - dirt);
@@ -885,7 +958,11 @@ void fragment() {
 	SPECULAR *= 1.0 - 0.6 * enh_dk;
 	SPECULAR *= 1.0 - 0.5 * trap;
 	SPECULAR *= 1.0 - 0.7 * star_k * (1.0 - dirt);
-	EMISSION = body * (1.0 - dirt) + ((e + e_ir * film * 0.25) * (1.0 - 0.85 * star_k) * (1.0 - 0.92 * cham_k)) * (1.0 - dirt * 0.8) * (1.0 - hollow * 0.92) + lava_e + a_eye;
+	// own colour: the studio lamps barely touch it — its light is its own
+	ALBEDO *= 1.0 - own_k * (1.0 - dirt);
+	SPECULAR *= 1.0 - own_k * (1.0 - dirt);
+	body += own_glint * own_k * (1.0 - milk * 0.6);
+	EMISSION = body * (1.0 - dirt) + ((e + e_ir * film * 0.25) * (1.0 - 0.85 * star_k) * (1.0 - 0.92 * cham_k) * (1.0 - 0.9 * own_k)) * (1.0 - dirt * 0.8) * (1.0 - hollow * 0.92) + lava_e + a_eye;
 	NORMAL = n;
 	ALPHA = 1.0;
 	if (grow_on > 0.0) {
