@@ -189,7 +189,7 @@ void fragment() {
 		c = mix(c, C, band * 0.5 * (1.0 - clear));
 		float z2 = step(0.5, fract(r * 3.0 + 0.15 * seed));
 		c = mix(c, mix(C, mix(B, vec3(1.0), 0.35), z2), zoned * smoothstep(0.15, 0.3, r));
-		float shell = 1.0 - smoothstep(0.0, 0.035, abs(rw - 0.56));
+		float shell = 1.0 - smoothstep(0.0, 0.05, abs(r - 0.58 + (vl.g - 0.5) * 0.03));
 		float dust = chlorite * (1.0 - smoothstep(0.0, 0.05, abs(rw - 0.5))) * smoothstep(0.45, 0.7, v.g);
 		float foot = 1.0 - smoothstep(foot_lo, foot_hi, q.y + (v.b - 0.5) * 0.3);
 		float dens = 1.0 * scale;
@@ -204,7 +204,7 @@ void fragment() {
 		vec3 milkc = mix(c, vec3(1.0), 0.55);
 		milkc = mix(milkc, vec3(0.5, 0.25, 0.08), rust * foot * 0.7);
 		glow += trans * milkc * (mk * lit) * ds * 1.15;
-		glow += trans * mix(C, vec3(1.0), 0.45) * shell * phantom * ds * 9.0;
+		glow += trans * mix(C, vec3(1.0), 0.6) * shell * phantom * ds * 6.0;
 		glow += trans * vec3(0.2, 0.5, 0.15) * dust * ds * 3.0;
 		glow += trans * mix(C, vec3(1.0), 0.5) * band * ds * 0.6;
 		glow += trans * (c / max(0.05, vmax(c))) * lit * ds * (0.08 + 0.3 * honey);
@@ -273,7 +273,7 @@ void fragment() {
 	if (film > 0.0) {
 		vec3 tv = texture(veils, cq.xz * 0.35 + cq.y * 0.2 + seed * 3.0).rgb;
 		float h = tv.r * 1.3 + ang * 1.4 + seed;
-		bodycol += rainbow(h) * film * (0.05 + 0.25 * fr0 + 0.2 * smoothstep(0.4, 0.8, tv.g)) * (1.0 - small * 0.5);
+		bodycol += rainbow(h) * film * (0.1 + 0.55 * fr0 + 0.3 * smoothstep(0.35, 0.8, tv.g)) * (1.0 - small * 0.5);
 		spec *= mix(vec3(1.0), rainbow(h + 0.2) * 1.4, film * 0.6);
 	}
 	vec3 wn = mat3(INV_VIEW_MATRIX) * normal;
