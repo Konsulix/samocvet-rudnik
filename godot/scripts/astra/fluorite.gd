@@ -218,14 +218,22 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if not spray.id.is_empty():
         genes[spray.id] = spray.label
         grown[spray.id] = [[spray.pin, spray.normal]]
-    crust.finish(parent,water,rim)
+    crust.finish(parent)
+    var template := Batch.new()
+    if not crust.buds.is_empty():
+        var first := crust.buds[0]
+        Cell.new(Vector3.ZERO,Basis.IDENTITY,1.0,first.cut,0.5,first.edge).draw(template,LIMIT)
     # Front to back at the reward's initial angle. The nearest glass writes
     # depth. Refracted neighbours are evaluated in the same coordinate system.
-    var indices := range(cells.size())
+    var growth := cells + crust.buds
+    var indices := range(growth.size())
     indices.sort_custom(func(i: int, j: int) -> bool:
-        return cells[i].center.z + 0.22 * cells[i].center.y > cells[j].center.z + 0.22 * cells[j].center.y)
+        return growth[i].center.z + 0.22 * growth[i].center.y > growth[j].center.z + 0.22 * growth[j].center.y)
     for i: int in indices:
-        cells[i].draw(batch, i)
+        if i < cells.size():
+            cells[i].draw(batch, i)
+        else:
+            growth[i].stamp(batch,template,LIMIT)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)

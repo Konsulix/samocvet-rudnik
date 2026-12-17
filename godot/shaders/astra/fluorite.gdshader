@@ -222,7 +222,9 @@ void fragment() {
     if (dot(outgoing,outgoing) < 0.01) outgoing = reflect(last,final_n);
     vec3 probe = site + rotate_by(spin,back-p)*radius;
     int owner = int(round(UV.x));
-    vec4 through = buried ? substrate(root) : behind(probe,rotate_by(spin,outgoing),owner);
+    vec4 through = vec4(0.0);
+    if (buried) through = substrate(root);
+    else if (owner < count) through = behind(probe,rotate_by(spin,outgoing),owner);
     vec3 e = frame*final_n;
     vec3 l = frame*reflect(last,final_n);
     float total = hit.w + 0.76*bounce*second.w;
@@ -294,7 +296,7 @@ void fragment() {
     spec += vec3(0.28,0.39,0.56)*(0.127*glaze+0.134*length(slope_n))*(0.58+0.43*r.y);
     spec += vec3(0.39,0.59,0.89)*(0.28*grazing + COLOR.b*(0.067 + 0.19*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
-    float shade = 0.31+0.69*smoothstep(-0.04,0.38,cover);
+    float shade = 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);

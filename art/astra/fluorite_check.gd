@@ -87,6 +87,9 @@ func inspect(root_node: Node3D) -> void:
     var local: PackedFloat32Array = data[Mesh.ARRAY_CUSTOM0]
     for i in vs.size():
         var k := roundi(uv[i].x)
+        if k==10:
+            check(uv[i].y>0.0 and uv[i].y<0.09, "oversize contact crystal")
+            continue
         cells[k].add(vs[i],local[4*i+3])
     var bed: PackedVector3Array = lode.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
     var attached: Array[Crystal] = []

@@ -75,12 +75,24 @@ static func _slice(poly: PackedVector3Array, n: Vector3, h: float) -> PackedVect
         prev = p
     return out
 
-func draw(batch: Batch, index: int) -> void:
+func _prepare(batch: Batch) -> void:
     batch.frame = basis
     batch.rotation = basis.get_rotation_quaternion()
     batch.origin = center
     batch.scale = size
     batch.height = cut
+
+# Copy the facets of a unit crystal already cut to the same proportions.
+# The optical frame, grain, orientation and size still belong to this bud.
+func stamp(batch: Batch, template: Batch, index: int) -> void:
+    _prepare(batch)
+    var uv := Vector2(index, size)
+    for i in template.positions.size():
+        var attr := Color(tone,grade,template.tints[i].b,1.0)
+        batch.local_vertex(template.positions[i],basis*template.normals[i],attr,uv)
+
+func draw(batch: Batch, index: int) -> void:
+    _prepare(batch)
     var planes := PackedVector3Array()
     var heights := PackedFloat32Array()
     for x in range(-1, 2):

@@ -10,6 +10,7 @@ var rng := RandomNumberGenerator.new()
 var bed: Matrix
 var cells: Array[Cell]
 var mesh := Batch.new()
+var buds: Array[Cell] = []
 
 func _init(seed_v: int, matrix: Matrix, large: Array[Cell]) -> void:
     rng.seed = seed_v ^ 0x7d339cf0
@@ -23,20 +24,21 @@ func _face(a: Vector3, b: Vector3, c: Vector3, pivot: Vector3, shade: Color, uv:
     mesh.triangle(a, b, c, a - pivot, shade, uv)
 
 func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> void:
+    if kind == Kind.BUD:
+        var bud := Cell.new(p+Vector3.UP*(r*0.44),axes,r,2.73,rng.randf(),0.054)
+        bud.grade = rng.randf()*contact
+        buds.append(bud)
+        return
     var height := r * _f(0.99,2.12)
     var width := _f(0.46,0.93)
     var slant := _f(-0.49,0.42)
-    if kind == Kind.BUD:
-        height = r
-        width = 1.0
-        slant = 0.0
     var c := p + axes.y * (height*0.36)
     var foot := PackedVector3Array()
     var waist := PackedVector3Array()
     var capstone := PackedVector3Array()
     var uv := Vector2(kind, rng.randf())
-    var taper := _f(0.23,0.39) if kind != Kind.BUD else _f(0.05,0.10)
-    var strike := _f(-0.26,0.35) if kind != Kind.BUD else 0.0
+    var taper := _f(0.23,0.39)
+    var strike := _f(-0.26,0.35)
     var h := axes.y * height
     for i in 4:
         var x := 1.0 if i==1 or i==2 else -1.0
@@ -102,10 +104,8 @@ func carpet() -> void:
             var frame := axis * Basis(Vector3.BACK, _f(-v,v)) * Basis(Vector3.RIGHT, _f(-v,v))
             _grain(p,frame,r,kind,0.32+0.68*smoothstep(-0.02,0.18,margin))
 
-func finish(parent: Node3D, water: Vector3, rim: Vector3) -> void:
+func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite_druse.gdshader")
-    mat.set_shader_parameter("water",water)
-    mat.set_shader_parameter("rim",rim)
     mat.set_shader_parameter("veils",load(Matrix.FIELDS))
     mesh.finish(parent, "Druse", mat)
