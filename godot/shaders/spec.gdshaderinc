@@ -64,6 +64,17 @@ uniform float enh_k = 0.0;
 uniform vec3 enh_c = vec3(0.0);
 uniform vec3 enh_r = vec3(0.1);
 uniform vec4 enh_b = vec4(0.0, 0.0, 0.0, 0.03);
+// the pocket's shape (object space): a long hexagonal hollow along the crystal, ends rounded, its walls uneven;
+// < 0 inside, in units of its radii (17.12)
+float enh_sdf(vec3 x) {
+	vec3 s = (x - enh_c) / enh_r;
+	vec2 a2 = abs(s.xz);
+	float hx = max(a2.x * 0.866 + a2.y * 0.5, a2.y) - 0.78;
+	vec2 dd = vec2(hx, abs(s.y) - 0.72);
+	float d = min(max(dd.x, dd.y), 0.0) + length(max(dd, vec2(0.0))) - 0.22;
+	float w = sin(s.x * 7.1 + s.y * 3.3) * sin(s.z * 6.3 - s.y * 4.7) + 0.5 * sin(s.y * 11.0 + s.x * 5.0);
+	return d + 0.022 * w;
+}
 uniform float trap_r = 0.4;
 uniform float trap_a = 0.5236;
 uniform float dark_k = 0.0;
@@ -695,45 +706,67 @@ void fragment() {
 		if (dot(fn, ed) > 0.0) fn = -fn;
 		vec3 rd = refract(ed, fn, 0.66);
 		if (dot(rd, rd) < 1e-4) rd = ed;
-		vec3 p = (v_op - enh_c) / enh_r;
-		vec3 d = rd / enh_r;
+		// (17.12, playtest «an oval window, a lens»: the pocket a negative crystal — a long hexagonal hollow with
+		// rounded, uneven ends, a third of the crystal's width; one dark outline, darker on its shadow side; the water
+		// clearer and lighter than the stone; its top gas, behind a curved meniscus, the gas going to wherever "up" is
+		// as the bubble's spring carries it — enh_b now only says which way that is)
+		vec3 upv = enh_b.xyz - enh_c;
+		upv = length(upv) > 1e-5 ? normalize(upv / enh_r) : vec3(0.0, 1.0, 0.0);
+		float rmin = min(enh_r.x, min(enh_r.y, enh_r.z));
+		// a bounding ball first: only rays that come near march
+		vec3 p = (v_op - enh_c) / (enh_r * 1.25);
+		vec3 d = rd / (enh_r * 1.25);
 		float A = dot(d, d), B = dot(p, d), C = dot(p, p) - 1.0;
 		float disc = B * B - A * C;
-		if (disc > 0.0) {
-			float t0 = (-B - sqrt(disc)) / A;
-			if (t0 > 0.0) {
-				vec3 hp = v_op + rd * t0;
-				vec3 en = normalize((hp - enh_c) / (enh_r * enh_r));
+		if (disc > 0.0 && (-B + sqrt(disc)) / A > 0.0) {
+			float t = max(0.0, (-B - sqrt(disc)) / A);
+			float tmax = (-B + sqrt(disc)) / A;
+			bool hit = false;
+			vec3 hp = v_op;
+			float md = 9.0;   // how near a ray that misses came: a soft outline round the pocket, not a jagged cut
+			for (int i = 0; i < 28; i++) {
+				hp = v_op + rd * t;
+				float dd = enh_sdf(hp);
+				md = min(md, dd);
+				if (dd < 0.002) { hit = true; break; }
+				t += max(dd * rmin * 0.85, rmin * 0.01);
+				if (t > tmax) break;
+			}
+			if (hit) {
+				vec2 e = vec2(rmin * 0.04, 0.0);
+				vec3 en = normalize(vec3(enh_sdf(hp + e.xyy) - enh_sdf(hp - e.xyy), enh_sdf(hp + e.yxy) - enh_sdf(hp - e.yxy), enh_sdf(hp + e.yyx) - enh_sdf(hp - e.yyx)) + vec3(1e-6));
 				float eg = 1.0 - abs(dot(en, rd));
-				// the water is a lens: what is behind the crystal seen through it shifted and enlarged — the sign of a
-				// liquid (a darker patch read as nothing). The pocket's own normal, as the screen sees it, pushes it
+				vec3 q = (hp - enh_c) / enh_r;
+				float h = dot(q, upv);
+				// the meniscus: the water's top climbs the walls a little (curved, not a flat cut)
+				float lvl = 0.38;
+				float gas = smoothstep(lvl - 0.08, lvl + 0.08, h);
+				// a rounded hollow, not a card: brighter where it faces the eye, darker where it curves away; a
+				// streak of light along its lit side
+				float face_on = 1.0 - eg;
+				vec3 water = body * (0.8 + 0.9 * face_on) + vec3(0.04, 0.05, 0.07) * face_on;
+				vec3 gasc = body * (0.35 + 0.9 * face_on * face_on) + vec3(0.1, 0.1, 0.12) * face_on * face_on;
+				vec3 inner = mix(water, gasc, gas);
+				float streak = pow(max(0.0, dot(reflect(rd, en), normalize(vec3(-0.5, 0.8, 0.35)))), 12.0);
+				inner += vec3(0.5, 0.52, 0.6) * streak * 0.5;
+				body = mix(body, inner, 0.85 * enh_k);
+				// one dark outline where the wall turns away, heavier on its shadow side; a gas wall darker still
 				vec3 env = (VIEW_MATRIX * MODEL_MATRIX * vec4(en, 0.0)).xyz;
-				float thk = 1.0 - eg;
-				vec2 luv = SCREEN_UV - bend + env.xy * vec2(-1.0, 1.0) * 0.07 * thk;
-				vec3 lens = behind(luv, blur * 0.5) * absorb * vec3(0.92, 1.0, 1.06);
-				// (own colour: the lens only darkens and shifts its own deep body — the card behind it was an opaque oval)
-				body = mix(body, mix(lens * 1.05, body * 0.55 + lens * 0.12, own_k), 0.9 * enh_k);
-				// its wall: a thin dark line where it turns away, a faint bright lip just inside it
-				float line = smoothstep(0.72, 0.95, eg);
-				float lip = smoothstep(0.45, 0.72, eg) * (1.0 - line);
-				body = body * (1.0 - 0.8 * line * enh_k) + vec3(0.06, 0.07, 0.08) * lip * enh_k;
-				enh_dk = max(0.55, line) * enh_k;
-				// the bubble, inside: the same ray on into the water
-				vec3 bp = hp - enh_b.xyz;
-				float bb2 = dot(bp, rd);
-				float bc = dot(bp, bp) - enh_b.w * enh_b.w;
-				float bd = bb2 * bb2 - bc;
-				if (bd > 0.0 && -bb2 - sqrt(bd) > 0.0) {
-					vec3 bh = hp + rd * (-bb2 - sqrt(bd));
-					vec3 bn = normalize(bh - enh_b.xyz);
-					float br = 1.0 - abs(dot(bn, rd));
-					// (a soft rim, not a black ring — that read as an eyeball; the middle clear and bright)
-					float brim = smoothstep(0.35, 0.9, br);
-					float spot = pow(max(0.0, dot(bn, normalize(-rd + vec3(-0.3, 0.9, 0.0)))), 40.0);
-					vec3 inb = body * 1.2 + vec3(0.03);
-					body = mix(body, mix(inb, body * 0.15, brim), enh_k) + vec3(1.0) * spot * 1.6 * enh_k;
-					enh_dk = max(enh_dk, max(0.5, brim) * enh_k);
-				}
+				float shadow = 0.6 + 0.4 * clamp(dot(env.xy, vec2(0.55, -0.83)), -1.0, 1.0);
+				float line = smoothstep(0.62 - 0.25 * gas, 0.93, eg);
+				body *= 1.0 - (0.75 + 0.2 * gas) * line * shadow * enh_k;
+				// the meniscus line: dark, a thin light lip above it
+				float men = (1.0 - smoothstep(0.0, 0.035, abs(h - lvl))) * (1.0 - line);
+				float lip = (1.0 - smoothstep(0.0, 0.03, abs(h - lvl - 0.06))) * (1.0 - line);
+				body = body * (1.0 - 0.7 * men * enh_k) + vec3(0.09, 0.1, 0.12) * lip * enh_k;
+				// a spot of light on the gas's curved top
+				float spot = pow(max(0.0, dot(en, normalize(-rd + vec3(-0.3, 0.9, 0.0)))), 30.0) * gas;
+				body += vec3(1.0) * spot * 1.2 * enh_k;
+				enh_dk = max(0.5, max(line, men)) * enh_k;
+			} else if (md < 0.08) {
+				// just outside the wall: the dark outline fades off instead of stopping at a pixel's edge
+				float o = 1.0 - smoothstep(0.0, 0.08, md);
+				body *= 1.0 - 0.6 * o * enh_k;
 			}
 		}
 	}

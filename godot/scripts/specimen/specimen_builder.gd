@@ -4497,7 +4497,8 @@ func _inside(main: MeshInstance3D, mat: ShaderMaterial, habit: String, col: Colo
 		var cav := Enhydro.new()
 		cav.mat = em
 		# a long pocket along the crystal, as a negative crystal is, kept well inside it
-		cav.rad = Vector3(w * 0.24, minf(hh * 0.26, w * 0.85), w * 0.2)
+		# (17.12, playtest: the pocket filled the crystal — an oval window) a third of its width
+		cav.rad = Vector3(w * 0.15, minf(hh * 0.2, w * 0.5), w * 0.13)
 		cav.position = Vector3(bb.get_center().x, maxf(0.0, bb.position.y) + hh * (0.45 + rng.next() * 0.15), bb.get_center().z)
 		cav.br = minf(cav.rad.x, cav.rad.z) * 0.42
 		main.add_child(cav)
