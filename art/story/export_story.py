@@ -33,6 +33,9 @@ PICS = {
     "brother_angry": "rival5/emo_angry.png",
     "brother_offer": "rival5/emo_offer.png",
     "brother_haunted": "rival5/emo_haunted.png",
+    # after the fight: the shards out of him, the arm and the burning eye gone with them
+    "brother_lost": "rival5/human_lost.png",
+    "brother_free": "rival5/human_calm.png",
 }
 FLIP = {"brother"}
 
@@ -87,7 +90,7 @@ for name, src in PICS.items():
     print(name, im.size)
 
 # objects shown in the scenes (StoryScene "prop:<name>", gen_prop.sh): trimmed to the object, at most 640 px
-PROPS = ["notebook", "scale", "bootprints", "letter", "rune"]
+PROPS = ["notebook", "scale", "bootprints", "letter", "rune", "heart"]
 for name in PROPS:
     # cut() keeps the bottom for portraits; a prop is trimmed on every side
     rgba = unmix(os.path.join(HERE, "props", name + ".png"))

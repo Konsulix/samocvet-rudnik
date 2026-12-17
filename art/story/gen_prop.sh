@@ -1,7 +1,7 @@
 #!/bin/sh
 # A story PROP (an object shown in a portrait scene) in the faceted style (ChatGPT image generation via Codex CLI).
 # Usage: sh gen_prop.sh <out png> "<object>" <style ref> [style ref...]
-C=$(ls -t "$LOCALAPPDATA"/OpenAI/Codex/bin/*/codex.exe | head -1); OUT="$1"; WHAT="$2"; shift 2
+C="${CODEX:-$(ls -t "$LOCALAPPDATA"/OpenAI/Codex/bin/*/codex.exe | head -1)}"; OUT="$1"; WHAT="$2"; shift 2
 IMGS=""; for s in "$@"; do IMGS="$IMGS -i $s"; done
 P="\$imagegen GENERATE a new image and save it as ONE PNG file. Do not edit any other files, do not run anything else.
 All attached images are style references (characters from the same game): copy their drawing style exactly.
