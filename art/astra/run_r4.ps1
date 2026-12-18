@@ -11,7 +11,7 @@ $first = 'Read art/astra/TASK.md and then art/astra/TASK4.md, and carry out TASK
 $again = 'Your round 4 run was interrupted by the usage limit. Re-read art/astra/TASK4.md and the round 4 part of REPORT.md, then go on with what is left, in order, until done or 07:30. Keep REPORT.md current. Do not ask questions.'
 function Note([string]$t) { "$(Get-Date -Format 'HH:mm:ss') $t" | Out-File $wlog -Append -Encoding utf8 }
 function Wait-Limit([string]$text) {
-    $m = [regex]::Match($text, 'try again at (\d{1,2}):(\d{2})\s*(AM|PM)')
+    $m = [regex]::Match($text, 'try again at (?:[A-Za-z]+ \d+[a-z]*, \d{4} )?(\d{1,2}):(\d{2})\s*(AM|PM)')
     if (-not $m.Success) { return $false }
     $h = [int]$m.Groups[1].Value % 12
     if ($m.Groups[3].Value -eq 'PM') { $h += 12 }
@@ -22,11 +22,12 @@ function Wait-Limit([string]$text) {
     while ((Get-Date) -lt $at) { Start-Sleep -Seconds 60 }
     return $true
 }
-Note "start, deadline $deadline"
-$sid = ''
+Note "start, deadline $deadline, session [$($args -join ' ')]"
+$sid = $(if ($args.Count -gt 0) { $args[0] } else { '' })
 for ($n = 1; $n -le 14; $n++) {
     $out = Join-Path $PSScriptRoot "r4_run_$n.txt"
     Note "run $n"
+    $c = (Get-AppxPackage OpenAI.Codex).InstallLocation + '\app\resources\codex.exe'
     if ($sid -eq '') {
         "" | & $c --search exec -m gpt-6.3-astra -c model_reasoning_effort=persistent --dangerously-bypass-approvals-and-sandbox `
             -o $last $first 2>&1 | ForEach-Object { "$_" } | Out-File $out -Encoding utf8
@@ -35,7 +36,8 @@ for ($n = 1; $n -le 14; $n++) {
             -o $last 2>&1 | ForEach-Object { "$_" } | Out-File $out -Encoding utf8
     }
     Note "run $n ended"
-    $text = Get-Content $out -Raw -Encoding utf8
+    $text = "$(Get-Content $out -Raw -Encoding utf8 -ErrorAction SilentlyContinue)"
+    if ($text -eq '') { Note "no output (codex did not start?)" }
     if ($sid -eq '') {
         $s = [regex]::Match($text, 'session id:\s*([0-9a-f\-]{36})')
         if ($s.Success) { $sid = $s.Groups[1].Value; Note "session $sid" } else { Note "no session id: stopping"; break }
