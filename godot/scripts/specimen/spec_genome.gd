@@ -486,6 +486,9 @@ static func of(o: Dictionary) -> Dictionary:
 	for t: String in tr:
 		if t in SpecLooks.never(sid) and not t in lost: lost.append(t)
 	for t in ["irid", "aurora"]:
+		# (17.12: a pyrite's film is its tarnish — a rainbow over the brass, scripts/specimen/pyrite.gd)
+		# (only on its new body: a legend that lives in our glass keeps the old one — SpecimenBuilder.PY_FX_OK)
+		if sid == "pyrite" and not form in ["geode", "skull"] and pseudo == "" and (fx == "" or fx in ["jellyfish", "fireflies", "flutter"]) and (fx2 == "" or fx2 in ["jellyfish", "fireflies", "flutter"]): continue
 		if t in tr and not t in lost and (lustre in ["metal", "dark", "fossil"] or habit == "obsidian") and form != "botryoid": lost.append(t)
 	if "bubbles" in tr and (form in ["radial", "floater", "obsidian", "simetite"] or (habit == "fossil" and not on_rock)): lost.append("bubbles")
 	if "moss" in tr and (form in NO_BASE or sea_floor): lost.append("moss")   # (no moss on the sea floor)

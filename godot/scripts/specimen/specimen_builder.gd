@@ -979,6 +979,86 @@ func _fluorite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictiona
 	root.add_child(mi)
 	return mi
 
+## (17.12) pyrite as a composed museum specimen (scripts/specimen/pyrite.gd): its looks, its flat striated faces,
+## its brass mirror shader; what it shows of our genes it shows itself (twin, druzy, atypical, the film, limonite,
+## the anomaly); the legends that live round a find keep it, the rest the old body
+const PY_SHOWN := ["twin", "atypical", "druzy", "irid", "aurora", "limonite", "anomaly"]
+const PY_FX_OK := ["jellyfish", "fireflies", "flutter"]
+
+func _pyrite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String) -> MeshInstance3D:
+	var P = preload("res://scripts/specimen/pyrite.gd").new()
+	life_k = 0.4
+	var K := 0.5 * gs
+	var side := UP.cross(VIEW_DIR).normalized()
+	var xf := Transform3D(Basis(side, UP, VIEW_DIR).scaled(Vector3(K, K, K)), Vector3.ZERO)
+	var po := {form = layout, habit = String(gene.get("habit", "cube")), twin = "twin" in tr, atypical = "atypical" in tr,
+		druzy = "druzy" in tr, irid = 1.0 if "aurora" in tr else 0.6 if "irid" in tr else 0.0, rust = 1.0 if "limonite" in tr else 0.0,
+		hue = float(gene.get("hue", 0.0)) * 0.35 if "anomaly" in tr else 0.0}
+	# (the old man's gift — Stones.PICKED.gift, "gold!" — a rich heap of cubes, whatever its seed's layout)
+	if seed_v == int(Stones.PICKED.gift.seed): po.look = "cluster"
+	if py_look != "": po.look = py_look
+	P.make(root, seed_v, xf, po)
+	P.stone_mi.set_meta("geo", P.geo_of(P.stone_pos))
+	P.solid_mi.set_meta("geo", P.geo_of(P.solid.positions))
+	for mi: MeshInstance3D in [P.stone_mi, P.solid_mi]:
+		mi.set_meta("astra", true)
+	P.solid_mi.set_meta("col", true)
+	if P.disc_mi:
+		P.disc_mi.set_meta("geo", P.geo_of(P.disc.positions))
+		P.disc_mi.set_meta("astra", true)
+		P.disc_mi.set_meta("col", true)
+	P.stone_mi.set_meta("base", Color(0.2, 0.2, 0.2))
+	for id: String in P.marks:
+		if id in tr:
+			var m: Array = P.marks[id]
+			_mark(id, xf * (m[0] as Vector3), (xf.basis * (m[1] as Vector3)).normalized())
+	if "limonite" in tr:
+		var lc: Vector3 = P.boxes[P.lead][0]
+		var lh: Vector3 = P.boxes[P.lead][2]
+		_mark("limonite", xf * (lc + Vector3(0.3, -0.7, 0.8) * lh), xf.basis.z.normalized())
+	var stone = P.stone
+	var nrm_her := func(p: Vector3) -> Vector3:
+		var e := 0.01
+		var hx: float = (stone.point(p.x + e, p.z) as Vector3).y - (stone.point(p.x - e, p.z) as Vector3).y
+		var hz: float = (stone.point(p.x, p.z + e) as Vector3).y - (stone.point(p.x, p.z - e) as Vector3).y
+		return Vector3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)).normalized()
+	var inv := xf.affine_inverse()
+	st.rocky = true
+	st.rock = P.stone_mi
+	var rg := Geo.new()
+	for v: Vector3 in stone.crown_faces: rg.v.append(xf * v)
+	st.rock_geo = rg
+	# (a place on the plate the crystals leave free: the shared layer's life grows round them, not into their boxes)
+	st.pick = func() -> Vector3:
+		for k in 16:
+			var p: Vector3 = stone.surface(rng.next() * TAU, sqrt(rng.next()) * 0.95)
+			if not P._on_sun(p) and (k > 11 or not P._inside(p, 0.04)): return xf * p
+		return xf * (stone.surface(rng.next() * TAU, 0.92) as Vector3)
+	st.nrm = func(w: Vector3) -> Vector3: return (xf.basis * (nrm_her.call(inv * w) as Vector3)).normalized()
+	var hol := []
+	for i in 60:
+		var p: Vector3 = stone.surface(rng.next() * TAU, 0.4 + rng.next() * 0.55)
+		if P._on_sun(p): continue
+		if P.exposure(p, Vector3.UP) < 0.7: hol.append([xf * p, (xf.basis * (nrm_her.call(p) as Vector3)).normalized()])
+	st.hollows = hol
+	# (the cube's own half size and a margin: the ball round its diagonal took most of a crowded plate — golden strands
+	# found no room on a cluster, tests/grow_audit)
+	for bx: Array in P.boxes:
+		var hv: Vector3 = bx[2]
+		keep_out.append([xf * (bx[0] as Vector3), maxf(hv.x, maxf(hv.y, hv.z)) * K * 1.2])
+	if P.sun_r > 0.0: keep_out.append([xf * P.sun_c, P.sun_r * K])
+	var mi := MeshInstance3D.new()
+	mi.mesh = P.leader_mesh()
+	mi.transparency = 1.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = xf
+	mi.set_meta("geo", P.geo_of(P.lead_pos))
+	mi.set_meta("col", true)
+	root.add_child(mi)
+	return mi
+## (tests) pin a pyrite's look by name (pyrite.gd LOOK_N)
+static var py_look := ""
+
 func _fr(lo: float, hi: float) -> float:
 	return lerpf(lo, hi, rng.next())
 
@@ -1723,7 +1803,9 @@ func _specimen(o: Dictionary) -> Node3D:
 	if sid == "quartz" and not qz_new and glass_fx and not layout in ["geode", "skull"]: aq_shape = true
 	# (17.12) a calcite as a composed museum specimen (scripts/specimen/calcite.gd): its looks, its faceted solids
 	var ca_new: bool = (load("res://scripts/specimen/calcite.gd") as GDScript).takes(sid, layout, tr, SpecLegend.both(gene))
-	match "astra" if astra_am else "fluorite_new" if fl_new and fl_old else "fluorite_astra" if fl_new else "quartz_new" if qz_new else "calcite_new" if ca_new else layout:
+	var py_new := sid == "pyrite" and OS.get_environment("PY_OLD") == "" and String(gene.get("pseudo", "")) == "" and not layout in ["geode", "skull"] \
+		and SpecLegend.both(gene).all(func(f: String) -> bool: return f in PY_FX_OK)
+	match "astra" if astra_am else "fluorite_new" if fl_new and fl_old else "fluorite_astra" if fl_new else "quartz_new" if qz_new else "calcite_new" if ca_new else "pyrite_new" if py_new else layout:
 		"fluorite_astra":
 			main = _astra_fluorite(tr, gs, seed_v, st, gene, layout, col)
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
@@ -1734,6 +1816,9 @@ func _specimen(o: Dictionary) -> Node3D:
 			var CA := load("res://scripts/specimen/calcite.gd") as GDScript
 			main = CA.attach(self, tr, gs, seed_v, st, gene, layout, col)
 			tr = tr.filter(func(t: String) -> bool: return not t in CA.SHOWN)
+		"pyrite_new":
+			main = _pyrite(tr, gs, seed_v, st, gene, layout)
+			tr = tr.filter(func(t: String) -> bool: return not t in PY_SHOWN)
 		"fluorite_new":
 			main = _fluorite(tr, gs, seed_v, st, gene, layout, col, SpecMat.lin(core_hex))
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)

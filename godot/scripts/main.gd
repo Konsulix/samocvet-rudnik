@@ -537,7 +537,7 @@ func _ready() -> void:
 			var st := Stones.roll(sd, 0, 0.8, 1)
 			st.legend = false
 			st.erase("fx")
-			for k in ["form", "beast", "skin"]: st.erase(k)
+			for kk in ["form", "beast", "skin"]: st.erase(kk)
 			st.integ = [30, 45, 62][k]
 			st.tier = Stones.tier_of(st.sid, int(st.gi), false)
 			st.area = 0
@@ -770,7 +770,7 @@ func _ready() -> void:
 			var st := Stones.roll(sd, 0, 0.8, 1)
 			st.legend = false
 			st.erase("fx")
-			for k in ["form", "beast", "skin"]: st.erase(k)
+			for kk in ["form", "beast", "skin"]: st.erase(kk)
 			st.integ = [30, 45, 62, 76][k]
 			st.tier = Stones.tier_of(st.sid, int(st.gi), false)
 			st.area = 0
@@ -952,7 +952,7 @@ func _ready() -> void:
 			st.integ = 100
 			st.legend = false
 			st.erase("fx")
-			for k in ["form", "beast", "skin"]: st.erase(k)
+			for kk in ["form", "beast", "skin"]: st.erase(kk)
 			if i == 21: st.accents = ["moss", "mushrooms"]
 			if i == 22: st.accents = ["flowers", "lichen"]
 			if i == 23: st.accents = ["fly_peacock"]
@@ -1008,6 +1008,37 @@ func _ready() -> void:
 			st.test = true
 			Save.d.coll.append(st)
 		print("calcites: 30")
+	if args.has("pyrites"):
+		# test data (17.12, pyrite as a museum specimen — scripts/specimen/pyrite.gd): 30 pyrites, every look (of the
+		# seed and the layout) and the genes its body shows: `-- save=pyt screen=stones pyrites`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("py_test", false))
+		var genes := [[], ["twin"], ["druzy"], ["irid"], [], ["atypical"], ["limonite"], ["aurora"], ["anomaly"], ["moss"],
+			["twin", "irid"], [], ["druzy", "limonite"], ["silver"], ["goldfleck"]]
+		for i in 30:
+			var sd := 820001 + i * 43
+			var st := Stones.roll(sd, 0, 0.8, 2)
+			st.sid = "pyrite"
+			st.kind = "druse" if i % 3 else "crystal"
+			st.traits = genes[i % genes.size()]
+			st.integ = 100
+			st.erase("legend")
+			st.erase("fx")
+			st.erase("fx2")
+			st.erase("pair")
+			for k in ["form", "skin", "beast", "pseudo", "assoc", "cut"]: st.erase(k)
+			if i == 29:   # one legendary: a cloud of butterflies round it
+				st.legend = true
+				st.tier = 4
+				st.fx = "flutter"
+			st.py_test = true
+			st.test = true
+			Save.d.coll.append(st)
+		# and the old man's gift (Stones.PICKED.gift), as the prologue gives it
+		var gift := Stones.picked("gift", 0, 0.8, 1)
+		gift.py_test = true
+		gift.test = true
+		Save.d.coll.append(gift)
+		print("pyrites: 30 and the gift")
 	if args.has("crescents"):
 		# test data: six amethyst geodes broken as a crescent (17.12, after Astra): `-- save=cres screen=stones crescents`
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.get("cres", false))

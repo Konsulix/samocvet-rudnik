@@ -306,6 +306,8 @@ func _ready() -> void:
 	if args.has("qz_old"): SpecimenBuilder.QuartzHook.off = true
 	if args.has("qz_look"): SpecimenBuilder.QuartzHook.pin_look = int(args.qz_look)
 	if args.has("crumb"): SpecSkull.CRUMB_DETAIL = int(args.crumb)
+	# pylook=cluster|navajun|pyrito|sun|octa|caviar: every pyrite in that look (scripts/specimen/pyrite.gd)
+	if args.has("pylook"): SpecimenBuilder.py_look = String(args.pylook)
 	# beastfx=fox:foxfire,wolf:wolfmoon: an animal's skull with each legend (SpecBeastFx), bare enough to see it
 	if args.has("beastfx"):
 		list = []
