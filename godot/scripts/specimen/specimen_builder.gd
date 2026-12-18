@@ -9,6 +9,7 @@ extends RefCounted
 
 const UP := Vector3.UP
 const U := preload("res://scripts/specimen/spec_util.gd")
+const QuartzHook := preload("res://scripts/specimen/quartz_hook.gd")
 
 var rng: Rng32
 var root: Node3D
@@ -1717,10 +1718,16 @@ func _specimen(o: Dictionary) -> Node3D:
 		aq_shape = true
 	var fl_new := sid == "fluorite" and not layout in ["geode", "skull"] and not "enhydro" in tr \
 		and SpecLegend.both(gene).all(func(f: String) -> bool: return f in FL_FX_OK)
-	match "astra" if astra_am else "fluorite_new" if fl_new and fl_old else "fluorite_astra" if fl_new else layout:
+	var qz_new := QuartzHook.wants(sid, layout, tr, gene)
+	# (a quartz whose legend lives in our glass keeps our layout, with Astra's faceted prisms as the amethyst's do)
+	if sid == "quartz" and not qz_new and glass_fx and not layout in ["geode", "skull"]: aq_shape = true
+	match "astra" if astra_am else "fluorite_new" if fl_new and fl_old else "fluorite_astra" if fl_new else "quartz_new" if qz_new else layout:
 		"fluorite_astra":
 			main = _astra_fluorite(tr, gs, seed_v, st, gene, layout, col)
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
+		"quartz_new":
+			main = QuartzHook.build(self, tr, gs, seed_v, st, gene, layout, col)
+			tr = tr.filter(func(t: String) -> bool: return not t in QuartzHook.SHOWN)
 		"fluorite_new":
 			main = _fluorite(tr, gs, seed_v, st, gene, layout, col, SpecMat.lin(core_hex))
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
@@ -4893,6 +4900,8 @@ func _accents(main: MeshInstance3D, mat: ShaderMaterial, gene: Dictionary, st: D
 			var body := _body_box()
 			var bs := pow(maxf(body.size.x * body.size.y * body.size.z, 1e-6), 1.0 / 3.0)
 			var fcap := FROND_REACH * bs / SpecAccents.FROND_MEAN
+			# (17.12, a body that says how far its life may reach — rock crystal: a third of its leader — QuartzHook)
+			if root.has_meta("grow_cap"): fcap = minf(fcap, float(root.get_meta("grow_cap")) / SpecAccents.FROND_MEAN)
 			# (a bird's skull is a thin shell round a long beak: its box is a mammal's, its bulk a third of it)
 			if skull and String((gene.get("skull", {}) as Dictionary).get("beast", "")) in FROND_SLIM:
 				fcap *= 0.55
