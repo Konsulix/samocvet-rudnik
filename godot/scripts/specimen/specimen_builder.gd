@@ -1721,13 +1721,19 @@ func _specimen(o: Dictionary) -> Node3D:
 	var qz_new := QuartzHook.wants(sid, layout, tr, gene)
 	# (a quartz whose legend lives in our glass keeps our layout, with Astra's faceted prisms as the amethyst's do)
 	if sid == "quartz" and not qz_new and glass_fx and not layout in ["geode", "skull"]: aq_shape = true
-	match "astra" if astra_am else "fluorite_new" if fl_new and fl_old else "fluorite_astra" if fl_new else "quartz_new" if qz_new else layout:
+	# (17.12) a calcite as a composed museum specimen (scripts/specimen/calcite.gd): its looks, its faceted solids
+	var ca_new: bool = (load("res://scripts/specimen/calcite.gd") as GDScript).takes(sid, layout, tr, SpecLegend.both(gene))
+	match "astra" if astra_am else "fluorite_new" if fl_new and fl_old else "fluorite_astra" if fl_new else "quartz_new" if qz_new else "calcite_new" if ca_new else layout:
 		"fluorite_astra":
 			main = _astra_fluorite(tr, gs, seed_v, st, gene, layout, col)
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
 		"quartz_new":
 			main = QuartzHook.build(self, tr, gs, seed_v, st, gene, layout, col)
 			tr = tr.filter(func(t: String) -> bool: return not t in QuartzHook.SHOWN)
+		"calcite_new":
+			var CA := load("res://scripts/specimen/calcite.gd") as GDScript
+			main = CA.attach(self, tr, gs, seed_v, st, gene, layout, col)
+			tr = tr.filter(func(t: String) -> bool: return not t in CA.SHOWN)
 		"fluorite_new":
 			main = _fluorite(tr, gs, seed_v, st, gene, layout, col, SpecMat.lin(core_hex))
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
