@@ -950,6 +950,19 @@ func _ready() -> void:
 			st.fl_test = true
 			st.test = true
 			Save.d.coll.append(st)
+		# (18.12) and with fl_old six of them again by our body before Astra's crystal was ported
+		if args.has("fl_old"):
+			for i in 6:
+				var st := Stones.roll(810001 + i * 41, 0, 0.8, 2)
+				st.id = 830001 + i
+				st.sid = "fluorite"
+				st.kind = "druse" if i % 3 else "crystal"
+				st.traits = genes[i % genes.size()]
+				st.integ = 100
+				st.fl_test = true
+				st.fl_old = true
+				st.test = true
+				Save.d.coll.append(st)
 		print("fluorites: 30")
 	if args.has("crescents"):
 		# test data: six amethyst geodes broken as a crescent (17.12, after Astra): `-- save=cres screen=stones crescents`

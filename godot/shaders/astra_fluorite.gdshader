@@ -1,0 +1,458 @@
+// Astra's fluorite glass (branch astra: shaders/astra/fluorite.gdshader), ported as it is (18.12) — scripts/specimen/
+// astra/fluorite.gd. Ours on top: the plate seen through it is our light rock (plate), the hopper's nested cubes
+// (hopper: her buried-corner deposits drawn three times over), the phantom a pale ghost fading in the glass rather
+// than her flat afterglow, a denser body (a stone, not a bottle), the anomaly's hue and the chlorite's green dust.
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_opaque;
+
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D bed_profile : repeat_disable, filter_linear;
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
+uniform sampler2D dendrites : hint_default_black, repeat_disable, filter_linear_mipmap;
+uniform vec4 shelf;
+uniform float phase;
+uniform vec4 cores[10];
+uniform vec4 spins[10];
+uniform vec4 habit[10];
+uniform int count;
+uniform vec3 water;
+uniform vec3 rim;
+uniform vec3 pearl;
+uniform int zone;
+uniform int lead;
+uniform int inclusion;
+uniform vec4 sheet;
+uniform float hopper = 0.0;
+uniform float tidal = 0.0;
+uniform float hue_shift = 0.0;
+uniform float chlorite_k = 0.0;
+uniform vec3 plate = vec3(0.5, 0.46, 0.38);
+
+vec3 hue_turn(vec3 c, float a) {
+    const vec3 k = vec3(0.57735);
+    float ca = cos(a * 6.28318);
+    return c * ca + cross(k, c) * sin(a * 6.28318) + k * dot(k, c) * (1.0 - ca);
+}
+
+varying vec3 site;
+varying vec4 cell;
+varying flat vec4 spin;
+varying flat mat3 frame;
+
+vec3 rotate_by(vec4 q, vec3 v) {
+    return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    frame = mat3(normalize(m * rotate_by(CUSTOM1,vec3(1,0,0))),
+                 normalize(m * rotate_by(CUSTOM1,vec3(0,1,0))),
+                 normalize(m * rotate_by(CUSTOM1,vec3(0,0,1))));
+    site = VERTEX;
+    cell = CUSTOM0;
+    spin = CUSTOM1;
+}
+
+float hi(vec3 x) { return max(max(x.x,x.y),x.z); }
+float lo(vec3 x) { return min(min(x.x,x.y),x.z); }
+float sq(float x) { return x * x; }
+vec2 planar(vec3 p, vec3 n) {
+    vec3 a = abs(n);
+    if (lo(a) > 0.41) {
+        vec3 s = p*sign(n);
+        return vec2(0.707107*(s.x-s.y),0.408248*(s.x+s.y-2.0*s.z));
+    }
+    if (a.x > max(a.y,a.z)) return p.yz;
+    return a.y > a.z ? p.zx : p.xy;
+}
+vec3 relief(vec2 slope, vec3 n) {
+    vec3 a = abs(n);
+    if (lo(a) > 0.41) {
+        return sign(n)*(slope.x*vec3(0.707107,-0.707107,0.0)+slope.y*vec3(0.408248,0.408248,-0.816497));
+    }
+    vec3 t = vec3(slope,0.0);
+    if (a.x > max(a.y,a.z)) t = t.zxy;
+    else if (a.y > a.z) t = t.yzx;
+    return t - n*dot(n,t);
+}
+
+float border(vec3 p, float r) {
+    vec3 q = abs(p);
+    if (cell.w < 1.5) return lo(q);
+    float second = max(min(q.x,q.y),min(max(q.x,q.y),q.z));
+    return max(0.0,r - second);
+}
+vec3 reciprocal(vec3 d) {
+    return mix(vec3(-1.0), vec3(1.0), step(vec3(0.0), d)) / max(abs(d), vec3(0.00005));
+}
+
+// Dot products against four body diagonals. Together with the coordinate
+// axes they describe the same fourteen bounding planes as the actual mesh.
+vec4 diagonal(vec3 p) {
+    float a = p.x + p.y + p.z;
+    return vec4(vec3(a) - 2.0 * p, a);
+}
+
+vec4 escape(vec3 p, vec3 d, float cut) {
+    vec3 travel = (1.0 - sign(d)*p) / max(abs(d),vec3(0.00005));
+    float t = lo(travel);
+    vec3 n = step(travel,vec3(t)) * sign(d);
+    vec4 den = diagonal(d);
+    vec4 near = (cut - sign(den)*diagonal(p)) / max(abs(den),vec4(0.00005));
+    float b = min(min(near.x,near.y),min(near.z,near.w));
+    if (b < t) {
+        vec4 m = step(near,vec4(b)) * sign(den);
+        n = vec3(dot(m,vec4(1.0))) - 2.0*m.xyz;
+        t = b;
+    }
+    return vec4(normalize(n),max(0.0001,t));
+}
+
+// An interval inside the crystal. Clipping both ends is important after an
+// internal reflection, or when the rock cuts a ray short.
+vec2 interval(vec3 p, vec3 inv_d, float radius) {
+    vec3 center = -p * inv_d;
+    vec3 span = abs(inv_d) * radius;
+    return vec2(hi(center - span), lo(center + span));
+}
+
+vec2 cleavage(vec3 p, vec3 d, float limit) {
+    vec4 den = diagonal(d);
+    vec4 inv = mix(vec4(-1),vec4(1),step(vec4(0),den)) / max(abs(den),vec4(0.00005));
+    vec4 center = -diagonal(p) * inv;
+    vec4 span = abs(inv) * limit;
+    vec4 a = center-span;
+    vec4 b = center+span;
+    return vec2(max(hi(a.xyz),a.w),min(lo(b.xyz),b.w));
+}
+
+vec2 growth_interval(vec3 p, vec3 inv_d, float r) {
+    if (cell.w >= 1.5) return interval(p,inv_d,r);
+    return cleavage(p,1.0/inv_d,r*cell.w);
+}
+
+float inside(vec3 p, vec3 inv_d, float r, float end) {
+    vec2 h = growth_interval(p,inv_d,r);
+    return max(0.0,min(end,h.y) - max(h.x,0.0));
+}
+
+// Deposition along the corners of a buried cube. The near and far ridges
+// move separately when seen through two different entrance faces.
+vec3 deposit(vec3 p, vec3 inv_d, vec3 d, float reach, float r, float grain) {
+    vec2 h = growth_interval(p,inv_d,r);
+    vec2 t = clamp(h,vec2(0),vec2(reach));
+    vec3 a = p + t.x*d;
+    vec3 b = p + t.y*d;
+    float fill = smoothstep(0.0,0.12,t.y-t.x);
+    vec2 gap = vec2(border(a,r),border(b,r));
+    vec2 seam = exp2(-gap*vec2(68.0,49.0)) + 0.26*exp2(-gap*11.0);
+    float side = dot(abs(d),step(vec3(r-0.0004),abs(a)));
+    float rear = dot(abs(d),step(vec3(r-0.0004),abs(b)));
+    if (cell.w < 1.5) {
+        side = 0.57735*abs(dot(d,sign(a)));
+        rear = 0.57735*abs(dot(d,sign(b)));
+    }
+    float tint = fill * (1.0-min(1.0,side*0.68+rear*0.32));
+    return vec3(seam*fill*(0.39+0.93*grain),tint);
+}
+
+// Soft boxes in the studio, viewed in the mirror of the entrance plane.
+// A finite distance gives the long banks of light a footprint on a facet.
+float panel(vec3 ray, vec3 axis, vec3 tangent, vec2 size, float blur) {
+    vec2 q = abs(vec2(dot(ray,tangent),dot(ray,cross(axis,tangent))));
+    vec2 a = 1.0 - smoothstep(size,size+blur,q);
+    return a.x*a.y*smoothstep(0.12,0.65,dot(ray,axis));
+}
+
+vec3 reflection(vec3 r) {
+    float main = panel(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.081,0.41),0.063);
+    float tall = panel(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.049,0.58),0.045);
+    float silk = panel(r,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.56,0.076),0.048);
+    float fill = smoothstep(0.28,0.82,r.y) + 0.75*smoothstep(0.62,0.92,-r.z);
+    return vec3(0.19,0.26,0.38)*(fill + 0.11) + vec3(1.06,0.98,0.81)*(main*8.6)
+         + vec3(0.66,0.91,1.05)*(9.3*tall + 5.0*silk);
+}
+
+// Correct the tilted-plane intercept with the relief under this ray.
+// The same profile serves rays inside a crystal and rays leaving it.
+float bed_hit(vec3 p, vec3 ray, float reach) {
+    vec3 n = vec3(-shelf.z,1,shelf.w);
+    float fall = -dot(n,ray);
+    float height = dot(n,p);
+    if (fall < 0.0004 || height - fall*reach > 0.23 || height < -0.24) return 7.0;
+    vec2 uv = 0.5+p.xz/(2.4*shelf.xy);
+    vec2 step_uv = ray.xz/(2.4*shelf.xy);
+    float t = clamp(height/fall,0.0,reach);
+    float a = textureLod(bed_profile,uv+step_uv*t,0.0).r;
+    float estimate = clamp((height-0.5*(a-0.5))/fall,0.0,reach);
+    float b = textureLod(bed_profile,uv+step_uv*estimate,0.0).r;
+    float relief_y = 0.5*(mix(a,b,0.66)-0.5);
+    if (b < 0.042 || height-relief_y < -0.068) return 7.0;
+    return max(0.0001,(height-relief_y)/fall);
+}
+
+vec4 substrate(vec3 q) {
+    vec3 grit = textureLod(stone,q.xz*vec2(0.46,0.54)+phase,1.3).rgb;
+    float dust = textureLod(veils,q.xz*0.73,1.4).g;
+    // (ours: our light plate, in the crystals' shade — seen through the glass it would whiten it)
+    return vec4((0.012+grit*(0.39+dust))*mix(plate*0.5,water*0.12,0.35),0.90);
+}
+
+// Cast one ray through the local collection, never through a screen texture.
+// The bounding ball skips most rotations. Clip surviving slab intervals against
+// the four pairs of cleavage planes, including the faces of the octahedra.
+vec4 behind(vec3 p, vec3 d, int owner) {
+    float distance = min(6.0,bed_hit(p,d,6.0));
+    vec3 q = p + d * distance;
+    int found = -1;
+    vec3 x = vec3(0.0);
+    vec3 y = vec3(0.0);
+    for (int i = 0; i < 10; ++i) {
+        if (i >= count) break;
+        if (i == owner) continue;
+        vec4 c = cores[i];
+        vec3 delta = p-c.xyz;
+        vec3 nearest = delta+d*clamp(-dot(delta,d),0.0,distance);
+        if (dot(nearest,nearest)>3.0*c.w*c.w) continue;
+        vec4 rot = spins[i];
+        vec3 v = rotate_by(rot,delta);
+        vec3 f = rotate_by(rot,d);
+        vec2 s = interval(v,reciprocal(f),c.w);
+        s.x = max(0.0,s.x);
+        if (s.y <= s.x || s.x >= distance) continue;
+        vec2 h = cleavage(v,f,c.w*habit[i].x);
+        s = vec2(max(s.x,h.x),min(s.y,h.y));
+        if (s.y > s.x && s.x < distance) {
+            found = i;
+            distance = s.x;
+            x = (v + s.x*f) / c.w;
+            y = (v + s.y*f) / c.w;
+        }
+    }
+    if (found < 0) {
+        if (distance < 6.0) return substrate(q);
+        return vec4(0.0);
+    }
+    vec4 meta = habit[found];
+    float deep = length(y-x);
+    vec3 mid = abs((x+y)*0.5);
+    float layer = max(hi(mid),dot(mid,vec3(1.0))/meta.x);
+    float border_r = 0.582+0.22*meta.y;
+    float stripe = 1.0-smoothstep(0.013,0.065,abs(layer-border_r));
+    vec3 n = hi(abs(y)) < 0.999 ? sign(y)*0.57735 : step(vec3(0.999),abs(y))*sign(y);
+    vec4 rot = spins[found];
+    vec3 face = rotate_by(vec4(-rot.xyz,rot.w),n);
+    vec3 orient = frame*rotate_by(vec4(-spin.xyz,spin.w),face);
+    float light = clamp(0.52+dot(vec3(-0.3,0.29,-0.27),orient),0.07,0.99);
+    float band = smoothstep(0.0,0.32,border_r-layer);
+    vec3 shade = mix(rim,water,band);
+    if (zone==4 && found==lead) {
+        shade = mix(shade,pearl,smoothstep(0.0,0.12,0.51*border_r-layer));
+    }
+    float polish = sq(smoothstep(0.85,1.0,hi(abs(x))-abs(dot(n,x))));
+    vec3 detail = (shade*0.68+0.22)*(0.31*stripe+0.15*polish);
+    return vec4(shade*(0.039+light*light*0.63)+detail,0.92*smoothstep(0.0,0.09,deep));
+}
+
+// A healed cleavage lens in specimen coordinates. Only a ray that actually
+// crosses the finite lens before leaving the glass can see the colours.
+vec4 film(vec3 origin, vec3 ray, float reach, float seed) {
+    vec3 u = vec3(sheet.xy,0.0);
+    vec3 v = vec3(-u.y,u.x,0.0)*cos(sheet.z)+vec3(0,0,sin(sheet.z));
+    vec3 n = cross(u,v);
+    float den = dot(ray,n);
+    float t = (sheet.w-dot(origin,n)) / (den + (den < 0.0 ? -0.0001 : 0.0001));
+    float fade = smoothstep(0.0,0.096,min(t,reach-t))*smoothstep(0.058,0.45,abs(den));
+    vec3 s = origin+ray*clamp(t,0.0,reach);
+    vec2 p = vec2(dot(s,u),dot(s,v));
+    vec3 mist = texture(veils,p*vec2(0.21,0.35)+seed).rgb;
+    vec3 lace = texture(veils,p*vec2(0.54,0.81)-seed).rgb;
+    p.y += 0.24*p.x*p.x-0.092+0.08*(mist.r-0.5);
+    float rim_dist = length(p*vec2(1.04,3.98));
+    float patch = 1.0-smoothstep(0.71,1.02,rim_dist+0.58*(mist.g-0.5));
+    float broken = smoothstep(0.31,0.62,0.50*mist.r+0.32*lace.g+0.18*lace.r);
+    float vein = abs(p.y+0.085-0.025*lace.r+0.016*mist.g);
+    float fracture = 1.0-smoothstep(0.0,0.024,vein);
+    float wave = 0.52*p.x+0.63*p.y-0.48*rim_dist+0.17*mist.r+0.094*lace.g;
+    float hue = wave*(0.62+0.38*abs(den))+0.60*abs(den)+seed;
+    vec3 spectrum = 0.51+0.49*cos(6.28318*(hue+vec3(0.0,0.6667,0.3333)));
+    spectrum = spectrum*spectrum;
+    float edge_light = 1.0-smoothstep(0.0,0.052,abs(rim_dist-0.75+0.18*mist.r));
+    float dust = 0.014+0.27*lace.b+0.13*edge_light+0.22*fracture;
+    vec3 color = spectrum*(0.24+0.47*mist.g+0.53*lace.g)+vec3(0.48,0.68,0.89)*dust;
+    return vec4(color,fade*patch*min(1.0,0.12+0.86*broken+0.41*fracture));
+}
+
+// Three nonparallel joints carry independently branched silver deposits.
+// The front stem and both side fans parallax and disappear at different
+// angles. Each channel stores a thickness field, not a lit image.
+vec4 silver(vec3 origin, vec3 ray, float reach, float seed) {
+    vec3 u = vec3(sheet.xy,0.0);
+    vec3 v = vec3(-u.y,u.x,0.0)*cos(sheet.z)+vec3(0,0,sin(sheet.z));
+    vec3 n = cross(u,v);
+    vec3 s = vec3(dot(origin,u),dot(origin,v),dot(origin,n));
+    vec3 d = vec3(dot(ray,u),dot(ray,v),dot(ray,n));
+    vec3 shear = vec3(0.0,-0.46,0.36);
+    vec3 den = d.z + shear*d.x;
+    vec3 z = sheet.w+vec3(0.0,-0.19,-0.058);
+    vec3 t = (z-s.z-shear*s.x)*reciprocal(den);
+    vec3 mask = smoothstep(vec3(0.0),vec3(0.055),min(t,reach-t))
+              *smoothstep(vec3(0.05),vec3(0.29),abs(den));
+    vec3 x = s.x+d.x*clamp(t,vec3(0),vec3(reach));
+    vec3 y = s.y+d.y*clamp(t,vec3(0),vec3(reach));
+    vec3 width = vec3(0.51,0.64-0.18*seed,0.43+0.21*seed);
+    vec3 a = x*width+0.5;
+    vec3 b = 0.5-y*vec3(0.50,0.55,0.60);
+    vec3 mass = vec3(texture(dendrites,vec2(a.x,b.x)).r,
+                     texture(dendrites,vec2(a.y,b.y)).g,
+                     texture(dendrites,vec2(a.z,b.z)).b)*mask;
+    vec3 rough = texture(veils,vec2(a.x,b.x)*1.43-seed).rgb;
+    float depth = dot(mass,vec3(1.0,0.72,0.61));
+    float metal = smoothstep(0.076,0.60,depth);
+    vec3 light = mix(vec3(0.18,0.38,0.63),vec3(1.05,0.91,0.68),rough.g);
+    float shine = 0.10+0.76*rough.g+0.16*rough.r+0.30*abs(d.x);
+    return vec4(light*shine*(0.053+0.99*metal),1.0-exp2(-4.6*depth));
+}
+
+void fragment() {
+    mat3 inverse_frame = transpose(frame);
+    vec3 n = normalize(inverse_frame * NORMAL);
+    vec3 view = normalize(inverse_frame * VIEW);
+    vec2 face = planar(cell.xyz,n);
+    vec2 offset_uv = vec2(COLOR.r,COLOR.g) + vec2(n.y*0.71-n.z*0.36,n.x*0.45);
+    vec3 etch = texture(terraces,face*(0.25+0.29*UV.y)+offset_uv).rgb;
+    float worn = (0.25+0.65*smoothstep(0.26,1.0,max(abs(face.x),abs(face.y)))+0.16*COLOR.g);
+    vec3 slope_n = relief(etch.xy-vec2(0.50196),n);
+    n = normalize(n + slope_n * (0.123*worn*smoothstep(0.02,0.21,dot(view,n))));
+    vec3 d = refract(-view,n,0.6993);
+    vec3 p = cell.xyz * 0.9998;
+    float seed = COLOR.r;
+    float radius = UV.y;
+    vec4 hit = escape(p,d,cell.w);
+    vec3 bed_n = vec3(-shelf.z,1,shelf.w);
+    vec3 slope = rotate_by(spin,d)*radius;
+    float floor_t = bed_hit(site,slope,hit.w);
+    vec3 root = site+slope*floor_t;
+    bool buried = floor_t < hit.w;
+    if (buried) {
+        hit = vec4(rotate_by(vec4(-spin.xyz,spin.w),-normalize(bed_n)),floor_t);
+    }
+    vec3 far = p+d*hit.w;
+    vec3 mirror = reflect(d,hit.xyz);
+    float bounce = buried ? 0.0 : 1.0-smoothstep(0.68,0.732,dot(hit.xyz,d));
+    vec4 second = hit;
+    if (bounce>0.0) second = escape(far-hit.xyz*0.0005,mirror,cell.w);
+    vec3 back = far + mirror*second.w*bounce;
+    vec3 last = normalize(mix(d,mirror,bounce));
+    vec3 final_n = normalize(mix(hit.xyz,second.xyz,bounce)+0.0001*last);
+    vec3 outgoing = refract(last,-final_n,1.43);
+    if (dot(outgoing,outgoing) < 0.01) outgoing = reflect(last,final_n);
+    vec3 probe = site + rotate_by(spin,back-p)*radius;
+    int owner = int(round(UV.x));
+    vec4 through = vec4(0.0);
+    if (buried) through = substrate(root);
+    else if (owner < count) through = behind(probe,rotate_by(spin,outgoing),owner);
+    vec3 e = frame*final_n;
+    vec3 l = frame*reflect(last,final_n);
+    float total = hit.w + 0.76*bounce*second.w;
+    vec3 inv_d = reciprocal(d);
+    float grade = COLOR.g;
+    vec3 offset = (vec3(seed,0.8*grade,fract(seed*5.29))-0.5)*0.154;
+    float growth = 0.582 + 0.22*seed;
+    float core_r = growth * (0.42 + 0.33*grade);
+    vec3 start = p - offset;
+    float inner = inside(start,inv_d,growth,hit.w);
+    float fine = inside(start,inv_d,growth+0.013,hit.w) - inner;
+    float shell = inside(start,inv_d,growth+0.067,hit.w) - inner;
+    float nucleus = inside(start,inv_d,core_r,hit.w);
+    if (bounce > 0.0) {
+        inner += 0.76*bounce*inside(far-offset,reciprocal(mirror),growth,second.w);
+    }
+    vec3 m = p + 0.5*hit.w*d;
+    vec3 frost = texture(veils, planar(m,n) * 0.24 + seed).rgb;
+    vec3 grit = texture(veils, planar(back,final_n)*0.45 - seed).rgb;
+    float fog = smoothstep(0.55,0.77,0.67*frost.r+0.33*grit.r);
+    float density = (0.49 + 0.94*radius)*(0.75 + 0.35*grade + 0.16*fog);
+    if (cell.w < 1.5) density *= 1.24;
+    vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
+    vec3 core = mix(water, rim, 0.34*(1.0-grade));
+    vec3 edge = mix(rim,water,0.21*seed);
+    if (zone==1 || tidal > 0.5) bands.z *= 2.77;   // (ours: zoned with a phantom too)
+    vec3 weight = vec3(0.51*bands.x+1.54*bands.z,1.12*bands.y,0.37*nucleus);
+    float record = owner == lead ? 1.0 : smoothstep(0.21,0.52,radius)*smoothstep(0.32,0.79,grade);
+    if (zone==4) {
+        weight.y *= 1.0-smoothstep(0.02,0.5,nucleus)*0.89*record;
+        weight.z *= 2.1*record;
+    }
+    float amount = dot(weight,vec3(1.0));
+    vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
+    float dye = 1.0-exp2(-amount*1.64);
+    vec3 attenuation = exp2(-amount * (vec3(1.65)-color*1.47));
+    float key = clamp(0.43+0.44*e.y-0.29*e.x+0.34*l.y+0.15*(grit.g-0.5)
+                   + 0.23*(frame*m).y,0.04,1.0);
+    float source = (0.069 + 0.90*key*key + 0.065*grit.g+0.057*fog) * (1.0 - 0.41*through.a);
+    vec3 body = mix(color,color*color,0.66) * dye * source;
+    body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
+    body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
+    vec3 secondary = reflection(normalize(l+0.32*(frame*back)));
+    body += secondary * attenuation * (0.021+0.061*bounce);
+    // The thin bright contours belong to the buried layer, split by refraction.
+    body += (core+0.16) * clamp(fine*0.84,0.0,0.37) * (0.14+frost.g);
+    float stage = smoothstep(0.13,0.46,radius);
+    float preserved = (0.18+0.82*stage)*(0.34+0.66*smoothstep(0.26,0.58,frost.r));
+    vec3 skin = deposit(start,inv_d,d,hit.w,growth,frost.g)*preserved;
+    vec3 heart = deposit(start,inv_d,d,hit.w,core_r,grit.g)*preserved;
+    body *= 1.0 - 0.50*skin.z;
+    body += (edge+0.046)*skin.z*0.19;
+    body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
+    float ink = (zone==1 || zone==4) ? 0.98 : 0.19+0.49*grade;
+    body += (pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
+    if (hopper > 0.0) {
+        for (int k = 1; k <= 3; ++k) {
+            float rr = growth * (1.0 - 0.21*float(k));
+            vec3 nest = deposit(start,inv_d,d,hit.w,rr,frost.g)*preserved;
+            body += (core*0.7+0.3)*(0.42*nest.x+0.2*nest.y)*hopper;
+            body *= 1.0 - 0.18*nest.z*hopper;
+        }
+    }
+    if (chlorite_k > 0.0) {
+        float dust = smoothstep(0.62,0.9,frost.b+0.4*grit.r)*skin.x;
+        body = mix(body, vec3(0.06,0.16,0.05)*(0.5+grit.g), clamp(dust*2.2,0.0,0.8)*chlorite_k);
+    }
+    body += pearl*pearl*(zone==4 ? 0.07*record : 0.14)*nucleus*(0.28+frost.g);
+    if (!buried) {
+        float gap = border(far,1.0);
+        float bright = sq(1.0-smoothstep(0.0,0.11,gap));
+        float arc = sq(1.0-smoothstep(0.0,0.017,abs(gap-0.032)));
+        body += (water+vec3(0.34,0.42,0.55))*(0.21*bright+0.16*arc)*(0.25+grit.g);
+    }
+    vec3 r = frame*reflect(-view,n);
+    // The light banks span the whole specimen. Parallel facets sample
+    // different parts of them even on crystals with identical orientation.
+    vec3 pivot = rotate_by(vec4(-spin.xyz,spin.w), site-vec3(0,0.54,0));
+    vec3 window = reflection(normalize(r+frame*mix(cell.xyz*radius,pivot,0.61)*0.58));
+    float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
+    vec3 spec = window * (0.017+0.085*grazing);
+    float glaze = smoothstep(0.27,0.79,etch.z)*worn;
+    spec *= 1.0-0.31*glaze;
+    spec += vec3(0.28,0.39,0.56)*(0.127*glaze+0.134*length(slope_n))*(0.58+0.43*r.y);
+    spec += vec3(0.39,0.59,0.89)*(0.28*grazing + COLOR.b*(0.067 + 0.19*max(0.0,r.y)));
+    float cover = dot(site,vec3(-shelf.z,1,shelf.w));
+    float shade = 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
+    float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
+    if (inclusion==1 && owner==lead) {
+        vec4 band = film(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
+        body = mix(body,body*0.18+band.rgb,band.a);
+        alpha += band.a*0.39;
+    } else if (inclusion==2 && owner==lead) {
+        vec4 lace = silver(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
+        body = mix(body,lace.rgb,lace.a);
+        alpha = mix(alpha,1.0,lace.a);
+    }
+    // (ours: drawn opaque — blended over our studio the large cubes went milky; what is behind is already in
+    // the colour through her own ray (behind), so the stone stays a stone and keeps her light and depth)
+    float a_her = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
+    ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*a_her);
+    if (hue_shift != 0.0) ALBEDO = max(hue_turn(ALBEDO, hue_shift), vec3(0.0));
+}

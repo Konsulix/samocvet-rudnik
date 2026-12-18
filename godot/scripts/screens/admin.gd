@@ -165,6 +165,7 @@ static func open() -> void:
 	mk.add_child(_btn("+1 of each classic pair", false, func(): _pairs()))
 	mk.add_child(_btn("+1 of each pseudomorph", false, func(): _pseudos()))
 	mk.add_child(_btn("+8 ammonites, every kind", false, func(): _ammonites()))
+	mk.add_child(_btn("+6 fluorites, before Astra", false, func(): _old_fluorites()))
 	# the living sea floor (SpecReef): a slab for every model of a group, to see them all and close its achievement
 	for rg: Array in [["coral", "coral"], ["star", "star"], ["shell", "shell"], ["crab", "crab"], ["swim", "swimmer"]]:
 		mk.add_child(_btn("+1 slab per %s" % String(rg[1]), false, func(): _reef_set(String(rg[0]), String(rg[1]))))
@@ -767,6 +768,23 @@ static func _one(sid: String) -> String:
 	return _told(st)
 
 ## one of each of these species (a mine's eight, the showy nine)
+## (18.12) six fluorites built by our own museum body as it was before Astra's crystal was ported (commit f3970766):
+## the stone carries fl_old, the builder then takes SpecimenBuilder._fluorite — to compare the two side by side
+static func _old_fluorites() -> void:
+	var genes := [[], ["twin"], ["phantom"], ["zoned"], ["druzy"], ["atypical"]]
+	for i in 6:
+		var st := Stones.roll(820001 + i * 41 + randi() % 40 * 9001, 0, 0.8, 2)
+		st.sid = "fluorite"
+		st.kind = "druse" if i % 3 else "crystal"
+		st.traits = genes[i]
+		st.integ = 100
+		st.fl_old = true
+		st.test = true
+		_add(st)
+	Save.persist()
+	Ov.toast("Added 6 fluorites, our body before Astra's")
+	_reopen()
+
 static func _each(ids: Array, what: String) -> void:
 	var n := 0
 	for id: String in ids:
