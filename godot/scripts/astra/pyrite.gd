@@ -7,6 +7,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/pyrite_crystal.gd")
 const Bed := preload("res://scripts/astra/pyrite_bed.gd")
 const Growth := preload("res://scripts/astra/pyrite_growth.gd")
+const Barite := preload("res://scripts/astra/pyrite_barite.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
 enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN }
@@ -51,7 +52,10 @@ static func roll(seed_v: int) -> Dictionary:
         wear = stream.randf_range(0.015,0.09)
     elif age_roll>0.81:
         wear = stream.randf_range(0.7,0.97)
-    return {form=type, peacock=film, age=wear, gold=stream.randf()}
+    var ornament := RandomNumberGenerator.new()
+    ornament.seed = seed_v ^ 0x4bec105
+    var flowers := type!=Form.SUN and ornament.randf()<0.24
+    return {form=type, peacock=film, age=wear, gold=stream.randf(), barite=flowers}
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -77,6 +81,11 @@ func _make(seed_v: int) -> Node3D:
     root.name = TITLE
     for i in crystals.size():
         crystals[i].emit(metal,i)
+    var barite: Barite
+    if traits.barite:
+        barite = Barite.new(seed_v,bed,crystals)
+        var p := barite.home
+        spray = Vector4(p.x,p.y,p.z,barite.span*0.68)
     var growth := Growth.new(seed_v,metal,bed,age)
     var pin := _spot(crystals[0],false)
     if form==Form.SUN:
@@ -90,6 +99,9 @@ func _make(seed_v: int) -> Node3D:
     bed.finish(root,crystals,solar,spray)
     var mat := Crystal.metal(crystals,frame.y,bed.display_color,traits.gold,traits.peacock)
     metal.finish(root,"Pyrite",mat,"crystal")
+    if barite:
+        barite.finish(root)
+        _mark("barite","Barite",barite.pin)
     metal.set_mass(root,bed.rock,0.78,5.01)
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)

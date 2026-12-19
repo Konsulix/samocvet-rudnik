@@ -22,6 +22,7 @@ var tone: int
 var radius: float
 var top_count: int
 var rim := PackedVector3Array()
+var pockets := PackedVector4Array()
 var display_color: Vector3
 var low_slope: Vector2
 var sun := false
@@ -166,5 +167,7 @@ func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4) -> 
     mat.set_shader_parameter("strike",strike)
     mat.set_shader_parameter("solar",bloom)
     mat.set_shader_parameter("barite",spray)
+    pockets.resize(6)
+    mat.set_shader_parameter("pockets",pockets)
     Crystal.bind(mat,crystals,frame.y)
     rock.finish(parent,"Bedrock",mat,"base")

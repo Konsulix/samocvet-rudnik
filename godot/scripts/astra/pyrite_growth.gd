@@ -95,7 +95,8 @@ func collar(crystals: Array, spray: Vector4) -> void:
         if best>0.38:
             continue
         spots.append(root)
-        var r := _f(0.047,0.099)
+        var r := _f(0.042,0.083)
+        bed.pockets.append(Vector4(root.x,root.y,root.z,r))
         var b := orient*Basis.from_euler(Vector3(_f(-0.4,0.4),_f(-0.7,0.7),_f(-0.5,0.5)))
         _cube(root,b,r)
         for j in rng.randi_range(3,10):

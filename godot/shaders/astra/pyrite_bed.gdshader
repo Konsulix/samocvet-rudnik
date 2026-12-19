@@ -10,6 +10,7 @@ uniform vec4 spins[8];
 uniform vec4 cuts[8];
 uniform vec4 solar;
 uniform vec4 barite;
+uniform vec4 pockets[6];
 uniform mat3 strata;
 uniform vec3 base;
 uniform vec2 strike;
@@ -44,6 +45,11 @@ void vertex() {
         if (cut.x>0.92) d = max(d,max(max(p.x,p.y),p.z)-c.w);
         d = max(d,(dot(p,vec3(1.0))-cut.w*c.w)*0.58);
         contact = min(contact,smoothstep(-0.033,0.052+c.w*0.49,d));
+    }
+    for (int i=0;i<6;i++) {
+        vec4 bud = pockets[i];
+        if (bud.w<=0.0) break;
+        contact = min(contact,smoothstep(0.76,2.1,length(VERTEX-bud.xyz)/bud.w));
     }
     if (solar.w>0.0) {
         float gap = length(site.xz-solar.xz)-solar.w;
