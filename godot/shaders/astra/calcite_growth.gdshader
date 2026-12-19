@@ -40,7 +40,7 @@ void fragment() {
     vec3 p = cell.xyz;
     vec3 n = normalize(transpose(frame)*NORMAL);
     vec3 v = normalize(transpose(frame)*VIEW);
-    vec3 grain = textureLod(terraces,(p.xy+vec2(-0.49,0.71)*p.z)*0.132+COLOR.r,1.4).rgb;
+    vec3 grain = texture(terraces,(p.xy+vec2(-0.49,0.71)*p.z)*0.132+COLOR.r).rgb;
     n = normalize(n+vec3(grain.xy-0.50196,0)*(0.069+COLOR.a*0.16));
     vec3 d = refract(-v,n,0.603);
     vec3 axis = vec3(cos(UV.x),1.0/cell.w,sin(UV.x));
@@ -49,14 +49,14 @@ void fragment() {
     vec4 pair = traverse(p*0.9998,d,triplet(axis));
     if (pair.w<far.w) far = pair;
     vec3 q = p+0.63*d*far.w;
-    vec3 mineral = textureLod(veils,(q.xy+vec2(-0.49,0.61)*q.z)*0.27+COLOR.r,1.7).rgb;
+    vec3 mineral = texture(veils,(q.xy+vec2(-0.49,0.61)*q.z)*0.27+COLOR.r,-1.45).rgb;
     float thickness = (0.26+5.1*UV.y)*far.w*(0.42+1.17*mineral.r);
     vec3 color = mix(vec3(0.69,0.68,0.61),mix(rim,water,0.56),COLOR.b);
     vec3 filter_v = exp2(log2(color)*thickness);
     float key = clamp(0.51+0.29*(frame*far.xyz).y+0.37*(frame*reflect(d,far.xyz)).y
                     +0.21*(COLOR.r-0.5)+0.23*(mineral.g-0.5),0.02,1.0);
     float base = clamp(cell.y/cell.w+COLOR.g,0.0,1.0);
-    float shade = (0.19+0.81*contact)*(0.19+0.81*smoothstep(0.0,0.9,base));
+    float shade = (0.23+0.77*contact)*(0.29+0.71*smoothstep(0.0,0.9,base));
     float day = 0.39+0.61*smoothstep(0.17,0.78,COLOR.r+0.28*mineral.g);
     vec3 body = filter_v*(0.025+0.62*key*key*key+0.13*mineral.r);
     body += mix(vec3(0.48,0.45,0.42),color,0.49)*(0.027+0.22*key+0.28*mineral.b);

@@ -127,7 +127,7 @@ func grow() -> void:
         if rng.randf()>chance:
             continue
         var maturity := pow(rng.randf(),2.13)
-        var size_v := (0.009+0.022*maturity+0.025*maturity*family)*size
+        var size_v := (0.011+0.032*maturity+0.023*maturity*family)*size
         size_v *= lerpf(0.58,1.0,smoothstep(0.33,0.77,bed.tints[index].r))
         if gaps[k]<0.0:
             size_v *= 0.77

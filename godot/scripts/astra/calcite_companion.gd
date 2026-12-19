@@ -24,15 +24,17 @@ func _init(seed_v: int, nursery: Growth) -> void:
     rng.seed = seed_v ^ 0x203b5a3f
     main = _choose()
     origin = seam.bed.points[main]
-    var outward := Vector3(origin.x*0.57,1.0,0.56).normalized()
+    var outward := Vector3(origin.x*0.31,1.0,0.39).normalized()
     axis = seam.bed.normals[main].lerp(outward,0.76).normalized()
     extent = _f(0.274,0.388)
     var copper := seam.companion==Seam.Companion.COPPER
     if copper:
-        extent *= 1.21
+        extent *= 1.36
     _root(main,extent)
     if copper:
-        _wire(origin,axis,extent,_f(0.016,0.024),2)
+        _wire(origin,axis,extent,_f(0.022,0.031),2)
+        var lateral := -1.0 if origin.x>0 else 1.0
+        _wire(origin,(axis+Vector3(lateral,0.1,0.21)).normalized(),extent*_f(0.42,0.74),0.019,1)
     else:
         _fan(origin,axis,extent,rng.randi_range(10,17))
     tip = origin+axis*extent*0.66
@@ -80,11 +82,15 @@ func _choose() -> int:
         var p := bed.points[i]
         var x := p.x/bed.width
         var z := p.z/bed.depth
-        var score := 0.53*bed.normals[i].y+0.69*z-0.8*absf(absf(x)-target)
+        var score := 0.51*bed.normals[i].y+0.44*z-0.82*absf(absf(x)-target)
+        score -= 0.78*smoothstep(0.68,0.98,Vector2(x,z).length())
+        score += 0.47*bed.tints[i].r
         score += 0.35*x*side+minf(0.23,growth.gaps[k])*2.4-0.84*absf(p.y+0.04)
         score += _f(-0.15,0.15)
         if score<=best:
             continue
+        var front := bed.point(p.x,p.z+0.096)
+        score -= minf(1.64,4.7*maxf(0.0,p.y-front.y-0.037))
         var top := p+Vector3(x*0.09,0.23,0.14)
         if _covered(top,0.102):
             score -= 1.05
@@ -113,7 +119,7 @@ func _fan(p: Vector3,dir: Vector3,size: float,number: int) -> void:
         var x := y.cross(z).normalized().rotated(y,_f(-1.26,1.26))
         var frame := Basis(x,y,x.cross(y))
         var length_v := size*(_f(0.42,1.07) if i else 1.0)*(1.0-0.23*absf(turn))
-        var w := size*_f(0.071,0.166)
+        var w := size*_f(0.057,0.136)
         _blade(p,frame,length_v,w,w*_f(0.28,0.75))
     # Compact younger crystals seal the base between the tall blades.
     for i in number:

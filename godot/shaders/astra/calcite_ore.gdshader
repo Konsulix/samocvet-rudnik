@@ -34,10 +34,10 @@ void fragment() {
     vec3 faults = texture(veils,sample_v*2.7).rgb;
     if (copper) {
         float shine = smoothstep(0.07,0.99,0.52+0.34*r.y-0.28*r.x+0.16*r.z);
-        vec3 metal = mix(vec3(0.288,0.056,0.021),vec3(1.0,0.46,0.193),0.18+0.65*COLOR.r+0.16*faults.g);
-        float tarnish = smoothstep(0.53,0.87,faults.r+0.18*COLOR.g-0.073*reach);
+        vec3 metal = mix(vec3(0.214,0.041,0.024),vec3(0.97,0.422,0.214),0.19+0.66*COLOR.r+0.17*faults.g);
+        float tarnish = smoothstep(0.48,0.79,faults.r+0.22*COLOR.g-0.14*reach);
         vec3 oxide = mix(vec3(0.034,0.024,0.024),vec3(0.059,0.183,0.135),smoothstep(0.53,0.89,faults.g));
-        vec3 color = metal*(0.14+0.72*shine+0.26*key)+metal*lamp*0.49;
+        vec3 color = metal*(0.095+0.71*shine+0.24*key)+metal*lamp*0.51;
         color = mix(color,oxide*(0.37+key),tarnish*0.87);
         ALBEDO = color*(0.42+0.58*smoothstep(0.01,0.42,reach));
     } else {
@@ -47,12 +47,14 @@ void fragment() {
         float tip = smoothstep(0.05,1.0,local.y);
         float cleavage = smoothstep(0.36,0.97,abs((transpose(frame)*n).y));
         float facet = clamp(0.56*key+0.30*COLOR.b+0.31*stripes+0.23*cleavage-0.13,0.0,1.0);
-        vec3 blue = mix(vec3(0.002,0.009,0.057),vec3(0.013,0.092,0.54),facet*facet);
-        vec3 body = blue*(0.42+0.69*stripes+0.61*tip);
+        vec3 blue = mix(vec3(0.002,0.007,0.036),vec3(0.022,0.084,0.272),facet*facet);
+        vec3 body = blue*(0.28+0.89*stripes+0.43*tip);
+        float seam = smoothstep(0.52,0.88,0.63*faults.r+0.38*streaks.g+0.24*COLOR.a-0.15*tip);
+        body = mix(body,vec3(0.018,0.18,0.113)*(0.12+0.87*key),seam*0.72);
         float shine = smoothstep(0.26,0.96,0.53*r.y-0.45*r.x+0.15*stripes+0.41);
-        body += vec3(0.032,0.21,0.39)*(0.13+0.86*cleavage)*shine*shine;
-        body += vec3(0.18,0.34,0.58)*(0.34*edge*edge+0.17*faults.b+0.13*streaks.b);
-        vec3 spec = lamp*vec3(0.047,0.068,0.108)*(0.19+0.74*tip+0.29*stripes);
+        body += vec3(0.038,0.118,0.184)*(0.09+0.87*cleavage)*shine*shine;
+        body += vec3(0.12,0.21,0.27)*(0.31*edge*edge+0.23*faults.b+0.19*streaks.b);
+        vec3 spec = lamp*vec3(0.044,0.058,0.071)*(0.18+0.48*tip+0.61*stripes);
         ALBEDO = (body+spec)*(0.22+0.78*tip);
     }
 }
