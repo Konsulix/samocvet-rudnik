@@ -30,7 +30,7 @@ vec3 room(vec3 ray,float rough) {
     float h = ray.y+0.18*ray.x-0.08*ray.z;
     float blur = 0.018+0.16*rough;
     float cap = smoothstep(-0.05-blur,0.74+blur,h);
-    vec3 studio = mix(vec3(0.058,0.039,0.035),vec3(0.69,0.73,0.85),cap);
+    vec3 studio = mix(vec3(0.058,0.039,0.035),vec3(0.485,0.516,0.61),cap);
     // Warm low bounce, black flag, cream sweep and a high softbox.
     float table = ribbon(h+0.68+0.23*ray.x,0.155,0.093+blur);
     studio += vec3(0.49,0.342,0.25)*table;
@@ -39,7 +39,7 @@ vec3 room(vec3 ray,float rough) {
     float sweep = ribbon(h-0.212,0.129,blur);
     studio += vec3(0.83,0.79,0.71)*sweep;
     float key = dot(ray,normalize(vec3(-0.69,0.72,0.47)));
-    studio += vec3(1.76,1.72,1.62)*smoothstep(0.73-blur,0.90+0.48*blur,key);
+    studio += vec3(1.45,1.41,1.31)*smoothstep(0.73-blur,0.90+0.48*blur,key);
     float flag = ribbon(ray.x-0.34*ray.z-0.24,0.14,blur);
     studio *= 1.0-0.84*flag*smoothstep(-0.12,0.15,h);
     // Strip boxes behind the right shoulder and at the edge of frame.
@@ -72,15 +72,15 @@ void fragment() {
     float pit = clamp(0.77*data.a+0.39*grain.a,0.0,1.0);
     float rough = clamp(0.12+0.65*wear+0.27*pit+0.15*(wide.b-0.5),0.06,0.95);
     slope += vec3(wide.rg-0.5,wide.b-0.5)*0.43+0.39*vec3(grain.rg-0.5,grain.b-0.5);
-    vec3 n = normalize(NORMAL+object_to_view*slope*(0.072+0.44*wear+0.24*pit));
+    vec3 n = normalize(NORMAL+object_to_view*slope*(0.053+0.35*wear+0.28*pit));
     vec3 r = reflect(-VIEW,n);
     vec3 ray = normalize(r+position_view*0.205);
     vec3 incident = room(ray,rough);
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
     vec3 f0 = mix(vec3(1.0,0.456,0.047),vec3(1.0,0.595,0.092),assay.y);
     float height = (strata*site).y;
-    float silver = alloy*smoothstep(0.39,0.76,site.y+0.31*(data.b-0.5));
-    f0 = mix(f0,vec3(0.99,0.861,0.59),silver);
+    float silver = alloy*smoothstep(0.82,1.31,site.y+0.42*(data.b-0.5));
+    f0 = mix(f0,vec3(0.99,0.81,0.46),silver);
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
     float sky = clamp(COLOR.g*(0.46+0.54*smoothstep(-0.06,0.21,height))*(1.0-0.58*pit),0.09,1.0);
     float oxide = assay.z*smoothstep(0.60,0.97,wide.a*0.5+0.65*pit+0.30*wide.b);

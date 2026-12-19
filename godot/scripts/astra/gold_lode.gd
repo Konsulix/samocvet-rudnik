@@ -78,7 +78,7 @@ func _h(x: float,z: float) -> float:
     var vein := z-fault*x
     var ledge := 0.051*sin(3.21*x+1.80*z+phase) - 0.049*absf(vein)
     ledge += 0.077*maxf(0.0,1.0-absf(vein)*3.9)
-    return ledge+0.152*folds.get_noise_2d(x,z)+0.045*grit.get_noise_2d(x,z)
+    return ledge+0.125*folds.get_noise_2d(x,z)+0.032*grit.get_noise_2d(x,z)
 
 func _base(p: Vector2) -> float:
     var q := (p-offset-drift)/Vector2(width,depth)
@@ -106,12 +106,12 @@ func _point(j: int, row: int) -> Vector3:
     var chips := grit.get_noise_3d(q.x,q.y,t*height)
     var undercut := t-0.48+0.18*joint.dot(q)+0.13*noisy
     var notch := maxf(0.0,1.0-absf(undercut)*10.0)
-    var side := 0.090*noisy+0.037*chips+0.039*sin(PI*t)
+    var side := 0.068*noisy+0.024*chips+0.039*sin(PI*t)
     side -= (0.057+0.052*chips)*notch
     side -= 0.17*pow(maxf(0.0,d.dot(joint)),8.0)*sin(2.8*t+0.4)
     q += d*lip*side
     var h := lerpf(_h(q.x,q.y)-lip*lip*(0.092+0.083*noisy),_base(q),t)
-    h += _f(-0.009,0.009) + 0.036*chips*lip
+    h += _f(-0.005,0.005) + 0.021*chips*lip
     return frame*Vector3(q.x,h,q.y)
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,tone: Color) -> void:
@@ -128,7 +128,7 @@ func _break_block() -> void:
             ring.append(center if row==TOP+WALL+TOE else _point(j,row))
         var ex := smoothstep(TOP-3,TOP+4,row)*(1.0-smoothstep(TOP+WALL-2,TOP+WALL+3,row))
         for j in RAYS:
-            var tone := Color(_f(0.26,0.74),ex,_f(0.0,1.0))
+            var tone := Color(_f(0.38,0.64),ex,_f(0.0,1.0))
             if rng.randf()<0.5:
                 _tri(prev[j-1],prev[j],ring[j],tone)
                 _tri(ring[j],ring[j-1],prev[j-1],tone)
@@ -186,6 +186,7 @@ func finish(parent: Node3D) -> void:
     mat.shader = load("res://shaders/astra/gold_lode.gdshader")
     mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
     mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    mat.set_shader_parameter("joints",load("res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"))
     mat.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
     mat.set_shader_parameter("contact",_shadows())
     mat.set_shader_parameter("strata",frame.transposed())
