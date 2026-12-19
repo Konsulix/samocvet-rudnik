@@ -58,6 +58,21 @@ void fragment() {
         metal = 0.03;
         gloss = 0.62;
         emission = color*0.063*face;
+    } else if (kind==6) {
+        // Cold quartz terminations over smoky bases. Only the faces
+        // turned toward a studio window catch the white reflection.
+        vec3 r = reflect(-VIEW,NORMAL);
+        float sky = smoothstep(0.52,0.94,r.y-0.35*r.x);
+        vec3 foot = mix(vec3(0.086,0.053,0.039),vec3(0.142,0.154,0.178),COLOR.g);
+        vec3 cap = mix(vec3(0.38,0.36,0.33),vec3(0.69,0.74,0.78),COLOR.b);
+        color = mix(foot,cap,face*COLOR.r);
+        grain = 0.62+COLOR.r*0.47;
+        ao = 0.93;
+        rough = 0.066;
+        shine = 0.41;
+        gloss = 0.25;
+        metal = 0.13;
+        emission = color*(0.14+0.78*sky)*face;
     } else {
         float height = COLOR.b;
         float side = COLOR.g;
