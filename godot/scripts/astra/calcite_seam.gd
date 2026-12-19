@@ -121,7 +121,8 @@ func _make(at: Vector3, basis: Basis, r: float, form: Habit.Form, h: float,
         angle: float, cut: float, boundary: Plane = Plane(), widths := Vector3.ONE) -> Habit:
     var damage := clampf(wear*scars.randf_range(0.71,1.36),0.024,0.98)
     var crystal := Habit.new(at,basis,r,form,h,angle,cut,damage,scars.randf(),widths)
-    crystal.finish(scars,boundary)
+    var lower := Plane(Vector3(bed.slope,-1.0,-bed.pitch),0.49*bed.thickness).normalized()
+    crystal.finish(scars,boundary,lower)
     gems.append(crystal)
     return crystal
 

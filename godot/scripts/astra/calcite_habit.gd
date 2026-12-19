@@ -133,10 +133,16 @@ func support(n: Vector3) -> float:
             far = maxf(far,n.dot(p))
     return far
 
-func finish(rng: RandomNumberGenerator, boundary: Plane = Plane()) -> void:
+func finish(rng: RandomNumberGenerator, boundary: Plane, lower: Plane) -> void:
     _blank()
     if boundary.normal.length_squared()>0.5:
         _cut(frame.transposed()*boundary.normal,-boundary.distance_to(center)/radius)
+    # A deep root terminates inside the tilted bed. Spend a cut only
+    # when this particular hull would break through the underside.
+    var down := frame.transposed()*lower.normal
+    var floor_depth := -lower.distance_to(center)/radius
+    if support(down)>floor_depth:
+        _cut(down,floor_depth)
     # Cleave corners in directions near the three rhombohedral normals.
     # A twin reserves one cut for its common plane.
     var count := clampi(roundi(2.4*wear+rng.randf_range(-0.5,0.5)),0,2-cuts.size())
