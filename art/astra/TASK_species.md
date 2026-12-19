@@ -32,8 +32,8 @@ reward a player is delighted to find. What matters most: **the compositions and 
   - never fights the crystal: small things smaller than young crystals, quieter highlights, no loud spots;
   - nothing repeats identically on every stone;
   - tied to the crystal: it grows from the rock, contact shadows;
-  - the amount of rock varies by the seed (its own random stream): compact (~35 %, the crystals cover almost the
-    whole top — the crystal reads big on the card), medium (~45 %, open rock around the crystals' feet), wide (~20 %,
+  - the amount of rock varies by the seed (its own random stream): compact (~20 %, the crystals cover almost the
+    whole top — the crystal reads big on the card), medium (~35 %, open rock around the crystals' feet), wide (~45 %,
     a slab with a generous margin where moss, mushrooms, flowers live). Expose `static func rock_share(seed_v) ->
     {kind, open}` (from the seed alone, without building) and the same as root meta `rock_share`.
   Real localities only for plausibility, not as the target.
