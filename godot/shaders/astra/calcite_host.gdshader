@@ -43,7 +43,7 @@ void fragment() {
     NORMAL = normalize(mix(NORMAL,cut,0.26+0.16*COLOR.a)+bump*(0.69+0.46*COLOR.r));
     vec3 albedo = host_colour(site,scan,deep,COLOR.r,COLOR.g);
     float shadow = (0.17+0.83*contact)*(0.14+0.86*COLOR.b);
-    ALBEDO = albedo*shadow*clamp(0.88+0.37*bump.y-0.34*bump.x,0.38,1.25);
+    ALBEDO = albedo*shadow*clamp(0.74+0.42*bump.y-0.43*bump.x,0.28,1.25);
     ROUGHNESS = 0.86+0.12*COLOR.r;
     SPECULAR = 0.083*contact;
 }

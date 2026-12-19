@@ -37,7 +37,7 @@ func _init(seed_v: int, w: float, d: float, h: float, wall: float, stone: int) -
     hollow = wall
     rock_type = stone
     slope = _f(-0.2,0.2)
-    pitch = _f(0.13,0.32)
+    pitch = _f(0.095,0.235)
     phase = _f(-7,7)
     crag.seed = rng.randi()
     crag.frequency = _f(2.4,4.0)
@@ -89,12 +89,14 @@ func _vertex(key: Vector3i) -> int:
     seam += 0.038*broad+0.019*chip
     var rift := joint.dot(Vector4(site.x,site.y,site.z,1.0))+0.031*broad
     var gap := maxf(0.0,1.0-absf(seam)*16.0)
-    var split := maxf(0.0,1.0-absf(rift)*21.0)
+    var fracture := smoothstep(-0.49,0.34,broad+0.33*sin(phase+2.7*site.z))
+    var split := maxf(0.0,1.0-absf(rift)*26.0)*fracture
     var soft := smoothstep(-0.62,0.4,broad+0.22*sin(phase))
     var weather := smoothstep(0.19,0.93,q.y+0.38*broad+0.16*chip)
-    var jag := (0.079*broad+0.056*chip)*(0.58+0.73*soft)
-    var notch := (0.037+0.059*soft)*gap+0.048*split
-    var broken := jag-notch-0.032*soft*smoothstep(-0.01,0.05,seam)
+    var torn := 0.26+0.68*soft*soft
+    var jag := (0.064*broad+0.039*chip)*torn
+    var notch := (0.014+0.053*soft)*gap+0.043*split
+    var broken := jag-notch-0.024*soft*smoothstep(-0.01,0.05,seam)
     site.x += q.x*broken
     site.z += q.z*broken
     site.y += slope*site.x-pitch*site.z + q.y*(jag-0.52*notch)
@@ -106,7 +108,7 @@ func _vertex(key: Vector3i) -> int:
     site.y += 0.046*sin(3.1*site.x+phase+1.4*site.z)
     points.append(site)
     normals.append(Vector3.ZERO)
-    tints.append(Color(weather,0.5+0.49*broad,1.0-0.69*gap-0.55*split,soft))
+    tints.append(Color(weather,0.5+0.49*broad,1.0-0.48*gap-0.49*split,soft))
     return id
 
 func _triangle(a: int,b: int,c: int) -> void:

@@ -13,7 +13,7 @@ vec3 host_colour(vec3 p, vec3 grain, float silt, float weather, float mottling) 
     float h = dot(bedding,vec4(p,1.0))+0.135*(silt-0.18)+0.031*(mottling-0.5);
     float vein = dot(joint,vec4(p.x,p.y-dot(p.xz,vec2(shelf.z,-shelf.w)),p.z,1.0));
     vein += 0.081*(l-0.17)+0.074*(silt-0.2);
-    float fault = 1.0-smoothstep(0.007,0.036,abs(vein));
+    float fault = (1.0-smoothstep(0.004,0.023,abs(vein)))*smoothstep(0.23,0.81,mottling);
     float lime = (1.0-smoothstep(0.003,0.017,abs(vein+0.041)))*smoothstep(0.05,0.37,silt);
     float band = smoothstep(-0.061,0.13,h+0.23*(silt-0.17));
     float ooze = smoothstep(0.17,0.44,grain.r-grain.b+0.27*mottling-0.3*silt);
@@ -31,7 +31,7 @@ vec3 host_colour(vec3 p, vec3 grain, float silt, float weather, float mottling) 
     }
     vec3 color = mix(body,rind,weather*(0.6+0.38*mottling));
     color = mix(color,iron,0.54*ooze*band);
-    color *= (0.68+0.39*band)*(0.43+2.8*l)*(0.64+1.6*silt);
+    color *= (0.63+0.35*band)*(0.28+3.45*l)*(0.51+2.0*silt);
     color *= 1.0-0.52*fault;
     return mix(color,vec3(0.41,0.36,0.29),0.66*lime);
 }
