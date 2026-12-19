@@ -5,12 +5,11 @@ const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Lode := preload("res://scripts/astra/gold_lode.gd")
 const Gold := preload("res://scripts/astra/gold_smith.gd")
 const Branches := preload("res://scripts/astra/gold_branches.gd")
-
 const Leaf := preload("res://scripts/astra/gold_leaf.gd")
-
 const Placer := preload("res://scripts/astra/gold_placer.gd")
+const Reef := preload("res://scripts/astra/gold_reef.gd")
 
-enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER }
+enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
 
 var rng := RandomNumberGenerator.new()
 var genes := {}
@@ -33,31 +32,45 @@ func _pin(key: String, label: String, p: Vector3) -> void:
     genes[key] = label
     targets[key] = p
 
+static func traits(seed_v: int) -> Dictionary:
+    var habit_id: int
+    var chooser := RandomNumberGenerator.new()
+    chooser.seed = seed_v ^ 0x7d255df
+    var roll := chooser.randf()
+    if roll<0.24: habit_id = Habit.FEATHER
+    elif roll<0.44: habit_id = Habit.LEAF
+    elif roll<0.60: habit_id = Habit.WIRE
+    elif roll<0.745: habit_id = Habit.OCTAHEDRA
+    elif roll<0.885: habit_id = Habit.PLACER
+    else: habit_id = Habit.REEF
+    var hopper := habit_id==Habit.OCTAHEDRA and chooser.randf()<0.52
+    var eye := habit_id==Habit.PLACER and chooser.randf()<0.42
+    var alloy := chooser.randf()<0.13 and habit_id<Habit.PLACER
+    return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2)}
+
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x4299c161
     var root := Node3D.new()
     root.name = TITLE
     var share := rock_share(seed_v)
     root.set_meta("rock_share",share)
-    var chooser := RandomNumberGenerator.new()
-    chooser.seed = seed_v ^ 0x7d255df
-    var roll := chooser.randf()
-    if roll<0.24: habit = Habit.FEATHER
-    elif roll<0.44: habit = Habit.LEAF
-    elif roll<0.60: habit = Habit.WIRE
-    elif roll<0.745: habit = Habit.OCTAHEDRA
-    else: habit = Habit.PLACER
-    var hopper := habit==Habit.OCTAHEDRA and chooser.randf()<0.52
-    var eye := habit==Habit.PLACER and chooser.randf()<0.42
-    var alloy := chooser.randf()<0.13 and habit!=Habit.PLACER
-    var palette := chooser.randi_range(0,2)
+    var picks := traits(seed_v)
+    habit = picks.habit
+    var hopper: bool = picks.hopper
+    var eye: bool = picks.eye
+    var alloy: bool = picks.alloy
+    var palette: int = picks.palette
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var tilt := _f(-0.32,0.32)
     var pitch := _f(0.17,0.39)
     var frame := Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.17,0.18))
     var span := Vector2(0.84,0.59) if share.kind=="compact" else (Vector2(1.07,0.75) if share.kind=="medium" else Vector2(1.34,0.93))
     var size := Vector3(span.x*_f(0.96,1.10),_f(0.41,0.68),span.y*_f(0.9,1.12))
-    bed = Lode.new(seed_v,frame,size,palette,false)
+    if habit==Habit.REEF:
+        tilt = hand*_f(0.52,1.05)
+        frame = Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,_f(1.02,1.39))
+        size = Vector3(0.47+span.x*0.81,_f(0.41,0.64),span.y*0.91)
+    bed = Lode.new(seed_v,frame,size,palette,habit==Habit.REEF)
     smith = Gold.new(seed_v,bed)
     var cluster := Branches.new(seed_v,smith,bed,hand)
     match habit:
@@ -70,6 +83,9 @@ func _make(seed_v: int) -> Node3D:
         Habit.WIRE:
             cluster.wire()
             _pin("wire","Wire gold",cluster.main)
+        Habit.REEF:
+            Reef.new(seed_v,cluster)
+            _pin("reef","Quartz reef",cluster.main)
         Habit.PLACER:
             var piece := Placer.new(seed_v,cluster,eye)
             _pin("nugget","River gold",cluster.main)
@@ -82,7 +98,7 @@ func _make(seed_v: int) -> Node3D:
                 _pin("hopper","Hoppers",cluster.pit)
     if alloy:
         _pin("electrum","Electrum",cluster.tip)
-    if habit!=Habit.PLACER:
+    if habit<Habit.PLACER:
         _scatter()
     bed.finish(root)
     smith.metal(root,1.0 if alloy else 0.0)
