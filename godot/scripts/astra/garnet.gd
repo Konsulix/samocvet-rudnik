@@ -57,7 +57,8 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         # removes its grains without reseeding the rest of the specimen.
         for key in anchors:
             var gem: Crystal = anchors[key][0]
-            windows[key] = gem.surface(anchors[key][1])[0]
+            var direction: Vector3 = gem.sightline(pocket) if key=="enhydro" else anchors[key][1]
+            windows[key] = gem.surface(direction)[0]
     if integ<88 or "druzy" in common:
         _damage(seed_v)
         if integ<88 and "enhydro" in common:
@@ -115,7 +116,7 @@ func _seal() -> void:
             pocket = lens[0]
             axes = lens[1]
             break
-    anchors["enhydro"][1] = g.sightline(pocket)
+    anchors["enhydro"][1] = Enhydro.rim(g,pocket,axes)
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
     genes[key] = title
@@ -157,7 +158,7 @@ func _common(seed_v: int) -> void:
         var lens := Enhydro.locate(lead,bed)
         pocket = lens[0]
         axes = lens[1]
-        _pin("enhydro","Enhydro",lead,lead.sightline(pocket))
+        _pin("enhydro","Enhydro",lead,Enhydro.rim(lead,pocket,axes))
 
 func _arrange(seed_v: int, spread := 1.0) -> void:
     var roll := traits.randf()

@@ -80,3 +80,14 @@ static func locate(g: Crystal, rock: Schist) -> Array[Vector3]:
             if required>side.d-0.045:
                 size *= (side.d-0.045)/required
     return [focus,size]
+
+# The centre is where the bubble crosses a callout as the player
+# tilts the stone. Prefer the rim on that same front window.
+static func rim(g: Crystal, pocket: Vector3, axes: Vector3) -> Vector3:
+    var middle := g.sightline(pocket)
+    var normal: Vector3 = g.surface(middle)[1]
+    for amount: float in [0.82,0.65,-0.75]:
+        var aim := g.sightline(pocket+axes*Vector3(amount,0.22,0))
+        if normal.dot(g.surface(aim)[1])>0.99:
+            return aim
+    return middle
