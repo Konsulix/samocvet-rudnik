@@ -29,8 +29,15 @@ func _init(seed_v: int, cluster: Branches, eye: bool) -> void:
     field.fractal_octaves = 3
     field.fractal_gain = 0.53
     pose = Basis.from_euler(Vector3(_f(-0.15,0.24),_f(-0.32,0.32),_f(-0.60,0.60)))
+    if eye:
+        # Keep the washed tunnel roughly parallel to the viewing direction.
+        pose = Basis(Vector3.RIGHT,-0.19)*Basis(Vector3.UP,_f(-0.079,0.079))*Basis(Vector3.BACK,_f(-0.46,0.46))
     var foot := cluster.bed.point(_f(-0.16,0.13),_f(-0.12,0.09))
-    origin = foot+pose.y*0.52
+    var geometry := RandomNumberGenerator.new()
+    geometry.seed = seed_v ^ 0x70123d55
+    pose.x *= geometry.randf_range(0.90,1.26)
+    pose.y *= geometry.randf_range(0.81,1.12)
+    origin = foot+pose.y*geometry.randf_range(0.33,0.49)
     _carve(eye)
     _connect()
     _net()
@@ -101,7 +108,7 @@ func _carve(eye: bool) -> void:
         window = Vector3(twist*0.56+_f(-0.064,0.064),_f(0.086,0.264),0.0)
         _stamp(window,Vector3(_f(0.129,0.203),_f(0.141,0.22),1.31),0.047,true)
         _stamp(window+Vector3(0.104,-0.061,0.0),Vector3(0.125,0.095,0.87),0.038,true)
-    var amp := _f(0.074,0.154)
+    var amp := _f(0.047,0.136)
     for k in range(1,Z-1):
         for j in range(1,N-1):
             var idx := k*SLICE+j*N
@@ -110,7 +117,7 @@ func _carve(eye: bool) -> void:
                 if absf(volume[idx])<0.153:
                     var swell := field.get_noise_3d(i,j,k)
                     var pits := field.get_noise_3d(2.57*i,2.57*j,2.57*k)
-                    volume[idx] += amp*swell+0.052*pits
+                    volume[idx] += amp*(swell+0.38*pits)
 
 # Remove any completely detached pinpoints left by a cut.
 func _connect() -> void:
@@ -199,7 +206,7 @@ func _skin(cluster: Branches) -> void:
         if i%5==0:
             cluster.bed.shade(coords[i],0.091)
     var skin := cluster.smith
-    var rough := _f(0.38,0.82)
+    var rough := _f(0.35,0.78)
     for i in range(0,quads.size(),4):
         var a := quads[i]
         var b := quads[i+1]

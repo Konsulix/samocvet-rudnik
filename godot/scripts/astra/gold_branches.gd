@@ -41,57 +41,76 @@ func _shaft(p: Vector3,y: Vector3,z: Vector3,length_v: float,radius: float,order
     var path := PackedVector3Array()
     var radii := PackedFloat32Array()
     var count := maxi(5,roundi(length_v*17.0))
-    var bend := _f(-0.10,0.12)
+    var bend := _f(-0.15,0.18)
     var bow := _f(-0.11,0.13)
+    var kink := _f(-0.22,0.22)
+    var elbow := _f(0.39,0.77)
+    var lean := _f(-0.47,0.47)
+    var breadth := _f(0.8,1.15)
+    var end := _f(0.19,0.74)
     for i in count+1:
         var t := i/float(count)
         var s := t*t*length_v
         var q := p+y*t*length_v+(x*bend+z*bow)*s
-        path.append(q+(x*_f(-0.1,0.1)+z*_f(-0.15,0.15))*radius)
-        radii.append(radius*_f(0.86,1.13)*(1.12-0.44*t-0.39*t*t*t))
-    smith.sweep(path,radii,z,_f(0.42,0.79),_f(-0.4,0.4),wear,7,0.21)
-    # Parallel, interrupted stacks make up a feather. The ends grow out
-    # in the two preferred directions of a triangular lattice.
+        q += x*kink*maxf(0.0,t-elbow)*length_v
+        if i>0:
+            q += (x*_f(-0.14,0.14)+z*_f(-0.15,0.15))*radius
+        path.append(q)
+        radii.append(radius*_f(0.81,1.22)*lerpf(1.09,end,t*t))
+    smith.sweep(path,radii,z,_f(0.37,0.71),_f(-0.52,0.52),wear,7,0.26)
+    # The thinner branches can carry a row of flattened crystals sharing
+    # one lattice direction. Shorten alternate ranks on one side of the rib.
     var sign_v := -1.0 if rng.randf()<0.5 else 1.0
     var spacing := 2 if order>0 else rng.randi_range(2,3)
+    var skew := _f(0.29,0.91)
+    var skip := rng.randi_range(0,4)
     for i in range(1,count+1,spacing):
         var t := i/float(count)
-        var r := radii[i]*_f(0.9,1.47)
-        var dir := y.rotated(z,sign_v*_f(0.32,0.65))
-        var local := _basis(dir,z.rotated(y,_f(-0.27,0.27)))
-        var center := path[i]-sign_v*x*r*_f(0.24,0.59)
-        smith.bud(center,local,Vector3(_f(0.61,1.14),_f(1.13,1.97),_f(0.43,0.79))*r,wear)
-        if order<=0 or t>0.89 or i==1:
+        var r := radii[i]*_f(0.74,1.39)
+        var dir := y.rotated(z,sign_v*skew+_f(-0.16,0.16))
+        var local := _basis(dir,z.rotated(y,_f(-0.32,0.32)))
+        var center := path[i]-sign_v*x*r*_f(0.23,0.47)
+        if i%5==skip:
+            smith.clot(center,local,Vector3(0.83,1.38,0.72)*r,wear+0.21,0.81)
+        else:
+            smith.bud(center,local,Vector3(_f(0.78,1.37),_f(1.14,2.24),_f(0.41,0.73))*r,wear)
+        if order<=0 or t>0.94 or i==1 or (i%5==skip and rng.randf()<0.46):
             sign_v = -sign_v
             continue
-        var branch := y.rotated(z,sign_v*angle+_f(-0.092,0.092))
-        var extent := length_v*(1.0-0.66*t)*_f(0.31,0.61)
-        if extent>0.124:
-            var plane := z.rotated(y,_f(-0.48,0.52))
+        var branch := y.rotated(z,sign_v*angle+_f(-0.11,0.11))
+        var spread := breadth*(1.0+sign_v*lean)
+        var extent := length_v*(1.0-0.58*t)*_f(0.31,0.53)*spread
+        if extent>0.136:
+            var plane := z.rotated(y,_f(-0.45,0.52))
             branch = (branch+z*_f(-0.37,0.28)).normalized()
-            var girth := clampf(r*_f(0.36,0.63),0.019,extent*0.26)
+            var girth := clampf(r*_f(0.42,0.72),0.024,extent*0.24)
             _shaft(path[i],branch,plane,extent,girth,order-1)
-        sign_v = -sign_v
-    smith.bud(path[-1],basis,Vector3(0.68,1.21,0.53)*radius,wear)
+        if rng.randf()<0.81: sign_v = -sign_v
+    var r_tip := maxf(radii[-1],radius*0.41)
+    var head := basis.rotated(z,_f(-0.93,0.94))
+    if rng.randf()<0.48:
+        smith.bud(path[-1],head,Vector3(1.1,1.65,0.79)*r_tip,wear)
+    else:
+        smith.clot(path[-1],head,Vector3(0.96,1.28,0.81)*r_tip,wear+0.26)
     if order==2:
-        main = path[roundi(count*0.66)]
+        main = path[roundi(count*0.64)]
         tip = path[-1]
 
 func feather() -> void:
     var base := _root(_f(-0.39,-0.17),_f(-0.22,0.05))
-    var length_v := _f(1.47,1.93)
-    var lean := _f(0.11,0.61)
-    var axis := Vector3(lean*hand,1.0,_f(-0.20,0.19)).normalized()
-    _shaft(base-0.09*axis,axis,front,length_v,_f(0.092,0.148),2)
-    var start := _root(_f(0.09,0.34),_f(-0.12,0.14))
-    var sister := Vector3(hand*_f(0.39,1.13),1.0,_f(-0.14,0.21)).normalized()
-    _shaft(start,sister,front.rotated(Vector3.UP,0.51*hand),length_v*_f(0.41,0.69),0.088,1)
-    var fork := axis.rotated(front,angle*hand*_f(0.62,1.0))
-    _shaft(base+axis*0.21,fork,front.rotated(Vector3.UP,-0.47*hand),length_v*_f(0.36,0.69),0.074,1)
+    var length_v := _f(1.39,1.96)
+    var lean := _f(-0.12,0.83)
+    var axis := Vector3(lean*hand,1.0,_f(-0.21,0.23)).normalized()
+    _shaft(base-0.08*axis,axis,front,length_v,_f(0.081,0.147),2)
+    var start := _root(_f(0.07,0.34),_f(-0.12,0.14))
+    var sister := Vector3(hand*_f(-0.09,1.01),1.0,_f(-0.24,0.27)).normalized()
+    _shaft(start,sister,front.rotated(Vector3.UP,0.51*hand),length_v*_f(0.48,0.84),_f(0.073,0.105),1)
+    var fork := axis.rotated(front,angle*hand*_f(0.51,0.95))
+    _shaft(base+axis*0.09,fork,front.rotated(Vector3.UP,-0.47*hand),length_v*_f(0.36,0.69),0.074,1)
     for i in rng.randi_range(2,4):
         var q := _root(_f(-0.44,0.48),_f(0.05,0.28))
         var y := Vector3(_f(-0.91,0.75),1.0,_f(0.12,0.79)).normalized()
-        _shaft(q,y,front,_f(0.22,0.47),_f(0.041,0.075),1)
+        _shaft(q,y,front,_f(0.22,0.55),_f(0.041,0.075),1)
 
 # Secondary filaments run beside a broader ribbon for part of its length.
 # Some split into a returning loop, others rejoin the wire further along.

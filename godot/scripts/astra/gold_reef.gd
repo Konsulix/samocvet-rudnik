@@ -22,14 +22,14 @@ func _init(seed_v: int, cluster: Branches) -> void:
     var length_v := a+_f(0.75,0.97)
     var count := 43
     var phase := _f(0.0,TAU)
-    var scale_v := _f(0.124,0.169)
+    var scale_v := _f(0.083,0.139)
     for i in count:
         var t := i/float(count-1)
         var x := (t*length_v-a)*hand
         var z := bed.fault*x-0.056*sin(5.6*x+bed.phase)+0.069*sin(10.3*x+phase)
         z += 0.051*sin(17.3*x-phase)+_f(-0.027,0.027)
         var bulge := 0.9+0.29*sin(10.0*t+phase)+0.19*sin(33.0*t)
-        var r := scale_v*bulge*_f(0.61,1.36)*(0.27+0.83*smoothstep(0.0,0.52,t))
+        var r := minf(0.177,scale_v*bulge*_f(0.71,1.19)*(0.35+0.72*smoothstep(0.0,0.45,t)))
         vein.append(Vector2(x,z))
         thick.append(r)
     _fill(vein,thick,true)
