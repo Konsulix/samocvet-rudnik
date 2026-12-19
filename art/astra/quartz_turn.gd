@@ -3,6 +3,29 @@
 ## Encode with quartz_turn.py. No postprocessing of the specimen.
 extends "studio.gd"
 
+func pose(frame: int, frames: int) -> Basis:
+    var phase := TAU*frame/frames
+    return Basis(Vector3.UP,0.53*sin(phase))*Basis(Vector3.RIGHT,0.112*sin(2*phase))
+
+# One fixed lens distance for the complete take. Bound the perspective
+# projection of the actual vertices at every pose, leaving a 5% margin.
+func fit(specimen: Node3D, frames: int, pitch: float) -> float:
+    var unique := {}
+    for child in specimen.get_children():
+        if child is MeshInstance3D:
+            var points: PackedVector3Array = child.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+            for p in points: unique[p] = true
+    var source := PackedVector3Array(unique.keys())
+    for i in source.size(): source[i] += specimen.position
+    var scale2 := 1.0/(0.90*tan(0.5*deg_to_rad(camera.fov)))
+    var distance := 0.0
+    for i in frames:
+        var view := Transform3D(Basis(Vector3.RIGHT,pitch)*pose(i,frames),Vector3.ZERO)
+        var projected := view*source
+        for p: Vector3 in projected:
+            distance = maxf(distance,p.z+scale2*maxf(absf(p.x),absf(p.y)))
+    return distance
+
 func go() -> void:
     if options.size()<3:
         push_error("Specify seed list, output directory and size")
@@ -53,8 +76,8 @@ func go() -> void:
                 var b: AABB = child.get_aabb()
                 box = box.merge(b) if box.has_volume() else b
         specimen.position = -box.get_center()
-        var distance := box.get_longest_axis_size()*3.09
         var pitch := deg_to_rad(13.0)
+        var distance := fit(specimen,frames,pitch)
         camera.look_at_from_position(Vector3(0,sin(pitch),cos(pitch))*distance,Vector3.ZERO)
         set_backdrop(specimen.get_meta("glow"),distance)
         var path: String = options[1].path_join(sd+".rgb")
@@ -66,9 +89,7 @@ func go() -> void:
         spin.basis = Basis.IDENTITY
         for i in 5: await RenderingServer.frame_post_draw
         for i in frames:
-            var phase := TAU*i/frames
-            var yaw := 0.53*sin(phase)
-            spin.basis = Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,0.112*sin(2*phase))
+            spin.basis = pose(i,frames)
             await RenderingServer.frame_post_draw
             var snap := stage.get_texture().get_image()
             snap.convert(Image.FORMAT_RGB8)

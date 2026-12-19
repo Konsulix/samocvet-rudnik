@@ -33,17 +33,29 @@ def main():
         video.pix_fmt = "yuv420p"
         video.options = {"crf": "19", "preset": "medium", "threads": "4"}
         panel = np.empty((video.height, video.width, 3), np.uint8)
+        # The rig and its backdrop are static. A changing border means
+        # part of a moving specimen has strayed beyond the safe frame.
+        edges = []
+        m = max(1, width // 32)
         for i in range(frames):
             for loc, source in enumerate(sources):
                 y, x = divmod(loc, 3)
                 frame = np.frombuffer(source.read(pixels), np.uint8).reshape((width, width, 3))
+                border = (frame[:m], frame[-m:], frame[:, :m], frame[:, -m:])
+                if i == 0:
+                    edges.append(tuple(part.copy() for part in border))
+                elif not all(np.array_equal(a, b) for a, b in zip(edges[loc], border)):
+                    raise ValueError(f"{seeds[loc]} touches the margin on frame {i}")
                 panel[y * width:(y + 1) * width, x * width:(x + 1) * width] = frame
             picture = av.VideoFrame.from_ndarray(panel, format="rgb24")
             picture.pts = i
             container.mux(video.encode(picture))
         container.mux(video.encode())
     with av.open(output) as container:
-        frames_out = sum(1 for _ in container.decode(video=0))
+        timestamps = [frame.time for frame in container.decode(video=0)]
+        frames_out = len(timestamps)
+        if not np.allclose(np.diff(timestamps), 1 / 30):
+            raise ValueError("Uneven frame spacing")
         if frames_out != frames:
             raise ValueError(f"Expected {frames} frames, decoded {frames_out}")
         print("MOVIE", width * 3, width * 2, frames_out, "frames", container.duration / av.time_base,
