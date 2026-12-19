@@ -61,6 +61,15 @@ void fragment() {
     vec3 scatter = mix(milk,vec3(0.528,0.48,0.41),clamp(0.69*veil*level+0.17*COLOR.r,0.0,1.0));
     vec3 body = mix(tint*clear,scatter,0.29+0.33*veil)*(0.114+0.64*facet+0.34*side);
     float growth = honey ? second.y/h : mid.x+0.12*mid.z;
+    if (honey) {
+        float layer_depth = mid.y/h+0.17*(mid.x+mid.z)+0.051*(dust.b-0.50);
+        float front = smoothstep(0.44,0.54,layer_depth)-smoothstep(0.63,0.652,layer_depth);
+        float band = 1.0-smoothstep(0.0,0.064,abs(layer_depth-0.625));
+        vec3 amber = vec3(0.481,0.172,0.051)*exp2(-0.49*path*dye);
+        body = mix(body,amber,0.38*front);
+        body += (vec3(0.071,0.061,0.054)+tint*0.137)*band*(0.39+0.63*dust.b);
+        body += vec3(0.083,0.057,0.031)*smoothstep(0.32,0.73,level)*(1.0-COLOR.a);
+    }
     float seam = abs(sin(growth*14.0+2.0*dust.b));
     float layer = (1.0-smoothstep(0.05,0.38+0.37*fwidth(growth),seam));
     body *= 0.69+0.52*layers.x+0.21*layer;

@@ -93,16 +93,30 @@ void fragment() {
         // by the two joints. The weathered outside has no polished bands.
         float dist = (UV.x-mouth)/(1.0-mouth);
         float contact = 1.0-smoothstep(0.0,0.10,UV.y);
-        float warp = 0.13*stains + 0.044*fines + 0.04*sin(8.7*site.x+10.7*site.z+phase);
+        float wave = 0.086*sin(8.7*site.x+10.7*site.z+phase)+0.023*sin(29.3*site.x-37.1*site.z+phase);
+        float warp = 0.13*stains+0.039*fines+wave*(0.58+0.55*flags.x);
         float edge = dist+warp;
-        polish = contact*(1.0-smoothstep(0.61,0.92,edge))*smoothstep(-0.24,0.043,edge);
-        float lobe = edge+0.059*sin(10.2*edge+phase)+0.032*feeder;
-        float milk = vein(edge-0.072,0.19)+0.51*vein(lobe-0.46,0.10)+0.92*vein(edge-0.664,0.035);
-        float thread = vein(lobe-0.293,0.028)+vein(edge-0.533,0.019)+0.76*vein(lobe-0.127,0.024);
-        vec3 chalcedony = mix(vec3(0.161,0.131,0.141),vec3(0.109,0.14,0.225),flags.w);
-        vec3 onyx = mix(chalcedony,vec3(0.51,0.438,0.358),clamp(milk+0.15*fines,0.0,1.0));
-        onyx = mix(onyx,vec3(0.039,0.021,0.042),clamp(0.9*thread,0.0,1.0));
-        host = mix(host,onyx*0.46,polish);
+        polish = contact*(1.0-smoothstep(0.63,0.93,edge))*smoothstep(-0.24,0.043,edge);
+        float pinch = clamp(0.48+0.46*sin(4.0*site.z+6.6*site.x+phase)+0.33*stains,0.0,1.0);
+        // Successive fronts advance by unequal amounts. The darker band
+        // forks where one lobe temporarily ran ahead of the others.
+        float lobe = edge+0.046*sin(8.2*edge+phase)+0.038*feeder;
+        float lower = 0.151+0.126*flags.w;
+        float shelf = 0.39+0.17*flags.z+0.12*pinch;
+        float ledge = edge-shelf;
+        float middle = smoothstep(lower-0.014,lower+0.047,lobe)-smoothstep(-0.04,0.0,ledge);
+        float milk = vein(edge-0.052,0.165)+0.39*vein(lobe-lower,0.039)
+                   + 0.66*vein(ledge+0.053,0.081)+0.79*vein(edge-0.704,0.042);
+        float thread = vein(ledge,0.023+0.014*feeder)+vein(edge-0.748,0.026)
+                     + 0.64*vein(lobe-0.127,0.018)+0.79*vein(ledge+0.182*pinch,0.016);
+        vec3 cold = mix(vec3(0.056,0.063,0.154),vec3(0.093,0.212,0.226),flags.y);
+        vec3 warm = mix(vec3(0.273,0.116,0.053),vec3(0.339,0.235,0.145),flags.w);
+        vec3 silica = kind==1 ? cold : mix(warm,cold,kind==0 ? 0.53 : 0.13);
+        vec3 chalcedony = mix(vec3(0.186,0.147,0.177),silica,clamp(0.22+middle+0.56*stains,0.0,1.0));
+        vec3 onyx = mix(chalcedony,vec3(0.49,0.418,0.333),clamp(milk+0.17*fines,0.0,1.0));
+        onyx = mix(onyx,vec3(0.032,0.016,0.041),clamp(0.92*thread,0.0,1.0));
+        onyx += vec3(0.168,0.163,0.146)*vein(ledge+0.041*pinch+wave*0.13,0.012);
+        host = mix(host,onyx*0.49,polish);
         grain = mix(grain,0.99+0.19*grain,polish);
         inward = 1.0-smoothstep(-0.26,0.083,dist);
         host = mix(host,vec3(0.059,0.037,0.084),inward);

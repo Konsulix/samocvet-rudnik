@@ -44,9 +44,17 @@ func _tooth() -> void:
     for i in 6:
         var a := TAU*i/6.0
         rim.append(Vector3(cos(a),0.23+0.211*(i%2),sin(a)))
+    # Later cleavage truncates one end. The cut is oblique to the
+    # scalenohedron and tilts with each crystal in the group.
+    var top := PackedVector3Array()
+    var cut := Vector3(0.275,1.0,-0.128)
+    var width := 0.049+0.092*bed.flags.x
+    for p in rim:
+        top.append(Vector3.UP.lerp(p,width/(1.0-p.dot(cut))))
     for i in 6:
-        _face(PackedVector3Array([Vector3.UP,rim[i],rim[i-1]]))
+        _face(PackedVector3Array([top[i-1],top[i],rim[i],rim[i-1]]))
         _face(PackedVector3Array([Vector3.ZERO,rim[i-1],rim[i]]))
+    _face(top)
 
 # Two broad pinacoids and sloping, bevelled chisel terminations.
 func _tablet() -> void:
@@ -81,7 +89,7 @@ func _grow(p: Vector3, direction: Vector3, r: float, height: float, turn: float)
         var poly := faces[i]
         var plane := planes[i]
         var outward := Vector3(plane.x,plane.y,plane.z)/stretch
-        tint.a = 1.0 if i<2 or honey else 0.0
+        tint.a = 1.0 if (honey and i<12) or (not honey and i<2) else 0.0
         for k in range(2,poly.size()):
             data.local_tri(poly[0]*stretch,poly[k-1]*stretch,poly[k]*stretch,outward,tint,uv)
     if not has_focus:
@@ -94,7 +102,7 @@ func _pocket() -> void:
     var hand := -1.0 if gem.x>0 else 1.0
     var a := PI/2-hand*_f(0.64,1.19)
     var count := rng.randi_range(7,11)
-    var span := _f(0.682,0.855)
+    var span := _f(0.59,0.815)
     var length := _f(0.653,0.89)*bed.size.y
     for i in count:
         var angle := a if not i else a+_f(-0.28,0.37)
@@ -103,7 +111,7 @@ func _pocket() -> void:
         var lean := _f(-0.52,0.52) if i else _f(-0.13,0.13)
         var d := bed.basis*Vector3(-cos(angle+lean),_f(0.43,0.84),-sin(angle+lean)).normalized()
         var reach := length if not i else length*_f(0.31,0.76)
-        var r := reach*_f(0.153,0.259)
+        var r := reach*_f(0.187,0.271)
         _grow(p-d*r*0.77,d,r,reach,_f(-PI,PI))
 
 # Pick a front shoulder with actual clearance. Test the prism axes at

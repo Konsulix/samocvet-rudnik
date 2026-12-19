@@ -311,7 +311,7 @@ func _geode() -> void:
         var span := _f(0.57,0.86)*bed.mouth
         var p := bed.polar(a,span)
         var d := bed.basis*Vector3(-cos(a)+_f(-0.23,0.23),_f(0.48,1.06),-sin(a))
-        var length := r*_f(2.18,3.07)
+        var length := r*_f(2.39,3.44)
         var gem := _point(p-d.normalized()*r,d,r,length+r)
         bed.contact(p,2.1*r,1.16)
         if i==0: _pin("geode",gem,0.76)
@@ -322,7 +322,8 @@ func _geode() -> void:
         var v := minf(0.987,sqrt((i+rng.randf())/total))
         var p := bed.polar(a,v*bed.mouth)
         var arc := 0.71+0.26*cos(4.0*a+phase)+0.29*sin(7.0*a-3.0*v)
-        var size := _f(0.031,0.072)*(0.86+0.26*arc)
+        var size := _f(0.031,0.072)*(0.85+0.32*arc)
+        size *= lerpf(0.82+0.17*bed.flags.w,1.084,smoothstep(0.12,0.75,v))
         var height := _f(1.54,2.91)*size*(1.0+0.21*arc)
         var rise := sqrt(maxf(0.03,1.0-v*v))
         var d := bed.basis*Vector3(-cos(a)*v+_f(-0.32,0.32),rise+_f(0.04,0.39),-sin(a)*v+_f(-0.34,0.34))
@@ -338,15 +339,15 @@ func _last_crop(seed_v: int) -> void:
     var clusters := rng.randi_range(4,8)
     if bed.geode:
         var start := _f(-PI,PI)
-        var steps := rng.randi_range(210,308)
+        var steps := rng.randi_range(314,467)
         for i in steps:
             var a := start+TAU*(i+rng.randf())/steps
             var scatter := 0.67+0.21*sin(5.0*a+bed.phase)+0.26*cos(9.0*a+start)
             if rng.randf()>scatter: continue
-            var rim := _f(0.967,1.007)*bed.mouth
+            var rim := _f(0.965,0.999)*bed.mouth
             var p := bed.polar(a,rim)
             var d := bed.basis*Vector3(-cos(a),_f(0.31,1.27),-sin(a)).normalized()
-            var r := _f(0.013,0.037)
+            var r := _f(0.012,0.031)
             var depth := r+0.023
             _point(p-d*depth,d,r,r*_f(1.51,2.77)+depth,false,_f(-PI,PI),"edge")
             bed.contact(p,2.17*r,0.77)
