@@ -53,7 +53,7 @@ void vertex() {
     }
     if (solar.w>0.0) {
         float gap = length(site.xz-solar.xz)-solar.w;
-        contact *= smoothstep(-0.22,0.028,gap);
+        contact *= mix(1.0,smoothstep(-0.22,0.028,gap),smoothstep(-0.164,-0.05,site.y));
     }
     if (barite.w>0.0) {
         contact *= smoothstep(0.25,1.37,length(VERTEX-barite.xyz)/barite.w);

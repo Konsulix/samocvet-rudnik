@@ -57,16 +57,18 @@ func _surface(p: Vector3) -> Vector3:
     var joint := absf(sin(shear*8.15+phase))
     var recess := (1.0-smoothstep(0.0,0.26,joint))*(0.62+0.38*minor)
     var side := smoothstep(0.20,0.89,uv.length())
-    var chop := (0.144*major+0.056*minor-0.058*recess)*side
+    var chop := (0.106*major+0.037*minor-0.093*recess)*side
     var under := smoothstep(0.46,0.82,d)
     var xz := Vector2(p.x,p.z)
     var ledge := 0.036*sin(4.3*p.x+phase+1.6*p.z)-0.055*uv.length_squared()
-    var sole := thickness*(low_slope.dot(uv)-0.105*absf(p.x-p.z))
+    var fault := sin(4.2*p.x-2.11*p.z+phase)+0.29*major+0.18*sin(6.7*p.z)
+    ledge += (0.042*smoothstep(-0.13,0.13,fault)-0.018)*(0.48+side)
+    var sole := thickness*(0.62*low_slope.dot(uv)-0.069*absf(p.x-p.z))
     p.y += top*ledge + under*sole
-    p.y += (0.090*major+0.053*minor-0.034*recess)*(0.85+0.49*under)
+    p.y += (0.082*major+0.033*minor-0.046*recess)*(0.86+0.27*under)
     if sun:
         p.y = lerpf(p.y,thickness*(-d)+0.029*major+0.016*minor,top*(1.0-side))
-    xz += uv*chop+Vector2(major,-minor)*0.024
+    xz += uv*chop+Vector2(major,-minor)*0.014
     return frame*Vector3(xz.x,p.y,xz.y)
 
 func _split(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
@@ -78,19 +80,17 @@ func _split(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
     rock.vertex(c,n,color)
     rock.vertex(b,n,color)
 
-# The upper and lower surfaces share every edge with the side walls.
-# For the lower side, reverse winding and let broad facets converge on
-# an off-centre, freshly fractured keel.
-func _cap(outline: PackedVector3Array, middle: Vector3, top: bool) -> void:
-    for j in outline.size():
-        var a := outline[j if top else j-1]
-        var b := outline[j-1 if top else j]
-        var prev := PackedVector3Array([_surface(middle)])
-        var shade := Color(0.07 if top else rng.randf_range(0.42,0.91),0.58 if top else 0.29,0.0)
+# All three parts of the shell share the same displaced points at seams.
+func _top() -> void:
+    for j in rim.size():
+        var a := rim[j]
+        var b := rim[j-1]
+        var prev := PackedVector3Array([_surface(Vector3.ZERO)])
+        var shade := Color(0.07,0.58,0.0)
         for k in range(1,DIV+1):
             var row := PackedVector3Array()
             for i in k+1:
-                var p := middle + (a-middle)*(float(k-i)/DIV) + (b-middle)*(float(i)/DIV)
+                var p := a*(float(k-i)/DIV)+b*(float(i)/DIV)
                 row.append(_surface(p))
                 if i==0:
                     continue
@@ -99,8 +99,69 @@ func _cap(outline: PackedVector3Array, middle: Vector3, top: bool) -> void:
                     _split(prev[i-1],row[i],prev[i],shade)
             prev = row
 
+# Subdivide in a disc, then remap its entire perimeter onto the irregular
+# lower edge. The intersection of three inclined cuts removes the pole
+# that a radial fan would leave on the underside.
+func _bottom(sole: PackedVector3Array, drift: Vector3) -> void:
+    var disc := PackedVector2Array()
+    var points := PackedVector3Array()
+    var outside := PackedVector3Array()
+    var total := DIV*sole.size()
+    for j in sole.size():
+        for k in DIV:
+            var p := sole[j].lerp(sole[(j+1)%sole.size()],float(k)/DIV)
+            disc.append(Vector2.from_angle((j*DIV+k)*TAU/total))
+            outside.append(p)
+            points.append(_surface(p))
+    var cuts := rng.randf_range(-0.49,0.53)
+    for x in range(-16,17):
+        for y in range(-16,17):
+            var q := Vector2(x+rng.randf_range(-0.41,0.41),y+rng.randf_range(-0.41,0.41))/16.0
+            var r := q.length()
+            if r>0.942:
+                continue
+            var j := fposmod(q.angle(),TAU)*total/TAU
+            var first := floori(j)%total
+            var edge := outside[first].lerp(outside[(first+1)%total],j-floorf(j))
+            var p := drift.lerp(edge,r)
+            var xy := Vector2(p.x/width,p.z/depth).rotated(cuts)
+            var slope := maxf(-1.16+xy.x*0.68-xy.y*0.18,-1.34-xy.x*0.43+xy.y*0.37)
+            slope = maxf(slope,-1.37-xy.y*0.57+xy.x*0.09)
+            p.y = lerpf(thickness*slope,edge.y,smoothstep(0.69,1.0,r))
+            disc.append(q)
+            points.append(_surface(p))
+    var indices := Geometry2D.triangulate_delaunay(disc)
+    for j in range(0,indices.size(),3):
+        var a := indices[j]
+        var b := indices[j+1]
+        var c := indices[j+2]
+        var shade := Color(0.72,0.37,rng.randf_range(0.24,0.67))
+        if (disc[b]-disc[a]).cross(disc[c]-disc[a])>0.0:
+            _split(points[a],points[b],points[c],shade)
+        else:
+            _split(points[a],points[c],points[b],shade)
+
+# Keep sharp boundaries between break planes. Soften the small triangles
+# within each plane instead of catching a hard glint on every subdivision.
+func _blend(first: int, strength: float) -> void:
+    var sums := {}
+    for i in range(first,rock.positions.size(),3):
+        var a := rock.positions[i]
+        var b := rock.positions[i+1]
+        var c := rock.positions[i+2]
+        var n := (c-a).cross(b-a)
+        sums[a] = sums.get(a,Vector3.ZERO)+n
+        sums[b] = sums.get(b,Vector3.ZERO)+n
+        sums[c] = sums.get(c,Vector3.ZERO)+n
+    for i in range(first,rock.positions.size()):
+        var n := rock.normals[i]
+        var mean: Vector3 = sums[rock.positions[i]]
+        if mean.dot(n)>0.0:
+            rock.normals[i] = n.lerp(mean.normalized(),strength).normalized()
+
 func _side(upper: PackedVector3Array, lower: PackedVector3Array, layers: int, fade: float) -> void:
     for j in upper.size():
+        var start := rock.positions.size()
         var prev := PackedVector3Array()
         var exposure := rng.randf_range(0.23,0.95)
         for i in layers+1:
@@ -109,7 +170,11 @@ func _side(upper: PackedVector3Array, lower: PackedVector3Array, layers: int, fa
             var b := upper[j].lerp(lower[j],r)
             var row := PackedVector3Array()
             for k in DIV+1:
-                var p := a.lerp(b,float(k)/DIV)
+                var u := float(k)/DIV
+                var p := a.lerp(b,u)
+                if i>0 and i<layers and k>0 and k<DIV:
+                    p = a.lerp(b,u+rng.randf_range(-0.29,0.29)/DIV)
+                    p += (lower[j]-upper[j])*rng.randf_range(-0.21,0.21)/layers
                 row.append(_surface(p))
                 if i==0 or k==0:
                     continue
@@ -121,6 +186,7 @@ func _side(upper: PackedVector3Array, lower: PackedVector3Array, layers: int, fa
                     _split(prev[k-1],prev[k],row[k-1],shade)
                     _split(row[k-1],prev[k],row[k],shade)
             prev = row
+        _blend(start,0.61)
 
 func _carve() -> void:
     var corners := rng.randi_range(10,14)
@@ -148,12 +214,15 @@ func _carve() -> void:
         var foot := edge*toe*rng.randf_range(0.44,0.93)+drift
         foot.y = -thickness*rng.randf_range(0.78,1.025)
         sole.append(foot)
-    _cap(rim,Vector3.ZERO,true)
+    _top()
+    _blend(0,0.45)
     top_count = rock.positions.size()
     _side(rim,shoulder,4,0.57)
     _side(shoulder,break_line,7,0.51)
-    _side(break_line,sole,5,0.43)
-    _cap(sole,drift-Vector3.UP*thickness*1.25,false)
+    _side(break_line,sole,11,0.43)
+    var lower := rock.positions.size()
+    _bottom(sole,drift)
+    _blend(lower,0.61)
 
 func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4) -> void:
     var mat := ShaderMaterial.new()
