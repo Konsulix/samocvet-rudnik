@@ -12,6 +12,7 @@ var bed: Crag
 var mothers: Array[Point]
 var buds := PackedVector4Array()
 var big := 0
+var shape := PackedFloat32Array()
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -33,6 +34,11 @@ func _add(site: Vector3, dir: Vector3, r: float, length: float) -> void:
     var foot := site-dir*(0.80*r)
     var p := Point.new(cut,foot,dir,_f(0,TAU),height,r,_f(0.35,0.84))
     var index := buds.size()
+    for v: Vector4 in [p.widths,p.crown,p.chip]:
+        shape.append(v.x)
+        shape.append(v.y)
+        shape.append(v.z)
+        shape.append(v.w)
     buds.append(Vector4(site.x,site.y,site.z,r))
     if r>=0.058:
         p.emit(batch,index)
@@ -106,8 +112,13 @@ func populate(seed_v: int, crag: Crag, points: Array[Point], roots: PackedVector
             _add(site,_axis(q,drift),r,r*_f(1.71,3.54))
 
 func finish(parent: Node3D, tint: float) -> void:
+    if buds.is_empty(): return
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/quartz_young.gdshader")
+    # Read once per vertex. Keep the same planes as the leaders without
+    # a large uniform array or a separate draw call for every young point.
+    var table := Image.create_from_data(3,buds.size(),false,Image.FORMAT_RGBAF,shape.to_byte_array())
+    mat.set_shader_parameter("geometry",ImageTexture.create_from_image(table))
     mat.set_shader_parameter("tint",tint)
     mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("bed",Vector4(bed.extent.x,bed.extent.y,bed.dip.x,bed.dip.y))
