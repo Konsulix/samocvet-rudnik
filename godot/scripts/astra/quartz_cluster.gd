@@ -34,6 +34,7 @@ var points: Array[Point] = []
 var roots := PackedVector4Array()
 var genes := {}
 var grown := {}
+var neck := 0.0
 
 static func draws(seed_v: int) -> Vector2i:
     var traits := RandomNumberGenerator.new()
@@ -150,8 +151,13 @@ func _sceptre() -> void:
     var roll := _f(0,TAU)
     var shaft := _f(0.81,1.01)
     var site := crag.pin(Vector2(-0.155*hand,0.02))
-    _point(site+dir*shaft,dir,r*_f(3.31,3.96),r,roll,true)
-    _plant(-0.155,0.02,axis,shaft+1.23*r,r*_f(0.40,0.57),roll)
+    var head := _point(site+dir*shaft,dir,r*_f(3.31,3.96),r,roll,true)
+    var stem_r := r*_f(0.40,0.57)
+    var apothem := 0.86
+    neck = apothem*stem_r/r*head.widths.w
+    var stem := _plant(-0.155,0.02,axis,shaft+neck*r,stem_r,roll)
+    head.open_base(neck)
+    stem.open_stem(apothem)
     _plant(-0.38,-0.08,Vector3(_f(-0.52,-0.25),1,-0.06),_f(0.67,1.1),_f(0.156,0.226))
     _plant(0.23,-0.17,Vector3(0.60,1,-0.29),_f(0.51,0.82),_f(0.146,0.191))
     _plant(0.24,0.17,Vector3(0.33,1,0.57),_f(0.32,0.49),0.127)
@@ -288,6 +294,7 @@ func _glass(root: Node3D, crystal: Batch) -> void:
         params.traits[i] = Vector4(p.height,p.phase,p.haze,p.wear)
     for key in params: mat.set_shader_parameter(key,params[key])
     mat.set_shader_parameter("count",points.size())
+    mat.set_shader_parameter("neck",neck)
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("tint",cast)
     mat.set_shader_parameter("growth",asset_quartz_growth)

@@ -43,15 +43,15 @@ void cap(inout vec4 hit, vec3 slack, vec3 speed, vec3 slopes, float rise) {
     }
 }
 
-vec4 escape(vec3 p, vec3 d, vec4 r, vec4 crown, vec4 chip) {
+vec4 escape(vec3 p, vec3 d, vec4 r, vec4 crown, vec4 chip, float height) {
     vec3 x = axes(p);
     vec3 u = axes(d);
     vec3 sign_u = sign(u);
     vec3 travel = (r.xyz-x*sign_u)/max(abs(u),vec3(0.00001));
     vec4 hit = vec4(normal_for(sign_u*minimum_axis(travel)),lo(travel));
     vec3 offset = x-axes(vec3(crown.x,0,crown.y));
-    cap(hit,cell.w-p.y-offset*crown.z,d.y+u*crown.z,vec3(crown.z),1.0);
-    cap(hit,cell.w-p.y+offset*crown.w,d.y-u*crown.w,vec3(-crown.w),1.0);
+    cap(hit,height-p.y-offset*crown.z,d.y+u*crown.z,vec3(crown.z),1.0);
+    cap(hit,height-p.y+offset*crown.w,d.y-u*crown.w,vec3(-crown.w),1.0);
     cap(hit,p.y-x*r.w,-d.y+u*r.w,vec3(r.w),-1.0);
     cap(hit,p.y+x*r.w,-d.y-u*r.w,vec3(-r.w),-1.0);
     float speed = dot(chip.xyz,d);

@@ -75,6 +75,28 @@ func _init(rng: RandomNumberGenerator, foot: Vector3, direction: Vector3, roll: 
         chip = Vector4(n.x,n.y,n.z,limit)
         _cut(n,limit)
 
+# The set of six lower rhombs has a regular hexagonal cross section.
+# Stop there and leave that opening uncapped. The stem ends on its rim.
+func open_base(level: float) -> void:
+    _cut(Vector3.DOWN,-level)
+    faces.pop_back()
+    bounds.resize(bounds.size()-1)
+
+func open_stem(apothem: float) -> void:
+    widths = Vector4(apothem,apothem,apothem,widths.w)
+    crown = Vector4.ZERO
+    chip = Vector4(0,0,0,100)
+    tip = Vector3.UP*height
+    faces.clear()
+    bounds.clear()
+    _prism()
+    for axis: Vector3 in AXES:
+        _cut(Vector3.DOWN+axis*widths.w,0)
+        _cut(Vector3.DOWN-axis*widths.w,0)
+    _cut(Vector3.UP,height)
+    faces.pop_back()
+    bounds.resize(bounds.size()-1)
+
 func _prism() -> void:
     # Six side quads. Their provisional ends will be completely cut away.
     var sides := PackedVector3Array()

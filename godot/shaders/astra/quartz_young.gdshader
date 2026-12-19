@@ -44,7 +44,7 @@ void fragment() {
     vec3 n = normalize(frame*(face+slope));
     vec3 d = transpose(frame)*refract(-VIEW,normalize(frame*(face+0.48*slope)),1.0/IOR);
     vec3 p = mix(cell.xyz,vec3(0,0.5*cell.w,0),0.011);
-    vec4 hit = escape(p,d,bud_width,bud_crown,bud_chip);
+    vec4 hit = escape(p,d,bud_width,bud_crown,bud_chip,cell.w);
     vec3 rear = p+d*hit.w;
     vec3 mirror = frame*reflect(d,hit.xyz);
     float bounce = 1.0-smoothstep(0.724,0.787,dot(d,hit.xyz));

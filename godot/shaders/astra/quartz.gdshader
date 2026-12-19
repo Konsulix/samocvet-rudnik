@@ -18,6 +18,7 @@ uniform vec4 cuts[16];
 uniform vec4 traits[16];
 uniform int count;
 uniform int inclusion;
+uniform float neck; // shared open section, in head radii. Zero outside the sceptre.
 uniform float tint;
 
 #include "res://shaders/astra/quartz_optics.gdshaderinc"
@@ -79,6 +80,37 @@ vec2 cap_span(vec2 span, vec3 p, vec3 d, vec4 crown, float h) {
     return trim(span,h-p.y+off*crown.w,d.y-u*crown.w);
 }
 
+// The two pieces share their axes. Map the opening between their local
+// frames without changing ray direction, including on an internal bounce.
+vec3 to_piece(vec3 p, int owner, int piece) {
+    float from = owner==0 ? neck : traits[1].x;
+    float to = piece==0 ? neck : traits[1].x;
+    p.y -= from;
+    p *= cores[owner].w/cores[piece].w;
+    p.y += to;
+    return p;
+}
+
+vec4 sceptre_exit(vec3 p, vec3 d, int owner) {
+    float level = owner==0 ? neck : traits[1].x;
+    int piece = p.y>=level ? 0 : 1;
+    float travel = 0.0;
+    if (abs(d.y)>0.00001) {
+        float t = (level-p.y)/d.y;
+        if (t>0.0) {
+            vec3 aperture = to_piece(p+t*d,owner,1);
+            if (hi(abs(axes(aperture)))<widths[1].x) {
+                travel = t;
+                piece = 1-piece;
+            }
+        }
+    }
+    vec3 start = to_piece(p+travel*d,owner,piece);
+    vec4 hit = escape(start,d,widths[piece],crowns[piece],cuts[piece],traits[piece].x);
+    hit.w = travel+hit.w*cores[piece].w/cores[owner].w;
+    return hit;
+}
+
 // Follow the outgoing ray to a neighbouring point, or to the actual bed.
 // The XZ test rejects whole prisms before testing the individual facets.
 // A single secondary intersection avoids recursive transparency layers.
@@ -104,6 +136,7 @@ vec4 beyond(vec3 p, vec3 d, int owner) {
         t = cap_span(t,a,v,crowns[i],traits[i].x);
         t = trim(t,a.y-axes(a)*r.w,axes(v)*r.w-v.y);
         t = trim(t,a.y+axes(a)*r.w,-axes(v)*r.w-v.y);
+        if (neck>0.0 && i==0) t = trim(t,vec3(a.y-neck),vec3(-v.y));
         vec4 chip = cuts[i];
         float f = dot(v,chip.xyz);
         if (abs(f)>0.00001) {
@@ -367,7 +400,8 @@ void fragment() {
     n = normalize(n+relief);
 
     vec3 d = refract(-view,entry_n,1.0/IOR);
-    vec4 hit = escape(p,d,r,crown,chip);
+    bool joined = neck>0.0 && owner<2;
+    vec4 hit = joined ? sceptre_exit(p,d,owner) : escape(p,d,r,crown,chip,cell.w);
     vec3 travel = rotate_by(spin,d)*size;
     float floor_t = rock_hit(site,travel,hit.w);
     bool buried = floor_t<hit.w;
@@ -379,7 +413,8 @@ void fragment() {
     vec3 turn = site+travel*hit.w;
     vec3 next = rotate_by(spin,mirror)*size;
     if (bounce>0.0) {
-        second = escape(far_p-0.0006*hit.xyz,mirror,r,crown,chip);
+        vec3 start = far_p-0.0006*hit.xyz;
+        second = joined ? sceptre_exit(start,mirror,owner) : escape(start,mirror,r,crown,chip,cell.w);
         float other = rock_hit(turn,next,second.w);
         if (other<second.w) {
             buried = true;
@@ -437,6 +472,13 @@ void fragment() {
     vec3 body = trans*mix(deep,far_light.rgb,far_light.a);
     body += trans*studio(normalize(turn_light+0.42*pivot))*(0.012+0.018*bounce)*(0.6+0.63*field.r);
     float gap = rim_gap(far_p,r,crown,chip,cell.w);
+    if (joined) {
+        int piece = far_p.y>=(owner==0 ? neck : traits[1].x) ? 0 : 1;
+        vec3 end_p = to_piece(far_p,owner,piece);
+        // The open end of the shaft is not a reflecting rear edge.
+        float top = traits[piece].x+(piece==1 ? 2.0 : 0.0);
+        gap = rim_gap(end_p,widths[piece],crowns[piece],cuts[piece],top);
+    }
     float edge = 1.0-smoothstep(0.0,0.059+0.68*pixel,gap);
     float seam = 1.0-smoothstep(0.0,0.013+pixel,abs(gap-0.059));
     float catch_light = 0.18+0.62*level+0.30*rear_grain.g+0.13*bounce;
