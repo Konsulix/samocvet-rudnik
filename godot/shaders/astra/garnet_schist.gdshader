@@ -26,7 +26,8 @@ void vertex() {
         if (c.w<=0.0) break;
         vec3 delta = VERTEX-c.xyz;
         float reach = length(delta)/c.w;
-        light = min(light,smoothstep(0.69,1.51,reach));
+        float shade = length(delta+0.29*transpose(strata)[1]*c.w)/c.w;
+        light = min(light,smoothstep(0.68,1.43,min(reach,shade)));
     }
 }
 
@@ -52,14 +53,14 @@ void fragment() {
     float mica = smoothstep(-0.2,0.7,sin(vein*63.0)+0.4*sin(vein*97.0+2.1*dirt));
     float quartz = 1.0-smoothstep(0.007,0.068,abs(vein+0.19+dirt*0.046));
     float iron = smoothstep(0.38,0.57,dirt+0.12*bump.x);
-    vec3 base = mix(vec3(0.062,0.070,0.082),vec3(0.29,0.255,0.208),shelf.w);
-    vec3 sheet = mix(vec3(0.36,0.40,0.45),vec3(0.72,0.69,0.60),shelf.w);
-    vec3 color = mix(base,sheet,0.63*mica);
-    color = mix(color,vec3(0.34,0.16,0.062),iron*0.81);
-    color = mix(color,vec3(0.84,0.78,0.68),quartz*0.83);
+    vec3 base = mix(vec3(0.015,0.020,0.026),vec3(0.112,0.088,0.062),shelf.w);
+    vec3 sheet = mix(vec3(0.14,0.162,0.20),vec3(0.47,0.397,0.31),shelf.w);
+    vec3 color = mix(base,sheet,0.54*mica);
+    color = mix(color,vec3(0.168,0.067,0.024),iron*0.80);
+    color = mix(color,vec3(0.46,0.427,0.366),quartz*0.79);
     color *= (0.18+2.31*mean3(scan))*(0.39+1.51*dirt)*mix(0.18,1.31,COLOR.r);
     color *= clamp(0.72+0.39*bump.z + 0.49*bump.y - 0.31*bump.x,0.18,1.52);
-    ALBEDO = color*(0.17+0.83*light);
+    ALBEDO = color*(0.073+0.927*light);
     ROUGHNESS = 0.84-0.28*mica-0.10*quartz;
-    SPECULAR = 0.13+0.11*mica;
+    SPECULAR = 0.04+0.15*mica;
 }

@@ -95,12 +95,12 @@ float bank(vec3 r,vec3 n,vec3 x,vec2 size,float blur) {
 }
 
 vec3 studio(vec3 r,float blur) {
-    float key = bank(r,vec3(-0.68,0.62,0.39),vec3(0.497,0,0.867),vec2(0.135,0.42),blur);
-    float rim = bank(r,vec3(0.92,0.30,-0.25),vec3(0.262,0,0.965),vec2(0.074,0.55),blur);
-    float roof = bank(r,vec3(0.08,0.93,-0.36),vec3(0.98,0,0.216),vec2(0.52,0.092),blur);
+    float key = bank(r,vec3(-0.68,0.62,0.39),vec3(0.497,0,0.867),vec2(0.082,0.39),blur);
+    float rim = bank(r,vec3(0.92,0.30,-0.25),vec3(0.262,0,0.965),vec2(0.052,0.51),blur);
+    float roof = bank(r,vec3(0.08,0.93,-0.36),vec3(0.98,0,0.216),vec2(0.53,0.053),blur);
     float sky = smoothstep(0.05,0.98,r.y)+0.48*smoothstep(0.68,0.98,-r.z);
-    return vec3(0.074,0.080,0.092)*(0.29+sky*3.8) + vec3(1.0,0.94,0.81)*key*6.8
-         + vec3(0.71,0.85,1.0)*(5.7*rim+3.1*roof);
+    return vec3(0.061,0.076,0.10)*(0.12+sky*2.7) + vec3(1.0,0.94,0.81)*key*4.3
+         + vec3(0.71,0.85,1.0)*(3.1*rim+2.7*roof);
 }
 
 float ground(vec3 p,vec3 d) {
@@ -117,7 +117,9 @@ vec3 substrate(vec3 point) {
     vec2 uv = p.xz*vec2(0.53,0.62)+phase;
     vec3 bed = textureLod(stone,uv,1.3).rgb;
     float grain = textureLod(relief,uv*1.43,1.2).g;
-    return (vec3(0.026)+bed*mix(0.43,0.96,shelf.w))*(0.15+1.23*grain);
+    float fold = p.y+p.x*shelf.z-p.z*0.08+0.048*sin(5.2*p.x+2.6*p.z+phase)+0.021*(grain-0.5);
+    float base = mix(0.12,0.53,smoothstep(-0.6,0.75,sin(fold*63.0)));
+    return (vec3(0.009)+bed*mix(0.25,0.85,shelf.w)*base)*(0.15+1.23*grain);
 }
 
 // Intersect a refracted ray in specimen space with the schist and other
@@ -187,26 +189,27 @@ void fragment() {
     float stain = dot(veil,vec3(0.29,0.57,0.14));
     float clarity = smoothstep(0.28,0.86,stain*0.87+wear*0.36+0.16*grit.y);
     float thick = hit.w+0.73*reflection*next.w;
-    float optical = thick*(0.37+0.81*radius)*(0.75+0.41*stone_id+0.50*(stain-0.25)+wear*0.28);
+    float optical = thick*(0.51+0.89*radius)*(0.73+0.54*stone_id+0.63*(stain-0.26)+wear*0.49);
     vec3 atten = exp2(-extinction*optical);
     vec3 orient = frame*exit_n;
     vec3 reflected = frame*reflect(last,exit_n);
     vec3 out_dir = frame*onward;
     float bounce = clamp(0.38+0.36*orient.y-0.34*orient.x+0.28*reflected.y-0.08*reflected.x,0.0,1.0);
-    vec3 daylight = vec3(0.18+0.87*square(bounce)) + 0.32*studio(normalize(out_dir+0.27*frame*far),0.12);
+    vec3 daylight = vec3(0.062+1.19*square(bounce)) + 0.67*studio(normalize(out_dir+0.36*frame*far),0.094);
     vec3 source = mix(daylight,through.rgb,through.a);
     vec3 body = source*atten;
     float cloud = clarity*(0.25+wear);
-    vec3 scatter = exp2(-extinction*0.92);
-    body += scatter * (0.04+0.15*bounce+0.19*cloud)*(1.0-atten);
-    body += (vec3(0.021,0.017,0.013)+scatter*0.052)*cloud;
+    vec3 scatter = exp2(-extinction*1.28);
+    float diffuse = clamp(0.31+dot(frame*n,vec3(-0.35,0.45,0.16))+0.27*(frame*p).y,0.03,1.0);
+    body += scatter*(0.018+0.18*bounce*bounce+0.061*cloud)*(1.0-atten)*(0.36+diffuse);
+    body += (vec3(0.009,0.008,0.007)+scatter*0.048)*cloud*diffuse;
     vec3 r = frame*reflect(-eye,n);
     float blur = 0.043+0.084*wear+0.12*fresh;
-    vec3 window = studio(normalize(r+0.47*radius*frame*p),blur);
+    vec3 window = studio(normalize(r+0.69*radius*frame*p),blur);
     float grazing = pow(1.0-angle,5.0);
-    float fresnel = 0.065+0.67*grazing;
+    float fresnel = 0.053+0.43*grazing;
     vec3 spec = window*fresnel*(1.0-0.24*wear-0.33*fresh);
-    spec += vec3(0.21,0.24,0.28)*grazing + vec3(0.064,0.058,0.053)*fresh*(0.5+etch.x*0.3);
+    spec += vec3(0.069,0.079,0.092)*grazing + vec3(0.043,0.038,0.033)*fresh*(0.5+etch.x*0.3);
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
     ALBEDO = ((1.0-fresnel)*body+spec)*(0.31+0.69*free);
 }

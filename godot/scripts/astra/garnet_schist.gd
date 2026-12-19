@@ -54,18 +54,19 @@ func _make_outline() -> void:
             var r := rng.randf_range(0.958,1.037)
             rim.append(Vector3(u.x*r,0,u.y*r))
 
-func _join(prev: PackedVector3Array, ring: PackedVector3Array, outward: Vector3, value: float) -> void:
+func _facet(a: Vector3, b: Vector3, c: Vector3, shade: Color) -> void:
+    # Follow the winding of the whole shell, even on an undercut lip.
+    rock.triangle(a,b,c,(b-a).cross(c-a),shade)
+
+func _join(prev: PackedVector3Array, ring: PackedVector3Array, value: float) -> void:
     for j in SEGMENTS:
-        var dir := outward
-        if dir == Vector3.ZERO:
-            dir = frame*rim[j]
         var shade := Color(clampf(value+rng.randf_range(-0.14,0.14),0.03,1.0),rng.randf(),0.0)
         if rng.randf()<0.5:
-            rock.triangle(prev[j-1],prev[j],ring[j],dir,shade)
-            rock.triangle(ring[j],ring[j-1],prev[j-1],dir,shade)
+            _facet(prev[j-1],prev[j],ring[j],shade)
+            _facet(ring[j],ring[j-1],prev[j-1],shade)
         else:
-            rock.triangle(prev[j-1],prev[j],ring[j-1],dir,shade)
-            rock.triangle(ring[j],ring[j-1],prev[j],dir,shade)
+            _facet(prev[j-1],prev[j],ring[j-1],shade)
+            _facet(ring[j],ring[j-1],prev[j],shade)
 
 func _carve() -> void:
     _make_outline()
@@ -79,7 +80,7 @@ func _carve() -> void:
             var p := rim[j]*fraction
             p.y = elevation(p.x,p.z) + rng.randf_range(-0.013,0.013)
             ring.append(frame*p)
-        _join(prev,ring,frame.y,0.65)
+        _join(prev,ring,0.65)
         prev = ring
     top_count = rock.positions.size()
     var drift := Vector3(rng.randf_range(-0.37,0.37),0,rng.randf_range(-0.19,0.15))
@@ -88,22 +89,22 @@ func _carve() -> void:
     var layers := rng.randi_range(13,20)
     for k in range(1,layers+1):
         var t := k/float(layers)
-        var r := 1.0-0.85*pow(t,2.3) + 0.17*sin(PI*t) + rng.randf_range(-0.064,0.039)
+        var r := 1.0-0.81*pow(t,2.2) + 0.07*sin(PI*t) + rng.randf_range(-0.043,0.038)
         var ring := PackedVector3Array()
         for j in SEGMENTS:
             var edge := rim[j]
             var warp := relief.get_noise_3d(edge.x*0.68,edge.z,t*0.72)
-            var w := r + 0.14*warp + rng.randf_range(-0.035,0.035)
+            var w := r + 0.113*warp + rng.randf_range(-0.031,0.031)
             var p := edge*maxf(0.03,w) + drift*(t*t)
             var down := t*thickness*(1.0+skew*edge.x+0.13*edge.z)
             var fold := ridge * (0.32*warp+strike*edge.x)*sin(PI*t)
-            p.y = (1.0-t)*elevation(edge.x,edge.z) - down + fold + rng.randf_range(-0.024,0.024)
+            p.y = (1.0-t)*elevation(edge.x,edge.z) - down + fold + rng.randf_range(-0.015,0.015)
             ring.append(frame*p)
-        _join(prev,ring,Vector3.ZERO,0.57-0.29*t)
+        _join(prev,ring,0.54-0.32*t)
         prev = ring
     var foot := frame*(drift-Vector3.UP*thickness*1.14)
     for j in SEGMENTS:
-        rock.triangle(prev[j-1],prev[j],foot,-frame.y,Color(0.22,0.2,0))
+        _facet(prev[j-1],prev[j],foot,Color(0.22,0.2,0))
 
 func bind(mat: ShaderMaterial, centers: PackedVector4Array) -> void:
     mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))

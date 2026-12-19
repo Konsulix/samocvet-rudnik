@@ -61,7 +61,7 @@ func _arrange(seed_v: int) -> void:
     wear = _f(0.0,0.07) if age<0.047 else (_f(0.77,1.0) if age<0.23 else _f(0.22,0.72))
     var slope := hand*_f(-0.49,0.32)
     var pitch := _f(0.22,0.58)
-    var size := Vector3(_f(0.96,1.11),_f(0.44,0.66),_f(0.64,0.81))
+    var size := Vector3(_f(0.96,1.11),_f(0.54,0.83),_f(0.64,0.81))
     if form == Form.SEAM:
         slope = hand*_f(0.62,1.22)
         pitch = _f(0.79,1.21)
