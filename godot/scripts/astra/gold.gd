@@ -115,8 +115,17 @@ func _make(seed_v: int) -> Node3D:
             _pin("octahedron","Octahedra",cluster.main)
             if hopper:
                 _pin("hopper","Hoppers",cluster.pit)
+    var alloy_scale := 0.0
     if alloy:
-        _pin("electrum","Electrum",cluster.tip)
+        # The last growth zone depends on the height of this particular
+        # specimen. A low twin and a long wire should both show the alloy.
+        var apex := Vector3.ZERO
+        for p in smith.positions:
+            if p.y>apex.y:
+                apex = p
+        alloy_scale = 1.0/maxf(0.1,apex.y)
+        var at := cluster.tip if cluster.tip.y>apex.y*0.87 else apex
+        _pin("electrum","Electrum",at)
     if habit!=Habit.REEF:
         _scatter()
     var sites := Sites.new(bed,smith)
@@ -130,7 +139,7 @@ func _make(seed_v: int) -> Node3D:
     Ledges.new(root,seed_v,sites,smith.positions,accessory)
     var field := Field.new(smith.positions,bed.rock.positions,accessory)
     bed.finish(root,field)
-    smith.metal(root,1.0 if alloy else 0.0,field)
+    smith.metal(root,alloy_scale,field)
     smith.set_mass(root,bed.rock,0.74,19.3)
     var grown := sites.labels(targets)
     root.set_meta("astra_genes",genes)

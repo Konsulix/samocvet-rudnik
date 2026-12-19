@@ -7,7 +7,7 @@ render_mode cull_back, unshaded;
 uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
 uniform mat3 strata;
 uniform vec4 assay; // age, fineness, oxide abundance in pits, phase
-uniform float alloy;
+uniform float alloy_scale; // inverse growth height, zero in pure Au
 uniform sampler3D surrounds : filter_linear, repeat_disable;
 uniform vec3 volume_origin;
 uniform float volume_scale;
@@ -105,8 +105,9 @@ void fragment() {
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
     vec3 f0 = mix(vec3(1.0,0.456,0.047),vec3(1.0,0.595,0.092),assay.y);
     float height = (strata*site).y;
-    float silver = alloy*smoothstep(0.82,1.31,site.y+0.42*(data.b-0.5));
-    f0 = mix(f0,vec3(0.99,0.81,0.46),silver);
+    float front = site.y*alloy_scale+0.23*(data.b-0.5)+0.085*(wide.b-0.5);
+    float silver = smoothstep(0.565,0.835,front);
+    f0 = mix(f0,vec3(0.986,0.798,0.371),silver);
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
     float sky = clamp(COLOR.g*(0.46+0.54*smoothstep(-0.06,0.21,height))*(1.0-0.58*pit),0.09,1.0);
     vec3 bounce = mix(f0,vec3(1.0),0.29)*(incident*0.32+vec3(0.19,0.16,0.11));
