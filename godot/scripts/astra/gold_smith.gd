@@ -135,11 +135,19 @@ func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposur
                     inside = PackedVector3Array()
                     inner = PackedVector3Array()
                     for i in rim.size():
-                        var q := (rim[i]-p-shift)*r
+                        # A step can run out part-way around a face. In the
+                        # sheltered sector the next layer nearly catches up.
+                        var around := TAU*i/rim.size()+1.47*side+growth
+                        var ledge := 0.67*sin(around+0.37*k)+0.41*cos(3.0*around-1.42*k)
+                        var runout := smoothstep(0.39,0.93,ledge)
+                        var span := (0.32*runout if wall==0 else -0.07*runout)
+                        var q := (rim[i]-p-shift)*(r+span*outset/cuts)
                         var irregular := sin(q.dot(Vector3(11.9,22.7,-9.6))+phase+1.4*k)
-                        var depth := n*sink*(0.054*irregular/cuts)
-                        inside.append(pit+q*(1.0+0.061*irregular/cuts)+depth)
-                        inner.append((n-0.26*q.normalized()).normalized())
+                        var rise := 0.076*irregular+0.13*sin(2.0*around+0.72*k)
+                        rise += -0.43*runout if wall==0 else 0.27*runout
+                        var depth := n*sink*(rise/cuts)
+                        inside.append(pit+q*(1.0+0.075*irregular/cuts)+depth)
+                        inner.append((n-(0.26+0.21*runout)*q.normalized()).normalized())
                     var s := Color(surface.r,exposure*(1.0-0.51*t),surface.b)
                     bridge(ring,inside,norm,inner,s,0.81 if wall==1 else 0.32,previous,1.0-r)
                     previous = 1.0-r
