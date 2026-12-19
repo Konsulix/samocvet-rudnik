@@ -20,8 +20,15 @@ func _init(seed_v: int, scatter: Mica, grown: Dictionary) -> void:
     field.seed = rng.randi_range(-10000000,10000000)
     field.frequency = _f(2.4,4.0)
     field.fractal_octaves = 3
-    for anchor: Array in grown.values():
-        protected.append(anchor[0][0])
+    for key in grown:
+        var anchor: Vector3 = grown[key][0][0]
+        protected.append(anchor)
+        if key=="enhydro":
+            var span := 0.26*host.gems[0].radius
+            for j in range(-2,3):
+                var p := anchor+Vector3.RIGHT*(0.5*span*j)
+                protected.append(p+Vector3.UP*span*0.39)
+                protected.append(p-Vector3.UP*span*0.34)
     for i in host.gems.size():
         var gem := host.gems[i]
         if i>0 and coverage>=85 and (gem.radius<0.24 or rng.randf()<0.45):
@@ -73,7 +80,7 @@ func _patch(gem: Crystal, index: int, rank: int) -> void:
         outline.append(xy)
         bounds = bounds.expand(xy)
     var base := gem.center+gem.frame*mid*gem.radius
-    var gap := clampf(0.040*gem.radius,0.019,0.035)
+    var gap := clampf(0.034*gem.radius,0.015,0.029)
     var rows := ceili(bounds.size.y/gap)
     var columns := ceili(bounds.size.x/gap)
     var offset := Vector2.from_angle(_f(-PI,PI))*0.15
@@ -87,7 +94,7 @@ func _patch(gem: Crystal, index: int, rank: int) -> void:
             var growth := field.get_noise_3dv(point)+0.31-0.49*rim-0.105*rank
             if rng.randf()>smoothstep(-0.42,0.29,growth):
                 continue
-            var r := gap*_f(0.26,0.64)*(1.0+0.36*growth)
+            var r := gap*_f(0.21,0.67)*(1.0+0.41*growth)
             if host.sites.occupied(point,2.7*r):
                 continue
             var clear := true
@@ -103,10 +110,10 @@ func _patch(gem: Crystal, index: int, rank: int) -> void:
 
 func _grain(p: Vector3, n: Vector3, u: Vector3, r: float) -> void:
     var batch := host.grains
-    var value := _f(0.36,1.0)
+    var value := _f(0.19,1.0)
     var tone := Color(value,rng.randf(),rng.randf())
-    var top := p+n*(r*_f(0.36,1.43))
-    var tip := top+n*r*_f(0.49,1.12)+u*r*_f(-0.31,0.31)
+    var top := p+n*(r*_f(0.33,1.28))
+    var tip := top+n*r*_f(0.56,1.22)+u*r*_f(-0.31,0.31)
     var bottom := p-n*r*0.94
     var upper := PackedVector3Array()
     var lower := PackedVector3Array()
