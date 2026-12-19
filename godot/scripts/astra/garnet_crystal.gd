@@ -180,8 +180,10 @@ func pin(batch: Batch, first: int, direction: Vector3) -> Array:
         var hit: Variant = Geometry3D.ray_intersects_triangle(start,-ray,
             batch.positions[i],batch.positions[i+1],batch.positions[i+2])
         if hit != null:
-            return [hit,batch.normals[i]]
-    return surface(direction)
+            var centre := (batch.positions[i]+batch.positions[i+1]+batch.positions[i+2])/3.0
+            return [hit.lerp(centre,0.012),batch.normals[i]]
+    # Force the final visibility pass to use another real triangle.
+    return [surface(direction)[0],Vector3.ZERO]
 
 func draw(batch: Batch, id: int) -> void:
     batch.origin = center
