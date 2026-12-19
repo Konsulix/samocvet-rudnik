@@ -87,21 +87,23 @@ func _make(seed_v: int) -> Node3D:
         var p := barite.home
         spray = Vector4(p.x,p.y,p.z,barite.span*0.68)
     var growth := Growth.new(seed_v,metal,bed,age)
-    var pin := _spot(crystals[0],false)
+    var pin := _spot(crystals[0])
     if form==Form.SUN:
         var middle := Vector3(solar.x,solar.y,solar.z)
         pin = growth.sun(middle,solar.w)
     else:
         growth.collar(crystals,spray)
+    pin = _visible(metal,pin)
     _mark(KEYS[form],NAMES[form],pin)
     if traits.peacock:
-        _mark("peacock","Peacock",_spot(crystals[0],true))
+        var anchor := crystals[1] if form in [Form.CLUSTER,Form.RIDGE,Form.ELBA] else crystals[0]
+        _mark("peacock","Peacock",_visible(metal,_spot(anchor,pin)))
     bed.finish(root,crystals,solar,spray)
     var mat := Crystal.metal(crystals,frame.y,bed.display_color,traits.gold,traits.peacock)
     metal.finish(root,"Pyrite",mat,"crystal")
     if barite:
         barite.finish(root)
-        _mark("barite","Barite",barite.pin)
+        _mark("barite","Barite",_visible(barite.mesh,barite.pin))
     metal.set_mass(root,bed.rock,0.78,5.01)
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
@@ -113,8 +115,26 @@ func _mark(key: String, label: String, pin: Array) -> void:
     genes[key] = label
     grown[key] = [pin]
 
+# Project the candidate onto the front shell. Thin, folded blades often
+# overlap one another at the centre of a sun or a barite fan.
+func _visible(mesh: Batch, pair: Array) -> Array:
+    var eye := Vector3(0,1.37,7.0)
+    var p: Vector3 = pair[0]
+    var dir := (p-eye).normalized()
+    var best := eye.distance_squared_to(p)
+    var hit := pair
+    for i in range(0,mesh.positions.size(),3):
+        if mesh.normals[i].dot(dir)>-0.01:
+            continue
+        var q = Geometry3D.ray_intersects_triangle(eye,dir,mesh.positions[i],mesh.positions[i+1],mesh.positions[i+2])
+        if q!=null and eye.distance_squared_to(q)<best:
+            hit = [q,mesh.normals[i]]
+            best = eye.distance_squared_to(q)
+    return hit
+
 # A pin must land on a real outward triangle, including inside the hopper.
-func _spot(gem: Crystal, edge: bool) -> Array:
+func _spot(gem: Crystal, previous: Array = []) -> Array:
+    var edge := not previous.is_empty()
     var best := -INF
     var pair := []
     var eye := Vector3(0.13,0.21,1).normalized()
@@ -125,11 +145,18 @@ func _spot(gem: Crystal, edge: bool) -> Array:
         var a := metal.positions[i]
         var b := metal.positions[i+1]
         var c := metal.positions[i+2]
-        var p := a*0.68+b*0.16+c*0.16 if edge else (a+b+c)/3.0
+        var p := a*0.64+b*0.12+c*0.24 if edge else a*0.23+b*0.54+c*0.23
         var local := (p-gem.center)/gem.radius
         var area := (a-b).cross(c-b).length()/pow(gem.radius,2.0)
-        var score := 0.63*n.dot(eye)+local.dot(eye)+0.29*local.y+0.22*minf(1.0,area)
-        score += (0.46 if edge else -0.22)*hand*local.x
+        var score := 0.86*n.dot(eye)+0.68*local.dot(eye)+0.28*local.y+0.46*minf(1.0,area)
+        if edge:
+            var delta: Vector3 = p-previous[0]
+            score += 1.48*smoothstep(0.23,0.64,delta.slide(eye).length())
+            score += 0.25*metal.rotations[4*i+3]+0.11*hand*local.x
+        else:
+            score -= 0.22*hand*local.x
+        if metal.tints[i].b>0.56:
+            score -= 0.46
         for other in crystals:
             if other!=gem:
                 score -= 2.0*(1.0-smoothstep(-0.02,0.069,other.distance_to(p)))

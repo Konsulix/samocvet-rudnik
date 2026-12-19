@@ -16,11 +16,11 @@ void fragment() {
     float border = smoothstep(0.71,0.99,head);
     float band = smoothstep(0.75,0.76,head)-smoothstep(0.78,0.79,head);
     vec3 slate = mix(vec3(0.067,0.163,0.241),vec3(0.13,0.266,0.373),ice);
-    vec3 cream = mix(vec3(0.451,0.623,0.711),vec3(0.74,0.748,0.62),COLOR.a*0.79);
+    vec3 cream = mix(vec3(0.328,0.504,0.613),vec3(0.66,0.648,0.53),COLOR.a*0.79);
     vec3 chalk = mix(slate,cream,border*0.83+0.14*leaf);
     float occlusion = 0.091+0.91*smoothstep(-0.03,0.84,t);
     float silk = 0.85+0.26*grain.g+0.19*grain.r+0.11*grain.b;
-    ALBEDO = chalk*silk*occlusion*(0.68+0.39*leaf+0.12*edge-0.16*band);
+    ALBEDO = chalk*silk*occlusion*(0.42+0.23*leaf+0.06*edge-0.18*band);
     ROUGHNESS = 0.49+0.09*grain.g-0.21*edge;
-    SPECULAR = 0.29+0.13*edge;
+    SPECULAR = 0.16+0.11*edge;
 }

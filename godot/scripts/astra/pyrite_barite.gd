@@ -35,7 +35,7 @@ func _find(bed: Bed, gems: Array) -> void:
     var candidates := bed.rock.positions
     var hand := -1.0 if rng.randf()<0.5 else 1.0
     var side := Vector3.RIGHT*hand
-    var max_span := _f(0.295,0.416)
+    var max_span := _f(0.34,0.478)
     for i in 235:
         var k := 3*rng.randi_range(0,floori(bed.top_count/3.0)-1)
         var p := (candidates[k]+candidates[k+1]+candidates[k+2])/3.0
@@ -127,7 +127,7 @@ func _fan() -> void:
         var face := bearing.rotated(dir,_f(-1.01,0.91))
         var length := span*(1.0-0.41*absf(t))*_f(0.77,1.12)
         var half := length*_f(0.141,0.26)
-        var origin := home+width*t*span*0.16
+        var origin := home+width*t*span*0.094-axis*0.014
         _tablet(origin,dir,face,length,half)
         if rng.randf()<0.54:
             _tablet(origin+face*half*0.24,dir.rotated(face,0.13),face,length*0.78,half*0.77)
