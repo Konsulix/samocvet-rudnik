@@ -21,6 +21,7 @@ uniform vec3 rim;
 uniform vec3 pearl;
 uniform int zone;
 uniform int lead;
+uniform bool hopper;
 uniform int inclusion;
 uniform vec4 sheet;
 uniform vec4 layer_origin;
@@ -507,6 +508,24 @@ void fragment() {
     spec *= max(0.08,1.0-0.31*glaze-0.61*etched);
     spec += vec3(0.46,0.54,0.65)*(0.089*glaze+0.21*length(slope_n))*(0.58+0.43*r.y);
     spec += vec3(0.48,0.58,0.72)*(0.24*grazing + COLOR.b*(0.053 + 0.17*max(0.0,r.y)));
+    // The true recessed steps alternate a dark riser and a bright
+    // terrace. Carry the changing reflection of the bevel into the lip.
+    if (hopper && owner==lead && COLOR.b > 0.09 && COLOR.b < 0.9 && scar<0.5) {
+        vec3 q = abs(cell.xyz);
+        float depth = 1.0-hi(q);
+        float span = max(min(q.x,q.y),min(max(q.x,q.y),q.z));
+        float level = round(depth/0.127);
+        float cut_edge = 0.81-0.166*level;
+        float edge_dist = min(abs(span-cut_edge),abs(span-cut_edge-0.1254));
+        if (COLOR.b<0.32) {
+            body *= 0.38;
+            spec *= 0.48;
+        } else {
+            float line = 1.0-smoothstep(0.003,0.032,edge_dist);
+            body *= 1.09-0.42*depth;
+            body += (water+0.38)*line*(0.12+0.11*key);
+        }
+    }
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;

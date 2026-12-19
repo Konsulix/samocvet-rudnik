@@ -15,6 +15,7 @@ enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK, BANDED }
 
 var rng := RandomNumberGenerator.new()
 var habit := Habit.POCKET
+var hopper := false
 var zone := Zone.CLEAR
 var bed: Matrix
 var cells: Array[Cell] = []
@@ -67,6 +68,11 @@ func _arrange(seed_v: int) -> float:
         habit = Habit.DIAMOND
     elif roll < 0.54:
         habit = Habit.GATE
+    # About 46% of finds are single colonies. Give a fraction of those
+    # a stepped habit, without taking away any of the four rarer forms.
+    var growth := RandomNumberGenerator.new()
+    growth.seed = seed_v ^ 0x14e3dbb7
+    hopper = habit == Habit.POCKET and growth.randf() < 0.145
     hand = -1.0 if rng.randf() < 0.5 else 1.0
     var tone := rng.randf()
     var shade := rng.randf()
@@ -260,9 +266,12 @@ func _grow(p: Vector3, r: float, frame: Basis, cut: float = 0.0) -> Cell:
     return c
 
 func _pocket() -> void:
-    var r := _f(0.48, 0.61)
-    var frame := _frame(_f(-0.02, 0.66), _f(0.25, 0.76), _f(0.04, 0.49))
-    _plant(_f(-0.25, -0.07), _f(-0.22, 0.01), r, frame, _f(0.49, 0.73))
+    var r := _f(0.57,0.66) if hopper else _f(0.48,0.61)
+    var frame := _frame(_f(-0.17,0.32),_f(0.16,0.41),_f(-0.03,0.17)) if hopper else _frame(_f(-0.02, 0.66), _f(0.25, 0.76), _f(0.04, 0.49))
+    var head := _plant(_f(-0.25,-0.07),_f(-0.22,0.01),r,frame,_f(0.34,0.49) if hopper else _f(0.49,0.73))
+    if hopper:
+        head.hopper = true
+        _badge("hopper","Hopper",head,frame*Vector3(0.19,0.77,1))
     var side := _frame(_f(-0.67, 0.14), _f(-0.53, 0.31), _f(-0.06, 0.55))
     _plant(_f(0.44, 0.67), _f(-0.16, 0.13), _f(0.28, 0.42), side, _f(0.41, 0.72))
     _plant(_f(-0.83, -0.65), _f(-0.12, 0.19), _f(0.16, 0.28), frame, 0.52)
@@ -400,6 +409,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)
     mat.set_shader_parameter("lead", 1 if habit == Habit.STAIR else 0)
+    mat.set_shader_parameter("hopper",hopper)
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("sheet",plane)
     if inclusion == 2:

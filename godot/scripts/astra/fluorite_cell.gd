@@ -21,6 +21,93 @@ var worn := false
 var faults := PackedVector3Array()
 var limits := PackedFloat32Array()
 
+# Cross sections of the four concentric open terraces in units of the
+# half-side. The inclined risers catch a little light even straight on.
+const STEPS := 4
+const MOUTH := 0.81
+const RUN := 0.166
+const DROP := 0.127
+const BATTER := 0.32
+const OPEN := [Vector3.BACK,Vector3.UP,Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD]
+var hopper := false
+
+# Subtract a tapered square well from an arbitrary face. Chips and broken
+# corners can cross a lip, so even their little faces must be cut here.
+static func _excavate(parts: Array[PackedVector3Array], axis: Vector3,
+        u: Vector3, v: Vector3, level: int) -> Array[PackedVector3Array]:
+    var top := 1.0-level*DROP
+    var lip := MOUTH-level*RUN-BATTER*top
+    var side := BATTER*axis
+    var bounds := [u-side,-u-side,v-side,-v-side,-axis]
+    var out: Array[PackedVector3Array] = []
+    for poly in parts:
+        var rest := poly
+        var clips: Array[PackedVector3Array] = []
+        for i in 5:
+            var plane: Vector3 = bounds[i]
+            var h := lip if i < 4 else DROP-top
+            var next := _slice(rest,plane,h)
+            if next.size() < 3:
+                clips = [poly]
+                break
+            var keep := _slice(rest,-plane,-h)
+            if keep.size() >= 3:
+                clips.append(keep)
+            rest = next
+        out.append_array(clips)
+    return out
+
+static func _rim_parts(poly: PackedVector3Array) -> Array[PackedVector3Array]:
+    var parts: Array[PackedVector3Array] = [poly]
+    for axis: Vector3 in OPEN:
+        var peak := -1.0
+        for p in poly:
+            peak = maxf(peak,p.dot(axis))
+        if peak <= 1.0-DROP*STEPS: continue
+        var u := Vector3.RIGHT if axis.x == 0 else Vector3.UP
+        for step in STEPS:
+            if peak <= 1.0-DROP*(step+1): continue
+            parts = _excavate(parts,axis,u,axis.cross(u),step)
+            if parts.is_empty(): return parts
+    return parts
+
+static func _fan(batch: Batch, poly: PackedVector3Array, n: Vector3, tint: Color, uv: Vector2) -> void:
+    for k in range(2,poly.size()):
+        batch.local_tri(poly[0],poly[k-1],poly[k],n,tint,uv)
+
+# Only the oblique corner cuts and the chips can reach into these stairs.
+func _inset(batch: Batch, poly: PackedVector3Array, n: Vector3, kind: float,
+        uv: Vector2, axis: Vector3) -> void:
+    for j in 4:
+        var cross_n: Vector3 = CROSS[j]
+        if cross_n.dot(axis) > 0.0:
+            poly = _slice(poly,cross_n,high_cut[j])
+        else:
+            poly = _slice(poly,-cross_n,low_cut[j])
+        if poly.size() < 3: return
+    var attr := Color(tone,grade,kind,0.31)
+    for piece in _facets(poly,-1):
+        _fan(batch,piece,n,attr,uv)
+
+func _stairs(batch: Batch, uv: Vector2) -> void:
+    for axis: Vector3 in OPEN:
+        var u := Vector3.RIGHT if axis.x == 0 else Vector3.UP
+        var v := axis.cross(u)
+        for k in STEPS:
+            var a := axis*(1.0-DROP*k)
+            var b := a-axis*DROP
+            var r := MOUTH-k*RUN
+            var s := r-DROP*BATTER
+            var t := r-RUN if k+1 < STEPS else 0.0
+            for side: Vector3 in [u,v,-u,-v]:
+                var tangent := axis.cross(side)
+                var left := side-tangent
+                var right := side+tangent
+                _inset(batch,PackedVector3Array([a+left*r,a+right*r,b+right*s,b+left*s]),
+                        (BATTER*axis-side).normalized(),0.18,uv,axis)
+                _inset(batch,PackedVector3Array([b+left*s,b+right*s,b+right*t,b+left*t]),
+                        axis,0.64 if t>0.0 else 0.79,uv,axis)
+
 func _init(at: Vector3, axes: Basis, r: float, limit: float, dye: float, bevel: float) -> void:
     center = at
     basis = axes.orthonormalized()
@@ -123,6 +210,14 @@ func surface(direction: Vector3) -> Array[Vector3]:
     var normal := AXES[w.max_axis_index()] as Vector3
     var m := w[w.max_axis_index()]
     normal *= local.sign()
+    if hopper and normal != Vector3.DOWN:
+        var transverse := (w-normal.abs()*m)/m
+        var ratio := transverse[transverse.max_axis_index()]
+        var depth := 1.0
+        for i in STEPS:
+            if ratio*depth >= MOUTH-i*RUN: break
+            depth -= DROP
+        m /= depth
     if cut > 1.5:
         var side := local.sign()
         for axis: Vector3 in AXES:
@@ -244,5 +339,10 @@ func draw(batch: Batch, index: int) -> void:
         var age := fposmod(tone*13.84+n.dot(Vector3(0.33,0.81,0.69)),1.0)
         var attr := Color(tone,grade,0.42 if i >= hull else sheen,age)
         for piece in _facets(face,i-hull):
-            for k in range(2, piece.size()):
-                batch.local_tri(piece[0],piece[k-1],piece[k],n,attr,uv)
+            if hopper:
+                for lip in _rim_parts(piece):
+                    _fan(batch,lip,n,attr,uv)
+            else:
+                _fan(batch,piece,n,attr,uv)
+    if hopper:
+        _stairs(batch,uv)
