@@ -3,13 +3,50 @@ extends SceneTree
 
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Layout := preload("res://scripts/astra/smoky_layout.gd")
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
     if args.has("cuts"):
         quit(test_cuts())
         return
+    if args.has("list"):
+        quit(census(int(args[1]) if args.size()>1 else 48))
+        return
     quit(1)
+
+func census(count: int) -> int:
+    var counts := {}
+    var failures := 0
+    var min_gems := 9999
+    var max_gems := 0
+    for seed_v in range(1,count+1):
+        var plan := Layout.new(seed_v)
+        var tags := [Layout.HABITS[plan.habit],plan.share.kind,"rock%d"%plan.rock]
+        if plan.inside>0: tags.append(Layout.INCLUSIONS[plan.inside])
+        if plan.guest>0: tags.append(Layout.GUESTS[plan.guest])
+        if plan.morion: tags.append("Morion")
+        for tag in tags: counts[tag] = counts.get(tag,0)+1
+        if seed_v<=256:
+            plan.grow()
+            var other := Layout.new(seed_v)
+            other.share = {"kind":"test","open":0.0}
+            other.size = Vector2(2,2)
+            other.grow()
+            min_gems = mini(min_gems,plan.prisms.size())
+            max_gems = maxi(max_gems,plan.prisms.size())
+            if other.prisms.size()!=plan.prisms.size(): failures += 1
+            for k in plan.prisms.size():
+                var a := plan.prisms[k]
+                var b := other.prisms[k]
+                if a.origin!=b.origin or a.frame!=b.frame or a.height!=b.height or a.radius!=b.radius:
+                    failures += 1
+        if seed_v<=64:
+            print("%3d  %-47s  tint %.2f  depth %.2f  wear %.2f  %d" % [
+                    seed_v," / ".join(tags),plan.warm,plan.opacity,plan.wear,plan.prisms.size()])
+    print("CENSUS ",count," ",counts)
+    print("Growth across rock sizes ",mini(count,256)," seeds, ",min_gems,"–",max_gems," crystals, ",failures," mismatches")
+    return int(failures>0)
 
 func test_cuts() -> int:
     var rng := RandomNumberGenerator.new()
