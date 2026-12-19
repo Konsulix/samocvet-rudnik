@@ -93,31 +93,65 @@ func feather() -> void:
         var y := Vector3(_f(-0.91,0.75),1.0,_f(0.12,0.79)).normalized()
         _shaft(q,y,front,_f(0.22,0.47),_f(0.041,0.075),1)
 
-# Unequal, gradually opening curls. The two sides of the metal ribbon
-# edge past each other at different depths rather than crossing in 2D.
-func _curl(p: Vector3, side: Vector3, up: Vector3, height: float, r: float,
-        turn: float, flat: float, hero: bool) -> void:
+# Secondary filaments run beside a broader ribbon for part of its length.
+# Some split into a returning loop, others rejoin the wire further along.
+func _split(path: PackedVector3Array,radii: PackedFloat32Array,normal: Vector3,
+        first: int,last: int,peel: float) -> void:
+    var strand := PackedVector3Array()
+    var widths := PackedFloat32Array()
+    var turn := _f(0.0,TAU)
+    var winding := _f(-2.7,2.7)
+    var width := _f(0.18,0.43)
+    var axis := normal
+    var length_v := 0.0
+    var end := mini(path.size()-2,last)
+    for i in range(first,end+1):
+        var t := (i-first)/float(end-first)
+        var a := turn+winding*t
+        var tangent := (path[i+1]-path[i-1]).normalized()
+        axis = (axis-axis.dot(tangent)*tangent).normalized()
+        var x := tangent.cross(axis)
+        var dir := x*cos(a)+axis*sin(a)
+        if i>first:
+            length_v += path[i].distance_to(path[i-1])
+        var spread := sin(PI*t)*peel
+        var r := radii[i]
+        var offset := r*(0.62+0.41*sin(PI*t))+spread
+        var k := length_v*18.0
+        strand.append(path[i]+dir*offset+tangent*(spread*0.54*sin(t*TAU)+0.04*r*sin(k)))
+        widths.append(r*width*(0.96+0.21*sin(k+turn)))
+    smith.sweep(strand,widths,normal,0.81,_f(-2.0,2.0),wear+0.05,7,0.11)
+
+func _curl(p: Vector3,side: Vector3,up: Vector3,height: float,r: float,
+        turn: float,flat: float,hero: bool) -> void:
     var normal := side.cross(up).normalized()
     var path := PackedVector3Array()
     var radii := PackedFloat32Array()
-    var count := 86 if hero else 53
-    var sweep := _f(0.38,0.57)
-    var eccentric := _f(0.59,0.96)
-    var pitch := _f(0.14,0.32)
+    var count := 106 if hero else 66
+    var sweep := _f(0.345,0.446)
+    var eccentric := _f(0.51,0.93)
+    var pitch := _f(0.14,0.31)
     var wobble := _f(0.0,TAU)
-    var tilt := _f(-0.36,0.17)
+    var tilt := _f(-0.49,0.36)
+    var kinks := _f(0.052,0.155)
+    var rise := _f(0.33,0.69)
+    var rot := _f(0.8,1.3)
+    var stop := _f(0.52,0.91)
     for i in count+1:
         var t := i/float(count)
-        var a := lerpf(0.0,turn,t)+0.21*sin(TAU*t)
-        var amp := 1.0-0.71*t*t+0.071*sin(3.1*a+wobble)
-        var x := amp*sin(a)*eccentric+tilt*sin(0.5*a)+0.13*sin(2.4*a)
-        var y := 1.0-amp*cos(a)+0.53*smoothstep(0.0,0.25,t)
-        var z := pitch*sin(1.41*a+wobble)-pitch*sin(wobble)+0.42*t
-        var q := p+(side*x+up*y+normal*z)*sweep*height
-        q += up*_f(-0.036,0.036)*r + side*_f(-0.052,0.052)*r
+        var a := turn*t+0.31*sin(TAU*t)
+        var amp := 1.0-stop*t*t+0.103*sin(2.6*a+wobble)
+        var x := amp*sin(a)*eccentric+tilt*sin(0.5*a)+kinks*sin(3.1*a+wobble)
+        var y := 1.0-amp*cos(a)+rise*smoothstep(0.0,0.23,t)
+        y += kinks*(0.63*sin(3.7*a)+0.36*sin(6.7*a+wobble))
+        var z := pitch*sin(1.63*a+wobble)+0.14*sin(0.6*a)+0.38*t
+        var turn_v := side.rotated(up,(rot-0.64)*sin(a*0.82+wobble))
+        var q := p+(turn_v*x+up*y+normal*z)*sweep*height
+        q += up*_f(-0.042,0.042)*r+side*_f(-0.054,0.054)*r
+        q = (p-up*r*0.42).lerp(q,smoothstep(0.0,0.12,t))
         path.append(q)
-        radii.append(r*(1.0+0.19*sin(wobble+12.0*t)+0.06*sin(33.0*t))*(1.17-0.42*t-0.54*pow(t,5)))
-    smith.sweep(path,radii,normal,flat,_f(-3.2,3.2),wear+0.18,13,0.10)
+        radii.append(r*(1.0+0.21*sin(wobble+12.0*t)+0.088*sin(44.0*t))*(1.09-0.42*t-0.44*pow(t,5)))
+    smith.sweep(path,radii,normal,flat,_f(-4.3,4.3),wear+0.13,13,0.095)
     if hero:
         var peak := 0
         for i in path.size():
@@ -125,28 +159,40 @@ func _curl(p: Vector3, side: Vector3, up: Vector3, height: float, r: float,
                 peak = i
         tip = path[peak]
         main = path[mini(peak+9,count)]
-    for i in rng.randi_range(3,8):
-        var k := rng.randi_range(1,count-2)
+    var hairs := rng.randi_range(4,7) if hero else rng.randi_range(1,3)
+    for i in hairs:
+        var first := rng.randi_range(3,count-18)
+        var end := first+rng.randi_range(17,count>>1)
+        var release := height*(_f(0.042,0.203) if i%2 else 0.003)
+        _split(path,radii,normal,first,end,release)
+    for i in rng.randi_range(9,20):
+        var k := rng.randi_range(2,count-2)
         var basis := _basis((path[k+1]-path[k-1]).normalized(),normal)
-        smith.bud(path[k],basis,Vector3(1.16,1.59,0.69)*radii[k],0.64)
-    smith.bud(path[-1],_basis(up,normal),Vector3(0.44,0.61,0.38)*r,0.51)
+        var point := path[k]+basis.x*radii[k]*_f(-0.93,0.93)
+        var size := Vector3(0.74,1.55,0.81)*radii[k]*_f(0.66,1.12)
+        if i%3==0:
+            smith.bud(point,basis,size,0.46)
+        else:
+            smith.clot(point,basis,size,0.61)
+    smith.clot(path[-1],_basis(up,normal),Vector3(0.43,0.59,0.48)*r,0.51)
 
 func wire() -> void:
-    var height := _f(1.54,1.86)
-    var count := rng.randi_range(3,5)
-    var lean := _f(-0.12,0.32)
-    var main_y := Vector3(hand*lean,1.0,_f(-0.09,0.13)).normalized()
+    var height := _f(1.55,1.97)
+    var count := rng.randi_range(5,8)
+    var lean := _f(-0.17,0.27)
+    var main_y := Vector3(hand*lean,1.0,_f(-0.12,0.17)).normalized()
     var axis := main_y.cross(front).normalized()
     var base := _root(_f(-0.18,0.051),-0.14)
-    _curl(base,axis*hand,main_y,height,_f(0.072,0.119),_f(4.64,8.52),_f(0.50,0.88),true)
+    _curl(base,axis*hand,main_y,height,_f(0.088,0.142),_f(5.43,9.96),_f(0.49,0.81),true)
     for i in count:
         var sign_v := -1.0 if i%2==0 else 1.0
-        var x := _f(0.04,0.38)*sign_v
-        var p := _root(x,_f(-0.14,0.22))
-        var angle_v := _f(0.09,0.57)*sign_v*hand
+        var x := _f(0.04,0.37)*sign_v
+        var p := _root(x,_f(-0.21,0.22))
+        var angle_v := _f(-0.11,0.55)*sign_v*hand
         var frame := Basis(Vector3.BACK,-angle_v)*Basis(Vector3.UP,_f(-1.06,1.06))
-        var length_v := height*_f(0.55,0.78) if i<2 else height*_f(0.22,0.47)
-        _curl(p,frame.x*sign_v*hand,frame.y,length_v,_f(0.042,0.075),_f(3.81,7.68),_f(0.39,0.87),false)
+        var length_v := height*_f(0.65,0.92) if i<2 else height*_f(0.27,0.61)
+        var radius := _f(0.055,0.082) if i<2 else _f(0.025,0.054)
+        _curl(p,frame.x*sign_v*hand,frame.y,length_v,radius,_f(3.44,9.12),_f(0.45,0.92),false)
 
 # One dominant crystal grows across a lower twin. The young crystals
 # nucleate along the parent ridges. Avoid stacking parallel copies along Y.
