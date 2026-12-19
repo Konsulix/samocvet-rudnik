@@ -14,7 +14,8 @@ after each step.
 ## What to build
 `godot/scripts/astra/<species>.gd` with `const TITLE := "<Species>"` — a <species> generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as <species> (<one line: habit, typical rock, colours>). The goal: the most beautiful and interesting specimen, a
+as <species>: <what makes it recognisable — habit, optics; not a menu>. For reference only, real <species> occurs
+<real colours / rocks> — this is not a limit: go beyond wherever the stone gains from it. The goal: the most beautiful and interesting specimen, a
 reward a player is delighted to find. What matters most: **the compositions and the look of the crystals.**
 
 ## What the owner wants (lessons of earlier species)
