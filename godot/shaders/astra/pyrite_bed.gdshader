@@ -72,6 +72,9 @@ void fragment() {
         + weights.z*texture(boulder,p.xy).rgb;
     vec2 uv = vec2(p.x+0.41*p.z,p.y-0.83*p.z-0.17*p.x);
     vec3 fissure = texture(cracks,uv*0.94).rgb;
+    // Pinching, discontinuous carbonate threads follow the tilted bed.
+    vec2 bedding = vec2(0.52*site.x-0.21*site.z,site.y+dot(site.xz,strike));
+    vec3 grain = texture(boulder,bedding*vec2(0.97,1.73)+phase).rgb;
     vec3 dust = texture(grit,uv*1.27).xyz*2.0-1.0;
     vec3 slope = u*dust.x+v*dust.y;
     NORMAL = normalize(NORMAL+(slope-dot(slope,NORMAL)*NORMAL)*0.74);
@@ -83,18 +86,32 @@ void fragment() {
     layer += 0.048*kink+0.009*dust.x;
     float band = sin(layer*32.1+phase)+0.36*sin(layer*97.6+0.25*phase)+0.27*sin(layer*11.3);
     float shell = 0.55*layer+0.174*site.z-0.138*site.x+0.1*split+0.03*phase;
-    float vein = 1.0-smoothstep(0.002,0.032,abs(shell+0.18));
+    float vein = 1.0-smoothstep(0.001,0.038,abs(shell+0.18));
     float slip = 1.0-smoothstep(0.0,0.016,abs(sin((layer-0.28)*8.15+phase))*0.136);
     float clay = smoothstep(0.102,0.254,scan.r-scan.b+0.064*(dust.y+split));
     vec3 earthy = mix(base,vec3(0.106,0.063,0.032),clay*0.48);
     vec3 colour = mix(earthy,base*1.09+0.012,fresh);
-    colour = mix(colour,vec3(0.354,0.324,0.257),vein*(0.37+split));
+    float rock = mean3(grain);
+    float lens = layer+0.21+0.17*cos(phase)+0.13*(rock-0.18);
+    float lamina = 1.0-smoothstep(0.006,0.053,abs(lens));
+    float crack = 1.0-smoothstep(0.003,0.015,abs(lens-0.033));
+    float fleck = smoothstep(0.063,0.196,rock+0.074*dust.x);
+    float rust = smoothstep(0.122,0.236,grain.r-grain.b+0.16*(1.0-contact)+0.023*dust.y);
+    float border = smoothstep(0.066,0.27,abs(lens));
+    colour = mix(colour,vec3(0.212,0.085,0.029),rust*(0.71-0.29*border));
+    colour = mix(colour,vec3(0.337,0.309,0.261),clamp((0.42*vein+0.58*lamina)*(0.41+fleck),0.0,0.76));
+    colour *= 1.0-0.65*crack;
+    float edge = smoothstep(0.13,0.39,rock+0.07*dust.x);
+    colour *= 0.68+0.63*edge+0.26*fleck;
     colour *= clamp(0.15+4.18*flake,0.19,1.59)*clamp(0.38+2.06*split,0.21,1.49);
-    colour *= clamp(0.91+0.112*band-0.43*slip+0.51*dust.y-0.42*dust.x,0.28,1.39);
+    colour *= clamp(0.95+0.172*band-0.51*slip+0.53*dust.y-0.41*dust.x,0.23,1.48);
     colour *= (0.27+0.85*COLOR.g+0.055*COLOR.b);
     float shade = smoothstep(-0.41,0.053,site.y);
-    colour *= mix(vec3(0.76,0.77,0.72),vec3(0.42,0.53,0.48),shade);
+    colour *= mix(vec3(0.85,0.89,0.85),vec3(0.42,0.53,0.48),shade);
+    // Fissure texture modulates the roughness as well as value.
+    float incision = 1.0-smoothstep(0.086,0.238,split+0.046*dust.y);
+    colour *= 1.0-0.74*incision;
     ALBEDO = colour*(0.029+0.971*contact*contact);
     SPECULAR = 0.053+0.059*fresh;
-    ROUGHNESS = 0.91-0.17*fresh;
+    ROUGHNESS = 0.90-0.18*fresh+0.05*incision;
 }
