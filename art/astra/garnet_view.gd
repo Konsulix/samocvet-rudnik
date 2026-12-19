@@ -3,7 +3,6 @@
 extends "studio.gd"
 
 const Garnet := preload("res://scripts/astra/garnet.gd")
-const CONDITIONS := {100:"Pristine",80:"Fine",60:"Chipped",30:"Damaged"}
 const IVORY := Color("f5edda")
 const GOLD := Color("e2bc78")
 const AQUA := Color("66e5d9")
@@ -121,7 +120,7 @@ func _labels(mode: String, sd: String, pose: int, specimen: Node3D) -> CanvasLay
     var title := "Garnet"
     var right := "#" + sd
     if mode=="damage":
-        title = CONDITIONS.get(pose,"Integrity")
+        title = "Pristine" if pose>=88 else "Fine" if pose>=70 else "Chipped" if pose>=50 else "Damaged"
         right = str(pose)+" / 100"
         _caption(layer,"Garnet   ·   #"+sd,0.065,1.033,0.036,Color("c4beae"))
     elif mode=="hooks":
