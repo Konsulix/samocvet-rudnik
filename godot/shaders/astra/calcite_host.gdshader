@@ -17,6 +17,12 @@ void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     basis = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
     contact = proximity(site,-1);
+    // Sample one actual height: bilinear filtering across a cliff would
+    // project a narrow false shadow all the way down its side.
+    ivec2 texel = clamp(ivec2((0.5+site.xz/shelf.xy)*128.0),ivec2(0),ivec2(127));
+    vec2 bed = texelFetch(bed_profile,texel,0).rg;
+    float fall = abs(site.y-(bed.x*255.0-106.0)/84.0);
+    contact *= 1.0-0.91*bed.y*(1.0-smoothstep(0.017,0.085,fall))*smoothstep(0.08,0.46,axis.y);
 }
 
 void fragment() {
@@ -38,9 +44,6 @@ void fragment() {
     NORMAL = normalize(mix(NORMAL,cut,0.26+0.16*COLOR.a)+bump*(0.69+0.46*COLOR.r));
     vec3 albedo = host_colour(site,scan,deep,COLOR.r,COLOR.g);
     float shadow = (0.17+0.83*contact)*(0.14+0.86*COLOR.b);
-    vec2 bed = texture(bed_profile,0.5+site.xz/shelf.xy).rg;
-    float fall = abs(site.y-(bed.x*255.0-106.0)/84.0);
-    shadow *= 1.0-0.84*bed.y*(1.0-smoothstep(0.033,0.15,fall));
     ALBEDO = albedo*shadow*clamp(0.74+0.42*bump.y-0.43*bump.x,0.28,1.25);
     ROUGHNESS = 0.86+0.12*COLOR.r;
     SPECULAR = 0.083*contact;

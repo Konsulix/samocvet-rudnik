@@ -70,7 +70,7 @@ func _bud(i: int,r: float,h: float,angle: float,share: float) -> void:
     young.rotation = young.frame.get_rotation_quaternion()
     young.height = h
     young.scale = r
-    var lift := _f(0.06,0.44)
+    var lift := _f(0.04,0.35)
     young.origin = p+axis*(r*h*lift)
     var uv := Vector2(angle,r)
     var colour := Color(rng.randf(),lift,share,_f(0.1,0.97))
@@ -105,7 +105,7 @@ func grow() -> void:
         return
     var dense := seam.group==Seam.Group.VUG or seam.group==Seam.Group.LANCE
     var frost := _f(0.13,0.77)
-    var size := _f(0.76,1.22)
+    var size := _f(0.82,1.12)
     var frequency := _f(0.34,0.67) if not dense else _f(0.73,0.98)
     var stock := PackedVector4Array()
     for i in rng.randi_range(4,10):
@@ -123,11 +123,12 @@ func grow() -> void:
             family = maxf(family,1.0-delta.length_squared()/(home.w*home.w))
         var proximity := 1.0-smoothstep(0.039,0.26,gaps[k])
         var ledge := 0.51+0.42*bed.tints[index].r
-        var chance := (0.03+0.65*family+0.56*proximity+0.39*field)*frequency*ledge
+        var chance := (0.008+0.69*family+0.63*proximity+0.29*field)*frequency*ledge
         if rng.randf()>chance:
             continue
         var maturity := pow(rng.randf(),2.13)
-        var size_v := (0.016+0.054*maturity+0.034*maturity*family)*size
+        var size_v := (0.009+0.022*maturity+0.025*maturity*family)*size
+        size_v *= lerpf(0.58,1.0,smoothstep(0.33,0.77,bed.tints[index].r))
         if gaps[k]<0.0:
             size_v *= 0.77
         var h := _f(1.47,2.77)
@@ -135,6 +136,6 @@ func grow() -> void:
         if rng.randf()<(0.49 if seam.group==Seam.Group.SPAR else 0.21):
             h = _f(0.91,1.21)
             angle = 0.0
-            size_v *= 1.18
+            size_v *= 1.06
         var tone := clampf(frost+field*0.42+0.37*maturity,0.13,1.0)
         _bud(index,size_v,h,angle,tone)

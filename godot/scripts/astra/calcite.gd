@@ -45,6 +45,7 @@ func _make(seed_v: int) -> Node3D:
     late.shader = load("res://shaders/astra/calcite_growth.gdshader")
     _bind(late)
     late.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    late.set_shader_parameter("terraces",load("res://assets/astra/calcite_etch.png"))
     late.set_shader_parameter("water",seam.core)
     late.set_shader_parameter("rim",seam.rim)
     growth.young.finish(root,"Druse",late)
