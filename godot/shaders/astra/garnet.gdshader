@@ -186,18 +186,21 @@ vec4 horsetail(vec3 p,vec3 d,float reach,float grain) {
     vec3 t = -(s.z+s.x*a+s.y*b)/(den+mix(vec3(-0.0001),vec3(0.0001),step(vec3(0.0),den)));
     vec3 cover = smoothstep(vec3(0.0),vec3(0.063),min(t,reach-t))*smoothstep(vec3(0.10),vec3(0.44),abs(den));
     t = clamp(t,vec3(0.0),vec3(reach));
-    vec3 x = 0.385 + (s.x+ray.x*t)*sheet.w;
-    vec3 y = 0.79 - (s.y+ray.y*t)*0.84;
+    vec3 sweep = s.y+ray.y*t;
+    vec3 bow = sweep*(0.43-1.11*sweep);
+    vec3 x = 0.385 + (s.x+ray.x*t+bow)*sheet.w;
+    vec3 y = 0.79 - sweep*0.99;
     vec3 hairs = vec3(texture(fibres,vec2(x.x,y.x)).r,
                       texture(fibres,vec2(x.y,y.y)).g,
                       texture(fibres,vec2(x.z,y.z)).b);
     vec3 weight = hairs*cover*exp2(-0.59*t);
     float fill = dot(weight,vec3(1.0,0.81,0.66));
     float root = length(s+ray*clamp(-dot(s,ray),0.0,reach));
-    float seed = 1.0-smoothstep(0.021,0.041,root);
-    vec3 straw = mix(vec3(0.52,0.245,0.052),vec3(1.01,0.91,0.47),grain);
-    vec3 color = straw*(0.39+0.42*grain+0.30*abs(ray.y)+0.16*hairs.g);
-    return vec4(mix(color,vec3(0.015,0.011,0.006),seed),max(seed,1.0-exp2(-2.87*fill)));
+    float seed = 1.0-smoothstep(0.009,0.047,root+0.011*(grain-0.5));
+    vec3 straw = mix(vec3(0.22,0.12,0.032),vec3(1.0,0.77,0.32),grain);
+    vec3 color = straw*(0.25+0.49*grain+0.25*abs(ray.y)+0.13*hairs.g);
+    float weight_sum = 1.0-exp2(-2.06*fill);
+    return vec4(mix(color,vec3(0.045,0.024,0.009),seed),max(seed,weight_sum)*0.85);
 }
 
 void fragment() {
@@ -281,11 +284,12 @@ void fragment() {
         vec4 plume = horsetail(turn(spin,p),turn(spin,d),hit.w,fines.x);
         body = mix(body,plume.rgb,plume.a);
     } else if (id==0 && inclusion==2) {
-        float amber = smoothstep(0.03,0.53,core);
-        vec3 shell = exp2(-extinction*(0.13+0.52*span.x));
-        vec3 honey = mix(vec3(0.39,0.076,0.009),vec3(1.21,0.67,0.082),fines.x);
-        vec3 light = honey*shell*(0.29+0.81*bounce+0.46*veil.x);
-        body = mix(body,light+0.21*body,amber*(0.72+0.24*deep.x));
+        vec2 kernel = inner_span(p-offset,d,growth_radius*(0.57+0.19*stone_id),hit.w);
+        float amber = smoothstep(0.016,0.47,kernel.y-kernel.x);
+        vec3 shell = exp2(-extinction*(0.13+0.37*kernel.x));
+        vec3 honey = mix(vec3(0.26,0.045,0.012),vec3(1.01,0.55,0.10),fines.x);
+        vec3 light = honey*shell*(0.14+0.42*bounce+0.36*veil.x);
+        body = mix(body,light+0.49*body,amber*(0.55+0.34*deep.x));
     }
     vec3 r = frame*reflect(-eye,n);
     float blur = 0.043+0.084*wear+0.12*fresh;
