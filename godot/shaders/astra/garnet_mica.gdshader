@@ -80,8 +80,8 @@ void fragment() {
         float wire = step(0.94,face);
         vec2 pits = texture(relief,p*5.17).rg;
         float oxide = 0.34*COLOR.g+0.24*dust+plate.g*0.46+0.25*pits.y+0.18*(grit.x-0.5);
-        float bare = smoothstep(0.13,0.82,COLOR.a+0.18*COLOR.b-0.32*oxide);
-        float polish = bare*(1.0-0.72*smoothstep(0.47,0.86,oxide));
+        float bare = smoothstep(0.049,0.78,COLOR.a+0.19*COLOR.b-0.23*oxide);
+        float polish = bare*(1.0-0.64*smoothstep(0.51,0.87,oxide));
         vec3 dent = u*(grit.x-0.5)+v*(grit.y-0.5);
         rough = 0.39-0.23*polish;
         dent += 0.79*(u*(pits.y-0.5)+v*(pits.x-0.5));
@@ -97,15 +97,15 @@ void fragment() {
         float horizon = 1.0-smoothstep(0.035,0.055+blur,abs(r.y+0.16*r.x+0.14));
         vec3 lamps = vec3(1.0,0.93,0.79)*(key*2.67+card*0.38)
                    + vec3(0.72,0.87,1.0)*(rim*1.39+roof*0.63+horizon*0.21);
-        vec3 sky = vec3(0.021,0.026,0.038)*(0.36+6.1*smoothstep(0.10,0.86,r.y));
-        vec3 silver = mix(vec3(0.23,0.12,0.064),vec3(1.0,0.98,0.97),polish);
-        color = silver*(0.064+0.16*polish);
+        vec3 sky = vec3(0.021,0.026,0.038)*(0.69+5.9*smoothstep(0.12,0.81,r.y));
+        vec3 silver = mix(vec3(0.32,0.20,0.127),vec3(1.0,0.979,0.93),polish);
+        color = silver*(0.097+0.16*polish);
         grain = 0.69+0.26*COLOR.r;
         ao = 0.57+0.43*contact;
         shine = 0.48;
         gloss = 0.46-0.28*polish;
         metal = 1.0;
-        emission = silver*(lamps+sky)*(0.041+polish*(0.81-0.26*wire));
+        emission = silver*(lamps+sky)*(0.064+polish*(0.94-0.26*wire));
     } else {
         float height = COLOR.b;
         float side = COLOR.g;

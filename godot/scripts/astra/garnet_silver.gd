@@ -67,7 +67,7 @@ func _outcrop(a: Vector3, b: Vector3, n: Vector3, k: int) -> void:
     var size := smoothstep(-0.42+0.16*k,0.51,richness)
     if size<0.064:
         return
-    var r := (0.0065+0.027*size)*(1.0-0.39*k)
+    var r := (0.0079+0.035*size)*(1.0-0.40*k)
     if host.sites.occupied(p,d*0.5+2.03*r):
         return
     var u := (b-a).normalized()
@@ -113,25 +113,26 @@ func _clusters() -> void:
         var n := normals[i]
         var u := tangents[i].rotated(n,_f(-1.41,1.41))
         var v := n.cross(u)
-        var r := clampf(entry.z*0.81,0.011,0.023)
-        var stride := _f(0.012,0.021)
-        var wind := _f(0.16,0.39)*(-1 if rng.randf()<0.5 else 1)
-        var strands := rng.randi_range(3,5)
+        var r := clampf(entry.z*0.86,0.016,0.027)
+        var stride := _f(0.014,0.022)
+        var wind := _f(0.27,0.44)*(-1 if rng.randf()<0.5 else 1)
+        _ore(p,n,u,r)
+        var strands := rng.randi_range(4,7)
         for k in strands:
-            var size := r*(1.0 if k==0 else _f(0.38,0.79))
+            var size := r*(1.0 if k==0 else _f(0.39,0.76))
             var origin := p + u*_f(-0.49,0.49)*r+v*_f(-0.51,0.51)*r
             var dir := (n*_f(0.78,1.29)+u*_f(-0.47,1.0)+v*_f(-0.93,0.63)).normalized()
-            var bend := (v+n*_f(-0.79,0.61)+u*_f(-0.54,0.68)).normalized()
+            var bend := (v+n*_f(-0.48,0.49)+u*_f(-0.42,0.44)).slide(dir).normalized()
             var turn := wind*_f(0.69,1.27)*(-1 if k==2 else 1)
             var cursor := origin
             var shade := Color(_f(0.69,1.0),rng.randf(),_f(0.66,1.0))
-            var steps := rng.randi_range(11,17) if k==0 else rng.randi_range(5,14)
+            var steps := rng.randi_range(16,23) if k==0 else rng.randi_range(8,18)
             var path := PackedVector3Array([origin-n*size*0.63,origin])
             var radii := PackedFloat32Array([0,size])
             for step in steps:
                 var t := float(step+1)/steps
                 var point := cursor+dir*stride*_f(0.84,1.14)
-                var end := size*(1.04-0.66*t)*_f(0.84,1.08)
+                var end := size*(1.0-0.46*t)*_f(0.84,1.08)
                 if host.sites.occupied(point,end*1.32+0.58*stride):
                     break
                 path.append(point)
@@ -144,6 +145,24 @@ func _clusters() -> void:
         chosen.append(p)
         if chosen.size()>=4:
             break
+
+# Flattened lumps of metal where several strands share a root.
+func _ore(p: Vector3, n: Vector3, u: Vector3, r: float) -> void:
+    for j in rng.randi_range(4,7):
+        var axis := u.rotated(n,_f(-1.43,1.43))
+        var side := n.cross(axis)
+        var width := r*_f(0.65,1.39)
+        var half := width*_f(1.11,2.1)
+        var center := p+side*_f(-0.96,0.96)*r+n*r*_f(0.05,0.67)
+        if host.sites.occupied(center,half+width*0.64):
+            continue
+        var points := PackedVector3Array()
+        var radii := PackedFloat32Array()
+        for i in 6:
+            var x := 0.4*i-1.0
+            points.append(center+axis*x*half+(n*_f(-0.31,0.31)+side*_f(-0.39,0.39))*width)
+            radii.append(sqrt(maxf(0,1.0-x*x))*width*_f(0.68,1.16))
+        _strand(points,radii,n,Color(_f(0.62,1.0),_f(0.12,0.78),0.93),false)
 
 # Sweep a continuous oval along the path. Collapse the end rings into
 # points so there are no open ends or flat caps between bends.
