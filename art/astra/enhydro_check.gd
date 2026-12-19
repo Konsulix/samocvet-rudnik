@@ -22,6 +22,29 @@ func check(ok: bool, message: String) -> void:
         if failures < 16: print("WATER FAIL ",seed_id," ",message)
         failures += 1
 
+# At grazing angles a bubble pushes into the narrowest corners of the
+# fissure. Check a spherical distribution of tilts and over-travel in each
+# direction against the same plane offsets as the material.
+func wall_gap(center: Vector3, axes: Vector3, cuts: PackedVector4Array, radius: float) -> float:
+    var margin := axes-center.abs()
+    var gap := margin[margin.min_axis_index()]-radius
+    for wall in cuts:
+        var n := Vector3(wall.x,wall.y,wall.z)
+        gap = minf(gap,wall.w-n.dot(center)-radius)
+    return gap
+
+func sweep(drop: Enhydro) -> void:
+    for j in 64:
+        var y := (j-31.5)/32.0
+        var r := sqrt(1.0-y*y)
+        var up := Vector3(r*cos(j*2.39996),y,r*sin(j*2.39996))
+        var ceiling := drop._ceiling(up)
+        var edge := drop._contain(drop.axes*up*3.0)
+        var gap := wall_gap(ceiling,drop.axes,drop.planes,drop.radius)
+        var swept := wall_gap(edge,drop.axes,drop.planes,drop.radius)
+        check(minf(gap,swept)>-0.00001,"gas intersects a bevel on inversion")
+        check(ceiling.dot(up)>0.0,"gas settled below the pocket centre")
+
 func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector3:
     var mat := (drop.get_node("Cleavage") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
     var shell: Vector4 = mat.get_shader_parameter("cavity")
@@ -39,11 +62,7 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
         drop._process(1.0/fps)
         center = mat.get_shader_parameter("bubble")
         if i==0: first = before.distance_to(center)
-        var margin := axes-center.abs()
-        var gap := margin[margin.min_axis_index()]-shell.w
-        for wall in cut:
-            var plane := Vector3(wall.x,wall.y,wall.z)
-            gap = minf(gap,wall.w-plane.dot(center)-shell.w)
+        var gap := wall_gap(center,axes,cut,shell.w)
         worst_gap = minf(worst_gap,gap)
         check(gap>=-0.00001,"gas crossed a wall")
         samples += 1
@@ -109,6 +128,7 @@ func catalogue(last: int) -> void:
             var mat := ShaderMaterial.new()
             mat.shader = load("res://shaders/astra/fluorite.gdshader")
             drop.seal(mat,host)
+            sweep(drop)
             check(pin_on_face(drop,host),"callout off host at %s" % condition)
             for k in 8:
                 var corner := Vector3(1 if (k & 1) != 0 else -1,1 if (k & 2) != 0 else -1,1 if (k & 4) != 0 else -1)
@@ -133,7 +153,7 @@ func catalogue(last: int) -> void:
             drop.free()
     check(count>0,"no water pockets in sample")
     check(pitch>0.82 and roll>0.82,"short travel in catalogue")
-    print("WATER ",count," pockets, min pitch ",pitch,", roll ",roll,", closest ",closest,
+    print("WATER ",count," pockets, ",count*64," directions, min pitch ",pitch,", roll ",roll,", closest ",closest,
             ", shortest ",shortest,", smallest ",smallest," on ",worst)
 
 func run() -> void:

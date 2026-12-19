@@ -11,6 +11,8 @@ var origin: Vector3
 var axes: Vector3
 var radius: float
 var planes := PackedVector4Array()
+var channel: Array[Plane] = []
+var corners: PackedVector3Array
 var offset: Vector3
 var velocity := Vector3.ZERO
 var previous: Basis
@@ -104,6 +106,7 @@ func seal(mat: ShaderMaterial, host: Cell) -> void:
     var split := -1.0 if t < 0.5 else 1.0
     _wall(Vector3(split,-1.47-0.26*t,0.33),1.39+0.093*g)
     _wall(Vector3(-split,-0.67,-0.24),1.065+0.11*t)
+    _channel()
     offset = _ceiling(pocket.transposed()*Vector3.UP)
     glass.set_shader_parameter("cavity",Vector4(axes.x,axes.y,axes.z,radius))
     glass.set_shader_parameter("pocket_basis",pocket)
@@ -111,30 +114,53 @@ func seal(mat: ShaderMaterial, host: Cell) -> void:
     glass.set_shader_parameter("wet_planes",planes)
     glass.set_shader_parameter("bubble",offset)
 
-# Erode each wall by one bubble radius. The first four cuts are independent
-# of X, so the allowable section and the usable run can be solved in order.
+# The centre can occupy the intersection of all fourteen half-spaces,
+# each inset by one gas radius. Precompute its corners once on the worker.
+func _channel() -> void:
+    for axis: Vector3 in Cell.AXES:
+        var reach := axes.dot(axis)-radius
+        channel.append(Plane(axis,reach))
+        channel.append(Plane(-axis,reach))
+    for w in planes:
+        channel.append(Plane(Vector3(w.x,w.y,w.z),w.w-radius))
+    corners = Geometry3D.compute_convex_mesh_points(channel)
+
 func _contain(p: Vector3) -> Vector3:
-    var freedom := axes-Vector3.ONE*radius
-    var ratio := maxf(1.0,maxf(absf(p.y)/freedom.y,absf(p.z)/freedom.z))
-    for i in 4:
-        var w := planes[i]
-        ratio = maxf(ratio,(p.y*w.y+p.z*w.z)/(w.w-radius))
-    p.y /= ratio
-    p.z /= ratio
-    p.x = clampf(p.x,-freedom.x,freedom.x)
-    for i in range(4,8):
-        var w := planes[i]
-        var end := (w.w-radius-p.y*w.y-p.z*w.z)/w.x
-        p.x = minf(p.x,end) if w.x > 0 else maxf(p.x,end)
-    return p
+    # First slide along the touched wall. At an acute tip a second wall
+    # can force the gas back through the first, so bound the final point
+    # along a segment from the origin, which is always in the channel.
+    for face in channel:
+        var penetration := face.distance_to(p)
+        if penetration > 0.0: p -= face.normal*penetration
+    var ratio := 1.0
+    for face in channel:
+        ratio = maxf(ratio,face.normal.dot(p)/face.d)
+    return p/ratio
 
 func _ceiling(up: Vector3, surge: float = 0.0) -> Vector3:
-    # Shallow camber like a level vial. The tangential force is enough
-    # to send the gas from shoulder to shoulder on a small change of tilt.
-    var slope := up.x+surge
-    var run := slope/sqrt(slope*slope+0.058*0.058)
-    var lift := 1.65/maxf(0.58,Vector2(up.y,up.z).length())
-    return _contain((axes-Vector3.ONE*radius)*Vector3(run,up.y*lift,up.z*lift))
+    # Average only the nearly level contact points. This acts like the
+    # shallow camber of a level and keeps the motion continuous where
+    # neighbouring facets trade places as the highest part of the roof.
+    var rise := (up+Vector3.RIGHT*surge).normalized()
+    var high := -INF
+    for point in corners:
+        high = maxf(high,point.dot(rise))
+    var sum := Vector3.ZERO
+    var weight := 0.0
+    var width := 0.042*axes.x
+    for point in corners:
+        var share := exp((point.dot(rise)-high)/width)
+        sum += point*share
+        weight += share
+    var crown := sum/weight
+    # Restore contact in the buoyancy direction without leaving the
+    # sloping roof, including the thin wedge exposed after an inversion.
+    var lift := INF
+    for face in channel:
+        var slope := face.normal.dot(rise)
+        if slope > 0.00001:
+            lift = minf(lift,-face.distance_to(crown)/slope)
+    return _contain(crown+rise*lift)
 
 # Project the new offset through the front face for the reward callout.
 # Cell.surface includes all cuts, so the pin also lands on an actual step.
