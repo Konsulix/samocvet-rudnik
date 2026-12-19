@@ -206,13 +206,57 @@ vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float si
     float patches = 0.51*chlorite.r+0.26*chlorite.g+0.34*moss.g+0.23*glint;
     float hem = 1.0-smoothstep(0.0,0.13,abs(buried-0.18+0.049*chlorite.g));
     float hanging = 1.0-smoothstep(0.75,1.74,rise+0.46*chlorite.g);
-    float dust = smoothstep(0.34,0.72,patches+0.17*head);
+    float dust = smoothstep(0.39,0.78,patches+0.14*head);
     float bright = smoothstep(0.35,0.89,patches+0.14*hem+0.11*head-0.055*rise);
-    vec3 colour = mix(vec3(0.002,0.018,0.014),vec3(0.038,0.227,0.076),bright*bright);
-    colour += vec3(0.32,0.53,0.088)*(0.27*glint+0.42*chlorite.b+0.23*moss.b+0.31*summit);
-    colour += vec3(0.068,0.12,0.064)*hem*bright;
-    mask *= clamp((0.20+0.77*head+0.42*hem+0.40*hanging)*dust+0.19*head,0.0,0.985);
+    vec3 colour = mix(vec3(0.002,0.018,0.014),vec3(0.032,0.169,0.079),bright*bright);
+    colour += vec3(0.29,0.46,0.125)*(0.26*glint+0.45*chlorite.b+0.27*moss.b+0.20*summit);
+    colour += vec3(0.063,0.108,0.061)*hem*bright;
+    float worn = smoothstep(0.11,0.51,0.47*chlorite.r+0.29*chlorite.g+0.33*moss.g);
+    mask *= clamp((0.25+0.60*head+0.37*hem+0.39*hanging)*dust+0.13*head,0.0,0.96);
+    mask *= 0.19+0.81*worn;
     return vec4(colour,mask);
+}
+
+// Iron oxide grows along a set of fissures sharing a deep root. Each
+// fissure has its own direction and intercept in the crystal. The atlas
+// contains only the mass of branching deposits, no colour or lighting.
+vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale, float id, float lod) {
+    vec3 n = cross(u,vec3(0,1,0));
+    float den = dot(d,n);
+    float t = dot(origin-p,n)/(den+(den<0.0 ? -0.0001 : 0.0001));
+    float mask = smoothstep(0.0,0.052,min(t,reach-t))*smoothstep(0.05,0.38,abs(den));
+    vec3 x = p+d*clamp(t,0.0,reach)-origin;
+    vec2 h = vec2(dot(x,u),x.y)/scale+vec2(0.5,0);
+    h.x += (0.50-traits[0].z)*0.32*h.y;
+    vec2 tile = vec2(mod(id,2.0),floor(0.5*id));
+    vec2 uv = (clamp(h,vec2(0.023),vec2(0.977))+tile)*0.5;
+    float iron = textureLod(growth,uv,lod+0.97).a;
+    vec3 rust = textureLod(layers,vec2(h.x*0.81,h.y)+tile*0.207,lod).rgb;
+    float fade = min(min(h.x,1.0-h.x),min(h.y,1.0-h.y));
+    mask *= smoothstep(0.009,0.087,fade)*smoothstep(0.027,0.46,iron);
+    float layer = (0.42*rust.g+0.25*rust.r+0.57*h.y+0.23*(1.0-iron));
+    vec3 red = mix(vec3(0.059,0.003,0.0007),vec3(0.54,0.034,0.006),smoothstep(0.25,0.91,layer));
+    float foil = smoothstep(0.76,1.13,layer+0.24*rust.b);
+    red += vec3(0.67,0.31,0.036)*foil;
+    float light = clamp(0.73+0.26*dot(frame*n,vec3(-0.49,0.56,0.48))+0.24*rust.g,0.27,1.12);
+    return vec4(red*light*exp2(-0.31*t),min(0.98,mask*(0.78+0.38*iron)));
+}
+
+vec4 fire_plume(vec3 p, vec3 d, float reach, vec3 u, float seed, float lod) {
+    vec3 w = cross(u,vec3(0,1,0));
+    vec3 root = vec3(0,cell.w*(0.16+0.14*seed),0);
+    float tile = min(3.0,floor(seed*4.0));
+    vec3 stem = normalize(u+w*(seed-0.5)*0.78);
+    vec3 left = normalize(0.47*u+0.88*w);
+    vec3 right = normalize(0.58*u-0.81*w);
+    vec4 a = plume_sheet(p,d,reach,stem,root,vec2(1.94,cell.w*(0.79-0.16*seed)),tile,lod);
+    vec4 b = plume_sheet(p,d,reach,left,root-u*0.24-w*0.11,vec2(1.37,cell.w*0.48),mod(tile+1.0,4.0),lod);
+    vec4 c = plume_sheet(p,d,reach,right,root+u*0.31+w*0.12,vec2(1.49,cell.w*0.57),mod(tile+3.0,4.0),lod);
+    // Dense crossings go to oxblood, thin outer branches to copper.
+    float density = a.a+b.a+c.a;
+    vec3 colour = (a.rgb*a.a+b.rgb*b.a+c.rgb*c.a)/max(0.0001,density);
+    colour *= exp2(-0.40*max(0.0,density-1.0));
+    return vec4(colour,1.0-(1.0-a.a)*(1.0-b.a)*(1.0-c.a));
 }
 
 uniform vec4 needles[12]; // buried origins and radii, in local crystal coordinates
@@ -383,6 +427,12 @@ void fragment() {
         body = mix(body,gold.rgb*sqrt(trans),gold.a);
         fog *= 1.0-0.56*gold.a;
         alpha += 0.48*gold.a;
+    }
+    if (special && inclusion==4) {
+        vec4 iron = fire_plume(p,d,hit.w,across,seed,lod);
+        body = mix(body,iron.rgb+body*0.067,iron.a);
+        fog *= 1.0-0.68*iron.a;
+        alpha += 0.44*iron.a;
     }
     vec3 milk = mix(SILVER,vec3(1.0,0.96,0.86),tint*0.58);
     float cloud = clamp(0.15+0.39*level+0.24*field.g-0.19*far_light.a,0.053,0.75);

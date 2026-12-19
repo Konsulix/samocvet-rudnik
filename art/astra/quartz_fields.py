@@ -1,10 +1,75 @@
-"""Bake three periodic scalar functions for quartz. No colour data.
-R = transverse growth steps, G = triangular hillocks, B = feather fractures.
+"""Bake scalar fields for quartz. No colour data.
+R = transverse steps, G = hillocks, B = healed fractures, A = iron deposits.
 Run once with NumPy. Godot mipmaps filter fine steps at card scale.
 """
 from pathlib import Path
+import struct
+import zlib
+from math import sin, cos, pi
 import numpy as np
-from fields import field, data_png
+from fields import field
+
+
+def data_png(path, data):
+    def chunk(tag, b):
+        return struct.pack('>I', len(b)) + tag + b + struct.pack('>I', zlib.crc32(tag+b))
+
+    h, w, channels = data.shape
+    assert channels == 4
+    raw = np.clip(np.round(data * 255), 0, 255).astype('uint8')
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' +
+                     chunk(b'IHDR', struct.pack('>2I5B', w, h, 8, 6, 0, 0, 0)) +
+                     chunk(b'IDAT', zlib.compress(b''.join(b'\x00' + row.tobytes() for row in raw), 9)) +
+                     chunk(b'IEND', b''))
+
+
+def dendrites(n, rng, skew):
+    # A numerical concentration field. Branches fork preferentially along
+    # a handful of growth directions, with a different drift at each tier.
+    samples = []
+
+    def deposit(x, y, angle, reach, order, radius):
+        count = max(4, int(reach*n*.69))
+        stride = reach/count
+        turn = rng.uniform(-.31, .31)
+        spacing = (12, 8, 5, 0)[order]
+        side = 1 if rng.random() < .5 else -1
+        next_fork = rng.uniform(.03, .14)
+        bias = angle
+        for step in range(count):
+            u = step/count
+            angle += rng.normal(0, .058) + .11*(bias+u*turn-angle)
+            x += stride*sin(angle)
+            y += stride*cos(angle)
+            r = radius*(1-.79*u)*rng.uniform(.73, 1.24)
+            samples.append((x, y, r))
+            if order == 3 or u<next_fork:
+                continue
+            next_fork += rng.uniform(.29, 1.25)/spacing
+            side *= -1 if rng.random()<.77 else 1
+            arc = rng.choice((.64, .80, 1.06, 1.26)) * side
+            extent = reach*rng.uniform(.22, .58)*(1-.69*u)
+            if order == 0:
+                extent *= .64+.39*sin(pi*u)
+            deposit(x, y, angle+arc, extent, order+1, r*.58)
+
+    deposit(.51-.32*skew, .035, skew, .87, 0, .018)
+    deposit(.45, .061, skew-.46, .38, 0, .010)
+    deposit(.58, .036, skew+.39, .51, 0, .011)
+    xy = np.array(samples)
+    data = np.zeros((n, n))
+    for scale, strength in ((.22, 1.0), (.81, .73), (1.36, .28)):
+        noise = rng.normal(size=(len(xy), 2))*(.0011+xy[:, 2:]*scale)
+        x, y = ((xy[:, :2]+noise)*n).astype(int).T
+        keep = (x>8) & (x<n-9) & (y>7) & (y<n-9)
+        np.add.at(data, (y[keep], x[keep]), strength*(1.+60*xy[keep, 2]))
+    f = np.fft.fftfreq(n)
+    radii = f[:, None]**2+f**2
+    kernel = 2.4*np.exp(-14*radii)+1.2*np.exp(-118*radii)+.9*np.exp(-480*radii)
+    mass = np.fft.ifft2(kernel*np.fft.fft2(data)).real
+    edge = np.sin(np.linspace(0, pi, n))
+    falloff = np.clip(np.minimum(edge[:, None], edge)*5.8, 0, 1)
+    return (1-np.exp(-mass*1.72))*falloff
 
 
 def make(n):
@@ -55,7 +120,9 @@ def make(n):
     trails = (.43 * filaments + .16 * fringe) * broken
     flecks = np.clip((grain + .72 * dust - 1.65) * 1.3, 0, 1)
     feather = trails + flecks * (.23 + .66 * broken) + .13 * np.maximum(q, 0)
-    return np.dstack((.502 + steps * 1.32, .502 + triangles * 1.5, feather))
+    deposits = [dendrites(n//2, rng, drift) for drift in (-.26, .07, .19, -.04)]
+    iron = np.block([deposits[:2], deposits[2:]])
+    return np.dstack((.502 + steps * 1.32, .502 + triangles * 1.5, feather, iron))
 
 
 if __name__ == '__main__':

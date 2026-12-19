@@ -10,10 +10,10 @@ const Stilbite := preload("res://scripts/astra/quartz_stilbite.gd")
 const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray"]
 const LABELS := ["","Japan twin","Cathedral","Sceptre","Bridge","Ice fan"]
-const INCLUSIONS := ["","rutile","garden","iris"]
-const NAMES := ["","Gold rutile","Green ghost","Iris veil"]
+const INCLUSIONS := ["","rutile","garden","iris","fire_plume"]
+const NAMES := ["","Gold rutile","Green ghost","Iris veil","Fire plume"]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY }
-enum Deposit { WATER, RUTILE, GARDEN, IRIS }
+enum Deposit { WATER, RUTILE, GARDEN, IRIS, FIRE }
 
 var rng := RandomNumberGenerator.new()
 var facets := RandomNumberGenerator.new()
@@ -43,6 +43,7 @@ static func draws(seed_v: int) -> Vector2i:
     if v<0.15: inside = Deposit.RUTILE
     elif v<0.29: inside = Deposit.GARDEN
     elif v<0.40: inside = Deposit.IRIS
+    elif v<0.48: inside = Deposit.FIRE
     return Vector2i(form,inside)
 
 func _f(low: float, high: float) -> float:
