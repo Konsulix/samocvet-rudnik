@@ -4,7 +4,7 @@ extends RefCounted
 
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const VIEW := Vector3(0,0.215,1)
-const SIDES := 6
+const SIDES := 8
 
 var host: Mica
 var rng := RandomNumberGenerator.new()
@@ -67,8 +67,8 @@ func _outcrop(a: Vector3, b: Vector3, n: Vector3, k: int) -> void:
     var size := smoothstep(-0.42+0.16*k,0.51,richness)
     if size<0.064:
         return
-    var r := (0.0044+0.015*size)*(1.0-0.36*k)
-    var reach := d*0.5+1.6*r
+    var r := (0.0062+0.024*size)*(1.0-0.38*k)
+    var reach := d*0.5+1.7*r
     if host.sites.occupied(p,reach):
         return
     var front := n.dot(VIEW)
@@ -79,7 +79,7 @@ func _outcrop(a: Vector3, b: Vector3, n: Vector3, k: int) -> void:
         tangents.append((b-a).normalized())
     var shade := Color(_f(0.48,1.0),rng.randf(),size)
     var axis := (b-a).normalized()
-    _wire(a-axis*r*0.27,b+axis*r*0.27,n,r*_f(0.69,1.21),r*_f(0.69,1.21),shade,0.76)
+    _wire(a-axis*r*0.27,b+axis*r*0.27,n,r*_f(0.69,1.21),r*_f(0.69,1.21),shade,0.86)
 
 # Sparse branching bundles of ductile, curled wire on richer stretches.
 func _clusters() -> void:
@@ -98,14 +98,14 @@ func _clusters() -> void:
             continue
         var n := normals[i]
         var u := tangents[i]
-        var r := clampf(entry.z*0.84,0.0061,0.0136)
-        var rise := p+n*r*0.49
-        var stride := _f(0.018,0.031)
+        var r := clampf(entry.z*0.78,0.0083,0.019)
+        var rise := p+n*r*0.57
+        var stride := _f(0.022,0.038)
         for k in rng.randi_range(3,6):
             var dir := (n*_f(0.19,0.92)+u.rotated(n,_f(-PI,PI))).normalized()
             var bend := _f(-0.83,0.84)
             var cursor := rise
-            var size := r*_f(0.51,0.93)
+            var size := r*_f(0.51,1.0)
             var shade := Color(_f(0.69,1.0),rng.randf(),_f(0.66,1.0))
             for step in rng.randi_range(3,7):
                 var point := cursor+dir*stride*_f(0.7,1.14)
@@ -125,12 +125,19 @@ func _clusters() -> void:
         if chosen.size()>=5:
             break
 
+# Extrude an oval along each outcrop. Keep a little hammering in the
+# normals. Colour alpha measures exposure above the dark seam floor.
 func _wire(a: Vector3, b: Vector3, n: Vector3, ra: float, rb: float, shade: Color, h: float) -> void:
     var batch := host.grains
     var along := (b-a).normalized()
     var side := along.cross(n).normalized()
     var uv := Vector2(Mica.Kind.SILVER,h)
     var prev := n*h
+    var slope := along*clampf((ra-rb)/a.distance_to(b),-0.54,0.54)
+    var prev_n := (n/h+slope).normalized()
+    var exposed := shade
+    var cap := shade
+    cap.a = 0.41 if h==1.0 else 0.19
     for i in range(1,SIDES+1):
         var t := i*TAU/SIDES
         var rad := n*(cos(t)*h)+side*sin(t)
@@ -138,12 +145,20 @@ func _wire(a: Vector3, b: Vector3, n: Vector3, ra: float, rb: float, shade: Colo
         var a1 := a+rad*ra
         var b0 := b+prev*rb
         var b1 := b+rad*rb
-        var out := prev+rad
-        batch.triangle(a,a0,a1,-along,shade,uv)
-        batch.triangle(b,b0,b1,along,shade,uv)
-        batch.triangle(a0,b0,b1,out,shade,uv)
-        batch.triangle(a0,a1,b1,out,shade,uv)
-        var outward := batch.normals[-1]
+        var next_n := (n*(cos(t)/h)+side*sin(t)+slope).normalized()
+        var outward := (prev_n+next_n).normalized()
+        var m := prev_n.lerp(outward,0.24).normalized()
+        var l := next_n.lerp(outward,0.24).normalized()
+        var tint := shade
+        tint.a = 0.94 if h==1.0 else maxf(0.0,cos(t))
+        batch.triangle(a,a0,a1,-along,cap,uv)
+        batch.triangle(b,b0,b1,along,cap,uv)
+        batch.vertex(a0,m,exposed,uv)
+        batch.vertex(b0,m,exposed,uv)
+        batch.vertex(b1,l,tint,uv)
+        batch.vertex(a0,m,exposed,uv)
+        batch.vertex(b1,l,tint,uv)
+        batch.vertex(a1,l,tint,uv)
         var anchor := (a0+a1+b1)/3.0
         var facing := outward.dot(VIEW)
         var score := anchor.dot(VIEW)+0.12*facing+ra*3.1
@@ -151,4 +166,6 @@ func _wire(a: Vector3, b: Vector3, n: Vector3, ra: float, rb: float, shade: Colo
             best = score
             pin = [anchor,outward]
         prev = rad
+        prev_n = next_n
+        exposed = tint
     wires += 1
