@@ -185,7 +185,7 @@ func stamp(batch: Batch, template: Batch, index: int) -> void:
     _prepare(batch)
     var uv := Vector2(index, size)
     for i in template.positions.size():
-        var attr := Color(tone,grade,template.tints[i].b,1.0)
+        var attr := Color(tone,grade,template.tints[i].b,0.42)
         batch.local_vertex(template.positions[i],basis*template.normals[i],attr,uv)
 
 # Split a convex patch into disjoint surviving pieces. A notch also needs
@@ -241,7 +241,8 @@ func draw(batch: Batch, index: int) -> void:
                     break
         if face.size() < 3: continue
         var sheen := 1.0 if n.length_squared() == 2 else 0.0
-        var attr := Color(tone,grade,0.42 if i >= hull else sheen,1.0)
+        var age := fposmod(tone*13.84+n.dot(Vector3(0.33,0.81,0.69)),1.0)
+        var attr := Color(tone,grade,0.42 if i >= hull else sheen,age)
         for piece in _facets(face,i-hull):
             for k in range(2, piece.size()):
                 batch.local_tri(piece[0],piece[k-1],piece[k],n,attr,uv)

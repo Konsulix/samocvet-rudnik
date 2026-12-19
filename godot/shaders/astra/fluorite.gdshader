@@ -307,17 +307,28 @@ void fragment() {
     mat3 inverse_frame = transpose(frame);
     vec3 n = normalize(inverse_frame * NORMAL);
     vec3 view = normalize(inverse_frame * VIEW);
+    int owner = int(round(UV.x));
+    float wear = owner < count ? habit[min(owner,9)].w : 0.57;
     vec2 face = planar(cell.xyz,n);
     vec2 offset_uv = vec2(COLOR.r,COLOR.g) + vec2(n.y*0.71-n.z*0.36,n.x*0.45);
     vec3 etch = texture(terraces,face*(0.25+0.29*UV.y)+offset_uv).rgb;
-    float worn = (0.25+0.65*smoothstep(0.26,1.0,max(abs(face.x),abs(face.y)))+0.16*COLOR.g);
-    vec3 slope_n = relief(etch.xy-vec2(0.50196),n);
-    n = normalize(n + slope_n * (0.123*worn*smoothstep(0.02,0.21,dot(view,n))));
+    // Broad warping, then a smaller scale of square hillocks. The same
+    // perturbed normal affects transmission and the reflected studio.
+    float flank = smoothstep(0.38,1.0,max(abs(face.x),abs(face.y)));
+    float scar = 1.0-smoothstep(0.02,0.11,abs(COLOR.b-0.42));
+    float bloom = smoothstep(0.72,1.21,COLOR.a*0.68+wear*0.65);
+    vec3 hill = texture(terraces,face*0.147+offset_uv.yx*0.71).rgb;
+    float etched = clamp(bloom*(0.39+0.76*hill.z)+0.31*scar+0.21*flank*wear,0.0,1.0);
+    float worn = (0.31+0.69*flank+0.26*COLOR.g)*(0.24+1.23*wear);
+    vec2 bow = (face+offset_uv.yx*0.17)*(COLOR.a-0.27)*(0.014+0.057*wear);
+    vec2 ledge = (hill.xy-0.50196)*(0.016+0.119*wear*wear);
+    vec2 scratch = (etch.xy-0.50196)*(0.033+0.11*worn+0.082*etched);
+    vec3 slope_n = relief(bow+ledge+scratch,n);
+    n = normalize(n + slope_n * smoothstep(0.03,0.29,dot(view,n)));
     vec3 d = refract(-view,n,0.6993);
     vec3 p = cell.xyz * 0.9998;
     float seed = COLOR.r;
     float radius = UV.y;
-    int owner = int(round(UV.x));
     vec4 upper = owner < count ? high_cut[min(owner,9)] : vec4(cell.w);
     vec4 lower = owner < count ? low_cut[min(owner,9)] : vec4(cell.w);
     vec4 hit = escape(p,d,upper,lower);
@@ -350,7 +361,6 @@ void fragment() {
     float grade = COLOR.g;
     // Sample the position within the crystal, independently of the face
     // through which it was seen. The two projections are non-parallel.
-    float wear = owner < count ? habit[min(owner,9)].w : 0.57;
     vec3 m = p + 0.5*hit.w*d;
     vec3 near_field = mix(p,m,0.46);
     vec3 frost = texture(veils,(m.xy+vec2(0.39,-0.83)*m.z)*0.204+seed).rgb;
@@ -425,9 +435,9 @@ void fragment() {
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 spec = window * (0.017+0.085*grazing);
     float glaze = smoothstep(0.27,0.79,etch.z)*worn;
-    spec *= 1.0-0.31*glaze;
-    spec += vec3(0.28,0.39,0.56)*(0.127*glaze+0.134*length(slope_n))*(0.58+0.43*r.y);
-    spec += vec3(0.39,0.59,0.89)*(0.28*grazing + COLOR.b*(0.067 + 0.19*max(0.0,r.y)));
+    spec *= max(0.08,1.0-0.31*glaze-0.61*etched);
+    spec += vec3(0.46,0.54,0.65)*(0.089*glaze+0.21*length(slope_n))*(0.58+0.43*r.y);
+    spec += vec3(0.48,0.58,0.72)*(0.24*grazing + COLOR.b*(0.053 + 0.17*max(0.0,r.y)));
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
@@ -445,6 +455,9 @@ void fragment() {
     vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.35);
     body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
+    float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);
+    body = mix(body,milk*(0.14+0.16*(frame*n).y+0.13*etch.z),chalk);
+    alpha = mix(alpha,0.97,chalk);
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }
