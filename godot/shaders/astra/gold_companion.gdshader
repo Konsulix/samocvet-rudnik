@@ -38,13 +38,27 @@ void fragment() {
     } else {
         // Dense milky quartz is opaque. Diffuse scatter dominates, with
         // narrow grazing reflections confined to the polished prism tips.
-        vec3 fog = mix(vec3(0.086,0.101,0.13),vec3(0.48,0.46,0.43),mineral);
-        vec3 base = mix(vec3(0.18,0.079,0.024),fog,smoothstep(0.12,0.54,h+0.11*stone.b));
-        vec3 apex = mix(vec3(0.182,0.22,0.273),vec3(0.47,0.44,0.407),COLOR.g);
-        base = mix(base,apex,smoothstep(0.71,1.0,h)*0.71);
-        base *= (0.17+0.64*h)*(0.72+0.47*dust.b)*(1.0-0.31*stone.a);
-        ALBEDO = base;
-        ROUGHNESS = 0.57-0.26*h+0.16*dust.a;
-        SPECULAR = 0.14+0.16*h;
+        vec3 haze = mix(vec3(0.127,0.135,0.139),vec3(0.47,0.44,0.385),mineral);
+        float cloud = smoothstep(0.27,0.83,0.77*stone.b+0.29*dust.b+0.14*h);
+        vec3 quartz = mix(haze,vec3(0.51,0.49,0.45),0.57*cloud);
+        float stain = (1.0-smoothstep(0.16,0.77,h+0.23*stone.b));
+        stain = max(stain,smoothstep(0.72,1.04,stone.a+0.65*dust.a+0.21*(1.0-h)));
+        vec3 base = mix(quartz,vec3(0.19,0.095,0.044),stain*0.68);
+        float spacing = UV.x*(27.0+UV.y*14.0);
+        float stria = sin(spacing*6.283185+0.36*stone.b);
+        stria *= 1.0-smoothstep(0.19,0.62,fwidth(spacing));
+        float facet = COLOR.b;
+        float split = smoothstep(0.37,0.85,dust.a+0.44*stone.b);
+        float chip = max(split,facet);
+        vec3 tip = mix(vec3(0.15,0.18,0.21),vec3(0.52,0.48,0.445),COLOR.g);
+        base = mix(base,tip,smoothstep(0.60,1.0,h)*(0.31+0.21*chip));
+        base *= (0.17+0.55*h)*(0.62+0.61*dust.b)*(1.0-0.47*stone.a);
+        vec3 tilt = bump+0.49*(u*(dust.r-0.5)+v*(dust.g-0.5));
+        NORMAL = normalize(n+tilt*(0.14+0.32*chip)+v*stria*0.058);
+        float grazing = 1.0-max(0.0,dot(NORMAL,VIEW));
+        ALBEDO = base*(0.88+0.12*facet+0.051*stria);
+        EMISSION = vec3(0.053,0.048,0.041)*cloud*h*(0.71+0.83*grazing);
+        ROUGHNESS = 0.53-0.27*h+0.21*chip;
+        SPECULAR = 0.12+0.21*h;
     }
 }
