@@ -345,9 +345,13 @@ void fragment() {
     slope.y += ridge*(0.18+0.27*wear);
     vec2 bow = vec2(uv.x,uv.y-0.51*cell.w*side)*(0.004+0.023*wear)*(seed-0.41);
     slope += bow+(hill.rg-0.50)*(0.014+0.026*wear);
-    n = normalize(n+(u*slope.x+v*slope.y)*smoothstep(0.04,0.28,dot(n,view)));
+    vec3 relief = (u*slope.x+v*slope.y)*smoothstep(0.04,0.28,dot(n,view));
+    // Fine corrugation is brighter in reflection than in transmission.
+    // A broad bundle entering the quartz averages several growth steps.
+    vec3 entry_n = normalize(n+relief*(0.39+0.29*wear));
+    n = normalize(n+relief);
 
-    vec3 d = refract(-view,n,1.0/IOR);
+    vec3 d = refract(-view,entry_n,1.0/IOR);
     vec4 hit = escape(p,d,r,crown,chip);
     vec3 travel = rotate_by(spin,d)*size;
     float floor_t = rock_hit(site,travel,hit.w);
@@ -390,7 +394,7 @@ void fragment() {
     float drift = 0.42*field.r+0.38*mist.r+0.20*rear_grain.g;
     float plume = smoothstep(0.58,0.92,drift+0.22*haze+0.042*base);
     float water = length_in_stone*(0.45+0.43*field.r+0.31*mist.g);
-    float fog = 1.0-exp2(-water*(0.005+0.078*haze+0.78*base+plume*(0.14+0.90*haze)));
+    float fog = 1.0-exp2(-water*(0.003+0.066*haze+0.83*base+plume*(0.085+0.86*haze)));
     vec3 dye = mix(vec3(0.53,0.21,0.075),vec3(0.085,0.184,0.31),tint*tint);
     vec3 trans = exp2(-water*dye);
     vec3 sky = frame*outgoing;
@@ -406,9 +410,10 @@ void fragment() {
     vec3 body = trans*mix(deep,far_light.rgb,far_light.a);
     body += trans*studio(normalize(turn_light+0.42*pivot))*(0.012+0.018*bounce)*(0.6+0.63*field.r);
     float gap = rim_gap(far_p,r,crown,chip,cell.w);
-    float edge = 1.0-smoothstep(0.0,0.077+0.69*pixel,gap);
-    float seam = 1.0-smoothstep(0.0,0.017+pixel,abs(gap-0.059));
-    if (!buried) body += trans*SILVER*(sq(edge)*0.43+seam*0.10)*(0.42+rear_grain.g);
+    float edge = 1.0-smoothstep(0.0,0.059+0.68*pixel,gap);
+    float seam = 1.0-smoothstep(0.0,0.013+pixel,abs(gap-0.059));
+    float catch_light = 0.18+0.62*level+0.30*rear_grain.g+0.13*bounce;
+    if (!buried) body += trans*SILVER*(sq(edge)*0.42+seam*0.062)*catch_light;
     float alpha = 0.63+0.24*bounce+0.32*far_light.a+0.20*fog;
     vec3 across = rotate_by(spins[owner],vec3(0,0,1));
     across = normalize(vec3(across.z+0.0001,0,-across.x));
@@ -416,7 +421,7 @@ void fragment() {
     bool iris = special && inclusion==3;
     float lod = clamp(log2(pixel*194.0),0.4,4.6);
     vec4 veil = feather(p,d,hit.w,across,seed,iris,lod);
-    float film = veil.a*(iris ? 1.0 : 0.24+0.76*haze);
+    float film = veil.a*(iris ? 1.0 : 0.12+0.87*haze);
     body = mix(body,body*(iris ? 0.24 : 0.67)+veil.rgb*sqrt(trans),film);
     alpha += 0.31*film;
     if (special && inclusion==2) {
@@ -442,7 +447,7 @@ void fragment() {
     vec3 milk = mix(SILVER,vec3(1.0,0.96,0.86),tint*0.58);
     float cloud = clamp(0.15+0.39*level+0.24*field.g-0.19*far_light.a,0.053,0.75);
     body = mix(body,milk*cloud,fog*0.73);
-    body += SILVER*mist.b*water*0.16*(0.39+haze);
+    body += SILVER*mist.b*water*0.15*(0.28+haze);
     float frost = etched*(0.12+0.24*steps.b)+scar*(0.23+0.19*hill.r);
     body = mix(body,milk*(0.23+0.29*hill.g+0.22*facing.y),frost);
     alpha += frost*0.42;
@@ -450,11 +455,17 @@ void fragment() {
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 window = studio(normalize(facing+0.49*pivot));
     vec3 spec = window*(0.042+0.12*grazing)*(1.0-0.54*etched-0.16*scar);
-    spec += SILVER*(0.17*grazing+bevel*(0.034+0.21*max(0.0,facing.y)));
-    spec += SILVER*(abs(ridge)*0.28+0.17*length(slope))*(0.50+0.38*hill.r);
+    spec += SILVER*(0.112*grazing+bevel*(0.014+0.19*max(0.0,facing.y)));
+    spec += SILVER*(abs(ridge)*(0.11+0.23*wear)+0.13*length(slope))*(0.37+0.64*hill.r);
     body /= (1.0+0.38*hi(body));
     float cover = site.y-dot(site.xz,bed.zw);
-    float shade = 0.28+0.72*smoothstep(-0.08,min(0.42,1.33*size),cover);
+    vec2 foot = texture(profile,0.5+site.xz/(2.52*bed.xy)).rg;
+    float exposed = (cover-(foot.r-0.5)/1.75)/size;
+    float contact = smoothstep(-0.03,1.21,exposed+0.16*(hill.g-0.5));
+    float shade = 0.24+0.76*contact;
+    // The last millimetres contain fine matrix fragments in milky quartz.
+    vec3 sediment = milk*(0.047+0.12*field.r)+rock_color*(0.24+0.51*mist.g);
+    body = mix(body,sediment,(1.0-contact)*(0.43+0.38*foot.g));
     ALPHA = clamp(alpha+0.57*grazing+0.58*hi(spec),0.44,0.995);
     ALBEDO = (body*shade+spec*(0.56+0.44*shade))/(0.14+0.86*ALPHA);
 }
