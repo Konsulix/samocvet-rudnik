@@ -41,7 +41,8 @@ void vertex() {
 float panel(vec3 r,vec3 look,vec3 u,vec2 span,float width) {
     vec2 position = abs(vec2(dot(r,u),dot(r,cross(look,u))));
     vec2 mask = 1.0-smoothstep(span,span+width,position);
-    return mask.x*mask.y*smoothstep(0.13,0.65,dot(r,look));
+    float fade = 1.0-0.54*smoothstep(0.0,1.0,length(position/(span+width)));
+    return mask.x*mask.y*fade*smoothstep(0.13,0.65,dot(r,look));
 }
 
 vec3 room(vec3 r,float blur) {
@@ -52,8 +53,8 @@ vec3 room(vec3 r,float blur) {
     float bounce = panel(r,vec3(-0.83,0.10,-0.54),vec3(-0.545,0,0.837),vec2(0.12,0.28),blur*2.7);
     float sky = 0.13+0.97*smoothstep(-0.21,0.84,r.y)+0.4*max(0.0,-r.z);
     float strip = 1.0-smoothstep(0.04,0.17+blur,abs(r.y+0.19*r.x+0.086));
-    return vec3(0.057,0.065,0.092)*(sky+strip*1.43) + vec3(1.0,0.957,0.91)*(left*7.8+card*1.46)
-        + vec3(0.74,0.83,1.0)*(right*6.2+top*6.83+bounce*2.08);
+    return vec3(0.057,0.065,0.092)*(sky+strip*1.43) + vec3(1.0,0.957,0.91)*(left*6.37+card*1.35)
+        + vec3(0.74,0.83,1.0)*(right*5.81+top*5.32+bounce*2.24);
 }
 
 void fragment() {
@@ -74,9 +75,19 @@ void fragment() {
     vec2 face = vec2(dot(p,tangent),dot(p,bitangent));
     vec4 mark = texture(fields,face*vec2(0.371,0.314)+seed+0.61*n.xz);
     vec3 rolled = tangent*(mark.r-0.5)+bitangent*(mark.g-0.5);
+    // Faint interrupted striae across a prism, aligned with its basal plane.
+    vec4 terrace = texture(fields,face*vec2(0.203,0.918)+seed*0.86);
+    float flank = 1.0-smoothstep(0.09,0.47,abs(n.y));
+    rolled += bitangent*(terrace.g-0.5)*flank*0.61;
     float etch = (0.17+wear)*(0.26+0.94*mark.b)+0.19*bevel;
     vec3 bow = tangent*face.x+bitangent*(0.6*face.y);
     n = normalize(n+(rolled*(0.079*etch+scar*0.42)+bow*0.016*wear)*smoothstep(0.0,0.24,incidence));
+    // Distance to the next facet. Filter the tiny bevel along the long
+    // edges even when it projects to much less than a single pixel.
+    vec3 edge_xyz = abs(triplet(p));
+    float seam = AP-(dot(edge_xyz,vec3(1))-low(edge_xyz)-high(edge_xyz));
+    float pixel = clamp(0.69*length(fwidth(p)),0.009,0.094);
+    float lip = (1.0-smoothstep(0.0,pixel+0.016,seam))*flank*smoothstep(0.066,0.18,size);
     vec3 d = refract(-eye,n,1.0/IOR);
     vec4 hit = escape(p,d,h,delay,id);
     vec3 line = size*spin_by(spin,d);
@@ -130,9 +141,16 @@ void fragment() {
     float core = max(0.0,high_t-low_t);
     float filled = smoothstep(0.0,0.16,core);
     float phantom = filled*(1.0-smoothstep(0.14,0.53,core));
-    optical *= 1.105-0.376*filled;
+    optical *= 1.11-0.41*filled;
     optical += phantom*0.53+0.122*max(0.0,hit.w-core);
-    if (mouth>0.0) optical *= 0.79;
+    if (mouth>0.0) optical *= 0.81;
+    // The early shell is less strongly coloured. The roof of its volume
+    // makes a broken band with varying optical thickness.
+    vec3 boundary = older+clamp(low_t,0.0,hit.w)*d;
+    vec3 sides = triplet(boundary);
+    float summit = abs(old_h)-boundary.y-max(K*high(sides),K*high(-sides)-delay*growth);
+    float roof = filled*(1.0-smoothstep(0.022,0.106,summit));
+    optical *= 1.0-0.26*roof;
     float gold = 0.0;
     if (zone==3 && id>=0 && id<4) {
         gold = citrine(p,d,hit.w,abs(h),seed);
@@ -166,13 +184,18 @@ void fragment() {
     body += scatter*(1.0-attenuation)*(0.028+0.087*entry+0.14*wrap*wrap)*(0.26+bright);
     body += (scatter+vec3(0.13,0.134,0.15))*cloudy*soft*wear*(0.025+0.077*bright);
     body = mix(body,vec3(0.35,0.301,0.39)*(0.32+0.93*cloud.x+0.35*bright),min(0.76,base*(0.13+0.64*cloudy)));
+    if (size>0.104) {
+        body += fissure(p,d,hit.w,abs(h),dye*value,seed,wear);
+        body += (scatter+vec3(0.18,0.09,0.11))*roof*(0.012+0.056*far.x+0.087*cloud.y);
+    }
     float dust = 0.65*front.y+0.99*cloud.y+0.63*far.y;
     body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.029+0.21*wear*wear)*(0.44+bright);
     if (zone==1 && id>=0 && id<3) {
         vec4 first = ghost(p,d,hit.w,h,delay,0.60+seed*0.071,dye*value,seed);
         vec4 next = ghost(p,d,hit.w,h,delay,0.79+seed*0.034,dye*value,seed);
-        body = mix(body,first.rgb,first.a*0.97);
-        body = mix(body,next.rgb,next.a*0.86);
+        float strength = id==0 ? 1.0 : 0.36+0.46*seed;
+        body = mix(body,first.rgb,first.a*strength*0.97);
+        body = mix(body,next.rgb,next.a*strength*(0.61+0.34*seed));
     }
     if (zone==2 && id==0) {
         vec4 moss = plumes(p,d,hit.w,abs(h),dye*value,seed);
@@ -190,7 +213,12 @@ void fragment() {
     float fresnel = 0.045+0.43*grazing;
     spec *= fresnel*(1.06-0.22*etch-0.61*scar);
     spec += vec3(0.078,0.103,0.15)*grazing;
-    spec += vec3(0.051,0.054,0.065)*(bevel+0.23*etch*length(rolled))*bright;
+    spec += vec3(0.061,0.063,0.078)*(0.21*etch*length(rolled))*bright;
+    spec += vec3(0.071,0.074,0.082)*wear*flank*terrace.a*terrace.b*bright;
+    float rim = min(1.0,lip+0.69*bevel);
+    float ridge = 0.28+0.44*mark.b+0.16*bright+0.25*grazing;
+    spec = mix(spec,vec3(0.081,0.092,0.132)*ridge+min(spec,vec3(0.089)),rim);
+    body = mix(body,clamp(body,vec3(0.009,0.005,0.021),vec3(0.148,0.115,0.194)),0.82*bevel);
     body = mix(body,(vec3(0.056,0.036,0.063)+scatter*0.21)*(0.35+1.4*mark.b+0.63*mark.a),0.57*scar);
     vec3 sample_pos = slab*site;
     float floor_value = texture(profile,0.5+sample_pos.xz/extent).r;

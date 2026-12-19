@@ -69,21 +69,43 @@ vec4 plumes(vec3 p,vec3 d,float reach,float height,vec3 extinction,float seed) {
     vec3 a = vec3(-0.49,0.083,0.57);
     vec3 b = vec3(0.095,-0.27,0.18);
     vec3 speed = v.z+v.x*a+v.y*b;
-    vec3 depths = (vec3(-0.28,0.088,0.31)-s.z-s.x*a-s.y*b)/(speed+vec3(0.00002));
+    vec3 sign_v = 2.0*step(vec3(0),speed)-1.0;
+    vec3 depths = (vec3(-0.28,0.088,0.31)-s.z-s.x*a-s.y*b)*sign_v/max(abs(speed),vec3(0.00001));
     vec3 inside = smoothstep(vec3(0),vec3(0.053),min(depths,reach-depths));
     depths = clamp(depths,vec3(0.0),vec3(reach));
-    vec3 x = vec3(0.31,0.57,0.49)+(s.x+depths*v.x)*vec3(0.78,0.66,0.95);
-    vec3 y = vec3(0.49,0.63,0.66)-(s.y+depths*v.y)*(1.79/height);
+    vec3 along = s.y+depths*v.y;
+    vec3 x = vec3(0.31,0.57,0.49)+(s.x+depths*v.x)*vec3(0.78,0.62,0.85);
+    x += along*vec3(0.16,-0.05,0.093)*(0.42+seed);
+    vec3 y = vec3(0.47,0.62,0.71)-along*max(0.418,1.71/height);
+    vec3 edge = min(min(x,y),min(1.0-x,1.0-y));
+    inside *= smoothstep(vec3(0.0),vec3(0.071),edge);
     vec3 buds = vec3(texture(iron,vec2(x.x,y.x)).r,texture(iron,vec2(x.y,y.y)).g,
                      texture(iron,vec2(x.z,y.z)).b);
     vec3 valid = inside*smoothstep(vec3(0.08),vec3(0.39),abs(speed));
-    vec3 weights = valid*buds*vec3(0.74,1.0,0.52);
+    vec3 weights = valid*buds*vec3(0.63,1.0,0.46);
     float mask = dot(weights,vec3(1.0));
     float centre = dot(weights,depths)/max(0.0001,mask);
     float grain = particles((p+d*centre)*2.12,seed).x;
-    vec3 dust = mix(vec3(0.24,0.024,0.009),vec3(1.16,0.44,0.089),grain);
+    vec3 dust = mix(vec3(0.159,0.012,0.008),vec3(1.174,0.331,0.048),grain);
     vec3 atten = exp2(-extinction*centre*0.88);
-    return vec4(dust*atten*(0.64+0.50*buds.r),1.0-exp2(-mask*2.7));
+    return vec4(dust*atten*(0.49+0.51*buds.r+0.29*buds.g),1.0-exp2(-mask*2.94));
+}
+
+// A little veiled fissure crossing a growth face. The same fracture
+// appears at different heights through two neighbouring prism facets.
+vec3 fissure(vec3 p,vec3 d,float reach,float h,vec3 extinction,float seed,float wear) {
+    vec3 n = normalize(vec3(0.64-1.23*seed,0.68,0.65));
+    float speed = dot(n,d);
+    float t = (dot(vec3(0,h*(0.27+0.29*seed),0)-p,n))/(abs(speed)>0.00001 ? speed : 0.00001);
+    float inside = smoothstep(0.0,0.064,min(t,reach-t))*smoothstep(0.071,0.26,abs(speed));
+    vec3 q = p+clamp(t,0.0,reach)*d;
+    vec2 uv = vec2(q.x-0.412*q.y,q.z+0.63*q.x);
+    vec4 sheet = texture(fields,uv*vec2(0.56,0.39)+seed);
+    float frost = smoothstep(0.26,0.86,sheet.b+0.42*sheet.a+0.25*wear);
+    float bands = smoothstep(0.078,0.38,abs(sheet.r-0.5)+0.4*abs(sheet.g-0.5));
+    float patch = 1.0-smoothstep(0.16,0.91,abs(q.x-0.21+0.36*seed)+0.13*sheet.g);
+    float dust = 0.069+0.39*sheet.a+0.115*bands;
+    return exp2(-extinction*(0.11+max(0.0,t)))*inside*patch*frost*dust*(0.12+wear);
 }
 
 // Fraction of the path in the citrine sector. Diffusion softens the front
