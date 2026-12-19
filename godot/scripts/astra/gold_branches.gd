@@ -135,7 +135,7 @@ func _split(path: PackedVector3Array,radii: PackedFloat32Array,normal: Vector3,
             length_v += path[i].distance_to(path[i-1])
         var spread := sin(PI*t)*peel
         var r := radii[i]
-        var offset := r*(0.62+0.41*sin(PI*t))+spread
+        var offset := r*(0.35+0.68*sin(PI*t))+spread
         var k := length_v*18.0
         strand.append(path[i]+dir*offset+tangent*(spread*0.54*sin(t*TAU)+0.04*r*sin(k)))
         widths.append(r*width*(0.96+0.21*sin(k+turn)))

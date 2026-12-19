@@ -132,7 +132,7 @@ func _pillow(point: Vector3,normal: Vector3,size: float) -> void:
         for j in rng.randi_range(2,7):
             var a := _f(0.0,TAU)
             var ray := dir*cos(a)+cross_dir*sin(a)
-            var spot := center+ray*s*_f(0.68,0.93)+normal*s*_f(-0.08,0.52)
+            var spot := center+ray*s*_f(0.57,0.744)+normal*s*_f(-0.08,0.34)
             _lobe(spot,frame,s*_f(0.23,0.57),shade*_f(0.81,1.13))
 
 func _lobe(p: Vector3,frame: Basis,r: float,tone: float) -> void:
