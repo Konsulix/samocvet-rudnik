@@ -1,0 +1,90 @@
+extends RefCounted
+
+const TITLE := "Native Gold"
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Lode := preload("res://scripts/astra/gold_lode.gd")
+const Gold := preload("res://scripts/astra/gold_smith.gd")
+const Branches := preload("res://scripts/astra/gold_branches.gd")
+
+enum Habit { FEATHER, WIRE, OCTAHEDRA }
+
+var rng := RandomNumberGenerator.new()
+var genes := {}
+var targets := {}
+var hand: float
+var habit: int
+var bed: Lode
+var smith: Gold
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.24,0.49,0.71))
+
+static func build(seed_v: int) -> Node3D:
+    return new()._make(seed_v)
+
+func _f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _pin(key: String, label: String, p: Vector3) -> void:
+    genes[key] = label
+    targets[key] = p
+
+func _make(seed_v: int) -> Node3D:
+    rng.seed = seed_v ^ 0x4299c161
+    var root := Node3D.new()
+    root.name = TITLE
+    var share := rock_share(seed_v)
+    root.set_meta("rock_share",share)
+    var chooser := RandomNumberGenerator.new()
+    chooser.seed = seed_v ^ 0x7d255df
+    var roll := chooser.randf()
+    habit = Habit.FEATHER if roll<0.37 else (Habit.WIRE if roll<0.7 else Habit.OCTAHEDRA)
+    var hopper := habit==Habit.OCTAHEDRA and chooser.randf()<0.52
+    var alloy := chooser.randf()<0.13
+    var palette := chooser.randi_range(0,2)
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    var tilt := _f(-0.32,0.32)
+    var pitch := _f(0.17,0.39)
+    var frame := Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.17,0.18))
+    var span := Vector2(0.84,0.59) if share.kind=="compact" else (Vector2(1.07,0.75) if share.kind=="medium" else Vector2(1.34,0.93))
+    var size := Vector3(span.x*_f(0.96,1.10),_f(0.41,0.68),span.y*_f(0.9,1.12))
+    bed = Lode.new(seed_v,frame,size,palette,false)
+    smith = Gold.new(seed_v,bed)
+    var cluster := Branches.new(seed_v,smith,bed,hand)
+    match habit:
+        Habit.FEATHER:
+            cluster.feather()
+            _pin("dendrite","Feather gold",cluster.main)
+        Habit.WIRE:
+            cluster.wire()
+            _pin("wire","Wire gold",cluster.main)
+        Habit.OCTAHEDRA:
+            cluster.octahedra(hopper)
+            _pin("octahedron","Octahedra",cluster.main)
+            if hopper:
+                _pin("hopper","Hoppers",cluster.pit)
+    if alloy:
+        _pin("electrum","Electrum",cluster.tip)
+    _scatter()
+    bed.finish(root)
+    smith.metal(root,1.0 if alloy else 0.0)
+    smith.set_mass(root,bed.rock,0.74,19.3)
+    var grown := {}
+    for key in genes:
+        grown[key] = [[targets[key],Vector3.BACK]]
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",grown)
+    root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
+    return root
+
+func _scatter() -> void:
+    for i in rng.randi_range(11,21):
+        var x := _f(-0.6,0.6)
+        var z := bed.fault*x+_f(-0.24,0.24)
+        var r := _f(0.039,0.153)
+        var basis := bed.frame*Basis.from_euler(Vector3(_f(-0.82,0.86),_f(0.0,TAU),_f(-0.71,0.72)))
+        for j in rng.randi_range(2,5):
+            var p := bed.point(x+_f(-r,r),z+_f(-r,r))
+            var size := Vector3(_f(0.62,1.34),_f(0.7,1.74),_f(0.47,0.89))*r
+            smith.bud(p,basis,size,_f(0.27,0.89),0,0.91)
+            r *= 0.76
