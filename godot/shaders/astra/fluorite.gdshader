@@ -416,15 +416,16 @@ vec4 fluid(vec3 origin, vec3 ray, float reach, vec3 host, float seed) {
     vec3 vn = studio_normal(n);
     vec2 uv = closest.xy+closest.z*vec2(0.59,0.66);
     vec3 detail = textureLod(veils,uv*0.23+seed,1.25).rgb;
-    float side = gap + (detail.r-0.5)*smoothstep(0.65,1.0,gap)*0.16;
-    float outline = smoothstep(0.74,0.98,side);
-    float bank = 1.0-smoothstep(0.0,0.116,abs(side-0.89));
+    float side = gap + (detail.r-0.5)*smoothstep(0.43,1.0,gap)*0.32;
+    side += 0.14*(detail.g-0.5)*gap;
+    float outline = smoothstep(0.59,1.03,side);
+    float bank = 1.0-smoothstep(0.0,0.16,abs(side-0.84));
     float lip_light = 0.21+0.79*abs(dot(vn,normalize(vec3(-0.49,0.75,0.15))));
-    vec3 liquid = host*(0.62+0.31*detail.g)+vec3(0.007,0.067,0.095)*(1.0-vn.y);
-    liquid = mix(liquid,vec3(0.002,0.011,0.019),0.86*outline);
-    liquid += vec3(0.31,0.74,0.87)*bank*lip_light*lip_light*(0.27+0.68*detail.r);
-    liquid += vec3(0.23,0.49,0.52)*smoothstep(0.28,0.81,-vn.y)*(1.0-outline);
-    float opacity = 1.0-smoothstep(0.98,1.065,side);
+    vec3 liquid = host*(0.47+0.61*detail.g)+vec3(0.003,0.022,0.034)*(1.0-vn.y);
+    liquid = mix(liquid,vec3(0.002,0.011,0.019),0.71*outline);
+    liquid += vec3(0.20,0.48,0.64)*bank*lip_light*lip_light*(0.07+0.63*detail.r);
+    liquid += vec3(0.061,0.123,0.156)*smoothstep(0.33,0.85,-vn.y)*(1.0-outline);
+    float opacity = 0.84*(1.0-smoothstep(0.86,1.12,side));
     vec3 wet = refract(ray,n,1.072);
     if (dot(wet,wet)>0.1) {
         vec3 delta = lip-bubble;
@@ -440,8 +441,9 @@ vec4 fluid(vec3 origin, vec3 ray, float reach, vec3 host, float seed) {
             float shade = smoothstep(0.29,0.98,g);
             vec3 air = mix(0.63*host+vec3(0.032,0.069,0.096),vec3(0.001,0.005,0.013),shade);
             air += vec3(0.40,0.81,0.99)*rim_light*(0.11+0.85*max(0.0,-gas.y));
-            air += vec3(1.0,0.99,0.93)*(1.92*flash+0.56*gleam);
-            liquid = mix(liquid,air,1.0-smoothstep(0.93,1.12,g));
+            air += vec3(1.0,0.99,0.93)*(1.65*flash+0.41*gleam);
+            liquid = mix(liquid,air,1.0-smoothstep(0.89,1.15,g));
+            opacity = max(opacity,1.0-smoothstep(0.94,1.14,g));
         }
     }
     return vec4(liquid,opacity);
@@ -662,7 +664,11 @@ void fragment() {
     body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
     if (cavity.w>0.0 && owner==lead) {
-        vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,d),hit.w,body,seed);
+        // Compress the apparent displacement at the outer facets so one
+        // gas sphere stays readable across a corner. The liquid interface
+        // still bends the sightline and the glass behind it uses full IOR.
+        vec3 sight = normalize(mix(-view,d,0.043));
+        vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,sight),3.6,body,seed);
         body = mix(body,water_drop.rgb,water_drop.a);
         alpha = mix(alpha,0.97,water_drop.a);
         spec *= 1.0-0.52*water_drop.a;
