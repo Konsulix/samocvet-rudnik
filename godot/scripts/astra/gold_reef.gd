@@ -36,7 +36,7 @@ func _init(seed_v: int, cluster: Branches) -> void:
     for j in rng.randi_range(7,11):
         var index := rng.randi_range(4,count-8)
         var start := vein[index]
-        var extent := _f(0.28,0.57)
+        var extent := _f(0.31,0.63)
         var side := -1.0 if j%2==0 else 1.0
         var dir := Vector2(hand*_f(-0.89,0.44),side*_f(0.29,0.81)).normalized()
         var stringer := PackedVector2Array()
@@ -48,6 +48,17 @@ func _init(seed_v: int, cluster: Branches) -> void:
             stringer.append(q)
             radii.append((1.0-0.76*t)*_f(0.31,0.55)*thick[index])
         _fill(stringer,radii,false)
+        if j%2==0:
+            # Fracture relay. An oblique crack changes direction when
+            # it meets a second cleavage and pinches into fine gold.
+            var v := Vector2(dir.x+hand*0.71,0.24*dir.y).normalized()
+            var tail := PackedVector2Array()
+            var widths := PackedFloat32Array()
+            for k in 9:
+                var q := stringer[5]+v*(k*0.034)+dir*_f(-0.013,0.011)
+                tail.append(q)
+                widths.append(radii[5]*(1.0-k*0.1)*_f(0.43,0.96))
+            _fill(tail,widths,false)
     var core := vein[26]
     cluster.main = bed.point(core.x,core.y)
     var high := vein[-4]
@@ -72,11 +83,11 @@ func _fill(pts: PackedVector2Array,radii: PackedFloat32Array,main: bool) -> void
         var site := bed.point(p.x,p.y)
         path.append(site+bed.frame.y*r*_f(-0.46,0.14))
         if i%2==0 and main:
-            var basis := plane.rotated(plane.x,_f(-0.64,0.34))
+            var basis := plane.rotated(plane.x,_f(-0.42,0.41))
             var size := Vector3(_f(0.91,1.71),_f(0.61,1.27),_f(0.68,1.31))*r
             var lift := smoothstep(0.53,0.94,i/float(pts.size()))
-            size *= Vector3(1.0,0.35+0.65*lift,0.71+0.32*lift)
-            site -= bed.frame.y*r*0.19*(1.0-lift)
+            size *= Vector3(0.93,0.41+0.44*lift,0.63+0.24*lift)
+            site -= bed.frame.y*r*0.15*(1.0-lift)
             if i>18 and rng.randf()<0.31:
                 smith.bud(site,basis,size,_f(0.23,0.73))
             else:
@@ -89,7 +100,12 @@ func _fill(pts: PackedVector2Array,radii: PackedFloat32Array,main: bool) -> void
                 else:
                     smith.clot(point,q,size*_f(0.37,0.74),_f(0.35,0.75))
         elif rng.randf()<0.45:
-            smith.clot(site,plane,Vector3(_f(0.7,1.81),_f(0.51,1.37),_f(0.77,1.98))*r,0.65)
+            var s := Vector3(_f(0.7,1.81),_f(0.51,1.37),_f(0.77,1.98))*r
+            if main:
+                var crystal := plane.rotated(plane.y,0.57*sin(1.6*i+bed.phase))
+                smith.bud(site,crystal,s*Vector3(1.07,0.46,0.68),0.43)
+            else:
+                smith.clot(site,plane,s*Vector3(0.95,0.76,1.01),0.65)
     if main:
         _inlay(pts,radii)
     else:
@@ -114,7 +130,7 @@ func _inlay(pts: PackedVector2Array,radii: PackedFloat32Array) -> void:
         var cross_section := PackedVector3Array()
         var ns := PackedVector3Array()
         var swell := sin(21.3*t+bed.phase)+0.48*sin(33.54*t)
-        var rise := 0.22+0.22*swell+0.21*t
+        var rise := 0.33+0.23*swell+0.18*t
         var dip := 0.37*sin(13.71*t+bed.phase)
         var left := 1.04+0.34*sin(17.5*t)+noise.randf_range(-0.28,0.29)
         var right := 0.88+0.45*cos(27.5*t)+noise.randf_range(-0.26,0.25)

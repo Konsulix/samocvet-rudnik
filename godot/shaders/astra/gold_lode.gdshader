@@ -87,7 +87,8 @@ void fragment() {
     float split_face = max(chip,1.0-face)*(0.57+0.43*inside);
     vec3 core = mix(fresh,chalk,0.38+0.25*slab);
     base = mix(base,core,split_face*(rock==2 ? 0.85 : 0.64));
-    base = mix(base,chalk*(1.0+0.56*bed.w),quartz*(0.94-0.28*weather));
+    vec3 vein = mix(chalk,vec3(0.62,0.59,0.53),0.32*bed.w);
+    base = mix(base,vein*(1.0+0.63*bed.w),quartz*(0.94-0.28*weather));
     float lens = 1.0-smoothstep(0.003,0.029,abs(folds+bed.y*0.55+0.036*bump.x));
     base = mix(base,chalk,0.49*lens*(1.0-0.68*weather));
     if (talus.w!=0.0) {
