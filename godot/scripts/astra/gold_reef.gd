@@ -74,6 +74,9 @@ func _fill(pts: PackedVector2Array,radii: PackedFloat32Array,main: bool) -> void
         if i%2==0 and main:
             var basis := plane.rotated(plane.x,_f(-0.64,0.34))
             var size := Vector3(_f(0.91,1.71),_f(0.61,1.27),_f(0.68,1.31))*r
+            var lift := smoothstep(0.53,0.94,i/float(pts.size()))
+            size *= Vector3(1.0,0.35+0.65*lift,0.71+0.32*lift)
+            site -= bed.frame.y*r*0.19*(1.0-lift)
             if i>18 and rng.randf()<0.31:
                 smith.bud(site,basis,size,_f(0.23,0.73))
             else:
@@ -87,4 +90,58 @@ func _fill(pts: PackedVector2Array,radii: PackedFloat32Array,main: bool) -> void
                     smith.clot(point,q,size*_f(0.37,0.74),_f(0.35,0.75))
         elif rng.randf()<0.45:
             smith.clot(site,plane,Vector3(_f(0.7,1.81),_f(0.51,1.37),_f(0.77,1.98))*r,0.65)
-    smith.sweep(path,radii,bed.frame.y,0.81,_f(-0.55,0.45),0.66,9,0.23)
+    if main:
+        _inlay(pts,radii)
+    else:
+        smith.sweep(path,radii,bed.frame.y,0.65,_f(-0.55,0.45),0.66,9,0.23)
+
+# Gold fills a broken, pinching fissure. Follow the actual quartz surface
+# across its width, letting one edge vanish under the wall while the other
+# breaks through. Each row is a closed cross-section with a buried keel.
+func _inlay(pts: PackedVector2Array,radii: PackedFloat32Array) -> void:
+    var noise := RandomNumberGenerator.new()
+    noise.seed = rng.state
+    var prev := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var strike := bed.frame.x*hand
+    var up := bed.frame.y
+    var side := bed.frame.z
+    var ends := PackedFloat32Array([-1.0,-0.89,-0.62,-0.27,0.0,0.31,0.63,0.91,1.0])
+    for i in pts.size():
+        var t := i/float(pts.size()-1)
+        var r := radii[i]
+        var p := pts[i]
+        var cross_section := PackedVector3Array()
+        var ns := PackedVector3Array()
+        var swell := sin(21.3*t+bed.phase)+0.48*sin(33.54*t)
+        var rise := 0.22+0.22*swell+0.21*t
+        var dip := 0.37*sin(13.71*t+bed.phase)
+        var left := 1.04+0.34*sin(17.5*t)+noise.randf_range(-0.28,0.29)
+        var right := 0.88+0.45*cos(27.5*t)+noise.randf_range(-0.26,0.25)
+        var heel := bed.point(p.x,p.y)
+        var depth := 0.104+0.36*r
+        var middle := heel-up*depth
+        for u in ends:
+            var z := (left if u<0.0 else right)*u*r
+            var point := bed.point(p.x,p.y+z)
+            var flat := 1.0-0.65*pow(absf(u),4.0)
+            var h := r*(flat*rise+dip*u+noise.randf_range(-0.073,0.088))
+            var lip := pow(absf(u),7.0)
+            cross_section.append(point+up*(h-0.43*r*lip))
+            var tangent := noise.randf_range(-0.21,0.19)
+            ns.append((up+strike*tangent+side*(u*0.42-dip+3.1*u*lip)).normalized())
+        for u: float in [1.0,0.0,-1.0]:
+            var z := (left if u<0.0 else right)*u*r
+            cross_section.append(middle+side*z*0.82)
+            ns.append((-up+side*u).normalized())
+        var shade := Color(noise.randf_range(0.39,0.68),0.94,0.0)
+        if i>0:
+            smith.bridge(prev,cross_section,normals,ns,shade,0.42)
+        if i==0 or i==pts.size()-1:
+            var end_normal := strike*(-1.0 if i==0 else 1.0)
+            for j in cross_section.size():
+                smith.facet(cross_section[j-1],cross_section[j],heel-up*(0.37*depth),
+                        end_normal,end_normal,end_normal,shade)
+        bed.shade(heel,r*0.57)
+        prev = cross_section
+        normals = ns
