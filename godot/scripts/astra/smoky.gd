@@ -58,7 +58,11 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
     root.set_meta("rock_kind",["leucogranite","greenschist","rose_granite"][plan.rock])
-    root.set_meta("glow",Color("556c84").lerp(Color("ab754e"),0.54*plan.warm))
+    # A quiet counterlight for the dark point, kept out of the optical body.
+    var shade: Color = [Color("526d89"),Color("516b82"),Color("675f7d")][plan.rock]
+    shade = shade.lerp(Color("ac774c"),0.31*plan.warm)
+    if plan.morion: shade = shade.lerp(Color("7393a1"),0.53)
+    root.set_meta("glow",shade)
     return root
 
 ## A projected point on one growth can sit behind the next leaf of the same

@@ -264,14 +264,21 @@ void fragment() {
     vec2 relief = (vec2(aged.r,aged.b)-vec2(0.5,0.45))*vec2(0.064,0.092)*(wear+0.07);
     vec3 rear = normalize(hit.xyz+vec3(relief.x*away.x,relief.y,relief.x*away.y));
     vec3 bounce = reflect(ray,rear);
-    float internal = 1.0-smoothstep(0.746,0.794,dot(ray,rear));
+    float incidence = dot(ray,rear);
+    float internal = 1.0-smoothstep(0.738,0.798,incidence);
     vec4 next = traverse(far_point-0.002*hit.xyz,bounce,h,shape,peak,strikes[id],seam);
     vec3 last = far_point+bounce*next.w;
     vec3 escaped = refract(ray,-rear,1.543);
     vec3 again = refract(bounce,-next.xyz,1.543);
     vec3 echo = reflect(bounce,next.xyz);
-    if (dot(again,again)<0.2) again = echo;
-    if (dot(escaped,escaped)<0.2) escaped = bounce;
+    // At the critical angle the emerging ray grazes the far facet. Continue
+    // from that tangent across the narrow rough transition into reflection.
+    if (dot(again,again)<0.2) {
+        float c = dot(bounce,next.xyz);
+        vec3 tangent = normalize(bounce-c*next.xyz);
+        again = mix(echo,tangent,smoothstep(0.713,0.762,c));
+    }
+    if (dot(escaped,escaped)<0.2) escaped = normalize(ray-incidence*rear);
     vec3 travel = normalize(mix(escaped,again,internal)+0.0001*ray);
     vec3 exit_point = mix(far_point,last,internal);
     float length_in = min(7.5,hit.w+internal*next.w);
@@ -294,6 +301,11 @@ void fragment() {
     float growth_stage = level+0.093*(plume.r-0.49)+0.048*mid.x;
     float zone = smoothstep(0.45,0.49,growth_stage)-smoothstep(0.50,0.585,growth_stage);
     depth *= 0.379+0.482*smoothstep(0.11,0.64,level)+1.051*band+0.34*zone*wear;
+    // A broken curtain of denser colour, following the original growth
+    // front through the middle of the prism. It attenuates the entire ray.
+    float curtain = smoothstep(0.44,0.79,plume.r+0.37*(curl.r-0.50))*(1.0-minor);
+    float middle = smoothstep(0.14,0.45,level)*(1.0-smoothstep(0.61,0.93,level));
+    depth *= 1.0+0.34*middle*(curtain-0.15)*(0.41+wear);
     if (morion) depth *= mix(1.36,2.17,smoothstep(0.145,0.76,level));
     depth *= 1.0-0.206*minor;
     vec3 absorption = dye*depth;
@@ -345,7 +357,11 @@ void fragment() {
     vec3 reflected = frame*reflect(eye,normal);
     vec3 shift = frame*face*radius;
     vec3 r = normalize(reflected+shift*0.59);
-    vec3 spec = reflectors(r)*fresnel*(0.79+0.38*growth.r);
+    vec3 spec = reflectors(r)*fresnel*(0.73+0.47*growth.r);
+    // Retain narrow edge lights while easing the widest panel reflections
+    // on weathered prism faces. Growth steps interrupt their trailing edge.
+    float diffusion = side*(1.0-bevel)*smoothstep(0.07,0.45,hi(spec));
+    spec *= 1.0-diffusion*(0.075+wear*(0.093+0.16*growth.g+0.11*abs(steps)));
     spec += vec3(0.648,0.764,0.929)*(0.093*pow(grazing,4.0)+bevel*(0.005+0.132*max(0.0,r.y)));
     spec += vec3(0.86,0.91,1.0)*(abs(steps)*0.128+0.122*etched)*wear*(0.39+0.61*height);
     spec += vec3(0.625,0.63,0.69)*broken*(0.039+0.247*growth.g+0.126*growth.r);
