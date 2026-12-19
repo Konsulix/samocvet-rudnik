@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Generator := preload("res://scripts/astra/gold.gd")
+const Metal := preload("res://scripts/astra/gold_smith.gd")
 const SAMPLES := 4096
 
 func _init() -> void:
@@ -20,7 +21,12 @@ func _init() -> void:
             keys.append(picks.companion)
         for key in keys:
             stats[key] = stats.get(key,0)+1
-        if i<=limit: print("GOLD ",i," "," ".join(keys))
+        if i<=limit:
+            print("GOLD ",i," "," ".join(keys))
+            if args.has("assay"):
+                var metal := Metal.new(i,null)
+                print("ASSAY %d %s wear %.4f tint %.4f oxide %.4f"%[
+                        i, "fresh" if metal.age<0.14 else "worn",metal.age,metal.tint,metal.iron])
     for key in stats:
         print("ROLL %s %d / %d (%.2f%%)"%[key,stats[key],SAMPLES,100.0*stats[key]/SAMPLES])
     quit()
