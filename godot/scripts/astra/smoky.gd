@@ -1,0 +1,80 @@
+## Smoky quartz from an Alpine cleft. Construction uses only CPU data and
+## fresh per-specimen resources, including the optical boundary tables.
+extends RefCounted
+
+const TITLE := "Smoky Quartz"
+const Layout := preload("res://scripts/astra/smoky_layout.gd")
+const Cut := preload("res://scripts/astra/smoky_cut.gd")
+const Matrix := preload("res://scripts/astra/smoky_matrix.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const FIELDS := "res://assets/astra/smoky_fields.png"
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return Layout.rock_share(seed_v)
+
+static func build(seed_v: int) -> Node3D:
+    var plan := Layout.new(seed_v)
+    plan.grow()
+    var root := Node3D.new()
+    root.name = TITLE
+    var rock := Matrix.new()
+    rock.make(seed_v,plan)
+    rock.batch.finish(root,"Lode",rock.material(),"base")
+    var crystals := Batch.new()
+    for cut in plan.prisms:
+        cut.emit(crystals)
+    crystals.finish(root,"Smoky",_glass(plan),"crystal")
+    var genes := {}
+    var sites := {}
+    var habit: String = Layout.HABITS[plan.habit]
+    var key := habit.to_snake_case()
+    genes[key] = habit
+    sites[key] = [plan.prisms[0].pin(0.74)]
+    if plan.morion:
+        genes["morion"] = "Morion"
+        sites["morion"] = [plan.prisms[0].pin(0.91)]
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",sites)
+    root.set_meta("rock_share",plan.share)
+    root.set_meta("rock_kind",["leucogranite","greenschist","rose_granite"][plan.rock])
+    root.set_meta("glow",Color("556c84").lerp(Color("ab754e"),0.54*plan.warm))
+    return root
+
+static func _glass(plan: Layout) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/smoky.gdshader")
+    mat.set_shader_parameter("fields",load(FIELDS))
+    mat.set_shader_parameter("stone",load(Matrix.MARBLE))
+    mat.set_shader_parameter("granite",load(Matrix.GRANITE))
+    mat.set_shader_parameter("phase",plan.phase)
+    mat.set_shader_parameter("warm",plan.warm)
+    mat.set_shader_parameter("density",plan.opacity)
+    mat.set_shader_parameter("morion",plan.morion)
+    mat.set_shader_parameter("shelf",Vector4(plan.size.x,plan.size.y,plan.slope.x,plan.slope.y))
+    mat.set_shader_parameter("base_color",[Vector3(0.34,0.31,0.25),Vector3(0.077,0.128,0.14),
+            Vector3(0.26,0.156,0.118)][plan.rock])
+    var walls := PackedVector4Array()
+    var peaks := PackedVector4Array()
+    var strikes := PackedVector4Array()
+    var roots := PackedVector4Array()
+    var rotations := PackedVector4Array()
+    var lengths := PackedFloat32Array()
+    for i in Cut.LIMIT:
+        var cut := plan.prisms[mini(i,plan.prisms.size()-1)]
+        walls.append(cut.walls)
+        peaks.append(cut.crown)
+        strikes.append(cut.strike)
+        if i>=12: continue
+        var p := cut.origin
+        var q := cut.frame.get_rotation_quaternion()
+        roots.append(Vector4(p.x,p.y,p.z,cut.radius))
+        rotations.append(Vector4(q.x,q.y,q.z,q.w))
+        lengths.append(cut.height)
+    mat.set_shader_parameter("profiles",walls)
+    mat.set_shader_parameter("crowns",peaks)
+    mat.set_shader_parameter("strikes",strikes)
+    mat.set_shader_parameter("roots",roots)
+    mat.set_shader_parameter("rotations",rotations)
+    mat.set_shader_parameter("lengths",lengths)
+    mat.set_shader_parameter("neighbors",mini(12,plan.prisms.size()))
+    return mat

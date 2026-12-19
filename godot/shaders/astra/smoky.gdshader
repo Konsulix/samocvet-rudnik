@@ -1,0 +1,271 @@
+shader_type spatial;
+// One depth-writing surface. Travel through the crystal analytically, then
+// intersect the transmitted ray with the other prisms and the cleft below.
+render_mode unshaded, cull_back;
+
+uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D granite : source_color, repeat_enable, filter_linear_mipmap;
+uniform vec4 profiles[16];
+uniform vec4 crowns[16];
+uniform vec4 strikes[16];
+uniform vec4 roots[12];
+uniform vec4 rotations[12];
+uniform float lengths[12];
+uniform int neighbors;
+uniform float phase;
+uniform float warm;
+uniform float density;
+uniform bool morion;
+uniform vec4 shelf;
+uniform vec3 base_color;
+varying vec3 site;
+varying vec4 cell;
+varying flat vec4 spin;
+varying flat mat3 frame;
+
+#include "res://shaders/astra/common/optics.gdshaderinc"
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
+                 normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
+                 normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
+    cell = CUSTOM0;
+    site = VERTEX;
+    spin = CUSTOM1;
+}
+
+// Normals to alternate m faces, 120 degrees apart. The opposing three
+// correspond to the negative components. Clockwise order matches smoky_cut.
+vec3 section(vec2 p) {
+    return vec3(p.y,0.866025404*p.x-0.5*p.y,-0.866025404*p.x-0.5*p.y);
+}
+
+vec3 to3(vec3 w,float y) {
+    return vec3(0.866025404*(w.y-w.z),y,w.x-0.5*(w.y+w.z));
+}
+
+vec3 outward(vec3 room,vec3 velocity) {
+    return mix(vec3(1e4),max(vec3(0.0001),room)/max(velocity,vec3(0.0001)),step(vec3(0.0001),velocity));
+}
+
+// Positive exit from a convex intersection. The upper and lower r and z
+// faces have opposite handedness. A fracture is a real additional plane.
+vec4 traverse(vec3 p,vec3 d,float height,vec4 shape,vec4 apex,vec4 fracture) {
+    vec3 walls = shape.xzy;
+    vec3 coord = section(p.xz);
+    vec3 drift = section(d.xz);
+    vec3 nose = section(apex.xy);
+    vec3 sides = (walls-sign(drift)*coord)/max(vec3(0.00001),abs(drift));
+    vec3 a = outward(height-p.y-shape.w*(coord-nose),d.y+shape.w*drift);
+    vec3 b = outward(height+apex.z-p.y+shape.w*(coord-nose),d.y-shape.w*drift);
+    vec3 roof = min(a,b);
+    vec3 dist = min(sides,roof);
+    vec3 ny = step(roof,sides);
+    vec3 nxz = mix(sign(drift),mix(vec3(-shape.w),vec3(shape.w),step(a,b)),ny);
+    float base = p.y/max(0.00001,-d.y);
+    if (apex.w>0.5) {
+        vec3 c = outward(p.y+apex.z-shape.w*(coord+nose),-d.y+shape.w*drift);
+        vec3 e = outward(p.y+shape.w*(coord+nose),-d.y-shape.w*drift);
+        vec3 low = min(c,e);
+        vec3 bottom = step(low,dist);
+        nxz = mix(nxz,mix(vec3(-shape.w),vec3(shape.w),step(c,e)),bottom);
+        ny = mix(ny,vec3(-1),bottom);
+        dist = min(dist,low);
+        base = 1e4;
+    }
+    float t = lo(dist);
+    // Resolve ties at a vertex in a deterministic order.
+    vec3 pick = dist.x<=t ? vec3(1,0,0) : (dist.y<=t ? vec3(0,1,0) : vec3(0,0,1));
+    vec3 n = normalize(to3(nxz*pick,dot(ny,pick)));
+    if (base<t && d.y<0.0) {
+        n = vec3(0,-1,0);
+        t = base;
+    }
+    float v = dot(fracture.xyz,d);
+    float hit = (fracture.w-dot(fracture.xyz,p))/max(v,0.00001);
+    if (v>0.00001 && hit<t) {
+        n = fracture.xyz;
+        t = hit;
+    }
+    return vec4(n,max(0.001,t));
+}
+
+// A dark gallery with pale sky and broad silk strips. Small changes of
+// direction move the reflections across the cut, even on the long m faces.
+vec3 gallery(vec3 r) {
+    float sky = smoothstep(-0.49,0.92,r.y);
+    float sash = smoothstep(0.18,0.62,abs(r.x+0.29*r.y));
+    float high = panel(r,vec3(-0.47,0.73,-0.49),vec3(-0.723,0,0.691),vec2(0.41,0.34),0.11);
+    float side = panel(r,vec3(0.91,0.18,-0.37),vec3(-0.376,0,-0.927),vec2(0.21,0.69),0.085);
+    float low = panel(r,vec3(-0.89,-0.12,0.44),vec3(0.44,0,0.897),vec2(0.14,0.49),0.08);
+    return vec3(0.05,0.059,0.084)*(0.42+1.24*sky)
+        + vec3(0.47,0.50,0.56)*(0.16+sky*sky)*(0.26+0.74*sash)
+        + vec3(1.0,0.85,0.65)*(1.3*high+0.94*low)+vec3(0.83,0.91,1.0)*side;
+}
+
+vec3 reflectors(vec3 r) {
+    float left = panel(r,vec3(-0.726,0.407,0.554),vec3(0.607,0,0.796),vec2(0.12,0.398),0.073);
+    float right = panel(r,vec3(0.924,0.225,0.309),vec3(0.317,0,-0.949),vec2(0.051,0.47),0.036);
+    float top = panel(r,vec3(-0.145,0.972,-0.184),vec3(0.989,0.148,0),vec2(0.67,0.109),0.051);
+    float rim = smoothstep(0.54,0.96,-r.z+0.28*r.y);
+    return vec3(1,0.929,0.834)*(left*8.15+0.42*rim)
+          +vec3(0.822,0.898,1)*(right*9.5+top*6.66+0.41*max(r.y,0.0)+0.085);
+}
+
+// Re-enter the actual seeded layout, including the faceted outlines of
+// neighbours. The remote terminations are simplified to concentric roofs.
+vec4 beyond(vec3 origin,vec3 d,int owner,vec3 smoke) {
+    float nearest = 10.0;
+    vec4 result = vec4(0);
+    float slope = d.y-dot(shelf.zw,d.xz);
+    float floor_t = (dot(shelf.zw,origin.xz)-origin.y)/min(-0.0001,slope);
+    vec3 ground = origin+d*clamp(floor_t,0.0,6.0);
+    vec2 g = ground.xz/shelf.xy;
+    if (slope<0.0 && floor_t>0.0 && dot(g,g)<1.02) {
+        nearest = floor_t;
+        vec3 rock = textureLod(stone,ground.xz*vec2(0.48,0.51)+vec2(phase,-0.32*phase),1.6).rgb;
+        vec3 grit = textureLod(granite,vec2(ground.x+0.48*ground.z,-0.15*ground.x-0.88*ground.z)*0.68+phase*0.68,1.6).rgb;
+        result = vec4(base_color*(0.16+1.91*rock)*(0.34+1.84*grit),1.0);
+    }
+    for (int i=0;i<12;i++) {
+        if (i>=neighbors) break;
+        if (i==owner) continue;
+        vec4 b = roots[i];
+        vec4 q = rotations[i];
+        vec3 p = rotate_by(vec4(-q.xyz,q.w),origin-b.xyz)/b.w;
+        vec3 v = rotate_by(vec4(-q.xyz,q.w),d);
+        vec3 x = section(p.xz);
+        vec3 dx = section(v.xz);
+        vec3 size = profiles[i].xzy;
+        vec3 t0 = (-size-x)*reciprocal(dx);
+        vec3 t1 = (size-x)*reciprocal(dx);
+        float start = max(0.0,hi(min(t0,t1)));
+        float end = lo(max(t0,t1));
+        if (end<=start || start*b.w>=nearest) continue;
+        vec3 point = p+v*start;
+        float z = lengths[i]-point.y;
+        float edge = hi(abs(section(point.xz)));
+        if (z<0.98*edge || point.y<0.0 || (crowns[i].w>0.5 && point.y<0.98*edge)) continue;
+        nearest = start*b.w;
+        float line = 1.0-smoothstep(0.012,0.105,abs(z-1.11*edge));
+        float vertical = 1.0-smoothstep(0.04,0.34,min(end-start,1.0));
+        vec3 m = section(point.xz)/size;
+        float facet = step(0.99,abs(m.y))*0.15+step(0.99,abs(m.z))*0.39;
+        float shade = 0.13+0.57*facet+0.56*vertical+0.63*line;
+        vec3 mineral = mix(vec3(0.206,0.225,0.252),smoke,0.68)*shade;
+        result = vec4(mineral,0.9);
+    }
+    return result;
+}
+
+float edge_distance(vec3 p,float h,vec4 shape,vec4 apex) {
+    vec3 gap = max(vec3(0),shape.xzy-abs(section(p.xz)));
+    vec3 x = section(p.xz-apex.xy);
+    float y = h-p.y;
+    if (apex.w>0.5 && p.y<0.5*h) {
+        x = -section(p.xz+apex.xy);
+        y = p.y;
+    }
+    float top = abs(y-max(hi(x)*shape.w,hi(-x)*shape.w-apex.z));
+    float other = max(min(gap.x,gap.y),min(gap.z,max(gap.x,gap.y)));
+    return min(other,max(lo(gap),top*0.684));
+}
+
+void fragment() {
+    int id = int(floor(UV.x*0.5+0.0625));
+    float bevel = mod(round(UV.x),2.0);
+    float radius = UV.y;
+    float h = cell.w;
+    float seed = COLOR.r;
+    float wear = COLOR.g;
+    float broken = COLOR.b;
+    vec4 shape = profiles[id];
+    vec4 peak = crowns[id];
+    vec3 n = normalize(transpose(frame)*NORMAL);
+    vec3 eye = normalize(transpose(frame)*-VIEW);
+    vec3 face = cell.xyz;
+    vec2 along = normalize(vec2(n.z+0.0001,-n.x));
+    float side = 1.0-smoothstep(0.04,0.37,abs(n.y));
+    float across = dot(face.xz,along);
+    vec2 st = mix(face.xz,vec2(across,face.y),side);
+    vec4 growth = texture(fields,st*vec2(0.46,0.294)+vec2(seed,phase+0.63*seed));
+    float steps = (growth.b-0.48)*side;
+    float etched = growth.a*wear;
+    float scars = broken*(growth.r-0.5+growth.g*0.53);
+    vec2 warp = vec2(0.011*across+0.013*(growth.r-0.5),steps*0.17+0.009*(face.y-0.52*h));
+    warp *= wear+0.17;
+    warp += vec2(0.086,-0.128)*etched+vec2(-0.183,0.21)*scars;
+    vec3 normal = normalize(n+vec3(warp.x*along.x,warp.y,warp.x*along.y));
+    vec3 ray = refract(eye,normal,0.648);
+    vec3 start = face-0.011*n;
+    vec4 hit = traverse(start,ray,h,shape,peak,strikes[id]);
+    vec3 far_point = start+ray*hit.w;
+    vec3 bounce = reflect(ray,hit.xyz);
+    float internal = 1.0-smoothstep(0.746,0.794,dot(ray,hit.xyz));
+    vec4 next = traverse(far_point-0.002*hit.xyz,bounce,h,shape,peak,strikes[id]);
+    vec3 last = far_point+bounce*next.w;
+    vec3 escaped = refract(ray,-hit.xyz,1.543);
+    vec3 again = refract(bounce,-next.xyz,1.543);
+    vec3 echo = reflect(bounce,next.xyz);
+    if (dot(again,again)<0.2) again = echo;
+    if (dot(escaped,escaped)<0.2) escaped = bounce;
+    vec3 travel = normalize(mix(escaped,again,internal)+0.0001*ray);
+    vec3 exit_point = mix(far_point,last,internal);
+    float length_in = min(7.5,hit.w+internal*next.w);
+    vec3 mid = start+0.48*ray*hit.w;
+    vec2 uv0 = vec2(mid.x+0.44*mid.z,mid.y-0.32*mid.z)*vec2(0.276,0.19)+seed;
+    vec2 uv1 = vec2(far_point.z-0.71*far_point.x,far_point.y+0.45*far_point.z)*0.164-seed;
+    vec4 cloud = texture(fields,uv0);
+    vec4 plume = texture(fields,uv1);
+    float fume = 0.64*cloud.r+0.36*plume.r;
+    float level = clamp((mid.y+0.58*hi(abs(section(mid.xz)))+0.24*(fume-0.5))/h,0.0,1.0);
+    if (peak.w>0.5) level = 0.17+0.83*abs(level*2.0-1.0);
+    float band = smoothstep(0.56+0.1*seed,0.81+0.015*seed,level+0.064*(fume-0.5));
+    float warmth = clamp(0.87*warm+0.22*seed+0.31*(cloud.r-0.5),0.0,1.0);
+    vec3 dye = mix(vec3(0.684,0.742,0.797),vec3(0.479,0.819,1.217),warmth);
+    float depth = density*(0.36+1.81*radius)*(0.743+0.422*seed)*(0.55+0.97*fume);
+    depth *= 0.252+0.52*smoothstep(0.12,0.69,level)+0.93*band;
+    if (morion) depth *= mix(1.28,2.38,smoothstep(0.145,0.76,level));
+    vec3 absorption = dye*depth;
+    vec3 trans = exp(-absorption*length_in);
+    vec3 first = frame*hit.xyz;
+    vec3 turn = frame*bounce;
+    vec3 after = frame*travel;
+    vec3 lamp = gallery(after);
+    vec3 smoke = mix(vec3(0.228,0.191,0.179),vec3(0.418,0.209,0.096),warmth);
+    if (radius>0.086) {
+        vec3 remote = site+rotate_by(spin,exit_point-face)*radius;
+        vec4 scene = beyond(remote,rotate_by(spin,travel),id,smoke);
+        lamp = mix(lamp,scene.rgb,scene.a);
+    }
+    float window = clamp(0.53+0.39*turn.y-0.34*first.x+0.22*first.y,0.02,1.0);
+    vec3 glint = gallery(turn);
+    float rim = edge_distance(far_point,h,shape,peak);
+    float rim2 = edge_distance(last,h,shape,peak);
+    float strand = pow(1.0-smoothstep(0.002,0.085,rim),2.0);
+    float lace = 1.0-smoothstep(0.007,0.109,rim2);
+    lamp += (0.078+0.48*internal)*glint*(0.17+0.83*window);
+    lamp += vec3(1.13,0.94,0.72)*(strand+0.61*lace*internal)*(0.18+0.92*window);
+    lamp += vec3(0.81,0.837,0.91)*(0.071+0.63*window*window);
+    vec3 body = trans*lamp + (1.0-trans)*smoke*(0.174+0.21*window)*exp(-depth*1.04);
+    // Glacial milk at the foot and isolated healed wisps on the optical chord.
+    float milk = (1.0-smoothstep(0.0,0.405,level))*(0.32+0.93*fume);
+    float veil = smoothstep(0.29,0.87,plume.g)*0.63+0.31*cloud.g;
+    body += mix(vec3(0.63,0.66,0.745),vec3(0.89,0.736,0.542),warmth)*(
+            0.24*milk+(0.17*wear+0.023)*veil)*(0.28+0.72*window)*exp(-0.41*depth*hit.w);
+    float height = clamp(face.y/h,0.0,1.0);
+    float touch = smoothstep(-0.047,0.08+radius*0.68,site.y-dot(site.xz,shelf.zw));
+    float ao = mix(0.21,1.0,touch);
+    float grazing = 1.0-clamp(dot(normal,-eye),0.0,1.0);
+    float fresnel = 0.043+0.68*pow(grazing,4.7);
+    vec3 reflected = frame*reflect(eye,normal);
+    vec3 shift = frame*face*radius;
+    vec3 r = normalize(reflected+shift*0.26);
+    vec3 spec = reflectors(r)*fresnel;
+    spec += vec3(0.648,0.764,0.929)*(0.34*pow(grazing,3.8)+bevel*(0.081+0.395*max(0.0,r.y)));
+    spec += vec3(0.86,0.91,1.0)*(abs(steps)*0.23+0.144*etched)*wear*(0.39+0.61*height);
+    spec += vec3(0.625,0.63,0.69)*broken*(0.067+0.304*growth.g+0.23*growth.r);
+    ALBEDO = max(vec3(0.001),body*ao*(1.0-fresnel)+spec*(0.34+0.66*ao));
+}
