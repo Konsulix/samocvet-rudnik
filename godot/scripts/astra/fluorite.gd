@@ -97,8 +97,8 @@ func _arrange(seed_v: int) -> float:
     var companion := traits.randf()
     _inclusion(traits)
     _age(seed_v)
-    _contrast(seed_v)
     _common(seed_v)
+    _contrast(seed_v)
     return companion if ENABLE_COMPANIONS else 1.0
 
 # Independent of habit, zoning and the original inclusions. The draws
@@ -107,12 +107,41 @@ func _common(seed_v: int) -> void:
     var extra := RandomNumberGenerator.new()
     extra.seed = seed_v ^ 0x23801aac
     var head := cells[1] if habit == Habit.STAIR else cells[0]
+    var capacity := 4 if ENABLE_COMPANIONS else 5
     if extra.randf() < 0.115:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
-    if extra.randf() < 0.096:
+    if extra.randf() < 0.096 and genes.size() < capacity:
         _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
-    if extra.randf() < 0.095 and genes.size() < 5:
+    if extra.randf() < 0.095 and genes.size() < capacity:
         _iron_pin()
+    if extra.randf() < 0.065 and genes.size() < capacity:
+        _ruby(head)
+        _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
+
+# A late red colour centre affects every generation, right down to the
+# buds on the matrix. Keep the sequence of growth zones legible in red.
+func _ruby(head: Cell) -> void:
+    water = Vector3(0.74,0.056,0.013).lerp(Vector3(0.92,0.117,0.026),head.grade)
+    rim = Vector3(0.182,0.012,0.039).lerp(Vector3(0.39,0.022,0.016),head.tone)
+    pearl = Vector3(0.98,0.39,0.085)
+    glow = Color("6c322e")
+    match zone:
+        Zone.TIDAL:
+            water = Vector3(0.94,0.23,0.041)
+            rim = Vector3(0.27,0.016,0.076)
+        Zone.HONEY:
+            water = Vector3(0.98,0.24,0.024)
+            pearl = Vector3(1.0,0.64,0.17)
+        Zone.BLOSSOM:
+            water = Vector3(0.92,0.043,0.077)
+            pearl = Vector3(1.0,0.36,0.25)
+        Zone.DUSK:
+            water = Vector3(0.48,0.034,0.028)
+            pearl = Vector3(1.0,0.56,0.24)
+        Zone.BANDED:
+            water = Vector3(0.66,0.052,0.011)
+            rim = Vector3(0.24,0.021,0.081)
+            pearl = Vector3(0.88,0.56,0.39)
 
 # Favour a visible contact with the rock. The lead of an arch or a
 # cascade can be well above the height reached by the stain.
