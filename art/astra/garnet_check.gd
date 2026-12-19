@@ -9,6 +9,7 @@ const VIEW := Vector3(0,0.215,1)
 var seed_id := 0
 var failures := 0
 var occluded := 0
+var pairs := 0
 var total := 0
 var linked := 0
 var pins := 0
@@ -62,6 +63,11 @@ func inspect_contacts(specimen: Garnet, cells: Array[PackedVector3Array]) -> voi
     for j in pending:
         check(false,"unproven contact for gem %s" % j)
     total += cells.size()
+    if specimen.genes.has("pair"):
+        pairs += 1
+        var a := specimen.gems[0]
+        var b := specimen.gems[1]
+        check(touches(a,cells[1]) or touches(b,cells[0]),"unproven intergrowth")
 
 func pin_gap(pin: Vector3, n: Vector3, vs: PackedVector3Array) -> float:
     var gap := INF
@@ -152,7 +158,7 @@ func run() -> void:
             print("CHECK through ",seed_id)
     if not selected.is_empty():
         check(roster.size()==12,"gene coverage of contact sheet")
-    print("CHECK ",count," finds, ",total," garnets, ",linked," linked via a neighbour, ",pins," pins, max gap %.6f" % max_gap)
+    print("CHECK ",count," finds, ",total," garnets, ",linked," linked via a neighbour, ",pairs," pairs, ",pins," pins, max gap %.6f" % max_gap)
     print("CHECK genes ",found)
     print("CHECK selected ",roster.keys())
     print("CHECK ",failures," failures, ",occluded," pins behind another garnet")
