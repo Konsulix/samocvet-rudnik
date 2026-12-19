@@ -1,0 +1,146 @@
+// Front surface to the first exit, including the two accidental cuts.
+void limit_triplet(vec3 p, vec3 d, mat3 m, inout vec4 hit) {
+    vec3 rate = d*m;
+    vec3 span = (1.0-sign(rate)*(p*m))/max(abs(rate),vec3(0.00001));
+    float t = least(span);
+    if (t<hit.w) {
+        vec3 n = span.x<=t ? m[0]*sign(rate.x) : (span.y<=t ? m[1]*sign(rate.y) : m[2]*sign(rate.z));
+        hit = vec4(n,t);
+    }
+}
+
+void limit_chip(vec3 p, vec3 d, vec4 cut, inout vec4 hit) {
+    float q = dot(d,cut.xyz);
+    float t = (cut.w-dot(p,cut.xyz))/max(0.00001,q);
+    if (q>0.0 && t<hit.w) hit = vec4(cut.xyz,t);
+}
+
+vec4 escape(vec3 p,vec3 d,int i,mat3 a,mat3 b,mat3 c) {
+    vec4 hit = vec4(d,12.0);
+    limit_triplet(p,d,a,hit);
+    limit_triplet(p,d,b,hit);
+    limit_triplet(p,d,c,hit);
+    limit_chip(p,d,chips[2*i],hit);
+    limit_chip(p,d,chips[2*i+1],hit);
+    return vec4(normalize(hit.xyz),max(0.0001,hit.w));
+}
+
+vec2 slab(vec3 p, vec3 d, mat3 m, float r) {
+    vec3 inv = reciprocal(d*m);
+    vec3 mid = -(p*m)*inv;
+    vec3 span = abs(inv)*r;
+    return vec2(greatest(mid-span),least(mid+span));
+}
+
+vec2 overlap(vec2 a,vec2 b) { return vec2(max(a.x,b.x),min(a.y,b.y)); }
+
+vec2 layers(vec3 p,vec3 d,mat3 a,mat3 b,mat3 c,float r) {
+    return overlap(overlap(slab(p,d,a,r),slab(p,d,b,r)),slab(p,d,c,r));
+}
+
+vec2 trim(vec2 span,vec3 p,vec3 d,vec4 cut) {
+    float q = dot(d,cut.xyz);
+    float h = cut.w-dot(p,cut.xyz);
+    if (q>0.00001) span.y = min(span.y,h/q);
+    else if (q< -0.00001) span.x = max(span.x,h/q);
+    else if (h<0.0) span = vec2(1.0,0.0);
+    return span;
+}
+
+// Wave vectors are in units of the wave number in air. Preserve their
+// tangential component at either interface. Energy travels along M k,
+// perpendicular to k.M.k=1. In the extraordinary mode the wave normal
+// and energy velocity differ, even at normal incidence on a cleavage.
+vec3 entering(vec3 incident, vec3 n, vec3 metric) {
+    vec3 s = incident-dot(incident,n)*n;
+    float a = dot(n*metric,n);
+    float b = dot(n*metric,s);
+    float c = dot(s*metric,s)-1.0;
+    return s-n*((b+sqrt(max(0.0,b*b-a*c)))/a);
+}
+
+vec3 reflected_wave(vec3 k,vec3 n,vec3 metric) {
+    return k-n*(2.0*dot(n*metric,k)/dot(n*metric,n));
+}
+
+vec3 into_air(vec3 k,vec3 n,out float tir) {
+    vec3 s = k-dot(k,n)*n;
+    float v = dot(s,s);
+    tir = smoothstep(0.977,1.023,v);
+    return normalize(s+n*sqrt(max(0.000001,1.0-v)));
+}
+
+// Distance in specimen units. The first guess is the tilted bedding
+// plane. Refine it twice with heights rasterised from the actual mesh.
+float rock_hit(vec3 p,vec3 ray,float bound) {
+    vec3 n = vec3(-shelf.z,1,shelf.w);
+    float descent = -dot(ray,n);
+    float h = dot(p,n);
+    if (descent<=0.0001 || h-bound*descent>wall+0.18) return 8.0;
+    vec2 uv = 0.5+p.xz/shelf.xy;
+    vec2 step_uv = ray.xz/shelf.xy;
+    float t = clamp(h/descent,0.0,bound);
+    float cover = textureLod(bed_profile,uv+step_uv*t,0.0).r;
+    float y = (cover*255.0-106.0)/84.0;
+    float amount = dot(vec3(n.x,0,n.z),p+ray*t);
+    float next = clamp((h-y-amount)/descent,0.0,bound);
+    cover = textureLod(bed_profile,uv+step_uv*next,0.0).r;
+    if (cover<0.03) return 8.0;
+    y = (cover*255.0-106.0)/84.0;
+    float hit = next+(p.y+ray.y*next-y)/descent;
+    return hit< -0.052 ? 8.0 : max(hit,0.0001);
+}
+
+vec3 underfoot(vec3 p) {
+    vec3 grain = textureLod(stone,p.xz*0.56+phase,1.38).rgb;
+    float silt = textureLod(stone,p.xz*0.94-vec2(phase),1.01).g;
+    return host_colour(p,grain,silt,1.0,0.51)*(0.31+1.51*silt);
+}
+
+// A transmitted ray can see the other crystals and the rock. Use a
+// bounding ball before clipping against the exact opposite plane sets.
+// No screen or depth buffer, and no recursion through another crystal.
+vec4 scene_ray(vec3 p,vec3 d,int owner) {
+    float nearest = min(6.0,rock_hit(p,d,6.0));
+    int found = -1;
+    vec3 x = vec3(0);
+    vec3 y = vec3(0);
+    for (int i=0; i<10; i++) {
+        if (i>=count) break;
+        if (i==owner) continue;
+        vec4 ctr = cores[i];
+        vec3 dp = p-ctr.xyz;
+        vec3 close = dp+d*clamp(-dot(dp,d),0.0,nearest);
+        float r = axes[3*i].w;
+        if (dot(close,close)>r*r) continue;
+        vec3 v = unspin(spins[i],dp)/ctr.w;
+        vec3 f = unspin(spins[i],d)/ctr.w;
+        vec2 span = slab(v,f,triplet(axes[3*i].xyz),1.0);
+        span.x = max(0.0,span.x);
+        if (span.y<=span.x || span.x>=nearest) continue;
+        span = overlap(span,slab(v,f,triplet(axes[3*i+1].xyz),1.0));
+        span = overlap(span,slab(v,f,triplet(axes[3*i+2].xyz),1.0));
+        span = trim(span,v,f,chips[2*i]);
+        span = trim(span,v,f,chips[2*i+1]);
+        if (span.y>span.x && span.x<nearest) {
+            nearest = span.x;
+            found = i;
+            x = v+f*span.x;
+            y = v+f*span.y;
+        }
+    }
+    if (found<0) {
+        if (nearest<6.0) return vec4(underfoot(p+d*nearest),1.0);
+        return vec4(0);
+    }
+    vec3 mid = (x+y)*0.5;
+    float deep = length(x-y);
+    float interior = box_distance(mid,found)+1.0;
+    vec3 c = mix(water,rim,smoothstep(0.45,0.78,interior));
+    vec4 rot = spins[found];
+    vec3 facet = studio_normal(rotate_by(vec4(-rot.xyz,rot.w),normalize(y+0.00001)));
+    float light = clamp(0.49+dot(facet,vec3(-0.41,0.27,-0.23)),0.03,1.0);
+    float edge = 1.0-smoothstep(0.0,0.081,abs(interior-0.69));
+    vec3 color = c*(0.064+0.39*light*light)+0.085*edge*(0.43+rim);
+    return vec4(color,0.95*smoothstep(0.0,0.12,deep));
+}
