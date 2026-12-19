@@ -1,11 +1,14 @@
 ## --headless --path godot --script <absolute path> -- 0 255
-## Optional third argument: comma-separated seeds in the contact sheet.
+## Optional third argument is a comma-separated seed list for the six new genes.
+## Use "-" to skip the list. Optional fourth argument is the integrity.
 extends SceneTree
 
 const Garnet := preload("res://scripts/astra/garnet.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Kind := Garnet.Mica.Kind
-const EXTRAS := {"kyanite":Kind.KYANITE, "rose":Kind.ROSE, "points":Kind.POINTS}
+const EXTRAS := {"kyanite":Kind.KYANITE, "rose":Kind.ROSE, "points":Kind.POINTS,
+    "druzy":Kind.DRUZY, "silver":Kind.SILVER}
+const COMMON := ["druzy","chlorite","limonite","anomaly","enhydro","silver"]
 const VIEW := Vector3(0,0.215,1)
 var seed_id := 0
 var failures := 0
@@ -142,13 +145,27 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
     var genes: Dictionary = root_node.get_meta("astra_genes")
     var grown: Dictionary = root_node.get_meta("grown")
     check(genes.size()<=5 and genes.size()==grown.size(),"badge count")
+    for item in specimen.common:
+        check(genes.has(item),"missing "+item)
+    for item: String in ["kyanite","rose","points"]:
+        check(not genes.has(item),"disabled companion "+item)
+    if genes.has("enhydro"):
+        var lead := specimen.gems[0]
+        check(lead.wear<=0.61,"water in opaque stone")
+        check(specimen.axes.y*specimen.axes.y/specimen.axes.x>0.47*specimen.axes.y,"gas curvature")
+        for face in lead.planes:
+            var axis := lead.frame*face.normal
+            var gap := face.d-axis.dot(specimen.pocket)-(axis*specimen.axes).length()
+            check(gap>=0.04,"unsealed water inclusion")
+    check(specimen.sites.life.size()>=20 and specimen.sites.life.size()<=60,"life_spots count")
+    check(not specimen.sites.slot.is_empty() and specimen.sites.slot.size>0.0,"companion_slot missing")
     for key: String in genes:
         found[key] = found.get(key,0)+1
         if selected.has(seed_id):
             roster[key] = true
         var pin: Vector3 = grown[key][0][0]
         var n: Vector3 = grown[key][0][1]
-        var owner := 1 if key=="seam" or key=="pair" else 0
+        var owner := specimen.gems.find(specimen.anchors[key][0]) if specimen.anchors.has(key) else 0
         check(pin.is_finite() and n.is_normalized() and n.dot(VIEW)>0.0,"invalid or back-facing pin "+key)
         var points := PackedVector3Array()
         if EXTRAS.has(key):
@@ -173,7 +190,8 @@ func run() -> void:
     var seeds: Array[int] = []
     for i in range(int(args[0]),int(args[1])+1):
         seeds.append(i)
-    if args.size()>=3:
+    var integrity := int(args[3]) if args.size()>=4 else 100
+    if args.size()>=3 and args[2]!="-":
         for id in args[2].split(","):
             selected[int(id)] = true
             if int(id) not in seeds:
@@ -181,13 +199,14 @@ func run() -> void:
     for sd in seeds:
         seed_id = sd
         var specimen := Garnet.new()
-        var node := specimen._make(sd)
+        var node := specimen._make(sd,{"integ":integrity})
         inspect(specimen,node)
         node.free()
         if count%32==0:
             print("CHECK through ",seed_id)
     if not selected.is_empty():
-        check(roster.size()==12,"gene coverage of contact sheet")
+        for item: String in COMMON:
+            check(roster.has(item),"missing "+item+" in sheet")
     print("CHECK ",count," finds, ",total," garnets, ",linked," linked via a neighbour, ",pairs," pairs, ",pins," pins, max gap %.6f" % max_gap)
     print("CHECK rock faces ",rock_faces)
     print("CHECK genes ",found)
