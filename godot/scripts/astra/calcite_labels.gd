@@ -36,10 +36,12 @@ func _init(spar: Batch, nursery: Growth, ore: Companion) -> void:
         var gem := seam.gems[0]
         var point := gem.center+Vector3.UP*gem.radius*0.28
         if seam.deposit==Seam.Deposit.OXIDE:
-            point = _fern(gem)
+            point = _inside(gem)
         elif seam.deposit==Seam.Deposit.HEMATITE:
             point = gem.to_root(Vector3.UP*gem.length_y*0.36)
         _pin(key,Seam.DEPOSIT_NAMES[seam.deposit],glass,0,point,gem.radius)
+    elif seam.group==Seam.Group.SPAR:
+        _inside(seam.gems[0])
     if guest:
         var key := "azurite" if seam.companion==Seam.Companion.AZURITE else "copper_lace"
         _pin(key,Seam.COMPANION_NAMES[seam.companion],guest.ore,-1,guest.tip,guest.extent)
@@ -54,10 +56,10 @@ func _exit(gem: Habit, p: Vector3,d: Vector3) -> Plane:
                 hit = Plane(plane.normal,t)
     return hit
 
-# Intersect the actual ordinary ray with a finite growth sheet. Place
-# the tuft well behind its entrance facet so that the offset image of
+# Intersect the ordinary ray with a finite growth or cleavage sheet. Place
+# it well behind the entrance facet so that the offset image of
 # the extraordinary mode crosses the same sheet at a different point.
-func _fern(gem: Habit) -> Vector3:
+func _inside(gem: Habit) -> Vector3:
     var inv := gem.frame.transposed()
     var to_eye := inv*EYE.normalized()
     var q := Vector3.UP*gem.length_y*0.13
@@ -69,8 +71,10 @@ func _fern(gem: Habit) -> Vector3:
     var d := -eta*to_eye+n*(eta*cos_v-sqrt(1.0-eta*eta*(1.0-cos_v*cos_v)))
     var back := _exit(gem,entry,d)
     var spar := seam.group==Seam.Group.SPAR
-    var depth := 0.79 if spar else 0.56+0.22*seam.ink.y
+    var depth := 0.86 if spar else 0.56+0.22*seam.ink.y
     focus = entry+d*back.d*depth
+    if seam.deposit==Seam.Deposit.NONE:
+        return gem.to_root(entry)
     var normal := inv*Vector3(seam.ink.x,seam.ink.w,1).normalized()
     if spar:
         normal = normal.lerp(gem.axes[0].normalized(),0.93).normalized()
@@ -80,7 +84,11 @@ func _fern(gem: Habit) -> Vector3:
     var horizontal := up.cross(normal).normalized()
     var vertical := normal.cross(horizontal)
     var scale_v := Vector2(0.546,0.39)
-    if spar: scale_v = Vector2(0.54,0.52)
+    if spar:
+        # A small tilt exposes the separation on the long stems too.
+        horizontal = horizontal.rotated(normal,seam.ink.w*0.91)
+        vertical = normal.cross(horizontal)
+        scale_v = Vector2(0.52,0.53)
     if seam.group==Seam.Group.LANCE: scale_v = Vector2(0.36,0.49)
     plume = Basis(horizontal*scale_v.x,-vertical*scale_v.y,normal)
     return gem.to_root(entry)

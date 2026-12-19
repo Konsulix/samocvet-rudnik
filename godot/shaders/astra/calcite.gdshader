@@ -191,6 +191,7 @@ void fragment() {
     float grazing = pow(1.0-clamp(dot(v,n),0.0,1.0),5.0);
     float ridge = smoothstep(0.74,0.9,COLOR.b);
     vec3 spec = bank*(0.047+0.14*grazing);
+    if (group==4) spec *= 0.68;
     spec *= max(0.06,1.0-0.67*chalk-0.31*wear-0.23*scar);
     spec += vec3(0.62,0.74,0.88)*(0.17*grazing+ridge*(0.051+0.21*max(0.0,r.y)));
     spec += vec3(0.49,0.58,0.67)*(0.13*chalk+0.081*scar+0.17*length(bend))*(0.81+0.49*r.y);
