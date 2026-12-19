@@ -34,6 +34,7 @@ var pigment: Vector3
 var clay: Vector3
 var vein: Vector3
 var top := TriangleMesh.new()
+var cap_size := 0
 var footprint := PackedVector4Array()
 var relief_map: ImageTexture
 
@@ -169,6 +170,7 @@ func _shell() -> void:
         if not prev.is_empty(): _band(prev,ring)
         prev = ring
         if j == TOP+1:
+            cap_size = slab.positions.size()
             var cap := slab.positions.duplicate()
             for k in cap.size(): cap[k] *= MAG
             top.create_from_faces(cap)
@@ -202,18 +204,50 @@ func pin(q: Vector2) -> Vector3:
 func shadow(site: Vector3, radius: float, factor := 0.87) -> void:
     footprint.append(Vector4(site.x,site.z,maxf(radius,0.025),factor))
 
+# Project the same upper triangles used by pin() onto the profile grid.
+# Subtract the tilted reference plane before interpolating, then keep
+# the highest sample where fractured edges overlap. Zero denotes air.
+func _rasterize(data: PackedByteArray, zoom: Vector2, offset: Vector2) -> void:
+    var last := Vector2i.ONE*(PIXELS-1)
+    for i in range(0,cap_size,3):
+        var pa := slab.positions[i]
+        var pb := slab.positions[i+1]
+        var pc := slab.positions[i+2]
+        var a := Vector2(pa.x,pa.z)*zoom+offset
+        var b := Vector2(pb.x,pb.z)*zoom+offset
+        var c := Vector2(pc.x,pc.z)*zoom+offset
+        var low := Vector2i(a.min(b).min(c).ceil()).max(Vector2i.ZERO)
+        var high := Vector2i(a.max(b).max(c).floor()).min(last)
+        if high.x<low.x or high.y<low.y: continue
+        b -= a
+        c -= a
+        var det := b.cross(c)
+        if absf(det)<0.000001: continue
+        var inv := 1.0/det
+        var u := Vector2(c.y,-c.x)*inv
+        var v := Vector2(-b.y,b.x)*inv
+        var ha := pa.y-dip.dot(Vector2(pa.x,pa.z))
+        var hb := pb.y-dip.dot(Vector2(pb.x,pb.z))-ha
+        var hc := pc.y-dip.dot(Vector2(pc.x,pc.z))-ha
+        for y in range(low.y,high.y+1):
+            var q := Vector2(low.x,y)-a
+            var s := u.dot(q)
+            var t := v.dot(q)
+            var at := 2*(y*PIXELS+low.x)
+            for x in range(low.x,high.x+1):
+                if s>=0 and t>=0 and s+t<=1:
+                    var elevation := (ha+hb*s+hc*t)*1.75+0.5
+                    data[at] = maxi(data[at],clampi(roundi(elevation*255.0),1,255))
+                s += u.x
+                t += v.x
+                at += 2
+
 func profile() -> Image:
     var data := PackedByteArray()
     data.resize(PIXELS*PIXELS*2)
     var zoom := Vector2(PIXELS,PIXELS)/(2.52*extent)
     var offset := Vector2.ONE*(0.5*PIXELS-0.5)
-    for y in PIXELS:
-        for x in PIXELS:
-            var q := (Vector2(x,y)-offset)/zoom
-            var p := pin(q)
-            if p.is_finite():
-                var value := (p.y-dip.dot(q))*1.75+0.5
-                data[2*(y*PIXELS+x)] = clampi(roundi(value*255.0),1,255)
+    _rasterize(data,zoom,offset)
     for mark in footprint:
         var center := Vector2(mark.x,mark.y)*zoom+offset
         var span := mark.z*zoom
