@@ -1,30 +1,68 @@
-## Capture two views of one running Enhydro reward without changing the
-## adapter. Launch in place of the ordinary main scene with --script.
-## Use the normal Astra card arguments plus turn_path=<absolute prefix>
-## and roll=<degrees>. Give the game's after= timeout at least 26 seconds.
+## Capture two poses of one live fluorite in the ordinary reward card.
+## Use --script <absolute path> plus the Astra card arguments, after=39
+## and turn_path=<absolute prefix> axis=pitch|roll|yaw start=-17 roll=17.
+## Set drag=1 to exercise mouse input instead of rotating the root.
 extends SceneTree
 
 const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
-var sample: Enhydro
+var sample: Node3D
 var path := ""
+var axis := Vector3.BACK
+var first := 0.0
 var angle := 68.0
+var drag := false
 
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("turn_path="): path = arg.trim_prefix("turn_path=")
         if arg.begins_with("roll="): angle = float(arg.trim_prefix("roll="))
+        if arg.begins_with("start="): first = float(arg.trim_prefix("start="))
+        if arg == "axis=pitch": axis = Vector3.RIGHT
+        if arg == "axis=yaw": axis = Vector3.UP
+        if arg == "drag=1": drag = true
     node_added.connect(_observe)
     play.call_deferred()
 
 func _observe(node: Node) -> void:
-    if node is Enhydro: sample = node
+    if node is Node3D and node.name == "Fluorite" and node.has_meta("astra_genes"):
+        sample = node
 
 func save_frame(suffix: String) -> void:
     await RenderingServer.frame_post_draw
     var image := root.get_texture().get_image()
     var err := image.save_png(path+"_"+suffix+".png")
-    print("TURN ",suffix," ",error_string(err)," ",image.get_size()," ",
-            sample.glass.get_shader_parameter("bubble"))
+    var bubble: Vector3 = sample.offset if sample is Enhydro else Vector3.ZERO
+    print("TURN ",suffix," ",error_string(err)," ",image.get_size()," ",bubble,
+            " pose ",sample.global_transform.basis.orthonormalized())
+    if err != OK: quit(2)
+
+func mouse_move(distance: Vector2) -> void:
+    # Feed the viewport only. The cursor on the desktop stays untouched.
+    var p := Vector2(192,369) - distance*0.5
+    var press := InputEventMouseButton.new()
+    press.position = p
+    press.global_position = p
+    press.button_index = MOUSE_BUTTON_LEFT
+    press.pressed = true
+    press.button_mask = MOUSE_BUTTON_MASK_LEFT
+    root.push_input(press,true)
+    for i in 12:
+        var motion := InputEventMouseMotion.new()
+        motion.relative = distance/12.0
+        motion.velocity = distance*2.7
+        p += motion.relative
+        motion.position = p
+        motion.global_position = p
+        motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+        root.push_input(motion,true)
+        await create_timer(0.026).timeout
+    var release := InputEventMouseButton.new()
+    release.position = p
+    release.global_position = p
+    release.button_index = MOUSE_BUTTON_LEFT
+    release.pressed = false
+    root.push_input(release,true)
+    await create_timer(0.28).timeout
 
 func play() -> void:
     var main_path: String = ProjectSettings.get_setting("application/run/main_scene")
@@ -36,11 +74,11 @@ func play() -> void:
     var start := Time.get_ticks_msec()
     while not is_instance_valid(sample):
         if Time.get_ticks_msec()-start > 80000:
-            print("TURN no Enhydro")
+            print("TURN no Fluorite")
             quit(2)
             return
         await process_frame
-    await create_timer(12.0).timeout
+    await create_timer(9.0).timeout
     if not is_instance_valid(sample): return
     var box := AABB()
     for item in sample.get_children():
@@ -49,11 +87,22 @@ func play() -> void:
             box = box.merge(bounds) if box.has_volume() else bounds
     var pivot := box.get_center()
     var initial := sample.transform
-    var before := sample.offset
-    await save_frame("a")
-    var turn := Basis(Vector3.BACK,deg_to_rad(angle))
-    sample.transform = initial*Transform3D(turn,pivot-turn*pivot)
-    await create_timer(1.45).timeout
-    await save_frame("b")
-    print("TURN movement ",sample.offset.distance_to(before))
-    quit(0 if sample.offset.distance_to(before)>0.08 else 1)
+    var direction := Vector2.RIGHT if axis==Vector3.UP else Vector2.DOWN
+    var before := Vector3.ZERO
+    for i in 2:
+        var step := first if i==0 else angle
+        if drag:
+            await mouse_move(direction*step)
+        else:
+            var turn := Basis(axis,deg_to_rad(step))
+            sample.transform = initial*Transform3D(turn,pivot-turn*pivot)
+            await create_timer(1.13).timeout
+        await save_frame("a" if i==0 else "b")
+        if i==0 and sample is Enhydro: before = sample.offset
+    if sample is Enhydro:
+        var travel := before.distance_to(sample.offset)
+        print("TURN movement ",travel)
+        if axis!=Vector3.UP and travel<0.08:
+            quit(1)
+            return
+    quit(0)
