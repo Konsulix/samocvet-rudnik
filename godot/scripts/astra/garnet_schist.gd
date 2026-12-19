@@ -96,7 +96,8 @@ func _carve() -> void:
     var skew := rng.randf_range(-0.31,0.31)
     var layers := rng.randi_range(13,20)-roundi(5.0*block)
     for k in range(1,layers+1):
-        var t := k/float(layers)
+        var t := 1.0-pow(1.0-k/float(layers),1.34)
+        var toe := smoothstep(0.61,1.0,t)
         var r := 1.0-0.81*pow(t,2.2+block*1.52) + 0.05*sin(PI*t) + rng.randf_range(-0.043,0.038)
         var ring := PackedVector3Array()
         for j in SEGMENTS:
@@ -105,15 +106,35 @@ func _carve() -> void:
             var cleft := maxf(0.0,cos(phase+2.6*edge.x+2.9*edge.z+0.67*t))
             var w := r + 0.122*warp + rng.randf_range(-0.031,0.031)
             w -= (0.06+0.28*block)*cleft*cleft*sin(PI*t)
-            var p := edge*maxf(0.03,w) + drift*(t*t)
-            var down := t*thickness*(1.0+skew*edge.x+0.13*edge.z)
+            var p := edge*maxf(0.08,w) + drift*(t*t)
+            var down := t*thickness*(1.0+(skew*edge.x+0.13*edge.z)*(1.0-0.76*toe))
+            down += toe*0.071*warp
             var fold := ridge * (0.32*warp+strike*edge.x)*sin(PI*t)
             p.y = (1.0-t)*elevation(edge.x,edge.z) - down + fold + rng.randf_range(-0.015,0.015)
             ring.append(frame*p)
         _join(prev,ring,0.54-0.32*t)
         prev = ring
-    var foot := frame*(drift-Vector3.UP*thickness*1.14)
-    for j in SEGMENTS:
+    _bottom(prev,frame*(drift-Vector3.UP*thickness*1.095))
+
+# Close the narrow end of the stone with three successively coarser
+# broken rims. A single fan leaves long radial facets on thin slabs.
+func _bottom(prev: PackedVector3Array, foot: Vector3) -> void:
+    for level in 3:
+        var ring := PackedVector3Array()
+        for j in range(0,prev.size(),2):
+            var p := prev[j].lerp(prev[j-1],rng.randf_range(0.16,0.61))
+            p = p.lerp(foot,rng.randf_range(0.30,0.51))
+            ring.append(p+frame.y*rng.randf_range(-0.018,0.018)/(level+1.0))
+        for j in ring.size():
+            var a := prev[2*j-2]
+            var b := prev[2*j-1]
+            var c := prev[2*j]
+            var tone := Color(rng.randf_range(0.18,0.38),0,0)
+            _facet(a,b,ring[j-1],tone)
+            _facet(b,ring[j],ring[j-1],tone)
+            _facet(b,c,ring[j],tone)
+        prev = ring
+    for j in prev.size():
         _facet(prev[j-1],prev[j],foot,Color(0.22,0.2,0))
 
 func bind(mat: ShaderMaterial, centers: PackedVector4Array) -> void:
