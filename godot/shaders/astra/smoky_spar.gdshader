@@ -23,24 +23,24 @@ void fragment() {
     vec3 chips = texture(feldspar,uv*vec2(0.24,0.13)+vec2(seed,phase)).rgb;
     float sheet = texture(fields,uv.yx*vec2(0.079,0.25)+0.33*seed).b;
     float ridge = smoothstep(0.58,0.83,sheet);
-    float light = clamp(0.24+0.52*dust.r+0.55*chips.g+0.26*COLOR.g,0.32,1.3);
-    vec3 salt = vec3(0.854,0.815,0.713);
-    vec3 clay = vec3(0.295,0.217,0.163);
+    float light = clamp(0.04+0.47*dust.r+0.61*chips.g+0.27*COLOR.g,0.23,1.25);
+    vec3 salt = vec3(0.478,0.401,0.32);
+    vec3 clay = vec3(0.114,0.088,0.063);
     vec3 body = mix(clay,salt,smoothstep(0.08,0.91,t+0.18*top));
     if (blue) {
-        vec3 aqua = mix(vec3(0.029,0.181,0.215),vec3(0.033,0.415,0.361),COLOR.g);
-        float white = smoothstep(0.61,0.81,dust.r+0.124*chips.g+0.16*(sheet-0.42));
-        body = mix(aqua,vec3(0.39,0.683,0.63),0.14*t+0.51*white+0.219*top);
-        body = mix(body,vec3(0.626,0.668,0.647),0.32*ridge+0.12*dust.g);
+        vec3 aqua = mix(vec3(0.015,0.088,0.105),vec3(0.024,0.233,0.185),COLOR.g);
+        float white = smoothstep(0.56,0.75,dust.r+0.164*chips.g+0.25*(sheet-0.42));
+        body = mix(aqua,vec3(0.231,0.393,0.301),0.095*t+0.41*white+0.153*top);
+        body = mix(body,vec3(0.369,0.365,0.331),0.39*ridge+0.201*dust.g);
     } else {
-        body = mix(body,vec3(0.522,0.601,0.694),(1.0-COLOR.g)*0.82);
-        body *= 0.88+0.18*sheet+0.13*ridge;
+        body = mix(body,vec3(0.243,0.318,0.362),(1.0-COLOR.g)*0.87);
+        body *= 0.66+0.26*sheet+0.17*ridge;
     }
     float foot = smoothstep(-0.02,0.139,site.y-dot(site.xz,slope));
-    float ao = (0.18+0.82*foot)*(0.35+0.48*t+0.17*COLOR.g);
+    float ao = (0.15+0.85*foot)*(0.25+0.46*t+0.23*COLOR.g);
     float grazing = 1.0-clamp(dot(NORMAL,VIEW),0.0,1.0);
     ALBEDO = body*ao*light;
-    EMISSION = body*ao*(0.059+0.083*top+0.11*dust.g+0.14*grazing*grazing);
-    ROUGHNESS = 0.49-0.18*top+0.14*dust.r;
-    SPECULAR = 0.21+0.14*top;
+    EMISSION = body*ao*(0.035+0.061*top+0.072*dust.g+0.081*grazing*grazing);
+    ROUGHNESS = 0.55-0.11*top+0.13*dust.r;
+    SPECULAR = 0.135+0.085*top;
 }

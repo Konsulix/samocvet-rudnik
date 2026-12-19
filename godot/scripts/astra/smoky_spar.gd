@@ -90,28 +90,29 @@ func _books() -> void:
         _blade(q,frame,w*size,d*size,height*size,_range(-0.43,0.35),_range(0.346,0.71))
 
 func _sheaf() -> void:
-    var count := rng.randi_range(3,5)
+    var count := rng.randi_range(3,6)
     var reach := scale*_range(0.339,0.434)
     var turn := _range(-0.58,0.71)
     for j in count:
         var a := j*2.42+turn
         var off := Vector2(cos(a),sin(a))*scale
         if j==0: off = Vector2.ZERO
-        var start := plan.bed(plan.visitor+0.159*off)-Vector3.UP*0.068
-        var axis := Vector3(off.x*0.83,1.0,off.y*0.83+0.28).normalized()
+        var start := plan.bed(plan.visitor+0.126*off)-Vector3.UP*0.079
+        var axis := Vector3(off.x*0.63,1.0,off.y*0.54+0.21).normalized()
         var base := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,a)
-        var r := reach*(1.0 if j==0 else _range(0.54,0.829))
-        var n := rng.randi_range(7,12)
-        var spread := _range(1.09,2.01)
+        var r := reach*(1.0 if j==0 else _range(0.53,0.86))
+        var n := rng.randi_range(8,15)
+        var spread := _range(0.81,1.63)
         var skew := _range(0.13,0.42)
         for k in n:
             var u := float(k)/(n-1)-0.5
-            var theta := spread*u+_range(-0.043,0.043)
-            var frame := base*Basis(Vector3.BACK,theta)*Basis(Vector3.UP,1.14+0.46*u+_range(-0.12,0.12))
-            var length := r*(1.0-0.31*absf(u))*_range(0.88,1.125)
-            var width := r*_range(0.14,0.251)
-            var p := start-base.x*u*0.13
-            _blade(p,frame,width,width*_range(0.17,0.29),length,skew,_range(0.58,1.0))
+            var theta := spread*u+_range(-0.073,0.073)
+            var frame := base*Basis(Vector3.BACK,theta)*Basis(Vector3.UP,1.01+0.46*u+_range(-0.24,0.24))
+            frame *= Basis(Vector3.RIGHT,_range(-0.19,0.18))
+            var length := r*(1.0-0.23*absf(u))*_range(0.78,1.15)
+            var width := r*_range(0.151,0.241)
+            var p := start-base.x*u*0.097+base.z*_range(-0.029,0.029)
+            _blade(p,frame,width,width*_range(0.16,0.33),length,skew,_range(0.34,1.0))
             if j==0 and absf(u)<0.14: target = p+frame.y*length*0.74
             if rng.randf()<0.58:
                 _blade(p+frame.z*width*0.31,frame,width*0.72,width*0.11,length*0.81,skew,0.49)
@@ -135,7 +136,7 @@ func _pin() -> Array:
 func add_to(root: Node3D,layout: Layout,seed_v: int) -> Array:
     plan = layout
     rng.seed = seed_v ^ 0x7d13fab3
-    scale = _range(0.87,1.19)
+    scale = _range(0.81,1.09)
     var blue := plan.guest==Layout.Guest.AMAZONITE
     if blue: _books()
     else: _sheaf()

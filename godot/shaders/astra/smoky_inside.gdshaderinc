@@ -43,7 +43,8 @@ vec3 ghost(vec3 body,vec3 p,vec3 ray,float reach,float apex,float r,
     float side = 1.0-smoothstep(0.0,r*(0.15+0.06*dust.r),max(0.0,thickness));
     float blend = smoothstep(0.05,0.36,q.y/apex);
     float cut = clamp(0.31+0.41*dust.r+0.22*dust.g+0.09*u.x/r,0.0,1.0);
-    float scatter = (0.057+0.41*lid+0.69*crest+0.33*side)*cut*(0.69+0.79*dust.g);
+    float scatter = (0.035+0.275*lid+0.49*crest+0.25*side)*cut*(0.61+1.23*dust.g);
+    scatter *= mix(0.52,1.08,smoothstep(0.21,0.64,dust.r));
     vec3 milk = mix(vec3(0.86,0.88,1.0),vec3(1.0,0.72,0.438),second*0.81);
     vec3 tr = exp(-extinction*enter);
     vec3 under = body*exp(-vec3(0.67,1.14,1.25)*max(0.0,thickness));
@@ -59,16 +60,17 @@ vec3 spray(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 front,
     vec3 right = vec3(front.z,0,-front.x);
     vec3 sun = vec3(0.0);
     float shadow = 0.0;
-    for (int i=0;i<13;i++) {
+    float hand = seed<0.5 ? 1.0 : -1.0;
+    for (int i=0;i<16;i++) {
         float j = float(i);
         float a = fract(j*0.618034+seed*3.1);
         float b = fract(j*0.414214-seed);
-        float group = step(8.5,j);
-        float off = mix(0.29,-0.09,group);
-        vec3 root = front*(0.14+0.11*a)+right*(off+0.061*(b-0.5))
-                  +vec3(0,(0.276+0.101*group+0.052*b)*h,0);
-        float spread = mix(0.23*j-0.93,0.36*(j-9.0)-0.25,group);
-        vec3 end = right*spread+front*(0.73*b-0.39)+vec3(0,(0.55+0.323*a-0.17*group)*h,0);
+        float group = step(9.5,j);
+        float off = hand*mix(0.24,-0.78+0.41*a,group);
+        vec3 root = front*(0.085+0.24*a)+right*(off+0.172*(b-0.5))
+                  +vec3(0,(0.286+0.043*group+0.071*b+0.19*group*a)*h,0);
+        float spread = hand*mix(0.19*j-1.026+0.13*b,0.48+0.31*b,group);
+        vec3 end = right*spread+front*(1.015*b-0.61)+vec3(0,(0.483+0.41*a-0.153*group)*h,0);
         vec3 v = end-root;
         vec3 u = root-p;
         float ds = dot(v,d);
@@ -76,18 +78,20 @@ vec3 spray(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 front,
         float f = clamp((dot(u,d)*ds-dot(v,u))/denom,0.0,1.0);
         vec3 w = u+f*v;
         float t = clamp(dot(w,d),0.0,reach);
-        float radius = (0.008+0.012*b)*(1.08-0.44*f);
+        float radius = (0.004+0.011*b)*(1.13-0.62*f);
         float dist = length(w-t*d);
         float width = max(radius,0.54*pixel);
         float core = 1.0-smoothstep(0.24*width,1.63*width,dist);
         float halo = 1.0-smoothstep(0.33*width,0.058+width,dist);
-        float gleam = 0.34+0.66*abs(dot(frame*normalize(v),normalize(vec3(0.65,0.33,0.55))));
-        float taper = (1.0-smoothstep(0.84,1.02,f))*min(1.0,1.73*radius/width);
-        vec3 amber = mix(vec3(0.69,0.167,0.017),vec3(1.0,0.693,0.171),a);
-        sun += amber*(0.169*halo+3.67*core)*gleam*taper*exp(-extinction*t);
+        float angle = dot(frame*normalize(v),normalize(vec3(0.61,0.28,0.739)));
+        float gleam = 0.22+0.62*b+0.71*pow(1.0-abs(angle),6.0);
+        float glint = 1.0-smoothstep(0.04,0.21,abs(f-a+angle*0.47));
+        float taper = (1.0-smoothstep(0.78,1.02,f))*min(1.0,2.1*radius/width);
+        vec3 amber = mix(vec3(0.536,0.114,0.009),vec3(1.0,0.618,0.132),a);
+        sun += amber*(0.066*halo+(1.42+1.32*glint)*core)*gleam*taper*exp(-extinction*t);
         shadow = max(shadow,core*taper);
     }
-    return body*(1.0-0.81*shadow)+sun;
+    return body*(1.0-0.91*shadow)+sun/(1.0+0.19*sun);
 }
 
 // A healed inclined fissure. The apparent colour of the thicker, iridescent
@@ -113,11 +117,13 @@ vec3 fissure(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 front,
     float plume = clamp(0.049+0.95*cracks.g+0.62*grain.g,0.0,1.0);
     vec3 tr = exp(-extinction*max(0.0,t));
     if (iris) {
-        float film = 0.64*uv.x+0.813*uv.y+0.32*cracks.r+0.109*grain.r+1.6*abs(rate)+seed;
-        vec3 spectrum = 0.5+0.5*cos(6.283185*film+vec3(0.0,2.13,4.27));
-        spectrum = mix(spectrum,vec3(0.65,0.81,1.0),0.13+0.53*plume);
-        float shine = 0.57+0.43*abs((frame*reflect(d,plane)).y);
-        vec3 flare = spectrum*(0.51+0.54*plume+0.38*rind)*shine;
+        float film = 0.37*uv.x+0.63*uv.y+0.84*cracks.r+0.184*grain.r+1.6*abs(rate)+seed;
+        vec3 spectrum = 0.5+0.5*cos(6.283185*film*vec3(0.874,1.096,1.327)+vec3(0.0,2.31,4.12));
+        spectrum *= spectrum*vec3(0.98,1.02,1.19);
+        float plumelet = smoothstep(0.18,0.66,cracks.g+0.78*grain.g+0.32*grain.r);
+        float shine = 0.56+0.44*abs((frame*reflect(d,plane)).y);
+        float lace = 0.21+0.83*plumelet+0.52*rind;
+        vec3 flare = (spectrum+vec3(0.033,0.054,0.067))*(0.32+0.58*plume+0.31*rind)*shine*lace;
         body += (flare+vec3(0.32,0.277,0.223)*grain.g)*tr*aperture;
     } else {
         vec3 dust = mix(vec3(0.54,0.66,0.76),vec3(1,0.76,0.55),cracks.r);
