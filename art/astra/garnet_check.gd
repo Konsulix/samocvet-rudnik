@@ -113,6 +113,35 @@ func blocks(vs: PackedVector3Array, p: Vector3) -> bool:
             return true
     return false
 
+# In the pocket's own coordinates the water is a unit sphere. Test the
+# actual neighbouring grains, rock, and broken glass, including triangle
+# interiors whose three vertices all lie outside the cavity.
+func sealed(vs: PackedVector3Array, center: Vector3, axes: Vector3) -> bool:
+    var lo := center-axes
+    var hi := center+axes
+    for i in range(0,vs.size(),3):
+        var a := vs[i]
+        var b := vs[i+1]
+        var c := vs[i+2]
+        var left := a.min(b).min(c)
+        var right := a.max(b).max(c)
+        if left.x>hi.x or left.y>hi.y or left.z>hi.z or right.x<lo.x or right.y<lo.y or right.z<lo.z:
+            continue
+        a = (a-center)/axes
+        b = (b-center)/axes
+        c = (c-center)/axes
+        var n := (a-b).cross(c-b).normalized()
+        if absf(n.dot(b))>=1.0:
+            continue
+        if Geometry3D.segment_intersects_triangle(n,-n,a,b,c)!=null:
+            return false
+        var prev := c
+        for next: Vector3 in [a,b,c]:
+            if Geometry3D.get_closest_point_to_segment(Vector3.ZERO,prev,next).length_squared()<1.0:
+                return false
+            prev = next
+    return true
+
 func inspect(specimen: Garnet, root_node: Node3D) -> void:
     var garnets := root_node.get_node("Garnets") as MeshInstance3D
     var matrix := root_node.get_node("Mica") as MeshInstance3D
@@ -153,6 +182,11 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
         var lead := specimen.gems[0]
         check(lead.wear<=0.61,"water in opaque stone")
         check(specimen.axes.y*specimen.axes.y/specimen.axes.x>0.47*specimen.axes.y,"gas curvature")
+        var center := lead.center+lead.radius*specimen.pocket
+        var size := lead.radius*specimen.axes
+        check(sealed(vs,center,size),"glass enters pocket")
+        check(sealed(vertices,center,size),"matrix grain enters pocket")
+        check(sealed(specimen.bed.rock.positions,center,size),"rock enters pocket")
         for face in lead.planes:
             var axis := lead.frame*face.normal
             var gap := face.d-axis.dot(specimen.pocket)-(axis*specimen.axes).length()
