@@ -33,18 +33,33 @@ var shapes := PackedVector4Array()
 var chips := PackedVector4Array()
 var count := 0
 
+static func _form(u: float) -> String:
+    if u<0.19: return "geode"
+    if u<0.41: return "fan"
+    if u<0.565: return "bridge"
+    if u<0.705: return "sceptre"
+    return "spire"
+
+# Only the predicted free fraction depends on the habit. The share roll
+# itself has an independent stream. Calibrated by projecting the complete
+# mesh onto the fracture plane (amethyst2_check.gd, seeds 1–160).
+static func _share(seed_v: int, form: String) -> Dictionary:
+    var expected := Vector3(0.26,0.48,0.65)
+    match form:
+        "geode": expected = Vector3(0.24,0.37,0.49)
+        "sceptre": expected = Vector3(0.35,0.55,0.69)
+        "fan","bridge": expected = Vector3(0.25,0.47,0.63)
+    return RockShare.roll(seed_v ^ 0x7db39a15,expected)
+
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x7db39a15,Vector3(0.26,0.48,0.68))
+    var chooser := RandomNumberGenerator.new()
+    chooser.seed = seed_v ^ 0x1572bd48
+    return _share(seed_v,_form(chooser.randf()))
 
 static func recipe(seed_v: int) -> Dictionary:
     var chooser := RandomNumberGenerator.new()
     chooser.seed = seed_v ^ 0x1572bd48
-    var u := chooser.randf()
-    var form := "spire"
-    if u<0.19: form = "geode"
-    elif u<0.41: form = "fan"
-    elif u<0.565: form = "bridge"
-    elif u<0.705: form = "sceptre"
+    var form := _form(chooser.randf())
     var mineral := chooser.randf()
     var host := "quartzite" if mineral<0.38 else ("basalt" if mineral<0.74 else "rhyolite")
     var inner := chooser.randf()
@@ -57,7 +72,7 @@ static func recipe(seed_v: int) -> Dictionary:
     var hue := chooser.randf()
     var shade := chooser.randf_range(0.87,1.29)
     var age := 0.038+0.79*pow(chooser.randf(),0.76)
-    var share := rock_share(seed_v)
+    var share := _share(seed_v,form)
     var companion := ""
     var chance := chooser.randf()
     if form=="geode":
@@ -80,6 +95,7 @@ func _grow(seed_v: int) -> Node3D:
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var geode: bool = recipe_v.form=="geode"
     bed = Bed.new(seed_v,recipe_v.rock,recipe_v.share.kind,geode)
+    bed.prepare()
     var root := Node3D.new()
     root.name = TITLE
     match recipe_v.form:

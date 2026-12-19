@@ -124,7 +124,10 @@ func inspect(stone: Species, root: Node3D, seed_v: int) -> void:
             if not rock.intersect_segment(16*(a+shift),16*(b+shift-gem.axes.y*gem.radius)).is_empty():
                 gap = false
                 break
-        if gap: ungrounded += 1
+        if gap:
+            ungrounded += 1
+            print("GAP ",seed_v," ",gem.purpose," ",gem.radius," ",a," ",b)
+    check(ungrounded==0,"missing contacts %d"%seed_v)
     print("SAMPLE ",seed_v," ",stone.recipe_v.form," ",share.kind," ",free," ",faces," ",ungrounded," ",genes.keys())
 
 func audit(first: int, last: int) -> void:
@@ -151,7 +154,10 @@ func repeats() -> void:
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.has("audit"):
+    if args.has("sample"):
+        for i in args[1].split(","):
+            audit(int(i),int(i))
+    elif args.has("audit"):
         audit(int(args[1]),int(args[2]))
     elif args.has("repeat"):
         repeats()

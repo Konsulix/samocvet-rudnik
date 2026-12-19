@@ -32,6 +32,8 @@ var params := PackedVector2Array()
 var tris := PackedInt32Array()
 var roots := PackedVector4Array()
 var mesh := Batch.new()
+var growth_face := TriangleMesh.new()
+var top_end := 0
 var profile: ImageTexture
 var flags: Vector4
 var area: Vector2
@@ -128,22 +130,30 @@ func on_ledge(xz: Vector2, margin: float) -> Vector2:
     var stop := maxf(0.16,r-margin/size.y)
     return q.limit_length(stop)*size
 
+# Locate the final, piecewise-linear surface. A narrow joint can be deeper
+# than a young point is tall, so evaluating the noise a second time can
+# leave a bud hovering between sample sites.
+func prepare() -> void:
+    top_end = _stone()
+    var vertices := mesh.positions.slice(0,top_end)
+    growth_face.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)*vertices)
+
 func at(xz: Vector2) -> Vector3:
-    var q := xz/size
-    var r := q.length()/_radius(q.normalized(),0.0)
-    return basis*Vector3(xz.x,_floor(xz,r),xz.y)
+    var start := basis*Vector3(xz.x,0.47,xz.y)
+    var hit := growth_face.intersect_segment(start*16.0,(start-basis.y*1.72)*16.0)
+    if not hit.is_empty():
+        return hit.position/16.0
+    # In a very sharp indentation the polygon through sampled rim points
+    # can retreat a little from the analytic outline.
+    start = basis*Vector3(xz.x*0.94,0.47,xz.y*0.94)
+    hit = growth_face.intersect_segment(start*16.0,(start-basis.y*1.72)*16.0)
+    if not hit.is_empty(): return hit.position/16.0
+    return basis*Vector3(0,_floor(Vector2.ZERO,0.0),0)
 
 func polar(phi: float, fraction: float) -> Vector3:
     var axis := Vector2.from_angle(phi)
     var xz := size * axis * (_radius(axis,0.0)*fraction)
-    return basis*Vector3(xz.x,_floor(xz,fraction),xz.y)
-
-func normal_at(p: Vector3) -> Vector3:
-    var uv := (basis.transposed()*p)
-    var xz := Vector2(uv.x,uv.z)
-    var dx := at(xz+Vector2(0.032,0))-at(xz-Vector2(0.032,0))
-    var dz := at(xz+Vector2(0,0.032))-at(xz-Vector2(0,0.032))
-    return dz.cross(dx).normalized()
+    return at(xz)
 
 func _skin(axis: Vector2, r: float, t: float, under: float) -> Vector3:
     var rim := axis*size*_radius(axis,0.0)
@@ -327,8 +337,7 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("phase",phase)
 
 func build(parent: Node3D) -> void:
-    var end := _stone()
-    _profile(end)
+    _profile(top_end)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst2_bed.gdshader")
     bind(mat)
