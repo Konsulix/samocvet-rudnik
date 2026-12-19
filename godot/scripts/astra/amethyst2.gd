@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Amethyst"
+const Associate := preload("res://scripts/astra/amethyst2_associates.gd")
 const Bed := preload("res://scripts/astra/amethyst2_bed.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -11,11 +12,13 @@ const LIMIT := 12
 const EYE := Vector3(0,0.22,1)
 const BADGES := {
     "geode":"Geode", "fan":"Fan", "bridge":"Bridge", "sceptre":"Sceptre",
+    "calcite":"Calcite", "barite":"Barite",
     "cathedral":"Cathedral", "phantom":"Snow ghost", "hematite":"Fire moss", "ametrine":"Ametrine"
 }
 
 var recipe_v: Dictionary
 var bed: Bed
+var guest: Associate
 var points: Array[Point] = []
 var quartz := Batch.new()
 var rng := RandomNumberGenerator.new()
@@ -54,8 +57,15 @@ static func recipe(seed_v: int) -> Dictionary:
     var hue := chooser.randf()
     var shade := chooser.randf_range(0.87,1.29)
     var age := 0.038+0.79*pow(chooser.randf(),0.76)
+    var share := rock_share(seed_v)
+    var companion := ""
+    var chance := chooser.randf()
+    if form=="geode":
+        if chance<0.293: companion = "calcite"
+    elif chance<{"compact":0.132,"medium":0.231,"wide":0.317}[share.kind]:
+        companion = "barite"
     return {form = form, rock = host, zone = zone, stepped = stepped,
-            hue = hue, shade = shade, age = age, share = rock_share(seed_v)}
+            hue = hue, shade = shade, age = age, share = share, companion = companion}
 
 static func build(seed_v: int) -> Node3D:
     return new()._grow(seed_v)
@@ -83,8 +93,12 @@ func _grow(seed_v: int) -> Node3D:
         _pin(recipe_v.zone,points[0],focus)
     if recipe_v.stepped: _cathedral()
     if not geode: _footwall(seed_v)
+    if recipe_v.companion!="":
+        guest = Associate.new(seed_v,bed,points,recipe_v.companion)
+        genes[recipe_v.companion] = BADGES[recipe_v.companion]
     bed.build(root)
     _bake_points(root)
+    if guest: guest.finish(root)
     _label()
     root.set_meta("kind","geode" if geode else "cluster")
     root.set_meta("composition",recipe_v.form)
@@ -99,12 +113,45 @@ func _pin(key: String, gem: Point, fraction: float) -> void:
     pins[key] = [gem,fraction]
     genes[key] = BADGES[key]
 
+# Intersect the actual projected specimen before putting down a label. A
+# prism can hide part of a stepped growth, or an entire companion blade.
+func _visible(solid: TriangleMesh, point: Vector3) -> bool:
+    return solid.intersect_segment((point+EYE*0.00055)*16.0,(point+EYE*6.0)*16.0).is_empty()
+
+func _nearest(solid: TriangleMesh, batch: Batch, first: int, end: int, aim: Vector3) -> Array:
+    var best := INF
+    var choice := []
+    for i in range(first,end,3):
+        var n := batch.normals[i]
+        if n.dot(EYE)<0.035: continue
+        var center := (batch.positions[i]+batch.positions[i+1]+batch.positions[i+2])/3.0
+        var delta := center-aim
+        var cost := delta.cross(EYE).length_squared()+0.027*delta.length_squared()+0.003*(1.0-n.dot(EYE))
+        if cost<best and _visible(solid,center):
+            best = cost
+            choice = [center,n]
+    return choice
+
 func _label() -> void:
+    if genes.is_empty(): return
+    var solid := TriangleMesh.new()
+    var faces := quartz.positions.duplicate()
+    faces.append_array(bed.mesh.positions)
+    if guest: faces.append_array(guest.data.positions)
+    solid.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)*faces)
     for key in pins:
         var gem: Point = pins[key][0]
         var focus := gem.foot.lerp(gem.tip(),pins[key][1])
         var marker := gem.marker(quartz,focus,EYE.normalized())
+        if marker.is_empty() or not _visible(solid,marker[0]):
+            marker = _nearest(solid,quartz,gem.first_vertex,gem.last_vertex,focus)
+        if marker.is_empty():
+            marker = _nearest(solid,quartz,0,quartz.positions.size(),focus)
         if not marker.is_empty(): grown[key] = [marker]
+    if guest:
+        var marker := _nearest(solid,guest.data,0,guest.data.positions.size(),guest.focus)
+        if not marker.is_empty():
+            grown[recipe_v.companion] = [marker]
 
 func _point(base: Vector3, direction: Vector3, r: float, length: float, both := false,
         roll := -100.0, tag := "") -> Point:
