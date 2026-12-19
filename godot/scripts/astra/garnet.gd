@@ -58,9 +58,9 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         for key in anchors:
             var gem: Crystal = anchors[key][0]
             windows[key] = gem.surface(anchors[key][1])[0]
-    if integ<88:
+    if integ<88 or "druzy" in common:
         _damage(seed_v)
-        if "enhydro" in common:
+        if integ<88 and "enhydro" in common:
             _seal()
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     root.name = TITLE

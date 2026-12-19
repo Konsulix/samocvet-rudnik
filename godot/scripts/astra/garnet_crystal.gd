@@ -17,6 +17,7 @@ var planes: Array[Plane] = []
 var scars := PackedVector4Array()
 var faces: Array[PackedVector3Array] = []
 var growth_planes: Array[Plane] = []
+var deepest: Array[Plane] = []
 var growth_faces: Array[PackedVector3Array] = []
 var intact: int
 var aged: int
@@ -114,10 +115,10 @@ func _split(axis: Vector3, d: float) -> void:
 # Grow the same two impact marks at successive levels of damage. The
 # secondary fracture meets the deep break in a fresh, oblique ridge.
 func break_corner(integ: int, strike: Vector3, strength: float) -> void:
-    if integ>=88:
-        return
     var fall := 0.0
-    if integ>=70:
+    if integ>=88:
+        fall = 0.0
+    elif integ>=70:
         fall = lerpf(0.066,0.137,(87-integ)/17.0)
     elif integ>=50:
         fall = lerpf(0.248,0.391,(69-integ)/19.0)
@@ -132,6 +133,14 @@ func break_corner(integ: int, strike: Vector3, strength: float) -> void:
     var tip := _support(axis)
     var lip := _support(cross_axis)
     var shoulder := _support(rake)
+    # The sugar grows before breakage. Plan a second patch only when
+    # most of the first one would be lost in a badly damaged specimen.
+    var worst := 0.74*strength
+    deepest = [Plane(axis,tip*(1.0-worst)),
+        Plane(cross_axis,lip*(1.0-minf(0.64*worst,0.079+0.14*worst))),
+        Plane(rake,shoulder*(1.0-0.56*worst))]
+    if integ>=88:
+        return
     scars.resize(aged-intact)
     _split(axis,tip*(1.0-damage))
     _split(cross_axis,lip*(1.0-minf(0.64*damage,0.079+0.14*damage)))

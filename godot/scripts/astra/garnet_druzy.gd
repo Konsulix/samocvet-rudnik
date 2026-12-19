@@ -13,7 +13,7 @@ var pin := []
 var best := -INF
 var protected := PackedVector3Array()
 var coverage := 0
-var retained := 0
+var durable := 0
 
 func _init(seed_v: int, scatter: Mica, windows: Dictionary) -> void:
     host = scatter
@@ -32,10 +32,10 @@ func _init(seed_v: int, scatter: Mica, windows: Dictionary) -> void:
                 protected.append(p-Vector3.UP*span*0.34)
     for i in host.gems.size():
         var gem := host.gems[i]
-        if i>0 and coverage>=85 and (gem.radius<0.24 or rng.randf()<0.45):
+        if i>0 and coverage>=85 and durable>=35 and (gem.radius<0.24 or rng.randf()<0.45):
             continue
         _coat(gem,3 if i==0 else 1)
-        if coverage>550:
+        if coverage>550 and durable>=35:
             break
 
 func _f(low: float, high: float) -> float:
@@ -59,9 +59,9 @@ func _coat(gem: Crystal, count: int) -> void:
     faces.sort()
     var start := coverage
     for j in faces.size():
-        if j>=count and coverage>start+12:
+        if j>=count and coverage>start+12 and durable>=35:
             break
-        _patch(gem,int(faces[-1-j].y),j)
+        _patch(gem,int(faces[-1-j].y),mini(2,j))
 
 func _patch(gem: Crystal, index: int, rank: int) -> void:
     var poly := gem.growth_faces[index]
@@ -107,11 +107,18 @@ func _patch(gem: Crystal, index: int, rank: int) -> void:
                 continue
             var along := u.rotated(n,_f(-PI,PI))
             var axis := n.rotated(along,_f(-0.62,0.62))
+            var local := gem.frame.transposed()*(point-gem.center)/gem.radius
+            var margin := -0.38*r/gem.radius
+            var safe := true
+            for plane in gem.deepest:
+                if plane.distance_to(local)>margin:
+                    safe = false
+                    break
+            if safe:
+                durable += 1
             var attached := true
             for cut in range(gem.aged,gem.planes.size()):
-                var face := gem.planes[cut]
-                var distance := (gem.frame*face.normal).dot(point-gem.center)
-                if distance+0.38*r>gem.radius*face.d:
+                if gem.planes[cut].distance_to(local)>margin:
                     attached = false
                     break
             _grain(point,axis,along,r,attached)
@@ -133,7 +140,6 @@ func _grain(p: Vector3, n: Vector3, u: Vector3, r: float, attached: bool) -> voi
     coverage += 1
     if not attached:
         return
-    retained += 1
     var prism := Vector2(Mica.Kind.DRUZY,0.58)
     var cap := Vector2(Mica.Kind.DRUZY,1.0)
     var foot := Vector2(Mica.Kind.DRUZY,0.22)
