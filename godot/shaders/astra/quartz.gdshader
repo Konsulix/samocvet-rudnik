@@ -146,8 +146,9 @@ vec4 beyond(vec3 p, vec3 d, int owner) {
 
 // A feather of healed fracture on an inclined, finite plane. Intersect
 // before evaluating its field: two faces show two displaced slices.
-vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris) {
+vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris, float lod) {
     float slope = (seed-0.5)*1.74;
+    if (iris) slope += seed>0.5 ? 0.39 : -0.39;
     vec3 u = normalize(across+vec3(0,slope,0));
     vec3 v = normalize(vec3(0,1,0)-u*u.y+cross(across,vec3(0,1,0))*(0.17+seed*0.42));
     vec3 n = cross(u,v);
@@ -157,11 +158,11 @@ vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris) {
     float mask = smoothstep(0.0,0.075,min(t,reach-t))*smoothstep(0.04,0.31,abs(den));
     vec3 q = origin+d*clamp(t,0.0,reach);
     vec2 uv = vec2(dot(q,u),dot(q,v));
-    vec3 frost = textureLod(layers,uv*vec2(0.22,0.29)+seed,1.1).rgb;
-    float lacy = textureLod(growth,uv*vec2(0.17,0.42)-seed,1.5).b;
+    vec3 frost = textureLod(layers,uv*vec2(0.22,0.29)+seed,lod).rgb;
+    float lacy = textureLod(growth,uv*vec2(0.17,0.42)-seed,lod+0.87).b;
     uv.y += 0.31*uv.x*uv.x+0.21*(frost.r-0.5)+0.048*(frost.g-0.5);
-    float width = iris ? 0.66 : 0.39;
-    float radius = length(vec2(uv.x*0.93,uv.y/width));
+    float width = iris ? 0.46+0.22*seed : 0.39;
+    float radius = length(vec2(uv.x*(iris ? 0.76 : 0.93),uv.y/width));
     float torn = radius+0.38*(frost.g-0.5)+0.19*(lacy-0.5);
     mask *= 1.0-smoothstep(0.63,1.13,torn);
     float lip = 1.0-smoothstep(0.001,0.039,abs(torn-0.81));
@@ -169,12 +170,12 @@ vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris) {
     float detail = 0.16*lip+0.38*split+1.07*lacy+0.32*frost.b;
     vec3 col = SILVER*(0.011+detail*0.48);
     if (iris) {
-        float fringe = 0.54*uv.x+0.46*uv.y-0.69*radius+0.21*frost.r+0.093*frost.g;
-        float hue = fringe*(0.62+0.51*abs(den))+seed*1.14+0.57*abs(den);
+        float fringe = 0.66*uv.x+0.74*uv.y-0.49*radius+0.13*frost.r+0.067*frost.g;
+        float hue = fringe*(0.55+0.48*abs(den))+seed*1.19+0.63*abs(den);
         vec3 fire = 0.5+0.49*cos(6.283185*(hue+vec3(0.02,0.695,0.36)));
         float gaps = smoothstep(0.24,0.82,0.60*frost.r+0.40*frost.g+0.36*lacy);
-        col += fire*fire*(0.078+0.58*gaps)*(1.02-0.34*radius);
-        mask *= min(0.95,0.32+0.69*gaps+0.37*detail);
+        col += fire*fire*(0.13+0.54*gaps)*(1.02-0.32*radius);
+        mask *= min(0.93,0.29+0.79*gaps+0.35*detail);
     } else {
         mask *= min(1.0,0.16+1.55*detail);
     }
@@ -183,29 +184,34 @@ vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris) {
 
 // A remnant of an earlier crystal. Dust settles on BOTH slopes of a
 // smaller buried termination. It is cut by the rock and by the exit facet.
-vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float size, float top) {
+vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float size, float top, float lod) {
     vec4 old = vec4(crown.xy*size,crown.zw);
     vec2 h = cap_span(prism(p,d,r.xyz*size),p,d,old,top);
     vec2 interval = clamp(h,vec2(0),vec2(reach));
-    float mask = smoothstep(0.0,0.07,interval.y-interval.x);
+    float mask = smoothstep(0.0,0.074,interval.y-interval.x);
     vec3 a = p+interval.x*d;
     vec3 b = p+interval.y*d;
-    vec3 s = a.y>b.y ? a : b;
-    float rise = top-s.y;
-    float head = 1.0-smoothstep(0.53,1.04,rise/size);
-    vec3 dist = r.xyz*size-abs(axes(s));
-    float hem = 1.0-smoothstep(0.008,0.094,lo(dist));
-    vec2 uv = vec2(s.x+0.52*s.z,s.y-0.44*s.z)/size;
-    vec3 chlorite = textureLod(layers,uv*0.52+seed,0.84).rgb;
-    vec3 moss = textureLod(layers,uv*1.72-seed,1.0).rgb;
-    float glint = textureLod(growth,uv*0.41,1.27).b;
-    float patches = 0.52*chlorite.r+0.27*chlorite.g+0.34*moss.g+0.33*glint;
-    float dust = smoothstep(0.34,0.72,patches+0.19*head);
-    float bright = smoothstep(0.41,0.94,patches+0.09*hem-0.08*rise);
-    vec3 colour = mix(vec3(0.003,0.021,0.024),vec3(0.062,0.29,0.123),bright*bright);
-    colour += vec3(0.49,0.68,0.28)*(0.27*glint+0.67*chlorite.b+0.17*moss.b);
-    float band = 1.0-smoothstep(0.12,0.49,abs(rise-size*0.74));
-    mask *= clamp((0.105+0.92*head+0.42*band)*dust+0.09*hem,0.0,0.97);
+    vec3 s = a.y+0.10>b.y ? a : b;
+    float rise = (top-s.y)/size;
+    vec3 x = axes(s-vec3(old.x,0,old.y));
+    vec3 face = max(x*crown.z,-x*crown.w);
+    float ridge = hi(face)-max(min(face.x,face.y),min(max(face.x,face.y),face.z));
+    float buried = abs(top-s.y-hi(face));
+    float head = 1.0-smoothstep(0.02,0.18,buried);
+    float summit = (1.0-smoothstep(0.016,0.16,ridge))*head;
+    vec2 uv = vec2(s.x+0.59*s.z,s.y-0.48*s.z)/size;
+    vec3 chlorite = textureLod(layers,uv*0.41+seed,lod).rgb;
+    vec3 moss = textureLod(layers,uv*1.46-seed,lod+0.90).rgb;
+    float glint = textureLod(growth,uv*0.41,lod+0.64).b;
+    float patches = 0.51*chlorite.r+0.26*chlorite.g+0.34*moss.g+0.23*glint;
+    float hem = 1.0-smoothstep(0.0,0.13,abs(buried-0.18+0.049*chlorite.g));
+    float hanging = 1.0-smoothstep(0.75,1.74,rise+0.46*chlorite.g);
+    float dust = smoothstep(0.34,0.72,patches+0.17*head);
+    float bright = smoothstep(0.35,0.89,patches+0.14*hem+0.11*head-0.055*rise);
+    vec3 colour = mix(vec3(0.002,0.018,0.014),vec3(0.038,0.227,0.076),bright*bright);
+    colour += vec3(0.32,0.53,0.088)*(0.27*glint+0.42*chlorite.b+0.23*moss.b+0.31*summit);
+    colour += vec3(0.068,0.12,0.064)*hem*bright;
+    mask *= clamp((0.20+0.77*head+0.42*hem+0.40*hanging)*dust+0.19*head,0.0,0.985);
     return vec4(colour,mask);
 }
 
@@ -228,18 +234,27 @@ vec4 silk(vec3 p, vec3 d, float reach, float pixel) {
         if (x<=0.0 || x>=best) continue;
         vec3 diff = delta+d*x-b.xyz*y;
         float r = length(diff);
-        float fade = 1.0-smoothstep(max(0.0,a.w-pixel),a.w+pixel,r);
+        float fraction = y/b.w;
+        float taper = 1.0-0.52*smoothstep(0.62,1.0,fraction);
+        float radius = a.w*taper;
+        float fade = 1.0-smoothstep(max(0.0,radius-pixel),radius+pixel,r);
         if (fade<0.008) continue;
-        float shine = dot(normalize(diff+0.00005),normalize(vec3(-0.49,0.68,0.45)));
-        float hot = sq(0.5+0.5*shine);
-        float tube = 1.0-smoothstep(0.0,0.76*a.w+pixel,r);
-        float stripe = 0.75+0.25*sin(y*5.0+float(i));
-        vec3 metal = vec3(0.46,0.148,0.018)*(0.38+1.6*hot);
-        metal += vec3(1.0,0.64,0.188)*(0.44+1.37*tube)*stripe;
-        metal += vec3(1.0,0.93,0.62)*hot*hot*1.3;
-        float alpha = min(1.0,fade*min(1.0,a.w*1.87/pixel))*smoothstep(0.0,0.046,reach-x);
+        vec3 axis = frame*b.xyz;
+        vec3 normal = frame*normalize(diff+vec3(0.00005));
+        vec3 light = normalize(vec3(-0.55,0.63,0.57));
+        float hot = max(0.0,dot(normal,light));
+        float side = 1.0-abs(dot(axis,light));
+        float tube = 1.0-smoothstep(0.0,0.74*radius+pixel,r);
+        float stripe = 0.63+0.37*cos(y*6.7+float(i));
+        float age = 0.5+0.5*sin(2.61*float(i)+1.2*fraction);
+        vec3 copper = mix(vec3(0.30,0.053,0.006),vec3(0.69,0.255,0.022),age);
+        vec3 metal = copper*(0.49+0.79*side+0.24*stripe);
+        metal += vec3(1.0,0.57,0.094)*tube*(0.47+0.77*side)*stripe;
+        metal += vec3(1.0,0.86,0.57)*hot*hot*stripe*1.6;
+        metal *= 0.62+0.38*smoothstep(0.0,0.26,fraction);
+        float alpha = min(1.0,fade*min(1.0,radius*1.90/pixel))*smoothstep(0.0,0.046,reach-x);
         if (alpha>col.a*0.63) {
-            col = vec4(metal*exp2(-0.44*x),alpha);
+            col = vec4(metal*exp2(-0.39*x),alpha);
             best = x;
         }
     }
@@ -350,20 +365,23 @@ void fragment() {
     across = normalize(vec3(across.z+0.0001,0,-across.x));
     bool special = owner==0;
     bool iris = special && inclusion==3;
-    vec4 veil = feather(p,d,hit.w,across,seed,iris);
+    float lod = clamp(log2(pixel*194.0),0.4,4.6);
+    vec4 veil = feather(p,d,hit.w,across,seed,iris,lod);
     float film = veil.a*(iris ? 1.0 : 0.24+0.76*haze);
     body = mix(body,body*(iris ? 0.24 : 0.67)+veil.rgb*sqrt(trans),film);
     alpha += 0.31*film;
     if (special && inclusion==2) {
-        vec4 old = ghost(p,d,hit.w,r,crown,seed,0.68,cell.w*0.737);
-        vec4 inner = ghost(p,d,hit.w,r,crown,1.0-seed,0.42,cell.w*0.528);
-        body = mix(body,inner.rgb*1.14+0.09*body,inner.a);
-        body = mix(body,old.rgb+0.14*body,old.a);
+        vec4 old = ghost(p,d,hit.w,r,crown,seed,0.70,cell.w*(0.71+0.065*seed),lod);
+        vec4 inner = ghost(p,d,hit.w,r,crown,1.0-seed,0.46,cell.w*(0.48+0.086*seed),lod);
+        body = mix(body,inner.rgb*1.15+0.068*body,inner.a);
+        body = mix(body,old.rgb+0.080*body,old.a);
+        fog *= 1.0-0.63*max(inner.a,old.a);
         alpha += 0.34*max(inner.a,old.a);
     }
     if (special && inclusion==1) {
         vec4 gold = silk(p,d,hit.w,pixel);
         body = mix(body,gold.rgb*sqrt(trans),gold.a);
+        fog *= 1.0-0.56*gold.a;
         alpha += 0.48*gold.a;
     }
     vec3 milk = mix(SILVER,vec3(1.0,0.96,0.86),tint*0.58);

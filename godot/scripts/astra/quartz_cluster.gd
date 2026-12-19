@@ -222,15 +222,29 @@ func _rutile(mat: ShaderMaterial) -> void:
     front.y = 0
     front = front.normalized()
     var side := Vector3.UP.cross(front)*hand
-    var joint := -side*0.49+Vector3.UP*(p.height*_f(0.28,0.41))
+    # A nucleation fan and a younger bundle cutting across it. Each needle
+    # has its own depth, so neighbouring refracting faces can split it.
+    var joint := -side*_f(0.25,0.65)+Vector3.UP*(p.height*_f(0.26,0.42))
+    var branch := side*_f(0.30,0.67)+Vector3.UP*(p.height*_f(0.23,0.37))
+    var spread := _f(0.72,1.29)
+    var reach := _f(0.67,0.88)
+    var cross_level := _f(0.49,0.72)
+    var length_bias := _f(0.68,1.12)
+    var phase := _f(-0.3,0.3)
     for i in 12:
-        var a := joint+side*_f(-0.15,0.15)+front*_f(-0.34,0.20)+Vector3.UP*_f(-0.41,0.13)
-        var b := side*_f(-0.36,0.78)+Vector3.UP*(p.height*_f(0.66,0.91))+front*_f(-0.39,0.42)
-        if i>=7:
-            a = side*_f(0.35,0.78)+Vector3.UP*(p.height*_f(0.26,0.46))+front*_f(-0.43,0.30)
-            b = -side*_f(0.18,0.79)+Vector3.UP*(p.height*_f(0.58,0.80))+front*_f(-0.20,0.47)
+        var t := (i+_f(-0.16,0.16))/7.0
+        var a := joint+side*_f(-0.046,0.046)+front*_f(-0.17,0.13)+Vector3.UP*_f(-0.17,0.17)
+        var x := clampf((t-0.31)*spread+phase,-0.77,0.79)
+        var level := reach+_f(-0.15,0.08)
+        var b := side*x+Vector3.UP*(p.height*level)+front*_f(-0.28,0.42)
+        var thickness := _f(0.006,0.016)
+        if i in [1,5]: thickness = _f(0.019,0.026)
+        if i>=8:
+            a = branch+side*_f(-0.15,0.15)+Vector3.UP*_f(-0.30,0.26)+front*_f(-0.35,0.32)
+            b = -side*_f(0.27,0.79)+Vector3.UP*(p.height*(cross_level+_f(-0.06,0.16)))+front*_f(-0.47,0.43)
+        b = a.lerp(b,clampf(length_bias+_f(-0.15,0.20),0.57,1.14))
         var dir := (b-a).normalized()
-        starts.append(Vector4(a.x,a.y,a.z,_f(0.008,0.022)))
+        starts.append(Vector4(a.x,a.y,a.z,thickness))
         stems.append(Vector4(dir.x,dir.y,dir.z,a.distance_to(b)))
     mat.set_shader_parameter("needles",starts)
     mat.set_shader_parameter("stems",stems)
