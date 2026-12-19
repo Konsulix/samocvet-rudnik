@@ -84,11 +84,8 @@ func _signature(root_node: Node3D) -> int:
             values.append(item.mesh.surface_get_arrays(0))
     return hash(values)
 
-func _on_worker(id: int) -> int:
-    var root_node := Pyrite.build(id)
-    var digest := _signature(root_node)
-    root_node.free()
-    return digest
+func _on_worker(id: int) -> Node3D:
+    return Pyrite.build(id)
 
 func _test(id: int, repeat: bool) -> void:
     var obj := Pyrite.new()
@@ -114,8 +111,14 @@ func _test(id: int, repeat: bool) -> void:
     if repeat:
         var worker := Thread.new()
         _require(worker.start(_on_worker.bind(id))==OK,"thread")
+        # The main thread must still service the rendering server while
+        # the worker constructs its resources. Compare arrays here only.
         var ref := _signature(node)
-        _require(worker.wait_to_finish()==ref,"repeat "+str(id))
+        while worker.is_alive():
+            await process_frame
+        var built := worker.wait_to_finish() as Node3D
+        _require(_signature(built)==ref,"repeat "+str(id))
+        built.free()
     for batch in [obj.bed.rock,obj.metal]:
         _require(batch.volume()>0 and is_finite(batch.volume()),"volume "+str(id))
         for i in batch.positions.size():
@@ -133,10 +136,10 @@ func run() -> void:
     var list := args[0] if not args.is_empty() else "1-48"
     if "-" in list:
         for i in range(int(list.get_slice("-",0)),int(list.get_slice("-",1))+1):
-            _test(i,args.has("repeat"))
+            await _test(i,args.has("repeat"))
     else:
         for value in list.split(","):
-            _test(int(value),args.has("repeat"))
+            await _test(int(value),args.has("repeat"))
     for kind in totals:
         var sums: Vector2 = totals[kind]
         if sums.y>0.0:
