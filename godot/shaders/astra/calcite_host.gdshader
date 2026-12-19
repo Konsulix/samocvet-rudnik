@@ -1,0 +1,49 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+#include "res://shaders/astra/calcite_hull.gdshaderinc"
+#include "res://shaders/astra/calcite_lode.gdshaderinc"
+
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
+uniform vec4 nests[4];
+varying vec3 site;
+varying vec3 axis;
+varying float contact;
+varying flat mat3 basis;
+
+void vertex() {
+    site = VERTEX;
+    axis = NORMAL;
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    basis = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
+    contact = proximity(site,-1);
+    for (int i=0; i<4; i++) {
+        if (nests[i].w>0.0) {
+            contact = min(contact,smoothstep(0.1,1.0,length(site-nests[i].xyz)/nests[i].w));
+        }
+    }
+}
+
+void fragment() {
+    vec3 n = normalize(axis);
+    vec3 q = site*vec3(0.55,0.69,0.59)+phase;
+    vec3 w = n*n;
+    w *= w;
+    w /= max(0.0001,dot(w,vec3(1)));
+    vec3 scan = texture(stone,q.yz).rgb*w.x+texture(stone,q.xz).rgb*w.y+texture(stone,q.xy).rgb*w.z;
+    vec2 fold = vec2(q.x+q.z*0.62,q.y+q.x*0.24-0.46*q.z);
+    float deep = texture(stone,fold*vec2(1.47,2.1)).g;
+    vec2 a = texture(relief,q.yz*1.48).xy*2.0-1.0;
+    vec2 b = texture(relief,q.xz*1.48).xy*2.0-1.0;
+    vec2 c = texture(relief,q.xy*1.48).xy*2.0-1.0;
+    vec3 t = vec3(0,a.x,a.y)*w.x+vec3(b.x,0,b.y)*w.y+vec3(c.x,c.y,0)*w.z;
+    vec3 bump = basis*(t-dot(n,t)*n);
+    vec3 cut = normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
+    cut *= sign(dot(NORMAL,cut));
+    NORMAL = normalize(mix(NORMAL,cut,0.26+0.16*COLOR.a)+bump*(0.69+0.46*COLOR.r));
+    vec3 albedo = host_colour(site,scan,deep,COLOR.r,COLOR.g);
+    float shadow = (0.17+0.83*contact)*(0.14+0.86*COLOR.b);
+    ALBEDO = albedo*shadow*clamp(0.88+0.37*bump.y-0.34*bump.x,0.38,1.25);
+    ROUGHNESS = 0.86+0.12*COLOR.r;
+    SPECULAR = 0.083*contact;
+}
