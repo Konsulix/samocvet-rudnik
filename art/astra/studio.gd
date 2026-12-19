@@ -1,4 +1,4 @@
-## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait] [growth|pyrite]
+## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait] [growth|pyrite|rock]
 extends SceneTree
 
 var options := OS.get_cmdline_user_args()
@@ -108,6 +108,12 @@ func go() -> void:
                 box = b if empty else box.merge(b)
                 empty = false
         specimen.position = -box.get_center()
+        if options.has("rock") and specimen.has_node("Lode"):
+            # Centre the lens on the exposed wall. Measure zoom from the
+            # base only, so a tall arch cannot push the texture out of view.
+            var lode := specimen.get_node("Lode") as MeshInstance3D
+            box = lode.transform * lode.get_aabb()
+            specimen.position = -box.get_center() + Vector3(0, -0.02, -0.24) * box.size
         if options.has("growth") and specimen.has_node("Garden"):
             var crown := specimen.get_node("Garden") as MeshInstance3D
             var focus := crown.get_aabb().get_center()
