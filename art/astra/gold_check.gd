@@ -14,6 +14,10 @@ var low := INF
 var high := 0
 var count := 0
 var min_pins := INF
+var min_electrum := INF
+var min_eye := INF
+var min_tip := 0
+var smallest_eye := 0
 var labels := 0
 var blocked := 0
 var records := {}
@@ -46,6 +50,50 @@ func exposure(host: TriangleMesh,ore: TriangleMesh,frame: Basis) -> float:
             if ore.intersect_segment(p+axis,stone.position).is_empty():
                 empty += 1
     return float(empty)/maxi(1,total)
+
+# Flood the entire projected silhouette from the outside. A dark pit is
+# still opaque to these rays. Only a clear passage close to the rim label
+# counts as a river eye, even if a companion stands in front of the metal.
+func eye_area(rock: TriangleMesh,minerals: TriangleMesh,marker: Vector3) -> int:
+    const SIDE := 111
+    const STEP := 0.036
+    var mask := PackedByteArray()
+    var vertical := Vector3(0,VIEW.z,-VIEW.y)
+    mask.resize(SIDE*SIDE)
+    var axis := VIEW*(5.0*SCALE)
+    for j in SIDE:
+        for i in SIDE:
+            var origin := vertical*(0.39+(j-55)*STEP)+Vector3.RIGHT*((i-55)*STEP)
+            var p := origin*SCALE
+            if rock.intersect_segment(p+axis,p-axis).is_empty() and minerals.intersect_segment(p+axis,p-axis).is_empty():
+                mask[j*SIDE+i] = 1
+    var best := 0
+    var pin := Vector2(marker.x,marker.dot(vertical))
+    var offsets := PackedInt32Array([1,-1,SIDE,-SIDE])
+    for start in mask.size():
+        if mask[start]==0: continue
+        var region := PackedInt32Array([start])
+        mask[start] = 0
+        var open := false
+        var near := false
+        var k := 0
+        while k<region.size():
+            var pos := region[k]
+            k += 1
+            var y := floori(pos/float(SIDE))
+            var x := pos%SIDE
+            if x==0 or x==SIDE-1 or y==0 or y==SIDE-1:
+                open = true
+            var center := Vector2((x-55)*STEP,0.39+(y-55)*STEP)
+            if center.distance_squared_to(pin)<0.22: near = true
+            for offset in offsets:
+                var other := pos+offset
+                if other<0 or other>=mask.size() or mask[other]==0: continue
+                mask[other] = 0
+                region.append(other)
+        if near and not open:
+            best = maxi(best,region.size())
+    return best
 
 func compare(first: Node3D,second: Node3D) -> void:
     check(first.get_child_count()==second.get_child_count(),"node count changed")
@@ -103,6 +151,21 @@ func inspect(thing: Node3D) -> void:
         var p: Vector3 = pin[0]
         var n: Vector3 = pin[1]
         check(p.is_finite() and n.is_normalized(),"anchor frame")
+        if key=="electrum":
+            var metal := thing.get_node("NativeGold") as MeshInstance3D
+            var mat := metal.mesh.surface_get_material(0) as ShaderMaterial
+            var level := p.y*float(mat.get_shader_parameter("alloy_scale"))
+            if level<min_electrum:
+                min_electrum = level
+                min_tip = seed_id
+            check(level>=0.58,"alloy below growth zone")
+        if key=="eye":
+            var area_px := eye_area(host,mineral,p)
+            if area_px<min_eye:
+                min_eye = area_px
+                smallest_eye = seed_id
+            if area_px<7: print("GOLD narrow ",seed_id," eye pixels ",area_px)
+            check(area_px>0,"no hole visible by river eye")
         var subject: TriangleMesh = parts.get(key,parts["Au"])
         var hit := subject.intersect_segment((p+n*0.001)*SCALE,(p-n*0.001)*SCALE)
         check(not hit.is_empty() and (hit.position/SCALE).distance_to(p)<0.0011,"off surface "+key)
@@ -176,6 +239,7 @@ func run() -> void:
     for kind in coverage:
         var row: Vector2 = coverage[kind]
         print("GOLD open ",kind," ",row.x/row.y," across ",row.y," ledges ",ledges[kind]/row.y)
+    print("GOLD extreme lowest_alloy=",min_electrum," seed=",min_tip," smallest_eye=",min_eye," seed=",smallest_eye)
     print("GOLD summary count=",count," failures=",failures," triangles=",low,"..",high,
             " slots_missing=",no_slot," pins=",labels," hidden=",blocked," nearest=",min_pins," genes=",records)
     quit(1 if failures>0 else 0)
