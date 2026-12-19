@@ -36,8 +36,8 @@ var joints: Array[Array] = []
 var layer_origin := Vector4.ZERO
 var strata := Vector4.ZERO
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
@@ -47,8 +47,8 @@ func _badge(key: String, title: String, c: Cell, direction: Vector3) -> void:
     grown[key] = [c.surface(direction)]
     anchors[key] = c
 
-func _make(seed_v: int) -> Node3D:
-    var companion := _arrange(seed_v)
+func _make(seed_v: int, integ: int) -> Node3D:
+    var companion := _arrange(seed_v,integ)
     var root: Node3D = Enhydro.new() if genes.has("enhydro") else Node3D.new()
     root.name = TITLE
     _finish(root, seed_v, companion)
@@ -57,7 +57,7 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("glow", glow)
     return root
 
-func _arrange(seed_v: int) -> float:
+func _arrange(seed_v: int, integ: int = 100) -> float:
     rng.seed = seed_v ^ 0x5bc47f8e
     var traits := RandomNumberGenerator.new()
     traits.seed = seed_v ^ 0x1cb7ca42
@@ -97,7 +97,7 @@ func _arrange(seed_v: int) -> float:
         c.grade = traits.randf()
     var companion := traits.randf()
     _inclusion(traits)
-    _age(seed_v)
+    _age(seed_v,integ)
     _common(seed_v)
     _contrast(seed_v)
     return companion if ENABLE_COMPANIONS else 1.0
@@ -182,7 +182,7 @@ func _contrast(seed_v: int) -> void:
 
 # The archive keeps its original habits, companions and inclusions. A new
 # random stream records damage and recrystallisation after deposition.
-func _age(seed_v: int) -> void:
+func _age(seed_v: int, integ: int) -> void:
     var history := RandomNumberGenerator.new()
     history.seed = seed_v ^ 0x347bd913
     var roll := history.randf()
@@ -199,11 +199,32 @@ func _age(seed_v: int) -> void:
         c.cleave(history)
     for c in cells:
         c.nick(history)
+    _damage(seed_v,integ)
     for pair in joints:
         pair[0].join(pair[1])
     for key in anchors:
         var host: Cell = anchors[key]
         grown[key] = [host.surface(grown[key][0][0]-host.center)]
+
+# A second history belongs to the find, not the mineral. Its stream is
+# independent of the rolls for natural weathering, habit and inclusions.
+func _damage(seed_v: int, integ: int) -> void:
+    if integ >= 88: return
+    var blows := RandomNumberGenerator.new()
+    blows.seed = seed_v ^ 0x7d24f101
+    var stage := 1 if integ >= 70 else (2 if integ >= 50 else 3)
+    var lead := 1 if habit == Habit.STAIR else 0
+    var tilt := blows.randf_range(0.19,0.64)*hand
+    var axis := Vector3(tilt,0.95,0.86)
+    cells[lead].impact(blows,stage,axis)
+    if stage == 1: return
+    for i in cells.size():
+        if i == lead or cells[i].size < 0.19: continue
+        var strength := stage-1
+        if stage == 3 and (i == 1 or i == 2 or blows.randf() < 0.24):
+            strength = 3
+        if i > 2 and blows.randf() > 0.47: continue
+        cells[i].impact(blows,strength,Vector3(blows.randf_range(-0.74,0.74),1,0.79))
 
 func _palette(chance: float, tone: float, shade: float) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]

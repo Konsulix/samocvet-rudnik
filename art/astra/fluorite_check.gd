@@ -142,7 +142,8 @@ func run() -> void:
     var generator := load("res://scripts/astra/fluorite.gd") as GDScript
     for sd in range(int(args[0]),int(args[1])+1):
         seed_id = sd
-        var stone: Node3D = generator.call("build",sd)
+        var opts := {"integ":int(args[2])} if args.size() > 2 else {}
+        var stone: Node3D = generator.call("build",sd,opts)
         inspect(stone)
         stone.free()
     print("CONTACT ",examined," crystals, ",connections," rooted through neighbours, ",failures," failures")

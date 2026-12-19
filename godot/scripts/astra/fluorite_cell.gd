@@ -18,6 +18,7 @@ const CROSS := [Vector3(-1,1,1), Vector3(1,-1,1), Vector3(1,1,-1), Vector3.ONE]
 var high_cut: Vector4
 var low_cut: Vector4
 var worn := false
+var breaks := PackedVector3Array()
 var faults := PackedVector3Array()
 var limits := PackedFloat32Array()
 
@@ -191,6 +192,54 @@ func nick(history: RandomNumberGenerator) -> void:
         position += sign_step*depth*0.62
         _chip(history,line,along,crest,position,depth*history.randf_range(0.31,0.54))
 
+# Loading along an upper, forward-facing corner first nicks the two
+# adjacent ridges. With more force it takes off the whole {111} corner.
+# Each tier keeps the same impact site, independent of natural wear.
+func impact(blows: RandomNumberGenerator, stage: int, strike: Vector3) -> void:
+    var direction := basis.transposed()*strike
+    var i := direction.abs().max_axis_index()
+    var k := direction.abs().min_axis_index()
+    if k == i: k = (i+1)%3
+    var j := 3-i-k
+    var a: Vector3 = AXES[i]*(-1.0 if direction[i]<0.0 else 1.0)
+    var b: Vector3 = AXES[j]*(-1.0 if direction[j]<0.0 else 1.0)
+    var c: Vector3 = AXES[k]*(-1.0 if direction[k]<0.0 else 1.0)
+    var corner := a+b+c
+    var loss := blows.randf_range(0.18,0.245)
+    if cut < 1.5:
+        # A true octahedron loses a tip across its axial ridge.
+        _chip(blows,a+b,(a-b)*0.63,_limit(corner),0.14,loss*0.54)
+        _chip(blows,a+c,(a-c)*0.63,_limit(corner),0.31,loss*0.46)
+        if stage == 1: return
+        var deep := 0.39 if stage == 2 else 0.68
+        _chip(blows,a+0.16*b,0.22*c,1.0,0.033,deep)
+        _chip(blows,a+0.32*c,0.35*b,1.0,-0.05,deep-0.037)
+        if stage == 3:
+            _chip(blows,b+0.27*a,0.32*c,1.0,0.042,0.47)
+        return
+    _chip(blows,a+b,c,2.0,blows.randf_range(-0.31,0.17),loss)
+    _chip(blows,a+c,b,2.0,blows.randf_range(0.02,0.39),loss*0.86)
+    if stage == 1: return
+    var limit := blows.randf_range(1.63,1.82) if stage == 2 else blows.randf_range(0.91,1.13)
+    _cleave_corner(corner,limit)
+    # Smaller steps and an embayment in the freshly exposed face.
+    var lip := a*0.79+corner
+    _chip(blows,lip,(b-c)*0.69,limit+0.79,0.14,0.32)
+    _chip(blows,lip,(b-c)*0.69,limit+0.79,-0.21,0.21)
+    if stage == 3:
+        _cleave_corner(a+b-c,blows.randf_range(1.38,1.73))
+        _chip(blows,corner+b*0.8,(a-c)*0.71,limit+0.8,-0.08,0.47)
+        _chip(blows,a-b,c,2.0,-0.23,0.48)
+
+func _cleave_corner(n: Vector3, limit: float) -> void:
+    var i := CROSS.find(n)
+    if i >= 0:
+        high_cut[i] = minf(high_cut[i],limit)
+    else:
+        i = CROSS.find(-n)
+        low_cut[i] = minf(low_cut[i],limit)
+    breaks.append(n)
+
 func world(p: Vector3) -> Vector3:
     return center + basis * p * size
 
@@ -340,7 +389,8 @@ func draw(batch: Batch, index: int) -> void:
         if face.size() < 3: continue
         var sheen := 1.0 if n.length_squared() == 2 else 0.0
         var age := fposmod(tone*13.84+n.dot(Vector3(0.33,0.81,0.69)),1.0)
-        var attr := Color(tone,grade,0.42 if i >= hull else sheen,age)
+        var exposed := i >= hull or breaks.has(n)
+        var attr := Color(tone,grade,0.42 if exposed else sheen,age)
         for piece in _facets(face,i-hull):
             if hopper:
                 for lip in _rim_parts(piece):

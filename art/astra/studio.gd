@@ -94,7 +94,12 @@ func go() -> void:
     var zoom := float(options[6]) if options.size() >= 7 else 1.0
     var path: String = options[2]
     for sd in seeds:
-        var specimen: Node3D = scr.call("build", int(sd))
+        var specimen: Node3D
+        if options.has("condition"):
+            var parts := sd.split("_")
+            specimen = scr.call("build",int(parts[0]),{"integ":int(parts[1])})
+        else:
+            specimen = scr.call("build", int(sd))
         if not specimen:
             quit(2)
             return
