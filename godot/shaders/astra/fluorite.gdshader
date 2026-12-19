@@ -398,19 +398,18 @@ vec3 studio_normal(vec3 v) {
 
 // Both interfaces are inside the crystal. The water has its own near
 // and far wall. Evaluate the gas on the refracted ray in the liquid.
-vec4 fluid(vec3 origin, vec3 ray, float reach, vec3 host, float seed) {
+vec4 fluid(vec3 p, vec3 ray, vec3 host, float seed) {
     vec3 axes = cavity.xyz;
-    vec3 p = origin-vec3(0,0.045,0.085);
     vec3 a = p/axes;
     vec3 b = ray/axes;
     float inv = 1.0/dot(b,b);
     float t = -dot(a,b)*inv;
     vec3 closest = a+t*b;
     float gap = dot(closest,closest);
-    if (gap>1.17 || t<0.0 || t>reach+axes.z) return vec4(0.0);
+    if (gap>1.17 || t<0.0) return vec4(0.0);
     float half_chord = sqrt(max(0.0,1.0-gap)*inv);
     float entry = t-half_chord;
-    if (entry>reach || entry<0.0) return vec4(0.0);
+    if (entry<0.0) return vec4(0.0);
     vec3 lip = p+entry*ray;
     vec3 n = normalize(lip/(axes*axes));
     vec3 vn = studio_normal(n);
@@ -432,17 +431,19 @@ vec4 fluid(vec3 origin, vec3 ray, float reach, vec3 host, float seed) {
         float center = -dot(delta,wet);
         vec3 v = (delta+center*wet)/cavity.w;
         float g = dot(v,v);
-        if (center>0.0 && entry+center<reach && g<1.17) {
+        if (center>0.0 && g<1.17) {
             vec3 normal = normalize(v-wet*sqrt(max(0.0,1.0-g)));
             vec3 gas = studio_normal(normal);
-            float rim_light = 1.0-smoothstep(0.0,0.18,abs(g-0.70));
+            float rim_light = 1.0-smoothstep(0.0,0.26,abs(g-0.67+0.06*gas.x));
             float flash = smoothstep(0.945,0.986,dot(gas,normalize(vec3(-0.42,0.49,0.78))));
             float gleam = smoothstep(0.954,1.0,dot(gas,normalize(vec3(0.57,0.12,0.84))));
-            float shade = smoothstep(0.29,0.98,g);
-            vec3 air = mix(0.63*host+vec3(0.032,0.069,0.096),vec3(0.001,0.005,0.013),shade);
+            float shade = smoothstep(0.27,0.96,g);
+            vec3 air = mix(0.49*host+vec3(0.026,0.053,0.069),vec3(0.003,0.006,0.014),shade);
             air += vec3(0.40,0.81,0.99)*rim_light*(0.11+0.85*max(0.0,-gas.y));
-            air += vec3(1.0,0.99,0.93)*(1.65*flash+0.41*gleam);
-            liquid = mix(liquid,air,1.0-smoothstep(0.89,1.15,g));
+            air += vec3(1.0,0.99,0.93)*(1.51*flash+0.27*gleam);
+            air += vec3(0.18,0.34,0.57)*smoothstep(0.51,0.91,gas.y)*(0.41+0.38*detail.g);
+            air += host*0.19*shade;
+            liquid = mix(liquid,air,1.0-smoothstep(0.79,1.16,g));
             opacity = max(opacity,1.0-smoothstep(0.94,1.14,g));
         }
     }
@@ -668,7 +669,7 @@ void fragment() {
         // gas sphere stays readable across a corner. The liquid interface
         // still bends the sightline and the glass behind it uses full IOR.
         vec3 sight = normalize(mix(-view,d,0.043));
-        vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,sight),3.6,body,seed);
+        vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,sight),body,seed);
         body = mix(body,water_drop.rgb,water_drop.a);
         alpha = mix(alpha,0.97,water_drop.a);
         spec *= 1.0-0.52*water_drop.a;

@@ -2,14 +2,27 @@
 ## along the specimen axes, the same frame used by the optical shader.
 extends Node3D
 
+const Cell := preload("res://scripts/astra/fluorite_cell.gd")
+
 var glass: ShaderMaterial
 var axes: Vector3
 var radius: float
 var offset: Vector3
 
 # Called by the builder before the specimen ever enters a scene.
-func seal(mat: ShaderMaterial, scale_factor: float, grade: float) -> void:
+func seal(mat: ShaderMaterial, host: Cell) -> void:
     glass = mat
+    # Fit inside a protected ball at the centre, including the bottom of
+    # every hopper well and the nearer surviving side of each chipped edge.
+    var clearance := 1.0-Cell.DROP*Cell.STEPS if host.hopper else 1.0
+    for i in 4:
+        clearance = minf(clearance,minf(host.high_cut[i],host.low_cut[i])/sqrt(3.0))
+    for i in range(0,host.faults.size(),2):
+        var a := host.limits[i]/host.faults[i].length()
+        var b := host.limits[i+1]/host.faults[i+1].length()
+        clearance = minf(clearance,maxf(a,b))
+    var grade := host.grade
+    var scale_factor := minf(1.0,(clearance-0.032)/(0.54+0.07*grade))
     axes = Vector3(0.54+0.07*grade,0.368+0.06*(1.0-grade),0.354)*scale_factor
     radius = (0.145+0.022*grade)*scale_factor
     offset = _ceiling(Vector3.UP)

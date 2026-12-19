@@ -495,6 +495,5 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if inclusion == 2:
         mat.set_shader_parameter("dendrites",load("res://assets/astra/fluorite_lace.png"))
     if parent is Enhydro:
-        var scale_factor := 0.78 if hopper or habit == Habit.DIAMOND else 1.0
-        parent.seal(mat,scale_factor,cells[lead].grade)
+        parent.seal(mat,cells[lead])
     batch.finish(parent, "Cleavage", mat)
