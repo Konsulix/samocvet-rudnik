@@ -84,6 +84,37 @@ func open_fraction(stone: Species, rock: TriangleMesh, growth: TriangleMesh) -> 
             if growth.intersect_segment(a,hit.position).is_empty(): open += 1
     return float(open)/maxi(1,hits)
 
+# A doubly terminated point does not need its own contact with the rock.
+# Its edges must instead penetrate the actual solid of a parent crystal.
+func joined(a: Point, b: Point) -> bool:
+    var faces := PackedVector3Array()
+    for poly in b.polygons:
+        for i in range(2,poly.size()):
+            faces.append(b.world(poly[0]))
+            faces.append(b.world(poly[i-1]))
+            faces.append(b.world(poly[i]))
+    var solid := collider(faces)
+    for poly in a.polygons:
+        for i in poly.size():
+            var p := a.world(poly[i-1])
+            var q := a.world(poly[i])
+            if not solid.intersect_segment(16*p,16*q).is_empty(): return true
+    return false
+
+func connected(stone: Species, seed_v: int) -> void:
+    var lead := stone.points[0]
+    var support := stone.points[1]
+    if lead.double_tip:
+        check(joined(support,lead) or joined(lead,support),"missing support %d"%seed_v)
+        if stone.recipe_v.form=="bridge":
+            var other := stone.points[2]
+            check(joined(other,lead) or joined(lead,other),"missing second support %d"%seed_v)
+    for gem in stone.points:
+        if gem.purpose=="step":
+            check(joined(gem,lead) or joined(lead,gem),"free step %d"%seed_v)
+        if gem.purpose=="bud":
+            check(joined(gem,support) or joined(gem,lead),"free bud %d"%seed_v)
+
 func inspect(stone: Species, root: Node3D, seed_v: int) -> void:
     var genes: Dictionary = root.get_meta("astra_genes")
     var grown: Dictionary = root.get_meta("grown")
@@ -118,6 +149,7 @@ func inspect(stone: Species, root: Node3D, seed_v: int) -> void:
                 "hidden pin %d "%seed_v+key)
         var toward := start-Species.EYE*0.032
         check(not growth.intersect_segment(start,toward).is_empty(),"pin off crystal %d "%seed_v+key)
+    connected(stone,seed_v)
     var free := open_fraction(stone,rock,growth)
     var ungrounded := 0
     var breaks := 0
@@ -160,30 +192,55 @@ func audit(first: int, last: int) -> void:
         inspect(species,root,i)
         root.free()
 
-func repeats() -> void:
-    for i in [3,5,7,13,17,37,48,54,76,0,-1]:
-        var a := Species.build(i)
-        var b := Species.build(i)
-        check(a.get_child_count()==b.get_child_count(),"node count %d"%i)
-        for key in ["rock_kind","rock_share","kind","composition","glow","grown","astra_genes"]:
-            check(a.get_meta(key)==b.get_meta(key),"changed %s %d"%[key,i])
-        for j in a.get_child_count():
-            var ma: Mesh = a.get_child(j).mesh
-            var mb: Mesh = b.get_child(j).mesh
-            check(ma.surface_get_arrays(0)==mb.surface_get_arrays(0),"changed mesh %d / %d"%[i,j])
+func compare(a: Node3D, b: Node3D, seed_v: int) -> void:
+    check(a.get_child_count()==b.get_child_count(),"node count %d"%seed_v)
+    for key in ["rock_kind","rock_share","kind","composition","glow","grown","astra_genes"]:
+        check(a.get_meta(key)==b.get_meta(key),"changed %s %d"%[key,seed_v])
+    for j in a.get_child_count():
+        var ma: Mesh = a.get_child(j).mesh
+        var mb: Mesh = b.get_child(j).mesh
+        check(ma.surface_get_arrays(0)==mb.surface_get_arrays(0),"changed mesh %d / %d"%[seed_v,j])
+    a.free()
+    b.free()
+    print("REPEAT ",seed_v)
+
+# Run this stress test with the actual Mobile renderer.
+# Compare two independent worker builds while the main thread services
+# rendering requests. The nodes are never added to a SceneTree.
+func paired(seed_v: int) -> void:
+    var first := Thread.new()
+    var second := Thread.new()
+    if first.start(Species.build.bind(seed_v))!=OK:
+        check(false,"cannot start first worker")
+        return
+    var started := second.start(Species.build.bind(seed_v))==OK
+    while first.is_alive() or second.is_alive():
+        await process_frame
+    var a: Node3D = first.wait_to_finish()
+    if not started:
         a.free()
-        b.free()
-        print("REPEAT ",i)
+        check(false,"cannot start second worker")
+        return
+    var b: Node3D = second.wait_to_finish()
+    compare(a,b,seed_v)
+
+func repeats(workers: bool) -> void:
+    for i in [14,55,120,143,133,146,7,13,17,33,111,117,0,-1]:
+        if workers: await paired(i)
+        else: compare(Species.build(i),Species.build(i),i)
 
 func _init() -> void:
+    run.call_deferred()
+
+func run() -> void:
     var args := OS.get_cmdline_user_args()
     if args.has("sample"):
         for i in args[1].split(","):
             audit(int(i),int(i))
     elif args.has("audit"):
         audit(int(args[1]),int(args[2]))
-    elif args.has("repeat"):
-        repeats()
+    elif args.has("repeat") or args.has("workers"):
+        await repeats(args.has("workers"))
     elif args.has("census"):
         census()
     else:
