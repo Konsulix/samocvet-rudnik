@@ -182,6 +182,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
     bed.bind(mat,centers)
+    mat.set_shader_parameter("bed_profile",bed.profile())
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("habit",cuts)
     mat.set_shader_parameter("spins",spins)

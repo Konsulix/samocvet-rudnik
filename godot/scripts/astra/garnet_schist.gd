@@ -114,6 +114,39 @@ func bind(mat: ShaderMaterial, centers: PackedVector4Array) -> void:
     mat.set_shader_parameter("shelf",Vector4(width,depth,strike,pale))
     mat.set_shader_parameter("phase",phase)
 
+# Rasterise the exposed surface on the worker. Zero denotes the silhouette
+# exterior. A ray can meet the bed on either leg of an internal reflection.
+func profile() -> ImageTexture:
+    const SIDE := 96
+    var heights := PackedByteArray()
+    heights.resize(SIDE*SIDE)
+    var scale := Vector3(SIDE/(width*2.52),425.0,SIDE/(depth*2.52))
+    var shift := Vector3(47.5,145.0,47.5)
+    var inverse := frame.transposed()
+    var verts := rock.positions
+    for k in range(0,top_count,3):
+        var a := (inverse*verts[k])*scale+shift
+        var b := (inverse*verts[k+1])*scale+shift
+        var c := (inverse*verts[k+2])*scale+shift
+        var low := a.min(b).min(c).ceil()
+        var high := a.max(b).max(c).floor()
+        b -= a
+        c -= a
+        var area := b.x*c.z-b.z*c.x
+        if absf(area)<0.00001:
+            continue
+        b /= area
+        c /= area
+        for z in range(maxi(0,int(low.z)),mini(SIDE,int(high.z)+1)):
+            for x in range(maxi(0,int(low.x)),mini(SIDE,int(high.x)+1)):
+                var u := (x-a.x)*c.z-(z-a.z)*c.x
+                var v := (z-a.z)*b.x-(x-a.x)*b.z
+                if u>=-0.0001 and v>=-0.0001 and u+v<=1.0001:
+                    var i := z*SIDE+x
+                    var h := a.y+area*(b.y*u+c.y*v)
+                    heights[i] = clampi(roundi(h),maxi(1,heights[i]),255)
+    return ImageTexture.create_from_image(Image.create_from_data(SIDE,SIDE,false,Image.FORMAT_R8,heights))
+
 func finish(parent: Node3D, centers: PackedVector4Array) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet_schist.gdshader")

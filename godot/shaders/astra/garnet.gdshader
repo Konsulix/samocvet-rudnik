@@ -6,6 +6,7 @@ render_mode unshaded, cull_back;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
+uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform mat3 strata;
 uniform vec4 shelf;
 uniform vec4 cores[12];
@@ -104,13 +105,19 @@ vec3 studio(vec3 r,float blur) {
          + vec3(0.71,0.85,1.0)*(3.1*rim+2.7*roof);
 }
 
-float ground(vec3 p,vec3 d) {
+float ground(vec3 p,vec3 d,float limit) {
     vec3 a = strata*p;
     vec3 b = strata*d;
-    if (b.y > -0.00001 || a.y < -0.09) return 16.0;
-    float t = (a.y+0.035)/(-b.y);
-    vec2 s = (a.xz+t*b.xz)/shelf.xy;
-    return dot(s,s)<0.90 ? max(t,0.0) : 16.0;
+    if (b.y > -0.00001 || a.y < -0.25 || a.y+b.y*limit>0.17) return 16.0;
+    vec2 uv = 0.5+a.xz/(2.52*shelf.xy);
+    vec2 stride = b.xz/(2.52*shelf.xy);
+    float fall = -b.y;
+    float t = clamp((a.y+0.035)/fall,0.0,limit);
+    float h = textureLod(bed_profile,uv+t*stride,0.0).r;
+    float t1 = clamp((a.y+0.341176-0.6*h)/fall,0.0,limit);
+    float next_h = textureLod(bed_profile,uv+mix(t,t1,0.77)*stride,0.0).r;
+    if (next_h < 0.135) return 16.0;
+    return max(0.0,(a.y+0.341176-0.6*mix(h,next_h,0.74))/fall);
 }
 
 vec3 substrate(vec3 point) {
@@ -126,7 +133,7 @@ vec3 substrate(vec3 point) {
 // Intersect a refracted ray in specimen space with the schist and other
 // garnets. Reject by the enclosing sphere before clipping to the two habits.
 vec4 beyond(vec3 origin,vec3 ray,int owner) {
-    float first = ground(origin,ray);
+    float first = ground(origin,ray,5.0);
     vec4 result = first<12.0 ? vec4(substrate(origin+first*ray),1.0) : vec4(0.0);
     for (int i=0; i<12; ++i) {
         if (i>=count) break;
@@ -186,14 +193,21 @@ void fragment() {
     vec3 d = refract(-eye,n,0.562);
     vec4 hit = escape(p,d,h,id);
     vec3 path = turn(spin,d)*radius;
-    float bed = ground(site,path);
+    float bed = ground(site,path,hit.w);
     bool buried = bed < hit.w;
     if (buried) hit.w = bed;
     vec3 q = p+hit.w*d;
     vec3 mirror = reflect(d,hit.xyz);
     float reflection = buried ? 0.0 : 1.0-smoothstep(0.799,0.854,dot(hit.xyz,d));
     vec4 next = hit;
-    if (reflection>0.0) next = escape(q-0.0003*hit.xyz,mirror,h,id);
+    if (reflection>0.0) {
+        next = escape(q-0.0003*hit.xyz,mirror,h,id);
+        float second_bed = ground(site+hit.w*path,turn(spin,mirror)*radius,next.w);
+        if (second_bed<next.w && reflection>0.5) {
+            next.w = second_bed;
+            buried = true;
+        }
+    }
     vec3 far = q+mirror*next.w*reflection;
     vec3 end = site + turn(spin,far-p)*radius;
     vec3 last = reflection>0.5 ? mirror : d;
