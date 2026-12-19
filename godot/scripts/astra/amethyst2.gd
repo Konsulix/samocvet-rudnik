@@ -44,13 +44,13 @@ static func _form(u: float) -> String:
 
 # Only the predicted free fraction depends on the habit. The share roll
 # itself has an independent stream. Calibrated by projecting the complete
-# mesh onto the fracture plane (amethyst2_check.gd, seeds 1–160).
+# mesh onto the fracture plane or around the arc (amethyst2_check.gd).
 static func _share(seed_v: int, form: String) -> Dictionary:
     var expected := Vector3(0.26,0.48,0.65)
     match form:
-        "crescent": expected = Vector3(0.25,0.42,0.58)
-        "geode": expected = Vector3(0.24,0.37,0.49)
-        "sceptre": expected = Vector3(0.35,0.55,0.69)
+        "crescent": expected = Vector3(0.17,0.24,0.40)
+        "geode": expected = Vector3(0.28,0.40,0.52)
+        "sceptre": expected = Vector3(0.31,0.54,0.69)
         "fan","bridge": expected = Vector3(0.25,0.47,0.63)
     return RockShare.roll(seed_v ^ 0x7db39a15,expected)
 
