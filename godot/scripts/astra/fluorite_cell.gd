@@ -426,7 +426,7 @@ func draw(batch: Batch, index: int) -> void:
         _stairs(batch,uv)
 
 # Half-spaces in the specimen frame, including the floor of a hopper.
-func water_shape(drop: Enhydro, style: Dictionary) -> void:
+func water_shape(drop: Enhydro) -> void:
     var bounds: Array[Plane] = []
     var wedges: Array[Plane] = []
     var face := 1.0-DROP*STEPS if hopper else 1.0
@@ -439,4 +439,4 @@ func water_shape(drop: Enhydro, style: Dictionary) -> void:
         bounds.append(Plane(-n,low_cut[i]).normalized())
     for i in faults.size():
         wedges.append(Plane(basis*faults[i],limits[i]).normalized())
-    drop.shape(bounds,basis,style,grade,tone,-1.0 if basis.z.x>0 else 1.0,wedges)
+    drop.shape(bounds,size,grade,tone,-1.0 if basis.z.x>0 else 1.0,wedges)

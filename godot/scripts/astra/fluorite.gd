@@ -21,8 +21,7 @@ enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
 enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK, BANDED }
 
 const SHARED := {
-    "enhydro":{"shape":Enhydro.Shape.CUBE, "chance":0.082, "max_wear":1.0, "min_light":0.0,
-        "scale":0.295, "depth":0.33, "gas":0.245, "ior":1.43, "strength":1.0, "blur":0.18},
+    "enhydro":{"chance":0.082, "max_wear":1.0, "min_light":0.0},
     "chlorite":{"chance":0.096, "zone":0.076, "flakes":false},
     "anomaly":{"chance":0.065, "tint":Vector3(0.52,0.84,1.0), "scale":1.12,
         "density":0.76, "cubic":true, "shift":0.52},
@@ -513,7 +512,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var lead := 1 if habit == Habit.STAIR else 0
     if parent is Enhydro:
         var host := cells[lead]
-        host.water_shape(parent,SHARED.enhydro)
+        host.water_shape(parent)
         grown["enhydro"] = [parent.anchor(host.surface,host.center,host.size)]
     if genes.has("druzy") or genes.has("silver"):
         _surface(parent,seed_v,batch,faces,lead,centers,lode)

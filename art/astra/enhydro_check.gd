@@ -1,5 +1,5 @@
 ## Exercise the same material and node as the live card, under a scaled
-## parent. The full gas sphere must clear all paired walls on every frame.
+## parent. The full gas sphere must clear all fourteen planes on every frame.
 extends SceneTree
 
 const Fluorite := preload("res://scripts/astra/fluorite.gd")
@@ -31,7 +31,7 @@ func wall_gap(center: Vector3, axes: Vector3, cuts: PackedVector4Array, radius: 
     var gap := margin[margin.min_axis_index()]-radius
     for wall in cuts:
         var n := Vector3(wall.x,wall.y,wall.z)
-        gap = minf(gap,wall.w-absf(n.dot(center))-radius)
+        gap = minf(gap,wall.w-n.dot(center)-radius)
     return gap
 
 func sweep(drop: Enhydro) -> void:
@@ -50,7 +50,6 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
     var mat := drop.glass
     var shell: Vector4 = mat.get_shader_parameter("cavity")
     var cut: PackedVector4Array = mat.get_shader_parameter("wet_planes")
-    cut.resize(mat.get_shader_parameter("slabs"))
     var axes := Vector3(shell.x,shell.y,shell.z)
     var before: Vector3 = mat.get_shader_parameter("bubble")
     frame.basis = tilt.scaled(Vector3.ONE*0.386)
@@ -128,7 +127,7 @@ func catalogue(last: int) -> void:
             var drop := Enhydro.new()
             var mat := ShaderMaterial.new()
             mat.shader = load("res://shaders/astra/fluorite.gdshader")
-            host.water_shape(drop,Fluorite.SHARED.enhydro)
+            host.water_shape(drop)
             drop.seal(mat)
             sweep(drop)
             check(pin_on_face(drop,host),"callout off host at %s" % condition)

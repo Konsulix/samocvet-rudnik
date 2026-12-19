@@ -21,9 +21,7 @@ enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
 enum Interior { PLAIN, HORSETAIL, AMBER }
 
 const SHARED := {
-    "enhydro":{"shape":Enhydro.Shape.RHOMBIC_DODECAHEDRON, "chance":0.14,
-        "max_wear":0.43, "min_light":0.18, "scale":0.38, "depth":0.26, "gas":0.175,
-        "ior":1.779, "strength":0.82, "blur":0.24},
+    "enhydro":{"chance":0.14, "max_wear":0.43, "min_light":0.18},
     "chlorite":{"chance":0.115, "zone":0.376, "flakes":true},
     "anomaly":{"chance":0.142, "tint":Vector3(1.0,0.85,0.68), "scale":0.97,
         "density":0.94, "cubic":false, "shift":1.0},
@@ -73,7 +71,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     if root is Enhydro:
         var lead := gems[0]
-        sites.water_shape(root,hand,SHARED.enhydro)
+        sites.water_shape(root,hand)
         pocket = root.origin
         axes = root.axes
         water_frame = root.pocket
