@@ -214,21 +214,23 @@ func _steps() -> void:
 func _spar() -> void:
     # Present a broad cleavage face at an oblique angle. The optic axis
     # cuts the card diagonally, making the two images diverge across it.
-    var r := _f(0.421,0.509)
-    var h := _f(1.94,2.24)
-    var front := Vector3(hand*_f(0.29,0.58),_f(-0.22,0.08),1.0).normalized()
-    var up := Vector3(-hand*_f(0.38,1.23),1,0).slide(front).normalized()
+    var r := _f(0.575,0.674)
+    # Cleavage faces are about 45° to the optic axis. The c axis
+    # joins the two blunt vertices of this rhomb, not its long tips.
+    var h := _f(0.936,1.038)
+    var front := Vector3(hand*_f(0.15,0.56),_f(-0.15,0.21),1.0).normalized()
+    var up := Vector3(-hand*_f(0.53,1.32),1,0).slide(front).normalized()
     var x := (front*h-up).normalized()
     var y := (front+up*h).normalized()
     var basis := Basis(x,y,x.cross(y))
-    var center := ground(0.01*hand,-0.088)+Vector3.UP*(r*_f(0.82,1.12))
-    _make(center,basis,r,Form.RHOMB,h,0.0,_f(0.93,1.13))
+    var center := ground(0.01*hand,-0.058)+Vector3.UP*(r*_f(0.61,0.81))
+    _make(center,basis,r,Form.RHOMB,h,0.0,_f(1.01,1.20))
     for i in rng.randi_range(2,4):
         var dx := hand*(_f(0.38,0.60) if i==0 else (_f(-0.57,-0.37) if i==1 else _f(-0.5,0.49)))
-        var z := _f(-0.24,0.27) if i<2 else _f(-0.37,-0.24)
-        var size := r*(_f(0.38,0.63) if i==0 else _f(0.30,0.53))
+        var z := _f(-0.12,0.32) if i<2 else _f(-0.37,-0.22)
+        var size := r*(_f(0.33,0.56) if i==0 else _f(0.24,0.44))
         var shape := basis.rotated(Vector3.BACK,_f(-0.31,0.31))
-        _make(ground(dx,z)+Vector3.UP*size*_f(0.41,1.12),shape,size,Form.RHOMB,h,0.0,_f(1.0,1.19))
+        _make(ground(dx,z)+Vector3.UP*size*_f(0.25,0.71),shape,size,Form.RHOMB,h,0.0,_f(1.0,1.19))
 
 func _vug() -> void:
     var t := _f(0.255,0.359)

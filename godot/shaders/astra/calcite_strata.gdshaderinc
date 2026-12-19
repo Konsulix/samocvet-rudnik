@@ -19,7 +19,7 @@ vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
         uv = mat2(vec2(0.86,0.51*s),vec2(-0.51*s,0.86))*uv;
         uv *= vec2(0.32,0.53);
     } else {
-        uv *= group==4 ? vec2(0.411,0.374) : vec2(0.535,0.359);
+        uv *= group==4 ? vec2(0.523,0.51) : vec2(0.535,0.359);
     }
     uv += group==4 ? vec2(0.5,0.485) : vec2(0.5,0.58);
     vec3 colony = textureLod(oxide,uv,0.51).rgb;
