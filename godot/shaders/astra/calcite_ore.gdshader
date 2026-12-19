@@ -25,21 +25,22 @@ void vertex() {
 void fragment() {
     vec3 n = normalize(NORMAL);
     vec3 eye = normalize(VIEW);
+    vec2 sample_v = vec2(site.x+0.57*site.z,site.y-0.44*site.z);
+    vec3 faults = texture(veils,sample_v*2.7).rgb;
+    vec3 pits = vec3(0);
+    if (copper) {
+        pits = texture(veils,sample_v*8.46+COLOR.a).rgb;
+        n = normalize(n+studio_normal(vec3(pits.rg-0.5,0.0))*(0.25+0.42*faults.g));
+    }
     vec3 r = reflect(-eye,n);
     float edge = 1.0-clamp(dot(eye,n),0.0,1.0);
     vec3 lamp = bank_light(normalize(r+studio_normal(site)*0.46));
     float reach = length((site-root)/extent);
     float key = clamp(0.39+dot(n,vec3(-0.43,0.68,0.16)),0.0,1.0);
-    vec2 sample_v = vec2(site.x+0.57*site.z,site.y-0.44*site.z);
-    vec3 faults = texture(veils,sample_v*2.7).rgb;
     if (copper) {
-        vec3 pits = texture(veils,sample_v*8.46+COLOR.a).rgb;
-        n = normalize(n+vec3(pits.rg-0.5,0.0)*(0.13+0.29*faults.g));
-        r = reflect(-eye,n);
-        lamp = bank_light(normalize(r+studio_normal(site)*0.46));
         float shine = smoothstep(0.07,0.99,0.52+0.34*r.y-0.28*r.x+0.16*r.z);
         vec3 metal = mix(vec3(0.214,0.041,0.024),vec3(0.97,0.419,0.19),0.14+0.66*COLOR.r+0.24*pits.g);
-        float tarnish = smoothstep(0.47,0.8,faults.r+0.24*COLOR.g-0.14*reach+0.23*(pits.r-0.43));
+        float tarnish = smoothstep(0.43,0.76,faults.r+0.24*COLOR.g-0.09*reach+0.29*(pits.r-0.43));
         vec3 oxide = mix(vec3(0.034,0.024,0.024),vec3(0.059,0.183,0.135),smoothstep(0.53,0.89,faults.g));
         vec3 color = metal*(0.071+0.71*shine+0.24*key)+metal*lamp*0.47;
         color = mix(color,oxide*(0.37+key),tarnish*0.87);

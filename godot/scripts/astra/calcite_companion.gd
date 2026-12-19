@@ -271,7 +271,7 @@ func _wire(p: Vector3,dir: Vector3,length_v: float,w: float,level: int) -> void:
             _wire(next,branch,length_v*scale_v,maxf(0.0043,width*_f(0.51,0.82)),level-1)
         if rng.randf()<0.39 or j==count-1:
             _knot(next,forward,x,z,width*_f(1.09,1.93),tint)
-        if ore_grains.randf()<0.49+level*0.11 or j==count-1:
+        if ore_grains.randf()<0.72+level*0.09 or j==count-1:
             _crust(next,forward,x,width,tint)
         now = next
         previous = ring
@@ -292,9 +292,9 @@ func _crust(p: Vector3,y: Vector3,side: Vector3,r: float,tint: Color) -> void:
     var x := side.slide(y).normalized().rotated(y,ore_grains.randf_range(0,TAU))
     var z := x.cross(y)
     var step := (x+y*ore_grains.randf_range(-1.3,1.0)).normalized()
-    var size_v := maxf(r*ore_grains.randf_range(0.61,1.04),0.0025)
+    var size_v := clampf(r*ore_grains.randf_range(0.8,1.31),0.0033,0.023)
     var center := p+x*0.66*r
-    var stretch := ore_grains.randf_range(0.68,1.29)
+    var stretch := ore_grains.randf_range(0.71,1.47)
     var turn := ore_grains.randf_range(-0.74,0.74)
     x = x.rotated(z,turn)
     y = y.rotated(z,turn)
