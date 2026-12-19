@@ -26,6 +26,7 @@ var surface := PackedVector3Array()
 var grid := {}
 var carbonate: Vector4
 var fissure: Vector4
+var bedding: Vector4
 var breaks := PackedVector4Array()
 var heel: Vector2
 var roots := PackedVector4Array()
@@ -66,6 +67,8 @@ func _init(seed_v: int, span: float, aspect: float) -> void:
         var top := host.randf_range(0.97,1.18)
         var drop := host.randf_range(-0.08,0.38)
         breaks.append(Vector4(normal.x,normal.y,top,drop))
+    bedding = Vector4(slope+host.randf_range(-0.15,0.12),-1.0,
+            -pitch+host.randf_range(-0.07,0.095),-thickness*host.randf_range(0.33,0.63))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
@@ -75,10 +78,13 @@ func point(x: float, z: float) -> Vector3:
     height += 0.051 * chisel.get_noise_2d(x, z) + 0.047 * sin(3.2 * x + phase)
     return Vector3(x, height, z)
 
-func radial(turn: float, radius: float) -> Vector3:
+func _rim(turn: float) -> Vector2:
     var f := fposmod(turn, 1.0) * outline.size()
     var i := floori(f)
-    var p := outline[i].lerp(outline[(i + 1) % outline.size()], f - i) * radius
+    return outline[i].lerp(outline[(i + 1) % outline.size()], f - i)
+
+func radial(turn: float, radius: float) -> Vector3:
+    var p := _rim(turn) * radius
     return point(p.x, p.y)
 
 # The outer part of the slab is split by a handful of inclined planes.
@@ -98,8 +104,7 @@ func _split(turn: float, row: float) -> Vector3:
     var t := clampf((row - LIP) / WALL, 0, 1)
     var foot := clampf((row - LIP - WALL) / BASE, 0, 1)
     var r := minf(1, row / LIP) * (1.0 - foot)
-    var p := radial(turn,1.0)
-    var rim := Vector2(p.x,p.z)
+    var rim := _rim(turn)
     var edge := smoothstep(0.54,1.0,r)
     var q := rim*r
     var xz := q * lerpf(1.0,_fracture(rim,t),maxf(edge,t)) + slip*(0.62*t)
@@ -107,15 +112,28 @@ func _split(turn: float, row: float) -> Vector3:
     var skin := point(xz.x,xz.y).y - xz.dot(dip)
     # A flatter fracture on the back cuts across the growth face. Sample
     # roughness in the new coordinates, not by stretching the top down.
-    var base := -thickness + 0.29*slip.dot(xz) + 0.034*ledge.get_noise_2d(xz.x+1.9,xz.y)
-    base += 0.41 * maxf(0.0,absf(xz.dot(heel))-0.54*width)
+    var heel_noise := ledge.get_noise_2d(xz.x+1.9,xz.y)
+    var base := -thickness + 0.29*slip.dot(xz) + 0.068*heel_noise
+    var slab := xz.dot(heel)
+    base += 0.49 * maxf(0.0,absf(slab)-0.53*width)
+    base += 0.38 * maxf(0.0,xz.dot(heel.orthogonal())-0.21*slab-0.53*width)
+    base = minf(-0.20,base)
     var h := lerpf(skin,base,t)
     var broad := ledge.get_noise_3d(xz.x, h, xz.y)
     var chip := chisel.get_noise_3d(xz.x, h, xz.y)
-    var lip := absf(t-0.51-0.32*broad-0.15*chip)
-    var inset := 0.039*broad + 0.021*chip - 0.039*maxf(0.0,1.0-8.0*lip)
+    # The softer bed recedes where it reaches a side wall. A second,
+    # crossing joint leaves a narrower groove with a broken calcite fill.
+    var sample_point := Vector4(xz.x,xz.dot(dip)+h,xz.y,1.0)
+    var parting := bedding.dot(sample_point) + 0.042*broad + 0.012*chip
+    var joint := fissure.dot(sample_point) + 0.019*broad
+    var split := maxf(0.0,1.0-absf(parting)*18.0)
+    var opening := maxf(0.0,1.0-absf(joint)*24.0)
+    var wear := smoothstep(0.04,0.23,t)
+    var inset := 0.043*broad + 0.025*chip
+    inset -= wear*(split*(0.041+0.048*chip) + 0.020*opening)
+    inset -= wear*0.032*smoothstep(-0.02,0.042,parting)
     xz += q * (edge * inset)
-    var y := xz.dot(dip) + h + 0.013*(edge+foot)*chip
+    var y := xz.dot(dip) + h + (0.013+0.016*wear)*(edge+foot)*chip
     return Vector3(xz.x, y, xz.y)
 
 func bind(mat: ShaderMaterial) -> void:
@@ -258,6 +276,7 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderM
     mat.set_shader_parameter("cores", contact)
     mat.set_shader_parameter("relief", load("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
     mat.set_shader_parameter("fissure", fissure)
+    mat.set_shader_parameter("bedding", bedding)
     mat.set_shader_parameter("bounce", tint)
     mesh.finish(parent, "Lode", mat)
     return mat

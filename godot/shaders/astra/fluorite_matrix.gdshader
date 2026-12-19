@@ -13,6 +13,7 @@ uniform vec3 bounce;
 uniform float phase;
 uniform vec4 carbonate; // warm end member, value, oxidation, fracture fill
 uniform vec4 fissure;
+uniform vec4 bedding;
 varying vec3 site;
 varying vec3 plane;
 varying flat mat3 to_view;
@@ -61,28 +62,39 @@ void fragment() {
     vec2 uv = vec2(p.x + p.z * 0.53, p.y - p.z * 0.83);
     vec3 rock = texture(veils, uv * 0.72).rgb - 0.50;
     vec3 grit = texture(veils, uv * 4.27).rgb - 0.50;
+    // Fine grain in a second direction, below the scale of the scan's
+    // main cracks. The neutral mip keeps it quiet at card distance.
+    vec2 fine_uv = vec2(p.x-0.68*p.z,p.z+0.81*p.y);
+    vec3 dust = texture(veils,fine_uv*12.7).rgb;
+    float parting = dot(site,bedding.xyz) + bedding.w + rock.g*0.040 + grit.g*0.009;
+    float ledge = smoothstep(-0.02,0.028,parting);
+    float pore = 1.0-smoothstep(0.002,0.027,abs(parting));
     float depth = bed + 0.14*rock.r + 0.045*grit.r;
     float rind = 1.0-smoothstep(-0.025,0.093,depth);
     float cracks = 1.0-smoothstep(0.053,0.124,grain);
-    float joint = dot(site,fissure.xyz) + fissure.w + rock.r*0.046 + grit.g*0.006;
+    float joint = dot(site,fissure.xyz) + fissure.w + rock.r*0.035 + grit.g*0.006;
     float fracture = abs(joint);
     float halo = 1.0-smoothstep(0.0,0.092,fracture);
     float width = 0.015*max(0.0,carbonate.w+0.64*rock.g-0.23);
     float aa = max(0.0014,0.60*fwidth(joint));
     float calcite = (1.0-smoothstep(width-aa,width+aa,fracture))*min(1.0,width/aa);
-    float weather = smoothstep(0.22,0.72, 0.36*carbonate.z + 0.73*rock.g +
-                               0.39*grit.g + 0.29*cracks + 0.28*halo + 0.09*rind);
+    float weather = smoothstep(0.28,0.81,0.39*carbonate.z + 0.68*rock.g +
+                               0.32*grit.g + 0.34*cracks + 0.31*halo + 0.20*pore + 0.08*rind);
     vec3 host = mix(vec3(0.041,0.045,0.049),vec3(0.091,0.070,0.052),carbonate.x);
-    host *= (0.56+0.88*carbonate.y)*(1.0+rock.r*0.57);
+    host *= (0.57+0.84*carbonate.y)*(1.0+rock.r*0.53);
+    host *= mix(vec3(1.0),vec3(0.76,0.81,0.88),ledge);
     host = mix(host,vec3(0.16,0.146,0.126), (0.21+0.34*rock.g)*rind);
     host = mix(host,vec3(0.123,0.058,0.025),weather*0.73);
-    host = mix(host,vec3(0.252,0.223,0.173),calcite*0.65);
-    float light = clamp(0.10+6.6*grain+0.59*grit.g,0.19,1.90);
+    host = mix(host,vec3(0.252,0.223,0.173),calcite*(0.63+0.19*grit.r));
+    float light = clamp(0.085+6.7*grain+0.52*grit.g,0.19,1.90);
+    light *= (0.77+0.45*dust.g)*(1.0-0.43*pore-0.19*halo);
+    light *= 1.0-0.42*smoothstep(0.18,0.71,dust.b)*(0.4+0.60*cracks);
     float shadow = texture(bed_profile,0.5+site.xz/(2.4*shelf.xy)).g;
     float shade = (0.19+0.81*contact)*(0.83+0.31*COLOR.r);
-    shade *= 1.0-0.84*shadow*(1.0-smoothstep(0.07,0.21,bed));
+    shade *= 1.0-0.66*shadow*(1.0-smoothstep(0.085,0.19,bed));
     ALBEDO = host*light*shade;
-    NORMAL = normalize(to_view*(n + (grad-dot(grad,n)*n)*(0.92-0.28*calcite)));
+    grad += 0.23*vec3(dust.r-0.5,dust.g-0.5,dust.g-dust.r);
+    NORMAL = normalize(to_view*(n + (grad-dot(grad,n)*n)*(1.09-0.28*calcite)));
     ROUGHNESS = clamp(0.84+0.17*grit.r-0.32*calcite-0.09*rind,0.41,0.97);
     SPECULAR = 0.17;
     EMISSION = (1.0-contact)*bounce*0.022*rind*light;
