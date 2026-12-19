@@ -163,3 +163,48 @@ func _scatter() -> void:
             else:
                 smith.bud(p,basis,size,_f(0.27,0.89),0,0.91)
             r *= 0.76
+    if not placer:
+        _rootlets()
+
+# Short slips of free gold track the quartz fracture away from a real
+# root. They alternate between low, worn flakes and buried pinches.
+func _rootlets() -> void:
+    var contacts := PackedVector2Array()
+    for i in range(0,smith.positions.size(),91):
+        var v := bed.frame.transposed()*smith.positions[i]
+        if absf(v.y-bed._h(v.x,v.z))<0.042:
+            contacts.append(Vector2(v.x,v.z))
+    if contacts.is_empty(): return
+    var amount := rng.randi_range(2,5)
+    for k in amount:
+        var start := contacts[rng.randi_range(0,contacts.size()-1)]
+        var dir := Vector2(1.0,bed.fault).rotated(_f(-0.49,0.49)).normalized()
+        if k%2==0: dir = -dir
+        var distance := _f(0.39,0.76)*minf(1.0,bed.width)
+        var r := _f(0.031,0.061)
+        var s := _f(0.0,TAU)
+        var path := PackedVector3Array()
+        var radii := PackedFloat32Array()
+        var axes := bed.frame.rotated(bed.frame.y,-dir.angle())
+        var last := Vector3.ZERO
+        for i in 18:
+            var t := i/17.0
+            var bend := t*(0.092*sin(7.5*t+s)+0.048*sin(16.0*t))
+            var p := start+dir*distance*t+dir.orthogonal()*(bend+_f(-0.017,0.017))
+            var point := bed.point(p.x,p.y)
+            if i>0 and point.distance_to(last)>0.135: break
+            if i>0 and point.distance_to(last)<0.009: continue
+            last = point
+            var a := r*(1.0-0.8*t)*_f(0.67,1.31)
+            var across := sin(13.71*t+s)
+            path.append(point if i==0 else point-bed.frame.y*(0.24+0.67*across)*a)
+            radii.append(a*0.71)
+            if across<0.24 or i==0:
+                var size := Vector3(_f(1.02,1.82),_f(0.44,0.96),_f(0.58,1.31))*a
+                var basis := axes.rotated(axes.x,_f(-0.79,0.71))
+                if i%3==0:
+                    smith.bud(point,basis,size,0.57,0,0.91)
+                else:
+                    smith.clot(point,basis,size,0.71,0.97)
+        if path.size()>=2:
+            smith.sweep(path,radii,bed.frame.y,0.58,_f(-0.47,0.48),0.7,8,0.19)
