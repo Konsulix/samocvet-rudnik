@@ -109,7 +109,11 @@ void fragment() {
     float silver = smoothstep(0.565,0.835,front);
     f0 = mix(f0,vec3(0.986,0.798,0.371),silver);
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
-    float sky = clamp(COLOR.g*(0.46+0.54*smoothstep(-0.06,0.21,height))*(1.0-0.58*pit),0.09,1.0);
+    // Gold that breaks through the opposite face is outside the rock,
+    // even though it lies below the main contact plane.
+    float reverse = smoothstep(0.13,0.35,-height);
+    float open = max(smoothstep(-0.06,0.21,height),0.88*reverse);
+    float sky = clamp(COLOR.g*(0.46+0.54*open)*(1.0-0.58*pit),0.09,1.0);
     vec3 bounce = mix(f0,vec3(1.0),0.29)*(incident*0.32+vec3(0.19,0.16,0.11));
     incident = mix(incident,bounce,0.81*smoothstep(0.09,0.88,hits.r));
     vec3 ground = vec3(0.15,0.145,0.139)*(0.49+0.87*wide.b);
