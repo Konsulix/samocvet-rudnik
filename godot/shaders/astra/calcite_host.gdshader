@@ -5,7 +5,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/astra/calcite_lode.gdshaderinc"
 
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
-uniform vec4 nests[4];
+uniform sampler2D bed_profile : repeat_disable, filter_linear;
 varying vec3 site;
 varying vec3 axis;
 varying float contact;
@@ -17,11 +17,6 @@ void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     basis = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
     contact = proximity(site,-1);
-    for (int i=0; i<4; i++) {
-        if (nests[i].w>0.0) {
-            contact = min(contact,smoothstep(0.1,1.0,length(site-nests[i].xyz)/nests[i].w));
-        }
-    }
 }
 
 void fragment() {
@@ -43,6 +38,9 @@ void fragment() {
     NORMAL = normalize(mix(NORMAL,cut,0.26+0.16*COLOR.a)+bump*(0.69+0.46*COLOR.r));
     vec3 albedo = host_colour(site,scan,deep,COLOR.r,COLOR.g);
     float shadow = (0.17+0.83*contact)*(0.14+0.86*COLOR.b);
+    vec2 bed = texture(bed_profile,0.5+site.xz/shelf.xy).rg;
+    float fall = abs(site.y-(bed.x*255.0-106.0)/84.0);
+    shadow *= 1.0-0.84*bed.y*(1.0-smoothstep(0.033,0.15,fall));
     ALBEDO = albedo*shadow*clamp(0.74+0.42*bump.y-0.43*bump.x,0.28,1.25);
     ROUGHNESS = 0.86+0.12*COLOR.r;
     SPECULAR = 0.083*contact;

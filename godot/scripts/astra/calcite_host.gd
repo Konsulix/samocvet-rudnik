@@ -23,6 +23,7 @@ var normals := PackedVector3Array()
 var tints := PackedColorArray()
 var indices := PackedInt32Array()
 var envelope := PackedFloat32Array()
+var contact := PackedByteArray()
 var faults := PackedVector3Array()
 var ids := {}
 var rng := RandomNumberGenerator.new()
@@ -175,11 +176,30 @@ func _raster() -> void:
                 if u>=-0.00001 and v>=-0.00001 and u+v<=1.00001:
                     var ix := x+GRID*z
                     envelope[ix] = maxf(envelope[ix],a.y+b.y*u+c.y*v)
+    contact.resize(envelope.size())
+
+# Contact of late growth with the topmost face, in the same grid that
+# bends the substrate under the crystal. Ignore ledges at other heights.
+func shade(p: Vector3,r: float) -> void:
+    var u := GRID/(width*2.9)
+    var v := GRID/(depth*2.9)
+    var cx := 63.5+p.x*u
+    var cy := 63.5+p.z*v
+    for z in range(maxi(0,ceili(cy-r*v)),mini(GRID,floori(cy+r*v)+1)):
+        for x in range(maxi(0,ceili(cx-r*u)),mini(GRID,floori(cx+r*u)+1)):
+            var i := x+GRID*z
+            var d := Vector3((x-cx)/u,envelope[i]-p.y,(z-cy)/v)
+            var dark := 1.0-d.length_squared()/(r*r)
+            if dark>0.0:
+                contact[i] = maxi(contact[i],roundi(dark*dark*255))
+
+func bake() -> void:
     var data := PackedByteArray()
-    data.resize(envelope.size())
+    data.resize(envelope.size()*2)
     for i in envelope.size():
-        data[i] = clampi(roundi(envelope[i]*84+106),0,255)
-    surface = ImageTexture.create_from_image(Image.create_from_data(GRID,GRID,false,Image.FORMAT_R8,data))
+        data[2*i] = clampi(roundi(envelope[i]*84+106),0,255)
+        data[2*i+1] = contact[i]
+    surface = ImageTexture.create_from_image(Image.create_from_data(GRID,GRID,false,Image.FORMAT_RG8,data))
 
 func point(x: float,z: float) -> Vector3:
     var u := clampi(roundi(63.5+GRID*x/(width*2.9)),0,GRID-1)
@@ -187,6 +207,7 @@ func point(x: float,z: float) -> Vector3:
     return Vector3(x,envelope[u+GRID*v],z)
 
 func bind(mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("bed_profile",surface)
     mat.set_shader_parameter("stone",load(STONE))
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("rock_type",rock_type)
