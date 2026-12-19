@@ -1,7 +1,8 @@
 ## Capture two poses of one live fluorite in the ordinary reward card.
 ## Use --script <absolute path> plus the Astra card arguments, after=39
 ## and turn_path=<absolute prefix> axis=pitch|roll|yaw start=-17 roll=17.
-## Set drag=1 to exercise mouse input instead of rotating the root.
+## Set drag=1 to exercise mouse input (start/roll in pixels), or absolute=1
+## to keep a repeatable pair of angles while the card idles without labels.
 extends SceneTree
 
 const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
@@ -11,6 +12,7 @@ var axis := Vector3.BACK
 var first := 0.0
 var angle := 68.0
 var drag := false
+var absolute := false
 
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
@@ -20,6 +22,7 @@ func _init() -> void:
         if arg == "axis=pitch": axis = Vector3.RIGHT
         if arg == "axis=yaw": axis = Vector3.UP
         if arg == "drag=1": drag = true
+        if arg == "absolute=1": absolute = true
     node_added.connect(_observe)
     play.call_deferred()
 
@@ -95,8 +98,18 @@ func play() -> void:
             await mouse_move(direction*step)
         else:
             var turn := Basis(axis,deg_to_rad(step))
-            sample.transform = initial*Transform3D(turn,pivot-turn*pivot)
-            await create_timer(1.13).timeout
+            if absolute:
+                # The card keeps spinning the parent while callouts are
+                # hidden. Express each requested pose in that moving frame.
+                var finish := Time.get_ticks_msec()+1100
+                while Time.get_ticks_msec()<finish:
+                    await process_frame
+                    sample.transform = initial
+                    var local := sample.global_transform.basis.orthonormalized().transposed()*turn
+                    sample.transform = initial*Transform3D(local,pivot-local*pivot)
+            else:
+                sample.transform = initial*Transform3D(turn,pivot-turn*pivot)
+                await create_timer(1.13).timeout
         await save_frame("a" if i==0 else "b")
         if i==0 and sample is Enhydro: before = sample.offset
     if sample is Enhydro:
