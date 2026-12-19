@@ -61,16 +61,25 @@ vec3 spray(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 front,
     vec3 sun = vec3(0.0);
     float shadow = 0.0;
     float hand = seed<0.5 ? 1.0 : -1.0;
+    // The same hair mineral occurs as a compact spray, a comb of almost
+    // parallel filaments or two diffuse, interleaved trains of needles.
+    float comb = smoothstep(0.09,0.86,fract(6.213*seed+0.342));
+    float low = 0.203+0.107*fract(7.391*seed);
+    float incline = fract(2.917*seed)-0.5;
+    float foot = mix(0.27,-0.13,comb);
     for (int i=0;i<16;i++) {
         float j = float(i);
         float a = fract(j*0.618034+seed*3.1);
         float b = fract(j*0.414214-seed);
-        float group = step(9.5,j);
-        float off = hand*mix(0.24,-0.78+0.41*a,group);
-        vec3 root = front*(0.085+0.24*a)+right*(off+0.172*(b-0.5))
-                  +vec3(0,(0.286+0.043*group+0.071*b+0.19*group*a)*h,0);
-        float spread = hand*mix(0.19*j-1.026+0.13*b,0.48+0.31*b,group);
-        vec3 end = right*spread+front*(1.015*b-0.61)+vec3(0,(0.483+0.41*a-0.153*group)*h,0);
+        float c = fract(j*0.732051+3.74*seed);
+        float group = step(8.67+2.7*comb,j);
+        float off = mix(foot+comb*(0.098*j-0.478),-0.73+0.34*a,group);
+        float root_y = low+0.139*(b-0.21)+group*(0.031+0.273*c);
+        vec3 root = front*(0.06+0.52*(a-0.35))+right*hand*(off+0.205*(c-0.5))
+                  +vec3(0,root_y*h,0);
+        float spread = hand*mix(0.181*j-0.994+0.26*c+0.32*incline,0.39+0.44*b,group);
+        float end_y = mix(0.536+0.359*a,0.368+0.284*b+0.27*incline,group);
+        vec3 end = right*spread+front*(1.015*b-0.61)+vec3(0,end_y*h,0);
         vec3 v = end-root;
         vec3 u = root-p;
         float ds = dot(v,d);
@@ -78,20 +87,21 @@ vec3 spray(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 front,
         float f = clamp((dot(u,d)*ds-dot(v,u))/denom,0.0,1.0);
         vec3 w = u+f*v;
         float t = clamp(dot(w,d),0.0,reach);
-        float radius = (0.004+0.011*b)*(1.13-0.62*f);
+        float radius = (0.0039+0.0098*b)*(1.12-0.57*f);
         float dist = length(w-t*d);
         float width = max(radius,0.54*pixel);
         float core = 1.0-smoothstep(0.24*width,1.63*width,dist);
         float halo = 1.0-smoothstep(0.33*width,0.058+width,dist);
         float angle = dot(frame*normalize(v),normalize(vec3(0.61,0.28,0.739)));
-        float gleam = 0.22+0.62*b+0.71*pow(1.0-abs(angle),6.0);
+        float gleam = 0.17+0.59*b+0.76*pow(1.0-abs(angle),6.0);
         float glint = 1.0-smoothstep(0.04,0.21,abs(f-a+angle*0.47));
         float taper = (1.0-smoothstep(0.78,1.02,f))*min(1.0,2.1*radius/width);
-        vec3 amber = mix(vec3(0.536,0.114,0.009),vec3(1.0,0.618,0.132),a);
-        sun += amber*(0.066*halo+(1.42+1.32*glint)*core)*gleam*taper*exp(-extinction*t);
-        shadow = max(shadow,core*taper);
+        vec3 amber = mix(vec3(0.432,0.179,0.039),vec3(1.0,0.664,0.207),a);
+        vec3 transmittance = exp(-extinction*t);
+        sun += amber*(0.049*halo+(1.36+1.57*glint)*core)*gleam*taper*transmittance;
+        shadow = max(shadow,core*taper*(0.22+0.76*transmittance.r));
     }
-    return body*(1.0-0.91*shadow)+sun/(1.0+0.19*sun);
+    return body*(1.0-0.82*shadow)+sun/(1.0+0.23*sun);
 }
 
 // A healed inclined fissure. The apparent colour of the thicker, iridescent
@@ -122,7 +132,8 @@ vec3 fissure(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 front,
         spectrum *= spectrum*vec3(0.98,1.02,1.19);
         float plumelet = smoothstep(0.18,0.66,cracks.g+0.78*grain.g+0.32*grain.r);
         float shine = 0.56+0.44*abs((frame*reflect(d,plane)).y);
-        float lace = 0.21+0.83*plumelet+0.52*rind;
+        float edge = smoothstep(0.18,0.55,0.47*cracks.r+0.31*grain.r+0.73*grain.g);
+        float lace = (0.19+0.84*plumelet+0.49*rind)*(0.59+0.45*edge);
         vec3 flare = (spectrum+vec3(0.033,0.054,0.067))*(0.32+0.58*plume+0.31*rind)*shine*lace;
         body += (flare+vec3(0.32,0.277,0.223)*grain.g)*tr*aperture;
     } else {
