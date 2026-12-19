@@ -9,6 +9,7 @@ const Leaf := preload("res://scripts/astra/gold_leaf.gd")
 const Placer := preload("res://scripts/astra/gold_placer.gd")
 const Reef := preload("res://scripts/astra/gold_reef.gd")
 const Sites := preload("res://scripts/astra/gold_sites.gd")
+const Companion := preload("res://scripts/astra/gold_companion.gd")
 
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
 
@@ -47,7 +48,12 @@ static func traits(seed_v: int) -> Dictionary:
     var hopper := habit_id==Habit.OCTAHEDRA and chooser.randf()<0.52
     var eye := habit_id==Habit.PLACER and chooser.randf()<0.42
     var alloy := chooser.randf()<0.13 and habit_id<Habit.PLACER
-    return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2)}
+    var pocket := RandomNumberGenerator.new()
+    pocket.seed = seed_v ^ 0x16631a97
+    var cohabit := pocket.randf()
+    var companion := "milk_quartz" if cohabit<0.24 else ("chrysocolla" if cohabit<0.37 else "")
+    return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
+            companion=companion}
 
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x4299c161
@@ -102,6 +108,11 @@ func _make(seed_v: int) -> Node3D:
     if habit!=Habit.REEF:
         _scatter()
     var sites := Sites.new(bed,smith)
+    var companion: String = picks.companion
+    if not companion.is_empty():
+        var bloom := Companion.new(seed_v,companion,sites)
+        _pin(companion,bloom.title,bloom.pin)
+        bloom.finish(root,companion)
     bed.finish(root)
     smith.metal(root,1.0 if alloy else 0.0)
     smith.set_mass(root,bed.rock,0.74,19.3)

@@ -1,0 +1,176 @@
+## Two opaque associates. A fan of densely clouded vein quartz, or a
+## botryoidal copper crust made of overlapping, irregular hemispheres.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Lode := preload("res://scripts/astra/gold_lode.gd")
+const Sites := preload("res://scripts/astra/gold_sites.gd")
+
+var rock: Lode
+var grain := Batch.new()
+var rng := RandomNumberGenerator.new()
+var pin := Vector3.ZERO
+var title: String
+var copper: bool
+
+func _init(seed_v: int,key: String,sites: Sites) -> void:
+    rock = sites.bed
+    rng.seed = seed_v ^ 0x660d38ec
+    var slot := sites.shoulder(seed_v)
+    var point: Vector3 = slot.point
+    var normal: Vector3 = slot.normal
+    var scale_v: float = slot.size
+    copper = key=="chrysocolla"
+    if copper:
+        title = "Chrysocolla"
+        _pillow(point,normal,scale_v)
+    else:
+        title = "Milk quartz"
+        _spray(point,normal,scale_v)
+    sites.include(key,grain)
+
+func _f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _foot(p: Vector3) -> Vector3:
+    var q := rock.frame.transposed()*p
+    return rock.point(q.x,q.z)
+
+func _frame(n: Vector3) -> Basis:
+    var x := n.cross(Vector3.BACK if absf(n.z)<0.89 else Vector3.DOWN).normalized()
+    return Basis(x,n,x.cross(n))
+
+func _spray(point: Vector3,normal: Vector3,size: float) -> void:
+    var frame := _frame(normal)
+    var count := rng.randi_range(5,9)
+    var height := _f(1.05,1.30)*size
+    var first := (normal+frame.x*_f(-0.4,0.44)).normalized()
+    _crystal(point,first,height,height*_f(0.201,0.285))
+    pin = point+first*height*0.79
+    for i in count:
+        var a := (i+_f(-0.21,0.19))*TAU/count
+        var side := frame.x*cos(a)+frame.z*sin(a)
+        var axis := (normal+side*_f(0.25,1.31)).normalized()
+        var h := height*_f(0.38,0.91)
+        var root := _foot(point+side*height*_f(0.117,0.35))
+        _crystal(root,axis,h,h*_f(0.19,0.29))
+    for j in rng.randi_range(11,25):
+        var a := _f(0.0,TAU)
+        var dir := frame.x*cos(a)+frame.z*sin(a)
+        var base := _foot(point+dir*height*_f(0.19,0.69))
+        var h := _f(0.11,0.38)*height
+        _crystal(base,(normal+dir*_f(0.34,1.32)).normalized(),h,h*_f(0.24,0.48))
+
+func _crystal(foot: Vector3,axis: Vector3,h: float,r: float) -> void:
+    var frame := _frame(axis).rotated(axis,_f(-PI,PI))
+    var centers := PackedVector3Array()
+    var roof := PackedFloat32Array()
+    var spin := _f(0.0,0.13)
+    for i in 6:
+        var a := TAU*i/6.0+_f(-0.081,0.081)
+        var v := (frame.x*cos(a)+frame.z*sin(a))*r*_f(0.85,1.14)
+        centers.append(v)
+        roof.append(h-r*(_f(0.73,1.12)+0.089*(i%2)))
+    var peak := foot+axis*h+(frame.x*_f(-0.33,0.29)+frame.z*_f(-0.43,0.36))*r
+    var tone := _f(0.21,0.88)
+    var root := foot-axis*r
+    var ring := PackedVector3Array()
+    for i in 6:
+        ring.append(root+centers[i]*0.79)
+    var prev := ring
+    for k in 2:
+        ring = PackedVector3Array()
+        for i in 6:
+            var y := (roof[i]*0.44 if k==0 else roof[i])
+            var side := centers[i] if k==0 else centers[i].rotated(axis,spin)*_f(0.94,1.09)
+            ring.append(foot+axis*y+side)
+        for i in 6:
+            var outward := centers[i-1]+centers[i]
+            var tint := Color(tone,_f(0.32,0.83),0.0)
+            var lo := Vector2(0.0 if k==0 else 0.49,tone)
+            var hi := Vector2(0.49 if k==0 else 0.86,tone)
+            var normal := (prev[i]-prev[i-1]).cross(ring[i]-prev[i-1]).normalized()
+            var a := i-1
+            var b := i
+            if normal.dot(outward)>0:
+                a = i
+                b = i-1
+            else:
+                normal = -normal
+            grain.vertex(prev[a],normal,tint,lo)
+            grain.vertex(prev[b],normal,tint,lo)
+            grain.vertex(ring[b],normal,tint,hi)
+            grain.vertex(ring[b],normal,tint,hi)
+            grain.vertex(ring[a],normal,tint,hi)
+            grain.vertex(prev[a],normal,tint,lo)
+            if k==1:
+                grain.triangle(ring[i-1],ring[i],peak,outward+axis*r,tint,Vector2(1.0,tone))
+            else:
+                grain.triangle(prev[i-1],prev[i],root,-axis,tint)
+        prev = ring
+    rock.shade(foot,r*1.24,0.94)
+
+func _pillow(point: Vector3,normal: Vector3,size: float) -> void:
+    var frame := _frame(normal)
+    var dir := frame.x.rotated(normal,_f(-0.82,0.82))
+    var cross_dir := dir.cross(normal)
+    var r := size*_f(0.32,0.46)
+    var p := point+normal*r*0.39
+    _lobe(p,frame,r,_f(0.48,0.83))
+    pin = p+normal*r*0.87
+    for i in 19:
+        var t := _f(-1.0,1.0)
+        var x := t*size*0.85
+        var z := _f(-0.46,0.46)*size
+        var base := _foot(point+dir*x+cross_dir*z)
+        var s := r*_f(0.42,1.09)*(1.0-0.42*absf(t))
+        var center := base+normal*s*_f(0.01,0.46)
+        var shade := _f(0.15,0.87)
+        _lobe(center,frame,s,shade)
+        for j in rng.randi_range(2,7):
+            var a := _f(0.0,TAU)
+            var ray := dir*cos(a)+cross_dir*sin(a)
+            var spot := center+ray*s*_f(0.68,0.93)+normal*s*_f(-0.08,0.52)
+            _lobe(spot,frame,s*_f(0.23,0.57),shade*_f(0.81,1.13))
+
+func _lobe(p: Vector3,frame: Basis,r: float,tone: float) -> void:
+    var rows := 7 if r>0.065 else 4
+    var sides := rows*2
+    var prev := PackedVector3Array()
+    var prev_n := PackedVector3Array()
+    var shape := Vector3(_f(0.84,1.23),_f(0.69,1.18),_f(0.81,1.15))
+    var shade := Color(tone,_f(0.16,0.89),0.0)
+    for i in rows+1:
+        var t := PI*(i/float(rows)-0.5)
+        var ring := PackedVector3Array()
+        var norms := PackedVector3Array()
+        for j in sides:
+            var a := (j+0.29*(i%2))*TAU/sides
+            var d := Vector3(cos(t)*cos(a),sin(t),cos(t)*sin(a))
+            if i==0: d = Vector3.DOWN
+            if i==rows: d = Vector3.UP
+            var scale_v := _f(0.92,1.07) if i>0 and i<rows else 1.0
+            ring.append(p+frame*(d*shape)*r*scale_v)
+            norms.append((frame*(d/shape)).normalized())
+        if i>0:
+            var uv := Vector2((i-0.5)/rows,tone)
+            for j in sides:
+                if i>1:
+                    grain.vertex(prev[j-1],prev_n[j-1],shade,uv)
+                    grain.vertex(prev[j],prev_n[j],shade,uv)
+                    grain.vertex(ring[j],norms[j],shade,uv)
+                if i<rows:
+                    grain.vertex(ring[j],norms[j],shade,uv)
+                    grain.vertex(ring[j-1],norms[j-1],shade,uv)
+                    grain.vertex(prev[j-1],prev_n[j-1],shade,uv)
+        prev = ring
+        prev_n = norms
+    rock.shade(p,r*1.22,0.83)
+
+func finish(parent: Node3D,key: String) -> void:
+    var material := ShaderMaterial.new()
+    material.shader = load("res://shaders/astra/gold_companion.gdshader")
+    material.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
+    material.set_shader_parameter("copper",copper)
+    material.set_shader_parameter("phase",rock.phase)
+    grain.finish(parent,"Chrysocolla" if copper else "VeinQuartz",material,key)
