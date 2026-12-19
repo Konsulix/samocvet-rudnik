@@ -56,8 +56,106 @@ func census() -> void:
         if i<=96: print("SEED ",i," ",traits," hue %.2f wear %.2f density %.2f"%[v.hue,v.age,v.shade])
     print("CENSUS 4096 ",counts)
 
+func collider(vertices: PackedVector3Array) -> TriangleMesh:
+    var mesh := TriangleMesh.new()
+    mesh.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)*vertices)
+    return mesh
+
+func open_fraction(stone: Species, rock: TriangleMesh, growth: TriangleMesh) -> float:
+    var hits := 0
+    var open := 0
+    var bed := stone.bed
+    for j in 35:
+        for i in 35:
+            var xz := (Vector2(i+0.5,j+0.5)/35.0-Vector2.ONE*0.5)*bed.area
+            var p := bed.basis*Vector3(xz.x,0,xz.y)
+            var a := (p+bed.basis.y*4.0)*16.0
+            var b := (p-bed.basis.y*2.0)*16.0
+            var hit := rock.intersect_segment(a,b)
+            if hit.is_empty(): continue
+            hits += 1
+            if growth.intersect_segment(a,hit.position).is_empty(): open += 1
+    return float(open)/maxi(1,hits)
+
+func inspect(stone: Species, root: Node3D, seed_v: int) -> void:
+    var genes: Dictionary = root.get_meta("astra_genes")
+    var grown: Dictionary = root.get_meta("grown")
+    var share := Species.rock_share(seed_v)
+    check(root.get_meta("rock_share")==share,"share mismatch %d"%seed_v)
+    check(root.get_meta("rock_kind")==stone.recipe_v.rock,"rock_kind mismatch %d"%seed_v)
+    check(root.get_meta("composition")==stone.recipe_v.form,"form mismatch %d"%seed_v)
+    check(root.get_meta("kind")==("geode" if stone.bed.geode else "cluster"),"bad kind %d"%seed_v)
+    check(genes.size()==grown.size() and genes.size()<=5,"callouts %d %s %s"%[seed_v,genes,grown])
+    var bed := stone.bed
+    var crystal := stone.quartz.positions.duplicate()
+    if stone.guest: crystal.append_array(stone.guest.data.positions)
+    var growth := collider(crystal)
+    var rock := collider(bed.mesh.positions)
+    var faces := (crystal.size()+bed.mesh.positions.size())/3
+    check(faces<=200000,"too many triangles %d"%seed_v)
+    var normals := bed.mesh.normals.duplicate()
+    normals.append_array(stone.quartz.normals)
+    if stone.guest: normals.append_array(stone.guest.data.normals)
+    for n in normals:
+        if not n.is_finite() or not n.is_normalized():
+            check(false,"bad normal in %d "%seed_v+str(n))
+            break
+    for key in genes:
+        if not grown.has(key): continue
+        var position: Vector3 = grown[key][0][0]
+        var normal: Vector3 = grown[key][0][1]
+        var start := (position+Species.EYE*0.0007)*16.0
+        var finish := (position+Species.EYE*5.0)*16.0
+        check(position.is_finite() and normal.is_normalized() and normal.dot(Species.EYE)>0.0,"bad pin %d "%seed_v+key)
+        check(growth.intersect_segment(start,finish).is_empty() and rock.intersect_segment(start,finish).is_empty(),
+                "hidden pin %d "%seed_v+key)
+        var toward := start-Species.EYE*0.032
+        check(not growth.intersect_segment(start,toward).is_empty(),"pin off crystal %d "%seed_v+key)
+    var free := open_fraction(stone,rock,growth)
+    var ungrounded := 0
+    for gem in stone.points:
+        if gem.double_tip or gem.purpose=="step": continue
+        var a := gem.foot
+        var b := gem.tip()
+        if not rock.intersect_segment(16*a,16*b).is_empty(): continue
+        var gap := true
+        for direction: Vector3 in Point.CORNERS:
+            var shift := gem.axes*direction*gem.radius*0.84
+            if not rock.intersect_segment(16*(a+shift),16*(b+shift-gem.axes.y*gem.radius)).is_empty():
+                gap = false
+                break
+        if gap: ungrounded += 1
+    print("SAMPLE ",seed_v," ",stone.recipe_v.form," ",share.kind," ",free," ",faces," ",ungrounded," ",genes.keys())
+
+func audit(first: int, last: int) -> void:
+    for i in range(first,last+1):
+        var species := Species.new()
+        var root := species._grow(i)
+        inspect(species,root,i)
+        root.free()
+
+func repeats() -> void:
+    for i in [3,5,7,17,37,48,54,76,0,-1]:
+        var a := Species.build(i)
+        var b := Species.build(i)
+        check(a.get_child_count()==b.get_child_count(),"node count %d"%i)
+        for key in ["rock_kind","rock_share","kind","composition","glow","grown","astra_genes"]:
+            check(a.get_meta(key)==b.get_meta(key),"changed %s %d"%[key,i])
+        for j in a.get_child_count():
+            var ma: Mesh = a.get_child(j).mesh
+            var mb: Mesh = b.get_child(j).mesh
+            check(ma.surface_get_arrays(0)==mb.surface_get_arrays(0),"changed mesh %d / %d"%[i,j])
+        a.free()
+        b.free()
+        print("REPEAT ",i)
+
 func _init() -> void:
-    if OS.get_cmdline_user_args().has("census"):
+    var args := OS.get_cmdline_user_args()
+    if args.has("audit"):
+        audit(int(args[1]),int(args[2]))
+    elif args.has("repeat"):
+        repeats()
+    elif args.has("census"):
         census()
     else:
         planes()

@@ -243,7 +243,7 @@ func _cathedral() -> void:
         var start := lead.foot.lerp(lead.tip(),0.18)+across*lead.radius*_f(0.67,0.91)
         var length := lead.high*lead.radius*(0.75-0.41*s)
         var gem := _point(start,lead.axes.y+across*_f(-0.01,0.111),radius,length,
-            lead.double_tip,turn+_f(-0.065,0.065))
+            lead.double_tip,turn+_f(-0.065,0.065),"step")
         if i==0: _pin("cathedral",gem,0.89)
 
 # A field of young points, grouped into several local colonies. Only the
