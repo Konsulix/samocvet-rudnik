@@ -9,6 +9,8 @@ const Habit := preload("res://scripts/astra/calcite_habit.gd")
 const Growth := preload("res://scripts/astra/calcite_growth.gd")
 const Companion := preload("res://scripts/astra/calcite_companion.gd")
 const Labels := preload("res://scripts/astra/calcite_labels.gd")
+const VEILS := preload("res://assets/astra/inclusions.png")
+const TERRACES := preload("res://assets/astra/calcite_etch.png")
 
 var seam: Seam
 var growth: Growth
@@ -38,7 +40,7 @@ func _make(seed_v: int) -> Node3D:
     growth = Growth.new(seed_v,seam)
     if seam.companion!=Seam.Companion.NONE:
         guest = Companion.new(seed_v,growth)
-        guest.finish(root)
+        guest.finish(root,VEILS)
     growth.grow()
     labels = Labels.new(glass,growth,guest)
     seam.bed.bake(growth.young)
@@ -49,8 +51,8 @@ func _make(seed_v: int) -> Node3D:
     var late := ShaderMaterial.new()
     late.shader = load("res://shaders/astra/calcite_growth.gdshader")
     _bind(late)
-    late.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
-    late.set_shader_parameter("terraces",load("res://assets/astra/calcite_etch.png"))
+    late.set_shader_parameter("veils",VEILS)
+    late.set_shader_parameter("terraces",TERRACES)
     late.set_shader_parameter("water",seam.core)
     late.set_shader_parameter("rim",seam.rim)
     growth.young.finish(root,"Druse",late)
@@ -88,8 +90,8 @@ func _optics() -> ShaderMaterial:
     mat.shader = load("res://shaders/astra/calcite.gdshader")
     _bind(mat)
     seam.bed.bind(mat)
-    mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
-    mat.set_shader_parameter("terraces",load("res://assets/astra/calcite_etch.png"))
+    mat.set_shader_parameter("veils",VEILS)
+    mat.set_shader_parameter("terraces",TERRACES)
     if seam.deposit==Seam.Deposit.OXIDE:
         mat.set_shader_parameter("oxide",load("res://assets/astra/calcite_oxide.png"))
     if guest:

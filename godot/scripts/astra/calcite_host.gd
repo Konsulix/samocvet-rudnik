@@ -6,8 +6,8 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const SIDE := 40
 const GRID := 128
 const CENTER := (GRID-1)*0.5
-const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
-const RELIEF := "res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"
+const STONE := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
+const RELIEF := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
 
 var width: float
 var depth: float
@@ -251,7 +251,7 @@ func anchor(x: float,z: float) -> Vector3:
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("bed_profile",surface)
-    mat.set_shader_parameter("stone",load(STONE))
+    mat.set_shader_parameter("stone",STONE)
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("rock_type",rock_type)
     mat.set_shader_parameter("shelf",Vector4(width*2.9,depth*2.9,slope,pitch))
@@ -261,7 +261,7 @@ func bind(mat: ShaderMaterial) -> void:
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     bind(mat)
     mat.set_shader_parameter("wall",hollow)
-    mat.set_shader_parameter("relief",load(RELIEF))
+    mat.set_shader_parameter("relief",RELIEF)
     var data := []
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = points

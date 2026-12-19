@@ -324,11 +324,11 @@ func _grain(p: Vector3,x: Vector3,y: Vector3,z: Vector3,tint: Color) -> void:
         var c := z if i&4 else -z
         ore.local_tri(p+(a+b),p+(a+c),p+(b+c),a+b+c,tint,Vector2.ZERO)
 
-func finish(parent: Node3D) -> void:
+func finish(parent: Node3D,veils: Texture2D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/calcite_ore.gdshader")
     mat.set_shader_parameter("copper",seam.companion==Seam.Companion.COPPER)
-    mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    mat.set_shader_parameter("veils",veils)
     mat.set_shader_parameter("root",origin)
     mat.set_shader_parameter("extent",extent)
     ore.finish(parent,"Ore",mat)
