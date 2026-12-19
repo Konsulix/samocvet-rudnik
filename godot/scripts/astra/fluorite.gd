@@ -11,6 +11,8 @@ const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const WATER := {"shape":Enhydro.Shape.CUBE, "chance":0.082, "max_wear":1.0, "min_light":0.0,
     "scale":0.295, "depth":0.33, "gas":0.245, "ior":1.43, "strength":1.0, "blur":0.18}
 const CHLORITE := {"chance":0.096, "zone":0.076, "flakes":false}
+const ECLIPSE := {"chance":0.065, "tint":Vector3(0.52,0.84,1.0), "scale":1.12,
+    "density":0.76, "cubic":true, "shift":0.52}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -126,11 +128,11 @@ func _common(seed_v: int) -> void:
         _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
     if extra.randf() < 0.095 and genes.size() < capacity:
         _iron_pin()
-    if extra.randf() < 0.065 and genes.size() < capacity:
+    if extra.randf() < ECLIPSE.chance and genes.size() < capacity:
         var hues := RandomNumberGenerator.new()
         hues.seed = seed_v ^ 0x12236f5a
         anomaly = hues.randf()
-        glow = Color("494067")
+        glow = Color(water.x,water.y,water.z).lerp(Color("494067"),0.74)
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
     if Enhydro.eligible(extra.randf(),WATER,head.wear,Vector3.ZERO) and genes.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
@@ -524,7 +526,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("rim", rim)
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
-    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE)
+    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE,ECLIPSE)
     if zone == Zone.BANDED:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)

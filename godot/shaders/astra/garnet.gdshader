@@ -298,7 +298,7 @@ void fragment() {
     vec3 density = extinction;
     float shift = 0.0;
     if (anomaly>=0.0) {
-        density = eclipse_density(eye,d,shift);
+        density = eclipse_density(eye,d,extinction,shift);
     }
     vec3 atten = exp2(-density*optical);
     vec3 orient = frame*exit_n;
@@ -332,7 +332,7 @@ void fragment() {
     body *= 1.0-0.27*scale*smoothstep(0.46,0.89,0.63*fines.x+0.37*deep.x);
     body *= 1.0-0.29*min(cloud,1.0);
     if (anomaly>=0.0 && id==0) {
-        body = eclipse(body,p,d,hit.w,0.5*h,density,shift,stone_id);
+        body = eclipse(body,p,d,hit.w,0.5*h,optical*density,scatter,cloud+0.28*wear,shift,stone_id);
     }
     if (chlorite && id>=0) {
         vec4 flakes = chlorite_layer(p-offset,d,hit.w,h,extinction,stone_id);

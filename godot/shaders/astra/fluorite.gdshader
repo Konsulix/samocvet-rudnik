@@ -437,7 +437,7 @@ void fragment() {
     vec3 absorption = vec3(1.65)-color*1.47;
     float shift = 0.0;
     if (anomaly>=0.0) {
-        absorption = eclipse_density(view,d,shift);
+        absorption = eclipse_density(view,d,absorption,shift);
         // Keep the species' own colour bands visible through the turn.
         color = mix(color,exp2(-absorption*0.76),zone==0 ? 0.83 : 0.32);
     }
@@ -518,7 +518,7 @@ void fragment() {
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
     float scale = cell.w < 1.5 ? cell.w*0.63 : 1.0;
     if (anomaly>=0.0 && owner==lead) {
-        body = eclipse(body,p,d,hit.w,scale,absorption,shift,seed);
+        body = eclipse(body,p,d,hit.w,scale,amount*absorption,color,fog+0.32*etched,shift,seed);
     }
     if (chlorite && radius > 0.12) {
         vec4 dust = moss(start,d,inv_d,hit.w,zone_radius+chlorite_zone,seed);

@@ -12,6 +12,8 @@ const WATER := {"shape":Enhydro.Shape.RHOMBIC_DODECAHEDRON, "chance":0.14,
     "max_wear":0.43, "min_light":0.18, "scale":0.38, "depth":0.26, "gas":0.175,
     "ior":1.779, "strength":0.82, "blur":0.24}
 const CHLORITE := {"chance":0.115, "zone":0.376, "flakes":true}
+const ECLIPSE := {"chance":0.142, "tint":Vector3(1.0,0.85,0.68), "scale":0.97,
+    "density":0.94, "cubic":false, "shift":1.0}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -140,11 +142,11 @@ func _common(seed_v: int) -> void:
     var lead := gems[0]
     if picks.randf()<0.119:
         common.append("druzy")
-    if picks.randf()< CHLORITE.chance:
+    if picks.randf() < CHLORITE.chance:
         common.append("chlorite")
     if picks.randf()<0.128:
         common.append("limonite")
-    if picks.randf()<0.142 and variety==Variety.WINE:
+    if picks.randf() < ECLIPSE.chance and variety==Variety.WINE:
         common.append("anomaly")
     var depth := (0.54+0.87*lead.radius)*(0.67+0.44*lead.tone+0.47*lead.wear)
     if Enhydro.eligible(picks.randf(),WATER,lead.wear,extinction*depth):
@@ -370,7 +372,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("bed_profile",bed.profile())
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("inclusion",interior)
-    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE)
+    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE,ECLIPSE)
     if root is Enhydro:
         root.seal(mat)
     if interior == Interior.HORSETAIL:
