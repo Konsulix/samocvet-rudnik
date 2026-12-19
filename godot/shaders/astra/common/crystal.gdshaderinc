@@ -7,5 +7,6 @@ uniform float flank;
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
 #include "res://shaders/astra/common/eclipse.gdshaderinc"
-#include "res://shaders/astra/common/chlorite.gdshaderinc"
+uniform bool chlorite;
+uniform float chlorite_zone;
 #include "res://shaders/astra/common/limonite.gdshaderinc"

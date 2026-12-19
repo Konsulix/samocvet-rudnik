@@ -2,12 +2,14 @@
 ## Eclipse. A species keeps ownership of its own seed stream and badge cap.
 extends RefCounted
 
-static func bind(mat: ShaderMaterial, genes: Dictionary, hand: float, anomaly: float) -> void:
+static func bind(mat: ShaderMaterial, genes: Dictionary, hand: float, anomaly: float, chlorite: Dictionary) -> void:
     mat.set_shader_parameter("limonite",genes.has("limonite"))
     if genes.has("limonite") or genes.has("enhydro"):
         mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("chlorite",genes.has("chlorite"))
-    if genes.has("anomaly") or genes.has("chlorite"):
+    if genes.has("chlorite"):
+        mat.set_shader_parameter("chlorite_zone",chlorite.zone)
+    if genes.has("anomaly") or (genes.has("chlorite") and chlorite.flakes):
         mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
         mat.set_shader_parameter("flank",hand)
     if genes.has("anomaly"):

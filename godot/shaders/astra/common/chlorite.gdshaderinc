@@ -1,7 +1,5 @@
-uniform bool chlorite;
-
 vec4 chlorite_layer(vec3 p,vec3 d,float reach,float h,vec3 extinction_filter,float seed) {
-    float r = h*0.376;
+    float r = h*chlorite_zone;
     vec2 span = inner_span(p,d,r,reach);
     vec3 shell = rotate_by(spin,p+span.x*d)*(2.0/h);
     vec2 field = shell.xy+shell.z*vec2(0.47,0.38);

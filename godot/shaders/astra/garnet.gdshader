@@ -25,6 +25,8 @@ varying flat vec4 spin;
 varying flat mat3 frame;
 #include "res://shaders/astra/common/crystal.gdshaderinc"
 
+#include "res://shaders/astra/common/chlorite.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),

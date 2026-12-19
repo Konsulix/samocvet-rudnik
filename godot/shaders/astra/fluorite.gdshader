@@ -252,6 +252,34 @@ vec4 behind(vec3 p, vec3 d, int owner) {
     return vec4(shade*(0.039+light*light*0.63)+detail,0.92*smoothstep(0.0,0.09,deep));
 }
 
+// Fluorite overrides the rhombic layer with its own growth interval.
+// Silt settled on an early growth face. Project the same branching
+// colonies through each entrance facet, with dust at two smaller scales.
+vec4 moss(vec3 p, vec3 d, vec3 inv_d, float reach, float r, float seed) {
+    vec2 h = growth_interval(p,inv_d,r);
+    vec3 surface = p + d*clamp(h.x,0.0,reach);
+    vec3 q = rotate_by(spin,surface)/r;
+    vec2 uv = q.xy + q.z*vec2(0.61,-0.74);
+    vec3 bank = textureLod(veils,uv*vec2(0.29,0.13)+seed,1.1).rgb;
+    // Resolve grains in the actual face plane. A fixed world-space
+    // projection can run parallel to a tilted face and streak the dust.
+    vec3 axis = cell.w < 1.5 ? sign(surface) : step(vec3(r-0.0001),abs(surface));
+    vec2 plane = planar(surface/r,axis);
+    vec3 leaves = textureLod(veils,plane.yx*0.33-seed,1.6).rgb;
+    vec3 motes = textureLod(veils,plane*0.76+seed,1.09).rgb;
+    float ledge = 1.0-smoothstep(0.0,0.29,border(surface,r));
+    float sweep = q.y + 0.47*(seed-0.5)*q.x + 0.32;
+    float plume = 1.0-smoothstep(0.04,0.83,abs(sweep+0.69*(bank.r-0.5)));
+    float fill = 0.37*bank.r+0.23*leaves.g+0.48*plume+0.09*ledge;
+    float dust = 0.11*(motes.r-0.5)+0.29*motes.b+0.32*leaves.b;
+    float dense = smoothstep(0.51,0.76,fill+dust);
+    float cover = smoothstep(0.0,0.09,min(h.y,reach)-max(h.x,0.0));
+    float light = clamp(0.64*leaves.r+0.49*motes.g+0.28*motes.b+0.19*(1.0-plume)-0.07,0.0,1.0);
+    vec3 tint = mix(vec3(0.002,0.012,0.008),vec3(0.105,0.31,0.055),light*light);
+    tint += vec3(0.35,0.43,0.12)*(motes.b+0.22*bank.b)*light;
+    return vec4(tint,cover*dense);
+}
+
 // A healed cleavage lens in specimen coordinates. Only a ray that actually
 // crosses the finite lens before leaving the glass can see the colours.
 vec4 film(vec3 origin, vec3 ray, float reach, float seed) {
@@ -493,7 +521,7 @@ void fragment() {
         body = eclipse(body,p,d,hit.w,scale,absorption,shift,seed);
     }
     if (chlorite && radius > 0.12) {
-        vec4 dust = chlorite_layer(start,d,hit.w,2.0*scale,absorption,seed);
+        vec4 dust = moss(start,d,inv_d,hit.w,zone_radius+chlorite_zone,seed);
         float mask = dust.a*(0.39+0.56*stage);
         body = mix(body,dust.rgb*(0.82+0.47*key)+body*0.08,mask);
         alpha = mix(alpha,0.97,mask);

@@ -10,6 +10,7 @@ const Sites := preload("res://scripts/astra/fluorite_sites.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const WATER := {"shape":Enhydro.Shape.CUBE, "chance":0.082, "max_wear":1.0, "min_light":0.0,
     "scale":0.295, "depth":0.33, "gas":0.245, "ior":1.43, "strength":1.0, "blur":0.18}
+const CHLORITE := {"chance":0.096, "zone":0.076, "flakes":false}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -121,7 +122,7 @@ func _common(seed_v: int) -> void:
     var capacity := 4 if ENABLE_COMPANIONS else 5
     if extra.randf() < 0.115:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
-    if extra.randf() < 0.096 and genes.size() < capacity:
+    if extra.randf() < CHLORITE.chance and genes.size() < capacity:
         _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
     if extra.randf() < 0.095 and genes.size() < capacity:
         _iron_pin()
@@ -523,7 +524,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("rim", rim)
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
-    Inclusions.bind(mat,genes,hand,anomaly)
+    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE)
     if zone == Zone.BANDED:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)
