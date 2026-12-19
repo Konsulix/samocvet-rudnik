@@ -216,11 +216,11 @@ vec2 inner_span(vec3 p,vec3 d,float r,float limit) {
 // A dark growth centre surrounded by an irregular luminous rind. Work
 // entirely on the first refracted segment, clipped against rock and cuts.
 vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float shift,float seed) {
-    vec3 x = p/scale-vec3(0.054*flank,0.07*seed,0.059);
+    vec3 x = p/scale-vec3(0.091*flank,0.039*seed,0.024);
     float limit = reach/scale;
     float t = clamp(-dot(x,d),0.0,limit);
     vec3 near = x+d*t;
-    vec2 span = inner_span(x,d,0.68,limit);
+    vec2 span = inner_span(x,d,0.59,limit);
     vec3 facet = x+d*span.x;
     vec3 abs_q = abs(near);
     float r = mix(length(near),sum3(abs_q)-low(abs_q),0.49);
@@ -229,21 +229,22 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float 
     vec4 stone_map = texture(growth,map*0.68+seed);
     vec4 dust = texture(growth,layer*1.41-seed);
     float rough = 0.53*stone_map.b+0.29*dust.b+0.11*dust.a+0.32*stone_map.a;
-    float band = r-0.31+0.12*(rough-0.47)+0.029*(stone_map.g-0.5);
+    float band = r-0.254+0.18*(rough-0.47)+0.041*(stone_map.g-0.5);
     float shell = smoothstep(0.0,0.17,span.y-span.x);
     float center = (1.0-smoothstep(-0.053,0.014,band))*shell;
-    float halo = exp2(-12.0*abs(band));
-    float fire = exp2(-71.0*abs(band-0.007));
-    float split = 1.0-smoothstep(0.0,0.059,abs(band-0.137-0.071*dust.b));
-    float cloud = smoothstep(0.25,0.67,rough);
+    float halo = exp2(-19.0*abs(band));
+    float fire = exp2(-113.0*abs(band-0.007));
+    float split = 1.0-smoothstep(0.0,0.032,abs(band-0.085-0.086*dust.b));
+    float cloud = smoothstep(0.29,0.62,rough+0.24*(dust.g-0.51));
     vec3 extinction_filter = exp2(-density*(0.057+0.26*span.x));
-    vec3 flame = mix(vec3(0.98,0.29,0.047),vec3(0.11,0.74,0.67),shift);
-    vec3 edge = mix(vec3(1.0,0.72,0.27),vec3(0.37,0.73,1.0),shift);
-    vec3 dark = vec3(0.005,0.003,0.008)+body*(0.11+0.47*dust.a);
+    float temper = smoothstep(0.33,0.59,shift+0.19*(dust.b-0.5));
+    vec3 flame = mix(vec3(1.0,0.19,0.028),vec3(0.043,0.46,0.51),temper);
+    vec3 edge = mix(vec3(1.0,0.72,0.27),vec3(0.26,0.68,0.98),temper);
+    vec3 dark = vec3(0.005,0.003,0.008)+body*(0.24+0.52*dust.a);
     body = mix(body,dark,center*0.96);
-    vec3 aureole = flame*(halo*(0.29+0.41*cloud)+split*0.33*cloud);
-    aureole += edge*fire*(0.42+0.88*rough+0.94*dust.a);
-    return body+aureole*shell*extinction_filter;
+    vec3 aureole = flame*(halo*(0.094+0.25*cloud)+split*0.19*cloud);
+    aureole += edge*fire*(0.12+0.51*rough+0.83*dust.a);
+    return body+aureole*shell*extinction_filter*(0.23+1.11*cloud);
 }
 
 // Three non-parallel fans spring from the same dark grain. Clip all
@@ -475,7 +476,7 @@ void fragment() {
     body += (scatter+vec3(0.071,0.064,0.053))*scale*(fog*(0.048+0.20*wisps.y)+0.027*wisps.y);
     body *= 1.0-0.27*scale*smoothstep(0.46,0.89,0.63*fines.x+0.37*deep.x);
     body *= 1.0-0.29*min(cloud,1.0);
-    if (anomaly>=0.0 && id>=0) {
+    if (anomaly>=0.0 && id==0) {
         body = eclipse(body,p,d,hit.w,0.5*h,density,shift,stone_id);
     }
     if (chlorite && id>=0) {
