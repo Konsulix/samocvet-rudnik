@@ -35,8 +35,11 @@ func _clear(site: Vector3, r: float) -> bool:
     return true
 
 func _add(site: Vector3, dir: Vector3, r: float, length: float) -> void:
-    var height := length+0.80*r
-    var foot := site-dir*(0.80*r)
+    # The shoulder on the low side of a leaning point should run into
+    # the fracture too. Keep its tip in place and extend the buried end.
+    var depth := (1.14+0.67*(1.0-dir.y))*r
+    var height := length+depth
+    var foot := site-dir*depth
     var p := Point.new(cut,foot,dir,_f(0,TAU),height,r,_f(0.35,0.84))
     var index := buds.size()
     for v: Vector4 in [p.widths,p.crown,p.chip]:
@@ -127,6 +130,7 @@ func finish(parent: Node3D, tint: float) -> void:
     var table := Image.create_from_data(3,buds.size(),false,Image.FORMAT_RGBAF,shape.to_byte_array())
     mat.set_shader_parameter("geometry",ImageTexture.create_from_image(table))
     mat.set_shader_parameter("tint",tint)
+    mat.set_shader_parameter("profile",bed.relief_map)
     mat.set_shader_parameter("layers",asset_inclusions)
     mat.set_shader_parameter("bed",Vector4(bed.extent.x,bed.extent.y,bed.dip.x,bed.dip.y))
     mat.set_shader_parameter("rock_color",bed.pigment)
