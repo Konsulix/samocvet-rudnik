@@ -1,0 +1,6 @@
+# Scratch studio captures, pyrite_turn.py --proof and local test scenes.
+# The final card sheet, close-up and movie belong in the parent directory.
+/*.png
+/*.log
+/proof.mp4
+/*.gd
