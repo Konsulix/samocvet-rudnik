@@ -398,4 +398,4 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("count",gems.size())
     mat.set_shader_parameter("extinction",extinction)
     glass.finish(root,"Garnets",mat,"crystal")
-    glass.set_mass(root,bed.rock,2.75)
+    glass.set_mass(root,bed.rock,2.75,4.1)

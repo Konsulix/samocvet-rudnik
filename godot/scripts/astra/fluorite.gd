@@ -551,7 +551,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if parent is Enhydro:
         parent.seal(mat)
     batch.finish(parent, "Cleavage", mat, "crystal")
-    batch.set_mass(parent,bed.rock,1.47)
+    batch.set_mass(parent,bed.rock,1.47,3.2)
 
 func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead: int,
         centers: PackedVector4Array, lode: ShaderMaterial, carpets: Array) -> void:

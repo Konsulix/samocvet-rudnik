@@ -70,7 +70,7 @@ func volume() -> float:
         six += positions[i].dot(positions[i+1].cross(positions[i+2]))
     return absf(six)/6.0
 
-func set_mass(root: Node3D, rock: RefCounted, factor: float) -> void:
+func set_mass(root: Node3D, rock: RefCounted, factor: float, density: float) -> void:
     # All batches are authored in root space. Coatings affect the outer
     # dimensions but contribute no bulk to either volume.
     var bounds := AABB()
@@ -78,7 +78,12 @@ func set_mass(root: Node3D, rock: RefCounted, factor: float) -> void:
         if part is MeshInstance3D:
             var box: AABB = part.get_aabb()
             bounds = bounds.merge(box) if bounds.has_volume() else box
-    root.set_meta("mass",{rock = rock.volume()*1.47, min = volume()*factor, span = bounds.get_longest_axis_size()})
+    # Use the same calibrated volumes and densities as the card, but
+    # keep model mass independent of the framing scale.
+    var host: float = rock.volume()*1.47
+    var mineral := volume()*factor
+    root.set_meta("mass",{rock = host, min = mineral, span = bounds.get_longest_axis_size(),
+            units = host*2.7 + mineral*density})
 
 func finish(parent: Node3D, label: String, mat: Material, tag := "") -> void:
     if positions.is_empty():
