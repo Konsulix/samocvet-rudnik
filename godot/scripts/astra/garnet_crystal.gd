@@ -24,7 +24,7 @@ func _init(p: Vector3, basis: Basis, size: float, habit: float, age: float, rng:
     radius = size * 2.0 / cut
     wear = age
     tone = rng.randf()
-    bevel = rng.randf_range(0.002,0.008) + 0.016*wear
+    bevel = rng.randf_range(0.0016,0.0065) + 0.011*wear
     # |x|+|y| <= 1 and 2|x|+|y|+|z| <= cut, cyclically.
     for i in 3:
         for a: float in [-1.0,1.0]:
@@ -117,7 +117,11 @@ func draw(batch: Batch, id: int) -> void:
     batch.scale = radius
     batch.height = cut
     var uv := Vector2(id,radius)
-    var edge := Color(tone,wear,0.5)
+    var steps := 7 if radius>0.42 else (4 if radius>0.20 else 2)
+    var grit := FastNoiseLite.new()
+    grit.seed = int(tone*100000.0)+973
+    grit.frequency = 6.8
+    grit.fractal_octaves = 3
     for i in faces.size():
         var poly := faces[i]
         if poly.size() < 3:
@@ -132,13 +136,29 @@ func draw(batch: Batch, id: int) -> void:
         for j in poly.size():
             var line := (poly[j]-poly[j-1]).normalized()
             width = minf(width,line.cross(mid-poly[j]).length())
-        var inset := minf(0.30,bevel/maxf(0.002,width))
-        var shoulder := 1.0-0.44*bevel
+        # A continuous 3D field evaluated on the *shared* edge cuts
+        # matching notches into both faces. Keep the centre planar.
+        var lip := PackedVector3Array()
+        var skin := PackedVector3Array()
+        var breaks := PackedFloat32Array()
         for j in poly.size():
             var a := poly[j-1]
             var b := poly[j]
-            var u := a.lerp(mid,inset)
-            var v := b.lerp(mid,inset)
+            for k in steps:
+                var p := a.lerp(b,k/float(steps))
+                var f := grit.get_noise_3dv(p)
+                var damage := smoothstep(0.08,0.67,f)*wear*wear
+                var dent := 0.071*damage
+                var inset := minf(0.37,(bevel*(1.0+f*wear*0.75)+1.16*dent)/maxf(0.002,width))
+                lip.append(p*(1.0-0.43*bevel-dent))
+                skin.append(p.lerp(mid,inset))
+                breaks.append(damage)
+        for j in lip.size():
+            var u := skin[j-1]
+            var v := skin[j]
+            var a := lip[j-1]
+            var b := lip[j]
+            var edge := Color(tone,wear,minf(1.0,0.5+maxf(breaks[j-1],breaks[j])))
             batch.local_tri(mid,u,v,n,color,uv)
-            batch.local_tri(u,a*shoulder,b*shoulder,n,edge,uv)
-            batch.local_tri(u,b*shoulder,v,n,edge,uv)
+            batch.local_tri(u,a,b,a+b,edge,uv)
+            batch.local_tri(u,b,v,a+b,edge,uv)
