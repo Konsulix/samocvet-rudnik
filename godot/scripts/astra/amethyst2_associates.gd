@@ -15,8 +15,7 @@ var data := Batch.new()
 var faces: Array[PackedVector3Array] = []
 var planes := PackedVector4Array()
 var focus: Vector3
-var axis: Vector3
-var primary_end: int
+var has_focus := false
 
 func _init(seed_v: int, vein: Bed, prisms: Array[Point], companion: String) -> void:
     rng.seed = seed_v ^ 0x61907aa2
@@ -49,7 +48,7 @@ func _tooth() -> void:
         _face(PackedVector3Array([Vector3.UP,rim[i],rim[i-1]]))
         _face(PackedVector3Array([Vector3.ZERO,rim[i-1],rim[i]]))
 
-# Two broad pinacoids, four short bevels and sloping chisel terminations.
+# Two broad pinacoids and sloping, bevelled chisel terminations.
 func _tablet() -> void:
     var shape := [Vector2(-1,0),Vector2(1,0),Vector2(1,0.81),
                   Vector2(0.39,1),Vector2(-0.49,1),Vector2(-1,0.86)]
@@ -85,11 +84,10 @@ func _grow(p: Vector3, direction: Vector3, r: float, height: float, turn: float)
         tint.a = 1.0 if i<2 or honey else 0.0
         for k in range(2,poly.size()):
             data.local_tri(poly[0]*stretch,poly[k-1]*stretch,poly[k]*stretch,outward,tint,uv)
-    if primary_end==0:
-        primary_end = data.positions.size()
+    if not has_focus:
+        has_focus = true
         focus = p+d*height*0.71
-        axis = d
-    bed.contact(p+d*r*0.61,1.96*r,1.12)
+    bed.contact(p+d*r*0.61,1.85*r,0.86)
 
 func _pocket() -> void:
     var gem := bed.basis.transposed()*quartz[0].foot
@@ -97,7 +95,7 @@ func _pocket() -> void:
     var a := PI/2-hand*_f(0.64,1.19)
     var count := rng.randi_range(7,11)
     var span := _f(0.682,0.855)
-    var length := _f(0.68,0.886)*bed.size.y
+    var length := _f(0.653,0.89)*bed.size.y
     for i in count:
         var angle := a if not i else a+_f(-0.28,0.37)
         var rim := span if not i else span+_f(-0.118,0.068)
@@ -105,7 +103,7 @@ func _pocket() -> void:
         var lean := _f(-0.52,0.52) if i else _f(-0.13,0.13)
         var d := bed.basis*Vector3(-cos(angle+lean),_f(0.43,0.84),-sin(angle+lean)).normalized()
         var reach := length if not i else length*_f(0.31,0.76)
-        var r := reach*_f(0.179,0.259)
+        var r := reach*_f(0.153,0.259)
         _grow(p-d*r*0.77,d,r,reach,_f(-PI,PI))
 
 # Pick a front shoulder with actual clearance. Test the prism axes at
@@ -141,10 +139,10 @@ func _blades() -> void:
     var centre := _ledge()
     var p := bed.at(centre)
     var hand := 1.0 if p.x>0 else -1.0
-    var size := clampf(0.39*bed.size.x,0.32,0.538)*_f(0.88,1.126)
+    var size := clampf(0.36*bed.size.x,0.32,0.487)*_f(0.88,1.126)
     var tilt := _f(-0.23,0.26)
     var bias := _f(-0.58,0.63)
-    var count := rng.randi_range(13,20)
+    var count := rng.randi_range(14,22)
     for i in count:
         var u := _f(-0.97,1.0) if i>0 else 0.0
         var bend := _f(-0.28,0.46) if i>0 else 0.04
@@ -153,8 +151,19 @@ func _blades() -> void:
         var length := size if not i else size*_f(0.37,0.95)*(1.0-0.26*absf(u))
         var offset := Vector2(hand*u,bend*1.1)*size*0.24
         var start := bed.at(bed.on_ledge(centre+offset,0.056))
-        var r := length*_f(0.171,0.314)
+        var r := length*_f(0.139,0.287)
         _grow(start-d*r*0.69,d,r,length,turn)
+    # Younger, irregular handfuls on the same fracture fill the gap down
+    # to the contact. Leave the opposite side of the main spray exposed.
+    var course := Vector2(-hand,_f(-0.65,0.39)).normalized()
+    for i in rng.randi_range(2,4):
+        var source := centre+course*size*_f(0.30,0.85)
+        var lean := _f(-0.39,0.27)
+        for j in rng.randi_range(6,12):
+            var xz := bed.on_ledge(source+Vector2.from_angle(_f(-PI,PI))*_f(0.0,0.066),0.05)
+            var direction := Vector3(lean+_f(-0.31,0.31),1.0,_f(0.14,0.88)).normalized()
+            var reach := size*_f(0.179,0.519)
+            _grow(bed.at(xz)-direction*0.041,direction,reach*_f(0.147,0.233),reach,_f(-1.39,1.29))
 
 func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()
