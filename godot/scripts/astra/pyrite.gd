@@ -1,0 +1,222 @@
+## Pyrite. The growth plan lives in bed coordinates. A separate roll
+## expands the rock without rescaling or moving the primary crystals.
+extends RefCounted
+
+const TITLE := "Pyrite"
+const Batch := preload("res://scripts/astra/batch.gd")
+const Crystal := preload("res://scripts/astra/pyrite_crystal.gd")
+const Bed := preload("res://scripts/astra/pyrite_bed.gd")
+const Growth := preload("res://scripts/astra/pyrite_growth.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+
+enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN }
+const KEYS := ["cluster","hopper","pyritohedron","octahedra","sun"]
+const NAMES := ["Cluster","Hopper","Pyritohedron","Octahedra","Pyrite sun"]
+
+var rng := RandomNumberGenerator.new()
+var traits: Dictionary
+var form: Form
+var frame: Basis
+var size: Vector3
+var hand: float
+var age: float
+var crystals: Array[Crystal] = []
+var metal := Batch.new()
+var bed: Bed
+var genes := {}
+var grown := {}
+var solar := Vector4.ZERO
+var spray := Vector4.ZERO
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x6da210d,Vector3(0.25,0.49,0.69))
+
+static func roll(seed_v: int) -> Dictionary:
+    var stream := RandomNumberGenerator.new()
+    stream.seed = seed_v ^ 0x4bec10d
+    var style := stream.randf()
+    var type := Form.CLUSTER
+    if style>=0.89:
+        type = Form.SUN
+    elif style>=0.74:
+        type = Form.RIDGE
+    elif style>=0.57:
+        type = Form.ELBA
+    elif style>=0.41:
+        type = Form.HOPPER
+    var film := stream.randf()<0.18
+    var age_roll := stream.randf()
+    var wear := stream.randf_range(0.21,0.63)
+    if age_roll<0.046:
+        wear = stream.randf_range(0.015,0.09)
+    elif age_roll>0.81:
+        wear = stream.randf_range(0.7,0.97)
+    return {form=type, peacock=film, age=wear, gold=stream.randf()}
+
+static func build(seed_v: int) -> Node3D:
+    return new()._make(seed_v)
+
+func _f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _make(seed_v: int) -> Node3D:
+    traits = roll(seed_v)
+    form = traits.form
+    age = traits.age
+    rng.seed = seed_v ^ 0x315e61b
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    var share := rock_share(seed_v)
+    _layout()
+    var margin := Vector3(1.17,1.0,1.24)
+    if share.kind=="compact":
+        margin = Vector3.ONE
+    elif share.kind=="wide":
+        margin = Vector3(1.40,1.06,1.54)
+    bed = Bed.new(seed_v,frame,size*margin,form==Form.SUN)
+    var root := Node3D.new()
+    root.name = TITLE
+    for i in crystals.size():
+        crystals[i].emit(metal,i)
+    var growth := Growth.new(seed_v,metal,bed,age)
+    var pin := _spot(crystals[0],false)
+    if form==Form.SUN:
+        var middle := Vector3(solar.x,solar.y,solar.z)
+        pin = growth.sun(middle,solar.w)
+    else:
+        growth.collar(crystals,spray)
+    _mark(KEYS[form],NAMES[form],pin)
+    if traits.peacock:
+        _mark("peacock","Peacock",_spot(crystals[0],true))
+    bed.finish(root,crystals,solar,spray)
+    var mat := Crystal.metal(crystals,frame.y,bed.display_color,traits.gold,traits.peacock)
+    metal.finish(root,"Pyrite",mat,"crystal")
+    metal.set_mass(root,bed.rock,0.78,5.01)
+    root.set_meta("rock_share",share)
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",grown)
+    root.set_meta("glow",Color("3b406b") if traits.peacock else [Color("644628"),Color("614725"),Color("485843")][bed.tone])
+    return root
+
+func _mark(key: String, label: String, pin: Array) -> void:
+    genes[key] = label
+    grown[key] = [pin]
+
+# A pin must land on a real outward triangle, including inside the hopper.
+func _spot(gem: Crystal, edge: bool) -> Array:
+    var best := -INF
+    var pair := []
+    var eye := Vector3(0.13,0.21,1).normalized()
+    for i in range(gem.start,gem.end,3):
+        var n := metal.normals[i]
+        if n.dot(eye)<0.18:
+            continue
+        var a := metal.positions[i]
+        var b := metal.positions[i+1]
+        var c := metal.positions[i+2]
+        var p := a*0.68+b*0.16+c*0.16 if edge else (a+b+c)/3.0
+        var local := (p-gem.center)/gem.radius
+        var area := (a-b).cross(c-b).length()/pow(gem.radius,2.0)
+        var score := 0.63*n.dot(eye)+local.dot(eye)+0.29*local.y+0.22*minf(1.0,area)
+        score += (0.46 if edge else -0.22)*hand*local.x
+        for other in crystals:
+            if other!=gem:
+                score -= 2.0*(1.0-smoothstep(-0.02,0.069,other.distance_to(p)))
+        if score>best:
+            best = score
+            pair = [p,n]
+    return pair
+
+func _grow(x: float, y: float, z: float, r: float, angle: Vector3,
+        habit := Crystal.Habit.CUBE) -> void:
+    var p := frame*Vector3(x*hand,y,z)
+    var turn := frame*Basis.from_euler(Vector3(angle.x,hand*angle.y,hand*angle.z))
+    var wear := age if crystals.is_empty() else clampf(age+_f(-0.18,0.23),0.015,1.0)
+    crystals.append(Crystal.new(p,turn,r,habit,wear,rng.randi()))
+
+func _angle() -> Vector3:
+    return Vector3(_f(-0.45,0.61),_f(-0.87,0.73),_f(-0.61,0.59))
+
+func _layout() -> void:
+    var slope := hand*_f(-0.30,0.29)
+    var pitch := _f(0.17,0.46)
+    var thickness := _f(0.52,0.75)
+    size = Vector3(_f(1.07,1.18),thickness,_f(0.76,0.87))
+    if form==Form.RIDGE:
+        slope = hand*_f(0.52,0.89)
+        pitch = _f(0.46,0.87)
+        size = Vector3(_f(1.19,1.34),thickness*0.78,_f(0.61,0.74))
+    elif form==Form.SUN:
+        pitch = _f(0.87,1.16)
+        slope = _f(-0.62,0.66)
+        size = Vector3(1.19,thickness*0.64,1.04)
+    elif form==Form.HOPPER:
+        size = Vector3(1.01,thickness*0.89,0.81)
+    elif form==Form.ELBA:
+        pitch = _f(0.26,0.56)
+        slope = hand*_f(-0.53,-0.06)
+    frame = Basis(Vector3.BACK,slope)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.15,0.15))
+    match form:
+        Form.CLUSTER: _cluster()
+        Form.HOPPER: _hopper()
+        Form.ELBA: _elba()
+        Form.RIDGE: _ridge()
+        Form.SUN: _sun()
+
+# The first gift. The tallest cube is flanked by an uneven stair of
+# intergrown, progressively smaller and more tilted individuals.
+func _cluster() -> void:
+    var r := _f(0.415,0.523)
+    var orient := Vector3(_f(-0.19,0.18),_f(0.32,0.83),_f(-0.39,0.24))
+    _grow(_f(-0.29,-0.12),r*_f(0.82,1.07),_f(-0.19,-0.05),r,orient)
+    var right := _f(0.316,0.435)
+    _grow(_f(0.41,0.55),right*_f(0.62,0.93),_f(-0.08,0.14),right,
+            Vector3(_f(-0.21,0.43),_f(-0.79,-0.17),_f(-0.56,0.23)))
+    _grow(-0.69,_f(0.12,0.25),_f(0.04,0.23),_f(0.23,0.36),_angle())
+    _grow(_f(-0.06,0.26),_f(0.08,0.20),_f(0.38,0.49),_f(0.19,0.291),_angle())
+    if rng.randf()<0.69:
+        _grow(_f(0.13,0.38),r*_f(1.02,1.49),-0.32,_f(0.25,0.33),_angle())
+    if rng.randf()<0.77:
+        _grow(0.76,0.09,0.24,_f(0.14,0.22),_angle())
+    if rng.randf()<0.63:
+        _grow(-0.40,0.07,0.44,_f(0.12,0.201),_angle())
+
+func _hopper() -> void:
+    var r := _f(0.51,0.615)
+    _grow(-0.075,0.82*r,-0.06,r,Vector3(_f(-0.22,0.13),_f(-0.66,-0.23),
+            _f(0.11,0.53)),Crystal.Habit.HOPPER)
+    _grow(0.63,_f(0.08,0.21),_f(0.05,0.27),_f(0.189,0.29),_angle())
+    _grow(-0.53,0.085,0.38,_f(0.11,0.19),_angle())
+    if rng.randf()<0.49:
+        _grow(0.43,0.11,-0.401,0.212,_angle())
+
+func _elba() -> void:
+    var pent := Crystal.Habit.ELBA
+    var r := _f(0.54,0.67)
+    _grow(-0.20,r*_f(0.78,1.01),-0.12,r,_angle(),pent)
+    _grow(0.47,_f(0.20,0.37),0.01,_f(0.403,0.51),_angle(),pent)
+    _grow(-0.68,0.16,0.145,_f(0.24,0.37),_angle(),pent)
+    _grow(0.01,0.113,0.43,_f(0.221,0.315),_angle(),pent)
+    _grow(0.61,0.12,0.411,_f(0.14,0.241),_angle(),pent)
+    if rng.randf()<0.72:
+        _grow(0.26,0.51,-0.34,_f(0.26,0.39),_angle(),pent)
+
+func _ridge() -> void:
+    var oct := Crystal.Habit.OCTAHEDRON
+    var r := _f(0.437,0.575)
+    var dir := Vector3(_f(-0.21,0.27),_f(-0.43,0.53),_f(-0.32,0.36))
+    _grow(0.05,r*0.65,-0.03,r,dir,oct)
+    _grow(-0.55,0.224,0.037,_f(0.36,0.419),_angle(),oct)
+    _grow(0.599,0.23,_f(-0.13,0.12),_f(0.29,0.41),_angle(),oct)
+    _grow(-0.915,0.135,-0.04,_f(0.155,0.23),_angle(),oct)
+    _grow(0.90,0.11,0.123,_f(0.157,0.24),_angle(),oct)
+    _grow(-0.22,0.124,0.335,_f(0.184,0.28),_angle(),oct)
+    if rng.randf()<0.71:
+        _grow(0.30,0.13,-0.31,_f(0.156,0.25),_angle(),oct)
+
+func _sun() -> void:
+    var r := _f(0.81,0.914)
+    solar = Vector4(-0.057*hand,0.0,0.016,r)
+    _grow(-0.054,0.115,0.01,_f(0.176,0.228),_angle(),Crystal.Habit.ELBA)
+    _grow(0.104,0.12,0.1,0.122,_angle())
+    _grow(-0.218,0.13,-0.112,0.098,_angle())
+    _grow(-0.20,0.09,0.106,0.084,_angle(),Crystal.Habit.ELBA)
