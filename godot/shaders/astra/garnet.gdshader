@@ -337,7 +337,7 @@ void fragment() {
     vec3 split = vec3(0.0);
     if (fracture>0.0) {
         split = texture(relief,patch*0.57+stone_id).xyz*2.0-1.0;
-        bend += fracture*(u*split.x+v*split.y)*0.46;
+        bend += fracture*(u*split.x+v*split.y)*0.31;
     }
     n = normalize(n+bend*smoothstep(0.03,0.24,angle));
     vec3 d = refract(-eye,n,0.562);
@@ -445,8 +445,10 @@ void fragment() {
     spec += vec3(0.057,0.064,0.068)*(length(slope)*erosion+0.24*etch.a*fresh)*(0.38+diffuse);
     if (fracture>0.0) {
         float grit = clamp(0.41+0.53*etch.b+0.63*split.x+0.48*split.y+0.47*etch.a,0.05,1.39);
-        body = mix(body,(vec3(0.064,0.057,0.052)+scatter*0.28)*grit*(0.24+diffuse),fracture*0.73);
-        spec *= 1.0-0.51*fracture;
+        vec3 flakes = (vec3(0.019,0.017,0.015)+scatter*0.14)*grit*(0.23+diffuse);
+        body = mix(body,flakes,fracture*0.41);
+        body *= 1.0-fracture*(0.24-0.13*grit);
+        spec *= 1.0-0.39*fracture;
     }
     if (limonite) {
         vec3 crust = turn(spin,p)*(2.0/h);

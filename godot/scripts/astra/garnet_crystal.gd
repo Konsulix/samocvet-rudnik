@@ -130,9 +130,9 @@ func break_corner(integ: int, strike: Vector3, strength: float) -> void:
     var shoulder := _support(rake)
     scars.resize(aged-intact)
     _split(axis,tip*(1.0-damage))
-    _split(cross_axis,lip*(1.0-0.64*damage))
+    _split(cross_axis,lip*(1.0-minf(0.64*damage,0.079+0.14*damage)))
     if integ<70:
-        _split(rake,shoulder*(1.0-0.79*damage))
+        _split(rake,shoulder*(1.0-0.56*damage))
     while scars.size()<MAX_SCARS:
         scars.append(Vector4(0,0,0,2))
 
@@ -226,12 +226,44 @@ func draw(batch: Batch, id: int) -> void:
                 lip.append(p*(1.0-0.43*bevel-dent))
                 skin.append(p.lerp(mid,inset))
                 breaks.append(bruise)
+        if i>=aged:
+            _fracture(batch,mid,n,skin,color,uv,grit,width)
         for j in lip.size():
             var u := skin[j-1]
             var v := skin[j]
             var a := lip[j-1]
             var b := lip[j]
             var edge := Color(tone,wear,minf(1.0,0.5+maxf(breaks[j-1],breaks[j])),damage)
-            batch.local_tri(mid,u,v,n,color,uv)
+            if i<aged:
+                batch.local_tri(mid,u,v,n,color,uv)
             batch.local_tri(u,a,b,a+b,edge,uv)
             batch.local_tri(u,b,v,a+b,edge,uv)
+
+# Uneven shell-like depressions in a fresh break. Share the undisturbed
+# outer ring with the bevel. Leave enough glass to seal a water pocket.
+func _fracture(batch: Batch, mid: Vector3, n: Vector3, rim: PackedVector3Array,
+        shade: Color, uv: Vector2, grit: FastNoiseLite, width: float) -> void:
+    var steps := clampi(ceili(radius*width*23.0),2,8)
+    var depth := minf(0.038,width*0.19)
+    var focus := mid.lerp(rim[int(tone*(rim.size()-1))],0.26)
+    var prev := PackedVector3Array()
+    prev.resize(rim.size())
+    prev.fill(focus-n*(depth*0.91))
+    for k in range(1,steps+1):
+        var ring := PackedVector3Array()
+        if k==steps:
+            ring = rim
+        else:
+            var t := k/float(steps)
+            for p in rim:
+                var sample := focus.lerp(p,t)
+                var f := grit.get_noise_3dv(sample*1.76)
+                var q := focus.lerp(p,t+f*0.36/steps)
+                var arc := 0.5+0.5*sin(37.0*q.distance_to(focus)+2.71*f+tone*5.0)
+                var irregular := clampf(0.42+0.54*arc+0.68*f,0.073,1.0)
+                ring.append(q-n*depth*(1.0-t*t)*irregular)
+        for j in ring.size():
+            batch.local_tri(prev[j-1],ring[j-1],ring[j],n,shade,uv)
+            if k>1:
+                batch.local_tri(prev[j-1],ring[j],prev[j],n,shade,uv)
+        prev = ring

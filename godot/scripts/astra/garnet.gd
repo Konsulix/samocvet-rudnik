@@ -84,12 +84,12 @@ func _damage(seed_v: int) -> void:
         var g := gems[i]
         var sign_x := side if i==0 else signf(g.center.x-gems[0].center.x)
         var strike := Vector3(sign_x*fracture.randf_range(0.61,1.22),
-            fracture.randf_range(0.39,0.87),fracture.randf_range(0.22,0.62))
+            fracture.randf_range(0.39,0.87),fracture.randf_range(0.17,0.50))
         var away := bed.frame.y
         if form==Form.CROWN and i==1:
             away = -Vector3.BACK
         strike = (strike+away*maxf(0.0,0.29-strike.dot(away))).normalized()
-        var depth := 1.0 if i==0 else fracture.randf_range(0.49,0.86)
+        var depth := 1.0 if i==0 else fracture.randf_range(0.19,0.69)
         if form==Form.CROWN and i==1:
             depth *= 0.51
         g.break_corner(integ,strike,depth)
