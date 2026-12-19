@@ -8,12 +8,12 @@ const Seam := preload("res://scripts/astra/calcite_seam.gd")
 const Habit := preload("res://scripts/astra/calcite_habit.gd")
 const Growth := preload("res://scripts/astra/calcite_growth.gd")
 const Companion := preload("res://scripts/astra/calcite_companion.gd")
+const Labels := preload("res://scripts/astra/calcite_labels.gd")
 
 var seam: Seam
 var growth: Growth
 var guest: Companion
-var genes := {}
-var grown := {}
+var labels: Labels
 var cores := PackedVector4Array()
 var spins := PackedVector4Array()
 var axes := PackedVector4Array()
@@ -40,7 +40,7 @@ func _make(seed_v: int) -> Node3D:
         guest = Companion.new(seed_v,growth)
         guest.finish(root)
     growth.grow()
-    _labels()
+    labels = Labels.new(glass,growth,guest)
     seam.bed.bake()
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/calcite_host.gdshader")
@@ -55,8 +55,8 @@ func _make(seed_v: int) -> Node3D:
     late.set_shader_parameter("rim",seam.rim)
     growth.young.finish(root,"Druse",late)
     glass.finish(root,"Spar",_optics())
-    root.set_meta("astra_genes",genes)
-    root.set_meta("grown",grown)
+    root.set_meta("astra_genes",labels.genes)
+    root.set_meta("grown",labels.grown)
     root.set_meta("glow",seam.glow)
     return root
 
@@ -96,47 +96,9 @@ func _optics() -> ShaderMaterial:
     mat.set_shader_parameter("rim",seam.rim)
     mat.set_shader_parameter("density",seam.density)
     mat.set_shader_parameter("ink",seam.ink)
+    mat.set_shader_parameter("plume",labels.plume)
+    mat.set_shader_parameter("focus",labels.focus)
     mat.set_shader_parameter("group",seam.group)
     mat.set_shader_parameter("deposit",seam.deposit)
     return mat
 
-func _pin(key: String, title: String, index: int, rise: float) -> void:
-    var gem := seam.gems[index]
-    var v := Vector3(0,0.2,1.0).normalized()
-    var p := Vector3.UP*gem.length_y*rise
-    var ray := gem.frame.transposed()*v
-    var reach := INF
-    var normal := Vector3.ZERO
-    for face in gem.planes:
-        var rate := face.normal.dot(ray)
-        if rate>0.00001:
-            var t := -face.distance_to(p)/rate
-            if t<reach:
-                reach = t
-                normal = gem.frame*face.normal
-    genes[key] = title
-    grown[key] = [[gem.to_root(p+reach*ray),normal]]
-
-func _labels() -> void:
-    if seam.group!=Seam.Group.CREST:
-        var key: String = ["","double_point","swallowtail","nailheads","iceland_spar","vug"][seam.group]
-        _pin(key,Seam.GROUP_NAMES[seam.group],1 if seam.group==Seam.Group.TWIN else 0,0.59)
-    if seam.deposit!=Seam.Deposit.NONE:
-        var key: String = ["","iron_ghost","ink_fern","snow_bands"][seam.deposit]
-        _pin(key,Seam.DEPOSIT_NAMES[seam.deposit],0,0.085)
-    if guest:
-        var key := "azurite" if seam.companion==Seam.Companion.AZURITE else "copper_lace"
-        genes[key] = Seam.COMPANION_NAMES[seam.companion]
-        var best := INF
-        var points := guest.ore.positions
-        var eye := Companion.EYE.normalized()
-        for i in range(0,points.size(),3):
-            var n := guest.ore.normals[i]
-            if n.dot(eye)<0.18:
-                continue
-            var p := (points[i]+points[i+1]+points[i+2])/3.0
-            var delta := p-guest.tip
-            var score := delta.length_squared()-0.096*delta.dot(eye)
-            if score<best:
-                best = score
-                grown[key] = [[p,n]]

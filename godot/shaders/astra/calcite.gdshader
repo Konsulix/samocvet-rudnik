@@ -10,6 +10,8 @@ uniform float density;
 uniform vec3 water;
 uniform vec3 rim;
 uniform vec4 ink;
+uniform mat3 plume;
+uniform vec3 focus;
 uniform int deposit;
 uniform int group;
 
@@ -131,7 +133,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
         body = mix(body,rust.rgb+0.16*body,mask);
         alpha = mix(alpha,1.0,mask);
     } else if (deposit==2 && owner==0) {
-        vec4 growth = fern(rotate_by(spin,p),step_root,depth,glint);
+        vec4 growth = fern(p,d,depth,glint);
         body = mix(body,growth.rgb*0.74,clamp(growth.a,0.0,1.0));
         alpha = mix(alpha,1.0,growth.a);
     } else if (deposit==3) {

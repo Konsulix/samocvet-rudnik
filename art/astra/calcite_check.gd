@@ -4,10 +4,17 @@ extends SceneTree
 
 const Seam := preload("res://scripts/astra/calcite_seam.gd")
 const Habit := preload("res://scripts/astra/calcite_habit.gd")
+const Calcite := preload("res://scripts/astra/calcite.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
 var failures := 0
 var seed_id := 0
 var stones := 0
 var crystals := 0
+var pins := 0
+var young := 0
+var guests := 0
+var worst := 0.0
+var flags := {}
 
 func _init() -> void:
     run.call_deferred()
@@ -74,6 +81,49 @@ func topology(seam: Seam) -> void:
             bad += 1
     check(bad==0,"open or duplicate rock edges %d" % bad)
 
+func triangle_hit(batch: Batch, p: Vector3,n: Vector3) -> bool:
+    var vs := batch.positions
+    for i in range(0,vs.size(),3):
+        if n.dot(batch.normals[i])<0.999:
+            continue
+        if ((vs[i]+vs[i+1]+vs[i+2])/3.0).distance_squared_to(p)<1e-10:
+            return true
+    return false
+
+func inspect(sd: int) -> Seam:
+    var sample := Calcite.new()
+    var start := Time.get_ticks_usec()
+    var root := sample._make(sd)
+    var ms := (Time.get_ticks_usec()-start)*0.001
+    worst = maxf(worst,ms)
+    check(ms<1000.0,"build time %.2f" % ms)
+    var seam := sample.seam
+    var labels := sample.labels
+    var traits: Dictionary = root.get_meta("astra_genes")
+    var points: Dictionary = root.get_meta("grown")
+    var expected := int(seam.group!=Seam.Group.CREST)+int(seam.deposit!=Seam.Deposit.NONE)+int(sample.guest!=null)
+    check(labels.missed==0,"blocked pin %s" % str(traits))
+    check(traits.size()==expected and traits.size()==points.size(),"missing traits")
+    for key in traits:
+        pins += 1
+        flags[key] = true
+        var point: Vector3 = points[key][0][0]
+        var n: Vector3 = points[key][0][1]
+        var host := sample.guest.ore if key in ["azurite","copper_lace"] else labels.glass
+        check(n.is_normalized() and n.dot(labels.EYE)>0.0 and triangle_hit(host,point,n),"surface pin "+key)
+    if seam.deposit==Seam.Deposit.OXIDE:
+        var g := seam.gems[0]
+        check(g.contains(g.to_root(labels.focus),-0.00001),"deposit outside lead")
+    if sample.guest:
+        guests += 1
+        for foot in sample.guest.feet:
+            check(seam.bed.points.has(foot),"detached companion")
+    young += sample.growth.planted.size()
+    check(sample.growth.young.positions.size()==sample.growth.planted.size()*36,"incomplete young growth")
+    check(not sample.growth.quarry.is_empty(),"no exposed bed")
+    root.free()
+    return seam
+
 func run() -> void:
     var args := OS.get_cmdline_user_args()
     var begin := int(args[0])
@@ -81,7 +131,7 @@ func run() -> void:
     for sd in range(begin,end+1):
         seed_id = sd
         var start := Time.get_ticks_usec()
-        var seam := Seam.new(sd)
+        var seam := inspect(sd) if args.has("pins") else Seam.new(sd)
         var ms := (Time.get_ticks_usec()-start)*0.001
         stones += 1
         crystals += seam.gems.size()
@@ -94,5 +144,7 @@ func run() -> void:
             contacts(seam)
             if sd==begin or sd==end or args.has("all"):
                 topology(seam)
+    if args.has("pins"):
+        print("CALCITE %d pins, %d types, %d companions, %d young, max %.1f ms" % [pins,flags.size(),guests,young,worst])
     print("CALCITE %d stones, %d crystals, %d failures." % [stones,crystals,failures])
     quit(1 if failures>0 else 0)

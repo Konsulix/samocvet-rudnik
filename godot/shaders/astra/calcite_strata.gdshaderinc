@@ -5,24 +5,13 @@ float segment(vec2 ends_v,float length_v) {
 }
 
 vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
-    vec3 n = normalize(vec3(ink.x,ink.w,1));
-    float rate = dot(d,n);
-    if (abs(rate)<0.0001) return vec4(0);
-    float t = -(dot(p,n)+ink.y)/rate;
+    vec3 rel = (p-focus)*plume;
+    vec3 rate = d*plume;
+    if (abs(rate.z)<0.0001) return vec4(0);
+    float t = -rel.z/rate.z;
     if (t<=0.0 || t>=distance) return vec4(0);
-    vec3 u = normalize(cross(vec3(0,1,0),n));
-    vec3 v = cross(n,u);
-    vec3 q = p+t*d;
-    vec2 uv = vec2(dot(q,u),-dot(q,v));
-    if (group==1) {
-        float s = sign(rotate_by(spin,vec3(0,1,0)).x);
-        uv = mat2(vec2(0.86,0.51*s),vec2(-0.51*s,0.86))*uv;
-        uv *= vec2(0.32,0.53);
-    } else {
-        uv *= group==4 ? vec2(0.523,0.51) : vec2(0.535,0.359);
-    }
-    uv += group==4 ? vec2(0.5,0.485) : vec2(0.5,0.58);
-    vec3 colony = textureLod(oxide,uv,0.51).rgb;
+    vec2 uv = vec2(0.5,0.54)+rel.xy+rate.xy*t;
+    vec3 colony = textureLod(oxide,uv,0.74).rgb;
     float amount = ink.z<0.5 ? colony.r : (ink.z<1.5 ? colony.g : colony.b);
     float width = smoothstep(0.0,0.089,min(t,distance-t));
     float edge = smoothstep(0.022,0.29,amount);
