@@ -1,4 +1,4 @@
-# Night launcher: waits for the quartz and smoky fix-ups and the amethyst run to end, then starts gold with its own budget guard (+4 %) and a kill timer.
+﻿# Night launcher: waits for the quartz and smoky fix-ups and the amethyst run to end, then starts gold with its own budget guard (+4 %) and a kill timer.
 $root = "C:\Users\Максим\Documents\samocvet-rudnik\.claude\worktrees"
 $log = "$root\astra-gold\art\astra\launch_gold_log.txt"
 function Note([string]$t) { "$(Get-Date -Format 'HH:mm:ss') $t" | Out-File $log -Append -Encoding utf8 }
