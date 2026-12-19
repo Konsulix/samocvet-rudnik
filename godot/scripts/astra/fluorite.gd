@@ -7,6 +7,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
 const Sugar := preload("res://scripts/astra/fluorite_sugar.gd")
+const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
 const LIMIT := 10
 # The game reserves the rock for its own companion. Keep the older
 # spray generator available without shifting the other random rolls.
@@ -47,9 +48,9 @@ func _badge(key: String, title: String, c: Cell, direction: Vector3) -> void:
     anchors[key] = c
 
 func _make(seed_v: int) -> Node3D:
-    var root := Node3D.new()
-    root.name = TITLE
     var companion := _arrange(seed_v)
+    var root: Node3D = Enhydro.new() if genes.has("enhydro") else Node3D.new()
+    root.name = TITLE
     _finish(root, seed_v, companion)
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
@@ -117,6 +118,8 @@ func _common(seed_v: int) -> void:
     if extra.randf() < 0.065 and genes.size() < capacity:
         _ruby(head)
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
+    if extra.randf() < 0.082 and genes.size() < capacity:
+        _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
 
 # A late red colour centre affects every generation, right down to the
 # buds on the matrix. Keep the sequence of growth zones legible in red.
@@ -491,4 +494,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("sheet",plane)
     if inclusion == 2:
         mat.set_shader_parameter("dendrites",load("res://assets/astra/fluorite_lace.png"))
+    if parent is Enhydro:
+        var scale_factor := 0.78 if hopper or habit == Habit.DIAMOND else 1.0
+        parent.seal(mat,scale_factor,cells[lead].grade)
     batch.finish(parent, "Cleavage", mat)

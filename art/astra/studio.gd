@@ -130,7 +130,15 @@ func go() -> void:
             set_backdrop(specimen.get_meta("glow",Color("3b3261")),dist)
         print("STUDIO ", sd, " ", specimen.get_meta("astra_genes", {}), " ", box)
         for degrees in yaws:
-            spin.rotation.y = deg_to_rad(float(degrees))
+            if options.has("roll"):
+                spin.rotation.z = deg_to_rad(float(degrees))
+                # Keep the same specimen alive while rolling it and
+                # allowing the suspended bubble to rise in real time.
+                var finish := Time.get_ticks_msec()+1200
+                while Time.get_ticks_msec() < finish:
+                    await RenderingServer.frame_post_draw
+            else:
+                spin.rotation.y = deg_to_rad(float(degrees))
             for frame in 4:
                 await RenderingServer.frame_post_draw
             var pic := stage.get_texture().get_image()

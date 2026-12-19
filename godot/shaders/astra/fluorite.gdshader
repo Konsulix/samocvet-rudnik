@@ -24,6 +24,8 @@ uniform int lead;
 uniform bool hopper;
 uniform bool chlorite;
 uniform bool limonite;
+uniform vec4 cavity; // ellipsoid semiaxes, gas radius
+uniform vec3 bubble; // gas centre relative to the water
 uniform int inclusion;
 uniform vec4 sheet;
 uniform vec4 layer_origin;
@@ -390,6 +392,61 @@ vec4 oxide(vec3 s, float height, float radius, float fracture, float ridge) {
     return vec4(rust,stain);
 }
 
+vec3 studio_normal(vec3 v) {
+    return frame*rotate_by(vec4(-spin.xyz,spin.w),v);
+}
+
+// Both interfaces are inside the crystal. The water has its own near
+// and far wall. Evaluate the gas on the refracted ray in the liquid.
+vec4 fluid(vec3 origin, vec3 ray, float reach, vec3 host, float seed) {
+    vec3 axes = cavity.xyz;
+    vec3 p = origin-vec3(0,0.045,0.085);
+    vec3 a = p/axes;
+    vec3 b = ray/axes;
+    float inv = 1.0/dot(b,b);
+    float t = -dot(a,b)*inv;
+    vec3 closest = a+t*b;
+    float gap = dot(closest,closest);
+    if (gap>1.17 || t<0.0 || t>reach+axes.z) return vec4(0.0);
+    float half_chord = sqrt(max(0.0,1.0-gap)*inv);
+    float entry = t-half_chord;
+    if (entry>reach || entry<0.0) return vec4(0.0);
+    vec3 lip = p+entry*ray;
+    vec3 n = normalize(lip/(axes*axes));
+    vec3 vn = studio_normal(n);
+    vec2 uv = closest.xy+closest.z*vec2(0.59,0.66);
+    vec3 detail = textureLod(veils,uv*0.23+seed,1.25).rgb;
+    float side = gap + (detail.r-0.5)*smoothstep(0.65,1.0,gap)*0.16;
+    float outline = smoothstep(0.74,0.98,side);
+    float bank = 1.0-smoothstep(0.0,0.116,abs(side-0.89));
+    float lip_light = 0.21+0.79*abs(dot(vn,normalize(vec3(-0.49,0.75,0.15))));
+    vec3 liquid = host*(0.62+0.31*detail.g)+vec3(0.007,0.067,0.095)*(1.0-vn.y);
+    liquid = mix(liquid,vec3(0.002,0.011,0.019),0.86*outline);
+    liquid += vec3(0.31,0.74,0.87)*bank*lip_light*lip_light*(0.27+0.68*detail.r);
+    liquid += vec3(0.23,0.49,0.52)*smoothstep(0.28,0.81,-vn.y)*(1.0-outline);
+    float opacity = 1.0-smoothstep(0.98,1.065,side);
+    vec3 wet = refract(ray,n,1.072);
+    if (dot(wet,wet)>0.1) {
+        vec3 delta = lip-bubble;
+        float center = -dot(delta,wet);
+        vec3 v = (delta+center*wet)/cavity.w;
+        float g = dot(v,v);
+        if (center>0.0 && entry+center<reach && g<1.17) {
+            vec3 normal = normalize(v-wet*sqrt(max(0.0,1.0-g)));
+            vec3 gas = studio_normal(normal);
+            float rim_light = 1.0-smoothstep(0.0,0.18,abs(g-0.70));
+            float flash = smoothstep(0.945,0.986,dot(gas,normalize(vec3(-0.42,0.49,0.78))));
+            float gleam = smoothstep(0.954,1.0,dot(gas,normalize(vec3(0.57,0.12,0.84))));
+            float shade = smoothstep(0.29,0.98,g);
+            vec3 air = mix(0.63*host+vec3(0.032,0.069,0.096),vec3(0.001,0.005,0.013),shade);
+            air += vec3(0.40,0.81,0.99)*rim_light*(0.11+0.85*max(0.0,-gas.y));
+            air += vec3(1.0,0.99,0.93)*(1.92*flash+0.56*gleam);
+            liquid = mix(liquid,air,1.0-smoothstep(0.93,1.12,g));
+        }
+    }
+    return vec4(liquid,opacity);
+}
+
 void fragment() {
     mat3 inverse_frame = transpose(frame);
     vec3 n = normalize(inverse_frame * NORMAL);
@@ -604,6 +661,12 @@ void fragment() {
     vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.47);
     body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
+    if (cavity.w>0.0 && owner==lead) {
+        vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,d),hit.w,body,seed);
+        body = mix(body,water_drop.rgb,water_drop.a);
+        alpha = mix(alpha,0.97,water_drop.a);
+        spec *= 1.0-0.52*water_drop.a;
+    }
     float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);
     body = mix(body,milk*(0.14+0.16*(frame*n).y+0.13*etch.z),chalk);
     alpha = mix(alpha,0.97,chalk);
