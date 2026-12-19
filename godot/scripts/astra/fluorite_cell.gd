@@ -33,10 +33,13 @@ var hopper := false
 
 # Subtract a tapered square well from an arbitrary face. Chips and broken
 # corners can cross a lip, so even their little faces must be cut here.
-static func _excavate(parts: Array[PackedVector3Array], axis: Vector3,
+func _radius(level: int) -> float:
+    return MOUTH-level*(RUN+0.023*(tone-0.5))+0.018*sin(tone*25.8+level*4.1)
+
+func _excavate(parts: Array[PackedVector3Array], axis: Vector3,
         u: Vector3, v: Vector3, level: int) -> Array[PackedVector3Array]:
     var top := 1.0-level*DROP
-    var lip := MOUTH-level*RUN-BATTER*top
+    var lip := _radius(level)-BATTER*top
     var side := BATTER*axis
     var bounds := [u-side,-u-side,v-side,-v-side,-axis]
     var out: Array[PackedVector3Array] = []
@@ -57,7 +60,7 @@ static func _excavate(parts: Array[PackedVector3Array], axis: Vector3,
         out.append_array(clips)
     return out
 
-static func _rim_parts(poly: PackedVector3Array) -> Array[PackedVector3Array]:
+func _rim_parts(poly: PackedVector3Array) -> Array[PackedVector3Array]:
     var parts: Array[PackedVector3Array] = [poly]
     for axis: Vector3 in OPEN:
         var peak := -1.0
@@ -77,7 +80,7 @@ static func _fan(batch: Batch, poly: PackedVector3Array, n: Vector3, tint: Color
 
 # Only the oblique corner cuts and the chips can reach into these stairs.
 func _inset(batch: Batch, poly: PackedVector3Array, n: Vector3, kind: float,
-        uv: Vector2, axis: Vector3) -> void:
+        uv: Vector2, axis: Vector3, rim: float = 0.31) -> void:
     for j in 4:
         var cross_n: Vector3 = CROSS[j]
         if cross_n.dot(axis) > 0.0:
@@ -85,7 +88,7 @@ func _inset(batch: Batch, poly: PackedVector3Array, n: Vector3, kind: float,
         else:
             poly = _slice(poly,-cross_n,low_cut[j])
         if poly.size() < 3: return
-    var attr := Color(tone,grade,kind,0.31)
+    var attr := Color(tone,grade,kind,rim)
     for piece in _facets(poly,-1):
         _fan(batch,piece,n,attr,uv)
 
@@ -96,9 +99,9 @@ func _stairs(batch: Batch, uv: Vector2) -> void:
         for k in STEPS:
             var a := axis*(1.0-DROP*k)
             var b := a-axis*DROP
-            var r := MOUTH-k*RUN
+            var r := _radius(k)
             var s := r-DROP*BATTER
-            var t := r-RUN if k+1 < STEPS else 0.0
+            var t := _radius(k+1) if k+1 < STEPS else 0.0
             for side: Vector3 in [u,v,-u,-v]:
                 var tangent := axis.cross(side)
                 var left := side-tangent
@@ -106,7 +109,7 @@ func _stairs(batch: Batch, uv: Vector2) -> void:
                 _inset(batch,PackedVector3Array([a+left*r,a+right*r,b+right*s,b+left*s]),
                         (BATTER*axis-side).normalized(),0.18,uv,axis)
                 _inset(batch,PackedVector3Array([b+left*s,b+right*s,b+right*t,b+left*t]),
-                        axis,0.64 if t>0.0 else 0.79,uv,axis)
+                        axis,0.64 if t>0.0 else 0.79,uv,axis,t)
 
 func _init(at: Vector3, axes: Basis, r: float, limit: float, dye: float, bevel: float) -> void:
     center = at
@@ -215,7 +218,7 @@ func surface(direction: Vector3) -> Array[Vector3]:
         var ratio := transverse[transverse.max_axis_index()]
         var depth := 1.0
         for i in STEPS:
-            if ratio*depth >= MOUTH-i*RUN: break
+            if ratio*depth >= _radius(i): break
             depth -= DROP
         m /= depth
     if cut > 1.5:

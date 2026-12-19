@@ -514,16 +514,18 @@ void fragment() {
         vec3 q = abs(cell.xyz);
         float depth = 1.0-hi(q);
         float span = max(min(q.x,q.y),min(max(q.x,q.y),q.z));
-        float level = round(depth/0.127);
-        float cut_edge = 0.81-0.166*level;
-        float edge_dist = min(abs(span-cut_edge),abs(span-cut_edge-0.1254));
         if (COLOR.b<0.32) {
-            body *= 0.38;
-            spec *= 0.48;
+            body *= 0.47;
+            body += (mix(edge,water,0.62)+0.08)*(0.037+0.084*plume.r);
+            spec *= 0.67;
+        } else if (COLOR.b<0.72) {
+            // The alpha on these facets stores the radius of the actual
+            // inner lip. Reflection dies away under frosted patches.
+            float line = 1.0-smoothstep(0.002,0.016+0.018*hill.z,abs(span-COLOR.a));
+            body *= 1.04-0.39*depth;
+            body += (color+0.32)*line*(0.025+0.22*key)*remnant;
         } else {
-            float line = 1.0-smoothstep(0.003,0.032,edge_dist);
-            body *= 1.09-0.42*depth;
-            body += (water+0.38)*line*(0.12+0.11*key);
+            body += (core+0.05)*(0.023+0.083*key)*frost.g;
         }
     }
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));

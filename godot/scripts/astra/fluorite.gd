@@ -267,7 +267,11 @@ func _grow(p: Vector3, r: float, frame: Basis, cut: float = 0.0) -> Cell:
 
 func _pocket() -> void:
     var r := _f(0.57,0.66) if hopper else _f(0.48,0.61)
-    var frame := _frame(_f(-0.17,0.32),_f(0.16,0.41),_f(-0.03,0.17)) if hopper else _frame(_f(-0.02, 0.66), _f(0.25, 0.76), _f(0.04, 0.49))
+    var frame: Basis
+    if hopper:
+        frame = _frame(_f(-0.17,0.32),_f(0.16,0.41),_f(-0.03,0.17))
+    else:
+        frame = _frame(_f(-0.02,0.66),_f(0.25,0.76),_f(0.04,0.49))
     var head := _plant(_f(-0.25,-0.07),_f(-0.22,0.01),r,frame,_f(0.34,0.49) if hopper else _f(0.49,0.73))
     if hopper:
         head.hopper = true
