@@ -67,7 +67,59 @@ func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
     check(absf(begin-end)<0.0001,"yaw left the bubble pinned")
     return drift
 
+# Verify the eight corners of the entire enclosing box as well as the
+# animated gas. Sample each damage tier, including the deep hopper floors.
+func catalogue(last: int) -> void:
+    var count := 0
+    var pitch := INF
+    var roll := INF
+    var shortest := INF
+    var smallest := INF
+    var closest := INF
+    var worst := 0
+    for i in range(1,last+1):
+        var f := Fluorite.new()
+        f._arrange(i)
+        if not f.genes.has("enhydro"): continue
+        seed_id = i
+        for condition: int in [100,80,60,30]:
+            if condition < 100:
+                f = Fluorite.new()
+                f._arrange(i,condition)
+            var host := f.cells[1] if f.habit == Fluorite.Habit.STAIR else f.cells[0]
+            var drop := Enhydro.new()
+            var mat := ShaderMaterial.new()
+            mat.shader = load("res://shaders/astra/fluorite.gdshader")
+            drop.seal(mat,host)
+            for k in 8:
+                var corner := Vector3(1 if (k & 1) != 0 else -1,1 if (k & 2) != 0 else -1,1 if (k & 4) != 0 else -1)
+                var p := drop.origin+drop.pocket*(drop.axes*corner)
+                var q := (host.surface(p)[0]-host.center)/host.size
+                var gap := q.length()-p.length()
+                closest = minf(closest,gap)
+                check(gap>0.001,"pocket breaks through host at %s" % condition)
+            var room := 2.0*(drop.axes.x-drop.radius)
+            var inv := drop.pocket.transposed()
+            var a := drop._ceiling(inv*Vector3.UP.rotated(Vector3.RIGHT,0.33))
+            var b := drop._ceiling(inv*Vector3.UP.rotated(Vector3.RIGHT,-0.33))
+            var c := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,0.19))
+            var d := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,-0.19))
+            pitch = minf(pitch,absf(a.x-b.x)/room)
+            roll = minf(roll,absf(c.x-d.x)/room)
+            if drop.radius*host.size < smallest:
+                smallest = drop.radius*host.size
+                worst = i
+            shortest = minf(shortest,room*host.size)
+            count += 1
+            drop.free()
+    check(count>0,"no water pockets in sample")
+    check(pitch>0.82 and roll>0.82,"short travel in catalogue")
+    print("WATER ",count," pockets, min pitch ",pitch,", roll ",roll,", closest ",closest,
+            ", shortest ",shortest,", smallest ",smallest," on ",worst)
+
 func run() -> void:
+    var args := OS.get_cmdline_user_args()
+    if args.size() > 0: catalogue(int(args[0]))
     var frame := Node3D.new()
     root.add_child(frame)
     for seed_v: int in [31,106,120,124,141,205,258,263,287,302,317,437]:
