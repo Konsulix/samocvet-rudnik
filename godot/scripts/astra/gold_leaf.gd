@@ -247,8 +247,11 @@ func _leaf(p: Vector3,basis: Basis,size: float,span: float,res: int,hero: Branch
         smith.facet(front[a],front[b],front[c],n[a],n[b],n[c],stain,0.16)
         smith.facet(back[a],back[b],back[c],nb[a],nb[b],nb[c],stain,0.16)
     # A leaf thickens into local twinned plates along its torn edges.
-    for i in range(rng.randi_range(0,11),rim.size(),rng.randi_range(17,32)):
+    for i in range(rng.randi_range(0,11),rim.size(),rng.randi_range(26,41)):
         var j := rim[i]
-        var r := size*_f(0.013,0.061)
+        var r := size*_f(0.013,0.046)
         var turn := basis.rotated(basis.z,0.51+_f(-0.12,0.14))
-        smith.bud(base[j],turn,Vector3(1.08,1.29,0.42)*r,stain.r)
+        if rng.randf()<0.64:
+            smith.bud(base[j],turn,Vector3(1.12,1.42,0.42)*r,stain.r)
+        else:
+            smith.clot(base[j],turn,Vector3(0.89,1.26,0.64)*r,stain.r)

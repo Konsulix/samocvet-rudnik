@@ -98,7 +98,7 @@ func _make(seed_v: int) -> Node3D:
                 _pin("hopper","Hoppers",cluster.pit)
     if alloy:
         _pin("electrum","Electrum",cluster.tip)
-    if habit<Habit.PLACER:
+    if habit!=Habit.REEF:
         _scatter()
     bed.finish(root)
     smith.metal(root,1.0 if alloy else 0.0)
@@ -112,13 +112,18 @@ func _make(seed_v: int) -> Node3D:
     return root
 
 func _scatter() -> void:
-    for i in rng.randi_range(11,21):
-        var x := _f(-0.6,0.6)
+    var placer := habit==Habit.PLACER
+    var count := rng.randi_range(7,13) if placer else rng.randi_range(15,26)
+    for i in count:
+        var x := _f(-0.64,0.64)
         var z := bed.fault*x+_f(-0.24,0.24)
-        var r := _f(0.039,0.153)
+        var r := _f(0.019,0.072) if placer else _f(0.027,0.133)
         var basis := bed.frame*Basis.from_euler(Vector3(_f(-0.82,0.86),_f(0.0,TAU),_f(-0.71,0.72)))
         for j in rng.randi_range(2,5):
             var p := bed.point(x+_f(-r,r),z+_f(-r,r))
             var size := Vector3(_f(0.62,1.34),_f(0.7,1.74),_f(0.47,0.89))*r
-            smith.bud(p,basis,size,_f(0.27,0.89),0,0.91)
+            if placer or rng.randf()<0.63:
+                smith.clot(p,basis,size*_f(0.68,0.97),_f(0.35,0.89),0.92)
+            else:
+                smith.bud(p,basis,size,_f(0.27,0.89),0,0.91)
             r *= 0.76

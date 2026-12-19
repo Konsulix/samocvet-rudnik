@@ -71,7 +71,7 @@ void fragment() {
         rind = vec3(0.22,0.11,0.046);
     }
     vec3 base = mix(fresh,rind,weather*0.56);
-    base = mix(base,chalk,quartz*(0.89-0.24*weather));
+    base = mix(base,chalk*(1.0+0.68*bed.w),quartz*(0.94-0.20*weather));
     base = mix(base,vec3(0.116,0.039,0.012),oxide*0.73);
     base *= (0.14+1.98*light)*(0.44+0.89*dirt)*relief_light;
     base *= (0.45+0.55*joint+0.16*cut.g)*(0.78+0.22*smoothstep(-bed.y,-0.05,site.y));

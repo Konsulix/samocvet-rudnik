@@ -126,6 +126,51 @@ func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposur
             facet(ring[i-1],ring[i],pit,norm[i-1],norm[i],n,surface,0.53)
     lode.shade(p,(size.x+size.y+size.z)*0.27)
 
+# Small blebs of coherent gold between sharp growths. The broken caps are
+# clipped obliquely before the edges are worn. These are also the grains
+# of a placer, where angular crystals would contradict the large nugget.
+func clot(p: Vector3,basis: Basis,size: Vector3,wear: float,exposure := 1.0) -> void:
+    var r := size[size.max_axis_index()]
+    var rows := 4 if r<0.042 else (6 if r<0.107 else 9)
+    var sides := rows*2
+    var turns := _f(0.0,TAU)
+    var f := Vector3(_f(-0.49,0.38),1,_f(-0.61,0.53)).normalized()
+    var plane := _f(0.58,0.94)
+    var strength := _f(0.061,0.173)
+    var tone := Color(wear,exposure,0.05)
+    var grid := PackedVector3Array()
+    var norms := PackedVector3Array()
+    for i in rows+1:
+        for j in sides:
+            var t := PI*(i/float(rows)-0.5)
+            var a := TAU*(j+0.25*sin(i*1.7))/sides
+            var d := Vector3(cos(a)*cos(t),sin(t),sin(a)*cos(t))
+            if i==0: d = Vector3.DOWN
+            elif i==rows: d = Vector3.UP
+            var dip := sin(d.x*4.4-2.2*d.y+turns)*cos(3.2*d.z+0.8*turns)
+            var crack := absf(sin(d.z*3.94+d.y*2.35+turns))
+            var k := 1.0+strength*(dip+0.90*crack-0.36)
+            k += strength*0.56*sin(8.7*d.x+turns)*sin(7.5*d.z+2.6*d.y)
+            var local := d*minf(k,plane/maxf(0.01,d.dot(f)))
+            grid.append(p+basis*(size*local))
+            norms.append((basis*(d/size)).normalized())
+    for i in range(1,rows):
+        for j in sides:
+            var idx := i*sides+j
+            var t := grid[i*sides+(j+1)%sides]-grid[i*sides+(j+sides-1)%sides]
+            var b := grid[idx+sides]-grid[idx-sides]
+            var n := b.cross(t).normalized()
+            norms[idx] = n.lerp(norms[idx],0.19).normalized()
+    for i in rows:
+        for j in sides:
+            var a := i*sides+j
+            var b := i*sides+(j+1)%sides
+            var c := b+sides
+            var d := a+sides
+            if i>0: facet(grid[a],grid[b],grid[c],norms[a],norms[b],norms[c],tone,0.18)
+            if i<rows-1: facet(grid[c],grid[d],grid[a],norms[c],norms[d],norms[a],tone,0.18)
+    lode.shade(p,(size.x+size.y+size.z)*0.32)
+
 # Parallel transport keeps a wire's flattened cross section continuous
 # through bends. It can slowly turn about its own axis independently.
 func sweep(path: PackedVector3Array,radii: PackedFloat32Array,front: Vector3,flat: float,
