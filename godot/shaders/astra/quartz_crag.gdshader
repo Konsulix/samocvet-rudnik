@@ -33,7 +33,7 @@ vec3 grit(vec2 p) {
 
 void fragment() {
     vec3 n = normalize(plane);
-    vec3 p = site*0.57+shift;
+    vec3 p = site*0.51+shift;
     vec3 w = COLOR.rgb*COLOR.rgb;
     w *= w;
     w /= max(0.0001,dot(w,vec3(1)));
@@ -48,7 +48,7 @@ void fragment() {
     vec3 fine = texture(layers,vec2(p.z+0.38*p.x,p.y-0.59*p.x)*12.8).rgb;
     float height = site.y-dot(site.xz,bed.zw);
     vec2 surface = texture(profile,0.5+site.xz/(2.52*bed.xy)).rg;
-    float shade = surface.g*smoothstep(-0.19,-0.048,height);
+    float shade = surface.g*smoothstep(-0.29,-0.10,height);
     float crust = smoothstep(-0.13,0.018,height+0.24*broad.r+0.068*mid.r);
     float dust = broad.g*0.52+mid.g*0.24+fine.g*0.17;
     float split = dot(vec4(site,1.0),parting)+0.091*broad.r+0.021*mid.r;
@@ -61,16 +61,16 @@ void fragment() {
     float bed_side = smoothstep(-0.03,0.016,split);
     float pit = 1.0-smoothstep(0.03,0.45,COLOR.a);
     float flake = smoothstep(0.58,0.99,COLOR.a);
-    vec3 base = rock_color*(0.78+0.25*bed_side+0.63*broad.r+0.41*mid.g);
+    vec3 base = rock_color*(0.68+0.34*bed_side+0.68*broad.r+0.49*mid.g);
     base = mix(base,weathered,clamp(crust*(0.47+0.79*dust)+0.22*mid.r,0.0,0.91));
-    base = mix(base,vec3(0.235,0.069,0.018),iron*0.67);
+    base = mix(base,vec3(0.139,0.045,0.015),iron*0.48);
     base = mix(base,vein,0.64*seam);
-    float light = clamp(0.14+grain*5.0+0.28*dust,0.26,1.87);
+    float light = clamp(0.085+grain*4.44+0.22*dust,0.20,1.79);
     light *= (0.90+0.21*fine.g)*(1.0-0.42*crack-0.32*split_edge);
-    light *= (1.0-0.58*pit+0.28*flake)*(1.0-0.89*shade);
+    light *= (1.0-0.65*pit+0.21*flake)*(1.0-0.93*shade);
     ALBEDO = base*light;
     grad += 0.19*vec3(fine.r-0.5,fine.g-0.5,fine.r-fine.g);
-    NORMAL = normalize(to_view*(n+(grad-n*dot(grad,n))*(0.77+0.24*crust)));
+    NORMAL = normalize(to_view*(n+(grad-n*dot(grad,n))*(1.01+0.11*crust)));
     ROUGHNESS = clamp(0.85+mid.g*0.19+pit*0.09,0.71,0.98);
     SPECULAR = 0.095*(1.0-shade);
 }

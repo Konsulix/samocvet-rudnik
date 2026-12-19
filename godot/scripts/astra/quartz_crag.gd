@@ -39,27 +39,30 @@ func _init(seed_v: int, size: float, amount: String) -> void:
     if amount == "medium": extra = Vector2(1.24,1.39)
     elif amount == "wide": extra = Vector2(1.60,1.86)
     extent = extra*Vector2(size,size*_f(0.61,0.74))
-    depth = size*_f(0.43,0.62)
+    depth = size*_f(0.50,0.69)
     dip = Vector2(_f(-0.15,0.15),_f(-0.34,-0.18))
     phase = _f(0,6.28)
     coarse.seed = rng.randi()
-    coarse.frequency = 2.45
-    coarse.fractal_octaves = 3
+    coarse.frequency = 1.94
+    coarse.fractal_octaves = 2
     grit.seed = rng.randi()
-    grit.frequency = 10.1
-    grit.fractal_octaves = 3
+    grit.frequency = 8.86
+    grit.fractal_octaves = 2
     ridge = Vector2.from_angle(phase)
     drift = Vector2(_f(-0.19,0.19),_f(-0.11,0.075))
     parting = Vector4(dip.x+_f(-0.26,0.19),-1,dip.y+_f(-0.21,0.20),-depth*_f(0.21,0.70))
     var slope := _f(0.40,1.7)*(-1 if rng.randf()<0.5 else 1)
     var n := Vector3(slope,1.0,_f(-0.83,0.87)).normalized()
     fissure = Vector4(n.x,n.y,n.z,_f(-0.37,0.44))
-    var count := rng.randi_range(8,12)
+    var count := rng.randi_range(7,11)
     var start := _f(-0.38,0.38)
     for i in count:
         var dir := Vector2.from_angle(start+TAU*(i+_f(-0.30,0.30))/count)
-        planes.append(Vector4(dir.x,dir.y,_f(0.82,1.05),_f(-0.36,0.16)))
+        planes.append(Vector4(dir.x,dir.y,_f(0.82,1.05),_f(-0.29,0.12)))
+    var geometry_state := rng.state
+    rng.seed = seed_v ^ 0x484791fe
     _palette()
+    rng.state = geometry_state
     _shell()
 
 func _palette() -> void:
@@ -80,15 +83,19 @@ func _palette() -> void:
         pigment = Vector3(0.039,0.052,0.082).lerp(Vector3(0.066,0.099,0.123),u)
         clay = Vector3(0.12,0.089,0.068)
         vein = Vector3(0.32,0.32,0.33)
-    pigment *= _f(0.78,1.17)
+    pigment *= _f(0.46,0.74)
+    clay *= 0.41 if kind!=1 else 0.32
+    vein *= 0.61
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
 func height(q: Vector2) -> float:
-    var s := ridge.dot(q)+0.05*coarse.get_noise_2dv(q)
-    var step_y := 0.085*smoothstep(-0.05,0.14,s)-0.055
-    return q.dot(dip)+step_y+0.12*coarse.get_noise_2dv(q)+0.049*grit.get_noise_2dv(q)
+    var swell := coarse.get_noise_2dv(q)
+    var s := ridge.dot(q)+0.047*swell
+    var lip := 0.063*smoothstep(-0.10,-0.032,s)-0.038
+    var cleavage := maxf(-0.078,minf(0.053,0.19*s-0.037))
+    return q.dot(dip)+lip-cleavage+0.061*swell+0.023*grit.get_noise_2dv(q)
 
 # Intersect an irregular sheaf of inclined fractures with each horizontal
 # slice. The leading edge of one plane can disappear halfway down a wall.
@@ -104,13 +111,13 @@ func _heel(q: Vector2) -> float:
     var b := q.dot(ridge.orthogonal())
     var h := maxf(-depth-0.085+0.22*b,0.52*absf(a+0.31*b)-depth-0.18)
     h = maxf(h,0.63*absf(b-0.11*a)-0.23-depth)
-    h += 0.077*coarse.get_noise_2d(a+4.0,b)+0.051*grit.get_noise_2d(a,b-2.7)
-    return q.dot(dip)+minf(h,-0.21)
+    h += 0.067*coarse.get_noise_2d(a+4.0,b)+0.032*grit.get_noise_2d(a,b-2.7)
+    return q.dot(dip)+minf(h,-0.30)
 
 func _vertex(dir: Vector2, row: float) -> Vector3:
     var t := clampf((row-TOP)/WALL,0,1)
     var r := minf(1.0,minf(row/TOP,(TOP+WALL+SOLE-row)/SOLE))
-    var scale2 := 1.0-0.12*smoothstep(0.49,1.0,t)
+    var scale2 := 1.0-0.14*smoothstep(0.63,1.0,t)
     var q := _split(dir,t)*(r*scale2)+drift*t
     var y := lerpf(height(q),_heel(q),t)
     var site := Vector3(q.x,y,q.y)
@@ -121,10 +128,13 @@ func _vertex(dir: Vector2, row: float) -> Vector3:
     var cut := absf(p.dot(fissure)+0.033*a)
     var joint := (1.0-smoothstep(0.0,0.057,crack))*(0.068+0.046*a)
     joint += 0.034*(1.0-smoothstep(0.0,0.033,cut))
-    var rough := 0.079*a+0.045*b-joint
-    var edge := smoothstep(0.57,1.0,r)
+    # The fresh cut stays planar for most of its height. Damage collects
+    # at the exposed lip and at the bedding joint, leaving quiet faces.
+    var wear := 0.36+0.62*(1.0-smoothstep(0.0,0.43,t))
+    var rough := (0.059*a+0.031*b)*wear-0.73*joint
+    var edge := smoothstep(0.68,1.0,r)
     q += dir*(edge*rough)
-    y += edge*(0.027*b+0.035*a)-0.43*joint*(1.0-t)
+    y += edge*(0.013*b+0.021*a)-0.36*joint*(1.0-t)
     return Vector3(q.x,y,q.y)
 
 func _band(prev: PackedVector3Array, ring: PackedVector3Array) -> void:
@@ -175,7 +185,7 @@ func _shell() -> void:
         var v: Vector4 = tangents[p]
         var ridge_light := clampf(0.52-2.0*mean.dot(Vector3(v.x,v.y,v.z))/v.w,0.0,1.0)
         slab.tints[i] = Color(absf(mean.x),absf(mean.y),absf(mean.z),ridge_light)
-        slab.normals[i] = n.lerp(mean,0.81*smoothstep(0.18,0.77,n.dot(mean))).normalized()
+        slab.normals[i] = n.lerp(mean,0.75*smoothstep(0.36,0.89,n.dot(mean))).normalized()
 
 # Anchor even a tiny crystal to an actual triangle instead of relying on
 # interpolated noise at the same XZ. A miss means the edge broke off.
