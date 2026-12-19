@@ -31,6 +31,27 @@ func touches(g: Habit, p: PackedVector3Array) -> bool:
             return true
     return false
 
+func underside(seam: Seam) -> void:
+    var bed := seam.bed
+    var normal := Vector3(-bed.slope,1.0,bed.pitch)
+    var bottom := PackedVector3Array()
+    for k in bed.points.size():
+        var p := bed.points[k]
+        if bed.normals[k].y< -0.29 and p.dot(normal)< -bed.thickness*0.57:
+            bottom.append(p)
+    for i in seam.gems.size():
+        var g := seam.gems[i]
+        if normal.dot(g.center)-g.footprint*normal.length()> -bed.thickness*0.57:
+            continue
+        var count := 0
+        var deepest := 0.0
+        for p in bottom:
+            if p.distance_squared_to(g.center)<g.footprint*g.footprint and g.contains(p,-0.01):
+                count += 1
+                deepest = minf(deepest,p.dot(normal)/bed.thickness)
+        if count>0:
+            print("ROOT %d %s %d count %d depth %.3f" % [seed_id,Seam.Group.keys()[seam.group],i,count,deepest])
+
 func sealed(gem: Habit, index: int) -> void:
     var edges: Array[Vector3] = []
     for poly in gem.faces:
@@ -192,6 +213,8 @@ func run() -> void:
             Seam.Deposit.keys()[seam.deposit],Seam.Companion.keys()[seam.companion],
             seam.bed.rock_type,seam.wear,seam.gems.size(),ms])
         check(seam.gems.size()<=Seam.MAX_GEMS,"uniform capacity")
+        if args.has("bottom"):
+            underside(seam)
         if not args.has("list"):
             contacts(seam)
             if args.has("mesh") and not args.has("pins"):
