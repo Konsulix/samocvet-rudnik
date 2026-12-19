@@ -159,8 +159,10 @@ func _blade(p: Vector3,basis: Basis,length_v: float,w: float,thick: float) -> vo
         var out := Vector3(a.x+b.x,0,a.z+b.z)
         ore.local_tri(a,b,c,out,tint,Vector2.ZERO)
         ore.local_tri(a,c,d,out,tint,Vector2.ZERO)
-        ore.local_tri(d,c,cap[j],out+Vector3.UP*0.17,tint,Vector2.ZERO)
-        ore.local_tri(d,cap[j],cap[j-1],out+Vector3.UP*0.17,tint,Vector2.ZERO)
+        # Both top rings have the same slope. The bevel always faces
+        # up in projection, even on a short, steeply inclined blade.
+        ore.local_tri(d,c,cap[j],Vector3.UP,tint,Vector2.ZERO)
+        ore.local_tri(d,cap[j],cap[j-1],Vector3.UP,tint,Vector2.ZERO)
         ore.local_tri(cap[j-1],cap[j],Vector3.UP,Vector3.UP,tint,Vector2.ZERO)
         ore.local_tri(a,b,Vector3.DOWN*0.14,Vector3.DOWN,tint,Vector2.ZERO)
 
