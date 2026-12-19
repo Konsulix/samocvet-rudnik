@@ -35,7 +35,12 @@ static func build(o: Dictionary) -> Node3D:
 	if o.has("astra"):
 		var ar: Node3D = (load("res://scripts/astra/%s.gd" % o.astra) as GDScript).call("build", int(o.get("seed", 1)))
 		if ar: ar.set_meta("astra_frame", true)
+		# (probe, 19.12) she tags no rock (meta "base"): by her mesh names, else her rock weighs as fluorite/garnet
+		if ar:
+			for rk: Node in (load("res://scripts/astra/our_life.gd") as GDScript).call("rock_meshes", ar): rk.set_meta("base", true)
 		if ar and not ar.has_meta("mass"): ar.set_meta("mass", mass_of(ar))
+		# (probe, 19.12) our life layer on her stone: -- astra_life=moss,fern,... (scripts/astra/our_life.gd)
+		if ar: (load("res://scripts/astra/our_life.gd") as GDScript).call("grow", ar, int(o.get("seed", 1)))
 		return ar
 	b.mended = bool(o.get("mend", false))
 	var r := b._specimen(o)

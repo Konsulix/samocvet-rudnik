@@ -573,6 +573,44 @@ func _ready() -> void:
 	if args.has("candle_taps"): CardCandle.test_taps = float(args.candle_taps)
 	if args.has("candle_burn"): CardCandle.test_burn = float(args.candle_burn)
 	if args.has("candle_song"): CardCandle.test_song = float(args.candle_song)
+	if args.has("astra_life"):
+		# (probe, 19.12) our life layer on Astra's stones: astra_life=moss,fern,flowers,fungi,flies,lichen [astra_life_raw]
+		var OL := load("res://scripts/astra/our_life.gd") as GDScript
+		OL.set("kinds", Array(String(args.astra_life).split(",")))
+		OL.set("raw", args.has("astra_life_raw"))
+	if args.has("astra_spots"):
+		# (probe, 19.12) her life_spots as the card sees them: -- astra_spots, prints SPOTS lines and quits
+		var OL := load("res://scripts/astra/our_life.gd") as GDScript
+		for sp: Array in [["fluorite", [106, 124, 258, 210, 36, 33, 9, 65, 3, 2, 14, 134, 242, 96, 48, 38, 181, 16, 26, 770, 121]], ["garnet", [1, 103, 88, 121, 67, 68, 133, 43, 157, 65, 11, 9, 13, 34, 4, 66, 22]]]:
+			for sd: int in sp[1]:
+				var ar: Node3D = (load("res://scripts/astra/%s.gd" % sp[0]) as GDScript).call("build", sd)
+				print("%s %d %s" % [sp[0], sd, OL.call("spot_stats", ar)])
+				ar.free()
+		get_tree().quit()
+		return
+	if args.has("astra_weigh"):
+		# (probe, 19.12) her stones' weight against ours: -- astra_weigh, prints WEIGH lines and quits
+		var OL := load("res://scripts/astra/our_life.gd") as GDScript
+		for sp: Array in [["fluorite", [106, 124, 258, 9, 65, 3, 14, 134]], ["garnet", [1, 103, 88, 121, 67, 133, 43, 4]]]:
+			for sd: int in sp[1]:
+				var ar := SpecimenBuilder.build({astra = sp[0], seed = sd})
+				print(OL.call("weigh_line", "astra %s %d" % [sp[0], sd], ar, sp[0]))
+				print(OL.call("weigh_tagged", "astra %s %d" % [sp[0], sd], ar, sp[0]))
+				print(OL.call("weigh_true", "astra %s %d" % [sp[0], sd], ar, sp[0]))
+				ar.free()
+			for sd in range(1, 9):
+				var st := Stones.roll(sd, 0, 0.8, 1)
+				st.sid = sp[0]
+				st.kind = ["crystal", "druse"][sd % 2]
+				st.traits = []
+				st.legend = false
+				st.erase("fx")
+				var our := SpecimenBuilder.build(Spec.of_stone(st))
+				print(OL.call("weigh_line", "ours %s %s %d" % [sp[0], st.kind, sd], our, sp[0]))
+				print(OL.call("weigh_true", "ours %s %s %d" % [sp[0], st.kind, sd], our, sp[0]))
+				our.free()
+		get_tree().quit()
+		return
 	if args.has("astra_inv"):
 		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
