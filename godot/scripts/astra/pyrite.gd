@@ -10,9 +10,9 @@ const Growth := preload("res://scripts/astra/pyrite_growth.gd")
 const Barite := preload("res://scripts/astra/pyrite_barite.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
-enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN }
-const KEYS := ["cluster","hopper","pyritohedron","octahedra","sun"]
-const NAMES := ["Cluster","Hopper","Pyritohedron","Octahedra","Pyrite sun"]
+enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN, SPIRE }
+const KEYS := ["cluster","hopper","pyritohedron","octahedra","sun","spire"]
+const NAMES := ["Cluster","Hopper","Pyritohedron","Octahedra","Pyrite sun","Spire"]
 
 var rng := RandomNumberGenerator.new()
 var traits: Dictionary
@@ -45,6 +45,8 @@ static func roll(seed_v: int) -> Dictionary:
         type = Form.ELBA
     elif style>=0.41:
         type = Form.HOPPER
+    elif style>=0.31:
+        type = Form.SPIRE
     var film := stream.randf()<0.18
     var age_roll := stream.randf()
     var wear := stream.randf_range(0.21,0.63)
@@ -88,7 +90,7 @@ func _make(seed_v: int) -> Node3D:
         var p := barite.home
         spray = Vector4(p.x,p.y,p.z,barite.span*0.68)
     var growth := Growth.new(seed_v,metal,bed,age)
-    var pin := _spot(crystals[0])
+    var pin := _spot(crystals[2] if form==Form.SPIRE else crystals[0])
     if form==Form.SUN:
         var middle := Vector3(solar.x,solar.y,solar.z)
         pin = growth.sun(middle,solar.w)
@@ -192,6 +194,10 @@ func _layout() -> void:
         pitch = _f(0.87,1.16)
         slope = _f(-0.62,0.66)
         size = Vector3(1.19,thickness*0.64,1.04)
+    elif form==Form.SPIRE:
+        slope = hand*_f(-0.26,0.17)
+        pitch = _f(0.01,0.21)
+        size = Vector3(0.84,thickness*0.82,0.63)
     elif form==Form.HOPPER:
         size = Vector3(1.01,thickness*0.89,0.81)
     elif form==Form.ELBA:
@@ -204,6 +210,7 @@ func _layout() -> void:
         Form.ELBA: _elba()
         Form.RIDGE: _ridge()
         Form.SUN: _sun()
+        Form.SPIRE: _spire()
 
 # The first gift. The tallest cube is flanked by an uneven stair of
 # intergrown, progressively smaller and more tilted individuals.
@@ -260,6 +267,30 @@ func _ridge() -> void:
     _grow(-0.22,0.124,0.335,_f(0.184,0.28),_angle(),oct)
     if rng.randf()<0.71:
         _grow(0.30,0.13,-0.31,_f(0.156,0.25),_angle(),oct)
+
+# Screw growth. The next generation overtakes an edge of the previous
+# cube, turning a little about the same inclined axis. At the root a
+# second, shorter growth front fans out away from the rising stack.
+func _spire() -> void:
+    var twist := _f(0.198,0.457)
+    var angle := _f(-0.49,0.35)
+    var rise: float = traits.rise
+    var cant: float = traits.tilt
+    var start := _f(0.082,0.21)
+    var base := _f(0.372,0.415)
+    var span := _f(1.09,1.31)+0.25*rise
+    for i in 5:
+        var t := 0.25*i
+        var a := angle+twist*i
+        var r := base*(1.0-0.53*t*t)*_f(0.946,1.046)
+        var x := start-0.51*t+0.25*t*t+0.17*cos(a*2.7+0.81)
+        var z := -0.061+0.105*sin(2.7*a)+t*0.06
+        var y := 0.19+span*(1.28*t-0.28*t*t)
+        var turn := Vector3(0.08+cant*0.24+_f(-0.083,0.063),a,0.17*cant-0.19*t+_f(-0.097,0.072))
+        _grow(x,y,z,r,turn)
+    _grow(-0.41,0.22,0.06,_f(0.234,0.327),Vector3(-0.16,angle-0.44,0.36))
+    _grow(0.497,0.16,-0.06,_f(0.213,0.294),Vector3(0.27,angle+0.31,-0.19))
+    _grow(0.18,0.096,0.341,_f(0.197,0.246),_angle())
 
 func _sun() -> void:
     var r := _f(0.963,1.045)
