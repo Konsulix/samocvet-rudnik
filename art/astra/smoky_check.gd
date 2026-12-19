@@ -42,9 +42,12 @@ func validate(seeds: PackedInt32Array) -> int:
     var outside := 0
     var subjects := {}
     var biggest := 0.0
+    var bottom := 0.0
+    var worst_area := 0.0
     var direction := Vector3(0,0.17,1).normalized()
     for seed_v in seeds:
         var root_3d := Smoky.build(seed_v)
+        var plan := Layout.new(seed_v)
         var genes: Dictionary = root_3d.get_meta("astra_genes")
         var sites: Dictionary = root_3d.get_meta("grown")
         if root_3d.get_meta("rock_share")!=Smoky.rock_share(seed_v): failures += 1
@@ -58,12 +61,19 @@ func validate(seeds: PackedInt32Array) -> int:
             var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
             if vertices.size()!=normals.size() or vertices.is_empty(): failures += 1
             var total_area := Vector3.ZERO
+            var crystal := item.has_meta("crystal")
+            var growth := crystal or item.has_meta("gene")
+            var under := Vector3(plan.slope.x,-1,plan.slope.y)
             for i in range(0,vertices.size(),3):
                 if not vertices[i].is_finite() or not normals[i].is_normalized(): failures += 1
-                if item.has_meta("gene"):
+                if growth:
                     total_area += (vertices[i+2]-vertices[i]).cross(vertices[i+1]-vertices[i])
+                if crystal:
+                    bottom = maxf(bottom,maxf(under.dot(vertices[i]),maxf(under.dot(vertices[i+1]),
+                            under.dot(vertices[i+2])))-plan.burial)
+            worst_area = maxf(worst_area,total_area.length())
             if total_area.length()>0.0001:
-                print("CHECK open feldspar ",seed_v," ",total_area)
+                print("CHECK open mesh ",seed_v," ",item.name," ",total_area)
                 failures += 1
             if seed_v<=8: signatures.append(hash(data))
             chunks.append(vertices)
@@ -114,6 +124,8 @@ func validate(seeds: PackedInt32Array) -> int:
     print("CHECK ",seeds.size()," seeds, ",matches," exact repeats, ",pins," pins, ",outside," off surface, ",
             hidden," obscured, ",failures," contract errors, max gap ",biggest)
     print("CHECK ",subjects)
+    print("CHECK worst area ",worst_area,", max buried bevel beyond cut ",bottom)
+    if bottom>0.006: failures += 1
     return int(failures+outside+hidden>0)
 
 # Orthographic depth in root coordinates, on the CPU. Measure only the top

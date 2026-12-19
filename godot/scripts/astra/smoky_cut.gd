@@ -14,6 +14,7 @@ var height: float
 var walls := Vector4(0.8660254,0.8660254,0.8660254,1.23)
 var crown := Vector4(0,0,0.125,0)
 var strike := Vector4(0,0,0,10)
+var root_plane := Plane()
 var index: int
 var polish: float
 var phase: float
@@ -41,6 +42,14 @@ func _init(base: Vector3, direction: Vector3, size: float, length: float, turn: 
         if rng.randf() < polish * (0.50 if index==0 else 0.82):
             _chip(rng)
     tip = origin+frame*Vector3(crown.x,height,crown.y)*radius
+
+## Large, inclined crystals can otherwise puncture the underside of a
+## shallow ledge. Express its buried seam in this crystal's coordinates.
+func root_limit(slope: Vector2,depth: float) -> void:
+    var n := Vector3(slope.x,-1,slope.y)
+    var limit := (depth-n.dot(origin))/radius
+    if limit>1.3*n.length() and n.dot(frame.y)<0.0: return
+    root_plane = Plane(frame.transposed()*n,limit).normalized()
 
 func _chip(rng: RandomNumberGenerator) -> void:
     # Oblique percussion on one shoulder or the end of the point.
@@ -106,6 +115,7 @@ func _form() -> void:
         for j in roofs.size():
             if j!=i: contour = _trim(contour,roofs[j])
         _push(contour,roof.normal)
+    if root_plane.normal!=Vector3.ZERO: _slice(root_plane)
     if strike.w<1.0: _fracture()
 
 func _fracture() -> void:
@@ -114,7 +124,10 @@ func _fracture() -> void:
     for polygon in faces:
         for v in polygon: far = maxf(far,v.dot(normal))
     strike.w = far-strike.w
-    var cut := Plane(normal,strike.w)
+    if not _slice(Plane(normal,strike.w)): strike = Vector4(0,0,0,10)
+
+func _slice(cut: Plane) -> bool:
+    var normal := cut.normal
     var clipped: Array[PackedVector3Array] = []
     var cap := PackedVector3Array()
     var center := Vector3.ZERO
@@ -133,9 +146,7 @@ func _fracture() -> void:
             if unique:
                 cap.append(p)
                 center += p
-    if cap.size()<3:
-        strike = Vector4(0,0,0,10)
-        return
+    if cap.size()<3: return false
     faces = clipped
     center /= cap.size()
     var u := (cap[0]-center).normalized()
@@ -148,6 +159,7 @@ func _fracture() -> void:
     var sorted := PackedVector3Array()
     for item in indices: sorted.append(cap[int(item.y)])
     _push(sorted,normal)
+    return true
 
 func _emit_face(batch: Batch, poly: PackedVector3Array, n: Vector3, tint: Color) -> void:
     if poly.size()<3: return

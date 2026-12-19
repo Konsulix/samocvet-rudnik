@@ -36,7 +36,9 @@ void fragment() {
         body = mix(body,vec3(0.243,0.318,0.362),(1.0-COLOR.g)*0.87);
         body *= 0.66+0.26*sheet+0.17*ridge;
     }
-    float foot = smoothstep(-0.02,0.139,site.y-dot(site.xz,slope));
+    float lift = site.y-dot(site.xz,slope)-0.038*sin(4.1*site.x+phase+1.6*site.z)
+                    -0.026*sin(7.7*site.z-2.1*site.x+phase*2.7);
+    float foot = smoothstep(-0.024,0.128,lift);
     float ao = (0.15+0.85*foot)*(0.25+0.46*t+0.23*COLOR.g);
     float grazing = 1.0-clamp(dot(NORMAL,VIEW),0.0,1.0);
     ALBEDO = body*ao*light;

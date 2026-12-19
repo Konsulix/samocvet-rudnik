@@ -28,6 +28,7 @@ var hand: float
 var slope: Vector2
 var size: Vector2
 var thickness: float
+var burial: float
 var prisms: Array[Cut] = []
 var leaders := 0
 var pockets := PackedVector2Array()
@@ -67,6 +68,7 @@ func _init(seed_v: int) -> void:
     rock = matrix.randi_range(0,2)
     slope = Vector2(matrix.randf_range(-0.175,0.175),matrix.randf_range(-0.32,-0.13))
     thickness = matrix.randf_range(0.40,0.64)
+    burial = 0.255*thickness
     size = Vector2(matrix.randf_range(0.95,1.06),matrix.randf_range(0.679,0.77))
     if share.kind=="wide": size *= Vector2(1.48,1.52)
     elif share.kind=="medium": size *= Vector2(1.167,1.17)
@@ -97,6 +99,7 @@ func bed(p: Vector2) -> Vector3:
 func _prism(start: Vector3,axis: Vector3,r: float,h: float,yaw: float,
         both: bool = false,flat: float = 1.0) -> Cut:
     var cut := Cut.new(start,axis,r,h,yaw,prisms.size(),finish_rng,wear,both,flat)
+    cut.root_limit(slope,burial)
     prisms.append(cut)
     return cut
 

@@ -123,6 +123,7 @@ static func _glass(plan: Layout) -> ShaderMaterial:
         if plan.habit==Layout.Habit.GALE: count = 2
     mat.set_shader_parameter("marked",count)
     mat.set_shader_parameter("shelf",Vector4(plan.size.x,plan.size.y,plan.slope.x,plan.slope.y))
+    mat.set_shader_parameter("burial",plan.burial)
     mat.set_shader_parameter("base_color",[Vector3(0.34,0.31,0.25),Vector3(0.077,0.128,0.14),
             Vector3(0.26,0.156,0.118)][plan.rock])
     var walls := PackedVector4Array()

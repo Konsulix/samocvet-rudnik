@@ -18,6 +18,7 @@ uniform float warm;
 uniform float density;
 uniform bool morion;
 uniform vec4 shelf;
+uniform float burial;
 uniform vec3 base_color;
 varying vec3 site;
 varying vec4 cell;
@@ -54,7 +55,7 @@ vec3 outward(vec3 room,vec3 velocity) {
 
 // Positive exit from a convex intersection. The upper and lower r and z
 // faces have opposite handedness. A fracture is a real additional plane.
-vec4 traverse(vec3 p,vec3 d,float height,vec4 shape,vec4 apex,vec4 fracture) {
+vec4 traverse(vec3 p,vec3 d,float height,vec4 shape,vec4 apex,vec4 fracture,vec4 seam) {
     vec3 walls = shape.xzy;
     vec3 coord = section(p.xz);
     vec3 drift = section(d.xz);
@@ -90,6 +91,12 @@ vec4 traverse(vec3 p,vec3 d,float height,vec4 shape,vec4 apex,vec4 fracture) {
     if (v>0.00001 && hit<t) {
         n = fracture.xyz;
         t = hit;
+    }
+    float down = dot(seam.xyz,d);
+    float cut = (seam.w-dot(seam.xyz,p))/max(down,0.00001);
+    if (down>0.00001 && cut<t) {
+        n = normalize(seam.xyz);
+        t = cut;
     }
     return vec4(n,max(0.001,t));
 }
@@ -216,7 +223,10 @@ void fragment() {
     vec3 normal = normalize(n+vec3(warp.x*along.x,warp.y,warp.x*along.y));
     vec3 ray = refract(eye,normal,0.648);
     vec3 start = face-0.011*n;
-    vec4 hit = traverse(start,ray,h,shape,peak,strikes[id]);
+    vec3 basal = rotate_by(vec4(-spin.xyz,spin.w),vec3(shelf.z,-1.0,shelf.w));
+    float elevation = site.y-dot(site.xz,shelf.zw);
+    vec4 seam = vec4(basal,dot(basal,face)+(burial+elevation)/radius);
+    vec4 hit = traverse(start,ray,h,shape,peak,strikes[id],seam);
     vec3 far_point = start+ray*hit.w;
     // A second, differently weathered facet contributes to the split and
     // slight warping of a rear image. Travel still ends at its growth plane.
@@ -227,7 +237,7 @@ void fragment() {
     vec3 rear = normalize(hit.xyz+vec3(relief.x*away.x,relief.y,relief.x*away.y));
     vec3 bounce = reflect(ray,rear);
     float internal = 1.0-smoothstep(0.746,0.794,dot(ray,rear));
-    vec4 next = traverse(far_point-0.002*hit.xyz,bounce,h,shape,peak,strikes[id]);
+    vec4 next = traverse(far_point-0.002*hit.xyz,bounce,h,shape,peak,strikes[id],seam);
     vec3 last = far_point+bounce*next.w;
     vec3 escaped = refract(ray,-rear,1.543);
     vec3 again = refract(bounce,-next.xyz,1.543);
@@ -257,7 +267,7 @@ void fragment() {
     float zone = smoothstep(0.45,0.49,growth_stage)-smoothstep(0.50,0.585,growth_stage);
     depth *= 0.379+0.482*smoothstep(0.11,0.64,level)+1.051*band+0.34*zone*wear;
     if (morion) depth *= mix(1.36,2.17,smoothstep(0.145,0.76,level));
-    depth *= 1.0-0.32*minor;
+    depth *= 1.0-0.206*minor;
     vec3 absorption = dye*depth;
     vec3 trans = exp(-absorption*length_in);
     vec3 first = frame*hit.xyz;
@@ -282,7 +292,7 @@ void fragment() {
     vec3 silk = mix(vec3(0.623,0.791,1.027),vec3(1.07,0.877,0.632),warmth);
     lamp += silk*(strand+0.61*lace*internal)*(0.063+0.69*window)*(0.53+0.99*aged.r);
     lamp += vec3(0.87,0.846,0.824)*(0.042+0.294*window*window)*(1.0-0.76*obstruction);
-    lamp += vec3(0.74,0.817,0.987)*minor*(0.055+0.24*turn.y*turn.y);
+    lamp += vec3(0.74,0.817,0.987)*minor*(0.029+0.136*turn.y*turn.y);
     vec3 body = trans*lamp + (1.0-trans)*smoke*(0.138+0.22*window)*exp(-depth*1.18);
     float cusp = exp(-rim*26.0)*(0.13+0.96*glint.r)*(0.33+0.86*aged.r);
     vec3 fire = mix(vec3(0.47,0.585,0.803),vec3(0.673,0.362,0.099),0.81*warmth+0.14*flow);
@@ -297,8 +307,11 @@ void fragment() {
     float pixel = clamp(length(fwidth(cell.xyz))*0.54,0.002,0.096);
     if (radius>0.12) body = inside_quartz(body,start,ray,hit.w,h,id,absorption,seed,wear,pixel);
     float height = clamp(face.y/h,0.0,1.0);
-    float touch = smoothstep(-0.047,0.08+radius*0.68,site.y-dot(site.xz,shelf.zw));
-    float ao = mix(0.088,1.0,touch);
+    // Same folded ledge as Layout.top, including small second-generation feet.
+    float lift = elevation-0.038*sin(4.1*site.x+phase+1.6*site.z)
+                    -0.026*sin(7.7*site.z-2.1*site.x+phase*2.7);
+    float touch = smoothstep(-0.028,0.086+radius*0.68,lift);
+    float ao = mix(0.056,1.0,touch);
     float grazing = 1.0-clamp(dot(normal,-eye),0.0,1.0);
     float fresnel = 0.043+0.68*pow(grazing,4.7);
     vec3 reflected = frame*reflect(eye,normal);
