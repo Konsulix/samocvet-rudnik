@@ -103,15 +103,22 @@ void fragment() {
     float seep = smoothstep(-0.18,0.29,rock.r-0.65*grit.g+0.08*carbonate.y);
     float crossing = seam*(0.12+0.95*supply)*(0.57+0.61*carbonate.w);
     float bed_iron = lip*(0.07+0.94*seep)*(0.10+0.90*smoothstep(0.15,0.55,carbonate.z));
-    float iron = clamp(max(crossing,bed_iron)+cracks*supply*(0.14+0.55*halo+0.35*lip),0.0,1.0);
+    // The alpha of the welded rock carries local convexity. Darken
+    // recesses in the actual mesh and let iron collect in their lips.
+    float hollow = 1.0-smoothstep(0.12,0.52,COLOR.a);
+    float chipped = smoothstep(0.55,0.95,COLOR.a);
+    float iron = max(crossing,bed_iron)*(1.0+0.43*hollow-0.15*chipped);
+    iron = clamp(iron+cracks*supply*(0.14+0.55*halo+0.35*lip),0.0,1.0);
     vec3 graphite = mix(vec3(0.016,0.019,0.026),vec3(0.029,0.028,0.031),carbonate.x);
     vec3 host = graphite*(0.81+0.54*carbonate.y)*(1.0+rock.r*0.49);
     host *= mix(vec3(1.0),vec3(0.76,0.80,0.90),ledge);
     vec3 crust = mix(vec3(0.059,0.065,0.071),vec3(0.104,0.098,0.088),carbonate.x);
     host = mix(host,crust,rind*(0.44+0.49*rock.g+0.14*grit.g));
     vec3 rust = mix(vec3(0.102,0.036,0.014),vec3(0.208,0.077,0.021),0.58+0.75*grit.g);
+    float glint = smoothstep(0.49,0.88,dust.g+grit.r*0.42+rock.g*0.34);
+    rust *= 1.0+glint*seam*0.65;
     host = mix(host,rust,iron);
-    host *= 1.0-0.40*strand*(0.65+0.7*grit.r);
+    host *= 1.0-0.54*strand*(0.65+0.7*grit.r);
     if (pale) {
         vec3 chalk = mix(vec3(0.28,0.33,0.40),vec3(0.46,0.45,0.42),carbonate.x);
         host = chalk*(0.84+0.36*carbonate.y+0.17*rock.r);
@@ -124,7 +131,7 @@ void fragment() {
     light *= (0.77+0.45*dust.g)*(1.0-0.30*pore-0.14*halo);
     light *= 1.0-0.42*smoothstep(0.18,0.71,dust.b)*(0.4+0.60*cracks);
     float shadow = texture(bed_profile,0.5+site.xz/(2.4*shelf.xy)).g;
-    float shade = (0.19+0.81*contact)*(0.93+0.12*COLOR.a);
+    float shade = (0.19+0.81*contact)*(0.98-0.42*hollow+0.37*chipped);
     shade *= 1.0-(pale ? 0.81 : 0.66)*shadow*(1.0-smoothstep(0.085,0.19,bed));
     ALBEDO = host*light*shade;
     grad += 0.23*vec3(dust.r-0.5,dust.g-0.5,dust.g-dust.r);

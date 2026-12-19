@@ -241,15 +241,25 @@ func profile() -> ImageTexture:
 # retain a visible plane change while broad chips get continuous lighting.
 func _polish(mesh: Batch) -> void:
     var sum := {}
+    var edges := {}
     for i in mesh.positions.size():
         var p := mesh.positions[i]
         sum[p] = sum.get(p,Vector3.ZERO) + mesh.normals[i]
+        # The closed triangle fan visits each outward edge once. Give
+        # short edges as much weight as long ones at the ends of a chip.
+        var next := i-2 if i%3 == 2 else i+1
+        var e := (mesh.positions[next]-p).normalized()
+        edges[p] = edges.get(p,Vector4.ZERO) + Vector4(e.x,e.y,e.z,1.0)
     for i in mesh.positions.size():
+        var p := mesh.positions[i]
         var n := mesh.normals[i]
-        var shared: Vector3 = sum[mesh.positions[i]].normalized()
+        var shared: Vector3 = sum[p].normalized()
+        var fan: Vector4 = edges[p]
+        var concavity := shared.dot(Vector3(fan.x,fan.y,fan.z))/fan.w
         # All copies of a vertex must use the same scan coordinates. A
         # sharp change in lighting normal needn't cut the grain in half.
-        mesh.tints[i] = Color(absf(shared.x),absf(shared.y),absf(shared.z),mesh.tints[i].r)
+        var edge := clampf(0.50-2.0*concavity+0.18*(mesh.tints[i].r-0.5),0.0,1.0)
+        mesh.tints[i] = Color(absf(shared.x),absf(shared.y),absf(shared.z),edge)
         var influence := 0.89*smoothstep(-0.24,0.64,n.dot(shared))
         mesh.normals[i] = n.lerp(shared,influence).normalized()
 
