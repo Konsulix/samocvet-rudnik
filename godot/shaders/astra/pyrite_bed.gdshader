@@ -79,14 +79,16 @@ void fragment() {
     float shell = 0.55*layer+0.174*site.z-0.138*site.x+0.1*split+0.03*phase;
     float vein = 1.0-smoothstep(0.002,0.032,abs(shell+0.18));
     float slip = 1.0-smoothstep(0.0,0.016,abs(sin((layer-0.28)*8.15+phase))*0.136);
-    float clay = smoothstep(0.05,0.19,scan.r-scan.b+0.064*(dust.y+split));
-    vec3 earthy = mix(base,vec3(0.172,0.086,0.045),clay*0.63);
-    vec3 colour = mix(earthy,base*1.19+0.016,fresh);
+    float clay = smoothstep(0.102,0.254,scan.r-scan.b+0.064*(dust.y+split));
+    vec3 earthy = mix(base,vec3(0.106,0.063,0.032),clay*0.48);
+    vec3 colour = mix(earthy,base*1.09+0.012,fresh);
     colour = mix(colour,vec3(0.354,0.324,0.257),vein*(0.37+split));
     colour *= clamp(0.15+4.18*flake,0.19,1.59)*clamp(0.38+2.06*split,0.21,1.49);
     colour *= clamp(0.91+0.112*band-0.43*slip+0.51*dust.y-0.42*dust.x,0.28,1.39);
-    colour *= (0.32+1.12*COLOR.g+0.11*COLOR.b);
-    ALBEDO = colour*(0.067+0.933*contact);
-    SPECULAR = 0.12+0.04*fresh;
+    colour *= (0.27+0.85*COLOR.g+0.055*COLOR.b);
+    float shade = smoothstep(-0.41,0.053,site.y);
+    colour *= mix(vec3(0.76,0.77,0.72),vec3(0.42,0.53,0.48),shade);
+    ALBEDO = colour*(0.029+0.971*contact*contact);
+    SPECULAR = 0.053+0.059*fresh;
     ROUGHNESS = 0.91-0.17*fresh;
 }

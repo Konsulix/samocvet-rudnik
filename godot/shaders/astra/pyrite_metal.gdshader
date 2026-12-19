@@ -37,7 +37,7 @@ vec3 tent(vec3 r, float blur) {
     float y = 0.936*r.y+0.351*r.x;
     float a = y-0.141*r.z;
     float b = x-0.42*r.z;
-    float silk = smoothstep(-0.02,0.66,a);
+    float silk = smoothstep(0.13,0.79,a);
     float key = window(a,0.25,0.62,0.047+blur) * smoothstep(-0.20,0.15,r.z-0.36*x);
     key *= 1.0-0.75*smoothstep(0.26,0.62,a);
     float panel = window(b,-0.89,-0.38,0.051+blur) * smoothstep(-0.53,0.16,y+0.22*r.z);
@@ -45,11 +45,15 @@ vec3 tent(vec3 r, float blur) {
     float rim = window(y+0.28*x,-0.13,0.089,0.029+blur) * smoothstep(0.12,0.69,-r.z+0.32*x);
     float bounce = window(a,-0.73,-0.32,0.12+blur)*(0.65+0.45*x);
     float flag = window(a-0.31*x,0.72,0.86,0.018+blur);
-    vec3 studio = vec3(0.064,0.076,0.096)+vec3(0.35,0.399,0.477)*silk;
+    vec3 studio = vec3(0.042,0.046,0.051)+vec3(0.39,0.439,0.54)*silk;
     studio += vec3(1.0,0.968,0.86)*(1.96*key+1.28*panel+0.37*bounce);
     studio = mix(studio,vec3(0.043,0.046,0.081),flag*0.83);
     studio += vec3(0.83,0.93,1.15)*(3.76*bar+2.21*rim);
-    studio += vec3(0.54,0.48,0.39)*smoothstep(0.12,0.92,-r.z);
+    studio += vec3(0.46,0.43,0.37)*smoothstep(0.12,0.92,-r.z);
+    float black = window(x+0.46*y,-0.23,0.015,0.029+blur);
+    studio *= 1.0-0.87*black;
+    float line = window(a-0.18*x,-0.31,-0.235,0.014+blur)*smoothstep(-0.59,0.23,r.z);
+    studio += vec3(1.71,1.88,2.38)*line;
     return studio*0.91/(1.0+0.45*studio);
 }
 
@@ -60,7 +64,7 @@ vec3 inverse_rotate(vec4 q, vec3 v) {
 // Near contacts eclipse the tent. Mirror the closest neighbouring
 // crystal as an oriented box with its own planar highlights. The bevels
 // and recesses are resolved on the primary ray only.
-vec3 neighbours(vec3 dir, vec3 ro, mat3 view, vec3 sky, out float occlusion) {
+vec3 neighbours(vec3 dir, vec3 ro, mat3 view, vec3 sky, float haze, out float occlusion) {
     float nearest = 5.0;
     float gap = 2.0;
     vec3 hit_normal = vec3(0.,1.,0.);
@@ -91,15 +95,16 @@ vec3 neighbours(vec3 dir, vec3 ro, mat3 view, vec3 sky, out float occlusion) {
             nearest = start;
             vec3 normal = -sign(d)*step(vec3(start),near);
             hit_normal = inverse_rotate(vec4(-q.xyz,q.w),normal);
-            edge = smoothstep(0.0,0.052+start*0.23,finish-start);
+            edge = smoothstep(0.0,0.096+start*0.45,finish-start);
         }
     }
-    occlusion = mix(0.13,1.0,smoothstep(-0.07,1.21,gap));
+    occlusion = mix(0.059,1.0,smoothstep(-0.084,1.44,gap));
     float strength = edge*(1.0-smoothstep(0.04,1.42,nearest));
-    vec3 reflected = normalize(view*reflect(dir,hit_normal));
-    vec3 return_light = vec3(0.086,0.042,0.018)+vec3(0.56,0.34,0.12)*
-        (0.32+0.81*smoothstep(-0.2,0.55,reflected.y-0.41*reflected.x));
-    return mix(sky,return_light,strength*0.91);
+    vec3 out_dir = reflect(dir,hit_normal);
+    vec3 reflected = normalize(view*(out_dir+0.36*(ro+nearest*dir)));
+    vec3 return_light = vec3(0.027,0.024,0.019)+vec3(0.55,0.47,0.31)*
+        tent(reflected,haze+0.047);
+    return mix(sky,return_light,strength*0.981);
 }
 
 void fragment() {
@@ -135,7 +140,7 @@ void fragment() {
     vec3 n = normalize(NORMAL+(u*warp.x+v*warp.y)*(1.0-0.72*bevel));
     vec3 ray = reflect(-VIEW,n);
     vec3 local_ray = normalize(transpose(to_view)*ray);
-    vec3 pos = to_view*site*inversesqrt(dot(to_view[0],to_view[0]))*0.42;
+    vec3 pos = to_view*site*inversesqrt(dot(to_view[0],to_view[0]))*0.51;
     vec3 sample_dir = normalize(ray+pos);
     float blur = 0.021+wear*0.038+weather*0.081+scar*0.059;
     vec3 sky = tent(sample_dir,blur);
@@ -144,29 +149,29 @@ void fragment() {
     vec3 stone = bed_tint*(0.52+1.07*crust.b+0.68*field.g);
     sky = mix(sky,stone,0.74*ground);
     float contact = 1.0;
-    sky = neighbours(local_ray,site,to_view,sky,contact);
-    float footing = smoothstep(-0.078,0.115,height);
+    sky = neighbours(local_ray,site,to_view,sky,blur,contact);
+    float footing = smoothstep(-0.039,0.039+0.19*min(0.5,size),height);
     contact *= mix(0.25,1.0,footing)*COLOR.a;
     float fresnel = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
-    vec3 f0 = mix(vec3(0.918,0.552,0.121),vec3(0.968,0.783,0.272),
+    vec3 f0 = mix(vec3(0.911,0.573,0.163),vec3(0.966,0.811,0.381),
         clamp(gold*0.61+phase*0.32+0.13*offset,0.0,1.0));
     vec3 oxide = mix(vec3(0.48,0.26,0.089),vec3(0.171,0.116,0.085),weather);
-    f0 = mix(f0,oxide,weather*wear*0.66);
+    f0 = mix(f0,oxide,weather*wear*0.82);
     if (peacock) {
-        float depth = 0.29*field.b+0.39*crust.b+0.22*length(UV)+0.17*phase+0.17*lip;
-        float film = smoothstep(0.47,0.65,depth)*(1.0-0.91*bevel);
+        float depth = 0.32*field.b+0.53*crust.b+0.15*length(UV)+0.12*phase+0.062*lip+0.085*offset-0.08;
+        float film = smoothstep(0.51,0.67,depth)*(1.0-0.91*bevel);
         float angle = clamp(dot(n,VIEW),0.0,1.0);
-        float t = clamp((depth-0.46)*2.1+0.13*(1.0-angle),0.0,1.0);
-        vec3 metal = mix(vec3(0.84,0.34,0.114),vec3(0.49,0.132,0.263),smoothstep(0.1,0.42,t));
-        metal = mix(metal,vec3(0.10,0.17,0.51),smoothstep(0.37,0.61,t));
-        metal = mix(metal,vec3(0.082,0.485,0.46),smoothstep(0.63,0.92,t));
+        float t = clamp((depth-0.49)*2.03+0.12*(1.0-angle),0.0,1.0);
+        vec3 metal = mix(vec3(0.75,0.34,0.134),vec3(0.36,0.139,0.198),smoothstep(0.1,0.42,t));
+        metal = mix(metal,vec3(0.093,0.159,0.354),smoothstep(0.37,0.61,t));
+        metal = mix(metal,vec3(0.071,0.323,0.341),smoothstep(0.63,0.92,t));
         f0 = mix(f0,metal,film);
     }
     vec3 reflectance = mix(f0,vec3(1.0),fresnel);
     float relief = clamp(0.99+0.45*trace+0.38*ridge-0.64*pitting,0.19,1.42);
     vec3 radiance = reflectance*sky*contact*relief;
     NORMAL = n;
-    ALBEDO = reflectance*contact*0.115;
+    ALBEDO = reflectance*contact*0.059;
     METALLIC = 1.0;
     ROUGHNESS = clamp(0.236+blur+0.103*weather+0.053*pitting-0.071*bevel,0.16,0.61);
     EMISSION = radiance;
