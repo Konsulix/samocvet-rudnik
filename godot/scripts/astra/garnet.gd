@@ -115,10 +115,22 @@ func _outcrop() -> void:
     if rng.randf()<0.69:
         _plant(_f(-0.47,0.38),_f(0.51,0.68),_f(0.13,0.23),0.21)
 
+# Check the true radii along the line of centres, including the fracture
+# planes. Leave room for the notches cut when the surface is triangulated.
+func _join(first: Crystal, other: Crystal) -> void:
+    var axis := (other.center-first.center).normalized()
+    var a: Vector3 = first.surface(axis)[0]
+    var b: Vector3 = other.surface(-axis)[0]
+    var margin := 0.105*(first.radius+other.radius)
+    var shift := maxf(0.0,axis.dot(b-a)+margin)
+    first.center += axis*(shift*0.5)
+    other.center -= axis*(shift*0.5)
+
 func _pair() -> void:
     var size := _f(0.55,0.68)
-    _plant(-0.385,_f(-0.24,0.02),size,_f(0.38,0.55))
+    var first := _plant(-0.385,_f(-0.24,0.02),size,_f(0.38,0.55))
     var other := _plant(0.38,_f(-0.01,0.26),size*_f(0.80,1.04),_f(0.26,0.49))
+    _join(first,other)
     _pin("pair","Intergrowth",other,Vector3(0.39*hand,0.44,0.87))
     _plant(-0.22,0.54,_f(0.17,0.28),0.27)
     _plant(0.06,-0.58,_f(0.17,0.33),0.41)
@@ -137,7 +149,8 @@ func _seam() -> void:
 func _crown() -> void:
     var summit := bed.point(_f(-0.14,0.14),-0.21) + bed.frame.y*_f(0.77,0.90)
     var head := _grow(summit,_f(0.48,0.59))
-    _plant(0.0,-0.26,0.55,0.49)
+    var base := _plant(0.0,-0.26,0.55,0.49)
+    _join(head,base)
     _plant(-0.51,0.06,_f(0.33,0.48),0.44)
     _plant(0.52,-0.09,_f(0.36,0.52),0.58)
     _plant(0.19,0.40,_f(0.29,0.38),0.47)
