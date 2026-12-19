@@ -1,0 +1,179 @@
+## Gold in root space. Each triangle carries wear, sky exposure and the
+## strength of the growth markings. The same metal runs through all habits.
+extends "res://scripts/astra/batch.gd"
+
+var rng := RandomNumberGenerator.new()
+var age: float
+var phase: float
+var iron: float
+var tint: float
+var lode: RefCounted
+
+func _init(seed_v: int, bed: RefCounted) -> void:
+    lode = bed
+    rng.seed = seed_v ^ 0x4eed934f
+    phase = rng.randf_range(0.0,6.28)
+    age = rng.randf_range(0.18,0.84) if rng.randf()>0.052 else rng.randf_range(0.02,0.13)
+    tint = rng.randf()
+    iron = rng.randf_range(0.0,0.69)
+
+func _f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func facet(a: Vector3,b: Vector3,c: Vector3,na: Vector3,nb: Vector3,nc: Vector3,
+        stain: Color, flatness := 0.0) -> void:
+    var n := (b-a).cross(c-a)
+    if n.length_squared()<1e-18:
+        return
+    var flip := n.dot(na+nb+nc)<0.0
+    if flatness>0.0:
+        n = n.normalized()*(-1.0 if flip else 1.0)
+        na = na.lerp(n,flatness).normalized()
+        nb = nb.lerp(n,flatness).normalized()
+        nc = nc.lerp(n,flatness).normalized()
+    vertex(a,na,stain)
+    if flip:
+        vertex(b,nb,stain)
+        vertex(c,nc,stain)
+    else:
+        vertex(c,nc,stain)
+        vertex(b,nb,stain)
+
+func bridge(p: PackedVector3Array,q: PackedVector3Array,pn: PackedVector3Array,
+        qn: PackedVector3Array, stain: Color, flatness: float) -> void:
+    for j in p.size():
+        facet(p[j-1],p[j],q[j],pn[j-1],pn[j],qn[j],stain,flatness)
+        facet(q[j],q[j-1],p[j-1],qn[j],qn[j-1],pn[j-1],stain,flatness)
+
+# Octahedra have worn vertices and bright rounded arrises. Each of the
+# eight faces can recede in successive triangular, off-centre terraces.
+func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposure := 1.0) -> void:
+    var major := size[size.max_axis_index()]
+    var fine := major>0.145 or steps>0
+    var skew := _f(0.043,0.16)*minf(1.0,wear+0.35)
+    var tips := PackedVector3Array()
+    for i in 3:
+        for sign_v in [-1.0,1.0]:
+            var corner := Vector3(_f(-skew,skew),_f(-skew,skew),_f(-skew,skew))
+            corner[i] = sign_v*_f(0.88,1.10)
+            tips.append(basis*(size*corner))
+    var bevel := _f(0.052,0.128)+0.091*wear
+    if not fine: bevel += 0.084
+    for side in 8:
+        var a := tips[side&1]
+        var b := tips[2+((side>>1)&1)]
+        var c := tips[4+(side>>2)]
+        if (b-a).cross(c-a).dot(a)<0.0:
+            var swap := c
+            c = b
+            b = swap
+        var n := (b-a).cross(c-a).normalized()
+        var center := (a+b+c)/3.0
+        var surface := Color(clampf(wear+_f(-0.15,0.14),0.06,0.98),exposure*_f(0.91,1.0),_f(0.53,1.0))
+        var vertices := PackedVector3Array([a,b,c])
+        if major<0.043 and steps==0:
+            triangle(p+a,p+b,p+c,n,surface)
+            continue
+        var ring := PackedVector3Array()
+        var norm := PackedVector3Array()
+        for i in 3:
+            var tip := vertices[i]
+            var next := vertices[(i+1)%3]
+            var tn := tip.normalized()
+            var nn := next.normalized()
+            ring.append(p+tip*(1.0-0.44*bevel))
+            norm.append(tn)
+            if fine:
+                ring.append(p+tip.lerp(next,bevel*0.68)*(1.0-0.19*bevel))
+                norm.append(tn.lerp(nn,0.34).normalized())
+            ring.append(p+tip.lerp(next,0.50)*(1.0-0.085*bevel))
+            norm.append((tn+nn).normalized())
+            if fine:
+                ring.append(p+tip.lerp(next,1.0-bevel*0.68)*(1.0-0.19*bevel))
+                norm.append(tn.lerp(nn,0.66).normalized())
+        var inside := PackedVector3Array()
+        var inner := PackedVector3Array()
+        for i in ring.size():
+            var q := ring[i]-p
+            inside.append(p+q.lerp(center,bevel*1.41)+n*(n.dot(center-q)*0.84))
+            inner.append(n.lerp(norm[i],0.07+0.09*wear).normalized())
+        bridge(ring,inside,norm,inner,surface,0.14)
+        ring = inside
+        norm = inner
+        var pit := p+center
+        if steps>0:
+            var shift := center.lerp(vertices[rng.randi_range(0,2)],_f(0.02,0.22))
+            var sink := _f(0.48,0.84)*n.dot(center)
+            var cuts := rng.randi_range(maxi(1,steps-1),steps)
+            var rim := inside
+            for k in cuts:
+                for wall in 2:
+                    var t := (k+1.0)/cuts
+                    var r := 1.0-0.77*(k+(0.67 if wall==0 else 1.0))/cuts
+                    pit = p+shift-n*sink*(t-(0.96 if wall==0 else 0.0)/cuts)
+                    inside = PackedVector3Array()
+                    inner = PackedVector3Array()
+                    for i in rim.size():
+                        var q := (rim[i]-p-shift)*r
+                        inside.append(pit+q)
+                        inner.append((n-0.26*q.normalized()).normalized())
+                    var s := Color(surface.r,exposure*(1.0-0.51*t),surface.b)
+                    bridge(ring,inside,norm,inner,s,0.87 if wall==1 else 0.41)
+                    ring = inside
+                    norm = inner
+            surface.g *= 0.48
+        for i in ring.size():
+            facet(ring[i-1],ring[i],pit,norm[i-1],norm[i],n,surface,0.53)
+    lode.shade(p,(size.x+size.y+size.z)*0.27)
+
+# Parallel transport keeps a wire's flattened cross section continuous
+# through bends. It can slowly turn about its own axis independently.
+func sweep(path: PackedVector3Array,radii: PackedFloat32Array,front: Vector3,flat: float,
+        twist: float,wear: float,cuts := 10,fluting := 0.085,exposure := 1.0) -> void:
+    var prev := PackedVector3Array()
+    var old_norm := PackedVector3Array()
+    var axis := front
+    var phase_v := _f(0.0,TAU)
+    var offset := _f(0.0,0.18)
+    var length_v := 0.0
+    for i in path.size():
+        var t := i/float(path.size()-1)
+        var v := path[i]
+        var tangent := (path[mini(path.size()-1,i+1)]-path[maxi(i-1,0)]).normalized()
+        if i>0:
+            length_v += v.distance_to(path[i-1])
+        axis -= tangent*tangent.dot(axis)
+        if axis.length_squared()<0.00001:
+            axis = tangent.cross(Vector3.RIGHT if absf(tangent.x)<0.6 else Vector3.UP)
+        axis = axis.normalized()
+        var z := axis.rotated(tangent,twist*t+0.126*sin(phase_v+t*7.0))
+        var x := tangent.cross(z)
+        var r := radii[i]
+        var ring := PackedVector3Array()
+        var norms := PackedVector3Array()
+        for j in cuts:
+            var a := TAU*j/cuts+offset
+            var fold := sin(3.0*a+phase_v+length_v*9.0)
+            var wrinkle := fluting*(0.78*fold+0.63*sin(5.0*a+t*7.0)+_f(-0.53,0.53))
+            var radial := x*cos(a)+z*(flat*sin(a))
+            ring.append(v+radial*r*(1.0+wrinkle))
+            norms.append((x*cos(a)+z*(sin(a)/flat)+tangent*wrinkle).normalized())
+        var shade := Color(wear,exposure,0.10)
+        if i>0:
+            bridge(prev,ring,old_norm,norms,shade,minf(fluting*1.32,0.72))
+        if i==0 or i==path.size()-1:
+            var cap := -tangent if i==0 else tangent
+            for j in cuts:
+                facet(ring[j-1],ring[j],v+cap*r*0.34,norms[j-1],norms[j],cap,shade,0.54)
+        prev = ring
+        old_norm = norms
+        lode.shade(v,r)
+
+func metal(parent: Node3D,alloy: float) -> void:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/gold.gdshader")
+    mat.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
+    mat.set_shader_parameter("strata",lode.frame.transposed())
+    mat.set_shader_parameter("assay",Vector4(age,tint,iron,phase))
+    mat.set_shader_parameter("alloy",alloy)
+    finish(parent,"NativeGold",mat,"crystal")
