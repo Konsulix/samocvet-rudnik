@@ -573,11 +573,26 @@ func _ready() -> void:
 	if args.has("candle_taps"): CardCandle.test_taps = float(args.candle_taps)
 	if args.has("candle_burn"): CardCandle.test_burn = float(args.candle_burn)
 	if args.has("candle_song"): CardCandle.test_song = float(args.candle_song)
+	if args.has("astra_pack"):
+		# (probe, 19.12) her slab size forced as she forced it for her sheets (fix 12): her rock_share.gd swapped for one
+		# with a fixed roll — -- astra_pack=compact|medium|wide (art/astra/work/r12/<kind>.zip)
+		var zp := ProjectSettings.globalize_path("res://").path_join("../art/astra/work/r12/%s.zip" % String(args.astra_pack)).simplify_path()
+		print("ASTRA pack %s %s" % [zp, ProjectSettings.load_resource_pack(zp, true)])
 	if args.has("astra_life"):
 		# (probe, 19.12) our life layer on Astra's stones: astra_life=moss,fern,flowers,fungi,flies,lichen [astra_life_raw]
 		var OL := load("res://scripts/astra/our_life.gd") as GDScript
 		OL.set("kinds", Array(String(args.astra_life).split(",")))
 		OL.set("raw", args.has("astra_life_raw"))
+		OL.set("by_slab", args.has("astra_life_slab"))
+	if args.has("astra_tags"):
+		# (probe, 19.12) her meshes, their tags and boxes: -- astra_tags=fluorite:106
+		var ar: Node3D = (load("res://scripts/astra/%s.gd" % String(args.astra_tags).get_slice(":", 0)) as GDScript).call("build", int(String(args.astra_tags).get_slice(":", 1)))
+		for n in ar.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			var bb: AABB = SpecUtil.rel_xform(mi, ar) * mi.mesh.get_aabb() if mi.mesh else AABB()
+			print("TAG %s %s %s size %s" % [mi.get_path(), mi.get_meta_list(), [mi.get_meta("gene", ""), mi.get_meta("crystal", "")], bb.size])
+		get_tree().quit()
+		return
 	if args.has("astra_spots"):
 		# (probe, 19.12) her life_spots as the card sees them: -- astra_spots, prints SPOTS lines and quits
 		var OL := load("res://scripts/astra/our_life.gd") as GDScript
@@ -585,6 +600,19 @@ func _ready() -> void:
 			for sd: int in sp[1]:
 				var ar: Node3D = (load("res://scripts/astra/%s.gd" % sp[0]) as GDScript).call("build", sd)
 				print("%s %d %s" % [sp[0], sd, OL.call("spot_stats", ar)])
+				ar.free()
+		get_tree().quit()
+		return
+	if args.has("astra_weigh_her"):
+		# (probe, 19.12) her meta "mass" only, the card's grams (÷span³) and the model's own (no span), with astra_pack=
+		for sp: Array in [["fluorite", [106, 124, 258, 9, 65, 3, 14, 134]], ["garnet", [1, 103, 88, 121, 67, 133, 43, 4]]]:
+			for sd: int in sp[1]:
+				var ar: Node3D = (load("res://scripts/astra/%s.gd" % sp[0]) as GDScript).call("build", sd)
+				var m: Dictionary = ar.get_meta("mass", {})
+				var d := float(Stones.DENSITY.get(sp[0], 2.7))
+				var u := float(m.rock) * Stones.ROCK_D + float(m.min) * d
+				print("HER %s %d %s rock %.3f min %.3f span %.2f card %d g units %.3f" % [sp[0], sd, (ar.get_meta("rock_share", {}) as Dictionary).get("kind", "?"),
+					float(m.rock), float(m.min), float(m.span), roundi(Stones.MASS_K * u / pow(float(m.span), 3.0) * (1.0 + Stones.DEPTH_G)), u])
 				ar.free()
 		get_tree().quit()
 		return

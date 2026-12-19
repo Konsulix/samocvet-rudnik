@@ -36,8 +36,9 @@ static func crystal_soup(root: Node3D, rocks: Array, only := "all") -> TriangleM
 	var faces := PackedVector3Array()
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		if n in rocks: continue
-		if only == "big" and String(n.name) in CARPET_NAMES: continue
-		if only == "carpet" and not String(n.name) in CARPET_NAMES: continue
+		var cp := String(n.name) in CARPET_NAMES or n.has_meta("gene")   # (fix 11: her coats carry meta "gene")
+		if only == "big" and cp: continue
+		if only == "carpet" and not cp: continue
 		var mi := n as MeshInstance3D
 		if mi.mesh == null or mi.has_meta("our_life"): continue
 		var t := SpecUtil.rel_xform(mi, root)
@@ -85,27 +86,68 @@ static func dense_pool(root: Node3D, rocks: Array, spots: Array, reach: float, t
 			pool.append([p, nn])
 	return pool
 
+## the extent of her crystals alone (meta "crystal", fix 11; else all that is no rock and no coat): the size our plants
+## go by — a wide slab (fix 12) frames the find bigger, but a fern stands by the crystals, not by the slab
+static func crystal_span(root: Node3D) -> float:
+	var all := AABB()
+	var first := true
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	var tagged := meshes.any(func(x: Node) -> bool: return x.has_meta("crystal"))
+	for n in meshes:
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.has_meta("our_life") or mi.has_meta("base") or mi.has_meta("gene"): continue
+		if tagged and not mi.has_meta("crystal"): continue
+		var w := SpecUtil.rel_xform(mi, root) * mi.mesh.get_aabb()
+		all = w if first else all.merge(w)
+		first = false
+	# (the height: her batched crystal mesh also holds the young crystals scattered over the slab, and its width grows
+	# with a wide slab — 2.21 → 3.00 on fluorite 106 — its height hardly: 1.37 → 1.45)
+	return maxf(0.01, all.size.y)
+
+## the reference for crystal_span: about the mean of her crystals' height, where our scale 1.35 (fitted 19.12 by
+## her whole span on the slabs before fix 11) read right
+const HER_CRYSTALS := 1.5   # (the crystals' height, astra_tags 19.12: fluorite 1.37..1.71, garnet 1.35..1.63)
+const HER_GS := 1.35
+static var by_slab := false   # astra_life_slab: the old scale, by the whole find's span (as on 19.12)
+
+static func clear_of(q: Array) -> float:
+	return float(q[2]) if q.size() > 2 else 0.0
+
 ## grow `kinds` of our life on her stone, through our own builder's code (SpecimenBuilder._accents, _growths)
 static func grow(root: Node3D, sd: int) -> void:
 	if kinds.is_empty() or root == null: return
 	var spots: Array = root.get_meta("life_spots", [])
+	var area: Array = root.get_meta("life_area", [])
 	var slot: Dictionary = root.get_meta("companion_slot", {})
 	var rocks := rock_meshes(root)
 	var tm := crystal_soup(root, rocks)
 	var span := span_of(root)
-	var gs := 1.0 if raw else OUR_GS * span / OUR_SPAN
-	var pool: Array = spots.duplicate()
-	if not raw and rocks.size():
-		pool = dense_pool(root, rocks, spots, 0.16, tm, slot)
-		if pool.size() < spots.size(): pool = spots.duplicate()
-	var line := "OURLIFE seed %d span %.2f gs %.2f rocks %s spots %d pool %d" % [sd, span, gs, rocks.map(func(r: Node) -> String: return String(r.name)), spots.size(), pool.size()]
+	var cspan := crystal_span(root)
+	var gs := 1.0 if raw else (OUR_GS * span / OUR_SPAN if by_slab else clampf(HER_GS * cspan / HER_CRYSTALS, 1.0, 1.6))
+	# (fix 11: her dense pool of open rock for the moss and the small things; her spots, with their room, for the big
+	# plants — a fern wants about half its reach clear (our keep_out: 0.45 of its size), flowers a third)
+	var small_pool: Array = area if area.size() >= 40 else spots.duplicate()
+	if raw: small_pool = spots.duplicate()
+	elif area.size() < 40 and rocks.size():
+		small_pool = dense_pool(root, rocks, spots, 0.16, tm, slot)
+		if small_pool.size() < spots.size(): small_pool = spots.duplicate()
+	var share: Dictionary = root.get_meta("rock_share", {})
+	var cl := spots.map(clear_of)
+	cl.sort()
+	var line := "OURLIFE seed %d share %s span %.2f crystals %.2f gs %.2f spots %d area %d clear %.3f..%.3f (med %.3f)" % [sd,
+		share.get("kind", "?"), span, cspan, gs, spots.size(), area.size(), cl[0] if cl.size() else 0.0, cl[-1] if cl.size() else 0.0,
+		cl[cl.size() / 2] if cl.size() else 0.0]
 	var under := 0
 	for q: Array in spots:
 		if under_crystal(tm, q[0]): under += 1
 	line += " spots-under-crystal %d" % under
-	if pool.is_empty():
+	if small_pool.is_empty():
 		report.append(line + " NO SPOTS")
 		return
+	# (her room is capped: 0.181 on fluorite, 0.25 on garnet — a fern of ours wants ~0.45 of 0.3..0.52·gs, more than
+	# that cap; so a fern takes the capped spots, flowers half of it)
+	var need := {fern = 0.13 * gs, flowers = 0.07 * gs}
+	var notes := []   # (a lambda gets a copy of a String, the same Array)
 	var b := SpecimenBuilder.new()
 	b.root = root
 	b.rng = Rng32.new(sd * 7 + 3)
@@ -113,21 +155,32 @@ static func grow(root: Node3D, sd: int) -> void:
 	b.boxes = []
 	b.keep_out = []
 	if not slot.is_empty(): b.keep_out.append([slot.pos, float(slot.size)])
-	var nmap := {}
-	for q: Array in pool: nmap[q[0]] = q[1]
-	var prng := Rng32.new(sd * 31 + 11)
-	var pick := func() -> Vector3: return pool[int(prng.next() * pool.size())][0]
-	var nrm := func(v: Vector3) -> Vector3:
-		if nmap.has(v): return nmap[v]
-		var best := Vector3.UP
-		var bd := INF
-		for q: Array in pool:
-			var d := (q[0] as Vector3).distance_squared_to(v)
-			if d < bd:
-				bd = d
-				best = q[1]
-		return best
-	var st := {rocky = true, rock = rocks[0] if rocks.size() else root, pick = pick, nrm = nrm, pick_any = pick, hollows = [], hollows_all = [], irk = 0.0}
+	var mk_st := func(pool: Array, salt: int) -> Dictionary:
+		var nmap := {}
+		for q: Array in pool: nmap[q[0]] = q[1]
+		var prng := Rng32.new(sd * 31 + 11 + salt)
+		var pick := func() -> Vector3: return pool[int(prng.next() * pool.size())][0]
+		var nrm := func(v: Vector3) -> Vector3:
+			if nmap.has(v): return nmap[v]
+			var best := Vector3.UP
+			var bd := INF
+			for q: Array in pool:
+				var d := (q[0] as Vector3).distance_squared_to(v)
+				if d < bd:
+					bd = d
+					best = q[1]
+			return best
+		return {rocky = true, rock = rocks[0] if rocks.size() else root, pick = pick, nrm = nrm, pick_any = pick, hollows = [], hollows_all = [], irk = 0.0}
+	var st: Dictionary = mk_st.call(small_pool, 0)
+	# (a big plant: her spots with room for it; none — the roomiest third of them)
+	var big_st := func(k: String) -> Dictionary:
+		var room: Array = spots.filter(func(q: Array) -> bool: return clear_of(q) >= float(need[k]))
+		if raw or room.size() < 3:
+			room = spots.duplicate()
+			room.sort_custom(func(x: Array, y: Array) -> bool: return clear_of(x) > clear_of(y))
+			room = room.slice(0, maxi(3, room.size() / 3))
+		notes.append(" %s-room %d/%d" % [k, spots.filter(func(q: Array) -> bool: return clear_of(q) >= float(need[k])).size(), spots.size()])
+		return mk_st.call(room if room.size() else small_pool, 7 if k == "fern" else 13)
 	var acc := []
 	var tr := []
 	var fly := []
@@ -149,7 +202,15 @@ static func grow(root: Node3D, sd: int) -> void:
 	b.dt = {local = true, h = -100.0}
 	var had := root.get_child_count()
 	b._growths(null, null, Color.WHITE, tr, "single", "fluorite", st, false)
-	b._accents(null, null, gene, st, "single")
+	var small_acc := acc.filter(func(k: String) -> bool: return not k in ["fronds", "flowers"])
+	if small_acc.size():
+		gene.accents = small_acc
+		b._accents(null, null, gene, st, "single")
+	for k: String in ["fronds", "flowers"]:
+		if not k in acc: continue
+		gene.accents = [k]
+		b._accents(null, null, gene, big_st.call("fern" if k == "fronds" else "flowers"), "single")
+	gene.accents = acc
 	# how much of what grew stands under (or in) her crystals: instance origins with crystal right above
 	var big := crystal_soup(root, rocks, "big")
 	var carpet := crystal_soup(root, rocks, "carpet")
@@ -171,13 +232,14 @@ static func grow(root: Node3D, sd: int) -> void:
 					var o := t * it.origin
 					if under_crystal(big, o, 0.8): n_in += 1
 					elif under_crystal(carpet, o, 0.06): n_cp += 1
-	line += " grew %s nodes %d under-crystal %d under-carpet %d of %d" % [b.grown.keys(), root.get_child_count() - had, n_in, n_cp, n_all]
+	line += "".join(notes) + " grew %s nodes %d under-crystal %d under-carpet %d of %d" % [b.grown.keys(), root.get_child_count() - had, n_in, n_cp, n_all]
 	report.append(line)
 	print(line)
 
 ## weight: her stones and ours, side by side (as Stones.settle weighs: vary 1, dl 1)
 static func weigh_line(tag: String, root: Node3D, sid: String) -> String:
-	var m := SpecimenBuilder.mass_of(root)
+	# (her meta "mass" as the card takes it — fix 11; ours as our builder writes it)
+	var m: Dictionary = root.get_meta("mass") if root.has_meta("mass") else SpecimenBuilder.mass_of(root)
 	var d := float(Stones.DENSITY.get(sid, 2.7))
 	var g := Stones.MASS_K * (float(m.rock) * Stones.ROCK_D + float(m.min) * d) / pow(float(m.span), 3.0) * (1.0 + Stones.DEPTH_G)
 	return "WEIGH %-22s span %.2f rock %.3f min %.3f -> %5d g" % [tag, float(m.span), float(m.rock), float(m.min), roundi(g)]
@@ -246,6 +308,11 @@ static func spot_stats(root: Node3D) -> String:
 		lo = minf(lo, p.dot(SpecimenBuilder.VIEW_DIR))
 		hi = maxf(hi, p.dot(SpecimenBuilder.VIEW_DIR))
 	var slot: Dictionary = root.get_meta("companion_slot", {})
-	return "SPOTS n %d behind-crystal %d mean-gap %.3f up %.2f depth %.2f..%.2f slot %.3f span %.2f" % [spots.size(), behind,
+	var cl := spots.map(clear_of)
+	cl.sort()
+	var m: Dictionary = root.get_meta("mass", {})
+	return "SHARE %s crystals %.2f area %d clear %.3f..%.3f med %.3f mass %s | " % [(root.get_meta("rock_share", {}) as Dictionary).get("kind", "?"),
+		crystal_span(root), (root.get_meta("life_area", []) as Array).size(), cl[0] if cl.size() else 0.0, cl[-1] if cl.size() else 0.0,
+		cl[cl.size() / 2] if cl.size() else 0.0, m] + "SPOTS n %d behind-crystal %d mean-gap %.3f up %.2f depth %.2f..%.2f slot %.3f span %.2f" % [spots.size(), behind,
 		near / maxf(1, spots.size()), ys.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / maxf(1, ys.size()), lo, hi,
 		float(slot.get("size", 0.0)), span_of(root)]
