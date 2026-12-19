@@ -7,6 +7,8 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const MARBLE := "res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"
 const RELIEF := "res://assets/textures/marble_cliff_05/marble_cliff_05_nor_gl_1k.jpg"
 const GRANITE := "res://assets/textures/rock_04/rock_04_diff_1k.jpg"
+const MAP_SIZE := 192
+const SPAN := 2.50
 
 var batch := Batch.new()
 var rng := RandomNumberGenerator.new()
@@ -19,7 +21,7 @@ var cracks := PackedFloat32Array()
 var splits := {}
 var facets := PackedInt32Array()
 var freshness := PackedFloat32Array()
-var top_rim := PackedVector2Array()
+var contact := PackedByteArray()
 
 func _range(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -88,7 +90,6 @@ func _block() -> void:
         var outline := Vector2(pow(absf(unit.x),exponent)*signf(unit.x),
                 pow(absf(unit.y),exponent)*signf(unit.y))
         var p := outline*plan.size*_range(0.918,1.075)
-        top_rim.append(p)
         var tilt := unit.dot(drop)
         var jag := _range(0.57,1.05)
         shelves[0].append(_point(p*_range(0.39,0.66),0))
@@ -121,6 +122,100 @@ func _assemble() -> void:
             batch.vertex(actual[v],normal,Color(clampf(1.0-depths[v]*0.69,0,1),
                     freshness[k],cracks[v]),Vector2(depths[v],0))
 
+# An R8 imprint of the growths. Mark the elliptical intersection of a
+# tilted prism and the shelf, including the small second generation. The
+# same map guides the broken grains that collect in those crevices.
+func _stamp(center: Vector2,axis: Vector2,radius: float,weight: float) -> void:
+    var across := MAP_SIZE/SPAN
+    var p := (center+axis*radius*0.17+Vector2(0.13,-0.08)*radius)*across+Vector2.ONE*(MAP_SIZE-1)*0.5
+    var size := maxf(0.72,radius*across)
+    var stretch := minf(0.67,axis.length_squared())
+    var extent := size*(1.97+1.63*stretch)
+    var from_x := maxi(0,floori(p.x-extent))
+    var to_x := mini(MAP_SIZE,ceili(p.x+extent))
+    var from_y := maxi(0,floori(p.y-extent))
+    var to_y := mini(MAP_SIZE,ceili(p.y+extent))
+    var d := axis.normalized()
+    var scale2 := 1.0/(size*size)
+    for y in range(from_y,to_y):
+        for x in range(from_x,to_x):
+            var q := Vector2(x,y)-p
+            var lean := q.dot(d)
+            var dist := (q.length_squared()-lean*lean*stretch)*scale2
+            if dist>3.64: continue
+            var i := y*MAP_SIZE+x
+            var amount := 1.0-smoothstep(0.39,3.64,dist)
+            var shadow := roundi(weight*amount*amount*255.0)
+            contact[i] = maxi(contact[i],shadow)
+
+func _contact_field() -> void:
+    contact.resize(MAP_SIZE*MAP_SIZE)
+    for cut in plan.prisms:
+        if cut.crown.w>0.5: continue
+        var q := Vector2(cut.origin.x,cut.origin.z)
+        var d := Vector2(cut.frame.y.x,cut.frame.y.z)
+        var rate := maxf(0.29,cut.frame.y.y-plan.slope.dot(d))
+        var t := clampf((plan.top(q)-cut.origin.y)/rate,0.0,cut.height*cut.radius)
+        _stamp(q+t*d,d,cut.radius,1.0)
+    if plan.guest!=Layout.Guest.NONE:
+        _stamp(plan.visitor,Vector2(0,0.39),0.212,0.97)
+
+func _chip(p: Vector3,n: Vector3,size: float,angle: float,aged: float) -> void:
+    # A short angular fragment with one clean, tilted cleavage face. Its
+    # lower apex is buried in the exact source triangle, not a height guess.
+    var u := Vector3(cos(angle),0,sin(angle))
+    var v := n.cross(u).normalized()
+    u = v.cross(n)
+    var flat := _range(0.34,0.91)
+    var height := _range(0.27,0.91)
+    var center := p+n*size*height*0.62
+    var skew := _range(-0.49,0.43)*height
+    var cap := PackedVector3Array()
+    var rim := PackedVector3Array()
+    var sides := rng.randi_range(4,6)
+    var k := _range(-0.5,0.5)
+    for j in sides:
+        var theta := (j+_range(-0.14,0.14))*TAU/sides+k
+        var edge := u*cos(theta)+v*sin(theta)*flat
+        rim.append(p+edge*size*_range(0.82,1.25)-n*size*0.24)
+        cap.append(center+(edge+n*skew*cos(theta))*size*_range(0.6,0.98))
+    var shade := Color(0.97,aged,_range(0.27,0.89))
+    var light := _range(0.26,0.93)
+    for j in sides:
+        var side := (rim[j]+rim[j-1])*0.5-p+n*size*0.24
+        batch.triangle(p-n*size,rim[j-1],rim[j],-n,shade,Vector2(0.035,0.13))
+        batch.triangle(rim[j-1],rim[j],cap[j-1],side,shade,Vector2(0,0.21))
+        batch.triangle(cap[j-1],rim[j],cap[j],side,shade,Vector2(0,0.21))
+        batch.triangle(cap[j-1],cap[j],center,n,shade,Vector2(0,light))
+
+func _scree() -> void:
+    var strata := _range(-PI,PI)
+    var fraction := _range(0.59,1.14)
+    for k in freshness.size():
+        var i := facets[k*3]
+        if depths[i]>0.12 or rng.randf()>0.44: continue
+        var a := actual[i]
+        var b := actual[facets[k*3+1]]
+        var c := actual[facets[k*3+2]]
+        var n := (c-a).cross(b-a).normalized()
+        if n.y<0.56: continue
+        var p := (a+b+c)/3.0
+        var q := Vector2(p.x,p.z)
+        var cell := Vector2i((q/SPAN+Vector2.ONE*0.5)*MAP_SIZE)
+        if mini(cell.x,cell.y)<0 or maxi(cell.x,cell.y)>=MAP_SIZE: continue
+        var ink := contact[cell.x+cell.y*MAP_SIZE]/255.0
+        if ink>0.97: continue
+        var pocket := smoothstep(0.018,0.48,ink)
+        var weather := rough.get_noise_2dv(q*1.52+Vector2(3.2,-4.73))
+        var breakage := smoothstep(0.13,0.69,weather)
+        var edge := 1.0-smoothstep(0.63,0.98,(q/plan.size).length())
+        var chance := (0.014+0.29*pocket+0.46*breakage)*fraction*edge
+        if rng.randf()>=chance: continue
+        var chip_size := _range(0.013,0.045)*(1.0+0.32*breakage)
+        var turn := strata+_range(-0.54,0.54)+0.64*weather
+        _chip(p,n,chip_size,turn,clampf(0.43+0.42*weather+_range(-0.19,0.19),0,1))
+        _stamp(q,Vector2.ZERO,chip_size,0.54)
+
 func make(seed_v: int,layout: Layout) -> void:
     plan = layout
     rng.seed = seed_v ^ 0x6451d6b7
@@ -130,6 +225,8 @@ func make(seed_v: int,layout: Layout) -> void:
     rough.frequency = _range(2.48,3.54)
     _block()
     _assemble()
+    _contact_field()
+    _scree()
 
 func material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
@@ -139,24 +236,8 @@ func material() -> ShaderMaterial:
     mat.set_shader_parameter("granite",load(GRANITE))
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("lithology",plan.rock)
-    var contacts := PackedVector4Array()
-    var axes := PackedVector4Array()
-    for i in plan.leaders:
-        var cut := plan.prisms[i]
-        var p := cut.origin
-        var d := cut.frame.y
-        contacts.append(Vector4(p.x,p.y,p.z,cut.radius))
-        axes.append(Vector4(d.x,d.y,d.z,(cut.height-0.89)*cut.radius))
-    for p in plan.pockets:
-        var base := plan.bed(p)
-        contacts.append(Vector4(base.x,base.y,base.z,0.148))
-        axes.append(Vector4(0,1,0,0.138))
-    if plan.guest!=Layout.Guest.NONE:
-        var guest := plan.bed(plan.visitor)
-        contacts.append(Vector4(guest.x,guest.y,guest.z,0.219))
-        axes.append(Vector4(0,1,0,0.14))
-    contacts.resize(18)
-    axes.resize(18)
-    mat.set_shader_parameter("contacts",contacts)
-    mat.set_shader_parameter("axes",axes)
+    var mask := Image.create_from_data(MAP_SIZE,MAP_SIZE,false,Image.FORMAT_R8,contact)
+    mask.generate_mipmaps()
+    mat.set_shader_parameter("contact",ImageTexture.create_from_image(mask))
+    mat.set_shader_parameter("span",SPAN)
     return mat
