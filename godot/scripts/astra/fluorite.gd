@@ -109,6 +109,8 @@ func _common(seed_v: int) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]
     if extra.randf() < 0.115:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
+    if extra.randf() < 0.096:
+        _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
 
 # Only a deep body or a dark shell can carry a pale slab. Even a dark
 # banded specimen has a wide pale middle, so it stays on graphite.
@@ -431,6 +433,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         mat.set_shader_parameter("strata",strata)
     mat.set_shader_parameter("lead",lead)
     mat.set_shader_parameter("hopper",hopper)
+    mat.set_shader_parameter("chlorite",genes.has("chlorite"))
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("sheet",plane)
     if inclusion == 2:

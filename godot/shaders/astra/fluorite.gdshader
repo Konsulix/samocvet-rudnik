@@ -22,6 +22,7 @@ uniform vec3 pearl;
 uniform int zone;
 uniform int lead;
 uniform bool hopper;
+uniform bool chlorite;
 uniform int inclusion;
 uniform vec4 sheet;
 uniform vec4 layer_origin;
@@ -338,6 +339,29 @@ vec4 silver(vec3 origin, vec3 ray, float reach, float seed) {
     return vec4(light*shine*(0.053+0.99*metal),1.0-exp2(-4.6*depth));
 }
 
+// Silt settled on an early growth face. Project the same branching
+// colonies through each entrance facet, with dust at two smaller scales.
+vec4 moss(vec3 p, vec3 d, vec3 inv_d, float reach, float r, float seed) {
+    vec2 h = growth_interval(p,inv_d,r);
+    vec3 surface = p + d*clamp(h.x,0.0,reach);
+    vec3 q = rotate_by(spin,surface)/r;
+    vec2 uv = q.xy + q.z*vec2(0.61,-0.74);
+    vec3 bank = textureLod(veils,uv*vec2(0.29,0.13)+seed,1.1).rgb;
+    vec3 leaves = textureLod(veils,(q.zy+q.x*vec2(-0.71,0.28))*0.54-seed,1.0).rgb;
+    vec3 motes = textureLod(veils,uv*0.95+seed,0.55).rgb;
+    float ledge = 1.0-smoothstep(0.0,0.29,border(surface,r));
+    float sweep = q.y + 0.47*(seed-0.5)*q.x + 0.32;
+    float plume = 1.0-smoothstep(0.04,0.83,abs(sweep+0.69*(bank.r-0.5)));
+    float fill = 0.40*bank.r+0.27*leaves.g+0.36*plume+0.10*ledge;
+    float dust = 0.19*(motes.r-0.5)+0.48*motes.b+0.29*leaves.b;
+    float dense = smoothstep(0.57,0.78,fill+dust);
+    float cover = smoothstep(0.0,0.09,min(h.y,reach)-max(h.x,0.0));
+    float light = clamp(0.71*leaves.r+0.58*motes.g+0.38*motes.b-0.13,0.0,1.0);
+    vec3 tint = mix(vec3(0.005,0.021,0.012),vec3(0.074,0.32,0.041),light*light);
+    tint += vec3(0.42,0.51,0.14)*(motes.b+0.21*bank.b)*light;
+    return vec4(tint,cover*dense);
+}
+
 void fragment() {
     mat3 inverse_frame = transpose(frame);
     vec3 n = normalize(inverse_frame * NORMAL);
@@ -531,6 +555,12 @@ void fragment() {
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
     float shade = 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
+    if (chlorite && radius > 0.12) {
+        vec4 dust = moss(start,d,inv_d,hit.w,growth+0.076,seed);
+        float mask = dust.a*(0.39+0.56*stage);
+        body = mix(body,dust.rgb*(0.82+0.47*key)+body*0.08,mask);
+        alpha = mix(alpha,0.97,mask);
+    }
     if (inclusion==1 && owner==lead) {
         vec4 band = film(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
         body = mix(body,body*0.18+band.rgb,band.a);
