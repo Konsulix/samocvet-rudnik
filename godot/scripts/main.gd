@@ -578,6 +578,7 @@ func _ready() -> void:
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
 		Admin.astra_add("amethyst", "amethyst", [84, 3, 4, 38, 21, 37, 8, 42, 23, 75])
 		Admin.astra_add("own", "opal", [25, 9, 38, 20, 22, 93])
+		Admin.astra_add("garnet", "garnet", [34, 2, 17, 23, 30, 4, 9, 14, 18, 21, 22, 7, 11, 42, 45])
 	if args.has("fx_inv"):
 		# test data: a stone with this living effect in the inventory: `-- save=fx screen=stones fx_inv=jellyfish`; marked
 		# test, the old ones replaced
