@@ -232,32 +232,40 @@ func _rutile(mat: ShaderMaterial) -> void:
     front.y = 0
     front = front.normalized()
     var side := Vector3.UP.cross(front)*hand
-    # A nucleation fan and a younger bundle cutting across it. Each needle
-    # has its own depth, so neighbouring refracting faces can split it.
+    # A tangled fan, a tighter crossing sheaf and loose fragments. Bends
+    # are offsets from the chord, stored in the same frame as the glass.
+    var bends := PackedVector4Array()
     var joint := -side*_f(0.25,0.65)+Vector3.UP*(p.height*_f(0.26,0.42))
     var branch := side*_f(0.30,0.67)+Vector3.UP*(p.height*_f(0.23,0.37))
-    var spread := _f(0.72,1.29)
-    var reach := _f(0.67,0.88)
+    var spread := _f(0.64,1.42)
+    var reach := _f(0.71,0.89)
     var cross_level := _f(0.49,0.72)
-    var length_bias := _f(0.68,1.12)
-    var phase := _f(-0.3,0.3)
-    for i in 12:
-        var t := (i+_f(-0.16,0.16))/7.0
-        var a := joint+side*_f(-0.046,0.046)+front*_f(-0.17,0.13)+Vector3.UP*_f(-0.17,0.17)
-        var x := clampf((t-0.31)*spread+phase,-0.77,0.79)
-        var level := reach+_f(-0.15,0.08)
-        var b := side*x+Vector3.UP*(p.height*level)+front*_f(-0.28,0.42)
-        var thickness := _f(0.006,0.016)
-        if i in [1,5]: thickness = _f(0.019,0.026)
-        if i>=8:
-            a = branch+side*_f(-0.15,0.15)+Vector3.UP*_f(-0.30,0.26)+front*_f(-0.35,0.32)
-            b = -side*_f(0.27,0.79)+Vector3.UP*(p.height*(cross_level+_f(-0.06,0.16)))+front*_f(-0.47,0.43)
-        b = a.lerp(b,clampf(length_bias+_f(-0.15,0.20),0.57,1.14))
-        var dir := (b-a).normalized()
+    var phase := _f(-0.19,0.21)
+    var fan := rng.randi_range(13,20)
+    for i in 28:
+        var t := (i+_f(-0.32,0.32))/float(fan)
+        var a := joint+side*_f(-0.065,0.065)+front*_f(-0.19,0.17)+Vector3.UP*_f(-0.19,0.13)
+        var x := clampf((t-0.35)*spread+phase,-0.77,0.79)
+        var b := side*x+Vector3.UP*(p.height*(reach+_f(-0.14,0.087)))+front*_f(-0.49,0.46)
+        if i>=fan:
+            a = branch+side*_f(-0.08,0.09)+Vector3.UP*_f(-0.13,0.19)+front*_f(-0.34,0.15)
+            b = -side*_f(0.29,0.85)+Vector3.UP*(p.height*(cross_level+_f(-0.07,0.13)))+front*_f(-0.53,0.29)
+        if i>=24:
+            a += front*_f(-0.21,0.34)+Vector3.UP*_f(0.24,0.79)
+            b += side*_f(-0.19,0.51)+Vector3.UP*_f(-0.86,0.74)
+        b = a.lerp(b,_f(0.38,0.78) if i%4==2 else _f(0.81,1.09))
+        if i%5==1: a = a.lerp(b,_f(0.14,0.52))
+        var chord := b-a
+        var thickness := _f(0.0016,0.0068)
+        var bend := (side*_f(-0.054,0.054)+front*_f(-0.083,0.083)).slide(chord.normalized())
+        bend *= minf(1.0,0.51*chord.length())
+        var kink := _f(0.27,0.74) if rng.randf()<0.31 else 0.0
         starts.append(Vector4(a.x,a.y,a.z,thickness))
-        stems.append(Vector4(dir.x,dir.y,dir.z,a.distance_to(b)))
+        stems.append(Vector4(chord.x,chord.y,chord.z,_f(0.22,0.81) if i%6==2 else -1.0))
+        bends.append(Vector4(bend.x,bend.y,bend.z,kink))
     mat.set_shader_parameter("needles",starts)
     mat.set_shader_parameter("stems",stems)
+    mat.set_shader_parameter("bends",bends)
 
 func _glass(root: Node3D, crystal: Batch) -> void:
     var mat := ShaderMaterial.new()
