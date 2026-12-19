@@ -68,35 +68,35 @@ void fragment() {
         float height = COLOR.b;
         float side = COLOR.g;
         float core = smoothstep(0.0,0.44,min(side,1.0-side));
-        float streak = texture(stone,vec2(side*0.83,height*0.042)+COLOR.r).r;
-        float line = 0.55+streak*1.25+0.12*grit.y;
-        ao = (0.32+0.68*contact)*smoothstep(-0.19,0.62,height);
-        grain = 0.36+0.47*line+0.22*plate.g;
+        float streak = texture(stone,vec2(side*0.031,height*0.008)+COLOR.r).r;
+        float line = clamp(0.32+streak*1.88+0.31*(grit.y-0.5),0.17,1.44);
+        ao = (0.21+0.79*contact)*smoothstep(-0.10,0.78,height);
+        grain = 0.17+0.39*line+0.41*plate.g;
         if (kind==4) {
-            vec3 indigo = mix(vec3(0.008,0.047,0.098),vec3(0.046,0.19,0.32),COLOR.r);
-            vec3 edge = vec3(0.16,0.31,0.42)*(0.42+0.46*height);
+            vec3 indigo = mix(vec3(0.011,0.024,0.067),vec3(0.036,0.12,0.21),COLOR.r);
+            vec3 edge = vec3(0.12,0.23,0.32)*(0.36+0.54*height);
             color = mix(edge,indigo,0.37+0.62*core)*line;
             color += vec3(0.065,0.091,0.11)*smoothstep(0.79,1.0,height)*line;
             shine = 0.32;
             metal = 0.16;
             gloss = 0.27;
-            emission = color*(0.14+height*0.34);
+            emission = color*(0.12+height*0.29);
         } else if (kind==5) {
-            vec3 shade = mix(vec3(0.19,0.081,0.032),vec3(0.48,0.35,0.19),COLOR.r);
-            color = mix(shade,vec3(0.57,0.49,0.33),smoothstep(0.81,0.95,height)*0.82);
-            color *= 0.21+0.71*height+0.19*dust;
+            vec3 shade = mix(vec3(0.099,0.044,0.014),vec3(0.38,0.25,0.13),COLOR.r);
+            color = mix(shade,vec3(0.41,0.32,0.20),smoothstep(0.81,0.95,height)*0.66);
+            color *= 0.18+0.62*height+0.25*dust+0.13*line;
             shine = 0.29;
             metal = 0.52;
             gloss = 0.29;
             emission = color*0.081;
         } else {
-            vec3 root = vec3(0.15,0.092,0.047);
-            color = mix(root,vec3(0.286,0.34,0.39),smoothstep(0.02,0.42,height));
-            color = mix(color,vec3(0.64,0.59,0.51),smoothstep(0.44,0.93,height)*COLOR.r);
+            vec3 root = vec3(0.069,0.037,0.015);
+            color = mix(root,vec3(0.125,0.16,0.18),smoothstep(0.02,0.62,height));
+            color = mix(color,vec3(0.506,0.448,0.382),smoothstep(0.47,1.0,height)*COLOR.r);
             shine = 0.26;
             metal = 0.03;
             gloss = 0.31;
-            emission = color*height*(0.14+0.18*line);
+            emission = color*height*(0.10+0.17*line);
         }
     }
     vec3 scratch = vec3(grit-0.5,0.0);

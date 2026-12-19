@@ -59,7 +59,7 @@ func _site() -> void:
         var index := i-i%3
         var p := (vs[index]+vs[index+1]+vs[index+2])/3.0
         var hand := signf(p.x)
-        var direction := Vector3(0.39*hand,0.80,0.59).lerp(rock.frame.y,0.32).normalized()
+        var direction := Vector3(0.26*hand,0.80,0.59).lerp(rock.frame.y,0.32).normalized()
         var reach := p+0.29*direction
         var clearance := 0.36
         var view := 0.28
@@ -69,7 +69,10 @@ func _site() -> void:
             var to_tip := reach-g.center
             var space := to_tip.slide(eye).length()-size
             view = minf(view,space+0.33*clampf(eye.dot(to_tip)-size,-1,0.24))
-        var favor := 0.19*eye.dot(p)-0.25*p.y - 0.74*absf(absf(p.x)-0.60)
+        var local := rock.frame.transposed()*p
+        var radius := Vector2(local.x/rock.width,local.z/rock.depth).length()
+        var favor := 0.22*eye.dot(p)-0.19*p.y - 0.58*absf(absf(p.x)-0.54)
+        favor -= 1.65*maxf(0.0,radius-0.72)
         var score := 0.51*clearance+view+favor+hand*prefer*0.083+_f(-0.06,0.06)
         if score>high:
             high = score
@@ -109,8 +112,8 @@ func _blade(dir: Vector3, across: Vector3, length: float, width: float, thick: f
     v = dir/length
     tint = rng.randf()
     var shape := PackedVector2Array([Vector2(-0.48,-0.13),Vector2(-1,0.29),
-        Vector2(-0.91,0.87-tilt),Vector2(-0.57,0.97-tilt),Vector2(0.64,1.0+tilt),
-        Vector2(1.0,0.87+tilt),Vector2(0.88,0.24),Vector2(0.46,-0.13)])
+        Vector2(-0.98,0.89-tilt),Vector2(-0.66,0.99-tilt),Vector2(0.84,1.0+tilt),
+        Vector2(1.0,0.94+tilt),Vector2(0.88,0.24),Vector2(0.46,-0.13)])
     if kind==Kind.ROSE:
         shape = PackedVector2Array([Vector2(-0.24,-0.08),Vector2(-1,0.64),
             Vector2(-0.87,0.84),Vector2(-0.41,1.0),Vector2(0.65,0.96),
@@ -132,33 +135,34 @@ func _blade(dir: Vector3, across: Vector3, length: float, width: float, thick: f
         _facet(a,b-span,a-span,outward,0.63)
 
 func _sheaf() -> void:
-    var count := rng.randi_range(10,16)
+    var count := rng.randi_range(13,20)
     var axis_x := Vector3.RIGHT.slide(axis).normalized()
-    var height := _f(0.41,0.59)
+    var height := _f(0.42,0.61)
+    var tilt := _f(-0.28,0.28)
     for i in count:
-        var spread := (i+_f(0.0,0.95))/count*1.78-0.89
+        var spread := (i+_f(0.0,0.95))/count*1.47-0.735+tilt
         var dir := (axis+axis_x*spread+axis_x.cross(axis)*_f(-0.32,0.38)).normalized()
         var across := axis_x.slide(dir).normalized().rotated(dir,_f(-1.11,1.05))
         var length := height*_f(0.56,1.14)*(1.0-0.39*absf(spread))
-        var w := length*_f(0.069,0.126)
+        var w := length*_f(0.051,0.114)
         var slope := _f(-0.13,0.13)
         _blade(dir,across,length,w,w*_f(0.21,0.46),slope)
         if rng.randf()<0.60:
             _blade(dir.rotated(across,0.115),across,length*_f(0.76,1.03),w*0.64,w*0.21,slope)
 
 func _rosette() -> void:
-    var up := (0.66*eye+0.44*axis).normalized()
+    var up := (0.37*eye+0.73*axis+host.bed.frame.x*_f(-0.37,0.37)).normalized()
     var across := Vector3.RIGHT.slide(up).normalized()
     var r := _f(0.23,0.30)
-    var count := rng.randi_range(26,38)
+    var count := rng.randi_range(23,39)
     var offset := _f(0.0,TAU)
     for j in count:
         var f := j/float(count)
         var arm := across.rotated(up,offset+j*2.39996+_f(-0.15,0.15))
         var dir := arm.rotated(arm.cross(up),0.17+1.33*f+_f(-0.15,0.20))
         var tangent := up.cross(arm).rotated(dir,_f(-0.13,0.62))
-        var size := r*(1.0-0.34*f)*_f(0.78,1.11)
-        var w := size*_f(0.29,0.51)
+        var size := r*(1.0-0.28*f)*_f(0.72,1.21)
+        var w := size*_f(0.25,0.52)
         _blade(dir,tangent,size,w,w*0.076,0.0)
         _blade(dir.rotated(tangent,0.043),tangent,size*0.94,w*0.95,w*0.057,0.0)
 
@@ -170,8 +174,8 @@ func _points() -> void:
         var radial := along.rotated(axis,i*2.39996)
         var s := sqrt(i/float(count))
         var dir := (axis+radial*s*_f(0.69,1.17)).normalized()
-        var w := _f(0.029,0.066)
-        var h := height*(1.0-0.48*s)*_f(0.84,1.04)
+        var w := _f(0.021,0.058)
+        var h := height*(1.0-0.48*s)*_f(0.75,1.12)
         var top := start+h*dir
         var tip := top+dir*w*_f(1.06,1.64)
         var rim := PackedVector3Array()
