@@ -223,11 +223,16 @@ vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float si
 vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale, float id, float lod) {
     vec3 n = cross(u,vec3(0,1,0));
     float den = dot(d,n);
-    float t = dot(origin-p,n)/(den+(den<0.0 ? -0.0001 : 0.0001));
+    // A grazing ray can intersect the infinite plane far behind the eye.
+    // Reject that miss before evaluating attenuation at negative depth.
+    if (abs(den)<=0.05) return vec4(0);
+    float t = dot(origin-p,n)/den;
+    if (t<=0.0 || t>=reach) return vec4(0);
     float mask = smoothstep(0.0,0.052,min(t,reach-t))*smoothstep(0.05,0.38,abs(den));
-    vec3 x = p+d*clamp(t,0.0,reach)-origin;
+    vec3 x = p+d*t-origin;
     vec2 h = vec2(dot(x,u),x.y)/scale+vec2(0.5,0);
     h.x += (0.50-traits[0].z)*0.32*h.y;
+    if (any(lessThanEqual(h,vec2(0.009))) || any(greaterThanEqual(h,vec2(0.991)))) return vec4(0);
     vec2 tile = vec2(mod(id,2.0),floor(0.5*id));
     vec2 uv = (clamp(h,vec2(0.023),vec2(0.977))+tile)*0.5;
     float iron = textureLod(growth,uv,lod+0.97).a;
