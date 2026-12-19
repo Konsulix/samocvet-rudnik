@@ -27,7 +27,7 @@ func _strike(host: Cell) -> Basis:
         if score > best:
             best = score
             face = n
-    var yaw := signf(face.x)*clampf(absf(atan2(face.x,face.z)),0.47,0.76)
+    var yaw := (-1.0 if face.x<0 else 1.0)*clampf(absf(atan2(face.x,face.z)),0.47,0.76)
     var tilt := clampf(asin(face.y),-0.44,0.44)
     var slope := (0.019+host.grade*0.024)*(-1.0 if host.tone < 0.5 else 1.0)
     return Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)*Basis(Vector3.BACK,slope)
@@ -55,6 +55,26 @@ func _clearance(host: Cell) -> float:
         safe = minf(safe,maxf(a,b))
     return safe
 
+# A deep chip on one corner can leave much of the opposite shoulder
+# intact. Compare a few offsets before reducing the whole inclusion.
+func _place(host: Cell) -> float:
+    var factor := _clearance(host)
+    if factor >= 0.85: return factor
+    var best := origin
+    var score := factor+0.032
+    for x: float in [-0.27,-0.10,0.0,0.10,0.27]:
+        for y: float in [0.23,0.137,-0.17]:
+            for z: float in [0.0,-0.26,0.19]:
+                origin = Vector3(x,y,z)
+                var fit := _clearance(host)
+                var merit := fit+0.068*y-0.017*absf(z)
+                if merit > score:
+                    score = merit
+                    best = origin
+                    factor = fit
+    origin = best
+    return factor
+
 func _wall(raw: Vector3, depth: float) -> void:
     var n := raw/axes
     planes.append(Vector4(n.x,n.y,n.z,depth)/n.length())
@@ -68,10 +88,12 @@ func seal(mat: ShaderMaterial, host: Cell) -> void:
     var side := -1.0 if host.basis.z.x > 0 else 1.0
     origin = Vector3(side*(0.075+0.098*t),0.211+0.12*g,0.085+0.074*t)
     axes = Vector3(0.876+0.079*t,0.167+0.053*g,0.152+0.056*t)
-    var factor := _clearance(host)
+    var factor := _place(host)
     origin *= factor
     axes *= factor
-    radius = (0.083+0.012*g)*factor
+    # Keep a readable glint on small stair blocks. In the largest case the
+    # diameter is still only about one eighth of the length of the pocket.
+    radius = clampf(0.042/host.size,(0.083+0.012*g)*factor,0.122*axes.x)
     # Unequal bevels across the wet channel, then four broken end facets.
     for y: float in [-1.0,1.0]:
         for z: float in [-1.0,1.0]:

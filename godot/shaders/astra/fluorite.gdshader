@@ -483,11 +483,11 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
         float silver = smoothstep(0.23,0.88,0.68*gas.x-0.75*gas.y);
         vec3 air = vec3(0.009,0.023,0.034)+ice*0.058*(1.0-g);
         air += ice*arc*(0.044+0.75*silver);
-        air += vec3(1.0,0.98,0.93)*(1.08*flash+0.61*gleam);
+        air += vec3(1.0,0.98,0.93)*(1.32*flash+0.82*gleam);
         air += ice*0.14*smoothstep(0.30,0.92,gas.y);
         float mask = 1.0-smoothstep(0.78,1.21,g);
         deflect = mix(deflect,0.24*v,mask);
-        gain = mix(gain,0.21+0.46*(1.0-g),mask);
+        gain = mix(gain,0.14+0.37*(1.0-g),mask);
         liquid = mix(liquid,air,mask);
         opacity = max(opacity,1.0-smoothstep(0.95,1.22,g));
     }
@@ -723,7 +723,7 @@ void fragment() {
     body = mix(body,body*gain+drop.rgb,water_cover);
     alpha = mix(alpha,0.97,water_cover);
     spec *= 1.0-0.52*water_cover;
-    float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);
+    float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z)*(1.0-0.57*water_cover);
     body = mix(body,milk*(0.14+0.16*(frame*n).y+0.13*etch.z),chalk);
     alpha = mix(alpha,0.97,chalk);
     if (fresh>0.0) {
@@ -736,8 +736,9 @@ void fragment() {
         vec3 chalky = mix(milk,vec3(0.62,0.74,0.84),0.38);
         float flecks = (0.49+0.58*hill.z)*(1.0-0.77*water_cover);
         float dust = 0.046+flecks*(0.104*ridges+0.18*plates.b+0.033*split);
-        body = mix(body,body*0.82+chalky*dust,fresh);
-        spec += chalky*max(0.0,r.y)*(0.022+flecks*(0.11*ridges+0.051*split));
+        float facets = fresh*(1.0-0.73*water_cover);
+        body = mix(body,body*0.82+chalky*dust,facets);
+        spec += chalky*max(0.0,r.y)*(0.022+flecks*(0.11*ridges+0.051*split))*(1.0-0.61*water_cover);
         alpha = mix(alpha,0.98,0.54*fresh);
     }
     if (limonite && cover < 0.94) {
