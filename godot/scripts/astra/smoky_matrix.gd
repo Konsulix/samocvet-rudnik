@@ -74,6 +74,32 @@ func _quad(a: int,b: int,c: int,d: int,fresh: float) -> void:
         _divide(a,b,d,4,fresh)
         _divide(b,c,d,4,fresh)
 
+## Keep the thin, broken lip over the feet of outlying juveniles. A long
+## chord between two points on a compact rim can otherwise shear a root.
+## Only the affected sector of the rock moves. The growth stays in place.
+func _brace(ring: PackedInt32Array,margin: float) -> void:
+    var expansion := PackedFloat32Array()
+    expansion.resize(ring.size())
+    expansion.fill(1.0)
+    for k in ring.size():
+        var a := points[ring[k-1]]
+        var b := points[ring[k]]
+        var outward := Vector2(b.z-a.z,a.x-b.x).normalized()
+        var reach := Vector2(a.x,a.z).dot(outward)
+        if reach<0.24: continue
+        var need := reach
+        for cut in plan.prisms:
+            if cut.crown.w>0.5: continue
+            var root := Vector2(cut.origin.x,cut.origin.z)
+            need = maxf(need,root.dot(outward)+cut.radius*margin+0.026)
+        var factor := minf(1.25,need/reach)
+        expansion[k-1] = maxf(expansion[k-1],factor)
+        expansion[k] = maxf(expansion[k],factor)
+    for k in ring.size():
+        if expansion[k]<=1.0: continue
+        var v := points[ring[k]]
+        ring[k] = _point(Vector2(v.x,v.z)*expansion[k],depths[ring[k]])
+
 func _block() -> void:
     var count := rng.randi_range(8,12)
     var shelves: Array[PackedInt32Array] = [PackedInt32Array(),PackedInt32Array(),
@@ -97,6 +123,8 @@ func _block() -> void:
         shelves[2].append(_point(p*_range(0.87,1.075)+slip*0.28,_range(0.14,0.37)+0.29*tilt))
         shelves[3].append(_point(p*jag+slip*0.76,_range(0.59,0.91)+tilt))
         shelves[4].append(_point(p*jag*_range(0.32,0.86)+slip,_range(0.94,1.15)+tilt))
+    _brace(shelves[1],0.87)
+    _brace(shelves[2],1.00)
     for k in count:
         # Clockwise when seen from outside. Preserve the parent winding on
         # tiny overhangs, where an outward radial test would flip triangles.
