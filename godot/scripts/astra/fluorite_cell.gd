@@ -18,6 +18,8 @@ const CROSS := [Vector3(-1,1,1), Vector3(1,-1,1), Vector3(1,1,-1), Vector3.ONE]
 var high_cut: Vector4
 var low_cut: Vector4
 var worn := false
+var faults := PackedVector3Array()
+var limits := PackedFloat32Array()
 
 func _init(at: Vector3, axes: Basis, r: float, limit: float, dye: float, bevel: float) -> void:
     center = at
@@ -52,6 +54,52 @@ func _limit(n: Vector3) -> float:
     var side := 1.0 if n.x+n.y+n.z > 0 else -1.0
     var i := CROSS.find(n*side)
     return high_cut[i] if side > 0 else low_cut[i]
+
+# A chip removes the intersection of two outward half spaces. Consecutive
+# pairs cut progressively smaller steps along a common edge. On cubes these
+# are the two {111} directions meeting the edge, with a small local tilt.
+func _chip(history: RandomNumberGenerator, line: Vector3, along: Vector3, crest: float,
+        position: float, depth: float) -> void:
+    var left := history.randf_range(0.71,1.20)
+    var right := history.randf_range(0.69,1.25)
+    faults.append(line+along*left)
+    faults.append(line-along*right)
+    limits.append(crest+position*left-depth)
+    limits.append(crest-position*right-depth)
+
+func nick(history: RandomNumberGenerator) -> void:
+    if wear < 0.18 or size < 0.19 or history.randf() > 0.53+0.70*wear:
+        return
+    var best := -INF
+    var line := Vector3.ZERO
+    var along := Vector3.ZERO
+    for axis: int in 3:
+        for i in [-1.0,1.0]:
+            for j in [-1.0,1.0]:
+                var a: Vector3 = AXES[(axis+1)%3]*i
+                var b: Vector3 = AXES[(axis+2)%3]*j
+                var view := basis*(a+b)
+                var score := view.z + 0.49*view.y + history.randf_range(0.0,0.82)
+                if score > best:
+                    best = score
+                    line = a+b
+                    along = AXES[axis] if cut > 1.5 else (a-b)*0.63
+    var position := history.randf_range(-0.49,0.49)
+    var crest := 2.0
+    var depth := (0.068+wear*0.25)*history.randf_range(0.71,1.13)
+    if cut < 1.5:
+        var cross_axis := Vector3.ONE-line.abs()
+        crest = 0.5*(_limit(line+cross_axis)+_limit(line-cross_axis))
+        position *= 0.59
+        depth *= 0.51
+    _chip(history,line,along,crest,position,depth)
+    var sign_step := -1.0 if position > 0.0 else 1.0
+    if wear > 0.34:
+        position += sign_step*depth*history.randf_range(0.83,1.29)
+        _chip(history,line,along,crest,position,depth*history.randf_range(0.42,0.77))
+    if wear > 0.69:
+        position += sign_step*depth*0.62
+        _chip(history,line,along,crest,position,depth*history.randf_range(0.31,0.54))
 
 func world(p: Vector3) -> Vector3:
     return center + basis * p * size
@@ -91,6 +139,13 @@ func surface(direction: Vector3) -> Array[Vector3]:
         if face > m:
             m = face
             normal = n.normalized()*signf(extent)
+    # A ray reaches the removed wedge only after crossing both planes.
+    for i in range(0,faults.size(),2):
+        var a := local.dot(faults[i])/limits[i]
+        var b := local.dot(faults[i+1])/limits[i+1]
+        if minf(a,b) > m:
+            m = minf(a,b)
+            normal = faults[i if a < b else i+1].normalized()
     return [world(local / m), basis * normal]
 
 # Require a real intersecting segment along the centres, including the cropped
@@ -133,6 +188,29 @@ func stamp(batch: Batch, template: Batch, index: int) -> void:
         var attr := Color(tone,grade,template.tints[i].b,1.0)
         batch.local_vertex(template.positions[i],basis*template.normals[i],attr,uv)
 
+# Split a convex patch into disjoint surviving pieces. A notch also needs
+# two new interior faces, each trimmed by the opposite half space.
+func _facets(face: PackedVector3Array, own: int) -> Array[PackedVector3Array]:
+    var parts: Array[PackedVector3Array] = [face]
+    if own >= 0:
+        var opposite := own ^ 1
+        parts[0] = _slice(face,-faults[opposite],-limits[opposite])
+        if parts[0].size() < 3: return []
+    for i in range(0,faults.size(),2):
+        if i == own or i+1 == own: continue
+        var next: Array[PackedVector3Array] = []
+        for poly in parts:
+            var lip := _slice(poly,-faults[i],-limits[i])
+            if lip.size() < 3 or _slice(lip,-faults[i+1],-limits[i+1]).size() < 3:
+                next.append(poly)
+                continue
+            var a := _slice(poly,faults[i],limits[i])
+            var b := _slice(lip,faults[i+1],limits[i+1])
+            if a.size() >= 3: next.append(a)
+            if b.size() >= 3: next.append(b)
+        parts = next
+    return parts
+
 func draw(batch: Batch, index: int) -> void:
     _prepare(batch)
     var planes := PackedVector3Array()
@@ -147,17 +225,23 @@ func draw(batch: Batch, index: int) -> void:
                 planes.append(v)
                 heights.append(_limit(v))
     var uv := Vector2(index, size)
+    var hull := planes.size()
+    planes.append_array(faults)
+    heights.append_array(limits)
     for i in planes.size():
         var n := planes[i]
         var o := n * (heights[i] / n.length_squared())
         var u := n.cross(Vector3.UP if n.x or n.z else Vector3.RIGHT).normalized() * 2.5
         var v := n.normalized().cross(u)
         var face := PackedVector3Array([o-u-v, o+u-v, o+u+v, o-u+v])
-        for j in planes.size():
+        for j in hull:
             if i != j:
                 face = _slice(face, planes[j], heights[j])
                 if face.size() < 3:
                     break
-        var attr := Color(tone, grade, 1.0 if n.length_squared() == 2 else 0.0, 1.0)
-        for k in range(2, face.size()):
-            batch.local_tri(face[0], face[k-1], face[k], n, attr, uv)
+        if face.size() < 3: continue
+        var sheen := 1.0 if n.length_squared() == 2 else 0.0
+        var attr := Color(tone,grade,0.42 if i >= hull else sheen,1.0)
+        for piece in _facets(face,i-hull):
+            for k in range(2, piece.size()):
+                batch.local_tri(piece[0],piece[k-1],piece[k],n,attr,uv)

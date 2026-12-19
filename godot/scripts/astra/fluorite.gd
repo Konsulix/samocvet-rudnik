@@ -104,6 +104,8 @@ func _age(seed_v: int) -> void:
         c.wear = clampf(weather+history.randf_range(-spread,spread),0.015,1.0)
     for c in cells:
         c.cleave(history)
+    for c in cells:
+        c.nick(history)
     for pair in joints:
         pair[0].join(pair[1])
     for key in anchors:
