@@ -18,6 +18,9 @@ reward a player is delighted to find. What matters most: **the compositions and 
 ## What the owner wants (lessons of earlier species)
 - **Mythic geology, never a toy.** Colours may be bright when the stone calls for it — a permission, not a demand;
   muted natural tones are as welcome. No icon, candy, plastic or neon.
+- **Keep the Crescent** (added 22:35, the owner): the crescent composition of your old amethyst
+  (`godot/scripts/astra/crescent.gd`, `Habit.CRESCENT` in `amethyst.gd`) is the owner's favourite — it must stay
+  among the new compositions; reuse it or rebuild it better, but keep its idea and look.
 - The game needs two things from amethyst: a geode presentation (a half geode with amethyst inside — finds of kind
   "geode"), and one rock type that reads as light **quartzite** (an award counts "amethyst on quartzite").
 - **A stone first.** Clear crystal is glass: you see through it, bent; colour lives in the body, deeper with path;
