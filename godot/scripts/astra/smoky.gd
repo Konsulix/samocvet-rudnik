@@ -6,6 +6,7 @@ const TITLE := "Smoky Quartz"
 const Layout := preload("res://scripts/astra/smoky_layout.gd")
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
 const Matrix := preload("res://scripts/astra/smoky_matrix.gd")
+const Spar := preload("res://scripts/astra/smoky_spar.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const FIELDS := "res://assets/astra/smoky_fields.png"
 
@@ -44,6 +45,10 @@ static func build(seed_v: int) -> Node3D:
     if plan.morion:
         genes["morion"] = "Morion"
         sites["morion"] = [plan.prisms[0].pin(0.91)]
+    if plan.guest!=Layout.Guest.NONE:
+        var guest: String = Layout.GUESTS[plan.guest]
+        genes[guest.to_snake_case()] = guest
+        sites[guest.to_snake_case()] = [Spar.new().add_to(root,plan,seed_v)]
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
@@ -63,9 +68,10 @@ static func _glass(plan: Layout) -> ShaderMaterial:
     mat.set_shader_parameter("morion",plan.morion)
     mat.set_shader_parameter("inclusion",plan.inside)
     var count := 1
-    if plan.habit==Layout.Habit.JAPAN: count = 2
-    if plan.habit==Layout.Habit.GWINDEL: count = plan.leaders-1
-    if plan.habit==Layout.Habit.GALE: count = 3
+    if plan.inside==Layout.Inside.GHOST:
+        if plan.habit==Layout.Habit.JAPAN: count = 2
+        if plan.habit==Layout.Habit.GWINDEL: count = plan.leaders-1
+        if plan.habit==Layout.Habit.GALE: count = 2
     mat.set_shader_parameter("marked",count)
     mat.set_shader_parameter("shelf",Vector4(plan.size.x,plan.size.y,plan.slope.x,plan.slope.y))
     mat.set_shader_parameter("base_color",[Vector3(0.34,0.31,0.25),Vector3(0.077,0.128,0.14),
