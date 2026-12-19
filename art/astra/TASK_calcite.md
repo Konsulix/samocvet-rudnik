@@ -12,7 +12,10 @@ after each step.
 ## What to build
 `godot/scripts/astra/calcite.gd` with `const TITLE := "Calcite"` — a calcite generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as calcite (scalenohedral "dogtooth" crystals, rhombohedra and cleavage rhombs (Iceland spar with its double image), "nailhead" tips, sand calcite, twins; on limestone, dolomite, in vugs and on ore; colourless, honey, white, pink, orange, green, smoky). The goal: the most beautiful and interesting specimen, a
+as calcite: its crystal habits (scalenohedral "dogtooth", rhombohedra and cleavage rhombs, "nailhead" tips, twins)
+and, where it is clear, the double image seen through it. For reference only, real calcite is colourless, honey,
+white, pink, orange, green, smoky, and sits on limestone, dolomite, in vugs or on ore — this is not a limit: go beyond
+wherever the stone gains from it. The goal: the most beautiful and interesting specimen, a
 reward a player is delighted to find. What matters most: **the compositions and the look of the crystals.**
 
 ## What the owner wants (lessons of earlier species)
