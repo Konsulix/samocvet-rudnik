@@ -101,6 +101,9 @@ func _make(seed_v: int) -> Node3D:
         _mark("peacock","Peacock",_visible(metal,_spot(anchor,pin)))
     bed.finish(root,crystals,solar,spray)
     var mat := Crystal.metal(crystals,frame.y,bed.display_color,traits.gold,traits.peacock)
+    if form==Form.SUN:
+        var focus := frame*Vector3(solar.x,solar.y,solar.z)
+        mat.set_shader_parameter("nucleus",Vector4(focus.x,focus.y,focus.z,solar.w))
     metal.finish(root,"Pyrite",mat,"crystal")
     if barite:
         barite.finish(root)
@@ -259,7 +262,7 @@ func _ridge() -> void:
         _grow(0.30,0.13,-0.31,_f(0.156,0.25),_angle(),oct)
 
 func _sun() -> void:
-    var r := _f(0.81,0.914)
+    var r := _f(0.963,1.045)
     solar = Vector4(-0.057*hand,0.0,0.016,r)
     _grow(-0.054,0.115,0.01,_f(0.176,0.228),_angle(),Crystal.Habit.ELBA)
     _grow(0.104,0.12,0.1,0.122,_angle())

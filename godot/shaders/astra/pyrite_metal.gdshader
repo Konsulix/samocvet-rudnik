@@ -11,6 +11,7 @@ uniform vec3 up = vec3(0.,1.,0.);
 uniform vec3 bed_tint = vec3(0.15,0.12,0.1);
 uniform float gold = 0.6;
 uniform bool peacock = false;
+uniform vec4 nucleus;
 
 varying vec3 site;
 varying flat vec3 across;
@@ -138,6 +139,17 @@ void fragment() {
     warp += vec2(grain+fracture,grain*0.63+fracture*0.54);
     warp += 0.052*lip*UV;
     vec3 n = normalize(NORMAL+(u*warp.x+v*warp.y)*(1.0-0.72*bevel));
+    float halt = 0.0;
+    if (index_c>9.5) {
+        vec3 delta = site-nucleus.xyz;
+        vec3 arm = delta-up*dot(delta,up);
+        float extent = length(arm)/max(nucleus.w,0.01);
+        float mark = extent + 0.046*(field.b-0.5)+0.031*(phase-0.5);
+        mark += 0.068*sin(arm.x*2.7+arm.z*4.4+gold*3.1)+0.031*sin(arm.y*7.9);
+        float waves = sin(34.0*mark+2.7*gold)+0.42*sin(73.0*mark);
+        halt = smoothstep(0.27,1.41,waves)*smoothstep(0.22,0.54,mark);
+        n = normalize(n+normalize(to_view*arm)*(0.116*waves-0.074*halt));
+    }
     vec3 ray = reflect(-VIEW,n);
     vec3 local_ray = normalize(transpose(to_view)*ray);
     vec3 pos = to_view*site*inversesqrt(dot(to_view[0],to_view[0]))*0.51;
@@ -167,6 +179,7 @@ void fragment() {
         metal = mix(metal,vec3(0.071,0.323,0.341),smoothstep(0.63,0.92,t));
         f0 = mix(f0,metal,film);
     }
+    f0 = mix(f0,vec3(0.43,0.24,0.101),0.74*halt);
     vec3 reflectance = mix(f0,vec3(1.0),fresnel);
     float relief = clamp(0.99+0.45*trace+0.38*ridge-0.64*pitting,0.19,1.42);
     vec3 radiance = reflectance*sky*contact*relief;

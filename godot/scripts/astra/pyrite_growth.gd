@@ -15,6 +15,7 @@ var scale: float
 var color: Color
 var offset: float
 var ratio: float
+var radial := false
 
 func _init(seed_v: int, batch: Batch, host: Bed, wear: float) -> void:
     mesh = batch
@@ -42,7 +43,7 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, axis: Vector3, out: Vector3) -> vo
     var cross_axis := basis*u
     for p: Vector3 in ([a,b,c] if flip else [a,c,b]):
         var uv := Vector2(p.dot(u),p.dot(v))*ratio
-        Crystal.vertex(mesh,origin+basis*p,normal,color,uv,cross_axis,9,0.27,scale,1.0,offset)
+        Crystal.vertex(mesh,origin+basis*p,normal,color,uv,cross_axis,10 if radial else 9,0.27,scale,1.0,offset)
 
 func _quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,axis: Vector3,out: Vector3) -> void:
     _tri(a,b,c,axis,out)
@@ -109,7 +110,7 @@ func collar(crystals: Array, spray: Vector4) -> void:
 # A thin fan is a pair of roof planes over a buried tapered foot.
 # The long edges and slight variations in slope split the reflected
 # window into radial filaments, interrupted by notches between bundles.
-func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3) -> void:
+func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3, upper: bool) -> void:
     var direction := Vector3(cos(a),0,sin(a))
     var transverse := direction.cross(Vector3.UP)
     basis = bed.frame*Basis(transverse,Vector3.UP,-direction)
@@ -118,13 +119,16 @@ func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3) -> 
     ratio = 2.45
     offset = rng.randf()
     color = Color(_f(0.06,0.95),age,0.0,_f(0.76,1.0))
-    var root := _f(0.074,0.28)
+    var root := _f(0.069,0.19) if upper else _f(0.12,0.274)
     var tip := reach*width*_f(0.61,1.18)
-    var tail := root*width*1.04
-    var skew := _f(-0.029,0.029)
-    var near_y := _f(0.083,0.135)+rise
-    var far_y := _f(0.017,0.056)+rise
-    var peak := _f(0.08,0.48)
+    var tail := root*width*0.94
+    var skew := _f(-0.018,0.019)
+    var near_y := _f(0.089,0.121)+rise
+    var far_y := _f(0.017,0.046)+rise
+    if upper:
+        near_y += 0.049
+        far_y += 0.067
+    var peak := _f(0.03,0.29)
     var a1 := Vector3(-tail,near_y,-root)
     var b1 := Vector3(tail,near_y+0.001,-root)
     var c1 := Vector3(tip+skew,far_y,-reach+_f(0.0,0.039))
@@ -135,7 +139,7 @@ func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3) -> 
     _quad(a1,e1,f1,d1,u,Vector3.UP)
     _quad(e1,b1,c1,f1,u,Vector3.UP)
     color.a *= 0.67
-    var low := -0.069
+    var low := -0.039
     var a2 := Vector3(a1.x,low,a1.z)
     var b2 := Vector3(b1.x,low,b1.z)
     var c2 := Vector3(c1.x,low,c1.z)
@@ -149,20 +153,27 @@ func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3) -> 
     _quad(a2,b2,c2,d2,u,Vector3.DOWN)
 
 func sun(mid: Vector3, radius: float) -> Array:
-    var count := rng.randi_range(39,57)
+    radial = true
+    var count := rng.randi_range(27,39)
     var f := _f(0.0,TAU)
     var first := mesh.positions.size()
+    var overlap := _f(0.48,0.71)
     for i in count:
         var a := f+TAU*i/count
-        var num := rng.randi_range(5,11)
+        var num := rng.randi_range(4,10)
         var w := TAU/(count*num)
-        var spread := 0.91+0.072*sin(3*a+f)+0.048*sin(5*a-f)+_f(-0.09,0.091)
-        if rng.randf()<0.14:
-            spread -= _f(0.073,0.23)
-        var step := _f(-0.02,0.022)
+        var spread := 0.93+0.075*sin(3*a+f)+0.052*sin(5*a-f)+_f(-0.091,0.079)
+        if rng.randf()<0.16:
+            spread -= _f(0.038,0.29)
+        var step := _f(-0.016,0.021)
+        var ring := overlap+0.067*sin(2*a-f)+_f(-0.081,0.069)
+        var outer := rng.randf()>0.13
         for j in num:
-            var r := radius*(spread+_f(-0.073,0.045))
-            _blade(a+j*w,w,r,step,mid)
+            var r := radius*(spread+_f(-0.077,0.043))
+            _blade(a+j*w,w,r,step,mid,false)
+            if outer or rng.randf()<0.42:
+                var short := minf(0.92*r,radius*(ring+_f(-0.041,0.072)))
+                _blade(a+(j+0.43)*w,w,short,0.45*step,mid,true)
     var best := -INF
     var spot := []
     for i in range(first,mesh.positions.size(),3):
