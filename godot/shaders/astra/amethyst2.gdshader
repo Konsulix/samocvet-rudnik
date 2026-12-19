@@ -1,0 +1,184 @@
+shader_type spatial;
+// Quartz resolved as one opaque surface. No screen texture, alpha or sorting.
+render_mode unshaded, cull_back;
+
+uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
+uniform sampler2D iron : repeat_disable, filter_linear_mipmap;
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D profile : repeat_disable, filter_linear;
+uniform mat3 slab;
+uniform vec2 extent;
+uniform int kind;
+uniform float mouth;
+uniform float phase;
+uniform float hue;
+uniform float density;
+uniform int zone;
+uniform int total;
+uniform vec4 anchors[12];
+uniform vec4 frames[12];
+uniform vec4 shapes[12];
+uniform vec4 chips[36];
+varying vec3 site;
+varying vec4 local;
+varying flat vec4 spin;
+varying flat mat3 frame;
+
+#include "res://shaders/astra/amethyst2_ray.gdshaderinc"
+#include "res://shaders/astra/amethyst2_zones.gdshaderinc"
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    spin = CUSTOM1;
+    frame = mat3(normalize(m*spin_by(spin,vec3(1,0,0))),
+                 normalize(m*spin_by(spin,vec3(0,1,0))),
+                 normalize(m*spin_by(spin,vec3(0,0,1))));
+    site = VERTEX;
+    local = CUSTOM0;
+}
+
+// A finite softbox seen by a facet or through an opposite window.
+float panel(vec3 r,vec3 look,vec3 u,vec2 span,float width) {
+    vec2 position = abs(vec2(dot(r,u),dot(r,cross(look,u))));
+    vec2 mask = 1.0-smoothstep(span,span+width,position);
+    return mask.x*mask.y*smoothstep(0.13,0.65,dot(r,look));
+}
+
+vec3 room(vec3 r,float blur) {
+    float left = panel(r,vec3(-0.74,0.49,0.457),vec3(0.525,0,0.851),vec2(0.083,0.42),blur);
+    float right = panel(r,vec3(0.955,0.188,-0.23),vec3(0.234,0,0.972),vec2(0.057,0.57),blur);
+    float top = panel(r,vec3(-0.13,0.907,-0.396),vec3(0.95,0.0,-0.312),vec2(0.62,0.092),blur);
+    float card = panel(r,vec3(0.25,-0.19,0.95),vec3(0.967,0,-0.255),vec2(0.104,0.47),blur*1.7);
+    float bounce = panel(r,vec3(-0.83,0.10,-0.54),vec3(-0.545,0,0.837),vec2(0.12,0.28),blur*2.7);
+    float sky = 0.13+0.97*smoothstep(-0.21,0.84,r.y)+0.4*max(0.0,-r.z);
+    float strip = 1.0-smoothstep(0.04,0.17+blur,abs(r.y+0.19*r.x+0.086));
+    return vec3(0.093,0.11,0.169)*(sky+strip*1.43) + vec3(1.0,0.957,0.91)*(left*7.8+card*1.46)
+        + vec3(0.74,0.83,1.0)*(right*6.2+top*6.83+bounce*2.08);
+}
+
+void fragment() {
+    int id = int(round(UV.x));
+    float size = UV.y;
+    float h = local.w;
+    float delay = COLOR.b*0.5;
+    float seed = COLOR.r;
+    float wear = COLOR.g;
+    float scar = smoothstep(0.61,0.95,COLOR.a);
+    float bevel = smoothstep(0.18,0.34,COLOR.a)*(1.0-scar);
+    vec3 n = normalize(transpose(frame)*NORMAL);
+    vec3 eye = normalize(transpose(frame)*VIEW);
+    float incidence = clamp(dot(eye,n),0.0,1.0);
+    vec3 p = local.xyz*0.99997;
+    vec3 tangent = normalize(cross(abs(n.y)>0.88 ? vec3(1,0,0) : UP,n));
+    vec3 bitangent = cross(n,tangent);
+    vec2 face = vec2(dot(p,tangent),dot(p,bitangent));
+    vec4 mark = texture(fields,face*vec2(0.371,0.314)+seed+0.61*n.xz);
+    vec3 rolled = tangent*(mark.r-0.5)+bitangent*(mark.g-0.5);
+    float etch = (0.17+wear)*(0.26+0.94*mark.b)+0.19*bevel;
+    vec3 bow = tangent*face.x+bitangent*(0.6*face.y);
+    n = normalize(n+(rolled*(0.127*etch+scar*0.42)+bow*0.016*wear)*smoothstep(0.0,0.24,incidence));
+    vec3 d = refract(-eye,n,1.0/IOR);
+    vec4 hit = escape(p,d,h,delay,id);
+    vec3 line = size*spin_by(spin,d);
+    float bed = ground(site,line,hit.w);
+    bool buried = bed<hit.w;
+    if (buried) hit.w = bed;
+    vec3 turn = p+d*hit.w;
+    vec3 mirror = reflect(d,hit.xyz);
+    float internal = buried ? 0.0 : 1.0-smoothstep(0.732,0.785,dot(hit.xyz,d));
+    vec4 second = hit;
+    if (internal>0.0) {
+        second = escape(turn-0.0004*hit.xyz,mirror,h,delay,id);
+        float other = ground(site+line*hit.w,size*spin_by(spin,mirror),second.w);
+        if (other<second.w && internal>0.5) {
+            buried = true;
+            second.w = other;
+        }
+    }
+    vec3 end = turn+mirror*second.w*internal;
+    vec3 last = internal>0.5 ? mirror : d;
+    vec3 back = internal>0.5 ? second.xyz : hit.xyz;
+    vec3 out_dir = refract(last,-back,IOR);
+    float trapped = 1.0-smoothstep(0.726,0.794,dot(last,back));
+    if (dot(out_dir,out_dir)<0.001) out_dir = reflect(last,back);
+    vec3 origin = site+size*spin_by(spin,end-p);
+    float critical = 4.0*internal*(1.0-internal);
+    vec3 mid = p+d*hit.w*0.51;
+    vec2 cloud = particles(mid,seed);
+    vec2 far = particles(end,seed);
+    vec2 front = particles(p+d*hit.w*0.206,seed);
+    vec2 settle = particles(turn+mirror*second.w*0.43,seed);
+    float value = 0.39*zone_density(mid,h,delay,cloud.x,seed)
+                + 0.34*zone_density(p+d*hit.w*0.206,h,delay,front.x,seed)
+                + 0.27*zone_density(turn,h,delay,far.x,seed);
+    float rear = zone_density(turn+mirror*second.w*0.43,h,delay,settle.x,seed);
+    float path = hit.w+internal*second.w;
+    float optical = hit.w*value+internal*second.w*rear;
+    optical *= density*(0.77+0.47*seed)*(0.87+0.48*size);
+    vec3 facets = triplet(mid);
+    float tint = hue*0.69+0.23*seed+0.21*(cloud.x-0.5)+0.27*(high(facets)-high(-facets));
+    tint = clamp(tint,0.0,1.0);
+    vec3 dye = mix(vec3(1.90,2.52,0.39),vec3(0.95,2.91,0.54),tint);
+    float gold = 0.0;
+    if (zone==3 && id>=0 && id<4) {
+        gold = citrine(p,d,hit.w,abs(h),seed);
+        if (id>0) gold *= 0.64;
+        dye = mix(dye,vec3(0.13,0.88,2.56),gold);
+        optical += gold*hit.w*0.59;
+    }
+    vec3 attenuation = exp2(-dye*optical);
+    vec4 through = vec4(0.0);
+    if (buried) through = vec4(ground_colour(origin),1.0);
+    else if (trapped<0.999 && size>0.079) through = behind(origin,spin_by(spin,out_dir),id,dye);
+    vec3 bank = frame*back;
+    vec3 light = frame*out_dir;
+    vec3 reflected = frame*reflect(last,back);
+    float entry = clamp(0.42+0.44*bank.y-0.26*bank.x+0.18*reflected.y-0.22*reflected.x,0.0,1.0);
+    float wrap = clamp(0.52+0.38*(frame*mid).y/abs(h)-0.25*(frame*mid).x+0.58*(far.x-0.5),0.0,1.0);
+    vec3 windows = room(normalize(light+0.286*frame*(end-0.5*UP*abs(h))),0.087+0.069*wear);
+    vec3 sky = vec3(0.046+0.72*entry*entry)+windows*(0.31+0.16*(1.0-wear))*(1.0-0.82*trapped);
+    float glow = (0.22+0.55*cloud.x+0.39*far.x)*(0.078+0.36*wrap);
+    float level = level_at(mid,h);
+    float base = h<0.0 ? 0.0 : 1.0-smoothstep(0.15,0.52,level+0.19*(cloud.x-0.5));
+    float cloudy = smoothstep(0.36,0.95,0.64*cloud.x+0.30*front.x+0.27*wear+0.24*base);
+    float haze = clamp(0.041+0.26*wear+0.29*cloudy+0.09*internal,0.0,0.71);
+    vec3 source = mix(sky,through.rgb,through.a*(buried ? 1.0 : (1.0-trapped)));
+    source = mix(source,vec3(glow),haze+0.16*critical);
+    vec3 body = source*attenuation;
+    vec3 scatter = exp2(-dye*1.02);
+    float soft = smoothstep(0.04,0.92,path);
+    float bright = clamp(0.43+dot(frame*n,vec3(-0.39,0.51,0.135)),0.13,1.02);
+    body += scatter*(1.0-attenuation)*(0.036+0.12*entry+0.16*wrap*wrap)*(0.34+bright);
+    body += (scatter+vec3(0.13,0.134,0.15))*cloudy*soft*wear*(0.042+0.14*bright);
+    body = mix(body,vec3(0.35,0.301,0.39)*(0.32+0.93*cloud.x+0.35*bright),min(0.87,base*cloudy*0.81));
+    float dust = 0.65*front.y+0.99*cloud.y+0.63*far.y;
+    body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.087+0.39*wear)*(0.44+bright);
+    if (zone==1 && id>=0 && id<3) {
+        vec4 first = ghost(p,d,hit.w,h,delay,0.60+seed*0.071,dye*value,seed);
+        vec4 next = ghost(p,d,hit.w,h,delay,0.79+seed*0.034,dye*value,seed);
+        body = mix(body,first.rgb,first.a*0.97);
+        body = mix(body,next.rgb,next.a*0.86);
+    }
+    if (zone==2 && id>=0 && id<3) {
+        vec4 moss = plumes(p,d,hit.w,abs(h),dye*value,seed);
+        body = mix(body,moss.rgb,moss.a);
+    }
+    // Surface effects are restricted to reflected light and the chips.
+    vec3 r = frame*reflect(-eye,n);
+    float blur = 0.033+0.081*wear+0.16*scar;
+    vec3 spec = room(normalize(r+0.68*size*frame*(p-0.50*abs(h)*UP)),blur);
+    float grazing = pow(1.0-incidence,5.0);
+    float fresnel = 0.045+0.43*grazing;
+    spec *= fresnel*(1.06-0.22*etch-0.61*scar);
+    spec += vec3(0.078,0.103,0.15)*grazing;
+    spec += vec3(0.063,0.058,0.049)*(bevel+0.58*etch*length(rolled))*bright;
+    body = mix(body,(vec3(0.056,0.036,0.063)+scatter*0.21)*(0.35+1.4*mark.b+0.63*mark.a),0.57*scar);
+    vec3 sample_pos = slab*site;
+    float floor_value = texture(profile,0.5+sample_pos.xz/extent).r;
+    float rise = sample_pos.y-(1.328125*floor_value-1.0);
+    float foot = smoothstep(-0.034,0.045+0.47*size,rise);
+    float occlusion = 0.31+0.69*foot;
+    if (mouth>0.0) occlusion *= 0.36+0.61*smoothstep(-0.79,0.29,sample_pos.y);
+    float grain = smoothstep(0.014,0.159,size);
+    ALBEDO = ((1.0-fresnel)*body+spec*(0.65+0.35*grain))*occlusion*(0.68+0.32*grain);
+}

@@ -1,0 +1,92 @@
+// Earlier generations, sampled only along a refracted path. The apex
+// coordinate includes a sector term so a growth boundary turns a corner
+// when it crosses a prism edge, even if the viewer stays still.
+vec2 particles(vec3 q, float seed) {
+    vec2 uv = vec2(q.x-0.64*q.z,q.y+0.38*q.z);
+    return texture(fields,uv*0.41+vec2(seed,0.64*seed)).ba;
+}
+
+float level_at(vec3 p, float h) {
+    float x = p.y/abs(h);
+    return h>0.0 ? x : abs(2.0*x-1.0);
+}
+
+float zone_density(vec3 q,float h,float delay,float cloud,float seed) {
+    vec3 tr = triplet(q);
+    float side = max(high(tr),high(-tr)-delay/K);
+    float level = level_at(q,h);
+    float stair = level+side*(K/abs(h))*(h<0.0 ? 1.37 : 0.82);
+    float sector = high(tr)-high(-tr);
+    float edge = 0.46+seed*0.22+0.091*(cloud-0.5);
+    float burst = smoothstep(edge-0.047,edge,stair)-0.82*smoothstep(edge+0.09,edge+0.12,stair);
+    float violet = smoothstep(0.113+0.10*seed,0.86,level+0.15*side+0.19*(cloud-0.5));
+    float layer = 0.19*smoothstep(0.46,0.92,sin(49.0*stair+seed*23.1+cloud)*0.5+0.5);
+    return max(0.11,0.15+1.24*violet+0.22*burst+0.49*sector+0.34*(cloud-0.5)+layer);
+}
+
+// Intersect the actual earlier, narrower hull, then sample the two sides
+// separately. Fissures, snow and amethyst between them have different depths.
+vec4 ghost(vec3 p,vec3 d,float reach,float h,float delay,float fraction,
+        vec3 extinction,float seed) {
+    vec3 offset = vec3(0.105*(seed-0.5),0,0.073*(0.6-seed));
+    if (h<0.0) offset.y = abs(h)*0.5*(1.0-fraction);
+    vec3 a = p-offset;
+    float mid = h*fraction;
+    float width = AP*(fraction-0.068);
+    float enter = max(0.0,-travel(a,-d,mid,delay*fraction,width));
+    float leave = min(reach,travel(a,d,mid,delay*fraction,width));
+    float span = leave-enter;
+    if (span<=0.0) return vec4(0.0);
+    vec3 near = a+d*enter;
+    vec3 far = a+d*leave;
+    vec2 dust = particles(near*1.41,seed);
+    vec2 back = particles(far*1.26,seed-0.17);
+    float l = level_at(near,mid);
+    float r = level_at(far,mid);
+    float crystal = 1.0-smoothstep(0.073,0.308,span);
+    float border = smoothstep(0.0,0.061,span);
+    float front = smoothstep(0.48,0.91,l+0.16*(dust.x-0.5));
+    float rear = smoothstep(0.57,0.99,r+0.13*(back.x-0.5));
+    float snow = 0.43*front*(0.44+dust.x+0.81*dust.y)+0.29*rear*(0.39+back.x);
+    float presence = (0.86*crystal+snow)*border*smoothstep(0.24,0.71,max(l,r));
+    vec3 filtered = exp2(-extinction*(0.19+enter)*0.77);
+    return vec4(filtered*vec3(0.74,0.75,0.86)*(0.56+0.46*dust.x),clamp(presence,0.0,0.91));
+}
+
+// Iron oxides on three intersecting, non-parallel healed fractures.
+// The plume's frame follows the specimen, never the camera.
+vec4 plumes(vec3 p,vec3 d,float reach,float height,vec3 extinction,float seed) {
+    vec3 side = spin_by(vec4(-spin.xyz,spin.w),vec3(0.0,0.18,1.0));
+    side = normalize(vec3(side.x+0.012,0.0,side.z));
+    vec3 u = cross(UP,side);
+    vec3 s = vec3(dot(p,u),p.y-height*0.53,dot(p,side));
+    vec3 v = vec3(dot(d,u),d.y,dot(d,side));
+    vec3 a = vec3(-0.49,0.083,0.57);
+    vec3 b = vec3(0.095,-0.27,0.18);
+    vec3 speed = v.z+v.x*a+v.y*b;
+    vec3 depths = (vec3(-0.28,0.088,0.31)-s.z-s.x*a-s.y*b)/(speed+vec3(0.00002));
+    vec3 inside = smoothstep(vec3(0),vec3(0.053),min(depths,reach-depths));
+    depths = clamp(depths,vec3(0.0),vec3(reach));
+    vec3 x = vec3(0.31,0.57,0.49)+(s.x+depths*v.x)*vec3(0.58,0.45,0.66);
+    vec3 y = vec3(0.49,0.63,0.66)-(s.y+depths*v.y)*(1.31/height);
+    vec3 buds = vec3(texture(iron,vec2(x.x,y.x)).r,texture(iron,vec2(x.y,y.y)).g,
+                     texture(iron,vec2(x.z,y.z)).b);
+    vec3 valid = inside*smoothstep(vec3(0.08),vec3(0.39),abs(speed));
+    vec3 weights = valid*buds;
+    float mask = dot(weights,vec3(1.0));
+    float centre = dot(weights,depths)/max(0.0001,mask);
+    float grain = particles((p+d*centre)*2.12,seed).x;
+    vec3 dust = mix(vec3(0.24,0.024,0.009),vec3(1.51,0.53,0.09),grain);
+    vec3 atten = exp2(-extinction*centre*0.74);
+    return vec4(dust*atten*(0.64+0.50*buds.r),1.0-exp2(-mask*3.4));
+}
+
+// Fraction of the path in the citrine sector. Diffusion softens the front
+// without asking for a second transparent surface or a full ray march.
+float citrine(vec3 p,vec3 d,float reach,float h,float seed) {
+    vec3 n = normalize(vec3(0.72-1.34*seed,1.0,0.53));
+    float a = dot(p-vec3(0,0.516*h,0),n);
+    float b = a+dot(d,n)*reach;
+    float depth = -min(a,b);
+    return smoothstep(-0.086,abs(a-b)+0.086,depth);
+}
