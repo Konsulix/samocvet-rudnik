@@ -6,6 +6,7 @@ const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
+const Sugar := preload("res://scripts/astra/fluorite_sugar.gd")
 const LIMIT := 10
 # The game reserves the rock for its own companion. Keep the older
 # spray generator available without shifting the other random rolls.
@@ -97,7 +98,17 @@ func _arrange(seed_v: int) -> float:
     _inclusion(traits)
     _age(seed_v)
     _contrast(seed_v)
+    _common(seed_v)
     return companion if ENABLE_COMPANIONS else 1.0
+
+# Independent of habit, zoning and the original inclusions. The draws
+# stay in the same order when a new common trait is added at the end.
+func _common(seed_v: int) -> void:
+    var extra := RandomNumberGenerator.new()
+    extra.seed = seed_v ^ 0x23801aac
+    var head := cells[1] if habit == Habit.STAIR else cells[0]
+    if extra.randf() < 0.115:
+        _badge("druzy","Druzy",head,Vector3(0,1,0.6))
 
 # Only a deep body or a dark shell can carry a pale slab. Even a dark
 # banded specimen has a wide pale middle, so it stays on graphite.
@@ -392,6 +403,12 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
             cells[i].draw(batch, i)
         else:
             growth[i].stamp(batch,template,LIMIT)
+    var lead := 1 if habit == Habit.STAIR else 0
+    if genes.has("druzy"):
+        var sugar := Sugar.new(seed_v)
+        var pin := sugar.grow(parent,batch,cells,lead,water)
+        if not pin.is_empty():
+            grown["druzy"] = [pin]
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)
@@ -412,7 +429,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if zone == Zone.BANDED:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)
-    mat.set_shader_parameter("lead", 1 if habit == Habit.STAIR else 0)
+    mat.set_shader_parameter("lead",lead)
     mat.set_shader_parameter("hopper",hopper)
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("sheet",plane)

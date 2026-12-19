@@ -103,7 +103,23 @@ func inspect(root_node: Node3D) -> void:
     for key in genes:
         counts[key] = counts.get(key,0)+1
         var pin: Vector3 = grown[key][0][0]
-        if key in ["barite","crocoite","gold"]:
+        if key == "druzy":
+            var colony := root_node.get_node_or_null("Druzy") as MeshInstance3D
+            check(colony != null,"druzy badge without crystals")
+            var joined := false
+            for c in cells:
+                if c.pinned(pin,grown[key][0][1]):
+                    joined = true
+                    break
+            check(joined,"druzy anchor off host")
+            if colony:
+                var sugar: PackedVector3Array = colony.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+                var close := INF
+                for p in sugar:
+                    close = minf(close,p.distance_squared_to(pin))
+                check(close<0.003,"druzy pin away from coat")
+                check(sugar.size() >= 24*20,"sparse druzy")
+        elif key in ["barite","crocoite","gold"]:
             var kind := 4 + ["barite","crocoite","gold"].find(key)
             var d := INF
             for i in pts.size():
