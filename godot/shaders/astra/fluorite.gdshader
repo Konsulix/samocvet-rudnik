@@ -24,8 +24,11 @@ uniform int lead;
 uniform bool hopper;
 uniform bool chlorite;
 uniform bool limonite;
-uniform vec4 cavity; // ellipsoid semiaxes, gas radius
-uniform vec3 bubble; // gas centre relative to the water
+uniform vec4 cavity; // half-sizes and gas radius
+uniform mat3 pocket_basis;
+uniform vec3 pocket_origin;
+uniform vec4 wet_planes[8];
+uniform vec3 bubble; // centre in the pocket frame
 uniform int inclusion;
 uniform vec4 sheet;
 uniform vec4 layer_origin;
@@ -396,56 +399,85 @@ vec3 studio_normal(vec3 v) {
     return frame*rotate_by(vec4(-spin.xyz,spin.w),v);
 }
 
-// Both interfaces are inside the crystal. The water has its own near
-// and far wall. Evaluate the gas on the refracted ray in the liquid.
-vec4 fluid(vec3 p, vec3 ray, vec3 host, float seed) {
-    vec3 axes = cavity.xyz;
-    vec3 a = p/axes;
-    vec3 b = ray/axes;
-    float inv = 1.0/dot(b,b);
-    float t = -dot(a,b)*inv;
-    vec3 closest = a+t*b;
-    float gap = dot(closest,closest);
-    if (gap>1.17 || t<0.0) return vec4(0.0);
-    float half_chord = sqrt(max(0.0,1.0-gap)*inv);
-    float entry = t-half_chord;
-    if (entry<0.0) return vec4(0.0);
-    vec3 lip = p+entry*ray;
-    vec3 n = normalize(lip/(axes*axes));
-    vec3 vn = studio_normal(n);
-    vec2 uv = closest.xy+closest.z*vec2(0.59,0.66);
-    vec3 detail = textureLod(veils,uv*0.23+seed,1.25).rgb;
-    float side = gap + (detail.r-0.5)*smoothstep(0.43,1.0,gap)*0.32;
-    side += 0.14*(detail.g-0.5)*gap;
-    float outline = smoothstep(0.59,1.03,side);
-    float bank = 1.0-smoothstep(0.0,0.16,abs(side-0.84));
-    float lip_light = 0.21+0.79*abs(dot(vn,normalize(vec3(-0.49,0.75,0.15))));
-    vec3 liquid = host*(0.47+0.61*detail.g)+vec3(0.003,0.022,0.034)*(1.0-vn.y);
-    liquid = mix(liquid,vec3(0.002,0.011,0.019),0.71*outline);
-    liquid += vec3(0.20,0.48,0.64)*bank*lip_light*lip_light*(0.07+0.63*detail.r);
-    liquid += vec3(0.061,0.123,0.156)*smoothstep(0.33,0.85,-vn.y)*(1.0-outline);
-    float opacity = 0.84*(1.0-smoothstep(0.86,1.12,side));
-    vec3 wet = refract(ray,n,1.072);
-    if (dot(wet,wet)>0.1) {
-        vec3 delta = lip-bubble;
-        float center = -dot(delta,wet);
-        vec3 v = (delta+center*wet)/cavity.w;
-        float g = dot(v,v);
-        if (center>0.0 && g<1.17) {
-            vec3 normal = normalize(v-wet*sqrt(max(0.0,1.0-g)));
-            vec3 gas = studio_normal(normal);
-            float rim_light = 1.0-smoothstep(0.0,0.26,abs(g-0.67+0.06*gas.x));
-            float flash = smoothstep(0.945,0.986,dot(gas,normalize(vec3(-0.42,0.49,0.78))));
-            float gleam = smoothstep(0.954,1.0,dot(gas,normalize(vec3(0.57,0.12,0.84))));
-            float shade = smoothstep(0.27,0.96,g);
-            vec3 air = mix(0.49*host+vec3(0.026,0.053,0.069),vec3(0.003,0.006,0.014),shade);
-            air += vec3(0.40,0.81,0.99)*rim_light*(0.11+0.85*max(0.0,-gas.y));
-            air += vec3(1.0,0.99,0.93)*(1.51*flash+0.27*gleam);
-            air += vec3(0.18,0.34,0.57)*smoothstep(0.51,0.91,gas.y)*(0.41+0.38*detail.g);
-            air += host*0.19*shade;
-            liquid = mix(liquid,air,1.0-smoothstep(0.79,1.16,g));
-            opacity = max(opacity,1.0-smoothstep(0.94,1.14,g));
+// Clip a line first to the box, then to the eight unequal cleavage
+// facets. Keep both normals so each end of the water path bends the ray.
+vec4 fluid(vec3 origin, vec3 sight, vec3 host, float seed, float growth) {
+    vec3 p = transpose(pocket_basis)*(origin-pocket_origin);
+    vec3 ray = transpose(pocket_basis)*sight;
+    vec3 t = reciprocal(ray);
+    vec3 c = -p*t;
+    vec3 span = abs(t)*cavity.xyz;
+    vec3 near_t = c-span;
+    vec3 far_t = c+span;
+    float enter = hi(near_t);
+    float leave = lo(far_t);
+    if (enter<0.0 || leave<=enter) return vec4(0.0);
+    vec3 front = -sign(ray)*step(vec3(enter),near_t);
+    vec3 rear = sign(ray)*step(far_t,vec3(leave));
+    for (int i=0; i<8; ++i) {
+        vec4 cut = wet_planes[i];
+        float den = dot(cut.xyz,ray);
+        float at = (cut.w-dot(cut.xyz,p))/(abs(den)>0.00001 ? den : 0.00001);
+        if (den<0.0 && at>enter) {
+            enter = at;
+            front = cut.xyz;
+        } else if (den>=0.0 && at<leave) {
+            leave = at;
+            rear = cut.xyz;
         }
+    }
+    if (leave<=enter) return vec4(0.0);
+    vec3 lip = p+enter*ray;
+    vec3 wall = lip/cavity.xyz;
+    float depth = leave-enter;
+    vec2 uv = (wall.xy+vec2(-0.15,0.44)*wall.z)*vec2(0.49,0.17);
+    vec3 detail = textureLod(veils,uv+seed,1.3).rgb;
+    float path = depth/cavity.z;
+    float coverage = smoothstep(0.0,0.19,path+0.17*(detail.r-0.53));
+    vec3 n = normalize(front+0.082*(detail-0.5));
+    vec3 wet = refract(ray,n,1.072);
+    bool mirror = dot(wet,wet)<0.1;
+    if (mirror) wet = reflect(ray,n);
+    vec3 bent = refract(wet,-rear,0.933);
+    // Re-project the buried growth zone through the liquid. A split
+    // ridge on the far side and a glint on the near side move separately.
+    vec3 end = pocket_origin+pocket_basis*(lip+depth*wet);
+    vec4 inv_spin = vec4(-spin.xyz,spin.w);
+    vec3 out_d = rotate_by(inv_spin,pocket_basis*bent);
+    vec3 out_p = rotate_by(inv_spin,end);
+    vec3 stripe = deposit(out_p,reciprocal(out_d),out_d,1.5,growth,detail.g);
+    vec3 nf = studio_normal(pocket_basis*front);
+    vec3 nr = studio_normal(pocket_basis*rear);
+    float frost = 0.24+0.76*detail.g;
+    float caustic = 1.0-smoothstep(0.0,0.32,abs(path-0.44+0.14*detail.r));
+    float ledge = 1.0-smoothstep(0.0,0.16,abs(path-1.42+0.26*detail.g));
+    float light = clamp(0.30-0.52*nf.y-0.36*nr.y+0.21*nf.x,0.05,1.0);
+    vec3 liquid = host*(0.39+0.53*detail.g+0.48*light);
+    liquid += vec3(0.008,0.042,0.063)*(0.43+light);
+    liquid += (water+0.34)*(0.46*stripe.y+0.18*stripe.x);
+    vec3 ice = vec3(0.49,0.87,1.0);
+    liquid += ice*frost*(caustic*(0.15+1.12*light)+ledge*0.19);
+    liquid += reflection(studio_normal(pocket_basis*reflect(ray,n)))*(mirror ? 0.054 : 0.012);
+    float opacity = coverage*(0.76+0.17*caustic);
+    // Resolve the small free surface separately. Limit the lateral split
+    // at a bevel so the moving air remains a single bead at card scale.
+    vec3 trace = mirror ? ray : normalize(mix(ray,wet,0.32));
+    vec3 delta = lip-bubble;
+    float center = -dot(delta,trace);
+    vec3 v = (delta+center*trace)/cavity.w;
+    float g = dot(v,v);
+    if (center>0.0 && g<1.27) {
+        vec3 normal = normalize(v-trace*sqrt(max(0.0,1.0-g)));
+        vec3 gas = studio_normal(pocket_basis*normal);
+        float arc = 1.0-smoothstep(0.0,0.38,abs(g-0.62+0.04*gas.x));
+        float flash = smoothstep(0.883,0.971,dot(gas,normalize(vec3(-0.42,0.44,0.81))));
+        float gleam = smoothstep(0.919,1.0,dot(gas,normalize(vec3(0.63,0.19,0.76))));
+        vec3 air = liquid*0.24 + vec3(0.007,0.022,0.038);
+        air += ice*arc*(0.08+1.24*max(0.0,-gas.y));
+        air += vec3(1.0,0.98,0.93)*(2.1*flash+0.46*gleam);
+        air += ice*0.18*smoothstep(0.34,0.92,gas.y);
+        liquid = mix(liquid,air,1.0-smoothstep(0.83,1.27,g));
+        opacity = max(opacity,1.0-smoothstep(0.97,1.25,g));
     }
     return vec4(liquid,opacity);
 }
@@ -671,7 +703,7 @@ void fragment() {
         // gas sphere stays readable across a corner. The liquid interface
         // still bends the sightline and the glass behind it uses full IOR.
         vec3 sight = normalize(mix(-view,d,0.043));
-        vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,sight),body,seed);
+        vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,sight),body,seed,growth);
         body = mix(body,water_drop.rgb,water_drop.a);
         alpha = mix(alpha,0.97,water_drop.a);
         water_cover = water_drop.a;

@@ -1,52 +1,147 @@
-## A sealed inclusion. Coordinates are fractions of the host's half width
-## along the specimen axes, the same frame used by the optical shader.
+## A two-phase inclusion trapped along a growth plane. All distances are
+## fractions of the host half-width. The shader and gas use the very same
+## clipped prism, in pocket coordinates (+X runs along the fissure).
 extends Node3D
 
 const Cell := preload("res://scripts/astra/fluorite_cell.gd")
 
 var glass: ShaderMaterial
+var pocket: Basis
+var origin: Vector3
 var axes: Vector3
 var radius: float
+var planes := PackedVector4Array()
 var offset: Vector3
+var velocity := Vector3.ZERO
+var previous: Basis
 
-# Called by the builder before the specimen ever enters a scene.
+# Use the strike of a face or a {111} cleavage plane. A fissure that
+# recedes in depth responds both to roll and to the card's pitch gesture.
+func _strike(host: Cell) -> Basis:
+    var best := -INF
+    var face := Vector3.BACK
+    for axis: Vector3 in Cell.AXES + Cell.CROSS:
+        var n := (host.basis*axis).normalized()
+        if n.z < 0: n = -n
+        var score := n.z*0.79+absf(n.x)*0.55+absf(n.y)*0.18
+        if score > best:
+            best = score
+            face = n
+    var yaw := signf(face.x)*clampf(absf(atan2(face.x,face.z)),0.47,0.76)
+    var tilt := clampf(asin(face.y),-0.44,0.44)
+    var slope := (0.019+host.grade*0.024)*(-1.0 if host.tone < 0.5 else 1.0)
+    return Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)*Basis(Vector3.BACK,slope)
+
+# Support of the enclosing box, measured along a host-space plane normal.
+# Shrink the entire pocket about the host centre, including its displacement.
+func _fit(n: Vector3, limit: float) -> float:
+    var a := pocket.transposed()*n
+    var reach := n.dot(origin)+axes.dot(a.abs())
+    return (limit-0.023*n.length())/maxf(reach,0.0001)
+
+func _clearance(host: Cell) -> float:
+    var safe := 1.0
+    var face := 1.0-Cell.DROP*Cell.STEPS if host.hopper else 1.0
+    for axis: Vector3 in Cell.AXES:
+        var n := host.basis*axis
+        safe = minf(safe,minf(_fit(n,face),_fit(-n,face)))
+    for i in 4:
+        var n := host.basis*(Cell.CROSS[i] as Vector3)
+        safe = minf(safe,minf(_fit(n,host.high_cut[i]),_fit(-n,host.low_cut[i])))
+    # A chip takes only the region beyond BOTH planes of its wedge.
+    for i in range(0,host.faults.size(),2):
+        var a := _fit(host.basis*host.faults[i],host.limits[i])
+        var b := _fit(host.basis*host.faults[i+1],host.limits[i+1])
+        safe = minf(safe,maxf(a,b))
+    return safe
+
+func _wall(raw: Vector3, depth: float) -> void:
+    var n := raw/axes
+    planes.append(Vector4(n.x,n.y,n.z,depth)/n.length())
+
+# Called from the worker before the specimen ever enters a scene.
 func seal(mat: ShaderMaterial, host: Cell) -> void:
     glass = mat
-    # Fit inside a protected ball at the centre, including the bottom of
-    # every hopper well and the nearer surviving side of each chipped edge.
-    var clearance := 1.0-Cell.DROP*Cell.STEPS if host.hopper else 1.0
-    for i in 4:
-        clearance = minf(clearance,minf(host.high_cut[i],host.low_cut[i])/sqrt(3.0))
-    for i in range(0,host.faults.size(),2):
-        var a := host.limits[i]/host.faults[i].length()
-        var b := host.limits[i+1]/host.faults[i+1].length()
-        clearance = minf(clearance,maxf(a,b))
-    var grade := host.grade
-    var scale_factor := minf(1.0,(clearance-0.032)/(0.54+0.07*grade))
-    axes = Vector3(0.54+0.07*grade,0.368+0.06*(1.0-grade),0.354)*scale_factor
-    radius = (0.145+0.022*grade)*scale_factor
-    offset = _ceiling(Vector3.UP)
+    pocket = _strike(host)
+    var g := host.grade
+    var t := host.tone
+    var side := -1.0 if host.basis.z.x > 0 else 1.0
+    origin = Vector3(side*(0.075+0.098*t),0.211+0.12*g,0.085+0.074*t)
+    axes = Vector3(0.876+0.079*t,0.167+0.053*g,0.152+0.056*t)
+    var factor := _clearance(host)
+    origin *= factor
+    axes *= factor
+    radius = (0.083+0.012*g)*factor
+    # Unequal bevels across the wet channel, then four broken end facets.
+    for y: float in [-1.0,1.0]:
+        for z: float in [-1.0,1.0]:
+            _wall(Vector3(0,y,z),1.46+0.11*y*z+0.05*g)
+    _wall(Vector3(-1,0.22,0.09),1.084+0.082*t)
+    _wall(Vector3(1,0.37,-0.064),1.291-0.084*g)
+    _wall(Vector3(-1,-0.61,0.096),1.14+0.14*g)
+    _wall(Vector3(1,-0.29,-0.13),1.008+0.11*t)
+    offset = _ceiling(pocket.transposed()*Vector3.UP)
     glass.set_shader_parameter("cavity",Vector4(axes.x,axes.y,axes.z,radius))
+    glass.set_shader_parameter("pocket_basis",pocket)
+    glass.set_shader_parameter("pocket_origin",origin)
+    glass.set_shader_parameter("wet_planes",planes)
     glass.set_shader_parameter("bubble",offset)
 
-# Support point of the ellipsoid minus one bubble radius along the
-# outward normal. The bubble is smaller than the minimum curvature
-# radius, so the entire sphere fits even at the ends of the long axis.
-func _ceiling(up: Vector3) -> Vector3:
-    return axes*axes*up/(axes*up).length()-radius*up
+# Erode each wall by one bubble radius. The first four cuts are independent
+# of X, so the allowable section and the usable run can be solved in order.
+func _contain(p: Vector3) -> Vector3:
+    var freedom := axes-Vector3.ONE*radius
+    var ratio := maxf(1.0,maxf(absf(p.y)/freedom.y,absf(p.z)/freedom.z))
+    for i in 4:
+        var w := planes[i]
+        ratio = maxf(ratio,(p.y*w.y+p.z*w.z)/(w.w-radius))
+    p.y /= ratio
+    p.z /= ratio
+    p.x = clampf(p.x,-freedom.x,freedom.x)
+    for i in range(4,8):
+        var w := planes[i]
+        var end := (w.w-radius-p.y*w.y-p.z*w.z)/w.x
+        p.x = minf(p.x,end) if w.x > 0 else maxf(p.x,end)
+    return p
 
-func _local_up() -> Vector3:
-    return global_transform.basis.orthonormalized().transposed()*Vector3.UP
+func _ceiling(up: Vector3, surge: float = 0.0) -> Vector3:
+    # Shallow camber like a level vial. The tangential force is enough
+    # to send the gas from shoulder to shoulder on a small change of tilt.
+    var slope := up.x+surge
+    var run := slope/sqrt(slope*slope+0.058*0.058)
+    var lift := 1.65/maxf(0.58,Vector2(up.y,up.z).length())
+    return _contain((axes-Vector3.ONE*radius)*Vector3(run,up.y*lift,up.z*lift))
 
 func _ready() -> void:
-    offset = _ceiling(_local_up())
+    previous = global_transform.basis.orthonormalized()
+    offset = _ceiling((previous*pocket).transposed()*Vector3.UP)
+    velocity = Vector3.ZERO
     glass.set_shader_parameter("bubble",offset)
 
 func _process(delta: float) -> void:
-    var target := _ceiling(_local_up())
-    if offset == target: return
-    # A viscous rise, independent of frame rate. The feasible region is
-    # convex, so even a sudden inversion keeps the gas inside the water.
-    offset = offset.lerp(target,1.0-exp(-6.5*delta))
-    if offset.distance_squared_to(target) < 0.0000001: offset = target
+    if delta <= 0.0: return
+    var pose := global_transform.basis.orthonormalized()
+    var up := (pose*pocket).transposed()*Vector3.UP
+    # Yaw alone does not change gravity. A fast drag briefly entrains
+    # the water, while the slow idle sway stays below this threshold.
+    var twist := 0.5*(previous.x.cross(pose.x).y+previous.z.cross(pose.z).y)/delta
+    previous = pose
+    var surge := -signf(twist)*clampf((absf(twist)-0.47)*0.064,0.0,0.26)
+    var target := _ceiling(up,surge)
+    if offset == target and velocity == Vector3.ZERO: return
+    # Exact underdamped step. No frame-rate-dependent lerp or accumulated
+    # time. A hard reversal may reach the end facet before the first crest.
+    var drift := offset-target
+    var decay := exp(-8.6*delta)
+    var c := cos(10.6*delta)
+    var s := sin(10.6*delta)/10.6
+    var next := target+decay*(drift*c+(velocity+8.6*drift)*s)
+    velocity = decay*(velocity*c-(8.6*velocity+(8.6*8.6+10.6*10.6)*drift)*s)
+    offset = _contain(next)
+    if next.distance_squared_to(offset)>0.000000001:
+        var wall := (next-offset).normalized()
+        velocity -= 1.19*maxf(0,velocity.dot(wall))*wall
+    if offset.distance_squared_to(target)<0.00000001 and velocity.length_squared()<0.000001:
+        offset = target
+        velocity = Vector3.ZERO
     glass.set_shader_parameter("bubble",offset)

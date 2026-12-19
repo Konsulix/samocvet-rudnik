@@ -1,67 +1,111 @@
-## Check the live material, including the transient after a sudden
-## inversion, in the same kind of scaled parent used by a specimen card.
+## Exercise the same material and node as the live card, under a scaled
+## parent. The full gas sphere must clear all fourteen planes on every frame.
 extends SceneTree
 
 const Fluorite := preload("res://scripts/astra/fluorite.gd")
 const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
 var failures := 0
 var samples := 0
-var worst_gap := 0.0
-var max_extent := 0.0
+var worst_gap := INF
+var least_pitch := INF
+var least_roll := INF
+var least_yaw := INF
+var low_crest := INF
+var high_crest := 0.0
+var seed_id := 0
 
 func _init() -> void:
     run.call_deferred()
 
 func check(ok: bool, message: String) -> void:
     if not ok:
-        print("WATER FAIL ",message)
+        if failures < 16: print("WATER FAIL ",seed_id," ",message)
         failures += 1
 
-func inspect(drop: Enhydro, frame: Node3D, tilt: Basis) -> void:
+func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector3:
     var mat := (drop.get_node("Cleavage") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
     var shell: Vector4 = mat.get_shader_parameter("cavity")
+    var cut: PackedVector4Array = mat.get_shader_parameter("wet_planes")
     var axes := Vector3(shell.x,shell.y,shell.z)
-    var radius := shell.w
     var before: Vector3 = mat.get_shader_parameter("bubble")
     frame.basis = tilt.scaled(Vector3.ONE*0.386)
-    var up := tilt.transposed()*Vector3.UP
-    var target := axes*axes*up/(axes*up).length()-radius*up
-    for i in 94:
+    var up := (tilt*drop.pocket).transposed()*Vector3.UP
+    var target := drop._ceiling(up)
+    var first := 0.0
+    var crest := 0.0
+    var peak_time := 0.0
+    var center := before
+    for i in ceili(1.7*fps):
+        drop._process(1.0/fps)
+        center = mat.get_shader_parameter("bubble")
+        if i==0: first = before.distance_to(center)
+        var margin := axes-center.abs()
+        var gap := margin[margin.min_axis_index()]-shell.w
+        for wall in cut:
+            var plane := Vector3(wall.x,wall.y,wall.z)
+            gap = minf(gap,wall.w-plane.dot(center)-shell.w)
+        worst_gap = minf(worst_gap,gap)
+        check(gap>=-0.00001,"gas crossed a wall")
+        samples += 1
+        if absf(target.x-before.x)>0.05:
+            var past := (center.x-target.x)/(target.x-before.x)
+            if past>crest:
+                crest = past
+                peak_time = float(i+1)/fps
+    check(center.distance_to(target)<0.0001,"did not settle")
+    if target.distance_to(before)>0.28:
+        check(first>0.00001 and first<0.24*before.distance_to(target),"no lag")
+    return Vector3(center.x,crest,peak_time)
+
+func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
+    var begin := inspect(drop,frame,Basis.IDENTITY).x
+    for i in 18:
+        frame.basis = Basis(Vector3.UP,sign_v*(i+1)*0.064).scaled(Vector3.ONE*0.386)
         drop._process(1.0/60)
-        var center: Vector3 = mat.get_shader_parameter("bubble")
-        if i == 0 and before.distance_to(target)>0.1:
-            check(before.distance_to(center)>0.003,"bubble remained fixed")
-            check(center.distance_to(target)>0.01,"bubble teleported")
-        # Sample the sphere against the boundary throughout the turn.
-        for j in 36:
-            var y := (j-17.5)/18.0
-            var r := sqrt(1.0-y*y)
-            var v := Vector3(cos(2.4*j)*r,y,sin(2.4*j)*r)
-            var extent := ((center+radius*v)/axes).length()
-            max_extent = maxf(max_extent,extent)
-            samples += 1
-        if i==93:
-            var contact := center+radius*up
-            var outward := (contact/(axes*axes)).normalized()
-            var gap := absf((contact/axes).length()-1.0)
-            worst_gap = maxf(worst_gap,gap)
-            check(gap<0.0001 and (tilt*outward).distance_to(Vector3.UP)<0.0001,"wrong equilibrium")
+    var drift := absf(drop.offset.x-begin)
+    var end := inspect(drop,frame,Basis(Vector3.UP,sign_v*18*0.064)).x
+    check(absf(begin-end)<0.0001,"yaw left the bubble pinned")
+    return drift
 
 func run() -> void:
     var frame := Node3D.new()
     root.add_child(frame)
-    for seed_v: int in [31,106,120,124,141,205,258,263,287,302,437]:
+    for seed_v: int in [31,106,120,124,141,205,258,263,287,302,317,437]:
+        seed_id = seed_v
         var stone := Fluorite.build(seed_v)
-        check(stone is Enhydro,"missing inclusion %s" % seed_v)
+        check(stone is Enhydro,"missing inclusion")
         frame.transform = Transform3D.IDENTITY
         frame.add_child(stone)
         if stone is Enhydro:
+            var drop := stone as Enhydro
+            var length := 2.0*(drop.axes.x-drop.radius)
+            var a := inspect(drop,frame,Basis(Vector3.RIGHT,-0.33))
+            var b := inspect(drop,frame,Basis(Vector3.RIGHT,0.33))
+            least_pitch = minf(least_pitch,absf(a.x-b.x)/length)
+            var left := inspect(drop,frame,Basis(Vector3.BACK,-0.19))
+            var right := inspect(drop,frame,Basis(Vector3.BACK,0.19))
+            least_roll = minf(least_roll,absf(left.x-right.x)/length)
+            for fps: int in [30,60,120]:
+                inspect(drop,frame,Basis(Vector3.BACK,0.45),fps)
+                var rest := inspect(drop,frame,Basis.IDENTITY,fps)
+                low_crest = minf(low_crest,rest.y)
+                high_crest = maxf(high_crest,rest.y)
+                check(rest.z>0.22 and rest.z<0.37,"unexpected settling time")
+            var swing := minf(flick(drop,frame,1.0),flick(drop,frame,-1.0))
+            least_yaw = minf(least_yaw,swing/length)
+            if seed_v==258:
+                print("WATER ",seed_v," pitch ",absf(a.x-b.x)," roll ",absf(left.x-right.x),
+                        " yaw min ",swing," radius ",drop.radius," half sizes ",drop.axes)
             for angle: float in [0.0,PI,PI/2,-PI/2,0.64,-0.97]:
-                inspect(stone,frame,Basis(Vector3.BACK,angle))
+                inspect(drop,frame,Basis(Vector3.BACK,angle))
             for i in 6:
-                inspect(stone,frame,Basis.from_euler(Vector3(i*1.21,i*0.72,i*0.43)))
+                inspect(drop,frame,Basis.from_euler(Vector3(i*1.21,i*0.72,i*0.43)))
         stone.free()
     frame.free()
-    check(max_extent<1.00001,"gas crossed the wall")
-    print("WATER ",samples," probes, max extent ",max_extent,", equilibrium gap ",worst_gap,", failures ",failures)
+    check(least_pitch>0.82 and least_roll>0.82,"short travel")
+    check(least_yaw>0.11,"no inertia on a horizontal drag")
+    check(low_crest>0.045 and high_crest<0.115,"unexpected overshoot")
+    print("WATER ",samples," frames, min wall gap ",worst_gap,
+            ", min pitch ",least_pitch,", roll ",least_roll,", yaw ",least_yaw,
+            ", overshoot ",low_crest," to ",high_crest,", failures ",failures)
     quit(1 if failures else 0)
