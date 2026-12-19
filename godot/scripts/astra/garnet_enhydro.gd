@@ -33,7 +33,7 @@ static func locate(sites: Sites) -> Array[Vector3]:
     var radii := Vector3(major,minor,minor)*k
     var best := -INF
     var focus := Vector3.ZERO
-    var size := radii
+    var size := Vector3.ZERO
     var view := EYE.normalized()
     for i in g.planes.size():
         var poly := g.faces[i]
@@ -61,14 +61,12 @@ static func locate(sites: Sites) -> Array[Vector3]:
             var room := _fit(sites,candidate,radii)
             var score := room*3.4+window*0.91+cos_i*0.64-t*0.57
             score -= 0.58*absf(candidate.x)+0.34*absf(candidate.y-0.11)
-            if i>=g.aged:
-                score -= 0.61
             if score>best and room>0.42:
                 best = score
                 focus = candidate
                 size = radii*room
-    # The centre of a damaged window can lead directly into a neighbour.
-    # Also sample the surviving shoulders in a crowded group.
+    # The centre of a facet can lead directly into a neighbour.
+    # Also sample the available shoulders in a crowded group.
     if best == -INF or size.x<0.72*radii.x:
         var quality := -INF
         for x in range(-3,4):

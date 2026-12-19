@@ -114,7 +114,8 @@ func _split(axis: Vector3, d: float) -> void:
 
 # Grow the same two impact marks at successive levels of damage. The
 # secondary fracture meets the deep break in a fresh, oblique ridge.
-func break_corner(integ: int, strike: Vector3, strength: float) -> void:
+func break_corner(integ: int, strike: Vector3, strength: float,
+        pocket: Vector3, radii: Vector3) -> void:
     var fall := 0.0
     if integ>=88:
         fall = 0.0
@@ -130,22 +131,26 @@ func break_corner(integ: int, strike: Vector3, strength: float) -> void:
     var side := Vector3(-strike.x,0.23,0.74).normalized()
     var cross_axis := (frame.transposed()*side).normalized()
     var rake := (frame.transposed()*(strike+Vector3(0,-0.63,0.51))).normalized()
-    var tip := _support(axis)
-    var lip := _support(cross_axis)
-    var shoulder := _support(rake)
-    # The sugar grows before breakage. Plan a second patch only when
-    # most of the first one would be lost in a badly damaged specimen.
+    var directions := [axis,cross_axis,rake]
+    var tips := [_support(axis),_support(cross_axis),_support(rake)]
     var worst := 0.74*strength
-    deepest = [Plane(axis,tip*(1.0-worst)),
-        Plane(cross_axis,lip*(1.0-minf(0.64*worst,0.079+0.14*worst))),
-        Plane(rake,shoulder*(1.0-0.56*worst))]
-    if integ>=88:
-        return
+    var full := [worst,minf(0.64*worst,0.079+0.14*worst),0.56*worst]
+    var actual := [damage,minf(0.64*damage,0.079+0.14*damage),0.56*damage]
     scars.resize(aged-intact)
-    _split(axis,tip*(1.0-damage))
-    _split(cross_axis,lip*(1.0-minf(0.64*damage,0.079+0.14*damage)))
-    if integ<70:
-        _split(rake,shoulder*(1.0-0.56*damage))
+    for i in 3:
+        var cut_axis: Vector3 = directions[i]
+        var tip: float = tips[i]
+        var depth := tip
+        if radii.x>0.0:
+            # Reserve the original lens even in the deepest break. Scale
+            # the entire progression so a shallower chip can still grow.
+            var n := frame*cut_axis
+            var limit := n.dot(pocket)+(n*radii).length()+0.057
+            depth = clampf((tip-limit)/full[i],0.0,tip)
+        # Plan the coat using the maximum loss, independent of condition.
+        deepest.append(Plane(cut_axis,tip-depth*full[i]))
+        if integ<88 and (i<2 or integ<70):
+            _split(cut_axis,tip-depth*actual[i])
     while scars.size()<MAX_SCARS:
         scars.append(Vector4(0,0,0,2))
 

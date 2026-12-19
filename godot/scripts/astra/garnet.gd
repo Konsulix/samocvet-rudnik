@@ -62,7 +62,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if integ<88 or "druzy" in common:
         _damage(seed_v)
         if integ<88 and "enhydro" in common:
-            _seal()
+            anchors["enhydro"][1] = Enhydro.rim(gems[0],pocket,axes)
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     root.name = TITLE
     _finish(root,seed_v)
@@ -96,6 +96,12 @@ func _damage(seed_v: int) -> void:
         var sign_x := side if i==0 else signf(g.center.x-gems[0].center.x)
         var strike := Vector3(sign_x*fracture.randf_range(0.61,1.22),
             fracture.randf_range(0.39,0.87),fracture.randf_range(0.17,0.50))
+        # A water-bearing specimen keeps its sealed pocket. Favour the
+        # far shoulder for the deepest impact, away from the liquid.
+        if i==0 and axes.x>0.0:
+            if form!=Form.PAIR and absf(pocket.x)>0.073:
+                strike.x = -signf(pocket.x)*absf(strike.x)
+            strike.z -= 0.47
         var away := bed.frame.y
         if form==Form.CROWN and i==1:
             away = -Vector3.BACK
@@ -103,20 +109,7 @@ func _damage(seed_v: int) -> void:
         var depth := 1.0 if i==0 else fracture.randf_range(0.19,0.69)
         if form==Form.CROWN and i==1:
             depth *= 0.51
-        g.break_corner(integ,strike,depth)
-
-# Keep the original pocket unless a cut would expose the water.
-func _seal() -> void:
-    var g := gems[0]
-    for i in range(g.aged,g.planes.size()):
-        var face := g.planes[i]
-        var n := g.frame*face.normal
-        if n.dot(pocket)+(n*axes).length()>face.d-0.055:
-            var lens := Enhydro.locate(sites)
-            pocket = lens[0]
-            axes = lens[1]
-            break
-    anchors["enhydro"][1] = Enhydro.rim(g,pocket,axes)
+        g.break_corner(integ,strike,depth,pocket,axes if i==0 else Vector3.ZERO)
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
     genes[key] = title
@@ -156,6 +149,9 @@ func _common(seed_v: int) -> void:
         _pin("limonite","Limonite",host,Vector3(-hand*0.42,-0.38,1.0))
     if "enhydro" in common:
         var lens := Enhydro.locate(sites)
+        if lens[1].x<0.10*lead.cut:
+            common.erase("enhydro")
+            return
         pocket = lens[0]
         axes = lens[1]
         _pin("enhydro","Enhydro",lead,Enhydro.rim(lead,pocket,axes))
