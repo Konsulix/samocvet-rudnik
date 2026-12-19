@@ -131,8 +131,19 @@ func go() -> void:
             specimen.position = -pin+Vector3.UP*0.045
         var dist := box.size[box.size.max_axis_index()] * 2.96 / zoom
         camera.look_at_from_position(Vector3(0, sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt))) * dist, Vector3.ZERO)
+        if options.has("overhead"):
+            camera.transform = Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3.UP*dist)
+            camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+            camera.size = maxf(box.size.x,box.size.z)*1.12/zoom
         if options.has("portrait"):
             set_backdrop(specimen.get_meta("glow",Color("3b3261")),dist)
+        var guide: Control
+        if options.has("study"):
+            var directory: String = get_script().resource_path.get_base_dir()
+            var script := load(directory.path_join("fluorite_guide.gd")) as GDScript
+            guide = script.new()
+            stage.add_child(guide)
+            guide.call("setup",camera,specimen,sd,options)
         print("STUDIO ", sd, " ", specimen.get_meta("astra_genes", {}), " ", box)
         for degrees in yaws:
             if options.has("roll"):
@@ -144,11 +155,13 @@ func go() -> void:
                     await RenderingServer.frame_post_draw
             else:
                 spin.rotation.y = deg_to_rad(float(degrees))
+            if guide: guide.queue_redraw()
             for frame in 4:
                 await RenderingServer.frame_post_draw
             var pic := stage.get_texture().get_image()
             var output := path.replace("@", sd).replace("%", degrees)
             var err := pic.save_png(output)
             print("STUDIO ", output, " ", error_string(err))
+        if guide: guide.free()
         specimen.free()
     quit()
