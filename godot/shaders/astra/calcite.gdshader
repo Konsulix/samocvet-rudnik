@@ -53,7 +53,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     float wear = surface.y;
     vec4 far = escape(p,d,owner,a,b,c);
     vec3 step_root = rotate_by(spin,d);
-    float rock = rock_hit(site,step_root,far.w*radius,false)/radius;
+    float rock = rock_hit(site,step_root,far.w*radius,false).x/radius;
     bool buried = rock<far.w;
     float depth = min(rock,far.w);
     vec3 first = p+d*depth;
@@ -70,7 +70,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
         last_dir = normalize(wave*metric);
         vec4 second = escape(first-normal_v*0.00027,last_dir,owner,a,b,c);
         vec3 start = site+step_root*(radius*depth);
-        float ground = rock_hit(start,rotate_by(spin,last_dir),second.w*radius,false)/radius;
+        float ground = rock_hit(start,rotate_by(spin,last_dir),second.w*radius,false).x/radius;
         buried = ground<second.w;
         back = min(ground,second.w);
         last = first+last_dir*back;
@@ -80,7 +80,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     vec3 probe = site+rotate_by(spin,last-p)*radius;
     vec4 through = vec4(0);
     if (buried) {
-        through = vec4(underfoot(probe,false),1.0);
+        through = vec4(underfoot(probe,vec2(0)),1.0);
     } else if (tir<0.5) {
         through = scene_ray(probe,rotate_by(spin,exit_dir),owner);
     }
