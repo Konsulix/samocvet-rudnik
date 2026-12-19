@@ -6,6 +6,7 @@ const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const Companion := preload("res://scripts/astra/garnet_companion.gd")
+const INCLUDE_COMPANIONS := false # Legacy kyanite, quartz and mica rosettes.
 const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
 enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
@@ -25,21 +26,25 @@ var inclusion_frame := Vector4.ZERO
 var hand: float
 var cut: float
 var wear: float
+var integ := 100
 var extinction: Vector3
 var glow: Color
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._make(seed_v,opts)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
-func _make(seed_v: int) -> Node3D:
+func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
+    integ = clampi(int(opts.get("integ",100)),0,100)
     rng.seed = seed_v ^ 0x7a381d90
     traits.seed = seed_v ^ 0x7fe45903
     _arrange(seed_v)
+    if integ<88:
+        _damage(seed_v)
     _palette()
     _inclusions()
     _finish(root,seed_v)
@@ -47,6 +52,26 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",glow)
     return root
+
+# Independent stream. The starting shape, orientation, age and matrix are
+# identical for all conditions of one find. Cut away from embedded roots.
+func _damage(seed_v: int) -> void:
+    var fracture := RandomNumberGenerator.new()
+    fracture.seed = seed_v ^ 0x5935a1d
+    var side := -hand if form==Form.PAIR else (1.0 if fracture.randf()>0.5 else -1.0)
+    for i in gems.size():
+        var g := gems[i]
+        var sign_x := side if i==0 else signf(g.center.x-gems[0].center.x)
+        var strike := Vector3(sign_x*fracture.randf_range(0.61,1.22),
+            fracture.randf_range(0.39,0.87),fracture.randf_range(0.22,0.62))
+        var away := bed.frame.y
+        if form==Form.CROWN and i==1:
+            away = -Vector3.BACK
+        strike = (strike+away*maxf(0.0,0.29-strike.dot(away))).normalized()
+        var depth := 1.0 if i==0 else fracture.randf_range(0.49,0.86)
+        if form==Form.CROWN and i==1:
+            depth *= 0.51
+        g.break_corner(integ,strike,depth)
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
     genes[key] = title
@@ -225,10 +250,11 @@ func _finish(root: Node3D, seed_v: int) -> void:
     bed.finish(root,centers)
     var scatter := Mica.new(seed_v,bed,gems)
     scatter.grow(glass)
-    var friend := Companion.new(seed_v,scatter,traits.randf())
-    if not friend.id.is_empty():
-        genes[friend.id] = friend.label
-        grown[friend.id] = [[friend.pin,friend.normal]]
+    if INCLUDE_COMPANIONS:
+        var friend := Companion.new(seed_v,scatter,traits.randf())
+        if not friend.id.is_empty():
+            genes[friend.id] = friend.label
+            grown[friend.id] = [[friend.pin,friend.normal]]
     scatter.finish(root,centers)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")

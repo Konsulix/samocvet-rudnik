@@ -3,7 +3,8 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const MAX_SCARS := 3
+const MAX_WEATHER := 3
+const MAX_SCARS := 6 # Natural scars followed by the condition cuts.
 
 var center: Vector3
 var frame: Basis
@@ -16,6 +17,8 @@ var planes: Array[Plane] = []
 var scars := PackedVector4Array()
 var faces: Array[PackedVector3Array] = []
 var intact: int
+var aged: int
+var damage := 0.0
 
 func _init(p: Vector3, basis: Basis, size: float, habit: float, age: float, rng: RandomNumberGenerator) -> void:
     center = p
@@ -42,9 +45,10 @@ func _init(p: Vector3, basis: Basis, size: float, habit: float, age: float, rng:
     intact = planes.size()
     for i in intact:
         faces.append(_section(i))
-    var chips := clampi(roundi(3.35*age + rng.randf_range(-0.49,0.58)),0,MAX_SCARS)
+    var chips := clampi(roundi(3.35*age + rng.randf_range(-0.49,0.58)),0,MAX_WEATHER)
     for i in chips:
         _chip(rng)
+    aged = planes.size()
     while scars.size() < MAX_SCARS:
         scars.append(Vector4(0,0,0,2))
 
@@ -86,18 +90,51 @@ func _section(index: int) -> PackedVector3Array:
 
 func _chip(rng: RandomNumberGenerator) -> void:
     var axis := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
+    _split(axis,_support(axis)-rng.randf_range(0.018,0.163)*(0.25+wear))
+
+func _support(axis: Vector3) -> float:
     var far := 0.0
     for polygon in faces:
         for p in polygon:
             far = maxf(far,axis.dot(p))
-    var gap := rng.randf_range(0.018,0.163) * (0.25+wear)
-    var d := far - gap
+    return far
+
+func _split(axis: Vector3, d: float) -> void:
     scars.append(Vector4(axis.x,axis.y,axis.z,d))
     var split := Plane(axis,d)
     planes.append(split)
     for i in faces.size():
         faces[i] = _clip(faces[i],split)
     faces.append(_section(planes.size()-1))
+
+# Grow the same two impact marks at successive levels of damage. The
+# secondary fracture meets the deep break in a fresh, oblique ridge.
+func break_corner(integ: int, strike: Vector3, strength: float) -> void:
+    if integ>=88:
+        return
+    var fall := 0.0
+    if integ>=70:
+        fall = lerpf(0.066,0.137,(87-integ)/17.0)
+    elif integ>=50:
+        fall = lerpf(0.248,0.391,(69-integ)/19.0)
+    else:
+        fall = lerpf(0.51,0.74,(49-integ)/49.0)
+    damage = strength*fall
+    bevel += 0.016*damage
+    var axis := (frame.transposed()*strike).normalized()
+    var side := Vector3(-strike.x,0.23,0.74).normalized()
+    var cross_axis := (frame.transposed()*side).normalized()
+    var rake := (frame.transposed()*(strike+Vector3(0,-0.63,0.51))).normalized()
+    var tip := _support(axis)
+    var lip := _support(cross_axis)
+    var shoulder := _support(rake)
+    scars.resize(aged-intact)
+    _split(axis,tip*(1.0-damage))
+    _split(cross_axis,lip*(1.0-0.64*damage))
+    if integ<70:
+        _split(rake,shoulder*(1.0-0.79*damage))
+    while scars.size()<MAX_SCARS:
+        scars.append(Vector4(0,0,0,2))
 
 func surface(direction: Vector3) -> Array:
     var ray := frame.transposed()*direction.normalized()
@@ -167,7 +204,7 @@ func draw(batch: Batch, id: int) -> void:
             mid += p
         mid /= float(poly.size())
         var n := planes[i].normal
-        var color := Color(tone,wear,1.0 if i>=intact else 0.0)
+        var color := Color(tone,wear,1.0 if i>=intact else 0.0,0.0 if i<aged else 1.0)
         var width := INF
         for j in poly.size():
             var line := (poly[j]-poly[j-1]).normalized()
@@ -183,18 +220,18 @@ func draw(batch: Batch, id: int) -> void:
             for k in steps:
                 var p := a.lerp(b,k/float(steps))
                 var f := grit.get_noise_3dv(p)
-                var damage := smoothstep(0.08,0.67,f)*wear*wear
-                var dent := 0.048*damage
+                var bruise := smoothstep(0.08,0.67,f)*(wear*wear+damage*1.16)
+                var dent := 0.048*bruise
                 var inset := minf(0.37,(bevel*(1.0+f*wear*0.75)+1.16*dent)/maxf(0.002,width))
                 lip.append(p*(1.0-0.43*bevel-dent))
                 skin.append(p.lerp(mid,inset))
-                breaks.append(damage)
+                breaks.append(bruise)
         for j in lip.size():
             var u := skin[j-1]
             var v := skin[j]
             var a := lip[j-1]
             var b := lip[j]
-            var edge := Color(tone,wear,minf(1.0,0.5+maxf(breaks[j-1],breaks[j])))
+            var edge := Color(tone,wear,minf(1.0,0.5+maxf(breaks[j-1],breaks[j])),damage)
             batch.local_tri(mid,u,v,n,color,uv)
             batch.local_tri(u,a,b,a+b,edge,uv)
             batch.local_tri(u,b,v,a+b,edge,uv)

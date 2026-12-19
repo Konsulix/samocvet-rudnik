@@ -15,7 +15,7 @@ uniform vec4 shelf;
 uniform vec4 cores[8];
 uniform vec4 spins[8];
 uniform vec4 habit[8];
-uniform vec4 chips[24];
+uniform vec4 chips[48];
 uniform int count;
 uniform float phase;
 uniform vec3 extinction;
@@ -78,8 +78,9 @@ vec4 escape(vec3 p,vec3 d,float h,int index) {
     float depth = travel(p,d,h);
     vec3 n = face_normal(p+d*depth,h);
     if (index < 0) return vec4(n,max(0.0,depth));
-    for (int j=0; j<3; ++j) {
-        vec4 crack = chips[index*3+j];
+    for (int j=0; j<6; ++j) {
+        if (float(j)>=habit[index].w) break;
+        vec4 crack = chips[index*6+j];
         float f = dot(d,crack.xyz);
         if (f>0.00001) {
             float t = (crack.w-dot(p,crack.xyz))/f;
@@ -177,7 +178,8 @@ vec4 beyond(vec3 origin,vec3 ray,int owner) {
         if (a>=b || a*c.w>=first) continue;
         vec3 n = face_normal(p+b*d,h);
         if (habit[i].w>0.0) {
-            fractures(i,p,d,a,b,n);
+            fractures(2*i,p,d,a,b,n);
+            if (habit[i].w>3.0) fractures(2*i+1,p,d,a,b,n);
             if (a>=b || a*c.w>=first) continue;
         }
         first = a*c.w;
@@ -241,6 +243,7 @@ void fragment() {
     float stone_id = COLOR.r;
     float wear = COLOR.g;
     float fresh = smoothstep(0.73,0.91,COLOR.b);
+    float fracture = id<0 ? 0.0 : COLOR.a;
     vec3 n = normalize(transpose(frame)*NORMAL);
     vec3 eye = normalize(transpose(frame)*VIEW);
     vec3 u = normalize(cross(n,abs(n.y)>0.88 ? vec3(1,0,0) : vec3(0,1,0)));
@@ -253,6 +256,11 @@ void fragment() {
                     +0.43*smoothstep(0.13,0.59,length(patch)));
     vec3 slope = (etch.r-0.5)*u+(etch.g-0.5)*v;
     vec3 bend = p*0.067*wear+slope*(0.133*erosion+fresh*0.35);
+    vec3 split = vec3(0.0);
+    if (fracture>0.0) {
+        split = texture(relief,patch*0.57+stone_id).xyz*2.0-1.0;
+        bend += fracture*(u*split.x+v*split.y)*0.46;
+    }
     n = normalize(n+bend*smoothstep(0.03,0.24,angle));
     vec3 d = refract(-eye,n,0.562);
     vec4 hit = escape(p,d,h,id);
@@ -350,6 +358,11 @@ void fragment() {
     vec3 spec = window*fresnel*(1.04-0.22*erosion-0.34*fresh);
     spec += vec3(0.069,0.079,0.092)*grazing + vec3(0.043,0.038,0.033)*fresh*etch.b;
     spec += vec3(0.057,0.064,0.068)*(length(slope)*erosion+0.24*etch.a*fresh)*(0.38+diffuse);
+    if (fracture>0.0) {
+        float grit = clamp(0.41+0.53*etch.b+0.63*split.x+0.48*split.y+0.47*etch.a,0.05,1.39);
+        body = mix(body,(vec3(0.064,0.057,0.052)+scatter*0.28)*grit*(0.24+diffuse),fracture*0.73);
+        spec *= 1.0-0.51*fracture;
+    }
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
     float grain = id < 0 ? 0.71 : 1.0;
     ALBEDO = ((1.0-fresnel)*body+spec*grain)*(0.31+0.69*free)*grain;
