@@ -7,7 +7,7 @@ $wlog = Join-Path $PSScriptRoot 'calcite_log.txt'
 $last = Join-Path $PSScriptRoot 'last_message_calcite.txt'
 Set-Location $w
 $deadline = (Get-Date).Date.AddHours(22)
-$first = 'Read art/astra/TASK.md, art/astra/TASK_calcite.md, and carry out TASK6 completely, on your own, until it is done or 22:00. Work on branch astra-calcite. Keep REPORT_calcite.md current after every step. Do not ask questions.'
+$first = 'Read art/astra/TASK.md, art/astra/TASK_calcite.md, and carry out TASK_calcite completely, on your own, until it is done or 22:00. Work on branch astra-calcite. Keep REPORT_calcite.md current after every step. Do not ask questions.'
 $again = 'Your calcite round run was interrupted by the usage limit. Re-read art/astra/TASK_calcite.md and REPORT_calcite.md, then go on with what is left, in order, until done or 22:00. Keep REPORT_calcite.md current. Do not ask questions.'
 function Note([string]$t) { "$(Get-Date -Format 'HH:mm:ss') $t" | Out-File $wlog -Append -Encoding utf8 }
 function Wait-Limit([string]$text) {
