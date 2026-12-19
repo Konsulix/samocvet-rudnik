@@ -54,6 +54,11 @@ func check_solids(node: MeshInstance3D, bed: TriangleMesh, habit: int) -> Packed
         if upper and start==0: continue
         check(touches(verts,start,i,bed),str(node.name," ",uv[start].x," misses bed"))
         attached += 1
+    if node.name==&"Points":
+        var material := node.mesh.surface_get_material(0) as ShaderMaterial
+        check(ranges.size()<=Cluster.LIMIT,"too many major prisms")
+        check(material.get_shader_parameter("count")==ranges.size(),"optical array length")
+        check(material.get_shader_parameter("inclusion")==Cluster.draws(seed_id).y,"wrong inclusion")
     if upper:
         var lead := index_mesh(verts.slice(0,ranges[0].y))
         if habit==Cluster.Habit.SCEPTRE:
@@ -88,6 +93,14 @@ func inspect(root_node: Node3D) -> void:
     check(root_node.get_meta("rock_share")==info,"share disagrees")
     var genes: Dictionary = root_node.get_meta("astra_genes")
     var grown: Dictionary = root_node.get_meta("grown")
+    var style := Cluster.draws(seed_id)
+    var expected := {}
+    if style.x: expected[Cluster.HABITS[style.x]] = Cluster.LABELS[style.x]
+    if style.y: expected[Cluster.INCLUSIONS[style.y]] = Cluster.NAMES[style.y]
+    if Cluster.Stilbite.occurs(seed_id,info.kind): expected.stilbite = "Stilbite"
+    check(root_node.name==Quartz.TITLE and not root_node.is_inside_tree(),"root contract")
+    check(genes==expected,"badge mismatch")
+    check(root_node.has_node("Stilbite")==expected.has("stilbite"),"missing or extra companion")
     check(genes.size()==grown.size() and genes.size()<=5,"callout count")
     for gene in genes:
         check(grown.has(gene) and grown[gene][0][0].is_finite()
