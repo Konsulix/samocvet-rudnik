@@ -21,13 +21,18 @@ static func pose(t: float, wet: bool, side: float) -> Basis:
         roll = side*0.295*(smoothstep(3.84,4.24,t)-2.0*smoothstep(4.93,5.49,t)
                 +smoothstep(6.39,6.70,t))
         yaw = 0.11*sin(s)
+        if side < 0:
+            var swing := pitch
+            pitch = -roll*0.94
+            roll = -swing*0.78
+            yaw = -0.10*sin(s*2.0)
     return Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.BACK,roll)
 
 static func label(stage: SubViewport, wet: bool, sd: String, size: int) -> Control:
     var bar := Control.new()
     stage.add_child(bar)
     bar.position = Vector2(0,size*0.919)
-    var shadow := Color("030417e3")
+    var shadow := Color("080b1afa")
     var plate := ColorRect.new()
     plate.color = shadow
     plate.size = Vector2(size,size*0.081)
@@ -52,7 +57,7 @@ static func label(stage: SubViewport, wet: bool, sd: String, size: int) -> Contr
 static func capture(tree: SceneTree, stage: SubViewport, spin: Node3D,
         camera: Camera3D, specimen: Node3D, sd: String, out_path: String) -> void:
     var wet := specimen is Enhydro
-    var side := 1.0 if int(sd)%2 == 0 else -1.0
+    var side := 1.0 if (int(sd) & 2) != 0 else -1.0
     var size := stage.size.x
     var bar := label(stage,wet,sd,size)
     var stream := FileAccess.open(out_path,FileAccess.WRITE)
@@ -71,9 +76,9 @@ static func capture(tree: SceneTree, stage: SubViewport, spin: Node3D,
         # Show a true macro of the host. A wider shot hides the settling
         # movement on the smaller crystals when four views are playing.
         specimen.position = -Vector3(core.x,core.y,core.z)-offset*core.w
-        camera.position = camera.position.normalized()*core.w*pocket.x*8.46
+        camera.position = camera.position.normalized()*core.w*pocket.x*(8.44 if side>0 else 9.16)
     else:
-        camera.position *= 1.028
+        camera.position *= 1.074
     camera.v_offset = -camera.position.length()*0.015
     for wait_frame in 30:
         await RenderingServer.frame_post_draw

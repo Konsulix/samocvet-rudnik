@@ -102,8 +102,8 @@ func seal(mat: ShaderMaterial, host: Cell) -> void:
     _wall(Vector3(-1,0.22,0.09),1.084+0.082*t)
     _wall(Vector3(1,0.37,-0.064),1.291-0.084*g)
     var split := -1.0 if t < 0.5 else 1.0
-    _wall(Vector3(split,-1.19-0.27*t,0.153),1.25+0.09*g)
-    _wall(Vector3(-split,-0.39,-0.124),1.036+0.11*t)
+    _wall(Vector3(split,-1.47-0.26*t,0.33),1.39+0.093*g)
+    _wall(Vector3(-split,-0.67,-0.24),1.065+0.11*t)
     offset = _ceiling(pocket.transposed()*Vector3.UP)
     glass.set_shader_parameter("cavity",Vector4(axes.x,axes.y,axes.z,radius))
     glass.set_shader_parameter("pocket_basis",pocket)

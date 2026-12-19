@@ -435,6 +435,11 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     vec2 uv = (wall.xy+vec2(-0.15,0.44)*wall.z)*vec2(0.49,0.17);
     vec3 detail = textureLod(veils,uv+seed,1.3).rgb;
     float path = depth/cavity.z;
+    // Crystal terraces cross the lower wall at unequal depths. Broken,
+    // tapering highlights mark healed portions of the fracture.
+    float basal = smoothstep(0.06,0.93,-wall.y);
+    float ridges = smoothstep(0.30,0.71,detail.r-0.14*wall.x*wall.y);
+    path += basal*(ridges-0.55)*0.66;
     float coverage = smoothstep(0.0,0.19,path+0.17*(detail.r-0.53));
     vec3 chips = textureLod(veils,(wall.xy+wall.z*vec2(0.27,-0.41))*vec2(1.47,0.64)-seed,1.8).rgb;
     float broken = smoothstep(0.31,0.64,detail.g*0.49+chips.r*0.51);
@@ -442,7 +447,7 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     // interrupt the caustic at the small terraces that fill the fracture.
     float clear = smoothstep(0.0,1.23,path+0.46*detail.g);
     coverage *= mix(0.18+0.79*broken,1.0,clear);
-    vec3 n = normalize(front+(0.075+0.22*(1.0-clear))*(detail+chips-1.0));
+    vec3 n = normalize(front+(0.063+0.18*(1.0-clear))*(detail+chips-1.0));
     vec3 wet = refract(ray,n,1.072);
     bool mirror = dot(wet,wet)<0.1;
     if (mirror) wet = reflect(ray,n);
@@ -450,10 +455,11 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     // Disturb the main transmission ray *before* tracing the crystal.
     // The vein behind this wall, the other crystals and the matrix all
     // inherit the same displacement. No colour buffer is sampled.
-    vec3 deflect = mirror ? 0.058*(wet-ray) : (bent-ray)*0.82+(wet-ray)*0.21;
+    vec3 deflect = mirror ? 0.058*(wet-ray) : (bent-ray)*0.74+(wet-ray)*0.23;
+    deflect *= min(1.0,0.23*inversesqrt(max(0.0001,dot(deflect,deflect))));
     vec3 nf = studio_normal(pocket_basis*n);
     vec3 nr = studio_normal(pocket_basis*rear);
-    float lip_shift = 0.44*(detail.r-0.5)+0.23*(chips.g-0.5);
+    float lip_shift = 0.59*(detail.r-0.5)+0.36*(chips.g-0.5);
     float caustic = 1.0-smoothstep(0.0,0.51,abs(path-0.74+lip_shift));
     float ledge = 1.0-smoothstep(0.0,0.28,abs(path-1.36+lip_shift));
     float light = clamp(0.18-0.63*nf.y-0.42*nr.y+0.17*nf.x,0.0,1.0);
@@ -462,7 +468,8 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     gain = 0.56+0.32*detail.g+0.39*light-0.31*reflectivity;
     vec3 ice = vec3(0.45,0.83,1.0);
     vec3 liquid = vec3(0.002,0.013,0.026)*(0.8+light);
-    liquid += ice*light*(0.01+0.15*broken)*detail.g;
+    liquid += ice*light*(0.024+0.19*broken)*detail.g;
+    liquid += ice*basal*ledge*(0.05+0.17*ridges);
     liquid += mix(ice,water,0.21)*(0.11+0.89*flare)*
               (caustic*(0.058+0.54*light)+ledge*0.18+0.14*reflectivity);
     liquid += reflection(studio_normal(pocket_basis*reflect(ray,n)))*
@@ -475,20 +482,27 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     float center = -dot(delta,trace);
     vec3 v = (delta+center*trace)/cavity.w;
     float g = dot(v,v);
-    if (center>0.0 && g<1.27) {
+    if (center>0.0 && g<3.36) {
+        // The narrow wetting film curves up toward the ceiling either
+        // side of the bubble. This glint travels with the meniscus.
+        vec2 rim_uv = studio_normal(pocket_basis*v).xy;
+        float climb = 0.67+0.27*smoothstep(0.78,1.64,abs(rim_uv.x));
+        float contact = 1.0-smoothstep(0.0,0.22,abs(rim_uv.y-climb));
+        float meniscus = contact*smoothstep(0.86,1.33,g)*(1.0-smoothstep(1.54,3.36,g));
+        liquid += ice*(0.13+0.48*broken)*meniscus;
         vec3 normal = normalize(v-trace*sqrt(max(0.0,1.0-g)));
         vec3 gas = studio_normal(pocket_basis*normal);
         float arc = 1.0-smoothstep(0.0,0.31,abs(g-0.71+0.08*gas.x));
         float flash = smoothstep(0.896,0.992,dot(gas,normalize(vec3(-0.49,0.45,0.75))));
         float gleam = smoothstep(0.933,0.999,dot(gas,normalize(vec3(-0.21,0.56,0.81))));
         float silver = smoothstep(0.23,0.88,0.68*gas.x-0.75*gas.y);
-        vec3 air = vec3(0.009,0.023,0.034)+ice*0.058*(1.0-g);
+        vec3 air = vec3(0.009,0.023,0.034)+ice*0.058*max(0.0,1.0-g);
         air += ice*arc*(0.044+0.75*silver);
         air += vec3(1.0,0.98,0.93)*(1.32*flash+0.82*gleam);
         air += ice*0.14*smoothstep(0.30,0.92,gas.y);
         float mask = 1.0-smoothstep(0.78,1.21,g);
         deflect = mix(deflect,0.24*v,mask);
-        gain = mix(gain,0.14+0.37*(1.0-g),mask);
+        gain = mix(gain,0.14+0.37*max(0.0,1.0-g),mask);
         liquid = mix(liquid,air,mask);
         opacity = max(opacity,1.0-smoothstep(0.95,1.22,g));
     }
