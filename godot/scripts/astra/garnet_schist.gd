@@ -25,15 +25,15 @@ var rock := Batch.new()
 var rim := PackedVector3Array()
 var top_count := 0
 
-func _init(seed_v: int, slope: Basis, size: Vector3) -> void:
+func _init(seed_v: int, slope: Basis, size: Vector3, margin := Vector2(1.27,1.43)) -> void:
     rng.seed = seed_v ^ 0x7d352ce6
     frame = slope
     # Keep the original bed coordinates for every crystal and the fold
     # beneath it. Only the broken perimeter moves outwards.
     growth_span = Vector2(size.x,size.z)
-    width = size.x*1.27
+    width = size.x*margin.x
     thickness = size.y
-    depth = size.z*1.43
+    depth = size.z*margin.y
     phase = rng.randf_range(0.0,6.28)
     strike = rng.randf_range(-0.25,0.25)
     pale = rng.randf()

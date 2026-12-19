@@ -324,14 +324,19 @@ func _more_lip(across: float, front: float, back: float) -> void:
         breaks[i] = f
 
 func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3,
-        survey: Callable = Callable()) -> ShaderMaterial:
+        survey: Callable = Callable(), kind := "medium") -> ShaderMaterial:
     var start := rng.state
-    _more_lip(1.30,1.55,1.33)
+    match kind:
+        "medium": _more_lip(1.30,1.55,1.33)
+        "wide": _more_lip(1.68,2.03,1.70)
     var mesh := _block(survey)
     while mesh == null:
         rng.state = start
         grid.clear()
-        _more_lip(1.09,1.14,1.10)
+        if kind == "compact":
+            _more_lip(1.075,1.32,1.16)
+        else:
+            _more_lip(1.09,1.14,1.10)
         mesh = _block(survey)
     rock = mesh
     _polish(mesh)

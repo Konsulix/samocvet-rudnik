@@ -131,15 +131,20 @@ func _pick_life(choices: Array, target: int) -> void:
                 pockets.append(p)
                 if life.size()==target: return
 
-func plan(terrain: PackedVector3Array) -> bool:
+func plan(terrain: PackedVector3Array, kind := "medium") -> bool:
     slot.clear()
     var rock := TriangleMesh.new()
     rock.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*32.0)*terrain)
     var choices := []
     var target := rng.randi_range(27,39)
-    if _floor(choices,rock)<0.38: return false
+    var open := _floor(choices,rock)
+    if kind == "medium" and open < 0.38: return false
+    if kind == "wide" and open < 0.62: return false
     _pick_slot(choices)
     _pick_life(choices,target)
+    # A compact rim needs a supported seat and a few clear patches,
+    # without growing to medium size just to meet the dense sample quota.
+    if kind == "compact": return life.size() >= 12 and area.size() >= 40
     return area.size()>=600 and life.size()>=20 and not slot.is_empty()
 
 func allows(p: Vector3, radius: float) -> bool:

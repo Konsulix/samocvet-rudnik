@@ -13,6 +13,7 @@ const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const LIMIT := 10
 # The game reserves the rock for its own companion. Keep the older
 # spray generator available without shifting the other random rolls.
@@ -474,7 +475,8 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         if original_sizes.is_empty() or cells[i].size > original_sizes[i]+0.00001:
             sites.shade(prism,cells[i].center)
         prisms.append(prism)
-    var lode := bed.bake(parent, centers, water, sites.plan)
+    var kind := RockShare.roll(seed_v ^ 0x68af31c7)
+    var lode := bed.bake(parent, centers, water, sites.plan.bind(kind), kind)
     lode.set_shader_parameter("spins",spins)
     lode.set_shader_parameter("habit",optics)
     Inclusions.iron(lode,SHARED.limonite if genes.has("limonite") else {})

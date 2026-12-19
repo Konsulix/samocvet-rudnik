@@ -13,6 +13,7 @@ const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Labels := preload("res://scripts/astra/garnet_labels.gd")
 const INCLUDE_COMPANIONS := false # Legacy kyanite, quartz and mica rosettes.
 const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
@@ -98,15 +99,19 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
 # In a crowded crown all the small shelves can be roofed over. Expose a
 # wider shoulder of the same rock before cutting any damage into the gems.
 func _layout(seed_v: int) -> void:
+    var kind := RockShare.roll(seed_v ^ 0x53db2671)
+    var margin := Vector2(1.27,1.43)
+    if kind == "compact": margin = Vector2.ONE
+    if kind == "wide": margin = Vector2(1.65,1.86)
     for spread: float in [1.0,1.15,1.36]:
         rng.seed = seed_v ^ 0x7a381d90
         traits.seed = seed_v ^ 0x7fe45903
         gems.clear()
         genes.clear()
         anchors.clear()
-        _arrange(seed_v,spread)
+        _arrange(seed_v,margin*spread)
         sites = Sites.new(seed_v,bed,gems)
-        if sites.life.size()>=22 and sites.slot.size>=0.061:
+        if sites.life.size()>=(12 if kind == "compact" else 22) and sites.slot.size>=0.061:
             break
 
 # Independent stream. The starting shape, orientation, age and matrix are
@@ -165,7 +170,7 @@ func _common(seed_v: int) -> void:
         var host := gems[4] if form==Form.CROWN else lead
         _pin("limonite","Limonite",host,Vector3(-hand*0.42,-0.38,1.0))
 
-func _arrange(seed_v: int, spread := 1.0) -> void:
+func _arrange(seed_v: int, margin: Vector2) -> void:
     var roll := traits.randf()
     if roll<0.20:
         form = Form.PAIR
@@ -199,15 +204,14 @@ func _arrange(seed_v: int, spread := 1.0) -> void:
         slope *= 0.53
         pitch *= 0.68
         size.y *= 0.82
-    size *= Vector3(spread,1.0,spread)
-    var frame := Basis(Vector3.BACK,slope/spread)*Basis(Vector3.RIGHT,pitch/spread)*Basis(Vector3.UP,_f(-0.22,0.22))
+    var frame := Basis(Vector3.BACK,slope)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.22,0.22))
     # Present the mineral side throughout the turn from the side view
     # into +Z. Apply the same yaw to the schist, roots and facet frames.
     var turn := Basis.IDENTITY
     if form==Form.SEAM:
         turn = Basis(Vector3.UP,0.40-atan2(frame.y.x,frame.y.z))
         frame = turn*frame
-    bed = Schist.new(seed_v,frame,size)
+    bed = Schist.new(seed_v,frame,size,margin)
     match form:
         Form.PAIR: _pair()
         Form.SEAM:
