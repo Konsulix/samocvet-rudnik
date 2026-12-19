@@ -14,12 +14,15 @@ varying flat mat3 frame;
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
-    frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
-                 normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
-                 normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
+    // Copper is built directly in specimen space. Only azurite needs
+    // separate crystal frames for cleavage and longitudinal striations.
+    vec4 q = copper ? vec4(0,0,0,1) : CUSTOM1;
+    frame = mat3(normalize(m*rotate_by(q,vec3(1,0,0))),
+                 normalize(m*rotate_by(q,vec3(0,1,0))),
+                 normalize(m*rotate_by(q,vec3(0,0,1))));
     site = VERTEX;
-    spin = CUSTOM1;
-    local = CUSTOM0.xyz;
+    spin = q;
+    local = copper ? VERTEX : CUSTOM0.xyz;
 }
 
 void fragment() {

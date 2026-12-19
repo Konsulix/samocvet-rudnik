@@ -291,7 +291,7 @@ func _wire(p: Vector3,dir: Vector3,length_v: float,w: float,level: int) -> void:
     var previous := _ring(now,x,z,w,angle)
     var tint := Color(rng.randf(),rng.randf(),rng.randf(),rng.randf())
     for i in 6:
-        ore.local_tri(previous[i-1],now,previous[i],-dir,tint,Vector2.ZERO)
+        ore.triangle(previous[i-1],now,previous[i],-dir,tint)
     var slope := _f(-0.33,0.33)
     var side := 1.0 if rng.randf()<0.5 else -1.0
     for j in count:
@@ -303,8 +303,8 @@ func _wire(p: Vector3,dir: Vector3,length_v: float,w: float,level: int) -> void:
         var ring := _ring(next,x,z,width,angle)
         for i in 6:
             var out := ring[i]+ring[i-1]-2.0*next
-            ore.local_tri(previous[i-1],previous[i],ring[i],out,tint,Vector2.ZERO)
-            ore.local_tri(previous[i-1],ring[i],ring[i-1],out,tint,Vector2.ZERO)
+            ore.triangle(previous[i-1],previous[i],ring[i],out,tint)
+            ore.triangle(previous[i-1],ring[i],ring[i-1],out,tint)
         if level>0 and j<count-1 and rng.randf()<0.86:
             if rng.randf()<0.82: side *= -1.0
             var branch := (x*side+dir*_f(0.24,0.91)+z*_f(-0.63,0.52)).normalized()
@@ -317,15 +317,15 @@ func _wire(p: Vector3,dir: Vector3,length_v: float,w: float,level: int) -> void:
         now = next
         previous = ring
     for i in 6:
-        ore.local_tri(previous[i-1],now+dir*w*0.29,previous[i],dir,tint,Vector2.ZERO)
+        ore.triangle(previous[i-1],now+dir*w*0.29,previous[i],dir,tint)
 
 func _knot(p: Vector3,y: Vector3,x: Vector3,z: Vector3,r: float,tint: Color) -> void:
     var turn := _f(0,TAU)
     var row := _ring(p,x,z,r,turn)
     for i in 6:
         var out := row[i]+row[i-1]-2.0*p
-        ore.local_tri(row[i-1],p+y*r,row[i],out+y*r,tint,Vector2.ZERO)
-        ore.local_tri(row[i-1],p-y*r*0.75,row[i],out-y*r,tint,Vector2.ZERO)
+        ore.triangle(row[i-1],p+y*r,row[i],out+y*r,tint)
+        ore.triangle(row[i-1],p-y*r*0.75,row[i],out-y*r,tint)
 
 # Copper plates over the joints in little stacks. Growth stays parallel
 # within one patch, giving adjacent square and triangular mirror faces.
@@ -356,14 +356,14 @@ func _grain(p: Vector3,x: Vector3,y: Vector3,z: Vector3,tint: Color) -> void:
         var b := axes[(j+1)%3]
         var c := axes[(j+2)%3]
         for i in 2:
-            ore.local_tri(p+(a+b),p+(a+c),p+(a-b),a,tint,Vector2.ZERO)
-            ore.local_tri(p+(a+b),p+(a-b),p+(a-c),a,tint,Vector2.ZERO)
+            ore.triangle(p+(a+b),p+(a+c),p+(a-b),a,tint)
+            ore.triangle(p+(a+b),p+(a-b),p+(a-c),a,tint)
             a = -a
     for i in 8:
         var a := x if i&1 else -x
         var b := y if i&2 else -y
         var c := z if i&4 else -z
-        ore.local_tri(p+(a+b),p+(a+c),p+(b+c),a+b+c,tint,Vector2.ZERO)
+        ore.triangle(p+(a+b),p+(a+c),p+(b+c),a+b+c,tint)
 
 func finish(parent: Node3D,veils: Texture2D) -> void:
     var mat := ShaderMaterial.new()
