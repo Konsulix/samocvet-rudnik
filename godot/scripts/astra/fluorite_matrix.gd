@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const ROCK := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
+const ROCK := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const FIELDS := "res://assets/astra/inclusions.png"
 const RAYS := 132
 const LIP := 18
@@ -24,6 +24,8 @@ var chisel := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 var surface := PackedVector3Array()
 var grid := {}
+var carbonate: Vector4
+var fissure: Vector4
 
 func _init(seed_v: int, span: float, aspect: float) -> void:
     rng.seed = seed_v ^ 0x4267bd16
@@ -44,6 +46,15 @@ func _init(seed_v: int, span: float, aspect: float) -> void:
     for i in corners:
         var a := TAU * (i + _f(-0.18, 0.18)) / corners
         outline.append(Vector2.from_angle(a) * _f(0.84, 1.11) * Vector2(width, depth))
+
+    # A separate history keeps the crystal positions and growth sequence
+    # independent of the amount of weathering and vein fill.
+    var host := RandomNumberGenerator.new()
+    host.seed = seed_v ^ 0x58ab1047
+    carbonate = Vector4(host.randf(),host.randf(),host.randf(),host.randf())
+    var dip := host.randf_range(0.23,1.10) * (-1.0 if host.randf()<0.5 else 1.0)
+    var axis := Vector3(dip,1.0,host.randf_range(-0.49,0.49)).normalized()
+    fissure = Vector4(axis.x,axis.y,axis.z,host.randf_range(-0.03,0.44))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
@@ -79,6 +90,7 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("veils", load(FIELDS))
     mat.set_shader_parameter("shelf", Vector4(width, depth, slope, pitch))
     mat.set_shader_parameter("phase", phase)
+    mat.set_shader_parameter("carbonate", carbonate)
 
 # Small crystals are only a few millimetres high. Ground them against the
 # actual displaced triangles, using a local spatial index for vertical rays.
@@ -193,5 +205,6 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
     bind(mat)
     mat.set_shader_parameter("cores", contact)
     mat.set_shader_parameter("relief", load("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
+    mat.set_shader_parameter("fissure", fissure)
     mat.set_shader_parameter("bounce", tint)
     mesh.finish(parent, "Lode", mat)

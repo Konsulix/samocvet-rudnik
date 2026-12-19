@@ -7,6 +7,7 @@ uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
 uniform sampler2D dendrites : hint_default_black, repeat_disable, filter_linear_mipmap;
 uniform vec4 shelf;
+uniform vec4 carbonate;
 uniform float phase;
 uniform vec4 cores[10];
 uniform vec4 spins[10];
@@ -184,9 +185,10 @@ float bed_hit(vec3 p, vec3 ray, float reach) {
 }
 
 vec4 substrate(vec3 q) {
-    vec3 grit = textureLod(stone,q.xz*vec2(0.46,0.54)+phase,1.3).rgb;
+    vec3 grit = textureLod(stone,q.xz*0.68+phase,1.3).rgb;
     float dust = textureLod(veils,q.xz*0.73,1.4).g;
-    return vec4((0.012+grit*(0.39+dust))*vec3(0.64,0.76,1.05),0.90);
+    vec3 bed = mix(vec3(0.77,0.83,0.92),vec3(1.09,0.92,0.72),carbonate.x);
+    return vec4(bed*(0.009+grit.g*(0.30+0.54*dust)*(0.78+0.46*carbonate.y)),0.90);
 }
 
 // Relative thickness of three deposition periods at an interior point.
