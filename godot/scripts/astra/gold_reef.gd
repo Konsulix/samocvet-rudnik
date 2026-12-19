@@ -71,6 +71,48 @@ func _init(seed_v: int, cluster: Branches) -> void:
         var f := up.rotated(bed.frame.y,t*1.25-0.61)
         cluster._shaft(top-0.041*up,f,bed.frame.y,_f(0.23,0.56),_f(0.066,0.124),1)
 
+    _reverse_face()
+
+# This fracture runs right through the host. Locate the exit iteratively
+# because the heel is stepped and the vein is inclined inside the slab.
+# Small isolated flakes here keep the reverse different from the lode face.
+func _reverse_face() -> void:
+    var n_marks := bed.footmarks.size()
+    var axis := bed.frame.y*(3.0*Lode.SCALE)
+    var strike := bed.frame.x+bed.frame.z*bed.fault
+    var clusters := rng.randi_range(3,6)
+    for i in clusters:
+        var anchor := ((i+_f(0.23,0.78))/clusters-0.5)*1.62*bed.width
+        var shear := _f(-0.15,0.13)
+        var bearing := _f(-0.61,0.58)
+        var radius := _f(0.047,0.11)
+        for j in rng.randi_range(5,11):
+            var x := anchor+_f(-0.144,0.141)
+            var z := bed.fault*x-0.056*sin(5.6*x+bed.phase)+shear
+            z += bearing*(x-anchor)+_f(-0.057,0.059)
+            var h := -bed.height
+            var hit := {}
+            for k in 3:
+                var ray := bed.frame*Vector3(x,0,z-0.46*h)*Lode.SCALE
+                hit = bed.skin.intersect_segment(ray-axis,ray+axis)
+                if hit.is_empty(): break
+                h = bed.frame.y.dot(hit.position)/Lode.SCALE
+            if hit.is_empty() or h>-0.15: continue
+            var p: Vector3 = hit.position/Lode.SCALE
+            var n: Vector3 = hit.normal
+            if n.dot(bed.frame.y)>0: n = -n
+            var tangent := strike.slide(n).normalized()
+            if tangent.length_squared()<0.9: continue
+            var basis := Basis(tangent,n,tangent.cross(n)).rotated(n,bearing+_f(-0.29,0.27))
+            var r := radius*_f(0.27,1.14)
+            var size := Vector3(_f(0.95,1.68),_f(0.27,0.64),_f(0.51,0.93))*r
+            if j%3==0:
+                smith.bud(p,basis,size,0.61)
+            else:
+                smith.clot(p,basis,size,0.74)
+    # This map belongs to the front alone. The 3D field handles the back.
+    bed.footmarks.resize(n_marks)
+
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
