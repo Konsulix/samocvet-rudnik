@@ -44,6 +44,42 @@ vec4 ghost(vec2 shell,vec2 kernel,float distance,vec3 speck,float strength) {
     return vec4(rust+lip*vec3(0.38,0.17,0.032),min(0.95,iron+lip*0.52));
 }
 
+// A healed split parallel to the back cleavage. At its front, tiny
+// air gaps flash in patches. The two rays meet the same stepped edge
+// at different places. The front follows the longer edge of the rhomb.
+vec4 cleavage(vec3 p,vec3 d,float distance,mat3 a,float salt,float wear) {
+    float rate = dot(d,a[0]);
+    if (abs(rate)<0.0001) return vec4(0);
+    float t = (-0.78+0.29*ink.w-dot(a[0],p))/rate;
+    if (t<=0.0 || t>=distance) return vec4(0);
+    vec3 n = normalize(a[0]);
+    vec3 u = normalize(cross(n,length(a[1])<length(a[2]) ? a[2] : a[1]));
+    vec3 v = cross(n,u);
+    vec3 q = p+d*t;
+    vec2 uv = vec2(dot(q,u),dot(q,v));
+    if (v.y<0.0) uv.y = -uv.y;
+    uv.y -= ink.x*0.68+0.14;
+    if (ink.z>1.5) uv.x = -uv.x;
+    vec3 grain = textureLod(veils,uv*vec2(0.55,0.93)+salt,0.79).rgb;
+    vec3 cracks = textureLod(terraces,uv*vec2(0.37,0.48)-ink.yw,0.92).rgb;
+    float x = uv.x+ink.w;
+    float h = uv.y+0.052*(grain.g-0.5)+0.029*(cracks.r-0.5);
+    h += floor(4.0*x+grain.r*0.83)*0.024+0.081*max(0.0,x);
+    float front = smoothstep(0.0,0.084,min(t,distance-t));
+    float reach = 1.0-smoothstep(0.32,1.26,x+0.49*grain.r);
+    float edge = 1.0-smoothstep(0.004,0.024,abs(h));
+    float width = 0.045+0.27*max(0.0,grain.r-0.35*x)+0.12*wear;
+    float leaf = smoothstep(0.008,0.051,h)*(1.0-smoothstep(0.0,width,h));
+    float steep = abs(rate)/length(a[0]);
+    float spacing = (h+0.029*grain.g)*(1.7+6.6*ink.y)*steep;
+    vec3 film = vec3(0.51)+0.43*cos(vec3(5.4,6.6,8.1)*(spacing+0.42));
+    float flash = 0.41+0.57*max(0.0,(frame*reflect(d,n)).y);
+    float silver = edge*(0.39+0.83*grain.r)+leaf*(0.68+2.6*cracks.b);
+    vec3 gleam = mix(film,vec3(0.86,0.95,1.0),0.29+0.49*edge);
+    float amount = front*reach*min(0.96,silver);
+    return vec4(gleam*flash,amount);
+}
+
 // A discontinuous healed fissure running parallel to a cleavage plane.
 // Bright scraps change with the incident ray rather than the screen.
 vec3 fissure(vec3 p,vec3 d,float distance,float salt,float wear,vec3 light) {

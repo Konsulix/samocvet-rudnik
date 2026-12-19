@@ -145,6 +145,11 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     }
     body += fissure(p,d,depth,salt,wear,glint);
     if (group==4) {
+        if (owner==0 && deposit==0) {
+            vec4 leaf = cleavage(p,d,depth,a,salt,wear);
+            body = mix(body,leaf.rgb,leaf.a);
+            alpha = mix(alpha,1.0,leaf.a);
+        }
         float stairs = 0.063+0.21*smoothstep(0.43,0.76,cloud.r+0.18*silk.g);
         body += glint*min(0.49,fringe)*stairs;
         body += fissure(p.zyx,d.zyx,depth,0.9*salt+0.19,wear+0.22,glint)*0.92;
