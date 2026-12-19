@@ -42,6 +42,8 @@ vec3 section(vec2 p) {
     return vec3(p.y,0.866025404*p.x-0.5*p.y,-0.866025404*p.x-0.5*p.y);
 }
 
+#include "res://shaders/astra/smoky_inside.gdshaderinc"
+
 vec3 to3(vec3 w,float y) {
     return vec3(0.866025404*(w.y-w.z),y,w.x-0.5*(w.y+w.z));
 }
@@ -124,11 +126,13 @@ vec4 beyond(vec3 origin,vec3 d,int owner,vec3 smoke) {
     float floor_t = (dot(shelf.zw,origin.xz)-origin.y)/min(-0.0001,slope);
     vec3 ground = origin+d*clamp(floor_t,0.0,6.0);
     vec2 g = ground.xz/shelf.xy;
-    if (slope<0.0 && floor_t>0.0 && dot(g,g)<1.02) {
-        nearest = floor_t;
+    if (slope<0.0 && dot(g,g)<1.07) {
+        nearest = max(0.0,floor_t);
         vec3 rock = textureLod(stone,ground.xz*vec2(0.48,0.51)+vec2(phase,-0.32*phase),1.6).rgb;
         vec3 grit = textureLod(granite,vec2(ground.x+0.48*ground.z,-0.15*ground.x-0.88*ground.z)*0.68+phase*0.68,1.6).rgb;
-        result = vec4(base_color*(0.16+1.91*rock)*(0.34+1.84*grit),1.0);
+        float margin = 1.0-smoothstep(0.58,1.07,dot(g,g)+0.17*(rock.r-0.4));
+        float contact = mix(0.36,1.0,smoothstep(0.0,0.39,floor_t));
+        result = vec4(base_color*(0.24+1.64*rock)*(0.48+1.53*grit)*contact,0.79*margin);
     }
     for (int i=0;i<12;i++) {
         if (i>=neighbors) break;
@@ -193,7 +197,7 @@ void fragment() {
     vec2 st = mix(face.xz,vec2(across,face.y),side);
     vec4 growth = texture(fields,st*vec2(0.46,0.294)+vec2(seed,phase+0.63*seed));
     float steps = (growth.b-0.48)*side;
-    float etched = growth.a*wear;
+    float etched = growth.a*wear*(0.71-0.55*side);
     float scars = broken*(growth.r-0.5+growth.g*0.53);
     vec2 warp = vec2(0.011*across+0.013*(growth.r-0.5),steps*0.17+0.009*(face.y-0.52*h));
     warp *= wear+0.17;
@@ -225,11 +229,11 @@ void fragment() {
     if (peak.w>0.5) level = 0.46+0.54*abs(level*2.0-1.0);
     float band = smoothstep(0.46+0.15*seed,0.83+0.06*seed,level+0.102*(fume-0.5));
     float warmth = clamp(0.87*warm+0.22*seed+0.31*(cloud.r-0.5),0.0,1.0);
-    vec3 dye = mix(vec3(0.733,0.823,0.898),vec3(0.484,0.805,1.149),warmth);
+    vec3 dye = mix(vec3(0.75,0.814,0.851),vec3(0.47,0.771,1.127),warmth);
     float depth = density*(0.55+1.57*radius)*(0.783+0.453*seed)*(0.369+1.31*fume);
     float growth_stage = level+0.093*(plume.r-0.49)+0.048*mid.x;
     float zone = smoothstep(0.45,0.49,growth_stage)-smoothstep(0.50,0.585,growth_stage);
-    depth *= 0.458+0.576*smoothstep(0.11,0.64,level)+1.08*band+0.34*zone*wear;
+    depth *= 0.379+0.482*smoothstep(0.11,0.64,level)+1.051*band+0.34*zone*wear;
     if (morion) depth *= mix(1.52,2.39,smoothstep(0.145,0.76,level));
     vec3 absorption = dye*depth;
     vec3 trans = exp(-absorption*length_in);
@@ -253,7 +257,7 @@ void fragment() {
     float lace = 1.0-smoothstep(0.007,0.109,rim2);
     lamp += (0.04+0.46*internal)*glint*(0.13+0.87*window);
     lamp += vec3(1.13,0.94,0.72)*(strand+0.61*lace*internal)*(0.098+0.69*window);
-    lamp += vec3(0.87,0.817,0.757)*(0.018+0.243*window*window)*(1.0-0.86*obstruction);
+    lamp += vec3(0.87,0.846,0.824)*(0.038+0.278*window*window)*(1.0-0.76*obstruction);
     vec3 body = trans*lamp + (1.0-trans)*smoke*(0.138+0.22*window)*exp(-depth*1.18);
     float cusp = exp(-rim*24.0)*(0.25+1.18*glint.r);
     body += vec3(0.593,0.348,0.149)*cusp*exp(-absorption*hit.w*0.68);
@@ -261,7 +265,9 @@ void fragment() {
     float milk = (1.0-smoothstep(0.0,0.405,level))*(0.32+0.93*fume);
     float veil = smoothstep(0.29,0.87,plume.g)*0.63+0.31*cloud.g;
     body += mix(vec3(0.63,0.66,0.745),vec3(0.89,0.736,0.542),warmth)*(
-            0.068*milk+(0.109*wear+0.03)*veil)*(0.24+0.76*window)*exp(-0.54*depth*hit.w);
+            0.146*milk+(0.131*wear+0.03)*veil)*(0.24+0.76*window)*exp(-0.54*depth*hit.w);
+    float pixel = clamp(length(fwidth(cell.xyz))*0.54,0.002,0.096);
+    if (radius>0.12) body = inside_quartz(body,start,ray,hit.w,h,id,absorption,seed,wear,pixel);
     float height = clamp(face.y/h,0.0,1.0);
     float touch = smoothstep(-0.047,0.08+radius*0.68,site.y-dot(site.xz,shelf.zw));
     float ao = mix(0.088,1.0,touch);

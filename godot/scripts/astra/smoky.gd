@@ -29,7 +29,18 @@ static func build(seed_v: int) -> Node3D:
     var habit: String = Layout.HABITS[plan.habit]
     var key := habit.to_snake_case()
     genes[key] = habit
-    sites[key] = [plan.prisms[0].pin(0.74)]
+    var badge := 0
+    var fraction := 0.78
+    match plan.habit:
+        Layout.Habit.GALE,Layout.Habit.JAPAN: badge = 1
+        Layout.Habit.GWINDEL: badge = plan.leaders-3
+        Layout.Habit.SCEPTRE: fraction = 0.25
+        Layout.Habit.TRAVERSE: fraction = 0.18
+    sites[key] = [plan.prisms[badge].pin(fraction)]
+    if plan.inside!=Layout.Inside.NONE:
+        var feature: String = Layout.INCLUSIONS[plan.inside]
+        genes[feature.to_snake_case()] = feature
+        sites[feature.to_snake_case()] = [plan.prisms[0].pin(0.535)]
     if plan.morion:
         genes["morion"] = "Morion"
         sites["morion"] = [plan.prisms[0].pin(0.91)]
@@ -50,6 +61,12 @@ static func _glass(plan: Layout) -> ShaderMaterial:
     mat.set_shader_parameter("warm",plan.warm)
     mat.set_shader_parameter("density",plan.opacity)
     mat.set_shader_parameter("morion",plan.morion)
+    mat.set_shader_parameter("inclusion",plan.inside)
+    var count := 1
+    if plan.habit==Layout.Habit.JAPAN: count = 2
+    if plan.habit==Layout.Habit.GWINDEL: count = plan.leaders-1
+    if plan.habit==Layout.Habit.GALE: count = 3
+    mat.set_shader_parameter("marked",count)
     mat.set_shader_parameter("shelf",Vector4(plan.size.x,plan.size.y,plan.slope.x,plan.slope.y))
     mat.set_shader_parameter("base_color",[Vector3(0.34,0.31,0.25),Vector3(0.077,0.128,0.14),
             Vector3(0.26,0.156,0.118)][plan.rock])
