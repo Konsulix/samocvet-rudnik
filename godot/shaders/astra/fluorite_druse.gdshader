@@ -22,15 +22,16 @@ void fragment() {
     vec3 tint;
     vec3 light;
     if (kind==0) {
-        tint = mix(vec3(0.15,0.11,0.083),vec3(0.35,0.33,0.29),hue);
-        light = vec3(0.056,0.060,0.074)*(0.24+bright);
+        tint = mix(vec3(0.147,0.108,0.072),vec3(0.41,0.37,0.31),hue);
+        light = vec3(0.041,0.037,0.029)*(0.17+bright);
+        ROUGHNESS = 0.39+0.19*dust.g;
     } else if (kind==1 || kind==3) {
-        vec3 metal = mix(vec3(0.12,0.095,0.106),vec3(0.28,0.29,0.36),hue);
-        if (kind==3) metal = mix(vec3(0.68,0.31,0.064),vec3(0.89,0.58,0.21),hue);
+        vec3 metal = mix(vec3(0.056,0.043,0.034),vec3(0.133,0.14,0.15),hue);
+        if (kind==3) metal = mix(vec3(0.21,0.125,0.049),vec3(0.47,0.34,0.15),hue);
         tint = metal;
-        light = metal*(0.015+0.42*bright);
-        ROUGHNESS = 0.29+0.14*dust.g;
-        METALLIC = 0.93;
+        light = metal*(0.05+0.18*bright);
+        ROUGHNESS = 0.39+0.21*dust.g;
+        METALLIC = 0.67;
     } else {
         float s = COLOR.b;
         float ac = COLOR.g;
