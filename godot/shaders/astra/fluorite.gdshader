@@ -347,18 +347,18 @@ vec4 moss(vec3 p, vec3 d, vec3 inv_d, float reach, float r, float seed) {
     vec3 q = rotate_by(spin,surface)/r;
     vec2 uv = q.xy + q.z*vec2(0.61,-0.74);
     vec3 bank = textureLod(veils,uv*vec2(0.29,0.13)+seed,1.1).rgb;
-    vec3 leaves = textureLod(veils,(q.zy+q.x*vec2(-0.71,0.28))*0.54-seed,1.0).rgb;
-    vec3 motes = textureLod(veils,uv*0.95+seed,0.55).rgb;
+    vec3 leaves = textureLod(veils,(q.zy+q.x*vec2(-0.71,0.28))*0.33-seed,1.6).rgb;
+    vec3 motes = textureLod(veils,uv*0.76+seed,1.09).rgb;
     float ledge = 1.0-smoothstep(0.0,0.29,border(surface,r));
     float sweep = q.y + 0.47*(seed-0.5)*q.x + 0.32;
     float plume = 1.0-smoothstep(0.04,0.83,abs(sweep+0.69*(bank.r-0.5)));
-    float fill = 0.40*bank.r+0.27*leaves.g+0.36*plume+0.10*ledge;
-    float dust = 0.19*(motes.r-0.5)+0.48*motes.b+0.29*leaves.b;
-    float dense = smoothstep(0.57,0.78,fill+dust);
+    float fill = 0.37*bank.r+0.23*leaves.g+0.48*plume+0.09*ledge;
+    float dust = 0.11*(motes.r-0.5)+0.29*motes.b+0.32*leaves.b;
+    float dense = smoothstep(0.51,0.76,fill+dust);
     float cover = smoothstep(0.0,0.09,min(h.y,reach)-max(h.x,0.0));
-    float light = clamp(0.71*leaves.r+0.58*motes.g+0.38*motes.b-0.13,0.0,1.0);
-    vec3 tint = mix(vec3(0.005,0.021,0.012),vec3(0.074,0.32,0.041),light*light);
-    tint += vec3(0.42,0.51,0.14)*(motes.b+0.21*bank.b)*light;
+    float light = clamp(0.64*leaves.r+0.49*motes.g+0.28*motes.b+0.19*(1.0-plume)-0.07,0.0,1.0);
+    vec3 tint = mix(vec3(0.002,0.012,0.008),vec3(0.105,0.31,0.055),light*light);
+    tint += vec3(0.35,0.43,0.12)*(motes.b+0.22*bank.b)*light;
     return vec4(tint,cover*dense);
 }
 
@@ -560,6 +560,7 @@ void fragment() {
         float mask = dust.a*(0.39+0.56*stage);
         body = mix(body,dust.rgb*(0.82+0.47*key)+body*0.08,mask);
         alpha = mix(alpha,0.97,mask);
+        fog *= 1.0-0.54*mask;
     }
     if (inclusion==1 && owner==lead) {
         vec4 band = film(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
