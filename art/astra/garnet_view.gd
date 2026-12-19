@@ -52,6 +52,59 @@ func _bounds(node: Node3D) -> AABB:
             box = box.merge(piece) if box.has_volume() else piece
     return box
 
+func _ink(tint: Color) -> StandardMaterial3D:
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    mat.roughness = 0.35
+    mat.emission_enabled = true
+    mat.emission = tint
+    mat.emission_energy_multiplier = 0.60
+    return mat
+
+func _marker(parent: Node3D, shape: Mesh, p: Vector3, n: Vector3) -> void:
+    var item := MeshInstance3D.new()
+    item.mesh = shape
+    item.position = p
+    item.quaternion = Quaternion(Vector3.UP,n)
+    parent.add_child(item)
+
+func _markers(node: Node3D) -> void:
+    var tip := SphereMesh.new()
+    tip.radius = 0.019
+    tip.height = 0.038
+    tip.material = _ink(AQUA)
+    var stalk := CylinderMesh.new()
+    stalk.top_radius = 0.006
+    stalk.bottom_radius = 0.005
+    stalk.height = 0.067
+    stalk.material = _ink(Color("218d99"))
+    for pair: Array in node.get_meta("life_spots"):
+        var p: Vector3 = pair[0]
+        var n: Vector3 = pair[1]
+        _marker(node,stalk,p+n*0.033,n)
+        _marker(node,tip,p+n*0.067,n)
+    var slot: Dictionary = node.get_meta("companion_slot")
+    var axis: Vector3 = slot.normal
+    var base: Vector3 = slot.pos
+    var r: float = slot.size
+    var ring := TorusMesh.new()
+    ring.inner_radius = r-0.009
+    ring.outer_radius = r+0.009
+    ring.material = _ink(GOLD)
+    _marker(node,ring,base+axis*0.061,axis)
+    var shaft := CylinderMesh.new()
+    shaft.height = 1.12*r
+    shaft.top_radius = 0.012
+    shaft.bottom_radius = 0.012
+    shaft.material = ring.material
+    _marker(node,shaft,base+axis*0.56*r,axis)
+    var arrow := CylinderMesh.new()
+    arrow.height = 0.39*r
+    arrow.bottom_radius = 0.22*r
+    arrow.top_radius = 0.0
+    arrow.material = ring.material
+    _marker(node,arrow,base+axis*1.27*r,axis)
+
 func _caption(layer: CanvasLayer, words: String, x: float, y: float, size: float, tint: Color, right := false) -> void:
     var label := Label.new()
     layer.add_child(label)
@@ -100,6 +153,7 @@ func go() -> void:
             spin.rotation = Vector3.ZERO
             var pitch := deg_to_rad(13.0)
             if mode=="hooks":
+                _markers(specimen)
                 pitch = deg_to_rad(31.0)
                 spin.rotation.y = deg_to_rad(pose)
             if mode=="tilt":

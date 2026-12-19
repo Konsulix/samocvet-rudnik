@@ -6,6 +6,7 @@ const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const Companion := preload("res://scripts/astra/garnet_companion.gd")
+const Sites := preload("res://scripts/astra/garnet_sites.gd")
 const INCLUDE_COMPANIONS := false # Legacy kyanite, quartz and mica rosettes.
 const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
@@ -248,7 +249,10 @@ func _finish(root: Node3D, seed_v: int) -> void:
     cuts.resize(LIMIT)
     chips.resize(LIMIT*Crystal.MAX_SCARS)
     bed.finish(root,centers)
-    var scatter := Mica.new(seed_v,bed,gems)
+    var sites := Sites.new(seed_v,bed,gems)
+    root.set_meta("life_spots",sites.life)
+    root.set_meta("companion_slot",sites.slot)
+    var scatter := Mica.new(seed_v,bed,gems,sites)
     scatter.grow(glass)
     if INCLUDE_COMPANIONS:
         var friend := Companion.new(seed_v,scatter,traits.randf())

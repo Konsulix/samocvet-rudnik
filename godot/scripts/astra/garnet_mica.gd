@@ -5,19 +5,22 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
+const Sites := preload("res://scripts/astra/garnet_sites.gd")
 enum Kind { BIOTITE, MUSCOVITE, QUARTZ, KYANITE, ROSE, POINTS }
 const SEED_CUT := 1.825
 
 var bed: Schist
+var sites: Sites
 var gems: Array[Crystal]
 var rng := RandomNumberGenerator.new()
 var grains := Batch.new()
 var tumble := PackedVector3Array()
 var children := PackedVector4Array()
 
-func _init(seed_v: int, schist: Schist, hosts: Array[Crystal]) -> void:
+func _init(seed_v: int, schist: Schist, hosts: Array[Crystal], ledges: Sites) -> void:
     rng.seed = seed_v ^ 0x5c13cf4
     bed = schist
+    sites = ledges
     gems = hosts
     var pattern := Crystal.new(Vector3.ZERO,Basis.IDENTITY,1.0,SEED_CUT,0.0,rng)
     for poly in pattern.faces:
@@ -98,6 +101,8 @@ func _plate(p: Vector3, n: Vector3, along: Vector3, size: float, kind: int, valu
         var a := TAU*(i+_f(-0.13,0.13))/6.0
         var s := size*_f(0.69,1.19)
         top.append(c+(along*cos(a)+across*w*sin(a))*s+h*_f(0.64,1.0))
+    if sites.occupied(c,size*1.41):
+        return
     var t := Vector2(kind,1.0)
     var edge := Vector2(kind,0.38)
     var base := Vector2(kind,0.57)
@@ -120,7 +125,7 @@ func _sugar(glass: Batch) -> void:
         var p := _sample(rng.randf()<0.91)
         var r := _f(0.011,0.056)
         var gap := _clearance(p)
-        if gap<r*0.39 or gap>0.26:
+        if gap<r*0.39 or gap>0.26 or sites.occupied(p,r):
             continue
         var near := false
         for g in children:
