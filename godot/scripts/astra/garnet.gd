@@ -5,6 +5,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
+const Companion := preload("res://scripts/astra/garnet_companion.gd")
 const LIMIT := 12
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
 enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
@@ -198,6 +199,10 @@ func _finish(root: Node3D, seed_v: int) -> void:
     bed.finish(root,centers)
     var scatter := Mica.new(seed_v,bed,gems)
     scatter.grow()
+    var friend := Companion.new(seed_v,scatter,traits.randf())
+    if not friend.id.is_empty():
+        genes[friend.id] = friend.label
+        grown[friend.id] = [[friend.pin,friend.normal]]
     scatter.finish(root,centers,extinction)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
