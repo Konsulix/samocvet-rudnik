@@ -6,8 +6,10 @@ const TITLE := "Calcite"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Seam := preload("res://scripts/astra/calcite_seam.gd")
 const Habit := preload("res://scripts/astra/calcite_habit.gd")
+const Growth := preload("res://scripts/astra/calcite_growth.gd")
 
 var seam: Seam
+var growth: Growth
 var genes := {}
 var grown := {}
 var cores := PackedVector4Array()
@@ -31,12 +33,21 @@ func _make(seed_v: int) -> Node3D:
         var gem := seam.gems[i]
         _pack(gem)
         gem.emit(glass,i,grit)
+    growth = Growth.new(seed_v,seam)
+    growth.grow()
     _labels()
     seam.bed.bake()
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/calcite_host.gdshader")
     _bind(host)
     seam.bed.finish(root,host)
+    var late := ShaderMaterial.new()
+    late.shader = load("res://shaders/astra/calcite_growth.gdshader")
+    _bind(late)
+    late.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    late.set_shader_parameter("water",seam.core)
+    late.set_shader_parameter("rim",seam.rim)
+    growth.young.finish(root,"Druse",late)
     glass.finish(root,"Spar",_optics())
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
