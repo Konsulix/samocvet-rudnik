@@ -58,6 +58,15 @@ void fragment() {
     vec3 color = mix(base,sheet,0.54*mica);
     color = mix(color,vec3(0.168,0.067,0.024),iron*0.80);
     color = mix(color,vec3(0.46,0.427,0.366),quartz*0.79);
+    float marble = smoothstep(0.66,0.90,shelf.w);
+    float seam = abs(vein + 0.18 + (dirt-0.29)*0.20 + 0.31*site.z);
+    float line = 1.0-smoothstep(0.012,0.037,abs(seam-0.13));
+    float chalk = smoothstep(0.085,0.36,0.68*dirt+0.31*mean3(scan)+0.071*bump.x);
+    vec3 ivory = mix(vec3(0.11,0.082,0.049),vec3(0.44,0.405,0.342),chalk);
+    ivory = mix(ivory,vec3(0.18,0.071,0.017),iron*0.79);
+    color = mix(color,ivory,marble*(0.78-0.52*line));
+    float chlorite = smoothstep(0.17,0.51,dirt+0.08*bump.x)*(1.0-smoothstep(0.11,0.39,shelf.w));
+    color = mix(color,vec3(0.041,0.093,0.069)*(0.37+mica),chlorite*0.81);
     color *= (0.18+2.31*mean3(scan))*(0.39+1.51*dirt)*mix(0.18,1.31,COLOR.r);
     color *= clamp(0.72+0.39*bump.z + 0.49*bump.y - 0.31*bump.x,0.18,1.52);
     ALBEDO = color*(0.073+0.927*light);

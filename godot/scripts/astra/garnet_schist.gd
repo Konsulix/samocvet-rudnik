@@ -13,6 +13,8 @@ var thickness: float
 var phase: float
 var strike: float
 var pale: float
+var marble: float
+var block: float
 var rng := RandomNumberGenerator.new()
 var relief := FastNoiseLite.new()
 var rock := Batch.new()
@@ -28,6 +30,9 @@ func _init(seed_v: int, slope: Basis, size: Vector3) -> void:
     phase = rng.randf_range(0.0,6.28)
     strike = rng.randf_range(-0.25,0.25)
     pale = rng.randf()
+    marble = smoothstep(0.65,0.93,pale)
+    block = 0.46*marble + 0.54*smoothstep(-0.74,0.82,sin(phase*1.76))
+    thickness *= 0.90+0.54*block
     relief.seed = rng.randi_range(-10000000,10000000)
     relief.frequency = rng.randf_range(2.5,4.6)
     relief.fractal_octaves = 4
@@ -35,7 +40,7 @@ func _init(seed_v: int, slope: Basis, size: Vector3) -> void:
     _carve()
 
 func elevation(x: float, z: float) -> float:
-    return 0.09*relief.get_noise_2d(x,z) + 0.036*sin(5.3*x+3.1*z+phase) \
+    return (0.088+0.061*block)*relief.get_noise_2d(x,z) + 0.036*sin(5.3*x+3.1*z+phase) \
         + 0.054*cos(3.2*z-1.6*x+phase) - 0.085*pow(x/width,2.0) - 0.035*pow(z/depth,2.0)
 
 func point(x: float, z: float) -> Vector3:
@@ -47,6 +52,9 @@ func _make_outline() -> void:
     for i in 12:
         var a := TAU*(i+rng.randf_range(-0.33,0.33))/12.0
         var v := Vector2.from_angle(a)*rng.randf_range(0.83,1.08)
+        var shear := v.rotated(phase)
+        var edge := maxf(absf(shear.x),absf(shear.y))
+        v *= lerpf(1.0,clampf(0.90/edge,0.95,1.16),block)
         corners.append(v*Vector2(width,depth))
     for j in corners.size():
         for k in 6:
@@ -86,15 +94,17 @@ func _carve() -> void:
     var drift := Vector3(rng.randf_range(-0.37,0.37),0,rng.randf_range(-0.19,0.15))
     var ridge := rng.randf_range(0.13,0.51)
     var skew := rng.randf_range(-0.31,0.31)
-    var layers := rng.randi_range(13,20)
+    var layers := rng.randi_range(13,20)-roundi(5.0*block)
     for k in range(1,layers+1):
         var t := k/float(layers)
-        var r := 1.0-0.81*pow(t,2.2) + 0.07*sin(PI*t) + rng.randf_range(-0.043,0.038)
+        var r := 1.0-0.81*pow(t,2.2+block*1.52) + 0.05*sin(PI*t) + rng.randf_range(-0.043,0.038)
         var ring := PackedVector3Array()
         for j in SEGMENTS:
             var edge := rim[j]
             var warp := relief.get_noise_3d(edge.x*0.68,edge.z,t*0.72)
-            var w := r + 0.113*warp + rng.randf_range(-0.031,0.031)
+            var cleft := maxf(0.0,cos(phase+2.6*edge.x+2.9*edge.z+0.67*t))
+            var w := r + 0.122*warp + rng.randf_range(-0.031,0.031)
+            w -= (0.06+0.28*block)*cleft*cleft*sin(PI*t)
             var p := edge*maxf(0.03,w) + drift*(t*t)
             var down := t*thickness*(1.0+skew*edge.x+0.13*edge.z)
             var fold := ridge * (0.32*warp+strike*edge.x)*sin(PI*t)
