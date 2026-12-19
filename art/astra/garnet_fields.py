@@ -1,4 +1,4 @@
-"""Generate the four periodic scalar fields used by the garnet shader.
+"""Generate the periodic growth fields and optional horsetail densities.
 
 From the repository root, run python art/astra/garnet_fields.py (NumPy).
 RG store the slope of a partly dissolved face, B the cloud density, A
@@ -81,17 +81,46 @@ def volume():
     return cloud, mica
 
 
-def save(fields):
+def fibres():
+    # Three fans share a tiny source grain. The shader splits the density
+    # channels across non-parallel planes, so their parallax differs.
+    for k in range(3):
+        density = np.zeros_like(x)
+        t = 0.79 - y[:, 0]
+        for bundle in range(8):
+            curve = (bundle + 0.35 * k + rng.uniform(-0.2, 0.2)) / 8.0
+            speed = -0.61 + 1.21 * curve
+            bow = 0.28 + 0.36 * curve + rng.normal(0.0, 0.08)
+            for _ in range(rng.integers(4, 10)):
+                along = speed + rng.normal(0, 0.023)
+                end = rng.uniform(0.42, 0.80) - 0.24 * (curve - 0.5)**2
+                tilt = rng.normal(0.0, 0.028)
+                u = 0.385 + t * (along + t * (bow + tilt - t * 0.39))
+                u += 0.0016 * np.sin(28.0 * t + rng.uniform(0.0, 6.28))
+                r = rng.uniform(0.51, 1.33) * (1.0 - 0.42 * t)
+                c = np.floor(u * SIDE).astype(int)
+                xi = c[:, None] + np.arange(-5, 6)[None, :]
+                yi = np.arange(SIDE)[:, None]
+                dist = (xi - u[:, None] * SIDE) / r[:, None]
+                fade = smooth((end - t) * 9) * smooth(160 * t)
+                fade *= 0.71 + 0.23 * np.sin(18 * t + 0.12 * c) + rng.normal(0, 0.05, t.shape)
+                alpha = np.exp(-0.5 * dist**2) * fade[:, None] * rng.uniform(0.35, 1.35)
+                density[yi, xi % SIDE] += alpha
+        yield 1.0 - np.exp(-density)
+
+
+def save(fields, path):
     def block(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
 
     data = np.uint8(np.round(255 * np.clip(np.stack(fields, axis=2), 0.0, 1.0)))
-    header = struct.pack(">IIBBBBB", SIDE, SIDE, 8, 6, 0, 0, 0)
+    header = struct.pack(">IIBBBBB", SIDE, SIDE, 8, 6 if len(fields) == 4 else 2, 0, 0, 0)
     rows = b"".join(b"\0" + row.tobytes() for row in data)
-    OUT.write_bytes(b"\x89PNG\r\n\x1a\n" + block(b"IHDR", header)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + block(b"IHDR", header)
                     + block(b"IDAT", zlib.compress(rows, 9)) + block(b"IEND", b""))
-    print("GROWTH", data.shape, data.mean((0, 1)), data.std((0, 1)))
+    print(path.name, data.shape, data.mean((0, 1)), data.std((0, 1)))
 
 
 if __name__ == "__main__":
-    save([*plane(), *volume()])
+    save([*plane(), *volume()], OUT)
+    save(list(fibres()), OUT.with_name("garnet_fibres.png"))

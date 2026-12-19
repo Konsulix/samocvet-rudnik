@@ -8,6 +8,7 @@ const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const LIMIT := 12
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
 enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
+enum Interior { PLAIN, HORSETAIL, AMBER }
 
 var rng := RandomNumberGenerator.new()
 var traits := RandomNumberGenerator.new()
@@ -17,6 +18,8 @@ var genes := {}
 var grown := {}
 var form := Form.OUTCROP
 var variety := Variety.WINE
+var interior := Interior.PLAIN
+var inclusion_frame := Vector4.ZERO
 var hand: float
 var cut: float
 var wear: float
@@ -36,6 +39,7 @@ func _make(seed_v: int) -> Node3D:
     traits.seed = seed_v ^ 0x7fe45903
     _arrange(seed_v)
     _palette()
+    _inclusions()
     _finish(root,seed_v)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -156,6 +160,22 @@ func _palette() -> void:
         extinction = Vector3(0.76,4.04,3.13).lerp(Vector3(1.23,3.82,4.07),tone)
         glow = Color("642233").lerp(Color("643928"),tone)
 
+func _inclusions() -> void:
+    var roll := traits.randf()
+    if form == Form.SEAM:
+        return
+    var lead := gems[0]
+    if variety == Variety.DEMANTOID and roll < 0.71:
+        interior = Interior.HORSETAIL
+        var tilt := Vector2.from_angle(_f(-0.49,0.42))
+        inclusion_frame = Vector4(tilt.x,tilt.y,_f(0.10,0.26),_f(0.91,1.19))
+        lead.wear *= 0.71
+        _pin("horsetail","Horsetail",lead,Vector3(-0.13,0.03,1.0))
+        _pin("demantoid","Demantoid",lead,Vector3(0.51*hand,0.39,1.0))
+    elif variety == Variety.WINE and roll < 0.13:
+        interior = Interior.AMBER
+        _pin("amber","Amber core",lead,Vector3(-0.014,0.05,1.0))
+
 func _finish(root: Node3D, seed_v: int) -> void:
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
@@ -184,6 +204,10 @@ func _finish(root: Node3D, seed_v: int) -> void:
     bed.bind(mat,centers)
     mat.set_shader_parameter("bed_profile",bed.profile())
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
+    mat.set_shader_parameter("inclusion",interior)
+    if interior == Interior.HORSETAIL:
+        mat.set_shader_parameter("sheet",inclusion_frame)
+        mat.set_shader_parameter("fibres",load("res://assets/astra/garnet_fibres.png"))
     mat.set_shader_parameter("habit",cuts)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("chips",chips)

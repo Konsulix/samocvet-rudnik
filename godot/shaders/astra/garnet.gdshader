@@ -7,6 +7,9 @@ uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform sampler2D bed_profile : repeat_disable, filter_linear;
+uniform sampler2D fibres : hint_default_black, repeat_disable, filter_linear_mipmap;
+uniform int inclusion;
+uniform vec4 sheet;
 uniform mat3 strata;
 uniform vec4 shelf;
 uniform vec4 cores[12];
@@ -170,6 +173,33 @@ vec2 inner_span(vec3 p,vec3 d,float r,float limit) {
     return clamp(vec2(enter,leave),vec2(0.0),vec2(limit));
 }
 
+// Three non-parallel fans spring from the same dark grain. Clip all
+// intersections to the part of the ray that is actually in the stone.
+vec4 horsetail(vec3 p,vec3 d,float reach,float grain) {
+    vec3 u = vec3(sheet.xy,0.0);
+    vec3 v = vec3(-sheet.y,sheet.x,0.0);
+    vec3 s = vec3(dot(p,u)+0.13,dot(p,v)+0.29,p.z-sheet.z);
+    vec3 ray = vec3(dot(d,u),dot(d,v),d.z);
+    vec3 a = vec3(-0.49,0.19,0.54);
+    vec3 b = vec3(-0.22,-0.06,0.29);
+    vec3 den = vec3(ray.z)+ray.x*a+ray.y*b;
+    vec3 t = -(s.z+s.x*a+s.y*b)/(den+mix(vec3(-0.0001),vec3(0.0001),step(vec3(0.0),den)));
+    vec3 cover = smoothstep(vec3(0.0),vec3(0.063),min(t,reach-t))*smoothstep(vec3(0.10),vec3(0.44),abs(den));
+    t = clamp(t,vec3(0.0),vec3(reach));
+    vec3 x = 0.385 + (s.x+ray.x*t)*sheet.w;
+    vec3 y = 0.79 - (s.y+ray.y*t)*0.84;
+    vec3 hairs = vec3(texture(fibres,vec2(x.x,y.x)).r,
+                      texture(fibres,vec2(x.y,y.y)).g,
+                      texture(fibres,vec2(x.z,y.z)).b);
+    vec3 weight = hairs*cover*exp2(-0.59*t);
+    float fill = dot(weight,vec3(1.0,0.81,0.66));
+    float root = length(s+ray*clamp(-dot(s,ray),0.0,reach));
+    float seed = 1.0-smoothstep(0.021,0.041,root);
+    vec3 straw = mix(vec3(0.52,0.245,0.052),vec3(1.01,0.91,0.47),grain);
+    vec3 color = straw*(0.39+0.42*grain+0.30*abs(ray.y)+0.16*hairs.g);
+    return vec4(mix(color,vec3(0.015,0.011,0.006),seed),max(seed,1.0-exp2(-2.87*fill)));
+}
+
 void fragment() {
     vec3 p = crystal.xyz*0.99994;
     float h = crystal.w;
@@ -247,6 +277,16 @@ void fragment() {
     float residue = (fines.y*(0.16+smoothstep(0.0,0.18,core))+veil.y*0.58+deep.y*0.25);
     body += (vec3(0.11,0.09,0.069)+scatter*0.66)*residue*(0.057+wear*0.28)*(0.31+diffuse);
     body *= 1.0-0.29*min(cloud,1.0);
+    if (id==0 && inclusion==1) {
+        vec4 plume = horsetail(turn(spin,p),turn(spin,d),hit.w,fines.x);
+        body = mix(body,plume.rgb,plume.a);
+    } else if (id==0 && inclusion==2) {
+        float amber = smoothstep(0.03,0.53,core);
+        vec3 shell = exp2(-extinction*(0.13+0.52*span.x));
+        vec3 honey = mix(vec3(0.39,0.076,0.009),vec3(1.21,0.67,0.082),fines.x);
+        vec3 light = honey*shell*(0.29+0.81*bounce+0.46*veil.x);
+        body = mix(body,light+0.21*body,amber*(0.72+0.24*deep.x));
+    }
     vec3 r = frame*reflect(-eye,n);
     float blur = 0.043+0.084*wear+0.12*fresh;
     vec3 window = studio(normalize(r+0.69*radius*frame*p),blur);
