@@ -31,12 +31,34 @@ func touches(g: Habit, p: PackedVector3Array) -> bool:
             return true
     return false
 
+func sealed(gem: Habit, index: int) -> void:
+    var edges: Array[Vector3] = []
+    for poly in gem.faces:
+        for i in poly.size():
+            var a := poly[i-1]
+            var b := poly[i]
+            if a.distance_squared_to(b)<1.0e-8:
+                continue
+            var found := false
+            for j in range(0,edges.size(),2):
+                if edges[j].distance_squared_to(b)<1.0e-8 and edges[j+1].distance_squared_to(a)<1.0e-8:
+                    edges.remove_at(j+1)
+                    edges.remove_at(j)
+                    found = true
+                    break
+            if not found:
+                edges.append(a)
+                edges.append(b)
+    if not edges.is_empty():
+        check(false,"unpaired crystal edges %d %s" % [index,str(edges)])
+
 func contacts(seam: Seam) -> void:
     var attached: Array[int] = []
     var pending: Array[int] = []
     var samples: Array[PackedVector3Array] = []
     for i in seam.gems.size():
         var gem := seam.gems[i]
+        sealed(gem,i)
         var points := PackedVector3Array([gem.center])
         var faces := 0
         for j in gem.faces.size():
