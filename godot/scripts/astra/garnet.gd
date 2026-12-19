@@ -17,6 +17,7 @@ var rng := RandomNumberGenerator.new()
 var traits := RandomNumberGenerator.new()
 var gems: Array[Crystal] = []
 var bed: Schist
+var sites: Sites
 var genes := {}
 var grown := {}
 var anchors := {}
@@ -44,6 +45,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     rng.seed = seed_v ^ 0x7a381d90
     traits.seed = seed_v ^ 0x7fe45903
     _arrange(seed_v)
+    sites = Sites.new(seed_v,bed,gems)
     if integ<88:
         _damage(seed_v)
     _palette()
@@ -249,7 +251,6 @@ func _finish(root: Node3D, seed_v: int) -> void:
     cuts.resize(LIMIT)
     chips.resize(LIMIT*Crystal.MAX_SCARS)
     bed.finish(root,centers)
-    var sites := Sites.new(seed_v,bed,gems)
     root.set_meta("life_spots",sites.life)
     root.set_meta("companion_slot",sites.slot)
     var scatter := Mica.new(seed_v,bed,gems,sites)

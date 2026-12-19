@@ -5,6 +5,7 @@ extends RefCounted
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const CELL := 0.116
+const VIEW := Vector3(0,0.215,1)
 
 var bed: Schist
 var gems: Array[Crystal]
@@ -95,15 +96,25 @@ func _survey() -> void:
             continue
         var q := inv*p
         var reach := Vector2(q.x/bed.width,q.z/bed.depth).length()
-        var strength := 2.92*room+0.20*n.y+0.23*p.z+0.09*n.z+0.068*p.y
-        strength -= 0.34*(1.0-smoothstep(0.055,0.155,room))
-        strength -= 0.23*absf(reach-0.73)+0.29*maxf(0.0,-0.13-q.y)
+        var strength := 1.21*minf(0.198,room)+0.32*n.y+0.21*p.z+0.074*n.z+0.04*p.y
+        strength -= 0.83*(1.0-smoothstep(0.041,0.132,room))
+        strength -= 0.45*absf(reach-0.71)+0.39*maxf(0.0,-0.039-q.y)
+        if room>0.065 and _front(p+n*minf(room,0.19)):
+            strength += 0.31
         strength += rng.randf_range(-0.041,0.041)
         ranking.append(Vector2(strength,positions.size()))
         positions.append(p)
         normals.append(n)
         radii.append(room)
     ranking.sort()
+
+func _front(p: Vector3) -> bool:
+    for gem in gems:
+        var inv := gem.frame.transposed()
+        var end := inv*(p-gem.center)/gem.radius
+        if not Geometry3D.segment_intersects_convex(end+inv*VIEW*(4.0/gem.radius),end,gem.planes).is_empty():
+            return false
+    return true
 
 # Favour a small shelf with support on several sides of the stem.
 func _support(p: Vector3, r: float) -> int:
@@ -122,11 +133,20 @@ func _support(p: Vector3, r: float) -> int:
 
 func _reserve() -> void:
     var score := -INF
-    for j in mini(32,ranking.size()):
+    for j in mini(50,ranking.size()):
         var entry := ranking[-1-j]
         var i := int(entry.y)
-        var r := minf(0.209,radii[i]*0.88)
-        var value := entry.x+0.022*_support(positions[i],r)
+        var r := minf(0.196,radii[i]*0.885)
+        var hits := _support(positions[i],r)
+        if hits<6 and r>0.115:
+            var reduced := r*0.71
+            var tighter := _support(positions[i],reduced)
+            if tighter>hits:
+                r = reduced
+                hits = tighter
+        var value := entry.x+0.098*hits+0.29*r
+        if _front(positions[i]):
+            value += 0.16
         if value>score:
             score = value
             slot = {"pos":positions[i],"normal":normals[i],"size":r}
@@ -147,7 +167,9 @@ func _spread() -> void:
         if in_slot(p,0.055):
             continue
         var foot := 1.0-smoothstep(0.025,0.19,radii[i])
-        var score := 0.29*foot+0.35*normals[i].y+0.17*p.z+rng.randf()*0.74
+        var score := 0.29*foot+0.35*normals[i].y+0.29*p.z+rng.randf()*0.74
+        if _front(p):
+            score += 0.19
         choices.append(Vector2(score,i))
     choices.sort()
     choices.reverse()
