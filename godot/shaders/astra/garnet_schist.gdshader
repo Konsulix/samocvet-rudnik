@@ -50,12 +50,21 @@ void fragment() {
     float vein = site.y + site.x*shelf.z - site.z*0.08
             + 0.051*sin(5.2*site.x+2.6*site.z+phase)
             + 0.034*sin(8.5*site.z-3.1*site.x+phase) + 0.12*(dirt-0.31);
-    float mica = smoothstep(-0.2,0.7,sin(vein*63.0)+0.4*sin(vein*97.0+2.1*dirt));
+    // Let thin beds pinch out into each other across the broken sides.
+    // Sample along the fold, so the two ends of a band stay related.
+    float side = 1.0-smoothstep(-0.44,-0.047,site.y);
+    vec2 fold = vec2(uv.x*0.46,vein*0.91+0.16*site.z+phase);
+    float seam_dust = texture(stone,fold).g;
+    float lens = smoothstep(0.09,0.46,seam_dust+0.33*(dirt-0.24));
+    float slip = vein*(57.0+3.1*phase)+side*(3.7*seam_dust+0.51*bump.x);
+    float layers = sin(slip)+0.61*sin(slip*0.67+2.1*dirt)+0.36*sin(slip*2.7+phase);
+    float mica = smoothstep(-0.37,0.94,layers+1.6*side*(lens-0.45));
     float quartz = 1.0-smoothstep(0.007,0.068,abs(vein+0.19+dirt*0.046));
     float iron = smoothstep(0.38,0.57,dirt+0.12*bump.x);
     vec3 base = mix(vec3(0.015,0.020,0.026),vec3(0.112,0.088,0.062),shelf.w);
     vec3 sheet = mix(vec3(0.14,0.162,0.20),vec3(0.47,0.397,0.31),shelf.w);
-    vec3 color = mix(base,sheet,0.54*mica);
+    vec3 color = mix(base,sheet,0.51*mica+side*(0.092+0.13*lens-0.14*mica));
+    color = mix(color,vec3(0.145,0.102,0.064),0.38*side*lens*lens);
     color = mix(color,vec3(0.168,0.067,0.024),iron*0.80);
     color = mix(color,vec3(0.46,0.427,0.366),quartz*0.79);
     float marble = smoothstep(0.66,0.90,shelf.w);
