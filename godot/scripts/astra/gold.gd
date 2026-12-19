@@ -8,7 +8,9 @@ const Branches := preload("res://scripts/astra/gold_branches.gd")
 
 const Leaf := preload("res://scripts/astra/gold_leaf.gd")
 
-enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA }
+const Placer := preload("res://scripts/astra/gold_placer.gd")
+
+enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER }
 
 var rng := RandomNumberGenerator.new()
 var genes := {}
@@ -43,9 +45,11 @@ func _make(seed_v: int) -> Node3D:
     if roll<0.24: habit = Habit.FEATHER
     elif roll<0.44: habit = Habit.LEAF
     elif roll<0.60: habit = Habit.WIRE
-    else: habit = Habit.OCTAHEDRA
+    elif roll<0.745: habit = Habit.OCTAHEDRA
+    else: habit = Habit.PLACER
     var hopper := habit==Habit.OCTAHEDRA and chooser.randf()<0.52
-    var alloy := chooser.randf()<0.13
+    var eye := habit==Habit.PLACER and chooser.randf()<0.42
+    var alloy := chooser.randf()<0.13 and habit!=Habit.PLACER
     var palette := chooser.randi_range(0,2)
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var tilt := _f(-0.32,0.32)
@@ -66,6 +70,11 @@ func _make(seed_v: int) -> Node3D:
         Habit.WIRE:
             cluster.wire()
             _pin("wire","Wire gold",cluster.main)
+        Habit.PLACER:
+            var piece := Placer.new(seed_v,cluster,eye)
+            _pin("nugget","River gold",cluster.main)
+            if eye:
+                _pin("eye","River eye",piece.rim)
         Habit.OCTAHEDRA:
             cluster.octahedra(hopper)
             _pin("octahedron","Octahedra",cluster.main)
@@ -73,7 +82,8 @@ func _make(seed_v: int) -> Node3D:
                 _pin("hopper","Hoppers",cluster.pit)
     if alloy:
         _pin("electrum","Electrum",cluster.tip)
-    _scatter()
+    if habit!=Habit.PLACER:
+        _scatter()
     bed.finish(root)
     smith.metal(root,1.0 if alloy else 0.0)
     smith.set_mass(root,bed.rock,0.74,19.3)
