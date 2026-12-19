@@ -24,6 +24,7 @@ var chisel := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 var rock: Batch
 var surface := PackedVector3Array()
+var lip_ring := PackedVector3Array()
 var grid := {}
 var carbonate: Vector4
 var pale := false
@@ -303,6 +304,8 @@ func _block(survey: Callable) -> Batch:
         if not prev.is_empty():
             _join_rings(mesh, prev, ring)
         prev = ring
+        if j == LIP:
+            lip_ring = ring
         if j == LIP+1:
             surface = mesh.positions.duplicate()
             _index()

@@ -39,7 +39,7 @@ func shade(prism: Batch, center: Vector3) -> void:
     shadows.append(lines)
 
 func _clearance(p: Vector3) -> float:
-    var best := MAX_RADIUS+0.025
+    var best := INF
     for lines in shadows:
         var d := -INF
         for line in lines:

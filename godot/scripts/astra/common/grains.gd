@@ -25,9 +25,80 @@ static func finish(root: Node3D, grains: Batch, mat: Material) -> void:
         part.finish(root,label,mat,label.to_lower())
         start = stop
 
+# A steep slab can also have sites on exposed folds beyond its top rim.
+# Cancel shared edges of upward faces to find the lips of these shelves.
+static func _shelves(rock: Batch) -> PackedVector2Array:
+    var edges := {}
+    var v := rock.positions
+    for i in range(0,v.size(),3):
+        if (v[i+2]-v[i]).cross(v[i+1]-v[i]).y <= 0.0: continue
+        for j in 3:
+            var a := v[i+j]
+            var b := v[i+(j+1)%3]
+            var key := [a,b] if a<b else [b,a]
+            if not edges.erase(key): edges[key] = true
+    var result := PackedVector2Array()
+    for edge: Array in edges:
+        for p: Vector3 in edge:
+            result.append(Vector2(p.x,p.z))
+    return result
+
+static func _gap2(p: Vector2, a: Vector2, b: Vector2) -> float:
+    return p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,a,b))
+
+# The radius is that of a horizontal disk in root space. Consecutive
+# triangles usually belong to the same grain. Skip a whole block only
+# when its bounding box cannot improve the current nearest distance.
+const BLOCK := 3*24
+static func _measure(life: Array, faces: PackedVector3Array, slot: Dictionary,
+        lip: PackedVector3Array, rock: Batch) -> Array:
+    var rim := PackedVector2Array()
+    for v in lip: rim.append(Vector2(v.x,v.z))
+    var shelves := PackedVector2Array()
+    var center := Vector2(slot.pos.x,slot.pos.z)
+    var projected := PackedVector2Array()
+    var boxes: Array[Rect2] = []
+    for start in range(0,faces.size(),BLOCK):
+        var box := Rect2(Vector2(faces[start].x,faces[start].z),Vector2.ZERO)
+        for i in range(start,mini(start+BLOCK,faces.size())):
+            var q := Vector2(faces[i].x,faces[i].z)
+            projected.append(q)
+            box = box.expand(q)
+        boxes.append(box)
+    var spots := []
+    for row: Array in life:
+        var p := Vector2(row[0].x,row[0].z)
+        var gap: float = p.distance_to(center)-slot.size
+        if gap <= 0.0: continue
+        var best := gap*gap
+        for i in rim.size():
+            best = minf(best,_gap2(p,rim[i-1],rim[i]))
+        if not Geometry2D.is_point_in_polygon(p,rim):
+            if shelves.is_empty(): shelves = _shelves(rock)
+            for i in range(0,shelves.size(),2):
+                best = minf(best,_gap2(p,shelves[i],shelves[i+1]))
+        for j in boxes.size():
+            var box := boxes[j]
+            if p.distance_squared_to(p.clamp(box.position,box.end)) >= best: continue
+            var start := j*BLOCK
+            for i in range(start,mini(start+BLOCK,projected.size()),3):
+                var a := projected[i]
+                var b := projected[i+1]
+                var c := projected[i+2]
+                if Geometry2D.point_is_inside_triangle(p,a,b,c):
+                    best = 0.0
+                    break
+                best = minf(best,_gap2(p,a,b))
+                best = minf(best,_gap2(p,b,c))
+                best = minf(best,_gap2(p,c,a))
+            if best <= 0.0: break
+        if best > 0.0: spots.append([row[0],row[1],sqrt(best)])
+    return spots
+
 # Sparse sites are reserved before the scatter. Check both pools against
 # the final grains, silver wires and young crystals before publishing.
-static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, carpets: Array) -> void:
+static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, carpets: Array,
+        lip: PackedVector3Array, rock: Batch) -> void:
     var faces := glass.positions.duplicate()
     for coat: Batch in carpets:
         faces.append_array(coat.positions)
@@ -36,7 +107,7 @@ static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, c
     var bare := func(row: Array) -> bool:
         var p: Vector3 = row[0]*32.0
         return cover.intersect_segment(p-Vector3.UP*0.16,p+Vector3.UP*128.0).is_empty()
-    root.set_meta("life_spots",life.filter(bare))
+    root.set_meta("life_spots",_measure(life.filter(bare),faces,root.get_meta("companion_slot"),lip,rock))
     var floor_points := area.filter(bare)
     # The survey follows the rock rings. Sample across the whole sequence
     # so the outer edge is still represented when the pool is large.

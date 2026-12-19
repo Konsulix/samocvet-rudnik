@@ -23,6 +23,7 @@ var rng := RandomNumberGenerator.new()
 var relief := FastNoiseLite.new()
 var rock := Batch.new()
 var rim := PackedVector3Array()
+var lip_ring := PackedVector3Array()
 var top_count := 0
 
 func _init(seed_v: int, slope: Basis, size: Vector3, margin := Vector2(1.27,1.43)) -> void:
@@ -98,6 +99,7 @@ func _carve() -> void:
             ring.append(frame*p)
         _join(prev,ring,0.65)
         prev = ring
+    lip_ring = prev
     top_count = rock.positions.size()
     var drift := Vector3(rng.randf_range(-0.37,0.37),0,rng.randf_range(-0.19,0.15))
     var ridge := rng.randf_range(0.13,0.51)

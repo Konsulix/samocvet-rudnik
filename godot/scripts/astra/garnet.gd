@@ -378,7 +378,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
             genes[friend.id] = friend.label
             grown[friend.id] = [[friend.pin,friend.normal]]
     Labels.new(glass,scatter,grown,anchors)
-    Grains.publish_life(root,sites.life,sites.area,glass,[scatter.grains])
+    Grains.publish_life(root,sites.life,sites.area,glass,[scatter.grains],bed.lip_ring,bed.rock)
     scatter.finish(root,centers,extinction,SHARED.druzy,SHARED.silver)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
