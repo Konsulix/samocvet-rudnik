@@ -52,7 +52,7 @@ func _blade(p: Vector3, axes: Basis, width: float, thickness: float, length: flo
         var v := breaks[k]
         var q := bottom[k-1]
         var r := bottom[k]
-        var n := Vector3(q.x+r.x,0,(q.z+r.z)/(d*d))
+        var n := Vector3(r.z-q.z,0,q.x-r.x).normalized()
         batch.local_tri(q,r,v,n,color,Vector2.ZERO)
         batch.local_tri(q,v,u,n,color,Vector2.ZERO)
         batch.local_tri(u,v,b,n+Vector3.UP,rim,Vector2.ZERO)

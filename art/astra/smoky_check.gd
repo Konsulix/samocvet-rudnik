@@ -1,4 +1,4 @@
-## Godot --headless --path godot --script <absolute path> -- cuts | rock | list 4096 | open 96
+## Godot --headless --path godot --script <absolute path> -- cuts | rock | list 4096 | open 96 | check 96
 extends SceneTree
 
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
@@ -23,7 +23,98 @@ func _init() -> void:
     if args.has("open"):
         quit(coverage(int(args[1]) if args.size()>1 else 48))
         return
+    if args.has("check"):
+        var sample := args[1] if args.size()>1 else "48"
+        var seeds := PackedInt32Array()
+        if sample.contains(","):
+            for part in sample.split(","): seeds.append(int(part))
+        else:
+            seeds = PackedInt32Array(range(1,int(sample)+1))
+        quit(validate(seeds))
+        return
     quit(1)
+
+func validate(seeds: PackedInt32Array) -> int:
+    var failures := 0
+    var hidden := 0
+    var pins := 0
+    var matches := 0
+    var outside := 0
+    var subjects := {}
+    var biggest := 0.0
+    var direction := Vector3(0,0.17,1).normalized()
+    for seed_v in seeds:
+        var root_3d := Smoky.build(seed_v)
+        var genes: Dictionary = root_3d.get_meta("astra_genes")
+        var sites: Dictionary = root_3d.get_meta("grown")
+        if root_3d.get_meta("rock_share")!=Smoky.rock_share(seed_v): failures += 1
+        if genes.size()!=sites.size() or genes.size()>5: failures += 1
+        var chunks: Array[PackedVector3Array] = []
+        var signatures := []
+        for item in root_3d.get_children():
+            if not item is MeshInstance3D: continue
+            var data: Array = item.mesh.surface_get_arrays(0)
+            var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+            var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+            if vertices.size()!=normals.size() or vertices.is_empty(): failures += 1
+            var total_area := Vector3.ZERO
+            for i in range(0,vertices.size(),3):
+                if not vertices[i].is_finite() or not normals[i].is_normalized(): failures += 1
+                if item.has_meta("gene"):
+                    total_area += (vertices[i+2]-vertices[i]).cross(vertices[i+1]-vertices[i])
+            if total_area.length()>0.0001:
+                print("CHECK open feldspar ",seed_v," ",total_area)
+                failures += 1
+            if seed_v<=8: signatures.append(hash(data))
+            chunks.append(vertices)
+        if seed_v<=8:
+            var repeat := Smoky.build(seed_v)
+            var check := []
+            for item in repeat.get_children():
+                if item is MeshInstance3D: check.append(hash(item.mesh.surface_get_arrays(0)))
+            if signatures==check and sites==repeat.get_meta("grown") and genes==repeat.get_meta("astra_genes"):
+                matches += 1
+            else: failures += 1
+            repeat.free()
+        for key in genes:
+            var pp: Array = sites[key][0]
+            var position: Vector3 = pp[0]
+            var normal: Vector3 = pp[1]
+            pins += 1
+            subjects[key] = subjects.get(key,0)+1
+            if not normal.is_normalized() or not position.is_finite(): failures += 1
+            var gap := INF
+            var depth := -INF
+            var blocker := -1
+            var facing := 0.0
+            var start := position+direction*5.0
+            for k in chunks.size():
+                var vertices := chunks[k]
+                for i in range(0,vertices.size(),3):
+                    var a := vertices[i]
+                    var b := vertices[i+1]
+                    var c := vertices[i+2]
+                    if position.x<minf(a.x,minf(b.x,c.x)) or position.x>maxf(a.x,maxf(b.x,c.x)): continue
+                    var hit: Variant = Geometry3D.ray_intersects_triangle(start*64.0,-direction,a*64.0,b*64.0,c*64.0)
+                    if hit==null: continue
+                    var dist := direction.dot(Vector3(hit)/64.0-position)
+                    gap = minf(gap,absf(dist))
+                    if dist>depth:
+                        depth = dist
+                        blocker = k
+                        facing = (c-a).cross(b-a).normalized().dot(direction)
+            biggest = maxf(biggest,gap)
+            if gap>0.012:
+                outside += 1
+                print("PIN GAP ",seed_v," ",key," ",gap)
+            if depth>0.022:
+                hidden += 1
+                print("PIN BLOCKED ",seed_v," ",key," ",depth," by ",root_3d.get_child(blocker).name," at ",position," dot ",facing)
+        root_3d.free()
+    print("CHECK ",seeds.size()," seeds, ",matches," exact repeats, ",pins," pins, ",outside," off surface, ",
+            hidden," obscured, ",failures," contract errors, max gap ",biggest)
+    print("CHECK ",subjects)
+    return int(failures+outside+hidden>0)
 
 # Orthographic depth in root coordinates, on the CPU. Measure only the top
 # plateau, not the overhanging sides or the area outside a concave outline.

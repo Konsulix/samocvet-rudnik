@@ -9,6 +9,7 @@ const Matrix := preload("res://scripts/astra/smoky_matrix.gd")
 const Spar := preload("res://scripts/astra/smoky_spar.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const FIELDS := "res://assets/astra/smoky_fields.png"
+const VIEW_AXIS := Vector3(0,0.17,1)
 
 static func rock_share(seed_v: int) -> Dictionary:
     return Layout.rock_share(seed_v)
@@ -37,24 +38,72 @@ static func build(seed_v: int) -> Node3D:
         Layout.Habit.GWINDEL: badge = plan.leaders-3
         Layout.Habit.SCEPTRE: fraction = 0.25
         Layout.Habit.TRAVERSE: fraction = 0.18
-    sites[key] = [plan.prisms[badge].pin(fraction)]
+    sites[key] = [_front(crystals,plan.prisms[badge].pin(fraction))]
     if plan.inside!=Layout.Inside.NONE:
         var feature: String = Layout.INCLUSIONS[plan.inside]
         genes[feature.to_snake_case()] = feature
-        sites[feature.to_snake_case()] = [plan.prisms[0].pin(0.535)]
+        sites[feature.to_snake_case()] = [_front(crystals,plan.prisms[0].pin(0.535))]
     if plan.morion:
         genes["morion"] = "Morion"
-        sites["morion"] = [plan.prisms[0].pin(0.91)]
+        sites["morion"] = [_front(crystals,plan.prisms[0].pin(0.91))]
     if plan.guest!=Layout.Guest.NONE:
         var guest: String = Layout.GUESTS[plan.guest]
         genes[guest.to_snake_case()] = guest
-        sites[guest.to_snake_case()] = [Spar.new().add_to(root,plan,seed_v)]
+        var spar := Spar.new()
+        var anchor := spar.add_to(root,plan,seed_v)
+        sites[guest.to_snake_case()] = [_guest_pin(spar.batch,crystals,anchor)]
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
     root.set_meta("rock_kind",["leucogranite","greenschist","rose_granite"][plan.rock])
     root.set_meta("glow",Color("556c84").lerp(Color("ab754e"),0.54*plan.warm))
     return root
+
+## A projected point on one growth can sit behind the next leaf of the same
+## sheaf. Snap to the closest actual triangle, including the raised bevel.
+static func _front(batch: Batch,anchor: Array) -> Array:
+    var found := _project(batch,anchor[0])
+    return anchor if found.is_empty() else found
+
+static func _project(batch: Batch,p: Vector3) -> Array:
+    var view := VIEW_AXIS.normalized()
+    var start := p+view*5.0
+    var nearest := INF
+    var result := []
+    var points := batch.positions
+    for i in range(0,points.size(),3):
+        var a := points[i]
+        var b := points[i+1]
+        var c := points[i+2]
+        if p.x<minf(a.x,minf(b.x,c.x)) or p.x>maxf(a.x,maxf(b.x,c.x)): continue
+        if batch.normals[i].dot(view)<0.0: continue
+        # A shaving on an albite rim can be well below the absolute area
+        # tolerance of the ray test in root units. Scale the test uniformly.
+        var hit: Variant = Geometry3D.ray_intersects_triangle(start*128.0,-view,a*128.0,b*128.0,c*128.0)
+        if hit==null: continue
+        hit /= 128.0
+        var distance := start.distance_squared_to(hit)
+        if distance<nearest:
+            nearest = distance
+            result = [hit,batch.normals[i]]
+    return result
+
+static func _guest_pin(spar: Batch,crystals: Batch,anchor: Array) -> Array:
+    var front := _front(spar,anchor)
+    var p: Vector3 = front[0]
+    # A small quartz can stand in front of one leaf. Look across the actual
+    # feldspar faces near the desired point before choosing its callout.
+    for i in 28:
+        var aim := p
+        if i>0:
+            var delta := Vector2.from_angle(2.399963*i)*(0.041*sqrt(float(i)))
+            aim += Vector3(delta.x,delta.y,0)
+        var candidate := front if i==0 else _project(spar,aim)
+        if candidate.is_empty(): continue
+        var other := _project(crystals,aim)
+        if other.is_empty() or VIEW_AXIS.dot(candidate[0]-other[0])>0.001:
+            return candidate
+    return front
 
 static func _glass(plan: Layout) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
