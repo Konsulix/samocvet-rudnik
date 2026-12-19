@@ -195,13 +195,16 @@ vec4 substrate(vec3 q) {
 vec3 deposit_at(vec3 p) {
     vec2 uv = vec2(p.x+0.29*p.z,p.z-0.18*p.x);
     vec3 grain = textureLod(veils,uv*0.154+strata.w,1.30).rgb;
-    float wave = 0.091*sin(4.16*uv.x+strata.w*6.28)
-               + 0.052*sin(2.94*p.z+uv.x*6.27) + 0.154*(grain.r-0.5);
+    float wave = 0.107*sin(4.16*uv.x+strata.w*6.28)
+               + 0.058*sin(2.94*p.z+uv.x*6.27) + 0.157*(grain.r-0.5);
     float h = p.y+dot(p.xz,strata.xy)+wave;
-    float w = strata.z*(0.66+0.74*grain.g);
-    float blur = 0.046+0.074*grain.r;
+    float w = strata.z*(0.60+0.80*grain.g);
+    float blur = 0.043+0.062*grain.r;
     float low = 1.0-smoothstep(-w-blur,-w+blur,h);
     float high = smoothstep(w-blur,w+blur,h);
+    // A brief return of the pale solution just above the main seam.
+    float trace = abs(h-w-0.127-0.102*grain.r);
+    high *= 1.0-(0.16+0.29*grain.g)*(1.0-smoothstep(0.008,0.056,trace));
     return vec3(low,1.0-low-high,high);
 }
 
@@ -419,7 +422,8 @@ void fragment() {
     float record = owner == lead ? 1.0 : smoothstep(0.21,0.52,radius)*smoothstep(0.32,0.79,grade);
     if (zone==4) {
         weight.y *= 1.0-smoothstep(0.02,0.5,nucleus)*0.89*record;
-        weight.z *= 3.48*record;
+        weight.z *= 4.12*record;
+        fog *= 1.0-0.43*record*smoothstep(0.06,0.52,nucleus);
     }
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
@@ -452,7 +456,7 @@ void fragment() {
     float source = (0.077 + 0.73*key*key + 0.078*grit.g) * (1.0 - 0.44*through.a);
     float transmission = exp2(-0.42*amount-0.09*thickness);
     vec3 body = mix(color,color*color,0.39) * dye * source * (0.49+1.06*transmission);
-    body += pearl * chalk_band * (0.14+0.28*source)*dye;
+    body += pearl * chalk_band * (0.078+0.23*source)*dye*transmission;
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
     vec3 secondary = reflection(normalize(l+0.32*(frame*back)));
@@ -501,7 +505,7 @@ void fragment() {
     }
     // Cloudy recrystallised patches scatter incident light, especially at
     // the foot. They veil deeper inclusions as well as the rock beneath.
-    vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.35);
+    vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.47);
     body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
     float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);

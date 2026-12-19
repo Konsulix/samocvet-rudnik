@@ -119,8 +119,8 @@ func _palette(chance: float, tone: float, shade: float) -> void:
     var front := Vector3(0, 0.17, 1)
     if chance < 0.18:
         zone = Zone.TIDAL
-        water = Vector3(0.048,0.61,0.28).lerp(Vector3(0.067,0.58,0.54),tone)
-        rim = Vector3(0.195,0.046,0.45).lerp(Vector3(0.34,0.082,0.39),shade)
+        water = Vector3(0.037,0.699,0.285).lerp(Vector3(0.042,0.668,0.58),tone)
+        rim = Vector3(0.192,0.034,0.494).lerp(Vector3(0.318,0.065,0.418),shade)
         pearl = Vector3(0.42,0.80,0.61)
         glow = Color("393958")
         _badge("tidal", "Tidal core", head, front)
@@ -140,7 +140,7 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         _badge("blossom", "Wild rose", head, front)
     elif chance < 0.52:
         zone = Zone.DUSK
-        water = Vector3(0.227,0.078,0.49).lerp(Vector3(0.49,0.13,0.54),tone)
+        water = Vector3(0.247,0.061,0.57).lerp(Vector3(0.51,0.104,0.562),tone)
         rim = Vector3(0.083,0.043,0.216).lerp(Vector3(0.188,0.049,0.297),shade)
         pearl = Vector3(0.98,0.41,0.114)
         glow = Color("483656")
@@ -168,7 +168,16 @@ func _palette(chance: float, tone: float, shade: float) -> void:
             width *= 0.81
         layer_origin = Vector4(mid.x,mid.y,mid.z,1.0/width)
         strata = Vector4(hand*(0.07+0.32*shade),-0.31+0.28*tone,
-                0.135+0.10*shade,(chance-0.64)/0.12)
+                0.124+0.076*shade,(chance-0.64)/0.12)
+        # A late green overgrowth can reverse the order. The coolest
+        # pockets have a steel blue base and a plum-coloured final layer.
+        if strata.w < 0.17:
+            var early := water
+            water = rim
+            rim = early
+        elif strata.w > 0.84:
+            water = Vector3(0.055,0.239,0.467).lerp(Vector3(0.036,0.422,0.472),tone)
+            rim = Vector3(0.344,0.063,0.245).lerp(Vector3(0.496,0.161,0.302),shade)
         _badge("bands","Lagoon bands",head,Vector3(0,0.08,1.0))
     elif tone < 0.43:
         # Bottle green through sea green.
