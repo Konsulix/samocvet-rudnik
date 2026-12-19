@@ -1,6 +1,7 @@
 ## --headless --path godot --script <absolute path> -- 1 48 pins all bottom
 ## With no flags, check only hulls and contact. "pins" builds the card,
 ## "all" checks every mesh, "bottom" reports possible breakthroughs.
+## "tips" also sweeps the almost untruncated summit seen on seed 1731.
 extends SceneTree
 
 const Seam := preload("res://scripts/astra/calcite_seam.gd")
@@ -110,6 +111,28 @@ func mesh_check(batch: Batch,label := "glass") -> void:
             longest = maxf(longest,coords[e.x].distance_to(coords[e.y]))
     check(bad==0,"%s bad rendered edges %d longest %.7f" % [label,bad,longest])
     check(flat==0,"%s collapsed triangles or invalid normals %d" % [label,flat])
+
+func terminations() -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 1731
+    var grit := FastNoiseLite.new()
+    grit.seed = 1731
+    var cases := 0
+    for angle: float in [0.207,0.28697,0.404]:
+        for height: float in [1.86,2.35,3.15,3.88]:
+            for step in 101:
+                seed_id = 1731
+                var span := 1.0-pow(10.0,-step*0.055-2.0)
+                var origin := Vector3(0.55,0.09,-0.28)
+                var basis := Basis(Vector3(0.29,1,0.18).normalized(),0.53)
+                var tip := Habit.new(origin,basis,0.136,Habit.Form.TOOTH,height,angle,span,0.0,0.47)
+                tip.finish(rng,Plane(),Plane(Vector3.DOWN,4.0))
+                sealed(tip,0)
+                var mesh := Batch.new()
+                tip.emit(mesh,0,grit)
+                mesh_check(mesh,"termination")
+                cases += 1
+    print("CALCITE %d near-tip cases, %d failures." % [cases,failures])
 
 func contacts(seam: Seam) -> void:
     var attached: Array[int] = []
@@ -246,14 +269,10 @@ func run() -> void:
     var args := OS.get_cmdline_user_args()
     var begin := int(args[0])
     var end := int(args[1])
+    if args.has("tips"):
+        terminations()
     for sd in range(begin,end+1):
         seed_id = sd
-        if args.has("joins"):
-            var rng := RandomNumberGenerator.new()
-            rng.seed = sd ^ 0x15502ab9
-            var roll := rng.randf()
-            if roll<0.91 and (roll<0.47 or roll>=0.62):
-                continue
         var start := Time.get_ticks_usec()
         var seam := inspect(sd) if args.has("pins") else Seam.new(sd)
         var ms := (Time.get_ticks_usec()-start)*0.001

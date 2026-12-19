@@ -36,6 +36,9 @@ func _init(at: Vector3, basis: Basis, size: float, form: Form, height: float,
             _triplet(Vector3(cos(angle),1.0/height,sin(angle)))
             _triplet(Vector3(cos(angle),1.0/height,-sin(angle)))
             # A younger rhombohedral termination truncates just the summit.
+            # Keep its three corners distinct from the original six-way
+            # tip, even after float rounding and the bevel subdivision.
+            truncation = minf(truncation,0.999)
             _triplet(Vector3(-0.49,1.0/(height*truncation),0.0))
             length_y *= truncation
         Form.RHOMB:
