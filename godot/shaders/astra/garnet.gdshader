@@ -277,17 +277,20 @@ vec3 liquid(vec3 body,vec3 p,vec3 d,float reach,vec4 q,mat3 to_view,float grain)
     float start = t-chord;
     if (start<0.0 || start>reach) return body;
     vec3 point = p+start*d-pocket;
-    vec3 n = normalize(point/(axes*axes));
+    vec3 wall_site = point/axes;
+    vec2 frost = textureLod(growth,0.28*(wall_site.xy+vec2(0.37,-0.77)*wall_site.z)+pocket.xz,1.3).rg-0.5;
+    vec3 n = normalize(normalize(point/(axes*axes))+vec3(frost,0.0)*0.27);
     float angle = clamp(-dot(n,d),0.0,1.0);
     float tir = 1.0-smoothstep(0.61,0.78,angle);
     vec3 rim = to_view*turn(q,reflect(d,n));
     vec3 reflection = studio(rim,0.18);
-    vec3 tint = exp2(-extinction*(0.031+start*0.47));
-    vec3 light = mix(vec3(0.085,0.081,0.061),vec3(0.53,0.55,0.49),0.5+0.5*rim.y);
-    vec3 water = 0.53*body+light*tint*(0.82-0.42*radial+0.18*grain);
-    vec3 wall = tint*(vec3(0.013,0.01,0.008)+reflection*0.72+0.56*light*smoothstep(0.72,0.98,radial));
-    water = mix(water,wall,tir*0.91);
-    water += tint*reflection*0.12;
+    vec3 tint = exp2(-extinction*(0.057+start*0.88));
+    vec3 light = mix(vec3(0.013,0.018,0.022),vec3(0.16,0.18,0.21),0.5-0.5*rim.y);
+    // Keep the broken image of the far facets visible through the water.
+    vec3 water = body*(1.12+0.43*grain)+light*tint*(0.26+0.18*grain);
+    vec3 wall = tint*(vec3(0.005,0.003,0.004)+reflection*0.173+0.44*light*smoothstep(0.82,0.98,radial));
+    water = mix(water,wall,tir*0.87);
+    water += tint*reflection*0.042;
     float radius = axes.y*0.47;
     vec3 gas = axes*axes*buoyancy/length(axes*buoyancy)-radius*buoyancy;
     // A finite cone of incident directions softens the transition
@@ -303,9 +306,9 @@ vec3 liquid(vec3 body,vec3 p,vec3 d,float reach,vec4 q,mat3 to_view,float grain)
         float meniscus = smoothstep(0.28,0.80,distance2);
         float arc = smoothstep(0.39,0.88,-dot(wall_n,buoyancy));
         vec3 sky = studio(light_dir,0.21);
-        vec3 gas_light = mix(0.33*body+vec3(0.058,0.051,0.038),vec3(0.009,0.004,0.003),meniscus);
-        gas_light += sky*(0.42+meniscus*0.42)+arc*vec3(1.09,0.99,0.76);
-        water = mix(water,gas_light*tint,1.0-smoothstep(0.86,1.10,distance2));
+        vec3 gas_light = mix(0.24*body+vec3(0.034,0.029,0.028),vec3(0.007,0.003,0.002),meniscus);
+        gas_light += sky*(0.37+meniscus*0.21)+arc*vec3(0.89,0.87,0.81);
+        water = mix(water,gas_light*sqrt(tint),1.0-smoothstep(0.86,1.10,distance2));
     }
     return mix(body,water,1.0-smoothstep(0.94,1.0,radial));
 }
