@@ -1,5 +1,6 @@
-## --headless --path godot --script <absolute path> -- 1 48
-## Inspect the construction in root space, separately from GPU timing.
+## --headless --path godot --script <absolute path> -- 1 48 pins all bottom
+## With no flags, check only hulls and contact. "pins" builds the card,
+## "all" checks every mesh, "bottom" reports possible breakthroughs.
 extends SceneTree
 
 const Seam := preload("res://scripts/astra/calcite_seam.gd")
@@ -14,6 +15,9 @@ var pins := 0
 var young := 0
 var guests := 0
 var worst := 0.0
+var slowest := 0
+var peak_triangles := 0
+var heaviest := 0
 var flags := {}
 
 func _init() -> void:
@@ -77,7 +81,13 @@ func mesh_check(batch: Batch,label := "glass") -> void:
     var ids := {}
     var coords := PackedVector3Array()
     var bad := 0
+    var flat := 0
     for k in range(0,batch.positions.size(),3):
+        var left := batch.positions[k+2]-batch.positions[k]
+        var right := batch.positions[k+1]-batch.positions[k]
+        var n := left.cross(right)
+        if not n.is_finite() or n.length_squared()==0.0 or not batch.normals[k].is_normalized():
+            flat += 1
         for j in 3:
             var a := batch.positions[k+j]
             var b := batch.positions[k+(j+1)%3]
@@ -97,6 +107,7 @@ func mesh_check(batch: Batch,label := "glass") -> void:
             bad += 1
             longest = maxf(longest,coords[e.x].distance_to(coords[e.y]))
     check(bad==0,"%s bad rendered edges %d longest %.7f" % [label,bad,longest])
+    check(flat==0,"%s collapsed triangles or invalid normals %d" % [label,flat])
 
 func contacts(seam: Seam) -> void:
     var attached: Array[int] = []
@@ -138,6 +149,9 @@ func topology(seam: Seam) -> void:
     var edges := {}
     var indices := seam.bed.indices
     var bad := 0
+    for normal in seam.bed.normals:
+        if not normal.is_normalized():
+            bad += 1
     for k in range(0,indices.size(),3):
         for j in 3:
             var e := Vector2i(indices[k+j],indices[k+(j+1)%3])
@@ -164,10 +178,26 @@ func inspect(sd: int) -> Seam:
     var start := Time.get_ticks_usec()
     var root := sample._make(sd)
     var ms := (Time.get_ticks_usec()-start)*0.001
-    worst = maxf(worst,ms)
+    if ms>worst:
+        worst = ms
+        slowest = sd
     check(ms<1000.0,"build time %.2f" % ms)
     var seam := sample.seam
     var labels := sample.labels
+    var vertices := seam.bed.indices.size()+labels.glass.positions.size()+sample.growth.young.positions.size()
+    var spar := root.get_node("Spar") as MeshInstance3D
+    var shader := spar.mesh.surface_get_material(0) as ShaderMaterial
+    var profile := shader.get_shader_parameter("bed_profile") as Texture2D
+    check(profile!=null and profile.get_size()==Vector2(128,128),"bed profile")
+    if sample.guest:
+        vertices += sample.guest.ore.positions.size()
+        var bands := shader.get_shader_parameter("ore_bands") as Texture2D
+        check(bands!=null and bands.get_size()==Vector2(384,288),"ore bands")
+    var triangles := roundi(vertices/3.0)
+    check(triangles<200000,"triangle budget")
+    if triangles>peak_triangles:
+        peak_triangles = triangles
+        heaviest = sd
     mesh_check(labels.glass)
     if OS.get_cmdline_user_args().has("all"):
         mesh_check(sample.growth.young,"young")
@@ -231,5 +261,6 @@ func run() -> void:
                 topology(seam)
     if args.has("pins"):
         print("CALCITE %d pins, %d types, %d companions, %d young, max %.1f ms" % [pins,flags.size(),guests,young,worst])
+        print("CALCITE slowest seed %d, peak %d triangles at seed %d" % [slowest,peak_triangles,heaviest])
     print("CALCITE %d stones, %d crystals, %d failures." % [stones,crystals,failures])
     quit(1 if failures>0 else 0)
