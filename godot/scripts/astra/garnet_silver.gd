@@ -99,24 +99,24 @@ func _clusters() -> void:
         var n := normals[i]
         var u := tangents[i]
         var r := clampf(entry.z*0.84,0.0061,0.0136)
-        var rise := p+n*r
-        var stride := _f(0.015,0.026)
+        var rise := p+n*r*0.49
+        var stride := _f(0.018,0.031)
         for k in rng.randi_range(3,6):
             var dir := (n*_f(0.19,0.92)+u.rotated(n,_f(-PI,PI))).normalized()
-            var bend := _f(-0.63,0.61)
+            var bend := _f(-0.83,0.84)
             var cursor := rise
             var size := r*_f(0.51,0.93)
             var shade := Color(_f(0.69,1.0),rng.randf(),_f(0.66,1.0))
             for step in rng.randi_range(3,7):
                 var point := cursor+dir*stride*_f(0.7,1.14)
                 var end := size*_f(0.62,1.04)
-                if host.sites.occupied(point,0.5*stride+size*1.41):
+                if host.sites.occupied((cursor+point)*0.5,0.57*stride+size*1.12):
                     break
                 _wire(cursor,point,dir.cross(n).normalized(),size,end,shade,1.0)
                 if step>1 and rng.randf()<0.45:
                     var branch := dir.rotated(n,_f(0.68,1.19))
                     var bud := point+branch*stride*1.04
-                    if not host.sites.occupied(bud,stride+size):
+                    if not host.sites.occupied((bud+point)*0.5,0.52*stride+end):
                         _wire(point,bud,branch.cross(n).normalized(),end*0.81,end*0.39,shade,1.0)
                 cursor = point
                 size = end

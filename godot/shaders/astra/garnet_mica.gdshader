@@ -64,7 +64,7 @@ void fragment() {
         vec3 r = reflect(-VIEW,NORMAL);
         float sky = smoothstep(0.52,0.94,r.y-0.35*r.x);
         vec3 foot = mix(vec3(0.041,0.019,0.014),vec3(0.087,0.079,0.072),COLOR.g);
-        vec3 cap = mix(vec3(0.172,0.128,0.069),vec3(0.463,0.483,0.49),COLOR.b);
+        vec3 cap = mix(vec3(0.208,0.169,0.104),vec3(0.494,0.503,0.53),COLOR.b);
         color = mix(foot,cap,face*COLOR.r);
         grain = 0.34+COLOR.r*0.53;
         ao = 0.74;
@@ -72,19 +72,23 @@ void fragment() {
         shine = 0.41;
         gloss = 0.25;
         metal = 0.13;
-        emission = color*(0.083+0.64*sky)*face;
+        emission = color*(0.094+0.78*sky)*face;
     } else if (kind==7) {
         vec3 r = reflect(-VIEW,NORMAL);
         float sky = smoothstep(-0.49,0.87,r.y-0.42*r.x);
-        float patina = smoothstep(0.33,0.85,COLOR.g*0.53+0.29*dust+plate.r*0.29);
-        color = mix(vec3(0.83,0.86,0.93),vec3(0.33,0.216,0.122),patina*0.76);
-        grain = 0.79+0.53*COLOR.r;
-        ao = 0.71+0.24*contact;
-        rough = 0.26;
-        shine = 0.63;
-        gloss = 0.22+0.13*patina;
-        metal = 0.93;
-        emission = color*(0.084+0.53*sky)*(0.47+0.61*COLOR.b);
+        float patina = smoothstep(0.31,0.82,COLOR.g*0.53+0.29*dust+plate.r*0.29);
+        float wire = smoothstep(0.77,0.99,face);
+        float window = smoothstep(0.81,0.97,dot(r,vec3(-0.68,0.62,0.39)));
+        float tarnish = smoothstep(0.12,0.87,abs(dot(NORMAL,VIEW))+0.17*(dust-0.5));
+        color = mix(vec3(0.85,0.89,0.98),vec3(0.33,0.244,0.17),patina*0.73);
+        color *= 0.38+0.57*tarnish+0.19*wire;
+        grain = 0.72+0.68*COLOR.r;
+        ao = 0.67+0.26*contact;
+        rough = 0.21;
+        shine = 0.64;
+        gloss = 0.20+0.17*patina;
+        metal = 0.89;
+        emission = color*(0.049+0.51*sky+window*0.98+wire*0.19)*(0.51+0.68*COLOR.b);
     } else {
         float height = COLOR.b;
         float side = COLOR.g;
