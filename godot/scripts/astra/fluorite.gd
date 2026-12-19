@@ -38,6 +38,7 @@ var anchors := {}
 var joints: Array[Array] = []
 var layer_origin := Vector4.ZERO
 var strata := Vector4.ZERO
+var iridescence := Vector4.ZERO
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
@@ -119,35 +120,32 @@ func _common(seed_v: int) -> void:
     if extra.randf() < 0.095 and genes.size() < capacity:
         _iron_pin()
     if extra.randf() < 0.065 and genes.size() < capacity:
-        _ruby(head)
+        _iridescence(seed_v,head)
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
     if extra.randf() < 0.082 and genes.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
 
-# A late red colour centre affects every generation, right down to the
-# buds on the matrix. Keep the sequence of growth zones legible in red.
-func _ruby(head: Cell) -> void:
-    water = Vector3(0.74,0.056,0.013).lerp(Vector3(0.92,0.117,0.026),head.grade)
-    rim = Vector3(0.182,0.012,0.039).lerp(Vector3(0.39,0.022,0.016),head.tone)
-    pearl = Vector3(0.98,0.39,0.085)
-    glow = Color("6c322e")
-    match zone:
-        Zone.TIDAL:
-            water = Vector3(0.94,0.23,0.041)
-            rim = Vector3(0.27,0.016,0.076)
-        Zone.HONEY:
-            water = Vector3(0.98,0.24,0.024)
-            pearl = Vector3(1.0,0.64,0.17)
-        Zone.BLOSSOM:
-            water = Vector3(0.92,0.043,0.077)
-            pearl = Vector3(1.0,0.36,0.25)
-        Zone.DUSK:
-            water = Vector3(0.48,0.034,0.028)
-            pearl = Vector3(1.0,0.56,0.24)
-        Zone.BANDED:
-            water = Vector3(0.66,0.052,0.011)
-            rim = Vector3(0.24,0.021,0.081)
-            pearl = Vector3(0.88,0.56,0.39)
+# Two families of colour centres. These are the transmission tints between
+# flashes. Leave the labelled growth zones and their ordering intact.
+func _iridescence(seed_v: int, head: Cell) -> void:
+    var hues := RandomNumberGenerator.new()
+    hues.seed = seed_v ^ 0x12236f5a
+    var warm := hues.randf() < 0.41
+    var family := 1.0 if warm else -1.0
+    var bias := hues.randf_range(0.0,1.0)
+    var slope := hand*hues.randf_range(0.21,0.82)
+    var spacing := hues.randf_range(0.43,0.68)
+    iridescence = Vector4(slope,bias,family,spacing)
+    glow = Color("583454") if warm else Color("273e60")
+    if zone == Zone.CLEAR:
+        if warm:
+            water = Vector3(0.39,0.059,0.47).lerp(Vector3(0.61,0.089,0.295),head.grade)
+            rim = Vector3(0.056,0.019,0.198)
+            pearl = Vector3(0.95,0.52,0.26)
+        else:
+            water = Vector3(0.17,0.074,0.60).lerp(Vector3(0.31,0.135,0.62),head.grade)
+            rim = Vector3(0.017,0.067,0.163)
+            pearl = Vector3(0.18,0.78,0.69)
 
 # Favour a visible contact with the rock. The lead of an arch or a
 # cascade can be well above the height reached by the stain.
@@ -532,6 +530,8 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("rim", rim)
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
+    if genes.has("anomaly"):
+        mat.set_shader_parameter("iridescence",iridescence)
     if zone == Zone.BANDED:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)

@@ -46,7 +46,7 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
             "inclusion", "sheet", "dendrites", "bed_profile", "high_cut", "low_cut",
             "layer_origin", "strata", "carbonate", "fissure", "bedding", "softness", "pale",
             "hopper", "chlorite", "limonite", "cavity", "bubble", "pocket_basis", "pocket_origin",
-            "wet_planes", "sugar_tint"]:
+            "wet_planes", "iridescence", "sugar_tint"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue

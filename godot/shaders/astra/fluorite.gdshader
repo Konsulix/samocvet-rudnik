@@ -33,6 +33,7 @@ uniform int inclusion;
 uniform vec4 sheet;
 uniform vec4 layer_origin;
 uniform vec4 strata;
+uniform vec4 iridescence; // layer incline, phase, colour family, spatial frequency
 
 varying vec3 site;
 varying vec4 cell;
@@ -496,6 +497,35 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     return vec4(liquid,opacity);
 }
 
+// Colour centres in the older growth. A broad return of colour sweeps
+// through the whole cluster with incidence. Narrower returns follow the
+// refracted, nested {100} or {111} surfaces within each individual block.
+vec4 schiller(vec3 pos, vec3 eye, vec3 sample_pos, float growth,
+              float incidence, float grain, float grade) {
+    vec3 n = vec3(iridescence.x,1.0,0.24);
+    float field = dot(pos-vec3(0.0,0.62,0.0),n);
+    float order = max(hi(abs(sample_pos)),dot(abs(sample_pos),vec3(1.0))/cell.w);
+    float layers = order-growth;
+    float turn = dot(eye,vec3(0.61*sign(n.x),0.29,0.046));
+    float phase_shift = turn+field*iridescence.w+iridescence.y;
+    phase_shift += 0.26*layers+0.12*(grade-0.5)+0.13*(grain-0.5)+0.09*incidence;
+    // Keep broad spectral windows between deep indigo absorption bands.
+    vec3 pulse = 0.5+0.5*cos(6.283185*(phase_shift+vec3(0.0,0.64,0.32)));
+    pulse *= pulse;
+    vec3 a = vec3(0.018,0.69,0.59);
+    vec3 b = vec3(0.076,0.157,0.84);
+    vec3 c = vec3(0.55,0.043,0.58);
+    if (iridescence.z>0.0) {
+        a = vec3(0.94,0.53,0.089);
+        b = vec3(0.68,0.073,0.34);
+        c = vec3(0.12,0.092,0.67);
+    }
+    vec3 tint = a*pulse.x + b*pulse.y + c*pulse.z;
+    float band = 0.5+0.5*cos(6.283185*(2.27*phase_shift+1.31*layers+0.17*grain));
+    float sheen = sq(sq(band))*(0.29+0.78*grain);
+    return vec4(tint,sheen);
+}
+
 void fragment() {
     mat3 inverse_frame = transpose(frame);
     vec3 n = normalize(inverse_frame * NORMAL);
@@ -624,6 +654,17 @@ void fragment() {
         edge = color*0.68;
         amount *= 0.97+0.26*layers.z;
     }
+    vec4 opal = vec4(0.0);
+    if (iridescence.w>0.0) {
+        vec3 pos = site+0.38*slope*hit.w;
+        opal = schiller(pos,rotate_by(spin,view),start+0.38*d*hit.w,
+                        growth,dot(n,view),stain,grade);
+        float blend = zone==0 ? 0.91 : (zone==5 ? 0.49 : 0.61);
+        float strength = blend*(1.0-0.77*chalk_band);
+        color = mix(color,opal.rgb,strength);
+        core = mix(core,opal.rgb,strength);
+        edge = mix(edge,opal.rgb*0.52,strength);
+    }
     // A short optical path retains more of the colour of the incident sky.
     float thin = 1.0-smoothstep(0.05,1.12,thickness);
     float grey = dot(color,vec3(0.29,0.56,0.15));
@@ -650,6 +691,15 @@ void fragment() {
     body *= 1.0 - 0.50*skin.z;
     body += (edge+0.046)*skin.z*0.19;
     body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
+    if (iridescence.w>0.0) {
+        // Colour is scattered inside the glass. The thin outer rim,
+        // primary reflections, iron stains and inclusions stay on top.
+        float depth = smoothstep(0.05,0.65,thickness)*dye;
+        float flash = (0.50+0.63*key)*depth*(1.0-0.81*chalk_band);
+        vec3 jewel = opal.rgb*opal.rgb+0.23*opal.rgb;
+        body += (jewel+0.047)*flash*(0.092+0.48*opal.a)*(0.69+0.55*remnant);
+        body += (opal.rgb+0.16)*skin.x*0.28;
+    }
     if (zone==4) {
         body = mix(body,body*0.38+pearl*(0.23+0.39*source),warmth);
     } else {
