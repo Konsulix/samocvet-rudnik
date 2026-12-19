@@ -74,21 +74,36 @@ void fragment() {
         metal = 0.13;
         emission = color*(0.094+0.78*sky)*face;
     } else if (kind==7) {
-        vec3 r = reflect(-VIEW,NORMAL);
-        float sky = smoothstep(-0.49,0.87,r.y-0.42*r.x);
-        float patina = smoothstep(0.31,0.82,COLOR.g*0.53+0.29*dust+plate.r*0.29);
-        float wire = smoothstep(0.77,0.99,face);
-        float window = smoothstep(0.81,0.97,dot(r,vec3(-0.68,0.62,0.39)));
-        float tarnish = smoothstep(0.12,0.87,abs(dot(NORMAL,VIEW))+0.17*(dust-0.5));
-        color = mix(vec3(0.85,0.89,0.98),vec3(0.33,0.244,0.17),patina*0.73);
-        color *= 0.38+0.57*tarnish+0.19*wire;
-        grain = 0.72+0.68*COLOR.r;
-        ao = 0.67+0.26*contact;
-        rough = 0.21;
-        shine = 0.64;
-        gloss = 0.20+0.17*patina;
-        metal = 0.89;
-        emission = color*(0.049+0.51*sky+window*0.98+wire*0.19)*(0.51+0.68*COLOR.b);
+        // Native silver. Each curved ridge reflects the same warm key,
+        // blue rim and roof as the garnet. Dark gaps between the lights
+        // travel along the threads when the specimen turns.
+        float wire = step(0.94,face);
+        float oxide = 0.39*COLOR.g+0.27*dust+plate.g*0.49+0.15*(grit.x-0.5);
+        float bare = smoothstep(0.13,0.82,COLOR.a+0.18*COLOR.b-0.32*oxide);
+        float polish = bare*(1.0-0.72*smoothstep(0.47,0.86,oxide));
+        vec3 dent = u*(grit.x-0.5)+v*(grit.y-0.5);
+        rough = 0.27-0.16*polish;
+        vec3 n = normalize(NORMAL+(dent-NORMAL*dot(dent,NORMAL))*rough);
+        vec3 r = reflect(-VIEW,n);
+        float blur = 0.14+0.16*(1.0-polish)+0.05*wire;
+        float key = smoothstep(0.83-blur,0.94,dot(r,vec3(-0.68,0.62,0.39)))
+                  * (1.0-smoothstep(0.11,0.11+blur,abs(0.497*r.x+0.867*r.z)));
+        float rim = smoothstep(0.73-blur,0.93,dot(r,vec3(0.92,0.30,-0.25)))
+                  * (1.0-smoothstep(0.08,0.08+blur,abs(0.262*r.x+0.965*r.z)));
+        float roof = smoothstep(0.69-blur,0.96,dot(r,vec3(0.08,0.93,-0.36)));
+        float card = smoothstep(0.77-blur,0.98,dot(r,vec3(0.73,-0.22,0.647)));
+        float horizon = 1.0-smoothstep(0.035,0.055+blur,abs(r.y+0.16*r.x+0.14));
+        vec3 lamps = vec3(1.0,0.93,0.79)*(key*4.6+card*0.91)
+                   + vec3(0.72,0.87,1.0)*(rim*3.1+roof*1.65+horizon*0.68);
+        vec3 sky = vec3(0.021,0.026,0.038)*(0.18+6.9*smoothstep(0.23,0.81,r.y));
+        vec3 silver = mix(vec3(0.23,0.12,0.064),vec3(1.0,0.98,0.97),polish);
+        color = silver*(0.041+0.29*polish);
+        grain = 0.69+0.26*COLOR.r;
+        ao = 0.57+0.43*contact;
+        shine = 0.48;
+        gloss = 0.46-0.28*polish;
+        metal = 1.0;
+        emission = silver*(lamps+sky)*(0.016+polish*(0.83+0.35*wire));
     } else {
         float height = COLOR.b;
         float side = COLOR.g;
