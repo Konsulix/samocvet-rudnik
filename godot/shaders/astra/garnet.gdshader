@@ -275,24 +275,25 @@ vec3 dendrite(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float
     vec2 uv2 = vec2(u.z,v.z);
     vec3 veins = vec3(texture(branches,uv0,-0.41).r,texture(branches,uv1,-0.41).g,texture(branches,uv2,-0.41).b);
     vec3 diffuse = vec3(texture(branches,uv0,2.38).r,texture(branches,uv1,2.38).g,texture(branches,uv2,2.38).b);
-    // Coloured light survives a longer path in one set of branches
-    // than another. The front layer can occlude the others.
-    vec3 falloff = cover*(0.41+0.69*smoothstep(vec3(0.21),vec3(1.40),abs(denom)));
+    // Each plane has its own distance from the polished face. A darker
+    // precipitate on its margins surrounds the brighter inner filaments.
+    vec3 falloff = cover*(0.39+0.67*smoothstep(vec3(0.21),vec3(1.40),abs(denom)));
     vec3 filaments = veins*falloff;
     vec3 plume = diffuse*falloff;
+    vec3 silt = vec3(texture(growth,uv0*1.14+seed).b,texture(growth,uv1*1.12-seed).b,
+                     texture(growth,uv2*1.43-seed).b);
     float temper = smoothstep(0.29,0.67,shift);
-    vec3 shadow = mix(vec3(0.56,0.093,0.025),vec3(0.032,0.23,0.26),temper);
-    vec3 edge = mix(vec3(0.96,0.51,0.13),vec3(0.23,0.57,0.64),temper);
-    vec3 mantle = mix(vec3(0.35,0.043,0.12),vec3(0.16,0.093,0.34),temper);
-    mat3 layers = mat3(exp2(-density*(0.05+0.51*t.x)),exp2(-density*(0.08+0.49*t.y)),exp2(-density*(0.06+0.57*t.z)));
-    vec3 flame = layers*(filaments*veins*vec3(0.87,0.46,0.37));
-    vec3 steam = layers*(plume*vec3(0.85,0.51,0.62));
-    vec3 tip = layers*(filaments*veins*veins*vec3(0.32,0.18,0.13));
+    vec3 shadow = mix(vec3(0.34,0.081,0.017),vec3(0.037,0.132,0.14),temper);
+    vec3 edge = mix(vec3(1.0,0.56,0.073),vec3(0.16,0.42,0.43),temper);
+    mat3 layers = mat3(exp2(-density*(0.05+0.53*t.x)),exp2(-density*(0.08+0.53*t.y)),exp2(-density*(0.06+0.61*t.z)));
+    vec3 flame = layers*(filaments*veins*vec3(0.69,0.46,0.39)*(0.49+silt));
+    vec3 steam = layers*(plume*vec3(0.51,0.32,0.39));
+    vec3 tip = layers*(filaments*veins*veins*smoothstep(vec3(0.52),vec3(0.83),silt)*0.46);
     float spray = sum3(plume);
     float strand = sum3(filaments);
-    vec3 fissure = shadow*steam+edge*flame+tip;
-    fissure += mantle*spray*(0.26+0.41*spray);
-    return body*exp2(-strand*1.52)+fissure;
+    vec3 fissure = shadow*(steam+0.15*spray)+edge*flame+tip;
+    fissure += vec3(0.028,0.014,0.009)*spray;
+    return body*exp2(-strand*1.79-spray*0.49)+fissure;
 }
 
 // Three non-parallel fans spring from the same dark grain. Clip all
