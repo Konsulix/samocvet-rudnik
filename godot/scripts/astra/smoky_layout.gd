@@ -34,7 +34,8 @@ var pockets := PackedVector2Array()
 var visitor := Vector2.ZERO
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return Share.roll(seed_v ^ 0x7355a1b9,Vector3(0.24,0.46,0.66))
+    # Expected fraction of the ledge visible from above, before live growth.
+    return Share.roll(seed_v ^ 0x7355a1b9,Vector3(0.21,0.45,0.64))
 
 func _init(seed_v: int) -> void:
     share = rock_share(seed_v)
@@ -68,7 +69,8 @@ func _init(seed_v: int) -> void:
     thickness = matrix.randf_range(0.40,0.64)
     size = Vector2(matrix.randf_range(0.95,1.06),matrix.randf_range(0.679,0.77))
     if share.kind=="wide": size *= Vector2(1.48,1.52)
-    elif share.kind=="medium": size *= Vector2(1.219,1.24)
+    elif share.kind=="medium": size *= Vector2(1.167,1.17)
+    else: size *= Vector2(0.934,0.915)
     finish_rng.seed = seed_v ^ 0x22f3d87a
 
 func grow() -> void:
@@ -107,13 +109,20 @@ func _sprout(x: float,z: float,lean: float,pitch: float,r: float,h: float,
 
 func _obelisk() -> void:
     # A broad uninterrupted window, offset by a broken shoulder of young points.
-    var r := _range(0.382,0.495)
-    var h := _range(1.98,2.52)
-    _sprout(-0.09,-0.045,_range(0.095,0.365),_range(-0.18,0.16),r,h,
+    var r := _range(0.352,0.528)
+    var h := _range(1.89,2.60)
+    var axis := _range(0.04,0.448)
+    _sprout(-0.09,-0.045,axis,_range(-0.18,0.16),r,h,
             hand*_range(-0.31,0.25)+rng.randi_range(-2,2)*PI/3.0)
-    _sprout(-0.38,0.014,-_range(0.48,1.06),_range(-0.11,0.22),_range(0.153,0.214),h*_range(0.35,0.56))
-    if rng.randf()<0.67:
-        _sprout(0.291,-0.175,_range(0.69,1.13),-_range(0.08,0.32),0.17,h*_range(0.31,0.47))
+    var shoulder := _range(0.032,1.29)
+    _sprout(-0.38,0.014,-shoulder,_range(-0.18,0.27),_range(0.142,0.237),h*_range(0.34,0.63))
+    if rng.randf()<0.54:
+        _sprout(0.291,-0.175,axis+_range(0.23,1.02),-_range(0.08,0.32),0.17,h*_range(0.31,0.54))
+    if rng.randf()<0.52:
+        for k in rng.randi_range(1,3):
+            var a := _range(-0.51,0.74)
+            _sprout(-r*cos(a),r*sin(a),axis*0.81-0.18,_range(-0.05,0.09),
+                    _range(0.086,0.147),h*_range(0.27,0.49))
     visitor = Vector2(0.42*hand,0.258)
 
 func _gale() -> void:
@@ -134,29 +143,39 @@ func _gale() -> void:
 func _japan() -> void:
     var angle := _range(0.54,0.78)
     var split := deg_to_rad(84.5)-angle
-    var length := _range(1.63,2.01)
-    var r := _range(0.303,0.39)
+    var length := _range(1.66,2.17)
+    var r := _range(0.279,0.394)
     var pitch := _range(-0.24,0.10)
     _sprout(0.03,-0.047,tan(angle),pitch,r,length,hand*_range(-0.12,0.27),0.78)
     _sprout(-0.07,-0.056,-tan(split),pitch-0.058,r*_range(0.81,1.02),length*_range(0.78,1.01),
             -hand*_range(0.068,0.31),0.78)
-    if rng.randf()<0.59:
-        _sprout(-0.36,-0.063,-tan(split)*1.12,-0.31,0.146,length*0.5)
-    _sprout(0.32,0.071,tan(angle)*1.96,0.38,0.148,_range(0.59,0.85))
+    if rng.randf()<0.68:
+        _sprout(-0.36,-0.063,-tan(split)*1.12,-0.31,0.146,length*_range(0.36,0.62))
+    _sprout(0.32,0.071,tan(angle)*1.96,0.38,0.148,_range(0.57,1.07))
+    for k in rng.randi_range(1,3):
+        _sprout(_range(-0.32,0.32),-_range(0.19,0.34),_range(-0.65,0.86),
+                _range(-0.71,-0.31),_range(0.118,0.165),_range(0.53,0.795))
     visitor = Vector2(-0.21*hand,0.329)
 
 func _traverse() -> void:
     # A doubly terminated crystal bridges two pedestal growths. The centre
     # crosses the taller one, leaving both rhombohedral ends in free space.
-    var angle := _range(0.30,0.53)
-    var length := _range(2.21,2.58)
+    var angle := _range(0.155,0.73)
+    var length := _range(2.03,2.63)
     var radius := _range(0.286,0.397)
-    var direction := Vector3(hand*cos(angle),sin(angle),_range(-0.13,0.19)).normalized()
-    var center := Vector3(0,0.58+0.66*sin(angle),0.114)
+    var direction := Vector3(hand*cos(angle),sin(angle),_range(-0.26,0.21)).normalized()
+    var clearance := _range(0.35,0.715)+0.87*sin(angle)
+    var center := Vector3(_range(-0.138,0.162),clearance,_range(0.094,0.26))
     _prism(center-direction*length*0.5,direction,radius,length,_range(-0.4,0.46),true)
-    _sprout(0.11,-0.105,0.136,_range(-0.124,0.045),0.264,center.y+_range(0.46,0.79))
-    _sprout(-0.32,-0.106,-_range(0.15,0.55),0.13,0.215,center.y+_range(0.07,0.33))
-    _sprout(0.334,0.046,0.67,0.23,0.14,_range(0.59,0.85))
+    # Aim a growth into the actual crossing, even when the head is offset.
+    var anchor := bed(Vector2(hand*_range(-0.195,0.265),-0.165))-Vector3.UP*0.18
+    var delta := center+direction*_range(-0.12,0.31)-anchor
+    _prism(anchor,delta,_range(0.222,0.277),delta.length()+_range(0.117,0.304),_range(-PI,PI))
+    var high := _range(0.43,0.94)
+    _sprout(-0.33,-0.163,-_range(0.13,0.83),-_range(0.042,0.32),
+            _range(0.174,0.261),center.y+high)
+    _sprout(0.311,-0.118,_range(0.29,1.08),-0.23,0.182,_range(0.66,1.18))
+    _sprout(-0.126,0.16,-0.54,0.56,0.139,_range(0.48,0.71))
     visitor = Vector2(0.33*hand,0.31)
 
 func _gwindel() -> void:
@@ -165,58 +184,69 @@ func _gwindel() -> void:
     var count := rng.randi_range(6,9)
     var yaw := _range(-0.19,0.16)*hand
     var twist := _range(0.69,1.05)
-    var high := _range(1.78,2.05)
-    var sweep := _range(0.33,0.72)
-    var step_size := _range(0.21,0.236)
+    var high := _range(1.73,2.26)
+    var sweep := _range(0.21,0.83)
+    var step_size := _range(0.20,0.247)
+    var peak := _range(0.0,0.42)
+    var drop := _range(0.62,1.12)
+    var bend := _range(-0.19,0.30)
     for k in count:
         var t := float(k)/(count-1)
-        var rise := high - 0.97*pow(t,1.56)
-        var offset := (t-0.46)*minf(1.48,step_size*(count-1))
-        var p := Vector2(hand*offset*0.85,0.044-0.18*sin(t*PI))
+        var rise := high-drop*pow(absf(t-peak),1.19)+0.082*sin(11*t+phase)
+        var offset := (t-0.46)*minf(1.42,step_size*(count-1))
+        var p := Vector2(hand*offset*0.85,0.044-0.166*sin(t*PI))
         var base := bed(p)-Vector3.UP*0.18
-        var axis := Vector3(hand*(sweep+0.075*t),1.0,(0.48-t)*twist)
-        var r := _range(0.251,0.283)*(1.0-0.32*t)
+        var axis := Vector3(hand*(sweep+bend*t),1.0,(0.48-t)*twist)
+        var r := _range(0.244,0.291)*(1.0-0.27*t)
         # Keep the seam joined even across a low patch of matrix.
         if k>0: base.y = minf(base.y,prisms[k-1].origin.y+0.065)
-        _prism(base,axis,r,rise+0.13,yaw+hand*twist*(t-0.5)*0.82,false,0.72)
+        _prism(base,axis,r,maxf(0.88,rise+0.13),yaw+hand*twist*(t-0.5)*0.82,false,0.72)
     visitor = Vector2(-0.37*hand,0.298)
     _sprout(-0.487,0.026,sweep*0.28,0.36,0.164,high*0.58)
 
 func _sceptre() -> void:
-    var axis := Vector3(hand*_range(0.065,0.33),1.0,_range(-0.14,0.10)).normalized()
+    var axis := Vector3(hand*_range(0.015,0.46),1.0,_range(-0.18,0.13)).normalized()
     var p := bed(Vector2(-hand*0.105,-0.059))-Vector3.UP*0.165
     var roll := _range(-0.44,0.47)
-    var r := _range(0.32,0.402)
-    var stem := _range(0.958,1.225)
-    _prism(p+axis*stem,axis,r,_range(3.43,3.98)*r,roll,true)
-    _prism(p,axis,r*0.589,stem+0.48,roll+0.032)
-    var side := Vector3(-hand*_range(0.51,0.93),1.0,-0.13).normalized()
-    var q := bed(Vector2(-0.32*hand,0.041))-Vector3.UP*0.116
-    _prism(q+side*0.54,side,r*0.586,r*2.21,roll-0.11,true)
-    _prism(q,side,r*0.332,0.866,roll-0.046)
-    _sprout(0.26,-0.09,0.62,0.04,0.17,_range(0.67,0.91))
+    var r := _range(0.309,0.44)
+    var stem := _range(0.647,1.253)
+    _prism(p+axis*stem,axis,r,_range(3.35,4.52)*r,roll,true)
+    _prism(p,axis,r*_range(0.55,0.711),stem+0.54,roll+0.032)
+    if rng.randf()<0.57:
+        var side := Vector3(-hand*_range(0.18,1.14),1.0,_range(-0.35,0.18)).normalized()
+        var q := bed(Vector2(-0.32*hand,0.041))-Vector3.UP*0.136
+        var rise := _range(0.354,0.73)
+        var knob := r*_range(0.44,0.68)
+        _prism(q+side*rise,side,knob,knob*_range(3.31,4.49),roll-0.11,true)
+        _prism(q,side,knob*0.64,rise+0.32,roll-0.046)
+    else:
+        _sprout(-0.31,-0.123,-0.55,-0.09,0.18,_range(0.79,1.29))
+    for k in rng.randi_range(2,4):
+        _sprout(_range(-0.364,0.37),_range(-0.261,0.056),_range(-0.11,0.89),
+                _range(-0.4,0.28),_range(0.127,0.195),_range(0.554,1.13))
     visitor = Vector2(0.37*hand,0.263)
 
 func _juveniles() -> void:
     # Nucleation follows discontinuous pockets along the lip of the cleft.
     var start_angle := _range(-0.38,0.33)
-    var islands := rng.randi_range(4,7)
+    var islands := rng.randi_range(6,9)
     for k in islands:
         var a := start_angle + TAU*(k+_range(-0.24,0.24))/islands
-        var p := Vector2(cos(a)*0.545,sin(a)*0.349)*_range(0.84,1.17)
+        var p := Vector2(cos(a)*0.539,sin(a)*0.36)*_range(0.79,1.11)
         if guest!=Guest.NONE and p.distance_to(visitor)<0.265: continue
         pockets.append(p)
-        var scale := _range(0.72,1.38)
-        for j in rng.randi_range(2,5):
+        var scale := _range(0.78,1.29)
+        for j in rng.randi_range(3,6):
             var q := p+Vector2(_range(-0.135,0.135),_range(-0.096,0.096))
-            var r := _range(0.059,0.115)*scale
-            var length := r*_range(3.21,5.74)
+            if (q/Vector2(0.696,0.486)).length()>1.0: q *= 0.88
+            var r := _range(0.071,0.127)*scale
+            var length := r*_range(3.25,5.29)
             var lean := Vector3(q.x+_range(-0.33,0.33),_range(0.53,1.19),q.y+_range(-0.24,0.24))
             _prism(bed(q)-Vector3.UP*(0.043+0.55*r),lean,r,length,_range(-PI,PI))
     for p in pockets:
-        for j in rng.randi_range(5,12):
+        for j in rng.randi_range(5,10):
             var q := p+Vector2(_range(-0.203,0.203),_range(-0.145,0.145))
-            if (q/Vector2(0.757,0.535)).length()>1.0: continue
-            var r := _range(0.022,0.061)
+            if (q/Vector2(0.692,0.477)).length()>1.0: continue
+            var r := _range(0.031,0.068)
             var lean := Vector3(q.x+_range(-0.56,0.56),_range(0.45,0.96),q.y+_range(-0.51,0.51))
-            _prism(bed(q)-Vector3.UP*0.038,lean,r,r*_range(3.02,4.76),_range(-PI,PI))
+            _prism(bed(q)-Vector3.UP*0.058,lean,r,r*_range(3.02,4.76),_range(-PI,PI))
