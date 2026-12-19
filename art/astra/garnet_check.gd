@@ -19,6 +19,7 @@ var roster := {}
 var selected := {}
 var max_gap := 0.0
 var count := 0
+var rock_faces := 0
 
 func _init() -> void:
     run.call_deferred()
@@ -27,6 +28,30 @@ func check(ok: bool, issue: String) -> void:
     if not ok:
         print("CHECK FAIL ",seed_id," ",issue)
         failures += 1
+
+# Test the triangle soup after construction. A closed rock needs exactly
+# one copy of each directed edge and one with the opposite winding.
+func inspect_rock(points: PackedVector3Array) -> void:
+    var ids := {}
+    var edges := {}
+    var bad := 0
+    for i in range(0,points.size(),3):
+        rock_faces += 1
+        for j in 3:
+            var a := points[i+j]
+            var b := points[i+(j+1)%3]
+            if not ids.has(a):
+                ids[a] = ids.size()
+            if not ids.has(b):
+                ids[b] = ids.size()
+            var e := Vector2i(ids[a],ids[b])
+            if edges.has(e):
+                bad += 1
+            edges[e] = true
+    for e: Vector2i in edges:
+        if not edges.has(Vector2i(e.y,e.x)):
+            bad += 1
+    check(bad==0,"%s repeated or open rock edges" % bad)
 
 func inside(g: Crystal, p: Vector3) -> bool:
     var q := g.frame.transposed()*(p-g.center)/g.radius
@@ -101,6 +126,7 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
         var id := roundi(ids[i].x)
         if id>=0:
             cells[id].append(vs[i])
+    inspect_rock(specimen.bed.rock.positions)
     inspect_contacts(specimen,cells)
     var material := garnets.mesh.surface_get_material(0) as ShaderMaterial
     check(specimen.gems.size()<=Garnet.LIMIT,"too many optical volumes")
@@ -163,6 +189,7 @@ func run() -> void:
     if not selected.is_empty():
         check(roster.size()==12,"gene coverage of contact sheet")
     print("CHECK ",count," finds, ",total," garnets, ",linked," linked via a neighbour, ",pairs," pairs, ",pins," pins, max gap %.6f" % max_gap)
+    print("CHECK rock faces ",rock_faces)
     print("CHECK genes ",found)
     print("CHECK selected ",roster.keys())
     print("CHECK ",failures," failures, ",occluded," pins blocked by the finished meshes")
