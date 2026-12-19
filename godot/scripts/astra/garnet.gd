@@ -337,7 +337,6 @@ func _finish(root: Node3D, seed_v: int) -> void:
     cuts.resize(LIMIT)
     chips.resize(LIMIT*Crystal.MAX_SCARS)
     bed.finish(root,centers)
-    root.set_meta("life_spots",sites.life)
     root.set_meta("companion_slot",sites.slot)
     var scatter := Mica.new(seed_v,bed,gems,sites)
     scatter.grow(glass)
@@ -361,6 +360,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
             genes[friend.id] = friend.label
             grown[friend.id] = [[friend.pin,friend.normal]]
     Labels.new(glass,scatter,grown,anchors)
+    Grains.publish_life(root,sites.life,sites.area,glass,[scatter.grains])
     scatter.finish(root,centers,extinction,SHARED.druzy,SHARED.silver)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")

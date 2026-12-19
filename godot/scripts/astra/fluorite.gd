@@ -478,7 +478,6 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     lode.set_shader_parameter("spins",spins)
     lode.set_shader_parameter("habit",optics)
     Inclusions.iron(lode,SHARED.limonite if genes.has("limonite") else {})
-    parent.set_meta("life_spots",sites.life)
     parent.set_meta("companion_slot",sites.slot)
     var crust := Druse.new(seed_v,bed,cells)
     crust.carpet(sites)
@@ -514,8 +513,10 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         var host := cells[lead]
         host.water_shape(parent)
         grown["enhydro"] = [parent.anchor(host.surface,host.center,host.size)]
+    var carpets := [crust.mesh]
     if genes.has("druzy") or genes.has("silver"):
-        _surface(parent,seed_v,batch,faces,lead,centers,lode)
+        _surface(parent,seed_v,batch,faces,lead,centers,lode,carpets)
+    Grains.publish_life(parent,sites.life,sites.area,batch,carpets)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)
@@ -547,8 +548,9 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     batch.set_mass(parent,bed.rock,1.47)
 
 func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead: int,
-        centers: PackedVector4Array, lode: ShaderMaterial) -> void:
+        centers: PackedVector4Array, lode: ShaderMaterial, carpets: Array) -> void:
     var grains := Batch.new()
+    carpets.append(grains)
     var blockers := TriangleMesh.new()
     blockers.create_from_faces(glass.positions)
     var front := func(p: Vector3) -> bool:

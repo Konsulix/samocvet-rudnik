@@ -18,6 +18,7 @@ var radii := PackedFloat32Array()
 var ranking: Array[Vector2] = []
 var slot := {}
 var life := []
+var area := []
 var roots := PackedVector3Array()
 
 func _init(seed_v: int, rock: Schist, hosts: Array[Crystal]) -> void:
@@ -30,6 +31,22 @@ func _init(seed_v: int, rock: Schist, hosts: Array[Crystal]) -> void:
         return
     _reserve()
     _spread()
+    # On a steep seam only part of each fold faces up. Sample inside
+    # those triangles again without changing the companion or scatter.
+    if area.size()<650:
+        _fill_ledges()
+
+func _fill_ledges() -> void:
+    var vs := bed.rock.positions
+    for corner in 3:
+        for i in range(0,vs.size(),3):
+            var n := bed.rock.normals[i]
+            if n.y<0.32: continue
+            var p := (vs[i]+vs[i+1]+vs[i+2]+vs[i+corner]*3.0)/6.0
+            var room := _clearance(p,n)
+            if room>=0.014 and not in_slot(p,0.055) and _sky(p):
+                area.append([p,n,room])
+        if area.size()>=650: return
 
 func _cell(p: Vector3) -> Vector2i:
     return Vector2i(floori(p.x/CELL),floori(p.z/CELL))
@@ -169,6 +186,7 @@ func _spread() -> void:
         var p := positions[i]
         if in_slot(p,0.055):
             continue
+        area.append([p,normals[i],radii[i]])
         var foot := 1.0-smoothstep(0.025,0.19,radii[i])
         var score := 0.29*foot+0.35*normals[i].y+0.29*p.z+rng.randf()*0.74
         if _front(p):
@@ -187,7 +205,7 @@ func _spread() -> void:
                     break
             if free:
                 roots.append(p)
-                life.append([p,normals[i]])
+                life.append([p,normals[i],radii[i]])
                 if roots.size()>=goal:
                     return
         if roots.size()>=24:

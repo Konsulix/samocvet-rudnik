@@ -7,6 +7,7 @@ const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
 const MAX_RADIUS := 0.156
 const LIFE_RADIUS := 0.018
 var life := []
+var area := []
 var slot := {}
 var shadows: Array[PackedVector3Array] = []
 var pockets: Array[Vector3] = []
@@ -58,11 +59,11 @@ func _seat(p: Vector3, radius: float) -> bool:
             return false
     return true
 
-func _floor(samples: Array, first: int, stride: int, rock: TriangleMesh) -> float:
+func _floor(samples: Array, rock: TriangleMesh) -> float:
     var tris := bed.surface
     var total := 0.0
     var open := 0.0
-    for i in range(first*3,tris.size(),stride*3):
+    for i in range(0,tris.size(),3):
         var a := tris[i]
         var b := tris[i+1]
         var c := tris[i+2]
@@ -99,20 +100,25 @@ func _pick_slot(samples: Array) -> void:
                 break
             r *= 0.77
 
-func _pick_life(samples: Array, target: int) -> void:
+func _pick_life(choices: Array, target: int) -> void:
+    area.clear()
     life.clear()
     pockets.clear()
     if slot.is_empty(): return
     var center: Vector3 = slot.pos
     var gap: float = slot.size+0.037
+    for row in choices:
+        var p: Vector3 = row[0]
+        if (p.x-center.x)**2+(p.z-center.z)**2 >= gap*gap:
+            area.append([p,row[1],row[2]])
+    if area.is_empty(): return
     for spacing: float in [0.18,0.126,0.093,0.070,0.048,0.032]:
-        var start := rng.randi_range(0,samples.size()-1)
-        for i in samples.size():
-            var row: Array = samples[(start+i)%samples.size()]
+        var start := rng.randi_range(0,area.size()-1)
+        for i in area.size():
+            var row: Array = area[(start+i)%area.size()]
             var p: Vector3 = row[0]
             var n: Vector3 = row[1]
             if spacing > 0.10 and (n.y<0.73 or row[2]<0.043): continue
-            if (p.x-center.x)**2+(p.z-center.z)**2 < gap*gap: continue
             var free := true
             for site in pockets:
                 var dx := p.x-site.x
@@ -121,7 +127,7 @@ func _pick_life(samples: Array, target: int) -> void:
                     free = false
                     break
             if free:
-                life.append([p,n])
+                life.append(row)
                 pockets.append(p)
                 if life.size()==target: return
 
@@ -131,16 +137,10 @@ func plan(terrain: PackedVector3Array) -> bool:
     rock.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*32.0)*terrain)
     var choices := []
     var target := rng.randi_range(27,39)
-    var offset := rng.randi_range(0,5)
-    if _floor(choices,offset,6,rock)<0.38: return false
+    if _floor(choices,rock)<0.38: return false
     _pick_slot(choices)
     _pick_life(choices,target)
-    if life.size()<20:
-        for i in 6:
-            if i != offset: _floor(choices,i,6,rock)
-        _pick_slot(choices)
-        _pick_life(choices,target)
-    return life.size() >= 20 and not slot.is_empty()
+    return area.size()>=600 and life.size()>=20 and not slot.is_empty()
 
 func allows(p: Vector3, radius: float) -> bool:
     if not slot.is_empty():
