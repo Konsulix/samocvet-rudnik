@@ -30,21 +30,23 @@ func _init(seed_v: int, grains: Mica, chance: float) -> void:
     rng.seed = seed_v ^ 0x16727a37
     host = grains
     mesh = grains.grains
-    _site()
     if chance<0.17:
         kind = Kind.KYANITE
         id = "kyanite"
         label = "Kyanite"
+        _site()
         _sheaf()
     elif chance<0.30:
         kind = Kind.ROSE
         id = "rose"
         label = "Mica rose"
+        _site()
         _rosette()
     else:
         kind = Kind.QUARTZ
         id = "points"
         label = "Milky quartz"
+        _site()
         _points()
 
 func _f(low: float, high: float) -> float:
@@ -60,24 +62,39 @@ func _site() -> void:
         var p := (vs[index]+vs[index+1]+vs[index+2])/3.0
         var hand := signf(p.x)
         var direction := Vector3(0.26*hand,0.80,0.59).lerp(rock.frame.y,0.32).normalized()
-        var reach := p+0.29*direction
+        var reach := p+0.24*direction
+        if kind == Kind.ROSE:
+            reach = p+0.15*(direction+eye*0.52).normalized()
         var clearance := 0.36
-        var view := 0.28
+        var view := 0.21
+        var lower := 0.16
         for g in host.gems:
             var size := g.radius*g.cut*0.428
             clearance = minf(clearance,p.distance_to(g.center)-size)
             var to_tip := reach-g.center
-            var space := to_tip.slide(eye).length()-size
-            view = minf(view,space+0.33*clampf(eye.dot(to_tip)-size,-1,0.24))
+            var space := maxf(to_tip.slide(eye).length(),eye.dot(to_tip))-size
+            view = minf(view,space)
+            var foot := p-g.center
+            lower = minf(lower,maxf(foot.slide(eye).length(),eye.dot(foot))-size)
         var local := rock.frame.transposed()*p
         var radius := Vector2(local.x/rock.width,local.z/rock.depth).length()
         var favor := 0.22*eye.dot(p)-0.19*p.y - 0.58*absf(absf(p.x)-0.54)
-        favor -= 1.65*maxf(0.0,radius-0.72)
-        var score := 0.51*clearance+view+favor+hand*prefer*0.083+_f(-0.06,0.06)
+        favor -= 1.37*maxf(0.0,radius-0.74)
+        var score := 0.51*clearance+1.42*view+0.39*lower+favor+hand*prefer*0.083+_f(-0.06,0.06)
+        score -= 2.45*maxf(0.0,0.086-view)
         if score>high:
             high = score
             start = p
             axis = direction
+
+func _exposed(p: Vector3) -> bool:
+    for g in host.gems:
+        var inv := g.frame.transposed()
+        var a := inv*(p-g.center)/g.radius
+        var b := a+inv*eye*(4.0/g.radius)
+        if not Geometry3D.segment_intersects_convex(a,b,g.planes).is_empty():
+            return false
+    return true
 
 func _vertex(p: Vector3, n: Vector3, uv: Vector2) -> void:
     var delta := p-start
@@ -99,7 +116,7 @@ func _facet(a: Vector3, b: Vector3, c: Vector3, out: Vector3, shine: float) -> v
     var score := delta.dot(eye)*0.84 + delta.y*0.57 + n.dot(eye)*0.037
     if kind==Kind.ROSE:
         score = delta.dot(eye) - delta.slide(eye).length()*0.5 + n.dot(eye)*0.024
-    if score > best and n.dot(eye)>0.12:
+    if score > best and n.dot(eye)>0.12 and (best == -INF or _exposed(center)):
         best = score
         pin = center
         normal = n

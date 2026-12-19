@@ -84,11 +84,11 @@ void fragment() {
         } else if (kind==5) {
             vec3 shade = mix(vec3(0.099,0.044,0.014),vec3(0.38,0.25,0.13),COLOR.r);
             color = mix(shade,vec3(0.41,0.32,0.20),smoothstep(0.81,0.95,height)*0.66);
-            color *= 0.18+0.62*height+0.25*dust+0.13*line;
+            color *= 0.29+0.72*height+0.26*dust+0.13*line;
             shine = 0.29;
             metal = 0.52;
             gloss = 0.29;
-            emission = color*0.081;
+            emission = color*0.163;
         } else {
             vec3 root = vec3(0.069,0.037,0.015);
             color = mix(root,vec3(0.125,0.16,0.18),smoothstep(0.02,0.62,height));
