@@ -6,9 +6,9 @@ render_mode unshaded, cull_back;
 uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D granite : source_color, repeat_enable, filter_linear_mipmap;
-uniform vec4 profiles[16];
-uniform vec4 crowns[16];
-uniform vec4 strikes[16];
+uniform vec4 profiles[160];
+uniform vec4 crowns[160];
+uniform vec4 strikes[160];
 uniform vec4 roots[12];
 uniform vec4 rotations[12];
 uniform float lengths[12];
@@ -231,6 +231,7 @@ void fragment() {
     float seed = COLOR.r;
     float wear = COLOR.g;
     float broken = COLOR.b;
+    float young = COLOR.a;
     float minor = 1.0-smoothstep(0.085,0.253,radius);
     vec4 shape = profiles[id];
     vec4 peak = crowns[id];
@@ -241,12 +242,18 @@ void fragment() {
     float side = 1.0-smoothstep(0.04,0.37,abs(n.y));
     float across = dot(face.xz,along);
     vec2 st = mix(face.xz,vec2(across,face.y),side);
-    vec4 growth = texture(fields,st*vec2(0.46,0.294)+vec2(seed,phase+0.63*seed));
+    // Adjacent faces advance at different rates. Keep the striae transverse
+    // but give each face its own spacing, interruptions and etched patches.
+    float facet = fract(seed*13.7+dot(n,vec3(2.15,3.8,1.71)));
+    vec4 growth = texture(fields,st*vec2(0.46,0.21+0.16*facet)+vec2(seed+facet,phase+0.63*seed));
+    float frost = young*smoothstep(0.42,0.89,wear*0.74+0.41*facet+0.16*broken)
+            *smoothstep(0.33,0.76,growth.r+0.28*growth.g+0.24*broken);
     float steps = (growth.b-0.48)*side;
-    float etched = growth.a*wear*(0.71-0.55*side);
+    float etched = growth.a*wear*(0.71-0.55*side+1.25*frost);
     float scars = broken*(growth.r-0.5+growth.g*0.53);
     vec2 warp = vec2(0.027*across+0.021*(growth.r-0.5),steps*0.164+0.012*(face.y-0.52*h));
     warp *= wear+0.17;
+    warp += frost*vec2(0.17*(growth.g-0.23),0.28*steps+0.085*(growth.r-0.5));
     warp += vec2(0.086,-0.128)*etched+vec2(-0.183,0.21)*scars;
     vec3 normal = normalize(n+vec3(warp.x*along.x,warp.y,warp.x*along.y));
     vec3 ray = refract(eye,normal,0.648);
@@ -298,14 +305,19 @@ void fragment() {
     float warmth = clamp(smoothstep(0.11,0.94,warm)+0.21*(seed-0.5)+0.34*(cloud.r-0.5),0.0,1.0);
     vec3 dye = mix(vec3(0.769,0.852,0.861),vec3(0.457,0.777,1.164),warmth);
     float depth = density*(0.47+1.83*radius)*(0.763+0.459*seed)*(0.368+1.14*fume+0.32*flow*wear);
-    float growth_stage = level+0.093*(plume.r-0.49)+0.048*mid.x;
+    float growth_stage = level+0.093*(plume.r-0.49)+0.048*mid.x+0.23*(seed-0.5);
     float zone = smoothstep(0.45,0.49,growth_stage)-smoothstep(0.50,0.585,growth_stage);
     depth *= 0.379+0.482*smoothstep(0.11,0.64,level)+1.051*band+0.34*zone*wear;
     // A broken curtain of denser colour, following the original growth
     // front through the middle of the prism. It attenuates the entire ray.
-    float curtain = smoothstep(0.44,0.79,plume.r+0.37*(curl.r-0.50))*(1.0-minor);
+    float curtain = smoothstep(0.44,0.79,plume.r+0.37*(curl.r-0.50));
     float middle = smoothstep(0.14,0.45,level)*(1.0-smoothstep(0.61,0.93,level));
-    depth *= 1.0+0.34*middle*(curtain-0.15)*(0.41+wear);
+    depth *= 1.0+0.34*middle*(curtain-0.15)*(0.41+wear)*(1.0-minor);
+    // Irregular colour fronts within the small prisms, sampled along the
+    // refracted chord. Clear pockets can pass through a dark termination.
+    float stain = smoothstep(0.29,0.74,cloud.r+0.47*(curl.r-0.5)+0.21*mid.x);
+    float tint = 0.52+0.81*fract(seed*7.13)+0.88*(stain-0.42)+0.58*middle*curtain;
+    depth *= mix(1.0,clamp(tint,0.29,1.97),young);
     if (morion) depth *= mix(1.36,2.17,smoothstep(0.145,0.76,level));
     depth *= 1.0-0.206*minor;
     vec3 absorption = dye*depth;
@@ -330,13 +342,14 @@ void fragment() {
     float lace = 1.0-smoothstep(0.007,0.109,rim2);
     lamp += (0.04+0.46*internal)*glint*(0.13+0.87*window);
     vec3 silk = mix(vec3(0.623,0.791,1.027),vec3(1.07,0.877,0.632),warmth);
-    lamp += silk*(strand+0.61*lace*internal)*(0.063+0.69*window)*(0.53+0.99*aged.r);
+    float clear_edge = (0.32+0.78*smoothstep(0.21,0.65,aged.r+0.16*aged.g))*(1.0-0.39*young);
+    lamp += silk*(strand+0.61*lace*internal)*(0.063+0.69*window)*(0.53+0.99*aged.r)*clear_edge;
     lamp += vec3(0.87,0.846,0.824)*(0.042+0.294*window*window)*(1.0-0.76*obstruction);
     lamp += vec3(0.74,0.817,0.987)*minor*(0.029+0.136*turn.y*turn.y);
     vec3 body = trans*lamp + (1.0-trans)*smoke*(0.138+0.22*window)*exp(-depth*1.18);
     float cusp = exp(-rim*26.0)*(0.13+0.96*glint.r)*(0.33+0.86*aged.r);
     vec3 fire = mix(vec3(0.47,0.585,0.803),vec3(0.673,0.362,0.099),0.81*warmth+0.14*flow);
-    body += fire*cusp*exp(-absorption*hit.w*0.68);
+    body += fire*cusp*clear_edge*exp(-absorption*hit.w*0.68);
     vec3 luster = mix(vec3(0.321,0.358,0.443),vec3(0.546,0.359,0.16),warmth);
     body += luster*flow*(0.051+0.16*curl.g)*wear*exp(-0.49*depth*hit.w);
     // Glacial milk at the foot and isolated healed wisps on the optical chord.
@@ -345,7 +358,7 @@ void fragment() {
     body += mix(vec3(0.63,0.66,0.745),vec3(0.89,0.736,0.542),warmth)*(
             0.146*milk+(0.131*wear+0.03)*veil)*(0.24+0.76*window)*exp(-0.54*depth*hit.w);
     float pixel = clamp(length(fwidth(cell.xyz))*0.54,0.002,0.096);
-    if (radius>0.12) body = inside_quartz(body,start,ray,hit.w,h,id,absorption,seed,wear,pixel);
+    if (radius>0.078) body = inside_quartz(body,start,ray,hit.w,h,id,absorption,seed,wear,pixel);
     float height = clamp(face.y/h,0.0,1.0);
     // Same folded ledge as Layout.top, including small second-generation feet.
     float lift = elevation-0.038*sin(4.1*site.x+phase+1.6*site.z)
@@ -365,5 +378,10 @@ void fragment() {
     spec += vec3(0.648,0.764,0.929)*(0.093*pow(grazing,4.0)+bevel*(0.005+0.132*max(0.0,r.y)));
     spec += vec3(0.86,0.91,1.0)*(abs(steps)*0.128+0.122*etched)*wear*(0.39+0.61*height);
     spec += vec3(0.625,0.63,0.69)*broken*(0.039+0.247*growth.g+0.126*growth.r);
+    float edge_light = smoothstep(0.22,0.66,growth.r+0.27*growth.g);
+    spec *= mix(1.0,0.32+0.76*edge_light,bevel);
+    spec *= 1.0-0.74*frost;
+    vec3 scatter = vec3(0.61,0.623,0.657)*(0.24+0.16*(frame*n).y+0.26*growth.g+0.23*etched);
+    body = mix(body,scatter,0.66*frost);
     ALBEDO = max(vec3(0.001),body*ao*(1.0-fresnel)+spec*(0.34+0.66*ao));
 }

@@ -14,6 +14,7 @@ const GUESTS := ["","Amazonite","Albite"]
 
 var rng := RandomNumberGenerator.new()
 var finish_rng := RandomNumberGenerator.new()
+var young_rng := RandomNumberGenerator.new()
 var share: Dictionary
 var habit: int
 var inside: int
@@ -74,6 +75,7 @@ func _init(seed_v: int) -> void:
     elif share.kind=="medium": size *= Vector2(1.167,1.17)
     else: size *= Vector2(0.934,0.915)
     finish_rng.seed = seed_v ^ 0x22f3d87a
+    young_rng.seed = seed_v ^ 0x477b0201
 
 func grow() -> void:
     match habit:
@@ -85,6 +87,8 @@ func grow() -> void:
         Habit.SCEPTRE: _sceptre()
     leaders = prisms.size()
     _juveniles()
+    for i in range(leaders,prisms.size()):
+        prisms[i].weather_young(young_rng,true)
 
 func _range(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -108,7 +112,10 @@ func _sprout(x: float,z: float,lean: float,pitch: float,r: float,h: float,
     var start := bed(Vector2(hand*x,z))-Vector3.UP*(r*0.52+0.045)
     var axis := Vector3(hand*lean,1,pitch).normalized()
     var yaw := turn if turn > -80.0 else _range(-PI,PI)
-    return _prism(start,axis,r,h,yaw,false,flat)
+    var cut := _prism(start,axis,r,h,yaw,false,flat)
+    if r<0.205 and prisms.size()>1:
+        cut.weather_young(young_rng,false)
+    return cut
 
 func _obelisk() -> void:
     # A broad uninterrupted window, offset by a broken shoulder of young points.

@@ -5,7 +5,8 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const N := [Vector3.BACK, Vector3(0.866025404,0,0.5), Vector3(0.866025404,0,-0.5),
         Vector3.FORWARD, Vector3(-0.866025404,0,-0.5), Vector3(-0.866025404,0,0.5)]
-const LIMIT := 16 # shared minor-growth profile in the last slot
+# Up to ten leaders and nine pockets of at most 6 + 10 younger points.
+const LIMIT := 160
 
 var origin: Vector3
 var frame: Basis
@@ -18,6 +19,7 @@ var root_plane := Plane()
 var index: int
 var polish: float
 var phase: float
+var young := false
 var bevel := 0.0
 var tip: Vector3
 var planes: Array[Plane] = []
@@ -30,10 +32,10 @@ func _init(base: Vector3, direction: Vector3, size: float, length: float, turn: 
     radius = size
     height = length / size
     frame = Basis(Quaternion(Vector3.UP,direction.normalized())) * Basis(Vector3.UP,turn)
-    index = mini(slot,LIMIT-1)
+    index = slot
     phase = rng.randf()
     polish = clampf(wear*rng.randf_range(0.59,1.34),0.015,1.0)
-    if index < LIMIT-1:
+    if index < 15:
         walls = Vector4(rng.randf_range(0.80,0.92)*flatness, rng.randf_range(0.79,0.95),
                 rng.randf_range(0.79,0.95),rng.randf_range(1.09,1.40))
         crown = Vector4(rng.randf_range(-0.124,0.124),rng.randf_range(-0.085,0.085),
@@ -42,6 +44,28 @@ func _init(base: Vector3, direction: Vector3, size: float, length: float, turn: 
         if rng.randf() < polish * (0.50 if index==0 else 0.82):
             _chip(rng)
     tip = origin+frame*Vector3(crown.x,height,crown.y)*radius
+
+## Independent overgrowth and damage, without changing the parent habit's
+## sequence. Even a very small shard has its own optical exit planes.
+func weather_young(rng: RandomNumberGenerator, juvenile: bool) -> void:
+    young = true
+    var amount := 1.0 if juvenile else 0.53
+    height = maxf(2.51,height*(1.0+amount*rng.randf_range(-0.31,0.28)))
+    walls.x = rng.randf_range(0.61,0.95)
+    walls.y = rng.randf_range(0.76,0.99)
+    walls.z = rng.randf_range(0.73,0.98)
+    walls.w = rng.randf_range(1.09,1.42)
+    crown = Vector4(rng.randf_range(-0.22,0.22),rng.randf_range(-0.16,0.16),
+            rng.randf_range(0.04,0.43),0)
+    tip = origin+frame*Vector3(crown.x,height,crown.y)*radius
+    polish = clampf(0.62*polish+rng.randf_range(-0.06,0.74),0.045,1.0)
+    if rng.randf()<0.17+0.52*polish:
+        _chip(rng)
+        if rng.randf()<0.58:
+            var n := Vector3(strike.x,rng.randf_range(1.35,3.8),strike.z).normalized()
+            strike = Vector4(n.x,n.y,n.z,rng.randf_range(0.14,0.59))
+        else:
+            strike.w = rng.randf_range(0.085,0.32)
 
 ## Large, inclined crystals can otherwise puncture the underside of a
 ## shallow ledge. Express its buried seam in this crystal's coordinates.
@@ -197,7 +221,7 @@ func emit(batch: Batch) -> void:
     batch.height = height
     for i in faces.size():
         var broken := strike.y>0.0 and i==faces.size()-1
-        var shade := Color(phase,polish,float(broken),1.0)
+        var shade := Color(phase,polish,float(broken),float(young))
         _emit_face(batch,faces[i],planes[i].normal,shade)
 
 ## Frontmost visible boundary near an axial fraction, in root coordinates.
