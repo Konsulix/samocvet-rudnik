@@ -11,6 +11,7 @@ const Reef := preload("res://scripts/astra/gold_reef.gd")
 const Sites := preload("res://scripts/astra/gold_sites.gd")
 const Companion := preload("res://scripts/astra/gold_companion.gd")
 const Field := preload("res://scripts/astra/gold_field.gd")
+const Ledges := preload("res://scripts/astra/gold_ledges.gd")
 
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
 
@@ -126,6 +127,7 @@ func _make(seed_v: int) -> Node3D:
         _pin(companion,bloom.title,bloom.pin)
         bloom.finish(root,companion)
         accessory = bloom.grain.positions
+    Ledges.new(root,seed_v,sites,smith.positions,accessory)
     var field := Field.new(smith.positions,bed.rock.positions,accessory)
     bed.finish(root,field)
     smith.metal(root,1.0 if alloy else 0.0,field)

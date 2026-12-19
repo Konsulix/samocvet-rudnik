@@ -8,6 +8,8 @@ const VIEW := Vector3(0,0.2079,0.97815)
 var failures := 0
 var seed_id := 0
 var coverage := {}
+var ledges := {}
+var no_slot := 0
 var low := INF
 var high := 0
 var count := 0
@@ -115,6 +117,27 @@ func inspect(thing: Node3D) -> void:
             min_pins = minf(min_pins,sep)
             if sep<0.14: print("GOLD close ",seed_id," ",key," ",sep)
         old.append(p)
+    var spots: Array = thing.get_meta("life_spots")
+    var area: Array = thing.get_meta("life_area")
+    var slot: Dictionary = thing.get_meta("companion_slot",{})
+    var radius := 0.0
+    if slot.is_empty():
+        no_slot += 1
+        print("GOLD no slot ",seed_id)
+    else:
+        radius = slot.size
+        check(radius>0 and slot.normal.is_normalized(),"slot")
+    var sums: Vector3 = ledges.get(share.kind,Vector3.ZERO)
+    ledges[share.kind] = sums+Vector3(spots.size(),area.size(),radius)
+    for row: Array in spots+area:
+        var p: Vector3 = row[0]
+        var n: Vector3 = row[1]
+        var high_point := p*SCALE+Vector3.UP*(5.0*SCALE)
+        var start := (p+Vector3.UP*0.0007)*SCALE
+        check(row[2]>0 and n.y>=0.34 and n.is_normalized(),"invalid ledge")
+        check(mineral.intersect_segment(start,high_point).is_empty(),"covered ledge")
+        check(host.intersect_segment(start,high_point).is_empty(),"hidden ledge")
+        check(not host.intersect_segment(start,(p-Vector3.UP*0.0008)*SCALE).is_empty(),"missing support")
     var open := exposure(host,mineral,frame)
     var stats: Vector2 = coverage.get(share.kind,Vector2.ZERO)
     coverage[share.kind] = stats+Vector2(open,1)
@@ -144,7 +167,7 @@ func run() -> void:
         thing.free()
     for kind in coverage:
         var row: Vector2 = coverage[kind]
-        print("GOLD open ",kind," ",row.x/row.y," across ",row.y)
+        print("GOLD open ",kind," ",row.x/row.y," across ",row.y," ledges ",ledges[kind]/row.y)
     print("GOLD summary count=",count," failures=",failures," triangles=",low,"..",high,
-            " pins=",labels," hidden=",blocked," nearest=",min_pins," genes=",records)
+            " slots_missing=",no_slot," pins=",labels," hidden=",blocked," nearest=",min_pins," genes=",records)
     quit(1 if failures>0 else 0)
