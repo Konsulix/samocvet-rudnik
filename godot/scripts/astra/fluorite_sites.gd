@@ -78,13 +78,35 @@ func _floor(samples: Array, rock: TriangleMesh) -> float:
         open += face.y
         var n := face.normalized()
         if n.y < 0.61: continue
-        # A folded side wall can rise above the edge of the cap. Test
-        # the completed matrix rather than just the top height field.
-        var hit := rock.intersect_segment((p+Vector3.UP)*32.0,(p-Vector3.UP)*32.0)
-        if hit.is_empty() or p.distance_to(hit.position/32.0)>0.00005: continue
-        if n.dot(hit.normal)<0.9995: continue
-        samples.append([p,n,gap,rng.randf()])
+        if _exposed(rock,p,n):
+            samples.append([p,n,gap,rng.randf(),i])
     return open/maxf(total,0.00001)
+
+# A folded side wall can rise above the edge of the cap.
+func _exposed(rock: TriangleMesh, p: Vector3, n: Vector3) -> bool:
+    var hit := rock.intersect_segment((p+Vector3.UP)*32.0,(p-Vector3.UP)*32.0)
+    return not hit.is_empty() and p.distance_to(hit.position/32.0)<=0.00005 and n.dot(hit.normal)>=0.9995
+
+# Subdivide only after the slot and the sparse pockets are fixed. Sample
+# all three corners of each exposed facet, then finer rows on narrow rims.
+func _fill_rim(choices: Array, rock: TriangleMesh) -> void:
+    var tris := bed.surface
+    var center: Vector3 = slot.pos
+    var gap: float = slot.size+0.037
+    for steps: int in [2,3,4,5]:
+        if area.size()>=750: break
+        for row: Array in choices:
+            var i: int = row[4]
+            var n: Vector3 = row[1]
+            for x in steps:
+                for y in range(steps-x):
+                    var z := steps-1-x-y
+                    if x==y and y==z: continue
+                    var p := (tris[i]*(x+1.0/3.0)+tris[i+1]*(y+1.0/3.0)+tris[i+2]*(z+1.0/3.0))/steps
+                    if (p.x-center.x)**2+(p.z-center.z)**2 < gap*gap: continue
+                    var room := _clearance(p)
+                    if room>LIFE_RADIUS and _exposed(rock,p,n):
+                        area.append([p,n,room])
 
 func _pick_slot(samples: Array) -> void:
     var best := -INF
@@ -144,7 +166,10 @@ func plan(terrain: PackedVector3Array, kind := "medium") -> bool:
     _pick_life(choices,target)
     # A compact rim needs a supported seat and a few clear patches,
     # without growing to medium size just to meet the dense sample quota.
-    if kind == "compact": return life.size() >= 12 and area.size() >= 40
+    if kind == "compact":
+        if life.size()<12 or area.size()<40: return false
+        _fill_rim(choices,rock)
+        return true
     return area.size()>=600 and life.size()>=20 and not slot.is_empty()
 
 func allows(p: Vector3, radius: float) -> bool:
