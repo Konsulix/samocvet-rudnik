@@ -9,6 +9,10 @@ const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 static func rock_share(seed_v: int) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x6ab318d1,Vector3(0.20,0.46,0.69))
 
+static func build(seed_v: int) -> Node3D:
+    var cluster := load("res://scripts/astra/quartz_cluster.gd") as GDScript
+    return cluster.new().make(seed_v,rock_share(seed_v))
+
 # Shared legacy prism helper. Positions are measured in prism radii.
 
 static func basis(direction: Vector3, roll: float) -> Basis:

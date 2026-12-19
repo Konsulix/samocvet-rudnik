@@ -191,11 +191,33 @@ func _grow(seed_v: int, share: Dictionary) -> void:
         var level := 0.61 if inclusion==Deposit.GARDEN else 0.50
         _badge(INCLUSIONS[inclusion],NAMES[inclusion],points[0].anchor(level))
 
+func _rutile(mat: ShaderMaterial) -> void:
+    var p := points[0]
+    var starts := PackedVector4Array()
+    var stems := PackedVector4Array()
+    var front := p.frame.transposed()*Vector3.BACK
+    front.y = 0
+    front = front.normalized()
+    var side := Vector3.UP.cross(front)*hand
+    var joint := -side*0.49+Vector3.UP*(p.height*_f(0.28,0.41))
+    for i in 12:
+        var a := joint+side*_f(-0.15,0.15)+front*_f(-0.34,0.20)+Vector3.UP*_f(-0.41,0.13)
+        var b := side*_f(-0.36,0.78)+Vector3.UP*(p.height*_f(0.66,0.91))+front*_f(-0.39,0.42)
+        if i>=7:
+            a = side*_f(0.35,0.78)+Vector3.UP*(p.height*_f(0.26,0.46))+front*_f(-0.43,0.30)
+            b = -side*_f(0.18,0.79)+Vector3.UP*(p.height*_f(0.58,0.80))+front*_f(-0.20,0.47)
+        var dir := (b-a).normalized()
+        starts.append(Vector4(a.x,a.y,a.z,_f(0.008,0.022)))
+        stems.append(Vector4(dir.x,dir.y,dir.z,a.distance_to(b)))
+    mat.set_shader_parameter("needles",starts)
+    mat.set_shader_parameter("stems",stems)
+
 func _glass(root: Node3D) -> Batch:
     var crystal := Batch.new()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/quartz.gdshader")
     crag.bind(mat)
+    if inclusion == Deposit.RUTILE: _rutile(mat)
     var params := {}
     for key in ["cores","spins","widths","crowns","cuts","traits"]:
         var uniform := PackedVector4Array()

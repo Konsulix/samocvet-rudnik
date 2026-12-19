@@ -1,0 +1,477 @@
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_always, blend_mix;
+
+uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
+uniform sampler2D layers : repeat_enable, filter_linear_mipmap;
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D profile : repeat_disable, filter_linear;
+uniform vec4 bed;
+uniform vec3 rock_color;
+uniform vec3 weathered;
+uniform float shift;
+
+uniform vec4 cores[16];
+uniform vec4 spins[16];
+uniform vec4 widths[16];
+uniform vec4 crowns[16];
+uniform vec4 cuts[16];
+uniform vec4 traits[16];
+uniform int count;
+uniform int inclusion;
+uniform float tint;
+
+varying vec3 site;
+varying vec4 cell;
+varying flat vec4 spin;
+varying flat mat3 frame;
+
+vec3 rotate_by(vec4 q, vec3 v) {
+    return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);
+}
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
+                 normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
+                 normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
+    site = VERTEX;
+    cell = CUSTOM0;
+    spin = CUSTOM1;
+}
+
+const float IOR = 1.544;
+const vec3 SILVER = vec3(0.79,0.92,1.0);
+float hi(vec3 v) { return max(max(v.x,v.y),v.z); }
+float lo(vec3 v) { return min(min(v.x,v.y),v.z); }
+float sq(float v) { return v*v; }
+
+// Three projections describe all six side faces. The alternate triplets
+// of rhombs meet on oblique ridges, including those below a chipped tip.
+vec3 axes(vec3 p) {
+    return vec3(p.x,-0.5*p.x+0.8660254*p.z,-0.5*p.x-0.8660254*p.z);
+}
+
+vec3 normal_for(vec3 k) {
+    return vec3(k.x-0.5*(k.y+k.z),0.0,0.8660254*(k.y-k.z));
+}
+
+vec3 minimum_axis(vec3 t) {
+    if (t.x<=min(t.y,t.z)) return vec3(1,0,0);
+    return t.y<=t.z ? vec3(0,1,0) : vec3(0,0,1);
+}
+
+void cap(inout vec4 hit, vec3 slack, vec3 speed, vec3 slopes, float rise) {
+    vec3 travel = mix(vec3(1e4),max(vec3(0.0),slack)/max(vec3(0.00001),speed),step(vec3(0.00001),speed));
+    float t = lo(travel);
+    if (t<hit.w) {
+        vec3 n = normal_for(slopes*minimum_axis(travel));
+        hit = vec4(n.x,rise,n.z,t);
+    }
+}
+
+vec4 escape(vec3 p, vec3 d, vec4 r, vec4 crown, vec4 chip) {
+    vec3 x = axes(p);
+    vec3 u = axes(d);
+    vec3 sign_u = sign(u);
+    vec3 travel = (r.xyz-x*sign_u)/max(abs(u),vec3(0.00001));
+    vec4 hit = vec4(normal_for(sign_u*minimum_axis(travel)),lo(travel));
+    vec3 offset = x-axes(vec3(crown.x,0,crown.y));
+    cap(hit,cell.w-p.y-offset*crown.z,d.y+u*crown.z,vec3(crown.z),1.0);
+    cap(hit,cell.w-p.y+offset*crown.w,d.y-u*crown.w,vec3(-crown.w),1.0);
+    cap(hit,p.y-x*r.w,-d.y+u*r.w,vec3(r.w),-1.0);
+    cap(hit,p.y+x*r.w,-d.y-u*r.w,vec3(-r.w),-1.0);
+    float speed = dot(chip.xyz,d);
+    if (speed>0.00001) {
+        float t = (chip.w-dot(chip.xyz,p))/speed;
+        if (t<hit.w) hit = vec4(chip.xyz,t);
+    }
+    return vec4(normalize(hit.xyz),max(hit.w,0.0002));
+}
+
+// Distance between the two closest planes at the rear surface. A ray
+// crossing a real rear ridge sees an abrupt change of reflected direction.
+float rim_gap(vec3 p, vec4 r, vec4 crown, vec4 chip, float height) {
+    vec3 x = axes(p);
+    vec3 a = abs(r.xyz-abs(x));
+    vec3 off = x-axes(vec3(crown.x,0,crown.y));
+    vec3 b = abs(height-p.y-max(off*crown.z,-off*crown.w))*0.66;
+    vec3 c = abs(p.y-abs(x)*r.w)*0.72;
+    vec3 s = min(a,min(b,c));
+    float gap = max(min(s.x,s.y),min(max(s.x,s.y),s.z));
+    float pair = lo(min(max(a,b),max(a,c)));
+    float cut = abs(chip.w-dot(chip.xyz,p));
+    return min(min(gap,pair),max(cut,lo(s)));
+}
+
+// The red channel is elevation above the dip plane. Zero means air.
+// Correct a first intercept by the local relief, on both legs of a turn.
+float rock_hit(vec3 p, vec3 d, float limit) {
+    float fall = dot(bed.zw,d.xz)-d.y;
+    float start = p.y-dot(bed.zw,p.xz);
+    if (fall<0.0002 || start-fall*limit>0.25 || start< -0.24) return 50.0;
+    vec2 uv = 0.5+p.xz/(2.52*bed.xy);
+    vec2 slope = d.xz/(2.52*bed.xy);
+    float t = clamp(start/fall,0.0,limit);
+    float a = textureLod(profile,uv+t*slope,0.0).r;
+    t = clamp((start-(max(a,0.001)-0.5)/1.75)/fall,0.0,limit);
+    float b = textureLod(profile,uv+t*slope,0.0).r;
+    if (b<0.012) return 50.0;
+    return max(0.0001,(start-(b-0.5)/1.75)/fall);
+}
+
+vec3 floor_color(vec3 p) {
+    vec2 uv = p.xz*0.57+shift;
+    float g = textureLod(stone,uv,1.6).g;
+    float shade = textureLod(profile,0.5+p.xz/(2.52*bed.xy),0.0).g;
+    float fleck = textureLod(layers,uv*3.79,1.9).g;
+    return mix(rock_color,weathered,0.59*fleck)*(0.27+g*6.2)*(1.0-0.81*shade);
+}
+
+// A studio panorama with dark gaps between pale silk, cool edge lights
+// and a warmer card. The same lamps light a returning ray and the outside.
+vec3 studio(vec3 v) {
+    float sky = smoothstep(-0.49,0.91,v.y);
+    float left = v.x+0.23*v.z-0.16*v.y;
+    float right = v.x-0.43*v.z+0.13*v.y;
+    float key = (1.0-smoothstep(0.06,0.19,abs(left+0.66)))*smoothstep(-0.45,0.13,v.y);
+    float panel = (1.0-smoothstep(0.027,0.105,abs(right-0.84)))*smoothstep(-0.65,0.33,v.y);
+    float gold = (1.0-smoothstep(0.006,0.056,abs(left-0.13)))*smoothstep(-0.93,-0.45,-v.z);
+    float high = smoothstep(0.77,0.98,v.y+0.16*v.x);
+    float slit = 1.0-smoothstep(0.006,0.032,abs(v.y-0.26+0.16*v.x));
+    vec3 light = mix(vec3(0.023,0.029,0.052),vec3(0.53,0.72,0.92),sky*sky);
+    light += vec3(0.97,1.0,1.0)*(key*6.9+high*4.4);
+    light += vec3(0.52,0.77,1.0)*(panel*8.3+slit*1.78);
+    return light+vec3(1.0,0.77,0.49)*(3.66*gold);
+}
+
+// Shorten a hexagonal interval against three half-spaces at a time.
+vec2 trim(vec2 span, vec3 slack, vec3 speed) {
+    vec3 inv = mix(vec3(-1),vec3(1),step(vec3(0),speed))/max(abs(speed),vec3(0.00001));
+    vec3 t = slack*inv;
+    vec3 positive = step(vec3(0),speed);
+    span.x = max(span.x,hi(mix(t,vec3(-1000),positive)));
+    span.y = min(span.y,lo(mix(vec3(1000),t,positive)));
+    return span;
+}
+
+vec2 prism(vec3 p, vec3 d, vec3 width) {
+    vec3 x = axes(p);
+    vec3 u = axes(d);
+    vec3 inv = mix(vec3(-1),vec3(1),step(vec3(0),u))/max(abs(u),vec3(0.00001));
+    vec3 center = -x*inv;
+    vec3 extent = width*abs(inv);
+    return vec2(hi(center-extent),lo(center+extent));
+}
+
+vec2 cap_span(vec2 span, vec3 p, vec3 d, vec4 crown, float h) {
+    vec3 off = axes(p-vec3(crown.x,0,crown.y));
+    vec3 u = axes(d);
+    span = trim(span,h-p.y-off*crown.z,d.y+u*crown.z);
+    return trim(span,h-p.y+off*crown.w,d.y-u*crown.w);
+}
+
+// Follow the outgoing ray to a neighbouring point, or to the actual bed.
+// The XZ test rejects whole prisms before testing the individual facets.
+// A single secondary intersection avoids recursive transparency layers.
+vec4 beyond(vec3 p, vec3 d, int owner) {
+    float limit = min(7.0,rock_hit(p,d,7.0));
+    int found = -1;
+    vec3 entry = vec3(0);
+    vec3 exit_p = vec3(0);
+    for (int i=0;i<16;++i) {
+        if (i>=count) break;
+        if (i==owner) continue;
+        vec4 c = cores[i];
+        vec4 q = spins[i];
+        vec3 a = rotate_by(q,p-c.xyz)/c.w;
+        vec3 v = rotate_by(q,d);
+        float near_t = clamp(-dot(a.xz,v.xz)/max(0.00001,dot(v.xz,v.xz)),0.0,limit/c.w);
+        vec2 lateral = a.xz+near_t*v.xz;
+        if (dot(lateral,lateral)>1.42) continue;
+        vec4 r = widths[i];
+        vec2 t = prism(a,v,r.xyz);
+        t.x = max(t.x,0.0);
+        if (t.y<=t.x || t.x*c.w>=limit) continue;
+        t = cap_span(t,a,v,crowns[i],traits[i].x);
+        t = trim(t,a.y-axes(a)*r.w,axes(v)*r.w-v.y);
+        t = trim(t,a.y+axes(a)*r.w,-axes(v)*r.w-v.y);
+        vec4 chip = cuts[i];
+        float f = dot(v,chip.xyz);
+        if (abs(f)>0.00001) {
+            float cut = (chip.w-dot(a,chip.xyz))/f;
+            if (f>0.0) t.y = min(t.y,cut);
+            else t.x = max(t.x,cut);
+        }
+        if (t.y>t.x && t.x*c.w<limit) {
+            found = i;
+            limit = t.x*c.w;
+            entry = a+v*t.x;
+            exit_p = a+v*t.y;
+        }
+    }
+    if (found<0) {
+        if (limit<7.0) return vec4(floor_color(p+limit*d),1.0);
+        return vec4(0);
+    }
+    vec4 r = widths[found];
+    vec4 crown = crowns[found];
+    vec4 prop = traits[found];
+    vec3 ax = axes(exit_p);
+    vec3 dist = r.xyz-abs(ax);
+    vec3 n = normal_for(minimum_axis(dist)*sign(ax));
+    vec3 x = axes(exit_p-vec3(crown.x,0,crown.y));
+    if (lo(dist)>0.0001) {
+        vec3 slopes = mix(vec3(-crown.w),vec3(crown.z),step(vec3(0),x));
+        n = normalize(normal_for(minimum_axis(-x*slopes)*slopes)+vec3(0,1,0));
+    }
+    vec4 s = spins[found];
+    vec3 rear = rotate_by(vec4(-s.xyz,s.w),n);
+    vec3 light = frame*rotate_by(vec4(-spin.xyz,spin.w),reflect(d,rear));
+    float edge = 1.0-smoothstep(0.004,0.076,rim_gap(exit_p,r,crown,cuts[found],prop.x));
+    vec3 g = textureLod(layers,(entry.xy+vec2(0.71,0.43)*entry.z)*0.38+prop.y,1.3).rgb;
+    float fog = smoothstep(0.13,0.81,g.r)*prop.z;
+    vec3 col = SILVER*(0.024+0.148*fog+0.104*edge+0.045*g.g);
+    col += studio(light)*(0.054+0.034*fog+0.061*edge);
+    return vec4(col,smoothstep(0.0,0.11,length(exit_p-entry)));
+}
+
+// A feather of healed fracture on an inclined, finite plane. Intersect
+// before evaluating its field: two faces show two displaced slices.
+vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris) {
+    float slope = (seed-0.5)*1.74;
+    vec3 u = normalize(across+vec3(0,slope,0));
+    vec3 v = normalize(vec3(0,1,0)-u*u.y+cross(across,vec3(0,1,0))*(0.17+seed*0.42));
+    vec3 n = cross(u,v);
+    vec3 origin = p-vec3(0,cell.w*(iris ? 0.53 : 0.31+seed*0.25),0);
+    float den = dot(d,n);
+    float t = (0.32*seed-0.16-dot(origin,n))/(den+(den<0.0 ? -0.0001 : 0.0001));
+    float mask = smoothstep(0.0,0.075,min(t,reach-t))*smoothstep(0.04,0.31,abs(den));
+    vec3 q = origin+d*clamp(t,0.0,reach);
+    vec2 uv = vec2(dot(q,u),dot(q,v));
+    vec3 frost = textureLod(layers,uv*vec2(0.22,0.29)+seed,1.1).rgb;
+    float lacy = textureLod(growth,uv*vec2(0.17,0.42)-seed,1.5).b;
+    uv.y += 0.31*uv.x*uv.x+0.21*(frost.r-0.5)+0.048*(frost.g-0.5);
+    float width = iris ? 0.66 : 0.39;
+    float radius = length(vec2(uv.x*0.93,uv.y/width));
+    float torn = radius+0.38*(frost.g-0.5)+0.19*(lacy-0.5);
+    mask *= 1.0-smoothstep(0.63,1.13,torn);
+    float lip = 1.0-smoothstep(0.001,0.039,abs(torn-0.81));
+    float split = 1.0-smoothstep(0.001,0.025,abs(uv.y+0.22*width-0.045*frost.g));
+    float detail = 0.16*lip+0.38*split+1.07*lacy+0.32*frost.b;
+    vec3 col = SILVER*(0.011+detail*0.48);
+    if (iris) {
+        float fringe = 0.54*uv.x+0.46*uv.y-0.69*radius+0.21*frost.r+0.093*frost.g;
+        float hue = fringe*(0.62+0.51*abs(den))+seed*1.14+0.57*abs(den);
+        vec3 fire = 0.5+0.49*cos(6.283185*(hue+vec3(0.02,0.695,0.36)));
+        float gaps = smoothstep(0.24,0.82,0.60*frost.r+0.40*frost.g+0.36*lacy);
+        col += fire*fire*(0.078+0.58*gaps)*(1.02-0.34*radius);
+        mask *= min(0.95,0.32+0.69*gaps+0.37*detail);
+    } else {
+        mask *= min(1.0,0.16+1.55*detail);
+    }
+    return vec4(col,mask);
+}
+
+// A remnant of an earlier crystal. Dust settles on BOTH slopes of a
+// smaller buried termination. It is cut by the rock and by the exit facet.
+vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float size, float top) {
+    vec4 old = vec4(crown.xy*size,crown.zw);
+    vec2 h = cap_span(prism(p,d,r.xyz*size),p,d,old,top);
+    vec2 interval = clamp(h,vec2(0),vec2(reach));
+    float mask = smoothstep(0.0,0.07,interval.y-interval.x);
+    vec3 a = p+interval.x*d;
+    vec3 b = p+interval.y*d;
+    vec3 s = a.y>b.y ? a : b;
+    float rise = top-s.y;
+    float head = 1.0-smoothstep(0.53,1.04,rise/size);
+    vec3 dist = r.xyz*size-abs(axes(s));
+    float hem = 1.0-smoothstep(0.008,0.094,lo(dist));
+    vec2 uv = vec2(s.x+0.52*s.z,s.y-0.44*s.z)/size;
+    vec3 chlorite = textureLod(layers,uv*0.52+seed,0.84).rgb;
+    vec3 moss = textureLod(layers,uv*1.72-seed,1.0).rgb;
+    float glint = textureLod(growth,uv*0.41,1.27).b;
+    float patches = 0.52*chlorite.r+0.27*chlorite.g+0.34*moss.g+0.33*glint;
+    float dust = smoothstep(0.34,0.72,patches+0.19*head);
+    float bright = smoothstep(0.41,0.94,patches+0.09*hem-0.08*rise);
+    vec3 colour = mix(vec3(0.003,0.021,0.024),vec3(0.062,0.29,0.123),bright*bright);
+    colour += vec3(0.49,0.68,0.28)*(0.27*glint+0.67*chlorite.b+0.17*moss.b);
+    float band = 1.0-smoothstep(0.12,0.49,abs(rise-size*0.74));
+    mask *= clamp((0.105+0.92*head+0.42*band)*dust+0.09*hem,0.0,0.97);
+    return vec4(colour,mask);
+}
+
+uniform vec4 needles[12]; // buried origins and radii, in local crystal coordinates
+uniform vec4 stems[12];   // unit directions and lengths
+
+// Closest points on the refracted chord and each finite rutile needle.
+// Clip to the actual ray length, including fragments of needles at a face.
+vec4 silk(vec3 p, vec3 d, float reach, float pixel) {
+    vec4 col = vec4(0.0);
+    float best = reach;
+    for (int i=0;i<12;++i) {
+        vec4 a = needles[i];
+        vec4 b = stems[i];
+        vec3 delta = p-a.xyz;
+        float g = dot(b.xyz,d);
+        float h = dot(delta,d);
+        float y = clamp((dot(delta,b.xyz)-g*h)/max(0.00001,1.0-g*g),0.0,b.w);
+        float x = g*y-h;
+        if (x<=0.0 || x>=best) continue;
+        vec3 diff = delta+d*x-b.xyz*y;
+        float r = length(diff);
+        float fade = 1.0-smoothstep(max(0.0,a.w-pixel),a.w+pixel,r);
+        if (fade<0.008) continue;
+        float shine = dot(normalize(diff+0.00005),normalize(vec3(-0.49,0.68,0.45)));
+        float hot = sq(0.5+0.5*shine);
+        float tube = 1.0-smoothstep(0.0,0.76*a.w+pixel,r);
+        float stripe = 0.75+0.25*sin(y*5.0+float(i));
+        vec3 metal = vec3(0.46,0.148,0.018)*(0.38+1.6*hot);
+        metal += vec3(1.0,0.64,0.188)*(0.44+1.37*tube)*stripe;
+        metal += vec3(1.0,0.93,0.62)*hot*hot*1.3;
+        float alpha = min(1.0,fade*min(1.0,a.w*1.87/pixel))*smoothstep(0.0,0.046,reach-x);
+        if (alpha>col.a*0.63) {
+            col = vec4(metal*exp2(-0.44*x),alpha);
+            best = x;
+        }
+    }
+    return col;
+}
+
+void fragment() {
+    int owner = int(round(UV.x));
+    float size = UV.y;
+    float seed = COLOR.r;
+    float haze = COLOR.g;
+    float wear = COLOR.a;
+    float bevel = step(0.85,COLOR.b);
+    float scar = step(0.21,COLOR.b)-bevel;
+    mat3 inverse_frame = transpose(frame);
+    vec3 n = normalize(inverse_frame*NORMAL);
+    vec3 view = normalize(inverse_frame*VIEW);
+    vec4 r = widths[owner];
+    vec4 crown = crowns[owner];
+    vec4 chip = cuts[owner];
+    vec3 center = vec3(0,0.5*cell.w,0);
+    vec3 p = mix(cell.xyz,center,0.0105);
+    float pixel = clamp(0.53*length(fwidth(p)),0.0014,0.094);
+
+    // Quartz growth striae run perpendicular to the c axis, and stop at
+    // the prism / rhomb junction. Perturb both reflection and refraction.
+    vec3 u = normalize(vec3(n.z+0.00001,0,-n.x));
+    vec3 v = cross(n,u);
+    vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
+    vec2 offset = vec2(seed,haze)+vec2(n.z*0.29,n.x*0.23);
+    vec3 steps = texture(growth,uv*vec2(0.32,0.21)+offset).rgb;
+    vec3 pits = texture(growth,uv.yx*0.49-offset).rgb;
+    vec3 hill = texture(layers,uv*0.24+offset).rgb;
+    float side = (1.0-smoothstep(0.04,0.22,abs(n.y)))*(1.0-bevel);
+    float etched = smoothstep(0.50,0.96,0.57*wear+0.55*hill.r+0.35*scar);
+    float ridge = (steps.r-0.502)*side;
+    vec2 slope = vec2(steps.g,pits.g)-0.502;
+    slope *= (0.024+wear*0.076+0.16*scar+0.12*etched);
+    slope.y += ridge*(0.15+0.22*wear);
+    vec2 bow = vec2(uv.x,uv.y-0.51*cell.w*side)*(0.004+0.023*wear)*(seed-0.41);
+    slope += bow+(hill.rg-0.50)*(0.014+0.026*wear);
+    n = normalize(n+(u*slope.x+v*slope.y)*smoothstep(0.04,0.28,dot(n,view)));
+
+    vec3 d = refract(-view,n,1.0/IOR);
+    vec4 hit = escape(p,d,r,crown,chip);
+    vec3 travel = rotate_by(spin,d)*size;
+    float floor_t = rock_hit(site,travel,hit.w);
+    bool buried = floor_t<hit.w;
+    if (buried) hit.w = floor_t;
+    vec3 far_p = p+hit.w*d;
+    vec3 mirror = reflect(d,hit.xyz);
+    float bounce = buried ? 0.0 : 1.0-smoothstep(0.738,0.785,dot(hit.xyz,d));
+    vec4 second = vec4(hit.xyz,0.0);
+    vec3 turn = site+travel*hit.w;
+    vec3 next = rotate_by(spin,mirror)*size;
+    if (bounce>0.0) {
+        second = escape(far_p-0.0006*hit.xyz,mirror,r,crown,chip);
+        float other = rock_hit(turn,next,second.w);
+        if (other<second.w) {
+            buried = true;
+            second.w = other;
+        }
+    }
+    vec3 back = far_p+mirror*(second.w*bounce);
+    vec3 last = normalize(mix(d,mirror,bounce));
+    vec3 rear = normalize(mix(hit.xyz,second.xyz,bounce)+last*0.0001);
+    vec3 outgoing = refract(last,-rear,IOR);
+    float trapped = 1.0-step(0.01,dot(outgoing,outgoing));
+    if (trapped>0.0) outgoing = reflect(last,rear);
+    vec3 exit_site = turn+next*(second.w*bounce);
+    vec4 far_light;
+    if (buried) far_light = vec4(floor_color(exit_site),1.0);
+    else far_light = beyond(exit_site,rotate_by(spin,outgoing),owner);
+
+    float reach = hit.w+second.w*bounce;
+    float length_in_stone = reach*(0.15+1.6*size);
+    vec3 mid = p+d*(0.5*hit.w);
+    vec3 sample_a = p+d*(0.21*hit.w);
+    vec3 field = texture(layers,(mid.xy+mid.z*vec2(0.63,-0.87))*0.31+seed).rgb;
+    vec3 mist = texture(layers,(sample_a.zy+sample_a.x*vec2(0.61,0.57))*0.36-haze).rgb;
+    vec3 rear_grain = texture(layers,(back.xy+back.z*vec2(-0.74,0.49))*0.31+seed).rgb;
+    float height = mid.y/cell.w;
+    float base = (1.0-smoothstep(0.03,0.38,height+0.16*(field.r-0.5)));
+    float drift = 0.42*field.r+0.38*mist.r+0.20*rear_grain.g;
+    float plume = smoothstep(0.53,0.92,drift+0.25*haze+0.051*base);
+    float water = length_in_stone*(0.45+0.43*field.r+0.31*mist.g);
+    float fog = 1.0-exp2(-water*(0.027+0.18*haze+0.98*base+plume*(0.16+1.15*haze)));
+    vec3 dye = mix(vec3(0.39,0.146,0.048),vec3(0.061,0.132,0.27),tint*tint);
+    vec3 trans = exp2(-water*dye);
+    vec3 sky = frame*outgoing;
+    vec3 turn_light = frame*mirror;
+    vec3 wall = frame*rear;
+    vec3 facing = frame*reflect(-view,n);
+    vec3 pivot = frame*rotate_by(vec4(-spin.xyz,spin.w),site-vec3(0,0.61,0));
+    vec3 room = studio(normalize(sky+0.32*pivot+0.17*(frame*(back-center))*size));
+    float level = clamp(0.43+0.39*wall.y-0.20*wall.x+0.24*turn_light.y+0.29*(field.g-0.5),0.0,1.0);
+    vec3 silk_light = mix(vec3(0.60,0.79,1.0),vec3(1.0,0.91,0.74),tint);
+    vec3 deep = vec3(0.013,0.017,0.033)+silk_light*(0.024+0.057*level+0.037*rear_grain.g);
+    deep += room*(0.072+0.078*bounce+0.049*trapped);
+    vec3 body = trans*mix(deep,far_light.rgb,far_light.a);
+    body += trans*studio(normalize(turn_light+0.42*pivot))*(0.012+0.018*bounce)*(0.6+0.63*field.r);
+    float gap = rim_gap(far_p,r,crown,chip,cell.w);
+    float edge = 1.0-smoothstep(0.0,0.077+0.69*pixel,gap);
+    float seam = 1.0-smoothstep(0.0,0.017+pixel,abs(gap-0.059));
+    if (!buried) body += trans*SILVER*(sq(edge)*0.43+seam*0.10)*(0.42+rear_grain.g);
+    float alpha = 0.47+0.30*bounce+0.22*far_light.a+0.19*fog;
+    vec3 across = rotate_by(spins[owner],vec3(0,0,1));
+    across = normalize(vec3(across.z+0.0001,0,-across.x));
+    bool special = owner==0;
+    bool iris = special && inclusion==3;
+    vec4 veil = feather(p,d,hit.w,across,seed,iris);
+    float film = veil.a*(iris ? 1.0 : 0.24+0.76*haze);
+    body = mix(body,body*(iris ? 0.24 : 0.67)+veil.rgb*sqrt(trans),film);
+    alpha += 0.31*film;
+    if (special && inclusion==2) {
+        vec4 old = ghost(p,d,hit.w,r,crown,seed,0.68,cell.w*0.737);
+        vec4 inner = ghost(p,d,hit.w,r,crown,1.0-seed,0.42,cell.w*0.528);
+        body = mix(body,inner.rgb*1.14+0.09*body,inner.a);
+        body = mix(body,old.rgb+0.14*body,old.a);
+        alpha += 0.34*max(inner.a,old.a);
+    }
+    if (special && inclusion==1) {
+        vec4 gold = silk(p,d,hit.w,pixel);
+        body = mix(body,gold.rgb*sqrt(trans),gold.a);
+        alpha += 0.48*gold.a;
+    }
+    vec3 milk = mix(SILVER,vec3(1.0,0.96,0.86),tint*0.58);
+    float cloud = clamp(0.25+0.57*level+0.31*field.g-0.24*far_light.a,0.082,0.94);
+    body = mix(body,milk*cloud,fog*0.83);
+    body += SILVER*mist.b*water*0.25*(0.39+haze);
+    float frost = etched*(0.25+0.44*steps.b)+scar*(0.32+0.26*hill.r);
+    body = mix(body,milk*(0.23+0.29*hill.g+0.22*facing.y),frost);
+    alpha += frost*0.42;
+
+    float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
+    vec3 window = studio(normalize(facing+0.49*pivot));
+    vec3 spec = window*(0.046+0.13*grazing)*(1.0-0.54*etched-0.16*scar);
+    spec += SILVER*(0.32*grazing+bevel*(0.18+0.29*max(0.0,facing.y)));
+    spec += SILVER*(abs(ridge)*0.32+0.29*length(slope))*(0.68+0.40*hill.r);
+    float cover = site.y-dot(site.xz,bed.zw);
+    float shade = 0.28+0.72*smoothstep(-0.08,min(0.42,1.33*size),cover);
+    ALPHA = clamp(alpha+0.57*grazing+0.58*hi(spec),0.44,0.995);
+    ALBEDO = (body*shade+spec*(0.56+0.44*shade))/(0.14+0.86*ALPHA);
+}
