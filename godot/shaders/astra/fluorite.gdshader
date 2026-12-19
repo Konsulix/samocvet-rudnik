@@ -419,7 +419,14 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     for (int i=0; i<8; ++i) {
         vec4 cut = wet_planes[i];
         float den = dot(cut.xyz,ray);
-        float at = (cut.w-dot(cut.xyz,p))/(abs(den)>0.00001 ? den : 0.00001);
+        // A nearly parallel ray must stay on the same side of the
+        // plane. Forcing the denominator positive swapped entry and exit.
+        float distance_to_plane = cut.w-dot(cut.xyz,p);
+        if (abs(den)<0.00001) {
+            if (distance_to_plane<0.0) return vec4(0.0);
+            continue;
+        }
+        float at = distance_to_plane/den;
         if (den<0.0 && at>enter) {
             enter = at;
             front = cut.xyz;
@@ -448,6 +455,8 @@ vec4 fluid(vec3 origin, vec3 sight, float seed, inout vec3 d, out float gain) {
     float clear = smoothstep(0.0,1.23,path+0.46*detail.g);
     coverage *= mix(0.18+0.79*broken,1.0,clear);
     vec3 n = normalize(front+(0.063+0.18*(1.0-clear))*(detail+chips-1.0));
+    // Two co-incident plane hits can share an edge of the prism.
+    rear *= inversesqrt(max(1.0,dot(rear,rear)));
     vec3 wet = refract(ray,n,1.072);
     bool mirror = dot(wet,wet)<0.1;
     if (mirror) wet = reflect(ray,n);
