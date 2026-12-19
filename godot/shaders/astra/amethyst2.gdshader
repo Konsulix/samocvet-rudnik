@@ -45,14 +45,14 @@ float panel(vec3 r,vec3 look,vec3 u,vec2 span,float width) {
 }
 
 vec3 room(vec3 r,float blur) {
-    float left = panel(r,vec3(-0.74,0.49,0.457),vec3(0.525,0,0.851),vec2(0.083,0.42),blur);
-    float right = panel(r,vec3(0.955,0.188,-0.23),vec3(0.234,0,0.972),vec2(0.057,0.57),blur);
-    float top = panel(r,vec3(-0.13,0.907,-0.396),vec3(0.95,0.0,-0.312),vec2(0.62,0.092),blur);
-    float card = panel(r,vec3(0.25,-0.19,0.95),vec3(0.967,0,-0.255),vec2(0.104,0.47),blur*1.7);
+    float left = panel(r,vec3(-0.74,0.49,0.457),vec3(0.525,0,0.851),vec2(0.055,0.48),blur);
+    float right = panel(r,vec3(0.955,0.188,-0.23),vec3(0.234,0,0.972),vec2(0.037,0.54),blur);
+    float top = panel(r,vec3(-0.13,0.907,-0.396),vec3(0.95,0.0,-0.312),vec2(0.54,0.055),blur);
+    float card = panel(r,vec3(0.25,-0.19,0.95),vec3(0.967,0,-0.255),vec2(0.058,0.43),blur*1.7);
     float bounce = panel(r,vec3(-0.83,0.10,-0.54),vec3(-0.545,0,0.837),vec2(0.12,0.28),blur*2.7);
     float sky = 0.13+0.97*smoothstep(-0.21,0.84,r.y)+0.4*max(0.0,-r.z);
     float strip = 1.0-smoothstep(0.04,0.17+blur,abs(r.y+0.19*r.x+0.086));
-    return vec3(0.093,0.11,0.169)*(sky+strip*1.43) + vec3(1.0,0.957,0.91)*(left*7.8+card*1.46)
+    return vec3(0.057,0.065,0.092)*(sky+strip*1.43) + vec3(1.0,0.957,0.91)*(left*7.8+card*1.46)
         + vec3(0.74,0.83,1.0)*(right*6.2+top*6.83+bounce*2.08);
 }
 
@@ -76,7 +76,7 @@ void fragment() {
     vec3 rolled = tangent*(mark.r-0.5)+bitangent*(mark.g-0.5);
     float etch = (0.17+wear)*(0.26+0.94*mark.b)+0.19*bevel;
     vec3 bow = tangent*face.x+bitangent*(0.6*face.y);
-    n = normalize(n+(rolled*(0.127*etch+scar*0.42)+bow*0.016*wear)*smoothstep(0.0,0.24,incidence));
+    n = normalize(n+(rolled*(0.079*etch+scar*0.42)+bow*0.016*wear)*smoothstep(0.0,0.24,incidence));
     vec3 d = refract(-eye,n,1.0/IOR);
     vec4 hit = escape(p,d,h,delay,id);
     vec3 line = size*spin_by(spin,d);
@@ -118,7 +118,20 @@ void fragment() {
     vec3 facets = triplet(mid);
     float tint = hue*0.69+0.23*seed+0.21*(cloud.x-0.5)+0.27*(high(facets)-high(-facets));
     tint = clamp(tint,0.0,1.0);
-    vec3 dye = mix(vec3(1.90,2.52,0.39),vec3(0.95,2.91,0.54),tint);
+    vec3 dye = mix(vec3(1.87,2.96,0.54),vec3(1.22,3.52,0.68),tint);
+    // The last pulse of growth traps a darker violet phantom beneath
+    // the outer facets. Its outline comes from a second cut of the ray.
+    float growth = 0.68+0.166*seed;
+    float old_h = h*growth;
+    vec3 older = p;
+    if (h<0.0) older.y -= abs(h)*0.5*(1.0-growth);
+    float low_t = max(0.0,-travel(older,-d,old_h,delay*growth,AP*growth));
+    float high_t = min(hit.w,travel(older,d,old_h,delay*growth,AP*growth));
+    float core = max(0.0,high_t-low_t);
+    float filled = smoothstep(0.0,0.16,core);
+    float phantom = filled*(1.0-smoothstep(0.14,0.53,core));
+    optical *= 1.29-0.42*filled;
+    optical += phantom*0.57+0.18*max(0.0,hit.w-core);
     float gold = 0.0;
     if (zone==3 && id>=0 && id<4) {
         gold = citrine(p,d,hit.w,abs(h),seed);
@@ -136,49 +149,49 @@ void fragment() {
     float entry = clamp(0.42+0.44*bank.y-0.26*bank.x+0.18*reflected.y-0.22*reflected.x,0.0,1.0);
     float wrap = clamp(0.52+0.38*(frame*mid).y/abs(h)-0.25*(frame*mid).x+0.58*(far.x-0.5),0.0,1.0);
     vec3 windows = room(normalize(light+0.286*frame*(end-0.5*UP*abs(h))),0.087+0.069*wear);
-    vec3 sky = vec3(0.046+0.72*entry*entry)+windows*(0.31+0.16*(1.0-wear))*(1.0-0.82*trapped);
-    float glow = (0.22+0.55*cloud.x+0.39*far.x)*(0.078+0.36*wrap);
+    vec3 sky = vec3(0.019+0.81*entry*entry)+windows*(0.46+0.26*(1.0-wear))*(1.0-0.82*trapped);
+    float glow = (0.22+0.55*cloud.x+0.39*far.x)*(0.037+0.24*wrap);
     float level = level_at(mid,h);
-    float base = h<0.0 ? 0.0 : 1.0-smoothstep(0.15,0.52,level+0.19*(cloud.x-0.5));
-    float cloudy = smoothstep(0.36,0.95,0.64*cloud.x+0.30*front.x+0.27*wear+0.24*base);
-    float haze = clamp(0.041+0.26*wear+0.29*cloudy+0.09*internal,0.0,0.71);
+    float base = h<0.0 ? 0.0 : 1.0-smoothstep(0.12,0.405,level+0.23*(cloud.x-0.5));
+    float cloudy = smoothstep(0.57,1.04,0.64*cloud.x+0.30*front.x+0.23*wear+0.29*base);
+    float haze = clamp(0.015+0.09*wear+0.19*cloudy+0.047*internal,0.0,0.71);
     vec3 source = mix(sky,through.rgb,through.a*(buried ? 1.0 : (1.0-trapped)));
     source = mix(source,vec3(glow),haze+0.16*critical);
     vec3 body = source*attenuation;
-    vec3 scatter = exp2(-dye*1.02);
+    vec3 scatter = exp2(-dye*1.34);
     float soft = smoothstep(0.04,0.92,path);
     float bright = clamp(0.43+dot(frame*n,vec3(-0.39,0.51,0.135)),0.13,1.02);
-    body += scatter*(1.0-attenuation)*(0.036+0.12*entry+0.16*wrap*wrap)*(0.34+bright);
-    body += (scatter+vec3(0.13,0.134,0.15))*cloudy*soft*wear*(0.042+0.14*bright);
-    body = mix(body,vec3(0.35,0.301,0.39)*(0.32+0.93*cloud.x+0.35*bright),min(0.87,base*cloudy*0.81));
+    body += scatter*(1.0-attenuation)*(0.018+0.072*entry+0.125*wrap*wrap)*(0.26+bright);
+    body += (scatter+vec3(0.13,0.134,0.15))*cloudy*soft*wear*(0.025+0.077*bright);
+    body = mix(body,vec3(0.35,0.301,0.39)*(0.32+0.93*cloud.x+0.35*bright),min(0.76,base*(0.13+0.64*cloudy)));
     float dust = 0.65*front.y+0.99*cloud.y+0.63*far.y;
-    body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.087+0.39*wear)*(0.44+bright);
+    body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.021+0.14*wear*wear)*(0.44+bright);
     if (zone==1 && id>=0 && id<3) {
         vec4 first = ghost(p,d,hit.w,h,delay,0.60+seed*0.071,dye*value,seed);
         vec4 next = ghost(p,d,hit.w,h,delay,0.79+seed*0.034,dye*value,seed);
         body = mix(body,first.rgb,first.a*0.97);
         body = mix(body,next.rgb,next.a*0.86);
     }
-    if (zone==2 && id>=0 && id<3) {
+    if (zone==2 && id==0) {
         vec4 moss = plumes(p,d,hit.w,abs(h),dye*value,seed);
         body = mix(body,moss.rgb,moss.a);
     }
     // Surface effects are restricted to reflected light and the chips.
     vec3 r = frame*reflect(-eye,n);
-    float blur = 0.033+0.081*wear+0.16*scar;
+    float blur = 0.029+0.065*wear+0.16*scar;
     vec3 spec = room(normalize(r+0.68*size*frame*(p-0.50*abs(h)*UP)),blur);
     float grazing = pow(1.0-incidence,5.0);
     float fresnel = 0.045+0.43*grazing;
     spec *= fresnel*(1.06-0.22*etch-0.61*scar);
     spec += vec3(0.078,0.103,0.15)*grazing;
-    spec += vec3(0.063,0.058,0.049)*(bevel+0.58*etch*length(rolled))*bright;
+    spec += vec3(0.051,0.054,0.065)*(bevel+0.23*etch*length(rolled))*bright;
     body = mix(body,(vec3(0.056,0.036,0.063)+scatter*0.21)*(0.35+1.4*mark.b+0.63*mark.a),0.57*scar);
     vec3 sample_pos = slab*site;
     float floor_value = texture(profile,0.5+sample_pos.xz/extent).r;
     float rise = sample_pos.y-(1.328125*floor_value-1.0);
     float foot = smoothstep(-0.034,0.045+0.47*size,rise);
     float occlusion = 0.31+0.69*foot;
-    if (mouth>0.0) occlusion *= 0.36+0.61*smoothstep(-0.79,0.29,sample_pos.y);
+    if (mouth>0.0) occlusion *= 0.28+0.91*smoothstep(-0.78,0.16,sample_pos.y);
     float grain = smoothstep(0.014,0.159,size);
-    ALBEDO = ((1.0-fresnel)*body+spec*(0.65+0.35*grain))*occlusion*(0.68+0.32*grain);
+    ALBEDO = ((1.0-fresnel)*body+spec*(0.65+0.35*grain))*occlusion*(0.78+0.22*grain);
 }

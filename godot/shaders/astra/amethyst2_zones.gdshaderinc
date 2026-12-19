@@ -21,7 +21,7 @@ float zone_density(vec3 q,float h,float delay,float cloud,float seed) {
     float burst = smoothstep(edge-0.047,edge,stair)-0.82*smoothstep(edge+0.09,edge+0.12,stair);
     float violet = smoothstep(0.113+0.10*seed,0.86,level+0.15*side+0.19*(cloud-0.5));
     float layer = 0.19*smoothstep(0.46,0.92,sin(49.0*stair+seed*23.1+cloud)*0.5+0.5);
-    return max(0.11,0.15+1.24*violet+0.22*burst+0.49*sector+0.34*(cloud-0.5)+layer);
+    return max(0.11,0.095+1.59*violet+0.49*burst+0.65*sector+0.31*(cloud-0.5)+layer);
 }
 
 // Intersect the actual earlier, narrower hull, then sample the two sides
@@ -43,14 +43,19 @@ vec4 ghost(vec3 p,vec3 d,float reach,float h,float delay,float fraction,
     vec2 back = particles(far*1.26,seed-0.17);
     float l = level_at(near,mid);
     float r = level_at(far,mid);
-    float crystal = 1.0-smoothstep(0.073,0.308,span);
+    float crystal = 1.0-smoothstep(0.09,0.276,span);
     float border = smoothstep(0.0,0.061,span);
-    float front = smoothstep(0.48,0.91,l+0.16*(dust.x-0.5));
-    float rear = smoothstep(0.57,0.99,r+0.13*(back.x-0.5));
-    float snow = 0.43*front*(0.44+dust.x+0.81*dust.y)+0.29*rear*(0.39+back.x);
-    float presence = (0.86*crystal+snow)*border*smoothstep(0.24,0.71,max(l,r));
-    vec3 filtered = exp2(-extinction*(0.19+enter)*0.77);
-    return vec4(filtered*vec3(0.74,0.75,0.86)*(0.56+0.46*dust.x),clamp(presence,0.0,0.91));
+    vec3 a1 = triplet(near);
+    vec3 a2 = triplet(far);
+    float rim = abs(mid)-near.y-max(high(a1)*K,-low(a1)*K-delay*fraction);
+    float other = abs(mid)-far.y-max(high(a2)*K,-low(a2)*K-delay*fraction);
+    float face = 1.0-smoothstep(0.003,0.046+0.041*dust.x,rim);
+    float edge = 1.0-smoothstep(0.0,0.077,width-high(abs(a1)));
+    float rear = 1.0-smoothstep(0.003,0.054,other);
+    float ice = face*(0.13+0.25*dust.x+0.36*edge+0.51*dust.y)+0.11*rear*(0.41+back.x);
+    float presence = (0.96*crystal+ice)*border*smoothstep(0.28,0.64,max(l,r));
+    vec3 filtered = exp2(-extinction*(0.027+enter)*0.57);
+    return vec4(filtered*vec3(0.91,0.996,1.14)*(0.53+0.62*dust.x),clamp(presence,0.0,0.95));
 }
 
 // Iron oxides on three intersecting, non-parallel healed fractures.
@@ -67,18 +72,18 @@ vec4 plumes(vec3 p,vec3 d,float reach,float height,vec3 extinction,float seed) {
     vec3 depths = (vec3(-0.28,0.088,0.31)-s.z-s.x*a-s.y*b)/(speed+vec3(0.00002));
     vec3 inside = smoothstep(vec3(0),vec3(0.053),min(depths,reach-depths));
     depths = clamp(depths,vec3(0.0),vec3(reach));
-    vec3 x = vec3(0.31,0.57,0.49)+(s.x+depths*v.x)*vec3(0.58,0.45,0.66);
-    vec3 y = vec3(0.49,0.63,0.66)-(s.y+depths*v.y)*(1.31/height);
+    vec3 x = vec3(0.31,0.57,0.49)+(s.x+depths*v.x)*vec3(0.78,0.66,0.95);
+    vec3 y = vec3(0.49,0.63,0.66)-(s.y+depths*v.y)*(1.79/height);
     vec3 buds = vec3(texture(iron,vec2(x.x,y.x)).r,texture(iron,vec2(x.y,y.y)).g,
                      texture(iron,vec2(x.z,y.z)).b);
     vec3 valid = inside*smoothstep(vec3(0.08),vec3(0.39),abs(speed));
-    vec3 weights = valid*buds;
+    vec3 weights = valid*buds*vec3(0.74,1.0,0.52);
     float mask = dot(weights,vec3(1.0));
     float centre = dot(weights,depths)/max(0.0001,mask);
     float grain = particles((p+d*centre)*2.12,seed).x;
-    vec3 dust = mix(vec3(0.24,0.024,0.009),vec3(1.51,0.53,0.09),grain);
-    vec3 atten = exp2(-extinction*centre*0.74);
-    return vec4(dust*atten*(0.64+0.50*buds.r),1.0-exp2(-mask*3.4));
+    vec3 dust = mix(vec3(0.24,0.024,0.009),vec3(1.16,0.44,0.089),grain);
+    vec3 atten = exp2(-extinction*centre*0.88);
+    return vec4(dust*atten*(0.64+0.50*buds.r),1.0-exp2(-mask*2.7));
 }
 
 // Fraction of the path in the citrine sector. Diffusion softens the front
