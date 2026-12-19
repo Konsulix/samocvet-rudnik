@@ -338,8 +338,9 @@ void fragment() {
     vec4 drop = vec4(0.0);
     float gain = 1.0;
     float front_depth = 0.0;
+    float gas_light = 0.0;
     if (cavity.w>0.0 && owner==lead) {
-        drop = fluid(p,view,seed,water,d,gain,front_depth);
+        drop = fluid(p,view,seed,water,d,gain,front_depth,gas_light);
     }
     float radius = UV.y;
     vec4 upper = owner < count ? high_cut[min(owner,9)] : vec4(cell.w);
@@ -546,6 +547,10 @@ void fragment() {
     vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.47);
     body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
+    if (gas_light>0.0) {
+        vec3 filter_color = exp2(-amount*(vec3(1.65)-color*1.47)*front_depth/max(total,0.001));
+        drop.rgb += gas_light*filter_color*(1.0-0.58*fog);
+    }
     float water_cover = drop.a;
     body = mix(body,body*gain+drop.rgb,water_cover);
     alpha = mix(alpha,0.97,water_cover);

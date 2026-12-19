@@ -95,7 +95,7 @@ func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float,
     origin *= factor
     axes *= factor
     # Resolve the critical-angle annulus even on the smaller crystals.
-    radius = clampf(0.055/size,(0.114+0.009*g)*factor,0.148*axes.x)
+    radius = 0.81*clampf(0.055/size,(0.114+0.009*g)*factor,0.148*axes.x)
     # Unequal bevels across the wet channel, then four broken end facets.
     for y: float in [-1.0,1.0]:
         for z: float in [-1.0,1.0]:
@@ -149,7 +149,7 @@ func _ceiling(up: Vector3) -> Vector3:
         high = maxf(high,point.dot(rise))
     var sum := Vector3.ZERO
     var weight := 0.0
-    var width := 0.112*axes.x
+    var width := 0.14*axes.x
     for point in corners:
         var share := exp((point.dot(rise)-high)/width)
         sum += point*share
@@ -193,7 +193,7 @@ func _process(delta: float) -> void:
     if offset == target: return
     # Viscous limit: drag balances buoyancy. The exact exponential step
     # stays inside the convex channel, including during an abrupt reversal.
-    offset = offset.lerp(target,1.0-exp(-4.65*delta))
+    offset = offset.lerp(target,1.0-exp(-4.1*delta))
     if offset.distance_squared_to(target)<1e-8:
         offset = target
     glass.set_shader_parameter("bubble",offset)

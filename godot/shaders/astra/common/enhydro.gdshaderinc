@@ -8,7 +8,9 @@ uniform vec3 bubble; // centre in the pocket frame
 // facets. Keep both normals so each end of the water path bends the ray.
 // Input position, view and transmitted ray are in crystal coordinates.
 // frame and spin map crystal axes into view and specimen space respectively.
-vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float gain, out float front_depth) {
+vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float gain, out float front_depth,
+           out float gas_light) {
+    gas_light = 0.0;
     front_depth = 0.0;
     gain = 1.0;
     vec3 origin = rotate_by(spin,pos);
@@ -94,38 +96,33 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     liquid += bank_light(studio_normal(pocket_basis*reflect(ray,n)))*
               ((mirror ? 0.054 : 0.011)*(0.28+0.89*broken));
     float opacity = coverage*(0.86+0.12*caustic);
-    // Resolve the small free surface separately. Limit the lateral split
-    // at a bevel so the moving air remains a single bead at card scale.
-    vec3 trace = mirror ? ray : normalize(mix(ray,wet,0.32));
+    // Start at the actual entry point, following the refracted water ray.
+    // The entire sphere is inside the convex slit, so a forward hit is
+    // necessarily before the rear wall. Total reflection hides the gas.
     vec3 delta = lip-bubble;
-    float center = -dot(delta,trace);
-    vec3 v = (delta+center*trace)/cavity.w;
+    float center = -dot(delta,wet);
+    vec3 v = (delta+center*wet)/cavity.w;
     float g = dot(v,v);
-    if (center>0.0 && g<3.36) {
-        // The narrow wetting film curves up toward the ceiling either
-        // side of the bubble. This glint travels with the meniscus.
-        vec2 rim_uv = studio_normal(pocket_basis*v).xy;
-        float climb = 0.67+0.27*smoothstep(0.78,1.64,abs(rim_uv.x));
-        float contact = 1.0-smoothstep(0.0,0.22,abs(rim_uv.y-climb));
-        float meniscus = contact*smoothstep(0.86,1.33,g)*(1.0-smoothstep(1.54,3.36,g));
-        liquid += ice*(0.13+0.48*broken)*meniscus;
-        vec3 normal = normalize(v-trace*sqrt(max(0.0,1.0-g)));
-        vec3 gas = studio_normal(pocket_basis*normal);
-        // g is sin²(theta) at the water/air surface. Beyond (1/1.333)²
-        // the shell reflects dark surroundings and a short bright sky arc.
-        float tir = smoothstep(0.49,0.63,g);
-        float sky = smoothstep(-0.15,0.74,0.68*gas.x-0.75*gas.y);
-        float arc = 1.0-smoothstep(0.035,0.20,abs(g-0.67));
-        float flash = smoothstep(0.863,0.986,dot(gas,normalize(vec3(-0.49,0.45,0.75))));
-        float gleam = smoothstep(0.925,0.999,dot(gas,normalize(vec3(-0.21,0.56,0.81))));
-        vec3 air = mix(ice*0.095+0.042*tint,vec3(0.001,0.003,0.007),tir);
-        air += vec3(0.73,0.94,1.0)*arc*(0.15+1.85*sky);
-        air += vec3(1.0,0.98,0.93)*(2.1*flash+1.4*gleam)*(1.0-tir);
-        float mask = 1.0-smoothstep(0.95,1.16,g);
-        deflect = mix(deflect,0.24*v,mask);
-        gain = mix(gain,0.45*(1.0-tir),mask);
-        liquid = mix(liquid,air,mask);
-        opacity = max(opacity,1.0-smoothstep(0.97,1.14,g));
+    if (!mirror && center>0.0 && g<1.20) {
+        vec3 normal = normalize(v-wet*sqrt(max(0.0,1.0-g)));
+        float mask = 1.0-smoothstep(0.78,1.20,g);
+        float tir = smoothstep(0.44,0.68,g);
+        // Trace both sides of the sphere. The second intersection is
+        // one chord away in units of the gas radius.
+        vec3 air = refract(wet,normal,1.333);
+        if (dot(air,air)>0.0) {
+            vec3 exit_n = normal-2.0*dot(normal,air)*air;
+            vec3 through_gas = refract(air,-exit_n,0.75);
+            deflect += (through_gas-wet)*(0.31*mask*(1.0-tir));
+        }
+        // Keep the wall texture and the transmitted crystal visible.
+        // Return just the reflected light for filtering by the host.
+        vec3 sky = studio_normal(pocket_basis*reflect(wet,normal));
+        float glint = smoothstep(0.53,0.97,dot(sky,vec3(-0.57,0.75,0.33)));
+        float crescent = smoothstep(0.12,0.94,sky.x*0.52-sky.y*0.85);
+        gas_light = mask*(0.024+1.24*glint+0.69*tir*crescent);
+        gain *= 1.0-mask*(0.18+0.73*tir);
+        liquid *= 1.0-mask*(0.27+0.56*tir);
     }
     vec3 bend = pocket_basis*deflect;
     d = normalize(d+rotate_by(vec4(-spin.xyz,spin.w),bend)*coverage);

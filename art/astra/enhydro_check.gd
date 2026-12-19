@@ -184,7 +184,7 @@ func run() -> void:
                 var rest := inspect(drop,frame,Basis.IDENTITY,fps)
                 low_crest = minf(low_crest,rest.y)
                 high_crest = maxf(high_crest,rest.y)
-                check(rest.z>=0.63 and rest.z<=0.68,"unexpected settling time")
+                check(rest.z>=0.73 and rest.z<=0.77,"unexpected settling time")
             var swing := maxf(flick(drop,frame,1.0),flick(drop,frame,-1.0))
             max_yaw = maxf(max_yaw,swing/length)
             if seed_v==258:

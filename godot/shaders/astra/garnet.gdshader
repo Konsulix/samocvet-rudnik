@@ -244,8 +244,9 @@ void fragment() {
     vec4 drop = vec4(0.0);
     float gain = 1.0;
     float front_depth = 0.0;
+    float gas_light = 0.0;
     if (cavity.w>0.0 && id==0) {
-        drop = fluid(p,eye,stone_id,exp2(-extinction),d,gain,front_depth);
+        drop = fluid(p,eye,stone_id,exp2(-extinction),d,gain,front_depth,gas_light);
     }
     vec4 hit = escape(p,d,h,id);
     vec3 path = rotate_by(spin,d)*radius;
@@ -360,6 +361,7 @@ void fragment() {
     }
     if (drop.a>0.0) {
         vec3 filter_color = exp2(-density*optical*front_depth/max(thick,0.001));
+        drop.rgb += gas_light*(1.0-0.58*cloud);
         body = mix(body,body*gain+drop.rgb*filter_color,drop.a);
     }
     vec3 r = frame*reflect(-eye,n);
