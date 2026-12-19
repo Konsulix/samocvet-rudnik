@@ -665,6 +665,7 @@ void fragment() {
     vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.47);
     body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
+    float water_cover = 0.0;
     if (cavity.w>0.0 && owner==lead) {
         // Compress the apparent displacement at the outer facets so one
         // gas sphere stays readable across a corner. The liquid interface
@@ -673,7 +674,8 @@ void fragment() {
         vec4 water_drop = fluid(rotate_by(spin,p),rotate_by(spin,sight),body,seed);
         body = mix(body,water_drop.rgb,water_drop.a);
         alpha = mix(alpha,0.97,water_drop.a);
-        spec *= 1.0-0.52*water_drop.a;
+        water_cover = water_drop.a;
+        spec *= 1.0-0.52*water_cover;
     }
     float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);
     body = mix(body,milk*(0.14+0.16*(frame*n).y+0.13*etch.z),chalk);
@@ -686,9 +688,10 @@ void fragment() {
         float split = 1.0-smoothstep(0.008,0.106,abs(plates.g-0.48));
         float ridges = smoothstep(0.49,0.83,0.62*plates.r+0.38*etch.z);
         vec3 chalky = mix(milk,vec3(0.62,0.74,0.84),0.38);
-        float dust = 0.05+0.17*ridges+0.34*plates.b+0.053*split;
-        body = mix(body,body*0.74+chalky*dust,fresh);
-        spec += chalky*max(0.0,r.y)*(0.046+0.165*ridges+0.11*split);
+        float flecks = (0.49+0.58*hill.z)*(1.0-0.77*water_cover);
+        float dust = 0.046+flecks*(0.104*ridges+0.18*plates.b+0.033*split);
+        body = mix(body,body*0.82+chalky*dust,fresh);
+        spec += chalky*max(0.0,r.y)*(0.022+flecks*(0.11*ridges+0.051*split));
         alpha = mix(alpha,0.98,0.54*fresh);
     }
     if (limonite && cover < 0.94) {
