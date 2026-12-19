@@ -250,14 +250,13 @@ vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float si
     return vec4(colour,mask);
 }
 
-// Iron oxide grows along a set of fissures sharing a deep root. Each
-// fissure has its own direction and intercept in the crystal. The atlas
-// contains only the mass of branching deposits, no colour or lighting.
-vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale, float id, float lod) {
+// Iron-rich fissures and thin, more oxidised veils. The atlas stores only
+// the branching deposit. A wider footprint gives a halo of fine sediment.
+vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale,
+                 float id, float lod, float wash, out float depth) {
     vec3 n = cross(u,vec3(0,1,0));
     float den = dot(d,n);
-    // A grazing ray can intersect the infinite plane far behind the eye.
-    // Reject that miss before evaluating attenuation at negative depth.
+    depth = reach;
     if (abs(den)<=0.05) return vec4(0);
     float t = dot(origin-p,n)/den;
     if (t<=0.0 || t>=reach) return vec4(0);
@@ -265,19 +264,42 @@ vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale, f
     vec3 x = p+d*t-origin;
     vec2 h = vec2(dot(x,u),x.y)/scale+vec2(0.5,0);
     h.x += (0.50-traits[0].z)*0.32*h.y;
-    if (any(lessThanEqual(h,vec2(0.009))) || any(greaterThanEqual(h,vec2(0.991)))) return vec4(0);
+    if (any(lessThanEqual(h,vec2(0.0))) || any(greaterThanEqual(h,vec2(1.0)))) return vec4(0);
     vec2 tile = vec2(mod(id,2.0),floor(0.5*id));
-    vec2 uv = (clamp(h,vec2(0.023),vec2(0.977))+tile)*0.5;
-    float iron = textureLod(growth,uv,lod+0.97).a;
-    vec3 rust = textureLod(layers,vec2(h.x*0.81,h.y)+tile*0.207,lod).rgb;
+    vec3 rust = textureLod(layers,h*vec2(0.89,0.73)+tile*0.207,lod).rgb;
+    // Wisps sweep out from the main spine. Tear the edges into fine bands.
+    h.x += wash*(0.095*(rust.r-0.5)+0.085*sin(6.7*h.y+id));
     float fade = min(min(h.x,1.0-h.x),min(h.y,1.0-h.y));
-    mask *= smoothstep(0.009,0.087,fade)*smoothstep(0.027,0.46,iron);
-    float layer = (0.39*rust.g+0.26*rust.r+0.52*h.y+0.19*(1.0-iron));
-    vec3 red = mix(vec3(0.064,0.005,0.001),vec3(0.39,0.042,0.012),smoothstep(0.22,0.85,layer));
-    float foil = smoothstep(0.71,1.02,layer+0.31*rust.b);
-    red += vec3(0.47,0.21,0.035)*foil;
-    float light = clamp(0.73+0.26*dot(frame*n,vec3(-0.49,0.56,0.48))+0.24*rust.g,0.27,1.12);
-    return vec4(red*light*exp2(-0.31*t),min(0.98,mask*(0.78+0.38*iron)));
+    mask *= smoothstep(0.012,0.093,fade);
+    vec2 uv = (clamp(h,vec2(0.039),vec2(0.961))+tile)*0.5;
+    float iron = textureLod(growth,uv,lod+0.68).a;
+    float stain = textureLod(growth,uv,clamp(lod+3.1,4.2,6.0)).a;
+    float lace = textureLod(growth,h*vec2(0.63,0.29)+rust.r*0.021+id*0.39,lod).b;
+    float branch = smoothstep(0.036,0.62,iron);
+    float veil = smoothstep(0.017,0.32,stain)*clamp(0.09+1.86*lace+0.39*rust.b,0.0,1.0);
+    float dust = mix(0.32,0.91,wash)*veil;
+    mask *= min(0.98,branch*(0.96-0.43*wash)+dust);
+    float edge = max(0.0,iron-stain)*(1.0-branch);
+    float age = 0.53*h.y+0.32*rust.g+0.28*rust.r-0.31*iron+0.23*wash;
+    vec3 red = mix(vec3(0.067,0.002,0.001),vec3(0.55,0.064,0.009),smoothstep(0.06,0.52,age));
+    float foil = smoothstep(0.49,0.89,age+0.26*lace+0.58*edge+0.13*rust.b);
+    red = mix(red,vec3(1.23,0.57,0.072),foil);
+    float light = 0.72+0.22*dot(frame*n,vec3(-0.49,0.56,0.48))+0.32*rust.g;
+    depth = t;
+    return vec4(red*mask*light*exp2(-0.52*t),mask);
+}
+
+// Order premultiplied layers along the ray. Crossing branches can hide
+// more distant ones while open patches still show the veils behind them.
+void order_oxide(inout vec4 a, inout float ta, inout vec4 b, inout float tb) {
+    if (ta>tb) {
+        vec4 c = a;
+        a = b;
+        b = c;
+        float t = ta;
+        ta = tb;
+        tb = t;
+    }
 }
 
 vec4 fire_plume(vec3 p, vec3 d, float reach, vec3 u, float seed, float lod) {
@@ -285,16 +307,28 @@ vec4 fire_plume(vec3 p, vec3 d, float reach, vec3 u, float seed, float lod) {
     vec3 root = vec3(0,cell.w*(0.20+0.083*seed),0);
     float tile = min(3.0,floor(seed*4.0));
     vec3 stem = normalize(u+w*(seed-0.5)*0.78);
-    vec3 left = normalize(0.47*u+0.88*w);
-    vec3 right = normalize(0.58*u-0.81*w);
-    vec4 a = plume_sheet(p,d,reach,stem,root,vec2(2.07,cell.w*(0.69-0.092*seed)),tile,lod);
-    vec4 b = plume_sheet(p,d,reach,left,root-u*0.36-w*0.11,vec2(1.27,cell.w*0.41),mod(tile+1.0,4.0),lod);
-    vec4 c = plume_sheet(p,d,reach,right,root+u*0.34+w*0.22,vec2(1.34,cell.w*0.50),mod(tile+3.0,4.0),lod);
-    // Dense crossings go to oxblood, thin outer branches to copper.
-    float density = a.a+b.a+c.a;
-    vec3 colour = (a.rgb*a.a+b.rgb*b.a+c.rgb*c.a)/max(0.0001,density);
-    colour *= exp2(-0.40*max(0.0,density-1.0));
-    return vec4(colour,1.0-(1.0-a.a)*(1.0-b.a)*(1.0-c.a));
+    vec3 left = normalize(0.61*u+0.79*w);
+    vec3 right = normalize(0.67*u-0.74*w);
+    float ta, tb, tc, te, tf;
+    vec4 a = plume_sheet(p,d,reach,stem,root,vec2(2.07,cell.w*(0.69-0.092*seed)),tile,lod,0.0,ta);
+    vec4 b = plume_sheet(p,d,reach,left,root-u*0.36-w*0.14,vec2(1.39,cell.w*0.48),mod(tile+1.0,4.0),lod,0.25,tb);
+    vec4 c = plume_sheet(p,d,reach,right,root+u*0.34+w*0.22,vec2(1.47,cell.w*0.55),mod(tile+3.0,4.0),lod,0.51,tc);
+    vec3 high = root+vec3(0,0.12*cell.w,0);
+    vec4 e = plume_sheet(p,d,reach,normalize(u-0.23*w),high-u*0.26+w*0.43,
+                         vec2(1.62,cell.w*0.49),mod(tile+2.0,4.0),lod,1.0,te);
+    vec4 f = plume_sheet(p,d,reach,normalize(u+0.41*w),root+u*0.21-w*0.44,
+                         vec2(1.71,cell.w*0.61),mod(tile+1.0,4.0),lod,0.83,tf);
+    order_oxide(a,ta,b,tb);
+    order_oxide(e,te,f,tf);
+    order_oxide(c,tc,f,tf);
+    order_oxide(c,tc,e,te);
+    order_oxide(a,ta,e,te);
+    order_oxide(a,ta,c,tc);
+    order_oxide(b,tb,f,tf);
+    order_oxide(b,tb,e,te);
+    order_oxide(b,tb,c,tc);
+    vec4 out_col = a+(1.0-a.a)*(b+(1.0-b.a)*(c+(1.0-c.a)*(e+(1.0-e.a)*f)));
+    return vec4(out_col.rgb/max(0.0001,out_col.a),out_col.a);
 }
 
 uniform vec4 needles[28]; // origins and hair radii in prism units
