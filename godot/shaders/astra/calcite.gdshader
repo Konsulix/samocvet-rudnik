@@ -5,6 +5,10 @@ uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
 uniform sampler2D oxide : repeat_disable, filter_linear_mipmap;
+uniform sampler2D ore_bands : repeat_disable, filter_linear;
+uniform vec3 ore_low;
+uniform vec3 ore_span = vec3(1.0);
+uniform int ore_kind;
 uniform float wall;
 uniform float density;
 uniform vec3 water;
@@ -199,6 +203,16 @@ void fragment() {
     float height = site.y-(h*255.0-106.0)/84.0;
     float shade = (0.39+0.61*contact)*(0.34+0.66*smoothstep(-0.015,0.17,height));
     float alpha = clamp(glass.a+0.58*hi(spec)+0.4*grazing+0.31*chalk,0.16,1.0);
+    if (ore_kind!=0) {
+        // Suppress the straight-through copy of the ore in the
+        // underlay. Fade outside its support to leave the sky intact.
+        vec3 dir = rotate_by(spin,-v);
+        vec3 delta = site-ore_low-0.5*ore_span;
+        float distance = -dot(delta,dir);
+        float radius = length((delta+dir*distance)/ore_span);
+        float gate = smoothstep(0.0,0.18,distance)*(1.0-smoothstep(0.43,0.92,radius));
+        alpha = mix(alpha,0.994,gate*0.94);
+    }
     ALPHA = alpha;
     ALBEDO = (glass.rgb*shade+spec*(0.63+0.37*shade))/(0.14+0.86*alpha);
 }

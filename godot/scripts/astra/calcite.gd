@@ -90,7 +90,10 @@ func _optics() -> ShaderMaterial:
     seam.bed.bind(mat)
     mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("terraces",load("res://assets/astra/calcite_etch.png"))
-    mat.set_shader_parameter("oxide",load("res://assets/astra/calcite_oxide.png"))
+    if seam.deposit==Seam.Deposit.OXIDE:
+        mat.set_shader_parameter("oxide",load("res://assets/astra/calcite_oxide.png"))
+    if guest:
+        guest.bind(mat)
     mat.set_shader_parameter("wall",seam.bed.hollow)
     mat.set_shader_parameter("water",seam.core)
     mat.set_shader_parameter("rim",seam.rim)
@@ -101,4 +104,3 @@ func _optics() -> ShaderMaterial:
     mat.set_shader_parameter("group",seam.group)
     mat.set_shader_parameter("deposit",seam.deposit)
     return mat
-

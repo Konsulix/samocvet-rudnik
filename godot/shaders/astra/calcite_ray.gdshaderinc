@@ -97,6 +97,49 @@ vec3 underfoot(vec3 p) {
     return host_colour(p,grain,silt,1.0,0.51)*(0.31+1.51*silt);
 }
 
+// The local relief of the companion is visible through either mode,
+// including at the back of a turning stone. Choose the most nearly
+// perpendicular stack and composite the four thin slabs in ray order.
+vec4 ore_hit(vec3 p,vec3 d,float distance,vec4 behind) {
+    if (ore_kind==0) return behind;
+    vec3 origin = (p-ore_low)/ore_span;
+    vec3 ray = d/ore_span;
+    vec3 r = reciprocal(ray);
+    vec3 a = -origin*r;
+    vec3 b = (vec3(1)-origin)*r;
+    float start = max(0.0,greatest(min(a,b)));
+    float stop = min(distance,least(max(a,b)));
+    if (start>=stop) return behind;
+    float row = 0.0;
+    vec3 speed = abs(ray);
+    if (speed.x>max(speed.y,speed.z)) {
+        origin = origin.yzx;
+        ray = ray.yzx;
+        row = 1.0;
+    } else if (speed.y>speed.z) {
+        origin = origin.zxy;
+        ray = ray.zxy;
+        row = 2.0;
+    }
+    vec2 sample_v = vec2(0);
+    for (int j=0; j<4; j++) {
+        float layer = ray.z>0.0 ? float(j) : float(3-j);
+        float t = ((layer+0.5)*0.25-origin.z)/ray.z;
+        float here = clamp(t,start,stop);
+        float weight = 1.0-smoothstep(0.01,0.115,abs(t-here)*abs(ray.z));
+        if (weight<=0.0) continue;
+        vec2 uv = (origin.xy+ray.xy*here+vec2(layer,row))*vec2(0.25,0.333333333);
+        vec2 hit = textureLod(ore_bands,uv,0.0).rg;
+        sample_v += hit*(1.0-sample_v.y)*weight;
+    }
+    float light = sample_v.x/max(0.01,sample_v.y);
+    vec3 shade = ore_kind==2 ? vec3(0.41,0.087,0.024) : vec3(0.004,0.013,0.084);
+    vec3 full = ore_kind==2 ? vec3(2.17,0.97,0.31) : vec3(0.04,0.28,1.01);
+    vec3 color = mix(shade,full,light*light);
+    float alpha = mix(behind.a,1.0,sample_v.y);
+    return vec4(mix(behind.rgb,color,sample_v.y/max(alpha,0.001)),alpha);
+}
+
 // A transmitted ray can see the other crystals and the rock. Use a
 // bounding ball before clipping against the exact opposite plane sets.
 // No screen or depth buffer, and no recursion through another crystal.
@@ -130,8 +173,9 @@ vec4 scene_ray(vec3 p,vec3 d,int owner) {
         }
     }
     if (found<0) {
-        if (nearest<6.0) return vec4(underfoot(p+d*nearest),1.0);
-        return vec4(0);
+        vec4 behind = vec4(0);
+        if (nearest<6.0) behind = vec4(underfoot(p+d*nearest),1.0);
+        return ore_hit(p,d,nearest,behind);
     }
     vec3 mid = (x+y)*0.5;
     float deep = length(x-y);
@@ -142,5 +186,5 @@ vec4 scene_ray(vec3 p,vec3 d,int owner) {
     float light = clamp(0.49+dot(facet,vec3(-0.41,0.27,-0.23)),0.03,1.0);
     float edge = 1.0-smoothstep(0.0,0.081,abs(interior-0.69));
     vec3 color = c*(0.064+0.39*light*light)+0.085*edge*(0.43+rim);
-    return vec4(color,0.95*smoothstep(0.0,0.12,deep));
+    return ore_hit(p,d,nearest,vec4(color,0.95*smoothstep(0.0,0.12,deep)));
 }

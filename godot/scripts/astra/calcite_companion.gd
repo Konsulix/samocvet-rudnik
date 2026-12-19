@@ -18,6 +18,59 @@ var main: int
 var feet := PackedVector3Array()
 var tip: Vector3
 
+# Compact local projections of the actual ore mesh for transmitted rays.
+# Four depth bands keep intersecting branches separate. Each volume has
+# a whole-voxel border so the footprint fits the bilinear filter.
+const TILE := 96
+var lower := Vector3.ZERO
+var span := Vector3.ONE
+
+func _project(data: PackedByteArray, layer: int, a: Vector3, b: Vector3, c: Vector3, light: int) -> void:
+    var area := (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
+    if absf(area)<0.00001:
+        return
+    var low := a.min(b).min(c).ceil()
+    var high := a.max(b).max(c).floor()
+    b -= a
+    c -= a
+    for y in range(int(low.y),int(high.y)+1):
+        for x in range(int(low.x),int(high.x)+1):
+            var u := ((x-a.x)*c.y-(y-a.y)*c.x)/area
+            var v := ((y-a.y)*b.x-(x-a.x)*b.y)/area
+            if u<0 or v<0 or u+v>1.0:
+                continue
+            var z := a.z+b.z*u+c.z*v+0.5
+            var band := clampi(int(z*4.0/TILE),0,3)
+            var pixel := (layer*TILE+y)*TILE*4+band*TILE+x
+            data[2*pixel] = maxi(data[2*pixel],light)
+            data[2*pixel+1] = 255
+
+func bind(mat: ShaderMaterial) -> void:
+    var points := ore.positions
+    var box := AABB(points[0],Vector3.ZERO)
+    for p in points:
+        box = box.expand(p)
+    box = box.grow(0.018)
+    lower = box.position
+    span = box.size
+    var scale_v := Vector3.ONE*TILE/span
+    var data := PackedByteArray()
+    data.resize(2*TILE*TILE*12)
+    for k in range(0,points.size(),3):
+        var a := (points[k]-lower)*scale_v-Vector3.ONE*0.5
+        var b := (points[k+1]-lower)*scale_v-Vector3.ONE*0.5
+        var c := (points[k+2]-lower)*scale_v-Vector3.ONE*0.5
+        var n := ore.normals[k]
+        var light := clampi(roundi(31+83*ore.tints[k].r+106*absf(n.y)+31*absf(n.z)),22,255)
+        _project(data,0,a,b,c,light)
+        _project(data,1,Vector3(a.y,a.z,a.x),Vector3(b.y,b.z,b.x),Vector3(c.y,c.z,c.x),light)
+        _project(data,2,Vector3(a.z,a.x,a.y),Vector3(b.z,b.x,b.y),Vector3(c.z,c.x,c.y),light)
+    var slices := Image.create_from_data(TILE*4,TILE*3,false,Image.FORMAT_RG8,data)
+    mat.set_shader_parameter("ore_bands",ImageTexture.create_from_image(slices))
+    mat.set_shader_parameter("ore_kind",seam.companion)
+    mat.set_shader_parameter("ore_low",lower)
+    mat.set_shader_parameter("ore_span",span)
+
 func _init(seed_v: int, nursery: Growth) -> void:
     seam = nursery.seam
     growth = nursery
