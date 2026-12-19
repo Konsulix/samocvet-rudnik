@@ -209,9 +209,12 @@ func impact(blows: RandomNumberGenerator, stage: int, strike: Vector3) -> void:
     var corner := a+b+c
     var loss := blows.randf_range(0.18,0.245)
     if cut < 1.5:
-        # A true octahedron loses a tip across its axial ridge.
-        _chip(blows,a+b,(a-b)*0.63,_limit(corner),0.14,loss*0.54)
-        _chip(blows,a+c,(a-c)*0.63,_limit(corner),0.31,loss*0.46)
+        # The two cleavage planes may have receded by very different
+        # amounts. Their mean distance is the crest of the actual ridge.
+        var ab := 0.5*(_limit(corner)+_limit(a+b-c))
+        var ac := 0.5*(_limit(corner)+_limit(a+c-b))
+        _chip(blows,a+b,(a-b)*0.63,ab,0.14,loss*0.59)
+        _chip(blows,a+c,(a-c)*0.63,ac,0.31,loss*0.52)
         if stage == 1: return
         var deep := 0.39 if stage == 2 else 0.68
         _chip(blows,a+0.16*b,0.22*c,1.0,0.033,deep)
@@ -219,8 +222,10 @@ func impact(blows: RandomNumberGenerator, stage: int, strike: Vector3) -> void:
         if stage == 3:
             _chip(blows,b+0.27*a,0.32*c,1.0,0.042,0.47)
         return
-    _chip(blows,a+b,c,2.0,blows.randf_range(-0.31,0.17),loss)
-    _chip(blows,a+c,b,2.0,blows.randf_range(0.02,0.39),loss*0.86)
+    # Let narrow bevels soften the nick. On a broad, already worn
+    # edge, measure the depth from the remaining crystal.
+    _chip(blows,a+b,c,minf(2.0,_limit(a+b)+0.034),blows.randf_range(-0.31,0.17),loss)
+    _chip(blows,a+c,b,minf(2.0,_limit(a+c)+0.034),blows.randf_range(0.02,0.39),loss*0.86)
     if stage == 1: return
     var limit := blows.randf_range(1.63,1.82) if stage == 2 else blows.randf_range(0.91,1.13)
     _cleave_corner(corner,limit)

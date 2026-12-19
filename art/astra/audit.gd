@@ -14,6 +14,7 @@ var max_surfaces := 0
 var checked_growth := 0
 var bubble_groups := {}
 var scr: GDScript
+var condition := -1
 
 func _init() -> void:
     run.call_deferred()
@@ -25,7 +26,11 @@ func check(ok: bool, message: String) -> void:
 
 func make(sd: int) -> Dictionary:
     var start := Time.get_ticks_usec()
-    var node: Node3D = scr.call("build", sd)
+    var node: Node3D
+    if condition >= 0:
+        node = scr.call("build",sd,{"integ":condition})
+    else:
+        node = scr.call("build",sd)
     return {"node":node, "ms":(Time.get_ticks_usec() - start) / 1000.0}
 
 func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
@@ -207,6 +212,7 @@ func run() -> void:
         quit(1)
         return
     var seeds := args[1].split(",")
+    if args[0]=="fluorite" and args.size()>2: condition = int(args[2])
     for pass_id in 2:
         for item in seeds:
             seed_id = int(item)
