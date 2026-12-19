@@ -7,9 +7,11 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Seam := preload("res://scripts/astra/calcite_seam.gd")
 const Habit := preload("res://scripts/astra/calcite_habit.gd")
 const Growth := preload("res://scripts/astra/calcite_growth.gd")
+const Companion := preload("res://scripts/astra/calcite_companion.gd")
 
 var seam: Seam
 var growth: Growth
+var guest: Companion
 var genes := {}
 var grown := {}
 var cores := PackedVector4Array()
@@ -34,6 +36,9 @@ func _make(seed_v: int) -> Node3D:
         _pack(gem)
         gem.emit(glass,i,grit)
     growth = Growth.new(seed_v,seam)
+    if seam.companion!=Seam.Companion.NONE:
+        guest = Companion.new(seed_v,growth)
+        guest.finish(root)
     growth.grow()
     _labels()
     seam.bed.bake()
@@ -119,3 +124,19 @@ func _labels() -> void:
     if seam.deposit!=Seam.Deposit.NONE:
         var key: String = ["","iron_ghost","ink_fern","snow_bands"][seam.deposit]
         _pin(key,Seam.DEPOSIT_NAMES[seam.deposit],0,0.085)
+    if guest:
+        var key := "azurite" if seam.companion==Seam.Companion.AZURITE else "copper_lace"
+        genes[key] = Seam.COMPANION_NAMES[seam.companion]
+        var best := INF
+        var points := guest.ore.positions
+        var eye := Companion.EYE.normalized()
+        for i in range(0,points.size(),3):
+            var n := guest.ore.normals[i]
+            if n.dot(eye)<0.18:
+                continue
+            var p := (points[i]+points[i+1]+points[i+2])/3.0
+            var delta := p-guest.tip
+            var score := delta.length_squared()-0.096*delta.dot(eye)
+            if score<best:
+                best = score
+                grown[key] = [[p,n]]

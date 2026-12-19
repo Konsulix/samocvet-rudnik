@@ -1,0 +1,215 @@
+## Secondary ore along an exposed joint. Azurite grows in interlocking
+## monoclinic blades. Native copper follows angular, branching ribs.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Growth := preload("res://scripts/astra/calcite_growth.gd")
+const Seam := preload("res://scripts/astra/calcite_seam.gd")
+const EYE := Vector3(0,0.205,1)
+
+var rng := RandomNumberGenerator.new()
+var seam: Seam
+var growth: Growth
+var ore := Batch.new()
+var origin: Vector3
+var axis: Vector3
+var extent: float
+var main: int
+var feet := PackedVector3Array()
+var tip: Vector3
+
+func _init(seed_v: int, nursery: Growth) -> void:
+    seam = nursery.seam
+    growth = nursery
+    rng.seed = seed_v ^ 0x203b5a3f
+    main = _choose()
+    origin = seam.bed.points[main]
+    var outward := Vector3(origin.x*0.57,1.0,0.56).normalized()
+    axis = seam.bed.normals[main].lerp(outward,0.76).normalized()
+    extent = _f(0.274,0.388)
+    var copper := seam.companion==Seam.Companion.COPPER
+    if copper:
+        extent *= 1.21
+    _root(main,extent)
+    if copper:
+        _wire(origin,axis,extent,_f(0.016,0.024),2)
+    else:
+        _fan(origin,axis,extent,rng.randi_range(10,17))
+    tip = origin+axis*extent*0.66
+    # Shorter satellite clusters use nearby but independent rock contacts.
+    var want := rng.randi_range(1,3)
+    for i in 36:
+        if want==0 or growth.quarry.is_empty():
+            break
+        var k := rng.randi_range(0,growth.quarry.size()-1)
+        var j := growth.quarry[k]
+        var p := seam.bed.points[j]
+        var distance := p.distance_to(origin)
+        if distance<0.074 or distance>extent*0.82 or growth.gaps[k]<0.013:
+            continue
+        if _covered(p+axis*0.12,0.026):
+            continue
+        var dir := (axis+(p-origin).normalized()*0.41).normalized()
+        var size := extent*_f(0.31,0.62)
+        _root(j,size)
+        if copper:
+            _wire(p,dir,size,0.013,1)
+        else:
+            _fan(p,dir,size,rng.randi_range(5,9))
+        want -= 1
+
+func _f(low: float,high: float) -> float:
+    return rng.randf_range(low,high)
+
+func _covered(p: Vector3,pad: float) -> bool:
+    var eye := EYE.normalized()
+    for gem in seam.gems:
+        if gem.blocks(p,eye,pad):
+            return true
+    return false
+
+func _choose() -> int:
+    var best := -INF
+    var which := 0
+    var bed := seam.bed
+    var side := -signf(seam.gems[0].center.x+seam.gems[0].frame.y.x*0.37)
+    var target := _f(0.33,0.82)
+    # Assess the space for the whole spray, not only its buried root.
+    for k in growth.quarry.size():
+        var i := growth.quarry[k]
+        var p := bed.points[i]
+        var x := p.x/bed.width
+        var z := p.z/bed.depth
+        var score := 0.53*bed.normals[i].y+0.69*z-0.8*absf(absf(x)-target)
+        score += 0.35*x*side+minf(0.23,growth.gaps[k])*2.4-0.84*absf(p.y+0.04)
+        score += _f(-0.15,0.15)
+        if score<=best:
+            continue
+        var top := p+Vector3(x*0.09,0.23,0.14)
+        if _covered(top,0.102):
+            score -= 1.05
+        if _covered(top,0.008):
+            score -= 2.3
+        if score>best:
+            best = score
+            which = i
+    return which
+
+func _root(index: int,scale_v: float) -> void:
+    var p := seam.bed.points[index]
+    feet.append(p)
+    seam.bed.shade(p,0.57*scale_v)
+    growth.reserve(p,0.34*scale_v)
+
+func _fan(p: Vector3,dir: Vector3,size: float,number: int) -> void:
+    var side := dir.cross(Vector3.BACK).normalized()
+    var plane := side.rotated(dir,_f(-0.52,0.52))
+    var z := plane.cross(dir)
+    var sweep := _f(0.72,1.33)
+    for i in number:
+        var turn := _f(-sweep,sweep) if i else 0.0
+        var pitch := _f(-0.54,0.59) if i else 0.0
+        var y := (dir*cos(turn)+plane*sin(turn)+z*pitch).normalized()
+        var x := y.cross(z).normalized().rotated(y,_f(-1.26,1.26))
+        var frame := Basis(x,y,x.cross(y))
+        var length_v := size*(_f(0.42,1.07) if i else 1.0)*(1.0-0.23*absf(turn))
+        var w := size*_f(0.071,0.166)
+        _blade(p,frame,length_v,w,w*_f(0.28,0.75))
+    # Compact younger crystals seal the base between the tall blades.
+    for i in number:
+        var y := (dir*0.53+side*_f(-1.0,1.0)+z*_f(-0.22,0.94)).normalized()
+        var x := y.cross(z).normalized().rotated(y,_f(-1.6,1.6))
+        _blade(p,Basis(x,y,x.cross(y)),size*_f(0.14,0.47),size*_f(0.043,0.098),size*0.042)
+
+func _blade(p: Vector3,basis: Basis,length_v: float,w: float,thick: float) -> void:
+    ore.origin = p
+    ore.frame = basis
+    ore.rotation = basis.get_rotation_quaternion()
+    ore.scale = length_v
+    ore.height = 1.0
+    w /= length_v
+    thick /= length_v
+    var lean := _f(-0.74,0.74)
+    var chamfer := _f(0.48,0.78)
+    var tint := Color(rng.randf(),rng.randf(),rng.randf(),rng.randf())
+    var perimeter := [Vector2(-1,-0.52),Vector2(-chamfer,-1),Vector2(chamfer,-1),
+            Vector2(1,-0.52),Vector2(1,0.52),Vector2(chamfer,1),Vector2(-chamfer,1),Vector2(-1,0.52)]
+    var waist := PackedVector3Array()
+    var low := PackedVector3Array()
+    var cap := PackedVector3Array()
+    for v: Vector2 in perimeter:
+        var f := Vector3(v.x*w,0,v.y*thick)
+        waist.append(f+Vector3.UP*(0.937+lean*f.x+0.43*f.z))
+        low.append(f*0.67+Vector3.DOWN*0.14)
+        cap.append(f*0.63+Vector3.UP*(1.0+lean*f.x*0.63+0.43*f.z*0.63))
+    for j in 8:
+        var a := low[j-1]
+        var b := low[j]
+        var c := waist[j]
+        var d := waist[j-1]
+        var out := Vector3(a.x+b.x,0,a.z+b.z)
+        ore.local_tri(a,b,c,out,tint,Vector2.ZERO)
+        ore.local_tri(a,c,d,out,tint,Vector2.ZERO)
+        ore.local_tri(d,c,cap[j],out+Vector3.UP*0.17,tint,Vector2.ZERO)
+        ore.local_tri(d,cap[j],cap[j-1],out+Vector3.UP*0.17,tint,Vector2.ZERO)
+        ore.local_tri(cap[j-1],cap[j],Vector3.UP,Vector3.UP,tint,Vector2.ZERO)
+        ore.local_tri(a,b,Vector3.DOWN*0.14,Vector3.DOWN,tint,Vector2.ZERO)
+
+func _ring(center: Vector3,x: Vector3,z: Vector3,size: float,turn: float) -> PackedVector3Array:
+    var ring := PackedVector3Array()
+    for i in 6:
+        var v := Vector2.from_angle(turn+i*TAU/6.0)
+        ring.append(center+(x*v.x+z*v.y*0.69)*size*_f(0.76,1.26))
+    return ring
+
+func _wire(p: Vector3,dir: Vector3,length_v: float,w: float,level: int) -> void:
+    var x := dir.cross(Vector3.BACK).normalized().rotated(dir,_f(-0.48,0.48))
+    var z := x.cross(dir)
+    var count := 3+level*3
+    var angle := _f(0,1.04)
+    var now := p-dir*w*0.99
+    var previous := _ring(now,x,z,w,angle)
+    var tint := Color(rng.randf(),rng.randf(),rng.randf(),rng.randf())
+    for i in 6:
+        ore.local_tri(previous[i-1],now,previous[i],-dir,tint,Vector2.ZERO)
+    var slope := _f(-0.33,0.33)
+    var side := 1.0 if rng.randf()<0.5 else -1.0
+    for j in count:
+        var f := (j+1.0)/count
+        var forward := (dir+x*(slope*f+_f(-0.38,0.38))+z*_f(-0.38,0.38)).normalized()
+        var next := now+forward*(length_v/count*_f(0.74,1.32))
+        var width := w*(1.07-0.64*f)*_f(0.72,1.26)
+        angle += _f(-0.39,0.39)
+        var ring := _ring(next,x,z,width,angle)
+        for i in 6:
+            var out := ring[i]+ring[i-1]-2.0*next
+            ore.local_tri(previous[i-1],previous[i],ring[i],out,tint,Vector2.ZERO)
+            ore.local_tri(previous[i-1],ring[i],ring[i-1],out,tint,Vector2.ZERO)
+        if level>0 and j<count-1 and rng.randf()<0.86:
+            if rng.randf()<0.82: side *= -1.0
+            var branch := (x*side+dir*_f(0.24,0.91)+z*_f(-0.63,0.52)).normalized()
+            var scale_v := _f(0.258,0.51)*(1.29-0.65*f)
+            _wire(next,branch,length_v*scale_v,maxf(0.0043,width*_f(0.51,0.82)),level-1)
+        if rng.randf()<0.39 or j==count-1:
+            _knot(next,forward,x,z,width*_f(1.09,1.93),tint)
+        now = next
+        previous = ring
+    for i in 6:
+        ore.local_tri(previous[i-1],now+dir*w*0.29,previous[i],dir,tint,Vector2.ZERO)
+
+func _knot(p: Vector3,y: Vector3,x: Vector3,z: Vector3,r: float,tint: Color) -> void:
+    var turn := _f(0,TAU)
+    var row := _ring(p,x,z,r,turn)
+    for i in 6:
+        var out := row[i]+row[i-1]-2.0*p
+        ore.local_tri(row[i-1],p+y*r,row[i],out+y*r,tint,Vector2.ZERO)
+        ore.local_tri(row[i-1],p-y*r*0.75,row[i],out-y*r,tint,Vector2.ZERO)
+
+func finish(parent: Node3D) -> void:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/calcite_ore.gdshader")
+    mat.set_shader_parameter("copper",seam.companion==Seam.Companion.COPPER)
+    mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    mat.set_shader_parameter("root",origin)
+    mat.set_shader_parameter("extent",extent)
+    ore.finish(parent,"Ore",mat)

@@ -135,6 +135,29 @@ func contains(p: Vector3, allowance: float = 0.0) -> bool:
             return false
     return true
 
+# Ray in root space, used by both the nursery and the callout picker.
+func blocks(p: Vector3, direction: Vector3, pad := 0.0) -> bool:
+    var delta := p-center
+    var nearest := delta+direction*maxf(0.0,-delta.dot(direction))
+    if nearest.length_squared()>(footprint+pad)*(footprint+pad):
+        return false
+    var origin := frame.transposed()*delta/radius
+    var d := frame.transposed()*direction
+    var lo := 0.0
+    var hi := INF
+    for plane in planes:
+        var q := d.dot(plane.normal)
+        var distance := pad/radius-plane.distance_to(origin)
+        if q>0.00001:
+            hi = minf(hi,distance/q)
+        elif q< -0.00001:
+            lo = maxf(lo,distance/q)
+        elif distance<0.0:
+            return false
+        if hi<=lo:
+            return false
+    return true
+
 # The unbroken faces are single planes. The two sides of a worn ridge
 # sample the same local points along its length, right down to the nicks.
 func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
