@@ -21,6 +21,7 @@ var sites: Sites
 var genes := {}
 var grown := {}
 var anchors := {}
+var common: Array[String] = []
 var form := Form.OUTCROP
 var variety := Variety.WINE
 var interior := Interior.PLAIN
@@ -50,6 +51,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         _damage(seed_v)
     _palette()
     _inclusions()
+    _common(seed_v)
     _finish(root,seed_v)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -79,6 +81,38 @@ func _damage(seed_v: int) -> void:
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
     genes[key] = title
     anchors[key] = [host,direction]
+
+# Keep the previous rolls independent of these six. Rare combinations
+# that exceed the space on a card keep their original growth traits.
+func _common(seed_v: int) -> void:
+    var picks := RandomNumberGenerator.new()
+    picks.seed = seed_v ^ 0x3f145c92
+    var lead := gems[0]
+    if picks.randf()<0.119:
+        common.append("druzy")
+    if picks.randf()<0.115:
+        common.append("chlorite")
+    if picks.randf()<0.128:
+        common.append("limonite")
+    if picks.randf()<0.142 and variety==Variety.WINE:
+        common.append("anomaly")
+    if picks.randf()<0.14 and lead.wear<=0.61:
+        common.append("enhydro")
+    if picks.randf()<0.138:
+        common.append("silver")
+    var capacity := 5-genes.size()-(1 if INCLUDE_COMPANIONS else 0)
+    while common.size()>capacity:
+        common.remove_at(picks.randi_range(0,common.size()-1))
+    if "anomaly" in common:
+        extinction = Vector3(3.32,2.14,0.99).lerp(Vector3(1.95,3.08,0.91),picks.randf())
+        glow = Color("494067")
+        _pin("anomaly","Anomaly",lead,Vector3(-hand*0.23,0.41,1.0))
+    if "chlorite" in common:
+        var target := Vector3(0.27*hand,-0.072,0.32)*lead.cut*0.5
+        _pin("chlorite","Chlorite",lead,lead.sightline(target))
+    if "limonite" in common:
+        bed.limonite = true
+        _pin("limonite","Limonite",lead,Vector3(-hand*0.42,-0.38,1.0))
 
 func _arrange(seed_v: int) -> void:
     var roll := traits.randf()
@@ -267,6 +301,8 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("bed_profile",bed.profile())
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("inclusion",interior)
+    mat.set_shader_parameter("chlorite","chlorite" in common)
+    mat.set_shader_parameter("flank",hand)
     if interior == Interior.HORSETAIL:
         mat.set_shader_parameter("sheet",inclusion_frame)
         mat.set_shader_parameter("fibres",load("res://assets/astra/garnet_fibres.png"))

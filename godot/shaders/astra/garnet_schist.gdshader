@@ -7,6 +7,7 @@ uniform mat3 strata;
 uniform vec4 shelf;
 uniform vec4 cores[8];
 uniform float phase;
+uniform bool limonite;
 
 varying vec3 site;
 varying vec3 normal_local;
@@ -78,7 +79,15 @@ void fragment() {
     color = mix(color,vec3(0.041,0.093,0.069)*(0.37+mica),chlorite*0.81);
     color *= (0.18+2.31*mean3(scan))*(0.39+1.51*dirt)*mix(0.18,1.31,COLOR.r);
     color *= clamp(0.72+0.39*bump.z + 0.49*bump.y - 0.31*bump.x,0.18,1.52);
-    ALBEDO = color*(0.073+0.927*light);
+    float occlusion = light;
+    if (limonite) {
+        float stain = (1.0-smoothstep(0.18,0.97,light))*smoothstep(-0.49,-0.07,site.y);
+        float oxide = smoothstep(0.20,0.63,0.63*dirt+0.53*mean3(scan)+0.13*bump.x+0.18*(1.0-mica));
+        vec3 rust = mix(vec3(0.11,0.023,0.005),vec3(0.64,0.246,0.044),oxide);
+        color = mix(color,rust*(0.43+0.77*bump.z+0.41*bump.x),smoothstep(0.09,0.56,stain*(0.45+oxide)));
+        occlusion = max(occlusion,0.36*stain);
+    }
+    ALBEDO = color*(0.073+0.927*occlusion);
     ROUGHNESS = 0.84-0.28*mica-0.10*quartz;
     SPECULAR = 0.04+0.15*mica;
 }

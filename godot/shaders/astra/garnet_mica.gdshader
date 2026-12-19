@@ -7,6 +7,7 @@ uniform mat3 strata;
 uniform vec4 shelf;
 uniform vec4 cores[8];
 uniform float phase;
+uniform bool limonite;
 varying vec3 site;
 varying float contact;
 varying flat vec3 u;
@@ -99,6 +100,11 @@ void fragment() {
         }
     }
     vec3 scratch = u*(grit.x-0.5)+v*(grit.y-0.5);
+    if (limonite && kind<3) {
+        float iron = (1.0-smoothstep(0.05,0.96,contact))*smoothstep(0.13,0.53,plate.g+0.39*dust);
+        color = mix(color,vec3(0.47,0.119,0.015),iron);
+        emission += vec3(0.087,0.022,0.004)*iron;
+    }
     NORMAL = normalize(NORMAL+(scratch-dot(scratch,NORMAL)*NORMAL)*rough);
     ALBEDO = color*(face*grain*ao)*0.64;
     ROUGHNESS = clamp(gloss+0.19*(dust-0.5)+0.13*(1.0-face),0.14,0.86);

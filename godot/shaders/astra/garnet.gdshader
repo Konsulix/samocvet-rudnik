@@ -19,6 +19,9 @@ uniform vec4 chips[48];
 uniform int count;
 uniform float phase;
 uniform vec3 extinction;
+uniform bool chlorite;
+uniform bool limonite;
+uniform float flank;
 
 varying vec3 site;
 varying vec4 crystal;
@@ -235,6 +238,26 @@ vec4 horsetail(vec3 p,vec3 d,float reach,float grain) {
     return vec4(mix(color,vec3(0.045,0.024,0.009),seed),max(seed,weight_sum)*0.85);
 }
 
+// A buried rind. The ray actually meets the early crystal, so the dust
+// splits across facet boundaries and moves behind the outer reflections.
+vec4 moss(vec3 p,vec3 d,float reach,float h,vec4 q,float seed) {
+    float r = h*0.376;
+    vec2 span = inner_span(p,d,r,reach);
+    vec3 shell = turn(q,p+span.x*d)*(2.0/h);
+    vec2 field = shell.xy+shell.z*vec2(0.47,0.38);
+    vec4 carpet = texture(growth,field*0.48+seed);
+    vec4 tuft = texture(growth,field*1.67+vec2(seed,-seed));
+    float bank = 0.42*carpet.b+0.29*tuft.b+0.22*carpet.a+0.18*tuft.a;
+    float ridge = 0.051*sin(13.0*shell.y+4.0*carpet.b-4.1*shell.x);
+    float island = bank+ridge+0.26*shell.x*flank-0.19*shell.y;
+    float cover = smoothstep(0.38,0.62,island)*smoothstep(0.0,0.109,span.y-span.x);
+    float light = clamp(0.69*tuft.b+0.36*carpet.b+0.33*tuft.a+0.56*tuft.g-0.29,0.0,1.0);
+    vec3 base = mix(vec3(0.013,0.028,0.013),vec3(0.113,0.223,0.043),light);
+    base = mix(base,vec3(0.42,0.50,0.16),0.66*smoothstep(0.59,0.99,light));
+    vec3 depth = exp2(-extinction*(0.05+0.48*span.x));
+    return vec4(base*depth,0.94*cover);
+}
+
 void fragment() {
     vec3 p = crystal.xyz*0.99994;
     float h = crystal.w;
@@ -339,6 +362,10 @@ void fragment() {
     body += (scatter+vec3(0.071,0.064,0.053))*scale*(fog*(0.048+0.20*wisps.y)+0.027*wisps.y);
     body *= 1.0-0.27*scale*smoothstep(0.46,0.89,0.63*fines.x+0.37*deep.x);
     body *= 1.0-0.29*min(cloud,1.0);
+    if (chlorite && id>=0) {
+        vec4 flakes = moss(p-offset,d,hit.w,h,spin,stone_id);
+        body = mix(body,flakes.rgb,flakes.a);
+    }
     if (id==0 && inclusion==1) {
         vec4 plume = horsetail(turn(spin,p),turn(spin,d),hit.w,fines.x);
         body = mix(body,plume.rgb,plume.a);
@@ -362,6 +389,20 @@ void fragment() {
         float grit = clamp(0.41+0.53*etch.b+0.63*split.x+0.48*split.y+0.47*etch.a,0.05,1.39);
         body = mix(body,(vec3(0.064,0.057,0.052)+scatter*0.28)*grit*(0.24+diffuse),fracture*0.73);
         spec *= 1.0-0.51*fracture;
+    }
+    if (limonite) {
+        vec3 crust = turn(spin,p)*(2.0/h);
+        vec2 map = crust.xy+vec2(-0.69,0.51)*crust.z;
+        vec4 film = texture(growth,map*0.61+stone_id);
+        float base = (strata*site).y/max(0.061,radius);
+        float rim = smoothstep(0.05,0.78,COLOR.b);
+        float debris = film.b*0.39+etch.b*0.29+0.24*(film.r+etch.g-1.0);
+        float stain = 0.29+debris-0.81*base+0.077*crust.x+film.a*0.31;
+        float crack = (rim+etch.a+film.a)*smoothstep(0.39,0.91,debris+0.24);
+        float cover = smoothstep(0.15,0.37,stain)+crack*0.58;
+        vec3 ochre = mix(vec3(0.11,0.019,0.004),vec3(0.63,0.195,0.023),smoothstep(0.22,0.62,debris));
+        body = mix(body,ochre*(0.37+diffuse+0.36*etch.a),clamp(cover,0.0,0.97));
+        spec *= 1.0-0.72*clamp(cover,0.0,1.0);
     }
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
     float grain = id < 0 ? 0.71 : 1.0;
