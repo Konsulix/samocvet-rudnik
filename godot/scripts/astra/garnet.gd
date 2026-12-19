@@ -17,6 +17,7 @@ var gems: Array[Crystal] = []
 var bed: Schist
 var genes := {}
 var grown := {}
+var anchors := {}
 var form := Form.OUTCROP
 var variety := Variety.WINE
 var interior := Interior.PLAIN
@@ -49,7 +50,7 @@ func _make(seed_v: int) -> Node3D:
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
     genes[key] = title
-    grown[key] = [host.surface(direction)]
+    anchors[key] = [host,direction]
 
 func _arrange(seed_v: int) -> void:
     var roll := traits.randf()
@@ -171,11 +172,13 @@ func _inclusions() -> void:
         var tilt := Vector2.from_angle(_f(-0.49,0.42))
         inclusion_frame = Vector4(tilt.x,tilt.y,_f(0.10,0.26),_f(0.91,1.19))
         lead.wear *= 0.71
-        _pin("horsetail","Horsetail",lead,Vector3(-0.13,0.03,1.0))
-        _pin("demantoid","Demantoid",lead,Vector3(0.51*hand,0.39,1.0))
+        var spot := Vector2(-0.126,-0.032).rotated(tilt.angle())
+        var target := Vector3(spot.x,spot.y,inclusion_frame.z)
+        _pin("horsetail","Horsetail",lead,lead.sightline(target))
+        _pin("demantoid","Demantoid",lead,Vector3(0.64,-0.036,1.0))
     elif variety == Variety.WINE and roll < 0.13:
         interior = Interior.AMBER
-        _pin("amber","Amber core",lead,Vector3(-0.014,0.05,1.0))
+        _pin("amber","Amber core",lead,lead.sightline(Vector3.ZERO))
 
 func _finish(root: Node3D, seed_v: int) -> void:
     var centers := PackedVector4Array()
@@ -191,7 +194,11 @@ func _finish(root: Node3D, seed_v: int) -> void:
         spins.append(Vector4(-q.x,-q.y,-q.z,q.w))
         cuts.append(Vector4(c.cut,c.wear,c.tone,0))
         chips.append_array(c.scars)
+        var first := glass.positions.size()
         c.draw(glass,i)
+        for key in anchors:
+            if anchors[key][0]==c:
+                grown[key] = [c.pin(glass,first,anchors[key][1])]
     centers.resize(LIMIT)
     spins.resize(LIMIT)
     cuts.resize(LIMIT)

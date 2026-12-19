@@ -110,6 +110,42 @@ func surface(direction: Vector3) -> Array:
             n = face.normal
     return [center+frame*ray*reach*radius,frame*n]
 
+# Work backwards from a point in the inclusion to the face through
+# which the card's initial view sees it. Directions are in root space.
+func sightline(focus: Vector3) -> Vector3:
+    var eye := frame.transposed()*Vector3(0,0.21,1).normalized()
+    var target := frame.transposed()*focus
+    var best := 0.16
+    var ray := focus+Vector3(0,0.13,0.60)
+    for face in planes:
+        var n := face.normal
+        var c := n.dot(eye)
+        if c<best:
+            continue
+        var d := -0.562*eye+n*(0.562*c-sqrt(1.0-0.562*0.562*(1.0-c*c)))
+        var p := target-d*(face.distance_to(target)/n.dot(d))
+        var fits := true
+        for side in planes:
+            if side.distance_to(p)>0.00001:
+                fits = false
+                break
+        if fits:
+            ray = frame*p
+            best = c
+    return ray
+
+func pin(batch: Batch, first: int, direction: Vector3) -> Array:
+    var ray := direction.normalized()
+    var start := center+ray*radius*1.32
+    for i in range(first,batch.positions.size(),3):
+        if batch.normals[i].dot(ray)<=0.0:
+            continue
+        var hit: Variant = Geometry3D.ray_intersects_triangle(start,-ray,
+            batch.positions[i],batch.positions[i+1],batch.positions[i+2])
+        if hit != null:
+            return [hit,batch.normals[i]]
+    return surface(direction)
+
 func draw(batch: Batch, id: int) -> void:
     batch.origin = center
     batch.frame = frame
@@ -120,7 +156,7 @@ func draw(batch: Batch, id: int) -> void:
     var steps := 7 if radius>0.42 else (4 if radius>0.20 else 2)
     var grit := FastNoiseLite.new()
     grit.seed = int(tone*100000.0)+973
-    grit.frequency = 6.8
+    grit.frequency = 4.91
     grit.fractal_octaves = 3
     for i in faces.size():
         var poly := faces[i]
@@ -148,7 +184,7 @@ func draw(batch: Batch, id: int) -> void:
                 var p := a.lerp(b,k/float(steps))
                 var f := grit.get_noise_3dv(p)
                 var damage := smoothstep(0.08,0.67,f)*wear*wear
-                var dent := 0.071*damage
+                var dent := 0.048*damage
                 var inset := minf(0.37,(bevel*(1.0+f*wear*0.75)+1.16*dent)/maxf(0.002,width))
                 lip.append(p*(1.0-0.43*bevel-dent))
                 skin.append(p.lerp(mid,inset))
