@@ -22,8 +22,6 @@ var tip: Vector3
 # Four depth bands keep intersecting branches separate. Each volume has
 # a whole-voxel border so the footprint fits the bilinear filter.
 const TILE := 96
-var lower := Vector3.ZERO
-var span := Vector3.ONE
 
 func _project(data: PackedByteArray, layer: int, a: Vector3, b: Vector3, c: Vector3, light: int) -> void:
     var area := (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
@@ -51,8 +49,8 @@ func bind(mat: ShaderMaterial) -> void:
     for p in points:
         box = box.expand(p)
     box = box.grow(0.018)
-    lower = box.position
-    span = box.size
+    var lower := box.position
+    var span := box.size
     var scale_v := Vector3.ONE*TILE/span
     var data := PackedByteArray()
     data.resize(2*TILE*TILE*12)

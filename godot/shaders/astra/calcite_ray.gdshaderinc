@@ -133,8 +133,8 @@ vec4 ore_hit(vec3 p,vec3 d,float distance,vec4 behind) {
         sample_v += hit*(1.0-sample_v.y)*weight;
     }
     float light = sample_v.x/max(0.01,sample_v.y);
-    vec3 shade = ore_kind==2 ? vec3(0.41,0.087,0.024) : vec3(0.004,0.013,0.084);
-    vec3 full = ore_kind==2 ? vec3(2.17,0.97,0.31) : vec3(0.04,0.28,1.01);
+    vec3 shade = ore_kind==2 ? vec3(0.086,0.018,0.009) : vec3(0.003,0.008,0.053);
+    vec3 full = ore_kind==2 ? vec3(0.69,0.243,0.069) : vec3(0.029,0.172,0.78);
     vec3 color = mix(shade,full,light*light);
     float alpha = mix(behind.a,1.0,sample_v.y);
     return vec4(mix(behind.rgb,color,sample_v.y/max(alpha,0.001)),alpha);
@@ -172,19 +172,20 @@ vec4 scene_ray(vec3 p,vec3 d,int owner) {
             y = v+f*span.y;
         }
     }
-    if (found<0) {
-        vec4 behind = vec4(0);
-        if (nearest<6.0) behind = vec4(underfoot(p+d*nearest),1.0);
-        return ore_hit(p,d,nearest,behind);
+    vec4 behind = vec4(0);
+    if (found>=0) {
+        vec3 mid = (x+y)*0.5;
+        float deep = length(x-y);
+        float interior = box_distance(mid,found)+1.0;
+        vec3 c = mix(water,rim,smoothstep(0.45,0.78,interior));
+        vec4 rot = spins[found];
+        vec3 facet = studio_normal(rotate_by(vec4(-rot.xyz,rot.w),normalize(y+0.00001)));
+        float light = clamp(0.49+dot(facet,vec3(-0.41,0.27,-0.23)),0.03,1.0);
+        float edge = 1.0-smoothstep(0.0,0.081,abs(interior-0.69));
+        vec3 color = c*(0.064+0.39*light*light)+0.085*edge*(0.43+rim);
+        behind = vec4(color,0.95*smoothstep(0.0,0.12,deep));
+    } else if (nearest<6.0) {
+        behind = vec4(underfoot(p+d*nearest),1.0);
     }
-    vec3 mid = (x+y)*0.5;
-    float deep = length(x-y);
-    float interior = box_distance(mid,found)+1.0;
-    vec3 c = mix(water,rim,smoothstep(0.45,0.78,interior));
-    vec4 rot = spins[found];
-    vec3 facet = studio_normal(rotate_by(vec4(-rot.xyz,rot.w),normalize(y+0.00001)));
-    float light = clamp(0.49+dot(facet,vec3(-0.41,0.27,-0.23)),0.03,1.0);
-    float edge = 1.0-smoothstep(0.0,0.081,abs(interior-0.69));
-    vec3 color = c*(0.064+0.39*light*light)+0.085*edge*(0.43+rim);
-    return ore_hit(p,d,nearest,vec4(color,0.95*smoothstep(0.0,0.12,deep)));
+    return ore_hit(p,d,nearest,behind);
 }
