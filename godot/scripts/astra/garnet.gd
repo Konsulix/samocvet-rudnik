@@ -7,6 +7,7 @@ const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const Companion := preload("res://scripts/astra/garnet_companion.gd")
 const Sites := preload("res://scripts/astra/garnet_sites.gd")
+const Enhydro := preload("res://scripts/astra/garnet_enhydro.gd")
 const INCLUDE_COMPANIONS := false # Legacy kyanite, quartz and mica rosettes.
 const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
@@ -26,6 +27,8 @@ var form := Form.OUTCROP
 var variety := Variety.WINE
 var interior := Interior.PLAIN
 var inclusion_frame := Vector4.ZERO
+var pocket := Vector3.ZERO
+var axes := Vector3.ZERO
 var hand: float
 var cut: float
 var wear: float
@@ -40,8 +43,6 @@ func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
 func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
-    var root := Node3D.new()
-    root.name = TITLE
     integ = clampi(int(opts.get("integ",100)),0,100)
     _layout(seed_v)
     if integ<88:
@@ -49,6 +50,8 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     _palette()
     _inclusions()
     _common(seed_v)
+    var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
+    root.name = TITLE
     _finish(root,seed_v)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -123,7 +126,13 @@ func _common(seed_v: int) -> void:
         _pin("chlorite","Chlorite",lead,lead.sightline(target))
     if "limonite" in common:
         bed.limonite = true
-        _pin("limonite","Limonite",lead,Vector3(-hand*0.42,-0.38,1.0))
+        var host := gems[4] if form==Form.CROWN else lead
+        _pin("limonite","Limonite",host,Vector3(-hand*0.42,-0.38,1.0))
+    if "enhydro" in common:
+        var lens := Enhydro.locate(lead,bed)
+        pocket = lens[0]
+        axes = lens[1]
+        _pin("enhydro","Enhydro",lead,lead.sightline(pocket))
 
 func _arrange(seed_v: int, spread := 1.0) -> void:
     var roll := traits.randf()
@@ -314,6 +323,9 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("inclusion",interior)
     mat.set_shader_parameter("chlorite","chlorite" in common)
+    if "enhydro" in common:
+        mat.set_shader_parameter("pocket",pocket)
+        mat.set_shader_parameter("axes",axes)
     mat.set_shader_parameter("flank",hand)
     if interior == Interior.HORSETAIL:
         mat.set_shader_parameter("sheet",inclusion_frame)

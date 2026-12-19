@@ -149,6 +149,8 @@ func go() -> void:
             var pose := int(value)
             var specimen := Garnet.build(int(sd),{"integ":pose if mode=="damage" else 100})
             spin.add_child(specimen)
+            # Hold the requested angle for aligned comparisons.
+            specimen.set_process(false)
             specimen.position = -bounds.get_center()
             spin.rotation = Vector3.ZERO
             var pitch := deg_to_rad(13.0)

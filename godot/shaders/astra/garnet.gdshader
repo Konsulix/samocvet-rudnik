@@ -22,11 +22,14 @@ uniform vec3 extinction;
 uniform bool chlorite;
 uniform bool limonite;
 uniform float flank;
+uniform vec3 pocket;
+uniform vec3 axes;
 
 varying vec3 site;
 varying vec4 crystal;
 varying flat vec4 spin;
 varying flat mat3 frame;
+varying flat vec3 buoyancy;
 
 vec3 turn(vec4 q,vec3 p) {
     return p + 2.0*cross(q.xyz,cross(q.xyz,p)+q.w*p);
@@ -40,6 +43,7 @@ void vertex() {
     site = VERTEX;
     crystal = CUSTOM0;
     spin = CUSTOM1;
+    buoyancy = normalize(vec3(MODEL_MATRIX[0].y,MODEL_MATRIX[1].y,MODEL_MATRIX[2].y));
 }
 
 float low(vec3 a) { return min(a.x,min(a.y,a.z)); }
@@ -258,6 +262,54 @@ vec4 moss(vec3 p,vec3 d,float reach,float h,vec4 q,float seed) {
     return vec4(base*depth,0.94*cover);
 }
 
+// A negative crystal filled with water. The gas sphere touches the
+// uppermost point along world gravity. Its radius is smaller than the
+// minimum wall curvature radius (b*b/a), so it fits at every angle.
+vec3 liquid(vec3 body,vec3 p,vec3 d,float reach,vec4 q,mat3 to_view,float grain) {
+    vec3 a = (p-pocket)/axes;
+    vec3 b = d/axes;
+    float length2 = dot(b,b);
+    float t = -dot(a,b)/length2;
+    vec3 closest = a+t*b;
+    float radial = dot(closest,closest);
+    if (radial>1.0) return body;
+    float chord = sqrt((1.0-radial)/length2);
+    float start = t-chord;
+    if (start<0.0 || start>reach) return body;
+    vec3 point = p+start*d-pocket;
+    vec3 n = normalize(point/(axes*axes));
+    float angle = clamp(-dot(n,d),0.0,1.0);
+    float tir = 1.0-smoothstep(0.61,0.78,angle);
+    vec3 rim = to_view*turn(q,reflect(d,n));
+    vec3 reflection = studio(rim,0.18);
+    vec3 tint = exp2(-extinction*(0.031+start*0.47));
+    vec3 light = mix(vec3(0.085,0.081,0.061),vec3(0.53,0.55,0.49),0.5+0.5*rim.y);
+    vec3 water = 0.53*body+light*tint*(0.82-0.42*radial+0.18*grain);
+    vec3 wall = tint*(vec3(0.013,0.01,0.008)+reflection*0.72+0.56*light*smoothstep(0.72,0.98,radial));
+    water = mix(water,wall,tir*0.91);
+    water += tint*reflection*0.12;
+    float radius = axes.y*0.47;
+    vec3 gas = axes*axes*buoyancy/length(axes*buoyancy)-radius*buoyancy;
+    // A finite cone of incident directions softens the transition
+    // through the critical angle at the curved water interface.
+    vec3 bent = refract(d,n,1.336);
+    vec3 path = normalize(mix(d,bent,0.67-0.45*tir));
+    float along = dot(gas-point,path);
+    vec3 ray = (point+along*path-gas)/radius;
+    float distance2 = dot(ray,ray);
+    if (along>0.0 && distance2<1.10) {
+        vec3 wall_n = normalize(ray-sqrt(max(0.0,1.0-distance2))*path);
+        vec3 light_dir = to_view*turn(q,reflect(path,wall_n));
+        float meniscus = smoothstep(0.28,0.80,distance2);
+        float arc = smoothstep(0.39,0.88,-dot(wall_n,buoyancy));
+        vec3 sky = studio(light_dir,0.21);
+        vec3 gas_light = mix(0.33*body+vec3(0.058,0.051,0.038),vec3(0.009,0.004,0.003),meniscus);
+        gas_light += sky*(0.42+meniscus*0.42)+arc*vec3(1.09,0.99,0.76);
+        water = mix(water,gas_light*tint,1.0-smoothstep(0.86,1.10,distance2));
+    }
+    return mix(body,water,1.0-smoothstep(0.94,1.0,radial));
+}
+
 void fragment() {
     vec3 p = crystal.xyz*0.99994;
     float h = crystal.w;
@@ -376,6 +428,9 @@ void fragment() {
         vec3 honey = mix(vec3(0.26,0.045,0.012),vec3(1.01,0.55,0.10),fines.x);
         vec3 light = honey*shell*(0.14+0.42*bounce+0.36*veil.x);
         body = mix(body,light+0.49*body,amber*(0.55+0.34*deep.x));
+    }
+    if (id==0 && axes.y>0.0) {
+        body = liquid(body,turn(spin,p),turn(spin,d),hit.w,vec4(-spin.xyz,spin.w),frame,fines.x);
     }
     vec3 r = frame*reflect(-eye,n);
     float blur = 0.043+0.084*wear+0.12*fresh;
