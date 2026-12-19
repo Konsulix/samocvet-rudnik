@@ -19,6 +19,7 @@ var high_cut: Vector4
 var low_cut: Vector4
 var worn := false
 var breaks := PackedVector3Array()
+var fresh_start := -1
 var faults := PackedVector3Array()
 var limits := PackedFloat32Array()
 
@@ -196,6 +197,7 @@ func nick(history: RandomNumberGenerator) -> void:
 # adjacent ridges. With more force it takes off the whole {111} corner.
 # Each tier keeps the same impact site, independent of natural wear.
 func impact(blows: RandomNumberGenerator, stage: int, strike: Vector3) -> void:
+    fresh_start = faults.size()
     var direction := basis.transposed()*strike
     var i := direction.abs().max_axis_index()
     var k := direction.abs().min_axis_index()
@@ -226,6 +228,12 @@ func impact(blows: RandomNumberGenerator, stage: int, strike: Vector3) -> void:
     var lip := a*0.79+corner
     _chip(blows,lip,(b-c)*0.69,limit+0.79,0.14,0.32)
     _chip(blows,lip,(b-c)*0.69,limit+0.79,-0.21,0.21)
+    # A shell of the same colour came off in a succession of thin plates.
+    # A shallow second cut leaves a real step across the cleavage plane.
+    faults.append(corner-0.048*b)
+    faults.append(c+corner*0.49)
+    limits.append(limit-(0.22 if stage == 3 else 0.146))
+    limits.append(limit*0.60+0.15)
     if stage == 3:
         _cleave_corner(a+b-c,blows.randf_range(1.38,1.73))
         _chip(blows,corner+b*0.8,(a-c)*0.71,limit+0.8,-0.08,0.47)
@@ -389,8 +397,9 @@ func draw(batch: Batch, index: int) -> void:
         if face.size() < 3: continue
         var sheen := 1.0 if n.length_squared() == 2 else 0.0
         var age := fposmod(tone*13.84+n.dot(Vector3(0.33,0.81,0.69)),1.0)
-        var exposed := i >= hull or breaks.has(n)
-        var attr := Color(tone,grade,0.42 if exposed else sheen,age)
+        var exposed := fresh_start >= 0 and (i >= hull+fresh_start or breaks.has(n))
+        var mark := 0.335 if exposed else (0.42 if i >= hull else sheen)
+        var attr := Color(tone,grade,mark,age)
         for piece in _facets(face,i-hull):
             if hopper:
                 for lip in _rim_parts(piece):

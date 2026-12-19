@@ -462,7 +462,8 @@ void fragment() {
     // Broad warping, then a smaller scale of square hillocks. The same
     // perturbed normal affects transmission and the reflected studio.
     float flank = smoothstep(0.38,1.0,max(abs(face.x),abs(face.y)));
-    float scar = 1.0-smoothstep(0.02,0.11,abs(COLOR.b-0.42));
+    float fresh = 1.0-smoothstep(0.012,0.042,abs(COLOR.b-0.335));
+    float scar = max(fresh,1.0-smoothstep(0.02,0.11,abs(COLOR.b-0.42)));
     float bloom = smoothstep(0.72,1.21,COLOR.a*0.68+wear*0.65);
     vec3 hill = texture(terraces,face*0.147+offset_uv.yx*0.71).rgb;
     float etched = clamp(bloom*(0.39+0.76*hill.z)+0.31*scar+0.21*flank*wear,0.0,1.0);
@@ -677,6 +678,19 @@ void fragment() {
     float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);
     body = mix(body,milk*(0.14+0.16*(frame*n).y+0.13*etch.z),chalk);
     alpha = mix(alpha,0.97,chalk);
+    if (fresh>0.0) {
+        // Feathering and fractured plates on the unweathered surface.
+        // On a broad cleavage the parallel striae break at little pits.
+        vec2 cut_uv = vec2(face.x-0.29*face.y,face.y+0.29*face.x);
+        vec3 plates = textureLod(veils,cut_uv*vec2(0.22,0.89)+offset_uv,1.5).rgb;
+        float split = 1.0-smoothstep(0.008,0.106,abs(plates.g-0.48));
+        float ridges = smoothstep(0.49,0.83,0.62*plates.r+0.38*etch.z);
+        vec3 chalky = mix(milk,vec3(0.62,0.74,0.84),0.38);
+        float dust = 0.05+0.17*ridges+0.34*plates.b+0.053*split;
+        body = mix(body,body*0.74+chalky*dust,fresh);
+        spec += chalky*max(0.0,r.y)*(0.046+0.165*ridges+0.11*split);
+        alpha = mix(alpha,0.98,0.54*fresh);
+    }
     if (limonite && cover < 0.94) {
         vec4 rust = oxide(site,cover,radius,scar,flank);
         body = mix(body,rust.rgb*(0.78+0.39*(frame*n).y)+body*0.11,rust.a*0.93);
