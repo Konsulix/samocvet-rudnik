@@ -19,6 +19,7 @@ var rng := RandomNumberGenerator.new()
 var phase: float
 var bevel: float
 var growth: float
+var cut: Vector4
 var batch: Batch
 var number: int
 var start: int
@@ -71,6 +72,13 @@ func _habit() -> void:
     var trim := rng.randf_range(0.087,0.22)+0.18*wear
     if habit == Habit.OCTAHEDRON:
         trim = rng.randf_range(1.51,1.65)
+    cut = Vector4(1.0,q,1.0+q-lip,3.0-trim)
+    if habit==Habit.ELBA:
+        cut = Vector4(0.79,q,1.0,3.0)
+    elif habit==Habit.OCTAHEDRON:
+        cut = Vector4(0.71,0.0,tip,3.0-trim)
+    elif habit==Habit.HOPPER:
+        cut = Vector4(1.0,0.0,1.0,3.0-trim)
     if habit != Habit.ELBA:
         for i in 8:
             var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
@@ -226,3 +234,33 @@ func emit(mesh: Batch, index: int) -> void:
             _triangle(flat[j-1],flat[j],o,u,tint,offset,true)
     end = mesh.positions.size()
     batch = null
+
+static func bind(mat: ShaderMaterial, crystals: Array, up: Vector3) -> void:
+    var solids := PackedVector4Array()
+    var spins := PackedVector4Array()
+    var cuts := PackedVector4Array()
+    for i in 8:
+        if i<crystals.size():
+            var p: Vector3 = crystals[i].center
+            var q: Quaternion = crystals[i].frame.get_rotation_quaternion()
+            solids.append(Vector4(p.x,p.y,p.z,crystals[i].radius))
+            spins.append(Vector4(q.x,q.y,q.z,q.w))
+            cuts.append(crystals[i].cut)
+        else:
+            solids.append(Vector4.ZERO)
+            spins.append(Vector4.ZERO)
+            cuts.append(Vector4.ZERO)
+    mat.set_shader_parameter("solids",solids)
+    mat.set_shader_parameter("spins",spins)
+    mat.set_shader_parameter("cuts",cuts)
+    mat.set_shader_parameter("up",up)
+
+static func metal(crystals: Array, up: Vector3, bed: Vector3, tone: float, film: bool) -> ShaderMaterial:
+    var material := ShaderMaterial.new()
+    material.shader = load("res://shaders/astra/pyrite_metal.gdshader")
+    material.set_shader_parameter("etch",load("res://assets/astra/pyrite_etch.png"))
+    material.set_shader_parameter("bed_tint",bed)
+    material.set_shader_parameter("gold",tone)
+    material.set_shader_parameter("peacock",film)
+    bind(material,crystals,up)
+    return material
