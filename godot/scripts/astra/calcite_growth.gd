@@ -89,7 +89,7 @@ func _bud(i: int,r: float,h: float,angle: float,share: float) -> void:
         young.local_tri(-top,prev,point,-top+point+prev,colour,uv)
         prev = point
     planted.append(i)
-    bed.shade(p,r*2.39+0.015)
+    bed.shade(p,r*2.83+0.018)
 
 func reserve(p: Vector3,r: float) -> void:
     reservoirs.append(Vector4(p.x,p.y,p.z,r))

@@ -240,6 +240,7 @@ func bind(mat: ShaderMaterial) -> void:
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     bind(mat)
+    mat.set_shader_parameter("wall",hollow)
     mat.set_shader_parameter("relief",load(RELIEF))
     var data := []
     data.resize(Mesh.ARRAY_MAX)

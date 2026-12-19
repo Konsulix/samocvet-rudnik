@@ -6,6 +6,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D bed_profile : repeat_disable, filter_linear;
+uniform float wall;
 varying vec3 site;
 varying vec3 axis;
 varying float contact;
@@ -22,7 +23,12 @@ void vertex() {
     ivec2 texel = clamp(ivec2((0.5+site.xz/shelf.xy)*128.0),ivec2(0),ivec2(127));
     vec2 bed = texelFetch(bed_profile,texel,0).rg;
     float fall = abs(site.y-(bed.x*255.0-106.0)/84.0);
-    contact *= 1.0-0.91*bed.y*(1.0-smoothstep(0.017,0.085,fall))*smoothstep(0.08,0.46,axis.y);
+    contact *= 1.0-0.81*bed.y*(1.0-smoothstep(0.017,0.085,fall))*smoothstep(-0.16,0.43,axis.y);
+    if (wall>0.0) {
+        float rise = site.y-dot(site.xz,vec2(shelf.z,-shelf.w));
+        float recess = 1.0-smoothstep(0.04,wall,rise);
+        contact *= 1.0-0.54*recess*smoothstep(-0.28,0.29,axis.y)*(1.0-smoothstep(-0.22,0.51,site.z/shelf.y));
+    }
 }
 
 void fragment() {
@@ -43,7 +49,10 @@ void fragment() {
     cut *= sign(dot(NORMAL,cut));
     NORMAL = normalize(mix(NORMAL,cut,0.26+0.16*COLOR.a)+bump*(0.69+0.46*COLOR.r));
     vec3 albedo = host_colour(site,scan,deep,COLOR.r,COLOR.g);
-    float shadow = (0.17+0.83*contact)*(0.14+0.86*COLOR.b);
+    vec2 profile = texture(bed_profile,0.5+site.xz/shelf.xy).rg;
+    float dy = abs(site.y-(profile.r*255.0-106.0)/84.0);
+    float small = profile.g*(1.0-smoothstep(0.016,0.071,dy))*smoothstep(-0.08,0.31,n.y);
+    float shadow = (0.138+0.862*contact)*(0.14+0.86*COLOR.b)*(1.0-0.75*small);
     ALBEDO = albedo*shadow*clamp(0.74+0.42*bump.y-0.43*bump.x,0.28,1.25);
     ROUGHNESS = 0.86+0.12*COLOR.r;
     SPECULAR = 0.083*contact;
