@@ -13,6 +13,10 @@ uniform vec4 roots[12];
 uniform vec4 rotations[12];
 uniform float lengths[12];
 uniform int neighbors;
+uniform int guest_type = 0;
+uniform vec3 spar_centers[3];
+uniform vec3 spar_sizes[3];
+uniform vec4 spar_axes[3];
 uniform float phase;
 uniform float warm;
 uniform float density;
@@ -178,6 +182,30 @@ vec4 beyond(vec3 origin,vec3 d,int owner,vec3 smoke) {
         float shade = 0.13+0.57*facet+0.56*vertical+0.63*line;
         vec3 mineral = mix(vec3(0.206,0.225,0.252),smoke,0.68)*shade;
         result = vec4(mineral,0.9);
+    }
+    // At a turn the companion also passes behind the glass. Clip against
+    // its actual placement, with a soft boundary for the individual leaves.
+    if (guest_type!=0 && (origin.y<0.72 || d.y<0.0)) {
+        for (int j=0;j<3;j++) {
+            vec4 q = spar_axes[j];
+            vec4 inv = vec4(-q.xyz,q.w);
+            vec3 p = rotate_by(inv,origin-spar_centers[j]);
+            vec3 v = rotate_by(inv,d);
+            vec3 s = spar_sizes[j];
+            vec3 a = (-s-p)*reciprocal(v);
+            vec3 b = (s-p)*reciprocal(v);
+            float t = max(0.0,hi(min(a,b)));
+            float far = lo(max(a,b));
+            if (t>=min(nearest,far)) continue;
+            nearest = t;
+            vec3 pane = (p+t*v)/s;
+            vec2 uv = vec2(pane.x+0.56*pane.z,pane.y-0.18*pane.z);
+            vec3 grain = textureLod(stone,uv*vec2(0.16,0.28)+phase,2.4).rgb;
+            vec3 pigment = guest_type==1 ? vec3(0.032,0.257,0.229) : vec3(0.424,0.393,0.379);
+            float cleavage = smoothstep(0.94,1.0,abs(pane.z))+0.55*smoothstep(0.91,1.0,pane.y);
+            float gloss = (0.51+0.62*grain.g+0.27*cleavage)*(0.65+0.36*pane.y);
+            result = vec4(pigment*gloss,0.83*smoothstep(0.0,0.048,far-t));
+        }
     }
     return result;
 }

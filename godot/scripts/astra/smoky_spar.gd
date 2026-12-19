@@ -11,12 +11,32 @@ var batch := Batch.new()
 var plan: Layout
 var target: Vector3
 var scale: float
+var centers := PackedVector3Array()
+var sizes := PackedVector3Array()
+var attitudes := PackedVector4Array()
+
+## In transmission a whole albite sheaf, or a single amazonite twin, fits
+## in a small oriented box. Three such volumes share the quartz material.
+func _volume(center: Vector3,frame: Basis,extent: Vector3) -> void:
+    if centers.size()==3: return
+    centers.append(center)
+    sizes.append(extent)
+    var q := frame.get_rotation_quaternion()
+    attitudes.append(Vector4(q.x,q.y,q.z,q.w))
+
+func in_glass(mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("guest_type",plan.guest)
+    mat.set_shader_parameter("spar_centers",centers)
+    mat.set_shader_parameter("spar_sizes",sizes)
+    mat.set_shader_parameter("spar_axes",attitudes)
 
 func _range(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
 func _blade(p: Vector3, axes: Basis, width: float, thickness: float, length: float,
         lean: float, shade: float) -> void:
+    if plan.guest==Layout.Guest.AMAZONITE:
+        _volume(p+axes.y*length*0.52,axes,Vector3(width*0.96,length*0.47,thickness*0.94))
     batch.origin = p
     batch.frame = axes
     batch.rotation = axes.get_rotation_quaternion()
@@ -104,6 +124,7 @@ func _sheaf() -> void:
         var n := rng.randi_range(8,15)
         var spread := _range(0.81,1.63)
         var skew := _range(0.13,0.42)
+        _volume(start+base.y*r*0.49,base,r*Vector3(0.22+0.19*spread,0.412,0.207))
         for k in n:
             var u := float(k)/(n-1)-0.5
             var theta := spread*u+_range(-0.073,0.073)

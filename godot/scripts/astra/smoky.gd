@@ -25,7 +25,8 @@ static func build(seed_v: int) -> Node3D:
     var crystals := Batch.new()
     for cut in plan.prisms:
         cut.emit(crystals)
-    crystals.finish(root,"Smoky",_glass(plan),"crystal")
+    var glass := _glass(plan)
+    crystals.finish(root,"Smoky",glass,"crystal")
     var genes := {}
     var sites := {}
     var habit: String = Layout.HABITS[plan.habit]
@@ -51,6 +52,7 @@ static func build(seed_v: int) -> Node3D:
         genes[guest.to_snake_case()] = guest
         var spar := Spar.new()
         var anchor := spar.add_to(root,plan,seed_v)
+        spar.in_glass(glass)
         sites[guest.to_snake_case()] = [_guest_pin(spar.batch,crystals,anchor)]
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
