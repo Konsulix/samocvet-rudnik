@@ -8,6 +8,7 @@ const Branches := preload("res://scripts/astra/gold_branches.gd")
 const Leaf := preload("res://scripts/astra/gold_leaf.gd")
 const Placer := preload("res://scripts/astra/gold_placer.gd")
 const Reef := preload("res://scripts/astra/gold_reef.gd")
+const Sites := preload("res://scripts/astra/gold_sites.gd")
 
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
 
@@ -100,12 +101,11 @@ func _make(seed_v: int) -> Node3D:
         _pin("electrum","Electrum",cluster.tip)
     if habit!=Habit.REEF:
         _scatter()
+    var sites := Sites.new(bed,smith)
     bed.finish(root)
     smith.metal(root,1.0 if alloy else 0.0)
     smith.set_mass(root,bed.rock,0.74,19.3)
-    var grown := {}
-    for key in genes:
-        grown[key] = [[targets[key],Vector3.BACK]]
+    var grown := sites.labels(targets)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
