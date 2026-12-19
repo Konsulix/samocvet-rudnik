@@ -16,6 +16,8 @@ var bevel: float
 var planes: Array[Plane] = []
 var scars := PackedVector4Array()
 var faces: Array[PackedVector3Array] = []
+var growth_planes: Array[Plane] = []
+var growth_faces: Array[PackedVector3Array] = []
 var intact: int
 var aged: int
 var damage := 0.0
@@ -49,6 +51,8 @@ func _init(p: Vector3, basis: Basis, size: float, habit: float, age: float, rng:
     for i in chips:
         _chip(rng)
     aged = planes.size()
+    growth_planes = planes.duplicate()
+    growth_faces = faces.duplicate()
     while scars.size() < MAX_SCARS:
         scars.append(Vector4(0,0,0,2))
 

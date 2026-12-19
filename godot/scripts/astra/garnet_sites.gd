@@ -114,7 +114,7 @@ func _front(p: Vector3) -> bool:
     for gem in gems:
         var inv := gem.frame.transposed()
         var end := inv*(p-gem.center)/gem.radius
-        if not Geometry3D.segment_intersects_convex(end+inv*VIEW*(4.0/gem.radius),end,gem.planes).is_empty():
+        if not Geometry3D.segment_intersects_convex(end+inv*VIEW*(4.0/gem.radius),end,gem.growth_planes).is_empty():
             return false
     return true
 

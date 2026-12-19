@@ -13,15 +13,16 @@ var pin := []
 var best := -INF
 var protected := PackedVector3Array()
 var coverage := 0
+var retained := 0
 
-func _init(seed_v: int, scatter: Mica, grown: Dictionary) -> void:
+func _init(seed_v: int, scatter: Mica, windows: Dictionary) -> void:
     host = scatter
     rng.seed = seed_v ^ 0x75d368c6
     field.seed = rng.randi_range(-10000000,10000000)
     field.frequency = _f(2.4,4.0)
     field.fractal_octaves = 3
-    for key in grown:
-        var anchor: Vector3 = grown[key][0][0]
+    for key in windows:
+        var anchor: Vector3 = windows[key]
         protected.append(anchor)
         if key=="enhydro":
             var span := 0.26*host.gems[0].radius
@@ -43,7 +44,7 @@ func _f(low: float, high: float) -> float:
 func _coat(gem: Crystal, count: int) -> void:
     var faces: Array[Vector2] = []
     for i in gem.intact:
-        var poly := gem.faces[i]
+        var poly := gem.growth_faces[i]
         if poly.size()<3:
             continue
         var n := gem.frame*gem.planes[i].normal
@@ -63,7 +64,7 @@ func _coat(gem: Crystal, count: int) -> void:
         _patch(gem,int(faces[-1-j].y),j)
 
 func _patch(gem: Crystal, index: int, rank: int) -> void:
-    var poly := gem.faces[index]
+    var poly := gem.growth_faces[index]
     var n := gem.frame*gem.planes[index].normal
     var u := n.cross(Vector3.RIGHT if absf(n.x)<0.88 else Vector3.UP).normalized()
     u = u.rotated(n,_f(-1.6,1.6))
@@ -106,9 +107,16 @@ func _patch(gem: Crystal, index: int, rank: int) -> void:
                 continue
             var along := u.rotated(n,_f(-PI,PI))
             var axis := n.rotated(along,_f(-0.62,0.62))
-            _grain(point,axis,along,r)
+            var attached := true
+            for cut in range(gem.aged,gem.planes.size()):
+                var face := gem.planes[cut]
+                var distance := (gem.frame*face.normal).dot(point-gem.center)
+                if distance+0.38*r>gem.radius*face.d:
+                    attached = false
+                    break
+            _grain(point,axis,along,r,attached)
 
-func _grain(p: Vector3, n: Vector3, u: Vector3, r: float) -> void:
+func _grain(p: Vector3, n: Vector3, u: Vector3, r: float, attached: bool) -> void:
     var batch := host.grains
     var value := _f(0.19,1.0)
     var tone := Color(value,rng.randf(),rng.randf())
@@ -121,6 +129,11 @@ func _grain(p: Vector3, n: Vector3, u: Vector3, r: float) -> void:
         var rad := u.rotated(n,(i+_f(-0.087,0.087))*TAU/6.0)*r*_f(0.81,1.12)
         upper.append(top+rad+n*r*_f(-0.15,0.15))
         lower.append(bottom+rad*0.87)
+    # Consume the same random draws whether or not this grain survived.
+    coverage += 1
+    if not attached:
+        return
+    retained += 1
     var prism := Vector2(Mica.Kind.DRUZY,0.58)
     var cap := Vector2(Mica.Kind.DRUZY,1.0)
     var foot := Vector2(Mica.Kind.DRUZY,0.22)
@@ -139,4 +152,3 @@ func _grain(p: Vector3, n: Vector3, u: Vector3, r: float) -> void:
         if facing>0.29 and score>best:
             best = score
             pin = [anchor,outward]
-    coverage += 1

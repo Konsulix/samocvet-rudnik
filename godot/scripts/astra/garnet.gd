@@ -26,6 +26,7 @@ var genes := {}
 var grown := {}
 var anchors := {}
 var common: Array[String] = []
+var windows := {}
 var form := Form.OUTCROP
 var variety := Variety.WINE
 var interior := Interior.PLAIN
@@ -48,11 +49,19 @@ func _f(low: float, high: float) -> float:
 func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     integ = clampi(int(opts.get("integ",100)),0,100)
     _layout(seed_v)
-    if integ<88:
-        _damage(seed_v)
     _palette()
     _inclusions()
     _common(seed_v)
+    if "druzy" in common:
+        # Seed the coat on the original growth faces. A missing piece
+        # removes its grains without reseeding the rest of the specimen.
+        for key in anchors:
+            var gem: Crystal = anchors[key][0]
+            windows[key] = gem.surface(anchors[key][1])[0]
+    if integ<88:
+        _damage(seed_v)
+        if "enhydro" in common:
+            _seal()
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     root.name = TITLE
     _finish(root,seed_v)
@@ -94,6 +103,19 @@ func _damage(seed_v: int) -> void:
         if form==Form.CROWN and i==1:
             depth *= 0.51
         g.break_corner(integ,strike,depth)
+
+# Keep the original pocket unless a cut would expose the water.
+func _seal() -> void:
+    var g := gems[0]
+    for i in range(g.aged,g.planes.size()):
+        var face := g.planes[i]
+        var n := g.frame*face.normal
+        if n.dot(pocket)+(n*axes).length()>face.d-0.055:
+            var lens := Enhydro.locate(g,bed)
+            pocket = lens[0]
+            axes = lens[1]
+            break
+    anchors["enhydro"][1] = g.sightline(pocket)
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
     genes[key] = title
@@ -314,7 +336,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
     var scatter := Mica.new(seed_v,bed,gems,sites)
     scatter.grow(glass)
     if "druzy" in common:
-        var coat := Druzy.new(seed_v,scatter,grown)
+        var coat := Druzy.new(seed_v,scatter,windows)
         if not coat.pin.is_empty():
             genes["druzy"] = "Druzy"
             grown["druzy"] = [coat.pin]
