@@ -47,8 +47,8 @@ func _sample(top: bool) -> Vector3:
 
 func grow() -> void:
     var grain := _f(-0.54,0.54)
-    var scale := _f(0.82,1.19)
-    var coverage := rng.randi_range(380,565)
+    var scale := _f(0.69,1.0)
+    var coverage := rng.randi_range(595,815)
     for k in coverage:
         var top := rng.randf()<0.66
         var p := _sample(top)
@@ -57,7 +57,9 @@ func grow() -> void:
             continue
         var q := bed.frame.transposed()*p
         var field := bed.relief.get_noise_2d(q.x+q.z*0.43,q.y-0.64*q.z)
-        var size := scale*_f(0.028,0.079)*(1.0+0.46*field)
+        if field < -0.39 and rng.randf()<0.67:
+            continue
+        var size := scale*_f(0.018,0.061)*(1.0+0.42*field)
         var vein := q.y+q.x*bed.strike-q.z*0.08+0.051*sin(5.2*q.x+2.6*q.z+bed.phase)
         var choice := rng.randf()+field*0.28
         var kind := Kind.MUSCOVITE if choice<0.44 else Kind.BIOTITE
@@ -75,7 +77,7 @@ func grow() -> void:
             axis = axis.rotated(along,_f(-0.69,0.72))
             size *= 0.69
         var many := rng.randi_range(1,3) if kind != Kind.QUARTZ and rng.randf()<0.4 else 1
-        var value := _f(0.47,1.0)
+        var value := _f(0.33,1.0)
         for i in many:
             var swing := axis.rotated(along,i*_f(-0.18,0.25))
             _plate(p,swing,along.rotated(swing,i*_f(-0.38,0.38)),size,kind,value)
@@ -84,9 +86,9 @@ func grow() -> void:
 
 func _plate(p: Vector3, n: Vector3, along: Vector3, size: float, kind: int, value: float) -> void:
     var across := n.cross(along)
-    var w := _f(0.42,0.91)
+    var w := _f(0.34,0.78)
     var height := _f(0.065,0.15) if kind != Kind.QUARTZ else _f(0.27,0.83)
-    var shift := _f(0.30,0.63)
+    var shift := _f(0.22,0.49)
     var h := n*(size*height)
     var c := p+along*(shift*size)
     var tint := Color(value,_f(0.2,0.9),rng.randf())
@@ -108,12 +110,12 @@ func _plate(p: Vector3, n: Vector3, along: Vector3, size: float, kind: int, valu
         grains.triangle(a-2*h,b-2*h,c-h,-n,tint,base)
 
 func _sugar() -> void:
-    var abundance := rng.randi_range(8,29)
+    var abundance := rng.randi_range(10,38)
     for i in 150:
         if children.size()>=abundance:
             break
         var p := _sample(rng.randf()<0.91)
-        var r := _f(0.022,0.082)
+        var r := _f(0.011,0.056)
         var gap := _clearance(p)
         if gap<r*0.39 or gap>0.26:
             continue
