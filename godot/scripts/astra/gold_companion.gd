@@ -27,6 +27,8 @@ func _init(seed_v: int,key: String,sites: Sites) -> void:
     else:
         title = "Milk quartz"
         _spray(point,normal,scale_v)
+    var local := rock.frame.transposed()*point
+    rock.talus = Vector4(local.x,local.y,local.z,scale_v*(-1.0 if copper else 1.0))
     sites.include(key,grain)
 
 func _f(a: float,b: float) -> float:
@@ -114,15 +116,15 @@ func _pillow(point: Vector3,normal: Vector3,size: float) -> void:
     var frame := _frame(normal)
     var dir := frame.x.rotated(normal,_f(-0.82,0.82))
     var cross_dir := dir.cross(normal)
-    var r := size*_f(0.32,0.46)
+    var r := size*_f(0.28,0.41)
     var p := point+normal*r*0.39
     _lobe(p,frame,r,_f(0.48,0.83))
     pin = p+normal*r*0.87
     for i in 19:
         var t := _f(-1.0,1.0)
-        var x := t*size*0.85
+        var x := t*size*0.77
         var z := _f(-0.46,0.46)*size
-        var base := _foot(point+dir*x+cross_dir*z)
+        var base := _foot(point+dir*x+cross_dir*z*0.81)
         var s := r*_f(0.42,1.09)*(1.0-0.42*absf(t))
         var center := base+normal*s*_f(0.01,0.46)
         var shade := _f(0.15,0.87)

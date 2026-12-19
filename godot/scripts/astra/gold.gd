@@ -22,7 +22,7 @@ var bed: Lode
 var smith: Gold
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.24,0.49,0.71))
+    return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.34,0.57,0.74))
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -71,12 +71,22 @@ func _make(seed_v: int) -> Node3D:
     var tilt := _f(-0.32,0.32)
     var pitch := _f(0.17,0.39)
     var frame := Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.17,0.18))
-    var span := Vector2(0.84,0.59) if share.kind=="compact" else (Vector2(1.07,0.75) if share.kind=="medium" else Vector2(1.34,0.93))
+    # A thin leaf, a hollow wire nest and a solid nugget cast very
+    # different footprints. Keep similar margins around each of them.
+    var span := Vector2(1.26,0.90)
+    if share.kind=="compact":
+        span = Vector2(0.656,0.449)
+    elif share.kind=="medium":
+        span = Vector2(0.935,0.64)
+    if habit==Habit.OCTAHEDRA or habit==Habit.PLACER:
+        span += Vector2(0.111,0.083)
     var size := Vector3(span.x*_f(0.96,1.10),_f(0.41,0.68),span.y*_f(0.9,1.12))
+    if share.kind=="compact":
+        size.y *= 0.79
     if habit==Habit.REEF:
         tilt = hand*_f(0.52,1.05)
         frame = Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,_f(1.02,1.39))
-        size = Vector3(0.47+span.x*0.81,_f(0.41,0.64),span.y*0.91)
+        size = Vector3(0.49+span.x*0.76,_f(0.39,0.62),span.y*0.89)
     bed = Lode.new(seed_v,frame,size,palette,habit==Habit.REEF)
     smith = Gold.new(seed_v,bed)
     var cluster := Branches.new(seed_v,smith,bed,hand)

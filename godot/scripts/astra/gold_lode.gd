@@ -25,7 +25,7 @@ var drift: Vector2
 var joint: Vector2
 var planes := PackedVector4Array()
 var offset := Vector2.ZERO
-var rim := PackedVector3Array()
+var talus := Vector4(0,0,0,0)
 var top_end := 0
 var skin := TriangleMesh.new()
 var footmarks := PackedVector4Array()
@@ -47,7 +47,7 @@ func _init(seed_v: int, attitude: Basis, size: Vector3, palette: int, is_reef: b
     grit.seed = rng.randi()
     grit.frequency = _f(10.0,16.0)
     grit.fractal_octaves = 3
-    var count := rng.randi_range(7,12)
+    var count := rng.randi_range(6,11)
     var bearing := _f(0.0,TAU)
     joint = Vector2.from_angle(bearing)
     drift = Vector2(_f(-0.32,0.32),_f(-0.18,0.18))
@@ -65,7 +65,7 @@ func _f(a: float,b: float) -> float:
 # Intersection of a sheaf of inclined fractures with the ray from the
 # middle of the block. The toe is independently sheared and split.
 func _radius(d: Vector2,t: float) -> float:
-    var r := 1.12
+    var r := 1.18
     for plane in planes:
         var dot_n := d.x*plane.x+d.y*plane.y
         var edge := plane.z-t*plane.w
@@ -78,16 +78,25 @@ func _h(x: float,z: float) -> float:
     var vein := z-fault*x
     var ledge := 0.051*sin(3.21*x+1.80*z+phase) - 0.049*absf(vein)
     ledge += 0.077*maxf(0.0,1.0-absf(vein)*3.9)
-    return ledge+0.125*folds.get_noise_2d(x,z)+0.032*grit.get_noise_2d(x,z)
+    var face := Vector2(x,z).dot(joint)
+    var cut := smoothstep(-0.41,-0.25,face)
+    var rise := smoothstep(0.18,0.23,face-0.18*x)*0.064
+    ledge -= 0.059*(1.0-cut)
+    return ledge+rise+(0.046+0.058*cut)*folds.get_noise_2d(x,z)+0.024*grit.get_noise_2d(x,z)
 
 func _base(p: Vector2) -> float:
     var q := (p-offset-drift)/Vector2(width,depth)
     var face := q.dot(joint)
     var cross_cut := q.dot(joint.orthogonal())
-    var h := -height*(1.09+0.22*face)
-    h += 0.32*maxf(0.0,absf(face)-0.30) + 0.21*maxf(0.0,cross_cut-0.22)
-    h -= 0.106*maxf(0.0,1.0-absf(5.4*face+1.7*cross_cut+0.9))
-    return minf(-0.23,h+0.099*folds.get_noise_2d(p.x-1.36,p.y)+0.051*grit.get_noise_2d(p.x,p.y))
+    var h := -height*(1.14+0.18*face-0.15*cross_cut)
+    var heel := maxf(0.0,absf(face)-0.26)
+    h += height*maxf(0.87*heel,0.71*maxf(0.0,cross_cut+0.27*face-0.22))
+    var fault_line := 4.93*face+1.7*cross_cut+0.72
+    h -= 0.116*maxf(0.0,1.0-absf(fault_line))
+    h += 0.081*smoothstep(-0.44,-0.34,cross_cut+0.13*face)
+    var broken := 0.31+0.69*smoothstep(0.22,0.51,absf(face-0.62*cross_cut))
+    var tooth := 0.065*folds.get_noise_2d(p.x-1.36,p.y)+0.023*grit.get_noise_2d(p.x,p.y)
+    return minf(-0.29,h+tooth*broken)
 
 func _point(j: int, row: int) -> Vector3:
     var wall := row>TOP and row<TOP+WALL
@@ -106,12 +115,13 @@ func _point(j: int, row: int) -> Vector3:
     var chips := grit.get_noise_3d(q.x,q.y,t*height)
     var undercut := t-0.48+0.18*joint.dot(q)+0.13*noisy
     var notch := maxf(0.0,1.0-absf(undercut)*10.0)
-    var side := 0.068*noisy+0.024*chips+0.039*sin(PI*t)
-    side -= (0.057+0.052*chips)*notch
+    var worn := smoothstep(-0.58,0.45,d.dot(joint)+0.45*noisy)
+    var side := (0.022+0.055*worn)*noisy+(0.009+0.012*worn)*chips+0.021*sin(PI*t)
+    side -= (0.051+0.043*worn+0.038*chips)*notch
     side -= 0.17*pow(maxf(0.0,d.dot(joint)),8.0)*sin(2.8*t+0.4)
     q += d*lip*side
     var h := lerpf(_h(q.x,q.y)-lip*lip*(0.092+0.083*noisy),_base(q),t)
-    h += _f(-0.005,0.005) + 0.021*chips*lip
+    h += _f(-0.0039,0.0039)*r + 0.014*chips*lip
     return frame*Vector3(q.x,h,q.y)
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,tone: Color) -> void:
@@ -137,7 +147,6 @@ func _break_block() -> void:
                 _tri(ring[j],ring[j-1],prev[j],tone)
         prev = ring
         if row==TOP:
-            rim = ring
             top_end = rock.positions.size()
 
 # Project the actual triangles, including chipped edges. The outermost
@@ -192,5 +201,7 @@ func finish(parent: Node3D) -> void:
     mat.set_shader_parameter("strata",frame.transposed())
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("rock",kind)
+    mat.set_shader_parameter("joint_dir",joint)
+    mat.set_shader_parameter("talus",talus)
     mat.set_shader_parameter("bed",Vector4(width,height,fault,1.0 if reef else 0.0))
     rock.finish(parent,"Lode",mat,"base")

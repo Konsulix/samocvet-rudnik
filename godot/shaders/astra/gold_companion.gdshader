@@ -25,14 +25,14 @@ void fragment() {
     NORMAL = n;
     if (copper) {
         float green = smoothstep(0.11,0.66,mineral);
-        vec3 base = mix(vec3(0.007,0.055,0.105),vec3(0.017,0.36,0.35),green);
+        vec3 base = mix(vec3(0.012,0.042,0.053),vec3(0.024,0.227,0.173),green);
         float blue = smoothstep(0.28,0.82,stone.b+0.19*COLOR.g);
-        base = mix(base,vec3(0.022,0.195,0.30),0.89*blue);
+        base = mix(base,vec3(0.012,0.133,0.172),0.79*blue);
         float chalk = smoothstep(0.59,0.96,0.67*dust.b+0.43*COLOR.r);
-        base = mix(base,vec3(0.084,0.42,0.32),chalk);
+        base = mix(base,vec3(0.064,0.256,0.193),chalk);
         float iron = smoothstep(0.32,0.95,dust.a+0.21*stone.a);
         base = mix(base,vec3(0.082,0.046,0.021),0.8*iron);
-        ALBEDO = base*(0.1+0.83*smoothstep(0.24,0.91,h))*(0.59+0.69*dust.b);
+        ALBEDO = base*(0.09+0.62*smoothstep(0.29,0.96,h))*(0.59+0.69*dust.b);
         ROUGHNESS = 0.7;
         SPECULAR = 0.21;
     } else {
@@ -40,9 +40,9 @@ void fragment() {
         // narrow grazing reflections confined to the polished prism tips.
         vec3 fog = mix(vec3(0.086,0.101,0.13),vec3(0.48,0.46,0.43),mineral);
         vec3 base = mix(vec3(0.18,0.079,0.024),fog,smoothstep(0.12,0.54,h+0.11*stone.b));
-        vec3 apex = mix(vec3(0.28,0.36,0.44),vec3(0.53,0.53,0.51),COLOR.g);
+        vec3 apex = mix(vec3(0.182,0.22,0.273),vec3(0.47,0.44,0.407),COLOR.g);
         base = mix(base,apex,smoothstep(0.71,1.0,h)*0.71);
-        base *= (0.27+0.61*h)*(0.72+0.47*dust.b)*(1.0-0.31*stone.a);
+        base *= (0.17+0.64*h)*(0.72+0.47*dust.b)*(1.0-0.31*stone.a);
         ALBEDO = base;
         ROUGHNESS = 0.57-0.26*h+0.16*dust.a;
         SPECULAR = 0.14+0.16*h;
