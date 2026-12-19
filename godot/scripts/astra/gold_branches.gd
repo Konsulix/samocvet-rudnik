@@ -148,34 +148,51 @@ func wire() -> void:
         var length_v := height*_f(0.55,0.78) if i<2 else height*_f(0.22,0.47)
         _curl(p,frame.x*sign_v*hand,frame.y,length_v,_f(0.042,0.075),_f(3.81,7.68),_f(0.39,0.87),false)
 
+# One dominant crystal grows across a lower twin. The young crystals
+# nucleate along the parent ridges. Avoid stacking parallel copies along Y.
 func octahedra(hopper: bool) -> void:
-    var base := _root(_f(-0.18,0.08),_f(-0.20,0.07))
-    var r := _f(0.43,0.59)
-    var y := Vector3(_f(0.09,0.52)*hand,1,_f(-0.26,0.15)).normalized()
-    var axes := _basis(y,front).rotated(y,_f(0.27,0.98)*hand)
-    var scales := Vector3(1.0,_f(0.88,1.38),_f(0.78,1.18))
-    var tip_count := rng.randi_range(2,4)
-    var steps := rng.randi_range(3,5) if hopper else 0
-    var root := base+y*0.12
-    var high := root
-    for i in tip_count:
-        var t := i/float(tip_count-1)
-        var radius := r*(0.79+0.32*t)
-        if i>0:
-            high += y*(1.47*scales.y*r/(tip_count-1))
-            high += axes.x*_f(-0.27,0.33)*r+axes.z*_f(-0.23,0.09)*r
-        smith.bud(high,axes,scales*radius,wear,steps)
-        for j in rng.randi_range(2,5):
-            var side := axes.x if rng.randf()<0.5 else axes.z
-            var point := high+side*radius*_f(0.49,0.88)*(-1 if j%2==0 else 1)
-            var size := scales*radius*_f(0.26,0.62)
-            smith.bud(point,axes.rotated(y,_f(-0.21,0.19)),size,wear,mini(steps,2))
-    main = high
-    tip = high+y*scales.y*r*0.97
-    pit = high
-    for i in 2:
-        var q := _root(_f(0.26,0.53)*(-1 if i==0 else 1),_f(0.01,0.25))
-        var axis := axes.rotated(front,_f(-0.7,0.7))
-        var size := _f(0.42,0.73)*r
-        smith.bud(q+axis.y*size*0.32,axis,scales*size,wear,mini(steps,2))
-        smith.bud(q+axis.y*size*1.04+axis.x*size*0.24,axis,scales*size*0.7,wear,mini(steps,2))
+    var foot := _root(_f(-0.33,0.014),_f(-0.19,0.033))
+    var r := _f(0.55,0.72)
+    var y := Vector3(hand*_f(0.13,0.68),1.0,_f(-0.25,0.32)).normalized()
+    var axes := _basis(y,front).rotated(y,hand*_f(0.31,1.14))
+    var scale_v := Vector3(1.0,_f(0.96,1.34),_f(0.81,1.14))*r
+    var steps := rng.randi_range(2,5) if hopper else 0
+    var height := _f(0.77,1.18)
+    var high := foot+y*r*height
+    var low := foot+0.27*r*y
+    var twin := axes.rotated((axes.y+axes.z-axes.x).normalized(),_f(0.81,1.36))
+    var orientation := axes.rotated(front,_f(-0.30,0.26))
+    smith.bud(high,orientation,scale_v,wear,steps)
+    smith.bud(low,twin,scale_v*_f(0.77,1.04),wear+0.09,mini(steps,2))
+    var neck := low.lerp(high,0.5)
+    smith.clot(neck,axes,Vector3(0.39,0.67,0.39)*r,0.61,0.76)
+    # Irregular skirts of bladed and blocky twins stop short of the most
+    # exposed triangular hopper. Several share one crystallographic plane.
+    var wing := axes.x*(-hand)
+    if absf(wing.z)>0.70: wing = axes.z*(-1.0 if axes.z.x*hand>0.0 else 1.0)
+    var big := high+wing*r*0.52-y*r*_f(0.21,0.44)
+    smith.bud(big,twin,scale_v*_f(0.51,0.76),wear,mini(steps,3))
+    var roots := [low,neck,high,big]
+    for i in rng.randi_range(10,17):
+        var index := rng.randi_range(0,roots.size()-1)
+        var q: Vector3 = roots[index]
+        var frame := orientation if index==2 else twin
+        var distance := r*(_f(0.47,0.79) if index==2 else _f(0.28,0.53))
+        if index==1: distance *= 0.53
+        var axis := frame.x if rng.randf()<0.5 else frame.z
+        axis *= -1.0 if rng.randf()<0.5 else 1.0
+        var pos := q+axis*distance
+        var size := r*_f(0.15,0.37)
+        var s := Vector3(_f(0.68,1.41),_f(0.81,1.68),_f(0.48,1.08))*size
+        smith.bud(pos,frame.rotated(y,_f(-0.18,0.17)),s,wear+0.09,mini(steps,1))
+        if i%2==0:
+            smith.clot(pos-axis*size*0.34,axes,s*0.83,0.53,0.72)
+    main = big
+    tip = high+orientation.y*scale_v.y*0.83
+    pit = high+orientation.y*scale_v.y*0.24
+    var side := _root(_f(0.32,0.57),_f(0.03,0.13))
+    var frame := axes.rotated(front,-hand*_f(0.46,0.99))
+    var size := _f(0.48,0.71)*r
+    var point := side+frame.y*size*0.31
+    smith.bud(point,frame,Vector3(0.84,1.27,0.73)*size,wear,mini(steps,2))
+    smith.bud(point+frame.y*size*0.48,twin,Vector3(0.51,0.48,0.69)*size,wear)
