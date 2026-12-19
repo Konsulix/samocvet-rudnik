@@ -19,6 +19,7 @@ uniform vec4 chips[48];
 uniform int count;
 uniform float phase;
 uniform vec3 extinction;
+uniform float anomaly = -1.0;
 uniform bool chlorite;
 uniform bool limonite;
 uniform float flank;
@@ -397,7 +398,21 @@ void fragment() {
     float thick = hit.w+0.73*reflection*next.w;
     float optical = (0.83*thick+core*(0.23+0.56*wear))*(0.54+0.87*radius)
                   *(0.67+0.44*stone_id+0.66*(stain-0.47)+wear*0.47);
-    vec3 atten = exp2(-extinction*optical);
+    // An anomalous zone absorbs different wavelengths along its two
+    // growth axes. Include the bent direction so neighbouring facets
+    // change colour at slightly different points in the turn.
+    vec3 density = extinction;
+    float shift = 0.0;
+    if (anomaly>=0.0) {
+        vec3 axis = normalize(vec3(0.89*flank,0.17,0.43));
+        vec3 incident = turn(spin,0.38*eye-0.62*d);
+        shift = smoothstep(0.21,0.74,abs(dot(incident,axis)));
+        float type = smoothstep(0.44,0.57,anomaly);
+        vec3 cool = mix(vec3(3.97,1.57,1.27),vec3(2.28,4.22,1.08),anomaly);
+        vec3 warm = mix(vec3(1.02,4.26,2.45),vec3(4.21,1.24,2.18),type);
+        density = mix(cool,warm,shift);
+    }
+    vec3 atten = exp2(-density*optical);
     vec3 orient = frame*exit_n;
     vec3 reflected = frame*reflect(last,exit_n);
     vec3 out_dir = frame*onward;
@@ -405,7 +420,7 @@ void fragment() {
     float sharp = 0.48*(1.0-trapped)*(1.0-0.93*critical);
     vec3 daylight = vec3(0.043+0.69*square(bounce)) + sharp*studio(normalize(out_dir+0.41*frame*far),0.094);
     float cloud = clarity*(0.13+wear)*(0.36+lower*0.78+fines.x);
-    vec3 scatter = exp2(-extinction*1.16);
+    vec3 scatter = exp2(-density*1.16);
     float diffuse = clamp(0.31+dot(frame*n,vec3(-0.35,0.45,0.16))+0.27*(frame*p).y,0.03,1.0);
     // A rough back face spreads the illumination, strongest on long rays.
     // Vary it with the position *inside* the crystal, not the front normal.

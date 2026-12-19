@@ -38,6 +38,7 @@ var cut: float
 var wear: float
 var integ := 100
 var extinction: Vector3
+var anomaly := -1.0
 var glow: Color
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
@@ -137,7 +138,8 @@ func _common(seed_v: int) -> void:
     while common.size()>capacity:
         common.remove_at(picks.randi_range(0,common.size()-1))
     if "anomaly" in common:
-        extinction = Vector3(3.32,2.14,0.99).lerp(Vector3(1.95,3.08,0.91),picks.randf())
+        anomaly = picks.randf()
+        extinction = Vector3(3.32,2.14,0.99).lerp(Vector3(1.95,3.08,0.91),anomaly)
         glow = Color("494067")
         _pin("anomaly","Anomaly",lead,Vector3(-hand*0.23,0.41,1.0))
     if "chlorite" in common:
@@ -356,6 +358,8 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("inclusion",interior)
     mat.set_shader_parameter("chlorite","chlorite" in common)
+    if "anomaly" in common:
+        mat.set_shader_parameter("anomaly",anomaly)
     if "enhydro" in common:
         mat.set_shader_parameter("pocket",pocket)
         mat.set_shader_parameter("axes",axes)
