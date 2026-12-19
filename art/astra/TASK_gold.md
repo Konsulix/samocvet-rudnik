@@ -23,8 +23,8 @@ reward a player is delighted to find. What matters most: **the compositions and 
   the metal catches the light so it shines and reads as gold on the card and turning in the hand — never plastic,
   brass paint or a chrome toy. Gold is softer and warmer than pyrite: rounded, hackly, worn surfaces next to bright
   crystal faces; it must never read as pyrite or brass.
-- The game needs two presentations from gold: gold in a quartz vein (the metal in milky quartz) and a nugget (worn gold,
-  little or no rock). Rarer forms of your own are welcome.
+- In the game gold so far comes in a quartz vein and as a nugget. This is not a requirement: if your best forms are
+  different, that is fine — just say in the report which of them is closest to a vein or a nugget.
 - **A stone first.** Clear crystal is glass: you see through it, bent; colour lives in the body, deeper with path;
   what is inside is inside, rendered in the crystal's ray — never painted on top. Highlights are face reflections,
   no starbursts. Imperfection by the seed (uneven clarity and colour, bowed or etched faces, chips); near-perfect is
