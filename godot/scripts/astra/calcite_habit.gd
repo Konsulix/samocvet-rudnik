@@ -148,7 +148,7 @@ func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
     var edge := (0.0045+0.014*wear)*(0.82+0.49*tone)
     for i in faces.size():
         var poly := faces[i]
-        if poly.size()<3 or (twin and i==ordinary):
+        if poly.size()<3:
             continue
         var n := planes[i].normal
         var mid := Vector3.ZERO

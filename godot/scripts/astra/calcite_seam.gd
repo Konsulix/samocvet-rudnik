@@ -172,12 +172,15 @@ func _twin() -> void:
     var offset := r*_f(0.39,0.62)
     var main := _basis(n*_f(0.54,0.82)+tangent+Vector3.BACK*_f(-0.19,0.21))
     var other := Basis(main.x.bounce(n),main.y.bounce(n),-main.z.bounce(n))
-    _make(root+n*offset,main,r,Form.TOOTH,h,angle,0.995,Plane(-n,root))
-    _make(root-n*offset,other,r,Form.TOOTH,h,angle,0.995,Plane(n,root))
+    # Share a thin lamella to seal the seam between the worn lips.
+    _make(root+n*offset,main,r,Form.TOOTH,h,angle,0.995,Plane(-n,root-n*r*0.024))
+    _make(root-n*offset,other,r,Form.TOOTH,h,angle,0.995,Plane(n,root+n*r*0.024))
     for sign_v: float in [-1.0,1.0]:
         var x := _f(0.23,0.47)*sign_v
         _tooth(x,_f(0.05,0.19),Vector3(x*2.7,1,_f(0.13,0.64)),r*_f(0.42,0.63),_f(1.99,2.45),0.36)
     _tooth(_f(-0.08,0.08),0.27,Vector3(0.22,1,0.72),r*0.42,2.1,0.28)
+    # Both limbs grow out of the same low foot at the twin boundary.
+    _make(ground(0,0)+tangent*r*0.39,_basis(tangent),r*0.63,Form.RHOMB,1.79,0.0,1.09)
 
 func _steps() -> void:
     var axis := Vector3(hand*_f(0.16,0.43),1,_f(0.12,0.37))
