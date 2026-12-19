@@ -5,10 +5,10 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const ROCK := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const FIELDS := "res://assets/astra/inclusions.png"
-const RAYS := 132
+const RAYS := 156
 const LIP := 18
-const WALL := 20
-const BASE := 9
+const WALL := 24
+const BASE := 15
 const PROFILE_SIZE := 80
 
 var width: float
@@ -26,6 +26,8 @@ var surface := PackedVector3Array()
 var grid := {}
 var carbonate: Vector4
 var fissure: Vector4
+var breaks := PackedVector4Array()
+var heel: Vector2
 
 func _init(seed_v: int, span: float, aspect: float) -> void:
     rng.seed = seed_v ^ 0x4267bd16
@@ -55,6 +57,14 @@ func _init(seed_v: int, span: float, aspect: float) -> void:
     var dip := host.randf_range(0.23,1.10) * (-1.0 if host.randf()<0.5 else 1.0)
     var axis := Vector3(dip,1.0,host.randf_range(-0.49,0.49)).normalized()
     fissure = Vector4(axis.x,axis.y,axis.z,host.randf_range(-0.03,0.44))
+    heel = Vector2.from_angle(host.randf_range(0,TAU))
+    var cuts := host.randi_range(10,15)
+    for i in cuts:
+        var normal := Vector2.from_angle((i+host.randf_range(-0.3,0.3))*TAU/cuts)
+        normal /= Vector2(width,depth)
+        var top := host.randf_range(0.97,1.18)
+        var drop := host.randf_range(-0.08,0.38)
+        breaks.append(Vector4(normal.x,normal.y,top,drop))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
@@ -70,19 +80,41 @@ func radial(turn: float, radius: float) -> Vector3:
     var p := outline[i].lerp(outline[(i + 1) % outline.size()], f - i) * radius
     return point(p.x, p.y)
 
+# The outer part of the slab is split by a handful of inclined planes.
+# Intersect them along the ray through the original polygon. Each broken
+# face then spans many neighbouring rows, even around a change of slope.
+func _fracture(rim: Vector2, t: float) -> float:
+    var radius := 1.0
+    var toe := maxf(t-0.54,0.0)
+    for plane in breaks:
+        var d := plane.x*rim.x + plane.y*rim.y
+        var limit := plane.z - plane.w*t
+        if d*radius > limit:
+            radius = limit/d
+    return radius - toe*(0.15+0.12*carbonate.y)
+
 func _split(turn: float, row: float) -> Vector3:
     var t := clampf((row - LIP) / WALL, 0, 1)
     var foot := clampf((row - LIP - WALL) / BASE, 0, 1)
     var r := minf(1, row / LIP) * (1.0 - foot)
-    var p := radial(turn, r)
-    var deep := thickness + 0.11 * sin(2.4 * p.x + 1.6 * p.z - phase)
-    var fault := ledge.get_noise_3d(p.x, t * 0.45, p.z)
-    var chip := chisel.get_noise_3d(p.x, t * 0.53, p.z)
-    var edge := smoothstep(0.61, 1.0, r)
-    var step := maxf(0.0, t - 0.34 - 0.14 * fault)
-    var shrink := 0.041 * t - 0.51 * step + 0.132 * fault + 0.039 * chip
-    var xz := Vector2(p.x, p.z) * (1.0 + edge * shrink) + t * slip
-    var y := p.y - deep * t - 0.09 * foot + edge * (0.041 * chip + 0.055 * fault)
+    var p := radial(turn,1.0)
+    var rim := Vector2(p.x,p.z)
+    var edge := smoothstep(0.54,1.0,r)
+    var q := rim*r
+    var xz := q * lerpf(1.0,_fracture(rim,t),maxf(edge,t)) + slip*(0.62*t)
+    var dip := Vector2(slope,-pitch)
+    var skin := point(xz.x,xz.y).y - xz.dot(dip)
+    # A flatter fracture on the back cuts across the growth face. Sample
+    # roughness in the new coordinates, not by stretching the top down.
+    var base := -thickness + 0.29*slip.dot(xz) + 0.034*ledge.get_noise_2d(xz.x+1.9,xz.y)
+    base += 0.41 * maxf(0.0,absf(xz.dot(heel))-0.54*width)
+    var h := lerpf(skin,base,t)
+    var broad := ledge.get_noise_3d(xz.x, h, xz.y)
+    var chip := chisel.get_noise_3d(xz.x, h, xz.y)
+    var lip := absf(t-0.51-0.32*broad-0.15*chip)
+    var inset := 0.039*broad + 0.021*chip - 0.039*maxf(0.0,1.0-8.0*lip)
+    xz += q * (edge * inset)
+    var y := xz.dot(dip) + h + 0.013*(edge+foot)*chip
     return Vector3(xz.x, y, xz.y)
 
 func bind(mat: ShaderMaterial) -> void:
@@ -183,8 +215,9 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
         var ring := PackedVector3Array()
         var pole := j == 0 or j == LIP + WALL + BASE
         for i in RAYS:
-            var turn := (i + 0.43 * (j % 2) + _f(-0.20, 0.20)) / RAYS
-            var h := j + (0.0 if pole else _f(-0.24, 0.24))
+            var turn := (i + 0.30 * (j % 2) + _f(-0.14, 0.14)) / RAYS
+            var rim := j == LIP or j == LIP + WALL
+            var h := j + (0.0 if pole or rim else _f(-0.18, 0.18))
             ring.append(_split(turn, h))
         if not prev.is_empty():
             for i in RAYS:
