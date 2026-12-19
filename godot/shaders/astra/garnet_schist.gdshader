@@ -81,11 +81,12 @@ void fragment() {
     color *= clamp(0.72+0.39*bump.z + 0.49*bump.y - 0.31*bump.x,0.18,1.52);
     float occlusion = light;
     if (limonite) {
-        float stain = (1.0-smoothstep(0.18,0.97,light))*smoothstep(-0.49,-0.07,site.y);
-        float oxide = smoothstep(0.20,0.63,0.63*dirt+0.53*mean3(scan)+0.13*bump.x+0.18*(1.0-mica));
-        vec3 rust = mix(vec3(0.11,0.023,0.005),vec3(0.64,0.246,0.044),oxide);
-        color = mix(color,rust*(0.43+0.77*bump.z+0.41*bump.x),smoothstep(0.09,0.56,stain*(0.45+oxide)));
-        occlusion = max(occlusion,0.36*stain);
+        float stain = (1.0-smoothstep(0.08,0.82,light))*smoothstep(-0.36,-0.05,site.y);
+        float oxide = smoothstep(0.37,0.87,0.63*dirt+0.53*mean3(scan)+0.21*bump.x+0.13*(1.0-mica));
+        vec3 rust = mix(vec3(0.095,0.013,0.002),vec3(0.39,0.11,0.023),oxide);
+        float cover = smoothstep(0.29,0.77,stain*(0.38+oxide));
+        color = mix(color,rust*(0.38+0.64*bump.z+0.31*bump.x),cover*0.89);
+        occlusion = max(occlusion,0.29*cover);
     }
     ALBEDO = color*(0.073+0.927*occlusion);
     ROUGHNESS = 0.84-0.28*mica-0.10*quartz;

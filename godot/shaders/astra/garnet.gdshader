@@ -252,8 +252,8 @@ vec4 moss(vec3 p,vec3 d,float reach,float h,vec4 q,float seed) {
     float island = bank+ridge+0.26*shell.x*flank-0.19*shell.y;
     float cover = smoothstep(0.38,0.62,island)*smoothstep(0.0,0.109,span.y-span.x);
     float light = clamp(0.69*tuft.b+0.36*carpet.b+0.33*tuft.a+0.56*tuft.g-0.29,0.0,1.0);
-    vec3 base = mix(vec3(0.013,0.028,0.013),vec3(0.113,0.223,0.043),light);
-    base = mix(base,vec3(0.42,0.50,0.16),0.66*smoothstep(0.59,0.99,light));
+    vec3 base = mix(vec3(0.004,0.021,0.016),vec3(0.049,0.194,0.057),light);
+    base = mix(base,vec3(0.244,0.42,0.119),0.65*smoothstep(0.60,0.98,light));
     vec3 depth = exp2(-extinction*(0.05+0.48*span.x));
     return vec4(base*depth,0.94*cover);
 }
@@ -397,11 +397,11 @@ void fragment() {
         float base = (strata*site).y/max(0.061,radius);
         float rim = smoothstep(0.05,0.78,COLOR.b);
         float debris = film.b*0.39+etch.b*0.29+0.24*(film.r+etch.g-1.0);
-        float stain = 0.29+debris-0.81*base+0.077*crust.x+film.a*0.31;
+        float stain = 0.13+debris-0.77*base+0.098*crust.x+film.a*0.43;
         float crack = (rim+etch.a+film.a)*smoothstep(0.39,0.91,debris+0.24);
-        float cover = smoothstep(0.15,0.37,stain)+crack*0.58;
-        vec3 ochre = mix(vec3(0.11,0.019,0.004),vec3(0.63,0.195,0.023),smoothstep(0.22,0.62,debris));
-        body = mix(body,ochre*(0.37+diffuse+0.36*etch.a),clamp(cover,0.0,0.97));
+        float cover = smoothstep(0.16,0.42,stain)+crack*0.57;
+        vec3 ochre = mix(vec3(0.072,0.009,0.002),vec3(0.42,0.138,0.028),smoothstep(0.27,0.67,debris));
+        body = mix(body,ochre*(0.29+diffuse+0.35*etch.a),clamp(cover,0.0,0.88));
         spec *= 1.0-0.72*clamp(cover,0.0,1.0);
     }
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);

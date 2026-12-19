@@ -102,8 +102,8 @@ void fragment() {
     vec3 scratch = u*(grit.x-0.5)+v*(grit.y-0.5);
     if (limonite && kind<3) {
         float iron = (1.0-smoothstep(0.05,0.96,contact))*smoothstep(0.13,0.53,plate.g+0.39*dust);
-        color = mix(color,vec3(0.47,0.119,0.015),iron);
-        emission += vec3(0.087,0.022,0.004)*iron;
+        color = mix(color,vec3(0.31,0.068,0.014),0.75*iron);
+        emission += vec3(0.044,0.009,0.002)*iron;
     }
     NORMAL = normalize(NORMAL+(scratch-dot(scratch,NORMAL)*NORMAL)*rough);
     ALBEDO = color*(face*grain*ao)*0.64;
