@@ -84,7 +84,7 @@ func _draw() -> void:
     if not is_instance_valid(specimen): return
     var w := size.x
     var fields := label.split("_")
-    var r := w*0.0085
+    var r := w*0.0077
     var pad := 0.053
     var title := "FLUORITE    /    "+fields[0]
     caption(Vector2(pad,0.071),title,0.025,MUTED)
@@ -98,7 +98,7 @@ func _draw() -> void:
         seat(slot,r)
         ring(Vector2(0.063,0.939)*w,r,MINT)
         caption(Vector2(0.088,0.95),"life_spots   %d" % spots.size(),0.029,TEXT)
-        ring(Vector2(0.477,0.939)*w,r*1.13,GOLD)
+        ring(Vector2(0.536,0.939)*w,r*1.13,GOLD)
         caption(Vector2(1.0-pad,0.95),"companion_slot   r %.3f" % slot.size,0.029,TEXT,true)
     else:
         var integ := int(fields[1])

@@ -1,4 +1,6 @@
 ## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait] [growth|pyrite|rock]
+## Fluorite studies: "96_100,96_80,96_60,96_30" with condition study,
+## or a list of seeds with hooks study [overhead]. Use roll to tilt a live stone.
 extends SceneTree
 
 var options := OS.get_cmdline_user_args()
@@ -93,6 +95,7 @@ func go() -> void:
     var tilt := float(options[5]) if options.size() >= 6 else 12.0
     var zoom := float(options[6]) if options.size() >= 7 else 1.0
     var path: String = options[2]
+    var registration := {}
     for sd in seeds:
         var specimen: Node3D
         if options.has("condition"):
@@ -112,6 +115,11 @@ func go() -> void:
                 var b := specimen.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
                 box = b if empty else box.merge(b)
                 empty = false
+        if options.has("condition"):
+            # Keep the original framing and pivot as the stone loses mass.
+            var group := sd.get_slice("_",0)
+            if not registration.has(group): registration[group] = box
+            box = registration[group]
         specimen.position = -box.get_center()
         if options.has("rock") and specimen.has_node("Lode"):
             # Centre the lens on the exposed wall. Measure zoom from the
