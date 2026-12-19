@@ -71,6 +71,20 @@ func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
     check(absf(begin-end)<0.0001,"yaw left the bubble pinned")
     return drift
 
+# Validate the actual point used by the game against the emitted triangles,
+# including hopper risers and the new surfaces on broken corners.
+func pin_on_face(drop: Enhydro, host: Fluorite.Cell) -> bool:
+    var pin := drop.anchor(host)
+    var batch := Fluorite.Batch.new()
+    host.draw(batch,0)
+    var points := batch.positions
+    for i in range(0,points.size(),3):
+        var hit: Variant = Geometry3D.segment_intersects_triangle(
+                pin[0]+pin[1]*0.25,pin[0]-pin[1]*0.25,points[i],points[i+1],points[i+2])
+        if hit != null and pin[0].distance_to(hit) < 0.0001:
+            return true
+    return false
+
 # Verify the eight corners of the entire enclosing box as well as the
 # animated gas. Sample each damage tier, including the deep hopper floors.
 func catalogue(last: int) -> void:
@@ -95,6 +109,7 @@ func catalogue(last: int) -> void:
             var mat := ShaderMaterial.new()
             mat.shader = load("res://shaders/astra/fluorite.gdshader")
             drop.seal(mat,host)
+            check(pin_on_face(drop,host),"callout off host at %s" % condition)
             for k in 8:
                 var corner := Vector3(1 if (k & 1) != 0 else -1,1 if (k & 2) != 0 else -1,1 if (k & 4) != 0 else -1)
                 var p := drop.origin+drop.pocket*(drop.axes*corner)
