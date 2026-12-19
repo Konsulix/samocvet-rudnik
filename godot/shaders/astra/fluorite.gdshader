@@ -189,7 +189,7 @@ vec4 substrate(vec3 q) {
     vec3 grit = textureLod(stone,q.xz*0.68+phase,1.3).rgb;
     float dust = textureLod(veils,q.xz*0.73,1.4).g;
     vec3 bed = mix(vec3(0.48,0.55,0.71),vec3(0.70,0.65,0.64),carbonate.x);
-    if (pale) bed = mix(vec3(2.42,2.60,2.82),vec3(3.24,3.10,2.86),carbonate.x);
+    if (pale) bed = mix(vec3(1.95,2.13,2.34),vec3(2.56,2.49,2.39),carbonate.x);
     float shadow = textureLod(bed_profile,0.5+q.xz/(2.4*shelf.xy),0.0).g;
     return vec4(bed*(0.009+grit.g*(0.26+0.48*dust)*(0.71+0.43*carbonate.y))*(1.0-0.55*shadow),0.90);
 }
@@ -453,12 +453,13 @@ void fragment() {
     // A short optical path retains more of the colour of the incident sky.
     float thin = 1.0-smoothstep(0.05,1.12,thickness);
     float grey = dot(color,vec3(0.29,0.56,0.15));
-    color = mix(color,grey*vec3(0.98,1.0,1.04)+0.085,0.64*thin);
+    color = clamp(color+0.073*(color-grey),vec3(0.0),vec3(1.0));
+    color = mix(color,grey*vec3(0.98,1.0,1.04)+0.085,0.54*thin);
     float dye = 1.0-exp2(-amount*1.64);
     vec3 attenuation = exp2(-amount * (vec3(1.65)-color*1.47));
     float key = clamp(0.43+0.44*e.y-0.29*e.x+0.34*l.y+0.15*(grit.g-0.5)
                    + 0.23*(frame*m).y,0.04,1.0);
-    float source = (0.077 + 0.73*key*key + 0.078*grit.g) * (1.0 - 0.44*through.a);
+    float source = (0.087 + 0.855*key*key + 0.087*grit.g) * (1.0 - 0.44*through.a);
     float transmission = exp2(-0.42*amount-0.09*thickness);
     vec3 body = mix(color,color*color,0.39) * dye * source * (0.49+1.06*transmission);
     body += pearl * chalk_band * (0.078+0.23*source)*dye*transmission;
