@@ -54,11 +54,11 @@ func _bounds(node: Node3D) -> AABB:
 
 func _ink(tint: Color) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
-    mat.albedo_color = tint
-    mat.roughness = 0.35
+    mat.albedo_color = tint.darkened(0.54)
+    mat.roughness = 0.69
     mat.emission_enabled = true
     mat.emission = tint
-    mat.emission_energy_multiplier = 0.60
+    mat.emission_energy_multiplier = 0.49
     return mat
 
 func _marker(parent: Node3D, shape: Mesh, p: Vector3, n: Vector3) -> void:
@@ -72,7 +72,7 @@ func _markers(node: Node3D) -> void:
     var tip := SphereMesh.new()
     tip.radius = 0.019
     tip.height = 0.038
-    tip.material = _ink(AQUA)
+    tip.material = _ink(Color("06e5cd"))
     var stalk := CylinderMesh.new()
     stalk.top_radius = 0.006
     stalk.bottom_radius = 0.005
@@ -90,7 +90,7 @@ func _markers(node: Node3D) -> void:
     var ring := TorusMesh.new()
     ring.inner_radius = r-0.009
     ring.outer_radius = r+0.009
-    ring.material = _ink(GOLD)
+    ring.material = _ink(Color("ffa426"))
     _marker(node,ring,base+axis*0.061,axis)
     var shaft := CylinderMesh.new()
     shaft.height = 1.12*r

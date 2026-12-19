@@ -50,16 +50,33 @@ func _sky(p: Vector3) -> bool:
             return false
     return true
 
-# Free radius of a vertical and a normal-aligned stem. Use the full
-# circumsphere of the unbroken crystal, so the sites survive any wear.
+# The circumsphere is only a quick first test. Near a stone, a separating
+# plane gives a tighter bound for a cylinder rising up or along the normal.
+# Aged planes survive all conditions, so the same site fits every version.
 func _clearance(p: Vector3, n: Vector3) -> float:
     var room := 0.25
     for gem in gems:
         var d := gem.center-p
         var size := gem.radius*gem.cut*0.5
-        var across := d-Vector3.UP*maxf(0,d.y)
-        var along := d-n*clampf(d.dot(n),0.0,0.54)
-        room = minf(room,minf(across.length(),along.length())-size)
+        var sky := (d-Vector3.UP*maxf(0,d.y)).length()-size
+        var stem := (d-n*clampf(d.dot(n),0.0,0.54)).length()-size
+        if minf(sky,stem)>=room:
+            continue
+        if sky < -0.39*size or d.length_squared()<0.33*size*size:
+            return 0.0
+        var inv := gem.frame.transposed()
+        var pos := inv*(-d)
+        var up := inv.y
+        var axis := inv*n
+        for i in gem.aged:
+            var face := gem.planes[i]
+            var margin := pos.dot(face.normal)-face.d*gem.radius
+            if margin<=0.0:
+                continue
+            if face.normal.dot(up)>=0.0:
+                sky = maxf(sky,margin)
+            stem = maxf(stem,margin/(1.0+2.1*maxf(0,-face.normal.dot(axis))))
+        room = minf(room,minf(sky,stem))
         if room<0.014:
             break
     return room
@@ -78,7 +95,8 @@ func _survey() -> void:
             continue
         var q := inv*p
         var reach := Vector2(q.x/bed.width,q.z/bed.depth).length()
-        var strength := 1.87*room+0.26*n.y+0.26*p.z+0.09*n.z+0.068*p.y
+        var strength := 2.92*room+0.20*n.y+0.23*p.z+0.09*n.z+0.068*p.y
+        strength -= 0.34*(1.0-smoothstep(0.055,0.155,room))
         strength -= 0.23*absf(reach-0.73)+0.29*maxf(0.0,-0.13-q.y)
         strength += rng.randf_range(-0.041,0.041)
         ranking.append(Vector2(strength,positions.size()))
@@ -107,8 +125,8 @@ func _reserve() -> void:
     for j in mini(32,ranking.size()):
         var entry := ranking[-1-j]
         var i := int(entry.y)
-        var r := minf(0.205,radii[i]*0.79)
-        var value := entry.x+0.042*_support(positions[i],r)
+        var r := minf(0.209,radii[i]*0.88)
+        var value := entry.x+0.022*_support(positions[i],r)
         if value>score:
             score = value
             slot = {"pos":positions[i],"normal":normals[i],"size":r}
