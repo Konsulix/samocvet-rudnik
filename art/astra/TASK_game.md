@@ -18,11 +18,13 @@ cannot suit this species; say why.
 ## 2. Hooks
 - `build(seed_v, opts)`: `opts.integ` 0–100 → Pristine 88+ (natural wear only), Fine 70–87 (a couple of nicks),
   Chipped 50–69 (clear chips, a broken corner), Damaged <50 (broken crystals, a piece missing).
-- Root meta `life_spots`: [Vector3 pos, Vector3 normal] — 20–60 upward pockets and ledges on the rock, not under
-  crystals.
+- Root meta `life_spots`: [Vector3 pos, Vector3 normal, float clearance] — 20–60 upward pockets and ledges on the
+  rock, not under crystals, not on druzy/silver carpets; and `life_area`: 300–600 points densely covering the open rock
+  (for moss cushions).
 - Root meta `companion_slot`: {pos, normal, size} — a free spot for a companion mineral; keep it clear.
-- Rock meshes marked with meta `base` (crystals without it) so the game weighs the find by its model; a root meta
-  `mass_k` if needed for a plausible weight.
+- Weight: rock meshes meta `base`, crystals meta `crystal`, thin carpets meta `gene`; root meta `mass` =
+  {rock = V_rock × 1.47, min = V_crystals × K, span = largest extent} with true volumes (K per species, calibrate on
+  the game's own stones of that species).
 - Every companion mineral switchable off by a flag.
 - <Forms tied to achievements, if any: e.g. "hopper — a cube in a cube".>
 
