@@ -60,7 +60,7 @@ void fragment() {
     float oxide = smoothstep(0.55,0.88,0.26*weather+0.45*fine.b+0.13*light+0.16*(1.0-joint));
     oxide = max(oxide,0.66*(1.0-smoothstep(0.0,0.043,abs(seam-edge)))*weather);
 
-    vec3 chalk = mix(vec3(0.106,0.10,0.094),vec3(0.49,0.48,0.466),dirt);
+    vec3 chalk = mix(vec3(0.144,0.132,0.127),vec3(0.58,0.57,0.57),dirt);
     vec3 fresh = mix(vec3(0.018,0.020,0.027),vec3(0.125,0.132,0.138),0.57*dirt+0.43*flakes);
     vec3 rind = vec3(0.095,0.067,0.047);
     if (rock==1) {
@@ -73,9 +73,9 @@ void fragment() {
     vec3 base = mix(fresh,rind,weather*0.56);
     base = mix(base,chalk,quartz*(0.89-0.24*weather));
     base = mix(base,vec3(0.116,0.039,0.012),oxide*0.73);
-    base *= (0.093+1.94*light)*(0.44+0.89*dirt)*relief_light;
-    base *= (0.19+0.69*joint+0.28*cut.g)*(0.65+0.35*smoothstep(-bed.y,-0.05,site.y));
-    base *= (0.66+0.62*COLOR.r)*(1.0-0.51*crack)*(1.0-0.36*fine.a);
+    base *= (0.14+1.98*light)*(0.44+0.89*dirt)*relief_light;
+    base *= (0.45+0.55*joint+0.16*cut.g)*(0.78+0.22*smoothstep(-bed.y,-0.05,site.y));
+    base *= (rock==2 ? 1.48 : 1.0)*(0.66+0.62*COLOR.r)*(1.0-0.51*crack)*(1.0-0.36*fine.a);
     float shadow = texture(contact,site.xz/(2.65*bed.x)+0.5).r;
     shadow *= smoothstep(-0.38,-0.043,site.y+0.04);
     ALBEDO = base*(1.0-0.91*shadow);

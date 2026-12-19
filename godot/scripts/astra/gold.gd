@@ -6,7 +6,9 @@ const Lode := preload("res://scripts/astra/gold_lode.gd")
 const Gold := preload("res://scripts/astra/gold_smith.gd")
 const Branches := preload("res://scripts/astra/gold_branches.gd")
 
-enum Habit { FEATHER, WIRE, OCTAHEDRA }
+const Leaf := preload("res://scripts/astra/gold_leaf.gd")
+
+enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA }
 
 var rng := RandomNumberGenerator.new()
 var genes := {}
@@ -38,7 +40,10 @@ func _make(seed_v: int) -> Node3D:
     var chooser := RandomNumberGenerator.new()
     chooser.seed = seed_v ^ 0x7d255df
     var roll := chooser.randf()
-    habit = Habit.FEATHER if roll<0.37 else (Habit.WIRE if roll<0.7 else Habit.OCTAHEDRA)
+    if roll<0.24: habit = Habit.FEATHER
+    elif roll<0.44: habit = Habit.LEAF
+    elif roll<0.60: habit = Habit.WIRE
+    else: habit = Habit.OCTAHEDRA
     var hopper := habit==Habit.OCTAHEDRA and chooser.randf()<0.52
     var alloy := chooser.randf()<0.13
     var palette := chooser.randi_range(0,2)
@@ -55,6 +60,9 @@ func _make(seed_v: int) -> Node3D:
         Habit.FEATHER:
             cluster.feather()
             _pin("dendrite","Feather gold",cluster.main)
+        Habit.LEAF:
+            Leaf.new(seed_v,cluster)
+            _pin("leaf","Leaf gold",cluster.main)
         Habit.WIRE:
             cluster.wire()
             _pin("wire","Wire gold",cluster.main)
