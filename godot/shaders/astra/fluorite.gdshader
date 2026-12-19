@@ -268,7 +268,7 @@ vec4 film(vec3 origin, vec3 ray, float reach, float seed) {
     spectrum = spectrum*spectrum;
     float edge_light = 1.0-smoothstep(0.0,0.052,abs(rim_dist-0.75+0.18*mist.r));
     float dust = 0.014+0.27*lace.b+0.13*edge_light+0.22*fracture;
-    vec3 color = spectrum*(0.24+0.47*mist.g+0.53*lace.g)+vec3(0.48,0.68,0.89)*dust;
+    vec3 color = spectrum*(0.15+0.33*mist.g+0.37*lace.g)+vec3(0.57,0.66,0.71)*dust;
     return vec4(color,fade*patch*min(1.0,0.12+0.86*broken+0.41*fracture));
 }
 
@@ -397,13 +397,17 @@ void fragment() {
     }
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
+    // A short optical path retains more of the colour of the incident sky.
+    float thin = 1.0-smoothstep(0.05,1.12,thickness);
+    float grey = dot(color,vec3(0.29,0.56,0.15));
+    color = mix(color,grey*vec3(0.98,1.0,1.04)+0.085,0.64*thin);
     float dye = 1.0-exp2(-amount*1.64);
     vec3 attenuation = exp2(-amount * (vec3(1.65)-color*1.47));
     float key = clamp(0.43+0.44*e.y-0.29*e.x+0.34*l.y+0.15*(grit.g-0.5)
                    + 0.23*(frame*m).y,0.04,1.0);
     float source = (0.077 + 0.73*key*key + 0.078*grit.g) * (1.0 - 0.44*through.a);
-    float transmission = exp2(-0.38*amount);
-    vec3 body = mix(color,color*color,0.57) * dye * source * (0.43+0.82*transmission);
+    float transmission = exp2(-0.42*amount-0.09*thickness);
+    vec3 body = mix(color,color*color,0.39) * dye * source * (0.49+1.06*transmission);
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
     vec3 secondary = reflection(normalize(l+0.32*(frame*back)));

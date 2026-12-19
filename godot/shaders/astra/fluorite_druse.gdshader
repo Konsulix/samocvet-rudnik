@@ -45,18 +45,18 @@ void fragment() {
             light = tip*((0.041+0.088*bright)+0.21*flank*flank+0.13*hue+0.21*band);
             ROUGHNESS = 0.28+0.14*stroke;
         } else if (kind==5) {
-            vec3 red = mix(vec3(0.082,0.0007,0.0001),vec3(0.87,0.029,0.001),s);
-            tint = red*(0.31+0.74*stroke);
-            light = red*(0.18+0.45*stroke+0.22*bright);
-            light += vec3(1.0,0.22,0.004)*(0.75*hue*hue+0.096*flank*flank+0.29*stroke*stroke);
-            ROUGHNESS = 0.16;
+            vec3 red = mix(vec3(0.069,0.006,0.001),vec3(0.53,0.052,0.009),s);
+            tint = red*(0.29+0.73*stroke);
+            light = red*(0.11+0.37*stroke+0.19*bright);
+            light += vec3(0.78,0.19,0.012)*(0.46*hue*hue+0.061*flank*flank+0.21*stroke*stroke);
+            ROUGHNESS = 0.21;
             SPECULAR = 0.18;
         } else {
             vec3 alloy = mix(vec3(0.67,0.19,0.011),vec3(1.0,0.61,0.14),COLOR.r);
             float window = 1.0-smoothstep(0.12,0.23,abs(r.x+0.43));
             tint = alloy;
             shade = 0.94;
-            light = alloy*(0.059+0.47*bright+0.96*window)*(0.62+dust.g);
+            light = alloy*(0.047+0.32*bright+0.75*window)*(0.56+dust.g);
             METALLIC = 0.92;
             ROUGHNESS = 0.19;
         }

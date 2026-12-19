@@ -117,37 +117,53 @@ func _palette(chance: float, tone: float, shade: float) -> void:
     var front := Vector3(0, 0.17, 1)
     if chance < 0.18:
         zone = Zone.TIDAL
-        water = Vector3(0.009, 0.94, 0.41).lerp(Vector3(0.003, 0.95, 0.91), tone)
-        rim = Vector3(0.22, 0.009, 0.88).lerp(Vector3(0.38, 0.013, 0.67), shade)
-        pearl = Vector3(0.22, 1.21, 0.79)
-        glow = Color("37396c")
+        water = Vector3(0.048,0.61,0.28).lerp(Vector3(0.067,0.58,0.54),tone)
+        rim = Vector3(0.195,0.046,0.45).lerp(Vector3(0.34,0.082,0.39),shade)
+        pearl = Vector3(0.42,0.80,0.61)
+        glow = Color("393958")
         _badge("tidal", "Tidal core", head, front)
     elif chance < 0.32:
         zone = Zone.HONEY
-        water = Vector3(1.13, 0.33, 0.019).lerp(Vector3(1.18, 0.69, 0.026), tone)
-        rim = Vector3(0.67, 0.061, 0.011).lerp(Vector3(0.96, 0.21, 0.042), shade)
-        pearl = Vector3(1.25, 0.94, 0.23)
-        glow = Color("8f4931")
+        water = Vector3(0.92,0.54,0.118).lerp(Vector3(0.91,0.72,0.29),tone)
+        rim = Vector3(0.48,0.209,0.046).lerp(Vector3(0.72,0.38,0.105),shade)
+        pearl = Vector3(0.96,0.82,0.48)
+        glow = Color("765939")
         _badge("honey", "Honey", head, front)
     elif chance < 0.44:
         zone = Zone.BLOSSOM
-        water = Vector3(1.08, 0.075, 0.25).lerp(Vector3(1.16, 0.21, 0.56), tone)
-        rim = Vector3(0.40, 0.015, 0.49).lerp(Vector3(0.86, 0.024, 0.26), shade)
-        pearl = Vector3(1.27, 0.57, 0.32)
-        glow = Color("803755")
+        water = Vector3(0.77,0.181,0.258).lerp(Vector3(0.82,0.28,0.41),tone)
+        rim = Vector3(0.34,0.088,0.22).lerp(Vector3(0.54,0.146,0.22),shade)
+        pearl = Vector3(0.93,0.52,0.42)
+        glow = Color("704250")
         _badge("blossom", "Wild rose", head, front)
     elif chance < 0.52:
         zone = Zone.DUSK
-        water = Vector3(0.24, 0.026, 0.98).lerp(Vector3(0.69, 0.039, 1.03), tone)
-        rim = Vector3(0.018, 0.034, 0.35).lerp(Vector3(0.11, 0.015, 0.60), shade)
-        pearl = Vector3(1.21, 0.42, 0.046)
-        glow = Color("4a3275")
+        water = Vector3(0.227,0.078,0.49).lerp(Vector3(0.49,0.13,0.54),tone)
+        rim = Vector3(0.083,0.043,0.216).lerp(Vector3(0.188,0.049,0.297),shade)
+        pearl = Vector3(0.98,0.41,0.114)
+        glow = Color("483656")
         _badge("dusk", "Afterglow", head, front)
+    elif tone < 0.43:
+        # Bottle green through sea green.
+        water = Vector3(0.068,0.466,0.18).lerp(Vector3(0.06,0.57,0.51),tone/0.43)
+        rim = Vector3(0.042,0.16,0.117).lerp(Vector3(0.04,0.29,0.22),shade)
+        pearl = Vector3(0.34,0.77,0.55)
+        glow = Color("275745")
+    elif tone < 0.61:
+        water = Vector3(0.245,0.104,0.42).lerp(Vector3(0.49,0.18,0.39),shade)
+        rim = Vector3(0.095,0.045,0.19)
+        pearl = Vector3(0.59,0.44,0.72)
+        glow = Color("47395b")
+    elif tone < 0.73:
+        water = Vector3(0.52,0.64,0.74).lerp(Vector3(0.79,0.71,0.55),shade)
+        rim = water*0.52
+        pearl = Vector3(0.87,0.85,0.78)
+        glow = Color("454e59")
     else:
-        water = Vector3(0.009, 0.94, 0.27).lerp(Vector3(0.016, 0.31, 1.14), tone)
-        rim = Vector3(0.009, 0.32, 0.38).lerp(Vector3(0.093, 0.018, 0.59), shade)
-        pearl = Vector3(0.17, 1.05, 0.64).lerp(Vector3(0.13, 0.84, 1.24), tone)
-        glow = Color("22705d").lerp(Color("214884"), tone)
+        water = Vector3(0.155,0.386,0.485).lerp(Vector3(0.089,0.29,0.67),(tone-0.73)/0.27)
+        rim = Vector3(0.047,0.142,0.228).lerp(Vector3(0.09,0.088,0.292),shade)
+        pearl = Vector3(0.33,0.58,0.78)
+        glow = Color("2a4361")
 
 func _inclusion(traits: RandomNumberGenerator) -> void:
     # Reserve the small blocks of the stairway and arch, and the amber
