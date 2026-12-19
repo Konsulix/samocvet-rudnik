@@ -156,21 +156,37 @@ func _curl(p: Vector3,side: Vector3,up: Vector3,height: float,r: float,
     var rise := _f(0.33,0.69)
     var rot := _f(0.8,1.3)
     var stop := _f(0.52,0.91)
+    # From a returning spiral to a strongly stretched, ascending wire.
+    # The amount of pull also governs the way it necks into fine gold.
+    var pull := smoothstep(-0.88,0.98,sin(wobble*2.08+rot+angle))
+    var reach := (0.50+0.50*cos(5.41*wobble))
+    var flare := -0.46+0.99*reach
+    r *= 0.94-0.18*pull
     for i in count+1:
         var t := i/float(count)
-        var a := turn*t+0.31*sin(TAU*t)
+        var a := (turn+pull*(4.17-2.69*reach))*t+0.31*sin(TAU*t)
         var amp := 1.0-stop*t*t+0.103*sin(2.6*a+wobble)
         var x := amp*sin(a)*eccentric+tilt*sin(0.5*a)+kinks*sin(3.1*a+wobble)
         var y := 1.0-amp*cos(a)+rise*smoothstep(0.0,0.23,t)
         y += kinks*(0.63*sin(3.7*a)+0.36*sin(6.7*a+wobble))
         var z := pitch*sin(1.63*a+wobble)+0.14*sin(0.6*a)+0.38*t
+        var throw_x := 0.17*sin(a*1.52-0.23)*sin(t*PI)+flare*t
+        x = x*(1.0-0.38*pull)+throw_x*(0.45+0.94*pull)
+        y = lerpf(y,t*(2.14+0.59*reach)+0.58*sin(a-0.92)+0.13,pull*0.83)
+        z += 0.26*pull*sin(1.11*a+rot)
+        # A local bend breaks the regular winding and opens the silhouette.
+        var hook := maxf(0.0,1.0-absf(t-0.34-reach*0.42)*5.31)
+        x += 0.37*hook*sin(wobble+0.53)
+        y += 0.16*hook*cos(wobble)
         var turn_v := side.rotated(up,(rot-0.64)*sin(a*0.82+wobble))
         var q := p+(turn_v*x+up*y+normal*z)*sweep*height
         q += up*_f(-0.042,0.042)*r+side*_f(-0.054,0.054)*r
         q = (p-up*r*0.42).lerp(q,smoothstep(0.0,0.12,t))
         path.append(q)
-        radii.append(r*(1.0+0.21*sin(wobble+12.0*t)+0.088*sin(44.0*t))*(1.09-0.42*t-0.44*pow(t,5)))
-    smith.sweep(path,radii,normal,flat,_f(-4.3,4.3),wear+0.13,13,0.095)
+        var vein := 1.0+0.24*sin(wobble+12.0*t)+0.12*sin(44.0*t)
+        var neck := 1.0-0.28*smoothstep(0.64,1.0,sin(19.2*t+3.83*wobble))
+        radii.append(r*vein*neck*(1.11-0.46*t-0.44*pow(t,5)))
+    smith.sweep(path,radii,normal,flat,_f(-4.3,4.3),wear+0.13,13,0.142)
     if hero:
         var peak := 0
         for i in path.size():
