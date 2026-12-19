@@ -72,7 +72,7 @@ vec3 into_air(vec3 k,vec3 n,out float tir) {
 
 // Distance in specimen units. The first guess is the tilted bedding
 // plane. Refine it twice with heights rasterised from the actual mesh.
-float rock_hit(vec3 p,vec3 ray,float bound) {
+float rock_hit(vec3 p,vec3 ray,float bound,bool outside) {
     vec3 n = vec3(-shelf.z,1,shelf.w);
     float descent = -dot(ray,n);
     float h = dot(p,n);
@@ -80,21 +80,28 @@ float rock_hit(vec3 p,vec3 ray,float bound) {
     vec2 uv = 0.5+p.xz/shelf.xy;
     vec2 step_uv = ray.xz/shelf.xy;
     float t = clamp(h/descent,0.0,bound);
-    float cover = textureLod(bed_profile,uv+step_uv*t,0.0).r;
+    vec4 profile = textureLod(bed_profile,uv+step_uv*t,0.0);
+    float cover = outside ? profile.b : profile.r;
     float y = (cover*255.0-106.0)/84.0;
     float amount = dot(vec3(n.x,0,n.z),p+ray*t);
     float next = clamp((h-y-amount)/descent,0.0,bound);
-    cover = textureLod(bed_profile,uv+step_uv*next,0.0).r;
+    profile = textureLod(bed_profile,uv+step_uv*next,0.0);
+    cover = outside ? profile.b : profile.r;
     if (cover<0.03) return 8.0;
     y = (cover*255.0-106.0)/84.0;
     float hit = next+(p.y+ray.y*next-y)/descent;
     return hit< -0.052 ? 8.0 : max(hit,0.0001);
 }
 
-vec3 underfoot(vec3 p) {
+vec3 underfoot(vec3 p,bool outside) {
     vec3 grain = textureLod(stone,p.xz*0.56+phase,1.38).rgb;
     float silt = textureLod(stone,p.xz*0.94-vec2(phase),1.01).g;
-    return host_colour(p,grain,silt,1.0,0.51)*(0.31+1.51*silt);
+    vec3 rock = host_colour(p,grain,silt,1.0,0.51)*(0.31+1.51*silt);
+    if (!outside) return rock;
+    vec4 profile = textureLod(bed_profile,0.5+p.xz/shelf.xy,0.0);
+    vec3 tint = mix(vec3(0.75,0.72,0.67),mix(rim,water,0.59),0.69);
+    vec3 druse = tint*(0.041+0.38*profile.a*profile.a);
+    return mix(rock*(1.0-0.64*profile.g),druse,smoothstep(0.054,0.32,profile.a));
 }
 
 // The local relief of the companion is visible through either mode,
@@ -144,7 +151,7 @@ vec4 ore_hit(vec3 p,vec3 d,float distance,vec4 behind) {
 // bounding ball before clipping against the exact opposite plane sets.
 // No screen or depth buffer, and no recursion through another crystal.
 vec4 scene_ray(vec3 p,vec3 d,int owner) {
-    float nearest = min(6.0,rock_hit(p,d,6.0));
+    float nearest = min(6.0,rock_hit(p,d,6.0,true));
     int found = -1;
     vec3 x = vec3(0);
     vec3 y = vec3(0);
@@ -185,7 +192,7 @@ vec4 scene_ray(vec3 p,vec3 d,int owner) {
         vec3 color = c*(0.064+0.39*light*light)+0.085*edge*(0.43+rim);
         behind = vec4(color,0.95*smoothstep(0.0,0.12,deep));
     } else if (nearest<6.0) {
-        behind = vec4(underfoot(p+d*nearest),1.0);
+        behind = vec4(underfoot(p+d*nearest,true),1.0);
     }
     return ore_hit(p,d,nearest,behind);
 }

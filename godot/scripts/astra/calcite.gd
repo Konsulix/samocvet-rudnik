@@ -41,7 +41,7 @@ func _make(seed_v: int) -> Node3D:
         guest.finish(root)
     growth.grow()
     labels = Labels.new(glass,growth,guest)
-    seam.bed.bake()
+    seam.bed.bake(growth.young)
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/calcite_host.gdshader")
     _bind(host)

@@ -2,8 +2,10 @@
 ## rasterised on the worker for planting and for the two transmitted rays.
 extends RefCounted
 
+const Batch := preload("res://scripts/astra/batch.gd")
 const SIDE := 40
 const GRID := 128
+const CENTER := (GRID-1)*0.5
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const RELIEF := "res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"
 
@@ -64,7 +66,10 @@ func _init(seed_v: int, w: float, d: float, h: float, wall: float, stone: int) -
         faults.append(Vector3(cos(a),_f(0.27,0.54),sin(a))/_f(1.10,1.39))
     faults.append(Vector3(_f(-0.45,0.35),-1.0,_f(-0.45,0.45))/_f(0.81,1.08))
     _mesh()
-    _raster()
+    envelope.resize(GRID*GRID)
+    envelope.fill(-4.0)
+    contact.resize(envelope.size())
+    supports = _raster(points,indices,envelope)
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -156,18 +161,22 @@ func _mesh() -> void:
     for i in normals.size():
         normals[i] = normals[i].normalized()
 
-func _raster() -> void:
-    envelope.resize(GRID*GRID)
-    envelope.fill(-4.0)
-    supports.resize(GRID*GRID)
-    supports.fill(-1)
+# Keep the nearest corner of each winning triangle. The same projection
+# works for indexed matrix geometry and for unindexed younger crystals.
+func _raster(vertices: PackedVector3Array,order: PackedInt32Array,heights: PackedFloat32Array) -> PackedInt32Array:
+    var closest := PackedInt32Array()
+    closest.resize(GRID*GRID)
+    closest.fill(-1)
     var projected := PackedVector3Array()
-    for p in points:
-        projected.append(p*Vector3(GRID/(width*2.9),1,GRID/(depth*2.9))+Vector3(63.5,0,63.5))
-    for k in range(0,indices.size(),3):
-        var a := projected[indices[k]]
-        var b := projected[indices[k+1]]
-        var c := projected[indices[k+2]]
+    var scale_v := Vector3(GRID/(width*2.9),1,GRID/(depth*2.9))
+    for p in vertices:
+        projected.append(p*scale_v+Vector3(CENTER,0,CENTER))
+    var indexed := not order.is_empty()
+    var size := order.size() if indexed else vertices.size()
+    for k in range(0,size,3):
+        var a := projected[order[k] if indexed else k]
+        var b := projected[order[k+1] if indexed else k+1]
+        var c := projected[order[k+2] if indexed else k+2]
         var area := (b.x-a.x)*(c.z-a.z)-(c.x-a.x)*(b.z-a.z)
         if area<0.00001:
             continue
@@ -182,19 +191,19 @@ func _raster() -> void:
                 if u>=-0.00001 and v>=-0.00001 and u+v<=1.00001:
                     var ix := x+GRID*z
                     var height := a.y+b.y*u+c.y*v
-                    if height>envelope[ix]:
-                        envelope[ix] = height
+                    if height>heights[ix]:
+                        heights[ix] = height
                         var corner := 0 if 1.0-u-v>maxf(u,v) else (1 if u>v else 2)
-                        supports[ix] = indices[k+corner]
-    contact.resize(envelope.size())
+                        closest[ix] = order[k+corner] if indexed else k+corner
+    return closest
 
 # Contact of late growth with the topmost face, in the same grid that
 # bends the substrate under the crystal. Ignore ledges at other heights.
 func shade(p: Vector3,r: float) -> void:
     var u := GRID/(width*2.9)
     var v := GRID/(depth*2.9)
-    var cx := 63.5+p.x*u
-    var cy := 63.5+p.z*v
+    var cx := CENTER+p.x*u
+    var cy := CENTER+p.z*v
     for z in range(maxi(0,ceili(cy-r*v)),mini(GRID,floori(cy+r*v)+1)):
         for x in range(maxi(0,ceili(cx-r*u)),mini(GRID,floori(cx+r*u)+1)):
             var i := x+GRID*z
@@ -203,17 +212,28 @@ func shade(p: Vector3,r: float) -> void:
             if dark>0.0:
                 contact[i] = maxi(contact[i],roundi(dark*dark*255))
 
-func bake() -> void:
+# RG = bare bed and contact, BA = upper face and tone with the druse.
+# Keeping the envelopes separate lets an internal ray end on the bare
+# rock, while rays that have left the glass see the young teeth as well.
+func bake(druse: Batch) -> void:
+    var relief := envelope.duplicate()
+    var faces := _raster(druse.positions,PackedInt32Array(),relief)
     var data := PackedByteArray()
-    data.resize(envelope.size()*2)
+    data.resize(envelope.size()*4)
     for i in envelope.size():
-        data[2*i] = clampi(roundi(envelope[i]*84+106),0,255)
-        data[2*i+1] = contact[i]
-    surface = ImageTexture.create_from_image(Image.create_from_data(GRID,GRID,false,Image.FORMAT_RG8,data))
+        data[4*i] = clampi(roundi(envelope[i]*84+106),0,255)
+        data[4*i+1] = contact[i]
+        data[4*i+2] = clampi(roundi(relief[i]*84+106),0,255)
+        var k := faces[i]
+        if k>=0:
+            var n := druse.normals[k]
+            var light := 52+94*druse.tints[k].r+93*n.y-51*n.x+31*n.z
+            data[4*i+3] = clampi(roundi(light),33,255)
+    surface = ImageTexture.create_from_image(Image.create_from_data(GRID,GRID,false,Image.FORMAT_RGBA8,data))
 
 func _index(x: float,z: float) -> int:
-    var u := clampi(roundi(63.5+GRID*x/(width*2.9)),0,GRID-1)
-    var v := clampi(roundi(63.5+GRID*z/(depth*2.9)),0,GRID-1)
+    var u := clampi(roundi(CENTER+GRID*x/(width*2.9)),0,GRID-1)
+    var v := clampi(roundi(CENTER+GRID*z/(depth*2.9)),0,GRID-1)
     return u+GRID*v
 
 func point(x: float,z: float) -> Vector3:
