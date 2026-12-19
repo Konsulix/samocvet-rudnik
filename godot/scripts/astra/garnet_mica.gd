@@ -148,8 +148,11 @@ func _sugar(glass: Batch) -> void:
             var c := tumble[j+2]
             glass.local_tri(a,b,c,a+b+c,tint,uv)
 
-func finish(parent: Node3D, centers: PackedVector4Array) -> void:
+func finish(parent: Node3D, centers: PackedVector4Array, silver_filter := Vector3.ZERO) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet_mica.gdshader")
     bed.bind(mat,centers)
+    if silver_filter!=Vector3.ZERO:
+        var tint := Vector3(pow(2.0,-silver_filter.x),pow(2.0,-silver_filter.y),pow(2.0,-silver_filter.z))
+        mat.set_shader_parameter("reflected_glass",tint)
     grains.finish(parent,"Mica",mat)

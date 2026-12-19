@@ -354,7 +354,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
             genes[friend.id] = friend.label
             grown[friend.id] = [[friend.pin,friend.normal]]
     Labels.new(glass,scatter,grown,anchors)
-    scatter.finish(root,centers)
+    scatter.finish(root,centers,extinction if genes.has("silver") else Vector3.ZERO)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
     bed.bind(mat,centers)

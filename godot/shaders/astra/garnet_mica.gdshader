@@ -8,8 +8,10 @@ uniform vec4 shelf;
 uniform vec4 cores[8];
 uniform float phase;
 uniform bool limonite;
+uniform vec3 reflected_glass;
 varying vec3 site;
 varying float contact;
+varying vec3 neighbour;
 varying flat vec3 u;
 varying flat vec3 v;
 
@@ -19,11 +21,20 @@ void vertex() {
     u = normalize(m*vec3(1.0,0.0,0.38));
     v = normalize(m*vec3(0.0,1.0,-0.84));
     contact = 1.0;
+    neighbour = vec3(0.0);
+    float nearest = 5.0;
     for (int i=0; i<8; ++i) {
         vec4 c = cores[i];
         if (c.w<=0.0) break;
         float reach = length(c.xyz-VERTEX)/c.w;
         contact = min(contact,smoothstep(0.66,1.22,reach));
+        if (UV.x>6.5 && reach<nearest) {
+            nearest = reach;
+            neighbour = (c.xyz-VERTEX)/c.w;
+        }
+    }
+    if (UV.x>6.5) {
+        neighbour = mat3(MODELVIEW_MATRIX)*neighbour/length(MODELVIEW_MATRIX[0].xyz);
     }
 }
 
@@ -80,7 +91,7 @@ void fragment() {
         float wire = step(0.94,face);
         vec2 pits = texture(relief,p*5.17).rg;
         float oxide = 0.34*COLOR.g+0.24*dust+plate.g*0.46+0.25*pits.y+0.18*(grit.x-0.5);
-        float bare = smoothstep(0.049,0.78,COLOR.a+0.19*COLOR.b-0.23*oxide);
+        float bare = smoothstep(0.067,0.83,COLOR.a+0.17*COLOR.b-0.29*oxide);
         float polish = bare*(1.0-0.64*smoothstep(0.51,0.87,oxide));
         vec3 dent = u*(grit.x-0.5)+v*(grit.y-0.5);
         rough = 0.39-0.23*polish;
@@ -98,14 +109,21 @@ void fragment() {
         vec3 lamps = vec3(1.0,0.93,0.79)*(key*2.67+card*0.38)
                    + vec3(0.72,0.87,1.0)*(rim*1.39+roof*0.63+horizon*0.21);
         vec3 sky = vec3(0.021,0.026,0.038)*(0.69+5.9*smoothstep(0.12,0.81,r.y));
-        vec3 silver = mix(vec3(0.32,0.20,0.127),vec3(1.0,0.979,0.93),polish);
-        color = silver*(0.097+0.16*polish);
+        // A broad dark band where the nearest garnet interrupts the
+        // sky. The vector is in units of that crystal's outer radius.
+        float along = dot(neighbour,r);
+        vec3 miss = neighbour-r*along;
+        float glass = (1.0-smoothstep(0.23,0.81,dot(miss,miss)))*smoothstep(0.27,0.77,along);
+        vec3 bounce = reflected_glass*(0.12+0.31*polish)+vec3(0.021,0.016,0.02);
+        vec3 reflection = mix(lamps+sky,bounce,glass*0.91);
+        vec3 silver = mix(vec3(0.29,0.16,0.088),vec3(1.0,0.979,0.93),polish);
+        color = silver*(0.084+0.15*polish)*(1.0-0.31*glass);
         grain = 0.69+0.26*COLOR.r;
         ao = 0.57+0.43*contact;
         shine = 0.48;
         gloss = 0.46-0.28*polish;
         metal = 1.0;
-        emission = silver*(lamps+sky)*(0.064+polish*(0.94-0.26*wire));
+        emission = silver*reflection*(0.052+polish*(0.94-0.26*wire));
     } else {
         float height = COLOR.b;
         float side = COLOR.g;
