@@ -39,6 +39,7 @@ var core: Vector3
 var rim: Vector3
 var glow: Color
 var ink: Vector4
+var profile: Vector3
 
 func _init(seed_v: int) -> void:
     rng.seed = seed_v ^ 0x384fd91
@@ -83,6 +84,7 @@ func _init(seed_v: int) -> void:
     glow = COLOURS[body][2]
     ink = Vector4(rolls.randf_range(-0.4,0.4),rolls.randf_range(0.21,0.49),
             rolls.randi_range(0,2),rolls.randf_range(-0.24,0.24))
+    profile = Vector3(rolls.randf(),rolls.randf(),rolls.randf())
     hand = 1.0 if rng.randf()<0.5 else -1.0
     var width := _f(0.89,1.08)
     var depth := _f(0.57,0.75)
@@ -132,18 +134,26 @@ func _tooth(x: float,z: float,axis: Vector3,r: float,h: float,lift: float) -> Ha
     return _make(at,_basis(dir),r,Form.TOOTH,h,_f(0.207,0.404),_f(0.84,1.0))
 
 func _crest() -> void:
+    # Vary continuously from an open fan to a windblown, nearly parallel
+    # row. Keep the highest tooth offset from its neighbours' tips.
+    var flow := profile.x*profile.x
+    var spacing := 0.39+0.18*profile.z
     var r := _f(0.33,0.432)
-    var lean := _f(-0.06,0.47)*hand
+    var lean := (_f(-0.06,0.47)+flow*0.32)*hand
     var axis := Vector3(lean,1.0,_f(-0.28,0.14))
-    _tooth(-0.096*hand,_f(-0.15,0.03),axis,r,_f(2.49,3.02),_f(0.51,0.69))
+    _tooth(-(0.096+0.088*flow)*hand,_f(-0.15,0.03),axis,r,_f(2.49,3.02),_f(0.51,0.69))
     var spread := _f(0.27,0.89)
-    var left := _f(0.64,0.86)
-    _tooth(-0.43*hand,0.04,Vector3(-hand*spread,1,0.08),r*left,_f(2.27,2.95),0.46)
-    _tooth(0.42*hand,0.16,Vector3(hand*(spread+0.18),1,0.13),r*_f(0.45,0.73),_f(2.0,2.69),0.38)
-    _tooth(0.11*hand,0.28,Vector3(hand*_f(-0.64,0.47),1,0.48),r*_f(0.38,0.53),_f(2.07,2.77),0.43)
+    var left := _f(0.64,0.86)*(0.81+0.36*profile.y)
+    var left_axis := Vector3(lerpf(-hand*spread,lean,flow),1,0.08+0.25*flow)
+    var right_axis := Vector3(lerpf(hand*(spread+0.18),lean*1.12,flow),1,0.13-0.31*flow)
+    _tooth(-spacing*hand,0.04+0.088*flow,left_axis,r*left,_f(2.27,2.95),0.46)
+    _tooth(0.42*hand,0.16-0.21*flow,right_axis,r*_f(0.45,0.73)*(1.23-0.37*profile.y),
+            _f(2.0,2.69)+0.4*flow,0.38+0.23*flow)
+    _tooth(0.11*hand,0.28,Vector3(lerpf(hand*_f(-0.64,0.47),lean,flow),1,0.48-0.21*flow),
+            r*_f(0.38,0.53),_f(2.07,2.77),0.43)
     for i in rng.randi_range(1,3):
         var x := _f(-0.57,0.57)
-        _tooth(x,_f(-0.41,-0.23),Vector3(x+lean,1,-0.49),r*_f(0.36,0.72),_f(2.2,3.15),0.49)
+        _tooth(x,_f(-0.41,-0.23),Vector3(x*(1.0-flow)+lean,1,-0.49),r*_f(0.36,0.72),_f(2.2,3.15),0.49)
 
 func _lance() -> void:
     var r := _f(0.365,0.468)
@@ -197,19 +207,24 @@ func _twin() -> void:
     _make(ground(0,0)+tangent*r*0.39,_basis(tangent),r*0.63,Form.RHOMB,1.79,0.0,1.09)
 
 func _steps() -> void:
-    var axis := Vector3(hand*_f(0.16,0.43),1,_f(0.12,0.37))
+    var axis := Vector3(hand*_f(0.11,0.47),1,_f(0.16,0.44))
     var main := _basis(axis)
-    var r := _f(0.362,0.478)
-    var h := _f(1.84,2.32)
+    var r := _f(0.344,0.448)
+    var h := _f(1.76,2.32)*(0.74+0.47*profile.x)
+    var flare := 0.04+profile.y*profile.y*0.48
     for i in rng.randi_range(5,7):
-        var side := 1.0 if i%2 else -1.0
-        var x: float = hand*[-0.13,0.398,-0.54,-0.08,0.61,-0.49,0.34][i]
-        var z: float = [-0.08,0.0,0.02,0.354,0.17,0.28,-0.37][i]
-        var radius := r if i==0 else r*_f(0.52,0.82)*(1.0-0.058*i)
-        var basis := main.rotated(Vector3.BACK,side*_f(-0.07,0.16)).rotated(Vector3.UP,_f(-0.16,0.16))
-        var length_v := h if i==0 else h*_f(0.69,1.04)
-        var root := ground(x,z)+basis.y*radius*length_v*_f(0.49,0.76)
-        _make(root,basis,radius,Form.NAIL,length_v,_f(0.061,0.18),_f(0.73,1.04))
+        var x: float = hand*[-0.13,0.419,-0.535,0.02,0.571,-0.38,0.24][i]
+        var z: float = [-0.11,-0.02,0.0,0.298,0.21,0.258,-0.33][i]
+        var radius := r if i==0 else r*_f(0.44,0.74)*(1.0-0.056*i)
+        var basis := main.rotated(Vector3.BACK,-x*flare+_f(-0.12,0.12)).rotated(Vector3.UP,_f(-0.23,0.23))
+        var length_v := h if i==0 else h*_f(0.65,1.24)*(1.04-0.046*i)
+        var foot := ground(x,z)
+        var root := foot+basis.y*radius*length_v*_f(0.51,0.79)
+        # Older columns end in a plane inside the bed, under the crust.
+        # Avoid a second cap poking out of a broken wall.
+        var base := (Vector3.DOWN-basis.y).normalized()
+        var boundary := Plane(base,foot+base*radius*0.46)
+        _make(root,basis,radius,Form.NAIL,length_v,_f(0.061,0.18),_f(0.73,1.04),boundary)
 
 func _spar() -> void:
     # Present a broad cleavage face at an oblique angle. The optic axis
