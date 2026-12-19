@@ -115,7 +115,8 @@ void fragment() {
     if (pale) {
         vec3 chalk = mix(vec3(0.28,0.33,0.40),vec3(0.46,0.45,0.42),carbonate.x);
         host = chalk*(0.84+0.36*carbonate.y+0.17*rock.r);
-        host *= 1.0-0.15*ledge-0.22*cracks-0.29*strand-0.18*rind;
+        host *= 1.0-0.15*ledge-0.24*cracks-0.29*strand;
+        host *= mix(vec3(1.0),vec3(0.65,0.72,0.81),rind);
         host = mix(host,vec3(0.255,0.17,0.096),iron*0.49);
     }
     float light = clamp(0.085+6.7*grain+0.52*grit.g,0.19,1.90);
@@ -124,7 +125,7 @@ void fragment() {
     light *= 1.0-0.42*smoothstep(0.18,0.71,dust.b)*(0.4+0.60*cracks);
     float shadow = texture(bed_profile,0.5+site.xz/(2.4*shelf.xy)).g;
     float shade = (0.19+0.81*contact)*(0.93+0.12*COLOR.a);
-    shade *= 1.0-0.66*shadow*(1.0-smoothstep(0.085,0.19,bed));
+    shade *= 1.0-(pale ? 0.81 : 0.66)*shadow*(1.0-smoothstep(0.085,0.19,bed));
     ALBEDO = host*light*shade;
     grad += 0.23*vec3(dust.r-0.5,dust.g-0.5,dust.g-dust.r);
     NORMAL = normalize(to_view*(n + (grad-dot(grad,n)*n)*(0.95-0.18*iron)));

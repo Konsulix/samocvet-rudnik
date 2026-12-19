@@ -125,7 +125,7 @@ func _split(turn: float, row: float) -> Vector3:
     var broad := ledge.get_noise_3d(xz.x, h, xz.y)
     var chip := chisel.get_noise_3d(xz.x, h, xz.y)
     # The softer bed recedes where it reaches a side wall. A second,
-    # crossing joint leaves a narrower groove with a broken calcite fill.
+    # crossing joint leaves a narrower groove with a broken iron seam.
     var sample_point := Vector4(xz.x,xz.dot(dip)+h,xz.y,1.0)
     var parting := bedding.dot(sample_point) + 0.042*broad + 0.012*chip
     var joint := fissure.dot(sample_point) + 0.019*broad

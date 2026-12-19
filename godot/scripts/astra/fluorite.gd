@@ -90,18 +90,18 @@ func _arrange(seed_v: int) -> float:
     _contrast(seed_v)
     return companion
 
-# Weigh the colours seen through the body and its outer zones. Honey,
-# rose and the mistiest colonies keep a dark base even in a dense zone.
+# Only a deep body or a dark shell can carry a pale slab. Even a dark
+# banded specimen has a wide pale middle, so it stays on graphite.
 # The independent draw leaves all growth and badge rolls unchanged.
 func _contrast(seed_v: int) -> void:
-    if zone == Zone.HONEY or zone == Zone.BLOSSOM or weather >= 0.80:
+    if (zone != Zone.CLEAR and zone != Zone.DUSK) or weather >= 0.80:
         return
     var value := water.lerp(rim,0.38).dot(Vector3(0.23,0.62,0.15))
-    if value >= 0.30:
+    var blue := zone == Zone.CLEAR and water.z > water.y and water.y > water.x
+    if value >= 0.30 or (blue and water.z-water.x < 0.39):
         return
     var roll := RandomNumberGenerator.new()
     roll.seed = seed_v ^ 0x321986ad
-    var blue := zone == Zone.CLEAR and water.z > water.y and water.y > water.x
     bed.pale = roll.randf() >= (0.48 if blue else 0.66)
 
 # The archive keeps its original habits, companions and inclusions. A new

@@ -55,6 +55,10 @@ func grow(chance: float) -> void:
     var foot := _seat()
     crust.bed.shade_root(foot,0.19 if chance < 0.33 else 0.107,0.92)
     if chance < 0.18:
+        # Broad blades overhang the foot. A soft penumbra separates
+        # the white tips from a light shelf without tinting the blades.
+        if crust.bed.pale:
+            crust.bed.shade_root(foot,0.34,0.76)
         kind = Form.BARITE
         id = "barite"
         label = "Barite fan"
