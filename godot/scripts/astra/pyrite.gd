@@ -55,7 +55,8 @@ static func roll(seed_v: int) -> Dictionary:
     var ornament := RandomNumberGenerator.new()
     ornament.seed = seed_v ^ 0x4bec105
     var flowers := type!=Form.SUN and ornament.randf()<0.24
-    return {form=type, peacock=film, age=wear, gold=stream.randf(), barite=flowers}
+    return {form=type, peacock=film, age=wear, gold=stream.randf(), barite=flowers,
+        rise=ornament.randf(), tilt=ornament.randf_range(-1.0,1.0)}
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -181,8 +182,8 @@ func _layout() -> void:
     var thickness := _f(0.52,0.75)
     size = Vector3(_f(1.07,1.18),thickness,_f(0.76,0.87))
     if form==Form.RIDGE:
-        slope = hand*_f(0.52,0.89)
-        pitch = _f(0.46,0.87)
+        slope = hand*_f(0.55,0.96)
+        pitch = _f(0.31,0.68)
         size = Vector3(_f(1.19,1.34),thickness*0.78,_f(0.61,0.74))
     elif form==Form.SUN:
         pitch = _f(0.87,1.16)
@@ -204,16 +205,19 @@ func _layout() -> void:
 # The first gift. The tallest cube is flanked by an uneven stair of
 # intergrown, progressively smaller and more tilted individuals.
 func _cluster() -> void:
-    var r := _f(0.415,0.523)
-    var orient := Vector3(_f(-0.19,0.18),_f(0.32,0.83),_f(-0.39,0.24))
-    _grow(_f(-0.29,-0.12),r*_f(0.82,1.07),_f(-0.19,-0.05),r,orient)
-    var right := _f(0.316,0.435)
-    _grow(_f(0.41,0.55),right*_f(0.62,0.93),_f(-0.08,0.14),right,
-            Vector3(_f(-0.21,0.43),_f(-0.79,-0.17),_f(-0.56,0.23)))
-    _grow(-0.69,_f(0.12,0.25),_f(0.04,0.23),_f(0.23,0.36),_angle())
-    _grow(_f(-0.06,0.26),_f(0.08,0.20),_f(0.38,0.49),_f(0.19,0.291),_angle())
+    var lift: float = traits.rise
+    var cant: float = traits.tilt
+    var r := _f(0.407,0.525)+0.041*lift
+    var orient := Vector3(_f(-0.24,0.31),_f(0.26,0.81),_f(-0.35,0.28)+cant*0.41)
+    var x := _f(-0.31,-0.14)+0.15*lift
+    _grow(x,r*(_f(0.71,0.87)+0.51*lift),_f(-0.19,-0.072),r,orient)
+    var right := _f(0.31,0.45)+0.065*(0.5-lift)
+    _grow(_f(0.397,0.568),right*_f(0.55,1.08),_f(-0.23,0.21),right,
+            Vector3(_f(-0.38,0.51),_f(-0.94,-0.13),_f(-0.63,0.36)))
+    _grow(-0.649,_f(0.082,0.26),_f(-0.046,0.296),_f(0.19,0.34),_angle())
+    _grow(_f(-0.15,0.29),_f(0.075,0.235),_f(0.32,0.51),_f(0.163,0.296),_angle())
     if rng.randf()<0.69:
-        _grow(_f(0.13,0.38),r*_f(1.02,1.49),-0.32,_f(0.25,0.33),_angle())
+        _grow(_f(0.17,0.37),r*(_f(0.72,1.25)+0.72*lift),-0.30,_f(0.236,0.338),_angle())
     if rng.randf()<0.77:
         _grow(0.76,0.09,0.24,_f(0.14,0.22),_angle())
     if rng.randf()<0.63:
@@ -230,9 +234,10 @@ func _hopper() -> void:
 
 func _elba() -> void:
     var pent := Crystal.Habit.ELBA
-    var r := _f(0.54,0.67)
-    _grow(-0.20,r*_f(0.78,1.01),-0.12,r,_angle(),pent)
-    _grow(0.47,_f(0.20,0.37),0.01,_f(0.403,0.51),_angle(),pent)
+    var rise: float = traits.rise
+    var r := _f(0.526,0.653)+0.044*rise
+    _grow(-0.274+rise*0.18,r*(_f(0.68,0.86)+0.35*rise),-0.12,r,_angle(),pent)
+    _grow(0.49,_f(0.18,0.37),0.01,_f(0.367,0.497),_angle(),pent)
     _grow(-0.68,0.16,0.145,_f(0.24,0.37),_angle(),pent)
     _grow(0.01,0.113,0.43,_f(0.221,0.315),_angle(),pent)
     _grow(0.61,0.12,0.411,_f(0.14,0.241),_angle(),pent)
@@ -241,13 +246,14 @@ func _elba() -> void:
 
 func _ridge() -> void:
     var oct := Crystal.Habit.OCTAHEDRON
-    var r := _f(0.437,0.575)
-    var dir := Vector3(_f(-0.21,0.27),_f(-0.43,0.53),_f(-0.32,0.36))
-    _grow(0.05,r*0.65,-0.03,r,dir,oct)
-    _grow(-0.55,0.224,0.037,_f(0.36,0.419),_angle(),oct)
-    _grow(0.599,0.23,_f(-0.13,0.12),_f(0.29,0.41),_angle(),oct)
-    _grow(-0.915,0.135,-0.04,_f(0.155,0.23),_angle(),oct)
-    _grow(0.90,0.11,0.123,_f(0.157,0.24),_angle(),oct)
+    var rise: float = traits.rise
+    var r := _f(0.453,0.537)+0.063*rise
+    var dir := Vector3(_f(-0.48,0.09),_f(-0.36,0.31),_f(-0.23,0.29))
+    _grow(0.05,r*(0.61+0.31*rise),-0.054,r,dir,oct)
+    _grow(-0.55,0.24,0.024,_f(0.34,0.453),dir*_f(0.41,1.63),oct)
+    _grow(0.628,0.19+0.15*rise,_f(-0.11,0.103),_f(0.291,0.393),_angle(),oct)
+    _grow(-0.948,0.113,-0.04,_f(0.159,0.233),_angle(),oct)
+    _grow(0.949,0.117,0.102,_f(0.159,0.254),_angle(),oct)
     _grow(-0.22,0.124,0.335,_f(0.184,0.28),_angle(),oct)
     if rng.randf()<0.71:
         _grow(0.30,0.13,-0.31,_f(0.156,0.25),_angle(),oct)

@@ -58,7 +58,7 @@ func _habit() -> void:
     # their distance until only the narrow, sloping lips remain.
     var q := rng.randf_range(0.41,0.61)
     var lip := rng.randf_range(0.021,0.071) + wear*rng.randf_range(0.012,0.092)
-    var tip := rng.randf_range(1.015,1.19)
+    var tip := rng.randf_range(1.253,1.44)
     for k in 3:
         var across := (k+1)%3
         for sign_a: float in [-1.0,1.0]:
@@ -71,7 +71,7 @@ func _habit() -> void:
                     _plane(h,1.0 if habit==Habit.ELBA else 1.0+q-lip,across)
     var trim := rng.randf_range(0.087,0.22)+0.18*wear
     if habit == Habit.OCTAHEDRON:
-        trim = rng.randf_range(1.51,1.65)
+        trim = rng.randf_range(1.518,1.627)
     cut = Vector4(1.0,q,1.0+q-lip,3.0-trim)
     if habit==Habit.ELBA:
         cut = Vector4(0.79,q,1.0,3.0)
