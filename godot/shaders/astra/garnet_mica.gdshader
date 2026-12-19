@@ -78,11 +78,13 @@ void fragment() {
         // blue rim and roof as the garnet. Dark gaps between the lights
         // travel along the threads when the specimen turns.
         float wire = step(0.94,face);
-        float oxide = 0.39*COLOR.g+0.27*dust+plate.g*0.49+0.15*(grit.x-0.5);
+        vec2 pits = texture(relief,p*5.17).rg;
+        float oxide = 0.34*COLOR.g+0.24*dust+plate.g*0.46+0.25*pits.y+0.18*(grit.x-0.5);
         float bare = smoothstep(0.13,0.82,COLOR.a+0.18*COLOR.b-0.32*oxide);
         float polish = bare*(1.0-0.72*smoothstep(0.47,0.86,oxide));
         vec3 dent = u*(grit.x-0.5)+v*(grit.y-0.5);
-        rough = 0.27-0.16*polish;
+        rough = 0.39-0.23*polish;
+        dent += 0.79*(u*(pits.y-0.5)+v*(pits.x-0.5));
         vec3 n = normalize(NORMAL+(dent-NORMAL*dot(dent,NORMAL))*rough);
         vec3 r = reflect(-VIEW,n);
         float blur = 0.14+0.16*(1.0-polish)+0.05*wire;
@@ -93,17 +95,17 @@ void fragment() {
         float roof = smoothstep(0.69-blur,0.96,dot(r,vec3(0.08,0.93,-0.36)));
         float card = smoothstep(0.77-blur,0.98,dot(r,vec3(0.73,-0.22,0.647)));
         float horizon = 1.0-smoothstep(0.035,0.055+blur,abs(r.y+0.16*r.x+0.14));
-        vec3 lamps = vec3(1.0,0.93,0.79)*(key*4.6+card*0.91)
-                   + vec3(0.72,0.87,1.0)*(rim*3.1+roof*1.65+horizon*0.68);
-        vec3 sky = vec3(0.021,0.026,0.038)*(0.18+6.9*smoothstep(0.23,0.81,r.y));
+        vec3 lamps = vec3(1.0,0.93,0.79)*(key*2.67+card*0.38)
+                   + vec3(0.72,0.87,1.0)*(rim*1.39+roof*0.63+horizon*0.21);
+        vec3 sky = vec3(0.021,0.026,0.038)*(0.36+6.1*smoothstep(0.10,0.86,r.y));
         vec3 silver = mix(vec3(0.23,0.12,0.064),vec3(1.0,0.98,0.97),polish);
-        color = silver*(0.041+0.29*polish);
+        color = silver*(0.064+0.16*polish);
         grain = 0.69+0.26*COLOR.r;
         ao = 0.57+0.43*contact;
         shine = 0.48;
         gloss = 0.46-0.28*polish;
         metal = 1.0;
-        emission = silver*(lamps+sky)*(0.016+polish*(0.83+0.35*wire));
+        emission = silver*(lamps+sky)*(0.041+polish*(0.81-0.26*wire));
     } else {
         float height = COLOR.b;
         float side = COLOR.g;

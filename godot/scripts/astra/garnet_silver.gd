@@ -67,21 +67,35 @@ func _outcrop(a: Vector3, b: Vector3, n: Vector3, k: int) -> void:
     var size := smoothstep(-0.42+0.16*k,0.51,richness)
     if size<0.064:
         return
-    var r := (0.0062+0.024*size)*(1.0-0.38*k)
-    var reach := d*0.5+1.7*r
-    if host.sites.occupied(p,reach):
+    var r := (0.0065+0.027*size)*(1.0-0.39*k)
+    if host.sites.occupied(p,d*0.5+2.03*r):
         return
+    var u := (b-a).normalized()
+    var v := u.cross(n)
     var front := n.dot(VIEW)
     if front>0.15 and d>0.011 and host.sites._front(p+n*0.025):
         starts.append(Vector3(0.69*p.dot(VIEW)+0.29*front+0.31*size+_f(-0.19,0.19),roots.size(),r))
         roots.append(p)
         normals.append(n)
-        tangents.append((b-a).normalized())
+        tangents.append(u)
+    # A lenticular plate pinches out into the schist. Even on a flat
+    # triangle its edge wanders and its thickness varies independently.
     var shade := Color(_f(0.48,1.0),rng.randf(),size)
-    var axis := (b-a).normalized()
-    _wire(a-axis*r*0.27,b+axis*r*0.27,n,r*_f(0.69,1.21),r*_f(0.69,1.21),shade,0.86)
+    var centers := PackedVector3Array([a-u*r*0.69-n*r*0.24])
+    var sizes := PackedFloat32Array([0])
+    var spans := clampi(ceili(d/0.039),1,4)
+    for j in spans+1:
+        var t := float(j)/spans
+        var mid := sin(PI*t)
+        var warp := v*_f(-0.28,0.28)+n*_f(-0.07,0.14)
+        centers.append(a.lerp(b,t)+r*warp*(0.39+0.61*mid))
+        sizes.append(r*_f(0.63,1.12)*(1.0+0.19*mid))
+    centers.append(b+u*r*0.69-n*r*0.24)
+    sizes.append(0)
+    _strand(centers,sizes,n,shade,false)
 
-# Sparse branching bundles of ductile, curled wire on richer stretches.
+# Small bundles of ductile silver curl out from the richest folds. A
+# shared bend and handedness keeps the strands together at the root.
 func _clusters() -> void:
     starts.sort()
     var chosen := PackedVector3Array()
@@ -91,81 +105,104 @@ func _clusters() -> void:
         var p := roots[i]
         var clear := true
         for anchor in chosen:
-            if anchor.distance_squared_to(p)<0.069:
+            if anchor.distance_squared_to(p)<0.093:
                 clear = false
                 break
         if not clear:
             continue
         var n := normals[i]
-        var u := tangents[i]
-        var r := clampf(entry.z*0.78,0.0083,0.019)
-        var rise := p+n*r*0.57
-        var stride := _f(0.022,0.038)
-        for k in rng.randi_range(3,6):
-            var dir := (n*_f(0.19,0.92)+u.rotated(n,_f(-PI,PI))).normalized()
-            var bend := _f(-0.83,0.84)
-            var cursor := rise
-            var size := r*_f(0.51,1.0)
+        var u := tangents[i].rotated(n,_f(-1.41,1.41))
+        var v := n.cross(u)
+        var r := clampf(entry.z*0.81,0.011,0.023)
+        var stride := _f(0.012,0.021)
+        var wind := _f(0.16,0.39)*(-1 if rng.randf()<0.5 else 1)
+        var strands := rng.randi_range(3,5)
+        for k in strands:
+            var size := r*(1.0 if k==0 else _f(0.38,0.79))
+            var origin := p + u*_f(-0.49,0.49)*r+v*_f(-0.51,0.51)*r
+            var dir := (n*_f(0.78,1.29)+u*_f(-0.47,1.0)+v*_f(-0.93,0.63)).normalized()
+            var bend := (v+n*_f(-0.79,0.61)+u*_f(-0.54,0.68)).normalized()
+            var turn := wind*_f(0.69,1.27)*(-1 if k==2 else 1)
+            var cursor := origin
             var shade := Color(_f(0.69,1.0),rng.randf(),_f(0.66,1.0))
-            for step in rng.randi_range(3,7):
-                var point := cursor+dir*stride*_f(0.7,1.14)
-                var end := size*_f(0.62,1.04)
-                if host.sites.occupied((cursor+point)*0.5,0.57*stride+size*1.12):
+            var steps := rng.randi_range(11,17) if k==0 else rng.randi_range(5,14)
+            var path := PackedVector3Array([origin-n*size*0.63,origin])
+            var radii := PackedFloat32Array([0,size])
+            for step in steps:
+                var t := float(step+1)/steps
+                var point := cursor+dir*stride*_f(0.84,1.14)
+                var end := size*(1.04-0.66*t)*_f(0.84,1.08)
+                if host.sites.occupied(point,end*1.32+0.58*stride):
                     break
-                _wire(cursor,point,dir.cross(n).normalized(),size,end,shade,1.0)
-                if step>1 and rng.randf()<0.45:
-                    var branch := dir.rotated(n,_f(0.68,1.19))
-                    var bud := point+branch*stride*1.04
-                    if not host.sites.occupied((bud+point)*0.5,0.52*stride+end):
-                        _wire(point,bud,branch.cross(n).normalized(),end*0.81,end*0.39,shade,1.0)
+                path.append(point)
+                radii.append(end)
                 cursor = point
-                size = end
-                dir = dir.rotated(n,bend+_f(-0.38,0.38)).rotated(u,_f(-0.49,0.41))
+                dir = dir.rotated(bend,turn+_f(-0.11,0.11)).rotated(u,_f(-0.12,0.12))
+            if path.size()>=5:
+                radii[-1] = 0.0
+                _strand(path,radii,u,shade,true)
         chosen.append(p)
-        if chosen.size()>=5:
+        if chosen.size()>=4:
             break
 
-# Extrude an oval along each outcrop. Keep a little hammering in the
-# normals. Colour alpha measures exposure above the dark seam floor.
-func _wire(a: Vector3, b: Vector3, n: Vector3, ra: float, rb: float, shade: Color, h: float) -> void:
-    var batch := host.grains
-    var along := (b-a).normalized()
-    var side := along.cross(n).normalized()
-    var uv := Vector2(Mica.Kind.SILVER,h)
-    var prev := n*h
-    var slope := along*clampf((ra-rb)/a.distance_to(b),-0.54,0.54)
-    var prev_n := (n/h+slope).normalized()
-    var exposed := shade
-    var cap := shade
-    cap.a = 0.41 if h==1.0 else 0.19
-    for i in range(1,SIDES+1):
-        var t := i*TAU/SIDES
-        var rad := n*(cos(t)*h)+side*sin(t)
-        var a0 := a+prev*ra
-        var a1 := a+rad*ra
-        var b0 := b+prev*rb
-        var b1 := b+rad*rb
-        var next_n := (n*(cos(t)/h)+side*sin(t)+slope).normalized()
-        var outward := (prev_n+next_n).normalized()
-        var m := prev_n.lerp(outward,0.24).normalized()
-        var l := next_n.lerp(outward,0.24).normalized()
-        var tint := shade
-        tint.a = 0.94 if h==1.0 else maxf(0.0,cos(t))
-        batch.triangle(a,a0,a1,-along,cap,uv)
-        batch.triangle(b,b0,b1,along,cap,uv)
-        batch.vertex(a0,m,exposed,uv)
-        batch.vertex(b0,m,exposed,uv)
-        batch.vertex(b1,l,tint,uv)
-        batch.vertex(a0,m,exposed,uv)
-        batch.vertex(b1,l,tint,uv)
-        batch.vertex(a1,l,tint,uv)
-        var anchor := (a0+a1+b1)/3.0
-        var facing := outward.dot(VIEW)
-        var score := anchor.dot(VIEW)+0.12*facing+ra*3.1
-        if facing>0.24 and score>best:
-            best = score
-            pin = [anchor,outward]
-        prev = rad
-        prev_n = next_n
-        exposed = tint
+# Sweep a continuous oval along the path. Collapse the end rings into
+# points so there are no open ends or flat caps between bends.
+func _strand(path: PackedVector3Array, sizes: PackedFloat32Array, n: Vector3,
+        shade: Color, wire: bool) -> void:
+    var along := (path[-1]-path[0]).normalized()
+    var uv := Vector2(Mica.Kind.SILVER,1.0 if wire else 0.86)
+    var sides := 6 if wire else SIDES
+    var prev := PackedVector3Array()
+    var normals_a := PackedVector3Array()
+    var tints := PackedColorArray()
+    for i in path.size():
+        var ring := PackedVector3Array()
+        var normals_b := PackedVector3Array()
+        var next := PackedColorArray()
+        if wire:
+            along = (path[mini(i+1,path.size()-1)]-path[maxi(i-1,0)]).normalized()
+            n = n.slide(along).normalized()
+        var side := along.cross(n)
+        var h := _f(0.73,0.93) if wire else _f(0.44,0.84)
+        var twist := 0.0 if wire else _f(-0.15,0.15)
+        var root := smoothstep(0.0,3.8,float(i))
+        for j in sides:
+            var t := j*TAU/sides+twist
+            var wave := cos(t)
+            var rad := n*(wave*h)+side*sin(t)
+            var m := (n*(wave/h)+side*sin(t)).normalized()
+            var tint := shade
+            tint.a = 0.36+0.57*root if wire else maxf(0.0,wave)
+            ring.append(path[i]+rad*sizes[i]*_f(0.83,1.12))
+            normals_b.append(m)
+            next.append(tint)
+        if i>0:
+            for j in sides:
+                if i<path.size()-1:
+                    _face(prev[j-1],ring[j-1],ring[j],normals_a[j-1],normals_b[j-1],normals_b[j],
+                        tints[j-1],next[j-1],next[j],uv)
+                if i>1:
+                    _face(prev[j-1],ring[j],prev[j],normals_a[j-1],normals_b[j],normals_a[j],
+                        tints[j-1],next[j],tints[j],uv)
+        prev = ring
+        normals_a = normals_b
+        tints = next
     wires += 1
+
+func _face(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3,
+        ca: Color, cb: Color, cc: Color, uv: Vector2) -> void:
+    var outward := (c-a).cross(b-a)
+    if outward.length_squared()<1e-18:
+        return
+    outward = outward.normalized()
+    var batch := host.grains
+    var flat := 0.18 if uv.y==1.0 else 0.46
+    batch.vertex(a,na.lerp(outward,flat).normalized(),ca,uv)
+    batch.vertex(b,nb.lerp(outward,flat).normalized(),cb,uv)
+    batch.vertex(c,nc.lerp(outward,flat).normalized(),cc,uv)
+    var anchor := (a+b+c)/3.0
+    var facing := outward.dot(VIEW)
+    var score := anchor.dot(VIEW)+0.13*facing+0.05*ca.a
+    if facing>0.24 and score>best:
+        best = score
+        pin = [anchor,outward]
