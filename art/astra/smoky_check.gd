@@ -4,6 +4,7 @@ extends SceneTree
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Layout := preload("res://scripts/astra/smoky_layout.gd")
+const Matrix := preload("res://scripts/astra/smoky_matrix.gd")
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
@@ -13,7 +14,32 @@ func _init() -> void:
     if args.has("list"):
         quit(census(int(args[1]) if args.size()>1 else 48))
         return
+    if args.has("rock"):
+        quit(rocks())
+        return
     quit(1)
+
+func rocks() -> int:
+    var failures := 0
+    for seed_v in [1,6,9,10,11,15,21,24,30]:
+        var plan := Layout.new(seed_v)
+        plan.grow()
+        var matrix := Matrix.new()
+        var t := Time.get_ticks_usec()
+        matrix.make(seed_v,plan)
+        var vertices := matrix.batch.positions
+        var elapsed := (Time.get_ticks_usec()-t)*0.001
+        var residual := Vector3.ZERO
+        var volume := 0.0
+        for i in range(0,vertices.size(),3):
+            var a := vertices[i]
+            var area := (vertices[i+2]-a).cross(vertices[i+1]-a)
+            residual += area
+            volume += a.dot(area)/6.0
+        if residual.length()>0.0001 or volume<0.1: failures += 1
+        print("ROCK ",seed_v," ",plan.share.kind," ",vertices.size()/3,
+                " triangles, volume %.3f, residual %.8f, %.1f ms" % [volume,residual.length(),elapsed])
+    return int(failures>0)
 
 func census(count: int) -> int:
     var counts := {}
