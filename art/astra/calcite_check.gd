@@ -154,7 +154,8 @@ func triangle_hit(batch: Batch, p: Vector3,n: Vector3) -> bool:
     for i in range(0,vs.size(),3):
         if n.dot(batch.normals[i])<0.999:
             continue
-        if ((vs[i]+vs[i+1]+vs[i+2])/3.0).distance_squared_to(p)<1e-10:
+        var b := (vs[i+1]+vs[i+2])*0.5
+        if Geometry3D.get_closest_point_to_segment(p,vs[i],b).distance_squared_to(p)<1e-10:
             return true
     return false
 
