@@ -201,10 +201,19 @@ func _arrange(seed_v: int, spread := 1.0) -> void:
         size.y *= 0.82
     size *= Vector3(spread,1.0,spread)
     var frame := Basis(Vector3.BACK,slope/spread)*Basis(Vector3.RIGHT,pitch/spread)*Basis(Vector3.UP,_f(-0.22,0.22))
+    # Present the mineral side throughout the turn from the side view
+    # into +Z. Apply the same yaw to the schist, roots and facet frames.
+    var turn := Basis.IDENTITY
+    if form==Form.SEAM:
+        turn = Basis(Vector3.UP,0.40-atan2(frame.y.x,frame.y.z))
+        frame = turn*frame
     bed = Schist.new(seed_v,frame,size)
     match form:
         Form.PAIR: _pair()
-        Form.SEAM: _seam()
+        Form.SEAM:
+            _seam()
+            for gem in gems:
+                gem.frame = turn*gem.frame
         Form.CROWN: _crown()
         _: _outcrop()
     if cut==1.5:
