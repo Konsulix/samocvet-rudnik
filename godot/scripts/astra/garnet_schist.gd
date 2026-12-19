@@ -97,7 +97,7 @@ func _carve() -> void:
     var layers := rng.randi_range(13,20)-roundi(5.0*block)
     for k in range(1,layers+1):
         var t := 1.0-pow(1.0-k/float(layers),1.34)
-        var toe := smoothstep(0.61,1.0,t)
+        var toe := smoothstep(0.43,0.87,t)
         var r := 1.0-0.81*pow(t,2.2+block*1.52) + 0.05*sin(PI*t) + rng.randf_range(-0.043,0.038)
         var ring := PackedVector3Array()
         for j in SEGMENTS:
@@ -107,24 +107,37 @@ func _carve() -> void:
             var w := r + 0.122*warp + rng.randf_range(-0.031,0.031)
             w -= (0.06+0.28*block)*cleft*cleft*sin(PI*t)
             var p := edge*maxf(0.08,w) + drift*(t*t)
-            var down := t*thickness*(1.0+(skew*edge.x+0.13*edge.z)*(1.0-0.76*toe))
-            down += toe*0.071*warp
+            var down := t*thickness*(1.0+skew*edge.x+0.13*edge.z)
             var fold := ridge * (0.32*warp+strike*edge.x)*sin(PI*t)
-            p.y = (1.0-t)*elevation(edge.x,edge.z) - down + fold + rng.randf_range(-0.015,0.015)
+            p.y = lerpf((1.0-t)*elevation(edge.x,edge.z)-down+fold,_sole(p,drift,skew),toe)
+            p.y += rng.randf_range(-0.015,0.015)
             ring.append(frame*p)
         _join(prev,ring,0.54-0.32*t)
         prev = ring
-    _bottom(prev,frame*(drift-Vector3.UP*thickness*1.095))
+    _bottom(prev,drift,skew)
+
+# Across the underside, folds follow the fractured bed in XZ instead
+# of repeating the same irregularities on every concentric outline.
+func _sole(p: Vector3, drift: Vector3, skew: float) -> float:
+    var u := (p.x-drift.x)/width
+    var v := (p.z-drift.z)/depth
+    var reach := u*u+v*v
+    var split := relief.get_noise_2d(0.97*p.x+phase,1.26*p.z)
+    var cleft := absf(sin(p.x*4.7+p.z*2.35+0.62*split+phase))
+    return -thickness*(1.024-0.41*reach+0.39*skew*u+0.081*v)+0.116*split-0.048*cleft
 
 # Close the narrow end of the stone with three successively coarser
 # broken rims. A single fan leaves long radial facets on thin slabs.
-func _bottom(prev: PackedVector3Array, foot: Vector3) -> void:
+func _bottom(prev: PackedVector3Array, drift: Vector3, skew: float) -> void:
+    var foot := drift+Vector3.UP*_sole(drift,drift,skew)
+    var inv := frame.transposed()
     for level in 3:
         var ring := PackedVector3Array()
         for j in range(0,prev.size(),2):
-            var p := prev[j].lerp(prev[j-1],rng.randf_range(0.16,0.61))
+            var p := inv*prev[j].lerp(prev[j-1],rng.randf_range(0.16,0.61))
             p = p.lerp(foot,rng.randf_range(0.30,0.51))
-            ring.append(p+frame.y*rng.randf_range(-0.018,0.018)/(level+1.0))
+            p.y = _sole(p,drift,skew)+rng.randf_range(-0.018,0.018)/(level+1.0)
+            ring.append(frame*p)
         for j in ring.size():
             var a := prev[2*j-2]
             var b := prev[2*j-1]
@@ -135,7 +148,7 @@ func _bottom(prev: PackedVector3Array, foot: Vector3) -> void:
             _facet(b,c,ring[j],tone)
         prev = ring
     for j in prev.size():
-        _facet(prev[j-1],prev[j],foot,Color(0.22,0.2,0))
+        _facet(prev[j-1],prev[j],frame*foot,Color(0.22,0.2,0))
 
 func bind(mat: ShaderMaterial, centers: PackedVector4Array) -> void:
     mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
