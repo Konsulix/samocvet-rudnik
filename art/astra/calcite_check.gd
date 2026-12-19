@@ -37,11 +37,10 @@ func sealed(gem: Habit, index: int) -> void:
         for i in poly.size():
             var a := poly[i-1]
             var b := poly[i]
-            if a.distance_squared_to(b)<1.0e-8:
-                continue
+            check(a!=b,"collapsed edge")
             var found := false
             for j in range(0,edges.size(),2):
-                if edges[j].distance_squared_to(b)<1.0e-8 and edges[j+1].distance_squared_to(a)<1.0e-8:
+                if edges[j]==b and edges[j+1]==a:
                     edges.remove_at(j+1)
                     edges.remove_at(j)
                     found = true
@@ -51,6 +50,32 @@ func sealed(gem: Habit, index: int) -> void:
                 edges.append(b)
     if not edges.is_empty():
         check(false,"unpaired crystal edges %d %s" % [index,str(edges)])
+
+func mesh_check(batch: Batch) -> void:
+    var edges := {}
+    var ids := {}
+    var coords := PackedVector3Array()
+    var bad := 0
+    for k in range(0,batch.positions.size(),3):
+        for j in 3:
+            var a := batch.positions[k+j]
+            var b := batch.positions[k+(j+1)%3]
+            if not ids.has(a):
+                ids[a] = coords.size()
+                coords.append(a)
+            if not ids.has(b):
+                ids[b] = coords.size()
+                coords.append(b)
+            var e := Vector2i(ids[a],ids[b])
+            if edges.has(e) or a==b:
+                bad += 1
+            edges[e] = true
+    var longest := 0.0
+    for e: Vector2i in edges:
+        if not edges.has(Vector2i(e.y,e.x)):
+            bad += 1
+            longest = maxf(longest,coords[e.x].distance_to(coords[e.y]))
+    check(bad==0,"bad rendered edges %d longest %.7f" % [bad,longest])
 
 func contacts(seam: Seam) -> void:
     var attached: Array[int] = []
@@ -121,6 +146,7 @@ func inspect(sd: int) -> Seam:
     check(ms<1000.0,"build time %.2f" % ms)
     var seam := sample.seam
     var labels := sample.labels
+    mesh_check(labels.glass)
     var traits: Dictionary = root.get_meta("astra_genes")
     var points: Dictionary = root.get_meta("grown")
     var expected := int(seam.group!=Seam.Group.CREST)+int(seam.deposit!=Seam.Deposit.NONE)+int(sample.guest!=null)
@@ -164,6 +190,15 @@ func run() -> void:
         check(seam.gems.size()<=Seam.MAX_GEMS,"uniform capacity")
         if not args.has("list"):
             contacts(seam)
+            if args.has("mesh") and not args.has("pins"):
+                var grit := FastNoiseLite.new()
+                grit.seed = sd ^ 0x7d21295
+                grit.frequency = 3.2
+                grit.fractal_octaves = 2
+                var glass := Batch.new()
+                for i in seam.gems.size():
+                    seam.gems[i].emit(glass,i,grit)
+                mesh_check(glass)
             if sd==begin or sd==end or args.has("all"):
                 topology(seam)
     if args.has("pins"):

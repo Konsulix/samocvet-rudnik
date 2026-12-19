@@ -186,6 +186,15 @@ func blocks(p: Vector3, direction: Vector3, pad := 0.0) -> bool:
             return false
     return true
 
+# The clipped ring is already clockwise. At a sharp point, a bevel
+# can face away from its parent plane. Keep its winding, even there.
+func _facet(batch: Batch, a: Vector3, b: Vector3, c: Vector3,
+        local_normal: Vector3, tint: Color, uv: Vector2) -> void:
+    var n := frame*local_normal
+    batch.local_vertex(a,n,tint,uv)
+    batch.local_vertex(b,n,tint,uv)
+    batch.local_vertex(c,n,tint,uv)
+
 # The unbroken faces are single planes. The two sides of a worn ridge
 # sample the same local points along its length, right down to the nicks.
 func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
@@ -228,6 +237,6 @@ func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
             var c := lip[j]
             var d := lip[j-1]
             var rim := Color(tone,wear,1.0,tint.a)
-            batch.local_tri(mid,a,b,n,tint,uv)
-            batch.local_tri(a,d,c,n,rim,uv)
-            batch.local_tri(a,c,b,n,rim,uv)
+            _facet(batch,mid,a,b,n,tint,uv)
+            _facet(batch,a,d,c,(c-a).cross(d-a).normalized(),rim,uv)
+            _facet(batch,a,c,b,(b-a).cross(c-a).normalized(),rim,uv)
