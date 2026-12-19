@@ -190,7 +190,7 @@ func _shadows() -> ImageTexture:
     pic.generate_mipmaps()
     return ImageTexture.create_from_image(pic)
 
-func finish(parent: Node3D) -> void:
+func finish(parent: Node3D,field: RefCounted) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/gold_lode.gdshader")
     mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
@@ -204,4 +204,5 @@ func finish(parent: Node3D) -> void:
     mat.set_shader_parameter("joint_dir",joint)
     mat.set_shader_parameter("talus",talus)
     mat.set_shader_parameter("bed",Vector4(width,height,fault,1.0 if reef else 0.0))
+    field.bind(mat)
     rock.finish(parent,"Lode",mat,"base")

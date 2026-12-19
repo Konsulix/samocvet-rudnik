@@ -8,6 +8,9 @@ uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
 uniform mat3 strata;
 uniform vec4 assay; // age, fineness, oxide abundance in pits, phase
 uniform float alloy;
+uniform sampler3D surrounds : filter_linear, repeat_disable;
+uniform vec3 volume_origin;
+uniform float volume_scale;
 
 varying vec3 site;
 varying vec3 position_view;
@@ -76,6 +79,16 @@ void fragment() {
     vec3 r = reflect(-VIEW,n);
     vec3 ray = normalize(r+position_view*0.205);
     vec3 incident = room(ray,rough);
+    // Only the reflected ray sees another ribbon (a second, warmer
+    // reflection) or a piece of darker, diffuse rock instead of the sky.
+    vec3 loc = (site-volume_origin)*volume_scale+0.5;
+    vec3 direction = transpose(object_to_view)*r*volume_scale;
+    vec3 bias = axis*volume_scale;
+    vec2 near_hit = texture(surrounds,loc+bias*0.097+direction*0.092).rg;
+    vec2 mid_hit = texture(surrounds,loc+bias*0.068+direction*0.213).rg;
+    vec2 far_hit = texture(surrounds,loc+bias*0.046+direction*0.36).rg;
+    vec2 hits = max(near_hit,max(0.86*mid_hit,0.61*far_hit));
+    vec2 nearby = texture(surrounds,loc+bias*0.175).rg;
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
     vec3 f0 = mix(vec3(1.0,0.456,0.047),vec3(1.0,0.595,0.092),assay.y);
     float height = (strata*site).y;
@@ -83,6 +96,11 @@ void fragment() {
     f0 = mix(f0,vec3(0.99,0.81,0.46),silver);
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
     float sky = clamp(COLOR.g*(0.46+0.54*smoothstep(-0.06,0.21,height))*(1.0-0.58*pit),0.09,1.0);
+    vec3 bounce = f0*(incident*0.27+vec3(0.19,0.15,0.09));
+    incident = mix(incident,bounce,0.88*smoothstep(0.09,0.83,hits.r));
+    vec3 ground = vec3(0.15,0.145,0.139)*(0.49+0.87*wide.b);
+    incident = mix(incident,ground,0.87*smoothstep(0.02,0.8,hits.g));
+    sky *= 1.0-0.42*min(1.0,nearby.r+nearby.g);
     float oxide = assay.z*smoothstep(0.60,0.97,wide.a*0.5+0.65*pit+0.30*wide.b);
     vec3 gold = incident*fresnel*mix(f0*0.32,vec3(1.0),sky)*sky;
     ALBEDO = mix(gold,gold*vec3(0.34,0.164,0.073),oxide);

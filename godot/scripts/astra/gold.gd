@@ -10,6 +10,7 @@ const Placer := preload("res://scripts/astra/gold_placer.gd")
 const Reef := preload("res://scripts/astra/gold_reef.gd")
 const Sites := preload("res://scripts/astra/gold_sites.gd")
 const Companion := preload("res://scripts/astra/gold_companion.gd")
+const Field := preload("res://scripts/astra/gold_field.gd")
 
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
 
@@ -118,13 +119,16 @@ func _make(seed_v: int) -> Node3D:
     if habit!=Habit.REEF:
         _scatter()
     var sites := Sites.new(bed,smith)
+    var accessory := PackedVector3Array()
     var companion: String = picks.companion
     if not companion.is_empty():
         var bloom := Companion.new(seed_v,companion,sites)
         _pin(companion,bloom.title,bloom.pin)
         bloom.finish(root,companion)
-    bed.finish(root)
-    smith.metal(root,1.0 if alloy else 0.0)
+        accessory = bloom.grain.positions
+    var field := Field.new(smith.positions,bed.rock.positions,accessory)
+    bed.finish(root,field)
+    smith.metal(root,1.0 if alloy else 0.0,field)
     smith.set_mass(root,bed.rock,0.74,19.3)
     var grown := sites.labels(targets)
     root.set_meta("astra_genes",genes)
