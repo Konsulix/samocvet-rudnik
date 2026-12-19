@@ -166,6 +166,9 @@ func inspect(node: Node3D) -> String:
     var sha := HashingContext.new()
     sha.start(HashingContext.HASH_SHA256)
     sha.update(var_to_bytes([genes,grown,glow]))
+    if scr.resource_path.ends_with("/fluorite.gd"):
+        check(node.has_meta("life_spots") and node.has_meta("companion_slot"),"missing placement data")
+        sha.update(var_to_bytes([node.get_meta("life_spots"),node.get_meta("companion_slot")]))
     var triangles := 0
     var surfaces := 0
     for part in node.find_children("*","Node3D",true,false):

@@ -284,7 +284,7 @@ func _join_rings(mesh: Batch, outer: PackedVector3Array, inner: PackedVector3Arr
             j += 1
         mesh.triangle(a, b, c, (b-a).cross(c-a), shade)
 
-func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderMaterial:
+func _block(survey: Callable) -> Batch:
     var mesh := Batch.new()
     var prev := PackedVector3Array()
     for j in LIP + WALL + BASE + 1:
@@ -305,6 +305,33 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderM
         if j == LIP+1:
             surface = mesh.positions.duplicate()
             _index()
+            if survey.is_valid() and not survey.call(): return null
+    return mesh
+
+# If overhangs have covered the entire cap, expose a little more of
+# this same tilted bed, preferentially towards the viewer. Keep the
+# original cut angles, seed, height field and attachment points.
+func _more_lip() -> void:
+    width *= 1.075
+    depth *= 1.32
+    for i in outline.size():
+        var p := outline[i]
+        outline[i] = p*Vector2(1.075,1.32 if p.y>0.0 else 1.16)
+    for i in breaks.size():
+        var f := breaks[i]
+        f.x /= 1.075
+        f.y /= 1.32 if f.y>0.0 else 1.16
+        breaks[i] = f
+
+func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3,
+        survey: Callable = Callable()) -> ShaderMaterial:
+    var start := rng.state
+    var mesh := _block(survey)
+    while mesh == null:
+        rng.state = start
+        grid.clear()
+        _more_lip()
+        mesh = _block(survey)
     _polish(mesh)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite_matrix.gdshader")

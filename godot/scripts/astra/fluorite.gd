@@ -21,6 +21,8 @@ var habit := Habit.POCKET
 var hopper := false
 var zone := Zone.CLEAR
 var bed: Matrix
+var sites: Sites
+var original_sizes := PackedFloat32Array()
 var cells: Array[Cell] = []
 var genes := {}
 var grown := {}
@@ -200,9 +202,19 @@ func _age(seed_v: int, integ: int) -> void:
         c.cleave(history)
     for c in cells:
         c.nick(history)
-    _damage(seed_v,integ)
     for pair in joints:
         pair[0].join(pair[1])
+    sites = Sites.new(seed_v,bed)
+    if integ < 88:
+        # Keep free ledges in the same places when a corner breaks off.
+        for i in cells.size():
+            var intact := Batch.new()
+            cells[i].draw(intact,i)
+            sites.shade(intact,cells[i].center)
+            original_sizes.append(cells[i].size)
+        _damage(seed_v,integ)
+        for pair in joints:
+            pair[0].join(pair[1])
     for key in anchors:
         var host: Cell = anchors[key]
         grown[key] = [host.surface(grown[key][0][0]-host.center)]
@@ -455,18 +467,17 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     optics.resize(LIMIT)
     high.resize(LIMIT)
     low.resize(LIMIT)
-    var lode := bed.bake(parent, centers, water)
-    lode.set_shader_parameter("spins",spins)
-    lode.set_shader_parameter("habit",optics)
-    lode.set_shader_parameter("limonite",genes.has("limonite"))
     var prisms: Array[Batch] = []
-    var sites := Sites.new(seed_v,bed)
     for i in cells.size():
         var prism := Batch.new()
         cells[i].draw(prism,i)
-        sites.shade(prism,cells[i].center)
+        if original_sizes.is_empty() or cells[i].size > original_sizes[i]+0.00001:
+            sites.shade(prism,cells[i].center)
         prisms.append(prism)
-    sites.plan()
+    var lode := bed.bake(parent, centers, water, sites.plan)
+    lode.set_shader_parameter("spins",spins)
+    lode.set_shader_parameter("habit",optics)
+    lode.set_shader_parameter("limonite",genes.has("limonite"))
     parent.set_meta("life_spots",sites.life)
     parent.set_meta("companion_slot",sites.slot)
     var crust := Druse.new(seed_v,bed,cells)

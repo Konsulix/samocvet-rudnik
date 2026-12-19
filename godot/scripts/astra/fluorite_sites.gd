@@ -74,8 +74,8 @@ func _pick_slot(samples: Array) -> void:
         var p: Vector3 = row[0]
         var n: Vector3 = row[1]
         var r := minf(MAX_RADIUS,row[2]-0.006)
-        var quality: float = 0.014*row[3]+0.044*p.z+0.083*(n.y-0.8)
-        while r>0.008 and r+quality>best:
+        var quality: float = 0.012*row[3]+0.034*p.z+0.071*(n.y-0.8)
+        while r>=0.075 and r+quality>best:
             if _seat(p,r):
                 best = r+quality
                 slot = {"pos":p,"normal":n,"size":r}
@@ -108,18 +108,20 @@ func _pick_life(samples: Array, target: int) -> void:
                 pockets.append(p)
                 if life.size()==target: return
 
-func plan() -> void:
+func plan() -> bool:
+    slot.clear()
     var choices := []
     var target := rng.randi_range(27,39)
     var offset := rng.randi_range(0,5)
     _floor(choices,offset,6)
     _pick_slot(choices)
     _pick_life(choices,target)
-    if life.size()<20 or slot.get("size",0.0)<0.070:
+    if life.size()<20:
         for i in 6:
             if i != offset: _floor(choices,i,6)
         _pick_slot(choices)
         _pick_life(choices,target)
+    return life.size() >= 20 and not slot.is_empty()
 
 func allows(p: Vector3, radius: float) -> bool:
     if not slot.is_empty():
