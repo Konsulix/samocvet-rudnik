@@ -21,7 +21,7 @@ func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
 func facet(a: Vector3,b: Vector3,c: Vector3,na: Vector3,nb: Vector3,nc: Vector3,
-        stain: Color, flatness := 0.0) -> void:
+        stain: Color, flatness := 0.0,zone := Vector3.ZERO) -> void:
     var n := (b-a).cross(c-a)
     if n.length_squared()<1e-18:
         return
@@ -31,25 +31,27 @@ func facet(a: Vector3,b: Vector3,c: Vector3,na: Vector3,nb: Vector3,nc: Vector3,
         na = na.lerp(n,flatness).normalized()
         nb = nb.lerp(n,flatness).normalized()
         nc = nc.lerp(n,flatness).normalized()
-    vertex(a,na,stain)
+    vertex(a,na,stain,Vector2(zone.x,0))
     if flip:
-        vertex(b,nb,stain)
-        vertex(c,nc,stain)
+        vertex(b,nb,stain,Vector2(zone.y,0))
+        vertex(c,nc,stain,Vector2(zone.z,0))
     else:
-        vertex(c,nc,stain)
-        vertex(b,nb,stain)
+        vertex(c,nc,stain,Vector2(zone.z,0))
+        vertex(b,nb,stain,Vector2(zone.y,0))
 
 func bridge(p: PackedVector3Array,q: PackedVector3Array,pn: PackedVector3Array,
-        qn: PackedVector3Array, stain: Color, flatness: float) -> void:
+        qn: PackedVector3Array,stain: Color,flatness: float,from_zone := 0.0,to_zone := 0.0) -> void:
     for j in p.size():
-        facet(p[j-1],p[j],q[j],pn[j-1],pn[j],qn[j],stain,flatness)
-        facet(q[j],q[j-1],p[j-1],qn[j],qn[j-1],pn[j-1],stain,flatness)
+        facet(p[j-1],p[j],q[j],pn[j-1],pn[j],qn[j],stain,flatness,Vector3(from_zone,from_zone,to_zone))
+        facet(q[j],q[j-1],p[j-1],qn[j],qn[j-1],pn[j-1],stain,flatness,Vector3(to_zone,to_zone,from_zone))
 
 # Octahedra have worn vertices and bright rounded arrises. Each of the
 # eight faces can recede in successive triangular, off-centre terraces.
 func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposure := 1.0) -> void:
     var major := size[size.max_axis_index()]
     var fine := major>0.145 or steps>0
+    var large := major>0.235
+    var growth := major*12.7+phase
     var skew := _f(0.043,0.16)*minf(1.0,wear+0.35)
     var tips := PackedVector3Array()
     for i in 3:
@@ -83,6 +85,19 @@ func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposur
             var nn := next.normalized()
             ring.append(p+tip*(1.0-0.44*bevel))
             norm.append(tn)
+            if large:
+                # The two faces meeting an edge must agree on every chip.
+                # Sample the same ridge from either direction. A broken,
+                # rolled lip interrupts the simpler steps further inside.
+                for j in range(1,10):
+                    var t := j*0.1
+                    var q := tip.lerp(next,t)
+                    var seam := q.dot(Vector3(23.1,-13.7,16.9))+growth
+                    var strike := maxf(0.0,cos(seam*1.72)+0.51*cos(seam*0.63)-0.58)
+                    var roll := 0.10+0.12*absf(2.0*t-1.0)+0.42*strike
+                    ring.append(p+q*(1.0-bevel*roll))
+                    norm.append(tn.lerp(nn,0.28+0.44*t).normalized())
+                continue
             if fine:
                 ring.append(p+tip.lerp(next,bevel*0.68)*(1.0-0.19*bevel))
                 norm.append(tn.lerp(nn,0.34).normalized())
@@ -95,35 +110,44 @@ func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposur
         var inner := PackedVector3Array()
         for i in ring.size():
             var q := ring[i]-p
-            inside.append(p+q.lerp(center,bevel*1.41)+n*(n.dot(center-q)*0.84))
+            var bite := 0.0
+            if large:
+                bite = 0.061*pow(maxf(0.0,sin(q.dot(Vector3(-7.3,18.1,13.4))+phase)),3.0)
+            inside.append(p+q.lerp(center,bevel*1.41+bite)+n*(n.dot(center-q)*0.81))
             inner.append(n.lerp(norm[i],0.07+0.09*wear).normalized())
         bridge(ring,inside,norm,inner,surface,0.14)
         ring = inside
         norm = inner
-        var pit := p+center
+        var pit := p+center+n*(0.012*major*sin(phase+2.6*side))
+        var previous := 0.0
         if steps>0:
             var shift := center.lerp(vertices[rng.randi_range(0,2)],_f(0.02,0.22))
-            var sink := _f(0.48,0.84)*n.dot(center)
+            var sink := _f(0.37,0.73)*n.dot(center)
+            var outset := 0.63+0.22*(0.5+0.5*sin(2.3*side+growth))
             var cuts := rng.randi_range(maxi(1,steps-1),steps)
             var rim := inside
             for k in cuts:
                 for wall in 2:
                     var t := (k+1.0)/cuts
-                    var r := 1.0-0.77*(k+(0.67 if wall==0 else 1.0))/cuts
+                    var fraction := 0.63+0.13*sin(3.21*k+growth)
+                    var r := 1.0-outset*(k+(fraction if wall==0 else 1.0))/cuts
                     pit = p+shift-n*sink*(t-(0.96 if wall==0 else 0.0)/cuts)
                     inside = PackedVector3Array()
                     inner = PackedVector3Array()
                     for i in rim.size():
                         var q := (rim[i]-p-shift)*r
-                        inside.append(pit+q)
+                        var irregular := sin(q.dot(Vector3(11.9,22.7,-9.6))+phase+1.4*k)
+                        var depth := n*sink*(0.054*irregular/cuts)
+                        inside.append(pit+q*(1.0+0.061*irregular/cuts)+depth)
                         inner.append((n-0.26*q.normalized()).normalized())
                     var s := Color(surface.r,exposure*(1.0-0.51*t),surface.b)
-                    bridge(ring,inside,norm,inner,s,0.87 if wall==1 else 0.41)
+                    bridge(ring,inside,norm,inner,s,0.81 if wall==1 else 0.32,previous,1.0-r)
+                    previous = 1.0-r
                     ring = inside
                     norm = inner
             surface.g *= 0.48
         for i in ring.size():
-            facet(ring[i-1],ring[i],pit,norm[i-1],norm[i],n,surface,0.53)
+            facet(ring[i-1],ring[i],pit,norm[i-1],norm[i],n,surface,0.39,Vector3(previous,previous,1.0))
     lode.shade(p,(size.x+size.y+size.z)*0.27)
 
 # Small blebs of coherent gold between sharp growths. The broken caps are

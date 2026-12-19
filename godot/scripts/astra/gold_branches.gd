@@ -227,8 +227,11 @@ func octahedra(hopper: bool) -> void:
     var low := foot+0.27*r*y
     var twin := axes.rotated((axes.y+axes.z-axes.x).normalized(),_f(0.81,1.36))
     var orientation := axes.rotated(front,_f(-0.30,0.26))
+    var first := smith.positions.size()
     smith.bud(high,orientation,scale_v,wear,steps)
+    var joint := smith.positions.size()
     smith.bud(low,twin,scale_v*_f(0.77,1.04),wear+0.09,mini(steps,2))
+    var last := smith.positions.size()
     var neck := low.lerp(high,0.5)
     smith.clot(neck,axes,Vector3(0.39,0.67,0.39)*r,0.61,0.76)
     # Irregular skirts of bladed and blocky twins stop short of the most
@@ -252,7 +255,7 @@ func octahedra(hopper: bool) -> void:
         smith.bud(pos,frame.rotated(y,_f(-0.18,0.17)),s,wear+0.09,mini(steps,1))
         if i%2==0:
             smith.clot(pos-axis*size*0.34,axes,s*0.83,0.53,0.72)
-    main = big
+    main = high.lerp(low,0.61)
     tip = high+orientation.y*scale_v.y*0.83
     pit = high+orientation.y*scale_v.y*0.24
     var side := _root(_f(0.32,0.57),_f(0.03,0.13))
@@ -261,3 +264,31 @@ func octahedra(hopper: bool) -> void:
     var point := side+frame.y*size*0.31
     smith.bud(point,frame,Vector3(0.84,1.27,0.73)*size,wear,mini(steps,2))
     smith.bud(point+frame.y*size*0.48,twin,Vector3(0.51,0.48,0.69)*size,wear)
+    # Smaller twins follow the actual ragged arrises. Leave the leading
+    # hopper legible while roughening the contact and the lower shoulder.
+    _ranks(first,joint,orientation,high,r,rng.randi_range(2,5))
+    _ranks(joint,last,twin,low,r,rng.randi_range(4,8))
+
+func _ranks(start: int,end: int,axes: Basis,center: Vector3,r: float,count: int) -> void:
+    for i in count:
+        var anchor := Vector3.ZERO
+        var distance := -INF
+        var side := axes.x if i%2==0 else axes.z
+        var goal := center+side*r*_f(-0.74,0.74)+Vector3.BACK*r*0.45
+        var direction := Vector3.UP
+        for j in 17:
+            var idx := rng.randi_range(start,end-1)
+            var p := smith.positions[idx]
+            var score := -p.distance_to(goal)+0.22*absf(smith.normals[idx].dot(side))
+            if score>distance:
+                distance = score
+                anchor = p
+                direction = smith.normals[idx]
+        var s := r*_f(0.074,0.215)
+        var q := axes.rotated(direction,_f(-0.21,0.24))
+        var size := Vector3(1.0,_f(0.61,1.41),_f(0.66,1.25))*s
+        smith.bud(anchor,q,size,wear)
+        var shift := q.x if absf(q.x.dot(direction))<0.7 else q.y
+        for j in rng.randi_range(2,5):
+            var p := anchor+shift*s*_f(-0.47,0.47)
+            smith.clot(p,q,size*_f(0.31,0.84),_f(0.29,0.52),0.86)

@@ -75,7 +75,20 @@ void fragment() {
     float pit = clamp(0.77*data.a+0.39*grain.a,0.0,1.0);
     float rough = clamp(0.12+0.65*wear+0.27*pit+0.15*(wide.b-0.5),0.06,0.95);
     slope += vec3(wide.rg-0.5,wide.b-0.5)*0.43+0.39*vec3(grain.rg-0.5,grain.b-0.5);
-    vec3 n = normalize(NORMAL+object_to_view*slope*(0.053+0.35*wear+0.28*pit));
+    // Growth terraces on octahedra. The scalar runs from the rounded
+    // perimeter into each triangular face. Fade unresolved micro-steps.
+    float spacing = 7.0+8.0*COLOR.b;
+    float wave = UV.x*spacing;
+    float resolve = 1.0-smoothstep(0.17,0.64,fwidth(wave));
+    vec3 along = dFdx(VERTEX)*dFdx(UV.x)+dFdy(VERTEX)*dFdy(UV.x);
+    // Half precision must have a finite divisor on bevels and wires,
+    // where the terrace coordinate is deliberately constant.
+    along *= 64.0;
+    along /= max(0.001,length(along));
+    float ridge = sin(6.283185*wave+1.15*(data.b-0.5))+0.37*sin(12.56637*wave);
+    float facets = smoothstep(0.0,0.072,UV.x)*COLOR.b;
+    vec3 growth = along*ridge*(0.068+0.065*wide.b)*resolve*facets;
+    vec3 n = normalize(NORMAL+growth+object_to_view*slope*(0.053+0.35*wear+0.28*pit)*(1.0-0.35*facets));
     vec3 r = reflect(-VIEW,n);
     vec3 ray = normalize(r+position_view*0.205);
     vec3 incident = room(ray,rough);
@@ -96,11 +109,11 @@ void fragment() {
     f0 = mix(f0,vec3(0.99,0.81,0.46),silver);
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
     float sky = clamp(COLOR.g*(0.46+0.54*smoothstep(-0.06,0.21,height))*(1.0-0.58*pit),0.09,1.0);
-    vec3 bounce = f0*(incident*0.27+vec3(0.19,0.15,0.09));
-    incident = mix(incident,bounce,0.88*smoothstep(0.09,0.83,hits.r));
+    vec3 bounce = mix(f0,vec3(1.0),0.29)*(incident*0.32+vec3(0.19,0.16,0.11));
+    incident = mix(incident,bounce,0.81*smoothstep(0.09,0.88,hits.r));
     vec3 ground = vec3(0.15,0.145,0.139)*(0.49+0.87*wide.b);
-    incident = mix(incident,ground,0.87*smoothstep(0.02,0.8,hits.g));
-    sky *= 1.0-0.42*min(1.0,nearby.r+nearby.g);
+    incident = mix(incident,ground,0.78*smoothstep(0.04,0.84,hits.g));
+    sky *= 1.0-0.31*min(1.0,nearby.r+nearby.g);
     float oxide = assay.z*smoothstep(0.60,0.97,wide.a*0.5+0.65*pit+0.30*wide.b);
     vec3 gold = incident*fresnel*mix(f0*0.32,vec3(1.0),sky)*sky;
     ALBEDO = mix(gold,gold*vec3(0.34,0.164,0.073),oxide);
