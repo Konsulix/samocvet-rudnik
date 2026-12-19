@@ -137,6 +137,26 @@ vec3 substrate(vec3 point) {
     return (vec3(0.009)+bed*mix(0.25,0.85,shelf.w)*base)*(0.15+1.23*grain);
 }
 
+// One triplet for the fracture planes. A receding plane may shorten
+// the exit, a facing one may postpone the entry or hide the stone.
+void fractures(int i,vec3 p,vec3 d,inout float a,inout float b,inout vec3 n) {
+    vec4 x = chips[3*i];
+    vec4 y = chips[3*i+1];
+    vec4 z = chips[3*i+2];
+    mat3 planes = mat3(x.xyz,y.xyz,z.xyz);
+    vec3 speed = d*planes;
+    vec3 dist = vec3(x.w,y.w,z.w)-p*planes;
+    vec3 exit_side = step(vec3(0.0),speed);
+    vec3 param = (2.0*exit_side-1.0)*dist/max(abs(speed),vec3(0.000001));
+    a = max(a,high(mix(param,vec3(0.0),exit_side)));
+    vec3 last = mix(vec3(b),param,exit_side);
+    float stop = low(last);
+    if (stop<b) {
+        b = stop;
+        n = stop==last.x ? x.xyz : (stop==last.y ? y.xyz : z.xyz);
+    }
+}
+
 // Intersect a refracted ray in specimen space with the schist and other
 // garnets. Reject by the enclosing sphere before clipping to the two habits.
 vec4 beyond(vec3 origin,vec3 ray,int owner) {
@@ -155,10 +175,16 @@ vec4 beyond(vec3 origin,vec3 ray,int owner) {
         float a = max(0.0,-travel(p,-d,h));
         float b = travel(p,d,h);
         if (a>=b || a*c.w>=first) continue;
-        first = a*c.w;
         vec3 n = face_normal(p+b*d,h);
-        float back = max(0.0,0.38+0.49*dot(d,n)+0.20*n.y);
-        vec3 tint = exp2(-extinction*(0.42+0.86*c.w)*(b-a));
+        if (habit[i].w>0.0) {
+            fractures(i,p,d,a,b,n);
+            if (a>=b || a*c.w>=first) continue;
+        }
+        first = a*c.w;
+        vec3 up = turn(spins[i],vec3(0,1,0));
+        float back = max(0.0,0.38+0.49*dot(d,n)+0.20*dot(n,up));
+        float density = 0.73+0.35*habit[i].y+0.21*habit[i].z;
+        vec3 tint = exp2(-extinction*(0.42+0.86*c.w)*(b-a)*density);
         result = vec4(vec3(0.012,0.014,0.018) + tint*(0.09+0.28*back),1.0);
     }
     return result;
@@ -223,7 +249,8 @@ void fragment() {
     vec2 uv = patch*(0.55+0.22*stone_id)+n.xy*0.68+stone_id;
     vec4 etch = texture(growth,uv);
     float angle = clamp(dot(eye,n),0.0,1.0);
-    float erosion = (0.19+wear)*(0.09+etch.b*0.87+0.49*smoothstep(0.13,0.59,length(patch)));
+    float erosion = (0.17+wear)*(0.07+0.85*smoothstep(0.12,0.92,etch.b)
+                    +0.43*smoothstep(0.13,0.59,length(patch)));
     vec3 slope = (etch.r-0.5)*u+(etch.g-0.5)*v;
     vec3 bend = p*0.067*wear+slope*(0.133*erosion+fresh*0.35);
     n = normalize(n+bend*smoothstep(0.03,0.24,angle));
@@ -250,8 +277,14 @@ void fragment() {
     vec3 last = reflection>0.5 ? mirror : d;
     vec3 exit_n = reflection>0.5 ? next.xyz : hit.xyz;
     vec3 onward = refract(last,-exit_n,1.779);
+    // At the critical angle some of the finite window is reflected and
+    // some transmitted. Suppress the sharp key on a trapped second leg.
+    float critical = 4.0*reflection*(1.0-reflection);
+    float trapped = 1.0-smoothstep(0.786,0.865,dot(last,exit_n));
     if (dot(onward,onward)<0.01) onward = reflect(last,exit_n);
-    vec4 through = buried ? vec4(substrate(end),1.0) : beyond(end,turn(spin,onward),id);
+    vec4 through = vec4(0.0);
+    if (buried) through = vec4(substrate(end),1.0);
+    else if (trapped<0.999) through = beyond(end,turn(spin,onward),id);
     vec3 local = p+d*hit.w*0.48;
     vec2 field = local.xy+vec2(-0.78,0.64)*local.z;
     vec2 veil = texture(growth,field*0.39+stone_id).ba;
@@ -273,7 +306,8 @@ void fragment() {
     vec3 reflected = frame*reflect(last,exit_n);
     vec3 out_dir = frame*onward;
     float bounce = clamp(0.38+0.36*orient.y-0.34*orient.x+0.28*reflected.y-0.08*reflected.x,0.0,1.0);
-    vec3 daylight = vec3(0.043+0.69*square(bounce)) + 0.48*studio(normalize(out_dir+0.41*frame*far),0.094);
+    float sharp = 0.48*(1.0-trapped)*(1.0-0.93*critical);
+    vec3 daylight = vec3(0.043+0.69*square(bounce)) + sharp*studio(normalize(out_dir+0.41*frame*far),0.094);
     float cloud = clarity*(0.13+wear)*(0.36+lower*0.78+fines.x);
     vec3 scatter = exp2(-extinction*1.16);
     float diffuse = clamp(0.31+dot(frame*n,vec3(-0.35,0.45,0.16))+0.27*(frame*p).y,0.03,1.0);
@@ -282,7 +316,8 @@ void fragment() {
     float wrap = clamp(0.39+0.42*(frame*local).y-0.18*(frame*local).x+0.33*(veil.x-0.5),0.02,0.99);
     float scatter_weight = clamp(0.046+0.27*wear+0.24*cloud+0.085*reflection,0.0,0.69);
     float ambient = (0.047+0.36*wrap)*(0.28+0.63*deep.x+0.24*fines.x);
-    vec3 source = mix(daylight,through.rgb,through.a);
+    vec3 source = mix(daylight,through.rgb,through.a*(buried ? 1.0 : 1.0-trapped));
+    source = mix(source,vec3(0.061+ambient),0.64*critical);
     source = mix(source,vec3(ambient),scatter_weight);
     vec3 body = source*atten;
     body += scatter*(0.012+0.17*bounce*bounce+0.086*cloud+0.067*wrap)*(1.0-atten)*(0.32+diffuse);
@@ -316,6 +351,6 @@ void fragment() {
     spec += vec3(0.069,0.079,0.092)*grazing + vec3(0.043,0.038,0.033)*fresh*etch.b;
     spec += vec3(0.057,0.064,0.068)*(length(slope)*erosion+0.24*etch.a*fresh)*(0.38+diffuse);
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
-    float grain = id < 0 ? 0.53 : 1.0;
+    float grain = id < 0 ? 0.71 : 1.0;
     ALBEDO = ((1.0-fresnel)*body+spec*grain)*(0.31+0.69*free)*grain;
 }

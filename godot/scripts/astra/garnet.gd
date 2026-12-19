@@ -211,7 +211,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
         var q := c.frame.get_rotation_quaternion()
         centers.append(Vector4(p.x,p.y,p.z,c.radius))
         spins.append(Vector4(-q.x,-q.y,-q.z,q.w))
-        cuts.append(Vector4(c.cut,c.wear,c.tone,0))
+        cuts.append(Vector4(c.cut,c.wear,c.tone,c.planes.size()-c.intact))
         chips.append_array(c.scars)
         var first := glass.positions.size()
         c.draw(glass,i)
