@@ -55,13 +55,15 @@ func place(seed_v: int, crag: Crag, points: Array[Point], kind: String) -> void:
     span *= _f(0.87,1.07)
     colour = _f(0.03,0.96)
     var tilt := _f(-0.41,0.41)
-    var lift := _f(0.60,1.02)
-    var angle := _f(0.34,0.55)
+    var lift := _f(0.36,0.99)
+    var angle := _f(0.36,0.62)
+    var taller := -1.0 if rng.randf()<0.5 else 1.0
+    var symmetry := _f(0.49,1.02)
     var reach := -1.0
     for side: float in [-1,1]:
-        var turn := tilt+side*lift
-        var width := _f(0.83,1.15)*angle
-        var scale2 := _f(0.82,1.16)
+        var turn := tilt+side*lift+_f(-0.15,0.15)
+        var width := _f(0.82,1.19)*angle
+        var scale2 := _f(0.97,1.17)*(1.0 if side==taller else symmetry)
         # Layer the plates in depth. In profile the fans are still full.
         for layer in 3:
             var count := rng.randi_range(5,9)
@@ -70,21 +72,21 @@ func place(seed_v: int, crag: Crag, points: Array[Point], kind: String) -> void:
                 var yaw := turn+t*width+_f(-0.09,0.09)
                 var front := layer*0.35+_f(-0.33,-0.084)
                 var dir := Vector3(sin(yaw),cos(yaw),front).normalized()
-                var size := span*scale2*_f(0.84,1.17)*(1.0-0.23*t*t-0.093*layer)
+                var size := span*scale2*_f(0.82,1.18)*(1.0-0.23*t*t-0.11*layer)
                 var marker := _book(site,dir,size,_f(-0.69,0.69))
                 var rank := (marker[0] as Vector3).y+front*span*0.45
                 if rank>reach:
                     reach = rank
                     pin = marker
-    crag.shadow(site,span*1.28,0.94)
-    if rng.randf()<0.54:
-        var q := Vector2(site.x,site.z)+Vector2(hand*_f(-0.28,0.28),_f(-0.10,0.105))
+    crag.shadow(site,span*1.15,0.94)
+    if rng.randf()<0.68:
+        var q := Vector2(site.x,site.z)+Vector2(-signf(site.x)*_f(0.126,0.25),_f(-0.08,0.083))
         var anchor := crag.pin(q)
         if anchor.is_finite():
-            for i in rng.randi_range(10,17):
-                var yaw := _f(-0.79,0.79)+tilt
+            for i in rng.randi_range(13,21):
+                var yaw := _f(-0.65,0.65)-tilt
                 var dir := Vector3(sin(yaw),cos(yaw),_f(0.08,0.72)).normalized()
-                _book(anchor,dir,span*_f(0.36,0.67),_f(-0.94,0.88))
+                _book(anchor,dir,span*_f(0.34,0.75),_f(-0.94,0.88))
             crag.shadow(anchor,span*0.76,0.89)
 
 func _book(origin: Vector3, dir: Vector3, length: float, roll: float) -> Array:
