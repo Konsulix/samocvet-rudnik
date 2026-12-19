@@ -342,22 +342,32 @@ void fragment() {
     float total = hit.w + 0.76*bounce*second.w;
     vec3 inv_d = reciprocal(d);
     float grade = COLOR.g;
-    vec3 offset = (vec3(seed,0.8*grade,fract(seed*5.29))-0.5)*0.154;
-    float growth = 0.582 + 0.22*seed;
-    float core_r = growth * (0.42 + 0.33*grade);
+    // Sample the position within the crystal, independently of the face
+    // through which it was seen. The two projections are non-parallel.
+    float wear = owner < count ? habit[min(owner,9)].w : 0.57;
+    vec3 m = p + 0.5*hit.w*d;
+    vec3 near_field = mix(p,m,0.46);
+    vec3 frost = texture(veils,(m.xy+vec2(0.39,-0.83)*m.z)*0.204+seed).rgb;
+    vec3 grit = texture(veils,(back.zy+vec2(-0.74,0.38)*back.x)*0.38-grade).rgb;
+    vec3 plume = texture(veils,(near_field.xy+vec2(-0.62,0.48)*near_field.z)*0.315+grade).rgb;
+    float ripple = (0.23+wear)*(0.137*(frost.r-0.5)+0.061*(plume.r-0.5));
+    vec3 offset = (vec3(seed,0.8*grade,fract(seed*5.29))-0.5)*0.176;
+    float growth = 0.56 + 0.24*seed + ripple;
+    float core_r = growth * (0.39 + 0.38*grade) + (0.022+0.11*wear)*(plume.r-0.5);
     vec3 start = p - offset;
     float inner = inside(start,inv_d,growth,hit.w);
     float fine = inside(start,inv_d,growth+0.013,hit.w) - inner;
-    float shell = inside(start,inv_d,growth+0.067,hit.w) - inner;
+    float shell = inside(start,inv_d,growth+0.026+0.098*plume.r,hit.w) - inner;
     float nucleus = inside(start,inv_d,core_r,hit.w);
     if (bounce > 0.0) {
         inner += 0.76*bounce*inside(far-offset,reciprocal(mirror),growth,second.w);
     }
-    vec3 m = p + 0.5*hit.w*d;
-    vec3 frost = texture(veils, planar(m,n) * 0.24 + seed).rgb;
-    vec3 grit = texture(veils, planar(back,final_n)*0.45 - seed).rgb;
-    float fog = smoothstep(0.55,0.77,0.67*frost.r+0.33*grit.r);
-    float density = (0.49 + 0.94*radius)*(0.75 + 0.35*grade + 0.16*fog);
+    float thickness = total*(0.16+1.50*radius);
+    float stain = 0.58*frost.r+0.30*plume.r+0.12*grit.g;
+    float base = 1.0-smoothstep(-0.05,0.72,dot(site+0.5*hit.w*slope,bed_n)/max(0.1,radius));
+    float mist = smoothstep(0.74,1.04,0.61*plume.r+0.39*grit.r+wear*0.47+0.24*base);
+    float fog = 1.0-exp2(-thickness*(wear*0.11+0.59*wear*base+mist*(0.21+1.42*wear)));
+    float density = (0.34 + 1.13*radius)*(0.76 + 0.30*grade)*(0.54+0.91*stain);
     if (cell.w < 1.5) density *= 1.24;
     vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
     vec3 core = mix(water, rim, 0.34*(1.0-grade));
@@ -367,7 +377,7 @@ void fragment() {
     float record = owner == lead ? 1.0 : smoothstep(0.21,0.52,radius)*smoothstep(0.32,0.79,grade);
     if (zone==4) {
         weight.y *= 1.0-smoothstep(0.02,0.5,nucleus)*0.89*record;
-        weight.z *= 4.35*record;
+        weight.z *= 3.48*record;
     }
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
@@ -375,16 +385,18 @@ void fragment() {
     vec3 attenuation = exp2(-amount * (vec3(1.65)-color*1.47));
     float key = clamp(0.43+0.44*e.y-0.29*e.x+0.34*l.y+0.15*(grit.g-0.5)
                    + 0.23*(frame*m).y,0.04,1.0);
-    float source = (0.069 + 0.90*key*key + 0.065*grit.g+0.057*fog) * (1.0 - 0.41*through.a);
-    vec3 body = mix(color,color*color,0.66) * dye * source;
+    float source = (0.077 + 0.73*key*key + 0.078*grit.g) * (1.0 - 0.44*through.a);
+    float transmission = exp2(-0.38*amount);
+    vec3 body = mix(color,color*color,0.57) * dye * source * (0.43+0.82*transmission);
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
     vec3 secondary = reflection(normalize(l+0.32*(frame*back)));
     body += secondary * attenuation * (0.021+0.061*bounce);
     // The thin bright contours belong to the buried layer, split by refraction.
-    body += (core+0.16) * clamp(fine*0.84,0.0,0.37) * (0.14+frost.g);
+    float remnant = smoothstep(0.26+0.27*wear,0.76,0.78*frost.r+0.22*grit.g);
+    body += (core+0.14) * clamp(fine*0.66,0.0,0.26) * (0.12+frost.g)*remnant;
     float stage = smoothstep(0.13,0.46,radius);
-    float preserved = (0.18+0.82*stage)*(0.34+0.66*smoothstep(0.26,0.58,frost.r));
+    float preserved = (0.16+0.84*stage)*(0.17+0.87*remnant);
     vec3 skin = deposit(start,inv_d,d,hit.w,growth,frost.g)*preserved;
     vec3 heart = deposit(start,inv_d,d,hit.w,core_r,grit.g)*preserved;
     body *= 1.0 - 0.50*skin.z;
@@ -392,12 +404,12 @@ void fragment() {
     body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
     float ink = (zone==1 || zone==4) ? 0.98 : 0.19+0.49*grade;
     body += (pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
-    body += pearl*pearl*0.14*nucleus*(0.28+frost.g)*(zone==4 ? record : 1.0);
+    body += pearl*0.088*nucleus*(0.28+frost.g)*(zone==4 ? record : 1.0)*source;
     if (!buried) {
         float gap = border(far,1.0);
         float bright = sq(1.0-smoothstep(0.0,0.11,gap));
         float arc = sq(1.0-smoothstep(0.0,0.017,abs(gap-0.032)));
-        body += (water+vec3(0.34,0.42,0.55))*(0.21*bright+0.16*arc)*(0.25+grit.g);
+        body += (water+vec3(0.34,0.42,0.55))*(0.16*bright+0.13*arc)*(0.21+grit.g);
     }
     vec3 r = frame*reflect(-view,n);
     // The light banks span the whole specimen. Parallel facets sample
@@ -422,6 +434,11 @@ void fragment() {
         body = mix(body,lace.rgb,lace.a);
         alpha = mix(alpha,1.0,lace.a);
     }
+    // Cloudy recrystallised patches scatter incident light, especially at
+    // the foot. They veil deeper inclusions as well as the rock beneath.
+    vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.35);
+    body = mix(body,milk*(0.112+0.29*key+0.073*grit.g)*(1.0-0.42*through.a),fog*0.79);
+    alpha = mix(alpha,0.96,fog);
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }

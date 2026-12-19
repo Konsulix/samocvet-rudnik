@@ -11,6 +11,7 @@ var cut: float
 var tone: float
 var edge: float
 var grade := 1.0
+var wear := 0.5
 
 func _init(at: Vector3, axes: Basis, r: float, limit: float, dye: float, bevel: float) -> void:
     center = at

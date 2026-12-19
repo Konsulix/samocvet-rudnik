@@ -24,6 +24,7 @@ var pearl: Vector3
 var glow := Color("236983")
 var inclusion := 0
 var plane := Vector4.ZERO
+var weather := 0.0
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -80,7 +81,24 @@ func _arrange(seed_v: int) -> float:
         c.grade = traits.randf()
     var companion := traits.randf()
     _inclusion(traits)
+    _age(seed_v)
     return companion
+
+# The archive keeps its original habits, companions and inclusions. A new
+# random stream records damage and recrystallisation after deposition.
+func _age(seed_v: int) -> void:
+    var history := RandomNumberGenerator.new()
+    history.seed = seed_v ^ 0x347bd913
+    var roll := history.randf()
+    if roll < 0.07:
+        weather = history.randf_range(0.01,0.10)
+    elif roll < 0.21:
+        weather = history.randf_range(0.82,1.0)
+    else:
+        weather = history.randf_range(0.25,0.71)
+    for c in cells:
+        var spread := 0.055+0.23*sin(weather*PI)
+        c.wear = clampf(weather+history.randf_range(-spread,spread),0.015,1.0)
 
 func _palette(chance: float, tone: float, shade: float) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]
@@ -241,7 +259,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         var q := c.basis.get_rotation_quaternion()
         centers.append(Vector4(p.x, p.y, p.z, c.size))
         spins.append(Vector4(-q.x, -q.y, -q.z, q.w))
-        optics.append(Vector4(c.cut, c.tone, c.grade, c.edge))
+        optics.append(Vector4(c.cut, c.tone, c.grade, c.wear))
     centers.resize(LIMIT)
     spins.resize(LIMIT)
     optics.resize(LIMIT)
