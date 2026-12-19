@@ -308,26 +308,28 @@ func _geode() -> void:
     for i in count_big:
         var a := start+_f(-0.81,0.81)
         var r := _f(0.075,0.133) if i else _f(0.162,0.216)
-        var span := _f(0.57,0.86)*bed.mouth
+        var span := _f(0.49,0.751)*bed.mouth
         var p := bed.polar(a,span)
         var d := bed.basis*Vector3(-cos(a)+_f(-0.23,0.23),_f(0.48,1.06),-sin(a))
         var length := r*_f(2.39,3.44)
-        var gem := _point(p-d.normalized()*r,d,r,length+r)
+        var depth := 0.61*r
+        var gem := _point(p-d.normalized()*depth,d,r,length+depth)
         bed.contact(p,2.1*r,1.16)
         if i==0: _pin("geode",gem,0.76)
     var total := roundi(515*bed.mouth*bed.size.x*bed.size.y)
     var phase := _f(-PI,PI)
     for i in total:
         var a := i*2.39996323+phase+_f(-0.052,0.052)
-        var v := minf(0.987,sqrt((i+rng.randf())/total))
+        var v := 0.954*sqrt((i+rng.randf())/total)
         var p := bed.polar(a,v*bed.mouth)
         var arc := 0.71+0.26*cos(4.0*a+phase)+0.29*sin(7.0*a-3.0*v)
         var size := _f(0.031,0.072)*(0.85+0.32*arc)
         size *= lerpf(0.82+0.17*bed.flags.w,1.084,smoothstep(0.12,0.75,v))
+        size *= 1.0-0.31*smoothstep(0.812,0.964,v)
         var height := _f(1.54,2.91)*size*(1.0+0.21*arc)
         var rise := sqrt(maxf(0.03,1.0-v*v))
         var d := bed.basis*Vector3(-cos(a)*v+_f(-0.32,0.32),rise+_f(0.04,0.39),-sin(a)*v+_f(-0.34,0.34))
-        var bury := 0.83*size+0.021
+        var bury := 0.69*size+0.011
         _point(p-d.normalized()*bury,d,size,height+bury)
         bed.contact(p,2.24*size,1.14)
 

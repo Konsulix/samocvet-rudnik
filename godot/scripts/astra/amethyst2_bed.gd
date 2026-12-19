@@ -56,6 +56,7 @@ func _init(seed_v: int, kind: String, share: String, nodule: bool) -> void:
         size = Vector2(_f(0.94,1.14),_f(1.05,1.37))
         thickness = _f(0.84,1.07)
         hollow = thickness*_f(0.59,0.76)
+        thickness *= 1.084
         mouth = {"compact":0.897,"medium":0.811,"wide":0.731}[share]
         basis = Basis(Vector3.BACK,_f(-0.48,0.48))*Basis(Vector3.RIGHT,_f(0.90,1.18))
         basis = Basis(Vector3.UP,_f(0.19,0.48)*(-1 if flags.w<0.5 else 1))*basis
@@ -92,7 +93,7 @@ func _radius(axis: Vector2, drop: float) -> float:
         var pinch := 0.088*sin(3.0*a+phase)+0.061*sin(2.0*a+2.7*phase)
         pinch += 0.026*sin(7.0*a-phase)+0.017*sin(11.0*a+phase)
         pinch -= (0.067+0.189*flags.z)*pow(maxf(0.0,cos(a-phase)),18.0)
-        return (1.0+pinch)*sqrt(maxf(0.13,1.0-0.864*drop*drop))
+        return (1.0+pinch)*sqrt(maxf(0.13,1.0-0.864*pow(drop,2.89)))
     var scale := 1.15
     for plane in cuts:
         var d := axis.x*plane.x + axis.y*plane.y
@@ -161,7 +162,7 @@ func _skin(axis: Vector2, r: float, t: float, under: float) -> Vector3:
     if t<=0.0:
         return Vector3(xz.x,_floor(xz,r),xz.y)
     var base := axis*size*_radius(axis,t)
-    xz = (base+shear*t*(0.6 if geode else 1.0))*(1.0-under)
+    xz = (base+shear*t*(0.185 if geode else 1.0))*(1.0-under)
     var cap := _floor(rim,1.0)
     var height := cap*(1.0-t)
     var back := -thickness + 0.076*broad.get_noise_2d(xz.x-0.52,xz.y+2.1)
