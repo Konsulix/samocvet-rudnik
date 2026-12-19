@@ -1,8 +1,8 @@
-## A two-phase inclusion trapped along a growth plane. All distances are
-## fractions of the host half-width. The shader and gas use the very same
-## clipped prism, in pocket coordinates (+X runs along the fissure).
+## A negative crystal aligned to the growth axes. All lengths are
+## fractions of the host radius. The shader and gas share paired walls.
 extends Node3D
 
+enum Shape { CUBE, RHOMBIC_DODECAHEDRON }
 const AXES := [Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 
 var glass: ShaderMaterial
@@ -16,22 +16,16 @@ var corners: PackedVector3Array
 var offset: Vector3
 var last_up := Vector3.ZERO
 
-# Use the strike of a face or a {111} cleavage plane. A fissure that
-# recedes in depth responds both to roll and to the card's pitch gesture.
-func _strike(bounds: Array[Plane], grade: float, tone: float) -> Basis:
-    var best := -INF
-    var face := Vector3.BACK
-    for plane in bounds:
-        var n := plane.normal.normalized()
-        if n.z < 0: n = -n
-        var score := n.z*0.79+absf(n.x)*0.55+absf(n.y)*0.18
-        if score > best:
-            best = score
-            face = n
-    var yaw := (-1.0 if face.x<0 else 1.0)*clampf(absf(atan2(face.x,face.z)),0.47,0.76)
-    var tilt := clampf(asin(face.y),-0.44,0.44)
-    var slope := (0.019+grade*0.024)*(-1.0 if tone < 0.5 else 1.0)
-    return Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)*Basis(Vector3.BACK,slope)
+var optics: Vector3
+
+# Estimate transmission through one radius of the host. A weathered
+# surface and a long, highly absorbing chord can each hide the gas.
+static func eligible(roll: float, style: Dictionary, wear: float, density: Vector3) -> bool:
+    if roll >= style.chance or wear > style.max_wear: return false
+    var light := 0.0
+    for i in 3:
+        light += pow(2.0,-density[i])
+    return light/3.0 >= style.min_light
 
 # Support of the enclosing box, measured along a host-space plane normal.
 # Shrink the entire pocket about the host centre, including its displacement.
@@ -72,51 +66,44 @@ func _place(bounds: Array[Plane], wedges: Array[Plane]) -> float:
     origin = best
     return factor
 
-func _wall(raw: Vector3, depth: float) -> void:
-    var n := raw/axes
-    planes.append(Vector4(n.x,n.y,n.z,depth)/n.length())
+# One normal represents both faces of a slab. Inset each wall by
+# exactly the gas radius before computing the buoyancy contact points.
+func _slab(axis: Vector3) -> void:
+    var n := axis.normalized()
+    var reach := axes.x/axis.length()
+    planes.append(Vector4(n.x,n.y,n.z,reach))
+    channel.append(Plane(n,reach-radius))
+    channel.append(Plane(-n,reach-radius))
 
-# Called from the worker before the specimen ever enters a scene.
-func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float,
-        wedges: Array[Plane] = []) -> void:
-    pocket = _strike(bounds,g,t)
-    origin = Vector3(side*(0.075+0.098*t),0.211+0.12*g,0.085+0.074*t)
-    axes = Vector3(0.876+0.079*t,0.167+0.053*g,0.152+0.056*t)
+func shape(bounds: Array[Plane], frame: Basis, style: Dictionary, g: float, t: float,
+        side: float, wedges: Array[Plane] = []) -> void:
+    pocket = frame
+    origin = Vector3(side*(0.075+0.098*t),0.145+0.085*g,style.depth)
+    axes = Vector3.ONE*style.scale*(0.94+0.12*t)
     var factor := _place(bounds,wedges)
     origin *= factor
     axes *= factor
-    # Resolve the critical-angle annulus even on the smaller crystals.
-    radius = clampf(0.055/size,(0.114+0.009*g)*factor,0.148*axes.x)
-    # Unequal bevels across the wet channel, then four broken end facets.
-    for y: float in [-1.0,1.0]:
-        for z: float in [-1.0,1.0]:
-            _wall(Vector3(0,y,z),1.46+0.11*y*z+0.05*g)
-    _wall(Vector3(-1,0.22,0.09),1.084+0.082*t)
-    _wall(Vector3(1,0.37,-0.064),1.291-0.084*g)
-    var split := -1.0 if t < 0.5 else 1.0
-    _wall(Vector3(split,-1.47-0.26*t,0.33),1.39+0.093*g)
-    _wall(Vector3(-split,-0.67,-0.24),1.065+0.11*t)
-    _channel()
+    radius = axes.x*style.gas
+    optics = Vector3(style.ior/1.333,style.strength,style.blur)
+    for i in 3:
+        if style.shape == Shape.CUBE:
+            _slab(AXES[i])
+        else:
+            _slab(AXES[i]+AXES[(i+1)%3])
+            _slab(AXES[i]-AXES[(i+1)%3])
+    corners = Geometry3D.compute_convex_mesh_points(channel)
     offset = _ceiling(pocket.transposed()*Vector3.UP)
 
 func seal(mat: ShaderMaterial) -> void:
     glass = mat
     glass.set_shader_parameter("cavity",Vector4(axes.x,axes.y,axes.z,radius))
-    glass.set_shader_parameter("pocket_basis",pocket)
-    glass.set_shader_parameter("pocket_origin",origin)
-    glass.set_shader_parameter("wet_planes",planes)
+    glass.set_shader_parameter("pocket_origin",pocket.transposed()*origin)
+    glass.set_shader_parameter("water_optics",optics)
+    glass.set_shader_parameter("slabs",planes.size())
+    var packed := planes.duplicate()
+    packed.resize(6)
+    glass.set_shader_parameter("wet_planes",packed)
     glass.set_shader_parameter("bubble",offset)
-
-# The centre can occupy the intersection of all fourteen half-spaces,
-# each inset by one gas radius. Precompute its corners once on the worker.
-func _channel() -> void:
-    for axis: Vector3 in AXES:
-        var reach := axes.dot(axis)-radius
-        channel.append(Plane(axis,reach))
-        channel.append(Plane(-axis,reach))
-    for w in planes:
-        channel.append(Plane(Vector3(w.x,w.y,w.z),w.w-radius))
-    corners = Geometry3D.compute_convex_mesh_points(channel)
 
 func _contain(p: Vector3) -> Vector3:
     # First slide along the touched wall. At an acute tip a second wall

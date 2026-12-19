@@ -239,19 +239,19 @@ void fragment() {
     }
     n = normalize(n+bend*smoothstep(0.03,0.24,angle));
     vec3 d = refract(-eye,n,0.562);
-    vec4 drop = vec4(0.0);
-    float gain = 1.0;
-    if (cavity.w>0.0 && id==0) {
-        drop = fluid(p,eye,stone_id,exp2(-extinction),d,gain);
-    }
     vec4 hit = escape(p,d,h,id);
     vec3 path = rotate_by(spin,d)*radius;
     float bed = ground(site,path,hit.w);
     bool buried = bed < hit.w;
     if (buried) hit.w = bed;
+    vec3 onward_ray = d;
+    vec4 drop = vec4(0.0);
+    if (cavity.w>0.0 && id==0) {
+        drop = fluid(p,d,hit.w,stone_id,wear,onward_ray);
+    }
     vec3 q = p+hit.w*d;
-    vec3 mirror = reflect(d,hit.xyz);
-    float reflection = buried ? 0.0 : 1.0-smoothstep(0.799,0.854,dot(hit.xyz,d));
+    vec3 mirror = reflect(onward_ray,hit.xyz);
+    float reflection = buried ? 0.0 : 1.0-smoothstep(0.799,0.854,dot(hit.xyz,onward_ray));
     vec4 next = hit;
     if (reflection>0.0) {
         next = escape(q-0.0003*hit.xyz,mirror,h,id);
@@ -263,7 +263,7 @@ void fragment() {
     }
     vec3 far = q+mirror*next.w*reflection;
     vec3 end = site + rotate_by(spin,far-p)*radius;
-    vec3 last = reflection>0.5 ? mirror : d;
+    vec3 last = reflection>0.5 ? mirror : onward_ray;
     vec3 exit_n = reflection>0.5 ? next.xyz : hit.xyz;
     vec3 onward = refract(last,-exit_n,1.779);
     // At the critical angle some of the finite window is reflected and
@@ -317,6 +317,7 @@ void fragment() {
     source = mix(source,vec3(0.061+ambient),0.64*critical);
     source = mix(source,vec3(ambient),scatter_weight);
     vec3 body = source*atten;
+    transmit_water(drop,thick,density*optical,scatter,cloud+0.36*wear,body);
     body += scatter*(0.012+0.17*bounce*bounce+0.086*cloud+0.067*wrap)*(1.0-atten)*(0.32+diffuse);
     body += (vec3(0.014,0.013,0.011)+scatter*0.047)*cloud*diffuse;
     float residue = (fines.y*(0.16+smoothstep(0.0,0.18,core))+veil.y*0.64+deep.y*0.36);
@@ -346,7 +347,6 @@ void fragment() {
         vec3 light = honey*shell*(0.14+0.42*bounce+0.36*veil.x);
         body = mix(body,light+0.49*body,amber*(0.55+0.34*deep.x));
     }
-    body = mix(body,body*gain+drop.rgb,drop.a);
     vec3 r = frame*reflect(-eye,n);
     float blur = 0.043+0.084*wear+0.12*fresh;
     vec3 window = studio(normalize(r+0.69*radius*frame*p),blur);
@@ -362,7 +362,6 @@ void fragment() {
         body *= 1.0-fracture*(0.24-0.13*grit);
         spec *= 1.0-0.39*fracture;
     }
-    spec *= 1.0-0.52*drop.a;
     if (limonite) {
         vec3 base = strata*site;
         float z = textureLod(bed_profile,0.5+base.xz/(2.52*shelf.xy),0.0).r;

@@ -307,11 +307,6 @@ void fragment() {
     vec3 d = refract(-view,n,0.6993);
     vec3 p = cell.xyz * 0.9998;
     float seed = COLOR.r;
-    vec4 drop = vec4(0.0);
-    float gain = 1.0;
-    if (cavity.w>0.0 && owner==lead) {
-        drop = fluid(p,view,seed,water,d,gain);
-    }
     float radius = UV.y;
     vec4 upper = owner < count ? high_cut[min(owner,9)] : vec4(cell.w);
     vec4 lower = owner < count ? low_cut[min(owner,9)] : vec4(cell.w);
@@ -324,13 +319,18 @@ void fragment() {
     if (buried) {
         hit = vec4(rotate_by(vec4(-spin.xyz,spin.w),-normalize(bed_n)),floor_t);
     }
+    vec3 onward_ray = d;
+    vec4 drop = vec4(0.0);
+    if (cavity.w>0.0 && owner==lead) {
+        drop = fluid(p,d,hit.w,seed,etched,onward_ray);
+    }
     vec3 far = p+d*hit.w;
-    vec3 mirror = reflect(d,hit.xyz);
-    float bounce = buried ? 0.0 : 1.0-smoothstep(0.68,0.732,dot(hit.xyz,d));
+    vec3 mirror = reflect(onward_ray,hit.xyz);
+    float bounce = buried ? 0.0 : 1.0-smoothstep(0.68,0.732,dot(hit.xyz,onward_ray));
     vec4 second = hit;
     if (bounce>0.0) second = escape(far-hit.xyz*0.0005,mirror,upper,lower);
     vec3 back = far + mirror*second.w*bounce;
-    vec3 last = normalize(mix(d,mirror,bounce));
+    vec3 last = normalize(mix(onward_ray,mirror,bounce));
     vec3 final_n = normalize(mix(hit.xyz,second.xyz,bounce)+0.0001*last);
     vec3 outgoing = refract(last,-final_n,1.43);
     if (dot(outgoing,outgoing) < 0.01) outgoing = reflect(last,final_n);
@@ -427,6 +427,7 @@ void fragment() {
     vec3 body = mix(color,color*color,0.39) * dye * source * (0.49+1.06*transmission);
     body += pearl * chalk_band * (0.078+0.23*source)*dye*transmission;
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
+    transmit_water(drop,total,amount*(vec3(1.65)-color*1.47),color,fog+0.46*etched,body);
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
     vec3 secondary = bank_light(normalize(l+0.32*(frame*back)));
     body += secondary * attenuation * (0.021+0.061*bounce);
@@ -508,11 +509,7 @@ void fragment() {
     vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.47);
     body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
-    float water_cover = drop.a;
-    body = mix(body,body*gain+drop.rgb,water_cover);
-    alpha = mix(alpha,0.97,water_cover);
-    spec *= 1.0-0.52*water_cover;
-    float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z)*(1.0-0.57*water_cover);
+    float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);
     body = mix(body,milk*(0.14+0.16*(frame*n).y+0.13*etch.z),chalk);
     alpha = mix(alpha,0.97,chalk);
     if (fresh>0.0) {
@@ -523,11 +520,10 @@ void fragment() {
         float split = 1.0-smoothstep(0.008,0.106,abs(plates.g-0.48));
         float ridges = smoothstep(0.49,0.83,0.62*plates.r+0.38*etch.z);
         vec3 chalky = mix(milk,vec3(0.62,0.74,0.84),0.38);
-        float flecks = (0.49+0.58*hill.z)*(1.0-0.77*water_cover);
+        float flecks = 0.49+0.58*hill.z;
         float dust = 0.046+flecks*(0.104*ridges+0.18*plates.b+0.033*split);
-        float facets = fresh*(1.0-0.73*water_cover);
-        body = mix(body,body*0.82+chalky*dust,facets);
-        spec += chalky*max(0.0,r.y)*(0.022+flecks*(0.11*ridges+0.051*split))*(1.0-0.61*water_cover);
+        body = mix(body,body*0.82+chalky*dust,fresh);
+        spec += chalky*max(0.0,r.y)*(0.022+flecks*(0.11*ridges+0.051*split));
         alpha = mix(alpha,0.98,0.54*fresh);
     }
     if (limonite && cover < 0.94) {

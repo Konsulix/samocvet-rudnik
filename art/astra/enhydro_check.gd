@@ -1,5 +1,5 @@
 ## Exercise the same material and node as the live card, under a scaled
-## parent. The full gas sphere must clear all fourteen planes on every frame.
+## parent. The full gas sphere must clear all paired walls on every frame.
 extends SceneTree
 
 const Fluorite := preload("res://scripts/astra/fluorite.gd")
@@ -31,7 +31,7 @@ func wall_gap(center: Vector3, axes: Vector3, cuts: PackedVector4Array, radius: 
     var gap := margin[margin.min_axis_index()]-radius
     for wall in cuts:
         var n := Vector3(wall.x,wall.y,wall.z)
-        gap = minf(gap,wall.w-n.dot(center)-radius)
+        gap = minf(gap,wall.w-absf(n.dot(center))-radius)
     return gap
 
 func sweep(drop: Enhydro) -> void:
@@ -50,6 +50,7 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
     var mat := drop.glass
     var shell: Vector4 = mat.get_shader_parameter("cavity")
     var cut: PackedVector4Array = mat.get_shader_parameter("wet_planes")
+    cut.resize(mat.get_shader_parameter("slabs"))
     var axes := Vector3(shell.x,shell.y,shell.z)
     var before: Vector3 = mat.get_shader_parameter("bubble")
     frame.basis = tilt.scaled(Vector3.ONE*0.386)
@@ -76,20 +77,18 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
     check(center.distance_to(target)<0.0001,"did not settle")
     if target.distance_to(before)>0.28:
         check(first>0.00001 and first<0.24*before.distance_to(target),"no lag")
-    return Vector3(center.x,crest,settled)
+    return Vector3(center.distance_to(before),crest,settled)
 
 func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
-    var begin := inspect(drop,frame,Basis.IDENTITY).x
-    var lo := begin
-    var hi := begin
+    inspect(drop,frame,Basis.IDENTITY)
+    var begin := drop.offset
+    var drift := 0.0
     for i in 54:
         frame.basis = Basis(Vector3.UP,sign_v*mini(i+1,18)*0.064).scaled(Vector3.ONE*0.386)
         drop._process(1.0/60)
-        lo = minf(lo,drop.offset.x)
-        hi = maxf(hi,drop.offset.x)
-    var drift := hi-lo
-    var end := inspect(drop,frame,Basis(Vector3.UP,sign_v*18*0.064)).x
-    check(absf(begin-end)<0.0001,"yaw left the bubble pinned")
+        drift = maxf(drift,begin.distance_to(drop.offset))
+    inspect(drop,frame,Basis(Vector3.UP,sign_v*18*0.064))
+    check(begin.distance_to(drop.offset)<0.0001,"yaw left the bubble pinned")
     return drift
 
 # Validate the actual point used by the game against the emitted triangles,
@@ -129,7 +128,7 @@ func catalogue(last: int) -> void:
             var drop := Enhydro.new()
             var mat := ShaderMaterial.new()
             mat.shader = load("res://shaders/astra/fluorite.gdshader")
-            host.water_shape(drop)
+            host.water_shape(drop,Fluorite.WATER)
             drop.seal(mat)
             sweep(drop)
             check(pin_on_face(drop,host),"callout off host at %s" % condition)
@@ -142,12 +141,12 @@ func catalogue(last: int) -> void:
                 check(gap>0.001,"pocket breaks through host at %s" % condition)
             var room := 2.0*(drop.axes.x-drop.radius)
             var inv := drop.pocket.transposed()
-            var a := drop._ceiling(inv*Vector3.UP.rotated(Vector3.RIGHT,0.33))
-            var b := drop._ceiling(inv*Vector3.UP.rotated(Vector3.RIGHT,-0.33))
-            var c := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,0.19))
-            var d := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,-0.19))
-            pitch = minf(pitch,absf(a.x-b.x)/room)
-            roll = minf(roll,absf(c.x-d.x)/room)
+            var a := drop._ceiling(inv*Vector3.UP.rotated(Vector3.RIGHT,1.05))
+            var b := drop._ceiling(inv*Vector3.UP.rotated(Vector3.RIGHT,-1.05))
+            var c := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,1.05))
+            var d := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,-1.05))
+            pitch = minf(pitch,a.distance_to(b)/room)
+            roll = minf(roll,c.distance_to(d)/room)
             if drop.radius*host.size < smallest:
                 smallest = drop.radius*host.size
                 worst = i
@@ -164,7 +163,7 @@ func run() -> void:
     if args.size() > 0: catalogue(int(args[0]))
     var frame := Node3D.new()
     root.add_child(frame)
-    for id: int in [31,106,120,124,141,205,258,263,287,302,317,437,-1,-20,-22,-28,-30,-88,-103,-108,-121]:
+    for id: int in [31,106,120,124,141,205,258,263,287,302,317,437,-1,-30,-88,-103,-150]:
         var seed_v := absi(id)
         seed_id = seed_v
         var stone := Fluorite.build(seed_v) if id>0 else Garnet.build(seed_v)
@@ -175,14 +174,14 @@ func run() -> void:
             var drop := stone as Enhydro
             sweep(drop)
             var length := 2.0*(drop.axes.x-drop.radius)
-            var a := inspect(drop,frame,Basis(Vector3.RIGHT,-0.33))
-            var b := inspect(drop,frame,Basis(Vector3.RIGHT,0.33))
-            least_pitch = minf(least_pitch,absf(a.x-b.x)/length)
-            var left := inspect(drop,frame,Basis(Vector3.BACK,-0.19))
-            var right := inspect(drop,frame,Basis(Vector3.BACK,0.19))
-            least_roll = minf(least_roll,absf(left.x-right.x)/length)
+            inspect(drop,frame,Basis(Vector3.RIGHT,-1.05))
+            var b := inspect(drop,frame,Basis(Vector3.RIGHT,1.05))
+            least_pitch = minf(least_pitch,b.x/length)
+            inspect(drop,frame,Basis(Vector3.BACK,-1.05))
+            var right := inspect(drop,frame,Basis(Vector3.BACK,1.05))
+            least_roll = minf(least_roll,right.x/length)
             for fps: int in [30,60,120]:
-                inspect(drop,frame,Basis(Vector3.BACK,0.45),fps)
+                inspect(drop,frame,Basis(Vector3.BACK,PI),fps)
                 var rest := inspect(drop,frame,Basis.IDENTITY,fps)
                 low_crest = minf(low_crest,rest.y)
                 high_crest = maxf(high_crest,rest.y)
@@ -190,7 +189,7 @@ func run() -> void:
             var swing := maxf(flick(drop,frame,1.0),flick(drop,frame,-1.0))
             max_yaw = maxf(max_yaw,swing/length)
             if seed_v==258:
-                print("WATER ",seed_v," pitch ",absf(a.x-b.x)," roll ",absf(left.x-right.x),
+                print("WATER ",seed_v," pitch ",b.x," roll ",right.x,
                         " yaw max ",swing," radius ",drop.radius," half sizes ",drop.axes)
             for angle: float in [0.0,PI,PI/2,-PI/2,0.64,-0.97]:
                 inspect(drop,frame,Basis(Vector3.BACK,angle))

@@ -8,6 +8,8 @@ const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
 const Sites := preload("res://scripts/astra/fluorite_sites.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const WATER := {"shape":Enhydro.Shape.CUBE, "chance":0.082, "max_wear":1.0, "min_light":0.0,
+    "scale":0.295, "depth":0.33, "gas":0.245, "ior":1.43, "strength":1.0, "blur":0.18}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -129,7 +131,7 @@ func _common(seed_v: int) -> void:
         anomaly = hues.randf()
         glow = Color("494067")
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
-    if extra.randf() < 0.082 and genes.size() < capacity:
+    if Enhydro.eligible(extra.randf(),WATER,head.wear,Vector3.ZERO) and genes.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
 
 # Favour a visible contact with the rock. The lead of an arch or a
@@ -500,7 +502,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var lead := 1 if habit == Habit.STAIR else 0
     if parent is Enhydro:
         var host := cells[lead]
-        host.water_shape(parent)
+        host.water_shape(parent,WATER)
         grown["enhydro"] = [parent.anchor(host.surface,host.center,host.size)]
     if genes.has("druzy") or genes.has("silver"):
         _surface(parent,seed_v,batch,faces,lead,centers,lode)

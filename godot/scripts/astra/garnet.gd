@@ -8,6 +8,9 @@ const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const Companion := preload("res://scripts/astra/garnet_companion.gd")
 const Sites := preload("res://scripts/astra/garnet_sites.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const WATER := {"shape":Enhydro.Shape.RHOMBIC_DODECAHEDRON, "chance":0.14,
+    "max_wear":0.43, "min_light":0.18, "scale":0.38, "depth":0.26, "gas":0.175,
+    "ior":1.779, "strength":0.82, "blur":0.24}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -60,7 +63,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     if root is Enhydro:
         var lead := gems[0]
-        sites.water_shape(root,hand)
+        sites.water_shape(root,hand,WATER)
         pocket = root.origin
         axes = root.axes
         water_frame = root.pocket
@@ -142,7 +145,8 @@ func _common(seed_v: int) -> void:
         common.append("limonite")
     if picks.randf()<0.142 and variety==Variety.WINE:
         common.append("anomaly")
-    if picks.randf()<0.14 and lead.wear<=0.61:
+    var depth := (0.54+0.87*lead.radius)*(0.67+0.44*lead.tone+0.47*lead.wear)
+    if Enhydro.eligible(picks.randf(),WATER,lead.wear,extinction*depth):
         common.append("enhydro")
     if picks.randf()<0.138:
         common.append("silver")
