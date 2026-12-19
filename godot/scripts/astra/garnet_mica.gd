@@ -154,4 +154,4 @@ func finish(parent: Node3D, centers: PackedVector4Array, extinction: Vector3,
     var tint := Vector3(pow(2.0,-extinction.x),pow(2.0,-extinction.y),pow(2.0,-extinction.z))
     var mat := Grains.material(centers,tint,druzy,silver)
     bed.bind(mat,mat.get_shader_parameter("cores"))
-    grains.finish(parent,"Mica",mat)
+    Grains.finish(parent,grains,mat)

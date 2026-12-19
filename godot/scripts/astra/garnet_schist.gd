@@ -212,4 +212,4 @@ func finish(parent: Node3D, centers: PackedVector4Array) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet_schist.gdshader")
     bind(mat,centers)
-    rock.finish(parent,"Schist",mat)
+    rock.finish(parent,"Schist",mat,"base")

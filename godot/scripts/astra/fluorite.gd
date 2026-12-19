@@ -543,7 +543,8 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("sheet",plane)
     if parent is Enhydro:
         parent.seal(mat)
-    batch.finish(parent, "Cleavage", mat)
+    batch.finish(parent, "Cleavage", mat, "crystal")
+    batch.set_mass(parent,bed.rock,1.47)
 
 func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead: int,
         centers: PackedVector4Array, lode: ShaderMaterial) -> void:
@@ -573,4 +574,4 @@ func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead:
     for key in ["stone","relief","phase"]:
         mat.set_shader_parameter(key,lode.get_shader_parameter(key))
     mat.set_shader_parameter("strata",frame.transposed())
-    grains.finish(parent,"Druzy" if genes.has("druzy") else "Silver",mat)
+    Grains.finish(parent,grains,mat)

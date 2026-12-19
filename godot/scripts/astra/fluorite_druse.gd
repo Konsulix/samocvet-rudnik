@@ -136,4 +136,4 @@ func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite_druse.gdshader")
     mat.set_shader_parameter("veils",load(Matrix.FIELDS))
-    mesh.finish(parent, "Druse", mat)
+    mesh.finish(parent, "Druse", mat, "druse")

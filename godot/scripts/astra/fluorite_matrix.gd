@@ -344,5 +344,5 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3,
     mat.set_shader_parameter("bedding", bedding)
     mat.set_shader_parameter("softness", softness)
     mat.set_shader_parameter("bounce", tint)
-    mesh.finish(parent, "Lode", mat)
+    mesh.finish(parent, "Lode", mat, "base")
     return mat
