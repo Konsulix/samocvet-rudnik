@@ -14,6 +14,7 @@ var planes := PackedVector4Array()
 var offset: Vector3
 var velocity := Vector3.ZERO
 var previous: Basis
+var flow := 0.0
 
 # Use the strike of a face or a {111} cleavage plane. A fissure that
 # recedes in depth responds both to roll and to the card's pitch gesture.
@@ -135,10 +136,26 @@ func _ceiling(up: Vector3, surge: float = 0.0) -> Vector3:
     var lift := 1.65/maxf(0.58,Vector2(up.y,up.z).length())
     return _contain((axes-Vector3.ONE*radius)*Vector3(run,up.y*lift,up.z*lift))
 
+# Project the new offset through the front face for the reward callout.
+# Cell.surface includes all cuts, so the pin also lands on an actual step.
+func anchor(host: Cell) -> Array[Vector3]:
+    var front := Vector3(-0.14,0.086,1.0)
+    var a := 0.0
+    var b := 2.5
+    for i in 13:
+        var t := 0.5*(a+b)
+        var v := origin+front*t
+        if host.surface(v)[0].distance_squared_to(host.center)>v.length_squared()*host.size*host.size:
+            a = t
+        else:
+            b = t
+    return host.surface(origin+front*a)
+
 func _ready() -> void:
     previous = global_transform.basis.orthonormalized()
     offset = _ceiling((previous*pocket).transposed()*Vector3.UP)
     velocity = Vector3.ZERO
+    flow = 0.0
     glass.set_shader_parameter("bubble",offset)
 
 func _process(delta: float) -> void:
@@ -149,7 +166,12 @@ func _process(delta: float) -> void:
     # the water, while the slow idle sway stays below this threshold.
     var twist := 0.5*(previous.x.cross(pose.x).y+previous.z.cross(pose.z).y)/delta
     previous = pose
-    var surge := -signf(twist)*clampf((absf(twist)-0.47)*0.064,0.0,0.26)
+    var speed := signf(twist)*clampf((absf(twist)-0.47)*0.081,0.0,0.32)
+    # On a steady spin the liquid catches up. When the finger lets go,
+    # its residual flow drives a short return across the channel.
+    var surge := flow-speed
+    flow = lerpf(flow,speed,1.0-exp(-5.3*delta))
+    if absf(flow)<0.00022: flow = 0.0
     var target := _ceiling(up,surge)
     if offset == target and velocity == Vector3.ZERO: return
     # Exact underdamped step. No frame-rate-dependent lerp or accumulated

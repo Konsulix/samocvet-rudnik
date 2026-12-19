@@ -545,4 +545,5 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         mat.set_shader_parameter("dendrites",load("res://assets/astra/fluorite_lace.png"))
     if parent is Enhydro:
         parent.seal(mat,cells[lead])
+        grown["enhydro"] = [parent.anchor(cells[lead])]
     batch.finish(parent, "Cleavage", mat)

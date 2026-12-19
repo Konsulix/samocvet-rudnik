@@ -59,10 +59,14 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
 
 func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
     var begin := inspect(drop,frame,Basis.IDENTITY).x
-    for i in 18:
-        frame.basis = Basis(Vector3.UP,sign_v*(i+1)*0.064).scaled(Vector3.ONE*0.386)
+    var lo := begin
+    var hi := begin
+    for i in 54:
+        frame.basis = Basis(Vector3.UP,sign_v*mini(i+1,18)*0.064).scaled(Vector3.ONE*0.386)
         drop._process(1.0/60)
-    var drift := absf(drop.offset.x-begin)
+        lo = minf(lo,drop.offset.x)
+        hi = maxf(hi,drop.offset.x)
+    var drift := hi-lo
     var end := inspect(drop,frame,Basis(Vector3.UP,sign_v*18*0.064)).x
     check(absf(begin-end)<0.0001,"yaw left the bubble pinned")
     return drift
@@ -155,7 +159,7 @@ func run() -> void:
         stone.free()
     frame.free()
     check(least_pitch>0.82 and least_roll>0.82,"short travel")
-    check(least_yaw>0.11,"no inertia on a horizontal drag")
+    check(least_yaw>0.65,"no inertia on a horizontal drag")
     check(low_crest>0.045 and high_crest<0.115,"unexpected overshoot")
     print("WATER ",samples," frames, min wall gap ",worst_gap,
             ", min pitch ",least_pitch,", roll ",least_roll,", yaw ",least_yaw,
