@@ -360,6 +360,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("chlorite","chlorite" in common)
     if "anomaly" in common:
         mat.set_shader_parameter("anomaly",anomaly)
+        mat.set_shader_parameter("branches",load("res://assets/astra/garnet_dendrites.png"))
     if "enhydro" in common:
         mat.set_shader_parameter("pocket",pocket)
         mat.set_shader_parameter("axes",axes)

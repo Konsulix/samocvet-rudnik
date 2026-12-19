@@ -8,6 +8,7 @@ uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform sampler2D fibres : hint_default_black, repeat_disable, filter_linear_mipmap;
+uniform sampler2D branches : hint_default_black, repeat_disable, filter_linear_mipmap;
 uniform int inclusion;
 uniform vec4 sheet;
 uniform mat3 strata;
@@ -252,6 +253,40 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float 
     return body+aureole*shell*extinction_filter*(0.23+1.11*cloud);
 }
 
+// Three healed fractures meet at a buried seed. The two sides of a
+// facet refract different parts of its branches, at different depths.
+vec3 dendrite(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float shift,float seed) {
+    vec3 x = p/scale-vec3(0.13*flank*(seed-0.44),0.041,0.12);
+    float limit = reach/scale;
+    vec2 tilt = normalize(vec2(1.0,1.31*anomaly+seed-1.11));
+    mat2 plane = mat2(tilt,vec2(-tilt.y,tilt.x));
+    x.xy = plane*x.xy;
+    d.xy = plane*d.xy;
+    vec3 a = vec3(-0.92,0.81,0.19)*flank;
+    vec3 b = vec3(0.19,-0.27,0.74);
+    vec3 denom = d.z+a*d.x+b*d.y;
+    vec3 t = -(x.z+x.x*a+x.y*b)/(denom+mix(vec3(-0.0001),vec3(0.0001),step(vec3(0.0),denom)));
+    vec3 cover = smoothstep(vec3(0.0),vec3(0.11),min(t,limit-t))*smoothstep(vec3(0.07),vec3(0.44),abs(denom));
+    t = clamp(t,vec3(0.0),vec3(limit));
+    vec3 u = 0.5+(x.x+d.x*t)*vec3(0.86,0.95,0.83)*flank;
+    vec3 v = 0.5-(x.y+d.y*t)*vec3(0.79,0.88,1.02);
+    vec2 uv0 = vec2(u.x,v.x);
+    vec2 uv1 = vec2(u.y,v.y);
+    vec2 uv2 = vec2(u.z,v.z);
+    vec3 veins = vec3(texture(branches,uv0,-0.57).r,texture(branches,uv1,-0.57).g,texture(branches,uv2,-0.57).b);
+    vec3 diffuse = vec3(texture(branches,uv0,2.0).r,texture(branches,uv1,2.0).g,texture(branches,uv2,2.0).b);
+    vec3 falloff = cover*exp2(-1.07*t);
+    float dust = dot(diffuse,falloff);
+    float fire = dot(veins*veins,falloff);
+    float lace = dot(veins,falloff);
+    float temper = smoothstep(0.24,0.74,shift);
+    vec3 shadow = mix(vec3(0.53,0.075,0.034),vec3(0.072,0.22,0.32),temper);
+    vec3 edge = mix(vec3(1.0,0.68,0.24),vec3(0.47,0.74,0.96),temper);
+    vec3 filter_color = exp2(-density*(0.092+0.19*min(t.x,t.y)));
+    vec3 waterline = shadow*(0.39*dust+0.47*lace)+edge*(0.77*fire);
+    return body*exp2(-lace*1.72)+waterline*filter_color;
+}
+
 // Three non-parallel fans spring from the same dark grain. Clip all
 // intersections to the part of the ray that is actually in the stone.
 vec4 horsetail(vec3 p,vec3 d,float reach,float grain) {
@@ -482,7 +517,7 @@ void fragment() {
     body *= 1.0-0.27*scale*smoothstep(0.46,0.89,0.63*fines.x+0.37*deep.x);
     body *= 1.0-0.29*min(cloud,1.0);
     if (anomaly>=0.0 && id==0) {
-        body = eclipse(body,p,d,hit.w,0.5*h,density,shift,stone_id);
+        body = dendrite(body,turn(spin,p),turn(spin,d),hit.w,0.5*h,density,shift,stone_id);
     }
     if (chlorite && id>=0) {
         vec4 flakes = moss(p-offset,d,hit.w,h,spin,stone_id);
