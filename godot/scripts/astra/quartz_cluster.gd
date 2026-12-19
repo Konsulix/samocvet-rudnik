@@ -15,6 +15,13 @@ const NAMES := ["","Gold rutile","Green ghost","Iris veil","Fire plume"]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY }
 enum Deposit { WATER, RUTILE, GARDEN, IRIS, FIRE }
 
+# The dummy renderer allocates resource IDs without a thread-safe pool.
+# Only serialize the upload there. No shared meshes, draws or seed state.
+static var _dummy_upload := Mutex.new()
+
+var asset_quartz := load("res://shaders/astra/quartz.gdshader") as Shader
+var asset_quartz_growth := load("res://assets/astra/quartz_growth.png") as Texture2D
+var asset_inclusions := load("res://assets/astra/inclusions.png") as Texture2D
 var rng := RandomNumberGenerator.new()
 var facets := RandomNumberGenerator.new()
 var crag: Crag
@@ -250,10 +257,9 @@ func _rutile(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("needles",starts)
     mat.set_shader_parameter("stems",stems)
 
-func _glass(root: Node3D) -> Batch:
-    var crystal := Batch.new()
+func _glass(root: Node3D, crystal: Batch) -> void:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/quartz.gdshader")
+    mat.shader = asset_quartz
     crag.bind(mat)
     if inclusion == Deposit.RUTILE: _rutile(mat)
     var params := {}
@@ -263,7 +269,6 @@ func _glass(root: Node3D) -> Batch:
         params[key] = uniform
     for i in points.size():
         var p := points[i]
-        p.emit(crystal,i)
         var q := p.frame.get_rotation_quaternion().inverse()
         params.cores[i] = Vector4(p.origin.x,p.origin.y,p.origin.z,p.radius)
         params.spins[i] = Vector4(q.x,q.y,q.z,q.w)
@@ -275,10 +280,9 @@ func _glass(root: Node3D) -> Batch:
     mat.set_shader_parameter("count",points.size())
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("tint",cast)
-    mat.set_shader_parameter("growth",load("res://assets/astra/quartz_growth.png"))
-    mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
+    mat.set_shader_parameter("growth",asset_quartz_growth)
+    mat.set_shader_parameter("layers",asset_inclusions)
     crystal.finish(root,"Points",mat,"crystal")
-    return crystal
 
 func make(seed_v: int, share: Dictionary) -> Node3D:
     _grow(seed_v,share)
@@ -290,10 +294,17 @@ func make(seed_v: int, share: Dictionary) -> Node3D:
         _badge("stilbite","Stilbite",companion.pin)
     var young := Young.new()
     young.populate(seed_v,crag,points,roots,Vector3(companion.site.x,companion.site.z,companion.span))
-    crag.finish(root)
+    var glass := Batch.new()
+    for i in points.size():
+        points[i].emit(glass,i)
+    var image := crag.profile()
+    var guard := DisplayServer.get_name()=="headless"
+    if guard: _dummy_upload.lock()
+    crag.finish(root,image)
     young.finish(root,cast)
     companion.finish(root)
-    var glass := _glass(root)
+    _glass(root,glass)
+    if guard: _dummy_upload.unlock()
     glass.set_mass(root,crag.slab,2.65)
     var mass: Dictionary = root.get_meta("mass")
     mass.min += young.batch.volume()*2.65+companion.batch.volume()*2.16

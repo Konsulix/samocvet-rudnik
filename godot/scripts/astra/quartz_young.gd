@@ -5,6 +5,8 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const Point := preload("res://scripts/astra/quartz_point.gd")
+var asset_quartz_young := load("res://shaders/astra/quartz_young.gdshader") as Shader
+var asset_inclusions := load("res://assets/astra/inclusions.png") as Texture2D
 var rng := RandomNumberGenerator.new()
 var cut := RandomNumberGenerator.new()
 var batch := Batch.new()
@@ -119,13 +121,13 @@ func populate(seed_v: int, crag: Crag, points: Array[Point], roots: PackedVector
 func finish(parent: Node3D, tint: float) -> void:
     if buds.is_empty(): return
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/quartz_young.gdshader")
+    mat.shader = asset_quartz_young
     # Read once per vertex. Keep the same planes as the leaders without
     # a large uniform array or a separate draw call for every young point.
     var table := Image.create_from_data(3,buds.size(),false,Image.FORMAT_RGBAF,shape.to_byte_array())
     mat.set_shader_parameter("geometry",ImageTexture.create_from_image(table))
     mat.set_shader_parameter("tint",tint)
-    mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
+    mat.set_shader_parameter("layers",asset_inclusions)
     mat.set_shader_parameter("bed",Vector4(bed.extent.x,bed.extent.y,bed.dip.x,bed.dip.y))
     mat.set_shader_parameter("rock_color",bed.pigment)
     batch.finish(parent,"Young",mat,"crystal")

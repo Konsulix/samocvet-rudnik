@@ -12,6 +12,10 @@ const SOLE := 14
 const PIXELS := 128
 const MAG := 256.0
 
+var _scan := load(DIFF) as Texture2D
+var asset_quartz_crag := load("res://shaders/astra/quartz_crag.gdshader") as Shader
+var _relief := load(RELIEF) as Texture2D
+var asset_inclusions := load("res://assets/astra/inclusions.png") as Texture2D
 var rng := RandomNumberGenerator.new()
 var coarse := FastNoiseLite.new()
 var grit := FastNoiseLite.new()
@@ -198,7 +202,7 @@ func pin(q: Vector2) -> Vector3:
 func shadow(site: Vector3, radius: float, factor := 0.87) -> void:
     footprint.append(Vector4(site.x,site.z,maxf(radius,0.025),factor))
 
-func _profile() -> void:
+func profile() -> Image:
     var data := PackedByteArray()
     data.resize(PIXELS*PIXELS*2)
     var zoom := Vector2(PIXELS,PIXELS)/(2.52*extent)
@@ -221,24 +225,23 @@ func _profile() -> void:
                 if d>=1.0: continue
                 var at := 2*(y*PIXELS+x)+1
                 data[at] = roundi(lerpf(data[at],255,mark.w*(1.0-d)*(1.0-d)))
-    var image := Image.create_from_data(PIXELS,PIXELS,false,Image.FORMAT_RG8,data)
-    relief_map = ImageTexture.create_from_image(image)
+    return Image.create_from_data(PIXELS,PIXELS,false,Image.FORMAT_RG8,data)
 
 func bind(mat: ShaderMaterial) -> void:
-    mat.set_shader_parameter("stone",load(DIFF))
+    mat.set_shader_parameter("stone",_scan)
     mat.set_shader_parameter("profile",relief_map)
     mat.set_shader_parameter("bed",Vector4(extent.x,extent.y,dip.x,dip.y))
     mat.set_shader_parameter("shift",phase)
     mat.set_shader_parameter("rock_color",pigment)
     mat.set_shader_parameter("weathered",clay)
 
-func finish(parent: Node3D) -> void:
-    _profile()
+func finish(parent: Node3D, image: Image) -> void:
+    relief_map = ImageTexture.create_from_image(image)
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/quartz_crag.gdshader")
+    mat.shader = asset_quartz_crag
     bind(mat)
-    mat.set_shader_parameter("relief",load(RELIEF))
-    mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
+    mat.set_shader_parameter("relief",_relief)
+    mat.set_shader_parameter("layers",asset_inclusions)
     mat.set_shader_parameter("parting",parting)
     mat.set_shader_parameter("fissure",fissure)
     mat.set_shader_parameter("vein",vein)

@@ -6,6 +6,9 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const Point := preload("res://scripts/astra/quartz_point.gd")
 
+var asset_quartz_stilbite := load("res://shaders/astra/quartz_stilbite.gdshader") as Shader
+var asset_quartz_growth := load("res://assets/astra/quartz_growth.png") as Texture2D
+var asset_inclusions := load("res://assets/astra/inclusions.png") as Texture2D
 var rng := RandomNumberGenerator.new()
 var batch := Batch.new()
 var site := Vector3.ZERO
@@ -127,7 +130,7 @@ func _book(origin: Vector3, dir: Vector3, length: float, roll: float) -> Array:
 func finish(parent: Node3D) -> void:
     if span<=0: return
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/quartz_stilbite.gdshader")
-    mat.set_shader_parameter("growth",load("res://assets/astra/quartz_growth.png"))
-    mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
+    mat.shader = asset_quartz_stilbite
+    mat.set_shader_parameter("growth",asset_quartz_growth)
+    mat.set_shader_parameter("layers",asset_inclusions)
     batch.finish(parent,"Stilbite",mat,"stilbite")
