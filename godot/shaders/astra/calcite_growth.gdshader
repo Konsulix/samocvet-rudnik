@@ -65,7 +65,8 @@ void fragment() {
     vec3 body = filter_v*(0.039+0.56*key*key*key+0.11*mineral.r);
     body += mix(vec3(0.56,0.51,0.42),color,0.69)*(0.031+0.22*key+0.24*mineral.b);
     body *= day*(0.73+0.53*mineral.g);
-    body += mix(color,vec3(0.93),0.49)*smoothstep(0.71,0.99,base)*(0.072+0.17*mineral.r);
+    body += mix(color,vec3(0.93),0.45)*smoothstep(0.71,0.99,base)*(0.058+0.125*mineral.r);
+    body *= 1.0-0.21*smoothstep(0.41,0.73,lo(water));
     vec3 r = frame*reflect(-v,n);
     float grazing = pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);
     vec3 bank = bank_light(normalize(r+studio_normal(site)*0.45));

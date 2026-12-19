@@ -30,6 +30,10 @@ func _init(seed_v: int, nursery: Growth) -> void:
     var copper := seam.companion==Seam.Companion.COPPER
     if copper:
         extent *= 1.36
+    elif seam.body==Seam.Body.BLUE:
+        extent *= 1.19
+    else:
+        extent = extent*0.78+0.086
     _root(main,extent)
     if copper:
         _wire(origin,axis,extent,_f(0.022,0.031),2)
@@ -99,6 +103,17 @@ func _choose() -> int:
             score -= 1.05
         if _covered(top,0.008):
             score -= 2.3
+        if score<=best:
+            continue
+        # Leave room for both shoulders of the fan at the limits of
+        # the card's idle sway. A clear centre alone can hide the blades.
+        var mid := p+Vector3(x*0.047,0.163,0.107)
+        var spread := 0.116 if seam.companion==Seam.Companion.AZURITE else 0.083
+        if _covered(mid+Vector3.RIGHT*spread,0.024):
+            score -= 0.73
+        if _covered(mid+Vector3.LEFT*spread,0.024):
+            score -= 0.73
+        score -= 1.64*maxf(0.0,bed.point(p.x,p.z+0.158).y-p.y-0.03)
         if score>best:
             best = score
             which = i
@@ -108,7 +123,7 @@ func _root(index: int,scale_v: float) -> void:
     var p := seam.bed.points[index]
     feet.append(p)
     seam.bed.shade(p,0.57*scale_v)
-    growth.reserve(p,0.34*scale_v)
+    growth.reserve(p,0.40*scale_v)
 
 func _fan(p: Vector3,dir: Vector3,size: float,number: int) -> void:
     var side := dir.cross(Vector3.BACK).normalized()

@@ -52,7 +52,7 @@ void fragment() {
     vec2 profile = texture(bed_profile,0.5+site.xz/shelf.xy).rg;
     float dy = abs(site.y-(profile.r*255.0-106.0)/84.0);
     float small = profile.g*(1.0-smoothstep(0.016,0.071,dy))*smoothstep(-0.08,0.31,n.y);
-    float shadow = (0.138+0.862*contact)*(0.14+0.86*COLOR.b)*(1.0-0.75*small);
+    float shadow = (0.16+0.84*contact)*(0.14+0.86*COLOR.b)*(1.0-0.58*small);
     ALBEDO = albedo*shadow*clamp(0.74+0.42*bump.y-0.43*bump.x,0.28,1.25);
     ROUGHNESS = 0.86+0.12*COLOR.r;
     SPECULAR = 0.083*contact;
