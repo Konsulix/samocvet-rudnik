@@ -309,29 +309,29 @@ func _block(survey: Callable) -> Batch:
     if survey.is_valid() and not survey.call(mesh.positions): return null
     return mesh
 
-# If overhangs have covered the entire cap, expose a little more of
-# this same tilted bed, preferentially towards the viewer. Keep the
-# original cut angles, seed, height field and attachment points.
-func _more_lip() -> void:
-    width *= 1.075
-    depth *= 1.32
+# Extend the outline and its fracture planes together. The height field,
+# thickness and crystal roots stay in their original coordinates.
+func _more_lip(across: float, front: float, back: float) -> void:
+    width *= across
+    depth *= maxf(front,back)
     for i in outline.size():
         var p := outline[i]
-        outline[i] = p*Vector2(1.075,1.32 if p.y>0.0 else 1.16)
+        outline[i] = p*Vector2(across,front if p.y>0.0 else back)
     for i in breaks.size():
         var f := breaks[i]
-        f.x /= 1.075
-        f.y /= 1.32 if f.y>0.0 else 1.16
+        f.x /= across
+        f.y /= front if f.y>0.0 else back
         breaks[i] = f
 
 func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3,
         survey: Callable = Callable()) -> ShaderMaterial:
     var start := rng.state
+    _more_lip(1.30,1.55,1.33)
     var mesh := _block(survey)
     while mesh == null:
         rng.state = start
         grid.clear()
-        _more_lip()
+        _more_lip(1.09,1.14,1.10)
         mesh = _block(survey)
     rock = mesh
     _polish(mesh)

@@ -58,23 +58,32 @@ func _seat(p: Vector3, radius: float) -> bool:
             return false
     return true
 
-func _floor(samples: Array, first: int, stride: int, rock: TriangleMesh) -> void:
+func _floor(samples: Array, first: int, stride: int, rock: TriangleMesh) -> float:
     var tris := bed.surface
+    var total := 0.0
+    var open := 0.0
     for i in range(first*3,tris.size(),stride*3):
         var a := tris[i]
         var b := tris[i+1]
         var c := tris[i+2]
-        var n := (c-a).cross(b-a).normalized()
-        if n.y < 0.61: continue
+        # Weight by projected triangle area. The tiny triangles at the
+        # centre would otherwise count as much as the broad outer rim.
+        var face := (c-a).cross(b-a)
+        if face.y <= 0.0: continue
+        total += face.y
         var p := a*0.31+b*0.36+c*0.33
         var gap := _clearance(p)
         if gap <= LIFE_RADIUS: continue
+        open += face.y
+        var n := face.normalized()
+        if n.y < 0.61: continue
         # A folded side wall can rise above the edge of the cap. Test
         # the completed matrix rather than just the top height field.
         var hit := rock.intersect_segment((p+Vector3.UP)*32.0,(p-Vector3.UP)*32.0)
         if hit.is_empty() or p.distance_to(hit.position/32.0)>0.00005: continue
         if n.dot(hit.normal)<0.9995: continue
         samples.append([p,n,gap,rng.randf()])
+    return open/maxf(total,0.00001)
 
 func _pick_slot(samples: Array) -> void:
     var best := -INF
@@ -123,7 +132,7 @@ func plan(terrain: PackedVector3Array) -> bool:
     var choices := []
     var target := rng.randi_range(27,39)
     var offset := rng.randi_range(0,5)
-    _floor(choices,offset,6,rock)
+    if _floor(choices,offset,6,rock)<0.38: return false
     _pick_slot(choices)
     _pick_life(choices,target)
     if life.size()<20:

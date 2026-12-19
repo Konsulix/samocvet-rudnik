@@ -9,6 +9,7 @@ const SEGMENTS := 72
 const RINGS := 21
 
 var frame: Basis
+var growth_span: Vector2
 var width: float
 var depth: float
 var thickness: float
@@ -27,9 +28,12 @@ var top_count := 0
 func _init(seed_v: int, slope: Basis, size: Vector3) -> void:
     rng.seed = seed_v ^ 0x7d352ce6
     frame = slope
-    width = size.x
+    # Keep the original bed coordinates for every crystal and the fold
+    # beneath it. Only the broken perimeter moves outwards.
+    growth_span = Vector2(size.x,size.z)
+    width = size.x*1.27
     thickness = size.y
-    depth = size.z
+    depth = size.z*1.43
     phase = rng.randf_range(0.0,6.28)
     strike = rng.randf_range(-0.25,0.25)
     pale = rng.randf()
@@ -44,10 +48,11 @@ func _init(seed_v: int, slope: Basis, size: Vector3) -> void:
 
 func elevation(x: float, z: float) -> float:
     return (0.088+0.061*block)*relief.get_noise_2d(x,z) + 0.036*sin(5.3*x+3.1*z+phase) \
-        + 0.054*cos(3.2*z-1.6*x+phase) - 0.085*pow(x/width,2.0) - 0.035*pow(z/depth,2.0)
+        + 0.054*cos(3.2*z-1.6*x+phase) - 0.085*pow(x/growth_span.x,2.0) - 0.035*pow(z/growth_span.y,2.0)
 
 func point(x: float, z: float) -> Vector3:
-    return frame*Vector3(x*width,elevation(x*width,z*depth),z*depth)
+    var p := Vector2(x,z)*growth_span
+    return frame*Vector3(p.x,elevation(p.x,p.y),p.y)
 
 func _make_outline() -> void:
     # Broken edges with very different lengths, subdivided for smaller chips.
