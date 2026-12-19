@@ -316,6 +316,8 @@ void fragment() {
     float seed = COLOR.r;
     float haze = COLOR.g;
     float wear = COLOR.a;
+    float clarity = 1.0-smoothstep(0.055,0.31,haze+0.12*wear);
+    float bubbles = smoothstep(0.49,0.855,haze);
     float bevel = step(0.85,COLOR.b);
     float scar = step(0.21,COLOR.b)-bevel;
     mat3 inverse_frame = transpose(frame);
@@ -394,7 +396,19 @@ void fragment() {
     float drift = 0.42*field.r+0.38*mist.r+0.20*rear_grain.g;
     float plume = smoothstep(0.58,0.92,drift+0.22*haze+0.042*base);
     float water = length_in_stone*(0.45+0.43*field.r+0.31*mist.g);
-    float fog = 1.0-exp2(-water*(0.003+0.066*haze+0.83*base+plume*(0.085+0.86*haze)));
+    // Fine bubbles follow an earlier growth front. Estimate its distance
+    // halfway through the refracted chord. Even milky points keep a clear tip.
+    float milky = 0.0;
+    if (bubbles>0.0) {
+        vec3 summit_axes = axes(mid-vec3(crown.x,0,crown.y)*0.67);
+        float height_on_cap = (mid.y+hi(max(summit_axes*crown.z,-summit_axes*crown.w)))/cell.w;
+        float tier = height_on_cap+0.11*mist.r-0.18*field.r-0.19*seed;
+        float band = 1.0-smoothstep(0.014,0.17,abs(tier-0.53));
+        float snow = smoothstep(0.31,0.79,drift+0.19*mist.g);
+        milky = bubbles*(0.021+0.11*plume+0.69*band*snow);
+    }
+    float density = 0.003+0.066*haze+0.83*base+plume*(0.085+0.86*haze);
+    float fog = 1.0-exp2(-water*(density+milky));
     vec3 dye = mix(vec3(0.53,0.21,0.075),vec3(0.085,0.184,0.31),tint*tint);
     vec3 trans = exp2(-water*dye);
     vec3 sky = frame*outgoing;
@@ -421,7 +435,7 @@ void fragment() {
     bool iris = special && inclusion==3;
     float lod = clamp(log2(pixel*194.0),0.4,4.6);
     vec4 veil = feather(p,d,hit.w,across,seed,iris,lod);
-    float film = veil.a*(iris ? 1.0 : 0.12+0.87*haze);
+    float film = veil.a*(iris ? 1.0 : (0.12+0.87*haze)*(1.0-0.85*clarity));
     body = mix(body,body*(iris ? 0.24 : 0.67)+veil.rgb*sqrt(trans),film);
     alpha += 0.31*film;
     if (special && inclusion==2) {
@@ -446,8 +460,8 @@ void fragment() {
     }
     vec3 milk = mix(SILVER,vec3(1.0,0.96,0.86),tint*0.58);
     float cloud = clamp(0.15+0.39*level+0.24*field.g-0.19*far_light.a,0.053,0.75);
-    body = mix(body,milk*cloud,fog*0.73);
-    body += SILVER*mist.b*water*0.15*(0.28+haze);
+    body = mix(body,milk*(cloud+0.145*milky),fog*(0.73+0.10*bubbles));
+    body += SILVER*mist.b*water*0.15*(0.28+haze)*(1.0-0.88*clarity);
     float frost = etched*(0.12+0.24*steps.b)+scar*(0.23+0.19*hill.r);
     body = mix(body,milk*(0.23+0.29*hill.g+0.22*facing.y),frost);
     alpha += frost*0.42;
@@ -456,7 +470,7 @@ void fragment() {
     vec3 window = studio(normalize(facing+0.49*pivot));
     vec3 spec = window*(0.042+0.12*grazing)*(1.0-0.54*etched-0.16*scar);
     spec += SILVER*(0.112*grazing+bevel*(0.014+0.19*max(0.0,facing.y)));
-    spec += SILVER*(abs(ridge)*(0.11+0.23*wear)+0.13*length(slope))*(0.37+0.64*hill.r);
+    spec += SILVER*(abs(ridge)*(0.11+0.23*wear)+0.13*length(slope))*(0.37+0.64*hill.r)*(1.0-0.42*clarity);
     body /= (1.0+0.38*hi(body));
     float cover = site.y-dot(site.xz,bed.zw);
     vec2 foot = texture(profile,0.5+site.xz/(2.52*bed.xy)).rg;
