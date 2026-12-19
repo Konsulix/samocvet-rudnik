@@ -30,12 +30,53 @@ func _project(data: PackedByteArray, layer: int, a: Vector3, b: Vector3, c: Vect
         return
     var low := a.min(b).min(c).ceil()
     var high := a.max(b).max(c).floor()
+    if low.x>high.x or low.y>high.y:
+        return
+    # A tilted blade can cover only a few of the pixels in its bounding
+    # box. Narrow each scanline first, keeping the barycentric edge test
+    # below for exact coverage and depth. Tiny grains skip this setup.
+    var narrow := high.x-low.x>=5 and high.y-low.y>=2
+    var top := a
+    var mid := b
+    var bottom := c
+    var long_slope := 0.0
+    var upper_slope := 0.0
+    var lower_slope := 0.0
+    if narrow:
+        var swap: Vector3
+        if top.y>mid.y:
+            swap = top
+            top = mid
+            mid = swap
+        if mid.y>bottom.y:
+            swap = mid
+            mid = bottom
+            bottom = swap
+        if top.y>mid.y:
+            swap = top
+            top = mid
+            mid = swap
+        long_slope = (bottom.x-top.x)/(bottom.y-top.y)
+        if mid.y>top.y:
+            upper_slope = (mid.x-top.x)/(mid.y-top.y)
+        if bottom.y>mid.y:
+            lower_slope = (bottom.x-mid.x)/(bottom.y-mid.y)
     b -= a
     c -= a
     for y in range(int(low.y),int(high.y)+1):
-        for x in range(int(low.x),int(high.x)+1):
-            var u := ((x-a.x)*c.y-(y-a.y)*c.x)/area
-            var v := ((y-a.y)*b.x-(x-a.x)*b.y)/area
+        var first := int(low.x)
+        var last := int(high.x)
+        if narrow:
+            var x0 := top.x+(y-top.y)*long_slope
+            var x1 := top.x+(y-top.y)*upper_slope if y<mid.y or mid.y==bottom.y else mid.x+(y-mid.y)*lower_slope
+            first = maxi(first,ceili(minf(x0,x1)-0.001))
+            last = mini(last,floori(maxf(x0,x1)+0.001))
+        var row_u := (y-a.y)*c.x
+        var row_v := (y-a.y)*b.x
+        for x in range(first,last+1):
+            var dx := x-a.x
+            var u := (dx*c.y-row_u)/area
+            var v := (row_v-dx*b.y)/area
             if u<0 or v<0 or u+v>1.0:
                 continue
             var z := a.z+b.z*u+c.z*v+0.5
