@@ -2,6 +2,26 @@
 ## Eclipse. A species keeps ownership of its own seed stream and badge cap.
 extends RefCounted
 
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+
+# One draw per gene, in catalogue order, even for an ineligible host.
+# Fluorite reserves silver earlier in its Iris roll. Badge limits and
+# the choice of a particular supporting crystal stay with the host.
+static func draw(rng: RandomNumberGenerator, style: Dictionary, wear: float,
+        optical_depth: Vector3, allow_eclipse: bool) -> Array[String]:
+    var selected: Array[String] = []
+    for key in ["druzy","chlorite","limonite","anomaly","enhydro","silver"]:
+        var settings: Dictionary = style[key]
+        if settings.get("reserved",false): continue
+        var roll := rng.randf()
+        if key=="anomaly" and not allow_eclipse: continue
+        if key=="enhydro":
+            if not Enhydro.eligible(roll,settings,wear,optical_depth): continue
+        elif roll>=settings.chance:
+            continue
+        selected.append(key)
+    return selected
+
 # The rock, mica and growth faces share the same deposit.
 static func iron(mat: ShaderMaterial, style: Dictionary) -> void:
     mat.set_shader_parameter("limonite",not style.is_empty())
@@ -11,8 +31,10 @@ static func iron(mat: ShaderMaterial, style: Dictionary) -> void:
         mat.set_shader_parameter("oxide_height",style.height)
 
 static func bind(mat: ShaderMaterial, genes: Dictionary, hand: float, anomaly: float,
-        chlorite: Dictionary, eclipse: Dictionary, rust: Dictionary) -> void:
-    iron(mat,rust if genes.has("limonite") else {})
+        style: Dictionary) -> void:
+    var chlorite: Dictionary = style.chlorite
+    var eclipse: Dictionary = style.anomaly
+    iron(mat,style.limonite if genes.has("limonite") else {})
     if genes.has("limonite") or genes.has("enhydro"):
         mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("chlorite",genes.has("chlorite"))

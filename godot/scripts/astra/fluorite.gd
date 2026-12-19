@@ -8,15 +8,6 @@ const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
 const Sites := preload("res://scripts/astra/fluorite_sites.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
-const WATER := {"shape":Enhydro.Shape.CUBE, "chance":0.082, "max_wear":1.0, "min_light":0.0,
-    "scale":0.295, "depth":0.33, "gas":0.245, "ior":1.43, "strength":1.0, "blur":0.18}
-const CHLORITE := {"chance":0.096, "zone":0.076, "flakes":false}
-const ECLIPSE := {"chance":0.065, "tint":Vector3(0.52,0.84,1.0), "scale":1.12,
-    "density":0.76, "cubic":true, "shift":0.52}
-const IRON := {"chance":0.095, "tint":Vector3(1.0,0.93,0.74), "density":0.91, "height":0.92}
-const DRUZY := {"chance":0.115, "scale":1.19, "density":0.13, "slope":-0.045,
-    "front":0.22, "tint":Vector3(0.73,0.92,1.0), "bounce":0.44}
-const SILVER := {"chance":0.14, "scale":0.78, "clusters":3, "shine":0.68, "bounce":0.58}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -28,6 +19,18 @@ const LIMIT := 10
 const ENABLE_COMPANIONS := false
 enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
 enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK, BANDED }
+
+const SHARED := {
+    "enhydro":{"shape":Enhydro.Shape.CUBE, "chance":0.082, "max_wear":1.0, "min_light":0.0,
+        "scale":0.295, "depth":0.33, "gas":0.245, "ior":1.43, "strength":1.0, "blur":0.18},
+    "chlorite":{"chance":0.096, "zone":0.076, "flakes":false},
+    "anomaly":{"chance":0.065, "tint":Vector3(0.52,0.84,1.0), "scale":1.12,
+        "density":0.76, "cubic":true, "shift":0.52},
+    "limonite":{"chance":0.095, "tint":Vector3(1.0,0.93,0.74), "density":0.91, "height":0.92},
+    "druzy":{"chance":0.115, "scale":1.19, "density":0.13, "slope":-0.045,
+        "front":0.22, "tint":Vector3(0.73,0.92,1.0), "bounce":0.44},
+    "silver":{"reserved":true, "chance":0.14, "scale":0.78, "clusters":3, "shine":0.68, "bounce":0.58}
+}
 
 var rng := RandomNumberGenerator.new()
 var habit := Habit.POCKET
@@ -126,19 +129,20 @@ func _common(seed_v: int) -> void:
     extra.seed = seed_v ^ 0x23801aac
     var head := cells[1] if habit == Habit.STAIR else cells[0]
     var capacity := 4 if ENABLE_COMPANIONS else 5
-    if extra.randf() < DRUZY.chance:
+    var common := Inclusions.draw(extra,SHARED,head.wear,Vector3.ZERO,true)
+    if "druzy" in common:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
-    if extra.randf() < CHLORITE.chance and genes.size() < capacity:
+    if "chlorite" in common and genes.size() < capacity:
         _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
-    if extra.randf() < IRON.chance and genes.size() < capacity:
+    if "limonite" in common and genes.size() < capacity:
         _iron_pin()
-    if extra.randf() < ECLIPSE.chance and genes.size() < capacity:
+    if "anomaly" in common and genes.size() < capacity:
         var hues := RandomNumberGenerator.new()
         hues.seed = seed_v ^ 0x12236f5a
         anomaly = hues.randf()
         glow = Color(water.x,water.y,water.z).lerp(Color("494067"),0.74)
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
-    if Enhydro.eligible(extra.randf(),WATER,head.wear,Vector3.ZERO) and genes.size() < capacity:
+    if "enhydro" in common and genes.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
 
 # Favour a visible contact with the rock. The lead of an arch or a
@@ -329,7 +333,7 @@ func _inclusion(traits: RandomNumberGenerator) -> void:
         inclusion = 1
         angle = hand*traits.randf_range(0.39,0.82)
         _badge("iris","Iris veil",cells[0],Vector3(0.21*hand,0.04,1.0))
-    elif habit == Habit.POCKET and roll < 0.16+SILVER.chance:
+    elif habit == Habit.POCKET and roll < 0.16+SHARED.silver.chance:
         # Keep the original roll and badge slot. The seam supplies its pin.
         genes["silver"] = "Silver"
         return
@@ -474,7 +478,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var lode := bed.bake(parent, centers, water, sites.plan)
     lode.set_shader_parameter("spins",spins)
     lode.set_shader_parameter("habit",optics)
-    Inclusions.iron(lode,IRON if genes.has("limonite") else {})
+    Inclusions.iron(lode,SHARED.limonite if genes.has("limonite") else {})
     parent.set_meta("life_spots",sites.life)
     parent.set_meta("companion_slot",sites.slot)
     var crust := Druse.new(seed_v,bed,cells)
@@ -509,7 +513,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var lead := 1 if habit == Habit.STAIR else 0
     if parent is Enhydro:
         var host := cells[lead]
-        host.water_shape(parent,WATER)
+        host.water_shape(parent,SHARED.enhydro)
         grown["enhydro"] = [parent.anchor(host.surface,host.center,host.size)]
     if genes.has("druzy") or genes.has("silver"):
         _surface(parent,seed_v,batch,faces,lead,centers,lode)
@@ -530,7 +534,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("rim", rim)
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
-    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE,ECLIPSE,IRON)
+    Inclusions.bind(mat,genes,hand,anomaly,SHARED)
     if zone == Zone.BANDED:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)
@@ -555,7 +559,7 @@ func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead:
         for key in grown:
             if key!="druzy": windows[key] = grown[key][0][0]
         if lead!=0: faces.push_front(faces.pop_at(lead))
-        var coat := Druzy.new(sd,grains,faces,windows,DRUZY,blocked,front)
+        var coat := Druzy.new(sd,grains,faces,windows,SHARED.druzy,blocked,front)
         if coat.pin.is_empty():
             genes.erase("druzy")
             grown.erase("druzy")
@@ -563,10 +567,10 @@ func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead:
             grown["druzy"] = [coat.pin]
     var frame := Basis(Quaternion(Vector3.UP,Vector3(-bed.slope,1,bed.pitch).normalized()))
     if genes.has("silver"):
-        var ore := Silver.new(sd,grains,SILVER,bed.rock,frame,bed.thickness,bed.fissure.x*0.12,bed.phase,blocked,front)
+        var ore := Silver.new(sd,grains,SHARED.silver,bed.rock,frame,bed.thickness,bed.fissure.x*0.12,bed.phase,blocked,front)
         if ore.pin.is_empty(): genes.erase("silver")
         else: grown["silver"] = [ore.pin]
-    var mat := Grains.material(centers,water.lerp(rim,0.35),DRUZY,SILVER)
+    var mat := Grains.material(centers,water.lerp(rim,0.35),SHARED.druzy,SHARED.silver)
     for key in ["stone","relief","phase"]:
         mat.set_shader_parameter(key,lode.get_shader_parameter(key))
     mat.set_shader_parameter("strata",frame.transposed())

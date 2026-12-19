@@ -128,7 +128,7 @@ func catalogue(last: int) -> void:
             var drop := Enhydro.new()
             var mat := ShaderMaterial.new()
             mat.shader = load("res://shaders/astra/fluorite.gdshader")
-            host.water_shape(drop,Fluorite.WATER)
+            host.water_shape(drop,Fluorite.SHARED.enhydro)
             drop.seal(mat)
             sweep(drop)
             check(pin_on_face(drop,host),"callout off host at %s" % condition)
