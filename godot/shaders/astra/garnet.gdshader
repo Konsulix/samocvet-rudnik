@@ -272,14 +272,21 @@ vec3 liquid(vec3 body,vec3 p,vec3 d,float reach,vec4 q,mat3 to_view,float grain)
     float t = -dot(a,b)/length2;
     vec3 closest = a+t*b;
     float radial = dot(closest,closest);
-    if (radial>1.0) return body;
-    float chord = sqrt((1.0-radial)/length2);
+    if (radial>1.23) return body;
+    // A ragged rind of precipitated grains in the enclosing garnet.
+    // Its position is attached to the cavity, including at a grazing angle.
+    vec2 band = closest.xy+vec2(-0.74,0.58)*closest.z;
+    vec4 rind = textureLod(growth,band*0.24+pocket.yz,0.8);
+    float dust = 0.41*rind.r+0.76*rind.b+0.56*rind.a;
+    float edge = smoothstep(0.54,1.01,radial);
+    float lip = smoothstep(0.38,0.88,dust)*edge;
+    float chord = sqrt(max(0.0,1.0-radial)/length2);
     float start = t-chord;
     if (start<0.0 || start>reach) return body;
     vec3 point = p+start*d-pocket;
     vec3 wall_site = point/axes;
     vec2 frost = textureLod(growth,0.28*(wall_site.xy+vec2(0.37,-0.77)*wall_site.z)+pocket.xz,1.3).rg-0.5;
-    vec3 n = normalize(normalize(point/(axes*axes))+vec3(frost,0.0)*0.27);
+    vec3 n = normalize(normalize(point/(axes*axes))+vec3(frost,0.0)*(0.12+edge*1.14));
     float angle = clamp(-dot(n,d),0.0,1.0);
     float tir = 1.0-smoothstep(0.61,0.78,angle);
     vec3 rim = to_view*turn(q,reflect(d,n));
@@ -287,16 +294,17 @@ vec3 liquid(vec3 body,vec3 p,vec3 d,float reach,vec4 q,mat3 to_view,float grain)
     vec3 tint = exp2(-extinction*(0.057+start*0.88));
     vec3 light = mix(vec3(0.013,0.018,0.022),vec3(0.16,0.18,0.21),0.5-0.5*rim.y);
     // Keep the broken image of the far facets visible through the water.
-    vec3 water = body*(1.12+0.43*grain)+light*tint*(0.26+0.18*grain);
-    vec3 wall = tint*(vec3(0.005,0.003,0.004)+reflection*0.173+0.44*light*smoothstep(0.82,0.98,radial));
-    water = mix(water,wall,tir*0.87);
-    water += tint*reflection*0.042;
+    vec3 water = body*(0.84+0.79*grain)+light*tint*(0.16+0.19*grain+0.12*rind.b);
+    vec3 wall = tint*(vec3(0.004,0.003,0.004)+reflection*(0.063+0.17*dust)+0.41*light*lip);
+    water = mix(water,wall,tir*(0.67+0.19*rind.g));
+    water += tint*reflection*0.033;
+    water += tint*vec3(0.22,0.18,0.11)*lip*(0.17+rind.a);
     float radius = axes.y*0.47;
     vec3 gas = axes*axes*buoyancy/length(axes*buoyancy)-radius*buoyancy;
     // A finite cone of incident directions softens the transition
     // through the critical angle at the curved water interface.
     vec3 bent = refract(d,n,1.336);
-    vec3 path = normalize(mix(d,bent,0.67-0.45*tir));
+    vec3 path = normalize(mix(d,bent,0.61*(1.0-tir)));
     float along = dot(gas-point,path);
     vec3 ray = (point+along*path-gas)/radius;
     float distance2 = dot(ray,ray);
@@ -310,7 +318,9 @@ vec3 liquid(vec3 body,vec3 p,vec3 d,float reach,vec4 q,mat3 to_view,float grain)
         gas_light += sky*(0.37+meniscus*0.21)+arc*vec3(0.89,0.87,0.81);
         water = mix(water,gas_light*sqrt(tint),1.0-smoothstep(0.86,1.10,distance2));
     }
-    return mix(body,water,1.0-smoothstep(0.94,1.0,radial));
+    vec3 rock = body+tint*vec3(0.17,0.11,0.05)*lip*(0.12+0.82*rind.a);
+    rock = mix(rock,body,smoothstep(0.97,1.23,radial));
+    return mix(rock,water,1.0-smoothstep(0.74+0.16*rind.b,1.0,radial));
 }
 
 void fragment() {

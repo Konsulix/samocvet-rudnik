@@ -27,7 +27,9 @@ func _process(delta: float) -> void:
 # keep even the ends inside all the growth, wear and impact planes.
 static func locate(g: Crystal, rock: Schist) -> Array[Vector3]:
     var k := g.cut*0.5
-    var radii := Vector3(0.372,0.196,0.196)*k
+    var major := lerpf(0.339,0.393,g.tone)
+    var minor := major*lerpf(0.498,0.574,fposmod(g.tone*7.31,1.0))
+    var radii := Vector3(major,minor,minor)*k
     var best := -INF
     var focus := Vector3.ZERO
     var size := radii
