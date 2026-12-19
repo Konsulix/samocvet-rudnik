@@ -165,6 +165,11 @@ func _spot(gem: Crystal, previous: Array = []) -> Array:
             score += 0.25*metal.rotations[4*i+3]+0.11*hand*local.x
         else:
             score -= 0.22*hand*local.x
+            # The blue channel identifies a horizontal tread. Its shade
+            # decreases with depth, so aim two or three steps past the lip.
+            if gem.habit==Crystal.Habit.HOPPER and absf(metal.tints[i].b-0.16)<0.02:
+                var depth := 1.0-metal.tints[i].a
+                score += (1.2+0.55*n.dot(eye))*(1.0-smoothstep(0.048,0.20,absf(depth-0.214)))
         if metal.tints[i].b>0.56:
             score -= 0.46
         for other in crystals:

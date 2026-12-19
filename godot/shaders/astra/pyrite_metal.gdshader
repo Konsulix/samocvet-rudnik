@@ -6,7 +6,7 @@ render_mode cull_back, specular_schlick_ggx;
 uniform sampler2D etch : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 solids[8];  // centres and half lengths of the primary crystals
 uniform vec4 spins[8];
-uniform vec4 cuts[8];    // habit, slope of {210}, corner truncation, spare
+uniform vec4 cuts[8];    // proxy width, slope, plane intercept, {111} cut
 uniform vec3 up = vec3(0.,1.,0.);
 uniform vec3 bed_tint = vec3(0.15,0.12,0.1);
 uniform float gold = 0.6;
@@ -83,11 +83,11 @@ vec3 neighbours(vec3 dir, vec3 ro, mat3 view, vec3 sky, float haze, out float oc
         vec3 p = inverse_rotate(q,ro-solid.xyz);
         vec3 d = inverse_rotate(q,dir);
         vec3 ap = abs(p);
-        float dist = max(max(ap.x,ap.y),ap.z)-solid.w;
         vec4 cut = cuts[i];
         vec3 star = ap+cut.y*ap.yzx;
-        dist = max(dist,max(max(star.x,star.y),star.z)-cut.z*solid.w);
-        dist = max(dist,dot(ap,vec3(1.0))-cut.w*solid.w);
+        float dist = max(max(star.x,star.y),star.z)-cut.z*solid.w;
+        if (cut.x>0.92) dist = max(dist,max(max(ap.x,ap.y),ap.z)-solid.w);
+        dist = max(dist,0.57735*(dot(ap,vec3(1.0))-cut.w*solid.w));
         gap = min(gap,dist/(0.18*solid.w+0.028));
         float halfspan = solid.w*cut.x;
         vec3 inv = sign(d+vec3(0.000003))/max(abs(d),vec3(0.0001));
@@ -101,7 +101,8 @@ vec3 neighbours(vec3 dir, vec3 ro, mat3 view, vec3 sky, float haze, out float oc
             nearest = start;
             vec3 normal = -sign(d)*step(vec3(start),near);
             hit_normal = inverse_rotate(vec4(-q.xyz,q.w),normal);
-            edge = smoothstep(0.0,0.096+start*0.45,finish-start);
+            edge = smoothstep(0.0,0.081+haze*0.43+start*0.45,finish-start);
+            edge *= smoothstep(0.001,0.018+solid.w*0.051,start);
         }
     }
     occlusion = mix(0.059,1.0,smoothstep(-0.084,1.44,gap));
@@ -141,7 +142,7 @@ void fragment() {
     float etching = (1.0-field.a)+0.43*(1.0-fine.a);
     float stain = smoothstep(0.36,0.79,0.92*crust.b+0.48*field.b-0.20);
     float pitting = smoothstep(0.15,0.82,etching)*(0.15+0.79*wear)*(0.23+0.74*stain);
-    float fracture = (fine.b-0.5)*scar;
+    float fracture = (fine.b-0.5)*scar*0.37;
     float weather = smoothstep(0.35,0.91,0.57*field.b+0.53*crust.b+0.27*wear-0.11+0.18*etching);
     float grain = (fine.b-0.5)*(0.045+0.16*weather);
     float steps = (crust.g-0.51)*(0.72+0.56*offset);
