@@ -1,6 +1,7 @@
 ## Off-card macro lens and turntable. Run as --script <absolute path> -- name seed path [size] [yaw] [pitch] [scale] [portrait] [growth|pyrite|rock]
 ## Fluorite studies: "96_100,96_80,96_60,96_30" with condition study,
 ## or a list of seeds with hooks study [overhead]. Use roll to tilt a live stone.
+## Use portrait motion with --fixed-fps 30 for a fluorite motion study.
 extends SceneTree
 
 var options := OS.get_cmdline_user_args()
@@ -145,6 +146,12 @@ func go() -> void:
             camera.size = maxf(box.size.x,box.size.z)*1.12/zoom
         if options.has("portrait"):
             set_backdrop(specimen.get_meta("glow",Color("3b3261")),dist)
+        if options.has("motion"):
+            var folder: String = get_script().resource_path.get_base_dir()
+            var movie := load(folder.path_join("fluorite_motion.gd")) as GDScript
+            await movie.call("capture",self,stage,spin,camera,specimen,sd,path.replace("@",sd))
+            specimen.free()
+            continue
         var guide: Control
         if options.has("study"):
             var directory: String = get_script().resource_path.get_base_dir()
