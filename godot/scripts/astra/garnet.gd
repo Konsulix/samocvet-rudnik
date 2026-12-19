@@ -37,6 +37,7 @@ var traits := RandomNumberGenerator.new()
 var gems: Array[Crystal] = []
 var bed: Schist
 var sites: Sites
+var share: Dictionary
 var genes := {}
 var grown := {}
 var anchors := {}
@@ -56,6 +57,9 @@ var extinction: Vector3
 var anomaly := -1.0
 var water_frame := Basis.IDENTITY
 var glow: Color
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x53db2671, Vector3(0.29,0.55,0.73))
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     return new()._make(seed_v,opts)
@@ -90,6 +94,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         var lead := gems[0]
         anchors["enhydro"][1] = root.anchor(lead.surface,lead.center,lead.radius)[0]-lead.center
     root.name = TITLE
+    root.set_meta("rock_share",share)
     _finish(root,seed_v)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -99,10 +104,10 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
 # In a crowded crown all the small shelves can be roofed over. Expose a
 # wider shoulder of the same rock before cutting any damage into the gems.
 func _layout(seed_v: int) -> void:
-    var kind := RockShare.roll(seed_v ^ 0x53db2671)
+    share = rock_share(seed_v)
     var margin := Vector2(1.27,1.43)
-    if kind == "compact": margin = Vector2.ONE
-    if kind == "wide": margin = Vector2(1.65,1.86)
+    if share.kind == "compact": margin = Vector2.ONE
+    if share.kind == "wide": margin = Vector2(1.65,1.86)
     for spread: float in [1.0,1.15,1.36]:
         rng.seed = seed_v ^ 0x7a381d90
         traits.seed = seed_v ^ 0x7fe45903
@@ -111,7 +116,7 @@ func _layout(seed_v: int) -> void:
         anchors.clear()
         _arrange(seed_v,margin*spread)
         sites = Sites.new(seed_v,bed,gems)
-        if sites.life.size()>=(12 if kind == "compact" else 22) and sites.slot.size>=0.061:
+        if sites.life.size()>=(12 if share.kind == "compact" else 22) and sites.slot.size>=0.061:
             break
 
 # Independent stream. The starting shape, orientation, age and matrix are

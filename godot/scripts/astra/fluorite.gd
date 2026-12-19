@@ -56,6 +56,9 @@ var layer_origin := Vector4.ZERO
 var strata := Vector4.ZERO
 var anomaly := -1.0
 
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x68af31c7, Vector3(0.19,0.47,0.68))
+
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
@@ -475,8 +478,9 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         if original_sizes.is_empty() or cells[i].size > original_sizes[i]+0.00001:
             sites.shade(prism,cells[i].center)
         prisms.append(prism)
-    var kind := RockShare.roll(seed_v ^ 0x68af31c7)
-    var lode := bed.bake(parent, centers, water, sites.plan.bind(kind), kind)
+    var share := rock_share(seed_v)
+    parent.set_meta("rock_share",share)
+    var lode := bed.bake(parent, centers, water, sites.plan.bind(share.kind), share.kind)
     lode.set_shader_parameter("spins",spins)
     lode.set_shader_parameter("habit",optics)
     Inclusions.iron(lode,SHARED.limonite if genes.has("limonite") else {})
