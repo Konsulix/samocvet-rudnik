@@ -7,6 +7,9 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
 const LIMIT := 10
+# The game reserves the rock for its own companion. Keep the older
+# spray generator available without shifting the other random rolls.
+const ENABLE_COMPANIONS := false
 enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
 enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK, BANDED }
 
@@ -88,7 +91,7 @@ func _arrange(seed_v: int) -> float:
     _inclusion(traits)
     _age(seed_v)
     _contrast(seed_v)
-    return companion
+    return companion if ENABLE_COMPANIONS else 1.0
 
 # Only a deep body or a dark shell can carry a pale slab. Even a dark
 # banded specimen has a wide pale middle, so it stays on graphite.
@@ -157,7 +160,7 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         zone = Zone.DUSK
         water = Vector3(0.247,0.061,0.57).lerp(Vector3(0.51,0.104,0.562),tone)
         rim = Vector3(0.083,0.043,0.216).lerp(Vector3(0.188,0.049,0.297),shade)
-        pearl = Vector3(0.98,0.41,0.114)
+        pearl = Vector3(0.98,0.58,0.32)
         glow = Color("483656")
         _badge("dusk", "Afterglow", head, front)
     elif chance >= 0.64 and chance < 0.76:

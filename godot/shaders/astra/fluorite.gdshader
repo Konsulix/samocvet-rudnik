@@ -270,7 +270,7 @@ vec4 behind(vec3 p, vec3 d, int owner) {
         shade = deposit_tint(deposit_at((point-layer_origin.xyz)*layer_origin.w));
     }
     if (zone==4 && found==lead) {
-        shade = mix(shade,pearl,smoothstep(0.0,0.12,0.51*border_r-layer));
+        shade = mix(shade,pearl,0.44*exp2(-4.3*dot(mid,mid)));
     }
     float polish = sq(smoothstep(0.85,1.0,hi(abs(x))-abs(dot(n,x))));
     vec3 detail = (shade*0.68+0.22)*(0.31*stripe+0.15*polish);
@@ -425,10 +425,16 @@ void fragment() {
     if (zone==1) bands.z *= 2.77;
     vec3 weight = vec3(0.51*bands.x+1.54*bands.z,1.12*bands.y,0.37*nucleus);
     float record = owner == lead ? 1.0 : smoothstep(0.21,0.52,radius)*smoothstep(0.32,0.79,grade);
+    float warmth = 0.0;
     if (zone==4) {
-        weight.y *= 1.0-smoothstep(0.02,0.5,nucleus)*0.89*record;
-        weight.z *= 4.12*record;
-        fog *= 1.0-0.43*record*smoothstep(0.06,0.52,nucleus);
+        // A cloud along the refracted chord. Its density has no boundary
+        // or hard inner facet, even when the neighbouring faces split it.
+        vec3 focus = start + d*clamp(-dot(start,d),0.0,hit.w);
+        float spread = 0.38 + 0.24*core_r;
+        warmth = record*exp2(-dot(focus,focus)/(spread*spread))
+               * smoothstep(0.03,0.76,hit.w)*(0.86+0.25*frost.g);
+        weight.z = 0.0;
+        fog *= 1.0-0.39*warmth;
     }
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
@@ -473,13 +479,17 @@ void fragment() {
     float stage = smoothstep(0.13,0.46,radius);
     float preserved = (0.16+0.84*stage)*(0.17+0.87*remnant);
     vec3 skin = deposit(start,inv_d,d,hit.w,growth,frost.g)*preserved;
-    vec3 heart = deposit(start,inv_d,d,hit.w,core_r,grit.g)*preserved;
     body *= 1.0 - 0.50*skin.z;
     body += (edge+0.046)*skin.z*0.19;
     body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
-    float ink = (zone==1 || zone==4) ? 0.98 : 0.19+0.49*grade;
-    body += (pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
-    body += pearl*0.088*nucleus*(0.28+frost.g)*(zone==4 ? record : 1.0)*source;
+    if (zone==4) {
+        body = mix(body,body*0.38+pearl*(0.23+0.39*source),warmth);
+    } else {
+        vec3 heart = deposit(start,inv_d,d,hit.w,core_r,grit.g)*preserved;
+        float ink = zone==1 ? 0.98 : 0.19+0.49*grade;
+        body += (pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
+        body += pearl*0.088*nucleus*(0.28+frost.g)*source;
+    }
     if (!buried) {
         float gap = border(far,1.0);
         float bright = sq(1.0-smoothstep(0.0,0.11,gap));
