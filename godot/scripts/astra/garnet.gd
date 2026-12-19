@@ -148,7 +148,7 @@ func _palette() -> void:
         _pin("hessonite","Hessonite",gems[0],facing)
     elif roll<0.42:
         variety = Variety.DEMANTOID
-        extinction = Vector3(1.58,0.62,3.47).lerp(Vector3(2.83,0.74,2.42),tone)
+        extinction = Vector3(1.48,0.83,2.95).lerp(Vector3(2.54,0.91,2.21),tone)
         glow = Color("384f35")
         _pin("demantoid","Demantoid",gems[0],facing)
     else:
@@ -178,6 +178,7 @@ func _finish(root: Node3D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
     bed.bind(mat,centers)
+    mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("habit",cuts)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("chips",chips)
