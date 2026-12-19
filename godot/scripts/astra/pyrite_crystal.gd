@@ -1,0 +1,228 @@
+## Crystal coordinates are in units of half the cube edge. Section each
+## growth plane against all the others, then cut back the largest corners.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+enum Habit { CUBE, ELBA, OCTAHEDRON, HOPPER }
+const AXES := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+
+var center: Vector3
+var frame: Basis
+var radius: float
+var habit: Habit
+var wear: float
+var planes: Array[Plane] = []
+var axes: Array[int] = []
+var faces: Array[PackedVector3Array] = []
+var natural: int
+var rng := RandomNumberGenerator.new()
+var phase: float
+var bevel: float
+var growth: float
+var batch: Batch
+var number: int
+var start: int
+var end: int
+
+func _init(p: Vector3, basis: Basis, size: float, shape: Habit, age: float, key: int) -> void:
+    center = p
+    frame = basis
+    radius = size
+    habit = shape
+    wear = clampf(age,0.0,1.0)
+    rng.seed = key
+    phase = rng.randf()
+    bevel = rng.randf_range(0.006,0.013)+0.011*wear
+    growth = rng.randf_range(0.75,1.23)
+    _habit()
+    natural = planes.size()
+    for i in natural:
+        faces.append(_section(i))
+    var count := roundi(wear*rng.randf_range(3.0,7.0))
+    for k in count:
+        var n := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
+        var depth := rng.randf_range(0.028,0.123)*(wear+0.33)
+        _chip(n,depth)
+        if depth>0.066:
+            var turn := n.cross(AXES[n.abs().min_axis_index()]).normalized()
+            _chip((n+turn*rng.randf_range(0.18,0.41)).normalized(),0.053)
+
+func _plane(n: Vector3, d: float, axis: int) -> void:
+    planes.append(Plane(n.normalized(),d/n.length()))
+    axes.append(axis)
+
+func _habit() -> void:
+    # Each pair of opposite cubes has a different striation axis.
+    # {210} gives twelve pentagons. Let {100} emerge by increasing
+    # their distance until only the narrow, sloping lips remain.
+    var q := rng.randf_range(0.41,0.61)
+    var lip := rng.randf_range(0.021,0.071) + wear*rng.randf_range(0.012,0.092)
+    var tip := rng.randf_range(1.015,1.19)
+    for k in 3:
+        var across := (k+1)%3
+        for sign_a: float in [-1.0,1.0]:
+            var n: Vector3 = AXES[k]*sign_a
+            if habit != Habit.ELBA:
+                _plane(n,tip if habit==Habit.OCTAHEDRON else 1.0,across)
+            if habit != Habit.OCTAHEDRON and habit != Habit.HOPPER:
+                for sign_b: float in [-1.0,1.0]:
+                    var h: Vector3 = n + AXES[across]*sign_b*q
+                    _plane(h,1.0 if habit==Habit.ELBA else 1.0+q-lip,across)
+    var trim := rng.randf_range(0.087,0.22)+0.18*wear
+    if habit == Habit.OCTAHEDRON:
+        trim = rng.randf_range(1.51,1.65)
+    if habit != Habit.ELBA:
+        for i in 8:
+            var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
+            _plane(n,3.0-trim*rng.randf_range(0.987,1.013),i%3)
+
+static func clip(poly: PackedVector3Array, limit: Plane) -> PackedVector3Array:
+    var out := PackedVector3Array()
+    if poly.size()<3:
+        return out
+    var prev := poly[-1]
+    var before := limit.distance_to(prev)
+    for point in poly:
+        var after := limit.distance_to(point)
+        if (before>0.000002)!=(after>0.000002):
+            var q := prev.lerp(point,clampf(before/(before-after),0.0,1.0))
+            if q.distance_squared_to(prev)>1e-10 and q.distance_squared_to(point)>1e-10:
+                out.append(q)
+        if after<=0.000002:
+            out.append(point)
+        prev = point
+        before = after
+    return out
+
+func _section(i: int) -> PackedVector3Array:
+    var p := planes[i]
+    var origin := p.normal*p.d
+    var t := (AXES[axes[i]] as Vector3).slide(p.normal).normalized()*2.2
+    var s := p.normal.cross(t)
+    var poly := PackedVector3Array([origin-t-s,origin+t-s,origin+t+s,origin-t+s])
+    for j in planes.size():
+        if j==i:
+            continue
+        poly = clip(poly,planes[j])
+        if poly.size()<3:
+            return PackedVector3Array()
+    return poly
+
+func _chip(n: Vector3, depth: float) -> void:
+    var d := 0.0
+    for polygon in faces:
+        for p in polygon:
+            d = maxf(d,n.dot(p))
+    _plane(n,d-depth,n.abs().min_axis_index())
+    for i in faces.size():
+        faces[i] = clip(faces[i],planes[-1])
+    faces.append(_section(faces.size()))
+
+func distance_to(point: Vector3) -> float:
+    var p := frame.transposed()*(point-center)
+    var d := -INF
+    for plane in planes:
+        d = maxf(d,plane.normal.dot(p)-plane.d*radius)
+    return d
+
+# Shared with young crystals and radial blades. CUSTOM0 contains the local
+# direction across the grooves and the index of the reflecting solid.
+# CUSTOM1 stores distance to the edge, crystal size and two growth offsets.
+static func vertex(mesh: Batch, p: Vector3, n: Vector3, tint: Color, uv: Vector2,
+        u: Vector3, index: int, dist: float, size: float, scale: float, offset: float) -> void:
+    mesh.vertex(p,n,tint,uv)
+    mesh.optical.append(u.x)
+    mesh.optical.append(u.y)
+    mesh.optical.append(u.z)
+    mesh.optical.append(index)
+    mesh.rotations.append(dist)
+    mesh.rotations.append(size)
+    mesh.rotations.append(scale)
+    mesh.rotations.append(offset)
+
+func _triangle(a: Vector3, b: Vector3, c: Vector3, tangent: Vector3, color: Color,
+        offset: float, middle := false) -> void:
+    var normal := (b-a).cross(c-a)
+    if normal.length_squared()<1e-14:
+        return
+    normal = normal.normalized()
+    var u := tangent.slide(normal)
+    if u.length_squared()<0.0001:
+        u = normal.cross(AXES[normal.abs().min_axis_index()])
+    u = u.normalized()
+    var v := normal.cross(u)
+    var wn := frame*normal
+    var wu := frame*u
+    var reach := (a-b).cross(c-b).length()/a.distance_to(b) if middle else 0.0
+    for pt: Vector3 in [a,c,b]:
+        var uv := Vector2(pt.dot(u),pt.dot(v))
+        vertex(batch,center+frame*pt*radius,wn,color,uv,wu,number,
+                reach if pt==c else 0.0,radius,growth,offset)
+
+func _join(prev: PackedVector3Array, inner: PackedVector3Array, u: Vector3,
+        tint: Color, offset: float) -> void:
+    for j in prev.size():
+        _triangle(prev[j-1],prev[j],inner[j],u,tint,offset)
+        _triangle(prev[j-1],inner[j],inner[j-1],u,tint,offset)
+
+func _scale(poly: PackedVector3Array, origin: Vector3, factor: float, shift: Vector3) -> PackedVector3Array:
+    var out := PackedVector3Array()
+    for p in poly:
+        out.append(origin.lerp(p,factor)+shift)
+    return out
+
+# A real recessed hopper. Every tread ends in a near-vertical riser.
+# All rings close against their own outline, even after a corner breaks.
+func _well(poly: PackedVector3Array, origin: Vector3, n: Vector3, u: Vector3,
+        offset: float) -> PackedVector3Array:
+    var count := rng.randi_range(4,7)
+    var depth := rng.randf_range(0.37,0.57)
+    var drift := (u*rng.randf_range(-0.15,0.15)+n.cross(u)*rng.randf_range(-0.15,0.15))
+    var shift := Vector3.ZERO
+    var rim := poly
+    var opening := rng.randf_range(0.72,0.87)
+    for j in count:
+        var t := float(j)/count
+        var f := opening*(1.0-t)+t*0.17+rng.randf_range(-0.025,0.025)
+        var corner := _scale(poly,origin,f,shift+drift*t)
+        var floor_level := 1.0-t*0.63
+        _join(rim,corner,u,Color(phase,wear,0.16,floor_level),offset)
+        shift -= n*depth/count
+        var drop := _scale(poly,origin,f-0.034,shift+drift*t)
+        _join(corner,drop,u,Color(phase,wear,0.38,0.63*floor_level),offset)
+        rim = drop
+    return rim
+
+static func centroid(poly: PackedVector3Array) -> Vector3:
+    var sum := Vector3.ZERO
+    for p in poly:
+        sum += p
+    return sum/poly.size()
+
+func emit(mesh: Batch, index: int) -> void:
+    batch = mesh
+    number = index
+    start = mesh.positions.size()
+    for i in faces.size():
+        var poly := faces[i]
+        if poly.size()<3:
+            continue
+        var n := planes[i].normal
+        var u: Vector3 = AXES[axes[i]]
+        u = u.slide(n).normalized()
+        var o := centroid(poly)
+        var offset := rng.randf()
+        var wide := n.abs()[n.abs().max_axis_index()]>0.999
+        var shift := n*bevel*(0.39 if wide or habit==Habit.ELBA else 0.14)
+        var flat := _scale(poly,o,1.0-bevel,shift)
+        _join(poly,flat,u,Color(phase,wear,1.0,0.94),offset)
+        o += shift
+        var tint := Color(phase,wear,0.62 if i>=natural else 0.0,1.0)
+        if wide and habit==Habit.HOPPER and i<natural:
+            flat = _well(flat,o,n,u,offset)
+            o = centroid(flat)
+            tint.a = 0.27
+        for j in flat.size():
+            _triangle(flat[j-1],flat[j],o,u,tint,offset,true)
+    end = mesh.positions.size()
+    batch = null
