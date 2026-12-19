@@ -227,7 +227,8 @@ func _spar() -> void:
     var span := Vector3(_f(0.59,0.78),_f(1.27,1.55),_f(0.79,1.0))
     if hand<0:
         span = Vector3(span.x,span.z,span.y)
-    _make(center,basis,r,Form.RHOMB,h,0.0,_f(0.94,1.19),Plane(),span)
+    var plate := _make(center,basis,r,Form.RHOMB,h,0.0,_f(0.94,1.19),Plane(),span)
+    _seat(plate)
     for i in rng.randi_range(2,4):
         var dx := hand*(_f(0.38,0.60) if i==0 else (_f(-0.57,-0.37) if i==1 else _f(-0.5,0.49)))
         var z := _f(-0.12,0.32) if i<2 else _f(-0.37,-0.22)
@@ -235,6 +236,39 @@ func _spar() -> void:
         var shape := basis.rotated(Vector3.BACK,_f(-0.31,0.31))
         _make(ground(dx,z)+Vector3.UP*size*_f(0.25,0.71),shape,size,Form.RHOMB,h,
                 0.0,_f(1.0,1.19),Plane(),span.lerp(Vector3.ONE,_f(0.09,0.52)))
+
+# A short plate can sit on a single corner. Lower its actual hull until
+# a vertex of the broken bed lies well inside its bevel, including when
+# the lowest corner happens to overhang the front edge.
+func _seat(plate: Habit) -> void:
+    var inv := plate.frame.transposed()
+    var up := inv*Vector3.UP
+    var radius := plate.radius
+    var best := INF
+    for p in bed.points:
+        var delta := p-plate.center
+        if absf(delta.x)>plate.footprint or absf(delta.z)>plate.footprint:
+            continue
+        var v := inv*delta/radius
+        var start := 0.0
+        var end := best
+        for plane in plate.planes:
+            var rate := up.dot(plane.normal)
+            var gap := -0.13-plane.distance_to(v)
+            if rate>0.00001:
+                end = minf(end,gap/rate)
+            elif rate< -0.00001:
+                start = maxf(start,gap/rate)
+            elif gap<0.0:
+                end = -1.0
+            if start>=end:
+                break
+        if start<end:
+            best = start
+            if best<=0.0:
+                return
+    if best<INF:
+        plate.center.y -= best*radius
 
 func _vug() -> void:
     var t := _f(0.255,0.359)

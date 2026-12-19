@@ -83,6 +83,7 @@ func _choose() -> int:
         var x := p.x/bed.width
         var z := p.z/bed.depth
         var score := 0.51*bed.normals[i].y+0.44*z-0.82*absf(absf(x)-target)
+        score += 0.71*smoothstep(0.07,0.62,z)
         score -= 0.78*smoothstep(0.68,0.98,Vector2(x,z).length())
         score += 0.47*bed.tints[i].r
         score += 0.35*x*side+minf(0.23,growth.gaps[k])*2.4-0.84*absf(p.y+0.04)
@@ -92,6 +93,8 @@ func _choose() -> int:
         var front := bed.point(p.x,p.z+0.096)
         score -= minf(1.64,4.7*maxf(0.0,p.y-front.y-0.037))
         var top := p+Vector3(x*0.09,0.23,0.14)
+        if _covered(p+Vector3(x*0.04,0.095,0.08),0.063):
+            score -= 0.79
         if _covered(top,0.102):
             score -= 1.05
         if _covered(top,0.008):
