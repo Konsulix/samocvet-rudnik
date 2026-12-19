@@ -23,6 +23,8 @@ var selected := {}
 var max_gap := 0.0
 var count := 0
 var rock_faces := 0
+var dendrites := 0
+var eclipses := 0
 
 func _init() -> void:
     run.call_deferred()
@@ -142,6 +144,40 @@ func sealed(vs: PackedVector3Array, center: Vector3, axes: Vector3) -> bool:
             prev = next
     return true
 
+func inspect_optics(specimen: Garnet, glass: ShaderMaterial, mica: ShaderMaterial, grains: Array) -> void:
+    var active := specimen.genes.has("anomaly")
+    var shift: Variant = glass.get_shader_parameter("anomaly")
+    check(active==(shift!=null and shift>=0.0),"anomaly material and badge disagree")
+    if active:
+        check(shift!=null and is_equal_approx(shift,specimen.anomaly) and shift<=1.0,"anomaly roll")
+    var branching := specimen.branch_axis!=Vector2.ZERO
+    var pattern := glass.get_shader_parameter("branches") as Texture2D
+    check((pattern!=null)==branching,"dendrite field bound to wrong material")
+    if branching:
+        var axis: Variant = glass.get_shader_parameter("branch_axis")
+        check(active and axis is Vector2 and axis.is_normalized(),"missing dendrite axis")
+        check(pattern!=null and pattern.get_width()==768 and pattern.get_height()==768,"dendrite field size")
+        dendrites += 1
+    elif active:
+        eclipses += 1
+    var tint: Variant = mica.get_shader_parameter("reflected_glass")
+    var silver := specimen.genes.has("silver")
+    check(silver==(tint is Vector3 and tint!=Vector3.ZERO),"missing or stray reflection tint")
+    if not silver:
+        return
+    var coords: PackedVector2Array = grains[Mesh.ARRAY_TEX_UV]
+    var tints: PackedColorArray = grains[Mesh.ARRAY_COLOR]
+    var exposed := false
+    var dark := false
+    var wire := false
+    for i in coords.size():
+        if roundi(coords[i].x)==Kind.SILVER:
+            exposed = exposed or tints[i].a>0.85
+            dark = dark or tints[i].a<0.13
+            wire = wire or coords[i].y>0.94
+    check(exposed and dark,"silver missing ridge or hollow")
+    check(wire,"silver missing threads")
+
 func inspect(specimen: Garnet, root_node: Node3D) -> void:
     var garnets := root_node.get_node("Garnets") as MeshInstance3D
     var matrix := root_node.get_node("Mica") as MeshInstance3D
@@ -161,6 +197,7 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
     inspect_rock(specimen.bed.rock.positions)
     inspect_contacts(specimen,cells)
     var material := garnets.mesh.surface_get_material(0) as ShaderMaterial
+    inspect_optics(specimen,material,matrix.mesh.surface_get_material(0) as ShaderMaterial,extra)
     check(specimen.gems.size()<=Garnet.LIMIT,"too many optical volumes")
     for key in ["cores","spins","habit","chips"]:
         var packed: PackedVector4Array = material.get_shader_parameter(key)
@@ -244,6 +281,7 @@ func run() -> void:
     print("CHECK ",count," finds, ",total," garnets, ",linked," linked via a neighbour, ",pairs," pairs, ",pins," pins, max gap %.6f" % max_gap)
     print("CHECK rock faces ",rock_faces)
     print("CHECK genes ",found)
+    print("CHECK anomalies ",eclipses," eclipses, ",dendrites," dendrites")
     print("CHECK selected ",roster.keys())
     print("CHECK ",failures," failures, ",occluded," pins blocked by the finished meshes")
     quit(1 if failures>0 or occluded>0 else 0)
