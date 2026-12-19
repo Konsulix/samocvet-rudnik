@@ -4,7 +4,7 @@
 ## Each file holds 240 sequential RGB8 frames for the side-by-side preview.
 extends RefCounted
 
-const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const FPS := 30
 const FRAMES := 8*FPS
 

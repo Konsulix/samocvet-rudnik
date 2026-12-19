@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
-uniform vec3 sugar_tint;
 varying vec3 site;
 
 void vertex() {
@@ -22,17 +21,7 @@ void fragment() {
     SPECULAR = 0.29;
     vec3 tint;
     vec3 light;
-    if (kind==7) {
-        // Tiny facets enter and leave the light banks as the stone turns.
-        float glint = smoothstep(0.93,0.995,dot(r,normalize(vec3(-0.5,0.65,0.52))));
-        glint += 0.77*smoothstep(0.92,1.0,dot(r,normalize(vec3(0.8,0.22,0.75))));
-        float skim = smoothstep(0.66,0.98,r.y)*hue;
-        tint = mix(sugar_tint*0.49,vec3(0.69,0.78,0.96),0.23+0.54*COLOR.r);
-        shade = (0.18+0.54*COLOR.g+0.29*COLOR.r)*COLOR.b;
-        light = tint*(0.08+0.22*skim)+vec3(1.0,0.97,0.89)*(4.1*glint+0.11*bright*hue);
-        ROUGHNESS = 0.17;
-        SPECULAR = 0.47;
-    } else if (kind==0) {
+    if (kind==0) {
         tint = mix(vec3(0.147,0.108,0.072),vec3(0.41,0.37,0.31),hue);
         light = vec3(0.041,0.037,0.029)*(0.17+bright);
         ROUGHNESS = 0.39+0.19*dust.g;

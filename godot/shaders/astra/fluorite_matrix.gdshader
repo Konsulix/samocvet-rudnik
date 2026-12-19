@@ -16,7 +16,7 @@ uniform vec4 fissure;
 uniform vec4 bedding;
 uniform float softness;
 uniform bool pale;
-uniform bool limonite;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 varying vec3 site;
 varying vec3 plane;
 varying flat mat3 to_view;
@@ -135,13 +135,7 @@ void fragment() {
     float shade = (0.19+0.81*contact)*(0.98-0.42*hollow+0.37*chipped);
     shade *= 1.0-(pale ? 0.81 : 0.66)*shadow*(1.0-smoothstep(0.085,0.19,bed));
     if (limonite) {
-        float rise = 1.0-smoothstep(0.06,0.29,bed);
-        float contact_rust = rise*((1.0-contact)*0.82+shadow*0.63+0.49*cracks);
-        float depth_rust = 0.72*rock.r+0.36*grit.g+0.21*hollow+0.21*lip;
-        float film = smoothstep(0.32,0.94,contact_rust+depth_rust+0.36*iron);
-        vec3 ochre = mix(vec3(0.095,0.022,0.005),vec3(0.35,0.128,0.038),0.51+0.84*grit.g);
-        host = mix(host,ochre*(0.89+0.37*rock.g),film);
-        shade = mix(shade,max(0.33,shade),film);
+        stain_rock(bed,contact,shadow,cracks,rock,grit.g,hollow,lip,iron,host,shade);
     }
     ALBEDO = host*light*shade;
     grad += 0.23*vec3(dust.r-0.5,dust.g-0.5,dust.g-dust.r);

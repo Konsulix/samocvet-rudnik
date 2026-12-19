@@ -22,6 +22,7 @@ var outline := PackedVector2Array()
 var ledge := FastNoiseLite.new()
 var chisel := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
+var rock: Batch
 var surface := PackedVector3Array()
 var grid := {}
 var carbonate: Vector4
@@ -332,6 +333,7 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3,
         grid.clear()
         _more_lip()
         mesh = _block(survey)
+    rock = mesh
     _polish(mesh)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite_matrix.gdshader")

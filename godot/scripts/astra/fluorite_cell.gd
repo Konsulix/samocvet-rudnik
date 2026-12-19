@@ -3,6 +3,9 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+var coat: Facets
 const AXES := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
 var center: Vector3
 var basis: Basis
@@ -76,7 +79,8 @@ func _rim_parts(poly: PackedVector3Array) -> Array[PackedVector3Array]:
             if parts.is_empty(): return parts
     return parts
 
-static func _fan(batch: Batch, poly: PackedVector3Array, n: Vector3, tint: Color, uv: Vector2) -> void:
+func _fan(batch: Batch, poly: PackedVector3Array, n: Vector3, tint: Color, uv: Vector2) -> void:
+    if coat: coat.add(poly,n)
     for k in range(2,poly.size()):
         batch.local_tri(poly[0],poly[k-1],poly[k],n,tint,uv)
 
@@ -420,3 +424,19 @@ func draw(batch: Batch, index: int) -> void:
                 _fan(batch,piece,n,attr,uv)
     if hopper:
         _stairs(batch,uv)
+
+# Half-spaces in the specimen frame, including the floor of a hopper.
+func water_shape(drop: Enhydro) -> void:
+    var bounds: Array[Plane] = []
+    var wedges: Array[Plane] = []
+    var face := 1.0-DROP*STEPS if hopper else 1.0
+    for axis: Vector3 in AXES:
+        bounds.append(Plane(basis*axis,face))
+        bounds.append(Plane(basis*(-axis),face))
+    for i in 4:
+        var n := basis*(CROSS[i] as Vector3)
+        bounds.append(Plane(n,high_cut[i]).normalized())
+        bounds.append(Plane(-n,low_cut[i]).normalized())
+    for i in faults.size():
+        wedges.append(Plane(basis*faults[i],limits[i]).normalized())
+    drop.shape(bounds,size,grade,tone,-1.0 if basis.z.x>0 else 1.0,wedges)

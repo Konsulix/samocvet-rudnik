@@ -55,7 +55,7 @@ func probe(rock: TriangleMesh, growth: TriangleMesh, pos: Vector3, n: Vector3, r
 
 func inspect(specimen: Node3D) -> void:
     var rock := geometry(specimen,["Lode"])
-    var growth := geometry(specimen,["Druse","Cleavage","Druzy"])
+    var growth := geometry(specimen,["Druse","Cleavage","Druzy","Silver"])
     var sites: Array = specimen.get_meta("life_spots")
     var slot: Dictionary = specimen.get_meta("companion_slot")
     check(sites.size()>=20 and sites.size()<=60,"bad count")

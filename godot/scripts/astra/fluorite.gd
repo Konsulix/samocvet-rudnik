@@ -6,9 +6,13 @@ const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
-const Sugar := preload("res://scripts/astra/fluorite_sugar.gd")
 const Sites := preload("res://scripts/astra/fluorite_sites.gd")
-const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
 const LIMIT := 10
 # The game reserves the rock for its own companion. Keep the older
 # spray generator available without shifting the other random rolls.
@@ -38,7 +42,7 @@ var anchors := {}
 var joints: Array[Array] = []
 var layer_origin := Vector4.ZERO
 var strata := Vector4.ZERO
-var iridescence := Vector4.ZERO
+var anomaly := -1.0
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
@@ -120,32 +124,13 @@ func _common(seed_v: int) -> void:
     if extra.randf() < 0.095 and genes.size() < capacity:
         _iron_pin()
     if extra.randf() < 0.065 and genes.size() < capacity:
-        _iridescence(seed_v,head)
+        var hues := RandomNumberGenerator.new()
+        hues.seed = seed_v ^ 0x12236f5a
+        anomaly = hues.randf()
+        glow = Color("494067")
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
     if extra.randf() < 0.082 and genes.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
-
-# Two families of colour centres. These are the transmission tints between
-# flashes. Leave the labelled growth zones and their ordering intact.
-func _iridescence(seed_v: int, head: Cell) -> void:
-    var hues := RandomNumberGenerator.new()
-    hues.seed = seed_v ^ 0x12236f5a
-    var warm := hues.randf() < 0.41
-    var family := 1.0 if warm else -1.0
-    var bias := hues.randf_range(0.0,1.0)
-    var slope := hand*hues.randf_range(0.21,0.82)
-    var spacing := hues.randf_range(0.43,0.68)
-    iridescence = Vector4(slope,bias,family,spacing)
-    glow = Color("583454") if warm else Color("273e60")
-    if zone == Zone.CLEAR:
-        if warm:
-            water = Vector3(0.39,0.059,0.47).lerp(Vector3(0.61,0.089,0.295),head.grade)
-            rim = Vector3(0.056,0.019,0.198)
-            pearl = Vector3(0.95,0.52,0.26)
-        else:
-            water = Vector3(0.17,0.074,0.60).lerp(Vector3(0.31,0.135,0.62),head.grade)
-            rim = Vector3(0.017,0.067,0.163)
-            pearl = Vector3(0.18,0.78,0.69)
 
 # Favour a visible contact with the rock. The lead of an arch or a
 # cascade can be well above the height reached by the stain.
@@ -336,9 +321,9 @@ func _inclusion(traits: RandomNumberGenerator) -> void:
         angle = hand*traits.randf_range(0.39,0.82)
         _badge("iris","Iris veil",cells[0],Vector3(0.21*hand,0.04,1.0))
     elif habit == Habit.POCKET and roll < 0.30:
-        inclusion = 2
-        angle = hand*traits.randf_range(-0.49,0.49)
-        _badge("silver","Silver lace",cells[0],Vector3(0.035,0.16,1.0))
+        # Keep the original roll and badge slot. The seam supplies its pin.
+        genes["silver"] = "Silver"
+        return
     else:
         return
     var axis := Vector2.from_angle(angle)
@@ -466,9 +451,14 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     high.resize(LIMIT)
     low.resize(LIMIT)
     var prisms: Array[Batch] = []
+    var faces: Array[Facets] = []
     for i in cells.size():
         var prism := Batch.new()
-        cells[i].draw(prism,i)
+        var c := cells[i]
+        if genes.has("druzy"):
+            c.coat = Facets.new(c.center,c.basis,c.size)
+            faces.append(c.coat)
+        c.draw(prism,i)
         if original_sizes.is_empty() or cells[i].size > original_sizes[i]+0.00001:
             sites.shade(prism,cells[i].center)
         prisms.append(prism)
@@ -508,11 +498,12 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         else:
             growth[i].stamp(batch,template,LIMIT)
     var lead := 1 if habit == Habit.STAIR else 0
-    if genes.has("druzy"):
-        var sugar := Sugar.new(seed_v)
-        var pin := sugar.grow(parent,batch,cells,lead,water,sites)
-        if not pin.is_empty():
-            grown["druzy"] = [pin]
+    if parent is Enhydro:
+        var host := cells[lead]
+        host.water_shape(parent)
+        grown["enhydro"] = [parent.anchor(host.surface,host.center,host.size)]
+    if genes.has("druzy") or genes.has("silver"):
+        _surface(parent,seed_v,batch,faces,lead,centers,lode)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)
@@ -530,20 +521,44 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("rim", rim)
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
-    if genes.has("anomaly"):
-        mat.set_shader_parameter("iridescence",iridescence)
+    Inclusions.bind(mat,genes,hand,anomaly)
     if zone == Zone.BANDED:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)
     mat.set_shader_parameter("lead",lead)
     mat.set_shader_parameter("hopper",hopper)
-    mat.set_shader_parameter("chlorite",genes.has("chlorite"))
-    mat.set_shader_parameter("limonite",genes.has("limonite"))
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("sheet",plane)
-    if inclusion == 2:
-        mat.set_shader_parameter("dendrites",load("res://assets/astra/fluorite_lace.png"))
     if parent is Enhydro:
-        parent.seal(mat,cells[lead])
-        grown["enhydro"] = [parent.anchor(cells[lead])]
+        parent.seal(mat)
     batch.finish(parent, "Cleavage", mat)
+
+func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead: int,
+        centers: PackedVector4Array, lode: ShaderMaterial) -> void:
+    var grains := Batch.new()
+    var blockers := TriangleMesh.new()
+    blockers.create_from_faces(glass.positions)
+    var front := func(p: Vector3) -> bool:
+        return blockers.intersect_segment(p,p+Vector3(0,0.86,4)).is_empty()
+    var blocked := func(p: Vector3, r: float) -> bool: return not sites.allows(p,r)
+    if genes.has("druzy"):
+        var windows := {}
+        for key in grown:
+            if key!="druzy": windows[key] = grown[key][0][0]
+        if lead!=0: faces.push_front(faces.pop_at(lead))
+        var coat := Druzy.new(sd,grains,faces,windows,blocked,front)
+        if coat.pin.is_empty():
+            genes.erase("druzy")
+            grown.erase("druzy")
+        else:
+            grown["druzy"] = [coat.pin]
+    var frame := Basis(Quaternion(Vector3.UP,Vector3(-bed.slope,1,bed.pitch).normalized()))
+    if genes.has("silver"):
+        var ore := Silver.new(sd,grains,bed.rock,frame,bed.thickness,bed.fissure.x*0.12,bed.phase,blocked,front)
+        if ore.pin.is_empty(): genes.erase("silver")
+        else: grown["silver"] = [ore.pin]
+    var mat := Grains.material(centers,water if genes.has("silver") else Vector3.ZERO)
+    for key in ["stone","relief","phase"]:
+        mat.set_shader_parameter(key,lode.get_shader_parameter(key))
+    mat.set_shader_parameter("strata",frame.transposed())
+    grains.finish(parent,"Druzy" if genes.has("druzy") else "Silver",mat)

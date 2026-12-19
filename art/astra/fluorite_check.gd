@@ -103,23 +103,25 @@ func inspect(root_node: Node3D) -> void:
     for key in genes:
         counts[key] = counts.get(key,0)+1
         var pin: Vector3 = grown[key][0][0]
-        if key in ["druzy","limonite"]:
+        if key=="limonite":
             var joined := false
             for c in cells:
                 if c.pinned(pin,grown[key][0][1]):
                     joined = true
                     break
-            check(joined,"%s anchor off host" % key)
-            if key == "limonite": continue
-            var colony := root_node.get_node_or_null("Druzy") as MeshInstance3D
-            check(colony != null,"druzy badge without crystals")
-            if colony:
-                var sugar: PackedVector3Array = colony.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-                var close := INF
-                for p in sugar:
-                    close = minf(close,p.distance_squared_to(pin))
-                check(close<0.003,"druzy pin away from coat")
-                check(sugar.size() >= 24*20,"sparse druzy")
+            check(joined,"limonite anchor off host")
+        elif key in ["druzy","silver"]:
+            var colony := root_node.get_node("Druzy" if genes.has("druzy") else "Silver") as MeshInstance3D
+            var coat_data := colony.mesh.surface_get_arrays(0)
+            var points: PackedVector3Array = coat_data[Mesh.ARRAY_VERTEX]
+            var kinds: PackedVector2Array = coat_data[Mesh.ARRAY_TEX_UV]
+            var kind := 6 if key=="druzy" else 7
+            var closest := INF
+            for i in range(0,points.size(),3):
+                if roundi(kinds[i].x)==kind:
+                    var mid := (points[i]+points[i+1]+points[i+2])/3.0
+                    closest = minf(closest,mid.distance_to(pin))
+            check(closest<0.0001,key+" anchor off surface")
         elif key in ["barite","crocoite","gold"]:
             var kind := 4 + ["barite","crocoite","gold"].find(key)
             var d := INF

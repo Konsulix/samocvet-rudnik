@@ -3,7 +3,7 @@
 extends SceneTree
 
 const Fluorite := preload("res://scripts/astra/fluorite.gd")
-const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 var failures := 0
 var samples := 0
 var worst_gap := INF
@@ -93,7 +93,7 @@ func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
 # Validate the actual point used by the game against the emitted triangles,
 # including hopper risers and the new surfaces on broken corners.
 func pin_on_face(drop: Enhydro, host: Fluorite.Cell) -> bool:
-    var pin := drop.anchor(host)
+    var pin := drop.anchor(host.surface,host.center,host.size)
     var batch := Fluorite.Batch.new()
     host.draw(batch,0)
     var points := batch.positions
@@ -127,7 +127,8 @@ func catalogue(last: int) -> void:
             var drop := Enhydro.new()
             var mat := ShaderMaterial.new()
             mat.shader = load("res://shaders/astra/fluorite.gdshader")
-            drop.seal(mat,host)
+            host.water_shape(drop)
+            drop.seal(mat)
             sweep(drop)
             check(pin_on_face(drop,host),"callout off host at %s" % condition)
             for k in 8:

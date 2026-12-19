@@ -5,7 +5,7 @@
 ## to keep a repeatable pair of angles while the card idles without labels.
 extends SceneTree
 
-const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 var sample: Node3D
 var path := ""
 var axis := Vector3.BACK
