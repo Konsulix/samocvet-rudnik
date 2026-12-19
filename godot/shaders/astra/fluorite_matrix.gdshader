@@ -136,10 +136,10 @@ void fragment() {
     shade *= 1.0-(pale ? 0.81 : 0.66)*shadow*(1.0-smoothstep(0.085,0.19,bed));
     if (limonite) {
         float rise = 1.0-smoothstep(0.06,0.29,bed);
-        float contact_rust = rise*((1.0-contact)*0.93+shadow*0.71+0.51*cracks);
+        float contact_rust = rise*((1.0-contact)*0.82+shadow*0.63+0.49*cracks);
         float depth_rust = 0.72*rock.r+0.36*grit.g+0.21*hollow+0.21*lip;
-        float film = smoothstep(0.27,0.89,contact_rust+depth_rust+0.36*iron);
-        vec3 ochre = mix(vec3(0.13,0.028,0.005),vec3(0.46,0.16,0.036),0.51+0.84*grit.g);
+        float film = smoothstep(0.32,0.94,contact_rust+depth_rust+0.36*iron);
+        vec3 ochre = mix(vec3(0.095,0.022,0.005),vec3(0.35,0.128,0.038),0.51+0.84*grit.g);
         host = mix(host,ochre*(0.89+0.37*rock.g),film);
         shade = mix(shade,max(0.33,shade),film);
     }

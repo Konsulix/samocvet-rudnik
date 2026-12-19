@@ -378,14 +378,14 @@ vec4 oxide(vec3 s, float height, float radius, float fracture, float ridge) {
     vec3 bank = textureLod(veils,uv*0.72,1.3).rgb;
     vec3 flake = textureLod(veils,uv*4.27,1.75).rgb;
     float streak = textureLod(veils,vec2(q.x-q.z*0.81,q.y+q.z*0.34)*vec2(1.37,0.26),1.0).r;
-    float scale = clamp(radius*0.86,0.095,0.36);
-    float edge = 0.41*ridge + 0.69*fracture;
+    float scale = clamp(radius*0.78,0.085,0.32);
+    float edge = 0.29*ridge + 0.66*fracture;
     float seam = 1.0-smoothstep(0.018,0.12,abs(streak-0.55));
     float pool = 0.74*bank.r + 0.85*streak + 0.61*flake.g + 0.30*seam;
     float crust = pool - rise/scale + edge;
-    float stain = smoothstep(0.27,0.84,crust)*smoothstep(0.59,1.13,pool+edge);
+    float stain = smoothstep(0.35,0.91,crust)*smoothstep(0.74,1.29,pool+edge);
     float wet = clamp(0.68*bank.g+0.69*flake.r-0.21+0.23*seam,0.0,1.0);
-    vec3 rust = mix(vec3(0.062,0.012,0.004),vec3(0.52,0.168,0.027),wet*wet);
+    vec3 rust = mix(vec3(0.056,0.013,0.004),vec3(0.42,0.143,0.035),wet*wet);
     rust += vec3(0.36,0.135,0.024)*flake.b;
     return vec4(rust,stain);
 }
@@ -609,7 +609,7 @@ void fragment() {
     alpha = mix(alpha,0.97,chalk);
     if (limonite && cover < 0.94) {
         vec4 rust = oxide(site,cover,radius,scar,flank);
-        body = mix(body,rust.rgb*(0.78+0.39*(frame*n).y)+body*0.09,rust.a);
+        body = mix(body,rust.rgb*(0.78+0.39*(frame*n).y)+body*0.11,rust.a*0.93);
         spec *= 1.0-0.75*rust.a;
         alpha = mix(alpha,0.98,rust.a);
     }
