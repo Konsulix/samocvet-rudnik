@@ -27,9 +27,9 @@ void fragment() {
         float glint = smoothstep(0.93,0.995,dot(r,normalize(vec3(-0.5,0.65,0.52))));
         glint += 0.77*smoothstep(0.92,1.0,dot(r,normalize(vec3(0.8,0.22,0.75))));
         float skim = smoothstep(0.66,0.98,r.y)*hue;
-        tint = mix(sugar_tint,vec3(0.78,0.87,1.0),0.38+0.56*COLOR.r);
-        shade = (0.32+0.58*COLOR.g+0.27*COLOR.r)*COLOR.b;
-        light = tint*(0.14+0.32*skim)+vec3(1.0,0.97,0.89)*(3.1*glint+0.23*bright*hue);
+        tint = mix(sugar_tint*0.49,vec3(0.69,0.78,0.96),0.23+0.54*COLOR.r);
+        shade = (0.18+0.54*COLOR.g+0.29*COLOR.r)*COLOR.b;
+        light = tint*(0.08+0.22*skim)+vec3(1.0,0.97,0.89)*(4.1*glint+0.11*bright*hue);
         ROUGHNESS = 0.17;
         SPECULAR = 0.47;
     } else if (kind==0) {

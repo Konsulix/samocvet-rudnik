@@ -59,8 +59,8 @@ func grow(parent: Node3D, glass: Batch, cells: Array[Cell], lead: int, tint: Vec
             var dust := patch.get_noise_3dv(p)
             var richness := 0.85*dust+0.41*h+0.36*n.y
             if richness < 0.29+rng.randf_range(-0.13,0.18): continue
-            var r := rng.randf_range(0.008,0.023)*minf(1.0,c.size*2.9)
-            if rng.randf() < 0.08: r *= 1.65
+            var r := rng.randf_range(0.0075,0.021)*minf(1.0,c.size*2.9)
+            if rng.randf() < 0.06: r *= 1.55
             var hidden := false
             for other in cells:
                 if c != other and other.margin(p) < r*0.49:
