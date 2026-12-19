@@ -2,7 +2,7 @@
 ## --script <absolute path> -- silver|anomaly seeds out_@_%.png width angles [zoom]
 extends "garnet_view.gd"
 
-func _legend(feature: String, sd: String, angle: int, branches: bool) -> CanvasLayer:
+func _legend(feature: String, sd: String, angle: int) -> CanvasLayer:
     var layer := CanvasLayer.new()
     stage.add_child(layer)
     var panel := ColorRect.new()
@@ -16,7 +16,7 @@ func _legend(feature: String, sd: String, angle: int, branches: bool) -> CanvasL
     line.size = Vector2(resolution,2)
     line.position.y = panel.size.y-2.0
     layer.add_child(line)
-    var title := "Silver" if metal else ("Dendrites" if branches else "Eclipse")
+    var title := "Silver" if metal else "Eclipse"
     var label := ("+" if angle>0 else "")+str(angle)+"°"
     _caption(layer,title,0.043,0.018,0.046,IVORY)
     _caption(layer,"Garnet   #"+sd,0.41,0.029,0.032,tint)
@@ -53,7 +53,7 @@ func go() -> void:
         for value in options[4].split(","):
             var yaw := int(value)
             spin.rotation.y = deg_to_rad(yaw)
-            var key := _legend(feature,sd,yaw,specimen.branch_axis!=Vector2.ZERO)
+            var key := _legend(feature,sd,yaw)
             for i in 5:
                 await RenderingServer.frame_post_draw
             var pic := stage.get_texture().get_image()

@@ -16,7 +16,7 @@ float panel(vec3 ray, vec3 axis, vec3 tangent, vec2 size, float blur) {
     return a.x*a.y*smoothstep(0.12,0.65,dot(ray,axis));
 }
 
-vec3 reflection(vec3 r) {
+vec3 bank_light(vec3 r) {
     float main = panel(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.081,0.41),0.063);
     float tall = panel(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.049,0.58),0.045);
     float silk = panel(r,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.56,0.076),0.048);

@@ -23,7 +23,6 @@ var selected := {}
 var max_gap := 0.0
 var count := 0
 var rock_faces := 0
-var dendrites := 0
 var eclipses := 0
 
 func _init() -> void:
@@ -115,33 +114,31 @@ func blocks(vs: PackedVector3Array, p: Vector3) -> bool:
             return true
     return false
 
-# In the pocket's own coordinates the water is a unit sphere. Test the
-# actual neighbouring grains, rock, and broken glass, including triangle
-# interiors whose three vertices all lie outside the cavity.
-func sealed(vs: PackedVector3Array, center: Vector3, axes: Vector3) -> bool:
-    var lo := center-axes
-    var hi := center+axes
+# Clip complete triangles to all fourteen half-spaces of the wet prism.
+func sealed(vs: PackedVector3Array, center: Vector3, size: float, drop: Garnet.Enhydro) -> bool:
+    var radius := size*drop.axes.length()
+    var inv := drop.pocket.transposed()
     for i in range(0,vs.size(),3):
-        var a := vs[i]
-        var b := vs[i+1]
-        var c := vs[i+2]
-        var left := a.min(b).min(c)
-        var right := a.max(b).max(c)
-        if left.x>hi.x or left.y>hi.y or left.z>hi.z or right.x<lo.x or right.y<lo.y or right.z<lo.z:
-            continue
-        a = (a-center)/axes
-        b = (b-center)/axes
-        c = (c-center)/axes
-        var n := (a-b).cross(c-b).normalized()
-        if absf(n.dot(b))>=1.0:
-            continue
-        if Geometry3D.segment_intersects_triangle(n,-n,a,b,c)!=null:
-            return false
-        var prev := c
-        for next: Vector3 in [a,b,c]:
-            if Geometry3D.get_closest_point_to_segment(Vector3.ZERO,prev,next).length_squared()<1.0:
-                return false
-            prev = next
+        var lo := vs[i].min(vs[i+1]).min(vs[i+2])
+        var hi := vs[i].max(vs[i+1]).max(vs[i+2])
+        if center.distance_to(center.clamp(lo,hi))>radius: continue
+        var poly := PackedVector3Array()
+        for j in 3: poly.append(inv*(vs[i+j]-center)/size)
+        for side in drop.channel:
+            var plane := Plane(side.normal,side.d+drop.radius)
+            var clipped := PackedVector3Array()
+            var prev := poly[-1]
+            var d := plane.distance_to(prev)
+            for point in poly:
+                var e := plane.distance_to(point)
+                if (d>0.0)!=(e>0.0):
+                    clipped.append(prev.lerp(point,d/(d-e)))
+                if e<=0.0: clipped.append(point)
+                d = e
+                prev = point
+            poly = clipped
+            if poly.is_empty(): break
+        if not poly.is_empty(): return false
     return true
 
 func inspect_optics(specimen: Garnet, glass: ShaderMaterial, mica: ShaderMaterial, grains: Array) -> void:
@@ -150,16 +147,8 @@ func inspect_optics(specimen: Garnet, glass: ShaderMaterial, mica: ShaderMateria
     check(active==(shift!=null and shift>=0.0),"anomaly material and badge disagree")
     if active:
         check(shift!=null and is_equal_approx(shift,specimen.anomaly) and shift<=1.0,"anomaly roll")
-    var branching := specimen.branch_axis!=Vector2.ZERO
-    var pattern := glass.get_shader_parameter("branches") as Texture2D
-    check((pattern!=null)==branching,"dendrite field bound to wrong material")
-    if branching:
-        var axis: Variant = glass.get_shader_parameter("branch_axis")
-        check(active and axis is Vector2 and axis.is_normalized(),"missing dendrite axis")
-        check(pattern!=null and pattern.get_width()==768 and pattern.get_height()==768,"dendrite field size")
-        dendrites += 1
-    elif active:
-        eclipses += 1
+    check(glass.get_shader_parameter("branches")==null,"unexpected dendrite texture")
+    if active: eclipses += 1
     var tint: Variant = mica.get_shader_parameter("reflected_glass")
     var silver := specimen.genes.has("silver")
     check(silver==(tint is Vector3 and tint!=Vector3.ZERO),"missing or stray reflection tint")
@@ -218,15 +207,16 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
     if genes.has("enhydro"):
         var lead := specimen.gems[0]
         check(lead.wear<=0.61,"water in opaque stone")
-        check(specimen.axes.y*specimen.axes.y/specimen.axes.x>0.47*specimen.axes.y,"gas curvature")
+        var drop := root_node as Garnet.Enhydro
+        check(drop.channel.size()==14,"wrong cavity")
         var center := lead.center+lead.radius*specimen.pocket
-        var size := lead.radius*specimen.axes
-        check(sealed(vs,center,size),"glass enters pocket")
-        check(sealed(vertices,center,size),"matrix grain enters pocket")
-        check(sealed(specimen.bed.rock.positions,center,size),"rock enters pocket")
+        var size := lead.radius
+        check(sealed(vs,center,size,drop),"glass enters pocket")
+        check(sealed(vertices,center,size,drop),"matrix grain enters pocket")
+        check(sealed(specimen.bed.rock.positions,center,size,drop),"rock enters pocket")
         for face in lead.planes:
             var axis := lead.frame*face.normal
-            var gap := face.d-axis.dot(specimen.pocket)-(axis*specimen.axes).length()
+            var gap := face.d-axis.dot(specimen.pocket)-(drop.pocket.transposed()*axis).abs().dot(drop.axes)
             check(gap>=0.04,"unsealed water inclusion")
     check(specimen.sites.life.size()>=20 and specimen.sites.life.size()<=60,"life_spots count")
     check(not specimen.sites.slot.is_empty() and specimen.sites.slot.size>0.0,"companion_slot missing")
@@ -281,7 +271,7 @@ func run() -> void:
     print("CHECK ",count," finds, ",total," garnets, ",linked," linked via a neighbour, ",pairs," pairs, ",pins," pins, max gap %.6f" % max_gap)
     print("CHECK rock faces ",rock_faces)
     print("CHECK genes ",found)
-    print("CHECK anomalies ",eclipses," eclipses, ",dendrites," dendrites")
+    print("CHECK anomalies ",eclipses," eclipses")
     print("CHECK selected ",roster.keys())
     print("CHECK ",failures," failures, ",occluded," pins blocked by the finished meshes")
     quit(1 if failures>0 or occluded>0 else 0)

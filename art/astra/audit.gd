@@ -46,7 +46,7 @@ func inspect_material(mat: ShaderMaterial, sha: HashingContext) -> void:
             "inclusion", "sheet", "dendrites", "bed_profile", "high_cut", "low_cut",
             "layer_origin", "strata", "carbonate", "fissure", "bedding", "softness", "pale",
             "hopper", "chlorite", "limonite", "cavity", "bubble", "pocket_basis", "pocket_origin",
-            "wet_planes", "iridescence", "sugar_tint"]:
+            "wet_planes", "anomaly", "flank", "growth", "chips", "extinction", "fibres", "reflected_glass"]:
         var value: Variant = mat.get_shader_parameter(key)
         if value == null:
             continue
@@ -172,7 +172,7 @@ func inspect(node: Node3D) -> String:
     var sha := HashingContext.new()
     sha.start(HashingContext.HASH_SHA256)
     sha.update(var_to_bytes([genes,grown,glow]))
-    if scr.resource_path.ends_with("/fluorite.gd"):
+    if node.name in [&"Fluorite",&"Garnet"]:
         check(node.has_meta("life_spots") and node.has_meta("companion_slot"),"missing placement data")
         sha.update(var_to_bytes([node.get_meta("life_spots"),node.get_meta("companion_slot")]))
     var triangles := 0
@@ -213,7 +213,7 @@ func run() -> void:
         quit(1)
         return
     var seeds := args[1].split(",")
-    if args[0]=="fluorite" and args.size()>2: condition = int(args[2])
+    if args.size()>2: condition = int(args[2])
     for pass_id in 2:
         for item in seeds:
             seed_id = int(item)

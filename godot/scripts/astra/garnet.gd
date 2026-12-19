@@ -7,9 +7,12 @@ const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const Companion := preload("res://scripts/astra/garnet_companion.gd")
 const Sites := preload("res://scripts/astra/garnet_sites.gd")
-const Enhydro := preload("res://scripts/astra/garnet_enhydro.gd")
-const Druzy := preload("res://scripts/astra/garnet_druzy.gd")
-const Silver := preload("res://scripts/astra/garnet_silver.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
 const Labels := preload("res://scripts/astra/garnet_labels.gd")
 const INCLUDE_COMPANIONS := false # Legacy kyanite, quartz and mica rosettes.
 const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
@@ -39,7 +42,7 @@ var wear: float
 var integ := 100
 var extinction: Vector3
 var anomaly := -1.0
-var branch_axis := Vector2.ZERO
+var water_frame := Basis.IDENTITY
 var glow: Color
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
@@ -54,18 +57,26 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     _palette()
     _inclusions()
     _common(seed_v)
+    var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
+    if root is Enhydro:
+        var lead := gems[0]
+        sites.water_shape(root,hand)
+        pocket = root.origin
+        axes = root.axes
+        water_frame = root.pocket
+        _pin("enhydro","Enhydro",lead,pocket+Vector3(0,0.12,0.58))
     if "druzy" in common:
         # Seed the coat on the original growth faces. A missing piece
         # removes its grains without reseeding the rest of the specimen.
         for key in anchors:
             var gem: Crystal = anchors[key][0]
-            var direction: Vector3 = gem.sightline(pocket) if key=="enhydro" else anchors[key][1]
+            var direction: Vector3 = anchors[key][1]
             windows[key] = gem.surface(direction)[0]
     if integ<88 or "druzy" in common:
         _damage(seed_v)
-        if integ<88 and "enhydro" in common:
-            anchors["enhydro"][1] = Enhydro.rim(gems[0],pocket,axes)
-    var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
+    if root is Enhydro:
+        var lead := gems[0]
+        anchors["enhydro"][1] = root.anchor(lead.surface,lead.center,lead.radius)[0]-lead.center
     root.name = TITLE
     _finish(root,seed_v)
     root.set_meta("astra_genes",genes)
@@ -111,7 +122,7 @@ func _damage(seed_v: int) -> void:
         var depth := 1.0 if i==0 else fracture.randf_range(0.19,0.69)
         if form==Form.CROWN and i==1:
             depth *= 0.51
-        g.break_corner(integ,strike,depth,pocket,axes if i==0 else Vector3.ZERO)
+        g.break_corner(integ,strike,depth,pocket,axes if i==0 else Vector3.ZERO,water_frame)
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
     genes[key] = title
@@ -140,10 +151,7 @@ func _common(seed_v: int) -> void:
         common.remove_at(picks.randi_range(0,common.size()-1))
     if "anomaly" in common:
         anomaly = picks.randf()
-        extinction = Vector3(3.32,2.14,0.99).lerp(Vector3(1.95,3.08,0.91),anomaly)
-        # The final roll only chooses a pattern inside this gene.
-        if picks.randf()<0.4:
-            branch_axis = Vector2.from_angle(bed.phase)
+        extinction = Inclusions.tint(anomaly)
         glow = Color("494067")
         _pin("anomaly","Anomaly",lead,Vector3(-hand*0.23,0.41,1.0))
     if "chlorite" in common:
@@ -153,14 +161,6 @@ func _common(seed_v: int) -> void:
         bed.limonite = true
         var host := gems[4] if form==Form.CROWN else lead
         _pin("limonite","Limonite",host,Vector3(-hand*0.42,-0.38,1.0))
-    if "enhydro" in common:
-        var lens := Enhydro.locate(sites)
-        if lens[1].x<0.10*lead.cut:
-            common.erase("enhydro")
-            return
-        pocket = lens[0]
-        axes = lens[1]
-        _pin("enhydro","Enhydro",lead,Enhydro.rim(lead,pocket,axes))
 
 func _arrange(seed_v: int, spread := 1.0) -> void:
     var roll := traits.randf()
@@ -339,12 +339,16 @@ func _finish(root: Node3D, seed_v: int) -> void:
     var scatter := Mica.new(seed_v,bed,gems,sites)
     scatter.grow(glass)
     if "druzy" in common:
-        var coat := Druzy.new(seed_v,scatter,windows)
+        var faces: Array[Facets] = []
+        for gem in gems:
+            faces.append(gem.coating())
+        var coat := Druzy.new(seed_v,scatter.grains,faces,windows,sites.occupied,sites._front)
         if not coat.pin.is_empty():
             genes["druzy"] = "Druzy"
             grown["druzy"] = [coat.pin]
     if "silver" in common:
-        var ore := Silver.new(seed_v,scatter)
+        var ore := Silver.new(seed_v,scatter.grains,bed.rock,bed.frame,bed.thickness,
+                bed.strike,bed.phase,sites.occupied,sites._front)
         if not ore.pin.is_empty():
             genes["silver"] = "Silver"
             grown["silver"] = [ore.pin]
@@ -361,16 +365,9 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("bed_profile",bed.profile())
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("inclusion",interior)
-    mat.set_shader_parameter("chlorite","chlorite" in common)
-    if "anomaly" in common:
-        mat.set_shader_parameter("anomaly",anomaly)
-        if branch_axis!=Vector2.ZERO:
-            mat.set_shader_parameter("branch_axis",branch_axis)
-            mat.set_shader_parameter("branches",load("res://assets/astra/garnet_dendrites.png"))
-    if "enhydro" in common:
-        mat.set_shader_parameter("pocket",pocket)
-        mat.set_shader_parameter("axes",axes)
-    mat.set_shader_parameter("flank",hand)
+    Inclusions.bind(mat,genes,hand,anomaly)
+    if root is Enhydro:
+        root.seal(mat)
     if interior == Interior.HORSETAIL:
         mat.set_shader_parameter("sheet",inclusion_frame)
         mat.set_shader_parameter("fibres",load("res://assets/astra/garnet_fibres.png"))

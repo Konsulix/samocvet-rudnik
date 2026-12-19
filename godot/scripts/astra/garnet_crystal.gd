@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
 const MAX_WEATHER := 3
 const MAX_SCARS := 6 # Natural scars followed by the condition cuts.
 
@@ -115,7 +116,7 @@ func _split(axis: Vector3, d: float) -> void:
 # Grow the same two impact marks at successive levels of damage. The
 # secondary fracture meets the deep break in a fresh, oblique ridge.
 func break_corner(integ: int, strike: Vector3, strength: float,
-        pocket: Vector3, radii: Vector3) -> void:
+        pocket: Vector3, radii: Vector3, water_frame: Basis) -> void:
     var fall := 0.0
     if integ>=88:
         fall = 0.0
@@ -142,10 +143,10 @@ func break_corner(integ: int, strike: Vector3, strength: float,
         var tip: float = tips[i]
         var depth := tip
         if radii.x>0.0:
-            # Reserve the original lens even in the deepest break. Scale
+            # Reserve the oriented channel even in the deepest break. Scale
             # the entire progression so a shallower chip can still grow.
             var n := frame*cut_axis
-            var limit := n.dot(pocket)+(n*radii).length()+0.057
+            var limit := n.dot(pocket)+(water_frame.transposed()*n).abs().dot(radii)+0.057
             depth = clampf((tip-limit)/full[i],0.0,tip)
         # Plan the coat using the maximum loss, independent of condition.
         deepest.append(Plane(cut_axis,tip-depth*full[i]))
@@ -307,3 +308,12 @@ func _bridge(batch: Batch, n: Vector3, inner: PackedVector3Array,
         else:
             batch.local_tri(inner[u%a],outer[v%b],inner[(u+1)%a],n,shade,uv)
             u += 1
+
+func coating() -> Facets:
+    var faces_v := Facets.new(center,frame,radius)
+    faces_v.planes = planes
+    faces_v.growth_faces = growth_faces
+    faces_v.deepest = deepest
+    faces_v.intact = intact
+    faces_v.aged = aged
+    return faces_v

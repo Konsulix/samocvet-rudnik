@@ -56,13 +56,13 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     float ridges = smoothstep(0.30,0.71,detail.r-0.14*wall.x*wall.y);
     path += basal*(ridges-0.55)*0.66;
     float coverage = smoothstep(0.0,0.19,path+0.17*(detail.r-0.53));
-    vec3 chips = textureLod(veils,(wall.xy+wall.z*vec2(0.27,-0.41))*vec2(1.47,0.64)-seed,1.8).rgb;
-    float broken = smoothstep(0.31,0.64,detail.g*0.49+chips.r*0.51);
+    vec3 wet_grain = textureLod(veils,(wall.xy+wall.z*vec2(0.27,-0.41))*vec2(1.47,0.64)-seed,1.8).rgb;
+    float broken = smoothstep(0.31,0.64,detail.g*0.49+wet_grain.r*0.51);
     // Wet film on partially healed crystal faces. Pit the margins and
     // interrupt the caustic at the small terraces that fill the fracture.
     float clear = smoothstep(0.0,1.23,path+0.46*detail.g);
     coverage *= mix(0.18+0.79*broken,1.0,clear);
-    vec3 n = normalize(front+(0.063+0.18*(1.0-clear))*(detail+chips-1.0));
+    vec3 n = normalize(front+(0.063+0.18*(1.0-clear))*(detail+wet_grain-1.0));
     // Two co-incident plane hits can share an edge of the prism.
     rear *= inversesqrt(max(1.0,dot(rear,rear)));
     vec3 wet = refract(ray,n,1.072);
@@ -76,12 +76,12 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     deflect *= min(1.0,0.23*inversesqrt(max(0.0001,dot(deflect,deflect))));
     vec3 nf = studio_normal(pocket_basis*n);
     vec3 nr = studio_normal(pocket_basis*rear);
-    float lip_shift = 0.59*(detail.r-0.5)+0.36*(chips.g-0.5);
+    float lip_shift = 0.59*(detail.r-0.5)+0.36*(wet_grain.g-0.5);
     float caustic = 1.0-smoothstep(0.0,0.51,abs(path-0.74+lip_shift));
     float ledge = 1.0-smoothstep(0.0,0.28,abs(path-1.36+lip_shift));
     float light = clamp(0.18-0.63*nf.y-0.42*nr.y+0.17*nf.x,0.0,1.0);
     float reflectivity = smoothstep(0.19,0.91,1.0+dot(n,ray));
-    float flare = smoothstep(0.26,0.87,broken*detail.r+0.23*chips.g);
+    float flare = smoothstep(0.26,0.87,broken*detail.r+0.23*wet_grain.g);
     gain = 0.56+0.32*detail.g+0.39*light-0.31*reflectivity;
     vec3 ice = vec3(0.45,0.83,1.0);
     vec3 liquid = vec3(0.002,0.013,0.026)*(0.8+light);
@@ -89,7 +89,7 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     liquid += ice*basal*ledge*(0.05+0.17*ridges);
     liquid += mix(ice,tint,0.21)*(0.11+0.89*flare)*
               (caustic*(0.058+0.54*light)+ledge*0.18+0.14*reflectivity);
-    liquid += reflection(studio_normal(pocket_basis*reflect(ray,n)))*
+    liquid += bank_light(studio_normal(pocket_basis*reflect(ray,n)))*
               ((mirror ? 0.054 : 0.011)*(0.28+0.89*broken));
     float opacity = coverage*(0.86+0.12*caustic);
     // Resolve the small free surface separately. Limit the lateral split

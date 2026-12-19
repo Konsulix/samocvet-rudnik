@@ -428,7 +428,7 @@ void fragment() {
     body += pearl * chalk_band * (0.078+0.23*source)*dye*transmission;
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
-    vec3 secondary = reflection(normalize(l+0.32*(frame*back)));
+    vec3 secondary = bank_light(normalize(l+0.32*(frame*back)));
     body += secondary * attenuation * (0.021+0.061*bounce);
     // The thin bright contours belong to the buried layer, split by refraction.
     float remnant = smoothstep(0.26+0.27*wear,0.76,0.78*frost.r+0.22*grit.g);
@@ -457,7 +457,7 @@ void fragment() {
     // The light banks span the whole specimen. Parallel facets sample
     // different parts of them even on crystals with identical orientation.
     vec3 pivot = rotate_by(vec4(-spin.xyz,spin.w), site-vec3(0,0.54,0));
-    vec3 window = reflection(normalize(r+frame*mix(cell.xyz*radius,pivot,0.61)*0.58));
+    vec3 window = bank_light(normalize(r+frame*mix(cell.xyz*radius,pivot,0.61)*0.58));
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 spec = window * (0.017+0.085*grazing);
     float glaze = smoothstep(0.27,0.79,etch.z)*worn;

@@ -7,7 +7,7 @@ uniform mat3 strata;
 uniform vec4 shelf;
 uniform vec4 cores[8];
 uniform float phase;
-uniform bool limonite;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 
 varying vec3 site;
 varying vec3 normal_local;
@@ -75,18 +75,13 @@ void fragment() {
     vec3 ivory = mix(vec3(0.11,0.082,0.049),vec3(0.44,0.405,0.342),chalk);
     ivory = mix(ivory,vec3(0.18,0.071,0.017),iron*0.79);
     color = mix(color,ivory,marble*(0.78-0.52*line));
-    float chlorite = smoothstep(0.17,0.51,dirt+0.08*bump.x)*(1.0-smoothstep(0.11,0.39,shelf.w));
-    color = mix(color,vec3(0.041,0.093,0.069)*(0.37+mica),chlorite*0.81);
+    float green_mica = smoothstep(0.17,0.51,dirt+0.08*bump.x)*(1.0-smoothstep(0.11,0.39,shelf.w));
+    color = mix(color,vec3(0.041,0.093,0.069)*(0.37+mica),green_mica*0.81);
     color *= (0.18+2.31*mean3(scan))*(0.39+1.51*dirt)*mix(0.18,1.31,COLOR.r);
     color *= clamp(0.72+0.39*bump.z + 0.49*bump.y - 0.31*bump.x,0.18,1.52);
     float occlusion = light;
     if (limonite) {
-        float stain = (1.0-smoothstep(0.08,0.82,light))*smoothstep(-0.36,-0.05,site.y);
-        float oxide = smoothstep(0.37,0.87,0.63*dirt+0.53*mean3(scan)+0.21*bump.x+0.13*(1.0-mica));
-        vec3 rust = mix(vec3(0.095,0.013,0.002),vec3(0.39,0.11,0.023),oxide);
-        float cover = smoothstep(0.29,0.77,stain*(0.38+oxide));
-        color = mix(color,rust*(0.38+0.64*bump.z+0.31*bump.x),cover*0.89);
-        occlusion = max(occlusion,0.29*cover);
+        stain_rock(-site.y,light,1.0-light,line,scan-0.25,bump.y,1.0-mica,quartz,iron,color,occlusion);
     }
     ALBEDO = color*(0.073+0.927*occlusion);
     ROUGHNESS = 0.84-0.28*mica-0.10*quartz;

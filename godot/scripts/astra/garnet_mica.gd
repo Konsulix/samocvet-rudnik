@@ -2,6 +2,7 @@
 ## the schist. Use the same glass as the parent stones for the young.
 extends RefCounted
 
+const Grains := preload("res://scripts/astra/common/grains.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
@@ -149,10 +150,9 @@ func _sugar(glass: Batch) -> void:
             glass.local_tri(a,b,c,a+b+c,tint,uv)
 
 func finish(parent: Node3D, centers: PackedVector4Array, silver_filter := Vector3.ZERO) -> void:
-    var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/garnet_mica.gdshader")
-    bed.bind(mat,centers)
+    var tint := Vector3.ZERO
     if silver_filter!=Vector3.ZERO:
-        var tint := Vector3(pow(2.0,-silver_filter.x),pow(2.0,-silver_filter.y),pow(2.0,-silver_filter.z))
-        mat.set_shader_parameter("reflected_glass",tint)
+        tint = Vector3(pow(2.0,-silver_filter.x),pow(2.0,-silver_filter.y),pow(2.0,-silver_filter.z))
+    var mat := Grains.material(centers,tint)
+    bed.bind(mat,mat.get_shader_parameter("cores"))
     grains.finish(parent,"Mica",mat)

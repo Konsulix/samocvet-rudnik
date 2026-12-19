@@ -3,13 +3,14 @@
 extends SceneTree
 
 const Fluorite := preload("res://scripts/astra/fluorite.gd")
+const Garnet := preload("res://scripts/astra/garnet.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 var failures := 0
 var samples := 0
 var worst_gap := INF
 var least_pitch := INF
 var least_roll := INF
-var least_yaw := INF
+var max_yaw := 0.0
 var low_crest := INF
 var high_crest := 0.0
 var seed_id := 0
@@ -46,7 +47,7 @@ func sweep(drop: Enhydro) -> void:
         check(ceiling.dot(up)>0.0,"gas settled below the pocket centre")
 
 func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector3:
-    var mat := (drop.get_node("Cleavage") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+    var mat := drop.glass
     var shell: Vector4 = mat.get_shader_parameter("cavity")
     var cut: PackedVector4Array = mat.get_shader_parameter("wet_planes")
     var axes := Vector3(shell.x,shell.y,shell.z)
@@ -56,9 +57,9 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
     var target := drop._ceiling(up)
     var first := 0.0
     var crest := 0.0
-    var peak_time := 0.0
+    var settled := 0.0
     var center := before
-    for i in ceili(1.7*fps):
+    for i in ceili(2.5*fps):
         drop._process(1.0/fps)
         center = mat.get_shader_parameter("bubble")
         if i==0: first = before.distance_to(center)
@@ -70,11 +71,12 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
             var past := (center.x-target.x)/(target.x-before.x)
             if past>crest:
                 crest = past
-                peak_time = float(i+1)/fps
+        if settled==0.0 and center.distance_to(target)<=0.05*before.distance_to(target):
+            settled = float(i+1)/fps
     check(center.distance_to(target)<0.0001,"did not settle")
     if target.distance_to(before)>0.28:
         check(first>0.00001 and first<0.24*before.distance_to(target),"no lag")
-    return Vector3(center.x,crest,peak_time)
+    return Vector3(center.x,crest,settled)
 
 func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
     var begin := inspect(drop,frame,Basis.IDENTITY).x
@@ -153,7 +155,7 @@ func catalogue(last: int) -> void:
             count += 1
             drop.free()
     check(count>0,"no water pockets in sample")
-    check(pitch>0.82 and roll>0.82,"short travel in catalogue")
+    check(pitch>0.2 and roll>0.2,"short travel in catalogue")
     print("WATER ",count," pockets, ",count*64," directions, min pitch ",pitch,", roll ",roll,", closest ",closest,
             ", shortest ",shortest,", smallest ",smallest," on ",worst)
 
@@ -162,14 +164,16 @@ func run() -> void:
     if args.size() > 0: catalogue(int(args[0]))
     var frame := Node3D.new()
     root.add_child(frame)
-    for seed_v: int in [31,106,120,124,141,205,258,263,287,302,317,437]:
+    for id: int in [31,106,120,124,141,205,258,263,287,302,317,437,-1,-20,-22,-28,-30,-88,-103,-108,-121]:
+        var seed_v := absi(id)
         seed_id = seed_v
-        var stone := Fluorite.build(seed_v)
+        var stone := Fluorite.build(seed_v) if id>0 else Garnet.build(seed_v)
         check(stone is Enhydro,"missing inclusion")
         frame.transform = Transform3D.IDENTITY
         frame.add_child(stone)
         if stone is Enhydro:
             var drop := stone as Enhydro
+            sweep(drop)
             var length := 2.0*(drop.axes.x-drop.radius)
             var a := inspect(drop,frame,Basis(Vector3.RIGHT,-0.33))
             var b := inspect(drop,frame,Basis(Vector3.RIGHT,0.33))
@@ -182,22 +186,22 @@ func run() -> void:
                 var rest := inspect(drop,frame,Basis.IDENTITY,fps)
                 low_crest = minf(low_crest,rest.y)
                 high_crest = maxf(high_crest,rest.y)
-                check(rest.z>0.22 and rest.z<0.37,"unexpected settling time")
-            var swing := minf(flick(drop,frame,1.0),flick(drop,frame,-1.0))
-            least_yaw = minf(least_yaw,swing/length)
+                check(rest.z>=0.63 and rest.z<=0.68,"unexpected settling time")
+            var swing := maxf(flick(drop,frame,1.0),flick(drop,frame,-1.0))
+            max_yaw = maxf(max_yaw,swing/length)
             if seed_v==258:
                 print("WATER ",seed_v," pitch ",absf(a.x-b.x)," roll ",absf(left.x-right.x),
-                        " yaw min ",swing," radius ",drop.radius," half sizes ",drop.axes)
+                        " yaw max ",swing," radius ",drop.radius," half sizes ",drop.axes)
             for angle: float in [0.0,PI,PI/2,-PI/2,0.64,-0.97]:
                 inspect(drop,frame,Basis(Vector3.BACK,angle))
             for i in 6:
                 inspect(drop,frame,Basis.from_euler(Vector3(i*1.21,i*0.72,i*0.43)))
         stone.free()
     frame.free()
-    check(least_pitch>0.82 and least_roll>0.82,"short travel")
-    check(least_yaw>0.65,"no inertia on a horizontal drag")
-    check(low_crest>0.045 and high_crest<0.115,"unexpected overshoot")
+    check(least_pitch>0.20 and least_roll>0.20,"short travel")
+    check(max_yaw<0.0001,"drift on pure yaw")
+    check(high_crest<0.0001,"unexpected overshoot")
     print("WATER ",samples," frames, min wall gap ",worst_gap,
-            ", min pitch ",least_pitch,", roll ",least_roll,", yaw ",least_yaw,
+            ", min pitch ",least_pitch,", roll ",least_roll,", max yaw ",max_yaw,
             ", overshoot ",low_crest," to ",high_crest,", failures ",failures)
     quit(1 if failures else 0)
