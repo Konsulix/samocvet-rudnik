@@ -105,13 +105,14 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     float key = clamp(0.48+0.31*face.y-0.19*face.x+0.27*mirror.y+0.18*(frame*mid).y
                       +0.21*(cloud.g-0.5),0.015,1.0);
     float sky = clamp(0.43+0.41*look.y-0.29*look.x+0.13*face.y,0.0,1.0);
+    float clear = smoothstep(0.39,0.72,lo(water));
     float strength = (0.011+0.72*sky*sky)*(0.30+0.70*bounce);
-    vec3 outside = mix(vec3(0.018,0.021,0.038),vec3(0.99,0.94,0.87),strength);
+    strength *= 1.0-clear*(0.62-0.31*cloud.g);
+    vec3 outside = mix(vec3(0.018,0.021,0.038),mix(vec3(0.99,0.94,0.87),vec3(0.66,0.83,0.96),clear),strength);
     vec3 catch_v = bank_light(normalize(mirror+frame*last*0.31));
     outside += catch_v*(0.028+0.083*bounce)+vec3(0.034,0.041,0.048)*tir;
     vec3 scene = mix(outside,through.rgb,through.a);
     float deposition = 1.0-exp2(-length_v*1.29);
-    float clear = smoothstep(0.39,0.72,lo(water));
     float scatter = (0.041+0.405*key*key+0.040*dust.g)*(1.0-0.46*through.a);
     scatter *= 1.0-0.72*clear;
     vec3 body = scene*filter_v+deposition*tint*scatter*(0.64+0.52*filter_v);
@@ -141,6 +142,11 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
         alpha = mix(alpha,1.0,snow);
     }
     body += fissure(p,d,depth,salt,wear,glint);
+    if (group==4) {
+        float stairs = 0.063+0.21*smoothstep(0.43,0.76,cloud.r+0.18*silk.g);
+        body += glint*min(0.49,fringe)*stairs;
+        body += fissure(p.zyx,d.zyx,depth,0.9*salt+0.19,wear+0.22,glint)*0.92;
+    }
     body = mix(body,glint*(0.13+0.29*key+0.07*silk.g)*(1.0-0.49*through.a),0.78*fog);
     return vec4(body,alpha);
 }
@@ -163,7 +169,7 @@ void fragment() {
     bend += (frost.rg-0.50196)*(0.027+0.131*wear*wear);
     bend += (pits.rg-0.50196)*(0.022+0.142*wear*wear+0.31*chalk+0.119*scar);
     n = normalize(n+(tangent*bend.x+vertical*bend.y)*smoothstep(0.08,0.31,dot(n,v)));
-    mat3 a = triplet(axes[3*owner].xyz);
+    mat3 a = primary(owner);
     mat3 b = triplet(axes[3*owner+1].xyz);
     mat3 c = triplet(axes[3*owner+2].xyz);
     // M = diag(1/ne²,1/no²,1/ne²), local Y along the optic axis.

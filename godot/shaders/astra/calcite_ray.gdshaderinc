@@ -115,7 +115,7 @@ vec4 scene_ray(vec3 p,vec3 d,int owner) {
         if (dot(close,close)>r*r) continue;
         vec3 v = unspin(spins[i],dp)/ctr.w;
         vec3 f = unspin(spins[i],d)/ctr.w;
-        vec2 span = slab(v,f,triplet(axes[3*i].xyz),1.0);
+        vec2 span = slab(v,f,primary(i),1.0);
         span.x = max(0.0,span.x);
         if (span.y<=span.x || span.x>=nearest) continue;
         span = overlap(span,slab(v,f,triplet(axes[3*i+1].xyz),1.0));

@@ -48,7 +48,8 @@ func _pack(gem: Habit) -> void:
     var q := gem.frame.transposed().get_rotation_quaternion()
     cores.append(Vector4(o.x,o.y,o.z,gem.radius))
     spins.append(Vector4(q.x,q.y,q.z,q.w))
-    var attr := Vector3(gem.footprint,gem.tone,gem.wear)
+    var span := gem.spacing
+    var attr := Vector3(gem.footprint,span.x/span.y,span.x/span.z)
     for k in 3:
         var v := gem.axes[k]
         axes.append(Vector4(v.x,v.y,v.z,attr[k]))

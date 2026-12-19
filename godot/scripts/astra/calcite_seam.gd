@@ -119,9 +119,9 @@ func ground(x: float,z: float) -> Vector3:
     return p
 
 func _make(at: Vector3, basis: Basis, r: float, form: Habit.Form, h: float,
-        angle: float, cut: float, boundary: Plane = Plane()) -> Habit:
+        angle: float, cut: float, boundary: Plane = Plane(), widths := Vector3.ONE) -> Habit:
     var damage := clampf(wear*scars.randf_range(0.71,1.36),0.024,0.98)
-    var crystal := Habit.new(at,basis,r,form,h,angle,cut,damage,scars.randf())
+    var crystal := Habit.new(at,basis,r,form,h,angle,cut,damage,scars.randf(),widths)
     crystal.finish(scars,boundary)
     gems.append(crystal)
     return crystal
@@ -214,23 +214,27 @@ func _steps() -> void:
 func _spar() -> void:
     # Present a broad cleavage face at an oblique angle. The optic axis
     # cuts the card diagonally, making the two images diverge across it.
-    var r := _f(0.575,0.674)
+    var r := _f(0.52,0.597)
     # Cleavage faces are about 45° to the optic axis. The c axis
     # joins the two blunt vertices of this rhomb, not its long tips.
     var h := _f(0.936,1.038)
-    var front := Vector3(hand*_f(0.15,0.56),_f(-0.15,0.21),1.0).normalized()
-    var up := Vector3(-hand*_f(0.53,1.32),1,0).slide(front).normalized()
+    var front := Vector3(hand*_f(0.19,0.53),_f(0.1,0.39),1.0).normalized()
+    var up := Vector3(hand*_f(-0.09,0.36),1,0).slide(front).normalized()
     var x := (front*h-up).normalized()
     var y := (front+up*h).normalized()
     var basis := Basis(x,y,x.cross(y))
-    var center := ground(0.01*hand,-0.058)+Vector3.UP*(r*_f(0.61,0.81))
-    _make(center,basis,r,Form.RHOMB,h,0.0,_f(1.01,1.20))
+    var center := ground(0.01*hand,-0.058)+Vector3.UP*(r*_f(0.77,0.97))
+    var span := Vector3(_f(0.59,0.78),_f(1.27,1.55),_f(0.79,1.0))
+    if hand<0:
+        span = Vector3(span.x,span.z,span.y)
+    _make(center,basis,r,Form.RHOMB,h,0.0,_f(0.94,1.19),Plane(),span)
     for i in rng.randi_range(2,4):
         var dx := hand*(_f(0.38,0.60) if i==0 else (_f(-0.57,-0.37) if i==1 else _f(-0.5,0.49)))
         var z := _f(-0.12,0.32) if i<2 else _f(-0.37,-0.22)
         var size := r*(_f(0.33,0.56) if i==0 else _f(0.24,0.44))
         var shape := basis.rotated(Vector3.BACK,_f(-0.31,0.31))
-        _make(ground(dx,z)+Vector3.UP*size*_f(0.25,0.71),shape,size,Form.RHOMB,h,0.0,_f(1.0,1.19))
+        _make(ground(dx,z)+Vector3.UP*size*_f(0.25,0.71),shape,size,Form.RHOMB,h,
+                0.0,_f(1.0,1.19),Plane(),span.lerp(Vector3.ONE,_f(0.09,0.52)))
 
 func _vug() -> void:
     var t := _f(0.255,0.359)

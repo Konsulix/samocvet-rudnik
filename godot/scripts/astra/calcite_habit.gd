@@ -13,6 +13,7 @@ var wear: float
 var tone: float
 var length_y: float
 var axes := PackedVector3Array()
+var spacing := Vector3.ONE
 var cuts := PackedVector4Array()
 var planes: Array[Plane] = []
 var faces: Array[PackedVector3Array] = []
@@ -22,7 +23,7 @@ var footprint := 0.0
 # Two opposed sets of steep planes produce scalene triangles. Varying
 # their separation moves alternating vertices up and down the girdle.
 func _init(at: Vector3, basis: Basis, size: float, form: Form, height: float,
-        angle: float, truncation: float, rough: float, value: float) -> void:
+        angle: float, truncation: float, rough: float, value: float, widths := Vector3.ONE) -> void:
     center = at
     frame = basis
     radius = size
@@ -38,24 +39,25 @@ func _init(at: Vector3, basis: Basis, size: float, form: Form, height: float,
             _triplet(Vector3(-0.49,1.0/(height*truncation),0.0))
             length_y *= truncation
         Form.RHOMB:
-            _triplet(Vector3(1.0,1.0/height,0.0))
-            _triplet(Vector3(-0.57,0.32/height,0.0)*truncation)
+            spacing = widths
+            _triplet(Vector3(1.0,1.0/height,0.0),widths)
+            _triplet(Vector3(-0.48,0.32/height,0.0)*truncation)
             _triplet(Vector3(0.0,0.86*truncation/height,0.0))
         Form.NAIL:
             _triplet(Vector3(1.0,0.0,0.0))
             _triplet(Vector3(-angle,1.0/height,0.0))
             _triplet(Vector3(0.69,0.71/height,0.0)*truncation)
 
-func _triplet(v: Vector3) -> void:
-    axes.append(v)
+func _triplet(v: Vector3,widths := Vector3.ONE) -> void:
+    axes.append(v/widths.x)
     var scale_v := v.length()
     for i in 3:
         var n := v.rotated(Vector3.UP,i*TAU/3.0)/scale_v
         # The exactly basal plane occurs only once.
         if i>0 and absf(n.y)>0.99999:
             break
-        planes.append(Plane(n,1.0/scale_v))
-        planes.append(Plane(-n,1.0/scale_v))
+        planes.append(Plane(n,widths[i]/scale_v))
+        planes.append(Plane(-n,widths[i]/scale_v))
 
 func _clip(polygon: PackedVector3Array, limit: Plane) -> PackedVector3Array:
     var out := PackedVector3Array()

@@ -2,7 +2,7 @@
 // Each axis describes three opposite pairs of planes in crystal space.
 uniform vec4 cores[10];     // centre and radius
 uniform vec4 spins[10];     // specimen -> crystal
-uniform vec4 axes[30];      // xyz = normal / distance, w = bound, tone, wear
+uniform vec4 axes[30];      // xyz = normal / distance, w = bound and cleavage ratios
 uniform vec4 chips[20];
 uniform int count;
 
@@ -16,11 +16,18 @@ mat3 triplet(vec3 a) {
     return mat3(a,vec3(b.x+c.x,a.y,b.y+c.y),vec3(b.x-c.x,a.y,b.y-c.y));
 }
 
+mat3 primary(int i) {
+    mat3 m = triplet(axes[3*i].xyz);
+    m[1] *= axes[3*i+1].w;
+    m[2] *= axes[3*i+2].w;
+    return m;
+}
+
 float greatest(vec3 a) { return max(max(a.x,a.y),a.z); }
 float least(vec3 a) { return min(min(a.x,a.y),a.z); }
 
 float box_distance(vec3 p,int i) {
-    vec3 q = max(abs(p*triplet(axes[3*i].xyz)),abs(p*triplet(axes[3*i+1].xyz)));
+    vec3 q = max(abs(p*primary(i)),abs(p*triplet(axes[3*i+1].xyz)));
     q = max(q,abs(p*triplet(axes[3*i+2].xyz)));
     float a = dot(chips[2*i],vec4(p,-1.0));
     float b = dot(chips[2*i+1],vec4(p,-1.0));
