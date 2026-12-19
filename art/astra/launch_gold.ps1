@@ -1,9 +1,9 @@
-# Night launcher: waits for the quartz and smoky fix-ups to end, then starts gold with its own budget guard (+4 %) and a kill timer.
+# Night launcher: waits for the quartz and smoky fix-ups and the amethyst run to end, then starts gold with its own budget guard (+4 %) and a kill timer.
 $root = "C:\Users\Максим\Documents\samocvet-rudnik\.claude\worktrees"
 $log = "$root\astra-gold\art\astra\launch_gold_log.txt"
 function Note([string]$t) { "$(Get-Date -Format 'HH:mm:ss') $t" | Out-File $log -Append -Encoding utf8 }
-Note "waiting for 24752, 42584"
-while (Get-Process -Id 24752,42584 -ErrorAction SilentlyContinue) { Start-Sleep 30 }
+Note "waiting for 24752, 42584, 20224"
+while (Get-Process -Id 24752,42584,20224 -ErrorAction SilentlyContinue) { Start-Sleep 30 }
 $w = 0
 foreach ($f in Get-ChildItem "$env:USERPROFILE\.codex\sessions" -Recurse -Filter *.jsonl | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-3) }) {
     $fs = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite'); $n = [Math]::Min(3MB, $fs.Length); $fs.Seek(-$n, 'End') | Out-Null
