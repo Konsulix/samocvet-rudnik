@@ -9,7 +9,10 @@ The cavity with its round bubble, centred in a lens-like hollow, looks like an e
 read as water trapped in a stone: an irregular, flattened, faceted or elongated cavity following the crystal's growth
 (a negative crystal or a crack-like pocket), not round and not centred on the view; the bubble small relative to the
 cavity, not a pupil; water visible by its meniscus and the light it bends, not by a dark ring. Still moving with the
-stone's orientation.
+stone's orientation — and more alive: today it barely reacts when the stone is turned. The bubble should travel the
+whole cavity when the stone tilts, lag a little behind the turn and settle with a small overshoot, like a level's
+bubble. (On the phone the game also tilts the find with the device's gravity; on the PC it is the drag turning the
+stone — both must read clearly.)
 
 ## 2. Anomaly should be striking
 Now it is a garnet-red recolour and reads as another mineral. Make it a rare, expressive fluorite: a play of colour
