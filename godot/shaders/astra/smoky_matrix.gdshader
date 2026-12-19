@@ -30,7 +30,7 @@ void vertex() {
         vec3 d = p-a.xyz*clamp(dot(p,a.xyz),0.0,a.w);
         float dist = length(d)/c.w;
         float shadow = length(d/c.w-vec3(0.21,-0.18,-0.17));
-        light = min(light,smoothstep(0.66,1.58,min(dist,shadow)));
+        light = min(light,smoothstep(0.64,1.52,min(dist,shadow)));
     }
 }
 
@@ -82,7 +82,7 @@ void fragment() {
     color = mix(color,seam,vein*(0.28+0.59*chip));
     color *= clamp(0.15+1.69*fleck+0.41*dust,0.16,1.42);
     color *= clamp(0.42+0.41*COLOR.b+0.78*dust+0.28*bump.y-0.27*bump.x,0.22,1.5);
-    float cavity = (0.32+0.68*COLOR.r)*(0.14+0.86*light);
+    float cavity = (0.42+0.58*COLOR.r)*(0.21+0.79*light);
     ALBEDO = color*cavity;
     ROUGHNESS = 0.90-0.08*chip-0.057*vein;
     SPECULAR = 0.085+0.028*chip;

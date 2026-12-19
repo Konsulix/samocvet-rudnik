@@ -32,11 +32,11 @@ func _point(p: Vector2,depth: float) -> int:
     var cross := rough.get_noise_3dv(1.48*v+Vector3(23,1.3,-4.7))
     var slip := rough.get_noise_3dv(3.21*v+Vector3(0,0,9.3))
     var grain := rough.get_noise_3dv(v*6.92)
-    var shift := Vector2(0.081*cross+0.023*slip,0.071*ridge-0.017*slip)
-    var waviness := 0.067*ridge + 0.031*cross + 0.029*slip + 0.013*grain
+    var shift := Vector2(0.043*cross+0.007*slip,0.037*ridge-0.006*slip)
+    var waviness := 0.054*ridge + 0.017*cross + 0.016*slip + 0.004*grain
     var lip := smoothstep(0.0,0.4,depth)
     var q := p+shift*(0.62+lip*0.5)
-    var y := plan.top(q)+v.y + waviness*(0.69+lip)
+    var y := plan.top(q)+v.y + waviness*(0.64+0.34*lip)
     actual.append(Vector3(q.x,y,q.y))
     cracks.append(clampf(0.58+0.36*slip+0.28*grain+0.28*ridge,0.0,1.0))
     return points.size()-1
@@ -93,7 +93,7 @@ func _block() -> void:
         var jag := _range(0.57,1.05)
         shelves[0].append(_point(p*_range(0.39,0.66),0))
         shelves[1].append(_point(p,_range(-0.048,0.10)))
-        shelves[2].append(_point(p*_range(0.89,1.093)+slip*0.28,_range(0.17,0.43)+0.4*tilt))
+        shelves[2].append(_point(p*_range(0.87,1.075)+slip*0.28,_range(0.14,0.37)+0.29*tilt))
         shelves[3].append(_point(p*jag+slip*0.76,_range(0.59,0.91)+tilt))
         shelves[4].append(_point(p*jag*_range(0.32,0.86)+slip,_range(0.94,1.15)+tilt))
     for k in count:
@@ -126,8 +126,8 @@ func make(seed_v: int,layout: Layout) -> void:
     rng.seed = seed_v ^ 0x6451d6b7
     rough.seed = rng.randi_range(1,2100000000)
     rough.noise_type = FastNoiseLite.TYPE_SIMPLEX
-    rough.fractal_octaves = 3
-    rough.frequency = _range(3.18,5.04)
+    rough.fractal_octaves = 2
+    rough.frequency = _range(2.48,3.54)
     _block()
     _assemble()
 
