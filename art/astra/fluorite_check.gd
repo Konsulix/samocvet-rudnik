@@ -103,15 +103,16 @@ func inspect(root_node: Node3D) -> void:
     for key in genes:
         counts[key] = counts.get(key,0)+1
         var pin: Vector3 = grown[key][0][0]
-        if key == "druzy":
-            var colony := root_node.get_node_or_null("Druzy") as MeshInstance3D
-            check(colony != null,"druzy badge without crystals")
+        if key in ["druzy","limonite"]:
             var joined := false
             for c in cells:
                 if c.pinned(pin,grown[key][0][1]):
                     joined = true
                     break
-            check(joined,"druzy anchor off host")
+            check(joined,"%s anchor off host" % key)
+            if key == "limonite": continue
+            var colony := root_node.get_node_or_null("Druzy") as MeshInstance3D
+            check(colony != null,"druzy badge without crystals")
             if colony:
                 var sugar: PackedVector3Array = colony.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
                 var close := INF

@@ -16,6 +16,7 @@ uniform vec4 fissure;
 uniform vec4 bedding;
 uniform float softness;
 uniform bool pale;
+uniform bool limonite;
 varying vec3 site;
 varying vec3 plane;
 varying flat mat3 to_view;
@@ -133,6 +134,15 @@ void fragment() {
     float shadow = texture(bed_profile,0.5+site.xz/(2.4*shelf.xy)).g;
     float shade = (0.19+0.81*contact)*(0.98-0.42*hollow+0.37*chipped);
     shade *= 1.0-(pale ? 0.81 : 0.66)*shadow*(1.0-smoothstep(0.085,0.19,bed));
+    if (limonite) {
+        float rise = 1.0-smoothstep(0.06,0.29,bed);
+        float contact_rust = rise*((1.0-contact)*0.93+shadow*0.71+0.51*cracks);
+        float depth_rust = 0.72*rock.r+0.36*grit.g+0.21*hollow+0.21*lip;
+        float film = smoothstep(0.27,0.89,contact_rust+depth_rust+0.36*iron);
+        vec3 ochre = mix(vec3(0.13,0.028,0.005),vec3(0.46,0.16,0.036),0.51+0.84*grit.g);
+        host = mix(host,ochre*(0.89+0.37*rock.g),film);
+        shade = mix(shade,max(0.33,shade),film);
+    }
     ALBEDO = host*light*shade;
     grad += 0.23*vec3(dust.r-0.5,dust.g-0.5,dust.g-dust.r);
     NORMAL = normalize(to_view*(n + (grad-dot(grad,n)*n)*(0.95-0.18*iron)));

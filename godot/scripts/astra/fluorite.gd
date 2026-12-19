@@ -111,6 +111,28 @@ func _common(seed_v: int) -> void:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
     if extra.randf() < 0.096:
         _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
+    if extra.randf() < 0.095 and genes.size() < 5:
+        _iron_pin()
+
+# Favour a visible contact with the rock. The lead of an arch or a
+# cascade can be well above the height reached by the stain.
+func _iron_pin() -> void:
+    var best := -INF
+    var foot := cells[0]
+    var direction := Vector3.BACK
+    for c in cells:
+        if c.center.y > 1.65*c.size+0.22: continue
+        for dip: float in [0.24,0.49,0.74,1.08]:
+            var ray := Vector3(-0.15*hand,-dip,1)
+            var hit := c.surface(ray)
+            var p := hit[0]
+            var rise := p.y-bed.point(p.x,p.z).y
+            var score := p.z*0.68 + c.size + hit[1].z*0.19 - 3.8*absf(rise-0.123)
+            if score > best:
+                best = score
+                foot = c
+                direction = ray
+    _badge("limonite","Limonite",foot,direction)
 
 # Only a deep body or a dark shell can carry a pale slab. Even a dark
 # banded specimen has a wide pale middle, so it stays on graphite.
@@ -382,6 +404,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var lode := bed.bake(parent, centers, water)
     lode.set_shader_parameter("spins",spins)
     lode.set_shader_parameter("habit",optics)
+    lode.set_shader_parameter("limonite",genes.has("limonite"))
     var crust := Druse.new(seed_v,bed,cells)
     crust.carpet()
     var spray := Spray.new(seed_v,crust)
@@ -434,6 +457,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("lead",lead)
     mat.set_shader_parameter("hopper",hopper)
     mat.set_shader_parameter("chlorite",genes.has("chlorite"))
+    mat.set_shader_parameter("limonite",genes.has("limonite"))
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("sheet",plane)
     if inclusion == 2:

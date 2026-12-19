@@ -23,6 +23,7 @@ uniform int zone;
 uniform int lead;
 uniform bool hopper;
 uniform bool chlorite;
+uniform bool limonite;
 uniform int inclusion;
 uniform vec4 sheet;
 uniform vec4 layer_origin;
@@ -347,8 +348,12 @@ vec4 moss(vec3 p, vec3 d, vec3 inv_d, float reach, float r, float seed) {
     vec3 q = rotate_by(spin,surface)/r;
     vec2 uv = q.xy + q.z*vec2(0.61,-0.74);
     vec3 bank = textureLod(veils,uv*vec2(0.29,0.13)+seed,1.1).rgb;
-    vec3 leaves = textureLod(veils,(q.zy+q.x*vec2(-0.71,0.28))*0.33-seed,1.6).rgb;
-    vec3 motes = textureLod(veils,uv*0.76+seed,1.09).rgb;
+    // Resolve grains in the actual face plane. A fixed world-space
+    // projection can run parallel to a tilted face and streak the dust.
+    vec3 axis = cell.w < 1.5 ? sign(surface) : step(vec3(r-0.0001),abs(surface));
+    vec2 plane = planar(surface/r,axis);
+    vec3 leaves = textureLod(veils,plane.yx*0.33-seed,1.6).rgb;
+    vec3 motes = textureLod(veils,plane*0.76+seed,1.09).rgb;
     float ledge = 1.0-smoothstep(0.0,0.29,border(surface,r));
     float sweep = q.y + 0.47*(seed-0.5)*q.x + 0.32;
     float plume = 1.0-smoothstep(0.04,0.83,abs(sweep+0.69*(bank.r-0.5)));
@@ -360,6 +365,29 @@ vec4 moss(vec3 p, vec3 d, vec3 inv_d, float reach, float r, float seed) {
     vec3 tint = mix(vec3(0.002,0.012,0.008),vec3(0.105,0.31,0.055),light*light);
     tint += vec3(0.35,0.43,0.12)*(motes.b+0.22*bank.b)*light;
     return vec4(tint,cover*dense);
+}
+
+// Iron-rich water rises along chipped edges, then leaves russet
+// islands on the clear glass as the meniscus dries. The two projections
+// are in specimen space, shared by neighbouring crystals and the rock.
+vec4 oxide(vec3 s, float height, float radius, float fracture, float ridge) {
+    float bed = textureLod(bed_profile,0.5+s.xz/(2.4*shelf.xy),0.0).r;
+    float rise = height - (bed > 0.042 ? 0.5*(bed-0.5) : 0.0);
+    vec3 q = s*0.68+phase;
+    vec2 uv = vec2(q.x+q.z*0.53,q.y-q.z*0.83);
+    vec3 bank = textureLod(veils,uv*0.72,1.3).rgb;
+    vec3 flake = textureLod(veils,uv*4.27,1.75).rgb;
+    float streak = textureLod(veils,vec2(q.x-q.z*0.81,q.y+q.z*0.34)*vec2(1.37,0.26),1.0).r;
+    float scale = clamp(radius*0.86,0.095,0.36);
+    float edge = 0.41*ridge + 0.69*fracture;
+    float seam = 1.0-smoothstep(0.018,0.12,abs(streak-0.55));
+    float pool = 0.74*bank.r + 0.85*streak + 0.61*flake.g + 0.30*seam;
+    float crust = pool - rise/scale + edge;
+    float stain = smoothstep(0.27,0.84,crust)*smoothstep(0.59,1.13,pool+edge);
+    float wet = clamp(0.68*bank.g+0.69*flake.r-0.21+0.23*seam,0.0,1.0);
+    vec3 rust = mix(vec3(0.062,0.012,0.004),vec3(0.52,0.168,0.027),wet*wet);
+    rust += vec3(0.36,0.135,0.024)*flake.b;
+    return vec4(rust,stain);
 }
 
 void fragment() {
@@ -579,6 +607,12 @@ void fragment() {
     float chalk = etched*(0.22+0.32*etch.z+0.12*hill.z);
     body = mix(body,milk*(0.14+0.16*(frame*n).y+0.13*etch.z),chalk);
     alpha = mix(alpha,0.97,chalk);
+    if (limonite && cover < 0.94) {
+        vec4 rust = oxide(site,cover,radius,scar,flank);
+        body = mix(body,rust.rgb*(0.78+0.39*(frame*n).y)+body*0.09,rust.a);
+        spec *= 1.0-0.75*rust.a;
+        alpha = mix(alpha,0.98,rust.a);
+    }
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }
