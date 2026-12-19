@@ -6,7 +6,7 @@ const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const Companion := preload("res://scripts/astra/garnet_companion.gd")
-const LIMIT := 12
+const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
 enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
 enum Interior { PLAIN, HORSETAIL, AMBER }
@@ -224,12 +224,12 @@ func _finish(root: Node3D, seed_v: int) -> void:
     chips.resize(LIMIT*Crystal.MAX_SCARS)
     bed.finish(root,centers)
     var scatter := Mica.new(seed_v,bed,gems)
-    scatter.grow()
+    scatter.grow(glass)
     var friend := Companion.new(seed_v,scatter,traits.randf())
     if not friend.id.is_empty():
         genes[friend.id] = friend.label
         grown[friend.id] = [[friend.pin,friend.normal]]
-    scatter.finish(root,centers,extinction)
+    scatter.finish(root,centers)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
     bed.bind(mat,centers)

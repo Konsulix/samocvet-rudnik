@@ -4,7 +4,8 @@ extends SceneTree
 
 const Garnet := preload("res://scripts/astra/garnet.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
-const EXTRAS := {"kyanite":4, "rose":5, "points":6}
+const Kind := Garnet.Mica.Kind
+const EXTRAS := {"kyanite":Kind.KYANITE, "rose":Kind.ROSE, "points":Kind.POINTS}
 const VIEW := Vector3(0,0.215,1)
 var seed_id := 0
 var failures := 0
@@ -95,9 +96,16 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
     for i in specimen.gems.size():
         cells.append(PackedVector3Array())
     for i in vs.size():
-        cells[roundi(ids[i].x)].append(vs[i])
+        var id := roundi(ids[i].x)
+        if id>=0:
+            cells[id].append(vs[i])
     inspect_contacts(specimen,cells)
     var material := garnets.mesh.surface_get_material(0) as ShaderMaterial
+    check(specimen.gems.size()<=Garnet.LIMIT,"too many optical volumes")
+    for key in ["cores","spins","habit","chips"]:
+        var packed: PackedVector4Array = material.get_shader_parameter(key)
+        var expected := Garnet.LIMIT*(Crystal.MAX_SCARS if key=="chips" else 1)
+        check(packed.size()==expected,"invalid array size "+key)
     for key in ["growth","bed_profile","relief","stone","fibres"]:
         var tex := material.get_shader_parameter(key) as Texture2D
         if key=="fibres" and not specimen.genes.has("horsetail"):

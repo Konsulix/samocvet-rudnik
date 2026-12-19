@@ -5,7 +5,7 @@ uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform mat3 strata;
 uniform vec4 shelf;
-uniform vec4 cores[12];
+uniform vec4 cores[8];
 uniform float phase;
 
 varying vec3 site;
@@ -21,7 +21,7 @@ void vertex() {
     u = normalize(m*vec3(1.0,0.0,0.41));
     v = normalize(m*vec3(0.0,1.0,-0.79));
     light = 1.0;
-    for (int i=0; i<12; ++i) {
+    for (int i=0; i<8; ++i) {
         vec4 c = cores[i];
         if (c.w<=0.0) break;
         vec3 delta = VERTEX-c.xyz;

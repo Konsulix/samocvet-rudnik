@@ -4,7 +4,7 @@ extends RefCounted
 
 const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
-enum Kind { KYANITE = 4, ROSE = 5, QUARTZ = 6 }
+const Kind := Mica.Kind
 
 var rng := RandomNumberGenerator.new()
 var host: Mica
@@ -43,7 +43,7 @@ func _init(seed_v: int, grains: Mica, chance: float) -> void:
         _site()
         _rosette()
     else:
-        kind = Kind.QUARTZ
+        kind = Kind.POINTS
         id = "points"
         label = "Milky quartz"
         _site()

@@ -12,10 +12,10 @@ uniform int inclusion;
 uniform vec4 sheet;
 uniform mat3 strata;
 uniform vec4 shelf;
-uniform vec4 cores[12];
-uniform vec4 spins[12];
-uniform vec4 habit[12];
-uniform vec4 chips[36];
+uniform vec4 cores[8];
+uniform vec4 spins[8];
+uniform vec4 habit[8];
+uniform vec4 chips[24];
 uniform int count;
 uniform float phase;
 uniform vec3 extinction;
@@ -77,6 +77,7 @@ vec3 face_normal(vec3 q,float h) {
 vec4 escape(vec3 p,vec3 d,float h,int index) {
     float depth = travel(p,d,h);
     vec3 n = face_normal(p+d*depth,h);
+    if (index < 0) return vec4(n,max(0.0,depth));
     for (int j=0; j<3; ++j) {
         vec4 crack = chips[index*3+j];
         float f = dot(d,crack.xyz);
@@ -141,7 +142,7 @@ vec3 substrate(vec3 point) {
 vec4 beyond(vec3 origin,vec3 ray,int owner) {
     float first = ground(origin,ray,5.0);
     vec4 result = first<12.0 ? vec4(substrate(origin+first*ray),1.0) : vec4(0.0);
-    for (int i=0; i<12; ++i) {
+    for (int i=0; i<8; ++i) {
         if (i>=count) break;
         if (i==owner) continue;
         vec4 c = cores[i];
@@ -315,5 +316,6 @@ void fragment() {
     spec += vec3(0.069,0.079,0.092)*grazing + vec3(0.043,0.038,0.033)*fresh*etch.b;
     spec += vec3(0.057,0.064,0.068)*(length(slope)*erosion+0.24*etch.a*fresh)*(0.38+diffuse);
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
-    ALBEDO = ((1.0-fresnel)*body+spec)*(0.31+0.69*free);
+    float grain = id < 0 ? 0.53 : 1.0;
+    ALBEDO = ((1.0-fresnel)*body+spec*grain)*(0.31+0.69*free)*grain;
 }

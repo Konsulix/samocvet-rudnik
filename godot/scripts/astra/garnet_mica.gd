@@ -1,11 +1,12 @@
 ## Coarse mica books, broken quartz and young garnets in pockets of
-## the schist. All the tiny solids share one material and one draw.
+## the schist. Use the same glass as the parent stones for the young.
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
-enum Kind { BIOTITE, MUSCOVITE, QUARTZ, GARNET }
+enum Kind { BIOTITE, MUSCOVITE, QUARTZ, KYANITE, ROSE, POINTS }
+const SEED_CUT := 1.825
 
 var bed: Schist
 var gems: Array[Crystal]
@@ -18,7 +19,7 @@ func _init(seed_v: int, schist: Schist, hosts: Array[Crystal]) -> void:
     rng.seed = seed_v ^ 0x5c13cf4
     bed = schist
     gems = hosts
-    var pattern := Crystal.new(Vector3.ZERO,Basis.IDENTITY,1.0,2.0,0.0,rng)
+    var pattern := Crystal.new(Vector3.ZERO,Basis.IDENTITY,1.0,SEED_CUT,0.0,rng)
     for poly in pattern.faces:
         for i in range(2,poly.size()):
             tumble.append(poly[0])
@@ -45,7 +46,7 @@ func _sample(top: bool) -> Vector3:
     var f := sqrt(rng.randf())
     return points[idx].lerp(points[idx+1].lerp(points[idx+2],rng.randf()),f)
 
-func grow() -> void:
+func grow(glass: Batch) -> void:
     var grain := _f(-0.54,0.54)
     var scale := _f(0.69,1.0)
     var coverage := rng.randi_range(595,815)
@@ -82,12 +83,12 @@ func grow() -> void:
             var swing := axis.rotated(along,i*_f(-0.18,0.25))
             _plate(p,swing,along.rotated(swing,i*_f(-0.38,0.38)),size,kind,value)
             size *= _f(0.62,0.95)
-    _sugar()
+    _sugar(glass)
 
 func _plate(p: Vector3, n: Vector3, along: Vector3, size: float, kind: int, value: float) -> void:
     var across := n.cross(along)
-    var w := _f(0.34,0.78)
-    var height := _f(0.065,0.15) if kind != Kind.QUARTZ else _f(0.27,0.83)
+    var w := _f(0.27,0.74)
+    var height := _f(0.051,0.119) if kind != Kind.QUARTZ else _f(0.27,0.83)
     var shift := _f(0.22,0.49)
     var h := n*(size*height)
     var c := p+along*(shift*size)
@@ -95,7 +96,7 @@ func _plate(p: Vector3, n: Vector3, along: Vector3, size: float, kind: int, valu
     var top := PackedVector3Array()
     for i in 6:
         var a := TAU*(i+_f(-0.13,0.13))/6.0
-        var s := size*_f(0.83,1.16)
+        var s := size*_f(0.69,1.19)
         top.append(c+(along*cos(a)+across*w*sin(a))*s+h*_f(0.64,1.0))
     var t := Vector2(kind,1.0)
     var edge := Vector2(kind,0.38)
@@ -109,7 +110,9 @@ func _plate(p: Vector3, n: Vector3, along: Vector3, size: float, kind: int, valu
         grains.triangle(a,b-2*h,a-2*h,side,tint,edge)
         grains.triangle(a-2*h,b-2*h,c-h,-n,tint,base)
 
-func _sugar() -> void:
+# The centre of each grain sits on a sampled rock triangle. They have
+# the same optical frame as the adults but no fracture-plane array.
+func _sugar(glass: Batch) -> void:
     var abundance := rng.randi_range(10,38)
     for i in 150:
         if children.size()>=abundance:
@@ -127,17 +130,21 @@ func _sugar() -> void:
         if near:
             continue
         children.append(Vector4(p.x,p.y,p.z,r))
-        var f := Basis.from_euler(Vector3(_f(-1,1),_f(-1,1),_f(-1,1)))
-        var tint := Color(_f(0.21,0.92),rng.randf(),rng.randf())
+        glass.origin = p
+        glass.frame = Basis.from_euler(Vector3(_f(-1,1),_f(-1,1),_f(-1,1)))
+        glass.rotation = glass.frame.get_rotation_quaternion()
+        glass.scale = r*2.0/SEED_CUT
+        glass.height = SEED_CUT
+        var tint := Color(_f(0.21,0.92),_f(0.33,0.89),_f(0.0,0.55))
+        var uv := Vector2(-1,glass.scale)
         for j in range(0,tumble.size(),3):
-            var a := f*tumble[j]
-            var b := f*tumble[j+1]
-            var c := f*tumble[j+2]
-            grains.triangle(p+a*r,p+b*r,p+c*r,a+b+c,tint,Vector2(Kind.GARNET,r))
+            var a := tumble[j]
+            var b := tumble[j+1]
+            var c := tumble[j+2]
+            glass.local_tri(a,b,c,a+b+c,tint,uv)
 
-func finish(parent: Node3D, centers: PackedVector4Array, extinction: Vector3) -> void:
+func finish(parent: Node3D, centers: PackedVector4Array) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet_mica.gdshader")
     bed.bind(mat,centers)
-    mat.set_shader_parameter("extinction",extinction)
     grains.finish(parent,"Mica",mat)
