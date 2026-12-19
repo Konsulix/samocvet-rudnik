@@ -26,6 +26,8 @@ var pockets := PackedVector4Array()
 var display_color: Vector3
 var low_slope: Vector2
 var sun := false
+var reaches := PackedFloat32Array()
+var first_ray := 0.0
 
 func _init(seed_v: int, slope: Basis, size: Vector3, solar: bool) -> void:
     rng.seed = seed_v ^ 0x7d45c3a
@@ -235,6 +237,10 @@ func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4) -> 
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("strike",strike)
     mat.set_shader_parameter("solar",bloom)
+    if sun:
+        mat.set_shader_parameter("fan",Vector2(first_ray,reaches.size()))
+        reaches.resize(40)
+        mat.set_shader_parameter("radii",reaches)
     mat.set_shader_parameter("barite",spray)
     pockets.resize(6)
     mat.set_shader_parameter("pockets",pockets)

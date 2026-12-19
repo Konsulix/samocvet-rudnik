@@ -157,6 +157,7 @@ func sun(mid: Vector3, radius: float) -> Array:
     var count := rng.randi_range(27,39)
     var f := _f(0.0,TAU)
     var first := mesh.positions.size()
+    bed.first_ray = f
     var overlap := _f(0.48,0.71)
     for i in count:
         var a := f+TAU*i/count
@@ -165,6 +166,7 @@ func sun(mid: Vector3, radius: float) -> Array:
         var spread := 0.93+0.075*sin(3*a+f)+0.052*sin(5*a-f)+_f(-0.091,0.079)
         if rng.randf()<0.16:
             spread -= _f(0.038,0.29)
+        bed.reaches.append(radius*spread)
         var step := _f(-0.016,0.021)
         var ring := overlap+0.067*sin(2*a-f)+_f(-0.081,0.069)
         var outer := rng.randf()>0.13
@@ -174,6 +176,13 @@ func sun(mid: Vector3, radius: float) -> Array:
             if outer or rng.randf()<0.42:
                 var short := minf(0.92*r,radius*(ring+_f(-0.041,0.072)))
                 _blade(a+(j+0.43)*w,w,short,0.45*step,mid,true)
+    # A few brass seeds emerge from the young inner lamellae.
+    radial = false
+    for j in rng.randi_range(5,13):
+        var alpha := _f(0,TAU)
+        var p := Vector3(cos(alpha),0.0,sin(alpha))*_f(0.17,0.289)
+        var b := bed.frame*Basis.from_euler(Vector3(_f(-0.51,0.43),alpha,_f(-0.91,0.71)))
+        _cube(bed.frame*(mid+p+Vector3.UP*0.129),b,_f(0.024,0.067))
     var best := -INF
     var spot := []
     for i in range(first,mesh.positions.size(),3):

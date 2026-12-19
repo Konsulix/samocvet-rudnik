@@ -148,7 +148,7 @@ void fragment() {
         mark += 0.068*sin(arm.x*2.7+arm.z*4.4+gold*3.1)+0.031*sin(arm.y*7.9);
         float waves = sin(34.0*mark+2.7*gold)+0.42*sin(73.0*mark);
         halt = smoothstep(0.27,1.41,waves)*smoothstep(0.22,0.54,mark);
-        n = normalize(n+normalize(to_view*arm)*(0.116*waves-0.074*halt));
+        n = normalize(n+normalize(to_view*arm)*(0.076*waves-0.052*halt));
     }
     vec3 ray = reflect(-VIEW,n);
     vec3 local_ray = normalize(transpose(to_view)*ray);
@@ -179,7 +179,7 @@ void fragment() {
         metal = mix(metal,vec3(0.071,0.323,0.341),smoothstep(0.63,0.92,t));
         f0 = mix(f0,metal,film);
     }
-    f0 = mix(f0,vec3(0.43,0.24,0.101),0.74*halt);
+    f0 = mix(f0,vec3(0.43,0.24,0.101),0.53*halt);
     vec3 reflectance = mix(f0,vec3(1.0),fresnel);
     float relief = clamp(0.99+0.45*trace+0.38*ridge-0.64*pitting,0.19,1.42);
     vec3 radiance = reflectance*sky*contact*relief;

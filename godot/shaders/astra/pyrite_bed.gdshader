@@ -9,6 +9,8 @@ uniform vec4 solids[8];
 uniform vec4 spins[8];
 uniform vec4 cuts[8];
 uniform vec4 solar;
+uniform vec2 fan;
+uniform float radii[40];
 uniform vec4 barite;
 uniform vec4 pockets[6];
 uniform mat3 strata;
@@ -52,8 +54,12 @@ void vertex() {
         contact = min(contact,smoothstep(0.76,2.1,length(VERTEX-bud.xyz)/bud.w));
     }
     if (solar.w>0.0) {
-        float gap = length(site.xz-solar.xz)-solar.w;
-        contact *= mix(1.0,smoothstep(-0.22,0.028,gap),smoothstep(-0.164,-0.05,site.y));
+        vec2 delta = site.xz-solar.xz;
+        float theta = mod(atan(delta.y,delta.x+0.00001)-fan.x,TAU);
+        int spoke = int(floor(theta*fan.y/TAU));
+        float gap = length(delta)-radii[clamp(spoke,0,39)];
+        float shade = 0.36+0.64*smoothstep(-0.116,0.067,gap);
+        contact *= mix(1.0,shade,smoothstep(-0.164,-0.05,site.y));
     }
     if (barite.w>0.0) {
         contact *= smoothstep(0.25,1.37,length(VERTEX-barite.xyz)/barite.w);
