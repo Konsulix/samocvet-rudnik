@@ -118,7 +118,7 @@ void fragment() {
     vec3 facets = triplet(mid);
     float tint = hue*0.69+0.23*seed+0.21*(cloud.x-0.5)+0.27*(high(facets)-high(-facets));
     tint = clamp(tint,0.0,1.0);
-    vec3 dye = mix(vec3(1.87,2.96,0.54),vec3(1.22,3.52,0.68),tint);
+    vec3 dye = mix(vec3(1.71,2.65,0.411),vec3(0.98,3.03,0.534),tint);
     // The last pulse of growth traps a darker violet phantom beneath
     // the outer facets. Its outline comes from a second cut of the ray.
     float growth = 0.68+0.166*seed;
@@ -130,8 +130,9 @@ void fragment() {
     float core = max(0.0,high_t-low_t);
     float filled = smoothstep(0.0,0.16,core);
     float phantom = filled*(1.0-smoothstep(0.14,0.53,core));
-    optical *= 1.29-0.42*filled;
-    optical += phantom*0.57+0.18*max(0.0,hit.w-core);
+    optical *= 1.105-0.376*filled;
+    optical += phantom*0.53+0.122*max(0.0,hit.w-core);
+    if (mouth>0.0) optical *= 0.79;
     float gold = 0.0;
     if (zone==3 && id>=0 && id<4) {
         gold = citrine(p,d,hit.w,abs(h),seed);
@@ -149,7 +150,7 @@ void fragment() {
     float entry = clamp(0.42+0.44*bank.y-0.26*bank.x+0.18*reflected.y-0.22*reflected.x,0.0,1.0);
     float wrap = clamp(0.52+0.38*(frame*mid).y/abs(h)-0.25*(frame*mid).x+0.58*(far.x-0.5),0.0,1.0);
     vec3 windows = room(normalize(light+0.286*frame*(end-0.5*UP*abs(h))),0.087+0.069*wear);
-    vec3 sky = vec3(0.019+0.81*entry*entry)+windows*(0.46+0.26*(1.0-wear))*(1.0-0.82*trapped);
+    vec3 sky = vec3(0.034+0.816*entry*entry)+windows*(0.46+0.26*(1.0-wear))*(1.0-0.82*trapped);
     float glow = (0.22+0.55*cloud.x+0.39*far.x)*(0.037+0.24*wrap);
     float level = level_at(mid,h);
     float base = h<0.0 ? 0.0 : 1.0-smoothstep(0.12,0.405,level+0.23*(cloud.x-0.5));
@@ -161,11 +162,11 @@ void fragment() {
     vec3 scatter = exp2(-dye*1.34);
     float soft = smoothstep(0.04,0.92,path);
     float bright = clamp(0.43+dot(frame*n,vec3(-0.39,0.51,0.135)),0.13,1.02);
-    body += scatter*(1.0-attenuation)*(0.018+0.072*entry+0.125*wrap*wrap)*(0.26+bright);
+    body += scatter*(1.0-attenuation)*(0.028+0.087*entry+0.14*wrap*wrap)*(0.26+bright);
     body += (scatter+vec3(0.13,0.134,0.15))*cloudy*soft*wear*(0.025+0.077*bright);
     body = mix(body,vec3(0.35,0.301,0.39)*(0.32+0.93*cloud.x+0.35*bright),min(0.76,base*(0.13+0.64*cloudy)));
     float dust = 0.65*front.y+0.99*cloud.y+0.63*far.y;
-    body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.021+0.14*wear*wear)*(0.44+bright);
+    body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.029+0.21*wear*wear)*(0.44+bright);
     if (zone==1 && id>=0 && id<3) {
         vec4 first = ghost(p,d,hit.w,h,delay,0.60+seed*0.071,dye*value,seed);
         vec4 next = ghost(p,d,hit.w,h,delay,0.79+seed*0.034,dye*value,seed);
@@ -191,7 +192,7 @@ void fragment() {
     float rise = sample_pos.y-(1.328125*floor_value-1.0);
     float foot = smoothstep(-0.034,0.045+0.47*size,rise);
     float occlusion = 0.31+0.69*foot;
-    if (mouth>0.0) occlusion *= 0.28+0.91*smoothstep(-0.78,0.16,sample_pos.y);
+    if (mouth>0.0) occlusion *= 0.306+0.99*smoothstep(-0.71,0.16,sample_pos.y);
     float grain = smoothstep(0.014,0.159,size);
-    ALBEDO = ((1.0-fresnel)*body+spec*(0.65+0.35*grain))*occlusion*(0.78+0.22*grain);
+    ALBEDO = ((1.0-fresnel)*body+spec*(0.51+0.49*grain))*occlusion*(0.83+0.17*grain);
 }

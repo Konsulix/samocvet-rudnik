@@ -38,12 +38,15 @@ void fragment() {
     vec3 w = COLOR.rgb*COLOR.rgb;
     w *= w;
     w /= max(0.00001,dot(w,vec3(1.0)));
-    vec3 p = site*(0.62+0.19*flags.x)+phase;
+    vec3 p = site*(0.478+0.17*flags.x)+phase;
     vec3 a = mapped(p.yz);
     vec3 b = mapped(p.xz);
     vec3 c = mapped(p.xy);
     vec3 grad = vec3(w.y*b.x+w.z*c.x, w.x*a.x+w.z*c.y, w.x*a.y+w.y*b.y);
     float rock = dot(w,vec3(a.z,b.z,c.z));
+    vec3 second = 3.27*p+vec3(0.361,0.09,0.38);
+    float speckle = dot(w,vec3(texture(stone,second.yz).g,texture(stone,second.xz).g,texture(stone,second.xy).g));
+    float size = clamp((kind==0 ? 4.21 : 6.7)*speckle,0.25,1.77);
     vec2 uv = vec2(p.x+0.52*p.z,p.y-0.73*p.z);
     vec4 pocket = texture(fields,uv*0.52);
     vec4 chips = texture(fields,uv.yx*2.15);
@@ -61,22 +64,24 @@ void fragment() {
     float grain = clamp(rock*(kind==0 ? 4.2 : 6.42),0.18,1.9);
     float feeder = smoothstep(-0.15,0.33,stains+0.53*fines+0.2*flags.z);
     float rim = smoothstep(0.12,0.64,UV.y+0.31*stains+0.13*fines);
-    float crust = smoothstep(0.26,0.85,rim*0.56+0.41*stains+0.21*fines+0.2*flags.z+0.16*hollow);
+    float exposed = dot(n,vec3(cos(phase),0.17,sin(phase)));
+    float crust = smoothstep(0.13,0.79,rim*0.47+0.50*stains+0.17*fines+0.16*flags.z+0.14*hollow-0.37*exposed);
+    float cut = smoothstep(0.29,0.68,exposed+0.41*stains-0.26*fines);
     float oxide = (0.46*lip+vein(seam,0.057+0.064*flags.y)+0.4*fault)*feeder;
     vec3 iron = mix(vec3(0.14,0.045,0.012),vec3(0.37,0.153,0.047),pocket.b);
     vec3 host;
     if (kind==0) {
         // Fresh, granular quartzite with thin iron-stained crossings.
         vec3 fresh = mix(vec3(0.26,0.29,0.34),vec3(0.53,0.49,0.42),0.42+0.33*flags.x+0.42*stains);
-        host = 0.49*mix(fresh,vec3(0.14,0.112,0.087),crust*0.87);
+        host = 0.378*mix(fresh,vec3(0.176,0.146,0.115),crust*0.89)*(0.91+0.31*cut);
         host = mix(host,iron,clamp(0.52*oxide,0.0,0.65));
-        grain = 0.38+0.62*grain;
+        grain = 0.26+0.74*grain;
     } else {
         vec3 dark = mix(vec3(0.039,0.048,0.062),vec3(0.068,0.091,0.098),flags.x);
-        vec3 warm = mix(vec3(0.125,0.062,0.030),vec3(0.228,0.143,0.091),flags.y);
+        vec3 warm = mix(vec3(0.083,0.049,0.031),vec3(0.198,0.138,0.092),flags.y);
         vec3 fresh = kind==1 ? dark : warm;
         vec3 rind = kind==1 ? vec3(0.13,0.108,0.081) : vec3(0.069,0.046,0.035);
-        host = 0.70*mix(fresh,rind,crust);
+        host = 0.61*mix(fresh,rind,crust)*(0.82+0.27*cut+0.46*stains);
         host = mix(host,iron,clamp(oxide*0.53,0.0,0.76));
         float vein_fill = vein(seam+0.008*fines,0.011+0.038*flags.w)*(1.0-feeder);
         host = mix(host,vec3(0.29,0.27,0.22),vein_fill*0.72);
@@ -104,12 +109,14 @@ void fragment() {
     }
     float shade = texture(profile,0.5+site.xz/extent).g*(1.0-smoothstep(0.045,0.31,UV.y));
     float ao = (1.0-0.80*shade)*(1.0-0.48*hollow+0.30*split);
-    float light = grain*(0.69+0.65*dust+0.37*fines+0.19*stains);
+    float light = grain*(0.61+0.71*dust+0.37*fines+0.24*stains);
+    light *= mix(0.52+0.48*size,1.0,polish);
+    light *= 1.0-0.36*vein(slit+0.04*stains,0.010+0.006*fines);
     light *= (1.0-0.33*lip)*(1.0-0.49*joint_line)*(1.0-0.26*fault);
     light *= (1.0-0.21*chips.a)*(1.0-0.41*inward);
     ALBEDO = host*ao*max(0.054,light);
     grad += 0.39*vec3(grit.g-0.5,grit.r-0.5,grit.g-grit.r);
-    NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(0.72-0.55*polish)));
+    NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(0.95-0.79*polish)));
     ROUGHNESS = clamp(0.88+0.14*fines-0.39*polish-0.08*split,0.38,0.98);
     SPECULAR = 0.125+0.15*polish;
     EMISSION = vec3(0.019,0.007,0.038)*shade*grain*(1.0-0.41*hollow)*0.46;

@@ -59,11 +59,15 @@ func _init(seed_v: int, kind: String, share: String, nodule: bool) -> void:
         basis = Basis(Vector3.UP,_f(0.19,0.48)*(-1 if flags.w<0.5 else 1))*basis
     else:
         size = Vector2(_f(0.946,1.07),_f(0.619,0.779))
-        thickness = _f(0.424,0.596)
-        basis = Basis(Vector3.BACK,_f(-0.213,0.213))*Basis(Vector3.RIGHT,_f(0.145,0.34))
+        thickness = _f(0.476,0.65)
+        basis = Basis(Vector3.BACK,_f(-0.213,0.213))*Basis(Vector3.RIGHT,_f(0.096,0.274))
         basis *= Basis(Vector3.UP,_f(-0.39,0.39))
-        if share=="medium": size *= Vector2(1.187,1.246)
-        if share=="wide": size *= Vector2(1.438,1.57)
+        if share=="medium":
+            size *= Vector2(1.171,1.238)
+            thickness += 0.051
+        if share=="wide":
+            size *= Vector2(1.38,1.51)
+            thickness += 0.118
     area = 2.82*size
     var number := rng.randi_range(7,11)
     for i in number:
@@ -89,12 +93,13 @@ func _radius(axis: Vector2, drop: float) -> float:
     var scale := 1.15
     for plane in cuts:
         var d := axis.x*plane.x + axis.y*plane.y
-        var distance := plane.z-drop*plane.w
+        var bevel := 0.33+0.29*plane.x-0.21*plane.y
+        var distance := plane.z - (0.32*drop+0.68*maxf(0.0,drop-bevel))*plane.w
         if d*scale>distance:
             scale = distance/d
     var strike := axis.dot(Vector2(cos(phase),sin(phase)))
-    scale -= 0.11*pow(maxf(0.0,strike),24.0)
-    return scale - maxf(0.0,drop-0.62)*(0.35+0.26*flags.x)
+    scale -= (0.073+0.12*flags.z)*pow(maxf(0.0,strike),24.0)
+    return scale - maxf(0.0,drop-0.67)*(0.34+0.23*flags.x)
 
 func _floor(xz: Vector2, fraction: float) -> float:
     var hills := broad.get_noise_2d(xz.x,xz.y)
@@ -105,11 +110,22 @@ func _floor(xz: Vector2, fraction: float) -> float:
         var skirt := smoothstep(0.89,1.06,section)
         var broken := smoothstep(0.963,1.024,fraction)
         return bed + (0.081*hills+0.042*grains)*(1.0-0.86*skirt+0.91*broken) + xz.y*0.036
-    var step := joint.x*xz.x+joint.z*xz.y+joint.w+0.032*hills+0.011*grains
-    var split := smoothstep(-0.04,0.04,step)-0.50
-    var edge := smoothstep(0.72,1.0,fraction)
-    var cut := maxf(0.0,absf(xz.dot(Vector2.from_angle(phase)))-0.58)
-    return (0.053+0.014*edge)*hills+0.023*grains+0.096*split - 0.23*cut + 0.028*sin(3.2*xz.x+phase)
+    var fault := joint.x*xz.x+joint.z*xz.y+joint.w+0.026*hills+0.009*grains
+    var split := smoothstep(-0.039,0.036,fault)-0.50
+    var edge := smoothstep(0.68,1.0,fraction)
+    var normal := Vector2.from_angle(phase)
+    var a := xz.dot(normal)
+    var b := xz.dot(normal.orthogonal())
+    var cut := maxf(0.0,maxf(absf(a)-0.60,0.34*a-b-0.48))
+    var crest := maxf(0.0,0.12-0.37*absf(b-0.43*a-0.32))
+    var noise := (0.047+0.028*edge)*hills+0.018*grains
+    return noise + 0.113*split - 0.19*cut + crest - 0.016*maxf(0.0,1.0-absf(fault)*26.0)
+
+func on_ledge(xz: Vector2, margin: float) -> Vector2:
+    var q := xz/size
+    var r := _radius(q.normalized(),0.0)
+    var stop := maxf(0.16,r-margin/size.y)
+    return q.limit_length(stop)*size
 
 func at(xz: Vector2) -> Vector3:
     var q := xz/size
@@ -135,15 +151,21 @@ func _skin(axis: Vector2, r: float, t: float, under: float) -> Vector3:
         return Vector3(xz.x,_floor(xz,r),xz.y)
     var base := axis*size*_radius(axis,t)
     xz = (base+shear*t*(0.6 if geode else 1.0))*(1.0-under)
-    var height := _floor(rim,1.0)*(1.0-t)
+    var cap := _floor(rim,1.0)
+    var height := cap*(1.0-t)
     var back := -thickness + 0.076*broad.get_noise_2d(xz.x-0.52,xz.y+2.1)
     if geode:
         back -= 0.111*under
     else:
         var fault := xz.dot(Vector2.from_angle(phase+0.36))
-        back += 0.37*maxf(0,absf(fault)-0.37)+0.17*xz.dot(shear)
-        back -= 0.098*under
-        back = minf(back,-0.195)
+        back += 0.27*maxf(0.0,absf(fault)-0.40)+0.27*xz.dot(shear)
+        back += 0.31*maxf(0.0,-0.46-xz.y-0.26*xz.x)
+        back -= 0.126*under
+        back = minf(back,cap-0.63*thickness-0.046)
+        # One large fresh fracture, cut across the weathered outer skin.
+        var diagonal := axis.dot(Vector2.from_angle(phase+2.17))
+        var scoop := maxf(0.0,diagonal-0.34)
+        xz -= axis*scoop*minf(t,1.0-t)*0.41*(1.0-under)
     height += back*t
     var p := Vector4(xz.x,height,xz.y,1)
     var grain := grit.get_noise_3d(xz.x,height,xz.y)
@@ -153,7 +175,7 @@ func _skin(axis: Vector2, r: float, t: float, under: float) -> Vector3:
     var slot := maxf(0.0,1.0-absf(step)*16.0)
     var rift := maxf(0.0,1.0-absf(seam)*23.0)
     var wear := smoothstep(0.0,0.17,t)
-    var relief := 0.021*grain+0.046*warp-0.036*rift-(0.034+0.048*flags.y)*slot
+    var relief := 0.021*grain+0.039*warp-0.051*rift-(0.028+0.049*flags.y)*slot
     relief += (smoothstep(-0.02,0.015,step)-0.5)*0.073
     xz += axis*(1.0-under)*relief*wear
     height += (0.014*grain-0.023*slot)*wear - 0.56*relief*under
@@ -241,7 +263,7 @@ func _stone() -> int:
         for k in range(j,j+3):
             var i := tris[k]
             var d := diffuse[i]
-            var blend := 0.88*smoothstep(-0.02,0.81,d.dot(plane))
+            var blend := 0.83*smoothstep(0.38,0.90,d.dot(plane))
             var normal := plane.lerp(d,blend).normalized()
             var weights := d.abs()
             mesh.vertex(basis*local[i],basis*normal,Color(weights.x,weights.y,weights.z,cavity[i]),params[i])

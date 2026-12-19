@@ -217,7 +217,7 @@ func _footwall(seed_v: int) -> void:
             if i<2: r = _f(0.071,0.132)
             if i==0 and j%2==0: r = _f(0.113,0.164)
             var d := Vector3(q.x*_f(0.41,1.29)+_f(-0.32,0.32),1.0,q.y*1.28+_f(-0.31,0.33))
-            var p := bed.at(xz)
+            var p := bed.at(bed.on_ledge(xz,0.52*r+0.033))
             var length := r*_f(1.75,3.38)*height
             var depth := r*0.74+0.027
             bed.contact(p,r*2.19+0.011,1.12)
