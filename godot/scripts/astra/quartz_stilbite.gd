@@ -5,6 +5,7 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const Point := preload("res://scripts/astra/quartz_point.gd")
+const ENABLE_COMPANIONS := false
 
 var asset_quartz_stilbite := load("res://shaders/astra/quartz_stilbite.gdshader") as Shader
 var asset_quartz_growth := load("res://assets/astra/quartz_growth.png") as Texture2D
@@ -17,6 +18,7 @@ var colour := 0.0
 var pin := []
 
 static func occurs(seed_v: int, kind: String) -> bool:
+    if not ENABLE_COMPANIONS: return false
     var draw := RandomNumberGenerator.new()
     draw.seed = seed_v ^ 0x517bd291
     return draw.randf() < (0.06 if kind=="compact" else (0.36 if kind=="wide" else 0.18))
