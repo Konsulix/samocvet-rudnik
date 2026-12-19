@@ -55,6 +55,40 @@ func _distance(rock: Lode) -> void:
             var d := mini(mini(free[i+1],free[i+GRID]),mini(free[i+GRID+1],free[i+GRID-1]))
             free[i] = mini(free[i],d+1)
 
+# In a very crowded cluster the only exposed shoulder can be narrower
+# than two cells. Check small rings against the actual three meshes.
+func _narrow_slot(sites: Sites) -> Dictionary:
+    var vs := sites.bed.rock.positions
+    var ns := sites.bed.rock.normals
+    var slot := {}
+    var best := 0.0
+    var axis := Vector3.UP*3.0*K
+    for i in range(0,vs.size(),3):
+        var n := ns[i]
+        if n.y<0.44: continue
+        var p := (vs[i]+vs[i+1]+vs[i+2])/3.0
+        if sites._blocked(p,Vector3.UP) or sites._blocked(p,n): continue
+        var extent := 1.0+2.1*Vector2(n.x,n.z).length()
+        for gap: float in [0.062,0.043,0.029,0.019]:
+            var r := gap/extent
+            if r<=best: break
+            var clear := true
+            for j in 12:
+                var a := TAU*j/12.0
+                var q := (p+Vector3(cos(a),0,sin(a))*gap)*K
+                var hit := sites.bed.skin.intersect_segment(q+axis,q-axis)
+                if hit.is_empty() or absf(hit.position.y-q.y)>1.65*gap*K:
+                    clear = false
+                    break
+                if sites._blocked(hit.position/K,Vector3.UP):
+                    clear = false
+                    break
+            if clear:
+                best = r
+                slot = {"pos":p,"normal":n,"size":r}
+                break
+    return slot
+
 func _publish(root: Node3D,seed_v: int,sites: Sites) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v ^ 0x9ea271
@@ -111,6 +145,8 @@ func _publish(root: Node3D,seed_v: int,sites: Sites) -> void:
     var limit := mini(540,area.size())
     for i in limit:
         dense.append(area[floori((i+0.5)*area.size()/limit)])
+    if slot.is_empty():
+        slot = _narrow_slot(sites)
     if not slot.is_empty():
         root.set_meta("companion_slot",slot)
     root.set_meta("life_area",dense)

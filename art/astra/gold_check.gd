@@ -127,6 +127,14 @@ func inspect(thing: Node3D) -> void:
     else:
         radius = slot.size
         check(radius>0 and slot.normal.is_normalized(),"slot")
+        var p: Vector3 = slot.pos
+        var n: Vector3 = slot.normal
+        for direction: Vector3 in [n,Vector3.UP]:
+            var top := (p+direction*5.0)*SCALE
+            var base := (p+direction*0.0007)*SCALE
+            check(mineral.intersect_segment(base,top).is_empty(),"occluded slot")
+            check(host.intersect_segment(base,top).is_empty(),"slot under rock")
+        check(not host.intersect_segment((p+n*0.001)*SCALE,(p-n*0.001)*SCALE).is_empty(),"unsupported slot")
     var sums: Vector3 = ledges.get(share.kind,Vector3.ZERO)
     ledges[share.kind] = sums+Vector3(spots.size(),area.size(),radius)
     for row: Array in spots+area:
