@@ -104,7 +104,10 @@ vec3 studio(vec3 r,float blur) {
     float rim = bank(r,vec3(0.92,0.30,-0.25),vec3(0.262,0,0.965),vec2(0.052,0.51),blur);
     float roof = bank(r,vec3(0.08,0.93,-0.36),vec3(0.98,0,0.216),vec2(0.53,0.053),blur);
     float sky = smoothstep(0.05,0.98,r.y)+0.48*smoothstep(0.68,0.98,-r.z);
-    return vec3(0.061,0.076,0.10)*(0.12+sky*2.7) + vec3(1.0,0.94,0.81)*key*4.3
+    float horizon = 1.0-smoothstep(0.022,0.22+blur,abs(r.y+0.16*r.x+0.14));
+    float card = bank(r,vec3(0.73,-0.22,0.647),vec3(0.663,0,-0.748),vec2(0.087,0.49),blur*1.72);
+    return vec3(0.061,0.076,0.10)*(0.16+sky*2.7+1.12*horizon)
+         + vec3(0.91,0.91,0.97)*card*0.49 + vec3(1.0,0.94,0.81)*key*4.0
          + vec3(0.71,0.85,1.0)*(3.1*rim+2.7*roof);
 }
 
@@ -269,16 +272,28 @@ void fragment() {
     vec3 reflected = frame*reflect(last,exit_n);
     vec3 out_dir = frame*onward;
     float bounce = clamp(0.38+0.36*orient.y-0.34*orient.x+0.28*reflected.y-0.08*reflected.x,0.0,1.0);
-    vec3 daylight = vec3(0.055+0.91*square(bounce)) + 0.49*studio(normalize(out_dir+0.41*frame*far),0.094);
-    vec3 source = mix(daylight,through.rgb,through.a);
-    vec3 body = source*atten;
+    vec3 daylight = vec3(0.029+0.57*square(bounce)) + 0.41*studio(normalize(out_dir+0.41*frame*far),0.094);
     float cloud = clarity*(0.13+wear)*(0.36+lower*0.78+fines.x);
     vec3 scatter = exp2(-extinction*1.16);
     float diffuse = clamp(0.31+dot(frame*n,vec3(-0.35,0.45,0.16))+0.27*(frame*p).y,0.03,1.0);
-    body += scatter*(0.024+0.19*bounce*bounce+0.15*cloud)*(1.0-atten)*(0.39+diffuse);
+    // A rough back face spreads the illumination, strongest on long rays.
+    // Vary it with the position *inside* the crystal, not the front normal.
+    float wrap = clamp(0.39+0.42*(frame*local).y-0.18*(frame*local).x+0.33*(veil.x-0.5),0.02,0.99);
+    float scatter_weight = clamp(0.085+0.42*wear+0.32*cloud+0.13*reflection,0.0,0.88);
+    float ambient = (0.18+0.59*wrap)*(0.34+0.62*deep.x+0.21*fines.x);
+    vec3 source = mix(daylight,through.rgb,through.a);
+    source = mix(source,vec3(ambient),scatter_weight);
+    vec3 body = source*atten;
+    body += scatter*(0.014+0.16*bounce*bounce+0.104*cloud+0.11*wrap)*(1.0-atten)*(0.34+diffuse);
     body += (vec3(0.014,0.013,0.011)+scatter*0.047)*cloud*diffuse;
-    float residue = (fines.y*(0.16+smoothstep(0.0,0.18,core))+veil.y*0.58+deep.y*0.25);
+    float residue = (fines.y*(0.16+smoothstep(0.0,0.18,core))+veil.y*0.64+deep.y*0.36);
     body += (vec3(0.11,0.09,0.069)+scatter*0.66)*residue*(0.057+wear*0.28)*(0.31+diffuse);
+    vec3 front = p+hit.w*0.19*d;
+    vec2 wisps = texture(growth,front.yz*0.46+vec2(0.68,-0.37)*front.x+stone_id).ba;
+    float fog = smoothstep(0.49,0.93,0.66*wisps.x+0.27*veil.x+0.16*deep.x+0.14*lower);
+    float scale = (0.104+0.94*wear)*smoothstep(0.02,0.54,hit.w);
+    body += (scatter+vec3(0.12,0.11,0.096))*scale*(fog*(0.078+0.22*wisps.y)+0.035*wisps.y);
+    body *= 1.0-0.27*scale*smoothstep(0.46,0.89,0.63*fines.x+0.37*deep.x);
     body *= 1.0-0.29*min(cloud,1.0);
     if (id==0 && inclusion==1) {
         vec4 plume = horsetail(turn(spin,p),turn(spin,d),hit.w,fines.x);
