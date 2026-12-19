@@ -160,6 +160,7 @@ func _pillow(point: Vector3,normal: Vector3,size: float) -> void:
     var r := size*_f(0.28,0.41)
     var p := point+normal*r*0.39
     _lobe(p,frame,r,_f(0.48,0.83))
+    var crown_end := grain.positions.size()
     pin = p+normal*r*0.87
     for i in 19:
         var t := _f(-1.0,1.0)
@@ -176,8 +177,21 @@ func _pillow(point: Vector3,normal: Vector3,size: float) -> void:
             var spot := center+ray*s*_f(0.57,0.744)+normal*s*_f(-0.08,0.34)
             _lobe(spot,frame,s*_f(0.23,0.57),shade*_f(0.81,1.13))
 
+    # Small hemispheres nucleate on actual vertices of the mother crust.
+    # Keep one broad patch exposed instead of packing every pore.
+    var start := rng.randi_range(0,crown_end-1)
+    var grown := 0
+    for i in 45:
+        var anchor := grain.positions[(start+113*i)%crown_end]
+        var local := (anchor-p)/r
+        if local.dot(normal)<0.14 or local.dot(dir)>0.42: continue
+        var deep := anchor.lerp(p,0.12)
+        _lobe(deep,frame,r*_f(0.19,0.41),_f(0.22,0.87))
+        grown += 1
+        if grown==9: break
+
 func _lobe(p: Vector3,frame: Basis,r: float,tone: float) -> void:
-    var rows := 7 if r>0.065 else 4
+    var rows := 10 if r>0.075 else (6 if r>0.043 else 4)
     var sides := rows*2
     var prev := PackedVector3Array()
     var prev_n := PackedVector3Array()
@@ -192,20 +206,23 @@ func _lobe(p: Vector3,frame: Basis,r: float,tone: float) -> void:
             var d := Vector3(cos(t)*cos(a),sin(t),cos(t)*sin(a))
             if i==0: d = Vector3.DOWN
             if i==rows: d = Vector3.UP
-            var scale_v := _f(0.92,1.07) if i>0 and i<rows else 1.0
+            var ridge := sin(d.x*3.1+tone*8.15)*sin(d.z*4.3+tone*1.76)
+            var scale_v := _f(0.956,1.043) if i>0 and i<rows else 1.0
+            scale_v *= 1.0+0.12*ridge
             ring.append(p+frame*(d*shape)*r*scale_v)
             norms.append((frame*(d/shape)).normalized())
         if i>0:
-            var uv := Vector2((i-0.5)/rows,tone)
+            var lower := Vector2((i-1.0)/rows,tone)
+            var upper := Vector2(i/float(rows),tone)
             for j in sides:
                 if i>1:
-                    grain.vertex(prev[j-1],prev_n[j-1],shade,uv)
-                    grain.vertex(prev[j],prev_n[j],shade,uv)
-                    grain.vertex(ring[j],norms[j],shade,uv)
+                    grain.vertex(prev[j-1],prev_n[j-1],shade,lower)
+                    grain.vertex(prev[j],prev_n[j],shade,lower)
+                    grain.vertex(ring[j],norms[j],shade,upper)
                 if i<rows:
-                    grain.vertex(ring[j],norms[j],shade,uv)
-                    grain.vertex(ring[j-1],norms[j-1],shade,uv)
-                    grain.vertex(prev[j-1],prev_n[j-1],shade,uv)
+                    grain.vertex(ring[j],norms[j],shade,upper)
+                    grain.vertex(ring[j-1],norms[j-1],shade,upper)
+                    grain.vertex(prev[j-1],prev_n[j-1],shade,lower)
         prev = ring
         prev_n = norms
     rock.shade(p,r*1.22,0.83)
