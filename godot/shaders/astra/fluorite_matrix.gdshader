@@ -15,6 +15,7 @@ uniform vec4 carbonate; // warm end member, value, oxidation, fracture fill
 uniform vec4 fissure;
 uniform vec4 bedding;
 uniform float softness;
+uniform bool pale;
 varying vec3 site;
 varying vec3 plane;
 varying flat mat3 to_view;
@@ -93,23 +94,32 @@ void fragment() {
     float halo = 1.0-smoothstep(0.0,0.092,fracture);
     // Iron follows the two physical breaks and their weathered margins.
     // The local scan supplies small offshoots, never a painted basal band.
-    float fissure_width = 0.023 + 0.047*carbonate.w;
+    float fissure_width = (0.030+0.054*carbonate.w)*(1.0+0.70*rock.g+0.41*grit.r);
     float aa = max(0.0014,0.57*fwidth(joint));
     float seam = 1.0-smoothstep(0.003,fissure_width+aa,fracture);
     float strand = 1.0-smoothstep(0.001,0.013+aa,fracture);
     float lip = (1.0-smoothstep(0.001,0.052,abs(parting)))*exposed;
-    float supply = clamp(0.24+0.69*carbonate.z+0.80*rock.g+0.53*grit.r,0.0,1.0);
-    float veins = max(seam*(0.78+0.34*carbonate.w),lip*(0.44+0.62*carbonate.z));
-    float iron = clamp(veins*(0.43+0.76*supply)+cracks*supply*(0.15+0.58*halo+0.36*lip),0.0,1.0);
+    float supply = smoothstep(-0.15,0.44,0.30*carbonate.z+0.89*rock.g+0.66*grit.r);
+    float seep = smoothstep(-0.18,0.29,rock.r-0.65*grit.g+0.08*carbonate.y);
+    float crossing = seam*(0.12+0.95*supply)*(0.57+0.61*carbonate.w);
+    float bed_iron = lip*(0.07+0.94*seep)*(0.62+0.38*carbonate.z);
+    float iron = clamp(max(crossing,bed_iron)+cracks*supply*(0.14+0.55*halo+0.35*lip),0.0,1.0);
     vec3 graphite = mix(vec3(0.016,0.019,0.026),vec3(0.029,0.028,0.031),carbonate.x);
     vec3 host = graphite*(0.81+0.54*carbonate.y)*(1.0+rock.r*0.49);
     host *= mix(vec3(1.0),vec3(0.76,0.80,0.90),ledge);
     vec3 crust = mix(vec3(0.059,0.065,0.071),vec3(0.104,0.098,0.088),carbonate.x);
     host = mix(host,crust,rind*(0.44+0.49*rock.g+0.14*grit.g));
-    vec3 rust = mix(vec3(0.097,0.031,0.012),vec3(0.285,0.106,0.023),supply);
+    vec3 rust = mix(vec3(0.102,0.036,0.014),vec3(0.208,0.077,0.021),0.58+0.75*grit.g);
     host = mix(host,rust,iron);
-    host = mix(host,vec3(0.31,0.174,0.068),0.48*strand*supply);
+    host *= 1.0-0.40*strand*(0.65+0.7*grit.r);
+    if (pale) {
+        vec3 chalk = mix(vec3(0.38,0.43,0.49),vec3(0.66,0.62,0.54),carbonate.x);
+        host = chalk*(0.84+0.36*carbonate.y+0.17*rock.r);
+        host *= 1.0-0.15*ledge-0.22*cracks-0.29*strand;
+        host = mix(host,vec3(0.255,0.17,0.096),iron*0.49);
+    }
     float light = clamp(0.085+6.7*grain+0.52*grit.g,0.19,1.90);
+    if (pale) light = 0.43+0.59*light;
     light *= (0.77+0.45*dust.g)*(1.0-0.30*pore-0.14*halo);
     light *= 1.0-0.42*smoothstep(0.18,0.71,dust.b)*(0.4+0.60*cracks);
     float shadow = texture(bed_profile,0.5+site.xz/(2.4*shelf.xy)).g;

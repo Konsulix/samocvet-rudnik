@@ -8,6 +8,7 @@ uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
 uniform sampler2D dendrites : hint_default_black, repeat_disable, filter_linear_mipmap;
 uniform vec4 shelf;
 uniform vec4 carbonate;
+uniform bool pale;
 uniform float phase;
 uniform vec4 cores[10];
 uniform vec4 spins[10];
@@ -188,6 +189,7 @@ vec4 substrate(vec3 q) {
     vec3 grit = textureLod(stone,q.xz*0.68+phase,1.3).rgb;
     float dust = textureLod(veils,q.xz*0.73,1.4).g;
     vec3 bed = mix(vec3(0.48,0.55,0.71),vec3(0.70,0.65,0.64),carbonate.x);
+    if (pale) bed = mix(vec3(2.42,2.60,2.82),vec3(3.24,3.10,2.86),carbonate.x);
     float shadow = textureLod(bed_profile,0.5+q.xz/(2.4*shelf.xy),0.0).g;
     return vec4(bed*(0.009+grit.g*(0.26+0.48*dust)*(0.71+0.43*carbonate.y))*(1.0-0.55*shadow),0.90);
 }

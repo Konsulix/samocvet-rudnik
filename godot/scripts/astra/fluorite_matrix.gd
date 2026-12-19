@@ -25,6 +25,7 @@ var rng := RandomNumberGenerator.new()
 var surface := PackedVector3Array()
 var grid := {}
 var carbonate: Vector4
+var pale := false
 var fissure: Vector4
 var bedding: Vector4
 var softness: float
@@ -145,6 +146,7 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("shelf", Vector4(width, depth, slope, pitch))
     mat.set_shader_parameter("phase", phase)
     mat.set_shader_parameter("carbonate", carbonate)
+    mat.set_shader_parameter("pale", pale)
 
 # Small crystals are only a few millimetres high. Ground them against the
 # actual displaced triangles, using a local spatial index for vertical rays.
