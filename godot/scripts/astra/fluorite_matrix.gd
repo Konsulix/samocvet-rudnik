@@ -263,26 +263,44 @@ func _polish(mesh: Batch) -> void:
         var influence := 0.89*smoothstep(-0.24,0.64,n.dot(shared))
         mesh.normals[i] = n.lerp(shared,influence).normalized()
 
+# Join neighbouring rings, advancing the edge whose angular midpoint
+# comes first. Equal rings keep the original diagonal and random stream.
+func _join_rings(mesh: Batch, outer: PackedVector3Array, inner: PackedVector3Array) -> void:
+    var i := 0
+    var j := 0
+    var m := outer.size()
+    var n := inner.size()
+    var shade := Color.BLACK
+    while i < m or j < n:
+        var a := outer[i-1]
+        var c := inner[j-1]
+        var b: Vector3
+        if (2*i+1)*n <= (2*j+1)*m:
+            b = outer[i]
+            i += 1
+            shade.r = _f(0.42,0.61)
+        else:
+            b = inner[j]
+            j += 1
+        mesh.triangle(a, b, c, (b-a).cross(c-a), shade)
+
 func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderMaterial:
     var mesh := Batch.new()
     var prev := PackedVector3Array()
     for j in LIP + WALL + BASE + 1:
         var ring := PackedVector3Array()
         var pole := j == 0 or j == LIP + WALL + BASE
-        for i in RAYS:
-            var turn := (i + 0.30 * (j % 2) + _f(-0.14, 0.14)) / RAYS
+        # The underside shrinks toward a single pole. Thin the rings
+        # with their perimeter to avoid a star of long, narrow faces.
+        var left := LIP + WALL + BASE - j
+        var rays := clampi(roundi(float(left)*RAYS/BASE),1,RAYS)
+        for i in rays:
+            var turn := (i + 0.30 * (j % 2) + _f(-0.14, 0.14)) / rays
             var rim := j == LIP or j == LIP + WALL
             var h := j + (0.0 if pole or rim else _f(-0.18, 0.18))
             ring.append(_split(turn, h))
         if not prev.is_empty():
-            for i in RAYS:
-                var a := prev[i-1]
-                var b := prev[i]
-                var c := ring[i-1]
-                var d := ring[i]
-                var shade := Color(_f(0.42,0.61),0,0)
-                mesh.triangle(a, b, c, (b-a).cross(c-a), shade)
-                mesh.triangle(b, d, c, (d-b).cross(c-b), shade)
+            _join_rings(mesh, prev, ring)
         prev = ring
         if j == LIP+1:
             surface = mesh.positions.duplicate()
