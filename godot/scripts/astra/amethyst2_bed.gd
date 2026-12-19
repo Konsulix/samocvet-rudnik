@@ -270,6 +270,10 @@ func _stone() -> int:
         if row>0: _zip(prev,start-prev,start,count)
         if row==top: surface_end = tris.size()
         prev = start
+    _emit_surface()
+    return surface_end
+
+func _emit_surface() -> void:
     for i in local.size():
         diffuse[i] = diffuse[i].normalized()
         cavity.append(clampf(0.50-2.2*diffuse[i].dot(edges[i])/maxi(degree[i],1),0,1))
@@ -283,7 +287,6 @@ func _stone() -> int:
             var normal := plane.lerp(d,blend).normalized()
             var weights := d.abs()
             mesh.vertex(basis*local[i],basis*normal,Color(weights.x,weights.y,weights.z,cavity[i]),params[i])
-    return surface_end
 
 # The glass and the stone share a compact height / occlusion texture.
 # Register contact circles in the same frame as the actual triangles.
