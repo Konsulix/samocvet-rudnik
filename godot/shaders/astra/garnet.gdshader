@@ -256,35 +256,43 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float 
 // Three healed fractures meet at a buried seed. The two sides of a
 // facet refract different parts of its branches, at different depths.
 vec3 dendrite(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float shift,float seed) {
-    vec3 x = p/scale-vec3(0.13*flank*(seed-0.44),0.041,0.12);
+    vec3 x = p/scale-vec3(0.20*flank*(seed-0.44),0.099-0.11*seed,0.08);
     float limit = reach/scale;
-    vec2 tilt = normalize(vec2(1.0,1.31*anomaly+seed-1.11));
+    vec2 tilt = vec2(cos(phase),sin(phase));
     mat2 plane = mat2(tilt,vec2(-tilt.y,tilt.x));
     x.xy = plane*x.xy;
     d.xy = plane*d.xy;
     vec3 a = vec3(-0.92,0.81,0.19)*flank;
     vec3 b = vec3(0.19,-0.27,0.74);
     vec3 denom = d.z+a*d.x+b*d.y;
-    vec3 t = -(x.z+x.x*a+x.y*b)/(denom+mix(vec3(-0.0001),vec3(0.0001),step(vec3(0.0),denom)));
+    vec3 t = -(x.z+x.x*a+x.y*b+vec3(-0.064,0.049,0.15))/(denom+mix(vec3(-0.0001),vec3(0.0001),step(vec3(0.0),denom)));
     vec3 cover = smoothstep(vec3(0.0),vec3(0.11),min(t,limit-t))*smoothstep(vec3(0.07),vec3(0.44),abs(denom));
     t = clamp(t,vec3(0.0),vec3(limit));
-    vec3 u = 0.5+(x.x+d.x*t)*vec3(0.86,0.95,0.83)*flank;
-    vec3 v = 0.5-(x.y+d.y*t)*vec3(0.79,0.88,1.02);
+    vec3 u = 0.5+(x.x+d.x*t)*vec3(0.77,0.91,0.79)*flank;
+    vec3 v = 0.5-(x.y+d.y*t)*vec3(0.72,0.81,0.92);
     vec2 uv0 = vec2(u.x,v.x);
     vec2 uv1 = vec2(u.y,v.y);
     vec2 uv2 = vec2(u.z,v.z);
-    vec3 veins = vec3(texture(branches,uv0,-0.57).r,texture(branches,uv1,-0.57).g,texture(branches,uv2,-0.57).b);
-    vec3 diffuse = vec3(texture(branches,uv0,2.0).r,texture(branches,uv1,2.0).g,texture(branches,uv2,2.0).b);
-    vec3 falloff = cover*exp2(-1.07*t);
-    float dust = dot(diffuse,falloff);
-    float fire = dot(veins*veins,falloff);
-    float lace = dot(veins,falloff);
-    float temper = smoothstep(0.24,0.74,shift);
-    vec3 shadow = mix(vec3(0.53,0.075,0.034),vec3(0.072,0.22,0.32),temper);
-    vec3 edge = mix(vec3(1.0,0.68,0.24),vec3(0.47,0.74,0.96),temper);
-    vec3 filter_color = exp2(-density*(0.092+0.19*min(t.x,t.y)));
-    vec3 waterline = shadow*(0.39*dust+0.47*lace)+edge*(0.77*fire);
-    return body*exp2(-lace*1.72)+waterline*filter_color;
+    vec3 veins = vec3(texture(branches,uv0,-0.41).r,texture(branches,uv1,-0.41).g,texture(branches,uv2,-0.41).b);
+    vec3 diffuse = vec3(texture(branches,uv0,2.38).r,texture(branches,uv1,2.38).g,texture(branches,uv2,2.38).b);
+    // Coloured light survives a longer path in one set of branches
+    // than another. The front layer can occlude the others.
+    vec3 falloff = cover*(0.41+0.69*smoothstep(vec3(0.21),vec3(1.40),abs(denom)));
+    vec3 filaments = veins*falloff;
+    vec3 plume = diffuse*falloff;
+    float temper = smoothstep(0.29,0.67,shift);
+    vec3 shadow = mix(vec3(0.56,0.093,0.025),vec3(0.032,0.23,0.26),temper);
+    vec3 edge = mix(vec3(0.96,0.51,0.13),vec3(0.23,0.57,0.64),temper);
+    vec3 mantle = mix(vec3(0.35,0.043,0.12),vec3(0.16,0.093,0.34),temper);
+    mat3 layers = mat3(exp2(-density*(0.05+0.51*t.x)),exp2(-density*(0.08+0.49*t.y)),exp2(-density*(0.06+0.57*t.z)));
+    vec3 flame = layers*(filaments*veins*vec3(0.87,0.46,0.37));
+    vec3 steam = layers*(plume*vec3(0.85,0.51,0.62));
+    vec3 tip = layers*(filaments*veins*veins*vec3(0.32,0.18,0.13));
+    float spray = sum3(plume);
+    float strand = sum3(filaments);
+    vec3 fissure = shadow*steam+edge*flame+tip;
+    fissure += mantle*spray*(0.26+0.41*spray);
+    return body*exp2(-strand*1.52)+fissure;
 }
 
 // Three non-parallel fans spring from the same dark grain. Clip all
