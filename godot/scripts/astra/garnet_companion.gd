@@ -16,8 +16,7 @@ var id: String
 var label: String
 var pin: Vector3
 var normal: Vector3
-var best := -INF
-var eye := Vector3(0,0.22,1).normalized()
+var eye := Vector3(0,0.215,1).normalized()
 
 # Local coordinates along each blade are packed into the vertex tint.
 var u: Vector3
@@ -30,24 +29,25 @@ func _init(seed_v: int, grains: Mica, chance: float) -> void:
     rng.seed = seed_v ^ 0x16727a37
     host = grains
     mesh = grains.grains
+    var first := mesh.positions.size()
     if chance<0.17:
         kind = Kind.KYANITE
         id = "kyanite"
         label = "Kyanite"
-        _site()
-        _sheaf()
     elif chance<0.30:
         kind = Kind.ROSE
         id = "rose"
         label = "Mica rose"
-        _site()
-        _rosette()
     else:
         kind = Kind.POINTS
         id = "points"
         label = "Milky quartz"
-        _site()
-        _points()
+    _site()
+    match kind:
+        Kind.KYANITE: _sheaf()
+        Kind.ROSE: _rosette()
+        Kind.POINTS: _points()
+    _pick_pin(first)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -87,14 +87,50 @@ func _site() -> void:
             start = p
             axis = direction
 
+func _blocked(p: Vector3, vs: PackedVector3Array) -> bool:
+    for i in range(0,vs.size(),3):
+        if Geometry3D.ray_intersects_triangle(p,eye,vs[i],vs[i+1],vs[i+2]) != null:
+            return true
+    return false
+
 func _exposed(p: Vector3) -> bool:
     for g in host.gems:
         var inv := g.frame.transposed()
         var a := inv*(p-g.center)/g.radius
         var b := a+inv*eye*(4.0/g.radius)
-        if not Geometry3D.segment_intersects_convex(a,b,g.planes).is_empty():
+        if not Geometry3D.segment_intersects_convex(b,a,g.planes).is_empty():
             return false
-    return true
+    for stone in host.children:
+        var q := Vector3(stone.x,stone.y,stone.z)-p
+        if q.dot(eye)>-stone.w and q.slide(eye).length_squared()<stone.w*stone.w:
+            return false
+    var source := p+eye*0.0002
+    return not _blocked(source,host.bed.rock.positions) and not _blocked(source,mesh.positions)
+
+# Only score finished plates. Their tips can overlap, especially in the
+# double layers of a rose. Trace just the best candidates, in order.
+func _pick_pin(first: int) -> void:
+    var vs := mesh.positions
+    var choices: Array[Vector2] = []
+    for i in range(first,vs.size(),3):
+        var facing := mesh.normals[i].dot(eye)
+        if facing<0.12:
+            continue
+        var delta := (vs[i]+vs[i+1]+vs[i+2])/3.0-start
+        var score := delta.dot(eye)*0.84+delta.y*0.57+facing*0.037
+        if kind==Kind.ROSE:
+            score = delta.dot(eye)-delta.slide(eye).length()*0.5+facing*0.024
+        choices.append(Vector2(score,i))
+    choices.sort()
+    for j in mini(choices.size(),12):
+        var i := int(choices[-1-j].y)
+        var center := (vs[i]+vs[i+1]+vs[i+2])/3.0
+        var clear := _exposed(center)
+        if clear or j==0:
+            pin = center
+            normal = mesh.normals[i]
+        if clear:
+            return
 
 func _vertex(p: Vector3, n: Vector3, uv: Vector2) -> void:
     var delta := p-start
@@ -111,15 +147,6 @@ func _facet(a: Vector3, b: Vector3, c: Vector3, out: Vector3, shine: float) -> v
     _vertex(a,n,uv)
     _vertex(c if reverse else b,n,uv)
     _vertex(b if reverse else c,n,uv)
-    var center := (a+b+c)/3.0
-    var delta := center-start
-    var score := delta.dot(eye)*0.84 + delta.y*0.57 + n.dot(eye)*0.037
-    if kind==Kind.ROSE:
-        score = delta.dot(eye) - delta.slide(eye).length()*0.5 + n.dot(eye)*0.024
-    if score > best and n.dot(eye)>0.12 and (best == -INF or _exposed(center)):
-        best = score
-        pin = center
-        normal = n
 
 # A convex tabular crystal with a reduced grip, broken shoulders and a
 # slightly tilted termination. Several neighbouring laminae share an axis.

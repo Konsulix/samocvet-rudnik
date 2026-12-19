@@ -78,13 +78,12 @@ func pin_gap(pin: Vector3, n: Vector3, vs: PackedVector3Array) -> float:
             gap = minf(gap,pin.distance_to(hit))
     return gap
 
-func blocks(g: Crystal, p: Vector3) -> bool:
-    if inside(g,p):
-        return true
-    var inv := g.frame.transposed()
-    var start := inv*(p-g.center+0.005*VIEW)/g.radius
-    var end := start+inv*(4.0*VIEW)/g.radius
-    return not Geometry3D.segment_intersects_convex(start,end,g.planes).is_empty()
+func blocks(vs: PackedVector3Array, p: Vector3) -> bool:
+    var start := p+0.0005*VIEW
+    for i in range(0,vs.size(),3):
+        if Geometry3D.ray_intersects_triangle(start,VIEW,vs[i],vs[i+1],vs[i+2]) != null:
+            return true
+    return false
 
 func inspect(specimen: Garnet, root_node: Node3D) -> void:
     var garnets := root_node.get_node("Garnets") as MeshInstance3D
@@ -92,6 +91,9 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
     var data := garnets.mesh.surface_get_arrays(0)
     var vs: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
     var ids: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+    var extra := matrix.mesh.surface_get_arrays(0)
+    var slots: PackedVector2Array = extra[Mesh.ARRAY_TEX_UV]
+    var vertices: PackedVector3Array = extra[Mesh.ARRAY_VERTEX]
     var cells: Array[PackedVector3Array] = []
     for i in specimen.gems.size():
         cells.append(PackedVector3Array())
@@ -121,13 +123,9 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
         var pin: Vector3 = grown[key][0][0]
         var n: Vector3 = grown[key][0][1]
         var owner := 1 if key=="seam" or key=="pair" else 0
-        check(pin.is_finite() and n.is_normalized(),"invalid pin "+key)
+        check(pin.is_finite() and n.is_normalized() and n.dot(VIEW)>0.0,"invalid or back-facing pin "+key)
         var points := PackedVector3Array()
         if EXTRAS.has(key):
-            owner = -1
-            var extra := matrix.mesh.surface_get_arrays(0)
-            var slots: PackedVector2Array = extra[Mesh.ARRAY_TEX_UV]
-            var vertices: PackedVector3Array = extra[Mesh.ARRAY_VERTEX]
             for i in range(0,slots.size(),3):
                 if roundi(slots[i].x)==EXTRAS[key]:
                     points.append(vertices[i])
@@ -137,12 +135,10 @@ func inspect(specimen: Garnet, root_node: Node3D) -> void:
             points = cells[owner]
         var gap := pin_gap(pin,n,points)
         max_gap = maxf(max_gap,gap)
-        check(gap<0.015,key+" pin off target %.5f" % gap)
-        for i in cells.size():
-            if i!=owner and blocks(specimen.gems[i],pin):
-                print("CHECK HIDDEN ",seed_id," ",key," by ",i)
-                occluded += 1
-                break
+        check(gap<0.0001,key+" pin off target %.6f" % gap)
+        if blocks(vs,pin) or blocks(vertices,pin) or blocks(specimen.bed.rock.positions,pin):
+            print("CHECK HIDDEN ",seed_id," ",key)
+            occluded += 1
         pins += 1
     count += 1
 
@@ -169,5 +165,5 @@ func run() -> void:
     print("CHECK ",count," finds, ",total," garnets, ",linked," linked via a neighbour, ",pairs," pairs, ",pins," pins, max gap %.6f" % max_gap)
     print("CHECK genes ",found)
     print("CHECK selected ",roster.keys())
-    print("CHECK ",failures," failures, ",occluded," pins behind another garnet")
+    print("CHECK ",failures," failures, ",occluded," pins blocked by the finished meshes")
     quit(1 if failures>0 or occluded>0 else 0)
