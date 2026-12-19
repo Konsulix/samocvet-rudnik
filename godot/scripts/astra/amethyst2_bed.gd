@@ -33,6 +33,7 @@ var tris := PackedInt32Array()
 var roots := PackedVector4Array()
 var mesh := Batch.new()
 var growth_face := TriangleMesh.new()
+var outer_wall := TriangleMesh.new()
 var top_end := 0
 var profile: ImageTexture
 var flags: Vector4
@@ -137,7 +138,10 @@ func on_ledge(xz: Vector2, margin: float) -> Vector2:
 func prepare() -> void:
     top_end = _stone()
     var vertices := mesh.positions.slice(0,top_end)
-    growth_face.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)*vertices)
+    var transform := Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)
+    growth_face.create_from_faces(transform*vertices)
+    if geode:
+        outer_wall.create_from_faces(transform*mesh.positions.slice(top_end))
 
 func at(xz: Vector2) -> Vector3:
     var start := basis*Vector3(xz.x,0.47,xz.y)

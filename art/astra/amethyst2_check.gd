@@ -113,10 +113,25 @@ func inspect(stone: Species, root: Node3D, seed_v: int) -> void:
         check(not growth.intersect_segment(start,toward).is_empty(),"pin off crystal %d "%seed_v+key)
     var free := open_fraction(stone,rock,growth)
     var ungrounded := 0
+    var breaks := 0
+    if bed.geode and stone.guest:
+        var teeth := stone.guest.data.positions
+        for j in range(0,teeth.size(),3):
+            for k in 3:
+                var a := teeth[j+k]
+                var b := teeth[j+(k+1)%3]
+                if not bed.outer_wall.intersect_segment(16*a,16*b).is_empty():
+                    breaks += 1
     for gem in stone.points:
         if gem.double_tip or gem.purpose=="step": continue
         var a := gem.foot
         var b := gem.tip()
+        if bed.geode:
+            for v: Vector3 in Point.CORNERS:
+                var corner := a+gem.axes*v*gem.radius
+                if not bed.outer_wall.intersect_segment(16*corner,16*b).is_empty():
+                    breaks += 1
+                    break
         if not rock.intersect_segment(16*a,16*b).is_empty(): continue
         var gap := true
         for direction: Vector3 in Point.CORNERS:
@@ -127,6 +142,7 @@ func inspect(stone: Species, root: Node3D, seed_v: int) -> void:
         if gap:
             ungrounded += 1
             print("GAP ",seed_v," ",gem.purpose," ",gem.radius," ",a," ",b)
+    check(breaks==0,"back wall breached %d (%d)"%[seed_v,breaks])
     check(ungrounded==0,"missing contacts %d"%seed_v)
     print("SAMPLE ",seed_v," ",stone.recipe_v.form," ",share.kind," ",free," ",faces," ",ungrounded," ",genes.keys())
 

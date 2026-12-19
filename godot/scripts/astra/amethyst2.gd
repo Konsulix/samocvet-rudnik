@@ -300,6 +300,26 @@ func _footwall(seed_v: int) -> void:
             bed.contact(p,r*2.19+0.011,1.12)
             _point(p-d.normalized()*depth,d,r,length+depth)
 
+# Scale about the actual implantation point if a deep notch in the rind
+# would expose the flat foot on the back of a nodule. All local planes
+# and the optical hull scale together, leaving the seed stream unchanged.
+func _inward(p: Vector3, direction: Vector3, r: float, length: float, depth: float, edge := false) -> Point:
+    var gem := _point(p-direction.normalized()*depth,direction,r,length+depth,false,
+            _f(-PI,PI) if edge else -100.0,"edge" if edge else "")
+    for attempt in 8:
+        var fits := true
+        var tip := 16.0*gem.tip()
+        for v: Vector3 in Point.CORNERS:
+            var corner := gem.foot+gem.axes*v*gem.radius
+            if not bed.outer_wall.intersect_segment(tip,corner*16.0).is_empty():
+                fits = false
+                break
+        if fits: break
+        gem.radius *= 0.79
+        gem.foot = p.lerp(gem.foot,0.79)
+    bed.contact(p,2.2*gem.radius,0.77 if edge else 1.14)
+    return gem
+
 func _geode() -> void:
     # Larger terminations emerge on one shoulder of the bowl. The opposite
     # wall is short and densely packed, preserving a dark well in the middle.
@@ -313,8 +333,7 @@ func _geode() -> void:
         var d := bed.basis*Vector3(-cos(a)+_f(-0.23,0.23),_f(0.48,1.06),-sin(a))
         var length := r*_f(2.39,3.44)
         var depth := 0.61*r
-        var gem := _point(p-d.normalized()*depth,d,r,length+depth)
-        bed.contact(p,2.1*r,1.16)
+        var gem := _inward(p,d,r,length,depth)
         if i==0: _pin("geode",gem,0.76)
     var total := roundi(515*bed.mouth*bed.size.x*bed.size.y)
     var phase := _f(-PI,PI)
@@ -330,8 +349,7 @@ func _geode() -> void:
         var rise := sqrt(maxf(0.03,1.0-v*v))
         var d := bed.basis*Vector3(-cos(a)*v+_f(-0.32,0.32),rise+_f(0.04,0.39),-sin(a)*v+_f(-0.34,0.34))
         var bury := 0.69*size+0.011
-        _point(p-d.normalized()*bury,d,size,height+bury)
-        bed.contact(p,2.24*size,1.14)
+        _inward(p,d,size,height,bury)
 
 # Final pulses of weakly coloured quartz. These follow a vein for a short
 # distance, then die out in chips. A nodule instead has a discontinuous,
@@ -341,18 +359,17 @@ func _last_crop(seed_v: int) -> void:
     var clusters := rng.randi_range(4,8)
     if bed.geode:
         var start := _f(-PI,PI)
-        var steps := rng.randi_range(314,467)
+        var steps := rng.randi_range(483,625)
         for i in steps:
             var a := start+TAU*(i+rng.randf())/steps
-            var scatter := 0.67+0.21*sin(5.0*a+bed.phase)+0.26*cos(9.0*a+start)
+            var scatter := 0.84+0.124*sin(5.0*a+bed.phase)+0.177*cos(9.0*a+start)
             if rng.randf()>scatter: continue
-            var rim := _f(0.965,0.999)*bed.mouth
+            var rim := _f(0.938,0.994)*bed.mouth
             var p := bed.polar(a,rim)
             var d := bed.basis*Vector3(-cos(a),_f(0.31,1.27),-sin(a)).normalized()
-            var r := _f(0.012,0.031)
+            var r := _f(0.013,0.034)
             var depth := r+0.023
-            _point(p-d*depth,d,r,r*_f(1.51,2.77)+depth,false,_f(-PI,PI),"edge")
-            bed.contact(p,2.17*r,0.77)
+            _inward(p,d,r,r*_f(1.51,2.77),depth,true)
         return
     var drift := _f(-PI,PI)
     for j in clusters:
