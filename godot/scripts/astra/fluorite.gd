@@ -8,7 +8,7 @@ const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
 const LIMIT := 10
 enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
-enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK }
+enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK, BANDED }
 
 var rng := RandomNumberGenerator.new()
 var habit := Habit.POCKET
@@ -27,6 +27,8 @@ var plane := Vector4.ZERO
 var weather := 0.0
 var anchors := {}
 var joints: Array[Array] = []
+var layer_origin := Vector4.ZERO
+var strata := Vector4.ZERO
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -143,6 +145,31 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         pearl = Vector3(0.98,0.41,0.114)
         glow = Color("483656")
         _badge("dusk", "Afterglow", head, front)
+    elif chance >= 0.64 and chance < 0.76:
+        # A continuous deposit crosses several intergrown crystals. Its
+        # inclination and width vary independently of the crystal axes.
+        zone = Zone.BANDED
+        water = Vector3(0.022,0.51,0.225).lerp(Vector3(0.032,0.59,0.54),tone)
+        rim = Vector3(0.245,0.046,0.495).lerp(Vector3(0.526,0.077,0.316),shade)
+        pearl = Vector3(0.65,0.81,0.93).lerp(Vector3(0.84,0.84,0.91),shade)
+        glow = Color("314b54").lerp(Color("51395c"),tone)
+        var mid := head.center
+        var width := head.size
+        if habit == Habit.STAIR:
+            mid = mid.lerp(cells[0].center,0.32)
+            width *= 1.94
+        elif habit == Habit.TWIN:
+            mid = mid.lerp(cells[1].center,0.38)
+            width *= 1.14
+        elif habit == Habit.GATE:
+            mid = mid.lerp(cells[1].center.lerp(cells[5].center,0.5),0.36)
+            width *= 2.04
+        elif habit == Habit.DIAMOND:
+            width *= 0.81
+        layer_origin = Vector4(mid.x,mid.y,mid.z,1.0/width)
+        strata = Vector4(hand*(0.07+0.32*shade),-0.31+0.28*tone,
+                0.135+0.10*shade,(chance-0.64)/0.12)
+        _badge("bands","Lagoon bands",head,Vector3(0,0.08,1.0))
     elif tone < 0.43:
         # Bottle green through sea green.
         water = Vector3(0.068,0.466,0.18).lerp(Vector3(0.06,0.57,0.51),tone/0.43)
@@ -185,7 +212,9 @@ func _inclusion(traits: RandomNumberGenerator) -> void:
     var axis := Vector2.from_angle(angle)
     var tilt := traits.randf_range(0.27,0.67)
     plane = Vector4(axis.x,axis.y,tilt,traits.randf_range(0.11,0.33))
-    if zone != Zone.CLEAR:
+    if zone == Zone.BANDED:
+        grown["bands"] = [cells[0].surface(Vector3(-0.49*hand,0.14,1.0))]
+    elif zone != Zone.CLEAR:
         var key := ["","tidal","honey","blossom"][zone] as String
         grown[key] = [cells[0].surface(Vector3(-0.42*hand,0.53,1.0))]
 
@@ -336,6 +365,9 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("rim", rim)
     mat.set_shader_parameter("pearl", pearl)
     mat.set_shader_parameter("zone", zone)
+    if zone == Zone.BANDED:
+        mat.set_shader_parameter("layer_origin",layer_origin)
+        mat.set_shader_parameter("strata",strata)
     mat.set_shader_parameter("lead", 1 if habit == Habit.STAIR else 0)
     mat.set_shader_parameter("inclusion",inclusion)
     mat.set_shader_parameter("sheet",plane)

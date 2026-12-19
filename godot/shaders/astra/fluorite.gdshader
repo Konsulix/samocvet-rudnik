@@ -21,6 +21,8 @@ uniform int zone;
 uniform int lead;
 uniform int inclusion;
 uniform vec4 sheet;
+uniform vec4 layer_origin;
+uniform vec4 strata;
 
 varying vec3 site;
 varying vec4 cell;
@@ -187,6 +189,26 @@ vec4 substrate(vec3 q) {
     return vec4((0.012+grit*(0.39+dust))*vec3(0.64,0.76,1.05),0.90);
 }
 
+// Relative thickness of three deposition periods at an interior point.
+// The pale seam can pinch, swell and bend. Coordinates belong to the
+// specimen, so it remains continuous across differently oriented cubes.
+vec3 deposit_at(vec3 p) {
+    vec2 uv = vec2(p.x+0.29*p.z,p.z-0.18*p.x);
+    vec3 grain = textureLod(veils,uv*0.154+strata.w,1.30).rgb;
+    float wave = 0.091*sin(4.16*uv.x+strata.w*6.28)
+               + 0.052*sin(2.94*p.z+uv.x*6.27) + 0.154*(grain.r-0.5);
+    float h = p.y+dot(p.xz,strata.xy)+wave;
+    float w = strata.z*(0.66+0.74*grain.g);
+    float blur = 0.046+0.074*grain.r;
+    float low = 1.0-smoothstep(-w-blur,-w+blur,h);
+    float high = smoothstep(w-blur,w+blur,h);
+    return vec3(low,1.0-low-high,high);
+}
+
+vec3 deposit_tint(vec3 layers) {
+    return water*layers.x + pearl*layers.y + rim*layers.z;
+}
+
 // Cast one ray through the local collection, never through a screen texture.
 // The bounding ball skips most rotations. Clip surviving slab intervals against
 // the four pairs of cleavage planes, including the faces of the octahedra.
@@ -235,6 +257,10 @@ vec4 behind(vec3 p, vec3 d, int owner) {
     float light = clamp(0.52+dot(vec3(-0.3,0.29,-0.27),orient),0.07,0.99);
     float band = smoothstep(0.0,0.32,border_r-layer);
     vec3 shade = mix(rim,water,band);
+    if (zone==5) {
+        vec3 point = cores[found].xyz+rotate_by(vec4(-rot.xyz,rot.w),0.5*(x+y)*cores[found].w);
+        shade = deposit_tint(deposit_at((point-layer_origin.xyz)*layer_origin.w));
+    }
     if (zone==4 && found==lead) {
         shade = mix(shade,pearl,smoothstep(0.0,0.12,0.51*border_r-layer));
     }
@@ -397,6 +423,24 @@ void fragment() {
     }
     float amount = dot(weight,vec3(1.0));
     vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
+    float chalk_band = 0.0;
+    if (zone==5) {
+        vec3 start_ray = (site-layer_origin.xyz)*layer_origin.w;
+        vec3 travel = slope*(hit.w*layer_origin.w);
+        // Three-point Gauss quadrature along the refracted chord. For
+        // internally reflected light include the midpoint of the return.
+        vec3 layers = (deposit_at(start_ray+travel*0.112702)+deposit_at(start_ray+travel*0.887298))*(5.0/18.0)
+                    + deposit_at(start_ray+travel*0.5)*(8.0/18.0);
+        if (bounce>0.0) {
+            vec3 turn = start_ray+travel+rotate_by(spin,mirror)*(0.5*second.w*radius*layer_origin.w);
+            layers = mix(layers,deposit_at(turn),0.76*bounce*second.w/max(total,0.001));
+        }
+        color = deposit_tint(layers);
+        chalk_band = layers.y;
+        core = color;
+        edge = color*0.68;
+        amount *= 0.97+0.26*layers.z;
+    }
     // A short optical path retains more of the colour of the incident sky.
     float thin = 1.0-smoothstep(0.05,1.12,thickness);
     float grey = dot(color,vec3(0.29,0.56,0.15));
@@ -408,6 +452,7 @@ void fragment() {
     float source = (0.077 + 0.73*key*key + 0.078*grit.g) * (1.0 - 0.44*through.a);
     float transmission = exp2(-0.42*amount-0.09*thickness);
     vec3 body = mix(color,color*color,0.39) * dye * source * (0.49+1.06*transmission);
+    body += pearl * chalk_band * (0.14+0.28*source)*dye;
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
     vec3 secondary = reflection(normalize(l+0.32*(frame*back)));
