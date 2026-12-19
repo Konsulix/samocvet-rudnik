@@ -234,24 +234,24 @@ vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale, f
     vec3 rust = textureLod(layers,vec2(h.x*0.81,h.y)+tile*0.207,lod).rgb;
     float fade = min(min(h.x,1.0-h.x),min(h.y,1.0-h.y));
     mask *= smoothstep(0.009,0.087,fade)*smoothstep(0.027,0.46,iron);
-    float layer = (0.42*rust.g+0.25*rust.r+0.57*h.y+0.23*(1.0-iron));
-    vec3 red = mix(vec3(0.059,0.003,0.0007),vec3(0.54,0.034,0.006),smoothstep(0.25,0.91,layer));
-    float foil = smoothstep(0.76,1.13,layer+0.24*rust.b);
-    red += vec3(0.67,0.31,0.036)*foil;
+    float layer = (0.39*rust.g+0.26*rust.r+0.52*h.y+0.19*(1.0-iron));
+    vec3 red = mix(vec3(0.064,0.005,0.001),vec3(0.39,0.042,0.012),smoothstep(0.22,0.85,layer));
+    float foil = smoothstep(0.71,1.02,layer+0.31*rust.b);
+    red += vec3(0.47,0.21,0.035)*foil;
     float light = clamp(0.73+0.26*dot(frame*n,vec3(-0.49,0.56,0.48))+0.24*rust.g,0.27,1.12);
     return vec4(red*light*exp2(-0.31*t),min(0.98,mask*(0.78+0.38*iron)));
 }
 
 vec4 fire_plume(vec3 p, vec3 d, float reach, vec3 u, float seed, float lod) {
     vec3 w = cross(u,vec3(0,1,0));
-    vec3 root = vec3(0,cell.w*(0.16+0.14*seed),0);
+    vec3 root = vec3(0,cell.w*(0.20+0.083*seed),0);
     float tile = min(3.0,floor(seed*4.0));
     vec3 stem = normalize(u+w*(seed-0.5)*0.78);
     vec3 left = normalize(0.47*u+0.88*w);
     vec3 right = normalize(0.58*u-0.81*w);
-    vec4 a = plume_sheet(p,d,reach,stem,root,vec2(1.94,cell.w*(0.79-0.16*seed)),tile,lod);
-    vec4 b = plume_sheet(p,d,reach,left,root-u*0.24-w*0.11,vec2(1.37,cell.w*0.48),mod(tile+1.0,4.0),lod);
-    vec4 c = plume_sheet(p,d,reach,right,root+u*0.31+w*0.12,vec2(1.49,cell.w*0.57),mod(tile+3.0,4.0),lod);
+    vec4 a = plume_sheet(p,d,reach,stem,root,vec2(2.07,cell.w*(0.69-0.092*seed)),tile,lod);
+    vec4 b = plume_sheet(p,d,reach,left,root-u*0.36-w*0.11,vec2(1.27,cell.w*0.41),mod(tile+1.0,4.0),lod);
+    vec4 c = plume_sheet(p,d,reach,right,root+u*0.34+w*0.22,vec2(1.34,cell.w*0.50),mod(tile+3.0,4.0),lod);
     // Dense crossings go to oxblood, thin outer branches to copper.
     float density = a.a+b.a+c.a;
     vec3 colour = (a.rgb*a.a+b.rgb*b.a+c.rgb*c.a)/max(0.0001,density);

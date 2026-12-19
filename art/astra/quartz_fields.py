@@ -32,7 +32,7 @@ def dendrites(n, rng, skew):
         count = max(4, int(reach*n*.69))
         stride = reach/count
         turn = rng.uniform(-.31, .31)
-        spacing = (12, 8, 5, 0)[order]
+        spacing = (10, 6, 4, 0)[order]
         side = 1 if rng.random() < .5 else -1
         next_fork = rng.uniform(.03, .14)
         bias = angle
@@ -47,15 +47,15 @@ def dendrites(n, rng, skew):
                 continue
             next_fork += rng.uniform(.29, 1.25)/spacing
             side *= -1 if rng.random()<.77 else 1
-            arc = rng.choice((.64, .80, 1.06, 1.26)) * side
-            extent = reach*rng.uniform(.22, .58)*(1-.69*u)
+            arc = rng.choice((.73, .86, 1.03, 1.20)) * side
+            extent = reach*rng.uniform(.21, .53)*(1-.63*u)
             if order == 0:
                 extent *= .64+.39*sin(pi*u)
             deposit(x, y, angle+arc, extent, order+1, r*.58)
 
-    deposit(.51-.32*skew, .035, skew, .87, 0, .018)
-    deposit(.45, .061, skew-.46, .38, 0, .010)
-    deposit(.58, .036, skew+.39, .51, 0, .011)
+    deposit(.51-.32*skew, .043, skew, .89, 0, .013)
+    deposit(.45, .061, skew-.46, .31, 1, .007)
+    deposit(.58, .036, skew+.39, .42, 1, .008)
     xy = np.array(samples)
     data = np.zeros((n, n))
     for scale, strength in ((.22, 1.0), (.81, .73), (1.36, .28)):
@@ -65,11 +65,11 @@ def dendrites(n, rng, skew):
         np.add.at(data, (y[keep], x[keep]), strength*(1.+60*xy[keep, 2]))
     f = np.fft.fftfreq(n)
     radii = f[:, None]**2+f**2
-    kernel = 2.4*np.exp(-14*radii)+1.2*np.exp(-118*radii)+.9*np.exp(-480*radii)
+    kernel = 1.4*np.exp(-12*radii)+.62*np.exp(-86*radii)+.16*np.exp(-250*radii)
     mass = np.fft.ifft2(kernel*np.fft.fft2(data)).real
     edge = np.sin(np.linspace(0, pi, n))
     falloff = np.clip(np.minimum(edge[:, None], edge)*5.8, 0, 1)
-    return (1-np.exp(-mass*1.72))*falloff
+    return (1-np.exp(-mass*1.11))*falloff
 
 
 def make(n):
