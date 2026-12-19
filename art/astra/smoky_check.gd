@@ -1,10 +1,13 @@
-## Godot --headless --path godot --script <absolute path> -- cuts
+## Godot --headless --path godot --script <absolute path> -- cuts | rock | list 4096 | open 96
 extends SceneTree
 
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Layout := preload("res://scripts/astra/smoky_layout.gd")
 const Matrix := preload("res://scripts/astra/smoky_matrix.gd")
+const Smoky := preload("res://scripts/astra/smoky.gd")
+const GRID := 128
+const SAMPLES := 35.0
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
@@ -17,7 +20,78 @@ func _init() -> void:
     if args.has("rock"):
         quit(rocks())
         return
+    if args.has("open"):
+        quit(coverage(int(args[1]) if args.size()>1 else 48))
+        return
     quit(1)
+
+# Orthographic depth in root coordinates, on the CPU. Measure only the top
+# plateau, not the overhanging sides or the area outside a concave outline.
+func raster(mesh: ArrayMesh, depth: PackedFloat32Array, rock: bool) -> void:
+    var data := mesh.surface_get_arrays(0)
+    var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+    var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+    for i in range(0,vertices.size(),3):
+        if rock and coords[i].x>0.106: continue
+        var a := vertices[i]
+        var b := vertices[i+1]
+        var c := vertices[i+2]
+        var p := Vector2(a.x,a.z)*SAMPLES+Vector2.ONE*GRID*0.5
+        var u := Vector2(b.x-a.x,b.z-a.z)*SAMPLES
+        var v := Vector2(c.x-a.x,c.z-a.z)*SAMPLES
+        var det := u.cross(v)
+        if det<0.00001: continue
+        var l := maxi(0,ceili(p.x+minf(0,minf(u.x,v.x))))
+        var r := mini(GRID-1,floori(p.x+maxf(0,maxf(u.x,v.x))))
+        var bottom := maxi(0,ceili(p.y+minf(0,minf(u.y,v.y))))
+        var top := mini(GRID-1,floori(p.y+maxf(0,maxf(u.y,v.y))))
+        for y in range(bottom,top+1):
+            for x in range(l,r+1):
+                var test := Vector2(x,y)-p
+                var s := test.cross(v)/det
+                var t := u.cross(test)/det
+                if s<0 or t<0 or s+t>1.0: continue
+                var id := y*GRID+x
+                depth[id] = maxf(depth[id],a.y+(b.y-a.y)*s+(c.y-a.y)*t)
+
+func coverage(count: int) -> int:
+    var summary := {}
+    var failures := 0
+    for seed_v in range(1,count+1):
+        var root_3d := Smoky.build(seed_v)
+        var share := Smoky.rock_share(seed_v)
+        if root_3d.get_meta("rock_share")!=share: failures += 1
+        var host := PackedFloat32Array()
+        host.resize(GRID*GRID)
+        host.fill(-INF)
+        var gems := host.duplicate()
+        for item in root_3d.get_children():
+            if item is MeshInstance3D:
+                var base := item.has_meta("base")
+                raster(item.mesh,host if base else gems,base)
+        var total := 0
+        var clear := 0
+        for i in host.size():
+            if host[i]==-INF: continue
+            total += 1
+            if host[i]>gems[i]: clear += 1
+        if total<200: failures += 1
+        var fraction := float(clear)/maxi(1,total)
+        var kind: String = share.kind
+        if not summary.has(kind): summary[kind] = PackedFloat32Array()
+        summary[kind].append(fraction)
+        print("OPEN ",seed_v," ",kind," %.3f  "%fraction,root_3d.get_meta("astra_genes").values())
+        root_3d.free()
+    for key in ["compact","medium","wide"]:
+        if not summary.has(key): continue
+        var distribution: PackedFloat32Array = summary[key]
+        var sum := 0.0
+        distribution.sort()
+        for f in distribution: sum += f
+        print("COVERAGE ",key," n ",distribution.size(),"  min %.3f avg %.3f median %.3f max %.3f"%[
+                distribution[0],sum/distribution.size(),distribution[distribution.size()>>1],distribution[-1]])
+    print("COVERAGE metadata mismatches or empty grids ",failures)
+    return int(failures>0)
 
 func rocks() -> int:
     var failures := 0
