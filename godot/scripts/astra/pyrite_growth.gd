@@ -107,6 +107,44 @@ func collar(crystals: Array, spray: Vector4) -> void:
             var angle := Basis.from_euler(Vector3(_f(-0.41,0.41),_f(-0.36,0.36),_f(-0.45,0.45)))
             _cube(root+b*p*r,b*angle,r*_f(0.27,0.64))
 
+# A younger, parallel growth clings to one exposed shoulder at a time.
+# Its cubes are mostly sunk into the parent. Only the broken lips and a
+# few complete tips interrupt the long vertical faces of the spire.
+func terraces(gems: Array) -> void:
+    var eye := Vector3(0,0.21,1).normalized()
+    for tier in [0,1,2,3,4]:
+        if tier!=2 and rng.randf()<0.26:
+            continue
+        var gem: Crystal = gems[tier]
+        var dir := gem.frame.transposed()*eye
+        var front := Vector3.BACK*signf(dir.z)
+        var side := Vector3.RIGHT*signf(dir.x)
+        if absf(dir.x)>absf(dir.z):
+            var swap := front
+            front = side
+            side = swap
+        var step := _f(0.20,0.37)
+        var sense := -1.0 if rng.randf()<0.49 else 1.0
+        var line := _f(-0.74,0.26)
+        var lateral := _f(0.39,0.77)
+        var delta := _f(-0.053,0.169)
+        var stain := _f(0.035,0.134)
+        for k in rng.randi_range(3,6):
+            var s := step*_f(0.84,1.09)
+            var lean := gem.frame*Basis.from_euler(Vector3(delta*0.52,delta,-delta*0.43))
+            var x := side*(sense*lateral)
+            var p := gem.center+gem.frame*(front*(1.0-0.31*s)+x+Vector3.UP*line)*gem.radius
+            if k==0 or s>0.229:
+                var piece := Crystal.new(p,lean,s*gem.radius,Crystal.Habit.CUBE,minf(1.0,age+stain),rng.randi())
+                piece.emit(mesh,9)
+            else:
+                _cube(p,lean,s*gem.radius)
+            line += s*_f(0.74,1.37)
+            if line>0.93: break
+            lateral -= s*_f(-0.11,0.57)
+            delta += _f(-0.021,0.076)
+            step *= _f(0.60,0.92)
+
 # A thin fan is a pair of roof planes over a buried tapered foot.
 # The long edges and slight variations in slope split the reflected
 # window into radial filaments, interrupted by notches between bundles.

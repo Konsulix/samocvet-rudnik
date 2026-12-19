@@ -96,6 +96,8 @@ func _make(seed_v: int) -> Node3D:
         pin = growth.sun(middle,solar.w)
     else:
         growth.collar(crystals,spray)
+        if form==Form.SPIRE:
+            growth.terraces(crystals)
     pin = _visible(metal,pin)
     _mark(KEYS[form],NAMES[form],pin)
     if traits.peacock:
@@ -287,6 +289,10 @@ func _spire() -> void:
         var z := -0.061+0.105*sin(2.7*a)+t*0.06
         var y := 0.19+span*(1.28*t-0.28*t*t)
         var turn := Vector3(0.08+cant*0.24+_f(-0.083,0.063),a,0.17*cant-0.19*t+_f(-0.097,0.072))
+        if i==4:
+            turn += Vector3(0.29*cant,0.34+0.22*cant,-0.41*rise-0.13)
+            y -= 0.073*rise
+            x += 0.081*cant
         _grow(x,y,z,r,turn)
     _grow(-0.41,0.22,0.06,_f(0.234,0.327),Vector3(-0.16,angle-0.44,0.36))
     _grow(0.497,0.16,-0.06,_f(0.213,0.294),Vector3(0.27,angle+0.31,-0.19))
