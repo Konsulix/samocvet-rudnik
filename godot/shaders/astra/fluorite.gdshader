@@ -512,17 +512,18 @@ vec4 schiller(vec3 pos, vec3 eye, vec3 sample_pos, float growth,
     // Keep broad spectral windows between deep indigo absorption bands.
     vec3 pulse = 0.5+0.5*cos(6.283185*(phase_shift+vec3(0.0,0.64,0.32)));
     pulse *= pulse;
-    vec3 a = vec3(0.018,0.69,0.59);
-    vec3 b = vec3(0.076,0.157,0.84);
-    vec3 c = vec3(0.55,0.043,0.58);
+    vec3 a = vec3(0.015,0.60,0.459);
+    vec3 b = vec3(0.046,0.116,0.697);
+    vec3 c = vec3(0.44,0.034,0.50);
     if (iridescence.z>0.0) {
-        a = vec3(0.94,0.53,0.089);
-        b = vec3(0.68,0.073,0.34);
-        c = vec3(0.12,0.092,0.67);
+        a = vec3(0.91,0.495,0.081);
+        b = vec3(0.584,0.055,0.293);
+        c = vec3(0.118,0.062,0.585);
     }
     vec3 tint = a*pulse.x + b*pulse.y + c*pulse.z;
     float band = 0.5+0.5*cos(6.283185*(2.27*phase_shift+1.31*layers+0.17*grain));
-    float sheen = sq(sq(band))*(0.29+0.78*grain);
+    float pulse_edge = smoothstep(0.71,0.98,band);
+    float sheen = pulse_edge*(0.17+0.87*grain);
     return vec4(tint,sheen);
 }
 
@@ -655,15 +656,20 @@ void fragment() {
         amount *= 0.97+0.26*layers.z;
     }
     vec4 opal = vec4(0.0);
+    float layer_mask = 0.0;
     if (iridescence.w>0.0) {
         vec3 pos = site+0.38*slope*hit.w;
         opal = schiller(pos,rotate_by(spin,view),start+0.38*d*hit.w,
                         growth,dot(n,view),stain,grade);
-        float blend = zone==0 ? 0.91 : (zone==5 ? 0.49 : 0.61);
-        float strength = blend*(1.0-0.77*chalk_band);
+        // Where a separate core is present, let the old colour show
+        // through. A golden reflection crossing green mustn't erase it.
+        float inner_zone = smoothstep(0.12,0.71,weight.y/max(0.001,amount));
+        float retain = zone==1 ? 0.88 : 0.54;
+        layer_mask = zone==0 ? 1.0 : (zone==5 ? 0.81-0.72*chalk_band : 1.0-retain*inner_zone);
+        float strength = layer_mask*(zone==0 ? 0.89 : 0.68);
         color = mix(color,opal.rgb,strength);
         core = mix(core,opal.rgb,strength);
-        edge = mix(edge,opal.rgb*0.52,strength);
+        edge = mix(edge,opal.rgb*0.42,strength);
     }
     // A short optical path retains more of the colour of the incident sky.
     float thin = 1.0-smoothstep(0.05,1.12,thickness);
@@ -692,13 +698,16 @@ void fragment() {
     body += (edge+0.046)*skin.z*0.19;
     body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
     if (iridescence.w>0.0) {
-        // Colour is scattered inside the glass. The thin outer rim,
-        // primary reflections, iron stains and inclusions stay on top.
+        // The glancing return is strongest on a preserved buried face.
+        // Leave quiet dark intervals between it and the next reflection.
         float depth = smoothstep(0.05,0.65,thickness)*dye;
-        float flash = (0.50+0.63*key)*depth*(1.0-0.81*chalk_band);
-        vec3 jewel = opal.rgb*opal.rgb+0.23*opal.rgb;
-        body += (jewel+0.047)*flash*(0.092+0.48*opal.a)*(0.69+0.55*remnant);
-        body += (opal.rgb+0.16)*skin.x*0.28;
+        float flash = (0.32+0.79*key)*depth*layer_mask;
+        vec3 jewel = opal.rgb*opal.rgb+0.31*opal.rgb;
+        float stratified = (0.14+0.72*remnant+0.17*grade)*opal.a;
+        body *= 1.0-0.28*depth*layer_mask*(1.0-stratified);
+        body += (jewel+0.023)*flash*(0.065+0.70*stratified);
+        vec3 fringe = mix(opal.rgb,vec3(0.48,0.71,0.87),0.27);
+        body += fringe*(0.47*skin.x+0.13*skin.y)*layer_mask;
     }
     if (zone==4) {
         body = mix(body,body*0.38+pearl*(0.23+0.39*source),warmth);
