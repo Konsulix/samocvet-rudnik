@@ -305,7 +305,7 @@ func _block(survey: Callable) -> Batch:
         if j == LIP+1:
             surface = mesh.positions.duplicate()
             _index()
-            if survey.is_valid() and not survey.call(): return null
+    if survey.is_valid() and not survey.call(mesh.positions): return null
     return mesh
 
 # If overhangs have covered the entire cap, expose a little more of

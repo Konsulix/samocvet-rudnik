@@ -30,7 +30,11 @@ func shade(prism: Batch, center: Vector3) -> void:
         if edge.length_squared()<1e-14: continue
         var n := Vector2(edge.y,-edge.x).normalized()
         if n.dot(Vector2(center.x,center.z)-rim[i])>0.0: n = -n
-        lines.append(Vector3(n.x,n.y,n.dot(rim[i])))
+        # Nearly coincident projected corners can give an unreliable
+        # edge direction. Never let a supporting line cut the actual hull.
+        var support := n.dot(rim[i])
+        for p in points: support = maxf(support,n.dot(p))
+        lines.append(Vector3(n.x,n.y,support))
     shadows.append(lines)
 
 func _clearance(p: Vector3) -> float:
@@ -54,7 +58,7 @@ func _seat(p: Vector3, radius: float) -> bool:
             return false
     return true
 
-func _floor(samples: Array, first: int, stride: int) -> void:
+func _floor(samples: Array, first: int, stride: int, rock: TriangleMesh) -> void:
     var tris := bed.surface
     for i in range(first*3,tris.size(),stride*3):
         var a := tris[i]
@@ -65,7 +69,11 @@ func _floor(samples: Array, first: int, stride: int) -> void:
         var p := a*0.31+b*0.36+c*0.33
         var gap := _clearance(p)
         if gap <= LIFE_RADIUS: continue
-        if absf(bed.pin(p).y-p.y)>0.0001: continue
+        # A folded side wall can rise above the edge of the cap. Test
+        # the completed matrix rather than just the top height field.
+        var hit := rock.intersect_segment((p+Vector3.UP)*32.0,(p-Vector3.UP)*32.0)
+        if hit.is_empty() or p.distance_to(hit.position/32.0)>0.00005: continue
+        if n.dot(hit.normal)<0.9995: continue
         samples.append([p,n,gap,rng.randf()])
 
 func _pick_slot(samples: Array) -> void:
@@ -108,17 +116,19 @@ func _pick_life(samples: Array, target: int) -> void:
                 pockets.append(p)
                 if life.size()==target: return
 
-func plan() -> bool:
+func plan(terrain: PackedVector3Array) -> bool:
     slot.clear()
+    var rock := TriangleMesh.new()
+    rock.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*32.0)*terrain)
     var choices := []
     var target := rng.randi_range(27,39)
     var offset := rng.randi_range(0,5)
-    _floor(choices,offset,6)
+    _floor(choices,offset,6,rock)
     _pick_slot(choices)
     _pick_life(choices,target)
     if life.size()<20:
         for i in 6:
-            if i != offset: _floor(choices,i,6)
+            if i != offset: _floor(choices,i,6,rock)
         _pick_slot(choices)
         _pick_life(choices,target)
     return life.size() >= 20 and not slot.is_empty()
