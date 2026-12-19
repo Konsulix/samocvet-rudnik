@@ -11,6 +11,8 @@ uniform float phase;
 uniform vec4 cores[10];
 uniform vec4 spins[10];
 uniform vec4 habit[10];
+uniform vec4 high_cut[10];
+uniform vec4 low_cut[10];
 uniform int count;
 uniform vec3 water;
 uniform vec3 rim;
@@ -79,11 +81,12 @@ vec4 diagonal(vec3 p) {
     return vec4(vec3(a) - 2.0 * p, a);
 }
 
-vec4 escape(vec3 p, vec3 d, float cut) {
+vec4 escape(vec3 p, vec3 d, vec4 upper, vec4 lower) {
     vec3 travel = (1.0 - sign(d)*p) / max(abs(d),vec3(0.00005));
     float t = lo(travel);
     vec3 n = step(travel,vec3(t)) * sign(d);
     vec4 den = diagonal(d);
+    vec4 cut = mix(lower,upper,step(vec4(0),den));
     vec4 near = (cut - sign(den)*diagonal(p)) / max(abs(den),vec4(0.00005));
     float b = min(min(near.x,near.y),min(near.z,near.w));
     if (b < t) {
@@ -102,19 +105,20 @@ vec2 interval(vec3 p, vec3 inv_d, float radius) {
     return vec2(hi(center - span), lo(center + span));
 }
 
-vec2 cleavage(vec3 p, vec3 d, float limit) {
+vec2 cleavage(vec3 p, vec3 d, vec4 upper, vec4 lower) {
     vec4 den = diagonal(d);
     vec4 inv = mix(vec4(-1),vec4(1),step(vec4(0),den)) / max(abs(den),vec4(0.00005));
-    vec4 center = -diagonal(p) * inv;
-    vec4 span = abs(inv) * limit;
-    vec4 a = center-span;
-    vec4 b = center+span;
+    vec4 x = diagonal(p);
+    vec4 l = (-lower-x)*inv;
+    vec4 h = (upper-x)*inv;
+    vec4 a = min(l,h);
+    vec4 b = max(l,h);
     return vec2(max(hi(a.xyz),a.w),min(lo(b.xyz),b.w));
 }
 
 vec2 growth_interval(vec3 p, vec3 inv_d, float r) {
     if (cell.w >= 1.5) return interval(p,inv_d,r);
-    return cleavage(p,1.0/inv_d,r*cell.w);
+    return cleavage(p,1.0/inv_d,vec4(r*cell.w),vec4(r*cell.w));
 }
 
 float inside(vec3 p, vec3 inv_d, float r, float end) {
@@ -205,7 +209,7 @@ vec4 behind(vec3 p, vec3 d, int owner) {
         vec2 s = interval(v,reciprocal(f),c.w);
         s.x = max(0.0,s.x);
         if (s.y <= s.x || s.x >= distance) continue;
-        vec2 h = cleavage(v,f,c.w*habit[i].x);
+        vec2 h = cleavage(v,f,c.w*high_cut[i],c.w*low_cut[i]);
         s = vec2(max(s.x,h.x),min(s.y,h.y));
         if (s.y > s.x && s.x < distance) {
             found = i;
@@ -313,7 +317,10 @@ void fragment() {
     vec3 p = cell.xyz * 0.9998;
     float seed = COLOR.r;
     float radius = UV.y;
-    vec4 hit = escape(p,d,cell.w);
+    int owner = int(round(UV.x));
+    vec4 upper = owner < count ? high_cut[min(owner,9)] : vec4(cell.w);
+    vec4 lower = owner < count ? low_cut[min(owner,9)] : vec4(cell.w);
+    vec4 hit = escape(p,d,upper,lower);
     vec3 bed_n = vec3(-shelf.z,1,shelf.w);
     vec3 slope = rotate_by(spin,d)*radius;
     float floor_t = bed_hit(site,slope,hit.w);
@@ -326,14 +333,13 @@ void fragment() {
     vec3 mirror = reflect(d,hit.xyz);
     float bounce = buried ? 0.0 : 1.0-smoothstep(0.68,0.732,dot(hit.xyz,d));
     vec4 second = hit;
-    if (bounce>0.0) second = escape(far-hit.xyz*0.0005,mirror,cell.w);
+    if (bounce>0.0) second = escape(far-hit.xyz*0.0005,mirror,upper,lower);
     vec3 back = far + mirror*second.w*bounce;
     vec3 last = normalize(mix(d,mirror,bounce));
     vec3 final_n = normalize(mix(hit.xyz,second.xyz,bounce)+0.0001*last);
     vec3 outgoing = refract(last,-final_n,1.43);
     if (dot(outgoing,outgoing) < 0.01) outgoing = reflect(last,final_n);
     vec3 probe = site + rotate_by(spin,back-p)*radius;
-    int owner = int(round(UV.x));
     vec4 through = vec4(0.0);
     if (buried) through = substrate(root);
     else if (owner < count) through = behind(probe,rotate_by(spin,outgoing),owner);
@@ -365,8 +371,8 @@ void fragment() {
     float thickness = total*(0.16+1.50*radius);
     float stain = 0.58*frost.r+0.30*plume.r+0.12*grit.g;
     float base = 1.0-smoothstep(-0.05,0.72,dot(site+0.5*hit.w*slope,bed_n)/max(0.1,radius));
-    float mist = smoothstep(0.74,1.04,0.61*plume.r+0.39*grit.r+wear*0.47+0.24*base);
-    float fog = 1.0-exp2(-thickness*(wear*0.11+0.59*wear*base+mist*(0.21+1.42*wear)));
+    float mist = smoothstep(0.75,1.09,0.60*plume.r+0.40*grit.r+wear*0.39+0.24*base);
+    float fog = 1.0-exp2(-thickness*(wear*0.063+0.55*wear*base+mist*(0.19+1.13*wear)));
     float density = (0.34 + 1.13*radius)*(0.76 + 0.30*grade)*(0.54+0.91*stain);
     if (cell.w < 1.5) density *= 1.24;
     vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
@@ -437,7 +443,7 @@ void fragment() {
     // Cloudy recrystallised patches scatter incident light, especially at
     // the foot. They veil deeper inclusions as well as the rock beneath.
     vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.35);
-    body = mix(body,milk*(0.112+0.29*key+0.073*grit.g)*(1.0-0.42*through.a),fog*0.79);
+    body = mix(body,milk*(0.095+0.24*key+0.068*grit.g)*(1.0-0.42*through.a),fog*0.73);
     alpha = mix(alpha,0.96,fog);
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);

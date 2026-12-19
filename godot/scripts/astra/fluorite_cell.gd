@@ -12,6 +12,12 @@ var tone: float
 var edge: float
 var grade := 1.0
 var wear := 0.5
+# Eight independent {111} distances. The order matches diagonal() in the
+# ray shader, so an oblique exit sees the same broken corner as the mesh.
+const CROSS := [Vector3(-1,1,1), Vector3(1,-1,1), Vector3(1,1,-1), Vector3.ONE]
+var high_cut: Vector4
+var low_cut: Vector4
+var worn := false
 
 func _init(at: Vector3, axes: Basis, r: float, limit: float, dye: float, bevel: float) -> void:
     center = at
@@ -20,11 +26,37 @@ func _init(at: Vector3, axes: Basis, r: float, limit: float, dye: float, bevel: 
     cut = limit
     tone = dye
     edge = bevel
+    high_cut = Vector4.ONE*cut
+    low_cut = high_cut
+
+func cleave(history: RandomNumberGenerator) -> void:
+    worn = true
+    for i in 4:
+        high_cut[i] = _break_limit(history)
+        low_cut[i] = _break_limit(history)
+
+func _break_limit(history: RandomNumberGenerator) -> float:
+    var fracture := history.randf()
+    if cut < 1.5:
+        return clampf(cut+(fracture-0.44)*(0.022+0.29*wear),1.008,1.42)
+    var loss := (0.08+0.57*wear)*fracture*fracture
+    return clampf(lerpf(cut,2.95,0.61)-loss,2.23,2.985)
+
+func _limit(n: Vector3) -> float:
+    var order := int(n.length_squared())
+    if order == 1: return 1.0
+    if order == 2:
+        if not worn: return 2.0-edge
+        var face := 0.5+0.5*sin(n.dot(Vector3(3.64,7.26,1.25))+tone*56.1)
+        return 2.0-edge*(0.19+face*face*(0.87+2.10*wear))
+    var side := 1.0 if n.x+n.y+n.z > 0 else -1.0
+    var i := CROSS.find(n*side)
+    return high_cut[i] if side > 0 else low_cut[i]
 
 func world(p: Vector3) -> Vector3:
     return center + basis * p * size
 
-# Distance to the most restrictive plane. The sign is exact even at a cut corner.
+# Nominal envelope for scattering the tiny grains on the rock.
 func margin(point: Vector3) -> float:
     var p := (basis.transposed() * (point - center)).abs()
     return maxf(maxf(p.x, maxf(p.y, p.z)) - size, (p.x + p.y + p.z - size * cut) * 0.57735027)
@@ -42,15 +74,24 @@ func surface(direction: Vector3) -> Array[Vector3]:
     var w := local.abs()
     var normal := AXES[w.max_axis_index()] as Vector3
     var m := w[w.max_axis_index()]
-    var chamfer := (w.x + w.y + w.z - w[w.min_axis_index()]) / (2.0 - edge)
-    if chamfer > m:
-        m = chamfer
-        normal = (Vector3.ONE - AXES[w.min_axis_index()]).normalized()
-    var diagonal := (w.x + w.y + w.z) / cut
-    if diagonal > m:
-        m = diagonal
-        normal = Vector3.ONE.normalized()
-    return [world(local / m), basis * (normal * local.sign())]
+    normal *= local.sign()
+    if cut > 1.5:
+        var side := local.sign()
+        for axis: Vector3 in AXES:
+            var pair := (Vector3.ONE-axis)*side
+            if pair.length_squared() < 2.0: continue
+            var bevel := local.dot(pair)/_limit(pair)
+            if bevel > m:
+                m = bevel
+                normal = pair.normalized()
+    for i in 4:
+        var n := CROSS[i] as Vector3
+        var extent := n.dot(local)
+        var face := extent/high_cut[i] if extent > 0 else -extent/low_cut[i]
+        if face > m:
+            m = face
+            normal = n.normalized()*signf(extent)
+    return [world(local / m), basis * normal]
 
 # Require a real intersecting segment along the centres, including the cropped
 # corners. Enlarging the pair does not undo a joint already made on either end.
@@ -104,7 +145,7 @@ func draw(batch: Batch, index: int) -> void:
                 if order == 0 or (order == 2 and cut < 2.0 - edge):
                     continue
                 planes.append(v)
-                heights.append(1.0 if order == 1 else (2.0 - edge if order == 2 else cut))
+                heights.append(_limit(v))
     var uv := Vector2(index, size)
     for i in planes.size():
         var n := planes[i]

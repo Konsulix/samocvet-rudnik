@@ -25,6 +25,8 @@ var glow := Color("236983")
 var inclusion := 0
 var plane := Vector4.ZERO
 var weather := 0.0
+var anchors := {}
+var joints: Array[Array] = []
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -35,6 +37,7 @@ func _f(low: float, high: float) -> float:
 func _badge(key: String, title: String, c: Cell, direction: Vector3) -> void:
     genes[key] = title
     grown[key] = [c.surface(direction)]
+    anchors[key] = c
 
 func _make(seed_v: int) -> Node3D:
     var root := Node3D.new()
@@ -99,6 +102,13 @@ func _age(seed_v: int) -> void:
     for c in cells:
         var spread := 0.055+0.23*sin(weather*PI)
         c.wear = clampf(weather+history.randf_range(-spread,spread),0.015,1.0)
+    for c in cells:
+        c.cleave(history)
+    for pair in joints:
+        pair[0].join(pair[1])
+    for key in anchors:
+        var host: Cell = anchors[key]
+        grown[key] = [host.surface(grown[key][0][0]-host.center)]
 
 func _palette(chance: float, tone: float, shade: float) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]
@@ -233,9 +243,9 @@ func _gate() -> void:
         var shoulder := Vector3(0.55*side*hand+shift*0.7,h-0.21+tilt,-0.14)
         var pier := _grow(base.center.lerp(shoulder,0.49) + Vector3(side*hand*0.116,0,0), _f(0.25,0.32), f)
         var lintel := _grow(shoulder, _f(0.27,0.34), f)
-        base.join(pier)
-        pier.join(lintel)
-        lintel.join(head)
+        joints.append([base,pier])
+        joints.append([pier,lintel])
+        joints.append([lintel,head])
         _plant(side*0.60, 0.28, _f(0.109,0.18), f, 0.53)
     _badge("gate", "Moon gate", head, Vector3(0, 0.98, 0.14))
 
@@ -252,6 +262,8 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
     var optics := PackedVector4Array()
+    var high := PackedVector4Array()
+    var low := PackedVector4Array()
     var batch := Batch.new()
     for i in cells.size():
         var c := cells[i]
@@ -260,9 +272,13 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         centers.append(Vector4(p.x, p.y, p.z, c.size))
         spins.append(Vector4(-q.x, -q.y, -q.z, q.w))
         optics.append(Vector4(c.cut, c.tone, c.grade, c.wear))
+        high.append(c.high_cut)
+        low.append(c.low_cut)
     centers.resize(LIMIT)
     spins.resize(LIMIT)
     optics.resize(LIMIT)
+    high.resize(LIMIT)
+    low.resize(LIMIT)
     bed.bake(parent, centers, water)
     var crust := Druse.new(seed_v,bed,cells)
     crust.carpet()
@@ -295,6 +311,8 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("cores", centers)
     mat.set_shader_parameter("spins", spins)
     mat.set_shader_parameter("habit", optics)
+    mat.set_shader_parameter("high_cut", high)
+    mat.set_shader_parameter("low_cut", low)
     mat.set_shader_parameter("count", cells.size())
     mat.set_shader_parameter("water", water)
     mat.set_shader_parameter("rim", rim)
