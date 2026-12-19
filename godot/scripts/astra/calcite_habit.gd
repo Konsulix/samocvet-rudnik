@@ -59,42 +59,71 @@ func _triplet(v: Vector3,widths := Vector3.ONE) -> void:
         planes.append(Plane(n,widths[i]/scale_v))
         planes.append(Plane(-n,widths[i]/scale_v))
 
-func _clip(polygon: PackedVector3Array, limit: Plane) -> PackedVector3Array:
-    var out := PackedVector3Array()
-    var a := polygon[-1]
-    var da := limit.distance_to(a)
-    for b in polygon:
-        var db := limit.distance_to(b)
-        if (da>0.000002)!=(db>0.000002):
-            var p := a.lerp(b,clampf(da/(da-db),0,1))
-            if p.distance_squared_to(a)>1e-10 and p.distance_squared_to(b)>1e-10:
-                out.append(p)
-        if db<=0.000002:
-            out.append(b)
-        a = b
-        da = db
-    return out
+# Clip a single solid. At an edge, always interpolate from the outside
+# endpoint. Both incident faces then receive the *same* floating point
+# position. Retain a nearby existing corner once, even at a six-way tip.
+const EPS := 0.000002
 
-func _polygon(face: Plane) -> PackedVector3Array:
-    var n := face.normal
-    var u := n.cross(Vector3.UP if absf(n.y)<0.88 else Vector3.RIGHT).normalized()*6.0
-    var v := n.cross(u)
-    var q := face.get_center()
-    var poly := PackedVector3Array([q-u-v,q-u+v,q+u+v,q+u-v])
-    for limit in planes:
-        if limit != face:
-            poly = _clip(poly,limit)
-            if poly.size()<3:
-                return PackedVector3Array()
-    return poly
+func _shave(limit: Plane) -> void:
+    var ring := PackedVector3Array()
+    var clipped := false
+    for i in faces.size():
+        var poly := faces[i]
+        if poly.is_empty():
+            continue
+        var next := PackedVector3Array()
+        var a := poly[-1]
+        var da := limit.distance_to(a)
+        for b in poly:
+            var db := limit.distance_to(b)
+            if (da>EPS and db< -EPS) or (db>EPS and da< -EPS):
+                var p := a.lerp(b,da/(da-db)) if da>0.0 else b.lerp(a,db/(db-da))
+                next.append(p)
+                if not ring.has(p):
+                    ring.append(p)
+            if db<=EPS:
+                next.append(b)
+                if db>= -EPS and not ring.has(b):
+                    ring.append(b)
+            else:
+                clipped = true
+            a = b
+            da = db
+        faces[i] = next if next.size()>=3 else PackedVector3Array()
+    if not clipped or ring.size()<3:
+        faces.append(PackedVector3Array())
+        return
+    var mid := Vector3.ZERO
+    for point in ring:
+        mid += point
+    mid /= ring.size()
+    var u := (ring[0]-mid).normalized()
+    var v := u.cross(limit.normal)
+    var order: Array[Vector2] = []
+    for i in ring.size():
+        var q := ring[i]-mid
+        order.append(Vector2(atan2(q.dot(v),q.dot(u)),i))
+    order.sort()
+    var cap := PackedVector3Array()
+    for entry in order:
+        cap.append(ring[int(entry.y)])
+    faces.append(cap)
+
+func _blank() -> void:
+    for n: Vector3 in [Vector3.LEFT,Vector3.RIGHT,Vector3.UP,Vector3.DOWN,Vector3.BACK,Vector3.FORWARD]:
+        var u := n.cross(Vector3.UP if n.y==0.0 else Vector3.RIGHT)*6.0
+        var v := n.cross(u)
+        var q := n*6.0
+        faces.append(PackedVector3Array([q-u-v,q-u+v,q+u+v,q+u-v]))
+    for face in planes:
+        _shave(face)
+    for i in 6:
+        faces.remove_at(0)
 
 func _cut(n: Vector3, distance: float) -> void:
     var face := Plane(n,distance)
     cuts.append(Vector4(n.x,n.y,n.z,distance))
-    for i in faces.size():
-        if not faces[i].is_empty():
-            faces[i] = _clip(faces[i],face)
-    faces.append(_polygon(face))
+    _shave(face)
     planes.append(face)
 
 func support(n: Vector3) -> float:
@@ -105,8 +134,7 @@ func support(n: Vector3) -> float:
     return far
 
 func finish(rng: RandomNumberGenerator, boundary: Plane = Plane()) -> void:
-    for limit in planes:
-        faces.append(_polygon(limit))
+    _blank()
     if boundary.normal.length_squared()>0.5:
         _cut(frame.transposed()*boundary.normal,-boundary.distance_to(center)/radius)
     # Cleave corners in directions near the three rhombohedral normals.
@@ -186,7 +214,9 @@ func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
             var b := poly[j]
             var steps := clampi(roundi(a.distance_to(b)*radius*9.0),1,15)
             for k in steps:
-                var p := a.lerp(b,float(k)/steps)
+                var p := a.lerp(b,float(k)/steps) if a<b else b.lerp(a,float(steps-k)/steps)
+                if k==0:
+                    p = a
                 var salt := grit.get_noise_3dv(p+Vector3.ONE*tone)
                 var chip := smoothstep(0.22,0.73,salt)*wear*wear
                 var width := edge*(1.0+0.71*salt)+0.041*chip
