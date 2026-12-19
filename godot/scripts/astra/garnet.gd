@@ -112,7 +112,7 @@ func _seal() -> void:
         var face := g.planes[i]
         var n := g.frame*face.normal
         if n.dot(pocket)+(n*axes).length()>face.d-0.055:
-            var lens := Enhydro.locate(g,bed)
+            var lens := Enhydro.locate(sites)
             pocket = lens[0]
             axes = lens[1]
             break
@@ -155,7 +155,7 @@ func _common(seed_v: int) -> void:
         var host := gems[4] if form==Form.CROWN else lead
         _pin("limonite","Limonite",host,Vector3(-hand*0.42,-0.38,1.0))
     if "enhydro" in common:
-        var lens := Enhydro.locate(lead,bed)
+        var lens := Enhydro.locate(sites)
         pocket = lens[0]
         axes = lens[1]
         _pin("enhydro","Enhydro",lead,Enhydro.rim(lead,pocket,axes))
