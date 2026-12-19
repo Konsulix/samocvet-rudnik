@@ -261,24 +261,44 @@ func _fracture(batch: Batch, mid: Vector3, n: Vector3, rim: PackedVector3Array,
     var steps := clampi(ceili(radius*width*23.0),2,8)
     var depth := minf(0.038,width*0.19)
     var focus := mid.lerp(rim[int(tone*(rim.size()-1))],0.26)
-    var prev := PackedVector3Array()
-    prev.resize(rim.size())
-    prev.fill(focus-n*(depth*0.91))
+    var prev := PackedVector3Array([focus-n*(depth*0.77)])
     for k in range(1,steps+1):
         var ring := PackedVector3Array()
         if k==steps:
             ring = rim
         else:
             var t := k/float(steps)
-            for p in rim:
+            # Coarser rings near the middle avoid a star of narrow
+            # triangles converging at the point of impact.
+            var segments := maxi(5,roundi(t*rim.size()))
+            for j in segments:
+                var at := float(j)*rim.size()/segments
+                var index := floori(at)
+                var p := rim[index].lerp(rim[(index+1)%rim.size()],at-index)
                 var sample := focus.lerp(p,t)
                 var f := grit.get_noise_3dv(sample*1.76)
                 var q := focus.lerp(p,t+f*0.36/steps)
                 var arc := 0.5+0.5*sin(37.0*q.distance_to(focus)+2.71*f+tone*5.0)
                 var irregular := clampf(0.42+0.54*arc+0.68*f,0.073,1.0)
-                ring.append(q-n*depth*(1.0-t*t)*irregular)
-        for j in ring.size():
-            batch.local_tri(prev[j-1],ring[j-1],ring[j],n,shade,uv)
-            if k>1:
-                batch.local_tri(prev[j-1],ring[j],prev[j],n,shade,uv)
+                var contour := lerpf(0.77,irregular,smoothstep(0.03,0.47,t))
+                ring.append(q-n*depth*(1.0-t*t)*contour)
+        _bridge(batch,n,prev,ring,shade,uv)
         prev = ring
+
+func _bridge(batch: Batch, n: Vector3, inner: PackedVector3Array,
+        outer: PackedVector3Array, shade: Color, uv: Vector2) -> void:
+    var a := inner.size()
+    var b := outer.size()
+    if a==1:
+        for i in b:
+            batch.local_tri(inner[0],outer[i-1],outer[i],n,shade,uv)
+        return
+    var u := 0
+    var v := 0
+    while u<a or v<b:
+        if (v+1)*a <= (u+1)*b:
+            batch.local_tri(inner[u%a],outer[v%b],outer[(v+1)%b],n,shade,uv)
+            v += 1
+        else:
+            batch.local_tri(inner[u%a],outer[v%b],inner[(u+1)%a],n,shade,uv)
+            u += 1
