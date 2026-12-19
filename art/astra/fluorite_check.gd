@@ -35,7 +35,14 @@ class Crystal:
         return false
 
     func pinned(p: Vector3, n: Vector3) -> bool:
-        return not mesh.intersect_segment(p+n*0.0007,p-n*0.0007).is_empty()
+        # A very short BVH probe may miss a narrow bevel. Intersect the
+        # original faces over a longer interval, then check the actual gap.
+        for i in range(0,points.size(),3):
+            var hit: Variant = Geometry3D.segment_intersects_triangle(
+                    p+n*0.25,p-n*0.25,points[i],points[i+1],points[i+2])
+            if hit != null and p.distance_to(hit) < 0.0001:
+                return true
+        return false
 
 func check(ok: bool, message: String) -> void:
     if not ok:
