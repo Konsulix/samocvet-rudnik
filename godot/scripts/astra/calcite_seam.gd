@@ -115,10 +115,7 @@ func _basis(axis: Vector3) -> Basis:
     return Basis(x,y,x.cross(y))
 
 func ground(x: float,z: float) -> Vector3:
-    var p := bed.point(x,z)
-    while p.y< -2.0:
-        p = bed.point(p.x*0.89,p.z*0.89)
-    return p
+    return bed.anchor(x,z)
 
 func _make(at: Vector3, basis: Basis, r: float, form: Habit.Form, h: float,
         angle: float, cut: float, boundary: Plane = Plane(), widths := Vector3.ONE) -> Habit:

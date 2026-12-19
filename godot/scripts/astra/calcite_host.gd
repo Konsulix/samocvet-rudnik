@@ -23,6 +23,7 @@ var normals := PackedVector3Array()
 var tints := PackedColorArray()
 var indices := PackedInt32Array()
 var envelope := PackedFloat32Array()
+var supports := PackedInt32Array()
 var contact := PackedByteArray()
 var faults := PackedVector3Array()
 var ids := {}
@@ -158,6 +159,8 @@ func _mesh() -> void:
 func _raster() -> void:
     envelope.resize(GRID*GRID)
     envelope.fill(-4.0)
+    supports.resize(GRID*GRID)
+    supports.fill(-1)
     var projected := PackedVector3Array()
     for p in points:
         projected.append(p*Vector3(GRID/(width*2.9),1,GRID/(depth*2.9))+Vector3(63.5,0,63.5))
@@ -178,7 +181,11 @@ func _raster() -> void:
                 var v := ((z-a.z)*b.x-(x-a.x)*b.z)/area
                 if u>=-0.00001 and v>=-0.00001 and u+v<=1.00001:
                     var ix := x+GRID*z
-                    envelope[ix] = maxf(envelope[ix],a.y+b.y*u+c.y*v)
+                    var height := a.y+b.y*u+c.y*v
+                    if height>envelope[ix]:
+                        envelope[ix] = height
+                        var corner := 0 if 1.0-u-v>maxf(u,v) else (1 if u>v else 2)
+                        supports[ix] = indices[k+corner]
     contact.resize(envelope.size())
 
 # Contact of late growth with the topmost face, in the same grid that
@@ -204,10 +211,23 @@ func bake() -> void:
         data[2*i+1] = contact[i]
     surface = ImageTexture.create_from_image(Image.create_from_data(GRID,GRID,false,Image.FORMAT_RG8,data))
 
-func point(x: float,z: float) -> Vector3:
+func _index(x: float,z: float) -> int:
     var u := clampi(roundi(63.5+GRID*x/(width*2.9)),0,GRID-1)
     var v := clampi(roundi(63.5+GRID*z/(depth*2.9)),0,GRID-1)
-    return Vector3(x,envelope[u+GRID*v],z)
+    return u+GRID*v
+
+func point(x: float,z: float) -> Vector3:
+    return Vector3(x,envelope[_index(x,z)],z)
+
+# A sample at the steep edge of a vug can be far from any corner in Y.
+# Grow from a vertex of the actual topmost triangle instead.
+func anchor(x: float,z: float) -> Vector3:
+    var i := _index(x,z)
+    while supports[i]<0:
+        x *= 0.89
+        z *= 0.89
+        i = _index(x,z)
+    return points[supports[i]]
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("bed_profile",surface)
