@@ -24,15 +24,14 @@ varying flat vec3 v;
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX)*transpose(strata);
     site = strata*VERTEX;
-    normal_site = strata*NORMAL;
+    normal_site = strata*(COLOR.rgb*2.0-1.0);
     u = normalize(m*vec3(1.0,0.36,-0.65));
     v = normalize(m*vec3(0.22,1.0,0.85));
 }
 
 void fragment() {
-    vec3 n = normalize(normal_site);
-    vec3 w = n*n;
-    w *= w;
+    vec3 w = normal_site*normal_site;
+    w = max(w*w,vec3(0.0003));
     w /= dot(w,vec3(1.0));
     vec3 p = site*vec3(0.56,0.64,0.51)+phase;
     vec3 scan = w.x*texture(stone,p.zy).rgb + w.y*texture(stone,p.xz).rgb + w.z*texture(stone,p.xy).rgb;
@@ -65,7 +64,7 @@ void fragment() {
     float heel = dot(joint_dir,vec2(site.z,-site.x));
     float face = smoothstep(-0.49,-0.10,axis/bed.x+0.29*fault.b);
     float chip = smoothstep(0.11,0.28,heel+0.56*site.y+0.31*cut.r+0.08*bump.x);
-    float weather = smoothstep(0.40,0.78,0.44*fault.b+0.16*fine.b+0.24*COLOR.g+0.28*face-0.26*chip);
+    float weather = smoothstep(0.40,0.78,0.44*fault.b+0.16*fine.b+0.24*COLOR.a+0.28*face-0.26*chip);
     float oxide = smoothstep(0.55,0.88,0.26*weather+0.45*fine.b+0.13*light+0.16*(1.0-joint));
     oxide = max(oxide,0.66*(1.0-smoothstep(0.0,0.043,abs(seam-edge)))*weather);
 
@@ -100,7 +99,7 @@ void fragment() {
     base = mix(base,vec3(0.116,0.039,0.012),oxide*0.73);
     base *= (0.124+1.89*light)*(0.53+0.88*dirt)*relief_light;
     base *= (0.45+0.57*joint+0.26*cut.g)*(0.82+0.18*smoothstep(-bed.y,-0.05,site.y));
-    base *= (rock==2 ? 1.19 : 1.0)*(0.81+0.35*COLOR.r)*(1.0-0.51*crack)*(1.0-0.36*fine.a);
+    base *= (rock==2 ? 1.19 : 1.0)*(0.90+0.16*fault.b)*(1.0-0.51*crack)*(1.0-0.36*fine.a);
     float shadow = texture(contact,site.xz/(2.65*bed.x)+0.5).r;
     shadow *= smoothstep(-0.38,-0.043,site.y+0.04);
     vec3 local = transpose(strata)*site;

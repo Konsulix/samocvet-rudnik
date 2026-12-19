@@ -190,7 +190,32 @@ func _shadows() -> ImageTexture:
     pic.generate_mipmaps()
     return ImageTexture.create_from_image(pic)
 
+# The rock may have a sharp shading crease but the scan crossing that
+# crease should never break into differently projected triangles. Accumulate
+# one projection normal per position and split only the lighting normals
+# at hard fractures. Placement queries used the original planes above.
+func _weather_edges() -> void:
+    var sums := {}
+    var vertices := rock.positions
+    for i in range(0,vertices.size(),3):
+        var a := vertices[i]
+        var b := vertices[i+1]
+        var c := vertices[i+2]
+        var weighted := rock.normals[i]*sqrt((b-a).cross(c-a).length())
+        for j in range(i,i+3):
+            var p := vertices[j]
+            sums[p] = sums.get(p,Vector3.ZERO)+weighted
+    for i in vertices.size():
+        var n := rock.normals[i]
+        var avg: Vector3 = sums[vertices[i]]
+        avg = avg.normalized() if avg.length_squared()>0.00000001 else n
+        var f := smoothstep(0.51,0.93,n.dot(avg))
+        rock.normals[i] = n.lerp(avg,0.11+0.78*f).normalized()
+        var tint := avg*0.5+Vector3.ONE*0.5
+        rock.tints[i] = Color(tint.x,tint.y,tint.z,rock.tints[i].g)
+
 func finish(parent: Node3D,field: RefCounted) -> void:
+    _weather_edges()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/gold_lode.gdshader")
     mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
