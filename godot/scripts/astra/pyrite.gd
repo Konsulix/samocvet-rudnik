@@ -30,7 +30,9 @@ var solar := Vector4.ZERO
 var spray := Vector4.ZERO
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x6da210d,Vector3(0.25,0.49,0.69))
+    # Mean exposed bed under the six primary silhouettes. Independent
+    # of the composition and the subsequent growth of small satellites.
+    return RockShare.roll(seed_v ^ 0x6da210d,Vector3(0.21,0.42,0.61))
 
 static func roll(seed_v: int) -> Dictionary:
     var stream := RandomNumberGenerator.new()
