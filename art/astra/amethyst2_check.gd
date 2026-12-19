@@ -1,6 +1,7 @@
 ## Run headless, passing an absolute path to this script. No game code needed.
 extends SceneTree
 
+const CARDS := [727,133,55,143,593,120]
 const Species := preload("res://scripts/astra/amethyst2.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -192,6 +193,29 @@ func audit(first: int, last: int) -> void:
         inspect(species,root,i)
         root.free()
 
+# Check the six card roots against the complete catalogue of labels,
+# silhouettes, rock types and sizes.
+func collection() -> void:
+    var badges := {}
+    var forms := {}
+    var hosts := {}
+    var shares := {}
+    for i in CARDS:
+        var specimen := Species.new()
+        var node := specimen._grow(i)
+        inspect(specimen,node,i)
+        var traits: Dictionary = node.get_meta("astra_genes")
+        for key in traits: badges[key] = traits[key]
+        forms[node.get_meta("composition")] = true
+        hosts[node.get_meta("rock_kind")] = true
+        shares[node.get_meta("rock_share").kind] = true
+        node.free()
+    check(badges==Species.BADGES,"missing badges "+str(badges))
+    check(forms.size()==6 and forms.has("spire"),"missing forms "+str(forms))
+    check(hosts.size()==3 and hosts.has("quartzite"),"missing stone "+str(hosts))
+    check(shares.size()==3,"missing share "+str(shares))
+    print("COLLECTION ",forms.keys()," ",hosts.keys()," ",shares.keys()," ",badges.values())
+
 func compare(a: Node3D, b: Node3D, seed_v: int) -> void:
     check(a.get_child_count()==b.get_child_count(),"node count %d"%seed_v)
     for key in ["rock_kind","rock_share","kind","composition","glow","grown","astra_genes"]:
@@ -225,7 +249,7 @@ func paired(seed_v: int) -> void:
     compare(a,b,seed_v)
 
 func repeats(workers: bool) -> void:
-    for i in [14,55,120,143,133,146,7,13,17,33,111,117,0,-1]:
+    for i in CARDS+[14,7,13,17,33,117,0,-1]:
         if workers: await paired(i)
         else: compare(Species.build(i),Species.build(i),i)
 
@@ -234,7 +258,9 @@ func _init() -> void:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.has("sample"):
+    if args.has("collection"):
+        collection()
+    elif args.has("sample"):
         for i in args[1].split(","):
             audit(int(i),int(i))
     elif args.has("audit"):

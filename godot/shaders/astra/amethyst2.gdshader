@@ -151,12 +151,16 @@ void fragment() {
     float summit = abs(old_h)-boundary.y-max(K*high(sides),K*high(-sides)-delay*growth);
     float roof = filled*(1.0-smoothstep(0.022,0.106,summit));
     optical *= 1.0-0.26*roof;
-    float gold = 0.0;
     if (zone==3 && id>=0 && id<4) {
-        gold = citrine(p,d,hit.w,abs(h),seed);
-        if (id>0) gold *= 0.64;
-        dye = mix(dye,vec3(0.13,0.88,2.56),gold);
-        optical += gold*hit.w*0.59;
+        // A shorter, earlier episode in the neighbouring points. Follow
+        // the oblique colour front through both legs of a reflected ray.
+        float height = abs(h)*(id==0 ? 0.458+0.087*seed : 0.198+0.236*seed);
+        float honey = hit.w*citrine(p,d,hit.w,height,seed);
+        if (internal>0.0) honey += internal*second.w*citrine(turn,mirror,second.w,height,seed);
+        float gold = honey/max(0.0001,path);
+        if (id>0) gold *= 0.11+0.32*seed;
+        dye = mix(dye,vec3(0.157,0.82,2.47),gold);
+        optical += gold*path*0.478;
     }
     if (id==-2) optical *= 0.35+0.38*seed;
     vec3 attenuation = exp2(-dye*optical);

@@ -142,9 +142,15 @@ void fragment() {
         chalcedony = mix(chalcedony,vec3(0.563,0.231,0.051),clamp(gold,0.0,1.0));
         float vein_curve = 0.29*sin(3.1*site.y+phase+0.49*site.x)+0.12*sin(6.2*site.x+4.8*site.y);
         float seam_v = UV.y-vein_curve+0.14*stains+0.051*fines;
-        float spine = vein(seam_v,0.136)+0.44*vein(seam_v-0.19,0.027);
-        host = mix(host,vec3(0.098,0.034,0.131),clamp(spine,0.0,1.0));
-        host = mix(host,vec3(0.448,0.174,0.024),vein(abs(seam_v)-0.098,0.019));
+        // The narrow external feeder is worn through in places, with
+        // patches of iron staining where the soft rock broke away.
+        float surviving = smoothstep(0.26,0.72,pocket.b+0.52*fines-0.17*hollow+0.19*cut);
+        float breadth = 0.072+0.066*surviving+0.029*stains;
+        float spine = vein(seam_v,breadth)+0.34*vein(seam_v-0.19,0.027);
+        vec3 filling = mix(vec3(0.052,0.031,0.072),vec3(0.129,0.061,0.171),pocket.b);
+        host = mix(host,filling,clamp(spine*(0.39+0.61*surviving),0.0,1.0));
+        float stain = vein(abs(seam_v)-0.78*breadth,0.021+0.017*feeder);
+        host = mix(host,vec3(0.286,0.123,0.033),stain*(0.11+0.83*surviving));
         host = mix(chalcedony*0.51,host,rind);
         polish = (1.0-rind)*smoothstep(0.34,0.867,abs(UV.y));
         grain = mix(grain,0.97+0.25*grain,polish);

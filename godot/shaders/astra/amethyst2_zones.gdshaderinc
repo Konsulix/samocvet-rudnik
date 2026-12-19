@@ -113,10 +113,10 @@ vec3 fissure(vec3 p,vec3 d,float reach,float h,vec3 extinction,float seed,float 
 
 // Fraction of the path in the citrine sector. Diffusion softens the front
 // without asking for a second transparent surface or a full ray march.
-float citrine(vec3 p,vec3 d,float reach,float h,float seed) {
-    vec3 n = normalize(vec3(0.72-1.34*seed,1.0,0.53));
-    float a = dot(p-vec3(0,0.516*h,0),n);
+float citrine(vec3 p,vec3 d,float reach,float height,float seed) {
+    vec3 n = normalize(vec3(0.75-1.42*seed,1.0,0.27+0.52*seed));
+    float a = dot(p-vec3(0,height,0),n);
     float b = a+dot(d,n)*reach;
     float depth = -min(a,b);
-    return smoothstep(-0.086,abs(a-b)+0.086,depth);
+    return smoothstep(-0.068,abs(a-b)+0.068,depth);
 }
