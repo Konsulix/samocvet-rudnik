@@ -1,0 +1,286 @@
+## Amethyst growing on a broken vein or into a split nodule.
+## Each stream belongs to one find. No mutable resources are shared by workers.
+extends RefCounted
+
+const TITLE := "Amethyst"
+const Bed := preload("res://scripts/astra/amethyst2_bed.gd")
+const Point := preload("res://scripts/astra/amethyst2_point.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const LIMIT := 12
+const EYE := Vector3(0,0.22,1)
+const BADGES := {
+    "geode":"Geode", "fan":"Fan", "bridge":"Bridge", "sceptre":"Sceptre",
+    "cathedral":"Cathedral", "phantom":"Snow ghost", "hematite":"Fire moss", "ametrine":"Ametrine"
+}
+
+var recipe_v: Dictionary
+var bed: Bed
+var points: Array[Point] = []
+var quartz := Batch.new()
+var rng := RandomNumberGenerator.new()
+var wear_rng := RandomNumberGenerator.new()
+var hand: float
+var pins := {}
+var genes := {}
+var grown := {}
+var anchors := PackedVector4Array()
+var frames := PackedVector4Array()
+var shapes := PackedVector4Array()
+var chips := PackedVector4Array()
+var count := 0
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x7db39a15,Vector3(0.26,0.48,0.68))
+
+static func recipe(seed_v: int) -> Dictionary:
+    var chooser := RandomNumberGenerator.new()
+    chooser.seed = seed_v ^ 0x1572bd48
+    var u := chooser.randf()
+    var form := "spire"
+    if u<0.19: form = "geode"
+    elif u<0.41: form = "fan"
+    elif u<0.565: form = "bridge"
+    elif u<0.705: form = "sceptre"
+    var mineral := chooser.randf()
+    var host := "quartzite" if mineral<0.38 else ("basalt" if mineral<0.74 else "rhyolite")
+    var inner := chooser.randf()
+    var zone := ""
+    if form!="geode":
+        if inner<0.206: zone = "phantom"
+        elif inner<0.366: zone = "hematite"
+        elif inner<0.505: zone = "ametrine"
+    var stepped := chooser.randf()<0.235 and form in ["spire","bridge","sceptre"]
+    var hue := chooser.randf()
+    var shade := chooser.randf_range(0.87,1.29)
+    var age := 0.038+0.79*pow(chooser.randf(),0.76)
+    return {form = form, rock = host, zone = zone, stepped = stepped,
+            hue = hue, shade = shade, age = age, share = rock_share(seed_v)}
+
+static func build(seed_v: int) -> Node3D:
+    return new()._grow(seed_v)
+
+func _f(low: float, high: float) -> float:
+    return rng.randf_range(low,high)
+
+func _grow(seed_v: int) -> Node3D:
+    recipe_v = recipe(seed_v)
+    rng.seed = seed_v ^ 0x22f96132
+    wear_rng.seed = seed_v ^ 0x38d068e7
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    var geode: bool = recipe_v.form=="geode"
+    bed = Bed.new(seed_v,recipe_v.rock,recipe_v.share.kind,geode)
+    var root := Node3D.new()
+    root.name = TITLE
+    match recipe_v.form:
+        "spire": _spire()
+        "fan": _fan()
+        "bridge": _bridge()
+        "sceptre": _sceptre()
+        "geode": _geode()
+    if recipe_v.zone!="":
+        var focus := 0.57 if recipe_v.zone=="hematite" else (0.45 if recipe_v.zone=="ametrine" else 0.70)
+        _pin(recipe_v.zone,points[0],focus)
+    if recipe_v.stepped: _cathedral()
+    if not geode: _footwall(seed_v)
+    bed.build(root)
+    _bake_points(root)
+    _label()
+    root.set_meta("kind","geode" if geode else "cluster")
+    root.set_meta("composition",recipe_v.form)
+    root.set_meta("rock_kind",recipe_v.rock)
+    root.set_meta("rock_share",recipe_v.share)
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",grown)
+    root.set_meta("glow",Color("514477").lerp(Color("764163"),recipe_v.hue))
+    return root
+
+func _pin(key: String, gem: Point, fraction: float) -> void:
+    pins[key] = [gem,fraction]
+    genes[key] = BADGES[key]
+
+func _label() -> void:
+    for key in pins:
+        var gem: Point = pins[key][0]
+        var focus := gem.foot.lerp(gem.tip(),pins[key][1])
+        var marker := gem.marker(quartz,focus,EYE.normalized())
+        if not marker.is_empty(): grown[key] = [marker]
+
+func _point(base: Vector3, direction: Vector3, r: float, length: float, both := false,
+        roll := -100.0, tag := "") -> Point:
+    var turn := _f(0,TAU) if roll < -90.0 else roll
+    var gem := Point.new(base,direction,r,length,turn,recipe_v.age,wear_rng,both,tag)
+    points.append(gem)
+    return gem
+
+func _root(x: float, z: float, dx: float, dz: float, r: float, length: float) -> Point:
+    var p := bed.at(Vector2(hand*x,z))
+    var axis := Vector3(hand*dx,1.0,dz).normalized()
+    var depth := minf(0.158,r*(0.66+0.16*absf(dx)))+0.024
+    bed.contact(p,r*1.76+0.055,1.21)
+    bed.contact(p+axis*length*0.17,r*2.35,0.44)
+    return _point(p-depth*axis,axis,r,length+depth)
+
+# A broad, oblique main prism. One lower, diverging generation grows out of
+# the sheltered side. A small gap separates the two tips in the first view.
+func _spire() -> void:
+    var dx := _f(-0.41,-0.047)
+    _root(_f(-0.13,0.046),_f(-0.149,-0.052),dx,_f(-0.18,0.12),_f(0.336,0.462),_f(1.43,1.96))
+    _root(_f(0.239,0.405),_f(-0.14,0.13),_f(0.29,0.79),_f(-0.16,0.19),_f(0.178,0.275),_f(0.82,1.36))
+    _root(-0.34,_f(-0.056,0.21),dx-_f(0.14,0.68),_f(0.04,0.34),_f(0.12,0.238),_f(0.48,1.0))
+    if rng.randf()<0.65:
+        _root(0.14,-0.255,_f(-0.05,0.31),-_f(0.186,0.443),_f(0.116,0.219),_f(0.77,1.41))
+    _root(_f(-0.13,0.20),0.21,_f(-0.06,0.52),_f(0.28,0.68),_f(0.103,0.194),_f(0.4,0.76))
+
+func _fan() -> void:
+    var tilt := _f(-0.27,0.12)
+    var main := _root(-0.056,-0.085,tilt,_f(-0.14,0.04),_f(0.229,0.328),_f(1.39,1.76))
+    var wing := rng.randi_range(2,4)
+    for sign_x: float in [-1.0,1.0]:
+        var number := wing if sign_x<0 else rng.randi_range(2,4)
+        for i in number:
+            var s := float(i+1)/number
+            var angle := tilt+sign_x*(_f(0.82,1.10)*s+0.069)
+            var length := _f(1.01,1.62)*(1.0-0.30*s)
+            var r := _f(0.121,0.225)*(1.1-0.23*s)
+            _root(sign_x*s*0.37,_f(-0.179,0.13),tan(angle),_f(-0.23,0.28),r,length)
+    for i in rng.randi_range(2,4):
+        _root(_f(-0.34,0.3),_f(0.1,0.26),_f(-0.91,0.83),_f(0.42,0.87),_f(0.10,0.165),_f(0.46,0.94))
+    _pin("fan",main,0.87)
+
+# A later, doubly terminated crystal lies across two younger supports.
+func _bridge() -> void:
+    var axis := Vector3(hand,_f(0.38,0.80),_f(-0.34,0.13)).normalized()
+    var center := Vector3(0,_f(0.61,0.74),_f(0.009,0.14))
+    var half := _f(0.994,1.234)
+    var main := _point(center-axis*half,axis,_f(0.247,0.348),2.0*half,true)
+    for s: float in [-1.0,1.0]:
+        var target := center+axis*s*_f(0.28,0.49)
+        var p := bed.at(Vector2(target.x*0.77,-0.028))
+        var d := target-p
+        var r := _f(0.163,0.252)
+        _point(p-d.normalized()*0.13,d,r,d.length()+0.265)
+        bed.contact(p,r*2.23,1.3)
+    _root(-0.21,-0.20,_f(-0.46,-0.13),_f(-0.27,0.02),_f(0.20,0.29),_f(1.08,1.49))
+    _root(0.19,-0.23,_f(-0.17,0.24),_f(-0.23,0.08),_f(0.12,0.205),_f(0.73,1.24))
+    _root(0.43,0.13,_f(0.28,0.79),_f(0.12,0.42),_f(0.153,0.235),_f(0.49,0.82))
+    _pin("bridge",main,0.827)
+
+func _sceptre() -> void:
+    var p := bed.at(Vector2(-0.084*hand,-0.031))
+    var d := Vector3(hand*_f(-0.44,-0.056),1.0,_f(-0.11,0.15)).normalized()
+    var rise := _f(0.64,1.07)
+    var r := _f(0.293,0.427)
+    var roll := _f(0,TAU)
+    var head := _point(p+d*(rise-0.16),d,r,r*_f(2.81,3.83),true,roll)
+    _point(p-d*0.15,d,r*_f(0.42,0.59),rise+0.53,false,roll+_f(-0.09,0.09),"stem")
+    bed.contact(p,r*1.19,1.33)
+    _root(0.28,-0.117,_f(0.28,0.61),_f(-0.26,0.11),_f(0.156,0.264),_f(0.77,1.29))
+    _root(0.25,0.109,_f(0.59,1.26),_f(0.14,0.47),_f(0.12,0.19),_f(0.40,0.87))
+    _root(-0.352,-0.126,_f(-0.96,-0.39),_f(-0.11,0.23),_f(0.112,0.181),_f(0.45,0.95))
+    _pin("sceptre",head,0.234)
+
+func _cathedral() -> void:
+    var lead := points[0]
+    var offset := lead.axes.transposed()*Vector3(-hand,0.05,0.66)
+    var theta := atan2(offset.z,offset.x)
+    var spin := lead.axes.get_rotation_quaternion()
+    var align := Basis(Quaternion(Vector3.UP,lead.axes.y)).transposed()*Basis(spin)
+    var turn := atan2(align.z.x,align.z.z)
+    var number := rng.randi_range(7,12)
+    for i in number:
+        var a := theta+_f(-0.72,0.95)
+        var across := lead.axes*Vector3(cos(a),0,sin(a))
+        var s := float(i)/number
+        var radius := lead.radius*_f(0.199,0.426)
+        var start := lead.foot.lerp(lead.tip(),0.18)+across*lead.radius*_f(0.67,0.91)
+        var length := lead.high*lead.radius*(0.75-0.41*s)
+        var gem := _point(start,lead.axes.y+across*_f(-0.01,0.111),radius,length,
+            lead.double_tip,turn+_f(-0.065,0.065))
+        if i==0: _pin("cathedral",gem,0.89)
+
+# A field of young points, grouped into several local colonies. Only the
+# matrix changes when a larger margin of stone is exposed around the vein.
+func _footwall(seed_v: int) -> void:
+    rng.seed = seed_v ^ 0x4483ec21
+    var phase := _f(0,TAU)
+    var groups := rng.randi_range(5,9)
+    for j in groups:
+        var a := TAU*(j+_f(-0.28,0.28))/groups+phase
+        var q := Vector2.from_angle(a)*Vector2(_f(0.42,0.628),_f(0.286,0.383))
+        var height := _f(0.72,1.27)
+        var gather := rng.randi_range(10,23)
+        for i in gather:
+            var offset := Vector2.from_angle(_f(0,TAU))*_f(0,0.204)
+            var xz := (q+offset).clamp(Vector2(-0.704,-0.424),Vector2(0.704,0.424))
+            var r := _f(0.025,0.065)
+            if i<2: r = _f(0.071,0.132)
+            if i==0 and j%2==0: r = _f(0.113,0.164)
+            var d := Vector3(q.x*_f(0.41,1.29)+_f(-0.32,0.32),1.0,q.y*1.28+_f(-0.31,0.33))
+            var p := bed.at(xz)
+            var length := r*_f(1.75,3.38)*height
+            var depth := r*0.74+0.027
+            bed.contact(p,r*2.19+0.011,1.12)
+            _point(p-d.normalized()*depth,d,r,length+depth)
+
+func _geode() -> void:
+    # Larger terminations emerge on one shoulder of the bowl. The opposite
+    # wall is short and densely packed, preserving a dark well in the middle.
+    var start := PI*0.5+_f(-0.85,0.85)
+    var count_big := rng.randi_range(5,9)
+    for i in count_big:
+        var a := start+_f(-0.81,0.81)
+        var r := _f(0.075,0.133) if i else _f(0.162,0.216)
+        var span := _f(0.57,0.86)*bed.mouth
+        var p := bed.polar(a,span)
+        var d := bed.basis*Vector3(-cos(a)+_f(-0.23,0.23),_f(0.48,1.06),-sin(a))
+        var length := r*_f(2.18,3.07)
+        var gem := _point(p-d.normalized()*r,d,r,length+r)
+        bed.contact(p,2.1*r,1.16)
+        if i==0: _pin("geode",gem,0.76)
+    var total := roundi(515*bed.mouth*bed.size.x*bed.size.y)
+    var phase := _f(-PI,PI)
+    for i in total:
+        var a := i*2.39996323+phase+_f(-0.052,0.052)
+        var v := minf(0.987,sqrt((i+rng.randf())/total))
+        var p := bed.polar(a,v*bed.mouth)
+        var arc := 0.71+0.26*cos(4.0*a+phase)+0.29*sin(7.0*a-3.0*v)
+        var size := _f(0.031,0.072)*(0.86+0.26*arc)
+        var height := _f(1.54,2.91)*size*(1.0+0.21*arc)
+        var rise := sqrt(maxf(0.03,1.0-v*v))
+        var d := bed.basis*Vector3(-cos(a)*v+_f(-0.32,0.32),rise+_f(0.04,0.39),-sin(a)*v+_f(-0.34,0.34))
+        var bury := 0.83*size+0.021
+        _point(p-d.normalized()*bury,d,size,height+bury)
+        bed.contact(p,2.24*size,1.14)
+
+func _bake_points(root: Node3D) -> void:
+    anchors.resize(LIMIT)
+    frames.resize(LIMIT)
+    shapes.resize(LIMIT)
+    chips.resize(LIMIT*3)
+    for prism in points:
+        var id := -1
+        if count<LIMIT and (prism.radius>=0.094 or count<6):
+            id = count
+            count += 1
+            var p := prism.foot
+            var q := prism.axes.get_rotation_quaternion().inverse()
+            anchors[id] = Vector4(p.x,p.y,p.z,prism.radius)
+            frames[id] = Vector4(q.x,q.y,q.z,q.w)
+            shapes[id] = Vector4(-prism.high if prism.double_tip else prism.high,
+                    prism.delay,prism.phase,prism.chips.size())
+            for j in prism.chips.size(): chips[3*id+j] = prism.chips[j]
+        prism.draw(quartz,id)
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/amethyst2.gdshader")
+    bed.bind(mat)
+    mat.set_shader_parameter("anchors",anchors)
+    mat.set_shader_parameter("frames",frames)
+    mat.set_shader_parameter("shapes",shapes)
+    mat.set_shader_parameter("chips",chips)
+    mat.set_shader_parameter("total",count)
+    mat.set_shader_parameter("hue",recipe_v.hue)
+    mat.set_shader_parameter("density",recipe_v.shade)
+    mat.set_shader_parameter("zone",["","phantom","hematite","ametrine"].find(recipe_v.zone))
+    mat.set_shader_parameter("iron",load("res://assets/astra/amethyst2_iron.png"))
+    quartz.finish(root,"VioletQuartz",mat,"crystal")

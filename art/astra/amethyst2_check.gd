@@ -1,6 +1,7 @@
 ## Run headless, passing an absolute path to this script. No game code needed.
 extends SceneTree
 
+const Species := preload("res://scripts/astra/amethyst2.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 var failures := 0
@@ -44,7 +45,21 @@ func planes() -> void:
                     "bad winding point %d, vertex %d"%[i,j])
     print("HULLS 200, cuts ",scars,", worst overshoot ",worst)
 
+func census() -> void:
+    var counts := {}
+    for i in range(1,4097):
+        var v := Species.recipe(i)
+        var traits := [v.form,v.share.kind,v.rock,v.zone if v.zone!="" else "plain"]
+        if v.stepped: traits.append("cathedral")
+        if "companion" in v and v.companion!="": traits.append(v.companion)
+        for key in traits: counts[key] = counts.get(key,0)+1
+        if i<=96: print("SEED ",i," ",traits," hue %.2f wear %.2f density %.2f"%[v.hue,v.age,v.shade])
+    print("CENSUS 4096 ",counts)
+
 func _init() -> void:
-    planes()
+    if OS.get_cmdline_user_args().has("census"):
+        census()
+    else:
+        planes()
     print("FAILURES ",failures)
     quit(1 if failures>0 else 0)
