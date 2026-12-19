@@ -25,6 +25,8 @@ func _init(seed_v: int, rock: Schist, hosts: Array[Crystal]) -> void:
     rng.seed = seed_v ^ 0x494ac96e
     _index()
     _survey()
+    if ranking.is_empty():
+        return
     _reserve()
     _spread()
 

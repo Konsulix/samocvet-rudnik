@@ -43,10 +43,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
     integ = clampi(int(opts.get("integ",100)),0,100)
-    rng.seed = seed_v ^ 0x7a381d90
-    traits.seed = seed_v ^ 0x7fe45903
-    _arrange(seed_v)
-    sites = Sites.new(seed_v,bed,gems)
+    _layout(seed_v)
     if integ<88:
         _damage(seed_v)
     _palette()
@@ -57,6 +54,20 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",glow)
     return root
+
+# In a crowded crown all the small shelves can be roofed over. Expose a
+# wider shoulder of the same rock before cutting any damage into the gems.
+func _layout(seed_v: int) -> void:
+    for spread: float in [1.0,1.15,1.36]:
+        rng.seed = seed_v ^ 0x7a381d90
+        traits.seed = seed_v ^ 0x7fe45903
+        gems.clear()
+        genes.clear()
+        anchors.clear()
+        _arrange(seed_v,spread)
+        sites = Sites.new(seed_v,bed,gems)
+        if sites.life.size()>=22 and sites.slot.size>=0.061:
+            break
 
 # Independent stream. The starting shape, orientation, age and matrix are
 # identical for all conditions of one find. Cut away from embedded roots.
@@ -114,7 +125,7 @@ func _common(seed_v: int) -> void:
         bed.limonite = true
         _pin("limonite","Limonite",lead,Vector3(-hand*0.42,-0.38,1.0))
 
-func _arrange(seed_v: int) -> void:
+func _arrange(seed_v: int, spread := 1.0) -> void:
     var roll := traits.randf()
     if roll<0.20:
         form = Form.PAIR
@@ -148,7 +159,8 @@ func _arrange(seed_v: int) -> void:
         slope *= 0.53
         pitch *= 0.68
         size.y *= 0.82
-    var frame := Basis(Vector3.BACK,slope)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.22,0.22))
+    size *= Vector3(spread,1.0,spread)
+    var frame := Basis(Vector3.BACK,slope/spread)*Basis(Vector3.RIGHT,pitch/spread)*Basis(Vector3.UP,_f(-0.22,0.22))
     bed = Schist.new(seed_v,frame,size)
     match form:
         Form.PAIR: _pair()
