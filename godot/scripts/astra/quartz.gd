@@ -1,8 +1,15 @@
-## A hexagonal prism terminated by two interleaved sets of rhombohedral planes.
-## All positions in the batch's optical frame are measured in prism radii.
+## Rock crystal. The older shared geometry functions below are still used by
+## amethyst. This species has its own solids, clusters and optical material.
 extends RefCounted
 
+const TITLE := "Rock Crystal"
 const Batch := preload("res://scripts/astra/batch.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x6ab318d1,Vector3(0.20,0.46,0.69))
+
+# Shared legacy prism helper. Positions are measured in prism radii.
 
 static func basis(direction: Vector3, roll: float) -> Basis:
     return Basis(Quaternion(Vector3.UP, direction.normalized())) * Basis(Vector3.UP, roll)

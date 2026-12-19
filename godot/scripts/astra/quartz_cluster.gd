@@ -1,0 +1,234 @@
+## Rock crystal. Each growth habit has its own scaffold and its own negative
+## space. The bed margin, colour, facets and internal deposits roll separately.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Point := preload("res://scripts/astra/quartz_point.gd")
+const Crag := preload("res://scripts/astra/quartz_crag.gd")
+const LIMIT := 16
+const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray"]
+const LABELS := ["","Japan twin","Cathedral","Sceptre","Bridge","Ice fan"]
+const INCLUSIONS := ["","rutile","garden","iris"]
+const NAMES := ["","Gold rutile","Green ghost","Iris veil"]
+enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY }
+enum Deposit { WATER, RUTILE, GARDEN, IRIS }
+
+var rng := RandomNumberGenerator.new()
+var facets := RandomNumberGenerator.new()
+var crag: Crag
+var habit: int
+var inclusion: int
+var hand: float
+var mist: float
+var cast: float
+var points: Array[Point] = []
+var roots := PackedVector4Array()
+var genes := {}
+var grown := {}
+
+static func draws(seed_v: int) -> Vector2i:
+    var traits := RandomNumberGenerator.new()
+    traits.seed = seed_v ^ 0x4ab35fc6
+    var u := traits.randf()
+    var v := traits.randf()
+    var form := Habit.ALPINE
+    if u<0.15: form = Habit.JAPAN
+    elif u<0.34: form = Habit.CATHEDRAL
+    elif u<0.47: form = Habit.SCEPTRE
+    elif u<0.59: form = Habit.BRIDGE
+    elif u<0.72: form = Habit.SPRAY
+    var inside := Deposit.WATER
+    if v<0.15: inside = Deposit.RUTILE
+    elif v<0.29: inside = Deposit.GARDEN
+    elif v<0.40: inside = Deposit.IRIS
+    return Vector2i(form,inside)
+
+func _f(low: float, high: float) -> float:
+    return rng.randf_range(low,high)
+
+func _badge(key: String, label: String, anchor: Array) -> void:
+    genes[key] = label
+    grown[key] = [anchor]
+
+func _point(start: Vector3, dir: Vector3, length: float, r: float,
+        roll: float, pointed := false, flat := 1.0) -> Point:
+    var fog := mist+0.27*(1.0-smoothstep(0.09,0.30,r))
+    var p := Point.new(facets,start,dir,roll,length,r,fog,pointed,flat)
+    points.append(p)
+    return p
+
+func _plant(x: float, z: float, dir: Vector3, length: float, r: float,
+        roll := -10.0, flat := 1.0) -> Point:
+    var q := Vector2(x*hand,z)
+    var site := crag.pin(q)
+    if not site.is_finite():
+        site = crag.pin(q*0.75)
+    dir.x *= hand
+    dir = dir.normalized()
+    var depth := 0.67*r+0.026
+    var p := _point(site-dir*depth,dir,length+depth,r,_f(0,TAU) if roll < -9 else roll,false,flat)
+    crag.shadow(site,1.86*r+0.042,0.92)
+    crag.shadow(site+dir*(r*0.79),1.31*r+0.059,0.77)
+    roots.append(Vector4(site.x,site.z,r,points.size()-1))
+    return p
+
+# A broad, clear window, one high spur behind and a much lower counterweight.
+func _alpine() -> void:
+    var height := _f(1.52,1.96)
+    var lean := _f(0.095,0.36)
+    var width := _f(0.32,0.447)
+    _plant(-0.09,0.035,Vector3(lean,1,_f(-0.13,0.13)),height,width)
+    _plant(-0.34,-0.085,Vector3(_f(-0.70,-0.24),1,-0.09),height*_f(0.46,0.71),width*_f(0.46,0.67))
+    _plant(0.31,-0.12,Vector3(lean+_f(0.28,0.64),1,-0.13),height*_f(0.31,0.56),width*_f(0.37,0.61))
+    if rng.randf()<0.56:
+        _plant(-0.05,-0.30,Vector3(-0.11,1,-0.36),height*_f(0.45,0.72),width*0.49)
+    _plant(-0.28,0.19,Vector3(-0.34,1,0.52),_f(0.31,0.56),_f(0.12,0.18))
+
+# The pair shares a nucleation site. Tilt the entire 84°33' V in space.
+func _japan() -> void:
+    var opening := deg_to_rad(42.275)
+    var twist := _f(-0.15,0.15)
+    var axis := Basis(Vector3.UP,_f(-0.24,0.24))*Basis(Vector3.BACK,twist)
+    var r := _f(0.307,0.392)
+    var height := _f(1.45,1.77)
+    for i in 2:
+        var dir := axis*Vector3.UP.rotated(Vector3.BACK,opening if i==0 else -opening)
+        _plant(0,0,dir,height,r,PI*0.5+_f(-0.28,0.28),_f(0.69,0.88))
+        height *= _f(0.79,1.04)
+        r *= _f(0.83,1.05)
+    _plant(0.068,-0.20,Vector3(0.14,1,-0.42),_f(0.44,0.67),_f(0.127,0.174))
+    for sign_x: float in [-1.0,1.0]:
+        _plant(sign_x*0.36,0.077,Vector3(sign_x*1.35,1,0.49),_f(0.39,0.72),_f(0.123,0.198))
+
+# Parallel growth in stepped ribs. Leave one long unbroken front face.
+func _cathedral() -> void:
+    var dir := Vector3(_f(-0.06,0.19),1,_f(-0.12,0.11))
+    var roll := _f(0.0,TAU)
+    var h := _f(1.62,2.03)
+    var r := _f(0.255,0.34)
+    _plant(-0.065,0.025,dir,h,r,roll)
+    for sign_x: float in [-1.0,1.0]:
+        var start := _f(0.66,0.85)
+        for i in 3:
+            var x := -0.035+sign_x*(0.239+0.153*i)
+            var z := _f(-0.16,0.105)
+            var shaft := dir+Vector3(sign_x*(0.062+0.039*i),0,z*0.28)
+            _plant(x,z,shaft,h*start,r*_f(0.55,0.81),roll+_f(-0.12,0.12))
+            start -= _f(0.14,0.21)
+    for i in 3:
+        var x := (i-1)*0.209+0.04
+        var z := -0.26 if i==1 else _f(0.18,0.25)
+        var length := 0.79 if i==1 else _f(0.30,0.57)
+        _plant(x,z,dir+Vector3(x*0.21,0,z*0.34),h*length,r*_f(0.39,0.59),roll+0.07)
+
+# A second generation encloses the end of a much narrower older prism.
+func _sceptre() -> void:
+    var axis := Vector3(_f(0.10,0.35),1,_f(-0.08,0.11)).normalized()
+    var dir := axis*Vector3(hand,1,1)
+    var r := _f(0.315,0.425)
+    var roll := _f(0,TAU)
+    var shaft := _f(0.75,0.96)
+    var site := crag.pin(Vector2(-0.155*hand,0.02))
+    _point(site+dir*shaft,dir,r*_f(3.07,3.54),r,roll,true)
+    _plant(-0.155,0.02,axis,shaft+0.91*r,r*_f(0.40,0.58),roll)
+    _plant(-0.38,-0.08,Vector3(_f(-0.52,-0.25),1,-0.06),_f(0.67,1.1),_f(0.156,0.226))
+    _plant(0.23,-0.17,Vector3(0.60,1,-0.29),_f(0.51,0.82),_f(0.146,0.191))
+    _plant(0.24,0.17,Vector3(0.33,1,0.57),_f(0.32,0.49),0.127)
+
+# A double-ended crystal resting across two pillars, with air underneath.
+func _bridge() -> void:
+    var axis := Vector3(hand,_f(0.18,0.44),_f(-0.15,0.15)).normalized()
+    var mid := Vector3(0,_f(0.84,1.08),0.015)
+    var length := _f(2.07,2.52)
+    var r := _f(0.296,0.37)
+    _point(mid-axis*length*0.5,axis,length,r,_f(0,TAU),true)
+    for sign_x: float in [-1.0,1.0]:
+        var foot := Vector2(hand*sign_x*0.41,-0.047)
+        var support := crag.pin(foot)
+        var end := mid+axis*(sign_x*length*0.209)+Vector3(0,0.05,-0.055)
+        var dir := (end-support).normalized()
+        _plant(foot.x*hand,foot.y,dir*Vector3(hand,1,1),support.distance_to(end),_f(0.17,0.239))
+        _plant(sign_x*0.49,0.09,Vector3(sign_x*0.62,1,0.36),_f(0.33,0.60),_f(0.111,0.154))
+    _plant(0.42,-0.24,Vector3(0.12,1,-0.21),_f(0.71,1.14),0.169)
+
+func _spray() -> void:
+    var angle := _f(-0.29,0.29)
+    var tall := _f(1.47,1.78)
+    _plant(0,0.064,Vector3(sin(angle),cos(angle),0.1),tall,_f(0.191,0.258))
+    for sign_x: float in [-1.0,1.0]:
+        var count := rng.randi_range(4,6)
+        for i in count:
+            var u := (i+1.0)/count
+            var theta := angle*(1.0-u)+sign_x*(1.05*u+_f(-0.078,0.11))
+            var z := _f(-0.21,-0.10) if i%2==0 else _f(0.03,0.17)
+            var h := tall*(1.0-0.42*u)*_f(0.78,1.08)
+            _plant(sign_x*u*0.33,z,Vector3(sin(theta),cos(theta),z*1.41),h,_f(0.093,0.166))
+    _plant(-0.18,0.22,Vector3(-0.32,1,0.55),_f(0.54,0.85),0.134)
+
+func _grow(seed_v: int, share: Dictionary) -> void:
+    rng.seed = seed_v ^ 0x71f0ae65
+    facets.seed = seed_v ^ 0x305b06ee
+    var style := draws(seed_v)
+    habit = style.x
+    inclusion = style.y
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    mist = lerpf(0.075,0.66,pow(_f(0,1),0.84))
+    cast = _f(0.0,1.0)
+    var size := [0.872,0.96,0.94,0.84,1.04,0.98][habit] as float
+    crag = Crag.new(seed_v,size*_f(0.95,1.075),share.kind)
+    match habit:
+        Habit.JAPAN: _japan()
+        Habit.CATHEDRAL: _cathedral()
+        Habit.SCEPTRE: _sceptre()
+        Habit.BRIDGE: _bridge()
+        Habit.SPRAY: _spray()
+        _: _alpine()
+    if habit!=Habit.ALPINE:
+        var piece := points[1] if habit in [Habit.JAPAN,Habit.CATHEDRAL,Habit.SPRAY] else points[0]
+        var level := 0.21 if habit==Habit.SCEPTRE else 0.77
+        _badge(HABITS[habit],LABELS[habit],piece.anchor(level))
+    if inclusion!=Deposit.WATER:
+        var level := 0.61 if inclusion==Deposit.GARDEN else 0.50
+        _badge(INCLUSIONS[inclusion],NAMES[inclusion],points[0].anchor(level))
+
+func _glass(root: Node3D) -> Batch:
+    var crystal := Batch.new()
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/quartz.gdshader")
+    crag.bind(mat)
+    var params := {}
+    for key in ["cores","spins","widths","crowns","cuts","traits"]:
+        var uniform := PackedVector4Array()
+        uniform.resize(LIMIT)
+        params[key] = uniform
+    for i in points.size():
+        var p := points[i]
+        p.emit(crystal,i)
+        var q := p.frame.get_rotation_quaternion().inverse()
+        params.cores[i] = Vector4(p.origin.x,p.origin.y,p.origin.z,p.radius)
+        params.spins[i] = Vector4(q.x,q.y,q.z,q.w)
+        params.widths[i] = p.widths
+        params.crowns[i] = p.crown
+        params.cuts[i] = p.chip
+        params.traits[i] = Vector4(p.height,p.phase,p.haze,p.wear)
+    for key in params: mat.set_shader_parameter(key,params[key])
+    mat.set_shader_parameter("count",points.size())
+    mat.set_shader_parameter("inclusion",inclusion)
+    mat.set_shader_parameter("tint",cast)
+    mat.set_shader_parameter("growth",load("res://assets/astra/quartz_growth.png"))
+    mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
+    crystal.finish(root,"Points",mat,"crystal")
+    return crystal
+
+func make(seed_v: int, share: Dictionary) -> Node3D:
+    _grow(seed_v,share)
+    var root := Node3D.new()
+    root.name = "Rock Crystal"
+    crag.finish(root)
+    var glass := _glass(root)
+    glass.set_mass(root,crag.slab,2.65)
+    root.set_meta("rock_share",share)
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",grown)
+    root.set_meta("glow",Color("26465c").lerp(Color("71503a"),cast*cast))
+    return root
