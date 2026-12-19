@@ -105,23 +105,25 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     float key = clamp(0.48+0.31*face.y-0.19*face.x+0.27*mirror.y+0.18*(frame*mid).y
                       +0.21*(cloud.g-0.5),0.015,1.0);
     float sky = clamp(0.43+0.41*look.y-0.29*look.x+0.13*face.y,0.0,1.0);
-    float strength = (0.036+0.73*sky*sky)*(0.41+0.59*bounce);
+    float strength = (0.011+0.72*sky*sky)*(0.30+0.70*bounce);
     vec3 outside = mix(vec3(0.018,0.021,0.038),vec3(0.99,0.94,0.87),strength);
     vec3 catch_v = bank_light(normalize(mirror+frame*last*0.31));
     outside += catch_v*(0.028+0.083*bounce)+vec3(0.034,0.041,0.048)*tir;
     vec3 scene = mix(outside,through.rgb,through.a);
     float deposition = 1.0-exp2(-length_v*1.29);
-    float scatter = (0.058+0.44*key*key+0.061*dust.g)*(1.0-0.46*through.a);
+    float clear = smoothstep(0.39,0.72,lo(water));
+    float scatter = (0.041+0.405*key*key+0.040*dust.g)*(1.0-0.46*through.a);
+    scatter *= 1.0-0.72*clear;
     vec3 body = scene*filter_v+deposition*tint*scatter*(0.64+0.52*filter_v);
     vec3 glint = mix(vec3(1.0,0.946,0.89),tint,0.37);
     float fog = smoothstep(0.67,1.07,0.53*cloud.r+0.47*silk.r+0.36*wear+0.4*base);
-    fog = 1.0-exp2(-length_v*(0.058*wear+0.39*base*wear+fog*(0.23+wear)));
-    float alpha = 0.18+0.31*deposition+0.24*bounce+0.32*fog;
+    fog = 1.0-exp2(-length_v*(0.034*wear+0.36*base*wear+fog*(0.12+0.75*wear)));
+    float alpha = 0.18+(0.31-0.25*clear)*deposition+0.24*bounce+0.36*fog;
     alpha = mix(alpha,1.0,through.a);
     float fringe = max(0.0,segment(shell,depth)-segment(kernel,depth));
     float ledge = smoothstep(0.35,0.76,cloud.g+0.15*dust.g);
     body += glint*min(0.45,fringe)*(0.023+0.23*ledge)*(0.4+0.6*wear);
-    body += glint*(dust.b*0.19+silk.b*0.083)*shadow*(0.19+wear);
+    body += glint*(dust.b*0.145+silk.b*0.061)*shadow*(0.12+wear);
     if (deposit==1 && radius>0.18) {
         vec4 rust = ghost(shell,kernel,depth,silk,0.34+0.91*key);
         float mask = rust.a*(owner==0 ? 1.0 : 0.62);
@@ -177,7 +179,7 @@ void fragment() {
     float ridge = smoothstep(0.74,0.9,COLOR.b);
     vec3 spec = bank*(0.047+0.14*grazing);
     spec *= max(0.06,1.0-0.67*chalk-0.31*wear-0.23*scar);
-    spec += vec3(0.62,0.74,0.88)*(0.21*grazing+ridge*(0.064+0.26*max(0.0,r.y)));
+    spec += vec3(0.62,0.74,0.88)*(0.17*grazing+ridge*(0.051+0.21*max(0.0,r.y)));
     spec += vec3(0.49,0.58,0.67)*(0.13*chalk+0.081*scar+0.17*length(bend))*(0.81+0.49*r.y);
     float h = textureLod(bed_profile,0.5+site.xz/shelf.xy,0.0).r;
     float height = site.y-(h*255.0-106.0)/84.0;

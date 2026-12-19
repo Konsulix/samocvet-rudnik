@@ -17,7 +17,6 @@ var cuts := PackedVector4Array()
 var planes: Array[Plane] = []
 var faces: Array[PackedVector3Array] = []
 var footprint := 0.0
-var twin := false
 
 # Each v gives six half-spaces |dot(p, R_y(120° i) v)| <= 1.
 # Two opposed sets of steep planes produce scalene triangles. Varying
@@ -107,7 +106,6 @@ func finish(rng: RandomNumberGenerator, boundary: Plane = Plane()) -> void:
     for limit in planes:
         faces.append(_polygon(limit))
     if boundary.normal.length_squared()>0.5:
-        twin = true
         _cut(frame.transposed()*boundary.normal,-boundary.distance_to(center)/radius)
     # Cleave corners in directions near the three rhombohedral normals.
     # A twin reserves one cut for its common plane.
@@ -145,7 +143,7 @@ func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
     batch.height = length_y
     var uv := Vector2(index,radius)
     var ordinary := planes.size() - (1 if cuts[0].w<8 else 0) - (1 if cuts[1].w<8 else 0)
-    var edge := (0.0045+0.014*wear)*(0.82+0.49*tone)
+    var edge := (0.0039+0.008*wear)*(0.82+0.49*tone)
     for i in faces.size():
         var poly := faces[i]
         if poly.size()<3:

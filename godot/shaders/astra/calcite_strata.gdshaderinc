@@ -11,7 +11,7 @@ vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
     float t = -(dot(p,n)+ink.y)/rate;
     if (t<=0.0 || t>=distance) return vec4(0);
     vec3 u = normalize(cross(vec3(0,1,0),n));
-    vec3 v = cross(u,n);
+    vec3 v = cross(n,u);
     vec3 q = p+t*d;
     vec2 uv = vec2(dot(q,u),-dot(q,v));
     if (group==1) {
@@ -19,9 +19,9 @@ vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
         uv = mat2(vec2(0.86,0.51*s),vec2(-0.51*s,0.86))*uv;
         uv *= vec2(0.32,0.53);
     } else {
-        uv *= group==4 ? vec2(0.44,0.405) : vec2(0.56,0.365);
+        uv *= group==4 ? vec2(0.411,0.374) : vec2(0.535,0.359);
     }
-    uv += vec2(0.5,0.56);
+    uv += group==4 ? vec2(0.5,0.485) : vec2(0.5,0.58);
     vec3 colony = textureLod(oxide,uv,0.51).rgb;
     float amount = ink.z<0.5 ? colony.r : (ink.z<1.5 ? colony.g : colony.b);
     float width = smoothstep(0.0,0.089,min(t,distance-t));

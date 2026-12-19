@@ -148,12 +148,26 @@ func _crest() -> void:
 func _lance() -> void:
     var r := _f(0.365,0.468)
     var h := _f(1.13,1.38)/r
-    var axis := Vector3(hand,_f(0.29,0.69),_f(-0.21,0.18))
+    var axis := Vector3(hand,_f(0.19,0.49),_f(-0.25,0.18))
     var root := ground(0.0,-0.05)
-    _make(root+Vector3.UP*(r*_f(0.89,1.23)),_basis(axis),r,Form.TOOTH,h,
+    var lance := _make(root+Vector3.UP*(r*_f(0.94,1.19)),_basis(axis),r,Form.TOOTH,h,
             _f(0.228,0.383),_f(0.957,1.0))
+    # Keep both ends clear. Sample the surfaces near the lower tip,
+    # including the strip just inboard of the uneven silhouette.
+    var rise := 0.0
+    for face in lance.faces:
+        for p in face:
+            var tip := lance.to_root(p)
+            if p.y> -0.62*h:
+                continue
+            for f: float in [0.76,0.87,1.0]:
+                var sample := lance.center.lerp(tip,f)
+                var top := bed.point(sample.x,sample.z).y
+                rise = maxf(rise,top+0.073-sample.y)
+            rise = maxf(rise,root.y+0.05-tip.y)
+    lance.center.y += rise
     # A low saddle of intergrown teeth carries the long, free-ended one.
-    _tooth(0.0,-0.09,Vector3(0.05,1,-0.08),r*0.71,1.86,0.22)
+    _tooth(0.0,-0.09,Vector3(0.05,1,-0.08),r*0.71,1.86+rise/r,0.31)
     _tooth(0.37*hand,-0.07,Vector3(0.15*hand,1,-0.3),r*0.62,_f(2.27,2.68),0.46)
     _tooth(-0.41*hand,0.09,Vector3(-0.56*hand,1,0.39),r*0.39,2.13,0.31)
     for i in rng.randi_range(1,2):
@@ -200,28 +214,29 @@ func _steps() -> void:
 func _spar() -> void:
     # Present a broad cleavage face at an oblique angle. The optic axis
     # cuts the card diagonally, making the two images diverge across it.
-    var r := _f(0.441,0.537)
-    var h := _f(1.69,1.97)
-    var front := Vector3(hand*_f(0.12,0.38),_f(0.18,0.42),1.0).normalized()
-    var up := Vector3(-hand*_f(0.23,0.82),1,0).slide(front).normalized()
+    var r := _f(0.421,0.509)
+    var h := _f(1.94,2.24)
+    var front := Vector3(hand*_f(0.29,0.58),_f(-0.22,0.08),1.0).normalized()
+    var up := Vector3(-hand*_f(0.38,1.23),1,0).slide(front).normalized()
     var x := (front*h-up).normalized()
     var y := (front+up*h).normalized()
     var basis := Basis(x,y,x.cross(y))
-    var center := ground(0.01*hand,-0.053)+Vector3.UP*(r*_f(1.05,1.31))
+    var center := ground(0.01*hand,-0.088)+Vector3.UP*(r*_f(0.82,1.12))
     _make(center,basis,r,Form.RHOMB,h,0.0,_f(0.93,1.13))
     for i in rng.randi_range(2,4):
-        var dx := hand*(0.482 if i==0 else (-0.51 if i==1 else _f(-0.5,0.49)))
-        var z := _f(-0.18,0.21) if i<2 else _f(-0.37,-0.24)
-        var size := r*_f(0.38,0.64)
+        var dx := hand*(_f(0.38,0.60) if i==0 else (_f(-0.57,-0.37) if i==1 else _f(-0.5,0.49)))
+        var z := _f(-0.24,0.27) if i<2 else _f(-0.37,-0.24)
+        var size := r*(_f(0.38,0.63) if i==0 else _f(0.30,0.53))
         var shape := basis.rotated(Vector3.BACK,_f(-0.31,0.31))
         _make(ground(dx,z)+Vector3.UP*size*_f(0.41,1.12),shape,size,Form.RHOMB,h,0.0,_f(1.0,1.19))
 
 func _vug() -> void:
     var t := _f(0.255,0.359)
-    _tooth(-hand*0.55,-0.17,Vector3(hand*_f(0.24,0.64),1,-0.21),t,_f(2.24,2.8),0.45)
-    _tooth(hand*0.621,-0.08,Vector3(hand*_f(-0.91,-0.42),1,0.07),t*_f(0.73,0.87),2.39,0.43)
-    for i in rng.randi_range(5,8):
+    _tooth(-hand*0.61,-0.17,Vector3(hand*_f(0.43,0.93),1,-0.21),t,_f(2.24,2.8),0.45)
+    _tooth(hand*0.655,-0.08,Vector3(hand*_f(-1.32,-0.71),1,0.07),t*_f(0.73,0.87),2.39,0.43)
+    _tooth(0.11*hand,-0.09,Vector3(-hand*0.37,1,0.32),t*0.67,2.19,0.31)
+    for i in rng.randi_range(4,7):
         var side := (1.0 if i%2 else -1.0)*hand
         var x := _f(0.49,0.83)*side
         var z := _f(0.01,0.36)
-        _tooth(x,z,Vector3(-side*_f(0.56,1.36),1,z*1.41),_f(0.105,0.177),_f(2.04,2.8),0.45)
+        _tooth(x,z,Vector3(-side*_f(0.86,1.81),1,z*1.41),_f(0.11,0.179),_f(2.08,2.8),0.54)
