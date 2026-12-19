@@ -463,6 +463,11 @@ void fragment() {
     body = mix(body,milk*(cloud+0.145*milky),fog*(0.73+0.10*bubbles));
     body += SILVER*mist.b*water*0.15*(0.28+haze)*(1.0-0.88*clarity);
     float frost = etched*(0.12+0.24*steps.b)+scar*(0.23+0.19*hill.r);
+    if (!special && size<0.225) {
+        float patchiness = smoothstep(0.38,0.74,0.58*hill.r+0.42*wear);
+        frost += (1.0-smoothstep(0.13,0.225,size))*patchiness*(0.19+0.39*steps.b);
+        frost = min(0.91,frost);
+    }
     body = mix(body,milk*(0.23+0.29*hill.g+0.22*facing.y),frost);
     alpha += frost*0.42;
 

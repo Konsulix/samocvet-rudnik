@@ -40,7 +40,7 @@ func _add(site: Vector3, dir: Vector3, r: float, length: float) -> void:
     var depth := (1.14+0.67*(1.0-dir.y))*r
     var height := length+depth
     var foot := site-dir*depth
-    var p := Point.new(cut,foot,dir,_f(0,TAU),height,r,_f(0.35,0.84))
+    var p := Point.new(cut,foot,dir,_f(0,TAU),height,r,_f(0.12,0.95),false,1.0,1.0)
     var index := buds.size()
     for v: Vector4 in [p.widths,p.crown,p.chip]:
         shape.append(v.x)
@@ -60,6 +60,7 @@ func _add(site: Vector3, dir: Vector3, r: float, length: float) -> void:
         for k in p.faces.size():
             var face := p.faces[k]
             var plane := p.bounds[k]
+            glaze.b = 0.49 if plane == p.chip else 0.0
             var n := Vector3(plane.x,plane.y,plane.z)
             for i in range(2,face.size()):
                 batch.local_tri(face[0],face[i-1],face[i],n,glaze,Vector2(index,r))
@@ -96,7 +97,7 @@ func populate(seed_v: int, crag: Crag, points: Array[Point], roots: PackedVector
         var r := _f(0.055,0.10)*(0.86+0.28*weight)
         var site := crag.pin(q)
         if not _clear(site,r): continue
-        var length := r*_f(2.42,4.52)*aspect
+        var length := r*_f(1.78,5.26)*aspect
         _add(site,_axis(q,drift),r,length)
     big = buds.size()
     var colonies := rng.randi_range(6,11)
@@ -119,9 +120,9 @@ func populate(seed_v: int, crag: Crag, points: Array[Point], roots: PackedVector
             var site := crag.pin(q)
             var r := radius*_f(0.47,1.0)
             if not _clear(site,r): continue
-            _add(site,_axis(q,drift),r,r*_f(1.71,3.54))
+            _add(site,_axis(q,drift),r,r*_f(1.38,4.08))
 
-func finish(parent: Node3D, tint: float) -> void:
+func finish(parent: Node3D, tint: float, growth: Texture2D) -> void:
     if buds.is_empty(): return
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz_young
@@ -132,6 +133,7 @@ func finish(parent: Node3D, tint: float) -> void:
     mat.set_shader_parameter("tint",tint)
     mat.set_shader_parameter("profile",bed.relief_map)
     mat.set_shader_parameter("layers",asset_inclusions)
+    mat.set_shader_parameter("growth",growth)
     mat.set_shader_parameter("bed",Vector4(bed.extent.x,bed.extent.y,bed.dip.x,bed.dip.y))
     mat.set_shader_parameter("rock_color",bed.pigment)
     batch.finish(parent,"Young",mat,"crystal")

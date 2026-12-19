@@ -63,7 +63,9 @@ func _badge(key: String, label: String, anchor: Array) -> void:
 func _point(start: Vector3, dir: Vector3, length: float, r: float,
         roll: float, pointed := false, flat := 1.0) -> Point:
     var fog := mist+0.27*(1.0-smoothstep(0.09,0.30,r))
-    var p := Point.new(facets,start,dir,roll,length,r,fog,pointed,flat)
+    var side := not points.is_empty() and not (habit==Habit.SCEPTRE and points.size()==1)
+    var youth := 1.0-smoothstep(0.13,0.225,r) if side else 0.0
+    var p := Point.new(facets,start,dir,roll,length,r,fog,pointed,flat,youth)
     points.append(p)
     return p
 
@@ -301,7 +303,7 @@ func make(seed_v: int, share: Dictionary) -> Node3D:
     var guard := DisplayServer.get_name()=="headless"
     if guard: _dummy_upload.lock()
     crag.finish(root,image)
-    young.finish(root,cast)
+    young.finish(root,cast,asset_quartz_growth)
     companion.finish(root)
     _glass(root,glass)
     if guard: _dummy_upload.unlock()

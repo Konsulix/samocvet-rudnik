@@ -4,6 +4,7 @@ render_mode unshaded, cull_back;
 // The fine druse writes opaque depth. The last colour in the ray comes
 // from the bed or from light scattered at a rear face.
 uniform sampler2D layers : repeat_enable, filter_linear_mipmap;
+uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform sampler2D geometry : repeat_disable, filter_nearest;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform float tint;
@@ -27,8 +28,21 @@ void vertex() {
 }
 
 void fragment() {
-    vec3 n = normalize(NORMAL);
-    vec3 d = transpose(frame)*refract(-VIEW,n,1.0/IOR);
+    vec3 face = normalize(transpose(frame)*NORMAL);
+    vec3 u = normalize(vec3(face.z+0.00001,0,-face.x));
+    vec3 v = cross(face,u);
+    vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
+    vec2 shift = COLOR.rg+face.xz*0.32;
+    vec3 grain = texture(growth,uv*vec2(0.23,0.135)+shift).rgb;
+    vec3 pits = texture(layers,uv*0.34-shift).rgb;
+    float bevel = step(0.85,COLOR.b);
+    float scar = step(0.25,COLOR.b)-bevel;
+    float etch = smoothstep(0.55,0.92,0.49*COLOR.a+0.58*pits.r+0.31*scar);
+    float step_y = (grain.r-0.502)*(1.0-smoothstep(0.05,0.24,abs(face.y)));
+    vec3 slope = u*(grain.g-0.502)+v*(pits.g-0.5);
+    slope = slope*(0.041+0.21*etch+0.13*scar)+v*step_y*0.38;
+    vec3 n = normalize(frame*(face+slope));
+    vec3 d = transpose(frame)*refract(-VIEW,normalize(frame*(face+0.48*slope)),1.0/IOR);
     vec3 p = mix(cell.xyz,vec3(0,0.5*cell.w,0),0.011);
     vec4 hit = escape(p,d,bud_width,bud_crown,bud_chip);
     vec3 rear = p+d*hit.w;
@@ -51,12 +65,26 @@ void fragment() {
     float key = clamp(0.39-0.27*n.x+0.29*n.y+0.24*mirror.y+0.24*(mark.g-0.5),0.0,1.0);
     vec3 ice = mix(vec3(0.57,0.78,1.0),vec3(0.97,0.90,0.79),tint*0.86);
     float rim = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.0);
-    float light = 0.016+0.172*key*key+0.115*edge+0.090*mark.r;
+    // The rear facet can return a dark window even behind a frosted face.
+    // Suspended bubbles follow an older growth front inside this chord.
+    vec3 mid = p+0.51*d*hit.w;
+    vec3 field = texture(layers,(mid.zy+vec2(-0.66,0.38)*mid.x)*0.32-COLOR.r).rgb;
+    vec3 ax = axes(mid-vec3(bud_crown.x,0,bud_crown.y)*0.63);
+    float tier = (mid.y+hi(max(ax*bud_crown.z,-ax*bud_crown.w)))/cell.w;
+    float band = 1.0-smoothstep(0.02,0.16,abs(tier-0.49-0.28*field.r));
+    float snow = smoothstep(0.42,0.90,0.56*field.r+0.27*mark.g+0.39*COLOR.g);
+    float density = 0.023+COLOR.g*(0.09+0.39*band+snow*(0.24+0.58*COLOR.g));
+    float milk = 1.0-exp2(-density*min(hit.w,3.0));
+    float light = 0.008+0.108*key*key+0.18*edge*key+0.041*mark.r;
     float size = smoothstep(0.017,0.081,UV.y);
-    vec3 bright = studio(normalize(mirror+frame*rear*0.097))*(0.035+0.067*bounce);
+    vec3 bright = studio(normalize(mirror+frame*rear*0.097))*(0.046+0.076*bounce);
     vec3 body = mix(rock_color*0.75,ice*light+bright,0.52+0.44*height);
-    body += ice*(0.021+0.20*mark.b+0.081*COLOR.g*mark.g)*min(hit.w,2.1);
-    vec3 spec = studio(r)*(0.041+0.034*rim)+ice*(0.20*rim+0.14*COLOR.b);
+    body = mix(body,ice*(0.17+0.39*key+0.18*field.g),milk);
+    body += ice*(0.14*mark.b+0.21*field.b)*min(hit.w,2.1);
+    float frost = clamp(etch*(0.22+grain.b)+scar*(0.26+0.36*pits.g),0.0,0.93);
+    body = mix(body,ice*(0.15+0.36*key+0.25*pits.g),frost);
+    vec3 spec = studio(r)*(0.04+0.068*rim)*(1.0-0.75*frost);
+    spec += ice*(0.11*rim+0.16*bevel*key+abs(step_y)*0.31+0.17*length(slope));
     vec3 crumb = rock_color*(0.53+mark.g+1.6*mark.b);
     body = mix(body,crumb,0.12*(1.0-contact)+0.48*salt);
     body *= mix(0.71,1.06,0.42*COLOR.r+0.58*height);

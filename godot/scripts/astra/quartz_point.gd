@@ -22,7 +22,8 @@ var bounds := PackedVector4Array()
 var tip: Vector3
 
 func _init(rng: RandomNumberGenerator, foot: Vector3, direction: Vector3, roll: float,
-        length: float, size: float, grade: float, pointed := false, flat := 1.0) -> void:
+        length: float, size: float, grade: float, pointed := false, flat := 1.0,
+        youth := 0.0) -> void:
     origin = foot
     frame = Basis(Quaternion(Vector3.UP,direction.normalized())) * Basis(Vector3.UP,roll)
     radius = size
@@ -30,12 +31,24 @@ func _init(rng: RandomNumberGenerator, foot: Vector3, direction: Vector3, roll: 
     phase = rng.randf()
     haze = clampf(grade+rng.randf_range(-0.18,0.19),0.015,0.98)
     wear = clampf(0.39*grade+rng.randf_range(-0.044,0.66),0.018,0.99)
+    var chip_chance := 0.12+0.69*wear
     bevel = rng.randf_range(0.011,0.020)+0.011*wear
     widths = Vector4(flat*rng.randf_range(0.79,0.94),rng.randf_range(0.79,0.93),
         rng.randf_range(0.80,0.94),rng.randf_range(0.95,1.35) if pointed else 0.36)
     var steep := minf(0.42*height,rng.randf_range(1.16,1.54))
     crown = Vector4(rng.randf_range(-0.14,0.14)*flat,rng.randf_range(-0.17,0.17),
         steep,rng.randf_range(0.60,0.94)*steep)
+    # Keep the facet stream intact. Some small points are flattened blades,
+    # others are squat, with one dominant rhomb and a displaced summit.
+    if youth>0.0:
+        widths.x *= 1.0+youth*(0.39*phase-0.31)
+        crown.x *= 1.0+0.69*youth
+        crown.y *= 1.0+0.72*youth
+        crown.z *= 1.0+youth*(0.48*wear-0.30)
+        crown.w *= 1.0+youth*(0.55*phase-0.32)
+        haze = clampf(haze+youth*(0.84*phase-0.47),0.025,0.99)
+        wear = clampf(wear+youth*(0.39-0.48*phase),0.03,1.0)
+        bevel *= 1.0-0.37*youth
     tip = Vector3(crown.x,height,crown.y)
     _prism()
     for i in 3:
@@ -48,15 +61,17 @@ func _init(rng: RandomNumberGenerator, foot: Vector3, direction: Vector3, roll: 
         _cut(Vector3.DOWN - axis*widths.w,0)
     # A knocked shoulder or a flake split off the point. Keep the actual
     # cut, including its offset, for rays entering on the other side.
-    if rng.randf() < 0.12+0.69*wear:
+    if rng.randf() < chip_chance:
         var angle := rng.randf_range(0.0,TAU)
         var up := rng.randf_range(0.28,0.78) if rng.randf()<0.8 else rng.randf_range(1.1,2.4)
+        if youth>0.0 and phase<0.44:
+            up += youth*(1.15+2.6*wear)
         var n := Vector3(cos(angle),up,sin(angle)).normalized()
         var limit := -INF
         for face in faces:
             for p in face:
                 limit = maxf(limit,p.dot(n))
-        limit -= (0.03+0.16*wear)*rng.randf_range(0.6,1.34)
+        limit -= (0.03+0.16*wear+0.44*youth*wear)*rng.randf_range(0.6,1.34)
         chip = Vector4(n.x,n.y,n.z,limit)
         _cut(n,limit)
 
