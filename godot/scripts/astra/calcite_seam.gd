@@ -130,8 +130,12 @@ func _make(at: Vector3, basis: Basis, r: float, form: Habit.Form, h: float,
 
 func _tooth(x: float,z: float,axis: Vector3,r: float,h: float,lift: float) -> Habit:
     var dir := axis.normalized()
-    var at := ground(x,z)+dir*r*h*lift
-    return _make(at,_basis(dir),r,Form.TOOTH,h,_f(0.207,0.404),_f(0.84,1.0))
+    var foot := ground(x,z)
+    var at := foot+dir*r*h*lift
+    var stop := Plane()
+    if group==Group.VUG:
+        stop = Plane(-dir,foot-dir*r*0.47)
+    return _make(at,_basis(dir),r,Form.TOOTH,h,_f(0.207,0.404),_f(0.84,1.0),stop)
 
 func _crest() -> void:
     # Vary continuously from an open fan to a windblown, nearly parallel
@@ -287,11 +291,17 @@ func _seat(plate: Habit) -> void:
 
 func _vug() -> void:
     var t := _f(0.255,0.359)
-    _tooth(-hand*0.61,-0.17,Vector3(hand*_f(0.43,0.93),1,-0.21),t,_f(2.24,2.8),0.45)
-    _tooth(hand*0.655,-0.08,Vector3(hand*_f(-1.32,-0.71),1,0.07),t*_f(0.73,0.87),2.39,0.43)
-    _tooth(0.11*hand,-0.09,Vector3(-hand*0.37,1,0.32),t*0.67,2.19,0.31)
+    # Opposite walls close around an uneven pocket with a lower step
+    # at its throat. The older teeth point inwards from the two lips.
+    var rise := 0.87+0.29*profile.z
+    _tooth(-hand*(0.538+0.147*profile.x),-0.155,
+            Vector3(hand*_f(0.37,0.91),rise,-0.061),t,_f(2.24,2.88),0.45)
+    _tooth(hand*(0.49+0.191*profile.y),-0.093,
+            Vector3(hand*_f(-1.39,-0.64),1.0,0.086),t*_f(0.67,0.91),2.39,0.43)
+    _tooth((profile.x-0.46)*0.46*hand,-0.12,Vector3(-hand*0.37,1,0.32),
+            t*(0.61+0.19*profile.z),2.19,0.31)
     for i in rng.randi_range(4,7):
         var side := (1.0 if i%2 else -1.0)*hand
-        var x := _f(0.49,0.83)*side
-        var z := _f(0.01,0.36)
-        _tooth(x,z,Vector3(-side*_f(0.86,1.81),1,z*1.41),_f(0.11,0.179),_f(2.08,2.8),0.54)
+        var x := _f(0.404,0.706)*side
+        var z := _f(0.016,0.318)
+        _tooth(x,z,Vector3(-side*_f(0.79,1.81),1,z*1.52),_f(0.103,0.169),_f(2.08,2.8),0.51)

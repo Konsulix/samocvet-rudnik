@@ -103,9 +103,12 @@ func _vertex(key: Vector3i) -> int:
     site.y += slope*site.x-pitch*site.z + q.y*(jag-0.52*notch)
     # A vug is cut into a higher, upturned bed. Its buttresses narrow
     # toward the front, leaving a hollow between the opposed teeth.
-    var lip := absf(q.x+0.16*q.z)+maxf(0.0,-0.45*q.z)
-    var bank := smoothstep(0.28,1.02,lip+0.1*broad)
-    site.y += hollow*bank*smoothstep(-0.94,0.89,q.y)
+    if hollow>0.0:
+        var tilt := 0.23*sin(phase)
+        var throat := absf(q.x+tilt*q.z)
+        var lip := throat+maxf(0.0,-q.z-0.14)*(0.72+0.18*cos(phase))
+        var bank := smoothstep(0.26,1.0,lip+0.156*broad+0.043*chip)
+        site.y += hollow*bank*(0.93-tilt*q.x)*smoothstep(-0.94,0.89,q.y)
     site.y += 0.046*sin(3.1*site.x+phase+1.4*site.z)
     points.append(site)
     normals.append(Vector3.ZERO)

@@ -51,7 +51,7 @@ func sealed(gem: Habit, index: int) -> void:
     if not edges.is_empty():
         check(false,"unpaired crystal edges %d %s" % [index,str(edges)])
 
-func mesh_check(batch: Batch) -> void:
+func mesh_check(batch: Batch,label := "glass") -> void:
     var edges := {}
     var ids := {}
     var coords := PackedVector3Array()
@@ -75,7 +75,7 @@ func mesh_check(batch: Batch) -> void:
         if not edges.has(Vector2i(e.y,e.x)):
             bad += 1
             longest = maxf(longest,coords[e.x].distance_to(coords[e.y]))
-    check(bad==0,"bad rendered edges %d longest %.7f" % [bad,longest])
+    check(bad==0,"%s bad rendered edges %d longest %.7f" % [label,bad,longest])
 
 func contacts(seam: Seam) -> void:
     var attached: Array[int] = []
@@ -147,6 +147,10 @@ func inspect(sd: int) -> Seam:
     var seam := sample.seam
     var labels := sample.labels
     mesh_check(labels.glass)
+    if OS.get_cmdline_user_args().has("all"):
+        mesh_check(sample.growth.young,"young")
+        if sample.guest:
+            mesh_check(sample.guest.ore,"companion")
     var traits: Dictionary = root.get_meta("astra_genes")
     var points: Dictionary = root.get_meta("grown")
     var expected := int(seam.group!=Seam.Group.CREST)+int(seam.deposit!=Seam.Deposit.NONE)+int(sample.guest!=null)
