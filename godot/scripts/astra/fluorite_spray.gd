@@ -53,6 +53,7 @@ func grow(chance: float) -> void:
     if chance >= 0.44:
         return
     var foot := _seat()
+    crust.bed.shade_root(foot,0.19 if chance < 0.33 else 0.107,0.92)
     if chance < 0.18:
         kind = Form.BARITE
         id = "barite"
@@ -68,6 +69,7 @@ func grow(chance: float) -> void:
             var delta := -0.13 if i==0 else 0.097
             var at := crust.bed.pin(foot + Vector3(delta*hand,0,-0.036))
             if at.is_finite() and _clearance(at) > -0.02:
+                crust.bed.shade_root(at,0.088,0.82)
                 _fan(at,_f(0.18,0.30),tilt+delta*3.4,true)
     else:
         kind = Form.GOLD

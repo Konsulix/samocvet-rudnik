@@ -34,7 +34,9 @@ func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> vo
             if other.center.distance_squared_to(bud.center) < gap*gap:
                 return
         buds.append(bud)
+        bed.shade_root(p,2.4*r,0.87)
         return
+    bed.shade_root(p,2.3*r,0.76)
     # A skew rhomb and a squat truncated cube show different habits even
     # at the same size. Bury the lower vertices so the root never balances
     # on a single point of the matrix.

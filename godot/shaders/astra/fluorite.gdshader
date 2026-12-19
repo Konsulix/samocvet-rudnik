@@ -188,7 +188,8 @@ vec4 substrate(vec3 q) {
     vec3 grit = textureLod(stone,q.xz*0.68+phase,1.3).rgb;
     float dust = textureLod(veils,q.xz*0.73,1.4).g;
     vec3 bed = mix(vec3(0.77,0.83,0.92),vec3(1.09,0.92,0.72),carbonate.x);
-    return vec4(bed*(0.009+grit.g*(0.30+0.54*dust)*(0.78+0.46*carbonate.y)),0.90);
+    float shadow = textureLod(bed_profile,0.5+q.xz/(2.4*shelf.xy),0.0).g;
+    return vec4(bed*(0.009+grit.g*(0.26+0.48*dust)*(0.71+0.43*carbonate.y))*(1.0-0.55*shadow),0.90);
 }
 
 // Relative thickness of three deposition periods at an interior point.

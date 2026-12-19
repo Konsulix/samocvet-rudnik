@@ -9,7 +9,7 @@ const RAYS := 156
 const LIP := 18
 const WALL := 24
 const BASE := 15
-const PROFILE_SIZE := 80
+const PROFILE_SIZE := 160
 
 var width: float
 var depth: float
@@ -28,6 +28,7 @@ var carbonate: Vector4
 var fissure: Vector4
 var breaks := PackedVector4Array()
 var heel: Vector2
+var roots := PackedVector4Array()
 
 func _init(seed_v: int, span: float, aspect: float) -> void:
     rng.seed = seed_v ^ 0x4267bd16
@@ -159,12 +160,17 @@ func pin(p: Vector3) -> Vector3:
             y = maxf(y, a.y + s*u.y + t*v.y)
     return Vector3(p.x,y,p.z)
 
-# Project the actual top triangles into the local XZ plane. One byte
-# encodes the residual above the tilted bed, zero marks an open edge.
-# This small map can be built entirely on the specimen worker.
+# Contact disks are projected in local units. A very thin grain still
+# covers a texel at the widest end of the range of slab sizes.
+func shade_root(p: Vector3, radius: float, opacity: float) -> void:
+    roots.append(Vector4(p.x,p.z,maxf(0.026,radius),opacity))
+
+# The red channel is the ray intercept above the tilted bed (zero = air).
+# Green holds shadows from the contact minerals. Keep both in the same
+# worker-built texture, including for the view through clear fluorite.
 func profile() -> ImageTexture:
     var data := PackedByteArray()
-    data.resize(PROFILE_SIZE * PROFILE_SIZE)
+    data.resize(PROFILE_SIZE * PROFILE_SIZE * 2)
     var scale2 := Vector2(PROFILE_SIZE / (2.4*width), PROFILE_SIZE / (2.4*depth))
     var offset := Vector2.ONE * (0.5*PROFILE_SIZE - 0.5)
     var normal := Vector3(-slope,1,pitch)
@@ -190,9 +196,22 @@ func profile() -> ImageTexture:
                 var st := Vector2(w.cross(v),u.cross(w)) / area
                 if st.x >= -0.00001 and st.y >= -0.00001 and st.x+st.y <= 1.00001:
                     var value := roundi((0.5+2.0*(base+st.dot(dh)))*255.0)
-                    var index := y*PROFILE_SIZE+x
+                    var index := 2*(y*PROFILE_SIZE+x)
                     data[index] = maxi(data[index],clampi(value,1,255))
-    var image := Image.create_from_data(PROFILE_SIZE,PROFILE_SIZE,false,Image.FORMAT_R8,data)
+    for root in roots:
+        var center := Vector2(root.x,root.y)*scale2 + offset
+        var span := root.z*scale2
+        var low := Vector2i((center-span).floor()).max(Vector2i.ZERO)
+        var high := Vector2i((center+span).ceil()).min(Vector2i.ONE*(PROFILE_SIZE-1))
+        for y in range(low.y,high.y+1):
+            for x in range(low.x,high.x+1):
+                var d := ((Vector2(x,y)-center)/span).length_squared()
+                if d >= 1.0:
+                    continue
+                var at := 2*(y*PROFILE_SIZE+x)+1
+                var cover := root.w*(1.0-d)*(1.0-d)
+                data[at] = roundi(lerpf(data[at],255,cover))
+    var image := Image.create_from_data(PROFILE_SIZE,PROFILE_SIZE,false,Image.FORMAT_RG8,data)
     return ImageTexture.create_from_image(image)
 
 # Blend only adjoining triangles in the same hemisphere. Broken ridges
@@ -208,7 +227,7 @@ func _polish(mesh: Batch) -> void:
         var influence := 0.76*smoothstep(-0.2,0.82,n.dot(shared))
         mesh.normals[i] = n.lerp(shared,influence).normalized()
 
-func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
+func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderMaterial:
     var mesh := Batch.new()
     var prev := PackedVector3Array()
     for j in LIP + WALL + BASE + 1:
@@ -241,3 +260,4 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> void:
     mat.set_shader_parameter("fissure", fissure)
     mat.set_shader_parameter("bounce", tint)
     mesh.finish(parent, "Lode", mat)
+    return mat
