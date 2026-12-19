@@ -1,4 +1,4 @@
-## Godot --headless --path godot --script <absolute path> -- cuts | rock | list 4096 | open 96 | check 96
+## Godot --headless --path godot --script <absolute path> -- cuts | rock | list 4096 | open 96 | check 96 | joints 96
 extends SceneTree
 
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
@@ -22,6 +22,9 @@ func _init() -> void:
         return
     if args.has("open"):
         quit(coverage(int(args[1]) if args.size()>1 else 48))
+        return
+    if args.has("joints"):
+        quit(joints(int(args[1]) if args.size()>1 else 48))
         return
     if args.has("check"):
         var sample := args[1] if args.size()>1 else "48"
@@ -156,6 +159,87 @@ func raster(mesh: ArrayMesh, depth: PackedFloat32Array, rock: bool) -> void:
                 if s<0 or t<0 or s+t>1.0: continue
                 var id := y*GRID+x
                 depth[id] = maxf(depth[id],a.y+(b.y-a.y)*s+(c.y-a.y)*t)
+
+func encloses(cut: Cut,p: Vector3) -> bool:
+    var pos := cut.frame.transposed()*(p-cut.origin)/cut.radius
+    if absf(pos.x)>1.3 or absf(pos.z)>1.3 or pos.y<0.0 or pos.y>cut.height: return false
+    for plane in cut.planes:
+        if plane.distance_to(pos)>0.0: return false
+    return true
+
+# Look for a witness point inside each prism at the exposed surface of the
+# actual stone. Double terminations are supported by another crystal instead.
+func planted(cut: Cut,ledge: PackedFloat32Array) -> bool:
+    var reach := ceili((cut.radius*1.6+0.12)*SAMPLES)
+    var x := roundi(cut.origin.x*SAMPLES)+GRID/2
+    var y := roundi(cut.origin.z*SAMPLES)+GRID/2
+    for step in range(0,reach+1):
+        for row in range(y-step,y+step+1):
+            var stride := 1 if absi(row-y)==step else 2*step
+            for col in range(x-step,x+step+1,stride):
+                if col<0 or row<0 or col>=GRID or row>=GRID: continue
+                var height := ledge[row*GRID+col]
+                if height==-INF: continue
+                if encloses(cut,Vector3((col-GRID/2)/SAMPLES,height,(row-GRID/2)/SAMPLES)): return true
+    return false
+
+func supported(head: Cut,stem: Cut) -> bool:
+    for j in range(1,40):
+        var q := head.origin+head.frame.y*head.radius*head.height*(j/40.0)
+        if encloses(head,q) and encloses(stem,q): return true
+    return false
+
+func inside_block(cut: Cut,rock: Matrix) -> bool:
+    # A tiny growth may terminate completely inside the crust, or between
+    # samples. Test a point just inside its root against the closed block.
+    var p := cut.origin+cut.frame.y*0.003
+    if not encloses(cut,p): return false
+    var hits := 0
+    var ids := rock.facets
+    var verts := rock.actual
+    for i in range(0,ids.size(),3):
+        var a := verts[ids[i]]
+        var b := verts[ids[i+1]]
+        var c := verts[ids[i+2]]
+        if p.x<minf(a.x,minf(b.x,c.x)) or p.x>maxf(a.x,maxf(b.x,c.x)): continue
+        if p.z<minf(a.z,minf(b.z,c.z)) or p.z>maxf(a.z,maxf(b.z,c.z)): continue
+        if Geometry3D.ray_intersects_triangle(p*64.0,Vector3.DOWN,a*64.0,b*64.0,c*64.0)!=null:
+            hits += 1
+    return hits%2==1
+
+func joints(count: int) -> int:
+    var total := 0
+    var perched := 0
+    var buried := 0
+    var failures := 0
+    for seed_v in range(1,count+1):
+        var plan := Layout.new(seed_v)
+        plan.grow()
+        var matrix := Matrix.new()
+        matrix.make(seed_v,plan)
+        var root_3d := Node3D.new()
+        matrix.batch.finish(root_3d,"Lode",matrix.material(),"base")
+        var host := PackedFloat32Array()
+        host.resize(GRID*GRID)
+        host.fill(-INF)
+        raster(root_3d.get_child(0).mesh,host,true)
+        for cut in plan.prisms: cut.emit(Batch.new())
+        for k in plan.prisms.size():
+            var cut := plan.prisms[k]
+            total += 1
+            if cut.crown.w>0.5:
+                perched += 1
+                if supported(cut,plan.prisms[k+1]): continue
+            elif planted(cut,host): continue
+            elif inside_block(cut,matrix):
+                buried += 1
+                continue
+            failures += 1
+            print("JOINT no sample ",seed_v," slot ",k," ",cut.origin," radius ",cut.radius)
+        root_3d.free()
+    print("JOINT ",count," seeds, ",total," prisms, ",perched," elevated, ",buried,
+            " inside crust, ",failures," without witness")
+    return int(failures>0)
 
 func coverage(count: int) -> int:
     var summary := {}
