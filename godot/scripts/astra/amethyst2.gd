@@ -93,6 +93,7 @@ func _grow(seed_v: int) -> Node3D:
         _pin(recipe_v.zone,points[0],focus)
     if recipe_v.stepped: _cathedral()
     if not geode: _footwall(seed_v)
+    _last_crop(seed_v)
     if recipe_v.companion!="":
         guest = Associate.new(seed_v,bed,points,recipe_v.companion)
         genes[recipe_v.companion] = BADGES[recipe_v.companion]
@@ -161,7 +162,7 @@ func _point(base: Vector3, direction: Vector3, r: float, length: float, both := 
     return gem
 
 func _root(x: float, z: float, dx: float, dz: float, r: float, length: float) -> Point:
-    var p := bed.at(Vector2(hand*x,z))
+    var p := bed.at(bed.on_ledge(Vector2(hand*x,z),0.041+r*0.19))
     var axis := Vector3(hand*dx,1.0,dz).normalized()
     var depth := minf(0.158,r*(0.66+0.16*absf(dx)))+0.024
     bed.contact(p,r*1.76+0.055,1.21)
@@ -216,23 +217,36 @@ func _bridge() -> void:
 func _sceptre() -> void:
     var p := bed.at(Vector2(-0.084*hand,-0.031))
     var d := Vector3(hand*_f(-0.44,-0.056),1.0,_f(-0.11,0.15)).normalized()
-    var rise := _f(0.64,1.07)
+    var rise := _f(0.69,1.045)
     var r := _f(0.293,0.427)
     var roll := _f(0,TAU)
-    var head := _point(p+d*(rise-0.16),d,r,r*_f(2.81,3.83),true,roll)
-    _point(p-d*0.15,d,r*_f(0.42,0.59),rise+0.53,false,roll+_f(-0.09,0.09),"stem")
+    var head_axis := (d+Vector3(hand*0.078*(bed.flags.z-0.61),0,0.079*(bed.flags.y-0.36))).normalized()
+    var head := _point(p+d*(rise-0.16),head_axis,r,r*_f(3.08,4.14),true,roll)
+    _point(p-d*0.15,d,r*_f(0.45,0.61),rise+0.53,false,roll+_f(-0.09,0.09),"stem")
     bed.contact(p,r*1.19,1.33)
     _root(0.28,-0.117,_f(0.28,0.61),_f(-0.26,0.11),_f(0.156,0.264),_f(0.77,1.29))
     _root(0.25,0.109,_f(0.59,1.26),_f(0.14,0.47),_f(0.12,0.19),_f(0.40,0.87))
     _root(-0.352,-0.126,_f(-0.96,-0.39),_f(-0.11,0.23),_f(0.112,0.181),_f(0.45,0.95))
-    _pin("sceptre",head,0.234)
+    _pin("sceptre",head,0.26)
+    # A secondary bud at the junction, off the axis of the older stem.
+    var side := head.axes.transposed()*Vector3(-hand,0.06,0.25)
+    var a := atan2(side.z,side.x)
+    var turn := _f(-0.15,0.41)
+    for i in rng.randi_range(2,5):
+        var offset := a+turn+_f(-0.56,0.86)
+        var lateral := head.axes*Vector3(cos(offset),0,sin(offset))
+        var anchor := p+d*(rise-_f(0.12,0.28))+r*lateral*_f(0.28,0.42)
+        var bud := r*_f(0.19,0.36)
+        _point(anchor,d+lateral*_f(0.26,0.71),bud,bud*_f(3.1,4.74),true,roll+_f(-0.14,0.14),"bud")
 
 func _cathedral() -> void:
     var lead := points[0]
-    var offset := lead.axes.transposed()*Vector3(-hand,0.05,0.66)
+    var guide := Vector3(-hand,0.05,0.66)
+    if recipe_v.form=="bridge":
+        guide = Vector3(0,1.0,0.32)
+    var offset := lead.axes.transposed()*guide
     var theta := atan2(offset.z,offset.x)
-    var spin := lead.axes.get_rotation_quaternion()
-    var align := Basis(Quaternion(Vector3.UP,lead.axes.y)).transposed()*Basis(spin)
+    var align := Basis(Quaternion(Vector3.UP,lead.axes.y)).transposed()*lead.axes
     var turn := atan2(align.z.x,align.z.z)
     var number := rng.randi_range(7,12)
     for i in number:
@@ -240,8 +254,8 @@ func _cathedral() -> void:
         var across := lead.axes*Vector3(cos(a),0,sin(a))
         var s := float(i)/number
         var radius := lead.radius*_f(0.199,0.426)
-        var start := lead.foot.lerp(lead.tip(),0.18)+across*lead.radius*_f(0.67,0.91)
-        var length := lead.high*lead.radius*(0.75-0.41*s)
+        var start := lead.foot.lerp(lead.tip(),0.16+0.086*s)+across*lead.radius*_f(0.754,0.934)
+        var length := lead.high*lead.radius*(0.731-0.457*s)
         var gem := _point(start,lead.axes.y+across*_f(-0.01,0.111),radius,length,
             lead.double_tip,turn+_f(-0.065,0.065),"step")
         if i==0: _pin("cathedral",gem,0.89)
@@ -255,7 +269,7 @@ func _footwall(seed_v: int) -> void:
     for j in groups:
         var a := TAU*(j+_f(-0.28,0.28))/groups+phase
         var q := Vector2.from_angle(a)*Vector2(_f(0.42,0.628),_f(0.286,0.383))
-        var height := _f(0.72,1.27)
+        var height := _f(0.84,1.36)
         var gather := rng.randi_range(10,23)
         for i in gather:
             var offset := Vector2.from_angle(_f(0,TAU))*_f(0,0.204)
@@ -300,13 +314,53 @@ func _geode() -> void:
         _point(p-d.normalized()*bury,d,size,height+bury)
         bed.contact(p,2.24*size,1.14)
 
+# Final pulses of weakly coloured quartz. These follow a vein for a short
+# distance, then die out in chips. A nodule instead has a discontinuous,
+# pale transition from the agate into the ring of larger purple points.
+func _last_crop(seed_v: int) -> void:
+    rng.seed = seed_v ^ 0x56434f09
+    var clusters := rng.randi_range(4,8)
+    if bed.geode:
+        var start := _f(-PI,PI)
+        var steps := rng.randi_range(210,308)
+        for i in steps:
+            var a := start+TAU*(i+rng.randf())/steps
+            var scatter := 0.67+0.21*sin(5.0*a+bed.phase)+0.26*cos(9.0*a+start)
+            if rng.randf()>scatter: continue
+            var rim := _f(0.967,1.007)*bed.mouth
+            var p := bed.polar(a,rim)
+            var d := bed.basis*Vector3(-cos(a),_f(0.31,1.27),-sin(a)).normalized()
+            var r := _f(0.013,0.037)
+            var depth := r+0.023
+            _point(p-d*depth,d,r,r*_f(1.51,2.77)+depth,false,_f(-PI,PI),"edge")
+            bed.contact(p,2.17*r,0.77)
+        return
+    var drift := _f(-PI,PI)
+    for j in clusters:
+        var a := drift+(j+_f(-0.24,0.24))*TAU/clusters
+        var q := Vector2.from_angle(a)*Vector2(_f(0.56,0.71),_f(0.359,0.497))
+        var direction := Vector2.from_angle(a+_f(0.47,2.57))
+        var step := _f(0.014,0.046)
+        var length := rng.randi_range(14,32)
+        for i in length:
+            var t := (float(i)+rng.randf())/length
+            var along := direction*(t-0.5)*_f(0.25,0.69)
+            var across := direction.orthogonal()*rng.randfn(0.0,0.058)
+            var xz := bed.on_ledge(q+along+across,0.049)
+            var p := bed.at(xz)
+            var d := (bed.basis*Vector3(q.x+_f(-0.63,0.61),1.0,q.y+_f(-0.51,0.51))).normalized()
+            var r := maxf(0.012,step*_f(0.49,1.349)*(1.0-0.57*absf(2.0*t-1.0)))
+            var depth := 0.024+r*0.86
+            bed.contact(p,r*2.39+0.014,0.97)
+            _point(p-d*depth,d,r,depth+r*_f(1.32,2.69),false,_f(0,TAU),"edge")
+
 func _bake_points(root: Node3D) -> void:
     anchors.resize(LIMIT)
     frames.resize(LIMIT)
     shapes.resize(LIMIT)
     chips.resize(LIMIT*3)
     for prism in points:
-        var id := -1
+        var id := -2 if prism.purpose=="edge" else -1
         if count<LIMIT and (prism.radius>=0.094 or count<6):
             id = count
             count += 1

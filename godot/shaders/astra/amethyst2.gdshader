@@ -118,7 +118,7 @@ void fragment() {
     vec3 facets = triplet(mid);
     float tint = hue*0.69+0.23*seed+0.21*(cloud.x-0.5)+0.27*(high(facets)-high(-facets));
     tint = clamp(tint,0.0,1.0);
-    vec3 dye = mix(vec3(1.71,2.65,0.411),vec3(0.98,3.03,0.534),tint);
+    vec3 dye = mix(vec3(1.57,2.49,0.471),vec3(1.04,2.98,0.541),tint);
     // The last pulse of growth traps a darker violet phantom beneath
     // the outer facets. Its outline comes from a second cut of the ray.
     float growth = 0.68+0.166*seed;
@@ -140,6 +140,7 @@ void fragment() {
         dye = mix(dye,vec3(0.13,0.88,2.56),gold);
         optical += gold*hit.w*0.59;
     }
+    if (id==-2) optical *= 0.35+0.38*seed;
     vec3 attenuation = exp2(-dye*optical);
     vec4 through = vec4(0.0);
     if (buried) through = vec4(ground_colour(origin),1.0);
@@ -150,7 +151,7 @@ void fragment() {
     float entry = clamp(0.42+0.44*bank.y-0.26*bank.x+0.18*reflected.y-0.22*reflected.x,0.0,1.0);
     float wrap = clamp(0.52+0.38*(frame*mid).y/abs(h)-0.25*(frame*mid).x+0.58*(far.x-0.5),0.0,1.0);
     vec3 windows = room(normalize(light+0.286*frame*(end-0.5*UP*abs(h))),0.087+0.069*wear);
-    vec3 sky = vec3(0.034+0.816*entry*entry)+windows*(0.46+0.26*(1.0-wear))*(1.0-0.82*trapped);
+    vec3 sky = vec3(0.034+0.816*entry*entry)+windows*(0.36+0.214*(1.0-wear))*(1.0-0.82*trapped);
     float glow = (0.22+0.55*cloud.x+0.39*far.x)*(0.037+0.24*wrap);
     float level = level_at(mid,h);
     float base = h<0.0 ? 0.0 : 1.0-smoothstep(0.12,0.405,level+0.23*(cloud.x-0.5));
@@ -176,6 +177,10 @@ void fragment() {
     if (zone==2 && id==0) {
         vec4 moss = plumes(p,d,hit.w,abs(h),dye*value,seed);
         body = mix(body,moss.rgb,moss.a);
+    }
+    if (id==-2) {
+        float young = 0.28+0.57*cloud.x;
+        body = mix(body,vec3(0.31,0.264,0.427)*(0.16+0.52*entry+0.31*bright),young);
     }
     // Surface effects are restricted to reflected light and the chips.
     vec3 r = frame*reflect(-eye,n);

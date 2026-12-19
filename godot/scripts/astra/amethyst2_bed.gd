@@ -62,8 +62,9 @@ func _init(seed_v: int, kind: String, share: String, nodule: bool) -> void:
         thickness = _f(0.476,0.65)
         basis = Basis(Vector3.BACK,_f(-0.213,0.213))*Basis(Vector3.RIGHT,_f(0.096,0.274))
         basis *= Basis(Vector3.UP,_f(-0.39,0.39))
+        if share=="compact": size *= Vector2(0.912,0.934)
         if share=="medium":
-            size *= Vector2(1.171,1.238)
+            size *= Vector2(1.144,1.216)
             thickness += 0.051
         if share=="wide":
             size *= Vector2(1.38,1.51)
