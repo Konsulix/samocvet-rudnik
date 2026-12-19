@@ -158,9 +158,10 @@ func _crest() -> void:
         _tooth(x,_f(-0.41,-0.23),Vector3(x*(1.0-flow)+lean,1,-0.49),r*_f(0.36,0.72),_f(2.2,3.15),0.49)
 
 func _lance() -> void:
-    var r := _f(0.365,0.468)
+    var climb := profile.x*profile.x
+    var r := _f(0.368,0.481)*(0.94+0.12*profile.z)
     var h := _f(1.13,1.38)/r
-    var axis := Vector3(hand,_f(0.19,0.49),_f(-0.25,0.18))
+    var axis := Vector3(hand,_f(0.17,0.48)+0.53*climb,_f(-0.31,0.25))
     var root := ground(0.0,-0.05)
     var lance := _make(root+Vector3.UP*(r*_f(0.94,1.19)),_basis(axis),r,Form.TOOTH,h,
             _f(0.228,0.383),_f(0.957,1.0))
@@ -180,7 +181,8 @@ func _lance() -> void:
     lance.center.y += rise
     # A low saddle of intergrown teeth carries the long, free-ended one.
     _tooth(0.0,-0.09,Vector3(0.05,1,-0.08),r*0.71,1.86+rise/r,0.31)
-    _tooth(0.37*hand,-0.07,Vector3(0.15*hand,1,-0.3),r*0.62,_f(2.27,2.68),0.46)
+    _tooth(0.37*hand,-0.07,Vector3(0.15*hand,1,-0.3),r*(0.56+0.17*profile.y),
+            _f(2.27,2.68)+rise*1.1,0.46)
     _tooth(-0.41*hand,0.09,Vector3(-0.56*hand,1,0.39),r*0.39,2.13,0.31)
     for i in rng.randi_range(1,2):
         _tooth(hand*_f(0.29,0.61),_f(0.12,0.28),Vector3(hand*0.69,1,0.26),
@@ -192,11 +194,11 @@ func _twin() -> void:
     var r := _f(0.332,0.433)
     var h := _f(2.29,2.79)
     var angle := _f(0.239,0.346)
-    var n := Vector3(hand,_f(-0.23,0.23),_f(-0.29,0.29)).normalized()
+    var n := Vector3(hand,_f(-0.29,0.29),_f(-0.34,0.34)).normalized()
     var tangent := Vector3.UP.slide(n).normalized()
     var root := ground(0.0,0.0)+tangent*r*_f(1.11,1.56)
     var offset := r*_f(0.39,0.62)
-    var main := _basis(n*_f(0.54,0.82)+tangent+Vector3.BACK*_f(-0.19,0.21))
+    var main := _basis(n*_f(0.36,1.02)+tangent+Vector3.BACK*_f(-0.214,0.253))
     var other := Basis(main.x.bounce(n),main.y.bounce(n),-main.z.bounce(n))
     # Share a thin lamella to seal the seam between the worn lips.
     _make(root+n*offset,main,r,Form.TOOTH,h,angle,0.995,Plane(-n,root-n*r*0.024))
@@ -204,7 +206,9 @@ func _twin() -> void:
     for sign_v: float in [-1.0,1.0]:
         var x := _f(0.23,0.47)*sign_v
         _tooth(x,_f(0.05,0.19),Vector3(x*2.7,1,_f(0.13,0.64)),r*_f(0.42,0.63),_f(1.99,2.45),0.36)
-    _tooth(_f(-0.08,0.08),0.27,Vector3(0.22,1,0.72),r*0.42,2.1,0.28)
+    _tooth(_f(-0.08,0.08),0.27,Vector3(0.22,1,0.72),r*(0.31+0.19*profile.x),2.1,0.28)
+    var side := (profile.z*2.0-1.0)*0.58
+    _tooth(side,-0.254,Vector3(side*1.54,1,-0.29),r*(0.36+0.31*profile.y),2.35,0.46)
     # Both limbs grow out of the same low foot at the twin boundary.
     _make(ground(0,0)+tangent*r*0.39,_basis(tangent),r*0.63,Form.RHOMB,1.79,0.0,1.09)
 
