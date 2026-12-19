@@ -1,0 +1,120 @@
+## A broken, folded piece of schist. All construction coordinates on the
+## upper bed are in the same frame used by the refracted rays.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const SEGMENTS := 72
+const RINGS := 21
+
+var frame: Basis
+var width: float
+var depth: float
+var thickness: float
+var phase: float
+var strike: float
+var pale: float
+var rng := RandomNumberGenerator.new()
+var relief := FastNoiseLite.new()
+var rock := Batch.new()
+var rim := PackedVector3Array()
+var top_count := 0
+
+func _init(seed_v: int, slope: Basis, size: Vector3) -> void:
+    rng.seed = seed_v ^ 0x7d352ce6
+    frame = slope
+    width = size.x
+    thickness = size.y
+    depth = size.z
+    phase = rng.randf_range(0.0,6.28)
+    strike = rng.randf_range(-0.25,0.25)
+    pale = rng.randf()
+    relief.seed = rng.randi_range(-10000000,10000000)
+    relief.frequency = rng.randf_range(2.5,4.6)
+    relief.fractal_octaves = 4
+    relief.fractal_gain = 0.55
+    _carve()
+
+func elevation(x: float, z: float) -> float:
+    return 0.09*relief.get_noise_2d(x,z) + 0.036*sin(5.3*x+3.1*z+phase) \
+        + 0.054*cos(3.2*z-1.6*x+phase) - 0.085*pow(x/width,2.0) - 0.035*pow(z/depth,2.0)
+
+func point(x: float, z: float) -> Vector3:
+    return frame*Vector3(x*width,elevation(x*width,z*depth),z*depth)
+
+func _make_outline() -> void:
+    # Broken edges with very different lengths, subdivided for smaller chips.
+    var corners := PackedVector2Array()
+    for i in 12:
+        var a := TAU*(i+rng.randf_range(-0.33,0.33))/12.0
+        var v := Vector2.from_angle(a)*rng.randf_range(0.83,1.08)
+        corners.append(v*Vector2(width,depth))
+    for j in corners.size():
+        for k in 6:
+            var u := corners[j-1].lerp(corners[j],k/6.0)
+            var r := rng.randf_range(0.958,1.037)
+            rim.append(Vector3(u.x*r,0,u.y*r))
+
+func _join(prev: PackedVector3Array, ring: PackedVector3Array, outward: Vector3, value: float) -> void:
+    for j in SEGMENTS:
+        var dir := outward
+        if dir == Vector3.ZERO:
+            dir = frame*rim[j]
+        var shade := Color(clampf(value+rng.randf_range(-0.14,0.14),0.03,1.0),rng.randf(),0.0)
+        if rng.randf()<0.5:
+            rock.triangle(prev[j-1],prev[j],ring[j],dir,shade)
+            rock.triangle(ring[j],ring[j-1],prev[j-1],dir,shade)
+        else:
+            rock.triangle(prev[j-1],prev[j],ring[j-1],dir,shade)
+            rock.triangle(ring[j],ring[j-1],prev[j],dir,shade)
+
+func _carve() -> void:
+    _make_outline()
+    var prev := PackedVector3Array()
+    prev.resize(SEGMENTS)
+    prev.fill(point(0,0))
+    for i in range(1,RINGS+1):
+        var ring := PackedVector3Array()
+        for j in SEGMENTS:
+            var fraction := (i+rng.randf_range(-0.31,0.31))/RINGS
+            var p := rim[j]*fraction
+            p.y = elevation(p.x,p.z) + rng.randf_range(-0.013,0.013)
+            ring.append(frame*p)
+        _join(prev,ring,frame.y,0.65)
+        prev = ring
+    top_count = rock.positions.size()
+    var drift := Vector3(rng.randf_range(-0.37,0.37),0,rng.randf_range(-0.19,0.15))
+    var ridge := rng.randf_range(0.13,0.51)
+    var skew := rng.randf_range(-0.31,0.31)
+    var layers := rng.randi_range(13,20)
+    for k in range(1,layers+1):
+        var t := k/float(layers)
+        var r := 1.0-0.85*pow(t,2.3) + 0.17*sin(PI*t) + rng.randf_range(-0.064,0.039)
+        var ring := PackedVector3Array()
+        for j in SEGMENTS:
+            var edge := rim[j]
+            var warp := relief.get_noise_3d(edge.x*0.68,edge.z,t*0.72)
+            var w := r + 0.14*warp + rng.randf_range(-0.035,0.035)
+            var p := edge*maxf(0.03,w) + drift*(t*t)
+            var down := t*thickness*(1.0+skew*edge.x+0.13*edge.z)
+            var fold := ridge * (0.32*warp+strike*edge.x)*sin(PI*t)
+            p.y = (1.0-t)*elevation(edge.x,edge.z) - down + fold + rng.randf_range(-0.024,0.024)
+            ring.append(frame*p)
+        _join(prev,ring,Vector3.ZERO,0.57-0.29*t)
+        prev = ring
+    var foot := frame*(drift-Vector3.UP*thickness*1.14)
+    for j in SEGMENTS:
+        rock.triangle(prev[j-1],prev[j],foot,-frame.y,Color(0.22,0.2,0))
+
+func bind(mat: ShaderMaterial, centers: PackedVector4Array) -> void:
+    mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    mat.set_shader_parameter("cores",centers)
+    mat.set_shader_parameter("strata",frame.transposed())
+    mat.set_shader_parameter("shelf",Vector4(width,depth,strike,pale))
+    mat.set_shader_parameter("phase",phase)
+
+func finish(parent: Node3D, centers: PackedVector4Array) -> void:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/garnet_schist.gdshader")
+    bind(mat,centers)
+    rock.finish(parent,"Schist",mat)
