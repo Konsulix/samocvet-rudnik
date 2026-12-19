@@ -1,0 +1,212 @@
+shader_type spatial;
+// Resolve the glass in one opaque pass. No screen copy, transparency sort
+// or feedback between crystals. Positions below are in crystal coordinates.
+render_mode unshaded, cull_back;
+
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
+uniform mat3 strata;
+uniform vec4 shelf;
+uniform vec4 cores[12];
+uniform vec4 spins[12];
+uniform vec4 habit[12];
+uniform vec4 chips[36];
+uniform int count;
+uniform float phase;
+uniform vec3 extinction;
+
+varying vec3 site;
+varying vec4 crystal;
+varying flat vec4 spin;
+varying flat mat3 frame;
+
+vec3 turn(vec4 q,vec3 p) {
+    return p + 2.0*cross(q.xyz,cross(q.xyz,p)+q.w*p);
+}
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    frame = mat3(normalize(m*turn(CUSTOM1,vec3(1,0,0))),
+                 normalize(m*turn(CUSTOM1,vec3(0,1,0))),
+                 normalize(m*turn(CUSTOM1,vec3(0,0,1))));
+    site = VERTEX;
+    crystal = CUSTOM0;
+    spin = CUSTOM1;
+}
+
+float low(vec3 a) { return min(a.x,min(a.y,a.z)); }
+float high(vec3 a) { return max(a.x,max(a.y,a.z)); }
+float sum3(vec3 a) { return dot(a,vec3(1.0)); }
+float square(float x) { return x*x; }
+
+// Each component clips a pair of opposed faces. Two triplets cover {110},
+// four more cover {211}. At either end of the habit one family disappears.
+vec3 ends(vec3 p,vec3 d,float k) {
+    return (k-p*sign(d))/max(abs(d),vec3(0.00001));
+}
+
+float travel(vec3 p,vec3 d,float h) {
+    vec3 reach = vec3(32.0);
+    if (h>1.5001) {
+        reach = min(ends(p+p.yzx,d+d.yzx,1.0),ends(p-p.yzx,d-d.yzx,1.0));
+    }
+    if (h<1.9999) {
+        vec3 u = p.yzx+p.zxy;
+        vec3 v = p.yzx-p.zxy;
+        vec3 du = d.yzx+d.zxy;
+        vec3 dv = d.yzx-d.zxy;
+        reach = min(reach,min(ends(2.0*p+u,2.0*d+du,h),ends(2.0*p-u,2.0*d-du,h)));
+        reach = min(reach,min(ends(2.0*p+v,2.0*d+dv,h),ends(2.0*p-v,2.0*d-dv,h)));
+    }
+    return low(reach);
+}
+
+vec3 face_normal(vec3 q,float h) {
+    vec3 a = abs(q);
+    vec3 n = (high(a)+sum3(a) > h-0.00005 && h < 1.9999)
+        ? vec3(1.0)+step(vec3(high(a)),a)
+        : vec3(1.0)-step(a,vec3(low(a)));
+    return normalize(n*sign(q)+vec3(1e-7));
+}
+
+vec4 escape(vec3 p,vec3 d,float h,int index) {
+    float depth = travel(p,d,h);
+    vec3 n = face_normal(p+d*depth,h);
+    for (int j=0; j<3; ++j) {
+        vec4 crack = chips[index*3+j];
+        float f = dot(d,crack.xyz);
+        if (f>0.00001) {
+            float t = (crack.w-dot(p,crack.xyz))/f;
+            if (t<depth) {
+                depth = t;
+                n = crack.xyz;
+            }
+        }
+    }
+    return vec4(n,max(0.0,depth));
+}
+
+// The soft studio windows subtend a finite angle and distance. Their
+// reflection moves across a face as the specimen or the camera turns.
+float bank(vec3 r,vec3 n,vec3 x,vec2 size,float blur) {
+    vec2 k = abs(vec2(dot(r,x),dot(r,cross(x,n))));
+    vec2 f = 1.0-smoothstep(size,size+blur,k);
+    return f.x*f.y*smoothstep(0.40,0.68,dot(r,n));
+}
+
+vec3 studio(vec3 r,float blur) {
+    float key = bank(r,vec3(-0.68,0.62,0.39),vec3(0.497,0,0.867),vec2(0.135,0.42),blur);
+    float rim = bank(r,vec3(0.92,0.30,-0.25),vec3(0.262,0,0.965),vec2(0.074,0.55),blur);
+    float roof = bank(r,vec3(0.08,0.93,-0.36),vec3(0.98,0,0.216),vec2(0.52,0.092),blur);
+    float sky = smoothstep(0.05,0.98,r.y)+0.48*smoothstep(0.68,0.98,-r.z);
+    return vec3(0.074,0.080,0.092)*(0.29+sky*3.8) + vec3(1.0,0.94,0.81)*key*6.8
+         + vec3(0.71,0.85,1.0)*(5.7*rim+3.1*roof);
+}
+
+float ground(vec3 p,vec3 d) {
+    vec3 a = strata*p;
+    vec3 b = strata*d;
+    if (b.y > -0.00001 || a.y < -0.09) return 16.0;
+    float t = (a.y+0.035)/(-b.y);
+    vec2 s = (a.xz+t*b.xz)/shelf.xy;
+    return dot(s,s)<0.90 ? max(t,0.0) : 16.0;
+}
+
+vec3 substrate(vec3 point) {
+    vec3 p = strata*point;
+    vec2 uv = p.xz*vec2(0.53,0.62)+phase;
+    vec3 bed = textureLod(stone,uv,1.3).rgb;
+    float grain = textureLod(relief,uv*1.43,1.2).g;
+    return (vec3(0.026)+bed*mix(0.43,0.96,shelf.w))*(0.15+1.23*grain);
+}
+
+// Intersect a refracted ray in specimen space with the schist and other
+// garnets. Reject by the enclosing sphere before clipping to the two habits.
+vec4 beyond(vec3 origin,vec3 ray,int owner) {
+    float first = ground(origin,ray);
+    vec4 result = first<12.0 ? vec4(substrate(origin+first*ray),1.0) : vec4(0.0);
+    for (int i=0; i<12; ++i) {
+        if (i>=count) break;
+        if (i==owner) continue;
+        vec4 c = cores[i];
+        vec3 offset = origin-c.xyz;
+        vec3 closest = offset+clamp(-dot(offset,ray),0.0,first)*ray;
+        if (dot(closest,closest)>c.w*c.w) continue;
+        vec3 p = turn(spins[i],offset)/c.w;
+        vec3 d = turn(spins[i],ray);
+        float h = habit[i].x;
+        float a = max(0.0,-travel(p,-d,h));
+        float b = travel(p,d,h);
+        if (a>=b || a*c.w>=first) continue;
+        first = a*c.w;
+        vec3 n = face_normal(p+b*d,h);
+        float back = max(0.0,0.38+0.49*dot(d,n)+0.20*n.y);
+        vec3 tint = exp2(-extinction*(0.42+0.86*c.w)*(b-a));
+        result = vec4(vec3(0.012,0.014,0.018) + tint*(0.09+0.28*back),1.0);
+    }
+    return result;
+}
+
+void fragment() {
+    vec3 p = crystal.xyz*0.99994;
+    float h = crystal.w;
+    float radius = UV.y;
+    int id = int(round(UV.x));
+    float stone_id = COLOR.r;
+    float wear = COLOR.g;
+    float fresh = smoothstep(0.73,0.91,COLOR.b);
+    vec3 n = normalize(transpose(frame)*NORMAL);
+    vec3 eye = normalize(transpose(frame)*VIEW);
+    vec2 uv = vec2(p.x-0.75*p.z,p.y+0.57*p.z)+stone_id;
+    vec3 etch = texture(relief,uv*0.81).rgb*2.0-1.0;
+    float angle = clamp(dot(eye,n),0.0,1.0);
+    vec3 slope = etch-n*dot(n,etch);
+    n = normalize(n+(slope*(0.012+wear*0.057+fresh*0.092)+p*0.022*wear)*smoothstep(0.03,0.24,angle));
+    vec3 d = refract(-eye,n,0.562);
+    vec4 hit = escape(p,d,h,id);
+    vec3 path = turn(spin,d)*radius;
+    float bed = ground(site,path);
+    bool buried = bed < hit.w;
+    if (buried) hit.w = bed;
+    vec3 q = p+hit.w*d;
+    vec3 mirror = reflect(d,hit.xyz);
+    float reflection = buried ? 0.0 : 1.0-smoothstep(0.799,0.854,dot(hit.xyz,d));
+    vec4 next = hit;
+    if (reflection>0.0) next = escape(q-0.0003*hit.xyz,mirror,h,id);
+    vec3 far = q+mirror*next.w*reflection;
+    vec3 end = site + turn(spin,far-p)*radius;
+    vec3 last = reflection>0.5 ? mirror : d;
+    vec3 exit_n = reflection>0.5 ? next.xyz : hit.xyz;
+    vec3 onward = refract(last,-exit_n,1.779);
+    if (dot(onward,onward)<0.01) onward = reflect(last,exit_n);
+    vec4 through = buried ? vec4(substrate(end),1.0) : beyond(end,turn(spin,onward),id);
+    vec3 local = p+d*hit.w*0.48;
+    vec2 field = local.xy + vec2(-0.78,0.64)*local.z;
+    vec3 veil = texture(stone,field*0.43+stone_id).rgb;
+    vec3 grit = texture(relief,vec2(far.y+0.9*far.x,far.z-0.23*far.x)*0.63+stone_id).rgb;
+    float stain = dot(veil,vec3(0.29,0.57,0.14));
+    float clarity = smoothstep(0.28,0.86,stain*0.87+wear*0.36+0.16*grit.y);
+    float thick = hit.w+0.73*reflection*next.w;
+    float optical = thick*(0.37+0.81*radius)*(0.75+0.41*stone_id+0.50*(stain-0.25)+wear*0.28);
+    vec3 atten = exp2(-extinction*optical);
+    vec3 orient = frame*exit_n;
+    vec3 reflected = frame*reflect(last,exit_n);
+    vec3 out_dir = frame*onward;
+    float bounce = clamp(0.38+0.36*orient.y-0.34*orient.x+0.28*reflected.y-0.08*reflected.x,0.0,1.0);
+    vec3 daylight = vec3(0.18+0.87*square(bounce)) + 0.32*studio(normalize(out_dir+0.27*frame*far),0.12);
+    vec3 source = mix(daylight,through.rgb,through.a);
+    vec3 body = source*atten;
+    float cloud = clarity*(0.25+wear);
+    vec3 scatter = exp2(-extinction*0.92);
+    body += scatter * (0.04+0.15*bounce+0.19*cloud)*(1.0-atten);
+    body += (vec3(0.021,0.017,0.013)+scatter*0.052)*cloud;
+    vec3 r = frame*reflect(-eye,n);
+    float blur = 0.043+0.084*wear+0.12*fresh;
+    vec3 window = studio(normalize(r+0.47*radius*frame*p),blur);
+    float grazing = pow(1.0-angle,5.0);
+    float fresnel = 0.065+0.67*grazing;
+    vec3 spec = window*fresnel*(1.0-0.24*wear-0.33*fresh);
+    spec += vec3(0.21,0.24,0.28)*grazing + vec3(0.064,0.058,0.053)*fresh*(0.5+etch.x*0.3);
+    float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
+    ALBEDO = ((1.0-fresnel)*body+spec)*(0.31+0.69*free);
+}

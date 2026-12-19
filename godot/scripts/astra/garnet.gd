@@ -1,0 +1,186 @@
+extends RefCounted
+
+const TITLE := "Garnet"
+const Batch := preload("res://scripts/astra/batch.gd")
+const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
+const Schist := preload("res://scripts/astra/garnet_schist.gd")
+const LIMIT := 12
+enum Form { OUTCROP, PAIR, SEAM, CROWN }
+enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
+
+var rng := RandomNumberGenerator.new()
+var traits := RandomNumberGenerator.new()
+var gems: Array[Crystal] = []
+var bed: Schist
+var genes := {}
+var grown := {}
+var form := Form.OUTCROP
+var variety := Variety.WINE
+var hand: float
+var cut: float
+var wear: float
+var extinction: Vector3
+var glow: Color
+
+static func build(seed_v: int) -> Node3D:
+    return new()._make(seed_v)
+
+func _f(low: float, high: float) -> float:
+    return rng.randf_range(low,high)
+
+func _make(seed_v: int) -> Node3D:
+    var root := Node3D.new()
+    root.name = TITLE
+    rng.seed = seed_v ^ 0x7a381d90
+    traits.seed = seed_v ^ 0x7fe45903
+    _arrange(seed_v)
+    _palette()
+    _finish(root)
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",grown)
+    root.set_meta("glow",glow)
+    return root
+
+func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
+    genes[key] = title
+    grown[key] = [host.surface(direction)]
+
+func _arrange(seed_v: int) -> void:
+    var roll := traits.randf()
+    if roll<0.20:
+        form = Form.PAIR
+    elif roll<0.35:
+        form = Form.SEAM
+    elif roll<0.48:
+        form = Form.CROWN
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    var style := traits.randf()
+    cut = 1.5 if style<0.19 else (_f(1.59,1.88) if style<0.44 else _f(1.91,2.025))
+    cut = minf(2.0,cut)
+    var age := traits.randf()
+    wear = _f(0.0,0.07) if age<0.047 else (_f(0.77,1.0) if age<0.23 else _f(0.22,0.72))
+    var slope := hand*_f(-0.49,0.32)
+    var pitch := _f(0.22,0.58)
+    var size := Vector3(_f(0.96,1.11),_f(0.44,0.66),_f(0.64,0.81))
+    if form == Form.SEAM:
+        slope = hand*_f(0.62,1.22)
+        pitch = _f(0.79,1.21)
+        size = Vector3(_f(1.08,1.28),_f(0.32,0.52),_f(0.56,0.73))
+    elif form == Form.PAIR:
+        slope = -hand*_f(0.16,0.51)
+        size.x += 0.06
+    elif form == Form.CROWN:
+        slope *= 0.53
+        pitch *= 0.68
+        size.y *= 0.82
+    var frame := Basis(Vector3.BACK,slope)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.22,0.22))
+    bed = Schist.new(seed_v,frame,size)
+    match form:
+        Form.PAIR: _pair()
+        Form.SEAM: _seam()
+        Form.CROWN: _crown()
+        _: _outcrop()
+    if cut==1.5:
+        _pin("trapezohedron","24 faces",gems[0],Vector3(-hand*0.49,0.74,0.81))
+
+func _grow(p: Vector3, size: float) -> Crystal:
+    var q := Basis.from_euler(Vector3(_f(-0.76,0.83),_f(-1.5,1.5),_f(-0.79,0.79)))
+    var habit := cut if cut==1.5 else clampf(cut+_f(-0.044,0.048),1.53,2.0)
+    var age := clampf(wear+_f(-0.17,0.17),0.015,1.0)
+    var c := Crystal.new(p,q,size,habit,age,rng)
+    gems.append(c)
+    return c
+
+func _plant(x: float, z: float, size: float, exposure: float) -> Crystal:
+    var site := bed.point(hand*x,z)
+    return _grow(site+bed.frame.y*size*exposure,size)
+
+func _outcrop() -> void:
+    _plant(_f(-0.23,0.095),_f(-0.24,0.03),_f(0.63,0.84),_f(0.28,0.54))
+    _plant(_f(0.49,0.68),_f(-0.24,0.34),_f(0.23,0.38),_f(0.25,0.49))
+    _plant(_f(-0.79,-0.58),_f(-0.31,0.31),_f(0.12,0.27),_f(0.11,0.43))
+    if rng.randf()<0.69:
+        _plant(_f(-0.47,0.38),_f(0.51,0.68),_f(0.13,0.23),0.21)
+
+func _pair() -> void:
+    var size := _f(0.55,0.68)
+    _plant(-0.385,_f(-0.24,0.02),size,_f(0.38,0.55))
+    var other := _plant(0.38,_f(-0.01,0.26),size*_f(0.80,1.04),_f(0.26,0.49))
+    _pin("pair","Intergrowth",other,Vector3(0.39*hand,0.44,0.87))
+    _plant(-0.22,0.54,_f(0.17,0.28),0.27)
+    _plant(0.06,-0.58,_f(0.17,0.33),0.41)
+
+func _seam() -> void:
+    _plant(_f(-0.12,0.05),_f(-0.23,0.17),_f(0.39,0.54),_f(0.14,0.34))
+    var top := _plant(0.54,-0.19,_f(0.26,0.37),0.41)
+    _pin("seam","Garnet seam",top,Vector3(hand*0.17,0.45,0.9))
+    _plant(0.31,0.44,_f(0.17,0.24),0.26)
+    _plant(-0.51,0.12,_f(0.25,0.37),0.32)
+    _plant(-0.24,-0.48,_f(0.16,0.24),0.44)
+    _plant(-0.68,-0.27,_f(0.11,0.21),0.37)
+    _plant(0.11,0.59,_f(0.09,0.16),0.18)
+    _plant(0.72,0.17,_f(0.09,0.17),0.44)
+
+func _crown() -> void:
+    var summit := bed.point(_f(-0.14,0.14),-0.21) + bed.frame.y*_f(0.77,0.90)
+    var head := _grow(summit,_f(0.48,0.59))
+    _plant(0.0,-0.26,0.55,0.49)
+    _plant(-0.51,0.06,_f(0.33,0.48),0.44)
+    _plant(0.52,-0.09,_f(0.36,0.52),0.58)
+    _plant(0.19,0.40,_f(0.29,0.38),0.47)
+    _plant(-0.28,0.54,_f(0.21,0.34),0.36)
+    _pin("crown","Crown",head,Vector3(0.18*hand,0.94,0.37))
+
+# Optical densities in red, green and blue. Thin slivers pass all three.
+func _palette() -> void:
+    var roll := traits.randf()
+    var tone := traits.randf()
+    var facing := Vector3(0.13*hand,0.12,1.0)
+    if roll<0.17:
+        variety = Variety.SPESSARTINE
+        extinction = Vector3(0.44,1.96,4.87).lerp(Vector3(0.51,2.79,4.11),tone)
+        glow = Color("7a3925")
+        _pin("spessartine","Spessartine",gems[0],facing)
+    elif roll<0.31:
+        variety = Variety.HESSONITE
+        extinction = Vector3(0.56,1.19,3.55).lerp(Vector3(0.55,1.68,4.04),tone)
+        glow = Color("715029")
+        _pin("hessonite","Hessonite",gems[0],facing)
+    elif roll<0.42:
+        variety = Variety.DEMANTOID
+        extinction = Vector3(1.58,0.62,3.47).lerp(Vector3(2.83,0.74,2.42),tone)
+        glow = Color("384f35")
+        _pin("demantoid","Demantoid",gems[0],facing)
+    else:
+        extinction = Vector3(0.76,4.04,3.13).lerp(Vector3(1.23,3.82,4.07),tone)
+        glow = Color("642233").lerp(Color("643928"),tone)
+
+func _finish(root: Node3D) -> void:
+    var centers := PackedVector4Array()
+    var spins := PackedVector4Array()
+    var cuts := PackedVector4Array()
+    var chips := PackedVector4Array()
+    var glass := Batch.new()
+    for i in gems.size():
+        var c := gems[i]
+        var p := c.center
+        var q := c.frame.get_rotation_quaternion()
+        centers.append(Vector4(p.x,p.y,p.z,c.radius))
+        spins.append(Vector4(-q.x,-q.y,-q.z,q.w))
+        cuts.append(Vector4(c.cut,c.wear,c.tone,0))
+        chips.append_array(c.scars)
+        c.draw(glass,i)
+    centers.resize(LIMIT)
+    spins.resize(LIMIT)
+    cuts.resize(LIMIT)
+    chips.resize(LIMIT*Crystal.MAX_SCARS)
+    bed.finish(root,centers)
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/garnet.gdshader")
+    bed.bind(mat,centers)
+    mat.set_shader_parameter("habit",cuts)
+    mat.set_shader_parameter("spins",spins)
+    mat.set_shader_parameter("chips",chips)
+    mat.set_shader_parameter("count",gems.size())
+    mat.set_shader_parameter("extinction",extinction)
+    glass.finish(root,"Garnets",mat)
