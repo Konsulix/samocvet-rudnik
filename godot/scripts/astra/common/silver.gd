@@ -7,6 +7,7 @@ const KIND := 7
 const VIEW := Vector3(0,0.215,1)
 const SIDES := 8
 
+var style: Dictionary
 var grains: Batch
 var occupied: Callable
 var visible: Callable
@@ -20,8 +21,9 @@ var normals := PackedVector3Array()
 var tangents := PackedVector3Array()
 var wires := 0
 
-func _init(seed_v: int, output: Batch, rock: Batch, frame: Basis, thickness: float,
+func _init(seed_v: int, output: Batch, settings: Dictionary, rock: Batch, frame: Basis, thickness: float,
         strike: float, phase: float, reserved: Callable, front: Callable) -> void:
+    style = settings
     grains = output
     occupied = reserved
     visible = front
@@ -72,7 +74,7 @@ func _outcrop(a: Vector3, b: Vector3, n: Vector3, k: int) -> void:
     var size := smoothstep(-0.42+0.16*k,0.51,richness)
     if size<0.064:
         return
-    var r := (0.0079+0.035*size)*(1.0-0.40*k)
+    var r: float = style.scale*(0.0079+0.035*size)*(1.0-0.40*k)
     if occupied.call(p,d*0.5+2.03*r):
         return
     var u := (b-a).normalized()
@@ -118,8 +120,8 @@ func _clusters() -> void:
         var n := normals[i]
         var u := tangents[i].rotated(n,_f(-1.41,1.41))
         var v := n.cross(u)
-        var r := clampf(entry.z*0.86,0.016,0.027)
-        var stride := _f(0.014,0.022)
+        var r := clampf(entry.z*0.86,0.016*style.scale,0.027*style.scale)
+        var stride: float = style.scale*_f(0.014,0.022)
         var wind := _f(0.27,0.44)*(-1 if rng.randf()<0.5 else 1)
         _ore(p,n,u,r)
         var strands := rng.randi_range(4,7)
@@ -148,7 +150,7 @@ func _clusters() -> void:
                 radii[-1] = 0.0
                 _strand(path,radii,u,shade,true)
         chosen.append(p)
-        if chosen.size()>=4:
+        if chosen.size()>=style.clusters:
             break
 
 # Flattened lumps of metal where several strands share a root.

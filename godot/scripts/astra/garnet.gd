@@ -15,6 +15,9 @@ const CHLORITE := {"chance":0.115, "zone":0.376, "flakes":true}
 const ECLIPSE := {"chance":0.142, "tint":Vector3(1.0,0.85,0.68), "scale":0.97,
     "density":0.94, "cubic":false, "shift":1.0}
 const IRON := {"chance":0.128, "tint":Vector3(0.92,1.08,0.78), "density":0.68, "height":0.76}
+const DRUZY := {"chance":0.119, "scale":1.02, "density":0.02, "slope":0.08,
+    "front":-0.09, "tint":Vector3(1.0,0.89,0.76), "bounce":0.29}
+const SILVER := {"chance":0.138, "scale":0.96, "clusters":4, "shine":0.81, "bounce":0.36}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -141,7 +144,7 @@ func _common(seed_v: int) -> void:
     var picks := RandomNumberGenerator.new()
     picks.seed = seed_v ^ 0x3f145c92
     var lead := gems[0]
-    if picks.randf()<0.119:
+    if picks.randf() < DRUZY.chance:
         common.append("druzy")
     if picks.randf() < CHLORITE.chance:
         common.append("chlorite")
@@ -152,7 +155,7 @@ func _common(seed_v: int) -> void:
     var depth := (0.54+0.87*lead.radius)*(0.67+0.44*lead.tone+0.47*lead.wear)
     if Enhydro.eligible(picks.randf(),WATER,lead.wear,extinction*depth):
         common.append("enhydro")
-    if picks.randf()<0.138:
+    if picks.randf() < SILVER.chance:
         common.append("silver")
     var capacity := 5-genes.size()-(1 if INCLUDE_COMPANIONS else 0)
     while common.size()>capacity:
@@ -350,12 +353,12 @@ func _finish(root: Node3D, seed_v: int) -> void:
         var faces: Array[Facets] = []
         for gem in gems:
             faces.append(gem.coating())
-        var coat := Druzy.new(seed_v,scatter.grains,faces,windows,sites.occupied,sites._front)
+        var coat := Druzy.new(seed_v,scatter.grains,faces,windows,DRUZY,sites.occupied,sites._front)
         if not coat.pin.is_empty():
             genes["druzy"] = "Druzy"
             grown["druzy"] = [coat.pin]
     if "silver" in common:
-        var ore := Silver.new(seed_v,scatter.grains,bed.rock,bed.frame,bed.thickness,
+        var ore := Silver.new(seed_v,scatter.grains,SILVER,bed.rock,bed.frame,bed.thickness,
                 bed.strike,bed.phase,sites.occupied,sites._front)
         if not ore.pin.is_empty():
             genes["silver"] = "Silver"
@@ -366,7 +369,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
             genes[friend.id] = friend.label
             grown[friend.id] = [[friend.pin,friend.normal]]
     Labels.new(glass,scatter,grown,anchors)
-    scatter.finish(root,centers,extinction if genes.has("silver") else Vector3.ZERO)
+    scatter.finish(root,centers,extinction,DRUZY,SILVER)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
     bed.bind(mat,centers)

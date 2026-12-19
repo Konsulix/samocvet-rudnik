@@ -9,6 +9,7 @@ const VIEW := Vector3(0,0.215,1)
 
 var rng := RandomNumberGenerator.new()
 var field := FastNoiseLite.new()
+var style: Dictionary
 var grains: Batch
 var occupied: Callable
 var visible: Callable
@@ -19,7 +20,8 @@ var coverage := 0
 var durable := 0
 
 func _init(seed_v: int, output: Batch, gems: Array[Facets], windows: Dictionary,
-        reserved: Callable, front: Callable) -> void:
+        settings: Dictionary, reserved: Callable, front: Callable) -> void:
+    style = settings
     grains = output
     occupied = reserved
     visible = front
@@ -54,13 +56,13 @@ func _coat(gem: Facets, count: int) -> void:
         if poly.size()<3:
             continue
         var n := gem.frame*gem.planes[i].normal
-        if n.y<0.08 or VIEW.dot(n)<-0.09:
+        if n.y<style.slope or VIEW.dot(n)<style.front:
             continue
         var area := 0.0
         for j in range(2,poly.size()):
             area += (poly[j-1]-poly[0]).cross(poly[j]-poly[0]).length()*0.5
         var view := maxf(0.0,n.dot(VIEW))
-        var weight := area*(0.12+0.88*n.y)*(0.27+view)*_f(0.89,1.22)
+        var weight := area*(0.12+maxf(0.0,style.front)+0.88*n.y)*(0.27+view)*_f(0.89,1.22)
         faces.append(Vector2(weight,i))
     faces.sort()
     var start := coverage
@@ -99,10 +101,10 @@ func _patch(gem: Facets, index: int, rank: int) -> void:
                 continue
             var point := base+q.x*u+q.y*v
             var rim := (q/bounds.size-offset).length()
-            var growth := field.get_noise_3dv(point)+0.31-0.49*rim-0.105*rank
+            var growth: float = field.get_noise_3dv(point)+style.density+0.31-0.49*rim-0.105*rank
             if rng.randf()>smoothstep(-0.42,0.29,growth):
                 continue
-            var r := gap*_f(0.21,0.67)*(1.0+0.41*growth)
+            var r: float = style.scale*gap*_f(0.21,0.67)*(1.0+0.41*growth)
             if occupied.call(point,2.7*r):
                 continue
             var clear := true

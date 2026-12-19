@@ -149,10 +149,9 @@ func _sugar(glass: Batch) -> void:
             var c := tumble[j+2]
             glass.local_tri(a,b,c,a+b+c,tint,uv)
 
-func finish(parent: Node3D, centers: PackedVector4Array, silver_filter := Vector3.ZERO) -> void:
-    var tint := Vector3.ZERO
-    if silver_filter!=Vector3.ZERO:
-        tint = Vector3(pow(2.0,-silver_filter.x),pow(2.0,-silver_filter.y),pow(2.0,-silver_filter.z))
-    var mat := Grains.material(centers,tint)
+func finish(parent: Node3D, centers: PackedVector4Array, extinction: Vector3,
+        druzy: Dictionary, silver: Dictionary) -> void:
+    var tint := Vector3(pow(2.0,-extinction.x),pow(2.0,-extinction.y),pow(2.0,-extinction.z))
+    var mat := Grains.material(centers,tint,druzy,silver)
     bed.bind(mat,mat.get_shader_parameter("cores"))
     grains.finish(parent,"Mica",mat)

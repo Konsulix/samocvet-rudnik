@@ -14,6 +14,9 @@ const CHLORITE := {"chance":0.096, "zone":0.076, "flakes":false}
 const ECLIPSE := {"chance":0.065, "tint":Vector3(0.52,0.84,1.0), "scale":1.12,
     "density":0.76, "cubic":true, "shift":0.52}
 const IRON := {"chance":0.095, "tint":Vector3(1.0,0.93,0.74), "density":0.91, "height":0.92}
+const DRUZY := {"chance":0.115, "scale":1.19, "density":0.13, "slope":-0.045,
+    "front":0.22, "tint":Vector3(0.73,0.92,1.0), "bounce":0.44}
+const SILVER := {"chance":0.14, "scale":0.78, "clusters":3, "shine":0.68, "bounce":0.58}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -123,7 +126,7 @@ func _common(seed_v: int) -> void:
     extra.seed = seed_v ^ 0x23801aac
     var head := cells[1] if habit == Habit.STAIR else cells[0]
     var capacity := 4 if ENABLE_COMPANIONS else 5
-    if extra.randf() < 0.115:
+    if extra.randf() < DRUZY.chance:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
     if extra.randf() < CHLORITE.chance and genes.size() < capacity:
         _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
@@ -326,7 +329,7 @@ func _inclusion(traits: RandomNumberGenerator) -> void:
         inclusion = 1
         angle = hand*traits.randf_range(0.39,0.82)
         _badge("iris","Iris veil",cells[0],Vector3(0.21*hand,0.04,1.0))
-    elif habit == Habit.POCKET and roll < 0.30:
+    elif habit == Habit.POCKET and roll < 0.16+SILVER.chance:
         # Keep the original roll and badge slot. The seam supplies its pin.
         genes["silver"] = "Silver"
         return
@@ -552,7 +555,7 @@ func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead:
         for key in grown:
             if key!="druzy": windows[key] = grown[key][0][0]
         if lead!=0: faces.push_front(faces.pop_at(lead))
-        var coat := Druzy.new(sd,grains,faces,windows,blocked,front)
+        var coat := Druzy.new(sd,grains,faces,windows,DRUZY,blocked,front)
         if coat.pin.is_empty():
             genes.erase("druzy")
             grown.erase("druzy")
@@ -560,10 +563,10 @@ func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead:
             grown["druzy"] = [coat.pin]
     var frame := Basis(Quaternion(Vector3.UP,Vector3(-bed.slope,1,bed.pitch).normalized()))
     if genes.has("silver"):
-        var ore := Silver.new(sd,grains,bed.rock,frame,bed.thickness,bed.fissure.x*0.12,bed.phase,blocked,front)
+        var ore := Silver.new(sd,grains,SILVER,bed.rock,frame,bed.thickness,bed.fissure.x*0.12,bed.phase,blocked,front)
         if ore.pin.is_empty(): genes.erase("silver")
         else: grown["silver"] = [ore.pin]
-    var mat := Grains.material(centers,water if genes.has("silver") else Vector3.ZERO)
+    var mat := Grains.material(centers,water.lerp(rim,0.35),DRUZY,SILVER)
     for key in ["stone","relief","phase"]:
         mat.set_shader_parameter(key,lode.get_shader_parameter(key))
     mat.set_shader_parameter("strata",frame.transposed())

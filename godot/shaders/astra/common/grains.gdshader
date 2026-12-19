@@ -9,6 +9,10 @@ uniform vec4 cores[10];
 uniform float phase;
 #include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 uniform vec3 reflected_glass;
+uniform vec3 quartz_tint;
+uniform float quartz_bounce;
+uniform float silver_shine;
+uniform float silver_bounce;
 varying vec3 site;
 varying float contact;
 varying vec3 neighbour;
