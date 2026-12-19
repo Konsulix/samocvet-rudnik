@@ -39,6 +39,7 @@ var wear: float
 var integ := 100
 var extinction: Vector3
 var anomaly := -1.0
+var branch_axis := Vector2.ZERO
 var glow: Color
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
@@ -140,6 +141,9 @@ func _common(seed_v: int) -> void:
     if "anomaly" in common:
         anomaly = picks.randf()
         extinction = Vector3(3.32,2.14,0.99).lerp(Vector3(1.95,3.08,0.91),anomaly)
+        # The final roll only chooses a pattern inside this gene.
+        if picks.randf()<0.4:
+            branch_axis = Vector2.from_angle(bed.phase)
         glow = Color("494067")
         _pin("anomaly","Anomaly",lead,Vector3(-hand*0.23,0.41,1.0))
     if "chlorite" in common:
@@ -360,7 +364,9 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("chlorite","chlorite" in common)
     if "anomaly" in common:
         mat.set_shader_parameter("anomaly",anomaly)
-        mat.set_shader_parameter("branches",load("res://assets/astra/garnet_dendrites.png"))
+        if branch_axis!=Vector2.ZERO:
+            mat.set_shader_parameter("branch_axis",branch_axis)
+            mat.set_shader_parameter("branches",load("res://assets/astra/garnet_dendrites.png"))
     if "enhydro" in common:
         mat.set_shader_parameter("pocket",pocket)
         mat.set_shader_parameter("axes",axes)

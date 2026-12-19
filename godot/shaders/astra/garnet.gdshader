@@ -21,6 +21,7 @@ uniform int count;
 uniform float phase;
 uniform vec3 extinction;
 uniform float anomaly = -1.0;
+uniform vec2 branch_axis;
 uniform bool chlorite;
 uniform bool limonite;
 uniform float flank;
@@ -258,8 +259,7 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float 
 vec3 dendrite(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float shift,float seed) {
     vec3 x = p/scale-vec3(0.20*flank*(seed-0.44),0.099-0.11*seed,0.08);
     float limit = reach/scale;
-    vec2 tilt = vec2(cos(phase),sin(phase));
-    mat2 plane = mat2(tilt,vec2(-tilt.y,tilt.x));
+    mat2 plane = mat2(branch_axis,vec2(-branch_axis.y,branch_axis.x));
     x.xy = plane*x.xy;
     d.xy = plane*d.xy;
     vec3 a = vec3(-0.92,0.81,0.19)*flank;
@@ -284,7 +284,7 @@ vec3 dendrite(vec3 body,vec3 p,vec3 d,float reach,float scale,vec3 density,float
                      texture(growth,uv2*1.43-seed).b);
     float temper = smoothstep(0.29,0.67,shift);
     vec3 shadow = mix(vec3(0.34,0.081,0.017),vec3(0.037,0.132,0.14),temper);
-    vec3 edge = mix(vec3(1.0,0.56,0.073),vec3(0.16,0.42,0.43),temper);
+    vec3 edge = mix(vec3(1.0,0.56,0.073),vec3(0.21,0.51,0.53),temper);
     mat3 layers = mat3(exp2(-density*(0.05+0.53*t.x)),exp2(-density*(0.08+0.53*t.y)),exp2(-density*(0.06+0.61*t.z)));
     vec3 flame = layers*(filaments*veins*vec3(0.69,0.46,0.39)*(0.49+silt));
     vec3 steam = layers*(plume*vec3(0.51,0.32,0.39));
@@ -526,7 +526,11 @@ void fragment() {
     body *= 1.0-0.27*scale*smoothstep(0.46,0.89,0.63*fines.x+0.37*deep.x);
     body *= 1.0-0.29*min(cloud,1.0);
     if (anomaly>=0.0 && id==0) {
-        body = dendrite(body,turn(spin,p),turn(spin,d),hit.w,0.5*h,density,shift,stone_id);
+        if (dot(branch_axis,branch_axis)>0.5) {
+            body = dendrite(body,turn(spin,p),turn(spin,d),hit.w,0.5*h,density,shift,stone_id);
+        } else {
+            body = eclipse(body,p,d,hit.w,0.5*h,density,shift,stone_id);
+        }
     }
     if (chlorite && id>=0) {
         vec4 flakes = moss(p-offset,d,hit.w,h,spin,stone_id);
