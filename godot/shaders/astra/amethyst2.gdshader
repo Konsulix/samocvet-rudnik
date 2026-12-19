@@ -191,9 +191,9 @@ void fragment() {
     float dust = 0.65*front.y+0.99*cloud.y+0.63*far.y;
     body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.029+0.21*wear*wear)*(0.44+bright);
     if (zone==1 && id>=0 && id<3) {
-        vec4 first = ghost(p,d,hit.w,h,delay,0.60+seed*0.071,dye*value,seed);
+        vec4 first = ghost(p,d,hit.w,h,delay,0.556+seed*0.116,dye*value,seed);
         vec4 next = ghost(p,d,hit.w,h,delay,0.79+seed*0.034,dye*value,seed);
-        float strength = id==0 ? 1.0 : 0.36+0.46*seed;
+        float strength = id==0 ? 1.0 : 0.21+0.51*seed;
         body = mix(body,first.rgb,first.a*strength*0.97);
         body = mix(body,next.rgb,next.a*strength*(0.61+0.34*seed));
     }

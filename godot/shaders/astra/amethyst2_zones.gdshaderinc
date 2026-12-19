@@ -53,7 +53,10 @@ vec4 ghost(vec3 p,vec3 d,float reach,float h,float delay,float fraction,
     float edge = 1.0-smoothstep(0.0,0.077,width-high(abs(a1)));
     float rear = 1.0-smoothstep(0.003,0.054,other);
     float ice = face*(0.13+0.25*dust.x+0.36*edge+0.51*dust.y)+0.11*rear*(0.41+back.x);
-    float presence = (0.96*crystal+ice)*border*smoothstep(0.28,0.64,max(l,r));
+    // The sediment collects on the terminal faces. A tangent ray along
+    // the vertical side of the older prism must not draw a hairline.
+    float settle = 1.0-smoothstep(0.013,0.154,min(rim,other));
+    float presence = (0.88*crystal*settle+ice)*border*smoothstep(0.28,0.64,max(l,r));
     vec3 filtered = exp2(-extinction*(0.027+enter)*0.57);
     return vec4(filtered*vec3(0.91,0.996,1.14)*(0.53+0.62*dust.x),clamp(presence,0.0,0.95));
 }
