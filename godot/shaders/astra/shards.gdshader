@@ -213,5 +213,6 @@ void fragment() {
     vec3 shine = normalize(vec3(0.49, 0.84, -0.212));
     float bounce = smoothstep(0.76, 0.94, dot(returned, shine));
     body += vec3(0.23,0.54,1.15) * (bounce * 0.186 * (1.0 - t) + 0.039 * (1.0 - grape) * (1.0 - water));
+    if (COLOR.b<0.24) body += vec3(0.63,0.51,0.91)*(0.08+0.38*a.g+0.12*b.r);
     ALBEDO = body * ao + spec * (0.28 + 0.72 * ao);
 }

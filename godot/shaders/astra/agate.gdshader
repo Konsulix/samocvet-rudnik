@@ -3,7 +3,9 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 uniform vec3 bed;
+uniform bool quartzite;
 uniform int contact_count = 0;
 uniform vec4 contacts[4];
 varying float contact;
@@ -52,6 +54,19 @@ void fragment() {
     albedo = mix(albedo, mix(vec3(0.19,0.31,0.41),vec3(0.41,0.25,0.16),rust),lace);
     albedo += smoothstep(0.63,0.82,stain.r) * mix(vec3(0.012,0.051,0.08),vec3(0.077,0.038,0.009),rust);
     albedo *= (0.12 + 0.53 * value) * (0.78 + 0.48 * COLOR.r);
+    if (quartzite) {
+        vec3 sugar = texture(veils,uv*3.1).rgb;
+        float seam = smoothstep(0.45,0.75,stain.r+0.08*sin(13.0*t+stain.g));
+        albedo = mix(vec3(0.29,0.255,0.25),vec3(0.70,0.68,0.62),seam);
+        albedo *= (0.32+0.43*value+0.47*sugar.g)*(0.65+0.65*COLOR.r);
+        chalcedony = 0.22+0.46*sugar.b;
+    }
+    if (limonite) {
+        float shade = contact;
+        stain_rock(abs(t)*0.46,contact,stain.r,lace,grit,stain.g,stain.b,layer,
+                   smoothstep(0.37,0.72,stain.r),albedo,shade);
+        albedo *= shade/max(contact,0.01);
+    }
     albedo *= 0.23 + 0.77 * smoothstep(0.28, 0.89, length(rock.xz));
     ALBEDO = albedo*contact;
     ROUGHNESS = clamp(0.93 - 0.43 * chalcedony - 0.22 * stain.g, 0.3, 0.94);

@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float phase;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 varying vec3 rock;
 varying vec3 face;
 
@@ -44,6 +45,10 @@ void fragment() {
     inside = mix(inside,vec3(0.36,0.275,0.34),white);
     inside = mix(inside,vec3(0.62,0.29,0.055),gold);
     vec3 albedo = mix(inside,shell,rind) * (0.38 + 0.46 * clamp(f,0.04,1.8));
+    if (limonite) {
+        float shade = 1.0;
+        stain_rock(0.24*layer,1.0,shadow,thread,grit,cloud.g,cloud.b,quartz,cloud.r,albedo,shade);
+    }
     ALBEDO = albedo * (0.62 + 0.35 * smoothstep(0.1,0.34,layer));
     ROUGHNESS = 0.93 - 0.63 * polish - 0.32 * quartz * rind;
     SPECULAR = 0.35;

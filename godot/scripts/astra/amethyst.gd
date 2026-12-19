@@ -8,9 +8,40 @@ const Crescent := preload("res://scripts/astra/crescent.gd")
 const Agate := preload("res://scripts/astra/agate.gd")
 const Garden := preload("res://scripts/astra/garden.gd")
 
+const Sites := preload("res://scripts/astra/amethyst_sites.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const ENABLE_COMPANIONS := false
+# Ratio of the game's mineral estimate to the sum of crystal volumes
+# for sixteen alternating amethyst druses and single-crystal finds.
+const MINERAL_K := 2.57642645
+const SHARED := {
+    "enhydro":{"chance":0.155, "max_wear":1.0, "min_light":0.2, "grade":0.87, "height":0.54},
+    "anomaly":{"chance":0.136, "tint":Vector3(0.90,0.64,1.0), "scale":1.24,
+        "density":0.98, "cubic":false, "shift":0.64},
+    "chlorite":{"chance":0.119, "zone":0.397, "flakes":true, "height":0.435},
+    "limonite":{"chance":0.125, "tint":Vector3(1.09,0.94,0.75), "density":0.88, "height":1.21},
+    "druzy":{"chance":0.115, "scale":1.23, "density":0.062, "slope":-0.09,
+        "front":0.18, "tint":Vector3(0.87,0.77,1.0), "bounce":0.38},
+    "silver":{"chance":0.12, "scale":0.93, "clusters":4, "shine":0.89, "bounce":0.47}
+}
+
 enum Habit { FAN, TWINS, CATHEDRAL, SCEPTRE, CRESCENT }
 enum Zone { VIOLET, AMETRINE, AURORA, PHANTOM, RUTILE }
 
+var integ := 100
+var spread := 1.0
+var moon: Crescent
+var carpet := Batch.new()
+var facets: Array[Facets] = []
+var leader_height: float
+var common: Array[String] = []
+var anomaly := -1.0
 var associates: Associates
 var companion := 1.0
 var rng := RandomNumberGenerator.new()
@@ -31,8 +62,11 @@ var source := PackedVector3Array()
 var spine := PackedVector3Array()
 var radii := PackedFloat32Array()
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x426dad93,Vector3(0.24,0.46,0.66))
+
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._make(seed_v,opts)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
@@ -41,9 +75,10 @@ func _badge(key: String, title: String, p: Vector3, n: Vector3) -> void:
     genes[key] = title
     grown[key] = [[p, n.normalized()]]
 
-func _make(seed_v: int) -> Node3D:
-    var root := Node3D.new()
-    root.name = "Amethyst"
+func _make(seed_v: int, opts: Dictionary) -> Node3D:
+    integ = clampi(int(opts.get("integ",100)),0,100)
+    var share := rock_share(seed_v)
+    spread = 1.10 if share.kind=="compact" else (1.36 if share.kind=="medium" else 1.67)
     rng.seed = seed_v ^ 0x45ca3d25
     buds.seed = seed_v ^ 0x7d1b5472
     var a := rng.randf()
@@ -68,6 +103,20 @@ func _make(seed_v: int) -> Node3D:
     mirror = 1.0 if rng.randf() > 0.5 else -1.0
     associates = Associates.new(seed_v)
     companion = associates.rng.randf()
+    var picks := RandomNumberGenerator.new()
+    picks.seed = seed_v ^ 0x4ab26ef1
+    var quartzite := picks.randf()<0.31 and habit!=Habit.CRESCENT
+    common = Inclusions.draw(picks,SHARED,0.0,Vector3(1.5,2.38,0.56),zone==Zone.VIOLET)
+    # A single focal inclusion leaves the earlier zoning and silk readable.
+    if zone==Zone.RUTILE:
+        common.erase("enhydro")
+        common.erase("chlorite")
+    if "enhydro" in common or "anomaly" in common: common.erase("chlorite")
+    if "enhydro" in common: common.erase("anomaly")
+    var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
+    root.name = TITLE
+    root.set_meta("rock_share",share)
+    root.set_meta("rock_kind","quartzite" if quartzite else "agate")
     var garden: Garden
     if habit == Habit.CRESCENT:
         _cavity(root)
@@ -75,11 +124,14 @@ func _make(seed_v: int) -> Node3D:
         stone = Agate.new(rng, _f(1.11, 1.34))
         _spires()
         _contacts()
-        if companion < 0.19:
+        if ENABLE_COMPANIONS and companion < 0.19:
             _badge("pyrite", "Pyrite", associates.pyrite(stone,mirror),Vector3(0,0.65,1))
-        elif companion < 0.34:
+        elif ENABLE_COMPANIONS and companion < 0.34:
             _badge("rosettes", "Snow roses", associates.rosettes(stone,mirror),Vector3(0,0.52,1))
-        stone.make(root, rng)
+        # Extend only the bed, after placing the original spires.
+        stone.width *= spread
+        stone.depth *= spread
+        stone.make(root,rng,quartzite)
         garden = Garden.new(seed_v,stone,associates,source,spine,radii)
         garden.grow(root)
         if garden.id != "":
@@ -91,6 +143,14 @@ func _make(seed_v: int) -> Node3D:
                 _badge(cover.id,cover.label,cover.marker,cover.normal)
         _druse(garden)
     associates.finish(root)
+    while genes.size()+common.size()>5:
+        common.remove_at(0 if common[0]!="enhydro" else 1)
+    var bed := stone.batch if stone else moon.batch
+    var host := stone.material if stone else moon.material
+    var phase := stone.phase if stone else moon.phase
+    _interior(root,picks)
+    Inclusions.iron(host,SHARED.limonite if "limonite" in common else {})
+    _surface(root,seed_v,bed,phase)
     var mask := PackedVector4Array()
     var axes := PackedVector4Array()
     for i in 12:
@@ -116,12 +176,120 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("rock_map",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     if stone:
         mat.set_shader_parameter("incline",stone.tilt)
-    shards.finish(root,"Druse",_stone_material("shards"))
-    glass.finish(root,"Quartz",mat)
+        mat.set_shader_parameter("bed_size",Vector2(stone.width,stone.depth))
+        mat.set_shader_parameter("quartzite",quartzite)
+    mat.set_shader_parameter("phase",phase)
+    mat.set_shader_parameter("chlorite_height",SHARED.chlorite.height)
+    Inclusions.bind(mat,genes,mirror,anomaly,SHARED)
+    if root is Enhydro:
+        mat.set_shader_parameter("water_level",_water_level())
+        root.seal(mat)
+    var cuts := PackedVector4Array()
+    cuts.resize(24)
+    for i in mini(12,facets.size()):
+        var gem := facets[i]
+        for j in gem.planes.size()-gem.aged:
+            var plane := gem.planes[gem.aged+j]
+            var n := plane.normal
+            cuts[i*2+j] = Vector4(n.x,n.y,n.z,plane.d)
+    mat.set_shader_parameter("cuts",cuts)
+    var opaque := _stone_material("shards")
+    carpet.finish(root,"Druse",opaque,"druse")
+    shards.finish(root,"Prisms",opaque,"crystal")
+    glass.finish(root,"Quartz",mat,"crystal")
+    clear.set_mass(root,bed,MINERAL_K,2.7)
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
     root.set_meta("glow", Color("774acb").lerp(Color("ac418a"), grape * 0.72))
     return root
+
+# Strike in the prism's own frame. Keep a sealed core in the leading
+# prism and leave the shorter sceptre's collar attached to its stem.
+func _breaks(frame: Basis, h: float, index: int, seed_r: float) -> Array[Plane]:
+    var cuts: Array[Plane] = []
+    if integ>=88 or (index>1 and (integ>=50 or seed_r<0.44)): return cuts
+    var side := mirror if index==0 else -mirror
+    var toward := frame.transposed()*Vector3(0.73*side,0.0,1.0)
+    toward = toward.slide(Vector3.UP).normalized()
+    var loss := (88-integ)/18.0
+    var slope := 0.63
+    var level := h-0.18-0.24*loss
+    if integ<50:
+        slope = 0.22+0.12*seed_r
+        level = h*(0.56+0.135*integ/50.0 if index==0 else 0.35+0.26*seed_r)
+        level = maxf(1.37,level)
+    elif integ<70:
+        level = h-minf(0.34*h,0.88+(70-integ)*0.024)
+        slope = 0.86
+    var n := Vector3.UP+toward*slope
+    cuts.append(Plane(n.normalized(),level/n.length()))
+    if integ<70:
+        n = Vector3.UP+toward.rotated(Vector3.UP,side*1.94)*0.57
+        cuts.append(Plane(n.normalized(),(level+0.15)/n.length()))
+    return cuts
+
+func _water_level() -> float:
+    return leader_height*(0.397 if integ<50 else SHARED.enhydro.height)
+
+func _interior(root: Node3D, picks: RandomNumberGenerator) -> void:
+    var gem := facets[0]
+    var axis := gem.frame.y
+    var front := Vector3.BACK.slide(axis).normalized()
+    var h := leader_height*gem.radius
+    if root is Enhydro:
+        var level := _water_level()
+        var center := gem.center+axis*level*gem.radius
+        var bounds: Array[Plane] = []
+        for plane in gem.planes:
+            var offset := plane.d-level*plane.normal.y
+            if offset>0.04:
+                bounds.append(Plane(gem.frame*plane.normal,offset-0.014))
+        root.shape(bounds,gem.radius,SHARED.enhydro.grade,grape,mirror)
+        var aim: Vector3 = center+root.origin*gem.radius
+        var view := Vector3(0,0.21,1)
+        var depth := INF
+        for plane in bounds:
+            if view.dot(plane.normal)>0.001:
+                depth = minf(depth,-plane.distance_to(root.origin)/view.dot(plane.normal))
+        _badge("enhydro","Enhydro",aim+view*depth*gem.radius,front)
+    if "anomaly" in common:
+        anomaly = picks.randf()
+        _badge("anomaly","Eclipse",gem.center+axis*h*0.49+front*gem.radius*0.88,front)
+    if "chlorite" in common:
+        var rise: float = SHARED.chlorite.height*h
+        _badge("chlorite","Chlorite",gem.center+axis*rise+front*gem.radius*0.88,front)
+    if "limonite" in common:
+        _badge("limonite","Limonite",source[0]+axis*gem.radius*0.91+front*gem.radius*0.88,front)
+
+func _surface(root: Node3D, seed_v: int, bed: Batch, phase: float) -> void:
+    var lip := stone.lip if stone else PackedVector3Array()
+    var sites := Sites.new(seed_v,bed,lip,associates.seats,clear,carpet)
+    var grains := Batch.new()
+    if "druzy" in common:
+        var windows := {}
+        for key in grown: windows[key] = grown[key][0][0]
+        var coat := Druzy.new(seed_v,grains,facets,windows,SHARED.druzy,sites.reserved,sites.front)
+        if not coat.pin.is_empty(): _badge("druzy","Druzy",coat.pin[0],coat.pin[1])
+    if "silver" in common:
+        var thickness := stone.drop if stone else 0.68
+        var strike := -stone.tilt if stone else -0.21
+        var ore := Silver.new(seed_v,grains,SHARED.silver,bed,Basis.IDENTITY,thickness,
+                strike,phase,sites.reserved,sites.front)
+        if not ore.pin.is_empty(): _badge("silver","Silver",ore.pin[0],ore.pin[1])
+    if not grains.positions.is_empty():
+        var cores := PackedVector4Array()
+        for i in mini(10,radii.size()):
+            var p := source[i]+spine[i]*0.55
+            cores.append(Vector4(p.x,p.y,p.z,radii[i]))
+        var tint := Vector3(0.26+grape*0.29,0.09,0.79)
+        var mat := Grains.material(cores,tint,SHARED.druzy,SHARED.silver)
+        mat.set_shader_parameter("strata",Basis.IDENTITY)
+        mat.set_shader_parameter("phase",phase)
+        mat.set_shader_parameter("stone",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+        mat.set_shader_parameter("relief",load("res://assets/astra/inclusions.png"))
+        Inclusions.iron(mat,SHARED.limonite if "limonite" in common else {})
+        Grains.finish(root,grains,mat)
+    sites.publish(root,grains)
 
 func _stone_material(key: String) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
@@ -148,19 +316,23 @@ func _spire(site: Vector3, direction: Vector3, length: float, radius: float, lea
         h = minf(length * 0.68, radius * 3.65)
         foot = start + shaft * (length - h)
     var skin := _tint(2 if leader else 0, _f(0.84, 1.0))
-    var tip := Quartz.grow(clear, rng, foot, shaft, h, radius, roll, skin, true, mantle)
+    var gem := Facets.new(foot,Quartz.basis(shaft,roll),radius)
+    var cuts := _breaks(gem.frame,h/radius,facets.size(),skin.r)
+    var tip := Quartz.grow(clear,rng,foot,shaft,h,radius,roll,skin,true,mantle,gem,cuts)
+    facets.append(gem)
+    if leader: leader_height = h/radius
     if mantle:
         _collar(foot,shaft,radius,roll)
-    if leader and companion >= 0.34 and companion < 0.45:
+    if ENABLE_COMPANIONS and leader and companion >= 0.34 and companion < 0.45:
         var point := associates.spirit(clear,foot,shaft,h,radius,roll)
         _badge("spirit","Spirit",point,Vector3.BACK)
     ends.push_back(clear.positions.size())
     source.push_back(start)
-    spine.push_back(tip - shaft * radius * 0.82 - start)
+    spine.push_back(tip - shaft * radius * (0.15 if not cuts.is_empty() else 0.82) - start)
     radii.push_back(radius)
     if leader:
         var front := Vector3.BACK.slide(shaft).normalized()
-        var mark := foot + shaft * (h * 0.58) + front * radius * 0.91
+        var mark := foot + shaft * (h * (0.44 if integ<50 else 0.58)) + front * radius * 0.91
         match habit:
             Habit.TWINS: _badge("twins", "Twins", tip, shaft)
             Habit.CATHEDRAL: _badge("cathedral", "Cathedral", tip, shaft)
@@ -318,7 +490,8 @@ func _contacts() -> void:
         start = last
 
 func _cavity(parent: Node3D) -> void:
-    var moon := Crescent.new(rng, mirror)
+    moon = Crescent.new(rng, mirror)
+    moon.margin = (spread-1.10)*0.82
     moon.make(parent,rng)
     _badge("crescent","Crescent",moon.profile(moon.first + 0.61,PI * 0.5),Vector3.BACK)
     var a := PI * 1.5 - _f(0.17,0.49)
@@ -333,9 +506,9 @@ func _cavity(parent: Node3D) -> void:
         var r := _f(0.079,0.148)
         _spire(moon.seat(angle,toward),axis,r * _f(2.4,4.0),r)
     _contacts()
-    if companion < 0.34:
+    if ENABLE_COMPANIONS and companion < 0.34:
         var mark := moon.profile(5.36,PI * 0.59)
-        if companion < 0.19:
+        if ENABLE_COMPANIONS and companion < 0.19:
             _badge("pyrite","Pyrite",associates.pyrite_on_rim(mark,mirror),Vector3.BACK)
         else:
             _badge("rosettes","Snow roses",associates.rose_on_rim(mark,mirror),Vector3.BACK)
@@ -346,7 +519,7 @@ func _cavity(parent: Node3D) -> void:
         var r := _f(0.026,0.082) * (1.0 - 0.31 * absf(near))
         var d := (moon.inward(angle) + Vector3(_f(-0.32,0.32),_f(-0.31,0.31),near*1.35)).normalized()
         var tint := _tint(0,_f(0.4,0.99), _exposure(site + d * 1.53 * r,d) * _f(0.76,1))
-        Quartz.grow(shards,rng,site-d*0.99*r,d,r*_f(2.49,4.37),r,_f(0,TAU),tint,false)
+        Quartz.grow(carpet,rng,site-d*0.99*r,d,r*_f(2.49,4.37),r,_f(0,TAU),tint,false)
 
     # Shallow crystal pockets interrupt the seam on the far side of the rind.
     for i in 5:
@@ -356,7 +529,7 @@ func _cavity(parent: Node3D) -> void:
             var site := moon.seam(angle,_f(-0.088,0.088))
             var r := _f(0.019,0.059)
             var d := (-moon.inward(angle) + Vector3(_f(-0.61,0.61),_f(-0.61,0.61),_f(-0.46,0.56))).normalized()
-            Quartz.grow(shards,rng,site-d*0.063,d,0.066+r*_f(1.47,2.4),r,_f(0,TAU),
+            Quartz.grow(carpet,rng,site-d*0.063,d,0.066+r*_f(1.47,2.4),r,_f(0,TAU),
                     _tint(0,_f(0.51,0.97),_f(0.66,0.94)),false)
 
 func _druse(garden: Garden) -> void:
@@ -366,7 +539,7 @@ func _druse(garden: Garden) -> void:
         var scale := _f(0.68,1.26)
         for j in rng.randi_range(17, 36):
             var a := sector + rng.randfn(0,0.32)
-            var root := stone.surface(a, _f(0.51,0.91))
+            var root := stone.surface(a, _f(0.51,0.91)/spread)
             if associates.crowded(root):
                 continue
             var r := scale * _f(0.031,0.105)
@@ -374,16 +547,16 @@ func _druse(garden: Garden) -> void:
             var length := _f(2.4,4.9) * r
             if garden.blocks(root,axis,length,r):
                 continue
-            Quartz.grow(shards, rng, root - axis * (r + 0.055), axis, length + 0.066, r, _f(0,TAU),
+            Quartz.grow(carpet, rng, root - axis * (r + 0.055), axis, length + 0.066, r, _f(0,TAU),
                     _tint(0, _f(0.38,1.0), _f(0.76,0.98) * _exposure(root + axis * length * 0.6, axis)), false)
     for i in 230:
         var a := _f(0,TAU)
         var r := _f(0.018,0.055)
-        var root := stone.surface(a, _f(0.60,0.94))
+        var root := stone.surface(a, _f(0.60,0.94)/spread)
         if associates.crowded(root):
             continue
         var axis := Vector3(0.57 * cos(a),1,0.57 * sin(a)).normalized()
         if garden.blocks(root,axis,0.09+2.0*r,r):
             continue
-        Quartz.grow(shards, rng, root - axis * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
+        Quartz.grow(carpet, rng, root - axis * 0.076, axis, 0.09 + 2.0 * r, r, _f(0,TAU),
                 _tint(1,0.92,_f(0.6,0.97) * _exposure(root, axis)), false)
