@@ -5,6 +5,7 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Point := preload("res://scripts/astra/quartz_point.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
+const Young := preload("res://scripts/astra/quartz_young.gd")
 const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray"]
 const LABELS := ["","Japan twin","Cathedral","Sceptre","Bridge","Ice fan"]
@@ -246,9 +247,14 @@ func make(seed_v: int, share: Dictionary) -> Node3D:
     _grow(seed_v,share)
     var root := Node3D.new()
     root.name = "Rock Crystal"
+    var young := Young.new()
+    young.populate(seed_v,crag,points,roots)
     crag.finish(root)
+    young.finish(root,cast)
     var glass := _glass(root)
     glass.set_mass(root,crag.slab,2.65)
+    var mass: Dictionary = root.get_meta("mass")
+    mass.min += young.batch.volume()*2.65
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
