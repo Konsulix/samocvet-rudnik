@@ -7,6 +7,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Druse := preload("res://scripts/astra/fluorite_druse.gd")
 const Spray := preload("res://scripts/astra/fluorite_spray.gd")
 const Sugar := preload("res://scripts/astra/fluorite_sugar.gd")
+const Sites := preload("res://scripts/astra/fluorite_sites.gd")
 const Enhydro := preload("res://scripts/astra/fluorite_water.gd")
 const LIMIT := 10
 # The game reserves the rock for its own companion. Keep the older
@@ -458,8 +459,18 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     lode.set_shader_parameter("spins",spins)
     lode.set_shader_parameter("habit",optics)
     lode.set_shader_parameter("limonite",genes.has("limonite"))
+    var prisms: Array[Batch] = []
+    var sites := Sites.new(seed_v,bed)
+    for i in cells.size():
+        var prism := Batch.new()
+        cells[i].draw(prism,i)
+        sites.shade(prism,cells[i].center)
+        prisms.append(prism)
+    sites.plan()
+    parent.set_meta("life_spots",sites.life)
+    parent.set_meta("companion_slot",sites.slot)
     var crust := Druse.new(seed_v,bed,cells)
-    crust.carpet()
+    crust.carpet(sites)
     var spray := Spray.new(seed_v,crust)
     spray.grow(companion)
     if not spray.id.is_empty():
@@ -478,13 +489,19 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         return growth[i].center.z + 0.22 * growth[i].center.y > growth[j].center.z + 0.22 * growth[j].center.y)
     for i: int in indices:
         if i < cells.size():
-            cells[i].draw(batch, i)
+            var facets := prisms[i]
+            batch.positions.append_array(facets.positions)
+            batch.normals.append_array(facets.normals)
+            batch.tints.append_array(facets.tints)
+            batch.coords.append_array(facets.coords)
+            batch.optical.append_array(facets.optical)
+            batch.rotations.append_array(facets.rotations)
         else:
             growth[i].stamp(batch,template,LIMIT)
     var lead := 1 if habit == Habit.STAIR else 0
     if genes.has("druzy"):
         var sugar := Sugar.new(seed_v)
-        var pin := sugar.grow(parent,batch,cells,lead,water)
+        var pin := sugar.grow(parent,batch,cells,lead,water,sites)
         if not pin.is_empty():
             grown["druzy"] = [pin]
     var mat := ShaderMaterial.new()

@@ -5,6 +5,7 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Cell := preload("res://scripts/astra/fluorite_cell.gd")
 const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
+const Sites := preload("res://scripts/astra/fluorite_sites.gd")
 const MAX_GRAINS := 1150
 var rng := RandomNumberGenerator.new()
 var patch := FastNoiseLite.new()
@@ -39,7 +40,7 @@ func _point(p: Vector3, n: Vector3, along: Vector3, r: float) -> void:
         mesh.triangle(b,a,foot,(a+b+foot)/3.0-p,Color(tone,0.13,0.31),uv)
     grains += 1
 
-func grow(parent: Node3D, glass: Batch, cells: Array[Cell], lead: int, tint: Vector3) -> Array:
+func grow(parent: Node3D, glass: Batch, cells: Array[Cell], lead: int, tint: Vector3, sites: Sites) -> Array:
     var wind := rng.randf_range(-0.38,0.38)
     for i in range(0,glass.positions.size(),3):
         var owner := roundi(glass.coords[i].x)
@@ -66,7 +67,7 @@ func grow(parent: Node3D, glass: Batch, cells: Array[Cell], lead: int, tint: Vec
                 if c != other and other.margin(p) < r*0.49:
                     hidden = true
                     break
-            if hidden: continue
+            if hidden or not sites.allows(p,1.95*r): continue
             _point(p,n,u.normalized(),r)
             var score := p.z*0.66+n.z*0.49+p.y*0.54+richness*0.49
             if owner == lead: score += 0.25

@@ -1,0 +1,134 @@
+## A placement plan made from the finished triangles in specimen space.
+## The two consumers (the game and our own scatter) share the same clearings.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
+const MAX_RADIUS := 0.156
+const LIFE_RADIUS := 0.018
+var life := []
+var slot := {}
+var shadows: Array[PackedVector3Array] = []
+var pockets: Array[Vector3] = []
+var rng := RandomNumberGenerator.new()
+var bed: Matrix
+
+func _init(seed_v: int, matrix: Matrix) -> void:
+    bed = matrix
+    rng.seed = seed_v ^ 0x22215997
+
+# Use the whole projected outline, even for an arch overhead. Supporting
+# lines give a conservative lower bound on space for a vertical cylinder.
+func shade(prism: Batch, center: Vector3) -> void:
+    var points := PackedVector2Array()
+    for v in prism.positions:
+        points.append(Vector2(v.x,v.z))
+    var rim := Geometry2D.convex_hull(points)
+    var lines := PackedVector3Array()
+    for i in range(1,rim.size()):
+        var edge := rim[i]-rim[i-1]
+        if edge.length_squared()<1e-14: continue
+        var n := Vector2(edge.y,-edge.x).normalized()
+        if n.dot(Vector2(center.x,center.z)-rim[i])>0.0: n = -n
+        lines.append(Vector3(n.x,n.y,n.dot(rim[i])))
+    shadows.append(lines)
+
+func _clearance(p: Vector3) -> float:
+    var best := MAX_RADIUS+0.025
+    for lines in shadows:
+        var d := -INF
+        for line in lines:
+            d = maxf(d,p.x*line.x+p.z*line.y-line.z)
+            if d >= best: break
+        if d <= LIFE_RADIUS: return 0.0
+        best = minf(best,d)
+    return best
+
+# Check for support around the edge of the free disk. Do not select
+# a point on the very lip solely because it is far from the crystals.
+func _seat(p: Vector3, radius: float) -> bool:
+    for i in 8:
+        var delta := Vector2.from_angle(PI*i*0.25)*radius
+        var foot := bed.pin(p+Vector3(delta.x,0,delta.y))
+        if not foot.is_finite() or absf(foot.y-p.y)>0.044+0.64*radius:
+            return false
+    return true
+
+func _floor(samples: Array, first: int, stride: int) -> void:
+    var tris := bed.surface
+    for i in range(first*3,tris.size(),stride*3):
+        var a := tris[i]
+        var b := tris[i+1]
+        var c := tris[i+2]
+        var n := (c-a).cross(b-a).normalized()
+        if n.y < 0.61: continue
+        var p := a*0.31+b*0.36+c*0.33
+        var gap := _clearance(p)
+        if gap <= LIFE_RADIUS: continue
+        if absf(bed.pin(p).y-p.y)>0.0001: continue
+        samples.append([p,n,gap,rng.randf()])
+
+func _pick_slot(samples: Array) -> void:
+    var best := -INF
+    for row in samples:
+        var p: Vector3 = row[0]
+        var n: Vector3 = row[1]
+        var r := minf(MAX_RADIUS,row[2]-0.006)
+        var quality: float = 0.014*row[3]+0.044*p.z+0.083*(n.y-0.8)
+        while r>0.008 and r+quality>best:
+            if _seat(p,r):
+                best = r+quality
+                slot = {"pos":p,"normal":n,"size":r}
+                break
+            r *= 0.77
+
+func _pick_life(samples: Array, target: int) -> void:
+    life.clear()
+    pockets.clear()
+    if slot.is_empty(): return
+    var center: Vector3 = slot.pos
+    var gap: float = slot.size+0.037
+    for spacing: float in [0.18,0.126,0.093,0.070,0.048,0.032]:
+        var start := rng.randi_range(0,samples.size()-1)
+        for i in samples.size():
+            var row: Array = samples[(start+i)%samples.size()]
+            var p: Vector3 = row[0]
+            var n: Vector3 = row[1]
+            if spacing > 0.10 and (n.y<0.73 or row[2]<0.043): continue
+            if (p.x-center.x)**2+(p.z-center.z)**2 < gap*gap: continue
+            var free := true
+            for site in pockets:
+                var dx := p.x-site.x
+                var dz := p.z-site.z
+                if dx*dx+dz*dz < spacing*spacing:
+                    free = false
+                    break
+            if free:
+                life.append([p,n])
+                pockets.append(p)
+                if life.size()==target: return
+
+func plan() -> void:
+    var choices := []
+    var target := rng.randi_range(27,39)
+    var offset := rng.randi_range(0,5)
+    _floor(choices,offset,6)
+    _pick_slot(choices)
+    _pick_life(choices,target)
+    if life.size()<20 or slot.get("size",0.0)<0.070:
+        for i in 6:
+            if i != offset: _floor(choices,i,6)
+        _pick_slot(choices)
+        _pick_life(choices,target)
+
+func allows(p: Vector3, radius: float) -> bool:
+    if not slot.is_empty():
+        var center: Vector3 = slot.pos
+        var gap: float = slot.size + radius
+        if (p.x-center.x)**2+(p.z-center.z)**2 < gap*gap: return false
+    var r := LIFE_RADIUS+radius
+    for q in pockets:
+        var dx := p.x-q.x
+        var dz := p.z-q.z
+        if dx*dx+dz*dz < r*r: return false
+    return true

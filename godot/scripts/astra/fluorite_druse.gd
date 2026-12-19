@@ -4,6 +4,7 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Cell := preload("res://scripts/astra/fluorite_cell.gd")
 const Matrix := preload("res://scripts/astra/fluorite_matrix.gd")
+const Sites := preload("res://scripts/astra/fluorite_sites.gd")
 enum Kind { SPAR, ORE, BUD, BRASS }
 
 var rng := RandomNumberGenerator.new()
@@ -23,10 +24,11 @@ func _f(low: float, high: float) -> float:
 func _face(a: Vector3, b: Vector3, c: Vector3, pivot: Vector3, shade: Color, uv: Vector2) -> void:
     mesh.triangle(a, b, c, a - pivot, shade, uv)
 
-func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> void:
+func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float, sites: Sites) -> void:
     if kind == Kind.BUD:
         var bud := Cell.new(p+Vector3.UP*(r*0.44),axes,r,2.73,rng.randf(),0.054)
         bud.grade = rng.randf()*contact
+        if not sites.allows(p,1.74*r): return
         # Keep the outline of each bud. Very close transparent faces are
         # subpixel at card scale, even before the camera starts moving.
         for other in buds:
@@ -36,7 +38,6 @@ func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> vo
         buds.append(bud)
         bed.shade_root(p,2.4*r,0.87)
         return
-    bed.shade_root(p,2.3*r,0.76)
     # A skew rhomb and a squat truncated cube show different habits even
     # at the same size. Bury the lower vertices so the root never balances
     # on a single point of the matrix.
@@ -61,6 +62,15 @@ func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> vo
         waist.append(c + radial + h*(1.0+rise-taper))
         capstone.append(c + radial*(1.0-taper) + h*(1.0+rise*(1.0-taper)))
     var tint := _f(0.46,1.0)
+    # Consume the original draws, then reserve the exact projected
+    # footprint. Other clusters keep their size, colour and position.
+    var span := 0.0
+    for ring: PackedVector3Array in [foot,waist,capstone]:
+        for v in ring:
+            var delta := Vector2(v.x-p.x,v.z-p.z)
+            span = maxf(span,delta.length_squared())
+    if not sites.allows(p,sqrt(span)): return
+    bed.shade_root(p,2.3*r,0.76)
     var edge := Color(tint,contact,0.26)
     var shoulder := Color(tint,contact,0.76)
     var cap := Color(tint,contact,1.0)
@@ -75,7 +85,7 @@ func _grain(p: Vector3, axes: Basis, r: float, kind: Kind, contact: float) -> vo
         _face(capstone[0],capstone[j],capstone[j+1],c,cap,uv)
         _face(foot[0],foot[j],foot[j+1],c,edge,uv)
 
-func carpet() -> void:
+func carpet(sites: Sites) -> void:
     # Each pocket has a preferred cleavage direction. A sparse dusting of
     # pale rhombs catches the light between dark grains and younger fluorite.
     var patches := rng.randi_range(58,74)
@@ -120,7 +130,7 @@ func carpet() -> void:
             var axis := nearest.basis if kind==Kind.BUD else local
             var v := 0.042 if kind==Kind.BUD else 0.27
             var frame := axis * Basis(Vector3.BACK, _f(-v,v)) * Basis(Vector3.RIGHT, _f(-v,v))
-            _grain(p,frame,r,kind,0.32+0.68*smoothstep(-0.02,0.18,margin))
+            _grain(p,frame,r,kind,0.32+0.68*smoothstep(-0.02,0.18,margin),sites)
 
 func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()
