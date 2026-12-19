@@ -75,15 +75,23 @@ func _plant(x: float, z: float, dir: Vector3, length: float, r: float,
 
 # A broad, clear window, one high spur behind and a much lower counterweight.
 func _alpine() -> void:
-    var height := _f(1.52,1.96)
-    var lean := _f(0.095,0.36)
-    var width := _f(0.32,0.447)
+    var height := _f(1.55,1.98)
+    var lean := _f(0.055,0.35)
+    var width := _f(0.344,0.456)
+    var flank := rng.randf()
     _plant(-0.09,0.035,Vector3(lean,1,_f(-0.13,0.13)),height,width)
-    _plant(-0.34,-0.085,Vector3(_f(-0.70,-0.24),1,-0.09),height*_f(0.46,0.71),width*_f(0.46,0.67))
-    _plant(0.31,-0.12,Vector3(lean+_f(0.28,0.64),1,-0.13),height*_f(0.31,0.56),width*_f(0.37,0.61))
-    if rng.randf()<0.56:
-        _plant(-0.05,-0.30,Vector3(-0.11,1,-0.36),height*_f(0.45,0.72),width*0.49)
-    _plant(-0.28,0.19,Vector3(-0.34,1,0.52),_f(0.31,0.56),_f(0.12,0.18))
+    if flank<0.42:
+        # A low fork, with a large uninterrupted prism above it.
+        _plant(-0.346,-0.12,Vector3(_f(-0.83,-0.43),1,-0.06),height*_f(0.26,0.44),width*_f(0.39,0.57))
+        _plant(0.23,-0.08,Vector3(0.38,1,0.05),height*_f(0.29,0.43),width*_f(0.42,0.61))
+    elif flank<0.71:
+        # A single large fellow growing up the back of the leader.
+        _plant(0.23,-0.18,Vector3(lean+_f(0.13,0.34),1,-0.18),height*_f(0.61,0.79),width*_f(0.52,0.73))
+        _plant(0.38,0.03,Vector3(_f(0.54,0.92),1,0.09),height*_f(0.21,0.39),width*_f(0.31,0.48))
+    else:
+        _plant(-0.34,-0.085,Vector3(_f(-0.66,-0.26),1,-0.09),height*_f(0.46,0.71),width*_f(0.49,0.71))
+        _plant(0.31,-0.12,Vector3(lean+_f(0.28,0.64),1,-0.13),height*_f(0.31,0.56),width*_f(0.37,0.61))
+    _plant(-0.28,0.19,Vector3(_f(-0.54,-0.21),1,0.52),_f(0.31,0.58),_f(0.12,0.18))
 
 # The pair shares a nucleation site. Tilt the entire 84°33' V in space.
 func _japan() -> void:
@@ -106,16 +114,17 @@ func _cathedral() -> void:
     var dir := Vector3(_f(-0.06,0.19),1,_f(-0.12,0.11))
     var roll := _f(0.0,TAU)
     var h := _f(1.62,2.03)
-    var r := _f(0.255,0.34)
+    var r := _f(0.273,0.365)
     _plant(-0.065,0.025,dir,h,r,roll)
+    var accent := -1.0 if rng.randf()<0.5 else 1.0
     for sign_x: float in [-1.0,1.0]:
-        var start := _f(0.66,0.85)
+        var start := _f(0.80,0.93) if sign_x==accent else _f(0.50,0.72)
         for i in 3:
             var x := -0.035+sign_x*(0.239+0.153*i)
             var z := _f(-0.16,0.105)
             var shaft := dir+Vector3(sign_x*(0.062+0.039*i),0,z*0.28)
             _plant(x,z,shaft,h*start,r*_f(0.55,0.81),roll+_f(-0.12,0.12))
-            start -= _f(0.14,0.21)
+            start = maxf(0.255,start-_f(0.12,0.233))
     for i in 3:
         var x := (i-1)*0.209+0.04
         var z := -0.26 if i==1 else _f(0.18,0.25)
@@ -126,43 +135,55 @@ func _cathedral() -> void:
 func _sceptre() -> void:
     var axis := Vector3(_f(0.10,0.35),1,_f(-0.08,0.11)).normalized()
     var dir := axis*Vector3(hand,1,1)
-    var r := _f(0.315,0.425)
+    var r := _f(0.337,0.416)
     var roll := _f(0,TAU)
-    var shaft := _f(0.75,0.96)
+    var shaft := _f(0.81,1.01)
     var site := crag.pin(Vector2(-0.155*hand,0.02))
-    _point(site+dir*shaft,dir,r*_f(3.07,3.54),r,roll,true)
-    _plant(-0.155,0.02,axis,shaft+0.91*r,r*_f(0.40,0.58),roll)
+    _point(site+dir*shaft,dir,r*_f(3.31,3.96),r,roll,true)
+    _plant(-0.155,0.02,axis,shaft+1.23*r,r*_f(0.40,0.57),roll)
     _plant(-0.38,-0.08,Vector3(_f(-0.52,-0.25),1,-0.06),_f(0.67,1.1),_f(0.156,0.226))
     _plant(0.23,-0.17,Vector3(0.60,1,-0.29),_f(0.51,0.82),_f(0.146,0.191))
     _plant(0.24,0.17,Vector3(0.33,1,0.57),_f(0.32,0.49),0.127)
 
 # A double-ended crystal resting across two pillars, with air underneath.
 func _bridge() -> void:
-    var axis := Vector3(hand,_f(0.18,0.44),_f(-0.15,0.15)).normalized()
-    var mid := Vector3(0,_f(0.84,1.08),0.015)
-    var length := _f(2.07,2.52)
-    var r := _f(0.296,0.37)
+    var axis := Vector3(hand,_f(0.36,0.72),_f(-0.21,0.12)).normalized()
+    var mid := Vector3(-hand*0.058,_f(0.83,1.01),0.065)
+    var length := _f(2.17,2.54)
+    var r := _f(0.301,0.389)
     _point(mid-axis*length*0.5,axis,length,r,_f(0,TAU),true)
+    # The low point beds into a dense short tuft. The opposite shoulder
+    # grows through a tall oblique comb; keep an opening between them.
     for sign_x: float in [-1.0,1.0]:
-        var foot := Vector2(hand*sign_x*0.41,-0.047)
-        var support := crag.pin(foot)
-        var end := mid+axis*(sign_x*length*0.209)+Vector3(0,0.05,-0.055)
+        var high := sign_x>0.0
+        var x := _f(0.20,0.37) if high else _f(-0.57,-0.42)
+        var z := _f(-0.17,-0.055) if high else _f(0.02,0.11)
+        var support := crag.pin(Vector2(hand*x,z))
+        var end := mid+axis*(sign_x*length*0.228)
+        end += Vector3(0,_f(0.087,0.21) if high else 0.037,-0.085)
         var dir := (end-support).normalized()
-        _plant(foot.x*hand,foot.y,dir*Vector3(hand,1,1),support.distance_to(end),_f(0.17,0.239))
-        _plant(sign_x*0.49,0.09,Vector3(sign_x*0.62,1,0.36),_f(0.33,0.60),_f(0.111,0.154))
-    _plant(0.42,-0.24,Vector3(0.12,1,-0.21),_f(0.71,1.14),0.169)
+        var width := _f(0.184,0.226) if high else _f(0.152,0.196)
+        _plant(x,z,dir*Vector3(hand,1,1),support.distance_to(end),width)
+        if high:
+            _plant(0.44,0.035,Vector3(_f(0.38,0.56),1,0.17),_f(0.59,0.88),_f(0.136,0.207))
+        else:
+            _plant(-0.37,-0.19,Vector3(-0.55,1,-0.16),_f(0.45,0.69),_f(0.136,0.186))
+    _plant(0.33,-0.24,Vector3(_f(-0.27,-0.01),1,-0.12),_f(0.84,1.29),_f(0.142,0.188))
+    _plant(0.51,-0.12,Vector3(_f(0.57,0.96),1,-0.25),_f(0.44,0.64),0.122)
 
 func _spray() -> void:
-    var angle := _f(-0.29,0.29)
-    var tall := _f(1.47,1.78)
+    var angle := _f(-0.39,0.39)
+    var tall := _f(1.51,1.81)
     _plant(0,0.064,Vector3(sin(angle),cos(angle),0.1),tall,_f(0.191,0.258))
     for sign_x: float in [-1.0,1.0]:
         var count := rng.randi_range(4,6)
+        var span := _f(0.87,1.16)
+        var taper := _f(0.28,0.55)
         for i in count:
             var u := (i+1.0)/count
-            var theta := angle*(1.0-u)+sign_x*(1.05*u+_f(-0.078,0.11))
+            var theta := angle*(1.0-u)+sign_x*(span*u+_f(-0.078,0.11))
             var z := _f(-0.21,-0.10) if i%2==0 else _f(0.03,0.17)
-            var h := tall*(1.0-0.42*u)*_f(0.78,1.08)
+            var h := tall*(1.0-taper*u)*_f(0.68,1.09)
             _plant(sign_x*u*0.33,z,Vector3(sin(theta),cos(theta),z*1.41),h,_f(0.093,0.166))
     _plant(-0.18,0.22,Vector3(-0.32,1,0.55),_f(0.54,0.85),0.134)
 
