@@ -1,0 +1,116 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
+uniform sampler2D profile : repeat_disable, filter_linear;
+uniform mat3 slab;
+uniform vec2 extent;
+uniform vec4 joint;
+uniform vec4 parting;
+uniform vec4 flags;
+uniform int kind;
+uniform float mouth;
+uniform float phase;
+varying vec3 site;
+varying vec3 plane;
+varying flat mat3 to_view;
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX)*transpose(slab);
+    to_view = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
+    site = slab*VERTEX;
+    plane = slab*NORMAL;
+}
+
+vec3 mapped(vec2 uv) {
+    vec2 g = (texture(relief,uv).rg - vec2(0.5))*vec2(2.0,-2.0);
+    return vec3(g,texture(stone,uv).g);
+}
+
+float vein(float x, float r) {
+    return 1.0-smoothstep(0.0,r+0.62*fwidth(x),abs(x));
+}
+
+void fragment() {
+    vec3 n = normalize(plane);
+    vec3 w = COLOR.rgb*COLOR.rgb;
+    w *= w;
+    w /= max(0.00001,dot(w,vec3(1.0)));
+    vec3 p = site*(0.62+0.19*flags.x)+phase;
+    vec3 a = mapped(p.yz);
+    vec3 b = mapped(p.xz);
+    vec3 c = mapped(p.xy);
+    vec3 grad = vec3(w.y*b.x+w.z*c.x, w.x*a.x+w.z*c.y, w.x*a.y+w.y*b.y);
+    float rock = dot(w,vec3(a.z,b.z,c.z));
+    vec2 uv = vec2(p.x+0.52*p.z,p.y-0.73*p.z);
+    vec4 pocket = texture(fields,uv*0.52);
+    vec4 chips = texture(fields,uv.yx*2.15);
+    vec4 grit = texture(fields,(p.xz+vec2(-0.68,0.93)*p.y)*7.26);
+    float stains = pocket.b-0.5;
+    float fines = chips.b-0.50;
+    float dust = 0.39*grit.b+0.19*grit.a+0.25*grit.r+0.17*grit.g;
+    float seam = dot(site,joint.xyz)+joint.w+0.055*stains+0.013*fines;
+    float joint_line = vein(seam,0.012+0.008*flags.y);
+    float slit = dot(site,parting.xyz)+parting.w+0.048*stains-0.024*fines;
+    float lip = vein(slit,0.022+0.048*flags.y);
+    float hollow = 1.0-smoothstep(0.07,0.54,COLOR.a);
+    float split = smoothstep(0.54,0.96,COLOR.a);
+    float fault = 1.0-smoothstep(0.035,0.162,rock);
+    float grain = clamp(rock*(kind==0 ? 4.2 : 6.42),0.18,1.9);
+    float feeder = smoothstep(-0.15,0.33,stains+0.53*fines+0.2*flags.z);
+    float rim = smoothstep(0.12,0.64,UV.y+0.31*stains+0.13*fines);
+    float crust = smoothstep(0.26,0.85,rim*0.56+0.41*stains+0.21*fines+0.2*flags.z+0.16*hollow);
+    float oxide = (0.46*lip+vein(seam,0.057+0.064*flags.y)+0.4*fault)*feeder;
+    vec3 iron = mix(vec3(0.14,0.045,0.012),vec3(0.37,0.153,0.047),pocket.b);
+    vec3 host;
+    if (kind==0) {
+        // Fresh, granular quartzite with thin iron-stained crossings.
+        vec3 fresh = mix(vec3(0.26,0.29,0.34),vec3(0.53,0.49,0.42),0.42+0.33*flags.x+0.42*stains);
+        host = 0.49*mix(fresh,vec3(0.14,0.112,0.087),crust*0.87);
+        host = mix(host,iron,clamp(0.52*oxide,0.0,0.65));
+        grain = 0.38+0.62*grain;
+    } else {
+        vec3 dark = mix(vec3(0.039,0.048,0.062),vec3(0.068,0.091,0.098),flags.x);
+        vec3 warm = mix(vec3(0.125,0.062,0.030),vec3(0.228,0.143,0.091),flags.y);
+        vec3 fresh = kind==1 ? dark : warm;
+        vec3 rind = kind==1 ? vec3(0.13,0.108,0.081) : vec3(0.069,0.046,0.035);
+        host = 0.70*mix(fresh,rind,crust);
+        host = mix(host,iron,clamp(oxide*0.53,0.0,0.76));
+        float vein_fill = vein(seam+0.008*fines,0.011+0.038*flags.w)*(1.0-feeder);
+        host = mix(host,vec3(0.29,0.27,0.22),vein_fill*0.72);
+    }
+    float polish = 0.0;
+    float inward = 0.0;
+    if (mouth>0.0) {
+        // A succession of silica fronts follows the actual cut, interrupted
+        // by the two joints. The weathered outside has no polished bands.
+        float dist = (UV.x-mouth)/(1.0-mouth);
+        float contact = 1.0-smoothstep(0.0,0.10,UV.y);
+        float warp = 0.13*stains + 0.044*fines + 0.04*sin(8.7*site.x+10.7*site.z+phase);
+        float edge = dist+warp;
+        polish = contact*(1.0-smoothstep(0.61,0.92,edge))*smoothstep(-0.24,0.043,edge);
+        float lobe = edge+0.059*sin(10.2*edge+phase)+0.032*feeder;
+        float milk = vein(edge-0.072,0.19)+0.51*vein(lobe-0.46,0.10)+0.92*vein(edge-0.664,0.035);
+        float thread = vein(lobe-0.293,0.028)+vein(edge-0.533,0.019)+0.76*vein(lobe-0.127,0.024);
+        vec3 chalcedony = mix(vec3(0.161,0.131,0.141),vec3(0.109,0.14,0.225),flags.w);
+        vec3 onyx = mix(chalcedony,vec3(0.51,0.438,0.358),clamp(milk+0.15*fines,0.0,1.0));
+        onyx = mix(onyx,vec3(0.039,0.021,0.042),clamp(0.9*thread,0.0,1.0));
+        host = mix(host,onyx*0.46,polish);
+        grain = mix(grain,0.99+0.19*grain,polish);
+        inward = 1.0-smoothstep(-0.26,0.083,dist);
+        host = mix(host,vec3(0.059,0.037,0.084),inward);
+    }
+    float shade = texture(profile,0.5+site.xz/extent).g*(1.0-smoothstep(0.045,0.31,UV.y));
+    float ao = (1.0-0.80*shade)*(1.0-0.48*hollow+0.30*split);
+    float light = grain*(0.69+0.65*dust+0.37*fines+0.19*stains);
+    light *= (1.0-0.33*lip)*(1.0-0.49*joint_line)*(1.0-0.26*fault);
+    light *= (1.0-0.21*chips.a)*(1.0-0.41*inward);
+    ALBEDO = host*ao*max(0.054,light);
+    grad += 0.39*vec3(grit.g-0.5,grit.r-0.5,grit.g-grit.r);
+    NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(0.72-0.55*polish)));
+    ROUGHNESS = clamp(0.88+0.14*fines-0.39*polish-0.08*split,0.38,0.98);
+    SPECULAR = 0.125+0.15*polish;
+    EMISSION = vec3(0.019,0.007,0.038)*shade*grain*(1.0-0.41*hollow)*0.46;
+}

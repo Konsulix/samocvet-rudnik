@@ -55,11 +55,11 @@ func _init(seed_v: int, kind: String, share: String, nodule: bool) -> void:
         thickness = _f(0.84,1.07)
         hollow = thickness*_f(0.59,0.76)
         mouth = {"compact":0.897,"medium":0.811,"wide":0.731}[share]
-        basis = Basis(Vector3.BACK,_f(-0.48,0.48))*Basis(Vector3.RIGHT,_f(1.01,1.31))
-        basis = Basis(Vector3.UP,_f(-0.26,0.26))*basis
+        basis = Basis(Vector3.BACK,_f(-0.48,0.48))*Basis(Vector3.RIGHT,_f(0.90,1.18))
+        basis = Basis(Vector3.UP,_f(0.19,0.48)*(-1 if flags.w<0.5 else 1))*basis
     else:
         size = Vector2(_f(0.946,1.07),_f(0.619,0.779))
-        thickness = _f(0.365,0.548)
+        thickness = _f(0.424,0.596)
         basis = Basis(Vector3.BACK,_f(-0.213,0.213))*Basis(Vector3.RIGHT,_f(0.145,0.34))
         basis *= Basis(Vector3.UP,_f(-0.39,0.39))
         if share=="medium": size *= Vector2(1.187,1.246)
@@ -84,7 +84,7 @@ func _radius(axis: Vector2, drop: float) -> float:
         var a := axis.angle()
         var pinch := 0.088*sin(3.0*a+phase)+0.061*sin(2.0*a+2.7*phase)
         pinch += 0.026*sin(7.0*a-phase)+0.017*sin(11.0*a+phase)
-        pinch -= (0.19+0.125*flags.z)*pow(maxf(0.0,cos(a-phase)),18.0)
+        pinch -= (0.067+0.189*flags.z)*pow(maxf(0.0,cos(a-phase)),18.0)
         return (1.0+pinch)*sqrt(maxf(0.13,1.0-0.864*drop*drop))
     var scale := 1.15
     for plane in cuts:
@@ -108,7 +108,8 @@ func _floor(xz: Vector2, fraction: float) -> float:
     var step := joint.x*xz.x+joint.z*xz.y+joint.w+0.032*hills+0.011*grains
     var split := smoothstep(-0.04,0.04,step)-0.50
     var edge := smoothstep(0.72,1.0,fraction)
-    return (0.14+0.041*edge)*hills+0.052*grains+0.066*split + 0.032*sin(4.0*xz.x+phase)
+    var cut := maxf(0.0,absf(xz.dot(Vector2.from_angle(phase)))-0.58)
+    return (0.053+0.014*edge)*hills+0.023*grains+0.096*split - 0.23*cut + 0.028*sin(3.2*xz.x+phase)
 
 func at(xz: Vector2) -> Vector3:
     var q := xz/size
@@ -135,7 +136,7 @@ func _skin(axis: Vector2, r: float, t: float, under: float) -> Vector3:
     var base := axis*size*_radius(axis,t)
     xz = (base+shear*t*(0.6 if geode else 1.0))*(1.0-under)
     var height := _floor(rim,1.0)*(1.0-t)
-    var back := -thickness + 0.137*broad.get_noise_2d(xz.x-0.52,xz.y+2.1)
+    var back := -thickness + 0.076*broad.get_noise_2d(xz.x-0.52,xz.y+2.1)
     if geode:
         back -= 0.111*under
     else:
@@ -152,10 +153,10 @@ func _skin(axis: Vector2, r: float, t: float, under: float) -> Vector3:
     var slot := maxf(0.0,1.0-absf(step)*16.0)
     var rift := maxf(0.0,1.0-absf(seam)*23.0)
     var wear := smoothstep(0.0,0.17,t)
-    var relief := 0.042*grain+0.093*warp-0.036*rift-(0.034+0.048*flags.y)*slot
+    var relief := 0.021*grain+0.046*warp-0.036*rift-(0.034+0.048*flags.y)*slot
     relief += (smoothstep(-0.02,0.015,step)-0.5)*0.073
     xz += axis*(1.0-under)*relief*wear
-    height += (0.024*grain-0.024*slot)*wear - 0.56*relief*under
+    height += (0.014*grain-0.023*slot)*wear - 0.56*relief*under
     return Vector3(xz.x,height,xz.y)
 
 func _tri(a: int, b: int, c: int) -> void:
