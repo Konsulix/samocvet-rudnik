@@ -172,7 +172,10 @@ func _curl(p: Vector3,side: Vector3,up: Vector3,height: float,r: float,
         var z := pitch*sin(1.63*a+wobble)+0.14*sin(0.6*a)+0.38*t
         var throw_x := 0.17*sin(a*1.52-0.23)*sin(t*PI)+flare*t
         x = x*(1.0-0.38*pull)+throw_x*(0.45+0.94*pull)
-        y = lerpf(y,t*(2.14+0.59*reach)+0.58*sin(a-0.92)+0.13,pull*0.83)
+        y = lerpf(y,t*(2.13+0.32*reach)+0.57*sin(a-0.92)+0.16,pull*0.81)
+        var hook_tip := smoothstep(0.78,1.0,t)
+        y -= pull*hook_tip*(0.25+0.38*reach)
+        x += pull*hook_tip*0.49*sin(wobble+2.3)
         z += 0.26*pull*sin(1.11*a+rot)
         # A local bend breaks the regular winding and opens the silhouette.
         var hook := maxf(0.0,1.0-absf(t-0.34-reach*0.42)*5.31)
@@ -210,6 +213,45 @@ func _curl(p: Vector3,side: Vector3,up: Vector3,height: float,r: float,
         else:
             smith.clot(point,basis,size,0.61)
     smith.clot(path[-1],_basis(up,normal),Vector3(0.43,0.59,0.48)*r,0.51)
+
+    # Short curls unwind from the thickest ribbons. The origin remains
+    # inside the parent wire even where its cross-section is very flat.
+    if hero or r>0.053:
+        _filaments(path,radii,normal,wobble,hero)
+
+func _filaments(path: PackedVector3Array,radii: PackedFloat32Array,normal: Vector3,
+        phase: float,hero: bool) -> void:
+    var winds := RandomNumberGenerator.new()
+    winds.seed = roundi(phase*130671.0)
+    var total := winds.randi_range(2,4) if hero else 1
+    for j in total:
+        var k := winds.randi_range(13,path.size()-18)
+        var r := radii[k]
+        var tangent := (path[k+1]-path[k-1]).normalized()
+        var branch := tangent.cross(normal).normalized()
+        if branch.length_squared()<0.5: continue
+        branch = branch.rotated(tangent,winds.randf_range(-1.06,1.15))
+        if j%2==0: branch = -branch
+        var forward := tangent.cross(branch)
+        var size := clampf(r*winds.randf_range(1.43,2.34),0.073,0.217)
+        var turn := winds.randf_range(3.57,7.48)
+        var step := winds.randf_range(-0.88,1.22)
+        var d := winds.randf_range(0.13,0.26)*r
+        var points := PackedVector3Array()
+        var widths := PackedFloat32Array()
+        for i in 28:
+            var t := i/27.0
+            var a := turn*t
+            var w := 1.0-t*t*0.68
+            var u := 1.0-cos(a)*w+0.12*sin(2.6*a)
+            var v := sin(a)*w+0.32*t+0.055*sin(3.2*a)
+            var h := step*t-0.18*sin(1.5*a)
+            points.append(path[k]+(branch*u+tangent*v+forward*h)*size)
+            widths.append(maxf(0.005,d*(1.0-0.54*t)*winds.randf_range(0.84,1.17)))
+        smith.sweep(points,widths,forward,0.74,step*2.7,wear,8,0.14)
+        var last := (points[-1]-points[-2]).normalized()
+        var s := Vector3(1.29,1.85,1.17)*widths[-1]
+        smith.clot(points[-1],_basis(last,forward),s,wear+0.18)
 
 func wire() -> void:
     var height := _f(1.55,1.97)
