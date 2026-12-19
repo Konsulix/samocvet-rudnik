@@ -6,8 +6,8 @@ $w = Split-Path (Split-Path $PSScriptRoot)
 $wlog = Join-Path $PSScriptRoot 'quartz_log.txt'
 $last = Join-Path $PSScriptRoot 'last_message_quartz.txt'
 Set-Location $w
-$deadline = (Get-Date).Date.AddHours(22)
-$first = 'Read art/astra/TASK.md, art/astra/TASK_quartz.md, and carry out TASK_quartz completely, on your own, until it is done or 22:00. Work on branch astra-quartz. Keep REPORT_quartz.md current after every step. Do not ask questions.'
+$deadline = (Get-Date).Date.AddHours(19).AddMinutes(10)
+$first = 'Read art/astra/TASK.md, art/astra/TASK_quartz.md, and carry out TASK_quartz completely, on your own, until it is done or 19:10. Work on branch astra-quartz. Keep REPORT_quartz.md current after every step. Do not ask questions.'
 $again = 'Your quartz round run was interrupted by the usage limit. Re-read art/astra/TASK_quartz.md and REPORT_quartz.md, then go on with what is left, in order, until done or 22:00. Keep REPORT_quartz.md current. Do not ask questions.'
 function Note([string]$t) { "$(Get-Date -Format 'HH:mm:ss') $t" | Out-File $wlog -Append -Encoding utf8 }
 function Wait-Limit([string]$text) {

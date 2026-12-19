@@ -6,7 +6,7 @@ stone, not another one recoloured.
 
 All rules of `TASK.md` hold (the contract, the mobile limits, what you may not read, where you may write, commit
 often, never push), with: this folder, branch **`astra-quartz`**, report `art/astra/REPORT_quartz.md` (Russian),
-kept current after every step. Hard stop **22:00**; a budget may stop you earlier — most important first, commit
+kept current after every step. Hard stop **19:10**; a budget may stop you earlier — most important first, commit
 after each step.
 
 ## What to build
