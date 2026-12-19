@@ -7,6 +7,7 @@ const Layout := preload("res://scripts/astra/smoky_layout.gd")
 const Matrix := preload("res://scripts/astra/smoky_matrix.gd")
 
 var rng := RandomNumberGenerator.new()
+var cleavage := RandomNumberGenerator.new()
 var batch := Batch.new()
 var plan: Layout
 var target: Vector3
@@ -55,6 +56,10 @@ func _blade(p: Vector3, axes: Basis, width: float, thickness: float, length: flo
     var top := PackedVector3Array()
     var skew := _range(-0.21,0.17)
     var inset := _range(0.032,0.096)
+    var color := Color(rng.randf(),shade,0.0)
+    if plan.guest==Layout.Guest.AMAZONITE:
+        _cleaved_block(d,h,lean,cap,skew,color)
+        return
     for v in profile:
         var z := d*v.y
         var x := v.x+skew*z
@@ -62,7 +67,6 @@ func _blade(p: Vector3, axes: Basis, width: float, thickness: float, length: flo
         bottom.append(Vector3(x*0.9,0.0,z*0.9))
         breaks.append(Vector3(x,y-inset,z))
         top.append(Vector3(x*(1.0-inset),h+(1.0-inset)*(lean*x+cap*z),z*(1.0-inset)))
-    var color := Color(rng.randf(),shade,0.0)
     var rim := Color(color.r,color.g,0.72)
     var lid := Color(color.r,color.g,1.0)
     for k in profile.size():
@@ -79,6 +83,59 @@ func _blade(p: Vector3, axes: Basis, width: float, thickness: float, length: flo
         batch.local_tri(u,b,a,n+Vector3.UP,rim,Vector2.ZERO)
         batch.local_tri(a,b,Vector3.UP*h,Vector3.UP,lid,Vector2.ZERO)
         batch.local_tri(q,r,Vector3.ZERO,Vector3.DOWN,color,Vector2.ZERO)
+
+## Loft successive cross sections across a twin. The paired sections at a
+## break form a steep riser between parallel cleavage terraces. Each rim
+## loses a different wedge, even at the two ends of the same terrace.
+func _cleaved_block(d: float,h: float,lean: float,cap: float,skew: float,color: Color) -> void:
+    var steps := cleavage.randi_range(1,3)
+    var level := 0.0
+    var sections := [Vector2(-1,-cleavage.randf_range(0.06,0.27)),Vector2(-0.88,0)]
+    for i in steps:
+        var x := -0.83+1.66*(i+cleavage.randf_range(0.65,1.35))/(steps+1)
+        sections.append(Vector2(x,level))
+        var jump := cleavage.randf_range(0.068,0.31)
+        level += jump if level < -0.18 or (level<0.03 and cleavage.randf()<0.34) else -jump
+        sections.append(Vector2(x+cleavage.randf_range(0.013,0.046),level))
+    sections.append(Vector2(0.87,level))
+    sections.append(Vector2(1,level-cleavage.randf_range(0.04,0.22)))
+    var previous := PackedVector3Array()
+    var across := Vector3(skew,0,1)
+    var directions := [-across,Vector3.UP-across,Vector3.UP,
+            Vector3.UP+across,across,Vector3.DOWN]
+    var lid := Color(color.r,color.g,1.0)
+    var chip := Color(color.r,color.g,0.72)
+    var back := cleavage.randf_range(0.09,0.41)
+    var front := cleavage.randf_range(0.08,0.36)
+    for i in sections.size():
+        var at: Vector2 = sections[i]
+        var end := absf(at.x)>0.98
+        var z0 := -d*(1.0-(back if end else 0.0))
+        var z1 := d*(1.0-(front if end else 0.0))
+        var row := PackedVector3Array()
+        var y := maxf(h+at.y+lean*at.x,0.51+absf(cap+lean*skew)*d)
+        var cross_section := [Vector2(z0,0),Vector2(z0,y-cleavage.randf_range(0.04,0.34)),
+                Vector2(z0+d*cleavage.randf_range(0.025,0.28),y),
+                Vector2(z1-d*cleavage.randf_range(0.035,0.32),y),
+                Vector2(z1,y-cleavage.randf_range(0.04,0.39)),Vector2(z1,0)]
+        for point: Vector2 in cross_section:
+            var z := point.x
+            row.append(Vector3(at.x+skew*z,point.y+(cap+lean*skew)*z if point.y>0 else 0.0,z))
+        if end:
+            var outward := Vector3.RIGHT*at.x
+            var center := Vector3(at.x,0.5*y,0)
+            for k in row.size():
+                batch.local_tri(center,row[k-1],row[k],outward,color,Vector2.ZERO)
+        if i>0:
+            var riser: bool = at.x-sections[i-1].x<0.06
+            for k in row.size():
+                var j := (k+1)%row.size()
+                var shade := color
+                if k==1 or k==3: shade = chip
+                if k==2: shade = chip if riser or end or i==1 else lid
+                batch.local_tri(previous[k],row[k],row[j],directions[k],shade,Vector2.ZERO)
+                batch.local_tri(previous[k],row[j],previous[j],directions[k],shade,Vector2.ZERO)
+        previous = row
 
 func _books() -> void:
     var sign_x := signf(plan.visitor.x)
@@ -157,6 +214,7 @@ func _pin() -> Array:
 func add_to(root: Node3D,layout: Layout,seed_v: int) -> Array:
     plan = layout
     rng.seed = seed_v ^ 0x7d13fab3
+    cleavage.seed = seed_v ^ 0x5c11d93
     scale = _range(0.81,1.09)
     var blue := plan.guest==Layout.Guest.AMAZONITE
     if blue: _books()

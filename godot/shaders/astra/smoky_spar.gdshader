@@ -41,11 +41,30 @@ void fragment() {
     vec3 salt = vec3(0.478,0.401,0.32);
     vec3 clay = vec3(0.114,0.088,0.063);
     vec3 body = mix(clay,salt,smoothstep(0.08,0.91,t+0.18*top));
+    float weather = 0.0;
+    float perthite = 0.0;
     if (blue) {
-        vec3 aqua = mix(vec3(0.015,0.088,0.105),vec3(0.024,0.233,0.185),COLOR.g);
-        float white = smoothstep(0.56,0.75,dust.r+0.164*chips.g+0.25*(sheet-0.42));
-        body = mix(aqua,vec3(0.231,0.393,0.301),0.095*t+0.41*white+0.153*top);
-        body = mix(body,vec3(0.369,0.365,0.331),0.36*ridge+0.14*dust.g+0.17*lamella);
+        // Cut the same pale, tapered lamellae across walls and terraces.
+        // Their long axes run slightly oblique to the prism, even at a chip.
+        vec2 p = vec2(cell.x+0.47*cell.z-(0.07+0.14*seed)*cell.y,cell.y-0.58*cell.z);
+        vec4 mass = texture(fields,p*vec2(0.33,0.119)+vec2(phase,seed));
+        float u = p.x+0.115*(mass.r-0.5)+0.032*(mass.g-0.23);
+        vec4 ribbon = texture(fields,vec2(p.y*0.118,u*1.14)+vec2(seed,phase));
+        float lace = smoothstep(0.59,0.82,ribbon.r+0.36*(mass.r-0.47)+0.081*(chips.g-0.4));
+        float thread = smoothstep(0.55,0.73,ribbon.b+0.23*ribbon.g);
+        perthite = clamp(lace+0.43*thread,0.0,1.0)*(0.26+0.74*smoothstep(0.22,0.68,dust.r));
+        float chip = (1.0-smoothstep(0.02,0.16,abs(top-0.72)))
+                *smoothstep(0.17,0.81,dust.r+0.38*(seed-0.5)+0.26*mass.g);
+        float crust = mass.g+0.54*chips.r+0.35*chip+0.34*(1.0-t);
+        weather = smoothstep(0.47,0.94,crust);
+        float green = smoothstep(0.19,0.84,0.52*mass.r+0.43*COLOR.g+0.29*(twins.r-0.46));
+        vec3 aqua = mix(vec3(0.031,0.128,0.146),vec3(0.061,0.229,0.162),green);
+        body = mix(aqua,vec3(0.239,0.353,0.318),0.48*smoothstep(0.41,0.79,mass.r)+0.15*chip);
+        body = mix(body,vec3(0.554,0.573,0.521),perthite*0.49);
+        body = mix(body,mix(clay,salt,0.34+0.53*t),0.67*weather);
+        light *= 0.73+0.34*twins.r+0.31*chips.g+0.18*mass.g;
+        vec3 relief = across*(ribbon.b-0.5)*0.33+growth*(mass.g-0.22)*(0.16+0.31*weather);
+        NORMAL = normalize(NORMAL+relief-NORMAL*dot(relief,NORMAL));
     } else {
         body = mix(body,vec3(0.243,0.318,0.362),(1.0-COLOR.g)*0.87);
         body *= 0.58+0.27*sheet+0.153*ridge+0.22*lamella;
@@ -59,4 +78,9 @@ void fragment() {
     EMISSION = body*ao*(0.035+0.061*top+0.072*dust.g+0.081*grazing*grazing);
     ROUGHNESS = 0.56-0.086*top+0.14*dust.r-0.12*lamella;
     SPECULAR = 0.128+0.061*top+0.038*lamella;
+    if (blue) {
+        ROUGHNESS = clamp(0.69+0.19*weather-0.18*top+0.12*(dust.r-0.5)-0.07*perthite,0.43,0.94);
+        SPECULAR = (0.078+0.077*top+0.023*perthite)*(1.0-0.48*weather);
+        EMISSION = body*ao*0.018;
+    }
 }
