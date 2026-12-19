@@ -30,8 +30,8 @@ void fragment() {
         if (kind==3) metal = mix(vec3(0.21,0.125,0.049),vec3(0.47,0.34,0.15),hue);
         tint = metal;
         light = metal*(0.05+0.18*bright);
-        ROUGHNESS = 0.39+0.21*dust.g;
-        METALLIC = 0.67;
+        ROUGHNESS = 0.48+0.17*dust.g;
+        METALLIC = 0.58;
     } else {
         float s = COLOR.b;
         float ac = COLOR.g;

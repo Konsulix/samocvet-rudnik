@@ -51,14 +51,28 @@ vec3 face(vec2 uv) {
 void fragment() {
     vec3 n = normalize(plane);
     vec3 p = site * 0.68 + phase;
-    vec3 w = n*n;
+    // Interpolate the common projection weights across the welded
+    // surface independently of the sharper facet lighting normals.
+    vec3 w = COLOR.rgb*COLOR.rgb;
     w *= w;
-    w /= dot(w, vec3(1.0));
+    w /= max(0.0001,dot(w, vec3(1.0)));
     vec3 a = face(p.yz);
     vec3 b = face(p.xz);
     vec3 c = face(p.xy);
     vec3 grad = vec3(w.y*b.x+w.z*c.x, w.x*a.x+w.z*c.y, w.x*a.y+w.y*b.y);
     float grain = dot(w,vec3(a.z,b.z,c.z));
+    // A close lens can resolve individual grains below the main scan's
+    // scale. On the game card this level is already subpixel.
+    float footprint = max(0.0001,length(fwidth(p)));
+    float focus = 1.0-smoothstep(0.0015,0.0065,footprint);
+    if (focus > 0.001) {
+        vec3 fine = p*4.29+0.36;
+        float lod = max(0.0,log2(footprint*2290.0));
+        vec3 speckle = vec3(textureLod(stone,fine.yz,lod).g,
+                            textureLod(stone,fine.xz,lod).g,
+                            textureLod(stone,fine.xy,lod).g);
+        grain *= 1.0+focus*clamp((dot(w,speckle)-0.145)*3.2,-0.38,0.38);
+    }
     float bed = -site.y + dot(site.xz, vec2(shelf.z, -shelf.w));
     vec2 uv = vec2(p.x + p.z * 0.53, p.y - p.z * 0.83);
     vec3 rock = texture(veils, uv * 0.72).rgb - 0.50;
@@ -94,7 +108,7 @@ void fragment() {
     light *= (0.77+0.45*dust.g)*(1.0-0.43*pore-0.19*halo);
     light *= 1.0-0.42*smoothstep(0.18,0.71,dust.b)*(0.4+0.60*cracks);
     float shadow = texture(bed_profile,0.5+site.xz/(2.4*shelf.xy)).g;
-    float shade = (0.19+0.81*contact)*(0.83+0.31*COLOR.r);
+    float shade = (0.19+0.81*contact)*(0.93+0.12*COLOR.a);
     shade *= 1.0-0.66*shadow*(1.0-smoothstep(0.085,0.19,bed));
     ALBEDO = host*light*shade;
     grad += 0.23*vec3(dust.r-0.5,dust.g-0.5,dust.g-dust.r);

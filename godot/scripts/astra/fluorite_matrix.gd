@@ -245,7 +245,10 @@ func _polish(mesh: Batch) -> void:
     for i in mesh.positions.size():
         var n := mesh.normals[i]
         var shared: Vector3 = sum[mesh.positions[i]].normalized()
-        var influence := 0.76*smoothstep(-0.2,0.82,n.dot(shared))
+        # All copies of a vertex must use the same scan coordinates. A
+        # sharp change in lighting normal needn't cut the grain in half.
+        mesh.tints[i] = Color(absf(shared.x),absf(shared.y),absf(shared.z),mesh.tints[i].r)
+        var influence := 0.89*smoothstep(-0.24,0.64,n.dot(shared))
         mesh.normals[i] = n.lerp(shared,influence).normalized()
 
 func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderMaterial:
@@ -265,7 +268,7 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderM
                 var b := prev[i]
                 var c := ring[i-1]
                 var d := ring[i]
-                var shade := Color(_f(0.42, 0.61), clampf((j - LIP) / float(WALL), 0, 1), 0)
+                var shade := Color(_f(0.42,0.61),0,0)
                 mesh.triangle(a, b, c, (b-a).cross(c-a), shade)
                 mesh.triangle(b, d, c, (d-b).cross(c-b), shade)
         prev = ring
