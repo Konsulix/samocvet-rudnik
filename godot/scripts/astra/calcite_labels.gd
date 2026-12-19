@@ -18,13 +18,16 @@ var grown := {}
 var plume := Basis.IDENTITY
 var focus := Vector3.ZERO
 var missed := 0
+var wall_triangle := -1
 
 func _init(spar: Batch, nursery: Growth, ore: Companion) -> void:
     glass = spar
     growth = nursery
     guest = ore
     seam = nursery.seam
-    if seam.group!=Seam.Group.CREST:
+    if seam.group==Seam.Group.VUG:
+        _wall()
+    if seam.group!=Seam.Group.CREST and wall_triangle<0:
         var key: String = ["","double_point","swallowtail","nailheads","iceland_spar","vug"][seam.group]
         var fraction: float = [0.0,0.68,0.39,0.91,0.51,0.34][seam.group]
         var index := 1 if seam.group in [Seam.Group.TWIN,Seam.Group.VUG] else 0
@@ -32,6 +35,18 @@ func _init(spar: Batch, nursery: Growth, ore: Companion) -> void:
         var point := gem.to_root(Vector3.UP*gem.length_y*fraction)
         if seam.group==Seam.Group.SPAR:
             point = gem.center+Vector3(-0.96,0.31,0.27)*gem.radius
+        elif seam.group==Seam.Group.TWIN:
+            var other := seam.gems[0]
+            var axis := (other.center-gem.center).normalized()
+            var root := (other.center+gem.center)*0.5
+            var up := Vector3.UP.slide(axis).normalized()
+            var tip := 0.0
+            for poly in gem.faces:
+                for v in poly:
+                    var q := gem.to_root(v)-root
+                    if absf(q.dot(axis))<gem.radius*0.03:
+                        tip = maxf(tip,q.dot(up))
+            point = root+up*tip*0.83
         _pin(key,Seam.GROUP_NAMES[seam.group],glass,index,point,gem.radius)
     if seam.deposit!=Seam.Deposit.NONE:
         var key: String = ["","iron_ghost","ink_fern","snow_bands"][seam.deposit]
@@ -48,6 +63,63 @@ func _init(spar: Batch, nursery: Growth, ore: Companion) -> void:
     if guest:
         var key := "azurite" if seam.companion==Seam.Companion.AZURITE else "copper_lace"
         _pin(key,Seam.COMPANION_NAMES[seam.companion],guest.ore,-1,guest.tip,guest.extent)
+
+# Show the concave wall between the opposed teeth. Try one face per
+# patch to avoid testing a whole run of neighbours hidden by one tooth.
+# If every opening is covered, use the tooth growing into the cavity.
+func _wall() -> void:
+    var bed := seam.bed
+    var points := bed.points
+    var order := bed.indices
+    var eye := EYE.normalized()
+    var best := {}
+    for k in range(0,order.size(),3):
+        var a := points[order[k]]
+        if a.z>0.065 or absf(a.x)>0.58*bed.width:
+            continue
+        var b := points[order[k+1]]
+        var c := points[order[k+2]]
+        var p := (a+b+c)/3.0
+        var height := (p.y-bed.slope*p.x+bed.pitch*p.z)/bed.hollow
+        if height<0.064 or height>0.88:
+            continue
+        var n := (c-a).cross(b-a).normalized()
+        var facing := eye.dot(n)
+        if facing<0.32:
+            continue
+        var x := p.x/bed.width
+        var z := p.z/bed.depth
+        var cost := Vector3(x,height-0.37,0.54*(z+0.59)).length_squared()+0.098*(1.0-facing)
+        var patch := Vector2i(roundi(x*10.0),roundi((p.y-p.z*0.205)*10.0))
+        if not best.has(patch) or cost<best[patch].x:
+            best[patch] = Vector2(cost,k)
+    var sites := best.values()
+    sites.sort()
+    var attempts := 0
+    for item: Vector2 in sites:
+        var k := int(item.y)
+        var a := points[order[k]]
+        var b := points[order[k+1]]
+        var c := points[order[k+2]]
+        var p := (a+b+c)/3.0
+        if guest and p.distance_squared_to(guest.origin)<0.05:
+            continue
+        var blocked := false
+        for g in seam.gems:
+            if g.blocks(p,eye,0.035):
+                blocked = true
+                break
+        if blocked:
+            continue
+        if _visible(p,-1):
+            var n := (c-a).cross(b-a).normalized()
+            wall_triangle = k
+            genes["vug"] = Seam.GROUP_NAMES[Seam.Group.VUG]
+            grown["vug"] = [[p,n]]
+            return
+        attempts += 1
+        if attempts>=10:
+            break
 
 func _exit(gem: Habit, p: Vector3,d: Vector3) -> Plane:
     var hit := Plane(d,INF)
@@ -183,8 +255,12 @@ func _pin(key: String,title: String,source: Batch,id: int,target: Vector3,size_v
     var eye := EYE.normalized()
     var positions := source.positions
     for i in range(0,positions.size(),3):
-        if id>=0 and (roundi(source.coords[i].x)!=id or source.tints[i].b>0.9):
-            continue
+        if id>=0:
+            var owner := roundi(source.coords[i].x)
+            if owner!=id and not (key=="swallowtail" and owner==0):
+                continue
+            if source.tints[i].b>0.9:
+                continue
         var n := source.normals[i]
         var facing := n.dot(eye)
         if facing<0.084:
@@ -212,7 +288,8 @@ func _pin(key: String,title: String,source: Batch,id: int,target: Vector3,size_v
         var p := positions[i].lerp((positions[i+1]+positions[i+2])*0.5,option.z)
         if fallback.is_empty():
             fallback = [p,source.normals[i]]
-        if _visible(p,id):
+        var owner := roundi(source.coords[i].x) if id>=0 else -1
+        if _visible(p,owner):
             genes[key] = title
             grown[key] = [[p,source.normals[i]]]
             return

@@ -14,6 +14,8 @@ var crystals := 0
 var pins := 0
 var young := 0
 var guests := 0
+var hollows := 0
+var wall_pins := 0
 var worst := 0.0
 var slowest := 0
 var peak_triangles := 0
@@ -208,13 +210,25 @@ func inspect(sd: int) -> Seam:
     var expected := int(seam.group!=Seam.Group.CREST)+int(seam.deposit!=Seam.Deposit.NONE)+int(sample.guest!=null)
     check(labels.missed==0,"blocked pin %s" % str(traits))
     check(traits.size()==expected and traits.size()==points.size(),"missing traits")
+    if seam.group==Seam.Group.VUG:
+        hollows += 1
     for key in traits:
         pins += 1
         flags[key] = true
         var point: Vector3 = points[key][0][0]
         var n: Vector3 = points[key][0][1]
-        var host := sample.guest.ore if key in ["azurite","copper_lace"] else labels.glass
-        check(n.is_normalized() and n.dot(labels.EYE)>0.0 and triangle_hit(host,point,n),"surface pin "+key)
+        check(n.is_normalized() and n.dot(labels.EYE)>0.0,"pin normal "+key)
+        if key=="vug" and labels.wall_triangle>=0:
+            var bed := seam.bed
+            var k := labels.wall_triangle
+            var a := bed.points[bed.indices[k]]
+            var b := bed.points[bed.indices[k+1]]
+            var c := bed.points[bed.indices[k+2]]
+            check(point==(a+b+c)/3.0 and n.dot((c-a).cross(b-a).normalized())>0.999,"wall pin")
+            wall_pins += 1
+        else:
+            var host := sample.guest.ore if key in ["azurite","copper_lace"] else labels.glass
+            check(triangle_hit(host,point,n),"surface pin "+key)
     if seam.deposit==Seam.Deposit.OXIDE:
         var g := seam.gems[0]
         check(g.contains(g.to_root(labels.focus),-0.00001),"deposit outside lead")
@@ -234,6 +248,12 @@ func run() -> void:
     var end := int(args[1])
     for sd in range(begin,end+1):
         seed_id = sd
+        if args.has("joins"):
+            var rng := RandomNumberGenerator.new()
+            rng.seed = sd ^ 0x15502ab9
+            var roll := rng.randf()
+            if roll<0.91 and (roll<0.47 or roll>=0.62):
+                continue
         var start := Time.get_ticks_usec()
         var seam := inspect(sd) if args.has("pins") else Seam.new(sd)
         var ms := (Time.get_ticks_usec()-start)*0.001
@@ -260,6 +280,7 @@ func run() -> void:
             if sd==begin or sd==end or args.has("all"):
                 topology(seam)
     if args.has("pins"):
+        print("CALCITE wall pins %d of %d hollows" % [wall_pins,hollows])
         print("CALCITE %d pins, %d types, %d companions, %d young, max %.1f ms" % [pins,flags.size(),guests,young,worst])
         print("CALCITE slowest seed %d, peak %d triangles at seed %d" % [slowest,peak_triangles,heaviest])
     print("CALCITE %d stones, %d crystals, %d failures." % [stones,crystals,failures])
