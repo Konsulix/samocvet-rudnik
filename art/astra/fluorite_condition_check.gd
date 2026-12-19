@@ -6,6 +6,7 @@ const Fluorite := preload("res://scripts/astra/fluorite.gd")
 var failures := 0
 var seed_id := 0
 var samples := 0
+var checked_steps := 0
 var peaks := [0.0,0.0,0.0]
 var minima := [1.0,1.0,1.0]
 var totals := [0.0,0.0,0.0]
@@ -39,10 +40,24 @@ func thresholds() -> void:
         for i in group:
             check(snapshot({"integ":i})==stamp,"unexpected change at %d" % i)
 
+func pinned(points: PackedVector3Array, anchor: Array) -> bool:
+    var p: Vector3 = anchor[0]*64.0
+    var n: Vector3 = anchor[1]*16.0
+    for i in range(0,points.size(),3):
+        var hit: Variant = Geometry3D.segment_intersects_triangle(
+                p+n,p-n,points[i]*64,points[i+1]*64,points[i+2]*64)
+        if hit != null and p.distance_to(hit)<0.0001*64.0: return true
+    return false
+
 func volume(f: Fluorite) -> float:
     var head := f.cells[1] if f.habit == f.Habit.STAIR else f.cells[0]
     var batch := Fluorite.Batch.new()
     head.draw(batch,0)
+    # A broken corner can cut across several recessed terraces. The
+    # callout must move to the remaining lip or floor (e.g. 120 at 60).
+    if f.hopper:
+        check(pinned(batch.positions,f.grown["hopper"][0]),"Hopper anchor over empty space")
+        checked_steps += 1
     var pts := batch.optical
     var value := 0.0
     # Signed volume in the primary crystal's frame. The vertices are
@@ -83,8 +98,12 @@ func run() -> void:
         thresholds()
     for sd in range(int(args[0]),int(args[1])+1):
         seed_id = sd
+        if args.has("hopper"):
+            var candidate := Fluorite.new()
+            candidate._arrange(sd)
+            if not candidate.hopper: continue
         inspect()
     for i in 3:
         print("CONDITION ",stages[i+1]," min/mean/max loss ",minima[i]," ",totals[i]/samples," ",peaks[i])
-    print("CONDITION ",samples," finds, ",failures," failures")
+    print("CONDITION ",samples," finds, ",checked_steps," hopper anchors, ",failures," failures")
     quit(1 if failures else 0)

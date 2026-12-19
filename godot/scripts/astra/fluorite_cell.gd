@@ -275,14 +275,8 @@ func surface(direction: Vector3) -> Array[Vector3]:
     var normal := AXES[w.max_axis_index()] as Vector3
     var m := w[w.max_axis_index()]
     normal *= local.sign()
-    if hopper and normal != Vector3.DOWN:
-        var transverse := (w-normal.abs()*m)/m
-        var ratio := transverse[transverse.max_axis_index()]
-        var depth := 1.0
-        for i in STEPS:
-            if ratio*depth >= _radius(i): break
-            depth -= DROP
-        m /= depth
+    var axis_normal := normal
+    var outer := m
     if cut > 1.5:
         var side := local.sign()
         for axis: Vector3 in AXES:
@@ -306,6 +300,19 @@ func surface(direction: Vector3) -> Array[Vector3]:
         if minf(a,b) > m:
             m = minf(a,b)
             normal = faults[i if a < b else i+1].normalized()
+    if hopper and axis_normal != Vector3.DOWN:
+        # A fracture may span two steps. Only test the mouths after
+        # clipping to the surviving depth, including the riser slope.
+        var transverse := (w-axis_normal.abs()*outer)/outer
+        var ratio := transverse[transverse.max_axis_index()]
+        var depth := outer/m
+        for i in STEPS:
+            var top := 1.0-DROP*i
+            if depth <= top-DROP: continue
+            if ratio*depth >= _radius(i)-BATTER*(top-depth): break
+            depth = top-DROP
+            normal = axis_normal
+            m = outer/depth
     return [world(local / m), basis * normal]
 
 # Require a real intersecting segment along the centres, including the cropped
