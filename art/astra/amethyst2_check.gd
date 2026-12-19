@@ -71,6 +71,13 @@ func open_fraction(stone: Species, rock: TriangleMesh, growth: TriangleMesh) -> 
             var p := bed.basis*Vector3(xz.x,0,xz.y)
             var a := (p+bed.basis.y*4.0)*16.0
             var b := (p-bed.basis.y*2.0)*16.0
+            if bed is Species.Arc:
+                # A cut ring grows inward. Cast from the void outwards,
+                # along the radius of each point on its unrolled ribbon.
+                var angle := xz.x+PI+Species.Arc.GAP
+                var q: Vector2 = Vector2.from_angle(angle)*bed.ellipse
+                a = Vector3(0,0,xz.y)*16.0
+                b = Vector3(2.2*q.x,2.2*q.y,xz.y)*16.0
             var hit := rock.intersect_segment(a,b)
             if hit.is_empty(): continue
             hits += 1
@@ -154,7 +161,7 @@ func audit(first: int, last: int) -> void:
         root.free()
 
 func repeats() -> void:
-    for i in [3,5,7,17,37,48,54,76,0,-1]:
+    for i in [3,5,7,13,17,37,48,54,76,0,-1]:
         var a := Species.build(i)
         var b := Species.build(i)
         check(a.get_child_count()==b.get_child_count(),"node count %d"%i)

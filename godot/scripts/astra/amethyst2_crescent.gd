@@ -16,7 +16,7 @@ var ellipse: Vector2
 func _init(seed_v: int, kind: String, share: String, hand: float) -> void:
     super(seed_v,kind,share,false)
     arc = Crescent.new(rng,hand)
-    arc.margin = {"compact":-0.123,"medium":0.072,"wide":0.297}[share]
+    arc.margin = {"compact":-0.123,"medium":0.105,"wide":0.349}[share]
     ellipse = Vector2(hand*arc.width,arc.rise)
     area = Vector2(TAU,2.24)
     basis = Basis.IDENTITY
@@ -43,9 +43,19 @@ func prepare() -> void:
 # operation works from the inside and from the external quartz vein.
 func seat(suggestion: Vector3, toward: Vector3) -> Vector3:
     var ray := toward.normalized()
-    var hit := growth_face.intersect_segment((suggestion+ray*0.095)*16.0,(suggestion-ray*0.153)*16.0)
+    var hit := growth_face.intersect_segment((suggestion+ray*0.174)*16.0,(suggestion-ray*0.266)*16.0)
     if not hit.is_empty(): return hit.position/16.0
-    return suggestion
+    # An oblique quartz seam can graze an uneven horn. Fall back to the
+    # nearest triangle centre, never to the unchipped guide surface.
+    var distance := INF
+    var best := suggestion
+    for i in range(0,mesh.positions.size(),3):
+        var p := (mesh.positions[i]+mesh.positions[i+1]+mesh.positions[i+2])/3.0
+        var d := p.distance_squared_to(suggestion)
+        if d<distance:
+            distance = d
+            best = p
+    return best
 
 func _winding(a: int, b: int, c: int) -> void:
     if arc.side>0.0: _tri(a,b,c)

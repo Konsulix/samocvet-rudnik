@@ -83,9 +83,37 @@ vec4 escape(vec3 p, vec3 d, float h, float delay, int index) {
     return vec4(n,max(0.0,depth));
 }
 
+#include "res://shaders/astra/amethyst2_arc.gdshaderinc"
+
+// Exit the elliptical void, then refine the intersected radius with
+// the measured depth of the radial profile. No fixed marching step.
+float arc_wall(vec3 p, vec3 d, float limit) {
+    vec2 a = p.xy/ellipse;
+    vec2 b = d.xy/ellipse;
+    float aa = dot(a,a);
+    float bb = dot(b,b);
+    float ab = dot(a,b);
+    if (bb<0.0000001 || aa>1.91) return 20.0;
+    float disc = ab*ab-bb*(aa-0.9604);
+    float t = clamp((sqrt(max(0.0,disc))-ab)/bb,0.0,limit);
+    vec3 loc = unroll_arc(p+t*d);
+    float h = textureLod(profile,0.5+loc.xz/extent,0.0).r;
+    if (h<0.04) return 20.0;
+    float radius = 1.94-h*1.328125;
+    disc = ab*ab-bb*(aa-radius*radius);
+    if (disc<0.0) return 20.0;
+    t = max(0.0,(sqrt(disc)-ab)/bb);
+    if (t>limit) return 20.0;
+    vec3 hit = unroll_arc(p+t*d);
+    float next = textureLod(profile,0.5+hit.xz/extent,0.0).r;
+    if (next<0.04) return 20.0;
+    return t;
+}
+
 // The bed is rasterised once on the worker. Resolve the tilted top and
 // refine the intercept with its sampled height. Empty texels denote air.
 float ground(vec3 p, vec3 d, float limit) {
+    if (mouth<0.0) return arc_wall(p,d,limit);
     vec3 q = slab*p;
     vec3 v = slab*d;
     if (v.y> -0.00005 || q.y+v.y*limit>0.19) return 20.0;
@@ -101,12 +129,12 @@ float ground(vec3 p, vec3 d, float limit) {
 }
 
 vec3 ground_colour(vec3 p) {
-    vec3 q = slab*p;
+    vec3 q = mouth<0.0 ? unroll_arc(p) : slab*p;
     float ao = textureLod(profile,0.5+q.xz/extent,0.0).g;
     float mineral = textureLod(stone,q.xz*0.68+phase,1.14).g;
     vec3 tone = kind==0 ? vec3(1.42,1.36,1.23) :
                 (kind==1 ? vec3(0.42,0.46,0.49) : vec3(1.18,0.72,0.44));
-    if (mouth>0.0) tone = vec3(0.24,0.12,0.49);
+    if (mouth!=0.0) tone = vec3(0.24,0.12,0.49);
     return vec3(0.009,0.007,0.014)+tone*min(0.62,1.42*mineral)*(1.0-0.65*ao);
 }
 

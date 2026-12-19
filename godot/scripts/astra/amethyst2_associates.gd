@@ -2,6 +2,7 @@
 ## material's ray hull. The scale along the growth axis varies per crystal.
 extends RefCounted
 
+const Arc := preload("res://scripts/astra/amethyst2_crescent.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/amethyst2_bed.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
@@ -27,7 +28,8 @@ func _init(seed_v: int, vein: Bed, prisms: Array[Point], companion: String) -> v
         _pocket()
     else:
         _tablet()
-        _blades()
+        if bed is Arc: _rosette()
+        else: _blades()
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -172,6 +174,28 @@ func _blades() -> void:
             var direction := Vector3(lean+_f(-0.31,0.31),1.0,_f(0.14,0.88)).normalized()
             var reach := size*_f(0.179,0.519)
             _grow(bed.at(xz)-direction*0.041,direction,reach*_f(0.147,0.233),reach,_f(-1.39,1.29))
+
+# A small rosette of the same tabular barite on the front of the lower
+# horn. Grow out of the three-dimensional cut, following its curvature.
+func _rosette() -> void:
+    var crescent := bed as Arc
+    var shell := crescent.arc
+    var a := minf(5.52,shell.last-0.445)+_f(-0.114,0.097)
+    var hand := shell.side
+    var size := _f(0.223,0.318)
+    var tilt := _f(-0.49,0.49)
+    for j: int in [13,9,5]:
+        var spread := float(j)/13.0
+        for i in j:
+            var turn := TAU*(i+_f(-0.206,0.206))/j+tilt
+            var v := Vector2.from_angle(turn)
+            var axis := Vector3(hand*v.x*spread,v.y*spread,1.19-0.87*spread).normalized()
+            var t := a+v.y*0.075*spread
+            var b := PI*0.559-v.x*0.157*spread
+            var p := crescent.seat(shell.profile(t,b),Vector3.BACK)
+            var length := size*_f(0.68,1.19)*(0.55+0.57*spread)
+            var r := length*_f(0.293,0.448)
+            _grow(p-axis*0.053,axis,r,length,_f(-0.38,0.48)+turn)
 
 func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()

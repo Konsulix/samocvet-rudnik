@@ -13,6 +13,8 @@ uniform vec4 flags;
 uniform int kind;
 uniform float mouth;
 uniform float phase;
+#include "res://shaders/astra/amethyst2_arc.gdshaderinc"
+
 varying vec3 site;
 varying vec3 plane;
 varying flat mat3 to_view;
@@ -121,7 +123,36 @@ void fragment() {
         inward = 1.0-smoothstep(-0.26,0.083,dist);
         host = mix(host,vec3(0.059,0.037,0.084),inward);
     }
-    float shade = texture(profile,0.5+site.xz/extent).g*(1.0-smoothstep(0.045,0.31,UV.y));
+    if (mouth<0.0) {
+        // Agate layers on both broken faces of the arc, from a milky
+        // lavender lining to the gold-iron seam at the surviving rind.
+        float layer = 0.50+0.50*UV.x+0.077*stains+0.027*fines;
+        layer += 0.021*sin(11.0*site.x-7.9*site.y+phase)+0.014*sin(22.7*site.y+9.4*site.x);
+        float rind = smoothstep(0.735,0.855,layer);
+        float border = layer+0.031*sin(9.4*layer+phase+stains)+0.026*feeder;
+        float veinlet = vein(layer-0.522+0.009*stains,0.011)+0.76*vein(border-0.292,0.017);
+        float white = vein(layer-0.199,0.067)+0.59*vein(border-0.465,0.028)
+                    + vein(layer-0.593,0.041)+0.39*vein(border-0.336,0.015);
+        float gold = vein(layer-0.74,0.027)+0.62*vein(border-0.387,0.017);
+        float black = vein(layer-0.342,0.041)+0.78*vein(border-0.677,0.037);
+        vec3 lilac = mix(vec3(0.077,0.049,0.13),vec3(0.193,0.102,0.157),0.17+0.41*flags.w+0.24*float(kind==2));
+        vec3 chalcedony = mix(vec3(0.039,0.012,0.074),lilac,smoothstep(0.08,0.5,layer));
+        chalcedony *= (1.0-0.87*black)*(1.0-0.77*veinlet);
+        chalcedony = mix(chalcedony,vec3(0.51,0.403,0.377),clamp(white,0.0,1.0));
+        chalcedony = mix(chalcedony,vec3(0.563,0.231,0.051),clamp(gold,0.0,1.0));
+        float vein_curve = 0.29*sin(3.1*site.y+phase+0.49*site.x)+0.12*sin(6.2*site.x+4.8*site.y);
+        float seam_v = UV.y-vein_curve+0.14*stains+0.051*fines;
+        float spine = vein(seam_v,0.136)+0.44*vein(seam_v-0.19,0.027);
+        host = mix(host,vec3(0.098,0.034,0.131),clamp(spine,0.0,1.0));
+        host = mix(host,vec3(0.448,0.174,0.024),vein(abs(seam_v)-0.098,0.019));
+        host = mix(chalcedony*0.51,host,rind);
+        polish = (1.0-rind)*smoothstep(0.34,0.867,abs(UV.y));
+        grain = mix(grain,0.97+0.25*grain,polish);
+        inward = 1.0-smoothstep(0.013,0.235,layer);
+    }
+    vec3 base = mouth<0.0 ? unroll_arc(site) : site;
+    float surface = mouth<0.0 ? (1.0-smoothstep(-0.75,-0.28,UV.x)) : (1.0-smoothstep(0.045,0.31,UV.y));
+    float shade = texture(profile,0.5+base.xz/extent).g*surface;
     float ao = (1.0-0.80*shade)*(1.0-0.48*hollow+0.30*split);
     float light = grain*(0.61+0.71*dust+0.37*fines+0.24*stains);
     light *= mix(0.52+0.48*size,1.0,polish);

@@ -220,11 +220,15 @@ void fragment() {
     spec = mix(spec,vec3(0.081,0.092,0.132)*ridge+min(spec,vec3(0.089)),rim);
     body = mix(body,clamp(body,vec3(0.009,0.005,0.021),vec3(0.148,0.115,0.194)),0.82*bevel);
     body = mix(body,(vec3(0.056,0.036,0.063)+scatter*0.21)*(0.35+1.4*mark.b+0.63*mark.a),0.57*scar);
-    vec3 sample_pos = slab*site;
+    vec3 sample_pos = mouth<0.0 ? unroll_arc(site) : slab*site;
     float floor_value = texture(profile,0.5+sample_pos.xz/extent).r;
     float rise = sample_pos.y-(1.328125*floor_value-1.0);
     float foot = smoothstep(-0.034,0.045+0.47*size,rise);
     float occlusion = 0.31+0.69*foot;
+    if (mouth<0.0) {
+        float outside = smoothstep(0.323,0.539,-sample_pos.y);
+        occlusion = mix(occlusion,0.48+0.52*smoothstep(0.15,0.57,level),outside);
+    }
     if (mouth>0.0) occlusion *= 0.306+0.99*smoothstep(-0.71,0.16,sample_pos.y);
     float grain = smoothstep(0.014,0.159,size);
     ALBEDO = ((1.0-fresnel)*body+spec*(0.51+0.49*grain))*occlusion*(0.83+0.17*grain);

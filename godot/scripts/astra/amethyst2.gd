@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Amethyst"
+const Arc := preload("res://scripts/astra/amethyst2_crescent.gd")
 const Associate := preload("res://scripts/astra/amethyst2_associates.gd")
 const Bed := preload("res://scripts/astra/amethyst2_bed.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
@@ -11,7 +12,7 @@ const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const LIMIT := 12
 const EYE := Vector3(0,0.22,1)
 const BADGES := {
-    "geode":"Geode", "fan":"Fan", "bridge":"Bridge", "sceptre":"Sceptre",
+    "geode":"Geode", "crescent":"Crescent", "fan":"Fan", "bridge":"Bridge", "sceptre":"Sceptre",
     "calcite":"Calcite", "barite":"Barite",
     "cathedral":"Cathedral", "phantom":"Snow ghost", "hematite":"Fire moss", "ametrine":"Ametrine"
 }
@@ -38,6 +39,7 @@ static func _form(u: float) -> String:
     if u<0.41: return "fan"
     if u<0.565: return "bridge"
     if u<0.705: return "sceptre"
+    if u>=0.80 and u<0.90: return "crescent"
     return "spire"
 
 # Only the predicted free fraction depends on the habit. The share roll
@@ -46,6 +48,7 @@ static func _form(u: float) -> String:
 static func _share(seed_v: int, form: String) -> Dictionary:
     var expected := Vector3(0.26,0.48,0.65)
     match form:
+        "crescent": expected = Vector3(0.25,0.42,0.58)
         "geode": expected = Vector3(0.24,0.37,0.49)
         "sceptre": expected = Vector3(0.35,0.55,0.69)
         "fan","bridge": expected = Vector3(0.25,0.47,0.63)
@@ -94,7 +97,11 @@ func _grow(seed_v: int) -> Node3D:
     wear_rng.seed = seed_v ^ 0x38d068e7
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var geode: bool = recipe_v.form=="geode"
-    bed = Bed.new(seed_v,recipe_v.rock,recipe_v.share.kind,geode)
+    var crescent: bool = recipe_v.form=="crescent"
+    if crescent:
+        bed = Arc.new(seed_v,recipe_v.rock,recipe_v.share.kind,hand)
+    else:
+        bed = Bed.new(seed_v,recipe_v.rock,recipe_v.share.kind,geode)
     bed.prepare()
     var root := Node3D.new()
     root.name = TITLE
@@ -104,12 +111,13 @@ func _grow(seed_v: int) -> Node3D:
         "bridge": _bridge()
         "sceptre": _sceptre()
         "geode": _geode()
+        "crescent": _crescent()
     if recipe_v.zone!="":
         var focus := 0.57 if recipe_v.zone=="hematite" else (0.45 if recipe_v.zone=="ametrine" else 0.70)
         _pin(recipe_v.zone,points[0],focus)
     if recipe_v.stepped: _cathedral()
-    if not geode: _footwall(seed_v)
-    _last_crop(seed_v)
+    if not geode and not crescent: _footwall(seed_v)
+    if not crescent: _last_crop(seed_v)
     if recipe_v.companion!="":
         guest = Associate.new(seed_v,bed,points,recipe_v.companion)
         genes[recipe_v.companion] = BADGES[recipe_v.companion]
@@ -299,6 +307,53 @@ func _footwall(seed_v: int) -> void:
             var depth := r*0.74+0.027
             bed.contact(p,r*2.19+0.011,1.12)
             _point(p-d.normalized()*depth,d,r,length+depth)
+
+# In the open arc, long points rise from the lower horn into the gap.
+# The shorter generation grows radially, right around the overhang.
+func _arc_point(a: float, toward: float, d: Vector3, r: float, height: float,
+        tag := "", outside := false) -> Point:
+    var crescent := bed as Arc
+    var shell := crescent.arc
+    var p := shell.seam(a,toward) if outside else shell.seat(a,toward)
+    p = crescent.seat(p,d)
+    var depth := minf(0.168,0.82*r+0.013)
+    bed.contact(p,2.1*r+0.014,1.08)
+    return _point(p-d.normalized()*depth,d,r,height+depth,false,-100.0,tag)
+
+func _crescent() -> void:
+    var shell := (bed as Arc).arc
+    var seat := 1.5*PI-_f(0.18,0.47)
+    var d := Vector3(hand*_f(0.29,0.55),1.0,_f(0.09,0.28))
+    _arc_point(seat,0.104,d,_f(0.283,0.37),_f(1.37,1.691))
+    _arc_point(seat+0.53,-0.23,Vector3(hand*0.96,1,-0.28),_f(0.179,0.253),_f(0.85,1.31))
+    _arc_point(seat-0.448,0.31,Vector3(-hand*0.138,1,0.61),_f(0.126,0.171),_f(0.43,0.81))
+    var count_big := rng.randi_range(10,15)
+    for i in count_big:
+        var a := lerpf(shell.first+0.187,shell.last-0.19,(i+_f(0.08,0.92))/count_big)
+        var toward := _f(-0.49,0.51)
+        var axis := shell.inward(a)+Vector3(hand*0.26,_f(-0.36,0.31),toward+0.129)
+        var r := _f(0.087,0.149)
+        var gem := _arc_point(a,toward,axis,r,r*_f(2.35,3.8))
+        if i==1: _pin("crescent",gem,0.39)
+    var cover: float = {"compact":1.0,"medium":0.92,"wide":0.835}[recipe_v.share.kind]
+    var young := rng.randi_range(412,558)
+    for i in young:
+        var a := _f(shell.first+0.063,shell.last-0.068)
+        var toward := _f(-0.925,0.967)*cover
+        var r := _f(0.028,0.084)*(1.0-0.27*absf(toward))*sqrt(cover)
+        var axis := shell.inward(a)+Vector3(_f(-0.31,0.31),_f(-0.304,0.294),1.31*toward)
+        _arc_point(a,toward,axis,r,r*_f(1.69,3.38),"edge" if absf(toward)>0.74 else "")
+    # Outside the cut, little clusters follow the narrow purple vein in
+    # the weathered rind. They are visible from the back and in silhouette.
+    var patches := rng.randi_range(4,7)
+    for j in patches:
+        var centre := lerpf(shell.first+0.35,shell.last-0.39,(j+_f(0.11,0.89))/patches)
+        for i in rng.randi_range(17,29):
+            var a := centre+clampf(rng.randfn(0,0.096),-0.19,0.19)
+            var turn := _f(-0.105,0.105)
+            var axis := -shell.inward(a)+Vector3(_f(-0.46,0.46),_f(-0.39,0.39),_f(-0.36,0.36))
+            var r := _f(0.023,0.059)
+            _arc_point(a,turn,axis,r,r*_f(1.47,2.46),"",true)
 
 # Scale about the actual implantation point if a deep notch in the rind
 # would expose the flat foot on the back of a nodule. All local planes
