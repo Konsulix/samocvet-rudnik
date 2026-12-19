@@ -532,6 +532,15 @@ void fragment() {
         body = mix(body,body*0.18+band.rgb,band.a);
         alpha += band.a*0.39;
     }
+    if (limonite && cover < 0.94) {
+        float depth = min(0.5*hit.w,0.085+0.17*scar);
+        vec3 layer = site+slope*depth;
+        float bed = textureLod(bed_profile,0.5+layer.xz/(2.4*shelf.xy),0.0).r;
+        float rise = dot(layer,bed_n) - (bed > 0.042 ? 0.5*(bed-0.5) : 0.0);
+        float rust = stain_crystal(layer,rise,radius,scar,face_edge,(frame*n).y,color,
+                                    absorption*amount/max(total,0.001),depth,fog,body);
+        alpha = mix(alpha,0.98,rust);
+    }
     // Cloudy recrystallised patches scatter incident light, especially at
     // the foot. They veil deeper inclusions as well as the rock beneath.
     vec3 milk = mix(vec3(0.69,0.74,0.81),color,0.47);
@@ -553,12 +562,6 @@ void fragment() {
         body = mix(body,body*0.82+chalky*dust,fresh);
         spec += chalky*max(0.0,r.y)*(0.022+flecks*(0.11*ridges+0.051*split));
         alpha = mix(alpha,0.98,0.54*fresh);
-    }
-    if (limonite && cover < 0.94) {
-        float bed = textureLod(bed_profile,0.5+site.xz/(2.4*shelf.xy),0.0).r;
-        float rise = cover - (bed > 0.042 ? 0.5*(bed-0.5) : 0.0);
-        float rust = stain_crystal(site,rise,radius,scar,face_edge,(frame*n).y,body,spec);
-        alpha = mix(alpha,0.98,rust);
     }
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);

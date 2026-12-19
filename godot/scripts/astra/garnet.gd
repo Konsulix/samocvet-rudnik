@@ -14,6 +14,7 @@ const WATER := {"shape":Enhydro.Shape.RHOMBIC_DODECAHEDRON, "chance":0.14,
 const CHLORITE := {"chance":0.115, "zone":0.376, "flakes":true}
 const ECLIPSE := {"chance":0.142, "tint":Vector3(1.0,0.85,0.68), "scale":0.97,
     "density":0.94, "cubic":false, "shift":1.0}
+const IRON := {"chance":0.128, "tint":Vector3(0.92,1.08,0.78), "density":0.68, "height":0.76}
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -144,7 +145,7 @@ func _common(seed_v: int) -> void:
         common.append("druzy")
     if picks.randf() < CHLORITE.chance:
         common.append("chlorite")
-    if picks.randf()<0.128:
+    if picks.randf() < IRON.chance:
         common.append("limonite")
     if picks.randf() < ECLIPSE.chance and variety==Variety.WINE:
         common.append("anomaly")
@@ -165,7 +166,7 @@ func _common(seed_v: int) -> void:
         var target := Vector3(0.27*hand,-0.072,0.32)*lead.cut*0.5
         _pin("chlorite","Chlorite",lead,lead.sightline(target))
     if "limonite" in common:
-        bed.limonite = true
+        bed.limonite = IRON
         var host := gems[4] if form==Form.CROWN else lead
         _pin("limonite","Limonite",host,Vector3(-hand*0.42,-0.38,1.0))
 
@@ -372,7 +373,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("bed_profile",bed.profile())
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("inclusion",interior)
-    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE,ECLIPSE)
+    Inclusions.bind(mat,genes,hand,anomaly,CHLORITE,ECLIPSE,IRON)
     if root is Enhydro:
         root.seal(mat)
     if interior == Interior.HORSETAIL:

@@ -2,9 +2,17 @@
 ## Eclipse. A species keeps ownership of its own seed stream and badge cap.
 extends RefCounted
 
+# The rock, mica and growth faces share the same deposit.
+static func iron(mat: ShaderMaterial, style: Dictionary) -> void:
+    mat.set_shader_parameter("limonite",not style.is_empty())
+    if not style.is_empty():
+        mat.set_shader_parameter("oxide_tint",style.tint)
+        mat.set_shader_parameter("oxide_density",style.density)
+        mat.set_shader_parameter("oxide_height",style.height)
+
 static func bind(mat: ShaderMaterial, genes: Dictionary, hand: float, anomaly: float,
-        chlorite: Dictionary, eclipse: Dictionary) -> void:
-    mat.set_shader_parameter("limonite",genes.has("limonite"))
+        chlorite: Dictionary, eclipse: Dictionary, rust: Dictionary) -> void:
+    iron(mat,rust if genes.has("limonite") else {})
     if genes.has("limonite") or genes.has("enhydro"):
         mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("chlorite",genes.has("chlorite"))

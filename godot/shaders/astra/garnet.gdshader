@@ -349,6 +349,15 @@ void fragment() {
         vec3 light = honey*shell*(0.14+0.42*bounce+0.36*veil.x);
         body = mix(body,light+0.49*body,amber*(0.55+0.34*deep.x));
     }
+    if (limonite) {
+        float depth = min(0.5*hit.w,0.071+0.14*fracture);
+        vec3 layer = site+path*depth;
+        vec3 base = strata*layer;
+        float z = textureLod(bed_profile,0.5+base.xz/(2.52*shelf.xy),0.0).r;
+        float rise = base.y-(z<0.135 ? 0.0 : 0.6*z-0.341176);
+        stain_crystal(layer,rise,radius,fracture,smoothstep(0.05,0.78,COLOR.b),(frame*n).y,
+                      scatter,density*optical/max(thick,0.001),depth,cloud,body);
+    }
     vec3 r = frame*reflect(-eye,n);
     float blur = 0.043+0.084*wear+0.12*fresh;
     vec3 window = studio(normalize(r+0.69*radius*frame*p),blur);
@@ -363,12 +372,6 @@ void fragment() {
         body = mix(body,flakes,fracture*0.41);
         body *= 1.0-fracture*(0.24-0.13*grit);
         spec *= 1.0-0.39*fracture;
-    }
-    if (limonite) {
-        vec3 base = strata*site;
-        float z = textureLod(bed_profile,0.5+base.xz/(2.52*shelf.xy),0.0).r;
-        float rise = base.y-(z<0.135 ? 0.0 : 0.6*z-0.341176);
-        stain_crystal(site,rise,radius,fracture,smoothstep(0.05,0.78,COLOR.b),(frame*n).y,body,spec);
     }
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
     float grain = id < 0 ? 0.71 : 1.0;

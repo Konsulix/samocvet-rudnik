@@ -2,6 +2,8 @@
 ## upper bed are in the same frame used by the refracted rays.
 extends RefCounted
 
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+
 const Batch := preload("res://scripts/astra/batch.gd")
 const SEGMENTS := 72
 const RINGS := 21
@@ -15,7 +17,7 @@ var strike: float
 var pale: float
 var marble: float
 var block: float
-var limonite := false
+var limonite := {}
 var rng := RandomNumberGenerator.new()
 var relief := FastNoiseLite.new()
 var rock := Batch.new()
@@ -160,7 +162,7 @@ func _bottom(prev: PackedVector3Array, drift: Vector3, skew: float) -> void:
             _facet(points[a],points[c],points[b],tone)
 
 func bind(mat: ShaderMaterial, centers: PackedVector4Array) -> void:
-    mat.set_shader_parameter("limonite",limonite)
+    Inclusions.iron(mat,limonite)
     mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
     mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
     mat.set_shader_parameter("cores",centers)
