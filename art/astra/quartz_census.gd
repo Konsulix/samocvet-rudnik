@@ -11,6 +11,7 @@ func _init() -> void:
     var forms := {}
     var deposits := {}
     var rocks := {}
+    var still := []
     for sd in range(1,total+1):
         var style := Cluster.draws(sd)
         var a: String = Cluster.HABITS[style.x]
@@ -19,7 +20,10 @@ func _init() -> void:
         forms[a] = forms.get(a,0)+1
         deposits[b] = deposits.get(b,0)+1
         rocks[c] = rocks.get(c,0)+1
+        var companion := Cluster.Stilbite.occurs(sd,c)
+        if companion: still.append(sd)
         if sd<=show:
-            print("SEED ",sd," ",a," ",b," ",c)
+            print("SEED ",sd," ",a," ",b," ",c," stilbite" if companion else "")
     print("CENSUS ",total," ",forms," ",deposits," ",rocks)
+    print("STILBITE ",still.size()," first 24 ",still.slice(0,24))
     quit()

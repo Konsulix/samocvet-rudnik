@@ -10,6 +10,7 @@ var cut := RandomNumberGenerator.new()
 var batch := Batch.new()
 var bed: Crag
 var mothers: Array[Point]
+var reserve: Vector3
 var buds := PackedVector4Array()
 var big := 0
 var shape := PackedFloat32Array()
@@ -19,6 +20,8 @@ func _f(a: float,b: float) -> float:
 
 func _clear(site: Vector3, r: float) -> bool:
     if not site.is_finite(): return false
+    var delta := Vector2(site.x-reserve.x,site.z-reserve.y)
+    if reserve.z>0 and delta.length()<reserve.z*0.78+r: return false
     for p in mothers:
         var local := p.frame.transposed()*(site+Vector3.UP*r-p.origin)
         if local.y>=-r and local.y<p.height*p.radius:
@@ -62,7 +65,9 @@ func _axis(q: Vector2, ambient: Vector2) -> Vector3:
     out += Vector2.from_angle(_f(0,TAU))*_f(0.0,0.49)
     return Vector3(out.x,1,out.y).normalized()
 
-func populate(seed_v: int, crag: Crag, points: Array[Point], roots: PackedVector4Array) -> void:
+func populate(seed_v: int, crag: Crag, points: Array[Point], roots: PackedVector4Array,
+        slot: Vector3) -> void:
+    reserve = slot
     rng.seed = seed_v ^ 0x364bdd24
     cut.seed = seed_v ^ 0x4ab67462
     bed = crag
