@@ -33,11 +33,15 @@ void fragment() {
     vec2 sample_v = vec2(site.x+0.57*site.z,site.y-0.44*site.z);
     vec3 faults = texture(veils,sample_v*2.7).rgb;
     if (copper) {
+        vec3 pits = texture(veils,sample_v*8.46+COLOR.a).rgb;
+        n = normalize(n+vec3(pits.rg-0.5,0.0)*(0.13+0.29*faults.g));
+        r = reflect(-eye,n);
+        lamp = bank_light(normalize(r+studio_normal(site)*0.46));
         float shine = smoothstep(0.07,0.99,0.52+0.34*r.y-0.28*r.x+0.16*r.z);
-        vec3 metal = mix(vec3(0.214,0.041,0.024),vec3(0.97,0.422,0.214),0.19+0.66*COLOR.r+0.17*faults.g);
-        float tarnish = smoothstep(0.48,0.79,faults.r+0.22*COLOR.g-0.14*reach);
+        vec3 metal = mix(vec3(0.214,0.041,0.024),vec3(0.97,0.419,0.19),0.14+0.66*COLOR.r+0.24*pits.g);
+        float tarnish = smoothstep(0.47,0.8,faults.r+0.24*COLOR.g-0.14*reach+0.23*(pits.r-0.43));
         vec3 oxide = mix(vec3(0.034,0.024,0.024),vec3(0.059,0.183,0.135),smoothstep(0.53,0.89,faults.g));
-        vec3 color = metal*(0.095+0.71*shine+0.24*key)+metal*lamp*0.51;
+        vec3 color = metal*(0.071+0.71*shine+0.24*key)+metal*lamp*0.47;
         color = mix(color,oxide*(0.37+key),tarnish*0.87);
         ALBEDO = color*(0.42+0.58*smoothstep(0.01,0.42,reach));
     } else {

@@ -8,6 +8,7 @@ const Seam := preload("res://scripts/astra/calcite_seam.gd")
 const EYE := Vector3(0,0.205,1)
 
 var rng := RandomNumberGenerator.new()
+var ore_grains := RandomNumberGenerator.new()
 var seam: Seam
 var growth: Growth
 var ore := Batch.new()
@@ -73,6 +74,7 @@ func _init(seed_v: int, nursery: Growth) -> void:
     seam = nursery.seam
     growth = nursery
     rng.seed = seed_v ^ 0x203b5a3f
+    ore_grains.seed = seed_v ^ 0x642ec3a
     main = _choose()
     origin = seam.bed.points[main]
     var outward := Vector3(origin.x*0.31,1.0,0.39).normalized()
@@ -269,6 +271,8 @@ func _wire(p: Vector3,dir: Vector3,length_v: float,w: float,level: int) -> void:
             _wire(next,branch,length_v*scale_v,maxf(0.0043,width*_f(0.51,0.82)),level-1)
         if rng.randf()<0.39 or j==count-1:
             _knot(next,forward,x,z,width*_f(1.09,1.93),tint)
+        if ore_grains.randf()<0.49+level*0.11 or j==count-1:
+            _crust(next,forward,x,width,tint)
         now = next
         previous = ring
     for i in 6:
@@ -281,6 +285,44 @@ func _knot(p: Vector3,y: Vector3,x: Vector3,z: Vector3,r: float,tint: Color) -> 
         var out := row[i]+row[i-1]-2.0*p
         ore.local_tri(row[i-1],p+y*r,row[i],out+y*r,tint,Vector2.ZERO)
         ore.local_tri(row[i-1],p-y*r*0.75,row[i],out-y*r,tint,Vector2.ZERO)
+
+# Copper plates over the joints in little stacks. Growth stays parallel
+# within one patch, giving adjacent square and triangular mirror faces.
+func _crust(p: Vector3,y: Vector3,side: Vector3,r: float,tint: Color) -> void:
+    var x := side.slide(y).normalized().rotated(y,ore_grains.randf_range(0,TAU))
+    var z := x.cross(y)
+    var step := (x+y*ore_grains.randf_range(-1.3,1.0)).normalized()
+    var size_v := maxf(r*ore_grains.randf_range(0.61,1.04),0.0025)
+    var center := p+x*0.66*r
+    var stretch := ore_grains.randf_range(0.68,1.29)
+    var turn := ore_grains.randf_range(-0.74,0.74)
+    x = x.rotated(z,turn)
+    y = y.rotated(z,turn)
+    for j in ore_grains.randi_range(2,4):
+        tint.r = clampf(tint.r+ore_grains.randf_range(-0.29,0.28),0.1,0.98)
+        tint.g = ore_grains.randf()
+        var a := x*size_v
+        var b := y*size_v*stretch
+        var c := z*size_v*0.74
+        _grain(center,a,b,c,tint)
+        center += (step+z*ore_grains.randf_range(-0.42,0.42))*size_v
+        size_v = maxf(size_v*ore_grains.randf_range(0.63,0.95),0.0025)
+
+func _grain(p: Vector3,x: Vector3,y: Vector3,z: Vector3,tint: Color) -> void:
+    var axes := PackedVector3Array([x,y,z])
+    for j in 3:
+        var a := axes[j]
+        var b := axes[(j+1)%3]
+        var c := axes[(j+2)%3]
+        for i in 2:
+            ore.local_tri(p+(a+b),p+(a+c),p+(a-b),a,tint,Vector2.ZERO)
+            ore.local_tri(p+(a+b),p+(a-b),p+(a-c),a,tint,Vector2.ZERO)
+            a = -a
+    for i in 8:
+        var a := x if i&1 else -x
+        var b := y if i&2 else -y
+        var c := z if i&4 else -z
+        ore.local_tri(p+(a+b),p+(a+c),p+(b+c),a+b+c,tint,Vector2.ZERO)
 
 func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()
