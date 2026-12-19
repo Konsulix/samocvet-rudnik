@@ -9,6 +9,7 @@ const Companion := preload("res://scripts/astra/garnet_companion.gd")
 const Sites := preload("res://scripts/astra/garnet_sites.gd")
 const Enhydro := preload("res://scripts/astra/garnet_enhydro.gd")
 const Druzy := preload("res://scripts/astra/garnet_druzy.gd")
+const Silver := preload("res://scripts/astra/garnet_silver.gd")
 const INCLUDE_COMPANIONS := false # Legacy kyanite, quartz and mica rosettes.
 const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
@@ -316,6 +317,11 @@ func _finish(root: Node3D, seed_v: int) -> void:
         if not coat.pin.is_empty():
             genes["druzy"] = "Druzy"
             grown["druzy"] = [coat.pin]
+    if "silver" in common:
+        var ore := Silver.new(seed_v,scatter)
+        if not ore.pin.is_empty():
+            genes["silver"] = "Silver"
+            grown["silver"] = [ore.pin]
     if INCLUDE_COMPANIONS:
         var friend := Companion.new(seed_v,scatter,traits.randf())
         if not friend.id.is_empty():

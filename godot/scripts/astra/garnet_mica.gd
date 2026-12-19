@@ -6,7 +6,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
 const Sites := preload("res://scripts/astra/garnet_sites.gd")
-enum Kind { BIOTITE, MUSCOVITE, QUARTZ, KYANITE, ROSE, POINTS, DRUZY }
+enum Kind { BIOTITE, MUSCOVITE, QUARTZ, KYANITE, ROSE, POINTS, DRUZY, SILVER }
 const SEED_CUT := 1.825
 
 var bed: Schist

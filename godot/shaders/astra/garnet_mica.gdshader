@@ -73,6 +73,18 @@ void fragment() {
         gloss = 0.25;
         metal = 0.13;
         emission = color*(0.083+0.64*sky)*face;
+    } else if (kind==7) {
+        vec3 r = reflect(-VIEW,NORMAL);
+        float sky = smoothstep(-0.49,0.87,r.y-0.42*r.x);
+        float patina = smoothstep(0.33,0.85,COLOR.g*0.53+0.29*dust+plate.r*0.29);
+        color = mix(vec3(0.83,0.86,0.93),vec3(0.33,0.216,0.122),patina*0.76);
+        grain = 0.79+0.53*COLOR.r;
+        ao = 0.71+0.24*contact;
+        rough = 0.26;
+        shine = 0.63;
+        gloss = 0.22+0.13*patina;
+        metal = 0.93;
+        emission = color*(0.084+0.53*sky)*(0.47+0.61*COLOR.b);
     } else {
         float height = COLOR.b;
         float side = COLOR.g;
