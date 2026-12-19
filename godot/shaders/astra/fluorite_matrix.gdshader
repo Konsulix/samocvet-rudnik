@@ -14,6 +14,7 @@ uniform float phase;
 uniform vec4 carbonate; // warm end member, value, oxidation, fracture fill
 uniform vec4 fissure;
 uniform vec4 bedding;
+uniform float softness;
 varying vec3 site;
 varying vec3 plane;
 varying flat mat3 to_view;
@@ -67,8 +68,9 @@ void fragment() {
     vec2 fine_uv = vec2(p.x-0.68*p.z,p.z+0.81*p.y);
     vec3 dust = texture(veils,fine_uv*12.7).rgb;
     float parting = dot(site,bedding.xyz) + bedding.w + rock.g*0.040 + grit.g*0.009;
-    float ledge = smoothstep(-0.02,0.028,parting);
-    float pore = 1.0-smoothstep(0.002,0.027,abs(parting));
+    float exposed = clamp(softness+0.72*rock.r+0.30*grit.r,0.0,1.0);
+    float ledge = smoothstep(-0.02,0.028,parting)*(0.34+0.66*exposed);
+    float pore = (1.0-smoothstep(0.002,0.027,abs(parting)))*exposed;
     float depth = bed + 0.14*rock.r + 0.045*grit.r;
     float rind = 1.0-smoothstep(-0.025,0.093,depth);
     float cracks = 1.0-smoothstep(0.053,0.124,grain);
@@ -76,6 +78,8 @@ void fragment() {
     float fracture = abs(joint);
     float halo = 1.0-smoothstep(0.0,0.092,fracture);
     float width = 0.015*max(0.0,carbonate.w+0.64*rock.g-0.23);
+    // Narrow the visible trace when the vein grazes a broad flat break.
+    width *= 1.0-0.49*smoothstep(0.72,0.98,abs(dot(n,fissure.xyz)));
     float aa = max(0.0014,0.60*fwidth(joint));
     float calcite = (1.0-smoothstep(width-aa,width+aa,fracture))*min(1.0,width/aa);
     float weather = smoothstep(0.28,0.81,0.39*carbonate.z + 0.68*rock.g +

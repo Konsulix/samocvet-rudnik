@@ -27,6 +27,7 @@ var grid := {}
 var carbonate: Vector4
 var fissure: Vector4
 var bedding: Vector4
+var softness: float
 var breaks := PackedVector4Array()
 var heel: Vector2
 var roots := PackedVector4Array()
@@ -69,6 +70,7 @@ func _init(seed_v: int, span: float, aspect: float) -> void:
         breaks.append(Vector4(normal.x,normal.y,top,drop))
     bedding = Vector4(slope+host.randf_range(-0.15,0.12),-1.0,
             -pitch+host.randf_range(-0.07,0.095),-thickness*host.randf_range(0.33,0.63))
+    softness = host.randf_range(0.06,1.0)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
@@ -130,8 +132,9 @@ func _split(turn: float, row: float) -> Vector3:
     var opening := maxf(0.0,1.0-absf(joint)*24.0)
     var wear := smoothstep(0.04,0.23,t)
     var inset := 0.043*broad + 0.025*chip
-    inset -= wear*(split*(0.041+0.048*chip) + 0.020*opening)
-    inset -= wear*0.032*smoothstep(-0.02,0.042,parting)
+    var erosion := clampf(softness + 0.55*broad,0.02,1.0)
+    inset -= wear*(split*(0.045+0.048*chip)*erosion + 0.020*opening)
+    inset -= wear*erosion*0.032*smoothstep(-0.02,0.042,parting)
     xz += q * (edge * inset)
     var y := xz.dot(dip) + h + (0.013+0.016*wear)*(edge+foot)*chip
     return Vector3(xz.x, y, xz.y)
@@ -277,6 +280,7 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3) -> ShaderM
     mat.set_shader_parameter("relief", load("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
     mat.set_shader_parameter("fissure", fissure)
     mat.set_shader_parameter("bedding", bedding)
+    mat.set_shader_parameter("softness", softness)
     mat.set_shader_parameter("bounce", tint)
     mesh.finish(parent, "Lode", mat)
     return mat
