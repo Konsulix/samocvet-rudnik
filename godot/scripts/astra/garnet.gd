@@ -62,8 +62,14 @@ func _arrange(seed_v: int) -> void:
         form = Form.CROWN
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var style := traits.randf()
-    cut = 1.5 if style<0.19 else (_f(1.59,1.88) if style<0.44 else _f(1.91,2.025))
-    cut = minf(2.0,cut)
+    if style<0.19:
+        cut = 1.5
+    elif style<0.44:
+        cut = _f(1.59,1.88)
+    elif style<0.89:
+        cut = _f(1.81,1.93)
+    else:
+        cut = minf(2.0,_f(1.956,2.041))
     var age := traits.randf()
     wear = _f(0.0,0.07) if age<0.047 else (_f(0.77,1.0) if age<0.23 else _f(0.22,0.72))
     var slope := hand*_f(-0.49,0.32)
