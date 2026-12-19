@@ -4,6 +4,7 @@ const TITLE := "Garnet"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/garnet_crystal.gd")
 const Schist := preload("res://scripts/astra/garnet_schist.gd")
+const Mica := preload("res://scripts/astra/garnet_mica.gd")
 const LIMIT := 12
 enum Form { OUTCROP, PAIR, SEAM, CROWN }
 enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
@@ -35,7 +36,7 @@ func _make(seed_v: int) -> Node3D:
     traits.seed = seed_v ^ 0x7fe45903
     _arrange(seed_v)
     _palette()
-    _finish(root)
+    _finish(root,seed_v)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",glow)
@@ -155,7 +156,7 @@ func _palette() -> void:
         extinction = Vector3(0.76,4.04,3.13).lerp(Vector3(1.23,3.82,4.07),tone)
         glow = Color("642233").lerp(Color("643928"),tone)
 
-func _finish(root: Node3D) -> void:
+func _finish(root: Node3D, seed_v: int) -> void:
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
     var cuts := PackedVector4Array()
@@ -175,6 +176,9 @@ func _finish(root: Node3D) -> void:
     cuts.resize(LIMIT)
     chips.resize(LIMIT*Crystal.MAX_SCARS)
     bed.finish(root,centers)
+    var scatter := Mica.new(seed_v,bed,gems)
+    scatter.grow()
+    scatter.finish(root,centers,extinction)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
     bed.bind(mat,centers)

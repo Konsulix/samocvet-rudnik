@@ -176,10 +176,10 @@ void fragment() {
     vec3 u = normalize(cross(n,abs(n.y)>0.88 ? vec3(1,0,0) : vec3(0,1,0)));
     vec3 v = cross(n,u);
     vec2 patch = vec2(dot(p,u),dot(p,v));
-    vec2 uv = patch*(0.39+0.14*stone_id)+n.xy*0.68+stone_id;
+    vec2 uv = patch*(0.55+0.22*stone_id)+n.xy*0.68+stone_id;
     vec4 etch = texture(growth,uv);
     float angle = clamp(dot(eye,n),0.0,1.0);
-    float erosion = (0.25+wear)*(0.29+etch.b+0.47*smoothstep(0.13,0.59,length(patch)));
+    float erosion = (0.19+wear)*(0.09+etch.b*0.87+0.49*smoothstep(0.13,0.59,length(patch)));
     vec3 slope = (etch.r-0.5)*u+(etch.g-0.5)*v;
     vec3 bend = p*0.067*wear+slope*(0.133*erosion+fresh*0.35);
     n = normalize(n+bend*smoothstep(0.03,0.24,angle));
@@ -240,7 +240,7 @@ void fragment() {
     float fresnel = 0.053+0.43*grazing;
     vec3 spec = window*fresnel*(1.04-0.22*erosion-0.34*fresh);
     spec += vec3(0.069,0.079,0.092)*grazing + vec3(0.043,0.038,0.033)*fresh*etch.b;
-    spec += vec3(0.083,0.091,0.097)*(length(slope)*erosion+0.24*etch.a*fresh)*(0.38+diffuse);
+    spec += vec3(0.057,0.064,0.068)*(length(slope)*erosion+0.24*etch.a*fresh)*(0.38+diffuse);
     float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
     ALBEDO = ((1.0-fresnel)*body+spec)*(0.31+0.69*free);
 }
