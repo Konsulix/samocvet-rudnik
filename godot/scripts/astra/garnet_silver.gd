@@ -221,7 +221,10 @@ func _face(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vec
     batch.vertex(c,nc.lerp(outward,flat).normalized(),cc,uv)
     var anchor := (a+b+c)/3.0
     var facing := outward.dot(VIEW)
-    var score := anchor.dot(VIEW)+0.13*facing+0.05*ca.a
+    # Point to an exposed coil when it is on the same ledge as a
+    # low seam. The final pin resolver still checks all occluders.
+    var coil := 0.27 if uv.y==1.0 else 0.0
+    var score := anchor.dot(VIEW)+0.13*facing+0.064*ca.a+coil
     if facing>0.24 and score>best:
         best = score
         pin = [anchor,outward]
