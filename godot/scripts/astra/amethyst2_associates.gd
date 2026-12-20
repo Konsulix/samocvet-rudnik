@@ -206,4 +206,4 @@ func finish(parent: Node3D) -> void:
     planes.resize(PLANES)
     mat.set_shader_parameter("planes",planes)
     var label := "Calcite" if honey else "Barite"
-    data.finish(parent,label,mat,label.to_lower())
+    data.finish(parent,label,mat,"crystal")

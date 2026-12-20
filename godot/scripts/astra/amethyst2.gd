@@ -3,6 +3,9 @@
 extends RefCounted
 
 const TITLE := "Amethyst"
+const Sites := preload("res://scripts/astra/amethyst2_sites.gd")
+# Existing Astra calibration for amethyst. Keep raw mineral units separate.
+const MINERAL_K := 2.57642645
 const Arc := preload("res://scripts/astra/amethyst2_crescent.gd")
 const Associate := preload("res://scripts/astra/amethyst2_associates.gd")
 const Bed := preload("res://scripts/astra/amethyst2_bed.gd")
@@ -25,7 +28,8 @@ const SHARED := {
         "front":0.19, "tint":Vector3(0.89,0.79,1.0), "bounce":0.36, "min_radius":0.119},
     "silver":{"chance":0.09, "scale":0.88, "clusters":3, "shine":0.91, "bounce":0.51}
 }
-const ENABLE_COMPANIONS := false
+const ENABLE_BARITE := false
+const ENABLE_CALCITE := false
 const LIMIT := 12
 const EYE := Vector3(0,0.22,1)
 # Order matches the optical branches of amethyst2.gdshader.
@@ -109,11 +113,11 @@ static func recipe(seed_v: int) -> Dictionary:
     var age := 0.038+0.79*pow(chooser.randf(),0.76)
     var share := _share(seed_v,form)
     var companion := ""
-    if ENABLE_COMPANIONS:
+    if ENABLE_BARITE or ENABLE_CALCITE:
         var chance := chooser.randf()
         if form=="geode":
-            if chance<0.293: companion = "calcite"
-        elif chance<{"compact":0.132,"medium":0.231,"wide":0.317}[share.kind]:
+            if ENABLE_CALCITE and chance<0.293: companion = "calcite"
+        elif ENABLE_BARITE and chance<{"compact":0.132,"medium":0.231,"wide":0.317}[share.kind]:
             companion = "barite"
     return {form = form, rock = host, zone = zone, stepped = stepped,
             hue = hue, shade = shade, age = age, share = share, companion = companion}
@@ -165,6 +169,8 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     if guest: guest.finish(root)
     var solid := _label()
     _deposits(seed_v,root,solid)
+    Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null)
+    _mass(root)
     root.set_meta("kind","geode" if geode else "cluster")
     root.set_meta("composition",recipe_v.form)
     root.set_meta("rock_kind",recipe_v.rock)
@@ -173,6 +179,17 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("514477").lerp(Color("764163"),recipe_v.hue))
     return root
+
+func _mass(root: Node3D) -> void:
+    var bounds := AABB()
+    for child in root.get_children():
+        if child is MeshInstance3D:
+            var box: AABB = child.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    var mineral := quartz.volume()
+    if guest: mineral += guest.data.volume()
+    root.set_meta("mass",{rock = bed.mesh.volume()*1.47, min = mineral*MINERAL_K,
+            span = bounds.get_longest_axis_size(), units = mineral})
 
 # Preserve the optical recipe and the exact composition separately from badges.
 const GENE_KEYS := {
@@ -585,7 +602,8 @@ var water_offset := Vector3.ZERO
 # A separate stream leaves the accepted compositions and optical recipes intact.
 static func shared_roll(seed_v: int, config: Dictionary) -> Array[String]:
     var picks := RandomNumberGenerator.new()
-    picks.seed = seed_v ^ 0x4ab26ef1
+    # Independent stream leaves the accepted fix 1 card set free of extra deposits.
+    picks.seed = seed_v ^ 0x4ab26e77
     var clear: bool = config.zone=="" and config.form!="geode"
     var draw := Inclusions.draw(picks,SHARED,config.age,Vector3(1.32,2.77,0.5)*config.shade,clear)
     for key in ["enhydro","anomaly","chlorite"]:
