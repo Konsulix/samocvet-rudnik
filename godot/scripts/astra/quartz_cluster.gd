@@ -28,8 +28,6 @@ const SHARED := {
     "sprout":{"chance":0.052,"radius":0.15},
     "zoned":{"chance":0.144},
     "irid":{"chance":0.18,"blaze":0.045},
-    # The original inclusion stream owns the two hexagonal ghosts.
-    "chlorite":{"reserved":true, "zone":0.70, "flakes":false},
     "enhydro":{"chance":0.19, "max_wear":1.0, "min_light":0.55,
         "level":0.51, "grade":0.82, "tint":Vector3(0.73,0.93,1.0)},
     "anomaly":{"chance":0.144, "tint":Vector3(0.58,0.91,1.0), "scale":1.27,
@@ -43,10 +41,11 @@ const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray","floater"]
 const HABIT_KEYS := ["","twin","","scepter",Atypical.KEY,"","floater"]
 const LABELS := ["","Twin","","Scepter",Atypical.LABEL,"","Floater"]
-const INCLUSIONS := ["","rutile","chlorite","iris_veil","fire_plume","phantom"]
-const NAMES := ["","Rutile","Chlorite phantom","Iris veil","Fire plume","Phantom"]
+const INCLUSIONS := ["","rutile","phantom","iris_veil","fire_plume"]
+const NAMES := ["","Rutile","Phantom","Iris veil","Fire plume"]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY, FLOATER }
-enum Deposit { WATER, RUTILE, GARDEN, IRIS, FIRE, PHANTOM }
+enum Deposit { WATER, RUTILE, PHANTOM, IRIS, FIRE }
+enum Ghost { GREEN, SNOW, SILVER, NESTED }
 
 # The dummy renderer allocates resource IDs without a thread-safe pool.
 # Only serialize the upload there. No shared meshes, draws or seed state.
@@ -60,6 +59,7 @@ var facets := RandomNumberGenerator.new()
 var crag: Crag
 var habit: int
 var inclusion: int
+var ghost: int
 var hand: float
 var mist: float
 var cast: float
@@ -72,7 +72,7 @@ var anomaly := -1.0
 var grains := Batch.new()
 var sight := TriangleMesh.new()
 
-static func draws(seed_v: int) -> Vector2i:
+static func draws(seed_v: int) -> Vector3i:
     var traits := RandomNumberGenerator.new()
     traits.seed = seed_v ^ 0x4ab35fc6
     var u := traits.randf()
@@ -83,13 +83,18 @@ static func draws(seed_v: int) -> Vector2i:
     elif u<0.47: form = Habit.SCEPTRE
     elif u<0.59: form = Atypical.choose(u,0.47,0.07,[Habit.BRIDGE],Habit.ALPINE)
     elif u<0.72: form = Habit.SPRAY
+    # Preserve both former seed ranges and the other deposits. Only the look varies.
+    var look := Ghost.GREEN
     var inside := Deposit.WATER
     if v<0.15: inside = Deposit.RUTILE
-    elif v<0.29: inside = Deposit.GARDEN
+    elif v<0.29: inside = Deposit.PHANTOM
     elif v<0.40: inside = Deposit.IRIS
     elif v<0.48: inside = Deposit.FIRE
-    elif v<0.585: inside = Deposit.PHANTOM
-    return Vector2i(form,inside)
+    elif v<0.585:
+        inside = Deposit.PHANTOM
+        var pattern := traits.randf()
+        look = Ghost.SNOW if pattern<0.32 else (Ghost.SILVER if pattern<0.64 else Ghost.NESTED)
+    return Vector3i(form,inside,look)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -248,6 +253,7 @@ func _grow(seed_v: int, share: Dictionary, integ := 100) -> void:
     var style := draws(seed_v)
     habit = style.x
     inclusion = style.y
+    ghost = style.z
     hand = -1.0 if rng.randf()<0.5 else 1.0
     mist = lerpf(0.075,0.66,pow(_f(0,1),0.84))
     cast = _f(0.0,1.0)
@@ -278,7 +284,7 @@ func _grow(seed_v: int, share: Dictionary, integ := 100) -> void:
         var level := 0.21 if habit==Habit.SCEPTRE else 0.77
         _badge(HABIT_KEYS[habit],LABELS[habit],piece.anchor(level))
     if inclusion!=Deposit.WATER:
-        var level := 0.61 if inclusion in [Deposit.GARDEN,Deposit.PHANTOM] else 0.50
+        var level := 0.61 if inclusion==Deposit.PHANTOM else 0.50
         _badge(INCLUSIONS[inclusion],NAMES[inclusion],points[0].anchor(level))
 
 func _common(seed_v: int) -> Array[String]:
@@ -441,6 +447,7 @@ func _glass(root: Node3D, crystal: Batch) -> void:
     mat.set_shader_parameter("count",points.size())
     mat.set_shader_parameter("neck",neck)
     mat.set_shader_parameter("inclusion",inclusion)
+    if inclusion==Deposit.PHANTOM: mat.set_shader_parameter("phantom_style",ghost)
     mat.set_shader_parameter("quartz_tint",cast)
     mat.set_shader_parameter("striae",asset_quartz_growth)
     mat.set_shader_parameter("veils",asset_inclusions)

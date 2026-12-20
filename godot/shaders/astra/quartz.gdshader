@@ -30,8 +30,7 @@ uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform float flank;
 uniform float channel_level;
 uniform vec3 water_tint;
-uniform bool chlorite;
-uniform float chlorite_zone;
+uniform int phantom_style; // Green, snow, silver, nested
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
 #include "res://shaders/astra/common/eclipse.gdshaderinc"
 #include "res://shaders/astra/common/limonite.gdshaderinc"
@@ -311,7 +310,7 @@ vec4 quartz_phantom(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float size,
     float ridge = hi(f)-max(min(f.x,f.y),min(max(f.x,f.y),f.z));
     vec2 uv = (s.xy+s.z*vec2(0.71,-0.46))/size;
     vec3 grain = textureLod(veils,uv*0.89,lod).rgb;
-    return phantom_layer(h,reach,top-s.y,abs(top-s.y-hi(f)),ridge,grain,vec3(0.62,0.81,1.0),size);
+    return phantom_layer(h,reach,top-s.y,abs(top-s.y-hi(f)),ridge,grain,phantom_style==1 ? vec3(1.0,0.98,0.91) : vec3(0.62,0.81,1.0),size);
 }
 
 // Iron-rich fissures and thin, more oxidised veils. The atlas stores only
@@ -605,19 +604,21 @@ void fragment() {
     float film = veil.a*(iris ? 1.0 : (0.12+0.87*haze)*(1.0-0.85*clarity));
     body = mix(body,body*(iris ? 0.24 : 0.67)+veil.rgb*sqrt(trans),film);
     alpha += 0.31*film;
-    if (special && chlorite) {
-        vec4 old = ghost(p,d,hit.w,r,crown,seed,chlorite_zone,cell.w*(0.71+0.065*seed),lod);
+    if (special && inclusion==2 && phantom_style==0) {
+        vec4 old = ghost(p,d,hit.w,r,crown,seed,0.70,cell.w*(0.71+0.065*seed),lod);
         vec4 inner = ghost(p,d,hit.w,r,crown,1.0-seed,0.46,cell.w*(0.48+0.086*seed),lod);
         body = mix(body,inner.rgb*1.15+0.068*body,inner.a);
         body = mix(body,old.rgb+0.080*body,old.a);
         fog *= 1.0-0.63*max(inner.a,old.a);
         alpha += 0.34*max(inner.a,old.a);
     }
-    if (special && inclusion==5) {
+    if (special && inclusion==2 && phantom_style!=0) {
         float head = cell.w*(0.71+0.083*seed);
         vec4 old = quartz_phantom(p,d,hit.w,r,crown,0.69,head,lod);
-        vec4 inner = quartz_phantom(p,d,hit.w,r,crown,0.48,head*0.78,lod);
-        body = mix(body,inner.rgb*sqrt(trans),inner.a*0.76);
+        if (phantom_style==3) {
+            vec4 inner = quartz_phantom(p,d,hit.w,r,crown,0.48,head*0.78,lod);
+            body = mix(body,inner.rgb*sqrt(trans),inner.a*0.76);
+        }
         body = mix(body,old.rgb*sqrt(trans)+body*0.22,old.a);
         fog *= 1.0-0.84*old.a;
         alpha += 0.35*old.a;
