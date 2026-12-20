@@ -9,9 +9,10 @@ const Young := preload("res://scripts/astra/quartz_young.gd")
 const Stilbite := preload("res://scripts/astra/quartz_stilbite.gd")
 const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray"]
-const LABELS := ["","Japan twin","Cathedral","Sceptre","Bridge","Ice fan"]
-const INCLUSIONS := ["","rutile","garden","iris","fire_plume"]
-const NAMES := ["","Gold rutile","Green ghost","Iris veil","Fire plume"]
+const HABIT_KEYS := ["","twin","atypical","scepter","atypical","atypical"]
+const LABELS := ["","Twin","Atypical habit","Scepter","Atypical habit","Atypical habit"]
+const INCLUSIONS := ["","rutile","chlorite","iris_veil","fire_plume"]
+const NAMES := ["","Rutile","Chlorite phantom","Iris veil","Fire plume"]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY }
 enum Deposit { WATER, RUTILE, GARDEN, IRIS, FIRE }
 
@@ -225,7 +226,7 @@ func _grow(seed_v: int, share: Dictionary) -> void:
     if habit!=Habit.ALPINE:
         var piece := points[1] if habit in [Habit.JAPAN,Habit.CATHEDRAL,Habit.SPRAY] else points[0]
         var level := 0.21 if habit==Habit.SCEPTRE else 0.77
-        _badge(HABITS[habit],LABELS[habit],piece.anchor(level))
+        _badge(HABIT_KEYS[habit],LABELS[habit],piece.anchor(level))
     if inclusion!=Deposit.WATER:
         var level := 0.61 if inclusion==Deposit.GARDEN else 0.50
         _badge(INCLUSIONS[inclusion],NAMES[inclusion],points[0].anchor(level))

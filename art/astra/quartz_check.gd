@@ -95,7 +95,7 @@ func inspect(root_node: Node3D) -> void:
     var grown: Dictionary = root_node.get_meta("grown")
     var style := Cluster.draws(seed_id)
     var expected := {}
-    if style.x: expected[Cluster.HABITS[style.x]] = Cluster.LABELS[style.x]
+    if style.x: expected[Cluster.HABIT_KEYS[style.x]] = Cluster.LABELS[style.x]
     if style.y: expected[Cluster.INCLUSIONS[style.y]] = Cluster.NAMES[style.y]
     if Cluster.Stilbite.occurs(seed_id,info.kind): expected.stilbite = "Stilbite"
     check(root_node.name==Quartz.TITLE and not root_node.is_inside_tree(),"root contract")
