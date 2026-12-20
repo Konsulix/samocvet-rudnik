@@ -15,6 +15,8 @@ uniform float phase;
 uniform float hue;
 uniform float density;
 uniform int zone;
+uniform vec4 needle_base[13];
+uniform vec4 needle_axis[13];
 uniform float plume_slant;
 uniform int total;
 uniform vec4 anchors[12];
@@ -208,6 +210,49 @@ void fragment() {
         float lod = clamp(log2(clamp(0.53*footprint,0.0014,0.094)*194.0),0.4,4.6);
         vec4 iron = fire_plume(p,d,hit.w,across,seed,lod);
         body = mix(body,iron.rgb+body*0.067,iron.a);
+    }
+    if (zone>=4 && id>=0 && id<5) {
+        float height = abs(h);
+        float strength = id==0 ? 1.0 : 0.39+0.38*seed;
+        if (zone==4) {
+            vec4 bands = chevrons(p,d,hit.w,height,seed,pixel);
+            body = body*(1.0-strength*bands.a)+strength*bands.rgb;
+        }
+        if (zone==5 && id==0) {
+            // Pale suspended dust behind the needles separates even the
+            // darkest rods from the saturated violet of the termination.
+            float milk = smoothstep(0.17,0.51,mid.y/height)*(1.0-smoothstep(0.66,0.88,mid.y/height));
+            body += milk*soft*(0.29+cloud.x)*vec3(0.21,0.16,0.23);
+            vec4 ink = ink_spray(p,d,hit.w,pixel);
+            body = body*(1.0-ink.a)+ink.rgb;
+        }
+        if (zone==6) {
+            vec4 tide = moon_tide(p,d,hit.w,height,seed);
+            body = mix(body,tide.rgb,strength*tide.a);
+        }
+        if (zone==7 && id<3) {
+            vec3 side = spin_by(vec4(-spin.xyz,spin.w),vec3(0,0,1));
+            side = normalize(vec3(side.x+0.001,0,side.z));
+            vec3 u = cross(UP,side);
+            vec3 hub = UP*height*(0.52+0.09*seed)+u*(seed-0.64)*0.46;
+            float hand = dot(side,d)>0.0 ? -1.0 : 1.0;
+            vec3 offset = (u*0.49+UP*0.114*height+side*0.29)*hand;
+            vec4 a = rose_sun(p,d,hit.w,hub-offset,0.39,seed);
+            vec4 b = rose_sun(p,d,hit.w,hub,0.59+0.12*seed,seed+0.21);
+            vec4 c = rose_sun(p,d,hit.w,hub+offset,0.31,seed-0.34);
+            vec4 e = rose_sun(p,d,hit.w,hub-u*0.37+UP*0.11*height+side*0.27,0.24,seed);
+            body = mix(body,a.rgb,a.a*strength);
+            body = mix(body,b.rgb,b.a*strength);
+            body = mix(body,c.rgb,c.a*strength);
+            body = mix(body,e.rgb,e.a*strength);
+        }
+        if (zone==8) {
+            vec3 forward = spin_by(vec4(-spin.xyz,spin.w),vec3(0,0,1));
+            forward = normalize(vec3(forward.x+0.001,0,forward.z));
+            mat3 basis = mat3(cross(UP,forward),UP,forward);
+            vec4 flakes = gilt_mica(basis,transpose(basis)*(p-UP*height*0.51),transpose(basis)*d,hit.w,height,seed,pixel);
+            body = body*(1.0-strength*flakes.a)+strength*flakes.rgb;
+        }
     }
     if (id==-2) {
         float young = 0.28+0.57*cloud.x;

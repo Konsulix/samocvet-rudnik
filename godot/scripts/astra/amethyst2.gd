@@ -12,7 +12,11 @@ const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const ENABLE_COMPANIONS := false
 const LIMIT := 12
 const EYE := Vector3(0,0.22,1)
+# Order matches the optical branches of amethyst2.gdshader.
+const ZONES := ["","phantom","fire_plume","ametrine","chevron","ink_needles","moon_tide","rose_suns","gilt_mica"]
 const BADGES := {
+    "chevron":"Chevron", "ink_needles":"Ink needles", "moon_tide":"Moon tide",
+    "rose_suns":"Rose suns", "gilt_mica":"Gilt mica",
     "geode":"Geode", "crescent":"Crescent", "fan":"Fan", "bridge":"Bridge", "sceptre":"Sceptre",
     "calcite":"Calcite", "barite":"Barite",
     "cathedral":"Cathedral", "phantom":"Snow ghost", "fire_plume":"Fire plume", "ametrine":"Ametrine"
@@ -72,6 +76,11 @@ static func recipe(seed_v: int) -> Dictionary:
         if inner<0.206: zone = "phantom"
         elif inner<0.366: zone = "fire_plume"
         elif inner<0.505: zone = "ametrine"
+        elif inner<0.595: zone = "chevron"
+        elif inner<0.675: zone = "ink_needles"
+        elif inner<0.745: zone = "moon_tide"
+        elif inner<0.805: zone = "rose_suns"
+        elif inner<0.850: zone = "gilt_mica"
     var stepped := chooser.randf()<0.235 and form in ["spire","bridge","sceptre"]
     var hue := chooser.randf()
     var shade := chooser.randf_range(0.87,1.29)
@@ -115,7 +124,11 @@ func _grow(seed_v: int) -> Node3D:
         "geode": _geode()
         "crescent": _crescent()
     if recipe_v.zone!="":
-        var focus := 0.57 if recipe_v.zone=="fire_plume" else (0.45 if recipe_v.zone=="ametrine" else 0.70)
+        var focus := 0.57
+        match recipe_v.zone:
+            "phantom": focus = 0.70
+            "ametrine": focus = 0.45
+            "moon_tide","gilt_mica": focus = 0.50
         _pin(recipe_v.zone,points[0],focus)
     if recipe_v.stepped: _cathedral()
     if not geode and not crescent: _footwall(seed_v)
@@ -475,9 +488,32 @@ func _bake_points(root: Node3D) -> void:
     mat.set_shader_parameter("total",count)
     mat.set_shader_parameter("hue",recipe_v.hue)
     mat.set_shader_parameter("density",recipe_v.shade)
-    mat.set_shader_parameter("zone",["","phantom","fire_plume","ametrine"].find(recipe_v.zone))
+    mat.set_shader_parameter("zone",ZONES.find(recipe_v.zone))
+    if recipe_v.zone=="ink_needles": _bind_needles(mat)
     if recipe_v.zone=="fire_plume":
         mat.set_shader_parameter("plume_slant",points[0].age)
         mat.set_shader_parameter("plume_growth",load("res://assets/astra/quartz_growth.png"))
         mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
     quartz.finish(root,"VioletQuartz",mat,"crystal")
+
+# Two sprays from opposite sides, described in the lead prism's coordinates.
+func _bind_needles(mat: ShaderMaterial) -> void:
+    var main := points[0]
+    var stream := RandomNumberGenerator.new()
+    stream.seed = int(main.phase*16777216.0)
+    var side := main.axes.transposed()*Vector3.BACK
+    side = Vector3(side.x+0.001,0,side.z).normalized()
+    var u := Vector3.UP.cross(side)
+    var roots := PackedVector4Array()
+    var rods := PackedVector4Array()
+    for i in 13:
+        var sign_x := 1.0 if i<8 else -1.0
+        var start := u*sign_x*stream.randf_range(0.21,0.44)+side*stream.randf_range(-0.43,0.36)
+        start.y = main.high*stream.randf_range(0.19,0.35)
+        var end := u*stream.randf_range(-0.78,0.78)+side*stream.randf_range(-0.51,0.48)
+        end.y = main.high*stream.randf_range(0.62,0.93)
+        var v := end-start
+        roots.append(Vector4(start.x,start.y,start.z,stream.randf_range(0.014,0.046)))
+        rods.append(Vector4(v.x,v.y,v.z,stream.randf()))
+    mat.set_shader_parameter("needle_base",roots)
+    mat.set_shader_parameter("needle_axis",rods)

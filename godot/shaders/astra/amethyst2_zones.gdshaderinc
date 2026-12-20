@@ -187,3 +187,158 @@ float citrine(vec3 p,vec3 d,float reach,float height,float seed) {
     float depth = -min(a,b);
     return smoothstep(-0.068,abs(a-b)+0.068,depth);
 }
+
+// The last smoky front trapped a stack of thin milky seams. Intersect
+// the sloping sectors at different depths, so the small steps split in
+// parallax and disappear where the ray clears the edge of the seam.
+vec4 chevrons(vec3 p,vec3 d,float reach,float height,float seed,float pixel) {
+    vec3 side = spin_by(vec4(-spin.xyz,spin.w),vec3(0,0,1));
+    side = normalize(vec3(side.x+0.001,0,side.z));
+    vec3 u = cross(UP,side);
+    float den = dot(d,side);
+    if (abs(den)<0.06) return vec4(0);
+    vec4 result = vec4(0);
+    for (int j=0; j<3; j++) {
+        float z = (float(j)-1.0)*sign(den)*0.43;
+        float t = (z-dot(p,side))/den;
+        if (t<=0.0 || t>=reach) continue;
+        vec3 q = p+d*t;
+        float x = dot(q,u);
+        vec2 dust = particles(q*0.71,seed);
+        float y = q.y+abs(x+0.21*z-0.09)*0.78+0.14*z+0.045*dust.x;
+        float k = y/height-0.041*seed;
+        float row = (k-0.398)*5.85;
+        float gap = fract(row+0.5)-0.5;
+        float aa = min(0.13,pixel*2.9/height);
+        float layer = 1.0-smoothstep(0.068-aa,0.12+aa,abs(gap));
+        float lace = 1.0-smoothstep(0.011-aa,0.032+aa,abs(gap-0.19));
+        float cloud = smoothstep(-0.49,-0.05,gap)*(1.0-smoothstep(-0.03,0.16,gap));
+        float fading = smoothstep(0.0,0.11,min(reach-t,t))*smoothstep(0.06,0.31,abs(den));
+        fading *= smoothstep(0.27,0.42,k)*(1.0-smoothstep(0.87,0.94,k));
+        float coat = (layer*0.69+lace*0.72+cloud*0.30)*(0.56+0.63*dust.x+0.14*dust.y);
+        float a = min(0.96,coat*fading*(j==1 ? 1.0 : 0.73));
+        vec3 col = mix(vec3(0.39,0.29,0.52),vec3(1.0,0.98,0.91),0.87*layer+0.58*lace);
+        result += (1.0-result.a)*vec4(col*exp2(-t*vec3(0.86,1.3,0.51)),1.0)*a;
+    }
+    return result;
+}
+
+// Black prismatic needles. The closest point on each finite axis to
+// this refracted segment gives the coverage and the narrow silver edge.
+vec4 ink_spray(vec3 p,vec3 d,float reach,float pixel) {
+    vec4 ink = vec4(0);
+    float nearest = reach;
+    for (int i=0; i<13; i++) {
+        vec3 delta = needle_base[i].xyz-p;
+        vec3 v = needle_axis[i].xyz;
+        vec3 projected = v-d*dot(v,d);
+        float s = clamp(-dot(delta,projected)/max(0.00001,dot(projected,projected)),0.0,1.0);
+        vec3 w = delta+s*v;
+        float t = dot(w,d);
+        if (t<=0.0 || t>=nearest) continue;
+        vec3 off = t*d-w;
+        float r = needle_base[i].w*(1.0-0.48*s);
+        float dist = length(off);
+        float cover = 1.0-smoothstep(r-0.54*pixel,r+0.54*pixel,dist);
+        if (cover<=0.0) continue;
+        vec3 shade = frame*(off/max(r,0.001));
+        float edge = smoothstep(0.36,0.96,dot(shade,vec3(-0.82,0.57,0.0)));
+        float glint = (0.13+0.76*needle_axis[i].w)*edge;
+        vec3 metal = vec3(0.002,0.001,0.004)+vec3(0.37,0.41,0.56)*glint*exp2(-t);
+        ink = mix(ink,vec4(metal,1.0),cover);
+        if (cover>0.56) nearest = t;
+    }
+    return ink;
+}
+
+// Successive waves of fine blue fibres. A density integral preserves
+// the glass above the wisps and gives the lower pool a darker blue bed.
+vec4 moon_tide(vec3 p,vec3 d,float reach,float height,float seed) {
+    float depth = 0.0;
+    vec3 light = vec3(0);
+    float stride = min(3.1,reach)/9.0;
+    for (int i=0; i<9; i++) {
+        float t = (float(i)+0.5)*stride;
+        vec3 q = p+t*d;
+        vec2 mist = particles(q*0.68,seed);
+        float y = q.y/height+0.078*q.x+0.05*q.z;
+        float wave = y-0.44-0.11*seed+0.24*(mist.x-0.5);
+        vec2 fine = particles(vec3(q.x,wave*8.6,q.z),seed-0.51);
+        float band = abs(wave+0.083*(fine.x-0.5));
+        float crest = 1.0-smoothstep(0.005,0.074,band);
+        float foam = (1.0-smoothstep(0.013,0.042,abs(band-0.106)))*fine.x;
+        float weight = (0.26+crest+foam)*stride*(0.6+1.83*mist.x+1.39*fine.y);
+        weight *= 1.0-smoothstep(0.106,0.23,band);
+        vec3 col = mix(vec3(0.017,0.075,0.195),vec3(0.149,0.61,0.698),crest);
+        col += vec3(0.56,0.69,0.77)*(foam+fine.y*crest);
+        light += col*weight*exp2(-vec3(0.88,0.81,0.28)*t);
+        depth += weight;
+    }
+    return vec4(light/max(0.0001,depth),1.0-exp2(-depth));
+}
+
+// Rose-coloured spherulites. Crystal fibres grow out from nuclei on
+// opposite sides of a healed crack. Sample by direction from the nucleus
+// to keep the fine rays anchored to the growth as the specimen turns.
+vec4 rose_sun(vec3 p,vec3 d,float reach,vec3 center,float radius,float seed) {
+    vec3 a = center-p;
+    float t = clamp(dot(a,d),0.0,reach);
+    vec3 x = (t*d-a)/radius;
+    float r = length(x);
+    if (r>=1.0) return vec4(0);
+    vec3 u = x/max(0.001,r);
+    vec2 teeth = particles(u*0.40,seed);
+    vec2 fibre = particles(u*1.52+0.12*x,seed);
+    float edge = 0.53+0.27*teeth.x+0.19*fibre.x;
+    float cover = 1.0-smoothstep(edge-0.18,edge,r);
+    float shell = sqrt(max(0.0,edge*edge-r*r));
+    float front = max(0.0,t-radius*shell);
+    float back = min(reach,t+radius*shell);
+    cover *= smoothstep(0.0,0.12,back-front);
+    vec3 radial = frame*(x-shell*d);
+    float sheen = clamp(0.62+dot(radial,vec3(-0.49,0.63,0.4)),0.13,1.21);
+    float ribs = smoothstep(0.22,0.83,0.67*fibre.x+0.35*teeth.x+0.4*fibre.y);
+    float core = smoothstep(0.02,0.42,r);
+    vec3 rose = mix(vec3(0.23,0.008,0.039),vec3(0.94,0.16,0.24),core);
+    rose += vec3(0.39,0.52,0.37)*ribs*core;
+    rose *= (0.32+0.88*ribs)*sheen*exp2(-vec3(0.69,1.04,0.52)*front);
+    return vec4(rose,cover);
+}
+
+// Mica books floating at several depths. Each little hexagonal flake
+// has its own tilt, split edge and reflection of the softbox.
+vec4 gilt_mica(mat3 basis,vec3 p,vec3 d,float reach,float height,float seed,float pixel) {
+    vec4 result = vec4(0);
+    for (int j=0; j<4; j++) {
+        float layer = float(j)-1.5;
+        vec3 n = normalize(vec3(0.21*layer,0.32*(seed-0.5),1.0));
+        float den = dot(d,n);
+        if (abs(den)<0.06) continue;
+        float t = (layer*0.32*sign(den)-dot(p,n))/den;
+        if (t<=0.0 || t>=reach) continue;
+        vec3 q = p+t*d;
+        vec2 uv = q.xy*(3.25+0.68*layer)+vec2(8.7*layer,seed);
+        vec2 cell = floor(uv);
+        vec3 rnd = fract(vec3(cell.xyx)*vec3(0.1031,0.11369,0.13787)+seed);
+        rnd += dot(rnd,rnd.yzx+19.19);
+        rnd = fract((rnd.xxy+rnd.yzz)*rnd.zyx);
+        vec2 v = fract(uv)-0.5-0.35*(rnd.xy-0.5);
+        vec2 axis = normalize(vec2(0.31,rnd.y-0.5));
+        vec2 xy = vec2(dot(v,axis),dot(v,vec2(-axis.y,axis.x)));
+        xy.y *= 1.15+1.6*rnd.x;
+        float edge = max(abs(xy.x),dot(abs(xy),vec2(0.5,AP)));
+        float level = 0.51+q.y/height+0.077*q.x+0.056*q.z;
+        float radius = 0.039+0.304*rnd.z*rnd.z;
+        float aa = min(0.15,pixel*2.7);
+        float mask = 1.0-smoothstep(radius-aa,radius+aa,edge);
+        mask *= smoothstep(0.0,0.08,min(t,reach-t))*smoothstep(0.19,0.41,level)*(1.0-smoothstep(0.66,0.85,level));
+        vec3 tilt = normalize(n+vec3(rnd.xy-0.5,0.0)*1.8);
+        vec3 ray = frame*basis*reflect(d,tilt);
+        float flash = smoothstep(0.49,0.95,dot(ray,vec3(-0.52,0.66,0.53)));
+        float lip = smoothstep(0.66,1.0,edge/radius);
+        vec3 metal = vec3(0.52,0.22,0.052)*(0.47+1.16*rnd.y+lip);
+        metal += vec3(1.37,1.09,0.56)*(flash+lip*0.49);
+        result += (1.0-result.a)*vec4(metal*exp2(-vec3(0.51,0.87,0.46)*t),1.0)*mask;
+    }
+    return result;
+}
