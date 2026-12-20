@@ -3,30 +3,23 @@ uniform mat3 pocket_basis;
 uniform vec3 pocket_origin;
 uniform vec4 wet_planes[8];
 uniform vec3 bubble; // centre in the pocket frame
+uniform float gas_squash = 1.0; // inverse axial scale, always inside the resting sphere
+uniform vec3 water_color;
+uniform int satellite_count;
+uniform vec4 satellites[2]; // centre in the main pocket frame, relative scale
 
 // Clip a line first to the box, then to the eight unequal cleavage
 // facets. Keep both normals so each end of the water path bends the ray.
-// Input position, view and transmitted ray are in crystal coordinates.
-// frame and spin map crystal axes into view and specimen space respectively.
-vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float gain, out float front_depth,
-           out float gas_light) {
-    gas_light = 0.0;
-    front_depth = 0.0;
-    gain = 1.0;
-    vec3 origin = rotate_by(spin,pos);
-    vec3 sight = rotate_by(spin,normalize(mix(-view,d,0.043)));
-    vec3 p = transpose(pocket_basis)*(origin-pocket_origin);
-    vec3 ray = transpose(pocket_basis)*sight;
-    vec3 t = reciprocal(ray);
+vec2 wet_interval(vec3 p, vec3 ray, vec3 t, out vec3 front, out vec3 rear) {
     vec3 c = -p*t;
     vec3 span = abs(t)*cavity.xyz;
     vec3 near_t = c-span;
     vec3 far_t = c+span;
     float enter = hi(near_t);
     float leave = lo(far_t);
-    if (enter<0.0 || leave<=enter) return vec4(0.0);
-    vec3 front = -sign(ray)*step(vec3(enter),near_t);
-    vec3 rear = sign(ray)*step(far_t,vec3(leave));
+    if (enter<0.0 || leave<=enter) return vec2(0.0);
+    front = -sign(ray)*step(vec3(enter),near_t);
+    rear = sign(ray)*step(far_t,vec3(leave));
     for (int i=0; i<8; ++i) {
         vec4 cut = wet_planes[i];
         float den = dot(cut.xyz,ray);
@@ -34,7 +27,7 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
         // plane. Forcing the denominator positive swapped entry and exit.
         float distance_to_plane = cut.w-dot(cut.xyz,p);
         if (abs(den)<0.00001) {
-            if (distance_to_plane<0.0) return vec4(0.0);
+            if (distance_to_plane<0.0) return vec2(0.0);
             continue;
         }
         float at = distance_to_plane/den;
@@ -46,13 +39,49 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
             rear = cut.xyz;
         }
     }
-    if (leave<=enter) return vec4(0.0);
-    front_depth = enter;
-    vec3 lip = p+enter*ray;
+    return leave>enter ? vec2(enter,leave) : vec2(0.0);
+}
+
+// Input position, view and transmitted ray are in crystal coordinates.
+// frame and spin map crystal axes into view and specimen space respectively.
+vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float gain, out float front_depth,
+           out float gas_light) {
+    gas_light = 0.0;
+    front_depth = 0.0;
+    gain = 1.0;
+    vec3 origin = rotate_by(spin,pos);
+    vec3 sight = rotate_by(spin,normalize(mix(-view,d,0.043)));
+    vec3 start = transpose(pocket_basis)*(origin-pocket_origin);
+    vec3 ray = transpose(pocket_basis)*sight;
+    vec3 t = reciprocal(ray);
+    // Shade only the nearest hit. Smaller voids use the same local planes,
+    // so rescale the entry distance back to crystal units for absorption.
+    vec3 front, rear;
+    vec3 p = start;
+    vec2 hit = wet_interval(p,ray,t,front,rear);
+    front_depth = hit.x;
+    float grain_seed = seed;
+    for (int j=0; j<satellite_count; ++j) {
+        vec4 small = satellites[j];
+        vec3 small_start = (start-small.xyz)/small.w;
+        vec3 a, b;
+        vec2 candidate = wet_interval(small_start,ray,t,a,b);
+        float distance_in_host = candidate.x*small.w;
+        if (candidate.y>0.0 && (hit.y==0.0 || distance_in_host<front_depth)) {
+            hit = candidate;
+            p = small_start;
+            front = a;
+            rear = b;
+            front_depth = distance_in_host;
+            grain_seed = seed+0.37*float(j+1);
+        }
+    }
+    if (hit.y==0.0) return vec4(0.0);
+    vec3 lip = p+hit.x*ray;
     vec3 wall = lip/cavity.xyz;
-    float depth = leave-enter;
+    float depth = hit.y-hit.x;
     vec2 uv = (wall.xy+vec2(-0.15,0.44)*wall.z)*vec2(0.49,0.17);
-    vec3 detail = textureLod(veils,uv+seed,1.3).rgb;
+    vec3 detail = textureLod(veils,uv+grain_seed,1.3).rgb;
     float path = depth/cavity.z;
     // Crystal terraces cross the lower wall at unequal depths. Broken,
     // tapering highlights mark healed portions of the fracture.
@@ -60,7 +89,7 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     float ridges = smoothstep(0.30,0.71,detail.r-0.14*wall.x*wall.y);
     path += basal*(ridges-0.55)*0.66;
     float coverage = smoothstep(0.0,0.19,path+0.17*(detail.r-0.53));
-    vec3 wet_grain = textureLod(veils,(wall.xy+wall.z*vec2(0.27,-0.41))*vec2(1.47,0.64)-seed,1.8).rgb;
+    vec3 wet_grain = textureLod(veils,(wall.xy+wall.z*vec2(0.27,-0.41))*vec2(1.47,0.64)-grain_seed,1.8).rgb;
     float broken = smoothstep(0.31,0.64,detail.g*0.49+wet_grain.r*0.51);
     // Wet film on partially healed crystal faces. Pit the margins and
     // interrupt the caustic at the small terraces that fill the fracture.
@@ -87,7 +116,7 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     float reflectivity = smoothstep(0.19,0.91,1.0+dot(n,ray));
     float flare = smoothstep(0.26,0.87,broken*detail.r+0.23*wet_grain.g);
     gain = 0.56+0.32*detail.g+0.39*light-0.31*reflectivity;
-    vec3 ice = vec3(0.45,0.83,1.0);
+    vec3 ice = water_color;
     vec3 liquid = vec3(0.002,0.013,0.026)*(0.8+light);
     liquid += ice*light*(0.024+0.19*broken)*detail.g;
     liquid += ice*basal*ledge*(0.05+0.17*ridges);
@@ -99,19 +128,22 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     // Start at the actual entry point, following the refracted water ray.
     // The entire sphere is inside the convex slit, so a forward hit is
     // necessarily before the rear wall. Total reflection hides the gas.
-    vec3 delta = lip-bubble;
-    float center = -dot(delta,wet);
-    vec3 v = (delta+center*wet)/cavity.w;
+    vec3 stretch = vec3(gas_squash,1.0,1.0);
+    vec3 delta = (lip-bubble)*stretch;
+    vec3 gas_ray = normalize(wet*stretch);
+    float center = -dot(delta,gas_ray);
+    vec3 v = (delta+center*gas_ray)/cavity.w;
     float g = dot(v,v);
     if (!mirror && center>0.0 && g<1.20) {
-        vec3 normal = normalize(v-wet*sqrt(max(0.0,1.0-g)));
+        vec3 entry = v-gas_ray*sqrt(max(0.0,1.0-g));
+        vec3 normal = normalize(entry*stretch);
         float mask = 1.0-smoothstep(0.78,1.20,g);
         float tir = smoothstep(0.44,0.68,g);
-        // Trace both sides of the sphere. The second intersection is
-        // one chord away in units of the gas radius.
+        // Trace chords in unit-sphere space, refract in pocket space.
         vec3 air = refract(wet,normal,1.333);
         if (dot(air,air)>0.0) {
-            vec3 exit_n = normal-2.0*dot(normal,air)*air;
+            vec3 chord = normalize(air*stretch);
+            vec3 exit_n = normalize((entry-2.0*dot(entry,chord)*chord)*stretch);
             vec3 through_gas = refract(air,-exit_n,0.75);
             deflect += (through_gas-wet)*(0.31*mask*(1.0-tir));
         }

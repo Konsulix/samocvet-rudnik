@@ -11,6 +11,7 @@ static func draw(rng: RandomNumberGenerator, style: Dictionary, wear: float,
         optical_depth: Vector3, allow_eclipse: bool) -> Array[String]:
     var selected: Array[String] = []
     for key in ["druzy","chlorite","limonite","anomaly","enhydro","silver"]:
+        if not style.has(key): continue
         var settings: Dictionary = style[key]
         if settings.get("reserved",false): continue
         var roll := rng.randf()
@@ -32,15 +33,14 @@ static func iron(mat: ShaderMaterial, style: Dictionary) -> void:
 
 static func bind(mat: ShaderMaterial, genes: Dictionary, hand: float, anomaly: float,
         style: Dictionary) -> void:
-    var chlorite: Dictionary = style.chlorite
     var eclipse: Dictionary = style.anomaly
     iron(mat,style.limonite if genes.has("limonite") else {})
     if genes.has("limonite") or genes.has("enhydro"):
         mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
-    mat.set_shader_parameter("chlorite",genes.has("chlorite"))
+    if style.has("chlorite"): mat.set_shader_parameter("chlorite",genes.has("chlorite"))
     if genes.has("chlorite"):
-        mat.set_shader_parameter("chlorite_zone",chlorite.zone)
-    if genes.has("anomaly") or (genes.has("chlorite") and chlorite.flakes):
+        mat.set_shader_parameter("chlorite_zone",style.chlorite.zone)
+    if genes.has("anomaly") or (genes.has("chlorite") and style.chlorite.flakes):
         mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
         mat.set_shader_parameter("flank",hand)
     if genes.has("anomaly"):

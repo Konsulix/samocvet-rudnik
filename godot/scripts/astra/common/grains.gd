@@ -2,6 +2,8 @@
 ## host's accessory minerals, 6 and 7 for druzy quartz and native silver.
 extends RefCounted
 
+const Survey := preload("res://scripts/astra/life_survey.gd")
+
 const Batch := preload("res://scripts/astra/batch.gd")
 
 # Coatings are appended in runs. Keep one CPU list for visibility tests,
@@ -99,6 +101,19 @@ static func _measure(life: Array, faces: PackedVector3Array, slot: Dictionary,
 # the final grains, silver wires and young crystals before publishing.
 static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, carpets: Array,
         lip: PackedVector3Array, rock: Batch) -> void:
+    if Survey.enabled or Survey.crowns:
+        var parts := [rock.positions]
+        for coat: Batch in carpets:
+            if not coat.positions.is_empty(): parts.append(coat.positions)
+        Survey.publish(root,glass.positions,parts)
+        if Survey.crowns:
+            var rim := PackedVector2Array()
+            for v in lip: rim.append(Vector2(v.x,v.z))
+            root.set_meta("life_field",{rim=rim,boxes=[],keys_by_part={0:glass.coords}})
+    if Survey.ground:
+        var top := TriangleMesh.new()
+        top.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*32.0)*rock.positions)
+        root.set_meta("life_top",[top,32.0])
     var faces := glass.positions.duplicate()
     for coat: Batch in carpets:
         faces.append_array(coat.positions)
@@ -115,6 +130,8 @@ static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, c
     var dense := []
     for i in count:
         dense.append(floor_points[floori((i+0.5)*floor_points.size()/count)])
+    if Survey.crowns or Survey.ground or root.has_meta("survey_growth"):
+        dense = _measure(dense,faces,root.get_meta("companion_slot"),lip,rock)
     root.set_meta("life_area",dense)
 
 static func material(centers: PackedVector4Array, tint: Vector3,
