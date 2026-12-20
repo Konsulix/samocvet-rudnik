@@ -224,7 +224,7 @@ func _common(seed_v: int) -> void:
 func _water(drop: Enhydro) -> void:
     var lead := gems[0]
     var radius: float = lead.abc.x*SHARED.enhydro.width
-    drop.shape(lead.bounds_in_root(radius),radius,grade,tone,mirror)
+    drop.shape(lead.bounds_in_root(radius),radius,grade,tone,mirror,lead.axes)
     var aim := (lead.axes.transposed()*drop.origin)*radius/lead.abc
     _mark("enhydro","Enhydro",0,aim)
 

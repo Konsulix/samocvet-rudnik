@@ -439,4 +439,4 @@ func water_shape(drop: Enhydro) -> void:
         bounds.append(Plane(-n,low_cut[i]).normalized())
     for i in faults.size():
         wedges.append(Plane(basis*faults[i],limits[i]).normalized())
-    drop.shape(bounds,size,grade,tone,-1.0 if basis.z.x>0 else 1.0,wedges)
+    drop.shape(bounds,size,grade,tone,-1.0 if basis.z.x>0 else 1.0,basis,wedges)

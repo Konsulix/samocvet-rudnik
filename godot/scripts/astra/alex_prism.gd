@@ -68,6 +68,11 @@ func fracture(strike: Vector3, loss: float, drop: Enhydro, width: float) -> void
     if drop:
         var axis := axes*(n/abc)
         var reach := axis.dot(drop.origin)+(drop.pocket.transposed()*axis).abs().dot(drop.axes)
+        for satellite in drop.satellites:
+            var delta := Vector3(satellite.x,satellite.y,satellite.z)
+            var outer := axis.dot(drop.origin+drop.pocket*delta)
+            outer += (drop.pocket.transposed()*axis).abs().dot(drop.axes)*satellite.w
+            reach = maxf(reach,outer)
         depth = maxf(depth,reach*abc.x*width+0.075*abc.y*axis.length())
     if depth<tip-0.0001:
         cut.cut(n,depth)
