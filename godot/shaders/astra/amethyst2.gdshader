@@ -3,7 +3,8 @@ shader_type spatial;
 render_mode unshaded, cull_back;
 
 uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
-uniform sampler2D iron : repeat_disable, filter_linear_mipmap;
+uniform sampler2D plume_growth : repeat_enable, filter_linear_mipmap;
+uniform sampler2D layers : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform mat3 slab;
@@ -14,6 +15,7 @@ uniform float phase;
 uniform float hue;
 uniform float density;
 uniform int zone;
+uniform float plume_slant;
 uniform int total;
 uniform vec4 anchors[12];
 uniform vec4 frames[12];
@@ -86,7 +88,8 @@ void fragment() {
     // edges even when it projects to much less than a single pixel.
     vec3 edge_xyz = abs(triplet(p));
     float seam = AP-(dot(edge_xyz,vec3(1))-low(edge_xyz)-high(edge_xyz));
-    float pixel = clamp(0.69*length(fwidth(p)),0.009,0.094);
+    float footprint = length(fwidth(p));
+    float pixel = clamp(0.69*footprint,0.009,0.094);
     float lip = (1.0-smoothstep(0.0,pixel+0.016,seam))*flank*smoothstep(0.066,0.18,size);
     vec3 d = refract(-eye,n,1.0/IOR);
     vec4 hit = escape(p,d,h,delay,id);
@@ -202,8 +205,11 @@ void fragment() {
         body = mix(body,next.rgb,next.a*strength*(0.61+0.34*seed));
     }
     if (zone==2 && id==0) {
-        vec4 moss = plumes(p,d,hit.w,abs(h),dye*value,seed);
-        body = mix(body,moss.rgb,moss.a);
+        vec3 across = spin_by(frames[0],vec3(0,0,1));
+        across = normalize(vec3(across.z+0.0001,0,-across.x));
+        float lod = clamp(log2(clamp(0.53*footprint,0.0014,0.094)*194.0),0.4,4.6);
+        vec4 iron = fire_plume(p,d,hit.w,across,seed,lod);
+        body = mix(body,iron.rgb+body*0.067,iron.a);
     }
     if (id==-2) {
         float young = 0.28+0.57*cloud.x;

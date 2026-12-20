@@ -61,37 +61,87 @@ vec4 ghost(vec3 p,vec3 d,float reach,float h,float delay,float fraction,
     return vec4(filtered*vec3(0.91,0.996,1.14)*(0.53+0.62*dust.x),clamp(presence,0.0,0.95));
 }
 
-// Iron oxides on three intersecting, non-parallel healed fractures.
-// The plume's frame follows the specimen, never the camera.
-vec4 plumes(vec3 p,vec3 d,float reach,float height,vec3 extinction,float seed) {
-    vec3 side = spin_by(vec4(-spin.xyz,spin.w),vec3(0.0,0.18,1.0));
-    side = normalize(vec3(side.x+0.012,0.0,side.z));
-    vec3 u = cross(UP,side);
-    vec3 s = vec3(dot(p,u),p.y-height*0.53,dot(p,side));
-    vec3 v = vec3(dot(d,u),d.y,dot(d,side));
-    vec3 a = vec3(-0.49,0.083,0.57);
-    vec3 b = vec3(0.095,-0.27,0.18);
-    vec3 speed = v.z+v.x*a+v.y*b;
-    vec3 sign_v = 2.0*step(vec3(0),speed)-1.0;
-    vec3 depths = (vec3(-0.28,0.088,0.31)-s.z-s.x*a-s.y*b)*sign_v/max(abs(speed),vec3(0.00001));
-    vec3 inside = smoothstep(vec3(0),vec3(0.053),min(depths,reach-depths));
-    depths = clamp(depths,vec3(0.0),vec3(reach));
-    vec3 along = s.y+depths*v.y;
-    vec3 x = vec3(0.31,0.57,0.49)+(s.x+depths*v.x)*vec3(0.78,0.62,0.85);
-    x += along*vec3(0.16,-0.05,0.093)*(0.42+seed);
-    vec3 y = vec3(0.47,0.62,0.71)-along*max(0.418,1.71/height);
-    vec3 edge = min(min(x,y),min(1.0-x,1.0-y));
-    inside *= smoothstep(vec3(0.0),vec3(0.071),edge);
-    vec3 buds = vec3(texture(iron,vec2(x.x,y.x)).r,texture(iron,vec2(x.y,y.y)).g,
-                     texture(iron,vec2(x.z,y.z)).b);
-    vec3 valid = inside*smoothstep(vec3(0.08),vec3(0.39),abs(speed));
-    vec3 weights = valid*buds*vec3(0.63,1.0,0.46);
-    float mask = dot(weights,vec3(1.0));
-    float centre = dot(weights,depths)/max(0.0001,mask);
-    float grain = particles((p+d*centre)*2.12,seed).x;
-    vec3 dust = mix(vec3(0.159,0.012,0.008),vec3(1.174,0.331,0.048),grain);
-    vec3 atten = exp2(-extinction*centre*0.88);
-    return vec4(dust*atten*(0.49+0.51*buds.r+0.29*buds.g),1.0-exp2(-mask*2.94));
+// Rock crystal, astra-quartz 373302ed. Same two atlases, local height
+// in radii and per-point age for the lateral drift of the fissures.
+// Iron-rich fissures and thin, more oxidised veils. The atlas stores only
+// the branching deposit. A wider footprint gives a halo of fine sediment.
+vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale,
+                 float id, float lod, float wash, out float depth) {
+    vec3 n = cross(u,vec3(0,1,0));
+    float den = dot(d,n);
+    depth = reach;
+    if (abs(den)<=0.05) return vec4(0);
+    float t = dot(origin-p,n)/den;
+    if (t<=0.0 || t>=reach) return vec4(0);
+    float mask = smoothstep(0.0,0.052,min(t,reach-t))*smoothstep(0.05,0.38,abs(den));
+    vec3 x = p+d*t-origin;
+    vec2 h = vec2(dot(x,u),x.y)/scale+vec2(0.5,0);
+    h.x += (0.50-plume_slant)*0.32*h.y;
+    if (any(lessThanEqual(h,vec2(0.0))) || any(greaterThanEqual(h,vec2(1.0)))) return vec4(0);
+    vec2 tile = vec2(mod(id,2.0),floor(0.5*id));
+    vec3 rust = textureLod(layers,h*vec2(0.89,0.73)+tile*0.207,lod).rgb;
+    // Wisps sweep out from the main spine. Tear the edges into fine bands.
+    h.x += wash*(0.095*(rust.r-0.5)+0.085*sin(6.7*h.y+id));
+    float fade = min(min(h.x,1.0-h.x),min(h.y,1.0-h.y));
+    mask *= smoothstep(0.012,0.093,fade);
+    vec2 uv = (clamp(h,vec2(0.039),vec2(0.961))+tile)*0.5;
+    float iron = textureLod(plume_growth,uv,lod+0.68).a;
+    float stain = textureLod(plume_growth,uv,clamp(lod+3.1,4.2,6.0)).a;
+    float lace = textureLod(plume_growth,h*vec2(0.63,0.29)+rust.r*0.021+id*0.39,lod).b;
+    float branch = smoothstep(0.036,0.62,iron);
+    float veil = smoothstep(0.017,0.32,stain)*clamp(0.09+1.86*lace+0.39*rust.b,0.0,1.0);
+    float dust = mix(0.32,0.91,wash)*veil;
+    mask *= min(0.98,branch*(0.96-0.43*wash)+dust);
+    float edge = max(0.0,iron-stain)*(1.0-branch);
+    float age = 0.53*h.y+0.32*rust.g+0.28*rust.r-0.31*iron+0.23*wash;
+    vec3 red = mix(vec3(0.067,0.002,0.001),vec3(0.55,0.064,0.009),smoothstep(0.06,0.52,age));
+    float foil = smoothstep(0.49,0.89,age+0.26*lace+0.58*edge+0.13*rust.b);
+    red = mix(red,vec3(1.23,0.57,0.072),foil);
+    float light = 0.72+0.22*dot(frame*n,vec3(-0.49,0.56,0.48))+0.32*rust.g;
+    depth = t;
+    return vec4(red*mask*light*exp2(-0.52*t),mask);
+}
+
+// Order premultiplied layers along the ray. Crossing branches can hide
+// more distant ones while open patches still show the veils behind them.
+void order_oxide(inout vec4 a, inout float ta, inout vec4 b, inout float tb) {
+    if (ta>tb) {
+        vec4 c = a;
+        a = b;
+        b = c;
+        float t = ta;
+        ta = tb;
+        tb = t;
+    }
+}
+
+vec4 fire_plume(vec3 p, vec3 d, float reach, vec3 u, float seed, float lod) {
+    vec3 w = cross(u,vec3(0,1,0));
+    vec3 root = vec3(0,abs(local.w)*(0.20+0.083*seed),0);
+    float tile = min(3.0,floor(seed*4.0));
+    vec3 stem = normalize(u+w*(seed-0.5)*0.78);
+    vec3 left = normalize(0.61*u+0.79*w);
+    vec3 right = normalize(0.67*u-0.74*w);
+    float ta, tb, tc, te, tf;
+    vec4 a = plume_sheet(p,d,reach,stem,root,vec2(2.07,abs(local.w)*(0.69-0.092*seed)),tile,lod,0.0,ta);
+    vec4 b = plume_sheet(p,d,reach,left,root-u*0.36-w*0.14,vec2(1.39,abs(local.w)*0.48),mod(tile+1.0,4.0),lod,0.25,tb);
+    vec4 c = plume_sheet(p,d,reach,right,root+u*0.34+w*0.22,vec2(1.47,abs(local.w)*0.55),mod(tile+3.0,4.0),lod,0.51,tc);
+    vec3 upper = root+vec3(0,0.12*abs(local.w),0);
+    vec4 e = plume_sheet(p,d,reach,normalize(u-0.23*w),upper-u*0.26+w*0.43,
+                         vec2(1.62,abs(local.w)*0.49),mod(tile+2.0,4.0),lod,1.0,te);
+    vec4 f = plume_sheet(p,d,reach,normalize(u+0.41*w),root+u*0.21-w*0.44,
+                         vec2(1.71,abs(local.w)*0.61),mod(tile+1.0,4.0),lod,0.83,tf);
+    order_oxide(a,ta,b,tb);
+    order_oxide(e,te,f,tf);
+    order_oxide(c,tc,f,tf);
+    order_oxide(c,tc,e,te);
+    order_oxide(a,ta,e,te);
+    order_oxide(a,ta,c,tc);
+    order_oxide(b,tb,f,tf);
+    order_oxide(b,tb,e,te);
+    order_oxide(b,tb,c,tc);
+    vec4 out_col = a+(1.0-a.a)*(b+(1.0-b.a)*(c+(1.0-c.a)*(e+(1.0-e.a)*f)));
+    return vec4(out_col.rgb/max(0.0001,out_col.a),out_col.a);
 }
 
 // A little veiled fissure crossing a growth face. The same fracture

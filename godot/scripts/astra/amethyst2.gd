@@ -15,7 +15,7 @@ const EYE := Vector3(0,0.22,1)
 const BADGES := {
     "geode":"Geode", "crescent":"Crescent", "fan":"Fan", "bridge":"Bridge", "sceptre":"Sceptre",
     "calcite":"Calcite", "barite":"Barite",
-    "cathedral":"Cathedral", "phantom":"Snow ghost", "hematite":"Fire moss", "ametrine":"Ametrine"
+    "cathedral":"Cathedral", "phantom":"Snow ghost", "fire_plume":"Fire plume", "ametrine":"Ametrine"
 }
 
 var recipe_v: Dictionary
@@ -70,7 +70,7 @@ static func recipe(seed_v: int) -> Dictionary:
     var zone := ""
     if form!="geode":
         if inner<0.206: zone = "phantom"
-        elif inner<0.366: zone = "hematite"
+        elif inner<0.366: zone = "fire_plume"
         elif inner<0.505: zone = "ametrine"
     var stepped := chooser.randf()<0.235 and form in ["spire","bridge","sceptre"]
     var hue := chooser.randf()
@@ -115,7 +115,7 @@ func _grow(seed_v: int) -> Node3D:
         "geode": _geode()
         "crescent": _crescent()
     if recipe_v.zone!="":
-        var focus := 0.57 if recipe_v.zone=="hematite" else (0.45 if recipe_v.zone=="ametrine" else 0.70)
+        var focus := 0.57 if recipe_v.zone=="fire_plume" else (0.45 if recipe_v.zone=="ametrine" else 0.70)
         _pin(recipe_v.zone,points[0],focus)
     if recipe_v.stepped: _cathedral()
     if not geode and not crescent: _footwall(seed_v)
@@ -475,6 +475,9 @@ func _bake_points(root: Node3D) -> void:
     mat.set_shader_parameter("total",count)
     mat.set_shader_parameter("hue",recipe_v.hue)
     mat.set_shader_parameter("density",recipe_v.shade)
-    mat.set_shader_parameter("zone",["","phantom","hematite","ametrine"].find(recipe_v.zone))
-    mat.set_shader_parameter("iron",load("res://assets/astra/amethyst2_iron.png"))
+    mat.set_shader_parameter("zone",["","phantom","fire_plume","ametrine"].find(recipe_v.zone))
+    if recipe_v.zone=="fire_plume":
+        mat.set_shader_parameter("plume_slant",points[0].age)
+        mat.set_shader_parameter("plume_growth",load("res://assets/astra/quartz_growth.png"))
+        mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
     quartz.finish(root,"VioletQuartz",mat,"crystal")
