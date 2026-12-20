@@ -19,16 +19,12 @@ func sample(kind: String, sd: int) -> Array:
         scale=1.0, nest="", form="", shroom_seed=sd, flora=sd%8, shroom=sd%8, fly_kinds=[], fx="", lustre="glass"}
     b.gene_m = gene
     b.dt = {local=true, h=-100.0}
-    if kind=="moss":
-        b._growths(null,null,Color.WHITE,["moss"],"single","fluorite",st,false)
-    else:
-        b._accents(null,null,gene,st,"single")
+    b._accents(null,null,gene,st,"single")
     var samples := []
     for m in b.root.get_children():
-        if m is MeshInstance3D and kind in ["moss","lichen"]:
+        if m is MeshInstance3D and kind=="lichen":
             samples.append({mesh=m.mesh,material=m.material_override,tint=Color.WHITE,data=m.mesh.surface_get_arrays(0)})
-            if kind=="lichen": break
-            continue
+            break
         if not m is MultiMeshInstance3D: continue
         var mm: MultiMesh = m.multimesh
         if not mm.mesh is ArrayMesh: continue
@@ -36,16 +32,15 @@ func sample(kind: String, sd: int) -> Array:
         if buf.size()<16: continue
         var tint := Color(buf[12],buf[13],buf[14],buf[15])
         samples.append({mesh=mm.mesh,material=m.material_override,tint=tint})
-        if samples.size()>=(7 if kind=="moss" else 1): break
+        break
     b.root.free()
     return samples
 
 func run() -> void:
-    for kind: String in ["moss","fronds","flowers","mushrooms","lichen"]:
+    for kind: String in ["fronds","flowers","mushrooms","lichen"]:
         var group := Resource.new()
         var parts := []
         var count := 8
-        if kind=="moss": count=1
         if kind=="fronds": count=3
         if kind=="lichen": count=5
         for sd in range(1,count+1):
@@ -61,7 +56,7 @@ func run() -> void:
                     base += p
                     total += 1
                 base /= maxf(total,1)
-                if kind in ["fronds","moss","lichen"]: base=Vector3.ZERO
+                if kind in ["fronds","lichen"]: base=Vector3.ZERO
                 base.y=bounds.position.y
                 # Farthest horizontal reach about the actual root, in mesh units.
                 var radius := 0.0

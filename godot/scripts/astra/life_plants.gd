@@ -15,13 +15,19 @@ static func bubbles(root: Node3D, sd: int, width: float) -> Array:
 
 static var groups := {}
 static var pending := {}
+static var packs := []
 static var lock := Mutex.new()
 
 static func prepare(kinds: Array) -> void:
     lock.lock()
+    # Let the first stone build overlap the glTF and texture loads.
+    if "moss" in kinds and packs.is_empty():
+        for pack: String in ["moss_01","grass_bermuda_01","grass_medium_02","fern_02"]:
+            var path := "res://assets/plants/%s/%s.gltf" % [pack,pack]
+            if ResourceLoader.load_threaded_request(path)==OK: packs.append(path)
     for key: String in kinds:
         var kind: String = {"fern":"fronds","fungi":"mushrooms"}.get(key,key)
-        if kind not in ["moss","lichen","fronds","flowers","mushrooms","bubbles"]: continue
+        if kind not in ["lichen","fronds","flowers","mushrooms","bubbles"]: continue
         if groups.has(kind) or pending.has(kind): continue
         var path := "res://assets/astra/life/"+kind+".res"
         if ResourceLoader.load_threaded_request(path)==OK: pending[kind]=path
@@ -49,6 +55,7 @@ var card_height := 1.0
 var triangles := 0
 var ceiling := -INF
 var counts := {}
+var obstacles: Array[AABB] = []
 var cushions: Array[Vector3] = []
 
 func room(row: Array, slot: Dictionary) -> float:
@@ -60,7 +67,7 @@ func room(row: Array, slot: Dictionary) -> float:
     return radius
 
 func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: float) -> void:
-    var up := Vector3.UP.lerp(row[1],0.65 if kind in ["lichen","moss"] else 0.035).normalized()
+    var up := Vector3.UP.lerp(row[1],0.035).normalized()
     var turn := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,rng.randf()*TAU)
     var scale_v: float = height/sample.height
     # The radius includes every leaf. Add the horizontal excursion of the
@@ -72,9 +79,7 @@ func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: f
     scale_v = minf(scale_v,reach*0.94/radial)
     var size: float = sample.height*scale_v
     var buried := 0.075
-    if kind=="moss": buried=0.21
     if kind=="fronds": buried=0.17
-    if kind=="lichen": buried=0.54
     var basis := turn*Basis.from_scale(Vector3(width,1.0,width)*scale_v)
     var origin: Vector3 = row[0]-basis*sample.base-Vector3.UP*(size*buried)
     var tint: Color = sample.tint
@@ -136,7 +141,7 @@ func carpet(root: Node3D, kind: String, sample: Dictionary, sites: Array, count:
     var initial := cushions.size()
     for row: Array in sites:
         var p: Vector3 = row[0]
-        var radius := minf(row[2]*0.96,span*(0.087 if kind=="moss" else 0.040))
+        var radius := minf(row[2]*0.96,span*0.040)
         var q := Vector2(p.x,p.z)
         for used_site in cushions:
             radius=minf(radius,q.distance_to(Vector2(used_site.x,used_site.z))-used_site.y*0.76)
@@ -220,21 +225,19 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         if spec[1]=="mushrooms": factor=[0.70,0.85,0.68,0.95,0.9,0.85,1.05,1.0][posmod(sd-1,8)]
         if spec[1]=="flowers": factor=[1.0,1.2,1.05,0.79,1.4,1.05,1.0,0.70][posmod(sd-1,8)]
         scatter(spec[1],sample,sites,spec[2],spec[3]*factor)
+    if kinds.has("moss"):
+        lock.lock()
+        for i in packs.size():
+            if packs[i] is String: packs[i]=ResourceLoader.load_threaded_get(packs[i])
+        lock.unlock()
+        var moss = load("res://scripts/astra/life_moss.gd").new()
+        moss.grow(root,sd,sites,span,cushions)
+        counts.moss=moss.patches
+        obstacles.append_array(moss.obstacles)
+        for box in obstacles: ceiling=maxf(ceiling,box.end.y)
     if kinds.has("lichen"):
         var lichens := samples("lichen")
         carpet(root,"lichen",lichens[posmod(sd-1,lichens.size())],sites,6)
-    if kinds.has("moss"):
-        var parts := samples("moss")
-        carpet(root,"moss",parts[0],sites,18)
-        for row: Array in sites:
-            var p: Vector3 = row[0]
-            var patch := 0.61+0.20*sin(p.x*19.0+sd)+0.19*cos(p.z*24.0+p.x*9.0)
-            if rng.randf()>patch or row[2]<span*0.004: continue
-            var h := span*patch*rng.randf_range(0.018,0.037)
-            for j in 3:
-                var sample: Dictionary = parts[rng.randi_range(1,parts.size()-1)]
-                if triangles+sample.tris>114000: break
-                plant("moss",sample,row,row[2],h*rng.randf_range(0.74,1.12))
     for batch: Array in batches.values():
         var mm := MultiMesh.new()
         mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -249,5 +252,5 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         node.material_override = batch[1].material
         node.set_meta("gene",batch[0])
         node.set_meta("our_life",true)
-        if batch[0]!="moss": node.set_meta("stand",true)
+        node.set_meta("stand",true)
         root.add_child(node)
