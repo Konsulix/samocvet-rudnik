@@ -3,6 +3,7 @@ extends RefCounted
 
 var positions := PackedVector3Array()
 var normals := PackedVector3Array()
+var film := PackedVector2Array()
 var tints := PackedColorArray()
 var coords := PackedVector2Array()
 var optical := PackedFloat32Array()
@@ -94,6 +95,7 @@ func finish(parent: Node3D, label: String, mat: Material, tag := "") -> void:
     data[Mesh.ARRAY_NORMAL] = normals
     data[Mesh.ARRAY_COLOR] = tints
     data[Mesh.ARRAY_TEX_UV] = coords
+    if not film.is_empty(): data[Mesh.ARRAY_TEX_UV2] = film
     var fmt := 0
     if not optical.is_empty():
         data[Mesh.ARRAY_CUSTOM0] = optical
