@@ -59,6 +59,78 @@ func _open(g: Alex) -> float:
                 free += 1
     return free/float(maxi(1,upper))
 
+# Ray test of a marker against the other members of the group. A small
+# inset tolerates bevels and the difference between the hull and the mesh.
+func _obstructed(g: Alex,point: Vector3,d: Vector3,owner: int) -> bool:
+    for i in g.gems.size():
+        if i==owner:
+            continue
+        var gem := g.gems[i]
+        var local := (gem.axes.transposed()*(point-gem.centre))/gem.abc
+        var ray := (gem.axes.transposed()*d)/gem.abc
+        var first := 0.0
+        var last := 6.0
+        for plane in gem.cut.planes:
+            var rate := plane.normal.dot(ray)
+            var k := -plane.distance_to(local)-0.011
+            if absf(rate)<0.00001:
+                if k<0.0:
+                    last = -1.0
+            elif rate>0:
+                last = minf(last,k/rate)
+            else:
+                first = maxf(first,k/rate)
+            if last<first:
+                break
+        if last>first:
+            return true
+    return false
+
+func _attachment(g: Alex,n: int) -> void:
+    var direct: Array[int] = []
+    var connected := {}
+    for i in g.gems.size():
+        var gem := g.gems[i]
+        var seated := false
+        for face in gem.cut.faces:
+            for j in face.size():
+                for point: Vector3 in [face[j],face[j].lerp(face[j-1],0.5)]:
+                    var p := g.bed.frame.transposed()*gem.world(point)
+                    var y := g.bed.elevation(p.x,p.z)
+                    if y> -0.718 and y>p.y+0.002:
+                        seated = true
+                        break
+                if seated: break
+            if seated: break
+        if seated:
+            direct.append(i)
+        connected[i] = []
+    for i in g.gems.size():
+        var a := g.gems[i]
+        for j in range(i+1,g.gems.size()):
+            var b := g.gems[j]
+            var delta := b.centre-a.centre
+            var ray := delta.normalized()
+            var ar := a.cut.reach((a.axes.transposed()*ray)/a.abc)
+            var br := b.cut.reach((b.axes.transposed()*-ray)/b.abc)
+            if ar+br>delta.length()+0.002:
+                connected[i].append(j)
+                connected[j].append(i)
+    for i in g.gems.size():
+        for j in direct.duplicate():
+            for k in connected[j]:
+                if not direct.has(k):
+                    direct.append(k)
+    for i in g.gems.size():
+        if not direct.has(i):
+            print("REVIEW ",n," possible isolated crystal ",i)
+    for key in g.grown:
+        var anchor: Array = g.grown[key][0]
+        var target: int = g.refs[key][0] if g.refs.has(key) else -1
+        var eye := Vector3(-0.15,0.22,1.0).normalized()
+        if anchor[1].dot(eye)<0.02 or _obstructed(g,anchor[0],eye,target):
+            print("REVIEW ",n," hidden anchor ",key)
+
 func _fingerprint(root_3d: Node3D) -> Array:
     var parts := [root_3d.get_meta("astra_genes"),root_3d.get_meta("grown"),
         root_3d.get_meta("rock_share"),root_3d.get_meta("composition"),root_3d.get_meta("mass")]
@@ -94,8 +166,10 @@ func _run() -> void:
         for key in badges:
             _validate(pins.has(key) and pins[key][0][0].is_finite()
                 and pins[key][0][1].is_normalized(),str(n)+" anchor "+key)
+        _attachment(g,n)
         var actual := _open(g) if not args.has("quick") else 0.0
-        measured[share.kind] += Vector2(actual,1.0)
+        if not args.has("quick"):
+            measured[share.kind] += Vector2(actual,1.0)
         print("FIND ",n," ",share.kind," ",snappedf(actual,0.001)," ",rock.get_meta("composition"),
             " ",rock.get_meta("matrix")," ",badges.keys()," wear ",snappedf(g.age,0.01))
         if args.has("repeat"):
