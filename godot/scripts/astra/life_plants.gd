@@ -203,12 +203,11 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         var length := box.get_longest_axis_size() if bush else box.size.y
         var minimum: float = span*MIN_SIZE[kind]/length
         var threshold := minimum*0.99999 # single precision basis
+        # Leave room for mushrooms and moss on dense druses.
+        var flower_budget := 134000 if tris>20000 else field.flower_limit
         var kept := 0
         for j in range(0,buf.size(),16):
-            # Leave room for mushrooms and moss on dense druses. A field
-            # of violets can outweigh the large rose and daisy scans.
-            var limit := 134000 if tris>20000 else field.flower_limit
-            if kind=="flowers" and limit>0 and body_tris+triangles+tris>limit: break
+            if kind=="flowers" and flower_budget>0 and body_tris+triangles+tris>flower_budget: break
             var b := Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),
                 Vector3(buf[j+2],buf[j+6],buf[j+10]))
             var at := Vector3(buf[j+3],buf[j+7],buf[j+11])
