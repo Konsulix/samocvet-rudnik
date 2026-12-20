@@ -1,0 +1,23 @@
+## Consume vertical clearance once, before the optional life pass.
+extends RefCounted
+
+static func take(root: Node3D, wanted: float, minimum: float) -> Array:
+    var best := 0.0
+    var choice := []
+    for row: Array in root.get_meta("life_area",[]):
+        var room := minf(wanted,row[2])
+        if room<minimum: continue
+        var p: Vector3 = row[0]
+        var score := room*maxf(0.1,1.0+1.85*p.z+0.29*p.y)
+        if score>best:
+            best=score
+            choice=[p,row[1],room]
+    if choice.is_empty(): return []
+    for key in ["life_area","life_spots"]:
+        var free := []
+        for row: Array in root.get_meta(key,[]):
+            var delta: Vector3 = row[0]-choice[0]
+            var left := Vector2(delta.x,delta.z).length()-float(choice[2])
+            if left>0.0: free.append([row[0],row[1],minf(row[2],left)])
+        root.set_meta(key,free)
+    return choice

@@ -21,6 +21,8 @@ varying flat vec4 bud_chip;
 
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+
 void vertex() {
     frame = optical_frame(mat3(MODELVIEW_MATRIX),CUSTOM1);
     site = VERTEX;
@@ -33,6 +35,7 @@ void vertex() {
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h< -999.0) discard;
     vec3 face = normalize(transpose(frame)*NORMAL);
     vec3 u = normalize(vec3(face.z+0.00001,0,-face.x));
     vec3 v = cross(face,u);
@@ -61,6 +64,7 @@ void fragment() {
     vec2 sample_bed = texture(profile,0.5+site.xz/(2.52*bed.xy)).rg;
     float relief = (sample_bed.r-0.5)/1.75;
     float gap_above = (cover-relief)/max(0.03,UV.y);
+    if (grow_on>0.5) gap_above = cell.y-0.94;
     float root = min(gap_above,cell.y-0.85)+0.48*(mark.g-0.5);
     float contact = smoothstep(-0.16,1.36,root);
     float salt = (1.0-smoothstep(0.02,0.66,root))*smoothstep(0.31,0.92,mark.r+mark.b);
@@ -101,5 +105,6 @@ void fragment() {
     vec3 crystal = (0.62+0.39*size)*body+spec*(0.43+0.57*contact);
     ALBEDO = crystal*(0.165+0.835*contact)*(1.0-0.38*sample_bed.g*(1.0-contact));
     if (irid_area>=1.0) ALBEDO += rainbow(vec2(0),uv,dot(VIEW,n),pits,COLOR.r,0.67)*contact;
+    if (grow_on>0.5) ALBEDO += sprout_light(site.y,edge+bevel);
     ALBEDO += crumb*0.095*(1.0-contact);
 }
