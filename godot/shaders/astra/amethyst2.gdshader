@@ -230,17 +230,17 @@ void fragment() {
             vec4 tide = moon_tide(p,d,hit.w,height,seed);
             body = mix(body,tide.rgb,strength*tide.a);
         }
-        if (zone==7 && id<3) {
+        if (zone==7 && (id==0 || (id<3 && seed>0.38))) {
             vec3 side = spin_by(vec4(-spin.xyz,spin.w),vec3(0,0,1));
             side = normalize(vec3(side.x+0.001,0,side.z));
             vec3 u = cross(UP,side);
             vec3 hub = UP*height*(0.52+0.09*seed)+u*(seed-0.64)*0.46;
             float hand = dot(side,d)>0.0 ? -1.0 : 1.0;
-            vec3 offset = (u*0.49+UP*0.114*height+side*0.29)*hand;
+            vec3 offset = (u*(0.35+0.21*seed)+UP*(0.077+0.057*seed)*height+side*0.29)*hand;
             vec4 a = rose_sun(p,d,hit.w,hub-offset,0.39,seed);
             vec4 b = rose_sun(p,d,hit.w,hub,0.59+0.12*seed,seed+0.21);
             vec4 c = rose_sun(p,d,hit.w,hub+offset,0.31,seed-0.34);
-            vec4 e = rose_sun(p,d,hit.w,hub-u*0.37+UP*0.11*height+side*0.27,0.24,seed);
+            vec4 e = rose_sun(p,d,hit.w,hub-u*(0.53-0.25*seed)+UP*0.083*height+side*0.27,0.24,seed);
             body = mix(body,a.rgb,a.a*strength);
             body = mix(body,b.rgb,b.a*strength);
             body = mix(body,c.rgb,c.a*strength);

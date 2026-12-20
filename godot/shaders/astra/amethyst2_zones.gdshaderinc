@@ -207,17 +207,19 @@ vec4 chevrons(vec3 p,vec3 d,float reach,float height,float seed,float pixel) {
         vec2 dust = particles(q*0.71,seed);
         float y = q.y+abs(x+0.21*z-0.09)*0.78+0.14*z+0.045*dust.x;
         float k = y/height-0.041*seed;
-        float row = (k-0.398)*5.85;
+        float row = (k-0.398)*(5.17+0.97*seed);
+        row += 0.13*sin(row*2.7+seed*3.1)+0.063*(dust.x-0.5);
         float gap = fract(row+0.5)-0.5;
         float aa = min(0.13,pixel*2.9/height);
-        float layer = 1.0-smoothstep(0.068-aa,0.12+aa,abs(gap));
+        float thick = 0.064+0.051*sin(2.4*floor(row+0.5)+seed*8.0);
+        float layer = 1.0-smoothstep(thick-aa,thick+0.063+aa,abs(gap));
         float lace = 1.0-smoothstep(0.011-aa,0.032+aa,abs(gap-0.19));
         float cloud = smoothstep(-0.49,-0.05,gap)*(1.0-smoothstep(-0.03,0.16,gap));
         float fading = smoothstep(0.0,0.11,min(reach-t,t))*smoothstep(0.06,0.31,abs(den));
         fading *= smoothstep(0.27,0.42,k)*(1.0-smoothstep(0.87,0.94,k));
-        float coat = (layer*0.69+lace*0.72+cloud*0.30)*(0.56+0.63*dust.x+0.14*dust.y);
-        float a = min(0.96,coat*fading*(j==1 ? 1.0 : 0.73));
-        vec3 col = mix(vec3(0.39,0.29,0.52),vec3(1.0,0.98,0.91),0.87*layer+0.58*lace);
+        float coat = (layer*0.69+lace*0.72+cloud*0.30)*(0.39+0.74*dust.x+0.15*dust.y);
+        float a = min(0.96,coat*fading*(j==1 ? 1.0 : 0.48));
+        vec3 col = mix(vec3(0.25,0.17,0.39),vec3(1.0,0.98,0.91),0.87*layer+0.58*lace);
         result += (1.0-result.a)*vec4(col*exp2(-t*vec3(0.86,1.3,0.51)),1.0)*a;
     }
     return result;
@@ -244,7 +246,8 @@ vec4 ink_spray(vec3 p,vec3 d,float reach,float pixel) {
         vec3 shade = frame*(off/max(r,0.001));
         float edge = smoothstep(0.36,0.96,dot(shade,vec3(-0.82,0.57,0.0)));
         float glint = (0.13+0.76*needle_axis[i].w)*edge;
-        vec3 metal = vec3(0.002,0.001,0.004)+vec3(0.37,0.41,0.56)*glint*exp2(-t);
+        vec3 metal = vec3(0.003,0.002,0.009)+vec3(0.37,0.41,0.56)*glint*exp2(-t);
+        metal += vec3(0.027,0.015,0.048)*t*(0.39+0.83*needle_axis[i].w);
         ink = mix(ink,vec4(metal,1.0),cover);
         if (cover>0.56) nearest = t;
     }
@@ -269,7 +272,7 @@ vec4 moon_tide(vec3 p,vec3 d,float reach,float height,float seed) {
         float foam = (1.0-smoothstep(0.013,0.042,abs(band-0.106)))*fine.x;
         float weight = (0.26+crest+foam)*stride*(0.6+1.83*mist.x+1.39*fine.y);
         weight *= 1.0-smoothstep(0.106,0.23,band);
-        vec3 col = mix(vec3(0.017,0.075,0.195),vec3(0.149,0.61,0.698),crest);
+        vec3 col = mix(vec3(0.017,0.075,0.195),vec3(0.17,0.52,0.616),crest);
         col += vec3(0.56,0.69,0.77)*(foam+fine.y*crest);
         light += col*weight*exp2(-vec3(0.88,0.81,0.28)*t);
         depth += weight;
@@ -286,10 +289,12 @@ vec4 rose_sun(vec3 p,vec3 d,float reach,vec3 center,float radius,float seed) {
     vec3 x = (t*d-a)/radius;
     float r = length(x);
     if (r>=1.0) return vec4(0);
-    vec3 u = x/max(0.001,r);
+    vec3 u = normalize(x-d*max(0.04,0.46*(1.0-r)));
+    vec2 wisps = particles(3.21*u+0.19*x,seed);
+    vec2 stain = particles(center+0.86*x,seed);
     vec2 teeth = particles(u*0.40,seed);
     vec2 fibre = particles(u*1.52+0.12*x,seed);
-    float edge = 0.53+0.27*teeth.x+0.19*fibre.x;
+    float edge = 0.32+0.25*teeth.x+0.22*fibre.x+0.21*wisps.x+0.22*stain.x;
     float cover = 1.0-smoothstep(edge-0.18,edge,r);
     float shell = sqrt(max(0.0,edge*edge-r*r));
     float front = max(0.0,t-radius*shell);
@@ -297,11 +302,11 @@ vec4 rose_sun(vec3 p,vec3 d,float reach,vec3 center,float radius,float seed) {
     cover *= smoothstep(0.0,0.12,back-front);
     vec3 radial = frame*(x-shell*d);
     float sheen = clamp(0.62+dot(radial,vec3(-0.49,0.63,0.4)),0.13,1.21);
-    float ribs = smoothstep(0.22,0.83,0.67*fibre.x+0.35*teeth.x+0.4*fibre.y);
+    float ribs = smoothstep(0.27,0.88,0.39*fibre.x+0.22*teeth.x+0.41*wisps.x+0.44*fibre.y);
     float core = smoothstep(0.02,0.42,r);
-    vec3 rose = mix(vec3(0.23,0.008,0.039),vec3(0.94,0.16,0.24),core);
-    rose += vec3(0.39,0.52,0.37)*ribs*core;
-    rose *= (0.32+0.88*ribs)*sheen*exp2(-vec3(0.69,1.04,0.52)*front);
+    vec3 rose = mix(vec3(0.074,0.006,0.026),vec3(0.67,0.099,0.139),core);
+    rose += vec3(0.51,0.49,0.41)*ribs*core;
+    rose *= (0.29+0.77*ribs+0.27*stain.x)*sheen*exp2(-vec3(0.69,1.04,0.52)*front);
     return vec4(rose,cover);
 }
 
@@ -328,16 +333,18 @@ vec4 gilt_mica(mat3 basis,vec3 p,vec3 d,float reach,float height,float seed,floa
         xy.y *= 1.15+1.6*rnd.x;
         float edge = max(abs(xy.x),dot(abs(xy),vec2(0.5,AP)));
         float level = 0.51+q.y/height+0.077*q.x+0.056*q.z;
-        float radius = 0.039+0.304*rnd.z*rnd.z;
+        vec2 stain = particles(q*0.43,seed);
+        float radius = 0.037+0.278*rnd.z*rnd.z;
         float aa = min(0.15,pixel*2.7);
         float mask = 1.0-smoothstep(radius-aa,radius+aa,edge);
         mask *= smoothstep(0.0,0.08,min(t,reach-t))*smoothstep(0.19,0.41,level)*(1.0-smoothstep(0.66,0.85,level));
         vec3 tilt = normalize(n+vec3(rnd.xy-0.5,0.0)*1.8);
         vec3 ray = frame*basis*reflect(d,tilt);
         float flash = smoothstep(0.49,0.95,dot(ray,vec3(-0.52,0.66,0.53)));
-        float lip = smoothstep(0.66,1.0,edge/radius);
-        vec3 metal = vec3(0.52,0.22,0.052)*(0.47+1.16*rnd.y+lip);
-        metal += vec3(1.37,1.09,0.56)*(flash+lip*0.49);
+        float lip = smoothstep(0.74,1.0,edge/radius)*smoothstep(-0.1,0.12,xy.y);
+        mask *= smoothstep(0.13,0.57,stain.x+0.3*stain.y);
+        vec3 metal = vec3(0.39,0.18,0.054)*(0.22+1.13*rnd.y+lip);
+        metal += vec3(1.37,1.09,0.56)*(flash*0.67+lip*0.25);
         result += (1.0-result.a)*vec4(metal*exp2(-vec3(0.51,0.87,0.46)*t),1.0)*mask;
     }
     return result;

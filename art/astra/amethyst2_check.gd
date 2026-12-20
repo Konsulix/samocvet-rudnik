@@ -2,6 +2,7 @@
 extends SceneTree
 
 const CARDS := [727,133,55,143,593,120]
+const EXTRA_GENES := [156,103,29,110]
 const Species := preload("res://scripts/astra/amethyst2.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -193,14 +194,14 @@ func audit(first: int, last: int) -> void:
         inspect(species,root,i)
         root.free()
 
-# Check the six card roots against the complete catalogue of labels,
+# Check both sheets against the active catalogue of labels,
 # silhouettes, rock types and sizes.
 func collection() -> void:
     var badges := {}
     var forms := {}
     var hosts := {}
     var shares := {}
-    for i in CARDS:
+    for i in CARDS+EXTRA_GENES:
         var specimen := Species.new()
         var node := specimen._grow(i)
         inspect(specimen,node,i)
@@ -210,7 +211,11 @@ func collection() -> void:
         hosts[node.get_meta("rock_kind")] = true
         shares[node.get_meta("rock_share").kind] = true
         node.free()
-    check(badges==Species.BADGES,"missing badges "+str(badges))
+    var expected := Species.BADGES.duplicate()
+    if not Species.ENABLE_COMPANIONS:
+        expected.erase("barite")
+        expected.erase("calcite")
+    check(badges==expected,"unexpected badge set "+str(badges))
     check(forms.size()==6 and forms.has("spire"),"missing forms "+str(forms))
     check(hosts.size()==3 and hosts.has("quartzite"),"missing stone "+str(hosts))
     check(shares.size()==3,"missing share "+str(shares))

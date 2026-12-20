@@ -513,7 +513,7 @@ func _bind_needles(mat: ShaderMaterial) -> void:
         var end := u*stream.randf_range(-0.78,0.78)+side*stream.randf_range(-0.51,0.48)
         end.y = main.high*stream.randf_range(0.62,0.93)
         var v := end-start
-        roots.append(Vector4(start.x,start.y,start.z,stream.randf_range(0.014,0.046)))
+        roots.append(Vector4(start.x,start.y,start.z,stream.randf_range(0.010,0.037)))
         rods.append(Vector4(v.x,v.y,v.z,stream.randf()))
     mat.set_shader_parameter("needle_base",roots)
     mat.set_shader_parameter("needle_axis",rods)
