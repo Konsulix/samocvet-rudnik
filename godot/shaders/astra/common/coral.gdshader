@@ -13,14 +13,18 @@ void fragment() {
 
     // Recessed centres with a thin raised lip. Fade subpixel pits on the card.
     float pixel = length(fwidth(UV));
-    vec2 grid = UV+0.24*(fleck.rg-0.5);
+    vec2 grid = UV+0.38*(fleck.rg-0.5);
+    // Vary the size and depth per cup without a visible repeating seam.
+
     grid.x += 0.5*mod(floor(grid.y),2.0);
-    vec2 q = fract(grid)-0.5;
-    float radius = length(q)*(0.78+0.48*fleck.g);
+    vec2 tile = floor(grid);
+    float cup = fract(0.75487766*mod(tile.x,8.0)+0.56984029*tile.y);
+    vec2 q = fract(grid)-0.5+0.18*vec2(cup-0.5,fract(7.7*cup)-0.5);
+    float radius = length(q)*(0.68+0.43*cup+0.46*fleck.g);
     float pit = 1.0-smoothstep(0.07,0.235,radius);
-    float rim = 1.0-smoothstep(0.015,0.090,abs(radius-0.254));
-    float detail = 1.0-smoothstep(0.24,1.22,pixel);
+    float rim = 1.0-smoothstep(0.015,0.090,abs(radius-0.225));
+    float detail = (1.0-smoothstep(0.24,1.22,pixel))*(0.38+0.61*smoothstep(0.02,0.48,cup));
     float lip = rim*(0.43-0.92*q.y);
-    ALBEDO = base*(1.0+detail*(lip-0.81*pit))+detail*lip*vec3(0.24,0.20,0.15);
+    ALBEDO = base*(1.0+detail*(lip-0.72*pit))+detail*lip*vec3(0.17,0.14,0.10);
     ROUGHNESS = 0.98;
 }

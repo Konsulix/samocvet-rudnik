@@ -152,7 +152,12 @@ func go() -> void:
             tilt = rad_to_deg(atan2(-axis.z,axis.y))
         if options.has("coral"):
             var pin: Vector3 = specimen.get_meta("grown").coral[0][0]
-            specimen.position = -pin
+            # Measure the first fan independently of the size of its host.
+            var verts: PackedVector3Array = specimen.get_node("Coral").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+            var root_tip := verts[0]
+            var extent := pin.distance_to(root_tip)
+            specimen.position = -(root_tip.lerp(pin,0.32)+Vector3.UP*extent*0.26)
+            dist = 5.6*extent/zoom
         camera.look_at_from_position(Vector3(0, sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt))) * dist, Vector3.ZERO)
         if options.has("overhead"):
             camera.transform = Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3.UP*dist)

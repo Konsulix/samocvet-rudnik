@@ -45,16 +45,19 @@ func _stem(p: Vector3, dir: Vector3, length: float, width: float, depth: int) ->
     var prev := PackedVector3Array()
     var rings := [Vector2(-0.11,0.84),Vector2(0.35,1.0),Vector2(1.0,0.76)]
     if depth==0:
-        rings.append_array([Vector2(1.12,0.86),Vector2(1.16,0.49),Vector2(0.94,0.09)])
+        rings.append_array([Vector2(1.08,0.91),Vector2(1.18,0.56),Vector2(0.94,0.035)])
     var shade := rng.randf_range(0.72,1.0)
+    var bend := (frame.x*sin(shade*56.0)+frame.z*cos(shade*56.0))*width
     var previous := pigment
     var v := 0.0
     var rows := length/width*1.35
     for k in rings.size():
         var ring := PackedVector3Array()
         var center := p+dir*length*float(rings[k].x)
+        if k==1: center += bend*0.36
+        if k>=3: center -= bend*0.21
         var growth := clampf((center.y-base.y)/scale,0.0,1.5)
-        var chalk := 0.04+0.12*growth+0.06*(3-depth)
+        var chalk := 0.04+0.105*growth+0.04*(3-depth)
         if depth==0 and k>=3: chalk = 0.66 if k<5 else 0.02
         var tint := pigment.lerp(Color("fff3db"),chalk)
         tint *= (0.50+0.50*smoothstep(-0.1,1.1,growth))*shade
@@ -64,7 +67,8 @@ func _stem(p: Vector3, dir: Vector3, length: float, width: float, depth: int) ->
         for i in SIDES:
             var u := Vector2.from_angle(TAU*i/SIDES)
             var rr: float = width*rings[k].y*rng.randf_range(0.89,1.1)
-            ring.append(center+(frame.x*u.x+frame.z*u.y)*rr)
+            var scallop := dir*width*(0.14 if k<3 else 0.21)*sin(i*2.35+shade*97.0+k)
+            ring.append(center+(frame.x*u.x+frame.z*u.y)*rr+scallop)
         if k>0:
             for i in SIDES:
                 var out := ring[i]-center if k<4 else dir*width
