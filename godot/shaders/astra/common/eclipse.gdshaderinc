@@ -17,6 +17,8 @@ vec3 eclipse_density(vec3 eye, vec3 d, vec3 host, out float shift) {
     return mix(host,mix(cool,warm,shift),eclipse_shift);
 }
 
+// Opt in before including crystal.gdshaderinc. ECLIPSE_MOTION is the
+// strength (0.0..1.0). Leave it undefined for the original static gene.
 #ifdef ECLIPSE_MOTION
 // Each pair of plumes folds in a different plane through the inclusion.
 // Intersect the actual refracted segment, including the cut at its far end.
@@ -58,6 +60,7 @@ vec3 eclipse_plume(vec3 x,vec3 d,float limit,vec2 axis,float tilt,
     float wisp = 1.0-smoothstep(0.0,0.035+blur,abs(v-side*0.094*sin(7.0*h-drift)));
     float lip = exp2(-39.0*abs(v+side*width));
     weight *= width/(width+blur);
+    weight *= 1.18-0.42*t/limit;
     float wave = 1.0-smoothstep(0.0,0.165,abs(front-h));
     return weight*vec3(ink+0.47*wisp,lip+0.32*wisp,wave*(ink+lip+wisp*0.5));
 }
@@ -112,7 +115,7 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float size,vec3 optical_depth,
     float rough = 0.53*stone_map.b+0.29*dust.b+0.11*dust.a+0.32*stone_map.a;
     float band = r-0.21-0.083*seed+0.22*(rough-0.47)+0.041*(stone_map.g-0.5);
 #ifdef ECLIPSE_MOTION
-    float breath = sin(TIME*1.7952+anomaly*6.283185);
+    float breath = sin(TIME*1.7952+anomaly*6.283185)*ECLIPSE_MOTION;
     band -= 0.036*breath;
 #endif
     float shell = smoothstep(0.0,0.17,span.y-span.x);
@@ -136,15 +139,15 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float size,vec3 optical_depth,
     aureole += edge*fire*(0.12+0.51*rough+0.83*dust.a);
     aureole += edge*stone_map.a*exp2(-7.3*abs(band-0.061))*0.37;
 #ifdef ECLIPSE_MOTION
-    aureole *= 1.08+0.26*breath;
+    aureole *= 1.0+0.09*ECLIPSE_MOTION+0.29*breath;
 #endif
     body += aureole*shell*visible*extinction_filter*(0.23+1.11*cloud);
 #ifdef ECLIPSE_MOTION
     if (r2>0.011 && r2<1.0) {
         vec3 ink = eclipse_ink(x,d,limit,TIME,anomaly);
-        ink *= visible*smoothstep(0.011,0.045,r2)*(1.0-smoothstep(0.75,1.0,r2));
+        ink *= ECLIPSE_MOTION*visible*smoothstep(0.011,0.045,r2)*(1.0-smoothstep(0.75,1.0,r2));
         body *= 1.0-min(0.88,ink.x*1.12);
-        body += (edge*0.19*ink.y+flame*0.43*ink.z)*extinction_filter;
+        body += (edge*0.23*ink.y+flame*0.43*ink.z)*extinction_filter;
     }
 #endif
     return body;

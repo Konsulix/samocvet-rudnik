@@ -33,7 +33,7 @@ varying flat mat3 frame;
 
 uniform float layer_y;
 uniform vec3 flake_tint;
-#define ECLIPSE_MOTION
+#define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/crystal.gdshaderinc"
 #include "res://shaders/astra/common/chlorite.gdshaderinc"
 
