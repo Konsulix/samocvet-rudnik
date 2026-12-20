@@ -23,6 +23,8 @@ each prototype's report says). Do not edit the sibling worktrees.
 
 For calcite: Iron ghost and any chlorite become variations of Phantom. Iceland spar double refraction must keep working with the new genes.
 
+On a sceptre (a head on a stem), the anomaly and its living motion cover the **whole** crystal — the stem too, not only the head.
+
 Keep everything the owner already accepted on this species as it is.
 
 ## Done when (then stop)
