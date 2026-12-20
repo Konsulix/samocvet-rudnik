@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const DIFF := "res://assets/textures/rock_04/rock_04_diff_1k.jpg"
 const RELIEF := "res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"
 const ANGLES := 112
@@ -269,10 +270,11 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("rock_color",pigment)
     mat.set_shader_parameter("weathered",clay)
 
-func finish(parent: Node3D, image: Image) -> void:
+func finish(parent: Node3D, image: Image, oxide := {}) -> void:
     relief_map = ImageTexture.create_from_image(image)
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz_crag
+    Inclusions.iron(mat,oxide)
     bind(mat)
     mat.set_shader_parameter("relief",_relief)
     mat.set_shader_parameter("layers",asset_inclusions)

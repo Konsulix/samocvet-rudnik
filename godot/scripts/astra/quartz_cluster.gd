@@ -7,6 +7,24 @@ const Point := preload("res://scripts/astra/quartz_point.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const Young := preload("res://scripts/astra/quartz_young.gd")
 const Stilbite := preload("res://scripts/astra/quartz_stilbite.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const SHARED := {
+    # The original inclusion stream owns the two hexagonal ghosts.
+    "chlorite":{"reserved":true, "zone":0.70, "flakes":false},
+    "enhydro":{"chance":0.19, "max_wear":1.0, "min_light":0.55,
+        "level":0.51, "grade":0.82, "tint":Vector3(0.73,0.93,1.0)},
+    "anomaly":{"chance":0.144, "tint":Vector3(0.58,0.91,1.0), "scale":1.27,
+        "level":0.55, "density":0.91, "cubic":false, "shift":0.36},
+    "druzy":{"chance":0.095, "scale":1.21, "density":0.045, "slope":0.025,
+        "front":0.16, "tint":Vector3(0.81,0.94,1.0), "bounce":0.47},
+    "limonite":{"chance":0.09, "tint":Vector3(1.0,0.88,0.62), "density":0.94, "height":1.18},
+    "silver":{"chance":0.085, "scale":0.86, "clusters":3, "shine":0.78, "bounce":0.48}
+}
 const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray"]
 const HABIT_KEYS := ["","twin","atypical","scepter","atypical","atypical"]
@@ -36,6 +54,9 @@ var roots := PackedVector4Array()
 var genes := {}
 var grown := {}
 var neck := 0.0
+var anomaly := -1.0
+var grains := Batch.new()
+var sight := TriangleMesh.new()
 
 static func draws(seed_v: int) -> Vector2i:
     var traits := RandomNumberGenerator.new()
@@ -231,6 +252,89 @@ func _grow(seed_v: int, share: Dictionary) -> void:
         var level := 0.61 if inclusion==Deposit.GARDEN else 0.50
         _badge(INCLUSIONS[inclusion],NAMES[inclusion],points[0].anchor(level))
 
+func _common(seed_v: int) -> Array[String]:
+    var extra := RandomNumberGenerator.new()
+    extra.seed = seed_v ^ 0x5ba9f247
+    var lead := points[0]
+    var empty := inclusion==Deposit.WATER
+    var rolls := Inclusions.draw(extra,SHARED,lead.wear,Vector3.ONE*lead.haze*0.52,empty)
+    if "anomaly" in rolls:
+        anomaly = extra.randf()
+        _badge("anomaly","Anomaly",lead.anchor(SHARED.anomaly.level))
+    elif empty and "enhydro" in rolls:
+        _badge("enhydro","Enhydro",lead.anchor(SHARED.enhydro.level))
+    if "limonite" in rolls:
+        var best := -INF
+        var pin := []
+        for root in roots:
+            var point := points[int(root.w)]
+            var level := (0.67*point.radius+0.15)/(point.height*point.radius)
+            var hit := point.anchor(clampf(level,0.12,0.61))
+            var pos: Vector3 = hit[0]
+            var rise := pos.y-crag.height(Vector2(pos.x,pos.z))
+            var score := pos.z+point.radius-absf(rise-0.09)*2.5
+            if score>best:
+                pin = hit
+                best = score
+        _badge("limonite","Limonite stains",pin)
+    return rolls
+
+# Express the host's actual half spaces about the cavity, in specimen
+# axes and units of one prism radius. Include the open neck of a scepter.
+func _water(drop: Enhydro) -> void:
+    var lead := points[0]
+    var level: float = lead.height*SHARED.enhydro.level
+    var walls: Array[Plane] = []
+    for wall in lead.bounds:
+        var n := Vector3(wall.x,wall.y,wall.z)
+        walls.append(Plane(lead.frame*n,wall.w-n.y*level).normalized())
+    if neck>0.0: walls.append(Plane(-lead.frame.y,level-neck))
+    drop.shape(walls,lead.radius,SHARED.enhydro.grade,lead.phase,hand)
+    var start := Vector3.UP*level+lead.frame.transposed()*drop.origin
+    grown.enhydro = [lead.project(start,Vector3(0,0.21,1))]
+
+func _visible(p: Vector3) -> bool:
+    return sight.intersect_segment(p*64.0,(p+Druzy.VIEW*5.0)*64.0).is_empty()
+
+func _coats(seed_v: int, rolls: Array[String], solids: PackedVector3Array, reserved: Callable) -> void:
+    if not ("druzy" in rolls or "silver" in rolls): return
+    var scene := solids.duplicate()
+    scene.append_array(crag.slab.positions)
+    sight.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*64.0)*scene)
+    if "druzy" in rolls and genes.size()<5:
+        var windows := {}
+        for key in grown: windows[key] = grown[key][0][0]
+        var hosts: Array[Facets] = []
+        for p in points:
+            var host := Facets.new(p.origin,p.frame,p.radius)
+            for i in p.faces.size():
+                var plane := p.bounds[i]
+                if plane==p.chip: continue
+                host.add(p.faces[i],Vector3(plane.x,plane.y,plane.z))
+            hosts.append(host)
+        var frost := Druzy.new(seed_v,grains,hosts,windows,SHARED.druzy,reserved,_visible)
+        if not frost.pin.is_empty(): _badge("druzy","Druzy coat",frost.pin)
+    if "silver" in rolls and genes.size()<5:
+        var up := Vector3(-crag.dip.x,1,-crag.dip.y).normalized()
+        var bed := Basis(Quaternion(Vector3.UP,up))
+        var metal := Silver.new(seed_v,grains,SHARED.silver,crag.slab,bed,crag.depth,
+            crag.parting.x-crag.dip.x,crag.phase,reserved,_visible)
+        if not metal.pin.is_empty(): _badge("silver","Silver",metal.pin)
+
+func _finish_coats(root: Node3D) -> void:
+    if grains.positions.is_empty(): return
+    var centers := PackedVector4Array()
+    for p in points:
+        var center := p.world(Vector3.UP*p.height*0.5)
+        centers.append(Vector4(center.x,center.y,center.z,p.radius))
+    var ice := Vector3(0.6,0.79,1.0).lerp(Vector3(1,0.91,0.74),cast)
+    var mat := Grains.material(centers,ice,SHARED.druzy,SHARED.silver)
+    mat.set_shader_parameter("strata",Basis.IDENTITY)
+    mat.set_shader_parameter("phase",crag.phase)
+    mat.set_shader_parameter("stone",crag._scan)
+    mat.set_shader_parameter("relief",crag._relief)
+    Grains.finish(root,grains,mat)
+
 func _rutile(mat: ShaderMaterial) -> void:
     var p := points[0]
     var starts := PackedVector4Array()
@@ -297,14 +401,23 @@ func _glass(root: Node3D, crystal: Batch) -> void:
     mat.set_shader_parameter("count",points.size())
     mat.set_shader_parameter("neck",neck)
     mat.set_shader_parameter("inclusion",inclusion)
-    mat.set_shader_parameter("tint",cast)
-    mat.set_shader_parameter("growth",asset_quartz_growth)
-    mat.set_shader_parameter("layers",asset_inclusions)
+    mat.set_shader_parameter("quartz_tint",cast)
+    mat.set_shader_parameter("striae",asset_quartz_growth)
+    mat.set_shader_parameter("veils",asset_inclusions)
+    mat.set_shader_parameter("phase",crag.phase)
+    Inclusions.bind(mat,genes,hand,anomaly,SHARED)
+    if root is Enhydro:
+        mat.set_shader_parameter("channel_level",SHARED.enhydro.level)
+        mat.set_shader_parameter("water_tint",SHARED.enhydro.tint)
+        root.seal(mat)
+    if anomaly>=0: mat.set_shader_parameter("channel_level",SHARED.anomaly.level)
     crystal.finish(root,"Points",mat,"crystal")
 
 func make(seed_v: int, share: Dictionary) -> Node3D:
     _grow(seed_v,share)
-    var root := Node3D.new()
+    var rolls := _common(seed_v)
+    var root := Enhydro.new() if genes.has("enhydro") else Node3D.new()
+    if root is Enhydro: _water(root)
     root.name = "Rock Crystal"
     var companion := Stilbite.new()
     companion.place(seed_v,crag,points,share.kind)
@@ -315,13 +428,19 @@ func make(seed_v: int, share: Dictionary) -> Node3D:
     var glass := Batch.new()
     for i in points.size():
         points[i].emit(glass,i)
+    var solids := glass.positions.duplicate()
+    solids.append_array(young.batch.positions)
+    solids.append_array(companion.batch.positions)
+    _coats(seed_v,rolls,solids,func(_p: Vector3,_r: float) -> bool: return false)
     var image := crag.profile()
     var guard := DisplayServer.get_name()=="headless"
     if guard: _dummy_upload.lock()
-    crag.finish(root,image)
-    young.finish(root,cast,asset_quartz_growth)
+    var oxide: Dictionary = SHARED.limonite if genes.has("limonite") else {}
+    crag.finish(root,image,oxide)
+    young.finish(root,cast,asset_quartz_growth,oxide)
     companion.finish(root)
     _glass(root,glass)
+    _finish_coats(root)
     if guard: _dummy_upload.unlock()
     glass.set_mass(root,crag.slab,2.65)
     var mass: Dictionary = root.get_meta("mass")

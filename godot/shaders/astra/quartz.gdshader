@@ -1,14 +1,14 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_always, blend_mix;
 
-uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
-uniform sampler2D layers : repeat_enable, filter_linear_mipmap;
+uniform sampler2D striae : repeat_enable, filter_linear_mipmap;
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform vec4 bed;
 uniform vec3 rock_color;
 uniform vec3 weathered;
-uniform float shift;
+uniform float phase;
 
 uniform vec4 cores[16];
 uniform vec4 spins[16];
@@ -19,9 +19,18 @@ uniform vec4 traits[16];
 uniform int count;
 uniform int inclusion;
 uniform float neck; // shared open section, in head radii. Zero outside the sceptre.
-uniform float tint;
+uniform float quartz_tint;
 
 #include "res://shaders/astra/quartz_optics.gdshaderinc"
+uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
+uniform float flank;
+uniform float channel_level;
+uniform vec3 water_tint;
+uniform bool chlorite;
+uniform float chlorite_zone;
+#include "res://shaders/astra/common/enhydro.gdshaderinc"
+#include "res://shaders/astra/common/eclipse.gdshaderinc"
+#include "res://shaders/astra/common/limonite.gdshaderinc"
 
 void vertex() {
     frame = optical_frame(mat3(MODELVIEW_MATRIX),CUSTOM1);
@@ -47,10 +56,10 @@ float rock_hit(vec3 p, vec3 d, float limit) {
 }
 
 vec3 floor_color(vec3 p) {
-    vec2 uv = p.xz*0.51+shift;
+    vec2 uv = p.xz*0.51+phase;
     float g = textureLod(stone,uv,1.6).g;
     float shade = textureLod(profile,0.5+p.xz/(2.52*bed.xy),0.0).g;
-    float fleck = textureLod(layers,uv*3.79,1.9).g;
+    float fleck = textureLod(veils,uv*3.79,1.9).g;
     return mix(rock_color,weathered,0.59*fleck)*(0.27+g*6.2)*(1.0-0.81*shade);
 }
 
@@ -170,7 +179,7 @@ vec4 beyond(vec3 p, vec3 d, int owner) {
     vec3 rear = rotate_by(vec4(-s.xyz,s.w),n);
     vec3 light = frame*rotate_by(vec4(-spin.xyz,spin.w),reflect(d,rear));
     float edge = 1.0-smoothstep(0.004,0.076,rim_gap(exit_p,r,crown,cuts[found],prop.x));
-    vec3 g = textureLod(layers,(entry.xy+vec2(0.71,0.43)*entry.z)*0.38+prop.y,1.3).rgb;
+    vec3 g = textureLod(veils,(entry.xy+vec2(0.71,0.43)*entry.z)*0.38+prop.y,1.3).rgb;
     float fog = smoothstep(0.13,0.81,g.r)*prop.z;
     vec3 col = SILVER*(0.024+0.148*fog+0.104*edge+0.045*g.g);
     col += studio(light)*(0.054+0.034*fog+0.061*edge);
@@ -191,8 +200,8 @@ vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris, fl
     float mask = smoothstep(0.0,0.075,min(t,reach-t))*smoothstep(0.04,0.31,abs(den));
     vec3 q = origin+d*clamp(t,0.0,reach);
     vec2 uv = vec2(dot(q,u),dot(q,v));
-    vec3 frost = textureLod(layers,uv*vec2(0.22,0.29)+seed,lod).rgb;
-    float lacy = textureLod(growth,uv*vec2(0.17,0.42)-seed,lod+0.87).b;
+    vec3 frost = textureLod(veils,uv*vec2(0.22,0.29)+seed,lod).rgb;
+    float lacy = textureLod(striae,uv*vec2(0.17,0.42)-seed,lod+0.87).b;
     uv.y += 0.31*uv.x*uv.x+0.21*(frost.r-0.5)+0.048*(frost.g-0.5);
     float width = iris ? 0.46+0.22*seed : 0.39;
     float radius = length(vec2(uv.x*(iris ? 0.76 : 0.93),uv.y/width));
@@ -233,18 +242,18 @@ vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float si
     float head = 1.0-smoothstep(0.02,0.18,buried);
     float summit = (1.0-smoothstep(0.016,0.16,ridge))*head;
     vec2 uv = vec2(s.x+0.59*s.z,s.y-0.48*s.z)/size;
-    vec3 chlorite = textureLod(layers,uv*0.41+seed,lod).rgb;
-    vec3 moss = textureLod(layers,uv*1.46-seed,lod+0.90).rgb;
-    float glint = textureLod(growth,uv*0.41,lod+0.64).b;
-    float patches = 0.51*chlorite.r+0.26*chlorite.g+0.34*moss.g+0.23*glint;
-    float hem = 1.0-smoothstep(0.0,0.13,abs(buried-0.18+0.049*chlorite.g));
-    float hanging = 1.0-smoothstep(0.75,1.74,rise+0.46*chlorite.g);
+    vec3 deposit = textureLod(veils,uv*0.41+seed,lod).rgb;
+    vec3 moss = textureLod(veils,uv*1.46-seed,lod+0.90).rgb;
+    float glint = textureLod(striae,uv*0.41,lod+0.64).b;
+    float patches = 0.51*deposit.r+0.26*deposit.g+0.34*moss.g+0.23*glint;
+    float hem = 1.0-smoothstep(0.0,0.13,abs(buried-0.18+0.049*deposit.g));
+    float hanging = 1.0-smoothstep(0.75,1.74,rise+0.46*deposit.g);
     float dust = smoothstep(0.39,0.78,patches+0.14*head);
     float bright = smoothstep(0.35,0.89,patches+0.14*hem+0.11*head-0.055*rise);
     vec3 colour = mix(vec3(0.002,0.018,0.014),vec3(0.032,0.169,0.079),bright*bright);
-    colour += vec3(0.29,0.46,0.125)*(0.26*glint+0.45*chlorite.b+0.27*moss.b+0.20*summit);
+    colour += vec3(0.29,0.46,0.125)*(0.26*glint+0.45*deposit.b+0.27*moss.b+0.20*summit);
     colour += vec3(0.063,0.108,0.061)*hem*bright;
-    float worn = smoothstep(0.11,0.51,0.47*chlorite.r+0.29*chlorite.g+0.33*moss.g);
+    float worn = smoothstep(0.11,0.51,0.47*deposit.r+0.29*deposit.g+0.33*moss.g);
     mask *= clamp((0.25+0.60*head+0.37*hem+0.39*hanging)*dust+0.13*head,0.0,0.96);
     mask *= 0.19+0.81*worn;
     return vec4(colour,mask);
@@ -266,15 +275,15 @@ vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale,
     h.x += (0.50-traits[0].z)*0.32*h.y;
     if (any(lessThanEqual(h,vec2(0.0))) || any(greaterThanEqual(h,vec2(1.0)))) return vec4(0);
     vec2 tile = vec2(mod(id,2.0),floor(0.5*id));
-    vec3 rust = textureLod(layers,h*vec2(0.89,0.73)+tile*0.207,lod).rgb;
+    vec3 rust = textureLod(veils,h*vec2(0.89,0.73)+tile*0.207,lod).rgb;
     // Wisps sweep out from the main spine. Tear the edges into fine bands.
     h.x += wash*(0.095*(rust.r-0.5)+0.085*sin(6.7*h.y+id));
     float fade = min(min(h.x,1.0-h.x),min(h.y,1.0-h.y));
     mask *= smoothstep(0.012,0.093,fade);
     vec2 uv = (clamp(h,vec2(0.039),vec2(0.961))+tile)*0.5;
-    float iron = textureLod(growth,uv,lod+0.68).a;
-    float stain = textureLod(growth,uv,clamp(lod+3.1,4.2,6.0)).a;
-    float lace = textureLod(growth,h*vec2(0.63,0.29)+rust.r*0.021+id*0.39,lod).b;
+    float iron = textureLod(striae,uv,lod+0.68).a;
+    float stain = textureLod(striae,uv,clamp(lod+3.1,4.2,6.0)).a;
+    float lace = textureLod(striae,h*vec2(0.63,0.29)+rust.r*0.021+id*0.39,lod).b;
     float branch = smoothstep(0.036,0.62,iron);
     float veil = smoothstep(0.017,0.32,stain)*clamp(0.09+1.86*lace+0.39*rust.b,0.0,1.0);
     float dust = mix(0.32,0.91,wash)*veil;
@@ -416,9 +425,9 @@ void fragment() {
     vec3 v = cross(n,u);
     vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
     vec2 offset = vec2(seed,haze)+vec2(n.z*0.29,n.x*0.23);
-    vec3 steps = texture(growth,uv*vec2(0.32,0.21)+offset).rgb;
-    vec3 pits = texture(growth,uv.yx*0.49-offset).rgb;
-    vec3 hill = texture(layers,uv*0.24+offset).rgb;
+    vec3 steps = texture(striae,uv*vec2(0.32,0.21)+offset).rgb;
+    vec3 pits = texture(striae,uv.yx*0.49-offset).rgb;
+    vec3 hill = texture(veils,uv*0.24+offset).rgb;
     float side = (1.0-smoothstep(0.04,0.22,abs(n.y)))*(1.0-bevel);
     float etched = smoothstep(0.60,1.03,0.49*wear+0.59*hill.r+0.34*scar);
     float ridge = (steps.r-0.502)*side;
@@ -429,11 +438,19 @@ void fragment() {
     slope += bow+(hill.rg-0.50)*(0.014+0.026*wear);
     vec3 relief = (u*slope.x+v*slope.y)*smoothstep(0.04,0.28,dot(n,view));
     // Fine corrugation is brighter in reflection than in transmission.
-    // A broad bundle entering the quartz averages several growth steps.
+    // A broad bundle entering the quartz averages several striae steps.
     vec3 entry_n = normalize(n+relief*(0.39+0.29*wear));
     n = normalize(n+relief);
 
     vec3 d = refract(-view,entry_n,1.0/IOR);
+    vec3 channel = p-vec3(0,channel_level*cell.w,0);
+    vec4 drop = vec4(0.0);
+    float gain = 1.0;
+    float front_depth = 0.0;
+    float gas_light = 0.0;
+    if (owner==0 && cavity.w>0.0) {
+        drop = fluid(channel,view,seed,water_tint,d,gain,front_depth,gas_light);
+    }
     bool joined = neck>0.0 && owner<2;
     vec4 hit = joined ? sceptre_exit(p,d,owner) : escape(p,d,r,crown,chip,cell.w);
     vec3 travel = rotate_by(spin,d)*size;
@@ -470,9 +487,9 @@ void fragment() {
     float length_in_stone = reach*(0.15+1.6*size);
     vec3 mid = p+d*(0.5*hit.w);
     vec3 sample_a = p+d*(0.21*hit.w);
-    vec3 field = texture(layers,(mid.xy+mid.z*vec2(0.63,-0.87))*0.31+seed).rgb;
-    vec3 mist = texture(layers,(sample_a.zy+sample_a.x*vec2(0.61,0.57))*0.36-haze).rgb;
-    vec3 rear_grain = texture(layers,(back.xy+back.z*vec2(-0.74,0.49))*0.31+seed).rgb;
+    vec3 field = texture(veils,(mid.xy+mid.z*vec2(0.63,-0.87))*0.31+seed).rgb;
+    vec3 mist = texture(veils,(sample_a.zy+sample_a.x*vec2(0.61,0.57))*0.36-haze).rgb;
+    vec3 rear_grain = texture(veils,(back.xy+back.z*vec2(-0.74,0.49))*0.31+seed).rgb;
     float height = mid.y/cell.w;
     float base = (1.0-smoothstep(0.03,0.38,height+0.16*(field.r-0.5)));
     float drift = 0.42*field.r+0.38*mist.r+0.20*rear_grain.g;
@@ -491,7 +508,9 @@ void fragment() {
     }
     float density = 0.003+0.066*haze+0.83*base+plume*(0.085+0.86*haze);
     float fog = 1.0-exp2(-water*(density+milky));
-    vec3 dye = mix(vec3(0.53,0.21,0.075),vec3(0.085,0.184,0.31),tint*tint);
+    vec3 dye = mix(vec3(0.53,0.21,0.075),vec3(0.085,0.184,0.31),quartz_tint*quartz_tint);
+    float change = 0.0;
+    if (owner==0 && anomaly>=0.0) dye = eclipse_density(view,d,dye,change);
     vec3 trans = exp2(-water*dye);
     vec3 sky = frame*outgoing;
     vec3 turn_light = frame*mirror;
@@ -500,7 +519,7 @@ void fragment() {
     vec3 pivot = frame*rotate_by(vec4(-spin.xyz,spin.w),site-vec3(0,0.61,0));
     vec3 room = studio(normalize(sky+0.32*pivot+0.17*(frame*(back-center))*size));
     float level = clamp(0.43+0.39*wall.y-0.20*wall.x+0.24*turn_light.y+0.29*(field.g-0.5),0.0,1.0);
-    vec3 silk_light = mix(vec3(0.60,0.79,1.0),vec3(1.0,0.91,0.74),tint);
+    vec3 silk_light = mix(vec3(0.60,0.79,1.0),vec3(1.0,0.91,0.74),quartz_tint);
     vec3 deep = vec3(0.005,0.008,0.018)+silk_light*(0.004+0.046*level*level+0.014*rear_grain.g);
     deep += room*(0.057+0.061*bounce+0.029*trapped);
     vec3 body = trans*mix(deep,far_light.rgb,far_light.a);
@@ -527,8 +546,8 @@ void fragment() {
     float film = veil.a*(iris ? 1.0 : (0.12+0.87*haze)*(1.0-0.85*clarity));
     body = mix(body,body*(iris ? 0.24 : 0.67)+veil.rgb*sqrt(trans),film);
     alpha += 0.31*film;
-    if (special && inclusion==2) {
-        vec4 old = ghost(p,d,hit.w,r,crown,seed,0.70,cell.w*(0.71+0.065*seed),lod);
+    if (special && chlorite) {
+        vec4 old = ghost(p,d,hit.w,r,crown,seed,chlorite_zone,cell.w*(0.71+0.065*seed),lod);
         vec4 inner = ghost(p,d,hit.w,r,crown,1.0-seed,0.46,cell.w*(0.48+0.086*seed),lod);
         body = mix(body,inner.rgb*1.15+0.068*body,inner.a);
         body = mix(body,old.rgb+0.080*body,old.a);
@@ -547,10 +566,26 @@ void fragment() {
         fog *= 1.0-0.68*iron.a;
         alpha += 0.44*iron.a;
     }
-    vec3 milk = mix(SILVER,vec3(1.0,0.96,0.86),tint*0.58);
+    if (special && anomaly>=0.0) {
+        body = eclipse(body,channel,d,hit.w,1.0,water*dye,silk_light,fog,change,seed);
+        alpha += 0.17;
+    }
+    vec3 milk = mix(SILVER,vec3(1.0,0.96,0.86),quartz_tint*0.58);
     float cloud = clamp(0.15+0.39*level+0.24*field.g-0.19*far_light.a,0.053,0.75);
     body = mix(body,milk*(cloud+0.145*milky),fog*(0.73+0.10*bubbles));
     body += SILVER*mist.b*water*0.15*(0.28+haze)*(1.0-0.88*clarity);
+    if (drop.a>0.0) {
+        vec3 filter_color = exp2(-dye*water*front_depth/max(reach,0.001));
+        body = mix(body,body*gain+filter_color*(drop.rgb+gas_light*(1.0-0.58*fog)),drop.a);
+        alpha = mix(alpha,0.97,drop.a);
+    }
+    if (limonite) {
+        float depth = min(0.5*hit.w,0.083+0.15*scar);
+        vec3 layer = site+travel*depth;
+        float bed_height = textureLod(profile,0.5+layer.xz/(2.52*bed.xy),0.0).r;
+        float rise = layer.y-dot(layer.xz,bed.zw)-(bed_height-0.5)/1.75;
+        alpha += 0.32*stain_crystal(layer,rise,size,scar,bevel,level,silk_light,dye,depth,haze,body);
+    }
     float frost = etched*(0.12+0.24*steps.b)+scar*(0.23+0.19*hill.r);
     if (!special && size<0.225) {
         float patchiness = smoothstep(0.38,0.74,0.58*hill.r+0.42*wear);
@@ -565,6 +600,7 @@ void fragment() {
     vec3 spec = window*(0.042+0.12*grazing)*(1.0-0.54*etched-0.16*scar);
     spec += SILVER*(0.112*grazing+bevel*(0.014+0.19*max(0.0,facing.y)));
     spec += SILVER*(abs(ridge)*(0.11+0.23*wear)+0.13*length(slope))*(0.37+0.64*hill.r)*(1.0-0.42*clarity);
+    spec *= 1.0-0.52*drop.a;
     body /= (1.0+0.38*hi(body));
     float cover = site.y-dot(site.xz,bed.zw);
     vec2 foot = texture(profile,0.5+site.xz/(2.52*bed.xy)).rg;

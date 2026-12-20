@@ -8,6 +8,9 @@ uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform sampler2D geometry : repeat_disable, filter_nearest;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform float tint;
+uniform float phase;
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+#include "res://shaders/astra/common/limonite.gdshaderinc"
 uniform vec3 rock_color;
 uniform vec4 bed;
 varying flat vec4 bud_width;
@@ -87,6 +90,11 @@ void fragment() {
     spec += ice*(0.11*rim+0.16*bevel*key+abs(step_y)*0.31+0.17*length(slope));
     vec3 crumb = rock_color*(0.53+mark.g+1.6*mark.b);
     body = mix(body,crumb,0.12*(1.0-contact)+0.48*salt);
+    if (limonite) {
+        float depth = min(0.5*hit.w,0.092+0.14*scar);
+        vec3 layer = site+rotate_by(spin,d)*(depth*UV.y);
+        stain_crystal(layer,cover-relief,UV.y,scar,bevel,key,ice,vec3(density),depth,COLOR.g,body);
+    }
     body *= mix(0.71,1.06,0.42*COLOR.r+0.58*height);
     vec3 crystal = (0.62+0.39*size)*body+spec*(0.43+0.57*contact);
     ALBEDO = crystal*(0.165+0.835*contact)*(1.0-0.38*sample_bed.g*(1.0-contact));

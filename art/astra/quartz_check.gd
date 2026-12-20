@@ -98,6 +98,10 @@ func inspect(root_node: Node3D) -> void:
     if style.x: expected[Cluster.HABIT_KEYS[style.x]] = Cluster.LABELS[style.x]
     if style.y: expected[Cluster.INCLUSIONS[style.y]] = Cluster.NAMES[style.y]
     if Cluster.Stilbite.occurs(seed_id,info.kind): expected.stilbite = "Stilbite"
+    var shared := {"enhydro":"Enhydro","anomaly":"Anomaly","limonite":"Limonite stains",
+        "druzy":"Druzy coat","silver":"Silver"}
+    for key in shared:
+        if genes.has(key): expected[key] = shared[key]
     check(root_node.name==Quartz.TITLE and not root_node.is_inside_tree(),"root contract")
     check(genes==expected,"badge mismatch")
     check(root_node.has_node("Stilbite")==expected.has("stilbite"),"missing or extra companion")
@@ -118,7 +122,8 @@ func inspect(root_node: Node3D) -> void:
             glass.append_array(check_solids(part,bed,Cluster.draws(seed_id).x))
         else:
             var other := scale_mesh(part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-            check(touches(other,0,other.size(),bed),"companion loses contact")
+            if part.name==&"Stilbite":
+                check(touches(other,0,other.size(),bed),"companion loses contact")
             glass.append_array(other)
     var amount := roundi((slab.size()+glass.size())/3.0)
     check(amount<200000,"triangle budget")

@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const Point := preload("res://scripts/astra/quartz_point.gd")
 var asset_quartz_young := load("res://shaders/astra/quartz_young.gdshader") as Shader
@@ -122,10 +123,13 @@ func populate(seed_v: int, crag: Crag, points: Array[Point], roots: PackedVector
             if not _clear(site,r): continue
             _add(site,_axis(q,drift),r,r*_f(1.38,4.08))
 
-func finish(parent: Node3D, tint: float, growth: Texture2D) -> void:
+func finish(parent: Node3D, tint: float, growth: Texture2D, oxide := {}) -> void:
     if buds.is_empty(): return
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz_young
+    Inclusions.iron(mat,oxide)
+    mat.set_shader_parameter("phase",bed.phase)
+    mat.set_shader_parameter("veils",asset_inclusions)
     # Read once per vertex. Keep the same planes as the leaders without
     # a large uniform array or a separate draw call for every young point.
     var table := Image.create_from_data(3,buds.size(),false,Image.FORMAT_RGBAF,shape.to_byte_array())

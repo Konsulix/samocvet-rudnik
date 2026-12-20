@@ -12,6 +12,7 @@ uniform vec3 rock_color;
 uniform vec3 weathered;
 uniform vec3 vein;
 uniform float shift;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 
 varying vec3 site;
 varying vec3 plane;
@@ -68,6 +69,9 @@ void fragment() {
     float light = clamp(0.085+grain*4.44+0.22*dust,0.20,1.79);
     light *= (0.90+0.21*fine.g)*(1.0-0.42*crack-0.32*split_edge);
     light *= (1.0-0.65*pit+0.21*flake)*(1.0-0.93*shade);
+    if (limonite) {
+        stain_rock(-height,1.0-shade,shade,crack,broad,mid.g,pit,lip,iron,base,light);
+    }
     ALBEDO = base*light;
     grad += 0.19*vec3(fine.r-0.5,fine.g-0.5,fine.r-fine.g);
     NORMAL = normalize(to_view*(n+(grad-n*dot(grad,n))*(1.01+0.11*crust)));

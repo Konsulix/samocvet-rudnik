@@ -160,6 +160,9 @@ func world(p: Vector3) -> Vector3:
 # Project the badge onto a real face, even when a chip clipped its corner.
 func anchor(level: float, toward := Vector3.BACK) -> Array:
     var start := Vector3.UP*minf(height*level,height-0.58)
+    return project(start,toward)
+
+func project(start: Vector3, toward: Vector3) -> Array:
     var ray := frame.transposed()*toward.normalized()
     var t := INF
     var outward := Vector3.UP

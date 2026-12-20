@@ -3,9 +3,7 @@ varying vec4 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 
-vec3 rotate_by(vec4 q, vec3 v) {
-    return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);
-}
+#include "res://shaders/astra/common/optics.gdshaderinc"
 
 mat3 optical_frame(mat3 m, vec4 orientation) {
     return mat3(normalize(m*rotate_by(orientation,vec3(1,0,0))),
@@ -15,8 +13,6 @@ mat3 optical_frame(mat3 m, vec4 orientation) {
 
 const float IOR = 1.544;
 const vec3 SILVER = vec3(0.79,0.92,1.0);
-float hi(vec3 v) { return max(max(v.x,v.y),v.z); }
-float lo(vec3 v) { return min(min(v.x,v.y),v.z); }
 float sq(float v) { return v*v; }
 
 // Three projections describe all six side faces. The alternate triplets
@@ -84,12 +80,12 @@ vec3 studio(vec3 v) {
     float left = v.x+0.23*v.z-0.16*v.y;
     float right = v.x-0.43*v.z+0.13*v.y;
     float key = (1.0-smoothstep(0.036,0.15,abs(left+0.66)))*smoothstep(-0.41,0.17,v.y);
-    float panel = (1.0-smoothstep(0.018,0.076,abs(right-0.84)))*smoothstep(-0.65,0.33,v.y);
+    float strip = (1.0-smoothstep(0.018,0.076,abs(right-0.84)))*smoothstep(-0.65,0.33,v.y);
     float gold = (1.0-smoothstep(0.006,0.056,abs(left-0.13)))*smoothstep(-0.93,-0.45,-v.z);
     float high = smoothstep(0.77,0.98,v.y+0.16*v.x);
     float slit = 1.0-smoothstep(0.006,0.032,abs(v.y-0.26+0.16*v.x));
     vec3 light = mix(vec3(0.012,0.016,0.033),vec3(0.31,0.47,0.69),sky*sky);
     light += vec3(0.97,1.0,1.0)*(key*5.1+high*3.1);
-    light += vec3(0.52,0.77,1.0)*(panel*6.4+slit*1.54);
+    light += vec3(0.52,0.77,1.0)*(strip*6.4+slit*1.54);
     return light+vec3(1.0,0.77,0.49)*(3.66*gold);
 }
