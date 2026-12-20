@@ -29,7 +29,10 @@ varying vec4 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 
-#include "res://shaders/astra/common/optics.gdshaderinc"
+uniform float layer_y;
+uniform vec3 flake_tint;
+#include "res://shaders/astra/common/crystal.gdshaderinc"
+#include "res://shaders/astra/common/chlorite.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -245,19 +248,28 @@ void fragment() {
     // Adjacent faces advance at different rates. Keep the striae transverse
     // but give each face its own spacing, interruptions and etched patches.
     float facet = fract(seed*13.7+dot(n,vec3(2.15,3.8,1.71)));
-    vec4 growth = texture(fields,st*vec2(0.46,0.21+0.16*facet)+vec2(seed+facet,phase+0.63*seed));
+    vec4 striae = texture(fields,st*vec2(0.46,0.21+0.16*facet)+vec2(seed+facet,phase+0.63*seed));
     float frost = young*smoothstep(0.42,0.89,wear*0.74+0.41*facet+0.16*broken)
-            *smoothstep(0.33,0.76,growth.r+0.28*growth.g+0.24*broken);
-    float steps = (growth.b-0.48)*side;
-    float etched = growth.a*wear*(0.71-0.55*side+1.25*frost);
-    float scars = broken*(growth.r-0.5+growth.g*0.53);
-    vec2 warp = vec2(0.027*across+0.021*(growth.r-0.5),steps*0.164+0.012*(face.y-0.52*h));
+            *smoothstep(0.33,0.76,striae.r+0.28*striae.g+0.24*broken);
+    float steps = (striae.b-0.48)*side;
+    float etched = striae.a*wear*(0.71-0.55*side+1.25*frost);
+    float scars = broken*(striae.r-0.5+striae.g*0.53);
+    vec2 warp = vec2(0.027*across+0.021*(striae.r-0.5),steps*0.164+0.012*(face.y-0.52*h));
     warp *= wear+0.17;
-    warp += frost*vec2(0.17*(growth.g-0.23),0.28*steps+0.085*(growth.r-0.5));
+    warp += frost*vec2(0.17*(striae.g-0.23),0.28*steps+0.085*(striae.r-0.5));
     warp += vec2(0.086,-0.128)*etched+vec2(-0.183,0.21)*scars;
     vec3 normal = normalize(n+vec3(warp.x*along.x,warp.y,warp.x*along.y));
     vec3 ray = refract(eye,normal,0.648);
     vec3 start = face-0.011*n;
+    vec3 core = start-vec3(0,layer_y,0);
+    vec4 drop = vec4(0.0);
+    float gain = 1.0;
+    float front_depth = 0.0;
+    float gas_light = 0.0;
+    if (id==0 && cavity.w>0.0) {
+        drop = fluid(core,-eye,seed,mix(vec3(0.74,0.79,0.89),vec3(1.0,0.66,0.37),warm),
+                     ray,gain,front_depth,gas_light);
+    }
     vec3 basal = rotate_by(vec4(-spin.xyz,spin.w),vec3(shelf.z,-1.0,shelf.w));
     float elevation = site.y-dot(site.xz,shelf.zw);
     vec4 seam = vec4(basal,dot(basal,face)+(burial+elevation)/radius);
@@ -321,6 +333,10 @@ void fragment() {
     if (morion) depth *= mix(1.36,2.17,smoothstep(0.145,0.76,level));
     depth *= 1.0-0.206*minor;
     vec3 absorption = dye*depth;
+    float hue = 0.0;
+    if (id==0 && anomaly>=0.0) {
+        absorption = 0.693147*eclipse_density(-eye,ray,absorption*1.442695,hue);
+    }
     vec3 trans = exp(-absorption*length_in);
     vec3 first = frame*hit.xyz;
     vec3 turn = frame*bounce;
@@ -359,10 +375,31 @@ void fragment() {
             0.146*milk+(0.131*wear+0.03)*veil)*(0.24+0.76*window)*exp(-0.54*depth*hit.w);
     float pixel = clamp(length(fwidth(cell.xyz))*0.54,0.002,0.096);
     if (radius>0.078) body = inside_quartz(body,start,ray,hit.w,h,id,absorption,seed,wear,pixel);
+    // The common layers use base-two extinction. In smoky quartz the
+    // chord and its absorption coefficient are both in prism radii.
+    vec3 attenuation = absorption*1.442695;
+    if (id==0 && anomaly>=0.0) {
+        body = eclipse(body,core,ray,hit.w,1.0,attenuation*hit.w,silk,0.15*veil,hue,seed);
+    }
+    if (id==0 && chlorite) {
+        vec4 flakes = chlorite_layer(core,ray,hit.w,2.0,attenuation,seed);
+        body = mix(body,flakes.rgb*flake_tint+body*0.08,flakes.a);
+    }
+    if (drop.a>0.0) {
+        vec3 wet = (drop.rgb+gas_light*(1.0-0.26*veil))*exp(-absorption*front_depth);
+        body = mix(body,body*gain+wet,drop.a);
+    }
     float height = clamp(face.y/h,0.0,1.0);
     // Same folded ledge as Layout.top, including small second-generation feet.
     float lift = elevation-0.038*sin(4.1*site.x+phase+1.6*site.z)
                     -0.026*sin(7.7*site.z-2.1*site.x+phase*2.7);
+    if (limonite) {
+        float penetration = min(hit.w*0.5,0.09+0.12*broken);
+        vec3 step_in = rotate_by(spin,ray)*penetration*radius;
+        float rise = lift+step_in.y-dot(step_in.xz,shelf.zw);
+        stain_crystal(site+step_in,rise,radius,broken,bevel,(frame*n).y,silk,
+                      attenuation,penetration,veil,body);
+    }
     float touch = smoothstep(-0.028,0.086+radius*0.68,lift);
     float ao = mix(0.056,1.0,touch);
     float grazing = 1.0-clamp(dot(normal,-eye),0.0,1.0);
@@ -370,18 +407,18 @@ void fragment() {
     vec3 reflected = frame*reflect(eye,normal);
     vec3 shift = frame*face*radius;
     vec3 r = normalize(reflected+shift*0.59);
-    vec3 spec = reflectors(r)*fresnel*(0.73+0.47*growth.r);
+    vec3 spec = reflectors(r)*fresnel*(0.73+0.47*striae.r);
     // Retain narrow edge lights while easing the widest panel reflections
     // on weathered prism faces. Growth steps interrupt their trailing edge.
     float diffusion = side*(1.0-bevel)*smoothstep(0.07,0.45,hi(spec));
-    spec *= 1.0-diffusion*(0.075+wear*(0.093+0.16*growth.g+0.11*abs(steps)));
+    spec *= 1.0-diffusion*(0.075+wear*(0.093+0.16*striae.g+0.11*abs(steps)));
     spec += vec3(0.648,0.764,0.929)*(0.093*pow(grazing,4.0)+bevel*(0.005+0.132*max(0.0,r.y)));
     spec += vec3(0.86,0.91,1.0)*(abs(steps)*0.128+0.122*etched)*wear*(0.39+0.61*height);
-    spec += vec3(0.625,0.63,0.69)*broken*(0.039+0.247*growth.g+0.126*growth.r);
-    float edge_light = smoothstep(0.22,0.66,growth.r+0.27*growth.g);
+    spec += vec3(0.625,0.63,0.69)*broken*(0.039+0.247*striae.g+0.126*striae.r);
+    float edge_light = smoothstep(0.22,0.66,striae.r+0.27*striae.g);
     spec *= mix(1.0,0.32+0.76*edge_light,bevel);
     spec *= 1.0-0.74*frost;
-    vec3 scatter = vec3(0.61,0.623,0.657)*(0.24+0.16*(frame*n).y+0.26*growth.g+0.23*etched);
+    vec3 scatter = vec3(0.61,0.623,0.657)*(0.24+0.16*(frame*n).y+0.26*striae.g+0.23*etched);
     body = mix(body,scatter,0.66*frost);
     ALBEDO = max(vec3(0.001),body*ao*(1.0-fresnel)+spec*(0.34+0.66*ao));
 }

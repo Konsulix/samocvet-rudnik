@@ -8,6 +8,7 @@ uniform sampler2D contact : repeat_disable, filter_linear_mipmap;
 uniform float span;
 uniform float phase;
 uniform int lithology;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 
 varying vec3 site;
 varying vec3 cut;
@@ -82,6 +83,9 @@ void fragment() {
     float shadow = imprint*(1.0-smoothstep(0.08,0.47,UV.x))*(1.0-0.64*UV.y);
     float cavity = (0.42+0.58*COLOR.r)*(1.0-0.89*shadow);
     color *= (1.0-UV.y*0.11)*(1.0+0.21*(COLOR.b-0.5));
+    if (limonite) {
+        stain_rock(UV.x,1.0-imprint,shadow,fault,scan,grit,1.0-COLOR.r,crust,oxide,color,cavity);
+    }
     ALBEDO = color*cavity;
     ROUGHNESS = 0.90-0.08*chip-0.057*vein-0.13*UV.y;
     SPECULAR = 0.085+0.028*chip+0.06*UV.y;

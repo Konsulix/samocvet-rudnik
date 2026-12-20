@@ -8,20 +8,56 @@ const Cut := preload("res://scripts/astra/smoky_cut.gd")
 const Matrix := preload("res://scripts/astra/smoky_matrix.gd")
 const Spar := preload("res://scripts/astra/smoky_spar.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
 const FIELDS := "res://assets/astra/smoky_fields.png"
 const VIEW_AXIS := Vector3(0,0.17,1)
+const SHARED := {
+    "enhydro":{"chance":0.21, "max_wear":1.0, "min_light":0.24, "grade":0.95, "height":0.51},
+    "anomaly":{"chance":0.18, "tint":Vector3(1.0,0.74,0.43), "scale":1.39,
+        "density":0.98, "cubic":false, "shift":0.42, "height":0.55},
+    "chlorite":{"chance":0.24, "zone":0.401, "flakes":true, "height":0.48,
+        "tint":Vector3(1.13,1.34,1.16)},
+    "limonite":{"chance":0.13, "tint":Vector3(1.16,0.93,0.68), "density":0.94, "height":1.35},
+    "druzy":{"chance":0.14, "scale":1.30, "density":0.01, "slope":-0.08,
+        "front":0.18, "tint":Vector3(1.0,0.91,0.79), "bounce":0.45},
+    "silver":{"chance":0.12, "scale":0.94, "clusters":3, "shine":0.87, "bounce":0.49}
+}
+const LABELS := {"enhydro":"Enhydro","anomaly":"Anomaly","chlorite":"Chlorite phantom",
+        "druzy":"Druzy coat","limonite":"Limonite stains","silver":"Silver"}
 
 static func rock_share(seed_v: int) -> Dictionary:
     return Layout.rock_share(seed_v)
 
+static func _shared(seed_v: int, plan: Layout) -> Array[String]:
+    # Keep every accepted inclusion. Only one new feature occupies the
+    # main optical window. Surface deposits have their own rolls.
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_v ^ 0x7d519ab3
+    var clear := plan.inside==Layout.Inside.NONE and not plan.morion
+    var picks := Inclusions.draw(rng,SHARED,plan.wear,Vector3(0.82,1.24,1.59)*plan.opacity,clear)
+    if not clear: picks.erase("enhydro")
+    if "enhydro" in picks: picks.erase("anomaly")
+    if not clear or "anomaly" in picks or "enhydro" in picks: picks.erase("chlorite")
+    var capacity := 4-int(plan.inside!=Layout.Inside.NONE)-int(plan.morion)-int(plan.guest!=Layout.Guest.NONE)
+    while picks.size()>capacity: picks.pop_back()
+    return picks
+
 static func build(seed_v: int) -> Node3D:
     var plan := Layout.new(seed_v)
     plan.grow()
-    var root := Node3D.new()
+    var common := _shared(seed_v,plan)
+    var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     root.name = TITLE
     var rock := Matrix.new()
     rock.make(seed_v,plan)
-    rock.batch.finish(root,"Lode",rock.material(),"base")
+    var lode := rock.material()
+    Inclusions.iron(lode,SHARED.limonite if "limonite" in common else {})
+    rock.batch.finish(root,"Lode",lode,"base")
     var crystals := Batch.new()
     for cut in plan.prisms:
         cut.emit(crystals)
@@ -46,13 +82,17 @@ static func build(seed_v: int) -> Node3D:
     if plan.morion:
         genes["morion"] = "Morion"
         sites["morion"] = [_front(crystals,plan.prisms[0].pin(0.91))]
+    var spar := Spar.new()
     if plan.guest!=Layout.Guest.NONE:
         var guest: String = Layout.GUESTS[plan.guest]
         genes[guest.to_snake_case()] = guest
-        var spar := Spar.new()
         var anchor := spar.add_to(root,plan,seed_v)
         spar.in_glass(glass)
         sites[guest.to_snake_case()] = [_guest_pin(spar.batch,crystals,anchor)]
+    _interior(root,plan,glass,crystals,common,genes,sites)
+    var grains := Batch.new()
+    if "druzy" in common or "silver" in common:
+        _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
@@ -63,6 +103,83 @@ static func build(seed_v: int) -> Node3D:
     if plan.morion: shade = shade.lerp(Color("7393a1"),0.53)
     root.set_meta("glow",shade)
     return root
+
+static func _interior(root: Node3D,plan: Layout,glass: ShaderMaterial,crystals: Batch,
+        common: Array[String],genes: Dictionary,sites: Dictionary) -> void:
+    var lead := plan.prisms[0]
+    for key in common:
+        if key=="silver" or key=="druzy": continue
+        genes[key] = LABELS[key]
+        if key=="limonite":
+            # Pick a front-facing growth just above the folded bed.
+            var best := -INF
+            var pin := lead.pin(0.2)
+            for cut in plan.prisms:
+                if cut.crown.w>0.5: continue
+                var anchor := cut.pin(0.38)
+                var p: Vector3 = anchor[0]
+                var rise := p.y-plan.top(Vector2(p.x,p.z))
+                var score := p.z+cut.radius-3.0*absf(rise-0.074)
+                if score>best:
+                    best = score
+                    pin = anchor
+            sites[key] = [_front(crystals,pin)]
+            continue
+        var level: float = lead.height*SHARED[key].height
+        glass.set_shader_parameter("layer_y",level)
+        var center := lead.origin+lead.frame.y*level*lead.radius
+        if root is Enhydro:
+            var bounds: Array[Plane] = []
+            for plane in lead.planes:
+                bounds.append(Plane(lead.frame*plane.normal,plane.d-plane.normal.y*level))
+            root.shape(bounds,lead.radius,SHARED.enhydro.grade,plan.warm,plan.hand)
+            root.seal(glass)
+            center += root.origin*lead.radius
+        if key=="chlorite": glass.set_shader_parameter("flake_tint",SHARED.chlorite.tint)
+        sites[key] = [_front(crystals,[center,Vector3.BACK])]
+    Inclusions.bind(glass,genes,plan.hand,lead.phase,SHARED)
+
+static func _coatings(root: Node3D,seed_v: int,rock: Matrix,crystals: Batch,spar: Batch,grains: Batch,
+        common: Array[String],genes: Dictionary,sites: Dictionary) -> void:
+    var plan := rock.plan
+    var cover := TriangleMesh.new()
+    cover.create_from_faces(crystals.positions+spar.positions)
+    var front := func(p: Vector3) -> bool:
+        return cover.intersect_segment(p,p+VIEW_AXIS*5.0).is_empty()
+    var reserved := func(p: Vector3,r: float) -> bool:
+        return not spar.positions.is_empty() and Vector2(p.x,p.z).distance_to(plan.visitor)<0.29+r
+    var cores := PackedVector4Array()
+    var faces: Array[Facets] = []
+    for i in plan.leaders:
+        var cut := plan.prisms[i]
+        var p := cut.origin+cut.frame.y*cut.radius*cut.height*0.49
+        cores.append(Vector4(p.x,p.y,p.z,cut.radius))
+        if "druzy" in common:
+            var gem := Facets.new(cut.origin,cut.frame,cut.radius)
+            for j in cut.faces.size():
+                gem.add(cut.faces[j],cut.planes[j].normal)
+            faces.append(gem)
+    if "druzy" in common:
+        var windows := {}
+        for key in sites: windows[key] = sites[key][0][0]
+        var coat := Druzy.new(seed_v,grains,faces,windows,SHARED.druzy,reserved,front)
+        if not coat.pin.is_empty():
+            genes["druzy"] = LABELS.druzy
+            sites["druzy"] = [coat.pin]
+    var up := Vector3(-plan.slope.x,1,-plan.slope.y).normalized()
+    var frame := Basis(Quaternion(Vector3.UP,up))
+    if "silver" in common:
+        var ore := Silver.new(seed_v,grains,SHARED.silver,rock.batch,frame,plan.thickness,
+                0.095*plan.hand,plan.phase,reserved,front)
+        if not ore.pin.is_empty():
+            genes["silver"] = LABELS.silver
+            sites["silver"] = [ore.pin]
+    var mat := Grains.material(cores,Vector3(0.36,0.25,0.18),SHARED.druzy,SHARED.silver)
+    mat.set_shader_parameter("strata",frame.transposed())
+    mat.set_shader_parameter("phase",plan.phase)
+    mat.set_shader_parameter("stone",load(Matrix.GRANITE))
+    mat.set_shader_parameter("relief",load(Matrix.RELIEF))
+    Grains.finish(root,grains,mat)
 
 ## A projected point on one growth can sit behind the next leaf of the same
 ## sheaf. Snap to the closest actual triangle, including the raised bevel.
