@@ -19,6 +19,7 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 
+const Floater := Seam.Floater
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var film := Rainbow.new()
 
@@ -49,6 +50,7 @@ var axes := PackedVector4Array()
 var chips := PackedVector4Array()
 
 static func rock_share(seed_v: int) -> Dictionary:
+    if Floater.occurs(seed_v,0.08): return {"kind":"none","open":0.0}
     return RockShare.roll(seed_v ^ 0x45b7e11,Vector3(0.21,0.42,0.61))
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
@@ -59,7 +61,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     var margin := Vector2(1.17,1.26)
     if share.kind=="compact": margin = Vector2.ONE
     if share.kind=="wide": margin = Vector2(1.39,1.56)
-    seam = Seam.new(seed_v,margin)
+    seam = Seam.new(seed_v,margin,share.kind=="none")
     _draw_shared(seed_v)
     var root: Node3D = Enhydro.new() if "enhydro" in shared else Node3D.new()
     root.name = TITLE
@@ -71,9 +73,11 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if seam.companion!=Seam.Companion.NONE:
         guest = Companion.new(seed_v,growth)
         guest.finish(root,VEILS)
-    var sites := Sites.new(seam,guest)
-    growth.slot = sites.slot
-    growth.grow()
+    var sites: Sites
+    if seam.bed:
+        sites = Sites.new(seam,guest)
+        growth.slot = sites.slot
+        growth.grow()
     if integ<88:
         _damage(seed_v,integ)
     var glass := Batch.new()
@@ -88,6 +92,24 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if film.area>0:
         labels.genes["irid"] = film.label()
         labels.grown["irid"] = [film.pin]
+    if seam.bed: _matrix(root,seed_v,glass)
+    var mat := _optics()
+    if root is Enhydro:
+        root.seal(mat)
+    glass.finish(root,"Spar",mat)
+    root.get_child(-1).set_meta("crystal",true)
+    root.set_meta("rock_share",share)
+    if sites:
+        sites.publish(root,glass,growth.young,coats,guest)
+    else:
+        Floater.publish(root)
+    _weigh(root,glass)
+    root.set_meta("astra_genes",labels.genes)
+    root.set_meta("grown",labels.grown)
+    root.set_meta("glow",seam.glow)
+    return root
+
+func _matrix(root: Node3D,seed_v: int,glass: Batch) -> void:
     seam.bed.bake(growth.young)
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/calcite_host.gdshader")
@@ -107,18 +129,6 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     growth.young.finish(root,"Druse",late)
     if not growth.young.positions.is_empty():
         root.get_child(-1).set_meta("crystal",true)
-    var mat := _optics()
-    if root is Enhydro:
-        root.seal(mat)
-    glass.finish(root,"Spar",mat)
-    root.get_child(-1).set_meta("crystal",true)
-    root.set_meta("rock_share",share)
-    sites.publish(root,glass,growth.young,coats,guest)
-    _weigh(root,glass)
-    root.set_meta("astra_genes",labels.genes)
-    root.set_meta("grown",labels.grown)
-    root.set_meta("glow",seam.glow)
-    return root
 
 # Integrate the closed triangle shells in root space. Indexed rock,
 # faceted spar and young calcite all have a consistent winding.
@@ -138,7 +148,7 @@ func _weigh(root: Node3D, glass: Batch) -> void:
         if part is MeshInstance3D:
             var box: AABB = part.get_aabb()
             bounds = bounds.merge(box) if bounds.has_volume() else box
-    var rock := _volume(seam.bed.points,seam.bed.indices)
+    var rock := _volume(seam.bed.points,seam.bed.indices) if seam.bed else 0.0
     var mineral := _volume(glass.positions)+_volume(growth.young.positions)
     root.set_meta("mass",{"rock":rock*1.47,"min":mineral*MASS_K,
             "span":bounds.get_longest_axis_size(),"units":mineral})
@@ -180,14 +190,17 @@ func _optics() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/calcite.gdshader")
     _bind(mat)
-    seam.bed.bind(mat)
+    if seam.bed:
+        seam.bed.bind(mat)
+        mat.set_shader_parameter("vug_height",seam.bed.hollow)
+    else:
+        mat.set_shader_parameter("floating",true)
     mat.set_shader_parameter("veils",VEILS)
     mat.set_shader_parameter("terraces",TERRACES)
     if seam.deposit==Seam.Deposit.OXIDE:
         mat.set_shader_parameter("fern_map",load("res://assets/astra/calcite_oxide.png"))
     if guest:
         guest.bind(mat)
-    mat.set_shader_parameter("vug_height",seam.bed.hollow)
     mat.set_shader_parameter("water",seam.core)
     mat.set_shader_parameter("rim_tint",seam.rim)
     mat.set_shader_parameter("calcite_density",seam.density)
@@ -212,6 +225,7 @@ func _draw_shared(seed_v: int) -> void:
     var choices := Inclusions.draw(rng,SHARED,lead.wear,absorption,true)
     var occupied := seam.deposit!=Seam.Deposit.NONE
     for key in choices:
+        if not seam.bed and key in ["limonite","silver","druzy"]: continue
         if key in ["enhydro","anomaly","chlorite"]:
             if occupied: continue
             occupied = true

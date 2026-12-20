@@ -10,6 +10,7 @@ uniform vec3 ore_low;
 uniform vec3 ore_span = vec3(1.0);
 uniform int ore_kind;
 uniform float vug_height;
+uniform bool floating = false;
 uniform float calcite_density;
 uniform vec3 water;
 uniform vec3 rim_tint;
@@ -122,7 +123,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     float inner = segment(kernel,depth);
     if (bounce>0.0) inner += 0.73*segment(layers(first-offset,last_dir,a,b,c,r),back);
     float total = depth+0.73*back;
-    float base = 1.0-smoothstep(-0.22,0.83,(site.y-dot(site.xz,vec2(shelf.z,-shelf.w)))/radius);
+    float base = floating ? 0.0 : 1.0-smoothstep(-0.22,0.83,(site.y-dot(site.xz,vec2(shelf.z,-shelf.w)))/radius);
     float depth_scale = (radius*1.78+0.224)*calcite_density*(0.62+0.54*salt)*(0.56+0.91*mottling);
     float length_v = total*depth_scale;
     float shadow = smoothstep(0.0,0.35,total);
@@ -258,8 +259,8 @@ void fragment() {
         vec3 film = rainbow(UV2,xy,dot(n,v),frost,COLOR.r,0.84);
         spec += mix(film,vec3(hi(film)),0.13);
     }
-    float h = textureLod(bed_profile,0.5+site.xz/shelf.xy,0.0).r;
-    float height = site.y-(h*255.0-106.0)/84.0;
+    float h = floating ? 0.0 : textureLod(bed_profile,0.5+site.xz/shelf.xy,0.0).r;
+    float height = floating ? 1.0 : site.y-(h*255.0-106.0)/84.0;
     float shade = (0.39+0.61*contact)*(0.34+0.66*smoothstep(-0.015,0.17,height));
     float alpha = clamp(glass.a+0.58*hi(spec)+0.4*grazing+0.31*chalk,0.16,1.0);
     if (ore_kind!=0) {

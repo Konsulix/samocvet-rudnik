@@ -24,6 +24,7 @@ func _init(seed_v: int, layout: Seam) -> void:
     patch.seed = rng.randi()
     patch.frequency = rng.randf_range(2.2,4.7)
     patch.fractal_octaves = 2
+    if not bed: return
     for i in bed.points.size():
         var p := bed.points[i]
         if bed.normals[i].y<0.24 or bed.tints[i].r<0.17:

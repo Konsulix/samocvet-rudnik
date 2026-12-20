@@ -5,16 +5,18 @@ extends RefCounted
 const Habit := preload("res://scripts/astra/calcite_habit.gd")
 const Host := preload("res://scripts/astra/calcite_host.gd")
 const Form := Habit.Form
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const MAX_GEMS := 10
 
-enum Group { CREST, LANCE, TWIN, STEPS, SPAR, VUG }
+enum Group { CREST, LANCE, TWIN, STEPS, SPAR, VUG, FRAME, FREE }
 enum Body { HONEY, ROSE, TIDE, BLUE, FIG, CLEAR }
 enum Deposit { NONE, HEMATITE, OXIDE, MILK, GREEN, PEARL }
 enum Companion { NONE, AZURITE, COPPER }
 const ENABLE_COPPER := true
 const ENABLE_AZURITE := false
-const GROUP_KEYS := ["","atypical","twin","nailheads","iceland_spar","atypical"]
-const GROUP_NAMES := ["Dogtooth","Atypical habit","Twin","Nailheads","Iceland spar","Atypical habit"]
+const GROUP_KEYS := ["","","twin","nailheads","iceland_spar","",Atypical.KEY,"floater"]
+const GROUP_NAMES := ["Dogtooth","Double point","Twin","Nailheads","Iceland spar","Vug",Atypical.LABEL,"Floater"]
 const DEPOSIT_KEYS := ["","phantom","inkspots","zoned","phantom","phantom"]
 const DEPOSIT_NAMES := ["","Phantom","Dark inclusions","Zoned","Phantom","Phantom"]
 const COMPANION_NAMES := ["","Azurite","Copper lace"]
@@ -45,13 +47,14 @@ var glow: Color
 var ink: Vector4
 var profile: Vector3
 
-func _init(seed_v: int, margin := Vector2.ONE) -> void:
+func _init(seed_v: int, margin := Vector2.ONE, floating := false) -> void:
     rng.seed = seed_v ^ 0x384fd91
     scars.seed = seed_v ^ 0x79088d6
     var rolls := RandomNumberGenerator.new()
     rolls.seed = seed_v ^ 0x15502ab9
     var h := rolls.randf()
-    if h<0.30: group = Group.CREST
+    if floating: group = Group.FREE
+    elif h<0.30: group = Atypical.choose(h,0.225,0.075,[Group.FRAME],Group.CREST) as Group
     elif h<0.47: group = Group.LANCE
     elif h<0.62: group = Group.TWIN
     elif h<0.77: group = Group.STEPS
@@ -90,6 +93,10 @@ func _init(seed_v: int, margin := Vector2.ONE) -> void:
             rolls.randi_range(0,2),rolls.randf_range(-0.24,0.24))
     profile = Vector3(rolls.randf(),rolls.randf(),rolls.randf())
     hand = 1.0 if rng.randf()<0.5 else -1.0
+    if floating:
+        companion = Companion.NONE
+        Floater.grow(rng,_free_body,_f(1.62,1.96),_f(0.68,0.8),rng.randi_range(0,3))
+        return
     var width := _f(0.89,1.08)
     var depth := _f(0.57,0.75)
     var height := _f(0.42,0.62)
@@ -109,6 +116,44 @@ func _init(seed_v: int, margin := Vector2.ONE) -> void:
         Group.STEPS: _steps()
         Group.SPAR: _spar()
         Group.VUG: _vug()
+        Group.FRAME: _frame()
+
+func _free_body(foot: Vector3,axis: Vector3,length: float,r: float,roll: float,_both: bool) -> void:
+    var basis := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
+    var center := foot+axis*length*(0.5 if gems.is_empty() else 0.21)
+    var widths := Vector3(_f(0.69,0.96),_f(1.04,1.33),_f(0.88,1.1))
+    var gem := Habit.new(center,basis,r,Form.RHOMB,clampf(length/(2*r),0.94,1.45),
+            0.0,_f(0.89,1.07),wear,scars.randf(),widths)
+    gem.finish(scars,Plane(),Plane())
+    gems.append(gem)
+
+# Skeletal growth along four edges of the same cleavage rhombohedron.
+# Invert the plane normals to lay out the bars in oblique face coordinates.
+func _frame() -> void:
+    var h := _f(0.93,1.08)
+    var r := _f(0.49,0.56)
+    var front := Vector3(hand*_f(0.12,0.36),_f(0.02,0.26),1).normalized()
+    var up := Vector3(hand*_f(-0.45,0.37),1,0).slide(front).normalized()
+    var x := (front*h-up).normalized()
+    var y := (front+up*h).normalized()
+    var basis := Basis(x,y,x.cross(y))
+    var n := Vector3(1,1/h,0)
+    var dual := Basis(n,n.rotated(Vector3.UP,TAU/3),n.rotated(Vector3.UP,2*TAU/3)).inverse()
+    var reach := Vector3(0.55,_f(1.34,1.57),_f(1.29,1.48))
+    var center := ground(0,-0.05)+Vector3.UP*r*1.94
+    var low := INF
+    for side: float in [1.0,-1.0]:
+        for j in [1,2]:
+            var span := reach
+            span[j] = _f(0.31,0.45)
+            span.x *= _f(0.84,1.14)
+            var shift := dual[j]*side*(reach[j]-span[j])
+            var gem := _make(center+basis*shift*r,basis,r,Form.RHOMB,h,0.0,0.71,Plane(),span)
+            for poly in gem.faces:
+                for v in poly:
+                    var p := gem.to_root(v)
+                    low = minf(low,p.y-bed.point(p.x,p.z).y)
+    for gem in gems: gem.center.y -= low+0.14
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)

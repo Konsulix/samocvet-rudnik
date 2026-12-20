@@ -77,6 +77,7 @@ vec3 into_air(vec3 k,vec3 n,out float tir) {
 // Take the colour from the very same texel as the final height.
 vec3 rock_hit(vec3 p,vec3 ray,float bound,bool outside) {
     const vec3 miss = vec3(8.0,0.0,0.0);
+    if (floating) return miss;
     vec3 n = vec3(-shelf.z,1,shelf.w);
     float descent = -dot(ray,n);
     float h = dot(p,n);
