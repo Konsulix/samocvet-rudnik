@@ -17,6 +17,7 @@ varying vec3 site;
 varying vec3 position_view;
 varying vec3 normal_site;
 varying flat mat3 object_to_view;
+varying flat vec2 film_drift;
 
 void vertex() {
     site = VERTEX;
@@ -24,6 +25,12 @@ void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     object_to_view = m*(1.0/length(m[0]));
     position_view = object_to_view*VERTEX;
+    film_drift = vec2(0.0);
+    if (film.w>0.0) {
+        // A minute per orbit also closes smoothly when TIME wraps at 3600 s.
+        highp float phase = TIME*(6.28318530718/60.0);
+        film_drift = vec2(0.11*cos(phase),0.075*sin(phase));
+    }
 }
 
 float ribbon(float x,float width,float blur) {
@@ -123,6 +130,8 @@ void fragment() {
     }
     if (film.w>0.0) {
         vec3 delta = (site-film.xyz)/film.w;
+        // Let the film creep at different depths while pits and grain stay fixed.
+        delta.xy -= film_drift*(1.0+0.35*delta.z);
         float reach = length(delta*vec3(0.84,1.21,1.0));
         float island = reach+0.51*(wide.b-0.5)+0.30*(data.b-0.5)-0.25*pit;
         float cover = 1.0-smoothstep(0.72,1.10,island);
