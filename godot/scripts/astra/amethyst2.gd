@@ -118,13 +118,13 @@ static func recipe(seed_v: int) -> Dictionary:
     return {form = form, rock = host, zone = zone, stepped = stepped,
             hue = hue, shade = shade, age = age, share = share, companion = companion}
 
-static func build(seed_v: int) -> Node3D:
-    return new()._grow(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._grow(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
-func _grow(seed_v: int) -> Node3D:
+func _grow(seed_v: int, integ: int) -> Node3D:
     recipe_v = recipe(seed_v)
     rng.seed = seed_v ^ 0x22f96132
     wear_rng.seed = seed_v ^ 0x38d068e7
@@ -156,7 +156,8 @@ func _grow(seed_v: int) -> Node3D:
     if recipe_v.companion!="":
         guest = Associate.new(seed_v,bed,points,recipe_v.companion)
         genes[recipe_v.companion] = BADGES[recipe_v.companion]
-    var root := _shared(seed_v)
+    _damage(seed_v,integ)
+    var root := _shared(seed_v,integ)
     root.name = TITLE
     bed.build(root)
     Inclusions.iron(bed.material,SHARED.limonite if "limonite" in genes else {})
@@ -493,11 +494,36 @@ func _last_crop(seed_v: int) -> void:
             bed.contact(p,r*2.39+0.014,0.97)
             _point(p-d*depth,d,r,depth+r*_f(1.32,2.69),false,_f(0,TAU),"edge")
 
+# Impacts follow the original growth and use a separate stream. The lead
+# retains its base, and the bridge keeps the span between its two supports.
+func _damage(seed_v: int, integ: int) -> void:
+    if integ>=88: return
+    var stage := 1 if integ>=70 else (2 if integ>=50 else 3)
+    var blows := RandomNumberGenerator.new()
+    blows.seed = seed_v ^ 0x7d24f101
+    var lead := points[0]
+    var strike := Vector3(hand*0.62,0.12,1.0)
+    lead.impact(stage,strike,recipe_v.form=="bridge")
+    if stage==1: return
+    for i in range(1,mini(points.size(),12)):
+        var gem := points[i]
+        if gem.purpose=="stem" or (recipe_v.form=="bridge" and i<3): continue
+        if gem.radius<0.094 and i>=6: continue
+        var strength := stage-1
+        if stage==3 and (i<=3 or blows.randf()<0.45): strength = 3
+        if i>3 and blows.randf()>0.54: continue
+        gem.impact(strength,Vector3(blows.randf_range(-1,1),0.17,1))
+    # A blow across a geode also tears out a patch of the small inner points.
+    if stage==3 and bed.geode:
+        for i in range(points.size()-1,11,-1):
+            if points[i].foot.distance_squared_to(lead.foot)<0.31*0.31:
+                points.remove_at(i)
+
 func _bake_points(root: Node3D) -> void:
     anchors.resize(LIMIT)
     frames.resize(LIMIT)
     shapes.resize(LIMIT)
-    chips.resize(LIMIT*3)
+    chips.resize(LIMIT*5)
     for prism in points:
         var id := -2 if prism.purpose=="edge" else -1
         if count<LIMIT and (prism.radius>=0.094 or count<6):
@@ -509,7 +535,7 @@ func _bake_points(root: Node3D) -> void:
             frames[id] = Vector4(q.x,q.y,q.z,q.w)
             shapes[id] = Vector4(-prism.high if prism.double_tip else prism.high,
                     prism.delay,prism.phase,prism.chips.size())
-            for j in prism.chips.size(): chips[3*id+j] = prism.chips[j]
+            for j in prism.chips.size(): chips[5*id+j] = prism.chips[j]
         prism.draw(quartz,id)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst2.gdshader")
@@ -568,7 +594,7 @@ static func shared_roll(seed_v: int, config: Dictionary) -> Array[String]:
         clear = false
     return draw
 
-func _shared(seed_v: int) -> Node3D:
+func _shared(seed_v: int, integ: int) -> Node3D:
     common = shared_roll(seed_v,recipe_v)
     var lead := points[0]
     if "limonite" in common:
@@ -585,6 +611,7 @@ func _shared(seed_v: int) -> Node3D:
     for key in ["enhydro","anomaly","chlorite"]:
         if key not in common: continue
         inner_level = lead.high*SHARED[key].height
+        if integ<50: inner_level = lead.high*0.39
         _pin(key,lead,inner_level/lead.high)
         if key=="anomaly": eclipse = lead.phase
         if key=="enhydro":

@@ -107,12 +107,36 @@ func _strike(rng: RandomNumberGenerator) -> void:
     if double_tip and rng.randf()<0.42:
         rake = -rake
     var axis := (corner.rotated(Vector3.UP,rng.randf_range(-0.32,0.32))+Vector3.UP*rake).normalized()
+    var depth := rng.randf_range(0.021,0.15)*(0.31+age)
+    _clip(axis,_support(axis)-depth)
+
+func _support(axis: Vector3) -> float:
     var far := -INF
     for polygon in polygons:
         for p in polygon:
             far = maxf(far,p.dot(axis))
-    var depth := rng.randf_range(0.021,0.15)*(0.31+age)
-    var split := Plane(axis,far-depth)
+    return far
+
+# Aim at the visible shoulder, then truncate the termination obliquely.
+# The same planes close the physical mesh and bound both optical paths.
+func impact(stage: int, direction: Vector3, bridge := false) -> void:
+    var face := axes.transposed()*direction
+    var corner: Vector3 = CORNERS[0]
+    for v: Vector3 in CORNERS:
+        if v.dot(face)>corner.dot(face): corner = v
+    var nick := (corner+Vector3.UP*0.46).normalized()
+    var loss := 0.145 if stage==1 else (0.50 if stage==2 else 0.57)
+    _clip(nick,_support(nick)-loss)
+    if stage==1:
+        var side := (corner.rotated(Vector3.UP,1.08)+Vector3.UP*0.24).normalized()
+        _clip(side,_support(side)-0.098)
+    else:
+        var tilt := (Vector3.UP+corner.rotated(Vector3.UP,-0.87)*0.36).normalized()
+        var level := high-minf(0.62,0.23*high) if stage==2 else high*(0.82 if bridge else 0.64)
+        _clip(tilt,tilt.y*level)
+
+func _clip(axis: Vector3, limit: float) -> void:
+    var split := Plane(axis,limit)
     var cut := PackedVector3Array()
     for i in polygons.size():
         var poly := polygons[i]

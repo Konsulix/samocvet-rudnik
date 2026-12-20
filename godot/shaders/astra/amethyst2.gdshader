@@ -22,7 +22,7 @@ uniform int total;
 uniform vec4 anchors[12];
 uniform vec4 frames[12];
 uniform vec4 shapes[12];
-uniform vec4 chips[36];
+uniform vec4 chips[60];
 varying vec3 site;
 varying vec4 local;
 varying flat vec4 spin;

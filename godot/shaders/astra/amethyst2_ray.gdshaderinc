@@ -63,22 +63,28 @@ vec3 face_normal(vec3 p, float h, float delay) {
     return i>j ? axis(a) : -axis(-a);
 }
 
+void clip_chip(vec3 p, vec3 d, vec4 cut, inout float depth, inout vec3 n) {
+    float f = dot(d,cut.xyz);
+    if (f>0.00001) {
+        float t = (cut.w-dot(p,cut.xyz))/f;
+        if (t<depth) {
+            n = cut.xyz;
+            depth = t;
+        }
+    }
+}
+
 vec4 escape(vec3 p, vec3 d, float h, float delay, int index) {
     float depth = travel(p,d,h,delay,AP);
     vec3 n = face_normal(p+depth*d,h,delay);
     if (index>=0) {
-        for (int j=0; j<3; j++) {
-            if (float(j)>=shapes[index].w) break;
-            vec4 cut = chips[index*3+j];
-            float f = dot(d,cut.xyz);
-            if (f>0.00001) {
-                float t = (cut.w-dot(p,cut.xyz))/f;
-                if (t<depth) {
-                    n = cut.xyz;
-                    depth = t;
-                }
-            }
-        }
+        float count = shapes[index].w;
+        int offset = index*5;
+        if (count>0.0) clip_chip(p,d,chips[offset],depth,n);
+        if (count>1.0) clip_chip(p,d,chips[offset+1],depth,n);
+        if (count>2.0) clip_chip(p,d,chips[offset+2],depth,n);
+        if (count>3.0) clip_chip(p,d,chips[offset+3],depth,n);
+        if (count>4.0) clip_chip(p,d,chips[offset+4],depth,n);
     }
     return vec4(n,max(0.0,depth));
 }
@@ -159,14 +165,23 @@ vec4 behind(vec3 p, vec3 d, int owner, vec3 dye) {
         float stop = travel(a,b,shape.x,shape.y,AP);
         if (stop<=start) continue;
         if (shape.w>0.0) {
-            vec4 e = chips[i*3];
-            vec4 f = chips[i*3+1];
-            vec4 g = chips[i*3+2];
+            vec4 e = chips[i*5];
+            vec4 f = chips[i*5+1];
+            vec4 g = chips[i*5+2];
             mat3 normals = mat3(e.xyz,f.xyz,g.xyz);
             vec3 delta = vec3(e.w,f.w,g.w)-a*normals;
             vec3 speed = b*normals;
             start = max(start,-low(receding(delta,-speed)));
             stop = min(stop,low(receding(delta,speed)));
+            if (shape.w>3.0) {
+                vec4 j = chips[i*5+3];
+                vec4 k = chips[i*5+4];
+                mat3 extra = mat3(j.xyz,k.xyz,vec3(0.0));
+                delta = vec3(j.w,k.w,0.0)-a*extra;
+                speed = b*extra;
+                start = max(start,-low(receding(delta,-speed)));
+                stop = min(stop,low(receding(delta,speed)));
+            }
             if (stop<=start || start*c.w>=distance) continue;
         }
         distance = start*c.w;
