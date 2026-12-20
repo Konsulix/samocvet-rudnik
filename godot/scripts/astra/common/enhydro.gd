@@ -10,6 +10,8 @@ var pocket: Basis
 var origin: Vector3
 var axes: Vector3
 var radius: float
+var satellites := PackedVector4Array()
+var water_color := Vector3(0.45,0.83,1.0)
 var planes := PackedVector4Array()
 var channel: Array[Plane] = []
 var corners: PackedVector3Array
@@ -43,27 +45,27 @@ func _strike(bounds: Array[Plane], slope: float, depth: float) -> Basis:
 
 # Support of the enclosing box, measured along a host-space plane normal.
 # Shrink the entire pocket about the host centre, including its displacement.
-func _fit(n: Vector3, limit: float) -> float:
+func _fit(n: Vector3, limit: float, center: Vector3, extent: Vector3) -> float:
     var a := pocket.transposed()*n
-    var reach := n.dot(origin)+axes.dot(a.abs())
+    var reach := n.dot(center)+extent.dot(a.abs())
     return (limit-0.023*n.length())/maxf(reach,0.0001)
 
 # Planes are centred on the crystal, in specimen axes and divided by
 # its radius. Pairs in wedges cut only the intersection of two half-spaces.
-func _clearance(bounds: Array[Plane], wedges: Array[Plane]) -> float:
+func _clearance(bounds: Array[Plane], wedges: Array[Plane], center: Vector3, extent: Vector3) -> float:
     var safe := 1.0
     for side in bounds:
-        safe = minf(safe,_fit(side.normal,side.d))
+        safe = minf(safe,_fit(side.normal,side.d,center,extent))
     for i in range(0,wedges.size(),2):
-        var a := _fit(wedges[i].normal,wedges[i].d)
-        var b := _fit(wedges[i+1].normal,wedges[i+1].d)
+        var a := _fit(wedges[i].normal,wedges[i].d,center,extent)
+        var b := _fit(wedges[i+1].normal,wedges[i+1].d,center,extent)
         safe = minf(safe,maxf(a,b))
     return safe
 
 # A deep chip on one corner can leave much of the opposite shoulder
 # intact. Compare a few offsets before reducing the whole inclusion.
 func _place(bounds: Array[Plane], wedges: Array[Plane]) -> float:
-    var factor := _clearance(bounds,wedges)
+    var factor := _clearance(bounds,wedges,origin,axes)
     if factor >= 0.85: return factor
     var best := origin
     var score := factor+0.032
@@ -71,7 +73,7 @@ func _place(bounds: Array[Plane], wedges: Array[Plane]) -> float:
         for y: float in [0.23,0.137,-0.17]:
             for z: float in [0.0,-0.26,0.19]:
                 origin = Vector3(x,y,z)
-                var fit := _clearance(bounds,wedges)
+                var fit := _clearance(bounds,wedges,origin,axes)
                 var merit := fit+0.068*y-0.017*absf(z)
                 if merit > score:
                     score = merit
@@ -83,6 +85,26 @@ func _place(bounds: Array[Plane], wedges: Array[Plane]) -> float:
 func _wall(raw: Vector3, depth: float) -> void:
     var n := raw/axes
     planes.append(Vector4(n.x,n.y,n.z,depth)/n.length())
+
+# Smaller remnants of the same growth seam. A shared frame and uniform
+# scale give each bubble the same normalised path, including on inversion.
+func _seam(rng: RandomNumberGenerator, bounds: Array[Plane], wedges: Array[Plane]) -> void:
+    var draw := rng.randf()
+    if draw>=0.18: return
+    var across := -1.0 if rng.randf()<0.5 else 1.0
+    var along := rng.randf_range(-0.49,0.49)
+    var ratio := rng.randf_range(0.32,0.54)
+    for i in (2 if draw<0.05 else 1):
+        # Separate from the main box in Y and the previous one in X.
+        var shift := axes*Vector3(along,across*(1.22+ratio),rng.randf_range(-0.47,0.47))
+        if _clearance(bounds,wedges,origin+pocket*shift,axes*ratio)<1.0:
+            if i>0: break
+            across *= -1.0
+            shift.y *= -1.0
+            if _clearance(bounds,wedges,origin+pocket*shift,axes*ratio)<1.0: break
+        satellites.append(Vector4(shift.x,shift.y,shift.z,ratio))
+        along += (-1.0 if along>0 else 1.0)*(1.61*ratio+0.12)
+        ratio *= rng.randf_range(0.43,0.60)
 
 # Called from the worker before the specimen ever enters a scene.
 func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float,
@@ -117,7 +139,11 @@ func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float,
     axes *= factor
     # Resolve the critical-angle annulus even on the smaller crystals.
     var narrow := minf(axes.y,axes.z)
-    radius = clampf(narrow*rng.randf_range(0.46,0.69),minf(0.042/size,0.60*narrow),0.69*narrow)
+    radius = maxf(narrow*rng.randf_range(0.44,0.63),minf(0.042/size,0.59*narrow))
+    _seam(rng,bounds,wedges)
+    var tint := rng.randf()
+    if tint<0.06: water_color = Vector3(0.34,0.96,0.77)
+    elif tint<0.10: water_color = Vector3(0.99,0.78,0.55)
     # Unequal bevels across the wet channel. The last four planes cut
     # the ends in profile, in exactly the same way for optics and gas.
     for y: float in [-1.0,1.0]:
@@ -146,6 +172,12 @@ func seal(mat: ShaderMaterial) -> void:
     glass.set_shader_parameter("pocket_basis",pocket)
     glass.set_shader_parameter("pocket_origin",origin)
     glass.set_shader_parameter("wet_planes",planes)
+    glass.set_shader_parameter("water_color",water_color)
+    glass.set_shader_parameter("satellite_count",satellites.size())
+    if not satellites.is_empty():
+        var packed := satellites.duplicate()
+        packed.resize(2)
+        glass.set_shader_parameter("satellites",packed)
     glass.set_shader_parameter("bubble",offset)
 
 # The centre can occupy the intersection of all fourteen half-spaces,
