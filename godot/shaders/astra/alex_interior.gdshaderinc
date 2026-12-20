@@ -1,6 +1,6 @@
 // The crystal's pinacoid is local XY. Intersect each separate inclusion
 // with the segment *inside* the solid and absorb light on its way out.
-uniform sampler2D silk : repeat_disable, filter_linear_mipmap;
+uniform sampler2D silk_map : repeat_disable, filter_linear_mipmap;
 uniform int core;
 uniform int growth_type;
 
@@ -64,8 +64,8 @@ vec3 chatoyancy(vec3 p,vec3 d,vec3 eye,float span,vec3 sigma,float salt,vec3 bod
     float b = internal_plane(p,d,vec3(-0.131,0.079,1.0),-0.18);
     vec3 u = p+d*clamp(a,0.0,span);
     vec3 v = p+d*clamp(b,0.0,span);
-    float h = texture(silk,0.5+u.xy*0.47).b;
-    float j = texture(silk,0.5+v.xy*vec2(-0.43,0.49)).b;
+    float h = texture(silk_map,0.5+u.xy*0.47).b;
+    float j = texture(silk_map,0.5+v.xy*vec2(-0.43,0.49)).b;
     float shift = -0.84*eye.x+0.33*(salt-0.5);
     float x = u.x+shift+0.144*u.y+0.067*u.y*u.y;
     float y = v.x+shift*1.14+0.107*v.y;
@@ -122,8 +122,8 @@ vec3 dendrite(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
     vec2 k = vec2(tone<0.37 ? -0.51 : 0.51,-0.54);
     u.xy = turn*u.xy;
     v.xy = turn*v.xy;
-    vec2 leaf = vec2(texture(silk,vec2(0.50,0.58)+k*u.xy,-0.48).r,
-                     texture(silk,vec2(0.50,0.58)+k*v.xy,-0.48).g);
+    vec2 leaf = vec2(texture(silk_map,vec2(0.50,0.58)+k*u.xy,-0.48).r,
+                     texture(silk_map,vec2(0.50,0.58)+k*v.xy,-0.48).g);
     vec2 branch = smoothstep(vec2(0.065),vec2(0.69),leaf);
     float front = branch.x*inside_ray(a,span);
     float back = branch.y*inside_ray(b,span);

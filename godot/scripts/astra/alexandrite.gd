@@ -521,7 +521,7 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("growth_type",growth)
     mat.set_shader_parameter("tone",tone)
     mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))
-    mat.set_shader_parameter("silk",load("res://assets/astra/alex_silk.png"))
+    mat.set_shader_parameter("silk_map",load("res://assets/astra/alex_silk.png"))
     mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("flake_tint",SHARED.chlorite.tint)
     Inclusions.bind(mat,genes,mirror,anomaly,SHARED)
