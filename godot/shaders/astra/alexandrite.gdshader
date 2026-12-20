@@ -53,8 +53,14 @@ vec3 opacity(vec3 d,vec3 eye,float chromium) {
     float blue = clamp(tone*0.82+0.91*axis.x-0.69*axis.y+0.37*(chromium-0.5),0.0,1.0);
     vec3 day = mix(vec3(3.14,0.82,2.01),vec3(4.53,1.08,1.21),blue);
     vec3 ruby = mix(vec3(0.864,4.62,3.01),vec3(1.05,4.12,1.98),blue);
-    float change = lamp+lamp*(1.0-lamp)*(axis.x-axis.y)*0.69;
+    // Along the two pleochroic axes the red window overtakes the
+    // green at different incident powers. This stays monotone at all
+    // orientations and returns the original spectra at both end stops.
+    float split = axis.x-axis.y+0.38*(chromium-0.5);
+    float power = lamp*exp2(clamp(4.35*split,-2.97,2.97));
+    float change = power/(power+1.0-lamp);
     vec3 sigma = mix(day,ruby,change);
+    sigma.b *= 1.0-0.39*change*(1.0-change);
     return sigma*(0.73+0.29*axis.z+0.56*chromium);
 }
 
@@ -187,7 +193,15 @@ void fragment() {
     if (id==0) {
         if (core==1) body = chatoyancy(p,d,eye,first.w,sigma*optical,salt,body);
         if (core==2) body = phantom(p,d,habit[id],first.w,sigma*optical,veil.x,body);
-        if (core==3) body = dendrite(p,d,first.w,sigma*optical,veil.x,body);
+        if (core==3) {
+            // In a rear mirror the same branch can appear once more,
+            // through a longer and more strongly coloured column.
+            if (tir>0.0) {
+                vec3 echo = dendrite(q,bounce*ratio,leg,sigma*optical,deep.x,vec3(0.0));
+                body += echo*exp2(-sigma*optical*first.w)*(0.44*tir);
+            }
+            body = dendrite(p,d,first.w,sigma*optical,veil.x,body);
+        }
     }
     body *= illuminant;
 

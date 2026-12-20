@@ -54,8 +54,8 @@ void fragment() {
     vec3 silica = mix(vec3(0.51,0.376,0.238),vec3(0.41,0.456,0.512),seed);
     vec3 extinction = mix(vec3(0.39,0.51,0.66),vec3(0.63,0.48,0.42),seed);
     if (emerald) {
-        extinction = mix(vec3(3.47,0.69,1.74),vec3(4.28,0.81,1.21),seed);
-        silica = mix(vec3(0.015,0.14,0.078),vec3(0.043,0.31,0.203),crown);
+        extinction = mix(vec3(3.73,0.52,1.44),vec3(4.28,0.62,1.03),seed);
+        silica = mix(vec3(0.009,0.181,0.084),vec3(0.026,0.39,0.202),crown);
     }
     float optical = (0.36+t)*(0.78+scatter*0.78-0.17*crown);
     vec3 trans = exp2(-extinction*optical);
@@ -69,6 +69,11 @@ void fragment() {
     float glint = (0.03+0.048*low+0.43*panel)*(0.56+0.93*COLOR.b+0.22*etch.g);
     float hair = 1.0-smoothstep(0.016,0.082,abs(fract(middle.y*0.99+0.19*veil.b)-0.58));
     body *= 1.0-0.17*hair;
+    if (emerald) {
+        float zone = smoothstep(0.42,0.93,fract(0.67+1.4*middle.y/h+0.066*veil.b));
+        body += 0.18*trans*zone*(0.43+etch.b);
+        source = mix(source,vec3(0.89,0.99,0.84),0.44);
+    }
     vec3 spec = vec3(glint+0.15*pow(edge,4.0));
-    ALBEDO = ((emerald ? 0.81 : 1.12)*body+spec)*(0.21+0.79*cover)*source;
+    ALBEDO = ((emerald ? 1.0 : 1.14)*body+spec)*(0.21+0.79*cover)*source;
 }
