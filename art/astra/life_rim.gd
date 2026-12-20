@@ -6,6 +6,10 @@ const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const KINDS := ["fronds","flowers","mushrooms"]
 var total := 0
 var over := 0
+var uneven := 0
+var ground_total := 0
+var ground_over := 0
+var one_side := 0
 
 func _init() -> void:
     run.call_deferred()
@@ -38,6 +42,8 @@ func measure(v, sd: int) -> void:
     var gap := 0.0
     var tris := 0
     var moss := 0
+    var front := 0
+    var back := 0
     for n in obj.get_children():
         var mesh: Mesh
         var copies := 1
@@ -51,6 +57,16 @@ func measure(v, sd: int) -> void:
             var size: int = data[Mesh.ARRAY_INDEX].size() if data[Mesh.ARRAY_INDEX]!=null else data[Mesh.ARRAY_VERTEX].size()
             tris+=copies*(size/3)
             if n.get_meta("gene","")=="moss": moss+=copies*(size/3)
+            if n.get_meta("gene","") in ["moss","lichen"]:
+                for j in copies:
+                    var xf: Transform3D = n.transform
+                    if n is MultiMeshInstance3D: xf*=n.multimesh.get_instance_transform(j)
+                    var projection := PackedVector2Array()
+                    var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+                    for p in xf*points: projection.append(Vector2(p.x,p.z))
+                    var hull := Geometry2D.convex_hull(projection)
+                    ground_total+=1
+                    if not Geometry2D.clip_polygons(hull,rim).is_empty(): ground_over+=1
     print("TRIS ",sd," ",tris," moss=",moss)
     var span: float = obj.get_meta("mass").span
     for row in obj.get_meta("life_area"): gap=maxf(gap,row[2])
@@ -61,6 +77,10 @@ func measure(v, sd: int) -> void:
         var points: PackedVector3Array = mm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
         for i in mm.instance_count:
             var xf: Transform3D = m.transform*mm.get_instance_transform(i)
+            var scale_v := xf.basis.get_scale()
+            if scale_v[scale_v.max_axis_index()]-scale_v[scale_v.min_axis_index()]>0.00001: uneven+=1
+            if xf.origin.z>0: front+=1
+            else: back+=1
             var lo := INF
             var hi := -INF
             var projection := PackedVector2Array()
@@ -77,7 +97,8 @@ func measure(v, sd: int) -> void:
             if not Geometry2D.clip_polygons(hull,rim).is_empty(): failed+=1
     total+=count
     over+=failed
-    print("RIM %d %s rock=%.3f gap=%.4f over=%d/%d px=%.1f,%.1f,%.1f" % [sd,obj.get_meta("rock_share").kind,rock.get_aabb().size.x/span,gap/span,failed,count,heights[0],heights[1],heights[2]])
+    if not front or not back: one_side+=1
+    print("RIM %d %s rock=%.3f gap=%.4f over=%d/%d px=%.1f,%.1f,%.1f front=%d back=%d" % [sd,obj.get_meta("rock_share").kind,rock.get_aabb().size.x/span,gap/span,failed,count,heights[0],heights[1],heights[2],front,back])
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
@@ -96,7 +117,8 @@ func run() -> void:
         root.add_child(v)
         var spec := {astra="quartz",seed=sd,sid="quartz",kind="crystal",gi=2,traits=[]}
         if reference:
-            spec={seed=sd,sid="quartz",kind=stones.pick_w(looks.kinds("quartz"),Rng32.new(sd*977)),
+            var roll := int(args[args.find("form")+1]) if args.has("form") else sd
+            spec={seed=sd,sid="quartz",kind=stones.pick_w(looks.kinds("quartz"),Rng32.new(roll*977)),
                 gi=2,traits=["moss"],accents=["flowers","mushrooms","fronds","lichen"],
                 shroom=sd%8,flora=sd%8,fly_kinds=[bridge.Flight.TYPES[sd%5]]}
         await v.show_spec(spec)
@@ -108,6 +130,11 @@ func run() -> void:
                 if pilot.fly.state==pilot.fly.SIT: break
         for i in 4: await RenderingServer.frame_post_draw
         if not reference: measure(v,sd)
+        else:
+            var models := []
+            for m in v.live.find_children("*","MultiMeshInstance3D",true,false):
+                if m.has_meta("stand"): models.append(m.multimesh.mesh.resource_path.get_file())
+            print("GAME ",sd," ",spec.kind," ",models)
         var path := args[0].path_join("%s_%d.png" % [args[1],sd])
         var err: int = v.studio.vp.get_texture().get_image().save_png(path)
         assert(err==OK)
@@ -118,4 +145,5 @@ func run() -> void:
             assert(err==OK)
         v.free()
     print("OVERHANG ",args[1]," ",over,"/",total)
-    quit()
+    print("GROUND ",ground_over,"/",ground_total," UNEVEN ",uneven," ONE_SIDE ",one_side)
+    quit(int(over+uneven+ground_over>0))

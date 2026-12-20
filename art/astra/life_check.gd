@@ -25,6 +25,8 @@ var totals := {"crystal":0,"rock":0,"mushrooms":0,"flowers":0,"moss":0}
 var collisions := 0
 var contacts := 0
 var crossings := 0
+var plant_hits := 0
+var plant_tris := 0
 
 # Expand indexed surfaces without welding vertices. Read MultiMeshes from
 # the live renderer here, never in the worker that builds the stone.
@@ -46,15 +48,21 @@ func category(kind: String) -> int:
 
 func check_flight(obj: Node3D, sd: int) -> void:
     var soups := [PackedVector3Array(),PackedVector3Array(),PackedVector3Array()]
+    var growth := PackedVector3Array()
     for part in obj.get_children():
         if part is MeshInstance3D:
             var j := 2 if part.has_meta("our_life") else (1 if part.has_meta("base") else 0)
-            soups[j].append_array(part.transform*triangles(part.mesh))
+            var faces: PackedVector3Array = part.transform*triangles(part.mesh)
+            soups[j].append_array(faces)
+            if j==2: growth.append_array(faces)
         elif part is MultiMeshInstance3D:
             var mm: MultiMesh = part.multimesh
             var faces := triangles(mm.mesh)
             for i in mm.instance_count:
-                soups[2].append_array((part.transform*mm.get_instance_transform(i))*faces)
+                var placed: PackedVector3Array = (part.transform*mm.get_instance_transform(i))*faces
+                soups[2].append_array(placed)
+                if part.get_meta("gene","") in ["fronds","flowers","mushrooms","moss","lichen"]:
+                    growth.append_array(placed)
     var indices: Array[TriangleMesh] = []
     for faces: PackedVector3Array in soups:
         if faces.is_empty():
@@ -65,6 +73,21 @@ func check_flight(obj: Node3D, sd: int) -> void:
             errors+=1
             return
         indices.append(tm)
+    if OS.get_cmdline_user_args().has("plants"):
+        # Against actual crystal faces, outside of the timed worker.
+        # A sky ray also catches a triangle completely inside a solid.
+        var stones := indices[0]
+        var hits := 0
+        for i in range(0,growth.size(),3):
+            var a := growth[i]*SCALE
+            var b := growth[i+1]*SCALE
+            var c := growth[i+2]*SCALE
+            if not stones.intersect_segment(a,a+Vector3.UP*10*SCALE).is_empty() or not stones.intersect_segment(a,b).is_empty() or not stones.intersect_segment(b,c).is_empty() or not stones.intersect_segment(c,a).is_empty():
+                hits+=1
+        print("PLANTS ",sd," hits=",hits,"/",growth.size()/3)
+        plant_hits+=hits
+        plant_tris+=growth.size()/3
+        errors+=hits
     root.add_child(obj)
     var pilot = obj.get_child(-1)
     pilot.set_process(false)
@@ -146,5 +169,6 @@ func run() -> void:
         obj.free()
     if validate:
         print("TOTAL samples=",60*HZ*(last-first+1)," inside=",collisions," crossings=",crossings," missed_contact=",contacts," landings=",totals)
+        if args.has("plants"): print("PLANT_HITS ",plant_hits,"/",plant_tris)
     print("RESULT seeds=%d errors=%d" % [last-first+1,errors])
     quit(int(errors>0))

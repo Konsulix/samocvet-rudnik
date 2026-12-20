@@ -130,7 +130,7 @@ func fitted(row: Array, basis: Basis, offset: Vector3, vertices: PackedVector3Ar
     if safe<1 and not field.rim.is_empty():
         var hull := Geometry2D.convex_hull(projection)
         var trial := 1.0
-        var turns := [0.0,1.57,-1.57,3.14] if safe<0.72 else [0.0]
+        var turns := [0.0,PI*0.5,-PI*0.5,PI] if safe<0.9 else [0.0]
         var chosen := 0.0
         while trial>safe:
             for angle: float in turns:
@@ -141,7 +141,7 @@ func fitted(row: Array, basis: Basis, offset: Vector3, vertices: PackedVector3Ar
                     chosen=angle
                     break
             if scale_v>safe: break
-            trial*=0.84
+            trial*=0.89
         basis=Basis(Vector3.UP,chosen)*basis
         offset=offset.rotated(Vector3.UP,chosen)
     return Transform3D(basis.scaled(Vector3.ONE*scale_v),p+offset*scale_v)
@@ -182,6 +182,21 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
             b=b.orthonormalized().scaled(Vector3.ONE*size)
             var depth := 0.004 if bush else lerpf(0.04 if kind=="mushrooms" else 0.03,0.14,1.0-row[1].y)
             var xf := fitted(row,b,-row[1]*depth*size,vertices)
+            # Keep large stems in the same pocket when a nearby root
+            # would let them reach full size. Never split a fern bush.
+            if not bush and xf.basis.y.length()<0.68*size:
+                var tried := 0
+                for alt: Array in pool:
+                    if alt[2]<=row[2] or at.distance_to(alt[0])>rock_width*0.115: continue
+                    if nearest(alt[0],pool,false)!=alt: continue
+                    var up := Basis(Quaternion.IDENTITY.slerp(Quaternion(row[1],alt[1]),0.25))
+                    var other := fitted(alt,up*b,-alt[1]*depth*size,vertices)
+                    if other.basis.y.length()>1.1*xf.basis.y.length():
+                        xf=other
+                        row=alt
+                        b=up*b
+                    tried+=1
+                    if tried==2 or xf.basis.y.length()>=0.95*size: break
             SpecUtil.put(buf,kept,xf,Color(buf[j+12],buf[j+13],buf[j+14],buf[j+15]))
             if not bush:
                 var tip := xf*vertices[0]
@@ -219,6 +234,7 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
         var first := root.get_child_count()
         var count := 8+int(rng.next()*9)
         var size := (0.3+rng.next()*0.22)*gs*1.30
+        if i==0: size=maxf(size,rock_width*0.32/SpecAccents.FROND_MEAN)
         SpecAccents.fronds(root,rng,[at],count,size,pal)
         finish(root,first,"fronds",[at])
     counts.bushes=used.size()
@@ -279,7 +295,7 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
     if "fungi" in kinds or "mushrooms" in kinds: fungi(root,sd,gs)
     if "moss" in kinds or "lichen" in kinds:
         moss=Moss.new()
-        moss.grow(root,sd,sites,rock_width,kinds,clampi((194000-triangles-body_tris)/9000,2,6))
+        moss.grow(root,sd,sites,rock_width,kinds,clampi((194000-triangles-body_tris)/9000,1,6))
         if "moss" in kinds: counts.moss=moss.patches
         if "lichen" in kinds: counts.lichen=moss.lichens
         for tip: Array in moss.tips:
