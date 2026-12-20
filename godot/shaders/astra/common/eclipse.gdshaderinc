@@ -17,6 +17,61 @@ vec3 eclipse_density(vec3 eye, vec3 d, vec3 host, out float shift) {
     return mix(host,mix(cool,warm,shift),eclipse_shift);
 }
 
+#ifdef ECLIPSE_MOTION
+// Each pair of plumes folds in a different plane through the inclusion.
+// Intersect the actual refracted segment, including the cut at its far end.
+// Returns ink, light scattered at its lip, and the travelling colour.
+vec3 eclipse_plume(vec3 x,vec3 d,float limit,vec2 axis,float tilt,
+                   float phase_v,float clock,float front) {
+    vec3 n = vec3(-axis.y,tilt,axis.x);
+    float incidence = dot(n,d);
+    if (abs(incidence)<0.12) return vec3(0.0);
+    float t = -dot(n,x)/incidence;
+    if (t<=0.0 || t>=limit) return vec3(0.0);
+    vec3 q = x+d*t;
+    float h = abs(q.y);
+    float u = dot(q.xz,axis);
+    if (h<0.08 || h>0.94 || abs(u)>0.58) return vec3(0.0);
+    float side = sign(q.y);
+    float phase_t = phase_v + side*2.1;
+    float drift = clock*1.17+phase_t;
+    float extent = 0.665+0.125*sin(drift-0.8)+0.065*sin(phase_t);
+    float a = h/extent;
+    float weight = smoothstep(0.12,0.50,abs(incidence))*smoothstep(0.0,0.08,min(t,limit-t));
+    weight *= smoothstep(0.08,0.21,h)*(1.0-smoothstep(0.76,1.12,a));
+    if (weight<=0.0) return vec3(0.0);
+
+    // The thin end rolls back into the current. A fainter filament peels
+    // away from the stem as it stretches, then dissolves into the host.
+    float bend = 0.29+0.23*sin(phase_t*1.83)+0.16*sin(drift-2.7*h);
+    float sway = 0.087*sin(10.0*h-drift+0.53*sin(clock*0.71+phase_t));
+    float stem = side*(bend*h+sway);
+    vec2 eddy = vec2(u-stem,h-0.79*extent);
+    float turn = side*(2.5+1.6*sin(drift-1.6))*exp2(-107.0*dot(eddy,eddy));
+    float v = dot(eddy,vec2(cos(turn),sin(turn)));
+    float width = 0.053-0.033*a;
+    float ink = 1.0-smoothstep(0.16,1.0,abs(v)/width);
+    float wisp = 1.0-smoothstep(0.0,0.026,abs(v-side*0.068*sin(7.0*h-drift)));
+    float lip = exp2(-52.0*abs(v+side*width));
+    float wave = 1.0-smoothstep(0.0,0.165,abs(front-h));
+    return weight*vec3(ink+0.46*wisp,lip+0.21*wisp,wave*(ink+lip+wisp*0.5));
+}
+
+vec3 eclipse_ink(vec3 x,vec3 d,float limit,float clock,float key) {
+    // One departure per 12.5 s window. Jitter stays within +/-1.25 s.
+    float cycle = clock*0.08+key;
+    float age = fract(cycle)*12.5-4.0-1.25*sin(floor(cycle)*2.39996+key*19.0);
+    float front = age*0.59;
+    float angle = key*6.283185;
+    vec2 axis = vec2(cos(angle),sin(angle));
+    vec2 across = vec2(-axis.y,axis.x);
+    vec3 plumes = eclipse_plume(x,d,limit,axis,0.32,angle,clock,front);
+    plumes += eclipse_plume(x,d,limit,across,-0.28,angle+2.7,clock,front);
+    plumes += 0.76*eclipse_plume(x,d,limit,0.6*axis-0.8*across,0.08,angle+4.3,clock,front);
+    return plumes;
+}
+#endif
+
 // A dark growth centre surrounded by an irregular luminous rind. Work
 // entirely on the first refracted segment, clipped against rock and cuts.
 vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float size,vec3 optical_depth,
@@ -26,6 +81,10 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float size,vec3 optical_depth,
     float limit = reach/scale;
     float t = clamp(-dot(x,d),0.0,limit);
     vec3 near = x+d*t;
+#ifdef ECLIPSE_MOTION
+    float r2 = dot(near,near);
+    if (r2>1.06) return body;
+#endif
     vec2 span = inner_span(x,d,0.59,limit);
     if (eclipse_cube) {
         vec3 inv = reciprocal(d);
@@ -47,6 +106,10 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float size,vec3 optical_depth,
     vec4 dust = texture(growth,layer*1.41-seed);
     float rough = 0.53*stone_map.b+0.29*dust.b+0.11*dust.a+0.32*stone_map.a;
     float band = r-0.21-0.083*seed+0.22*(rough-0.47)+0.041*(stone_map.g-0.5);
+#ifdef ECLIPSE_MOTION
+    float breath = sin(TIME*1.7952+anomaly*6.283185);
+    band -= 0.036*breath;
+#endif
     float shell = smoothstep(0.0,0.17,span.y-span.x);
     float center = (1.0-smoothstep(-0.053,0.014,band))*shell;
     float halo = exp2(-18.0*abs(band));
@@ -67,5 +130,17 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float size,vec3 optical_depth,
     vec3 aureole = flame*(halo*(0.094+0.25*cloud)+split*0.19*cloud);
     aureole += edge*fire*(0.12+0.51*rough+0.83*dust.a);
     aureole += edge*stone_map.a*exp2(-7.3*abs(band-0.061))*0.37;
+#ifdef ECLIPSE_MOTION
+    aureole *= 1.08+0.26*breath;
+    body += aureole*shell*visible*extinction_filter*(0.23+1.11*cloud);
+    if (r2>0.011 && r2<1.0) {
+        vec3 ink = eclipse_ink(x,d,limit,TIME,anomaly);
+        ink *= visible*smoothstep(0.011,0.045,r2)*(1.0-smoothstep(0.75,1.0,r2));
+        body *= 1.0-min(0.90,ink.x*0.85);
+        body += (edge*0.14*ink.y+flame*0.37*ink.z)*extinction_filter;
+    }
+    return body;
+#else
     return body+aureole*shell*visible*extinction_filter*(0.23+1.11*cloud);
+#endif
 }
