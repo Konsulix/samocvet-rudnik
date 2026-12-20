@@ -171,7 +171,11 @@ static func open() -> void:
 		mk.add_child(_btn("+1 slab per %s" % String(rg[1]), false, func(): _reef_set(String(rg[0]), String(rg[1]))))
 	mk.add_child(_btn("+16 beast skulls, one each", false, func(): _beast_set()))
 	# (astra experiment) the finds GPT-6.3 Astra's generators build: random seeds each tap
-	mk.add_child(_btn("+6 Astra amethysts", false, func(): _astra("amethyst", "amethyst", [])))
+	for asp: Array in [["quartz", "quartz", "rock crystals"], ["smoky", "smoky", "smoky quartzes"], ["amethyst2", "amethyst", "amethysts"],
+			["fluorite", "fluorite", "fluorites"], ["garnet", "garnet", "garnets"], ["gold", "gold", "gold"],
+			["calcite", "calcite", "calcites"], ["pyrite", "pyrite", "pyrites"], ["alexandrite", "alexandrite", "alexandrites"]]:
+		mk.add_child(_btn("+6 Astra %s" % String(asp[2]), false, func(): _astra(String(asp[0]), String(asp[1]), [])))
+	mk.add_child(_btn("+6 Astra amethysts (first)", false, func(): _astra("amethyst", "amethyst", [])))
 	mk.add_child(_btn("+6 Astra Aster Opals", false, func(): _astra("own", "opal", [])))
 	# on: the panel's finds count as found in a mine (genes, the atlas, achievements); off: only into the inventory
 	var counts: bool = Save.d.get("adm_count", false)
