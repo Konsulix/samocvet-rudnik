@@ -9,9 +9,29 @@ const Habit := preload("res://scripts/astra/calcite_habit.gd")
 const Growth := preload("res://scripts/astra/calcite_growth.gd")
 const Companion := preload("res://scripts/astra/calcite_companion.gd")
 const Labels := preload("res://scripts/astra/calcite_labels.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+
+const SHARED := {
+    "enhydro":{"chance":0.16, "max_wear":0.94, "min_light":0.42, "grade":0.73},
+    "anomaly":{"chance":0.108, "tint":Vector3(1.0,0.78,0.56), "scale":1.27,
+        "density":0.94, "cubic":false, "shift":0.44},
+    "chlorite":{"chance":0.14, "zone":0.79, "flakes":true},
+    "limonite":{"chance":0.094, "tint":Vector3(1.0,0.86,0.63), "density":0.86, "height":0.93},
+    "druzy":{"chance":0.106, "scale":1.24, "density":0.12, "slope":-0.09,
+        "front":0.21, "tint":Vector3(1.0,0.91,0.77), "bounce":0.51},
+    "silver":{"chance":0.097, "scale":0.81, "clusters":3, "shine":0.76, "bounce":0.59}
+}
 const VEILS := preload("res://assets/astra/inclusions.png")
 const TERRACES := preload("res://assets/astra/calcite_etch.png")
 
+var shared: Array[String] = []
+var anomaly := -1.0
+var coats: Array[Batch] = []
 var seam: Seam
 var growth: Growth
 var guest: Companion
@@ -26,7 +46,8 @@ static func build(seed_v: int) -> Node3D:
 
 func _make(seed_v: int) -> Node3D:
     seam = Seam.new(seed_v)
-    var root := Node3D.new()
+    _draw_shared(seed_v)
+    var root: Node3D = Enhydro.new() if "enhydro" in shared else Node3D.new()
     root.name = TITLE
     var grit := FastNoiseLite.new()
     grit.seed = seed_v ^ 0x7d21295
@@ -43,11 +64,15 @@ func _make(seed_v: int) -> Node3D:
         guest.finish(root,VEILS)
     growth.grow()
     labels = Labels.new(glass,growth,guest)
+    _inclusions(root,glass)
     seam.bed.bake(growth.young)
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/calcite_host.gdshader")
     _bind(host)
+    Inclusions.iron(host,SHARED.limonite if "limonite" in shared else {})
     seam.bed.finish(root,host)
+    if "silver" in shared or "druzy" in shared:
+        _surface(root,seed_v,glass,host)
     var late := ShaderMaterial.new()
     late.shader = load("res://shaders/astra/calcite_growth.gdshader")
     _bind(late)
@@ -56,7 +81,10 @@ func _make(seed_v: int) -> Node3D:
     late.set_shader_parameter("water",seam.core)
     late.set_shader_parameter("rim",seam.rim)
     growth.young.finish(root,"Druse",late)
-    glass.finish(root,"Spar",_optics())
+    var mat := _optics()
+    if root is Enhydro:
+        root.seal(mat)
+    glass.finish(root,"Spar",mat)
     root.set_meta("astra_genes",labels.genes)
     root.set_meta("grown",labels.grown)
     root.set_meta("glow",seam.glow)
@@ -93,7 +121,7 @@ func _optics() -> ShaderMaterial:
     mat.set_shader_parameter("veils",VEILS)
     mat.set_shader_parameter("terraces",TERRACES)
     if seam.deposit==Seam.Deposit.OXIDE:
-        mat.set_shader_parameter("oxide",load("res://assets/astra/calcite_oxide.png"))
+        mat.set_shader_parameter("fern_map",load("res://assets/astra/calcite_oxide.png"))
     if guest:
         guest.bind(mat)
     mat.set_shader_parameter("wall",seam.bed.hollow)
@@ -105,4 +133,96 @@ func _optics() -> ShaderMaterial:
     mat.set_shader_parameter("focus",labels.focus)
     mat.set_shader_parameter("group",seam.group)
     mat.set_shader_parameter("deposit",seam.deposit)
+    Inclusions.bind(mat,labels.genes,seam.hand,anomaly,SHARED)
     return mat
+
+# A single readable interior. Keep the original three deposits and
+# the companion rolls independent of later growth on the faces.
+func _draw_shared(seed_v: int) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_v ^ 0x726cab1
+    var lead := seam.gems[0]
+    var absorption := Vector3.ZERO
+    for j in 3:
+        absorption[j] = -log(seam.core[j])/log(2.0)*seam.density*lead.radius
+    var choices := Inclusions.draw(rng,SHARED,lead.wear,absorption,true)
+    var occupied := seam.deposit!=Seam.Deposit.NONE
+    for key in choices:
+        if key in ["enhydro","anomaly","chlorite"]:
+            if occupied: continue
+            occupied = true
+            if key=="anomaly": anomaly = rng.randf()
+        if key=="silver" and seam.companion!=Seam.Companion.NONE: continue
+        shared.append(key)
+
+func _inclusions(root: Node3D, glass: Batch) -> void:
+    var lead := seam.gems[0]
+    if root is Enhydro:
+        var bounds: Array[Plane] = []
+        for plane in lead.planes:
+            bounds.append(Plane(lead.frame*plane.normal,plane.d))
+        root.shape(bounds,lead.radius,SHARED.enhydro.grade,lead.tone,seam.hand)
+        labels._pin("enhydro","Enhydro",glass,0,lead.center+root.origin*lead.radius,lead.radius)
+    if "anomaly" in shared:
+        labels._pin("anomaly","Anomaly",glass,0,lead.center,lead.radius)
+    if "chlorite" in shared:
+        var offset := Vector3(0.25*seam.hand,-0.09,0.42)
+        labels._pin("chlorite","Chlorite phantom",glass,0,lead.center+offset*lead.radius,lead.radius)
+    if "limonite" in shared:
+        var target := Vector3.ZERO
+        var best := -INF
+        var id := 0
+        for i in range(0,glass.positions.size(),3):
+            var p := glass.positions[i]
+            var n := glass.normals[i]
+            if n.z<0.24 or glass.tints[i].b>0.9: continue
+            var height := p.y-seam.bed.point(p.x,p.z).y
+            var score := p.z+0.27*n.z-3.1*absf(height-0.093)
+            if score>best:
+                best = score
+                target = p
+                id = roundi(glass.coords[i].x)
+        labels._pin("limonite","Limonite stains",glass,id,target,0.23)
+
+func _surface(root: Node3D, sd: int, glass: Batch, host: ShaderMaterial) -> void:
+    var bed := seam.bed
+    var frame := Basis(Quaternion(Vector3.UP,Vector3(-bed.slope,1,bed.pitch).normalized()))
+    var blockers := TriangleMesh.new()
+    blockers.create_from_faces(glass.positions)
+    var front := func(p: Vector3) -> bool:
+        return blockers.intersect_segment(p,p+Vector3(0,0.86,4)).is_empty()
+    var blocked := func(p: Vector3, r: float) -> bool: return not growth._open(p,r)
+    var mat := Grains.material(cores,seam.core.lerp(seam.rim,0.42),SHARED.druzy,SHARED.silver)
+    for key in ["stone","relief","phase","shelf"]:
+        mat.set_shader_parameter(key,host.get_shader_parameter(key))
+    mat.set_shader_parameter("strata",frame.transposed())
+    if "druzy" in shared:
+        var facets: Array[Facets] = []
+        for gem in seam.gems:
+            var faces := Facets.new(gem.center,gem.frame,gem.radius)
+            for i in gem.faces.size():
+                faces.add(gem.faces[i],gem.planes[i].normal)
+            facets.append(faces)
+        var windows := {}
+        for key in labels.grown:
+            windows[key] = labels.grown[key][0][0]
+        var grains := Batch.new()
+        var coat := Druzy.new(sd,grains,facets,windows,SHARED.druzy,blocked,front)
+        _coat(root,"druzy","Druzy coat",grains,coat.pin,mat)
+    if "silver" in shared:
+        var rock := Batch.new()
+        for i in bed.indices:
+            rock.positions.append(bed.points[i])
+            rock.normals.append(bed.normals[i])
+        var grains := Batch.new()
+        var ore := Silver.new(sd,grains,SHARED.silver,rock,frame,bed.thickness,
+                bed.joint.x*0.12,bed.phase,blocked,front)
+        _coat(root,"silver","Silver",grains,ore.pin,mat)
+
+func _coat(root: Node3D,key: String,title: String,grains: Batch,pin: Array,mat: ShaderMaterial) -> void:
+    if pin.is_empty(): return
+    labels.genes[key] = title
+    labels.grown[key] = [pin]
+    coats.append(grains)
+    grains.finish(root,key,mat)
+    root.get_child(-1).set_meta("gene",key)

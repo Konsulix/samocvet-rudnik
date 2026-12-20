@@ -11,7 +11,7 @@ vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
     float t = -rel.z/rate.z;
     if (t<=0.0 || t>=distance) return vec4(0);
     vec2 uv = vec2(0.5,0.54)+rel.xy+rate.xy*t;
-    vec3 colony = textureLod(oxide,uv,0.74).rgb;
+    vec3 colony = textureLod(fern_map,uv,0.74).rgb;
     float amount = ink.z<0.5 ? colony.r : (ink.z<1.5 ? colony.g : colony.b);
     float width = smoothstep(0.0,0.089,min(t,distance-t));
     float edge = smoothstep(0.022,0.29,amount);

@@ -94,9 +94,9 @@ func _bud(i: int,r: float,h: float,angle: float,share: float) -> void:
 func reserve(p: Vector3,r: float) -> void:
     reservoirs.append(Vector4(p.x,p.y,p.z,r))
 
-func _open(p: Vector3) -> bool:
+func _open(p: Vector3, radius := 0.0) -> bool:
     for spot in reservoirs:
-        if p.distance_squared_to(Vector3(spot.x,spot.y,spot.z))<spot.w*spot.w:
+        if p.distance_squared_to(Vector3(spot.x,spot.y,spot.z))<(spot.w+radius)*(spot.w+radius):
             return false
     return true
 

@@ -4,7 +4,7 @@ render_mode unshaded, cull_back, depth_draw_always, blend_mix;
 uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
-uniform sampler2D oxide : repeat_disable, filter_linear_mipmap;
+uniform sampler2D fern_map : repeat_disable, filter_linear_mipmap;
 uniform sampler2D ore_bands : repeat_disable, filter_linear;
 uniform vec3 ore_low;
 uniform vec3 ore_span = vec3(1.0);
@@ -18,6 +18,10 @@ uniform mat3 plume;
 uniform vec3 focus;
 uniform int deposit;
 uniform int group;
+uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
+uniform float flank;
+uniform bool chlorite;
+uniform float chlorite_zone;
 
 varying vec3 site;
 varying vec4 cell;
@@ -30,6 +34,10 @@ varying float contact;
 #include "res://shaders/astra/calcite_lode.gdshaderinc"
 #include "res://shaders/astra/calcite_ray.gdshaderinc"
 #include "res://shaders/astra/calcite_strata.gdshaderinc"
+#include "res://shaders/astra/common/enhydro.gdshaderinc"
+#include "res://shaders/astra/common/chlorite.gdshaderinc"
+#include "res://shaders/astra/common/eclipse.gdshaderinc"
+#include "res://shaders/astra/common/limonite.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -51,6 +59,22 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     vec3 p = cell.xyz*0.99992;
     float salt = surface.x;
     float wear = surface.y;
+    vec4 liquid = vec4(0);
+    float gain = 1.0;
+    float gas = 0.0;
+    float wet_depth = 0.0;
+    if (owner==0 && cavity.w>0.0) {
+        // Each mode sees its own displaced image of the same pocket.
+        vec3 incoming = d;
+        liquid = fluid(p,-incoming,salt,rim,d,gain,wet_depth,gas);
+        if (liquid.a>0.0 && rock_hit(site,rotate_by(spin,incoming),wet_depth*radius,false).x>=wet_depth*radius) {
+            vec3 k = d/metric;
+            wave = k*inversesqrt(dot(k,d));
+        } else {
+            d = incoming;
+            liquid = vec4(0);
+        }
+    }
     vec4 far = escape(p,d,owner,a,b,c);
     vec3 step_root = rotate_by(spin,d);
     float rock = rock_hit(site,step_root,far.w*radius,false).x/radius;
@@ -103,7 +127,11 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     float shadow = smoothstep(0.0,0.35,total);
     float core_length = inner*depth_scale;
     float margin = max(0.0,length_v-core_length);
-    vec3 filter_v = exp2(log2(water)*core_length+log2(rim)*margin);
+    vec3 absorption = -log2(water);
+    float shift = 0.0;
+    if (anomaly>=0.0) absorption = eclipse_density(v,d,absorption,shift);
+    vec3 optical_depth = absorption*core_length-log2(rim)*margin;
+    vec3 filter_v = exp2(-optical_depth);
     vec3 tint = mix(rim,water,clamp(inner/max(0.001,total),0.0,1.0));
     vec3 look = frame*exit_dir;
     vec3 face = frame*normal_v;
@@ -137,15 +165,32 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
         body = mix(body,rust.rgb+0.16*body,mask);
         alpha = mix(alpha,1.0,mask);
     } else if (deposit==2 && owner==0) {
-        vec4 growth = fern(p,d,depth,glint);
-        body = mix(body,growth.rgb*0.74,clamp(growth.a,0.0,1.0));
-        alpha = mix(alpha,1.0,growth.a);
+        vec4 dendrite = fern(p,d,depth,glint);
+        body = mix(body,dendrite.rgb*0.74,clamp(dendrite.a,0.0,1.0));
+        alpha = mix(alpha,1.0,dendrite.a);
     } else if (deposit==3) {
         vec3 start = (site-cores[0].xyz)/cores[0].w;
         float snow = white_band(start,step_root,depth*radius/cores[0].w,cloud.r);
         vec3 chalk = mix(vec3(0.92,0.942,1.0),rim,0.16)*(0.21+0.43*key+0.29*dust.g);
         body = mix(body,0.22*body+chalk,snow*0.84);
         alpha = mix(alpha,1.0,snow);
+    }
+    if (owner==0 && liquid.a>0.0) {
+        vec3 wet_filter = exp2(-optical_depth*wet_depth/max(0.001,total));
+        body = mix(body,body*gain*0.52+(liquid.rgb+gas*glint)*wet_filter,liquid.a);
+        alpha = mix(alpha,1.0,liquid.a);
+    } else if (owner==0 && anomaly>=0.0) {
+        body = eclipse(body,p,d,depth,1.0,optical_depth,tint,fog,shift,salt);
+    } else if (chlorite && radius>0.18) {
+        vec4 moss = chlorite_layer(p,d,depth,1.0,absorption*depth_scale,salt);
+        body = mix(body,moss.rgb+0.12*body,moss.a);
+        alpha = mix(alpha,1.0,moss.a);
+    }
+    if (limonite) {
+        float rise = site.y-(textureLod(bed_profile,0.5+site.xz/shelf.xy,0.0).r*255.0-106.0)/84.0;
+        float cover = stain_crystal(site,rise,radius,wear*surface.b,surface.b,key,tint,
+                                    absorption,min(depth,0.095),fog,body);
+        alpha = mix(alpha,1.0,cover);
     }
     body += fissure(p,d,depth,salt,wear,glint);
     if (group==4) {

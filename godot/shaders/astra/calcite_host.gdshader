@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/astra/calcite_hull.gdshaderinc"
 #include "res://shaders/astra/calcite_lode.gdshaderinc"
 
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform float wall;
@@ -53,6 +54,10 @@ void fragment() {
     float dy = abs(site.y-(profile.r*255.0-106.0)/84.0);
     float small = profile.g*(1.0-smoothstep(0.016,0.071,dy))*smoothstep(-0.08,0.31,n.y);
     float shadow = (0.16+0.84*contact)*(0.14+0.86*COLOR.b)*(1.0-0.58*small);
+    if (limonite) {
+        float bed = site.y-dot(site.xz,vec2(shelf.z,-shelf.w));
+        stain_rock(bed,contact,small,1.0-COLOR.b,scan,deep,COLOR.a,COLOR.r,1.0-COLOR.g,albedo,shadow);
+    }
     ALBEDO = albedo*shadow*clamp(0.74+0.42*bump.y-0.43*bump.x,0.28,1.25);
     ROUGHNESS = 0.86+0.12*COLOR.r;
     SPECULAR = 0.083*contact;
