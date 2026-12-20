@@ -122,8 +122,8 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
                 peak=frame*at
                 valid=true
                 break
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.94,310,"moss",4.6+rng.next()*1.2,0.3,tint)
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.58,28,"grass",1.45+rng.next()*0.6,0.6,Color(0.9,1,0.8))
+        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.94,280,"moss",4.0+rng.next()*1.0,0.3,tint)
+        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.53,34,"grass",2.3+rng.next()*0.6,0.6,Color(0.9,1,0.8))
         if rng.next()<0.3:
             SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.4,1+int(rng.next()*2),"tuft",0.9+rng.next()*0.5,0.3)
         if rng.next()<0.35:

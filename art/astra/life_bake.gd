@@ -42,6 +42,7 @@ func support() -> void:
     for kind in ["mushrooms","flowers"]:
         var tips := PackedVector3Array()
         var stems := PackedFloat32Array()
+        var turns := PackedFloat32Array()
         for sample_v in load("res://assets/astra/life/"+kind+".res").get_meta("parts"):
             var arrays: Array = sample_v.mesh.surface_get_arrays(0)
             var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -49,6 +50,14 @@ func support() -> void:
             for p in points:
                 if p.y>tip.y: tip=p
             tips.append(tip)
+            var projection := PackedVector2Array()
+            for p in points: projection.append(Vector2(p.x,p.z))
+            var hull := Geometry2D.convex_hull(projection)
+            var axis := Vector2.ZERO
+            for a in hull:
+                for b in hull:
+                    if a.distance_squared_to(b)>axis.length_squared(): axis=b-a
+            turns.append(axis.angle())
             # Include the entire triangle when it straddles the cut.
             var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
             var cut: float = sample_v.height*(0.30 if kind=="flowers" else 0.42)
@@ -65,6 +74,7 @@ func support() -> void:
             stems.append(minf(1.0,reach/sample_v.radius+0.001))
         data.set_meta(kind,tips)
         data.set_meta(kind+"_stem",stems)
+        data.set_meta(kind+"_yaw",turns)
     var err := ResourceSaver.save(data,"res://assets/astra/life/support.res",ResourceSaver.FLAG_COMPRESS)
     if err!=OK: push_error("Could not save plant support points")
 

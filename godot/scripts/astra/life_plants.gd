@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const SUPPORT := preload("res://assets/astra/life/support.res")
 
 static func bubbles(root: Node3D, sd: int, width: float) -> Array:
     var sites := []
@@ -79,7 +80,11 @@ func room(row: Array, slot: Dictionary) -> float:
 
 func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: float) -> void:
     var up := Vector3.UP
-    var turn := Basis(up,rng.randf()*TAU)
+    var yaw := rng.randf()*TAU
+    # Show the broad side of a narrow flower, with a little variation.
+    if kind=="flowers":
+        yaw=SUPPORT.get_meta("flowers_yaw")[variant]+roundf(yaw/PI)*PI+sin(yaw)*0.45
+    var turn := Basis(up,yaw)
     var scale_v: float = height/sample.height
     var width := minf(1.0,reach*0.96/(scale_v*sample.radius))
     var size: float = sample.height*scale_v
@@ -94,7 +99,7 @@ func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: f
     var xf := Transform3D(basis,origin)
     batches[key][2].append([xf,Color(tint.r*light,tint.g*light,tint.b*light,tint.a)])
     if kind in ["flowers","mushrooms"]:
-        var tip: Vector3 = preload("res://assets/astra/life/support.res").get_meta(kind)[variant]
+        var tip: Vector3 = SUPPORT.get_meta(kind)[variant]
         tips.append([xf*tip,up,kind,obstacles.size()])
     obstacles.append(xf*key.get_aabb())
     counts[kind] = counts.get(kind,0)+1
@@ -109,7 +114,7 @@ func scatter(kind: String, sample: Dictionary, sites: Array, count: int, height:
     # Even at minimum size, after burial the baked stem extends past
     # the survey cut (2% of rim width). Fern leaves start at ground level.
     var stem := 1.0
-    if kind!="fronds": stem=preload("res://assets/astra/life/support.res").get_meta(kind+"_stem")[variant]
+    if kind!="fronds": stem=SUPPORT.get_meta(kind+"_stem")[variant]
     for i in count:
         if triangles+sample.tris>84000: break
         var best := -INF
