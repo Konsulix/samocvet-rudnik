@@ -1,0 +1,157 @@
+## A pilot for one of the common Fly models. Its parent is in specimen space.
+## All free flight is above the highest vertex. Departures and approaches
+## occupy the two vertical shafts certified by LifeSurvey.
+extends Node3D
+
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const TYPES := ["monarch","apollo","peacock","swallowtail","chestnut"]
+# Measured on the skinned models with span 1, wings raised.
+const FEET := {monarch=0.0032,apollo=0.0497,peacock=0.0479,swallowtail=0.0609,chestnut=0.1285}
+var fly: SpecButterfly.Fly
+var rng := RandomNumberGenerator.new()
+var wings := 0.0
+var span := 0.0
+var sky := 0.0
+var sites := []
+var current := 0
+var next := 0
+var age := 0.0
+var clock := 0.0
+var rest := 0.0
+var duration := 0.0
+var arc := Vector3.ZERO
+var yaw := 0.0
+var air := 0.0
+
+func setup(root: Node3D, sd: int, width: float, canopy: float) -> void:
+    rng.seed = sd ^ 0x7db39a71
+    span = width
+    var kind: String = TYPES[posmod(sd,TYPES.size())]
+    var style: Dictionary = SpecButterfly.KINDS[kind]
+    wings = span*0.105*style.span
+    var survey := Survey.new()
+    var geometry: Array = root.get_meta("life_geometry",[])
+    if not geometry.is_empty():
+        sites=survey.perches(geometry,span,wings,canopy)
+        root.remove_meta("life_geometry")
+    var peak := maxf(canopy,survey.top)
+    if geometry.is_empty():
+        for piece in root.get_children():
+            if piece is MeshInstance3D:
+                peak=maxf(peak,(piece.transform*piece.get_aabb()).end.y)
+    sky = maxf(peak,0.0)+0.91*wings
+    fly=SpecButterfly.put_model(self,Rng32.new(sd*7+3),kind,style.style,wings,true,Vector3.UP*sky,Vector3.UP,sites)
+    fly.set_meta("our_life",true)
+    fly.set_process(false)
+    fly.looked=true
+    fly.top_n=root
+    fly.pos=fly.position
+    fly.perch=sites
+    set_meta("gene","fly_"+kind)
+    set_meta("our_life",true)
+    plan()
+    clock=duration*0.47
+
+func _ready() -> void:
+    fly.set_process(false)
+    fly.ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    update_pose(0.0)
+
+func plan() -> void:
+    current=next
+    next=(current+1)%maxi(1,sites.size())
+    if sites.size()>2 and rng.randf()<0.38: next=(next+1)%sites.size()
+    duration=rng.randf_range(3.5,4.7)
+    rest=rng.randf_range(1.7,3.2)
+    var side := 1.0 if rng.randf()<0.5 else -1.0
+    arc=Vector3(side*rng.randf_range(0.15,0.26),rng.randf_range(0.024,0.065),rng.randf_range(0.12,0.29))*span
+
+func _process(dt: float) -> void:
+    update_pose(minf(dt,0.05))
+
+func gate(i: int) -> Vector3:
+    var g: Vector3 = sites[i][0]+sites[i][1]*wings*0.34
+    g.y=sky
+    return g
+
+func shaft(i: int, u: float) -> Vector3:
+    var p: Vector3 = sites[i][0]
+    var n: Vector3 = sites[i][1]
+    var outer := gate(i)
+    var h := u*u*(3.0-2.0*u)
+    # First move out along the face normal, then climb vertically.
+    var foot: float = FEET[fly.kind]
+    var along := lerpf(foot,0.34,smoothstep(0.0,0.60,u))
+    var v := p+n*wings*along
+    v.y += (outer.y-p.y-n.y*wings*0.34)*h
+    return v
+
+func location(t: float) -> Vector3:
+    if sites.is_empty():
+        return Vector3(arc.x*sin(t*TAU),sky+arc.y*(1.0-cos(2*t*TAU)),arc.z*cos(t*TAU))
+    if t<0.24: return shaft(current,t/0.24)
+    if t>0.76: return shaft(next,(1.0-t)/0.24)
+    var u := smoothstep(0.24,0.76,t)
+    var swing := sin(PI*u)
+    return gate(current).lerp(gate(next),u)+arc*swing+Vector3.RIGHT*(span*0.095*sin(TAU*u))
+
+func update_pose(dt: float) -> void:
+    age+=dt
+    clock+=dt
+    if clock>=duration+rest:
+        clock-=duration+rest
+        plan()
+    var t := clampf(clock/duration,0,1)
+    if sites.is_empty(): t=age/4.5
+    var at := location(t)
+    var normal := Vector3.UP
+    var room := wings
+    fly.state=fly.FLY
+    if not sites.is_empty():
+        fly.spot=sites[current if t<0.5 else next]
+        normal=fly.spot[1]
+        room=(at-(fly.spot[0] as Vector3)).dot(normal)
+        if t>=1.0: fly.state=fly.SIT
+        elif t>0.76: fly.state=fly.LAND
+        elif t<0.24: fly.state=fly.OFF
+        if t>=0.24 and t<=0.76: room=wings
+    # Until a whole stroke fits, keep the body tangent and the wings above
+    # the feet. At the gate even a fully banked model fits inside 0.85 span.
+    air=smoothstep(0.58,0.86,room/wings)
+    if not sites.is_empty() and (t<0.24 or t>0.76):
+        air=maxf(air,smoothstep(0.85,0.90,(at.y-sky)/wings+0.91))
+    var beat := TAU*age*float(fly.st.hz)+fly.phase+0.58*sin(age*3.1)
+    var bob := (0.057*sin(beat-0.8)+0.12*sin(age*5.3))*air
+    at.y+=wings*maxf(bob,-0.05)
+    var tangent := location(t+0.001)-location(t-0.001)
+    if Vector2(tangent.x,tangent.z).length_squared()>1e-10:
+        var target := atan2(tangent.x,tangent.z)
+        yaw=lerp_angle(yaw,target,1.0-exp(-dt*6.0))
+    var up := normal.lerp(Vector3.UP,air).normalized()
+    var nose := Vector3(sin(yaw),0,cos(yaw)).slide(up).normalized()
+    var turn := Basis(nose,up,nose.cross(up))
+    var bank := 0.27*sin(age*3.3)*air
+    var pitch := (0.12+0.09*sin(beat)+float(SpecButterfly.MODELS[fly.kind].pitch))*air
+    fly.basis=turn*Basis(Vector3.RIGHT,bank)*Basis(Vector3.BACK,pitch)
+    fly.pos=at
+    fly.position=at
+    var idle := fly.state==fly.SIT
+    var clip := "fly"
+    var phase := fposmod(beat/TAU,1.0)
+    if fly.kind=="monarch":
+        if air<0.01:
+            clip="sit"
+            phase=fposmod(age/6.0,1.0)
+        else:
+            phase=(phase*0.22+(0.31 if phase>0.5 else 0.0))/0.533333
+    else:
+        var spread := 0.086+0.065*sin(age*3.25) if idle else 0.14*cos(beat)
+        var center := 0.33
+        if fly.kind=="chestnut":
+            center=0.0
+            phase=fposmod(phase+0.67,1.0)
+        var folded := center+spread
+        phase=fposmod(folded+wrapf(phase-folded,-0.5,0.5)*air,1.0)
+    var anim: String = fly.anim[clip]
+    if fly.ap.current_animation!=anim: fly.ap.play(anim,0.0)
+    fly.ap.seek(phase*fly.ap.get_animation(anim).length,true)

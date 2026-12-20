@@ -1,23 +1,36 @@
-## adapter probe (not Astra's): our life layer and our weight on Astra's stones.
-##   -- reveal=106 astra=fluorite astra_life=moss,fern,flowers,fungi,flies,lichen [astra_life_raw]
-##   -- astra_weigh                       prints her stones' mass against ours, then quits
-## Our life normally takes its places from our rock (st.pick/nrm/hollows, keep_out) and its size from the find's
-## scale (gene.scale). Here they come from her root's meta "life_spots" ([pos, normal] in root space) and her span.
-## Two ways, to compare: `astra_life_raw` — her spots as they are, our scale 1 (what the hook gives today);
-## without it — the adapter's fix: a dense pool of her rock's own up-facing triangles round her spots, clear of
-## her crystals and her companion slot, and the scale brought to her stone's size.
+## Common life on Astra specimens. The diagnostic weighing and spot tools
+## below stay separate: no mesh readback or triangle soups during growth.
 extends RefCounted
 
-static var kinds: Array = []      # what to grow (main.gd: astra_life=)
-static var raw := false           # astra_life_raw
-static var report := []           # one line per grown stone (printed by main)
+const Plants := preload("res://scripts/astra/life_plants.gd")
+const Flight := preload("res://scripts/astra/life_flight.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+static var kinds: Array = []:
+	set(value):
+		kinds = value
+		Survey.enabled = value.has("flies")
+		Plants.prepare(value)
+static var raw := false
+static var report := []
 
-## rock meshes by name, as she names them (she tags none: no meta "base", no material meta "rock")
+static func grow(root: Node3D, sd: int) -> void:
+	if kinds.is_empty() or root == null: return
+	var start := Time.get_ticks_usec()
+	var width: float = root.get_meta("mass",{}).get("span",0.0)
+	if width<=0.0: width=span_of(root)
+	var plants := Plants.new()
+	plants.grow(root,sd,kinds,width,raw)
+	var sites := 0
+	if "flies" in kinds:
+		var pilot := Flight.new()
+		pilot.setup(root,sd,width,plants.ceiling)
+		root.add_child(pilot)
+		sites=pilot.sites.size()
+	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites,(Time.get_ticks_usec()-start)*0.001]
+	report.append(line)
+	print(line)
+
 const ROCK_NAMES := ["Lode", "Schist", "Marble", "Seam", "Matrix", "Bed", "Rock", "Slab"]
-## our finds' span on the card (SpecimenBuilder.mass_of span, the mean over our fluorites and garnets — astra_weigh)
-const OUR_SPAN := 1.72   # (astra_weigh 19.12: our fluorites 1.41..2.00, garnets 1.33..1.99)
-const OUR_GS := 1.1      # the middle of our gene.scale 0.8..1.4
-
 static func rock_meshes(root: Node3D) -> Array:
 	var out := []
 	for n in root.find_children("*", "MeshInstance3D", true, false):
@@ -46,134 +59,6 @@ static func crystal_soup(root: Node3D, rocks: Array, only := "all") -> TriangleM
 	var tm := TriangleMesh.new()
 	tm.create_from_faces(faces)
 	return tm
-
-## something of her crystals right above p (within 1.2): a plant there grows into them
-static func under_crystal(tm: TriangleMesh, p: Vector3, h := 1.2) -> bool:
-	if tm == null: return false
-	return not tm.intersect_segment(p + Vector3.UP * 0.004, p + Vector3.UP * h).is_empty()
-
-## a dense pool of her rock's own surface: up-facing triangle centres within `reach` of one of her spots
-static func dense_pool(root: Node3D, rocks: Array, spots: Array, reach: float, tm: TriangleMesh, slot: Dictionary) -> Array:
-	var pool := []
-	var big := crystal_soup(root, rocks, "big")
-	var view := (SpecimenBuilder.VIEW_DIR + Vector3.UP * 0.35).normalized()
-	for rk: MeshInstance3D in rocks:
-		if rk.mesh == null: continue
-		var t := SpecUtil.rel_xform(rk, root)
-		var f := rk.mesh.get_faces()
-		for i in range(0, f.size(), 3):
-			var a := t * f[i]
-			var b := t * f[i + 1]
-			var c := t * f[i + 2]
-			var nn := (b - a).cross(c - a)
-			if nn.length() < 1e-9: continue
-			nn = nn.normalized()
-			if nn.y < 0: nn = -nn   # (her winding: up is up)
-			if nn.y < 0.35: continue
-			var p := (a + b + c) / 3.0
-			var near := false
-			for q: Array in spots:
-				if (q[0] as Vector3).distance_to(p) < reach:
-					near = true
-					break
-			if not near: continue
-			if not slot.is_empty() and Vector2(p.x - slot.pos.x, p.z - slot.pos.z).length() < float(slot.size) + 0.03: continue
-			if under_crystal(tm, p): continue
-			# (not behind her crystals from the viewer: through clear fluorite a plant there reads as grown inside it,
-			# behind a garnet it is simply lost — astra_spots: a quarter of her fluorite spots, half of her garnet's)
-			if big and not big.intersect_segment(p + nn * 0.01, p + view * 4.0).is_empty(): continue
-			pool.append([p, nn])
-	return pool
-
-## grow `kinds` of our life on her stone, through our own builder's code (SpecimenBuilder._accents, _growths)
-static func grow(root: Node3D, sd: int) -> void:
-	if kinds.is_empty() or root == null: return
-	var spots: Array = root.get_meta("life_spots", [])
-	var slot: Dictionary = root.get_meta("companion_slot", {})
-	var rocks := rock_meshes(root)
-	var tm := crystal_soup(root, rocks)
-	var span := span_of(root)
-	var gs := 1.0 if raw else OUR_GS * span / OUR_SPAN
-	var pool: Array = spots.duplicate()
-	if not raw and rocks.size():
-		pool = dense_pool(root, rocks, spots, 0.16, tm, slot)
-		if pool.size() < spots.size(): pool = spots.duplicate()
-	var line := "OURLIFE seed %d span %.2f gs %.2f rocks %s spots %d pool %d" % [sd, span, gs, rocks.map(func(r: Node) -> String: return String(r.name)), spots.size(), pool.size()]
-	var under := 0
-	for q: Array in spots:
-		if under_crystal(tm, q[0]): under += 1
-	line += " spots-under-crystal %d" % under
-	if pool.is_empty():
-		report.append(line + " NO SPOTS")
-		return
-	var b := SpecimenBuilder.new()
-	b.root = root
-	b.rng = Rng32.new(sd * 7 + 3)
-	b.seed0 = sd
-	b.boxes = []
-	b.keep_out = []
-	if not slot.is_empty(): b.keep_out.append([slot.pos, float(slot.size)])
-	var nmap := {}
-	for q: Array in pool: nmap[q[0]] = q[1]
-	var prng := Rng32.new(sd * 31 + 11)
-	var pick := func() -> Vector3: return pool[int(prng.next() * pool.size())][0]
-	var nrm := func(v: Vector3) -> Vector3:
-		if nmap.has(v): return nmap[v]
-		var best := Vector3.UP
-		var bd := INF
-		for q: Array in pool:
-			var d := (q[0] as Vector3).distance_squared_to(v)
-			if d < bd:
-				bd = d
-				best = q[1]
-		return best
-	var st := {rocky = true, rock = rocks[0] if rocks.size() else root, pick = pick, nrm = nrm, pick_any = pick, hollows = [], hollows_all = [], irk = 0.0}
-	var acc := []
-	var tr := []
-	var fly := []
-	for k: String in kinds:
-		match k:
-			"moss": tr.append("moss")
-			"fern": acc.append("fronds")
-			"flowers": acc.append("flowers")
-			"fungi": acc.append("mushrooms")
-			"lichen": acc.append("lichen")
-			"flies":
-				fly = [["monarch", "apollo", "peacock", "swallowtail", "chestnut"][sd % 5]]
-				acc.append("flies")   # (_accents returns at once on an empty list; an unknown accent grows nothing)
-			_: acc.append(k)   # straw, pompom, needles, crust, dust...
-	var gene := {accents = acc, palette = {pompom = 0, straw = 0, lichen = sd % 5, frond = sd % 3, moss = sd % 5, clouds = 0},
-		scale = gs, nest = "", form = "", shroom_seed = sd, flora = sd % 8, shroom = sd % 8, fly_kinds = fly, fx = "",
-		lustre = "glass"}
-	b.gene_m = gene
-	b.dt = {local = true, h = -100.0}
-	var had := root.get_child_count()
-	b._growths(null, null, Color.WHITE, tr, "single", "fluorite", st, false)
-	b._accents(null, null, gene, st, "single")
-	# how much of what grew stands under (or in) her crystals: instance origins with crystal right above
-	var big := crystal_soup(root, rocks, "big")
-	var carpet := crystal_soup(root, rocks, "carpet")
-	var n_in := 0
-	var n_cp := 0
-	var n_all := 0
-	for i in range(had, root.get_child_count()):
-		var c := root.get_child(i)
-		c.set_meta("our_life", true)
-		for m in [c] + c.find_children("*", "", true, false):
-			m.set_meta("our_life", true)
-			if m is MultiMeshInstance3D and (m as MultiMeshInstance3D).multimesh:
-				var mm := (m as MultiMeshInstance3D).multimesh
-				var t := SpecUtil.rel_xform(m as Node3D, root)
-				for j in range(0, mm.instance_count, maxi(1, mm.instance_count / 60)):
-					var it := mm.get_instance_transform(j)
-					if absf(it.basis.determinant()) < 1e-12: continue   # (an unused instance, collapsed)
-					n_all += 1
-					var o := t * it.origin
-					if under_crystal(big, o, 0.8): n_in += 1
-					elif under_crystal(carpet, o, 0.06): n_cp += 1
-	line += " grew %s nodes %d under-crystal %d under-carpet %d of %d" % [b.grown.keys(), root.get_child_count() - had, n_in, n_cp, n_all]
-	report.append(line)
-	print(line)
 
 ## weight: her stones and ours, side by side (as Stones.settle weighs: vary 1, dl 1)
 static func weigh_line(tag: String, root: Node3D, sid: String) -> String:
