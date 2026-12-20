@@ -152,6 +152,14 @@ func elevation(x: float,z: float) -> float:
 func point(x: float,z: float) -> Vector3:
     return frame*Vector3(x,elevation(x,z),z)
 
+# A flake is thinner than a texel. Seat it at the exact XZ used by the
+# rasterizer, half a height step down to include the rounding interval.
+func contact(x: float,z: float) -> Vector3:
+    var i := clampi(floori(RES*(0.5+x/(size.x*2.52))),0,RES-1)
+    var j := clampi(floori(RES*(0.5+z/(size.z*2.52))),0,RES-1)
+    var ground := (heights[j*RES+i]-184.5)/255.0
+    return frame*Vector3(((i+0.5)/RES-0.5)*2.52*size.x,ground,((j+0.5)/RES-0.5)*2.52*size.z)
+
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("strata",frame.transposed())
     mat.set_shader_parameter("crop",Vector4(size.x,size.z,phase,slope))

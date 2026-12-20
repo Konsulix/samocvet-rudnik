@@ -31,9 +31,12 @@ func _init(seed_v: int, base: Matrix, crystals: Array[Prism]) -> void:
         if absf(n.dot(bed.frame.y))<0.63:
             var p := _point(face)
             var across := n.cross(bed.frame.y).normalized()
-            var r := _f(0.031,0.072)
+            var r := _f(0.024,0.056)
             var flat := (bed.frame.y-bed.frame.x*0.18+0.12*n).normalized()
-            _plate(p,across,flat,r,_f(0.39,0.71),_f(0.09,0.21),copper)
+            var depth := flat.cross(across).normalized()
+            if depth.dot(n)<0.0:
+                depth = -depth
+            _plate(p-depth*r*0.194,across,flat,r,_f(0.31,0.61),_f(0.083,0.166),copper)
 
 func _f(low: float,high: float) -> float:
     return rng.randf_range(low,high)
@@ -71,7 +74,7 @@ func _choose(root: bool) -> int:
 func _nest(i: int) -> void:
     var anchor := _point(i)
     var local := bed.frame.transposed()*anchor
-    var radius := _f(0.041,0.083)
+    var radius := _f(0.035,0.072)
     var length := _f(0.93,2.88)
     var direction := Vector2.from_angle(_f(-0.88,0.88))
     var tint := clampf(copper+_f(-0.27,0.27),0.02,0.97)
@@ -85,7 +88,7 @@ func _nest(i: int) -> void:
         var elev := bed.elevation(x,z)
         if absf(elev-local.y)>0.073:
             continue
-        var pos := bed.frame*Vector3(x,elev,z)
+        var pos := bed.contact(x,z)
         if _buried(pos):
             continue
         var size := radius*_f(0.34,1.07)
@@ -102,7 +105,7 @@ func _nest(i: int) -> void:
         for sheet in stack:
             var tone := clampf(tint+_f(-0.17,0.17),0.0,1.0)
             _plate(pos,axis,normal,size,aspect,thick,tone)
-            pos += normal*size*thick*1.63+axis*_f(-0.11,0.11)*size
+            pos += normal*size*thick*1.52+axis*_f(-0.11,0.11)*size
             size *= _f(0.79,1.029)
 
 func _plate(p: Vector3,x: Vector3,n: Vector3,r: float,aspect: float,thick: float,tint: float) -> void:
@@ -113,7 +116,7 @@ func _plate(p: Vector3,x: Vector3,n: Vector3,r: float,aspect: float,thick: float
     var t := _f(0,6.28)
     var upper := p+n*thick*r
     var lo := p-n*thick*r
-    var shade := Color(tint,_f(0.36,0.89),_f(0.67,1.0))
+    var shade := Color(tint,_f(0.31,0.79),_f(0.67,1.0))
     var side := Color(tint,shade.g*0.32,0.62)
     for j in count:
         var angle := t+TAU*(j+_f(-0.19,0.19))/count

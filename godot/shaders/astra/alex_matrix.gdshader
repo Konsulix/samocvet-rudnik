@@ -53,12 +53,13 @@ void fragment() {
     if (COLOR.b>0.22) {
         vec3 schiller = mix(vec3(0.112,0.120,0.132),vec3(0.30,0.193,0.091),COLOR.r);
         float sheen = smoothstep(0.56,0.88,COLOR.b);
-        vec3 flake = schiller*(0.21+1.12*COLOR.g)*(0.56+marble.g+0.36*scan.r);
-        color = mix(color,flake,0.73+0.22*sheen);
-        color *= 0.35+0.94*COLOR.g;
+        float striae = smoothstep(0.04,0.48,dust.r+0.47*marble.g);
+        vec3 flake = schiller*(0.17+1.03*COLOR.g)*(0.33+0.71*striae+0.44*bump.y);
+        color = mix(color,flake,0.58+0.29*sheen);
+        color *= 0.31+0.91*COLOR.g;
     }
     float light = (0.092+0.908*contact)*(0.53+0.49*side);
     ALBEDO = color*light;
     ROUGHNESS = 0.91-0.17*spot-0.23*COLOR.b;
-    SPECULAR = (0.069+0.087*spot+0.19*COLOR.b)*light;
+    SPECULAR = (0.069+0.087*spot+0.14*COLOR.b)*light;
 }
