@@ -51,8 +51,8 @@ vec3 studio(vec3 r,float blur) {
 vec3 opacity(vec3 d,vec3 eye,float chromium) {
     vec3 axis = abs(d)*0.63+abs(eye)*0.37;
     float blue = clamp(tone*0.82+0.91*axis.x-0.69*axis.y+0.37*(chromium-0.5),0.0,1.0);
-    vec3 day = mix(vec3(3.14,0.82,2.01),vec3(5.18,1.16,1.04),blue);
-    vec3 ruby = mix(vec3(0.76,4.74,2.98),vec3(0.98,4.09,1.51),blue);
+    vec3 day = mix(vec3(3.14,0.82,2.01),vec3(4.53,1.08,1.21),blue);
+    vec3 ruby = mix(vec3(0.864,4.62,3.01),vec3(1.05,4.12,1.98),blue);
     float change = lamp+lamp*(1.0-lamp)*(axis.x-axis.y)*0.69;
     vec3 sigma = mix(day,ruby,change);
     return sigma*(0.73+0.29*axis.z+0.56*chromium);
@@ -80,10 +80,10 @@ void fragment() {
     float etch = (0.12+wear)*(0.18+0.79*skin.b+0.29*length(face)) + nick;
     float cosine = clamp(dot(eye,n),0.0,1.0);
     vec3 bend = (skin.r-0.5)*u+(skin.g-0.5)*v;
-    float cutline = face.y*143.0+1.9*skin.b+salt*4.7;
+    float cutline = face.y*201.0+4.3*skin.b+salt*4.7;
     float step_slope = sin(cutline)+0.49*sin(cutline*0.41+4.0*skin.b);
     bend = bend*(0.139*etch+0.26*nick)+local_p*(0.037+0.064*wear);
-    bend += v*(0.011+0.029*wear)*step_slope*smoothstep(0.07,0.67,skin.b);
+    bend += v*(0.0031+0.0071*wear)*step_slope*smoothstep(0.07,0.67,skin.b);
     n = normalize(n+bend*smoothstep(0.028,0.22,cosine));
     vec3 ray = refract(-eye,n,0.5714);
     vec3 d = ray*ratio;
@@ -146,8 +146,8 @@ void fragment() {
     vec2 iron = texture(lattice,0.53*(wall.xy+vec2(-0.29,0.43)*wall.z)+salt).ba;
     float bands = sin(wall.y*43.0+0.78*iron.x)+0.53*sin(wall.y*103.0+salt);
     float zone = smoothstep(0.0,0.094,growth)*smoothstep(0.06,0.72,iron.x);
-    sigma *= mix(vec3(1.0),mix(vec3(0.76,1.17,0.82),vec3(1.16,0.88,0.71),lamp),zone);
-    optical = max(0.20,optical+zone*(0.16+0.071*bands)+growth*0.064);
+    sigma *= mix(vec3(1.0),mix(vec3(0.80,1.09,0.92),vec3(1.11,0.93,0.86),lamp),zone);
+    optical = max(0.20,optical+zone*(0.088+0.042*bands)+growth*0.064);
     vec3 attenuation = exp2(-sigma*optical*thickness);
     vec3 tint = exp2(-sigma*0.96);
     float cloud = smoothstep(0.36,0.91,stain+wear*0.26+base*0.19)*(0.072+0.98*wear);
@@ -157,14 +157,14 @@ void fragment() {
                        +0.32*(frame*(rear/ratio)).y,0.04,1.0);
     float key = clamp(0.30+dot(frame*n,vec3(-0.42,0.57,0.17))+0.25*(frame*local_p).y,0.04,1.0);
     float wrap = clamp(0.52+0.41*(frame*(middle/ratio)).y-0.17*(frame*(middle/ratio)).x+0.29*(veil.x-0.5),0.0,1.0);
-    vec3 illuminant = mix(vec3(0.93,1.0,1.0),vec3(1.16,0.82,0.63),lamp);
+    vec3 illuminant = mix(vec3(0.93,1.0,1.0),vec3(1.13,0.86,0.69),lamp);
     float critical = 4.0*tir*(1.0-tir);
     vec3 exit_light = studio(normalize(frame*(onward+0.41*rear/ratio)),0.121);
     vec3 escape_dir = normalize(frame*(onward+0.69*rear/ratio));
     float high_window = smoothstep(0.12,0.37,escape_dir.y-0.36*escape_dir.x);
     float strip = 1.0-smoothstep(0.14,0.49,abs(escape_dir.x+0.51-0.28*escape_dir.y));
-    float light_pool = 0.041+0.70*back*back+0.34*high_window+0.32*strip;
-    vec3 incoming = vec3(light_pool) + (0.48-0.32*wear)*(1.0-trapped)*exit_light;
+    float light_pool = 0.032+0.67*back*back+0.26*high_window+0.23*strip;
+    vec3 incoming = vec3(light_pool) + (0.36-0.23*wear)*(1.0-trapped)*exit_light;
     incoming = mix(incoming,through.rgb,through.a*(buried ? 1.0 : 1.0-trapped));
     float diffuse = (0.041+0.36*wrap)*(0.32+0.84*deep.x);
     incoming = mix(incoming,vec3(diffuse),clamp(0.035+0.19*wear+0.34*cloud+0.47*critical,0.0,0.80));
@@ -192,7 +192,7 @@ void fragment() {
     body *= illuminant;
 
     vec3 mirror = normalize(frame*(reflect(-eye,n)+local_p*size*0.69));
-    float blur = 0.026+0.074*wear+0.159*nick;
+    float blur = 0.039+0.079*wear+0.133*nick;
     float grazing = pow(1.0-cosine,5.0);
     float fresnel = 0.056+0.47*grazing;
     vec3 gloss = studio(mirror,blur)*fresnel*(1.0-0.31*nick-0.15*min(etch,1.0));

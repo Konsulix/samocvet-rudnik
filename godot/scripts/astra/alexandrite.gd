@@ -178,16 +178,17 @@ func _prism() -> void:
 func _trilling() -> void:
     # Three individuals share the broad face, but differ in height, tilt
     # and termination. Narrow ends leave genuine concave twin junctions.
-    var twist := mirror*_f(-0.43,0.40)
-    var front := _face(twist,pitch,yaw)
-    var dims := Vector3(_f(0.38,0.49),_f(0.68,0.82),_f(0.214,0.33))
-    var shape := Vector4(_f(1.44,1.65),_f(1.61,1.86),_f(1.46,1.75),_f(2.07,2.24))
-    var lead := _plant(_f(-0.12,0.11),-0.09,front,dims,_f(0.40,0.63),shape)
+    var twist := mirror*_f(-0.47,0.48)
+    var front := _face(twist,pitch*0.52-0.088,yaw*0.78)
+    var span_y := _f(0.74,0.88)
+    var dims := Vector3(span_y*_f(0.398,0.489),span_y,_f(0.162,0.263))
+    var shape := Vector4(_f(1.61,1.83),_f(1.64,1.88),_f(1.61,1.83),_f(2.20,2.39))
+    var lead := _plant(_f(-0.12,0.11),-0.09,front,dims,_f(0.62,0.81),shape)
     for side: float in [-1.0,1.0]:
         var turn := Basis(Vector3.BACK,side*_f(1.01,1.079))
-        var drift := Basis(Vector3.UP,-side*_f(0.064,0.19))*Basis(Vector3.RIGHT,_f(-0.13,0.13))
-        var shift := Vector3(_f(-0.045,0.045),_f(-0.078,0.064),_f(-0.098,-0.051))
-        var span := dims*Vector3(_f(0.85,1.0),_f(0.88,1.04),_f(0.81,1.07))
+        var drift := Basis(Vector3.UP,side*_f(0.063,0.17))*Basis(Vector3.RIGHT,_f(0.046,0.163))
+        var shift := Vector3(_f(-0.036,0.036),_f(-0.041,0.057),_f(-0.076,-0.047))
+        var span := dims*Vector3(_f(0.91,1.07),_f(0.91,1.05),_f(0.81,1.032))
         _make(lead.centre+front*shift,front*turn*drift,span,shape)
     _mark("trilling","Trilling",1,Vector3(0.05,0.81,0.34))
     if rng.randf()<0.63:
@@ -201,9 +202,9 @@ func _fan() -> void:
             continue
         var a := float(i)
         var s := absf(a)
-        var frame := front*Basis(Vector3.BACK,-a*mirror*_f(0.38,0.57))*Basis(Vector3.UP,_f(-0.34,0.32))
-        var length := lead.abc.y*(1.0-_f(0.157,0.217)*s)
-        var gem := _plant(a*0.306,-0.16+0.12*s,frame,Vector3(_f(0.166,0.257),length,_f(0.135,0.24)),0.55)
+        var frame := front*Basis(Vector3.BACK,-a*mirror*_f(0.296,0.54))*Basis(Vector3.UP,_f(-0.34,0.32))
+        var length := lead.abc.y*(1.0-_f(0.128,0.247)*s)
+        var gem := _plant(a*0.321,-0.14+0.12*a,frame,Vector3(_f(0.166,0.257),length,_f(0.135,0.24)),0.55)
         gem.centre += bed.frame.x*(a*mirror*0.052)
     _mark("fan","Crystal fan",1,Vector3(0.0,0.74,0.68))
     _young(_f(0.08,0.32),_f(0.34,0.53),_f(0.20,0.38))
@@ -212,10 +213,10 @@ func _fan() -> void:
 
 func _pass() -> void:
     var span := _f(0.72,0.91)
-    var lead := _plant(-0.39,-0.12,_face(mirror*_f(0.08,0.38),pitch,yaw),
+    var lead := _plant(-0.403,-0.17,_face(mirror*_f(0.14,0.55),pitch,yaw),
         Vector3(_f(0.32,0.47),span,_f(0.26,0.39)),_f(0.56,0.78))
     var other := _face(-mirror*_f(0.21,0.61),_f(-0.39,0.07),-yaw*_f(0.61,1.21))
-    _plant(_f(0.29,0.49),_f(-0.04,0.23),other,lead.abc*Vector3(0.83,_f(0.65,0.91),0.84),0.59)
+    _plant(_f(0.38,0.56),_f(-0.03,0.29),other,lead.abc*Vector3(0.83,_f(0.65,0.91),0.84),0.59)
     _mark("pass","Twin peaks",1,Vector3(0.0,0.52,0.81))
     _young(_f(-0.05,0.18),0.34,_f(0.15,0.26))
     if rng.randf()<0.57:
@@ -224,33 +225,33 @@ func _pass() -> void:
 func _vein() -> void:
     # A steep hanging wall with plates growing obliquely out of one seam.
     var lead := _face(mirror*_f(-0.87,0.43),pitch,yaw)
-    _plant(-0.045,0.012,lead,Vector3(_f(0.28,0.36),_f(0.40,0.51),0.22),0.51)
+    _plant(-0.045,0.012,lead,Vector3(_f(0.304,0.388),_f(0.47,0.56),0.26),0.60)
     for x: float in [0.51,-0.49,0.24,-0.26,0.67,-0.68]:
         var z := _f(-0.32,0.28)
         if absf(x)<0.31:
             z = signf(x)*_f(0.39,0.58)
         var axis := lead*Basis(Vector3.BACK,_f(-1.28,1.42))*Basis(Vector3.UP,_f(-0.54,0.51))
-        var h := _f(0.24,0.355) if absf(absf(x)-0.50)<0.04 else _f(0.113,0.213)
+        var h := _f(0.291,0.386) if absf(absf(x)-0.50)<0.04 else _f(0.127,0.234)
         _plant(x,z,axis,Vector3(_f(0.53,0.83),1.0,_f(0.38,0.72))*h,_f(0.26,0.58))
     _mark("vein","High vein",1,Vector3(0.0,0.42,0.60))
 
 func _folio() -> void:
-    var turn := _f(0.22,0.62)
+    var turn := _f(0.36,0.91)
     var books := rng.randi_range(3,5)
     var h := _f(0.58,0.72)
     var phase := _f(-0.42,0.45)
-    var normal := (bed.frame.y*0.77+Vector3.BACK*0.47+mirror*Vector3.LEFT*0.23).normalized()
+    var normal := (bed.frame.y*0.83+Vector3.BACK*0.32+mirror*Vector3.LEFT*0.31).normalized()
     var base := Basis(Quaternion(Vector3.BACK,normal))*Basis(Vector3.BACK,phase)
     var anchor := bed.point(-0.085*mirror,-0.24)
-    var thick := _f(0.109,0.176)
-    var shape := Vector4(1.39,1.78,1.75,2.25)
+    var thick := _f(0.133,0.172)
+    var shape := Vector4(1.421,1.69,1.74,2.16)
     for j in books:
         var order := books-1-j
         var frac := order/float(books-1)
-        var axis := base*Basis(Vector3.BACK,mirror*turn*order)*Basis(Vector3.RIGHT,_f(-0.062,0.066))
-        var centre := anchor+normal*(0.012+1.49*thick*order)+base.x*mirror*frac*_f(-0.20,-0.08)
-        var span := h*(1.14-0.41*frac)
-        _make(centre,axis,Vector3(span*_f(0.66,0.91),span,thick),shape)
+        var axis := base*Basis(Vector3.BACK,mirror*turn*order)*Basis(Vector3.RIGHT,_f(-0.114,0.131))
+        var centre := anchor+normal*(0.012+1.49*thick*order)+base.x*mirror*frac*_f(-0.37,-0.11)
+        var span := h*(1.14-0.47*frac)
+        _make(centre,axis,Vector3(span*_f(0.53,0.88),span,thick*(0.78+0.32*frac)),shape)
     _mark("folio","Folio",1,Vector3(0.41,0.65,0.45))
     if rng.randf()<0.67:
         _young(0.64,0.26,_f(0.131,0.23))
