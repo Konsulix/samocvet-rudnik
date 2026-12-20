@@ -10,6 +10,10 @@ const Growth := preload("res://scripts/astra/pyrite_growth.gd")
 const Barite := preload("res://scripts/astra/pyrite_barite.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
+const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const Coral := preload("res://scripts/astra/common/coral.gd")
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
@@ -103,6 +107,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var share := rock_share(seed_v)
     if share.kind=="none":
         return _free_crystal(seed_v,integ,share)
+    if LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
     _layout()
     if integ<88:
         _damage(integ)
@@ -157,6 +162,8 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         _mark("barite","Barite",_visible(barite.mesh,barite.pin))
     _mass(root)
     sites.publish(root,grains)
+    _publish_rock(root,barite)
+    _growth(root,seed_v)
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -187,6 +194,7 @@ func _free_crystal(seed_v: int, integ: int, share: Dictionary) -> Node3D:
     _surface(root,seed_v,mat,pin)
     metal.finish(root,"Pyrite",mat,"crystal")
     _mass(root)
+    LifeSurvey.publish(root,metal.positions,[])
     Floater.publish(root)
     root.set_meta("composition","free_cube" if habit==Crystal.Habit.CUBE else "free_pyritohedron")
     root.set_meta("rock_share",share)
@@ -194,6 +202,65 @@ func _free_crystal(seed_v: int, integ: int, share: Dictionary) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("3b406b") if traits.peacock else Color("644628"))
     return root
+
+func _publish_rock(root: Node3D, barite: Barite) -> void:
+    # Preserve the dense sampler. Extend the certified disks conservatively
+    # to nearby points, always respecting the reserved companion cylinder.
+    var measured: Array = root.get_meta("life_spots")
+    var area: Array = root.get_meta("life_area")
+    for j in area.size():
+        if j<measured.size():
+            area[j] = measured[j]
+            continue
+        var p: Vector3 = area[j][0]
+        var room := 0.0
+        for row: Array in measured:
+            var delta: Vector3 = p-row[0]
+            room = maxf(room,row[2]-Vector2(delta.x,delta.z).length())
+        area[j].append(room)
+    var rest := [bed.rock.positions,grains.positions]
+    if barite: rest.append(barite.mesh.positions)
+    LifeSurvey.publish(root,metal.positions,rest)
+    if LifeSurvey.ground: root.set_meta("life_top",[sites.ground,Sites.SCALE])
+    if not LifeSurvey.crowns: return
+    var rim := PackedVector2Array()
+    for v in bed.lip: rim.append(Vector2(v.x,v.z))
+    var boxes := []
+    for gem in crystals:
+        var box := AABB()
+        for face in gem.faces:
+            for v in face: box = box.expand(v*gem.radius)
+        boxes.append({bounds=box,inverse=Transform3D(gem.frame,gem.center).inverse()})
+    root.set_meta("life_field",{rim=rim,boxes=boxes,keys_by_part={}})
+
+func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, _length: float) -> MeshInstance3D:
+    var mesh := Batch.new()
+    var tilt := Basis.from_euler(Vector3(stream.randf_range(-0.15,0.15),0,stream.randf_range(-0.16,0.16)))
+    var gem := Crystal.new(Vector3.UP*radius*1.52,tilt,radius,Crystal.Habit.CUBE,0.13,stream.randi())
+    gem.emit(mesh,0)
+    var mat := Crystal.metal([gem],Vector3.UP,bed.display_color,traits.gold,false)
+    mesh.finish(root,"Bud",mat)
+    var body := root.get_child(-1) as MeshInstance3D
+    body.material_override = mat
+    body.set_meta("sprout_faces",mesh.positions)
+    return body
+
+func _growth(root: Node3D, sd: int) -> void:
+    if sd==1 or genes.size()>=5: return
+    var pick := RandomNumberGenerator.new()
+    pick.seed = sd ^ 0x29da781
+    var draw := pick.randf()
+    if draw<0.052:
+        var pin := Sprout.grow(root,sd,_bud,0.18,Color("ffad3d"))
+        if not pin.is_empty(): _mark("sprout","Living druse",pin)
+    elif draw<0.13:
+        var pin := Coral.new().grow(root,sd,0.225,Color("c61b42"),3)
+        if not pin.is_empty(): _mark("coral","Coral",pin)
+    elif draw<0.21:
+        var pins := Bubbles.place(root,sd,root.get_meta("mass").span)
+        if not pins.is_empty():
+            genes["bubbles"]="Bubbles"
+            grown["bubbles"]=pins
 
 # Preserve the original peacock draw. UV is already the striation chart,
 # so use a separate face list for Rainbow. Our fans store the centre second.

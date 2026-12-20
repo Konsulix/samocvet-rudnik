@@ -19,6 +19,7 @@ uniform float phase;
 
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
 uniform bool zoned = false;
 uniform float eclipse_id = -1.0;
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
@@ -131,6 +132,7 @@ vec3 neighbours(vec3 dir, vec3 ro, mat3 view, vec3 sky, float haze, out float oc
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h < -999.0) discard;
     mat3 to_view = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
     vec3 u = normalize(across);
     vec3 v = normalize(cross(NORMAL,u));
@@ -246,5 +248,6 @@ void fragment() {
         radiance = eclipse(radiance,site-host.xyz,incident,host.w*3.0,host.w,
             vec3(0.0),f0,0.0,gold,anomaly);
     }
+    if (grow_on>0.5) radiance += sprout_light(site.y,lip);
     EMISSION = radiance;
 }
