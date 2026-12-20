@@ -331,9 +331,9 @@ func _copper(mat: ShaderMaterial, seed_v: int) -> void:
         var drift := strands.randf_range(-0.33,0.33)
         var start := Vector3(x+tilt*y,y,z+drift*y)*scale_v
         var chord := Vector3(tilt,1.0,drift)*scale_v*length_y
-        var arc := Vector3(strands.randf_range(-0.045,0.045),0,strands.randf_range(-0.033,0.033))
+        var arc := Vector3(strands.randf_range(-0.066,0.066),0,strands.randf_range(-0.043,0.043))
         arc *= minf(1.0,length_y)
-        var radius := strands.randf_range(0.0021,0.0058)
+        var radius := strands.randf_range(0.0013,0.0034)
         var gap := strands.randf_range(0.23,0.76) if i%4==1 else -1.0
         var kink := strands.randf_range(0.29,0.74) if i%3==0 else 0.0
         roots.append(Vector4(start.x,start.y,start.z,radius))

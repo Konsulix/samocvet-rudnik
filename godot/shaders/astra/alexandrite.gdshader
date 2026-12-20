@@ -224,7 +224,9 @@ void fragment() {
     }
     if (growth_type==1) body = snow_line(p,q,sigma*optical,first.w,id,body);
     if (core==4) {
-        float pixel = clamp(0.54*length(fwidth(local_p)),0.001,0.045);
+        // A grazing face stretches the footprint along just one axis.
+        // Use the short dimension to keep fine hairs from becoming ribbons.
+        float pixel = clamp(0.68*min(length(dFdx(local_p)),length(dFdy(local_p))),0.001,0.027);
         vec3 source = transpose(frame)*normalize(vec3(-0.74,0.36,0.68));
         if (id==0) body = copper_rain(p/ratio,ray,first.w,sigma*optical,pixel,source,body);
     }
