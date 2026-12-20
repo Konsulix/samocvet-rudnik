@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode cull_back, specular_schlick_ggx, diffuse_burley;
 
 uniform sampler2D boulder : source_color, repeat_enable, filter_linear_mipmap;
-uniform sampler2D cracks : source_color, repeat_enable, filter_linear_mipmap;
-uniform sampler2D grit : repeat_enable, filter_linear_mipmap;
+uniform sampler2D fracture_scan : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D relief_scan : repeat_enable, filter_linear_mipmap;
 uniform vec3 up;
 uniform vec4 solids[8];
 uniform vec4 spins[8];
@@ -23,7 +23,7 @@ varying vec3 site;
 varying vec3 local_n;
 varying flat vec3 u;
 varying flat vec3 v;
-varying float contact;
+varying float bed_contact;
 
 vec3 unspin(vec4 q, vec3 w) {
     return w+2.0*cross(q.xyz,cross(q.xyz,w)-q.w*w);
@@ -37,7 +37,7 @@ void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX)*transpose(strata);
     u = normalize(m*vec3(1.0,0.0,0.41));
     v = normalize(m*vec3(-0.17,1.0,-0.83));
-    contact = 1.0;
+    bed_contact = 1.0;
     for (int i=0;i<8;i++) {
         vec4 c = solids[i];
         if (c.w<=0.0) break;
@@ -47,12 +47,12 @@ void vertex() {
         float d = max(max(norm.x,norm.y),norm.z)-c.w*cut.z;
         if (cut.x>0.92) d = max(d,max(max(p.x,p.y),p.z)-c.w);
         d = max(d,(dot(p,vec3(1.0))-cut.w*c.w)*0.58);
-        contact = min(contact,smoothstep(-0.033,0.052+c.w*0.49,d));
+        bed_contact = min(bed_contact,smoothstep(-0.033,0.052+c.w*0.49,d));
     }
     for (int i=0;i<6;i++) {
         vec4 bud = pockets[i];
         if (bud.w<=0.0) break;
-        contact = min(contact,smoothstep(0.76,2.1,length(VERTEX-bud.xyz)/bud.w));
+        bed_contact = min(bed_contact,smoothstep(0.76,2.1,length(VERTEX-bud.xyz)/bud.w));
     }
     if (solar.w>0.0) {
         vec2 delta = site.xz-solar.xz;
@@ -60,10 +60,10 @@ void vertex() {
         int spoke = int(floor(theta*fan.y/TAU));
         float gap = length(delta)-radii[clamp(spoke,0,39)];
         float shade = 0.36+0.64*smoothstep(-0.116,0.067,gap);
-        contact *= mix(1.0,shade,smoothstep(-0.164,-0.05,site.y));
+        bed_contact *= mix(1.0,shade,smoothstep(-0.164,-0.05,site.y));
     }
     if (barite.w>0.0) {
-        contact *= smoothstep(0.25,1.37,length(VERTEX-barite.xyz)/barite.w);
+        bed_contact *= smoothstep(0.25,1.37,length(VERTEX-barite.xyz)/barite.w);
     }
 }
 
@@ -78,11 +78,11 @@ void fragment() {
     vec3 scan = weights.x*texture(boulder,p.zy).rgb + weights.y*texture(boulder,p.xz).rgb
         + weights.z*texture(boulder,p.xy).rgb;
     vec2 uv = vec2(p.x+0.41*p.z,p.y-0.83*p.z-0.17*p.x);
-    vec3 fissure = texture(cracks,uv*0.94).rgb;
+    vec3 fissure = texture(fracture_scan,uv*0.94).rgb;
     // Pinching, discontinuous carbonate threads follow the tilted bed.
     vec2 bedding = vec2(0.52*site.x-0.21*site.z,site.y+dot(site.xz,strike));
     vec3 grain = texture(boulder,bedding*vec2(0.97,1.73)+phase).rgb;
-    vec3 dust = texture(grit,uv*1.27).xyz*2.0-1.0;
+    vec3 dust = texture(relief_scan,uv*1.27).xyz*2.0-1.0;
     vec3 slope = u*dust.x+v*dust.y;
     NORMAL = normalize(NORMAL+(slope-dot(slope,NORMAL)*NORMAL)*0.74);
     float flake = mean3(scan);
@@ -103,7 +103,7 @@ void fragment() {
     float lamina = 1.0-smoothstep(0.006,0.053,abs(lens));
     float crack = 1.0-smoothstep(0.003,0.015,abs(lens-0.033));
     float fleck = smoothstep(0.063,0.196,rock+0.074*dust.x);
-    float rust = smoothstep(0.122,0.236,grain.r-grain.b+0.16*(1.0-contact)+0.023*dust.y);
+    float rust = smoothstep(0.122,0.236,grain.r-grain.b+0.16*(1.0-bed_contact)+0.023*dust.y);
     float border = smoothstep(0.066,0.27,abs(lens));
     colour = mix(colour,vec3(0.212,0.085,0.029),rust*(0.71-0.29*border));
     colour = mix(colour,vec3(0.337,0.309,0.261),clamp((0.42*vein+0.58*lamina)*(0.41+fleck),0.0,0.76));
@@ -118,9 +118,9 @@ void fragment() {
     // Fissure texture modulates the roughness as well as value.
     float incision = 1.0-smoothstep(0.086,0.238,split+0.046*dust.y);
     colour *= 1.0-0.74*incision;
-    float ambient = 0.029+0.971*contact*contact;
+    float ambient = 0.029+0.971*bed_contact*bed_contact;
     if (limonite) {
-        stain_rock(abs(site.y),contact,slip,crack,grain,dust.y*0.35,incision,lamina,rust,colour,ambient);
+        stain_rock(abs(site.y),bed_contact,slip,crack,grain,dust.y*0.35,incision,lamina,rust,colour,ambient);
     }
     ALBEDO = colour*ambient;
     SPECULAR = 0.053+0.059*fresh;
