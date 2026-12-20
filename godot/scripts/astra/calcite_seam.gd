@@ -138,7 +138,7 @@ func _frame() -> void:
     var y := (front+up*h).normalized()
     var basis := Basis(x,y,x.cross(y))
     var n := Vector3(1,1/h,0)
-    var dual := Basis(n,n.rotated(Vector3.UP,TAU/3),n.rotated(Vector3.UP,2*TAU/3)).inverse()
+    var dual := Basis(n,n.rotated(Vector3.UP,TAU/3),n.rotated(Vector3.UP,2*TAU/3)).transposed().inverse()
     var reach := Vector3(0.55,_f(1.34,1.57),_f(1.29,1.48))
     var center := ground(0,-0.05)+Vector3.UP*r*1.94
     var low := INF

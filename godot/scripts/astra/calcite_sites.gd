@@ -6,14 +6,17 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Seam := preload("res://scripts/astra/calcite_seam.gd")
 const Host := preload("res://scripts/astra/calcite_host.gd")
 const Companion := preload("res://scripts/astra/calcite_companion.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const SCALE := 32.0
-const BLOCK := 72 # Keep neighbouring grain triangles together.
+const GROUP := 8
+const BLOCK := 36 # Keep neighbouring grain triangles together.
 
 var bed: Host
 var rock := TriangleMesh.new()
 var slot := {}
 var lip := PackedVector2Array()
 var projected := PackedVector2Array()
+var groups: Array[Rect2] = []
 var boxes: Array[Rect2] = []
 
 func _xz(p: Vector3) -> Vector2:
@@ -102,6 +105,8 @@ func _index(faces: PackedVector3Array) -> void:
             var v := _xz(faces[k])
             projected.append(v)
             box = box.expand(v)
+        if boxes.size()%GROUP==0: groups.append(box)
+        else: groups[-1] = groups[-1].merge(box)
         boxes.append(box)
 
 # No artificial upper bound. A block can be skipped only when every
@@ -112,18 +117,22 @@ func _clearance(p: Vector2) -> float:
     for i in range(0,lip.size(),2):
         var v := Geometry2D.get_closest_point_to_segment(p,lip[i],lip[i+1])
         closest = minf(closest,p.distance_squared_to(v))
-    for j in boxes.size():
-        var box := boxes[j]
-        if p.distance_squared_to(p.clamp(box.position,box.end))>=closest: continue
-        var start := j*BLOCK
-        for i in range(start,mini(start+BLOCK,projected.size()),3):
-            var a := projected[i]
-            var b := projected[i+1]
-            var c := projected[i+2]
-            if Geometry2D.point_is_inside_triangle(p,a,b,c): return 0.0
-            closest = minf(closest,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,a,b)))
-            closest = minf(closest,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,b,c)))
-            closest = minf(closest,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,c,a)))
+    for k in groups.size():
+        var group := groups[k]
+        if p.distance_squared_to(p.clamp(group.position,group.end))>=closest: continue
+        for j in range(k*GROUP,mini((k+1)*GROUP,boxes.size())):
+            var box := boxes[j]
+            if p.distance_squared_to(p.clamp(box.position,box.end))>=closest: continue
+            var start := j*BLOCK
+            for i in range(start,mini(start+BLOCK,projected.size()),3):
+                var a := projected[i]
+                var b := projected[i+1]
+                var c := projected[i+2]
+                if p.distance_squared_to(p.clamp(a.min(b).min(c),a.max(b).max(c)))>=closest: continue
+                if Geometry2D.point_is_inside_triangle(p,a,b,c): return 0.0
+                closest = minf(closest,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,a,b)))
+                closest = minf(closest,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,b,c)))
+                closest = minf(closest,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,c,a)))
     return sqrt(closest)
 
 func _survey(cover: TriangleMesh, rows: Array, density: int) -> void:
@@ -142,6 +151,16 @@ func _survey(cover: TriangleMesh, rows: Array, density: int) -> void:
                 rows.append([p,hit.normal])
 
 func publish(root: Node3D, glass: Batch, young: Batch, coats: Array[Batch], guest: Companion) -> void:
+    if Survey.enabled or Survey.crowns:
+        var stone := PackedVector3Array()
+        for i in bed.indices: stone.append(bed.points[i])
+        var parts := [stone,young.positions]
+        if guest: parts.append(guest.ore.positions)
+        for coat in coats: parts.append(coat.positions)
+        Survey.publish(root,glass.positions,parts)
+        if Survey.crowns:
+            root.set_meta("life_field",{rim=_rim(),boxes=[],keys_by_part={0:glass.coords}})
+    if Survey.ground: root.set_meta("life_top",[rock,SCALE])
     var faces := glass.positions.duplicate()
     faces.append_array(young.positions)
     if guest: faces.append_array(guest.ore.positions)
@@ -156,15 +175,16 @@ func publish(root: Node3D, glass: Batch, young: Batch, coats: Array[Batch], gues
     var area := []
     var count := mini(540,rows.size())
     for i in count:
-        area.append(rows[floori((i+0.5)*rows.size()/count)])
+        var sample: Array = rows[floori((i+0.5)*rows.size()/count)]
+        sample.append(_clearance(_xz(sample[0])))
+        area.append(sample)
     # Stratify the candidates over the same whole surface, favouring
     # the wider clearings but leaving room for smaller peripheral ledges.
     var options := []
     var probes := mini(108,count)
     for i in probes:
         var row: Array = area[floori((i+0.5)*count/probes)]
-        var room := _clearance(_xz(row[0]))
-        if room>0.0: options.append([row[0],row[1],room])
+        if row[2]>0.0: options.append(row)
     options.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
     var life := []
     for spacing: float in [0.115,0.057,0.0]:
@@ -180,3 +200,22 @@ func publish(root: Node3D, glass: Batch, young: Batch, coats: Array[Batch], gues
     root.set_meta("life_spots",life)
     root.set_meta("life_area",area)
     root.set_meta("companion_slot",slot)
+
+# A conservative inner polygon for plant roots. Limit both ends of each
+# sector by every lip edge that enters it, including small reentrant folds.
+func _rim() -> PackedVector2Array:
+    const N := 96
+    var radii := PackedFloat32Array()
+    radii.resize(N)
+    radii.fill(4.0)
+    for i in range(0,lip.size(),2):
+        var a := lip[i]
+        var b := lip[i+1]
+        var reach := Geometry2D.get_closest_point_to_segment(Vector2.ZERO,a,b).length()
+        var start := a.angle()*N/TAU
+        var end := start+a.angle_to(b)*N/TAU
+        for j in range(floori(minf(start,end)),ceili(maxf(start,end))+1):
+            radii[posmod(j,N)] = minf(radii[posmod(j,N)],reach)
+    var ring := PackedVector2Array()
+    for i in N: ring.append(Vector2.from_angle(i*TAU/N)*radii[i])
+    return ring

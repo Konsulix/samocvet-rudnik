@@ -17,6 +17,8 @@ varying float contact;
 
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
@@ -39,6 +41,7 @@ vec4 traverse(vec3 p,vec3 d,mat3 m) {
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h < -999.0) discard;
     vec3 p = cell.xyz;
     vec3 n = normalize(transpose(frame)*NORMAL);
     vec3 v = normalize(transpose(frame)*VIEW);
@@ -76,4 +79,5 @@ void fragment() {
     spec += vec3(0.31,0.34,0.38)*(0.59*grazing+0.32*grain.b*max(0.0,r.y));
     if (irid_area>=0.9999) spec += rainbow(vec2(0),uv,dot(n,v),mineral,COLOR.r,0.53);
     ALBEDO = body*shade+spec*(0.14+0.86*shade);
+    if (grow_on>0.5) ALBEDO += sprout_light(site.y,grazing);
 }

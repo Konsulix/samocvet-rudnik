@@ -79,6 +79,12 @@ func _bud(i: int,r: float,h: float,angle: float,share: float) -> void:
     # Reserve the projected footprint, including the tilt of the tip.
     if not slot.is_empty() and not allows(p,r*maxf(1.6,h*(1.0+lift))):
         return
+    tooth(young,h,angle,colour,uv)
+    planted.append(i)
+    bed.shade(p,r*2.83+0.018)
+
+# The animated children use the same twelve scalene faces as the bed.
+static func tooth(batch: Batch,h: float,angle: float,colour: Color,uv: Vector2) -> void:
     # Exact intersection of the upper and lower triangles. Angle zero
     # gives a six-faced rhomb with adjacent coplanar triangle pairs.
     var a := cos(angle)
@@ -90,11 +96,9 @@ func _bud(i: int,r: float,h: float,angle: float,share: float) -> void:
     for j in range(1,7):
         var v := Vector2.from_angle((j%6)*TAU/6.0)*belt
         var point := Vector3(v.x,rise if j%2 else -rise,v.y)
-        young.local_tri(top,point,prev,top+point+prev,colour,uv)
-        young.local_tri(-top,prev,point,-top+point+prev,colour,uv)
+        batch.local_tri(top,point,prev,top+point+prev,colour,uv)
+        batch.local_tri(-top,prev,point,-top+point+prev,colour,uv)
         prev = point
-    planted.append(i)
-    bed.shade(p,r*2.83+0.018)
 
 func reserve(p: Vector3,r: float) -> void:
     reservoirs.append(Vector4(p.x,p.y,p.z,r))

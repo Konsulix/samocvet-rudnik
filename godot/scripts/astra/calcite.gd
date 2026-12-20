@@ -19,6 +19,10 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 
+const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const Coral := preload("res://scripts/astra/common/coral.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Floater := Seam.Floater
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var film := Rainbow.new()
@@ -58,6 +62,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
 
 func _make(seed_v: int, integ := 100) -> Node3D:
     var share := rock_share(seed_v)
+    if share.kind!="none" and LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
     var margin := Vector2(1.17,1.26)
     if share.kind=="compact": margin = Vector2.ONE
     if share.kind=="wide": margin = Vector2(1.39,1.56)
@@ -103,7 +108,9 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         sites.publish(root,glass,growth.young,coats,guest)
     else:
         Floater.publish(root)
+        LifeSurvey.publish(root,glass.positions,[])
     _weigh(root,glass)
+    if sites and labels.genes.size()<5: _growths(root,seed_v)
     root.set_meta("astra_genes",labels.genes)
     root.set_meta("grown",labels.grown)
     root.set_meta("glow",seam.glow)
@@ -277,7 +284,7 @@ func _surface(root: Node3D, sd: int, glass: Batch, host: ShaderMaterial) -> void
     for key in ["stone","relief","phase","shelf"]:
         mat.set_shader_parameter(key,host.get_shader_parameter(key))
     mat.set_shader_parameter("strata",frame.transposed())
-    if "druzy" in shared:
+    if "druzy" in shared and labels.genes.size()<5:
         var facets: Array[Facets] = []
         for gem in seam.gems:
             var faces := Facets.new(gem.center,gem.frame,gem.radius)
@@ -290,7 +297,7 @@ func _surface(root: Node3D, sd: int, glass: Batch, host: ShaderMaterial) -> void
         var grains := Batch.new()
         var coat := Druzy.new(sd,grains,facets,windows,SHARED.druzy,blocked,front)
         _coat(root,"druzy","Druzy coat",grains,coat.pin,mat)
-    if "silver" in shared:
+    if "silver" in shared and labels.genes.size()<5:
         var rock := Batch.new()
         for i in bed.indices:
             rock.positions.append(bed.points[i])
@@ -307,3 +314,43 @@ func _coat(root: Node3D,key: String,title: String,grains: Batch,pin: Array,mat: 
     coats.append(grains)
     grains.finish(root,key,mat)
     root.get_child(-1).set_meta("gene",key)
+
+func _growths(root: Node3D,sd: int) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x29da781
+    var draw := rng.randf()
+    if draw<0.052:
+        var pin := Sprout.grow(root,sd,_bud,0.154,Color(1.0,0.79,0.42))
+        if not pin.is_empty():
+            labels.genes["sprout"] = "Living druse"
+            labels.grown["sprout"] = [pin]
+    elif draw<0.13:
+        var pin := Coral.new().grow(root,sd,0.21,Color(0.94,0.102,0.043),3)
+        if not pin.is_empty():
+            labels.genes["coral"] = "Coral"
+            labels.grown["coral"] = [pin]
+    elif draw<0.21:
+        var pins := Bubbles.place(root,sd,root.get_meta("mass").span)
+        if not pins.is_empty():
+            labels.genes["bubbles"] = "Bubbles"
+            labels.grown["bubbles"] = pins
+
+func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float) -> MeshInstance3D:
+    var batch := Batch.new()
+    var angle := rng.randf_range(0.21,0.38)
+    batch.height = length/(2*r)
+    batch.scale = r
+    batch.origin = Vector3.UP*length*0.5
+    Growth.tooth(batch,batch.height,angle,Color(rng.randf(),0.45,0.94,0.63),Vector2(angle,r))
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/calcite_growth.gdshader")
+    mat.set_shader_parameter("veils",VEILS)
+    mat.set_shader_parameter("terraces",TERRACES)
+    mat.set_shader_parameter("water",seam.core)
+    mat.set_shader_parameter("rim",seam.rim)
+    mat.set_shader_parameter("irid_area",film.area)
+    batch.finish(root,"Bud",mat)
+    var body := root.get_child(-1) as MeshInstance3D
+    body.material_override = mat
+    body.set_meta("sprout_faces",batch.positions)
+    return body
