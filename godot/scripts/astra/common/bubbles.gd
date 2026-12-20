@@ -2,6 +2,16 @@
 ## Substitute a surveyed rock point for pick(), preserving the air column.
 extends RefCounted
 
+static func place(root: Node3D, sd: int, width: float) -> Array:
+    var sites := []
+    for row: Array in root.get_meta("life_spots",[]):
+        if row[2]>=0.009*width: sites.append(row)
+    if sites.is_empty(): return []
+    var bead: Dictionary = load("res://assets/astra/life/bubbles.res").get_meta("parts")[0]
+    var pins := grow(root,sd,sites,width/2.5,bead)
+    root.set_meta("life_bubbles",true)
+    return pins
+
 static func grow(root: Node3D, sd: int, sites: Array, unit: float, sample: Dictionary) -> Array:
     if sites.is_empty(): return []
     var rng := Rng32.new(sd ^ 0x2703bd)

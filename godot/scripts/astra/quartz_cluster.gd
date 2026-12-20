@@ -15,7 +15,7 @@ const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 const Sites := preload("res://scripts/astra/quartz_sites.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
-const Plants := preload("res://scripts/astra/life_plants.gd")
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
@@ -485,7 +485,7 @@ func _growth(root: Node3D, sd: int, span: float) -> void:
         var pin := Coral.new().grow(root,sd,style.radius,style.tint,style.count)
         if not pin.is_empty(): _badge("coral","Coral",pin)
     elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance:
-        var pins := Plants.bubbles(root,sd,span)
+        var pins := Bubbles.place(root,sd,span)
         if not pins.is_empty():
             genes["bubbles"]="Bubbles"
             grown["bubbles"]=pins
@@ -516,6 +516,14 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
         _coats(seed_v,rolls,solids)
         solids.append_array(grains.positions)
         LifeSurvey.publish(root,glass.positions,[crag.slab.positions,young.batch.positions,companion.batch.positions,grains.positions])
+        if LifeSurvey.crowns:
+            var boxes := []
+            for point in points:
+                var box := AABB()
+                for face in point.faces:
+                    for v in face: box=box.expand(v*point.radius)
+                boxes.append({bounds=box,inverse=Transform3D(point.frame,point.origin).inverse()})
+            root.set_meta("life_field",{rim=crag.rim,boxes=boxes,keys_by_part={0:glass.coords,2:young.batch.coords}})
         if LifeSurvey.ground: root.set_meta("life_top",[crag.top,Crag.MAG])
         Sites.new().publish(root,crag,solids)
         image = crag.profile()

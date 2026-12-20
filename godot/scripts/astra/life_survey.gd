@@ -7,7 +7,68 @@ static var crowns := false
 static var ground := false
 
 static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> void:
-    if enabled: root.set_meta("life_geometry",[facets]+rest)
+    if enabled or crowns: root.set_meta("life_geometry",[facets]+rest)
+
+# Optional narrow phase for species with a known rim. Each array in
+# life_geometry except the rock is a solid or a soup of small solids.
+# Keyed batches have a body id per vertex, so a gap between two crystals
+# stays a gap. The generator gets oriented boxes in its usual format.
+class Field:
+    var rim := PackedVector2Array()
+    var blockers := []
+    var bounds: Array[Rect2] = []
+    var outlines: Array[PackedVector2Array] = []
+
+    func add(points: PackedVector2Array) -> void:
+        var hull := Geometry2D.convex_hull(points)
+        if hull.size()<4: return
+        var box := Rect2(hull[0],Vector2.ZERO)
+        for p in hull: box=box.expand(p)
+        bounds.append(box)
+        outlines.append(hull)
+
+    func collect(root: Node3D) -> void:
+        if not root.has_meta("life_field"): return
+        var data: Dictionary = root.get_meta("life_field")
+        root.remove_meta("life_field")
+        rim=data.rim
+        blockers=data.boxes
+        var parts: Array = root.get_meta("life_geometry")
+        for i in parts.size():
+            if i==1: continue
+            var vertices: PackedVector3Array = parts[i]
+            var ids: PackedVector2Array = data.keys_by_part.get(i,PackedVector2Array())
+            var points := PackedVector2Array()
+            for k in range(0,vertices.size(),3):
+                if k and (points.size()>=36 if ids.is_empty() else ids[k].x!=ids[k-1].x):
+                    add(points)
+                    points.clear()
+                for j in 3:
+                    var v := vertices[k+j]
+                    points.append(Vector2(v.x,v.z))
+            if not points.is_empty(): add(points)
+        var slot: Dictionary = root.get_meta("companion_slot",{})
+        if not slot.is_empty():
+            var disk := PackedVector2Array()
+            for j in 32:
+                disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(j*TAU/32)*slot.size*1.006)
+            add(disk)
+
+    # Vertical projection includes the entire stem and all crown triangles.
+    # The free disk is a cheap proof for small plants. Outside it test
+    # the whole outline, including concave notches between rim vertices.
+    func fits(hull: PackedVector2Array, foot: Vector2, gap: float) -> bool:
+        var box := Rect2(foot,Vector2.ZERO)
+        var r2 := 0.0
+        for p in hull:
+            box=box.expand(p)
+            r2=maxf(r2,p.distance_squared_to(foot))
+        if r2<=gap*gap: return true
+        if rim.is_empty() or not Geometry2D.clip_polygons(hull,rim).is_empty(): return false
+        for i in bounds.size():
+            if box.intersects(bounds[i]) and not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
+                return false
+        return true
 
 const BLOCK := 96
 var vertices := PackedVector3Array()
