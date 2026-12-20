@@ -3,6 +3,7 @@ uniform mat3 pocket_basis;
 uniform vec3 pocket_origin;
 uniform vec4 wet_planes[8];
 uniform vec3 bubble; // centre in the pocket frame
+uniform float gas_squash = 1.0; // inverse axial scale, always inside the resting sphere
 uniform vec3 water_color;
 uniform int satellite_count;
 uniform vec4 satellites[2]; // centre in the main pocket frame, relative scale
@@ -127,19 +128,22 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     // Start at the actual entry point, following the refracted water ray.
     // The entire sphere is inside the convex slit, so a forward hit is
     // necessarily before the rear wall. Total reflection hides the gas.
-    vec3 delta = lip-bubble;
-    float center = -dot(delta,wet);
-    vec3 v = (delta+center*wet)/cavity.w;
+    vec3 stretch = vec3(gas_squash,1.0,1.0);
+    vec3 delta = (lip-bubble)*stretch;
+    vec3 gas_ray = normalize(wet*stretch);
+    float center = -dot(delta,gas_ray);
+    vec3 v = (delta+center*gas_ray)/cavity.w;
     float g = dot(v,v);
     if (!mirror && center>0.0 && g<1.20) {
-        vec3 normal = normalize(v-wet*sqrt(max(0.0,1.0-g)));
+        vec3 entry = v-gas_ray*sqrt(max(0.0,1.0-g));
+        vec3 normal = normalize(entry*stretch);
         float mask = 1.0-smoothstep(0.78,1.20,g);
         float tir = smoothstep(0.44,0.68,g);
-        // Trace both sides of the sphere. The second intersection is
-        // one chord away in units of the gas radius.
+        // Trace chords in unit-sphere space, refract in pocket space.
         vec3 air = refract(wet,normal,1.333);
         if (dot(air,air)>0.0) {
-            vec3 exit_n = normal-2.0*dot(normal,air)*air;
+            vec3 chord = normalize(air*stretch);
+            vec3 exit_n = normalize((entry-2.0*dot(entry,chord)*chord)*stretch);
             vec3 through_gas = refract(air,-exit_n,0.75);
             deflect += (through_gas-wet)*(0.31*mask*(1.0-tir));
         }

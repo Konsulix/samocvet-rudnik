@@ -86,17 +86,29 @@ func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector
         check(first>0.00001 and first<0.24*before.distance_to(target),"no lag")
     return Vector3(center.distance_to(before),crest,settled)
 
-func flick(drop: Enhydro, frame: Node3D, sign_v: float) -> float:
+func yaw(drop: Enhydro, frame: Node3D, speed: float, fps: int) -> float:
     inspect(drop,frame,Basis.IDENTITY)
     var begin := drop.offset
     var drift := 0.0
-    for i in 54:
-        frame.basis = Basis(Vector3.UP,sign_v*mini(i+1,18)*0.064).scaled(Vector3.ONE*0.386)
-        drop._process(1.0/60)
-        drift = maxf(drift,begin.distance_to(drop.offset))
-    inspect(drop,frame,Basis(Vector3.UP,sign_v*18*0.064))
+    var lateral := 0.0
+    var squash := 1.0
+    for i in 3*fps:
+        var angle := speed*minf(0.3,float(i+1)/fps)
+        frame.basis = Basis(Vector3.UP,angle).scaled(Vector3.ONE*0.386)
+        drop._process(1.0/fps)
+        var move := drop.offset-begin
+        drift = maxf(drift,absf(move.x))
+        lateral = maxf(lateral,Vector2(move.y,move.z).length())
+        squash = maxf(squash,drop.glass.get_shader_parameter("gas_squash"))
+        var gap := wall_gap(drop.offset,drop.axes,drop.planes,drop.radius)
+        worst_gap = minf(worst_gap,gap)
+        check(gap>=-0.00001,"gas crossed a wall on yaw")
+        samples += 1
+    check(lateral>0.001,"no lateral movement")
+    check(squash>1.0 and squash<=1.161,"missing or excessive squash")
+    check(drop.glass.get_shader_parameter("gas_squash")==1.0,"gas stayed squashed")
     check(begin.distance_to(drop.offset)<0.0001,"yaw left the bubble pinned")
-    return drift
+    return drift/(2.0*(drop.axes.x-drop.radius))
 
 # Validate the actual point used by the game against the emitted triangles,
 # including hopper risers and the new surfaces on broken corners.
@@ -186,7 +198,6 @@ func run() -> void:
         if stone is Enhydro:
             var drop := stone as Enhydro
             sweep(drop)
-            var length := 2.0*(drop.axes.x-drop.radius)
             inspect(drop,frame,Basis(Vector3.RIGHT,-1.05))
             var b := inspect(drop,frame,Basis(Vector3.RIGHT,1.05))
             least_pitch = minf(least_pitch,b.x/tilt_span(drop))
@@ -198,12 +209,18 @@ func run() -> void:
                 var rest := inspect(drop,frame,Basis.IDENTITY,fps)
                 low_crest = minf(low_crest,rest.y)
                 high_crest = maxf(high_crest,rest.y)
-                check(rest.z>=0.73 and rest.z<=0.77,"unexpected settling time")
-            var swing := maxf(flick(drop,frame,1.0),flick(drop,frame,-1.0))
-            max_yaw = maxf(max_yaw,swing/length)
+                check(rest.z>0.0 and rest.z<1.0,"slow return to the roof")
+            var slow := yaw(drop,frame,0.2,60)
+            var swing := yaw(drop,frame,3.84,60)
+            var reverse := yaw(drop,frame,-3.84,60)
+            check(slow>0.001 and slow<0.2 and swing>slow*3.0,"yaw speed response")
+            check(minf(reverse,swing)>0.15,"short yaw travel: %s / %s"%[swing,reverse])
+            for fps: int in [30,120]:
+                check(absf(yaw(drop,frame,3.84,fps)-swing)<0.04,"frame-dependent flick")
+            max_yaw = maxf(max_yaw,maxf(swing,reverse))
             if seed_v==258:
                 print("WATER ",seed_v," pitch ",b.x," roll ",right.x,
-                        " yaw max ",swing," radius ",drop.radius," half sizes ",drop.axes)
+                        " yaw slow/fast ",slow," / ",swing," radius ",drop.radius," half sizes ",drop.axes)
             for angle: float in [0.0,PI,PI/2,-PI/2,0.64,-0.97]:
                 inspect(drop,frame,Basis(Vector3.BACK,angle))
             for i in 6:
@@ -211,8 +228,7 @@ func run() -> void:
         stone.free()
     frame.free()
     check(least_pitch>0.20 and least_roll>0.20,"short travel")
-    check(max_yaw<0.0001,"drift on pure yaw")
-    check(high_crest<0.0001,"unexpected overshoot")
+    check(high_crest>0.01 and high_crest<0.25,"unexpected overshoot")
     print("WATER ",samples," frames, min wall gap ",worst_gap,
             ", min pitch ",least_pitch,", roll ",least_roll,", max yaw ",max_yaw,
             ", overshoot ",low_crest," to ",high_crest,", failures ",failures)

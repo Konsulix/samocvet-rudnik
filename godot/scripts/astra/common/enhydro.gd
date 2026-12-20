@@ -17,7 +17,10 @@ var planes := PackedVector4Array()
 var channel: Array[Plane] = []
 var corners: PackedVector3Array
 var offset: Vector3
-var last_up := Vector3.ZERO
+var last_frame: Basis
+var last_up: Vector3
+var rest: Vector3
+var velocity := Vector3.ZERO
 
 # Estimate transmission through one radius of the host. A weathered
 # surface and a long, highly absorbing chord can each hide the gas.
@@ -254,21 +257,57 @@ func anchor(surface: Callable, center: Vector3, size: float) -> Array:
     return surface.call(origin+front*a)
 
 func _ready() -> void:
-    last_up = (global_transform.basis.orthonormalized()*pocket).transposed()*Vector3.UP
-    offset = _ceiling(last_up)
+    last_frame = global_transform.basis.orthonormalized()*pocket
+    last_up = last_frame.transposed()*Vector3.UP
+    rest = _ceiling(last_up)
+    offset = rest
     glass.set_shader_parameter("bubble",offset)
+
+# Turn speed pulls gas away from the high end even when yaw leaves gravity
+# unchanged. Near level, let the direction of the turn pick the end instead.
+func _surge(turn: Vector3) -> Vector3:
+    var speed := turn.length()
+    if speed < 0.0001: return rest
+    var axis := turn/speed
+    var room := axes-Vector3.ONE*radius
+    var along := -signf(rest.x) if absf(rest.x)>0.3*room.x else -axis.y
+    var flow := room*Vector3(along,axis.y-axis.z,-axis.x-0.5*axis.y)
+    # On a crosswise pocket, pitch and roll already move the high end.
+    # Preserve that travel while still letting yaw drive the full length.
+    flow.x = lerpf(rest.x,flow.x,maxf(absf(axis.y),absf(last_up.x)))
+    return rest.lerp(flow,1.0-exp(-0.49*speed))
 
 func _process(delta: float) -> void:
     if delta<=0.0: return
-    var up := (global_transform.basis.orthonormalized()*pocket).transposed()*Vector3.UP
-    # Pure yaw leaves gravity unchanged. Ignore roundoff from parent scale.
+    var frame := global_transform.basis.orthonormalized()*pocket
+    var up := frame.transposed()*Vector3.UP
+    # Twice the vector part is 2*sin(angle/2) about the turn axis. This
+    # stays precise on slow sways and avoids an Euler wrap at +/-180°.
+    var q := (frame*last_frame.transposed()).get_rotation_quaternion()
+    last_frame = frame
+    var turn := Vector3(q.x,q.y,q.z)*((-2.0 if q.w<0 else 2.0)/delta)
     if up.distance_squared_to(last_up)>1e-10:
         last_up = up
-    var target := _ceiling(last_up)
-    if offset == target: return
-    # Viscous limit: drag balances buoyancy. The exact exponential step
-    # stays inside the convex channel, including during an abrupt reversal.
-    offset = offset.lerp(target,1.0-exp(-4.1*delta))
-    if offset.distance_squared_to(target)<1e-8:
+        rest = _ceiling(up)
+    var target := _surge(turn)
+    if offset == target and velocity == Vector3.ZERO: return
+
+    # Exact damped spring step for a fixed target over this frame.
+    const DRAG := 5.5
+    const FREQ := 9.5
+    var decay := exp(-DRAG*delta)
+    var c := decay*cos(FREQ*delta)
+    var s := decay*sin(FREQ*delta)/FREQ
+    var gap := offset-target
+    var trial := target+gap*(c+DRAG*s)+velocity*s
+    velocity = velocity*(c-DRAG*s)-gap*((FREQ*FREQ+DRAG*DRAG)*s)
+    offset = _contain(trial)
+    # Lose most of the normal speed on contact, keeping the lateral glide.
+    var hit := trial-offset
+    if hit.length_squared()>1e-12 and velocity.dot(hit)>0.0:
+        velocity -= 1.28*velocity.project(hit)
+    if target == rest and offset.distance_squared_to(rest)<1e-9 and velocity.length_squared()<1e-7:
         offset = target
+        velocity = Vector3.ZERO
     glass.set_shader_parameter("bubble",offset)
+    glass.set_shader_parameter("gas_squash",1.0+0.16*minf(1.0,velocity.length()/(4.0*axes.x)))
