@@ -12,7 +12,7 @@ uniform vec4 solar;
 uniform vec2 fan;
 uniform float radii[40];
 uniform vec4 barite;
-uniform vec4 pockets[6];
+uniform vec4 pockets[9];
 uniform mat3 strata;
 uniform vec3 base;
 uniform vec2 strike;
@@ -49,7 +49,7 @@ void vertex() {
         d = max(d,(dot(p,vec3(1.0))-cut.w*c.w)*0.58);
         bed_contact = min(bed_contact,smoothstep(-0.033,0.052+c.w*0.49,d));
     }
-    for (int i=0;i<6;i++) {
+    for (int i=0;i<9;i++) {
         vec4 bud = pockets[i];
         if (bud.w<=0.0) break;
         bed_contact = min(bed_contact,smoothstep(0.76,2.1,length(VERTEX-bud.xyz)/bud.w));

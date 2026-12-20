@@ -14,6 +14,7 @@ const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
@@ -241,6 +242,11 @@ func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, _length: f
     body.set_meta("sprout_faces",mesh.positions)
     return body
 
+func _rock_pin(xz: Vector2) -> Vector3:
+    var top := Vector3(xz.x,5.0,xz.y)*Sites.SCALE
+    var hit := sites.ground.intersect_segment(top,top-Vector3.UP*10.0*Sites.SCALE)
+    return Vector3.INF if hit.is_empty() else hit.position/Sites.SCALE
+
 func _growth(root: Node3D, sd: int) -> void:
     if sd==1 or genes.size()>=5: return
     var pick := RandomNumberGenerator.new()
@@ -257,6 +263,19 @@ func _growth(root: Node3D, sd: int) -> void:
         if not pins.is_empty():
             genes["bubbles"]="Bubbles"
             grown["bubbles"]=pins
+    elif draw<0.37:
+        var tufts := Tufts.new()
+        var style := {forms=[Tufts.Form.FAN,Tufts.Form.NEEDLES],
+            tones=[Tufts.Tone.RUST,Tufts.Tone.DARK],radius=root.get_meta("mass").span*0.08,count=3}
+        var pin := tufts.grow(root,sd,style,_rock_pin,_tuft_shadow)
+        if not pin.is_empty():
+            bed.bind_shadows()
+            tufts.finish(root)
+            _mark(Tufts.KEY,Tufts.LABEL,pin)
+
+func _tuft_shadow(p: Vector3, r: float, factor: float) -> void:
+    # Only the narrow foot of the fan touches the rock.
+    bed.shade_root(p,r*0.34,factor)
 
 # Preserve the original peacock draw. UV is already the striation chart,
 # so use a separate face list for Rainbow. Our fans store the centre second.

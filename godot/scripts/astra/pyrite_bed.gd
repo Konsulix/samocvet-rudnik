@@ -25,6 +25,7 @@ var top_count: int
 var lip := PackedVector3Array()
 var rim := PackedVector3Array()
 var pockets := PackedVector4Array()
+var material := ShaderMaterial.new()
 var display_color: Vector3
 var low_slope: Vector2
 var sun := false
@@ -231,8 +232,17 @@ func _carve() -> void:
     _bottom(sole,drift)
     _blend(lower,0.61)
 
+# Six contact islands around the crystals and up to three later growths.
+func shade_root(p: Vector3, r: float, factor: float) -> void:
+    pockets.append(Vector4(p.x,p.y,p.z,r*factor))
+
+func bind_shadows() -> void:
+    var contacts := pockets.duplicate()
+    contacts.resize(9)
+    material.set_shader_parameter("pockets",contacts)
+
 func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4, rust: Dictionary) -> void:
-    var mat := ShaderMaterial.new()
+    var mat := material
     mat.shader = load("res://shaders/astra/pyrite_bed.gdshader")
     mat.set_shader_parameter("boulder",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
     mat.set_shader_parameter("fracture_scan",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
@@ -247,8 +257,7 @@ func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4, rus
         reaches.resize(40)
         mat.set_shader_parameter("radii",reaches)
     mat.set_shader_parameter("barite",spray)
-    pockets.resize(6)
-    mat.set_shader_parameter("pockets",pockets)
+    bind_shadows()
     Crystal.bind(mat,crystals,frame.y)
     Inclusions.iron(mat,rust)
     rock.finish(parent,"Bedrock",mat,"base")
