@@ -1,10 +1,11 @@
-## Shared card options and a single roll for the three competing rock growths.
+## Shared card options and a single roll for the competing rock growths.
 extends RefCounted
 
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
 
 static func build(sd: int, opts: Dictionary, make: Callable) -> Node3D:
     var kinds: Array = opts.get("astra_life",[])
@@ -24,7 +25,30 @@ static func reserve(root: Node3D, sd: int) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x29da781
     var roll := rng.randf()
-    if roll<0.21: root.set_meta("survey_growth",roll)
+    if roll<0.37: root.set_meta("survey_growth",roll)
+
+# Run after the final clearance survey, while the host can still bake
+# contact shadows. Each fibre starts on the highest rock triangle at XZ.
+static func tufts(root: Node3D, sd: int, genes: Dictionary, grown: Dictionary,
+        style: Dictionary, rock: PackedVector3Array, shadow := Callable()) -> void:
+    if root.get_meta("survey_growth",-1.0)<0.21: return
+    root.remove_meta("survey_growth")
+    if genes.size()>=5: return
+    var top := TriangleMesh.new()
+    if root.has_meta("life_top"):
+        top = root.get_meta("life_top")[0]
+    else:
+        top.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*32.0)*rock)
+    var pin := func(p: Vector2) -> Vector3:
+        var ray := Vector3(p.x,0,p.y)*32.0
+        var hit := top.intersect_segment(ray+Vector3.UP*128,ray-Vector3.UP*128)
+        return Vector3.INF if hit.is_empty() else hit.position/32.0
+    var fibres := Tufts.new()
+    var anchor := fibres.grow(root,sd,style,pin,shadow)
+    if anchor.is_empty(): return
+    genes[Tufts.KEY] = Tufts.LABEL
+    grown[Tufts.KEY] = [anchor]
+    fibres.finish(root)
 
 static func grow(root: Node3D, sd: int, genes: Dictionary, grown: Dictionary,
         bud: Callable, light: Color, coral: Color) -> void:
@@ -42,7 +66,7 @@ static func grow(root: Node3D, sd: int, genes: Dictionary, grown: Dictionary,
         if not pin.is_empty():
             genes.coral = "Coral"
             grown.coral = [pin]
-    else:
+    elif roll<0.21:
         var pins := Bubbles.place(root,sd,root.get_meta("mass").span)
         if not pins.is_empty():
             genes.bubbles = "Bubbles"
