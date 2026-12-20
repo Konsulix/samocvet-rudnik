@@ -37,8 +37,8 @@ vec3 stone_color(vec3 p, vec3 scan, vec3 breakage, float fresh, float cut) {
         bedrock = vec3(0.105,0.062,0.054);
         light = vec3(0.319,0.219,0.136);
     }
-    vec3 core = mix(bedrock,light,0.77*lamina+0.22*salt);
-    vec3 color = mix(husk,core,clamp(fresh*0.47+0.34+crack*0.69,0.0,1.0));
+    vec3 stratum = mix(bedrock,light,0.77*lamina+0.22*salt);
+    vec3 color = mix(husk,stratum,clamp(fresh*0.47+0.34+crack*0.69,0.0,1.0));
     color = mix(color,vec3(0.216,0.111,0.046),0.73*oxidation*(1.0-fresh*0.73));
     color = mix(color,vec3(0.492,0.426,0.321),seam*(0.39+0.61*salt));
     color *= (0.32+2.32*sand)*(0.42+1.93*crack)*(0.86+0.24*fresh);
