@@ -6,7 +6,7 @@ const Alex := preload("res://scripts/astra/alexandrite.gd")
 
 var sample: Node3D
 var output := ""
-var delay := 8.0
+var delay := 10.0
 var lamps: Array[Light3D] = []
 var colors: Array[Color] = []
 var powers := PackedFloat32Array()
@@ -63,7 +63,19 @@ func _ready_card() -> bool:
             var c := image.get_pixel(x,y)
             if c.r>0.88 and c.g>0.83 and c.b>0.65:
                 letters += 1
-    return letters>=100
+    if letters<100:
+        return false
+    # The occasional award ribbon spans the width of the value bar.
+    # Its gilt horizontal edge crosses both the left and right buttons.
+    for y in range(580,636):
+        var edge := 0
+        for x in range(58,335,3):
+            var pixel := image.get_pixel(x,y)
+            if pixel.r>0.56 and pixel.g>0.40 and pixel.b<0.56 and pixel.r>pixel.b*1.25:
+                edge += 1
+        if edge>86:
+            return false
+    return true
 
 func _run() -> void:
     var scene: String = ProjectSettings.get_setting("application/run/main_scene")
@@ -89,7 +101,7 @@ func _run() -> void:
             return
         await create_timer(0.35).timeout
         await RenderingServer.frame_post_draw
-    await create_timer(0.52).timeout
+    await create_timer(0.79).timeout
     var window := sample.get_viewport()
     for item in window.find_children("*","Light3D",true,false):
         var source := item as Light3D

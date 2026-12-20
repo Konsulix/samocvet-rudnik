@@ -5,7 +5,7 @@ param(
     [string]$OutDir = (Join-Path $PSScriptRoot '_alex\cards'),
     [switch]$Callouts,
     [switch]$Blend,
-    [double]$Settle = 7.6
+    [double]$Settle = 10.0
 )
 $G = Join-Path $env:USERPROFILE 'Desktop\godot\Godot_v4.7.2-stable_win64_console.exe'
 $project = Join-Path $PSScriptRoot '..\..\godot'
