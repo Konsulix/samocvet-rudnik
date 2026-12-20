@@ -23,6 +23,8 @@ each prototype's report says). Do not edit the sibling worktrees.
 
 For native gold: Gold is opaque metal: no inner phantom, no zones in glass, no enhydro. Rainbow film = your Peacock film, by area, label with the share. Floater = a gold crystal/nugget grown free without rock where it makes sense (river gold already has no rock). Living druse = small gold octahedra growing out of the rock on a tap. Anomaly: on metal, your own colour of it, with the shared motion if it reads on metal; if it cannot read on opaque gold, leave anomaly off and say so.
 
+On a sceptre (a head on a stem), the anomaly and its living motion cover the **whole** crystal — the stem too, not only the head.
+
 Keep everything the owner already accepted on this species as it is.
 
 ## Done when (then stop)
