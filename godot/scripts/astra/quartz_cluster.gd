@@ -28,7 +28,8 @@ var rainbow := Rainbow.new()
 const SHARED := {
     "inkspots":{"chance":0.11, "scale":Vector2(2.02,0.70),
         "tones":[Dendrite.Tone.SILVER,Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.GOLD],
-        "habits":[Dendrite.Habit.LACE,Dendrite.Habit.CORAL,Dendrite.Habit.PLUME,Dendrite.Habit.WIRE]},
+        "habits":[Dendrite.Habit.LACE,Dendrite.Habit.CORAL,Dendrite.Habit.PLUME,
+            Dendrite.Habit.WIRE,Dendrite.Habit.MOSS,Dendrite.Habit.FRACTURE]},
     "tufts":{"chance":0.16,"radius":0.219,"count":3,
         "forms":[Tufts.Form.FAN,Tufts.Form.NEEDLES,Tufts.Form.PUFF],
         "tones":[Tufts.Tone.GOLD,Tufts.Tone.WHITE,Tufts.Tone.RUST,Tufts.Tone.GREEN,Tufts.Tone.DARK]},
