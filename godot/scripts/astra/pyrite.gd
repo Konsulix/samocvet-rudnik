@@ -10,9 +10,11 @@ const Growth := preload("res://scripts/astra/pyrite_growth.gd")
 const Barite := preload("res://scripts/astra/pyrite_barite.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
+const INCLUDE_BARITE := false
+
 enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN, SPIRE }
-const KEYS := ["cluster","hopper","pyritohedron","octahedra","sun","spire"]
-const NAMES := ["Cluster","Hopper","Pyritohedron","Octahedra","Pyrite sun","Spire"]
+const KEYS := ["atypical","hopper","pyritohedron","octahedra","sun","atypical"]
+const NAMES := ["Atypical habit","Hopper","Pyritohedron","Octahedra","Pyrite sun","Atypical habit"]
 
 var rng := RandomNumberGenerator.new()
 var traits: Dictionary
@@ -59,7 +61,7 @@ static func roll(seed_v: int) -> Dictionary:
     var ornament := RandomNumberGenerator.new()
     ornament.seed = seed_v ^ 0x4bec105
     var flowers := type!=Form.SUN and ornament.randf()<0.24
-    return {form=type, peacock=film, age=wear, gold=stream.randf(), barite=flowers,
+    return {form=type, peacock=film, age=wear, gold=stream.randf(), barite=INCLUDE_BARITE and flowers,
         rise=ornament.randf(), tilt=ornament.randf_range(-1.0,1.0)}
 
 static func build(seed_v: int) -> Node3D:
@@ -104,7 +106,7 @@ func _make(seed_v: int) -> Node3D:
     _mark(KEYS[form],NAMES[form],pin)
     if traits.peacock:
         var anchor := crystals[1] if form in [Form.CLUSTER,Form.RIDGE,Form.ELBA] else crystals[0]
-        _mark("peacock","Peacock",_visible(metal,_spot(anchor,pin)))
+        _mark("irid","Rainbow film",_visible(metal,_spot(anchor,pin)))
     bed.finish(root,crystals,solar,spray)
     var mat := Crystal.metal(crystals,frame.y,bed.display_color,traits.gold,traits.peacock)
     if form==Form.SUN:
