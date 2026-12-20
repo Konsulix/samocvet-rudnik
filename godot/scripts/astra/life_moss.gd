@@ -9,6 +9,7 @@ var clearings := {}
 var bounds_all := AABB()
 var rng: Rng32
 var patches := 0
+var lichens := 0
 
 func pool_at(cap: Array, p: Vector3, scale_v: float, rad: float) -> Array:
     var top: TriangleMesh = cap[0]
@@ -51,28 +52,38 @@ func trim(node: MultiMeshInstance3D, radius: float, frame: Transform3D, limit :=
         mm.buffer=buf
         node.set_meta("mmbuf",buf)
 
-func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3], preferred: Array) -> void:
+func grow(root: Node3D, sd: int, sites: Array, span: float, kinds: Array) -> void:
     var cap: Array = root.get_meta("life_top",[])
     if cap.is_empty(): return
     rng=Rng32.new(sd*7+3)
-    var ranked := sites.duplicate()
-    ranked.sort_custom(func(a: Array,b: Array) -> bool:
-        return a[2]*(1.0+2.6*a[0].z/span)>b[2]*(1.0+2.6*b[0].z/span))
-    if not preferred.is_empty():
-        ranked.erase(preferred)
-        ranked.push_front(preferred)
+    # A depression sits below its neighbours even on a tilted surface.
+    var hollows := {}
+    for row: Array in sites:
+        if row[2]<span*0.015: continue
+        var pit := true
+        var p: Vector3 = row[0]
+        for i in 4:
+            var delta := Vector2.from_angle(PI*0.5*i)*minf(row[2],span*0.045)
+            var q: Vector3 = (p+Vector3(delta.x,0,delta.y))*cap[1]
+            var h: Dictionary = cap[0].intersect_segment(q+Vector3.UP*cap[1],q-Vector3.UP*cap[1])
+            if h.is_empty() or (h.position/cap[1]-p).dot(row[1]) < -span*0.001:
+                pit=false
+                break
+        if pit: hollows[p]=true
     # Fill adjoining disks first. A shoulder must meet the existing pad
     # on the surface, even where an abrupt step separates nearby sites.
     var pads := []
-    for cluster in 2:
+    var groups := 2 if "moss" in kinds else 0
+    for cluster in groups+(2+int(rng.next()*4) if "lichen" in kinds else 0):
+        var lichen := cluster>=groups
         var start_pad := pads.size()
-        for lobe in 4:
+        for lobe in (1 if lichen else 3):
             var best := 0.0
             var choice := []
-            for row: Array in ranked:
+            for row: Array in sites:
                 var p: Vector3 = row[0]
-                var gap: float = minf(row[2],span*0.15)
-                if gap<span*0.015: continue
+                var gap: float = minf(row[2],span*(0.042 if lichen else 0.15))
+                if gap<span*0.009: break
                 var join := INF
                 var clear := true
                 for j in pads.size():
@@ -83,17 +94,18 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
                         break
                     if j>=start_pad: join=minf(join,ratio)
                 if not clear or (lobe>0 and join>0.68): continue
-                var score := gap*(1.0+2.6*p.z/span)*maxf(0.65,row[1].y)
+                var score := gap*maxf(0.65,row[1].y)*(1.26 if hollows.has(p) else 1.0)
+                if cluster==1 and not pads.is_empty(): score*=0.5+p.distance_to(pads[0][0])/span
                 if score>best:
                     best=score
-                    choice=[p,row[1],gap]
-                    if row==preferred: break
+                    choice=[p,row[1],gap,lichen]
             if choice.is_empty(): break
             pads.append(choice)
     for row: Array in pads:
         var p: Vector3 = row[0]
         var gap: float = row[2]
-        var rad := 0.29+rng.next()*0.07
+        var lichen: bool = row[3]
+        var rad := 0.1+rng.next()*0.14 if lichen else 0.29+rng.next()*0.07
         var scale_v := gap/(rad*1.26)
         var pool := pool_at(cap,p,scale_v,rad)
         var up := Vector3.ZERO
@@ -107,11 +119,17 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
             pair[1]=tilt.transposed()*pair[1]
         var tint: Color = (SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())] as Color).lerp(Color(1.2,1.1,0.6),rng.next()*0.3)
         var start := group.get_child_count()
-        var on := SpecPlants.cushion(group,rng,pool,Vector3.ZERO,rad,0.068+rng.next()*0.025,tint)
+        if lichen: tint=SpecAccents.LICHEN[posmod(sd,SpecAccents.LICHEN.size())]
+        var on := SpecPlants.cushion(group,rng,pool,Vector3.ZERO,rad,0.012 if lichen else 0.058+rng.next()*0.007,tint,true)
         if on.is_empty(): continue
         var bed := group.get_child(start) as MeshInstance3D
         bed.transform=frame
         bounds_all=frame*bed.get_aabb()
+        if lichen:
+            bed.set_meta("gene","lichen")
+            obstacles.append(bounds_all)
+            lichens+=1
+            continue
         # Only the inner five rings have no alpha cut. A supporting
         # plane through one of these vertices also has to clear the rim.
         var peak := Vector3.ZERO
@@ -122,8 +140,8 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
                 peak=frame*at
                 valid=true
                 break
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.94,280,"moss",4.0+rng.next()*1.0,0.3,tint)
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.53,34,"grass",2.3+rng.next()*0.6,0.6,Color(0.9,1,0.8))
+        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.9,300+int(rng.next()*180),"moss",3.6+rng.next()*1.6,0.3,tint)
+        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.7,6+int(rng.next()*16),"grass",1.4+rng.next(),0.6,Color(0.9,1,0.8))
         if rng.next()<0.3:
             SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.4,1+int(rng.next()*2),"tuft",0.9+rng.next()*0.5,0.3)
         if rng.next()<0.35:
@@ -136,7 +154,6 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
             tips.append([peak,up,"moss",obstacles.size()])
             clearings[peak]=group.get_children().slice(start+1)
         obstacles.append(bounds_all)
-        disks.append(Vector3(p.x,maxf(gap,span*0.17) if not preferred.is_empty() and p==preferred[0] else gap,p.z))
         patches+=1
 
 # Reserve headroom only on the cushions actually chosen for landing.
@@ -151,7 +168,7 @@ func finish(root: Node3D, landings: Array) -> void:
     SpecUtil.batch(group)
     for node in group.get_children():
         group.remove_child(node)
-        node.set_meta("gene","moss")
+        if not node.has_meta("gene"): node.set_meta("gene","moss")
         node.set_meta("our_life",true)
         root.add_child(node)
     group.free()

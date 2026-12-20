@@ -10,7 +10,7 @@ static var kinds: Array = []:
 		kinds = value
 		Survey.enabled = value.has("flies")
 		Survey.ground = value.has("moss") or value.has("lichen")
-		Survey.crowns = value.any(func(k): return k in ["mushrooms","fungi","flowers"])
+		Survey.crowns = value.any(func(k): return k in ["mushrooms","fungi","flowers","fern","fronds"])
 		Plants.prepare(value)
 		if Survey.enabled: Flight.prepare()
 static var raw := false
@@ -32,6 +32,8 @@ static func grow(root: Node3D, sd: int) -> void:
 		if plants.moss: plants.moss.finish(root,sites)
 		root.add_child(pilot)
 	elif plants.moss: plants.moss.finish(root,sites)
+	for key in ["life_geometry","life_field","life_beads"]:
+		if root.has_meta(key): root.remove_meta(key)
 	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites.size(),(Time.get_ticks_usec()-start)*0.001]
 	report.append(line)
 	print(line)

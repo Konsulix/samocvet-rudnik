@@ -3,7 +3,6 @@
 extends SceneTree
 
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
-const Plants := preload("res://scripts/astra/life_plants.gd")
 const KINDS := ["fronds","flowers","mushrooms"]
 var total := 0
 var over := 0
@@ -82,7 +81,7 @@ func measure(v, sd: int) -> void:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size()>3: Plants.flower_scale=float(args[3])
+    if args.size()>3: load("res://scripts/astra/life_plants.gd").flower_scale=float(args[3])
     var view = load("res://scripts/specimen/spec_view.gd")
     var bridge = load("res://scripts/astra/our_life.gd")
     bridge.kinds=["moss","fern","flowers","fungi","lichen","flies"]
