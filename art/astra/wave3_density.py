@@ -67,20 +67,27 @@ def deposit(kind, variant):
 
     root = np.array([256., 458.])
     if kind == 0:  # Lace: alternating pinnae along a bowed midrib
-        for angle, size in [(.14, 412), (-.68, 242)]:
+        for angle, size in [(.02, 414), (-.92, 175)]:
             p = root.copy()
             points = [p]
-            for i in range(28):
-                t = (i+1)/28
-                a = angle + .42*math.sin(4*t+variant*2) + rng.normal(0, .057)
-                p = p + size/28*np.array([math.sin(a), -math.cos(a)])
+            for i in range(25):
+                t = (i+1)/25
+                a = angle + .25*math.sin(5*t+variant*2) + rng.normal(0, .04)
+                p = p + size/25*np.array([math.sin(a), -math.cos(a)])
                 points.append(p)
-                if i<2 or i==27:
+                if i<2 or i==24:
                     continue
                 sign = (-1)**i
-                reach = size*.32*(math.sin(t*math.pi)**.72)*rng.uniform(.61, 1.15)
-                twig(p, a+sign*(1.31-.38*t), reach, 2.95*(1-.64*t), 2)
-            vein(points, 4.2)
+                reach = size*.39*(math.sin(t*math.pi)**.75)*rng.uniform(.77, 1.05)
+                rib = [p]
+                for j in range(9):
+                    theta = a+sign*(1.47-.43*t-.044*j)+rng.normal(0,.068)
+                    tip = rib[-1] + reach/9*np.array([math.sin(theta), -math.cos(theta)])
+                    rib.append(tip)
+                    if rng.random()<.79:
+                        twig(tip, theta+(-1)**j*.9, reach*.15*rng.uniform(.44, 1.2), 1.3, 1)
+                vein(rib, 2.7*(1-.51*t))
+            vein(points, 4.8)
     elif kind == 1:  # Coral: several centres in a dense thicket
         for i in range(6):
             a = (i-2.6)*.28
