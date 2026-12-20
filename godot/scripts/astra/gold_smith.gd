@@ -246,6 +246,118 @@ func sweep(path: PackedVector3Array,radii: PackedFloat32Array,front: Vector3,fla
         old_norm = norms
         lode.shade(v,r)
 
+# Break the finished metal, after all seed-dependent growth. Two oblique
+# impacts start at different exposed extremes and bite deeper in each tier.
+func fracture(integ: int,hand: float) -> void:
+    var stage := 0 if integ>=70 else (1 if integ>=50 else 2)
+    var high := Vector3(hand*(0.29+0.12*sin(phase)),1,0.36).normalized()
+    var side := Vector3(-hand*0.84,0.61,0.54+0.14*cos(phase)).normalized()
+    var a := -INF
+    var b := -INF
+    for p in positions:
+        a = maxf(a,p.dot(high))
+        b = maxf(b,p.dot(side))
+    _clip(Plane(high,a*(1.0-[0.057,0.19,0.39][stage])))
+    _clip(Plane(side,b*(1.0-[0.055,0.133,0.27][stage])))
+
+func _clip(cut: Plane) -> void:
+    var edges := {}
+    var old := positions
+    var ns := normals
+    var colors := tints
+    var uv := coords
+    positions = PackedVector3Array()
+    normals = PackedVector3Array()
+    tints = PackedColorArray()
+    coords = PackedVector2Array()
+    var start := 0
+    for i in range(0,old.size(),3):
+        var a := cut.distance_to(old[i])
+        var b := cut.distance_to(old[i+1])
+        var c := cut.distance_to(old[i+2])
+        if maxf(a,maxf(b,c))<=0: continue
+        if start<i:
+            positions.append_array(old.slice(start,i))
+            normals.append_array(ns.slice(start,i))
+            tints.append_array(colors.slice(start,i))
+            coords.append_array(uv.slice(start,i))
+        start = i+3
+        if minf(a,minf(b,c))>=0: continue
+        var poly := PackedVector3Array()
+        var smooth := PackedVector3Array()
+        var zone := PackedVector2Array()
+        var line := PackedVector3Array()
+        for j in 3:
+            var x := i+(j+2)%3
+            var y := i+j
+            var dx := cut.distance_to(old[x])
+            var dy := cut.distance_to(old[y])
+            if (dx>0)!=(dy>0):
+                # Interpolate from the same end on both adjacent faces.
+                if dx>0:
+                    var swap := x
+                    x = y
+                    y = swap
+                    dx = cut.distance_to(old[x])
+                    dy = cut.distance_to(old[y])
+                var t := dx/(dx-dy)
+                var q := old[x].lerp(old[y],t)
+                poly.append(q)
+                line.append(q)
+                smooth.append(ns[x].lerp(ns[y],t).normalized())
+                zone.append(uv[x].lerp(uv[y],t))
+            if cut.distance_to(old[i+j])<=0:
+                poly.append(old[i+j])
+                smooth.append(ns[i+j])
+                zone.append(uv[i+j])
+        for j in range(2,poly.size()):
+            for k: int in [0,j-1,j]:
+                vertex(poly[k],smooth[k],colors[i],zone[k])
+        if line.size()==2:
+            for j in 2:
+                var key := Vector3i((line[j]*100000.0).round())
+                if not edges.has(key): edges[key] = []
+                edges[key].append(line[1-j])
+    positions.append_array(old.slice(start))
+    normals.append_array(ns.slice(start))
+    tints.append_array(colors.slice(start))
+    coords.append_array(uv.slice(start))
+    _seal(edges,cut.normal)
+
+# Walk each section separately so severed wires, pits and neighbouring
+# crystals don't acquire a single shared lid. Fresh cuts reflect as facets.
+func _seal(edges: Dictionary,n: Vector3) -> void:
+    var u := n.cross(Vector3.RIGHT).normalized()
+    var v := n.cross(u)
+    for first: Vector3i in edges.keys():
+        if not edges.has(first): continue
+        var loop := PackedVector3Array()
+        var contour := PackedVector2Array()
+        var key := first
+        var previous := first
+        while edges.has(key):
+            var links: Array = edges[key]
+            edges.erase(key)
+            var q: Vector3 = links[0]
+            if Vector3i((q*100000.0).round())==previous and links.size()>1:
+                q = links[1]
+            previous = key
+            key = Vector3i((q*100000.0).round())
+            loop.append(q)
+            contour.append(Vector2(q.dot(u),q.dot(v))*100.0)
+        if loop.size()<3: continue
+        var indices := Geometry2D.triangulate_polygon(contour)
+        if indices.is_empty():
+            for j in range(2,loop.size()):
+                indices.append_array(PackedInt32Array([0,j-1,j]))
+        for j in range(0,indices.size(),3):
+            var a := loop[indices[j]]
+            var b := loop[indices[j+1]]
+            var c := loop[indices[j+2]]
+            var grit := sin((a+b+c).dot(Vector3(38,25,51))+phase)
+            var face := (n+u*grit*0.14+v*0.09*cos(7*grit)).normalized()
+            facet(a,b,c,face,face,face,Color(0.27+0.13*grit,0.94,0.06))
+
 func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/gold.gdshader")

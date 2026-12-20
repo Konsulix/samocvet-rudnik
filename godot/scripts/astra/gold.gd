@@ -45,8 +45,8 @@ static func rock_share(seed_v: int) -> Dictionary:
     # Rounded exposed areas from 3,055 bed-normal rays on seeds 1–512.
     return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.37,0.57,0.73))
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
+    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -98,7 +98,7 @@ static func traits(seed_v: int) -> Dictionary:
     return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
             companion=companion,growth=growth,deposit=deposit}
 
-func _make(seed_v: int) -> Node3D:
+func _make(seed_v: int,integ: int) -> Node3D:
     rng.seed = seed_v ^ 0x4299c161
     var root := Node3D.new()
     root.name = TITLE
@@ -158,24 +158,28 @@ func _make(seed_v: int) -> Node3D:
             _pin("octahedron","Octahedra",cluster.main)
             if hopper:
                 _pin("hopper","Hoppers",cluster.pit)
-    var alloy_scale := 0.0
-    if alloy:
-        # The last growth zone depends on the height of this particular
-        # specimen. A low twin and a long wire should both show the alloy.
-        var apex := Vector3.ZERO
-        for p in smith.positions:
-            if p.y>apex.y:
-                apex = p
-        alloy_scale = 1.0/maxf(0.1,apex.y)
-        var at := cluster.tip if cluster.tip.y>apex.y*0.87 else apex
-        _pin("electrum","Electrum",at)
     if picks.growth=="comb" or picks.growth=="silk":
         var comb: bool = picks.growth=="comb"
         _pin("atypical","Atypical habit",cluster.overgrowth(comb))
     elif picks.growth=="irid":
         _pin("irid","Rainbow film",cluster.main)
+    var primary_end := smith.positions.size()
     if habit!=Habit.REEF:
         _scatter()
+    if integ<88:
+        smith.fracture(integ,hand)
+    var alloy_scale := 0.0
+    if alloy:
+        # The last growth zone depends on the height of this particular
+        # specimen. A low twin and a long wire should both show the alloy.
+        var apex := Vector3.ZERO
+        for i in (smith.positions.size() if integ<88 else primary_end):
+            var p := smith.positions[i]
+            if p.y>apex.y:
+                apex = p
+        alloy_scale = 1.0/maxf(0.1,apex.y)
+        var at := cluster.tip if integ>=88 and cluster.tip.y>apex.y*0.87 else apex
+        _pin("electrum","Electrum",at)
     var sites := Sites.new(bed,smith)
     var accessory := PackedVector3Array()
     var companion: String = picks.companion
