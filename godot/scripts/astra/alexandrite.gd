@@ -127,7 +127,7 @@ func _grow(seed_v: int) -> Node3D:
     root.set_meta("composition",LAYOUTS[form])
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
     Mica.new(seed_v,bed,gems)
-    _assemble(root)
+    _assemble(root,seed_v)
     if ENABLE_COMPANIONS:
         var satellite := Companion.new(seed_v,bed,gems,share.kind)
         satellite.finish(root,genes,grown)
@@ -305,7 +305,46 @@ func _folio() -> void:
     if rng.randf()<0.67:
         _young(0.64,0.26,_f(0.131,0.23))
 
-func _assemble(root: Node3D) -> void:
+func _copper(mat: ShaderMaterial, seed_v: int) -> void:
+    # Two intersecting sprays and three stray hairs. Lay them out in the
+    # prism box, then use a single length unit for ray distance and radius.
+    var strands := RandomNumberGenerator.new()
+    strands.seed = seed_v ^ 0x7574496c
+    var scale_v := gems[0].abc/gems[0].abc.y
+    var roots := PackedVector4Array()
+    var chords := PackedVector4Array()
+    var arcs := PackedVector4Array()
+    var slope := mirror*strands.randf_range(0.30,0.71)
+    for i in 20:
+        var tilt := slope
+        var x := strands.randf_range(-0.25,0.22)
+        var z := strands.randf_range(-0.14,0.64)
+        if i>=11:
+            tilt = -mirror*0.68
+            x += 0.17*mirror
+            z = strands.randf_range(-0.56,0.39)
+        if i>=17:
+            tilt = strands.randf_range(-0.98,0.98)
+            x = strands.randf_range(-0.62,0.62)
+        tilt += strands.randf_range(-0.38,0.38)
+        var length_y := strands.randf_range(0.42,1.51) if i%4!=0 else strands.randf_range(1.37,1.91)
+        var y := strands.randf_range(-0.94,0.98-length_y)
+        var drift := strands.randf_range(-0.33,0.33)
+        var start := Vector3(x+tilt*y,y,z+drift*y)*scale_v
+        var chord := Vector3(tilt,1.0,drift)*scale_v*length_y
+        var arc := Vector3(strands.randf_range(-0.045,0.045),0,strands.randf_range(-0.033,0.033))
+        arc *= minf(1.0,length_y)
+        var radius := strands.randf_range(0.0021,0.0058)
+        var gap := strands.randf_range(0.23,0.76) if i%4==1 else -1.0
+        var kink := strands.randf_range(0.29,0.74) if i%3==0 else 0.0
+        roots.append(Vector4(start.x,start.y,start.z,radius))
+        chords.append(Vector4(chord.x,chord.y,chord.z,gap))
+        arcs.append(Vector4(arc.x,arc.y,arc.z,kink))
+    mat.set_shader_parameter("copper_roots",roots)
+    mat.set_shader_parameter("copper_chords",chords)
+    mat.set_shader_parameter("copper_arcs",arcs)
+
+func _assemble(root: Node3D, seed_v: int) -> void:
     var centres := PackedVector4Array()
     var sizes := PackedVector4Array()
     var spins := PackedVector4Array()
@@ -348,6 +387,8 @@ func _assemble(root: Node3D) -> void:
     mat.set_shader_parameter("habit",habits)
     mat.set_shader_parameter("scars",scars)
     mat.set_shader_parameter("core",core)
+    if core==Core.COPPER:
+        _copper(mat,seed_v)
     mat.set_shader_parameter("growth_type",growth)
     mat.set_shader_parameter("tone",tone)
     mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))

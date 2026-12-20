@@ -223,6 +223,11 @@ void fragment() {
         body += (inclusion*0.64+tint*0.36)*tail*facets*wear;
     }
     if (growth_type==1) body = snow_line(p,q,sigma*optical,first.w,id,body);
+    if (core==4) {
+        float pixel = clamp(0.54*length(fwidth(local_p)),0.001,0.045);
+        vec3 source = transpose(frame)*normalize(vec3(-0.74,0.36,0.68));
+        if (id==0) body = copper_rain(p/ratio,ray,first.w,sigma*optical,pixel,source,body);
+    }
     if (id==0) {
         if (core==1) body = chatoyancy(p,d,eye,first.w,sigma*optical,salt,body);
         if (core==2) body = phantom(p,d,habit[id],first.w,sigma*optical,veil.x,body);
@@ -235,7 +240,6 @@ void fragment() {
             }
             body = dendrite(p,d,first.w,sigma*optical,veil.x,body);
         }
-        if (core==4) body = copper_rain(p,d,first.w,sigma*optical,body);
         if (core==5) body = iris_veil(p,d,first.w,sigma*optical,body);
         if (core==6) body = silver_wells(p,d,first.w,sigma*optical,body);
     }

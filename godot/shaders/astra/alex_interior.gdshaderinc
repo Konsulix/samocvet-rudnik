@@ -137,25 +137,67 @@ vec3 dendrite(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
     return mix(body,near,front);
 }
 
-// Two sheaves of acicular crystals trapped on different cleavage planes.
-vec3 copper_rain(vec3 p,vec3 d,float span,vec3 sigma,vec3 body) {
-    float a = internal_plane(p,d,vec3(0.13,-0.23,1.0),0.34);
-    float b = internal_plane(p,d,vec3(-0.25,0.12,1.0),-0.18);
-    vec3 u = p+d*clamp(a,0.0,span);
-    vec3 v = p+d*clamp(b,0.0,span);
-    float lean = 0.35*(tone-0.5);
-    vec2 face = vec2(u.x+lean*u.y,u.y);
-    vec2 rear = vec2(-v.x+0.21*v.y,v.y);
-    float spray = texture(silk,vec2(0.47,0.56)+vec2(0.49,-0.45)*face,-0.4).a;
-    float crosscut = texture(silk,vec2(0.39,0.61)+vec2(0.47,-0.49)*rear,-0.4).a;
-    vec2 tarnish = texture(lattice,face*vec2(0.86,0.54)+tone).ba;
-    float glint = smoothstep(0.28,0.91,tarnish.x+0.71*tarnish.y+0.23*d.x);
-    vec3 wire = mix(vec3(0.37,0.099,0.037),vec3(1.48,0.93,0.57),glint);
-    vec3 shadow = vec3(0.71,0.35,0.19)*(0.52+tarnish.x);
-    body = mix(body,shadow*exp2(-sigma*max(0.0,b)*0.63),
-               0.79*inside_ray(b,span)*smoothstep(0.059,0.73,crosscut));
-    return mix(body,wire*exp2(-sigma*max(0.0,a)*0.43),
-               inside_ray(a,span)*smoothstep(0.041,0.64,spray));
+uniform vec4 copper_roots[20];  // position, radius
+uniform vec4 copper_chords[20]; // end minus root, break position
+uniform vec4 copper_arcs[20];   // lateral bend, kink position or zero
+
+// Offset from the chord and derivative along it.
+vec2 hair_bend(float t,float kink) {
+    if (kink==0.0) return vec2(4.0*t*(1.0-t),4.0-8.0*t);
+    if (t<kink) return vec2(t,1.0)/kink;
+    return vec2(1.0-t,-1.0)/(1.0-kink);
+}
+
+// Work in units of the long half-axis, with a unit refracted direction.
+vec3 copper_rain(vec3 p,vec3 ray,float span,vec3 sigma,float pixel,vec3 key,vec3 body) {
+    vec3 light = vec3(0.0);
+    float clear = 1.0;
+    float nearest = span;
+    for (int i=0; i<20; ++i) {
+        vec4 root = copper_roots[i];
+        vec4 chord = copper_chords[i];
+        vec4 arc = copper_arcs[i];
+        // Reject distant chords in the plane normal to the internal ray.
+        vec3 delta = root.xyz-p;
+        vec3 flat = delta-ray*dot(ray,delta);
+        vec3 line = chord.xyz-ray*dot(ray,chord.xyz);
+        float t = clamp(-dot(flat,line)/max(0.000001,dot(line,line)),0.0,1.0);
+        vec3 miss = flat+t*line;
+        float width = pixel+root.w;
+        if (dot(miss,miss)>2.0*(width*width+dot(arc.xyz,arc.xyz))) continue;
+
+        // Correct the closest point using the projected tangent of the bow.
+        vec3 bow = arc.xyz-ray*dot(ray,arc.xyz);
+        vec2 curve = hair_bend(t,arc.w);
+        vec3 tangent = line+curve.y*bow;
+        t = clamp(t-dot(miss+curve.x*bow,tangent)/max(0.000001,dot(tangent,tangent)),0.0,1.0);
+        curve = hair_bend(t,arc.w);
+        vec3 hit = delta+chord.xyz*t+arc.xyz*curve.x;
+        float depth = dot(hit,ray);
+        if (depth<=0.0 || depth>=span) continue;
+        float dist = length(hit-depth*ray);
+        float radius = root.w*(1.0-0.78*smoothstep(0.48,1.0,t));
+        if (dist>=radius+pixel) continue;
+        float cover = 1.0-smoothstep(max(0.0,radius-pixel),radius+pixel,dist);
+        cover *= min(1.0,1.62*radius/pixel)*smoothstep(0.022,0.044,abs(t-chord.w));
+        cover *= inside_ray(depth,span)*exp2(-depth*0.68);
+
+        vec3 axis = normalize(chord.xyz+curve.y*arc.xyz);
+        float phase = 4.71*float(i)+1.4*dot(ray,axis);
+        float shine = 0.5+0.5*cos(9.2*t+phase+1.6*sin(4.2*t+phase));
+        float flash = shine*(1.0-abs(dot(axis,key)));
+        vec3 metal = mix(vec3(0.32,0.061,0.014),vec3(1.26,0.43,0.12),shine);
+        metal += vec3(2.2,1.67,0.87)*flash*flash;
+        metal *= exp2(-sigma*depth*0.43);
+        if (depth<nearest) {
+            light = mix(light,metal,cover);
+            if (cover>0.04) nearest = depth;
+        } else {
+            light += clear*metal*cover;
+        }
+        clear *= 1.0-cover;
+    }
+    return light+clear*body;
 }
 
 // A wedge of air between two partly healed sheets. Optical thickness
