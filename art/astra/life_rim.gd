@@ -6,6 +6,10 @@ const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const KINDS := ["fronds","flowers","mushrooms"]
 var total := 0
 var over := 0
+var unsupported := 0
+var detached := 0
+var by_kind := [0,0,0]
+var beyond := [0,0,0]
 var uneven := 0
 var ground_total := 0
 var ground_over := 0
@@ -36,6 +40,12 @@ func measure(v, sd: int) -> void:
     if not rock: return
     obj=rock.get_parent()
     var rim := outline(rock.mesh)
+    var surface := TriangleMesh.new()
+    var faces := rock.mesh.get_faces()
+    var built := surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Crag.MAG)*faces)
+    assert(built)
+    var off := 0
+    var floats := 0
     var heights := [0.0,0.0,0.0]
     var count := 0
     var failed := 0
@@ -75,6 +85,13 @@ func measure(v, sd: int) -> void:
         if index<0: continue
         var mm: MultiMesh = m.multimesh
         var points: PackedVector3Array = mm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        var bounds := mm.mesh.get_aabb()
+        var cut := bounds.position.y+bounds.size.y*0.15
+        var feet := PackedVector3Array()
+        for vtx in points:
+            if (vtx.length()<=0.07 if index==0 else vtx.y<=cut):
+                feet.append(vtx)
+        assert(not feet.is_empty())
         for i in mm.instance_count:
             var xf: Transform3D = m.transform*mm.get_instance_transform(i)
             var scale_v := xf.basis.get_scale()
@@ -91,14 +108,35 @@ func measure(v, sd: int) -> void:
                 hi=maxf(hi,y)
             heights[index]=maxf(heights[index],hi-lo)
             count+=1
+            by_kind[index]+=1
+            var embedded := false
+            var base := PackedVector2Array([Vector2(xf.origin.x,xf.origin.z)])
+            for p in xf*feet:
+                base.append(Vector2(p.x,p.z))
+                if not embedded:
+                    var ray := p*Crag.MAG
+                    var hit := surface.intersect_segment(ray+Vector3.UP*5*Crag.MAG,ray)
+                    if not hit.is_empty(): embedded=true
+            if not embedded:
+                print("DETACHED ",sd," ",KINDS[index]," ",mm.mesh.resource_path.get_file()," ",xf.origin)
+                floats+=1
+            if not Geometry2D.clip_polygons(Geometry2D.convex_hull(base),rim).is_empty():
+                off+=1
             # Include edges across concave notches. Polygon difference
             # also avoids casting a point-in-polygon ray through a corner.
             var hull := Geometry2D.convex_hull(projection)
-            if not Geometry2D.clip_polygons(hull,rim).is_empty(): failed+=1
+            if not Geometry2D.clip_polygons(hull,rim).is_empty():
+                for point in projection:
+                    if not Geometry2D.is_point_in_polygon(point,rim):
+                        failed+=1
+                        beyond[index]+=1
+                        break
+    unsupported+=off
+    detached+=floats
     total+=count
     over+=failed
     if not front or not back: one_side+=1
-    print("RIM %d %s rock=%.3f gap=%.4f over=%d/%d px=%.1f,%.1f,%.1f front=%d back=%d" % [sd,obj.get_meta("rock_share").kind,rock.get_aabb().size.x/span,gap/span,failed,count,heights[0],heights[1],heights[2],front,back])
+    print("RIM %d %s rock=%.3f gap=%.4f off=%d detached=%d over=%d/%d px=%.1f,%.1f,%.1f front=%d back=%d" % [sd,obj.get_meta("rock_share").kind,rock.get_aabb().size.x/span,gap/span,off,floats,failed,count,heights[0],heights[1],heights[2],front,back])
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
@@ -145,6 +183,8 @@ func run() -> void:
             err=v.studio.vp.get_texture().get_image().save_png(path.get_basename()+"_back.png")
             assert(err==OK)
         v.free()
+    print("FOOT off=",unsupported," detached=",detached,"/",total)
+    print("CROWNS ",beyond," / ",by_kind," ",KINDS)
     print("OVERHANG ",args[1]," ",over,"/",total)
     print("GROUND ",ground_over,"/",ground_total," UNEVEN ",uneven," ONE_SIDE ",one_side)
-    quit(int(over+uneven+ground_over>0))
+    quit(int(unsupported+detached+uneven+ground_over>0))

@@ -60,22 +60,13 @@ class Field:
                 disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(j*TAU/32)*slot.size*1.006)
             add(disk)
 
-    # Vertical projection includes the entire stem and all crown triangles.
-    # The free disk is a cheap proof for small plants. Outside it test
-    # the whole outline, including concave notches between rim vertices.
-    func fits(hull: PackedVector2Array, root: Vector3, gap: float, local: PackedVector3Array, factor: float) -> bool:
-        var foot := Vector2(root.x,root.z)
-        var box := Rect2(foot,Vector2.ZERO)
-        var r2 := 0.0
-        for p in hull:
-            box=box.expand(p)
-            r2=maxf(r2,p.distance_squared_to(foot))
-        if r2<=gap*gap: return true
-        if rim.is_empty() or not Geometry2D.clip_polygons(hull,rim).is_empty(): return false
+    # Only the root must fit on the ledge. The entire plant, including
+    # every overhanging leaf, still has to clear solids and the guest slot.
+    func fits(hull: PackedVector2Array, root: Vector3, local: PackedVector3Array, factor: float) -> bool:
+        var box := Rect2(Vector2(root.x,root.z),Vector2.ZERO)
+        for p in hull: box=box.expand(p)
         for i in bounds.size():
             if box.intersects(bounds[i]) and not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
-                # A leaf or cap may clear a low bud. Certify with a
-                # separating plane between the complete convex bodies.
                 if not above(i,root,local,factor): return false
         return true
 

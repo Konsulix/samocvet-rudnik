@@ -58,6 +58,7 @@ var moss: Moss
 var tips := []
 var obstacles: Array[AABB] = []
 var hulls: Dictionary = HULLS.get_meta("vertices")
+var feet: Dictionary = HULLS.get_meta("feet")
 var triangles := 0
 var body_tris := 0
 
@@ -113,38 +114,46 @@ func nearest(origin: Vector3, pool: Array, bush: bool) -> Array:
             choice=row
     return choice
 
+# The two fern scans have drooping tips as low as the rhizome. Reserve
+# the central root ball around their pivot, regardless of tilt. For stems
+# use the lower scan triangles, including those crossing the 15% cut.
+func footprint(key: String, pose: Transform3D) -> PackedVector2Array:
+    var points := PackedVector2Array([Vector2.ZERO])
+    if feet.has(key):
+        for v in pose*feet[key]: points.append(Vector2(v.x,v.z))
+    else:
+        var radius := 0.072*pose.basis.y.length()
+        for i in 16:
+            points.append(Vector2(pose.origin.x,pose.origin.z)+Vector2.from_angle(i*TAU/16)*radius)
+    return Geometry2D.convex_hull(points)
+
 # Scale uniformly about the actual root, including its burial offset.
-# Keep a small margin around the projected hull for rounding and sway.
-func fitted(row: Array, basis: Basis, offset: Vector3, vertices: PackedVector3Array) -> Transform3D:
+func fitted(row: Array, basis: Basis, offset: Vector3, key: String) -> Transform3D:
     var p: Vector3 = row[0]
     var foot := Vector2(p.x,p.z)
     var projection := PackedVector2Array([Vector2.ZERO])
     var reach := 0.0
-    var local := Transform3D(basis,offset)*vertices
+    var pose := Transform3D(basis,offset)
+    var local: PackedVector3Array = pose*hulls[key]
     for v in local:
         var q := Vector2(v.x,v.z)
         projection.append(q)
         reach=maxf(reach,q.length())
     var safe := minf(1.0,row[2]*0.955/maxf(0.00001,reach))
-    var scale_v := safe
     if safe<1 and not field.rim.is_empty():
         var hull := Geometry2D.convex_hull(projection)
+        var base := footprint(key,pose)
         var trial := 1.0
-        var turns := [0.0,PI*0.5,-PI*0.5,PI] if safe<0.9 else [0.0]
-        var chosen := 0.0
+        var turns := [0.0,PI*0.5,-PI*0.5,PI] if feet.has(key) else [0.0,0.32,-0.32]
         while trial>safe:
             for angle: float in turns:
                 var xf := Transform2D(-angle,Vector2.ONE*(trial*1.04),0.0,foot)
+                if not Geometry2D.clip_polygons(xf*base,field.rim).is_empty(): continue
                 var rotated := local if angle==0.0 else Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)*local
-                if field.fits(xf*hull,p,row[2],rotated,trial):
-                    scale_v=trial
-                    chosen=angle
-                    break
-            if scale_v>safe: break
+                if field.fits(xf*hull,p,rotated,trial):
+                    return Transform3D(Basis(Vector3.UP,angle)*basis*trial,p+offset.rotated(Vector3.UP,angle)*trial)
             trial*=0.89
-        basis=Basis(Vector3.UP,chosen)*basis
-        offset=offset.rotated(Vector3.UP,chosen)
-    return Transform3D(basis.scaled(Vector3.ONE*scale_v),p+offset*scale_v)
+    return Transform3D(basis*safe,p+offset*safe)
 
 func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
     var bush := kind=="fronds"
@@ -179,9 +188,15 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
             # SpecFungi introduces independent jitter on three axes.
             # Retain the age (height), tilt and spin of each mushroom.
             var size := b.y.length()
+            if bush and used.size()==1: size=minf(size,rock_width*0.70)
             b=b.orthonormalized().scaled(Vector3.ONE*size)
-            var depth := 0.004 if bush else lerpf(0.04 if kind=="mushrooms" else 0.03,0.14,1.0-row[1].y)
-            var xf := fitted(row,b,-row[1]*depth*size,vertices)
+            if bush and used.size()==1:
+                var p: Vector3 = row[0]
+                var out := Vector3(p.x,0,p.z).normalized()
+                var up := (out+Vector3.UP*clampf(row[2]/rock_width*6.0-0.18,-0.1,0.28)+b.y.normalized()*0.21).normalized()
+                b=Basis(Quaternion(b.y.normalized(),up))*b
+            var depth := 0.014 if bush else lerpf(0.04 if kind=="mushrooms" else 0.03,0.14,1.0-row[1].y)
+            var xf := fitted(row,b,-row[1]*depth*size,key)
             # Keep large stems in the same pocket when a nearby root
             # would let them reach full size. Never split a fern bush.
             if not bush and xf.basis.y.length()<0.68*size:
@@ -190,7 +205,7 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
                     if alt[2]<=row[2] or at.distance_to(alt[0])>rock_width*0.115: continue
                     if nearest(alt[0],pool,false)!=alt: continue
                     var up := Basis(Quaternion.IDENTITY.slerp(Quaternion(row[1],alt[1]),0.25))
-                    var other := fitted(alt,up*b,-alt[1]*depth*size,vertices)
+                    var other := fitted(alt,up*b,-alt[1]*depth*size,key)
                     if other.basis.y.length()>1.1*xf.basis.y.length():
                         xf=other
                         row=alt
@@ -225,16 +240,30 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         halo.multimesh.buffer=buf
         light.position=caps[0]*Vector3(0,0.8,0)
 
+# Leave a root's width behind the lip. Prefer a shoulder of the rock
+# where the fan can lean out beside the quartz and read from either side.
+func edge() -> Array:
+    var best := -INF
+    var choice := []
+    for row: Array in sites:
+        var p: Vector3 = row[0]
+        var r := Vector2(p.x,p.z)
+        var score := minf(row[2]/rock_width,0.078)*4.0+(r.length()+0.48*absf(p.x)+0.13*p.z)/rock_width
+        if score>best:
+            best=score
+            choice=row
+    return choice
+
 func ferns(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new(sd*7+3)
     var pal: Array = SpecAccents.FROND[posmod(sd,SpecAccents.FROND.size())]
     for i in 1+int(rng.next()*3):
-        var at := patch(sites,used)
+        var at := edge() if i==0 else patch(sites,used)
         used.append(at[0])
         var first := root.get_child_count()
         var count := 8+int(rng.next()*9)
         var size := (0.3+rng.next()*0.22)*gs*1.30
-        if i==0: size=maxf(size,rock_width*0.32/SpecAccents.FROND_MEAN)
+        if i==0: size=maxf(size,rock_width*0.75/SpecAccents.FROND_MEAN)
         SpecAccents.fronds(root,rng,[at],count,size,pal)
         finish(root,first,"fronds",[at])
     counts.bushes=used.size()
