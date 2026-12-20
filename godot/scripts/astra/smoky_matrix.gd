@@ -268,6 +268,9 @@ func make(seed_v: int,layout: Layout) -> void:
     _contact_field()
     _scree()
 
+func shadow(point: Vector3,radius: float,factor: float) -> void:
+    _stamp(Vector2(point.x,point.z),Vector2.ZERO,radius,factor)
+
 func material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/smoky_matrix.gdshader")
@@ -276,8 +279,10 @@ func material() -> ShaderMaterial:
     mat.set_shader_parameter("granite",load(GRANITE))
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("lithology",plan.rock)
+    mat.set_shader_parameter("span",SPAN)
+    return mat
+
+func finish_shadows(mat: ShaderMaterial) -> void:
     var mask := Image.create_from_data(MAP_SIZE,MAP_SIZE,false,Image.FORMAT_R8,contact)
     mask.generate_mipmaps()
     mat.set_shader_parameter("contact_map",ImageTexture.create_from_image(mask))
-    mat.set_shader_parameter("span",SPAN)
-    return mat

@@ -20,6 +20,7 @@ const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
 const Sites := preload("res://scripts/astra/smoky_sites.gd")
 # Use the existing quartz-family calibration from Astra's amethyst.
 const MINERAL_K := 2.57642645
@@ -36,6 +37,8 @@ const SHARED := {
     "sprout":{"chance":0.052,"radius":0.15},
     "coral":{"chance":0.078,"radius":0.21,"tint":Color("fa8068"),"count":3},
     "bubbles":{"chance":0.08},
+    "tufts":{"chance":0.16,"radius":0.08,"count":3,
+        "forms":[Tufts.Form.FAN,Tufts.Form.NEEDLES],"tones":[Tufts.Tone.GOLD,Tufts.Tone.WHITE]},
     "enhydro":{"chance":0.21, "max_wear":1.0, "min_light":0.24, "grade":0.95, "height":0.51},
     "anomaly":{"chance":0.18, "tint":Vector3(1.0,0.74,0.43), "scale":1.39,
         "density":0.98, "cubic":false, "shift":0.42, "height":0.55},
@@ -79,9 +82,10 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     root.name = TITLE
     var rock := Matrix.new()
+    var lode: ShaderMaterial
     if not floating:
         rock.make(seed_v,plan)
-        var lode := rock.material()
+        lode = rock.material()
         Inclusions.iron(lode,SHARED.limonite if "limonite" in common else {})
         rock.batch.finish(root,"Lode",lode,"base")
     var crystals := Batch.new()
@@ -139,11 +143,13 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
         _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites)
     _optics(root,seed_v,plan,glass,crystals,genes,sites)
     crystals.finish(root,"Smoky",glass,"crystal")
+    var survey: Sites
     if floating:
         Survey.publish(root,crystals.positions,[])
         Layout.Floater.publish(root)
     else:
-        Sites.new().publish(root,rock,crystals,spar.batch,grains)
+        survey = Sites.new()
+        survey.publish(root,rock,crystals,spar.batch,grains)
     var units := crystals.volume()+spar.batch.volume()
     var bounds := AABB()
     for part in root.get_children():
@@ -152,8 +158,10 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
             bounds = bounds.merge(box) if bounds.has_volume() else box
     root.set_meta("mass",{rock=rock.batch.volume()*1.47, min=units*MINERAL_K,
             span=bounds.get_longest_axis_size(), units=units})
-    if not floating and genes.size()<5:
-        _growth(root,seed_v,bounds.get_longest_axis_size(),genes,sites)
+    if not floating:
+        if genes.size()<5:
+            _growth(root,seed_v,bounds.get_longest_axis_size(),genes,sites,survey,rock)
+        rock.finish_shadows(lode)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
@@ -261,7 +269,8 @@ static func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float)
     body.set_meta("sprout_faces",mesh.positions)
     return body
 
-static func _growth(root: Node3D,sd: int,span: float,genes: Dictionary,sites: Dictionary) -> void:
+static func _growth(root: Node3D,sd: int,span: float,genes: Dictionary,sites: Dictionary,
+        survey: Sites,rock: Matrix) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x29da781
     var draw := rng.randf()
@@ -281,6 +290,15 @@ static func _growth(root: Node3D,sd: int,span: float,genes: Dictionary,sites: Di
         if not pins.is_empty():
             genes.bubbles = "Bubbles"
             sites.bubbles = pins
+    elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance+SHARED.tufts.chance:
+        var tufts := Tufts.new()
+        var style: Dictionary = SHARED.tufts.duplicate()
+        style.radius *= span
+        var pin := tufts.grow(root,sd,style,survey.pin,rock.shadow)
+        if not pin.is_empty():
+            genes[Tufts.KEY] = Tufts.LABEL
+            sites[Tufts.KEY] = [pin]
+            tufts.finish(root)
 
 static func _coatings(root: Node3D,seed_v: int,rock: Matrix,crystals: Batch,spar: Batch,grains: Batch,
         common: Array[String],genes: Dictionary,sites: Dictionary) -> void:

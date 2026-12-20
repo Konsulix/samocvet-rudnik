@@ -10,6 +10,7 @@ const STEP := Vector2(0.754877666,0.569840291)
 const BLOCK := 24*3
 const GROUP := 16
 var cover := TriangleMesh.new()
+var ground := TriangleMesh.new()
 var projected := PackedVector2Array()
 var boxes: Array[Rect2] = []
 var groups: Array[Rect2] = []
@@ -51,11 +52,15 @@ func _radius(q: Vector2, rim: PackedVector2Array) -> float:
                 best = minf(best,q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,c,a)))
     return sqrt(best)
 
+func pin(q: Vector2) -> Vector3:
+    var hit := ground.intersect_segment(Vector3(q.x,4.0,q.y)*MAG,Vector3(q.x,-2.0,q.y)*MAG)
+    if hit.is_empty(): return Vector3.INF
+    return hit.position/MAG
+
 func _survey(root: Node3D,rock: Matrix) -> Array:
     # A low-discrepancy sequence covers the whole top even if most of a
     # compact ledge is hidden. Cast through the full height of the specimen.
     var scale_up := Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)
-    var ground := TriangleMesh.new()
     ground.create_from_faces(scale_up*rock.batch.positions)
     if Survey.ground: root.set_meta("life_top",[ground,MAG])
     var rim := PackedVector2Array()
