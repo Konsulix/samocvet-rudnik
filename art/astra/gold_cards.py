@@ -14,7 +14,7 @@ for name in sys.argv[1:]:
     args = [godot, "--path", here.parents[1] / "godot", "--resolution", "390x844",
             "--fixed-fps", "12", "--disable-vsync", "-s", here / "gold_card.gd",
             "--", f"save=astra_goldtest{sd}", "quiet", "area=0", f"reveal={sd}", "astra=gold",
-            f"shot=user://wave{sd}.png", "after=90", f"dest={dest}/card{name}.png"]
+            f"shot=user://wave{sd}.png", "after=400", f"dest={dest}/card{name}.png"]
     if name.endswith("L"):
         args.append("astra_life=moss,fern,flowers,fungi,lichen,flies")
     with (dest / f"card{name}.log").open("wb") as out, (dest / f"card{name}.err").open("wb") as err:

@@ -19,7 +19,7 @@ func play() -> void:
     change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
     var start := Time.get_ticks_msec()
     while not is_instance_valid(stone):
-        if Time.get_ticks_msec()-start>65000:
+        if Time.get_ticks_msec()-start>480000:
             quit(2)
             return
         await process_frame
@@ -31,7 +31,7 @@ func play() -> void:
         var check := root.get_texture().get_image()
         var ready := false
         for x in range(45,235,2):
-            if check.get_pixel(x,174).r>0.8:
+            if check.get_pixel(x,174).r>0.8 or check.get_pixel(x,157).r>0.8:
                 ready=true
                 break
         if ready: break
