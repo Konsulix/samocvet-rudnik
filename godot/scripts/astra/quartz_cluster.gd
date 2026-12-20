@@ -449,6 +449,7 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     _coats(seed_v,rolls,solids)
     solids.append_array(grains.positions)
     LifeSurvey.publish(root,glass.positions,[crag.slab.positions,young.batch.positions,companion.batch.positions,grains.positions])
+    if LifeSurvey.ground: root.set_meta("life_top",[crag.top,Crag.MAG])
     Sites.new().publish(root,crag,solids)
     var image := crag.profile()
     var guard := DisplayServer.get_name()=="headless"

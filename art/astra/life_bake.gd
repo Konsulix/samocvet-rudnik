@@ -25,9 +25,10 @@ func sample(kind: String, sd: int) -> Array:
         b._accents(null,null,gene,st,"single")
     var samples := []
     for m in b.root.get_children():
-        if kind=="lichen" and m is MeshInstance3D:
-            samples.append({mesh=m.mesh,material=m.material_override,tint=Color.WHITE})
-            break
+        if m is MeshInstance3D and kind in ["moss","lichen"]:
+            samples.append({mesh=m.mesh,material=m.material_override,tint=Color.WHITE,data=m.mesh.surface_get_arrays(0)})
+            if kind=="lichen": break
+            continue
         if not m is MultiMeshInstance3D: continue
         var mm: MultiMesh = m.multimesh
         if not mm.mesh is ArrayMesh: continue
@@ -35,7 +36,7 @@ func sample(kind: String, sd: int) -> Array:
         if buf.size()<16: continue
         var tint := Color(buf[12],buf[13],buf[14],buf[15])
         samples.append({mesh=mm.mesh,material=m.material_override,tint=tint})
-        if samples.size()>=(6 if kind=="moss" else 1): break
+        if samples.size()>=(7 if kind=="moss" else 1): break
     b.root.free()
     return samples
 

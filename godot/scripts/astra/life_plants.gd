@@ -37,6 +37,7 @@ var span := 1.0
 var triangles := 0
 var ceiling := -INF
 var counts := {}
+var cushions: Array[Vector3] = []
 
 func room(row: Array, slot: Dictionary) -> float:
     if row.size()<3: return 0.0
@@ -52,14 +53,15 @@ func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: f
     var scale_v: float = height/sample.height
     # The radius includes every leaf. Add the horizontal excursion of the
     # tilted axis, so bends, leaning stems and wide caps all fit in the disk.
-    var radial: float = sample.radius+sample.height*Vector2(up.x,up.z).length()
+    var width := 0.65 if kind=="fronds" else 1.0
+    var radial: float = sample.radius*width+sample.height*Vector2(up.x,up.z).length()
     scale_v = minf(scale_v,reach*0.94/radial)
     var size: float = sample.height*scale_v
     var buried := 0.075
     if kind=="moss": buried=0.21
     if kind=="fronds": buried=0.17
     if kind=="lichen": buried=0.54
-    var basis := turn.scaled(Vector3.ONE*scale_v)
+    var basis := turn*Basis.from_scale(Vector3(width,1.0,width)*scale_v)
     var origin: Vector3 = row[0]-basis*sample.base-Vector3.UP*(size*buried)
     var tint: Color = sample.tint
     var key: Mesh = sample.mesh
@@ -76,15 +78,15 @@ func scatter(kind: String, sample: Dictionary, sites: Array, count: int, height:
         var best := -INF
         var chosen := -1
         var target := span*height*(1.0 if i==0 else rng.randf_range(0.54,0.87))
-        var wish: float = target*(sample.radius/sample.height+0.12)
+        var wish: float = target*(sample.radius/sample.height*(0.65 if kind=="fronds" else 1.0)+0.12)
         for j in sites.size():
             var row: Array = sites[j]
             var p: Vector3 = row[0]
             var radius: float = minf(row[2],wish)
             for other in used:
-                radius=minf(radius,Vector2(p.x-other.x,p.z-other.z).length()-other.y)
+                radius=minf(radius,Vector2(p.x-other.x,p.z-other.z).length()-other.y*0.68)
             if radius<=0.0: continue
-            var score := radius*(1.0+p.z/span*1.12+absf(p.x)/span*0.34+rng.randf()*0.13)
+            var score := radius*(1.0+p.z/span*2.7+absf(p.x)/span*0.58+rng.randf()*0.13)
             if score>best:
                 best = score
                 chosen = j
@@ -93,10 +95,83 @@ func scatter(kind: String, sample: Dictionary, sites: Array, count: int, height:
         var pt: Vector3 = site[0]
         var gap: float = minf(wish,site[2])
         for prev in used:
-            gap=minf(gap,Vector2(pt.x-prev.x,pt.z-prev.z).length()-prev.y)
+            gap=minf(gap,Vector2(pt.x-prev.x,pt.z-prev.z).length()-prev.y*0.68)
         if i>0 and gap<wish*0.28: break
         used.append(Vector3(pt.x,gap,pt.z))
         plant(kind,sample,site,gap,target)
+
+# Drape the common bed over the exact cap. A flat tangent disk can cut
+# across a hollow. Reproject every vertex and tuck its outer ring inside.
+func carpet(root: Node3D, kind: String, sample: Dictionary, sites: Array, count: int) -> void:
+    var cap: Array = root.get_meta("life_top",[])
+    if cap.is_empty(): return
+    var top: TriangleMesh = cap[0]
+    var mag: float = cap[1]
+    var data: Array = sample.data
+    var source: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+    var points := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var tangents := PackedFloat32Array()
+    var uv := PackedVector2Array()
+    var uv2 := PackedVector2Array()
+    var indices := PackedInt32Array()
+    var initial := cushions.size()
+    for row: Array in sites:
+        var p: Vector3 = row[0]
+        var radius := minf(row[2]*0.96,span*(0.087 if kind=="moss" else 0.040))
+        var q := Vector2(p.x,p.z)
+        for used_site in cushions:
+            radius=minf(radius,q.distance_to(Vector2(used_site.x,used_site.z))-used_site.y*0.76)
+        if radius<span*0.013: continue
+        var factor: float = radius/sample.radius
+        var start := points.size()
+        var yaw := rng.randf()*TAU
+        var spin := Basis(Vector3.UP,yaw)
+        for v in source:
+            var at := p+spin*v*factor
+            var hit := top.intersect_segment((at+Vector3.UP*span)*mag,(at-Vector3.UP*span)*mag)
+            if hit.is_empty(): break
+            at.y=hit.position.y/mag+factor*(v.y-sample.base.y-0.002)
+            points.append(at)
+            normals.append(hit.normal)
+            var x := (spin*Vector3.LEFT).slide(hit.normal).normalized()
+            tangents.append(x.x)
+            tangents.append(x.y)
+            tangents.append(x.z)
+            tangents.append(1.0)
+        if points.size()!=start+source.size():
+            points.resize(start)
+            normals.resize(start)
+            tangents.resize(4*start)
+            continue
+        cushions.append(Vector3(q.x,radius,q.y))
+        uv.append_array(data[Mesh.ARRAY_TEX_UV])
+        uv2.append_array(data[Mesh.ARRAY_TEX_UV2])
+        for i in data[Mesh.ARRAY_INDEX]: indices.append(i+start)
+        if cushions.size()-initial==count: break
+    if points.is_empty(): return
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX]=points
+    arrays[Mesh.ARRAY_NORMAL]=normals
+    arrays[Mesh.ARRAY_TANGENT]=tangents
+    arrays[Mesh.ARRAY_TEX_UV]=uv
+    arrays[Mesh.ARRAY_TEX_UV2]=uv2
+    arrays[Mesh.ARRAY_INDEX]=indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+    var node := MeshInstance3D.new()
+    node.mesh=mesh
+    var mat := ShaderMaterial.new()
+    mat.shader=preload("res://shaders/astra/life_bed.gdshader")
+    for key in ["bed","bed_n","bed_h","tint"]:
+        mat.set_shader_parameter(key,sample.material.get_shader_parameter(key))
+    node.material_override=mat
+    node.set_meta("gene",kind)
+    node.set_meta("our_life",true)
+    root.add_child(node)
+    counts[kind]=cushions.size()-initial
+    triangles+=(cushions.size()-initial)*sample.tris
 
 func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> void:
     span = width
@@ -109,21 +184,25 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         var r := room(row,slot)
         if r>span*0.0025: sites.append([row[0],row[1],r])
     if sites.is_empty(): return
-    for spec: Array in [["flowers","flowers",3,0.144],["fern","fronds",4,0.124],["fungi","mushrooms",4,0.081],["lichen","lichen",9,0.005]]:
+    for spec: Array in [["fern","fronds",1,0.148],["flowers","flowers",3,0.144],["fungi","mushrooms",4,0.081],["fern","fronds",3,0.11]]:
         if not kinds.has(spec[0]) and not kinds.has(spec[1]): continue
         var parts := samples(spec[1])
         var sample: Dictionary = parts[posmod(sd-1,parts.size())]
         scatter(spec[1],sample,sites,spec[2],spec[3])
+    if kinds.has("lichen"):
+        var lichens := samples("lichen")
+        carpet(root,"lichen",lichens[posmod(sd-1,lichens.size())],sites,6)
     if kinds.has("moss"):
         var parts := samples("moss")
+        carpet(root,"moss",parts[0],sites,18)
         for row: Array in sites:
             var p: Vector3 = row[0]
             var patch := 0.61+0.20*sin(p.x*19.0+sd)+0.19*cos(p.z*24.0+p.x*9.0)
             if rng.randf()>patch or row[2]<span*0.004: continue
             var h := span*patch*rng.randf_range(0.018,0.037)
             for j in 3:
-                var sample: Dictionary = parts[rng.randi_range(0,parts.size()-1)]
-                if triangles+sample.tris>108000: break
+                var sample: Dictionary = parts[rng.randi_range(1,parts.size()-1)]
+                if triangles+sample.tris>114000: break
                 plant("moss",sample,row,row[2],h*rng.randf_range(0.74,1.12))
     for batch: Array in batches.values():
         var mm := MultiMesh.new()

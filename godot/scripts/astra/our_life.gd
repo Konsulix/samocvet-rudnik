@@ -9,7 +9,9 @@ static var kinds: Array = []:
 	set(value):
 		kinds = value
 		Survey.enabled = value.has("flies")
+		Survey.ground = value.has("moss") or value.has("lichen")
 		Plants.prepare(value)
+		if Survey.enabled: Flight.prepare()
 static var raw := false
 static var report := []
 
@@ -20,6 +22,7 @@ static func grow(root: Node3D, sd: int) -> void:
 	if width<=0.0: width=span_of(root)
 	var plants := Plants.new()
 	plants.grow(root,sd,kinds,width,raw)
+	if root.has_meta("life_top"): root.remove_meta("life_top")
 	var sites := 0
 	if "flies" in kinds:
 		var pilot := Flight.new()

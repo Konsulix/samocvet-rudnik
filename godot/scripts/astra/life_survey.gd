@@ -3,6 +3,7 @@
 extends RefCounted
 
 static var enabled := false
+static var ground := false
 
 static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> void:
     if enabled: root.set_meta("life_geometry",[facets]+rest)
@@ -60,10 +61,12 @@ func perches(parts: Array, span: float, wings: float, canopy: float) -> Array:
         # The first corner of a fan is the centre of its flat face.
         # On an ordinary triangle use an interior point instead.
         var p := (a+b+c)/3.0
-        if (i>=9 and vertices[i-9]==a) or (i+9<parts[0].size() and vertices[i+9]==a): p=a
-        if seen.has(p) or p.y<canopy+0.20*wings: continue
-        seen[p]=true
-        var score := p.y+0.26*p.z+span*(0.14*n.z+0.08*n.y)+sqrt(cross.length())*0.4
+        if (i>=9 and vertices[i-9]==a) or (i+9<parts[0].size() and vertices[i+9]==a):
+            if seen.has(a): continue
+            seen[a]=true
+            p=a.lerp(p,0.12)
+        if p.y<canopy+0.20*wings: continue
+        var score := p.y+0.39*p.z+span*(0.23*n.z+0.08*n.y)+sqrt(cross.length())*0.44
         options.append([p,n,score])
     options.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
     var found := []

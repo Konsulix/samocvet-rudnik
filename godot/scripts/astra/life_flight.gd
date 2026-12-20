@@ -5,8 +5,24 @@ extends Node3D
 
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const TYPES := ["monarch","apollo","peacock","swallowtail","chestnut"]
+static var models := {}
+static var loading := Mutex.new()
+
+static func prepare() -> void:
+    loading.lock()
+    for kind: String in TYPES:
+        if models.has(kind): continue
+        var path: String = SpecButterfly.DIR+SpecButterfly.MODELS[kind].file
+        if ResourceLoader.load_threaded_request(path)==OK: models[kind]=path
+    loading.unlock()
+
 # Measured on the skinned models with span 1, wings raised.
 const FEET := {monarch=0.0032,apollo=0.0497,peacock=0.0479,swallowtail=0.0609,chestnut=0.1285}
+const TOES := {
+    monarch=Vector3(0.237,0,0.131), apollo=Vector3(0.0497,0,0.0095),
+    peacock=Vector3(0.0512,0,0.0098), swallowtail=Vector3(0.04054,0,0.00775),
+    chestnut=Vector3(-0.137,0,-0.038)
+}
 var fly: SpecButterfly.Fly
 var rng := RandomNumberGenerator.new()
 var wings := 0.0
@@ -28,6 +44,10 @@ func setup(root: Node3D, sd: int, width: float, canopy: float) -> void:
     span = width
     var kind: String = TYPES[posmod(sd,TYPES.size())]
     var style: Dictionary = SpecButterfly.KINDS[kind]
+    loading.lock()
+    if models.get(kind) is String:
+        models[kind]=ResourceLoader.load_threaded_get(models[kind])
+    loading.unlock()
     wings = span*0.105*style.span
     var survey := Survey.new()
     var geometry: Array = root.get_meta("life_geometry",[])
@@ -60,7 +80,7 @@ func _ready() -> void:
 func plan() -> void:
     current=next
     next=(current+1)%maxi(1,sites.size())
-    if sites.size()>2 and rng.randf()<0.38: next=(next+1)%sites.size()
+    if clock==0.0: next=0
     duration=rng.randf_range(3.5,4.7)
     rest=rng.randf_range(1.7,3.2)
     var side := 1.0 if rng.randf()<0.5 else -1.0
@@ -117,7 +137,8 @@ func update_pose(dt: float) -> void:
         if t>=0.24 and t<=0.76: room=wings
     # Until a whole stroke fits, keep the body tangent and the wings above
     # the feet. At the gate even a fully banked model fits inside 0.85 span.
-    air=smoothstep(0.58,0.86,room/wings)
+    air=smoothstep(0.85,1.14,room/wings)
+    if sites.is_empty() or (t>=0.24 and t<=0.76): air=1.0
     if not sites.is_empty() and (t<0.24 or t>0.76):
         air=maxf(air,smoothstep(0.85,0.90,(at.y-sky)/wings+0.91))
     var beat := TAU*age*float(fly.st.hz)+fly.phase+0.58*sin(age*3.1)
@@ -128,6 +149,9 @@ func update_pose(dt: float) -> void:
         var target := atan2(tangent.x,tangent.z)
         yaw=lerp_angle(yaw,target,1.0-exp(-dt*6.0))
     var up := normal.lerp(Vector3.UP,air).normalized()
+    if air<1.0:
+        var bearing := 1.24 if fly.spot[0].x<0.0 else -1.24
+        yaw=lerp_angle(yaw,bearing,1.0-exp(-dt*8.0*(1.0-air)))
     var nose := Vector3(sin(yaw),0,cos(yaw)).slide(up).normalized()
     var turn := Basis(nose,up,nose.cross(up))
     var bank := 0.27*sin(age*3.3)*air
@@ -135,6 +159,10 @@ func update_pose(dt: float) -> void:
     fly.basis=turn*Basis(Vector3.RIGHT,bank)*Basis(Vector3.BACK,pitch)
     fly.pos=at
     fly.position=at
+    # Put the lowest foot on the chosen interior point, even when the
+    # model origin is behind its legs. Recenter before the first full beat.
+    var settle := 1.0-smoothstep(0.14,0.42,room/wings)
+    fly.get_child(0).position=-TOES[fly.kind]*wings*settle
     var idle := fly.state==fly.SIT
     var clip := "fly"
     var phase := fposmod(beat/TAU,1.0)
@@ -146,12 +174,10 @@ func update_pose(dt: float) -> void:
             phase=(phase*0.22+(0.31 if phase>0.5 else 0.0))/0.533333
     else:
         var spread := 0.086+0.065*sin(age*3.25) if idle else 0.14*cos(beat)
-        var center := 0.33
-        if fly.kind=="chestnut":
-            center=0.0
-            phase=fposmod(phase+0.67,1.0)
-        var folded := center+spread
-        phase=fposmod(folded+wrapf(phase-folded,-0.5,0.5)*air,1.0)
+        var center := 0.0 if fly.kind=="chestnut" else 0.33
+        # Sweep from the raised pose to the bottom of the same stroke
+        # and back, shortening it smoothly near the supporting plane.
+        phase=fposmod(center+lerpf(spread,0.216*(1.0-cos(beat)),air),1.0)
     var anim: String = fly.anim[clip]
     if fly.ap.current_animation!=anim: fly.ap.play(anim,0.0)
     fly.ap.seek(phase*fly.ap.get_animation(anim).length,true)
