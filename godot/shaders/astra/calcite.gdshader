@@ -4,7 +4,6 @@ render_mode unshaded, cull_back, depth_draw_always, blend_mix;
 uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D terraces : repeat_enable, filter_linear_mipmap;
-uniform sampler2D fern_map : repeat_disable, filter_linear_mipmap;
 uniform sampler2D ore_bands : repeat_disable, filter_linear;
 uniform vec3 ore_low;
 uniform vec3 ore_span = vec3(1.0);
@@ -16,6 +15,7 @@ uniform vec3 water;
 uniform vec3 rim_tint;
 uniform vec4 ink_pattern;
 uniform mat3 plume;
+uniform float axis_height;
 uniform vec3 focus;
 uniform int deposit;
 uniform int group;
@@ -24,6 +24,8 @@ uniform float flank;
 #include "res://shaders/astra/common/phantom.gdshaderinc"
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
 
 varying vec3 site;
 varying vec4 cell;
@@ -55,7 +57,7 @@ void vertex() {
 // Depth and colour of one mode. Stop at a rock contact or allow one
 // internal reflection, then integrate the buried growth along the chord.
 vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
-                float radius,mat3 a,mat3 b,mat3 c) {
+                float radius,mat3 a,mat3 b,mat3 c,float pixel) {
     vec3 wave = entering(-v,n,metric);
     vec3 d = normalize(wave*metric);
     vec3 p = cell.xyz*0.99992;
@@ -166,7 +168,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     float ledge = smoothstep(0.35,0.76,cloud.g+0.15*dust.g);
     body += glint*min(0.45,fringe)*(0.023+0.23*ledge)*(0.4+0.6*wear);
     body += glint*(dust.b*0.145+silk.b*0.061)*shadow*(0.12+wear);
-    if ((deposit==1 || deposit>=4) && (owner==0 || radius>0.18)) {
+    if ((deposit==1 || deposit==4 || deposit==5) && (owner==0 || radius>0.18)) {
         // A fixed earlier rhombohedron, independent of the exit face.
         // For nails the first triplet alone is an unbounded prism.
         mat3 old = group==3 ? b : a;
@@ -178,10 +180,24 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
         float mask = layer.a*(owner==0 ? 0.83 : 0.53);
         body = mix(body,layer.rgb+0.23*body,mask);
         alpha = mix(alpha,1.0,mask);
-    } else if (deposit==2 && owner==0) {
-        vec4 dendrite = fern(p,d,depth,glint);
-        body = mix(body,dendrite.rgb*0.74,clamp(dendrite.a,0.0,1.0));
-        alpha = mix(alpha,1.0,dendrite.a);
+    } else if (owner==0 && (deposit==2 || deposit==6)) {
+        // The same fixed inclusion, sampled along each mode's own first
+        // segment. The six cleavage planes, bevels, cuts and bed limit depth.
+        vec3 start = (p-focus)*plume+vec3(0,0.53*axis_height,0);
+        vec3 ray = d*plume;
+        vec3 across = vec3(1,0,0);
+        vec4 layer;
+        if (deposit==2) {
+            layer = dendrite(start,ray,depth,across,axis_height,pixel);
+        } else {
+            float lod = clamp(log2(pixel*194.0),0.4,4.6);
+            layer = iris_veil(veils,growth,axis_height,vec3(1.0,0.92,0.76),0.85,
+                              start,ray,depth,across,salt,true,lod);
+        }
+        vec3 transmission = exp2(-optical_depth*(depth*0.5/total));
+        body = mix(body,layer.rgb*transmission,layer.a);
+        fog *= 1.0-0.8*layer.a;
+        alpha = mix(alpha,1.0,layer.a);
     } else if (deposit==3) {
         vec3 start = (site-cores[0].xyz)/cores[0].w;
         float snow = white_band(start,step_root,depth*radius/cores[0].w,cloud.r);
@@ -205,7 +221,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     }
     body += fissure(p,d,depth,salt,wear,glint);
     if (group==4) {
-        if (owner==0 && (deposit==0 || deposit>=4)) {
+        if (owner==0 && (deposit==0 || deposit==4 || deposit==5)) {
             vec4 leaf = cleavage(p,d,depth,a,salt,wear);
             body = mix(body,leaf.rgb,leaf.a);
             alpha = mix(alpha,1.0,leaf.a);
@@ -240,9 +256,10 @@ void fragment() {
     mat3 b = triplet(axes[3*owner+1].xyz);
     mat3 c = triplet(axes[3*owner+2].xyz);
     // M = diag(1/ne²,1/no²,1/ne²), local Y along the optic axis.
-    vec4 glass = trace_mode(v,n,vec3(0.36378),owner,COLOR.rgb,UV.y,a,b,c);
+    float pixel = max(length(dFdx(cell.xyz)),length(dFdy(cell.xyz)));
+    vec4 glass = trace_mode(v,n,vec3(0.36378),owner,COLOR.rgb,UV.y,a,b,c,pixel);
     if (owner==0 || UV.y>0.231) {
-        vec4 second = trace_mode(v,n,vec3(0.45286,0.36378,0.45286),owner,COLOR.rgb,UV.y,a,b,c);
+        vec4 second = trace_mode(v,n,vec3(0.45286,0.36378,0.45286),owner,COLOR.rgb,UV.y,a,b,c,pixel);
         glass = mix(glass,second,0.445);
     }
     vec3 r = frame*reflect(-v,n);

@@ -28,6 +28,8 @@ const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var film := Rainbow.new()
 
 const SHARED := {
+    "inkspots":{"tones":[Seam.Dendrite.Tone.MANGANESE],
+        "habits":[Seam.Dendrite.Habit.CORAL,Seam.Dendrite.Habit.PLUME],"scale":Vector2(2.04,0.82)},
     "irid":{"chance":0.18,"blaze":0.045},
     "enhydro":{"chance":0.16, "max_wear":0.94, "min_light":0.42, "grade":0.73},
     "anomaly":{"chance":0.108, "tint":Vector3(1.0,0.78,0.56), "scale":1.27,
@@ -110,7 +112,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         labels.genes["irid"] = film.label()
         labels.grown["irid"] = [film.pin]
     if seam.bed: _matrix(root,seed_v,glass)
-    var mat := _optics()
+    var mat := _optics(seed_v)
     if root is Enhydro:
         root.seal(mat)
     glass.finish(root,"Spar",mat)
@@ -206,7 +208,7 @@ func _bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("chips",chips)
     mat.set_shader_parameter("count",seam.gems.size())
 
-func _optics() -> ShaderMaterial:
+func _optics(sd: int) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/calcite.gdshader")
     _bind(mat)
@@ -218,7 +220,9 @@ func _optics() -> ShaderMaterial:
     mat.set_shader_parameter("veils",VEILS)
     mat.set_shader_parameter("terraces",TERRACES)
     if seam.deposit==Seam.Deposit.OXIDE:
-        mat.set_shader_parameter("fern_map",load("res://assets/astra/calcite_oxide.png"))
+        Seam.Dendrite.bind(mat,sd,SHARED.inkspots)
+    elif seam.deposit==Seam.Deposit.IRIS:
+        Seam.IrisVeil.bind(mat,&"veils",&"growth")
     if guest:
         guest.bind(mat)
     mat.set_shader_parameter("water",seam.core)
@@ -226,6 +230,7 @@ func _optics() -> ShaderMaterial:
     mat.set_shader_parameter("calcite_density",seam.density)
     mat.set_shader_parameter("ink_pattern",seam.ink)
     mat.set_shader_parameter("plume",labels.plume)
+    mat.set_shader_parameter("axis_height",labels.axis_height)
     mat.set_shader_parameter("focus",labels.focus)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("group",seam.group)
@@ -233,8 +238,7 @@ func _optics() -> ShaderMaterial:
     Inclusions.bind(mat,labels.genes,seam.hand,anomaly,SHARED)
     return mat
 
-# A single readable interior. Keep the original three deposits and
-# the companion rolls independent of later growth on the faces.
+# One inclusion per specimen, independent of later growth on the faces.
 func _draw_shared(seed_v: int) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v ^ 0x726cab1
@@ -256,8 +260,12 @@ func _draw_shared(seed_v: int) -> void:
             if key=="anomaly": anomaly = rng.randf()
         if key=="silver" and seam.companion!=Seam.Companion.NONE: continue
         shared.append(key)
-    if not occupied and rng.randf()<0.09:
-        seam.deposit = Seam.Deposit.PEARL
+    if not occupied:
+        var draw := rng.randf()
+        if draw<0.09:
+            seam.deposit = Seam.Deposit.PEARL
+        elif seam.group==Seam.Group.FREE and seam.body==Seam.Body.CLEAR and draw<0.59:
+            seam.deposit = Seam.Deposit.IRIS
 
 func _inclusions(root: Node3D, glass: Batch) -> void:
     var lead := seam.gems[0]

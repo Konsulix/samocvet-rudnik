@@ -7,18 +7,20 @@ const Host := preload("res://scripts/astra/calcite_host.gd")
 const Form := Habit.Form
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
 const MAX_GEMS := 10
 
 enum Group { CREST, LANCE, TWIN, STEPS, SPAR, VUG, FRAME, FREE }
 enum Body { HONEY, ROSE, TIDE, BLUE, FIG, CLEAR }
-enum Deposit { NONE, HEMATITE, OXIDE, MILK, GREEN, PEARL }
+enum Deposit { NONE, HEMATITE, OXIDE, MILK, GREEN, PEARL, IRIS }
 enum Companion { NONE, AZURITE, COPPER }
 const ENABLE_COPPER := true
 const ENABLE_AZURITE := false
 const GROUP_KEYS := ["","","twin","","iceland_spar","",Atypical.KEY,"floater"]
 const GROUP_NAMES := ["Dogtooth","Double point","Twin","Nailheads","Iceland spar","Vug",Atypical.LABEL,"Floater"]
-const DEPOSIT_KEYS := ["","phantom","inkspots","zoned","phantom","phantom"]
-const DEPOSIT_NAMES := ["","Phantom","Dark inclusions","Zoned","Phantom","Phantom"]
+const DEPOSIT_KEYS := ["","phantom",Dendrite.KEY,"zoned","phantom","phantom",IrisVeil.KEY]
+const DEPOSIT_NAMES := ["","Phantom",Dendrite.LABEL,"Zoned","Phantom","Phantom",IrisVeil.LABEL]
 const COMPANION_NAMES := ["","Azurite","Copper lace"]
 # Transmission across one unit of the early and late growth, and backdrop.
 const COLOURS := [
@@ -69,7 +71,8 @@ func _init(seed_v: int, margin := Vector2.ONE, floating := false) -> void:
     elif pigment<0.95: body = Body.FIG
     else: body = Body.CLEAR
     var zone := rolls.randf()
-    if zone<0.16 or (group==Group.SPAR and zone<0.48): deposit = Deposit.OXIDE
+    if zone<0.16 or (group==Group.SPAR and zone<0.30): deposit = Deposit.OXIDE
+    elif group==Group.SPAR and zone<0.48: deposit = Deposit.IRIS
     elif zone<0.34: deposit = Deposit.HEMATITE
     elif zone<0.49 and group!=Group.SPAR: deposit = Deposit.MILK
     else: deposit = Deposit.NONE

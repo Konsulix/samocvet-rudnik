@@ -4,21 +4,6 @@ float segment(vec2 ends_v,float length_v) {
     return max(0.0,min(length_v,ends_v.y)-max(0.0,ends_v.x));
 }
 
-vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
-    vec3 rel = (p-focus)*plume;
-    vec3 rate = d*plume;
-    if (abs(rate.z)<0.0001) return vec4(0);
-    float t = -rel.z/rate.z;
-    if (t<=0.0 || t>=distance) return vec4(0);
-    vec2 uv = vec2(0.5,0.54)+rel.xy+rate.xy*t;
-    vec3 colony = textureLod(fern_map,uv,0.74).rgb;
-    float amount = ink_pattern.z<0.5 ? colony.r : (ink_pattern.z<1.5 ? colony.g : colony.b);
-    float width = smoothstep(0.0,0.089,min(t,distance-t));
-    float edge = smoothstep(0.022,0.29,amount);
-    vec3 dust = mix(vec3(0.32,0.153,0.046)*light,vec3(0.006,0.003,0.009),smoothstep(0.07,0.51,amount));
-    return vec4(dust,width*edge*(0.39+0.61*amount));
-}
-
 float white_band(vec3 p,vec3 d,float distance,float haze) {
     vec3 n = normalize(vec3(ink_pattern.x*1.4,1.0,ink_pattern.w));
     float rate = dot(n,d);
