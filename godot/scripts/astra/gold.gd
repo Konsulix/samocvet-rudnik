@@ -24,7 +24,8 @@ var bed: Lode
 var smith: Gold
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.34,0.57,0.74))
+    # Rounded exposed areas from 3,055 bed-normal rays on seeds 1–512.
+    return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.37,0.57,0.73))
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
