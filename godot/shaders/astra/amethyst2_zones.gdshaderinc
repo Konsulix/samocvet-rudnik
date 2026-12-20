@@ -24,41 +24,58 @@ float zone_density(vec3 q,float h,float delay,float cloud,float seed) {
     return max(0.11,0.095+1.59*violet+0.49*burst+0.65*sector+0.31*(cloud-0.5)+layer);
 }
 
-// Intersect the actual earlier, narrower hull, then sample the two sides
-// separately. Fissures, snow and amethyst between them have different depths.
-vec4 ghost(vec3 p,vec3 d,float reach,float h,float delay,float fraction,
-        vec3 extinction,float seed) {
-    vec3 offset = vec3(0.105*(seed-0.5),0,0.073*(0.6-seed));
-    if (h<0.0) offset.y = abs(h)*0.5*(1.0-fraction);
-    vec3 a = p-offset;
-    float mid = h*fraction;
-    float width = AP*(fraction-0.068);
-    float enter = max(0.0,-travel(a,-d,mid,delay*fraction,width));
-    float leave = min(reach,travel(a,d,mid,delay*fraction,width));
-    float span = leave-enter;
-    if (span<=0.0) return vec4(0.0);
-    vec3 near = a+d*enter;
-    vec3 far = a+d*leave;
-    vec2 dust = particles(near*1.41,seed);
-    vec2 back = particles(far*1.26,seed-0.17);
-    float l = level_at(near,mid);
-    float r = level_at(far,mid);
-    float crystal = 1.0-smoothstep(0.09,0.276,span);
-    float border = smoothstep(0.0,0.061,span);
-    vec3 a1 = triplet(near);
-    vec3 a2 = triplet(far);
-    float rim = abs(mid)-near.y-max(high(a1)*K,-low(a1)*K-delay*fraction);
-    float other = abs(mid)-far.y-max(high(a2)*K,-low(a2)*K-delay*fraction);
-    float face = 1.0-smoothstep(0.003,0.046+0.041*dust.x,rim);
-    float edge = 1.0-smoothstep(0.0,0.077,width-high(abs(a1)));
-    float rear = 1.0-smoothstep(0.003,0.054,other);
-    float ice = face*(0.13+0.25*dust.x+0.36*edge+0.51*dust.y)+0.11*rear*(0.41+back.x);
-    // The sediment collects on the terminal faces. A tangent ray along
-    // the vertical side of the older prism must not draw a hairline.
-    float settle = 1.0-smoothstep(0.013,0.154,min(rim,other));
-    float presence = (0.88*crystal*settle+ice)*border*smoothstep(0.28,0.64,max(l,r));
-    vec3 filtered = exp2(-extinction*(0.027+enter)*0.57);
-    return vec4(filtered*vec3(0.91,0.996,1.14)*(0.53+0.62*dust.x),clamp(presence,0.0,0.95));
+// Residual denser snow follows the shoulder of an earlier crystal.
+// The two intersections merge gradually, including just beyond tangency.
+float shoulder(vec3 p,vec3 d,float reach,float h,float delay,float f,float seed) {
+    if (h<0.0) p.y -= abs(h)*0.5*(1.0-f);
+    float width = AP*(f-0.058);
+    float a = max(0.0,-travel(p,-d,h*f,delay*f,width));
+    float b = min(reach,travel(p,d,h*f,delay*f,width));
+    vec3 q = p+clamp(a,0.0,reach)*d;
+    vec3 tr = triplet(q);
+    float gap = abs(h)*f-q.y-max(K*high(tr),-K*low(tr)-delay*f);
+    float coat = 1.0-smoothstep(0.012,0.19,abs(gap));
+    float rim = 1.0-smoothstep(0.0,0.19,width-high(abs(tr)));
+    float grain = particles(q*1.41,seed).x;
+    return smoothstep(-0.09,0.16,b-a)*coat*(0.25+0.69*rim)*(0.55+0.85*grain);
+}
+
+// A pair of cloudy growth fronts. Integrate both along the same chord.
+// Diffuse light bends less coherently at facet boundaries than the image
+// behind the glass. Clip its mean direction to the hull and the bed.
+vec4 snow_ghost(vec3 p,vec3 d,vec3 eye,float h,float delay,int id,
+                vec3 extinction,float seed,float size) {
+    vec3 ray = normalize(mix(d,-eye,0.54));
+    float reach = escape(p,ray,h,delay,id).w;
+    reach = min(reach,ground(site,size*spin_by(spin,ray),reach));
+    vec2 fraction = vec2(0.556+seed*0.116,0.79+seed*0.034);
+    vec2 tips = abs(h)*(h<0.0 ? 0.5+0.5*fraction : fraction);
+    vec2 width = AP*(fraction-0.058);
+    float step_len = min(3.2,reach)/10.0;
+    vec3 start = p-vec3(0.105*(seed-0.5),0,0.073*(0.6-seed));
+    vec3 light = vec3(0.0);
+    float depth = 0.0;
+    for (int i=0; i<10; i++) {
+        float t = (float(i)+0.5)*step_len;
+        vec3 q = start+ray*t;
+        vec3 tr = triplet(q);
+        vec2 dust = particles(q*1.14,seed);
+        vec2 roof = max(vec2(high(tr)*K),high(-tr)*K-delay*fraction);
+        vec2 gap = tips-q.y-roof+0.086*(dust.x-0.5);
+        vec2 side = width-high(abs(tr));
+        vec2 veil = smoothstep(vec2(-0.09),vec2(0.14),side);
+        // Finer particles settle below the peaks, with a denser shoulder.
+        vec2 fall = gap/(0.125+0.135*dust.x+0.10*step_len);
+        vec2 mass = veil*exp2(-2.2*fall*fall)*(1.36-0.74*veil);
+        float weight = dot(mass,vec2(1.0,0.79))*step_len*(2.1+3.4*dust.x+2.7*dust.y);
+        depth += weight;
+        light += weight*exp2(-extinction*(0.08+t)*0.46)*(0.57+0.40*dust.x);
+    }
+    float coat = shoulder(start,ray,reach,h,delay,fraction.x,seed)
+               + 0.81*shoulder(start,ray,reach,h,delay,fraction.y,seed);
+    light += coat*exp2(-extinction*0.19);
+    depth += coat;
+    return vec4(vec3(0.87,0.958,1.08)*light/max(0.0001,depth),1.0-exp2(-depth));
 }
 
 // Rock crystal, astra-quartz 373302ed. Same two atlases, local height
