@@ -264,21 +264,9 @@ vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris, fl
     return vec4(col,mask);
 }
 
-// A remnant of an earlier crystal. Dust settles on BOTH slopes of a
-// smaller buried termination. It is cut by the rock and by the exit facet.
-vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float size, float top, float lod) {
-    vec4 old = vec4(crown.xy*size,crown.zw);
-    vec2 h = cap_span(prism(p,d,r.xyz*size),p,d,old,top);
-    vec2 interval = clamp(h,vec2(0),vec2(reach));
-    float mask = smoothstep(0.0,0.074,interval.y-interval.x);
-    vec3 a = p+interval.x*d;
-    vec3 b = p+interval.y*d;
-    vec3 s = a.y+0.10>b.y ? a : b;
-    float rise = (top-s.y)/size;
-    vec3 x = axes(s-vec3(old.x,0,old.y));
-    vec3 face = max(x*crown.z,-x*crown.w);
-    float ridge = hi(face)-max(min(face.x,face.y),min(max(face.x,face.y),face.z));
-    float buried = abs(top-s.y-hi(face));
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+
+vec4 green_dust(vec3 s, float rise, float buried, float ridge, float seed, float size, float lod) {
     float head = 1.0-smoothstep(0.02,0.18,buried);
     float summit = (1.0-smoothstep(0.016,0.16,ridge))*head;
     vec2 uv = vec2(s.x+0.59*s.z,s.y-0.48*s.z)/size;
@@ -294,23 +282,49 @@ vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float si
     colour += vec3(0.29,0.46,0.125)*(0.26*glint+0.45*deposit.b+0.27*moss.b+0.20*summit);
     colour += vec3(0.063,0.108,0.061)*hem*bright;
     float worn = smoothstep(0.11,0.51,0.47*deposit.r+0.29*deposit.g+0.33*moss.g);
-    mask *= clamp((0.25+0.60*head+0.37*hem+0.39*hanging)*dust+0.13*head,0.0,0.96);
+    float mask = clamp((0.25+0.60*head+0.37*hem+0.39*hanging)*dust+0.13*head,0.0,0.96);
     mask *= 0.19+0.81*worn;
     return vec4(colour,mask);
 }
 
-#include "res://shaders/astra/common/phantom.gdshaderinc"
+// Determine visibility at the actual deposit, never by sliding it onto
+// the current exit plane or the bed hit of the refracted background ray.
+vec4 ghost_surface(vec3 s, vec4 old, float top, float size, float seed, float lod) {
+    float below = top-s.y;
+    float clearance = min(s.y-max(neck,widths[0].w*hi(abs(axes(s)))),
+        min(cuts[0].w-dot(s,cuts[0].xyz),breaks[0].w-dot(s,breaks[0].xyz)));
+    if (below>2.0*size || clearance<=0.0) return vec4(0);
+    if (!free_crystal) {
+        vec3 pos = cores[0].xyz+rotate_by(spin,s)*cores[0].w;
+        float bed_h = textureLod(profile,0.5+pos.xz/(2.52*bed.xy),0.0).r;
+        clearance = min(clearance,(pos.y-dot(pos.xz,bed.zw)-(bed_h-0.5)/1.75)/cores[0].w);
+    }
+    vec3 x = axes(s-vec3(old.x,0,old.y));
+    vec3 f = max(x*old.z,-x*old.w);
+    float ridge = hi(f)-max(min(f.x,f.y),min(max(f.x,f.y),f.z));
+    float gap = abs(below-hi(f));
+    vec4 dust;
+    if (phantom_style==0) {
+        dust = green_dust(s,below/size,gap,ridge,seed,size,lod);
+    } else {
+        vec2 uv = (s.xy+s.z*vec2(0.71,-0.46))/size;
+        vec3 grain = textureLod(veils,uv*0.89,lod).rgb;
+        vec3 tint = phantom_style==1 ? vec3(1.0,0.98,0.91) : vec3(0.62,0.81,1.0);
+        dust = phantom_layer(below,gap,ridge,grain,tint,size);
+    }
+    dust.a *= smoothstep(0.0,0.075,clearance)*(1.0-smoothstep(1.60,2.0,below/size));
+    return dust;
+}
 
-vec4 quartz_phantom(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float size, float top, float lod) {
+vec4 quartz_phantom(vec3 p, vec3 d, vec4 r, vec4 crown, float seed, float size, float top, float lod) {
     vec4 old = vec4(crown.xy*size,crown.zw);
     vec2 h = cap_span(prism(p,d,r.xyz*size),p,d,old,top);
-    vec3 s = p+clamp(d.y>0.0 ? h.y : h.x,0.0,reach)*d;
-    vec3 x = axes(s-vec3(old.x,0,old.y));
-    vec3 f = max(x*crown.z,-x*crown.w);
-    float ridge = hi(f)-max(min(f.x,f.y),min(max(f.x,f.y),f.z));
-    vec2 uv = (s.xy+s.z*vec2(0.71,-0.46))/size;
-    vec3 grain = textureLod(veils,uv*0.89,lod).rgb;
-    return phantom_layer(h,reach,top-s.y,abs(top-s.y-hi(f)),ridge,grain,phantom_style==1 ? vec3(1.0,0.98,0.91) : vec3(0.62,0.81,1.0),size);
+    if (h.y<=max(h.x,0.0)) return vec4(0);
+    vec4 a = ghost_surface(p+h.x*d,old,top,size,seed,lod);
+    vec4 b = ghost_surface(p+h.y*d,old,top,size,seed,lod);
+    a.a *= smoothstep(0.0,0.042,h.x);
+    b.a *= smoothstep(0.0,0.042,h.y);
+    return phantom_pair(a,b,h.y-h.x);
 }
 
 // Iron-rich fissures and thin, more oxidised veils. The atlas stores only
@@ -605,8 +619,8 @@ void fragment() {
     body = mix(body,body*(iris ? 0.24 : 0.67)+veil.rgb*sqrt(trans),film);
     alpha += 0.31*film;
     if (special && inclusion==2 && phantom_style==0) {
-        vec4 old = ghost(p,d,hit.w,r,crown,seed,0.70,cell.w*(0.71+0.065*seed),lod);
-        vec4 inner = ghost(p,d,hit.w,r,crown,1.0-seed,0.46,cell.w*(0.48+0.086*seed),lod);
+        vec4 old = quartz_phantom(p,d,r,crown,seed,0.70,cell.w*(0.71+0.065*seed),lod);
+        vec4 inner = quartz_phantom(p,d,r,crown,1.0-seed,0.46,cell.w*(0.48+0.086*seed),lod);
         body = mix(body,inner.rgb*1.15+0.068*body,inner.a);
         body = mix(body,old.rgb+0.080*body,old.a);
         fog *= 1.0-0.63*max(inner.a,old.a);
@@ -614,9 +628,9 @@ void fragment() {
     }
     if (special && inclusion==2 && phantom_style!=0) {
         float head = cell.w*(0.71+0.083*seed);
-        vec4 old = quartz_phantom(p,d,hit.w,r,crown,0.69,head,lod);
+        vec4 old = quartz_phantom(p,d,r,crown,seed,0.69,head,lod);
         if (phantom_style==3) {
-            vec4 inner = quartz_phantom(p,d,hit.w,r,crown,0.48,head*0.78,lod);
+            vec4 inner = quartz_phantom(p,d,r,crown,seed,0.48,head*0.78,lod);
             body = mix(body,inner.rgb*sqrt(trans),inner.a*0.76);
         }
         body = mix(body,old.rgb*sqrt(trans)+body*0.22,old.a);

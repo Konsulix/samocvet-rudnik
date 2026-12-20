@@ -139,6 +139,20 @@ func go() -> void:
             var pin: Vector3 = specimen.get_meta("grown")["pyrite"][0][0]
             specimen.position = -pin+Vector3.UP*0.045
         var dist := box.size[box.size.max_axis_index()] * 2.96 / zoom
+        if options.has("phantom"):
+            # Centre the lens on the ghost. Pitch zero is perpendicular to
+            # the prism axis, where the old shader switched chord endpoints.
+            var mat: ShaderMaterial = specimen.get_node("Points").mesh.surface_get_material(0)
+            var core: Vector4 = mat.get_shader_parameter("cores")[0]
+            var q: Vector4 = mat.get_shader_parameter("spins")[0]
+            var axis := Quaternion(q.x,q.y,q.z,q.w).inverse()*Vector3.UP
+            var h: Vector4 = mat.get_shader_parameter("traits")[0]
+            specimen.position = -Vector3(core.x,core.y,core.z)-axis*h.x*core.w*0.585
+            dist = 7.5*core.w/zoom
+            tilt = rad_to_deg(atan2(-axis.z,axis.y))
+        if options.has("coral"):
+            var pin: Vector3 = specimen.get_meta("grown").coral[0][0]
+            specimen.position = -pin
         camera.look_at_from_position(Vector3(0, sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt))) * dist, Vector3.ZERO)
         if options.has("overhead"):
             camera.transform = Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3.UP*dist)
@@ -161,7 +175,9 @@ func go() -> void:
             guide.call("setup",camera,specimen,sd,options)
         print("STUDIO ", sd, " ", specimen.get_meta("astra_genes", {}), " ", box)
         for degrees in yaws:
-            if options.has("roll"):
+            if options.has("phantom"):
+                spin.rotation.x = deg_to_rad(float(degrees))
+            elif options.has("roll"):
                 spin.rotation.z = deg_to_rad(float(degrees))
                 # Keep the same specimen alive while rolling it and
                 # allowing the suspended bubble to rise in real time.
