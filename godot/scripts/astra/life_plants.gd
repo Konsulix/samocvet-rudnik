@@ -53,6 +53,8 @@ var field := Survey.Field.new()
 var sites := []
 var used: Array[Vector3] = []
 var rock_width := 1.0
+var span := 1.0
+const MIN_SIZE := {"flowers":0.116, "mushrooms":0.063, "fronds":0.18}
 var counts := {}
 var moss: Moss
 var tips := []
@@ -128,7 +130,7 @@ func footprint(key: String, pose: Transform3D) -> PackedVector2Array:
     return Geometry2D.convex_hull(points)
 
 # Scale uniformly about the actual root, including its burial offset.
-func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0) -> Transform3D:
+func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0, minimum := 0.0) -> Transform3D:
     var p: Vector3 = row[0]
     var foot := Vector2(p.x,p.z)
     var projection := PackedVector2Array([Vector2.ZERO])
@@ -154,11 +156,21 @@ func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0)
                 var rotated := local if angle==0.0 else Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)*local
                 if field.fits(xf*hull,p,rotated,trial):
                     return Transform3D(Basis(Vector3.UP,angle)*basis*trial,p+offset.rotated(Vector3.UP,angle)*trial)
-            trial*=0.89
+            # Test the exact floor even when a shrink step would skip it.
+            if trial<=minimum: break
+            trial=maxf(minimum,trial*0.89)
     return Transform3D(basis*safe,p+offset*safe)
+
+func shoulder(row: Array, basis: Basis, size: float, key: String, depth: float, bush: bool) -> Transform3D:
+    var p: Vector3 = row[0]
+    var out := Vector3(p.x,0,p.z).normalized()
+    var up := (out+Vector3.UP*(0.14 if bush else 1.15)).normalized()
+    var b := Basis(Quaternion(basis.y.normalized(),up))*basis.orthonormalized()*size
+    return fitted(row,b,-row[1]*depth*size,key,0.0,1.0)
 
 func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
     var bush := kind=="fronds"
+    var placed := 0
     var caps: Array[Transform3D] = []
     var halo: MultiMeshInstance3D
     var light: OmniLight3D
@@ -179,6 +191,11 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         var attr := "mmbuf" if bush else "ibuf"
         var buf: PackedFloat32Array = node.get_meta(attr)
         var tris: int = mm.mesh.surface_get_array_index_len(0)/3
+        # A frond lies along its long axis. Flowers and fungi stand on Y.
+        var box := mm.mesh.get_aabb()
+        var length := box.get_longest_axis_size() if bush else box.size.y
+        var minimum: float = span*MIN_SIZE[kind]/length
+        var threshold := minimum*0.99999 # single precision basis
         var kept := 0
         for j in range(0,buf.size(),16):
             # Rose and daisy scans alone cost 30k triangles per stem.
@@ -193,24 +210,46 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
             if bush and used.size()==1:
                 size=minf(size,rock_width*0.76)
                 b=lean(row,b)
+            size=maxf(minimum,size)
             b=b.orthonormalized().scaled(Vector3.ONE*size)
             var depth := 0.014 if bush else lerpf(0.04 if kind=="mushrooms" else 0.03,0.14,1.0-row[1].y)
-            var xf := fitted(row,b,-row[1]*depth*size,key)
+            var xf := fitted(row,b,-row[1]*depth*size,key,0.0,minimum/size)
             # Keep large stems in the same pocket when a nearby root
             # would let them reach full size. Never split a fern bush.
-            if not bush and xf.basis.y.length()<0.68*size:
+            if not bush and xf.basis.y.length()<maxf(0.68*size,threshold):
                 var tried := 0
                 for alt: Array in pool:
                     if alt[2]<=row[2] or at.distance_to(alt[0])>rock_width*0.115: continue
                     if nearest(alt[0],pool,false)!=alt: continue
                     var up := Basis(Quaternion.IDENTITY.slerp(Quaternion(row[1],alt[1]),0.25))
-                    var other := fitted(alt,up*b,-alt[1]*depth*size,key)
+                    var other := fitted(alt,up*b,-alt[1]*depth*size,key,0.0,minimum/size)
                     if other.basis.y.length()>1.1*xf.basis.y.length():
                         xf=other
                         row=alt
                         b=up*b
                     tried+=1
                     if tried==2 or xf.basis.y.length()>=0.95*size: break
+            if xf.basis.y.length()<threshold:
+                # Never enlarge an already fitted pose through a crystal.
+                # Retry at minimum size on a clear shoulder, keeping a fern
+                # at its own rhizome. Skip only if there is no safe pose.
+                xf=shoulder(row,b,minimum,key,depth,bush)
+                var candidates := sites if not placed else pool
+                var limit := mini(candidates.size(),40 if not placed else (0 if bush else 6))
+                for k in limit:
+                    if xf.basis.y.length()>=threshold: break
+                    # Check the widest sites, then sample the rest of the rim.
+                    var index := k if k<8 else 8+(k-8)*(candidates.size()-8)/(limit-8)
+                    var alt: Array = candidates[index]
+                    if alt==row or alt[0] in used: continue
+                    xf=shoulder(alt,b,minimum,key,depth,bush)
+                    if xf.basis.y.length()>=threshold:
+                        row=alt
+                        if bush:
+                            pool[0]=row
+                            used[-1]=row[0]
+                        break
+                if xf.basis.y.length()<threshold: continue
             SpecUtil.put(buf,kept,xf,Color(buf[j+12],buf[j+13],buf[j+14],buf[j+15]))
             if not bush:
                 var tip := xf*vertices[0]
@@ -222,15 +261,19 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
             obstacles.append(xf*mm.mesh.get_aabb())
             triangles+=tris
             kept+=1
+            placed+=1
         counts[kind]=counts.get(kind,0)+kept
         if kept!=mm.instance_count:
             buf.resize(kept*16)
             mm.instance_count=kept
-        if kept:
-            mm.buffer=buf
-            node.set_meta(attr,buf)
+        if kept: mm.buffer=buf
+        node.set_meta(attr,buf)
     # Mycena lights follow their fitted caps. The quad is an optical effect.
     if halo:
+        halo.multimesh.instance_count=caps.size()
+        if caps.is_empty():
+            light.visible=false
+            return
         var buf := SpecUtil.mm_buf(caps.size())
         for i in caps.size():
             var xf := caps[i]
@@ -297,7 +340,9 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
         var size := (0.3+rng.next()*0.22)*gs*1.30
         if i==0: size=maxf(size,rock_width*0.82/SpecAccents.FROND_MEAN)
         SpecAccents.fronds(root,rng,[at],count,size,pal)
+        var previous: int = counts.get("fronds",0)
         finish(root,first,"fronds",[at])
+        if counts.get("fronds",0)==previous: used.pop_back()
     counts.bushes=used.size()
 
 func flowers(root: Node3D, sd: int, gs: float) -> void:
@@ -337,6 +382,7 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
     if "bubbles" in kinds and not root.has_meta("life_bubbles"):
         if not Bubbles.place(root,sd,width).is_empty(): counts.bubbles=40
     rock_width=width
+    span=width
     for part in root.get_children():
         if part is MeshInstance3D and part.has_meta("base"):
             var box: AABB = part.transform*part.get_aabb()
