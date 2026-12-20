@@ -1,0 +1,2001 @@
+seed,composition,palette,genes,dendrite,tufts,roots,checks_passed
+1,Pass,Green,rutile tufts,,fan-rust,247,true
+2,Prism,Blue-green,phantom sun irid,,,0,true
+3,Vein,Green,phantom,,,0,true
+4,Trilling,Blue-green,trilling silk limonite irid,,,0,true
+5,Fan,Green,phantom,,,0,true
+6,Floater,Green,floater inkspots,gold,,0,true
+7,Pass,Blue-green,inkspots,gold,,0,true
+8,Pass,Green,sun coral,,,0,true
+9,Trilling,Blue-green,trilling ink fern,,,0,true
+10,Prism,Blue-green,rutile,,,0,true
+11,Prism,Green,fern zoned sprout,,,0,true
+12,Folio,Green,iris_veil irid tufts,,fan-white,247,true
+13,Floater,Blue-green,floater phantom,,,0,true
+14,Vein,Blue-green,,,,0,true
+15,Vein,Green,rutile druzy tufts,,fan-rust,247,true
+16,Trilling,Green,trilling silk irid,,,0,true
+17,Floater,Blue-green,floater ink silk,,,0,true
+18,Trilling,Green,trilling phantom silk,,,0,true
+19,Prism,Blue-green,phantom zoned enhydro irid,,,0,true
+20,Cross,Green,atypical phantom silk limonite irid,,,0,true
+21,Cross,Blue-green,atypical phantom limonite,,,0,true
+22,Pass,Green,silk sprout,,,0,true
+23,Cross,Green,atypical phantom enhydro silver,,,0,true
+24,Pass,Green,phantom fern coral,,,0,true
+25,Cross,Blue-green,atypical zoned enhydro irid druzy,,,0,true
+26,Floater,Green,floater enhydro,,,0,true
+27,Fan,Blue-green,inkspots zoned silver,black,,0,true
+28,Fan,Blue-green,silk zoned irid druzy,,,0,true
+29,Fan,Blue-green,phantom sun,,,0,true
+30,Twin,Blue-green,twin ink,,,0,true
+31,Trilling,Blue-green,trilling fern druzy,,,0,true
+32,Vein,Blue-green,phantom tufts,,needles-white,193,true
+33,Cross,Green,atypical anomaly irid,,,0,true
+34,Trilling,Green,trilling ink anomaly limonite irid,,,0,true
+35,Folio,Blue-green,silk limonite coral,,,0,true
+36,Vein,Blue-green,sun silver,,,0,true
+37,Pass,Blue-green,phantom irid,,,0,true
+38,Prism,Blue-green,phantom fern limonite bubbles,,,0,true
+39,Floater,Green,floater inkspots,gold,,0,true
+40,Pass,Green,silk coral,,,0,true
+41,Fan,Green,inkspots,black,,0,true
+42,Fan,Blue-green,fern,,,0,true
+43,Trilling,Blue-green,trilling sun zoned tufts,,needles-white,193,true
+44,Floater,Green,floater irid,,,0,true
+45,Fan,Blue-green,rutile,,,0,true
+46,Fan,Green,limonite irid,,,0,true
+47,Trilling,Green,trilling silk,,,0,true
+48,Folio,Green,fern tufts,,fan-rust,247,true
+49,Pass,Green,sun bubbles,,,0,true
+50,Fan,Green,silk tufts,,fan-rust,186,true
+51,Vein,Green,anomaly,,,0,true
+52,Twin,Green,twin silk silver sprout,,,0,true
+53,Prism,Blue-green,rutile tufts,,needles-rust,193,true
+54,Fan,Green,sun zoned druzy,,,0,true
+55,Cross,Blue-green,atypical sun limonite,,,0,true
+56,Vein,Green,ink fern silver bubbles,,,0,true
+57,Trilling,Green,trilling limonite inkspots coral,black,,0,true
+58,Cross,Blue-green,atypical rutile irid,,,0,true
+59,Folio,Green,ink silk,,,0,true
+60,Trilling,Blue-green,trilling phantom limonite irid bubbles,,,0,true
+61,Cross,Green,atypical rutile irid tufts,,fan-white,186,true
+62,Trilling,Blue-green,trilling silk limonite tufts,,needles-rust,193,true
+63,Floater,Green,floater sun zoned,,,0,true
+64,Folio,Green,fern,,,0,true
+65,Vein,Green,fern zoned bubbles,,,0,true
+66,Twin,Blue-green,twin inkspots,gold,,0,true
+67,Cross,Blue-green,atypical phantom rutile,,,0,true
+68,Fan,Green,ink rutile irid,,,0,true
+69,Floater,Blue-green,floater phantom,,,0,true
+70,Prism,Blue-green,ink phantom zoned tufts,,fan-rust,186,true
+71,Prism,Blue-green,fern druzy,,,0,true
+72,Fan,Blue-green,phantom silk tufts,,fan-white,247,true
+73,Pass,Green,iris_veil,,,0,true
+74,Pass,Blue-green,rutile druzy tufts,,needles-rust,193,true
+75,Prism,Blue-green,silk,,,0,true
+76,Vein,Blue-green,phantom rutile,,,0,true
+77,Floater,Blue-green,floater iris_veil irid,,,0,true
+78,Prism,Green,inkspots druzy tufts,gold,fan-rust,247,true
+79,Floater,Blue-green,floater ink,,,0,true
+80,Vein,Blue-green,silk irid,,,0,true
+81,Cross,Green,atypical phantom silk limonite druzy,,,0,true
+82,Trilling,Blue-green,trilling fern limonite,,,0,true
+83,Folio,Blue-green,fern druzy,,,0,true
+84,Folio,Blue-green,sun silver bubbles,,,0,true
+85,Folio,Green,iris_veil zoned,,,0,true
+86,Fan,Blue-green,phantom,,,0,true
+87,Prism,Green,zoned,,,0,true
+88,Folio,Blue-green,ink sun,,,0,true
+89,Folio,Blue-green,,,,0,true
+90,Pass,Green,silk zoned irid tufts,,fan-white,186,true
+91,Twin,Blue-green,twin sun,,,0,true
+92,Trilling,Green,trilling fern silver,,,0,true
+93,Pass,Blue-green,,,,0,true
+94,Pass,Blue-green,silk zoned druzy,,,0,true
+95,Prism,Blue-green,phantom enhydro coral,,,0,true
+96,Pass,Blue-green,rutile irid,,,0,true
+97,Floater,Green,floater silk,,,0,true
+98,Trilling,Green,trilling sun zoned irid silver,,,0,true
+99,Vein,Blue-green,fern irid,,,0,true
+100,Folio,Blue-green,rutile tufts,,needles-rust,145,true
+101,Prism,Green,iris_veil tufts,,fan-rust,186,true
+102,Fan,Green,enhydro coral,,,0,true
+103,Fan,Green,ink iris_veil zoned irid silver,,,0,true
+104,Prism,Blue-green,sun zoned irid,,,0,true
+105,Pass,Green,fern irid,,,0,true
+106,Floater,Green,floater ink sun,,,0,true
+107,Prism,Blue-green,rutile zoned silver,,,0,true
+108,Vein,Green,silk silver,,,0,true
+109,Vein,Green,sun,,,0,true
+110,Vein,Green,phantom fern,,,0,true
+111,Pass,Blue-green,silk limonite zoned druzy silver,,,0,true
+112,Pass,Green,sun irid,,,0,true
+113,Twin,Green,twin anomaly silver,,,0,true
+114,Fan,Green,rutile,,,0,true
+115,Fan,Blue-green,ink phantom,,,0,true
+116,Twin,Green,twin limonite coral,,,0,true
+117,Vein,Blue-green,phantom sun,,,0,true
+118,Vein,Green,sun sprout,,,0,true
+119,Twin,Blue-green,twin silk zoned,,,0,true
+120,Prism,Blue-green,enhydro,,,0,true
+121,Trilling,Green,trilling ink sun zoned druzy,,,0,true
+122,Trilling,Green,trilling anomaly,,,0,true
+123,Prism,Green,sun irid,,,0,true
+124,Prism,Blue-green,silk limonite,,,0,true
+125,Prism,Green,rutile druzy,,,0,true
+126,Fan,Green,phantom,,,0,true
+127,Folio,Blue-green,phantom zoned,,,0,true
+128,Pass,Green,irid,,,0,true
+129,Trilling,Green,trilling iris_veil limonite,,,0,true
+130,Pass,Blue-green,fern irid druzy coral,,,0,true
+131,Fan,Blue-green,silk irid silver tufts,,fan-rust,247,true
+132,Cross,Green,atypical iris_veil silver tufts,,needles-white,193,true
+133,Pass,Blue-green,phantom sun irid,,,0,true
+134,Pass,Blue-green,iris_veil silver,,,0,true
+135,Prism,Blue-green,ink,,,0,true
+136,Prism,Green,fern limonite silver tufts,,needles-white,193,true
+137,Fan,Blue-green,zoned druzy,,,0,true
+138,Cross,Green,atypical phantom irid,,,0,true
+139,Pass,Green,fern,,,0,true
+140,Prism,Green,fern sprout,,,0,true
+141,Cross,Green,atypical sun limonite,,,0,true
+142,Folio,Green,fern silver,,,0,true
+143,Twin,Green,twin ink fern,,,0,true
+144,Prism,Green,anomaly,,,0,true
+145,Trilling,Green,trilling inkspots druzy,black,,0,true
+146,Folio,Green,rutile,,,0,true
+147,Folio,Green,phantom fern,,,0,true
+148,Pass,Green,rutile irid,,,0,true
+149,Folio,Green,anomaly,,,0,true
+150,Fan,Blue-green,fern,,,0,true
+151,Cross,Blue-green,atypical sun,,,0,true
+152,Twin,Green,twin sun limonite,,,0,true
+153,Prism,Blue-green,irid tufts,,fan-rust,247,true
+154,Fan,Blue-green,sun druzy,,,0,true
+155,Folio,Blue-green,anomaly limonite,,,0,true
+156,Prism,Green,sun irid,,,0,true
+157,Pass,Blue-green,fern,,,0,true
+158,Pass,Green,inkspots irid,black,,0,true
+159,Vein,Green,phantom fern zoned,,,0,true
+160,Prism,Blue-green,phantom rutile limonite,,,0,true
+161,Folio,Green,iris_veil sprout,,,0,true
+162,Twin,Green,twin silk irid sprout,,,0,true
+163,Prism,Green,ink anomaly,,,0,true
+164,Floater,Green,floater,,,0,true
+165,Fan,Blue-green,phantom sun irid,,,0,true
+166,Folio,Green,phantom fern irid,,,0,true
+167,Cross,Green,atypical ink iris_veil limonite druzy,,,0,true
+168,Fan,Blue-green,silk,,,0,true
+169,Pass,Blue-green,phantom fern druzy,,,0,true
+170,Cross,Green,atypical phantom iris_veil tufts,,fan-white,247,true
+171,Prism,Green,iris_veil,,,0,true
+172,Pass,Blue-green,rutile,,,0,true
+173,Prism,Green,phantom sun crust,,,0,true
+174,Fan,Green,rutile irid silver coral,,,0,true
+175,Twin,Blue-green,twin rutile,,,0,true
+176,Pass,Blue-green,phantom silk limonite zoned druzy,,,0,true
+177,Vein,Green,ink phantom,,,0,true
+178,Folio,Blue-green,silk sprout,,,0,true
+179,Folio,Green,sun bubbles,,,0,true
+180,Pass,Green,ink,,,0,true
+181,Prism,Blue-green,phantom silver tufts,,needles-rust,193,true
+182,Prism,Green,iris_veil,,,0,true
+183,Prism,Green,silk sprout,,,0,true
+184,Fan,Green,sun,,,0,true
+185,Fan,Green,rutile druzy,,,0,true
+186,Folio,Green,phantom sun,,,0,true
+187,Prism,Blue-green,sun irid,,,0,true
+188,Prism,Blue-green,phantom zoned coral,,,0,true
+189,Vein,Blue-green,sun coral,,,0,true
+190,Trilling,Blue-green,trilling sun zoned,,,0,true
+191,Floater,Green,floater ink fern,,,0,true
+192,Floater,Blue-green,floater ink silk zoned,,,0,true
+193,Fan,Blue-green,phantom,,,0,true
+194,Trilling,Green,trilling enhydro silver,,,0,true
+195,Cross,Green,atypical fern tufts,,fan-rust,186,true
+196,Vein,Green,iris_veil bubbles,,,0,true
+197,Folio,Blue-green,silk irid,,,0,true
+198,Vein,Blue-green,phantom enhydro,,,0,true
+199,Vein,Blue-green,ink fern irid,,,0,true
+200,Vein,Blue-green,sun,,,0,true
+201,Folio,Green,phantom fern coral,,,0,true
+202,Pass,Blue-green,rutile,,,0,true
+203,Prism,Blue-green,fern irid tufts,,needles-white,145,true
+204,Fan,Green,enhydro irid,,,0,true
+205,Pass,Blue-green,sun,,,0,true
+206,Prism,Green,ink limonite inkspots,black,,0,true
+207,Fan,Green,sun,,,0,true
+208,Vein,Green,ink sun,,,0,true
+209,Cross,Blue-green,atypical fern,,,0,true
+210,Vein,Green,phantom druzy bubbles,,,0,true
+211,Pass,Green,phantom silk tufts,,needles-rust,145,true
+212,Fan,Green,rutile silver tufts,,needles-rust,145,true
+213,Fan,Green,ink fern,,,0,true
+214,Vein,Green,phantom tufts,,needles-rust,193,true
+215,Twin,Blue-green,twin fern tufts,,fan-rust,186,true
+216,Twin,Blue-green,twin rutile silver,,,0,true
+217,Twin,Green,twin fern zoned druzy tufts,,needles-white,193,true
+218,Floater,Blue-green,floater enhydro,,,0,true
+219,Fan,Green,fern,,,0,true
+220,Vein,Green,anomaly,,,0,true
+221,Prism,Green,sun zoned sprout,,,0,true
+222,Vein,Blue-green,ink zoned enhydro,,,0,true
+223,Trilling,Green,trilling sun druzy silver,,,0,true
+224,Prism,Blue-green,phantom sprout,,,0,true
+225,Folio,Blue-green,rutile silver,,,0,true
+226,Fan,Green,ink rutile zoned sprout,,,0,true
+227,Twin,Green,twin ink rutile silver tufts,,fan-rust,247,true
+228,Trilling,Green,trilling silk irid druzy,,,0,true
+229,Prism,Blue-green,silk zoned coral,,,0,true
+230,Floater,Green,floater silk,,,0,true
+231,Vein,Green,ink enhydro bubbles,,,0,true
+232,Pass,Blue-green,silk tufts,,needles-rust,145,true
+233,Prism,Blue-green,ink phantom,,,0,true
+234,Vein,Green,rutile,,,0,true
+235,Cross,Blue-green,atypical fern silver,,,0,true
+236,Fan,Blue-green,inkspots,black,,0,true
+237,Vein,Blue-green,fern,,,0,true
+238,Folio,Blue-green,fern,,,0,true
+239,Prism,Blue-green,sun zoned druzy sprout,,,0,true
+240,Pass,Green,sun tufts,,fan-rust,186,true
+241,Cross,Blue-green,atypical ink inkspots coral,gold,,0,true
+242,Twin,Blue-green,twin rutile irid,,,0,true
+243,Pass,Blue-green,inkspots druzy bubbles,gold,,0,true
+244,Cross,Blue-green,atypical iris_veil,,,0,true
+245,Fan,Green,inkspots tufts,black,needles-white,145,true
+246,Pass,Green,ink anomaly irid sprout,,,0,true
+247,Fan,Blue-green,,,,0,true
+248,Folio,Blue-green,phantom rutile zoned druzy bubbles,,,0,true
+249,Cross,Green,atypical inkspots,gold,,0,true
+250,Fan,Blue-green,silk druzy tufts,,needles-rust,145,true
+251,Prism,Green,sun zoned silver tufts,,fan-white,247,true
+252,Twin,Blue-green,twin phantom,,,0,true
+253,Twin,Blue-green,twin phantom rutile,,,0,true
+254,Fan,Green,ink inkspots,black,,0,true
+255,Vein,Green,iris_veil tufts,,fan-rust,186,true
+256,Pass,Blue-green,anomaly irid silver tufts,,fan-white,186,true
+257,Prism,Green,silk coral,,,0,true
+258,Folio,Blue-green,zoned silver,,,0,true
+259,Fan,Green,iris_veil silver,,,0,true
+260,Fan,Blue-green,ink anomaly irid sprout,,,0,true
+261,Vein,Green,ink silk,,,0,true
+262,Cross,Green,atypical silk zoned,,,0,true
+263,Floater,Blue-green,floater ink sun,,,0,true
+264,Trilling,Green,trilling phantom fern irid,,,0,true
+265,Folio,Blue-green,phantom iris_veil zoned irid coral,,,0,true
+266,Trilling,Green,trilling anomaly,,,0,true
+267,Twin,Blue-green,twin fern zoned,,,0,true
+268,Trilling,Green,trilling ink fern irid,,,0,true
+269,Prism,Blue-green,phantom fern,,,0,true
+270,Vein,Green,silk coral,,,0,true
+271,Floater,Blue-green,floater zoned enhydro,,,0,true
+272,Fan,Green,ink inkspots irid silver bubbles,black,,0,true
+273,Prism,Green,fern,,,0,true
+274,Pass,Green,iris_veil sprout,,,0,true
+275,Trilling,Green,trilling rutile zoned,,,0,true
+276,Folio,Green,,,,0,true
+277,Folio,Blue-green,phantom silk,,,0,true
+278,Pass,Green,ink limonite inkspots,gold,,0,true
+279,Prism,Blue-green,enhydro,,,0,true
+280,Folio,Green,iris_veil tufts,,needles-white,193,true
+281,Cross,Blue-green,atypical phantom rutile irid coral,,,0,true
+282,Twin,Blue-green,twin sun,,,0,true
+283,Vein,Green,fern,,,0,true
+284,Twin,Blue-green,twin fern zoned irid,,,0,true
+285,Folio,Blue-green,sun,,,0,true
+286,Vein,Blue-green,fern zoned silver,,,0,true
+287,Prism,Blue-green,phantom sprout,,,0,true
+288,Twin,Blue-green,twin ink fern,,,0,true
+289,Folio,Green,,,,0,true
+290,Prism,Green,rutile,,,0,true
+291,Prism,Blue-green,inkspots,gold,,0,true
+292,Prism,Green,rutile tufts,,needles-rust,145,true
+293,Floater,Blue-green,floater phantom iris_veil,,,0,true
+294,Trilling,Green,trilling phantom limonite coral,,,0,true
+295,Vein,Blue-green,rutile sprout,,,0,true
+296,Fan,Green,fern druzy silver bubbles,,,0,true
+297,Vein,Blue-green,phantom sun,,,0,true
+298,Pass,Green,phantom rutile,,,0,true
+299,Twin,Blue-green,twin silk zoned,,,0,true
+300,Folio,Green,rutile zoned silver,,,0,true
+301,Prism,Green,enhydro coral,,,0,true
+302,Trilling,Blue-green,trilling rutile limonite,,,0,true
+303,Pass,Blue-green,sun,,,0,true
+304,Prism,Blue-green,coral,,,0,true
+305,Prism,Green,phantom irid bubbles,,,0,true
+306,Fan,Green,inkspots druzy,gold,,0,true
+307,Vein,Green,ink iris_veil,,,0,true
+308,Floater,Green,floater phantom sun,,,0,true
+309,Twin,Green,twin silk tufts,,fan-rust,247,true
+310,Prism,Blue-green,iris_veil,,,0,true
+311,Prism,Green,ink silk druzy,,,0,true
+312,Cross,Blue-green,atypical rutile,,,0,true
+313,Pass,Green,anomaly druzy,,,0,true
+314,Fan,Blue-green,phantom fern zoned sprout,,,0,true
+315,Prism,Blue-green,fern tufts,,fan-white,247,true
+316,Trilling,Blue-green,trilling fern irid silver,,,0,true
+317,Trilling,Green,trilling sun irid coral,,,0,true
+318,Fan,Blue-green,enhydro,,,0,true
+319,Prism,Green,rutile zoned,,,0,true
+320,Trilling,Blue-green,trilling fern limonite druzy,,,0,true
+321,Twin,Blue-green,twin sun limonite irid coral,,,0,true
+322,Prism,Blue-green,enhydro sprout,,,0,true
+323,Fan,Blue-green,iris_veil,,,0,true
+324,Pass,Green,ink sun irid tufts,,fan-white,186,true
+325,Prism,Green,iris_veil bubbles,,,0,true
+326,Pass,Green,zoned enhydro,,,0,true
+327,Fan,Green,silk zoned tufts,,needles-white,145,true
+328,Vein,Blue-green,ink sun sprout,,,0,true
+329,Vein,Blue-green,rutile silver coral,,,0,true
+330,Prism,Green,sun limonite zoned,,,0,true
+331,Pass,Green,fern bubbles,,,0,true
+332,Prism,Green,fern,,,0,true
+333,Fan,Green,,,,0,true
+334,Pass,Green,fern coral,,,0,true
+335,Fan,Green,fern bubbles,,,0,true
+336,Pass,Green,enhydro irid sprout,,,0,true
+337,Trilling,Green,trilling sun tufts,,needles-rust,145,true
+338,Prism,Green,phantom silk,,,0,true
+339,Prism,Blue-green,ink enhydro,,,0,true
+340,Floater,Green,floater iris_veil,,,0,true
+341,Fan,Green,ink rutile druzy,,,0,true
+342,Prism,Blue-green,fern,,,0,true
+343,Vein,Blue-green,iris_veil irid druzy,,,0,true
+344,Prism,Blue-green,ink inkspots,black,,0,true
+345,Pass,Green,fern tufts,,needles-white,193,true
+346,Fan,Green,phantom silk,,,0,true
+347,Fan,Blue-green,silk coral,,,0,true
+348,Vein,Green,inkspots,black,,0,true
+349,Pass,Green,fern sprout,,,0,true
+350,Cross,Green,atypical phantom enhydro,,,0,true
+351,Cross,Blue-green,atypical inkspots,black,,0,true
+352,Folio,Green,inkspots,black,,0,true
+353,Cross,Green,atypical limonite inkspots druzy,gold,,0,true
+354,Pass,Green,ink sun zoned,,,0,true
+355,Twin,Green,twin silk limonite tufts,,needles-white,193,true
+356,Vein,Blue-green,phantom fern limonite,,,0,true
+357,Vein,Green,ink sun irid,,,0,true
+358,Folio,Green,silk bubbles,,,0,true
+359,Pass,Green,zoned enhydro irid sprout,,,0,true
+360,Twin,Blue-green,twin enhydro irid bubbles,,,0,true
+361,Vein,Green,fern,,,0,true
+362,Floater,Blue-green,floater anomaly,,,0,true
+363,Pass,Green,sun zoned,,,0,true
+364,Twin,Blue-green,twin iris_veil bubbles,,,0,true
+365,Fan,Blue-green,silk tufts,,fan-rust,186,true
+366,Prism,Blue-green,ink iris_veil druzy,,,0,true
+367,Pass,Green,inkspots,black,,0,true
+368,Pass,Blue-green,fern limonite irid druzy bubbles,,,0,true
+369,Pass,Blue-green,rutile limonite,,,0,true
+370,Vein,Blue-green,ink iris_veil irid silver,,,0,true
+371,Vein,Blue-green,iris_veil zoned,,,0,true
+372,Fan,Blue-green,phantom anomaly irid coral,,,0,true
+373,Fan,Green,phantom enhydro,,,0,true
+374,Vein,Blue-green,enhydro,,,0,true
+375,Floater,Green,floater silk,,,0,true
+376,Fan,Green,ink enhydro,,,0,true
+377,Fan,Blue-green,silk irid silver tufts,,fan-white,186,true
+378,Trilling,Blue-green,trilling silk,,,0,true
+379,Vein,Green,ink iris_veil zoned druzy,,,0,true
+380,Prism,Green,ink silk tufts,,needles-white,193,true
+381,Pass,Green,silk irid,,,0,true
+382,Vein,Blue-green,iris_veil,,,0,true
+383,Pass,Green,sun zoned druzy,,,0,true
+384,Fan,Blue-green,phantom fern zoned druzy,,,0,true
+385,Pass,Blue-green,inkspots druzy,gold,,0,true
+386,Trilling,Blue-green,trilling fern,,,0,true
+387,Pass,Green,sun,,,0,true
+388,Prism,Green,fern,,,0,true
+389,Fan,Green,rutile tufts,,needles-white,193,true
+390,Floater,Blue-green,floater phantom silk,,,0,true
+391,Folio,Blue-green,inkspots zoned coral,black,,0,true
+392,Folio,Green,phantom anomaly,,,0,true
+393,Pass,Blue-green,sun silver tufts,,needles-white,193,true
+394,Pass,Blue-green,iris_veil silver,,,0,true
+395,Fan,Green,zoned tufts,,needles-rust,193,true
+396,Pass,Green,anomaly zoned irid,,,0,true
+397,Pass,Blue-green,silk,,,0,true
+398,Vein,Green,,,,0,true
+399,Pass,Blue-green,limonite inkspots bubbles,gold,,0,true
+400,Folio,Green,iris_veil,,,0,true
+401,Prism,Green,inkspots,gold,,0,true
+402,Trilling,Blue-green,trilling inkspots bubbles,gold,,0,true
+403,Trilling,Green,trilling inkspots irid druzy coral,gold,,0,true
+404,Fan,Blue-green,ink fern irid coral,,,0,true
+405,Vein,Blue-green,phantom,,,0,true
+406,Folio,Green,rutile irid silver,,,0,true
+407,Vein,Green,fern sprout,,,0,true
+408,Fan,Blue-green,ink fern,,,0,true
+409,Floater,Blue-green,floater sun,,,0,true
+410,Twin,Green,twin phantom silk,,,0,true
+411,Prism,Blue-green,sun irid,,,0,true
+412,Fan,Green,ink fern coral,,,0,true
+413,Fan,Blue-green,iris_veil irid tufts,,fan-white,186,true
+414,Folio,Blue-green,ink inkspots,gold,,0,true
+415,Fan,Green,silk limonite zoned irid,,,0,true
+416,Folio,Green,ink sun,,,0,true
+417,Pass,Blue-green,fern irid druzy,,,0,true
+418,Fan,Blue-green,inkspots tufts,gold,needles-white,193,true
+419,Prism,Green,rutile irid bubbles,,,0,true
+420,Prism,Green,rutile,,,0,true
+421,Folio,Green,silk zoned silver,,,0,true
+422,Folio,Green,phantom sun irid silver tufts,,needles-white,145,true
+423,Trilling,Green,trilling irid silver,,,0,true
+424,Floater,Blue-green,floater sun,,,0,true
+425,Prism,Green,silk,,,0,true
+426,Pass,Green,phantom irid,,,0,true
+427,Fan,Blue-green,inkspots druzy,black,,0,true
+428,Prism,Green,silk,,,0,true
+429,Prism,Green,phantom enhydro irid,,,0,true
+430,Floater,Blue-green,floater rutile irid,,,0,true
+431,Floater,Blue-green,floater ink rutile,,,0,true
+432,Twin,Blue-green,twin coral,,,0,true
+433,Twin,Blue-green,twin iris_veil silver,,,0,true
+434,Vein,Blue-green,ink phantom,,,0,true
+435,Cross,Blue-green,atypical phantom tufts,,needles-rust,145,true
+436,Vein,Blue-green,sun irid bubbles,,,0,true
+437,Vein,Blue-green,iris_veil druzy,,,0,true
+438,Fan,Blue-green,fern,,,0,true
+439,Vein,Green,phantom anomaly,,,0,true
+440,Fan,Blue-green,sun druzy,,,0,true
+441,Folio,Blue-green,fern,,,0,true
+442,Trilling,Green,trilling anomaly irid,,,0,true
+443,Folio,Blue-green,phantom rutile limonite,,,0,true
+444,Vein,Green,ink silk coral,,,0,true
+445,Floater,Blue-green,floater sun,,,0,true
+446,Floater,Blue-green,floater silk,,,0,true
+447,Pass,Blue-green,phantom fern,,,0,true
+448,Vein,Blue-green,phantom sun silver,,,0,true
+449,Cross,Blue-green,atypical sun,,,0,true
+450,Folio,Green,phantom,,,0,true
+451,Cross,Blue-green,atypical iris_veil coral,,,0,true
+452,Prism,Blue-green,phantom silk druzy coral,,,0,true
+453,Folio,Green,fern bubbles,,,0,true
+454,Prism,Green,ink silk limonite bubbles,,,0,true
+455,Vein,Blue-green,ink silk,,,0,true
+456,Pass,Blue-green,fern,,,0,true
+457,Fan,Green,ink anomaly druzy,,,0,true
+458,Pass,Blue-green,ink inkspots druzy,gold,,0,true
+459,Folio,Blue-green,iris_veil tufts,,needles-white,145,true
+460,Fan,Blue-green,ink rutile silver,,,0,true
+461,Prism,Green,silk,,,0,true
+462,Twin,Green,twin phantom silk,,,0,true
+463,Folio,Blue-green,iris_veil silver,,,0,true
+464,Floater,Blue-green,floater fern,,,0,true
+465,Pass,Blue-green,ink iris_veil zoned,,,0,true
+466,Vein,Blue-green,iris_veil silver bubbles,,,0,true
+467,Cross,Blue-green,atypical rutile bubbles,,,0,true
+468,Cross,Blue-green,atypical,,,0,true
+469,Trilling,Green,trilling phantom sun,,,0,true
+470,Cross,Blue-green,atypical rutile zoned tufts,,needles-white,145,true
+471,Trilling,Green,trilling ink rutile bubbles,,,0,true
+472,Vein,Blue-green,sun limonite,,,0,true
+473,Folio,Blue-green,iris_veil druzy,,,0,true
+474,Folio,Blue-green,fern,,,0,true
+475,Vein,Green,phantom rutile,,,0,true
+476,Folio,Blue-green,zoned irid,,,0,true
+477,Pass,Green,ink zoned coral,,,0,true
+478,Twin,Blue-green,twin inkspots irid tufts,gold,needles-rust,193,true
+479,Fan,Blue-green,sun limonite bubbles,,,0,true
+480,Vein,Green,ink inkspots zoned,black,,0,true
+481,Fan,Green,rutile,,,0,true
+482,Floater,Blue-green,floater silk irid,,,0,true
+483,Prism,Blue-green,,,,0,true
+484,Prism,Green,ink zoned irid sprout,,,0,true
+485,Vein,Blue-green,fern silver,,,0,true
+486,Prism,Green,inkspots druzy tufts,black,needles-white,193,true
+487,Twin,Green,twin sun silver,,,0,true
+488,Prism,Green,rutile druzy,,,0,true
+489,Twin,Blue-green,twin ink sun,,,0,true
+490,Trilling,Blue-green,trilling iris_veil,,,0,true
+491,Prism,Green,inkspots,gold,,0,true
+492,Pass,Blue-green,silk coral,,,0,true
+493,Fan,Green,phantom zoned,,,0,true
+494,Floater,Blue-green,floater phantom anomaly,,,0,true
+495,Pass,Blue-green,rutile zoned tufts,,fan-rust,186,true
+496,Fan,Blue-green,silk irid,,,0,true
+497,Folio,Green,phantom silk,,,0,true
+498,Fan,Green,enhydro tufts,,fan-rust,247,true
+499,Trilling,Blue-green,trilling ink enhydro,,,0,true
+500,Folio,Blue-green,iris_veil druzy bubbles,,,0,true
+501,Folio,Blue-green,sun,,,0,true
+502,Trilling,Blue-green,trilling,,,0,true
+503,Pass,Blue-green,rutile zoned irid druzy,,,0,true
+504,Prism,Green,rutile,,,0,true
+505,Floater,Blue-green,floater anomaly,,,0,true
+506,Folio,Green,ink iris_veil bubbles,,,0,true
+507,Fan,Green,ink enhydro irid silver,,,0,true
+508,Folio,Blue-green,fern irid coral,,,0,true
+509,Pass,Blue-green,fern,,,0,true
+510,Pass,Green,rutile,,,0,true
+511,Twin,Green,twin inkspots,gold,,0,true
+512,Folio,Blue-green,phantom sun zoned,,,0,true
+513,Fan,Blue-green,sun bubbles,,,0,true
+514,Folio,Blue-green,inkspots bubbles,gold,,0,true
+515,Prism,Blue-green,ink rutile tufts,,fan-rust,247,true
+516,Floater,Green,floater phantom iris_veil,,,0,true
+517,Trilling,Green,trilling phantom,,,0,true
+518,Floater,Blue-green,floater ink fern irid,,,0,true
+519,Cross,Blue-green,atypical phantom silk irid,,,0,true
+520,Fan,Green,fern irid tufts,,needles-rust,145,true
+521,Floater,Green,floater rutile,,,0,true
+522,Fan,Blue-green,phantom rutile,,,0,true
+523,Pass,Blue-green,phantom rutile irid druzy bubbles,,,0,true
+524,Pass,Green,sun tufts,,needles-rust,145,true
+525,Vein,Blue-green,phantom fern,,,0,true
+526,Vein,Green,fern zoned,,,0,true
+527,Cross,Green,atypical inkspots,black,,0,true
+528,Prism,Green,phantom irid bubbles,,,0,true
+529,Vein,Blue-green,phantom zoned,,,0,true
+530,Prism,Blue-green,fern irid bubbles,,,0,true
+531,Prism,Blue-green,fern coral,,,0,true
+532,Trilling,Blue-green,trilling anomaly,,,0,true
+533,Vein,Green,rutile,,,0,true
+534,Trilling,Blue-green,trilling phantom silk irid,,,0,true
+535,Floater,Green,floater inkspots,black,,0,true
+536,Folio,Green,inkspots druzy,black,,0,true
+537,Prism,Blue-green,sun,,,0,true
+538,Folio,Green,fern silver tufts,,needles-white,145,true
+539,Floater,Green,floater enhydro,,,0,true
+540,Cross,Blue-green,atypical sun,,,0,true
+541,Floater,Green,floater rutile,,,0,true
+542,Folio,Blue-green,silk,,,0,true
+543,Twin,Blue-green,twin fern,,,0,true
+544,Folio,Green,silk irid,,,0,true
+545,Folio,Blue-green,silk zoned,,,0,true
+546,Vein,Blue-green,silk limonite tufts,,needles-white,193,true
+547,Fan,Blue-green,phantom sun coral,,,0,true
+548,Prism,Green,silver,,,0,true
+549,Prism,Blue-green,phantom,,,0,true
+550,Trilling,Blue-green,trilling phantom anomaly zoned druzy,,,0,true
+551,Vein,Blue-green,,,,0,true
+552,Prism,Green,inkspots coral,gold,,0,true
+553,Trilling,Green,trilling ink rutile silver,,,0,true
+554,Pass,Blue-green,inkspots bubbles,gold,,0,true
+555,Pass,Green,phantom,,,0,true
+556,Floater,Blue-green,floater iris_veil,,,0,true
+557,Cross,Green,atypical iris_veil druzy silver,,,0,true
+558,Folio,Green,anomaly zoned,,,0,true
+559,Pass,Green,sun irid druzy,,,0,true
+560,Pass,Blue-green,inkspots silver,gold,,0,true
+561,Vein,Green,phantom silver,,,0,true
+562,Prism,Green,silk,,,0,true
+563,Twin,Blue-green,twin iris_veil silver tufts,,fan-white,247,true
+564,Vein,Green,phantom coral,,,0,true
+565,Fan,Blue-green,inkspots zoned druzy,gold,,0,true
+566,Fan,Blue-green,iris_veil druzy,,,0,true
+567,Fan,Green,iris_veil,,,0,true
+568,Prism,Blue-green,anomaly coral,,,0,true
+569,Fan,Green,rutile sprout,,,0,true
+570,Folio,Green,rutile tufts,,fan-rust,247,true
+571,Vein,Green,fern,,,0,true
+572,Cross,Blue-green,atypical ink tufts,,fan-white,186,true
+573,Vein,Blue-green,enhydro tufts,,fan-white,247,true
+574,Cross,Green,atypical anomaly,,,0,true
+575,Pass,Blue-green,silk,,,0,true
+576,Trilling,Blue-green,trilling ink phantom,,,0,true
+577,Folio,Blue-green,inkspots,black,,0,true
+578,Vein,Green,sun druzy,,,0,true
+579,Folio,Blue-green,fern,,,0,true
+580,Fan,Green,rutile coral,,,0,true
+581,Fan,Green,rutile druzy,,,0,true
+582,Twin,Green,twin anomaly tufts,,needles-rust,193,true
+583,Vein,Blue-green,ink sun silver,,,0,true
+584,Prism,Blue-green,ink sun silver,,,0,true
+585,Vein,Blue-green,ink sun,,,0,true
+586,Trilling,Blue-green,trilling inkspots,black,,0,true
+587,Cross,Blue-green,atypical rutile limonite tufts,,needles-rust,145,true
+588,Folio,Green,inkspots irid druzy,black,,0,true
+589,Pass,Blue-green,phantom iris_veil limonite,,,0,true
+590,Folio,Green,fern irid,,,0,true
+591,Twin,Blue-green,twin rutile tufts,,needles-rust,145,true
+592,Pass,Green,fern silver,,,0,true
+593,Floater,Green,floater phantom,,,0,true
+594,Prism,Green,silk irid,,,0,true
+595,Vein,Green,silk,,,0,true
+596,Floater,Green,floater zoned,,,0,true
+597,Prism,Green,rutile irid,,,0,true
+598,Vein,Green,phantom bubbles,,,0,true
+599,Prism,Green,fern silver tufts,,needles-white,193,true
+600,Fan,Green,phantom sun silver,,,0,true
+601,Vein,Green,silk limonite,,,0,true
+602,Folio,Green,rutile irid,,,0,true
+603,Vein,Blue-green,phantom anomaly zoned bubbles,,,0,true
+604,Pass,Green,fern,,,0,true
+605,Floater,Green,floater enhydro irid,,,0,true
+606,Folio,Blue-green,rutile irid,,,0,true
+607,Trilling,Blue-green,trilling inkspots druzy tufts,gold,needles-rust,145,true
+608,Pass,Blue-green,sun druzy,,,0,true
+609,Prism,Blue-green,inkspots,gold,,0,true
+610,Trilling,Blue-green,trilling silk coral,,,0,true
+611,Folio,Green,iris_veil,,,0,true
+612,Fan,Blue-green,ink fern limonite,,,0,true
+613,Prism,Green,phantom silk silver,,,0,true
+614,Twin,Green,twin inkspots,black,,0,true
+615,Prism,Green,fern bubbles,,,0,true
+616,Folio,Blue-green,silk druzy,,,0,true
+617,Twin,Blue-green,twin silk zoned,,,0,true
+618,Trilling,Blue-green,trilling irid silver,,,0,true
+619,Trilling,Blue-green,trilling phantom sun zoned,,,0,true
+620,Prism,Green,silk bubbles,,,0,true
+621,Floater,Blue-green,floater phantom,,,0,true
+622,Folio,Blue-green,inkspots irid druzy,black,,0,true
+623,Floater,Blue-green,floater phantom silk,,,0,true
+624,Fan,Blue-green,phantom limonite zoned,,,0,true
+625,Fan,Green,sun,,,0,true
+626,Vein,Blue-green,enhydro silver,,,0,true
+627,Twin,Green,twin anomaly tufts,,needles-rust,145,true
+628,Trilling,Green,trilling rutile limonite druzy,,,0,true
+629,Cross,Blue-green,atypical phantom irid,,,0,true
+630,Floater,Green,floater ink rutile,,,0,true
+631,Floater,Blue-green,floater inkspots,black,,0,true
+632,Fan,Blue-green,rutile limonite,,,0,true
+633,Pass,Green,druzy silver sprout,,,0,true
+634,Vein,Blue-green,ink sun coral,,,0,true
+635,Folio,Blue-green,ink iris_veil irid,,,0,true
+636,Prism,Blue-green,inkspots,gold,,0,true
+637,Fan,Blue-green,ink silk zoned druzy,,,0,true
+638,Floater,Blue-green,floater silk irid,,,0,true
+639,Pass,Green,enhydro,,,0,true
+640,Floater,Blue-green,floater silk,,,0,true
+641,Prism,Blue-green,sun limonite,,,0,true
+642,Folio,Blue-green,fern tufts,,fan-rust,247,true
+643,Pass,Green,phantom fern bubbles,,,0,true
+644,Pass,Blue-green,fern,,,0,true
+645,Prism,Blue-green,anomaly,,,0,true
+646,Trilling,Blue-green,trilling limonite inkspots,gold,,0,true
+647,Prism,Green,rutile,,,0,true
+648,Trilling,Green,trilling inkspots irid,gold,,0,true
+649,Floater,Green,floater silk zoned,,,0,true
+650,Folio,Blue-green,,,,0,true
+651,Twin,Green,twin inkspots,gold,,0,true
+652,Trilling,Green,trilling silk irid druzy,,,0,true
+653,Fan,Green,inkspots irid,black,,0,true
+654,Floater,Blue-green,floater anomaly zoned,,,0,true
+655,Vein,Green,inkspots silver,gold,,0,true
+656,Fan,Green,sun,,,0,true
+657,Prism,Green,iris_veil,,,0,true
+658,Fan,Blue-green,fern zoned irid silver,,,0,true
+659,Pass,Blue-green,fern zoned,,,0,true
+660,Prism,Green,irid,,,0,true
+661,Fan,Blue-green,iris_veil druzy silver coral,,,0,true
+662,Prism,Green,ink enhydro tufts,,needles-white,145,true
+663,Fan,Green,phantom limonite zoned druzy,,,0,true
+664,Fan,Green,sun,,,0,true
+665,Prism,Green,limonite enhydro irid,,,0,true
+666,Pass,Blue-green,iris_veil,,,0,true
+667,Prism,Green,enhydro druzy,,,0,true
+668,Pass,Green,fern bubbles,,,0,true
+669,Trilling,Blue-green,trilling ink phantom,,,0,true
+670,Cross,Green,atypical rutile limonite,,,0,true
+671,Vein,Green,ink fern irid sprout,,,0,true
+672,Twin,Blue-green,twin phantom druzy,,,0,true
+673,Twin,Blue-green,twin rutile,,,0,true
+674,Pass,Green,silk limonite tufts,,needles-white,193,true
+675,Fan,Blue-green,ink fern sprout,,,0,true
+676,Vein,Blue-green,silk,,,0,true
+677,Fan,Green,silk zoned,,,0,true
+678,Prism,Green,rutile druzy,,,0,true
+679,Vein,Blue-green,phantom sprout,,,0,true
+680,Prism,Green,sun,,,0,true
+681,Prism,Green,rutile tufts,,fan-rust,247,true
+682,Pass,Green,fern,,,0,true
+683,Fan,Blue-green,irid tufts,,fan-rust,186,true
+684,Prism,Blue-green,fern irid,,,0,true
+685,Floater,Green,floater rutile,,,0,true
+686,Pass,Blue-green,rutile,,,0,true
+687,Trilling,Green,trilling rutile bubbles,,,0,true
+688,Trilling,Blue-green,trilling anomaly,,,0,true
+689,Trilling,Blue-green,trilling phantom,,,0,true
+690,Vein,Green,fern druzy,,,0,true
+691,Pass,Green,silk limonite silver,,,0,true
+692,Pass,Green,silk,,,0,true
+693,Pass,Blue-green,silk zoned,,,0,true
+694,Twin,Green,twin silk irid,,,0,true
+695,Trilling,Blue-green,trilling rutile tufts,,needles-rust,145,true
+696,Fan,Blue-green,anomaly,,,0,true
+697,Prism,Blue-green,silk limonite tufts,,needles-rust,145,true
+698,Fan,Blue-green,fern irid tufts,,needles-white,193,true
+699,Floater,Blue-green,floater ink sun,,,0,true
+700,Twin,Blue-green,twin fern,,,0,true
+701,Pass,Green,phantom bubbles,,,0,true
+702,Prism,Green,sun crust,,,0,true
+703,Pass,Blue-green,sun irid silver,,,0,true
+704,Pass,Blue-green,inkspots,gold,,0,true
+705,Floater,Green,floater rutile zoned,,,0,true
+706,Trilling,Green,trilling ink silk tufts,,fan-white,186,true
+707,Floater,Blue-green,floater anomaly,,,0,true
+708,Twin,Green,twin ink silk limonite druzy,,,0,true
+709,Cross,Green,atypical silk limonite,,,0,true
+710,Fan,Green,sun irid,,,0,true
+711,Trilling,Blue-green,trilling iris_veil druzy tufts,,needles-rust,145,true
+712,Floater,Blue-green,floater inkspots irid,gold,,0,true
+713,Folio,Green,ink inkspots,black,,0,true
+714,Fan,Blue-green,ink inkspots,black,,0,true
+715,Fan,Blue-green,sun silver coral,,,0,true
+716,Pass,Blue-green,silk coral,,,0,true
+717,Prism,Green,limonite zoned enhydro irid,,,0,true
+718,Fan,Blue-green,ink silk irid coral,,,0,true
+719,Floater,Green,floater enhydro,,,0,true
+720,Floater,Green,floater fern zoned,,,0,true
+721,Fan,Blue-green,sun druzy coral,,,0,true
+722,Fan,Green,enhydro bubbles,,,0,true
+723,Trilling,Blue-green,trilling phantom,,,0,true
+724,Twin,Blue-green,twin silk,,,0,true
+725,Prism,Blue-green,ink fern limonite,,,0,true
+726,Prism,Green,fern silver,,,0,true
+727,Trilling,Green,trilling fern silver,,,0,true
+728,Fan,Blue-green,sun,,,0,true
+729,Prism,Blue-green,phantom limonite druzy,,,0,true
+730,Folio,Green,iris_veil silver coral,,,0,true
+731,Pass,Green,fern,,,0,true
+732,Pass,Green,ink inkspots,gold,,0,true
+733,Pass,Green,inkspots,black,,0,true
+734,Folio,Green,sun irid,,,0,true
+735,Twin,Blue-green,twin rutile,,,0,true
+736,Folio,Green,iris_veil silver coral,,,0,true
+737,Pass,Blue-green,anomaly irid silver,,,0,true
+738,Fan,Green,ink sun zoned tufts,,fan-white,186,true
+739,Fan,Blue-green,fern sprout,,,0,true
+740,Cross,Blue-green,atypical ink inkspots zoned bubbles,black,,0,true
+741,Cross,Green,atypical phantom tufts,,needles-rust,145,true
+742,Vein,Green,inkspots,gold,,0,true
+743,Prism,Green,sun tufts,,needles-white,145,true
+744,Cross,Green,atypical ink iris_veil limonite irid,,,0,true
+745,Pass,Green,iris_veil irid,,,0,true
+746,Twin,Green,twin phantom sun druzy bubbles,,,0,true
+747,Floater,Blue-green,floater iris_veil,,,0,true
+748,Folio,Blue-green,inkspots irid bubbles,black,,0,true
+749,Trilling,Green,trilling sun tufts,,needles-rust,193,true
+750,Prism,Green,phantom limonite silver,,,0,true
+751,Fan,Green,silk zoned,,,0,true
+752,Folio,Blue-green,phantom sprout,,,0,true
+753,Twin,Blue-green,twin phantom silk silver,,,0,true
+754,Prism,Blue-green,silk irid,,,0,true
+755,Prism,Blue-green,inkspots zoned irid,gold,,0,true
+756,Vein,Blue-green,phantom sun,,,0,true
+757,Trilling,Blue-green,trilling anomaly irid,,,0,true
+758,Vein,Blue-green,,,,0,true
+759,Folio,Blue-green,fern zoned,,,0,true
+760,Cross,Green,atypical anomaly irid silver,,,0,true
+761,Fan,Green,limonite inkspots,black,,0,true
+762,Fan,Green,phantom druzy silver,,,0,true
+763,Folio,Blue-green,rutile irid bubbles,,,0,true
+764,Pass,Blue-green,inkspots,black,,0,true
+765,Trilling,Green,trilling phantom rutile druzy,,,0,true
+766,Prism,Green,anomaly coral,,,0,true
+767,Pass,Green,sun limonite druzy,,,0,true
+768,Vein,Blue-green,iris_veil tufts,,fan-white,247,true
+769,Twin,Green,twin fern,,,0,true
+770,Twin,Green,twin sun zoned irid,,,0,true
+771,Cross,Green,atypical phantom coral,,,0,true
+772,Twin,Green,twin ink,,,0,true
+773,Pass,Green,ink limonite enhydro,,,0,true
+774,Folio,Blue-green,iris_veil,,,0,true
+775,Pass,Blue-green,silk zoned,,,0,true
+776,Fan,Blue-green,silk irid,,,0,true
+777,Fan,Green,silk tufts,,needles-white,193,true
+778,Cross,Green,atypical silk,,,0,true
+779,Trilling,Green,trilling limonite inkspots irid,gold,,0,true
+780,Twin,Blue-green,twin anomaly,,,0,true
+781,Prism,Green,phantom irid silver,,,0,true
+782,Prism,Blue-green,phantom anomaly zoned irid silver,,,0,true
+783,Floater,Green,floater ink silk,,,0,true
+784,Prism,Blue-green,phantom,,,0,true
+785,Pass,Green,phantom irid tufts,,fan-white,186,true
+786,Fan,Green,phantom sprout,,,0,true
+787,Fan,Green,sun coral,,,0,true
+788,Vein,Green,ink sun zoned druzy,,,0,true
+789,Prism,Green,fern,,,0,true
+790,Prism,Blue-green,ink rutile irid druzy silver,,,0,true
+791,Floater,Blue-green,floater ink iris_veil,,,0,true
+792,Folio,Green,iris_veil coral,,,0,true
+793,Vein,Green,sun limonite zoned,,,0,true
+794,Prism,Blue-green,inkspots silver,gold,,0,true
+795,Floater,Blue-green,floater sun,,,0,true
+796,Pass,Blue-green,sun irid,,,0,true
+797,Vein,Blue-green,fern,,,0,true
+798,Floater,Blue-green,floater rutile,,,0,true
+799,Fan,Green,silk limonite,,,0,true
+800,Pass,Green,ink sun irid tufts,,fan-white,247,true
+801,Prism,Green,enhydro irid silver coral,,,0,true
+802,Pass,Green,ink fern zoned tufts,,needles-rust,145,true
+803,Folio,Blue-green,ink anomaly limonite druzy bubbles,,,0,true
+804,Prism,Green,inkspots coral,gold,,0,true
+805,Vein,Blue-green,fern,,,0,true
+806,Vein,Blue-green,ink sun sprout,,,0,true
+807,Vein,Green,silk tufts,,needles-rust,145,true
+808,Twin,Blue-green,twin inkspots tufts,gold,needles-rust,145,true
+809,Pass,Green,silk limonite,,,0,true
+810,Fan,Green,enhydro irid tufts,,fan-white,247,true
+811,Pass,Green,sun druzy,,,0,true
+812,Floater,Green,floater silk,,,0,true
+813,Prism,Blue-green,sun zoned silver,,,0,true
+814,Pass,Blue-green,iris_veil tufts,,needles-rust,193,true
+815,Cross,Blue-green,atypical silk irid,,,0,true
+816,Folio,Green,rutile,,,0,true
+817,Prism,Blue-green,fern silver tufts,,fan-rust,247,true
+818,Trilling,Green,trilling inkspots irid,gold,,0,true
+819,Trilling,Green,trilling rutile limonite,,,0,true
+820,Trilling,Blue-green,trilling phantom irid,,,0,true
+821,Folio,Blue-green,phantom silver,,,0,true
+822,Pass,Blue-green,ink rutile limonite zoned,,,0,true
+823,Vein,Green,enhydro,,,0,true
+824,Prism,Green,rutile,,,0,true
+825,Vein,Green,fern druzy,,,0,true
+826,Vein,Blue-green,silk,,,0,true
+827,Folio,Blue-green,inkspots irid,black,,0,true
+828,Twin,Blue-green,twin phantom zoned druzy,,,0,true
+829,Folio,Blue-green,sun zoned irid tufts,,needles-white,145,true
+830,Folio,Green,phantom fern irid druzy,,,0,true
+831,Prism,Blue-green,ink enhydro,,,0,true
+832,Twin,Green,twin fern zoned,,,0,true
+833,Pass,Green,inkspots,gold,,0,true
+834,Cross,Green,atypical sun,,,0,true
+835,Fan,Blue-green,fern silver,,,0,true
+836,Pass,Green,inkspots,black,,0,true
+837,Prism,Green,phantom silk zoned coral,,,0,true
+838,Twin,Blue-green,twin iris_veil zoned irid,,,0,true
+839,Fan,Green,silk irid,,,0,true
+840,Pass,Blue-green,phantom limonite silver coral,,,0,true
+841,Prism,Blue-green,fern zoned,,,0,true
+842,Vein,Blue-green,phantom,,,0,true
+843,Pass,Green,iris_veil,,,0,true
+844,Vein,Blue-green,silk,,,0,true
+845,Folio,Green,iris_veil irid,,,0,true
+846,Prism,Blue-green,rutile limonite,,,0,true
+847,Vein,Green,sun silver sprout,,,0,true
+848,Trilling,Blue-green,trilling inkspots,black,,0,true
+849,Prism,Blue-green,rutile zoned,,,0,true
+850,Trilling,Blue-green,trilling rutile druzy,,,0,true
+851,Fan,Blue-green,fern,,,0,true
+852,Folio,Blue-green,phantom sun zoned druzy coral,,,0,true
+853,Floater,Green,floater inkspots,gold,,0,true
+854,Floater,Blue-green,floater inkspots irid,gold,,0,true
+855,Pass,Blue-green,anomaly druzy silver,,,0,true
+856,Prism,Blue-green,phantom iris_veil,,,0,true
+857,Folio,Green,irid,,,0,true
+858,Fan,Blue-green,fern zoned,,,0,true
+859,Prism,Green,iris_veil zoned tufts,,needles-white,145,true
+860,Folio,Blue-green,anomaly,,,0,true
+861,Fan,Green,inkspots,black,,0,true
+862,Twin,Green,twin silk bubbles,,,0,true
+863,Pass,Blue-green,sun,,,0,true
+864,Vein,Green,iris_veil limonite bubbles,,,0,true
+865,Cross,Green,atypical enhydro sprout,,,0,true
+866,Folio,Green,ink inkspots irid silver,black,,0,true
+867,Twin,Blue-green,twin druzy,,,0,true
+868,Trilling,Green,trilling ink,,,0,true
+869,Fan,Green,rutile tufts,,needles-rust,145,true
+870,Floater,Green,floater inkspots,gold,,0,true
+871,Pass,Green,sun zoned coral,,,0,true
+872,Twin,Blue-green,twin phantom rutile,,,0,true
+873,Folio,Blue-green,fern,,,0,true
+874,Vein,Blue-green,tufts,,fan-rust,247,true
+875,Twin,Green,twin sun bubbles,,,0,true
+876,Folio,Green,silk silver coral,,,0,true
+877,Trilling,Green,trilling phantom zoned,,,0,true
+878,Trilling,Green,trilling inkspots bubbles,gold,,0,true
+879,Vein,Blue-green,silk irid druzy,,,0,true
+880,Cross,Blue-green,atypical iris_veil zoned tufts,,fan-white,247,true
+881,Twin,Blue-green,twin phantom silver sprout,,,0,true
+882,Floater,Green,floater ink sun,,,0,true
+883,Trilling,Blue-green,trilling fern zoned,,,0,true
+884,Cross,Green,atypical phantom silk,,,0,true
+885,Prism,Green,iris_veil zoned irid,,,0,true
+886,Vein,Green,ink iris_veil zoned,,,0,true
+887,Floater,Blue-green,floater ink phantom,,,0,true
+888,Floater,Green,floater phantom fern,,,0,true
+889,Fan,Green,phantom iris_veil zoned irid,,,0,true
+890,Folio,Green,inkspots coral,gold,,0,true
+891,Prism,Green,silk sprout,,,0,true
+892,Trilling,Blue-green,trilling phantom irid,,,0,true
+893,Floater,Green,floater ink iris_veil,,,0,true
+894,Trilling,Green,trilling ink fern silver tufts,,needles-rust,145,true
+895,Prism,Green,silk druzy bubbles,,,0,true
+896,Folio,Green,rutile druzy,,,0,true
+897,Vein,Green,anomaly coral,,,0,true
+898,Prism,Blue-green,sun,,,0,true
+899,Folio,Blue-green,rutile druzy,,,0,true
+900,Prism,Blue-green,anomaly crust,,,0,true
+901,Fan,Green,sun,,,0,true
+902,Prism,Blue-green,silk zoned coral,,,0,true
+903,Prism,Green,phantom,,,0,true
+904,Trilling,Green,trilling fern bubbles,,,0,true
+905,Fan,Blue-green,phantom zoned irid,,,0,true
+906,Twin,Blue-green,twin phantom tufts,,fan-rust,186,true
+907,Pass,Green,sun,,,0,true
+908,Twin,Blue-green,twin fern limonite silver,,,0,true
+909,Folio,Blue-green,,,,0,true
+910,Cross,Blue-green,atypical sun irid,,,0,true
+911,Pass,Green,rutile silver,,,0,true
+912,Cross,Green,atypical limonite inkspots druzy silver,black,,0,true
+913,Cross,Blue-green,atypical ink anomaly coral,,,0,true
+914,Pass,Green,silk druzy,,,0,true
+915,Prism,Green,rutile silver sprout,,,0,true
+916,Prism,Blue-green,enhydro silver,,,0,true
+917,Fan,Blue-green,phantom zoned irid druzy,,,0,true
+918,Cross,Green,atypical silk tufts,,fan-rust,247,true
+919,Trilling,Blue-green,trilling sun bubbles,,,0,true
+920,Cross,Green,atypical sun tufts,,fan-white,186,true
+921,Pass,Blue-green,inkspots druzy silver,black,,0,true
+922,Trilling,Blue-green,trilling sun,,,0,true
+923,Prism,Blue-green,silk tufts,,fan-rust,186,true
+924,Cross,Green,atypical silk druzy,,,0,true
+925,Prism,Blue-green,phantom silk,,,0,true
+926,Folio,Green,silk zoned,,,0,true
+927,Trilling,Green,trilling phantom druzy,,,0,true
+928,Pass,Blue-green,phantom irid bubbles,,,0,true
+929,Trilling,Green,trilling fern zoned silver,,,0,true
+930,Prism,Green,anomaly zoned druzy,,,0,true
+931,Vein,Blue-green,phantom bubbles,,,0,true
+932,Prism,Green,phantom silk sprout,,,0,true
+933,Cross,Green,atypical iris_veil tufts,,needles-rust,193,true
+934,Vein,Blue-green,sun bubbles,,,0,true
+935,Vein,Green,silk irid druzy bubbles,,,0,true
+936,Twin,Green,twin iris_veil zoned,,,0,true
+937,Floater,Green,floater enhydro,,,0,true
+938,Pass,Green,ink silk zoned,,,0,true
+939,Folio,Green,rutile,,,0,true
+940,Twin,Blue-green,twin inkspots silver,gold,,0,true
+941,Trilling,Green,trilling ink silk bubbles,,,0,true
+942,Fan,Blue-green,inkspots zoned,black,,0,true
+943,Trilling,Blue-green,trilling silk zoned,,,0,true
+944,Pass,Blue-green,phantom rutile,,,0,true
+945,Folio,Green,sun limonite,,,0,true
+946,Trilling,Blue-green,trilling silk,,,0,true
+947,Fan,Blue-green,anomaly zoned silver,,,0,true
+948,Twin,Blue-green,twin sun,,,0,true
+949,Pass,Green,zoned enhydro silver bubbles,,,0,true
+950,Pass,Blue-green,ink fern silver tufts,,needles-rust,193,true
+951,Prism,Green,ink sun zoned,,,0,true
+952,Fan,Green,druzy,,,0,true
+953,Floater,Blue-green,floater inkspots,black,,0,true
+954,Pass,Blue-green,silk druzy,,,0,true
+955,Fan,Blue-green,inkspots coral,black,,0,true
+956,Fan,Blue-green,phantom,,,0,true
+957,Prism,Green,phantom enhydro irid,,,0,true
+958,Pass,Green,fern,,,0,true
+959,Fan,Green,ink sun,,,0,true
+960,Floater,Green,floater inkspots irid,gold,,0,true
+961,Fan,Blue-green,,,,0,true
+962,Fan,Green,silk coral,,,0,true
+963,Prism,Green,rutile tufts,,needles-rust,193,true
+964,Twin,Blue-green,twin phantom fern,,,0,true
+965,Trilling,Green,trilling iris_veil,,,0,true
+966,Floater,Blue-green,floater,,,0,true
+967,Prism,Blue-green,rutile,,,0,true
+968,Cross,Blue-green,atypical iris_veil irid,,,0,true
+969,Prism,Blue-green,fern limonite silver,,,0,true
+970,Fan,Green,fern druzy silver,,,0,true
+971,Fan,Blue-green,phantom iris_veil,,,0,true
+972,Trilling,Blue-green,trilling irid tufts,,fan-white,186,true
+973,Floater,Blue-green,floater fern,,,0,true
+974,Twin,Green,twin inkspots irid coral,black,,0,true
+975,Prism,Blue-green,fern limonite,,,0,true
+976,Folio,Blue-green,silk,,,0,true
+977,Vein,Green,sun irid,,,0,true
+978,Twin,Blue-green,twin silk,,,0,true
+979,Vein,Blue-green,ink rutile irid,,,0,true
+980,Fan,Blue-green,anomaly irid tufts,,needles-white,193,true
+981,Prism,Blue-green,ink fern irid tufts,,fan-white,247,true
+982,Pass,Blue-green,silk,,,0,true
+983,Cross,Green,atypical phantom fern,,,0,true
+984,Vein,Blue-green,inkspots,black,,0,true
+985,Prism,Green,ink silk irid,,,0,true
+986,Fan,Blue-green,enhydro irid,,,0,true
+987,Vein,Blue-green,ink silk zoned silver sprout,,,0,true
+988,Pass,Green,zoned,,,0,true
+989,Prism,Blue-green,phantom iris_veil druzy tufts,,needles-rust,145,true
+990,Fan,Green,fern,,,0,true
+991,Prism,Blue-green,rutile tufts,,needles-rust,193,true
+992,Pass,Green,iris_veil silver tufts,,needles-rust,145,true
+993,Cross,Green,atypical rutile bubbles,,,0,true
+994,Trilling,Blue-green,trilling silk,,,0,true
+995,Floater,Green,floater,,,0,true
+996,Twin,Green,twin phantom rutile,,,0,true
+997,Cross,Green,atypical fern irid,,,0,true
+998,Fan,Blue-green,iris_veil,,,0,true
+999,Fan,Blue-green,silk tufts,,fan-white,186,true
+1000,Trilling,Blue-green,trilling silk tufts,,needles-white,145,true
+1001,Floater,Blue-green,floater fern,,,0,true
+1002,Folio,Blue-green,ink fern druzy,,,0,true
+1003,Vein,Green,inkspots,black,,0,true
+1004,Fan,Green,phantom,,,0,true
+1005,Trilling,Blue-green,trilling fern,,,0,true
+1006,Trilling,Green,trilling phantom sun zoned irid,,,0,true
+1007,Vein,Blue-green,phantom rutile,,,0,true
+1008,Prism,Green,rutile irid,,,0,true
+1009,Cross,Green,atypical enhydro,,,0,true
+1010,Trilling,Green,trilling inkspots zoned irid coral,black,,0,true
+1011,Fan,Green,rutile,,,0,true
+1012,Prism,Blue-green,iris_veil bubbles,,,0,true
+1013,Floater,Green,floater iris_veil zoned irid,,,0,true
+1014,Pass,Green,ink sun druzy tufts,,needles-white,193,true
+1015,Prism,Green,rutile druzy,,,0,true
+1016,Vein,Blue-green,enhydro,,,0,true
+1017,Fan,Blue-green,ink phantom,,,0,true
+1018,Fan,Green,sun silver,,,0,true
+1019,Twin,Blue-green,twin,,,0,true
+1020,Vein,Green,sun,,,0,true
+1021,Fan,Green,fern irid,,,0,true
+1022,Fan,Green,ink rutile druzy,,,0,true
+1023,Twin,Blue-green,twin phantom sprout,,,0,true
+1024,Prism,Green,silk,,,0,true
+1025,Pass,Green,enhydro irid,,,0,true
+1026,Pass,Blue-green,rutile druzy,,,0,true
+1027,Prism,Green,inkspots,black,,0,true
+1028,Vein,Green,iris_veil,,,0,true
+1029,Trilling,Green,trilling sun sprout,,,0,true
+1030,Floater,Green,floater fern,,,0,true
+1031,Folio,Green,silk,,,0,true
+1032,Prism,Green,ink sun sprout,,,0,true
+1033,Fan,Green,fern,,,0,true
+1034,Folio,Blue-green,sun,,,0,true
+1035,Floater,Green,floater enhydro,,,0,true
+1036,Vein,Blue-green,rutile limonite zoned,,,0,true
+1037,Twin,Green,twin phantom silver bubbles,,,0,true
+1038,Fan,Green,iris_veil silver,,,0,true
+1039,Cross,Green,atypical ink anomaly,,,0,true
+1040,Pass,Blue-green,enhydro,,,0,true
+1041,Folio,Blue-green,iris_veil,,,0,true
+1042,Fan,Blue-green,inkspots tufts,black,fan-rust,186,true
+1043,Fan,Green,phantom bubbles,,,0,true
+1044,Floater,Green,floater ink iris_veil,,,0,true
+1045,Trilling,Green,trilling sun bubbles,,,0,true
+1046,Prism,Blue-green,ink sun irid,,,0,true
+1047,Twin,Blue-green,twin fern zoned,,,0,true
+1048,Fan,Blue-green,phantom zoned tufts,,fan-white,247,true
+1049,Twin,Blue-green,twin phantom,,,0,true
+1050,Floater,Blue-green,floater rutile,,,0,true
+1051,Twin,Blue-green,twin ink enhydro,,,0,true
+1052,Prism,Blue-green,phantom enhydro irid,,,0,true
+1053,Folio,Blue-green,fern limonite irid,,,0,true
+1054,Prism,Green,sun bubbles,,,0,true
+1055,Pass,Green,sun coral,,,0,true
+1056,Pass,Green,ink iris_veil coral,,,0,true
+1057,Fan,Green,inkspots sprout,gold,,0,true
+1058,Prism,Blue-green,inkspots,gold,,0,true
+1059,Cross,Blue-green,atypical limonite enhydro silver,,,0,true
+1060,Trilling,Green,trilling fern limonite zoned silver,,,0,true
+1061,Prism,Green,phantom druzy silver,,,0,true
+1062,Prism,Blue-green,phantom fern limonite tufts,,needles-white,145,true
+1063,Prism,Green,phantom zoned bubbles,,,0,true
+1064,Cross,Blue-green,atypical inkspots tufts,gold,fan-white,186,true
+1065,Cross,Blue-green,atypical fern irid tufts,,needles-rust,145,true
+1066,Vein,Green,phantom fern,,,0,true
+1067,Trilling,Blue-green,trilling silk limonite irid,,,0,true
+1068,Folio,Blue-green,phantom,,,0,true
+1069,Prism,Blue-green,phantom rutile zoned bubbles,,,0,true
+1070,Cross,Green,atypical phantom limonite druzy,,,0,true
+1071,Cross,Green,atypical sun,,,0,true
+1072,Fan,Blue-green,silk,,,0,true
+1073,Folio,Green,iris_veil irid,,,0,true
+1074,Prism,Green,inkspots irid coral,black,,0,true
+1075,Fan,Green,ink iris_veil silver,,,0,true
+1076,Folio,Blue-green,silk irid tufts,,fan-white,186,true
+1077,Pass,Green,sun irid silver,,,0,true
+1078,Cross,Green,atypical inkspots irid,black,,0,true
+1079,Prism,Green,phantom fern coral,,,0,true
+1080,Prism,Green,fern irid coral,,,0,true
+1081,Pass,Blue-green,phantom sun zoned irid bubbles,,,0,true
+1082,Cross,Blue-green,atypical enhydro tufts,,fan-white,247,true
+1083,Fan,Green,ink silk coral,,,0,true
+1084,Pass,Blue-green,ink inkspots,black,,0,true
+1085,Pass,Blue-green,zoned enhydro,,,0,true
+1086,Prism,Green,phantom rutile,,,0,true
+1087,Cross,Green,atypical sun limonite irid,,,0,true
+1088,Prism,Green,rutile bubbles,,,0,true
+1089,Prism,Blue-green,enhydro,,,0,true
+1090,Folio,Blue-green,fern irid coral,,,0,true
+1091,Pass,Green,phantom sun zoned coral,,,0,true
+1092,Pass,Blue-green,zoned,,,0,true
+1093,Floater,Blue-green,floater anomaly,,,0,true
+1094,Twin,Blue-green,twin phantom irid druzy,,,0,true
+1095,Folio,Blue-green,inkspots,gold,,0,true
+1096,Pass,Blue-green,silk,,,0,true
+1097,Prism,Green,ink iris_veil limonite zoned silver,,,0,true
+1098,Trilling,Green,trilling sun zoned silver,,,0,true
+1099,Trilling,Blue-green,trilling ink sun,,,0,true
+1100,Prism,Blue-green,fern sprout,,,0,true
+1101,Twin,Green,twin fern zoned tufts,,needles-white,145,true
+1102,Fan,Blue-green,ink silk zoned druzy tufts,,needles-white,193,true
+1103,Folio,Blue-green,rutile zoned irid,,,0,true
+1104,Prism,Green,sun zoned coral,,,0,true
+1105,Cross,Blue-green,atypical limonite tufts,,fan-white,247,true
+1106,Pass,Green,sun irid tufts,,fan-white,186,true
+1107,Fan,Blue-green,rutile tufts,,needles-rust,193,true
+1108,Floater,Green,floater ink silk,,,0,true
+1109,Vein,Blue-green,phantom,,,0,true
+1110,Floater,Blue-green,floater iris_veil irid,,,0,true
+1111,Folio,Blue-green,iris_veil druzy,,,0,true
+1112,Floater,Green,floater iris_veil,,,0,true
+1113,Twin,Blue-green,twin iris_veil,,,0,true
+1114,Pass,Blue-green,sun limonite,,,0,true
+1115,Pass,Blue-green,anomaly silver,,,0,true
+1116,Floater,Green,floater ink fern irid,,,0,true
+1117,Vein,Blue-green,anomaly limonite silver,,,0,true
+1118,Vein,Blue-green,ink iris_veil bubbles,,,0,true
+1119,Fan,Blue-green,sun irid coral,,,0,true
+1120,Pass,Green,silk,,,0,true
+1121,Prism,Blue-green,sun druzy,,,0,true
+1122,Twin,Green,twin enhydro irid druzy tufts,,fan-rust,247,true
+1123,Fan,Green,rutile irid,,,0,true
+1124,Cross,Green,atypical silk tufts,,needles-white,193,true
+1125,Trilling,Blue-green,trilling silk coral,,,0,true
+1126,Prism,Green,silk zoned,,,0,true
+1127,Fan,Blue-green,limonite inkspots zoned,black,,0,true
+1128,Floater,Blue-green,floater inkspots,gold,,0,true
+1129,Pass,Green,inkspots coral,gold,,0,true
+1130,Fan,Blue-green,tufts,,fan-white,186,true
+1131,Prism,Blue-green,rutile,,,0,true
+1132,Trilling,Blue-green,trilling inkspots irid silver,black,,0,true
+1133,Trilling,Blue-green,trilling silk limonite bubbles,,,0,true
+1134,Floater,Blue-green,floater,,,0,true
+1135,Fan,Blue-green,ink silk,,,0,true
+1136,Folio,Green,iris_veil,,,0,true
+1137,Cross,Green,atypical rutile silver bubbles,,,0,true
+1138,Fan,Green,fern silver,,,0,true
+1139,Folio,Blue-green,inkspots,gold,,0,true
+1140,Folio,Blue-green,iris_veil silver,,,0,true
+1141,Twin,Green,twin silk,,,0,true
+1142,Floater,Green,floater phantom,,,0,true
+1143,Trilling,Blue-green,trilling iris_veil irid silver coral,,,0,true
+1144,Fan,Blue-green,enhydro coral,,,0,true
+1145,Folio,Green,phantom silk coral,,,0,true
+1146,Floater,Blue-green,floater ink rutile,,,0,true
+1147,Folio,Blue-green,silk,,,0,true
+1148,Floater,Blue-green,floater silk,,,0,true
+1149,Vein,Green,silk,,,0,true
+1150,Twin,Blue-green,twin ink inkspots sprout,black,,0,true
+1151,Twin,Blue-green,twin ink anomaly sprout,,,0,true
+1152,Vein,Blue-green,fern,,,0,true
+1153,Prism,Green,inkspots,gold,,0,true
+1154,Prism,Green,inkspots,gold,,0,true
+1155,Trilling,Blue-green,trilling silk tufts,,fan-rust,186,true
+1156,Fan,Blue-green,ink fern silver,,,0,true
+1157,Twin,Blue-green,twin fern,,,0,true
+1158,Pass,Green,phantom silk zoned,,,0,true
+1159,Twin,Green,twin fern,,,0,true
+1160,Prism,Blue-green,inkspots silver coral,black,,0,true
+1161,Fan,Blue-green,sun limonite silver tufts,,needles-rust,193,true
+1162,Trilling,Blue-green,trilling ink limonite inkspots,black,,0,true
+1163,Fan,Blue-green,phantom sun,,,0,true
+1164,Prism,Blue-green,silk,,,0,true
+1165,Folio,Blue-green,inkspots tufts,black,needles-rust,193,true
+1166,Twin,Blue-green,twin ink silk druzy tufts,,needles-rust,193,true
+1167,Folio,Blue-green,sun druzy sprout,,,0,true
+1168,Vein,Blue-green,iris_veil,,,0,true
+1169,Prism,Green,rutile sprout,,,0,true
+1170,Folio,Green,sun,,,0,true
+1171,Trilling,Green,trilling ink iris_veil irid,,,0,true
+1172,Twin,Blue-green,twin sun zoned irid,,,0,true
+1173,Folio,Blue-green,phantom bubbles,,,0,true
+1174,Prism,Green,ink silk,,,0,true
+1175,Prism,Green,enhydro irid druzy,,,0,true
+1176,Pass,Green,sun irid coral,,,0,true
+1177,Fan,Blue-green,silk druzy,,,0,true
+1178,Fan,Blue-green,phantom rutile,,,0,true
+1179,Fan,Blue-green,rutile limonite coral,,,0,true
+1180,Cross,Green,atypical ink silk silver tufts,,fan-rust,247,true
+1181,Folio,Green,fern coral,,,0,true
+1182,Prism,Blue-green,fern,,,0,true
+1183,Trilling,Green,trilling phantom zoned irid,,,0,true
+1184,Trilling,Green,trilling silk coral,,,0,true
+1185,Pass,Green,rutile,,,0,true
+1186,Prism,Green,anomaly,,,0,true
+1187,Folio,Green,anomaly,,,0,true
+1188,Vein,Blue-green,phantom fern,,,0,true
+1189,Trilling,Blue-green,trilling inkspots zoned,gold,,0,true
+1190,Pass,Green,ink inkspots,gold,,0,true
+1191,Prism,Blue-green,phantom sun silver,,,0,true
+1192,Fan,Blue-green,ink silk,,,0,true
+1193,Trilling,Green,trilling iris_veil zoned,,,0,true
+1194,Pass,Green,ink fern,,,0,true
+1195,Folio,Green,sun silver tufts,,fan-rust,247,true
+1196,Fan,Green,ink,,,0,true
+1197,Floater,Green,floater anomaly,,,0,true
+1198,Prism,Green,ink fern,,,0,true
+1199,Prism,Green,ink enhydro silver,,,0,true
+1200,Folio,Green,limonite inkspots,gold,,0,true
+1201,Cross,Blue-green,atypical inkspots zoned bubbles,gold,,0,true
+1202,Floater,Blue-green,floater,,,0,true
+1203,Twin,Blue-green,twin rutile limonite zoned,,,0,true
+1204,Prism,Blue-green,,,,0,true
+1205,Prism,Blue-green,ink phantom zoned irid tufts,,fan-rust,186,true
+1206,Prism,Green,fern limonite irid,,,0,true
+1207,Prism,Blue-green,inkspots irid,gold,,0,true
+1208,Cross,Blue-green,atypical rutile limonite,,,0,true
+1209,Pass,Green,ink fern,,,0,true
+1210,Fan,Green,phantom,,,0,true
+1211,Prism,Green,sun limonite irid tufts,,needles-white,145,true
+1212,Floater,Green,floater iris_veil,,,0,true
+1213,Vein,Green,anomaly limonite tufts,,fan-rust,247,true
+1214,Fan,Blue-green,silk bubbles,,,0,true
+1215,Twin,Green,twin ink sun bubbles,,,0,true
+1216,Pass,Green,phantom tufts,,needles-rust,193,true
+1217,Fan,Green,phantom silk,,,0,true
+1218,Fan,Green,fern tufts,,fan-white,247,true
+1219,Fan,Green,inkspots,gold,,0,true
+1220,Fan,Blue-green,phantom,,,0,true
+1221,Fan,Green,silk,,,0,true
+1222,Folio,Blue-green,inkspots,gold,,0,true
+1223,Trilling,Green,trilling limonite,,,0,true
+1224,Pass,Green,phantom limonite irid druzy silver,,,0,true
+1225,Fan,Blue-green,ink sun,,,0,true
+1226,Vein,Blue-green,limonite enhydro irid bubbles,,,0,true
+1227,Twin,Green,twin fern,,,0,true
+1228,Fan,Blue-green,iris_veil zoned bubbles,,,0,true
+1229,Cross,Blue-green,atypical iris_veil zoned,,,0,true
+1230,Fan,Blue-green,phantom rutile zoned irid tufts,,needles-rust,193,true
+1231,Pass,Blue-green,ink silk,,,0,true
+1232,Fan,Blue-green,ink iris_veil,,,0,true
+1233,Prism,Blue-green,rutile,,,0,true
+1234,Prism,Blue-green,ink sun irid,,,0,true
+1235,Fan,Blue-green,silk,,,0,true
+1236,Pass,Blue-green,phantom fern,,,0,true
+1237,Folio,Blue-green,iris_veil sprout,,,0,true
+1238,Trilling,Blue-green,trilling anomaly tufts,,needles-white,145,true
+1239,Fan,Green,silk bubbles,,,0,true
+1240,Fan,Blue-green,ink inkspots,black,,0,true
+1241,Floater,Blue-green,floater phantom,,,0,true
+1242,Vein,Blue-green,iris_veil tufts,,fan-white,186,true
+1243,Prism,Blue-green,phantom rutile coral,,,0,true
+1244,Floater,Blue-green,floater ink silk,,,0,true
+1245,Floater,Green,floater phantom,,,0,true
+1246,Pass,Blue-green,phantom irid druzy sprout,,,0,true
+1247,Pass,Blue-green,phantom,,,0,true
+1248,Twin,Green,twin sun,,,0,true
+1249,Twin,Blue-green,twin ink,,,0,true
+1250,Trilling,Blue-green,trilling phantom sun bubbles,,,0,true
+1251,Trilling,Green,trilling zoned,,,0,true
+1252,Prism,Green,silk irid druzy sprout,,,0,true
+1253,Prism,Green,ink phantom limonite coral,,,0,true
+1254,Pass,Blue-green,enhydro,,,0,true
+1255,Prism,Green,,,,0,true
+1256,Cross,Green,atypical zoned enhydro druzy,,,0,true
+1257,Twin,Blue-green,twin ink phantom irid,,,0,true
+1258,Fan,Green,ink fern,,,0,true
+1259,Pass,Blue-green,fern,,,0,true
+1260,Vein,Green,fern zoned druzy sprout,,,0,true
+1261,Prism,Green,enhydro,,,0,true
+1262,Folio,Blue-green,silk,,,0,true
+1263,Cross,Blue-green,atypical iris_veil zoned irid silver,,,0,true
+1264,Pass,Blue-green,silk,,,0,true
+1265,Pass,Blue-green,silk druzy silver bubbles,,,0,true
+1266,Prism,Blue-green,iris_veil,,,0,true
+1267,Floater,Green,floater ink,,,0,true
+1268,Trilling,Blue-green,trilling phantom silk bubbles,,,0,true
+1269,Floater,Green,floater inkspots,gold,,0,true
+1270,Vein,Green,phantom anomaly,,,0,true
+1271,Trilling,Blue-green,trilling sun druzy,,,0,true
+1272,Pass,Blue-green,phantom,,,0,true
+1273,Floater,Green,floater inkspots,black,,0,true
+1274,Trilling,Blue-green,trilling ink iris_veil druzy,,,0,true
+1275,Prism,Blue-green,phantom fern limonite,,,0,true
+1276,Folio,Green,iris_veil druzy silver,,,0,true
+1277,Cross,Blue-green,atypical rutile irid,,,0,true
+1278,Trilling,Blue-green,trilling rutile,,,0,true
+1279,Fan,Blue-green,rutile limonite,,,0,true
+1280,Prism,Green,fern,,,0,true
+1281,Prism,Green,phantom silk,,,0,true
+1282,Trilling,Blue-green,trilling silk zoned silver,,,0,true
+1283,Pass,Blue-green,ink rutile bubbles,,,0,true
+1284,Floater,Green,floater inkspots,black,,0,true
+1285,Fan,Green,silk,,,0,true
+1286,Floater,Blue-green,floater ink enhydro irid,,,0,true
+1287,Trilling,Blue-green,trilling sun zoned,,,0,true
+1288,Pass,Blue-green,inkspots irid silver,gold,,0,true
+1289,Folio,Green,inkspots irid coral,black,,0,true
+1290,Prism,Green,fern zoned,,,0,true
+1291,Twin,Blue-green,twin fern limonite irid,,,0,true
+1292,Fan,Blue-green,ink rutile druzy bubbles,,,0,true
+1293,Pass,Green,inkspots,gold,,0,true
+1294,Cross,Blue-green,atypical phantom,,,0,true
+1295,Floater,Blue-green,floater inkspots,gold,,0,true
+1296,Vein,Green,iris_veil zoned,,,0,true
+1297,Prism,Blue-green,fern silver,,,0,true
+1298,Prism,Blue-green,fern tufts,,needles-white,145,true
+1299,Twin,Green,twin rutile coral,,,0,true
+1300,Vein,Green,fern,,,0,true
+1301,Pass,Blue-green,phantom silk limonite coral,,,0,true
+1302,Prism,Blue-green,inkspots silver coral,black,,0,true
+1303,Pass,Blue-green,silk irid,,,0,true
+1304,Fan,Blue-green,tufts,,fan-white,247,true
+1305,Pass,Blue-green,sun,,,0,true
+1306,Fan,Blue-green,phantom bubbles,,,0,true
+1307,Prism,Green,phantom silk,,,0,true
+1308,Pass,Green,fern irid,,,0,true
+1309,Twin,Green,twin ink rutile sprout,,,0,true
+1310,Floater,Blue-green,floater sun,,,0,true
+1311,Fan,Blue-green,silk druzy,,,0,true
+1312,Floater,Blue-green,floater fern irid,,,0,true
+1313,Vein,Blue-green,phantom coral,,,0,true
+1314,Trilling,Blue-green,trilling fern zoned sprout,,,0,true
+1315,Folio,Green,sun,,,0,true
+1316,Vein,Green,sun limonite,,,0,true
+1317,Folio,Blue-green,sun,,,0,true
+1318,Prism,Green,inkspots zoned,gold,,0,true
+1319,Trilling,Blue-green,trilling fern druzy silver,,,0,true
+1320,Floater,Green,floater silk,,,0,true
+1321,Trilling,Blue-green,trilling inkspots,black,,0,true
+1322,Fan,Green,sun silver,,,0,true
+1323,Twin,Blue-green,twin ink silk druzy tufts,,needles-white,193,true
+1324,Fan,Green,iris_veil zoned,,,0,true
+1325,Folio,Green,sun tufts,,needles-white,145,true
+1326,Pass,Green,fern zoned irid,,,0,true
+1327,Trilling,Green,trilling phantom tufts,,fan-white,186,true
+1328,Folio,Green,phantom sun zoned silver,,,0,true
+1329,Pass,Blue-green,phantom sun bubbles,,,0,true
+1330,Pass,Blue-green,iris_veil limonite,,,0,true
+1331,Fan,Blue-green,iris_veil tufts,,fan-rust,186,true
+1332,Trilling,Green,trilling ink irid druzy,,,0,true
+1333,Folio,Green,iris_veil,,,0,true
+1334,Trilling,Green,trilling iris_veil zoned sprout,,,0,true
+1335,Cross,Green,atypical rutile zoned,,,0,true
+1336,Twin,Blue-green,twin ink phantom druzy,,,0,true
+1337,Fan,Green,sun silver,,,0,true
+1338,Cross,Green,atypical silk,,,0,true
+1339,Vein,Green,iris_veil zoned irid bubbles,,,0,true
+1340,Fan,Blue-green,phantom sun irid druzy,,,0,true
+1341,Pass,Blue-green,ink sun,,,0,true
+1342,Floater,Green,floater phantom zoned,,,0,true
+1343,Twin,Green,twin ink sun druzy,,,0,true
+1344,Trilling,Green,trilling inkspots zoned irid,gold,,0,true
+1345,Prism,Blue-green,silk coral,,,0,true
+1346,Pass,Blue-green,phantom tufts,,needles-rust,145,true
+1347,Trilling,Green,trilling silk,,,0,true
+1348,Fan,Green,ink sun irid,,,0,true
+1349,Floater,Green,floater ink silk irid,,,0,true
+1350,Vein,Green,iris_veil,,,0,true
+1351,Folio,Blue-green,anomaly silver,,,0,true
+1352,Fan,Blue-green,sun,,,0,true
+1353,Cross,Green,atypical silk limonite sprout,,,0,true
+1354,Fan,Blue-green,enhydro,,,0,true
+1355,Pass,Blue-green,phantom irid,,,0,true
+1356,Folio,Green,ink inkspots irid silver sprout,gold,,0,true
+1357,Pass,Blue-green,fern limonite irid tufts,,needles-rust,145,true
+1358,Vein,Blue-green,sun,,,0,true
+1359,Fan,Blue-green,sun,,,0,true
+1360,Folio,Green,ink silk tufts,,fan-white,186,true
+1361,Pass,Blue-green,phantom silk tufts,,fan-white,186,true
+1362,Prism,Green,silk limonite,,,0,true
+1363,Prism,Blue-green,phantom fern crust,,,0,true
+1364,Twin,Blue-green,twin phantom sun,,,0,true
+1365,Twin,Green,twin zoned irid,,,0,true
+1366,Floater,Green,floater rutile,,,0,true
+1367,Trilling,Blue-green,trilling phantom irid druzy sprout,,,0,true
+1368,Pass,Green,ink rutile,,,0,true
+1369,Vein,Blue-green,phantom enhydro irid,,,0,true
+1370,Pass,Blue-green,anomaly silver tufts,,fan-white,186,true
+1371,Prism,Blue-green,sun zoned,,,0,true
+1372,Prism,Green,rutile limonite druzy bubbles,,,0,true
+1373,Prism,Blue-green,iris_veil irid coral,,,0,true
+1374,Trilling,Green,trilling iris_veil bubbles,,,0,true
+1375,Floater,Blue-green,floater silk,,,0,true
+1376,Trilling,Blue-green,trilling enhydro,,,0,true
+1377,Vein,Blue-green,inkspots,black,,0,true
+1378,Floater,Blue-green,floater phantom enhydro,,,0,true
+1379,Folio,Green,silk limonite,,,0,true
+1380,Twin,Green,twin fern coral,,,0,true
+1381,Prism,Green,silk limonite,,,0,true
+1382,Prism,Blue-green,sun,,,0,true
+1383,Fan,Green,fern,,,0,true
+1384,Pass,Green,ink fern,,,0,true
+1385,Pass,Blue-green,silk tufts,,needles-white,145,true
+1386,Cross,Green,atypical ink iris_veil limonite tufts,,needles-white,145,true
+1387,Prism,Green,sun irid bubbles,,,0,true
+1388,Vein,Blue-green,phantom limonite zoned enhydro,,,0,true
+1389,Folio,Green,sun limonite,,,0,true
+1390,Vein,Green,silk,,,0,true
+1391,Cross,Blue-green,atypical phantom druzy silver,,,0,true
+1392,Vein,Green,silk zoned silver,,,0,true
+1393,Floater,Green,floater silk irid,,,0,true
+1394,Pass,Blue-green,fern zoned,,,0,true
+1395,Prism,Blue-green,iris_veil druzy coral,,,0,true
+1396,Prism,Blue-green,silk druzy coral,,,0,true
+1397,Fan,Green,enhydro bubbles,,,0,true
+1398,Folio,Green,sprout,,,0,true
+1399,Prism,Green,fern crust,,,0,true
+1400,Floater,Blue-green,floater ink rutile,,,0,true
+1401,Prism,Blue-green,anomaly irid,,,0,true
+1402,Prism,Green,phantom tufts,,fan-white,186,true
+1403,Twin,Green,twin fern tufts,,fan-rust,186,true
+1404,Twin,Blue-green,twin inkspots irid tufts,gold,needles-white,145,true
+1405,Vein,Blue-green,phantom,,,0,true
+1406,Pass,Blue-green,ink anomaly tufts,,fan-white,247,true
+1407,Prism,Green,,,,0,true
+1408,Trilling,Green,trilling sun druzy tufts,,needles-rust,145,true
+1409,Pass,Green,enhydro,,,0,true
+1410,Pass,Green,iris_veil silver,,,0,true
+1411,Folio,Green,rutile,,,0,true
+1412,Twin,Green,twin zoned irid,,,0,true
+1413,Cross,Blue-green,atypical ink enhydro bubbles,,,0,true
+1414,Floater,Blue-green,floater zoned,,,0,true
+1415,Twin,Green,twin fern zoned,,,0,true
+1416,Twin,Blue-green,twin phantom silk limonite,,,0,true
+1417,Pass,Green,fern coral,,,0,true
+1418,Prism,Green,inkspots,black,,0,true
+1419,Fan,Blue-green,silk irid druzy bubbles,,,0,true
+1420,Floater,Blue-green,floater silk,,,0,true
+1421,Fan,Green,enhydro irid,,,0,true
+1422,Fan,Blue-green,inkspots,black,,0,true
+1423,Cross,Green,atypical fern silver,,,0,true
+1424,Fan,Green,iris_veil,,,0,true
+1425,Pass,Blue-green,phantom,,,0,true
+1426,Cross,Green,atypical sun irid,,,0,true
+1427,Fan,Green,rutile tufts,,needles-white,193,true
+1428,Cross,Blue-green,atypical iris_veil,,,0,true
+1429,Fan,Blue-green,fern,,,0,true
+1430,Prism,Blue-green,anomaly druzy,,,0,true
+1431,Prism,Green,limonite inkspots,black,,0,true
+1432,Vein,Blue-green,ink fern,,,0,true
+1433,Fan,Blue-green,ink fern zoned,,,0,true
+1434,Folio,Blue-green,ink silk silver,,,0,true
+1435,Fan,Green,rutile bubbles,,,0,true
+1436,Twin,Blue-green,twin rutile,,,0,true
+1437,Trilling,Green,trilling ink rutile,,,0,true
+1438,Pass,Green,sun,,,0,true
+1439,Trilling,Green,trilling fern irid,,,0,true
+1440,Trilling,Blue-green,trilling phantom sun zoned,,,0,true
+1441,Vein,Green,fern druzy sprout,,,0,true
+1442,Pass,Green,fern,,,0,true
+1443,Floater,Green,floater silk,,,0,true
+1444,Fan,Blue-green,silk irid sprout,,,0,true
+1445,Fan,Blue-green,silk zoned,,,0,true
+1446,Trilling,Green,trilling sun,,,0,true
+1447,Prism,Green,phantom,,,0,true
+1448,Pass,Green,ink rutile,,,0,true
+1449,Fan,Green,rutile tufts,,needles-rust,145,true
+1450,Fan,Blue-green,fern limonite tufts,,fan-white,247,true
+1451,Trilling,Green,trilling ink silk limonite coral,,,0,true
+1452,Prism,Blue-green,silk druzy,,,0,true
+1453,Fan,Blue-green,silk,,,0,true
+1454,Fan,Blue-green,enhydro,,,0,true
+1455,Vein,Green,fern tufts,,needles-rust,145,true
+1456,Pass,Green,enhydro irid,,,0,true
+1457,Cross,Blue-green,atypical iris_veil,,,0,true
+1458,Prism,Green,ink sun irid,,,0,true
+1459,Vein,Green,sun zoned,,,0,true
+1460,Trilling,Blue-green,trilling fern coral,,,0,true
+1461,Twin,Green,twin inkspots irid bubbles,black,,0,true
+1462,Prism,Green,sun sprout,,,0,true
+1463,Prism,Green,phantom sun zoned,,,0,true
+1464,Fan,Green,sun druzy tufts,,fan-rust,247,true
+1465,Fan,Blue-green,ink silk,,,0,true
+1466,Pass,Blue-green,phantom sun zoned,,,0,true
+1467,Prism,Green,silk silver,,,0,true
+1468,Cross,Blue-green,atypical phantom,,,0,true
+1469,Cross,Green,atypical silk,,,0,true
+1470,Pass,Green,inkspots irid,black,,0,true
+1471,Prism,Green,rutile irid,,,0,true
+1472,Cross,Blue-green,atypical silk sprout,,,0,true
+1473,Floater,Blue-green,floater inkspots irid,gold,,0,true
+1474,Fan,Green,phantom fern,,,0,true
+1475,Fan,Blue-green,inkspots irid,black,,0,true
+1476,Trilling,Green,trilling iris_veil zoned,,,0,true
+1477,Prism,Green,fern zoned,,,0,true
+1478,Cross,Green,atypical sun tufts,,fan-white,186,true
+1479,Prism,Green,fern druzy,,,0,true
+1480,Fan,Green,limonite enhydro irid sprout,,,0,true
+1481,Prism,Green,sun zoned,,,0,true
+1482,Cross,Blue-green,atypical fern,,,0,true
+1483,Twin,Blue-green,twin fern zoned silver bubbles,,,0,true
+1484,Folio,Blue-green,iris_veil irid,,,0,true
+1485,Fan,Green,fern,,,0,true
+1486,Vein,Green,ink inkspots zoned,gold,,0,true
+1487,Pass,Blue-green,fern,,,0,true
+1488,Floater,Blue-green,floater inkspots,black,,0,true
+1489,Prism,Blue-green,ink anomaly druzy silver bubbles,,,0,true
+1490,Vein,Blue-green,fern limonite silver,,,0,true
+1491,Trilling,Green,trilling sun,,,0,true
+1492,Fan,Green,fern,,,0,true
+1493,Prism,Blue-green,fern,,,0,true
+1494,Trilling,Green,trilling inkspots tufts,black,fan-rust,186,true
+1495,Folio,Green,silk,,,0,true
+1496,Trilling,Green,trilling silk sprout,,,0,true
+1497,Floater,Green,floater sun,,,0,true
+1498,Pass,Blue-green,enhydro tufts,,fan-white,247,true
+1499,Prism,Green,inkspots irid,black,,0,true
+1500,Prism,Green,fern,,,0,true
+1501,Vein,Blue-green,fern,,,0,true
+1502,Prism,Green,fern irid,,,0,true
+1503,Pass,Blue-green,rutile zoned,,,0,true
+1504,Vein,Green,ink iris_veil limonite,,,0,true
+1505,Twin,Green,twin anomaly sprout,,,0,true
+1506,Pass,Blue-green,ink rutile irid bubbles,,,0,true
+1507,Pass,Blue-green,phantom sprout,,,0,true
+1508,Cross,Green,atypical silk irid,,,0,true
+1509,Cross,Green,atypical enhydro silver tufts,,fan-white,186,true
+1510,Trilling,Blue-green,trilling phantom sun,,,0,true
+1511,Fan,Blue-green,inkspots druzy tufts,gold,fan-rust,186,true
+1512,Pass,Blue-green,ink enhydro,,,0,true
+1513,Cross,Green,atypical silk zoned,,,0,true
+1514,Prism,Blue-green,iris_veil sprout,,,0,true
+1515,Pass,Blue-green,sun,,,0,true
+1516,Trilling,Blue-green,trilling phantom fern coral,,,0,true
+1517,Trilling,Green,trilling,,,0,true
+1518,Fan,Green,silk limonite druzy bubbles,,,0,true
+1519,Vein,Blue-green,iris_veil limonite,,,0,true
+1520,Vein,Blue-green,sun druzy silver,,,0,true
+1521,Floater,Green,floater phantom,,,0,true
+1522,Pass,Blue-green,phantom druzy,,,0,true
+1523,Pass,Blue-green,phantom druzy,,,0,true
+1524,Prism,Green,rutile tufts,,fan-rust,247,true
+1525,Trilling,Blue-green,trilling phantom anomaly tufts,,needles-rust,145,true
+1526,Cross,Blue-green,atypical ink zoned enhydro,,,0,true
+1527,Trilling,Blue-green,trilling rutile tufts,,fan-white,186,true
+1528,Fan,Blue-green,silk,,,0,true
+1529,Floater,Blue-green,floater inkspots,black,,0,true
+1530,Prism,Green,enhydro tufts,,needles-white,193,true
+1531,Fan,Blue-green,inkspots,black,,0,true
+1532,Vein,Green,phantom rutile irid,,,0,true
+1533,Twin,Blue-green,twin iris_veil irid,,,0,true
+1534,Trilling,Green,trilling sun irid silver,,,0,true
+1535,Folio,Blue-green,phantom fern zoned irid silver,,,0,true
+1536,Fan,Blue-green,phantom fern,,,0,true
+1537,Folio,Blue-green,rutile limonite,,,0,true
+1538,Fan,Blue-green,coral,,,0,true
+1539,Trilling,Blue-green,trilling fern limonite,,,0,true
+1540,Twin,Green,twin phantom limonite,,,0,true
+1541,Twin,Green,twin phantom,,,0,true
+1542,Trilling,Green,trilling fern,,,0,true
+1543,Trilling,Green,trilling phantom sun,,,0,true
+1544,Trilling,Green,trilling zoned enhydro irid,,,0,true
+1545,Fan,Green,silk irid,,,0,true
+1546,Prism,Blue-green,silk silver coral,,,0,true
+1547,Fan,Green,phantom sun tufts,,fan-white,247,true
+1548,Twin,Green,twin silk,,,0,true
+1549,Cross,Green,atypical sun druzy,,,0,true
+1550,Folio,Green,iris_veil silver,,,0,true
+1551,Vein,Green,phantom irid,,,0,true
+1552,Folio,Blue-green,iris_veil druzy coral,,,0,true
+1553,Cross,Green,atypical phantom silk,,,0,true
+1554,Floater,Blue-green,floater ink,,,0,true
+1555,Prism,Blue-green,phantom zoned,,,0,true
+1556,Prism,Blue-green,iris_veil,,,0,true
+1557,Trilling,Green,trilling fern,,,0,true
+1558,Fan,Blue-green,silk tufts,,needles-white,193,true
+1559,Cross,Green,atypical enhydro,,,0,true
+1560,Folio,Blue-green,silk,,,0,true
+1561,Fan,Green,zoned enhydro,,,0,true
+1562,Pass,Green,ink phantom tufts,,fan-rust,247,true
+1563,Floater,Green,floater fern zoned irid,,,0,true
+1564,Prism,Green,fern bubbles,,,0,true
+1565,Twin,Blue-green,twin ink silk silver,,,0,true
+1566,Floater,Blue-green,floater inkspots,black,,0,true
+1567,Twin,Blue-green,twin phantom limonite irid sprout,,,0,true
+1568,Cross,Blue-green,atypical fern zoned sprout,,,0,true
+1569,Pass,Green,,,,0,true
+1570,Pass,Green,fern zoned irid,,,0,true
+1571,Vein,Blue-green,ink silk,,,0,true
+1572,Trilling,Blue-green,trilling ink phantom,,,0,true
+1573,Folio,Green,sun,,,0,true
+1574,Floater,Green,floater silk,,,0,true
+1575,Folio,Blue-green,zoned irid sprout,,,0,true
+1576,Folio,Green,sun druzy,,,0,true
+1577,Prism,Blue-green,sun silver bubbles,,,0,true
+1578,Trilling,Blue-green,trilling limonite inkspots silver,black,,0,true
+1579,Cross,Blue-green,atypical silk sprout,,,0,true
+1580,Prism,Blue-green,limonite inkspots,gold,,0,true
+1581,Cross,Green,atypical phantom,,,0,true
+1582,Pass,Green,ink enhydro,,,0,true
+1583,Vein,Green,inkspots,black,,0,true
+1584,Trilling,Green,trilling iris_veil silver,,,0,true
+1585,Prism,Blue-green,silk zoned druzy,,,0,true
+1586,Prism,Blue-green,enhydro irid,,,0,true
+1587,Floater,Green,floater fern,,,0,true
+1588,Cross,Green,atypical phantom tufts,,fan-white,186,true
+1589,Cross,Green,atypical phantom zoned enhydro,,,0,true
+1590,Vein,Green,phantom,,,0,true
+1591,Trilling,Green,trilling phantom limonite druzy,,,0,true
+1592,Prism,Green,inkspots irid,black,,0,true
+1593,Pass,Blue-green,silk irid,,,0,true
+1594,Twin,Green,twin sun irid,,,0,true
+1595,Pass,Green,rutile irid druzy,,,0,true
+1596,Folio,Blue-green,inkspots druzy,gold,,0,true
+1597,Twin,Blue-green,twin phantom fern limonite silver,,,0,true
+1598,Pass,Blue-green,phantom sun,,,0,true
+1599,Folio,Blue-green,sun silver bubbles,,,0,true
+1600,Pass,Green,phantom fern irid,,,0,true
+1601,Fan,Blue-green,inkspots zoned irid,black,,0,true
+1602,Prism,Green,rutile zoned,,,0,true
+1603,Prism,Blue-green,rutile,,,0,true
+1604,Vein,Blue-green,sun,,,0,true
+1605,Pass,Blue-green,,,,0,true
+1606,Twin,Blue-green,twin phantom anomaly bubbles,,,0,true
+1607,Trilling,Blue-green,trilling fern tufts,,fan-rust,247,true
+1608,Pass,Blue-green,rutile limonite tufts,,fan-rust,186,true
+1609,Pass,Blue-green,rutile,,,0,true
+1610,Fan,Blue-green,silk irid druzy,,,0,true
+1611,Vein,Green,rutile sprout,,,0,true
+1612,Folio,Green,iris_veil druzy,,,0,true
+1613,Floater,Green,floater iris_veil,,,0,true
+1614,Vein,Green,phantom sun irid,,,0,true
+1615,Trilling,Blue-green,trilling anomaly silver,,,0,true
+1616,Prism,Green,iris_veil crust,,,0,true
+1617,Fan,Green,silk,,,0,true
+1618,Prism,Blue-green,silk silver tufts,,needles-rust,193,true
+1619,Vein,Blue-green,ink fern,,,0,true
+1620,Prism,Blue-green,ink rutile,,,0,true
+1621,Pass,Green,sun tufts,,needles-white,145,true
+1622,Floater,Blue-green,floater fern,,,0,true
+1623,Twin,Blue-green,twin phantom,,,0,true
+1624,Fan,Green,enhydro,,,0,true
+1625,Pass,Blue-green,fern limonite irid,,,0,true
+1626,Fan,Green,rutile limonite silver,,,0,true
+1627,Prism,Green,fern irid,,,0,true
+1628,Trilling,Blue-green,trilling silk zoned irid druzy,,,0,true
+1629,Cross,Green,atypical fern,,,0,true
+1630,Prism,Blue-green,fern tufts,,needles-rust,145,true
+1631,Vein,Green,sun limonite,,,0,true
+1632,Fan,Green,ink irid,,,0,true
+1633,Vein,Green,inkspots,gold,,0,true
+1634,Trilling,Green,trilling limonite irid silver,,,0,true
+1635,Pass,Blue-green,,,,0,true
+1636,Prism,Blue-green,enhydro sprout,,,0,true
+1637,Fan,Blue-green,enhydro druzy silver tufts,,fan-rust,247,true
+1638,Cross,Blue-green,atypical inkspots silver,gold,,0,true
+1639,Folio,Blue-green,sun tufts,,fan-white,247,true
+1640,Fan,Blue-green,sun irid,,,0,true
+1641,Prism,Green,iris_veil,,,0,true
+1642,Twin,Green,twin limonite inkspots silver tufts,black,needles-rust,193,true
+1643,Trilling,Blue-green,trilling silk silver bubbles,,,0,true
+1644,Fan,Green,silk,,,0,true
+1645,Vein,Blue-green,inkspots irid,gold,,0,true
+1646,Prism,Green,fern silver,,,0,true
+1647,Vein,Blue-green,silk limonite,,,0,true
+1648,Vein,Green,phantom fern irid,,,0,true
+1649,Vein,Blue-green,fern,,,0,true
+1650,Twin,Green,twin inkspots,black,,0,true
+1651,Floater,Blue-green,floater silk zoned irid,,,0,true
+1652,Vein,Green,iris_veil zoned druzy coral,,,0,true
+1653,Fan,Blue-green,rutile irid,,,0,true
+1654,Twin,Blue-green,twin phantom fern silver,,,0,true
+1655,Trilling,Green,trilling iris_veil limonite druzy,,,0,true
+1656,Cross,Green,atypical fern bubbles,,,0,true
+1657,Fan,Blue-green,anomaly bubbles,,,0,true
+1658,Trilling,Green,trilling sun,,,0,true
+1659,Pass,Green,rutile limonite coral,,,0,true
+1660,Vein,Green,phantom enhydro silver,,,0,true
+1661,Fan,Blue-green,ink fern,,,0,true
+1662,Twin,Blue-green,twin ink silk coral,,,0,true
+1663,Cross,Blue-green,atypical iris_veil bubbles,,,0,true
+1664,Cross,Green,atypical phantom silk,,,0,true
+1665,Pass,Blue-green,ink silk,,,0,true
+1666,Trilling,Blue-green,trilling ink iris_veil,,,0,true
+1667,Vein,Green,anomaly zoned,,,0,true
+1668,Fan,Blue-green,inkspots zoned irid,black,,0,true
+1669,Twin,Green,twin anomaly druzy bubbles,,,0,true
+1670,Pass,Blue-green,iris_veil,,,0,true
+1671,Trilling,Blue-green,trilling phantom sun,,,0,true
+1672,Folio,Green,fern irid tufts,,fan-white,186,true
+1673,Prism,Blue-green,inkspots druzy,black,,0,true
+1674,Pass,Blue-green,phantom anomaly bubbles,,,0,true
+1675,Folio,Green,phantom sun druzy,,,0,true
+1676,Floater,Green,floater sun,,,0,true
+1677,Fan,Green,iris_veil,,,0,true
+1678,Folio,Green,inkspots coral,black,,0,true
+1679,Prism,Blue-green,ink silk limonite,,,0,true
+1680,Fan,Green,phantom silk tufts,,fan-rust,247,true
+1681,Trilling,Blue-green,trilling inkspots tufts,black,needles-rust,193,true
+1682,Folio,Green,phantom limonite zoned,,,0,true
+1683,Cross,Green,atypical silk bubbles,,,0,true
+1684,Pass,Green,fern druzy,,,0,true
+1685,Vein,Green,phantom,,,0,true
+1686,Folio,Blue-green,ink silk zoned irid coral,,,0,true
+1687,Vein,Green,limonite irid sprout,,,0,true
+1688,Pass,Blue-green,fern zoned irid,,,0,true
+1689,Floater,Blue-green,floater phantom iris_veil,,,0,true
+1690,Cross,Blue-green,atypical inkspots coral,gold,,0,true
+1691,Pass,Blue-green,ink fern zoned irid druzy,,,0,true
+1692,Vein,Blue-green,ink sun limonite,,,0,true
+1693,Fan,Blue-green,ink silk tufts,,needles-rust,193,true
+1694,Cross,Green,atypical silk zoned,,,0,true
+1695,Floater,Blue-green,floater phantom silk,,,0,true
+1696,Prism,Blue-green,fern tufts,,fan-white,247,true
+1697,Cross,Blue-green,atypical rutile druzy tufts,,fan-rust,247,true
+1698,Folio,Green,anomaly,,,0,true
+1699,Folio,Green,ink anomaly limonite tufts,,needles-white,145,true
+1700,Floater,Blue-green,floater fern,,,0,true
+1701,Prism,Blue-green,iris_veil,,,0,true
+1702,Prism,Green,phantom fern coral,,,0,true
+1703,Floater,Blue-green,floater silk irid,,,0,true
+1704,Vein,Blue-green,phantom iris_veil irid,,,0,true
+1705,Pass,Green,inkspots irid,gold,,0,true
+1706,Trilling,Green,trilling ink iris_veil,,,0,true
+1707,Pass,Blue-green,phantom anomaly,,,0,true
+1708,Pass,Green,sun,,,0,true
+1709,Fan,Blue-green,enhydro,,,0,true
+1710,Prism,Green,phantom,,,0,true
+1711,Cross,Blue-green,atypical fern sprout,,,0,true
+1712,Pass,Green,fern silver,,,0,true
+1713,Prism,Green,fern zoned,,,0,true
+1714,Pass,Blue-green,iris_veil,,,0,true
+1715,Vein,Green,fern,,,0,true
+1716,Floater,Blue-green,floater sun,,,0,true
+1717,Fan,Blue-green,phantom irid sprout,,,0,true
+1718,Prism,Green,rutile irid coral,,,0,true
+1719,Prism,Blue-green,phantom silk irid,,,0,true
+1720,Vein,Blue-green,iris_veil tufts,,needles-rust,193,true
+1721,Pass,Green,silk,,,0,true
+1722,Fan,Blue-green,ink sun,,,0,true
+1723,Floater,Blue-green,floater sun,,,0,true
+1724,Prism,Blue-green,silk irid tufts,,fan-white,247,true
+1725,Pass,Green,iris_veil zoned coral,,,0,true
+1726,Vein,Green,ink iris_veil limonite,,,0,true
+1727,Twin,Blue-green,twin inkspots silver,black,,0,true
+1728,Cross,Blue-green,atypical phantom rutile tufts,,fan-white,186,true
+1729,Pass,Green,inkspots,gold,,0,true
+1730,Folio,Green,sprout,,,0,true
+1731,Vein,Green,fern druzy,,,0,true
+1732,Floater,Green,floater ink inkspots,black,,0,true
+1733,Fan,Green,,,,0,true
+1734,Fan,Blue-green,inkspots irid silver sprout,black,,0,true
+1735,Twin,Blue-green,twin sun bubbles,,,0,true
+1736,Fan,Green,iris_veil,,,0,true
+1737,Prism,Green,ink phantom,,,0,true
+1738,Floater,Blue-green,floater silk irid,,,0,true
+1739,Fan,Green,sun,,,0,true
+1740,Fan,Blue-green,ink silk limonite zoned silver,,,0,true
+1741,Twin,Green,twin iris_veil zoned,,,0,true
+1742,Folio,Blue-green,ink iris_veil zoned,,,0,true
+1743,Vein,Green,ink sun silver,,,0,true
+1744,Trilling,Blue-green,trilling ink silk sprout,,,0,true
+1745,Pass,Blue-green,iris_veil limonite coral,,,0,true
+1746,Trilling,Blue-green,trilling phantom bubbles,,,0,true
+1747,Vein,Green,fern coral,,,0,true
+1748,Fan,Blue-green,sun tufts,,needles-rust,193,true
+1749,Prism,Green,rutile limonite,,,0,true
+1750,Twin,Green,twin rutile,,,0,true
+1751,Folio,Blue-green,sun,,,0,true
+1752,Pass,Green,phantom sun,,,0,true
+1753,Prism,Green,anomaly,,,0,true
+1754,Floater,Green,floater phantom rutile,,,0,true
+1755,Trilling,Green,trilling ink fern,,,0,true
+1756,Prism,Green,phantom fern zoned,,,0,true
+1757,Trilling,Blue-green,trilling sun,,,0,true
+1758,Floater,Blue-green,floater sun,,,0,true
+1759,Vein,Green,phantom rutile druzy,,,0,true
+1760,Prism,Blue-green,silk zoned irid silver,,,0,true
+1761,Vein,Green,phantom fern sprout,,,0,true
+1762,Cross,Blue-green,atypical ink inkspots,black,,0,true
+1763,Fan,Blue-green,iris_veil limonite irid coral,,,0,true
+1764,Folio,Blue-green,silk irid,,,0,true
+1765,Pass,Blue-green,inkspots irid tufts,black,fan-rust,247,true
+1766,Floater,Blue-green,floater phantom enhydro,,,0,true
+1767,Cross,Green,atypical fern druzy,,,0,true
+1768,Vein,Green,ink sprout,,,0,true
+1769,Trilling,Blue-green,trilling fern irid silver,,,0,true
+1770,Trilling,Green,trilling ink silk limonite,,,0,true
+1771,Vein,Green,anomaly,,,0,true
+1772,Cross,Blue-green,atypical ink zoned,,,0,true
+1773,Cross,Green,atypical zoned irid,,,0,true
+1774,Prism,Blue-green,limonite inkspots bubbles,black,,0,true
+1775,Floater,Green,floater phantom fern,,,0,true
+1776,Fan,Green,phantom silver coral,,,0,true
+1777,Trilling,Green,trilling phantom fern,,,0,true
+1778,Prism,Green,phantom sun druzy,,,0,true
+1779,Cross,Blue-green,atypical iris_veil limonite,,,0,true
+1780,Fan,Green,fern limonite silver,,,0,true
+1781,Twin,Green,twin anomaly druzy tufts,,fan-rust,247,true
+1782,Floater,Green,floater inkspots,gold,,0,true
+1783,Cross,Green,atypical inkspots bubbles,black,,0,true
+1784,Fan,Blue-green,rutile irid sprout,,,0,true
+1785,Pass,Blue-green,fern sprout,,,0,true
+1786,Fan,Blue-green,iris_veil,,,0,true
+1787,Prism,Blue-green,ink anomaly,,,0,true
+1788,Trilling,Green,trilling rutile druzy silver,,,0,true
+1789,Fan,Green,silk,,,0,true
+1790,Vein,Blue-green,sun bubbles,,,0,true
+1791,Trilling,Green,trilling fern limonite zoned druzy,,,0,true
+1792,Floater,Blue-green,floater iris_veil,,,0,true
+1793,Prism,Green,phantom anomaly limonite,,,0,true
+1794,Prism,Green,anomaly sprout,,,0,true
+1795,Vein,Green,silk irid,,,0,true
+1796,Prism,Green,phantom iris_veil druzy,,,0,true
+1797,Prism,Green,ink enhydro druzy,,,0,true
+1798,Vein,Green,rutile zoned druzy sprout,,,0,true
+1799,Folio,Blue-green,ink anomaly,,,0,true
+1800,Prism,Green,inkspots zoned druzy tufts,black,fan-white,186,true
+1801,Prism,Green,ink rutile irid druzy,,,0,true
+1802,Pass,Blue-green,sun silver sprout,,,0,true
+1803,Vein,Green,iris_veil limonite tufts,,needles-white,145,true
+1804,Fan,Green,,,,0,true
+1805,Trilling,Blue-green,trilling ink silk irid,,,0,true
+1806,Prism,Green,sun limonite,,,0,true
+1807,Fan,Green,rutile limonite,,,0,true
+1808,Vein,Blue-green,fern irid silver,,,0,true
+1809,Pass,Green,silk irid,,,0,true
+1810,Floater,Blue-green,floater phantom silk,,,0,true
+1811,Pass,Green,silk limonite,,,0,true
+1812,Trilling,Green,trilling silk limonite druzy,,,0,true
+1813,Floater,Blue-green,floater sun,,,0,true
+1814,Trilling,Green,trilling inkspots,black,,0,true
+1815,Prism,Green,silk crust,,,0,true
+1816,Vein,Green,iris_veil coral,,,0,true
+1817,Twin,Green,twin irid coral,,,0,true
+1818,Fan,Blue-green,silk zoned,,,0,true
+1819,Fan,Green,anomaly coral,,,0,true
+1820,Pass,Blue-green,ink inkspots zoned coral,black,,0,true
+1821,Fan,Blue-green,iris_veil irid silver coral,,,0,true
+1822,Twin,Green,twin inkspots zoned irid,black,,0,true
+1823,Fan,Green,iris_veil zoned tufts,,fan-white,186,true
+1824,Pass,Blue-green,phantom sun irid,,,0,true
+1825,Pass,Blue-green,iris_veil tufts,,fan-rust,247,true
+1826,Vein,Green,limonite zoned enhydro irid bubbles,,,0,true
+1827,Pass,Blue-green,ink rutile irid silver,,,0,true
+1828,Floater,Blue-green,floater ink fern,,,0,true
+1829,Fan,Green,phantom zoned,,,0,true
+1830,Fan,Blue-green,fern silver,,,0,true
+1831,Trilling,Green,trilling anomaly tufts,,fan-white,186,true
+1832,Cross,Blue-green,atypical rutile tufts,,fan-white,247,true
+1833,Fan,Green,ink inkspots,gold,,0,true
+1834,Prism,Blue-green,silk tufts,,fan-rust,247,true
+1835,Pass,Blue-green,anomaly limonite irid silver bubbles,,,0,true
+1836,Pass,Green,silk tufts,,needles-rust,145,true
+1837,Fan,Blue-green,limonite inkspots zoned tufts,black,fan-white,186,true
+1838,Prism,Green,rutile,,,0,true
+1839,Prism,Green,phantom fern bubbles,,,0,true
+1840,Fan,Blue-green,anomaly irid sprout,,,0,true
+1841,Twin,Green,twin fern zoned druzy tufts,,fan-white,247,true
+1842,Floater,Blue-green,floater ink fern,,,0,true
+1843,Vein,Blue-green,rutile silver,,,0,true
+1844,Cross,Blue-green,atypical silk zoned,,,0,true
+1845,Fan,Blue-green,phantom tufts,,needles-white,193,true
+1846,Pass,Blue-green,inkspots tufts,gold,needles-rust,193,true
+1847,Folio,Blue-green,sun,,,0,true
+1848,Pass,Blue-green,,,,0,true
+1849,Fan,Green,phantom fern,,,0,true
+1850,Trilling,Blue-green,trilling sun silver tufts,,fan-white,186,true
+1851,Pass,Blue-green,phantom fern zoned irid druzy,,,0,true
+1852,Trilling,Green,trilling sun,,,0,true
+1853,Cross,Blue-green,atypical fern silver tufts,,needles-white,145,true
+1854,Cross,Green,atypical ink rutile limonite irid,,,0,true
+1855,Twin,Green,twin fern,,,0,true
+1856,Trilling,Blue-green,trilling ink inkspots irid tufts,black,fan-white,186,true
+1857,Pass,Blue-green,iris_veil,,,0,true
+1858,Pass,Green,fern,,,0,true
+1859,Pass,Green,fern,,,0,true
+1860,Folio,Blue-green,inkspots,black,,0,true
+1861,Fan,Blue-green,ink fern zoned,,,0,true
+1862,Trilling,Blue-green,trilling iris_veil silver tufts,,needles-rust,145,true
+1863,Prism,Blue-green,phantom enhydro tufts,,needles-white,145,true
+1864,Twin,Green,twin fern druzy bubbles,,,0,true
+1865,Twin,Green,twin anomaly,,,0,true
+1866,Floater,Blue-green,floater silk irid,,,0,true
+1867,Pass,Green,phantom rutile zoned,,,0,true
+1868,Cross,Green,atypical inkspots,black,,0,true
+1869,Twin,Blue-green,twin silk silver,,,0,true
+1870,Fan,Green,anomaly,,,0,true
+1871,Prism,Blue-green,sun limonite irid,,,0,true
+1872,Pass,Green,fern zoned,,,0,true
+1873,Fan,Green,coral,,,0,true
+1874,Twin,Blue-green,twin druzy,,,0,true
+1875,Fan,Blue-green,ink silk bubbles,,,0,true
+1876,Pass,Blue-green,fern irid druzy,,,0,true
+1877,Fan,Green,rutile tufts,,needles-rust,145,true
+1878,Cross,Blue-green,atypical fern irid druzy silver,,,0,true
+1879,Folio,Green,silk,,,0,true
+1880,Prism,Blue-green,phantom iris_veil zoned,,,0,true
+1881,Vein,Green,phantom iris_veil zoned irid silver,,,0,true
+1882,Prism,Green,phantom,,,0,true
+1883,Folio,Green,ink inkspots zoned,black,,0,true
+1884,Folio,Blue-green,ink fern,,,0,true
+1885,Trilling,Blue-green,trilling rutile,,,0,true
+1886,Pass,Blue-green,inkspots irid,gold,,0,true
+1887,Trilling,Blue-green,trilling fern,,,0,true
+1888,Vein,Green,phantom tufts,,needles-rust,193,true
+1889,Twin,Blue-green,twin silk irid bubbles,,,0,true
+1890,Pass,Green,zoned enhydro,,,0,true
+1891,Prism,Blue-green,phantom sun limonite,,,0,true
+1892,Cross,Green,atypical phantom silk irid,,,0,true
+1893,Prism,Green,fern zoned irid,,,0,true
+1894,Folio,Green,inkspots zoned,black,,0,true
+1895,Vein,Green,fern irid tufts,,needles-white,193,true
+1896,Pass,Blue-green,anomaly,,,0,true
+1897,Pass,Blue-green,iris_veil,,,0,true
+1898,Pass,Blue-green,rutile,,,0,true
+1899,Pass,Green,ink silk zoned silver tufts,,fan-rust,186,true
+1900,Floater,Green,floater enhydro,,,0,true
+1901,Vein,Green,silk tufts,,needles-white,193,true
+1902,Fan,Green,fern,,,0,true
+1903,Fan,Blue-green,enhydro silver,,,0,true
+1904,Trilling,Green,trilling fern,,,0,true
+1905,Fan,Green,sun sprout,,,0,true
+1906,Fan,Green,zoned coral,,,0,true
+1907,Trilling,Blue-green,trilling ink silk irid silver,,,0,true
+1908,Vein,Green,fern druzy,,,0,true
+1909,Prism,Green,enhydro crust,,,0,true
+1910,Folio,Blue-green,ink fern limonite zoned,,,0,true
+1911,Pass,Green,ink druzy,,,0,true
+1912,Twin,Green,twin phantom zoned,,,0,true
+1913,Fan,Blue-green,silk sprout,,,0,true
+1914,Trilling,Green,trilling anomaly druzy tufts,,needles-rust,145,true
+1915,Prism,Green,rutile irid coral,,,0,true
+1916,Cross,Blue-green,atypical iris_veil tufts,,needles-rust,145,true
+1917,Fan,Blue-green,rutile irid,,,0,true
+1918,Folio,Blue-green,ink silver sprout,,,0,true
+1919,Fan,Blue-green,silk limonite irid,,,0,true
+1920,Pass,Blue-green,ink irid,,,0,true
+1921,Cross,Green,atypical sun,,,0,true
+1922,Trilling,Blue-green,trilling sun tufts,,needles-rust,193,true
+1923,Fan,Green,rutile limonite tufts,,needles-rust,145,true
+1924,Cross,Blue-green,atypical ink fern limonite silver,,,0,true
+1925,Prism,Green,phantom silk,,,0,true
+1926,Floater,Blue-green,floater iris_veil,,,0,true
+1927,Prism,Green,silk limonite,,,0,true
+1928,Fan,Blue-green,phantom rutile,,,0,true
+1929,Fan,Blue-green,phantom sun,,,0,true
+1930,Prism,Blue-green,rutile,,,0,true
+1931,Prism,Green,silk limonite zoned irid tufts,,fan-rust,186,true
+1932,Folio,Green,rutile limonite druzy tufts,,fan-white,186,true
+1933,Folio,Blue-green,rutile tufts,,fan-rust,247,true
+1934,Floater,Green,floater phantom silk,,,0,true
+1935,Prism,Green,sun druzy,,,0,true
+1936,Floater,Blue-green,floater phantom rutile zoned,,,0,true
+1937,Fan,Blue-green,fern zoned coral,,,0,true
+1938,Folio,Green,inkspots tufts,gold,fan-rust,186,true
+1939,Twin,Green,twin rutile druzy,,,0,true
+1940,Cross,Blue-green,atypical ink anomaly,,,0,true
+1941,Pass,Green,sun coral,,,0,true
+1942,Twin,Green,twin silk,,,0,true
+1943,Pass,Green,fern irid,,,0,true
+1944,Pass,Blue-green,phantom iris_veil tufts,,needles-rust,193,true
+1945,Vein,Blue-green,phantom sun,,,0,true
+1946,Folio,Blue-green,phantom limonite,,,0,true
+1947,Fan,Green,phantom,,,0,true
+1948,Pass,Blue-green,sun zoned,,,0,true
+1949,Prism,Green,rutile limonite zoned druzy,,,0,true
+1950,Floater,Blue-green,floater fern,,,0,true
+1951,Fan,Green,anomaly bubbles,,,0,true
+1952,Vein,Blue-green,sun druzy,,,0,true
+1953,Pass,Green,enhydro,,,0,true
+1954,Pass,Green,sun,,,0,true
+1955,Prism,Green,ink silk,,,0,true
+1956,Trilling,Blue-green,trilling anomaly limonite,,,0,true
+1957,Twin,Green,twin ink limonite inkspots sprout,gold,,0,true
+1958,Prism,Green,anomaly,,,0,true
+1959,Floater,Blue-green,floater irid,,,0,true
+1960,Pass,Blue-green,phantom iris_veil,,,0,true
+1961,Twin,Blue-green,twin ink fern irid tufts,,needles-rust,193,true
+1962,Prism,Green,sun zoned,,,0,true
+1963,Fan,Blue-green,fern irid silver,,,0,true
+1964,Twin,Green,twin irid druzy tufts,,fan-white,247,true
+1965,Pass,Blue-green,inkspots irid silver,black,,0,true
+1966,Floater,Green,floater zoned enhydro,,,0,true
+1967,Prism,Blue-green,phantom druzy,,,0,true
+1968,Pass,Blue-green,phantom fern coral,,,0,true
+1969,Pass,Green,anomaly,,,0,true
+1970,Trilling,Green,trilling silk sprout,,,0,true
+1971,Floater,Green,floater inkspots zoned,gold,,0,true
+1972,Cross,Green,atypical silk,,,0,true
+1973,Floater,Green,floater sun,,,0,true
+1974,Twin,Green,twin inkspots,gold,,0,true
+1975,Folio,Green,phantom iris_veil zoned,,,0,true
+1976,Floater,Green,floater ink silk,,,0,true
+1977,Fan,Blue-green,phantom tufts,,fan-white,186,true
+1978,Cross,Blue-green,atypical rutile silver,,,0,true
+1979,Twin,Green,twin ink fern,,,0,true
+1980,Prism,Green,sun,,,0,true
+1981,Pass,Green,silk,,,0,true
+1982,Pass,Blue-green,inkspots silver,gold,,0,true
+1983,Prism,Green,sun zoned,,,0,true
+1984,Floater,Green,floater inkspots,gold,,0,true
+1985,Fan,Green,,,,0,true
+1986,Vein,Green,sun silver bubbles,,,0,true
+1987,Vein,Green,fern tufts,,fan-rust,186,true
+1988,Vein,Blue-green,sun irid tufts,,fan-white,186,true
+1989,Trilling,Green,trilling fern silver,,,0,true
+1990,Prism,Green,ink silk,,,0,true
+1991,Prism,Green,limonite inkspots,gold,,0,true
+1992,Vein,Blue-green,iris_veil irid druzy,,,0,true
+1993,Cross,Green,atypical silk,,,0,true
+1994,Twin,Blue-green,twin phantom rutile,,,0,true
+1995,Fan,Blue-green,sun,,,0,true
+1996,Floater,Green,floater ink inkspots irid,gold,,0,true
+1997,Prism,Green,fern tufts,,fan-rust,247,true
+1998,Folio,Green,rutile tufts,,fan-rust,247,true
+1999,Cross,Blue-green,atypical rutile,,,0,true
+2000,Cross,Blue-green,atypical phantom iris_veil,,,0,true

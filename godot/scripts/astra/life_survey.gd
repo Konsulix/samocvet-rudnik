@@ -16,6 +16,7 @@ static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> vo
 # stays a gap. The generator gets oriented boxes in its usual format.
 class Field:
     var measured_base := false
+    var shelves := false
     var rim := PackedVector2Array()
     var blockers := []
     # The gold batch contains thousands of small patches in growth order.
@@ -42,6 +43,7 @@ class Field:
         var data: Dictionary = root.get_meta("life_field")
         root.remove_meta("life_field")
         measured_base=data.get("measured_base",false)
+        shelves=data.get("shelves",false)
         rim=data.rim
         blockers=data.boxes
         var parts: Array = root.get_meta("life_geometry")

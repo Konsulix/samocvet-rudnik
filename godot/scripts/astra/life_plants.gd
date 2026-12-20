@@ -156,6 +156,8 @@ func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0,
         while trial>maxf(safe,beat):
             for angle: float in turns:
                 var xf := Transform2D(-angle,Vector2.ONE*(trial*1.04),0.0,foot)
+                # The convex rim bridges inlets on folded alexandrite slabs.
+                if field.shelves and base_radius*trial*1.04>row[3]: continue
                 if not field.measured_base and base_radius*trial*1.04>row[2]:
                     if field.rim.is_empty() or not Geometry2D.clip_polygons(xf*base,field.rim).is_empty(): continue
                 var rotated := local if angle==0.0 else Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)*local

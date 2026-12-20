@@ -9,7 +9,7 @@ var area := 0.0
 func label() -> String:
     return "Rainbow film %d%%" % roundi(area*100.0)
 
-func coat(sd: int, batch: RefCounted, chance: float, blaze: float, bevel_bit := false) -> void:
+func coat(sd: int, batch: RefCounted, chance: float, blaze: float, bevel_bit := false, bevel_min := 0.8) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x7f491ad
     if rng.randf()>=chance: return
@@ -27,7 +27,7 @@ func coat(sd: int, batch: RefCounted, chance: float, blaze: float, bevel_bit := 
         # Smoky stores the bevel flag in the low bit of UV.x and damage in blue.
         if bevel_bit:
             if roundi(batch.coords[i].x)%2: continue
-        elif batch.tints[i].b>0.8: continue
+        elif batch.tints[i].b>bevel_min: continue
         var id := Vector4i(roundi(batch.coords[i].x),roundi(n.x*200),roundi(n.y*200),roundi(n.z*200))
         if not faces.has(id):
             faces[id] = {tris=[], size=0.0, weight=rng.randf_range(0.64,1.25)}

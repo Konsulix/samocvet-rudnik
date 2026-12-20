@@ -8,9 +8,10 @@ const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 # Fluorite reserves silver earlier in its Iris roll. Badge limits and
 # the choice of a particular supporting crystal stay with the host.
 static func draw(rng: RandomNumberGenerator, style: Dictionary, wear: float,
-        optical_depth: Vector3, allow_eclipse: bool) -> Array[String]:
+        optical_depth: Vector3, allow_eclipse: bool, roll_phantom := false) -> Array[String]:
     var selected: Array[String] = []
-    for key in ["druzy","chlorite","limonite","anomaly","enhydro","silver"]:
+    # Alexandrite draws Phantom here. Amethyst already drew it in its own stream.
+    for key in ["druzy","phantom" if roll_phantom else "chlorite","limonite","anomaly","enhydro","silver"]:
         if not style.has(key): continue
         var settings: Dictionary = style[key]
         if settings.get("reserved",false): continue

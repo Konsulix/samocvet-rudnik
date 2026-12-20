@@ -1,0 +1,259 @@
+Alexandrite | 2026-12-20 | Godot 4.7.2 | PC
+Selected measurement lines from completed runs. All four exit codes were 0.
+Vulkan timings include system contention. Flight checks ran during card capture.
+
+--headless --path godot -s res://tests/astra_time.gd -- name=alexandrite seeds=1-48
+ASTRATIME seed 1: 391 ms, 30862 triangles, genes ["rutile"]
+ASTRATIME seed 2: 345 ms, 34042 triangles, genes ["phantom", "sun", "irid"]
+ASTRATIME seed 3: 414 ms, 34954 triangles, genes ["phantom"]
+ASTRATIME seed 4: 379 ms, 32697 triangles, genes ["twin", "silk", "limonite", "irid"]
+ASTRATIME seed 5: 396 ms, 34506 triangles, genes ["phantom"]
+ASTRATIME seed 6: 76 ms, 4744 triangles, genes ["floater"]
+ASTRATIME seed 7: 375 ms, 34864 triangles, genes []
+ASTRATIME seed 8: 436 ms, 43104 triangles, genes ["sun", "coral"]
+ASTRATIME seed 9: 389 ms, 36860 triangles, genes ["twin", "ink", "fern"]
+ASTRATIME seed 10: 317 ms, 29120 triangles, genes ["rutile"]
+ASTRATIME seed 11: 395 ms, 38514 triangles, genes ["fern", "zoned", "sprout"]
+ASTRATIME seed 12: 413 ms, 35922 triangles, genes ["iris_veil", "irid"]
+ASTRATIME seed 13: 108 ms, 6262 triangles, genes ["floater", "phantom"]
+ASTRATIME seed 14: 416 ms, 35774 triangles, genes []
+ASTRATIME seed 15: 423 ms, 45228 triangles, genes ["rutile", "druzy"]
+ASTRATIME seed 16: 378 ms, 36766 triangles, genes ["twin", "silk", "irid"]
+ASTRATIME seed 17: 83 ms, 5674 triangles, genes ["floater", "ink", "silk"]
+ASTRATIME seed 18: 352 ms, 34324 triangles, genes ["twin", "phantom", "silk"]
+ASTRATIME seed 19: 358 ms, 26602 triangles, genes ["phantom", "zoned", "enhydro", "irid"]
+ASTRATIME seed 20: 389 ms, 32698 triangles, genes ["atypical", "phantom", "silk", "limonite", "irid"]
+ASTRATIME seed 21: 418 ms, 32894 triangles, genes ["atypical", "phantom", "limonite"]
+ASTRATIME seed 22: 371 ms, 40776 triangles, genes ["silk", "sprout"]
+ASTRATIME seed 23: 493 ms, 56518 triangles, genes ["atypical", "phantom", "enhydro", "silver"]
+ASTRATIME seed 24: 379 ms, 38952 triangles, genes ["phantom", "fern", "coral"]
+ASTRATIME seed 25: 380 ms, 33660 triangles, genes ["atypical", "zoned", "enhydro", "irid", "druzy"]
+ASTRATIME seed 26: 85 ms, 3956 triangles, genes ["floater", "enhydro"]
+ASTRATIME seed 27: 460 ms, 53630 triangles, genes ["zoned", "silver"]
+ASTRATIME seed 28: 449 ms, 48386 triangles, genes ["silk", "zoned", "irid", "druzy"]
+ASTRATIME seed 29: 388 ms, 38234 triangles, genes ["phantom", "sun"]
+ASTRATIME seed 30: 364 ms, 37910 triangles, genes ["twin", "ink"]
+ASTRATIME seed 31: 438 ms, 48496 triangles, genes ["twin", "fern", "druzy"]
+ASTRATIME seed 32: 435 ms, 39002 triangles, genes ["phantom"]
+ASTRATIME seed 33: 375 ms, 30220 triangles, genes ["atypical", "anomaly", "irid"]
+ASTRATIME seed 34: 430 ms, 34144 triangles, genes ["twin", "ink", "anomaly", "limonite", "irid"]
+ASTRATIME seed 35: 421 ms, 43938 triangles, genes ["silk", "limonite", "coral"]
+ASTRATIME seed 36: 629 ms, 75016 triangles, genes ["sun", "silver"]
+ASTRATIME seed 37: 389 ms, 33622 triangles, genes ["phantom", "irid"]
+ASTRATIME seed 38: 398 ms, 31152 triangles, genes ["phantom", "fern", "limonite", "bubbles"]
+ASTRATIME seed 39: 78 ms, 4514 triangles, genes ["floater"]
+ASTRATIME seed 40: 400 ms, 39510 triangles, genes ["silk", "coral"]
+ASTRATIME seed 41: 381 ms, 39056 triangles, genes []
+ASTRATIME seed 42: 345 ms, 30460 triangles, genes ["fern"]
+ASTRATIME seed 43: 371 ms, 33916 triangles, genes ["twin", "sun", "zoned"]
+ASTRATIME seed 44: 78 ms, 4144 triangles, genes ["floater", "irid"]
+ASTRATIME seed 45: 415 ms, 42082 triangles, genes ["rutile"]
+ASTRATIME seed 46: 365 ms, 32400 triangles, genes ["limonite", "irid"]
+ASTRATIME seed 47: 368 ms, 32244 triangles, genes ["twin", "silk"]
+ASTRATIME seed 48: 350 ms, 36038 triangles, genes ["fern"]
+ASTRATIME worst 629 ms
+
+--headless --path godot -s <art/astra/alex_life_check.gd> -- time 1 48
+TIME seed,stone_ms,stone_and_life_ms,life_ms
+TIME 1,407.872,503.957,96.085
+TIME 2,379.253,466.860,87.607
+TIME 3,432.510,491.680,59.170
+TIME 4,397.519,482.489,84.970
+TIME 5,416.801,486.746,69.945
+TIME 6,82.025,83.978,1.953
+TIME 7,403.338,501.165,97.827
+TIME 8,465.411,548.056,82.645
+TIME 9,419.032,488.984,69.952
+TIME 10,337.537,414.992,77.455
+TIME 11,412.361,490.301,77.940
+TIME 12,388.842,470.793,81.951
+TIME 13,113.906,116.073,2.167
+TIME 14,427.935,495.365,67.430
+TIME 15,440.575,502.619,62.044
+TIME 16,414.951,484.223,69.272
+TIME 17,84.476,86.402,1.926
+TIME 18,377.671,438.433,60.762
+TIME 19,392.212,438.838,46.626
+TIME 20,403.318,470.938,67.620
+TIME 21,412.015,474.453,62.438
+TIME 22,400.824,467.610,66.786
+TIME 23,513.381,652.141,138.760
+TIME 24,410.809,508.841,98.032
+TIME 25,397.590,468.563,70.973
+TIME 26,93.470,111.888,18.418
+TIME 27,505.001,583.591,78.590
+TIME 28,447.370,526.199,78.829
+TIME 29,405.892,509.731,103.839
+TIME 30,381.679,459.562,77.883
+TIME 31,435.522,512.038,76.516
+TIME 32,431.574,505.915,74.341
+TIME 33,364.091,447.236,83.145
+TIME 34,403.654,459.983,56.329
+TIME 35,431.395,512.445,81.050
+TIME 36,625.522,714.801,89.279
+TIME 37,402.365,467.282,64.917
+TIME 38,433.527,499.695,66.168
+TIME 39,82.980,84.734,1.754
+TIME 40,400.973,484.150,83.177
+TIME 41,395.103,483.542,88.439
+TIME 42,352.925,418.679,65.754
+TIME 43,360.211,399.883,39.672
+TIME 44,74.466,76.344,1.878
+TIME 45,397.051,465.626,68.575
+TIME 46,334.397,400.050,65.653
+TIME 47,352.473,427.174,74.701
+TIME 48,348.165,430.775,82.610
+RESULT seeds=48 errors=0
+
+--max-fps 30 --path godot -s <art/astra/alex_life_check.gd> -- time 1 48
+TIME seed,stone_ms,stone_and_life_ms,life_ms
+TIME 1,4198.945,4405.609,206.664
+TIME 2,11414.800,12351.577,936.777
+TIME 3,8160.118,10462.912,2302.794
+TIME 4,6697.738,8017.594,1319.856
+TIME 5,3163.178,4145.736,982.558
+TIME 6,1214.563,1218.045,3.482
+TIME 7,1559.189,1659.288,100.099
+TIME 8,839.011,919.690,80.679
+TIME 9,1482.515,1582.815,100.300
+TIME 10,11697.895,11804.667,106.772
+TIME 11,569.217,658.327,89.110
+TIME 12,636.148,715.540,79.392
+TIME 13,223.112,225.397,2.285
+TIME 14,762.830,821.604,58.774
+TIME 15,1066.145,1125.528,59.383
+TIME 16,636.272,707.665,71.393
+TIME 17,174.035,176.003,1.968
+TIME 18,3336.426,3432.018,95.592
+TIME 19,1265.187,1314.664,49.477
+TIME 20,687.026,761.561,74.535
+TIME 21,1493.749,1573.356,79.607
+TIME 22,3186.259,3303.931,117.672
+TIME 23,1439.998,1626.719,186.721
+TIME 24,4754.697,4953.721,199.024
+TIME 25,4655.514,4793.697,138.183
+TIME 26,249.774,268.518,18.744
+TIME 27,1285.248,1365.626,80.378
+TIME 28,798.832,878.716,79.884
+TIME 29,619.684,738.104,118.420
+TIME 30,561.266,650.882,89.616
+TIME 31,837.231,966.890,129.659
+TIME 32,670.092,759.935,89.843
+TIME 33,664.101,796.504,132.403
+TIME 34,732.100,802.084,69.984
+TIME 35,637.974,763.805,125.831
+TIME 36,1065.541,1228.053,162.512
+TIME 37,689.684,802.317,112.633
+TIME 38,917.700,1034.135,116.435
+TIME 39,359.005,362.366,3.361
+TIME 40,1023.551,1189.036,165.485
+TIME 41,844.996,980.754,135.758
+TIME 42,672.412,774.817,102.405
+TIME 43,593.838,659.154,65.316
+TIME 44,159.470,161.754,2.284
+TIME 45,644.636,716.344,71.708
+TIME 46,565.095,659.177,94.082
+TIME 47,584.861,677.889,93.028
+TIME 48,535.337,665.323,129.986
+RESULT seeds=48 errors=0
+
+--disable-vsync --path godot -s <art/astra/alex_life_check.gd> -- flight 1 48
+TIME seed,stone_ms,stone_and_life_ms,life_ms
+TIME 1,7503.561,8364.136,860.575
+FLIGHT seed=1 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1333 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 2,13195.161,23926.320,10731.159
+FLIGHT seed=2 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1366 missed_contact=0 { "crystal": 2, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 3,11888.327,17483.568,5595.241
+FLIGHT seed=3 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1385 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 2, "flowers": 0, "moss": 0 }
+TIME 4,10683.327,15800.262,5116.935
+FLIGHT seed=4 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1295 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 5,5082.694,6052.990,970.296
+FLIGHT seed=5 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1343 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 6,2331.846,2360.821,28.975
+FLIGHT seed=6 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1403 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 7,2106.382,2306.362,199.980
+FLIGHT seed=7 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1284 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 2, "flowers": 2, "moss": 0 }
+TIME 8,1405.251,1529.063,123.812
+FLIGHT seed=8 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1269 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 9,1964.446,2078.230,113.784
+FLIGHT seed=9 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1417 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 10,18399.118,18592.003,192.885
+FLIGHT seed=10 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1386 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 11,1725.490,1876.333,150.843
+FLIGHT seed=11 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1339 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 2, "flowers": 0, "moss": 0 }
+TIME 12,920.355,1040.673,120.318
+FLIGHT seed=12 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1324 missed_contact=0 { "crystal": 10, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 13,312.366,314.926,2.560
+FLIGHT seed=13 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1274 missed_contact=0 { "crystal": 10, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 14,808.636,911.406,102.770
+FLIGHT seed=14 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1241 missed_contact=0 { "crystal": 0, "rock": 6, "mushrooms": 0, "flowers": 3, "moss": 0 }
+TIME 15,1150.056,1249.278,99.222
+FLIGHT seed=15 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1375 missed_contact=0 { "crystal": 0, "rock": 9, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 16,637.428,731.287,93.859
+FLIGHT seed=16 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1147 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 17,205.485,207.476,1.991
+FLIGHT seed=17 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1401 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 18,4319.324,4405.376,86.052
+FLIGHT seed=18 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1297 missed_contact=0 { "crystal": 1, "rock": 5, "mushrooms": 2, "flowers": 2, "moss": 0 }
+TIME 19,1786.594,1854.538,67.944
+FLIGHT seed=19 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1464 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 20,869.237,969.153,99.916
+FLIGHT seed=20 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1293 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 21,1755.057,1844.077,89.020
+FLIGHT seed=21 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1357 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 22,3867.817,3967.194,99.377
+FLIGHT seed=22 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1273 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 23,2516.231,2711.262,195.031
+FLIGHT seed=23 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1418 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 24,4467.264,4645.408,178.144
+FLIGHT seed=24 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1327 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 25,4190.121,4367.443,177.322
+FLIGHT seed=25 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1232 missed_contact=0 { "crystal": 0, "rock": 10, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 26,488.853,515.529,26.676
+FLIGHT seed=26 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1390 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 27,1967.507,2116.124,148.617
+FLIGHT seed=27 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1367 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 28,1005.372,1111.239,105.867
+FLIGHT seed=28 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1395 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 29,1033.808,1197.685,163.877
+FLIGHT seed=29 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1404 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 30,1091.811,1273.328,181.517
+FLIGHT seed=30 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1411 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 31,1273.535,1466.218,192.683
+FLIGHT seed=31 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1290 missed_contact=0 { "crystal": 0, "rock": 0, "mushrooms": 0, "flowers": 9, "moss": 0 }
+TIME 32,1064.598,1204.788,140.190
+FLIGHT seed=32 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1352 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 33,892.260,1069.578,177.318
+FLIGHT seed=33 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1319 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 34,1259.631,1377.987,118.356
+FLIGHT seed=34 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1341 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 35,1027.722,1160.768,133.046
+FLIGHT seed=35 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1289 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 36,1260.093,1437.962,177.869
+FLIGHT seed=36 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1334 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 37,811.291,925.381,114.090
+FLIGHT seed=37 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1382 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 2, "flowers": 2, "moss": 0 }
+TIME 38,763.264,853.383,90.119
+FLIGHT seed=38 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1221 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 39,193.782,196.963,3.181
+FLIGHT seed=39 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1457 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 40,746.844,900.502,153.658
+FLIGHT seed=40 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1452 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 41,813.236,934.810,121.574
+FLIGHT seed=41 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1414 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 42,618.487,737.694,119.207
+FLIGHT seed=42 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1454 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 4, "flowers": 0, "moss": 0 }
+TIME 43,792.204,873.875,81.671
+FLIGHT seed=43 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1373 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 44,208.074,212.399,4.325
+FLIGHT seed=44 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1429 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 45,905.749,1013.314,107.565
+FLIGHT seed=45 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1353 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 46,769.672,896.136,126.464
+FLIGHT seed=46 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1283 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 47,794.517,930.869,136.352
+FLIGHT seed=47 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1440 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 48,732.894,889.904,157.010
+FLIGHT seed=48 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1296 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TOTAL samples=172800 inside=0 crossings=0 missed_contact=0 landings={ "crystal": 124, "rock": 262, "mushrooms": 14, "flowers": 42, "moss": 0 }
+RESULT seeds=48 errors=0
