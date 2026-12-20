@@ -24,6 +24,9 @@ var bevel := 0.0
 var tip: Vector3
 var planes: Array[Plane] = []
 var faces: Array[PackedVector3Array] = []
+var impacts: Array[Plane] = []
+var intact_faces: Array[PackedVector3Array] = []
+var retained := 1.0
 
 func _init(base: Vector3, direction: Vector3, size: float, length: float, turn: float,
         slot: int, rng: RandomNumberGenerator, wear: float, double: bool = false,
@@ -212,22 +215,46 @@ func _emit_face(batch: Batch, poly: PackedVector3Array, n: Vector3, tint: Color)
         batch.local_tri(a,poly[k-1],b,n,tint,uv+Vector2.RIGHT)
         batch.local_tri(b,poly[k-1],poly[k],n,tint,uv+Vector2.RIGHT)
 
-func emit(batch: Batch) -> void:
+## Later impacts cut the already weathered solid. Preserve the old polygons
+## for the druzy pass so that fresh fractures never grow new grains.
+func _damage(stage: int) -> void:
+    intact_faces = faces.duplicate()
+    var across := (frame.transposed()*Vector3.BACK).slide(Vector3.UP).normalized()
+    var side := 1.0 if phase>0.5 else -1.0
+    for j in 2:
+        var azimuth := side*(0.74+0.29*phase-1.82*j)
+        var rake := 0.81-0.18*j
+        var level := height-0.22+0.044*j
+        if stage==2:
+            rake = 0.91-0.42*j
+            level = height-minf(1.02-0.31*j,0.28*height)
+        elif stage==3:
+            rake = 0.29+0.12*phase
+            level = height*(0.61+0.055*phase)+0.085*j
+        var n := Vector3.UP+across.rotated(Vector3.UP,azimuth)*rake
+        var plane := Plane(n,level).normalized()
+        if _slice(plane):
+            impacts.append(plane)
+            retained = minf(retained,level/height)
+
+func emit(batch: Batch,stage: int = 0) -> void:
     _form()
+    var first_break := faces.size()-int(strike.y>0.0)
+    if stage>0: _damage(stage)
     batch.origin = origin
     batch.frame = frame
     batch.scale = radius
     batch.rotation = frame.get_rotation_quaternion()
     batch.height = height
     for i in faces.size():
-        var broken := strike.y>0.0 and i==faces.size()-1
+        var broken := i>=first_break
         var shade := Color(phase,polish,float(broken),float(young))
         _emit_face(batch,faces[i],planes[i].normal,shade)
 
 ## Frontmost visible boundary near an axial fraction, in root coordinates.
 func pin(fraction: float) -> Array:
     var dir := frame.transposed()*Vector3(0,0.17,1).normalized()
-    var p := Vector3.UP*(height*fraction)
+    var p := Vector3.UP*(height*minf(fraction,retained*0.94))
     var reach := INF
     var normal := Vector3.BACK
     for plane in planes:

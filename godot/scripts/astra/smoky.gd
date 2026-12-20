@@ -47,9 +47,11 @@ static func _shared(seed_v: int, plan: Layout) -> Array[String]:
     while picks.size()>capacity: picks.pop_back()
     return picks
 
-static func build(seed_v: int) -> Node3D:
+static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     var plan := Layout.new(seed_v)
     plan.grow()
+    var integ := clampi(int(opts.get("integ",100)),0,100)
+    var stage := 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
     var common := _shared(seed_v,plan)
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     root.name = TITLE
@@ -60,7 +62,18 @@ static func build(seed_v: int) -> Node3D:
     rock.batch.finish(root,"Lode",lode,"base")
     var crystals := Batch.new()
     for cut in plan.prisms:
-        cut.emit(crystals)
+        var damage := 0
+        if cut.index==0:
+            damage = stage
+        elif cut.index<plan.leaders:
+            # Do not sever the pedestal under a double termination.
+            var support := (plan.habit==Layout.Habit.TRAVERSE and cut.index==1
+                    or plan.habit==Layout.Habit.SCEPTRE and plan.prisms[cut.index-1].crown.w>0.5)
+            if not support and stage==3:
+                damage = 3 if cut.index<=2 or cut.phase<0.54 else 2
+            elif not support and stage==2 and cut.index<=2:
+                damage = 1
+        cut.emit(crystals,damage)
     var glass := _glass(plan)
     crystals.finish(root,"Smoky",glass,"crystal")
     var genes := {}
@@ -125,7 +138,7 @@ static func _interior(root: Node3D,plan: Layout,glass: ShaderMaterial,crystals: 
                     pin = anchor
             sites[key] = [_front(crystals,pin)]
             continue
-        var level: float = lead.height*SHARED[key].height
+        var level: float = lead.height*minf(SHARED[key].height,0.66*lead.retained)
         glass.set_shader_parameter("layer_y",level)
         var center := lead.origin+lead.frame.y*level*lead.radius
         if root is Enhydro:
@@ -156,8 +169,11 @@ static func _coatings(root: Node3D,seed_v: int,rock: Matrix,crystals: Batch,spar
         cores.append(Vector4(p.x,p.y,p.z,cut.radius))
         if "druzy" in common:
             var gem := Facets.new(cut.origin,cut.frame,cut.radius)
-            for j in cut.faces.size():
-                gem.add(cut.faces[j],cut.planes[j].normal)
+            var original := cut.faces if cut.intact_faces.is_empty() else cut.intact_faces
+            for j in original.size():
+                gem.add(original[j],cut.planes[j].normal)
+            gem.planes.append_array(cut.impacts)
+            gem.deepest = cut.impacts
             faces.append(gem)
     if "druzy" in common:
         var windows := {}
@@ -254,12 +270,18 @@ static func _glass(plan: Layout) -> ShaderMaterial:
     var roots := PackedVector4Array()
     var rotations := PackedVector4Array()
     var lengths := PackedFloat32Array()
+    var impacts := PackedVector4Array()
+    impacts.resize(24)
     for i in Cut.LIMIT:
         var cut := plan.prisms[mini(i,plan.prisms.size()-1)]
         walls.append(cut.walls)
         peaks.append(cut.crown)
         strikes.append(cut.strike)
         if i>=12: continue
+        for j in cut.impacts.size():
+            var plane := cut.impacts[j]
+            var n := plane.normal
+            impacts[2*i+j] = Vector4(n.x,n.y,n.z,plane.d)
         var p := cut.origin
         var q := cut.frame.get_rotation_quaternion()
         roots.append(Vector4(p.x,p.y,p.z,cut.radius))
@@ -268,6 +290,8 @@ static func _glass(plan: Layout) -> ShaderMaterial:
     mat.set_shader_parameter("profiles",walls)
     mat.set_shader_parameter("crowns",peaks)
     mat.set_shader_parameter("strikes",strikes)
+    mat.set_shader_parameter("impacts",impacts)
+    mat.set_shader_parameter("damaged",not plan.prisms[0].impacts.is_empty())
     mat.set_shader_parameter("roots",roots)
     mat.set_shader_parameter("rotations",rotations)
     mat.set_shader_parameter("lengths",lengths)

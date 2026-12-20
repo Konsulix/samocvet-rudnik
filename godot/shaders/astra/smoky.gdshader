@@ -9,6 +9,8 @@ uniform sampler2D granite : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec4 profiles[160];
 uniform vec4 crowns[160];
 uniform vec4 strikes[160];
+uniform vec4 impacts[24];
+uniform bool damaged;
 uniform vec4 roots[12];
 uniform vec4 rotations[12];
 uniform float lengths[12];
@@ -62,7 +64,18 @@ vec3 outward(vec3 room,vec3 velocity) {
 
 // Positive exit from a convex intersection. The upper and lower r and z
 // faces have opposite handedness. A fracture is a real additional plane.
-vec4 traverse(vec3 p,vec3 d,float height,vec4 shape,vec4 apex,vec4 fracture,vec4 seam) {
+void clip_impact(vec4 plane,vec3 p,vec3 d,inout vec3 n,inout float t) {
+    float v = dot(plane.xyz,d);
+    if (v>0.00001) {
+        float at = (plane.w-dot(plane.xyz,p))/v;
+        if (at<t) {
+            n = plane.xyz;
+            t = at;
+        }
+    }
+}
+
+vec4 traverse(vec3 p,vec3 d,float height,vec4 shape,vec4 apex,vec4 fracture,vec4 seam,int id) {
     vec3 walls = shape.xzy;
     vec3 coord = section(p.xz);
     vec3 drift = section(d.xz);
@@ -104,6 +117,10 @@ vec4 traverse(vec3 p,vec3 d,float height,vec4 shape,vec4 apex,vec4 fracture,vec4
     if (down>0.00001 && cut<t) {
         n = normalize(seam.xyz);
         t = cut;
+    }
+    if (damaged && id<12) {
+        clip_impact(impacts[2*id],p,d,n,t);
+        clip_impact(impacts[2*id+1],p,d,n,t);
     }
     return vec4(n,max(0.001,t));
 }
@@ -174,6 +191,11 @@ vec4 beyond(vec3 origin,vec3 d,int owner,vec3 smoke) {
         float end = lo(max(t0,t1));
         if (end<=start || start*b.w>=nearest) continue;
         vec3 point = p+v*start;
+        if (damaged) {
+            vec4 cut_a = impacts[2*i];
+            vec4 cut_b = impacts[2*i+1];
+            if (dot(cut_a.xyz,point)>cut_a.w || dot(cut_b.xyz,point)>cut_b.w) continue;
+        }
         float z = lengths[i]-point.y;
         float edge = hi(abs(section(point.xz)));
         if (z<0.98*edge || point.y<0.0 || (crowns[i].w>0.5 && point.y<0.98*edge)) continue;
@@ -273,7 +295,7 @@ void fragment() {
     vec3 basal = rotate_by(vec4(-spin.xyz,spin.w),vec3(shelf.z,-1.0,shelf.w));
     float elevation = site.y-dot(site.xz,shelf.zw);
     vec4 seam = vec4(basal,dot(basal,face)+(burial+elevation)/radius);
-    vec4 hit = traverse(start,ray,h,shape,peak,strikes[id],seam);
+    vec4 hit = traverse(start,ray,h,shape,peak,strikes[id],seam,id);
     vec3 far_point = start+ray*hit.w;
     // A second, differently weathered facet contributes to the split and
     // slight warping of a rear image. Travel still ends at its growth plane.
@@ -285,7 +307,7 @@ void fragment() {
     vec3 bounce = reflect(ray,rear);
     float incidence = dot(ray,rear);
     float internal = 1.0-smoothstep(0.738,0.798,incidence);
-    vec4 next = traverse(far_point-0.002*hit.xyz,bounce,h,shape,peak,strikes[id],seam);
+    vec4 next = traverse(far_point-0.002*hit.xyz,bounce,h,shape,peak,strikes[id],seam,id);
     vec3 last = far_point+bounce*next.w;
     vec3 escaped = refract(ray,-rear,1.543);
     vec3 again = refract(bounce,-next.xyz,1.543);

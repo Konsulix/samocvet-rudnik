@@ -8,6 +8,7 @@ const Share := preload("res://scripts/astra/common/rock_share.gd")
 enum Habit { OBELISK, GALE, JAPAN, TRAVERSE, GWINDEL, SCEPTRE }
 enum Inside { NONE, GHOST, RUTILE, IRIS }
 enum Guest { NONE, AMAZONITE, ALBITE }
+const ENABLE_AMAZONITE := true
 const ENABLE_ALBITE := false
 const HABITS := ["Obelisk","Gale","Japan twin","Traverse","Gwindel","Sceptre"]
 const HABIT_KEYS := ["atypical","atypical","twin","atypical","atypical","scepter"]
@@ -59,7 +60,8 @@ func _init(seed_v: int) -> void:
     elif u<0.48: inside = Inside.IRIS
     u = mineral.randf()
     guest = Guest.NONE
-    if u<0.18: guest = Guest.AMAZONITE
+    if u<0.18:
+        if ENABLE_AMAZONITE: guest = Guest.AMAZONITE
     elif ENABLE_ALBITE and u<0.41: guest = Guest.ALBITE
     morion = mineral.randf()<0.13
     warm = mineral.randf()
