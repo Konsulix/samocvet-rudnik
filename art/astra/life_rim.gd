@@ -65,6 +65,7 @@ func measure(v, sd: int) -> void:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
+    if args.size()>3: Plants.flower_scale=float(args[3])
     var view = load("res://scripts/specimen/spec_view.gd")
     var bridge = load("res://scripts/astra/our_life.gd")
     bridge.kinds=["moss","fern","flowers","fungi","lichen","flies"]
