@@ -127,6 +127,7 @@ func finish(parent: Node3D, tint: float, growth: Texture2D, oxide := {}) -> void
     if buds.is_empty(): return
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz_young
+    mat.set_shader_parameter("irid_area",parent.get_meta("irid_area",0.0))
     Inclusions.iron(mat,oxide)
     mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("veils",asset_inclusions)

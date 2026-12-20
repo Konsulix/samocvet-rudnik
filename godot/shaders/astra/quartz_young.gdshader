@@ -19,6 +19,8 @@ varying flat vec4 bud_chip;
 
 #include "res://shaders/astra/quartz_optics.gdshaderinc"
 
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+
 void vertex() {
     frame = optical_frame(mat3(MODELVIEW_MATRIX),CUSTOM1);
     site = VERTEX;
@@ -98,5 +100,6 @@ void fragment() {
     body *= mix(0.71,1.06,0.42*COLOR.r+0.58*height);
     vec3 crystal = (0.62+0.39*size)*body+spec*(0.43+0.57*contact);
     ALBEDO = crystal*(0.165+0.835*contact)*(1.0-0.38*sample_bed.g*(1.0-contact));
+    if (irid_area>=1.0) ALBEDO += rainbow(vec2(0),uv,dot(VIEW,n),pits,COLOR.r,0.67)*contact;
     ALBEDO += crumb*0.095*(1.0-contact);
 }

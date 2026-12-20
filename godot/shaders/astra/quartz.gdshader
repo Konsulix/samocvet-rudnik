@@ -33,6 +33,8 @@ uniform float chlorite_zone;
 #include "res://shaders/astra/common/eclipse.gdshaderinc"
 #include "res://shaders/astra/common/limonite.gdshaderinc"
 
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+
 void vertex() {
     frame = optical_frame(mat3(MODELVIEW_MATRIX),CUSTOM1);
     site = VERTEX;
@@ -634,6 +636,7 @@ void fragment() {
     vec3 spec = window*(0.042+0.12*grazing)*(1.0-0.54*etched-0.16*scar);
     spec += SILVER*(0.112*grazing+bevel*(0.014+0.19*max(0.0,facing.y)));
     spec += SILVER*(abs(ridge)*(0.11+0.23*wear)+0.13*length(slope))*(0.37+0.64*hill.r)*(1.0-0.42*clarity);
+    if (irid_area>0.0) spec += rainbow(UV2,uv,dot(view,n),hill,seed,0.92);
     spec *= 1.0-0.52*drop.a;
     body /= (1.0+0.38*hi(body));
     float cover = site.y-dot(site.xz,bed.zw);

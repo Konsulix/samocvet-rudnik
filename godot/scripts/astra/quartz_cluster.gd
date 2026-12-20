@@ -15,7 +15,10 @@ const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 const Sites := preload("res://scripts/astra/quartz_sites.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+var rainbow := Rainbow.new()
 const SHARED := {
+    "irid":{"chance":0.18,"blaze":0.045},
     # The original inclusion stream owns the two hexagonal ghosts.
     "chlorite":{"reserved":true, "zone":0.70, "flakes":false},
     "enhydro":{"chance":0.19, "max_wear":1.0, "min_light":0.55,
@@ -396,6 +399,7 @@ func _rutile(mat: ShaderMaterial) -> void:
 func _glass(root: Node3D, crystal: Batch) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz
+    mat.set_shader_parameter("irid_area",rainbow.area)
     crag.bind(mat)
     if inclusion == Deposit.RUTILE: _rutile(mat)
     var params := {}
@@ -443,6 +447,9 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     var glass := Batch.new()
     for i in points.size():
         points[i].emit(glass,i)
+    rainbow.coat(seed_v,glass,SHARED.irid.chance,SHARED.irid.blaze)
+    root.set_meta("irid_area",rainbow.area)
+    if rainbow.area>0: _badge("irid","Rainbow film",rainbow.pin)
     var solids := glass.positions.duplicate()
     solids.append_array(young.batch.positions)
     solids.append_array(companion.batch.positions)
