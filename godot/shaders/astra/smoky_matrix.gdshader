@@ -4,7 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D bedrock : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D granite : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform sampler2D contact : repeat_disable, filter_linear_mipmap;
+uniform sampler2D contact_map : repeat_disable, filter_linear_mipmap;
 uniform float span;
 uniform float phase;
 uniform int lithology;
@@ -79,7 +79,7 @@ void fragment() {
     color = mix(color,mix(fresh,seam,0.26*COLOR.g),UV.y*0.46);
     color *= clamp(0.15+1.69*fleck+0.41*dust,0.16,1.42);
     color *= clamp(0.42+0.41*COLOR.b+0.78*dust+0.28*bump.y-0.27*bump.x,0.22,1.5);
-    float imprint = texture(contact,site.xz/span+0.5).r;
+    float imprint = texture(contact_map,site.xz/span+0.5).r;
     float shadow = imprint*(1.0-smoothstep(0.08,0.47,UV.x))*(1.0-0.64*UV.y);
     float cavity = (0.42+0.58*COLOR.r)*(1.0-0.89*shadow);
     color *= (1.0-UV.y*0.11)*(1.0+0.21*(COLOR.b-0.5));

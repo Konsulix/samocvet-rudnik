@@ -20,8 +20,8 @@ uniform vec3 spar_centers[3];
 uniform vec3 spar_sizes[3];
 uniform vec4 spar_axes[3];
 uniform float phase;
-uniform float warm;
-uniform float density;
+uniform float smoke_warmth;
+uniform float smoke_density;
 uniform bool morion;
 uniform vec4 shelf;
 uniform float burial;
@@ -289,7 +289,7 @@ void fragment() {
     float front_depth = 0.0;
     float gas_light = 0.0;
     if (id==0 && cavity.w>0.0) {
-        drop = fluid(core,-eye,seed,mix(vec3(0.74,0.79,0.89),vec3(1.0,0.66,0.37),warm),
+        drop = fluid(core,-eye,seed,mix(vec3(0.74,0.79,0.89),vec3(1.0,0.66,0.37),smoke_warmth),
                      ray,gain,front_depth,gas_light);
     }
     vec3 basal = rotate_by(vec4(-spin.xyz,spin.w),vec3(shelf.z,-1.0,shelf.w));
@@ -336,9 +336,9 @@ void fragment() {
     float level = clamp((mid.y+0.42*hi(abs(section(mid.xz)))+0.33*(fume-0.5))/h,0.0,1.0);
     if (peak.w>0.5) level = 0.46+0.54*abs(level*2.0-1.0);
     float band = smoothstep(0.46+0.15*seed,0.83+0.06*seed,level+0.102*(fume-0.5));
-    float warmth = clamp(smoothstep(0.11,0.94,warm)+0.21*(seed-0.5)+0.34*(cloud.r-0.5),0.0,1.0);
+    float warmth = clamp(smoothstep(0.11,0.94,smoke_warmth)+0.21*(seed-0.5)+0.34*(cloud.r-0.5),0.0,1.0);
     vec3 dye = mix(vec3(0.769,0.852,0.861),vec3(0.457,0.777,1.164),warmth);
-    float depth = density*(0.47+1.83*radius)*(0.763+0.459*seed)*(0.368+1.14*fume+0.32*flow*wear);
+    float depth = smoke_density*(0.47+1.83*radius)*(0.763+0.459*seed)*(0.368+1.14*fume+0.32*flow*wear);
     float growth_stage = level+0.093*(plume.r-0.49)+0.048*mid.x+0.23*(seed-0.5);
     float zone = smoothstep(0.45,0.49,growth_stage)-smoothstep(0.50,0.585,growth_stage);
     depth *= 0.379+0.482*smoothstep(0.11,0.64,level)+1.051*band+0.34*zone*wear;

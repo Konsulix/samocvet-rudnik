@@ -278,6 +278,6 @@ func material() -> ShaderMaterial:
     mat.set_shader_parameter("lithology",plan.rock)
     var mask := Image.create_from_data(MAP_SIZE,MAP_SIZE,false,Image.FORMAT_R8,contact)
     mask.generate_mipmaps()
-    mat.set_shader_parameter("contact",ImageTexture.create_from_image(mask))
+    mat.set_shader_parameter("contact_map",ImageTexture.create_from_image(mask))
     mat.set_shader_parameter("span",SPAN)
     return mat

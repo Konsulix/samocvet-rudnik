@@ -262,8 +262,8 @@ static func _glass(plan: Layout) -> ShaderMaterial:
     mat.set_shader_parameter("stone",load(Matrix.MARBLE))
     mat.set_shader_parameter("granite",load(Matrix.GRANITE))
     mat.set_shader_parameter("phase",plan.phase)
-    mat.set_shader_parameter("warm",plan.warm)
-    mat.set_shader_parameter("density",plan.opacity)
+    mat.set_shader_parameter("smoke_warmth",plan.warm)
+    mat.set_shader_parameter("smoke_density",plan.opacity)
     mat.set_shader_parameter("morion",plan.morion)
     mat.set_shader_parameter("inclusion",plan.inside)
     var count := 1
