@@ -4,9 +4,11 @@ extends RefCounted
 
 const TITLE := "Rock Crystal"
 const Batch := preload("res://scripts/astra/batch.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
 static func rock_share(seed_v: int) -> Dictionary:
+    if Floater.occurs(seed_v,0.077): return {"kind":"none","open":0.0}
     return RockShare.roll(seed_v ^ 0x6ab318d1,Vector3(0.22,0.51,0.70),Vector2(0.20,0.55))
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:

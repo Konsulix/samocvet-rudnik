@@ -6,6 +6,7 @@ uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform vec4 bed;
+uniform bool free_crystal = false;
 uniform vec3 rock_color;
 uniform vec3 weathered;
 uniform float phase;
@@ -47,6 +48,7 @@ void vertex() {
 // The red channel is elevation above the dip plane. Zero means air.
 // Correct a first intercept by the local relief, on both legs of a turn.
 float rock_hit(vec3 p, vec3 d, float limit) {
+    if (free_crystal) return 50.0;
     float fall = dot(bed.zw,d.xz)-d.y;
     float start = p.y-dot(bed.zw,p.xz);
     if (fall<0.0002 || start-fall*limit>0.25 || start< -0.24) return 50.0;
@@ -543,7 +545,7 @@ void fragment() {
     vec3 mist = texture(veils,(sample_a.zy+sample_a.x*vec2(0.61,0.57))*0.36-haze).rgb;
     vec3 rear_grain = texture(veils,(back.xy+back.z*vec2(-0.74,0.49))*0.31+seed).rgb;
     float height = mid.y/cell.w;
-    float base = (1.0-smoothstep(0.03,0.38,height+0.16*(field.r-0.5)));
+    float base = free_crystal ? 0.0 : (1.0-smoothstep(0.03,0.38,height+0.16*(field.r-0.5)));
     float drift = 0.42*field.r+0.38*mist.r+0.20*rear_grain.g;
     float plume = smoothstep(0.58,0.92,drift+0.22*haze+0.042*base);
     float water = length_in_stone*(0.45+0.43*field.r+0.31*mist.g);
@@ -672,7 +674,7 @@ void fragment() {
     float cover = site.y-dot(site.xz,bed.zw);
     vec2 foot = texture(profile,0.5+site.xz/(2.52*bed.xy)).rg;
     float exposed = (cover-(foot.r-0.5)/1.75)/size;
-    float contact = smoothstep(-0.03,1.21,exposed+0.16*(hill.g-0.5));
+    float contact = free_crystal ? 1.0 : smoothstep(-0.03,1.21,exposed+0.16*(hill.g-0.5));
     float shade = 0.24+0.76*contact;
     // The last millimetres contain fine matrix fragments in milky quartz.
     vec3 sediment = milk*(0.047+0.12*field.r)+rock_color*(0.24+0.51*mist.g);
