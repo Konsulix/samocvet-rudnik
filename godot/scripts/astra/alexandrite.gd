@@ -15,7 +15,7 @@ const ENABLE_SILVER_WELLS := false
 
 enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
-enum Growth { NONE, SNOW, INK, CASCADE }
+enum Growth { NONE, SNOW, INK }
 const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio"]
 const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Copper rain","Iris veil","Silver wells"]
 
@@ -109,7 +109,6 @@ func _grow(seed_v: int) -> Node3D:
     var overgrowth := traits.randf()
     if overgrowth>=0.88:
         if form in [Form.PRISM,Form.PASS,Form.FAN]:
-            growth = Growth.CASCADE
             _cascade()
     elif overgrowth>=0.74:
         growth = Growth.INK
@@ -222,7 +221,7 @@ func _cascade() -> void:
         var axis := lead.axes*_face(-side*(0.11+0.24*t),-0.13,_f(-0.15,0.15))
         _make(lead.world(local),axis,span,_habit())
         if j==1:
-            _mark("cascade","Cascade",gems.size()-1,Vector3(0.42*side,0.58,0.77))
+            _mark("atypical","Atypical habit",gems.size()-1,Vector3(0.42*side,0.58,0.77))
 
 func _trilling() -> void:
     # Three individuals share the broad face, but differ in height, tilt
