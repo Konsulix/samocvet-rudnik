@@ -7,6 +7,7 @@ const Point := preload("res://scripts/astra/quartz_point.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const Young := preload("res://scripts/astra/quartz_young.gd")
 const Stilbite := preload("res://scripts/astra/quartz_stilbite.gd")
+const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
@@ -45,8 +46,8 @@ const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray","floater"]
 const HABIT_KEYS := ["","twin","","scepter",Atypical.KEY,"","floater"]
 const LABELS := ["","Twin","","Scepter",Atypical.LABEL,"","Floater"]
-const INCLUSIONS := ["","rutile","phantom","iris_veil","fire_plume",Dendrite.KEY]
-const NAMES := ["","Rutile","Phantom","Iris veil","Fire plume",Dendrite.LABEL]
+const INCLUSIONS := ["","rutile","phantom",IrisVeil.KEY,"fire_plume",Dendrite.KEY]
+const NAMES := ["","Rutile","Phantom",IrisVeil.LABEL,"Fire plume",Dendrite.LABEL]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY, FLOATER }
 enum Deposit { WATER, RUTILE, PHANTOM, IRIS, FIRE, DENDRITE }
 enum Ghost { GREEN, SNOW, SILVER, NESTED }
@@ -57,7 +58,6 @@ static var _dummy_upload := Mutex.new()
 
 var asset_quartz := load("res://shaders/astra/quartz.gdshader") as Shader
 var asset_quartz_growth := load("res://assets/astra/quartz_growth.png") as Texture2D
-var asset_inclusions := load("res://assets/astra/inclusions.png") as Texture2D
 var rng := RandomNumberGenerator.new()
 var facets := RandomNumberGenerator.new()
 var crag: Crag
@@ -457,8 +457,7 @@ func _glass(root: Node3D, crystal: Batch, sd: int) -> void:
     mat.set_shader_parameter("inclusion",inclusion)
     if inclusion==Deposit.PHANTOM: mat.set_shader_parameter("phantom_style",ghost)
     mat.set_shader_parameter("quartz_tint",cast)
-    mat.set_shader_parameter("striae",asset_quartz_growth)
-    mat.set_shader_parameter("veils",asset_inclusions)
+    IrisVeil.bind(mat,&"veils",&"striae")
     Inclusions.bind(mat,genes,hand,anomaly,SHARED)
     if root is Enhydro:
         mat.set_shader_parameter("channel_level",SHARED.enhydro.level)
