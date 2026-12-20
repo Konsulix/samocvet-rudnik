@@ -1,0 +1,2001 @@
+seed,rock,layout,palette,genes,dendrite,tufts,roots,irid_area
+1,wide,Nailheads,rose,inkspots tufts,coral,puff-dark,832,0.00000000
+2,wide,Vug,honey,inkspots irid druzy,coral,,0,0.07094452
+3,medium,Double point,blue,copper_lace,,,0,0.00000000
+4,compact,Atypical habit,fig,atypical phantom irid,,,0,0.08388390
+5,wide,Atypical habit,clear,atypical druzy,,,0,0.00000000
+6,none,Floater,rose,floater,,,0,0.00000000
+7,wide,Double point,honey,phantom silver,,,0,0.00000000
+8,medium,Double point,tide,inkspots coral,coral,,0,0.00000000
+9,medium,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+10,medium,Dogtooth,rose,inkspots,plume,,0,0.00000000
+11,wide,Nailheads,tide,anomaly sprout,,,0,0.00000000
+12,compact,Dogtooth,fig,irid silver tufts,,puff-green,832,0.13080606
+13,none,Floater,honey,floater phantom,,,0,0.00000000
+14,wide,Double point,fig,inkspots,coral,,0,0.00000000
+15,medium,Atypical habit,honey,atypical tufts,,puff-dark,832,0.00000000
+16,compact,Twin,fig,twin limonite irid druzy,,,0,0.11860745
+17,none,Floater,clear,floater iris_veil,,,0,0.00000000
+18,wide,Double point,blue,phantom druzy,,,0,0.00000000
+19,medium,Vug,honey,inkspots irid,plume,,0,0.11481898
+20,compact,Iceland spar,clear,iceland_spar irid druzy,,,0,0.11732421
+21,wide,Dogtooth,blue,,,,0,0.00000000
+22,wide,Dogtooth,honey,phantom limonite druzy sprout,,,0,0.00000000
+23,wide,Dogtooth,clear,phantom druzy,,,0,0.00000000
+24,wide,Dogtooth,tide,phantom druzy coral,,,0,0.00000000
+25,medium,Dogtooth,honey,zoned irid,,,0,0.12459863
+26,none,Floater,clear,floater phantom,,,0,0.00000000
+27,wide,Double point,rose,anomaly tufts,,needles-green,193,0.00000000
+28,compact,Atypical habit,blue,atypical phantom irid,,,0,0.12237760
+29,medium,Nailheads,blue,limonite silver,,,0,0.00000000
+30,wide,Dogtooth,tide,,,,0,0.00000000
+31,wide,Double point,honey,enhydro silver,,,0,0.00000000
+32,wide,Vug,honey,phantom copper_lace druzy tufts,,needles-green,193,0.00000000
+33,wide,Double point,honey,irid,,,0,0.09333536
+34,compact,Iceland spar,clear,iceland_spar inkspots irid coral,coral,,0,0.12007462
+35,wide,Twin,tide,twin druzy coral,,,0,0.00000000
+36,compact,Nailheads,tide,phantom,,,0,0.00000000
+37,wide,Twin,honey,twin anomaly irid,,,0,0.09789045
+38,compact,Dogtooth,rose,zoned bubbles,,,0,0.00000000
+39,none,Floater,fig,floater inkspots,plume,,0,0.00000000
+40,medium,Atypical habit,tide,atypical phantom coral,,,0,0.00000000
+41,compact,Double point,honey,,,,0,0.00000000
+42,medium,Iceland spar,clear,iceland_spar silver,,,0,0.00000000
+43,wide,Iceland spar,clear,iceland_spar enhydro tufts,,needles-green,193,0.00000000
+44,none,Floater,rose,floater irid,,,0,0.16984313
+45,wide,Vug,fig,phantom,,,0,0.00000000
+46,wide,Vug,blue,anomaly irid,,,0,0.14167118
+47,wide,Dogtooth,honey,silver,,,0,0.00000000
+48,wide,Double point,tide,anomaly tufts,,puff-dark,832,0.00000000
+49,medium,Double point,clear,phantom bubbles,,,0,0.00000000
+50,medium,Dogtooth,blue,phantom silver tufts,,puff-dark,626,0.00000000
+51,wide,Double point,rose,phantom druzy,,,0,0.00000000
+52,wide,Iceland spar,clear,iceland_spar inkspots sprout,plume,,0,0.00000000
+53,medium,Dogtooth,blue,copper_lace druzy tufts,,needles-dark,193,0.00000000
+54,medium,Iceland spar,clear,iceland_spar inkspots,plume,,0,0.00000000
+55,medium,Dogtooth,rose,phantom silver,,,0,0.00000000
+56,medium,Twin,honey,twin zoned copper_lace bubbles,,,0,0.00000000
+57,wide,Nailheads,honey,zoned limonite coral,,,0,0.00000000
+58,wide,Nailheads,rose,inkspots irid,plume,,0,0.58874241
+59,medium,Dogtooth,fig,phantom copper_lace,,,0,0.00000000
+60,medium,Iceland spar,clear,iceland_spar enhydro irid bubbles,,,0,0.20017936
+61,medium,Vug,honey,irid tufts,,puff-green,626,0.08898091
+62,medium,Vug,honey,druzy tufts,,needles-dark,193,0.00000000
+63,none,Floater,honey,floater zoned,,,0,0.00000000
+64,medium,Nailheads,rose,druzy,,,0,0.00000000
+65,medium,Twin,rose,twin phantom bubbles,,,0,0.00000000
+66,wide,Twin,honey,twin inkspots,plume,,0,0.00000000
+67,wide,Vug,rose,phantom,,,0,0.00000000
+68,medium,Dogtooth,blue,copper_lace irid druzy,,,0,0.11731761
+69,none,Floater,fig,floater phantom,,,0,0.00000000
+70,wide,Double point,rose,tufts,,puff-dark,626,0.00000000
+71,medium,Dogtooth,fig,phantom druzy,,,0,0.00000000
+72,medium,Iceland spar,clear,iceland_spar tufts,,puff-green,832,0.00000000
+73,medium,Twin,blue,twin phantom,,,0,0.00000000
+74,compact,Twin,honey,twin,,,0,0.00000000
+75,medium,Double point,rose,anomaly,,,0,0.00000000
+76,medium,Atypical habit,tide,atypical anomaly,,,0,0.00000000
+77,none,Floater,blue,floater irid,,,0,0.24597692
+78,compact,Double point,honey,inkspots druzy tufts,plume,puff-dark,832,0.00000000
+79,none,Floater,blue,floater phantom,,,0,0.00000000
+80,medium,Iceland spar,clear,iceland_spar inkspots irid druzy,coral,,0,0.13366173
+81,compact,Twin,fig,twin,,,0,0.00000000
+82,medium,Iceland spar,clear,iceland_spar inkspots limonite,coral,,0,0.00000000
+83,medium,Dogtooth,clear,phantom silver,,,0,0.00000000
+84,wide,Double point,rose,zoned limonite silver bubbles,,,0,0.00000000
+85,medium,Dogtooth,tide,,,,0,0.00000000
+86,compact,Double point,tide,inkspots,plume,,0,0.00000000
+87,medium,Twin,rose,twin zoned,,,0,0.00000000
+88,medium,Double point,honey,limonite,,,0,0.00000000
+89,wide,Twin,tide,twin enhydro limonite silver,,,0,0.00000000
+90,compact,Nailheads,honey,copper_lace irid,,,0,0.06998784
+91,wide,Dogtooth,blue,inkspots,coral,,0,0.00000000
+92,medium,Vug,fig,,,,0,0.00000000
+93,compact,Twin,blue,twin anomaly druzy,,,0,0.00000000
+94,medium,Double point,blue,zoned,,,0,0.00000000
+95,medium,Double point,rose,coral,,,0,0.00000000
+96,medium,Nailheads,honey,irid silver,,,0,0.07931349
+97,none,Floater,honey,floater zoned,,,0,0.00000000
+98,medium,Nailheads,rose,irid tufts,,puff-green,832,0.11206420
+99,medium,Double point,fig,phantom irid,,,0,0.12808281
+100,medium,Double point,honey,phantom tufts,,needles-dark,145,0.00000000
+101,medium,Double point,rose,tufts,,puff-dark,626,0.00000000
+102,compact,Vug,tide,coral,,,0,0.00000000
+103,wide,Double point,tide,irid druzy,,,0,0.13980590
+104,wide,Iceland spar,clear,iceland_spar inkspots irid,coral,,0,0.10483741
+105,wide,Dogtooth,rose,phantom irid,,,0,0.05805944
+106,none,Floater,honey,floater phantom,,,0,0.00000000
+107,wide,Nailheads,honey,,,,0,0.00000000
+108,wide,Atypical habit,rose,atypical copper_lace,,,0,0.00000000
+109,wide,Twin,honey,twin phantom,,,0,0.00000000
+110,medium,Nailheads,fig,,,,0,0.00000000
+111,wide,Nailheads,honey,,,,0,0.00000000
+112,medium,Double point,honey,inkspots irid,coral,,0,0.06474836
+113,wide,Atypical habit,blue,atypical zoned,,,0,0.00000000
+114,wide,Twin,honey,twin zoned,,,0,0.00000000
+115,wide,Dogtooth,rose,,,,0,0.00000000
+116,wide,Twin,honey,twin zoned coral,,,0,0.00000000
+117,medium,Vug,tide,zoned,,,0,0.00000000
+118,wide,Atypical habit,honey,atypical inkspots sprout,coral,,0,0.00000000
+119,wide,Nailheads,honey,,,,0,0.00000000
+120,wide,Vug,rose,inkspots,plume,,0,0.00000000
+121,medium,Twin,honey,twin phantom bubbles,,,0,0.00000000
+122,medium,Twin,honey,twin,,,0,0.00000000
+123,wide,Twin,tide,twin phantom irid silver,,,0,0.07704832
+124,wide,Vug,honey,phantom copper_lace,,,0,0.00000000
+125,compact,Twin,honey,twin zoned,,,0,0.00000000
+126,wide,Double point,honey,phantom copper_lace,,,0,0.00000000
+127,wide,Dogtooth,fig,,,,0,0.00000000
+128,medium,Iceland spar,clear,iceland_spar irid,,,0,0.20760621
+129,compact,Dogtooth,fig,inkspots druzy,coral,,0,0.00000000
+130,wide,Dogtooth,fig,phantom irid coral,,,0,0.08307504
+131,medium,Twin,tide,twin inkspots copper_lace irid tufts,plume,puff-dark,832,0.08699952
+132,compact,Iceland spar,clear,iceland_spar iris_veil limonite tufts,,needles-green,193,0.00000000
+133,wide,Double point,rose,zoned irid,,,0,0.61954704
+134,wide,Twin,tide,twin inkspots,plume,,0,0.00000000
+135,wide,Dogtooth,tide,enhydro,,,0,0.00000000
+136,wide,Nailheads,rose,silver tufts,,needles-green,193,0.00000000
+137,compact,Nailheads,fig,limonite,,,0,0.00000000
+138,wide,Twin,honey,twin zoned irid,,,0,0.15502011
+139,wide,Dogtooth,rose,,,,0,0.00000000
+140,wide,Iceland spar,clear,iceland_spar inkspots druzy sprout,coral,,0,0.00000000
+141,medium,Double point,rose,phantom copper_lace druzy,,,0,0.00000000
+142,compact,Double point,honey,,,,0,0.00000000
+143,wide,Nailheads,tide,,,,0,0.00000000
+144,medium,Twin,fig,twin zoned,,,0,0.00000000
+145,compact,Nailheads,honey,inkspots copper_lace,coral,,0,0.00000000
+146,wide,Iceland spar,clear,iceland_spar inkspots copper_lace,coral,,0,0.00000000
+147,medium,Dogtooth,fig,inkspots,plume,,0,0.00000000
+148,wide,Iceland spar,clear,iceland_spar irid,,,0,0.13680530
+149,medium,Dogtooth,honey,,,,0,0.00000000
+150,wide,Vug,rose,phantom,,,0,0.00000000
+151,medium,Atypical habit,tide,atypical zoned,,,0,0.00000000
+152,wide,Nailheads,blue,druzy silver,,,0,0.00000000
+153,wide,Double point,honey,irid tufts,,puff-dark,832,0.51861843
+154,wide,Vug,honey,anomaly,,,0,0.00000000
+155,compact,Double point,honey,zoned,,,0,0.00000000
+156,wide,Double point,honey,irid,,,0,0.08747730
+157,compact,Twin,clear,twin enhydro limonite,,,0,0.00000000
+158,medium,Double point,honey,phantom limonite irid,,,0,0.08181860
+159,medium,Nailheads,honey,copper_lace,,,0,0.00000000
+160,wide,Twin,honey,twin zoned,,,0,0.00000000
+161,medium,Atypical habit,honey,atypical sprout,,,0,0.00000000
+162,wide,Double point,honey,phantom irid sprout,,,0,0.55102950
+163,wide,Dogtooth,honey,phantom,,,0,0.00000000
+164,none,Floater,clear,floater enhydro,,,0,0.00000000
+165,medium,Dogtooth,blue,inkspots copper_lace irid,coral,,0,0.03648803
+166,wide,Dogtooth,tide,phantom irid,,,0,0.39496916
+167,wide,Atypical habit,honey,atypical phantom copper_lace,,,0,0.00000000
+168,wide,Vug,rose,phantom copper_lace limonite,,,0,0.00000000
+169,compact,Dogtooth,rose,,,,0,0.00000000
+170,medium,Iceland spar,clear,iceland_spar inkspots tufts,plume,puff-green,832,0.00000000
+171,medium,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+172,medium,Dogtooth,honey,,,,0,0.00000000
+173,wide,Double point,blue,phantom copper_lace,,,0,0.00000000
+174,wide,Vug,tide,phantom limonite irid coral,,,0,0.05117125
+175,medium,Dogtooth,tide,phantom limonite,,,0,0.00000000
+176,medium,Twin,tide,twin,,,0,0.00000000
+177,compact,Double point,rose,zoned copper_lace,,,0,0.00000000
+178,compact,Vug,fig,inkspots sprout,coral,,0,0.00000000
+179,medium,Nailheads,tide,bubbles,,,0,0.00000000
+180,wide,Iceland spar,clear,iceland_spar,,,0,0.00000000
+181,compact,Iceland spar,clear,iceland_spar inkspots tufts,coral,needles-dark,193,0.00000000
+182,medium,Atypical habit,blue,atypical,,,0,0.00000000
+183,medium,Atypical habit,honey,atypical zoned limonite sprout,,,0,0.00000000
+184,medium,Nailheads,blue,,,,0,0.00000000
+185,wide,Twin,honey,twin inkspots,coral,,0,0.00000000
+186,wide,Double point,rose,,,,0,0.00000000
+187,wide,Twin,clear,twin inkspots irid silver,plume,,0,0.07634453
+188,medium,Twin,blue,twin inkspots coral,plume,,0,0.00000000
+189,wide,Nailheads,honey,limonite coral,,,0,0.00000000
+190,wide,Nailheads,honey,phantom,,,0,0.00000000
+191,none,Floater,honey,floater phantom,,,0,0.00000000
+192,none,Floater,rose,floater anomaly,,,0,0.00000000
+193,wide,Twin,tide,twin inkspots,coral,,0,0.00000000
+194,medium,Dogtooth,fig,,,,0,0.00000000
+195,wide,Nailheads,blue,anomaly tufts,,puff-dark,626,0.00000000
+196,compact,Vug,rose,copper_lace bubbles,,,0,0.00000000
+197,medium,Double point,honey,inkspots irid,plume,,0,0.08774130
+198,wide,Double point,honey,enhydro,,,0,0.00000000
+199,medium,Dogtooth,blue,anomaly irid,,,0,0.09199765
+200,wide,Dogtooth,rose,enhydro,,,0,0.00000000
+201,compact,Vug,tide,copper_lace anomaly coral,,,0,0.00000000
+202,wide,Dogtooth,honey,zoned,,,0,0.00000000
+203,wide,Iceland spar,clear,iceland_spar iris_veil copper_lace irid tufts,,needles-green,145,0.24519772
+204,wide,Vug,honey,phantom copper_lace irid,,,0,0.07032841
+205,compact,Nailheads,tide,,,,0,0.00000000
+206,medium,Vug,tide,phantom,,,0,0.00000000
+207,medium,Double point,rose,phantom,,,0,0.00000000
+208,medium,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+209,wide,Atypical habit,honey,atypical phantom,,,0,0.00000000
+210,wide,Dogtooth,blue,inkspots bubbles,coral,,0,0.00000000
+211,medium,Twin,clear,twin tufts,,needles-dark,145,0.00000000
+212,compact,Dogtooth,rose,enhydro limonite,,,0,0.00000000
+213,medium,Twin,tide,twin zoned copper_lace,,,0,0.00000000
+214,compact,Dogtooth,honey,inkspots tufts,plume,needles-dark,193,0.00000000
+215,wide,Vug,tide,anomaly druzy tufts,,puff-dark,626,0.00000000
+216,wide,Dogtooth,rose,enhydro tufts,,puff-dark,832,0.00000000
+217,wide,Vug,blue,tufts,,needles-green,193,0.00000000
+218,none,Floater,honey,floater enhydro,,,0,0.00000000
+219,wide,Dogtooth,tide,phantom,,,0,0.00000000
+220,wide,Twin,honey,twin,,,0,0.00000000
+221,wide,Double point,rose,inkspots limonite sprout,coral,,0,0.00000000
+222,medium,Iceland spar,clear,iceland_spar,,,0,0.00000000
+223,medium,Twin,rose,twin enhydro silver,,,0,0.00000000
+224,wide,Double point,honey,sprout,,,0,0.00000000
+225,medium,Atypical habit,tide,atypical inkspots,plume,,0,0.00000000
+226,compact,Double point,honey,zoned sprout,,,0,0.00000000
+227,wide,Double point,honey,inkspots silver tufts,plume,puff-dark,832,0.00000000
+228,medium,Atypical habit,tide,atypical inkspots irid silver,plume,,0,0.16384190
+229,compact,Twin,clear,twin zoned druzy coral,,,0,0.00000000
+230,none,Floater,tide,floater phantom,,,0,0.00000000
+231,wide,Nailheads,rose,phantom bubbles,,,0,0.00000000
+232,medium,Twin,clear,twin tufts,,needles-dark,145,0.00000000
+233,wide,Double point,blue,,,,0,0.00000000
+234,compact,Atypical habit,blue,atypical inkspots,plume,,0,0.00000000
+235,medium,Dogtooth,honey,,,,0,0.00000000
+236,wide,Twin,tide,twin enhydro limonite,,,0,0.00000000
+237,wide,Twin,rose,twin phantom limonite,,,0,0.00000000
+238,medium,Iceland spar,clear,iceland_spar phantom,,,0,0.00000000
+239,wide,Double point,tide,inkspots sprout,plume,,0,0.00000000
+240,medium,Double point,tide,inkspots tufts,plume,puff-dark,626,0.00000000
+241,medium,Iceland spar,clear,iceland_spar coral,,,0,0.00000000
+242,compact,Twin,blue,twin inkspots irid,plume,,0,0.09056791
+243,wide,Double point,honey,bubbles,,,0,0.00000000
+244,wide,Dogtooth,blue,copper_lace,,,0,0.00000000
+245,medium,Twin,blue,twin inkspots silver,coral,,0,0.00000000
+246,medium,Double point,rose,copper_lace irid sprout,,,0,0.22778219
+247,compact,Nailheads,honey,copper_lace,,,0,0.00000000
+248,wide,Double point,blue,enhydro bubbles,,,0,0.00000000
+249,wide,Nailheads,honey,copper_lace,,,0,0.00000000
+250,wide,Nailheads,fig,limonite tufts,,needles-dark,145,0.00000000
+251,wide,Double point,honey,copper_lace tufts,,puff-green,832,0.00000000
+252,wide,Iceland spar,clear,iceland_spar copper_lace druzy,,,0,0.00000000
+253,wide,Vug,honey,copper_lace,,,0,0.00000000
+254,wide,Dogtooth,rose,,,,0,0.00000000
+255,wide,Dogtooth,tide,tufts,,puff-dark,626,0.00000000
+256,medium,Double point,fig,phantom irid tufts,,puff-green,626,0.03752341
+257,compact,Iceland spar,clear,iceland_spar coral,,,0,0.00000000
+258,medium,Vug,fig,phantom,,,0,0.00000000
+259,wide,Nailheads,clear,copper_lace limonite,,,0,0.00000000
+260,medium,Dogtooth,tide,copper_lace irid sprout,,,0,0.13118599
+261,compact,Nailheads,blue,copper_lace,,,0,0.00000000
+262,wide,Nailheads,tide,anomaly,,,0,0.00000000
+263,none,Floater,honey,floater enhydro,,,0,0.00000000
+264,medium,Dogtooth,tide,irid,,,0,0.05515554
+265,medium,Twin,clear,twin copper_lace enhydro irid coral,,,0,0.13511129
+266,wide,Nailheads,fig,phantom,,,0,0.00000000
+267,wide,Vug,clear,phantom,,,0,0.00000000
+268,wide,Dogtooth,honey,zoned copper_lace irid,,,0,0.12148267
+269,medium,Iceland spar,clear,iceland_spar inkspots druzy,plume,,0,0.00000000
+270,compact,Dogtooth,honey,coral,,,0,0.00000000
+271,none,Floater,honey,floater phantom,,,0,0.00000000
+272,medium,Twin,blue,twin zoned irid bubbles,,,0,0.05830391
+273,medium,Vug,fig,anomaly,,,0,0.00000000
+274,compact,Vug,honey,phantom sprout,,,0,0.00000000
+275,wide,Dogtooth,honey,,,,0,0.00000000
+276,medium,Iceland spar,clear,iceland_spar anomaly silver,,,0,0.00000000
+277,wide,Iceland spar,clear,iceland_spar copper_lace,,,0,0.00000000
+278,medium,Iceland spar,clear,iceland_spar phantom silver,,,0,0.00000000
+279,wide,Vug,blue,,,,0,0.00000000
+280,wide,Nailheads,tide,phantom tufts,,needles-green,193,0.00000000
+281,wide,Nailheads,rose,irid silver coral,,,0,0.12121308
+282,wide,Twin,rose,twin zoned,,,0,0.00000000
+283,wide,Vug,blue,phantom limonite,,,0,0.00000000
+284,wide,Twin,honey,twin zoned irid,,,0,0.12402964
+285,wide,Atypical habit,rose,atypical copper_lace,,,0,0.00000000
+286,medium,Twin,tide,twin phantom,,,0,0.00000000
+287,compact,Double point,rose,phantom sprout,,,0,0.00000000
+288,wide,Dogtooth,fig,phantom silver,,,0,0.00000000
+289,compact,Dogtooth,rose,zoned silver,,,0,0.00000000
+290,wide,Atypical habit,rose,atypical copper_lace enhydro druzy,,,0,0.00000000
+291,wide,Dogtooth,honey,phantom,,,0,0.00000000
+292,wide,Twin,rose,twin anomaly tufts,,needles-dark,145,0.00000000
+293,none,Floater,rose,floater phantom,,,0,0.00000000
+294,medium,Twin,honey,twin phantom copper_lace limonite coral,,,0,0.00000000
+295,wide,Nailheads,rose,phantom sprout,,,0,0.00000000
+296,compact,Vug,rose,inkspots copper_lace druzy bubbles,plume,,0,0.00000000
+297,wide,Twin,honey,twin phantom copper_lace,,,0,0.00000000
+298,medium,Vug,tide,,,,0,0.00000000
+299,compact,Twin,rose,twin zoned limonite druzy,,,0,0.00000000
+300,medium,Vug,tide,copper_lace druzy,,,0,0.00000000
+301,medium,Vug,fig,zoned coral,,,0,0.00000000
+302,wide,Nailheads,honey,phantom copper_lace,,,0,0.00000000
+303,medium,Double point,honey,,,,0,0.00000000
+304,medium,Nailheads,blue,zoned coral,,,0,0.00000000
+305,compact,Iceland spar,clear,iceland_spar inkspots irid bubbles,coral,,0,0.14640881
+306,medium,Vug,honey,zoned,,,0,0.00000000
+307,compact,Dogtooth,fig,inkspots,plume,,0,0.00000000
+308,none,Floater,clear,floater enhydro,,,0,0.00000000
+309,wide,Dogtooth,honey,tufts,,puff-dark,832,0.00000000
+310,wide,Dogtooth,blue,,,,0,0.00000000
+311,wide,Dogtooth,blue,zoned,,,0,0.00000000
+312,medium,Dogtooth,rose,zoned,,,0,0.00000000
+313,wide,Vug,clear,zoned,,,0,0.00000000
+314,wide,Dogtooth,rose,phantom silver sprout,,,0,0.00000000
+315,medium,Iceland spar,clear,iceland_spar inkspots tufts,coral,puff-green,832,0.00000000
+316,wide,Iceland spar,clear,iceland_spar iris_veil irid,,,0,0.13029941
+317,wide,Atypical habit,honey,atypical irid silver coral,,,0,0.03942574
+318,wide,Dogtooth,tide,zoned silver,,,0,0.00000000
+319,wide,Double point,tide,copper_lace enhydro,,,0,0.00000000
+320,medium,Dogtooth,tide,druzy,,,0,0.00000000
+321,wide,Double point,honey,zoned irid coral,,,0,0.07837341
+322,compact,Dogtooth,blue,inkspots sprout,coral,,0,0.00000000
+323,compact,Iceland spar,clear,iceland_spar,,,0,0.00000000
+324,medium,Atypical habit,fig,atypical phantom limonite irid tufts,,puff-green,626,0.05271088
+325,medium,Double point,rose,zoned bubbles,,,0,0.00000000
+326,medium,Iceland spar,clear,iceland_spar inkspots,plume,,0,0.00000000
+327,wide,Vug,honey,limonite tufts,,needles-green,145,0.00000000
+328,wide,Twin,fig,twin zoned sprout,,,0,0.00000000
+329,medium,Dogtooth,fig,phantom coral,,,0,0.00000000
+330,compact,Dogtooth,rose,inkspots,coral,,0,0.00000000
+331,medium,Vug,blue,bubbles,,,0,0.00000000
+332,wide,Dogtooth,clear,zoned,,,0,0.00000000
+333,compact,Dogtooth,rose,phantom,,,0,0.00000000
+334,wide,Atypical habit,fig,atypical coral,,,0,0.00000000
+335,medium,Twin,honey,twin bubbles,,,0,0.00000000
+336,medium,Nailheads,blue,phantom irid sprout,,,0,0.11849962
+337,wide,Nailheads,blue,zoned tufts,,needles-dark,145,0.00000000
+338,compact,Nailheads,honey,druzy silver,,,0,0.00000000
+339,wide,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+340,none,Floater,honey,floater inkspots,coral,,0,0.00000000
+341,compact,Twin,tide,twin,,,0,0.00000000
+342,medium,Twin,honey,twin phantom,,,0,0.00000000
+343,wide,Double point,blue,phantom copper_lace irid tufts,,puff-dark,626,0.06419754
+344,medium,Twin,blue,twin,,,0,0.00000000
+345,medium,Nailheads,honey,tufts,,needles-green,193,0.00000000
+346,compact,Dogtooth,rose,phantom silver,,,0,0.00000000
+347,wide,Twin,clear,twin phantom copper_lace coral,,,0,0.00000000
+348,compact,Nailheads,tide,,,,0,0.00000000
+349,medium,Twin,honey,twin phantom sprout,,,0,0.00000000
+350,wide,Vug,tide,zoned,,,0,0.00000000
+351,medium,Iceland spar,clear,iceland_spar anomaly,,,0,0.00000000
+352,wide,Dogtooth,rose,inkspots,coral,,0,0.00000000
+353,wide,Twin,tide,twin inkspots,plume,,0,0.00000000
+354,wide,Nailheads,rose,phantom druzy,,,0,0.00000000
+355,compact,Iceland spar,clear,iceland_spar phantom tufts,,needles-green,193,0.00000000
+356,wide,Double point,honey,phantom,,,0,0.00000000
+357,medium,Dogtooth,honey,phantom irid,,,0,0.11023451
+358,medium,Iceland spar,clear,iceland_spar inkspots bubbles,plume,,0,0.00000000
+359,medium,Twin,fig,twin limonite irid silver sprout,,,0,0.52146907
+360,medium,Iceland spar,clear,iceland_spar iris_veil irid bubbles,,,0,0.11568930
+361,medium,Double point,honey,phantom copper_lace,,,0,0.00000000
+362,none,Floater,blue,floater phantom,,,0,0.00000000
+363,compact,Dogtooth,fig,zoned,,,0,0.00000000
+364,wide,Dogtooth,tide,inkspots limonite bubbles,coral,,0,0.00000000
+365,medium,Twin,fig,twin tufts,,puff-dark,626,0.00000000
+366,medium,Dogtooth,honey,inkspots druzy,coral,,0,0.00000000
+367,medium,Nailheads,honey,phantom copper_lace,,,0,0.00000000
+368,medium,Atypical habit,honey,atypical inkspots irid bubbles,plume,,0,0.09245503
+369,medium,Dogtooth,rose,inkspots,plume,,0,0.00000000
+370,compact,Dogtooth,honey,phantom irid,,,0,0.06573044
+371,compact,Nailheads,rose,copper_lace,,,0,0.00000000
+372,wide,Nailheads,blue,enhydro irid coral,,,0,0.05183933
+373,medium,Dogtooth,honey,,,,0,0.00000000
+374,medium,Nailheads,honey,zoned copper_lace,,,0,0.00000000
+375,none,Floater,honey,floater zoned,,,0,0.00000000
+376,medium,Twin,tide,twin,,,0,0.00000000
+377,medium,Atypical habit,blue,atypical zoned irid tufts,,puff-green,626,0.18543277
+378,medium,Twin,rose,twin,,,0,0.00000000
+379,compact,Double point,rose,enhydro,,,0,0.00000000
+380,medium,Double point,rose,phantom tufts,,needles-green,193,0.00000000
+381,compact,Double point,fig,zoned irid,,,0,0.14128153
+382,medium,Double point,clear,anomaly,,,0,0.00000000
+383,wide,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+384,wide,Dogtooth,rose,enhydro,,,0,0.00000000
+385,medium,Double point,rose,zoned silver,,,0,0.00000000
+386,medium,Atypical habit,honey,atypical inkspots,coral,,0,0.00000000
+387,wide,Dogtooth,honey,inkspots copper_lace,coral,,0,0.00000000
+388,compact,Twin,honey,twin enhydro,,,0,0.00000000
+389,wide,Dogtooth,honey,phantom tufts,,needles-green,193,0.00000000
+390,none,Floater,clear,floater phantom,,,0,0.00000000
+391,wide,Atypical habit,fig,atypical zoned copper_lace coral,,,0,0.00000000
+392,compact,Twin,honey,twin phantom,,,0,0.00000000
+393,compact,Atypical habit,rose,atypical zoned copper_lace tufts,,needles-green,193,0.00000000
+394,wide,Dogtooth,honey,phantom,,,0,0.00000000
+395,wide,Double point,honey,phantom tufts,,needles-dark,193,0.00000000
+396,medium,Dogtooth,honey,phantom limonite irid,,,0,0.30078086
+397,wide,Dogtooth,honey,phantom,,,0,0.00000000
+398,compact,Atypical habit,fig,atypical copper_lace limonite druzy,,,0,0.00000000
+399,medium,Iceland spar,clear,iceland_spar bubbles,,,0,0.00000000
+400,medium,Twin,tide,twin zoned limonite,,,0,0.00000000
+401,compact,Double point,honey,phantom,,,0,0.00000000
+402,wide,Double point,honey,enhydro limonite bubbles,,,0,0.00000000
+403,medium,Atypical habit,rose,atypical enhydro irid coral,,,0,0.15456858
+404,medium,Nailheads,rose,inkspots irid coral,plume,,0,0.05827744
+405,wide,Nailheads,honey,copper_lace,,,0,0.00000000
+406,compact,Dogtooth,blue,zoned irid,,,0,0.14111574
+407,medium,Twin,honey,twin druzy silver sprout,,,0,0.00000000
+408,medium,Dogtooth,rose,,,,0,0.00000000
+409,none,Floater,honey,floater,,,0,0.00000000
+410,medium,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+411,wide,Double point,honey,zoned irid druzy,,,0,0.12299365
+412,medium,Atypical habit,honey,atypical copper_lace limonite coral,,,0,0.00000000
+413,medium,Iceland spar,clear,iceland_spar irid tufts,,puff-green,626,0.19348934
+414,wide,Dogtooth,rose,zoned copper_lace limonite,,,0,0.00000000
+415,compact,Nailheads,blue,copper_lace limonite irid druzy,,,0,0.42320708
+416,wide,Nailheads,honey,copper_lace enhydro,,,0,0.00000000
+417,compact,Twin,honey,twin zoned irid druzy,,,0,0.04688169
+418,wide,Twin,tide,twin anomaly tufts,,needles-green,193,0.00000000
+419,medium,Twin,tide,twin irid silver bubbles,,,0,0.19229514
+420,compact,Nailheads,fig,phantom,,,0,0.00000000
+421,medium,Nailheads,tide,inkspots,coral,,0,0.00000000
+422,wide,Nailheads,tide,zoned irid druzy tufts,,needles-green,145,0.09625407
+423,compact,Dogtooth,tide,zoned irid silver,,,0,0.10584509
+424,none,Floater,blue,floater phantom,,,0,0.00000000
+425,medium,Iceland spar,clear,iceland_spar phantom,,,0,0.00000000
+426,wide,Vug,blue,phantom irid druzy,,,0,0.06115640
+427,wide,Nailheads,blue,zoned,,,0,0.00000000
+428,medium,Dogtooth,clear,,,,0,0.00000000
+429,medium,Iceland spar,clear,iceland_spar copper_lace irid,,,0,0.19495157
+430,none,Floater,honey,floater inkspots irid,plume,,0,0.19509170
+431,none,Floater,honey,floater phantom,,,0,0.00000000
+432,medium,Vug,fig,zoned silver coral,,,0,0.00000000
+433,compact,Dogtooth,tide,phantom,,,0,0.00000000
+434,compact,Vug,rose,,,,0,0.00000000
+435,wide,Vug,tide,tufts,,needles-dark,145,0.00000000
+436,medium,Dogtooth,rose,zoned irid bubbles,,,0,0.05361969
+437,compact,Vug,blue,phantom,,,0,0.00000000
+438,medium,Twin,honey,twin silver,,,0,0.00000000
+439,wide,Nailheads,blue,phantom copper_lace tufts,,puff-green,626,0.00000000
+440,medium,Nailheads,honey,zoned,,,0,0.00000000
+441,medium,Dogtooth,honey,,,,0,0.00000000
+442,medium,Iceland spar,clear,iceland_spar irid,,,0,0.10394544
+443,compact,Twin,blue,twin zoned copper_lace,,,0,0.00000000
+444,wide,Nailheads,clear,coral,,,0,0.00000000
+445,none,Floater,tide,floater enhydro,,,0,0.00000000
+446,none,Floater,tide,floater zoned,,,0,0.00000000
+447,wide,Dogtooth,rose,phantom copper_lace,,,0,0.00000000
+448,wide,Vug,honey,,,,0,0.00000000
+449,wide,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+450,compact,Nailheads,tide,phantom copper_lace,,,0,0.00000000
+451,medium,Vug,honey,phantom coral,,,0,0.00000000
+452,medium,Nailheads,honey,phantom silver coral,,,0,0.00000000
+453,wide,Dogtooth,tide,enhydro bubbles,,,0,0.00000000
+454,medium,Twin,honey,twin inkspots bubbles,plume,,0,0.00000000
+455,medium,Vug,honey,copper_lace enhydro,,,0,0.00000000
+456,wide,Nailheads,tide,zoned,,,0,0.00000000
+457,wide,Double point,rose,phantom,,,0,0.00000000
+458,wide,Double point,honey,,,,0,0.00000000
+459,wide,Double point,tide,enhydro silver tufts,,needles-green,145,0.00000000
+460,medium,Dogtooth,rose,enhydro,,,0,0.00000000
+461,medium,Iceland spar,clear,iceland_spar anomaly,,,0,0.00000000
+462,medium,Dogtooth,rose,enhydro,,,0,0.00000000
+463,wide,Dogtooth,blue,phantom druzy,,,0,0.00000000
+464,none,Floater,honey,floater zoned,,,0,0.00000000
+465,medium,Atypical habit,tide,atypical enhydro druzy,,,0,0.00000000
+466,compact,Iceland spar,clear,iceland_spar phantom bubbles,,,0,0.00000000
+467,wide,Vug,clear,bubbles,,,0,0.00000000
+468,wide,Double point,rose,phantom,,,0,0.00000000
+469,wide,Dogtooth,honey,silver,,,0,0.00000000
+470,compact,Iceland spar,clear,iceland_spar tufts,,needles-green,145,0.00000000
+471,wide,Iceland spar,clear,iceland_spar bubbles,,,0,0.00000000
+472,wide,Double point,fig,enhydro silver,,,0,0.00000000
+473,wide,Dogtooth,rose,,,,0,0.00000000
+474,wide,Dogtooth,tide,enhydro,,,0,0.00000000
+475,medium,Iceland spar,clear,iceland_spar copper_lace limonite,,,0,0.00000000
+476,medium,Atypical habit,honey,atypical enhydro limonite irid druzy,,,0,0.12026835
+477,medium,Iceland spar,clear,iceland_spar phantom druzy coral,,,0,0.00000000
+478,compact,Atypical habit,fig,atypical enhydro irid tufts,,needles-dark,193,0.13887867
+479,wide,Dogtooth,honey,inkspots druzy bubbles,plume,,0,0.00000000
+480,wide,Dogtooth,tide,tufts,,puff-dark,832,0.00000000
+481,medium,Nailheads,honey,limonite,,,0,0.00000000
+482,none,Floater,honey,floater phantom irid,,,0,0.09702268
+483,wide,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+484,medium,Dogtooth,honey,irid druzy sprout,,,0,0.07407989
+485,medium,Iceland spar,clear,iceland_spar inkspots copper_lace,plume,,0,0.00000000
+486,wide,Dogtooth,fig,phantom tufts,,needles-green,193,0.00000000
+487,wide,Iceland spar,clear,iceland_spar,,,0,0.00000000
+488,wide,Dogtooth,tide,silver,,,0,0.00000000
+489,wide,Double point,honey,zoned druzy silver,,,0,0.00000000
+490,medium,Dogtooth,honey,copper_lace enhydro,,,0,0.00000000
+491,medium,Nailheads,honey,inkspots silver,plume,,0,0.00000000
+492,wide,Twin,rose,twin coral,,,0,0.00000000
+493,compact,Nailheads,rose,phantom,,,0,0.00000000
+494,none,Floater,honey,floater phantom,,,0,0.00000000
+495,medium,Dogtooth,blue,tufts,,puff-dark,626,0.00000000
+496,medium,Nailheads,blue,phantom irid,,,0,0.06076462
+497,medium,Double point,honey,,,,0,0.00000000
+498,medium,Nailheads,tide,inkspots copper_lace tufts,plume,puff-dark,832,0.00000000
+499,medium,Atypical habit,blue,atypical enhydro,,,0,0.00000000
+500,compact,Twin,honey,twin phantom bubbles,,,0,0.00000000
+501,wide,Twin,honey,twin phantom silver,,,0,0.00000000
+502,medium,Nailheads,tide,enhydro,,,0,0.00000000
+503,wide,Double point,tide,enhydro irid,,,0,0.07036884
+504,medium,Iceland spar,clear,iceland_spar inkspots druzy,plume,,0,0.00000000
+505,none,Floater,blue,floater,,,0,0.00000000
+506,wide,Double point,honey,bubbles,,,0,0.00000000
+507,wide,Dogtooth,honey,limonite irid,,,0,0.12619995
+508,compact,Dogtooth,rose,irid coral,,,0,0.10769632
+509,wide,Vug,rose,zoned,,,0,0.00000000
+510,medium,Nailheads,honey,phantom,,,0,0.00000000
+511,compact,Double point,tide,phantom,,,0,0.00000000
+512,wide,Vug,rose,zoned limonite,,,0,0.00000000
+513,medium,Iceland spar,clear,iceland_spar iris_veil bubbles,,,0,0.00000000
+514,medium,Nailheads,honey,inkspots bubbles,plume,,0,0.00000000
+515,wide,Vug,honey,zoned tufts,,puff-dark,832,0.00000000
+516,none,Floater,blue,floater inkspots,plume,,0,0.00000000
+517,wide,Dogtooth,tide,phantom druzy,,,0,0.00000000
+518,none,Floater,blue,floater zoned irid,,,0,0.17376021
+519,medium,Iceland spar,clear,iceland_spar inkspots irid,plume,,0,0.24333315
+520,compact,Iceland spar,clear,iceland_spar irid silver tufts,,needles-dark,145,0.18780672
+521,none,Floater,tide,floater inkspots,coral,,0,0.00000000
+522,medium,Dogtooth,blue,phantom druzy,,,0,0.00000000
+523,medium,Double point,fig,inkspots copper_lace irid bubbles,plume,,0,0.08628530
+524,wide,Double point,rose,phantom copper_lace tufts,,needles-dark,145,0.00000000
+525,medium,Dogtooth,fig,,,,0,0.00000000
+526,compact,Double point,fig,phantom druzy,,,0,0.00000000
+527,medium,Dogtooth,rose,zoned druzy,,,0,0.00000000
+528,wide,Double point,tide,zoned copper_lace irid bubbles,,,0,0.05936798
+529,wide,Vug,honey,copper_lace enhydro,,,0,0.00000000
+530,wide,Atypical habit,clear,atypical phantom irid druzy bubbles,,,0,0.35030258
+531,medium,Nailheads,honey,coral,,,0,0.00000000
+532,wide,Atypical habit,blue,atypical phantom copper_lace,,,0,0.00000000
+533,wide,Vug,rose,phantom copper_lace,,,0,0.00000000
+534,compact,Dogtooth,honey,inkspots irid,plume,,0,0.10381218
+535,none,Floater,tide,floater phantom,,,0,0.00000000
+536,medium,Twin,rose,twin inkspots copper_lace,coral,,0,0.00000000
+537,compact,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+538,wide,Twin,tide,twin copper_lace tufts,,needles-green,145,0.00000000
+539,none,Floater,rose,floater anomaly,,,0,0.00000000
+540,medium,Dogtooth,honey,zoned,,,0,0.00000000
+541,none,Floater,rose,floater enhydro,,,0,0.00000000
+542,wide,Double point,honey,phantom copper_lace,,,0,0.00000000
+543,medium,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+544,medium,Double point,honey,copper_lace irid,,,0,0.05972178
+545,wide,Atypical habit,tide,atypical phantom,,,0,0.00000000
+546,medium,Double point,honey,zoned tufts,,needles-green,193,0.00000000
+547,wide,Dogtooth,fig,anomaly coral,,,0,0.00000000
+548,compact,Double point,rose,zoned,,,0,0.00000000
+549,wide,Dogtooth,tide,phantom,,,0,0.00000000
+550,medium,Atypical habit,blue,atypical inkspots druzy bubbles,plume,,0,0.00000000
+551,wide,Dogtooth,blue,anomaly,,,0,0.00000000
+552,compact,Dogtooth,tide,inkspots coral,plume,,0,0.00000000
+553,compact,Nailheads,honey,phantom silver,,,0,0.00000000
+554,wide,Double point,rose,zoned copper_lace bubbles,,,0,0.00000000
+555,wide,Dogtooth,honey,,,,0,0.00000000
+556,none,Floater,blue,floater,,,0,0.00000000
+557,wide,Atypical habit,tide,atypical inkspots,plume,,0,0.00000000
+558,compact,Vug,blue,zoned,,,0,0.00000000
+559,wide,Dogtooth,honey,anomaly irid silver,,,0,0.30783294
+560,medium,Vug,honey,,,,0,0.00000000
+561,medium,Vug,fig,zoned limonite druzy,,,0,0.00000000
+562,medium,Twin,honey,twin inkspots copper_lace,plume,,0,0.00000000
+563,compact,Dogtooth,tide,phantom copper_lace tufts,,puff-green,832,0.00000000
+564,medium,Nailheads,rose,zoned coral,,,0,0.00000000
+565,medium,Nailheads,tide,phantom,,,0,0.00000000
+566,medium,Dogtooth,honey,enhydro,,,0,0.00000000
+567,wide,Twin,tide,twin inkspots druzy,plume,,0,0.00000000
+568,compact,Vug,blue,phantom coral,,,0,0.00000000
+569,medium,Twin,blue,twin sprout,,,0,0.00000000
+570,medium,Double point,blue,inkspots tufts,plume,puff-dark,832,0.00000000
+571,wide,Atypical habit,blue,atypical enhydro,,,0,0.00000000
+572,wide,Iceland spar,clear,iceland_spar iris_veil druzy tufts,,puff-green,626,0.00000000
+573,compact,Atypical habit,clear,atypical limonite tufts,,puff-green,832,0.00000000
+574,wide,Nailheads,blue,inkspots,plume,,0,0.00000000
+575,medium,Dogtooth,rose,enhydro,,,0,0.00000000
+576,medium,Dogtooth,honey,phantom copper_lace,,,0,0.00000000
+577,medium,Twin,tide,twin phantom copper_lace,,,0,0.00000000
+578,medium,Dogtooth,tide,phantom copper_lace,,,0,0.00000000
+579,medium,Double point,blue,inkspots,coral,,0,0.00000000
+580,medium,Double point,honey,inkspots copper_lace coral,coral,,0,0.00000000
+581,wide,Twin,fig,twin copper_lace limonite,,,0,0.00000000
+582,compact,Iceland spar,clear,iceland_spar inkspots limonite tufts,coral,needles-dark,193,0.00000000
+583,compact,Dogtooth,honey,enhydro,,,0,0.00000000
+584,wide,Vug,rose,,,,0,0.00000000
+585,medium,Twin,fig,twin zoned,,,0,0.00000000
+586,medium,Twin,rose,twin anomaly silver,,,0,0.00000000
+587,medium,Vug,tide,copper_lace limonite tufts,,needles-dark,145,0.00000000
+588,wide,Nailheads,tide,copper_lace irid,,,0,0.24116409
+589,wide,Dogtooth,tide,,,,0,0.00000000
+590,wide,Atypical habit,honey,atypical irid,,,0,0.32573328
+591,wide,Vug,blue,inkspots copper_lace tufts,plume,needles-dark,145,0.00000000
+592,medium,Twin,blue,twin inkspots,coral,,0,0.00000000
+593,none,Floater,honey,floater,,,0,0.00000000
+594,wide,Atypical habit,blue,atypical limonite irid,,,0,0.22458803
+595,wide,Iceland spar,clear,iceland_spar inkspots,plume,,0,0.00000000
+596,none,Floater,honey,floater phantom,,,0,0.00000000
+597,medium,Iceland spar,clear,iceland_spar irid druzy,,,0,0.27041006
+598,medium,Twin,rose,twin bubbles,,,0,0.00000000
+599,wide,Twin,tide,twin phantom tufts,,needles-green,193,0.00000000
+600,medium,Dogtooth,honey,,,,0,0.00000000
+601,wide,Dogtooth,blue,anomaly,,,0,0.00000000
+602,wide,Double point,clear,inkspots copper_lace irid,coral,,0,0.07356487
+603,compact,Vug,fig,copper_lace druzy bubbles,,,0,0.00000000
+604,medium,Double point,honey,zoned,,,0,0.00000000
+605,none,Floater,rose,floater phantom irid,,,0,0.09474480
+606,compact,Dogtooth,fig,inkspots irid,coral,,0,0.11156821
+607,wide,Dogtooth,honey,phantom druzy tufts,,needles-dark,145,0.00000000
+608,wide,Atypical habit,honey,atypical inkspots,coral,,0,0.00000000
+609,medium,Twin,honey,twin zoned copper_lace,,,0,0.00000000
+610,wide,Dogtooth,blue,zoned coral,,,0,0.00000000
+611,compact,Dogtooth,honey,zoned,,,0,0.00000000
+612,medium,Dogtooth,fig,anomaly druzy,,,0,0.00000000
+613,compact,Dogtooth,tide,anomaly druzy,,,0,0.00000000
+614,medium,Twin,tide,twin zoned,,,0,0.00000000
+615,compact,Vug,clear,copper_lace bubbles,,,0,0.00000000
+616,wide,Double point,blue,phantom,,,0,0.00000000
+617,medium,Dogtooth,honey,,,,0,0.00000000
+618,wide,Twin,tide,twin zoned copper_lace irid,,,0,0.10818784
+619,compact,Twin,fig,twin inkspots,plume,,0,0.00000000
+620,wide,Iceland spar,clear,iceland_spar bubbles,,,0,0.00000000
+621,none,Floater,clear,floater anomaly,,,0,0.00000000
+622,wide,Twin,rose,twin zoned irid silver,,,0,0.04823945
+623,none,Floater,blue,floater phantom,,,0,0.00000000
+624,wide,Nailheads,tide,limonite,,,0,0.00000000
+625,wide,Vug,fig,inkspots copper_lace,coral,,0,0.00000000
+626,medium,Double point,honey,phantom,,,0,0.00000000
+627,wide,Twin,rose,twin enhydro tufts,,needles-dark,145,0.00000000
+628,compact,Double point,honey,,,,0,0.00000000
+629,medium,Atypical habit,tide,atypical zoned irid,,,0,0.23766993
+630,none,Floater,honey,floater zoned,,,0,0.00000000
+631,none,Floater,blue,floater phantom,,,0,0.00000000
+632,medium,Twin,tide,twin inkspots copper_lace,plume,,0,0.00000000
+633,medium,Double point,honey,phantom sprout,,,0,0.00000000
+634,medium,Double point,tide,anomaly coral,,,0,0.00000000
+635,wide,Double point,tide,zoned irid,,,0,0.09853813
+636,medium,Double point,honey,,,,0,0.00000000
+637,medium,Twin,rose,twin inkspots silver,coral,,0,0.00000000
+638,none,Floater,clear,floater phantom irid,,,0,0.17006339
+639,wide,Twin,rose,twin limonite,,,0,0.00000000
+640,none,Floater,honey,floater inkspots,plume,,0,0.00000000
+641,wide,Atypical habit,rose,atypical inkspots limonite,coral,,0,0.00000000
+642,wide,Nailheads,clear,phantom tufts,,puff-dark,832,0.00000000
+643,wide,Dogtooth,rose,zoned bubbles,,,0,0.00000000
+644,wide,Twin,rose,twin limonite,,,0,0.00000000
+645,medium,Dogtooth,tide,copper_lace,,,0,0.00000000
+646,compact,Nailheads,tide,phantom copper_lace druzy,,,0,0.00000000
+647,medium,Vug,honey,anomaly druzy,,,0,0.00000000
+648,wide,Atypical habit,tide,atypical irid druzy,,,0,0.70064285
+649,none,Floater,rose,floater inkspots,plume,,0,0.00000000
+650,medium,Dogtooth,blue,inkspots,plume,,0,0.00000000
+651,wide,Nailheads,honey,zoned copper_lace,,,0,0.00000000
+652,compact,Nailheads,blue,phantom irid,,,0,0.10648892
+653,wide,Double point,tide,inkspots irid,coral,,0,0.13680068
+654,none,Floater,honey,floater inkspots,coral,,0,0.00000000
+655,wide,Dogtooth,fig,zoned,,,0,0.00000000
+656,medium,Dogtooth,honey,phantom,,,0,0.00000000
+657,wide,Twin,rose,twin inkspots druzy silver,coral,,0,0.00000000
+658,wide,Dogtooth,clear,inkspots irid,coral,,0,0.09860824
+659,wide,Iceland spar,clear,iceland_spar,,,0,0.00000000
+660,compact,Iceland spar,clear,iceland_spar iris_veil irid,,,0,1.00000000
+661,wide,Nailheads,tide,copper_lace coral,,,0,0.00000000
+662,medium,Double point,rose,phantom tufts,,needles-green,145,0.00000000
+663,wide,Dogtooth,tide,inkspots,coral,,0,0.00000000
+664,medium,Double point,honey,phantom,,,0,0.00000000
+665,compact,Nailheads,honey,inkspots copper_lace irid druzy,coral,,0,0.04159843
+666,wide,Atypical habit,tide,atypical inkspots,coral,,0,0.00000000
+667,wide,Iceland spar,clear,iceland_spar copper_lace,,,0,0.00000000
+668,medium,Nailheads,honey,zoned bubbles,,,0,0.00000000
+669,wide,Dogtooth,tide,inkspots,coral,,0,0.00000000
+670,wide,Twin,blue,twin copper_lace druzy,,,0,0.00000000
+671,wide,Nailheads,honey,inkspots irid sprout,plume,,0,0.06253711
+672,compact,Nailheads,rose,,,,0,0.00000000
+673,medium,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+674,wide,Twin,rose,twin phantom tufts,,needles-green,193,0.00000000
+675,medium,Double point,honey,phantom silver sprout,,,0,0.00000000
+676,medium,Nailheads,honey,phantom tufts,,needles-green,193,0.00000000
+677,medium,Dogtooth,honey,,,,0,0.00000000
+678,compact,Double point,honey,phantom,,,0,0.00000000
+679,wide,Twin,honey,twin phantom druzy silver sprout,,,0,0.00000000
+680,compact,Twin,honey,twin,,,0,0.00000000
+681,wide,Dogtooth,honey,phantom limonite tufts,,puff-dark,832,0.00000000
+682,wide,Dogtooth,blue,inkspots,coral,,0,0.00000000
+683,wide,Dogtooth,clear,inkspots irid silver tufts,coral,puff-dark,626,0.13849031
+684,medium,Twin,honey,twin inkspots irid,coral,,0,0.10406583
+685,none,Floater,blue,floater zoned,,,0,0.00000000
+686,wide,Double point,tide,inkspots,coral,,0,0.00000000
+687,wide,Nailheads,tide,zoned bubbles,,,0,0.00000000
+688,medium,Nailheads,rose,silver,,,0,0.00000000
+689,wide,Double point,blue,phantom,,,0,0.00000000
+690,compact,Double point,honey,zoned copper_lace,,,0,0.00000000
+691,medium,Twin,honey,twin,,,0,0.00000000
+692,wide,Nailheads,rose,copper_lace,,,0,0.00000000
+693,wide,Dogtooth,honey,phantom,,,0,0.00000000
+694,medium,Double point,honey,anomaly irid druzy,,,0,1.00000000
+695,wide,Nailheads,honey,phantom silver tufts,,needles-dark,145,0.00000000
+696,medium,Atypical habit,fig,atypical phantom limonite,,,0,0.00000000
+697,medium,Twin,honey,twin zoned tufts,,needles-dark,145,0.00000000
+698,compact,Nailheads,blue,inkspots irid,plume,,0,0.53501162
+699,none,Floater,honey,floater zoned,,,0,0.00000000
+700,wide,Twin,honey,twin,,,0,0.00000000
+701,medium,Double point,rose,phantom bubbles,,,0,0.00000000
+702,medium,Twin,rose,twin,,,0,0.00000000
+703,medium,Nailheads,fig,inkspots irid,coral,,0,0.11087526
+704,medium,Dogtooth,honey,phantom copper_lace,,,0,0.00000000
+705,none,Floater,blue,floater,,,0,0.00000000
+706,compact,Twin,blue,twin zoned copper_lace,,,0,0.00000000
+707,none,Floater,honey,floater phantom,,,0,0.00000000
+708,wide,Twin,honey,twin inkspots coral,coral,,0,0.00000000
+709,wide,Iceland spar,clear,iceland_spar copper_lace,,,0,0.00000000
+710,wide,Vug,honey,anomaly irid,,,0,0.09383514
+711,medium,Double point,honey,tufts,,needles-dark,145,0.00000000
+712,none,Floater,honey,floater phantom irid,,,0,0.17400165
+713,wide,Atypical habit,blue,atypical inkspots copper_lace limonite,coral,,0,0.00000000
+714,wide,Iceland spar,clear,iceland_spar phantom silver,,,0,0.00000000
+715,wide,Iceland spar,clear,iceland_spar inkspots coral,plume,,0,0.00000000
+716,wide,Twin,honey,twin zoned coral,,,0,0.00000000
+717,compact,Double point,blue,enhydro irid,,,0,0.09884159
+718,medium,Nailheads,blue,inkspots irid coral,coral,,0,0.10658022
+719,none,Floater,honey,floater phantom,,,0,0.00000000
+720,none,Floater,rose,floater,,,0,0.00000000
+721,medium,Vug,honey,zoned copper_lace coral,,,0,0.00000000
+722,wide,Atypical habit,rose,atypical zoned copper_lace bubbles,,,0,0.00000000
+723,medium,Nailheads,honey,zoned limonite,,,0,0.00000000
+724,wide,Vug,honey,zoned,,,0,0.00000000
+725,medium,Atypical habit,tide,atypical inkspots copper_lace,plume,,0,0.00000000
+726,medium,Nailheads,blue,phantom limonite druzy silver,,,0,0.00000000
+727,wide,Double point,clear,,,,0,0.00000000
+728,compact,Atypical habit,tide,atypical inkspots druzy,coral,,0,0.00000000
+729,medium,Dogtooth,honey,,,,0,0.00000000
+730,compact,Double point,honey,phantom,,,0,0.00000000
+731,compact,Twin,honey,twin,,,0,0.00000000
+732,wide,Atypical habit,honey,atypical,,,0,0.00000000
+733,compact,Twin,tide,twin inkspots,coral,,0,0.00000000
+734,compact,Iceland spar,clear,iceland_spar irid,,,0,0.18185717
+735,medium,Dogtooth,clear,,,,0,0.00000000
+736,compact,Iceland spar,clear,iceland_spar iris_veil coral,,,0,0.00000000
+737,wide,Nailheads,tide,copper_lace enhydro irid,,,0,0.07622598
+738,wide,Iceland spar,clear,iceland_spar inkspots tufts,plume,puff-green,626,0.00000000
+739,medium,Double point,rose,phantom limonite sprout,,,0,0.00000000
+740,medium,Nailheads,honey,phantom limonite bubbles,,,0,0.00000000
+741,compact,Double point,honey,zoned tufts,,needles-dark,145,0.00000000
+742,wide,Double point,rose,zoned,,,0,0.00000000
+743,medium,Atypical habit,honey,atypical inkspots tufts,plume,needles-green,145,0.00000000
+744,wide,Vug,tide,inkspots irid,coral,,0,0.07596486
+745,wide,Double point,tide,inkspots irid,plume,,0,0.12391837
+746,wide,Double point,rose,bubbles,,,0,0.00000000
+747,none,Floater,honey,floater phantom,,,0,0.00000000
+748,compact,Nailheads,rose,enhydro irid bubbles,,,0,0.11845572
+749,medium,Nailheads,blue,tufts,,needles-dark,193,0.00000000
+750,compact,Atypical habit,rose,atypical druzy,,,0,0.00000000
+751,medium,Nailheads,rose,,,,0,0.00000000
+752,wide,Double point,honey,phantom sprout,,,0,0.00000000
+753,wide,Dogtooth,honey,zoned druzy,,,0,0.00000000
+754,compact,Dogtooth,honey,zoned irid,,,0,0.14745082
+755,wide,Double point,honey,inkspots irid,plume,,0,0.04520194
+756,wide,Double point,tide,zoned,,,0,0.00000000
+757,wide,Vug,rose,limonite irid,,,0,0.07244483
+758,wide,Twin,tide,twin phantom copper_lace,,,0,0.00000000
+759,medium,Double point,rose,phantom silver,,,0,0.00000000
+760,medium,Twin,rose,twin irid,,,0,0.09091914
+761,wide,Double point,tide,phantom druzy,,,0,0.00000000
+762,wide,Double point,tide,,,,0,0.00000000
+763,wide,Vug,rose,phantom irid bubbles,,,0,0.12695936
+764,wide,Nailheads,honey,inkspots,coral,,0,0.00000000
+765,wide,Vug,clear,zoned,,,0,0.00000000
+766,compact,Vug,rose,coral,,,0,0.00000000
+767,wide,Double point,honey,silver,,,0,0.00000000
+768,medium,Dogtooth,fig,phantom tufts,,puff-green,832,0.00000000
+769,medium,Double point,honey,zoned,,,0,0.00000000
+770,wide,Twin,honey,twin enhydro irid,,,0,0.09372354
+771,wide,Twin,rose,twin copper_lace enhydro coral,,,0,0.00000000
+772,medium,Twin,tide,twin inkspots,plume,,0,0.00000000
+773,compact,Atypical habit,tide,atypical phantom,,,0,0.00000000
+774,compact,Iceland spar,clear,iceland_spar,,,0,0.00000000
+775,medium,Double point,honey,,,,0,0.00000000
+776,wide,Dogtooth,blue,irid,,,0,0.09705335
+777,wide,Atypical habit,rose,atypical tufts,,needles-green,193,0.00000000
+778,medium,Iceland spar,clear,iceland_spar copper_lace limonite,,,0,0.00000000
+779,medium,Iceland spar,clear,iceland_spar irid,,,0,0.16223789
+780,compact,Vug,tide,limonite,,,0,0.00000000
+781,medium,Iceland spar,clear,iceland_spar iris_veil irid silver,,,0,0.18058196
+782,medium,Dogtooth,rose,irid,,,0,0.09223301
+783,none,Floater,blue,floater phantom,,,0,0.00000000
+784,wide,Dogtooth,honey,,,,0,0.00000000
+785,compact,Double point,honey,inkspots irid tufts,plume,puff-green,626,0.09203960
+786,wide,Nailheads,honey,phantom copper_lace sprout,,,0,0.00000000
+787,wide,Double point,honey,coral,,,0,0.00000000
+788,medium,Dogtooth,fig,phantom limonite druzy,,,0,0.00000000
+789,medium,Nailheads,rose,inkspots,plume,,0,0.00000000
+790,compact,Nailheads,tide,phantom irid,,,0,0.11413951
+791,none,Floater,tide,floater,,,0,0.00000000
+792,medium,Double point,rose,phantom copper_lace coral,,,0,0.00000000
+793,medium,Double point,blue,copper_lace,,,0,0.00000000
+794,wide,Dogtooth,honey,inkspots,plume,,0,0.00000000
+795,none,Floater,rose,floater enhydro,,,0,0.00000000
+796,medium,Dogtooth,rose,zoned copper_lace irid druzy,,,0,0.07317219
+797,wide,Vug,blue,inkspots limonite silver,plume,,0,0.00000000
+798,none,Floater,fig,floater,,,0,0.00000000
+799,wide,Vug,rose,zoned,,,0,0.00000000
+800,medium,Dogtooth,honey,limonite irid tufts,,puff-green,832,0.05476173
+801,wide,Atypical habit,blue,atypical phantom copper_lace irid coral,,,0,0.62896775
+802,compact,Iceland spar,clear,iceland_spar tufts,,needles-dark,145,0.00000000
+803,wide,Iceland spar,clear,iceland_spar bubbles,,,0,0.00000000
+804,compact,Nailheads,rose,inkspots coral,plume,,0,0.00000000
+805,medium,Iceland spar,clear,iceland_spar copper_lace,,,0,0.00000000
+806,wide,Vug,honey,limonite sprout,,,0,0.00000000
+807,wide,Nailheads,honey,tufts,,needles-dark,145,0.00000000
+808,medium,Vug,honey,zoned tufts,,needles-dark,145,0.00000000
+809,wide,Double point,honey,phantom,,,0,0.00000000
+810,medium,Iceland spar,clear,iceland_spar irid tufts,,puff-green,832,0.24084010
+811,medium,Dogtooth,rose,copper_lace anomaly,,,0,0.00000000
+812,none,Floater,clear,floater inkspots,coral,,0,0.00000000
+813,wide,Dogtooth,blue,phantom druzy,,,0,0.00000000
+814,medium,Double point,clear,inkspots tufts,plume,needles-dark,193,0.00000000
+815,wide,Dogtooth,tide,phantom irid druzy,,,0,0.20759644
+816,medium,Twin,honey,twin,,,0,0.00000000
+817,medium,Twin,tide,twin anomaly tufts,,puff-dark,832,0.00000000
+818,compact,Nailheads,honey,irid,,,0,0.06074649
+819,medium,Dogtooth,blue,copper_lace,,,0,0.00000000
+820,compact,Double point,clear,anomaly irid,,,0,0.12655168
+821,wide,Twin,honey,twin zoned,,,0,0.00000000
+822,medium,Nailheads,honey,inkspots copper_lace,coral,,0,0.00000000
+823,wide,Nailheads,rose,copper_lace druzy,,,0,0.00000000
+824,wide,Twin,blue,twin,,,0,0.00000000
+825,medium,Vug,fig,zoned druzy,,,0,0.00000000
+826,medium,Vug,blue,tufts,,puff-dark,626,0.00000000
+827,wide,Dogtooth,rose,inkspots irid silver,coral,,0,0.16041759
+828,compact,Nailheads,honey,phantom,,,0,0.00000000
+829,wide,Vug,blue,enhydro irid tufts,,needles-green,145,0.02491786
+830,wide,Nailheads,honey,irid druzy silver,,,0,0.16519195
+831,medium,Nailheads,tide,anomaly,,,0,0.00000000
+832,medium,Nailheads,honey,zoned,,,0,0.00000000
+833,wide,Dogtooth,rose,zoned,,,0,0.00000000
+834,medium,Double point,honey,zoned,,,0,0.00000000
+835,medium,Iceland spar,clear,iceland_spar inkspots silver,coral,,0,0.00000000
+836,medium,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+837,wide,Dogtooth,tide,phantom copper_lace coral,,,0,0.00000000
+838,wide,Double point,fig,irid tufts,,needles-green,193,0.14606973
+839,wide,Dogtooth,tide,zoned irid,,,0,0.13155910
+840,compact,Vug,tide,coral,,,0,0.00000000
+841,wide,Double point,honey,zoned,,,0,0.00000000
+842,compact,Double point,tide,tufts,,puff-green,832,0.00000000
+843,wide,Dogtooth,clear,,,,0,0.00000000
+844,compact,Nailheads,fig,druzy,,,0,0.00000000
+845,wide,Dogtooth,clear,phantom irid,,,0,1.00000000
+846,medium,Dogtooth,honey,zoned,,,0,0.00000000
+847,medium,Dogtooth,blue,sprout,,,0,0.00000000
+848,medium,Double point,honey,phantom druzy,,,0,0.00000000
+849,compact,Dogtooth,honey,,,,0,0.00000000
+850,compact,Atypical habit,rose,atypical,,,0,0.00000000
+851,medium,Dogtooth,rose,inkspots,plume,,0,0.00000000
+852,compact,Double point,honey,phantom copper_lace coral,,,0,0.00000000
+853,none,Floater,rose,floater zoned,,,0,0.00000000
+854,none,Floater,tide,floater anomaly irid,,,0,0.15132052
+855,medium,Dogtooth,tide,copper_lace,,,0,0.00000000
+856,medium,Nailheads,clear,inkspots,coral,,0,0.00000000
+857,wide,Double point,honey,phantom irid silver,,,0,0.03413132
+858,wide,Double point,blue,enhydro,,,0,0.00000000
+859,wide,Twin,honey,twin tufts,,needles-green,145,0.00000000
+860,wide,Double point,honey,phantom,,,0,0.00000000
+861,medium,Vug,fig,phantom,,,0,0.00000000
+862,wide,Vug,honey,inkspots bubbles,plume,,0,0.00000000
+863,wide,Twin,honey,twin phantom,,,0,0.00000000
+864,wide,Twin,honey,twin bubbles,,,0,0.00000000
+865,wide,Dogtooth,honey,zoned copper_lace sprout,,,0,0.00000000
+866,wide,Dogtooth,rose,phantom irid,,,0,0.06101170
+867,medium,Double point,honey,zoned,,,0,0.00000000
+868,medium,Double point,tide,enhydro limonite,,,0,0.00000000
+869,wide,Vug,honey,inkspots tufts,plume,needles-dark,145,0.00000000
+870,none,Floater,rose,floater zoned,,,0,0.00000000
+871,medium,Dogtooth,honey,phantom coral,,,0,0.00000000
+872,compact,Twin,honey,twin,,,0,0.00000000
+873,medium,Twin,honey,twin zoned,,,0,0.00000000
+874,wide,Nailheads,rose,zoned druzy tufts,,puff-dark,832,0.00000000
+875,wide,Vug,honey,copper_lace enhydro druzy bubbles,,,0,0.00000000
+876,wide,Vug,honey,enhydro coral,,,0,0.00000000
+877,medium,Double point,honey,inkspots,coral,,0,0.00000000
+878,medium,Dogtooth,tide,phantom bubbles,,,0,0.00000000
+879,wide,Dogtooth,fig,irid,,,0,0.06330760
+880,compact,Nailheads,tide,enhydro,,,0,0.00000000
+881,wide,Dogtooth,tide,phantom sprout,,,0,0.00000000
+882,none,Floater,rose,floater inkspots,plume,,0,0.00000000
+883,wide,Twin,honey,twin phantom druzy,,,0,0.00000000
+884,medium,Vug,blue,phantom,,,0,0.00000000
+885,wide,Double point,honey,phantom irid,,,0,0.12067137
+886,medium,Dogtooth,tide,copper_lace druzy tufts,,needles-green,193,0.00000000
+887,none,Floater,honey,floater phantom,,,0,0.00000000
+888,none,Floater,tide,floater,,,0,0.00000000
+889,wide,Double point,rose,irid,,,0,0.11711797
+890,compact,Dogtooth,honey,anomaly coral,,,0,0.00000000
+891,medium,Iceland spar,clear,iceland_spar inkspots druzy sprout,coral,,0,0.00000000
+892,medium,Dogtooth,clear,irid,,,0,0.23255388
+893,none,Floater,honey,floater,,,0,0.00000000
+894,wide,Double point,rose,zoned druzy silver tufts,,needles-dark,145,0.00000000
+895,wide,Dogtooth,honey,inkspots druzy bubbles,coral,,0,0.00000000
+896,wide,Double point,tide,,,,0,0.00000000
+897,medium,Twin,rose,twin copper_lace coral,,,0,0.00000000
+898,medium,Twin,tide,twin phantom silver,,,0,0.00000000
+899,wide,Twin,clear,twin inkspots,coral,,0,0.00000000
+900,wide,Twin,honey,twin phantom,,,0,0.00000000
+901,wide,Dogtooth,honey,,,,0,0.00000000
+902,compact,Double point,honey,phantom coral,,,0,0.00000000
+903,medium,Vug,honey,inkspots,plume,,0,0.00000000
+904,wide,Nailheads,rose,zoned bubbles,,,0,0.00000000
+905,compact,Twin,tide,twin irid,,,0,0.17569354
+906,medium,Dogtooth,blue,druzy tufts,,puff-dark,626,0.00000000
+907,wide,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+908,medium,Vug,rose,phantom copper_lace,,,0,0.00000000
+909,medium,Vug,clear,anomaly,,,0,0.00000000
+910,wide,Nailheads,rose,irid,,,0,0.08384417
+911,medium,Dogtooth,honey,,,,0,0.00000000
+912,medium,Atypical habit,honey,atypical zoned,,,0,0.00000000
+913,medium,Double point,fig,druzy coral,,,0,0.00000000
+914,medium,Twin,honey,twin,,,0,0.00000000
+915,wide,Dogtooth,rose,phantom sprout,,,0,0.00000000
+916,compact,Dogtooth,rose,copper_lace,,,0,0.00000000
+917,compact,Dogtooth,tide,copper_lace irid,,,0,0.01955445
+918,medium,Nailheads,tide,tufts,,puff-dark,832,0.00000000
+919,wide,Atypical habit,blue,atypical bubbles,,,0,0.00000000
+920,medium,Nailheads,blue,phantom tufts,,puff-green,626,0.00000000
+921,medium,Twin,tide,twin inkspots,coral,,0,0.00000000
+922,wide,Double point,tide,,,,0,0.00000000
+923,compact,Twin,honey,twin phantom tufts,,puff-dark,626,0.00000000
+924,wide,Twin,honey,twin,,,0,0.00000000
+925,wide,Double point,honey,inkspots silver,coral,,0,0.00000000
+926,wide,Atypical habit,tide,atypical copper_lace limonite,,,0,0.00000000
+927,medium,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+928,medium,Nailheads,fig,irid bubbles,,,0,0.50115146
+929,compact,Double point,tide,enhydro druzy,,,0,0.00000000
+930,wide,Double point,honey,zoned druzy,,,0,0.00000000
+931,medium,Dogtooth,tide,bubbles,,,0,0.00000000
+932,compact,Vug,honey,anomaly sprout,,,0,0.00000000
+933,wide,Double point,fig,inkspots tufts,coral,needles-dark,193,0.00000000
+934,wide,Iceland spar,clear,iceland_spar inkspots bubbles,coral,,0,0.00000000
+935,wide,Atypical habit,tide,atypical phantom copper_lace irid bubbles,,,0,0.09055273
+936,medium,Nailheads,honey,phantom druzy,,,0,0.00000000
+937,none,Floater,tide,floater zoned,,,0,0.00000000
+938,wide,Nailheads,honey,tufts,,needles-dark,193,0.00000000
+939,wide,Double point,blue,,,,0,0.00000000
+940,wide,Double point,rose,,,,0,0.00000000
+941,compact,Nailheads,tide,druzy bubbles,,,0,0.00000000
+942,wide,Dogtooth,rose,limonite druzy,,,0,0.00000000
+943,medium,Dogtooth,clear,,,,0,0.00000000
+944,wide,Dogtooth,honey,zoned,,,0,0.00000000
+945,wide,Dogtooth,rose,phantom,,,0,0.00000000
+946,wide,Iceland spar,clear,iceland_spar limonite,,,0,0.00000000
+947,wide,Dogtooth,tide,copper_lace druzy,,,0,0.00000000
+948,wide,Vug,rose,,,,0,0.00000000
+949,wide,Dogtooth,honey,bubbles,,,0,0.00000000
+950,wide,Iceland spar,clear,iceland_spar inkspots copper_lace tufts,plume,needles-dark,193,0.00000000
+951,wide,Twin,honey,twin,,,0,0.00000000
+952,medium,Vug,tide,copper_lace limonite,,,0,0.00000000
+953,none,Floater,clear,floater,,,0,0.00000000
+954,compact,Double point,fig,,,,0,0.00000000
+955,wide,Double point,honey,copper_lace druzy coral,,,0,0.00000000
+956,wide,Double point,rose,,,,0,0.00000000
+957,medium,Double point,tide,phantom irid,,,0,0.62473234
+958,medium,Iceland spar,clear,iceland_spar limonite,,,0,0.00000000
+959,medium,Double point,honey,limonite,,,0,0.00000000
+960,none,Floater,blue,floater irid,,,0,0.09535052
+961,compact,Twin,tide,twin phantom,,,0,0.00000000
+962,medium,Vug,honey,copper_lace enhydro coral,,,0,0.00000000
+963,medium,Twin,rose,twin copper_lace tufts,,needles-dark,193,0.00000000
+964,medium,Iceland spar,clear,iceland_spar,,,0,0.00000000
+965,wide,Vug,fig,phantom copper_lace,,,0,0.00000000
+966,none,Floater,honey,floater zoned,,,0,0.00000000
+967,wide,Atypical habit,blue,atypical,,,0,0.00000000
+968,medium,Dogtooth,honey,enhydro irid,,,0,0.11465693
+969,compact,Nailheads,blue,phantom copper_lace,,,0,0.00000000
+970,wide,Twin,honey,twin inkspots,plume,,0,0.00000000
+971,wide,Vug,honey,copper_lace limonite,,,0,0.00000000
+972,wide,Double point,blue,irid druzy tufts,,puff-green,626,0.10243948
+973,none,Floater,rose,floater,,,0,0.00000000
+974,compact,Nailheads,blue,phantom irid coral,,,0,0.08729165
+975,compact,Iceland spar,clear,iceland_spar inkspots druzy silver,coral,,0,0.00000000
+976,medium,Twin,honey,twin,,,0,0.00000000
+977,medium,Twin,tide,twin phantom irid,,,0,0.10710829
+978,compact,Twin,tide,twin druzy silver,,,0,0.00000000
+979,compact,Atypical habit,tide,atypical phantom irid,,,0,0.06884433
+980,compact,Dogtooth,clear,copper_lace irid tufts,,needles-green,193,0.06637341
+981,wide,Twin,honey,twin irid silver tufts,,puff-green,832,0.02231591
+982,wide,Double point,tide,phantom,,,0,0.00000000
+983,compact,Dogtooth,tide,phantom,,,0,0.00000000
+984,wide,Nailheads,rose,anomaly,,,0,0.00000000
+985,compact,Double point,tide,inkspots irid,plume,,0,0.16934813
+986,wide,Vug,honey,phantom irid druzy,,,0,0.08954711
+987,wide,Twin,rose,twin sprout,,,0,0.00000000
+988,wide,Nailheads,blue,zoned,,,0,0.00000000
+989,wide,Dogtooth,honey,tufts,,needles-dark,145,0.00000000
+990,medium,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+991,wide,Dogtooth,honey,limonite tufts,,needles-dark,193,0.00000000
+992,wide,Vug,rose,limonite tufts,,needles-dark,145,0.00000000
+993,wide,Double point,honey,phantom bubbles,,,0,0.00000000
+994,medium,Double point,tide,silver,,,0,0.00000000
+995,none,Floater,honey,floater,,,0,0.00000000
+996,compact,Nailheads,fig,zoned copper_lace,,,0,0.00000000
+997,medium,Twin,tide,twin irid,,,0,0.71032554
+998,medium,Twin,tide,twin phantom limonite,,,0,0.00000000
+999,medium,Nailheads,rose,inkspots tufts,plume,puff-green,626,0.00000000
+1000,medium,Double point,blue,phantom silver tufts,,needles-green,145,0.00000000
+1001,none,Floater,tide,floater,,,0,0.00000000
+1002,wide,Double point,honey,,,,0,0.00000000
+1003,medium,Dogtooth,blue,,,,0,0.00000000
+1004,wide,Twin,clear,twin enhydro limonite,,,0,0.00000000
+1005,medium,Double point,honey,phantom,,,0,0.00000000
+1006,wide,Nailheads,tide,phantom irid,,,0,0.06361511
+1007,medium,Twin,rose,twin zoned,,,0,0.00000000
+1008,compact,Nailheads,rose,copper_lace enhydro irid,,,0,0.38738074
+1009,medium,Dogtooth,rose,inkspots,coral,,0,0.00000000
+1010,medium,Double point,rose,phantom irid coral,,,0,0.16622138
+1011,wide,Double point,tide,,,,0,0.00000000
+1012,compact,Vug,tide,phantom bubbles,,,0,0.00000000
+1013,none,Floater,tide,floater irid,,,0,0.12957628
+1014,wide,Iceland spar,clear,iceland_spar tufts,,needles-green,193,0.00000000
+1015,medium,Atypical habit,honey,atypical phantom limonite,,,0,0.00000000
+1016,compact,Vug,honey,phantom,,,0,0.00000000
+1017,medium,Iceland spar,clear,iceland_spar iris_veil copper_lace druzy,,,0,0.00000000
+1018,wide,Dogtooth,rose,inkspots copper_lace,coral,,0,0.00000000
+1019,compact,Double point,blue,zoned limonite,,,0,0.00000000
+1020,medium,Double point,rose,phantom limonite,,,0,0.00000000
+1021,medium,Dogtooth,honey,irid,,,0,0.08084853
+1022,medium,Double point,tide,enhydro,,,0,0.00000000
+1023,wide,Double point,blue,zoned silver sprout,,,0,0.00000000
+1024,medium,Twin,tide,twin zoned copper_lace,,,0,0.00000000
+1025,compact,Double point,tide,irid silver,,,0,0.07993017
+1026,medium,Dogtooth,clear,inkspots,coral,,0,0.00000000
+1027,medium,Double point,fig,phantom,,,0,0.00000000
+1028,medium,Double point,rose,,,,0,0.00000000
+1029,medium,Dogtooth,honey,phantom sprout,,,0,0.00000000
+1030,none,Floater,rose,floater anomaly,,,0,0.00000000
+1031,medium,Dogtooth,rose,phantom,,,0,0.00000000
+1032,wide,Atypical habit,rose,atypical sprout,,,0,0.00000000
+1033,wide,Twin,tide,twin anomaly,,,0,0.00000000
+1034,wide,Double point,rose,,,,0,0.00000000
+1035,none,Floater,tide,floater phantom,,,0,0.00000000
+1036,medium,Double point,honey,enhydro,,,0,0.00000000
+1037,wide,Twin,blue,twin copper_lace druzy bubbles,,,0,0.00000000
+1038,wide,Dogtooth,tide,inkspots copper_lace,coral,,0,0.00000000
+1039,compact,Twin,honey,twin phantom copper_lace,,,0,0.00000000
+1040,wide,Vug,tide,phantom copper_lace limonite druzy,,,0,0.00000000
+1041,compact,Nailheads,honey,zoned druzy silver,,,0,0.00000000
+1042,compact,Double point,tide,phantom,,,0,0.00000000
+1043,compact,Dogtooth,fig,silver bubbles,,,0,0.00000000
+1044,none,Floater,clear,floater,,,0,0.00000000
+1045,medium,Dogtooth,blue,enhydro bubbles,,,0,0.00000000
+1046,medium,Dogtooth,tide,inkspots irid,plume,,0,0.07957613
+1047,compact,Twin,rose,twin phantom,,,0,0.00000000
+1048,wide,Vug,clear,inkspots druzy tufts,plume,puff-green,832,0.00000000
+1049,medium,Atypical habit,honey,atypical copper_lace,,,0,0.00000000
+1050,none,Floater,clear,floater phantom,,,0,0.00000000
+1051,wide,Dogtooth,rose,zoned,,,0,0.00000000
+1052,wide,Iceland spar,clear,iceland_spar inkspots irid,coral,,0,0.12893166
+1053,medium,Atypical habit,tide,atypical irid,,,0,0.10832495
+1054,compact,Dogtooth,honey,bubbles,,,0,0.00000000
+1055,medium,Twin,blue,twin zoned coral,,,0,0.00000000
+1056,medium,Dogtooth,tide,copper_lace anomaly coral,,,0,0.00000000
+1057,wide,Atypical habit,clear,atypical sprout,,,0,0.00000000
+1058,wide,Double point,rose,enhydro,,,0,0.00000000
+1059,compact,Dogtooth,rose,zoned,,,0,0.00000000
+1060,compact,Vug,rose,phantom sprout,,,0,0.00000000
+1061,wide,Vug,honey,,,,0,0.00000000
+1062,medium,Dogtooth,rose,anomaly druzy tufts,,needles-green,145,0.00000000
+1063,medium,Twin,rose,twin enhydro bubbles,,,0,0.00000000
+1064,wide,Dogtooth,honey,phantom limonite tufts,,puff-green,626,0.00000000
+1065,wide,Atypical habit,blue,atypical phantom copper_lace irid tufts,,needles-dark,145,0.05056092
+1066,wide,Twin,rose,twin inkspots limonite,coral,,0,0.00000000
+1067,compact,Atypical habit,honey,atypical inkspots irid,plume,,0,0.18098637
+1068,wide,Vug,fig,anomaly,,,0,0.00000000
+1069,compact,Iceland spar,clear,iceland_spar inkspots bubbles,coral,,0,0.00000000
+1070,wide,Vug,rose,phantom,,,0,0.00000000
+1071,medium,Vug,tide,anomaly,,,0,0.00000000
+1072,compact,Dogtooth,honey,copper_lace,,,0,0.00000000
+1073,compact,Twin,blue,twin zoned irid,,,0,0.07099620
+1074,medium,Iceland spar,clear,iceland_spar iris_veil irid coral,,,0,0.11167487
+1075,wide,Nailheads,fig,,,,0,0.00000000
+1076,wide,Double point,honey,irid tufts,,puff-green,626,0.13635919
+1077,wide,Atypical habit,fig,atypical zoned copper_lace irid,,,0,0.11979046
+1078,medium,Atypical habit,honey,atypical irid,,,0,0.09767678
+1079,wide,Dogtooth,clear,phantom copper_lace druzy coral,,,0,0.00000000
+1080,medium,Dogtooth,rose,inkspots irid silver coral,coral,,0,0.24400906
+1081,wide,Twin,rose,twin enhydro irid bubbles,,,0,0.10362252
+1082,wide,Twin,honey,twin inkspots tufts,coral,puff-green,832,0.00000000
+1083,wide,Dogtooth,tide,copper_lace coral,,,0,0.00000000
+1084,wide,Double point,rose,enhydro,,,0,0.00000000
+1085,compact,Twin,rose,twin phantom copper_lace,,,0,0.00000000
+1086,compact,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1087,wide,Iceland spar,clear,iceland_spar irid druzy,,,0,0.12799499
+1088,medium,Vug,rose,bubbles,,,0,0.00000000
+1089,medium,Double point,clear,phantom,,,0,0.00000000
+1090,compact,Dogtooth,rose,irid coral,,,0,0.11908851
+1091,wide,Vug,tide,inkspots coral,plume,,0,0.00000000
+1092,medium,Twin,blue,twin,,,0,0.00000000
+1093,none,Floater,tide,floater inkspots,coral,,0,0.00000000
+1094,wide,Vug,tide,phantom copper_lace irid,,,0,0.09630132
+1095,wide,Dogtooth,tide,phantom,,,0,0.00000000
+1096,medium,Twin,blue,twin zoned,,,0,0.00000000
+1097,wide,Twin,clear,twin limonite bubbles,,,0,0.00000000
+1098,medium,Vug,rose,zoned,,,0,0.00000000
+1099,compact,Nailheads,blue,,,,0,0.00000000
+1100,wide,Dogtooth,honey,sprout,,,0,0.00000000
+1101,compact,Vug,clear,enhydro,,,0,0.00000000
+1102,wide,Iceland spar,clear,iceland_spar tufts,,needles-green,193,0.00000000
+1103,wide,Dogtooth,tide,phantom irid,,,0,0.12345103
+1104,medium,Double point,rose,inkspots coral,coral,,0,0.00000000
+1105,wide,Twin,blue,twin anomaly tufts,,puff-green,832,0.00000000
+1106,wide,Iceland spar,clear,iceland_spar inkspots irid druzy tufts,coral,puff-green,626,0.17112325
+1107,medium,Twin,tide,twin limonite tufts,,needles-dark,193,0.00000000
+1108,none,Floater,tide,floater,,,0,0.00000000
+1109,medium,Twin,rose,twin zoned,,,0,0.00000000
+1110,none,Floater,honey,floater enhydro irid,,,0,0.16667181
+1111,wide,Double point,tide,phantom,,,0,0.00000000
+1112,none,Floater,tide,floater phantom,,,0,0.00000000
+1113,wide,Double point,fig,inkspots,plume,,0,0.00000000
+1114,compact,Dogtooth,honey,zoned copper_lace,,,0,0.00000000
+1115,medium,Vug,honey,phantom,,,0,0.00000000
+1116,none,Floater,honey,floater zoned irid,,,0,0.34913801
+1117,wide,Double point,honey,copper_lace,,,0,0.00000000
+1118,wide,Double point,clear,bubbles,,,0,0.00000000
+1119,wide,Double point,honey,zoned irid silver coral,,,0,0.05116064
+1120,wide,Twin,fig,twin phantom,,,0,0.00000000
+1121,compact,Twin,tide,twin inkspots druzy,coral,,0,0.00000000
+1122,wide,Double point,blue,phantom irid tufts,,puff-dark,832,0.04084861
+1123,compact,Iceland spar,clear,iceland_spar inkspots irid,coral,,0,0.11944083
+1124,medium,Atypical habit,fig,atypical silver tufts,,needles-green,193,0.00000000
+1125,compact,Nailheads,honey,coral,,,0,0.00000000
+1126,wide,Nailheads,honey,,,,0,0.00000000
+1127,medium,Nailheads,blue,enhydro tufts,,needles-dark,193,0.00000000
+1128,none,Floater,rose,floater phantom,,,0,0.00000000
+1129,medium,Vug,honey,inkspots coral,plume,,0,0.00000000
+1130,medium,Nailheads,honey,anomaly tufts,,puff-green,626,0.00000000
+1131,wide,Twin,rose,twin druzy silver,,,0,0.00000000
+1132,wide,Twin,clear,twin phantom irid,,,0,0.07934085
+1133,wide,Double point,honey,zoned bubbles,,,0,0.00000000
+1134,none,Floater,honey,floater inkspots,coral,,0,0.00000000
+1135,compact,Double point,tide,anomaly,,,0,0.00000000
+1136,wide,Nailheads,fig,zoned,,,0,0.00000000
+1137,wide,Dogtooth,rose,phantom bubbles,,,0,0.00000000
+1138,medium,Double point,tide,,,,0,0.00000000
+1139,medium,Dogtooth,blue,inkspots,plume,,0,0.00000000
+1140,medium,Twin,tide,twin anomaly,,,0,0.00000000
+1141,wide,Twin,rose,twin phantom,,,0,0.00000000
+1142,none,Floater,honey,floater,,,0,0.00000000
+1143,compact,Dogtooth,honey,irid druzy coral,,,0,0.10150226
+1144,medium,Vug,honey,coral,,,0,0.00000000
+1145,medium,Twin,honey,twin inkspots copper_lace coral,plume,,0,0.00000000
+1146,none,Floater,clear,floater inkspots,plume,,0,0.00000000
+1147,compact,Nailheads,honey,tufts,,needles-green,193,0.00000000
+1148,none,Floater,honey,floater,,,0,0.00000000
+1149,wide,Double point,honey,zoned copper_lace,,,0,0.00000000
+1150,wide,Nailheads,honey,inkspots druzy sprout,coral,,0,0.00000000
+1151,wide,Vug,clear,zoned silver sprout,,,0,0.00000000
+1152,compact,Vug,fig,,,,0,0.00000000
+1153,medium,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+1154,wide,Twin,honey,twin zoned limonite,,,0,0.00000000
+1155,medium,Nailheads,honey,druzy tufts,,puff-dark,626,0.00000000
+1156,wide,Double point,fig,copper_lace,,,0,0.00000000
+1157,compact,Twin,rose,twin,,,0,0.00000000
+1158,wide,Twin,blue,twin phantom copper_lace,,,0,0.00000000
+1159,medium,Twin,tide,twin,,,0,0.00000000
+1160,compact,Vug,rose,coral,,,0,0.00000000
+1161,medium,Double point,rose,enhydro tufts,,needles-dark,193,0.00000000
+1162,medium,Dogtooth,blue,inkspots copper_lace,coral,,0,0.00000000
+1163,wide,Twin,blue,twin phantom,,,0,0.00000000
+1164,wide,Iceland spar,clear,iceland_spar inkspots limonite,coral,,0,0.00000000
+1165,wide,Twin,tide,twin phantom tufts,,needles-dark,193,0.00000000
+1166,medium,Twin,blue,twin phantom tufts,,needles-dark,193,0.00000000
+1167,compact,Twin,honey,twin phantom sprout,,,0,0.00000000
+1168,wide,Vug,honey,copper_lace limonite,,,0,0.00000000
+1169,medium,Dogtooth,honey,sprout,,,0,0.00000000
+1170,compact,Nailheads,rose,phantom copper_lace,,,0,0.00000000
+1171,medium,Atypical habit,fig,atypical phantom irid druzy,,,0,0.09872045
+1172,wide,Twin,honey,twin phantom limonite irid,,,0,0.09118759
+1173,wide,Dogtooth,blue,phantom copper_lace bubbles,,,0,0.00000000
+1174,wide,Double point,honey,phantom,,,0,0.00000000
+1175,medium,Vug,tide,phantom irid,,,0,0.08138374
+1176,medium,Iceland spar,clear,iceland_spar iris_veil copper_lace irid coral,,,0,0.12593914
+1177,wide,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1178,wide,Double point,honey,phantom,,,0,0.00000000
+1179,medium,Vug,honey,phantom coral,,,0,0.00000000
+1180,medium,Nailheads,fig,silver tufts,,puff-dark,832,0.00000000
+1181,wide,Dogtooth,honey,phantom druzy coral,,,0,0.00000000
+1182,wide,Dogtooth,clear,,,,0,0.00000000
+1183,wide,Dogtooth,honey,anomaly irid,,,0,0.10086279
+1184,wide,Twin,honey,twin phantom limonite silver coral,,,0,0.00000000
+1185,compact,Double point,honey,,,,0,0.00000000
+1186,medium,Dogtooth,blue,inkspots silver,coral,,0,0.00000000
+1187,wide,Double point,rose,druzy,,,0,0.00000000
+1188,wide,Double point,fig,phantom limonite,,,0,0.00000000
+1189,wide,Double point,honey,inkspots silver,plume,,0,0.00000000
+1190,wide,Atypical habit,rose,atypical inkspots druzy,plume,,0,0.00000000
+1191,wide,Twin,tide,twin phantom,,,0,0.00000000
+1192,medium,Vug,honey,silver,,,0,0.00000000
+1193,wide,Twin,rose,twin phantom,,,0,0.00000000
+1194,wide,Dogtooth,honey,zoned copper_lace,,,0,0.00000000
+1195,wide,Dogtooth,blue,zoned tufts,,puff-dark,832,0.00000000
+1196,compact,Nailheads,honey,,,,0,0.00000000
+1197,none,Floater,blue,floater inkspots,plume,,0,0.00000000
+1198,compact,Iceland spar,clear,iceland_spar phantom,,,0,0.00000000
+1199,compact,Double point,rose,phantom,,,0,0.00000000
+1200,medium,Twin,tide,twin zoned,,,0,0.00000000
+1201,compact,Double point,clear,inkspots bubbles,plume,,0,0.00000000
+1202,none,Floater,rose,floater anomaly,,,0,0.00000000
+1203,wide,Twin,honey,twin inkspots copper_lace,plume,,0,0.00000000
+1204,wide,Nailheads,fig,phantom,,,0,0.00000000
+1205,compact,Nailheads,honey,phantom copper_lace irid tufts,,puff-dark,626,0.13118431
+1206,compact,Vug,honey,copper_lace enhydro irid,,,0,0.11027801
+1207,compact,Double point,honey,phantom irid,,,0,0.48961473
+1208,medium,Double point,clear,,,,0,0.00000000
+1209,wide,Atypical habit,honey,atypical zoned,,,0,0.00000000
+1210,wide,Double point,tide,,,,0,0.00000000
+1211,medium,Dogtooth,tide,zoned irid druzy tufts,,needles-green,145,0.04850693
+1212,none,Floater,rose,floater,,,0,0.00000000
+1213,medium,Vug,rose,zoned tufts,,puff-dark,832,0.00000000
+1214,wide,Iceland spar,clear,iceland_spar bubbles,,,0,0.00000000
+1215,wide,Nailheads,honey,inkspots bubbles,plume,,0,0.00000000
+1216,wide,Dogtooth,honey,copper_lace tufts,,needles-dark,193,0.00000000
+1217,wide,Double point,tide,phantom copper_lace,,,0,0.00000000
+1218,compact,Dogtooth,honey,inkspots limonite tufts,coral,puff-green,832,0.00000000
+1219,compact,Vug,honey,phantom,,,0,0.00000000
+1220,wide,Vug,rose,inkspots limonite,coral,,0,0.00000000
+1221,compact,Dogtooth,clear,,,,0,0.00000000
+1222,compact,Nailheads,tide,limonite,,,0,0.00000000
+1223,medium,Double point,tide,,,,0,0.00000000
+1224,medium,Dogtooth,honey,zoned irid,,,0,0.09544697
+1225,wide,Vug,honey,phantom,,,0,0.00000000
+1226,wide,Atypical habit,rose,atypical inkspots irid bubbles,plume,,0,0.12434720
+1227,wide,Iceland spar,clear,iceland_spar inkspots copper_lace,coral,,0,0.00000000
+1228,wide,Vug,fig,zoned bubbles,,,0,0.00000000
+1229,medium,Vug,honey,,,,0,0.00000000
+1230,wide,Vug,honey,inkspots irid silver tufts,coral,needles-dark,193,0.10914565
+1231,wide,Atypical habit,blue,atypical druzy,,,0,0.00000000
+1232,wide,Twin,blue,twin,,,0,0.00000000
+1233,medium,Atypical habit,fig,atypical inkspots,coral,,0,0.00000000
+1234,wide,Nailheads,honey,irid,,,0,0.12891174
+1235,medium,Twin,blue,twin druzy,,,0,0.00000000
+1236,wide,Dogtooth,rose,limonite,,,0,0.00000000
+1237,medium,Iceland spar,clear,iceland_spar iris_veil copper_lace sprout,,,0,0.00000000
+1238,medium,Dogtooth,honey,inkspots limonite tufts,coral,needles-green,145,0.00000000
+1239,compact,Vug,honey,enhydro druzy bubbles,,,0,0.00000000
+1240,medium,Dogtooth,rose,phantom,,,0,0.00000000
+1241,none,Floater,clear,floater inkspots,plume,,0,0.00000000
+1242,compact,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+1243,wide,Double point,honey,inkspots druzy coral,coral,,0,0.00000000
+1244,none,Floater,fig,floater inkspots,plume,,0,0.00000000
+1245,none,Floater,honey,floater inkspots,plume,,0,0.00000000
+1246,wide,Double point,honey,irid sprout,,,0,0.06054742
+1247,compact,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1248,compact,Dogtooth,clear,enhydro,,,0,0.00000000
+1249,wide,Double point,rose,druzy,,,0,0.00000000
+1250,wide,Nailheads,blue,phantom druzy silver bubbles,,,0,0.00000000
+1251,wide,Dogtooth,blue,,,,0,0.00000000
+1252,compact,Nailheads,tide,phantom limonite irid sprout,,,0,0.04080079
+1253,medium,Nailheads,blue,anomaly coral,,,0,0.00000000
+1254,medium,Twin,honey,twin,,,0,0.00000000
+1255,wide,Vug,honey,enhydro limonite,,,0,0.00000000
+1256,medium,Vug,honey,inkspots,coral,,0,0.00000000
+1257,wide,Nailheads,blue,phantom irid tufts,,needles-dark,145,0.14555717
+1258,compact,Double point,honey,phantom druzy,,,0,0.00000000
+1259,wide,Twin,rose,twin zoned,,,0,0.00000000
+1260,wide,Double point,blue,sprout,,,0,0.00000000
+1261,medium,Dogtooth,honey,inkspots limonite silver,plume,,0,0.00000000
+1262,medium,Vug,rose,inkspots,coral,,0,0.00000000
+1263,wide,Vug,tide,zoned irid druzy,,,0,0.08676102
+1264,medium,Double point,blue,,,,0,0.00000000
+1265,wide,Atypical habit,honey,atypical zoned bubbles,,,0,0.00000000
+1266,medium,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1267,none,Floater,blue,floater,,,0,0.00000000
+1268,wide,Double point,fig,zoned bubbles,,,0,0.00000000
+1269,none,Floater,tide,floater zoned,,,0,0.00000000
+1270,compact,Dogtooth,tide,phantom copper_lace,,,0,0.00000000
+1271,wide,Vug,honey,limonite,,,0,0.00000000
+1272,medium,Twin,rose,twin,,,0,0.00000000
+1273,none,Floater,blue,floater inkspots,coral,,0,0.00000000
+1274,wide,Double point,rose,phantom,,,0,0.00000000
+1275,wide,Dogtooth,honey,zoned silver,,,0,0.00000000
+1276,wide,Twin,blue,twin enhydro,,,0,0.00000000
+1277,wide,Dogtooth,honey,phantom irid,,,0,0.44632477
+1278,medium,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+1279,wide,Dogtooth,honey,inkspots,plume,,0,0.00000000
+1280,compact,Atypical habit,rose,atypical copper_lace limonite,,,0,0.00000000
+1281,wide,Twin,honey,twin limonite,,,0,0.00000000
+1282,compact,Vug,rose,silver,,,0,0.00000000
+1283,wide,Dogtooth,tide,zoned bubbles,,,0,0.00000000
+1284,none,Floater,clear,floater zoned,,,0,0.00000000
+1285,wide,Twin,blue,twin zoned,,,0,0.00000000
+1286,none,Floater,tide,floater inkspots irid,plume,,0,0.21039897
+1287,wide,Nailheads,clear,phantom,,,0,0.00000000
+1288,medium,Dogtooth,honey,zoned irid,,,0,0.10459976
+1289,wide,Double point,honey,inkspots copper_lace irid coral,coral,,0,0.27531167
+1290,medium,Dogtooth,tide,zoned copper_lace druzy,,,0,0.00000000
+1291,wide,Iceland spar,clear,iceland_spar irid,,,0,0.25291711
+1292,wide,Double point,blue,bubbles,,,0,0.00000000
+1293,compact,Dogtooth,blue,anomaly,,,0,0.00000000
+1294,wide,Vug,rose,,,,0,0.00000000
+1295,none,Floater,rose,floater,,,0,0.00000000
+1296,wide,Nailheads,blue,zoned,,,0,0.00000000
+1297,medium,Iceland spar,clear,iceland_spar copper_lace,,,0,0.00000000
+1298,medium,Dogtooth,clear,phantom copper_lace tufts,,needles-green,145,0.00000000
+1299,wide,Twin,fig,twin copper_lace limonite coral,,,0,0.00000000
+1300,wide,Dogtooth,tide,inkspots limonite,coral,,0,0.00000000
+1301,wide,Double point,clear,copper_lace enhydro limonite coral,,,0,0.00000000
+1302,wide,Twin,tide,twin druzy coral,,,0,0.00000000
+1303,wide,Vug,honey,phantom irid,,,0,0.11865040
+1304,wide,Iceland spar,clear,iceland_spar inkspots tufts,coral,puff-green,832,0.00000000
+1305,wide,Dogtooth,honey,phantom,,,0,0.00000000
+1306,wide,Double point,honey,phantom bubbles,,,0,0.00000000
+1307,medium,Dogtooth,fig,,,,0,0.00000000
+1308,medium,Double point,tide,phantom irid druzy,,,0,0.04373319
+1309,wide,Vug,rose,inkspots sprout,coral,,0,0.00000000
+1310,none,Floater,honey,floater inkspots,coral,,0,0.00000000
+1311,compact,Twin,tide,twin inkspots,plume,,0,0.00000000
+1312,none,Floater,honey,floater phantom irid,,,0,0.27093659
+1313,medium,Twin,honey,twin phantom limonite coral,,,0,0.00000000
+1314,wide,Vug,honey,zoned sprout,,,0,0.00000000
+1315,wide,Double point,fig,druzy,,,0,0.00000000
+1316,wide,Atypical habit,rose,atypical copper_lace,,,0,0.00000000
+1317,medium,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+1318,compact,Double point,tide,inkspots,plume,,0,0.00000000
+1319,medium,Double point,honey,inkspots,plume,,0,0.00000000
+1320,none,Floater,blue,floater zoned,,,0,0.00000000
+1321,wide,Dogtooth,rose,,,,0,0.00000000
+1322,medium,Dogtooth,tide,phantom,,,0,0.00000000
+1323,wide,Dogtooth,honey,inkspots tufts,plume,needles-green,193,0.00000000
+1324,compact,Twin,clear,twin inkspots copper_lace druzy,coral,,0,0.00000000
+1325,wide,Double point,honey,phantom tufts,,needles-green,145,0.00000000
+1326,wide,Iceland spar,clear,iceland_spar phantom limonite irid silver,,,0,0.17914306
+1327,wide,Iceland spar,clear,iceland_spar inkspots tufts,coral,puff-green,626,0.00000000
+1328,wide,Dogtooth,tide,copper_lace druzy,,,0,0.00000000
+1329,medium,Twin,rose,twin inkspots bubbles,coral,,0,0.00000000
+1330,wide,Atypical habit,honey,atypical copper_lace,,,0,0.00000000
+1331,compact,Dogtooth,tide,inkspots limonite,plume,,0,0.00000000
+1332,wide,Double point,tide,irid,,,0,0.08882665
+1333,compact,Twin,honey,twin copper_lace,,,0,0.00000000
+1334,wide,Nailheads,fig,phantom copper_lace sprout,,,0,0.00000000
+1335,compact,Vug,clear,phantom,,,0,0.00000000
+1336,wide,Double point,tide,phantom limonite,,,0,0.00000000
+1337,medium,Twin,blue,twin phantom,,,0,0.00000000
+1338,medium,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+1339,medium,Vug,fig,inkspots irid bubbles,coral,,0,0.08370970
+1340,medium,Vug,rose,phantom irid,,,0,0.35978208
+1341,wide,Double point,tide,phantom,,,0,0.00000000
+1342,none,Floater,rose,floater inkspots,plume,,0,0.00000000
+1343,wide,Dogtooth,tide,,,,0,0.00000000
+1344,wide,Double point,tide,irid,,,0,0.15145038
+1345,wide,Double point,fig,phantom coral,,,0,0.00000000
+1346,medium,Atypical habit,fig,atypical zoned tufts,,needles-dark,145,0.00000000
+1347,wide,Iceland spar,clear,iceland_spar limonite,,,0,0.00000000
+1348,compact,Double point,honey,irid,,,0,0.36894282
+1349,none,Floater,tide,floater irid,,,0,0.21803231
+1350,medium,Atypical habit,rose,atypical phantom,,,0,0.00000000
+1351,compact,Vug,honey,,,,0,0.00000000
+1352,medium,Twin,honey,twin inkspots,coral,,0,0.00000000
+1353,wide,Double point,rose,copper_lace sprout,,,0,0.00000000
+1354,compact,Dogtooth,tide,inkspots druzy,plume,,0,0.00000000
+1355,medium,Atypical habit,tide,atypical inkspots irid,plume,,0,0.06260846
+1356,wide,Iceland spar,clear,iceland_spar inkspots limonite irid sprout,plume,,0,0.14397719
+1357,wide,Double point,honey,phantom irid tufts,,needles-dark,145,0.43096942
+1358,medium,Nailheads,honey,,,,0,0.00000000
+1359,medium,Dogtooth,blue,phantom copper_lace,,,0,0.00000000
+1360,medium,Dogtooth,honey,tufts,,puff-green,626,0.00000000
+1361,wide,Twin,blue,twin inkspots tufts,plume,puff-green,626,0.00000000
+1362,wide,Nailheads,fig,,,,0,0.00000000
+1363,compact,Dogtooth,honey,,,,0,0.00000000
+1364,compact,Dogtooth,honey,anomaly druzy,,,0,0.00000000
+1365,wide,Twin,honey,twin irid,,,0,0.50568772
+1366,none,Floater,tide,floater phantom,,,0,0.00000000
+1367,compact,Double point,tide,copper_lace irid sprout,,,0,0.07609147
+1368,wide,Atypical habit,tide,atypical inkspots copper_lace druzy,coral,,0,0.00000000
+1369,compact,Iceland spar,clear,iceland_spar copper_lace irid,,,0,0.09147213
+1370,compact,Double point,blue,inkspots copper_lace druzy tufts,plume,puff-green,626,0.00000000
+1371,wide,Dogtooth,tide,zoned,,,0,0.00000000
+1372,wide,Nailheads,blue,phantom druzy bubbles,,,0,0.00000000
+1373,compact,Iceland spar,clear,iceland_spar inkspots irid coral,plume,,0,0.30585295
+1374,medium,Dogtooth,honey,zoned copper_lace druzy bubbles,,,0,0.00000000
+1375,none,Floater,fig,floater phantom,,,0,0.00000000
+1376,wide,Iceland spar,clear,iceland_spar enhydro druzy silver,,,0,0.00000000
+1377,medium,Vug,honey,phantom,,,0,0.00000000
+1378,none,Floater,honey,floater,,,0,0.00000000
+1379,compact,Nailheads,honey,phantom druzy,,,0,0.00000000
+1380,medium,Twin,tide,twin zoned coral,,,0,0.00000000
+1381,wide,Twin,tide,twin,,,0,0.00000000
+1382,wide,Double point,tide,phantom,,,0,0.00000000
+1383,wide,Dogtooth,honey,anomaly,,,0,0.00000000
+1384,wide,Dogtooth,rose,phantom copper_lace,,,0,0.00000000
+1385,medium,Iceland spar,clear,iceland_spar inkspots tufts,coral,needles-green,145,0.00000000
+1386,wide,Iceland spar,clear,iceland_spar inkspots druzy tufts,coral,needles-green,145,0.00000000
+1387,medium,Dogtooth,honey,phantom irid bubbles,,,0,0.12813303
+1388,wide,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1389,wide,Twin,honey,twin,,,0,0.00000000
+1390,compact,Vug,fig,phantom copper_lace limonite druzy,,,0,0.00000000
+1391,wide,Vug,tide,zoned limonite,,,0,0.00000000
+1392,compact,Dogtooth,blue,tufts,,needles-green,193,0.00000000
+1393,none,Floater,blue,floater phantom irid,,,0,0.12537869
+1394,wide,Iceland spar,clear,iceland_spar limonite druzy,,,0,0.00000000
+1395,compact,Dogtooth,honey,phantom druzy coral,,,0,0.00000000
+1396,compact,Vug,honey,zoned coral,,,0,0.00000000
+1397,compact,Twin,honey,twin inkspots copper_lace bubbles,plume,,0,0.00000000
+1398,medium,Vug,honey,sprout,,,0,0.00000000
+1399,medium,Nailheads,rose,inkspots limonite silver,plume,,0,0.00000000
+1400,none,Floater,rose,floater phantom,,,0,0.00000000
+1401,medium,Twin,honey,twin zoned limonite irid,,,0,0.04384358
+1402,wide,Dogtooth,honey,tufts,,puff-green,626,0.00000000
+1403,wide,Nailheads,honey,zoned tufts,,puff-dark,626,0.00000000
+1404,wide,Nailheads,honey,anomaly irid tufts,,needles-green,145,0.08770385
+1405,wide,Twin,tide,twin enhydro,,,0,0.00000000
+1406,medium,Double point,blue,tufts,,puff-green,832,0.00000000
+1407,wide,Dogtooth,tide,inkspots,plume,,0,0.00000000
+1408,wide,Twin,tide,twin inkspots tufts,plume,needles-dark,145,0.00000000
+1409,wide,Nailheads,fig,enhydro druzy,,,0,0.00000000
+1410,medium,Dogtooth,honey,zoned,,,0,0.00000000
+1411,wide,Dogtooth,tide,phantom,,,0,0.00000000
+1412,wide,Nailheads,honey,irid,,,0,0.04416830
+1413,wide,Vug,honey,anomaly bubbles,,,0,0.00000000
+1414,none,Floater,tide,floater phantom,,,0,0.00000000
+1415,compact,Dogtooth,tide,inkspots limonite,coral,,0,0.00000000
+1416,medium,Dogtooth,honey,zoned,,,0,0.00000000
+1417,wide,Dogtooth,rose,inkspots coral,coral,,0,0.00000000
+1418,medium,Double point,honey,druzy silver,,,0,0.00000000
+1419,medium,Nailheads,rose,limonite irid bubbles,,,0,0.09136512
+1420,none,Floater,blue,floater phantom,,,0,0.00000000
+1421,wide,Iceland spar,clear,iceland_spar irid,,,0,0.17185359
+1422,medium,Double point,honey,enhydro druzy,,,0,0.00000000
+1423,medium,Dogtooth,tide,,,,0,0.00000000
+1424,medium,Dogtooth,honey,phantom silver,,,0,0.00000000
+1425,wide,Dogtooth,clear,phantom copper_lace,,,0,0.00000000
+1426,wide,Twin,honey,twin irid,,,0,0.02306671
+1427,medium,Double point,rose,inkspots tufts,plume,needles-green,193,0.00000000
+1428,compact,Double point,rose,phantom copper_lace,,,0,0.00000000
+1429,compact,Nailheads,tide,phantom druzy,,,0,0.00000000
+1430,compact,Nailheads,honey,copper_lace enhydro,,,0,0.00000000
+1431,wide,Atypical habit,honey,atypical enhydro,,,0,0.00000000
+1432,wide,Dogtooth,honey,,,,0,0.00000000
+1433,wide,Vug,honey,phantom,,,0,0.00000000
+1434,wide,Double point,honey,,,,0,0.00000000
+1435,medium,Nailheads,blue,copper_lace enhydro bubbles,,,0,0.00000000
+1436,medium,Nailheads,rose,phantom,,,0,0.00000000
+1437,wide,Dogtooth,tide,phantom,,,0,0.00000000
+1438,medium,Dogtooth,honey,phantom,,,0,0.00000000
+1439,wide,Nailheads,blue,zoned irid,,,0,0.14945176
+1440,medium,Dogtooth,blue,copper_lace anomaly,,,0,0.00000000
+1441,medium,Twin,tide,twin copper_lace anomaly sprout,,,0,0.00000000
+1442,medium,Double point,blue,zoned silver,,,0,0.00000000
+1443,none,Floater,rose,floater,,,0,0.00000000
+1444,wide,Twin,honey,twin irid sprout,,,0,0.14838032
+1445,medium,Iceland spar,clear,iceland_spar inkspots,coral,,0,0.00000000
+1446,medium,Atypical habit,rose,atypical zoned silver,,,0,0.00000000
+1447,compact,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+1448,wide,Dogtooth,rose,,,,0,0.00000000
+1449,wide,Iceland spar,clear,iceland_spar inkspots copper_lace tufts,coral,needles-dark,145,0.00000000
+1450,wide,Nailheads,rose,druzy tufts,,puff-green,832,0.00000000
+1451,wide,Double point,blue,coral,,,0,0.00000000
+1452,wide,Twin,fig,twin phantom druzy,,,0,0.00000000
+1453,wide,Twin,tide,twin inkspots,coral,,0,0.00000000
+1454,compact,Dogtooth,blue,inkspots,plume,,0,0.00000000
+1455,wide,Dogtooth,rose,inkspots tufts,coral,needles-dark,145,0.00000000
+1456,medium,Twin,clear,twin zoned irid,,,0,0.08907609
+1457,medium,Iceland spar,clear,iceland_spar inkspots druzy,plume,,0,0.00000000
+1458,wide,Dogtooth,tide,phantom irid,,,0,0.09300441
+1459,wide,Dogtooth,tide,zoned limonite,,,0,0.00000000
+1460,medium,Twin,honey,twin coral,,,0,0.00000000
+1461,medium,Iceland spar,clear,iceland_spar irid bubbles,,,0,0.16019797
+1462,compact,Double point,honey,phantom copper_lace sprout,,,0,0.00000000
+1463,compact,Double point,honey,phantom copper_lace,,,0,0.00000000
+1464,compact,Iceland spar,clear,iceland_spar tufts,,puff-dark,832,0.00000000
+1465,compact,Nailheads,rose,inkspots silver,coral,,0,0.00000000
+1466,medium,Dogtooth,tide,druzy,,,0,0.00000000
+1467,medium,Dogtooth,honey,,,,0,0.00000000
+1468,medium,Vug,fig,inkspots,plume,,0,0.00000000
+1469,medium,Vug,rose,phantom limonite druzy,,,0,0.00000000
+1470,wide,Iceland spar,clear,iceland_spar inkspots irid,coral,,0,0.19573610
+1471,wide,Dogtooth,honey,phantom irid tufts,,needles-dark,193,1.00000000
+1472,wide,Nailheads,tide,phantom limonite silver sprout,,,0,0.00000000
+1473,none,Floater,clear,floater iris_veil irid,,,0,0.25672801
+1474,medium,Vug,honey,anomaly,,,0,0.00000000
+1475,medium,Double point,rose,enhydro irid druzy,,,0,0.13123753
+1476,medium,Dogtooth,honey,phantom limonite,,,0,0.00000000
+1477,wide,Double point,fig,phantom,,,0,0.00000000
+1478,medium,Double point,rose,inkspots tufts,plume,puff-green,626,0.00000000
+1479,medium,Double point,honey,,,,0,0.00000000
+1480,wide,Nailheads,honey,irid sprout,,,0,1.00000000
+1481,wide,Nailheads,tide,,,,0,0.00000000
+1482,compact,Dogtooth,tide,zoned,,,0,0.00000000
+1483,medium,Dogtooth,fig,bubbles,,,0,0.00000000
+1484,wide,Iceland spar,clear,iceland_spar inkspots irid,coral,,0,0.11357660
+1485,wide,Vug,honey,phantom,,,0,0.00000000
+1486,wide,Twin,honey,twin tufts,,needles-dark,193,0.00000000
+1487,wide,Vug,honey,,,,0,0.00000000
+1488,none,Floater,tide,floater,,,0,0.00000000
+1489,medium,Vug,clear,limonite bubbles,,,0,0.00000000
+1490,wide,Twin,tide,twin phantom limonite,,,0,0.00000000
+1491,medium,Dogtooth,rose,,,,0,0.00000000
+1492,medium,Dogtooth,honey,enhydro,,,0,0.00000000
+1493,medium,Twin,tide,twin phantom copper_lace,,,0,0.00000000
+1494,compact,Dogtooth,fig,copper_lace tufts,,puff-dark,626,0.00000000
+1495,compact,Vug,blue,anomaly tufts,,needles-dark,193,0.00000000
+1496,medium,Double point,rose,sprout,,,0,0.00000000
+1497,none,Floater,honey,floater inkspots,plume,,0,0.00000000
+1498,medium,Atypical habit,honey,atypical phantom tufts,,puff-green,832,0.00000000
+1499,wide,Iceland spar,clear,iceland_spar inkspots irid,coral,,0,1.00000000
+1500,wide,Dogtooth,honey,anomaly druzy,,,0,0.00000000
+1501,compact,Atypical habit,blue,atypical phantom,,,0,0.00000000
+1502,compact,Nailheads,fig,anomaly irid,,,0,0.09764995
+1503,compact,Nailheads,tide,copper_lace druzy,,,0,0.00000000
+1504,compact,Double point,honey,silver,,,0,0.00000000
+1505,medium,Double point,honey,inkspots sprout,plume,,0,0.00000000
+1506,wide,Atypical habit,honey,atypical phantom irid bubbles,,,0,0.27063680
+1507,medium,Dogtooth,fig,phantom copper_lace sprout,,,0,0.00000000
+1508,compact,Dogtooth,clear,phantom irid,,,0,0.11357826
+1509,medium,Dogtooth,tide,phantom tufts,,puff-green,626,0.00000000
+1510,compact,Vug,honey,zoned,,,0,0.00000000
+1511,medium,Vug,rose,zoned druzy silver tufts,,puff-dark,626,0.00000000
+1512,compact,Double point,fig,enhydro limonite,,,0,0.00000000
+1513,medium,Iceland spar,clear,iceland_spar limonite,,,0,0.00000000
+1514,medium,Dogtooth,blue,inkspots sprout,plume,,0,0.00000000
+1515,wide,Twin,rose,twin phantom,,,0,0.00000000
+1516,medium,Double point,tide,zoned coral,,,0,0.00000000
+1517,wide,Double point,blue,phantom,,,0,0.00000000
+1518,medium,Nailheads,honey,phantom bubbles,,,0,0.00000000
+1519,medium,Dogtooth,honey,,,,0,0.00000000
+1520,wide,Twin,honey,twin copper_lace,,,0,0.00000000
+1521,none,Floater,tide,floater,,,0,0.00000000
+1522,medium,Vug,fig,silver,,,0,0.00000000
+1523,medium,Twin,tide,twin inkspots druzy,coral,,0,0.00000000
+1524,compact,Iceland spar,clear,iceland_spar enhydro limonite tufts,,puff-dark,832,0.00000000
+1525,medium,Nailheads,tide,copper_lace enhydro tufts,,needles-dark,145,0.00000000
+1526,wide,Iceland spar,clear,iceland_spar limonite druzy silver,,,0,0.00000000
+1527,medium,Dogtooth,blue,phantom limonite tufts,,puff-green,626,0.00000000
+1528,wide,Twin,blue,twin,,,0,0.00000000
+1529,none,Floater,rose,floater,,,0,0.00000000
+1530,compact,Iceland spar,clear,iceland_spar inkspots tufts,coral,needles-green,193,0.00000000
+1531,wide,Dogtooth,rose,inkspots,coral,,0,0.00000000
+1532,medium,Double point,blue,phantom irid,,,0,0.15154186
+1533,medium,Dogtooth,rose,inkspots irid,plume,,0,0.03328657
+1534,compact,Vug,honey,limonite irid,,,0,0.06678008
+1535,medium,Dogtooth,honey,anomaly irid druzy silver,,,0,0.09080808
+1536,wide,Twin,honey,twin copper_lace enhydro,,,0,0.00000000
+1537,medium,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+1538,medium,Atypical habit,clear,atypical inkspots coral,plume,,0,0.00000000
+1539,wide,Vug,honey,phantom silver,,,0,0.00000000
+1540,medium,Dogtooth,honey,phantom,,,0,0.00000000
+1541,compact,Vug,rose,copper_lace,,,0,0.00000000
+1542,compact,Iceland spar,clear,iceland_spar iris_veil limonite druzy,,,0,0.00000000
+1543,medium,Double point,honey,limonite,,,0,0.00000000
+1544,medium,Atypical habit,honey,atypical phantom copper_lace irid,,,0,0.15218550
+1545,compact,Twin,tide,twin zoned irid,,,0,0.04902478
+1546,wide,Dogtooth,honey,coral,,,0,0.00000000
+1547,medium,Twin,honey,twin tufts,,puff-green,832,0.00000000
+1548,wide,Dogtooth,fig,inkspots copper_lace limonite druzy,plume,,0,0.00000000
+1549,medium,Double point,honey,phantom copper_lace,,,0,0.00000000
+1550,compact,Dogtooth,honey,phantom,,,0,0.00000000
+1551,compact,Iceland spar,clear,iceland_spar iris_veil irid,,,0,1.00000000
+1552,medium,Twin,tide,twin coral,,,0,0.00000000
+1553,medium,Nailheads,honey,anomaly,,,0,0.00000000
+1554,none,Floater,tide,floater phantom,,,0,0.00000000
+1555,wide,Vug,fig,inkspots druzy,plume,,0,0.00000000
+1556,compact,Nailheads,rose,,,,0,0.00000000
+1557,wide,Twin,fig,twin silver,,,0,0.00000000
+1558,wide,Nailheads,honey,inkspots copper_lace druzy tufts,coral,needles-green,193,0.00000000
+1559,medium,Iceland spar,clear,iceland_spar inkspots limonite,plume,,0,0.00000000
+1560,wide,Dogtooth,honey,inkspots copper_lace,plume,,0,0.00000000
+1561,compact,Dogtooth,clear,phantom,,,0,0.00000000
+1562,medium,Iceland spar,clear,iceland_spar inkspots copper_lace tufts,coral,puff-dark,832,0.00000000
+1563,none,Floater,honey,floater irid,,,0,0.57890816
+1564,compact,Double point,rose,phantom copper_lace bubbles,,,0,0.00000000
+1565,wide,Vug,honey,inkspots,plume,,0,0.00000000
+1566,none,Floater,rose,floater phantom,,,0,0.00000000
+1567,wide,Vug,honey,phantom irid sprout,,,0,0.09012544
+1568,wide,Double point,tide,sprout,,,0,0.00000000
+1569,wide,Atypical habit,honey,atypical inkspots limonite,plume,,0,0.00000000
+1570,compact,Twin,tide,twin phantom irid silver,,,0,0.17199486
+1571,wide,Twin,honey,twin anomaly,,,0,0.00000000
+1572,wide,Double point,honey,zoned limonite,,,0,0.00000000
+1573,wide,Twin,blue,twin enhydro,,,0,0.00000000
+1574,none,Floater,honey,floater enhydro,,,0,0.00000000
+1575,wide,Nailheads,honey,zoned irid sprout,,,0,0.08904495
+1576,medium,Dogtooth,rose,inkspots,coral,,0,0.00000000
+1577,compact,Dogtooth,honey,zoned bubbles,,,0,0.00000000
+1578,medium,Double point,honey,phantom,,,0,0.00000000
+1579,wide,Nailheads,clear,zoned sprout,,,0,0.00000000
+1580,medium,Double point,honey,zoned,,,0,0.00000000
+1581,wide,Twin,honey,twin zoned,,,0,0.00000000
+1582,wide,Twin,rose,twin,,,0,0.00000000
+1583,wide,Twin,honey,twin,,,0,0.00000000
+1584,medium,Nailheads,tide,inkspots,coral,,0,0.00000000
+1585,compact,Dogtooth,tide,zoned limonite,,,0,0.00000000
+1586,wide,Dogtooth,rose,anomaly irid,,,0,0.14628242
+1587,none,Floater,rose,floater enhydro,,,0,0.00000000
+1588,compact,Twin,honey,twin enhydro druzy,,,0,0.00000000
+1589,medium,Double point,blue,inkspots limonite druzy,coral,,0,0.00000000
+1590,wide,Twin,rose,twin inkspots druzy,coral,,0,0.00000000
+1591,wide,Dogtooth,tide,zoned,,,0,0.00000000
+1592,medium,Vug,rose,enhydro irid,,,0,0.05253249
+1593,wide,Dogtooth,blue,inkspots irid,plume,,0,0.09527536
+1594,wide,Vug,blue,phantom irid tufts,,needles-green,193,0.08543673
+1595,wide,Double point,tide,irid,,,0,0.13915915
+1596,wide,Atypical habit,honey,atypical,,,0,0.00000000
+1597,medium,Atypical habit,honey,atypical limonite tufts,,needles-green,145,0.00000000
+1598,medium,Vug,honey,zoned silver,,,0,0.00000000
+1599,medium,Twin,tide,twin phantom bubbles,,,0,0.00000000
+1600,compact,Nailheads,honey,phantom irid,,,0,0.15430026
+1601,wide,Twin,rose,twin phantom irid,,,0,0.09867359
+1602,medium,Double point,rose,phantom,,,0,0.00000000
+1603,wide,Iceland spar,clear,iceland_spar copper_lace enhydro,,,0,0.00000000
+1604,wide,Double point,tide,copper_lace bubbles,,,0,0.00000000
+1605,medium,Dogtooth,rose,phantom druzy,,,0,0.00000000
+1606,compact,Double point,honey,zoned bubbles,,,0,0.00000000
+1607,wide,Double point,honey,tufts,,puff-dark,832,0.00000000
+1608,compact,Dogtooth,rose,tufts,,puff-dark,626,0.00000000
+1609,wide,Nailheads,rose,phantom tufts,,needles-dark,145,0.00000000
+1610,compact,Double point,honey,phantom limonite irid,,,0,0.12149260
+1611,medium,Nailheads,tide,inkspots sprout,coral,,0,0.00000000
+1612,wide,Atypical habit,blue,atypical,,,0,0.00000000
+1613,none,Floater,tide,floater phantom,,,0,0.00000000
+1614,medium,Double point,tide,irid coral,,,0,0.09194878
+1615,medium,Vug,blue,enhydro druzy,,,0,0.00000000
+1616,medium,Nailheads,tide,copper_lace,,,0,0.00000000
+1617,medium,Twin,rose,twin phantom copper_lace,,,0,0.00000000
+1618,compact,Nailheads,rose,tufts,,needles-dark,193,0.00000000
+1619,compact,Double point,rose,,,,0,0.00000000
+1620,medium,Double point,rose,phantom,,,0,0.00000000
+1621,wide,Double point,honey,phantom tufts,,needles-green,145,0.00000000
+1622,none,Floater,clear,floater inkspots,coral,,0,0.00000000
+1623,wide,Nailheads,tide,copper_lace,,,0,0.00000000
+1624,medium,Twin,blue,twin zoned,,,0,0.00000000
+1625,wide,Twin,tide,twin phantom irid,,,0,0.13439141
+1626,medium,Dogtooth,blue,druzy silver,,,0,0.00000000
+1627,wide,Vug,honey,limonite irid silver,,,0,0.30254968
+1628,wide,Dogtooth,honey,inkspots irid,plume,,0,0.08977009
+1629,compact,Double point,rose,enhydro limonite,,,0,0.00000000
+1630,wide,Vug,honey,tufts,,needles-dark,145,0.00000000
+1631,wide,Dogtooth,honey,,,,0,0.00000000
+1632,medium,Twin,tide,twin inkspots copper_lace irid,plume,,0,0.09449976
+1633,compact,Double point,honey,tufts,,puff-dark,626,0.00000000
+1634,medium,Twin,rose,twin phantom copper_lace irid,,,0,0.07052345
+1635,medium,Atypical habit,fig,atypical,,,0,0.00000000
+1636,wide,Dogtooth,honey,phantom sprout,,,0,0.00000000
+1637,medium,Dogtooth,rose,phantom tufts,,puff-dark,832,0.00000000
+1638,wide,Nailheads,honey,zoned druzy,,,0,0.00000000
+1639,wide,Twin,tide,twin inkspots copper_lace limonite tufts,coral,puff-green,832,0.00000000
+1640,compact,Twin,rose,twin phantom limonite irid druzy,,,0,1.00000000
+1641,medium,Vug,blue,,,,0,0.00000000
+1642,compact,Dogtooth,honey,,,,0,0.00000000
+1643,wide,Dogtooth,honey,zoned limonite bubbles,,,0,0.00000000
+1644,medium,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1645,medium,Nailheads,fig,zoned irid,,,0,0.40481500
+1646,compact,Twin,rose,twin phantom limonite,,,0,0.00000000
+1647,medium,Nailheads,honey,enhydro,,,0,0.00000000
+1648,medium,Dogtooth,tide,irid,,,0,0.09092389
+1649,medium,Double point,tide,enhydro,,,0,0.00000000
+1650,wide,Dogtooth,blue,,,,0,0.00000000
+1651,none,Floater,tide,floater zoned irid,,,0,0.28936647
+1652,medium,Atypical habit,tide,atypical phantom coral,,,0,0.00000000
+1653,compact,Vug,honey,irid tufts,,needles-dark,145,0.12453195
+1654,compact,Atypical habit,clear,atypical phantom,,,0,0.00000000
+1655,wide,Twin,tide,twin,,,0,0.00000000
+1656,medium,Iceland spar,clear,iceland_spar limonite bubbles,,,0,0.00000000
+1657,wide,Nailheads,honey,limonite bubbles,,,0,0.00000000
+1658,wide,Dogtooth,rose,,,,0,0.00000000
+1659,compact,Nailheads,honey,phantom coral,,,0,0.00000000
+1660,medium,Double point,clear,inkspots,plume,,0,0.00000000
+1661,medium,Vug,tide,enhydro,,,0,0.00000000
+1662,wide,Double point,tide,zoned coral,,,0,0.00000000
+1663,compact,Nailheads,honey,phantom copper_lace bubbles,,,0,0.00000000
+1664,medium,Nailheads,honey,inkspots druzy,coral,,0,0.00000000
+1665,wide,Atypical habit,rose,atypical zoned,,,0,0.00000000
+1666,medium,Double point,honey,phantom copper_lace druzy,,,0,0.00000000
+1667,compact,Atypical habit,fig,atypical phantom,,,0,0.00000000
+1668,medium,Double point,honey,irid,,,0,0.04597854
+1669,wide,Twin,rose,twin phantom silver bubbles,,,0,0.00000000
+1670,medium,Double point,honey,inkspots,plume,,0,0.00000000
+1671,compact,Nailheads,honey,phantom druzy,,,0,0.00000000
+1672,medium,Vug,honey,phantom irid tufts,,puff-green,626,0.04769140
+1673,wide,Double point,rose,,,,0,0.00000000
+1674,wide,Dogtooth,honey,bubbles,,,0,0.00000000
+1675,medium,Vug,tide,anomaly limonite,,,0,0.00000000
+1676,none,Floater,honey,floater zoned,,,0,0.00000000
+1677,medium,Dogtooth,rose,phantom druzy,,,0,0.00000000
+1678,wide,Iceland spar,clear,iceland_spar enhydro limonite coral,,,0,0.00000000
+1679,wide,Nailheads,honey,enhydro,,,0,0.00000000
+1680,medium,Nailheads,honey,zoned tufts,,puff-dark,832,0.00000000
+1681,medium,Nailheads,fig,phantom tufts,,needles-dark,193,0.00000000
+1682,wide,Dogtooth,honey,phantom copper_lace,,,0,0.00000000
+1683,medium,Iceland spar,clear,iceland_spar bubbles,,,0,0.00000000
+1684,compact,Dogtooth,honey,phantom silver,,,0,0.00000000
+1685,medium,Dogtooth,fig,phantom,,,0,0.00000000
+1686,medium,Double point,rose,anomaly irid coral,,,0,0.09382859
+1687,medium,Double point,tide,phantom irid druzy sprout,,,0,0.08969278
+1688,medium,Atypical habit,honey,atypical inkspots irid,plume,,0,0.68604657
+1689,none,Floater,honey,floater phantom,,,0,0.00000000
+1690,wide,Dogtooth,honey,phantom copper_lace coral,,,0,0.00000000
+1691,wide,Dogtooth,rose,phantom copper_lace irid,,,0,0.07303830
+1692,compact,Twin,blue,twin,,,0,0.00000000
+1693,wide,Vug,honey,tufts,,needles-dark,193,0.00000000
+1694,wide,Double point,fig,limonite druzy,,,0,0.00000000
+1695,none,Floater,rose,floater phantom,,,0,0.00000000
+1696,wide,Nailheads,tide,inkspots druzy tufts,plume,puff-green,832,0.00000000
+1697,medium,Atypical habit,tide,atypical phantom tufts,,puff-dark,832,0.00000000
+1698,wide,Dogtooth,honey,zoned,,,0,0.00000000
+1699,medium,Double point,rose,phantom tufts,,needles-green,145,0.00000000
+1700,none,Floater,clear,floater phantom,,,0,0.00000000
+1701,medium,Dogtooth,rose,inkspots,coral,,0,0.00000000
+1702,compact,Nailheads,blue,anomaly coral,,,0,0.00000000
+1703,none,Floater,rose,floater zoned irid,,,0,0.12633108
+1704,medium,Double point,rose,inkspots irid,coral,,0,0.03894051
+1705,wide,Nailheads,honey,irid,,,0,0.04356468
+1706,compact,Twin,honey,twin phantom,,,0,0.00000000
+1707,medium,Dogtooth,honey,,,,0,0.00000000
+1708,wide,Dogtooth,rose,silver,,,0,0.00000000
+1709,medium,Nailheads,blue,phantom copper_lace,,,0,0.00000000
+1710,wide,Iceland spar,clear,iceland_spar inkspots druzy,plume,,0,0.00000000
+1711,wide,Atypical habit,rose,atypical enhydro sprout,,,0,0.00000000
+1712,medium,Iceland spar,clear,iceland_spar inkspots,plume,,0,0.00000000
+1713,compact,Twin,fig,twin zoned silver,,,0,0.00000000
+1714,compact,Iceland spar,clear,iceland_spar anomaly limonite,,,0,0.00000000
+1715,compact,Nailheads,tide,silver,,,0,0.00000000
+1716,none,Floater,honey,floater,,,0,0.00000000
+1717,medium,Atypical habit,honey,atypical phantom irid sprout,,,0,0.08117373
+1718,wide,Nailheads,blue,copper_lace irid coral,,,0,0.06871738
+1719,medium,Double point,honey,phantom irid,,,0,0.32715136
+1720,wide,Dogtooth,rose,inkspots tufts,coral,needles-dark,193,0.00000000
+1721,medium,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1722,compact,Twin,tide,twin,,,0,0.00000000
+1723,none,Floater,honey,floater phantom,,,0,0.00000000
+1724,wide,Vug,rose,zoned limonite irid tufts,,puff-green,832,1.00000000
+1725,medium,Vug,tide,phantom coral,,,0,0.00000000
+1726,wide,Nailheads,blue,inkspots,plume,,0,0.00000000
+1727,medium,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1728,wide,Twin,honey,twin tufts,,puff-green,626,0.00000000
+1729,wide,Twin,honey,twin inkspots,plume,,0,0.00000000
+1730,medium,Dogtooth,honey,inkspots limonite sprout,plume,,0,0.00000000
+1731,medium,Twin,honey,twin tufts,,needles-dark,193,0.00000000
+1732,none,Floater,honey,floater phantom,,,0,0.00000000
+1733,wide,Double point,rose,phantom,,,0,0.00000000
+1734,compact,Dogtooth,rose,phantom irid sprout,,,0,0.07574950
+1735,wide,Twin,honey,twin bubbles,,,0,0.00000000
+1736,wide,Twin,honey,twin phantom copper_lace tufts,,needles-green,145,0.00000000
+1737,medium,Nailheads,rose,inkspots,coral,,0,0.00000000
+1738,none,Floater,clear,floater irid,,,0,0.53835700
+1739,wide,Dogtooth,tide,zoned,,,0,0.00000000
+1740,wide,Vug,rose,zoned limonite tufts,,puff-dark,626,0.00000000
+1741,wide,Double point,tide,copper_lace druzy,,,0,0.00000000
+1742,medium,Dogtooth,tide,copper_lace limonite,,,0,0.00000000
+1743,wide,Iceland spar,clear,iceland_spar limonite,,,0,0.00000000
+1744,medium,Twin,tide,twin sprout,,,0,0.00000000
+1745,medium,Twin,blue,twin coral,,,0,0.00000000
+1746,medium,Nailheads,rose,druzy bubbles,,,0,0.00000000
+1747,medium,Dogtooth,rose,zoned limonite coral,,,0,0.00000000
+1748,wide,Vug,tide,tufts,,needles-dark,193,0.00000000
+1749,wide,Double point,blue,phantom silver,,,0,0.00000000
+1750,compact,Nailheads,tide,inkspots druzy,coral,,0,0.00000000
+1751,compact,Double point,honey,copper_lace enhydro tufts,,needles-dark,193,0.00000000
+1752,wide,Iceland spar,clear,iceland_spar iris_veil druzy,,,0,0.00000000
+1753,compact,Nailheads,tide,,,,0,0.00000000
+1754,none,Floater,blue,floater,,,0,0.00000000
+1755,wide,Iceland spar,clear,iceland_spar inkspots silver,coral,,0,0.00000000
+1756,compact,Dogtooth,honey,,,,0,0.00000000
+1757,wide,Double point,rose,phantom silver,,,0,0.00000000
+1758,none,Floater,fig,floater zoned,,,0,0.00000000
+1759,medium,Iceland spar,clear,iceland_spar iris_veil limonite silver,,,0,0.00000000
+1760,medium,Twin,blue,twin zoned limonite irid,,,0,0.03900700
+1761,compact,Double point,honey,copper_lace sprout,,,0,0.00000000
+1762,wide,Twin,honey,twin phantom,,,0,0.00000000
+1763,wide,Iceland spar,clear,iceland_spar inkspots irid coral,coral,,0,0.20192597
+1764,wide,Atypical habit,blue,atypical inkspots copper_lace irid,plume,,0,0.15884422
+1765,wide,Double point,tide,enhydro irid tufts,,puff-dark,832,0.06131614
+1766,none,Floater,tide,floater,,,0,0.00000000
+1767,compact,Double point,rose,inkspots,plume,,0,0.00000000
+1768,medium,Vug,rose,silver sprout,,,0,0.00000000
+1769,wide,Double point,rose,phantom irid,,,0,1.00000000
+1770,medium,Twin,rose,twin zoned,,,0,0.00000000
+1771,wide,Dogtooth,fig,phantom,,,0,0.00000000
+1772,medium,Twin,blue,twin limonite,,,0,0.00000000
+1773,wide,Nailheads,tide,zoned irid,,,0,0.12954133
+1774,compact,Vug,honey,bubbles,,,0,0.00000000
+1775,none,Floater,clear,floater zoned,,,0,0.00000000
+1776,wide,Double point,rose,druzy coral,,,0,0.00000000
+1777,wide,Nailheads,rose,limonite,,,0,0.00000000
+1778,compact,Iceland spar,clear,iceland_spar limonite,,,0,0.00000000
+1779,wide,Twin,tide,twin druzy,,,0,0.00000000
+1780,medium,Dogtooth,fig,inkspots,plume,,0,0.00000000
+1781,wide,Atypical habit,honey,atypical phantom tufts,,puff-dark,832,0.00000000
+1782,none,Floater,blue,floater phantom,,,0,0.00000000
+1783,medium,Iceland spar,clear,iceland_spar iris_veil bubbles,,,0,0.00000000
+1784,wide,Nailheads,tide,limonite irid silver sprout,,,0,1.00000000
+1785,wide,Dogtooth,honey,phantom sprout,,,0,0.00000000
+1786,compact,Iceland spar,clear,iceland_spar copper_lace anomaly,,,0,0.00000000
+1787,medium,Double point,rose,tufts,,needles-green,193,0.00000000
+1788,medium,Twin,blue,twin anomaly,,,0,0.00000000
+1789,medium,Iceland spar,clear,iceland_spar inkspots copper_lace limonite,coral,,0,0.00000000
+1790,wide,Dogtooth,honey,bubbles,,,0,0.00000000
+1791,wide,Double point,tide,anomaly limonite irid silver,,,0,0.16136195
+1792,none,Floater,tide,floater phantom,,,0,0.00000000
+1793,medium,Dogtooth,honey,phantom,,,0,0.00000000
+1794,compact,Double point,blue,enhydro sprout,,,0,0.00000000
+1795,wide,Nailheads,honey,phantom irid silver,,,0,0.09944371
+1796,compact,Vug,blue,druzy,,,0,0.00000000
+1797,medium,Double point,rose,zoned,,,0,0.00000000
+1798,wide,Vug,blue,zoned silver sprout,,,0,0.00000000
+1799,wide,Double point,blue,phantom silver,,,0,0.00000000
+1800,medium,Iceland spar,clear,iceland_spar phantom limonite tufts,,puff-green,626,0.00000000
+1801,medium,Twin,honey,twin inkspots copper_lace irid,coral,,0,0.16146498
+1802,medium,Twin,blue,twin copper_lace sprout,,,0,0.00000000
+1803,wide,Twin,tide,twin silver tufts,,needles-green,145,0.00000000
+1804,compact,Dogtooth,tide,enhydro,,,0,0.00000000
+1805,wide,Double point,rose,irid,,,0,0.08186035
+1806,medium,Nailheads,rose,phantom tufts,,puff-green,626,0.00000000
+1807,wide,Atypical habit,blue,atypical,,,0,0.00000000
+1808,wide,Double point,honey,irid,,,0,0.18961989
+1809,wide,Iceland spar,clear,iceland_spar irid,,,0,0.53678498
+1810,none,Floater,blue,floater inkspots,plume,,0,0.00000000
+1811,wide,Double point,blue,,,,0,0.00000000
+1812,wide,Iceland spar,clear,iceland_spar phantom,,,0,0.00000000
+1813,none,Floater,tide,floater phantom,,,0,0.00000000
+1814,medium,Double point,honey,zoned copper_lace,,,0,0.00000000
+1815,compact,Atypical habit,blue,atypical copper_lace enhydro,,,0,0.00000000
+1816,wide,Dogtooth,tide,coral,,,0,0.00000000
+1817,wide,Nailheads,honey,irid coral,,,0,0.06412711
+1818,compact,Vug,blue,tufts,,needles-dark,193,0.00000000
+1819,wide,Double point,honey,phantom coral,,,0,0.00000000
+1820,compact,Dogtooth,rose,phantom coral,,,0,0.00000000
+1821,wide,Atypical habit,clear,atypical irid silver coral,,,0,0.14524291
+1822,medium,Dogtooth,tide,irid,,,0,0.50825672
+1823,compact,Double point,tide,phantom,,,0,0.00000000
+1824,wide,Atypical habit,tide,atypical phantom irid,,,0,0.10473959
+1825,wide,Double point,tide,zoned tufts,,puff-dark,832,0.00000000
+1826,medium,Atypical habit,honey,atypical irid bubbles,,,0,0.28650318
+1827,medium,Iceland spar,clear,iceland_spar phantom irid,,,0,0.13490088
+1828,none,Floater,tide,floater inkspots,coral,,0,0.00000000
+1829,wide,Dogtooth,honey,copper_lace,,,0,0.00000000
+1830,wide,Atypical habit,rose,atypical inkspots,coral,,0,0.00000000
+1831,wide,Nailheads,clear,copper_lace anomaly tufts,,puff-green,626,0.00000000
+1832,wide,Dogtooth,rose,druzy tufts,,puff-green,832,0.00000000
+1833,wide,Twin,honey,twin druzy,,,0,0.00000000
+1834,wide,Vug,honey,tufts,,puff-dark,832,0.00000000
+1835,wide,Double point,blue,irid bubbles,,,0,0.07831249
+1836,compact,Atypical habit,blue,atypical inkspots copper_lace druzy tufts,coral,needles-dark,145,0.00000000
+1837,compact,Nailheads,honey,zoned,,,0,0.00000000
+1838,wide,Dogtooth,honey,,,,0,0.00000000
+1839,wide,Double point,tide,copper_lace bubbles,,,0,0.00000000
+1840,medium,Double point,honey,phantom irid sprout,,,0,0.40958682
+1841,wide,Nailheads,tide,phantom tufts,,puff-green,832,0.00000000
+1842,none,Floater,honey,floater,,,0,0.00000000
+1843,wide,Twin,tide,twin zoned,,,0,0.00000000
+1844,compact,Twin,tide,twin zoned limonite silver,,,0,0.00000000
+1845,medium,Iceland spar,clear,iceland_spar inkspots tufts,plume,needles-green,193,0.00000000
+1846,medium,Vug,rose,limonite tufts,,needles-dark,193,0.00000000
+1847,wide,Twin,tide,twin silver,,,0,0.00000000
+1848,medium,Twin,tide,twin,,,0,0.00000000
+1849,medium,Twin,tide,twin zoned,,,0,0.00000000
+1850,medium,Vug,fig,tufts,,puff-green,626,0.00000000
+1851,compact,Vug,honey,irid,,,0,0.37720139
+1852,wide,Double point,tide,,,,0,0.00000000
+1853,compact,Dogtooth,rose,inkspots tufts,plume,needles-green,145,0.00000000
+1854,compact,Iceland spar,clear,iceland_spar inkspots irid,plume,,0,0.26271887
+1855,wide,Dogtooth,honey,phantom,,,0,0.00000000
+1856,compact,Twin,tide,twin anomaly irid tufts,,puff-green,626,0.08014071
+1857,medium,Double point,rose,phantom,,,0,0.00000000
+1858,medium,Dogtooth,honey,inkspots silver,coral,,0,0.00000000
+1859,medium,Vug,honey,copper_lace,,,0,0.00000000
+1860,wide,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+1861,wide,Double point,honey,anomaly,,,0,0.00000000
+1862,compact,Iceland spar,clear,iceland_spar iris_veil copper_lace,,,0,0.00000000
+1863,medium,Atypical habit,fig,atypical enhydro tufts,,needles-green,145,0.00000000
+1864,wide,Double point,honey,zoned silver bubbles,,,0,0.00000000
+1865,wide,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+1866,none,Floater,clear,floater zoned irid,,,0,0.25818229
+1867,medium,Dogtooth,tide,inkspots copper_lace,coral,,0,0.00000000
+1868,medium,Dogtooth,honey,inkspots silver,coral,,0,0.00000000
+1869,medium,Double point,tide,zoned druzy,,,0,0.00000000
+1870,compact,Iceland spar,clear,iceland_spar inkspots tufts,coral,needles-dark,145,0.00000000
+1871,wide,Dogtooth,honey,phantom copper_lace irid,,,0,0.08955830
+1872,medium,Nailheads,tide,inkspots limonite,plume,,0,0.00000000
+1873,medium,Twin,honey,twin inkspots coral,coral,,0,0.00000000
+1874,compact,Vug,honey,enhydro,,,0,0.00000000
+1875,wide,Nailheads,honey,phantom bubbles,,,0,0.00000000
+1876,medium,Nailheads,honey,zoned irid,,,0,0.05252224
+1877,wide,Iceland spar,clear,iceland_spar enhydro tufts,,needles-dark,145,0.00000000
+1878,compact,Twin,honey,twin inkspots irid druzy,plume,,0,0.10848513
+1879,medium,Dogtooth,honey,phantom,,,0,0.00000000
+1880,medium,Nailheads,clear,,,,0,0.00000000
+1881,wide,Nailheads,honey,zoned copper_lace irid,,,0,0.08617528
+1882,medium,Iceland spar,clear,iceland_spar iris_veil,,,0,0.00000000
+1883,medium,Dogtooth,tide,copper_lace,,,0,0.00000000
+1884,wide,Iceland spar,clear,iceland_spar enhydro,,,0,0.00000000
+1885,medium,Twin,rose,twin zoned,,,0,0.00000000
+1886,medium,Twin,blue,twin phantom limonite irid,,,0,0.10731763
+1887,compact,Dogtooth,honey,phantom,,,0,0.00000000
+1888,wide,Nailheads,honey,phantom tufts,,needles-dark,193,0.00000000
+1889,compact,Atypical habit,fig,atypical zoned irid bubbles,,,0,0.55845606
+1890,medium,Double point,blue,phantom silver,,,0,0.00000000
+1891,wide,Dogtooth,honey,silver,,,0,0.00000000
+1892,wide,Vug,tide,irid druzy,,,0,0.11280739
+1893,wide,Double point,tide,anomaly irid,,,0,0.06122416
+1894,wide,Dogtooth,tide,,,,0,0.00000000
+1895,wide,Vug,tide,copper_lace enhydro irid tufts,,needles-green,193,0.10407889
+1896,compact,Dogtooth,honey,zoned copper_lace,,,0,0.00000000
+1897,medium,Nailheads,honey,phantom,,,0,0.00000000
+1898,medium,Vug,tide,zoned,,,0,0.00000000
+1899,medium,Dogtooth,honey,phantom limonite tufts,,puff-dark,626,0.00000000
+1900,none,Floater,honey,floater zoned,,,0,0.00000000
+1901,medium,Twin,honey,twin tufts,,needles-green,193,0.00000000
+1902,medium,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1903,wide,Dogtooth,blue,inkspots druzy,coral,,0,0.00000000
+1904,wide,Twin,tide,twin enhydro druzy,,,0,0.00000000
+1905,wide,Double point,fig,phantom sprout,,,0,0.00000000
+1906,wide,Atypical habit,tide,atypical phantom limonite coral,,,0,0.00000000
+1907,wide,Iceland spar,clear,iceland_spar inkspots irid tufts,coral,needles-dark,145,0.09866020
+1908,medium,Twin,honey,twin limonite,,,0,0.00000000
+1909,compact,Dogtooth,clear,,,,0,0.00000000
+1910,wide,Dogtooth,rose,silver,,,0,0.00000000
+1911,wide,Dogtooth,honey,zoned limonite druzy,,,0,0.00000000
+1912,medium,Vug,honey,phantom copper_lace,,,0,0.00000000
+1913,wide,Twin,honey,twin sprout,,,0,0.00000000
+1914,medium,Iceland spar,clear,iceland_spar copper_lace anomaly druzy tufts,,needles-dark,145,0.00000000
+1915,wide,Twin,rose,twin copper_lace limonite irid coral,,,0,0.08250729
+1916,wide,Double point,clear,limonite druzy tufts,,needles-dark,145,0.00000000
+1917,medium,Dogtooth,honey,phantom copper_lace irid,,,0,0.12507423
+1918,wide,Twin,blue,twin copper_lace sprout,,,0,0.00000000
+1919,compact,Twin,fig,twin irid druzy,,,0,0.13667111
+1920,medium,Nailheads,blue,zoned copper_lace irid,,,0,0.05120671
+1921,compact,Nailheads,rose,inkspots,coral,,0,0.00000000
+1922,wide,Iceland spar,clear,iceland_spar enhydro tufts,,needles-dark,193,0.00000000
+1923,medium,Dogtooth,blue,zoned tufts,,needles-dark,145,0.00000000
+1924,compact,Vug,tide,inkspots limonite,plume,,0,0.00000000
+1925,wide,Dogtooth,clear,phantom druzy,,,0,0.00000000
+1926,none,Floater,tide,floater anomaly,,,0,0.00000000
+1927,wide,Dogtooth,blue,,,,0,0.00000000
+1928,wide,Twin,honey,twin inkspots silver,plume,,0,0.00000000
+1929,medium,Dogtooth,honey,enhydro,,,0,0.00000000
+1930,wide,Vug,honey,silver,,,0,0.00000000
+1931,medium,Vug,rose,copper_lace irid tufts,,puff-dark,626,0.14022785
+1932,compact,Dogtooth,tide,tufts,,puff-green,626,0.00000000
+1933,wide,Double point,rose,tufts,,puff-dark,832,0.00000000
+1934,none,Floater,honey,floater,,,0,0.00000000
+1935,compact,Double point,blue,copper_lace,,,0,0.00000000
+1936,none,Floater,blue,floater inkspots,coral,,0,0.00000000
+1937,wide,Twin,rose,twin phantom druzy coral,,,0,0.00000000
+1938,compact,Dogtooth,honey,,,,0,0.00000000
+1939,wide,Iceland spar,clear,iceland_spar,,,0,0.00000000
+1940,wide,Nailheads,blue,copper_lace,,,0,0.00000000
+1941,medium,Nailheads,blue,anomaly coral,,,0,0.00000000
+1942,medium,Double point,tide,phantom,,,0,0.00000000
+1943,wide,Iceland spar,clear,iceland_spar inkspots irid silver,plume,,0,0.62982680
+1944,medium,Atypical habit,tide,atypical phantom tufts,,needles-dark,193,0.00000000
+1945,wide,Twin,honey,twin zoned,,,0,0.00000000
+1946,medium,Double point,rose,zoned,,,0,0.00000000
+1947,medium,Dogtooth,clear,,,,0,0.00000000
+1948,medium,Dogtooth,honey,inkspots,coral,,0,0.00000000
+1949,wide,Dogtooth,honey,zoned silver,,,0,0.00000000
+1950,none,Floater,honey,floater anomaly,,,0,0.00000000
+1951,wide,Atypical habit,honey,atypical inkspots limonite bubbles,coral,,0,0.00000000
+1952,compact,Nailheads,fig,phantom,,,0,0.00000000
+1953,wide,Vug,blue,phantom limonite,,,0,0.00000000
+1954,medium,Nailheads,rose,,,,0,0.00000000
+1955,compact,Dogtooth,rose,anomaly druzy,,,0,0.00000000
+1956,medium,Twin,tide,twin,,,0,0.00000000
+1957,medium,Dogtooth,blue,sprout,,,0,0.00000000
+1958,wide,Nailheads,honey,,,,0,0.00000000
+1959,none,Floater,fig,floater phantom irid,,,0,0.57038710
+1960,medium,Iceland spar,clear,iceland_spar iris_veil limonite,,,0,0.00000000
+1961,medium,Dogtooth,rose,phantom irid tufts,,needles-dark,193,0.06225654
+1962,medium,Dogtooth,honey,enhydro,,,0,0.00000000
+1963,wide,Nailheads,honey,irid,,,0,0.10811264
+1964,wide,Vug,fig,limonite irid tufts,,puff-green,832,0.07501526
+1965,medium,Double point,tide,inkspots copper_lace irid,coral,,0,0.06188868
+1966,none,Floater,tide,floater inkspots,plume,,0,0.00000000
+1967,wide,Iceland spar,clear,iceland_spar inkspots,plume,,0,0.00000000
+1968,medium,Twin,blue,twin zoned coral,,,0,0.00000000
+1969,medium,Twin,tide,twin silver,,,0,0.00000000
+1970,wide,Vug,rose,phantom copper_lace sprout,,,0,0.00000000
+1971,none,Floater,rose,floater enhydro,,,0,0.00000000
+1972,compact,Dogtooth,honey,limonite,,,0,0.00000000
+1973,none,Floater,honey,floater zoned,,,0,0.00000000
+1974,wide,Nailheads,fig,,,,0,0.00000000
+1975,medium,Vug,honey,phantom,,,0,0.00000000
+1976,none,Floater,tide,floater phantom,,,0,0.00000000
+1977,wide,Atypical habit,blue,atypical anomaly tufts,,puff-green,626,0.00000000
+1978,medium,Atypical habit,blue,atypical phantom,,,0,0.00000000
+1979,medium,Iceland spar,clear,iceland_spar inkspots,plume,,0,0.00000000
+1980,medium,Nailheads,honey,enhydro,,,0,0.00000000
+1981,medium,Nailheads,tide,zoned limonite,,,0,0.00000000
+1982,wide,Nailheads,honey,,,,0,0.00000000
+1983,medium,Twin,rose,twin phantom,,,0,0.00000000
+1984,none,Floater,tide,floater,,,0,0.00000000
+1985,wide,Double point,blue,phantom,,,0,0.00000000
+1986,medium,Iceland spar,clear,iceland_spar inkspots copper_lace bubbles,plume,,0,0.00000000
+1987,medium,Nailheads,honey,tufts,,puff-dark,626,0.00000000
+1988,wide,Vug,honey,irid tufts,,puff-green,626,0.08428588
+1989,wide,Double point,honey,phantom druzy,,,0,0.00000000
+1990,medium,Vug,fig,copper_lace,,,0,0.00000000
+1991,compact,Vug,blue,inkspots limonite,plume,,0,0.00000000
+1992,wide,Nailheads,tide,copper_lace enhydro irid,,,0,0.62437762
+1993,compact,Nailheads,fig,phantom,,,0,0.00000000
+1994,wide,Dogtooth,fig,phantom druzy,,,0,0.00000000
+1995,wide,Double point,tide,inkspots,coral,,0,0.00000000
+1996,none,Floater,tide,floater phantom irid,,,0,0.48793121
+1997,wide,Iceland spar,clear,iceland_spar copper_lace tufts,,puff-dark,832,0.00000000
+1998,medium,Nailheads,tide,inkspots tufts,coral,puff-dark,832,0.00000000
+1999,medium,Twin,honey,twin zoned,,,0,0.00000000
+2000,wide,Dogtooth,fig,,,,0,0.00000000
