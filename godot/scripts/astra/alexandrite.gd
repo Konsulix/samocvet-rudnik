@@ -600,3 +600,46 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     root.set_meta("mass",{"rock":bed.rock.volume()*1.47 if bed else 0.0,"min":volume*1.79,
         "span":bounds.get_longest_axis_size(),"units":volume})
     root.set_meta("alex_glass",mat)
+    if bed and genes.size()<5: _growths(root,seed_v,bounds.get_longest_axis_size())
+
+func _growths(root: Node3D, sd: int, span: float) -> void:
+    var pick := RandomNumberGenerator.new()
+    pick.seed = sd ^ 0x29da781
+    var draw := pick.randf()
+    if draw<0.052:
+        var pin := Sprout.grow(root,sd,_bud,0.154,Color("79ffbb"))
+        if not pin.is_empty():
+            genes["sprout"] = "Living druse"
+            grown["sprout"] = [pin]
+    elif draw<0.13:
+        var pin := Coral.new().grow(root,sd,0.21,Color("ffb591"),3)
+        if not pin.is_empty():
+            genes["coral"] = "Coral"
+            grown["coral"] = [pin]
+    elif draw<0.21:
+        var pins := Bubbles.place(root,sd,span)
+        if not pins.is_empty():
+            genes["bubbles"] = "Bubbles"
+            grown["bubbles"] = pins
+
+# Local +Y and an independent material let the card animate every blade.
+func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: float) -> MeshInstance3D:
+    var half := length*0.39
+    var gem := Prism.new(Vector3.UP*half,Basis.IDENTITY,Vector3(radius,half,0.42*radius),
+        Vector4(1.34,1.56,1.52,2.01),0.11,stream.randf_range(0.33,0.71),stream)
+    var batch := Batch.new()
+    gem.draw(batch,0)
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/alexandrite.gdshader")
+    mat.set_shader_parameter("free_plate",true)
+    mat.set_shader_parameter("tone",tone)
+    mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))
+    mat.set_shader_parameter("sizes",PackedVector4Array([Vector4(radius,half,gem.abc.z,gem.chromium)]))
+    mat.set_shader_parameter("habit",PackedVector4Array([gem.habit]))
+    mat.set_shader_parameter("scars",gem.scars)
+    if root.get_meta("irid_area")==1.0: mat.set_shader_parameter("irid_area",1.0)
+    batch.finish(root,"Bud",mat)
+    var body := root.get_child(-1) as MeshInstance3D
+    body.material_override = mat
+    body.set_meta("sprout_faces",batch.positions)
+    return body

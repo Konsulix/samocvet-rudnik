@@ -5,12 +5,14 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Prism := preload("res://scripts/astra/alex_prism.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const MAG := 32.0
 const UP := Vector3.UP*4.0*MAG
 
 var rng := RandomNumberGenerator.new()
 var ground := TriangleMesh.new()
 var slab: Batch
+var boxes := []
 var hulls: Array[PackedVector2Array] = []
 var region := Rect2()
 var candidates := []
@@ -23,6 +25,8 @@ func _init(seed_v: int, rock: Batch, gems: Array[Prism]) -> void:
     for p in slab.positions:
         region = region.expand(Vector2(p.x,p.z))
     for gem in gems:
+        if Survey.crowns:
+            boxes.append({bounds=AABB(-gem.abc,gem.abc*2.0),inverse=Transform3D(gem.axes,gem.centre).inverse()})
         var points := PackedVector2Array()
         for face in gem.cut.faces:
             for corner in face:
@@ -118,7 +122,6 @@ func publish(root: Node3D, glass: Batch, mica: Batch, grains: Batch) -> void:
         area.append(row)
         var score: float = 0.56*row[1].y+0.12*row[0].z+rng.randf()
         priority.append(Vector2(-score,i))
-    root.set_meta("life_area",area)
     priority.sort()
     var life := []
     var target := rng.randi_range(36,48)
@@ -138,15 +141,72 @@ func publish(root: Node3D, glass: Batch, mica: Batch, grains: Batch) -> void:
     # Use the shared exact projected triangle distances, then include every
     # unmatched edge of the upward-facing rock triangles in the minimum.
     var edges := Grains._shelves(slab)
-    var rim := PackedVector3Array()
-    for q in Geometry2D.convex_hull(edges):
-        rim.append(Vector3(q.x,0,q.y))
-    faces.append_array(glass.positions)
-    var spots := Grains._measure(life,faces,slot,rim,slab)
-    for row: Array in spots:
+    # Queries are outside every convex crystal projection by construction.
+    # Measure distance to its perimeter, avoiding thousands of glass triangles.
+    var rim := Geometry2D.convex_hull(edges)
+    var banks := Proximity.new()
+    banks.index(edges,2)
+    var blockers := Proximity.new()
+    var outlines := PackedVector2Array()
+    for hull in hulls:
+        for i in range(1,hull.size()):
+            outlines.append(hull[i-1])
+            outlines.append(hull[i])
+    blockers.index(outlines,2)
+    var coating := Proximity.new()
+    var projected := PackedVector2Array()
+    for v in faces: projected.append(Vector2(v.x,v.z))
+    coating.index(projected,3)
+    var center := Vector2(slot.pos.x,slot.pos.z)
+    for row: Array in area:
         var q := Vector2(row[0].x,row[0].z)
-        var gap: float = row[2]*row[2]
-        for i in range(0,edges.size(),2):
-            gap = minf(gap,Grains._gap2(q,edges[i],edges[i+1]))
-        row[2] = sqrt(gap)
-    root.set_meta("life_spots",spots)
+        var shore := banks.distance2(q,INF)
+        var gap := maxf(0.0,q.distance_to(center)-float(slot.size))
+        var best := blockers.distance2(q,minf(shore,gap*gap))
+        row.append(sqrt(coating.distance2(q,best)))
+        row.append(sqrt(shore))
+    root.set_meta("life_spots",life.filter(func(row): return row[2]>0))
+    root.set_meta("life_area",area)
+    Survey.publish(root,glass.positions,[slab.positions,mica.positions,grains.positions])
+    if Survey.crowns:
+        root.set_meta("life_field",{rim=rim,boxes=boxes,keys_by_part={0:glass.coords},shelves=true})
+    if Survey.ground: root.set_meta("life_top",[ground,MAG])
+
+# A pair of bounding-box levels over contiguous runs of edges or triangles.
+# The same query serves the dense planting pool and sparse bead sites.
+class Proximity:
+    const RUN := 12
+    var stride: int
+    var points: PackedVector2Array
+    var groups: Array[Rect2] = []
+    var leaves: Array[Rect2] = []
+
+    func index(data: PackedVector2Array, width: int) -> void:
+        points = data
+        stride = width
+        for start in range(0,data.size(),RUN*stride):
+            var box := Rect2(data[start],Vector2.ZERO)
+            for i in range(start+1,mini(start+RUN*stride,data.size())):
+                box = box.expand(data[i])
+            if leaves.size()%RUN==0: groups.append(box)
+            else: groups[-1] = groups[-1].merge(box)
+            leaves.append(box)
+
+    func distance2(p: Vector2, best: float) -> float:
+        for k in groups.size():
+            var g := groups[k]
+            if p.distance_squared_to(p.clamp(g.position,g.end))>=best: continue
+            for j in range(k*RUN,mini((k+1)*RUN,leaves.size())):
+                var b := leaves[j]
+                if p.distance_squared_to(p.clamp(b.position,b.end))>=best: continue
+                var start := j*RUN*stride
+                for i in range(start,mini(start+RUN*stride,points.size()),stride):
+                    var u := points[i]
+                    var v := points[i+1]
+                    best = minf(best,Grains._gap2(p,u,v))
+                    if stride==3:
+                        var w := points[i+2]
+                        if Geometry2D.point_is_inside_triangle(p,u,v,w): return 0.0
+                        best = minf(best,Grains._gap2(p,v,w))
+                        best = minf(best,Grains._gap2(p,w,u))
+        return best
