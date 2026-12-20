@@ -162,6 +162,11 @@ func point(x: float,z: float) -> Vector3:
         p *= 0.88
     return frame*Vector3(0,_h(0,0),0)
 
+func pin(xz: Vector2) -> Vector3:
+    var ray := Vector3(xz.x,0,xz.y)*SCALE
+    var hit := skin.intersect_segment(ray+Vector3.UP*3*SCALE,ray-Vector3.UP*3*SCALE)
+    return Vector3.INF if hit.is_empty() else hit.position/SCALE
+
 func shade(pos: Vector3, radius: float, opacity := 1.0) -> void:
     var p := frame.transposed()*pos
     var d := maxf(0.0,p.y-_h(p.x,p.z)-radius)

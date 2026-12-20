@@ -25,6 +25,11 @@ const Survey := preload("res://scripts/astra/life_survey.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
+const TUFT_STYLE := {
+    forms=[Tufts.Form.NEEDLES,Tufts.Form.PUFF],tones=[Tufts.Tone.DARK,Tufts.Tone.GREEN],
+    radius=0.21,count=3
+}
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 
 # One late deposit on bare finds. Gold has no transmitted ray.
@@ -209,6 +214,20 @@ func _make(seed_v: int,integ: int) -> Node3D:
     if bed and Survey.ground: root.set_meta("life_top",[bed.skin,Lode.SCALE])
     if bed and Survey.crowns:
         root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={},measured_base=true})
+    # One draw for all ledge growths. Fibres need to cast contact shadows
+    # before the lode uploads its texture. Bubbles need the final span.
+    var draw := 1.0
+    if bed and genes.size()<5:
+        var pick := RandomNumberGenerator.new()
+        pick.seed = seed_v ^ 0x29da781
+        draw = pick.randf()
+        if draw>=0.21 and draw<0.37:
+            var tufts := Tufts.new()
+            var pin := tufts.grow(root,seed_v,TUFT_STYLE,bed.pin,bed.shade)
+            if not pin.is_empty():
+                genes[Tufts.KEY]=Tufts.LABEL
+                grown[Tufts.KEY]=[pin]
+                tufts.finish(root)
     if bloom:
         bloom.finish(root,companion,field)
     if bed: bed.finish(root,field,SHARED.limonite if genes.has("limonite") else {})
@@ -237,8 +256,8 @@ func _make(seed_v: int,integ: int) -> Node3D:
             bounds = bounds.merge(box) if bounds.has_volume() else box
     root.set_meta("mass",{rock=bed.rock.volume()*1.47 if bed else 0.0,min=mineral*MINERAL_K,
             span=bounds.get_longest_axis_size(),units=mineral})
-    if bed and genes.size()<5:
-        _growth(root,seed_v,field,bounds.get_longest_axis_size(),grown)
+    if draw<0.21:
+        _growth(root,seed_v,field,bounds.get_longest_axis_size(),grown,draw)
     if Survey.enabled and not smith.roots.is_empty():
         smith.guard_flight(root)
     root.set_meta("astra_genes",genes)
@@ -246,10 +265,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
 
-func _growth(root: Node3D,sd: int,field: Field,span: float,grown: Dictionary) -> void:
-    var pick := RandomNumberGenerator.new()
-    pick.seed = sd ^ 0x29da781
-    var draw := pick.randf()
+func _growth(root: Node3D,sd: int,field: Field,span: float,grown: Dictionary,draw: float) -> void:
     if draw<0.052:
         var pin := Sprout.grow(root,sd,_bud.bind(field),0.17,Color(1.0,0.59,0.12))
         if not pin.is_empty():
