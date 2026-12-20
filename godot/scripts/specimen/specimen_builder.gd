@@ -33,7 +33,11 @@ static func build(o: Dictionary) -> Node3D:
 		return SpecJewels.build(int(o.get("seed", 1)), o.jewel)
 	# (astra experiment) a specimen from GPT-6.3 Astra's own generator: res://scripts/astra/<name>.gd, build(seed)
 	if o.has("astra"):
-		var ar: Node3D = (load("res://scripts/astra/%s.gd" % o.astra) as GDScript).call("build", int(o.get("seed", 1)), {"integ": int(o.get("integ", 100))})
+		var asc := load("res://scripts/astra/%s.gd" % o.astra) as GDScript
+		var two := false   # (her older builders take the seed only; the "for game" ones also opts: the find's integ)
+		for m: Dictionary in asc.get_script_method_list():
+			if m.name == "build": two = (m.args as Array).size() > 1
+		var ar: Node3D = asc.call("build", int(o.get("seed", 1)), {"integ": int(o.get("integ", 100))}) if two else asc.call("build", int(o.get("seed", 1)))
 		if ar: ar.set_meta("astra_frame", true)
 		# (probe, 19.12) she tags no rock (meta "base"): by her mesh names, else her rock weighs as fluorite/garnet
 		if ar:
