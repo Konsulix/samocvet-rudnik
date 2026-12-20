@@ -243,4 +243,4 @@ func water_shape(drop: Enhydro, hand: float) -> void:
             var gap := (n.dot(g.center-other.center)-other.radius*side.d)/g.radius
             if gap>best.d: best = Plane(-n,gap)
         if best.d>0.05: bounds.append(best)
-    drop.shape(bounds,g.radius,1.0-g.wear,g.tone,-hand)
+    drop.shape(bounds,g.radius,1.0-g.wear,g.tone,-hand,g.frame)

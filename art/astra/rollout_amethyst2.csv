@@ -1,0 +1,2001 @@
+seed,composition,rock_share,irid_area,phantom,genes,valid
+1,geode,medium,0.0,,,true
+2,geode,medium,0.0,,druzy,true
+3,sceptre,wide,0.0,snow,scepter phantom zoned silver,true
+4,crescent,wide,0.0,,anomaly,true
+5,spire,wide,0.0,,ametrine,true
+6,fan,wide,0.0,,enhydro,true
+7,spire,compact,0.0,snow,phantom,true
+8,bridge,wide,0.0,,rose_suns cathedral sprout,true
+9,sceptre,wide,0.0,chevron,scepter phantom silver,true
+10,crescent,medium,0.0,snow,phantom coral,true
+11,crescent,wide,0.0,,rose_suns,true
+12,bridge,wide,0.0,snow,phantom cathedral,true
+13,crescent,wide,0.09850952527939,,rose_suns irid druzy bubbles,true
+14,crescent,medium,0.0,snow,phantom,true
+15,sceptre,medium,0.0,snow,scepter phantom limonite zoned druzy,true
+16,geode,wide,0.40586418805206,,limonite irid,true
+17,sceptre,medium,0.0,,scepter fire_plume,true
+18,bridge,medium,0.0,,fire_plume cathedral zoned,true
+19,fork,wide,0.04262029729273,,atypical gilt_mica irid,true
+20,sceptre,medium,0.43879919841336,,scepter rutile irid,true
+21,sceptre,medium,0.0,chevron,scepter phantom zoned,true
+22,fan,wide,0.0,,anomaly,true
+23,bridge,medium,0.0,,enhydro,true
+24,geode,wide,0.03201976858067,,irid,true
+25,fork,wide,0.0,,atypical,true
+26,sceptre,medium,0.0,,scepter rutile,true
+27,bridge,wide,0.0,,ametrine cathedral zoned druzy,true
+28,fan,wide,0.0,,rose_suns,true
+29,sceptre,compact,0.0,,scepter rose_suns,true
+30,spire,wide,0.0,,enhydro,true
+31,fork,medium,0.0,snow,atypical phantom,true
+32,spire,compact,0.0,chevron,phantom,true
+33,sceptre,medium,0.0,,scepter ametrine cathedral limonite silver,true
+34,floater,none,0.08216056124717,chevron,floater phantom irid,true
+35,geode,wide,0.0,,,true
+36,geode,wide,0.0,,,true
+37,geode,wide,0.0,,,true
+38,geode,medium,0.0,,zoned silver,true
+39,floater,none,0.0,snow,floater phantom,true
+40,floater,none,0.11023363290962,,floater fire_plume irid,true
+41,geode,compact,0.0,,zoned,true
+42,fan,medium,0.09699307064259,,gilt_mica irid,true
+43,geode,wide,0.0,,silver,true
+44,geode,wide,0.0,,,true
+45,sceptre,wide,0.0,,scepter fire_plume coral,true
+46,bridge,wide,0.0,green,cathedral phantom,true
+47,sceptre,wide,0.46086149374204,,scepter gilt_mica zoned irid silver,true
+48,geode,wide,0.0,,zoned,true
+49,spire,medium,0.0,,,true
+50,fork,wide,0.0,green,atypical phantom,true
+51,geode,compact,0.618980972244,,irid,true
+52,sceptre,medium,0.09782110780551,snow,scepter phantom irid,true
+53,sceptre,wide,0.05083660073871,snow,scepter phantom cathedral irid bubbles,true
+54,fan,wide,0.10165408287958,,rose_suns irid coral,true
+55,fan,wide,0.0,chevron,phantom,true
+56,fan,medium,0.0,snow,phantom,true
+57,geode,wide,0.0,,druzy silver,true
+58,spire,medium,0.0,snow,phantom druzy,true
+59,bridge,wide,0.0,green,phantom,true
+60,spire,wide,0.1121436354211,snow,phantom irid sprout,true
+61,fork,medium,0.0,,atypical fire_plume zoned silver coral,true
+62,geode,wide,0.0,,,true
+63,fan,wide,0.0,,ametrine,true
+64,spire,wide,0.05311773905418,snow,phantom cathedral irid silver bubbles,true
+65,bridge,wide,0.0,,rutile cathedral silver,true
+66,geode,medium,0.0,,coral,true
+67,fan,compact,0.0,,limonite,true
+68,fan,wide,0.1264222430526,,fire_plume irid,true
+69,fan,medium,0.0,,anomaly bubbles,true
+70,bridge,medium,0.0,snow,phantom cathedral,true
+71,sceptre,medium,0.0,,scepter moon_tide,true
+72,spire,wide,0.0,chevron,phantom cathedral,true
+73,floater,none,0.0,,floater moon_tide,true
+74,fan,wide,0.0,,fire_plume,true
+75,floater,none,0.0,,floater ametrine,true
+76,bridge,medium,0.0,,moon_tide cathedral limonite silver,true
+77,bridge,wide,0.0,chevron,phantom cathedral,true
+78,floater,none,0.0,,floater fire_plume,true
+79,fork,compact,0.0,snow,atypical phantom limonite sprout,true
+80,spire,medium,0.0,,moon_tide zoned,true
+81,fan,wide,0.0,,fire_plume zoned bubbles,true
+82,spire,wide,0.11356913538268,,moon_tide irid,true
+83,geode,compact,0.0,,,true
+84,fan,wide,0.0,,rutile zoned druzy coral,true
+85,geode,wide,0.0,,sprout,true
+86,spire,medium,0.0,,cathedral anomaly,true
+87,fan,medium,0.0,,anomaly zoned,true
+88,spire,wide,0.0,snow,phantom,true
+89,sceptre,wide,0.0,,scepter moon_tide,true
+90,floater,none,0.0,,floater rutile,true
+91,crescent,wide,0.0,snow,phantom,true
+92,geode,medium,0.0,,bubbles,true
+93,spire,wide,0.0,,fire_plume limonite,true
+94,crescent,compact,0.0,,moon_tide druzy,true
+95,crescent,medium,0.0,,enhydro sprout,true
+96,fan,compact,0.0,,anomaly,true
+97,geode,wide,0.0,,sprout,true
+98,spire,medium,0.0,snow,phantom,true
+99,fan,wide,0.0,snow,phantom,true
+100,spire,medium,0.0,snow,phantom,true
+101,sceptre,wide,0.0,,scepter enhydro zoned,true
+102,geode,wide,0.0,,limonite coral,true
+103,fan,medium,0.0,,moon_tide,true
+104,fork,wide,0.0,snow,atypical phantom,true
+105,fork,wide,0.0,,atypical rutile,true
+106,geode,wide,0.0,,silver,true
+107,fan,medium,0.0,chevron,phantom coral,true
+108,sceptre,wide,0.0,snow,scepter phantom,true
+109,spire,medium,0.0,snow,phantom limonite,true
+110,spire,wide,0.0,,gilt_mica,true
+111,floater,none,0.0,,floater ametrine,true
+112,fan,medium,0.0,,fire_plume bubbles,true
+113,geode,wide,0.11062760049667,,irid,true
+114,fan,compact,0.0,,rose_suns,true
+115,geode,wide,0.0569730967601,,irid,true
+116,bridge,wide,0.0,,ametrine zoned silver,true
+117,crescent,wide,0.0,,ametrine,true
+118,crescent,compact,0.0,snow,phantom,true
+119,sceptre,wide,0.0,,scepter cathedral,true
+120,spire,compact,0.0,,cathedral,true
+121,floater,none,0.0,,floater rutile,true
+122,spire,wide,0.09806398718735,,fire_plume cathedral zoned irid coral,true
+123,bridge,medium,0.0,,fire_plume,true
+124,spire,wide,0.0,,limonite,true
+125,fork,medium,0.12634811106106,snow,atypical phantom irid,true
+126,spire,medium,0.0,snow,phantom,true
+127,spire,wide,0.0,snow,phantom,true
+128,floater,none,0.0,,floater moon_tide,true
+129,sceptre,compact,0.0,,scepter fire_plume cathedral,true
+130,geode,wide,0.0,,zoned silver,true
+131,spire,compact,0.0,,ametrine bubbles,true
+132,sceptre,wide,0.0,,scepter ametrine,true
+133,bridge,medium,0.0,,fire_plume,true
+134,bridge,wide,0.0,green,phantom,true
+135,fan,compact,0.0,,fire_plume sprout,true
+136,fan,medium,0.0,,rose_suns limonite bubbles,true
+137,fork,wide,0.0,snow,atypical phantom bubbles,true
+138,bridge,medium,0.06559132173553,,enhydro irid sprout,true
+139,fan,wide,0.05130311004613,chevron,phantom irid,true
+140,geode,compact,0.55218553059091,,irid,true
+141,geode,wide,0.0,,bubbles,true
+142,geode,medium,0.0,,bubbles,true
+143,geode,medium,0.0,,,true
+144,floater,none,0.0,,floater gilt_mica zoned,true
+145,spire,compact,0.0,,gilt_mica zoned,true
+146,sceptre,medium,0.0,,scepter ametrine druzy,true
+147,floater,none,0.1186828459071,chevron,floater phantom zoned irid,true
+148,fan,wide,0.10683141067765,,rutile irid,true
+149,floater,none,0.0,,floater rutile,true
+150,sceptre,wide,0.0,,scepter rutile druzy,true
+151,crescent,wide,0.11529394458161,green,phantom zoned irid,true
+152,floater,none,0.22267986142937,,floater moon_tide irid,true
+153,bridge,compact,0.0,,cathedral,true
+154,fan,compact,0.11715541425888,,ametrine zoned irid,true
+155,spire,compact,0.0,,gilt_mica zoned bubbles,true
+156,spire,wide,0.0,,rutile,true
+157,bridge,wide,0.0,,ametrine,true
+158,spire,compact,0.0,,fire_plume,true
+159,crescent,wide,0.0,,zoned silver,true
+160,floater,none,0.0,chevron,floater phantom zoned,true
+161,bridge,wide,0.0,snow,phantom druzy,true
+162,bridge,medium,0.11348079556879,,moon_tide cathedral zoned irid druzy,true
+163,geode,wide,0.0,,silver,true
+164,sceptre,medium,0.0,,scepter ametrine,true
+165,sceptre,wide,0.10439936397788,,scepter fire_plume zoned irid,true
+166,geode,medium,0.10398986633387,,irid bubbles,true
+167,spire,wide,0.0,,ametrine cathedral,true
+168,geode,wide,0.0,,coral,true
+169,geode,wide,0.0,,limonite zoned,true
+170,bridge,wide,0.12563551278516,,moon_tide cathedral irid,true
+171,fan,compact,0.0,green,limonite phantom silver,true
+172,spire,medium,0.0,,fire_plume cathedral,true
+173,spire,medium,0.0,,zoned,true
+174,bridge,wide,0.0,,enhydro zoned druzy,true
+175,geode,wide,0.12794133287442,,irid silver coral,true
+176,sceptre,wide,0.0,,scepter rose_suns,true
+177,spire,medium,0.0,,moon_tide,true
+178,sceptre,compact,0.12236466131966,chevron,scepter phantom irid druzy,true
+179,floater,none,0.0,,floater rutile zoned,true
+180,geode,compact,0.07873004334865,,irid,true
+181,bridge,compact,0.0,,gilt_mica cathedral zoned,true
+182,sceptre,medium,0.0,,scepter ametrine,true
+183,sceptre,medium,0.0,snow,scepter phantom,true
+184,bridge,medium,0.0,,fire_plume cathedral,true
+185,spire,compact,0.0,,anomaly druzy bubbles,true
+186,sceptre,compact,0.10637463077641,chevron,scepter phantom cathedral irid,true
+187,geode,compact,0.0,,,true
+188,floater,none,0.0,,floater rose_suns,true
+189,spire,wide,0.0,snow,phantom sprout,true
+190,fan,medium,0.0,chevron,phantom zoned silver,true
+191,geode,wide,0.0,,silver coral,true
+192,floater,none,0.0,snow,floater phantom,true
+193,fan,wide,0.0,,moon_tide,true
+194,geode,medium,0.0,,,true
+195,crescent,compact,0.0,,rose_suns,true
+196,spire,compact,0.0,,ametrine,true
+197,spire,wide,0.0,snow,phantom cathedral,true
+198,bridge,wide,0.12960261446822,,fire_plume cathedral irid,true
+199,fan,wide,0.0,snow,phantom druzy,true
+200,sceptre,compact,0.0,,scepter gilt_mica,true
+201,bridge,medium,0.0,,fire_plume cathedral,true
+202,spire,wide,0.0,,ametrine,true
+203,crescent,compact,0.0,,ametrine limonite,true
+204,geode,wide,0.0,,,true
+205,geode,compact,0.08155231766888,,irid silver,true
+206,crescent,wide,0.0,chevron,phantom zoned,true
+207,floater,none,0.0,,floater ametrine,true
+208,spire,medium,0.0,,fire_plume limonite druzy,true
+209,crescent,wide,0.17419611551062,,irid druzy sprout,true
+210,fan,wide,0.0,,rutile,true
+211,sceptre,medium,0.0,,scepter rutile zoned,true
+212,bridge,compact,0.07734264614784,,ametrine cathedral irid,true
+213,fan,medium,0.12170747034677,snow,phantom irid,true
+214,bridge,medium,0.09328235282167,snow,phantom zoned irid,true
+215,sceptre,compact,0.0,,scepter rutile silver,true
+216,spire,medium,0.0,,gilt_mica,true
+217,spire,wide,0.0,,rutile,true
+218,fan,medium,0.0,chevron,phantom bubbles,true
+219,geode,medium,0.0,,sprout,true
+220,floater,none,0.0,,floater ametrine zoned,true
+221,sceptre,wide,0.0,,scepter rutile cathedral,true
+222,spire,medium,0.05542052637287,snow,phantom irid,true
+223,geode,wide,0.08582048728451,,irid,true
+224,geode,compact,0.0,,limonite coral,true
+225,fan,wide,0.0,,moon_tide,true
+226,geode,medium,0.0,,,true
+227,bridge,wide,0.0,,,true
+228,crescent,wide,0.0,chevron,phantom limonite,true
+229,spire,wide,0.0,,fire_plume silver,true
+230,floater,none,0.12933229530021,snow,floater phantom irid,true
+231,fan,wide,0.0,,enhydro,true
+232,geode,compact,0.0,,bubbles,true
+233,spire,wide,0.0,,enhydro,true
+234,fan,wide,0.0,,moon_tide,true
+235,geode,wide,0.0,,,true
+236,floater,none,0.17451143228264,,floater fire_plume irid,true
+237,fan,medium,0.0,,rutile,true
+238,geode,compact,0.0,,silver,true
+239,geode,wide,0.0,,,true
+240,geode,compact,0.0,,,true
+241,bridge,compact,0.0,,fire_plume limonite,true
+242,geode,medium,0.1427092976606,,irid druzy,true
+243,sceptre,medium,0.0,snow,scepter phantom,true
+244,crescent,medium,0.0,,rutile druzy silver,true
+245,fork,wide,0.0,,atypical rose_suns zoned silver sprout,true
+246,crescent,wide,0.0,,fire_plume,true
+247,bridge,compact,0.0,,fire_plume,true
+248,fork,compact,0.0,,atypical gilt_mica,true
+249,crescent,wide,0.0,snow,phantom druzy silver,true
+250,geode,wide,0.0,,,true
+251,bridge,wide,0.40432767013052,,rose_suns cathedral irid,true
+252,crescent,medium,0.0,snow,phantom limonite,true
+253,crescent,medium,0.0,,fire_plume,true
+254,sceptre,medium,0.0,,scepter rose_suns limonite,true
+255,geode,wide,0.0,,limonite,true
+256,spire,wide,0.0,,fire_plume limonite,true
+257,floater,none,0.0,,floater,true
+258,geode,medium,0.05471761858566,,irid,true
+259,sceptre,wide,0.0,,scepter rose_suns,true
+260,floater,none,0.0,,floater gilt_mica,true
+261,crescent,wide,0.0,,moon_tide zoned,true
+262,spire,medium,0.0,,cathedral enhydro coral,true
+263,fan,medium,0.0,snow,phantom,true
+264,fork,wide,0.0,,atypical rutile bubbles,true
+265,fan,medium,0.0,,rutile,true
+266,geode,wide,0.0,,,true
+267,spire,wide,0.0,,cathedral enhydro druzy,true
+268,spire,compact,0.09331234714629,,moon_tide irid,true
+269,bridge,compact,0.0,,ametrine coral,true
+270,bridge,medium,0.0,,cathedral limonite enhydro,true
+271,geode,medium,0.0,,limonite,true
+272,geode,wide,0.06040570823221,,irid,true
+273,fork,medium,0.07947968967916,snow,atypical phantom limonite irid,true
+274,spire,medium,0.0,,rose_suns,true
+275,crescent,medium,0.0,,fire_plume,true
+276,crescent,medium,0.0,,enhydro,true
+277,spire,wide,0.28330994235534,,fire_plume zoned irid,true
+278,sceptre,wide,0.0,,scepter moon_tide coral,true
+279,spire,medium,0.09178410201606,chevron,phantom cathedral irid sprout,true
+280,fork,wide,0.04406298452547,snow,atypical phantom irid,true
+281,spire,medium,0.0,snow,phantom,true
+282,spire,wide,0.0,,gilt_mica cathedral limonite druzy coral,true
+283,sceptre,compact,0.0881224848422,,scepter ametrine irid,true
+284,sceptre,wide,0.08406876207916,,scepter rose_suns cathedral irid,true
+285,sceptre,wide,0.0,green,scepter phantom,true
+286,sceptre,medium,0.0,snow,scepter phantom,true
+287,bridge,medium,0.0,,gilt_mica cathedral,true
+288,geode,compact,0.09620479977915,,irid,true
+289,geode,wide,0.0,,,true
+290,geode,wide,0.06796495076304,,zoned irid,true
+291,floater,none,0.0,,floater ametrine,true
+292,spire,wide,0.0,,fire_plume limonite,true
+293,spire,wide,0.11930729639649,snow,phantom irid bubbles,true
+294,crescent,compact,0.0,,rutile limonite,true
+295,geode,medium,0.0,,,true
+296,fan,compact,0.0,,rutile zoned silver,true
+297,crescent,medium,0.60591828136822,,fire_plume irid,true
+298,sceptre,wide,0.0,snow,scepter phantom cathedral,true
+299,geode,compact,0.09420778097828,,irid,true
+300,spire,compact,0.0,snow,phantom bubbles,true
+301,spire,wide,0.12839848808745,,rose_suns irid,true
+302,crescent,wide,0.0,chevron,phantom,true
+303,spire,wide,0.0,chevron,phantom cathedral limonite bubbles,true
+304,geode,medium,0.0,,,true
+305,spire,wide,0.0,chevron,phantom,true
+306,geode,medium,0.0,,zoned,true
+307,sceptre,wide,0.0,,scepter anomaly zoned coral,true
+308,bridge,wide,0.0,,,true
+309,floater,none,0.0,snow,floater phantom zoned,true
+310,geode,wide,0.0,,,true
+311,spire,wide,0.0,,fire_plume zoned,true
+312,geode,medium,0.0,,,true
+313,spire,compact,0.0,snow,phantom zoned,true
+314,sceptre,wide,0.29287906974159,,scepter ametrine irid,true
+315,spire,compact,0.0,,ametrine,true
+316,bridge,compact,0.0,,rutile bubbles,true
+317,sceptre,wide,0.0,,scepter moon_tide coral,true
+318,spire,medium,0.0,snow,phantom zoned silver bubbles,true
+319,spire,compact,0.0,snow,phantom cathedral silver,true
+320,sceptre,wide,0.0,,scepter limonite anomaly,true
+321,bridge,compact,0.12314005025683,snow,phantom irid coral,true
+322,floater,none,0.0,snow,floater phantom,true
+323,sceptre,medium,0.0,,scepter ametrine silver,true
+324,bridge,wide,0.0,chevron,phantom,true
+325,spire,wide,0.0,,gilt_mica cathedral,true
+326,fan,wide,0.04610370103815,,rose_suns limonite zoned irid,true
+327,geode,compact,0.0,,,true
+328,floater,none,0.0,chevron,floater phantom,true
+329,crescent,compact,0.0,,ametrine zoned,true
+330,geode,medium,0.11475975652586,,irid druzy,true
+331,geode,wide,0.0,,druzy,true
+332,floater,none,0.0,,floater ametrine,true
+333,bridge,medium,0.15818925867212,,rutile irid,true
+334,floater,none,0.0,,floater moon_tide,true
+335,sceptre,compact,0.0,,scepter,true
+336,crescent,compact,0.0,chevron,phantom,true
+337,floater,none,0.0,,floater ametrine,true
+338,bridge,compact,0.05538415819001,,rutile cathedral irid,true
+339,floater,none,0.0,,floater moon_tide,true
+340,spire,compact,0.07043484276744,chevron,phantom irid,true
+341,spire,medium,0.0,snow,phantom limonite,true
+342,spire,medium,0.0,,rutile,true
+343,geode,wide,0.0,,sprout,true
+344,bridge,wide,0.0,,fire_plume cathedral,true
+345,fan,medium,0.0,,gilt_mica,true
+346,geode,wide,0.0,,,true
+347,bridge,medium,0.0,,rose_suns,true
+348,floater,none,0.0,,floater rutile,true
+349,geode,medium,0.0,,druzy,true
+350,crescent,medium,0.0,,rutile silver,true
+351,geode,wide,0.0,,,true
+352,spire,medium,0.0,snow,phantom,true
+353,geode,wide,0.0,,,true
+354,spire,medium,0.0,,moon_tide,true
+355,bridge,wide,0.0,,zoned silver,true
+356,fork,compact,0.0,,atypical rose_suns,true
+357,sceptre,wide,0.0,,scepter ametrine,true
+358,fork,wide,0.0,snow,atypical phantom,true
+359,sceptre,compact,0.0,chevron,scepter phantom,true
+360,fan,wide,0.07689083031633,,moon_tide limonite irid,true
+361,fork,wide,0.0,,atypical fire_plume silver,true
+362,geode,wide,0.19215626810902,,irid druzy coral,true
+363,spire,compact,0.0,,limonite druzy,true
+364,sceptre,compact,0.0,,scepter rutile,true
+365,bridge,medium,0.0,,rutile cathedral,true
+366,sceptre,compact,0.0,,scepter gilt_mica,true
+367,geode,wide,0.0,,,true
+368,bridge,wide,0.0,snow,phantom,true
+369,floater,none,0.0,,floater fire_plume,true
+370,fan,medium,0.0,,ametrine,true
+371,floater,none,0.0,,floater ametrine zoned,true
+372,spire,medium,0.0,green,phantom,true
+373,spire,wide,0.0,,ametrine cathedral bubbles,true
+374,crescent,wide,0.0,,rose_suns,true
+375,bridge,medium,0.0,snow,phantom zoned,true
+376,spire,wide,0.0,,moon_tide cathedral silver bubbles,true
+377,crescent,medium,0.0,,fire_plume,true
+378,spire,compact,0.0,,silver,true
+379,sceptre,compact,0.0,,scepter rose_suns cathedral,true
+380,geode,wide,0.0,,,true
+381,fan,medium,0.0,,rose_suns,true
+382,floater,none,0.0,,floater,true
+383,sceptre,compact,0.0,,scepter gilt_mica,true
+384,bridge,wide,0.0,,rutile silver,true
+385,bridge,wide,0.0,chevron,phantom cathedral bubbles,true
+386,fork,medium,0.0,,atypical fire_plume druzy,true
+387,crescent,compact,0.0,chevron,phantom,true
+388,geode,compact,0.0,,druzy,true
+389,sceptre,compact,0.0,snow,scepter phantom,true
+390,sceptre,wide,0.0,,scepter rose_suns druzy,true
+391,geode,medium,0.10450817000534,,irid,true
+392,sceptre,medium,0.0,snow,scepter phantom limonite,true
+393,fork,wide,0.0,,atypical sprout,true
+394,sceptre,medium,0.07739664872809,,scepter fire_plume irid silver,true
+395,fan,wide,0.06995922675902,,fire_plume irid,true
+396,crescent,medium,0.0,,fire_plume limonite druzy,true
+397,crescent,wide,0.0,chevron,phantom limonite sprout,true
+398,sceptre,wide,0.0,,scepter gilt_mica,true
+399,spire,medium,0.0,,,true
+400,crescent,wide,0.0,,,true
+401,fan,medium,0.0,snow,phantom,true
+402,fan,wide,0.0,green,phantom druzy,true
+403,bridge,medium,0.0,snow,phantom druzy bubbles,true
+404,crescent,wide,0.0,,ametrine,true
+405,sceptre,wide,0.0,snow,scepter phantom zoned,true
+406,floater,none,0.0,,floater fire_plume,true
+407,sceptre,wide,0.0,,scepter rose_suns cathedral zoned,true
+408,spire,medium,0.0,,enhydro silver,true
+409,spire,wide,0.0,snow,phantom cathedral limonite,true
+410,geode,medium,0.0,,,true
+411,floater,none,0.0,green,floater phantom,true
+412,sceptre,medium,0.0,,scepter gilt_mica druzy,true
+413,sceptre,medium,0.0,,scepter ametrine limonite,true
+414,fork,medium,0.0,snow,atypical phantom limonite,true
+415,sceptre,wide,0.0,chevron,scepter phantom,true
+416,spire,medium,0.0,snow,phantom,true
+417,fork,compact,0.0,,atypical gilt_mica,true
+418,geode,wide,0.0,,limonite,true
+419,spire,compact,0.0,chevron,phantom cathedral,true
+420,sceptre,wide,0.0,snow,scepter phantom,true
+421,crescent,compact,0.0,,anomaly,true
+422,sceptre,medium,0.07652765648586,,scepter moon_tide irid,true
+423,spire,medium,0.0,green,phantom,true
+424,bridge,wide,0.0,,gilt_mica,true
+425,geode,medium,0.0,,,true
+426,sceptre,medium,0.06465464136899,snow,scepter phantom limonite irid,true
+427,bridge,medium,0.0,,anomaly,true
+428,bridge,compact,0.0,,moon_tide cathedral,true
+429,bridge,medium,0.0,,fire_plume bubbles,true
+430,geode,medium,0.0,,,true
+431,geode,wide,0.09554488638303,,limonite irid,true
+432,fan,compact,0.0,,moon_tide limonite,true
+433,spire,medium,0.0,,fire_plume sprout,true
+434,geode,medium,0.06992533831209,,irid bubbles,true
+435,fan,medium,0.0,,ametrine zoned silver,true
+436,bridge,wide,0.0,,rose_suns zoned,true
+437,bridge,wide,0.0,snow,phantom zoned druzy,true
+438,spire,compact,0.07152159536888,,ametrine limonite zoned irid,true
+439,fork,medium,0.0,,atypical fire_plume,true
+440,sceptre,medium,0.0,,scepter,true
+441,geode,wide,0.0,,,true
+442,bridge,compact,0.13352625398641,snow,phantom limonite irid,true
+443,sceptre,wide,0.0,,scepter moon_tide limonite coral,true
+444,sceptre,medium,0.0,,scepter gilt_mica,true
+445,geode,wide,0.0,,zoned,true
+446,floater,none,0.0931244946707,,floater rutile irid,true
+447,crescent,wide,0.1023177193093,,fire_plume irid,true
+448,sceptre,medium,0.0,snow,scepter phantom,true
+449,geode,wide,0.0,,limonite silver,true
+450,fan,medium,0.04950846532703,,irid bubbles,true
+451,bridge,medium,0.0,green,limonite phantom zoned,true
+452,fan,compact,0.11933890290188,,fire_plume irid bubbles,true
+453,fork,medium,0.0,,atypical ametrine druzy,true
+454,fork,wide,0.08255019075,snow,atypical phantom irid,true
+455,floater,none,0.0,,floater rose_suns,true
+456,sceptre,compact,0.0,,scepter moon_tide,true
+457,sceptre,wide,0.0,snow,scepter phantom zoned,true
+458,crescent,medium,0.0,,gilt_mica,true
+459,sceptre,wide,0.16473467449579,,scepter ametrine zoned irid,true
+460,spire,wide,0.0,,fire_plume limonite,true
+461,fork,wide,0.0,,atypical rutile limonite sprout,true
+462,spire,medium,0.0,,moon_tide cathedral silver coral,true
+463,geode,wide,0.12124414178949,,irid,true
+464,geode,compact,0.0,,coral,true
+465,geode,medium,0.55630516930586,,irid silver,true
+466,crescent,wide,0.0,,ametrine,true
+467,bridge,wide,0.09052231495891,,cathedral limonite zoned irid,true
+468,fan,medium,0.0,chevron,phantom limonite,true
+469,geode,medium,0.0,,druzy bubbles,true
+470,geode,wide,0.0,,,true
+471,geode,medium,0.0,,,true
+472,geode,medium,0.0,,zoned,true
+473,bridge,medium,0.0,,moon_tide cathedral,true
+474,fan,compact,0.0,,rose_suns,true
+475,fork,medium,0.0,snow,atypical phantom zoned,true
+476,floater,none,0.0,,floater fire_plume,true
+477,sceptre,wide,0.0,chevron,scepter phantom limonite silver,true
+478,geode,medium,0.06199907331325,,zoned irid sprout,true
+479,crescent,wide,0.0,,,true
+480,spire,wide,0.0,,moon_tide silver coral,true
+481,spire,medium,0.10760958483775,,fire_plume irid,true
+482,sceptre,wide,0.0,snow,scepter phantom coral,true
+483,bridge,compact,0.0,,rose_suns limonite,true
+484,fan,compact,0.0,,rose_suns druzy,true
+485,fan,compact,0.0,,rutile coral,true
+486,fork,medium,0.14613532277957,snow,atypical phantom zoned irid,true
+487,bridge,medium,0.0,,moon_tide zoned,true
+488,spire,medium,0.0,,,true
+489,geode,wide,0.0,,zoned,true
+490,spire,wide,0.0,,rutile zoned coral,true
+491,sceptre,medium,0.0,,scepter ametrine,true
+492,fan,compact,0.0,,ametrine druzy,true
+493,spire,wide,0.0,,cathedral limonite anomaly zoned,true
+494,floater,none,0.0,green,floater phantom,true
+495,spire,compact,0.0,,rutile,true
+496,spire,wide,0.0,,moon_tide,true
+497,fan,medium,0.0,,ametrine zoned,true
+498,fan,compact,0.07062186460841,chevron,phantom irid,true
+499,fan,wide,0.0,,rutile silver,true
+500,geode,wide,0.0,,limonite coral,true
+501,spire,medium,0.0,,rutile,true
+502,fan,medium,0.0,,enhydro,true
+503,spire,medium,0.06502254769543,,rose_suns cathedral irid,true
+504,geode,wide,0.0,,,true
+505,bridge,wide,0.0,snow,phantom cathedral,true
+506,bridge,medium,0.0,,rutile,true
+507,geode,compact,0.0,,,true
+508,sceptre,wide,0.0,chevron,scepter phantom bubbles,true
+509,bridge,medium,0.0,,moon_tide,true
+510,fan,wide,0.0,,limonite enhydro,true
+511,sceptre,wide,0.0,,scepter limonite enhydro coral,true
+512,geode,wide,1.0,,irid,true
+513,crescent,wide,0.0,,fire_plume zoned,true
+514,spire,wide,0.0,snow,phantom,true
+515,sceptre,compact,0.0,,scepter enhydro coral,true
+516,crescent,wide,0.0,,rose_suns limonite silver,true
+517,fan,compact,0.0,,ametrine druzy,true
+518,fan,compact,0.0,chevron,phantom limonite zoned bubbles,true
+519,sceptre,medium,0.0,,scepter rutile cathedral,true
+520,geode,wide,0.0,,zoned coral,true
+521,spire,wide,0.08036838328605,,rose_suns irid silver sprout,true
+522,geode,wide,0.0,,,true
+523,sceptre,wide,0.0,,scepter fire_plume bubbles,true
+524,spire,compact,0.53560214726577,,fire_plume irid,true
+525,crescent,medium,0.0,chevron,phantom,true
+526,fan,medium,0.0,,ametrine,true
+527,fan,wide,0.0,snow,phantom silver,true
+528,fan,wide,0.0,,anomaly,true
+529,geode,compact,0.0,,zoned,true
+530,spire,medium,0.0,,rutile cathedral zoned,true
+531,bridge,medium,0.0,snow,phantom cathedral coral,true
+532,crescent,wide,0.0,,anomaly sprout,true
+533,fan,wide,0.0,chevron,phantom,true
+534,fan,wide,0.0,,rutile,true
+535,floater,none,0.0,,floater fire_plume,true
+536,spire,medium,0.0,,rutile,true
+537,geode,compact,0.0,,,true
+538,geode,wide,0.14188859236037,,irid,true
+539,geode,wide,0.0,,silver,true
+540,fork,wide,0.0,chevron,atypical phantom,true
+541,sceptre,wide,0.12654436430152,snow,scepter phantom zoned irid,true
+542,bridge,wide,0.0,,enhydro coral,true
+543,bridge,medium,0.0,,ametrine bubbles,true
+544,crescent,medium,0.0,,fire_plume coral,true
+545,spire,compact,0.0,snow,phantom cathedral,true
+546,floater,none,1.0,,floater anomaly zoned irid,true
+547,floater,none,0.0,,floater moon_tide,true
+548,spire,wide,0.13845544517834,snow,phantom irid,true
+549,sceptre,wide,0.0,,scepter moon_tide,true
+550,crescent,wide,0.0,snow,phantom,true
+551,geode,wide,0.0,,coral,true
+552,geode,wide,0.0,,,true
+553,bridge,wide,0.05682043100082,,gilt_mica irid,true
+554,geode,wide,0.0,,zoned sprout,true
+555,fan,medium,0.0,,gilt_mica limonite zoned,true
+556,floater,none,0.0,,floater rutile,true
+557,fan,compact,0.0,,fire_plume,true
+558,fan,medium,0.0,snow,phantom,true
+559,geode,wide,0.04518589840612,,irid coral,true
+560,crescent,medium,0.0,,anomaly,true
+561,spire,medium,0.0,,ametrine zoned sprout,true
+562,floater,none,0.0,,floater enhydro,true
+563,fan,wide,0.0,,rose_suns,true
+564,spire,wide,0.0,,fire_plume,true
+565,geode,wide,0.0,,,true
+566,fan,wide,0.0,chevron,phantom limonite zoned,true
+567,bridge,compact,0.0,snow,phantom druzy,true
+568,geode,medium,0.0,,,true
+569,fan,wide,0.0,,moon_tide druzy,true
+570,fan,wide,0.09137639514034,,fire_plume irid,true
+571,floater,none,0.18045340637166,,floater moon_tide irid,true
+572,sceptre,wide,0.0,snow,scepter phantom sprout,true
+573,fan,wide,0.0,chevron,phantom,true
+574,geode,medium,0.55494460922325,,irid bubbles,true
+575,geode,medium,0.0,,,true
+576,geode,wide,0.0,,silver,true
+577,fork,wide,0.0,,atypical ametrine,true
+578,sceptre,medium,0.0,,scepter ametrine cathedral bubbles,true
+579,floater,none,0.06942979752506,,floater moon_tide irid,true
+580,geode,medium,0.15011422565704,,irid,true
+581,floater,none,0.13352459362631,,floater ametrine irid,true
+582,fan,medium,0.0,snow,phantom bubbles,true
+583,bridge,compact,0.0,,ametrine cathedral,true
+584,crescent,medium,0.0,snow,phantom druzy,true
+585,fan,medium,0.0,snow,phantom zoned sprout,true
+586,fan,medium,0.0,green,phantom,true
+587,spire,medium,0.0,,ametrine,true
+588,fan,wide,0.0,chevron,phantom,true
+589,fan,compact,0.10779126919837,,fire_plume irid,true
+590,fan,medium,0.12376030709361,,ametrine irid,true
+591,bridge,wide,0.0,snow,phantom zoned druzy,true
+592,sceptre,compact,0.0,snow,scepter phantom cathedral limonite,true
+593,sceptre,wide,0.0,,scepter ametrine,true
+594,geode,wide,0.0,,,true
+595,geode,medium,0.0,,druzy,true
+596,sceptre,wide,0.0,chevron,scepter phantom,true
+597,spire,wide,0.0,,moon_tide zoned,true
+598,geode,wide,0.0,,limonite zoned,true
+599,bridge,wide,0.10324849187412,chevron,phantom irid druzy,true
+600,geode,compact,0.0,,,true
+601,fork,wide,0.0,,atypical fire_plume druzy,true
+602,floater,none,0.19527736097349,snow,floater phantom irid,true
+603,spire,compact,0.0,,fire_plume,true
+604,spire,wide,0.0,,gilt_mica,true
+605,spire,wide,0.0,snow,phantom,true
+606,geode,medium,0.08523207696418,,irid bubbles,true
+607,bridge,wide,0.04140225941091,,fire_plume irid,true
+608,crescent,medium,0.0,snow,phantom zoned,true
+609,crescent,medium,0.0,,ametrine bubbles,true
+610,fan,wide,0.0,chevron,phantom,true
+611,sceptre,wide,0.0,,scepter ametrine silver,true
+612,sceptre,wide,0.0,,scepter anomaly druzy,true
+613,sceptre,wide,0.0,,scepter rose_suns bubbles,true
+614,bridge,compact,0.0,,gilt_mica sprout,true
+615,geode,wide,0.0,,coral,true
+616,spire,medium,0.07060701652926,,ametrine irid,true
+617,floater,none,0.0,,floater ametrine,true
+618,sceptre,medium,0.0,,scepter fire_plume cathedral limonite druzy,true
+619,geode,wide,0.0,,zoned bubbles,true
+620,bridge,wide,0.0,chevron,phantom cathedral druzy sprout,true
+621,sceptre,wide,0.0,,scepter ametrine cathedral limonite,true
+622,fork,compact,0.0,snow,atypical phantom,true
+623,fan,wide,0.0,,coral,true
+624,floater,none,0.19165737782067,snow,floater phantom irid,true
+625,bridge,compact,0.0,snow,phantom druzy silver,true
+626,spire,medium,0.0,,ametrine,true
+627,floater,none,0.0,,floater rutile,true
+628,spire,medium,0.0,,fire_plume,true
+629,spire,medium,0.0,,ametrine coral,true
+630,crescent,medium,0.0,,rose_suns zoned,true
+631,fan,medium,0.0,,enhydro,true
+632,spire,compact,0.09575239292146,,cathedral enhydro irid,true
+633,bridge,compact,0.0,,fire_plume cathedral,true
+634,geode,wide,0.0,,,true
+635,fan,medium,0.06634977565537,,fire_plume irid,true
+636,fan,wide,0.0,,moon_tide limonite zoned,true
+637,crescent,medium,0.0,chevron,phantom,true
+638,sceptre,medium,0.07753588804151,,scepter rutile limonite irid sprout,true
+639,sceptre,wide,0.0,,scepter fire_plume zoned,true
+640,fork,compact,0.0,,atypical rose_suns,true
+641,fan,medium,0.0,,fire_plume coral,true
+642,spire,wide,0.0,,ametrine zoned,true
+643,fan,medium,0.0,,ametrine,true
+644,sceptre,wide,0.0,snow,scepter phantom,true
+645,crescent,medium,0.0,,ametrine,true
+646,fan,wide,0.0,,gilt_mica coral,true
+647,bridge,wide,0.0,,anomaly,true
+648,spire,medium,0.0,,rose_suns cathedral,true
+649,spire,wide,0.0,,moon_tide cathedral druzy,true
+650,crescent,medium,0.0,,rose_suns,true
+651,fan,wide,0.0,,,true
+652,crescent,wide,0.0,,rutile limonite,true
+653,bridge,medium,0.0,,rose_suns limonite bubbles,true
+654,fan,wide,0.0,,ametrine,true
+655,crescent,wide,0.0,,ametrine,true
+656,geode,compact,0.0,,silver sprout,true
+657,fork,compact,0.0,,atypical rutile,true
+658,spire,medium,0.0,,rutile druzy coral,true
+659,crescent,medium,0.0,green,phantom,true
+660,fan,medium,0.0,chevron,phantom,true
+661,crescent,wide,0.0,,enhydro zoned,true
+662,spire,compact,0.07573756954384,,fire_plume irid,true
+663,geode,compact,0.0,,druzy,true
+664,geode,wide,0.0,,limonite,true
+665,bridge,wide,0.37099772615991,,moon_tide cathedral irid,true
+666,sceptre,wide,0.0,chevron,scepter phantom druzy bubbles,true
+667,floater,none,0.0,,floater moon_tide,true
+668,geode,medium,0.0,,zoned,true
+669,geode,medium,0.0,,,true
+670,floater,none,0.0,,floater ametrine,true
+671,sceptre,medium,0.0,,scepter ametrine,true
+672,fan,wide,0.10301380706644,,ametrine irid,true
+673,bridge,compact,0.0,,fire_plume bubbles,true
+674,sceptre,medium,0.0,,scepter ametrine,true
+675,crescent,wide,0.0,,fire_plume,true
+676,spire,wide,0.39911324854667,,rutile limonite irid,true
+677,sceptre,compact,0.0,,scepter fire_plume,true
+678,crescent,wide,0.0794776660119,,fire_plume irid,true
+679,fan,wide,0.0,,ametrine,true
+680,geode,wide,0.0,,,true
+681,crescent,wide,0.0,,rose_suns limonite coral,true
+682,crescent,medium,0.0,,gilt_mica limonite,true
+683,bridge,medium,0.0,,enhydro zoned,true
+684,floater,none,0.0,,floater rose_suns,true
+685,spire,compact,0.0,,moon_tide silver,true
+686,geode,wide,0.0,,druzy,true
+687,spire,medium,0.0,,rutile limonite druzy,true
+688,fork,compact,0.04827194768025,,atypical fire_plume irid,true
+689,bridge,compact,0.06060154571248,,ametrine zoned irid,true
+690,spire,wide,0.0,,rose_suns druzy coral,true
+691,geode,medium,0.0,,,true
+692,geode,wide,0.0,,,true
+693,spire,medium,0.0,,rose_suns cathedral,true
+694,sceptre,medium,0.0,,scepter ametrine,true
+695,floater,none,0.0,chevron,floater phantom,true
+696,bridge,wide,0.0,,rutile silver,true
+697,geode,wide,0.0,,druzy sprout,true
+698,sceptre,wide,0.0,chevron,scepter phantom limonite coral,true
+699,floater,none,0.0,chevron,floater phantom,true
+700,bridge,wide,0.0,,rose_suns limonite zoned druzy bubbles,true
+701,crescent,wide,0.08404201620556,,moon_tide zoned irid coral,true
+702,fan,medium,0.17444340201508,chevron,phantom irid,true
+703,sceptre,compact,0.0,,scepter moon_tide cathedral zoned,true
+704,fork,wide,0.0,snow,atypical phantom,true
+705,sceptre,medium,0.0,,scepter rutile zoned,true
+706,bridge,compact,0.0,,enhydro,true
+707,floater,none,0.20918806225409,snow,floater phantom irid,true
+708,spire,wide,0.0,,rose_suns cathedral,true
+709,bridge,medium,0.0,,fire_plume cathedral,true
+710,sceptre,wide,0.0,snow,scepter phantom,true
+711,fork,wide,0.0,,atypical ametrine,true
+712,spire,wide,0.10864628287806,chevron,phantom irid,true
+713,fan,wide,0.0,,moon_tide,true
+714,sceptre,wide,0.0,,scepter enhydro sprout,true
+715,crescent,medium,0.0,,ametrine limonite,true
+716,sceptre,wide,0.0,,scepter druzy,true
+717,crescent,compact,0.08865616654509,snow,phantom irid,true
+718,fork,compact,0.0,,atypical rose_suns,true
+719,fan,medium,0.0,,fire_plume,true
+720,crescent,wide,0.0,chevron,phantom,true
+721,geode,compact,0.0,,zoned,true
+722,geode,wide,0.0,,coral,true
+723,sceptre,compact,0.0,snow,scepter phantom,true
+724,fork,wide,0.0,chevron,atypical phantom bubbles,true
+725,sceptre,wide,0.0,snow,scepter phantom,true
+726,geode,wide,0.0,,,true
+727,crescent,medium,0.0,snow,phantom,true
+728,sceptre,compact,0.03264985031383,,scepter fire_plume zoned irid,true
+729,crescent,wide,0.0,,moon_tide,true
+730,crescent,compact,0.0,snow,phantom,true
+731,fan,medium,0.0,,gilt_mica zoned druzy silver,true
+732,fan,compact,0.18516849488501,,fire_plume irid,true
+733,sceptre,medium,0.0,,scepter gilt_mica silver,true
+734,geode,compact,0.0,,,true
+735,sceptre,medium,0.0,snow,scepter phantom,true
+736,sceptre,wide,0.0,snow,scepter phantom,true
+737,bridge,medium,0.0,,ametrine,true
+738,geode,wide,0.0,,,true
+739,spire,compact,0.05746935292968,,rutile irid,true
+740,crescent,medium,0.09749774955978,,gilt_mica irid,true
+741,geode,compact,0.0,,,true
+742,geode,medium,0.0,,,true
+743,spire,medium,0.0,,,true
+744,geode,wide,0.14489093223872,,irid bubbles,true
+745,fork,compact,0.0,,atypical fire_plume,true
+746,geode,wide,0.0,,coral,true
+747,geode,medium,0.07041736550938,,irid bubbles,true
+748,bridge,wide,0.10692864684081,,fire_plume irid,true
+749,bridge,wide,0.0,,ametrine cathedral coral,true
+750,fan,compact,0.0,,ametrine limonite zoned,true
+751,bridge,wide,0.0,,ametrine cathedral,true
+752,bridge,medium,0.0,,enhydro,true
+753,geode,medium,0.0,,bubbles,true
+754,spire,medium,0.0,,rose_suns,true
+755,fork,medium,0.0,,atypical gilt_mica coral,true
+756,fan,wide,0.0,,fire_plume silver,true
+757,geode,medium,0.0,,,true
+758,crescent,compact,0.0,green,phantom,true
+759,sceptre,wide,0.0,,scepter ametrine silver,true
+760,fan,medium,0.39364533768765,,rutile irid,true
+761,fan,medium,0.0,snow,phantom bubbles,true
+762,floater,none,0.23700334958343,,floater rose_suns irid,true
+763,sceptre,medium,0.0,,scepter cathedral,true
+764,spire,compact,0.0,snow,phantom bubbles,true
+765,floater,none,0.0,,floater fire_plume,true
+766,bridge,medium,0.0,,ametrine bubbles,true
+767,geode,wide,0.0,,,true
+768,bridge,wide,0.0,,ametrine,true
+769,bridge,medium,0.0,,rose_suns,true
+770,sceptre,wide,0.0,,scepter gilt_mica druzy sprout,true
+771,geode,compact,0.0,,druzy,true
+772,sceptre,medium,0.0,,scepter rose_suns,true
+773,fan,compact,0.0,snow,phantom,true
+774,crescent,medium,0.0,snow,phantom,true
+775,sceptre,wide,0.0,,scepter fire_plume,true
+776,geode,wide,0.0,,zoned druzy bubbles,true
+777,bridge,wide,0.0,,cathedral,true
+778,sceptre,wide,0.0,,scepter rose_suns,true
+779,fork,wide,0.6199843313647,,atypical gilt_mica limonite irid,true
+780,fork,medium,0.0,,atypical coral,true
+781,fork,medium,0.0,,atypical fire_plume coral,true
+782,bridge,wide,0.0,,ametrine,true
+783,fan,wide,0.0,green,phantom druzy,true
+784,crescent,medium,0.0,,gilt_mica zoned,true
+785,fan,wide,0.07015676021093,,ametrine zoned irid,true
+786,sceptre,medium,0.0,,scepter rose_suns limonite druzy bubbles,true
+787,spire,wide,0.0,,moon_tide zoned druzy,true
+788,fork,wide,0.0,,atypical druzy,true
+789,spire,wide,0.0,,rutile,true
+790,geode,wide,0.52611616646591,,zoned irid bubbles,true
+791,fan,wide,0.0,snow,phantom coral,true
+792,floater,none,0.0,,floater gilt_mica,true
+793,geode,medium,0.0,,,true
+794,floater,none,0.0,,floater fire_plume,true
+795,bridge,medium,0.0,,fire_plume cathedral,true
+796,fan,wide,0.0,chevron,phantom limonite,true
+797,crescent,wide,0.0,,ametrine silver,true
+798,bridge,wide,0.0,,fire_plume,true
+799,bridge,wide,0.0,,ametrine bubbles,true
+800,fork,wide,0.0,,atypical fire_plume zoned,true
+801,crescent,medium,0.0,snow,phantom,true
+802,fan,compact,0.0,snow,phantom druzy,true
+803,sceptre,medium,0.02424419470639,chevron,scepter phantom irid,true
+804,crescent,medium,0.0,,ametrine,true
+805,geode,medium,0.0,,sprout,true
+806,geode,medium,0.0,,coral,true
+807,crescent,medium,0.0,,enhydro,true
+808,spire,wide,0.0,,moon_tide cathedral,true
+809,fan,medium,0.0,,,true
+810,sceptre,medium,0.0,,scepter anomaly silver,true
+811,spire,wide,0.0,,moon_tide,true
+812,spire,medium,0.0,,rose_suns cathedral,true
+813,geode,wide,0.0,,,true
+814,bridge,wide,0.0,,gilt_mica limonite,true
+815,crescent,compact,0.0,,fire_plume,true
+816,sceptre,compact,0.0,,scepter ametrine,true
+817,spire,medium,0.0,snow,phantom cathedral,true
+818,geode,compact,0.0,,,true
+819,geode,wide,0.0,,,true
+820,floater,none,0.0,,floater rose_suns,true
+821,sceptre,wide,0.0,snow,scepter phantom cathedral zoned,true
+822,spire,wide,0.0,,fire_plume cathedral coral,true
+823,spire,wide,0.0,,rose_suns cathedral,true
+824,spire,wide,0.0845129988238,snow,phantom irid sprout,true
+825,floater,none,0.0,,floater enhydro,true
+826,geode,wide,0.0,,,true
+827,spire,wide,0.0,,fire_plume zoned,true
+828,sceptre,compact,0.0,,scepter,true
+829,spire,compact,0.0,,fire_plume silver,true
+830,spire,medium,0.0,,gilt_mica cathedral,true
+831,floater,none,0.13214972117606,,floater fire_plume irid,true
+832,fan,medium,0.0,,fire_plume,true
+833,spire,compact,0.0,snow,phantom,true
+834,spire,wide,0.0,,moon_tide,true
+835,floater,none,0.06839792105536,,floater fire_plume irid,true
+836,floater,none,0.11233418941439,,floater moon_tide zoned irid,true
+837,spire,medium,0.0,,moon_tide cathedral,true
+838,geode,medium,0.34337156817478,,irid,true
+839,bridge,wide,0.0,,ametrine zoned,true
+840,crescent,medium,0.0,,moon_tide,true
+841,geode,medium,0.0,,zoned,true
+842,spire,wide,0.0,,anomaly,true
+843,geode,wide,0.05244311972239,,irid,true
+844,sceptre,compact,0.0,,scepter gilt_mica cathedral zoned,true
+845,geode,compact,0.0,,zoned,true
+846,spire,wide,0.0,,gilt_mica cathedral silver,true
+847,crescent,medium,0.0,chevron,phantom zoned,true
+848,sceptre,wide,0.0,chevron,scepter phantom,true
+849,spire,medium,0.0,snow,phantom,true
+850,fork,compact,0.0,,atypical ametrine,true
+851,floater,none,0.71487840041428,,floater rutile irid,true
+852,fork,medium,0.0,,atypical enhydro,true
+853,spire,wide,0.0,,gilt_mica,true
+854,spire,medium,0.0,chevron,phantom druzy,true
+855,spire,compact,0.0,,rutile druzy bubbles,true
+856,floater,none,0.1074087625221,,floater fire_plume irid,true
+857,bridge,compact,0.0,,fire_plume,true
+858,geode,wide,0.0,,zoned coral,true
+859,spire,medium,0.0,,,true
+860,floater,none,0.0,snow,floater phantom,true
+861,crescent,compact,0.0,,rutile,true
+862,crescent,wide,0.0,snow,phantom,true
+863,spire,compact,0.0,green,phantom,true
+864,fan,medium,0.0,,ametrine,true
+865,geode,compact,0.0,,druzy,true
+866,spire,compact,0.0524797207125,,rose_suns zoned irid,true
+867,spire,wide,0.06662800821402,,rose_suns irid,true
+868,fan,medium,0.0,chevron,phantom,true
+869,geode,wide,0.10633139284579,,irid,true
+870,crescent,wide,0.0,,ametrine,true
+871,geode,wide,0.12308747296945,,irid,true
+872,bridge,compact,0.0,,ametrine,true
+873,sceptre,compact,0.0,,scepter fire_plume druzy,true
+874,floater,none,0.0,,floater rose_suns,true
+875,floater,none,0.0,,floater ametrine,true
+876,bridge,wide,0.11291626004551,chevron,phantom irid,true
+877,sceptre,wide,0.0,,scepter rose_suns zoned,true
+878,fan,compact,0.0,,rose_suns,true
+879,sceptre,wide,0.12257953337075,,scepter ametrine irid bubbles,true
+880,geode,wide,0.0,,,true
+881,geode,medium,0.0,,druzy coral,true
+882,geode,medium,0.0,,limonite,true
+883,geode,wide,0.0,,,true
+884,sceptre,wide,0.0,,scepter moon_tide,true
+885,fork,wide,0.0,,atypical gilt_mica,true
+886,spire,wide,0.11973780449757,,rose_suns limonite zoned irid silver,true
+887,fan,wide,0.0,,gilt_mica,true
+888,fan,compact,0.13268746634607,snow,phantom limonite irid druzy,true
+889,floater,none,0.0,,floater,true
+890,bridge,medium,0.12020867043516,snow,phantom irid bubbles,true
+891,sceptre,medium,0.0,,scepter fire_plume,true
+892,bridge,wide,0.0,,ametrine,true
+893,crescent,wide,0.0,,fire_plume,true
+894,crescent,medium,0.14248587140064,,ametrine limonite zoned irid,true
+895,sceptre,wide,0.0,,scepter ametrine,true
+896,sceptre,medium,0.0,snow,scepter phantom coral,true
+897,geode,medium,0.0,,,true
+898,geode,wide,0.0856644927659,,irid silver,true
+899,fan,medium,0.0,,enhydro druzy,true
+900,bridge,medium,0.05486121183472,,zoned irid,true
+901,fork,medium,0.0,,atypical fire_plume limonite,true
+902,geode,wide,0.0,,,true
+903,geode,compact,0.0,,,true
+904,floater,none,0.29111702590201,,floater ametrine irid,true
+905,bridge,medium,0.0,snow,phantom limonite,true
+906,crescent,wide,0.0,,ametrine zoned druzy,true
+907,geode,wide,0.06252112064066,,irid,true
+908,spire,wide,0.0,,anomaly silver sprout,true
+909,fan,medium,0.1122721595519,,fire_plume zoned irid druzy,true
+910,floater,none,0.0,,floater ametrine,true
+911,crescent,compact,0.0,green,phantom sprout,true
+912,bridge,compact,0.0,,rose_suns,true
+913,spire,wide,0.0,snow,phantom,true
+914,crescent,medium,0.0,,rutile coral,true
+915,fan,medium,0.0,snow,phantom coral,true
+916,crescent,medium,0.0,chevron,phantom,true
+917,floater,none,0.0,,floater fire_plume,true
+918,spire,medium,0.10213699525083,,ametrine irid,true
+919,spire,wide,0.56771969541775,,fire_plume irid,true
+920,spire,wide,0.0,,cathedral enhydro druzy,true
+921,crescent,wide,0.13101583389234,,rutile irid sprout,true
+922,bridge,wide,0.0,,anomaly,true
+923,spire,wide,0.0,,fire_plume,true
+924,bridge,medium,0.10252045972931,,ametrine zoned irid sprout,true
+925,spire,wide,0.0,snow,phantom silver bubbles,true
+926,spire,wide,0.0,,fire_plume,true
+927,sceptre,medium,0.0,chevron,scepter phantom,true
+928,bridge,wide,0.09696718995383,,ametrine irid,true
+929,spire,compact,0.0,chevron,phantom cathedral zoned,true
+930,spire,medium,0.0,snow,phantom sprout,true
+931,spire,compact,0.0,,moon_tide,true
+932,geode,medium,0.0,,,true
+933,spire,wide,0.0,,rutile,true
+934,fork,medium,0.0,,atypical moon_tide,true
+935,crescent,compact,0.13857644623115,snow,phantom irid,true
+936,sceptre,wide,0.0,chevron,scepter phantom zoned,true
+937,geode,wide,0.0,,druzy,true
+938,sceptre,compact,0.1169591872,,scepter irid silver,true
+939,sceptre,compact,0.0,,scepter moon_tide,true
+940,sceptre,wide,0.0,,scepter ametrine coral,true
+941,geode,compact,0.0,,,true
+942,bridge,medium,0.0,snow,phantom cathedral,true
+943,fan,medium,0.0,,fire_plume zoned,true
+944,fan,medium,0.0,,ametrine,true
+945,geode,wide,0.0,,,true
+946,floater,none,0.0,,floater gilt_mica,true
+947,floater,none,0.0,,floater gilt_mica zoned,true
+948,spire,wide,0.06065082206523,,rutile cathedral zoned irid,true
+949,fan,medium,0.0,,ametrine silver,true
+950,crescent,compact,0.0,,moon_tide,true
+951,fan,medium,0.0,,ametrine druzy,true
+952,fan,medium,0.09616637212727,,fire_plume irid,true
+953,geode,compact,0.0,,,true
+954,crescent,medium,0.0,,rutile zoned,true
+955,spire,wide,0.12370539117053,,rutile cathedral irid druzy,true
+956,geode,wide,0.0,,zoned,true
+957,spire,wide,0.08800828758729,,ametrine cathedral irid silver,true
+958,fan,wide,0.12355961121903,,rutile irid,true
+959,crescent,wide,0.0,,fire_plume silver,true
+960,sceptre,medium,0.0,,scepter moon_tide,true
+961,fan,wide,0.0,,fire_plume sprout,true
+962,fan,medium,0.0,,gilt_mica,true
+963,fan,wide,0.07335366615086,snow,phantom irid,true
+964,bridge,compact,0.0,snow,phantom,true
+965,geode,wide,0.0,,,true
+966,fan,wide,0.0,,enhydro zoned,true
+967,fan,wide,0.0,,fire_plume zoned,true
+968,geode,medium,0.0,,bubbles,true
+969,fan,compact,0.0,snow,phantom zoned bubbles,true
+970,spire,wide,0.26902342019233,snow,phantom cathedral zoned irid,true
+971,sceptre,compact,0.0,chevron,scepter phantom coral,true
+972,bridge,wide,0.0,,fire_plume sprout,true
+973,sceptre,compact,0.0,,scepter fire_plume,true
+974,floater,none,0.0,,floater rose_suns,true
+975,fan,wide,0.11709764533391,,fire_plume zoned irid,true
+976,geode,medium,0.0,,,true
+977,fan,compact,0.0,,fire_plume druzy,true
+978,fan,compact,0.0,,ametrine druzy,true
+979,spire,wide,0.0,chevron,phantom,true
+980,fork,wide,0.05904093806614,,atypical rutile irid,true
+981,bridge,medium,0.0,,moon_tide,true
+982,crescent,wide,0.0,snow,phantom zoned bubbles,true
+983,bridge,medium,0.0,,moon_tide,true
+984,crescent,medium,0.0,,rose_suns sprout,true
+985,sceptre,medium,0.09496833321319,snow,scepter phantom zoned irid druzy,true
+986,spire,wide,0.0,snow,phantom druzy,true
+987,geode,wide,0.0,,,true
+988,spire,medium,0.0,,anomaly,true
+989,crescent,medium,0.0,,fire_plume bubbles,true
+990,sceptre,medium,0.0,,scepter enhydro silver,true
+991,fan,compact,0.0,,ametrine coral,true
+992,spire,wide,0.11754398417305,snow,phantom irid druzy,true
+993,crescent,wide,0.0,snow,phantom limonite zoned druzy,true
+994,bridge,wide,0.0,,rose_suns,true
+995,fan,wide,0.0,,fire_plume,true
+996,floater,none,0.0,,floater rutile,true
+997,spire,compact,0.0,,rutile cathedral zoned,true
+998,geode,wide,0.0,,zoned,true
+999,geode,medium,0.0,,coral,true
+1000,bridge,wide,0.0,,ametrine,true
+1001,geode,medium,0.0,,silver,true
+1002,geode,medium,0.0,,bubbles,true
+1003,fork,medium,0.0,snow,atypical phantom druzy silver,true
+1004,sceptre,compact,0.0,snow,scepter phantom,true
+1005,geode,medium,0.0,,limonite,true
+1006,geode,medium,0.0,,,true
+1007,fork,wide,0.06549113246991,,atypical ametrine irid,true
+1008,spire,medium,0.1226128333697,,gilt_mica cathedral irid,true
+1009,sceptre,compact,0.1199873243745,,scepter fire_plume cathedral irid,true
+1010,sceptre,medium,0.0,snow,scepter phantom cathedral limonite zoned,true
+1011,fan,medium,0.0,,fire_plume zoned silver sprout,true
+1012,geode,compact,0.0,,limonite,true
+1013,spire,compact,0.0,,moon_tide,true
+1014,sceptre,wide,0.0,chevron,scepter phantom zoned,true
+1015,spire,medium,0.0,,ametrine cathedral silver,true
+1016,crescent,medium,0.0,,fire_plume silver,true
+1017,bridge,compact,0.0,,fire_plume,true
+1018,geode,compact,0.0,,druzy,true
+1019,fork,wide,1.0,,atypical gilt_mica zoned irid,true
+1020,spire,medium,0.0,,fire_plume cathedral bubbles,true
+1021,crescent,medium,0.0,chevron,phantom,true
+1022,geode,wide,0.0,,,true
+1023,sceptre,wide,0.0,snow,scepter phantom silver,true
+1024,crescent,compact,0.07682500714376,snow,phantom irid,true
+1025,bridge,compact,0.49272119938932,,irid bubbles,true
+1026,bridge,medium,0.0,,,true
+1027,crescent,medium,0.07497820686561,,gilt_mica zoned irid,true
+1028,geode,medium,0.0,,,true
+1029,fan,wide,0.0,chevron,phantom bubbles,true
+1030,sceptre,medium,0.0,,scepter cathedral enhydro,true
+1031,sceptre,wide,0.0,,scepter ametrine cathedral,true
+1032,crescent,compact,0.0,,ametrine,true
+1033,spire,medium,0.0,,fire_plume,true
+1034,spire,wide,0.0,,ametrine druzy,true
+1035,floater,none,0.0,snow,floater phantom,true
+1036,spire,compact,0.0,,rose_suns bubbles,true
+1037,crescent,medium,0.11713298709547,,rutile irid,true
+1038,crescent,wide,0.0,,rutile druzy,true
+1039,spire,wide,0.0,snow,phantom,true
+1040,spire,wide,0.0,snow,phantom zoned,true
+1041,spire,wide,0.0,,druzy,true
+1042,floater,none,0.0,,floater gilt_mica,true
+1043,fan,wide,0.0,chevron,phantom,true
+1044,bridge,wide,0.0,,ametrine,true
+1045,bridge,wide,0.0,snow,phantom,true
+1046,bridge,wide,0.0,,,true
+1047,sceptre,compact,0.0,,scepter rose_suns,true
+1048,fan,compact,0.0,chevron,phantom,true
+1049,fan,wide,0.0,,,true
+1050,fan,wide,0.0,snow,phantom druzy,true
+1051,bridge,medium,0.0,,,true
+1052,fan,medium,0.0,,rutile,true
+1053,spire,medium,0.0,chevron,phantom limonite druzy,true
+1054,spire,wide,0.0,,fire_plume sprout,true
+1055,floater,none,0.0,snow,floater phantom zoned,true
+1056,geode,wide,0.0,,,true
+1057,floater,none,0.20352527768054,,floater fire_plume irid,true
+1058,spire,medium,0.12335273887682,,moon_tide zoned irid,true
+1059,sceptre,wide,0.0,,scepter rutile cathedral silver,true
+1060,spire,wide,0.0,snow,phantom sprout,true
+1061,spire,wide,0.05670295701988,,rutile irid,true
+1062,fork,wide,0.0,chevron,atypical phantom zoned,true
+1063,fork,compact,0.0,,atypical fire_plume limonite,true
+1064,crescent,wide,0.0,snow,phantom sprout,true
+1065,geode,wide,0.06991000889705,,limonite zoned irid,true
+1066,crescent,medium,0.0,,rose_suns,true
+1067,geode,wide,0.0,,druzy,true
+1068,geode,compact,0.0,,sprout,true
+1069,spire,wide,0.0,snow,phantom cathedral,true
+1070,bridge,compact,0.06429117602456,,gilt_mica irid,true
+1071,spire,medium,0.0,chevron,phantom silver,true
+1072,spire,medium,0.0,snow,phantom,true
+1073,geode,medium,0.0,,silver,true
+1074,spire,wide,0.0,,fire_plume coral,true
+1075,geode,wide,0.0,,zoned coral,true
+1076,geode,wide,0.0,,limonite,true
+1077,fork,wide,0.0,snow,atypical phantom coral,true
+1078,bridge,medium,0.0,snow,phantom druzy silver coral,true
+1079,geode,wide,0.0,,coral,true
+1080,bridge,wide,0.0,chevron,phantom druzy,true
+1081,geode,medium,0.0,,,true
+1082,fork,wide,0.0,,atypical fire_plume,true
+1083,geode,wide,0.0,,druzy,true
+1084,spire,medium,0.0,snow,phantom,true
+1085,geode,wide,0.0,,,true
+1086,geode,medium,0.0,,,true
+1087,geode,medium,0.0,,zoned,true
+1088,sceptre,wide,0.0,,scepter fire_plume,true
+1089,bridge,compact,0.0,,fire_plume,true
+1090,bridge,medium,0.0,,rutile,true
+1091,spire,wide,0.0,snow,phantom cathedral,true
+1092,geode,compact,0.0,,silver,true
+1093,geode,wide,0.0,,,true
+1094,floater,none,0.0,,floater ametrine zoned,true
+1095,floater,none,0.0,chevron,floater phantom,true
+1096,bridge,medium,0.0,snow,phantom,true
+1097,spire,medium,0.0,,rutile cathedral,true
+1098,spire,medium,0.0,,moon_tide,true
+1099,geode,wide,0.38022772784084,,irid,true
+1100,fork,compact,0.0,,atypical rose_suns,true
+1101,bridge,wide,0.0,,moon_tide zoned,true
+1102,bridge,wide,0.0,,fire_plume silver,true
+1103,fan,wide,0.0,snow,phantom bubbles,true
+1104,spire,compact,0.0,,gilt_mica sprout,true
+1105,geode,wide,0.0,,,true
+1106,fan,medium,0.0701128743234,chevron,phantom zoned irid,true
+1107,crescent,wide,0.0,,anomaly zoned,true
+1108,crescent,wide,0.0,snow,phantom,true
+1109,crescent,medium,0.0,,rutile,true
+1110,geode,compact,0.0,,limonite,true
+1111,fan,medium,0.0,,fire_plume sprout,true
+1112,geode,compact,0.0,,,true
+1113,fork,wide,0.07873632735219,,atypical rutile irid,true
+1114,geode,compact,0.0,,,true
+1115,bridge,medium,0.0,snow,phantom cathedral silver,true
+1116,fan,wide,0.0,,moon_tide coral,true
+1117,geode,wide,0.0,,silver,true
+1118,spire,wide,0.0,,moon_tide zoned,true
+1119,spire,wide,0.09727227081088,,ametrine irid sprout,true
+1120,bridge,compact,0.0,,rutile,true
+1121,sceptre,compact,0.0,snow,scepter phantom,true
+1122,bridge,wide,0.0,,fire_plume,true
+1123,bridge,wide,0.0,,fire_plume,true
+1124,bridge,wide,0.1624823321386,,zoned irid silver,true
+1125,fan,compact,0.0,snow,phantom limonite,true
+1126,geode,medium,0.0,,zoned bubbles,true
+1127,floater,none,0.0,,floater fire_plume,true
+1128,fan,compact,0.04377539516258,,rose_suns irid,true
+1129,geode,medium,0.0,,,true
+1130,geode,compact,0.0,,druzy,true
+1131,spire,medium,0.0,snow,phantom,true
+1132,spire,medium,0.0,,fire_plume,true
+1133,fan,compact,0.0,,rose_suns,true
+1134,sceptre,medium,0.0,,scepter fire_plume cathedral,true
+1135,geode,wide,0.0,,,true
+1136,bridge,wide,0.0,,anomaly zoned,true
+1137,geode,compact,0.0,,,true
+1138,spire,wide,0.0,,ametrine,true
+1139,bridge,compact,0.0,,cathedral enhydro,true
+1140,sceptre,medium,0.0,snow,scepter phantom,true
+1141,fan,compact,0.0,,rutile limonite,true
+1142,spire,medium,0.0,snow,phantom,true
+1143,spire,wide,0.0,,cathedral limonite enhydro,true
+1144,spire,medium,0.06732221234805,,fire_plume cathedral zoned irid,true
+1145,bridge,medium,0.0,snow,phantom cathedral,true
+1146,bridge,wide,0.0,,zoned,true
+1147,geode,medium,0.0,,,true
+1148,bridge,medium,0.08484201925395,,anomaly irid,true
+1149,geode,wide,0.0,,bubbles,true
+1150,fan,wide,0.06259383699106,snow,phantom irid,true
+1151,spire,wide,0.0,snow,phantom coral,true
+1152,fan,medium,0.07483719254745,,rose_suns irid,true
+1153,geode,wide,0.0,,limonite,true
+1154,crescent,wide,0.1560727341214,,fire_plume irid druzy,true
+1155,crescent,wide,0.07687685732696,snow,phantom zoned irid druzy,true
+1156,fan,compact,0.04961760773526,,rose_suns zoned irid,true
+1157,floater,none,0.0,,floater fire_plume,true
+1158,fan,medium,0.0,,rutile silver,true
+1159,sceptre,wide,0.10656739917918,chevron,scepter phantom irid druzy,true
+1160,floater,none,0.0,,floater fire_plume,true
+1161,fan,wide,0.05108346571074,,ametrine irid,true
+1162,sceptre,medium,0.0,,scepter moon_tide,true
+1163,sceptre,wide,0.0,,scepter druzy sprout,true
+1164,geode,wide,0.0,,zoned silver,true
+1165,fork,wide,0.0,,atypical ametrine,true
+1166,fan,wide,0.27267245475128,snow,phantom irid,true
+1167,geode,medium,0.10773974793521,,zoned irid,true
+1168,spire,wide,0.0,green,cathedral phantom,true
+1169,geode,compact,0.0,,silver,true
+1170,sceptre,medium,0.0,,scepter moon_tide zoned,true
+1171,geode,compact,0.0,,,true
+1172,bridge,wide,0.0,,fire_plume cathedral silver,true
+1173,crescent,compact,0.0,,,true
+1174,spire,wide,0.0,,rose_suns zoned,true
+1175,fork,compact,0.0,,atypical gilt_mica silver,true
+1176,crescent,wide,0.0,snow,phantom,true
+1177,floater,none,0.0,snow,floater phantom,true
+1178,geode,wide,0.0,,,true
+1179,sceptre,compact,0.0,,scepter fire_plume bubbles,true
+1180,crescent,medium,0.0,chevron,phantom sprout,true
+1181,spire,medium,0.13901292065054,,irid,true
+1182,fork,wide,0.0,,atypical rutile limonite druzy coral,true
+1183,fan,wide,0.0909795849721,,ametrine zoned irid,true
+1184,fork,medium,0.14231597384787,,atypical ametrine irid,true
+1185,geode,wide,0.0,,zoned,true
+1186,geode,medium,0.0,,,true
+1187,crescent,wide,0.0,,rose_suns limonite zoned,true
+1188,fork,wide,0.0,,atypical rose_suns zoned,true
+1189,fork,wide,0.0,,atypical rose_suns,true
+1190,sceptre,medium,0.0,,scepter anomaly,true
+1191,sceptre,medium,0.0,,scepter ametrine,true
+1192,floater,none,0.0,,floater moon_tide,true
+1193,fork,wide,0.0,,atypical gilt_mica limonite silver,true
+1194,floater,none,0.0869958317261,snow,floater phantom irid,true
+1195,crescent,medium,0.09150572886109,,moon_tide irid,true
+1196,bridge,compact,0.0,chevron,phantom limonite silver,true
+1197,geode,compact,0.0,,,true
+1198,bridge,medium,0.0,,anomaly zoned,true
+1199,fork,compact,0.0,,atypical fire_plume,true
+1200,geode,wide,0.0,,silver,true
+1201,crescent,wide,0.0,,ametrine bubbles,true
+1202,geode,wide,0.0,,,true
+1203,geode,wide,0.0,,,true
+1204,fan,compact,0.0,,,true
+1205,bridge,medium,0.0,snow,phantom druzy,true
+1206,fork,medium,0.0,,atypical moon_tide,true
+1207,sceptre,compact,0.11905259233163,,scepter rutile irid,true
+1208,sceptre,medium,0.0,snow,scepter phantom,true
+1209,bridge,medium,0.0,,moon_tide,true
+1210,sceptre,wide,0.0,,scepter ametrine,true
+1211,bridge,medium,0.0,snow,phantom zoned coral,true
+1212,geode,wide,0.0,,zoned,true
+1213,bridge,medium,0.0,,fire_plume,true
+1214,spire,medium,0.0,green,cathedral phantom,true
+1215,fan,medium,0.0,snow,phantom coral,true
+1216,spire,wide,0.0,,rutile,true
+1217,fan,compact,0.09721728251701,,fire_plume irid,true
+1218,spire,compact,0.0,,moon_tide bubbles,true
+1219,fan,wide,0.0,,ametrine,true
+1220,fork,medium,0.0,,atypical rose_suns limonite bubbles,true
+1221,floater,none,0.0,,floater fire_plume zoned,true
+1222,fan,wide,0.0,snow,phantom silver,true
+1223,sceptre,medium,0.0,,scepter rutile zoned,true
+1224,spire,wide,0.0,snow,phantom cathedral sprout,true
+1225,geode,medium,0.0,,sprout,true
+1226,bridge,wide,0.0,snow,phantom cathedral,true
+1227,geode,wide,0.0,,silver,true
+1228,crescent,wide,0.0,snow,phantom,true
+1229,fan,wide,0.0,,fire_plume druzy,true
+1230,sceptre,compact,0.0,,scepter ametrine,true
+1231,fan,compact,0.0,snow,phantom,true
+1232,bridge,compact,0.0,chevron,phantom cathedral zoned,true
+1233,bridge,wide,0.0,,moon_tide,true
+1234,floater,none,0.0,,floater moon_tide zoned,true
+1235,sceptre,wide,0.0,snow,scepter phantom cathedral,true
+1236,fan,compact,0.08358252726688,,ametrine irid,true
+1237,fan,wide,0.09420726008252,,fire_plume irid silver bubbles,true
+1238,fan,medium,0.0,snow,phantom bubbles,true
+1239,fan,medium,0.0,snow,phantom zoned silver,true
+1240,spire,wide,0.0,,ametrine,true
+1241,geode,medium,0.0,,,true
+1242,geode,compact,0.08834923435938,,irid,true
+1243,floater,none,0.0,snow,floater phantom,true
+1244,geode,medium,0.0,,zoned sprout,true
+1245,bridge,wide,0.0,,moon_tide,true
+1246,bridge,wide,0.0,,bubbles,true
+1247,fan,wide,0.0,,enhydro,true
+1248,crescent,compact,0.0801382625945,,rutile limonite irid,true
+1249,sceptre,wide,0.0,,scepter enhydro,true
+1250,bridge,medium,0.0,,zoned bubbles,true
+1251,fan,wide,0.0,green,phantom,true
+1252,crescent,medium,0.14579430702313,,fire_plume zoned irid,true
+1253,crescent,wide,0.0,,fire_plume,true
+1254,floater,none,0.0,,floater ametrine,true
+1255,sceptre,wide,0.0,snow,scepter phantom cathedral,true
+1256,sceptre,medium,0.0,snow,scepter phantom limonite zoned,true
+1257,sceptre,wide,0.05071912214816,,scepter anomaly irid,true
+1258,spire,medium,0.34970216379467,,gilt_mica irid,true
+1259,bridge,wide,0.0,chevron,phantom limonite,true
+1260,spire,wide,0.0,snow,phantom silver bubbles,true
+1261,floater,none,0.0,snow,floater phantom,true
+1262,bridge,wide,0.0,,ametrine druzy,true
+1263,geode,wide,0.0,,,true
+1264,fan,compact,0.08218216804447,,rutile limonite zoned irid silver,true
+1265,sceptre,wide,0.0,snow,scepter phantom,true
+1266,fork,wide,0.0,,atypical ametrine,true
+1267,sceptre,wide,0.0,,scepter moon_tide cathedral zoned,true
+1268,geode,medium,0.12592227748484,,irid,true
+1269,bridge,wide,0.0,,rutile zoned coral,true
+1270,geode,medium,0.0,,coral,true
+1271,fan,wide,0.0,snow,phantom silver,true
+1272,spire,compact,0.0,,ametrine,true
+1273,bridge,wide,0.07876066706989,,moon_tide cathedral irid,true
+1274,fan,medium,0.0,,ametrine zoned druzy bubbles,true
+1275,sceptre,medium,0.0,snow,scepter phantom coral,true
+1276,spire,compact,0.0,,moon_tide,true
+1277,spire,wide,0.0,snow,phantom zoned silver,true
+1278,fan,medium,0.0,chevron,phantom,true
+1279,bridge,medium,0.0,chevron,phantom silver,true
+1280,fan,medium,0.0,,fire_plume,true
+1281,fan,wide,0.0,,,true
+1282,spire,medium,0.0,,rutile cathedral,true
+1283,floater,none,0.06834143546478,snow,floater phantom irid,true
+1284,bridge,wide,0.13093826099304,,rutile cathedral irid,true
+1285,crescent,wide,0.0,,moon_tide silver sprout,true
+1286,sceptre,wide,0.07169581183677,snow,scepter phantom irid,true
+1287,fan,medium,0.0,,rose_suns silver bubbles,true
+1288,crescent,wide,0.19040586351398,chevron,phantom zoned irid,true
+1289,sceptre,compact,1.0,,scepter fire_plume irid sprout,true
+1290,spire,wide,0.0,snow,phantom,true
+1291,spire,medium,0.0,chevron,phantom cathedral zoned,true
+1292,spire,compact,0.0,,rutile limonite zoned,true
+1293,floater,none,0.0,,floater moon_tide,true
+1294,crescent,medium,0.0,green,phantom zoned sprout,true
+1295,spire,wide,0.0,chevron,phantom cathedral limonite,true
+1296,crescent,wide,0.0,snow,phantom,true
+1297,geode,medium,0.0,,bubbles,true
+1298,geode,wide,0.11221135209695,,zoned irid,true
+1299,bridge,medium,0.0,,rutile cathedral druzy,true
+1300,floater,none,0.0,snow,floater phantom,true
+1301,fan,medium,0.0,snow,phantom,true
+1302,geode,medium,0.0,,,true
+1303,fork,medium,0.0,,atypical moon_tide druzy,true
+1304,floater,none,0.0,,floater moon_tide,true
+1305,geode,medium,0.0,,limonite druzy,true
+1306,spire,medium,0.0,,ametrine,true
+1307,crescent,wide,0.0,snow,phantom zoned,true
+1308,fork,medium,0.0,chevron,atypical phantom zoned druzy,true
+1309,geode,wide,0.0,,limonite silver,true
+1310,geode,medium,0.0,,,true
+1311,geode,compact,0.0,,,true
+1312,fan,medium,0.0,chevron,phantom silver,true
+1313,bridge,medium,0.0,chevron,phantom,true
+1314,bridge,medium,0.0,,ametrine cathedral druzy silver,true
+1315,spire,medium,0.0,chevron,phantom silver,true
+1316,spire,medium,0.06130872943833,,enhydro zoned irid druzy coral,true
+1317,spire,wide,0.0,,,true
+1318,floater,none,0.0,snow,floater phantom,true
+1319,crescent,medium,0.0,snow,phantom,true
+1320,crescent,wide,0.0,green,phantom druzy silver,true
+1321,fork,compact,0.05705664027492,,atypical irid,true
+1322,geode,wide,0.0,,,true
+1323,floater,none,0.0,,floater rutile,true
+1324,sceptre,wide,0.0,snow,scepter phantom coral,true
+1325,crescent,medium,0.0,snow,phantom zoned,true
+1326,sceptre,wide,0.0,,scepter enhydro silver,true
+1327,floater,none,0.0,,floater enhydro,true
+1328,sceptre,wide,0.0,,scepter fire_plume cathedral zoned,true
+1329,geode,wide,0.0,,sprout,true
+1330,floater,none,0.06283417005475,,floater fire_plume irid,true
+1331,fork,medium,0.0,,atypical fire_plume,true
+1332,geode,wide,0.0,,,true
+1333,bridge,wide,0.0,,,true
+1334,geode,medium,0.0,,,true
+1335,geode,wide,0.0,,zoned,true
+1336,fan,medium,0.0,,gilt_mica,true
+1337,geode,compact,0.0,,,true
+1338,fan,medium,0.0,chevron,phantom,true
+1339,fan,compact,0.13198808020852,green,phantom irid,true
+1340,bridge,medium,0.0,,fire_plume,true
+1341,fan,wide,0.11064939250796,snow,phantom irid,true
+1342,sceptre,medium,0.0,,scepter ametrine limonite silver coral,true
+1343,bridge,medium,0.0,snow,phantom limonite,true
+1344,bridge,medium,0.0,,fire_plume druzy,true
+1345,fan,wide,0.0,,rutile,true
+1346,geode,wide,0.0,,druzy,true
+1347,geode,medium,0.0,,,true
+1348,sceptre,medium,0.0,,scepter rutile limonite,true
+1349,sceptre,medium,0.0,,scepter fire_plume limonite druzy bubbles,true
+1350,geode,wide,0.0,,,true
+1351,floater,none,0.0,snow,floater phantom,true
+1352,sceptre,wide,0.10989221358556,,scepter moon_tide irid,true
+1353,fan,compact,0.12329759631474,,gilt_mica irid,true
+1354,geode,compact,0.13294007693071,,irid druzy sprout,true
+1355,geode,medium,0.04918235896063,,irid,true
+1356,spire,compact,0.0,chevron,phantom cathedral,true
+1357,fork,medium,0.0,,atypical fire_plume,true
+1358,fork,wide,0.0,chevron,atypical phantom silver,true
+1359,crescent,medium,0.0,,limonite,true
+1360,spire,wide,0.0,,gilt_mica zoned coral,true
+1361,crescent,medium,0.0,,enhydro,true
+1362,floater,none,0.14467056529254,,floater enhydro irid,true
+1363,crescent,compact,0.0,chevron,phantom,true
+1364,sceptre,compact,0.24217977845165,,scepter rose_suns irid,true
+1365,bridge,medium,0.0,,rutile silver coral,true
+1366,geode,wide,0.0,,bubbles,true
+1367,bridge,medium,0.0,,ametrine zoned bubbles,true
+1368,fan,compact,0.0,,moon_tide limonite,true
+1369,fan,medium,0.0,snow,phantom,true
+1370,geode,wide,0.0,,coral,true
+1371,sceptre,compact,0.0,chevron,scepter phantom,true
+1372,spire,compact,0.0,,ametrine,true
+1373,fan,compact,0.0,,enhydro zoned druzy,true
+1374,sceptre,wide,0.0,,scepter fire_plume,true
+1375,spire,medium,0.0,,anomaly,true
+1376,fork,compact,0.0,,atypical rutile druzy coral,true
+1377,bridge,wide,0.0,,ametrine cathedral,true
+1378,crescent,medium,0.0,chevron,phantom,true
+1379,geode,medium,0.0,,sprout,true
+1380,fork,compact,0.0,,atypical enhydro,true
+1381,geode,medium,0.0,,sprout,true
+1382,floater,none,0.0,,floater rose_suns,true
+1383,geode,medium,0.0,,druzy,true
+1384,sceptre,wide,0.08728505109827,,scepter ametrine cathedral irid druzy,true
+1385,crescent,wide,0.0,snow,phantom zoned,true
+1386,geode,wide,0.0,,zoned bubbles,true
+1387,sceptre,medium,0.0,chevron,scepter phantom,true
+1388,fork,medium,0.0,,atypical fire_plume,true
+1389,geode,wide,1.0,,irid,true
+1390,fan,medium,0.0,snow,phantom druzy,true
+1391,floater,none,0.0,snow,floater phantom,true
+1392,geode,wide,0.0,,,true
+1393,floater,none,0.0,,floater moon_tide,true
+1394,crescent,wide,0.0,,fire_plume,true
+1395,fork,medium,0.0,,atypical moon_tide zoned,true
+1396,bridge,medium,0.0,,enhydro silver,true
+1397,bridge,wide,0.12724272987529,,fire_plume irid silver,true
+1398,bridge,wide,0.0,,moon_tide,true
+1399,spire,medium,0.15731710497156,,anomaly zoned irid druzy,true
+1400,fan,compact,0.0,chevron,phantom,true
+1401,crescent,compact,0.0,,ametrine silver,true
+1402,geode,wide,0.05133433925176,,irid,true
+1403,bridge,wide,0.0,snow,phantom,true
+1404,sceptre,wide,0.0,,scepter cathedral anomaly,true
+1405,bridge,compact,0.0,snow,phantom,true
+1406,crescent,medium,1.0,snow,phantom irid,true
+1407,sceptre,compact,0.0,snow,scepter phantom,true
+1408,sceptre,medium,0.0,,scepter moon_tide cathedral,true
+1409,crescent,wide,0.0,,ametrine sprout,true
+1410,floater,none,0.2022716444164,,floater moon_tide irid,true
+1411,geode,medium,0.0,,,true
+1412,spire,medium,0.0,,gilt_mica limonite,true
+1413,spire,wide,0.0,snow,phantom,true
+1414,fan,wide,0.0,,limonite,true
+1415,spire,wide,0.0,snow,phantom,true
+1416,bridge,wide,0.0,snow,phantom coral,true
+1417,fan,medium,0.0,chevron,phantom,true
+1418,crescent,wide,0.34329341592337,,rose_suns irid druzy,true
+1419,geode,medium,0.0,,zoned,true
+1420,fan,medium,0.0,,gilt_mica,true
+1421,spire,wide,0.1407743843675,snow,phantom irid,true
+1422,bridge,wide,0.0,,gilt_mica,true
+1423,floater,none,0.0,,floater rutile,true
+1424,crescent,wide,0.0,snow,phantom limonite zoned,true
+1425,geode,wide,0.0,,,true
+1426,bridge,wide,0.0,,rutile limonite,true
+1427,floater,none,0.0,,floater enhydro,true
+1428,bridge,wide,0.0,chevron,phantom,true
+1429,geode,medium,0.0,,limonite,true
+1430,crescent,wide,0.12484526865126,snow,phantom irid,true
+1431,spire,medium,0.0,,fire_plume,true
+1432,geode,compact,0.05554289026677,,irid coral,true
+1433,fan,wide,0.0,,enhydro,true
+1434,crescent,wide,0.0,,rose_suns silver,true
+1435,fork,medium,0.0,,atypical moon_tide sprout,true
+1436,geode,medium,0.0,,limonite zoned druzy,true
+1437,spire,wide,0.0,chevron,phantom druzy silver,true
+1438,crescent,wide,0.0,,ametrine,true
+1439,crescent,medium,0.0,,moon_tide,true
+1440,sceptre,medium,0.0,,scepter gilt_mica cathedral coral,true
+1441,sceptre,wide,0.04836159966799,snow,scepter phantom limonite irid,true
+1442,spire,compact,0.0,,ametrine,true
+1443,floater,none,0.0,chevron,floater phantom,true
+1444,fan,wide,0.0,chevron,phantom bubbles,true
+1445,spire,wide,0.0,snow,phantom,true
+1446,fan,wide,0.0,,zoned,true
+1447,fan,wide,0.0,snow,phantom,true
+1448,sceptre,medium,0.0,,scepter ametrine cathedral,true
+1449,geode,medium,0.0,,,true
+1450,sceptre,medium,0.02942491708238,,scepter gilt_mica irid,true
+1451,bridge,wide,0.0,chevron,phantom zoned bubbles,true
+1452,spire,wide,0.0,snow,phantom zoned,true
+1453,sceptre,medium,0.0,,scepter ametrine,true
+1454,fan,wide,0.0,,enhydro,true
+1455,sceptre,medium,0.0,,scepter cathedral anomaly druzy,true
+1456,fork,wide,0.10745169243452,,atypical irid,true
+1457,spire,medium,0.0,chevron,phantom cathedral,true
+1458,fan,medium,0.0,snow,phantom limonite,true
+1459,crescent,wide,0.0,snow,phantom silver,true
+1460,geode,wide,0.0,,coral,true
+1461,geode,medium,0.0,,,true
+1462,geode,medium,0.0,,,true
+1463,sceptre,compact,0.0,,scepter fire_plume,true
+1464,spire,compact,0.0,,rose_suns,true
+1465,fork,medium,0.0,,atypical rose_suns silver sprout,true
+1466,floater,none,0.0,chevron,floater phantom,true
+1467,sceptre,wide,0.0,,scepter rutile,true
+1468,geode,medium,0.0,,,true
+1469,sceptre,wide,0.08129487497433,snow,scepter phantom cathedral irid bubbles,true
+1470,geode,compact,0.03686125600398,,irid,true
+1471,fan,wide,0.29280281406309,snow,phantom irid,true
+1472,geode,wide,0.0,,silver bubbles,true
+1473,geode,compact,0.0,,zoned coral,true
+1474,spire,wide,0.0,,fire_plume,true
+1475,fan,wide,0.0,,fire_plume limonite,true
+1476,fan,medium,0.0,,ametrine,true
+1477,crescent,medium,0.0,,fire_plume,true
+1478,floater,none,0.0,chevron,floater phantom,true
+1479,spire,medium,0.16070448782203,chevron,phantom limonite irid,true
+1480,spire,wide,0.0,snow,phantom limonite,true
+1481,geode,wide,0.0,,silver,true
+1482,sceptre,wide,0.09038183399952,,scepter moon_tide limonite irid,true
+1483,crescent,medium,0.0,chevron,phantom limonite,true
+1484,floater,none,0.0,,floater enhydro,true
+1485,crescent,compact,0.0,,anomaly,true
+1486,fan,medium,0.0,,rutile,true
+1487,spire,wide,0.06083814078325,,moon_tide irid sprout,true
+1488,geode,wide,0.0,,limonite bubbles,true
+1489,spire,wide,0.0,snow,phantom druzy,true
+1490,geode,medium,0.0,,limonite,true
+1491,bridge,wide,0.0,,rutile druzy,true
+1492,bridge,wide,0.0,,moon_tide zoned,true
+1493,fork,compact,0.0,,atypical ametrine,true
+1494,geode,wide,0.0,,sprout,true
+1495,bridge,compact,0.0,green,phantom sprout,true
+1496,crescent,wide,0.0,,fire_plume zoned,true
+1497,floater,none,0.0,snow,floater phantom,true
+1498,spire,wide,0.0,,ametrine,true
+1499,bridge,wide,0.0,,moon_tide cathedral limonite,true
+1500,fan,compact,0.0,,anomaly,true
+1501,sceptre,wide,0.09409093752584,chevron,scepter phantom irid,true
+1502,spire,medium,0.0,chevron,phantom cathedral coral,true
+1503,sceptre,medium,0.0,,scepter moon_tide,true
+1504,sceptre,medium,0.0,chevron,scepter phantom,true
+1505,geode,wide,0.06033078228421,,irid,true
+1506,geode,wide,0.0,,,true
+1507,fan,compact,0.65490847622049,,fire_plume irid,true
+1508,spire,wide,0.0,,fire_plume cathedral druzy,true
+1509,bridge,medium,0.0,,enhydro silver,true
+1510,geode,medium,0.0,,zoned,true
+1511,fan,medium,0.0,snow,phantom,true
+1512,floater,none,0.0,,floater ametrine,true
+1513,sceptre,wide,0.0,chevron,scepter phantom cathedral bubbles,true
+1514,fan,wide,0.0,snow,phantom limonite,true
+1515,geode,medium,0.32953483046393,,zoned irid silver,true
+1516,fan,wide,0.0,chevron,phantom sprout,true
+1517,bridge,compact,0.0,,rutile cathedral,true
+1518,sceptre,wide,0.0,,scepter fire_plume,true
+1519,sceptre,compact,0.06513787561384,snow,scepter phantom irid,true
+1520,sceptre,wide,0.0,snow,scepter phantom cathedral zoned,true
+1521,floater,none,0.0,,floater anomaly,true
+1522,fork,wide,0.25626420101399,,atypical ametrine irid,true
+1523,sceptre,wide,0.34995736167118,snow,scepter phantom irid,true
+1524,geode,medium,0.0,,,true
+1525,spire,compact,0.0,,,true
+1526,sceptre,wide,0.09721804712121,,scepter rutile limonite zoned irid,true
+1527,spire,medium,0.0,,gilt_mica,true
+1528,spire,wide,0.0,,gilt_mica cathedral,true
+1529,geode,wide,0.0,,limonite,true
+1530,fan,compact,0.07337292874991,,moon_tide irid,true
+1531,bridge,wide,0.56342713820987,,limonite irid,true
+1532,geode,wide,0.0,,bubbles,true
+1533,crescent,wide,0.1641311376678,chevron,phantom irid coral,true
+1534,fan,compact,0.0,green,phantom sprout,true
+1535,spire,wide,0.0,,fire_plume cathedral coral,true
+1536,sceptre,wide,0.07081098830891,snow,scepter phantom zoned irid,true
+1537,sceptre,compact,0.3571889000346,,scepter gilt_mica irid,true
+1538,sceptre,medium,0.0,,scepter moon_tide zoned,true
+1539,crescent,medium,0.06338963084511,,rutile irid silver,true
+1540,fork,medium,0.0,,atypical rose_suns silver,true
+1541,crescent,wide,0.0,,silver,true
+1542,bridge,wide,0.0,,coral,true
+1543,fork,compact,0.0,chevron,atypical phantom,true
+1544,sceptre,medium,0.0,,scepter fire_plume cathedral silver,true
+1545,geode,compact,0.0,,,true
+1546,geode,wide,1.0,,irid,true
+1547,sceptre,wide,0.0,,scepter,true
+1548,crescent,wide,0.0,,sprout,true
+1549,geode,wide,0.0,,,true
+1550,floater,none,0.0,snow,floater phantom,true
+1551,spire,compact,0.0,snow,phantom,true
+1552,floater,none,0.0,snow,floater phantom,true
+1553,bridge,medium,0.08138765219962,snow,phantom irid,true
+1554,geode,wide,0.0,,,true
+1555,geode,wide,0.0,,,true
+1556,sceptre,medium,0.0,,scepter rose_suns silver,true
+1557,fan,medium,0.0,,ametrine bubbles,true
+1558,bridge,medium,0.0,chevron,phantom cathedral druzy,true
+1559,spire,wide,0.0,,cathedral limonite,true
+1560,fork,medium,0.0,snow,atypical phantom sprout,true
+1561,fan,wide,0.0,,moon_tide limonite,true
+1562,fork,wide,0.0,,atypical anomaly,true
+1563,geode,wide,0.0,,,true
+1564,bridge,medium,0.0,,moon_tide cathedral limonite,true
+1565,spire,medium,0.0,snow,phantom,true
+1566,crescent,compact,0.07344237804285,,moon_tide irid,true
+1567,geode,medium,0.06943311480335,,irid druzy bubbles,true
+1568,geode,medium,0.09806496437737,,irid silver,true
+1569,crescent,wide,0.06551670894666,snow,phantom irid,true
+1570,spire,compact,0.0,,ametrine bubbles,true
+1571,sceptre,medium,0.0,snow,scepter phantom limonite,true
+1572,floater,none,0.0,,floater enhydro,true
+1573,spire,medium,0.0,,,true
+1574,bridge,wide,0.0,,enhydro,true
+1575,bridge,compact,0.0,,moon_tide,true
+1576,bridge,wide,0.0,,ametrine,true
+1577,bridge,medium,0.0,,anomaly,true
+1578,spire,medium,0.0,chevron,phantom zoned coral,true
+1579,bridge,medium,0.0,,fire_plume cathedral,true
+1580,crescent,medium,0.0,snow,phantom zoned,true
+1581,floater,none,0.08385104319091,,floater irid,true
+1582,fan,compact,0.68954200263114,snow,phantom irid druzy,true
+1583,spire,wide,0.0,green,phantom,true
+1584,geode,wide,0.0,,,true
+1585,fan,wide,0.0,,fire_plume,true
+1586,geode,wide,0.0751742210799,,zoned irid,true
+1587,floater,none,0.0,,floater ametrine,true
+1588,bridge,medium,0.0,,fire_plume bubbles,true
+1589,fan,medium,0.0,,fire_plume,true
+1590,fork,medium,0.0,chevron,atypical phantom zoned,true
+1591,floater,none,0.0,,floater fire_plume,true
+1592,geode,wide,0.0,,coral,true
+1593,crescent,medium,0.0,chevron,phantom,true
+1594,crescent,wide,0.0,snow,phantom,true
+1595,fork,medium,0.0,,atypical enhydro zoned coral,true
+1596,crescent,wide,0.0,,fire_plume,true
+1597,fan,compact,0.0,,limonite coral,true
+1598,spire,compact,0.05164471503918,,fire_plume irid,true
+1599,fan,wide,0.0,,ametrine,true
+1600,geode,compact,0.0,,druzy,true
+1601,geode,wide,0.0,,,true
+1602,crescent,compact,0.0,,rutile limonite druzy,true
+1603,spire,medium,0.0,,rutile zoned,true
+1604,fan,wide,0.0,,ametrine silver,true
+1605,bridge,medium,0.0,snow,phantom bubbles,true
+1606,fork,medium,0.0,,atypical moon_tide silver,true
+1607,crescent,compact,0.0,snow,phantom,true
+1608,crescent,medium,0.0,,ametrine,true
+1609,spire,wide,0.11023572514688,,ametrine irid,true
+1610,bridge,wide,0.0,,fire_plume coral,true
+1611,fork,compact,0.0,snow,atypical phantom,true
+1612,sceptre,compact,0.0,,scepter rose_suns,true
+1613,fan,medium,0.0,,gilt_mica,true
+1614,geode,wide,1.0,,irid,true
+1615,bridge,compact,0.0,,fire_plume,true
+1616,geode,compact,0.0,,limonite zoned druzy,true
+1617,crescent,medium,0.0,,fire_plume druzy,true
+1618,fan,medium,0.16360211561438,,rose_suns irid,true
+1619,floater,none,0.07560773013125,,floater enhydro zoned irid,true
+1620,bridge,wide,0.0,snow,phantom,true
+1621,spire,compact,0.15825462916103,,rose_suns irid,true
+1622,geode,medium,0.06020854790798,,zoned irid,true
+1623,bridge,wide,0.0,,fire_plume zoned,true
+1624,geode,wide,0.0,,sprout,true
+1625,spire,medium,0.0,,rose_suns,true
+1626,geode,wide,0.0,,silver coral,true
+1627,fork,wide,0.06978946457774,chevron,atypical phantom irid silver bubbles,true
+1628,crescent,wide,0.0,snow,phantom,true
+1629,crescent,wide,0.0,,rose_suns zoned coral,true
+1630,geode,wide,0.0,,zoned,true
+1631,fan,wide,1.0,,rutile irid,true
+1632,fan,medium,0.0,snow,phantom,true
+1633,fan,wide,0.0,snow,phantom,true
+1634,floater,none,0.0,,floater rose_suns,true
+1635,spire,medium,0.0,,moon_tide,true
+1636,spire,compact,0.0,chevron,phantom zoned,true
+1637,spire,medium,0.0,,,true
+1638,spire,wide,0.0,snow,phantom cathedral druzy,true
+1639,bridge,medium,0.0,,ametrine sprout,true
+1640,bridge,wide,0.0,snow,phantom zoned,true
+1641,geode,wide,0.0,,,true
+1642,fork,compact,0.0,chevron,atypical phantom,true
+1643,geode,medium,0.0,,,true
+1644,spire,wide,0.0,,ametrine,true
+1645,bridge,wide,0.0,snow,phantom,true
+1646,bridge,compact,0.0,,ametrine druzy,true
+1647,fan,wide,0.0,,fire_plume coral,true
+1648,geode,compact,0.07587215799975,,irid bubbles,true
+1649,fan,compact,0.0,,gilt_mica zoned,true
+1650,geode,medium,0.0,,silver bubbles,true
+1651,fan,medium,0.0,,ametrine zoned coral,true
+1652,sceptre,wide,0.0,green,scepter phantom,true
+1653,sceptre,medium,0.0,,scepter moon_tide druzy,true
+1654,geode,wide,0.0,,,true
+1655,spire,medium,0.0,chevron,phantom zoned,true
+1656,sceptre,compact,0.0,,scepter fire_plume zoned druzy,true
+1657,spire,medium,0.0,snow,phantom limonite sprout,true
+1658,bridge,wide,0.0,,gilt_mica,true
+1659,spire,wide,0.0,chevron,phantom,true
+1660,bridge,medium,0.33538836764855,,ametrine irid,true
+1661,geode,compact,0.0,,zoned,true
+1662,fan,medium,0.0,snow,phantom,true
+1663,bridge,compact,0.0,,fire_plume zoned,true
+1664,sceptre,compact,0.0,,scepter ametrine cathedral,true
+1665,fan,wide,0.0,snow,phantom,true
+1666,fan,wide,0.0,,enhydro,true
+1667,fan,wide,0.0,,fire_plume,true
+1668,crescent,wide,0.12135716520735,,rose_suns irid,true
+1669,floater,none,0.0,,floater rutile,true
+1670,geode,medium,0.0,,,true
+1671,spire,compact,0.0,snow,phantom cathedral,true
+1672,bridge,wide,0.0,snow,phantom,true
+1673,sceptre,medium,0.0,snow,scepter phantom cathedral,true
+1674,geode,wide,0.0,,druzy sprout,true
+1675,fork,medium,0.0,,atypical ametrine zoned,true
+1676,floater,none,0.1088535458436,,floater rutile irid,true
+1677,fan,compact,0.10862603376008,snow,phantom zoned irid silver,true
+1678,geode,wide,0.06158325913487,,irid,true
+1679,sceptre,wide,0.07572501229639,,scepter ametrine cathedral zoned irid,true
+1680,spire,compact,0.0,chevron,phantom limonite,true
+1681,fork,compact,0.15038973657193,chevron,atypical phantom irid,true
+1682,spire,medium,0.0,snow,phantom druzy,true
+1683,sceptre,compact,0.0,,scepter cathedral anomaly,true
+1684,floater,none,0.10982358955287,,floater ametrine irid,true
+1685,bridge,wide,0.0,snow,phantom druzy,true
+1686,spire,wide,0.0,,zoned druzy,true
+1687,sceptre,medium,0.0,snow,scepter phantom cathedral,true
+1688,geode,compact,0.0,,sprout,true
+1689,geode,wide,0.0,,,true
+1690,sceptre,medium,0.0,,scepter fire_plume coral,true
+1691,sceptre,wide,0.0,,scepter cathedral limonite bubbles,true
+1692,geode,compact,0.0,,,true
+1693,crescent,wide,0.0,,ametrine silver,true
+1694,spire,medium,0.0,snow,phantom,true
+1695,sceptre,wide,0.0,,scepter anomaly,true
+1696,sceptre,compact,0.0,,scepter fire_plume,true
+1697,spire,medium,0.0,,fire_plume zoned,true
+1698,bridge,compact,0.0,,anomaly,true
+1699,geode,wide,0.0,,zoned,true
+1700,floater,none,0.0,,floater ametrine,true
+1701,spire,wide,0.0,,fire_plume limonite zoned bubbles,true
+1702,bridge,medium,0.0,snow,phantom druzy,true
+1703,geode,wide,0.0,,coral,true
+1704,floater,none,0.0,snow,floater phantom,true
+1705,spire,medium,0.079776524322,green,cathedral phantom irid,true
+1706,fork,medium,0.0,,atypical gilt_mica silver,true
+1707,bridge,compact,0.0,,cathedral enhydro bubbles,true
+1708,crescent,compact,0.0,chevron,phantom,true
+1709,geode,medium,0.56475600105035,,irid druzy,true
+1710,geode,medium,0.0,,,true
+1711,spire,wide,0.0,,fire_plume,true
+1712,geode,medium,0.0,,silver,true
+1713,fan,wide,0.0,,anomaly,true
+1714,geode,medium,0.0,,limonite,true
+1715,fork,wide,0.0,,atypical moon_tide limonite,true
+1716,geode,wide,0.0,,limonite,true
+1717,crescent,compact,0.0,,anomaly zoned,true
+1718,fork,medium,0.0,,atypical,true
+1719,sceptre,medium,0.0,snow,scepter phantom cathedral silver,true
+1720,geode,wide,0.0,,,true
+1721,fork,compact,1.0,snow,atypical phantom irid,true
+1722,crescent,medium,0.0,,rutile,true
+1723,geode,medium,0.0,,,true
+1724,spire,compact,0.0,,ametrine,true
+1725,spire,medium,0.0,,anomaly zoned,true
+1726,fork,compact,0.08003358683491,,atypical fire_plume irid,true
+1727,crescent,medium,0.08045254432208,,ametrine irid,true
+1728,sceptre,wide,0.0,,scepter ametrine zoned bubbles,true
+1729,bridge,wide,0.0,chevron,phantom,true
+1730,spire,compact,0.0,chevron,phantom limonite,true
+1731,floater,none,0.13927161259997,snow,floater phantom irid,true
+1732,geode,wide,0.0,,sprout,true
+1733,fork,medium,0.09229292683884,,atypical moon_tide irid,true
+1734,sceptre,medium,0.09920992797754,,scepter fire_plume irid,true
+1735,sceptre,medium,0.0,snow,scepter phantom,true
+1736,sceptre,medium,0.0,,scepter moon_tide zoned,true
+1737,sceptre,medium,0.0,,scepter fire_plume limonite zoned,true
+1738,crescent,medium,0.0,,moon_tide silver,true
+1739,bridge,medium,0.0,,gilt_mica cathedral,true
+1740,spire,compact,0.0,,silver bubbles,true
+1741,bridge,wide,0.0,chevron,phantom cathedral silver sprout,true
+1742,sceptre,wide,0.0,,scepter anomaly druzy,true
+1743,spire,medium,0.0,,ametrine cathedral sprout,true
+1744,spire,wide,0.0,,fire_plume limonite,true
+1745,fan,wide,0.0,,moon_tide druzy,true
+1746,sceptre,wide,0.0,,scepter,true
+1747,geode,wide,0.0,,,true
+1748,fan,compact,0.04758304816921,snow,phantom irid,true
+1749,floater,none,0.0,,floater ametrine,true
+1750,fan,medium,0.06506489189231,,rutile irid silver,true
+1751,bridge,wide,0.0,,moon_tide silver,true
+1752,bridge,wide,0.0,,rose_suns,true
+1753,floater,none,0.0,,floater ametrine,true
+1754,geode,wide,0.0,,,true
+1755,sceptre,medium,0.34264259933764,,scepter fire_plume irid,true
+1756,sceptre,wide,0.0,,scepter fire_plume cathedral,true
+1757,bridge,wide,0.0,snow,phantom,true
+1758,spire,compact,1.0,,gilt_mica zoned irid,true
+1759,spire,wide,0.0,,moon_tide cathedral,true
+1760,sceptre,wide,0.0,,scepter moon_tide,true
+1761,floater,none,0.0,snow,floater phantom,true
+1762,bridge,wide,0.0,,gilt_mica,true
+1763,sceptre,wide,0.0,green,scepter cathedral phantom,true
+1764,bridge,wide,0.0,,rutile,true
+1765,floater,none,0.0,snow,floater phantom,true
+1766,sceptre,wide,0.0,,scepter fire_plume sprout,true
+1767,geode,wide,0.0,,,true
+1768,geode,wide,0.0,,,true
+1769,sceptre,compact,0.0,,scepter ametrine,true
+1770,fan,compact,0.09264452334494,,moon_tide irid,true
+1771,geode,compact,0.0,,zoned,true
+1772,geode,wide,0.0,,druzy,true
+1773,bridge,medium,0.33351370906881,,rose_suns irid,true
+1774,crescent,wide,0.0,snow,phantom sprout,true
+1775,geode,medium,0.16396634338912,,irid,true
+1776,fan,compact,0.0,,fire_plume,true
+1777,fan,compact,0.0,chevron,phantom druzy,true
+1778,sceptre,wide,0.0,,scepter rose_suns cathedral,true
+1779,geode,medium,0.0,,zoned,true
+1780,geode,wide,0.0,,,true
+1781,geode,wide,0.0,,,true
+1782,floater,none,0.15949239341635,snow,floater phantom irid,true
+1783,fan,wide,0.02939311942163,,ametrine irid,true
+1784,geode,wide,0.04334080243446,,irid,true
+1785,spire,wide,0.0,,fire_plume limonite silver,true
+1786,crescent,medium,0.0,,rutile druzy silver,true
+1787,bridge,medium,0.0,,fire_plume,true
+1788,fork,compact,0.13418889824107,,atypical fire_plume irid,true
+1789,fan,wide,0.0,,ametrine,true
+1790,crescent,wide,0.0,,rose_suns,true
+1791,spire,wide,0.0,,fire_plume bubbles,true
+1792,fan,wide,0.0,snow,phantom silver,true
+1793,floater,none,0.0,,floater enhydro zoned,true
+1794,geode,wide,0.0,,druzy,true
+1795,crescent,wide,0.0,,zoned bubbles,true
+1796,crescent,medium,0.0,,rose_suns,true
+1797,sceptre,wide,0.0,,scepter ametrine zoned,true
+1798,fork,wide,0.0,,atypical ametrine zoned,true
+1799,sceptre,wide,0.0,,scepter rose_suns,true
+1800,geode,wide,0.0,,,true
+1801,geode,wide,0.0,,bubbles,true
+1802,sceptre,wide,0.0,chevron,scepter phantom sprout,true
+1803,sceptre,medium,0.0,,scepter fire_plume,true
+1804,fan,wide,0.0,,enhydro,true
+1805,crescent,medium,0.0,,ametrine,true
+1806,sceptre,medium,0.0,snow,scepter phantom coral,true
+1807,geode,wide,0.0,,sprout,true
+1808,floater,none,0.0,snow,floater phantom,true
+1809,bridge,compact,0.44193461904455,snow,phantom irid,true
+1810,fan,medium,0.0,,druzy,true
+1811,geode,compact,0.0,,,true
+1812,geode,compact,0.0,,druzy,true
+1813,sceptre,compact,0.0,,scepter rutile limonite coral,true
+1814,fork,wide,0.0,,atypical anomaly druzy coral,true
+1815,fan,wide,0.0,,ametrine bubbles,true
+1816,spire,wide,0.0,snow,phantom cathedral zoned,true
+1817,bridge,wide,0.0,,ametrine druzy coral,true
+1818,geode,compact,0.07895325727589,,zoned irid,true
+1819,sceptre,medium,0.05965273149177,snow,scepter phantom irid,true
+1820,sceptre,wide,0.0,,scepter fire_plume coral,true
+1821,bridge,wide,0.03884281676992,,fire_plume irid,true
+1822,geode,medium,0.0,,silver,true
+1823,geode,compact,0.10028707771891,,irid,true
+1824,bridge,compact,0.0,snow,phantom,true
+1825,spire,medium,0.41234768301953,,fire_plume cathedral irid,true
+1826,spire,medium,0.0,,fire_plume cathedral,true
+1827,floater,none,0.0,,floater fire_plume,true
+1828,fork,compact,0.0,,atypical fire_plume,true
+1829,sceptre,wide,0.0,,scepter fire_plume limonite,true
+1830,fan,wide,0.0,,ametrine sprout,true
+1831,fan,medium,0.0,,fire_plume druzy,true
+1832,sceptre,medium,0.0,chevron,scepter phantom cathedral zoned,true
+1833,fork,medium,0.0,snow,atypical phantom,true
+1834,spire,medium,0.0,,silver,true
+1835,fork,medium,0.0,,atypical gilt_mica druzy sprout,true
+1836,spire,compact,0.0,,ametrine cathedral limonite druzy,true
+1837,fan,wide,0.0,,fire_plume limonite,true
+1838,geode,wide,0.0,,,true
+1839,geode,medium,0.0,,,true
+1840,spire,medium,0.0,snow,phantom bubbles,true
+1841,geode,wide,0.0,,silver coral,true
+1842,spire,compact,0.0,chevron,phantom,true
+1843,spire,wide,0.0,snow,phantom cathedral,true
+1844,spire,wide,0.0,,fire_plume cathedral,true
+1845,fan,wide,0.0,chevron,phantom limonite,true
+1846,fan,medium,0.06754719685969,snow,phantom irid,true
+1847,fan,wide,0.0,,fire_plume limonite,true
+1848,geode,compact,0.0,,,true
+1849,bridge,medium,0.0,,rutile limonite,true
+1850,floater,none,0.0,snow,floater phantom,true
+1851,crescent,medium,0.0,,fire_plume,true
+1852,spire,medium,0.0,chevron,phantom,true
+1853,floater,none,0.1329328381583,chevron,floater phantom irid,true
+1854,sceptre,compact,0.0,,scepter fire_plume cathedral,true
+1855,sceptre,medium,0.0,chevron,scepter phantom,true
+1856,bridge,compact,0.0,,ametrine cathedral,true
+1857,geode,medium,0.0,,,true
+1858,sceptre,compact,0.0,,scepter fire_plume cathedral silver,true
+1859,crescent,medium,0.0,,fire_plume,true
+1860,bridge,compact,0.0,chevron,phantom cathedral,true
+1861,sceptre,wide,0.0,chevron,scepter phantom cathedral zoned,true
+1862,fork,medium,0.17372075124481,snow,atypical phantom zoned irid,true
+1863,spire,medium,0.0,,fire_plume zoned druzy silver coral,true
+1864,fan,wide,0.0,,rutile,true
+1865,fan,compact,0.0,,fire_plume zoned,true
+1866,fan,medium,0.0,chevron,phantom silver,true
+1867,crescent,medium,0.0,,moon_tide,true
+1868,spire,compact,0.0,,fire_plume,true
+1869,spire,wide,0.0,,rutile,true
+1870,crescent,medium,0.0,chevron,phantom limonite druzy,true
+1871,floater,none,0.0,,floater fire_plume,true
+1872,fan,medium,0.36536442771795,,ametrine irid sprout,true
+1873,spire,wide,0.06240523680368,,moon_tide cathedral irid sprout,true
+1874,spire,wide,0.0,chevron,phantom bubbles,true
+1875,floater,none,0.0,,floater ametrine,true
+1876,crescent,medium,0.0,snow,phantom zoned druzy,true
+1877,fan,wide,0.0,,enhydro zoned silver,true
+1878,floater,none,0.0,,floater fire_plume,true
+1879,fork,compact,0.0,,atypical ametrine coral,true
+1880,geode,wide,0.0,,,true
+1881,crescent,compact,0.0,snow,phantom limonite,true
+1882,bridge,medium,0.0,,rutile,true
+1883,floater,none,0.0,,floater rutile,true
+1884,bridge,medium,0.07935711953388,,ametrine cathedral irid,true
+1885,spire,compact,0.09401698780706,,fire_plume irid,true
+1886,floater,none,0.0,,floater gilt_mica zoned,true
+1887,crescent,compact,0.0,snow,phantom silver,true
+1888,geode,wide,0.0,,limonite,true
+1889,spire,wide,0.0,,moon_tide limonite,true
+1890,geode,wide,0.0,,silver sprout,true
+1891,spire,wide,0.11749523254063,,ametrine irid,true
+1892,spire,wide,0.0,,ametrine cathedral zoned,true
+1893,crescent,wide,0.0,snow,phantom,true
+1894,fork,compact,0.0,,atypical enhydro silver,true
+1895,sceptre,medium,0.05970473470403,,scepter ametrine irid bubbles,true
+1896,spire,wide,0.0,,ametrine limonite silver,true
+1897,bridge,wide,0.0,,gilt_mica druzy,true
+1898,fan,compact,0.0,,fire_plume,true
+1899,bridge,wide,0.0,chevron,phantom cathedral,true
+1900,fan,medium,0.0,green,phantom druzy coral,true
+1901,fan,medium,0.07327996374849,,anomaly irid coral,true
+1902,spire,wide,0.0,,fire_plume zoned bubbles,true
+1903,crescent,medium,0.0,,gilt_mica,true
+1904,bridge,compact,0.0,chevron,phantom bubbles,true
+1905,geode,wide,0.0,,druzy coral,true
+1906,sceptre,wide,0.04157393802424,,scepter anomaly irid,true
+1907,bridge,medium,0.0,,moon_tide limonite,true
+1908,fan,wide,0.0,,limonite enhydro,true
+1909,geode,compact,0.0,,,true
+1910,geode,compact,0.0,,,true
+1911,bridge,wide,0.0,,rose_suns cathedral,true
+1912,fork,wide,0.0,,atypical ametrine druzy,true
+1913,geode,wide,0.0,,,true
+1914,geode,medium,0.47353176150538,,irid druzy,true
+1915,bridge,wide,0.0,,,true
+1916,spire,wide,0.0,snow,phantom zoned,true
+1917,sceptre,medium,0.0,,scepter anomaly,true
+1918,spire,wide,0.57035856436024,,fire_plume irid coral,true
+1919,sceptre,wide,0.0,,scepter fire_plume cathedral,true
+1920,spire,medium,0.0,,ametrine cathedral,true
+1921,fan,medium,0.0,,enhydro zoned,true
+1922,sceptre,wide,0.0,,scepter gilt_mica,true
+1923,spire,compact,0.0,,ametrine,true
+1924,crescent,medium,0.0,,ametrine,true
+1925,sceptre,wide,0.0,snow,scepter phantom,true
+1926,crescent,wide,0.47940526782956,,ametrine zoned irid,true
+1927,sceptre,wide,0.0,snow,scepter phantom cathedral limonite druzy,true
+1928,floater,none,0.07936974800856,snow,floater phantom irid,true
+1929,geode,medium,0.0,,druzy,true
+1930,geode,wide,0.0,,silver,true
+1931,bridge,medium,0.0,,rutile limonite,true
+1932,crescent,medium,0.0,,moon_tide limonite,true
+1933,crescent,wide,0.30835422082782,,ametrine irid silver,true
+1934,crescent,medium,0.0,,fire_plume,true
+1935,spire,compact,0.0,snow,phantom cathedral druzy,true
+1936,geode,wide,0.0,,druzy bubbles,true
+1937,bridge,wide,0.0,chevron,phantom cathedral bubbles,true
+1938,fan,wide,0.0,,limonite anomaly,true
+1939,spire,medium,0.0,snow,phantom cathedral zoned,true
+1940,fan,wide,0.46268059225105,snow,phantom irid,true
+1941,geode,medium,0.12549514430847,,irid,true
+1942,geode,wide,0.1223750461601,,irid,true
+1943,fork,medium,0.0,,atypical fire_plume limonite,true
+1944,geode,wide,0.0,,limonite zoned,true
+1945,sceptre,compact,0.0,snow,scepter phantom,true
+1946,spire,wide,0.0,snow,phantom,true
+1947,sceptre,medium,0.0,,scepter rutile cathedral zoned druzy,true
+1948,fork,compact,0.0,,atypical rose_suns,true
+1949,sceptre,wide,0.06224036790738,,scepter ametrine irid,true
+1950,sceptre,medium,0.0,,scepter rutile,true
+1951,fan,wide,0.0,snow,phantom bubbles,true
+1952,geode,wide,0.0,,,true
+1953,sceptre,wide,0.0,,scepter rutile sprout,true
+1954,sceptre,wide,0.0,,scepter ametrine,true
+1955,bridge,medium,0.0,,,true
+1956,bridge,wide,0.0,,ametrine,true
+1957,spire,wide,0.0,,fire_plume,true
+1958,floater,none,0.14231834688893,chevron,floater phantom irid,true
+1959,spire,wide,0.50440426233666,,ametrine cathedral irid,true
+1960,sceptre,wide,0.34036632334771,,scepter rutile zoned irid,true
+1961,sceptre,medium,0.0,snow,scepter phantom,true
+1962,spire,medium,0.0,,gilt_mica,true
+1963,sceptre,wide,0.06587296226132,snow,scepter phantom irid,true
+1964,floater,none,0.0,,floater fire_plume zoned,true
+1965,fan,wide,0.0,,rutile,true
+1966,spire,medium,0.0,,rose_suns zoned,true
+1967,sceptre,compact,0.0623594296048,,scepter rose_suns irid,true
+1968,bridge,compact,0.0,,moon_tide silver,true
+1969,fan,compact,0.0,green,phantom,true
+1970,spire,wide,0.0,,fire_plume zoned druzy,true
+1971,floater,none,0.0,green,floater phantom,true
+1972,sceptre,wide,0.0,,scepter rutile,true
+1973,sceptre,wide,0.09403846879157,,scepter gilt_mica irid coral,true
+1974,geode,wide,0.0,,coral,true
+1975,geode,wide,0.0,,druzy,true
+1976,sceptre,wide,0.0,,scepter ametrine,true
+1977,spire,compact,0.0,,moon_tide cathedral,true
+1978,geode,compact,0.0,,,true
+1979,bridge,wide,0.05663925842624,,gilt_mica irid druzy bubbles,true
+1980,fan,wide,0.0,,silver,true
+1981,geode,compact,0.0,,,true
+1982,spire,medium,0.0,,,true
+1983,fan,medium,0.12312000397431,,ametrine irid sprout,true
+1984,bridge,wide,0.0,,,true
+1985,crescent,compact,0.0,,fire_plume,true
+1986,fork,medium,0.0,,atypical fire_plume sprout,true
+1987,bridge,medium,0.0,,ametrine,true
+1988,fork,wide,0.0,,atypical fire_plume,true
+1989,floater,none,0.1631295015761,,floater ametrine irid,true
+1990,sceptre,compact,0.0,,scepter ametrine zoned,true
+1991,geode,wide,0.0,,,true
+1992,crescent,wide,0.0,green,phantom,true
+1993,fork,wide,0.16494587495027,,atypical ametrine irid,true
+1994,bridge,wide,0.0,,rutile sprout,true
+1995,bridge,compact,0.08838902125252,,rutile irid coral,true
+1996,crescent,wide,0.0,,silver bubbles,true
+1997,geode,medium,0.03648121335706,,irid,true
+1998,spire,wide,0.0,chevron,phantom limonite,true
+1999,fan,wide,0.0,,ametrine,true
+2000,spire,medium,0.0,,fire_plume druzy,true
