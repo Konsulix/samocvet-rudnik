@@ -15,10 +15,40 @@ varying flat vec4 spin;
 varying flat mat3 frame;
 uniform float phase;
 uniform float water_scale = 1.0;
-uniform vec3 flake_tint;
+uniform int ghost_style;
+uniform bool zoned = false;
 #define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/crystal.gdshaderinc"
-#include "res://shaders/astra/common/chlorite.gdshaderinc"
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+
+// The old crystal has its own termination. Test each surface in place,
+// even when the refracted ray is parallel to the broad pinacoid.
+vec4 old_face(vec3 v, vec4 h, float salt, float travel, vec3 sigma) {
+    vec3 a = abs(v);
+    float below = 1.0-v.y;
+    float gap = min(below,min(h.x-a.x-v.y,h.y-a.z-v.y));
+    gap = min(gap,h.w-a.x-a.z-v.y);
+    float edge = min(1.0-max(a.x,a.z),h.z-a.x-a.z);
+    vec2 uv = v.xy+v.z*vec2(0.47,0.38);
+    vec4 carpet = textureLod(growth,uv*0.48+salt,0.0);
+    vec4 tuft = textureLod(growth,uv*1.67+vec2(salt,-salt),0.0);
+    vec3 grain = vec3(carpet.b,tuft.b,tuft.a);
+    bool green = ghost_style==3;
+    vec3 hue = green ? vec3(0.21,0.49,0.075) : vec3(0.74,0.92,1.0);
+    vec4 dust = phantom_layer(below,gap,edge,grain,hue,1.0);
+    if (green) {
+        float island = dot(grain,vec3(0.45,0.42,0.19))+0.22*carpet.a+0.18*v.x-0.15*v.y;
+        dust.rgb *= 0.18+0.84*tuft.g;
+        dust.a = max(dust.a*0.48,0.94*smoothstep(0.36,0.61,island));
+    } else {
+        dust.a *= 0.69*(1.0-smoothstep(0.45,1.4,below));
+    }
+    dust.rgb *= exp2(-sigma*0.72*max(travel,0.0));
+    return dust;
+}
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -77,6 +107,7 @@ vec2 cloud_at(vec3 p,float seed) {
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h < -999.0) discard;
     int id = int(round(UV.x));
     float size = UV.y;
     vec3 dims = sizes[id].xyz;
@@ -155,7 +186,7 @@ void fragment() {
     vec3 inner = abs(middle);
     float rim = max(max(inner.x,inner.y),max(inner.z,(inner.x+inner.y)/habit[id].x));
     float zoning = smoothstep(0.61,0.78,rim+0.083*veil.x);
-    float base = 1.0-smoothstep(-0.024,0.74,(strata*site).y/size);
+    float base = free_plate ? 0.0 : 1.0-smoothstep(-0.024,0.74,(strata*site).y/size);
     float optical = (0.90+0.46*size)*(0.72+0.94*(stain-0.43)+0.17*wear+0.25*zoning+0.13*base);
     // Intersect an earlier growth front. Its displaced, partly dissolved
     // faces form small internal mirrors with their own parallax.
@@ -189,6 +220,13 @@ void fragment() {
         // also opens the red window, separating violet tips from wine glass.
         vec3 ink = mix(vec3(5.9,3.68,0.92),vec3(2.06,5.73,0.78),lamp);
         sigma += ((ink-sigma)*tip-0.74*sigma*collar)/max(0.001,thickness);
+    }
+    if (zoned) {
+        float z = 0.5+0.5*mix(middle.y,p.y,0.43);
+        vec3 wine = vec3(-0.74,3.55,1.67);
+        vec3 jade = vec3(2.94,-0.73,0.54);
+        float pale = growth_zones(z,veil.x,salt,mix(wine,jade,lamp),mix(jade,wine,lamp)*0.43,sigma);
+        sigma = max(vec3(0.22),sigma*(1.0-0.38*pale));
     }
     vec3 attenuation = exp2(-sigma*optical*thickness);
     vec3 tint = exp2(-sigma*0.96);
@@ -244,9 +282,17 @@ void fragment() {
         body = eclipse(body,local_p,ray,first.w,dims.x/size,sigma*optical*first.w,
                        tint,cloud+0.21*wear,shift,salt);
     }
-    if (chlorite) {
-        vec4 flakes = chlorite_layer(p-vec3(0.0,-0.071,0.05),d,first.w,1.79,sigma*optical,salt);
-        body = mix(body,flakes.rgb*flake_tint,flakes.a);
+    if (ghost_style>=2 && id==0) {
+        float front_t = -limit(old,-rate,habit[id]);
+        float rear_t = limit(old,rate,habit[id]);
+        if (rear_t>front_t) {
+            vec4 near_dust = old_face(old+front_t*rate,habit[id],salt,front_t,sigma*optical);
+            vec4 far_dust = old_face(old+rear_t*rate,habit[id],salt,rear_t,sigma*optical);
+            near_dust.a *= inside_ray(front_t,first.w);
+            far_dust.a *= inside_ray(rear_t,first.w);
+            vec4 layer = phantom_pair(near_dust,far_dust,rear_t-front_t);
+            body = mix(body,layer.rgb,layer.a);
+        }
     }
     if (growth_type==1) body = snow_line(p,q,sigma*optical,first.w,id,body);
     if (core==4) {
@@ -296,8 +342,10 @@ void fragment() {
     gloss *= 1.0-0.46*etching;
     gloss += illuminant*(0.046*grazing+0.032*nick*skin.b+0.069*length(bend)
              +etching*(0.016+0.064*abs(skin.g-skin.r)));
-    float foot = smoothstep(-0.059,0.36*size,(strata*site).y);
+    if (irid_area>0.0) gloss += rainbow(UV2,face,cosine,skin.rgb,salt,0.46);
+    float foot = free_plate ? 1.0 : smoothstep(-0.059,0.36*size,(strata*site).y);
     float grit = 0.19+skin.b+0.35*skin.a+0.35*abs(skin.g-skin.r);
     body = mix(body,(vec3(0.053)+tint*0.28)*grit*(0.21+key),0.42*nick);
     ALBEDO = ((1.0-fresnel)*body+gloss)*(0.31+0.69*foot);
+    if (grow_on>0.5) ALBEDO += sprout_light(site.y,grazing+nick);
 }

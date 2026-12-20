@@ -1,5 +1,6 @@
 // Exact face pairs of the undeformed orthorhombic habit. Coordinates
 // are fractions of the three half-axes, distances in half-lengths of b.
+uniform bool free_plate = false;
 uniform vec4 habit[12];
 uniform vec4 scars[48];
 uniform sampler2D topography : repeat_disable, filter_linear;
@@ -64,6 +65,7 @@ vec4 leave_crystal(vec3 p, vec3 d, vec3 ratio, int id) {
 // Solve against the actual bumpy upper bed. Outside the irregular outline
 // the height is zero. Reject a crossing on the wrong side of the prism.
 float floor_hit(vec3 site,vec3 ray,float distance) {
+    if (free_plate) return 32.0;
     vec3 b = strata*ray;
     if (b.y>=-0.001) return 32.0;
     vec3 a = strata*site;

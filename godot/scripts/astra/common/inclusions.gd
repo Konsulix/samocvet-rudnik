@@ -11,6 +11,8 @@ static func draw(rng: RandomNumberGenerator, style: Dictionary, wear: float,
         optical_depth: Vector3, allow_eclipse: bool) -> Array[String]:
     var selected: Array[String] = []
     for key in ["druzy","chlorite","limonite","anomaly","enhydro","silver"]:
+        # Keep the original draw order when the green variant belongs to Phantom.
+        if key=="chlorite" and style.has("phantom"): key="phantom"
         if not style.has(key): continue
         var settings: Dictionary = style[key]
         if settings.get("reserved",false): continue

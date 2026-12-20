@@ -16,6 +16,13 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 const Sites := preload("res://scripts/astra/alex_sites.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const Coral := preload("res://scripts/astra/common/coral.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const CAPACITY := 12
 const ENABLE_EMERALD := false
 const ENABLE_PHENAKITE := false
@@ -26,17 +33,17 @@ const SHARED := {
     "enhydro":{"chance":0.29,"max_wear":0.64,"min_light":0.16,"width":0.94,"min_depth":0.22},
     "anomaly":{"chance":0.21,"scale":1.02,"density":0.94,"cubic":false,
         "shift":0.28,"tint":Vector3(0.91,0.77,1.0)},
-    "chlorite":{"chance":0.22,"zone":0.412,"flakes":true,"tint":Vector3(0.86,1.04,0.81)},
+    "phantom":{"chance":0.22},
     "limonite":{"chance":0.105,"height":0.79,"density":0.71,"tint":Vector3(1.09,0.91,0.71)},
     "druzy":{"chance":0.108,"scale":0.95,"density":-0.035,"slope":0.10,"front":-0.04,
         "tint":Vector3(0.91,1.0,0.98),"bounce":0.39},
     "silver":{"chance":0.11,"scale":0.89,"clusters":3,"shine":0.84,"bounce":0.46}
 }
 
-enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
+enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO, CROSS, FREE }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
 enum Growth { NONE, SNOW, INK }
-const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio"]
+const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio","Cross","Floater"]
 const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Rutile","Iris veil","Silver wells"]
 
 var rng := RandomNumberGenerator.new()
@@ -50,6 +57,7 @@ var genes := {}
 var grown := {}
 var refs := {}
 var common: Array[String] = []
+var ghost := 0 # 1 snow, 2 pearl outline, 3 green flakes
 var anomaly := -1.0
 var grains := Batch.new()
 var sites: Sites
@@ -63,6 +71,7 @@ var yaw: float
 var pitch: float
 
 static func rock_share(seed_v: int) -> Dictionary:
+    if Floater.occurs(seed_v,0.08): return {"kind":"none","open":0.0}
     return RockShare.roll(seed_v ^ 0x201ae891,Vector3(0.27,0.52,0.71))
 
 static func set_lamp(root: Node3D, k: float) -> void:
@@ -72,6 +81,10 @@ static func set_lamp(root: Node3D, k: float) -> void:
         var glass := root.get_meta("alex_glass",null) as ShaderMaterial
         if glass:
             glass.set_shader_parameter("lamp",level)
+        if root.has_meta("sprout"):
+            for part in root.get_children():
+                if part.has_meta("sprout"):
+                    part.material_override.set_shader_parameter("lamp",level)
         if root.has_meta("alex_grains"):
             var coat := root.get_meta("alex_grains") as ShaderMaterial
             coat.set_shader_parameter("reflected_glass",DAY_BOUNCE.lerp(LAMP_BOUNCE,level))
@@ -102,6 +115,9 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         form = Form.VEIN
     elif roll<0.74:
         form = Form.FOLIO
+    form = Atypical.choose(roll,0.74,0.071,[Form.CROSS],form) as Form
+    if share.kind=="none": form = Form.FREE
+    elif LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
     var feature := traits.randf()
     if feature<0.16:
         core = Core.SILK
@@ -123,8 +139,12 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     mirror = 1.0 if _f(0,1)<0.5 else -1.0
     yaw = mirror*_f(0.17,0.49)
     pitch = _f(-0.49,0.055)
-    _matrix(seed_v)
+    if form!=Form.FREE: _matrix(seed_v)
     match form:
+        Form.FREE:
+            Floater.grow(rng,_floating_plate,_f(1.70,2.13),_f(0.415,0.59),rng.randi_range(0,4))
+            _mark("floater","Floater",0,Vector3(0,0.77,0.44))
+        Form.CROSS: _cross()
         Form.TRILLING: _trilling()
         Form.FAN: _fan()
         Form.PASS: _pass()
@@ -141,31 +161,38 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         growth = Growth.INK
         _mark("ink","Ink tips",0,Vector3(0.0,0.82,0.58))
     elif overgrowth>=0.60:
-        growth = Growth.SNOW
+        ghost = 1 if traits.randf()<0.67 else 2
+        if ghost==1: growth = Growth.SNOW
         var level := -0.21+0.14*(gems[0].chromium-0.5)
-        _mark("phantom","Phantom",0,Vector3(0.19,level-0.19*(0.23-0.42*tone),0.86))
+        _mark("phantom","Phantom",0,Vector3(0.19,level-0.19*(0.23-0.42*tone) if ghost==1 else 0.57,0.86))
     if core!=Core.PLAIN:
         var key := ["","silk","sun","fern","rutile","iris_veil","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
     _common(seed_v)
+    var zones := RandomNumberGenerator.new()
+    zones.seed = seed_v ^ 0x7f491d6
+    if zones.randf()<0.144 and genes.size()+_pending()+int("enhydro" in common)<5:
+        _mark("zoned","Zoned",0,Vector3(0.07,0.23,0.83))
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     if root is Enhydro:
         _water(root)
     if integ<88:
         _damage(seed_v,integ,root)
-    sites = Sites.new(seed_v,bed.rock,gems)
-    # Only a completely roofed compact matrix needs a wider shoulder.
-    while sites.slot.is_empty() or sites.candidates.size()<72:
-        bed = Matrix.new(seed_v,bed.frame,bed.size*Vector3(1.13,1.0/1.23,1.13))
+    if bed:
         sites = Sites.new(seed_v,bed.rock,gems)
+        # Only a completely roofed compact matrix needs a wider shoulder.
+        while sites.slot.is_empty() or sites.candidates.size()<72:
+            bed = Matrix.new(seed_v,bed.frame,bed.size*Vector3(1.13,1.0/1.23,1.13))
+            sites = Sites.new(seed_v,bed.rock,gems)
+        root.set_meta("companion_slot",sites.slot)
+        Mica.new(seed_v,bed,gems,sites.occupied)
     root.name = TITLE
     root.set_meta("rock_share",share)
     root.set_meta("composition",LAYOUTS[form])
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
-    root.set_meta("companion_slot",sites.slot)
-    Mica.new(seed_v,bed,gems,sites.occupied)
+    root.set_meta("phantom_style",ghost)
     _assemble(root,seed_v)
-    if ENABLE_EMERALD or ENABLE_PHENAKITE:
+    if bed and (ENABLE_EMERALD or ENABLE_PHENAKITE):
         var satellite := Companion.new(seed_v,bed,gems,share.kind,ENABLE_EMERALD,ENABLE_PHENAKITE)
         satellite.finish(root,genes,grown)
     root.set_meta("astra_genes",genes)
@@ -186,7 +213,7 @@ func _damage(seed_v: int, integ: int, root: Node3D) -> void:
         if i>0 and integ>=70: continue
         # Break away from the foot and the stepped plates on the other shoulder.
         var side := mirror if i==0 else (-1.0 if fracture.randf()<0.5 else 1.0)
-        var up := gem.axes.transposed()*bed.frame.y
+        var up := gem.axes.transposed()*(bed.frame.y if bed else Vector3.UP)
         var strike := Vector3(side*fracture.randf_range(0.53,0.86),1.0,0.34)
         strike += up*maxf(0.0,0.43-strike.dot(up))
         var nick := Vector3(-side,0.57,fracture.randf_range(0.48,0.94))
@@ -196,6 +223,9 @@ func _damage(seed_v: int, integ: int, root: Node3D) -> void:
 
 # Draw separately from the original traits. Only one large inclusion can
 # occupy the centre of a prism. The coat and seams can accompany any core.
+func _pending() -> int:
+    return int("druzy" in common)+int("silver" in common)
+
 func _common(seed_v: int) -> void:
     var picks := RandomNumberGenerator.new()
     picks.seed = seed_v ^ 0x6034a091
@@ -204,19 +234,24 @@ func _common(seed_v: int) -> void:
     var sigma := Vector3(3.14,0.82,2.01).lerp(Vector3(4.53,1.08,1.21),tone)
     var rolls := Inclusions.draw(picks,SHARED,lead.age,sigma*depth,core==Core.PLAIN)
     var vacant := core==Core.PLAIN
-    for key in ["enhydro","anomaly","chlorite","druzy","limonite","silver"]:
-        if key not in rolls or common.size()+genes.size()>=5:
+    var slots := 5-genes.size()
+    for key in ["enhydro","anomaly","phantom","druzy","limonite","silver"]:
+        if not bed and key in ["druzy","limonite","silver"]: continue
+        if key not in rolls or slots<=0:
             continue
-        if key in ["enhydro","anomaly","chlorite"]:
+        if key in ["enhydro","anomaly","phantom"]:
             if not vacant: continue
             if key=="enhydro" and lead.abc.z<SHARED.enhydro.min_depth: continue
             vacant = false
+        if key!="phantom" or ghost==0: slots-=1
         common.append(key)
     if "anomaly" in common:
         anomaly = picks.randf()
         _mark("anomaly","Anomaly",0,Vector3(0,0.09,0.15))
-    if "chlorite" in common:
-        _mark("chlorite","Chlorite phantom",0,Vector3(0.24*mirror,-0.05,0.43))
+    if "phantom" in common:
+        ghost = 3
+        growth = Growth.NONE if growth==Growth.SNOW else growth
+        _mark("phantom","Phantom",0,Vector3(0.24*mirror,-0.05,0.43))
     if "limonite" in common:
         var foot := lead.axes.transposed()*(-bed.frame.y)
         _mark("limonite","Limonite stains",0,foot*0.49+Vector3(0.27*mirror,0,0.56))
@@ -329,6 +364,20 @@ func _young(x: float,z: float,h: float) -> void:
     var frame := _face(-x*mirror*_f(0.32,1.18),_f(-0.65,0.15),_f(-0.68,0.68))
     _plant(x,z,frame,Vector3(_f(0.43,0.81),1.0,_f(0.29,0.63))*h,_f(0.19,0.58))
 
+# A second complete blade pierces both shoulders of the first.
+func _cross() -> void:
+    var axis := _face(mirror*_f(0.18,0.46),pitch*0.49,yaw*0.62)
+    var lead := _plant(0,-0.05,axis,Vector3(_f(0.27,0.35),0.89,0.255),0.78)
+    var blade := axis*_face(-mirror*_f(1.31,1.64),_f(-0.15,0.15),-yaw)
+    _make(lead.world(Vector3(0,0.14,-0.06)),blade,Vector3(0.198,_f(0.84,1.02),0.186),_habit())
+    _mark(Atypical.KEY,Atypical.LABEL,1,Vector3(0.0,0.72,0.70))
+
+func _floating_plate(foot: Vector3, axis: Vector3, length: float, radius: float,
+        turn: float, _double_ended: bool) -> void:
+    var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,turn*0.15-0.47)
+    var outline := Vector4(_f(1.08,1.21),_f(1.27,1.43),_f(1.42,1.68),_f(1.73,1.93))
+    _make(foot+axis*length*0.5,frame,Vector3(radius,length*0.5,radius*0.66),outline)
+
 func _prism() -> void:
     var dims := Vector3(_f(0.43,0.65),_f(0.62,0.87),_f(0.29,0.46))
     _plant(_f(-0.20,0.06),_f(-0.18,0.04),_face(mirror*_f(0.05,0.56),pitch,yaw),dims,_f(0.52,0.79))
@@ -350,8 +399,6 @@ func _cascade() -> void:
         var span := lead.abc*Vector3(width,0.46,0.39)*(1.0-0.28*t)
         var axis := lead.axes*_face(-side*(0.11+0.24*t),-0.13,_f(-0.15,0.15))
         _make(lead.world(local),axis,span,_habit())
-        if j==1:
-            _mark("atypical","Atypical habit",gems.size()-1,Vector3(0.42*side,0.58,0.77))
 
 func _trilling() -> void:
     # Three individuals share the broad face, but differ in height, tilt
@@ -384,7 +431,6 @@ func _fan() -> void:
         var length := lead.abc.y*(1.0-_f(0.128,0.247)*s)
         var gem := _plant(a*0.321,-0.14+0.12*a,frame,Vector3(_f(0.166,0.257),length,_f(0.135,0.24)),0.55)
         gem.centre += bed.frame.x*(a*mirror*0.052)
-    _mark("atypical","Atypical habit",1,Vector3(0.0,0.74,0.68))
     _young(_f(0.08,0.32),_f(0.34,0.53),_f(0.20,0.38))
     if rng.randf()<0.56:
         _young(-0.37,0.32,_f(0.13,0.25))
@@ -395,7 +441,6 @@ func _pass() -> void:
         Vector3(_f(0.32,0.47),span,_f(0.26,0.39)),_f(0.56,0.78))
     var other := _face(-mirror*_f(0.21,0.61),_f(-0.39,0.07),-yaw*_f(0.61,1.21))
     _plant(_f(0.38,0.56),_f(-0.03,0.29),other,lead.abc*Vector3(0.83,_f(0.65,0.91),0.84),0.59)
-    _mark("atypical","Atypical habit",1,Vector3(0.0,0.52,0.81))
     _young(_f(-0.05,0.18),0.34,_f(0.15,0.26))
     if rng.randf()<0.57:
         _young(-0.63,0.29,_f(0.156,0.29))
@@ -411,7 +456,6 @@ func _vein() -> void:
         var axis := lead*Basis(Vector3.BACK,_f(-1.28,1.42))*Basis(Vector3.UP,_f(-0.54,0.51))
         var h := _f(0.291,0.386) if absf(absf(x)-0.50)<0.04 else _f(0.127,0.234)
         _plant(x,z,axis,Vector3(_f(0.53,0.83),1.0,_f(0.38,0.72))*h,_f(0.26,0.58))
-    _mark("atypical","Atypical habit",1,Vector3(0.0,0.42,0.60))
 
 func _folio() -> void:
     var turn := _f(0.36,0.91)
@@ -430,7 +474,6 @@ func _folio() -> void:
         var centre := anchor+normal*(0.012+1.49*thick*order)+base.x*mirror*frac*_f(-0.37,-0.11)
         var span := h*(1.14-0.47*frac)
         _make(centre,axis,Vector3(span*_f(0.53,0.88),span,thick*(0.78+0.32*frac)),shape)
-    _mark("atypical","Atypical habit",1,Vector3(0.41,0.65,0.45))
     if rng.randf()<0.67:
         _young(0.64,0.26,_f(0.131,0.23))
 
@@ -503,6 +546,13 @@ func _assemble(root: Node3D, seed_v: int) -> void:
             grown[key] = [anchor]
         else:
             genes.erase(key)
+    var film := Rainbow.new()
+    if genes.size()+_pending()<5:
+        film.coat(seed_v,batch,0.18,0.045,0.4)
+        if film.area>0.0:
+            genes["irid"] = film.label()
+            grown["irid"] = [film.pin]
+    root.set_meta("irid_area",film.area)
     centres.resize(CAPACITY)
     sizes.resize(CAPACITY)
     spins.resize(CAPACITY)
@@ -522,22 +572,31 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("tone",tone)
     mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))
     mat.set_shader_parameter("silk_map",load("res://assets/astra/alex_silk.png"))
-    mat.set_shader_parameter("phase",bed.phase)
-    mat.set_shader_parameter("flake_tint",SHARED.chlorite.tint)
+    mat.set_shader_parameter("phase",bed.phase if bed else TAU*tone)
+    mat.set_shader_parameter("free_plate",not bed)
+    mat.set_shader_parameter("zoned",genes.has("zoned"))
+    mat.set_shader_parameter("irid_area",film.area)
+    mat.set_shader_parameter("ghost_style",ghost)
+    if ghost>=2: mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     Inclusions.bind(mat,genes,mirror,anomaly,SHARED)
     if root is Enhydro:
         root.seal(mat)
         mat.set_shader_parameter("water_scale",gems[0].abc.x*SHARED.enhydro.width/gems[0].abc.y)
-    bed.finish(root,mat,centres,spins,sizes)
-    Inclusions.iron(bed.host,SHARED.limonite if genes.has("limonite") else {})
+    if bed:
+        bed.finish(root,mat,centres,spins,sizes)
+        Inclusions.iron(bed.host,SHARED.limonite if genes.has("limonite") else {})
     batch.finish(root,"Chrysoberyl",mat,"crystal")
-    _deposits(root,seed_v,centres)
-    sites.publish(root,batch,bed.chips,grains)
+    if bed:
+        _deposits(root,seed_v,centres)
+        sites.publish(root,batch,bed.chips,grains)
+    else:
+        LifeSurvey.publish(root,batch.positions,[])
+        Floater.publish(root)
     var bounds := AABB()
     for part in root.get_children():
         if part is MeshInstance3D:
             bounds = bounds.merge(part.get_aabb()) if bounds.has_volume() else part.get_aabb()
     var volume := batch.volume()
-    root.set_meta("mass",{"rock":bed.rock.volume()*1.47,"min":volume*1.79,
+    root.set_meta("mass",{"rock":bed.rock.volume()*1.47 if bed else 0.0,"min":volume*1.79,
         "span":bounds.get_longest_axis_size(),"units":volume})
     root.set_meta("alex_glass",mat)
