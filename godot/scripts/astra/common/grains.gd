@@ -67,19 +67,29 @@ static func _measure(life: Array, faces: PackedVector3Array, slot: Dictionary,
             projected.append(q)
             box = box.expand(q)
         boxes.append(box)
+    # Cache nearby blocks for points sharing a square. Beyond 25 cm the
+    # largest requested disk (coral, 0.21) already fits with room to spare.
+    var nearby := {}
     var spots := []
     for row: Array in life:
         var p := Vector2(row[0].x,row[0].z)
         var gap: float = p.distance_to(center)-slot.size
         if gap <= 0.0: continue
-        var best := gap*gap
+        var best := minf(0.0625,gap*gap)
         for i in rim.size():
             best = minf(best,_gap2(p,rim[i-1],rim[i]))
         if not Geometry2D.is_point_in_polygon(p,rim):
             if shelves.is_empty(): shelves = _shelves(rock)
             for i in range(0,shelves.size(),2):
                 best = minf(best,_gap2(p,shelves[i],shelves[i+1]))
-        for j in boxes.size():
+        var cell := (p*4.0).floor()
+        if not nearby.has(cell):
+            var candidates := PackedInt32Array()
+            var region := Rect2(cell*0.25,Vector2.ONE*0.25).grow(0.25)
+            for k in boxes.size():
+                if boxes[k].intersects(region,true): candidates.append(k)
+            nearby[cell] = candidates
+        for j: int in nearby[cell]:
             var box := boxes[j]
             if p.distance_squared_to(p.clamp(box.position,box.end)) >= best: continue
             var start := j*BLOCK
@@ -122,7 +132,7 @@ static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, c
     var bare := func(row: Array) -> bool:
         var p: Vector3 = row[0]*32.0
         return cover.intersect_segment(p-Vector3.UP*0.16,p+Vector3.UP*128.0).is_empty()
-    root.set_meta("life_spots",_measure(life.filter(bare),faces,root.get_meta("companion_slot"),lip,rock))
+    var sparse := life.filter(bare)
     var floor_points := area.filter(bare)
     # The survey follows the rock rings. Sample across the whole sequence
     # so the outer edge is still represented when the pool is large.
@@ -130,8 +140,23 @@ static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, c
     var dense := []
     for i in count:
         dense.append(floor_points[floori((i+0.5)*floor_points.size()/count)])
-    if Survey.crowns or Survey.ground or root.has_meta("survey_growth"):
-        dense = _measure(dense,faces,root.get_meta("companion_slot"),lip,rock)
+    var measure_area := Survey.crowns or Survey.ground or root.has_meta("survey_growth")
+    var points := sparse.duplicate()
+    if measure_area: points.append_array(dense)
+    var measured := _measure(points,faces,root.get_meta("companion_slot"),lip,rock)
+    if measure_area:
+        # Some blocked points vanish. Split by identity of the sparse sites,
+        # which may also occur among the dense samples.
+        var reserved := {}
+        for row: Array in sparse: reserved[row[0]] = true
+        sparse = []
+        dense = []
+        for row: Array in measured:
+            if reserved.erase(row[0]): sparse.append(row)
+            else: dense.append(row)
+    else:
+        sparse = measured
+    root.set_meta("life_spots",sparse)
     root.set_meta("life_area",dense)
 
 static func material(centers: PackedVector4Array, tint: Vector3,

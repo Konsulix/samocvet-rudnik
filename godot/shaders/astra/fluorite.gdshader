@@ -15,8 +15,8 @@ uniform vec4 high_cut[10];
 uniform vec4 low_cut[10];
 uniform int count;
 uniform vec3 water;
-uniform vec3 rim;
-uniform vec3 pearl;
+uniform vec3 zone_rim;
+uniform vec3 zone_pearl;
 uniform int zone;
 uniform int lead;
 uniform bool hopper;
@@ -30,6 +30,14 @@ varying vec4 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 
+#define ECLIPSE_MOTION 1.0
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+uniform bool floating;
+uniform bool zoned;
+uniform int phantom_style = -1;
 #include "res://shaders/astra/common/crystal.gdshaderinc"
 
 void vertex() {
@@ -146,6 +154,7 @@ vec3 deposit(vec3 p, vec3 inv_d, vec3 d, float reach, float r, float grain) {
 // The same profile serves rays inside a crystal and rays leaving it.
 float bed_hit(vec3 p, vec3 ray, float reach) {
     vec3 n = vec3(-shelf.z,1,shelf.w);
+    if (floating) return 7.0;
     float fall = -dot(n,ray);
     float height = dot(n,p);
     if (fall < 0.0004 || height - fall*reach > 0.23 || height < -0.24) return 7.0;
@@ -189,7 +198,7 @@ vec3 deposit_at(vec3 p) {
 }
 
 vec3 deposit_tint(vec3 layers) {
-    return water*layers.x + pearl*layers.y + rim*layers.z;
+    return water*layers.x + zone_pearl*layers.y + zone_rim*layers.z;
 }
 
 // Cast one ray through the local collection, never through a screen texture.
@@ -239,13 +248,13 @@ vec4 behind(vec3 p, vec3 d, int owner) {
     vec3 orient = frame*rotate_by(vec4(-spin.xyz,spin.w),face);
     float light = clamp(0.52+dot(vec3(-0.3,0.29,-0.27),orient),0.07,0.99);
     float band = smoothstep(0.0,0.32,border_r-layer);
-    vec3 shade = mix(rim,water,band);
+    vec3 shade = mix(zone_rim,water,band);
     if (zone==5) {
         vec3 point = cores[found].xyz+rotate_by(vec4(-rot.xyz,rot.w),0.5*(x+y)*cores[found].w);
         shade = deposit_tint(deposit_at((point-layer_origin.xyz)*layer_origin.w));
     }
     if (zone==4 && found==lead) {
-        shade = mix(shade,pearl,0.44*exp2(-4.3*dot(mid,mid)));
+        shade = mix(shade,zone_pearl,0.44*exp2(-4.3*dot(mid,mid)));
     }
     float polish = sq(smoothstep(0.85,1.0,hi(abs(x))-abs(dot(n,x))));
     vec3 detail = (shade*0.68+0.22)*(0.31*stripe+0.15*polish);
@@ -394,14 +403,14 @@ void fragment() {
     }
     float thickness = total*(0.16+1.50*radius);
     float stain = 0.58*frost.r+0.30*plume.r+0.12*grit.g;
-    float base = 1.0-smoothstep(-0.05,0.72,dot(site+0.5*hit.w*slope,bed_n)/max(0.1,radius));
+    float base = floating ? 0.0 : 1.0-smoothstep(-0.05,0.72,dot(site+0.5*hit.w*slope,bed_n)/max(0.1,radius));
     float mist = smoothstep(0.75,1.09,0.60*plume.r+0.40*grit.r+wear*0.39+0.24*base);
     float fog = 1.0-exp2(-thickness*(wear*0.063+0.55*wear*base+mist*(0.19+1.13*wear)));
     float density = (0.34 + 1.13*radius)*(0.76 + 0.30*grade)*(0.54+0.91*stain);
     if (cell.w < 1.5) density *= 1.24;
     vec3 bands = max(vec3(0),vec3(total-inner,inner,shell)) * density;
-    vec3 core = mix(water, rim, 0.34*(1.0-grade));
-    vec3 edge = mix(rim,water,0.21*seed);
+    vec3 core = mix(water, zone_rim, 0.34*(1.0-grade));
+    vec3 edge = mix(zone_rim,water,0.21*seed);
     if (zone==1) bands.z *= 2.77;
     vec3 weight = vec3(0.51*bands.x+1.54*bands.z,1.12*bands.y,0.37*nucleus);
     float record = owner == lead ? 1.0 : smoothstep(0.21,0.52,radius)*smoothstep(0.32,0.79,grade);
@@ -417,7 +426,7 @@ void fragment() {
         fog *= 1.0-0.39*warmth;
     }
     float amount = dot(weight,vec3(1.0));
-    vec3 color = (weight.x*edge + weight.y*core + weight.z*pearl) / max(0.001,amount);
+    vec3 color = (weight.x*edge + weight.y*core + weight.z*zone_pearl) / max(0.001,amount);
     float chalk_band = 0.0;
     if (zone==5) {
         vec3 start_ray = (site-layer_origin.xyz)*layer_origin.w;
@@ -435,6 +444,13 @@ void fragment() {
         core = color;
         edge = color*0.68;
         amount *= 0.97+0.26*layers.z;
+    }
+    if (zoned) {
+        vec3 dyes = vec3(0);
+        float milk_zone = growth_zones(0.5+0.5*near_field.y,frost.g,grade,
+            vec3(1.6,1.34,0.28),vec3(0.87,0.14,0.59),dyes);
+        color = mix(color*exp2(-dyes)+0.13*dyes.b*zone_pearl,vec3(0.72,0.81,0.84),0.73*milk_zone);
+        chalk_band += milk_zone;
     }
     vec3 absorption = vec3(1.65)-color*1.47;
     float shift = 0.0;
@@ -455,7 +471,7 @@ void fragment() {
     float source = (0.087 + 0.855*key*key + 0.087*grit.g) * (1.0 - 0.44*through.a);
     float transmission = exp2(-0.42*amount-0.09*thickness);
     vec3 body = mix(color,color*color,0.39) * dye * source * (0.49+1.06*transmission);
-    body += pearl * chalk_band * (0.078+0.23*source)*dye*transmission;
+    body += zone_pearl * chalk_band * (0.078+0.23*source)*dye*transmission;
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
     vec3 secondary = bank_light(normalize(l+0.32*(frame*back)));
@@ -470,12 +486,12 @@ void fragment() {
     body += (edge+0.046)*skin.z*0.19;
     body += (core*0.62+0.26)*(0.27*skin.x+0.15*skin.y);
     if (zone==4) {
-        body = mix(body,body*0.38+pearl*(0.23+0.39*source),warmth);
+        body = mix(body,body*0.38+zone_pearl*(0.23+0.39*source),warmth);
     } else {
         vec3 heart = deposit(start,inv_d,d,hit.w,core_r,grit.g)*preserved;
         float ink = zone==1 ? 0.98 : 0.19+0.49*grade;
-        body += (pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
-        body += pearl*0.088*nucleus*(0.28+frost.g)*source;
+        body += (zone_pearl+0.07)*(0.29*heart.x+0.17*heart.y+0.12*heart.z)*ink;
+        body += zone_pearl*0.088*nucleus*(0.28+frost.g)*source;
     }
     if (!buried) {
         float gap = border(far,1.0);
@@ -515,7 +531,7 @@ void fragment() {
         }
     }
     float cover = dot(site,vec3(-shelf.z,1,shelf.w));
-    float shade = 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
+    float shade = floating ? 1.0 : 0.31+0.69*smoothstep(-0.04,clamp(1.74*radius,0.11,0.38),cover);
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
     float scale = cell.w < 1.5 ? cell.w*0.63 : 1.0;
     if (anomaly>=0.0 && owner==lead) {
@@ -527,6 +543,26 @@ void fragment() {
         body = mix(body,dust.rgb*(0.82+0.47*key)+body*0.08,mask);
         alpha = mix(alpha,0.97,mask);
         fog *= 1.0-0.54*mask;
+    }
+    if (phantom_style>0 && owner==lead) {
+        float rad = phantom_style==1 ? 0.63 : 0.74;
+        vec2 span = growth_interval(p,inv_d,rad);
+        vec3 tone = phantom_style==1 ? vec3(0.77,0.89,1.0) : vec3(0.29,0.69,0.91);
+        vec3 a = p+span.x*d;
+        vec3 b = p+span.y*d;
+        vec4 front = phantom_layer(rad-a.y,border(a,rad),border(a,rad),frost,tone,rad);
+        vec4 rear = phantom_layer(rad-b.y,border(b,rad),border(b,rad),grit,tone,rad);
+        if (span.x<0.0) front.a=0.0;
+        if (span.y>hit.w) rear.a=0.0;
+        vec4 ghost = phantom_pair(front,rear,min(hit.w,span.y)-max(0.0,span.x));
+        body = mix(body,body*0.32+ghost.rgb*exp2(-absorption*max(0.0,span.x)),0.74*ghost.a);
+        alpha = mix(alpha,0.95,ghost.a);
+    }
+    if (dendrite_form.x>0.0 && owner==lead) {
+        vec4 lace = dendrite(rotate_by(spin,p)+vec3(0,1,0),rotate_by(spin,d),hit.w,
+                vec3(1,0,0),2.0,max(0.001,length(fwidth(cell.xyz))*0.52));
+        body = mix(body,lace.rgb*exp2(-absorption*0.32),lace.a);
+        alpha = mix(alpha,0.98,lace.a);
     }
     if (inclusion==1 && owner==lead) {
         vec4 band = film(rotate_by(spin,p),rotate_by(spin,d),hit.w,seed);
@@ -573,6 +609,7 @@ void fragment() {
         spec += chalky*max(0.0,r.y)*(0.022+flecks*(0.11*ridges+0.051*split))*(1.0-0.61*water_cover);
         alpha = mix(alpha,0.98,0.54*fresh);
     }
+    if (irid_area>0.0) spec += rainbow(UV2,face,dot(view,n),hill,seed,0.66);
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }
