@@ -12,16 +12,17 @@ uniform int ore_kind;
 uniform float vug_height;
 uniform float calcite_density;
 uniform vec3 water;
-uniform vec3 rim;
-uniform vec4 ink;
+uniform vec3 rim_tint;
+uniform vec4 ink_pattern;
 uniform mat3 plume;
 uniform vec3 focus;
 uniform int deposit;
 uniform int group;
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform float flank;
-uniform bool chlorite;
-uniform float chlorite_zone;
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 
 varying vec3 site;
 varying vec4 cell;
@@ -35,7 +36,6 @@ varying float contact;
 #include "res://shaders/astra/calcite_ray.gdshaderinc"
 #include "res://shaders/astra/calcite_strata.gdshaderinc"
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
-#include "res://shaders/astra/common/chlorite.gdshaderinc"
 #define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/eclipse.gdshaderinc"
 #include "res://shaders/astra/common/limonite.gdshaderinc"
@@ -67,7 +67,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     if (owner==0 && cavity.w>0.0) {
         // Each mode sees its own displaced image of the same pocket.
         vec3 incoming = d;
-        liquid = fluid(p,-incoming,salt,rim,d,gain,wet_depth,gas);
+        liquid = fluid(p,-incoming,salt,rim_tint,d,gain,wet_depth,gas);
         if (liquid.a>0.0 && rock_hit(site,rotate_by(spin,incoming),wet_depth*radius,false).x>=wet_depth*radius) {
             vec3 k = d/metric;
             wave = k*inversesqrt(dot(k,d));
@@ -115,7 +115,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     vec3 near = mix(p,mid,0.63);
     vec3 silk = textureLod(veils,(near.xy+near.z*vec2(-0.31,0.82))*0.341+wear,0.54).rgb;
     float mottling = 0.47*cloud.r+0.32*silk.r+0.21*dust.g;
-    vec3 offset = vec3(salt-0.5,0.9*ink.x,0.6*ink.w)*0.25;
+    vec3 offset = vec3(salt-0.5,0.9*ink_pattern.x,0.6*ink_pattern.w)*0.25;
     float r = 0.53+0.19*salt+0.16*(cloud.r-0.5)*wear;
     vec2 kernel = layers(p-offset,d,a,b,c,r);
     vec2 shell = layers(p-offset,d,a,b,c,r+0.023+0.061*silk.r);
@@ -131,9 +131,14 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     vec3 absorption = -log2(water);
     float shift = 0.0;
     if (anomaly>=0.0) absorption = eclipse_density(v,d,absorption,shift);
-    vec3 optical_depth = absorption*core_length-log2(rim)*margin;
+    float milk = 0.0;
+    if (deposit==3) {
+        float level = 0.5+0.5*mid.y/cell.w;
+        milk = growth_zones(level,cloud.r,salt,0.41*absorption+vec3(0.17),0.28*absorption,absorption);
+    }
+    vec3 optical_depth = absorption*core_length-log2(rim_tint)*margin;
     vec3 filter_v = exp2(-optical_depth);
-    vec3 tint = mix(rim,water,clamp(inner/max(0.001,total),0.0,1.0));
+    vec3 tint = mix(rim_tint,water,clamp(inner/max(0.001,total),0.0,1.0));
     vec3 look = frame*exit_dir;
     vec3 face = frame*normal_v;
     vec3 mirror = frame*reflect(last_dir,normal_v);
@@ -160,10 +165,17 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     float ledge = smoothstep(0.35,0.76,cloud.g+0.15*dust.g);
     body += glint*min(0.45,fringe)*(0.023+0.23*ledge)*(0.4+0.6*wear);
     body += glint*(dust.b*0.145+silk.b*0.061)*shadow*(0.12+wear);
-    if (deposit==1 && radius>0.18) {
-        vec4 rust = ghost(shell,kernel,depth,silk,0.34+0.91*key);
-        float mask = rust.a*(owner==0 ? 1.0 : 0.62);
-        body = mix(body,rust.rgb+0.16*body,mask);
+    if ((deposit==1 || deposit>=4) && (owner==0 || radius>0.18)) {
+        // A fixed earlier rhombohedron, independent of the exit face.
+        // For nails the first triplet alone is an unbounded prism.
+        mat3 old = group==3 ? b : a;
+        float size = 0.54+0.19*salt;
+        vec2 span = slab(p-offset,d,old,size);
+        vec4 front = relic(p,d,offset,span.x,depth,old,size,optical_depth/total);
+        vec4 rear = relic(p,d,offset,span.y,depth,old,size,optical_depth/total);
+        vec4 layer = phantom_pair(front,rear,span.y-span.x);
+        float mask = layer.a*(owner==0 ? 0.83 : 0.53);
+        body = mix(body,layer.rgb+0.23*body,mask);
         alpha = mix(alpha,1.0,mask);
     } else if (deposit==2 && owner==0) {
         vec4 dendrite = fern(p,d,depth,glint);
@@ -172,7 +184,8 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     } else if (deposit==3) {
         vec3 start = (site-cores[0].xyz)/cores[0].w;
         float snow = white_band(start,step_root,depth*radius/cores[0].w,cloud.r);
-        vec3 chalk = mix(vec3(0.92,0.942,1.0),rim,0.16)*(0.21+0.43*key+0.29*dust.g);
+        snow = mix(snow,1.0,0.51*milk);
+        vec3 chalk = mix(vec3(0.92,0.942,1.0),rim_tint,0.16)*(0.21+0.43*key+0.29*dust.g);
         body = mix(body,0.22*body+chalk,snow*0.84);
         alpha = mix(alpha,1.0,snow);
     }
@@ -182,10 +195,6 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
         alpha = mix(alpha,1.0,liquid.a);
     } else if (owner==0 && anomaly>=0.0) {
         body = eclipse(body,p,d,depth,1.0,optical_depth,tint,fog,shift,salt);
-    } else if (chlorite && radius>0.18) {
-        vec4 moss = chlorite_layer(p,d,depth,1.0,absorption*depth_scale,salt);
-        body = mix(body,moss.rgb+0.12*body,moss.a);
-        alpha = mix(alpha,1.0,moss.a);
     }
     if (limonite) {
         float rise = site.y-(textureLod(bed_profile,0.5+site.xz/shelf.xy,0.0).r*255.0-106.0)/84.0;
@@ -195,7 +204,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     }
     body += fissure(p,d,depth,salt,wear,glint);
     if (group==4) {
-        if (owner==0 && deposit==0) {
+        if (owner==0 && (deposit==0 || deposit>=4)) {
             vec4 leaf = cleavage(p,d,depth,a,salt,wear);
             body = mix(body,leaf.rgb,leaf.a);
             alpha = mix(alpha,1.0,leaf.a);
@@ -245,6 +254,10 @@ void fragment() {
     spec *= max(0.06,1.0-0.67*chalk-0.31*wear-0.23*scar);
     spec += vec3(0.62,0.74,0.88)*(0.17*grazing+ridge*(0.051+0.21*max(0.0,r.y)));
     spec += vec3(0.49,0.58,0.67)*(0.13*chalk+0.081*scar+0.17*length(bend))*(0.81+0.49*r.y);
+    if (irid_area>0.0) {
+        vec3 film = rainbow(UV2,xy,dot(n,v),frost,COLOR.r,0.84);
+        spec += mix(film,vec3(hi(film)),0.13);
+    }
     float h = textureLod(bed_profile,0.5+site.xz/shelf.xy,0.0).r;
     float height = site.y-(h*255.0-106.0)/84.0;
     float shade = (0.39+0.61*contact)*(0.34+0.66*smoothstep(-0.015,0.17,height));

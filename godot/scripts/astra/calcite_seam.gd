@@ -9,14 +9,14 @@ const MAX_GEMS := 10
 
 enum Group { CREST, LANCE, TWIN, STEPS, SPAR, VUG }
 enum Body { HONEY, ROSE, TIDE, BLUE, FIG, CLEAR }
-enum Deposit { NONE, HEMATITE, OXIDE, MILK }
+enum Deposit { NONE, HEMATITE, OXIDE, MILK, GREEN, PEARL }
 enum Companion { NONE, AZURITE, COPPER }
 const ENABLE_COPPER := true
 const ENABLE_AZURITE := false
 const GROUP_KEYS := ["","atypical","twin","nailheads","iceland_spar","atypical"]
 const GROUP_NAMES := ["Dogtooth","Atypical habit","Twin","Nailheads","Iceland spar","Atypical habit"]
-const DEPOSIT_KEYS := ["","phantom","inkspots","zoned"]
-const DEPOSIT_NAMES := ["","Phantom","Dark inclusions","Zoned"]
+const DEPOSIT_KEYS := ["","phantom","inkspots","zoned","phantom","phantom"]
+const DEPOSIT_NAMES := ["","Phantom","Dark inclusions","Zoned","Phantom","Phantom"]
 const COMPANION_NAMES := ["","Azurite","Copper lace"]
 # Transmission across one unit of the early and late growth, and backdrop.
 const COLOURS := [

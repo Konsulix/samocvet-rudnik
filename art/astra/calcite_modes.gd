@@ -37,7 +37,7 @@ func run() -> void:
     var rect := Rect2i(0,0,size,size)
     var reference := load("res://shaders/astra/calcite.gdshader") as Shader
     var study := Shader.new()
-    var code := reference.code.replace("uniform float density;","uniform float density;\nuniform float study_mix;")
+    var code := reference.code.replace("uniform float calcite_density;","uniform float calcite_density;\nuniform float study_mix;")
     if not code.contains("mix(glass,second,0.445)") or not code.contains("uniform float study_mix;"):
         quit(2)
         return

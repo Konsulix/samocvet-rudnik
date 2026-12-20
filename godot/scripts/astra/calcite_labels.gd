@@ -54,11 +54,11 @@ func _init(spar: Batch, nursery: Growth, ore: Companion) -> void:
         var point := gem.center+Vector3.UP*gem.radius*0.28
         if seam.deposit==Seam.Deposit.OXIDE:
             point = _inside(gem)-Vector3.UP*gem.radius*0.18
-        elif seam.deposit==Seam.Deposit.HEMATITE:
+        elif key=="phantom":
             var altitude := -0.31 if seam.group==Seam.Group.LANCE else 0.36
             point = gem.to_root(Vector3.UP*gem.length_y*altitude)
         _pin(key,Seam.DEPOSIT_NAMES[seam.deposit],glass,0,point,gem.radius)
-    elif seam.group==Seam.Group.SPAR:
+    if seam.group==Seam.Group.SPAR and seam.deposit!=Seam.Deposit.OXIDE:
         _inside(seam.gems[0])
     if guest:
         var key := "azurite" if seam.companion==Seam.Companion.AZURITE else "copper_lace"

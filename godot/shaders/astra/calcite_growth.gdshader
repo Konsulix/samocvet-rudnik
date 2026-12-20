@@ -15,6 +15,8 @@ varying float contact;
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/calcite_hull.gdshaderinc"
 
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
@@ -72,5 +74,6 @@ void fragment() {
     vec3 bank = bank_light(normalize(r+studio_normal(site)*0.45));
     vec3 spec = bank*(0.046+0.064*grazing)*(0.39+0.68*COLOR.a);
     spec += vec3(0.31,0.34,0.38)*(0.59*grazing+0.32*grain.b*max(0.0,r.y));
+    if (irid_area>=0.9999) spec += rainbow(vec2(0),uv,dot(n,v),mineral,COLOR.r,0.53);
     ALBEDO = body*shade+spec*(0.14+0.86*shade);
 }

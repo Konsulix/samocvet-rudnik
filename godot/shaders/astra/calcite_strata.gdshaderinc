@@ -12,7 +12,7 @@ vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
     if (t<=0.0 || t>=distance) return vec4(0);
     vec2 uv = vec2(0.5,0.54)+rel.xy+rate.xy*t;
     vec3 colony = textureLod(fern_map,uv,0.74).rgb;
-    float amount = ink.z<0.5 ? colony.r : (ink.z<1.5 ? colony.g : colony.b);
+    float amount = ink_pattern.z<0.5 ? colony.r : (ink_pattern.z<1.5 ? colony.g : colony.b);
     float width = smoothstep(0.0,0.089,min(t,distance-t));
     float edge = smoothstep(0.022,0.29,amount);
     vec3 dust = mix(vec3(0.32,0.153,0.046)*light,vec3(0.006,0.003,0.009),smoothstep(0.07,0.51,amount));
@@ -20,7 +20,7 @@ vec4 fern(vec3 p,vec3 d,float distance,vec3 light) {
 }
 
 float white_band(vec3 p,vec3 d,float distance,float haze) {
-    vec3 n = normalize(vec3(ink.x*1.4,1.0,ink.w));
+    vec3 n = normalize(vec3(ink_pattern.x*1.4,1.0,ink_pattern.w));
     float rate = dot(n,d);
     float inv = (rate<0.0 ? -1.0 : 1.0)/max(abs(rate),0.0001);
     float h = dot(n,p)+(haze-0.58)*0.23;
@@ -32,16 +32,22 @@ float white_band(vec3 p,vec3 d,float distance,float haze) {
     return 1.0-exp2(-a*3.1-b*5.2-c*2.9);
 }
 
-// The ghost is a previous set of growth faces under the clear shell.
-// Two nested intervals give an actual thickness, including the rear wall.
-vec4 ghost(vec2 shell,vec2 kernel,float distance,vec3 speck,float strength) {
-    float a = segment(shell,distance);
-    float b = segment(kernel,distance);
-    float grain = 0.66*speck.x+0.34*speck.y;
-    float iron = (1.0-exp2(-max(0.0,a-b)*6.7))*(0.49+0.49*smoothstep(0.31,0.78,grain));
-    float lip = smoothstep(0.0,0.072,a)*(1.0-smoothstep(0.02,0.39,b));
-    vec3 rust = mix(vec3(0.20,0.014,0.006),vec3(0.99,0.26,0.027),grain)*strength;
-    return vec4(rust+lip*vec3(0.38,0.17,0.032),min(0.95,iron+lip*0.52));
+// Evaluate both intersections at their real positions. The remaining
+// distance fades a wall as a chip or the host rock cuts through it.
+vec4 relic(vec3 p,vec3 d,vec3 center,float t,float depth,mat3 old,float size,vec3 extinction) {
+    if (t<=0.0 || t>=depth) return vec4(0);
+    vec3 q = p+d*t-center;
+    vec3 edge = abs(q*old);
+    float ridge = size-(edge.x+edge.y+edge.z-greatest(edge)-least(edge));
+    vec3 grain = textureLod(veils,(q.xy+vec2(0.47,-0.63)*q.z)*0.63+ink_pattern.x,0.7).rgb;
+    float below = max(0.0,size*cell.w-q.y);
+    vec3 tint = deposit==1 ? mix(vec3(0.36,0.028,0.011),vec3(1.0,0.31,0.046),grain.r)
+                          : (deposit==4 ? vec3(0.12,0.63,0.21) : vec3(0.75,0.92,1.0));
+    vec4 layer = phantom_layer(below,below/cell.w,ridge,grain,tint,size);
+    layer.a = max(layer.a,0.21+0.47*grain.b+0.24*(1.0-smoothstep(0.01,0.12,ridge)));
+    layer.a *= smoothstep(0.0,0.054,min(t,depth-t));
+    layer.rgb *= exp2(-0.67*t*extinction);
+    return layer;
 }
 
 // A healed split parallel to the back cleavage. At its front, tiny
@@ -54,27 +60,27 @@ vec4 cleavage(vec3 p,vec3 d,float distance,mat3 a,float salt,float wear) {
     if (t<=0.0 || t>=distance) return vec4(0);
     vec3 n = normalize(a[0]);
     bool along = length(a[1])<length(a[2]);
-    vec3 u = normalize(cross(n,along!=(ink.y<0.293) ? a[2] : a[1]));
+    vec3 u = normalize(cross(n,along!=(ink_pattern.y<0.293) ? a[2] : a[1]));
     vec3 v = cross(n,u);
     vec3 q = p+d*t-focus;
     vec2 uv = vec2(dot(q,u),dot(q,v));
     if (v.y<0.0) uv.y = -uv.y;
-    if (ink.z>1.5) uv.y = -uv.y;
-    if (ink.w<0.0) uv.x = -uv.x;
-    uv.y -= ink.x*0.52+0.036;
+    if (ink_pattern.z>1.5) uv.y = -uv.y;
+    if (ink_pattern.w<0.0) uv.x = -uv.x;
+    uv.y -= ink_pattern.x*0.52+0.036;
     vec3 grain = textureLod(veils,uv*vec2(0.55,0.93)+salt,0.79).rgb;
-    vec3 cracks = textureLod(terraces,uv*vec2(0.37,0.48)-ink.yw,0.92).rgb;
-    float x = uv.x+0.78*ink.x;
+    vec3 cracks = textureLod(terraces,uv*vec2(0.37,0.48)-ink_pattern.yw,0.92).rgb;
+    float x = uv.x+0.78*ink_pattern.x;
     float h = uv.y+0.052*(grain.g-0.5)+0.029*(cracks.r-0.5);
-    h += floor((4.0+2.6*ink.z)*x+grain.r*0.83)*0.027+ink.w*1.6*x;
-    h += 1.4*ink.x*min(0.0,x+0.12);
+    h += floor((4.0+2.6*ink_pattern.z)*x+grain.r*0.83)*0.027+ink_pattern.w*1.6*x;
+    h += 1.4*ink_pattern.x*min(0.0,x+0.12);
     float front = smoothstep(0.0,0.084,min(t,distance-t));
     float reach = 1.0-smoothstep(0.15,0.94,x+0.12-0.37*grain.r);
     float edge = 1.0-smoothstep(0.005,0.023,abs(h));
     float width = 0.017+0.46*max(0.0,grain.r-0.29*x-0.11)+0.26*wear;
     float leaf = smoothstep(0.008,0.051,h)*(1.0-smoothstep(0.0,width,h));
     float steep = abs(rate)/length(a[0]);
-    float spacing = (h+0.067*grain.g)*(1.0+8.9*ink.y)*steep+1.24*ink.w;
+    float spacing = (h+0.067*grain.g)*(1.0+8.9*ink_pattern.y)*steep+1.24*ink_pattern.w;
     vec3 film = vec3(0.51)+0.43*cos(vec3(5.4,6.6,8.1)*(spacing+0.42));
     float flash = 0.41+0.57*max(0.0,(frame*reflect(d,n)).y);
     float silver = edge*(0.61+0.73*grain.r)+leaf*(0.51+3.1*cracks.b);

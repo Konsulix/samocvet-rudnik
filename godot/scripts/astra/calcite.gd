@@ -19,7 +19,11 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+var film := Rainbow.new()
+
 const SHARED := {
+    "irid":{"chance":0.18,"blaze":0.045},
     "enhydro":{"chance":0.16, "max_wear":0.94, "min_light":0.42, "grade":0.73},
     "anomaly":{"chance":0.108, "tint":Vector3(1.0,0.78,0.56), "scale":1.27,
         "density":0.94, "cubic":false, "shift":0.44},
@@ -77,8 +81,13 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         var gem := seam.gems[i]
         _pack(gem)
         gem.emit(glass,i,grit)
+    film.coat(seed_v,glass,SHARED.irid.chance,SHARED.irid.blaze)
+    root.set_meta("irid_area",film.area)
     labels = Labels.new(glass,growth,guest)
     _inclusions(root,glass)
+    if film.area>0:
+        labels.genes["irid"] = film.label()
+        labels.grown["irid"] = [film.pin]
     seam.bed.bake(growth.young)
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/calcite_host.gdshader")
@@ -90,6 +99,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     var late := ShaderMaterial.new()
     late.shader = load("res://shaders/astra/calcite_growth.gdshader")
     _bind(late)
+    late.set_shader_parameter("irid_area",film.area)
     late.set_shader_parameter("veils",VEILS)
     late.set_shader_parameter("terraces",TERRACES)
     late.set_shader_parameter("water",seam.core)
@@ -179,11 +189,12 @@ func _optics() -> ShaderMaterial:
         guest.bind(mat)
     mat.set_shader_parameter("vug_height",seam.bed.hollow)
     mat.set_shader_parameter("water",seam.core)
-    mat.set_shader_parameter("rim",seam.rim)
+    mat.set_shader_parameter("rim_tint",seam.rim)
     mat.set_shader_parameter("calcite_density",seam.density)
-    mat.set_shader_parameter("ink",seam.ink)
+    mat.set_shader_parameter("ink_pattern",seam.ink)
     mat.set_shader_parameter("plume",labels.plume)
     mat.set_shader_parameter("focus",labels.focus)
+    mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("group",seam.group)
     mat.set_shader_parameter("deposit",seam.deposit)
     Inclusions.bind(mat,labels.genes,seam.hand,anomaly,SHARED)
@@ -204,9 +215,15 @@ func _draw_shared(seed_v: int) -> void:
         if key in ["enhydro","anomaly","chlorite"]:
             if occupied: continue
             occupied = true
+            # Preserve the old green interval in the common RNG stream.
+            if key=="chlorite":
+                seam.deposit = Seam.Deposit.GREEN
+                continue
             if key=="anomaly": anomaly = rng.randf()
         if key=="silver" and seam.companion!=Seam.Companion.NONE: continue
         shared.append(key)
+    if not occupied and rng.randf()<0.09:
+        seam.deposit = Seam.Deposit.PEARL
 
 func _inclusions(root: Node3D, glass: Batch) -> void:
     var lead := seam.gems[0]
@@ -218,9 +235,6 @@ func _inclusions(root: Node3D, glass: Batch) -> void:
         labels._pin("enhydro","Enhydro",glass,0,lead.center+root.origin*lead.radius,lead.radius)
     if "anomaly" in shared:
         labels._pin("anomaly","Anomaly",glass,0,lead.center,lead.radius)
-    if "chlorite" in shared:
-        var offset := Vector3(0.25*seam.hand,-0.09,0.42)
-        labels._pin("chlorite","Chlorite phantom",glass,0,lead.center+offset*lead.radius,lead.radius)
     if "limonite" in shared:
         var target := Vector3.ZERO
         var best := -INF

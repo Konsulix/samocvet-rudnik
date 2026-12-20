@@ -100,7 +100,7 @@ vec3 underfoot(vec3 p,vec2 coat) {
     vec3 grain = textureLod(stone,p.xz*0.56+phase,1.38).rgb;
     float silt = textureLod(stone,p.xz*0.94-vec2(phase),1.01).g;
     vec3 rock = host_colour(p,grain,silt,1.0,0.51)*(0.31+1.51*silt);
-    vec3 tint = mix(vec3(0.75,0.72,0.67),mix(rim,water,0.59),0.69);
+    vec3 tint = mix(vec3(0.75,0.72,0.67),mix(rim_tint,water,0.59),0.69);
     vec3 druse = tint*(0.037+0.335*coat.y*coat.y);
     return mix(rock*(1.0-0.59*coat.x),druse,smoothstep(0.054,0.36,coat.y));
 }
@@ -188,12 +188,12 @@ vec4 scene_ray(vec3 p,vec3 d,int owner) {
         vec3 mid = (x+y)*0.5;
         float deep = length(x-y);
         float interior = box_distance(mid,found)+1.0;
-        vec3 c = mix(water,rim,smoothstep(0.45,0.78,interior));
+        vec3 c = mix(water,rim_tint,smoothstep(0.45,0.78,interior));
         vec4 rot = spins[found];
         vec3 facet = studio_normal(rotate_by(vec4(-rot.xyz,rot.w),normalize(y+0.00001)));
         float light = clamp(0.49+dot(facet,vec3(-0.41,0.27,-0.23)),0.03,1.0);
         float edge = 1.0-smoothstep(0.0,0.081,abs(interior-0.69));
-        vec3 color = c*(0.064+0.39*light*light)+0.085*edge*(0.43+rim);
+        vec3 color = c*(0.064+0.39*light*light)+0.085*edge*(0.43+rim_tint);
         behind = vec4(color,0.95*smoothstep(0.0,0.12,deep));
     } else if (nearest<6.0) {
         behind = vec4(underfoot(p+d*nearest,bed.yz),1.0);
