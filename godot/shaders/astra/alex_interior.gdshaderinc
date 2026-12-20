@@ -159,10 +159,10 @@ vec3 copper_rain(vec3 p,vec3 ray,float span,vec3 sigma,float pixel,vec3 key,vec3
         vec4 arc = copper_arcs[i];
         // Reject distant chords in the plane normal to the internal ray.
         vec3 delta = root.xyz-p;
-        vec3 flat = delta-ray*dot(ray,delta);
+        vec3 projected = delta-ray*dot(ray,delta);
         vec3 line = chord.xyz-ray*dot(ray,chord.xyz);
-        float t = clamp(-dot(flat,line)/max(0.000001,dot(line,line)),0.0,1.0);
-        vec3 miss = flat+t*line;
+        float t = clamp(-dot(projected,line)/max(0.000001,dot(line,line)),0.0,1.0);
+        vec3 miss = projected+t*line;
         float width = pixel+root.w;
         if (dot(miss,miss)>2.0*(width*width+dot(arc.xyz,arc.xyz))) continue;
 
