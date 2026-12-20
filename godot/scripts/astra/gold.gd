@@ -31,7 +31,11 @@ const SHARED := {
 }
 
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
+const ENABLE_MILK_QUARTZ := true
+const ENABLE_GARNET := true
+const ENABLE_CELESTINE := true
 const ENABLE_CHRYSOCOLLA := false
+const MINERAL_K := 0.74
 
 var rng := RandomNumberGenerator.new()
 var genes := {}
@@ -72,10 +76,13 @@ static func traits(seed_v: int) -> Dictionary:
     var pocket := RandomNumberGenerator.new()
     pocket.seed = seed_v ^ 0x16631a97
     var cohabit := pocket.randf()
-    var companion := "milk_quartz" if cohabit<0.24 else ""
-    if cohabit>=0.24 and cohabit<0.37:
-        companion = "chrysocolla" if ENABLE_CHRYSOCOLLA else "garnet"
-    elif cohabit>=0.37 and cohabit<0.48 and not alloy:
+    var companion := ""
+    if cohabit<0.24 and ENABLE_MILK_QUARTZ:
+        companion = "milk_quartz"
+    elif cohabit>=0.24 and cohabit<0.37:
+        if ENABLE_CHRYSOCOLLA: companion = "chrysocolla"
+        elif ENABLE_GARNET: companion = "garnet"
+    elif cohabit>=0.37 and cohabit<0.48 and not alloy and ENABLE_CELESTINE:
         companion = "celestine"
     # A single late event on the exposed gold. Preserve the original
     # alloy, habit and rock draws, including their order.
@@ -203,7 +210,17 @@ func _make(seed_v: int,integ: int) -> Node3D:
         var p: Vector3 = grown.irid[0][0]
         film = Vector4(p.x,p.y,p.z,(0.29+0.15*bed.width)*1.118) # (20.12, owner) +25 % area
     smith.metal(root,alloy_scale,field,film)
-    smith.set_mass(root,bed.rock,0.74,19.3)
+    # Gold's contract uses raw mineral volume for units. Only substantial
+    # bodies contribute to it. Thin coatings still affect the outer span.
+    var mineral := smith.volume()
+    if bloom: mineral += bloom.grain.volume()
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    root.set_meta("mass",{rock=bed.rock.volume()*1.47,min=mineral*MINERAL_K,
+            span=bounds.get_longest_axis_size(),units=mineral})
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])

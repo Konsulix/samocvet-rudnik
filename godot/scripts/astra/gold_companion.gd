@@ -241,13 +241,13 @@ func finish(parent: Node3D,key: String,field: RefCounted) -> void:
         material.set_shader_parameter("cuts",cuts)
         material.set_shader_parameter("red",key=="garnet")
         field.bind(material)
-        grain.finish(parent,title,material,key)
+        grain.finish(parent,title,material,"crystal")
         return
     material.shader = load("res://shaders/astra/gold_companion.gdshader")
     material.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
     material.set_shader_parameter("copper",copper)
     material.set_shader_parameter("phase",rock.phase)
-    grain.finish(parent,"Chrysocolla" if copper else "VeinQuartz",material,key)
+    grain.finish(parent,"Chrysocolla" if copper else "VeinQuartz",material,"crystal")
 
 # A pair of opposite planes per vector, shared with the exit-ray shader.
 # Intersect the other slabs with a square on each face just once per pocket.
