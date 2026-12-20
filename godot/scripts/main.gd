@@ -642,7 +642,10 @@ func _ready() -> void:
 	if args.has("astra_inv"):
 		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
-		Admin.astra_add("gold", "gold", [30, 6, 106, 34, 113, 8, 11, 132, 186, 127, 33, 4, 88, 7, 2])
+		Admin.astra_add("gold", "gold", [245, 2, 125, 110, 30, 6, 106, 34, 113, 8, 11, 132, 186, 127, 33, 4, 88, 7, 2])
+		Admin.astra_add("gold", "gold", [245, 30], 85)
+		Admin.astra_add("gold", "gold", [245, 30], 60)
+		Admin.astra_add("gold", "gold", [245, 30], 35)
 	if args.has("fx_inv"):
 		# test data: a stone with this living effect in the inventory: `-- save=fx screen=stones fx_inv=jellyfish`; marked
 		# test, the old ones replaced
