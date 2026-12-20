@@ -80,7 +80,7 @@ vec3 rock_hit(vec3 p,vec3 ray,float bound,bool outside) {
     vec3 n = vec3(-shelf.z,1,shelf.w);
     float descent = -dot(ray,n);
     float h = dot(p,n);
-    if (descent<=0.0001 || h-bound*descent>wall+0.18) return miss;
+    if (descent<=0.0001 || h-bound*descent>vug_height+0.18) return miss;
     vec2 uv = 0.5+p.xz/shelf.xy;
     vec2 step_uv = ray.xz/shelf.xy;
     float t = clamp(h/descent,0.0,bound);

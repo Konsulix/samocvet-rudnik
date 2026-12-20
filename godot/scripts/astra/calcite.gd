@@ -177,10 +177,10 @@ func _optics() -> ShaderMaterial:
         mat.set_shader_parameter("fern_map",load("res://assets/astra/calcite_oxide.png"))
     if guest:
         guest.bind(mat)
-    mat.set_shader_parameter("wall",seam.bed.hollow)
+    mat.set_shader_parameter("vug_height",seam.bed.hollow)
     mat.set_shader_parameter("water",seam.core)
     mat.set_shader_parameter("rim",seam.rim)
-    mat.set_shader_parameter("density",seam.density)
+    mat.set_shader_parameter("calcite_density",seam.density)
     mat.set_shader_parameter("ink",seam.ink)
     mat.set_shader_parameter("plume",labels.plume)
     mat.set_shader_parameter("focus",labels.focus)
