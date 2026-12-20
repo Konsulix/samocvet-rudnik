@@ -4,6 +4,7 @@ uniform int inclusion;
 uniform int marked;
 uniform int phantom_style; // Green, snow, silver, original nested tips
 #include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
 
 vec4 green_dust(vec3 s, float rise, float buried, float ridge, float seed, float size, float lod) {
     float head = 1.0-smoothstep(0.02,0.18,buried);
@@ -215,5 +216,9 @@ vec3 inside_quartz(vec3 body,vec3 p,vec3 ray,float reach,float h,int slot,
     if (kind==2) body = spray(body,p,ray,reach,h,front,extinction,seed,pixel);
     if (wear>0.14 || kind==3)
         body = fissure(body,p,ray,reach,h,front,extinction,seed,wear,kind==3);
+    if (slot==0 && dendrite_form.x>0.0) {
+        vec4 tree = dendrite(p,ray,reach,vec3(front.z,0,-front.x),h,pixel);
+        body = mix(body,tree.rgb*exp(-0.31*extinction*reach),tree.a);
+    }
     return body;
 }

@@ -19,6 +19,7 @@ const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const Sites := preload("res://scripts/astra/smoky_sites.gd")
 # Use the existing quartz-family calibration from Astra's amethyst.
 const MINERAL_K := 2.57642645
@@ -27,6 +28,9 @@ const GWINDEL_POINTS := 2.2
 const FIELDS := "res://assets/astra/smoky_fields.png"
 const VIEW_AXIS := Vector3(0,0.17,1)
 const SHARED := {
+    "inkspots":{"chance":0.55,"scale":Vector2(2.06,0.70),
+        "tones":[Dendrite.Tone.SILVER,Dendrite.Tone.GOLD],
+        "habits":[Dendrite.Habit.LACE,Dendrite.Habit.WIRE]},
     "irid":{"chance":0.18,"blaze":0.045},
     "zoned":{"chance":0.144},
     "sprout":{"chance":0.052,"radius":0.15},
@@ -125,6 +129,11 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
         spar.in_glass(glass)
         sites.assoc = [_guest_pin(spar.batch,crystals,anchor)]
     _interior(root,plan,glass,crystals,common,genes,sites)
+    # Take only unoccupied, light windows. Leave room for selected coatings.
+    if plan.inside==Layout.Inside.NONE and not plan.morion and plan.opacity<1.16 \
+            and not genes.has("phantom") and not genes.has("anomaly") and not genes.has("enhydro") \
+            and genes.size()+int("druzy" in common)+int("silver" in common)<5:
+        _tree(seed_v,plan,glass,crystals,genes,sites)
     var grains := Batch.new()
     if "druzy" in common or "silver" in common:
         _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites)
@@ -202,6 +211,19 @@ static func _interior(root: Node3D,plan: Layout,glass: ShaderMaterial,crystals: 
         glass.set_shader_parameter("inclusion",Layout.Inside.GHOST)
         glass.set_shader_parameter("phantom_style",0)
     Inclusions.bind(glass,genes,plan.hand,lead.phase,SHARED)
+
+static func _tree(sd: int,plan: Layout,glass: ShaderMaterial,crystals: Batch,
+        genes: Dictionary,sites: Dictionary) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x156cdf21
+    if rng.randf()>=SHARED.inkspots.chance: return
+    var lead := plan.prisms[0]
+    var target := lead.pin(0.53)
+    var visible := _front(crystals,target)
+    if target[0].distance_to(visible[0])>0.08*lead.radius: return
+    Dendrite.bind(glass,sd,SHARED.inkspots)
+    genes[Dendrite.KEY] = Dendrite.LABEL
+    sites[Dendrite.KEY] = [visible]
 
 static func _optics(root: Node3D,sd: int,plan: Layout,glass: ShaderMaterial,crystals: Batch,
         genes: Dictionary,sites: Dictionary) -> void:
