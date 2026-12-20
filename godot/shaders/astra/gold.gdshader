@@ -105,9 +105,21 @@ void fragment() {
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
     vec3 f0 = mix(vec3(1.0,0.456,0.047),vec3(1.0,0.595,0.092),assay.y);
     float height = (strata*site).y;
-    float front = site.y*alloy_scale+0.23*(data.b-0.5)+0.085*(wide.b-0.5);
-    float silver = smoothstep(0.565,0.835,front);
-    f0 = mix(f0,vec3(0.986,0.798,0.371),silver);
+    if (alloy_scale>0.0) {
+        // A late silver-rich cap. The scalloped front cuts across folds
+        // and wraps around a wire. A thinner, interrupted band precedes it.
+        float front = site.y*alloy_scale+0.11*(data.b-0.5)+0.16*(wide.b-0.5);
+        front += 0.051*sin(6.7*site.x+3.1*site.z+assay.w);
+        float silver = smoothstep(0.525,0.614,front);
+        float band = ribbon(front-0.46,0.018,0.017)*smoothstep(0.32,0.61,wide.b);
+        silver = max(silver,band*0.88);
+        float seam = ribbon(front-0.55,0.019,0.025);
+        f0 = mix(f0,vec3(0.964,0.932,0.829),silver);
+        // Cooler sky in the white alloy, compressed softbox highlights.
+        vec3 cold = incident*vec3(0.59,0.74,0.98);
+        incident = mix(incident,cold/(1.0+0.52*cold),silver);
+        incident *= 1.0-0.58*seam;
+    }
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
     // Gold that breaks through the opposite face is outside the rock,
     // even though it lies below the main contact plane.
