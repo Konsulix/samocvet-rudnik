@@ -35,6 +35,7 @@ var pigment: Vector3
 var clay: Vector3
 var vein: Vector3
 var top := TriangleMesh.new()
+var hub: Vector3
 var rim := PackedVector2Array()
 var cap_size := 0
 var footprint := PackedVector4Array()
@@ -169,6 +170,7 @@ func _shell() -> void:
             var turn := (i+0.29*(j%2)+_f(-0.15,0.15))/count
             var row := j+(_f(-0.22,0.22) if count>1 and j!=TOP and j!=TOP+WALL else 0.0)
             ring.append(_vertex(Vector2.from_angle(turn*TAU),row))
+        if j==0: hub = ring[0]
         if not prev.is_empty(): _band(prev,ring)
         prev = ring
         if j==TOP:
@@ -200,6 +202,9 @@ func _shell() -> void:
 # Anchor even a tiny crystal to an actual triangle instead of relying on
 # interpolated noise at the same XZ. A miss means the edge broke off.
 func pin(q: Vector2) -> Vector3:
+    # Both arms of a Japan twin start exactly at the vertex shared by
+    # the first ring. A ray can round outside every incident triangle.
+    if q==Vector2.ZERO: return hub
     var start := Vector3(q.x,1.25,q.y)
     var hit := top.intersect_segment(start*MAG,(start-Vector3.UP*2.5)*MAG)
     if hit.is_empty(): return Vector3.INF

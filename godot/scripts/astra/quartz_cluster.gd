@@ -99,6 +99,7 @@ func _plant(x: float, z: float, dir: Vector3, length: float, r: float,
     var site := crag.pin(q)
     if not site.is_finite():
         site = crag.pin(q*0.75)
+    if not site.is_finite(): site = crag.hub
     dir.x *= hand
     dir = dir.normalized()
     var depth := 0.67*r+0.026
