@@ -39,7 +39,10 @@ void fragment() {
     vec3 marble = texture(vein,uv*vec2(0.73,1.21)).rgb;
     vec3 bump = texture(relief,uv*1.63).xyz*2.0-1.0;
     vec3 d = du*bump.x+dv*bump.y;
-    NORMAL = normalize(NORMAL+(d-NORMAL*dot(d,NORMAL))*0.77);
+    // A second scale of grit breaks up broader, cleaved faces.
+    vec3 dust = texture(ore,uv*vec2(1.54,2.63)).rgb;
+    scan = 0.63*scan+0.37*dust;
+    NORMAL = normalize(NORMAL+(d-NORMAL*dot(d,NORMAL))*0.61);
     vec3 color = stone_color(bed_p,scan,marble,COLOR.r,COLOR.g);
     float layer = 0.5+0.5*sin(fold_at(bed_p)*53.0+2.7*marble.r+crop.z);
     float side = smoothstep(-0.67,0.10,bed_p.y);
@@ -49,7 +52,7 @@ void fragment() {
         color = mix(color,vec3(0.156,0.114,0.070)*(0.43+marble.g*1.56),COLOR.b*0.41);
         color *= 0.48+0.76*COLOR.g;
     }
-    float light = (0.16+0.84*contact)*(0.58+0.43*side);
+    float light = (0.092+0.908*contact)*(0.53+0.49*side);
     ALBEDO = color*light;
     ROUGHNESS = 0.91-0.17*spot-0.23*COLOR.b;
     SPECULAR = (0.069+0.087*spot+0.19*COLOR.b)*light;
