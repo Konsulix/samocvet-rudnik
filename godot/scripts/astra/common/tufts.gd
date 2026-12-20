@@ -130,8 +130,10 @@ func grow(root: Node3D, sd: int, style: Dictionary, pin: Callable, shadow := Cal
     form=forms[rng.randi_range(0,forms.size()-1)]
     tone=tones[rng.randi_range(0,tones.size()-1)]
     var radius: float = style.radius
+    var visible: Callable = style.get("visible",Callable())
     for i in rng.randi_range(mini(2,style.count),style.count):
-        var site := Ground.take(root,radius if i==0 else radius*_f(0.41,0.69),radius*(0.32 if i==0 else 0.21))
+        var site := Ground.take(root,radius if i==0 else radius*_f(0.41,0.69),
+                radius*(0.32 if i==0 else 0.21),visible if i==0 else Callable())
         if site.is_empty(): break
         _cluster(site[0],site[2],pin,i==0)
         if shadow.is_valid(): shadow.call(site[0],site[2]*1.18,0.85)

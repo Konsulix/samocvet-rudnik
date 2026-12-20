@@ -26,6 +26,7 @@ const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Tufts := preload("res://scripts/astra/common/tufts.gd")
+const Ground := preload("res://scripts/astra/common/rock_growth.gd")
 const TUFT_STYLE := {
     forms=[Tufts.Form.NEEDLES,Tufts.Form.PUFF],tones=[Tufts.Tone.DARK,Tufts.Tone.GREEN],
     radius=0.21,count=3
@@ -223,11 +224,16 @@ func _make(seed_v: int,integ: int) -> Node3D:
         draw = pick.randf()
         if draw>=0.21 and draw<0.37:
             var tufts := Tufts.new()
-            var pin := tufts.grow(root,seed_v,TUFT_STYLE,bed.pin,bed.shade)
+            var style := TUFT_STYLE.duplicate()
+            style.visible = func(p: Vector3,r: float) -> bool:
+                return not sites._blocked(p+Vector3.UP*r*0.68,Sites.VIEW)
+            var pin := tufts.grow(root,seed_v,style,bed.pin,bed.shade)
             if not pin.is_empty():
                 genes[Tufts.KEY]=Tufts.LABEL
                 grown[Tufts.KEY]=[pin]
                 tufts.finish(root)
+        elif draw>=0.37 and draw<0.46 and not genes.has("druzy"):
+            _crust(root,seed_v,sites,grown)
     if bloom:
         bloom.finish(root,companion,field)
     if bed: bed.finish(root,field,SHARED.limonite if genes.has("limonite") else {})
@@ -264,6 +270,59 @@ func _make(seed_v: int,integ: int) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
+
+# Small quartz points on exposed rock. Follow the main split and the
+# subsidiary veinlet in gold_lode.gdshader, before the scan perturbation.
+func _crust(root: Node3D,sd: int,sites: Sites,grown: Dictionary) -> void:
+    var grains := Batch.new()
+    var coat := Druzy.new(sd,grains,[],{},SHARED.druzy,Callable(),Callable())
+    var strike := bed.frame*Vector3(1,0,bed.fault)
+    var along := Vector2(strike.x,strike.z).normalized()
+    for k in 4:
+        var best := 0.0
+        var center := Vector3.ZERO
+        var radius := 0.0
+        for row: Array in root.get_meta("life_area"):
+            var r := minf(0.205,row[2])
+            if r<(0.095 if k==0 else 0.061): continue
+            var p: Vector3 = row[0]
+            var q := bed.frame.transposed()*p
+            var split := q.z-bed.fault*q.x+0.46*q.y+0.056*sin(5.6*q.x+bed.phase)
+            var gap := minf(absf(split),absf(split-0.43-0.21*q.x))
+            if gap>0.105: continue
+            var score: float = r*(1.0+0.58*p.z+row[1].dot(Sites.VIEW)-3.0*gap)
+            if score>best and not sites._blocked(p,Sites.VIEW):
+                best=score
+                center=p
+                radius=r
+        if best==0.0: break
+        # Leave space for the leaning tips inside the measured disk.
+        var start := coat.coverage
+        for i in maxi(10,roundi(1900*radius*radius)):
+            var turn := 2.399963*i
+            var offset := along*cos(turn)+along.orthogonal()*sin(turn)*0.59
+            var xz := Vector2(center.x,center.z)+offset*radius*coat.rng.randf_range(0.0,0.68)
+            var p := bed.pin(xz)
+            if not p.is_finite(): continue
+            var u := Vector3.RIGHT.rotated(Vector3.UP,coat.rng.randf_range(0,TAU))
+            var axis := Vector3.UP.rotated(u,coat.rng.randf_range(-0.41,0.41))
+            var size := minf(0.029,radius*0.16)*coat.rng.randf_range(0.43,1.0)
+            # A tilted foot can emerge through the flank of a steep shelf.
+            var bottom := p-axis*size*0.94
+            var roof := bed.pin(Vector2(bottom.x,bottom.z))
+            if roof.is_finite() and roof.y>bottom.y+0.001:
+                coat._grain(p,axis,u,size,true)
+        if coat.coverage>start:
+            Ground.reserve(root,center,radius)
+            bed.shade(center,radius,0.74)
+    if coat.pin.is_empty(): return
+    genes.crust="Crystal crust"
+    grown.crust=[coat.pin]
+    if root.has_meta("life_geometry"):
+        root.get_meta("life_geometry").append(grains.positions)
+    var mat := Grains.material(PackedVector4Array(),Vector3(1,0.81,0.54),SHARED.druzy,SHARED.silver)
+    bed.bind_stone(mat)
+    grains.finish(root,"Crystal crust",mat,"crust")
 
 func _growth(root: Node3D,sd: int,field: Field,span: float,grown: Dictionary,draw: float) -> void:
     if draw<0.052:
