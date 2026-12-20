@@ -5,6 +5,7 @@ extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/pyrite_crystal.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const DIV := 16
 const PALETTE := [Vector3(0.35,0.305,0.237),Vector3(0.105,0.142,0.193),Vector3(0.093,0.165,0.142)]
 const STONE := ["Marl","Slate","Hornfels"]
@@ -226,7 +227,7 @@ func _carve() -> void:
     _bottom(sole,drift)
     _blend(lower,0.61)
 
-func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4) -> void:
+func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4, rust: Dictionary) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/pyrite_bed.gdshader")
     mat.set_shader_parameter("boulder",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
@@ -245,4 +246,5 @@ func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4) -> 
     pockets.resize(6)
     mat.set_shader_parameter("pockets",pockets)
     Crystal.bind(mat,crystals,frame.y)
+    Inclusions.iron(mat,rust)
     rock.finish(parent,"Bedrock",mat,"base")

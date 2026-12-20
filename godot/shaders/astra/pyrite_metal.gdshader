@@ -12,6 +12,9 @@ uniform vec3 bed_tint = vec3(0.15,0.12,0.1);
 uniform float gold = 0.6;
 uniform bool peacock = false;
 uniform vec4 nucleus;
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform float phase;
+#include "res://shaders/astra/common/limonite.gdshaderinc"
 
 varying vec3 site;
 varying flat vec3 across;
@@ -118,16 +121,16 @@ void fragment() {
     mat3 to_view = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
     vec3 u = normalize(across);
     vec3 v = normalize(cross(NORMAL,u));
-    float phase = COLOR.r;
+    float facet_phase = COLOR.r;
     float wear = COLOR.g;
     float bevel = smoothstep(0.77,0.98,COLOR.b);
     float scar = window(COLOR.b,0.54,0.72,0.023);
     float hopper = window(COLOR.b,0.10,0.43,0.034);
     float size = growth.y;
     float offset = growth.w;
-    vec2 uv = UV*growth.z*(0.37+0.21*min(size,0.88))+vec2(phase*1.94,offset*2.65);
+    vec2 uv = UV*growth.z*(0.37+0.21*min(size,0.88))+vec2(facet_phase*1.94,offset*2.65);
     vec4 field = texture(etch,uv);
-    vec4 crust = texture(etch,uv*vec2(0.39,0.47)+vec2(0.2,phase));
+    vec4 crust = texture(etch,uv*vec2(0.39,0.47)+vec2(0.2,facet_phase));
     vec4 fine = texture(etch,uv*2.27+offset);
     float lip = 1.0-smoothstep(0.0,0.17,growth.x);
     lip *= (1.0-hopper)*(1.0-bevel);
@@ -146,7 +149,7 @@ void fragment() {
     float weather = smoothstep(0.35,0.91,0.57*field.b+0.53*crust.b+0.27*wear-0.11+0.18*etching);
     float grain = (fine.b-0.5)*(0.045+0.16*weather);
     float steps = (crust.g-0.51)*(0.72+0.56*offset);
-    float tool = 0.49+0.41*offset+0.24*phase;
+    float tool = 0.49+0.41*offset+0.24*facet_phase;
     float bow = (0.016+0.048*wear)*(0.33+offset);
     vec2 warp = UV*bow + vec2(0.048*(crust.b-0.5),0.032*(field.b-0.5));
     warp.x += tool*((0.136+0.077*wear)*ridge+(0.046+0.038*wear)*trace);
@@ -160,7 +163,7 @@ void fragment() {
         vec3 delta = site-nucleus.xyz;
         vec3 arm = delta-up*dot(delta,up);
         float extent = length(arm)/max(nucleus.w,0.01);
-        float mark = extent + 0.046*(field.b-0.5)+0.031*(phase-0.5);
+        float mark = extent + 0.046*(field.b-0.5)+0.031*(facet_phase-0.5);
         mark += 0.068*sin(arm.x*2.7+arm.z*4.4+gold*3.1)+0.031*sin(arm.y*7.9);
         float waves = sin(34.0*mark+2.7*gold)+0.42*sin(73.0*mark);
         halt = smoothstep(0.27,1.41,waves)*smoothstep(0.22,0.54,mark);
@@ -182,11 +185,11 @@ void fragment() {
     contact *= mix(0.25,1.0,footing)*COLOR.a;
     float fresnel = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
     vec3 f0 = mix(vec3(0.843,0.501,0.112),vec3(0.974,0.743,0.267),
-        clamp(gold*0.61+phase*0.32+0.13*offset,0.0,1.0));
-    vec3 oxide = mix(vec3(0.48,0.26,0.089),vec3(0.171,0.116,0.085),weather);
-    f0 = mix(f0,oxide,weather*wear*0.82);
+        clamp(gold*0.61+facet_phase*0.32+0.13*offset,0.0,1.0));
+    vec3 patina = mix(vec3(0.48,0.26,0.089),vec3(0.171,0.116,0.085),weather);
+    f0 = mix(f0,patina,weather*wear*0.82);
     if (peacock) {
-        float depth = 0.29*field.b+0.55*crust.b+0.156*length(UV)+0.125*phase+0.079*lip+0.089*offset-0.065;
+        float depth = 0.29*field.b+0.55*crust.b+0.156*length(UV)+0.125*facet_phase+0.079*lip+0.089*offset-0.065;
         float film = smoothstep(0.51,0.67,depth)*(1.0-0.91*bevel);
         float angle = clamp(dot(n,VIEW),0.0,1.0);
         float t = clamp((depth-0.49)*2.03+0.12*(1.0-angle),0.0,1.0);
@@ -203,5 +206,12 @@ void fragment() {
     ALBEDO = reflectance*contact*0.059;
     METALLIC = 1.0;
     ROUGHNESS = clamp(0.236+blur+0.103*weather+0.053*pitting-0.071*bevel,0.16,0.61);
+    if (limonite) {
+        vec4 deposit = oxide(site,max(height,0.0),size,scar,lip);
+        ALBEDO = mix(ALBEDO,deposit.rgb*contact*relief,deposit.a);
+        METALLIC = 1.0-deposit.a;
+        ROUGHNESS = mix(ROUGHNESS,0.86,deposit.a);
+        radiance *= 1.0-deposit.a;
+    }
     EMISSION = radiance;
 }

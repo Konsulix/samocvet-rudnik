@@ -10,6 +10,20 @@ const Growth := preload("res://scripts/astra/pyrite_growth.gd")
 const Barite := preload("res://scripts/astra/pyrite_barite.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+
+# Only exterior deposits can be seen on an opaque conductor.
+const SHARED := {
+    "enhydro":{"reserved":true}, "anomaly":{"reserved":true}, "chlorite":{"reserved":true},
+    "druzy":{"chance":0.115, "scale":1.07, "density":-0.09, "slope":0.04, "front":0.04,
+        "tint":Vector3(0.82,0.93,1.0), "bounce":0.33},
+    "limonite":{"chance":0.13, "tint":Vector3(1.05,0.84,0.62), "density":0.87, "height":0.82},
+    "silver":{"chance":0.11, "scale":0.91, "clusters":3, "shine":0.86, "bounce":0.32}
+}
 const INCLUDE_BARITE := false
 
 enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN, SPIRE }
@@ -30,6 +44,8 @@ var genes := {}
 var grown := {}
 var solar := Vector4.ZERO
 var spray := Vector4.ZERO
+var grains := Batch.new()
+var surface := TriangleMesh.new()
 
 static func rock_share(seed_v: int) -> Dictionary:
     # Mean exposed bed under the six primary silhouettes. Independent
@@ -107,11 +123,17 @@ func _make(seed_v: int) -> Node3D:
     if traits.peacock:
         var anchor := crystals[1] if form in [Form.CLUSTER,Form.RIDGE,Form.ELBA] else crystals[0]
         _mark("irid","Rainbow film",_visible(metal,_spot(anchor,pin)))
-    bed.finish(root,crystals,solar,spray)
+    var common := _deposits(seed_v,root)
+    var rust: Dictionary = SHARED.limonite if "limonite" in common else {}
+    bed.finish(root,crystals,solar,spray,rust)
     var mat := Crystal.metal(crystals,frame.y,bed.display_color,traits.gold,traits.peacock)
     if form==Form.SUN:
         var focus := frame*Vector3(solar.x,solar.y,solar.z)
         mat.set_shader_parameter("nucleus",Vector4(focus.x,focus.y,focus.z,solar.w))
+    Inclusions.iron(mat,rust)
+    if not rust.is_empty():
+        mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+        mat.set_shader_parameter("phase",bed.phase)
     metal.finish(root,"Pyrite",mat,"crystal")
     if barite:
         barite.finish(root)
@@ -122,6 +144,73 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("3b406b") if traits.peacock else [Color("644628"),Color("614725"),Color("485843")][bed.tone])
     return root
+
+# Keep the growth, age and accessory rolls independent. No late deposits
+# on the story gift. The barite roll above still consumes its original draw.
+func _deposits(seed_v: int, root: Node3D) -> Array[String]:
+    var picks := RandomNumberGenerator.new()
+    picks.seed = seed_v ^ 0x5971b2
+    var common := Inclusions.draw(picks,SHARED,age,Vector3.ZERO,false)
+    if seed_v==1:
+        common.clear()
+    if common.is_empty():
+        return common
+    var faces := metal.positions.duplicate()
+    faces.append_array(bed.rock.positions)
+    surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*32.0)*faces)
+    if "limonite" in common:
+        _mark("limonite","Limonite stains",_rust_pin())
+    if "druzy" in common:
+        var hosts: Array[Facets] = []
+        for gem in crystals:
+            # The hopper's hollow faces cannot support a flat patch.
+            if gem.habit!=Crystal.Habit.HOPPER:
+                hosts.append(gem.coating())
+        var windows := {}
+        for key in grown:
+            windows[key] = grown[key][0][0]
+        var coat := Druzy.new(seed_v,grains,hosts,windows,SHARED.druzy,_occupied,_front)
+        if not coat.pin.is_empty():
+            _mark("druzy","Druzy coat",coat.pin)
+    if "silver" in common:
+        var ore := Silver.new(seed_v,grains,SHARED.silver,bed.rock,frame,bed.thickness,
+                bed.strike.x,bed.phase,_occupied,_front)
+        if not ore.pin.is_empty():
+            _mark("silver","Silver",ore.pin)
+    if not grains.positions.is_empty():
+        var centers := PackedVector4Array()
+        for gem in crystals:
+            var c := gem.center
+            centers.append(Vector4(c.x,c.y,c.z,gem.radius))
+        var mat := Grains.material(centers,Vector3(0.84,0.58,0.19),SHARED.druzy,SHARED.silver)
+        mat.set_shader_parameter("strata",frame.transposed())
+        mat.set_shader_parameter("phase",bed.phase)
+        mat.set_shader_parameter("stone",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
+        mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+        Grains.finish(root,grains,mat)
+    return common
+
+func _occupied(p: Vector3, r: float) -> bool:
+    if spray.w>0.0 and p.distance_to(Vector3(spray.x,spray.y,spray.z))<spray.w+r:
+        return true
+    return frame.y.dot(p)<-bed.thickness*0.84
+
+func _front(p: Vector3) -> bool:
+    return surface.intersect_segment(p*32.0,Vector3(0,1.37,7)*32.0).is_empty()
+
+func _rust_pin() -> Array:
+    var best := -INF
+    var pin: Array = grown[KEYS[form]][0]
+    for i in range(0,metal.positions.size(),3):
+        var n := metal.normals[i]
+        var facing := n.dot(Vector3(0,0.19,1))
+        if facing<0.24: continue
+        var p := (metal.positions[i]+metal.positions[i+1]+metal.positions[i+2])/3.0
+        var score := 0.32*facing+0.58*p.z-3.0*absf(frame.y.dot(p)-0.055)
+        if score>best and _front(p+n*0.001):
+            best = score
+            pin = [p,n]
+    return pin
 
 func _mark(key: String, label: String, pin: Array) -> void:
     genes[key] = label

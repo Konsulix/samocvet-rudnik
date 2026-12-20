@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
 enum Habit { CUBE, ELBA, OCTAHEDRON, HOPPER }
 const AXES := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
 
@@ -206,6 +207,18 @@ static func centroid(poly: PackedVector3Array) -> Vector3:
     for p in poly:
         sum += p
     return sum/poly.size()
+
+# Recover the same inset and lift as the planar faces in emit().
+func coating() -> Facets:
+    var host := Facets.new(center,frame,radius)
+    for i in natural:
+        var poly := faces[i]
+        if poly.size()<3: continue
+        var n := planes[i].normal
+        var wide := n.abs()[n.abs().max_axis_index()]>0.999
+        var shift := n*bevel*(0.39 if wide or habit==Habit.ELBA else 0.14)
+        host.add(_scale(poly,centroid(poly),1.0-bevel,shift),n)
+    return host
 
 func emit(mesh: Batch, index: int) -> void:
     batch = mesh

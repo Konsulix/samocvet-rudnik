@@ -17,6 +17,7 @@ uniform mat3 strata;
 uniform vec3 base;
 uniform vec2 strike;
 uniform float phase;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 
 varying vec3 site;
 varying vec3 local_n;
@@ -117,7 +118,11 @@ void fragment() {
     // Fissure texture modulates the roughness as well as value.
     float incision = 1.0-smoothstep(0.086,0.238,split+0.046*dust.y);
     colour *= 1.0-0.74*incision;
-    ALBEDO = colour*(0.029+0.971*contact*contact);
+    float ambient = 0.029+0.971*contact*contact;
+    if (limonite) {
+        stain_rock(abs(site.y),contact,slip,crack,grain,dust.y*0.35,incision,lamina,rust,colour,ambient);
+    }
+    ALBEDO = colour*ambient;
     SPECULAR = 0.053+0.059*fresh;
     ROUGHNESS = 0.90-0.18*fresh+0.05*incision;
 }
