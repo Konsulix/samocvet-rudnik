@@ -124,6 +124,7 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     _optics(root,seed_v,plan,glass,crystals,genes,sites)
     crystals.finish(root,"Smoky",glass,"crystal")
     if floating:
+        Survey.publish(root,crystals.positions,[])
         Layout.Floater.publish(root)
     else:
         Sites.new().publish(root,rock,crystals,spar.batch,grains)
