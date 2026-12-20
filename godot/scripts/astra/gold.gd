@@ -147,7 +147,7 @@ func _make(seed_v: int) -> Node3D:
         _pin("electrum","Electrum",at)
     if picks.growth=="comb" or picks.growth=="silk":
         var comb: bool = picks.growth=="comb"
-        _pin(picks.growth,"Gold comb" if comb else "Gold silk",cluster.overgrowth(comb))
+        _pin("atypical","Atypical habit",cluster.overgrowth(comb))
     elif picks.growth=="peacock":
         _pin("peacock","Peacock film",cluster.main)
     if habit!=Habit.REEF:
