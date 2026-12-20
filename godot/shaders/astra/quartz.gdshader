@@ -32,6 +32,7 @@ uniform float channel_level;
 uniform vec3 water_tint;
 uniform int phantom_style; // Green, snow, silver, nested
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
+#define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/eclipse.gdshaderinc"
 #include "res://shaders/astra/common/limonite.gdshaderinc"
 
@@ -582,7 +583,9 @@ void fragment() {
         fog = mix(fog,0.94,foot_zone*smoothstep(0.0,0.75,water));
     }
     float change = 0.0;
-    if (owner==0 && anomaly>=0.0) dye = eclipse_density(view,d,dye,change);
+    // Both sceptre pieces share the phase, each in its own prism coordinates.
+    bool anomalous = anomaly>=0.0 && (owner==0 || joined);
+    if (anomalous) dye = eclipse_density(view,d,dye,change);
     vec3 trans = exp2(-water*dye);
     vec3 sky = frame*outgoing;
     vec3 turn_light = frame*mirror;
@@ -649,7 +652,7 @@ void fragment() {
         fog *= 1.0-0.68*iron.a;
         alpha += 0.44*iron.a;
     }
-    if (special && anomaly>=0.0) {
+    if (anomalous) {
         body = eclipse(body,channel,d,hit.w,1.0,water*dye,silk_light,fog,change,seed);
         alpha += 0.17;
     }
