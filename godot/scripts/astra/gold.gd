@@ -20,7 +20,6 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 
-const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
@@ -38,7 +37,7 @@ const SHARED := {
         "strike":0.23}
 }
 
-enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF, FLOATER }
+enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
 const ENABLE_MILK_QUARTZ := true
 const ENABLE_GARNET := true
 const ENABLE_CELESTINE := true
@@ -57,7 +56,7 @@ static func rock_share(seed_v: int) -> Dictionary:
     return _share(seed_v,traits(seed_v).habit)
 
 static func _share(seed_v: int,habit_id: int) -> Dictionary:
-    if habit_id in [Habit.PLACER,Habit.FLOATER]: return {kind="none",open=0.0}
+    if habit_id==Habit.PLACER: return {kind="none",open=0.0}
     # Rounded exposed areas from 3,055 bed-normal rays on seeds 1–512.
     return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.37,0.57,0.73))
 
@@ -96,10 +95,7 @@ static func traits(seed_v: int) -> Dictionary:
         elif ENABLE_GARNET: companion = "garnet"
     elif cohabit>=0.37 and cohabit<0.48 and not alloy and ENABLE_CELESTINE:
         companion = "celestine"
-    # Only replace unstepped octahedra. Placer gold was never a floater.
-    if habit_id==Habit.OCTAHEDRA and not hopper and Floater.occurs(seed_v,0.61):
-        habit_id=Habit.FLOATER
-    if habit_id in [Habit.PLACER,Habit.FLOATER]: companion = ""
+    if habit_id==Habit.PLACER: companion = ""
     # A single late event on the exposed gold. Preserve the original
     # alloy, habit and rock draws, including their order.
     var late := RandomNumberGenerator.new()
@@ -114,7 +110,7 @@ static func traits(seed_v: int) -> Dictionary:
             odd = Atypical.choose(event,0.33,0.051,[2],odd)
             growth = ["","comb","silk"][odd]
     var deposit := ""
-    if habit_id not in [Habit.PLACER,Habit.FLOATER] and not alloy and growth.is_empty() and companion.is_empty():
+    if habit_id!=Habit.PLACER and not alloy and growth.is_empty() and companion.is_empty():
         var weather := RandomNumberGenerator.new()
         weather.seed = seed_v ^ 0x794ab23
         var common := Inclusions.draw(weather,SHARED,0.0,Vector3.ZERO,false)
@@ -123,7 +119,7 @@ static func traits(seed_v: int) -> Dictionary:
     var effect := RandomNumberGenerator.new()
     effect.seed = seed_v ^ 0x31d5cb9
     # The ink needs a continuous reflecting surface wider than a wire.
-    var eclipse := effect.randf()<0.18 and habit_id in [Habit.OCTAHEDRA,Habit.PLACER,Habit.LEAF,Habit.FLOATER] and growth!="irid"
+    var eclipse := effect.randf()<0.18 and habit_id in [Habit.OCTAHEDRA,Habit.PLACER,Habit.LEAF] and growth!="irid"
     var zoned := effect.randf()<0.18 and not alloy and not eclipse and growth!="irid"
     return {habit=habit_id,eclipse=eclipse,zoned=zoned, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
             companion=companion,growth=growth,deposit=deposit}
@@ -146,7 +142,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         _make_bed(seed_v,share,palette)
     smith = Gold.new(seed_v,bed)
     var cluster := Branches.new(seed_v,smith,bed,hand)
-    var composition := ["dendrite","leaf","wire","octahedron","eye" if eye else "nugget","reef","floater"]
+    var composition := ["dendrite","leaf","wire","octahedron","eye" if eye else "nugget","reef"]
     root.set_meta("composition",composition[habit])
     match habit:
         Habit.FEATHER:
@@ -159,8 +155,6 @@ func _make(seed_v: int,integ: int) -> Node3D:
             Reef.new(seed_v,cluster)
         Habit.PLACER:
             Placer.new(seed_v,cluster,eye)
-        Habit.FLOATER:
-            _free_crystal(cluster)
             _pin("floater","Floater",cluster.main)
         Habit.OCTAHEDRA:
             cluster.octahedra(hopper)
@@ -209,8 +203,6 @@ func _make(seed_v: int,integ: int) -> Node3D:
         accessory = _deposit(seed_v,picks.deposit,root,sites,grown,cluster.main)
     if bed:
         Ledges.new(root,seed_v,sites,smith.positions,accessory)
-    elif habit==Habit.FLOATER:
-        Floater.publish(root)
     else:
         root.set_meta("life_area",[])
         root.set_meta("life_spots",[])
@@ -286,18 +278,6 @@ func _bud(root: Node3D,pick: RandomNumberGenerator,r: float,h: float,field: Fiel
     body.material_override = mat
     body.set_meta("sprout_faces",bud.positions)
     return body
-
-func _free_crystal(cluster: Branches) -> void:
-    var emit := func(foot: Vector3,axis: Vector3,length_v: float,r: float,roll: float,_double_ended: bool) -> void:
-        var lead := smith.positions.is_empty()
-        var basis := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
-        # Seat the inner point of every twin deep inside the parent.
-        var center := foot+axis*length_v*0.5 if lead else foot*0.45+axis*length_v*0.41
-        smith.bud(center,basis,Vector3(r,length_v*0.5,r*_f(0.82,1.05)),_f(0.11,0.29))
-        if lead:
-            cluster.main=center+Vector3.BACK*r*0.58
-            cluster.tip=foot+axis*length_v
-    Floater.grow(rng,emit,_f(1.94,2.38),_f(0.73,0.93),rng.randi_range(0,6))
 
 func _make_bed(seed_v: int,share: Dictionary,palette: int) -> void:
     var tilt := _f(-0.32,0.32)

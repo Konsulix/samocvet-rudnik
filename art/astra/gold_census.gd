@@ -12,12 +12,16 @@ func _init() -> void:
         if args.has("traits"):
             if sd<=60: print(sd," ",picks)
             continue
-        if args.has("floaters") and picks.habit!=Gold.Habit.FLOATER: continue
+        if args.has("floaters") and picks.habit!=Gold.Habit.PLACER: continue
         var root := Gold.build(sd)
         var genes: Dictionary = root.get_meta("astra_genes")
         var grown: Dictionary = root.get_meta("grown")
         var area: float = root.get_meta("irid_area")
         var ok := genes.size()<=5 and genes.size()==grown.size()
+        var river: bool = picks.habit==Gold.Habit.PLACER
+        if genes.has("floater")!=river or (river and genes.floater!="Floater"): ok=false
+        if (root.get_meta("rock_share").kind=="none")!=river: ok=false
+        if genes.has("nugget") or genes.has("eye"): ok=false
         for key in genes:
             if not grown.has(key) or grown[key].is_empty(): ok=false
         if Gold.rock_share(sd)!=root.get_meta("rock_share"): ok=false
