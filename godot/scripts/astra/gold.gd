@@ -67,7 +67,7 @@ static func traits(seed_v: int) -> Dictionary:
     var event := late.randf()
     var growth := ""
     if not alloy:
-        if event<0.14: growth = "peacock"
+        if event<0.14: growth = "irid"
         elif habit_id<Habit.PLACER:
             if event<0.31: growth = "comb"
             elif event<0.46: growth = "silk"
@@ -148,8 +148,8 @@ func _make(seed_v: int) -> Node3D:
     if picks.growth=="comb" or picks.growth=="silk":
         var comb: bool = picks.growth=="comb"
         _pin("atypical","Atypical habit",cluster.overgrowth(comb))
-    elif picks.growth=="peacock":
-        _pin("peacock","Peacock film",cluster.main)
+    elif picks.growth=="irid":
+        _pin("irid","Rainbow film",cluster.main)
     if habit!=Habit.REEF:
         _scatter()
     var sites := Sites.new(bed,smith)
@@ -167,10 +167,10 @@ func _make(seed_v: int) -> Node3D:
     bed.finish(root,field)
     var grown := sites.labels(targets)
     var film := Vector4.ZERO
-    if grown.has("peacock"):
+    if grown.has("irid"):
         # Centre the deposition on an exposed patch of metal, even when
         # a younger crystal obscures the original point of nucleation.
-        var p: Vector3 = grown.peacock[0][0]
+        var p: Vector3 = grown.irid[0][0]
         film = Vector4(p.x,p.y,p.z,(0.29+0.15*bed.width)*1.118) # (20.12, owner) +25 % area
     smith.metal(root,alloy_scale,field,film)
     smith.set_mass(root,bed.rock,0.74,19.3)

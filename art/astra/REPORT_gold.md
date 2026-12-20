@@ -1,3 +1,22 @@
+# Для игры
+
+20 декабря 2026, начало в 10:41 по местному времени. Ветка `astra-gold`. Ниже этой секции сохранена история предыдущих версий.
+
+| Название у золота | Ключ и подпись на карточке | Роль |
+|---|---|---|
+| Peacock film | `irid` · Rainbow film | Вариант общего гена. Сохранены движение по металлу и увеличенное пятно из `2fc84135`. |
+| Gold comb | `atypical` · Atypical habit | Вариант общего гена, гребень |
+| Gold silk | `atypical` · Atypical habit | Вариант того же гена, пучок нитей |
+| Electrum | `electrum` · Electrum | Собственный ген, светлый сплав на концах |
+| Hoppers | `hopper` · Hoppers | Собственный ген, ступени внутри октаэдров |
+| Feather gold, Leaf gold, Wire gold | `dendrite`, `leaf`, `wire` | Композиции |
+| Octahedra, Quartz reef | `octahedron`, `reef` | Композиции |
+| River gold, River eye | `nugget`, `eye` | Две композиции речного самородка, одна подпись на находку |
+| Milk quartz, Garnet, Celestine | `milk_quartz`, `garnet`, `celestine` | Принятые спутники |
+| Chrysocolla | `chrysocolla` | Спутник выключен |
+
+---
+
 # Правка 2
 
 20 декабря 2026, начало в 10:13 по местному времени. Ветка `astra-gold`.
