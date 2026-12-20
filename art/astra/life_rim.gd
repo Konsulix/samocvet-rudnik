@@ -1,4 +1,4 @@
-## Vulkan --path godot -s <absolute script> -- output_dir label seed,seed,...
+## Vulkan --path godot -s <absolute script> -- output_dir label seed,seed,... [turn] [game] [form seed] [px size]
 ## Read back actual instances from the card, independent of placement bounds.
 extends SceneTree
 
@@ -107,12 +107,13 @@ func run() -> void:
     var bridge = load("res://scripts/astra/our_life.gd")
     bridge.kinds=["moss","fern","flowers","fungi","lichen","flies"]
     var reference := args.has("game")
+    var px := int(args[args.find("px")+1]) if args.has("px") else 512
     var looks = load("res://scripts/specimen/spec_looks.gd")
     var stones = load("res://scripts/core/stones.gd")
     for value in args[2].split(","):
         var sd := int(value)
-        var v = view.new(512,false)
-        v.size=Vector2(512,512)
+        var v = view.new(px,false)
+        v.size=Vector2(px,px)
         v.still=true
         root.add_child(v)
         var spec := {astra="quartz",seed=sd,sid="quartz",kind="crystal",gi=2,traits=[]}
