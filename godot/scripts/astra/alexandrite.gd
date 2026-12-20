@@ -14,6 +14,7 @@ const ENABLE_COMPANIONS := false
 
 enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
+enum Growth { NONE, SNOW, INK, CASCADE }
 const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio"]
 const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Copper rain","Iris veil","Silver wells"]
 
@@ -23,6 +24,7 @@ var bed: Matrix
 var gems: Array[Prism] = []
 var form := Form.PRISM
 var core := Core.PLAIN
+var growth := Growth.NONE
 var genes := {}
 var grown := {}
 var refs := {}
@@ -101,6 +103,19 @@ func _grow(seed_v: int) -> Node3D:
         Form.VEIN: _vein()
         Form.FOLIO: _folio()
         _: _prism()
+    # Independent of the inclusion. Roll after the original draws so the
+    # host, matrix and optical axes stay the same for existing seeds.
+    var overgrowth := traits.randf()
+    if overgrowth>=0.88:
+        if form in [Form.PRISM,Form.PASS,Form.FAN]:
+            growth = Growth.CASCADE
+            _cascade()
+    elif overgrowth>=0.74:
+        growth = Growth.INK
+        _mark("ink","Ink tips",0,Vector3(0.0,0.82,0.58))
+    elif overgrowth>=0.60:
+        growth = Growth.SNOW
+        _mark("snow","Snow line",0,Vector3(0.19,-0.23,0.82))
     if core!=Core.PLAIN:
         var key := ["","silk","sun","fern","copper","iris","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
@@ -190,6 +205,22 @@ func _prism() -> void:
         _young(_f(0.46,0.65),_f(-0.13,0.33),_f(0.17,0.36))
     if rng.randf()<0.64:
         _young(_f(-0.65,-0.41),_f(0.26,0.49),_f(0.122,0.24))
+
+func _cascade() -> void:
+    # A succession of thin, imbricated tablets on one front shoulder.
+    # The first penetrates the parent. Successive plates share broad faces.
+    var lead := gems[0]
+    var count := rng.randi_range(3,4)
+    var side := -mirror
+    var width := _f(0.43,0.59)
+    for j in count:
+        var t := j/float(count-1)
+        var local := Vector3(side*(0.66+0.38*t),0.72-0.64*t,0.55+0.59*t)
+        var span := lead.abc*Vector3(width,0.46,0.39)*(1.0-0.28*t)
+        var axis := lead.axes*_face(-side*(0.11+0.24*t),-0.13,_f(-0.15,0.15))
+        _make(lead.world(local),axis,span,_habit())
+        if j==1:
+            _mark("cascade","Cascade",gems.size()-1,Vector3(0.42*side,0.58,0.77))
 
 func _trilling() -> void:
     # Three individuals share the broad face, but differ in height, tilt
@@ -315,6 +346,7 @@ func _assemble(root: Node3D) -> void:
     mat.set_shader_parameter("habit",habits)
     mat.set_shader_parameter("scars",scars)
     mat.set_shader_parameter("core",core)
+    mat.set_shader_parameter("growth_type",growth)
     mat.set_shader_parameter("tone",tone)
     mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))
     mat.set_shader_parameter("silk",load("res://assets/astra/alex_silk.png"))

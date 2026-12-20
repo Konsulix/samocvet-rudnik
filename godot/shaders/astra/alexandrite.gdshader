@@ -156,6 +156,21 @@ void fragment() {
     float zone = smoothstep(0.0,0.094,growth)*smoothstep(0.06,0.72,iron.x);
     sigma *= mix(vec3(1.0),mix(vec3(0.80,1.09,0.92),vec3(1.11,0.93,0.86),lamp),zone);
     optical = max(0.20,optical+zone*(0.088+0.042*bands)+growth*0.064);
+    if (growth_type==2) {
+        // A brief chromium-poor interval before the dark terminal cap.
+        // Integrate the cap through both legs of a reflected path.
+        vec3 axis = vec3(0.16*(tone-0.5),1.0,-0.076);
+        float level = 0.53+0.137*(salt-0.5)+0.061*(veil.x-0.5);
+        float a = dot(p,axis);
+        float b = dot(q,axis);
+        float tip = above_layer(a,b,level)*first.w;
+        tip += above_layer(b,dot(q+bounce*ratio*leg,axis),level)*tir*leg*0.77;
+        float cap = tip/max(0.001,thickness);
+        float clear = above_layer(a,b,level-0.092)-above_layer(a,b,level-0.037);
+        vec3 ink = mix(vec3(5.2,3.54,1.94),vec3(2.57,5.91,2.88),lamp);
+        sigma = mix(sigma,ink,cap);
+        optical *= 1.0+0.31*cap-0.57*clear;
+    }
     vec3 attenuation = exp2(-sigma*optical*thickness);
     vec3 tint = exp2(-sigma*0.96);
     float cloud = smoothstep(0.36,0.91,stain+wear*0.26+base*0.19)*(0.072+0.98*wear);
@@ -205,6 +220,7 @@ void fragment() {
         body *= 1.0-0.32*wear*tail;
         body += (inclusion*0.64+tint*0.36)*tail*facets*wear;
     }
+    if (growth_type==1) body = snow_line(p,q,sigma*optical,first.w,salt,body);
     if (id==0) {
         if (core==1) body = chatoyancy(p,d,eye,first.w,sigma*optical,salt,body);
         if (core==2) body = phantom(p,d,habit[id],first.w,sigma*optical,veil.x,body);

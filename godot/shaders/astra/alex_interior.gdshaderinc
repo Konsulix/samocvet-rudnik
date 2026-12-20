@@ -2,6 +2,7 @@
 // with the segment *inside* the solid and absorb light on its way out.
 uniform sampler2D silk : repeat_disable, filter_linear_mipmap;
 uniform int core;
+uniform int growth_type;
 
 float internal_plane(vec3 p,vec3 d,vec3 plane,float offset) {
     float speed = dot(plane,d);
@@ -10,6 +11,30 @@ float internal_plane(vec3 p,vec3 d,vec3 plane,float offset) {
 
 float inside_ray(float t,float span) {
     return smoothstep(0.0,0.055,min(t,span-t));
+}
+
+// Fraction of a finite ray above a growth plane. Integrate a narrow
+// transition even for a ray almost parallel to the layers.
+float above_layer(float a,float b,float height) {
+    float low = min(a,b)-0.026;
+    float high = max(a,b)+0.026;
+    return clamp((high-height)/(high-low),0.0,1.0);
+}
+
+vec3 snow_line(vec3 p,vec3 q,vec3 sigma,float span,float salt,vec3 body) {
+    vec3 n = vec3(0.23-0.42*tone,1.0,0.065);
+    float a = dot(p,n);
+    float b = dot(q,n);
+    float level = -0.21+0.14*(salt-0.5);
+    float t = clamp((level-a)/(sign(b-a)*max(abs(b-a),0.001)+0.0001),0.0,1.0);
+    vec3 u = mix(p,q,t);
+    vec4 frost = texture(lattice,vec2(0.96*u.x,0.31*u.z+0.83*u.y)+salt);
+    level += 0.087*(frost.b-0.5);
+    float ribbon = above_layer(a,b,level-0.076)-above_layer(a,b,level+0.073);
+    float hairs = above_layer(a,b,level+0.128)-above_layer(a,b,level+0.157);
+    float mass = (ribbon+1.41*hairs)*(0.31+1.32*frost.b+1.2*frost.a);
+    vec3 white = vec3(0.84,0.93,0.96)*exp2(-sigma*span*t*0.43);
+    return mix(body,white*(0.54+0.88*frost.b),1.0-exp2(-2.41*span*mass));
 }
 
 vec3 chatoyancy(vec3 p,vec3 d,vec3 eye,float span,vec3 sigma,float salt,vec3 body) {
