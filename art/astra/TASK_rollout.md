@@ -23,6 +23,8 @@ each prototype's report says). Do not edit the sibling worktrees.
 
 For smoky quartz: You already have the living anomaly (you made it here). Take everything else.
 
+On a sceptre (a head on a stem), the anomaly and its living motion cover the **whole** crystal — the stem too, not only the head.
+
 Keep everything the owner already accepted on this species as it is.
 
 ## Done when (then stop)
