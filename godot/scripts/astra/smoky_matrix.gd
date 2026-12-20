@@ -22,6 +22,7 @@ var splits := {}
 var facets := PackedInt32Array()
 var freshness := PackedFloat32Array()
 var contact := PackedByteArray()
+var lip := PackedVector3Array()
 
 func _range(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -100,6 +101,16 @@ func _brace(ring: PackedInt32Array,margin: float) -> void:
         var v := points[ring[k]]
         ring[k] = _point(Vector2(v.x,v.z)*expansion[k],depths[ring[k]])
 
+# Follow the displaced edges of the top shelf, including the four levels
+# of subdivision already produced by _quad. Never approximate it by an ellipse.
+func _lip(a: int,b: int,level: int) -> void:
+    if level==0:
+        lip.append(actual[a])
+        return
+    var mid: int = splits[Vector2i(mini(a,b),maxi(a,b))]
+    _lip(a,mid,level-1)
+    _lip(mid,b,level-1)
+
 func _block() -> void:
     var count := rng.randi_range(8,12)
     var shelves: Array[PackedInt32Array] = [PackedInt32Array(),PackedInt32Array(),
@@ -137,6 +148,7 @@ func _block() -> void:
             if level>1: fresh = _range(0.33,1.0)
             _quad(u[k-1],v[k-1],v[k],u[k],fresh)
         _divide(keel,shelves[4][k],shelves[4][k-1],4,_range(0.29,0.85))
+        _lip(shelves[1][k-1],shelves[1][k],4)
 
 func _assemble() -> void:
     for k in freshness.size():

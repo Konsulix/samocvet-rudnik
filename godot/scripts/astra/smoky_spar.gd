@@ -227,5 +227,5 @@ func add_to(root: Node3D,layout: Layout,seed_v: int) -> Array:
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("slope",plan.slope)
     var label: String = Layout.GUESTS[plan.guest]
-    batch.finish(root,label,mat,label.to_snake_case())
+    batch.finish(root,label,mat,"crystal")
     return _pin()

@@ -14,6 +14,9 @@ const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Sites := preload("res://scripts/astra/smoky_sites.gd")
+# Use the existing quartz-family calibration from Astra's amethyst.
+const MINERAL_K := 2.57642645
 const FIELDS := "res://assets/astra/smoky_fields.png"
 const VIEW_AXIS := Vector3(0,0.17,1)
 const SHARED := {
@@ -106,6 +109,15 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     var grains := Batch.new()
     if "druzy" in common or "silver" in common:
         _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites)
+    Sites.publish(root,rock,crystals,spar.batch,grains)
+    var units := crystals.volume()+spar.batch.volume()
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    root.set_meta("mass",{rock=rock.batch.volume()*1.47, min=units*MINERAL_K,
+            span=bounds.get_longest_axis_size(), units=units})
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
