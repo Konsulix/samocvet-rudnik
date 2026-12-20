@@ -160,16 +160,18 @@ void fragment() {
         // A brief chromium-poor interval before the dark terminal cap.
         // Integrate the cap through both legs of a reflected path.
         vec3 axis = vec3(0.16*(tone-0.5),1.0,-0.076);
-        float level = 0.53+0.137*(salt-0.5)+0.061*(veil.x-0.5);
+        float level = 0.405+0.115*(salt-0.5);
         float a = dot(p,axis);
         float b = dot(q,axis);
-        float tip = above_layer(a,b,level)*first.w;
-        tip += above_layer(b,dot(q+bounce*ratio*leg,axis),level)*tir*leg*0.77;
-        float cap = tip/max(0.001,thickness);
-        float clear = above_layer(a,b,level-0.092)-above_layer(a,b,level-0.037);
-        vec3 ink = mix(vec3(5.2,3.54,1.94),vec3(2.57,5.91,2.88),lamp);
-        sigma = mix(sigma,ink,cap);
-        optical *= 1.0+0.31*cap-0.57*clear;
+        float c = dot(q+bounce*ratio*leg,axis);
+        float reflected_len = tir*leg*0.77;
+        float tip = above_layer(a,b,level)*first.w+above_layer(b,c,level)*reflected_len;
+        float collar = above_layer(a,b,level-0.091)*first.w
+                     + above_layer(b,c,level-0.091)*reflected_len-tip;
+        // Keep a blue transmission window under both spectra. The lamp
+        // also opens the red window, separating violet tips from wine glass.
+        vec3 ink = mix(vec3(5.9,3.68,0.92),vec3(2.06,5.73,0.78),lamp);
+        sigma += ((ink-sigma)*tip-0.74*sigma*collar)/max(0.001,thickness);
     }
     vec3 attenuation = exp2(-sigma*optical*thickness);
     vec3 tint = exp2(-sigma*0.96);
