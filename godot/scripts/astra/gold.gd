@@ -142,7 +142,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         _make_bed(seed_v,share,palette)
     smith = Gold.new(seed_v,bed)
     var cluster := Branches.new(seed_v,smith,bed,hand)
-    var composition := ["dendrite","leaf","wire","octahedron","eye" if eye else "nugget","reef"]
+    var composition := ["dendrite","leaf","wire","hopper" if hopper else "octahedron","eye" if eye else "nugget","reef"]
     root.set_meta("composition",composition[habit])
     match habit:
         Habit.FEATHER:
@@ -158,8 +158,6 @@ func _make(seed_v: int,integ: int) -> Node3D:
             _pin("floater","Floater",cluster.main)
         Habit.OCTAHEDRA:
             cluster.octahedra(hopper)
-            if hopper:
-                _pin("hopper","Hoppers",cluster.pit)
     if picks.growth=="comb" or picks.growth=="silk":
         var comb: bool = picks.growth=="comb"
         _pin(Atypical.KEY,Atypical.LABEL,cluster.overgrowth(comb))
