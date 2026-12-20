@@ -14,8 +14,9 @@ enum Guest { NONE, AMAZONITE, ALBITE }
 const ENABLE_AMAZONITE := true
 const ENABLE_ALBITE := false
 const HABITS := ["Obelisk","Gale","Japan twin","Traverse","Gwindel","Sceptre","Floater"]
-const HABIT_KEYS := ["","","twin",Atypical.KEY,"","scepter","floater"]
-const HABIT_NAMES := {Atypical.KEY:Atypical.LABEL,"twin":"Twin","scepter":"Scepter","floater":"Floater"}
+const HABIT_KEYS := ["","","twin",Atypical.KEY,"gwindel","scepter","floater"]
+const HABIT_NAMES := {Atypical.KEY:Atypical.LABEL,"twin":"Twin","gwindel":"Gwindel",
+        "scepter":"Scepter","floater":"Floater"}
 const INCLUSIONS := ["","Phantom","Rutile","Iris veil"]
 const GUESTS := ["","Amazonite","Albite"]
 
@@ -52,10 +53,11 @@ func _init(seed_v: int) -> void:
     rng.seed = seed_v ^ 0x5d3451ad
     var u := rng.randf()
     habit = Habit.OBELISK
-    for limit in [0.24,0.44,0.61,0.77,0.90]:
+    # Keep the bridge interval and reserve 0.81–0.90 for the twisted stack.
+    for limit in [0.24,0.44,0.61,0.81,0.90]:
         if u>=limit: habit += 1
     if habit==Habit.TRAVERSE:
-        var ordinary := Habit.OBELISK if u<0.71 else (Habit.GALE if u<0.74 else Habit.GWINDEL)
+        var ordinary := Habit.OBELISK if u<0.71 or u>=0.77 else Habit.GALE
         habit = Atypical.choose(u,0.61,0.07,[Habit.TRAVERSE],ordinary)
     if share.kind=="none": habit = Habit.FLOATER
     hand = -1.0 if rng.randf()<0.5 else 1.0

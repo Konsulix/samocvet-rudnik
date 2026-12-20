@@ -22,6 +22,8 @@ const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Sites := preload("res://scripts/astra/smoky_sites.gd")
 # Use the existing quartz-family calibration from Astra's amethyst.
 const MINERAL_K := 2.57642645
+# Species-specific valuation in the same point units as Scepter.
+const GWINDEL_POINTS := 2.2
 const FIELDS := "res://assets/astra/smoky_fields.png"
 const VIEW_AXIS := Vector3(0,0.17,1)
 const SHARED := {
@@ -99,6 +101,9 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     if key!="":
         genes[key] = Layout.HABIT_NAMES[key]
         var badge := 1 if plan.habit==Layout.Habit.JAPAN else 0
+        if plan.habit==Layout.Habit.GWINDEL:
+            badge = (plan.leaders-1)>>1
+            root.set_meta("astra_prices",{gwindel=GWINDEL_POINTS})
         var fraction := 0.78
         if plan.habit==Layout.Habit.SCEPTRE: fraction = 0.25
         if plan.habit==Layout.Habit.TRAVERSE: fraction = 0.18
@@ -107,16 +112,18 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
         var feature: String = Layout.INCLUSIONS[plan.inside]
         genes[feature.to_snake_case()] = feature
         sites[feature.to_snake_case()] = [_front(crystals,plan.prisms[0].pin(0.535))]
+    root.set_meta("palette","morion" if plan.morion else "smoky")
     if plan.morion:
         genes["morion"] = "Morion"
         sites["morion"] = [_front(crystals,plan.prisms[0].pin(0.91))]
     var spar := Spar.new()
     if plan.guest!=Layout.Guest.NONE:
         var guest: String = Layout.GUESTS[plan.guest]
-        genes[guest.to_snake_case()] = guest
+        root.set_meta("assoc",guest.to_snake_case())
+        genes.assoc = guest
         var anchor := spar.add_to(root,plan,seed_v)
         spar.in_glass(glass)
-        sites[guest.to_snake_case()] = [_guest_pin(spar.batch,crystals,anchor)]
+        sites.assoc = [_guest_pin(spar.batch,crystals,anchor)]
     _interior(root,plan,glass,crystals,common,genes,sites)
     var grains := Batch.new()
     if "druzy" in common or "silver" in common:
