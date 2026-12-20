@@ -28,7 +28,7 @@ func _init(spar: Batch, nursery: Growth, ore: Companion) -> void:
     if seam.group==Seam.Group.VUG:
         _wall()
     if seam.group!=Seam.Group.CREST and wall_triangle<0:
-        var key: String = ["","double_point","swallowtail","nailheads","iceland_spar","vug"][seam.group]
+        var key: String = Seam.GROUP_KEYS[seam.group]
         var fraction: float = [0.0,0.68,0.39,0.91,0.51,0.34][seam.group]
         var index := 1 if seam.group in [Seam.Group.TWIN,Seam.Group.VUG] else 0
         var gem := seam.gems[index]
@@ -49,7 +49,7 @@ func _init(spar: Batch, nursery: Growth, ore: Companion) -> void:
             point = root+up*tip*0.83
         _pin(key,Seam.GROUP_NAMES[seam.group],glass,index,point,gem.radius)
     if seam.deposit!=Seam.Deposit.NONE:
-        var key: String = ["","iron_ghost","ink_fern","snow_bands"][seam.deposit]
+        var key: String = Seam.DEPOSIT_KEYS[seam.deposit]
         var gem := seam.gems[0]
         var point := gem.center+Vector3.UP*gem.radius*0.28
         if seam.deposit==Seam.Deposit.OXIDE:
@@ -114,8 +114,8 @@ func _wall() -> void:
         if _visible(p,-1):
             var n := (c-a).cross(b-a).normalized()
             wall_triangle = k
-            genes["vug"] = Seam.GROUP_NAMES[Seam.Group.VUG]
-            grown["vug"] = [[p,n]]
+            genes["atypical"] = Seam.GROUP_NAMES[Seam.Group.VUG]
+            grown["atypical"] = [[p,n]]
             return
         attempts += 1
         if attempts>=10:
@@ -250,14 +250,14 @@ func _visible(p: Vector3,owner: int) -> bool:
 
 func _pin(key: String,title: String,source: Batch,id: int,target: Vector3,size_v: float) -> void:
     var choices: Array[Vector3] = []
-    var inside := key in ["iron_ghost","ink_fern","snow_bands"]
+    var inside := key in Seam.DEPOSIT_KEYS
     var samples := PackedFloat32Array([0.24,0.52,0.81]) if inside else PackedFloat32Array([2.0/3.0])
     var eye := EYE.normalized()
     var positions := source.positions
     for i in range(0,positions.size(),3):
         if id>=0:
             var owner := roundi(source.coords[i].x)
-            if owner!=id and not (key=="swallowtail" and owner==0):
+            if owner!=id and not (key=="twin" and owner==0):
                 continue
             if source.tints[i].b>0.9:
                 continue

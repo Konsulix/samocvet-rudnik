@@ -241,7 +241,7 @@ func inspect(sd: int) -> Seam:
         var point: Vector3 = points[key][0][0]
         var n: Vector3 = points[key][0][1]
         check(n.is_normalized() and n.dot(labels.EYE)>0.0,"pin normal "+key)
-        if key=="vug" and labels.wall_triangle>=0:
+        if key=="atypical" and labels.wall_triangle>=0:
             var bed := seam.bed
             var k := labels.wall_triangle
             var a := bed.points[bed.indices[k]]

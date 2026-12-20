@@ -11,8 +11,12 @@ enum Group { CREST, LANCE, TWIN, STEPS, SPAR, VUG }
 enum Body { HONEY, ROSE, TIDE, BLUE, FIG, CLEAR }
 enum Deposit { NONE, HEMATITE, OXIDE, MILK }
 enum Companion { NONE, AZURITE, COPPER }
-const GROUP_NAMES := ["Dogtooth","Double point","Swallowtail","Nailheads","Iceland spar","Vug"]
-const DEPOSIT_NAMES := ["","Iron ghost","Ink fern","Snow bands"]
+const ENABLE_COPPER := true
+const ENABLE_AZURITE := false
+const GROUP_KEYS := ["","atypical","twin","nailheads","iceland_spar","atypical"]
+const GROUP_NAMES := ["Dogtooth","Atypical habit","Twin","Nailheads","Iceland spar","Atypical habit"]
+const DEPOSIT_KEYS := ["","phantom","inkspots","zoned"]
+const DEPOSIT_NAMES := ["","Phantom","Dark inclusions","Zoned"]
 const COMPANION_NAMES := ["","Azurite","Copper lace"]
 # Transmission across one unit of the early and late growth, and backdrop.
 const COLOURS := [
@@ -67,8 +71,8 @@ func _init(seed_v: int) -> void:
     elif zone<0.49 and group!=Group.SPAR: deposit = Deposit.MILK
     else: deposit = Deposit.NONE
     var guest := rolls.randf()
-    if guest<0.18: companion = Companion.AZURITE
-    elif guest<0.33: companion = Companion.COPPER
+    if guest<0.18: companion = Companion.AZURITE if ENABLE_AZURITE else Companion.NONE
+    elif guest<0.33 and ENABLE_COPPER: companion = Companion.COPPER
     else: companion = Companion.NONE
     var stone := rolls.randf()
     var rock := 0 if stone<0.47 else (1 if stone<0.75 else 2)
