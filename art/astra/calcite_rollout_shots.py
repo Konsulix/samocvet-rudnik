@@ -6,7 +6,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 out = here / "_calcite/rollout"
-out.mkdir(exist_ok=True)
+out.mkdir(parents=True,exist_ok=True)
 godot = Path.home() / "Desktop/godot/Godot_v4.7.2-stable_win64_console.exe"
 
 def shoot(key, more):
@@ -24,7 +24,12 @@ def shoot(key, more):
     if code:
         raise SystemExit(code)
     log = (out / f"{key}.log").read_text(encoding="utf-8", errors="replace")
-    if "SCRIPT ERROR" in log or log.count("CAPTURE ")!=len(more)+1:
+    if sd!=key and log.count("OURLIFE seed ") != len(more)+1:
+        raise RuntimeError(f"Missing life layer in {key}.log")
+    if "SHADER ERROR" in log or "SCRIPT ERROR" in log or log.count("CAPTURE ")!=len(more)+1:
         raise RuntimeError(f"Check {key}.log")
 
-shoot(sys.argv[1], sys.argv[2:])
+for life in (False, True):
+    keys = [k for k in sys.argv[1:] if k.startswith("life") == life]
+    if keys:
+        shoot(keys[0], keys[1:])

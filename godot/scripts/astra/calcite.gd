@@ -58,7 +58,19 @@ static func rock_share(seed_v: int) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x45b7e11,Vector3(0.21,0.42,0.61))
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
-    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
+    # This branch's card adapter does not invoke the optional bridge.
+    # Load it only for requested layers, after the game autoloads exist.
+    var kinds: Array = opts.get("astra_life",[])
+    for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("astra_life="):
+            kinds = Array(arg.trim_prefix("astra_life=").split(",",false))
+    var bridge: GDScript
+    if not kinds.is_empty():
+        bridge = load("res://scripts/astra/our_life.gd")
+        if bridge.get("kinds")!=kinds: bridge.set("kinds",kinds)
+    var root := new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
+    if bridge: bridge.call("grow",root,seed_v)
+    return root
 
 func _make(seed_v: int, integ := 100) -> Node3D:
     var share := rock_share(seed_v)

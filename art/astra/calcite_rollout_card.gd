@@ -25,8 +25,6 @@ func play() -> void:
         adapter.call("close")
         await create_timer(0.65).timeout
         stone=null
-        var bridge := load("res://scripts/astra/our_life.gd") as GDScript
-        bridge.set("kinds",["moss","fern","flowers","fungi","lichen","flies"] if key.begins_with("life") else [])
         var sd := int(key.trim_prefix("life"))
         dest=dest.get_base_dir().path_join(key+".png")
         adapter.call("show_card",sd)
@@ -56,7 +54,7 @@ func capture() -> void:
             quit(2)
             return
         await create_timer(0.75).timeout
-    await create_timer(3.0).timeout
+    await create_timer(4.5).timeout
     var live := stone.has_meta("sprout")
     var buds := []
     if live:
@@ -71,6 +69,29 @@ func capture() -> void:
             root.push_input(tap,true)
         await create_timer(5.65).timeout
         for mat in buds: print("PULSE ",mat.get_shader_parameter("grow_h")," ",mat.get_shader_parameter("grow_heat"))
+    # Stop on the nearest landing of the actual flight, without moving
+    # either the model or the perch off its trajectory.
+    for pilot in stone.get_children():
+        if not pilot.has_method("update_pose") or pilot.sites.is_empty(): continue
+        pilot.set_process(false)
+        var landing := 0
+        for i in pilot.sites.size():
+            if pilot.sites[i][0].z>pilot.sites[landing][0].z: landing=i
+        for frame in 600*(pilot.sites.size()+1):
+            pilot.update_pose(1.0/60)
+            if pilot.next==landing and pilot.clock>pilot.duration+0.6: break
+        print("LAND ",pilot.fly.spot[2])
+    # Centre the front of the card at a repeatable camera angle.
+    if is_instance_valid(stone):
+        var bounds := AABB()
+        for item in stone.get_children():
+            if item is MeshInstance3D and not item.has_meta("sprout"):
+                var box: AABB = item.transform*item.get_aabb()
+                bounds = bounds.merge(box) if bounds.has_volume() else box
+        var center := bounds.get_center()
+        var local := stone.global_basis.orthonormalized().transposed()*Basis(Vector3.RIGHT,0.18)*Basis(Vector3.UP,0.13)
+        stone.transform *= Transform3D(local,center-local*center)
+        await process_frame
     await RenderingServer.frame_post_draw
     var shot := root.get_texture().get_image()
     print("CAPTURE ",dest," ",shot.get_size()," ",error_string(shot.save_png(dest)))
