@@ -17,16 +17,28 @@ uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float phase;
 #include "res://shaders/astra/common/limonite.gdshaderinc"
 
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+uniform bool zoned = false;
+uniform float eclipse_id = -1.0;
+uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
+uniform float flank;
+const vec4 spin = vec4(0.,0.,0.,1.);
+const mat3 frame = mat3(1.);
+#include "res://shaders/astra/common/optics.gdshaderinc"
+#define ECLIPSE_MOTION 1.0
+#include "res://shaders/astra/common/eclipse.gdshaderinc"
+
 varying vec3 site;
 varying flat vec3 across;
 varying flat float index_c;
-varying vec4 growth;
+varying vec4 details_v;
 
 void vertex() {
     site = VERTEX;
     across = normalize(mat3(MODELVIEW_MATRIX)*CUSTOM0.xyz);
     index_c = CUSTOM0.w;
-    growth = CUSTOM1;
+    details_v = CUSTOM1;
 }
 
 // Analytic photography tent. Two soft boxes with black flags, a warm
@@ -57,9 +69,9 @@ vec3 tent(vec3 r, float blur) {
     studio += vec3(0.46,0.43,0.37)*smoothstep(0.12,0.92,-r.z);
     float black = window(x+0.46*y,-0.23,0.015,0.029+blur);
     float rail = x-0.18*y+0.26*r.z;
-    float frame = window(rail,0.51,0.655,0.012+blur);
+    float frame_line = window(rail,0.51,0.655,0.012+blur);
     float edge_light = window(rail,-0.025,0.036,0.014+blur)*smoothstep(-0.74,0.57,y);
-    studio *= 1.0-0.73*frame;
+    studio *= 1.0-0.73*frame_line;
     studio += vec3(1.7,1.58,1.38)*edge_light;
     studio *= 1.0-0.87*black;
     float line = window(a-0.18*x,-0.31,-0.235,0.014+blur)*smoothstep(-0.59,0.23,r.z);
@@ -127,13 +139,13 @@ void fragment() {
     float bevel = smoothstep(0.77,0.98,COLOR.b);
     float scar = window(COLOR.b,0.54,0.72,0.023);
     float hopper = window(COLOR.b,0.10,0.43,0.034);
-    float size = growth.y;
-    float offset = growth.w;
-    vec2 uv = UV*growth.z*(0.37+0.21*min(size,0.88))+vec2(facet_phase*1.94,offset*2.65);
+    float size = details_v.y;
+    float offset = details_v.w;
+    vec2 uv = UV*details_v.z*(0.37+0.21*min(size,0.88))+vec2(facet_phase*1.94,offset*2.65);
     vec4 field = texture(etch,uv);
     vec4 crust = texture(etch,uv*vec2(0.39,0.47)+vec2(0.2,facet_phase));
     vec4 fine = texture(etch,uv*2.27+offset);
-    float lip = 1.0-smoothstep(0.0,0.17,growth.x);
+    float lip = 1.0-smoothstep(0.0,0.17,details_v.x);
     lip *= (1.0-hopper)*(1.0-bevel);
     float ridge = (field.r-0.5)+0.47*(crust.r-0.5)+0.23*(fine.r-0.5);
     float trace = (field.g-0.5)+0.65*(crust.g-0.5);
@@ -175,6 +187,14 @@ void fragment() {
     vec3 pos = to_view*site*inversesqrt(dot(to_view[0],to_view[0]))*0.51;
     vec3 sample_dir = normalize(ray+pos);
     float blur = 0.017+wear*0.037+weather*0.09+scar*0.061;
+    vec3 stain_zone = vec3(0.0);
+    float base_zone = 0.0;
+    if (zoned && index_c < 8.0) {
+        vec4 host = solids[int(index_c+0.5)];
+        float level = 0.5+0.43*dot(site-host.xyz,up)/host.w;
+        base_zone = growth_zones(level,crust.b,gold,vec3(0.94,1.35,0.76),vec3(-0.02,-0.13,-0.25),stain_zone);
+        blur += 0.18*base_zone+0.088*max(stain_zone.x,0.0);
+    }
     vec3 sky = tent(sample_dir,blur);
     float height = dot(site,up);
     float ground = smoothstep(0.18,0.81,-dot(local_ray,up)-0.25*height);
@@ -189,15 +209,21 @@ void fragment() {
         clamp(gold*0.61+facet_phase*0.32+0.13*offset,0.0,1.0));
     vec3 patina = mix(vec3(0.48,0.26,0.089),vec3(0.171,0.116,0.085),weather);
     f0 = mix(f0,patina,weather*wear*0.82);
-    if (peacock) {
+    if (zoned) {
+        f0 = mix(f0,vec3(0.34,0.19,0.092),base_zone*0.87);
+        f0 = min(f0*exp(-stain_zone),vec3(1.0));
+    }
+    if (peacock && (UV2.y>0.0 || irid_area>=0.9999)) {
         float depth = 0.29*field.b+0.55*crust.b+0.156*length(UV)+0.125*facet_phase+0.079*lip+0.089*offset-0.065;
-        float film = smoothstep(0.51,0.67,depth)*(1.0-0.91*bevel);
+        float edge = UV2.y-UV2.x+0.12*ridge+0.24*(crust.b-0.5);
+        float film = irid_area>=0.9999 ? 1.0 : smoothstep(-0.08,0.08,edge);
         float angle = clamp(dot(n,VIEW),0.0,1.0);
         float t = clamp((depth-0.49)*2.03+0.12*(1.0-angle),0.0,1.0);
         vec3 metal = mix(vec3(0.75,0.34,0.134),vec3(0.372,0.129,0.221),smoothstep(0.1,0.42,t));
         metal = mix(metal,vec3(0.072,0.139,0.453),smoothstep(0.37,0.61,t));
         metal = mix(metal,vec3(0.067,0.367,0.354),smoothstep(0.63,0.92,t));
-        f0 = mix(f0,metal,film);
+        vec3 fire = rainbow(UV2,UV*vec2(1.35,0.38),angle,field.rgb,offset,0.34);
+        f0 = mix(f0,metal,film)+fire;
     }
     f0 = mix(f0,vec3(0.43,0.24,0.101),0.53*halt);
     vec3 reflectance = mix(f0,vec3(1.0),fresnel);
@@ -213,6 +239,12 @@ void fragment() {
         METALLIC = 1.0-deposit.a;
         ROUGHNESS = mix(ROUGHNESS,0.86,deposit.a);
         radiance *= 1.0-deposit.a;
+    }
+    if (anomaly>=0.0 && abs(index_c-eclipse_id)<0.25) {
+        vec4 host = solids[int(eclipse_id)];
+        vec3 incident = -normalize(transpose(to_view)*VIEW);
+        radiance = eclipse(radiance,site-host.xyz,incident,host.w*3.0,host.w,
+            vec3(0.0),f0,0.0,gold,anomaly);
     }
     EMISSION = radiance;
 }

@@ -10,6 +10,7 @@ const Growth := preload("res://scripts/astra/pyrite_growth.gd")
 const Barite := preload("res://scripts/astra/pyrite_barite.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
@@ -135,9 +136,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         _mark(Atypical.KEY,Atypical.LABEL,pin)
     elif not KEYS[form].is_empty():
         _mark(KEYS[form],NAMES[form],pin)
-    if traits.peacock:
-        var anchor := crystals[1] if form in [Form.CLUSTER,Form.RIDGE,Form.ELBA] else crystals[0]
-        _mark("irid","Rainbow film",_visible(metal,_spot(anchor,pin)))
+    _finish_film(root,seed_v)
     sites = Sites.new(seed_v,bed.rock,bed.lip,PackedVector4Array(),metal,
             barite.mesh if barite else Batch.new())
     var common := _deposits(seed_v,root)
@@ -151,6 +150,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if not rust.is_empty():
         mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
         mat.set_shader_parameter("phase",bed.phase)
+    _surface(root,seed_v,mat,pin)
     metal.finish(root,"Pyrite",mat,"crystal")
     if barite:
         barite.finish(root)
@@ -183,6 +183,8 @@ func _free_crystal(seed_v: int, integ: int, share: Dictionary) -> Node3D:
         _mark("pyritohedron","Pyritohedron",_spot(gem,pin))
     var mat := Crystal.metal(crystals,Vector3.UP,Vector3.ZERO,traits.gold,traits.peacock)
     mat.set_shader_parameter("free_crystal",true)
+    _finish_film(root,seed_v)
+    _surface(root,seed_v,mat,pin)
     metal.finish(root,"Pyrite",mat,"crystal")
     _mass(root)
     Floater.publish(root)
@@ -192,6 +194,57 @@ func _free_crystal(seed_v: int, integ: int, share: Dictionary) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("3b406b") if traits.peacock else Color("644628"))
     return root
+
+# Preserve the original peacock draw. UV is already the striation chart,
+# so use a separate face list for Rainbow. Our fans store the centre second.
+func _finish_film(root: Node3D, sd: int) -> void:
+    var film := Rainbow.new()
+    root.set_meta("irid_area",0.0)
+    if not traits.peacock: return
+    var shell := Batch.new()
+    var count := metal.positions.size() if form==Form.SUN else crystals[-1].end
+    while count>0 and metal.optical[count*4-1]==9: count-=3
+    shell.positions = metal.positions.slice(0,count)
+    shell.normals = metal.normals
+    shell.tints = metal.tints
+    shell.coords.resize(count)
+    for i in range(0,count,3):
+        shell.coords[i] = Vector2(metal.optical[4*i+3],0)
+        shell.positions[i] = metal.positions[i+1]
+        shell.positions[i+1] = metal.positions[i]
+    film.coat(sd,shell,1.0,0.045)
+    if film.pin.is_empty(): return
+    if not shell.film.is_empty():
+        metal.film = shell.film
+        metal.film.resize(metal.positions.size())
+        for i in range(0,count,3):
+            metal.film[i+1] = shell.film[i]
+            metal.film[i] = shell.film[i+2]
+    root.set_meta("irid_area",film.area)
+    _mark("irid",film.label(),_visible(metal,film.pin))
+
+func _surface(root: Node3D, sd: int, mat: ShaderMaterial, pin: Array) -> void:
+    mat.set_shader_parameter("irid_area",root.get_meta("irid_area"))
+    if sd==1: return
+    var roll_v := RandomNumberGenerator.new()
+    roll_v.seed = sd ^ 0x7d43211
+    if roll_v.randf()<0.144 and genes.size()<5:
+        mat.set_shader_parameter("zoned",true)
+        _mark("zoned","Zoned",pin)
+    # A moving reflection on the broad faces of one solid. No volume,
+    # refraction or window into a neighbour through the metal.
+    roll_v.seed = sd ^ 0x6a12b
+    if roll_v.randf()<0.074 and genes.size()<5:
+        var lead := 1 if crystals[0].habit==Crystal.Habit.HOPPER else 0
+        mat.set_shader_parameter("eclipse_id",float(lead))
+        mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
+        mat.set_shader_parameter("anomaly",roll_v.randf())
+        mat.set_shader_parameter("flank",hand)
+        mat.set_shader_parameter("eclipse_tint",Vector3(0.13,0.83,1.0))
+        mat.set_shader_parameter("eclipse_cube",true)
+        mat.set_shader_parameter("eclipse_scale",1.24)
+        mat.set_shader_parameter("eclipse_density_scale",1.0)
+        _mark("anomaly","Anomaly",_visible(metal,_spot(crystals[lead])))
 
 # The game uses a calibrated mineral contribution, but needs the unscaled
 # mineral volume separately. The thin outer deposits affect only the span.
