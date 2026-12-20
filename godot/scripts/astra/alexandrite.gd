@@ -5,6 +5,7 @@ extends RefCounted
 const TITLE := "Alexandrite"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Prism := preload("res://scripts/astra/alex_prism.gd")
+const Mica := preload("res://scripts/astra/alex_mica.gd")
 const Matrix := preload("res://scripts/astra/alex_matrix.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const CAPACITY := 12
@@ -95,6 +96,7 @@ func _grow(seed_v: int) -> Node3D:
     root.set_meta("rock_share",share)
     root.set_meta("composition",LAYOUTS[form])
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
+    Mica.new(seed_v,bed,gems)
     _assemble(root)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -151,6 +153,14 @@ func _plant(x: float,z: float,axis: Basis,dims: Vector3,exposure: float,habit :=
     var base := bed.point(x*size.x*mirror,z*size.z)
     var gem := _make(base,axis,dims,_habit() if habit==Vector4.ZERO else habit)
     gem.centre += bed.frame.y*gem.extent(-bed.frame.y)*exposure
+    # Check the sloping foot against the height map under the actual
+    # corners, not only the centre of the seam.
+    var overlap := -INF
+    for polygon in gem.cut.faces:
+        for v in polygon:
+            var site := bed.frame.transposed()*gem.world(v)
+            overlap = maxf(overlap,bed.elevation(site.x,site.z)-site.y)
+    gem.centre -= bed.frame.y*clampf(gem.abc.y*0.23-overlap,0.0,gem.abc.y*0.39)
     return gem
 
 func _young(x: float,z: float,h: float) -> void:

@@ -49,8 +49,11 @@ void fragment() {
     color *= clamp(0.764+0.31*bump.z+0.47*bump.y-0.38*bump.x,0.21,1.51);
     float spot = 0.52+0.66*layer;
     if (COLOR.b>0.22) {
-        color = mix(color,vec3(0.156,0.114,0.070)*(0.43+marble.g*1.56),COLOR.b*0.41);
-        color *= 0.48+0.76*COLOR.g;
+        vec3 schiller = mix(vec3(0.112,0.120,0.132),vec3(0.30,0.193,0.091),COLOR.r);
+        float sheen = smoothstep(0.56,0.88,COLOR.b);
+        vec3 flake = schiller*(0.21+1.12*COLOR.g)*(0.56+marble.g+0.36*scan.r);
+        color = mix(color,flake,0.73+0.22*sheen);
+        color *= 0.35+0.94*COLOR.g;
     }
     float light = (0.092+0.908*contact)*(0.53+0.49*side);
     ALBEDO = color*light;
