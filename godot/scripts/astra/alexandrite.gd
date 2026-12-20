@@ -1,0 +1,288 @@
+## Colour-change chrysoberyl. Layout, matrix size, weathering and inclusions
+## have independent seeded draws. No mutable resources are shared by finds.
+extends RefCounted
+
+const TITLE := "Alexandrite"
+const Batch := preload("res://scripts/astra/batch.gd")
+const Prism := preload("res://scripts/astra/alex_prism.gd")
+const Matrix := preload("res://scripts/astra/alex_matrix.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const CAPACITY := 12
+
+enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
+enum Core { PLAIN, SILK, SUN, FERN }
+const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio"]
+const CORES := ["Plain","Cat's eye","Sun core","Gold fern"]
+
+var rng := RandomNumberGenerator.new()
+var attrition := RandomNumberGenerator.new()
+var bed: Matrix
+var gems: Array[Prism] = []
+var form := Form.PRISM
+var core := Core.PLAIN
+var genes := {}
+var grown := {}
+var refs := {}
+var share: Dictionary
+var mirror: float
+var age: float
+var tone: float
+var grade: float
+var size: Vector3
+var yaw: float
+var pitch: float
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x201ae891,Vector3(0.27,0.52,0.71))
+
+static func set_lamp(root: Node3D, k: float) -> void:
+    if is_instance_valid(root):
+        var glass := root.get_meta("alex_glass",null) as ShaderMaterial
+        if glass:
+            glass.set_shader_parameter("lamp",clampf(k,0.0,1.0))
+
+static func build(seed_v: int) -> Node3D:
+    return new()._grow(seed_v)
+
+func _f(low: float, high: float) -> float:
+    return rng.randf_range(low,high)
+
+func _grow(seed_v: int) -> Node3D:
+    share = rock_share(seed_v)
+    rng.seed = seed_v ^ 0x3741898a
+    attrition.seed = seed_v ^ 0x431acd03
+    var traits := RandomNumberGenerator.new()
+    traits.seed = seed_v ^ 0x621039af
+    var roll := traits.randf()
+    if roll<0.20:
+        form = Form.TRILLING
+    elif roll<0.37:
+        form = Form.FAN
+    elif roll<0.52:
+        form = Form.PASS
+    elif roll<0.64:
+        form = Form.VEIN
+    elif roll<0.74:
+        form = Form.FOLIO
+    var feature := traits.randf()
+    if feature<0.16:
+        core = Core.SILK
+    elif feature<0.30:
+        core = Core.SUN
+    elif feature<0.46:
+        core = Core.FERN
+    var clarity := traits.randf()
+    age = attrition.randf_range(0.014,0.089) if clarity<0.049 else (
+        attrition.randf_range(0.72,0.96) if clarity<0.22 else attrition.randf_range(0.23,0.71))
+    tone = traits.randf()
+    grade = traits.randf()
+    mirror = 1.0 if _f(0,1)<0.5 else -1.0
+    yaw = mirror*_f(0.17,0.49)
+    pitch = _f(-0.49,0.055)
+    _matrix(seed_v)
+    match form:
+        Form.TRILLING: _trilling()
+        Form.FAN: _fan()
+        Form.PASS: _pass()
+        Form.VEIN: _vein()
+        Form.FOLIO: _folio()
+        _: _prism()
+    if core!=Core.PLAIN:
+        var key := ["","silk","sun","fern"][core] as String
+        _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
+    var root := Node3D.new()
+    root.name = TITLE
+    root.set_meta("rock_share",share)
+    root.set_meta("composition",LAYOUTS[form])
+    root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
+    _assemble(root)
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",grown)
+    return root
+
+func _matrix(seed_v: int) -> void:
+    var tilt := _f(0.11,0.37)
+    var roll := mirror*_f(-0.37,0.21)
+    size = Vector3(_f(0.83,0.96),_f(0.48,0.77),_f(0.55,0.74))
+    if form==Form.FAN:
+        size.x *= 1.09
+        size.y *= 0.81
+        roll *= 0.7
+    if form==Form.PASS:
+        size.x *= 1.23
+        roll = mirror*_f(-0.47,-0.17)
+        size.y *= 0.91
+    if form==Form.VEIN:
+        size = Vector3(_f(1.11,1.29),_f(0.35,0.57),_f(0.54,0.70))
+        tilt = _f(0.77,1.15)
+        roll = mirror*_f(0.48,1.19)
+    if form==Form.FOLIO:
+        tilt = _f(0.26,0.52)
+        size.y *= 0.82
+    var frame := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,tilt)*Basis(Vector3.UP,_f(-0.21,0.20))
+    var margin := Vector3(1.26,1.0,1.34)
+    if share.kind=="compact":
+        margin = Vector3.ONE
+    elif share.kind=="wide":
+        margin = Vector3(1.54,1.0,1.72)
+    bed = Matrix.new(seed_v,frame,size*margin)
+
+func _face(twist: float, lean: float, turn: float) -> Basis:
+    return Basis(Vector3.UP,turn)*Basis(Vector3.RIGHT,lean)*Basis(Vector3.BACK,twist)
+
+func _mark(id: String, label: String, index: int, spot: Vector3) -> void:
+    genes[id] = label
+    refs[id] = [index,spot]
+
+func _habit() -> Vector4:
+    var corner := _f(1.31,1.72)
+    return Vector4(corner,_f(1.46,1.85),_f(1.51,1.83),corner+_f(0.52,0.79))
+
+func _make(p: Vector3, basis: Basis, dims: Vector3, outline: Vector4) -> Prism:
+    var wear := age+attrition.randf_range(-0.11,0.16)
+    if gems.is_empty() and core!=Core.PLAIN:
+        wear *= 0.73
+    var color := grade+attrition.randf_range(-0.20,0.20)
+    var gem := Prism.new(p,basis,dims,outline,wear,color,attrition)
+    gems.append(gem)
+    return gem
+
+func _plant(x: float,z: float,axis: Basis,dims: Vector3,exposure: float,habit := Vector4.ZERO) -> Prism:
+    var base := bed.point(x*size.x*mirror,z*size.z)
+    var gem := _make(base,axis,dims,_habit() if habit==Vector4.ZERO else habit)
+    gem.centre += bed.frame.y*gem.extent(-bed.frame.y)*exposure
+    return gem
+
+func _young(x: float,z: float,h: float) -> void:
+    var frame := _face(-x*mirror*_f(0.32,1.18),_f(-0.65,0.15),_f(-0.68,0.68))
+    _plant(x,z,frame,Vector3(_f(0.43,0.81),1.0,_f(0.29,0.63))*h,_f(0.19,0.58))
+
+func _prism() -> void:
+    var dims := Vector3(_f(0.43,0.65),_f(0.62,0.87),_f(0.29,0.46))
+    _plant(_f(-0.20,0.06),_f(-0.18,0.04),_face(mirror*_f(0.05,0.56),pitch,yaw),dims,_f(0.52,0.79))
+    if rng.randf()<0.79:
+        _young(_f(0.46,0.65),_f(-0.13,0.33),_f(0.17,0.36))
+    if rng.randf()<0.64:
+        _young(_f(-0.65,-0.41),_f(0.26,0.49),_f(0.122,0.24))
+
+func _trilling() -> void:
+    # Three individuals share the broad face, but differ in height, tilt
+    # and termination. Narrow ends leave genuine concave twin junctions.
+    var twist := mirror*_f(-0.43,0.40)
+    var front := _face(twist,pitch,yaw)
+    var dims := Vector3(_f(0.38,0.49),_f(0.68,0.82),_f(0.214,0.33))
+    var shape := Vector4(_f(1.44,1.65),_f(1.61,1.86),_f(1.46,1.75),_f(2.07,2.24))
+    var lead := _plant(_f(-0.12,0.11),-0.09,front,dims,_f(0.40,0.63),shape)
+    for side: float in [-1.0,1.0]:
+        var turn := Basis(Vector3.BACK,side*_f(1.01,1.079))
+        var drift := Basis(Vector3.UP,-side*_f(0.064,0.19))*Basis(Vector3.RIGHT,_f(-0.13,0.13))
+        var shift := Vector3(_f(-0.045,0.045),_f(-0.078,0.064),_f(-0.098,-0.051))
+        var span := dims*Vector3(_f(0.85,1.0),_f(0.88,1.04),_f(0.81,1.07))
+        _make(lead.centre+front*shift,front*turn*drift,span,shape)
+    _mark("trilling","Trilling",1,Vector3(0.05,0.81,0.34))
+    if rng.randf()<0.63:
+        _young(_f(0.32,0.61),_f(0.35,0.52),_f(0.15,0.27))
+
+func _fan() -> void:
+    var front := _face(mirror*_f(0.09,0.31),pitch*0.68,yaw*0.62)
+    var lead := _plant(-0.12,-0.18,front,Vector3(_f(0.25,0.36),_f(0.72,0.91),_f(0.225,0.38)),0.58)
+    for i in [1,-1,2,-2]:
+        if i==-2 and rng.randf()<0.36:
+            continue
+        var a := float(i)
+        var s := absf(a)
+        var frame := front*Basis(Vector3.BACK,-a*mirror*_f(0.38,0.57))*Basis(Vector3.UP,_f(-0.34,0.32))
+        var length := lead.abc.y*(1.0-_f(0.157,0.217)*s)
+        var gem := _plant(a*0.306,-0.16+0.12*s,frame,Vector3(_f(0.166,0.257),length,_f(0.135,0.24)),0.55)
+        gem.centre += bed.frame.x*(a*mirror*0.052)
+    _mark("fan","Crystal fan",1,Vector3(0.0,0.74,0.68))
+    _young(_f(0.08,0.32),_f(0.34,0.53),_f(0.20,0.38))
+    if rng.randf()<0.56:
+        _young(-0.37,0.32,_f(0.13,0.25))
+
+func _pass() -> void:
+    var span := _f(0.72,0.91)
+    var lead := _plant(-0.39,-0.12,_face(mirror*_f(0.08,0.38),pitch,yaw),
+        Vector3(_f(0.32,0.47),span,_f(0.26,0.39)),_f(0.56,0.78))
+    var other := _face(-mirror*_f(0.21,0.61),_f(-0.39,0.07),-yaw*_f(0.61,1.21))
+    _plant(_f(0.29,0.49),_f(-0.04,0.23),other,lead.abc*Vector3(0.83,_f(0.65,0.91),0.84),0.59)
+    _mark("pass","Twin peaks",1,Vector3(0.0,0.52,0.81))
+    _young(_f(-0.05,0.18),0.34,_f(0.15,0.26))
+    if rng.randf()<0.57:
+        _young(-0.63,0.29,_f(0.156,0.29))
+
+func _vein() -> void:
+    # A steep hanging wall with plates growing obliquely out of one seam.
+    var lead := _face(mirror*_f(-0.87,0.43),pitch,yaw)
+    _plant(-0.045,0.012,lead,Vector3(_f(0.28,0.36),_f(0.40,0.51),0.22),0.51)
+    for x: float in [0.51,-0.49,0.24,-0.26,0.67,-0.68]:
+        var z := _f(-0.32,0.28)
+        if absf(x)<0.31:
+            z = signf(x)*_f(0.39,0.58)
+        var axis := lead*Basis(Vector3.BACK,_f(-1.28,1.42))*Basis(Vector3.UP,_f(-0.54,0.51))
+        var h := _f(0.24,0.355) if absf(absf(x)-0.50)<0.04 else _f(0.113,0.213)
+        _plant(x,z,axis,Vector3(_f(0.53,0.83),1.0,_f(0.38,0.72))*h,_f(0.26,0.58))
+    _mark("vein","High vein",1,Vector3(0.0,0.42,0.60))
+
+func _folio() -> void:
+    var turn := _f(0.22,0.62)
+    var books := rng.randi_range(3,5)
+    var h := _f(0.58,0.72)
+    var phase := _f(-0.42,0.45)
+    var normal := (bed.frame.y*0.77+Vector3.BACK*0.47+mirror*Vector3.LEFT*0.23).normalized()
+    var base := Basis(Quaternion(Vector3.BACK,normal))*Basis(Vector3.BACK,phase)
+    var anchor := bed.point(-0.085*mirror,-0.24)
+    var thick := _f(0.109,0.176)
+    var shape := Vector4(1.39,1.78,1.75,2.25)
+    for j in books:
+        var order := books-1-j
+        var frac := order/float(books-1)
+        var axis := base*Basis(Vector3.BACK,mirror*turn*order)*Basis(Vector3.RIGHT,_f(-0.062,0.066))
+        var centre := anchor+normal*(0.012+1.49*thick*order)+base.x*mirror*frac*_f(-0.20,-0.08)
+        var span := h*(1.14-0.41*frac)
+        _make(centre,axis,Vector3(span*_f(0.66,0.91),span,thick),shape)
+    _mark("folio","Folio",1,Vector3(0.41,0.65,0.45))
+    if rng.randf()<0.67:
+        _young(0.64,0.26,_f(0.131,0.23))
+
+func _assemble(root: Node3D) -> void:
+    var centres := PackedVector4Array()
+    var sizes := PackedVector4Array()
+    var spins := PackedVector4Array()
+    var habits := PackedVector4Array()
+    var scars := PackedVector4Array()
+    var batch := Batch.new()
+    for i in gems.size():
+        var gem := gems[i]
+        gem.draw(batch,i)
+        var p := gem.centre
+        var a := gem.abc
+        var q := gem.axes.get_rotation_quaternion()
+        centres.append(Vector4(p.x,p.y,p.z,a.length()))
+        spins.append(Vector4(-q.x,-q.y,-q.z,q.w))
+        sizes.append(Vector4(a.x,a.y,a.z,gem.chromium))
+        habits.append(gem.habit)
+        scars.append_array(gem.scars)
+    for key in refs:
+        var pin: Array = refs[key]
+        grown[key] = [gems[pin[0]].window(batch,pin[1])]
+    centres.resize(CAPACITY)
+    sizes.resize(CAPACITY)
+    spins.resize(CAPACITY)
+    habits.resize(CAPACITY)
+    scars.resize(CAPACITY*2)
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/alexandrite.gdshader")
+    mat.set_shader_parameter("centres",centres)
+    mat.set_shader_parameter("sizes",sizes)
+    mat.set_shader_parameter("spins",spins)
+    mat.set_shader_parameter("habit",habits)
+    mat.set_shader_parameter("scars",scars)
+    mat.set_shader_parameter("core",core)
+    mat.set_shader_parameter("tone",tone)
+    mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))
+    mat.set_shader_parameter("silk",load("res://assets/astra/alex_silk.png"))
+    bed.finish(root,mat,centres,spins,sizes)
+    batch.finish(root,"Chrysoberyl",mat,"crystal")
+    batch.set_mass(root,bed.rock,1.79,3.72)
+    root.set_meta("alex_glass",mat)
