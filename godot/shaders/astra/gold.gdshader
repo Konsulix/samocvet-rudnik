@@ -14,6 +14,23 @@ uniform sampler3D surrounds : filter_linear, repeat_disable;
 uniform vec3 volume_origin;
 uniform float volume_scale;
 
+uniform float irid_area;
+uniform vec2 zone;
+uniform vec3 ink_origin;
+
+// The metal is authored in specimen space. Project the travelling ink
+// onto the surface in this fixed frame, using the existing etch texture.
+const mat3 frame = mat3(1.0);
+const vec4 spin = vec4(0.0,0.0,0.0,1.0);
+const float flank = 1.0;
+#include "res://shaders/astra/common/optics.gdshaderinc"
+#define growth fields
+#define ECLIPSE_MOTION 1.0
+#include "res://shaders/astra/common/eclipse.gdshaderinc"
+#undef growth
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+
 varying vec3 site;
 varying vec3 position_view;
 varying vec3 normal_site;
@@ -26,9 +43,9 @@ uniform vec3 coat_center;
 
 // A small rotation around the rock contact. Use the same rotation on
 // the normals, leaving the assay, etch and film in rest coordinates.
-vec3 bend(vec3 p, vec3 spin) {
-    vec3 step1 = cross(spin,p);
-    return p + step1 + 0.5*cross(spin,step1);
+vec3 bend(vec3 p, vec3 turn_vector) {
+    vec3 step1 = cross(turn_vector,p);
+    return p + step1 + 0.5*cross(turn_vector,step1);
 }
 
 void stir(inout vec3 p, inout vec3 n, float stem, highp float clock) {
@@ -58,9 +75,9 @@ void stir(inout vec3 p, inout vec3 n, float stem, highp float clock) {
     }
     float side = fract(stem*0.57+choice)<0.5 ? -1.0 : 1.0;
     float angle = (lift - 0.105*settle)*(0.104+0.078*rank);
-    vec3 spin = vec3((choice-0.5)*angle,0.138*curl*reach,angle)*side*free_tip;
-    p = pivot + bend(arm,spin);
-    n = bend(n,spin);
+    vec3 turn_vector = vec3((choice-0.5)*angle,0.138*curl*reach,angle)*side*free_tip;
+    p = pivot + bend(arm,turn_vector);
+    n = bend(n,turn_vector);
 }
 
 void vertex() {
@@ -113,6 +130,7 @@ vec3 room(vec3 ray,float rough) {
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h< -999.0) discard;
     vec3 p = site+assay.w;
     vec3 axis = normalize(normal_site);
     vec3 w = axis*axis;
@@ -148,6 +166,13 @@ void fragment() {
     vec3 n = normalize(NORMAL+growth+object_to_view*slope*(0.053+0.35*wear+0.28*pit)*(1.0-0.35*facets));
     vec3 r = reflect(-VIEW,n);
     vec3 ray = normalize(r+position_view*0.205);
+    vec3 bands = vec3(0.0);
+    float matte = 0.0;
+    if (zone.y>zone.x) {
+        float level = (site.y-zone.x)/(zone.y-zone.x);
+        matte = growth_zones(level,wide.b,fract(assay.w),vec3(1,0,0),vec3(0,1,0),bands);
+        rough = min(1.0,rough+0.42*matte+0.22*bands.r);
+    }
     vec3 incident = room(ray,rough);
     // Only the reflected ray sees another ribbon (a second, warmer
     // reflection) or a piece of darker, diffuse rock instead of the sky.
@@ -161,6 +186,11 @@ void fragment() {
     vec2 nearby = texture(surrounds,loc+bias*0.175).rg;
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
     vec3 f0 = mix(vec3(1.0,0.456,0.047),vec3(1.0,0.595,0.092),assay.y);
+    if (zone.y>zone.x) {
+        f0 = mix(f0,vec3(0.87,0.27,0.088),0.87*matte);
+        f0 = mix(f0,vec3(0.66,0.135,0.055),min(1.0,bands.r));
+        f0 = mix(f0,vec3(1.0,0.77,0.32),bands.g);
+    }
     float height = (strata*site).y;
     if (alloy_scale>0.0) {
         // A late silver-rich cap. The scalloped front cuts across folds
@@ -183,7 +213,7 @@ void fragment() {
         delta -= film_drift;
         float reach = length(delta*vec3(0.84,1.21,1.0));
         float island = reach+0.51*(wide.b-0.5)+0.30*(data.b-0.5)-0.25*pit;
-        float cover = 1.0-smoothstep(0.72,1.10,island);
+        float cover = irid_area>=1.0 ? 1.0 : 1.0-smoothstep(0.72,1.10,island);
         // The optical path through the skin shortens at grazing angles.
         // Broken edges show copper, then violet, then blue-green.
         float cos_i = clamp(dot(n,VIEW),0.0,1.0);
@@ -208,5 +238,15 @@ void fragment() {
     sky *= 1.0-0.31*min(1.0,nearby.r+nearby.g);
     float oxide = assay.z*smoothstep(0.60,0.97,wide.a*0.5+0.65*pit+0.30*wide.b);
     vec3 gold = incident*fresnel*mix(f0*0.32,vec3(1.0),sky)*sky;
-    ALBEDO = mix(gold,gold*vec3(0.34,0.164,0.073),oxide);
+    gold = mix(gold,gold*vec3(0.34,0.164,0.073),oxide);
+    if (anomaly>=0.0) {
+        vec3 local = site-ink_origin;
+        float falloff = 1.0-smoothstep(0.35,0.85,abs(local.z));
+        vec3 start = vec3(local.x,local.y-0.081*eclipse_scale,1.1*eclipse_scale);
+        vec3 ink = eclipse(gold,start,vec3(0,0,-1),2.2*eclipse_scale,1.0,vec3(0.0),
+                vec3(1.0,0.08,0.018),0.0,0.0,anomaly);
+        gold = mix(gold,ink,falloff);
+    }
+    if (grow_on>0.5) gold += sprout_light(site.y,grazing);
+    ALBEDO = gold;
 }

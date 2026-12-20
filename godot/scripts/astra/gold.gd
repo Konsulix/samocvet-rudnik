@@ -20,6 +20,10 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+
 # One late deposit on bare finds. Gold has no transmitted ray.
 const SHARED := {
     "enhydro":{"reserved":true}, "chlorite":{"reserved":true}, "anomaly":{"reserved":true},
@@ -30,7 +34,7 @@ const SHARED := {
         "strike":0.23}
 }
 
-enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
+enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF, FLOATER }
 const ENABLE_MILK_QUARTZ := true
 const ENABLE_GARNET := true
 const ENABLE_CELESTINE := true
@@ -49,7 +53,7 @@ static func rock_share(seed_v: int) -> Dictionary:
     return _share(seed_v,traits(seed_v).habit)
 
 static func _share(seed_v: int,habit_id: int) -> Dictionary:
-    if habit_id==Habit.PLACER: return {kind="none",open=0.0}
+    if habit_id in [Habit.PLACER,Habit.FLOATER]: return {kind="none",open=0.0}
     # Rounded exposed areas from 3,055 bed-normal rays on seeds 1–512.
     return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.37,0.57,0.73))
 
@@ -88,7 +92,10 @@ static func traits(seed_v: int) -> Dictionary:
         elif ENABLE_GARNET: companion = "garnet"
     elif cohabit>=0.37 and cohabit<0.48 and not alloy and ENABLE_CELESTINE:
         companion = "celestine"
-    if habit_id==Habit.PLACER: companion = ""
+    # Only replace unstepped octahedra. Placer gold was never a floater.
+    if habit_id==Habit.OCTAHEDRA and not hopper and Floater.occurs(seed_v,0.61):
+        habit_id=Habit.FLOATER
+    if habit_id in [Habit.PLACER,Habit.FLOATER]: companion = ""
     # A single late event on the exposed gold. Preserve the original
     # alloy, habit and rock draws, including their order.
     var late := RandomNumberGenerator.new()
@@ -98,16 +105,23 @@ static func traits(seed_v: int) -> Dictionary:
     if not alloy:
         if event<0.14: growth = "irid"
         elif habit_id<Habit.PLACER:
-            if event<0.31: growth = "comb"
-            elif event<0.46: growth = "silk"
+            # Keep each rarer shape inside its original seed interval.
+            var odd := Atypical.choose(event,0.15,0.051,[1],0)
+            odd = Atypical.choose(event,0.33,0.051,[2],odd)
+            growth = ["","comb","silk"][odd]
     var deposit := ""
-    if habit_id!=Habit.PLACER and not alloy and growth.is_empty() and companion.is_empty():
+    if habit_id not in [Habit.PLACER,Habit.FLOATER] and not alloy and growth.is_empty() and companion.is_empty():
         var weather := RandomNumberGenerator.new()
         weather.seed = seed_v ^ 0x794ab23
         var common := Inclusions.draw(weather,SHARED,0.0,Vector3.ZERO,false)
         if not common.is_empty():
             deposit = common[0]
-    return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
+    var effect := RandomNumberGenerator.new()
+    effect.seed = seed_v ^ 0x31d5cb9
+    # The ink needs a continuous reflecting surface wider than a wire.
+    var eclipse := effect.randf()<0.18 and habit_id in [Habit.OCTAHEDRA,Habit.PLACER,Habit.LEAF,Habit.FLOATER] and growth!="irid"
+    var zoned := effect.randf()<0.18 and not alloy and not eclipse and growth!="irid"
+    return {habit=habit_id,eclipse=eclipse,zoned=zoned, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
             companion=companion,growth=growth,deposit=deposit}
 
 func _make(seed_v: int,integ: int) -> Node3D:
@@ -123,38 +137,33 @@ func _make(seed_v: int,integ: int) -> Node3D:
     var alloy: bool = picks.alloy
     var palette: int = picks.palette
     hand = -1.0 if rng.randf()<0.5 else 1.0
-    if habit!=Habit.PLACER:
+    if share.kind!="none":
         _make_bed(seed_v,share,palette)
     smith = Gold.new(seed_v,bed)
     var cluster := Branches.new(seed_v,smith,bed,hand)
+    var composition := ["dendrite","leaf","wire","octahedron","eye" if eye else "nugget","reef","floater"]
+    root.set_meta("composition",composition[habit])
     match habit:
         Habit.FEATHER:
             cluster.feather()
-            _pin("dendrite","Feather gold",cluster.main)
         Habit.LEAF:
             Leaf.new(seed_v,cluster)
-            _pin("leaf","Leaf gold",cluster.main)
         Habit.WIRE:
             cluster.wire()
-            _pin("wire","Wire gold",cluster.main)
         Habit.REEF:
             Reef.new(seed_v,cluster)
-            _pin("reef","Quartz reef",cluster.main)
         Habit.PLACER:
-            var piece := Placer.new(seed_v,cluster,eye)
-            # Two alternative layouts of the same placer habit.
-            if eye:
-                _pin("eye","River eye",piece.rim)
-            else:
-                _pin("nugget","River gold",cluster.main)
+            Placer.new(seed_v,cluster,eye)
+        Habit.FLOATER:
+            _free_crystal(cluster)
+            _pin("floater","Floater",cluster.main)
         Habit.OCTAHEDRA:
             cluster.octahedra(hopper)
-            _pin("octahedron","Octahedra",cluster.main)
             if hopper:
                 _pin("hopper","Hoppers",cluster.pit)
     if picks.growth=="comb" or picks.growth=="silk":
         var comb: bool = picks.growth=="comb"
-        _pin("atypical","Atypical habit",cluster.overgrowth(comb))
+        _pin(Atypical.KEY,Atypical.LABEL,cluster.overgrowth(comb))
     elif picks.growth=="irid":
         _pin("irid","Rainbow film",cluster.main)
     smith.stem_id = 0.0
@@ -175,6 +184,13 @@ func _make(seed_v: int,integ: int) -> Node3D:
         alloy_scale = 1.0/maxf(0.1,apex.y)
         var at := cluster.tip if integ>=88 and cluster.tip.y>apex.y*0.87 else apex
         _pin("electrum","Electrum",at)
+    if picks.eclipse:
+        _pin("anomaly","Anomaly",cluster.main)
+    if picks.zoned:
+        smith.zone_range(primary_end if integ>=88 else smith.positions.size())
+        var middle := cluster.main
+        middle.y = lerpf(smith.zone.x,smith.zone.y,0.48)
+        _pin("zoned","Zoned",middle)
     var sites := Sites.new(bed,smith)
     var accessory := PackedVector3Array()
     var companion: String = picks.companion
@@ -188,6 +204,8 @@ func _make(seed_v: int,integ: int) -> Node3D:
         accessory = _deposit(seed_v,picks.deposit,root,sites,grown,cluster.main)
     if bed:
         Ledges.new(root,seed_v,sites,smith.positions,accessory)
+    elif habit==Habit.FLOATER:
+        Floater.publish(root)
     else:
         root.set_meta("life_area",[])
         root.set_meta("life_spots",[])
@@ -196,11 +214,17 @@ func _make(seed_v: int,integ: int) -> Node3D:
         bloom.finish(root,companion,field)
     if bed: bed.finish(root,field,SHARED.limonite if genes.has("limonite") else {})
     var film := Vector4.ZERO
+    var rain := Rainbow.new()
     if grown.has("irid"):
         # Centre the deposition on an exposed patch of metal, even when
         # a younger crystal obscures the original point of nucleation.
         var p: Vector3 = grown.irid[0][0]
         film = Vector4(p.x,p.y,p.z,(0.29+0.15*(bed.width if bed else 0.81))*1.118) # (20.12, owner) +25 % area
+        rain.area = smith.coverage(seed_v,film)
+        genes.irid = rain.label()
+    root.set_meta("irid_area",rain.area)
+    if grown.has("anomaly"):
+        smith.eclipse_center = grown.anomaly[0][0]
     if not genes.has("druzy"): smith.coat_center = Vector3.ZERO
     smith.metal(root,alloy_scale,field,film)
     # Gold's contract uses raw mineral volume for units. Only substantial
@@ -218,6 +242,16 @@ func _make(seed_v: int,integ: int) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
+
+func _free_crystal(cluster: Branches) -> void:
+    var emit := func(foot: Vector3,axis: Vector3,length_v: float,r: float,roll: float,lead: bool) -> void:
+        var basis := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
+        var center := foot+axis*(length_v*0.5 if lead else length_v*0.22)
+        smith.bud(center,basis,Vector3(r,length_v*0.5,r*_f(0.82,1.05)),_f(0.11,0.29))
+        if lead:
+            cluster.main=center+Vector3.BACK*r*0.58
+            cluster.tip=foot+axis*length_v
+    Floater.grow(rng,emit,_f(1.94,2.38),_f(0.73,0.93),rng.randi_range(0,6))
 
 func _make_bed(seed_v: int,share: Dictionary,palette: int) -> void:
     var tilt := _f(-0.32,0.32)

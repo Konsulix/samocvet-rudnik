@@ -165,7 +165,7 @@ func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposur
             surface.g *= 0.48
         for i in ring.size():
             facet(ring[i-1],ring[i],pit,norm[i-1],norm[i],n,surface,0.39,Vector3(previous,previous,1.0))
-    lode.shade(p,(size.x+size.y+size.z)*0.27)
+    if lode: lode.shade(p,(size.x+size.y+size.z)*0.27)
 
 # Small blebs of coherent gold between sharp growths. The broken caps are
 # clipped obliquely before the edges are worn. These are also the grains
@@ -371,6 +371,46 @@ func _seal(edges: Dictionary,stems: Dictionary,n: Vector3) -> void:
             var face := (n+u*grit*0.14+v*0.09*cos(7*grit)).normalized()
             facet(a,b,c,face,face,face,Color(0.27+0.13*grit,0.94,0.06))
 
+var zone := Vector2.ZERO
+var eclipse_center: Variant
+
+func zone_range(count: int) -> void:
+    zone = Vector2(INF,-INF)
+    for i in count:
+        zone.x = minf(zone.x,positions[i].y)
+        zone.y = maxf(zone.y,positions[i].y)
+
+# Nominal Peacock footprint at rest, before drift, etching and edge blur.
+# Clip the linearly interpolated elliptical distance on each triangle.
+func coverage(sd: int,film: Vector4) -> float:
+    var draw := RandomNumberGenerator.new()
+    draw.seed=sd ^ 0x7f491ad
+    if draw.randf()<0.045: return 1.0
+    var center := Vector3(film.x,film.y,film.z)
+    var metric := Vector3(0.84,1.21,1.0)/film.w
+    var total := 0.0
+    var covered := 0.0
+    for i in range(0,positions.size(),3):
+        var a := positions[i]
+        var b := positions[i+1]
+        var c := positions[i+2]
+        var area := (a-b).cross(c-b).length()
+        total += area
+        var x := ((a-center)*metric).length()
+        var y := ((b-center)*metric).length()
+        var z := ((c-center)*metric).length()
+        var low := minf(x,minf(y,z))
+        var high := maxf(x,maxf(y,z))
+        if high<=1.0:
+            covered += area
+        elif low<1.0:
+            var mid := x+y+z-low-high
+            if mid>=1.0:
+                covered += area*(1.0-low)*(1.0-low)/((mid-low)*(high-low))
+            else:
+                covered += area*(1.0-(high-1.0)*(high-1.0)/((high-mid)*(high-low)))
+    return covered/total
+
 func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/gold.gdshader")
@@ -380,6 +420,14 @@ func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) ->
     mat.set_shader_parameter("assay",Vector4(age,tint,iron,phase))
     mat.set_shader_parameter("alloy_scale",alloy_scale)
     mat.set_shader_parameter("film",film)
+    mat.set_shader_parameter("irid_area",parent.get_meta("irid_area"))
+    mat.set_shader_parameter("zone",zone)
+    if eclipse_center!=null:
+        mat.set_shader_parameter("ink_origin",eclipse_center)
+        mat.set_shader_parameter("anomaly",phase/TAU)
+        mat.set_shader_parameter("eclipse_scale",0.86 if lode else 1.12)
+        mat.set_shader_parameter("eclipse_density_scale",1.0)
+        mat.set_shader_parameter("eclipse_tint",Vector3(1.0,0.28,0.025))
     if not roots.is_empty():
         # One primary wire and at most eight neighbours.
         roots.resize(9)
