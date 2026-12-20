@@ -27,7 +27,7 @@ func _census() -> void:
     for i in range(1,4097):
         var share := Pyrite.rock_share(i)
         var traits := Pyrite.roll(i)
-        var key: String = Pyrite.NAMES[traits.form]
+        var key: String = Pyrite.LOOKS[traits.form]
         kinds[share.kind] = kinds.get(share.kind,0)+1
         styles[key] = styles.get(key,0)+1
         if traits.peacock: patinas += 1
@@ -94,9 +94,9 @@ func _test(id: int, repeat: bool) -> void:
     var places: Dictionary = node.get_meta("grown")
     var genes: Dictionary = node.get_meta("astra_genes")
     _require(share==node.get_meta("rock_share"),"share "+str(id))
-    _require(places.size()==genes.size() and genes.size() in range(1,6),"genes "+str(id))
-    var open := _open(obj)
-    totals[share.kind] += Vector2(open,1.0)
+    _require(places.size()==genes.size() and genes.size()<=5,"genes "+str(id))
+    var open := _open(obj) if obj.bed else 0.0
+    if obj.bed: totals[share.kind] += Vector2(open,1.0)
     var issues := PackedStringArray()
     for key in genes:
         _require(places.has(key) and not places[key].is_empty(),"missing "+key)
@@ -119,13 +119,13 @@ func _test(id: int, repeat: bool) -> void:
         var built := worker.wait_to_finish() as Node3D
         _require(_signature(built)==ref,"repeat "+str(id))
         built.free()
-    for batch in [obj.bed.rock,obj.metal]:
+    for batch in ([obj.bed.rock,obj.metal] if obj.bed else [obj.metal]):
         _require(batch.volume()>0 and is_finite(batch.volume()),"volume "+str(id))
         for i in batch.positions.size():
             if not batch.positions[i].is_finite() or not batch.normals[i].is_normalized():
                 _require(false,"mesh "+str(id))
                 break
-    print("PYR ",id," ",genes.keys()," ",Bed.STONE[obj.bed.tone]," ",share.kind," ",snappedf(open,0.01),
+    print("PYR ",id," ",genes.keys()," ",Bed.STONE[obj.bed.tone] if obj.bed else "-", " ",share.kind," ",snappedf(open,0.01),
         " age ",snappedf(obj.age,0.01)," hidden ",issues)
     node.free()
     count += 1

@@ -35,8 +35,6 @@ const SHARED := {
 const INCLUDE_BARITE := false
 
 enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN, SPIRE }
-const KEYS := ["","hopper","pyritohedron","octahedra","sun",""]
-const NAMES := ["","Hopper","Pyritohedron","Octahedra","Pyrite sun",""]
 const LOOKS := ["cluster","hopper","pyritohedron","ridge","sun","spire"]
 
 var rng := RandomNumberGenerator.new()
@@ -139,12 +137,12 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("composition","frame" if traits.hollow else LOOKS[form])
     if traits.hollow:
         _mark(Atypical.KEY,Atypical.LABEL,pin)
-    elif not KEYS[form].is_empty():
-        _mark(KEYS[form],NAMES[form],pin)
+    elif form==Form.SUN:
+        _mark("sun","Pyrite sun",pin)
     _finish_film(root,seed_v)
     sites = Sites.new(seed_v,bed.rock,bed.lip,PackedVector4Array(),metal,
             barite.mesh if barite else Batch.new())
-    var common := _deposits(seed_v,root)
+    var common := _deposits(seed_v,root,pin)
     var rust: Dictionary = SHARED.limonite if "limonite" in common else {}
     bed.finish(root,crystals,solar,spray,rust)
     var mat := Crystal.metal(crystals,frame.y,bed.display_color,traits.gold,traits.peacock)
@@ -186,8 +184,6 @@ func _free_crystal(seed_v: int, integ: int, share: Dictionary) -> Node3D:
     gem.emit(metal,0)
     var pin := _spot(gem)
     _mark("floater","Floater",pin)
-    if habit==Crystal.Habit.ELBA:
-        _mark("pyritohedron","Pyritohedron",_spot(gem,pin))
     var mat := Crystal.metal(crystals,Vector3.UP,Vector3.ZERO,traits.gold,traits.peacock)
     mat.set_shader_parameter("free_crystal",true)
     _finish_film(root,seed_v)
@@ -359,7 +355,7 @@ func _damage(integ: int) -> void:
 
 # Keep the growth, age and accessory rolls independent. No late deposits
 # on the story gift. The barite roll above still consumes its original draw.
-func _deposits(seed_v: int, root: Node3D) -> Array[String]:
+func _deposits(seed_v: int, root: Node3D, pin: Array) -> Array[String]:
     var picks := RandomNumberGenerator.new()
     picks.seed = seed_v ^ 0x5971b2
     var common := Inclusions.draw(picks,SHARED,age,Vector3.ZERO,false)
@@ -376,6 +372,9 @@ func _deposits(seed_v: int, root: Node3D) -> Array[String]:
             if gem.habit!=Crystal.Habit.HOPPER:
                 hosts.append(gem.coating())
         var windows := {}
+        # Preserve the bare focal facet even when the habit has no chip.
+        if form in [Form.ELBA,Form.RIDGE,Form.HOPPER] and not traits.hollow:
+            windows["habit"] = pin[0]
         for key in grown:
             windows[key] = grown[key][0][0]
         var coat := Druzy.new(seed_v,grains,hosts,windows,SHARED.druzy,_occupied,_front)
@@ -445,8 +444,7 @@ func _visible(mesh: Batch, pair: Array) -> Array:
     return hit
 
 # A pin must land on a real outward triangle, including inside the hopper.
-func _spot(gem: Crystal, previous: Array = []) -> Array:
-    var edge := not previous.is_empty()
+func _spot(gem: Crystal) -> Array:
     var best := -INF
     var pair := []
     var eye := Vector3(0.13,0.21,1).normalized()
@@ -457,21 +455,16 @@ func _spot(gem: Crystal, previous: Array = []) -> Array:
         var a := metal.positions[i]
         var b := metal.positions[i+1]
         var c := metal.positions[i+2]
-        var p := a*0.64+b*0.12+c*0.24 if edge else a*0.23+b*0.54+c*0.23
+        var p := a*0.23+b*0.54+c*0.23
         var local := (p-gem.center)/gem.radius
         var area := (a-b).cross(c-b).length()/pow(gem.radius,2.0)
         var score := 0.86*n.dot(eye)+0.68*local.dot(eye)+0.28*local.y+0.46*minf(1.0,area)
-        if edge:
-            var delta: Vector3 = p-previous[0]
-            score += 1.48*smoothstep(0.23,0.64,delta.slide(eye).length())
-            score += 0.25*metal.rotations[4*i+3]+0.11*hand*local.x
-        else:
-            score -= 0.22*hand*local.x
-            # The blue channel identifies a horizontal tread. Its shade
-            # decreases with depth, so aim two or three steps past the lip.
-            if gem.habit==Crystal.Habit.HOPPER and absf(metal.tints[i].b-0.16)<0.02:
-                var depth := 1.0-metal.tints[i].a
-                score += (1.2+0.55*n.dot(eye))*(1.0-smoothstep(0.048,0.20,absf(depth-0.214)))
+        score -= 0.22*hand*local.x
+        # The blue channel identifies a horizontal tread. Its shade
+        # decreases with depth, so aim two or three steps past the lip.
+        if gem.habit==Crystal.Habit.HOPPER and absf(metal.tints[i].b-0.16)<0.02:
+            var depth := 1.0-metal.tints[i].a
+            score += (1.2+0.55*n.dot(eye))*(1.0-smoothstep(0.048,0.20,absf(depth-0.214)))
         if metal.tints[i].b>0.56:
             score -= 0.46
         for other in crystals:
