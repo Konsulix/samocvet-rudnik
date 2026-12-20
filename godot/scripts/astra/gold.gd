@@ -204,7 +204,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         accessory = bloom.grain.positions
     var grown := sites.labels(targets)
     if not picks.deposit.is_empty():
-        accessory = _deposit(seed_v,picks.deposit,root,sites,grown,cluster.main)
+        accessory = _deposit(seed_v,picks.deposit,root,sites,grown,cluster.main,cluster.pit)
     if bed:
         Ledges.new(root,seed_v,sites,smith.positions,accessory)
     else:
@@ -399,7 +399,7 @@ func _faces(sites: Sites, focus: Vector3) -> Array[Facets]:
     return faces
 
 func _deposit(seed_v: int,key: String,root: Node3D,sites: Sites,grown: Dictionary,
-        focus: Vector3) -> PackedVector3Array:
+        focus: Vector3,pit: Vector3) -> PackedVector3Array:
     var grains := Batch.new()
     var pin := []
     if key=="limonite":
@@ -411,6 +411,11 @@ func _deposit(seed_v: int,key: String,root: Node3D,sites: Sites,grown: Dictionar
         return grains.positions
     var windows := {}
     for label in grown: windows[label] = grown[label][0][0]
+    # Keep deposits off the exposed steps just as before. This is a
+    # clearance window only, never a gene or a player-facing callout.
+    if pit.is_finite():
+        var opening := sites._pin(pit,sites.ore)
+        if not opening.is_empty(): windows["terraces"]=opening[0]
     var front := func(p: Vector3) -> bool: return not sites._blocked(p,Sites.VIEW)
     var occupied := func(p: Vector3,r: float) -> bool:
         for anchor: Vector3 in windows.values():

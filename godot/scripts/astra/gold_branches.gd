@@ -11,6 +11,7 @@ var rng := RandomNumberGenerator.new()
 var hand: float
 var main := Vector3.ZERO
 var tip := Vector3.ZERO
+var pit := Vector3.INF
 var front := Vector3.BACK
 var angle: float
 var wear: float
@@ -319,6 +320,7 @@ func octahedra(hopper: bool) -> void:
             smith.clot(pos-axis*size*0.34,axes,s*0.83,0.53,0.72)
     main = high.lerp(low,0.61)
     tip = high+orientation.y*scale_v.y*0.83
+    if hopper: pit = high+orientation.y*scale_v.y*0.24
     var side := _root(_f(0.32,0.57),_f(0.03,0.13))
     var frame := axes.rotated(front,-hand*_f(0.46,0.99))
     var size := _f(0.48,0.71)*r
