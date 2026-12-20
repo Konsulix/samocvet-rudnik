@@ -1,0 +1,52 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform float phase;
+varying vec3 rock;
+varying vec3 face;
+
+void vertex() {
+    rock = VERTEX;
+    face = NORMAL;
+}
+
+float line(float u, float v, float width) {
+    return 1.0 - smoothstep(width * 0.57,width + 0.006,abs(u - v));
+}
+
+void fragment() {
+    vec3 p = rock + vec3(phase);
+    vec3 w = face * face;
+    vec3 grit = texture(stone,p.xy * 0.5).rgb * w.z
+              + texture(stone,p.zy * 0.5).rgb * w.x
+              + texture(stone,p.xz * 0.5).rgb * w.y;
+    vec3 cloud = texture(veils,p.xy * 0.29 + p.z * 0.16).rgb;
+    float f = dot(grit,vec3(1.26,2.38,1.01));
+    float layer = 0.5 + UV.x * 0.5 + (cloud.r - 0.5) * 0.13 + 0.011 * (f - 0.8);
+    float rind = smoothstep(0.73,0.85,layer);
+    float polish = smoothstep(0.5,0.89,abs(UV.y)) * (1.0 - rind);
+    vec3 shell = mix(vec3(0.026,0.018,0.033),vec3(0.073,0.049,0.058),cloud.g);
+    // The thin seam crosses the rough outer wall and joins the exposed band on the cut.
+    float split = UV.y - 0.29 * sin(rock.y * 3.1 + phase + 0.49 * rock.x)
+                     - 0.12 * sin(rock.x * 6.2 + rock.y * 4.8);
+    split += 0.22 * (cloud.r - 0.5) + 0.04 * (f - 0.87);
+    float quartz = line(split,0.0,0.086) + 0.56 * line(split,0.148,0.018);
+    float thread = line(split,-0.062,0.009) + line(split,0.061,0.011);
+    shell = mix(shell,vec3(0.24,0.053,0.32),quartz * cloud.g);
+    shell = mix(shell,vec3(0.54,0.22,0.033),thread);
+    vec3 inside = mix(vec3(0.069,0.018,0.12),vec3(0.16,0.076,0.18),smoothstep(0.1,0.49,layer));
+    float shadow = line(layer,0.38,0.051) + line(layer,0.68,0.042);
+    float white = line(layer,0.22,0.085) + line(layer,0.461,0.011) + line(layer,0.574,0.043);
+    float gold = line(layer,0.754,0.017) + 0.51 * line(layer,0.409,0.012);
+    inside *= 1.0 - 0.75 * shadow;
+    inside = mix(inside,vec3(0.36,0.275,0.34),white);
+    inside = mix(inside,vec3(0.62,0.29,0.055),gold);
+    vec3 albedo = mix(inside,shell,rind) * (0.38 + 0.46 * clamp(f,0.04,1.8));
+    ALBEDO = albedo * (0.62 + 0.35 * smoothstep(0.1,0.34,layer));
+    ROUGHNESS = 0.93 - 0.63 * polish - 0.32 * quartz * rind;
+    SPECULAR = 0.35;
+    METALLIC = gold * 0.48 + 0.5 * thread * rind;
+    EMISSION = vec3(0.039,0.016,0.12) * (1.0 - smoothstep(0.1,0.36,layer));
+}

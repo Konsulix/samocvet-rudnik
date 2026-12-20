@@ -574,6 +574,55 @@ func _ready() -> void:
 	if args.has("candle_taps"): CardCandle.test_taps = float(args.candle_taps)
 	if args.has("candle_burn"): CardCandle.test_burn = float(args.candle_burn)
 	if args.has("candle_song"): CardCandle.test_song = float(args.candle_song)
+	if args.has("astra_life"):
+		# (probe, 19.12) our life layer on Astra's stones: astra_life=moss,fern,flowers,fungi,flies,lichen [astra_life_raw]
+		var OL := load("res://scripts/astra/our_life.gd") as GDScript
+		OL.set("kinds", Array(String(args.astra_life).split(",")))
+		OL.set("raw", args.has("astra_life_raw"))
+	if args.has("astra_spots"):
+		# (probe, 19.12) her life_spots as the card sees them: -- astra_spots, prints SPOTS lines and quits
+		var OL := load("res://scripts/astra/our_life.gd") as GDScript
+		for sp: Array in [["fluorite", [106, 124, 258, 210, 36, 33, 9, 65, 3, 2, 14, 134, 242, 96, 48, 38, 181, 16, 26, 770, 121]], ["garnet", [1, 103, 88, 121, 67, 68, 133, 43, 157, 65, 11, 9, 13, 34, 4, 66, 22]]]:
+			for sd: int in sp[1]:
+				var ar: Node3D = (load("res://scripts/astra/%s.gd" % sp[0]) as GDScript).call("build", sd)
+				print("%s %d %s" % [sp[0], sd, OL.call("spot_stats", ar)])
+				ar.free()
+		get_tree().quit()
+		return
+	if args.has("astra_weigh"):
+		# (probe, 19.12) her stones' weight against ours: -- astra_weigh, prints WEIGH lines and quits
+		var OL := load("res://scripts/astra/our_life.gd") as GDScript
+		for sp: Array in [["fluorite", [106, 124, 258, 9, 65, 3, 14, 134]], ["garnet", [1, 103, 88, 121, 67, 133, 43, 4]]]:
+			for sd: int in sp[1]:
+				var ar := SpecimenBuilder.build({astra = sp[0], seed = sd})
+				print(OL.call("weigh_line", "astra %s %d" % [sp[0], sd], ar, sp[0]))
+				print(OL.call("weigh_tagged", "astra %s %d" % [sp[0], sd], ar, sp[0]))
+				print(OL.call("weigh_true", "astra %s %d" % [sp[0], sd], ar, sp[0]))
+				ar.free()
+			for sd in range(1, 9):
+				var st := Stones.roll(sd, 0, 0.8, 1)
+				st.sid = sp[0]
+				st.kind = ["crystal", "druse"][sd % 2]
+				st.traits = []
+				st.legend = false
+				st.erase("fx")
+				var our := SpecimenBuilder.build(Spec.of_stone(st))
+				print(OL.call("weigh_line", "ours %s %s %d" % [sp[0], st.kind, sd], our, sp[0]))
+				print(OL.call("weigh_true", "ours %s %s %d" % [sp[0], st.kind, sd], our, sp[0]))
+				our.free()
+		get_tree().quit()
+		return
+	if args.has("astra_inv"):
+		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("amethyst", "amethyst", [84, 3, 4, 38, 21, 37, 8, 42, 23, 75])
+		Admin.astra_add("own", "opal", [25, 9, 38, 20, 22, 93])
+		Admin.astra_add("fluorite", "fluorite", [106, 124, 258, 210, 36, 33, 9, 65, 3, 2, 14, 134, 242, 96, 48, 38, 181, 16, 26, 770, 121])
+		Admin.astra_add("garnet", "garnet", [121, 1, 67, 68, 133, 43, 157, 65, 11, 9, 13, 34, 4, 66, 22, 19, 79])
+		Admin.astra_add("quartz", "quartz", [155, 80, 77, 212, 18, 19, 83, 176, 305, 44, 21, 15, 34, 14, 4, 49, 2, 195, 25, 149, 24, 9, 3, 5, 6])
+		Admin.astra_add("quartz", "quartz", [155, 77], 85)
+		Admin.astra_add("quartz", "quartz", [155, 77], 60)
+		Admin.astra_add("quartz", "quartz", [155, 77], 35)
 	if args.has("fx_inv"):
 		# test data: a stone with this living effect in the inventory: `-- save=fx screen=stones fx_inv=jellyfish`; marked
 		# test, the old ones replaced
@@ -1249,6 +1298,15 @@ func _ready() -> void:
 			st.tier = 4
 			if args.legend != "1": st.fx = args.legend
 		# open the callouts as soon as the stone is built: `callouts` (all) or `callouts=<gene id>` (that one picked)
+		# (astra experiment) astra=<name>: the stone is built by res://scripts/astra/<name>.gd, seed = reveal=
+		if args.has("astra"):
+			st.astra = String(args.astra)
+			st.traits = []
+			st.legend = false
+			st.erase("fx")
+			st.integ = 100
+			var asc := load("res://scripts/astra/%s.gd" % st.astra) as GDScript
+			st.name_as = String(asc.get_script_constant_map().get("TITLE", st.astra.capitalize()))
 		if args.has("callouts"): Reveal.auto_callouts = args.callouts
 		if args.has("callouts_at"): SpecCallouts.freeze = float(args.callouts_at)
 		if args.has("crack"): GeodeOpen.run([st])

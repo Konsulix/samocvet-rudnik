@@ -1,0 +1,42 @@
+Quartz 1-48 | final fitted size as % of specimen span | Y before burial, longest local axis for fronds
+Full life layer. Each MIN includes all individuals, not just the largest plant on a stone.
+
+BEFORE 61af0c6b
+MIN flowers/0 violet 1.1465% seed=24 violet.obj instances=133 stones=6
+MIN flowers/1 gentian 1.6609% seed=41 gentian_b_0.obj instances=16 stones=5
+MIN flowers/2 lily 5.3187% seed=34 lily_a.obj instances=15 stones=5
+MIN flowers/3 rose 2.7354% seed=43 rose.obj instances=13 stones=6
+MIN flowers/4 daisy 4.6189% seed=28 daisy_0.obj instances=13 stones=5
+MIN flowers/5 goldmum 2.3705% seed=5 goldmum.obj instances=13 stones=5
+MIN flowers/6 azalea 2.8783% seed=14 azalea.obj instances=15 stones=5
+MIN flowers/7 iris 4.8025% seed=7 iris_1.obj instances=31 stones=5
+MIN fronds/0 fern0 2.1873% seed=24 fern_02.gltf::ArrayMesh_uj0wo instances=174 stones=42
+MIN fronds/1 fern1 2.5793% seed=41 fern_02.gltf::ArrayMesh_54xsi instances=156 stones=40
+MIN mushrooms/0 agaric 1.6502% seed=48 agaric_gold_a.obj instances=43 stones=6
+MIN mushrooms/1 chanterelle 1.3801% seed=41 chanterelle.obj instances=29 stones=5
+MIN mushrooms/2 bolete 2.4840% seed=42 bolete_suede.obj instances=40 stones=5
+MIN mushrooms/3 mycena 1.6323% seed=19 mycena.obj instances=103 stones=6
+MIN mushrooms/4 honey 4.4133% seed=28 honey.obj instances=11 stones=5
+MIN mushrooms/5 morel 1.8531% seed=5 morel.obj instances=33 stones=5
+MIN mushrooms/6 oyster 3.0690% seed=14 oyster.obj instances=11 stones=5
+MIN mushrooms/7 panther 2.2273% seed=7 panther_2.obj instances=36 stones=5
+
+AFTER
+MIN flowers/0 violet 11.6000% seed=16 violet.obj instances=65 stones=4
+MIN flowers/1 gentian 11.6000% seed=33 gentian_b_0.obj instances=9 stones=4
+MIN flowers/2 lily 11.6000% seed=42 lily_a.obj instances=13 stones=5
+MIN flowers/3 rose 11.6000% seed=43 rose.obj instances=10 stones=6
+MIN flowers/4 daisy 11.6000% seed=4 daisy_0.obj instances=11 stones=4
+MIN flowers/5 goldmum 11.6000% seed=45 goldmum.obj instances=10 stones=5
+MIN flowers/6 azalea 11.6000% seed=14 azalea.obj instances=15 stones=5
+MIN flowers/7 iris 11.6000% seed=23 iris_0.obj instances=31 stones=5
+MIN fronds/0 fern0 18.0000% seed=40 fern_02.gltf::ArrayMesh_uj0wo instances=154 stones=39
+MIN fronds/1 fern1 18.0000% seed=29 fern_02.gltf::ArrayMesh_54xsi instances=134 stones=36
+MIN mushrooms/0 agaric 6.3000% seed=24 agaric_gold_a.obj instances=45 stones=6
+MIN mushrooms/1 chanterelle 6.3000% seed=9 chanterelle.obj instances=28 stones=5
+MIN mushrooms/2 bolete 6.3000% seed=34 bolete_jack.obj instances=40 stones=5
+MIN mushrooms/3 mycena 6.3000% seed=27 mycena.obj instances=103 stones=6
+MIN mushrooms/4 honey 6.9689% seed=28 honey.obj instances=11 stones=5
+MIN mushrooms/5 morel 6.3000% seed=5 morel.obj instances=33 stones=5
+MIN mushrooms/6 oyster 6.3000% seed=14 oyster.obj instances=10 stones=5
+MIN mushrooms/7 panther 6.3000% seed=7 panther_0.obj instances=36 stones=5

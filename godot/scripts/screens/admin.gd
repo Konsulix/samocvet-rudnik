@@ -170,6 +170,9 @@ static func open() -> void:
 	for rg: Array in [["coral", "coral"], ["star", "star"], ["shell", "shell"], ["crab", "crab"], ["swim", "swimmer"]]:
 		mk.add_child(_btn("+1 slab per %s" % String(rg[1]), false, func(): _reef_set(String(rg[0]), String(rg[1]))))
 	mk.add_child(_btn("+16 beast skulls, one each", false, func(): _beast_set()))
+	# (astra experiment) the finds GPT-6.3 Astra's generators build: random seeds each tap
+	mk.add_child(_btn("+6 Astra amethysts", false, func(): _astra("amethyst", "amethyst", [])))
+	mk.add_child(_btn("+6 Astra Aster Opals", false, func(): _astra("own", "opal", [])))
 	# on: the panel's finds count as found in a mine (genes, the atlas, achievements); off: only into the inventory
 	var counts: bool = Save.d.get("adm_count", false)
 	mk.add_child(_btn("Finds count for awards: %s" % ("yes" if counts else "no"), counts, func():
@@ -783,6 +786,38 @@ static func _old_fluorites() -> void:
 		_add(st)
 	Save.persist()
 	Ov.toast("Added 6 fluorites, our body before Astra's")
+	_reopen()
+
+## (astra experiment) finds built by res://scripts/astra/<script>.gd, filed under species sid; no seeds — 6 random
+static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -> int:
+	var asc := load("res://scripts/astra/%s.gd" % script) as GDScript
+	if asc == null: return 0
+	var title := String(asc.get_script_constant_map().get("TITLE", script.capitalize()))
+	if seeds.is_empty():
+		for i in 6: seeds.append(1 + randi() % 999999)
+	for sd: int in seeds:
+		var ast := Stones.roll(sd, 0, 0.8, 1)
+		ast.sid = sid
+		ast.kind = "crystal"
+		ast.astra = script
+		ast.astra_seed = sd
+		ast.astra_n = title
+		ast.traits = []
+		ast.legend = false
+		ast.erase("fx")
+		ast.erase("form")
+		ast.integ = integ
+		ast.area = 0
+		ast.dl = 1
+		ast.id = Save.next_uid()
+		ast.test = true
+		Save.d.coll.append(ast)
+	Save.persist()
+	return seeds.size()
+
+static func _astra(script: String, sid: String, seeds: Array) -> void:
+	var n := astra_add(script, sid, seeds)
+	Ov.toast("Added %d of Astra's finds" % n)
 	_reopen()
 
 static func _each(ids: Array, what: String) -> void:

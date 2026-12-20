@@ -1,0 +1,144 @@
+## Common life on Astra specimens. The diagnostic weighing and spot tools
+## below stay separate: no mesh readback or triangle soups during growth.
+extends RefCounted
+
+const Plants := preload("res://scripts/astra/life_plants.gd")
+const Flight := preload("res://scripts/astra/life_flight.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+static var kinds: Array = []:
+	set(value):
+		kinds = value
+		Survey.enabled = value.has("flies")
+		Survey.ground = value.has("moss") or value.has("lichen")
+		Survey.crowns = value.any(func(k): return k in ["mushrooms","fungi","flowers","fern","fronds"])
+		Plants.prepare(value)
+		if Survey.enabled: Flight.prepare()
+static var raw := false
+static var report := []
+
+static func grow(root: Node3D, sd: int) -> void:
+	if kinds.is_empty() or root == null: return
+	var start := Time.get_ticks_usec()
+	var width: float = root.get_meta("mass",{}).get("span",0.0)
+	if width<=0.0: width=span_of(root)
+	var plants := Plants.new()
+	plants.grow(root,sd,kinds,width,raw)
+	if root.has_meta("life_top"): root.remove_meta("life_top")
+	var sites := []
+	if "flies" in kinds:
+		var pilot := Flight.new()
+		pilot.setup(root,sd,width,plants.tips,plants.obstacles)
+		sites=pilot.sites
+		if plants.moss: plants.moss.finish(root,sites)
+		root.add_child(pilot)
+	elif plants.moss: plants.moss.finish(root,sites)
+	for key in ["life_geometry","life_field","life_beads"]:
+		if root.has_meta(key): root.remove_meta(key)
+	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites.size(),(Time.get_ticks_usec()-start)*0.001]
+	report.append(line)
+	print(line)
+
+const ROCK_NAMES := ["Lode", "Schist", "Marble", "Seam", "Matrix", "Bed", "Rock", "Slab"]
+static func rock_meshes(root: Node3D) -> Array:
+	var out := []
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		if String(n.name) in ROCK_NAMES or n.has_meta("base"): out.append(n)
+	return out
+
+static func span_of(root: Node3D) -> float:
+	return float(SpecimenBuilder.mass_of(root).span)
+
+## her crystals as one triangle soup in root space (everything that is no rock and no growth of ours)
+## her thin carpets on the rock (a druse of grains, mica flakes, silver lace): not crystals a plant grows into,
+## but a coat it would stand on or through
+const CARPET_NAMES := ["Druse", "Druzy", "Mica", "Silver"]
+
+static func crystal_soup(root: Node3D, rocks: Array, only := "all") -> TriangleMesh:
+	var faces := PackedVector3Array()
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		if n in rocks: continue
+		if only == "big" and String(n.name) in CARPET_NAMES: continue
+		if only == "carpet" and not String(n.name) in CARPET_NAMES: continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.has_meta("our_life"): continue
+		var t := SpecUtil.rel_xform(mi, root)
+		for f in mi.mesh.get_faces(): faces.append(t * f)
+	if faces.is_empty(): return null
+	var tm := TriangleMesh.new()
+	tm.create_from_faces(faces)
+	return tm
+
+## weight: her stones and ours, side by side (as Stones.settle weighs: vary 1, dl 1)
+static func weigh_line(tag: String, root: Node3D, sid: String) -> String:
+	var m := SpecimenBuilder.mass_of(root)
+	var d := float(Stones.DENSITY.get(sid, 2.7))
+	var g := Stones.MASS_K * (float(m.rock) * Stones.ROCK_D + float(m.min) * d) / pow(float(m.span), 3.0) * (1.0 + Stones.DEPTH_G)
+	return "WEIGH %-22s span %.2f rock %.3f min %.3f -> %5d g" % [tag, float(m.span), float(m.rock), float(m.min), roundi(g)]
+
+## the same, her rock tagged as rock (meta "base") and each of her crystal meshes counted by its triangles' volume
+## of boxes as they are (one batched mesh = one box over all the crystals: the overcount stays — shown apart)
+static func weigh_tagged(tag: String, root: Node3D, sid: String) -> String:
+	for r: Node in rock_meshes(root): r.set_meta("base", true)
+	var s := weigh_line(tag + " +base", root, sid)
+	for r: Node in rock_meshes(root): r.remove_meta("base")
+	return s
+
+## the volume a mesh really holds (divergence theorem over its triangles; a closed batch of crystals sums them)
+static func true_volume(mi: MeshInstance3D, root: Node3D) -> float:
+	if mi.mesh == null: return 0.0
+	var t := SpecUtil.rel_xform(mi, root)
+	var f := mi.mesh.get_faces()
+	var v := 0.0
+	for i in range(0, f.size(), 3):
+		v += (t * f[i]).dot((t * f[i + 1]).cross(t * f[i + 2])) / 6.0
+	return absf(v)
+
+## weight by the meshes' real volume (rock: ours by meta base / material meta rock, hers by name) — not boxes ×0.5
+static func weigh_true(tag: String, root: Node3D, sid: String) -> String:
+	var rk := 0.0
+	var mn := 0.0
+	var parts := []
+	var rocks := rock_meshes(root)
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.top_level or not mi.visible: continue
+		var top: Node = mi
+		while top.get_parent() and top.get_parent() != root: top = top.get_parent()
+		if String(top.get_meta("gene", "body")) != "body": continue
+		var v := true_volume(mi, root)
+		var cm := mi.material_override
+		if mi in rocks or mi.has_meta("base") or (cm and cm.has_meta("rock")): rk += v
+		else: mn += v
+		if mi in rocks or not root.has_meta("astra_frame"): continue
+		parts.append("%s %.3f" % [mi.name, v])
+	var span := float(SpecimenBuilder.mass_of(root).span)
+	var d := float(Stones.DENSITY.get(sid, 2.7))
+	var g := Stones.MASS_K * (rk * Stones.ROCK_D + mn * d) / pow(span, 3.0) * (1.0 + Stones.DEPTH_G)
+	return "WEIGH %-22s TRUE rock %.3f min %.3f -> %5d g  %s" % [tag, rk, mn, roundi(g), parts]
+
+## her spots as the card sees them: how many lie behind her crystals from the viewer (SpecimenBuilder.VIEW_DIR, a
+## little from above) — a plant there shows through clear fluorite as if it grew inside it — and how far apart they are
+static func spot_stats(root: Node3D) -> String:
+	var spots: Array = root.get_meta("life_spots", [])
+	var rocks := rock_meshes(root)
+	var big := crystal_soup(root, rocks, "big")
+	var view := (SpecimenBuilder.VIEW_DIR + Vector3.UP * 0.35).normalized()
+	var behind := 0
+	var near := 0.0
+	var lo := INF
+	var hi := -INF
+	var ys := []
+	for q: Array in spots:
+		var p: Vector3 = q[0]
+		if big and not big.intersect_segment(p + (q[1] as Vector3) * 0.01, p + view * 4.0).is_empty(): behind += 1
+		var nd := INF
+		for o: Array in spots:
+			if o != q: nd = minf(nd, p.distance_to(o[0]))
+		near += nd
+		ys.append((q[1] as Vector3).y)
+		lo = minf(lo, p.dot(SpecimenBuilder.VIEW_DIR))
+		hi = maxf(hi, p.dot(SpecimenBuilder.VIEW_DIR))
+	var slot: Dictionary = root.get_meta("companion_slot", {})
+	return "SPOTS n %d behind-crystal %d mean-gap %.3f up %.2f depth %.2f..%.2f slot %.3f span %.2f" % [spots.size(), behind,
+		near / maxf(1, spots.size()), ys.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / maxf(1, ys.size()), lo, hi,
+		float(slot.get("size", 0.0)), span_of(root)]

@@ -32,6 +32,21 @@ static func build(o: Dictionary) -> Node3D:
 		return SpecMachines.build(o.machine)
 	if o.has("jewel"):
 		return SpecJewels.build(int(o.get("seed", 1)), o.jewel)
+	# (astra experiment) a specimen from GPT-6.3 Astra's own generator: res://scripts/astra/<name>.gd, build(seed)
+	if o.has("astra"):
+		var asc := load("res://scripts/astra/%s.gd" % o.astra) as GDScript
+		var two := false   # (her older builders take the seed only; the "for game" ones also opts: the find's integ)
+		for m: Dictionary in asc.get_script_method_list():
+			if m.name == "build": two = (m.args as Array).size() > 1
+		var ar: Node3D = asc.call("build", int(o.get("seed", 1)), {"integ": int(o.get("integ", 100))}) if two else asc.call("build", int(o.get("seed", 1)))
+		if ar: ar.set_meta("astra_frame", true)
+		# (probe, 19.12) she tags no rock (meta "base"): by her mesh names, else her rock weighs as fluorite/garnet
+		if ar:
+			for rk: Node in (load("res://scripts/astra/our_life.gd") as GDScript).call("rock_meshes", ar): rk.set_meta("base", true)
+		if ar and not ar.has_meta("mass"): ar.set_meta("mass", mass_of(ar))
+		# (probe, 19.12) our life layer on her stone: -- astra_life=moss,fern,... (scripts/astra/our_life.gd)
+		if ar: (load("res://scripts/astra/our_life.gd") as GDScript).call("grow", ar, int(o.get("seed", 1)))
+		return ar
 	b.mended = bool(o.get("mend", false))
 	var r := b._specimen(o)
 	if r: b._alex(r)

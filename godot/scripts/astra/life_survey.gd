@@ -1,0 +1,228 @@
+## Optional CPU hook. Facets are clockwise triangles in root space.
+## Include every other solid, even tiny buds, bevels and surface coatings.
+extends RefCounted
+
+static var enabled := false
+static var crowns := false
+static var ground := false
+static var prefetch := Callable()
+
+static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> void:
+    if enabled or crowns: root.set_meta("life_geometry",[facets]+rest)
+
+# Optional narrow phase for species with a known rim. Each array in
+# life_geometry except the rock is a solid or a soup of small solids.
+# Keyed batches have a body id per vertex, so a gap between two crystals
+# stays a gap. The generator gets oriented boxes in its usual format.
+class Field:
+    var rim := PackedVector2Array()
+    var blockers := []
+    var bounds: Array[Rect2] = []
+    var outlines: Array[PackedVector2Array] = []
+    var peaks := PackedFloat32Array()
+
+    func add(points: PackedVector2Array, peak := INF) -> void:
+        var hull := Geometry2D.convex_hull(points)
+        if hull.size()<4: return
+        var box := Rect2(hull[0],Vector2.ZERO)
+        for p in hull: box=box.expand(p)
+        bounds.append(box)
+        outlines.append(hull)
+        peaks.append(peak)
+
+    func collect(root: Node3D) -> void:
+        if not root.has_meta("life_field"): return
+        var data: Dictionary = root.get_meta("life_field")
+        root.remove_meta("life_field")
+        rim=data.rim
+        blockers=data.boxes
+        var parts: Array = root.get_meta("life_geometry")
+        for i in parts.size():
+            if i==1: continue
+            var vertices: PackedVector3Array = parts[i]
+            var ids: PackedVector2Array = data.keys_by_part.get(i,PackedVector2Array())
+            var points := PackedVector2Array()
+            var peak := -INF
+            for k in range(0,vertices.size(),3):
+                if k and (points.size()>=36 if ids.is_empty() else ids[k].x!=ids[k-1].x):
+                    add(points,peak)
+                    points.clear()
+                    peak=-INF
+                for j in 3:
+                    var v := vertices[k+j]
+                    points.append(Vector2(v.x,v.z))
+                    peak=maxf(peak,v.y)
+            if not points.is_empty(): add(points,peak)
+        var slot: Dictionary = root.get_meta("companion_slot",{})
+        if not slot.is_empty():
+            var disk := PackedVector2Array()
+            for j in 32:
+                disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(j*TAU/32)*slot.size*1.006)
+            add(disk)
+
+    # Only the root must fit on the ledge. The entire plant, including
+    # every overhanging leaf, still has to clear solids and the guest slot.
+    func fits(hull: PackedVector2Array, root: Vector3, local: PackedVector3Array, factor: float) -> bool:
+        var box := Rect2(Vector2(root.x,root.z),Vector2.ZERO)
+        for p in hull: box=box.expand(p)
+        for i in bounds.size():
+            if box.intersects(bounds[i]) and not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
+                if not above(i,root,local,factor): return false
+        return true
+
+    func above(i: int, root: Vector3, local: PackedVector3Array, factor: float) -> bool:
+        var h := (peaks[i]-root.y)/factor
+        if is_inf(h): return false
+        var q := Vector2(root.x,root.z)
+        var poly := outlines[i]
+        var dir := (bounds[i].get_center()-q).normalized()
+        var edge := INF
+        for p in poly: edge=minf(edge,(p-q).dot(dir)/factor)
+        for slope: float in [0.45,1.1,2.4]:
+            var n := Vector3(dir.x,-slope,dir.y)
+            var support := edge-slope*h
+            var free := true
+            for v in local:
+                if n.dot(v)>=support-0.002:
+                    free=false
+                    break
+            if free: return true
+        return false
+
+const BLOCK := 96
+var vertices := PackedVector3Array()
+var boxes: Array[AABB] = []
+var top := -INF
+var plants: Array
+
+func index(parts: Array) -> void:
+    for part: PackedVector3Array in parts:
+        vertices.append_array(part)
+    for i in range(0,vertices.size(),BLOCK):
+        var box := AABB(vertices[i],Vector3.ZERO)
+        for j in range(i+1,mini(i+BLOCK,vertices.size())):
+            box=box.expand(vertices[j])
+        boxes.append(box)
+        top=maxf(top,box.end.y)
+
+# Prove that the plane at p supports every triangle in a vertical shaft.
+# Bounds only reject distant groups. Even a triangle with all three corners
+# OUTSIDE the shaft is tested when its projection could cross the shaft.
+func clear(p: Vector3, n: Vector3, radius: float, own := -1) -> bool:
+    var d := p.dot(n)+0.000012
+    var q := Vector2(p.x,p.z)
+    var r2 := radius*radius
+    var low := p-Vector3(radius,0,radius)
+    var high := p+Vector3(radius,0,radius)
+    for k in plants.size():
+        if k==own: continue
+        var item: AABB = plants[k]
+        if item.end.x<low.x or item.position.x>high.x or item.end.z<low.z or item.position.z>high.z: continue
+        var closest := p.clamp(item.position,item.end)
+        if Vector2(closest.x,closest.z).distance_squared_to(q)>r2: continue
+        if item.get_support(n).dot(n)>d: return false
+    for i in boxes.size():
+        var box := boxes[i]
+        if box.end.x<low.x or box.position.x>high.x or box.end.z<low.z or box.position.z>high.z: continue
+        if box.get_support(n).dot(n)<=d: continue
+        for j in range(i*BLOCK,mini((i+1)*BLOCK,vertices.size()),3):
+            var a := vertices[j]
+            var b := vertices[j+1]
+            var c := vertices[j+2]
+            if a.dot(n)<=d and b.dot(n)<=d and c.dot(n)<=d: continue
+            if a.x<low.x and b.x<low.x and c.x<low.x: continue
+            if a.x>high.x and b.x>high.x and c.x>high.x: continue
+            if a.z<low.z and b.z<low.z and c.z<low.z: continue
+            if a.z>high.z and b.z>high.z and c.z>high.z: continue
+            var u := Vector2(a.x,a.z)
+            var v := Vector2(b.x,b.z)
+            var w := Vector2(c.x,c.z)
+            if Geometry2D.is_point_in_polygon(q,PackedVector2Array([u,v,w])): return false
+            if q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,u,v))<=r2: return false
+            if q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,v,w))<=r2: return false
+            if q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,w,u))<=r2: return false
+    return true
+
+# A supporting plane at an exposed ridge vertex can tilt outwards, so
+# the approach need not pass between the crystals above the centre.
+func support(first: int, last: int, n: Vector3) -> Vector3:
+    var p := vertices[first]
+    var best := p.dot(n)
+    for k in range(first/BLOCK,ceili(float(last)/BLOCK)):
+        if boxes[k].get_support(n).dot(n)<=best: continue
+        for j in range(maxi(first,k*BLOCK),mini(last,(k+1)*BLOCK)):
+            var d := vertices[j].dot(n)
+            if d>best:
+                p=vertices[j]
+                best=d
+    return p
+
+func separate(found: Array, p: Vector3, wings: float) -> bool:
+    for site: Array in found:
+        if p.distance_to(site[0])<wings*0.65: return false
+    return true
+
+func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Array) -> Array:
+    index(parts)
+    plants=obstacles
+    for box: AABB in plants: top=maxf(top,box.end.y)
+    var radius := 1.21*wings
+    var green := []
+    # Try the scarce low cushions before filling the circuit with flowers.
+    tips.sort_custom(func(a: Array,b: Array) -> bool:
+        if (a[2]=="moss")!=(b[2]=="moss"): return a[2]=="moss"
+        return a[0].z>b[0].z)
+    for tip: Array in tips:
+        if not separate(green,tip[0],wings): continue
+        var tilt := Vector2(tip[1].x,tip[1].z).length()
+        if clear(tip[0],tip[1],wings*(0.88+0.34*tilt),tip[3]):
+            green.append(tip.slice(0,3))
+            if green.size()==3: break
+    var rock := []
+    if parts.size()>1 and not parts[1].is_empty():
+        var first: int = parts[0].size()
+        var last: int = first+parts[1].size()
+        for i in 40:
+            var az := (1 if i%2 else -1)*ceili((i%20)*0.5)*TAU/20.0
+            var n := Vector3(sin(az),0.86 if i<20 else 0.46,cos(az)).normalized()
+            var p := support(first,last,n)
+            if not separate(rock,p,wings): continue
+            if clear(p,n,radius):
+                rock.append([p,n,"rock"])
+                if rock.size()==3: break
+    var found := []
+    for i in maxi(rock.size(),green.size()):
+        if i<green.size(): found.append(green[i])
+        if i<rock.size(): found.append(rock[i])
+    # Visit a crystal once per circuit, even when the rock has only one
+    # exposed ledge. Alternate rock and plants before returning to the peak.
+    if not found.is_empty():
+        var distinct := found.size()
+        while found.size()<4: found.append(found[found.size()%distinct])
+    var want := 4 if found.is_empty() else found.size()+1
+    var options := []
+    var seen := {}
+    for i in range(0,parts[0].size(),3):
+        var a := vertices[i]
+        var b := vertices[i+1]
+        var c := vertices[i+2]
+        var cross := (c-a).cross(b-a)
+        if cross.y<0.00015*span*span: continue
+        var n := cross.normalized()
+        if n.y<0.38: continue
+        # The first corner of a fan is the centre of its flat face.
+        # On an ordinary triangle use an interior point instead.
+        var p := (a+b+c)/3.0
+        if (i>=9 and vertices[i-9]==a) or (i+9<parts[0].size() and vertices[i+9]==a):
+            if seen.has(a): continue
+            seen[a]=true
+            p=a.lerp(p,0.12)
+        var score := p.y+0.39*p.z+span*(0.23*n.z+0.08*n.y)+sqrt(cross.length())*0.44
+        options.append([p,n,score])
+    options.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
+    for option: Array in options:
+        var p: Vector3 = option[0]
+        if not separate(found,p,wings) or not clear(p,option[1],radius): continue
+        found.append([p,option[1],"crystal"])
+        if found.size()==want: break
+    return found

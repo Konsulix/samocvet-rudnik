@@ -244,6 +244,7 @@ static func key_of(o: Dictionary) -> String:
 	if int(o.get("integ", 100)) < 100: tail += "|i%d" % int(o.integ)
 	if o.get("gulp", false): tail += "|gulp"
 	if o.get("fl_old", false): tail += "|flold"
+	if o.has("astra"): tail += "|astra:" + String(o.astra)
 	if o.get("mend", false): tail += "|mend"
 	if o.has("cq"): tail += "|q%d" % roundi(float(o.cq) * 100)
 	if o.has("facets"): tail += "|F%d" % hash(str(o.facets) + str(o.get("gem_col", "")))
@@ -257,6 +258,8 @@ static func key_of(o: Dictionary) -> String:
 static func of_stone(s: Dictionary) -> Dictionary:
 	var o := {seed = s.id, sid = s.sid, kind = s.get("kind", "crystal"), gi = s.gi, traits = s.get("traits", []), legend = s.get("legend", false), cut = s.get("cut", "")}
 	if s.has("fx"): o.fx = s.fx
+	if s.has("astra"): o.astra = s.astra
+	if s.has("astra_seed"): o.seed = int(s.astra_seed)   # (astra experiment: SpecimenBuilder.build)
 	# (the depth it came from: deeper finds grow more crowded — SpecGenome, Stones.depth_forms)
 	if s.has("dl"): o.dl = int(s.dl)
 	if s.has("shroom"): o.shroom = s.shroom

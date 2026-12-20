@@ -1,0 +1,157 @@
+--headless --path godot -s res://tests/astra_time.gd -- name=quartz seeds=1-48
+Godot 4.7.2 | exit 0 | ObjectDB exit warning omitted
+ASTRATIME seed 1: 588 ms, 51867 triangles, genes ["enhydro", "druzy", "tufts"]
+ASTRATIME seed 2: 253 ms, 16552 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 3: 292 ms, 20158 triangles, genes []
+ASTRATIME seed 4: 303 ms, 21768 triangles, genes ["inkspots", "irid"]
+ASTRATIME seed 5: 287 ms, 18760 triangles, genes ["scepter", "phantom", "zoned"]
+ASTRATIME seed 6: 73 ms, 1530 triangles, genes ["floater", "iris_veil", "zoned"]
+ASTRATIME seed 7: 305 ms, 20908 triangles, genes ["zoned"]
+ASTRATIME seed 8: 315 ms, 25844 triangles, genes ["twin", "fire_plume", "coral"]
+ASTRATIME seed 9: 308 ms, 19028 triangles, genes ["scepter", "anomaly"]
+ASTRATIME seed 10: 293 ms, 18598 triangles, genes ["fire_plume", "zoned"]
+ASTRATIME seed 11: 377 ms, 36112 triangles, genes ["druzy", "sprout"]
+ASTRATIME seed 12: 345 ms, 22065 triangles, genes ["twin", "irid", "tufts"]
+ASTRATIME seed 13: 92 ms, 504 triangles, genes ["floater", "inkspots"]
+ASTRATIME seed 14: 318 ms, 18530 triangles, genes ["scepter", "inkspots"]
+ASTRATIME seed 15: 309 ms, 31522 triangles, genes ["phantom", "zoned", "tufts"]
+ASTRATIME seed 16: 290 ms, 19834 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 17: 74 ms, 1008 triangles, genes ["floater", "fire_plume", "zoned"]
+ASTRATIME seed 18: 307 ms, 21098 triangles, genes ["phantom"]
+ASTRATIME seed 19: 306 ms, 19714 triangles, genes ["phantom", "zoned", "irid"]
+ASTRATIME seed 20: 277 ms, 17788 triangles, genes ["scepter", "irid"]
+ASTRATIME seed 21: 275 ms, 20056 triangles, genes ["twin", "fire_plume"]
+ASTRATIME seed 22: 279 ms, 20346 triangles, genes ["fire_plume", "sprout"]
+ASTRATIME seed 23: 333 ms, 17550 triangles, genes ["anomaly", "limonite"]
+ASTRATIME seed 24: 308 ms, 20066 triangles, genes ["iris_veil", "coral"]
+ASTRATIME seed 25: 284 ms, 17124 triangles, genes ["twin", "limonite", "irid"]
+ASTRATIME seed 26: 73 ms, 732 triangles, genes ["floater", "phantom"]
+ASTRATIME seed 27: 304 ms, 32723 triangles, genes ["twin", "phantom", "tufts"]
+ASTRATIME seed 28: 304 ms, 20444 triangles, genes ["phantom", "irid"]
+ASTRATIME seed 29: 345 ms, 47938 triangles, genes ["iris_veil", "druzy"]
+ASTRATIME seed 30: 281 ms, 22622 triangles, genes ["phantom"]
+ASTRATIME seed 31: 255 ms, 18056 triangles, genes ["phantom"]
+ASTRATIME seed 32: 408 ms, 52786 triangles, genes ["phantom", "silver", "tufts"]
+ASTRATIME seed 33: 257 ms, 18258 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 34: 291 ms, 25358 triangles, genes ["iris_veil", "irid", "coral"]
+ASTRATIME seed 35: 281 ms, 27060 triangles, genes ["phantom", "coral"]
+ASTRATIME seed 36: 266 ms, 20442 triangles, genes []
+ASTRATIME seed 37: 277 ms, 20702 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 38: 268 ms, 18174 triangles, genes ["twin", "rutile", "bubbles"]
+ASTRATIME seed 39: 73 ms, 1098 triangles, genes ["floater", "rutile", "zoned"]
+ASTRATIME seed 40: 276 ms, 25734 triangles, genes ["twin", "phantom", "coral"]
+ASTRATIME seed 41: 292 ms, 18374 triangles, genes ["scepter"]
+ASTRATIME seed 42: 294 ms, 19502 triangles, genes ["twin"]
+ASTRATIME seed 43: 297 ms, 21473 triangles, genes ["phantom", "tufts"]
+ASTRATIME seed 44: 76 ms, 288 triangles, genes ["floater", "rutile", "irid"]
+ASTRATIME seed 45: 425 ms, 44782 triangles, genes ["phantom", "silver"]
+ASTRATIME seed 46: 282 ms, 16534 triangles, genes ["phantom", "irid"]
+ASTRATIME seed 47: 384 ms, 46004 triangles, genes ["phantom", "druzy"]
+ASTRATIME seed 48: 325 ms, 30738 triangles, genes ["iris_veil", "tufts"]
+ASTRATIME worst 588 ms
+
+--path godot --resolution 390x844 --disable-vsync -s art/astra/life_check.gd -- time 1 48
+Godot 4.7.2 | exit 0 | ObjectDB exit warning omitted
+Vulkan Mobile, RTX 4060 Laptop GPU
+TIME seed,quartz_ms,total_ms,life_ms
+TIME 1,3632.745,3780.633,147.888
+TIME 2,484.146,572.233,88.087
+TIME 3,764.941,853.441,88.500
+TIME 4,536.245,600.351,64.106
+TIME 5,492.919,585.336,92.417
+TIME 6,264.942,266.025,1.083
+TIME 7,584.091,673.535,89.444
+TIME 8,541.156,589.034,47.878
+TIME 9,1116.071,1171.067,54.996
+TIME 10,463.704,532.984,69.280
+TIME 11,540.805,608.786,67.981
+TIME 12,414.008,461.174,47.166
+TIME 13,164.585,165.210,0.625
+TIME 14,405.128,466.321,61.193
+TIME 15,418.681,471.535,52.854
+TIME 16,402.433,454.470,52.037
+TIME 17,145.208,146.198,0.990
+TIME 18,397.473,443.640,46.167
+TIME 19,407.070,454.421,47.351
+TIME 20,408.067,472.756,64.689
+TIME 21,436.566,505.032,68.466
+TIME 22,408.291,453.465,45.174
+TIME 23,408.746,458.797,50.051
+TIME 24,433.331,525.305,91.974
+TIME 25,388.454,446.987,58.533
+TIME 26,144.274,145.305,1.031
+TIME 27,440.369,486.737,46.368
+TIME 28,427.019,494.542,67.523
+TIME 29,512.705,580.776,68.071
+TIME 30,401.130,447.975,46.845
+TIME 31,386.298,435.236,48.938
+TIME 32,624.761,805.631,180.870
+TIME 33,385.130,438.848,53.718
+TIME 34,463.776,526.241,62.465
+TIME 35,424.661,483.287,58.626
+TIME 36,416.629,469.497,52.868
+TIME 37,394.884,446.845,51.961
+TIME 38,432.373,490.873,58.500
+TIME 39,148.822,149.533,0.711
+TIME 40,440.848,512.054,71.206
+TIME 41,447.679,515.622,67.943
+TIME 42,398.863,450.285,51.422
+TIME 43,410.111,456.712,46.601
+TIME 44,152.347,152.871,0.524
+TIME 45,541.000,615.754,74.754
+TIME 46,391.039,443.439,52.400
+TIME 47,496.706,564.861,68.155
+TIME 48,443.795,563.633,119.838
+RESULT seeds=48 errors=0
+
+--headless --path godot -s art/astra/life_time.gd -- name=quartz seeds=1-48
+Godot 4.7.2 | exit 0 | ObjectDB exit warning omitted
+ASTRATIME seed 1: 607 ms, 58807 triangles, genes ["enhydro", "druzy", "tufts"]
+ASTRATIME seed 2: 321 ms, 24581 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 3: 435 ms, 26624 triangles, genes []
+ASTRATIME seed 4: 364 ms, 33480 triangles, genes ["inkspots", "irid"]
+ASTRATIME seed 5: 361 ms, 59036 triangles, genes ["scepter", "phantom", "zoned"]
+ASTRATIME seed 6: 75 ms, 3738 triangles, genes ["floater", "iris_veil", "zoned"]
+ASTRATIME seed 7: 379 ms, 28005 triangles, genes ["zoned"]
+ASTRATIME seed 8: 320 ms, 30426 triangles, genes ["twin", "fire_plume", "coral"]
+ASTRATIME seed 9: 328 ms, 29825 triangles, genes ["scepter", "anomaly"]
+ASTRATIME seed 10: 312 ms, 58876 triangles, genes ["fire_plume", "zoned"]
+ASTRATIME seed 11: 383 ms, 43513 triangles, genes ["druzy", "sprout"]
+ASTRATIME seed 12: 305 ms, 29164 triangles, genes ["twin", "irid", "tufts"]
+ASTRATIME seed 13: 78 ms, 2712 triangles, genes ["floater", "inkspots"]
+ASTRATIME seed 14: 344 ms, 29306 triangles, genes ["scepter", "inkspots"]
+ASTRATIME seed 15: 335 ms, 71270 triangles, genes ["phantom", "zoned", "tufts"]
+ASTRATIME seed 16: 331 ms, 26301 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 17: 74 ms, 4330 triangles, genes ["floater", "fire_plume", "zoned"]
+ASTRATIME seed 18: 326 ms, 27080 triangles, genes ["phantom"]
+ASTRATIME seed 19: 322 ms, 29559 triangles, genes ["phantom", "zoned", "irid"]
+ASTRATIME seed 20: 312 ms, 58532 triangles, genes ["scepter", "irid"]
+ASTRATIME seed 21: 330 ms, 26979 triangles, genes ["twin", "fire_plume"]
+ASTRATIME seed 22: 308 ms, 27444 triangles, genes ["fire_plume", "sprout"]
+ASTRATIME seed 23: 352 ms, 23521 triangles, genes ["anomaly", "limonite"]
+ASTRATIME seed 24: 383 ms, 31803 triangles, genes ["iris_veil", "coral"]
+ASTRATIME seed 25: 325 ms, 57868 triangles, genes ["twin", "limonite", "irid"]
+ASTRATIME seed 26: 76 ms, 2940 triangles, genes ["floater", "phantom"]
+ASTRATIME seed 27: 328 ms, 38409 triangles, genes ["twin", "phantom", "tufts"]
+ASTRATIME seed 28: 350 ms, 27866 triangles, genes ["phantom", "irid"]
+ASTRATIME seed 29: 403 ms, 59607 triangles, genes ["iris_veil", "druzy"]
+ASTRATIME seed 30: 331 ms, 62410 triangles, genes ["phantom"]
+ASTRATIME seed 31: 294 ms, 24037 triangles, genes ["phantom"]
+ASTRATIME seed 32: 556 ms, 59896 triangles, genes ["phantom", "silver", "tufts"]
+ASTRATIME seed 33: 304 ms, 24726 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 34: 341 ms, 36130 triangles, genes ["iris_veil", "irid", "coral"]
+ASTRATIME seed 35: 331 ms, 67809 triangles, genes ["phantom", "coral"]
+ASTRATIME seed 36: 312 ms, 26903 triangles, genes []
+ASTRATIME seed 37: 317 ms, 28757 triangles, genes ["rutile", "irid"]
+ASTRATIME seed 38: 315 ms, 24186 triangles, genes ["twin", "rutile", "bubbles"]
+ASTRATIME seed 39: 70 ms, 8098 triangles, genes ["floater", "rutile", "zoned"]
+ASTRATIME seed 40: 341 ms, 66490 triangles, genes ["twin", "phantom", "coral"]
+ASTRATIME seed 41: 334 ms, 24838 triangles, genes ["scepter"]
+ASTRATIME seed 42: 304 ms, 27048 triangles, genes ["twin"]
+ASTRATIME seed 43: 305 ms, 26533 triangles, genes ["phantom", "tufts"]
+ASTRATIME seed 44: 67 ms, 7288 triangles, genes ["floater", "rutile", "irid"]
+ASTRATIME seed 45: 457 ms, 84106 triangles, genes ["phantom", "silver"]
+ASTRATIME seed 46: 287 ms, 22991 triangles, genes ["phantom", "irid"]
+ASTRATIME seed 47: 399 ms, 54053 triangles, genes ["phantom", "druzy"]
+ASTRATIME seed 48: 390 ms, 37192 triangles, genes ["iris_veil", "tufts"]
+ASTRATIME worst 607 ms

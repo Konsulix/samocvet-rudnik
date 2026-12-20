@@ -1,0 +1,419 @@
+SpecView 512 px. RIM = seed, share, rock width/span, largest free disk radius/span, overhanging/total, tallest fern, flower and mushroom in px. TRIS includes MultiMesh instances on rock (excluding butterfly).
+
+original
+RIM 1 medium rock=0.975 gap=0.0706 over=9/13 px=76.8,44.3,30.2
+RIM 2 wide rock=1.000 gap=0.1074 over=9/13 px=137.4,64.8,34.3
+RIM 3 wide rock=1.000 gap=0.1147 over=8/12 px=100.7,45.6,26.9
+RIM 4 wide rock=1.000 gap=0.1152 over=8/12 px=128.6,34.6,33.3
+RIM 5 compact rock=0.600 gap=0.0258 over=4/7 px=0.0,29.3,23.9
+RIM 7 compact rock=0.738 gap=0.0240 over=2/6 px=0.0,21.7,28.0
+RIM 8 wide rock=1.000 gap=0.0793 over=8/13 px=108.6,24.4,33.4
+RIM 9 wide rock=0.905 gap=0.0799 over=8/13 px=87.0,54.3,30.6
+RIM 10 wide rock=1.000 gap=0.1139 over=8/13 px=119.5,52.5,34.1
+RIM 11 medium rock=0.877 gap=0.0653 over=9/12 px=91.4,45.9,30.1
+RIM 12 medium rock=1.000 gap=0.0844 over=8/12 px=116.1,40.1,35.5
+RIM 14 compact rock=0.650 gap=0.0253 over=4/5 px=0.0,15.7,17.8
+RIM 15 wide rock=1.000 gap=0.1104 over=8/13 px=113.3,47.7,47.6
+RIM 16 wide rock=1.000 gap=0.0996 over=10/13 px=108.6,32.3,42.0
+RIM 18 wide rock=1.000 gap=0.0997 over=8/13 px=112.0,63.6,39.8
+RIM 19 medium rock=0.846 gap=0.0656 over=9/12 px=89.8,52.2,28.9
+RIM 20 medium rock=0.752 gap=0.0559 over=10/12 px=74.4,41.1,39.8
+RIM 21 medium rock=1.000 gap=0.0636 over=7/13 px=65.0,63.7,34.8
+RIM 22 wide rock=1.000 gap=0.1015 over=9/13 px=119.6,41.4,32.0
+RIM 23 compact rock=0.722 gap=0.0304 over=6/7 px=0.0,30.5,31.5
+RIM 24 compact rock=0.616 gap=0.0158 over=7/7 px=0.0,21.8,26.4
+RIM 25 medium rock=1.000 gap=0.0713 over=10/13 px=117.8,55.6,28.5
+RIM 27 medium rock=1.000 gap=0.0546 over=9/12 px=70.3,45.0,27.1
+RIM 28 compact rock=0.664 gap=0.0254 over=2/6 px=0.0,31.0,21.9
+RIM 29 wide rock=1.000 gap=0.0988 over=8/13 px=124.0,71.4,36.2
+RIM 30 wide rock=1.000 gap=0.1113 over=10/13 px=131.2,59.2,38.7
+RIM 31 wide rock=1.000 gap=0.1039 over=8/13 px=125.9,47.2,44.3
+RIM 32 medium rock=0.892 gap=0.0386 over=5/10 px=49.3,34.3,38.2
+RIM 33 wide rock=1.000 gap=0.0948 over=10/13 px=120.7,53.0,31.7
+RIM 34 medium rock=0.993 gap=0.0462 over=9/10 px=58.1,48.3,23.3
+RIM 35 wide rock=1.000 gap=0.0867 over=9/12 px=94.1,40.6,30.8
+RIM 36 wide rock=1.000 gap=0.0808 over=7/12 px=85.4,45.0,41.0
+RIM 37 wide rock=1.000 gap=0.1011 over=8/13 px=117.9,72.5,36.0
+RIM 38 wide rock=1.000 gap=0.0970 over=8/13 px=114.8,37.5,26.5
+RIM 40 medium rock=1.000 gap=0.0846 over=8/13 px=85.3,31.9,45.5
+RIM 41 compact rock=0.562 gap=0.0187 over=3/4 px=0.0,11.7,9.3
+RIM 42 medium rock=1.000 gap=0.0810 over=10/13 px=108.7,46.3,27.9
+RIM 43 medium rock=0.868 gap=0.0588 over=8/12 px=72.4,35.5,30.4
+RIM 45 medium rock=0.950 gap=0.0633 over=6/13 px=82.1,68.1,34.7
+RIM 46 medium rock=0.934 gap=0.0649 over=7/13 px=74.9,53.7,37.5
+RIM 47 medium rock=0.799 gap=0.0680 over=7/13 px=84.1,50.3,48.6
+RIM 48 medium rock=0.855 gap=0.0452 over=10/13 px=47.2,35.6,43.0
+OVERHANG original 321/481
+
+double
+TRIS 1 133745 moss=55210
+RIM 1 medium rock=0.975 gap=0.0706 over=0/12 px=133.9,92.9,37.9
+TRIS 2 114102 moss=57774
+RIM 2 wide rock=1.000 gap=0.1074 over=0/12 px=173.8,117.4,41.0
+TRIS 3 152584 moss=58450
+RIM 3 wide rock=1.000 gap=0.1147 over=0/11 px=149.8,102.1,38.6
+TRIS 4 162515 moss=57365
+RIM 4 wide rock=1.000 gap=0.1152 over=0/11 px=177.6,77.9,49.8
+TRIS 5 89675 moss=37446
+RIM 5 compact rock=0.600 gap=0.0258 over=0/7 px=0.0,72.5,29.8
+TRIS 7 72354 moss=25001
+RIM 7 compact rock=0.738 gap=0.0240 over=0/7 px=0.0,63.4,41.9
+TRIS 8 116010 moss=60097
+RIM 8 wide rock=1.000 gap=0.0793 over=0/12 px=155.1,60.4,55.1
+TRIS 9 113931 moss=65314
+RIM 9 wide rock=0.905 gap=0.0799 over=0/11 px=108.7,87.0,35.2
+TRIS 10 118043 moss=59669
+RIM 10 wide rock=1.000 gap=0.1139 over=0/12 px=144.1,119.3,44.7
+TRIS 11 168182 moss=60446
+RIM 11 medium rock=0.877 gap=0.0653 over=0/8 px=67.1,83.8,34.7
+TRIS 12 159316 moss=57574
+RIM 12 medium rock=1.000 gap=0.0844 over=0/11 px=151.7,79.7,52.9
+TRIS 14 98299 moss=34913
+RIM 14 compact rock=0.650 gap=0.0253 over=0/7 px=0.0,52.9,30.8
+TRIS 15 107033 moss=57626
+RIM 15 wide rock=1.000 gap=0.1104 over=0/12 px=148.1,80.4,55.0
+TRIS 16 109277 moss=59374
+RIM 16 wide rock=1.000 gap=0.0996 over=0/12 px=148.7,63.3,55.1
+TRIS 18 118801 moss=58711
+RIM 18 wide rock=1.000 gap=0.0997 over=0/11 px=173.1,124.8,40.3
+TRIS 19 142067 moss=50729
+RIM 19 medium rock=0.846 gap=0.0656 over=0/8 px=62.8,71.6,33.2
+TRIS 20 158719 moss=59117
+RIM 20 medium rock=0.752 gap=0.0559 over=0/9 px=89.0,58.7,33.0
+TRIS 21 115303 moss=56262
+RIM 21 medium rock=1.000 gap=0.0636 over=0/11 px=95.2,122.1,50.3
+TRIS 22 129426 moss=60304
+RIM 22 wide rock=1.000 gap=0.1015 over=0/12 px=96.9,104.0,42.4
+TRIS 23 85612 moss=41617
+RIM 23 compact rock=0.722 gap=0.0304 over=0/7 px=0.0,69.4,38.6
+TRIS 24 50681 moss=6846
+RIM 24 compact rock=0.616 gap=0.0158 over=0/7 px=0.0,47.6,26.3
+TRIS 25 110739 moss=63242
+RIM 25 medium rock=1.000 gap=0.0713 over=0/12 px=113.8,97.4,35.5
+TRIS 27 153633 moss=60982
+RIM 27 medium rock=1.000 gap=0.0546 over=0/9 px=83.4,101.2,33.6
+TRIS 28 126750 moss=26844
+RIM 28 compact rock=0.664 gap=0.0254 over=0/6 px=0.0,66.5,36.1
+TRIS 29 143059 moss=55352
+RIM 29 wide rock=1.000 gap=0.0988 over=0/12 px=150.5,137.6,46.3
+TRIS 30 126692 moss=56078
+RIM 30 wide rock=1.000 gap=0.1113 over=0/11 px=166.6,93.5,43.9
+TRIS 31 110289 moss=61868
+RIM 31 wide rock=1.000 gap=0.1039 over=0/12 px=155.2,96.0,59.1
+TRIS 32 124104 moss=56081
+RIM 32 medium rock=0.892 gap=0.0386 over=0/9 px=70.8,58.7,48.4
+TRIS 33 103764 moss=55133
+RIM 33 wide rock=1.000 gap=0.0948 over=0/12 px=136.7,89.6,33.1
+TRIS 34 125288 moss=60938
+RIM 34 medium rock=0.993 gap=0.0462 over=0/11 px=79.5,113.9,37.2
+TRIS 35 164771 moss=63735
+RIM 35 wide rock=1.000 gap=0.0867 over=0/11 px=112.4,95.8,35.8
+TRIS 36 163992 moss=60168
+RIM 36 wide rock=1.000 gap=0.0808 over=0/11 px=173.7,85.8,51.6
+TRIS 37 115120 moss=54649
+RIM 37 wide rock=1.000 gap=0.1011 over=0/12 px=149.9,132.5,49.5
+TRIS 38 142065 moss=61819
+RIM 38 wide rock=1.000 gap=0.0970 over=0/11 px=150.2,104.0,44.2
+TRIS 40 111616 moss=56597
+RIM 40 medium rock=1.000 gap=0.0846 over=0/11 px=101.1,59.2,50.7
+TRIS 41 30819 moss=8469
+RIM 41 compact rock=0.562 gap=0.0187 over=0/1 px=0.0,0.0,22.9
+TRIS 42 120115 moss=60837
+RIM 42 medium rock=1.000 gap=0.0810 over=0/12 px=117.4,109.3,44.4
+TRIS 43 146682 moss=56506
+RIM 43 medium rock=0.868 gap=0.0588 over=0/9 px=87.4,87.6,35.6
+TRIS 45 138578 moss=55595
+RIM 45 medium rock=0.950 gap=0.0633 over=0/10 px=73.9,102.3,38.7
+TRIS 46 121143 moss=55833
+RIM 46 medium rock=0.934 gap=0.0649 over=0/12 px=115.4,91.3,40.5
+TRIS 47 133573 moss=57988
+RIM 47 medium rock=0.799 gap=0.0680 over=0/11 px=105.9,73.4,45.1
+TRIS 48 109625 moss=63650
+RIM 48 medium rock=0.855 gap=0.0452 over=0/9 px=69.5,62.8,40.8
+OVERHANG double 0/424
+
+x3
+TRIS 1 133745 moss=55210
+RIM 1 medium rock=0.975 gap=0.0706 over=0/12 px=133.9,140.4,37.9
+TRIS 2 114102 moss=57774
+RIM 2 wide rock=1.000 gap=0.1074 over=0/12 px=173.8,172.2,41.0
+TRIS 3 152584 moss=58450
+RIM 3 wide rock=1.000 gap=0.1147 over=0/11 px=149.8,154.1,38.6
+TRIS 4 162515 moss=57365
+RIM 4 wide rock=1.000 gap=0.1152 over=0/11 px=174.2,114.1,50.1
+TRIS 5 89675 moss=37446
+RIM 5 compact rock=0.600 gap=0.0258 over=0/7 px=0.0,79.2,29.8
+TRIS 7 72354 moss=25001
+RIM 7 compact rock=0.738 gap=0.0240 over=0/7 px=0.0,63.4,41.9
+TRIS 8 116010 moss=60097
+RIM 8 wide rock=1.000 gap=0.0793 over=0/12 px=155.1,91.0,55.1
+TRIS 9 113931 moss=65314
+RIM 9 wide rock=0.905 gap=0.0799 over=0/11 px=108.7,128.9,35.2
+TRIS 10 118043 moss=59669
+RIM 10 wide rock=1.000 gap=0.1139 over=0/12 px=144.1,178.2,44.7
+TRIS 11 168182 moss=60446
+RIM 11 medium rock=0.877 gap=0.0653 over=0/8 px=67.1,83.8,34.7
+TRIS 12 159316 moss=57574
+RIM 12 medium rock=1.000 gap=0.0844 over=0/11 px=152.0,118.0,49.9
+TRIS 14 98299 moss=34913
+RIM 14 compact rock=0.650 gap=0.0253 over=0/7 px=0.0,52.9,30.8
+TRIS 15 107033 moss=57626
+RIM 15 wide rock=1.000 gap=0.1104 over=0/12 px=148.1,120.5,55.0
+TRIS 16 109277 moss=59374
+RIM 16 wide rock=1.000 gap=0.0996 over=0/12 px=148.7,94.7,55.1
+TRIS 18 118801 moss=58711
+RIM 18 wide rock=1.000 gap=0.0997 over=0/11 px=173.1,184.5,40.3
+TRIS 19 142067 moss=50729
+RIM 19 medium rock=0.846 gap=0.0656 over=0/8 px=62.8,107.7,33.2
+TRIS 20 158719 moss=59117
+RIM 20 medium rock=0.752 gap=0.0559 over=0/9 px=89.0,74.7,33.0
+TRIS 21 115303 moss=56262
+RIM 21 medium rock=1.000 gap=0.0636 over=0/11 px=95.2,183.7,50.3
+TRIS 22 129426 moss=60304
+RIM 22 wide rock=1.000 gap=0.1015 over=0/12 px=96.9,155.3,42.4
+TRIS 23 85612 moss=41617
+RIM 23 compact rock=0.722 gap=0.0304 over=0/7 px=0.0,104.0,38.6
+TRIS 24 50681 moss=6846
+RIM 24 compact rock=0.616 gap=0.0158 over=0/7 px=0.0,50.2,26.3
+TRIS 25 110739 moss=63242
+RIM 25 medium rock=1.000 gap=0.0713 over=0/12 px=113.8,145.2,35.5
+TRIS 27 153633 moss=60982
+RIM 27 medium rock=1.000 gap=0.0546 over=0/9 px=83.4,120.1,33.6
+TRIS 28 126750 moss=26844
+RIM 28 compact rock=0.664 gap=0.0254 over=0/6 px=0.0,75.6,36.1
+TRIS 29 143059 moss=55352
+RIM 29 wide rock=1.000 gap=0.0988 over=0/12 px=150.5,206.5,46.3
+TRIS 30 126692 moss=56078
+RIM 30 wide rock=1.000 gap=0.1113 over=0/11 px=166.6,139.0,43.9
+TRIS 31 110289 moss=61868
+RIM 31 wide rock=1.000 gap=0.1039 over=0/12 px=155.2,143.6,59.1
+TRIS 32 124104 moss=56081
+RIM 32 medium rock=0.892 gap=0.0386 over=0/9 px=70.8,79.2,48.4
+TRIS 33 103764 moss=55133
+RIM 33 wide rock=1.000 gap=0.0948 over=0/12 px=136.7,135.4,33.1
+TRIS 34 125288 moss=60938
+RIM 34 medium rock=0.993 gap=0.0462 over=0/11 px=79.5,170.7,37.2
+TRIS 35 164771 moss=63735
+RIM 35 wide rock=1.000 gap=0.0867 over=0/11 px=112.4,143.7,35.8
+TRIS 36 163992 moss=60168
+RIM 36 wide rock=1.000 gap=0.0808 over=0/11 px=173.7,125.7,51.6
+TRIS 37 115120 moss=54649
+RIM 37 wide rock=1.000 gap=0.1011 over=0/12 px=149.9,198.8,49.5
+TRIS 38 142065 moss=61819
+RIM 38 wide rock=1.000 gap=0.0970 over=0/11 px=150.2,156.5,44.2
+TRIS 40 111616 moss=56597
+RIM 40 medium rock=1.000 gap=0.0846 over=0/11 px=101.1,88.7,50.7
+TRIS 41 30819 moss=8469
+RIM 41 compact rock=0.562 gap=0.0187 over=0/1 px=0.0,0.0,22.9
+TRIS 42 120115 moss=60837
+RIM 42 medium rock=1.000 gap=0.0810 over=0/12 px=117.4,162.0,44.4
+TRIS 43 146682 moss=56506
+RIM 43 medium rock=0.868 gap=0.0588 over=0/9 px=87.4,110.2,35.6
+TRIS 45 138578 moss=55595
+RIM 45 medium rock=0.950 gap=0.0633 over=0/10 px=73.9,153.6,38.7
+TRIS 46 121143 moss=55833
+RIM 46 medium rock=0.934 gap=0.0649 over=0/12 px=115.4,135.5,40.5
+TRIS 47 133573 moss=57988
+RIM 47 medium rock=0.799 gap=0.0680 over=0/11 px=105.9,111.7,45.1
+TRIS 48 109625 moss=63650
+RIM 48 medium rock=0.855 gap=0.0452 over=0/9 px=68.2,79.8,40.0
+OVERHANG x3 0/424
+
+flight
+TIME 1,4441.211,4574.492,133.281
+FLIGHT seed=1 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1333 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 2,534.933,611.214,76.281
+FLIGHT seed=2 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1366 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 2, "flowers": 3, "moss": 0 }
+TIME 3,998.197,1099.678,101.481
+FLIGHT seed=3 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1385 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 4,577.219,643.163,65.944
+FLIGHT seed=4 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1295 missed_contact=0 { "crystal": 2, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 5,630.953,683.787,52.834
+FLIGHT seed=5 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1343 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 6,264.747,266.002,1.255
+FLIGHT seed=6 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1403 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 7,558.001,603.990,45.989
+FLIGHT seed=7 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1284 missed_contact=0 { "crystal": 1, "rock": 0, "mushrooms": 4, "flowers": 4, "moss": 0 }
+TIME 8,768.315,829.331,61.016
+FLIGHT seed=8 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1269 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 9,717.877,777.575,59.698
+FLIGHT seed=9 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1417 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 10,493.361,548.338,54.977
+FLIGHT seed=10 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1386 missed_contact=0 { "crystal": 1, "rock": 3, "mushrooms": 2, "flowers": 3, "moss": 0 }
+TIME 11,561.696,612.549,50.853
+FLIGHT seed=11 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1339 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 12,417.499,461.124,43.625
+FLIGHT seed=12 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1324 missed_contact=0 { "crystal": 2, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 13,149.830,150.659,0.829
+FLIGHT seed=13 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1274 missed_contact=0 { "crystal": 10, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 14,455.609,491.533,35.924
+FLIGHT seed=14 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1241 missed_contact=0 { "crystal": 1, "rock": 0, "mushrooms": 0, "flowers": 8, "moss": 0 }
+TIME 15,456.663,501.211,44.548
+FLIGHT seed=15 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1375 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 16,434.887,482.000,47.113
+FLIGHT seed=16 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1147 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 17,160.952,162.098,1.146
+FLIGHT seed=17 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1401 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 18,451.333,499.924,48.591
+FLIGHT seed=18 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1297 missed_contact=0 { "crystal": 2, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 19,478.297,523.141,44.844
+FLIGHT seed=19 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1464 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 20,506.353,562.025,55.672
+FLIGHT seed=20 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1293 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 21,485.867,538.698,52.831
+FLIGHT seed=21 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1357 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 22,447.722,495.264,47.542
+FLIGHT seed=22 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1273 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 23,476.035,525.084,49.049
+FLIGHT seed=23 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1418 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 24,500.538,516.588,16.050
+FLIGHT seed=24 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1327 missed_contact=0 { "crystal": 1, "rock": 0, "mushrooms": 0, "flowers": 8, "moss": 0 }
+TIME 25,432.603,479.406,46.803
+FLIGHT seed=25 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1232 missed_contact=0 { "crystal": 2, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 26,148.989,150.272,1.283
+FLIGHT seed=26 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1390 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 27,470.629,516.372,45.743
+FLIGHT seed=27 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1367 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 28,500.001,542.157,42.156
+FLIGHT seed=28 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1395 missed_contact=0 { "crystal": 1, "rock": 0, "mushrooms": 0, "flowers": 8, "moss": 0 }
+TIME 29,572.532,628.311,55.779
+FLIGHT seed=29 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1404 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 30,502.466,551.144,48.678
+FLIGHT seed=30 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1411 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 31,424.697,468.511,43.814
+FLIGHT seed=31 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1290 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 32,599.723,650.492,50.769
+FLIGHT seed=32 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1352 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 2, "flowers": 2, "moss": 0 }
+TIME 33,405.668,452.501,46.833
+FLIGHT seed=33 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1319 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 34,477.473,529.223,51.750
+FLIGHT seed=34 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1341 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 35,463.471,509.713,46.242
+FLIGHT seed=35 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1289 missed_contact=0 { "crystal": 1, "rock": 5, "mushrooms": 2, "flowers": 2, "moss": 0 }
+TIME 36,431.060,477.532,46.472
+FLIGHT seed=36 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1334 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 2, "flowers": 2, "moss": 0 }
+TIME 37,444.586,493.674,49.088
+FLIGHT seed=37 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1382 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 38,417.541,467.759,50.218
+FLIGHT seed=38 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1221 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 39,149.240,149.940,0.700
+FLIGHT seed=39 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1457 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 40,487.930,538.478,50.548
+FLIGHT seed=40 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1452 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 41,426.584,448.395,21.811
+FLIGHT seed=41 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1414 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 42,437.173,483.799,46.626
+FLIGHT seed=42 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1454 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 2, "flowers": 2, "moss": 0 }
+TIME 43,452.889,500.152,47.263
+FLIGHT seed=43 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1373 missed_contact=0 { "crystal": 1, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 44,157.758,158.407,0.649
+FLIGHT seed=44 kind=chestnut seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1429 missed_contact=0 { "crystal": 9, "rock": 0, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 45,654.727,713.524,58.797
+FLIGHT seed=45 kind=monarch seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1353 missed_contact=0 { "crystal": 1, "rock": 4, "mushrooms": 0, "flowers": 4, "moss": 0 }
+TIME 46,422.548,475.527,52.979
+FLIGHT seed=46 kind=apollo seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1283 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TIME 47,547.270,594.180,46.910
+FLIGHT seed=47 kind=peacock seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=9 seated=1440 missed_contact=0 { "crystal": 1, "rock": 6, "mushrooms": 0, "flowers": 2, "moss": 0 }
+TIME 48,455.435,520.663,65.228
+FLIGHT seed=48 kind=swallowtail seconds=60 samples=3600 crystal=0 rock=0 plants=0 crossings=0 landings=10 seated=1296 missed_contact=0 { "crystal": 2, "rock": 8, "mushrooms": 0, "flowers": 0, "moss": 0 }
+TOTAL samples=172800 inside=0 crossings=0 missed_contact=0 landings={ "crystal": 112, "rock": 210, "mushrooms": 16, "flowers": 104, "moss": 0 }
+RESULT seeds=48 errors=0
+
+time
+OURLIFE seed 1 span 2.50 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 48.47 ms
+ASTRATIME seed 1: 534 ms, 57034 triangles, genes ["enhydro", "druzy"]
+OURLIFE seed 2 span 2.83 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 7 in 39.73 ms
+ASTRATIME seed 2: 276 ms, 26538 triangles, genes ["rutile", "irid"]
+OURLIFE seed 3 span 3.10 grew { "flowers": 2, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 39.63 ms
+ASTRATIME seed 3: 294 ms, 29030 triangles, genes []
+OURLIFE seed 4 span 3.17 grew { "flowers": 2, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 39.95 ms
+ASTRATIME seed 4: 297 ms, 35432 triangles, genes ["irid"]
+OURLIFE seed 5 span 2.81 grew { "flowers": 3, "mushrooms": 4, &"moss": 5, "lichen": 1 } perches 5 in 36.86 ms
+ASTRATIME seed 5: 304 ms, 57144 triangles, genes ["scepter", "phantom", "zoned"]
+OURLIFE seed 6 span 1.82 grew {  } perches 4 in 0.81 ms
+ASTRATIME seed 6: 68 ms, 3738 triangles, genes ["floater", "iris_veil", "zoned"]
+OURLIFE seed 7 span 2.60 grew { "flowers": 3, "mushrooms": 4, &"moss": 3, "lichen": 6 } perches 5 in 31.42 ms
+ASTRATIME seed 7: 308 ms, 28514 triangles, genes ["zoned"]
+OURLIFE seed 8 span 3.11 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 39.87 ms
+ASTRATIME seed 8: 295 ms, 34716 triangles, genes ["twin", "fire_plume", "coral"]
+OURLIFE seed 9 span 2.91 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 39.90 ms
+ASTRATIME seed 9: 303 ms, 32692 triangles, genes ["scepter", "anomaly"]
+OURLIFE seed 10 span 3.29 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 43.44 ms
+ASTRATIME seed 10: 287 ms, 60790 triangles, genes ["fire_plume", "zoned"]
+OURLIFE seed 11 span 2.56 grew { "flowers": 2, "fronds": 2, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 42.91 ms
+ASTRATIME seed 11: 347 ms, 44984 triangles, genes ["druzy", "sprout"]
+OURLIFE seed 12 span 2.54 grew { "flowers": 2, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 39.31 ms
+ASTRATIME seed 12: 280 ms, 28346 triangles, genes ["twin", "irid"]
+OURLIFE seed 13 span 2.08 grew {  } perches 4 in 0.47 ms
+ASTRATIME seed 13: 62 ms, 2712 triangles, genes ["floater"]
+OURLIFE seed 14 span 3.02 grew { "flowers": 3, "mushrooms": 4, &"moss": 5, "lichen": 6 } perches 5 in 32.68 ms
+ASTRATIME seed 14: 298 ms, 30766 triangles, genes ["scepter"]
+OURLIFE seed 15 span 2.82 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 41.80 ms
+ASTRATIME seed 15: 310 ms, 61234 triangles, genes ["phantom", "zoned"]
+OURLIFE seed 16 span 3.00 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 40.20 ms
+ASTRATIME seed 16: 290 ms, 28706 triangles, genes ["rutile", "irid"]
+OURLIFE seed 17 span 1.64 grew {  } perches 4 in 0.89 ms
+ASTRATIME seed 17: 64 ms, 4330 triangles, genes ["floater", "fire_plume", "zoned"]
+OURLIFE seed 18 span 2.77 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 41.08 ms
+ASTRATIME seed 18: 292 ms, 29970 triangles, genes ["phantom"]
+OURLIFE seed 19 span 2.60 grew { "flowers": 2, "fronds": 2, "mushrooms": 4, &"moss": 7, "lichen": 6 } perches 5 in 39.51 ms
+ASTRATIME seed 19: 305 ms, 32902 triangles, genes ["phantom", "zoned", "irid"]
+OURLIFE seed 20 span 2.82 grew { "flowers": 2, "fronds": 3, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 41.16 ms
+ASTRATIME seed 20: 288 ms, 59980 triangles, genes ["scepter", "irid"]
+OURLIFE seed 21 span 2.56 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 45.83 ms
+ASTRATIME seed 21: 306 ms, 28928 triangles, genes ["twin", "fire_plume"]
+OURLIFE seed 22 span 2.95 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 41.24 ms
+ASTRATIME seed 22: 296 ms, 30332 triangles, genes ["fire_plume", "sprout"]
+OURLIFE seed 23 span 2.72 grew { "flowers": 3, "mushrooms": 4, &"moss": 6, "lichen": 6 } perches 5 in 49.22 ms
+ASTRATIME seed 23: 342 ms, 25470 triangles, genes ["anomaly", "limonite"]
+OURLIFE seed 24 span 2.73 grew { "flowers": 3, "mushrooms": 4, &"moss": 1, "lichen": 1 } perches 5 in 11.61 ms
+ASTRATIME seed 24: 266 ms, 28018 triangles, genes ["iris_veil", "coral"]
+OURLIFE seed 25 span 2.50 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 40.49 ms
+ASTRATIME seed 25: 280 ms, 59316 triangles, genes ["twin", "limonite", "irid"]
+OURLIFE seed 26 span 1.93 grew {  } perches 4 in 0.86 ms
+ASTRATIME seed 26: 65 ms, 2940 triangles, genes ["floater", "phantom"]
+OURLIFE seed 27 span 2.26 grew { "flowers": 2, "fronds": 3, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 40.01 ms
+ASTRATIME seed 27: 308 ms, 30229 triangles, genes ["twin", "phantom"]
+OURLIFE seed 28 span 2.51 grew { "flowers": 2, "mushrooms": 4, &"moss": 4, "lichen": 6 } perches 5 in 36.44 ms
+ASTRATIME seed 28: 331 ms, 27412 triangles, genes ["phantom", "irid"]
+OURLIFE seed 29 span 2.69 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 47.08 ms
+ASTRATIME seed 29: 390 ms, 61602 triangles, genes ["iris_veil", "druzy"]
+OURLIFE seed 30 span 3.05 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 41.24 ms
+ASTRATIME seed 30: 317 ms, 64814 triangles, genes ["phantom"]
+OURLIFE seed 31 span 2.89 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 40.31 ms
+ASTRATIME seed 31: 289 ms, 26928 triangles, genes ["phantom"]
+OURLIFE seed 32 span 2.48 grew { "flowers": 3, "fronds": 2, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 47.20 ms
+ASTRATIME seed 32: 421 ms, 50292 triangles, genes ["phantom", "silver"]
+OURLIFE seed 33 span 2.92 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 41.78 ms
+ASTRATIME seed 33: 291 ms, 27130 triangles, genes ["rutile", "irid"]
+OURLIFE seed 34 span 2.21 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 44.32 ms
+ASTRATIME seed 34: 313 ms, 39022 triangles, genes ["iris_veil", "irid", "coral"]
+OURLIFE seed 35 span 2.67 grew { "flowers": 2, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 37.35 ms
+ASTRATIME seed 35: 325 ms, 69252 triangles, genes ["phantom", "coral"]
+OURLIFE seed 36 span 3.02 grew { "flowers": 2, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 39.03 ms
+ASTRATIME seed 36: 300 ms, 29314 triangles, genes []
+OURLIFE seed 37 span 2.98 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 41.04 ms
+ASTRATIME seed 37: 312 ms, 30688 triangles, genes ["rutile", "irid"]
+OURLIFE seed 38 span 3.43 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 47.70 ms
+ASTRATIME seed 38: 305 ms, 27046 triangles, genes ["twin", "rutile", "bubbles"]
+OURLIFE seed 39 span 2.02 grew {  } perches 4 in 0.56 ms
+ASTRATIME seed 39: 69 ms, 8098 triangles, genes ["floater", "rutile", "zoned"]
+OURLIFE seed 40 span 2.21 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 39.16 ms
+ASTRATIME seed 40: 309 ms, 67926 triangles, genes ["twin", "phantom", "coral"]
+OURLIFE seed 41 span 2.73 grew { "mushrooms": 1, &"moss": 1, "lichen": 1 } perches 4 in 19.27 ms
+ASTRATIME seed 41: 269 ms, 21534 triangles, genes ["scepter"]
+OURLIFE seed 42 span 2.58 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 6 in 38.24 ms
+ASTRATIME seed 42: 286 ms, 29488 triangles, genes ["twin"]
+OURLIFE seed 43 span 2.72 grew { "flowers": 2, "fronds": 3, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 44.55 ms
+ASTRATIME seed 43: 290 ms, 26640 triangles, genes ["phantom"]
+OURLIFE seed 44 span 1.61 grew {  } perches 4 in 0.35 ms
+ASTRATIME seed 44: 60 ms, 7288 triangles, genes ["floater", "rutile", "irid"]
+OURLIFE seed 45 span 2.45 grew { "flowers": 3, "fronds": 3, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 46.82 ms
+ASTRATIME seed 45: 413 ms, 86974 triangles, genes ["phantom", "silver"]
+OURLIFE seed 46 span 2.56 grew { "flowers": 3, "fronds": 5, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 46.92 ms
+ASTRATIME seed 46: 296 ms, 25406 triangles, genes ["phantom", "irid"]
+OURLIFE seed 47 span 2.43 grew { "flowers": 3, "fronds": 4, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 49.53 ms
+ASTRATIME seed 47: 383 ms, 55990 triangles, genes ["phantom", "druzy"]
+OURLIFE seed 48 span 2.46 grew { "flowers": 3, "fronds": 2, "mushrooms": 4, &"moss": 8, "lichen": 6 } perches 5 in 51.43 ms
+ASTRATIME seed 48: 302 ms, 27130 triangles, genes ["iris_veil"]
+ASTRATIME worst 534 ms

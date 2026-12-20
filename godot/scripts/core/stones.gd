@@ -176,6 +176,7 @@ static func picked(which: String, area: int, luck: float, dl: int) -> Dictionary
 ## gene on its card, "agate bone", not a word of its name; the card's title adds its mineral, Reveal: "Wolf Skull with
 ## Rock Crystal"). The atlas's pages of the barrow's skulls keep their kinds' names (SKULL_N)
 static func name_of(s: Dictionary) -> String:
+	if s.has("astra_n"): return String(s.astra_n)   # (astra experiment)
 	if String(s.get("form", "")) == "skull" and String(s.get("beast", "")) != "":
 		return "%s Skull" % String(SpecSkull.BEAST_N.get(String(s.beast), "Beast"))
 	if String(s.get("form", "")) == "skull" and s.has("skin"): return "Skull"
