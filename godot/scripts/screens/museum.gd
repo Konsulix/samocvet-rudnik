@@ -593,12 +593,17 @@ func _swipe_between(v: VBoxContainer, s: Dictionary, group: Array, from: int) ->
 	var dots := HBoxContainer.new()
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	dots.add_theme_constant_override("separation", 6)
-	for k in group.size():
-		var d := Control.new()
-		d.custom_minimum_size = Vector2(7, 7)
-		var on := k == i
-		d.draw.connect(func(): d.draw_circle(Vector2(3.5, 3.5), 3.5 if on else 2.5, Kit.AMBER if on else Color(Kit.DIM, 0.6)))
-		dots.add_child(d)
+	# (a big pile: a row of dots wider than the screen stretched the whole card — then "7 / 60")
+	if group.size() > 20:
+		var lb := Kit.label("%d / %d" % [i + 1, group.size()], 13, null, Kit.AMBER)
+		dots.add_child(lb)
+	else:
+		for k in group.size():
+			var d := Control.new()
+			d.custom_minimum_size = Vector2(7, 7)
+			var on := k == i
+			d.draw.connect(func(): d.draw_circle(Vector2(3.5, 3.5), 3.5 if on else 2.5, Kit.AMBER if on else Color(Kit.DIM, 0.6)))
+			dots.add_child(d)
 	v.add_child(dots)
 	v.move_child(dots, 0)
 	var info := v.get_parent() as Control
