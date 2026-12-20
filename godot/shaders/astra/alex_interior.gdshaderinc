@@ -161,13 +161,20 @@ vec3 iris_veil(vec3 p,vec3 d,float span,vec3 sigma,vec3 body) {
 // A chain of negative crystals. The near and far facets of each tiny
 // cavity return different light through the surrounding chrysoberyl.
 vec3 silver_wells(vec3 p,vec3 d,float span,vec3 sigma,vec3 body) {
-    vec4 shape = vec4(1.48,1.54,1.48,2.01);
+    vec4 shape = vec4(1.54,1.75,1.66,2.19);
+    // Partly filled with mother liquor. A ragged film breaks up the
+    // mirrors and leaves windows through to the colour behind each one.
+    float t = internal_plane(p,d,vec3(0.14,0.07,1.0),0.23);
+    vec3 sheet = p+d*clamp(t,0.0,span);
+    vec4 film = texture(lattice,sheet.xy*1.17+tone);
+    float wet = smoothstep(0.12,0.87,film.b+0.41*film.a);
+    float fleck = abs(film.r-film.g);
     for (int j=0; j<5; ++j) {
         float i = float(j)-2.0;
-        float r = j==2 ? 0.34 : (abs(i)<1.5 ? 0.165 : 0.092);
+        float r = j==2 ? 0.278 : (abs(i)<1.5 ? 0.139 : 0.074);
         float side = tone<0.5 ? -1.0 : 1.0;
-        vec3 centre = vec3(side*(0.29*i+0.042*sin(4.0*i)),0.09+0.33*i,0.22+0.24*sin(2.0*i));
-        vec3 scale = vec3(1.13,0.79,0.71)*r;
+        vec3 centre = vec3(side*(0.25*i+0.11*sin(4.0*i)),0.12+0.298*i,0.22+0.23*sin(2.0*i));
+        vec3 scale = vec3(1.34-0.21*i,0.67+0.11*i,0.57)*r*(0.93+0.14*film.b);
         vec3 q = (p-centre)/scale;
         vec3 ray = d/scale;
         float a = max(0.0,-limit(q,-ray,shape));
@@ -175,12 +182,15 @@ vec3 silver_wells(vec3 p,vec3 d,float span,vec3 sigma,vec3 body) {
         if (b<=a) continue;
         vec3 u = q+a*ray;
         vec3 v = q+b*ray;
-        float table = smoothstep(0.93,1.0,abs(u.z));
-        float flash = smoothstep(0.32,0.82,u.y-0.64*u.x);
-        float lip = 1.0-smoothstep(0.0,0.41,(b-a)*length(ray));
-        float key = mix(0.031+0.91*flash,0.026+0.48*pow(abs(v.y),5.0),table);
-        vec3 return_light = vec3(0.87,0.94,1.0)*(key+0.66*lip)*exp2(-sigma*a*0.58);
-        body = mix(body,return_light+body*(0.11+0.43*table),smoothstep(0.0,0.044,(b-a)*length(ray)));
+        float table = smoothstep(0.87,1.0,abs(u.z));
+        float flash = smoothstep(0.27,0.88,u.y-0.54*u.x+0.36*(film.g-0.5));
+        float path = (b-a)*length(ray);
+        float lip = 1.0-smoothstep(0.04,0.62,path);
+        float key = mix(0.038+0.67*flash,0.016+0.32*pow(abs(v.y),5.0),table);
+        float chips = (0.32+0.83*wet+0.69*fleck)*(key+0.41*lip)+0.23*film.a;
+        vec3 return_light = vec3(0.84,0.95,1.0)*chips*exp2(-sigma*a*0.79);
+        float coverage = smoothstep(0.0,0.19,path)*(0.48+0.42*wet);
+        body = mix(body,return_light+body*(0.29+0.52*table),coverage);
     }
     return body;
 }
