@@ -36,6 +36,9 @@ varying flat float index_c;
 varying vec4 details_v;
 
 void vertex() {
+    // Collapse hidden buds before rasterization. Keep early depth testing
+    // on all the opaque crystal faces that use this material.
+    if (grow_on>0.5 && grow_h < -999.0) VERTEX = vec3(0.0);
     site = VERTEX;
     across = normalize(mat3(MODELVIEW_MATRIX)*CUSTOM0.xyz);
     index_c = CUSTOM0.w;
@@ -132,7 +135,6 @@ vec3 neighbours(vec3 dir, vec3 ro, mat3 view, vec3 sky, float haze, out float oc
 }
 
 void fragment() {
-    if (grow_on>0.5 && grow_h < -999.0) discard;
     mat3 to_view = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
     vec3 u = normalize(across);
     vec3 v = normalize(cross(NORMAL,u));
