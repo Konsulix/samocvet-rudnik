@@ -61,7 +61,7 @@ vec3 opacity(vec3 d,vec3 eye,float chromium) {
     float change = power/(power+1.0-lamp);
     vec3 sigma = mix(day,ruby,change);
     sigma.b *= 1.0-0.39*change*(1.0-change);
-    return sigma*(0.73+0.29*axis.z+0.56*chromium);
+    return sigma*(0.75+0.29*axis.z+0.56*chromium);
 }
 
 vec2 cloud_at(vec3 p,float seed) {
@@ -190,6 +190,19 @@ void fragment() {
     float dust = inside_ray(split,first.w)*smoothstep(0.37,0.84,fissure.b+0.19*fissure.a);
     float flash = (0.048+0.64*fissure.a+0.45*abs(fissure.g-0.5))*(0.31+key);
     body += (tint+vec3(0.16))*dust*flash*wear*exp2(-sigma*max(0.0,split)*0.52);
+    // A fan of small sealed cracks below the weathered break. The
+    // displaced plane is clipped to the actual refracted segment.
+    vec4 chip = scars[id*2];
+    if (chip.w<4.0) {
+        float layer = internal_plane(p,d,chip.xyz,chip.w-0.032-0.137*wear);
+        vec3 mark = p+clamp(layer,0.0,first.w)*d;
+        vec4 grains = texture(lattice,mark.xz*0.77+mark.y*vec2(0.48,-0.43)+salt);
+        float tail = smoothstep(0.47,0.76,grains.b+0.23*grains.a)*inside_ray(layer,first.w);
+        float facets = (0.017+0.12*abs(grains.r-grains.g)+0.32*grains.a)*(0.38+key);
+        vec3 inclusion = exp2(-sigma*max(0.0,layer)*optical);
+        body *= 1.0-0.32*wear*tail;
+        body += (inclusion*0.64+tint*0.36)*tail*facets*wear;
+    }
     if (id==0) {
         if (core==1) body = chatoyancy(p,d,eye,first.w,sigma*optical,salt,body);
         if (core==2) body = phantom(p,d,habit[id],first.w,sigma*optical,veil.x,body);
@@ -210,9 +223,12 @@ void fragment() {
     float grazing = pow(1.0-cosine,5.0);
     float fresnel = 0.056+0.47*grazing;
     vec3 gloss = studio(mirror,blur)*fresnel*(1.0-0.31*nick-0.15*min(etch,1.0));
-    gloss += illuminant*(0.052*grazing+0.042*nick*skin.b+0.07*length(bend));
+    float etching = smoothstep(0.44,0.89,skin.b+0.44*skin.a)*wear*wear;
+    gloss *= 1.0-0.46*etching;
+    gloss += illuminant*(0.046*grazing+0.032*nick*skin.b+0.069*length(bend)
+             +etching*(0.016+0.064*abs(skin.g-skin.r)));
     float foot = smoothstep(-0.059,0.36*size,(strata*site).y);
-    float grit = 0.24+skin.b+0.27*skin.a;
+    float grit = 0.19+skin.b+0.35*skin.a+0.35*abs(skin.g-skin.r);
     body = mix(body,(vec3(0.053)+tint*0.28)*grit*(0.21+key),0.42*nick);
     ALBEDO = ((1.0-fresnel)*body+gloss)*(0.31+0.69*foot);
 }

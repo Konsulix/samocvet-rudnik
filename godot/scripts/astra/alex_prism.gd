@@ -47,7 +47,7 @@ func _init(at: Vector3, basis: Basis, size: Vector3, outline: Vector4,
         if j==1:
             strike.y = rng.randf_range(-1.0,0.80)
         var face := strike.normalized()
-        var depth := cut.support(face)-rng.randf_range(0.035,0.275)*age
+        var depth := cut.support(face)-rng.randf_range(0.046,0.316)*age
         if j<count:
             cut.cut(face,depth)
             scars.append(Vector4(face.x,face.y,face.z,depth))
@@ -80,8 +80,8 @@ func draw(batch: Batch, index: int) -> void:
     batch.height = float(index)
     var scale_v := abc/abc.y
     var uv := Vector2(index,abc.y)
-    var bevel := 0.0031+0.0092*age
-    var steps := clampi(ceili(abc.y*11.0),2,11)
+    var bevel := 0.0035+0.0131*age
+    var steps := clampi(ceili(abc.y*19.0),3,18)
     for i in cut.faces.size():
         var poly := cut.faces[i]
         if poly.size()<3:
@@ -101,12 +101,12 @@ func draw(batch: Batch, index: int) -> void:
         for j in poly.size():
             var a := poly[j-1]*scale_v
             var b := poly[j]*scale_v
-            var parts := clampi(ceili(a.distance_to(b)*steps),1,16)
+            var parts := clampi(ceili(a.distance_to(b)*steps),1,28)
             for k in parts:
                 var p := a.lerp(b,k/float(parts))
                 var f := noise.get_noise_3dv(p)
-                var pit := smoothstep(0.21,0.69,absf(f))*age*age
-                var width := bevel*(0.89+0.48*f)+0.039*pit
+                var pit := smoothstep(0.13,0.56,absf(f))*age*age
+                var width := bevel*(0.89+0.63*f)+0.051*pit
                 outline.append(p*(1.0-0.44*width))
                 skin.append(p.lerp(mid,minf(0.43,width/maxf(narrow,0.0001))))
                 distress.append(pit)
@@ -116,10 +116,40 @@ func draw(batch: Batch, index: int) -> void:
             var c := skin[j]
             var d := skin[j-1]
             var edge := Color(chromium,age,0.42+0.36*maxf(distress[j-1],distress[j]),shade.a)
-            batch.local_tri(mid,d,c,n,shade,uv)
+            if scar==0.0:
+                batch.local_tri(mid,d,c,n,shade,uv)
+            else:
+                _scar(batch,n,mid,d,c,shade,uv,narrow)
             batch.local_tri(d,a,b,a+b,edge,uv)
             batch.local_tri(d,b,c,a+b,edge,uv)
     stop = batch.positions.size()
+
+# Brittle fracture. A shallow scallop and uneven concentric ridges
+# meet the intact skin at the exact same broken rim vertices.
+func _scar(batch: Batch,n: Vector3,o: Vector3,a: Vector3,b: Vector3,
+        shade: Color,uv: Vector2,width: float) -> void:
+    var count := clampi(ceili(width*abc.y*47.0),2,7)
+    var depth := minf(0.046*age,width*0.23)
+    var u := o-n*depth
+    var v := u
+    for j in range(1,count+1):
+        var t := j/float(count)
+        var x := _step(o,a,n,t,depth)
+        var y := _step(o,b,n,t,depth)
+        batch.local_tri(u,x,y,n,shade,uv)
+        if j>1:
+            batch.local_tri(u,y,v,n,shade,uv)
+        u = x
+        v = y
+
+func _step(o: Vector3,edge: Vector3,n: Vector3,t: float,dip: float) -> Vector3:
+    if t>=1.0:
+        return edge
+    var q := o.lerp(edge,t)
+    var f := noise.get_noise_3dv(q*1.73)
+    var ridge := sin(62.0*(q-o).length()+1.11*f)
+    var loss := (1.0-t*t)*(1.0+t*(0.69*ridge+0.75*f))
+    return q-n*dip*loss
 
 # Clip a prospective callout ray to this crystal. Allow a small guard
 # band around the silhouette for the moving view on the actual card.

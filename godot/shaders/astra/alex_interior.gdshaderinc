@@ -56,9 +56,9 @@ vec3 phantom(vec3 p,vec3 d,vec4 h,float span,vec3 sigma,float cloud,vec3 body) {
     amber *= mix(vec3(0.82,0.34,0.21),vec3(1.33,1.36,1.69),key);
     vec3 inner = exp2(-sigma*a*0.51)*amber*glow;
     float wall = smoothstep(0.0,0.045,width)*(1.0-smoothstep(0.05,0.18,width));
-    float mask = 1.0-exp2(-width*5.7);
+    float mask = 1.0-exp2(-width*(3.52+2.6*iron.x));
     vec3 light = inner*(0.78+0.74*iron.y)+body*exp2(-vec3(0.61,1.88,2.71)*width);
-    return mix(body,light,mask)+vec3(0.32,0.19,0.076)*wall*(0.31+iron.x);
+    return mix(body,light,mask)+vec3(0.21,0.124,0.052)*wall*(0.25+iron.x);
 }
 
 vec3 dendrite(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
