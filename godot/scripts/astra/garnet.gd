@@ -20,14 +20,18 @@ const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
+const Tufts := Outcrop.Tufts
+const FIBRES := {forms=[Tufts.Form.NEEDLES,Tufts.Form.FAN],
+    tones=[Tufts.Tone.GOLD,Tufts.Tone.WHITE,Tufts.Tone.RUST],radius=0.20,count=3}
 var film := Rainbow.new()
 var floating := false
 var phantom_style := -1
 const INCLUDE_COMPANIONS := false # Legacy kyanite, quartz and mica rosettes.
 const LIMIT := 8 # A seam is the largest group of individually tracked crystals.
-enum Form { OUTCROP, PAIR, SEAM, CROWN }
+enum Form { OUTCROP, PAIR, SEAM, CROWN, STELLATE }
 enum Variety { WINE, SPESSARTINE, HESSONITE, DEMANTOID }
-enum Interior { PLAIN, HORSETAIL, AMBER }
+enum Interior { PLAIN, HORSETAIL, AMBER, IRIS }
 
 const SHARED := {
     "enhydro":{"chance":0.14, "max_wear":0.43, "min_light":0.18},
@@ -106,7 +110,10 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         var lead := gems[0]
         anchors["enhydro"][1] = root.anchor(lead.surface,lead.center,lead.radius)[0]-lead.center
     root.name = TITLE
-    root.set_meta("composition","Floater" if floating else ["Outcrop","Intergrowth","Garnet seam","Crown"][form])
+    root.set_meta("composition","Floater" if floating else ["Outcrop","Intergrowth","Garnet seam","Crown","Stellate"][form])
+    var palette: String = Variety.keys()[variety].to_lower()
+    root.set_meta("palette",palette)
+    root.set_meta("astra_palette",palette.capitalize())
     root.set_meta("phantom_style",phantom_style)
     root.set_meta("rock_share",share)
     _finish(root,seed_v)
@@ -159,6 +166,9 @@ func _damage(seed_v: int) -> void:
         var depth := 1.0 if i==0 else fracture.randf_range(0.19,0.69)
         if form==Form.CROWN and i==1:
             depth *= 0.51
+        # Keep the central girdle supporting the small radial crystals.
+        if form==Form.STELLATE and i==0:
+            depth *= 0.24
         g.break_corner(integ,strike,depth,pocket,axes if i==0 else Vector3.ZERO,water_frame)
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
@@ -188,12 +198,21 @@ func _common(seed_v: int) -> void:
     # Use the same estimate of transmitted light as the fluid test. Keep
     # horsetails and amber cores readable and avoid hiding a water pocket.
     var visible := Enhydro.eligible(0.0,SHARED.enhydro,lead.wear,extinction*depth)
+    if not visible and interior!=Interior.PLAIN:
+        var key := "horsetail" if interior==Interior.HORSETAIL else "amber"
+        genes.erase(key)
+        anchors.erase(key)
+        interior = Interior.PLAIN
     var clear_core := visible and interior==Interior.PLAIN and not "enhydro" in common
     if not clear_core: common.erase("chlorite")
     var draw := picks.randf()
     if clear_core and "chlorite" not in common and common.size()<capacity:
         if draw<0.24: common.append("phantom")
         elif draw<0.48: common.append(Dendrite.KEY)
+        elif draw<0.76:
+            common.append(IrisVeil.KEY)
+            interior = Interior.IRIS
+            _pin(IrisVeil.KEY,IrisVeil.LABEL,lead,lead.sightline(Vector3(0,0.04,0.14)))
     if visible and common.size()<capacity and picks.randf()<0.31:
         common.append("zoned")
         _pin("zoned","Zoned",lead,Vector3(0.33*hand,-0.23,1))
@@ -216,6 +235,8 @@ func _arrange(seed_v: int, margin: Vector2) -> void:
         form = Form.SEAM
     elif roll<0.48:
         form = Form.CROWN
+    elif not floating:
+        form = Atypical.choose(roll,0.48,0.077,[Form.STELLATE],Form.OUTCROP)
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var style := traits.randf()
     if style<0.19:
@@ -252,7 +273,6 @@ func _arrange(seed_v: int, margin: Vector2) -> void:
     if floating:
         Floater.grow(rng,_free_gem,1.52,0.76,rng.randi_range(0,4))
         _pin("floater","Floater",gems[0],Vector3(0.37,0.53,1.0))
-        if cut==1.5: _pin("trapezohedron","24 faces",gems[0],Vector3(-hand*0.49,0.74,0.81))
         return
     bed = Schist.new(seed_v,frame,size,margin)
     match form:
@@ -262,9 +282,8 @@ func _arrange(seed_v: int, margin: Vector2) -> void:
             for gem in gems:
                 gem.frame = turn*gem.frame
         Form.CROWN: _crown()
+        Form.STELLATE: _stellate()
         _: _outcrop()
-    if cut==1.5:
-        _pin("trapezohedron","24 faces",gems[0],Vector3(-hand*0.49,0.74,0.81))
 
 func _free_gem(foot: Vector3, axis: Vector3, length: float, r: float, roll: float, _closed: bool) -> void:
     var center := Vector3.ZERO if gems.is_empty() else foot+axis*minf(0.65*r,length*0.5)
@@ -330,30 +349,38 @@ func _crown() -> void:
     _plant(0.52,-0.09,_f(0.36,0.52),0.58)
     _plant(0.19,0.40,_f(0.29,0.38),0.47)
     _plant(-0.28,0.54,_f(0.21,0.34),0.36)
-    # The upper seven of thirteen percentage points have a tall summit.
-    if Atypical.choose(rise,0.83,0.07,[1],0)==1:
-        _pin(Atypical.KEY,"Crown",head,Vector3(0.18*hand,0.94,0.37))
+
+# Radial regrowth around the exposed girdle of a single garnet.
+# Each point is keyed into the actual face, with its long axis outwards.
+func _stellate() -> void:
+    var r := _f(0.53,0.66)
+    var head := _plant(0,-0.10,r,0.60)
+    var ring := Basis(Vector3.BACK,_f(-0.26,0.26))*Basis(Vector3.RIGHT,_f(-0.38,0.04))
+    var rays := rng.randi_range(5,7)
+    for i in rays:
+        var frame := ring*Basis(Vector3.BACK,TAU*i/rays)
+        var p: Vector3 = head.surface(frame.y)[0]
+        var size := r*_f(0.38,0.53)
+        var point := _grow(p+frame.y*size*0.31,size)
+        point.frame = frame*Basis(Vector3.UP,_f(-0.35,0.35))
+    _pin(Atypical.KEY,Atypical.LABEL,gems[1],Vector3(0,0.52,1))
 
 # Optical densities in red, green and blue. Thin slivers pass all three.
 func _palette() -> void:
     var roll := traits.randf()
     var tone := traits.randf()
-    var facing := Vector3(0.13*hand,0.12,1.0)
     if roll<0.17:
         variety = Variety.SPESSARTINE
         extinction = Vector3(0.44,1.96,4.87).lerp(Vector3(0.51,2.79,4.11),tone)
         glow = Color("7a3925")
-        _pin("spessartine","Spessartine",gems[0],facing)
     elif roll<0.31:
         variety = Variety.HESSONITE
         extinction = Vector3(0.56,1.19,3.55).lerp(Vector3(0.55,1.68,4.04),tone)
         glow = Color("715029")
-        _pin("hessonite","Hessonite",gems[0],facing)
     elif roll<0.42:
         variety = Variety.DEMANTOID
         extinction = Vector3(1.48,0.83,2.95).lerp(Vector3(2.54,0.91,2.21),tone)
         glow = Color("384f35")
-        _pin("demantoid","Demantoid",gems[0],facing)
     else:
         extinction = Vector3(0.76,4.04,3.13).lerp(Vector3(1.23,3.82,4.07),tone)
         glow = Color("642233").lerp(Color("643928"),tone)
@@ -371,7 +398,6 @@ func _inclusions() -> void:
         var spot := Vector2(-0.126,-0.032).rotated(tilt.angle())
         var target := Vector3(spot.x,spot.y,inclusion_frame.z)
         _pin("horsetail","Horsetail",lead,lead.sightline(target))
-        _pin("demantoid","Demantoid",lead,Vector3(0.64,-0.036,1.0))
     elif variety == Variety.WINE and roll < 0.13:
         interior = Interior.AMBER
         _pin("amber","Amber core",lead,lead.sightline(Vector3.ZERO))
@@ -448,6 +474,8 @@ func _finish(root: Node3D, seed_v: int) -> void:
     if interior == Interior.HORSETAIL:
         mat.set_shader_parameter("sheet",inclusion_frame)
         mat.set_shader_parameter("fibres",load("res://assets/astra/garnet_fibres.png"))
+    elif interior == Interior.IRIS:
+        IrisVeil.bind(mat,&"veils",&"striae")
     mat.set_shader_parameter("habit",cuts)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("chips",chips)
@@ -494,4 +522,5 @@ func _matrix(root: Node3D, seed_v: int, glass: Batch, centers: PackedVector4Arra
     Labels.new(glass,scatter,grown,anchors)
     Outcrop.reserve(root,seed_v)
     Grains.publish_life(root,sites.life,sites.area,glass,[scatter.grains],bed.lip_ring,bed.rock,260)
+    Outcrop.tufts(root,seed_v,genes,grown,FIBRES,bed.rock.positions)
     scatter.finish(root,centers,extinction,SHARED.druzy,SHARED.silver)

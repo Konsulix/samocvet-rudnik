@@ -5,6 +5,7 @@ extends SceneTree
 var mineral: GDScript
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const MAG := 256.0
 var rows: Array[String] = []
 
@@ -83,12 +84,25 @@ func check(index: int, first: int) -> void:
         if genes.has(key): valid=false
     valid = valid and not palette.is_empty() and obj.has_meta("astra_palette") and genes.has("phantom")==(phantom>=0)
     valid = valid and genes.has("moon_gate")==(composition=="Moon gate")
+    valid = valid and genes.has("atypical")==(composition in ["Twist","Stellate"])
     valid = valid and genes.has("floater")==(rock=="none") and not obj.has_meta("survey_growth")
     if fluorite:
         valid = valid and genes.has("hopper")==mat.get_shader_parameter("hopper")
         if genes.has("hopper") and genes.hopper!="Matryoshka": valid=false
         if palette in ["tidal","dusk"] and phantom<0: valid=false
         if genes.has("bands")!=(palette=="bands"): valid=false
+    else:
+        var habit: Vector4 = mat.get_shader_parameter("habit")[0]
+        var lead: Vector4 = mat.get_shader_parameter("cores")[0]
+        var density: Vector3 = mat.get_shader_parameter("extinction")
+        var depth := (0.54+0.87*lead.w)*(0.67+0.44*habit.z+0.47*habit.y)
+        var visible := Enhydro.eligible(0.0,mineral.SHARED.enhydro,habit.y,density*depth)
+        for key in ["horsetail","amber","enhydro","phantom","zoned","inkspots","iris_veil"]:
+            if genes.has(key) and not visible: valid=false
+        var inclusion: int = mat.get_shader_parameter("inclusion")
+        if genes.has("iris_veil")!=(inclusion==3) or genes.has("horsetail")!=(inclusion==1): valid=false
+        if genes.has("amber")!=(inclusion==2): valid=false
+        if inclusion==3 and (genes.has("phantom") or genes.has("enhydro")): valid=false
     var tests := Vector4i()
     if genes.has("tufts"):
         tests=audit(obj,style)

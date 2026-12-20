@@ -7,6 +7,7 @@ uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D bed_profile : repeat_disable, filter_linear;
 uniform sampler2D fibres : hint_default_black, repeat_disable, filter_linear_mipmap;
+uniform sampler2D striae : repeat_enable, filter_linear_mipmap;
 uniform int inclusion;
 uniform vec4 sheet;
 uniform mat3 strata;
@@ -28,6 +29,7 @@ varying flat mat3 frame;
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
 uniform bool floating;
 uniform bool zoned;
 uniform int phantom_style = -1;
@@ -404,6 +406,13 @@ void fragment() {
         vec3 honey = mix(vec3(0.26,0.045,0.012),vec3(1.01,0.55,0.10),fines.x);
         vec3 light = honey*shell*(0.14+0.42*bounce+0.36*veil.x);
         body = mix(body,light+0.49*body,amber*(0.55+0.34*deep.x));
+    } else if (id==0 && inclusion==3) {
+        float pixel = max(0.001,0.52*length(fwidth(crystal.xyz)));
+        vec3 x = rotate_by(spin,p)+vec3(0,0.41*h,-0.14);
+        vec4 iris = iris_veil(veils,striae,0.82*h,vec3(1.0,0.82,0.67),1.08,
+            x,rotate_by(spin,d),hit.w,vec3(1,0,0),stone_id,true,clamp(log2(pixel*194.0),0.4,4.6));
+        vec3 transmitted = exp2(-density*optical*0.19);
+        body = mix(body,body*0.31+iris.rgb*transmitted,iris.a);
     }
     if (limonite) {
         float depth = min(0.5*hit.w,0.071+0.14*fracture);
