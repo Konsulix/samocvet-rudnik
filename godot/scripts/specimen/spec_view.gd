@@ -726,7 +726,26 @@ func _wet() -> void:
 var _lamp_on := false
 var _lamp_tw: Tween
 var _lamp_glow: TextureRect
+var _alex_k := 0.0
+func _astra_lamp(asc: Variant, root3: Node3D, x: float) -> void:
+	_alex_k = x
+	asc.set_lamp(root3, x)
 func _lamp() -> void:
+	# (astra trial, 20.12) her alexandrite: the tap drives her own set_lamp with our studio lamp
+	var root3: Node3D = null
+	if is_instance_valid(live):
+		for n: Node in [live] + live.find_children("*", "Node3D", true, false):
+			if n.has_meta("alex_glass"): root3 = n as Node3D; break
+	if root3:
+		_lamp_on = not _lamp_on
+		var to2 := 1.0 if _lamp_on else 0.0
+		var asc := load("res://scripts/astra/alexandrite.gd")
+		if _lamp_tw: _lamp_tw.kill()
+		Sfx.play("sh_flame" if _lamp_on else "click")
+		_lamp_tw = create_tween().set_parallel()
+		_lamp_tw.tween_method(func(x: float) -> void: studio.set_lamp(x), studio._lamp, to2, 0.9).set_trans(Tween.TRANS_SINE)
+		_lamp_tw.tween_method(func(x: float) -> void: _astra_lamp(asc, root3, x), _alex_k, to2, 1.7).set_trans(Tween.TRANS_SINE).set_delay(0.25)
+		return
 	if not (is_instance_valid(live) and live.get_meta("alex", false)): return
 	var ms: Array = []
 	for n in live.find_children("*", "MeshInstance3D", true, false):
