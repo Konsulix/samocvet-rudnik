@@ -20,9 +20,55 @@ varying vec3 normal_site;
 varying flat mat3 object_to_view;
 varying flat vec3 film_drift;
 
+uniform bool living = false;
+uniform vec3 roots[9];
+uniform vec3 coat_center;
+
+// A small rotation around the rock contact. Use the same rotation on
+// the normals, leaving the assay, etch and film in rest coordinates.
+vec3 bend(vec3 p, vec3 spin) {
+    vec3 step1 = cross(spin,p);
+    return p + step1 + 0.5*cross(spin,step1);
+}
+
+void stir(inout vec3 p, inout vec3 n, float stem, highp float clock) {
+    // Uneven rests. 720 windows per hour, so the clock wraps in a rest.
+    highp float cycle = floor(clock*0.2);
+    highp float beat = mod(clock,5.0);
+    float choice = fract(cycle*0.3875 + assay.w);
+    float start = 0.08 + 1.18*fract(cycle*0.61805556 + assay.w*1.73);
+    float t = beat - start;
+    if (t<=0.0 || t>=3.65) return;
+
+    vec3 pivot = roots[int(stem)-1];
+    vec3 arm = p-pivot;
+    float h = (strata*arm).y;
+    if (h<=0.14) return;
+    float rank = fract(stem*0.38197 + choice);
+    float reach = min(1.0,0.54*length(arm));
+    t -= 0.84*rank + 0.69*reach;
+    if (t<=0.0 || t>=2.12) return;
+    float lift = smoothstep(0.0,0.93,t) - smoothstep(1.04,1.79,t);
+    float settle = smoothstep(1.54,1.84,t) - smoothstep(1.84,2.12,t);
+    float curl = smoothstep(0.33,1.22,t) - smoothstep(1.22,1.98,t);
+    float free_tip = smoothstep(0.14,0.87,h);
+    // Quartz crust bridges neighbouring twigs. Keep its seat stationary.
+    if (dot(coat_center,coat_center)>0.0) {
+        free_tip *= smoothstep(0.39,0.83,length(p-coat_center));
+    }
+    float side = fract(stem*0.57+choice)<0.5 ? -1.0 : 1.0;
+    float angle = (lift - 0.105*settle)*(0.104+0.078*rank);
+    vec3 spin = vec3((choice-0.5)*angle,0.138*curl*reach,angle)*side*free_tip;
+    p = pivot + bend(arm,spin);
+    n = bend(n,spin);
+}
+
 void vertex() {
     site = VERTEX;
     normal_site = NORMAL;
+    if (living && UV.y>0.5) {
+        stir(VERTEX,NORMAL,UV.y,TIME);
+    }
     mat3 m = mat3(MODELVIEW_MATRIX);
     object_to_view = m*(1.0/length(m[0]));
     position_view = object_to_view*VERTEX;

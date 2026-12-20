@@ -157,6 +157,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         _pin("atypical","Atypical habit",cluster.overgrowth(comb))
     elif picks.growth=="irid":
         _pin("irid","Rainbow film",cluster.main)
+    smith.stem_id = 0.0
     var primary_end := smith.positions.size()
     if bed and habit!=Habit.REEF:
         _scatter()
@@ -200,6 +201,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         # a younger crystal obscures the original point of nucleation.
         var p: Vector3 = grown.irid[0][0]
         film = Vector4(p.x,p.y,p.z,(0.29+0.15*(bed.width if bed else 0.81))*1.118) # (20.12, owner) +25 % area
+    if not genes.has("druzy"): smith.coat_center = Vector3.ZERO
     smith.metal(root,alloy_scale,field,film)
     # Gold's contract uses raw mineral volume for units. Only substantial
     # bodies contribute to it. Thin coatings still affect the outer span.
@@ -246,6 +248,7 @@ func _faces(sites: Sites, focus: Vector3) -> Array[Facets]:
     var seed_pin := sites._pin(focus+Vector3(hand*0.22,0.19,0),sites.ore)
     if seed_pin.is_empty(): return faces
     var center: Vector3 = seed_pin[0]
+    smith.coat_center = center
     var radius: float = SHARED.druzy.radius
     var v := smith.positions
     var patch := Facets.new(center,Basis.IDENTITY,0.5)

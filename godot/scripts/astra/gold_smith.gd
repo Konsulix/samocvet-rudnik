@@ -8,6 +8,15 @@ var phase: float
 var iron: float
 var tint: float
 var lode: RefCounted
+# UV.y is zero on stationary gold. Each tree shares one pivot, including
+# its side shoots, split wires, returning loops and attached overgrowths.
+var stem_id := 0.0
+var roots := PackedVector3Array()
+var coat_center := Vector3.ZERO
+
+func stem(p: Vector3) -> void:
+    roots.append(p)
+    stem_id = roots.size()
 
 func _init(seed_v: int, bed: RefCounted) -> void:
     lode = bed
@@ -31,13 +40,13 @@ func facet(a: Vector3,b: Vector3,c: Vector3,na: Vector3,nb: Vector3,nc: Vector3,
         na = na.lerp(n,flatness).normalized()
         nb = nb.lerp(n,flatness).normalized()
         nc = nc.lerp(n,flatness).normalized()
-    vertex(a,na,stain,Vector2(zone.x,0))
+    vertex(a,na,stain,Vector2(zone.x,stem_id))
     if flip:
-        vertex(b,nb,stain,Vector2(zone.y,0))
-        vertex(c,nc,stain,Vector2(zone.z,0))
+        vertex(b,nb,stain,Vector2(zone.y,stem_id))
+        vertex(c,nc,stain,Vector2(zone.z,stem_id))
     else:
-        vertex(c,nc,stain,Vector2(zone.z,0))
-        vertex(b,nb,stain,Vector2(zone.y,0))
+        vertex(c,nc,stain,Vector2(zone.z,stem_id))
+        vertex(b,nb,stain,Vector2(zone.y,stem_id))
 
 func bridge(p: PackedVector3Array,q: PackedVector3Array,pn: PackedVector3Array,
         qn: PackedVector3Array,stain: Color,flatness: float,from_zone := 0.0,to_zone := 0.0) -> void:
@@ -74,7 +83,7 @@ func bud(p: Vector3,basis: Basis,size: Vector3, wear: float, steps := 0, exposur
         var surface := Color(clampf(wear+_f(-0.15,0.14),0.06,0.98),exposure*_f(0.91,1.0),_f(0.53,1.0))
         var vertices := PackedVector3Array([a,b,c])
         if major<0.043 and steps==0:
-            triangle(p+a,p+b,p+c,n,surface)
+            triangle(p+a,p+b,p+c,n,surface,Vector2(0,stem_id))
             continue
         var ring := PackedVector3Array()
         var norm := PackedVector3Array()
@@ -262,6 +271,7 @@ func fracture(integ: int,hand: float) -> void:
 
 func _clip(cut: Plane) -> void:
     var edges := {}
+    var stems := {}
     var old := positions
     var ns := normals
     var colors := tints
@@ -318,19 +328,22 @@ func _clip(cut: Plane) -> void:
                 var key := Vector3i((line[j]*100000.0).round())
                 if not edges.has(key): edges[key] = []
                 edges[key].append(line[1-j])
+                stems[key] = uv[i].y
     positions.append_array(old.slice(start))
     normals.append_array(ns.slice(start))
     tints.append_array(colors.slice(start))
     coords.append_array(uv.slice(start))
-    _seal(edges,cut.normal)
+    _seal(edges,stems,cut.normal)
+    stem_id = 0.0
 
 # Walk each section separately so severed wires, pits and neighbouring
 # crystals don't acquire a single shared lid. Fresh cuts reflect as facets.
-func _seal(edges: Dictionary,n: Vector3) -> void:
+func _seal(edges: Dictionary,stems: Dictionary,n: Vector3) -> void:
     var u := n.cross(Vector3.RIGHT).normalized()
     var v := n.cross(u)
     for first: Vector3i in edges.keys():
         if not edges.has(first): continue
+        stem_id = stems[first]
         var loop := PackedVector3Array()
         var contour := PackedVector2Array()
         var key := first
@@ -367,5 +380,11 @@ func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) ->
     mat.set_shader_parameter("assay",Vector4(age,tint,iron,phase))
     mat.set_shader_parameter("alloy_scale",alloy_scale)
     mat.set_shader_parameter("film",film)
+    if not roots.is_empty():
+        # One primary wire and at most eight neighbours.
+        roots.resize(9)
+        mat.set_shader_parameter("roots",roots)
+        mat.set_shader_parameter("coat_center",coat_center)
+        mat.set_shader_parameter("living",true)
     field.bind(mat)
     finish(parent,"NativeGold",mat,"crystal")

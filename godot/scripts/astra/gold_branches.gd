@@ -101,15 +101,19 @@ func feather() -> void:
     var length_v := _f(1.39,1.96)
     var lean := _f(-0.12,0.83)
     var axis := Vector3(lean*hand,1.0,_f(-0.21,0.23)).normalized()
+    smith.stem(base)
     _shaft(base-0.08*axis,axis,front,length_v,_f(0.081,0.147),2)
     var start := _root(_f(0.07,0.34),_f(-0.12,0.14))
     var sister := Vector3(hand*_f(-0.09,1.01),1.0,_f(-0.24,0.27)).normalized()
+    smith.stem(start)
     _shaft(start,sister,front.rotated(Vector3.UP,0.51*hand),length_v*_f(0.48,0.84),_f(0.073,0.105),1)
     var fork := axis.rotated(front,angle*hand*_f(0.51,0.95))
+    smith.stem(base)
     _shaft(base+axis*0.09,fork,front.rotated(Vector3.UP,-0.47*hand),length_v*_f(0.36,0.69),0.074,1)
     for i in rng.randi_range(2,4):
         var q := _root(_f(-0.44,0.48),_f(0.05,0.28))
         var y := Vector3(_f(-0.91,0.75),1.0,_f(0.12,0.79)).normalized()
+        smith.stem(q)
         _shaft(q,y,front,_f(0.22,0.55),_f(0.041,0.075),1)
 
 # Secondary filaments run beside a broader ribbon for part of its length.
@@ -143,6 +147,7 @@ func _split(path: PackedVector3Array,radii: PackedFloat32Array,normal: Vector3,
 
 func _curl(p: Vector3,side: Vector3,up: Vector3,height: float,r: float,
         turn: float,flat: float,hero: bool) -> void:
+    smith.stem(p)
     var normal := side.cross(up).normalized()
     var path := PackedVector3Array()
     var radii := PackedFloat32Array()
@@ -367,6 +372,7 @@ func overgrowth(comb: bool) -> Vector3:
         if score>best:
             best = score
             joint = p
+            smith.stem_id = smith.coords[i].y
     var size := clampf(high*0.36,0.48,0.74)
     if comb:
         return _comb(joint,side,size)
