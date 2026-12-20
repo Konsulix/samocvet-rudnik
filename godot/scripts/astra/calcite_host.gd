@@ -274,4 +274,5 @@ func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     var instance := MeshInstance3D.new()
     instance.name = "Lode"
     instance.mesh = mesh
+    instance.set_meta("base",true)
     parent.add_child(instance)

@@ -9,6 +9,9 @@ const Habit := preload("res://scripts/astra/calcite_habit.gd")
 const Growth := preload("res://scripts/astra/calcite_growth.gd")
 const Companion := preload("res://scripts/astra/calcite_companion.gd")
 const Labels := preload("res://scripts/astra/calcite_labels.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Sites := preload("res://scripts/astra/calcite_sites.gd")
+const MASS_K := 2.71
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
@@ -41,11 +44,18 @@ var spins := PackedVector4Array()
 var axes := PackedVector4Array()
 var chips := PackedVector4Array()
 
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x45b7e11,Vector3(0.21,0.42,0.61))
+
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
 func _make(seed_v: int, integ := 100) -> Node3D:
-    seam = Seam.new(seed_v)
+    var share := rock_share(seed_v)
+    var margin := Vector2(1.17,1.26)
+    if share.kind=="compact": margin = Vector2.ONE
+    if share.kind=="wide": margin = Vector2(1.39,1.56)
+    seam = Seam.new(seed_v,margin)
     _draw_shared(seed_v)
     var root: Node3D = Enhydro.new() if "enhydro" in shared else Node3D.new()
     root.name = TITLE
@@ -57,6 +67,8 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if seam.companion!=Seam.Companion.NONE:
         guest = Companion.new(seed_v,growth)
         guest.finish(root,VEILS)
+    var sites := Sites.new(seam,guest)
+    growth.slot = sites.slot
     growth.grow()
     if integ<88:
         _damage(seed_v,integ)
@@ -83,14 +95,43 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     late.set_shader_parameter("water",seam.core)
     late.set_shader_parameter("rim",seam.rim)
     growth.young.finish(root,"Druse",late)
+    if not growth.young.positions.is_empty():
+        root.get_child(-1).set_meta("crystal",true)
     var mat := _optics()
     if root is Enhydro:
         root.seal(mat)
     glass.finish(root,"Spar",mat)
+    root.get_child(-1).set_meta("crystal",true)
+    root.set_meta("rock_share",share)
+    sites.publish(root,glass,growth.young,coats,guest)
+    _weigh(root,glass)
     root.set_meta("astra_genes",labels.genes)
     root.set_meta("grown",labels.grown)
     root.set_meta("glow",seam.glow)
     return root
+
+# Integrate the closed triangle shells in root space. Indexed rock,
+# faceted spar and young calcite all have a consistent winding.
+func _volume(points: PackedVector3Array, index := PackedInt32Array()) -> float:
+    var six := 0.0
+    if index.is_empty():
+        for i in range(0,points.size(),3):
+            six += points[i].dot(points[i+1].cross(points[i+2]))
+    else:
+        for i in range(0,index.size(),3):
+            six += points[index[i]].dot(points[index[i+1]].cross(points[index[i+2]]))
+    return absf(six)/6.0
+
+func _weigh(root: Node3D, glass: Batch) -> void:
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    var rock := _volume(seam.bed.points,seam.bed.indices)
+    var mineral := _volume(glass.positions)+_volume(growth.young.positions)
+    root.set_meta("mass",{"rock":rock*1.47,"min":mineral*MASS_K,
+            "span":bounds.get_longest_axis_size(),"units":mineral})
 
 func _damage(seed_v: int, integ: int) -> void:
     var rng := RandomNumberGenerator.new()

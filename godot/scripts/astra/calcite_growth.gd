@@ -14,6 +14,7 @@ var quarry := PackedInt32Array()
 var gaps := PackedFloat32Array()
 var young := Batch.new()
 var planted := PackedInt32Array()
+var slot := {}
 var reservoirs := PackedVector4Array()
 
 func _init(seed_v: int, layout: Seam) -> void:
@@ -74,6 +75,9 @@ func _bud(i: int,r: float,h: float,angle: float,share: float) -> void:
     young.origin = p+axis*(r*h*lift)
     var uv := Vector2(angle,r)
     var colour := Color(rng.randf(),lift,share,_f(0.1,0.97))
+    # Reserve the projected footprint, including the tilt of the tip.
+    if not slot.is_empty() and not allows(p,r*maxf(1.6,h*(1.0+lift))):
+        return
     # Exact intersection of the upper and lower triangles. Angle zero
     # gives a six-faced rhomb with adjacent coplanar triangle pairs.
     var a := cos(angle)
@@ -94,7 +98,13 @@ func _bud(i: int,r: float,h: float,angle: float,share: float) -> void:
 func reserve(p: Vector3,r: float) -> void:
     reservoirs.append(Vector4(p.x,p.y,p.z,r))
 
+func allows(p: Vector3, radius: float) -> bool:
+    var center: Vector3 = slot.pos
+    var gap: float = slot.size+radius+0.006
+    return (p.x-center.x)**2+(p.z-center.z)**2>gap*gap
+
 func _open(p: Vector3, radius := 0.0) -> bool:
+    if not slot.is_empty() and not allows(p,radius): return false
     for spot in reservoirs:
         if p.distance_squared_to(Vector3(spot.x,spot.y,spot.z))<(spot.w+radius)*(spot.w+radius):
             return false

@@ -45,7 +45,7 @@ var glow: Color
 var ink: Vector4
 var profile: Vector3
 
-func _init(seed_v: int) -> void:
+func _init(seed_v: int, margin := Vector2.ONE) -> void:
     rng.seed = seed_v ^ 0x384fd91
     scars.seed = seed_v ^ 0x79088d6
     var rolls := RandomNumberGenerator.new()
@@ -101,7 +101,7 @@ func _init(seed_v: int) -> void:
     elif group==Group.VUG:
         width *= 1.09
         height *= 1.06
-    bed = Host.new(seed_v,width,depth,height,_f(0.68,0.91) if group==Group.VUG else 0.0,rock)
+    bed = Host.new(seed_v,width*margin.x,depth*margin.y,height,_f(0.68,0.91) if group==Group.VUG else 0.0,rock)
     match group:
         Group.CREST: _crest()
         Group.LANCE: _lance()

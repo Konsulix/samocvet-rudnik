@@ -373,3 +373,4 @@ func finish(parent: Node3D,veils: Texture2D) -> void:
     mat.set_shader_parameter("root",origin)
     mat.set_shader_parameter("extent",extent)
     ore.finish(parent,"Ore",mat)
+    parent.get_child(-1).set_meta("gene","copper_lace" if seam.companion==Seam.Companion.COPPER else "azurite")
