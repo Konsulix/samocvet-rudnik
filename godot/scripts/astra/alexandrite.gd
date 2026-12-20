@@ -17,7 +17,7 @@ enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
 enum Growth { NONE, SNOW, INK }
 const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio"]
-const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Copper rain","Iris veil","Silver wells"]
+const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Rutile","Iris veil","Silver wells"]
 
 var rng := RandomNumberGenerator.new()
 var attrition := RandomNumberGenerator.new()
@@ -116,9 +116,9 @@ func _grow(seed_v: int) -> Node3D:
     elif overgrowth>=0.60:
         growth = Growth.SNOW
         var level := -0.21+0.14*(gems[0].chromium-0.5)
-        _mark("snow","Snow line",0,Vector3(0.19,level-0.19*(0.23-0.42*tone),0.86))
+        _mark("phantom","Phantom",0,Vector3(0.19,level-0.19*(0.23-0.42*tone),0.86))
     if core!=Core.PLAIN:
-        var key := ["","silk","sun","fern","copper","iris","wells"][core] as String
+        var key := ["","silk","sun","fern","rutile","iris_veil","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
     var root := Node3D.new()
     root.name = TITLE
@@ -238,7 +238,7 @@ func _trilling() -> void:
         var shift := Vector3(_f(-0.036,0.036),_f(-0.041,0.057),_f(-0.076,-0.047))
         var span := dims*Vector3(_f(0.91,1.07),_f(0.91,1.05),_f(0.81,1.032))
         _make(lead.centre+front*shift,front*turn*drift,span,shape)
-    _mark("trilling","Trilling",1,Vector3(0.05,0.81,0.34))
+    _mark("twin","Twin",1,Vector3(0.05,0.81,0.34))
     if rng.randf()<0.63:
         _young(_f(0.32,0.61),_f(0.35,0.52),_f(0.15,0.27))
 
@@ -254,7 +254,7 @@ func _fan() -> void:
         var length := lead.abc.y*(1.0-_f(0.128,0.247)*s)
         var gem := _plant(a*0.321,-0.14+0.12*a,frame,Vector3(_f(0.166,0.257),length,_f(0.135,0.24)),0.55)
         gem.centre += bed.frame.x*(a*mirror*0.052)
-    _mark("fan","Crystal fan",1,Vector3(0.0,0.74,0.68))
+    _mark("atypical","Atypical habit",1,Vector3(0.0,0.74,0.68))
     _young(_f(0.08,0.32),_f(0.34,0.53),_f(0.20,0.38))
     if rng.randf()<0.56:
         _young(-0.37,0.32,_f(0.13,0.25))
@@ -265,7 +265,7 @@ func _pass() -> void:
         Vector3(_f(0.32,0.47),span,_f(0.26,0.39)),_f(0.56,0.78))
     var other := _face(-mirror*_f(0.21,0.61),_f(-0.39,0.07),-yaw*_f(0.61,1.21))
     _plant(_f(0.38,0.56),_f(-0.03,0.29),other,lead.abc*Vector3(0.83,_f(0.65,0.91),0.84),0.59)
-    _mark("pass","Twin peaks",1,Vector3(0.0,0.52,0.81))
+    _mark("atypical","Atypical habit",1,Vector3(0.0,0.52,0.81))
     _young(_f(-0.05,0.18),0.34,_f(0.15,0.26))
     if rng.randf()<0.57:
         _young(-0.63,0.29,_f(0.156,0.29))
@@ -281,7 +281,7 @@ func _vein() -> void:
         var axis := lead*Basis(Vector3.BACK,_f(-1.28,1.42))*Basis(Vector3.UP,_f(-0.54,0.51))
         var h := _f(0.291,0.386) if absf(absf(x)-0.50)<0.04 else _f(0.127,0.234)
         _plant(x,z,axis,Vector3(_f(0.53,0.83),1.0,_f(0.38,0.72))*h,_f(0.26,0.58))
-    _mark("vein","High vein",1,Vector3(0.0,0.42,0.60))
+    _mark("atypical","Atypical habit",1,Vector3(0.0,0.42,0.60))
 
 func _folio() -> void:
     var turn := _f(0.36,0.91)
@@ -300,7 +300,7 @@ func _folio() -> void:
         var centre := anchor+normal*(0.012+1.49*thick*order)+base.x*mirror*frac*_f(-0.37,-0.11)
         var span := h*(1.14-0.47*frac)
         _make(centre,axis,Vector3(span*_f(0.53,0.88),span,thick*(0.78+0.32*frac)),shape)
-    _mark("folio","Folio",1,Vector3(0.41,0.65,0.45))
+    _mark("atypical","Atypical habit",1,Vector3(0.41,0.65,0.45))
     if rng.randf()<0.67:
         _young(0.64,0.26,_f(0.131,0.23))
 
