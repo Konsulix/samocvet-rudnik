@@ -1,10 +1,10 @@
 """Assemble the original 390 x 844 game captures, keeping the whole reward panel."""
 from pathlib import Path
 import csv
+import sys
 from PIL import Image, ImageDraw, ImageFont
 
 here = Path(__file__).resolve().parent
-import sys
 
 species = sys.argv[1]
 shots = here / "work" / species
@@ -25,6 +25,22 @@ title, samples = {
         ("Пузырьки", "bubbles", [38, 49]),
         ("Сочетания", "", [34, 44, 106, 60]),
         ("Жизнь на породе", "life", [5, 8]),
+    ]),
+    "garnet": ("Гранат", [
+        ("Живая аномалия", "anomaly", [135, 31, 94]),
+        ("Энгидро", "enhydro", [30, 540, 88]),
+        ("Радужная плёнка", "irid", [44, 58, 1551]),
+        ("Фантом", "phantom", [89, 522, 1027]),
+        ("Зоны", "zoned", [1, 222, 581]),
+        ("Дендрит", "inkspots", [102, 504, 605]),
+        ("Высокая корона", "atypical", [7, 42]),
+        ("Свободный рост", "floater", [6, 13]),
+        ("Срастание и жила", "layout", [17, 4]),
+        ("Живая друза", "sprout", [52, 1029]),
+        ("Коралл", "coral", [35, 40]),
+        ("Пузырьки", "bubbles", [49, 56]),
+        ("Сочетания", "", [64, 523, 635, 28]),
+        ("Жизнь на породе", "life", [8, 24]),
     ]),
 }[species]
 count = sum(len(ids) for _, _, ids in samples)
@@ -48,6 +64,8 @@ for title, gene, ids in samples:
         traits = rows[sd][2].split()
         if not gene:
             assert len(traits) in (4, 5)
+        elif gene == "layout":
+            assert rows[sd][3] in ("Intergrowth", "Garnet seam") and not {"pair","seam"} & set(traits)
         elif gene != "life":
             assert gene in traits
         name = ("life" if gene=="life" else "") + str(sd)

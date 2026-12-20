@@ -226,9 +226,15 @@ vec4 garnet_wall(vec3 point, float rad, float h, vec3 grain, vec3 tint) {
     vec3 q = abs(point/rad);
     float face_gap = abs(1.0-sum3(q)+lo(q));
     float kite_gap = abs(h-sum3(q)-hi(q));
-    float ridge = min(max(face_gap,kite_gap),lo(q));
+    // Distance to a second active growth plane. At a {211} ridge
+    // either the largest coordinate changes or the smallest changes sign.
+    float mid = sum3(q)-hi(q)-lo(q);
+    float ridge = face_gap<kite_gap ? mid-lo(q) : min(hi(q)-mid,2.0*lo(q));
+    ridge = min(max(face_gap,kite_gap),ridge);
     float height = 0.5*h*rad-point.y;
-    return phantom_layer(height,ridge,ridge,grain,tint,rad);
+    vec4 wall = phantom_layer(height,3.8*ridge,4.0*ridge,grain,tint,rad);
+    wall.a *= 0.21+0.79*exp2(-ridge*38.0);
+    return wall;
 }
 
 void fragment() {
@@ -376,7 +382,7 @@ void fragment() {
         if (b>hit.w) last_wall.a = 0.0;
         vec4 layer = phantom_pair(first_wall,last_wall,min(b,hit.w)-max(a,0.0));
         vec3 filter = exp2(-density*optical*max(0.0,a)/max(thick,0.001));
-        body = mix(body,body*0.35+filter*layer.rgb,layer.a*(0.89-0.26*wear));
+        body = mix(body,body*0.57+filter*layer.rgb*0.51,layer.a*(0.79-0.26*wear));
     }
     if (id==0 && dendrite_form.x>0.0) {
         vec3 x = rotate_by(spin,p)+vec3(0,0.41*h,-0.11);

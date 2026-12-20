@@ -1,5 +1,5 @@
 ## Use Vulkan for flight (the dummy renderer omits instance transforms).
-## --path godot -s <absolute path> -- time|bare|flight [first] [last]
+## --path godot -s <absolute path> -- time|bare|flight first last [plants] species
 ## Each timed build is one worker job, split at the bridge boundary.
 extends SceneTree
 
