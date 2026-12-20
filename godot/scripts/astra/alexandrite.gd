@@ -115,7 +115,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     var roll := traits.randf()
     if roll<0.20:
         # Keep the original three-way silhouettes of #4, #18 and #34.
-        form = Form.TRILLING if roll>=0.072 and roll<0.177 else Form.TWIN
+        form = Form.TRILLING if roll>=0.072 and roll<0.176 else Form.TWIN
     elif roll<0.37:
         form = Form.FAN
     elif roll<0.52:
