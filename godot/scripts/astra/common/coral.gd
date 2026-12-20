@@ -9,7 +9,35 @@ var rng := RandomNumberGenerator.new()
 var anchor := []
 var base: Vector3
 var scale: float
-var scarlet: Color
+var pigment: Color
+
+# Separate from the branches so a palette change never moves a colony.
+static func colour(sd: int, red: Color) -> Color:
+    var paint := RandomNumberGenerator.new()
+    paint.seed = sd ^ 0x2b5237
+    var u := paint.randf()
+    var c := red
+    if u>=0.97: c = Color("527dcf")
+    elif u>=0.93: c = Color("a262c3")
+    elif u>=0.80: c = Color("f6ddab")
+    elif u>=0.62: c = Color("f57a28")
+    elif u>=0.44: c = Color("eb6191")
+    elif u>=0.22: c = Color("fa5640")
+    return Color.from_hsv(fposmod(c.h+paint.randf_range(-0.02,0.02),1.0),c.s,c.v)
+
+# Unwrap each branch once around, including the seam. One unit is
+# approximately the spacing of neighbouring polyp cups.
+func _facet(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, ca: Color, cb: Color,
+        cc: Color, ua: Vector2, ub: Vector2, uc: Vector2) -> void:
+    var n := (b-a).cross(c-a).normalized()
+    if n.dot(outward)<0:
+        batch.vertex(a,-n,ca,ua)
+        batch.vertex(b,-n,cb,ub)
+        batch.vertex(c,-n,cc,uc)
+    else:
+        batch.vertex(a,n,ca,ua)
+        batch.vertex(c,n,cc,uc)
+        batch.vertex(b,n,cb,ub)
 
 func _stem(p: Vector3, dir: Vector3, length: float, width: float, depth: int) -> void:
     var frame := Basis(Quaternion(Vector3.UP,dir))
@@ -19,12 +47,20 @@ func _stem(p: Vector3, dir: Vector3, length: float, width: float, depth: int) ->
     if depth==0:
         rings.append_array([Vector2(1.12,0.86),Vector2(1.16,0.49),Vector2(0.94,0.09)])
     var shade := rng.randf_range(0.72,1.0)
+    var previous := pigment
+    var v := 0.0
+    var rows := length/width*1.35
     for k in rings.size():
         var ring := PackedVector3Array()
         var center := p+dir*length*float(rings[k].x)
-        var tint := scarlet.lerp(Color(1.0,0.51,0.32),0.11*(3-depth)+0.04*k)
-        if depth==0 and k>=3: tint=Color(1.0,0.78,0.54) if k<5 else scarlet*0.52
-        tint *= shade*clampf((center.y-base.y)/scale,0.28,1.0)
+        var growth := clampf((center.y-base.y)/scale,0.0,1.5)
+        var chalk := 0.04+0.12*growth+0.06*(3-depth)
+        if depth==0 and k>=3: chalk = 0.66 if k<5 else 0.02
+        var tint := pigment.lerp(Color("fff3db"),chalk)
+        tint *= (0.50+0.50*smoothstep(-0.1,1.1,growth))*shade
+        if k==5: tint *= 0.46
+        tint.a = 1.0
+        var y := rows*float(rings[k].x)+shade*17.0
         for i in SIDES:
             var u := Vector2.from_angle(TAU*i/SIDES)
             var rr: float = width*rings[k].y*rng.randf_range(0.89,1.1)
@@ -32,8 +68,14 @@ func _stem(p: Vector3, dir: Vector3, length: float, width: float, depth: int) ->
         if k>0:
             for i in SIDES:
                 var out := ring[i]-center if k<4 else dir*width
-                batch.triangle(prev[i-1],prev[i],ring[i],out,tint)
-                batch.triangle(prev[i-1],ring[i],ring[i-1],out,tint)
+                var a := Vector2(i,v)
+                var b := Vector2(i+1,v)
+                var c := Vector2(i+1,y)
+                var d := Vector2(i,y)
+                _facet(prev[i-1],prev[i],ring[i],out,previous,previous,tint,a,b,c)
+                _facet(prev[i-1],ring[i],ring[i-1],out,previous,tint,tint,a,c,d)
+        v=y
+        previous=tint
         prev=ring
     if depth==0:
         if anchor.is_empty(): anchor=[prev[0],dir]
@@ -45,7 +87,7 @@ func _stem(p: Vector3, dir: Vector3, length: float, width: float, depth: int) ->
 
 func grow(root: Node3D, sd: int, radius: float, tint: Color, count: int) -> Array:
     rng.seed=sd ^ 0x134e02
-    scarlet=tint
+    pigment=colour(sd,tint)
     for k in count:
         var site := Ground.take(root,radius if k==0 else radius*0.68,radius*0.21)
         if site.is_empty(): break
@@ -67,10 +109,9 @@ func grow(root: Node3D, sd: int, radius: float, tint: Color, count: int) -> Arra
             batch.normals[j]=(batch.normals[j]/fit).normalized()
         if k==0: anchor[0]=base+(anchor[0]-base)*fit
     if not anchor.is_empty():
-        var mat := StandardMaterial3D.new()
-        mat.vertex_color_use_as_albedo=true
-        mat.vertex_color_is_srgb=true
-        mat.roughness=0.56
+        var mat := ShaderMaterial.new()
+        mat.shader=load("res://shaders/astra/common/coral.gdshader")
+        mat.set_shader_parameter("grain",load("res://assets/astra/inclusions.png"))
         batch.finish(root,"Coral",mat,"coral")
         if root.has_meta("life_geometry"):
             var geometry: Array = root.get_meta("life_geometry")
