@@ -23,6 +23,8 @@ each prototype's report says). Do not edit the sibling worktrees.
 
 For pyrite: Pyrite is opaque metal: no inner phantom, no zones in glass, no enhydro. Rainbow film = your tarnish/iridescence, by area, label with the share. Floater = a lone cube or pyritohedron without rock. Living druse = small cubes growing out of the rock on a tap. Seed 1 (the old man's gift) must look exactly as now.
 
+On a sceptre (a head on a stem), the anomaly and its living motion cover the **whole** crystal — the stem too, not only the head.
+
 Keep everything the owner already accepted on this species as it is.
 
 ## Done when (then stop)
