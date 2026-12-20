@@ -18,6 +18,7 @@ const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var rainbow := Rainbow.new()
 const SHARED := {
+    "zoned":{"chance":0.144},
     "irid":{"chance":0.18,"blaze":0.045},
     # The original inclusion stream owns the two hexagonal ghosts.
     "chlorite":{"reserved":true, "zone":0.70, "flakes":false},
@@ -294,6 +295,9 @@ func _common(seed_v: int) -> Array[String]:
                 pin = hit
                 best = score
         _badge("limonite","Limonite stains",pin)
+    var zones := RandomNumberGenerator.new()
+    zones.seed = seed_v ^ 0x7d43211
+    if zones.randf()<SHARED.zoned.chance: _badge("zoned","Zoned",lead.anchor(0.47))
     return rolls
 
 # Express the host's actual half spaces about the cavity, in specimen
@@ -400,6 +404,7 @@ func _rutile(mat: ShaderMaterial) -> void:
 func _glass(root: Node3D, crystal: Batch) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz
+    mat.set_shader_parameter("zoned",genes.has("zoned"))
     mat.set_shader_parameter("irid_area",rainbow.area)
     crag.bind(mat)
     if inclusion == Deposit.RUTILE: _rutile(mat)

@@ -21,6 +21,8 @@ uniform int count;
 uniform int inclusion;
 uniform float neck; // shared open section, in head radii. Zero outside the sceptre.
 uniform float quartz_tint;
+uniform bool zoned = false;
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 
 #include "res://shaders/astra/quartz_optics.gdshaderinc"
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
@@ -559,6 +561,11 @@ void fragment() {
     float density = 0.003+0.066*haze+0.83*base+plume*(0.085+0.86*haze);
     float fog = 1.0-exp2(-water*(density+milky));
     vec3 dye = mix(vec3(0.53,0.21,0.075),vec3(0.085,0.184,0.31),quartz_tint*quartz_tint);
+    if (zoned) {
+        float z = mix(height,p.y/cell.w,0.42);
+        float foot_zone = growth_zones(z,field.r,seed,vec3(1.47,1.81,2.1),vec3(0.68,0.94,0.14),dye);
+        fog = mix(fog,0.94,foot_zone*smoothstep(0.0,0.75,water));
+    }
     float change = 0.0;
     if (owner==0 && anomaly>=0.0) dye = eclipse_density(view,d,dye,change);
     vec3 trans = exp2(-water*dye);
