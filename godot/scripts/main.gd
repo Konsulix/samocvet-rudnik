@@ -646,6 +646,10 @@ func _ready() -> void:
 		Admin.astra_add("own", "opal", [25, 9, 38, 20, 22, 93])
 		Admin.astra_add("fluorite", "fluorite", [106, 124, 258, 210, 36, 33, 9, 65, 3, 2, 14, 134, 242, 96, 48, 38, 181, 16, 26, 770, 121])
 		Admin.astra_add("garnet", "garnet", [121, 1, 67, 68, 133, 43, 157, 65, 11, 9, 13, 34, 4, 66, 22, 19, 79])
+		Admin.astra_add("pyrite", "pyrite", [133, 91, 85, 72, 1, 22, 15, 6, 3, 25, 27, 36, 10, 140, 9, 20, 13, 19, 40, 66, 52, 21, 14, 7, 2])
+		Admin.astra_add("pyrite", "pyrite", [133, 1], 85)
+		Admin.astra_add("pyrite", "pyrite", [133, 1], 60)
+		Admin.astra_add("pyrite", "pyrite", [133, 1], 35)
 	if args.has("fx_inv"):
 		# test data: a stone with this living effect in the inventory: `-- save=fx screen=stones fx_inv=jellyfish`; marked
 		# test, the old ones replaced
