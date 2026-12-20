@@ -297,7 +297,7 @@ func _surface(root: Node3D, sd: int, mat: ShaderMaterial, pin: Array) -> void:
     roll_v.seed = sd ^ 0x7d43211
     if roll_v.randf()<0.144 and genes.size()<5:
         mat.set_shader_parameter("zoned",true)
-        _mark("zoned","Zoned",pin)
+        _mark("zoned","Zoned",_band_pin(pin))
     # A moving reflection on the broad faces of one solid. No volume,
     # refraction or window into a neighbour through the metal.
     roll_v.seed = sd ^ 0x6a12b
@@ -312,6 +312,28 @@ func _surface(root: Node3D, sd: int, mat: ShaderMaterial, pin: Array) -> void:
         mat.set_shader_parameter("eclipse_scale",1.24)
         mat.set_shader_parameter("eclipse_density_scale",1.0)
         _mark("anomaly","Anomaly",_visible(metal,_spot(crystals[lead])))
+
+# Aim at the actual broad band, not the habit's pin. The sun's own
+# anchor is already on a blade at about 0.45 radii.
+func _band_pin(fallback: Array) -> Array:
+    if solar.w>0.0: return fallback
+    var best := -INF
+    var pin := fallback
+    for gem in crystals:
+        for i in range(gem.start,gem.end,3):
+            var n := metal.normals[i]
+            var facing := n.dot(Vector3(0,0.2,1))
+            if facing<0.2 or metal.tints[i].b>0.5: continue
+            var a := metal.positions[i]
+            var b := metal.positions[i+1]
+            var c := metal.positions[i+2]
+            var p := (a+b+c)/3.0
+            var y := (p-gem.center).dot(frame.y)/gem.radius
+            var score := facing+0.65*p.z-5.0*absf(y+0.04)+0.4*gem.radius
+            if score>best and (not sites or _front(p+n*0.001)):
+                pin = [p,n]
+                best = score
+    return pin
 
 # The game uses a calibrated mineral contribution, but needs the unscaled
 # mineral volume separately. The thin outer deposits affect only the span.

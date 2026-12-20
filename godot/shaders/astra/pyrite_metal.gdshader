@@ -174,10 +174,12 @@ void fragment() {
     warp += 0.052*lip*UV;
     vec3 n = normalize(NORMAL+(u*warp.x+v*warp.y)*(1.0-0.72*bevel));
     float halt = 0.0;
+    float radial_level = 0.0;
     if (index_c>9.5) {
         vec3 delta = site-nucleus.xyz;
         vec3 arm = delta-up*dot(delta,up);
         float extent = length(arm)/max(nucleus.w,0.01);
+        radial_level = extent;
         float mark = extent + 0.046*(field.b-0.5)+0.031*(facet_phase-0.5);
         mark += 0.068*sin(arm.x*2.7+arm.z*4.4+gold*3.1)+0.031*sin(arm.y*7.9);
         float waves = sin(34.0*mark+2.7*gold)+0.42*sin(73.0*mark);
@@ -191,9 +193,12 @@ void fragment() {
     float blur = 0.017+wear*0.037+weather*0.09+scar*0.061;
     vec3 stain_zone = vec3(0.0);
     float base_zone = 0.0;
-    if (zoned && index_c < 8.0) {
-        vec4 host = solids[int(index_c+0.5)];
-        float level = 0.5+0.43*dot(site-host.xyz,up)/host.w;
+    if (zoned && (index_c < 8.0 || index_c>9.5)) {
+        float level = radial_level;
+        if (index_c<8.0) {
+            vec4 host = solids[int(index_c+0.5)];
+            level = 0.5+0.43*dot(site-host.xyz,up)/host.w;
+        }
         base_zone = growth_zones(level,crust.b,gold,vec3(0.94,1.35,0.76),vec3(-0.02,-0.13,-0.25),stain_zone);
         blur += 0.18*base_zone+0.088*max(stain_zone.x,0.0);
     }
@@ -242,10 +247,15 @@ void fragment() {
         ROUGHNESS = mix(ROUGHNESS,0.86,deposit.a);
         radiance *= 1.0-deposit.a;
     }
-    if (anomaly>=0.0 && abs(index_c-eclipse_id)<0.25) {
+    if (anomaly>=0.0 && (nucleus.w>0.0 || abs(index_c-eclipse_id)<0.25)) {
         vec4 host = solids[int(eclipse_id)];
         vec3 incident = -normalize(transpose(to_view)*VIEW);
-        radiance = eclipse(radiance,site-host.xyz,incident,host.w*3.0,host.w,
+        // The sun is a disk. Project one coherent reflection across its
+        // seed crystals and all blades, with the same phase at each seam.
+        if (nucleus.w>0.0) host = vec4(nucleus.xyz,nucleus.w*0.68);
+        vec3 entry = site-host.xyz;
+        if (nucleus.w>0.0) entry -= incident*host.w;
+        radiance = eclipse(radiance,entry,incident,host.w*3.0,host.w,
             vec3(0.0),f0,0.0,gold,anomaly);
     }
     if (grow_on>0.5) radiance += sprout_light(site.y,lip);
