@@ -36,16 +36,9 @@ func sample(kind: String, sd: int) -> Array:
     b.root.free()
     return samples
 
-# Keep CPU positions for finding the highest blade of an oriented tuft.
-# Caps and flowers stand upright in their own frame, so one vertex suffices.
+# One real support point in mesh space for each flower and cap.
 func support() -> void:
     var data := Resource.new()
-    var plants = load("res://scripts/specimen/spec_plants.gd")
-    for kind in ["grass","tuft","fern","moss"]:
-        var variants := []
-        for mesh: Mesh in plants.meshes(kind):
-            variants.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-        data.set_meta(kind,variants)
     for kind in ["mushrooms","flowers"]:
         var tips := PackedVector3Array()
         for sample_v in load("res://assets/astra/life/"+kind+".res").get_meta("parts"):

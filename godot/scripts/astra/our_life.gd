@@ -24,13 +24,15 @@ static func grow(root: Node3D, sd: int) -> void:
 	var plants := Plants.new()
 	plants.grow(root,sd,kinds,width,raw)
 	if root.has_meta("life_top"): root.remove_meta("life_top")
-	var sites := 0
+	var sites := []
 	if "flies" in kinds:
 		var pilot := Flight.new()
 		pilot.setup(root,sd,width,plants.tips,plants.obstacles)
+		sites=pilot.sites
+		if plants.moss: plants.moss.finish(root,sites)
 		root.add_child(pilot)
-		sites=pilot.sites.size()
-	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites,(Time.get_ticks_usec()-start)*0.001]
+	elif plants.moss: plants.moss.finish(root,sites)
+	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites.size(),(Time.get_ticks_usec()-start)*0.001]
 	report.append(line)
 	print(line)
 

@@ -130,10 +130,16 @@ func run() -> void:
         bridge=load("res://scripts/astra/our_life.gd")
         bridge.set("kinds",["moss","fern","flowers","fungi","lichen","flies"])
     for sd in range(first,last+1):
-        var worker := Thread.new()
-        worker.start(make.bind(sd))
-        while worker.is_alive(): await process_frame
-        var result: Array = worker.wait_to_finish()
+        var result: Array
+        # The dummy renderer does not support concurrent uploads. Use
+        # Vulkan for worker timings and for reading back instance transforms.
+        if DisplayServer.get_name()=="headless":
+            result=make(sd)
+        else:
+            var worker := Thread.new()
+            worker.start(make.bind(sd))
+            while worker.is_alive(): await process_frame
+            result=worker.wait_to_finish()
         var obj: Node3D = result[0]
         print("TIME %d,%.3f,%.3f,%.3f" % [sd,result[1],result[2],result[3]])
         if validate: check_flight(obj,sd)

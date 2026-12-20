@@ -88,10 +88,14 @@ func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Ar
     for box: AABB in plants: top=maxf(top,box.end.y)
     var radius := 1.21*wings
     var green := []
-    tips.sort_custom(func(a: Array,b: Array) -> bool: return a[0].z>b[0].z)
+    # Try the scarce low cushions before filling the circuit with flowers.
+    tips.sort_custom(func(a: Array,b: Array) -> bool:
+        if (a[2]=="moss")!=(b[2]=="moss"): return a[2]=="moss"
+        return a[0].z>b[0].z)
     for tip: Array in tips:
         if not separate(green,tip[0],wings): continue
-        if clear(tip[0],tip[1],wings*0.90,tip[3]):
+        var tilt := Vector2(tip[1].x,tip[1].z).length()
+        if clear(tip[0],tip[1],wings*(0.88+0.34*tilt),tip[3]):
             green.append(tip.slice(0,3))
             if green.size()==3: break
     var rock := []

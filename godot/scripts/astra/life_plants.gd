@@ -22,8 +22,15 @@ static func prepare(kinds: Array) -> void:
     lock.lock()
     # Let the first stone build overlap the glTF and texture loads.
     if "moss" in kinds and packs.is_empty():
+        var resources := ["res://scripts/astra/life_moss.gd"]
         for pack: String in ["moss_01","grass_bermuda_01","grass_medium_02","fern_02"]:
-            var path := "res://assets/plants/%s/%s.gltf" % [pack,pack]
+            var folder := "res://assets/plants/"+pack+"/"
+            resources.append(folder+pack+".gltf")
+            resources.append(folder+"textures/"+pack+"_diff_1k.png")
+            resources.append(folder+"textures/"+pack+"_nor_gl_1k.jpg")
+        for suffix: String in ["diff","nrm","height"]:
+            resources.append("res://assets/plants/moss_bed/moss_bed_"+suffix+".png")
+        for path: String in resources:
             if ResourceLoader.load_threaded_request(path)==OK: packs.append(path)
     for key: String in kinds:
         var kind: String = {"fern":"fronds","fungi":"mushrooms"}.get(key,key)
@@ -53,8 +60,9 @@ var batches := {}
 var span := 1.0
 var card_height := 1.0
 var triangles := 0
-var ceiling := -INF
 var counts := {}
+var moss_site := []
+var moss: RefCounted
 var tips := []
 var variant := 0
 var obstacles: Array[AABB] = []
@@ -88,15 +96,14 @@ func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: f
     var key: Mesh = sample.mesh
     if not batches.has(key): batches[key] = [kind,sample,[]]
     var light := rng.randf_range(0.84,1.14)
-    batches[key][2].append([Transform3D(basis,origin),Color(tint.r*light,tint.g*light,tint.b*light,tint.a)])
     var xf := Transform3D(basis,origin)
+    batches[key][2].append([xf,Color(tint.r*light,tint.g*light,tint.b*light,tint.a)])
     if kind in ["flowers","mushrooms"]:
         var tip: Vector3 = preload("res://assets/astra/life/support.res").get_meta(kind)[variant]
         tips.append([xf*tip,up,kind,obstacles.size()])
     obstacles.append(xf*key.get_aabb())
     counts[kind] = counts.get(kind,0)+1
     triangles += sample.tris
-    ceiling = maxf(ceiling,row[0].y+size+radial*scale_v)
 
 func scatter(kind: String, sample: Dictionary, sites: Array, count: int, height: float) -> void:
     for i in count:
@@ -225,6 +232,20 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             var box: AABB = part.transform*part.get_aabb()
             body = body.merge(box) if body.has_volume() else box
     card_height = body.size.y+0.18*body.size.z if body.has_volume() else span
+    # On a broad shelf leave one patch of low moss clear of taller plants.
+    # A fern can still use the largest opening on the other side.
+    if "moss" in kinds and "flies" in kinds:
+        var best := 0.0
+        for site: Array in sites:
+            if site[2]<0.027*span or site[3]<0.109*span or site[1].y<0.92: continue
+            var p: Vector3 = site[0]
+            var value: float = minf(site[2],span*0.06)*site[1].y*(1.0+p.z/span)
+            if value>best:
+                best=value
+                moss_site=site
+        if not moss_site.is_empty():
+            var center: Vector3 = moss_site[0]
+            used.append(Vector3(center.x,span*0.18,center.z))
     # Match the leading specimen on the gallery card before adding juveniles.
     for spec: Array in [["fern","fronds",1,0.34],["flowers","flowers",1,0.124],["fungi","mushrooms",1,0.106],
             ["fungi","mushrooms",3,0.079],["flowers","flowers",2,0.11],["fern","fronds",1,0.18]]:
@@ -241,14 +262,13 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         for i in packs.size():
             if packs[i] is String: packs[i]=ResourceLoader.load_threaded_get(packs[i])
         lock.unlock()
-        var moss = load("res://scripts/astra/life_moss.gd").new()
-        moss.grow(root,sd,sites,span,cushions)
+        moss = load("res://scripts/astra/life_moss.gd").new()
+        moss.grow(root,sd,sites,span,cushions,moss_site)
         counts.moss=moss.patches
         for tip: Array in moss.tips:
             tip[3]+=obstacles.size()
             tips.append(tip)
         obstacles.append_array(moss.obstacles)
-        for box in obstacles: ceiling=maxf(ceiling,box.end.y)
     if kinds.has("lichen"):
         var lichens := samples("lichen")
         carpet(root,"lichen",lichens[posmod(sd-1,lichens.size())],sites,6)

@@ -63,8 +63,16 @@ func run() -> void:
             if kind=="mixed":
                 var pilot = v.live.find_children("*","Node3D",true,false).filter(func(n): return n.has_method("update_pose"))[0]
                 pilot.set_process(false)
-                pilot.clock=pilot.duration+0.4
-                pilot.update_pose(0.0)
+                var landing := 0
+                for i in pilot.sites.size():
+                    if pilot.sites[i][2]=="moss":
+                        landing=i
+                        break
+                for frame in 600*(landing+1):
+                    pilot.update_pose(1.0/60)
+                    if pilot.next==landing and pilot.clock>pilot.duration+0.6: break
+                assert(pilot.next==landing and pilot.fly.state==pilot.fly.SIT)
+                print("POSE ",sd," ",pilot.fly.spot[2])
             for i in 4: await RenderingServer.frame_post_draw
             if kind!="mixed": measure(v,label,kind)
             v.studio.vp.get_texture().get_image().save_png(args[0].path_join(label+".png"))
