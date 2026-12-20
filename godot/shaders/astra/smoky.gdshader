@@ -32,6 +32,7 @@ varying flat vec4 spin;
 varying flat mat3 frame;
 
 uniform float layer_y;
+uniform float stem_y = -1.0;
 uniform vec3 flake_tint;
 #define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/crystal.gdshaderinc"
@@ -284,7 +285,9 @@ void fragment() {
     vec3 normal = normalize(n+vec3(warp.x*along.x,warp.y,warp.x*along.y));
     vec3 ray = refract(eye,normal,0.648);
     vec3 start = face-0.011*n;
-    vec3 core = start-vec3(0,layer_y,0);
+    bool stem = id==1 && stem_y>0.0;
+    bool living = (id==0 || stem) && anomaly>=0.0;
+    vec3 core = start-vec3(0,stem ? stem_y : layer_y,0);
     vec4 drop = vec4(0.0);
     float gain = 1.0;
     float front_depth = 0.0;
@@ -357,7 +360,7 @@ void fragment() {
     depth *= 1.0-0.206*minor;
     vec3 absorption = dye*depth;
     float hue = 0.0;
-    if (id==0 && anomaly>=0.0) {
+    if (living) {
         absorption = 0.693147*eclipse_density(-eye,ray,absorption*1.442695,hue);
     }
     vec3 trans = exp(-absorption*length_in);
@@ -401,7 +404,7 @@ void fragment() {
     // The common layers use base-two extinction. In smoky quartz the
     // chord and its absorption coefficient are both in prism radii.
     vec3 attenuation = absorption*1.442695;
-    if (id==0 && anomaly>=0.0) {
+    if (living) {
         body = eclipse(body,core,ray,hit.w,1.0,attenuation*hit.w,silk,0.15*veil,hue,seed);
     }
     if (id==0 && chlorite) {

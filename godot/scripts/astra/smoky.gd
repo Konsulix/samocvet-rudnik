@@ -152,12 +152,17 @@ static func _interior(root: Node3D,plan: Layout,glass: ShaderMaterial,crystals: 
             continue
         var level: float = lead.height*minf(SHARED[key].height,0.66*lead.retained)
         glass.set_shader_parameter("layer_y",level)
+        if key=="anomaly" and plan.habit==Layout.Habit.SCEPTRE:
+            # Place the second pulse halfway up the exposed stem, below the head.
+            var stem := plan.prisms[1]
+            var exposed := stem.origin.distance_to(lead.origin)
+            glass.set_shader_parameter("stem_y",0.5*(exposed+0.165)/stem.radius)
         var center := lead.origin+lead.frame.y*level*lead.radius
         if root is Enhydro:
             var bounds: Array[Plane] = []
             for plane in lead.planes:
                 bounds.append(Plane(lead.frame*plane.normal,plane.d-plane.normal.y*level))
-            root.shape(bounds,lead.radius,SHARED.enhydro.grade,plan.warm,plan.hand)
+            root.shape(bounds,lead.radius,SHARED.enhydro.grade,plan.warm,plan.hand,lead.frame)
             root.seal(glass)
             center += root.origin*lead.radius
         if key=="chlorite": glass.set_shader_parameter("flake_tint",SHARED.chlorite.tint)
