@@ -184,18 +184,22 @@ func _leaf(p: Vector3,basis: Basis,size: float,span: float,res: int,hero: Branch
     var origin := _wave(0,0)
     var bow := _f(-0.23,0.18)
     var roll := _f(-0.95,0.97)
-    var stain := Color(_f(0.21,0.66),1.0,0.79)
+    var stain := Color(_f(0.21,0.66),1.0,0.43)
     var base := PackedVector3Array()
     var n := PackedVector3Array()
     var front := PackedVector3Array()
     var back := PackedVector3Array()
     var nb := PackedVector3Array()
+    var curl := PackedVector3Array()
+    var bands := PackedFloat32Array()
     var count := points.size()
     base.resize(count)
     n.resize(count)
     front.resize(count)
     back.resize(count)
     nb.resize(count)
+    curl.resize(count)
+    bands.resize(count)
     var max_y := -INF
     var best := INF
     for i in count:
@@ -203,6 +207,9 @@ func _leaf(p: Vector3,basis: Basis,size: float,span: float,res: int,hero: Branch
         var q := points[i]
         var z := _wave(q.x,q.y)-origin+bow*q.y*q.y+roll*q.x*q.y
         base[i] = p+basis*Vector3(q.x,q.y,z)*size
+        # The faint advancing growth lines follow the same lattice as
+        # the tears. Their phase travels with the metal as it folds.
+        bands[i] = 1.24+1.87*(q.y-0.51*q.x)+0.063*fold.get_noise_2d(q.x*4.4,q.y*3.1)
         if hero and base[i].y>max_y:
             hero.tip = base[i]
             max_y = base[i].y
@@ -225,10 +232,16 @@ func _leaf(p: Vector3,basis: Basis,size: float,span: float,res: int,hero: Branch
         n[a] += normal
         n[b] += normal
         n[c] += normal
+        # Thickness displaces points parallel to basis.z. Its contribution
+        # to each area normal is linear and has opposite signs on the skins.
+        var slope := (front[b]-front[a]).cross(front[c]-front[a])-normal
+        curl[a] += slope
+        curl[b] += slope
+        curl[c] += slope
     for i in mask.size():
         if mask[i]>0.0:
-            n[i] = n[i].normalized()
-            nb[i] = -n[i]
+            nb[i] = (-n[i]+0.43*curl[i]).normalized()
+            n[i] = (n[i]+0.43*curl[i]).normalized()
     for i in range(0,rim.size(),2):
         var a := rim[i]
         var b := rim[i+1]
@@ -244,8 +257,9 @@ func _leaf(p: Vector3,basis: Basis,size: float,span: float,res: int,hero: Branch
         var a := faces[i]
         var b := faces[i+1]
         var c := faces[i+2]
-        smith.facet(front[a],front[b],front[c],n[a],n[b],n[c],stain,0.16)
-        smith.facet(back[a],back[b],back[c],nb[a],nb[b],nb[c],stain,0.16)
+        var zone := Vector3(bands[a],bands[b],bands[c])
+        smith.facet(front[a],front[b],front[c],n[a],n[b],n[c],stain,0.13,zone)
+        smith.facet(back[a],back[b],back[c],nb[a],nb[b],nb[c],stain,0.13,zone)
     # A leaf thickens into local twinned plates along its torn edges.
     for i in range(rng.randi_range(0,11),rim.size(),rng.randi_range(26,41)):
         var j := rim[i]

@@ -75,8 +75,8 @@ void fragment() {
     float pit = clamp(0.77*data.a+0.39*grain.a,0.0,1.0);
     float rough = clamp(0.12+0.65*wear+0.27*pit+0.15*(wide.b-0.5),0.06,0.95);
     slope += vec3(wide.rg-0.5,wide.b-0.5)*0.43+0.39*vec3(grain.rg-0.5,grain.b-0.5);
-    // Growth terraces on octahedra. The scalar runs from the rounded
-    // perimeter into each triangular face. Fade unresolved micro-steps.
+    // The growth coordinate runs inward across a triangular crystal
+    // face or obliquely along a folded sheet. Fade unresolved steps.
     float spacing = 7.0+8.0*COLOR.b;
     float wave = UV.x*spacing;
     float resolve = 1.0-smoothstep(0.17,0.64,fwidth(wave));
