@@ -456,6 +456,9 @@ void fragment() {
         float sheen = 0.45+0.29*smoothstep(0.02,0.36,hi(body));
         spec += rainbow(UV2,st,1.0-grazing,striae.rgb,seed,sheen);
     }
-    if (grow_on>0.5) body += sprout_light(site.y,bevel);
     ALBEDO = max(vec3(0.001),body*ao*(1.0-fresnel)+spec*(0.34+0.66*ao));
+    if (grow_on>0.5) {
+        float edge = 1.0-smoothstep(0.01,0.12,edge_distance(face,h,shape,peak));
+        ALBEDO += sprout_light(site.y,edge+bevel);
+    }
 }

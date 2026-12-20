@@ -63,6 +63,7 @@ func check_flight(obj: Node3D, sd: int) -> void:
                 soups[2].append_array(placed)
                 if part.get_meta("gene","") in ["fronds","flowers","mushrooms","moss","lichen"]:
                     growth.append_array(placed)
+    print("TRIANGLES ",sd," ",(soups[0].size()+soups[1].size()+soups[2].size())/3)
     var indices: Array[TriangleMesh] = []
     for faces: PackedVector3Array in soups:
         if faces.is_empty():
