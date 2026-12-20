@@ -10,8 +10,7 @@ const STEP := Vector2(0.754877666,0.569840291)
 
 # Use equal projected area rather than triangle counts. Low-discrepancy
 # rays keep the dense set distributed even where only a narrow lip is free.
-static func _survey(root: Node3D, seed_v: int, rock: Batch, faces: PackedVector3Array) -> Array:
-    var ground := TriangleMesh.new()
+static func _survey(root: Node3D, seed_v: int, rock: Batch, faces: PackedVector3Array, ground: TriangleMesh) -> Array:
     var cover := TriangleMesh.new()
     var large := Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)
     ground.create_from_faces(large*rock.positions)
@@ -36,6 +35,11 @@ static func _survey(root: Node3D, seed_v: int, rock: Batch, faces: PackedVector3
         if rows.size()==840: break
     return rows
 
+static func pin(uv: Vector2, ground: TriangleMesh) -> Vector3:
+    var hit := ground.intersect_segment(Vector3(uv.x,5,uv.y)*SCALE,Vector3(uv.x,-5,uv.y)*SCALE)
+    if hit.is_empty() or hit.normal.y<0.15: return Vector3.INF
+    return hit.position/SCALE
+
 # Prefer level sites. Keep enough samples on steep, compact rims too.
 static func _spread(rows: Array) -> Array:
     var shortlist := []
@@ -56,7 +60,7 @@ static func _spread(rows: Array) -> Array:
     return shortlist
 
 static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grains: Batch,
-        companion: Batch, points: Array) -> void:
+        companion: Batch, points: Array) -> TriangleMesh:
     var faces := quartz.positions.duplicate()
     faces.append_array(grains.positions)
     if companion: faces.append_array(companion.positions)
@@ -76,7 +80,8 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
             run.fill(Vector2(i,0))
             keys.append_array(run)
         root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={0:keys}})
-    var rows := _survey(root,seed_v,rock,faces)
+    var ground := TriangleMesh.new()
+    var rows := _survey(root,seed_v,rock,faces,ground)
     # With no designated rim the common distance query uses all exposed
     # shelf edges. No companion exists yet, so exclude no near-field disk.
     var remote := {"pos":Vector3(10,0,10),"size":0.0}
@@ -98,7 +103,7 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
         root.set_meta("companion_slot",{})
         root.set_meta("life_spots",[])
         root.set_meta("life_area",[])
-        return
+        return ground
     var center := Vector2(slot.pos.x,slot.pos.z)
     var area := []
     # A disk centred at a neighbouring sample is safe up to the
@@ -128,3 +133,4 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
     root.set_meta("companion_slot",slot)
     root.set_meta("life_spots",life)
     root.set_meta("life_area",area)
+    return ground

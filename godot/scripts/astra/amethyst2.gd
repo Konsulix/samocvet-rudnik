@@ -199,14 +199,17 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     var glass := _bake_points(root,seed_v)
     if guest: guest.finish(root)
     var solid := _label(glass,seed_v)
+    var ground: TriangleMesh
     if bed:
         _deposits(seed_v,root,solid)
-        Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null,points)
+        ground = Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null,points)
     else:
         LifeSurvey.publish(root,quartz.positions,[])
         Floater.publish(root)
     _mass(root)
-    if bed and genes.size()<5: _growth(root,seed_v)
+    if bed:
+        if genes.size()<5: _growth(root,seed_v,ground)
+        bed.finish_profile(glass)
     root.set_meta("kind",("geode" if geode else "cluster") if bed else "none")
     root.set_meta("composition",recipe_v.form)
     root.set_meta("rock_kind",recipe_v.rock if bed else "none")
@@ -849,7 +852,7 @@ func _bud(root: Node3D, stream: RandomNumberGenerator, r: float, length: float) 
     body.set_meta("sprout_faces",batch.positions)
     return body
 
-func _growth(root: Node3D, sd: int) -> void:
+func _growth(root: Node3D, sd: int, ground: TriangleMesh) -> void:
     var pick := RandomNumberGenerator.new()
     pick.seed = sd ^ 0x29da4af
     var draw := pick.randf()
@@ -866,6 +869,13 @@ func _growth(root: Node3D, sd: int) -> void:
     elif draw<0.21:
         key = "bubbles"
         marks = Bubbles.place(root,sd,root.get_meta("mass").span)
+    elif draw<0.37:
+        key = Tufts.KEY
+        var tufts := Tufts.new()
+        var pin := tufts.grow(root,sd,SHARED.tufts,Sites.pin.bind(ground),bed.contact)
+        if not pin.is_empty():
+            marks.append(pin)
+            tufts.finish(root)
     if not marks.is_empty():
         genes[key] = BADGES[key]
         grown[key] = marks

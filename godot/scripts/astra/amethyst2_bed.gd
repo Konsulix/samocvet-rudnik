@@ -338,15 +338,20 @@ func _profile(end: int) -> void:
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("fields",load(FIELDS))
     mat.set_shader_parameter("slab",basis.transposed())
-    mat.set_shader_parameter("profile",profile)
+    if profile: mat.set_shader_parameter("profile",profile)
     mat.set_shader_parameter("bed_extent",area)
     mat.set_shader_parameter("stone",load(STONE%[rock_map,rock_map,"diff"]))
     mat.set_shader_parameter("kind",["quartzite","basalt","rhyolite"].find(rock_kind))
     mat.set_shader_parameter("mouth",mouth)
     mat.set_shader_parameter("phase",phase)
 
-func build(parent: Node3D) -> void:
+# Rasterise once, after the surveyed fibre clusters have marked their roots.
+func finish_profile(glass: ShaderMaterial) -> void:
     _profile(top_end)
+    material.set_shader_parameter("profile",profile)
+    glass.set_shader_parameter("profile",profile)
+
+func build(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst2_bed.gdshader")
     bind(mat)

@@ -27,8 +27,8 @@ vec4 iris_veil(sampler2D clouds, sampler2D scratches, float height, vec3 tint, f
     vec3 col = tint*(0.011+detail*0.48);
     if (iris) {
         float fringe = 0.66*uv.x+0.74*uv.y-0.49*radius+0.13*frost.r+0.067*frost.g;
-        float hue = fringe*(0.55+0.48*abs(den))+seed*1.19+0.63*abs(den);
-        vec3 fire = 0.5+0.49*cos(6.283185*(hue+vec3(0.02,0.695,0.36)));
+        float fringe_hue = fringe*(0.55+0.48*abs(den))+seed*1.19+0.63*abs(den);
+        vec3 fire = 0.5+0.49*cos(6.283185*(fringe_hue+vec3(0.02,0.695,0.36)));
         float gaps = smoothstep(0.24,0.82,0.60*frost.r+0.40*frost.g+0.36*lacy);
         col += strength*fire*fire*(0.13+0.54*gaps)*(1.02-0.32*radius);
         mask *= min(0.93,0.29+0.79*gaps+0.35*detail);
