@@ -21,6 +21,7 @@ var heights := PackedByteArray()
 var high_faces := PackedInt32Array()
 var chips := Batch.new()
 var cleavage: Vector3
+var host: ShaderMaterial
 
 func _init(seed_v: int, rotation: Basis, spans: Vector3) -> void:
     frame = rotation
@@ -165,6 +166,7 @@ func finish(root: Node3D, glass: ShaderMaterial, centres: PackedVector4Array,
     glass.set_shader_parameter("topography",ImageTexture.create_from_image(img))
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/alex_matrix.gdshader")
+    host = mat
     bind(mat)
     mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
     mat.set_shader_parameter("centres",centres)

@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/astra/alex_bed.gdshaderinc"
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 
+uniform vec4 pocket;
 varying vec3 bed_p;
 varying flat vec3 bed_n;
 varying flat vec3 du;
@@ -17,6 +18,7 @@ void vertex() {
     du = normalize(m*vec3(1.0,0.0,0.54));
     dv = normalize(m*vec3(-0.15,1.0,-0.73));
     contact = 1.0;
+    if (pocket.w>0.0) contact = smoothstep(0.15,1.36,length(VERTEX-pocket.xyz)/pocket.w);
     for (int i=0; i<12; ++i) {
         if (centres[i].w<=0.0) break;
         vec3 delta = VERTEX-centres[i].xyz;
