@@ -408,11 +408,14 @@ void fragment() {
         body = mix(body,light+0.49*body,amber*(0.55+0.34*deep.x));
     } else if (id==0 && inclusion==3) {
         float pixel = max(0.001,0.52*length(fwidth(crystal.xyz)));
-        vec3 x = rotate_by(spin,p)+vec3(0,0.41*h,-0.14);
-        vec4 iris = iris_veil(veils,striae,0.82*h,vec3(1.0,0.82,0.67),1.08,
-            x,rotate_by(spin,d),hit.w,vec3(1,0,0),stone_id,true,clamp(log2(pixel*194.0),0.4,4.6));
+        // Keep a coloured rim around the healed plane even on the
+        // narrower 24-face habit. Scale both ends of the clipped ray.
+        float zoom = 2.48/h;
+        vec3 x = zoom*(rotate_by(spin,p)+vec3(0,0.41*h,-0.14));
+        vec4 iris = iris_veil(veils,striae,zoom*0.82*h,vec3(1.0,0.82,0.67),0.86,
+            x,rotate_by(spin,d),hit.w*zoom,vec3(1,0,0),stone_id,true,clamp(log2(pixel*zoom*194.0),0.4,4.6));
         vec3 transmitted = exp2(-density*optical*0.19);
-        body = mix(body,body*0.31+iris.rgb*transmitted,iris.a);
+        body = mix(body,body*0.34+iris.rgb*transmitted,0.86*iris.a);
     }
     if (limonite) {
         float depth = min(0.5*hit.w,0.071+0.14*fracture);
