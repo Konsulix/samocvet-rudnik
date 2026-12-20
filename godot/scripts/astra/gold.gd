@@ -14,6 +14,7 @@ const Field := preload("res://scripts/astra/gold_field.gd")
 const Ledges := preload("res://scripts/astra/gold_ledges.gd")
 
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
+const ENABLE_CHRYSOCOLLA := false
 
 var rng := RandomNumberGenerator.new()
 var genes := {}
@@ -54,7 +55,9 @@ static func traits(seed_v: int) -> Dictionary:
     var pocket := RandomNumberGenerator.new()
     pocket.seed = seed_v ^ 0x16631a97
     var cohabit := pocket.randf()
-    var companion := "milk_quartz" if cohabit<0.24 else ("chrysocolla" if cohabit<0.37 else "")
+    var companion := "milk_quartz" if cohabit<0.24 else ""
+    if ENABLE_CHRYSOCOLLA and cohabit>=0.24 and cohabit<0.37:
+        companion = "chrysocolla"
     return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
             companion=companion}
 
@@ -108,9 +111,11 @@ func _make(seed_v: int) -> Node3D:
             _pin("reef","Quartz reef",cluster.main)
         Habit.PLACER:
             var piece := Placer.new(seed_v,cluster,eye)
-            _pin("nugget","River gold",cluster.main)
+            # Two alternative layouts of the same placer habit.
             if eye:
                 _pin("eye","River eye",piece.rim)
+            else:
+                _pin("nugget","River gold",cluster.main)
         Habit.OCTAHEDRA:
             cluster.octahedra(hopper)
             _pin("octahedron","Octahedra",cluster.main)
