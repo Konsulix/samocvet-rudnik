@@ -23,6 +23,14 @@ varying vec3 site;
 varying vec4 crystal;
 varying flat vec4 spin;
 varying flat mat3 frame;
+#define ECLIPSE_MOTION 1.0
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+uniform bool floating;
+uniform bool zoned;
+uniform int phantom_style = -1;
 #include "res://shaders/astra/common/crystal.gdshaderinc"
 
 #include "res://shaders/astra/common/chlorite.gdshaderinc"
@@ -105,6 +113,7 @@ vec3 studio(vec3 r,float blur) {
 }
 
 float ground(vec3 p,vec3 d,float limit) {
+    if (floating) return 16.0;
     vec3 a = strata*p;
     vec3 b = strata*d;
     if (b.y > -0.00001 || a.y < -0.25 || a.y+b.y*limit>0.17) return 16.0;
@@ -213,6 +222,15 @@ vec4 horsetail(vec3 p,vec3 d,float reach,float grain) {
     return vec4(mix(color,vec3(0.045,0.024,0.009),seed),max(seed,weight_sum)*0.85);
 }
 
+vec4 garnet_wall(vec3 point, float rad, float h, vec3 grain, vec3 tint) {
+    vec3 q = abs(point/rad);
+    float face_gap = abs(1.0-sum3(q)+lo(q));
+    float kite_gap = abs(h-sum3(q)-hi(q));
+    float ridge = min(max(face_gap,kite_gap),lo(q));
+    float height = 0.5*h*rad-point.y;
+    return phantom_layer(height,ridge,ridge,grain,tint,rad);
+}
+
 void fragment() {
     vec3 p = crystal.xyz*0.99994;
     float h = crystal.w;
@@ -288,7 +306,7 @@ void fragment() {
     float core = max(0.0,span.y-span.x);
     vec3 fossil = p + d*span.x;
     vec2 fines = texture(growth,(fossil.xy+vec2(0.51,-0.62)*fossil.z)*0.63-stone_id).ba;
-    float lower = 1.0-smoothstep(-0.06,0.74,(strata*site).y/radius);
+    float lower = floating ? 0.0 : 1.0-smoothstep(-0.06,0.74,(strata*site).y/radius);
     float stain = veil.x*0.54+deep.x*0.28+fines.x*0.18;
     float clarity = smoothstep(0.29,0.98,stain+wear*0.31+lower*0.14-0.19);
     float thick = hit.w+0.73*reflection*next.w;
@@ -301,6 +319,13 @@ void fragment() {
     float shift = 0.0;
     if (anomaly>=0.0) {
         density = eclipse_density(eye,d,extinction,shift);
+    }
+    float milk_zone = 0.0;
+    if (zoned && id>=0) {
+        vec3 belt = vec3(0);
+        float level = 0.5+rotate_by(spin,mix(p,local,0.65)).y/h;
+        milk_zone = growth_zones(level,veil.x,stone_id,vec3(0.61,2.38,1.42),vec3(0.13,0.73,1.15),belt);
+        density = max(vec3(0.12),density*(1.0-0.42*milk_zone)+belt);
     }
     vec3 atten = exp2(-density*optical);
     vec3 orient = frame*exit_n;
@@ -334,6 +359,30 @@ void fragment() {
     body *= 1.0-0.29*min(cloud,1.0);
     if (anomaly>=0.0 && id==0) {
         body = eclipse(body,p,d,hit.w,0.5*h,optical*density,scatter,cloud+0.28*wear,shift,stone_id);
+    }
+    if (zoned && id>=0) body += vec3(0.14,0.095,0.052)*milk_zone*diffuse;
+    if (id==0 && phantom_style>0) {
+        // Trace the same {110} and {211} planes as the parent garnet.
+        float rad = phantom_style==1 ? 0.68 : 0.78;
+        vec3 x = (p-offset)/rad;
+        float a = -travel(x,-d,h)*rad;
+        float b = travel(x,d,h)*rad;
+        vec3 entry = p-offset+a*d;
+        vec3 rear = p-offset+b*d;
+        vec3 tint = phantom_style==1 ? vec3(0.98,0.64,0.29) : vec3(0.83,0.83,0.68);
+        vec4 first_wall = garnet_wall(entry,rad,h,vec3(veil,fines.y),tint);
+        vec4 last_wall = garnet_wall(rear,rad,h,vec3(deep,veil.y),tint);
+        if (a<0.0) first_wall.a = 0.0;
+        if (b>hit.w) last_wall.a = 0.0;
+        vec4 layer = phantom_pair(first_wall,last_wall,min(b,hit.w)-max(a,0.0));
+        vec3 filter = exp2(-density*optical*max(0.0,a)/max(thick,0.001));
+        body = mix(body,body*0.35+filter*layer.rgb,layer.a*(0.89-0.26*wear));
+    }
+    if (id==0 && dendrite_form.x>0.0) {
+        vec3 x = rotate_by(spin,p)+vec3(0,0.41*h,-0.11);
+        vec4 lace = dendrite(x,rotate_by(spin,d),hit.w,vec3(1,0,0),0.82*h,
+            max(0.001,0.52*length(fwidth(crystal.xyz))));
+        body = mix(body,lace.rgb*exp2(-density*optical*0.21),lace.a);
     }
     if (chlorite && id>=0) {
         vec4 flakes = chlorite_layer(p-offset,d,hit.w,h,extinction,stone_id);
@@ -380,7 +429,8 @@ void fragment() {
         spec *= 1.0-0.39*fracture;
     }
     spec *= 1.0-0.52*drop.a;
-    float free = smoothstep(-0.07,0.41*radius,(strata*site).y);
+    float free = floating ? 1.0 : smoothstep(-0.07,0.41*radius,(strata*site).y);
+    if (irid_area>0.0) spec += rainbow(UV2,patch,angle,etch.rgb,stone_id,0.48);
     float grain = id < 0 ? 0.71 : 1.0;
     ALBEDO = ((1.0-fresnel)*body+spec*grain)*(0.31+0.69*free)*grain;
 }

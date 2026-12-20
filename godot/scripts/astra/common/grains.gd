@@ -67,9 +67,10 @@ static func _measure(life: Array, faces: PackedVector3Array, slot: Dictionary,
             projected.append(q)
             box = box.expand(q)
         boxes.append(box)
-    # Cache nearby blocks for points sharing a square. Beyond 25 cm the
+    # Cache nearby blocks for points sharing a square. Beyond 0.25 units the
     # largest requested disk (coral, 0.21) already fits with room to spare.
     var nearby := {}
+    var ledges := {}
     var spots := []
     for row: Array in life:
         var p := Vector2(row[0].x,row[0].z)
@@ -78,11 +79,22 @@ static func _measure(life: Array, faces: PackedVector3Array, slot: Dictionary,
         var best := minf(0.0625,gap*gap)
         for i in rim.size():
             best = minf(best,_gap2(p,rim[i-1],rim[i]))
-        if not Geometry2D.is_point_in_polygon(p,rim):
-            if shelves.is_empty(): shelves = _shelves(rock)
-            for i in range(0,shelves.size(),2):
-                best = minf(best,_gap2(p,shelves[i],shelves[i+1]))
         var cell := (p*4.0).floor()
+        if not Geometry2D.is_point_in_polygon(p,rim):
+            if shelves.is_empty():
+                shelves = _shelves(rock)
+                for i in range(0,shelves.size(),2):
+                    var a := shelves[i]*4.0
+                    var b := shelves[i+1]*4.0
+                    var lo := a.min(b).floor()
+                    var hi := a.max(b).floor()
+                    for x in range(int(lo.x)-1,int(hi.x)+2):
+                        for z in range(int(lo.y)-1,int(hi.y)+2):
+                            var tile := Vector2(x,z)
+                            if not ledges.has(tile): ledges[tile] = []
+                            ledges[tile].append(i)
+            for i: int in ledges.get(cell,[]):
+                best = minf(best,_gap2(p,shelves[i],shelves[i+1]))
         if not nearby.has(cell):
             var candidates := PackedInt32Array()
             var region := Rect2(cell*0.25,Vector2.ONE*0.25).grow(0.25)
@@ -110,7 +122,7 @@ static func _measure(life: Array, faces: PackedVector3Array, slot: Dictionary,
 # Sparse sites are reserved before the scatter. Check both pools against
 # the final grains, silver wires and young crystals before publishing.
 static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, carpets: Array,
-        lip: PackedVector3Array, rock: Batch) -> void:
+        lip: PackedVector3Array, rock: Batch, samples := 540) -> void:
     if Survey.enabled or Survey.crowns:
         var parts := [rock.positions]
         for coat: Batch in carpets:
@@ -136,7 +148,7 @@ static func publish_life(root: Node3D, life: Array, area: Array, glass: Batch, c
     var floor_points := area.filter(bare)
     # The survey follows the rock rings. Sample across the whole sequence
     # so the outer edge is still represented when the pool is large.
-    var count := mini(540,floor_points.size())
+    var count := mini(samples,floor_points.size())
     var dense := []
     for i in count:
         dense.append(floor_points[floori((i+0.5)*floor_points.size()/count)])

@@ -44,7 +44,7 @@ class Field:
             var points := PackedVector2Array()
             var peak := -INF
             for k in range(0,vertices.size(),3):
-                if k and (points.size()>=36 if ids.is_empty() else ids[k].x!=ids[k-1].x):
+                if k and (points.size()>=36 if ids.is_empty() else (ids[k].x!=ids[k-1].x or (ids[k].x<0 and points.size()>=36))):
                     add(points,peak)
                     points.clear()
                     peak=-INF
