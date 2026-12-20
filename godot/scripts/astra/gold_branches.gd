@@ -350,3 +350,86 @@ func _ranks(start: int,end: int,axes: Basis,center: Vector3,r: float,count: int)
         for j in rng.randi_range(2,5):
             var p := anchor+shift*s*_f(-0.47,0.47)
             smith.clot(p,q,size*_f(0.31,0.84),_f(0.29,0.52),0.86)
+
+# Late growth starts on the actual outer flank of the parent crystal.
+# Keep the middle of the main habit open, especially the hopper terraces.
+func overgrowth(comb: bool) -> Vector3:
+    var side := Vector3.RIGHT*(-hand if main.x*hand>0.15 else hand)
+    var high := 0.0
+    for i in range(0,smith.positions.size(),13):
+        high = maxf(high,smith.positions[i].y)
+    var target := high*(_f(0.39,0.64) if comb else _f(0.66,0.85))
+    var best := -INF
+    var joint := main
+    for i in range(0,smith.positions.size(),11):
+        var p := smith.positions[i]
+        var score := p.dot(side)+0.59*p.z-1.42*absf(p.y-target)
+        if score>best:
+            best = score
+            joint = p
+    var size := clampf(high*0.36,0.48,0.74)
+    if comb:
+        return _comb(joint,side,size)
+    return _silk(joint,side,size)
+
+# One broad fan of flattened, lanceolate twins. Keep their long edges
+# nearly parallel within each pair, with shorter teeth in front.
+func _comb(root: Vector3,side: Vector3,size: float) -> Vector3:
+    var count := rng.randi_range(7,11)
+    var fan := _f(0.79,1.68)
+    var tilt := _f(0.43,1.23)
+    var closest := root
+    var longest := 0.0
+    var normal := Vector3.BACK.rotated(Vector3.UP,_f(-0.25,0.25))
+    for j in count:
+        var t := (j+_f(-0.17,0.17))/(count-1.0)-0.5
+        var a := tilt+fan*t
+        var dir := (side*sin(a)+Vector3.UP*cos(a)+Vector3.BACK*_f(0.12,0.32)).normalized()
+        var axes := _basis(dir,normal).rotated(dir,_f(-0.33,0.35))
+        var length_v := size*(1.0-1.52*t*t)*_f(0.65,1.21)
+        var w := size*_f(0.073,0.124)
+        var center := root+dir*length_v*0.41
+        smith.bud(center,axes,Vector3(w,length_v*0.59,w*0.47),_f(0.08,0.28))
+        if length_v>longest:
+            longest = length_v
+            closest = center+dir*length_v*0.28
+        for k in rng.randi_range(1,3):
+            var h := length_v*_f(0.13,0.43)
+            var seat := root+dir*h+axes.x*w*_f(-0.43,0.39)+axes.z*w*0.28
+            smith.bud(seat,axes.rotated(axes.x,_f(0.04,0.29)),Vector3(w*0.63,h*1.15,w*0.42),0.32)
+    return closest
+
+# Fibrous gold. Neighbouring filaments share the same swept-back arc,
+# but split into loose hooks as they descend beyond the supporting ledge.
+func _silk(root: Vector3,side: Vector3,size: float) -> Vector3:
+    var count := rng.randi_range(14,21)
+    var reach := _f(0.52,0.89)
+    var drop := _f(0.83,1.43)
+    var twist := _f(0.084,0.186)
+    var frequency := _f(10.0,17.0)
+    var marker := root
+    for j in count:
+        var t := j/(count-1.0)
+        var extent := size*_f(0.88,1.08)
+        var spread := reach*(0.39+0.74*t)
+        var end := _f(0.73,1.09)
+        var depth := _f(0.18,0.52)
+        var phase := _f(-PI,PI)
+        var radius := _f(0.014,0.031)*size
+        var path := PackedVector3Array()
+        var widths := PackedFloat32Array()
+        for i in 29:
+            var u := end*i/28.0
+            var bend := u*(2.3-1.38*u)
+            var curl := smoothstep(0.11,0.89,u)*twist
+            var a := frequency*u+phase
+            var x := spread*bend+curl*sin(a)+0.029*sin(a*1.8)*u
+            var y := (0.46+0.27*t)*sin(u*PI)-u*drop*(0.67+0.22*t)+curl*cos(a)
+            var z := depth*bend+curl*cos(a+0.61)
+            path.append(root+(side*x+Vector3.UP*y+Vector3.BACK*z)*extent)
+            widths.append(radius*_f(0.87,1.14)*(1.12-0.58*u))
+        smith.sweep(path,widths,Vector3.BACK,0.76,_f(-1.6,1.6),0.29,8,0.092)
+        if j%3==0:
+            smith.clot(path[-1],Basis.IDENTITY,Vector3(1.02,1.94,1.07)*radius,0.48)
+        if j==roundi(0.63*count): marker = path[18]
+    return marker

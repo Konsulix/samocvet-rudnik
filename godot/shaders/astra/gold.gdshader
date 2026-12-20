@@ -8,6 +8,7 @@ uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
 uniform mat3 strata;
 uniform vec4 assay; // age, fineness, oxide abundance in pits, phase
 uniform float alloy_scale; // inverse growth height, zero in pure Au
+uniform vec4 film; // contact and radius of the iridescent sulphide
 uniform sampler3D surrounds : filter_linear, repeat_disable;
 uniform vec3 volume_origin;
 uniform float volume_scale;
@@ -119,6 +120,20 @@ void fragment() {
         vec3 cold = incident*vec3(0.59,0.74,0.98);
         incident = mix(incident,cold/(1.0+0.52*cold),silver);
         incident *= 1.0-0.58*seam;
+    }
+    if (film.w>0.0) {
+        vec3 delta = (site-film.xyz)/film.w;
+        float reach = length(delta*vec3(0.84,1.21,1.0));
+        float island = reach+0.51*(wide.b-0.5)+0.30*(data.b-0.5)-0.25*pit;
+        float cover = 1.0-smoothstep(0.72,1.10,island);
+        // The optical path through the skin shortens at grazing angles.
+        // Broken edges show copper, then violet, then blue-green.
+        float cos_i = clamp(dot(n,VIEW),0.0,1.0);
+        float thick = (1.37-island+0.26*wide.r)*sqrt(0.68+0.32*cos_i*cos_i);
+        vec3 skin = mix(vec3(0.56,0.15,0.046),vec3(0.24,0.063,0.21),smoothstep(0.35,0.63,thick));
+        skin = mix(skin,vec3(0.061,0.123,0.39),smoothstep(0.59,0.86,thick));
+        skin = mix(skin,vec3(0.032,0.39,0.33),smoothstep(0.89,1.30,thick));
+        f0 = mix(f0,skin+vec3(0.055,0.043,0.024),cover);
     }
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
     // Gold that breaks through the opposite face is outside the rock,

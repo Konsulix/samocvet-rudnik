@@ -58,8 +58,19 @@ static func traits(seed_v: int) -> Dictionary:
     var companion := "milk_quartz" if cohabit<0.24 else ""
     if ENABLE_CHRYSOCOLLA and cohabit>=0.24 and cohabit<0.37:
         companion = "chrysocolla"
+    # A single late event on the exposed gold. Preserve the original
+    # alloy, habit and rock draws, including their order.
+    var late := RandomNumberGenerator.new()
+    late.seed = seed_v ^ 0x17a5b993
+    var event := late.randf()
+    var growth := ""
+    if not alloy:
+        if event<0.14: growth = "peacock"
+        elif habit_id<Habit.PLACER:
+            if event<0.31: growth = "comb"
+            elif event<0.46: growth = "silk"
     return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
-            companion=companion}
+            companion=companion,growth=growth}
 
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x4299c161
@@ -132,6 +143,11 @@ func _make(seed_v: int) -> Node3D:
         alloy_scale = 1.0/maxf(0.1,apex.y)
         var at := cluster.tip if cluster.tip.y>apex.y*0.87 else apex
         _pin("electrum","Electrum",at)
+    if picks.growth=="comb" or picks.growth=="silk":
+        var comb: bool = picks.growth=="comb"
+        _pin(picks.growth,"Gold comb" if comb else "Gold silk",cluster.overgrowth(comb))
+    elif picks.growth=="peacock":
+        _pin("peacock","Peacock film",cluster.main)
     if habit!=Habit.REEF:
         _scatter()
     var sites := Sites.new(bed,smith)
@@ -145,9 +161,15 @@ func _make(seed_v: int) -> Node3D:
     Ledges.new(root,seed_v,sites,smith.positions,accessory)
     var field := Field.new(smith.positions,bed.rock.positions,accessory)
     bed.finish(root,field)
-    smith.metal(root,alloy_scale,field)
-    smith.set_mass(root,bed.rock,0.74,19.3)
     var grown := sites.labels(targets)
+    var film := Vector4.ZERO
+    if grown.has("peacock"):
+        # Centre the deposition on an exposed patch of metal, even when
+        # a younger crystal obscures the original point of nucleation.
+        var p: Vector3 = grown.peacock[0][0]
+        film = Vector4(p.x,p.y,p.z,0.29+0.15*bed.width)
+    smith.metal(root,alloy_scale,field,film)
+    smith.set_mass(root,bed.rock,0.74,19.3)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])

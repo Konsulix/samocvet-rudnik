@@ -246,12 +246,13 @@ func sweep(path: PackedVector3Array,radii: PackedFloat32Array,front: Vector3,fla
         old_norm = norms
         lode.shade(v,r)
 
-func metal(parent: Node3D,alloy_scale: float,field: RefCounted) -> void:
+func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/gold.gdshader")
     mat.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
     mat.set_shader_parameter("strata",lode.frame.transposed())
     mat.set_shader_parameter("assay",Vector4(age,tint,iron,phase))
     mat.set_shader_parameter("alloy_scale",alloy_scale)
+    mat.set_shader_parameter("film",film)
     field.bind(mat)
     finish(parent,"NativeGold",mat,"crystal")
