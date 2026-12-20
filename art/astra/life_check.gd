@@ -1,4 +1,4 @@
-## --headless --path godot -s <absolute path> -- time|flight [first] [last]
+## --headless --path godot -s <absolute path> -- time|bare|flight [first] [last]
 ## Each timed build is one worker job, split at the bridge boundary.
 extends SceneTree
 
@@ -15,7 +15,7 @@ func make(sd: int) -> Array:
     var start := Time.get_ticks_usec()
     var obj := Q.build(sd)
     var middle := Time.get_ticks_usec()
-    bridge.call("grow",obj,sd)
+    if bridge: bridge.call("grow",obj,sd)
     var end := Time.get_ticks_usec()
     return [obj,(middle-start)*0.001,(end-start)*0.001,(end-middle)*0.001]
 
@@ -76,8 +76,9 @@ func run() -> void:
     var validate := args.has("flight")
     var first := int(args[1]) if args.size()>1 else 1
     var last := int(args[2]) if args.size()>2 else 48
-    bridge=load("res://scripts/astra/our_life.gd")
-    bridge.set("kinds",["moss","fern","flowers","fungi","lichen","flies"])
+    if not args.has("bare"):
+        bridge=load("res://scripts/astra/our_life.gd")
+        bridge.set("kinds",["moss","fern","flowers","fungi","lichen","flies"])
     for sd in range(first,last+1):
         var worker := Thread.new()
         worker.start(make.bind(sd))
