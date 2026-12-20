@@ -1,0 +1,144 @@
+## Orthorhombic chrysoberyl. ABC are the *half* lengths of the three
+## local axes. The generous pinacoid normally faces the viewer.
+extends RefCounted
+
+const Poly := preload("res://scripts/astra/alex_poly.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+
+var cut := Poly.new()
+var centre: Vector3
+var axes: Basis
+var abc: Vector3
+var habit: Vector4
+var scars := PackedVector4Array()
+var age: float
+var chromium: float
+var intact: int
+var start: int
+var stop: int
+var noise := FastNoiseLite.new()
+
+func _init(at: Vector3, basis: Basis, size: Vector3, outline: Vector4,
+        wear: float, tone: float, rng: RandomNumberGenerator) -> void:
+    centre = at
+    axes = basis.orthonormalized()
+    abc = size
+    habit = outline
+    age = clampf(wear,0.008,1.0)
+    chromium = clampf(tone,0.01,0.99)
+    noise.seed = rng.randi_range(1,1073741824)
+    noise.frequency = 6.72
+    noise.fractal_octaves = 4
+    noise.fractal_gain = 0.56
+    # The same normalised intercepts are used for the optical exit.
+    for a: float in [-1.0,1.0]:
+        for b: float in [-1.0,1.0]:
+            cut.cut(Vector3(a,b,0),habit.x)
+            cut.cut(Vector3(0,a,b),habit.y)
+            cut.cut(Vector3(a,0,b),habit.z)
+    for a: float in [-1.0,1.0]:
+        for b: float in [-1.0,1.0]:
+            for c: float in [-1.0,1.0]:
+                cut.cut(Vector3(a,b,c),habit.w)
+    intact = cut.planes.size()
+    var count := clampi(roundi(rng.randf_range(-0.49,0.67)+2.25*age),0,2)
+    for j in 2:
+        var strike := Vector3(rng.randf_range(-1,1),rng.randf_range(0.26,1),rng.randf_range(-0.58,1))
+        if j==1:
+            strike.y = rng.randf_range(-1.0,0.80)
+        var face := strike.normalized()
+        var depth := cut.support(face)-rng.randf_range(0.035,0.275)*age
+        if j<count:
+            cut.cut(face,depth)
+            scars.append(Vector4(face.x,face.y,face.z,depth))
+        else:
+            scars.append(Vector4(0,0,0,8))
+
+func world(q: Vector3) -> Vector3:
+    return centre+axes*(q*abc)
+
+func extent(n: Vector3) -> float:
+    return cut.support((axes.transposed()*n)*abc)
+
+func contains(p: Vector3, margin: float) -> bool:
+    var q := (axes.transposed()*(p-centre))/(abc+Vector3.ONE*margin)
+    if q.length_squared()>3.01:
+        return false
+    for plane in cut.planes:
+        if plane.distance_to(q)>0.0:
+            return false
+    return true
+
+# Each face gets a slightly wavy rolled lip shared with its neighbours.
+# A chip shortens the lip and breaks the broad plane in the same place.
+func draw(batch: Batch, index: int) -> void:
+    start = batch.positions.size()
+    batch.origin = centre
+    batch.frame = axes
+    batch.rotation = axes.get_rotation_quaternion()
+    batch.scale = abc.y
+    batch.height = float(index)
+    var scale_v := abc/abc.y
+    var uv := Vector2(index,abc.y)
+    var bevel := 0.0031+0.0092*age
+    var steps := clampi(ceili(abc.y*11.0),2,11)
+    for i in cut.faces.size():
+        var poly := cut.faces[i]
+        if poly.size()<3:
+            continue
+        var mid := Poly.mean(poly)*scale_v
+        var n := (cut.planes[i].normal/scale_v).normalized()
+        var scar := 1.0 if i>=intact else 0.0
+        var shade := Color(chromium,age,scar,0.5+0.48*noise.get_noise_3dv(n))
+        var outline := PackedVector3Array()
+        var skin := PackedVector3Array()
+        var distress := PackedFloat32Array()
+        var narrow := INF
+        for j in poly.size():
+            var a := poly[j-1]*scale_v
+            var b := poly[j]*scale_v
+            narrow = minf(narrow,(b-a).normalized().cross(mid-a).length())
+        for j in poly.size():
+            var a := poly[j-1]*scale_v
+            var b := poly[j]*scale_v
+            var parts := clampi(ceili(a.distance_to(b)*steps),1,16)
+            for k in parts:
+                var p := a.lerp(b,k/float(parts))
+                var f := noise.get_noise_3dv(p)
+                var pit := smoothstep(0.21,0.69,absf(f))*age*age
+                var width := bevel*(0.89+0.48*f)+0.039*pit
+                outline.append(p*(1.0-0.44*width))
+                skin.append(p.lerp(mid,minf(0.43,width/maxf(narrow,0.0001))))
+                distress.append(pit)
+        for j in outline.size():
+            var a := outline[j-1]
+            var b := outline[j]
+            var c := skin[j]
+            var d := skin[j-1]
+            var edge := Color(chromium,age,0.42+0.36*maxf(distress[j-1],distress[j]),shade.a)
+            batch.local_tri(mid,d,c,n,shade,uv)
+            batch.local_tri(d,a,b,a+b,edge,uv)
+            batch.local_tri(d,b,c,a+b,edge,uv)
+    stop = batch.positions.size()
+
+# Choose a front-facing point on an actual triangle near a feature.
+func window(batch: Batch, aim: Vector3) -> Array:
+    var eye := Vector3(0.10,0.24,1.0).normalized()
+    var origin := world(aim)+eye*(abc.length()*3.0)
+    var best := INF
+    var result := [centre,axes.z]
+    for i in range(start,stop,3):
+        var n := batch.normals[i]
+        var f := n.dot(eye)
+        if f<=0.0:
+            continue
+        var a := batch.positions[i]
+        var b := batch.positions[i+1]
+        var c := batch.positions[i+2]
+        var hit: Variant = Geometry3D.ray_intersects_triangle(origin,-eye,a,b,c)
+        var p: Vector3 = hit if hit!=null else (a+b+c)/3.0
+        var score := 0.03*origin.distance_to(p) + (p-origin).cross(eye).length() + 0.012*(1.0-f)
+        if score<best:
+            best = score
+            result = [p,n]
+    return result
