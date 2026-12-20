@@ -4,6 +4,7 @@ extends RefCounted
 
 const Poly := preload("res://scripts/astra/alex_poly.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
 
 var cut := Poly.new()
 var centre: Vector3
@@ -59,6 +60,24 @@ func world(q: Vector3) -> Vector3:
 
 func extent(n: Vector3) -> float:
     return cut.support((axes.transposed()*n)*abc)
+
+# The shared modules work in units of one radius. Transform normals
+# with the inverse scale so that a thin plate keeps its true thickness.
+func bounds_in_root(radius: float) -> Array[Plane]:
+    var bounds: Array[Plane] = []
+    for plane in cut.planes:
+        var n := plane.normal*radius/abc
+        bounds.append(Plane(axes*n.normalized(),plane.d/n.length()))
+    return bounds
+
+func coating() -> Facets:
+    var faces := Facets.new(centre,axes,abc.y)
+    for i in intact:
+        var face := PackedVector3Array()
+        for p in cut.faces[i]:
+            face.append(p*abc/abc.y)
+        faces.add(face,cut.planes[i].normal/abc)
+    return faces
 
 func contains(p: Vector3, margin: float) -> bool:
     var q := (axes.transposed()*(p-centre))/(abc+Vector3.ONE*margin)

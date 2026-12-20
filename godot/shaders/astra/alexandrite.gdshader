@@ -13,6 +13,11 @@ varying vec3 site;
 varying vec3 local_p;
 varying flat vec4 spin;
 varying flat mat3 frame;
+uniform float phase;
+uniform float water_scale = 1.0;
+uniform vec3 flake_tint;
+#include "res://shaders/astra/common/crystal.gdshaderinc"
+#include "res://shaders/astra/common/chlorite.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -24,7 +29,7 @@ void vertex() {
                  normalize(m*spin_by(spin,vec3(0,0,1))));
 }
 
-float panel(vec3 r,vec3 pole,vec2 size,float blur) {
+float alex_panel(vec3 r,vec3 pole,vec2 size,float blur) {
     vec3 u = normalize(cross(pole,vec3(0,1,0)));
     vec3 v = cross(pole,u);
     vec2 dist = abs(vec2(dot(u,r),dot(v,r)));
@@ -34,14 +39,14 @@ float panel(vec3 r,vec3 pole,vec2 size,float blur) {
 
 // Finite softboxes register as moving polygons on broad crystal faces.
 vec3 studio(vec3 r,float blur) {
-    float a = panel(r,vec3(-0.74,0.53,0.415),vec2(0.074,0.37),blur);
-    float b = panel(r,vec3(0.89,0.25,0.38),vec2(0.051,0.47),blur*0.81);
-    float c = panel(r,vec3(-0.08,0.91,-0.41),vec2(0.55,0.043),blur*0.94);
+    float a = alex_panel(r,vec3(-0.74,0.53,0.415),vec2(0.074,0.37),blur);
+    float b = alex_panel(r,vec3(0.89,0.25,0.38),vec2(0.051,0.47),blur*0.81);
+    float c = alex_panel(r,vec3(-0.08,0.91,-0.41),vec2(0.55,0.043),blur*0.94);
     float sky = smoothstep(-0.19,0.61,r.y)+0.75*smoothstep(0.46,0.86,-r.z);
     vec3 warm = mix(vec3(1.0,0.962,0.88),vec3(1.17,0.69,0.33),lamp);
     vec3 cool = mix(vec3(0.70,0.87,1.0),vec3(1.0,0.80,0.59),lamp);
-    float rim = panel(r,vec3(-0.84,0.14,-0.52),vec2(0.033,0.53),blur*0.68);
-    float slit = panel(r,vec3(0.44,0.77,0.44),vec2(0.32,0.025),blur*0.52);
+    float rim = alex_panel(r,vec3(-0.84,0.14,-0.52),vec2(0.033,0.53),blur*0.68);
+    float slit = alex_panel(r,vec3(0.44,0.77,0.44),vec2(0.32,0.025),blur*0.52);
     return (5.94*a+0.215*sky+3.46*slit)*warm + (5.96*b+6.1*c+5.0*rim+0.045)*cool;
 }
 
@@ -94,6 +99,15 @@ void fragment() {
     bend += v*(0.0031+0.0071*wear)*step_slope*smoothstep(0.07,0.67,skin.b);
     n = normalize(n+bend*smoothstep(0.028,0.22,cosine));
     vec3 ray = refract(-eye,n,0.5714);
+    vec4 drop = vec4(0.0);
+    float gain = 1.0;
+    float wet_depth = 0.0;
+    float gas_light = 0.0;
+    if (id==0 && cavity.w>0.0) {
+        vec3 water_tint = exp2(-opacity(ray,eye,salt)*0.68);
+        drop = fluid(local_p/water_scale,eye,salt,water_tint,ray,gain,wet_depth,gas_light);
+        wet_depth *= water_scale;
+    }
     vec3 d = ray*ratio;
     vec3 path = spin_by(spin,ray)*size;
     vec4 first = leave_crystal(p,d,ratio,id);
@@ -123,6 +137,8 @@ void fragment() {
     float trapped = 1.0-smoothstep(0.786,0.864,dot(exit_n,last));
     if (dot(onward,onward)<0.001) onward = reflect(last,exit_n);
     vec3 sigma = opacity(ray,eye,salt);
+    float shift = 0.0;
+    if (anomaly>=0.0) sigma = eclipse_density(eye,ray,sigma,shift);
     vec4 through = vec4(0.0);
     if (buried) through = vec4(bed_light(end),1.0);
     else if (trapped<0.999) through = scene_hit(end,spin_by(spin,onward),id,sigma);
@@ -148,14 +164,14 @@ void fragment() {
     vec3 rate = d/shell;
     float entry = max(0.0,-limit(old,-rate,habit[id]));
     float leave = min(first.w,limit(old,rate,habit[id]));
-    float growth = max(0.0,leave-entry);
+    float old_length = max(0.0,leave-entry);
     vec3 wall = old+clamp(entry,0.0,first.w)*rate;
     vec3 exit_wall = old+clamp(leave,0.0,first.w)*rate;
     vec2 iron = texture(lattice,0.53*(wall.xy+vec2(-0.29,0.43)*wall.z)+salt).ba;
     float bands = sin(wall.y*43.0+0.78*iron.x)+0.53*sin(wall.y*103.0+salt);
-    float zone = smoothstep(0.0,0.094,growth)*smoothstep(0.06,0.72,iron.x);
+    float zone = smoothstep(0.0,0.094,old_length)*smoothstep(0.06,0.72,iron.x);
     sigma *= mix(vec3(1.0),mix(vec3(0.80,1.09,0.92),vec3(1.11,0.93,0.86),lamp),zone);
-    optical = max(0.20,optical+zone*(0.088+0.042*bands)+growth*0.064);
+    optical = max(0.20,optical+zone*(0.088+0.042*bands)+old_length*0.064);
     if (growth_type==2) {
         // A brief chromium-poor interval before the dark terminal cap.
         // Integrate the cap through both legs of a reflected path.
@@ -222,6 +238,14 @@ void fragment() {
         body *= 1.0-0.32*wear*tail;
         body += (inclusion*0.64+tint*0.36)*tail*facets*wear;
     }
+    if (anomaly>=0.0 && id==0) {
+        body = eclipse(body,local_p,ray,first.w,dims.x/size,sigma*optical*first.w,
+                       tint,cloud+0.21*wear,shift,salt);
+    }
+    if (chlorite) {
+        vec4 flakes = chlorite_layer(p-vec3(0.0,-0.071,0.05),d,first.w,1.79,sigma*optical,salt);
+        body = mix(body,flakes.rgb*flake_tint,flakes.a);
+    }
     if (growth_type==1) body = snow_line(p,q,sigma*optical,first.w,id,body);
     if (core==4) {
         // A grazing face stretches the footprint along just one axis.
@@ -244,6 +268,20 @@ void fragment() {
         }
         if (core==5) body = iris_veil(p,d,first.w,sigma*optical,body);
         if (core==6) body = silver_wells(p,d,first.w,sigma*optical,body);
+    }
+    if (drop.a>0.0 && wet_depth<first.w) {
+        vec3 filter_color = exp2(-sigma*optical*wet_depth);
+        drop.rgb += gas_light*(1.0-0.58*min(1.0,cloud));
+        body = mix(body,body*gain+drop.rgb*filter_color,drop.a);
+    }
+    if (limonite) {
+        float depth = min(0.19*first.w,0.032+0.046*nick);
+        vec3 layer = site+path*depth;
+        vec3 base_p = strata*layer;
+        float z = textureLod(topography,0.5+base_p.xz/(2.52*crop.xy),0.0).r;
+        float rise = base_p.y-(z<0.08 ? 0.0 : z-0.721569);
+        stain_crystal(layer,rise,size,nick,smoothstep(0.06,0.74,COLOR.b),
+                      key,tint,sigma*optical,depth,cloud,body);
     }
     body *= illuminant;
 

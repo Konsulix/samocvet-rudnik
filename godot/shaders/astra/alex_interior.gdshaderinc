@@ -183,8 +183,8 @@ vec3 copper_rain(vec3 p,vec3 ray,float span,vec3 sigma,float pixel,vec3 key,vec3
         cover *= inside_ray(depth,span)*exp2(-depth*0.68);
 
         vec3 axis = normalize(chord.xyz+curve.y*arc.xyz);
-        float phase = 4.71*float(i)+1.4*dot(ray,axis);
-        float shine = 0.5+0.5*cos(9.2*t+phase+1.6*sin(4.2*t+phase));
+        float glint_phase = 4.71*float(i)+1.4*dot(ray,axis);
+        float shine = 0.5+0.5*cos(9.2*t+glint_phase+1.6*sin(4.2*t+glint_phase));
         float flash = shine*(1.0-abs(dot(axis,key)));
         vec3 metal = mix(vec3(0.32,0.061,0.014),vec3(1.26,0.43,0.12),shine);
         metal += vec3(2.2,1.67,0.87)*flash*flash;

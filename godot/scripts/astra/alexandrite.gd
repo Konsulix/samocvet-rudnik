@@ -9,9 +9,27 @@ const Companion := preload("res://scripts/astra/alex_companion.gd")
 const Mica := preload("res://scripts/astra/alex_mica.gd")
 const Matrix := preload("res://scripts/astra/alex_matrix.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
 const CAPACITY := 12
 const ENABLE_COMPANIONS := false
 const ENABLE_SILVER_WELLS := false
+const DAY_BOUNCE := Vector3(0.074,0.54,0.37)
+const LAMP_BOUNCE := Vector3(0.57,0.069,0.18)
+const SHARED := {
+    "enhydro":{"chance":0.29,"max_wear":0.64,"min_light":0.16,"width":0.94,"min_depth":0.22},
+    "anomaly":{"chance":0.21,"scale":1.02,"density":0.94,"cubic":false,
+        "shift":0.28,"tint":Vector3(0.91,0.77,1.0)},
+    "chlorite":{"chance":0.22,"zone":0.412,"flakes":true,"tint":Vector3(0.86,1.04,0.81)},
+    "limonite":{"chance":0.105,"height":0.79,"density":0.71,"tint":Vector3(1.09,0.91,0.71)},
+    "druzy":{"chance":0.108,"scale":0.95,"density":-0.035,"slope":0.10,"front":-0.04,
+        "tint":Vector3(0.91,1.0,0.98),"bounce":0.39},
+    "silver":{"chance":0.11,"scale":0.89,"clusters":3,"shine":0.84,"bounce":0.46}
+}
 
 enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
@@ -29,6 +47,9 @@ var growth := Growth.NONE
 var genes := {}
 var grown := {}
 var refs := {}
+var common: Array[String] = []
+var anomaly := -1.0
+var grains := Batch.new()
 var share: Dictionary
 var mirror: float
 var age: float
@@ -48,6 +69,9 @@ static func set_lamp(root: Node3D, k: float) -> void:
         var glass := root.get_meta("alex_glass",null) as ShaderMaterial
         if glass:
             glass.set_shader_parameter("lamp",level)
+        if root.has_meta("alex_grains"):
+            var coat := root.get_meta("alex_grains") as ShaderMaterial
+            coat.set_shader_parameter("reflected_glass",DAY_BOUNCE.lerp(LAMP_BOUNCE,level))
         if root.has_meta("alex_associate"):
             var associate := root.get_meta("alex_associate") as ShaderMaterial
             associate.set_shader_parameter("lamp",level)
@@ -120,7 +144,10 @@ func _grow(seed_v: int) -> Node3D:
     if core!=Core.PLAIN:
         var key := ["","silk","sun","fern","rutile","iris_veil","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
-    var root := Node3D.new()
+    _common(seed_v)
+    var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
+    if root is Enhydro:
+        _water(root)
     root.name = TITLE
     root.set_meta("rock_share",share)
     root.set_meta("composition",LAYOUTS[form])
@@ -133,6 +160,79 @@ func _grow(seed_v: int) -> Node3D:
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     return root
+
+# Draw separately from the original traits. Only one large inclusion can
+# occupy the centre of a prism. The coat and seams can accompany any core.
+func _common(seed_v: int) -> void:
+    var picks := RandomNumberGenerator.new()
+    picks.seed = seed_v ^ 0x6034a091
+    var lead := gems[0]
+    var depth := (0.90+0.46*lead.abc.y)*(0.78+0.36*lead.chromium+0.26*lead.age)
+    var sigma := Vector3(3.14,0.82,2.01).lerp(Vector3(4.53,1.08,1.21),tone)
+    var rolls := Inclusions.draw(picks,SHARED,lead.age,sigma*depth,core==Core.PLAIN)
+    var vacant := core==Core.PLAIN
+    for key in ["enhydro","anomaly","chlorite","druzy","limonite","silver"]:
+        if key not in rolls or common.size()+genes.size()>=5:
+            continue
+        if key in ["enhydro","anomaly","chlorite"]:
+            if not vacant: continue
+            if key=="enhydro" and lead.abc.z<SHARED.enhydro.min_depth: continue
+            vacant = false
+        common.append(key)
+    if "anomaly" in common:
+        anomaly = picks.randf()
+        _mark("anomaly","Anomaly",0,Vector3(0,0.09,0.15))
+    if "chlorite" in common:
+        _mark("chlorite","Chlorite phantom",0,Vector3(0.24*mirror,-0.05,0.43))
+    if "limonite" in common:
+        var foot := lead.axes.transposed()*(-bed.frame.y)
+        _mark("limonite","Limonite stains",0,foot*0.49+Vector3(0.27*mirror,0,0.56))
+
+func _water(drop: Enhydro) -> void:
+    var lead := gems[0]
+    var radius: float = lead.abc.x*SHARED.enhydro.width
+    drop.shape(lead.bounds_in_root(radius),radius,grade,tone,mirror)
+    var aim := (lead.axes.transposed()*drop.origin)*radius/lead.abc
+    _mark("enhydro","Enhydro",0,aim)
+
+func _front(p: Vector3) -> bool:
+    for gem in gems:
+        if gem.obscures(p,Vector3(0,0.215,1),0.0): return false
+    return true
+
+func _exposed(p: Vector3) -> bool:
+    var q := bed.frame.transposed()*p
+    return q.y>=bed.elevation(q.x,q.z)-0.007 and _front(p)
+
+func _occupied(_p: Vector3, _r: float) -> bool:
+    return false
+
+func _deposits(root: Node3D, seed_v: int, centres: PackedVector4Array) -> void:
+    if "druzy" in common:
+        var windows := {}
+        for key in grown:
+            windows[key] = grown[key][0][0]
+        var faces: Array[Facets] = []
+        for gem in gems:
+            faces.append(gem.coating())
+        var coat := Druzy.new(seed_v,grains,faces,windows,SHARED.druzy,_occupied,_exposed)
+        if not coat.pin.is_empty():
+            genes["druzy"] = "Druzy coat"
+            grown["druzy"] = [coat.pin]
+    if "silver" in common:
+        var metal := Silver.new(seed_v,grains,SHARED.silver,bed.rock,bed.frame,
+            bed.size.y,bed.slope,bed.phase,_occupied,_front)
+        if not metal.pin.is_empty():
+            genes["silver"] = "Silver"
+            grown["silver"] = [metal.pin]
+    if grains.positions.is_empty(): return
+    var mat := Grains.material(centres,DAY_BOUNCE,SHARED.druzy,SHARED.silver)
+    mat.set_shader_parameter("strata",bed.frame.transposed())
+    mat.set_shader_parameter("phase",bed.phase)
+    mat.set_shader_parameter("stone",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+    mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    Grains.finish(root,grains,mat)
+    root.set_meta("alex_grains",mat)
 
 func _matrix(seed_v: int) -> void:
     var tilt := _f(0.11,0.37)
@@ -392,7 +492,15 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("tone",tone)
     mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))
     mat.set_shader_parameter("silk",load("res://assets/astra/alex_silk.png"))
+    mat.set_shader_parameter("phase",bed.phase)
+    mat.set_shader_parameter("flake_tint",SHARED.chlorite.tint)
+    Inclusions.bind(mat,genes,mirror,anomaly,SHARED)
+    if root is Enhydro:
+        root.seal(mat)
+        mat.set_shader_parameter("water_scale",gems[0].abc.x*SHARED.enhydro.width/gems[0].abc.y)
     bed.finish(root,mat,centres,spins,sizes)
+    Inclusions.iron(bed.host,SHARED.limonite if genes.has("limonite") else {})
     batch.finish(root,"Chrysoberyl",mat,"crystal")
+    _deposits(root,seed_v,centres)
     batch.set_mass(root,bed.rock,1.79,3.72)
     root.set_meta("alex_glass",mat)

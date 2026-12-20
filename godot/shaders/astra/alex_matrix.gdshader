@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/astra/alex_bed.gdshaderinc"
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 
 uniform vec4 pocket;
@@ -59,6 +60,10 @@ void fragment() {
         color *= 0.31+0.91*COLOR.g;
     }
     float light = (0.092+0.908*contact)*(0.53+0.49*side);
+    if (limonite) {
+        stain_rock(bed_p.y,contact,1.0-side,1.0-layer,scan,dust.r,
+                   0.5-0.5*bump.y,layer,marble.r,color,light);
+    }
     ALBEDO = color*light;
     ROUGHNESS = 0.91-0.17*spot-0.23*COLOR.b;
     SPECULAR = (0.069+0.087*spot+0.14*COLOR.b)*light;
