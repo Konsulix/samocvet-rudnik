@@ -651,7 +651,7 @@ func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -
             grown["bubbles"] = pins
     elif draw<0.37:
         var tufts := Tufts.new()
-        var style := {"forms":[Tufts.Form.FAN,Tufts.Form.NEEDLES],
+        var style := {"forms":[Tufts.Form.FAN,Tufts.Form.NEEDLES],"visible":_open_shelf,
             "tones":[Tufts.Tone.WHITE,Tufts.Tone.RUST],"radius":span*0.08,"count":3}
         var pin := tufts.grow(root,sd,style,sites.pin)
         if not pin.is_empty():
@@ -662,13 +662,19 @@ func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -
     elif form==Form.PRISM and gems.size()==1 and grains.positions.is_empty() and not genes.has("limonite"):
         _crust(root,sd,span,centres)
 
+func _open_shelf(p: Vector3, radius: float) -> bool:
+    var tip := p+Vector3.UP*(0.42*radius)
+    if not _front(tip): return false
+    var eye := Vector3(0,0.215,1)
+    return sites.ground.intersect_segment(tip*Sites.MAG,(tip+eye*4.0)*Sites.MAG).is_empty()
+
 # Only a lone wedge without a coat or young neighbours leaves bare
 # matrix for this late quartz crust. Each grain starts on the actual mesh.
 func _crust(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -> void:
     var patch := Batch.new()
     var coat := Druzy.new(sd,patch,[],{},SHARED.druzy,sites.occupied,_exposed)
     for k in 3:
-        var site := Ground.take(root,span*(0.105 if k==0 else 0.073),span*0.043)
+        var site := Ground.take(root,span*(0.105 if k==0 else 0.073),span*0.043,_open_shelf)
         if site.is_empty(): break
         var p: Vector3 = site[0]
         var radius: float = site[2]
