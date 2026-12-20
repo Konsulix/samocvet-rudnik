@@ -40,6 +40,10 @@ func _hit(q: Vector2) -> Dictionary:
     var p := Vector3(q.x,0.0,q.y)*MAG
     return ground.intersect_segment(p+UP,p-UP)
 
+func pin(q: Vector2) -> Vector3:
+    var hit := _hit(q)
+    return Vector3.INF if hit.is_empty() else hit.position/MAG
+
 func _survey(count: int) -> void:
     # Jittered cells give narrow shelves their share of samples even if
     # one side of the slab has far more triangles than the other.

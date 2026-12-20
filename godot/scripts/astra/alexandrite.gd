@@ -23,6 +23,8 @@ const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
+const Ground := preload("res://scripts/astra/common/rock_growth.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const CAPACITY := 12
 const ENABLE_EMERALD := false
@@ -91,6 +93,9 @@ static func set_lamp(root: Node3D, k: float) -> void:
         if root.has_meta("alex_grains"):
             var coat := root.get_meta("alex_grains") as ShaderMaterial
             coat.set_shader_parameter("reflected_glass",DAY_BOUNCE.lerp(LAMP_BOUNCE,level))
+        if root.has_meta("alex_tufts"):
+            var fibres := root.get_meta("alex_tufts") as ShaderMaterial
+            fibres.set_shader_parameter("lamp",level)
         if root.has_meta("alex_associate"):
             var associate := root.get_meta("alex_associate") as ShaderMaterial
             associate.set_shader_parameter("lamp",level)
@@ -304,13 +309,16 @@ func _deposits(root: Node3D, seed_v: int, centres: PackedVector4Array) -> void:
             genes["silver"] = "Silver"
             grown["silver"] = [metal.pin]
     if grains.positions.is_empty(): return
+    Grains.finish(root,grains,_grain_material(root,centres))
+
+func _grain_material(root: Node3D, centres: PackedVector4Array) -> ShaderMaterial:
     var mat := Grains.material(centres,DAY_BOUNCE,SHARED.druzy,SHARED.silver)
     mat.set_shader_parameter("strata",bed.frame.transposed())
     mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("stone",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
-    Grains.finish(root,grains,mat)
     root.set_meta("alex_grains",mat)
+    return mat
 
 func _matrix(seed_v: int) -> void:
     var tilt := _f(0.11,0.37)
@@ -620,9 +628,9 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     root.set_meta("mass",{"rock":bed.rock.volume()*1.47 if bed else 0.0,"min":volume*1.79,
         "span":bounds.get_longest_axis_size(),"units":volume})
     root.set_meta("alex_glass",mat)
-    if bed and genes.size()<5: _growths(root,seed_v,bounds.get_longest_axis_size())
+    if bed and genes.size()<5: _growths(root,seed_v,bounds.get_longest_axis_size(),centres)
 
-func _growths(root: Node3D, sd: int, span: float) -> void:
+func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -> void:
     var pick := RandomNumberGenerator.new()
     pick.seed = sd ^ 0x29da781
     var draw := pick.randf()
@@ -641,6 +649,44 @@ func _growths(root: Node3D, sd: int, span: float) -> void:
         if not pins.is_empty():
             genes["bubbles"] = "Bubbles"
             grown["bubbles"] = pins
+    elif draw<0.37:
+        var tufts := Tufts.new()
+        var style := {"forms":[Tufts.Form.FAN,Tufts.Form.NEEDLES],
+            "tones":[Tufts.Tone.WHITE,Tufts.Tone.RUST],"radius":span*0.08,"count":3}
+        var pin := tufts.grow(root,sd,style,sites.pin)
+        if not pin.is_empty():
+            tufts.finish(root)
+            root.set_meta("alex_tufts",root.get_child(-1).mesh.surface_get_material(0))
+            genes[Tufts.KEY] = Tufts.LABEL
+            grown[Tufts.KEY] = [pin]
+    elif form==Form.PRISM and gems.size()==1 and grains.positions.is_empty() and not genes.has("limonite"):
+        _crust(root,sd,span,centres)
+
+# Only a lone wedge without a coat or young neighbours leaves bare
+# matrix for this late quartz crust. Each grain starts on the actual mesh.
+func _crust(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -> void:
+    var patch := Batch.new()
+    var coat := Druzy.new(sd,patch,[],{},SHARED.druzy,sites.occupied,_exposed)
+    for k in 3:
+        var site := Ground.take(root,span*(0.105 if k==0 else 0.073),span*0.043)
+        if site.is_empty(): break
+        var p: Vector3 = site[0]
+        var radius: float = site[2]
+        for i in 93:
+            var offset := Vector2.from_angle(2.399963*i)*sqrt(i/93.0)*radius*0.80
+            offset.y *= 0.73
+            var foot := sites.pin(Vector2(p.x,p.z)+offset)
+            if not foot.is_finite(): continue
+            var r := radius*coat.rng.randf_range(0.048,0.103)
+            var side := Vector3.RIGHT.rotated(Vector3.UP,coat.rng.randf()*TAU)
+            var axis := Vector3.UP.rotated(side,coat.rng.randf_range(-0.31,0.31))
+            coat._grain(foot,axis,side,r,true)
+    if coat.pin.is_empty(): return
+    patch.finish(root,"Crystal crust",_grain_material(root,centres),"crust")
+    if root.has_meta("life_geometry"):
+        root.get_meta("life_geometry").append(patch.positions)
+    genes["crust"] = "Crystal crust"
+    grown["crust"] = [coat.pin]
 
 # Local +Y and an independent material let the card animate every blade.
 func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: float) -> MeshInstance3D:
