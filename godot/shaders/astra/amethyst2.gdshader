@@ -19,6 +19,8 @@ uniform bool green_ghost = false;
 uniform bool zoned = false;
 uniform bool sceptre = false;
 uniform bool free_crystal = false;
+uniform int deposit_host = -3;
+uniform bool has_iris = false;
 uniform vec4 needle_base[13];
 uniform vec4 needle_axis[13];
 uniform float plume_slant;
@@ -42,6 +44,8 @@ uniform float inner_level;
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/common/sprout.gdshaderinc"
 #include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
 
 // The green variety settles on the upper rhombs of an earlier amethyst.
 // Test both walls independently in crystal space, including chips and rock.
@@ -331,6 +335,23 @@ void fragment() {
         body = mix(body,vec3(0.31,0.264,0.427)*(0.16+0.52*entry+0.31*bright),young);
     }
     vec3 extinction = dye*optical/max(path,0.001);
+    if (id==deposit_host && hit.w>0.0) {
+        // Use the entry segment only, already clipped by chips and the bed.
+        vec3 face_dir = spin_by(frames[id],vec3(0,0.22,1));
+        vec3 across = normalize(vec3(face_dir.z,0,-face_dir.x));
+        float px = clamp(0.53*footprint,0.0014,0.094);
+        vec3 trans = exp2(-extinction*min(0.35*hit.w,0.48));
+        if (has_iris) {
+            float lod = clamp(log2(px*194.0),0.4,4.6);
+            vec4 veil = iris_veil(layers,plume_growth,abs(h),vec3(0.82,0.75,1.0),1.15,
+                                  p,d,hit.w,across,seed,true,lod);
+            body = mix(body,0.24*body+veil.rgb*trans,veil.a);
+        } else {
+            vec4 tree = dendrite(p,d,hit.w,across,abs(h),px);
+            body = mix(body,tree.rgb*trans,tree.a);
+            haze *= 1.0-0.91*tree.a;
+        }
+    }
     if (anomaly>=0.0 && (id==0 || (sceptre && id==1))) {
         // Both components see the same clock and colour wave. Stretch
         // the ink along the exposed shaft in its own local coordinates.

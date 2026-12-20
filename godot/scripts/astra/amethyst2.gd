@@ -25,10 +25,17 @@ const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
 # New streams leave the reviewed amethyst card sets unchanged.
 const FILM_STREAM := 182
 const FREE_STREAM := 853
 const SHARED := {
+    "inkspots":{"tones":[Dendrite.Tone.SILVER,Dendrite.Tone.GOLD],
+        "habits":[Dendrite.Habit.LACE],"scale":Vector2(2.02,0.70)},
+    "tufts":{"forms":[Tufts.Form.PUFF,Tufts.Form.FAN],
+        "tones":[Tufts.Tone.WHITE,Tufts.Tone.GOLD],"count":3,"radius":0.19},
     "enhydro":{"chance":0.25, "max_wear":0.93, "min_light":0.20, "grade":0.86, "height":0.54},
     "anomaly":{"chance":0.27, "tint":Vector3(0.79,0.65,1.0), "scale":1.21,
         "density":0.96, "cubic":false, "shift":0.57, "height":0.56},
@@ -45,6 +52,7 @@ const EYE := Vector3(0,0.22,1)
 # Order matches the optical branches of amethyst2.gdshader.
 const ZONES := ["","phantom","fire_plume","ametrine","chevron","ink_needles","moon_tide","rose_suns","gilt_mica"]
 const BADGES := {
+    Dendrite.KEY:Dendrite.LABEL, IrisVeil.KEY:IrisVeil.LABEL, Tufts.KEY:Tufts.LABEL,
     "enhydro":"Enhydro", "anomaly":"Anomaly", "floater":"Floater",
     "zoned":"Zoned", "sprout":"Living druse", "bubbles":"Bubbles", "coral":"Coral",
     "limonite":"Limonite stains", "druzy":"Druzy coat", "silver":"Silver",
@@ -188,9 +196,9 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     if bed:
         bed.build(root)
         Inclusions.iron(bed.material,SHARED.limonite if "limonite" in genes else {})
-    _bake_points(root,seed_v)
+    var glass := _bake_points(root,seed_v)
     if guest: guest.finish(root)
-    var solid := _label()
+    var solid := _label(glass,seed_v)
     if bed:
         _deposits(seed_v,root,solid)
         Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null,points)
@@ -249,13 +257,23 @@ func _nearest(solid: TriangleMesh, batch: Batch, first: int, end: int, aim: Vect
             choice = [center,n]
     return choice
 
-func _label() -> TriangleMesh:
-    if pins.is_empty() and not guest and not ("druzy" in common or "silver" in common or bed is Arc): return null
+func _label(glass: ShaderMaterial, sd: int) -> TriangleMesh:
+    # Keep existing inclusions, including the green phantom, on their seeds.
+    var extra := ""
+    if genes.size()<5 and recipe_v.zone=="" and inner_level==0.0:
+        var stream := RandomNumberGenerator.new()
+        stream.seed = sd ^ 0x6a87309
+        var roll := stream.randf()
+        var chance := 0.21 if recipe_v.form=="geode" else 0.42
+        if roll<chance: extra = Dendrite.KEY
+        elif roll<2.0*chance: extra = IrisVeil.KEY
+    if extra=="" and pins.is_empty() and not guest and not ("druzy" in common or "silver" in common or bed is Arc): return null
     var solid := TriangleMesh.new()
     var faces := quartz.positions.duplicate()
     if bed: faces.append_array(bed.mesh.positions)
     if guest: faces.append_array(guest.data.positions)
     solid.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)*faces)
+    if extra!="": _inclusion(solid,glass,sd,extra)
     if bed is Arc:
         # Point at the upper horn of the cut, away from the lead inclusion.
         var shell := (bed as Arc).arc
@@ -278,6 +296,35 @@ func _label() -> TriangleMesh:
         if not marker.is_empty():
             grown[recipe_v.companion] = [marker]
     return solid
+
+# Rank the exposed window, not the length of a prism viewed end-on.
+# Optical IDs can skip small crystals in the middle of a geode.
+func _inclusion(solid: TriangleMesh, glass: ShaderMaterial, sd: int, key: String) -> void:
+    var best := 0.0
+    var host := -1
+    var pin := []
+    var eye := EYE.normalized()
+    for gem in points:
+        if gem.radius<0.124 or gem.purpose!="": continue
+        var id := int(quartz.coords[gem.first_vertex].x)
+        if id<0: continue
+        var side := gem.axes.y.cross(eye).length()
+        var area := gem.radius*gem.radius*minf(5.0,gem.high)*side
+        if side<0.48 or area<=best: continue
+        var marker := gem.marker(quartz,gem.foot.lerp(gem.tip(),0.53),eye)
+        if marker.is_empty() or not _visible(solid,marker[0]): continue
+        best = area
+        host = id
+        pin = marker
+    if host<0: return
+    genes[key] = BADGES[key]
+    grown[key] = [pin]
+    glass.set_shader_parameter("deposit_host",host)
+    if key==Dendrite.KEY:
+        Dendrite.bind(glass,sd,SHARED.inkspots)
+    else:
+        IrisVeil.bind(glass,&"layers",&"plume_growth")
+        glass.set_shader_parameter("has_iris",true)
 
 func _point(base: Vector3, direction: Vector3, r: float, length: float, both := false,
         roll := -100.0, tag := "") -> Point:
@@ -582,7 +629,7 @@ func _damage(seed_v: int, integ: int) -> void:
             if points[i].foot.distance_squared_to(lead.foot)<0.31*0.31:
                 points.remove_at(i)
 
-func _bake_points(root: Node3D, sd: int) -> void:
+func _bake_points(root: Node3D, sd: int) -> ShaderMaterial:
     anchors.resize(LIMIT)
     frames.resize(LIMIT)
     shapes.resize(LIMIT)
@@ -633,6 +680,7 @@ func _bake_points(root: Node3D, sd: int) -> void:
         mat.set_shader_parameter("plume_growth",load("res://assets/astra/quartz_growth.png"))
         mat.set_shader_parameter("layers",load("res://assets/astra/inclusions.png"))
     quartz.finish(root,"VioletQuartz",mat,"crystal")
+    return mat
 
 # Two sprays from opposite sides, described in the lead prism's coordinates.
 func _bind_needles(mat: ShaderMaterial) -> void:
