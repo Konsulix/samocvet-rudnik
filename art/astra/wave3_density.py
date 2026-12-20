@@ -79,7 +79,7 @@ def deposit(kind, variant):
                     continue
                 sign = (-1)**i
                 reach = size*.32*(math.sin(t*math.pi)**.72)*rng.uniform(.61, 1.15)
-                twig(p, a+sign*(1.21-.56*t), reach, 2.45*(1-.64*t), 2)
+                twig(p, a+sign*(1.31-.38*t), reach, 2.95*(1-.64*t), 2)
             vein(points, 4.2)
     elif kind == 1:  # Coral: several centres in a dense thicket
         for i in range(6):
@@ -92,10 +92,13 @@ def deposit(kind, variant):
             points.append(p)
             if i>=4 and i%3!=1:
                 twig(p, (-1)**i*rng.uniform(.49, 1.24), (20-i)*14, (21-i)*.31, 3 if i<10 else 2)
-        vein(points, 7.)
+        vein(points, 5.7)
+        for a in (2.12, 2.77, -2.54, -1.84):
+            twig(points[1], a, rng.uniform(46, 80), 2.4, 1)
     elif kind == 3:  # Wire: separated, weakly colonised whiskers
         for angle, length in [(-.56, 277), (.06, 405), (.68, 208)]:
-            twig(root, angle, length, 3.65, 2)
+            twig(root, angle, length, 5.1, 2)
+        twig(root, -1.08, 112, 3.2, 1)
     elif kind == 4:  # Moss: interlocking cushions with outlying smaller islands
         for x, y, scale in [(242, 419, 151), (106, 344, 93), (365, 308, 108),
                             (218, 228, 129), (305, 138, 72), (98, 209, 49)]:
@@ -115,6 +118,7 @@ def deposit(kind, variant):
             twig(p, angle+rng.normal(0, .18), reach, 3.3, 2)
         vein(points, 3.9)
 
+    # Keep the coarser skeleton continuous but erode marginal precipitates.
     y, x = np.mgrid[:n, :n]/n
     edge = np.maximum(abs(x-.5), abs(y-.5))
     grain = rng.normal(0, .115, plate.shape) + .09*noise(87)

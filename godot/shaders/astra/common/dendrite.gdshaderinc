@@ -22,9 +22,9 @@ vec3 dendrite_seam(vec3 p, vec3 d, float reach, vec3 u, vec3 v, vec2 scale,
     float mask = smoothstep(0.0,0.055,min(t,reach-t))*smoothstep(0.04,0.25,abs(den));
     // Combine the projected pixel footprint with light scattered on
     // the way back to the entry face. Zooming cannot undo this blur.
-    float depth = smoothstep(0.14,1.94,t);
-    float footprint = 405.0*pixel/(min(scale.x,scale.y)*max(0.31,abs(den)));
-    float blur = 0.6+6.6*depth;
+    float depth = smoothstep(0.44,1.76,t);
+    float footprint = 310.0*pixel/(min(scale.x,scale.y)*max(0.38,abs(den)));
+    float blur = 0.58+8.8*depth*depth;
     float lod = clamp(0.5*log2(footprint*footprint+blur*blur),0.0,4.0);
     vec2 at = (uv+vec2(dendrite_tile.x,row))*0.5;
     float ore = dot(textureLod(dendrite_map,at,lod).rgb,dendrite_channel);
@@ -51,7 +51,7 @@ vec4 dendrite(vec3 p, vec3 d, float reach, vec3 across, float height, float pixe
             n=cross(wing,v);
         }
     }
-    float solid = smoothstep(0.013,0.48,mass.x+mass.y*0.21);
+    float solid = smoothstep(0.016,0.55,mass.x+mass.y*0.17);
     float dust = min(1.0,2.4*mass.y);
     float facet = abs(dot(n,d));
     float shine = smoothstep(0.72,1.1,facet+0.63*(mass.x-mass.y)-0.12);
@@ -60,7 +60,7 @@ vec4 dendrite(vec3 p, vec3 d, float reach, vec3 across, float height, float pixe
     ore += sqrt(tint)*dendrite_tint.w*shine*shine*(0.26+1.64*max(0.0,mass.x-mass.y));
     vec3 fringe = mix(vec3(0.32,0.29,0.24),tint,0.32);
     if (dendrite_tint.w>0.98) {
-        float glint = smoothstep(0.21,0.79,mass.x-mass.y*0.54+0.13*shine);
+        float glint = smoothstep(0.22,0.73,mass.x-mass.y*0.46+0.13*shine);
         ore = tint*(0.012+0.12*shine+glint*glint*(0.74+1.44*facet));
         fringe = vec3(0.016,0.021,0.031);
     }
