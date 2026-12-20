@@ -11,12 +11,14 @@ var bed: Matrix
 var gems: Array[Prism]
 var chips: Batch
 var copper: float
+var occupied: Callable
 
-func _init(seed_v: int, base: Matrix, crystals: Array[Prism]) -> void:
+func _init(seed_v: int, base: Matrix, crystals: Array[Prism], reserve: Callable) -> void:
     rng.seed = seed_v ^ 0x71313934
     bed = base
     gems = crystals
     chips = bed.chips
+    occupied = reserve
     copper = _f(0.01,0.59) if bed.palette==0 else _f(0.25,0.83)
     var quantity := rng.randi_range(10,21)
     # Distribute local groups over real triangles. Bias some toward the
@@ -123,6 +125,8 @@ func _plate(p: Vector3,x: Vector3,n: Vector3,r: float,aspect: float,thick: float
         var edge := (x*cos(angle)+z*sin(angle)*aspect)*_f(0.78,1.13)*r
         top.append(upper+edge+n*r*_f(-0.026,0.026))
         bottom.append(lo+edge*_f(0.85,1.04))
+    # Draw every random value even for a plate inside the reserved pocket.
+    if occupied.call(p,1.34*r): return
     for j in count:
         var a := top[j-1]
         var b := top[j]

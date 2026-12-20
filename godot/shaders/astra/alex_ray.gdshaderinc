@@ -1,7 +1,7 @@
 // Exact face pairs of the undeformed orthorhombic habit. Coordinates
 // are fractions of the three half-axes, distances in half-lengths of b.
 uniform vec4 habit[12];
-uniform vec4 scars[24];
+uniform vec4 scars[48];
 uniform sampler2D topography : repeat_disable, filter_linear;
 
 float low3(vec3 s) { return min(s.x,min(s.y,s.z)); }
@@ -42,14 +42,22 @@ vec4 leave_crystal(vec3 p, vec3 d, vec3 ratio, int id) {
         n = edge+edge.zxy;
     }
     n *= sign(q);
-    vec4 s = scars[2*id];
-    vec4 r = scars[2*id+1];
+    vec4 s = scars[4*id];
+    vec4 r = scars[4*id+1];
     float a = dot(s.xyz,d);
     float b = dot(r.xyz,d);
     float ta = (s.w-dot(p,s.xyz))/max(a,0.00001);
     float tb = (r.w-dot(p,r.xyz))/max(b,0.00001);
     if (a>0.00001 && ta<t) { t = ta; n = s.xyz; }
     if (b>0.00001 && tb<t) { t = tb; n = r.xyz; }
+    if (scars[4*id+2].w<4.0) {
+        for (int j=2; j<4; j++) {
+            vec4 cut = scars[4*id+j];
+            float speed = dot(cut.xyz,d);
+            float dist = (cut.w-dot(cut.xyz,p))/max(speed,0.00001);
+            if (speed>0.00001 && dist<t) { t = dist; n = cut.xyz; }
+        }
+    }
     return vec4(normalize(n*ratio+vec3(1e-8)),max(0.0,t));
 }
 

@@ -227,7 +227,8 @@ void fragment() {
     body += (tint+vec3(0.16))*dust*flash*wear*exp2(-sigma*max(0.0,split)*0.52);
     // A fan of small sealed cracks below the weathered break. The
     // displaced plane is clipped to the actual refracted segment.
-    vec4 chip = scars[id*2];
+    vec4 chip = scars[id*4+2];
+    if (chip.w>=4.0) chip = scars[id*4];
     if (chip.w<4.0) {
         float layer = internal_plane(p,d,chip.xyz,chip.w-0.032-0.137*wear);
         vec3 mark = p+clamp(layer,0.0,first.w)*d;

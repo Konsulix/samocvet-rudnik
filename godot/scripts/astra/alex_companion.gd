@@ -19,7 +19,8 @@ var pin := []
 var key := ""
 var label := ""
 
-func _init(seed_v: int, base: Matrix, crystals: Array[Prism], kind: String) -> void:
+func _init(seed_v: int, base: Matrix, crystals: Array[Prism], kind: String,
+        allow_emerald: bool, allow_phenakite: bool) -> void:
     rng.seed = seed_v ^ 0x54f39e01
     bed = base
     gems = crystals
@@ -34,6 +35,8 @@ func _init(seed_v: int, base: Matrix, crystals: Array[Prism], kind: String) -> v
     if roll>=rate or bed.high_faces.is_empty():
         return
     emerald = roll<rate*0.46
+    if (emerald and not allow_emerald) or (not emerald and not allow_phenakite):
+        return
     size *= _f(0.82,1.16)
     if not _place():
         return

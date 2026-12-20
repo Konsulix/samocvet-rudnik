@@ -15,8 +15,10 @@ const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Sites := preload("res://scripts/astra/alex_sites.gd")
 const CAPACITY := 12
-const ENABLE_COMPANIONS := false
+const ENABLE_EMERALD := false
+const ENABLE_PHENAKITE := false
 const ENABLE_SILVER_WELLS := false
 const DAY_BOUNCE := Vector3(0.074,0.54,0.37)
 const LAMP_BOUNCE := Vector3(0.57,0.069,0.18)
@@ -50,6 +52,7 @@ var refs := {}
 var common: Array[String] = []
 var anomaly := -1.0
 var grains := Batch.new()
+var sites: Sites
 var share: Dictionary
 var mirror: float
 var age: float
@@ -76,13 +79,13 @@ static func set_lamp(root: Node3D, k: float) -> void:
             var associate := root.get_meta("alex_associate") as ShaderMaterial
             associate.set_shader_parameter("lamp",level)
 
-static func build(seed_v: int) -> Node3D:
-    return new()._grow(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._grow(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
-func _grow(seed_v: int) -> Node3D:
+func _grow(seed_v: int, integ: int) -> Node3D:
     share = rock_share(seed_v)
     rng.seed = seed_v ^ 0x3741898a
     attrition.seed = seed_v ^ 0x431acd03
@@ -148,18 +151,48 @@ func _grow(seed_v: int) -> Node3D:
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     if root is Enhydro:
         _water(root)
+    if integ<88:
+        _damage(seed_v,integ,root)
+    sites = Sites.new(seed_v,bed.rock,gems)
+    # Only a completely roofed compact matrix needs a wider shoulder.
+    while sites.slot.is_empty() or sites.candidates.size()<72:
+        bed = Matrix.new(seed_v,bed.frame,bed.size*Vector3(1.13,1.0/1.23,1.13))
+        sites = Sites.new(seed_v,bed.rock,gems)
     root.name = TITLE
     root.set_meta("rock_share",share)
     root.set_meta("composition",LAYOUTS[form])
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
-    Mica.new(seed_v,bed,gems)
+    root.set_meta("companion_slot",sites.slot)
+    Mica.new(seed_v,bed,gems,sites.occupied)
     _assemble(root,seed_v)
-    if ENABLE_COMPANIONS:
-        var satellite := Companion.new(seed_v,bed,gems,share.kind)
+    if ENABLE_EMERALD or ENABLE_PHENAKITE:
+        var satellite := Companion.new(seed_v,bed,gems,share.kind,ENABLE_EMERALD,ENABLE_PHENAKITE)
         satellite.finish(root,genes,grown)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     return root
+
+func _damage(seed_v: int, integ: int, root: Node3D) -> void:
+    var fracture := RandomNumberGenerator.new()
+    fracture.seed = seed_v ^ 0x122b15e1
+    var depth := lerpf(0.10,0.18,(87-integ)/17.0)
+    if integ<50:
+        depth = lerpf(0.66,0.87,(49-integ)/49.0)
+    elif integ<70:
+        depth = lerpf(0.32,0.49,(69-integ)/19.0)
+    for i in gems.size():
+        var gem := gems[i]
+        var strength := 1.0 if i==0 else fracture.randf_range(0.40,0.88)
+        if i>0 and integ>=70: continue
+        # Break away from the foot and the stepped plates on the other shoulder.
+        var side := mirror if i==0 else (-1.0 if fracture.randf()<0.5 else 1.0)
+        var up := gem.axes.transposed()*bed.frame.y
+        var strike := Vector3(side*fracture.randf_range(0.53,0.86),1.0,0.34)
+        strike += up*maxf(0.0,0.43-strike.dot(up))
+        var nick := Vector3(-side,0.57,fracture.randf_range(0.48,0.94))
+        var water := root as Enhydro if i==0 else null
+        gem.fracture(strike,depth*strength,water,SHARED.enhydro.width)
+        gem.fracture(nick,depth*strength*0.69,water,SHARED.enhydro.width)
 
 # Draw separately from the original traits. Only one large inclusion can
 # occupy the centre of a prism. The coat and seams can accompany any core.
@@ -204,9 +237,6 @@ func _exposed(p: Vector3) -> bool:
     var q := bed.frame.transposed()*p
     return q.y>=bed.elevation(q.x,q.z)-0.007 and _front(p)
 
-func _occupied(_p: Vector3, _r: float) -> bool:
-    return false
-
 func _deposits(root: Node3D, seed_v: int, centres: PackedVector4Array) -> void:
     if "druzy" in common:
         var windows := {}
@@ -215,13 +245,13 @@ func _deposits(root: Node3D, seed_v: int, centres: PackedVector4Array) -> void:
         var faces: Array[Facets] = []
         for gem in gems:
             faces.append(gem.coating())
-        var coat := Druzy.new(seed_v,grains,faces,windows,SHARED.druzy,_occupied,_exposed)
+        var coat := Druzy.new(seed_v,grains,faces,windows,SHARED.druzy,sites.occupied,_exposed)
         if not coat.pin.is_empty():
             genes["druzy"] = "Druzy coat"
             grown["druzy"] = [coat.pin]
     if "silver" in common:
         var metal := Silver.new(seed_v,grains,SHARED.silver,bed.rock,bed.frame,
-            bed.size.y,bed.slope,bed.phase,_occupied,_front)
+            bed.size.y,bed.slope,bed.phase,sites.occupied,_front)
         if not metal.pin.is_empty():
             genes["silver"] = "Silver"
             grown["silver"] = [metal.pin]
@@ -477,7 +507,7 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     sizes.resize(CAPACITY)
     spins.resize(CAPACITY)
     habits.resize(CAPACITY)
-    scars.resize(CAPACITY*2)
+    scars.resize(CAPACITY*4)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/alexandrite.gdshader")
     mat.set_shader_parameter("centres",centres)
@@ -502,5 +532,12 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     Inclusions.iron(bed.host,SHARED.limonite if genes.has("limonite") else {})
     batch.finish(root,"Chrysoberyl",mat,"crystal")
     _deposits(root,seed_v,centres)
-    batch.set_mass(root,bed.rock,1.79,3.72)
+    sites.publish(root,batch,bed.chips,grains)
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            bounds = bounds.merge(part.get_aabb()) if bounds.has_volume() else part.get_aabb()
+    var volume := batch.volume()
+    root.set_meta("mass",{"rock":bed.rock.volume()*1.47,"min":volume*1.79,
+        "span":bounds.get_longest_axis_size(),"units":volume})
     root.set_meta("alex_glass",mat)

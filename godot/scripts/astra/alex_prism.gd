@@ -5,6 +5,7 @@ extends RefCounted
 const Poly := preload("res://scripts/astra/alex_poly.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 
 var cut := Poly.new()
 var centre: Vector3
@@ -12,6 +13,7 @@ var axes: Basis
 var abc: Vector3
 var habit: Vector4
 var scars := PackedVector4Array()
+var breaks := 0
 var age: float
 var chromium: float
 var intact: int
@@ -54,6 +56,23 @@ func _init(at: Vector3, basis: Basis, size: Vector3, outline: Vector4,
             scars.append(Vector4(face.x,face.y,face.z,depth))
         else:
             scars.append(Vector4(0,0,0,8))
+    for i in 2:
+        scars.append(Vector4(0,0,0,8))
+
+# Keep both natural wear planes. The two fresh cuts are also optical
+# boundaries, with a guard for the scalloped fracture over a wet pocket.
+func fracture(strike: Vector3, loss: float, drop: Enhydro, width: float) -> void:
+    var n := strike.normalized()
+    var tip := cut.support(n)
+    var depth := tip*(1.0-loss)
+    if drop:
+        var axis := axes*(n/abc)
+        var reach := axis.dot(drop.origin)+(drop.pocket.transposed()*axis).abs().dot(drop.axes)
+        depth = maxf(depth,reach*abc.x*width+0.075*abc.y*axis.length())
+    if depth<tip-0.0001:
+        cut.cut(n,depth)
+        scars[2+breaks] = Vector4(n.x,n.y,n.z,depth)
+        breaks += 1
 
 func world(q: Vector3) -> Vector3:
     return centre+axes*(q*abc)

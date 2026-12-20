@@ -181,5 +181,5 @@ func finish(root: Node3D, glass: ShaderMaterial, centres: PackedVector4Array,
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("sizes",sizes)
     rock.finish(root,"Wallrock",mat,"base")
-    chips.finish(root,"Cleavage",mat,"base")
+    chips.finish(root,"Cleavage",mat,"mica")
     root.set_meta("matrix",SETS[palette])
