@@ -296,6 +296,20 @@ vec4 ghost(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float seed, float si
     return vec4(colour,mask);
 }
 
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+
+vec4 quartz_phantom(vec3 p, vec3 d, float reach, vec4 r, vec4 crown, float size, float top, float lod) {
+    vec4 old = vec4(crown.xy*size,crown.zw);
+    vec2 h = cap_span(prism(p,d,r.xyz*size),p,d,old,top);
+    vec3 s = p+clamp(d.y>0.0 ? h.y : h.x,0.0,reach)*d;
+    vec3 x = axes(s-vec3(old.x,0,old.y));
+    vec3 f = max(x*crown.z,-x*crown.w);
+    float ridge = hi(f)-max(min(f.x,f.y),min(max(f.x,f.y),f.z));
+    vec2 uv = (s.xy+s.z*vec2(0.71,-0.46))/size;
+    vec3 grain = textureLod(veils,uv*0.89,lod).rgb;
+    return phantom_layer(h,reach,top-s.y,abs(top-s.y-hi(f)),ridge,grain,vec3(0.62,0.81,1.0),size);
+}
+
 // Iron-rich fissures and thin, more oxidised veils. The atlas stores only
 // the branching deposit. A wider footprint gives a halo of fine sediment.
 vec4 plume_sheet(vec3 p, vec3 d, float reach, vec3 u, vec3 origin, vec2 scale,
@@ -589,6 +603,15 @@ void fragment() {
         body = mix(body,old.rgb+0.080*body,old.a);
         fog *= 1.0-0.63*max(inner.a,old.a);
         alpha += 0.34*max(inner.a,old.a);
+    }
+    if (special && inclusion==5) {
+        float head = cell.w*(0.71+0.083*seed);
+        vec4 old = quartz_phantom(p,d,hit.w,r,crown,0.69,head,lod);
+        vec4 inner = quartz_phantom(p,d,hit.w,r,crown,0.48,head*0.78,lod);
+        body = mix(body,inner.rgb*sqrt(trans),inner.a*0.76);
+        body = mix(body,old.rgb*sqrt(trans)+body*0.22,old.a);
+        fog *= 1.0-0.84*old.a;
+        alpha += 0.35*old.a;
     }
     if (special && inclusion==1) {
         vec4 gold = silk(p,d,hit.w,pixel);

@@ -34,10 +34,10 @@ const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray"]
 const HABIT_KEYS := ["","twin","atypical","scepter","atypical","atypical"]
 const LABELS := ["","Twin","Atypical habit","Scepter","Atypical habit","Atypical habit"]
-const INCLUSIONS := ["","rutile","chlorite","iris_veil","fire_plume"]
-const NAMES := ["","Rutile","Chlorite phantom","Iris veil","Fire plume"]
+const INCLUSIONS := ["","rutile","chlorite","iris_veil","fire_plume","phantom"]
+const NAMES := ["","Rutile","Chlorite phantom","Iris veil","Fire plume","Phantom"]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY }
-enum Deposit { WATER, RUTILE, GARDEN, IRIS, FIRE }
+enum Deposit { WATER, RUTILE, GARDEN, IRIS, FIRE, PHANTOM }
 
 # The dummy renderer allocates resource IDs without a thread-safe pool.
 # Only serialize the upload there. No shared meshes, draws or seed state.
@@ -79,6 +79,7 @@ static func draws(seed_v: int) -> Vector2i:
     elif v<0.29: inside = Deposit.GARDEN
     elif v<0.40: inside = Deposit.IRIS
     elif v<0.48: inside = Deposit.FIRE
+    elif v<0.585: inside = Deposit.PHANTOM
     return Vector2i(form,inside)
 
 func _f(low: float, high: float) -> float:
@@ -265,7 +266,7 @@ func _grow(seed_v: int, share: Dictionary, integ := 100) -> void:
         var level := 0.21 if habit==Habit.SCEPTRE else 0.77
         _badge(HABIT_KEYS[habit],LABELS[habit],piece.anchor(level))
     if inclusion!=Deposit.WATER:
-        var level := 0.61 if inclusion==Deposit.GARDEN else 0.50
+        var level := 0.61 if inclusion in [Deposit.GARDEN,Deposit.PHANTOM] else 0.50
         _badge(INCLUSIONS[inclusion],NAMES[inclusion],points[0].anchor(level))
 
 func _common(seed_v: int) -> Array[String]:
