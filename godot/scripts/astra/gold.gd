@@ -171,7 +171,7 @@ func _make(seed_v: int) -> Node3D:
         # Centre the deposition on an exposed patch of metal, even when
         # a younger crystal obscures the original point of nucleation.
         var p: Vector3 = grown.peacock[0][0]
-        film = Vector4(p.x,p.y,p.z,0.29+0.15*bed.width)
+        film = Vector4(p.x,p.y,p.z,(0.29+0.15*bed.width)*1.118) # (20.12, owner) +25 % area
     smith.metal(root,alloy_scale,field,film)
     smith.set_mass(root,bed.rock,0.74,19.3)
     root.set_meta("astra_genes",genes)

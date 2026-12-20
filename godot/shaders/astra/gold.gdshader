@@ -17,7 +17,7 @@ varying vec3 site;
 varying vec3 position_view;
 varying vec3 normal_site;
 varying flat mat3 object_to_view;
-varying flat vec2 film_drift;
+varying flat vec3 film_drift;
 
 void vertex() {
     site = VERTEX;
@@ -25,11 +25,13 @@ void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     object_to_view = m*(1.0/length(m[0]));
     position_view = object_to_view*VERTEX;
-    film_drift = vec2(0.0);
+    film_drift = vec3(0.0);
     if (film.w>0.0) {
         // A minute per orbit also closes smoothly when TIME wraps at 3600 s.
-        highp float phase = TIME*(6.28318530718/60.0);
-        film_drift = vec2(0.11*cos(phase),0.075*sin(phase));
+        highp float phase = TIME*(6.28318530718/5.0);
+        // (20.12, owner) the film wanders over the whole nugget: a slow Lissajous path, in film radii
+        highp float t = mod(TIME, 3600.0);
+        film_drift = vec3(1.1*sin(t*0.37)+0.35*sin(t*0.91+1.3), 0.7*sin(t*0.29+0.7), 1.0*cos(t*0.31+2.1)+0.3*sin(t*0.83));
     }
 }
 
@@ -131,7 +133,7 @@ void fragment() {
     if (film.w>0.0) {
         vec3 delta = (site-film.xyz)/film.w;
         // Let the film creep at different depths while pits and grain stay fixed.
-        delta.xy -= film_drift*(1.0+0.35*delta.z);
+        delta -= film_drift;
         float reach = length(delta*vec3(0.84,1.21,1.0));
         float island = reach+0.51*(wide.b-0.5)+0.30*(data.b-0.5)-0.25*pit;
         float cover = 1.0-smoothstep(0.72,1.10,island);
@@ -139,6 +141,8 @@ void fragment() {
         // Broken edges show copper, then violet, then blue-green.
         float cos_i = clamp(dot(n,VIEW),0.0,1.0);
         float thick = (1.37-island+0.26*wide.r)*sqrt(0.68+0.32*cos_i*cos_i);
+        // (20.12, owner) colours slide inside the film: a slow wave of thickness over the skin
+        thick += 0.24*sin(TIME*2.1+9.0*(delta.x*0.7+delta.y));
         vec3 skin = mix(vec3(0.56,0.15,0.046),vec3(0.24,0.063,0.21),smoothstep(0.35,0.63,thick));
         skin = mix(skin,vec3(0.061,0.123,0.39),smoothstep(0.59,0.86,thick));
         skin = mix(skin,vec3(0.032,0.39,0.33),smoothstep(0.89,1.30,thick));
