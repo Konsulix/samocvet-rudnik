@@ -162,7 +162,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     _mass(root)
     sites.publish(root,grains)
     _publish_rock(root,barite)
-    _growth(root,seed_v)
+    _growth(root,seed_v,mat)
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -247,7 +247,7 @@ func _rock_pin(xz: Vector2) -> Vector3:
     var hit := sites.ground.intersect_segment(top,top-Vector3.UP*10.0*Sites.SCALE)
     return Vector3.INF if hit.is_empty() else hit.position/Sites.SCALE
 
-func _growth(root: Node3D, sd: int) -> void:
+func _growth(root: Node3D, sd: int, mat: ShaderMaterial) -> void:
     if sd==1 or genes.size()>=5: return
     var pick := RandomNumberGenerator.new()
     pick.seed = sd ^ 0x29da781
@@ -272,6 +272,15 @@ func _growth(root: Node3D, sd: int) -> void:
             bed.bind_shadows()
             tufts.finish(root)
             _mark(Tufts.KEY,Tufts.LABEL,pin)
+    elif draw<0.49 and form!=Form.SUN:
+        var coat := Batch.new()
+        var crust := Growth.new(sd ^ 0x712e,coat,bed,age*0.45)
+        var pin := crust.crust(root,crystals,_rock_pin,_front)
+        if not pin.is_empty():
+            bed.bind_shadows()
+            if root.has_meta("life_geometry"): root.get_meta("life_geometry").append(coat.positions)
+            coat.finish(root,"Crust",mat,"crust")
+            _mark("crust","Crystal crust",_visible(coat,pin))
 
 func _tuft_shadow(p: Vector3, r: float, factor: float) -> void:
     # Only the narrow foot of the fan touches the rock.

@@ -5,6 +5,7 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Crystal := preload("res://scripts/astra/pyrite_crystal.gd")
 const Bed := preload("res://scripts/astra/pyrite_bed.gd")
+const Ground := preload("res://scripts/astra/common/rock_growth.gd")
 var mesh: Batch
 var rng := RandomNumberGenerator.new()
 var bed: Bed
@@ -106,6 +107,53 @@ func collar(crystals: Array, spray: Vector4) -> void:
             p = p.slide(axis)+axis*(1.0 if rng.randf()>0.5 else -1.0)
             var angle := Basis.from_euler(Vector3(_f(-0.41,0.41),_f(-0.36,0.36),_f(-0.45,0.45)))
             _cube(root+b*p*r,b*angle,r*_f(0.27,0.64))
+
+# A dense secondary generation on free rock. Follow the orientation of
+# the closest parent in each patch, with smaller, looser cubes at its rim.
+func crust(root: Node3D, gems: Array[Crystal], pin: Callable, front: Callable) -> Array:
+    var span: float = root.get_meta("mass").span
+    var anchor := []
+    for island in 3:
+        var best := 0.0
+        var center := Vector3.ZERO
+        var r := 0.0
+        var host := Basis.IDENTITY
+        for row: Array in root.get_meta("life_area"):
+            var p: Vector3 = row[0]
+            var room := minf(row[2],span*(0.092 if not island else 0.066))
+            if room<span*(0.044 if not island else 0.028): continue
+            var nearest := INF
+            var orient := Basis.IDENTITY
+            for gem in gems:
+                var gap := gem.distance_to(p)
+                if gap<nearest:
+                    nearest=gap
+                    orient=gem.frame
+            if nearest>room+0.07*span: continue
+            var score: float = room*(1.0+p.z+0.35*row[1].z)/(1.0+absf(nearest-room)*5.0)
+            if score>best and front.call(p+row[1]*0.01):
+                best=score
+                center=p
+                r=room
+                host=orient
+        if r==0.0: break
+        Ground.reserve(root,center,r)
+        bed.shade_root(center,r,0.61)
+        var turn := _f(0.0,TAU)
+        var count := rng.randi_range(38,59)
+        for i in count:
+            var t := sqrt(float(i)/count)
+            var delta := Vector2.from_angle(2.399963*i)*t
+            delta.y *= 0.68+0.16*sin(delta.x*6.0)
+            delta = delta.rotated(turn)*r*0.86
+            var foot: Vector3 = pin.call(Vector2(center.x,center.z)+delta)
+            if not foot.is_finite(): continue
+            # Even the far corner of a rotated cube stays in its disk.
+            var half := minf((r-delta.length())*0.56,r*_f(0.105,0.205)*(1.0-0.42*t))
+            var tilt := Basis.from_euler(Vector3(_f(-0.4,0.4),_f(-0.7,0.7),_f(-0.4,0.4)))
+            _cube(foot+Vector3.UP*half*_f(0.24,0.67),host*tilt,half)
+            if anchor.is_empty(): anchor=[origin,Vector3.BACK]
+    return anchor
 
 # A younger, parallel growth clings to one exposed shoulder at a time.
 # Its cubes are mostly sunk into the parent. Only the broken lips and a
