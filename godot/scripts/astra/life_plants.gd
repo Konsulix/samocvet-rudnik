@@ -106,31 +106,35 @@ func scatter(kind: String, sample: Dictionary, sites: Array, count: int, height:
     var minimum: float = span*{"fronds":0.18,"flowers":0.116,"mushrooms":0.063}[kind]
     var aspect: float = {"fronds":0.145,"flowers":0.16,"mushrooms":0.31}[kind]
     var ratio: float = sample.radius/sample.height
+    # Even at minimum size, after burial the baked stem extends past
+    # the survey cut (2% of rim width). Fern leaves start at ground level.
+    var stem := 1.0
+    if kind!="fronds": stem=preload("res://assets/astra/life/support.res").get_meta(kind+"_stem")[variant]
     for i in count:
         if triangles+sample.tris>84000: break
         var best := -INF
         var chosen := -1
+        var gap := 0.0
         var target := rock_width*height*(1.0 if i==0 else rng.randf_range(0.62,0.82))
         target=maxf(target,minimum*(1.0 if counts.has(kind) else 1.48))
         var wish := target*ratio*(0.48 if kind=="fronds" else 1.0)
         for j in sites.size():
             var row: Array = sites[j]
             var p: Vector3 = row[0]
-            var radius: float = minf(row[2],wish)
+            var radius := minf(wish,minf(row[2]/stem,row[3]))
             for other in used:
                 radius=minf(radius,Vector2(p.x-other.x,p.z-other.z).length()-other.y*0.68)
             if radius*0.96<minimum*aspect*ratio: continue
             var score := radius*(1.0+p.z/rock_width*2.9+absf(p.x)/rock_width*0.84+rng.randf()*0.10)
+            if p.z<0.0: score*=0.48
             if kind=="fronds": score*=0.65+absf(p.x)/span*1.8
             if score>best:
                 best = score
                 chosen = j
+                gap=radius
         if chosen<0: break
         var site: Array = sites[chosen]
         var pt: Vector3 = site[0]
-        var gap: float = minf(wish,site[2])
-        for prev in used:
-            gap=minf(gap,Vector2(pt.x-prev.x,pt.z-prev.z).length()-prev.y*0.68)
         target=minf(target,gap*0.96/(aspect*ratio))
         used.append(Vector3(pt.x,gap,pt.z))
         plant(kind,sample,site,gap,target)
@@ -224,7 +228,7 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
     var sites := []
     for row: Array in area:
         var r := room(row,slot)
-        if r>span*0.0025: sites.append([row[0],row[1],r])
+        if r>span*0.0025: sites.append([row[0],row[1],r,row[3] if row.size()>3 else r])
     if sites.is_empty(): return
     if "bubbles" in kinds and not root.has_meta("life_bubbles"):
         if not bubbles(root,sd,width).is_empty(): counts.bubbles=40

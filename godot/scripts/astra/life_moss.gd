@@ -34,7 +34,7 @@ func trim(node: MultiMeshInstance3D, radius: float, frame: Transform3D, limit :=
         var xf := Transform3D(Vector3(buf[i],buf[i+4],buf[i+8]),Vector3(buf[i+1],buf[i+5],buf[i+9]),
             Vector3(buf[i+2],buf[i+6],buf[i+10]),Vector3(buf[i+3],buf[i+7],buf[i+11]))
         var box := xf*bounds
-        var rotated := turn*box
+        var rotated := (turn*xf)*bounds
         var far := rotated.position.abs().max(rotated.end.abs())
         if Vector2(far.x,far.z).length()>radius: continue
         if box.end.y>limit: continue
@@ -136,7 +136,7 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
             tips.append([peak,up,"moss",obstacles.size()])
             clearings[peak]=group.get_children().slice(start+1)
         obstacles.append(bounds_all)
-        disks.append(Vector3(p.x,maxf(gap,span*0.17) if row==preferred else gap,p.z))
+        disks.append(Vector3(p.x,maxf(gap,span*0.17) if not preferred.is_empty() and p==preferred[0] else gap,p.z))
         patches+=1
 
 # Reserve headroom only on the cushions actually chosen for landing.

@@ -41,13 +41,30 @@ func support() -> void:
     var data := Resource.new()
     for kind in ["mushrooms","flowers"]:
         var tips := PackedVector3Array()
+        var stems := PackedFloat32Array()
         for sample_v in load("res://assets/astra/life/"+kind+".res").get_meta("parts"):
-            var points: PackedVector3Array = sample_v.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+            var arrays: Array = sample_v.mesh.surface_get_arrays(0)
+            var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
             var tip := points[0]
             for p in points:
                 if p.y>tip.y: tip=p
             tips.append(tip)
+            # Include the entire triangle when it straddles the cut.
+            var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+            var cut: float = sample_v.height*(0.30 if kind=="flowers" else 0.42)
+            var reach := 0.0
+            for i in range(0,indices.size(),3):
+                var low := INF
+                var rad := 0.0
+                for j in 3:
+                    var q: Vector3 = points[indices[i+j]]-sample_v.base
+                    low=minf(low,q.y)
+                    rad=maxf(rad,Vector2(q.x,q.z).length())
+                if low<=cut: reach=maxf(reach,rad)
+            assert(reach>0.0)
+            stems.append(minf(1.0,reach/sample_v.radius+0.001))
         data.set_meta(kind,tips)
+        data.set_meta(kind+"_stem",stems)
     var err := ResourceSaver.save(data,"res://assets/astra/life/support.res",ResourceSaver.FLAG_COMPRESS)
     if err!=OK: push_error("Could not save plant support points")
 

@@ -3,6 +3,7 @@
 extends RefCounted
 
 static var enabled := false
+static var crowns := false
 static var ground := false
 
 static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> void:

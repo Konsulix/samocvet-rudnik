@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const SCALE := 128.0
 const BLOCK := 24*3
 const GROUP := 16
@@ -27,7 +28,7 @@ func _index(faces: PackedVector3Array) -> void:
 
 # Only called for points outside all projected triangles. Their nearest
 # contact is on an edge, including the closing edge of the top of the slab.
-func _radius(q: Vector2, rim: PackedVector2Array) -> float:
+func _radius(q: Vector2, rim: PackedVector2Array, solids := PackedVector3Array(), cut := -INF) -> float:
     var best := INF
     for i in rim.size():
         var foot := Geometry2D.get_closest_point_to_segment(q,rim[i-1],rim[i])
@@ -43,6 +44,7 @@ func _radius(q: Vector2, rim: PackedVector2Array) -> float:
                 var b := projected[i+1]
                 var c := projected[i+2]
                 if q.distance_squared_to(q.clamp(a.min(b).min(c),a.max(b).max(c)))>=best: continue
+                if cut!=-INF and solids[i].y<cut and solids[i+1].y<cut and solids[i+2].y<cut: continue
                 best = minf(best,q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,a,b)))
                 best = minf(best,q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,b,c)))
                 best = minf(best,q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,c,a)))
@@ -126,8 +128,17 @@ func publish(root: Node3D, crag: Crag, faces: PackedVector3Array) -> void:
             if spots.size()>=32: break
     var dense := []
     var total := mini(540,area.size())
+    var bounds := Rect2(crag.rim[0],Vector2.ZERO)
+    for v in crag.rim: bounds=bounds.expand(v)
     for i in total:
-        dense.append(area[floori((i+0.5)*area.size()/total)])
+        var row: Array = area[floori((i+0.5)*area.size()/total)]
+        # A crown above a pebble can use more room than its stem, but
+        # both disks must stop at the very same rim and companion slot.
+        if Survey.crowns and i%7==0:
+            var q := Vector2(row[0].x,row[0].z)
+            var room := q.distance_to(Vector2(slot.pos.x,slot.pos.z))-float(slot.size)
+            row.append(minf(room,_radius(q,crag.rim,faces,row[0].y+0.02*bounds.size.x)))
+        dense.append(row)
     root.set_meta("companion_slot",slot)
     root.set_meta("life_spots",spots)
     root.set_meta("life_area",dense)
