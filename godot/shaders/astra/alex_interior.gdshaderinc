@@ -91,3 +91,71 @@ vec3 dendrite(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
     body = mix(body,far,back*0.86);
     return mix(body,near,front);
 }
+
+// Two sheaves of acicular crystals trapped on different cleavage planes.
+vec3 copper_rain(vec3 p,vec3 d,float span,vec3 sigma,vec3 body) {
+    float a = internal_plane(p,d,vec3(0.13,-0.23,1.0),0.34);
+    float b = internal_plane(p,d,vec3(-0.25,0.12,1.0),-0.18);
+    vec3 u = p+d*clamp(a,0.0,span);
+    vec3 v = p+d*clamp(b,0.0,span);
+    float lean = 0.35*(tone-0.5);
+    vec2 face = vec2(u.x+lean*u.y,u.y);
+    vec2 rear = vec2(-v.x+0.21*v.y,v.y);
+    float spray = texture(silk,vec2(0.47,0.56)+vec2(0.49,-0.45)*face,-0.4).a;
+    float crosscut = texture(silk,vec2(0.39,0.61)+vec2(0.47,-0.49)*rear,-0.4).a;
+    vec2 tarnish = texture(lattice,face*vec2(0.86,0.54)+tone).ba;
+    float glint = smoothstep(0.28,0.91,tarnish.x+0.71*tarnish.y+0.23*d.x);
+    vec3 wire = mix(vec3(0.37,0.099,0.037),vec3(1.48,0.93,0.57),glint);
+    vec3 shadow = vec3(0.71,0.35,0.19)*(0.52+tarnish.x);
+    body = mix(body,shadow*exp2(-sigma*max(0.0,b)*0.63),
+               0.79*inside_ray(b,span)*smoothstep(0.059,0.73,crosscut));
+    return mix(body,wire*exp2(-sigma*max(0.0,a)*0.43),
+               inside_ray(a,span)*smoothstep(0.041,0.64,spray));
+}
+
+// A wedge of air between two partly healed sheets. Optical thickness
+// varies along the fracture and with the angle inside the stone.
+vec3 iris_veil(vec3 p,vec3 d,float span,vec3 sigma,vec3 body) {
+    vec3 plane = vec3(0.38,-0.24,1.0);
+    float t = internal_plane(p,d,plane,0.19);
+    vec3 q = p+clamp(t,0.0,span)*d;
+    vec4 flakes = texture(lattice,q.xy*vec2(0.54,0.77)+tone);
+    float front = q.y-0.42*q.x-0.23*q.x*q.x+0.19*(flakes.b-0.5);
+    float width = 0.47+0.19*flakes.b-0.18*q.x;
+    float angle = abs(dot(normalize(d),normalize(plane)));
+    float gap = (1.65+0.94*front+0.13*flakes.b)*(0.67+0.33*angle);
+    vec3 wave = 0.5+0.5*cos(gap*vec3(12.1,14.7,17.4));
+    float edge = 1.0-smoothstep(0.0,0.043,abs(front-width*0.68));
+    float cover = inside_ray(t,span)*(1.0-smoothstep(0.29,1.0,abs(front)/width));
+    float patches = smoothstep(0.11,0.74,flakes.b+0.71*flakes.a+0.15*flakes.g);
+    vec3 plate = vec3(0.047)+0.49*wave*wave+vec3(0.33*flakes.a+0.21*edge);
+    vec3 sheen = plate*exp2(-sigma*max(t,0.0)*0.54);
+    return mix(body,sheen,cover*(0.34+0.54*patches));
+}
+
+// A chain of negative crystals. The near and far facets of each tiny
+// cavity return different light through the surrounding chrysoberyl.
+vec3 silver_wells(vec3 p,vec3 d,float span,vec3 sigma,vec3 body) {
+    vec4 shape = vec4(1.48,1.54,1.48,2.01);
+    for (int j=0; j<5; ++j) {
+        float i = float(j)-2.0;
+        float r = j==2 ? 0.34 : (abs(i)<1.5 ? 0.165 : 0.092);
+        float side = tone<0.5 ? -1.0 : 1.0;
+        vec3 centre = vec3(side*(0.29*i+0.042*sin(4.0*i)),0.09+0.33*i,0.22+0.24*sin(2.0*i));
+        vec3 scale = vec3(1.13,0.79,0.71)*r;
+        vec3 q = (p-centre)/scale;
+        vec3 ray = d/scale;
+        float a = max(0.0,-limit(q,-ray,shape));
+        float b = min(span,limit(q,ray,shape));
+        if (b<=a) continue;
+        vec3 u = q+a*ray;
+        vec3 v = q+b*ray;
+        float table = smoothstep(0.93,1.0,abs(u.z));
+        float flash = smoothstep(0.32,0.82,u.y-0.64*u.x);
+        float lip = 1.0-smoothstep(0.0,0.41,(b-a)*length(ray));
+        float key = mix(0.031+0.91*flash,0.026+0.48*pow(abs(v.y),5.0),table);
+        vec3 return_light = vec3(0.87,0.94,1.0)*(key+0.66*lip)*exp2(-sigma*a*0.58);
+        body = mix(body,return_light+body*(0.11+0.43*table),smoothstep(0.0,0.044,(b-a)*length(ray)));
+    }
+    return body;
+}

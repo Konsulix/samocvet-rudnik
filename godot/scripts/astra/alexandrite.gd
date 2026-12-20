@@ -13,9 +13,9 @@ const CAPACITY := 12
 const ENABLE_COMPANIONS := false
 
 enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
-enum Core { PLAIN, SILK, SUN, FERN }
+enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
 const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio"]
-const CORES := ["Plain","Cat's eye","Sun core","Gold fern"]
+const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Copper rain","Iris veil","Silver wells"]
 
 var rng := RandomNumberGenerator.new()
 var attrition := RandomNumberGenerator.new()
@@ -79,6 +79,12 @@ func _grow(seed_v: int) -> Node3D:
         core = Core.SUN
     elif feature<0.46:
         core = Core.FERN
+    elif feature<0.56:
+        core = Core.COPPER
+    elif feature<0.66:
+        core = Core.IRIS
+    elif feature<0.76:
+        core = Core.WELLS
     var clarity := traits.randf()
     age = attrition.randf_range(0.014,0.089) if clarity<0.049 else (
         attrition.randf_range(0.72,0.96) if clarity<0.22 else attrition.randf_range(0.23,0.71))
@@ -96,7 +102,7 @@ func _grow(seed_v: int) -> Node3D:
         Form.FOLIO: _folio()
         _: _prism()
     if core!=Core.PLAIN:
-        var key := ["","silk","sun","fern"][core] as String
+        var key := ["","silk","sun","fern","copper","iris","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
     var root := Node3D.new()
     root.name = TITLE

@@ -217,6 +217,9 @@ void fragment() {
             }
             body = dendrite(p,d,first.w,sigma*optical,veil.x,body);
         }
+        if (core==4) body = copper_rain(p,d,first.w,sigma*optical,body);
+        if (core==5) body = iris_veil(p,d,first.w,sigma*optical,body);
+        if (core==6) body = silver_wells(p,d,first.w,sigma*optical,body);
     }
     body *= illuminant;
 
