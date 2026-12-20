@@ -11,6 +11,7 @@ var center: Vector3
 var frame: Basis
 var radius: float
 var habit: Habit
+var open_frame := false
 var wear: float
 var planes: Array[Plane] = []
 var axes: Array[int] = []
@@ -243,6 +244,27 @@ func coating() -> Facets:
         host.add(_scale(poly,centroid(poly),1.0-bevel,shift),n)
     return host
 
+# Six open staircases join the outside to a reversed, smaller copy of
+# the clipped shell. Both loops use the same cuts, including damage.
+func _window(poly: PackedVector3Array, rim: PackedVector3Array, n: Vector3,
+        u: Vector3, offset: float) -> void:
+    var steps := rng.randi_range(4,6)
+    var opening := rng.randf_range(0.82,0.89)
+    var throat := rng.randf_range(0.42,0.51)
+    for k in steps:
+        var t := float(k)/steps
+        var f := lerpf(opening,throat,t)
+        var corner := _scale(poly,n,f,-n*(0.34*t))
+        _join(rim,corner,u,Color(phase,wear,0.16,1.0-0.44*t),offset)
+        var drop := _scale(poly,n,f-0.026,-n*(0.34*(k+1)/steps))
+        _join(corner,drop,u,Color(phase,wear,0.38,0.77-0.37*t),offset)
+        rim = drop
+    var lip := _scale(poly,n,throat,-n*0.34)
+    _join(rim,lip,u,Color(phase,wear,0.16,0.52),offset)
+    var hole := _scale(poly,n,throat-0.016,-n*0.38)
+    _join(lip,hole,u,Color(phase,wear,0.38,0.5),offset)
+    _join(hole,_scale(poly,Vector3.ZERO,0.62,Vector3.ZERO),u,Color(phase,wear,0.38,0.42),offset)
+
 func emit(mesh: Batch, index: int) -> void:
     batch = mesh
     number = index
@@ -262,6 +284,13 @@ func emit(mesh: Batch, index: int) -> void:
         _join(poly,flat,u,Color(phase,wear,1.0,0.94),offset)
         o += shift
         var tint := Color(phase,wear,0.62 if i>=natural else 0.0,1.0)
+        if open_frame:
+            if wide and i<natural:
+                _window(poly,flat,n,u,offset)
+                continue
+            # Close the inside of the corner bevels and fractures.
+            for j in poly.size():
+                _triangle(poly[j]*0.62,poly[j-1]*0.62,centroid(poly)*0.62,u,tint,offset,true)
         if wide and habit==Habit.HOPPER and i<natural:
             flat = _well(flat,o,n,u,offset)
             o = centroid(flat)

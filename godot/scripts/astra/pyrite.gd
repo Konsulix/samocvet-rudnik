@@ -10,6 +10,8 @@ const Growth := preload("res://scripts/astra/pyrite_growth.gd")
 const Barite := preload("res://scripts/astra/pyrite_barite.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
@@ -28,8 +30,9 @@ const SHARED := {
 const INCLUDE_BARITE := false
 
 enum Form { CLUSTER, HOPPER, ELBA, RIDGE, SUN, SPIRE }
-const KEYS := ["atypical","hopper","pyritohedron","octahedra","sun","atypical"]
-const NAMES := ["Atypical habit","Hopper","Pyritohedron","Octahedra","Pyrite sun","Atypical habit"]
+const KEYS := ["","hopper","pyritohedron","octahedra","sun",""]
+const NAMES := ["","Hopper","Pyritohedron","Octahedra","Pyrite sun",""]
+const LOOKS := ["cluster","hopper","pyritohedron","ridge","sun","spire"]
 
 var rng := RandomNumberGenerator.new()
 var traits: Dictionary
@@ -51,6 +54,7 @@ var sites: Sites
 static func rock_share(seed_v: int) -> Dictionary:
     # Mean exposed bed under the six primary silhouettes. Independent
     # of the composition and the subsequent growth of small satellites.
+    if seed_v!=1 and Floater.occurs(seed_v,0.08): return {kind="none",open=0.0}
     return RockShare.roll(seed_v ^ 0x6da210d,Vector3(0.21,0.42,0.61))
 
 static func roll(seed_v: int) -> Dictionary:
@@ -78,7 +82,8 @@ static func roll(seed_v: int) -> Dictionary:
     var ornament := RandomNumberGenerator.new()
     ornament.seed = seed_v ^ 0x4bec105
     var flowers := type!=Form.SUN and ornament.randf()<0.24
-    return {form=type, peacock=film, age=wear, gold=stream.randf(), barite=INCLUDE_BARITE and flowers,
+    var hollow := Atypical.choose(style,0.41,0.072,[1],0)==1
+    return {form=type, hollow=hollow, peacock=film, age=wear, gold=stream.randf(), barite=INCLUDE_BARITE and flowers,
         rise=ornament.randf(), tilt=ornament.randf_range(-1.0,1.0)}
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
@@ -95,6 +100,8 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     rng.seed = seed_v ^ 0x315e61b
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var share := rock_share(seed_v)
+    if share.kind=="none":
+        return _free_crystal(seed_v,integ,share)
     _layout()
     if integ<88:
         _damage(integ)
@@ -123,7 +130,11 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
         if form==Form.SPIRE:
             growth.terraces(crystals)
     pin = _visible(metal,pin)
-    _mark(KEYS[form],NAMES[form],pin)
+    root.set_meta("composition","frame" if traits.hollow else LOOKS[form])
+    if traits.hollow:
+        _mark(Atypical.KEY,Atypical.LABEL,pin)
+    elif not KEYS[form].is_empty():
+        _mark(KEYS[form],NAMES[form],pin)
     if traits.peacock:
         var anchor := crystals[1] if form in [Form.CLUSTER,Form.RIDGE,Form.ELBA] else crystals[0]
         _mark("irid","Rainbow film",_visible(metal,_spot(anchor,pin)))
@@ -152,6 +163,36 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("glow",Color("3b406b") if traits.peacock else [Color("644628"),Color("614725"),Color("485843")][bed.tone])
     return root
 
+# A single closed crystal, with both ends exposed and no ground bounce.
+func _free_crystal(seed_v: int, integ: int, share: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    root.name = TITLE
+    frame = Basis.IDENTITY
+    var habit := Crystal.Habit.CUBE if rng.randf()<0.57 else Crystal.Habit.ELBA
+    Floater.grow(rng,func(foot: Vector3, axis: Vector3, length: float, radius: float,
+            turn: float, _both: bool) -> void:
+        var basis := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,turn)
+        crystals.append(Crystal.new(foot+axis*length*0.5,basis,radius,habit,age,rng.randi())),
+        1.6,0.8,0)
+    var gem := crystals[0]
+    if integ<88: gem.strike(integ,hand,1.0)
+    gem.emit(metal,0)
+    var pin := _spot(gem)
+    _mark("floater","Floater",pin)
+    if habit==Crystal.Habit.ELBA:
+        _mark("pyritohedron","Pyritohedron",_spot(gem,pin))
+    var mat := Crystal.metal(crystals,Vector3.UP,Vector3.ZERO,traits.gold,traits.peacock)
+    mat.set_shader_parameter("free_crystal",true)
+    metal.finish(root,"Pyrite",mat,"crystal")
+    _mass(root)
+    Floater.publish(root)
+    root.set_meta("composition","free_cube" if habit==Crystal.Habit.CUBE else "free_pyritohedron")
+    root.set_meta("rock_share",share)
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",grown)
+    root.set_meta("glow",Color("3b406b") if traits.peacock else Color("644628"))
+    return root
+
 # The game uses a calibrated mineral contribution, but needs the unscaled
 # mineral volume separately. The thin outer deposits affect only the span.
 func _mass(root: Node3D) -> void:
@@ -161,7 +202,7 @@ func _mass(root: Node3D) -> void:
             var box: AABB = part.get_aabb()
             bounds = bounds.merge(box) if bounds.has_volume() else box
     var units := metal.volume()
-    root.set_meta("mass",{rock=bed.rock.volume()*1.47, min=units*0.78,
+    root.set_meta("mass",{rock=bed.rock.volume()*1.47 if bed else 0.0, min=units*0.78,
         span=bounds.get_longest_axis_size(), units=units})
 
 # Start at the exposed end of the screw. On the other habits the largest
@@ -228,7 +269,7 @@ func _front(p: Vector3) -> bool:
 
 func _rust_pin() -> Array:
     var best := -INF
-    var pin: Array = grown[KEYS[form]][0]
+    var pin := _spot(crystals[0])
     for i in range(0,metal.positions.size(),3):
         var n := metal.normals[i]
         var facing := n.dot(Vector3(0,0.19,1))
@@ -365,6 +406,7 @@ func _hopper() -> void:
     var r := _f(0.51,0.615)
     _grow(-0.075,0.82*r,-0.06,r,Vector3(_f(-0.22,0.13),_f(-0.66,-0.23),
             _f(0.11,0.53)),Crystal.Habit.HOPPER)
+    crystals[0].open_frame = traits.hollow
     _grow(0.63,_f(0.08,0.21),_f(0.05,0.27),_f(0.189,0.29),_angle())
     _grow(-0.53,0.085,0.38,_f(0.11,0.19),_angle())
     if rng.randf()<0.49:

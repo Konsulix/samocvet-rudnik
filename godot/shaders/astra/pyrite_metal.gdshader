@@ -10,6 +10,7 @@ uniform vec4 cuts[8];    // proxy width, slope, plane intercept, {111} cut
 uniform vec3 up = vec3(0.,1.,0.);
 uniform vec3 bed_tint = vec3(0.15,0.12,0.1);
 uniform float gold = 0.6;
+uniform bool free_crystal = false;
 uniform bool peacock = false;
 uniform vec4 nucleus;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
@@ -178,11 +179,11 @@ void fragment() {
     float height = dot(site,up);
     float ground = smoothstep(0.18,0.81,-dot(local_ray,up)-0.25*height);
     vec3 stone = bed_tint*(0.52+1.07*crust.b+0.68*field.g);
-    sky = mix(sky,stone,0.74*ground);
+    if (!free_crystal) sky = mix(sky,stone,0.74*ground);
     float contact = 1.0;
     sky = neighbours(local_ray,site,to_view,sky,blur,contact);
     float footing = smoothstep(-0.039,0.039+0.19*min(0.5,size),height);
-    contact *= mix(0.25,1.0,footing)*COLOR.a;
+    contact *= (free_crystal ? 1.0 : mix(0.25,1.0,footing))*COLOR.a;
     float fresnel = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),5.0);
     vec3 f0 = mix(vec3(0.843,0.501,0.112),vec3(0.974,0.743,0.267),
         clamp(gold*0.61+facet_phase*0.32+0.13*offset,0.0,1.0));
