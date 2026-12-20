@@ -11,22 +11,21 @@ var over := 0
 func _init() -> void:
     run.call_deferred()
 
-# The outer ring is shared by the cap and the first band of the wall.
+# Recover the upper rim from the finished mesh, without the site's radius.
 func outline(mesh: Mesh) -> PackedVector2Array:
     # The centre fan omits its degenerate centre-to-centre triangle.
     var num := Crag.ANGLES
     for j in range(1,Crag.TOP):
         num+=2*maxi(1,roundi(float(j)/Crag.TOP*Crag.ANGLES))
     var v: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-    var cap := {}
-    for i in range(3*num): cap[v[i]]=true
     var ring := {}
-    for i in range(3*num,3*num+6*Crag.ANGLES):
-        if cap.has(v[i]): ring[Vector2(v[i].x,v[i].z)]=true
+    # Crag._band starts each triangle with its current outer vertex.
+    # Keep encounter order, including any notches which double back.
+    var prev := roundi(float(Crag.TOP-1)/Crag.TOP*Crag.ANGLES)
+    for i in range(3*(num-prev-Crag.ANGLES),3*num,3):
+        ring[Vector2(v[i].x,v[i].z)]=true
     assert(ring.size()==Crag.ANGLES)
-    var points := ring.keys()
-    points.sort_custom(func(a: Vector2,b: Vector2): return a.angle()<b.angle())
-    return PackedVector2Array(points)
+    return PackedVector2Array(ring.keys())
 
 func measure(v, sd: int) -> void:
     var obj: Node3D = v.live
@@ -49,16 +48,18 @@ func measure(v, sd: int) -> void:
             var xf: Transform3D = m.transform*mm.get_instance_transform(i)
             var lo := INF
             var hi := -INF
-            var outside := false
+            var projection := PackedVector2Array()
             for p in xf*points:
-                if not outside and not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),rim):
-                    outside=true
+                projection.append(Vector2(p.x,p.z))
                 var y: float = v.studio.cam.unproject_position(obj.global_transform*p).y
                 lo=minf(lo,y)
                 hi=maxf(hi,y)
             heights[index]=maxf(heights[index],hi-lo)
             count+=1
-            if outside: failed+=1
+            # Include edges across concave notches. Polygon difference
+            # also avoids casting a point-in-polygon ray through a corner.
+            var hull := Geometry2D.convex_hull(projection)
+            if not Geometry2D.clip_polygons(hull,rim).is_empty(): failed+=1
     total+=count
     over+=failed
     print("RIM %d %s rock=%.3f gap=%.4f over=%d/%d px=%.1f,%.1f,%.1f" % [sd,obj.get_meta("rock_share").kind,rock.get_aabb().size.x/span,gap/span,failed,count,heights[0],heights[1],heights[2]])

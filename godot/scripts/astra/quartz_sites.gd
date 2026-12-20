@@ -3,7 +3,6 @@
 extends RefCounted
 
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
-const Survey := preload("res://scripts/astra/life_survey.gd")
 const SCALE := 128.0
 const BLOCK := 24*3
 const GROUP := 16
@@ -125,14 +124,6 @@ func publish(root: Node3D, crag: Crag, faces: PackedVector3Array) -> void:
                     spots.append(row)
                     if spots.size()>=42: break
             if spots.size()>=32: break
-    # Roots need a disk on rock. A cap or a frond can overhang the rim.
-    # Measure crystal-only clearance on a subset, keeping the slot reserved.
-    if Survey.crowns:
-        for i in range(0,area.size(),6):
-            var row: Array = area[i]
-            var q := Vector2(row[0].x,row[0].z)
-            var room := q.distance_to(Vector2(slot.pos.x,slot.pos.z))-float(slot.size)
-            row.append(minf(room,_radius(q,PackedVector2Array())))
     var dense := []
     var total := mini(540,area.size())
     for i in total:
