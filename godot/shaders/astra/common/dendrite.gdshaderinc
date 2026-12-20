@@ -46,5 +46,15 @@ vec4 dendrite(vec3 p, vec3 d, float reach, vec3 across, float height, float pixe
     ore += sqrt(tint)*dendrite_tint.w*shine*shine*(0.39+2.0*max(0.0,mass.x-mass.y));
     // Pale healed margins separate opaque manganese from dark rear faces.
     vec3 fringe = mix(vec3(0.43,0.51,0.56),tint,0.32);
+    if (dendrite_tint.w>0.98) {
+        // Tarnished silver shows dark edges even in very milky hosts.
+        // Narrow flashes move along the actual rib as the stone turns.
+        float den = dot(d,n);
+        vec3 q = p-d*clamp(dot(p,n)/(den+(den<0.0 ? -0.0001 : 0.0001)),0.0,reach);
+        float facet_light = 0.5+0.5*sin(15.0*dot(q,v)+21.0*dot(q,u)+7.0*facet);
+        float glint = smoothstep(0.55,0.94,mass.x-mass.y*0.52+0.33*facet_light);
+        ore = tint*(0.016+0.14*shine+glint*glint*(0.8+1.6*facet));
+        fringe = vec3(0.016,0.021,0.031);
+    }
     return vec4(mix(fringe,ore,solid),max(solid,0.65*dust));
 }

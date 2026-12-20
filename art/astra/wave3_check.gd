@@ -18,6 +18,9 @@ func run() -> void:
     Survey.enabled=true
     Survey.ground=true
     var group := WorkerThreadPool.add_group_task(check.bind(first),rows.size(),6)
+    # Suspend gameplay during the measurement but service renderer requests.
+    # Autoloads can otherwise upload meshes to the dummy renderer concurrently.
+    paused=true
     while not WorkerThreadPool.is_group_task_completed(group):
         await process_frame
     WorkerThreadPool.wait_for_group_task_completion(group)

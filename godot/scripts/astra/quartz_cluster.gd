@@ -483,26 +483,30 @@ func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: fl
     body.set_meta("sprout_faces",bud.batch.positions)
     return body
 
-func _growth(root: Node3D, sd: int, span: float) -> void:
-    if genes.size()>=5 or not crag: return
+func _growth_kind(sd: int) -> String:
+    if genes.size()>=5 or not crag: return ""
     var pick := RandomNumberGenerator.new()
     pick.seed = sd ^ 0x29da781
     var draw := pick.randf()
-    if draw<SHARED.sprout.chance:
+    var limit := 0.0
+    for key in ["sprout","coral","bubbles",Tufts.KEY]:
+        limit+=SHARED[key].chance
+        if draw<limit: return key
+    return ""
+
+func _growth(root: Node3D, sd: int, span: float, kind: String) -> void:
+    if kind=="sprout":
         var pin := Sprout.grow(root,sd,_bud,SHARED.sprout.radius,Color.WHITE)
         if not pin.is_empty(): _badge("sprout","Living druse",pin)
-    elif draw<SHARED.sprout.chance+SHARED.coral.chance:
+    elif kind=="coral":
         var style: Dictionary = SHARED.coral
         var pin := Coral.new().grow(root,sd,style.radius,style.tint,style.count)
         if not pin.is_empty(): _badge("coral","Coral",pin)
-    elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance:
+    elif kind=="bubbles":
         var pins := Bubbles.place(root,sd,span)
         if not pins.is_empty():
             genes["bubbles"]="Bubbles"
             grown["bubbles"]=pins
-    elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance+SHARED.tufts.chance:
-        var pin := Tufts.new().grow(root,sd,SHARED.tufts,crag.pin)
-        if not pin.is_empty(): _badge(Tufts.KEY,Tufts.LABEL,pin)
 
 func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     if LifeSurvey.prefetch.is_valid() and share.kind!="none": LifeSurvey.prefetch.call(seed_v)
@@ -526,6 +530,8 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     var solids := glass.positions.duplicate()
     solids.append_array(young.batch.positions)
     solids.append_array(companion.batch.positions)
+    var growth := ""
+    var tufts: Tufts
     var image: Image
     if crag:
         _coats(seed_v,rolls,solids)
@@ -541,6 +547,11 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
             root.set_meta("life_field",{rim=crag.rim,boxes=boxes,keys_by_part={0:glass.coords,2:young.batch.coords}})
         if LifeSurvey.ground: root.set_meta("life_top",[crag.top,Crag.MAG])
         Sites.new().publish(root,crag,solids)
+        growth=_growth_kind(seed_v)
+        if growth==Tufts.KEY:
+            tufts=Tufts.new()
+            var pin := tufts.grow(root,seed_v,SHARED.tufts,crag.pin,crag.shadow)
+            if not pin.is_empty(): _badge(Tufts.KEY,Tufts.LABEL,pin)
         image = crag.profile()
     else:
         LifeSurvey.publish(root,glass.positions,[])
@@ -562,7 +573,8 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
             span = span.merge(part.get_aabb()) if span.has_volume() else part.get_aabb()
     root.set_meta("mass",{rock=rock, min=quartz*2.65+guest*2.16,
         span=span.get_longest_axis_size(), units=quartz+guest})
-    _growth(root,seed_v,span.get_longest_axis_size())
+    if tufts: tufts.finish(root)
+    else: _growth(root,seed_v,span.get_longest_axis_size(),growth)
     if guard: _dummy_upload.unlock()
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)

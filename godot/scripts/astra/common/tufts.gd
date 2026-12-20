@@ -61,13 +61,15 @@ func _cluster(base: Vector3, r: float, pin: Callable, first: bool) -> void:
     var count := [125,97,420][form] as int
     if not first: count=roundi(count*0.49)
     var best := -INF
-    var height := _f(1.95,2.52)
-    var wind := side*_f(-0.24,0.24)+front*_f(-0.18,0.18)
+    var height := _f(1.71,2.47)
+    var wind := side*_f(-0.38,0.38)+front*_f(-0.18,0.18)
     var spread := _f(0.82,1.08)
     for i in count:
         var phase := i*2.399963+_f(-0.11,0.11)
         var radial := side*cos(phase)+front*sin(phase)
         var offset := radial*r*_f(0.012,0.17)
+        if form==Form.FAN:
+            offset += side*r*(float(i)/count-0.5)*0.45
         var foot: Vector3 = pin.call(Vector2(base.x+offset.x,base.z+offset.z))
         if not foot.is_finite(): continue
         foot.y-=r*0.062
@@ -80,34 +82,34 @@ func _cluster(base: Vector3, r: float, pin: Callable, first: bool) -> void:
             # Several partings, with a few stray hairs in the gaps.
             var x := t*2.0-1.0
             x += 0.058*sin(x*17.0)+_f(-0.039,0.039)
-            var length := height*(1.0-0.31*x*x)*_f(0.63,1.11)
+            var length := height*(1.0-0.31*x*x)*_f(0.47,1.13)
             var bend := side*x*spread+front*_f(-0.34,0.34)+wind
             tip=base+r*(bend+Vector3.UP*length)
-            var bow := r*(0.19*bend+radial*_f(-0.06,0.06))
+            var bow := r*(0.085*bend+radial*_f(-0.06,0.06))
             path=PackedVector3Array([foot,foot.lerp(tip,0.35)-bow,foot.lerp(tip,0.73)-bow*0.84,tip])
             profile=PackedFloat32Array([1,0.80,0.46,0])
-            width=_f(0.009,0.024)
+            width=_f(0.011,0.025)
         elif form==Form.NEEDLES:
             var y := _f(0.14,0.29)+0.71*t
             var dir := (radial*sqrt(1.0-y*y)+Vector3.UP*y*1.36+wind*0.39).normalized()
-            var length := r*_f(0.54,1.11)*(1.0+0.38*y)
+            var length := r*_f(0.45,1.15)*(1.0+0.38*y)
             tip=foot+dir*length
-            width=_f(0.017,0.046)
+            width=_f(0.011,0.034)
             path=PackedVector3Array([foot,tip-dir*r*width*_f(1.8,4.2),tip])
-            profile=PackedFloat32Array([1,_f(0.52,0.91),0])
+            profile=PackedFloat32Array([1,_f(0.38,0.79),0])
         else:
             # A silk ball opens out of a dense core. Distribute fibres
             # over solid angle, then break its outline with longer wisps.
             var y := t*1.68-0.68
             var dir := radial*sqrt(1.0-y*y)+Vector3.UP*y
-            var heart := base+r*(Vector3.UP*0.72+wind*0.33)
-            var length := r*(1.12 if i%13==0 else _f(0.67,0.97))
+            var heart := base+r*(Vector3.UP*0.57+wind*0.23)
+            var length := r*(1.12 if i%13==0 else _f(0.54,0.99))
             tip=heart+dir*length
-            var curl := radial.cross(Vector3.UP)*r*_f(-0.14,0.14)
+            var curl := radial.cross(Vector3.UP)*r*_f(-0.20,0.20)
             path=PackedVector3Array([foot,heart+dir*length*0.23,heart+dir*length*0.64+curl,tip])
             profile=PackedFloat32Array([0.63,1,0.69,0])
-            width=_f(0.009,0.024)
-        var tint: Color = PAIRS[tone][0].lerp(PAIRS[tone][1],_f(0.18,1.0))
+            width=_f(0.014,0.033)
+        var tint: Color = PAIRS[tone][0].lerp(PAIRS[tone][1],_f(0.06,1.0))
         # Keep the whole convex section inside the surveyed disk. Never
         # rescale a root after intersecting the actual cap.
         for j in range(1,path.size()):
@@ -121,24 +123,28 @@ func _cluster(base: Vector3, r: float, pin: Callable, first: bool) -> void:
             best=score
             anchor=[tip,Vector3.BACK]
 
-func grow(root: Node3D, sd: int, style: Dictionary, pin: Callable) -> Array:
+func grow(root: Node3D, sd: int, style: Dictionary, pin: Callable, shadow := Callable()) -> Array:
     rng.seed=sd ^ 0x746eaf
     var forms: Array = style.forms
     var tones: Array = style.tones
     form=forms[rng.randi_range(0,forms.size()-1)]
     tone=tones[rng.randi_range(0,tones.size()-1)]
     var radius: float = style.radius
-    for i in rng.randi_range(2,style.count):
+    for i in rng.randi_range(mini(2,style.count),style.count):
         var site := Ground.take(root,radius if i==0 else radius*_f(0.41,0.69),radius*(0.32 if i==0 else 0.21))
         if site.is_empty(): break
         _cluster(site[0],site[2],pin,i==0)
+        if shadow.is_valid(): shadow.call(site[0],site[2]*1.18,0.85)
     if anchor.is_empty(): return []
-    var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/common/tufts.gdshader")
-    mat.set_shader_parameter("softness",[0.46,0.0,1.0][form])
-    batch.finish(root,LABEL,mat,KEY)
     root.set_meta("tuft_style",FORMS[form]+"-"+TONES[tone])
     if root.has_meta("life_geometry"):
         var geometry: Array = root.get_meta("life_geometry")
         geometry.append(batch.positions)
     return anchor
+
+func finish(root: Node3D) -> void:
+    if anchor.is_empty(): return
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/common/tufts.gdshader")
+    mat.set_shader_parameter("softness",[0.46,0.0,1.0][form])
+    batch.finish(root,LABEL,mat,KEY)
