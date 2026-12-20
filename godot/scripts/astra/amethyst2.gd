@@ -566,7 +566,7 @@ func _bake_points(root: Node3D) -> void:
     mat.set_shader_parameter("chips",chips)
     mat.set_shader_parameter("total",count)
     mat.set_shader_parameter("hue",recipe_v.hue)
-    mat.set_shader_parameter("density",recipe_v.shade)
+    mat.set_shader_parameter("quartz_density",recipe_v.shade)
     mat.set_shader_parameter("zone",ZONES.find(recipe_v.zone))
     if recipe_v.zone=="ink_needles": _bind_needles(mat)
     if recipe_v.zone=="fire_plume":

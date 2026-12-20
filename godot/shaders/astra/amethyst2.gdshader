@@ -13,7 +13,7 @@ uniform int kind;
 uniform float mouth;
 uniform float phase;
 uniform float hue;
-uniform float density;
+uniform float quartz_density;
 uniform int zone;
 uniform vec4 needle_base[13];
 uniform vec4 needle_axis[13];
@@ -142,7 +142,7 @@ void fragment() {
     float rear = zone_density(turn+mirror*second.w*0.43,h,delay,settle.x,seed);
     float path = hit.w+internal*second.w;
     float optical = hit.w*value+internal*second.w*rear;
-    optical *= density*(0.77+0.47*seed)*(0.87+0.48*size);
+    optical *= quartz_density*(0.77+0.47*seed)*(0.87+0.48*size);
     vec3 facets = triplet(mid);
     float tint = hue*0.69+0.23*seed+0.21*(cloud.x-0.5)+0.27*(high(facets)-high(-facets));
     tint = clamp(tint,0.0,1.0);
