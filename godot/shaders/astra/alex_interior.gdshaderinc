@@ -21,20 +21,40 @@ float above_layer(float a,float b,float height) {
     return clamp((high-height)/(high-low),0.0,1.0);
 }
 
-vec3 snow_line(vec3 p,vec3 q,vec3 sigma,float span,float salt,vec3 body) {
-    vec3 n = vec3(0.23-0.42*tone,1.0,0.065);
-    float a = dot(p,n);
-    float b = dot(q,n);
+// A buried growth band. Its height and grain belong to the crystal,
+// even when the ray runs parallel to it. Most flakes grew near the old
+// prism rim, with a much sparser cloud across the same level inside.
+vec3 snow_line(vec3 p,vec3 q,vec3 sigma,float span,int id,vec3 body) {
+    float salt = sizes[id].w;
+    vec3 n = vec3(0.23-0.42*tone,1.0,0.0);
     float level = -0.21+0.14*(salt-0.5);
-    float t = clamp((level-a)/(sign(b-a)*max(abs(b-a),0.001)+0.0001),0.0,1.0);
-    vec3 u = mix(p,q,t);
-    vec4 frost = texture(lattice,vec2(0.96*u.x,0.31*u.z+0.83*u.y)+salt);
-    level += 0.087*(frost.b-0.5);
-    float ribbon = above_layer(a,b,level-0.076)-above_layer(a,b,level+0.073);
-    float hairs = above_layer(a,b,level+0.128)-above_layer(a,b,level+0.157);
-    float mass = (ribbon+1.41*hairs)*(0.31+1.32*frost.b+1.2*frost.a);
-    vec3 white = vec3(0.84,0.93,0.96)*exp2(-sigma*span*t*0.43);
-    return mix(body,white*(0.54+0.88*frost.b),1.0-exp2(-2.41*span*mass));
+    float a = dot(p,n)-level;
+    float b = dot(q,n)-level;
+    if (min(a,b)>0.21 || max(a,b)<-0.13) return body;
+
+    // Integrate each short chord analytically in height. Composite in
+    // depth order so a distant part cannot displace the near ridge.
+    float step_h = (b-a)*0.1;
+    float step_len = span*0.1;
+    vec3 light = vec3(0.0);
+    float clear = 1.0;
+    for (int i=0; i<10; ++i) {
+        float t = (float(i)+0.5)*0.1;
+        vec3 u = mix(p,q,t);
+        vec2 xz = abs(u.xz);
+        float rim = max(max(xz.x,xz.y),(xz.x+xz.y)/habit[id].z);
+        float shell = smoothstep(0.51,0.83,rim)*(1.0-smoothstep(0.91,1.0,rim));
+        vec2 frost = textureLod(lattice,u.xz*vec2(0.81,0.53)+salt,1.5).ba;
+        float h = a+float(i)*step_h-0.052*(frost.x-0.5);
+        float band = above_layer(h,h+step_h,-0.067)-above_layer(h,h+step_h,0.067);
+        float fine = above_layer(h,h+step_h,0.119)-above_layer(h,h+step_h,0.151);
+        float density = (0.13+shell)*(0.45+frost.x+2.7*frost.y);
+        float alpha = 1.0-exp2(-step_len*density*(7.8*band+6.2*fine));
+        vec3 white = vec3(0.80,0.92,0.96)*(0.43+0.91*frost.x+0.56*frost.y);
+        light += clear*alpha*white*exp2(-sigma*span*t*0.90);
+        clear *= 1.0-alpha;
+    }
+    return light+body*clear;
 }
 
 vec3 chatoyancy(vec3 p,vec3 d,vec3 eye,float span,vec3 sigma,float salt,vec3 body) {

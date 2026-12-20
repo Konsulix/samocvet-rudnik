@@ -220,7 +220,7 @@ void fragment() {
         body *= 1.0-0.32*wear*tail;
         body += (inclusion*0.64+tint*0.36)*tail*facets*wear;
     }
-    if (growth_type==1) body = snow_line(p,q,sigma*optical,first.w,salt,body);
+    if (growth_type==1) body = snow_line(p,q,sigma*optical,first.w,id,body);
     if (id==0) {
         if (core==1) body = chatoyancy(p,d,eye,first.w,sigma*optical,salt,body);
         if (core==2) body = phantom(p,d,habit[id],first.w,sigma*optical,veil.x,body);

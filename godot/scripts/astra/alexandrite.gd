@@ -115,7 +115,8 @@ func _grow(seed_v: int) -> Node3D:
         _mark("ink","Ink tips",0,Vector3(0.0,0.82,0.58))
     elif overgrowth>=0.60:
         growth = Growth.SNOW
-        _mark("snow","Snow line",0,Vector3(0.19,-0.23,0.82))
+        var level := -0.21+0.14*(gems[0].chromium-0.5)
+        _mark("snow","Snow line",0,Vector3(0.19,level-0.19*(0.23-0.42*tone),0.86))
     if core!=Core.PLAIN:
         var key := ["","silk","sun","fern","copper","iris","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
