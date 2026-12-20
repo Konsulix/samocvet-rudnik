@@ -94,29 +94,44 @@ def dendrite(lean, side):
     grid = np.zeros_like(X)
 
     def branch(point, direction, length, level, width):
-        n = (5, 7, 11, 21)[level]
+        # Leave space for dark glass between branchlets after minification.
+        n = (3, 5, 8, 15)[level]
         angle = direction
         for i in range(n):
-            angle += rng.normal(0.0, 0.064) - 0.13*(angle-direction)
+            angle += rng.normal(0.0, 0.052) - 0.18*(angle-direction)
             d = np.array([math.sin(angle), -math.cos(angle)])
             dest = point + d * length / n * rng.uniform(0.73, 1.26)
-            stroke(grid, point, dest, width*(1-0.60*i/n), rng.uniform(0.63, 1.14))
+            stroke(grid, point, dest, width*(1-0.47*i/n), rng.uniform(0.82, 1.15))
             point = dest
-            if level and i > 0 and i < n-1 and rng.random() < 0.82:
+            if level and i > 0 and i < n-1 and rng.random() < 0.91:
                 away = (-1)**i * side
-                r = length * rng.uniform(0.28, 0.47) * (1.0 - 0.73*i/n)
-                branch(point, angle+away*rng.uniform(0.61, 1.12), r, level-1, width*0.52)
-    source = np.array([0.43, 0.942])
-    branch(source, lean, 0.80 if side==1 else 0.56, 3, 4.65 if side==1 else 3.8)
-    branch(source, lean+0.83*side, 0.41, 2, 3.4)
+                r = length * rng.uniform(0.25, 0.38) * (1.0 - 0.61*i/n)
+                branch(point, angle+away*rng.uniform(0.84, 1.15), r, level-1, width*0.65)
+    source = np.array([0.43, 0.922])
+    branch(source, lean, 0.83 if side==1 else 0.51, 3 if side==1 else 2, 4.1 if side==1 else 3.3)
     return grid * np.clip(0.98+0.16*rough(110, 67, 3), 0.21, 1.2)
+
+
+def needles():
+    # Tapered, parallel bundles with gaps between the copper blades.
+    grid = np.zeros_like(X)
+    for x, y, angle, count in [(0.23, 0.85, 0.58, 9), (0.32, 0.93, 0.22, 5),
+                               (0.13, 0.64, 1.08, 4), (0.49, 0.68, 0.56, 4)]:
+        for i in range(count):
+            a = angle + rng.normal(0, 0.061)
+            p = np.array([x + 0.019*i, y + rng.normal(0, 0.065)])
+            d = np.array([math.sin(a), -math.cos(a)]) * rng.uniform(0.32, 0.89)
+            width = rng.uniform(1.4, 4.4)
+            for j in range(8):
+                stroke(grid, p+d*j/8, p+d*(j+1)/8, width*(1-0.074*j), rng.uniform(0.68, 1.08))
+    return grid
 
 
 def silk():
     # Horizontal rutile tubes and patches of optically active fine silk.
     hairs = rough(4, 110, 3, 0.8, X, Y+0.0009*noise(4, 3))
     density = np.clip(0.56+0.26*rough(6, 10), 0.13, 1.0)
-    return [dendrite(0.27, 1), dendrite(-0.49, -1), density * (0.72 + 0.29*hairs)]
+    return [dendrite(0.21, 1), dendrite(-0.64, -1), density * (0.72 + 0.29*hairs), needles()]
 
 
 if __name__ == "__main__":

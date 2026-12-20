@@ -213,7 +213,7 @@ void fragment() {
             // through a longer and more strongly coloured column.
             if (tir>0.0) {
                 vec3 echo = dendrite(q,bounce*ratio,leg,sigma*optical,deep.x,vec3(0.0));
-                body += echo*exp2(-sigma*optical*first.w)*(0.44*tir);
+                body += echo*exp2(-sigma*optical*first.w)*(0.21*tir);
             }
             body = dendrite(p,d,first.w,sigma*optical,veil.x,body);
         }

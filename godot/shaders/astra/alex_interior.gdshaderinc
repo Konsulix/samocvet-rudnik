@@ -39,7 +39,7 @@ vec3 phantom(vec3 p,vec3 d,vec4 h,float span,vec3 sigma,float cloud,vec3 body) {
     // A previous, iron-rich growth phase. The trace returns two distances,
     // so the light at its margin still travels through both generations.
     vec3 offset = vec3(-0.045,0.088,0.13);
-    vec3 scale = vec3(0.43+0.11*tone,0.54,0.56)*(0.97+0.06*cloud);
+    vec3 scale = vec3(0.53+0.11*tone,0.64,0.62);
     vec3 q = (p-offset)/scale;
     vec4 shape = mix(h,vec4(1.34,1.42,1.48,1.96),0.57);
     float a = max(0.0,-limit(q,-d/scale,shape));
@@ -55,10 +55,16 @@ vec3 phantom(vec3 p,vec3 d,vec4 h,float span,vec3 sigma,float cloud,vec3 body) {
     vec3 amber = mix(vec3(1.0,0.40,0.032),vec3(1.0,0.324,0.039),lamp);
     amber *= mix(vec3(0.82,0.34,0.21),vec3(1.33,1.36,1.69),key);
     vec3 inner = exp2(-sigma*a*0.51)*amber*glow;
-    float wall = smoothstep(0.0,0.045,width)*(1.0-smoothstep(0.05,0.18,width));
-    float mask = 1.0-exp2(-width*(3.52+2.6*iron.x));
-    vec3 light = inner*(0.78+0.74*iron.y)+body*exp2(-vec3(0.61,1.88,2.71)*width);
-    return mix(body,light,mask)+vec3(0.21,0.124,0.052)*wall*(0.25+iron.x);
+    // Chord length alone draws a hard outline when viewed parallel to a
+    // side. Also fade by the distance to the nearest old face at mid-chord.
+    vec3 mid = abs((q0+q1)*0.5);
+    float edge = min(low3(1.0-mid),0.707*low3(shape.xyz-mid-mid.yzx));
+    edge = min(edge,0.577*(shape.w-dot(mid,vec3(1.0))));
+    float margin = 0.39+0.21*(cloud-0.5)+0.13*(iron.x-0.5);
+    float density = smoothstep(0.0,margin,edge);
+    float mask = 1.0-exp2(-width*density*(2.45+1.6*iron.x));
+    vec3 light = inner*(0.69+0.63*iron.y)+body*exp2(-vec3(0.61,1.88,2.71)*width);
+    return mix(body,light,mask);
 }
 
 vec3 dendrite(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
@@ -71,14 +77,17 @@ vec3 dendrite(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
     vec2 k = vec2(tone<0.37 ? -0.51 : 0.51,-0.54);
     u.xy = turn*u.xy;
     v.xy = turn*v.xy;
-    float front = texture(silk,vec2(0.50,0.58)+k*u.xy).r*inside_ray(a,span);
-    float back = texture(silk,vec2(0.50,0.58)+k*v.xy).g*inside_ray(b,span);
+    vec2 leaf = vec2(texture(silk,vec2(0.50,0.58)+k*u.xy,-0.48).r,
+                     texture(silk,vec2(0.50,0.58)+k*v.xy,-0.48).g);
+    vec2 branch = smoothstep(vec2(0.065),vec2(0.69),leaf);
+    float front = branch.x*inside_ray(a,span);
+    float back = branch.y*inside_ray(b,span);
     vec2 dust = texture(lattice,u.xy*0.83+0.27*u.z).ba;
     float foil = smoothstep(0.49,0.92,dust.x+0.47*dust.y-0.11*v.y);
     float shine = 0.28+cloud*0.79+0.33*abs(d.x)+0.68*foil;
     vec3 metal = mix(vec3(1.08,0.46,0.092),vec3(1.0,0.80,0.37),foil)*shine;
     vec3 near = metal*exp2(-sigma*max(0.0,a)*0.45);
     vec3 far = metal*exp2(-sigma*max(0.0,b)*0.56);
-    body = mix(body,far,clamp(back*1.45,0.0,0.96));
-    return mix(body,near,clamp(front*1.52,0.0,1.0));
+    body = mix(body,far,back*0.86);
+    return mix(body,near,front);
 }
