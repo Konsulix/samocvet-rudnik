@@ -22,6 +22,7 @@ var strike: Vector2
 var tone: int
 var radius: float
 var top_count: int
+var lip := PackedVector3Array()
 var rim := PackedVector3Array()
 var pockets := PackedVector4Array()
 var display_color: Vector3
@@ -101,6 +102,9 @@ func _top() -> void:
                 if i<k:
                     _split(prev[i-1],row[i],prev[i],shade)
             prev = row
+        # The outer row runs from corner j back to j-1.
+        for i in DIV:
+            lip.append(prev[DIV-i])
 
 # Subdivide in a disc, then remap its entire perimeter onto the irregular
 # lower edge. The intersection of three inclined cuts removes the pole

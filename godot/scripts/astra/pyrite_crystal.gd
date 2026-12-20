@@ -127,6 +127,29 @@ func _chip(n: Vector3, depth: float) -> void:
         faces[i] = clip(faces[i],planes[-1])
     faces.append(_section(faces.size()))
 
+# Break a projecting vertex toward the camera. The two secondary planes
+# expose the shoulders of the fracture and keep the clipped solid closed.
+func strike(integ: int, side: float, strength: float) -> void:
+    var incoming := frame.transposed()*Vector3(0.54*side,0.87,0.64).normalized()
+    var corner := Vector3.ZERO
+    for polygon in faces:
+        for point in polygon:
+            if point.dot(incoming)>corner.dot(incoming):
+                corner = point
+    var dir := corner.normalized().lerp(incoming,0.42).normalized()
+    var tangent := dir.cross(AXES[dir.abs().min_axis_index()]).normalized()
+    var depth := 0.145+0.004*(87-integ)
+    if integ<70:
+        depth = 0.52+0.01*(69-integ)
+    if integ<50:
+        depth = 1.03+0.007*(49-integ)
+    depth *= strength
+    # Keep a core below the cut, even on the short pentagonal habit.
+    _chip(dir,minf(depth,corner.dot(dir)-0.165))
+    _chip((dir+tangent*0.49).normalized(),depth*0.17)
+    if integ<70:
+        _chip((dir-tangent*0.32+dir.cross(tangent)*0.43).normalized(),depth*0.21)
+
 func distance_to(point: Vector3) -> float:
     var p := frame.transposed()*(point-center)
     var d := -INF

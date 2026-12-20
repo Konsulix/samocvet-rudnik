@@ -14,6 +14,7 @@ const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
+const Sites := preload("res://scripts/astra/amethyst_sites.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 
 # Only exterior deposits can be seen on an opaque conductor.
@@ -45,7 +46,7 @@ var grown := {}
 var solar := Vector4.ZERO
 var spray := Vector4.ZERO
 var grains := Batch.new()
-var surface := TriangleMesh.new()
+var sites: Sites
 
 static func rock_share(seed_v: int) -> Dictionary:
     # Mean exposed bed under the six primary silhouettes. Independent
@@ -80,13 +81,14 @@ static func roll(seed_v: int) -> Dictionary:
     return {form=type, peacock=film, age=wear, gold=stream.randf(), barite=INCLUDE_BARITE and flowers,
         rise=ornament.randf(), tilt=ornament.randf_range(-1.0,1.0)}
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._make(seed_v,opts)
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
-func _make(seed_v: int) -> Node3D:
+func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    var integ := clampi(int(opts.get("integ",100)),0,100)
     traits = roll(seed_v)
     form = traits.form
     age = traits.age
@@ -94,6 +96,8 @@ func _make(seed_v: int) -> Node3D:
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var share := rock_share(seed_v)
     _layout()
+    if integ<88:
+        _damage(integ)
     var margin := Vector3(1.17,1.0,1.24)
     if share.kind=="compact":
         margin = Vector3.ONE
@@ -113,7 +117,7 @@ func _make(seed_v: int) -> Node3D:
     var pin := _spot(crystals[2] if form==Form.SPIRE else crystals[0])
     if form==Form.SUN:
         var middle := Vector3(solar.x,solar.y,solar.z)
-        pin = growth.sun(middle,solar.w)
+        pin = growth.sun(middle,solar.w,integ)
     else:
         growth.collar(crystals,spray)
         if form==Form.SPIRE:
@@ -123,6 +127,8 @@ func _make(seed_v: int) -> Node3D:
     if traits.peacock:
         var anchor := crystals[1] if form in [Form.CLUSTER,Form.RIDGE,Form.ELBA] else crystals[0]
         _mark("irid","Rainbow film",_visible(metal,_spot(anchor,pin)))
+    sites = Sites.new(seed_v,bed.rock,bed.lip,PackedVector4Array(),metal,
+            barite.mesh if barite else Batch.new())
     var common := _deposits(seed_v,root)
     var rust: Dictionary = SHARED.limonite if "limonite" in common else {}
     bed.finish(root,crystals,solar,spray,rust)
@@ -138,12 +144,35 @@ func _make(seed_v: int) -> Node3D:
     if barite:
         barite.finish(root)
         _mark("barite","Barite",_visible(barite.mesh,barite.pin))
-    metal.set_mass(root,bed.rock,0.78,5.01)
+    _mass(root)
+    sites.publish(root,grains)
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("3b406b") if traits.peacock else [Color("644628"),Color("614725"),Color("485843")][bed.tone])
     return root
+
+# The game uses a calibrated mineral contribution, but needs the unscaled
+# mineral volume separately. The thin outer deposits affect only the span.
+func _mass(root: Node3D) -> void:
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    var units := metal.volume()
+    root.set_meta("mass",{rock=bed.rock.volume()*1.47, min=units*0.78,
+        span=bounds.get_longest_axis_size(), units=units})
+
+# Start at the exposed end of the screw. On the other habits the largest
+# crystal is the first in the growth plan. Do not reroll natural wear.
+func _damage(integ: int) -> void:
+    var first := 4 if form==Form.SPIRE else 0
+    var second := 3 if form==Form.SPIRE else 1
+    crystals[first].strike(integ,hand,1.0)
+    crystals[second].strike(integ,-hand,0.78)
+    if integ<50:
+        crystals[2].strike(integ,hand,0.62)
 
 # Keep the growth, age and accessory rolls independent. No late deposits
 # on the story gift. The barite roll above still consumes its original draw.
@@ -155,9 +184,6 @@ func _deposits(seed_v: int, root: Node3D) -> Array[String]:
         common.clear()
     if common.is_empty():
         return common
-    var faces := metal.positions.duplicate()
-    faces.append_array(bed.rock.positions)
-    surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*32.0)*faces)
     if "limonite" in common:
         _mark("limonite","Limonite stains",_rust_pin())
     if "druzy" in common:
@@ -196,7 +222,9 @@ func _occupied(p: Vector3, r: float) -> bool:
     return frame.y.dot(p)<-bed.thickness*0.84
 
 func _front(p: Vector3) -> bool:
-    return surface.intersect_segment(p*32.0,Vector3(0,1.37,7)*32.0).is_empty()
+    var eye := Vector3(0,1.37,7)*Sites.SCALE
+    var source := p*Sites.SCALE
+    return sites.cover.intersect_segment(source,eye).is_empty() and sites.ground.intersect_segment(source,eye).is_empty()
 
 func _rust_pin() -> Array:
     var best := -INF

@@ -194,7 +194,7 @@ func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3, upp
     _tri(a1,b1,e1,u,Vector3.BACK)
     _quad(a2,b2,c2,d2,u,Vector3.DOWN)
 
-func sun(mid: Vector3, radius: float) -> Array:
+func sun(mid: Vector3, radius: float, integ: int) -> Array:
     radial = true
     var count := rng.randi_range(27,39)
     var f := _f(0.0,TAU)
@@ -208,12 +208,23 @@ func sun(mid: Vector3, radius: float) -> Array:
         var spread := 0.93+0.075*sin(3*a+f)+0.052*sin(5*a-f)+_f(-0.091,0.079)
         if rng.randf()<0.16:
             spread -= _f(0.038,0.29)
+        # A strike on a sun shears a sector of both tiers. Keep the
+        # original random draws and shorten the contact shadow with it.
+        var loss := 0.0
+        if integ<88:
+            var gap := absf(wrapf(a+1.02,-PI,PI))
+            var width := 0.19 if integ>=70 else (0.36 if integ>=50 else 0.66)
+            var depth := 0.16 if integ>=70 else (0.43 if integ>=50 else 0.76)
+            loss = depth*(1.0-smoothstep(width*0.58,width,gap))
+            spread = lerpf(spread,0.32,loss)
         bed.reaches.append(radius*spread)
         var step := _f(-0.016,0.021)
         var ring := overlap+0.067*sin(2*a-f)+_f(-0.081,0.069)
         var outer := rng.randf()>0.13
         for j in num:
             var r := radius*(spread+_f(-0.077,0.043))
+            if loss>0.0:
+                r = maxf(r,0.34)
             _blade(a+j*w,w,r,step,mid,false)
             if outer or rng.randf()<0.42:
                 var short := minf(0.92*r,radius*(ring+_f(-0.041,0.072)))
