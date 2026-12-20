@@ -46,6 +46,8 @@ func _init() -> void:
         valid = valid and genes.has("atypical") == (group==Seam.Group.FRAME)
         valid = valid and genes.has("floater") == (rock=="none")
         valid = valid and not genes.has(palette) and not genes.has("azurite")
+        valid = valid and stone.get_meta("astra_palette")==palette.capitalize()
+        valid = valid and stone.get_meta("composition")==Seam.GROUP_NAMES[group]
         valid = valid and genes.get("irid","")==("Rainbow film %d%%" % roundi(area*100) if area>0 else "")
         for key in genes:
             if not pins.has(key) or pins[key].is_empty(): valid=false

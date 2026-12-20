@@ -131,7 +131,10 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if sites and labels.genes.size()<5: _growths(root,seed_v,draw)
     root.set_meta("astra_genes",labels.genes)
     root.set_meta("grown",labels.grown)
-    root.set_meta("palette",Seam.Body.keys()[seam.body].to_lower())
+    var palette: String = Seam.Body.keys()[seam.body].to_lower()
+    root.set_meta("composition",Seam.GROUP_NAMES[seam.group])
+    root.set_meta("palette",palette)
+    root.set_meta("astra_palette",palette.capitalize())
     root.set_meta("glow",seam.glow)
     return root
 
@@ -325,7 +328,12 @@ func _surface(root: Node3D, sd: int, glass: Batch) -> void:
         for gem in seam.gems:
             var faces := Facets.new(gem.center,gem.frame,gem.radius)
             for i in gem.faces.size()-gem.fresh:
-                faces.add(gem.faces[i],gem.planes[i].normal)
+                var normal := gem.planes[i].normal
+                # Leave the broad entrance face clear over a tree or veil.
+                # The smaller crystals and the other faces still bear sugar.
+                if labels.axis_height>0 and gem==seam.gems[0] and (gem.frame*normal).dot(Labels.EYE)>0.74:
+                    continue
+                faces.add(gem.faces[i],normal)
             facets.append(faces)
         var windows := {}
         for key in labels.grown:
