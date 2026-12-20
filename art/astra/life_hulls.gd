@@ -3,6 +3,7 @@
 extends SceneTree
 
 var hulls := {}
+var feet := {}
 
 func _init() -> void:
     run.call_deferred()
@@ -23,6 +24,21 @@ func add(key: String, mesh: ArrayMesh) -> void:
                 best=d
         exact.append(tip)
     hulls[key]=exact
+    if not key.begins_with("fern"):
+        # Include whole triangles crossing the lower stem cut, even on
+        # scans containing a bunch of stems offset from the pivot.
+        var cut := mesh.get_aabb().position.y+mesh.get_aabb().size.y*0.15
+        var box := AABB()
+        var idx: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+        for i in range(0,idx.size(),3):
+            var a := points[idx[i]]
+            var b := points[idx[i+1]]
+            var c := points[idx[i+2]]
+            if minf(a.y,minf(b.y,c.y))<=cut:
+                box=box.expand(a).expand(b).expand(c)
+        var corners := PackedVector3Array()
+        for i in 8: corners.append(box.get_endpoint(i))
+        feet[key]=corners
     print(key," ",hull.size())
 
 func run() -> void:
@@ -34,4 +50,5 @@ func run() -> void:
     for i in ferns.size(): add("fern%d"%i,ferns[i])
     var data := Resource.new()
     data.set_meta("vertices",hulls)
+    data.set_meta("feet",feet)
     quit(ResourceSaver.save(data,"res://assets/astra/life/hulls.res",ResourceSaver.FLAG_COMPRESS))
