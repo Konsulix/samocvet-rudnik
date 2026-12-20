@@ -1,7 +1,8 @@
 shader_type spatial;
 // Secondary beryl and phenakite receive ordinary studio lighting. Their
 // absorption bands do not switch when the alexandrite changes colour.
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode unshaded, cull_back;
+uniform float lamp : hint_range(0.0,1.0) = 0.0;
 
 uniform sampler2D lattice : repeat_enable, filter_linear_mipmap;
 varying vec4 stone;
@@ -40,25 +41,34 @@ void fragment() {
     vec4 veil = texture(lattice,0.32*middle.xy+vec2(-0.15,0.13)*middle.z+seed);
     vec4 etch = texture(lattice,vec2(p.x-0.72*p.z,0.24*p.y)*0.63+seed);
     float scatter = clamp(0.57*veil.b+0.43*etch.b+0.21*veil.a,0.0,1.0);
-    float light = clamp(0.34+0.31*dot(frame*n,vec3(-0.69,0.72,0.16))+0.32*q.y/h-0.23*q.x,0.05,1.0);
+    vec3 out_n = frame*n;
+    vec3 sky = normalize(frame*(reflect(-eye,n)+p*0.062));
+    float low = smoothstep(-0.41,0.49,out_n.y-0.44*out_n.x);
+    float light = clamp(0.27+0.38*low+0.27*q.y/h-0.21*q.x-0.17*q.z,0.01,1.0);
     float edge = 1.0-clamp(dot(eye,n),0.0,1.0);
-    float crown = smoothstep(0.59,0.94,middle.y/h);
-    float cover = smoothstep(-0.22,0.57,p.y/h);
-    vec3 brown = vec3(0.213,0.129,0.069);
-    vec3 clear = mix(vec3(0.62,0.56,0.43),vec3(0.74,0.82,0.91),seed);
-    vec3 color = mix(brown,clear,0.52+0.39*crown+0.06*COLOR.g);
-    vec3 trans = exp2(-vec3(0.34,0.43,0.55)*t*(0.39+scatter));
+    float crown = smoothstep(0.49,0.94,middle.y/h);
+    float cover = smoothstep(-0.12,0.49,p.y/h);
+    vec3 cold = vec3(0.93,0.98,1.04);
+    vec3 warm = vec3(1.09,0.78,0.52);
+    vec3 source = mix(cold,warm,lamp);
+    vec3 silica = mix(vec3(0.51,0.376,0.238),vec3(0.41,0.456,0.512),seed);
+    vec3 extinction = mix(vec3(0.39,0.51,0.66),vec3(0.63,0.48,0.42),seed);
     if (emerald) {
-        vec3 extinction = mix(vec3(2.84,0.46,1.26),vec3(3.43,0.66,0.89),seed);
-        trans = exp2(-extinction*(0.31+t)*(0.86+scatter-0.47*crown));
-        color = mix(vec3(0.018,0.18,0.096),vec3(0.178,0.55,0.343),crown);
-        color += vec3(0.083,0.096,0.067)*veil.a;
+        extinction = mix(vec3(3.47,0.69,1.74),vec3(4.28,0.81,1.21),seed);
+        silica = mix(vec3(0.015,0.14,0.078),vec3(0.043,0.31,0.203),crown);
     }
-    float shade = (0.43+0.71*scatter)*(0.76+0.38*COLOR.g);
-    vec3 body = color*shade+0.41*trans*light;
-    float root = 0.19+0.81*cover;
-    ALBEDO = body*root*0.66;
-    EMISSION = (trans*(0.022+0.30*light)+0.056*color+vec3(0.083)*pow(edge,4.0))*root;
-    ROUGHNESS = 0.21+0.19*scatter-0.08*COLOR.b;
-    SPECULAR = 0.42;
+    float optical = (0.36+t)*(0.78+scatter*0.78-0.17*crown);
+    vec3 trans = exp2(-extinction*optical);
+    float fracture = 0.23+0.47*etch.b+0.39*veil.a-0.21*etch.r;
+    float shade = (0.24+0.43*scatter)*(0.22+COLOR.g)*(0.46+0.47*low);
+    vec3 body = silica*shade+trans*(0.01+0.53*light*light);
+    body += mix(vec3(0.18),silica,0.52)*(veil.a+fracture)*0.13;
+    body *= 0.32+0.45*COLOR.g+0.45*etch.b;
+    vec3 key = normalize(vec3(-0.67,0.46,0.59));
+    float panel = smoothstep(0.91,0.984,dot(key,sky))+0.60*smoothstep(0.949,0.988,sky.y);
+    float glint = (0.03+0.048*low+0.43*panel)*(0.56+0.93*COLOR.b+0.22*etch.g);
+    float hair = 1.0-smoothstep(0.016,0.082,abs(fract(middle.y*0.99+0.19*veil.b)-0.58));
+    body *= 1.0-0.17*hair;
+    vec3 spec = vec3(glint+0.15*pow(edge,4.0));
+    ALBEDO = ((emerald ? 0.81 : 1.12)*body+spec)*(0.21+0.79*cover)*source;
 }

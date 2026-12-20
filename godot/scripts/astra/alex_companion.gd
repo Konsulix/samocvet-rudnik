@@ -100,15 +100,15 @@ func _place() -> bool:
 func _spray() -> void:
     var up := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,_f(0.0,TAU))
     var span := _f(0.29,0.394)*size
-    var width := _f(0.066,0.094)*size
+    var width := _f(0.058,0.091)*size
     if not emerald:
-        span *= 0.81
-        width *= 0.94
-    var count := rng.randi_range(3,5) if emerald else rng.randi_range(6,9)
+        span *= 0.84
+        width *= 0.93
+    var count := rng.randi_range(3,6) if emerald else rng.randi_range(7,11)
     for i in count:
         var angle := TAU*(i+_f(-0.27,0.27))/(count-1.0)
         var tuft := up*Basis(Vector3.UP,angle)
-        var a := 0.0 if i==0 else _f(0.24,0.93)
+        var a := 0.0 if i==0 else _f(0.12,0.89)
         var turn := tuft*Basis(Vector3.BACK,-a)*Basis(Vector3.UP,_f(-0.63,0.37))
         var local := bed.frame.transposed()*(site+tuft.x*width*_f(0.61,1.46))
         var foot := site if i==0 else bed.point(local.x,local.z)
@@ -131,14 +131,14 @@ func _stem(p: Vector3,basis: Basis,r: float,h: float,lead: bool) -> void:
     var shoulder := PackedVector3Array()
     var cap := PackedVector3Array()
     var rim := PackedVector3Array()
-    var slope := _f(0.13,0.27) if emerald else _f(0.87,1.43)
-    var crown := _f(0.74,0.91) if emerald else _f(0.16,0.38)
+    var slope := _f(0.12,0.36) if emerald else minf(_f(1.13,1.83),t*0.68)
+    var crown := _f(0.61,0.91) if emerald else _f(0.07,0.27)
     var shift := Vector3(_f(-0.15,0.15),0,_f(-0.12,0.13))
     var best := -INF
     for j in 6:
         var angle := j*TAU/6.0
         var v := Vector3(cos(angle),0,sin(angle))
-        var uneven := 1.0 if emerald else (0.90 if j%2==0 else 1.08)
+        var uneven := 1.0 if emerald else (0.73 if j%2==0 else 1.08)
         base.append(v*_f(0.87,1.02)+Vector3.DOWN*0.84)
         shoulder.append(v*uneven+Vector3.UP*(t-slope*_f(0.78,1.21)))
         rim.append(v*uneven*0.97+Vector3.UP*(t-slope*_f(0.66,0.76)))
@@ -173,5 +173,6 @@ func finish(root: Node3D,genes: Dictionary,grown: Dictionary) -> void:
     batch.finish(root,label,mat,key)
     genes[key] = label
     grown[key] = [pin]
+    root.set_meta("alex_associate",mat)
     var host := bed.host
     host.set_shader_parameter("pocket",Vector4(site.x,site.y,site.z,size*0.17))

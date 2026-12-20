@@ -42,6 +42,9 @@ static func set_lamp(root: Node3D, k: float) -> void:
         var glass := root.get_meta("alex_glass",null) as ShaderMaterial
         if glass:
             glass.set_shader_parameter("lamp",clampf(k,0.0,1.0))
+        if root.has_meta("alex_associate"):
+            var associate := root.get_meta("alex_associate") as ShaderMaterial
+            associate.set_shader_parameter("lamp",clampf(k,0.0,1.0))
 
 static func build(seed_v: int) -> Node3D:
     return new()._grow(seed_v)
