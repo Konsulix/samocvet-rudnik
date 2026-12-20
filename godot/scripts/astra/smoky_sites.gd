@@ -115,7 +115,7 @@ func publish(root: Node3D,rock: Matrix,crystals: Batch,spar: Batch,grains: Batch
             for face in cut.faces:
                 for v in face: bounds = bounds.expand(v*cut.radius)
             blockers.append({bounds=bounds,inverse=Transform3D(cut.frame,cut.origin).inverse()})
-        root.set_meta("life_field",{rim=rim,boxes=blockers,keys_by_part={0:crystals.coords}})
+        root.set_meta("life_field",{rim=rim,boxes=blockers,keys_by_part={0:crystals.coords},flower_limit=150000})
     # No companion yet. Measure the actual horizontal disk to the lip
     # and all projected triangles before reserving a share of the best one.
     var rows := _spread(samples)

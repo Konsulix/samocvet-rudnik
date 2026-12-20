@@ -1,0 +1,2001 @@
+seed,composition,rock,genes,irid_area,buds
+1,cluster,compact,,0.000000000,0
+2,spire,medium,,0.000000000,0
+3,cluster,medium,,0.000000000,0
+4,cluster,wide,druzy,0.000000000,0
+5,ridge,compact,octahedra zoned,0.000000000,0
+6,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+7,spire,wide,irid limonite zoned,0.066607061,0
+8,spire,medium,irid silver,0.109387628,0
+9,pyritohedron,wide,pyritohedron,0.000000000,0
+10,hopper,wide,hopper limonite zoned,0.000000000,0
+11,cluster,wide,anomaly sprout,0.000000000,7
+12,pyritohedron,wide,pyritohedron,0.000000000,0
+13,free_cube,none,floater,0.000000000,0
+14,spire,wide,limonite,0.000000000,0
+15,cluster,compact,irid zoned,0.141033201,0
+16,hopper,wide,hopper,0.000000000,0
+17,free_cube,none,floater zoned,0.000000000,0
+18,cluster,wide,silver,0.000000000,0
+19,ridge,wide,octahedra irid zoned,0.099827868,0
+20,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+21,sun,compact,sun limonite druzy,0.000000000,0
+22,cluster,medium,irid sprout,0.174243984,7
+23,cluster,wide,,0.000000000,0
+24,frame,compact,atypical irid coral,0.052799461,0
+25,hopper,medium,hopper irid silver,0.091230712,0
+26,free_cube,none,floater,0.000000000,0
+27,frame,wide,atypical irid druzy,0.067530789,0
+28,spire,medium,irid,0.083827378,0
+29,hopper,compact,hopper,0.000000000,0
+30,cluster,medium,irid,0.076603779,0
+31,frame,wide,atypical limonite silver,0.000000000,0
+32,cluster,wide,silver,0.000000000,0
+33,pyritohedron,medium,pyritohedron silver,0.000000000,0
+34,ridge,wide,octahedra coral,0.000000000,0
+35,spire,medium,coral,0.000000000,0
+36,frame,wide,atypical,0.000000000,0
+37,spire,compact,limonite,0.000000000,0
+38,pyritohedron,medium,pyritohedron bubbles,0.000000000,0
+39,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+40,ridge,medium,octahedra druzy coral,0.000000000,0
+41,hopper,wide,hopper,0.000000000,0
+42,pyritohedron,compact,pyritohedron limonite,0.000000000,0
+43,frame,wide,atypical,0.000000000,0
+44,free_cube,none,floater anomaly,0.000000000,0
+45,spire,medium,,0.000000000,0
+46,ridge,medium,octahedra druzy silver,0.000000000,0
+47,pyritohedron,wide,pyritohedron,0.000000000,0
+48,pyritohedron,wide,pyritohedron,0.000000000,0
+49,pyritohedron,compact,pyritohedron bubbles,0.000000000,0
+50,cluster,compact,,0.000000000,0
+51,spire,medium,,0.000000000,0
+52,sun,medium,sun irid zoned sprout,0.118435616,6
+53,spire,medium,druzy,0.000000000,0
+54,cluster,medium,,0.000000000,0
+55,sun,wide,sun,0.000000000,0
+56,cluster,medium,bubbles,0.000000000,0
+57,ridge,medium,octahedra silver coral,0.000000000,0
+58,cluster,wide,,0.000000000,0
+59,cluster,medium,irid,0.111701542,0
+60,cluster,medium,druzy bubbles,0.000000000,0
+61,spire,compact,,0.000000000,0
+62,cluster,compact,,0.000000000,0
+63,free_cube,none,floater,0.000000000,0
+64,ridge,wide,octahedra,0.000000000,0
+65,pyritohedron,medium,pyritohedron bubbles,0.000000000,0
+66,sun,medium,sun,0.000000000,0
+67,ridge,wide,octahedra limonite zoned,0.000000000,0
+68,cluster,medium,druzy,0.000000000,0
+69,free_cube,none,floater,0.000000000,0
+70,pyritohedron,wide,pyritohedron silver,0.000000000,0
+71,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+72,pyritohedron,medium,pyritohedron limonite silver zoned,0.000000000,0
+73,cluster,wide,,0.000000000,0
+74,sun,wide,sun,0.000000000,0
+75,ridge,medium,octahedra,0.000000000,0
+76,cluster,wide,,0.000000000,0
+77,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+78,spire,wide,,0.000000000,0
+79,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+80,ridge,medium,octahedra,0.000000000,0
+81,cluster,wide,,0.000000000,0
+82,sun,medium,sun,0.000000000,0
+83,spire,wide,,0.000000000,0
+84,cluster,wide,bubbles,0.000000000,0
+85,cluster,medium,druzy silver zoned anomaly,0.000000000,0
+86,sun,medium,sun anomaly,0.000000000,0
+87,spire,wide,,0.000000000,0
+88,pyritohedron,compact,pyritohedron irid,0.109331353,0
+89,cluster,medium,,0.000000000,0
+90,pyritohedron,wide,pyritohedron limonite anomaly,0.000000000,0
+91,hopper,wide,hopper irid silver,0.104961059,0
+92,ridge,wide,octahedra irid druzy,0.104397908,0
+93,ridge,medium,octahedra,0.000000000,0
+94,pyritohedron,wide,pyritohedron druzy,0.000000000,0
+95,pyritohedron,medium,pyritohedron coral,0.000000000,0
+96,ridge,wide,octahedra,0.000000000,0
+97,free_cube,none,floater,0.000000000,0
+98,cluster,medium,druzy,0.000000000,0
+99,ridge,wide,octahedra silver,0.000000000,0
+100,cluster,wide,irid zoned anomaly,1.000000000,0
+101,spire,compact,silver,0.000000000,0
+102,cluster,wide,irid coral,0.168205863,0
+103,hopper,medium,hopper anomaly,0.000000000,0
+104,cluster,wide,irid,0.092030950,0
+105,hopper,medium,hopper irid zoned,0.083894276,0
+106,free_cube,none,floater,0.000000000,0
+107,sun,wide,sun anomaly,0.000000000,0
+108,cluster,compact,silver,0.000000000,0
+109,spire,compact,limonite druzy,0.000000000,0
+110,spire,wide,irid,0.077077311,0
+111,ridge,wide,octahedra,0.000000000,0
+112,cluster,wide,irid,0.092259188,0
+113,cluster,wide,,0.000000000,0
+114,pyritohedron,wide,pyritohedron,0.000000000,0
+115,cluster,medium,,0.000000000,0
+116,spire,wide,zoned coral,0.000000000,0
+117,sun,medium,sun,0.000000000,0
+118,pyritohedron,compact,pyritohedron sprout,0.000000000,7
+119,cluster,wide,,0.000000000,0
+120,cluster,wide,limonite druzy,0.000000000,0
+121,ridge,wide,octahedra bubbles,0.000000000,0
+122,ridge,wide,octahedra,0.000000000,0
+123,hopper,compact,hopper limonite zoned,0.000000000,0
+124,cluster,medium,zoned,0.000000000,0
+125,cluster,wide,,0.000000000,0
+126,sun,wide,sun irid,0.083567225,0
+127,cluster,medium,,0.000000000,0
+128,cluster,medium,,0.000000000,0
+129,spire,medium,druzy,0.000000000,0
+130,hopper,medium,hopper coral,0.000000000,0
+131,pyritohedron,compact,pyritohedron irid silver,0.111536742,0
+132,cluster,wide,irid,0.422417024,0
+133,pyritohedron,wide,pyritohedron irid limonite druzy,0.632589965,0
+134,cluster,medium,,0.000000000,0
+135,sun,wide,sun,0.000000000,0
+136,pyritohedron,medium,pyritohedron,0.000000000,0
+137,hopper,wide,hopper zoned,0.000000000,0
+138,cluster,compact,zoned,0.000000000,0
+139,cluster,medium,,0.000000000,0
+140,pyritohedron,compact,pyritohedron druzy sprout,0.000000000,8
+141,hopper,medium,hopper limonite zoned,0.000000000,0
+142,spire,wide,silver,0.000000000,0
+143,cluster,medium,irid,0.074408691,0
+144,frame,wide,atypical,0.000000000,0
+145,ridge,compact,octahedra,0.000000000,0
+146,cluster,compact,silver,0.000000000,0
+147,pyritohedron,wide,pyritohedron silver anomaly,0.000000000,0
+148,spire,medium,irid,0.058737630,0
+149,cluster,medium,zoned,0.000000000,0
+150,spire,wide,limonite,0.000000000,0
+151,ridge,wide,octahedra,0.000000000,0
+152,frame,wide,atypical druzy,0.000000000,0
+153,cluster,medium,druzy silver,0.000000000,0
+154,hopper,wide,hopper silver,0.000000000,0
+155,pyritohedron,compact,pyritohedron irid,0.103737537,0
+156,hopper,medium,hopper zoned,0.000000000,0
+157,cluster,medium,zoned,0.000000000,0
+158,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+159,sun,wide,sun,0.000000000,0
+160,sun,wide,sun limonite,0.000000000,0
+161,spire,wide,druzy zoned sprout,0.000000000,6
+162,spire,medium,sprout,0.000000000,8
+163,frame,compact,atypical irid,0.130731997,0
+164,free_cube,none,floater irid,0.143918864,0
+165,cluster,wide,silver,0.000000000,0
+166,hopper,compact,hopper,0.000000000,0
+167,ridge,compact,octahedra,0.000000000,0
+168,pyritohedron,compact,pyritohedron,0.000000000,0
+169,cluster,medium,,0.000000000,0
+170,ridge,wide,octahedra,0.000000000,0
+171,pyritohedron,wide,pyritohedron,0.000000000,0
+172,cluster,wide,irid,0.065852053,0
+173,pyritohedron,medium,pyritohedron,0.000000000,0
+174,sun,medium,sun coral,0.000000000,0
+175,frame,wide,atypical anomaly,0.000000000,0
+176,hopper,medium,hopper limonite druzy anomaly,0.000000000,0
+177,ridge,medium,octahedra,0.000000000,0
+178,spire,compact,irid sprout,0.159079465,5
+179,hopper,wide,hopper zoned bubbles,0.000000000,0
+180,hopper,medium,hopper druzy,0.000000000,0
+181,pyritohedron,medium,pyritohedron,0.000000000,0
+182,sun,medium,sun,0.000000000,0
+183,cluster,medium,sprout,0.000000000,7
+184,spire,compact,,0.000000000,0
+185,hopper,wide,hopper druzy,0.000000000,0
+186,pyritohedron,medium,pyritohedron,0.000000000,0
+187,ridge,wide,octahedra,0.000000000,0
+188,frame,medium,atypical irid zoned coral,0.144011087,0
+189,cluster,wide,irid silver coral,0.115630669,0
+190,ridge,compact,octahedra,0.000000000,0
+191,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+192,free_cube,none,floater,0.000000000,0
+193,cluster,compact,,0.000000000,0
+194,pyritohedron,compact,pyritohedron druzy,0.000000000,0
+195,hopper,compact,hopper,0.000000000,0
+196,pyritohedron,wide,pyritohedron bubbles,0.000000000,0
+197,hopper,compact,hopper,0.000000000,0
+198,ridge,compact,octahedra,0.000000000,0
+199,spire,medium,irid limonite,0.118554895,0
+200,hopper,wide,hopper,0.000000000,0
+201,cluster,wide,irid limonite zoned coral,0.619345876,0
+202,ridge,medium,octahedra irid,0.073035997,0
+203,hopper,compact,hopper,0.000000000,0
+204,spire,medium,irid,0.097101977,0
+205,sun,medium,sun limonite zoned,0.000000000,0
+206,cluster,compact,zoned,0.000000000,0
+207,pyritohedron,compact,pyritohedron irid,0.041405163,0
+208,ridge,wide,octahedra limonite,0.000000000,0
+209,hopper,compact,hopper anomaly,0.000000000,0
+210,cluster,wide,bubbles,0.000000000,0
+211,spire,compact,anomaly,0.000000000,0
+212,hopper,compact,hopper limonite,0.000000000,0
+213,cluster,wide,,0.000000000,0
+214,cluster,medium,druzy,0.000000000,0
+215,cluster,medium,irid anomaly,0.053079516,0
+216,cluster,medium,silver,0.000000000,0
+217,pyritohedron,wide,pyritohedron irid limonite zoned,0.073994165,0
+218,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+219,hopper,wide,hopper,0.000000000,0
+220,sun,wide,sun,0.000000000,0
+221,ridge,medium,octahedra sprout,0.000000000,7
+222,sun,wide,sun,0.000000000,0
+223,pyritohedron,wide,pyritohedron,0.000000000,0
+224,cluster,medium,anomaly sprout,0.000000000,7
+225,cluster,compact,druzy,0.000000000,0
+226,sun,medium,sun sprout,0.000000000,7
+227,cluster,wide,,0.000000000,0
+228,pyritohedron,wide,pyritohedron,0.000000000,0
+229,hopper,medium,hopper irid coral,1.000000000,0
+230,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+231,hopper,compact,hopper limonite druzy bubbles,0.000000000,0
+232,sun,compact,sun,0.000000000,0
+233,hopper,compact,hopper,0.000000000,0
+234,cluster,wide,,0.000000000,0
+235,pyritohedron,wide,pyritohedron,0.000000000,0
+236,ridge,wide,octahedra silver,0.000000000,0
+237,sun,medium,sun limonite,0.000000000,0
+238,frame,medium,atypical limonite,0.000000000,0
+239,ridge,medium,octahedra anomaly sprout,0.000000000,6
+240,frame,medium,atypical irid,0.084363392,0
+241,cluster,compact,irid coral,0.118564266,0
+242,sun,wide,sun irid zoned,0.090214959,0
+243,cluster,compact,druzy bubbles,0.000000000,0
+244,ridge,medium,octahedra,0.000000000,0
+245,spire,wide,anomaly,0.000000000,0
+246,pyritohedron,medium,pyritohedron irid sprout,0.135320930,7
+247,cluster,wide,,0.000000000,0
+248,ridge,medium,octahedra bubbles,0.000000000,0
+249,hopper,medium,hopper,0.000000000,0
+250,cluster,wide,,0.000000000,0
+251,pyritohedron,medium,pyritohedron limonite,0.000000000,0
+252,hopper,wide,hopper,0.000000000,0
+253,cluster,compact,limonite,0.000000000,0
+254,pyritohedron,medium,pyritohedron irid anomaly,1.000000000,0
+255,cluster,medium,silver zoned,0.000000000,0
+256,spire,wide,,0.000000000,0
+257,pyritohedron,compact,pyritohedron zoned coral,0.000000000,0
+258,cluster,compact,limonite,0.000000000,0
+259,frame,wide,atypical,0.000000000,0
+260,hopper,medium,hopper silver sprout,0.000000000,8
+261,cluster,compact,limonite,0.000000000,0
+262,cluster,wide,druzy,0.000000000,0
+263,free_cube,none,floater,0.000000000,0
+264,hopper,wide,hopper irid,0.125409974,0
+265,cluster,medium,irid coral,0.166306382,0
+266,cluster,compact,limonite,0.000000000,0
+267,pyritohedron,wide,pyritohedron,0.000000000,0
+268,frame,medium,atypical limonite zoned,0.000000000,0
+269,cluster,wide,druzy,0.000000000,0
+270,hopper,wide,hopper irid coral,0.078875803,0
+271,free_cube,none,floater irid,0.222540570,0
+272,sun,compact,sun silver bubbles,0.000000000,0
+273,cluster,wide,,0.000000000,0
+274,spire,medium,zoned sprout,0.000000000,7
+275,pyritohedron,wide,pyritohedron druzy,0.000000000,0
+276,frame,wide,atypical irid,0.092924651,0
+277,spire,medium,zoned,0.000000000,0
+278,pyritohedron,medium,pyritohedron silver,0.000000000,0
+279,pyritohedron,medium,pyritohedron limonite,0.000000000,0
+280,pyritohedron,compact,pyritohedron silver zoned,0.000000000,0
+281,sun,medium,sun druzy coral,0.000000000,0
+282,spire,medium,zoned,0.000000000,0
+283,cluster,compact,,0.000000000,0
+284,ridge,wide,octahedra,0.000000000,0
+285,cluster,wide,limonite druzy,0.000000000,0
+286,pyritohedron,medium,pyritohedron zoned,0.000000000,0
+287,spire,wide,limonite sprout,0.000000000,7
+288,cluster,medium,limonite zoned,0.000000000,0
+289,cluster,medium,irid zoned,0.150013568,0
+290,cluster,compact,,0.000000000,0
+291,pyritohedron,medium,pyritohedron,0.000000000,0
+292,sun,medium,sun irid silver zoned,0.051231820,0
+293,free_cube,none,floater,0.000000000,0
+294,pyritohedron,medium,pyritohedron irid coral,0.062173218,0
+295,ridge,medium,octahedra irid sprout,0.072395903,6
+296,sun,wide,sun druzy bubbles,0.000000000,0
+297,ridge,medium,octahedra,0.000000000,0
+298,spire,wide,druzy anomaly,0.000000000,0
+299,spire,wide,anomaly,0.000000000,0
+300,pyritohedron,compact,pyritohedron,0.000000000,0
+301,cluster,compact,coral,0.000000000,0
+302,ridge,wide,octahedra,0.000000000,0
+303,frame,medium,atypical,0.000000000,0
+304,frame,medium,atypical druzy coral,0.000000000,0
+305,cluster,medium,irid limonite bubbles,0.079973296,0
+306,cluster,compact,irid silver,0.052288670,0
+307,cluster,wide,,0.000000000,0
+308,free_cube,none,floater,0.000000000,0
+309,spire,compact,limonite,0.000000000,0
+310,sun,wide,sun zoned,0.000000000,0
+311,cluster,medium,irid,0.144380975,0
+312,frame,wide,atypical irid limonite,0.118443525,0
+313,ridge,medium,octahedra,0.000000000,0
+314,ridge,medium,octahedra silver sprout,0.000000000,8
+315,pyritohedron,compact,pyritohedron,0.000000000,0
+316,cluster,medium,druzy silver,0.000000000,0
+317,pyritohedron,compact,pyritohedron druzy zoned coral,0.000000000,0
+318,pyritohedron,wide,pyritohedron irid,0.047380824,0
+319,cluster,wide,druzy,0.000000000,0
+320,cluster,wide,druzy,0.000000000,0
+321,sun,compact,sun coral,0.000000000,0
+322,cluster,medium,sprout,0.000000000,8
+323,cluster,medium,anomaly,0.000000000,0
+324,cluster,compact,irid,0.071183446,0
+325,cluster,wide,limonite bubbles,0.000000000,0
+326,ridge,wide,octahedra zoned,0.000000000,0
+327,frame,wide,atypical,0.000000000,0
+328,ridge,compact,octahedra silver sprout,0.000000000,3
+329,pyritohedron,wide,pyritohedron coral,0.000000000,0
+330,sun,wide,sun irid zoned,0.079871221,0
+331,frame,wide,atypical bubbles,0.000000000,0
+332,sun,wide,sun silver,0.000000000,0
+333,ridge,compact,octahedra,0.000000000,0
+334,cluster,medium,limonite coral,0.000000000,0
+335,pyritohedron,medium,pyritohedron bubbles,0.000000000,0
+336,cluster,compact,sprout,0.000000000,6
+337,sun,medium,sun,0.000000000,0
+338,cluster,wide,irid,0.049836977,0
+339,ridge,wide,octahedra limonite,0.000000000,0
+340,free_cube,none,floater zoned,0.000000000,0
+341,cluster,medium,,0.000000000,0
+342,pyritohedron,wide,pyritohedron anomaly,0.000000000,0
+343,sun,wide,sun druzy,0.000000000,0
+344,cluster,medium,zoned anomaly,0.000000000,0
+345,cluster,wide,,0.000000000,0
+346,cluster,compact,,0.000000000,0
+347,frame,compact,atypical coral,0.000000000,0
+348,ridge,wide,octahedra,0.000000000,0
+349,spire,wide,sprout,0.000000000,7
+350,cluster,compact,,0.000000000,0
+351,frame,wide,atypical zoned,0.000000000,0
+352,hopper,medium,hopper,0.000000000,0
+353,pyritohedron,medium,pyritohedron irid,0.032634938,0
+354,pyritohedron,wide,pyritohedron,0.000000000,0
+355,cluster,wide,irid,0.167877290,0
+356,hopper,medium,hopper,0.000000000,0
+357,cluster,medium,druzy,0.000000000,0
+358,cluster,medium,bubbles,0.000000000,0
+359,cluster,wide,sprout,0.000000000,6
+360,sun,medium,sun irid druzy bubbles,0.048824180,0
+361,cluster,wide,anomaly,0.000000000,0
+362,free_cube,none,floater,0.000000000,0
+363,cluster,medium,druzy silver zoned,0.000000000,0
+364,pyritohedron,medium,pyritohedron druzy zoned bubbles,0.000000000,0
+365,cluster,compact,,0.000000000,0
+366,pyritohedron,medium,pyritohedron,0.000000000,0
+367,ridge,medium,octahedra,0.000000000,0
+368,ridge,medium,octahedra zoned bubbles,0.000000000,0
+369,frame,medium,atypical irid,1.000000000,0
+370,ridge,wide,octahedra druzy,0.000000000,0
+371,spire,wide,limonite zoned,0.000000000,0
+372,pyritohedron,wide,pyritohedron anomaly coral,0.000000000,0
+373,cluster,wide,,0.000000000,0
+374,cluster,wide,limonite silver,0.000000000,0
+375,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+376,frame,wide,atypical limonite,0.000000000,0
+377,pyritohedron,wide,pyritohedron irid anomaly,0.120740854,0
+378,cluster,compact,druzy silver,0.000000000,0
+379,pyritohedron,compact,pyritohedron,0.000000000,0
+380,sun,wide,sun druzy,0.000000000,0
+381,spire,wide,,0.000000000,0
+382,cluster,wide,,0.000000000,0
+383,cluster,compact,irid,0.081796788,0
+384,hopper,wide,hopper irid druzy zoned,0.069136872,0
+385,frame,medium,atypical zoned,0.000000000,0
+386,pyritohedron,compact,pyritohedron irid zoned,0.035987152,0
+387,ridge,wide,octahedra,0.000000000,0
+388,sun,wide,sun,0.000000000,0
+389,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+390,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+391,frame,wide,atypical coral,0.000000000,0
+392,spire,medium,silver,0.000000000,0
+393,spire,medium,,0.000000000,0
+394,hopper,medium,hopper zoned,0.000000000,0
+395,hopper,wide,hopper,0.000000000,0
+396,ridge,wide,octahedra,0.000000000,0
+397,cluster,medium,,0.000000000,0
+398,cluster,wide,,0.000000000,0
+399,frame,medium,atypical irid bubbles,0.082368064,0
+400,hopper,wide,hopper irid,0.106194519,0
+401,ridge,medium,octahedra,0.000000000,0
+402,sun,wide,sun irid bubbles,0.091978860,0
+403,pyritohedron,medium,pyritohedron irid zoned coral,0.114371601,0
+404,frame,compact,atypical coral,0.000000000,0
+405,spire,medium,,0.000000000,0
+406,sun,compact,sun,0.000000000,0
+407,cluster,wide,sprout,0.000000000,7
+408,cluster,wide,limonite zoned anomaly,0.000000000,0
+409,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+410,cluster,medium,irid,0.109594069,0
+411,cluster,medium,silver,0.000000000,0
+412,cluster,medium,coral,0.000000000,0
+413,ridge,compact,octahedra irid zoned,0.070879550,0
+414,cluster,compact,irid silver anomaly,0.110531199,0
+415,cluster,medium,,0.000000000,0
+416,ridge,wide,octahedra irid silver,0.140545152,0
+417,ridge,wide,octahedra,0.000000000,0
+418,pyritohedron,compact,pyritohedron irid,0.037758724,0
+419,pyritohedron,medium,pyritohedron druzy zoned bubbles,0.000000000,0
+420,pyritohedron,wide,pyritohedron druzy,0.000000000,0
+421,cluster,compact,irid limonite,0.160701215,0
+422,ridge,medium,octahedra,0.000000000,0
+423,sun,wide,sun anomaly,0.000000000,0
+424,free_pyritohedron,none,floater pyritohedron irid,1.000000000,0
+425,spire,compact,limonite silver,0.000000000,0
+426,cluster,compact,druzy zoned,0.000000000,0
+427,sun,wide,sun,0.000000000,0
+428,cluster,wide,irid,0.060127587,0
+429,cluster,medium,irid zoned,0.112575195,0
+430,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+431,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+432,cluster,medium,limonite coral,0.000000000,0
+433,frame,medium,atypical,0.000000000,0
+434,ridge,medium,octahedra silver,0.000000000,0
+435,pyritohedron,medium,pyritohedron silver zoned,0.000000000,0
+436,cluster,compact,irid bubbles,0.094092936,0
+437,cluster,compact,,0.000000000,0
+438,cluster,medium,zoned,0.000000000,0
+439,pyritohedron,medium,pyritohedron irid,0.081084522,0
+440,spire,medium,,0.000000000,0
+441,ridge,wide,octahedra,0.000000000,0
+442,spire,wide,zoned anomaly,0.000000000,0
+443,ridge,medium,octahedra,0.000000000,0
+444,cluster,wide,druzy silver coral,0.000000000,0
+445,free_cube,none,floater irid,0.192645848,0
+446,free_cube,none,floater,0.000000000,0
+447,pyritohedron,wide,pyritohedron,0.000000000,0
+448,frame,medium,atypical limonite,0.000000000,0
+449,cluster,wide,,0.000000000,0
+450,pyritohedron,compact,pyritohedron,0.000000000,0
+451,pyritohedron,wide,pyritohedron druzy coral,0.000000000,0
+452,ridge,medium,octahedra irid druzy coral,0.060271414,0
+453,cluster,wide,bubbles,0.000000000,0
+454,ridge,medium,octahedra bubbles,0.000000000,0
+455,cluster,wide,limonite,0.000000000,0
+456,spire,compact,,0.000000000,0
+457,cluster,wide,,0.000000000,0
+458,pyritohedron,medium,pyritohedron,0.000000000,0
+459,ridge,medium,octahedra limonite,0.000000000,0
+460,hopper,medium,hopper anomaly,0.000000000,0
+461,spire,wide,,0.000000000,0
+462,hopper,wide,hopper silver,0.000000000,0
+463,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+464,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+465,cluster,compact,irid,0.072447319,0
+466,spire,medium,bubbles,0.000000000,0
+467,cluster,wide,irid bubbles,0.118181157,0
+468,pyritohedron,compact,pyritohedron irid,0.546334589,0
+469,ridge,wide,octahedra silver,0.000000000,0
+470,cluster,wide,,0.000000000,0
+471,sun,wide,sun silver bubbles,0.000000000,0
+472,ridge,medium,octahedra,0.000000000,0
+473,hopper,compact,hopper irid,0.142170128,0
+474,spire,compact,limonite,0.000000000,0
+475,cluster,wide,,0.000000000,0
+476,spire,medium,irid,0.089874750,0
+477,ridge,medium,octahedra anomaly coral,0.000000000,0
+478,sun,medium,sun zoned,0.000000000,0
+479,hopper,medium,hopper limonite bubbles,0.000000000,0
+480,cluster,compact,,0.000000000,0
+481,cluster,wide,,0.000000000,0
+482,free_pyritohedron,none,floater pyritohedron irid,0.058718278,0
+483,cluster,wide,,0.000000000,0
+484,ridge,wide,octahedra sprout,0.000000000,8
+485,cluster,medium,limonite,0.000000000,0
+486,sun,compact,sun irid,0.037344962,0
+487,cluster,medium,zoned,0.000000000,0
+488,sun,medium,sun limonite,0.000000000,0
+489,cluster,compact,zoned anomaly,0.000000000,0
+490,sun,medium,sun,0.000000000,0
+491,hopper,wide,hopper irid,0.119346083,0
+492,ridge,wide,octahedra irid silver coral,1.000000000,0
+493,hopper,wide,hopper,0.000000000,0
+494,free_cube,none,floater,0.000000000,0
+495,hopper,compact,hopper irid limonite,0.486842171,0
+496,sun,wide,sun,0.000000000,0
+497,cluster,medium,limonite,0.000000000,0
+498,sun,medium,sun druzy,0.000000000,0
+499,hopper,medium,hopper irid,0.100173995,0
+500,cluster,medium,silver zoned bubbles,0.000000000,0
+501,spire,wide,druzy,0.000000000,0
+502,sun,wide,sun,0.000000000,0
+503,ridge,compact,octahedra anomaly,0.000000000,0
+504,cluster,wide,,0.000000000,0
+505,free_cube,none,floater irid,0.095366505,0
+506,cluster,compact,druzy bubbles,0.000000000,0
+507,hopper,wide,hopper druzy,0.000000000,0
+508,hopper,medium,hopper coral,0.000000000,0
+509,pyritohedron,wide,pyritohedron,0.000000000,0
+510,cluster,medium,,0.000000000,0
+511,frame,wide,atypical anomaly,0.000000000,0
+512,hopper,medium,hopper zoned,0.000000000,0
+513,hopper,wide,hopper bubbles,0.000000000,0
+514,hopper,wide,hopper bubbles,0.000000000,0
+515,ridge,wide,octahedra,0.000000000,0
+516,free_cube,none,floater,0.000000000,0
+517,cluster,medium,,0.000000000,0
+518,free_cube,none,floater,0.000000000,0
+519,cluster,wide,irid limonite,0.096290673,0
+520,ridge,medium,octahedra irid,0.089732816,0
+521,free_cube,none,floater irid,0.103045471,0
+522,frame,wide,atypical limonite,0.000000000,0
+523,pyritohedron,wide,pyritohedron bubbles,0.000000000,0
+524,hopper,compact,hopper limonite,0.000000000,0
+525,cluster,compact,,0.000000000,0
+526,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+527,cluster,medium,,0.000000000,0
+528,spire,wide,bubbles,0.000000000,0
+529,ridge,compact,octahedra zoned,0.000000000,0
+530,ridge,wide,octahedra bubbles,0.000000000,0
+531,ridge,compact,octahedra coral,0.000000000,0
+532,spire,wide,limonite silver,0.000000000,0
+533,hopper,medium,hopper irid,0.152139567,0
+534,cluster,medium,irid,0.140607091,0
+535,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+536,cluster,medium,limonite,0.000000000,0
+537,ridge,wide,octahedra anomaly,0.000000000,0
+538,pyritohedron,medium,pyritohedron irid,0.108544004,0
+539,free_cube,none,floater,0.000000000,0
+540,sun,medium,sun limonite,0.000000000,0
+541,free_cube,none,floater,0.000000000,0
+542,cluster,compact,limonite anomaly,0.000000000,0
+543,cluster,medium,limonite druzy,0.000000000,0
+544,cluster,medium,,0.000000000,0
+545,frame,medium,atypical irid,0.629400907,0
+546,cluster,compact,,0.000000000,0
+547,ridge,wide,octahedra coral,0.000000000,0
+548,spire,wide,druzy,0.000000000,0
+549,pyritohedron,medium,pyritohedron,0.000000000,0
+550,ridge,wide,octahedra anomaly bubbles,0.000000000,0
+551,ridge,medium,octahedra limonite silver anomaly,0.000000000,0
+552,sun,wide,sun limonite coral,0.000000000,0
+553,ridge,compact,octahedra zoned anomaly,0.000000000,0
+554,hopper,medium,hopper bubbles,0.000000000,0
+555,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+556,free_cube,none,floater,0.000000000,0
+557,cluster,compact,,0.000000000,0
+558,ridge,wide,octahedra,0.000000000,0
+559,hopper,wide,hopper limonite zoned,0.000000000,0
+560,ridge,wide,octahedra zoned,0.000000000,0
+561,frame,compact,atypical,0.000000000,0
+562,hopper,medium,hopper silver,0.000000000,0
+563,pyritohedron,wide,pyritohedron,0.000000000,0
+564,sun,medium,sun anomaly coral,0.000000000,0
+565,cluster,medium,,0.000000000,0
+566,spire,compact,silver,0.000000000,0
+567,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+568,frame,wide,atypical druzy coral,0.000000000,0
+569,cluster,medium,limonite sprout,0.000000000,7
+570,pyritohedron,compact,pyritohedron irid druzy anomaly,0.087216023,0
+571,cluster,medium,limonite,0.000000000,0
+572,cluster,wide,irid,0.449970858,0
+573,frame,compact,atypical,0.000000000,0
+574,frame,medium,atypical druzy zoned,0.000000000,0
+575,cluster,wide,,0.000000000,0
+576,pyritohedron,compact,pyritohedron,0.000000000,0
+577,sun,wide,sun,0.000000000,0
+578,ridge,compact,octahedra,0.000000000,0
+579,frame,compact,atypical,0.000000000,0
+580,cluster,wide,irid coral,0.100972063,0
+581,cluster,compact,,0.000000000,0
+582,cluster,wide,,0.000000000,0
+583,frame,medium,atypical zoned,0.000000000,0
+584,cluster,wide,zoned,0.000000000,0
+585,pyritohedron,compact,pyritohedron,0.000000000,0
+586,cluster,medium,silver,0.000000000,0
+587,hopper,compact,hopper irid limonite anomaly,0.100814440,0
+588,ridge,medium,octahedra,0.000000000,0
+589,cluster,compact,silver,0.000000000,0
+590,pyritohedron,medium,pyritohedron druzy zoned,0.000000000,0
+591,spire,wide,,0.000000000,0
+592,frame,medium,atypical,0.000000000,0
+593,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+594,cluster,wide,silver,0.000000000,0
+595,spire,medium,irid zoned,0.597284333,0
+596,free_cube,none,floater irid anomaly,0.118459544,0
+597,ridge,medium,octahedra irid,0.042859026,0
+598,spire,wide,zoned bubbles,0.000000000,0
+599,pyritohedron,medium,pyritohedron limonite,0.000000000,0
+600,sun,medium,sun,0.000000000,0
+601,cluster,medium,limonite zoned,0.000000000,0
+602,cluster,wide,irid,0.082621762,0
+603,cluster,wide,bubbles,0.000000000,0
+604,ridge,medium,octahedra,0.000000000,0
+605,free_pyritohedron,none,floater pyritohedron anomaly,0.000000000,0
+606,sun,medium,sun anomaly,0.000000000,0
+607,ridge,compact,octahedra,0.000000000,0
+608,hopper,medium,hopper druzy,0.000000000,0
+609,cluster,medium,zoned,0.000000000,0
+610,frame,medium,atypical zoned coral,0.000000000,0
+611,pyritohedron,medium,pyritohedron druzy silver,0.000000000,0
+612,cluster,medium,limonite zoned,0.000000000,0
+613,ridge,wide,octahedra silver zoned,0.000000000,0
+614,sun,wide,sun irid,0.061882340,0
+615,pyritohedron,wide,pyritohedron irid zoned bubbles,0.081467342,0
+616,cluster,medium,,0.000000000,0
+617,frame,wide,atypical,0.000000000,0
+618,cluster,wide,irid,0.147384383,0
+619,sun,wide,sun,0.000000000,0
+620,spire,medium,irid limonite zoned bubbles,0.117801074,0
+621,free_cube,none,floater zoned,0.000000000,0
+622,cluster,wide,zoned,0.000000000,0
+623,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+624,hopper,wide,hopper druzy,0.000000000,0
+625,pyritohedron,compact,pyritohedron irid silver,0.048401916,0
+626,sun,wide,sun druzy silver,0.000000000,0
+627,pyritohedron,wide,pyritohedron silver,0.000000000,0
+628,ridge,compact,octahedra druzy,0.000000000,0
+629,frame,wide,atypical anomaly,0.000000000,0
+630,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+631,free_pyritohedron,none,floater pyritohedron anomaly,0.000000000,0
+632,cluster,wide,,0.000000000,0
+633,frame,wide,atypical silver sprout,0.000000000,7
+634,cluster,wide,zoned coral,0.000000000,0
+635,ridge,medium,octahedra,0.000000000,0
+636,hopper,medium,hopper,0.000000000,0
+637,cluster,wide,druzy,0.000000000,0
+638,free_cube,none,floater,0.000000000,0
+639,pyritohedron,compact,pyritohedron,0.000000000,0
+640,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+641,cluster,compact,silver,0.000000000,0
+642,pyritohedron,medium,pyritohedron zoned,0.000000000,0
+643,cluster,wide,bubbles,0.000000000,0
+644,ridge,medium,octahedra,0.000000000,0
+645,pyritohedron,medium,pyritohedron,0.000000000,0
+646,ridge,medium,octahedra druzy,0.000000000,0
+647,pyritohedron,wide,pyritohedron silver,0.000000000,0
+648,hopper,medium,hopper,0.000000000,0
+649,free_cube,none,floater zoned,0.000000000,0
+650,cluster,compact,silver,0.000000000,0
+651,cluster,wide,druzy,0.000000000,0
+652,cluster,medium,silver,0.000000000,0
+653,pyritohedron,compact,pyritohedron,0.000000000,0
+654,free_cube,none,floater,0.000000000,0
+655,cluster,medium,,0.000000000,0
+656,cluster,medium,,0.000000000,0
+657,cluster,compact,druzy,0.000000000,0
+658,frame,compact,atypical,0.000000000,0
+659,cluster,compact,,0.000000000,0
+660,cluster,wide,irid limonite,1.000000000,0
+661,cluster,wide,zoned coral,0.000000000,0
+662,sun,medium,sun druzy,0.000000000,0
+663,cluster,wide,limonite,0.000000000,0
+664,ridge,wide,octahedra silver,0.000000000,0
+665,sun,medium,sun irid zoned,0.048842033,0
+666,cluster,wide,irid,0.113910864,0
+667,hopper,wide,hopper druzy,0.000000000,0
+668,ridge,compact,octahedra irid bubbles,0.103585788,0
+669,ridge,wide,octahedra,0.000000000,0
+670,spire,wide,,0.000000000,0
+671,cluster,wide,anomaly sprout,0.000000000,7
+672,cluster,compact,zoned,0.000000000,0
+673,sun,compact,sun limonite,0.000000000,0
+674,cluster,medium,irid,0.117050881,0
+675,ridge,compact,octahedra irid sprout,0.059898808,6
+676,ridge,medium,octahedra,0.000000000,0
+677,pyritohedron,medium,pyritohedron,0.000000000,0
+678,pyritohedron,wide,pyritohedron druzy silver,0.000000000,0
+679,spire,wide,silver zoned sprout,0.000000000,8
+680,cluster,compact,zoned,0.000000000,0
+681,cluster,wide,irid,0.140369083,0
+682,cluster,wide,limonite,0.000000000,0
+683,cluster,wide,,0.000000000,0
+684,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+685,free_cube,none,floater,0.000000000,0
+686,ridge,wide,octahedra limonite,0.000000000,0
+687,cluster,medium,bubbles,0.000000000,0
+688,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+689,frame,wide,atypical,0.000000000,0
+690,ridge,wide,octahedra limonite,0.000000000,0
+691,sun,wide,sun irid,0.084569019,0
+692,cluster,medium,zoned,0.000000000,0
+693,pyritohedron,medium,pyritohedron,0.000000000,0
+694,ridge,compact,octahedra limonite,0.000000000,0
+695,spire,wide,zoned anomaly,0.000000000,0
+696,cluster,medium,,0.000000000,0
+697,cluster,compact,irid,0.079072570,0
+698,pyritohedron,medium,pyritohedron,0.000000000,0
+699,free_cube,none,floater,0.000000000,0
+700,cluster,wide,,0.000000000,0
+701,pyritohedron,medium,pyritohedron limonite bubbles,0.000000000,0
+702,cluster,wide,,0.000000000,0
+703,pyritohedron,medium,pyritohedron irid,0.081890566,0
+704,spire,compact,irid druzy zoned,0.579798082,0
+705,free_cube,none,floater irid,0.090730991,0
+706,cluster,medium,irid limonite zoned anomaly,0.088864029,0
+707,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+708,cluster,wide,coral,0.000000000,0
+709,cluster,wide,silver,0.000000000,0
+710,pyritohedron,compact,pyritohedron irid zoned,0.117710565,0
+711,cluster,medium,druzy,0.000000000,0
+712,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+713,cluster,wide,irid druzy,0.141550413,0
+714,pyritohedron,wide,pyritohedron,0.000000000,0
+715,ridge,wide,octahedra irid coral,0.122948283,0
+716,sun,compact,sun irid coral,0.104111312,0
+717,cluster,medium,,0.000000000,0
+718,hopper,wide,hopper coral,0.000000000,0
+719,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+720,free_cube,none,floater,0.000000000,0
+721,cluster,medium,coral,0.000000000,0
+722,hopper,medium,hopper bubbles,0.000000000,0
+723,hopper,wide,hopper,0.000000000,0
+724,spire,medium,irid,0.051596613,0
+725,ridge,compact,octahedra limonite,0.000000000,0
+726,frame,compact,atypical,0.000000000,0
+727,hopper,medium,hopper irid limonite,0.070144155,0
+728,hopper,wide,hopper limonite druzy,0.000000000,0
+729,frame,compact,atypical,0.000000000,0
+730,pyritohedron,wide,pyritohedron coral,0.000000000,0
+731,spire,wide,,0.000000000,0
+732,cluster,compact,,0.000000000,0
+733,sun,wide,sun,0.000000000,0
+734,sun,wide,sun,0.000000000,0
+735,spire,wide,anomaly,0.000000000,0
+736,ridge,compact,octahedra,0.000000000,0
+737,spire,wide,,0.000000000,0
+738,cluster,wide,,0.000000000,0
+739,pyritohedron,medium,pyritohedron zoned anomaly sprout,0.000000000,8
+740,cluster,medium,limonite bubbles,0.000000000,0
+741,cluster,wide,,0.000000000,0
+742,ridge,wide,octahedra druzy,0.000000000,0
+743,cluster,medium,irid,0.100366245,0
+744,ridge,wide,octahedra,0.000000000,0
+745,hopper,medium,hopper,0.000000000,0
+746,hopper,medium,hopper bubbles,0.000000000,0
+747,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+748,ridge,wide,octahedra irid zoned bubbles,0.204116689,0
+749,cluster,medium,irid,0.059308819,0
+750,spire,medium,,0.000000000,0
+751,cluster,medium,,0.000000000,0
+752,ridge,compact,octahedra sprout,0.000000000,7
+753,spire,medium,,0.000000000,0
+754,sun,wide,sun,0.000000000,0
+755,cluster,compact,,0.000000000,0
+756,pyritohedron,compact,pyritohedron,0.000000000,0
+757,hopper,medium,hopper,0.000000000,0
+758,ridge,compact,octahedra anomaly,0.000000000,0
+759,pyritohedron,wide,pyritohedron,0.000000000,0
+760,cluster,compact,,0.000000000,0
+761,cluster,medium,,0.000000000,0
+762,ridge,compact,octahedra,0.000000000,0
+763,hopper,wide,hopper anomaly bubbles,0.000000000,0
+764,cluster,medium,irid druzy,0.522588501,0
+765,cluster,medium,,0.000000000,0
+766,hopper,medium,hopper limonite anomaly coral,0.000000000,0
+767,cluster,wide,limonite,0.000000000,0
+768,hopper,medium,hopper limonite,0.000000000,0
+769,pyritohedron,wide,pyritohedron,0.000000000,0
+770,pyritohedron,wide,pyritohedron,0.000000000,0
+771,spire,wide,limonite coral,0.000000000,0
+772,frame,compact,atypical,0.000000000,0
+773,cluster,wide,,0.000000000,0
+774,hopper,wide,hopper irid,0.139091723,0
+775,cluster,wide,,0.000000000,0
+776,pyritohedron,compact,pyritohedron druzy zoned,0.000000000,0
+777,pyritohedron,medium,pyritohedron limonite zoned,0.000000000,0
+778,cluster,medium,irid,0.050738551,0
+779,cluster,wide,,0.000000000,0
+780,ridge,medium,octahedra,0.000000000,0
+781,pyritohedron,wide,pyritohedron irid limonite,0.084002639,0
+782,cluster,medium,,0.000000000,0
+783,free_cube,none,floater,0.000000000,0
+784,pyritohedron,medium,pyritohedron,0.000000000,0
+785,sun,wide,sun,0.000000000,0
+786,hopper,medium,hopper irid sprout,0.106492083,6
+787,pyritohedron,medium,pyritohedron zoned coral,0.000000000,0
+788,pyritohedron,wide,pyritohedron,0.000000000,0
+789,pyritohedron,wide,pyritohedron zoned anomaly,0.000000000,0
+790,ridge,medium,octahedra irid,0.106282901,0
+791,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+792,ridge,wide,octahedra coral,0.000000000,0
+793,hopper,medium,hopper limonite,0.000000000,0
+794,cluster,wide,irid,0.082816751,0
+795,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+796,frame,wide,atypical,0.000000000,0
+797,hopper,medium,hopper,0.000000000,0
+798,free_cube,none,floater,0.000000000,0
+799,cluster,medium,zoned,0.000000000,0
+800,ridge,wide,octahedra limonite,0.000000000,0
+801,pyritohedron,wide,pyritohedron limonite coral,0.000000000,0
+802,pyritohedron,wide,pyritohedron,0.000000000,0
+803,cluster,compact,anomaly bubbles,0.000000000,0
+804,ridge,medium,octahedra coral,0.000000000,0
+805,cluster,wide,,0.000000000,0
+806,sun,wide,sun sprout,0.000000000,7
+807,sun,wide,sun,0.000000000,0
+808,cluster,wide,,0.000000000,0
+809,cluster,wide,zoned,0.000000000,0
+810,cluster,medium,silver zoned,0.000000000,0
+811,ridge,wide,octahedra irid,0.094180998,0
+812,free_pyritohedron,none,floater pyritohedron anomaly,0.000000000,0
+813,ridge,wide,octahedra irid,0.190927591,0
+814,pyritohedron,wide,pyritohedron irid druzy,1.000000000,0
+815,cluster,compact,limonite druzy zoned,0.000000000,0
+816,spire,medium,zoned,0.000000000,0
+817,spire,compact,,0.000000000,0
+818,cluster,wide,limonite zoned,0.000000000,0
+819,ridge,medium,octahedra irid,0.158719938,0
+820,sun,compact,sun,0.000000000,0
+821,cluster,medium,limonite druzy,0.000000000,0
+822,ridge,compact,octahedra,0.000000000,0
+823,cluster,wide,irid,0.071833879,0
+824,pyritohedron,compact,pyritohedron,0.000000000,0
+825,hopper,compact,hopper,0.000000000,0
+826,spire,medium,irid zoned,0.032614670,0
+827,cluster,medium,silver,0.000000000,0
+828,ridge,medium,octahedra zoned anomaly,0.000000000,0
+829,pyritohedron,compact,pyritohedron irid druzy,0.056757665,0
+830,frame,wide,atypical,0.000000000,0
+831,cluster,compact,anomaly,0.000000000,0
+832,frame,medium,atypical,0.000000000,0
+833,cluster,medium,silver,0.000000000,0
+834,cluster,wide,limonite zoned,0.000000000,0
+835,cluster,medium,,0.000000000,0
+836,sun,compact,sun druzy,0.000000000,0
+837,spire,wide,druzy coral,0.000000000,0
+838,sun,medium,sun irid,0.100473766,0
+839,sun,medium,sun,0.000000000,0
+840,cluster,wide,coral,0.000000000,0
+841,hopper,wide,hopper irid,0.147302410,0
+842,ridge,wide,octahedra silver,0.000000000,0
+843,cluster,wide,anomaly,0.000000000,0
+844,cluster,wide,,0.000000000,0
+845,cluster,compact,limonite,0.000000000,0
+846,cluster,medium,,0.000000000,0
+847,ridge,wide,octahedra anomaly sprout,0.000000000,7
+848,cluster,medium,irid,0.561964074,0
+849,sun,compact,sun irid zoned,0.111638255,0
+850,hopper,medium,hopper irid,0.441927369,0
+851,sun,compact,sun,0.000000000,0
+852,spire,medium,coral,0.000000000,0
+853,free_cube,none,floater,0.000000000,0
+854,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+855,cluster,wide,druzy,0.000000000,0
+856,cluster,wide,,0.000000000,0
+857,pyritohedron,wide,pyritohedron,0.000000000,0
+858,ridge,compact,octahedra,0.000000000,0
+859,spire,wide,,0.000000000,0
+860,cluster,medium,zoned,0.000000000,0
+861,frame,wide,atypical irid limonite,0.062776447,0
+862,sun,medium,sun silver zoned bubbles,0.000000000,0
+863,ridge,medium,octahedra irid zoned,0.147391897,0
+864,hopper,compact,hopper druzy bubbles,0.000000000,0
+865,spire,wide,sprout,0.000000000,8
+866,sun,medium,sun irid,0.041099091,0
+867,hopper,medium,hopper,0.000000000,0
+868,sun,compact,sun,0.000000000,0
+869,cluster,compact,,0.000000000,0
+870,free_cube,none,floater zoned,0.000000000,0
+871,ridge,wide,octahedra zoned coral,0.000000000,0
+872,pyritohedron,wide,pyritohedron limonite anomaly,0.000000000,0
+873,hopper,compact,hopper druzy,0.000000000,0
+874,pyritohedron,compact,pyritohedron,0.000000000,0
+875,pyritohedron,wide,pyritohedron bubbles,0.000000000,0
+876,pyritohedron,medium,pyritohedron zoned coral,0.000000000,0
+877,cluster,wide,druzy,0.000000000,0
+878,cluster,wide,irid anomaly bubbles,0.106102983,0
+879,pyritohedron,compact,pyritohedron,0.000000000,0
+880,hopper,medium,hopper silver,0.000000000,0
+881,cluster,compact,sprout,0.000000000,5
+882,free_cube,none,floater,0.000000000,0
+883,frame,compact,atypical zoned,0.000000000,0
+884,frame,wide,atypical,0.000000000,0
+885,cluster,wide,limonite,0.000000000,0
+886,pyritohedron,medium,pyritohedron,0.000000000,0
+887,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+888,free_cube,none,floater,0.000000000,0
+889,hopper,wide,hopper irid,0.094167030,0
+890,pyritohedron,wide,pyritohedron coral,0.000000000,0
+891,sun,medium,sun zoned sprout,0.000000000,7
+892,hopper,wide,hopper irid druzy,0.315429959,0
+893,free_pyritohedron,none,floater pyritohedron irid anomaly,0.116826302,0
+894,cluster,wide,silver anomaly,0.000000000,0
+895,ridge,wide,octahedra druzy bubbles,0.000000000,0
+896,spire,medium,silver,0.000000000,0
+897,cluster,wide,druzy coral,0.000000000,0
+898,cluster,wide,anomaly,0.000000000,0
+899,cluster,medium,,0.000000000,0
+900,frame,compact,atypical irid,0.088672579,0
+901,cluster,wide,silver,0.000000000,0
+902,frame,medium,atypical druzy coral,0.000000000,0
+903,sun,wide,sun limonite silver,0.000000000,0
+904,pyritohedron,wide,pyritohedron bubbles,0.000000000,0
+905,pyritohedron,medium,pyritohedron zoned,0.000000000,0
+906,pyritohedron,compact,pyritohedron,0.000000000,0
+907,cluster,medium,,0.000000000,0
+908,ridge,medium,octahedra limonite,0.000000000,0
+909,cluster,compact,,0.000000000,0
+910,ridge,medium,octahedra silver,0.000000000,0
+911,hopper,wide,hopper irid limonite,0.092320901,0
+912,frame,medium,atypical zoned anomaly,0.000000000,0
+913,sun,compact,sun,0.000000000,0
+914,ridge,wide,octahedra,0.000000000,0
+915,sun,medium,sun sprout,0.000000000,7
+916,cluster,medium,,0.000000000,0
+917,sun,medium,sun limonite,0.000000000,0
+918,pyritohedron,wide,pyritohedron silver,0.000000000,0
+919,cluster,compact,irid bubbles,0.100618898,0
+920,cluster,compact,,0.000000000,0
+921,ridge,medium,octahedra,0.000000000,0
+922,hopper,medium,hopper silver,0.000000000,0
+923,cluster,compact,zoned,0.000000000,0
+924,sun,medium,sun silver,0.000000000,0
+925,frame,wide,atypical,0.000000000,0
+926,sun,wide,sun,0.000000000,0
+927,frame,wide,atypical anomaly,0.000000000,0
+928,ridge,wide,octahedra irid limonite bubbles,0.508715439,0
+929,cluster,compact,silver,0.000000000,0
+930,cluster,medium,,0.000000000,0
+931,ridge,medium,octahedra druzy bubbles,0.000000000,0
+932,ridge,wide,octahedra silver sprout,0.000000000,7
+933,sun,wide,sun irid,0.075645574,0
+934,spire,wide,bubbles,0.000000000,0
+935,frame,medium,atypical zoned bubbles,0.000000000,0
+936,frame,wide,atypical irid,0.205863716,0
+937,free_cube,none,floater,0.000000000,0
+938,frame,compact,atypical limonite,0.000000000,0
+939,pyritohedron,medium,pyritohedron irid zoned,0.088738405,0
+940,cluster,compact,irid,0.095542950,0
+941,frame,compact,atypical druzy bubbles,0.000000000,0
+942,frame,compact,atypical,0.000000000,0
+943,pyritohedron,wide,pyritohedron anomaly,0.000000000,0
+944,cluster,medium,irid zoned,0.515408811,0
+945,cluster,wide,,0.000000000,0
+946,hopper,compact,hopper,0.000000000,0
+947,frame,wide,atypical irid,1.000000000,0
+948,spire,medium,druzy,0.000000000,0
+949,pyritohedron,compact,pyritohedron bubbles,0.000000000,0
+950,cluster,wide,zoned,0.000000000,0
+951,frame,medium,atypical,0.000000000,0
+952,cluster,wide,zoned,0.000000000,0
+953,free_pyritohedron,none,floater pyritohedron anomaly,0.000000000,0
+954,cluster,wide,,0.000000000,0
+955,sun,medium,sun coral,0.000000000,0
+956,cluster,wide,,0.000000000,0
+957,hopper,medium,hopper,0.000000000,0
+958,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+959,ridge,medium,octahedra,0.000000000,0
+960,free_cube,none,floater,0.000000000,0
+961,pyritohedron,wide,pyritohedron,0.000000000,0
+962,cluster,wide,coral,0.000000000,0
+963,sun,wide,sun druzy,0.000000000,0
+964,pyritohedron,compact,pyritohedron druzy,0.000000000,0
+965,sun,medium,sun irid limonite,0.054174340,0
+966,free_cube,none,floater,0.000000000,0
+967,frame,wide,atypical irid limonite,0.089268494,0
+968,ridge,medium,octahedra,0.000000000,0
+969,spire,medium,,0.000000000,0
+970,cluster,medium,zoned,0.000000000,0
+971,spire,wide,irid silver zoned,0.153176069,0
+972,cluster,medium,,0.000000000,0
+973,free_cube,none,floater anomaly,0.000000000,0
+974,sun,wide,sun anomaly coral,0.000000000,0
+975,frame,medium,atypical,0.000000000,0
+976,ridge,medium,octahedra irid,0.103478549,0
+977,pyritohedron,wide,pyritohedron silver anomaly,0.000000000,0
+978,sun,medium,sun,0.000000000,0
+979,spire,wide,,0.000000000,0
+980,pyritohedron,compact,pyritohedron,0.000000000,0
+981,cluster,medium,zoned,0.000000000,0
+982,pyritohedron,wide,pyritohedron,0.000000000,0
+983,ridge,wide,octahedra irid silver,0.085266594,0
+984,spire,medium,,0.000000000,0
+985,spire,compact,,0.000000000,0
+986,spire,wide,irid limonite silver,0.177184200,0
+987,ridge,wide,octahedra irid sprout,0.108282595,7
+988,ridge,medium,octahedra,0.000000000,0
+989,ridge,medium,octahedra zoned,0.000000000,0
+990,ridge,compact,octahedra,0.000000000,0
+991,ridge,wide,octahedra irid druzy,0.097683768,0
+992,pyritohedron,medium,pyritohedron zoned,0.000000000,0
+993,cluster,medium,limonite druzy silver bubbles,0.000000000,0
+994,cluster,medium,,0.000000000,0
+995,free_cube,none,floater anomaly,0.000000000,0
+996,cluster,medium,druzy,0.000000000,0
+997,frame,compact,atypical silver,0.000000000,0
+998,cluster,medium,,0.000000000,0
+999,pyritohedron,wide,pyritohedron,0.000000000,0
+1000,pyritohedron,wide,pyritohedron irid,0.092946154,0
+1001,free_cube,none,floater irid anomaly,0.162962216,0
+1002,hopper,medium,hopper,0.000000000,0
+1003,pyritohedron,medium,pyritohedron,0.000000000,0
+1004,spire,medium,limonite,0.000000000,0
+1005,ridge,compact,octahedra,0.000000000,0
+1006,pyritohedron,compact,pyritohedron zoned,0.000000000,0
+1007,cluster,medium,irid,0.099082151,0
+1008,sun,medium,sun zoned anomaly,0.000000000,0
+1009,ridge,wide,octahedra,0.000000000,0
+1010,ridge,wide,octahedra coral,0.000000000,0
+1011,ridge,medium,octahedra irid silver,0.135271293,0
+1012,hopper,medium,hopper silver bubbles,0.000000000,0
+1013,free_cube,none,floater,0.000000000,0
+1014,ridge,wide,octahedra limonite zoned,0.000000000,0
+1015,cluster,compact,,0.000000000,0
+1016,cluster,wide,,0.000000000,0
+1017,hopper,medium,hopper,0.000000000,0
+1018,cluster,compact,irid limonite,1.000000000,0
+1019,hopper,compact,hopper,0.000000000,0
+1020,pyritohedron,medium,pyritohedron anomaly,0.000000000,0
+1021,cluster,compact,irid,0.067719796,0
+1022,frame,medium,atypical,0.000000000,0
+1023,ridge,wide,octahedra sprout,0.000000000,8
+1024,cluster,wide,zoned,0.000000000,0
+1025,cluster,wide,zoned,0.000000000,0
+1026,cluster,compact,,0.000000000,0
+1027,cluster,wide,zoned,0.000000000,0
+1028,ridge,medium,octahedra,0.000000000,0
+1029,cluster,compact,sprout,0.000000000,8
+1030,free_cube,none,floater zoned,0.000000000,0
+1031,pyritohedron,compact,pyritohedron,0.000000000,0
+1032,hopper,medium,hopper druzy sprout,0.000000000,6
+1033,spire,wide,zoned,0.000000000,0
+1034,cluster,wide,zoned,0.000000000,0
+1035,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1036,hopper,medium,hopper,0.000000000,0
+1037,pyritohedron,wide,pyritohedron druzy bubbles,0.000000000,0
+1038,sun,medium,sun,0.000000000,0
+1039,cluster,wide,,0.000000000,0
+1040,cluster,wide,,0.000000000,0
+1041,cluster,medium,druzy,0.000000000,0
+1042,pyritohedron,wide,pyritohedron,0.000000000,0
+1043,spire,medium,bubbles,0.000000000,0
+1044,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1045,spire,wide,bubbles,0.000000000,0
+1046,cluster,wide,limonite,0.000000000,0
+1047,hopper,medium,hopper silver,0.000000000,0
+1048,frame,medium,atypical zoned,0.000000000,0
+1049,cluster,wide,limonite,0.000000000,0
+1050,free_cube,none,floater,0.000000000,0
+1051,frame,wide,atypical irid zoned,0.136252921,0
+1052,hopper,medium,hopper,0.000000000,0
+1053,cluster,medium,irid silver,0.163067469,0
+1054,frame,medium,atypical silver zoned bubbles,0.000000000,0
+1055,ridge,medium,octahedra anomaly coral,0.000000000,0
+1056,pyritohedron,medium,pyritohedron irid coral,0.329243352,0
+1057,frame,medium,atypical sprout,0.000000000,7
+1058,pyritohedron,medium,pyritohedron limonite,0.000000000,0
+1059,hopper,wide,hopper,0.000000000,0
+1060,sun,wide,sun irid sprout,0.252039872,8
+1061,hopper,wide,hopper limonite silver,0.000000000,0
+1062,cluster,wide,druzy,0.000000000,0
+1063,cluster,wide,irid bubbles,0.094292907,0
+1064,cluster,compact,irid silver,0.090092400,0
+1065,pyritohedron,compact,pyritohedron,0.000000000,0
+1066,cluster,medium,zoned,0.000000000,0
+1067,cluster,compact,silver,0.000000000,0
+1068,hopper,wide,hopper silver,0.000000000,0
+1069,ridge,compact,octahedra bubbles,0.000000000,0
+1070,spire,wide,,0.000000000,0
+1071,cluster,medium,limonite,0.000000000,0
+1072,cluster,wide,irid,0.080890121,0
+1073,sun,medium,sun,0.000000000,0
+1074,frame,wide,atypical coral,0.000000000,0
+1075,hopper,wide,hopper,0.000000000,0
+1076,cluster,medium,,0.000000000,0
+1077,cluster,compact,irid,0.151680311,0
+1078,ridge,compact,octahedra druzy silver anomaly,0.000000000,0
+1079,ridge,compact,octahedra irid limonite coral,0.092226753,0
+1080,hopper,wide,hopper coral,0.000000000,0
+1081,spire,wide,irid bubbles,0.085554343,0
+1082,hopper,compact,hopper silver,0.000000000,0
+1083,pyritohedron,wide,pyritohedron limonite coral,0.000000000,0
+1084,sun,wide,sun,0.000000000,0
+1085,ridge,compact,octahedra,0.000000000,0
+1086,sun,wide,sun,0.000000000,0
+1087,pyritohedron,wide,pyritohedron silver,0.000000000,0
+1088,frame,wide,atypical bubbles,0.000000000,0
+1089,cluster,wide,silver zoned,0.000000000,0
+1090,spire,wide,silver zoned coral,0.000000000,0
+1091,ridge,wide,octahedra irid silver coral,0.151831466,0
+1092,hopper,wide,hopper anomaly,0.000000000,0
+1093,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1094,frame,medium,atypical,0.000000000,0
+1095,cluster,wide,irid zoned,0.270503310,0
+1096,ridge,compact,octahedra irid limonite druzy,0.577327357,0
+1097,cluster,medium,bubbles,0.000000000,0
+1098,cluster,wide,anomaly,0.000000000,0
+1099,frame,wide,atypical,0.000000000,0
+1100,cluster,wide,druzy sprout,0.000000000,6
+1101,sun,compact,sun,0.000000000,0
+1102,pyritohedron,wide,pyritohedron,0.000000000,0
+1103,pyritohedron,wide,pyritohedron druzy,0.000000000,0
+1104,cluster,wide,silver coral,0.000000000,0
+1105,spire,medium,,0.000000000,0
+1106,ridge,compact,octahedra irid silver,0.107042911,0
+1107,pyritohedron,compact,pyritohedron silver,0.000000000,0
+1108,free_cube,none,floater,0.000000000,0
+1109,spire,medium,,0.000000000,0
+1110,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1111,cluster,medium,druzy,0.000000000,0
+1112,free_cube,none,floater,0.000000000,0
+1113,cluster,wide,,0.000000000,0
+1114,spire,medium,druzy zoned,0.000000000,0
+1115,spire,medium,druzy,0.000000000,0
+1116,free_cube,none,floater,0.000000000,0
+1117,pyritohedron,medium,pyritohedron silver,0.000000000,0
+1118,pyritohedron,wide,pyritohedron bubbles,0.000000000,0
+1119,pyritohedron,medium,pyritohedron limonite druzy anomaly coral,0.000000000,0
+1120,spire,medium,,0.000000000,0
+1121,ridge,medium,octahedra silver,0.000000000,0
+1122,cluster,wide,,0.000000000,0
+1123,hopper,wide,hopper irid silver,0.103996894,0
+1124,cluster,medium,,0.000000000,0
+1125,pyritohedron,wide,pyritohedron coral,0.000000000,0
+1126,pyritohedron,wide,pyritohedron anomaly,0.000000000,0
+1127,cluster,medium,,0.000000000,0
+1128,free_cube,none,floater,0.000000000,0
+1129,pyritohedron,compact,pyritohedron coral,0.000000000,0
+1130,cluster,compact,,0.000000000,0
+1131,sun,medium,sun,0.000000000,0
+1132,spire,medium,limonite,0.000000000,0
+1133,spire,wide,limonite bubbles,0.000000000,0
+1134,free_cube,none,floater,0.000000000,0
+1135,frame,wide,atypical druzy,0.000000000,0
+1136,cluster,wide,limonite,0.000000000,0
+1137,ridge,wide,octahedra bubbles,0.000000000,0
+1138,spire,wide,silver,0.000000000,0
+1139,ridge,wide,octahedra,0.000000000,0
+1140,pyritohedron,medium,pyritohedron,0.000000000,0
+1141,frame,medium,atypical irid druzy,1.000000000,0
+1142,free_pyritohedron,none,floater pyritohedron irid,1.000000000,0
+1143,cluster,compact,zoned coral,0.000000000,0
+1144,pyritohedron,medium,pyritohedron coral,0.000000000,0
+1145,pyritohedron,medium,pyritohedron coral,0.000000000,0
+1146,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+1147,cluster,wide,,0.000000000,0
+1148,free_cube,none,floater anomaly,0.000000000,0
+1149,spire,wide,irid zoned,0.103889856,0
+1150,pyritohedron,medium,pyritohedron druzy zoned sprout,0.000000000,7
+1151,cluster,medium,sprout,0.000000000,7
+1152,cluster,wide,,0.000000000,0
+1153,ridge,wide,octahedra limonite,0.000000000,0
+1154,sun,compact,sun silver,0.000000000,0
+1155,sun,wide,sun zoned,0.000000000,0
+1156,cluster,wide,,0.000000000,0
+1157,hopper,wide,hopper,0.000000000,0
+1158,sun,compact,sun druzy,0.000000000,0
+1159,ridge,wide,octahedra zoned,0.000000000,0
+1160,cluster,wide,zoned coral,0.000000000,0
+1161,cluster,medium,irid,1.000000000,0
+1162,ridge,compact,octahedra silver,0.000000000,0
+1163,cluster,compact,,0.000000000,0
+1164,cluster,wide,irid zoned,0.139661444,0
+1165,pyritohedron,wide,pyritohedron irid,0.041746031,0
+1166,pyritohedron,compact,pyritohedron silver,0.000000000,0
+1167,sun,medium,sun irid sprout,0.140285406,6
+1168,cluster,medium,irid,0.044370430,0
+1169,cluster,medium,sprout,0.000000000,6
+1170,cluster,medium,irid anomaly,1.000000000,0
+1171,ridge,medium,octahedra irid,0.067458648,0
+1172,cluster,compact,irid zoned,0.098186342,0
+1173,cluster,wide,silver zoned bubbles,0.000000000,0
+1174,ridge,medium,octahedra,0.000000000,0
+1175,sun,wide,sun zoned anomaly,0.000000000,0
+1176,pyritohedron,compact,pyritohedron irid coral,0.068004237,0
+1177,sun,medium,sun druzy,0.000000000,0
+1178,sun,medium,sun limonite zoned,0.000000000,0
+1179,cluster,medium,coral,0.000000000,0
+1180,cluster,compact,limonite,0.000000000,0
+1181,ridge,compact,octahedra irid coral,0.061211240,0
+1182,cluster,medium,anomaly,0.000000000,0
+1183,sun,medium,sun,0.000000000,0
+1184,ridge,medium,octahedra irid coral,0.163062256,0
+1185,spire,medium,zoned,0.000000000,0
+1186,cluster,medium,zoned,0.000000000,0
+1187,spire,wide,irid,0.070929608,0
+1188,pyritohedron,wide,pyritohedron limonite silver,0.000000000,0
+1189,pyritohedron,medium,pyritohedron silver zoned,0.000000000,0
+1190,cluster,medium,irid,0.120092107,0
+1191,cluster,wide,zoned,0.000000000,0
+1192,cluster,wide,,0.000000000,0
+1193,cluster,wide,zoned,0.000000000,0
+1194,pyritohedron,compact,pyritohedron,0.000000000,0
+1195,cluster,medium,limonite anomaly,0.000000000,0
+1196,ridge,wide,octahedra silver,0.000000000,0
+1197,free_cube,none,floater,0.000000000,0
+1198,ridge,wide,octahedra zoned,0.000000000,0
+1199,cluster,wide,druzy,0.000000000,0
+1200,hopper,wide,hopper anomaly,0.000000000,0
+1201,frame,compact,atypical bubbles,0.000000000,0
+1202,free_pyritohedron,none,floater pyritohedron irid zoned,0.157576802,0
+1203,cluster,wide,,0.000000000,0
+1204,sun,compact,sun silver,0.000000000,0
+1205,ridge,wide,octahedra zoned,0.000000000,0
+1206,spire,wide,anomaly,0.000000000,0
+1207,ridge,wide,octahedra,0.000000000,0
+1208,pyritohedron,wide,pyritohedron,0.000000000,0
+1209,frame,wide,atypical limonite,0.000000000,0
+1210,frame,compact,atypical irid,0.428793790,0
+1211,hopper,wide,hopper,0.000000000,0
+1212,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1213,cluster,medium,druzy silver,0.000000000,0
+1214,cluster,wide,druzy silver bubbles,0.000000000,0
+1215,ridge,wide,octahedra bubbles,0.000000000,0
+1216,cluster,wide,anomaly,0.000000000,0
+1217,cluster,medium,,0.000000000,0
+1218,cluster,compact,,0.000000000,0
+1219,sun,compact,sun,0.000000000,0
+1220,ridge,medium,octahedra irid,0.133396551,0
+1221,hopper,medium,hopper,0.000000000,0
+1222,pyritohedron,wide,pyritohedron,0.000000000,0
+1223,sun,medium,sun limonite,0.000000000,0
+1224,cluster,compact,,0.000000000,0
+1225,ridge,compact,octahedra,0.000000000,0
+1226,sun,wide,sun bubbles,0.000000000,0
+1227,hopper,wide,hopper,0.000000000,0
+1228,cluster,medium,bubbles,0.000000000,0
+1229,cluster,medium,limonite,0.000000000,0
+1230,spire,medium,zoned,0.000000000,0
+1231,cluster,wide,limonite,0.000000000,0
+1232,hopper,wide,hopper,0.000000000,0
+1233,cluster,medium,irid,0.109110444,0
+1234,ridge,wide,octahedra limonite,0.000000000,0
+1235,cluster,medium,druzy,0.000000000,0
+1236,sun,compact,sun silver,0.000000000,0
+1237,cluster,compact,irid limonite sprout,0.144673499,6
+1238,cluster,wide,zoned,0.000000000,0
+1239,pyritohedron,wide,pyritohedron anomaly bubbles,0.000000000,0
+1240,cluster,wide,limonite,0.000000000,0
+1241,free_cube,none,floater irid,0.107706826,0
+1242,sun,medium,sun anomaly,0.000000000,0
+1243,cluster,medium,coral,0.000000000,0
+1244,free_cube,none,floater irid,0.258194902,0
+1245,free_cube,none,floater irid,0.119097524,0
+1246,cluster,compact,sprout,0.000000000,6
+1247,ridge,compact,octahedra druzy,0.000000000,0
+1248,sun,medium,sun zoned,0.000000000,0
+1249,sun,wide,sun silver,0.000000000,0
+1250,cluster,wide,bubbles,0.000000000,0
+1251,sun,medium,sun,0.000000000,0
+1252,pyritohedron,wide,pyritohedron sprout,0.000000000,6
+1253,cluster,wide,coral,0.000000000,0
+1254,cluster,wide,,0.000000000,0
+1255,cluster,medium,limonite anomaly,0.000000000,0
+1256,cluster,medium,silver,0.000000000,0
+1257,frame,medium,atypical,0.000000000,0
+1258,pyritohedron,wide,pyritohedron,0.000000000,0
+1259,frame,wide,atypical silver,0.000000000,0
+1260,cluster,medium,sprout,0.000000000,8
+1261,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+1262,cluster,medium,,0.000000000,0
+1263,cluster,wide,irid,0.103524454,0
+1264,pyritohedron,medium,pyritohedron,0.000000000,0
+1265,sun,medium,sun limonite bubbles,0.000000000,0
+1266,spire,wide,irid limonite zoned,0.074599484,0
+1267,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1268,ridge,wide,octahedra irid zoned bubbles,0.183415681,0
+1269,free_pyritohedron,none,floater pyritohedron irid,0.149651147,0
+1270,cluster,wide,,0.000000000,0
+1271,frame,medium,atypical,0.000000000,0
+1272,cluster,medium,zoned,0.000000000,0
+1273,free_cube,none,floater,0.000000000,0
+1274,pyritohedron,compact,pyritohedron,0.000000000,0
+1275,cluster,compact,silver,0.000000000,0
+1276,cluster,compact,,0.000000000,0
+1277,cluster,medium,,0.000000000,0
+1278,sun,wide,sun,0.000000000,0
+1279,cluster,compact,irid,0.164659377,0
+1280,hopper,wide,hopper anomaly,0.000000000,0
+1281,sun,compact,sun,0.000000000,0
+1282,frame,wide,atypical anomaly,0.000000000,0
+1283,frame,compact,atypical bubbles,0.000000000,0
+1284,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1285,cluster,medium,limonite,0.000000000,0
+1286,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1287,cluster,compact,,0.000000000,0
+1288,pyritohedron,compact,pyritohedron,0.000000000,0
+1289,frame,medium,atypical irid coral,0.374678222,0
+1290,ridge,medium,octahedra silver zoned,0.000000000,0
+1291,cluster,medium,,0.000000000,0
+1292,cluster,wide,bubbles,0.000000000,0
+1293,ridge,medium,octahedra irid,0.148939448,0
+1294,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+1295,free_cube,none,floater zoned,0.000000000,0
+1296,spire,compact,druzy,0.000000000,0
+1297,cluster,wide,irid,0.152622619,0
+1298,cluster,wide,druzy,0.000000000,0
+1299,frame,compact,atypical silver zoned coral,0.000000000,0
+1300,sun,wide,sun,0.000000000,0
+1301,cluster,medium,silver coral,0.000000000,0
+1302,sun,wide,sun coral,0.000000000,0
+1303,ridge,compact,octahedra,0.000000000,0
+1304,frame,compact,atypical,0.000000000,0
+1305,ridge,wide,octahedra irid,0.133563384,0
+1306,sun,compact,sun zoned bubbles,0.000000000,0
+1307,sun,wide,sun,0.000000000,0
+1308,cluster,wide,anomaly,0.000000000,0
+1309,pyritohedron,medium,pyritohedron sprout,0.000000000,6
+1310,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1311,pyritohedron,compact,pyritohedron druzy anomaly,0.000000000,0
+1312,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1313,pyritohedron,compact,pyritohedron irid coral,0.614765343,0
+1314,cluster,medium,druzy sprout,0.000000000,8
+1315,cluster,wide,anomaly,0.000000000,0
+1316,sun,wide,sun limonite,0.000000000,0
+1317,sun,wide,sun irid limonite,0.106151565,0
+1318,spire,wide,druzy,0.000000000,0
+1319,sun,medium,sun,0.000000000,0
+1320,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1321,cluster,wide,,0.000000000,0
+1322,pyritohedron,medium,pyritohedron,0.000000000,0
+1323,frame,wide,atypical zoned,0.000000000,0
+1324,cluster,wide,,0.000000000,0
+1325,sun,medium,sun limonite,0.000000000,0
+1326,cluster,medium,,0.000000000,0
+1327,hopper,wide,hopper,0.000000000,0
+1328,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+1329,cluster,wide,limonite bubbles,0.000000000,0
+1330,cluster,medium,,0.000000000,0
+1331,sun,wide,sun,0.000000000,0
+1332,hopper,compact,hopper zoned,0.000000000,0
+1333,frame,compact,atypical silver,0.000000000,0
+1334,pyritohedron,compact,pyritohedron sprout,0.000000000,7
+1335,cluster,wide,,0.000000000,0
+1336,cluster,wide,limonite anomaly,0.000000000,0
+1337,cluster,medium,limonite silver,0.000000000,0
+1338,sun,wide,sun irid,0.087195612,0
+1339,sun,compact,sun druzy bubbles,0.000000000,0
+1340,hopper,compact,hopper irid,0.464260812,0
+1341,frame,compact,atypical irid,0.121868049,0
+1342,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+1343,sun,wide,sun zoned,0.000000000,0
+1344,pyritohedron,wide,pyritohedron,0.000000000,0
+1345,hopper,wide,hopper coral,0.000000000,0
+1346,ridge,compact,octahedra,0.000000000,0
+1347,spire,wide,irid,0.133284614,0
+1348,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+1349,free_cube,none,floater,0.000000000,0
+1350,hopper,wide,hopper irid,0.113970772,0
+1351,cluster,medium,,0.000000000,0
+1352,pyritohedron,wide,pyritohedron,0.000000000,0
+1353,pyritohedron,medium,pyritohedron sprout,0.000000000,7
+1354,ridge,wide,octahedra,0.000000000,0
+1355,pyritohedron,wide,pyritohedron,0.000000000,0
+1356,cluster,medium,irid limonite sprout,0.053611944,8
+1357,sun,medium,sun,0.000000000,0
+1358,sun,medium,sun,0.000000000,0
+1359,ridge,wide,octahedra druzy zoned,0.000000000,0
+1360,cluster,medium,,0.000000000,0
+1361,ridge,wide,octahedra zoned,0.000000000,0
+1362,cluster,compact,,0.000000000,0
+1363,cluster,wide,limonite silver,0.000000000,0
+1364,pyritohedron,wide,pyritohedron,0.000000000,0
+1365,sun,wide,sun zoned,0.000000000,0
+1366,free_cube,none,floater,0.000000000,0
+1367,pyritohedron,compact,pyritohedron sprout,0.000000000,7
+1368,sun,medium,sun irid,0.147402162,0
+1369,sun,compact,sun irid,0.043492580,0
+1370,cluster,medium,,0.000000000,0
+1371,hopper,medium,hopper,0.000000000,0
+1372,hopper,medium,hopper bubbles,0.000000000,0
+1373,cluster,compact,coral,0.000000000,0
+1374,ridge,wide,octahedra bubbles,0.000000000,0
+1375,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1376,cluster,wide,irid anomaly,0.114838278,0
+1377,cluster,medium,druzy,0.000000000,0
+1378,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1379,cluster,wide,silver,0.000000000,0
+1380,hopper,wide,hopper limonite druzy coral,0.000000000,0
+1381,cluster,medium,druzy,0.000000000,0
+1382,sun,wide,sun limonite druzy anomaly,0.000000000,0
+1383,spire,medium,irid zoned,0.118363348,0
+1384,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+1385,sun,medium,sun zoned,0.000000000,0
+1386,cluster,compact,,0.000000000,0
+1387,frame,medium,atypical irid limonite bubbles,0.130488343,0
+1388,sun,wide,sun irid,0.093200143,0
+1389,spire,medium,,0.000000000,0
+1390,cluster,medium,,0.000000000,0
+1391,ridge,wide,octahedra anomaly,0.000000000,0
+1392,cluster,medium,zoned,0.000000000,0
+1393,free_cube,none,floater,0.000000000,0
+1394,cluster,wide,limonite,0.000000000,0
+1395,sun,medium,sun irid zoned coral,0.149917377,0
+1396,cluster,medium,coral,0.000000000,0
+1397,cluster,wide,bubbles,0.000000000,0
+1398,ridge,compact,octahedra sprout,0.000000000,8
+1399,ridge,wide,octahedra silver,0.000000000,0
+1400,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1401,cluster,medium,silver,0.000000000,0
+1402,cluster,medium,,0.000000000,0
+1403,ridge,wide,octahedra irid,0.211242663,0
+1404,pyritohedron,wide,pyritohedron irid,0.097316660,0
+1405,cluster,wide,silver zoned,0.000000000,0
+1406,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+1407,pyritohedron,wide,pyritohedron,0.000000000,0
+1408,cluster,compact,,0.000000000,0
+1409,ridge,medium,octahedra limonite,0.000000000,0
+1410,cluster,compact,,0.000000000,0
+1411,pyritohedron,medium,pyritohedron limonite,0.000000000,0
+1412,pyritohedron,compact,pyritohedron,0.000000000,0
+1413,hopper,compact,hopper irid zoned bubbles,0.123245131,0
+1414,free_cube,none,floater zoned,0.000000000,0
+1415,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+1416,cluster,wide,,0.000000000,0
+1417,cluster,wide,anomaly coral,0.000000000,0
+1418,ridge,compact,octahedra,0.000000000,0
+1419,spire,wide,bubbles,0.000000000,0
+1420,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1421,ridge,medium,octahedra,0.000000000,0
+1422,cluster,wide,,0.000000000,0
+1423,cluster,wide,druzy,0.000000000,0
+1424,cluster,compact,limonite,0.000000000,0
+1425,spire,compact,irid limonite,0.064504742,0
+1426,cluster,wide,,0.000000000,0
+1427,cluster,wide,zoned,0.000000000,0
+1428,spire,medium,druzy,0.000000000,0
+1429,ridge,medium,octahedra irid,0.080074958,0
+1430,cluster,wide,,0.000000000,0
+1431,sun,wide,sun irid druzy,0.125717735,0
+1432,sun,wide,sun,0.000000000,0
+1433,cluster,medium,irid limonite,0.137072105,0
+1434,cluster,compact,zoned,0.000000000,0
+1435,sun,wide,sun bubbles,0.000000000,0
+1436,cluster,wide,irid,0.451830145,0
+1437,frame,wide,atypical,0.000000000,0
+1438,ridge,wide,octahedra zoned,0.000000000,0
+1439,cluster,wide,irid anomaly,0.097525882,0
+1440,ridge,medium,octahedra limonite anomaly,0.000000000,0
+1441,ridge,wide,octahedra zoned sprout,0.000000000,8
+1442,ridge,compact,octahedra irid,0.054689765,0
+1443,free_cube,none,floater,0.000000000,0
+1444,sun,medium,sun sprout,0.000000000,6
+1445,pyritohedron,medium,pyritohedron,0.000000000,0
+1446,ridge,wide,octahedra silver,0.000000000,0
+1447,cluster,medium,druzy,0.000000000,0
+1448,frame,medium,atypical druzy silver,0.000000000,0
+1449,ridge,wide,octahedra,0.000000000,0
+1450,ridge,compact,octahedra,0.000000000,0
+1451,pyritohedron,wide,pyritohedron silver zoned coral,0.000000000,0
+1452,spire,medium,irid silver anomaly,0.278531566,0
+1453,cluster,medium,,0.000000000,0
+1454,ridge,medium,octahedra zoned,0.000000000,0
+1455,cluster,medium,,0.000000000,0
+1456,ridge,wide,octahedra,0.000000000,0
+1457,hopper,medium,hopper irid,0.071377720,0
+1458,hopper,compact,hopper zoned,0.000000000,0
+1459,frame,compact,atypical irid druzy,0.060166636,0
+1460,cluster,medium,limonite coral,0.000000000,0
+1461,pyritohedron,medium,pyritohedron bubbles,0.000000000,0
+1462,cluster,compact,druzy zoned sprout,0.000000000,6
+1463,spire,medium,,0.000000000,0
+1464,cluster,medium,irid,0.095168752,0
+1465,spire,wide,irid,0.110882811,0
+1466,ridge,wide,octahedra irid,0.116158316,0
+1467,ridge,medium,octahedra silver zoned,0.000000000,0
+1468,cluster,compact,limonite,0.000000000,0
+1469,cluster,compact,,0.000000000,0
+1470,ridge,medium,octahedra irid,0.145109466,0
+1471,ridge,compact,octahedra anomaly,0.000000000,0
+1472,ridge,wide,octahedra sprout,0.000000000,8
+1473,free_cube,none,floater,0.000000000,0
+1474,frame,medium,atypical,0.000000000,0
+1475,cluster,compact,limonite,0.000000000,0
+1476,cluster,wide,irid limonite,0.079478246,0
+1477,cluster,compact,,0.000000000,0
+1478,sun,medium,sun,0.000000000,0
+1479,sun,medium,sun druzy,0.000000000,0
+1480,hopper,compact,hopper sprout,0.000000000,7
+1481,ridge,wide,octahedra,0.000000000,0
+1482,sun,medium,sun,0.000000000,0
+1483,frame,medium,atypical bubbles,0.000000000,0
+1484,cluster,wide,limonite silver,0.000000000,0
+1485,cluster,wide,,0.000000000,0
+1486,spire,compact,anomaly,0.000000000,0
+1487,cluster,wide,druzy,0.000000000,0
+1488,free_cube,none,floater,0.000000000,0
+1489,pyritohedron,wide,pyritohedron limonite bubbles,0.000000000,0
+1490,cluster,compact,anomaly,0.000000000,0
+1491,pyritohedron,wide,pyritohedron druzy,0.000000000,0
+1492,cluster,wide,,0.000000000,0
+1493,cluster,medium,silver,0.000000000,0
+1494,cluster,wide,irid druzy zoned,0.465003668,0
+1495,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+1496,sun,compact,sun anomaly sprout,0.000000000,7
+1497,free_cube,none,floater irid,0.093458759,0
+1498,sun,medium,sun zoned anomaly,0.000000000,0
+1499,spire,medium,,0.000000000,0
+1500,ridge,medium,octahedra,0.000000000,0
+1501,cluster,medium,silver,0.000000000,0
+1502,pyritohedron,medium,pyritohedron,0.000000000,0
+1503,pyritohedron,wide,pyritohedron irid limonite silver,0.065123118,0
+1504,sun,wide,sun limonite,0.000000000,0
+1505,sun,wide,sun sprout,0.000000000,6
+1506,ridge,wide,octahedra irid bubbles,0.295736470,0
+1507,pyritohedron,medium,pyritohedron irid druzy sprout,0.123784918,6
+1508,cluster,compact,silver,0.000000000,0
+1509,spire,medium,silver zoned,0.000000000,0
+1510,cluster,compact,zoned,0.000000000,0
+1511,ridge,medium,octahedra,0.000000000,0
+1512,cluster,compact,,0.000000000,0
+1513,frame,wide,atypical,0.000000000,0
+1514,cluster,wide,sprout,0.000000000,7
+1515,spire,wide,irid,0.102159496,0
+1516,pyritohedron,medium,pyritohedron druzy coral,0.000000000,0
+1517,cluster,wide,druzy,0.000000000,0
+1518,cluster,wide,zoned bubbles,0.000000000,0
+1519,pyritohedron,medium,pyritohedron,0.000000000,0
+1520,sun,wide,sun silver,0.000000000,0
+1521,free_cube,none,floater,0.000000000,0
+1522,sun,medium,sun,0.000000000,0
+1523,sun,wide,sun silver,0.000000000,0
+1524,hopper,compact,hopper,0.000000000,0
+1525,pyritohedron,wide,pyritohedron limonite zoned,0.000000000,0
+1526,cluster,medium,druzy,0.000000000,0
+1527,pyritohedron,wide,pyritohedron irid druzy zoned,0.126373784,0
+1528,sun,wide,sun,0.000000000,0
+1529,free_cube,none,floater,0.000000000,0
+1530,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+1531,sun,wide,sun silver zoned,0.000000000,0
+1532,spire,compact,irid limonite silver,0.070541164,0
+1533,sun,wide,sun,0.000000000,0
+1534,pyritohedron,wide,pyritohedron irid,0.115359379,0
+1535,cluster,wide,zoned,0.000000000,0
+1536,hopper,wide,hopper,0.000000000,0
+1537,ridge,compact,octahedra,0.000000000,0
+1538,cluster,wide,irid limonite druzy coral,0.089152877,0
+1539,pyritohedron,wide,pyritohedron,0.000000000,0
+1540,hopper,wide,hopper irid limonite,0.092342887,0
+1541,spire,medium,,0.000000000,0
+1542,pyritohedron,wide,pyritohedron druzy,0.000000000,0
+1543,cluster,wide,,0.000000000,0
+1544,ridge,wide,octahedra,0.000000000,0
+1545,cluster,wide,,0.000000000,0
+1546,cluster,medium,coral,0.000000000,0
+1547,frame,medium,atypical,0.000000000,0
+1548,hopper,wide,hopper zoned,0.000000000,0
+1549,spire,wide,irid,0.154945513,0
+1550,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+1551,cluster,wide,,0.000000000,0
+1552,cluster,compact,coral,0.000000000,0
+1553,pyritohedron,compact,pyritohedron,0.000000000,0
+1554,free_cube,none,floater irid,0.094682603,0
+1555,cluster,medium,limonite,0.000000000,0
+1556,cluster,medium,zoned anomaly,0.000000000,0
+1557,sun,wide,sun,0.000000000,0
+1558,hopper,medium,hopper,0.000000000,0
+1559,pyritohedron,wide,pyritohedron irid zoned,0.492307213,0
+1560,cluster,compact,limonite,0.000000000,0
+1561,spire,medium,druzy,0.000000000,0
+1562,cluster,compact,zoned,0.000000000,0
+1563,free_cube,none,floater,0.000000000,0
+1564,cluster,wide,bubbles,0.000000000,0
+1565,sun,compact,sun limonite,0.000000000,0
+1566,free_cube,none,floater,0.000000000,0
+1567,cluster,medium,sprout,0.000000000,8
+1568,cluster,wide,zoned sprout,0.000000000,6
+1569,frame,wide,atypical limonite silver,0.000000000,0
+1570,ridge,medium,octahedra limonite,0.000000000,0
+1571,spire,medium,,0.000000000,0
+1572,cluster,medium,limonite,0.000000000,0
+1573,cluster,compact,,0.000000000,0
+1574,free_pyritohedron,none,floater pyritohedron anomaly,0.000000000,0
+1575,frame,wide,atypical limonite sprout,0.000000000,7
+1576,sun,medium,sun,0.000000000,0
+1577,pyritohedron,wide,pyritohedron limonite bubbles,0.000000000,0
+1578,ridge,medium,octahedra,0.000000000,0
+1579,sun,medium,sun silver sprout,0.000000000,7
+1580,spire,medium,irid,0.074916364,0
+1581,sun,wide,sun,0.000000000,0
+1582,pyritohedron,medium,pyritohedron,0.000000000,0
+1583,pyritohedron,wide,pyritohedron silver zoned,0.000000000,0
+1584,pyritohedron,wide,pyritohedron,0.000000000,0
+1585,spire,wide,druzy,0.000000000,0
+1586,cluster,compact,irid,0.161683562,0
+1587,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1588,cluster,medium,,0.000000000,0
+1589,sun,medium,sun,0.000000000,0
+1590,ridge,wide,octahedra irid zoned,0.070985038,0
+1591,hopper,compact,hopper limonite,0.000000000,0
+1592,pyritohedron,wide,pyritohedron irid,0.044557352,0
+1593,pyritohedron,wide,pyritohedron limonite druzy,0.000000000,0
+1594,ridge,compact,octahedra,0.000000000,0
+1595,cluster,wide,druzy,0.000000000,0
+1596,ridge,wide,octahedra irid,0.322997947,0
+1597,frame,wide,atypical,0.000000000,0
+1598,spire,wide,silver,0.000000000,0
+1599,spire,compact,bubbles,0.000000000,0
+1600,spire,medium,,0.000000000,0
+1601,cluster,medium,,0.000000000,0
+1602,pyritohedron,compact,pyritohedron,0.000000000,0
+1603,spire,medium,irid,0.338117568,0
+1604,pyritohedron,compact,pyritohedron bubbles,0.000000000,0
+1605,pyritohedron,compact,pyritohedron zoned,0.000000000,0
+1606,pyritohedron,wide,pyritohedron bubbles,0.000000000,0
+1607,hopper,medium,hopper,0.000000000,0
+1608,ridge,medium,octahedra irid,0.049383123,0
+1609,spire,compact,zoned anomaly,0.000000000,0
+1610,hopper,wide,hopper irid,0.091482703,0
+1611,ridge,wide,octahedra sprout,0.000000000,7
+1612,cluster,compact,,0.000000000,0
+1613,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1614,ridge,medium,octahedra silver coral,0.000000000,0
+1615,ridge,medium,octahedra irid druzy,0.108813823,0
+1616,pyritohedron,compact,pyritohedron,0.000000000,0
+1617,spire,compact,,0.000000000,0
+1618,cluster,medium,irid,0.108236295,0
+1619,ridge,medium,octahedra,0.000000000,0
+1620,cluster,wide,,0.000000000,0
+1621,cluster,compact,,0.000000000,0
+1622,free_pyritohedron,none,floater pyritohedron anomaly,0.000000000,0
+1623,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+1624,sun,compact,sun druzy anomaly,0.000000000,0
+1625,pyritohedron,compact,pyritohedron irid druzy zoned,0.128867211,0
+1626,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+1627,cluster,wide,,0.000000000,0
+1628,ridge,compact,octahedra limonite,0.000000000,0
+1629,cluster,compact,irid,0.066173152,0
+1630,hopper,wide,hopper irid druzy,0.074910781,0
+1631,cluster,medium,limonite,0.000000000,0
+1632,pyritohedron,wide,pyritohedron,0.000000000,0
+1633,cluster,medium,,0.000000000,0
+1634,frame,medium,atypical irid silver anomaly,0.110302332,0
+1635,pyritohedron,wide,pyritohedron irid,0.108768546,0
+1636,cluster,wide,irid sprout,0.085251570,8
+1637,hopper,medium,hopper zoned,0.000000000,0
+1638,ridge,wide,octahedra limonite,0.000000000,0
+1639,frame,wide,atypical anomaly,0.000000000,0
+1640,hopper,compact,hopper,0.000000000,0
+1641,sun,compact,sun,0.000000000,0
+1642,frame,wide,atypical limonite,0.000000000,0
+1643,hopper,wide,hopper irid silver bubbles,0.664971817,0
+1644,cluster,wide,,0.000000000,0
+1645,sun,wide,sun druzy silver zoned,0.000000000,0
+1646,cluster,wide,druzy,0.000000000,0
+1647,pyritohedron,wide,pyritohedron,0.000000000,0
+1648,frame,medium,atypical zoned,0.000000000,0
+1649,ridge,medium,octahedra druzy silver,0.000000000,0
+1650,cluster,wide,,0.000000000,0
+1651,free_cube,none,floater,0.000000000,0
+1652,ridge,medium,octahedra druzy coral,0.000000000,0
+1653,frame,wide,atypical irid,0.090288767,0
+1654,pyritohedron,medium,pyritohedron,0.000000000,0
+1655,pyritohedron,compact,pyritohedron,0.000000000,0
+1656,hopper,wide,hopper bubbles,0.000000000,0
+1657,sun,medium,sun silver bubbles,0.000000000,0
+1658,hopper,medium,hopper druzy silver,0.000000000,0
+1659,ridge,wide,octahedra zoned coral,0.000000000,0
+1660,spire,medium,,0.000000000,0
+1661,ridge,medium,octahedra,0.000000000,0
+1662,frame,compact,atypical zoned coral,0.000000000,0
+1663,sun,wide,sun druzy bubbles,0.000000000,0
+1664,cluster,wide,irid,0.139963202,0
+1665,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+1666,cluster,wide,silver zoned,0.000000000,0
+1667,frame,wide,atypical,0.000000000,0
+1668,frame,medium,atypical,0.000000000,0
+1669,ridge,compact,octahedra bubbles,0.000000000,0
+1670,sun,wide,sun irid,0.118170700,0
+1671,cluster,medium,,0.000000000,0
+1672,cluster,medium,,0.000000000,0
+1673,pyritohedron,wide,pyritohedron limonite druzy,0.000000000,0
+1674,frame,medium,atypical bubbles,0.000000000,0
+1675,sun,wide,sun,0.000000000,0
+1676,free_cube,none,floater,0.000000000,0
+1677,cluster,medium,,0.000000000,0
+1678,cluster,wide,limonite coral,0.000000000,0
+1679,sun,compact,sun,0.000000000,0
+1680,cluster,medium,limonite,0.000000000,0
+1681,cluster,wide,druzy zoned,0.000000000,0
+1682,cluster,wide,irid druzy,0.091538093,0
+1683,hopper,compact,hopper limonite silver bubbles,0.000000000,0
+1684,cluster,compact,irid zoned,0.091187920,0
+1685,cluster,wide,silver,0.000000000,0
+1686,cluster,wide,druzy coral,0.000000000,0
+1687,pyritohedron,compact,pyritohedron druzy sprout,0.000000000,7
+1688,ridge,compact,octahedra limonite,0.000000000,0
+1689,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1690,frame,medium,atypical irid coral,0.464267440,0
+1691,cluster,medium,zoned,0.000000000,0
+1692,ridge,wide,octahedra limonite silver,0.000000000,0
+1693,frame,medium,atypical druzy silver,0.000000000,0
+1694,cluster,medium,,0.000000000,0
+1695,free_cube,none,floater irid,0.167333321,0
+1696,sun,wide,sun,0.000000000,0
+1697,spire,wide,,0.000000000,0
+1698,pyritohedron,compact,pyritohedron irid limonite,0.131467653,0
+1699,sun,wide,sun silver,0.000000000,0
+1700,free_cube,none,floater,0.000000000,0
+1701,ridge,compact,octahedra zoned,0.000000000,0
+1702,spire,wide,irid limonite anomaly coral,0.108397194,0
+1703,free_cube,none,floater anomaly,0.000000000,0
+1704,frame,wide,atypical limonite,0.000000000,0
+1705,ridge,wide,octahedra anomaly,0.000000000,0
+1706,hopper,compact,hopper limonite anomaly,0.000000000,0
+1707,cluster,compact,zoned,0.000000000,0
+1708,ridge,wide,octahedra,0.000000000,0
+1709,ridge,wide,octahedra,0.000000000,0
+1710,hopper,medium,hopper zoned,0.000000000,0
+1711,pyritohedron,wide,pyritohedron sprout,0.000000000,8
+1712,cluster,wide,,0.000000000,0
+1713,frame,medium,atypical,0.000000000,0
+1714,sun,compact,sun irid,0.050966396,0
+1715,hopper,medium,hopper,0.000000000,0
+1716,free_pyritohedron,none,floater pyritohedron zoned,0.000000000,0
+1717,ridge,wide,octahedra sprout,0.000000000,8
+1718,ridge,wide,octahedra limonite zoned coral,0.000000000,0
+1719,hopper,compact,hopper,0.000000000,0
+1720,pyritohedron,medium,pyritohedron,0.000000000,0
+1721,sun,compact,sun,0.000000000,0
+1722,frame,wide,atypical irid druzy zoned anomaly,0.060706666,0
+1723,free_cube,none,floater,0.000000000,0
+1724,cluster,wide,,0.000000000,0
+1725,cluster,medium,coral,0.000000000,0
+1726,ridge,compact,octahedra irid silver,0.211683149,0
+1727,frame,medium,atypical,0.000000000,0
+1728,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+1729,cluster,medium,,0.000000000,0
+1730,cluster,wide,limonite silver sprout,0.000000000,8
+1731,cluster,wide,,0.000000000,0
+1732,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1733,sun,wide,sun irid,1.000000000,0
+1734,frame,medium,atypical druzy silver sprout,0.000000000,8
+1735,cluster,compact,bubbles,0.000000000,0
+1736,ridge,wide,octahedra zoned,0.000000000,0
+1737,cluster,wide,irid druzy,0.161867884,0
+1738,free_cube,none,floater,0.000000000,0
+1739,spire,wide,,0.000000000,0
+1740,pyritohedron,wide,pyritohedron druzy,0.000000000,0
+1741,pyritohedron,wide,pyritohedron silver,0.000000000,0
+1742,pyritohedron,wide,pyritohedron druzy silver,0.000000000,0
+1743,pyritohedron,wide,pyritohedron limonite zoned,0.000000000,0
+1744,frame,medium,atypical sprout,0.000000000,6
+1745,sun,medium,sun zoned coral,0.000000000,0
+1746,pyritohedron,medium,pyritohedron zoned anomaly bubbles,0.000000000,0
+1747,ridge,compact,octahedra coral,0.000000000,0
+1748,frame,wide,atypical,0.000000000,0
+1749,cluster,medium,,0.000000000,0
+1750,cluster,wide,irid,0.100542110,0
+1751,hopper,compact,hopper,0.000000000,0
+1752,cluster,compact,silver,0.000000000,0
+1753,pyritohedron,compact,pyritohedron,0.000000000,0
+1754,free_cube,none,floater irid zoned,0.106572112,0
+1755,sun,wide,sun,0.000000000,0
+1756,ridge,compact,octahedra irid,0.115685234,0
+1757,frame,wide,atypical,0.000000000,0
+1758,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1759,cluster,wide,,0.000000000,0
+1760,hopper,medium,hopper,0.000000000,0
+1761,ridge,wide,octahedra sprout,0.000000000,7
+1762,cluster,wide,irid,0.083107614,0
+1763,ridge,medium,octahedra coral,0.000000000,0
+1764,pyritohedron,compact,pyritohedron,0.000000000,0
+1765,cluster,medium,,0.000000000,0
+1766,free_cube,none,floater,0.000000000,0
+1767,pyritohedron,wide,pyritohedron irid,0.475417484,0
+1768,ridge,wide,octahedra sprout,0.000000000,8
+1769,cluster,wide,,0.000000000,0
+1770,ridge,compact,octahedra limonite,0.000000000,0
+1771,spire,wide,,0.000000000,0
+1772,frame,medium,atypical limonite,0.000000000,0
+1773,frame,medium,atypical druzy silver,0.000000000,0
+1774,hopper,compact,hopper irid silver bubbles,0.190702960,0
+1775,free_cube,none,floater irid,0.108745256,0
+1776,pyritohedron,medium,pyritohedron druzy coral,0.000000000,0
+1777,cluster,wide,,0.000000000,0
+1778,frame,compact,atypical anomaly,0.000000000,0
+1779,ridge,wide,octahedra,0.000000000,0
+1780,spire,wide,,0.000000000,0
+1781,cluster,wide,,0.000000000,0
+1782,free_cube,none,floater,0.000000000,0
+1783,cluster,wide,bubbles,0.000000000,0
+1784,cluster,wide,sprout,0.000000000,7
+1785,ridge,wide,octahedra druzy sprout,0.000000000,7
+1786,spire,wide,,0.000000000,0
+1787,pyritohedron,medium,pyritohedron,0.000000000,0
+1788,cluster,wide,zoned,0.000000000,0
+1789,cluster,medium,,0.000000000,0
+1790,ridge,compact,octahedra druzy bubbles,0.000000000,0
+1791,cluster,medium,,0.000000000,0
+1792,free_cube,none,floater,0.000000000,0
+1793,cluster,medium,limonite,0.000000000,0
+1794,ridge,wide,octahedra druzy sprout,0.000000000,7
+1795,sun,wide,sun,0.000000000,0
+1796,cluster,medium,druzy,0.000000000,0
+1797,cluster,medium,irid,0.096680002,0
+1798,hopper,wide,hopper sprout,0.000000000,8
+1799,pyritohedron,wide,pyritohedron,0.000000000,0
+1800,spire,medium,druzy,0.000000000,0
+1801,ridge,wide,octahedra irid,0.278187701,0
+1802,ridge,compact,octahedra,0.000000000,0
+1803,pyritohedron,wide,pyritohedron,0.000000000,0
+1804,cluster,medium,irid,0.116481125,0
+1805,cluster,wide,druzy,0.000000000,0
+1806,cluster,wide,anomaly,0.000000000,0
+1807,ridge,medium,octahedra,0.000000000,0
+1808,cluster,wide,irid,0.124862899,0
+1809,spire,medium,,0.000000000,0
+1810,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1811,cluster,wide,limonite,0.000000000,0
+1812,spire,medium,druzy,0.000000000,0
+1813,free_cube,none,floater,0.000000000,0
+1814,cluster,wide,druzy,0.000000000,0
+1815,cluster,compact,,0.000000000,0
+1816,cluster,wide,coral,0.000000000,0
+1817,pyritohedron,wide,pyritohedron irid zoned coral,0.098962269,0
+1818,sun,compact,sun irid,0.376735455,0
+1819,sun,wide,sun irid coral,0.049122076,0
+1820,hopper,wide,hopper irid coral,0.168602159,0
+1821,cluster,compact,coral,0.000000000,0
+1822,pyritohedron,compact,pyritohedron irid limonite,0.423192409,0
+1823,ridge,wide,octahedra irid limonite,0.138006914,0
+1824,sun,compact,sun,0.000000000,0
+1825,hopper,medium,hopper irid,0.140250750,0
+1826,hopper,compact,hopper anomaly bubbles,0.000000000,0
+1827,spire,compact,druzy zoned,0.000000000,0
+1828,free_cube,none,floater,0.000000000,0
+1829,cluster,medium,,0.000000000,0
+1830,cluster,medium,limonite zoned,0.000000000,0
+1831,cluster,medium,,0.000000000,0
+1832,hopper,wide,hopper,0.000000000,0
+1833,sun,wide,sun,0.000000000,0
+1834,cluster,wide,,0.000000000,0
+1835,pyritohedron,medium,pyritohedron anomaly bubbles,0.000000000,0
+1836,spire,medium,,0.000000000,0
+1837,spire,wide,,0.000000000,0
+1838,hopper,medium,hopper druzy,0.000000000,0
+1839,cluster,compact,anomaly bubbles,0.000000000,0
+1840,pyritohedron,compact,pyritohedron irid sprout,0.354541657,6
+1841,cluster,wide,zoned,0.000000000,0
+1842,free_cube,none,floater,0.000000000,0
+1843,hopper,wide,hopper,0.000000000,0
+1844,cluster,medium,limonite,0.000000000,0
+1845,sun,wide,sun,0.000000000,0
+1846,frame,medium,atypical,0.000000000,0
+1847,spire,medium,,0.000000000,0
+1848,cluster,medium,irid,0.078259409,0
+1849,frame,wide,atypical limonite anomaly,0.000000000,0
+1850,spire,wide,irid limonite zoned,0.139213967,0
+1851,ridge,wide,octahedra zoned,0.000000000,0
+1852,pyritohedron,medium,pyritohedron silver zoned,0.000000000,0
+1853,ridge,medium,octahedra silver,0.000000000,0
+1854,cluster,wide,irid,0.125841855,0
+1855,ridge,wide,octahedra limonite,0.000000000,0
+1856,sun,wide,sun,0.000000000,0
+1857,frame,medium,atypical,0.000000000,0
+1858,sun,compact,sun irid anomaly,0.084180664,0
+1859,cluster,compact,irid silver,0.070258711,0
+1860,ridge,wide,octahedra,0.000000000,0
+1861,cluster,wide,,0.000000000,0
+1862,ridge,medium,octahedra,0.000000000,0
+1863,pyritohedron,compact,pyritohedron,0.000000000,0
+1864,ridge,medium,octahedra irid bubbles,0.111446942,0
+1865,ridge,wide,octahedra,0.000000000,0
+1866,free_cube,none,floater irid,0.090138800,0
+1867,sun,wide,sun druzy,0.000000000,0
+1868,sun,wide,sun druzy,0.000000000,0
+1869,frame,wide,atypical,0.000000000,0
+1870,sun,wide,sun,0.000000000,0
+1871,pyritohedron,wide,pyritohedron,0.000000000,0
+1872,pyritohedron,medium,pyritohedron,0.000000000,0
+1873,pyritohedron,medium,pyritohedron coral,0.000000000,0
+1874,cluster,compact,zoned,0.000000000,0
+1875,spire,medium,bubbles,0.000000000,0
+1876,cluster,wide,,0.000000000,0
+1877,frame,wide,atypical,0.000000000,0
+1878,frame,medium,atypical limonite,0.000000000,0
+1879,pyritohedron,compact,pyritohedron druzy silver,0.000000000,0
+1880,cluster,wide,,0.000000000,0
+1881,pyritohedron,medium,pyritohedron druzy,0.000000000,0
+1882,hopper,wide,hopper anomaly,0.000000000,0
+1883,hopper,compact,hopper limonite,0.000000000,0
+1884,pyritohedron,medium,pyritohedron,0.000000000,0
+1885,hopper,wide,hopper limonite,0.000000000,0
+1886,cluster,compact,,0.000000000,0
+1887,hopper,wide,hopper irid zoned,0.074273823,0
+1888,ridge,wide,octahedra,0.000000000,0
+1889,cluster,wide,irid limonite bubbles,0.602603788,0
+1890,cluster,compact,,0.000000000,0
+1891,cluster,compact,limonite,0.000000000,0
+1892,pyritohedron,wide,pyritohedron limonite,0.000000000,0
+1893,pyritohedron,wide,pyritohedron,0.000000000,0
+1894,cluster,wide,irid,0.102174218,0
+1895,hopper,wide,hopper irid,0.141635243,0
+1896,ridge,medium,octahedra irid,0.170970284,0
+1897,sun,medium,sun,0.000000000,0
+1898,ridge,wide,octahedra irid,0.066152101,0
+1899,cluster,medium,,0.000000000,0
+1900,free_cube,none,floater,0.000000000,0
+1901,cluster,wide,,0.000000000,0
+1902,pyritohedron,wide,pyritohedron anomaly,0.000000000,0
+1903,spire,medium,zoned,0.000000000,0
+1904,pyritohedron,medium,pyritohedron,0.000000000,0
+1905,ridge,compact,octahedra sprout,0.000000000,6
+1906,cluster,wide,coral,0.000000000,0
+1907,pyritohedron,medium,pyritohedron,0.000000000,0
+1908,cluster,wide,limonite,0.000000000,0
+1909,pyritohedron,wide,pyritohedron limonite silver anomaly,0.000000000,0
+1910,sun,wide,sun anomaly,0.000000000,0
+1911,ridge,wide,octahedra,0.000000000,0
+1912,cluster,wide,,0.000000000,0
+1913,spire,wide,limonite sprout,0.000000000,7
+1914,cluster,compact,irid limonite,1.000000000,0
+1915,sun,medium,sun coral,0.000000000,0
+1916,pyritohedron,compact,pyritohedron irid,0.110231694,0
+1917,frame,wide,atypical zoned,0.000000000,0
+1918,cluster,medium,druzy sprout,0.000000000,6
+1919,spire,compact,,0.000000000,0
+1920,frame,medium,atypical,0.000000000,0
+1921,sun,compact,sun irid,0.068394889,0
+1922,hopper,medium,hopper,0.000000000,0
+1923,cluster,medium,irid,0.051186300,0
+1924,pyritohedron,medium,pyritohedron,0.000000000,0
+1925,ridge,wide,octahedra silver anomaly,0.000000000,0
+1926,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1927,cluster,medium,limonite,0.000000000,0
+1928,spire,wide,,0.000000000,0
+1929,sun,wide,sun,0.000000000,0
+1930,cluster,medium,irid,0.097145183,0
+1931,spire,wide,irid zoned,0.135664266,0
+1932,cluster,compact,silver,0.000000000,0
+1933,sun,wide,sun irid,0.085372881,0
+1934,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1935,cluster,medium,,0.000000000,0
+1936,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1937,cluster,wide,anomaly coral,0.000000000,0
+1938,ridge,wide,octahedra silver,0.000000000,0
+1939,ridge,compact,octahedra,0.000000000,0
+1940,pyritohedron,wide,pyritohedron silver,0.000000000,0
+1941,sun,wide,sun irid coral,0.082458761,0
+1942,cluster,medium,druzy,0.000000000,0
+1943,ridge,medium,octahedra zoned anomaly,0.000000000,0
+1944,spire,wide,,0.000000000,0
+1945,frame,medium,atypical irid zoned,0.115753108,0
+1946,cluster,medium,irid zoned,0.124539356,0
+1947,ridge,wide,octahedra,0.000000000,0
+1948,pyritohedron,compact,pyritohedron limonite,0.000000000,0
+1949,sun,medium,sun limonite,0.000000000,0
+1950,free_pyritohedron,none,floater pyritohedron irid,0.118267262,0
+1951,frame,medium,atypical druzy zoned bubbles,0.000000000,0
+1952,pyritohedron,compact,pyritohedron limonite anomaly,0.000000000,0
+1953,spire,medium,irid silver,0.069281796,0
+1954,cluster,medium,limonite,0.000000000,0
+1955,hopper,medium,hopper irid,0.083289817,0
+1956,cluster,medium,,0.000000000,0
+1957,pyritohedron,medium,pyritohedron irid druzy sprout,0.076169241,6
+1958,cluster,wide,,0.000000000,0
+1959,free_cube,none,floater zoned,0.000000000,0
+1960,cluster,compact,limonite,0.000000000,0
+1961,ridge,wide,octahedra,0.000000000,0
+1962,ridge,wide,octahedra silver,0.000000000,0
+1963,cluster,wide,irid,0.061601796,0
+1964,pyritohedron,wide,pyritohedron zoned,0.000000000,0
+1965,cluster,compact,silver,0.000000000,0
+1966,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1967,ridge,wide,octahedra druzy anomaly,0.000000000,0
+1968,frame,wide,atypical limonite coral,0.000000000,0
+1969,ridge,wide,octahedra irid,0.114340765,0
+1970,pyritohedron,compact,pyritohedron sprout,0.000000000,6
+1971,free_cube,none,floater irid,0.251614382,0
+1972,sun,medium,sun druzy,0.000000000,0
+1973,free_cube,none,floater,0.000000000,0
+1974,ridge,medium,octahedra silver,0.000000000,0
+1975,ridge,compact,octahedra,0.000000000,0
+1976,free_pyritohedron,none,floater pyritohedron,0.000000000,0
+1977,sun,compact,sun,0.000000000,0
+1978,cluster,wide,,0.000000000,0
+1979,sun,medium,sun,0.000000000,0
+1980,hopper,medium,hopper irid,0.513242614,0
+1981,cluster,medium,,0.000000000,0
+1982,ridge,compact,octahedra,0.000000000,0
+1983,pyritohedron,wide,pyritohedron silver,0.000000000,0
+1984,free_cube,none,floater,0.000000000,0
+1985,spire,wide,druzy,0.000000000,0
+1986,hopper,wide,hopper zoned anomaly bubbles,0.000000000,0
+1987,cluster,medium,druzy,0.000000000,0
+1988,cluster,wide,,0.000000000,0
+1989,frame,compact,atypical,0.000000000,0
+1990,cluster,medium,limonite zoned,0.000000000,0
+1991,cluster,wide,,0.000000000,0
+1992,cluster,compact,irid silver,0.529759616,0
+1993,ridge,wide,octahedra druzy,0.000000000,0
+1994,sun,compact,sun silver,0.000000000,0
+1995,ridge,wide,octahedra,0.000000000,0
+1996,free_cube,none,floater,0.000000000,0
+1997,pyritohedron,compact,pyritohedron,0.000000000,0
+1998,frame,wide,atypical,0.000000000,0
+1999,hopper,wide,hopper irid zoned,0.424570012,0
+2000,spire,wide,,0.000000000,0

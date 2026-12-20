@@ -17,6 +17,7 @@ static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> vo
 class Field:
     var measured_base := false
     var shelves := false
+    var flower_limit := 0
     var rim := PackedVector2Array()
     var blockers := []
     # The gold batch contains thousands of small patches in growth order.
@@ -44,6 +45,7 @@ class Field:
         root.remove_meta("life_field")
         measured_base=data.get("measured_base",false)
         shelves=data.get("shelves",false)
+        flower_limit=data.get("flower_limit",0)
         rim=data.rim
         blockers=data.boxes
         var parts: Array = root.get_meta("life_geometry")
