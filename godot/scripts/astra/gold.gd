@@ -230,7 +230,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         var p: Vector3 = grown.irid[0][0]
         film = Vector4(p.x,p.y,p.z,(0.29+0.15*(bed.width if bed else 0.81))*1.118) # (20.12, owner) +25 % area
         rain.area = smith.coverage(seed_v,film)
-        genes.irid = rain.label()
+        genes.irid = "Rainbow film <1%" if rain.area<0.005 else rain.label()
     root.set_meta("irid_area",rain.area)
     if grown.has("anomaly"):
         smith.eclipse_center = grown.anomaly[0][0]
@@ -288,9 +288,11 @@ func _bud(root: Node3D,pick: RandomNumberGenerator,r: float,h: float,field: Fiel
     return body
 
 func _free_crystal(cluster: Branches) -> void:
-    var emit := func(foot: Vector3,axis: Vector3,length_v: float,r: float,roll: float,lead: bool) -> void:
+    var emit := func(foot: Vector3,axis: Vector3,length_v: float,r: float,roll: float,_double_ended: bool) -> void:
+        var lead := smith.positions.is_empty()
         var basis := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
-        var center := foot+axis*(length_v*0.5 if lead else length_v*0.22)
+        # Seat the inner point of every twin deep inside the parent.
+        var center := foot+axis*length_v*0.5 if lead else foot*0.45+axis*length_v*0.41
         smith.bud(center,basis,Vector3(r,length_v*0.5,r*_f(0.82,1.05)),_f(0.11,0.29))
         if lead:
             cluster.main=center+Vector3.BACK*r*0.58

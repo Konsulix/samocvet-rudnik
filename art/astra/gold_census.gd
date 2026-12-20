@@ -12,6 +12,7 @@ func _init() -> void:
         if args.has("traits"):
             if sd<=60: print(sd," ",picks)
             continue
+        if args.has("floaters") and picks.habit!=Gold.Habit.FLOATER: continue
         var root := Gold.build(sd)
         var genes: Dictionary = root.get_meta("astra_genes")
         var grown: Dictionary = root.get_meta("grown")

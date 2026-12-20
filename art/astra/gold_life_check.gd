@@ -141,7 +141,7 @@ func check_flight(obj: Node3D, sd: int) -> void:
     collisions+=inside[0]+inside[1]+inside[2]
     contacts+=bad_feet
     crossings+=cuts
-    errors+=inside[0]+inside[1]+inside[2]+cuts+bad_feet+int(landings==0)
+    errors+=inside[0]+inside[1]+inside[2]+cuts+bad_feet+int(landings==0 and not pilot.sites.is_empty())
     print("FLIGHT seed=%d kind=%s seconds=60 samples=%d crystal=%d rock=%d plants=%d crossings=%d landings=%d seated=%d missed_contact=%d %s" % [sd,fly.kind,60*HZ,inside[0],inside[1],inside[2],cuts,landings,sits,bad_feet,by_kind])
 
 func run() -> void:

@@ -243,9 +243,13 @@ void fragment() {
         vec3 local = site-ink_origin;
         float falloff = 1.0-smoothstep(0.35,0.85,abs(local.z));
         vec3 start = vec3(local.x,local.y-0.081*eclipse_scale,1.1*eclipse_scale);
-        vec3 ink = eclipse(gold,start,vec3(0,0,-1),2.2*eclipse_scale,1.0,vec3(0.0),
+        float radius = length(local.xy)/eclipse_scale;
+        float pulse = sin(TIME*1.7952+anomaly*6.283185);
+        float shadow = 1.0-smoothstep(0.13,0.50,radius-0.036*pulse);
+        vec3 base = mix(gold,gold*vec3(0.095,0.012,0.16)+vec3(0.028,0.002,0.058),shadow);
+        vec3 ink = eclipse(base,start,vec3(0,0,-1),2.2*eclipse_scale,1.0,vec3(0.0),
                 vec3(1.0,0.08,0.018),0.0,0.0,anomaly);
-        gold = mix(gold,ink,falloff);
+        gold = mix(gold,base+(ink-base)*1.32,falloff);
     }
     if (grow_on>0.5) gold += sprout_light(site.y,grazing);
     ALBEDO = gold;
