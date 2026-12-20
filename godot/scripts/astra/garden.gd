@@ -135,6 +135,7 @@ func grow(root: Node3D, beneath := -1) -> void:
         var plant := MeshInstance3D.new()
         plant.name = "Garden"
         plant.mesh = scans
+        plant.set_meta("gene",id)
         root.add_child(plant)
         return
     if mesh.positions.is_empty():
@@ -154,7 +155,7 @@ func grow(root: Node3D, beneath := -1) -> void:
         mat.shader = load("res://shaders/astra/moss.gdshader")
         mat.set_shader_parameter("moss_color",load("res://assets/textures/concrete_moss/concrete_moss_diff_1k.jpg"))
         mat.set_shader_parameter("moss_normal",load("res://assets/textures/concrete_moss/concrete_moss_nor_gl_1k.jpg"))
-    mesh.finish(root,"Garden" if beneath<0 else "Understory",mat)
+    mesh.finish(root,"Garden" if beneath<0 else "Understory",mat,id)
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,n: Vector3,color: Color,kind := 0.0) -> void:
     mesh.triangle(a,b,c,n,color,Vector2(kind,0))

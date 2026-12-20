@@ -198,8 +198,9 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         var threshold := minimum*0.99999 # single precision basis
         var kept := 0
         for j in range(0,buf.size(),16):
-            # Rose and daisy scans alone cost 30k triangles per stem.
-            if triangles+tris+body_tris>134000 and kind=="flowers" and tris>20000: break
+            # Leave room for mushrooms and moss on dense druses. A field
+            # of violets can outweigh the large rose and daisy scans.
+            if kind=="flowers" and body_tris+triangles+tris>(134000 if tris>20000 else 150000): break
             var b := Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),
                 Vector3(buf[j+2],buf[j+6],buf[j+10]))
             var at := Vector3(buf[j+3],buf[j+7],buf[j+11])
@@ -389,6 +390,11 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             rock_width=maxf(box.size.x,box.size.z)
             break
     for part: PackedVector3Array in root.get_meta("life_geometry",[]): body_tris+=part.size()/3
+    if root.has_meta("life_bubbles"):
+        for child in root.get_children():
+            if child is MultiMeshInstance3D and child.get_meta("gene","")=="bubbles":
+                var beads: MultiMesh = child.multimesh
+                body_tris+=beads.instance_count*beads.mesh.surface_get_array_index_len(0)/3
     field.collect(root)
     # .5 of a game unit is a typical mature plant. Keep the fix-2
     # boost and derive its unit from rock width, with a card-size floor.

@@ -8,29 +8,30 @@ uniform int count;
 uniform bool geode;
 uniform float incline;
 varying vec3 site;
-varying flat vec4 orientation;
-
-uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform float grape = 0.5;
 uniform int zone = 0;
+uniform float phase;
+uniform float water_level;
+uniform float chlorite_height;
+uniform vec2 bed_size = vec2(1.25,0.93);
+uniform bool quartzite;
+uniform vec4 cuts[24];
 
 varying vec4 cell;
-varying flat vec3 east;
-varying flat vec3 up;
-varying flat vec3 north;
+varying flat vec4 spin;
+varying flat mat3 frame;
 
-vec3 turn(vec4 q, vec3 v) {
-    return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
-}
+#include "res://shaders/astra/common/crystal.gdshaderinc"
+#include "res://shaders/astra/common/chlorite.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
-    east = normalize(m * turn(CUSTOM1, vec3(1,0,0)));
-    up = normalize(m * turn(CUSTOM1, vec3(0,1,0)));
-    north = normalize(m * turn(CUSTOM1, vec3(0,0,1)));
+    frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
+                 normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
+                 normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
     cell = CUSTOM0;
     site = VERTEX;
-    orientation = CUSTOM1;
+    spin = CUSTOM1;
 }
 
 // Distance to the three pairs of opposite faces and the six roof planes.
@@ -39,7 +40,7 @@ vec3 hex(vec2 p) {
     return vec3(0.8660254 * p.x + 0.5 * p.y, -p.y, 0.5 * p.y - 0.8660254 * p.x);
 }
 
-vec4 traverse(vec3 start, vec3 ray, float height) {
+vec4 traverse(vec3 start, vec3 ray, float height, int owner) {
     vec3 p = hex(start.xz);
     vec3 d = hex(ray.xz);
     vec3 side = (0.887 - sign(d) * p) / max(abs(d), vec3(0.0001));
@@ -54,7 +55,24 @@ vec4 traverse(vec3 start, vec3 ray, float height) {
     vec2 xz = vec2((walls.x - walls.z) * 0.8660254, 0.5 * (walls.x + walls.z) - walls.y);
     vec3 n = normalize(vec3(xz.x, dot(pick, step(cap, side)), xz.y));
     float to_floor = (start.y + 0.001) / max(-ray.y, 0.0001);
-    return to_floor < t ? vec4(0.0, -1.0, 0.0, to_floor) : vec4(n, max(0.005, t));
+    if (to_floor<t) {
+        n = vec3(0,-1,0);
+        t = to_floor;
+    }
+    if (owner<12) {
+        for (int i=0; i<2; ++i) {
+            vec4 cut = cuts[owner*2+i];
+            float slope = dot(ray,cut.xyz);
+            if (slope>0.0001) {
+                float at = (cut.w-dot(start,cut.xyz))/slope;
+                if (at<t) {
+                    t = at;
+                    n = cut.xyz;
+                }
+            }
+        }
+    }
+    return vec4(n,max(0.005,t));
 }
 
 float window_light(vec3 dir, vec3 center, vec3 x_axis, vec2 extent, float softness) {
@@ -64,11 +82,11 @@ float window_light(vec3 dir, vec3 center, vec3 x_axis, vec2 extent, float softne
 }
 
 vec3 soft_boxes(vec3 r) {
-    float panel = window_light(r, vec3(-0.77,0.49,0.40), vec3(0.46,0,0.89), vec2(0.178,0.43), 0.085);
+    float bank_panel = window_light(r, vec3(-0.77,0.49,0.40), vec3(0.46,0,0.89), vec2(0.178,0.43), 0.085);
     float strip = window_light(r, vec3(0.94,0.04,0.34), vec3(0.34,0,-0.94), vec2(0.044,0.65), 0.055);
     float edge = smoothstep(0.70,0.82,r.y) * (1.0 - smoothstep(0.87,0.96,r.y));
     return vec3(0.84,0.86,1.0) * (0.05 + 0.13 * r.y + 2.45 * edge)
-        + vec3(1.05,0.92,0.86) * (8.6 * panel) + vec3(0.57,0.86,1.0) * (10.5 * strip);
+        + vec3(1.05,0.92,0.86) * (8.6 * bank_panel) + vec3(0.57,0.86,1.0) * (10.5 * strip);
 }
 
 float square(float x) { return x * x; }
@@ -129,9 +147,10 @@ vec4 beyond(vec3 p, vec3 d, int owner, vec3 violet) {
     float grade = d.y+0.22*d.z-incline*d.x;
     float plane = (-p.y-0.22*p.z+incline*p.x)/min(-0.002,grade);
     vec3 ground = p+d*clamp(plane,0.0,5.0);
-    if (!geode && grade < -0.01 && plane > 0.0 && length(ground.xz*vec2(0.8,1.08)) < 1.01) {
+    if (!geode && grade < -0.01 && plane > 0.0 && length(ground.xz/bed_size) < 1.01) {
         nearest = plane;
         vec3 grit = textureLod(rock_map,ground.xz*0.52,1.0).rgb;
+        if (quartzite) grit = vec3(0.22,0.204,0.19)+0.48*grit;
         vec3 grit_light = textureLod(veils,ground.xz*0.77,1.0).rgb;
         result = vec4(grit*(0.37+grit_light.g)*vec3(0.74,0.69,1.05) + violet*grit_light.g*0.23,0.53);
     }
@@ -161,7 +180,6 @@ vec4 beyond(vec3 p, vec3 d, int owner, vec3 violet) {
 }
 
 void fragment() {
-    mat3 frame = mat3(east,up,north);
     vec3 normal = normalize(NORMAL);
     vec3 incidence = normalize(transpose(frame) * -VIEW);
     vec3 n = normalize(transpose(frame) * normal);
@@ -173,11 +191,21 @@ void fragment() {
     float edge = mod(round(UV.x),2.0);
     int owner = int(floor(UV.x*0.5+0.125));
     vec3 start = vec3(cell.x*0.86,cell.y,cell.z*0.86);
-    vec4 hit = traverse(start,ray,h+0.26);
+    float gain = 1.0;
+    float front_depth = 0.0;
+    float gas_light = 0.0;
+    vec4 drop = vec4(0.0);
+    bool leader = kind==2.0;
+    if (leader && cavity.w>0.0) {
+        vec3 pocket_pos = cell.xyz-vec3(0,water_level,0);
+        drop = fluid(pocket_pos,-incidence,seed,mix(vec3(0.32,0.14,0.83),vec3(0.74,0.09,0.61),grape),
+                     ray,gain,front_depth,gas_light);
+    }
+    vec4 hit = traverse(start,ray,h+0.26,owner);
     vec3 far_point = start+ray*hit.w;
     vec3 reflected = reflect(ray,hit.xyz);
     float internal = 1.0-smoothstep(0.706,0.791,dot(ray,hit.xyz));
-    vec4 next = traverse(far_point-0.004*hit.xyz,reflected,h+0.26);
+    vec4 next = traverse(far_point-0.004*hit.xyz,reflected,h+0.26,owner);
     vec3 mid = start+ray*hit.w*0.48;
     vec3 returned = frame*reflected;
     vec3 first = frame*hit.xyz;
@@ -196,21 +224,21 @@ void fragment() {
     vec3 violet = mix(vec3(0.082,0.023,0.72),vec3(0.444,0.006,0.55),blend);
     vec3 glow = mix(vec3(0.29,0.27,1.06),vec3(0.99,0.08,0.76),blend);
     vec3 hp = hex(mid.xz);
-    float growth = (mid.y+1.03*vmax(abs(hp)))/h + (a.r-0.5)*0.033;
+    float growth_stage = (mid.y+1.03*vmax(abs(hp)))/h + (a.r-0.5)*0.033;
     float phantom = 0.0;
     if (kind == 3.0) {
         violet = mix(vec3(0.076,0.061,0.37),vec3(0.42,0.86,1.13),smoothstep(0.19,0.82,t));
         glow = vec3(0.45,0.82,1.22);
     } else if (zone==1) {
-        float honey = 1.0-smoothstep(0.45,0.605,growth+0.21*mid.x-0.11*mid.z);
+        float honey = 1.0-smoothstep(0.45,0.605,growth_stage+0.21*mid.x-0.11*mid.z);
         violet = mix(violet,vec3(1.19,0.41,0.019),honey);
         glow = mix(glow,vec3(1.5,0.93,0.21),honey);
     } else if (zone==2) {
-        float sea = smoothstep(0.72,0.94,growth+0.113*mid.z+0.13*(a.r-0.5));
+        float sea = smoothstep(0.72,0.94,growth_stage+0.113*mid.z+0.13*(a.r-0.5));
         violet = mix(violet,vec3(0.025,0.66,0.97),sea);
         glow = mix(glow,vec3(0.31,1.2,1.24),sea);
     } else if (zone==3) {
-        float iso = growth+0.046*(seed-0.5);
+        float iso = growth_stage+0.046*(seed-0.5);
         phantom = 0.45*(1.0-smoothstep(0.005,0.026,abs(iso-0.79)))
                 + 0.22*(1.0-smoothstep(0.013,0.044,abs(iso-0.63)))
                 + 0.35*(1.0-smoothstep(0.001,0.010,abs(iso-0.718)));
@@ -219,7 +247,13 @@ void fragment() {
     float optical = path*(0.23+0.79*UV.y)*(0.57+0.56*smoothstep(0.05,0.80,t));
     optical *= 0.78+0.38*a.r+0.24*fog;
     float dye = 1.0-exp2(-1.43*optical);
-    vec3 transmission = exp2(-optical*(vec3(1.73,2.38,1.05)-0.84*violet));
+    vec3 density = vec3(1.73,2.38,1.05)-0.84*violet;
+    float shift = 0.0;
+    if (anomaly>=0.0) {
+        density = eclipse_density(-incidence,ray,density,shift);
+        violet = mix(violet,exp2(-density*0.83),0.44);
+    }
+    vec3 transmission = exp2(-optical*density);
     float face = clamp(0.54 + 0.40*first.y - 0.26*first.x + 0.25*returned.y,0.08,1.0);
     float split = clamp(0.42 - 0.38*second.y + 0.33*(frame*echo).y,0.0,1.0);
     float key = mix(face,split,0.75*internal);
@@ -237,8 +271,8 @@ void fragment() {
     body += film(start,ray,hit.w,h,seed,returned)*0.48;
     float alpha = 0.15+0.54*dye+0.103*internal+0.11*fog+0.23*phantom;
     if (UV.y > 0.16) {
-        vec3 p = site+turn(orientation,rear-start)*UV.y;
-        vec4 scene = beyond(p,turn(orientation,exit_dir),owner,violet);
+        vec3 p = site+rotate_by(spin,rear-start)*UV.y;
+        vec4 scene = beyond(p,rotate_by(spin,exit_dir),owner,violet);
         body = mix(body,body*0.38+scene.rgb*(0.31+transmission),scene.a);
         alpha += scene.a*0.18;
     }
@@ -248,11 +282,38 @@ void fragment() {
         body = body*(1.0-0.76*mask)+silk_light;
         alpha += 0.52*mask;
     }
+    // All inclusion distances are in prism radii, along the transmitted
+    // segment up to the first exit (including a broken termination).
+    vec3 attenuation = density*optical/max(path,0.001);
+    if (anomaly>=0.0 && leader) {
+        body = eclipse(body,start-vec3(0,0.49*h,0),ray,hit.w,1.0,attenuation*hit.w,
+                       violet,0.24*fog,shift,seed);
+        alpha += 0.18;
+    }
+    if (chlorite && leader) {
+        vec4 flakes = chlorite_layer(start-vec3(0,chlorite_height*h,0),ray,hit.w,2.0,attenuation,seed);
+        body = mix(body,flakes.rgb+0.09*body,flakes.a);
+        alpha += 0.48*flakes.a;
+    }
+    float fracture = 1.0-smoothstep(0.18,0.32,COLOR.b);
+    if (limonite) {
+        float depth = min(0.5*hit.w,0.094+0.11*fracture);
+        vec3 layer = site+rotate_by(spin,ray)*UV.y*depth;
+        float rise = geode ? cell.y*UV.y-0.18 : layer.y+0.22*layer.z-incline*layer.x;
+        alpha += 0.51*stain_crystal(layer,rise,UV.y,fracture,edge,key,violet,
+                                    attenuation,depth,fog,body);
+    }
+    if (drop.a>0.0) {
+        vec3 filter_color = exp2(-attenuation*front_depth);
+        drop.rgb += gas_light*(1.0-0.38*fog);
+        body = mix(body,body*gain+drop.rgb*filter_color,drop.a);
+        alpha += 0.39*drop.a;
+    }
     if (kind==3.0) alpha += 0.34;
     float grazing = pow(1.0-clamp(dot(normal,VIEW),0.0,1.0),4.0);
     vec3 r = reflect(-VIEW,normal);
-    vec3 panel = max(vec3(0.0),soft_boxes(r));
-    vec3 spec = panel*(0.038+0.12*grazing)*(0.58+0.64*t)*(0.85+0.24*b.g);
+    vec3 bank_panel = max(vec3(0.0),soft_boxes(r));
+    vec3 spec = bank_panel*(0.038+0.12*grazing)*(0.58+0.64*t)*(0.85+0.24*b.g);
     spec += vec3(0.46,0.53,0.72)*(0.44*grazing+edge*(0.018+0.16*max(0.0,r.y)));
     // A long reflected window is clipped by the actual facet. Its footprint
     // tracks the reflected view, rather than a timer or a point sprite.
@@ -267,6 +328,7 @@ void fragment() {
     vec3 split_light = max(vec3(0.0),vec3(1.0)-abs(caustic_band-vec3(0.039,0.060,0.081))*vec3(14.0,12.0,10.0));
     body += split_light*split_light*vec3(0.23,0.39,0.71)*(0.1+0.83*key)*(0.28+0.71*a.g);
     float ao = mix(0.21,1.0,smoothstep(0.05,0.61,t))*COLOR.a;
+    body += fracture*(0.08+0.44*a.g+0.14*b.r)*mix(violet,vec3(0.81,0.71,1.0),0.64);
     ALPHA = clamp(alpha+0.48*grazing+0.45*vmax(spec),0.16,0.97);
     ALBEDO = (body*ao+spec*(0.42+0.58*ao)) / (0.35+0.65*ALPHA);
 }

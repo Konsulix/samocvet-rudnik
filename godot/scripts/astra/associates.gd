@@ -199,4 +199,4 @@ func finish(parent: Node3D) -> void:
     var material := ShaderMaterial.new()
     material.shader = load("res://shaders/astra/pyrite.gdshader" if brass else "res://shaders/astra/associates.gdshader")
     material.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
-    solid.finish(parent, "Companions", material)
+    solid.finish(parent, "Companions", material,"pyrite" if brass else "rosettes")

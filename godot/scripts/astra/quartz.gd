@@ -17,6 +17,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
 
 # Shared legacy prism helper. Positions are measured in prism radii.
 
+const Facets := preload("res://scripts/astra/common/facets.gd")
+
 static func basis(direction: Vector3, roll: float) -> Basis:
     return Basis(Quaternion(Vector3.UP, direction.normalized())) * Basis(Vector3.UP, roll)
 
@@ -68,8 +70,65 @@ static func face(batch: Batch, poly: PackedVector3Array, normal: Vector3, tint: 
         batch.local_tri(a, corners[i - 1], b, normal, tint, edge_uv)
         batch.local_tri(b, corners[i - 1], corners[i], normal, tint, edge_uv)
 
+# Clip whole growth polygons before beveling. The crossing edges form
+# a new, closed fracture face, also used by the next strike.
+static func _strike(polys: Array[PackedVector3Array], normals: PackedVector3Array, cut: Plane) -> void:
+    var rim := PackedVector3Array()
+    for i in polys.size():
+        var poly := polys[i]
+        if poly.is_empty(): continue
+        var prev := poly[-1]
+        var a := cut.distance_to(prev)
+        for p in poly:
+            var b := cut.distance_to(p)
+            if (a<0.0)!=(b<0.0):
+                var point := prev.lerp(p,a/(a-b))
+                var duplicate := false
+                for q in rim:
+                    if q.distance_squared_to(point)<1e-9:
+                        duplicate = true
+                        break
+                if not duplicate: rim.append(point)
+            prev = p
+            a = b
+        polys[i] = clip(poly,cut.normal,cut.d)
+    if rim.size()<3: return
+    var center := Vector3.ZERO
+    for p in rim: center += p
+    center /= rim.size()
+    var u := (rim[0]-center).normalized()
+    var v := cut.normal.cross(u)
+    var order: Array[Vector2] = []
+    for i in rim.size():
+        var d := rim[i]-center
+        order.append(Vector2(atan2(d.dot(v),d.dot(u)),i))
+    order.sort()
+    var cap := PackedVector3Array()
+    for pair in order: cap.append(rim[int(pair.y)])
+    polys.append(cap)
+    normals.append(cut.normal)
+
+static func _finish(batch: Batch, gem: Facets, tint: Color, bevel: float, cuts: Array[Plane],
+        tip: Vector3) -> Vector3:
+    var polys := gem.growth_faces.duplicate()
+    var normals := PackedVector3Array()
+    for plane in gem.planes: normals.append(plane.normal)
+    for cut in cuts:
+        _strike(polys,normals,cut)
+        gem.planes.append(cut)
+    if not cuts.is_empty(): tip.y = -INF
+    for i in polys.size():
+        var fresh := i>=gem.aged
+        var shade := tint
+        if fresh: shade.b = 0.15
+        face(batch,polys[i],normals[i],shade,bevel)
+        for p in polys[i]:
+            if p.y>tip.y: tip = p
+    return tip
+
 static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: Vector3,
-        length: float, radius: float, roll: float, tint: Color, detail: bool = true, mantle: bool = false) -> Vector3:
+        length: float, radius: float, roll: float, tint: Color, detail: bool = true, mantle: bool = false,
+        facet: Facets = null, cuts: Array[Plane] = []) -> Vector3:
     var frame := basis(axis, roll)
     batch.frame = frame
     batch.rotation = frame.get_rotation_quaternion()
@@ -85,6 +144,7 @@ static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: 
         var a := i * TAU / 6.0 + rng.randf_range(-0.045, 0.045)
         ring.push_back(Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.91, 1.09))
     if detail:
+        if facet == null: facet = Facets.new(foot,frame,radius)
         var planes := PackedVector3Array()
         for i in 6:
             var n := (ring[(i + 1) % 6] - ring[i]).cross(Vector3.UP).normalized()
@@ -103,7 +163,7 @@ static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: 
             var u := collar[i]
             var v := collar[(i + 1) % 6]
             var skirt := PackedVector3Array([a,b,v,u])
-            face(batch, skirt, a + b + Vector3.DOWN * 1.6, tint, bevel)
+            facet.add(skirt, (b-a).cross(u-a).normalized() * signf((b-a).cross(u-a).dot(a+b+Vector3.DOWN*1.6)))
             var top := PackedVector3Array()
             var plane := planes[i]
             for p in ring:
@@ -113,9 +173,10 @@ static func grow(batch: Batch, rng: RandomNumberGenerator, foot: Vector3, axis: 
                 sheet = clip(sheet, other, other.dot(tip))
                 if j != i:
                     top = clip(top, other, other.dot(tip))
-            face(batch, sheet, (a + b).slide(Vector3.UP), tint, bevel)
-            face(batch, top, plane, tint, bevel)
-        face(batch, collar, Vector3.DOWN, tint, bevel)
+            facet.add(sheet, (b-a).cross(Vector3.UP)*-1.0)
+            facet.add(top,plane)
+        facet.add(collar,Vector3.DOWN)
+        tip = _finish(batch,facet,tint,bevel,cuts,tip)
     else:
         var dy := Vector3.UP * (h - steep * 0.83)
         var uv := Vector2(0, radius)

@@ -75,7 +75,7 @@ func _sky(p: Vector3) -> bool:
 # plane gives a tighter bound for a cylinder rising up or along the normal.
 # Aged planes survive all conditions, so the same site fits every version.
 func _clearance(p: Vector3, n: Vector3) -> float:
-    var room := 0.25
+    var room := INF
     for gem in gems:
         var d := gem.center-p
         var size := gem.radius*gem.cut*0.5

@@ -6,6 +6,9 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const LENGTH := 152
 const PROFILE := 48
 
+var batch := Batch.new()
+var material := ShaderMaterial.new()
+var margin := 0.0
 var side: float
 var first: float
 var last: float
@@ -41,6 +44,10 @@ func profile(a: float, b: float) -> Vector3:
     var z := signf(sin(b)) * pow(absf(sin(b)),0.58)
     var p := normal * (r + 0.025 * sin(a * 14.0 + phase))
     p.z = wave + z * taper * (0.50 + 0.062 * sin(a * 4.0 - phase))
+    # Broaden the outer rind only. The inner arc retains its original seats.
+    var shelf := smoothstep(-0.55,0.70,cos(b))*margin*taper
+    p += normal*shelf*0.25
+    p.z += z*shelf
     var chip := chisel.get_noise_3dv(p)
     var heavy := 0.055 + 0.083 * maxf(0.0,cos(b))
     p += normal * chip * heavy
@@ -66,7 +73,6 @@ func _face(batch: Batch, a: Vector3, b: Vector3, c: Vector3, u: float, v: float,
         batch.vertex(c,n,Color.WHITE,Vector2(cos(w),sin(w)))
 
 func make(parent: Node3D, rng: RandomNumberGenerator) -> void:
-    var batch := Batch.new()
     var previous := PackedVector3Array()
     var prev_angle := PackedFloat32Array()
     for i in LENGTH + 1:
@@ -102,9 +108,9 @@ func make(parent: Node3D, rng: RandomNumberGenerator) -> void:
                         prev_angle[j], angles[j-1], angles[j])
         previous = cross_section
         prev_angle = angles
-    var mat := ShaderMaterial.new()
+    var mat := material
     mat.shader = load("res://shaders/astra/crescent.gdshader")
     mat.set_shader_parameter("stone",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("phase",phase)
-    batch.finish(parent,"Geode shell",mat)
+    batch.finish(parent,"Geode shell",mat,"base")

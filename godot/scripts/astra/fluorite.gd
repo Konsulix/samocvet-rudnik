@@ -522,7 +522,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var carpets := [crust.mesh]
     if genes.has("druzy") or genes.has("silver"):
         _surface(parent,seed_v,batch,faces,lead,centers,lode,carpets)
-    Grains.publish_life(parent,sites.life,sites.area,batch,carpets)
+    Grains.publish_life(parent,sites.life,sites.area,batch,carpets,bed.lip_ring,bed.rock)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)
@@ -551,7 +551,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if parent is Enhydro:
         parent.seal(mat)
     batch.finish(parent, "Cleavage", mat, "crystal")
-    batch.set_mass(parent,bed.rock,1.47)
+    batch.set_mass(parent,bed.rock,1.47,3.2)
 
 func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead: int,
         centers: PackedVector4Array, lode: ShaderMaterial, carpets: Array) -> void:

@@ -16,6 +16,8 @@ var lean: float
 var bed := FastNoiseLite.new()
 var chisel := FastNoiseLite.new()
 var crown_faces := PackedVector3Array()
+var batch := Batch.new()
+var lip := PackedVector3Array()
 var material := ShaderMaterial.new()
 
 func _init(rng: RandomNumberGenerator, span: float) -> void:
@@ -60,8 +62,7 @@ func _slice(a: float, level: float, rough: float) -> Vector3:
     p.y += 0.032 * facet + rough * 0.85 - 0.12 * (1.0 - s)
     return p
 
-func make(parent: Node3D, rng: RandomNumberGenerator) -> void:
-    var batch := Batch.new()
+func make(parent: Node3D, rng: RandomNumberGenerator, quartzite := false) -> void:
     var last := PackedVector3Array()
     for j in CROWN + WALL + SOLE + 1:
         var ring := PackedVector3Array()
@@ -83,13 +84,15 @@ func make(parent: Node3D, rng: RandomNumberGenerator) -> void:
                 var n2 := (b - c).cross(d - c)
                 batch.triangle(a, b, c, n1, shade)
                 batch.triangle(c, b, d, n2, shade)
+        if j == CROWN: lip = ring
         last = ring
     crown_faces = batch.positions.slice(0,6*SLICES*(CROWN+1))
     material.shader = load("res://shaders/astra/agate.gdshader")
+    material.set_shader_parameter("quartzite",quartzite)
     material.set_shader_parameter("stone", load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     material.set_shader_parameter("veils", load("res://assets/astra/inclusions.png"))
     material.set_shader_parameter("bed", Vector3(tilt, drop, phase))
-    batch.finish(parent, "Agate", material)
+    batch.finish(parent, "Quartzite" if quartzite else "Agate", material,"base")
 
 # Vertical ray against the triangles actually used by the chipped surface.
 # Sample only the few selected roots, not every candidate or blade.

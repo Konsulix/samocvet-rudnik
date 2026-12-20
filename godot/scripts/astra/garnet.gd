@@ -378,7 +378,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
             genes[friend.id] = friend.label
             grown[friend.id] = [[friend.pin,friend.normal]]
     Labels.new(glass,scatter,grown,anchors)
-    Grains.publish_life(root,sites.life,sites.area,glass,[scatter.grains])
+    Grains.publish_life(root,sites.life,sites.area,glass,[scatter.grains],bed.lip_ring,bed.rock)
     scatter.finish(root,centers,extinction,SHARED.druzy,SHARED.silver)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/garnet.gdshader")
@@ -398,4 +398,4 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("count",gems.size())
     mat.set_shader_parameter("extinction",extinction)
     glass.finish(root,"Garnets",mat,"crystal")
-    glass.set_mass(root,bed.rock,2.75)
+    glass.set_mass(root,bed.rock,2.75,4.1)
