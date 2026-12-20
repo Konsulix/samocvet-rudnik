@@ -5,6 +5,13 @@ extends RefCounted
 
 const Lode := preload("res://scripts/astra/gold_lode.gd")
 const Sites := preload("res://scripts/astra/gold_sites.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const BLOCK := 72 # 24 triangles, usually all on the same crystal
+var rim := PackedVector2Array()
+var projected := PackedVector2Array()
+var boxes: Array[Rect2] = []
+var heights := PackedFloat32Array()
+
 const GRID := 120
 const CELL := 0.029
 const MIDDLE := 60
@@ -18,6 +25,8 @@ func _init(root: Node3D,seed_v: int,sites: Sites,metal: PackedVector3Array,extra
     _cover(metal)
     _cover(extra)
     _distance(sites.bed)
+    rim = Grains._shelves(sites.bed.rock)
+    _index(metal+extra)
     _publish(root,seed_v,sites)
 
 # Integral rectangle differences. A triangle wholly between cell centres
@@ -55,39 +64,44 @@ func _distance(rock: Lode) -> void:
             var d := mini(mini(free[i+1],free[i+GRID]),mini(free[i+GRID+1],free[i+GRID-1]))
             free[i] = mini(free[i],d+1)
 
-# In a very crowded cluster the only exposed shoulder can be narrower
-# than two cells. Check small rings against the actual three meshes.
-func _narrow_slot(sites: Sites) -> Dictionary:
-    var vs := sites.bed.rock.positions
-    var ns := sites.bed.rock.normals
-    var slot := {}
-    var best := 0.0
-    var axis := Vector3.UP*3.0*K
-    for i in range(0,vs.size(),3):
-        var n := ns[i]
-        if n.y<0.44: continue
-        var p := (vs[i]+vs[i+1]+vs[i+2])/3.0
-        if sites._blocked(p,Vector3.UP) or sites._blocked(p,n): continue
-        var extent := 1.0+2.1*Vector2(n.x,n.z).length()
-        for gap: float in [0.062,0.043,0.029,0.019]:
-            var r := gap/extent
-            if r<=best: break
-            var clear := true
-            for j in 12:
-                var a := TAU*j/12.0
-                var q := (p+Vector3(cos(a),0,sin(a))*gap)*K
-                var hit := sites.bed.skin.intersect_segment(q+axis,q-axis)
-                if hit.is_empty() or absf(hit.position.y-q.y)>1.65*gap*K:
-                    clear = false
-                    break
-                if sites._blocked(hit.position/K,Vector3.UP):
-                    clear = false
-                    break
-            if clear:
-                best = r
-                slot = {"pos":p,"normal":n,"size":r}
-                break
-    return slot
+# The grid only ranks candidates. Measure free disks against the actual
+# triangles, including thin, oblique strands that miss the cell centres.
+func _index(v: PackedVector3Array) -> void:
+    for start in range(0,v.size(),BLOCK):
+        var box := Rect2(Vector2(v[start].x,v[start].z),Vector2.ZERO)
+        for i in range(start,mini(start+BLOCK,v.size()),3):
+            heights.append(maxf(v[i].y,maxf(v[i+1].y,v[i+2].y)))
+            for j in range(i,i+3):
+                var p := Vector2(v[j].x,v[j].z)
+                projected.append(p)
+                box = box.expand(p)
+        boxes.append(box)
+
+func _clearance(point: Vector3,room: float) -> float:
+    var p := Vector2(point.x,point.z)
+    var best := room*room
+    for i in range(0,rim.size(),2):
+        best = minf(best,Grains._gap2(p,rim[i],rim[i+1]))
+    for j in boxes.size():
+        var box := boxes[j]
+        if p.distance_squared_to(p.clamp(box.position,box.end))>=best: continue
+        var start := j*BLOCK
+        for i in range(start,mini(start+BLOCK,projected.size()),3):
+            var a := projected[i]
+            var b := projected[i+1]
+            var c := projected[i+2]
+            # Faces below the ledge constrain the foot, not the stem.
+            var below := maxf(0,point.y-heights[int(i/3.0)])
+            var d := below*below
+            if d>=best: continue
+            if Geometry2D.point_is_inside_triangle(p,a,b,c):
+                if d==0: return 0.0
+                best = d
+            else:
+                best = minf(best,d+Grains._gap2(p,a,b))
+                best = minf(best,d+Grains._gap2(p,b,c))
+                best = minf(best,d+Grains._gap2(p,c,a))
+    return sqrt(best)
 
 func _publish(root: Node3D,seed_v: int,sites: Sites) -> void:
     var rng := RandomNumberGenerator.new()
@@ -95,59 +109,79 @@ func _publish(root: Node3D,seed_v: int,sites: Sites) -> void:
     var vs := sites.bed.rock.positions
     var normals := sites.bed.rock.normals
     var choices := []
-    var slot := {}
-    var best := -INF
-    var center := Vector3.ZERO
-    var radius := 0.0
+    var seats: Array[Vector2] = []
     for i in range(0,vs.size(),3):
         var n := normals[i]
         if n.y<0.35: continue
         var p := (vs[i]+vs[i+1]+vs[i+2])/3.0
-        var x := floori(p.x/CELL)+MIDDLE
-        var z := floori(p.z/CELL)+MIDDLE
-        if x<=0 or x>=GRID-1 or z<=0 or z>=GRID-1: continue
-        var gap := (free[z*GRID+x]-1.0)*CELL-0.001
-        if gap<0.012: continue
         if sites._blocked(p,Vector3.UP) or sites._blocked(p,n): continue
-        choices.append([p,n,gap])
-        # Include the horizontal reach of a tilted stem of height 2.1R.
-        var r := minf(0.191,gap/(1.0+2.1*Vector2(n.x,n.z).length()))
-        var score := r*(0.94+0.11*n.y+0.09*p.z+rng.randf()*0.06)
-        if score>best:
-            best = score
-            slot = {"pos":p,"normal":n,"size":r}
+        var x := clampi(floori(p.x/CELL)+MIDDLE,0,GRID-1)
+        var z := clampi(floori(p.z/CELL)+MIDDLE,0,GRID-1)
+        var gap := free[z*GRID+x]*CELL
+        var reach := 1.0+2.1*Vector2(n.x,n.z).length()
+        var score := (gap+0.006)*(0.94+0.11*n.y+0.09*p.z+rng.randf()*0.06)/reach
+        seats.append(Vector2(score,choices.size()))
+        choices.append([p,n,gap,i])
+    seats.sort()
+    var slot := {}
+    var center := Vector3.ZERO
+    var radius := 0.0
+    for j in seats.size():
+        var row: Array = choices[int(seats[-1-j].y)]
+        var p: Vector3 = row[0]
+        var n: Vector3 = row[1]
+        var reach := 1.0+2.1*Vector2(n.x,n.z).length()
+        var r := minf(0.191,_clearance(p,INF)*0.98/reach)
+        if r>slot.get("size",0.0):
             center = p
-            radius = gap
+            radius = reach*r
+            slot = {"pos":p,"normal":n,"size":r}
+        if j>=2 and not slot.is_empty() and (slot.size>=0.03 or j>=12): break
+    if not slot.is_empty(): root.set_meta("companion_slot",slot)
     var area := []
-    var life := []
     var ranks: Array[Vector2] = []
     for row: Array in choices:
         var p: Vector3 = row[0]
         var room := Vector2(p.x-center.x,p.z-center.z).length()-radius
-        if room<=0.013: continue
+        if room<=0.01: continue
         var d := minf(row[2],room)
-        var score: float = rng.randf()+0.63*d+0.32*row[1].y+0.15*p.z
+        var score: float = rng.randf()*0.46+2.1*d+0.32*row[1].y+0.15*p.z
         ranks.append(Vector2(score,area.size()))
-        area.append([p,row[1],d])
+        area.append([p,row[1],room,row[3]])
     ranks.sort()
     ranks.reverse()
-    for rank in ranks:
-        var entry: Array = area[int(rank.y)]
-        var p: Vector3 = entry[0]
-        var fit := true
-        for other: Array in life:
-            if p.distance_squared_to(other[0])<0.012:
-                fit = false
-                break
-        if fit: life.append(entry)
-        if life.size()>=44: break
+    var life := []
+    # Narrow exposed arcs on compact pieces need closer spacing.
+    for spacing: float in [0.127,0.071,0.032,0.009,0.0]:
+        for rank in ranks:
+            var entry: Array = area[int(rank.y)]
+            var p: Vector3 = entry[0]
+            var fit := true
+            for other: Array in life:
+                if p.distance_squared_to(other[0])<=spacing*spacing:
+                    fit = false
+                    break
+            if not fit: continue
+            var d := _clearance(p,entry[2])
+            if d>0.0: life.append([p,entry[1],d])
+            if life.size()>=44: break
+        if life.size()>=20: break
     var dense := []
     var limit := mini(540,area.size())
     for i in limit:
-        dense.append(area[floori((i+0.5)*area.size()/limit)])
-    if slot.is_empty():
-        slot = _narrow_slot(sites)
-    if not slot.is_empty():
-        root.set_meta("companion_slot",slot)
+        var entry: Array = area[floori((i+0.5)*area.size()/limit)]
+        dense.append([entry[0],entry[1],entry[2]])
+    # Where the remaining rock is especially small, sample the interiors
+    # of the same exposed faces, checking each new point independently.
+    for pass_id in 40:
+        if dense.size()>=300: break
+        for entry: Array in area:
+            var i: int = entry[3]
+            var q := vs[i].lerp(vs[i+1],rng.randf()).lerp(vs[i+2],rng.randf())
+            var p: Vector3 = entry[0].lerp(q,rng.randf_range(0.21,0.93))
+            var room := Vector2(p.x-center.x,p.z-center.z).length()-radius
+            if room<=0.01 or sites._blocked(p,Vector3.UP) or sites._blocked(p,entry[1]): continue
+            dense.append([p,entry[1],room])
+            if dense.size()>=300: break
     root.set_meta("life_area",dense)
     root.set_meta("life_spots",life)
