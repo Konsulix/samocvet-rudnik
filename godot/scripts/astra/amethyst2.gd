@@ -15,11 +15,11 @@ const EYE := Vector3(0,0.22,1)
 # Order matches the optical branches of amethyst2.gdshader.
 const ZONES := ["","phantom","fire_plume","ametrine","chevron","ink_needles","moon_tide","rose_suns","gilt_mica"]
 const BADGES := {
-    "chevron":"Chevron", "ink_needles":"Ink needles", "moon_tide":"Moon tide",
+    "moon_tide":"Moon tide",
     "rose_suns":"Rose suns", "gilt_mica":"Gilt mica",
-    "geode":"Geode", "crescent":"Crescent", "fan":"Fan", "bridge":"Bridge", "sceptre":"Sceptre",
+    "atypical":"Atypical habit", "scepter":"Scepter", "rutile":"Rutile",
     "calcite":"Calcite", "barite":"Barite",
-    "cathedral":"Cathedral", "phantom":"Snow ghost", "fire_plume":"Fire plume", "ametrine":"Ametrine"
+    "cathedral":"Cathedral", "phantom":"Phantom", "fire_plume":"Fire plume", "ametrine":"Ametrine"
 }
 
 var recipe_v: Dictionary
@@ -149,7 +149,14 @@ func _grow(seed_v: int) -> Node3D:
     root.set_meta("glow",Color("514477").lerp(Color("764163"),recipe_v.hue))
     return root
 
-func _pin(key: String, gem: Point, fraction: float) -> void:
+# Preserve the optical recipe and the exact composition separately from badges.
+const GENE_KEYS := {
+    "chevron":"phantom", "ink_needles":"rutile", "sceptre":"scepter",
+    "geode":"atypical", "crescent":"atypical", "fan":"atypical", "bridge":"atypical"
+}
+
+func _pin(look: String, gem: Point, fraction: float) -> void:
+    var key: String = GENE_KEYS.get(look,look)
     pins[key] = [gem,fraction]
     genes[key] = BADGES[key]
 

@@ -1,3 +1,26 @@
+# Для игры
+
+В таблице указаны ключи для значков и выносок. Отдельно в `composition` остаётся исходная форма, в том числе `crescent` для достижения. Жеода сохраняет также `kind = geode`. У обычной группы Spire значка формы нет.
+
+| Прежняя метка | Ключ | Название в игре | Категория |
+|---|---|---|---|
+| Snow ghost | `phantom` | Phantom | Вариант общего гена, две прежние головки |
+| Chevron | `phantom` | Phantom | Вариант того же гена, угловатые слои |
+| Ink needles | `rutile` | Rutile | Вариант общего гена |
+| Fire plume | `fire_plume` | Fire plume | Общий для семейства кварца |
+| Sceptre | `scepter` | Scepter | Общий |
+| Fan, Bridge | `atypical` | Atypical habit | Две композиции |
+| Geode, Crescent | `atypical` | Atypical habit | Две композиции с полостью |
+| Moon tide | `moon_tide` | Moon tide | Собственный |
+| Rose suns | `rose_suns` | Rose suns | Собственный |
+| Gilt mica | `gilt_mica` | Gilt mica | Собственный |
+| Ametrine | `ametrine` | Ametrine | Собственный |
+| Cathedral | `cathedral` | Cathedral | Собственный |
+
+Barite и Calcite отключены. Медовый кальцит не участвует в выборе игрового спутника.
+
+---
+
 # Правка 1
 
 20 декабря 2026 года, начало в 09:26. Барит и медовый кальцит отключены общим флагом `ENABLE_COMPANIONS` в рецепте. Шанс обоих равен нулю на всех сидах. Код роста сохранён. Бросок был последним, поэтому форма, порода и кристаллы остаются прежними.
