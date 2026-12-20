@@ -51,6 +51,20 @@ func _take(suffix: String) -> void:
     if err!=OK:
         quit(2)
 
+# Graphics preparation can finish later on a cold boot. Check the cream
+# card title in the real frame instead of relying on a fixed timeout alone.
+func _ready_card() -> bool:
+    var image := root.get_texture().get_image()
+    if image.get_size()!=Vector2i(390,844):
+        return false
+    var letters := 0
+    for y in range(160,188,2):
+        for x in range(44,220,2):
+            var c := image.get_pixel(x,y)
+            if c.r>0.88 and c.g>0.83 and c.b>0.65:
+                letters += 1
+    return letters>=100
+
 func _run() -> void:
     var scene: String = ProjectSettings.get_setting("application/run/main_scene")
     if change_scene_to_file(scene)!=OK or output.is_empty():
@@ -67,6 +81,15 @@ func _run() -> void:
     if not is_instance_valid(sample):
         quit(2)
         return
+    await RenderingServer.frame_post_draw
+    while not _ready_card():
+        if Time.get_ticks_msec()-start>76000:
+            print("ALEX_CARD title still covered")
+            quit(2)
+            return
+        await create_timer(0.35).timeout
+        await RenderingServer.frame_post_draw
+    await create_timer(0.52).timeout
     var window := sample.get_viewport()
     for item in window.find_children("*","Light3D",true,false):
         var source := item as Light3D

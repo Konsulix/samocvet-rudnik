@@ -282,7 +282,16 @@ func _assemble(root: Node3D) -> void:
         scars.append_array(gem.scars)
     for key in refs:
         var pin: Array = refs[key]
-        grown[key] = [gems[pin[0]].window(batch,pin[1])]
+        var anchor := gems[pin[0]].window(batch,pin[1],gems)
+        if anchor.is_empty():
+            for gem in gems:
+                anchor = gem.window(batch,pin[1],gems)
+                if not anchor.is_empty():
+                    break
+        if not anchor.is_empty():
+            grown[key] = [anchor]
+        else:
+            genes.erase(key)
     centres.resize(CAPACITY)
     sizes.resize(CAPACITY)
     spins.resize(CAPACITY)

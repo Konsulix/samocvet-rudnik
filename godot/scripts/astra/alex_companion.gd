@@ -44,25 +44,6 @@ func _init(seed_v: int, base: Matrix, crystals: Array[Prism], kind: String) -> v
 func _f(low: float,high: float) -> float:
     return rng.randf_range(low,high)
 
-func _intercepts(gem: Prism,p: Vector3,margin: float) -> bool:
-    var local := (gem.axes.transposed()*(p-gem.centre))/(gem.abc+Vector3.ONE*margin)
-    var d := (gem.axes.transposed()*EYE)/(gem.abc+Vector3.ONE*margin)
-    var first := 0.0
-    var last := 5.0
-    for plane in gem.cut.planes:
-        var v := plane.normal.dot(d)
-        var r := -plane.distance_to(local)
-        if absf(v)<0.00001:
-            if r<0.0:
-                return false
-        elif v>0.0:
-            last = minf(last,r/v)
-        else:
-            first = maxf(first,r/v)
-        if last<first:
-            return false
-    return true
-
 func _place() -> bool:
     var v := bed.rock.positions
     var side := -1.0 if rng.randf()<0.5 else 1.0
@@ -78,7 +59,7 @@ func _place() -> bool:
         var hidden := false
         var gap := INF
         for gem in gems:
-            if gem.contains(p,0.022) or _intercepts(gem,tip,0.029) or _intercepts(gem,p+a*0.076,0.0):
+            if gem.contains(p,0.022) or gem.obscures(tip,EYE,0.029) or gem.obscures(p+a*0.076,EYE,0.0):
                 hidden = true
                 break
             var delta := (gem.axes.transposed()*(p-gem.centre)).abs()

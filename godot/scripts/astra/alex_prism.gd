@@ -121,24 +121,53 @@ func draw(batch: Batch, index: int) -> void:
             batch.local_tri(d,b,c,a+b,edge,uv)
     stop = batch.positions.size()
 
-# Choose a front-facing point on an actual triangle near a feature.
-func window(batch: Batch, aim: Vector3) -> Array:
-    var eye := Vector3(0.10,0.24,1.0).normalized()
+# Clip a prospective callout ray to this crystal. Allow a small guard
+# band around the silhouette for the moving view on the actual card.
+func obscures(p: Vector3,eye: Vector3,margin: float) -> bool:
+    var local := (axes.transposed()*(p-centre))/(abc+Vector3.ONE*margin)
+    var d := (axes.transposed()*eye)/(abc+Vector3.ONE*margin)
+    var first := 0.0
+    var last := 5.0
+    for plane in cut.planes:
+        var v := plane.normal.dot(d)
+        var r := -plane.distance_to(local)
+        if absf(v)<0.00001:
+            if r<0.0:
+                return false
+        elif v>0.0:
+            last = minf(last,r/v)
+        else:
+            first = maxf(first,r/v)
+        if last<first:
+            return false
+    return true
+
+# Choose an actual triangle near a feature. An upper plate can conceal
+# most of a lower one. Search its remaining ledge before trying a neighbour.
+func window(batch: Batch,aim: Vector3,others: Array) -> Array:
+    var eye := Vector3(-0.15,0.22,1.0).normalized()
     var origin := world(aim)+eye*(abc.length()*3.0)
     var best := INF
-    var result := [centre,axes.z]
+    var result := []
     for i in range(start,stop,3):
         var n := batch.normals[i]
         var f := n.dot(eye)
-        if f<=0.0:
+        if f<=0.07:
             continue
         var a := batch.positions[i]
         var b := batch.positions[i+1]
         var c := batch.positions[i+2]
         var hit: Variant = Geometry3D.ray_intersects_triangle(origin,-eye,a,b,c)
         var p: Vector3 = hit if hit!=null else (a+b+c)/3.0
-        var score := 0.03*origin.distance_to(p) + (p-origin).cross(eye).length() + 0.012*(1.0-f)
-        if score<best:
+        var score := 0.03*origin.distance_to(p)+(p-origin).cross(eye).length()+0.042*(1.0-f)
+        if score>=best:
+            continue
+        var blocked := false
+        for other in others:
+            if other!=self and other.obscures(p,eye,0.009):
+                blocked = true
+                break
+        if not blocked:
             best = score
             result = [p,n]
     return result
