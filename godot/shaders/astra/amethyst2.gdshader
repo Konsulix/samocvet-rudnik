@@ -31,6 +31,10 @@ varying flat mat3 frame;
 #include "res://shaders/astra/amethyst2_ray.gdshaderinc"
 #include "res://shaders/astra/amethyst2_zones.gdshaderinc"
 
+uniform float inner_level;
+#include "res://shaders/astra/common/crystal.gdshaderinc"
+#include "res://shaders/astra/common/chlorite.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     spin = CUSTOM1;
@@ -42,7 +46,7 @@ void vertex() {
 }
 
 // A finite softbox seen by a facet or through an opposite window.
-float panel(vec3 r,vec3 look,vec3 u,vec2 span,float width) {
+float quartz_panel(vec3 r,vec3 look,vec3 u,vec2 span,float width) {
     vec2 position = abs(vec2(dot(r,u),dot(r,cross(look,u))));
     vec2 mask = 1.0-smoothstep(span,span+width,position);
     float fade = 1.0-0.54*smoothstep(0.0,1.0,length(position/(span+width)));
@@ -50,11 +54,11 @@ float panel(vec3 r,vec3 look,vec3 u,vec2 span,float width) {
 }
 
 vec3 room(vec3 r,float blur) {
-    float left = panel(r,vec3(-0.74,0.49,0.457),vec3(0.525,0,0.851),vec2(0.055,0.48),blur);
-    float right = panel(r,vec3(0.955,0.188,-0.23),vec3(0.234,0,0.972),vec2(0.037,0.54),blur);
-    float top = panel(r,vec3(-0.13,0.907,-0.396),vec3(0.95,0.0,-0.312),vec2(0.54,0.055),blur);
-    float card = panel(r,vec3(0.25,-0.19,0.95),vec3(0.967,0,-0.255),vec2(0.058,0.43),blur*1.7);
-    float bounce = panel(r,vec3(-0.83,0.10,-0.54),vec3(-0.545,0,0.837),vec2(0.12,0.28),blur*2.7);
+    float left = quartz_panel(r,vec3(-0.74,0.49,0.457),vec3(0.525,0,0.851),vec2(0.055,0.48),blur);
+    float right = quartz_panel(r,vec3(0.955,0.188,-0.23),vec3(0.234,0,0.972),vec2(0.037,0.54),blur);
+    float top = quartz_panel(r,vec3(-0.13,0.907,-0.396),vec3(0.95,0.0,-0.312),vec2(0.54,0.055),blur);
+    float card = quartz_panel(r,vec3(0.25,-0.19,0.95),vec3(0.967,0,-0.255),vec2(0.058,0.43),blur*1.7);
+    float bounce = quartz_panel(r,vec3(-0.83,0.10,-0.54),vec3(-0.545,0,0.837),vec2(0.12,0.28),blur*2.7);
     float sky = 0.13+0.97*smoothstep(-0.21,0.84,r.y)+0.4*max(0.0,-r.z);
     float strip = 1.0-smoothstep(0.04,0.17+blur,abs(r.y+0.19*r.x+0.086));
     return vec3(0.057,0.065,0.092)*(sky+strip*1.43) + vec3(1.0,0.957,0.91)*(left*6.37+card*1.35)
@@ -81,8 +85,8 @@ void fragment() {
     vec3 rolled = tangent*(mark.r-0.5)+bitangent*(mark.g-0.5);
     // Faint interrupted striae across a prism, aligned with its basal plane.
     vec4 terrace = texture(fields,face*vec2(0.203,0.918)+seed*0.86);
-    float flank = 1.0-smoothstep(0.09,0.47,abs(n.y));
-    rolled += bitangent*(terrace.g-0.5)*flank*0.61;
+    float prism_wall = 1.0-smoothstep(0.09,0.47,abs(n.y));
+    rolled += bitangent*(terrace.g-0.5)*prism_wall*0.61;
     float etch = (0.17+wear)*(0.26+0.94*mark.b)+0.19*bevel;
     vec3 bow = tangent*face.x+bitangent*(0.6*face.y);
     n = normalize(n+(rolled*(0.079*etch+scar*0.42)+bow*0.016*wear)*smoothstep(0.0,0.24,incidence));
@@ -92,8 +96,16 @@ void fragment() {
     float seam = AP-(dot(edge_xyz,vec3(1))-low(edge_xyz)-high(edge_xyz));
     float footprint = length(fwidth(p));
     float pixel = clamp(0.69*footprint,0.009,0.094);
-    float lip = (1.0-smoothstep(0.0,pixel+0.016,seam))*flank*smoothstep(0.066,0.18,size);
+    float lip = (1.0-smoothstep(0.0,pixel+0.016,seam))*prism_wall*smoothstep(0.066,0.18,size);
     vec3 d = refract(-eye,n,1.0/IOR);
+    vec4 drop = vec4(0.0);
+    float gain = 1.0;
+    float front_depth = 0.0;
+    float gas_light = 0.0;
+    vec3 violet = mix(vec3(0.29,0.14,0.86),vec3(0.69,0.09,0.62),hue);
+    if (id==0 && cavity.w>0.0) {
+        drop = fluid(p-UP*inner_level,eye,seed,violet,d,gain,front_depth,gas_light);
+    }
     vec4 hit = escape(p,d,h,delay,id);
     vec3 line = size*spin_by(spin,d);
     float bed = ground(site,line,hit.w);
@@ -137,12 +149,12 @@ void fragment() {
     vec3 dye = mix(vec3(1.57,2.49,0.471),vec3(1.04,2.98,0.541),tint);
     // The last pulse of growth traps a darker violet phantom beneath
     // the outer facets. Its outline comes from a second cut of the ray.
-    float growth = 0.68+0.166*seed;
-    float old_h = h*growth;
+    float old_scale = 0.68+0.166*seed;
+    float old_h = h*old_scale;
     vec3 older = p;
-    if (h<0.0) older.y -= abs(h)*0.5*(1.0-growth);
-    float low_t = max(0.0,-travel(older,-d,old_h,delay*growth,AP*growth));
-    float high_t = min(hit.w,travel(older,d,old_h,delay*growth,AP*growth));
+    if (h<0.0) older.y -= abs(h)*0.5*(1.0-old_scale);
+    float low_t = max(0.0,-travel(older,-d,old_h,delay*old_scale,AP*old_scale));
+    float high_t = min(hit.w,travel(older,d,old_h,delay*old_scale,AP*old_scale));
     float core = max(0.0,high_t-low_t);
     float filled = smoothstep(0.0,0.16,core);
     float phantom = filled*(1.0-smoothstep(0.14,0.53,core));
@@ -153,7 +165,7 @@ void fragment() {
     // makes a broken band with varying optical thickness.
     vec3 boundary = older+clamp(low_t,0.0,hit.w)*d;
     vec3 sides = triplet(boundary);
-    float summit = abs(old_h)-boundary.y-max(K*high(sides),K*high(-sides)-delay*growth);
+    float summit = abs(old_h)-boundary.y-max(K*high(sides),K*high(-sides)-delay*old_scale);
     float roof = filled*(1.0-smoothstep(0.022,0.106,summit));
     optical *= 1.0-0.26*roof;
     if (zone==3 && id>=0 && id<4) {
@@ -168,6 +180,8 @@ void fragment() {
         optical += gold*path*0.478;
     }
     if (id==-2) optical *= 0.35+0.38*seed;
+    float shift = 0.0;
+    if (anomaly>=0.0) dye = eclipse_density(eye,d,dye,shift);
     vec3 attenuation = exp2(-dye*optical);
     vec4 through = vec4(0.0);
     if (buried) through = vec4(ground_colour(origin),1.0);
@@ -258,6 +272,18 @@ void fragment() {
         float young = 0.28+0.57*cloud.x;
         body = mix(body,vec3(0.31,0.264,0.427)*(0.16+0.52*entry+0.31*bright),young);
     }
+    vec3 extinction = dye*optical/max(path,0.001);
+    if (id==0 && anomaly>=0.0) {
+        body = eclipse(body,p-UP*inner_level,d,hit.w,1.0,extinction*hit.w,violet,haze,shift,seed);
+    }
+    if (id==0 && chlorite) {
+        vec4 moss = chlorite_layer(p-UP*inner_level,d,hit.w,2.0,extinction,seed);
+        body = mix(body,moss.rgb+0.09*body,moss.a);
+    }
+    if (drop.a>0.0 && front_depth<hit.w) {
+        vec3 wet = (drop.rgb+gas_light*(1.0-haze))*exp2(-extinction*front_depth);
+        body = mix(body,body*gain+wet,drop.a);
+    }
     // Surface effects are restricted to reflected light and the chips.
     vec3 r = frame*reflect(-eye,n);
     float blur = 0.029+0.065*wear+0.16*scar;
@@ -267,7 +293,7 @@ void fragment() {
     spec *= fresnel*(1.06-0.22*etch-0.61*scar);
     spec += vec3(0.078,0.103,0.15)*grazing;
     spec += vec3(0.061,0.063,0.078)*(0.21*etch*length(rolled))*bright;
-    spec += vec3(0.071,0.074,0.082)*wear*flank*terrace.a*terrace.b*bright;
+    spec += vec3(0.071,0.074,0.082)*wear*prism_wall*terrace.a*terrace.b*bright;
     float rim = min(1.0,lip+0.69*bevel);
     float ridge = 0.28+0.44*mark.b+0.16*bright+0.25*grazing;
     spec = mix(spec,vec3(0.081,0.092,0.132)*ridge+min(spec,vec3(0.089)),rim);
@@ -276,6 +302,11 @@ void fragment() {
     vec3 sample_pos = mouth<0.0 ? unroll_arc(site) : slab*site;
     float floor_value = texture(profile,0.5+sample_pos.xz/extent).r;
     float rise = sample_pos.y-(1.328125*floor_value-1.0);
+    if (limonite) {
+        float depth = min(0.5*hit.w,0.09+0.11*scar);
+        float above = mouth==0.0 ? rise : p.y*size-0.07;
+        stain_crystal(site+depth*line,above,size,scar,lip,bright,violet,extinction,depth,haze,body);
+    }
     float foot = smoothstep(-0.034,0.045+0.47*size,rise);
     float occlusion = 0.31+0.69*foot;
     if (mouth<0.0) {

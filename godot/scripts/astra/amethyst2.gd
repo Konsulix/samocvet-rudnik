@@ -9,12 +9,30 @@ const Bed := preload("res://scripts/astra/amethyst2_bed.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const SHARED := {
+    "enhydro":{"chance":0.25, "max_wear":0.93, "min_light":0.20, "grade":0.86, "height":0.54},
+    "anomaly":{"chance":0.27, "tint":Vector3(0.79,0.65,1.0), "scale":1.21,
+        "density":0.96, "cubic":false, "shift":0.57, "height":0.56},
+    "chlorite":{"chance":0.34, "zone":0.40, "flakes":true, "height":0.51},
+    "limonite":{"chance":0.10, "tint":Vector3(1.08,0.91,0.79), "density":0.89, "height":1.14},
+    "druzy":{"chance":0.105, "scale":1.22, "density":0.066, "slope":-0.12,
+        "front":0.19, "tint":Vector3(0.89,0.79,1.0), "bounce":0.36, "min_radius":0.119},
+    "silver":{"chance":0.09, "scale":0.88, "clusters":3, "shine":0.91, "bounce":0.51}
+}
 const ENABLE_COMPANIONS := false
 const LIMIT := 12
 const EYE := Vector3(0,0.22,1)
 # Order matches the optical branches of amethyst2.gdshader.
 const ZONES := ["","phantom","fire_plume","ametrine","chevron","ink_needles","moon_tide","rose_suns","gilt_mica"]
 const BADGES := {
+    "enhydro":"Enhydro", "anomaly":"Anomaly", "chlorite":"Chlorite phantom",
+    "limonite":"Limonite stains", "druzy":"Druzy coat", "silver":"Silver",
     "moon_tide":"Moon tide",
     "rose_suns":"Rose suns", "gilt_mica":"Gilt mica",
     "atypical":"Atypical habit", "scepter":"Scepter", "rutile":"Rutile",
@@ -26,6 +44,10 @@ var recipe_v: Dictionary
 var bed: Bed
 var guest: Associate
 var points: Array[Point] = []
+var common: Array[String] = []
+var inner_level := 0.0
+var eclipse := -1.0
+var grains := Batch.new()
 var quartz := Batch.new()
 var rng := RandomNumberGenerator.new()
 var wear_rng := RandomNumberGenerator.new()
@@ -114,8 +136,6 @@ func _grow(seed_v: int) -> Node3D:
     else:
         bed = Bed.new(seed_v,recipe_v.rock,recipe_v.share.kind,geode)
     bed.prepare()
-    var root := Node3D.new()
-    root.name = TITLE
     match recipe_v.form:
         "spire": _spire()
         "fan": _fan()
@@ -136,10 +156,14 @@ func _grow(seed_v: int) -> Node3D:
     if recipe_v.companion!="":
         guest = Associate.new(seed_v,bed,points,recipe_v.companion)
         genes[recipe_v.companion] = BADGES[recipe_v.companion]
+    var root := _shared(seed_v)
+    root.name = TITLE
     bed.build(root)
+    Inclusions.iron(bed.material,SHARED.limonite if "limonite" in genes else {})
     _bake_points(root)
     if guest: guest.finish(root)
-    _label()
+    var solid := _label()
+    _deposits(seed_v,root,solid)
     root.set_meta("kind","geode" if geode else "cluster")
     root.set_meta("composition",recipe_v.form)
     root.set_meta("rock_kind",recipe_v.rock)
@@ -179,8 +203,8 @@ func _nearest(solid: TriangleMesh, batch: Batch, first: int, end: int, aim: Vect
             choice = [center,n]
     return choice
 
-func _label() -> void:
-    if genes.is_empty(): return
+func _label() -> TriangleMesh:
+    if genes.is_empty() and not ("druzy" in common or "silver" in common): return null
     var solid := TriangleMesh.new()
     var faces := quartz.positions.duplicate()
     faces.append_array(bed.mesh.positions)
@@ -189,6 +213,7 @@ func _label() -> void:
     for key in pins:
         var gem: Point = pins[key][0]
         var focus := gem.foot.lerp(gem.tip(),pins[key][1])
+        if key=="enhydro": focus += water_offset
         var marker := gem.marker(quartz,focus,EYE.normalized())
         if marker.is_empty() or not _visible(solid,marker[0]):
             marker = _nearest(solid,quartz,gem.first_vertex,gem.last_vertex,focus)
@@ -199,6 +224,7 @@ func _label() -> void:
         var marker := _nearest(solid,guest.data,0,guest.data.positions.size(),guest.focus)
         if not marker.is_empty():
             grown[recipe_v.companion] = [marker]
+    return solid
 
 func _point(base: Vector3, direction: Vector3, r: float, length: float, both := false,
         roll := -100.0, tag := "") -> Point:
@@ -488,6 +514,9 @@ func _bake_points(root: Node3D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst2.gdshader")
     bed.bind(mat)
+    Inclusions.bind(mat,genes,hand,eclipse,SHARED)
+    mat.set_shader_parameter("inner_level",inner_level)
+    if root is Enhydro: root.seal(mat)
     mat.set_shader_parameter("anchors",anchors)
     mat.set_shader_parameter("frames",frames)
     mat.set_shader_parameter("shapes",shapes)
@@ -524,3 +553,89 @@ func _bind_needles(mat: ShaderMaterial) -> void:
         rods.append(Vector4(v.x,v.y,v.z,stream.randf()))
     mat.set_shader_parameter("needle_base",roots)
     mat.set_shader_parameter("needle_axis",rods)
+
+var water_offset := Vector3.ZERO
+
+# A separate stream leaves the accepted compositions and optical recipes intact.
+static func shared_roll(seed_v: int, config: Dictionary) -> Array[String]:
+    var picks := RandomNumberGenerator.new()
+    picks.seed = seed_v ^ 0x4ab26ef1
+    var clear: bool = config.zone=="" and config.form!="geode"
+    var draw := Inclusions.draw(picks,SHARED,config.age,Vector3(1.32,2.77,0.5)*config.shade,clear)
+    for key in ["enhydro","anomaly","chlorite"]:
+        if key not in draw: continue
+        if not clear: draw.erase(key)
+        clear = false
+    return draw
+
+func _shared(seed_v: int) -> Node3D:
+    common = shared_roll(seed_v,recipe_v)
+    var lead := points[0]
+    if "limonite" in common:
+        # A low, forward-facing crystal rooted in the matrix, even on a bridge.
+        var foot := lead
+        var best := -INF
+        for gem in points:
+            if gem.double_tip or gem.purpose=="step": continue
+            var weight := gem.foot.z+gem.radius*1.35+0.18*gem.foot.y
+            if weight>best:
+                best = weight
+                foot = gem
+        _pin("limonite",foot,0.42)
+    for key in ["enhydro","anomaly","chlorite"]:
+        if key not in common: continue
+        inner_level = lead.high*SHARED[key].height
+        _pin(key,lead,inner_level/lead.high)
+        if key=="anomaly": eclipse = lead.phase
+        if key=="enhydro":
+            var water := Enhydro.new()
+            var bounds: Array[Plane] = []
+            for i in lead.polygons.size():
+                var poly := lead.polygons[i]
+                if poly.size()<3: continue
+                var n := lead.normals[i]
+                var limit := n.dot(poly[0]-Vector3.UP*inner_level)
+                bounds.append(Plane(lead.axes*n,limit-0.014))
+            water.shape(bounds,lead.radius,SHARED.enhydro.grade,recipe_v.hue,hand)
+            water_offset = water.origin*lead.radius
+            return water
+    return Node3D.new()
+
+func _deposits(seed_v: int, root: Node3D, solid: TriangleMesh) -> void:
+    if not ("druzy" in common or "silver" in common): return
+    var front := func(p: Vector3) -> bool: return _visible(solid,p)
+    # The companion seat will be selected on the final, uncoated ground.
+    var reserved := func(_p: Vector3, _r: float) -> bool: return false
+    if "druzy" in common and genes.size()<5:
+        var faces: Array[Facets] = []
+        for gem in points:
+            if gem.radius<SHARED.druzy.min_radius: continue
+            var facets := Facets.new(gem.foot,gem.axes,gem.radius)
+            for i in gem.first_chip:
+                facets.add(gem.polygons[i],gem.normals[i])
+            faces.append(facets)
+        var windows := {}
+        for key in grown: windows[key] = grown[key][0][0]
+        if not faces.is_empty():
+            var coat := Druzy.new(seed_v,grains,faces,windows,SHARED.druzy,reserved,front)
+            if not coat.pin.is_empty():
+                genes.druzy = BADGES.druzy
+                grown.druzy = [coat.pin]
+    if "silver" in common and genes.size()<5:
+        var ore := Silver.new(seed_v,grains,SHARED.silver,bed.mesh,bed.basis,
+                bed.thickness,bed.joint.x*0.14,bed.phase,reserved,front)
+        if not ore.pin.is_empty():
+            genes.silver = BADGES.silver
+            grown.silver = [ore.pin]
+    if grains.positions.is_empty(): return
+    var cores := PackedVector4Array()
+    for i in mini(10,points.size()):
+        var gem := points[i]
+        var p := gem.foot.lerp(gem.tip(),0.45)
+        cores.append(Vector4(p.x,p.y,p.z,gem.radius))
+    var mat := Grains.material(cores,Vector3(0.34,0.09,0.81),SHARED.druzy,SHARED.silver)
+    mat.set_shader_parameter("strata",bed.basis.transposed())
+    for key in ["phase","stone","relief"]:
+        mat.set_shader_parameter(key,bed.material.get_shader_parameter(key))
+    Inclusions.iron(mat,SHARED.limonite if "limonite" in genes else {})
+    Grains.finish(root,grains,mat)

@@ -15,6 +15,8 @@ uniform float mouth;
 uniform float phase;
 #include "res://shaders/astra/amethyst2_arc.gdshaderinc"
 
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
+
 varying vec3 site;
 varying vec3 plane;
 varying flat mat3 to_view;
@@ -165,6 +167,10 @@ void fragment() {
     light *= 1.0-0.36*vein(slit+0.04*stains,0.010+0.006*fines);
     light *= (1.0-0.33*lip)*(1.0-0.49*joint_line)*(1.0-0.26*fault);
     light *= (1.0-0.21*chips.a)*(1.0-0.41*inward);
+    if (limonite) {
+        stain_rock(abs(base.y),1.0-shade,shade,slit<0.0 ? lip : joint_line,
+                   pocket.rgb,dust,hollow,lip,oxide,host,ao);
+    }
     ALBEDO = host*ao*max(0.054,light);
     grad += 0.39*vec3(grit.g-0.5,grit.r-0.5,grit.g-grit.r);
     NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(0.95-0.79*polish)));

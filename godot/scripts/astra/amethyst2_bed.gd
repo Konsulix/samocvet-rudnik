@@ -31,6 +31,7 @@ var cavity := PackedFloat32Array()
 var params := PackedVector2Array()
 var tris := PackedInt32Array()
 var roots := PackedVector4Array()
+var material: ShaderMaterial
 var mesh := Batch.new()
 var growth_face := TriangleMesh.new()
 var outer_wall := TriangleMesh.new()
@@ -353,4 +354,5 @@ func build(parent: Node3D) -> void:
     mat.set_shader_parameter("joint",joint)
     mat.set_shader_parameter("parting",parting)
     mat.set_shader_parameter("flags",flags)
+    material = mat
     mesh.finish(parent,"Lode",mat,"base")
