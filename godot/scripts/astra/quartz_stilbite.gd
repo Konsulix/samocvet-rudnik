@@ -135,4 +135,4 @@ func finish(parent: Node3D) -> void:
     mat.shader = asset_quartz_stilbite
     mat.set_shader_parameter("growth",asset_quartz_growth)
     mat.set_shader_parameter("layers",asset_inclusions)
-    batch.finish(parent,"Stilbite",mat,"stilbite")
+    batch.finish(parent,"Stilbite",mat,"crystal")

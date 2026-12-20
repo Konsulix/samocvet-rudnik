@@ -15,6 +15,7 @@ uniform vec4 spins[16];
 uniform vec4 widths[16];
 uniform vec4 crowns[16];
 uniform vec4 cuts[16];
+uniform vec4 breaks[16];
 uniform vec4 traits[16];
 uniform int count;
 uniform int inclusion;
@@ -100,6 +101,32 @@ vec3 to_piece(vec3 p, int owner, int piece) {
     return p;
 }
 
+vec4 point_exit(vec3 p, vec3 d, int owner) {
+    vec4 hit = escape(p,d,widths[owner],crowns[owner],cuts[owner],traits[owner].x);
+    vec4 plane = breaks[owner];
+    float speed = dot(plane.xyz,d);
+    if (speed>0.00001) {
+        float travel = max(0.0002,(plane.w-dot(plane.xyz,p))/speed);
+        if (travel<hit.w) hit = vec4(plane.xyz,travel);
+    }
+    return hit;
+}
+
+float point_gap(vec3 p, int owner, float height) {
+    vec4 plane = breaks[owner];
+    float gap = rim_gap(p,widths[owner],crowns[owner],cuts[owner],height);
+    if (plane.y>0.0) {
+        vec4 r = widths[owner];
+        vec4 crown = crowns[owner];
+        vec3 a = axes(p-vec3(crown.x,0,crown.y));
+        float side = lo(abs(r.xyz-abs(axes(p))));
+        float tip = lo(abs(height-p.y-max(a*crown.z,-a*crown.w)));
+        float chip = abs(cuts[owner].w-dot(cuts[owner].xyz,p));
+        gap = min(gap,max(abs(plane.w-dot(plane.xyz,p)),min(chip,min(side,tip))));
+    }
+    return gap;
+}
+
 vec4 sceptre_exit(vec3 p, vec3 d, int owner) {
     float level = owner==0 ? neck : traits[1].x;
     int piece = p.y>=level ? 0 : 1;
@@ -115,7 +142,7 @@ vec4 sceptre_exit(vec3 p, vec3 d, int owner) {
         }
     }
     vec3 start = to_piece(p+travel*d,owner,piece);
-    vec4 hit = escape(start,d,widths[piece],crowns[piece],cuts[piece],traits[piece].x);
+    vec4 hit = point_exit(start,d,piece);
     hit.w = travel+hit.w*cores[piece].w/cores[owner].w;
     return hit;
 }
@@ -153,6 +180,13 @@ vec4 beyond(vec3 p, vec3 d, int owner) {
             if (f>0.0) t.y = min(t.y,cut);
             else t.x = max(t.x,cut);
         }
+        vec4 plane = breaks[i];
+        float speed = dot(v,plane.xyz);
+        if (abs(speed)>0.00001) {
+            float at = (plane.w-dot(a,plane.xyz))/speed;
+            if (speed>0.0) t.y = min(t.y,at);
+            else t.x = max(t.x,at);
+        }
         if (t.y>t.x && t.x*c.w<limit) {
             found = i;
             limit = t.x*c.w;
@@ -176,9 +210,10 @@ vec4 beyond(vec3 p, vec3 d, int owner) {
         n = normalize(normal_for(minimum_axis(-x*slopes)*slopes)+vec3(0,1,0));
     }
     vec4 s = spins[found];
+    if (abs(dot(exit_p,breaks[found].xyz)-breaks[found].w)<0.0001) n = breaks[found].xyz;
     vec3 rear = rotate_by(vec4(-s.xyz,s.w),n);
     vec3 light = frame*rotate_by(vec4(-spin.xyz,spin.w),reflect(d,rear));
-    float edge = 1.0-smoothstep(0.004,0.076,rim_gap(exit_p,r,crown,cuts[found],prop.x));
+    float edge = 1.0-smoothstep(0.004,0.076,point_gap(exit_p,found,prop.x));
     vec3 g = textureLod(veils,(entry.xy+vec2(0.71,0.43)*entry.z)*0.38+prop.y,1.3).rgb;
     float fog = smoothstep(0.13,0.81,g.r)*prop.z;
     vec3 col = SILVER*(0.024+0.148*fog+0.104*edge+0.045*g.g);
@@ -414,7 +449,6 @@ void fragment() {
     vec3 view = normalize(inverse_frame*VIEW);
     vec4 r = widths[owner];
     vec4 crown = crowns[owner];
-    vec4 chip = cuts[owner];
     vec3 center = vec3(0,0.5*cell.w,0);
     vec3 p = mix(cell.xyz,center,0.0105);
     float pixel = clamp(0.53*length(fwidth(p)),0.0014,0.094);
@@ -452,7 +486,7 @@ void fragment() {
         drop = fluid(channel,view,seed,water_tint,d,gain,front_depth,gas_light);
     }
     bool joined = neck>0.0 && owner<2;
-    vec4 hit = joined ? sceptre_exit(p,d,owner) : escape(p,d,r,crown,chip,cell.w);
+    vec4 hit = joined ? sceptre_exit(p,d,owner) : point_exit(p,d,owner);
     vec3 travel = rotate_by(spin,d)*size;
     float floor_t = rock_hit(site,travel,hit.w);
     bool buried = floor_t<hit.w;
@@ -465,7 +499,7 @@ void fragment() {
     vec3 next = rotate_by(spin,mirror)*size;
     if (bounce>0.0) {
         vec3 start = far_p-0.0006*hit.xyz;
-        second = joined ? sceptre_exit(start,mirror,owner) : escape(start,mirror,r,crown,chip,cell.w);
+        second = joined ? sceptre_exit(start,mirror,owner) : point_exit(start,mirror,owner);
         float other = rock_hit(turn,next,second.w);
         if (other<second.w) {
             buried = true;
@@ -524,13 +558,13 @@ void fragment() {
     deep += room*(0.057+0.061*bounce+0.029*trapped);
     vec3 body = trans*mix(deep,far_light.rgb,far_light.a);
     body += trans*studio(normalize(turn_light+0.42*pivot))*(0.012+0.018*bounce)*(0.6+0.63*field.r);
-    float gap = rim_gap(far_p,r,crown,chip,cell.w);
+    float gap = point_gap(far_p,owner,cell.w);
     if (joined) {
         int piece = far_p.y>=(owner==0 ? neck : traits[1].x) ? 0 : 1;
         vec3 end_p = to_piece(far_p,owner,piece);
         // The open end of the shaft is not a reflecting rear edge.
         float top = traits[piece].x+(piece==1 ? 2.0 : 0.0);
-        gap = rim_gap(end_p,widths[piece],crowns[piece],cuts[piece],top);
+        gap = point_gap(end_p,piece,top);
     }
     float edge = 1.0-smoothstep(0.0,0.059+0.68*pixel,gap);
     float seam = 1.0-smoothstep(0.0,0.013+pixel,abs(gap-0.059));

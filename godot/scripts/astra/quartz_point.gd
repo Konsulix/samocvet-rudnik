@@ -13,6 +13,7 @@ var height: float
 var widths: Vector4 # prism apothems, lower termination slope
 var crown: Vector4 # crown offset XZ, r and z slopes
 var chip := Vector4(0,0,0,100)
+var fracture := Vector4(0,0,0,100)
 var phase: float
 var haze: float
 var wear: float
@@ -74,6 +75,29 @@ func _init(rng: RandomNumberGenerator, foot: Vector3, direction: Vector3, roll: 
         limit -= (0.03+0.16*wear+0.44*youth*wear)*rng.randf_range(0.6,1.34)
         chip = Vector4(n.x,n.y,n.z,limit)
         _cut(n,limit)
+
+# A fresh break is separate from the seed's natural chip. Keep both
+# planes for the transmitted ray and use the same cuts for the solid.
+func break_tip(integ: int, bridge: bool, leader: bool) -> void:
+    var across := frame.transposed()*Vector3(0.74 if phase>0.5 else -0.74,0,1)
+    across.y = 0.0
+    var tilt := 0.72+0.38*phase if integ>=50 else 0.15+0.26*phase
+    var n := (Vector3.UP+across.normalized()*tilt).normalized()
+    var limit := -INF
+    for face in faces:
+        for p in face: limit = maxf(limit,p.dot(n))
+    if integ>=70:
+        limit -= 0.15+0.036*phase
+    elif integ>=50:
+        limit -= 0.62+0.18*phase
+    else:
+        # Preserve both bridge supports and the centre of the inclusion.
+        var left := 0.61+0.07*phase if leader else 0.41+0.21*phase
+        if bridge: left = 0.82
+        limit = height*n.y*left
+    limit = maxf(limit,0.39+n.y*height*(0.50 if leader else 0.21))
+    fracture = Vector4(n.x,n.y,n.z,limit)
+    _cut(n,limit)
 
 # The set of six lower rhombs has a regular hexagonal cross section.
 # Stop there and leave that opening uncapped. The stem ends on its rim.
@@ -160,6 +184,7 @@ func world(p: Vector3) -> Vector3:
 # Project the badge onto a real face, even when a chip clipped its corner.
 func anchor(level: float, toward := Vector3.BACK) -> Array:
     var start := Vector3.UP*minf(height*level,height-0.58)
+    if fracture.y>0.0: start.y = minf(start.y,fracture.w/fracture.y-0.21)
     return project(start,toward)
 
 func project(start: Vector3, toward: Vector3) -> Array:
@@ -202,7 +227,7 @@ func emit(batch: Batch, index: int) -> void:
             var next := poly[(i+1)%poly.size()]-poly[i]
             var sine := sqrt(maxf(0.0,(1.0+dir.dot(next.normalized()))*0.5))
             span = minf(span,0.31*minf(next.length(),poly[i].distance_to(poly[i-1]))*sine)
-        glaze.b = 0.49 if plane == chip else 0.0
+        glaze.b = 0.49 if plane == chip or plane == fracture else 0.0
         # A sliver between almost coincident faces needs no extra bevel.
         if span < 0.0014:
             for i in range(2,poly.size()):

@@ -35,6 +35,7 @@ var pigment: Vector3
 var clay: Vector3
 var vein: Vector3
 var top := TriangleMesh.new()
+var rim := PackedVector2Array()
 var cap_size := 0
 var footprint := PackedVector4Array()
 var relief_map: ImageTexture
@@ -170,6 +171,8 @@ func _shell() -> void:
             ring.append(_vertex(Vector2.from_angle(turn*TAU),row))
         if not prev.is_empty(): _band(prev,ring)
         prev = ring
+        if j==TOP:
+            for p in ring: rim.append(Vector2(p.x,p.z))
         if j == TOP+1:
             cap_size = slab.positions.size()
             var cap := slab.positions.duplicate()

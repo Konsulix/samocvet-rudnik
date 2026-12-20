@@ -4,20 +4,14 @@ extends RefCounted
 
 const TITLE := "Rock Crystal"
 const Batch := preload("res://scripts/astra/batch.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
 static func rock_share(seed_v: int) -> Dictionary:
-    # Match astra's 20/35/45 split without changing other species in this branch.
-    # "open" remains the estimated exposed area for each bed size.
-    var rng := RandomNumberGenerator.new()
-    rng.seed = seed_v ^ 0x6ab318d1
-    var chance := rng.randf()
-    if chance < 0.20: return {"kind":"compact", "open":0.22}
-    if chance < 0.55: return {"kind":"medium", "open":0.51}
-    return {"kind":"wide", "open":0.70}
+    return RockShare.roll(seed_v ^ 0x6ab318d1,Vector3(0.22,0.51,0.70),Vector2(0.20,0.55))
 
-static func build(seed_v: int) -> Node3D:
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var cluster := load("res://scripts/astra/quartz_cluster.gd") as GDScript
-    return cluster.new().make(seed_v,rock_share(seed_v))
+    return cluster.new().make(seed_v,rock_share(seed_v),clampi(int(opts.get("integ",100)),0,100))
 
 # Shared legacy prism helper. Positions are measured in prism radii.
 

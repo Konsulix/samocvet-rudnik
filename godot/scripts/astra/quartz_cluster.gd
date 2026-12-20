@@ -13,6 +13,7 @@ const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Sites := preload("res://scripts/astra/quartz_sites.gd")
 const SHARED := {
     # The original inclusion stream owns the two hexagonal ghosts.
     "chlorite":{"reserved":true, "zone":0.70, "flakes":false},
@@ -226,7 +227,7 @@ func _spray() -> void:
             _plant(sign_x*u*0.33,z,Vector3(sin(theta),cos(theta),z*1.41),h,_f(0.093,0.166))
     _plant(-0.18,0.22,Vector3(-0.32,1,0.55),_f(0.54,0.85),0.134)
 
-func _grow(seed_v: int, share: Dictionary) -> void:
+func _grow(seed_v: int, share: Dictionary, integ := 100) -> void:
     rng.seed = seed_v ^ 0x71f0ae65
     facets.seed = seed_v ^ 0x305b06ee
     var style := draws(seed_v)
@@ -244,6 +245,16 @@ func _grow(seed_v: int, share: Dictionary) -> void:
         Habit.BRIDGE: _bridge()
         Habit.SPRAY: _spray()
         _: _alpine()
+    if integ<88:
+        var broken := 0
+        for i in points.size():
+            if habit==Habit.SCEPTRE and i==1: continue
+            if habit==Habit.BRIDGE and i in [1,3]: continue
+            points[i].break_tip(integ,habit==Habit.BRIDGE and i==0,i==0)
+            broken += 1
+            if broken>=2 and integ>=70: break
+            if broken>=3 and integ>=50: break
+            if broken>=maxi(3,ceili(0.65*points.size())): break
     if habit!=Habit.ALPINE:
         var piece := points[1] if habit in [Habit.JAPAN,Habit.CATHEDRAL,Habit.SPRAY] else points[0]
         var level := 0.21 if habit==Habit.SCEPTRE else 0.77
@@ -296,11 +307,13 @@ func _water(drop: Enhydro) -> void:
 func _visible(p: Vector3) -> bool:
     return sight.intersect_segment(p*64.0,(p+Druzy.VIEW*5.0)*64.0).is_empty()
 
-func _coats(seed_v: int, rolls: Array[String], solids: PackedVector3Array, reserved: Callable) -> void:
+func _coats(seed_v: int, rolls: Array[String], solids: PackedVector3Array) -> void:
     if not ("druzy" in rolls or "silver" in rolls): return
     var scene := solids.duplicate()
     scene.append_array(crag.slab.positions)
     sight.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*64.0)*scene)
+    # Choose the companion and life sites after both carpets are complete.
+    var reserved := func(_p: Vector3,_r: float) -> bool: return false
     if "druzy" in rolls and genes.size()<5:
         var windows := {}
         for key in grown: windows[key] = grown[key][0][0]
@@ -309,7 +322,7 @@ func _coats(seed_v: int, rolls: Array[String], solids: PackedVector3Array, reser
             var host := Facets.new(p.origin,p.frame,p.radius)
             for i in p.faces.size():
                 var plane := p.bounds[i]
-                if plane==p.chip: continue
+                if plane==p.chip or plane==p.fracture: continue
                 host.add(p.faces[i],Vector3(plane.x,plane.y,plane.z))
             hosts.append(host)
         var frost := Druzy.new(seed_v,grains,hosts,windows,SHARED.druzy,reserved,_visible)
@@ -384,7 +397,7 @@ func _glass(root: Node3D, crystal: Batch) -> void:
     crag.bind(mat)
     if inclusion == Deposit.RUTILE: _rutile(mat)
     var params := {}
-    for key in ["cores","spins","widths","crowns","cuts","traits"]:
+    for key in ["cores","spins","widths","crowns","cuts","breaks","traits"]:
         var uniform := PackedVector4Array()
         uniform.resize(LIMIT)
         params[key] = uniform
@@ -396,6 +409,7 @@ func _glass(root: Node3D, crystal: Batch) -> void:
         params.widths[i] = p.widths
         params.crowns[i] = p.crown
         params.cuts[i] = p.chip
+        params.breaks[i] = p.fracture
         params.traits[i] = Vector4(p.height,p.phase,p.haze,p.wear)
     for key in params: mat.set_shader_parameter(key,params[key])
     mat.set_shader_parameter("count",points.size())
@@ -413,8 +427,8 @@ func _glass(root: Node3D, crystal: Batch) -> void:
     if anomaly>=0: mat.set_shader_parameter("channel_level",SHARED.anomaly.level)
     crystal.finish(root,"Points",mat,"crystal")
 
-func make(seed_v: int, share: Dictionary) -> Node3D:
-    _grow(seed_v,share)
+func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
+    _grow(seed_v,share,integ)
     var rolls := _common(seed_v)
     var root := Enhydro.new() if genes.has("enhydro") else Node3D.new()
     if root is Enhydro: _water(root)
@@ -431,7 +445,9 @@ func make(seed_v: int, share: Dictionary) -> Node3D:
     var solids := glass.positions.duplicate()
     solids.append_array(young.batch.positions)
     solids.append_array(companion.batch.positions)
-    _coats(seed_v,rolls,solids,func(_p: Vector3,_r: float) -> bool: return false)
+    _coats(seed_v,rolls,solids)
+    solids.append_array(grains.positions)
+    Sites.new().publish(root,crag,solids)
     var image := crag.profile()
     var guard := DisplayServer.get_name()=="headless"
     if guard: _dummy_upload.lock()
@@ -442,9 +458,14 @@ func make(seed_v: int, share: Dictionary) -> Node3D:
     _glass(root,glass)
     _finish_coats(root)
     if guard: _dummy_upload.unlock()
-    glass.set_mass(root,crag.slab,2.65)
-    var mass: Dictionary = root.get_meta("mass")
-    mass.min += young.batch.volume()*2.65+companion.batch.volume()*2.16
+    var quartz := glass.volume()+young.batch.volume()
+    var guest := companion.batch.volume()
+    var span := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            span = span.merge(part.get_aabb()) if span.has_volume() else part.get_aabb()
+    root.set_meta("mass",{rock=crag.slab.volume()*1.47, min=quartz*2.65+guest*2.16,
+        span=span.get_longest_axis_size(), units=quartz+guest})
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
