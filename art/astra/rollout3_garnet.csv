@@ -1,0 +1,2001 @@
+seed,genes,composition,palette,phantom_style,rock,dendrite,tufts,roots,detached,triangles,intersections,valid
+1,zoned enhydro,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+2,irid,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+3,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+4,irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+5,silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+6,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+7,,Crown,spessartine,-1,wide,,,0,0,0,0,true
+8,atypical coral,Stellate,spessartine,-1,wide,,,0,0,0,0,true
+9,,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+10,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+11,sprout,Crown,hessonite,-1,wide,,,0,0,0,0,true
+12,irid tufts,Outcrop,wine,-1,wide,,needles-gold,193,0,1737,0,true
+13,floater,Floater,wine,-1,none,,,0,0,0,0,true
+14,,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+15,tufts,Outcrop,wine,-1,wide,,needles-white,193,0,1737,0,true
+16,irid druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+17,inkspots silver,Intergrowth,spessartine,-1,medium,silver,,0,0,0,0,true
+18,zoned phantom,Garnet seam,wine,1,wide,,,0,0,0,0,true
+19,atypical irid silver,Stellate,wine,-1,compact,,,0,0,0,0,true
+20,irid,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+21,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+22,druzy sprout,Crown,wine,-1,wide,,,0,0,0,0,true
+23,iris_veil limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+24,anomaly coral,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+25,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+26,floater,Floater,wine,-1,none,,,0,0,0,0,true
+27,horsetail zoned tufts,Outcrop,demantoid,-1,wide,,fan-gold,247,0,3705,0,true
+28,anomaly zoned enhydro irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+29,phantom limonite druzy,Outcrop,spessartine,1,wide,,,0,0,0,0,true
+30,enhydro,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+31,anomaly,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+32,atypical tufts,Stellate,wine,-1,wide,,fan-rust,247,0,3705,0,true
+33,iris_veil zoned irid,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+34,irid coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+35,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+36,limonite,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+37,atypical irid,Stellate,wine,-1,medium,,,0,0,0,0,true
+38,floater,Floater,wine,-1,none,,,0,0,0,0,true
+39,floater,Floater,wine,-1,none,,,0,0,0,0,true
+40,anomaly limonite coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+41,phantom druzy,Garnet seam,wine,0,wide,,,0,0,0,0,true
+42,,Crown,hessonite,-1,medium,,,0,0,0,0,true
+43,tufts,Outcrop,wine,-1,wide,,fan-white,247,0,3705,0,true
+44,floater irid,Floater,hessonite,-1,none,,,0,0,0,0,true
+45,iris_veil,Crown,spessartine,-1,wide,,,0,0,0,0,true
+46,irid,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+47,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+48,atypical horsetail tufts,Stellate,demantoid,-1,medium,,needles-gold,193,0,1737,0,true
+49,bubbles,Outcrop,wine,-1,compact,,,0,0,0,0,true
+50,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+51,zoned,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+52,sprout,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+53,limonite,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+54,silver,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+55,zoned inkspots,Garnet seam,wine,-1,wide,silver,,0,0,0,0,true
+56,bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+57,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+58,floater irid,Floater,hessonite,-1,none,,,0,0,0,0,true
+59,iris_veil,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+60,limonite irid bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+61,irid tufts,Outcrop,hessonite,-1,medium,,needles-gold,145,0,1305,0,true
+62,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+63,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+64,inkspots druzy silver,Intergrowth,spessartine,-1,medium,gold,,0,0,0,0,true
+65,amber zoned silver bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+66,horsetail druzy,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+67,anomaly,Outcrop,wine,-1,medium,,,0,0,0,0,true
+68,anomaly irid silver,Crown,wine,-1,wide,,,0,0,0,0,true
+69,floater horsetail,Floater,demantoid,-1,none,,,0,0,0,0,true
+70,inkspots tufts,Crown,wine,-1,wide,silver,needles-white,145,0,1305,0,true
+71,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+72,tufts,Outcrop,wine,-1,wide,,needles-gold,193,0,1737,0,true
+73,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+74,horsetail tufts,Outcrop,demantoid,-1,medium,,fan-white,247,0,3705,0,true
+75,,Garnet seam,hessonite,-1,compact,,,0,0,0,0,true
+76,,Crown,wine,-1,wide,,,0,0,0,0,true
+77,zoned irid,Garnet seam,demantoid,-1,compact,,,0,0,0,0,true
+78,inkspots tufts,Garnet seam,wine,-1,wide,silver,needles-gold,193,0,1737,0,true
+79,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+80,iris_veil irid,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+81,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+82,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+83,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+84,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+85,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+86,druzy silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+87,anomaly zoned enhydro silver,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+88,enhydro,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+89,phantom,Intergrowth,hessonite,1,medium,,,0,0,0,0,true
+90,zoned phantom irid tufts,Outcrop,wine,0,wide,,needles-gold,145,0,1305,0,true
+91,anomaly limonite,Crown,wine,-1,medium,,,0,0,0,0,true
+92,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+93,silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+94,floater anomaly iris_veil,Floater,wine,-1,none,,,0,0,0,0,true
+95,inkspots coral,Garnet seam,wine,-1,wide,silver,,0,0,0,0,true
+96,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+97,floater,Floater,wine,-1,none,,,0,0,0,0,true
+98,horsetail irid tufts,Crown,demantoid,-1,medium,,needles-white,193,0,1737,0,true
+99,horsetail irid,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+100,atypical tufts,Stellate,spessartine,-1,wide,,fan-gold,186,0,2790,0,true
+101,anomaly zoned enhydro,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+102,inkspots coral,Outcrop,spessartine,-1,medium,silver,,0,0,0,0,true
+103,enhydro irid,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+104,anomaly irid druzy,Outcrop,wine,-1,compact,,,0,0,0,0,true
+105,iris_veil zoned irid druzy,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+106,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+107,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+108,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+109,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+110,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+111,anomaly silver,Crown,wine,-1,compact,,,0,0,0,0,true
+112,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+113,zoned phantom,Outcrop,wine,0,compact,,,0,0,0,0,true
+114,silver,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+115,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+116,horsetail zoned coral,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+117,anomaly phantom,Intergrowth,wine,0,medium,,,0,0,0,0,true
+118,atypical druzy sprout,Stellate,wine,-1,wide,,,0,0,0,0,true
+119,phantom druzy,Intergrowth,spessartine,0,medium,,,0,0,0,0,true
+120,,Crown,spessartine,-1,wide,,,0,0,0,0,true
+121,bubbles,Outcrop,wine,-1,compact,,,0,0,0,0,true
+122,zoned phantom,Outcrop,wine,1,wide,,,0,0,0,0,true
+123,irid,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+124,zoned phantom limonite druzy,Garnet seam,wine,0,compact,,,0,0,0,0,true
+125,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+126,,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+127,phantom,Intergrowth,demantoid,0,wide,,,0,0,0,0,true
+128,irid silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+129,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+130,irid coral,Crown,wine,-1,compact,,,0,0,0,0,true
+131,limonite irid,Crown,wine,-1,compact,,,0,0,0,0,true
+132,zoned tufts,Intergrowth,hessonite,-1,medium,,fan-white,247,0,3705,0,true
+133,horsetail irid druzy,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+134,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+135,anomaly,Outcrop,wine,-1,compact,,,0,0,0,0,true
+136,zoned phantom tufts,Intergrowth,spessartine,2,medium,,fan-rust,247,0,3705,0,true
+137,,Crown,wine,-1,medium,,,0,0,0,0,true
+138,irid silver,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+139,druzy,Crown,wine,-1,wide,,,0,0,0,0,true
+140,sprout,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+141,limonite,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+142,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+143,silver,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+144,anomaly,Outcrop,wine,-1,compact,,,0,0,0,0,true
+145,druzy,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+146,,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+147,atypical,Stellate,demantoid,-1,wide,,,0,0,0,0,true
+148,irid,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+149,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+150,zoned limonite enhydro,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+151,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+152,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+153,limonite irid,Intergrowth,hessonite,-1,compact,,,0,0,0,0,true
+154,druzy,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+155,silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+156,limonite irid,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+157,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+158,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+159,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+160,zoned enhydro silver,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+161,sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+162,anomaly limonite irid sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+163,,Crown,wine,-1,medium,,,0,0,0,0,true
+164,,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+165,amber irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+166,atypical irid,Stellate,wine,-1,compact,,,0,0,0,0,true
+167,anomaly,Outcrop,wine,-1,compact,,,0,0,0,0,true
+168,phantom,Outcrop,hessonite,2,medium,,,0,0,0,0,true
+169,phantom druzy,Crown,wine,0,wide,,,0,0,0,0,true
+170,silver tufts,Outcrop,wine,-1,wide,,needles-white,193,0,1737,0,true
+171,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+172,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+173,iris_veil limonite,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+174,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+175,druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+176,silver,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+177,,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+178,limonite sprout,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+179,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+180,inkspots,Outcrop,wine,-1,medium,gold,,0,0,0,0,true
+181,tufts,Garnet seam,hessonite,-1,wide,,fan-rust,247,0,3705,0,true
+182,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+183,sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+184,,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+185,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+186,,Crown,wine,-1,medium,,,0,0,0,0,true
+187,iris_veil irid,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+188,silver coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+189,iris_veil druzy coral,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+190,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+191,,Crown,wine,-1,medium,,,0,0,0,0,true
+192,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+193,atypical anomaly,Stellate,wine,-1,compact,,,0,0,0,0,true
+194,druzy,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+195,atypical druzy silver tufts,Stellate,wine,-1,wide,,needles-white,145,0,1305,0,true
+196,phantom druzy bubbles,Intergrowth,spessartine,2,medium,,,0,0,0,0,true
+197,zoned inkspots irid,Crown,wine,-1,medium,silver,,0,0,0,0,true
+198,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+199,irid,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+200,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+201,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+202,silver,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+203,irid druzy tufts,Outcrop,wine,-1,wide,,fan-gold,186,0,2790,0,true
+204,irid,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+205,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+206,zoned phantom,Intergrowth,spessartine,1,compact,,,0,0,0,0,true
+207,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+208,anomaly,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+209,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+210,bubbles,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+211,limonite tufts,Intergrowth,wine,-1,medium,,fan-gold,186,0,2790,0,true
+212,atypical,Stellate,wine,-1,compact,,,0,0,0,0,true
+213,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+214,phantom tufts,Outcrop,hessonite,2,medium,,fan-white,247,0,3705,0,true
+215,tufts,Crown,wine,-1,wide,,needles-white,145,0,1305,0,true
+216,tufts,Garnet seam,wine,-1,wide,,needles-gold,193,0,1737,0,true
+217,tufts,Outcrop,hessonite,-1,wide,,fan-gold,247,0,3705,0,true
+218,iris_veil,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+219,floater,Floater,wine,-1,none,,,0,0,0,0,true
+220,,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+221,sprout,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+222,floater zoned,Floater,spessartine,-1,none,,,0,0,0,0,true
+223,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+224,sprout,Crown,wine,-1,wide,,,0,0,0,0,true
+225,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+226,limonite sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+227,anomaly druzy tufts,Garnet seam,wine,-1,wide,,needles-rust,193,0,1737,0,true
+228,zoned irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+229,coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+230,amber anomaly bubbles,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+231,floater iris_veil,Floater,spessartine,-1,none,,,0,0,0,0,true
+232,druzy tufts,Crown,wine,-1,medium,,fan-gold,186,0,2790,0,true
+233,inkspots druzy silver,Outcrop,hessonite,-1,compact,silver,,0,0,0,0,true
+234,anomaly iris_veil limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+235,druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+236,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+237,iris_veil,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+238,,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+239,sprout,Crown,wine,-1,medium,,,0,0,0,0,true
+240,druzy,Crown,spessartine,-1,compact,,,0,0,0,0,true
+241,limonite coral,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+242,anomaly irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+243,bubbles,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+244,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+245,enhydro druzy tufts,Garnet seam,wine,-1,wide,,fan-gold,186,0,2790,0,true
+246,horsetail irid sprout,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+247,druzy,Crown,spessartine,-1,wide,,,0,0,0,0,true
+248,bubbles,Outcrop,wine,-1,compact,,,0,0,0,0,true
+249,zoned phantom,Intergrowth,wine,0,medium,,,0,0,0,0,true
+250,horsetail tufts,Outcrop,demantoid,-1,wide,,fan-white,186,0,2790,0,true
+251,iris_veil tufts,Outcrop,wine,-1,wide,,needles-rust,193,0,1737,0,true
+252,atypical,Stellate,hessonite,-1,medium,,,0,0,0,0,true
+253,,Crown,spessartine,-1,medium,,,0,0,0,0,true
+254,silver,Outcrop,wine,-1,compact,,,0,0,0,0,true
+255,phantom tufts,Crown,spessartine,0,wide,,needles-rust,145,0,1305,0,true
+256,limonite irid tufts,Outcrop,hessonite,-1,wide,,needles-white,145,0,1305,0,true
+257,phantom coral,Outcrop,hessonite,0,medium,,,0,0,0,0,true
+258,zoned inkspots limonite,Intergrowth,hessonite,-1,wide,silver,,0,0,0,0,true
+259,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+260,irid sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+261,anomaly phantom,Crown,wine,1,wide,,,0,0,0,0,true
+262,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+263,horsetail,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+264,iris_veil irid,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+265,atypical irid coral,Stellate,wine,-1,compact,,,0,0,0,0,true
+266,druzy,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+267,,Crown,wine,-1,compact,,,0,0,0,0,true
+268,iris_veil irid,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+269,atypical phantom,Stellate,hessonite,0,medium,,,0,0,0,0,true
+270,coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+271,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+272,floater anomaly irid,Floater,wine,-1,none,,,0,0,0,0,true
+273,atypical,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+274,horsetail sprout,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+275,inkspots limonite silver,Crown,hessonite,-1,medium,gold,,0,0,0,0,true
+276,floater,Floater,wine,-1,none,,,0,0,0,0,true
+277,horsetail silver,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+278,,Crown,wine,-1,wide,,,0,0,0,0,true
+279,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+280,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+281,iris_veil zoned irid druzy silver,Crown,wine,-1,wide,,,0,0,0,0,true
+282,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+283,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+284,irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+285,silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+286,atypical zoned,Stellate,spessartine,-1,medium,,,0,0,0,0,true
+287,sprout,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+288,limonite,Outcrop,wine,-1,medium,,,0,0,0,0,true
+289,anomaly,Outcrop,wine,-1,compact,,,0,0,0,0,true
+290,atypical,Stellate,hessonite,-1,medium,,,0,0,0,0,true
+291,,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+292,silver,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+293,floater,Floater,wine,-1,none,,,0,0,0,0,true
+294,anomaly coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+295,sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+296,bubbles,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+297,phantom,Garnet seam,demantoid,1,wide,,,0,0,0,0,true
+298,anomaly,Outcrop,wine,-1,compact,,,0,0,0,0,true
+299,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+300,,Crown,wine,-1,wide,,,0,0,0,0,true
+301,coral,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+302,atypical enhydro druzy silver,Stellate,hessonite,-1,compact,,,0,0,0,0,true
+303,druzy,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+304,druzy coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+305,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+306,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+307,phantom limonite tufts,Outcrop,spessartine,2,wide,,fan-rust,186,0,2790,0,true
+308,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+309,tufts,Intergrowth,wine,-1,wide,,needles-white,193,0,1737,0,true
+310,enhydro,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+311,amber enhydro,Outcrop,wine,-1,wide,,,0,0,0,0,true
+312,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+313,horsetail,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+314,druzy sprout,Crown,hessonite,-1,wide,,,0,0,0,0,true
+315,atypical zoned phantom limonite tufts,Stellate,wine,0,medium,,needles-gold,193,0,1737,0,true
+316,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+317,inkspots irid coral,Crown,spessartine,-1,compact,silver,,0,0,0,0,true
+318,druzy,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+319,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+320,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+321,irid coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+322,floater,Floater,wine,-1,none,,,0,0,0,0,true
+323,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+324,irid druzy tufts,Outcrop,wine,-1,medium,,needles-white,145,0,1305,0,true
+325,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+326,iris_veil limonite,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+327,tufts,Intergrowth,demantoid,-1,medium,,fan-gold,186,0,2790,0,true
+328,sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+329,coral,Crown,wine,-1,compact,,,0,0,0,0,true
+330,druzy silver,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+331,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+332,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+333,druzy,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+334,coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+335,bubbles,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+336,irid sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+337,amber limonite,Outcrop,wine,-1,compact,,,0,0,0,0,true
+338,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+339,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+340,floater phantom,Floater,hessonite,0,none,,,0,0,0,0,true
+341,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+342,enhydro silver,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+343,horsetail irid tufts,Outcrop,demantoid,-1,wide,,needles-gold,145,0,1305,0,true
+344,silver,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+345,atypical tufts,Stellate,wine,-1,wide,,fan-white,247,0,3705,0,true
+346,,Crown,wine,-1,medium,,,0,0,0,0,true
+347,horsetail coral,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+348,atypical silver,Stellate,wine,-1,compact,,,0,0,0,0,true
+349,atypical inkspots sprout,Stellate,wine,-1,compact,silver,,0,0,0,0,true
+350,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+351,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+352,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+353,,Crown,wine,-1,wide,,,0,0,0,0,true
+354,anomaly phantom druzy,Intergrowth,wine,1,compact,,,0,0,0,0,true
+355,anomaly,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+356,anomaly,Crown,wine,-1,wide,,,0,0,0,0,true
+357,zoned limonite irid,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+358,limonite bubbles,Outcrop,wine,-1,compact,,,0,0,0,0,true
+359,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+360,inkspots irid bubbles,Outcrop,hessonite,-1,medium,silver,,0,0,0,0,true
+361,phantom,Intergrowth,spessartine,1,wide,,,0,0,0,0,true
+362,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+363,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+364,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+365,tufts,Garnet seam,wine,-1,wide,,needles-white,145,0,1305,0,true
+366,silver,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+367,amber silver,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+368,irid bubbles,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+369,silver,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+370,limonite irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+371,,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+372,irid coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+373,,Crown,hessonite,-1,compact,,,0,0,0,0,true
+374,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+375,zoned inkspots limonite,Garnet seam,hessonite,-1,medium,gold,,0,0,0,0,true
+376,,Crown,wine,-1,wide,,,0,0,0,0,true
+377,phantom irid tufts,Intergrowth,spessartine,0,wide,,needles-gold,145,0,1305,0,true
+378,,Crown,spessartine,-1,medium,,,0,0,0,0,true
+379,druzy silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+380,inkspots tufts,Outcrop,wine,-1,medium,silver,fan-white,247,0,3705,0,true
+381,irid,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+382,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+383,limonite,Outcrop,wine,-1,medium,,,0,0,0,0,true
+384,iris_veil,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+385,amber zoned,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+386,anomaly limonite enhydro druzy silver,Outcrop,wine,-1,compact,,,0,0,0,0,true
+387,limonite,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+388,atypical iris_veil silver,Stellate,wine,-1,wide,,,0,0,0,0,true
+389,horsetail tufts,Intergrowth,demantoid,-1,wide,,fan-white,247,0,3705,0,true
+390,floater,Floater,wine,-1,none,,,0,0,0,0,true
+391,coral,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+392,silver,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+393,atypical tufts,Stellate,wine,-1,wide,,fan-rust,247,0,3705,0,true
+394,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+395,tufts,Outcrop,hessonite,-1,wide,,fan-gold,247,0,3705,0,true
+396,irid silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+397,inkspots,Garnet seam,demantoid,-1,wide,gold,,0,0,0,0,true
+398,limonite,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+399,bubbles,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+400,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+401,druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+402,limonite bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+403,limonite irid coral,Crown,wine,-1,compact,,,0,0,0,0,true
+404,anomaly limonite irid coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+405,anomaly,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+406,floater irid,Floater,demantoid,-1,none,,,0,0,0,0,true
+407,enhydro sprout,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+408,amber,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+409,coral,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+410,zoned inkspots silver,Intergrowth,spessartine,-1,wide,silver,,0,0,0,0,true
+411,limonite irid druzy silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+412,anomaly coral,Crown,wine,-1,compact,,,0,0,0,0,true
+413,amber irid druzy tufts,Intergrowth,wine,-1,wide,,needles-rust,145,0,1305,0,true
+414,iris_veil,Crown,wine,-1,medium,,,0,0,0,0,true
+415,irid,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+416,silver,Outcrop,wine,-1,compact,,,0,0,0,0,true
+417,irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+418,tufts,Intergrowth,spessartine,-1,wide,,fan-rust,247,0,3705,0,true
+419,atypical limonite irid bubbles,Stellate,hessonite,-1,medium,,,0,0,0,0,true
+420,zoned enhydro silver,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+421,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+422,anomaly iris_veil zoned irid silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+423,irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+424,floater zoned phantom,Floater,spessartine,0,none,,,0,0,0,0,true
+425,atypical horsetail zoned,Stellate,demantoid,-1,wide,,,0,0,0,0,true
+426,irid,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+427,amber druzy,Crown,wine,-1,wide,,,0,0,0,0,true
+428,zoned phantom,Intergrowth,spessartine,0,wide,,,0,0,0,0,true
+429,iris_veil zoned irid,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+430,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+431,coral,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+432,,Intergrowth,hessonite,-1,compact,,,0,0,0,0,true
+433,zoned inkspots,Outcrop,hessonite,-1,wide,silver,,0,0,0,0,true
+434,,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+435,anomaly druzy tufts,Intergrowth,wine,-1,wide,,fan-gold,186,0,2790,0,true
+436,irid bubbles,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+437,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+438,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+439,phantom tufts,Garnet seam,wine,0,wide,,needles-rust,145,0,1305,0,true
+440,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+441,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+442,phantom irid,Crown,hessonite,1,wide,,,0,0,0,0,true
+443,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+444,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+445,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+446,floater,Floater,wine,-1,none,,,0,0,0,0,true
+447,limonite enhydro druzy,Garnet seam,hessonite,-1,compact,,,0,0,0,0,true
+448,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+449,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+450,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+451,silver coral,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+452,coral,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+453,bubbles,Crown,spessartine,-1,wide,,,0,0,0,0,true
+454,phantom druzy bubbles,Intergrowth,spessartine,0,medium,,,0,0,0,0,true
+455,,Crown,wine,-1,medium,,,0,0,0,0,true
+456,limonite druzy,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+457,phantom,Garnet seam,demantoid,1,compact,,,0,0,0,0,true
+458,,Crown,demantoid,-1,wide,,,0,0,0,0,true
+459,floater,Floater,wine,-1,none,,,0,0,0,0,true
+460,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+461,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+462,floater iris_veil,Floater,hessonite,-1,none,,,0,0,0,0,true
+463,silver,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+464,anomaly phantom bubbles,Garnet seam,wine,0,medium,,,0,0,0,0,true
+465,silver,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+466,bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+467,anomaly limonite druzy bubbles,Outcrop,wine,-1,compact,,,0,0,0,0,true
+468,inkspots,Outcrop,wine,-1,wide,silver,,0,0,0,0,true
+469,limonite enhydro,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+470,phantom tufts,Outcrop,spessartine,2,wide,,fan-rust,186,0,2790,0,true
+471,anomaly bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+472,atypical druzy silver,Stellate,wine,-1,medium,,,0,0,0,0,true
+473,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+474,zoned phantom,Outcrop,wine,1,wide,,,0,0,0,0,true
+475,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+476,irid,Crown,wine,-1,medium,,,0,0,0,0,true
+477,anomaly coral,Outcrop,wine,-1,compact,,,0,0,0,0,true
+478,irid,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+479,bubbles,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+480,anomaly silver tufts,Outcrop,wine,-1,medium,,needles-rust,193,0,1737,0,true
+481,horsetail,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+482,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+483,,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+484,phantom irid sprout,Outcrop,hessonite,1,medium,,,0,0,0,0,true
+485,phantom,Garnet seam,spessartine,0,wide,,,0,0,0,0,true
+486,tufts,Intergrowth,wine,-1,medium,,fan-white,247,0,3705,0,true
+487,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+488,,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+489,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+490,atypical amber,Stellate,wine,-1,wide,,,0,0,0,0,true
+491,atypical zoned inkspots silver,Stellate,wine,-1,medium,silver,,0,0,0,0,true
+492,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+493,limonite,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+494,floater,Floater,wine,-1,none,,,0,0,0,0,true
+495,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+496,irid druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+497,zoned inkspots,Intergrowth,spessartine,-1,wide,gold,,0,0,0,0,true
+498,tufts,Intergrowth,wine,-1,wide,,needles-rust,193,0,1737,0,true
+499,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+500,iris_veil zoned bubbles,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+501,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+502,,Crown,demantoid,-1,compact,,,0,0,0,0,true
+503,zoned enhydro irid druzy,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+504,inkspots,Garnet seam,demantoid,-1,compact,silver,,0,0,0,0,true
+505,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+506,bubbles,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+507,irid druzy,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+508,floater phantom irid,Floater,wine,1,none,,,0,0,0,0,true
+509,druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+510,,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+511,atypical,Stellate,wine,-1,compact,,,0,0,0,0,true
+512,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+513,bubbles,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+514,limonite bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+515,tufts,Outcrop,wine,-1,medium,,needles-white,193,0,1737,0,true
+516,tufts,Intergrowth,wine,-1,medium,,fan-gold,186,0,2790,0,true
+517,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+518,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+519,zoned phantom irid,Intergrowth,wine,0,medium,,,0,0,0,0,true
+520,enhydro irid tufts,Crown,hessonite,-1,medium,,fan-white,186,0,2790,0,true
+521,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+522,phantom,Outcrop,hessonite,2,wide,,,0,0,0,0,true
+523,phantom limonite irid druzy bubbles,Crown,spessartine,1,medium,,,0,0,0,0,true
+524,silver tufts,Garnet seam,wine,-1,medium,,fan-rust,186,0,2790,0,true
+525,horsetail enhydro,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+526,anomaly limonite,Crown,wine,-1,medium,,,0,0,0,0,true
+527,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+528,irid bubbles,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+529,atypical iris_veil,Stellate,spessartine,-1,medium,,,0,0,0,0,true
+530,irid bubbles,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+531,coral,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+532,zoned phantom limonite,Outcrop,wine,1,wide,,,0,0,0,0,true
+533,silver,Crown,spessartine,-1,compact,,,0,0,0,0,true
+534,limonite irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+535,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+536,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+537,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+538,tufts,Outcrop,wine,-1,wide,,fan-gold,186,0,2790,0,true
+539,druzy,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+540,atypical enhydro,Stellate,hessonite,-1,medium,,,0,0,0,0,true
+541,anomaly coral,Crown,wine,-1,wide,,,0,0,0,0,true
+542,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+543,silver,Crown,wine,-1,wide,,,0,0,0,0,true
+544,irid silver,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+545,anomaly,Crown,wine,-1,wide,,,0,0,0,0,true
+546,enhydro tufts,Garnet seam,hessonite,-1,wide,,fan-white,247,0,3705,0,true
+547,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+548,horsetail silver,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+549,anomaly druzy silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+550,bubbles,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+551,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+552,coral,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+553,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+554,silver bubbles,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+555,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+556,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+557,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+558,,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+559,atypical irid,Stellate,wine,-1,medium,,,0,0,0,0,true
+560,,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+561,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+562,silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+563,phantom tufts,Crown,hessonite,0,medium,,needles-rust,193,0,1737,0,true
+564,zoned phantom druzy coral,Garnet seam,wine,1,wide,,,0,0,0,0,true
+565,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+566,amber,Crown,wine,-1,compact,,,0,0,0,0,true
+567,anomaly druzy,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+568,atypical coral,Stellate,demantoid,-1,medium,,,0,0,0,0,true
+569,sprout,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+570,silver tufts,Outcrop,hessonite,-1,wide,,needles-rust,193,0,1737,0,true
+571,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+572,anomaly tufts,Intergrowth,wine,-1,wide,,needles-gold,145,0,1305,0,true
+573,horsetail zoned limonite tufts,Crown,demantoid,-1,wide,,needles-gold,193,0,1737,0,true
+574,silver,Crown,demantoid,-1,compact,,,0,0,0,0,true
+575,horsetail enhydro silver,Crown,demantoid,-1,medium,,,0,0,0,0,true
+576,,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+577,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+578,,Crown,wine,-1,wide,,,0,0,0,0,true
+579,druzy,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+580,coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+581,floater zoned phantom,Floater,demantoid,2,none,,,0,0,0,0,true
+582,anomaly,Outcrop,wine,-1,compact,,,0,0,0,0,true
+583,anomaly iris_veil,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+584,iris_veil,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+585,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+586,druzy silver,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+587,silver tufts,Outcrop,wine,-1,wide,,fan-gold,186,0,2790,0,true
+588,enhydro irid,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+589,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+590,irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+591,tufts,Outcrop,spessartine,-1,wide,,fan-rust,186,0,2790,0,true
+592,anomaly phantom,Crown,wine,1,wide,,,0,0,0,0,true
+593,floater,Floater,wine,-1,none,,,0,0,0,0,true
+594,iris_veil irid silver,Crown,wine,-1,medium,,,0,0,0,0,true
+595,zoned enhydro,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+596,floater,Floater,wine,-1,none,,,0,0,0,0,true
+597,irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+598,anomaly zoned phantom druzy bubbles,Garnet seam,wine,2,wide,,,0,0,0,0,true
+599,druzy tufts,Intergrowth,wine,-1,medium,,fan-gold,247,0,3705,0,true
+600,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+601,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+602,irid,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+603,limonite bubbles,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+604,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+605,floater inkspots irid,Floater,hessonite,-1,none,gold,,0,0,0,0,true
+606,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+607,horsetail tufts,Outcrop,demantoid,-1,medium,,fan-white,186,0,2790,0,true
+608,floater,Floater,wine,-1,none,,,0,0,0,0,true
+609,horsetail,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+610,druzy silver coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+611,,Crown,hessonite,-1,medium,,,0,0,0,0,true
+612,,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+613,,Crown,wine,-1,wide,,,0,0,0,0,true
+614,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+615,silver bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+616,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+617,,Crown,spessartine,-1,wide,,,0,0,0,0,true
+618,irid,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+619,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+620,bubbles,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+621,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+622,irid,Crown,spessartine,-1,wide,,,0,0,0,0,true
+623,phantom druzy coral,Garnet seam,wine,0,wide,,,0,0,0,0,true
+624,horsetail,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+625,,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+626,amber zoned,Outcrop,wine,-1,compact,,,0,0,0,0,true
+627,tufts,Outcrop,wine,-1,wide,,fan-rust,186,0,2790,0,true
+628,silver,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+629,iris_veil irid silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+630,tufts,Garnet seam,wine,-1,medium,,fan-gold,186,0,2790,0,true
+631,floater,Floater,wine,-1,none,,,0,0,0,0,true
+632,atypical,Stellate,demantoid,-1,compact,,,0,0,0,0,true
+633,sprout,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+634,horsetail limonite coral,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+635,floater horsetail zoned enhydro irid,Floater,demantoid,-1,none,,,0,0,0,0,true
+636,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+637,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+638,floater irid,Floater,spessartine,-1,none,,,0,0,0,0,true
+639,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+640,floater amber zoned,Floater,wine,-1,none,,,0,0,0,0,true
+641,iris_veil zoned,Outcrop,wine,-1,wide,,,0,0,0,0,true
+642,limonite silver,Crown,hessonite,-1,compact,,,0,0,0,0,true
+643,limonite druzy bubbles,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+644,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+645,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+646,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+647,floater,Floater,wine,-1,none,,,0,0,0,0,true
+648,irid druzy,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+649,,Crown,wine,-1,compact,,,0,0,0,0,true
+650,iris_veil,Outcrop,wine,-1,compact,,,0,0,0,0,true
+651,zoned phantom,Garnet seam,wine,1,wide,,,0,0,0,0,true
+652,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+653,limonite irid,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+654,inkspots silver,Crown,wine,-1,compact,gold,,0,0,0,0,true
+655,silver,Garnet seam,spessartine,-1,compact,,,0,0,0,0,true
+656,zoned inkspots,Garnet seam,spessartine,-1,compact,gold,,0,0,0,0,true
+657,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+658,irid,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+659,iris_veil,Crown,wine,-1,medium,,,0,0,0,0,true
+660,iris_veil irid,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+661,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+662,inkspots tufts,Outcrop,hessonite,-1,compact,gold,fan-gold,186,0,2790,0,true
+663,,Crown,hessonite,-1,wide,,,0,0,0,0,true
+664,limonite,Outcrop,wine,-1,medium,,,0,0,0,0,true
+665,irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+666,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+667,druzy,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+668,bubbles,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+669,silver,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+670,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+671,irid sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+672,phantom,Outcrop,hessonite,1,wide,,,0,0,0,0,true
+673,druzy,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+674,horsetail tufts,Intergrowth,demantoid,-1,medium,,fan-rust,247,0,3705,0,true
+675,iris_veil zoned sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+676,tufts,Intergrowth,spessartine,-1,medium,,fan-white,247,0,3705,0,true
+677,phantom silver,Crown,wine,0,wide,,,0,0,0,0,true
+678,horsetail enhydro,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+679,atypical sprout,Stellate,spessartine,-1,wide,,,0,0,0,0,true
+680,druzy,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+681,tufts,Outcrop,demantoid,-1,compact,,needles-white,193,0,1737,0,true
+682,floater,Floater,wine,-1,none,,,0,0,0,0,true
+683,zoned enhydro irid tufts,Intergrowth,demantoid,-1,medium,,needles-gold,145,0,1305,0,true
+684,irid,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+685,floater,Floater,wine,-1,none,,,0,0,0,0,true
+686,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+687,bubbles,Crown,wine,-1,medium,,,0,0,0,0,true
+688,druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+689,silver,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+690,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+691,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+692,zoned silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+693,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+694,horsetail zoned irid,Crown,demantoid,-1,wide,,,0,0,0,0,true
+695,limonite tufts,Crown,hessonite,-1,medium,,fan-rust,186,0,2790,0,true
+696,silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+697,tufts,Intergrowth,wine,-1,wide,,fan-white,186,0,2790,0,true
+698,irid tufts,Intergrowth,wine,-1,medium,,fan-white,247,0,3705,0,true
+699,floater,Floater,wine,-1,none,,,0,0,0,0,true
+700,atypical horsetail,Stellate,demantoid,-1,compact,,,0,0,0,0,true
+701,anomaly bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+702,enhydro silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+703,irid,Crown,wine,-1,wide,,,0,0,0,0,true
+704,iris_veil zoned silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+705,enhydro tufts,Crown,wine,-1,wide,,needles-white,145,0,1305,0,true
+706,atypical silver tufts,Stellate,hessonite,-1,wide,,needles-gold,145,0,1305,0,true
+707,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+708,inkspots coral,Garnet seam,demantoid,-1,wide,gold,,0,0,0,0,true
+709,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+710,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+711,tufts,Crown,wine,-1,wide,,fan-white,186,0,2790,0,true
+712,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+713,zoned phantom,Garnet seam,wine,2,wide,,,0,0,0,0,true
+714,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+715,coral,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+716,limonite coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+717,zoned phantom irid,Crown,demantoid,0,wide,,,0,0,0,0,true
+718,irid coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+719,tufts,Intergrowth,wine,-1,medium,,fan-gold,247,0,3705,0,true
+720,floater,Floater,wine,-1,none,,,0,0,0,0,true
+721,phantom coral,Intergrowth,spessartine,1,compact,,,0,0,0,0,true
+722,bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+723,silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+724,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+725,,Crown,demantoid,-1,wide,,,0,0,0,0,true
+726,inkspots silver,Garnet seam,wine,-1,compact,gold,,0,0,0,0,true
+727,atypical horsetail,Stellate,demantoid,-1,medium,,,0,0,0,0,true
+728,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+729,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+730,atypical coral,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+731,,Crown,wine,-1,medium,,,0,0,0,0,true
+732,phantom,Outcrop,hessonite,2,wide,,,0,0,0,0,true
+733,,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+734,irid,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+735,iris_veil,Intergrowth,hessonite,-1,compact,,,0,0,0,0,true
+736,druzy coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+737,limonite irid,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+738,tufts,Crown,wine,-1,wide,,needles-rust,145,0,1305,0,true
+739,sprout,Crown,hessonite,-1,wide,,,0,0,0,0,true
+740,druzy silver bubbles,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+741,anomaly tufts,Crown,wine,-1,compact,,fan-gold,125,0,1875,0,true
+742,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+743,tufts,Outcrop,wine,-1,wide,,fan-white,186,0,2790,0,true
+744,atypical irid,Stellate,wine,-1,wide,,,0,0,0,0,true
+745,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+746,anomaly bubbles,Crown,wine,-1,medium,,,0,0,0,0,true
+747,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+748,irid bubbles,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+749,tufts,Outcrop,wine,-1,wide,,fan-rust,247,0,3705,0,true
+750,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+751,silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+752,limonite silver sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+753,inkspots,Outcrop,spessartine,-1,wide,gold,,0,0,0,0,true
+754,zoned phantom irid druzy,Outcrop,hessonite,2,wide,,,0,0,0,0,true
+755,enhydro irid,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+756,phantom,Outcrop,spessartine,1,wide,,,0,0,0,0,true
+757,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+758,atypical,Stellate,wine,-1,medium,,,0,0,0,0,true
+759,anomaly silver,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+760,irid,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+761,druzy,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+762,iris_veil zoned,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+763,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+764,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+765,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+766,druzy coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+767,zoned phantom,Intergrowth,spessartine,1,medium,,,0,0,0,0,true
+768,zoned enhydro silver tufts,Intergrowth,wine,-1,wide,,needles-white,193,0,1737,0,true
+769,inkspots,Outcrop,spessartine,-1,compact,silver,,0,0,0,0,true
+770,inkspots irid silver,Garnet seam,spessartine,-1,medium,gold,,0,0,0,0,true
+771,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+772,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+773,,Crown,wine,-1,compact,,,0,0,0,0,true
+774,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+775,zoned phantom druzy,Outcrop,spessartine,2,wide,,,0,0,0,0,true
+776,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+777,atypical druzy tufts,Stellate,spessartine,-1,medium,,fan-gold,247,0,3705,0,true
+778,,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+779,zoned enhydro irid druzy,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+780,druzy,Crown,wine,-1,wide,,,0,0,0,0,true
+781,atypical irid,Stellate,wine,-1,medium,,,0,0,0,0,true
+782,irid,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+783,silver,Crown,hessonite,-1,compact,,,0,0,0,0,true
+784,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+785,atypical irid tufts,Stellate,spessartine,-1,wide,,needles-rust,145,0,1305,0,true
+786,sprout,Garnet seam,hessonite,-1,compact,,,0,0,0,0,true
+787,horsetail zoned coral,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+788,,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+789,silver,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+790,horsetail irid,Crown,demantoid,-1,wide,,,0,0,0,0,true
+791,floater horsetail zoned,Floater,demantoid,-1,none,,,0,0,0,0,true
+792,horsetail druzy coral,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+793,,Crown,spessartine,-1,compact,,,0,0,0,0,true
+794,zoned phantom druzy silver,Outcrop,hessonite,0,compact,,,0,0,0,0,true
+795,bubbles,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+796,floater irid,Floater,hessonite,-1,none,,,0,0,0,0,true
+797,anomaly,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+798,floater,Floater,wine,-1,none,,,0,0,0,0,true
+799,,Crown,spessartine,-1,medium,,,0,0,0,0,true
+800,iris_veil irid,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+801,irid coral,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+802,tufts,Garnet seam,wine,-1,wide,,fan-gold,186,0,2790,0,true
+803,silver bubbles,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+804,coral,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+805,limonite,Garnet seam,hessonite,-1,compact,,,0,0,0,0,true
+806,sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+807,tufts,Intergrowth,wine,-1,wide,,fan-rust,186,0,2790,0,true
+808,tufts,Outcrop,demantoid,-1,compact,,fan-white,186,0,2790,0,true
+809,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+810,irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+811,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+812,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+813,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+814,,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+815,irid silver,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+816,phantom,Outcrop,spessartine,0,compact,,,0,0,0,0,true
+817,phantom tufts,Outcrop,wine,1,compact,,needles-gold,193,0,1737,0,true
+818,atypical irid,Stellate,wine,-1,medium,,,0,0,0,0,true
+819,limonite,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+820,irid druzy silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+821,atypical silver,Stellate,demantoid,-1,wide,,,0,0,0,0,true
+822,,Crown,wine,-1,medium,,,0,0,0,0,true
+823,iris_veil zoned,Garnet seam,demantoid,-1,compact,,,0,0,0,0,true
+824,,Crown,wine,-1,wide,,,0,0,0,0,true
+825,atypical,Stellate,wine,-1,compact,,,0,0,0,0,true
+826,floater,Floater,wine,-1,none,,,0,0,0,0,true
+827,anomaly limonite irid silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+828,druzy tufts,Outcrop,spessartine,-1,medium,,fan-gold,247,0,3705,0,true
+829,atypical phantom irid tufts,Stellate,spessartine,1,wide,,fan-gold,186,0,2790,0,true
+830,irid,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+831,druzy,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+832,atypical,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+833,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+834,silver,Crown,wine,-1,wide,,,0,0,0,0,true
+835,limonite,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+836,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+837,silver coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+838,anomaly irid tufts,Crown,wine,-1,medium,,fan-white,247,0,3705,0,true
+839,atypical irid silver,Stellate,wine,-1,wide,,,0,0,0,0,true
+840,atypical druzy coral,Stellate,wine,-1,compact,,,0,0,0,0,true
+841,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+842,tufts,Outcrop,wine,-1,wide,,needles-white,193,0,1737,0,true
+843,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+844,atypical phantom,Stellate,spessartine,2,medium,,,0,0,0,0,true
+845,irid,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+846,horsetail zoned enhydro,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+847,sprout,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+848,anomaly limonite druzy,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+849,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+850,iris_veil,Outcrop,wine,-1,compact,,,0,0,0,0,true
+851,,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+852,iris_veil coral,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+853,tufts,Crown,wine,-1,wide,,needles-gold,193,0,1737,0,true
+854,irid,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+855,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+856,anomaly druzy,Outcrop,wine,-1,compact,,,0,0,0,0,true
+857,atypical irid,Stellate,hessonite,-1,medium,,,0,0,0,0,true
+858,atypical,Stellate,wine,-1,medium,,,0,0,0,0,true
+859,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+860,zoned inkspots limonite,Garnet seam,demantoid,-1,wide,silver,,0,0,0,0,true
+861,limonite,Crown,wine,-1,medium,,,0,0,0,0,true
+862,inkspots bubbles,Garnet seam,wine,-1,wide,silver,,0,0,0,0,true
+863,druzy,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+864,druzy bubbles,Crown,spessartine,-1,wide,,,0,0,0,0,true
+865,limonite silver sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+866,zoned phantom irid druzy silver,Outcrop,spessartine,0,medium,,,0,0,0,0,true
+867,iris_veil,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+868,horsetail,Crown,demantoid,-1,wide,,,0,0,0,0,true
+869,tufts,Crown,wine,-1,medium,,fan-rust,186,0,2790,0,true
+870,floater,Floater,wine,-1,none,,,0,0,0,0,true
+871,druzy coral,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+872,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+873,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+874,anomaly limonite silver tufts,Crown,wine,-1,medium,,needles-white,193,0,1737,0,true
+875,floater,Floater,wine,-1,none,,,0,0,0,0,true
+876,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+877,phantom,Garnet seam,hessonite,0,medium,,,0,0,0,0,true
+878,bubbles,Crown,spessartine,-1,wide,,,0,0,0,0,true
+879,irid druzy,Outcrop,wine,-1,compact,,,0,0,0,0,true
+880,tufts,Outcrop,demantoid,-1,wide,,needles-gold,193,0,1737,0,true
+881,zoned inkspots silver sprout,Outcrop,spessartine,-1,wide,gold,,0,0,0,0,true
+882,bubbles,Crown,wine,-1,compact,,,0,0,0,0,true
+883,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+884,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+885,irid,Crown,wine,-1,medium,,,0,0,0,0,true
+886,tufts,Outcrop,hessonite,-1,wide,,fan-rust,247,0,3705,0,true
+887,,Crown,wine,-1,wide,,,0,0,0,0,true
+888,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+889,floater irid,Floater,spessartine,-1,none,,,0,0,0,0,true
+890,coral,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+891,sprout,Crown,wine,-1,wide,,,0,0,0,0,true
+892,irid,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+893,enhydro tufts,Intergrowth,spessartine,-1,medium,,fan-gold,247,0,3705,0,true
+894,floater iris_veil,Floater,spessartine,-1,none,,,0,0,0,0,true
+895,enhydro bubbles,Crown,spessartine,-1,wide,,,0,0,0,0,true
+896,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+897,coral,Outcrop,wine,-1,compact,,,0,0,0,0,true
+898,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+899,,Crown,wine,-1,compact,,,0,0,0,0,true
+900,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+901,,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+902,atypical coral,Stellate,wine,-1,medium,,,0,0,0,0,true
+903,zoned enhydro,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+904,limonite silver bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+905,floater anomaly irid,Floater,wine,-1,none,,,0,0,0,0,true
+906,atypical druzy,Stellate,spessartine,-1,compact,,,0,0,0,0,true
+907,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+908,limonite druzy,Crown,wine,-1,wide,,,0,0,0,0,true
+909,,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+910,limonite irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+911,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+912,phantom druzy,Outcrop,wine,1,wide,,,0,0,0,0,true
+913,coral,Crown,demantoid,-1,medium,,,0,0,0,0,true
+914,druzy,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+915,anomaly druzy sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+916,atypical iris_veil,Stellate,wine,-1,medium,,,0,0,0,0,true
+917,irid,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+918,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+919,bubbles,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+920,iris_veil,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+921,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+922,,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+923,tufts,Outcrop,wine,-1,medium,,needles-white,145,0,1305,0,true
+924,,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+925,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+926,zoned inkspots,Outcrop,demantoid,-1,compact,gold,,0,0,0,0,true
+927,,Crown,demantoid,-1,wide,,,0,0,0,0,true
+928,limonite irid bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+929,anomaly,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+930,,Crown,wine,-1,wide,,,0,0,0,0,true
+931,limonite silver bubbles,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+932,sprout,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+933,anomaly tufts,Outcrop,wine,-1,medium,,fan-white,247,0,3705,0,true
+934,limonite bubbles,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+935,limonite irid bubbles,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+936,druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+937,floater anomaly phantom,Floater,wine,0,none,,,0,0,0,0,true
+938,anomaly phantom tufts,Outcrop,wine,1,medium,,fan-rust,247,0,3705,0,true
+939,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+940,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+941,atypical bubbles,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+942,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+943,,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+944,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+945,limonite,Outcrop,wine,-1,compact,,,0,0,0,0,true
+946,limonite silver,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+947,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+948,phantom,Crown,spessartine,1,medium,,,0,0,0,0,true
+949,iris_veil bubbles,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+950,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+951,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+952,silver,Crown,hessonite,-1,medium,,,0,0,0,0,true
+953,floater,Floater,wine,-1,none,,,0,0,0,0,true
+954,zoned inkspots druzy,Crown,wine,-1,compact,silver,,0,0,0,0,true
+955,limonite coral,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+956,phantom,Intergrowth,wine,1,medium,,,0,0,0,0,true
+957,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+958,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+959,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+960,floater irid,Floater,spessartine,-1,none,,,0,0,0,0,true
+961,limonite,Outcrop,wine,-1,compact,,,0,0,0,0,true
+962,floater,Floater,wine,-1,none,,,0,0,0,0,true
+963,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+964,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+965,zoned phantom,Crown,spessartine,0,medium,,,0,0,0,0,true
+966,floater,Floater,wine,-1,none,,,0,0,0,0,true
+967,atypical phantom druzy,Stellate,wine,0,wide,,,0,0,0,0,true
+968,irid silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+969,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+970,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+971,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+972,irid tufts,Garnet seam,wine,-1,wide,,needles-rust,145,0,1305,0,true
+973,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+974,irid coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+975,druzy silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+976,limonite,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+977,atypical zoned phantom irid,Stellate,wine,2,wide,,,0,0,0,0,true
+978,druzy silver,Crown,demantoid,-1,wide,,,0,0,0,0,true
+979,atypical irid druzy silver,Stellate,demantoid,-1,medium,,,0,0,0,0,true
+980,iris_veil zoned irid,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+981,irid tufts,Intergrowth,hessonite,-1,medium,,needles-white,193,0,1737,0,true
+982,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+983,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+984,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+985,inkspots irid silver,Crown,wine,-1,compact,silver,,0,0,0,0,true
+986,irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+987,anomaly sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+988,silver,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+989,tufts,Garnet seam,wine,-1,medium,,fan-rust,186,0,2790,0,true
+990,atypical phantom,Stellate,wine,1,medium,,,0,0,0,0,true
+991,tufts,Crown,hessonite,-1,medium,,fan-gold,247,0,3705,0,true
+992,iris_veil tufts,Intergrowth,wine,-1,medium,,fan-rust,186,0,2790,0,true
+993,iris_veil zoned bubbles,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+994,iris_veil limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+995,tufts,Intergrowth,wine,-1,wide,,fan-rust,247,0,3705,0,true
+996,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+997,floater iris_veil irid,Floater,spessartine,-1,none,,,0,0,0,0,true
+998,silver,Crown,hessonite,-1,medium,,,0,0,0,0,true
+999,,Crown,wine,-1,compact,,,0,0,0,0,true
+1000,druzy tufts,Garnet seam,hessonite,-1,wide,,fan-white,186,0,2790,0,true
+1001,floater horsetail,Floater,demantoid,-1,none,,,0,0,0,0,true
+1002,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1003,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1004,anomaly iris_veil,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1005,druzy silver,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1006,irid,Crown,spessartine,-1,medium,,,0,0,0,0,true
+1007,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1008,phantom irid silver,Intergrowth,spessartine,2,medium,,,0,0,0,0,true
+1009,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1010,zoned limonite irid coral,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1011,anomaly,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1012,zoned bubbles,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1013,floater irid,Floater,hessonite,-1,none,,,0,0,0,0,true
+1014,tufts,Intergrowth,hessonite,-1,wide,,fan-gold,247,0,3705,0,true
+1015,silver,Crown,spessartine,-1,wide,,,0,0,0,0,true
+1016,anomaly limonite,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1017,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1018,,Crown,wine,-1,wide,,,0,0,0,0,true
+1019,limonite druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1020,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1021,anomaly iris_veil zoned irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1022,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+1023,sprout,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1024,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1025,irid,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+1026,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1027,floater phantom,Floater,spessartine,0,none,,,0,0,0,0,true
+1028,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+1029,sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1030,silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1031,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1032,sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1033,horsetail,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+1034,silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1035,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+1036,anomaly,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1037,zoned enhydro bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1038,,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1039,,Crown,wine,-1,compact,,,0,0,0,0,true
+1040,,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+1041,zoned enhydro,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1042,atypical silver tufts,Stellate,wine,-1,medium,,needles-rust,145,0,1305,0,true
+1043,bubbles,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1044,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1045,bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1046,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1047,inkspots silver,Garnet seam,spessartine,-1,wide,gold,,0,0,0,0,true
+1048,phantom tufts,Intergrowth,spessartine,2,wide,,needles-white,193,0,1737,0,true
+1049,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1050,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1051,,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1052,irid,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1053,irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1054,horsetail bubbles,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1055,amber zoned druzy coral,Crown,wine,-1,medium,,,0,0,0,0,true
+1056,atypical limonite coral,Stellate,wine,-1,wide,,,0,0,0,0,true
+1057,enhydro sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1058,,Crown,wine,-1,wide,,,0,0,0,0,true
+1059,,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1060,enhydro sprout,Crown,spessartine,-1,compact,,,0,0,0,0,true
+1061,zoned enhydro silver,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1062,anomaly inkspots tufts,Outcrop,wine,-1,wide,gold,fan-rust,186,0,2790,0,true
+1063,anomaly bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1064,zoned phantom druzy tufts,Outcrop,spessartine,2,medium,,needles-white,145,0,1305,0,true
+1065,enhydro irid,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1066,inkspots druzy,Outcrop,spessartine,-1,medium,gold,,0,0,0,0,true
+1067,phantom irid,Intergrowth,wine,1,medium,,,0,0,0,0,true
+1068,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+1069,bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1070,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1071,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1072,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1073,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1074,inkspots irid coral,Garnet seam,spessartine,-1,wide,gold,,0,0,0,0,true
+1075,anomaly,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1076,limonite irid,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1077,iris_veil irid druzy silver,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1078,irid,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1079,silver coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1080,irid coral,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1081,irid bubbles,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1082,enhydro silver tufts,Outcrop,spessartine,-1,wide,,needles-rust,193,0,1737,0,true
+1083,coral,Crown,spessartine,-1,medium,,,0,0,0,0,true
+1084,limonite,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1085,,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1086,iris_veil,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+1087,anomaly phantom irid druzy silver,Crown,wine,1,medium,,,0,0,0,0,true
+1088,zoned phantom silver bubbles,Intergrowth,wine,1,compact,,,0,0,0,0,true
+1089,phantom,Outcrop,hessonite,0,wide,,,0,0,0,0,true
+1090,atypical zoned inkspots irid coral,Stellate,spessartine,-1,medium,silver,,0,0,0,0,true
+1091,coral,Crown,wine,-1,wide,,,0,0,0,0,true
+1092,enhydro druzy silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1093,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1094,zoned phantom irid,Outcrop,wine,0,wide,,,0,0,0,0,true
+1095,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1096,iris_veil limonite,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1097,atypical zoned enhydro bubbles,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+1098,anomaly,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1099,zoned,Crown,wine,-1,medium,,,0,0,0,0,true
+1100,zoned phantom silver sprout,Outcrop,wine,1,wide,,,0,0,0,0,true
+1101,phantom,Garnet seam,spessartine,2,compact,,,0,0,0,0,true
+1102,phantom tufts,Outcrop,spessartine,1,medium,,fan-rust,247,0,3705,0,true
+1103,phantom irid,Outcrop,spessartine,0,wide,,,0,0,0,0,true
+1104,coral,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1105,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1106,amber irid tufts,Outcrop,wine,-1,medium,,needles-rust,145,0,1305,0,true
+1107,tufts,Intergrowth,spessartine,-1,medium,,fan-rust,247,0,3705,0,true
+1108,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1109,zoned phantom,Outcrop,hessonite,2,medium,,,0,0,0,0,true
+1110,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1111,zoned phantom,Intergrowth,spessartine,2,wide,,,0,0,0,0,true
+1112,,Crown,hessonite,-1,wide,,,0,0,0,0,true
+1113,inkspots,Intergrowth,spessartine,-1,medium,silver,,0,0,0,0,true
+1114,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1115,phantom,Outcrop,spessartine,1,wide,,,0,0,0,0,true
+1116,limonite irid silver,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1117,druzy,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1118,iris_veil zoned bubbles,Crown,wine,-1,compact,,,0,0,0,0,true
+1119,phantom irid coral,Intergrowth,wine,1,medium,,,0,0,0,0,true
+1120,iris_veil zoned,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1121,druzy,Crown,wine,-1,medium,,,0,0,0,0,true
+1122,irid tufts,Intergrowth,wine,-1,wide,,needles-white,193,0,1737,0,true
+1123,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1124,inkspots tufts,Garnet seam,hessonite,-1,wide,gold,fan-rust,247,0,3705,0,true
+1125,limonite coral,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1126,phantom druzy,Garnet seam,wine,1,medium,,,0,0,0,0,true
+1127,anomaly,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1128,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+1129,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1130,limonite silver,Crown,hessonite,-1,compact,,,0,0,0,0,true
+1131,phantom,Garnet seam,wine,0,medium,,,0,0,0,0,true
+1132,limonite irid,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1133,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1134,,Crown,wine,-1,wide,,,0,0,0,0,true
+1135,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1136,anomaly druzy,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1137,druzy bubbles,Garnet seam,spessartine,-1,compact,,,0,0,0,0,true
+1138,,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+1139,druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1140,,Crown,wine,-1,compact,,,0,0,0,0,true
+1141,iris_veil zoned,Crown,hessonite,-1,medium,,,0,0,0,0,true
+1142,druzy,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1143,limonite irid coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1144,coral,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1145,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1146,tufts,Garnet seam,wine,-1,wide,,fan-white,186,0,2790,0,true
+1147,anomaly iris_veil tufts,Garnet seam,wine,-1,wide,,fan-rust,247,0,3705,0,true
+1148,enhydro bubbles,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1149,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1150,sprout,Crown,wine,-1,compact,,,0,0,0,0,true
+1151,sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1152,,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+1153,druzy,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1154,enhydro,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+1155,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1156,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1157,iris_veil,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1158,silver,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1159,zoned,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1160,zoned inkspots druzy coral,Intergrowth,wine,-1,compact,gold,,0,0,0,0,true
+1161,tufts,Garnet seam,wine,-1,wide,,fan-rust,247,0,3705,0,true
+1162,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1163,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1164,atypical iris_veil,Stellate,spessartine,-1,wide,,,0,0,0,0,true
+1165,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1166,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1167,anomaly limonite sprout,Crown,wine,-1,medium,,,0,0,0,0,true
+1168,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1169,sprout,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1170,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1171,phantom irid,Outcrop,wine,1,medium,,,0,0,0,0,true
+1172,zoned inkspots irid,Outcrop,hessonite,-1,medium,gold,,0,0,0,0,true
+1173,amber silver bubbles,Crown,wine,-1,medium,,,0,0,0,0,true
+1174,,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1175,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1176,irid coral,Crown,wine,-1,medium,,,0,0,0,0,true
+1177,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1178,zoned phantom,Crown,wine,0,wide,,,0,0,0,0,true
+1179,coral,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1180,tufts,Garnet seam,demantoid,-1,wide,,needles-white,193,0,1737,0,true
+1181,coral,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1182,amber,Crown,wine,-1,wide,,,0,0,0,0,true
+1183,atypical iris_veil limonite irid,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+1184,coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1185,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1186,zoned phantom,Outcrop,hessonite,1,medium,,,0,0,0,0,true
+1187,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1188,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1189,floater horsetail,Floater,demantoid,-1,none,,,0,0,0,0,true
+1190,inkspots,Outcrop,spessartine,-1,medium,silver,,0,0,0,0,true
+1191,atypical iris_veil limonite,Stellate,hessonite,-1,medium,,,0,0,0,0,true
+1192,anomaly enhydro,Crown,wine,-1,medium,,,0,0,0,0,true
+1193,atypical zoned phantom limonite,Stellate,wine,0,wide,,,0,0,0,0,true
+1194,,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1195,tufts,Intergrowth,wine,-1,medium,,needles-gold,193,0,1737,0,true
+1196,atypical,Stellate,spessartine,-1,wide,,,0,0,0,0,true
+1197,druzy tufts,Intergrowth,wine,-1,wide,,fan-white,186,0,2790,0,true
+1198,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1199,silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1200,,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1201,horsetail bubbles,Crown,demantoid,-1,wide,,,0,0,0,0,true
+1202,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+1203,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1204,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1205,iris_veil irid druzy tufts,Crown,spessartine,-1,wide,,needles-rust,145,0,1305,0,true
+1206,irid silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1207,limonite irid,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1208,atypical,Stellate,wine,-1,compact,,,0,0,0,0,true
+1209,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1210,druzy,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1211,irid tufts,Outcrop,wine,-1,wide,,fan-white,186,0,2790,0,true
+1212,floater horsetail enhydro,Floater,demantoid,-1,none,,,0,0,0,0,true
+1213,inkspots,Intergrowth,wine,-1,compact,gold,,0,0,0,0,true
+1214,bubbles,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+1215,horsetail bubbles,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+1216,enhydro tufts,Intergrowth,spessartine,-1,medium,,fan-gold,247,0,3705,0,true
+1217,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1218,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1219,anomaly silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1220,horsetail zoned,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+1221,,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1222,iris_veil zoned,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+1223,,Crown,wine,-1,wide,,,0,0,0,0,true
+1224,anomaly irid,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1225,druzy silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1226,horsetail irid bubbles,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1227,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1228,silver bubbles,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1229,,Crown,spessartine,-1,medium,,,0,0,0,0,true
+1230,irid tufts,Crown,demantoid,-1,compact,,fan-gold,247,0,3705,0,true
+1231,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1232,horsetail,Crown,demantoid,-1,medium,,,0,0,0,0,true
+1233,iris_veil zoned,Crown,wine,-1,medium,,,0,0,0,0,true
+1234,inkspots irid,Garnet seam,hessonite,-1,wide,gold,,0,0,0,0,true
+1235,limonite,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1236,amber,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1237,iris_veil sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1238,tufts,Outcrop,wine,-1,wide,,fan-gold,186,0,2790,0,true
+1239,horsetail bubbles,Crown,demantoid,-1,medium,,,0,0,0,0,true
+1240,,Crown,wine,-1,compact,,,0,0,0,0,true
+1241,iris_veil zoned,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1242,tufts,Intergrowth,wine,-1,compact,,needles-gold,145,0,1305,0,true
+1243,phantom silver coral,Crown,wine,2,wide,,,0,0,0,0,true
+1244,sprout,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+1245,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1246,atypical irid sprout,Stellate,demantoid,-1,wide,,,0,0,0,0,true
+1247,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1248,anomaly zoned silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1249,,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1250,atypical limonite bubbles,Stellate,wine,-1,wide,,,0,0,0,0,true
+1251,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1252,anomaly irid sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1253,atypical anomaly coral,Stellate,wine,-1,compact,,,0,0,0,0,true
+1254,inkspots,Garnet seam,wine,-1,compact,gold,,0,0,0,0,true
+1255,,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+1256,enhydro,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1257,inkspots irid tufts,Outcrop,spessartine,-1,wide,gold,fan-rust,186,0,2790,0,true
+1258,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1259,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1260,sprout,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1261,,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1262,horsetail druzy,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1263,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1264,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1265,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1266,inkspots,Intergrowth,spessartine,-1,medium,gold,,0,0,0,0,true
+1267,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1268,silver bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1269,iris_veil zoned druzy,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+1270,iris_veil druzy,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1271,limonite,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1272,,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+1273,horsetail enhydro,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+1274,druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1275,enhydro silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1276,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1277,irid,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1278,iris_veil zoned,Garnet seam,demantoid,-1,compact,,,0,0,0,0,true
+1279,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1280,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1281,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1282,atypical iris_veil limonite,Stellate,wine,-1,compact,,,0,0,0,0,true
+1283,iris_veil bubbles,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1284,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1285,,Crown,spessartine,-1,wide,,,0,0,0,0,true
+1286,horsetail irid,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+1287,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1288,floater irid,Floater,hessonite,-1,none,,,0,0,0,0,true
+1289,irid coral,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1290,limonite,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1291,enhydro irid,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1292,bubbles,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1293,zoned phantom,Outcrop,spessartine,0,medium,,,0,0,0,0,true
+1294,anomaly,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1295,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1296,zoned enhydro,Crown,spessartine,-1,wide,,,0,0,0,0,true
+1297,silver,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1298,atypical zoned enhydro tufts,Stellate,wine,-1,medium,,fan-gold,186,0,2790,0,true
+1299,zoned coral,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+1300,inkspots silver,Outcrop,hessonite,-1,medium,gold,,0,0,0,0,true
+1301,limonite druzy coral,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+1302,atypical silver coral,Stellate,spessartine,-1,medium,,,0,0,0,0,true
+1303,anomaly irid silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1304,silver tufts,Outcrop,wine,-1,medium,,needles-rust,193,0,1737,0,true
+1305,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1306,druzy silver bubbles,Crown,wine,-1,compact,,,0,0,0,0,true
+1307,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1308,irid,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1309,sprout,Crown,wine,-1,compact,,,0,0,0,0,true
+1310,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+1311,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1312,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1313,coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1314,anomaly druzy sprout,Crown,wine,-1,wide,,,0,0,0,0,true
+1315,,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1316,,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+1317,enhydro silver,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1318,iris_veil zoned,Garnet seam,hessonite,-1,compact,,,0,0,0,0,true
+1319,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1320,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1321,limonite,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+1322,,Crown,wine,-1,compact,,,0,0,0,0,true
+1323,silver,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1324,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1325,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1326,phantom irid,Crown,wine,0,wide,,,0,0,0,0,true
+1327,anomaly tufts,Intergrowth,wine,-1,medium,,needles-white,145,0,1305,0,true
+1328,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1329,silver bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+1330,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1331,tufts,Outcrop,spessartine,-1,medium,,needles-gold,145,0,1305,0,true
+1332,zoned inkspots irid,Intergrowth,hessonite,-1,medium,gold,,0,0,0,0,true
+1333,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1334,phantom sprout,Outcrop,demantoid,0,wide,,,0,0,0,0,true
+1335,,Garnet seam,spessartine,-1,compact,,,0,0,0,0,true
+1336,anomaly zoned phantom limonite druzy,Garnet seam,wine,2,wide,,,0,0,0,0,true
+1337,,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1338,druzy silver,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1339,anomaly phantom limonite irid druzy,Garnet seam,wine,2,medium,,,0,0,0,0,true
+1340,horsetail irid,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1341,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1342,druzy,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1343,,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1344,irid,Crown,wine,-1,medium,,,0,0,0,0,true
+1345,limonite coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1346,tufts,Intergrowth,spessartine,-1,wide,,fan-rust,186,0,2790,0,true
+1347,druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1348,atypical irid,Stellate,wine,-1,medium,,,0,0,0,0,true
+1349,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1350,limonite,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+1351,phantom silver,Outcrop,spessartine,1,medium,,,0,0,0,0,true
+1352,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1353,sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1354,druzy,Crown,hessonite,-1,medium,,,0,0,0,0,true
+1355,anomaly irid,Crown,wine,-1,wide,,,0,0,0,0,true
+1356,irid sprout,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+1357,irid tufts,Outcrop,demantoid,-1,medium,,fan-gold,186,0,2790,0,true
+1358,limonite,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1359,limonite,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1360,tufts,Intergrowth,wine,-1,wide,,needles-gold,145,0,1305,0,true
+1361,phantom tufts,Outcrop,hessonite,0,wide,,needles-gold,145,0,1305,0,true
+1362,atypical,Stellate,wine,-1,medium,,,0,0,0,0,true
+1363,,Crown,wine,-1,wide,,,0,0,0,0,true
+1364,atypical silver,Stellate,wine,-1,medium,,,0,0,0,0,true
+1365,anomaly irid,Crown,wine,-1,medium,,,0,0,0,0,true
+1366,inkspots,Intergrowth,spessartine,-1,medium,gold,,0,0,0,0,true
+1367,enhydro irid sprout,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+1368,silver,Crown,wine,-1,wide,,,0,0,0,0,true
+1369,iris_veil limonite irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1370,tufts,Outcrop,hessonite,-1,wide,,needles-white,145,0,1305,0,true
+1371,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+1372,bubbles,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1373,irid coral,Crown,wine,-1,wide,,,0,0,0,0,true
+1374,limonite bubbles,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1375,anomaly,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1376,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1377,druzy,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1378,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1379,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1380,coral,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1381,floater anomaly zoned phantom,Floater,wine,1,none,,,0,0,0,0,true
+1382,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1383,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1384,atypical anomaly,Stellate,wine,-1,wide,,,0,0,0,0,true
+1385,druzy,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1386,silver,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1387,irid bubbles,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1388,limonite silver,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1389,,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1390,atypical druzy,Stellate,wine,-1,wide,,,0,0,0,0,true
+1391,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1392,limonite tufts,Intergrowth,wine,-1,wide,,fan-white,247,0,3705,0,true
+1393,irid silver tufts,Intergrowth,wine,-1,medium,,fan-rust,247,0,3705,0,true
+1394,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1395,atypical anomaly coral,Stellate,wine,-1,medium,,,0,0,0,0,true
+1396,coral,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1397,limonite bubbles,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1398,sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1399,,Crown,wine,-1,medium,,,0,0,0,0,true
+1400,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1401,irid,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1402,anomaly phantom limonite tufts,Crown,wine,0,wide,,needles-rust,145,0,1305,0,true
+1403,limonite tufts,Outcrop,wine,-1,wide,,needles-gold,145,0,1305,0,true
+1404,irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1405,anomaly,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1406,tufts,Intergrowth,hessonite,-1,wide,,needles-gold,193,0,1737,0,true
+1407,anomaly limonite silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1408,floater horsetail enhydro,Floater,demantoid,-1,none,,,0,0,0,0,true
+1409,,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1410,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1411,druzy,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1412,horsetail irid silver,Crown,demantoid,-1,compact,,,0,0,0,0,true
+1413,horsetail limonite enhydro silver bubbles,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1414,anomaly zoned inkspots druzy,Crown,wine,-1,medium,gold,,0,0,0,0,true
+1415,,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+1416,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1417,coral,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+1418,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1419,limonite irid bubbles,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1420,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1421,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1422,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1423,,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1424,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1425,inkspots,Garnet seam,wine,-1,compact,gold,,0,0,0,0,true
+1426,irid druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1427,anomaly inkspots tufts,Outcrop,wine,-1,wide,silver,fan-gold,247,0,3705,0,true
+1428,limonite,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1429,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1430,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1431,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1432,iris_veil,Crown,wine,-1,compact,,,0,0,0,0,true
+1433,zoned enhydro,Crown,spessartine,-1,medium,,,0,0,0,0,true
+1434,anomaly,Crown,wine,-1,wide,,,0,0,0,0,true
+1435,limonite bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1436,,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1437,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1438,,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+1439,atypical irid,Stellate,demantoid,-1,wide,,,0,0,0,0,true
+1440,zoned inkspots limonite,Garnet seam,hessonite,-1,medium,silver,,0,0,0,0,true
+1441,anomaly sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1442,silver,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1443,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1444,irid sprout,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1445,zoned phantom,Outcrop,wine,1,medium,,,0,0,0,0,true
+1446,zoned druzy,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+1447,druzy silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1448,horsetail enhydro,Intergrowth,demantoid,-1,medium,,,0,0,0,0,true
+1449,atypical silver,Stellate,wine,-1,compact,,,0,0,0,0,true
+1450,tufts,Outcrop,spessartine,-1,wide,,needles-gold,193,0,1737,0,true
+1451,silver coral,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1452,atypical zoned phantom,Stellate,hessonite,2,medium,,,0,0,0,0,true
+1453,silver,Crown,wine,-1,wide,,,0,0,0,0,true
+1454,horsetail silver,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1455,tufts,Intergrowth,spessartine,-1,medium,,fan-gold,186,0,2790,0,true
+1456,irid,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+1457,anomaly,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1458,irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1459,limonite silver,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1460,iris_veil coral,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+1461,irid bubbles,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1462,sprout,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1463,limonite,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1464,tufts,Outcrop,wine,-1,wide,,needles-white,193,0,1737,0,true
+1465,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1466,,Crown,wine,-1,compact,,,0,0,0,0,true
+1467,druzy,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1468,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1469,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1470,irid,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1471,phantom irid,Outcrop,wine,1,compact,,,0,0,0,0,true
+1472,sprout,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1473,irid tufts,Garnet seam,wine,-1,wide,,fan-gold,247,0,3705,0,true
+1474,druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1475,iris_veil irid,Crown,spessartine,-1,wide,,,0,0,0,0,true
+1476,atypical silver,Stellate,wine,-1,wide,,,0,0,0,0,true
+1477,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1478,atypical limonite tufts,Stellate,wine,-1,wide,,needles-rust,145,0,1305,0,true
+1479,anomaly,Crown,wine,-1,medium,,,0,0,0,0,true
+1480,irid sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1481,druzy,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1482,silver,Crown,demantoid,-1,wide,,,0,0,0,0,true
+1483,druzy bubbles,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1484,inkspots irid,Crown,wine,-1,medium,gold,,0,0,0,0,true
+1485,limonite,Crown,demantoid,-1,wide,,,0,0,0,0,true
+1486,,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1487,druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1488,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1489,iris_veil limonite druzy bubbles,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1490,silver,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1491,limonite silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1492,silver,Crown,wine,-1,compact,,,0,0,0,0,true
+1493,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1494,tufts,Outcrop,spessartine,-1,medium,,needles-white,145,0,1305,0,true
+1495,horsetail zoned tufts,Outcrop,demantoid,-1,wide,,fan-gold,247,0,3705,0,true
+1496,sprout,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1497,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1498,tufts,Intergrowth,wine,-1,medium,,needles-rust,193,0,1737,0,true
+1499,anomaly irid druzy,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1500,enhydro druzy,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1501,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1502,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1503,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1504,atypical enhydro,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+1505,sprout,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1506,irid druzy bubbles,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1507,anomaly sprout,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1508,limonite irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1509,enhydro tufts,Garnet seam,wine,-1,medium,,needles-gold,145,0,1305,0,true
+1510,limonite silver,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1511,limonite tufts,Intergrowth,wine,-1,medium,,needles-gold,145,0,1305,0,true
+1512,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1513,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1514,sprout,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1515,,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1516,coral,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
+1517,,Crown,wine,-1,medium,,,0,0,0,0,true
+1518,zoned inkspots bubbles,Outcrop,spessartine,-1,wide,gold,,0,0,0,0,true
+1519,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1520,iris_veil limonite,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1521,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1522,,Garnet seam,demantoid,-1,compact,,,0,0,0,0,true
+1523,silver,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1524,atypical amber limonite tufts,Stellate,wine,-1,wide,,needles-rust,193,0,1737,0,true
+1525,limonite silver tufts,Outcrop,wine,-1,medium,,fan-white,186,0,2790,0,true
+1526,,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1527,limonite tufts,Outcrop,wine,-1,wide,,needles-rust,145,0,1305,0,true
+1528,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1529,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1530,anomaly inkspots druzy silver tufts,Outcrop,wine,-1,wide,gold,fan-white,247,0,3705,0,true
+1531,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1532,anomaly irid,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1533,floater irid,Floater,spessartine,-1,none,,,0,0,0,0,true
+1534,anomaly irid druzy,Crown,wine,-1,medium,,,0,0,0,0,true
+1535,irid,Crown,wine,-1,wide,,,0,0,0,0,true
+1536,limonite,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+1537,,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1538,coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1539,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1540,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1541,limonite,Crown,hessonite,-1,medium,,,0,0,0,0,true
+1542,atypical druzy,Stellate,hessonite,-1,wide,,,0,0,0,0,true
+1543,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1544,irid,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1545,irid,Crown,wine,-1,compact,,,0,0,0,0,true
+1546,anomaly coral,Crown,wine,-1,wide,,,0,0,0,0,true
+1547,tufts,Outcrop,wine,-1,medium,,needles-gold,193,0,1737,0,true
+1548,inkspots,Outcrop,hessonite,-1,wide,silver,,0,0,0,0,true
+1549,iris_veil silver,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1550,phantom,Crown,hessonite,0,medium,,,0,0,0,0,true
+1551,irid,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+1552,anomaly coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1553,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1554,,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1555,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1556,limonite,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1557,,Garnet seam,spessartine,-1,compact,,,0,0,0,0,true
+1558,tufts,Crown,wine,-1,wide,,fan-white,247,0,3705,0,true
+1559,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1560,enhydro,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1561,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1562,silver tufts,Outcrop,wine,-1,wide,,needles-white,193,0,1737,0,true
+1563,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1564,silver bubbles,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1565,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1566,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1567,irid sprout,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1568,atypical sprout,Stellate,wine,-1,wide,,,0,0,0,0,true
+1569,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1570,enhydro irid,Crown,hessonite,-1,compact,,,0,0,0,0,true
+1571,limonite,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1572,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+1573,druzy,Crown,demantoid,-1,compact,,,0,0,0,0,true
+1574,limonite druzy silver,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1575,anomaly irid sprout,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1576,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1577,atypical silver bubbles,Stellate,wine,-1,wide,,,0,0,0,0,true
+1578,anomaly zoned phantom,Outcrop,wine,1,compact,,,0,0,0,0,true
+1579,limonite sprout,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1580,amber,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1581,anomaly,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1582,druzy silver,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1583,silver,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1584,iris_veil zoned,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+1585,atypical limonite,Stellate,wine,-1,medium,,,0,0,0,0,true
+1586,irid,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+1587,tufts,Crown,hessonite,-1,wide,,needles-rust,193,0,1737,0,true
+1588,druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1589,,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+1590,silver,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1591,zoned phantom limonite,Outcrop,hessonite,0,medium,,,0,0,0,0,true
+1592,irid,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1593,iris_veil zoned limonite irid,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1594,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1595,phantom irid,Intergrowth,wine,0,medium,,,0,0,0,0,true
+1596,atypical anomaly phantom limonite,Stellate,wine,0,medium,,,0,0,0,0,true
+1597,tufts,Outcrop,wine,-1,wide,,fan-gold,186,0,2790,0,true
+1598,,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1599,bubbles,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1600,atypical irid,Stellate,wine,-1,wide,,,0,0,0,0,true
+1601,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1602,inkspots,Outcrop,hessonite,-1,wide,gold,,0,0,0,0,true
+1603,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1604,limonite silver bubbles,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1605,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1606,inkspots bubbles,Outcrop,spessartine,-1,wide,gold,,0,0,0,0,true
+1607,silver tufts,Intergrowth,wine,-1,wide,,needles-gold,193,0,1737,0,true
+1608,limonite tufts,Garnet seam,hessonite,-1,wide,,needles-white,145,0,1305,0,true
+1609,inkspots limonite tufts,Outcrop,spessartine,-1,wide,silver,fan-gold,186,0,2790,0,true
+1610,phantom irid,Outcrop,hessonite,2,medium,,,0,0,0,0,true
+1611,sprout,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1612,,Crown,wine,-1,wide,,,0,0,0,0,true
+1613,inkspots sprout,Crown,demantoid,-1,wide,silver,,0,0,0,0,true
+1614,irid coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1615,horsetail limonite,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1616,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1617,,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1618,tufts,Intergrowth,wine,-1,compact,,fan-rust,247,0,3705,0,true
+1619,limonite silver tufts,Outcrop,spessartine,-1,wide,,needles-white,145,0,1305,0,true
+1620,druzy,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1621,silver tufts,Intergrowth,wine,-1,medium,,fan-white,186,0,2790,0,true
+1622,zoned phantom,Crown,spessartine,0,wide,,,0,0,0,0,true
+1623,limonite silver,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1624,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1625,iris_veil irid druzy,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1626,druzy,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1627,irid,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+1628,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1629,silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1630,inkspots,Garnet seam,wine,-1,medium,silver,,0,0,0,0,true
+1631,horsetail,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+1632,limonite irid silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1633,zoned enhydro tufts,Intergrowth,spessartine,-1,compact,,needles-white,145,0,1305,0,true
+1634,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1635,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1636,silver sprout,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1637,druzy tufts,Outcrop,wine,-1,wide,,needles-rust,193,0,1737,0,true
+1638,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1639,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1640,zoned enhydro irid,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1641,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1642,zoned enhydro,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1643,anomaly iris_veil druzy bubbles,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1644,enhydro,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1645,zoned irid,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1646,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1647,limonite,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1648,atypical irid druzy,Stellate,wine,-1,medium,,,0,0,0,0,true
+1649,,Crown,wine,-1,medium,,,0,0,0,0,true
+1650,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1651,irid,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1652,limonite coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1653,atypical irid tufts,Stellate,spessartine,-1,wide,,fan-white,186,0,2790,0,true
+1654,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1655,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1656,atypical zoned phantom bubbles,Stellate,spessartine,0,medium,,,0,0,0,0,true
+1657,bubbles,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1658,floater zoned enhydro,Floater,spessartine,-1,none,,,0,0,0,0,true
+1659,atypical druzy coral,Stellate,wine,-1,wide,,,0,0,0,0,true
+1660,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1661,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1662,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1663,bubbles,Crown,wine,-1,medium,,,0,0,0,0,true
+1664,iris_veil druzy silver,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1665,horsetail,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1666,druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1667,silver,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1668,limonite irid,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1669,bubbles,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1670,limonite,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1671,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1672,phantom irid tufts,Garnet seam,hessonite,1,wide,,needles-gold,145,0,1305,0,true
+1673,,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1674,bubbles,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1675,limonite,Intergrowth,hessonite,-1,compact,,,0,0,0,0,true
+1676,,Crown,hessonite,-1,wide,,,0,0,0,0,true
+1677,inkspots,Outcrop,spessartine,-1,compact,gold,,0,0,0,0,true
+1678,atypical coral,Stellate,wine,-1,medium,,,0,0,0,0,true
+1679,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1680,tufts,Crown,wine,-1,medium,,needles-white,193,0,1737,0,true
+1681,tufts,Crown,spessartine,-1,medium,,fan-white,247,0,3705,0,true
+1682,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1683,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+1684,anomaly iris_veil zoned,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1685,,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1686,zoned limonite irid coral,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+1687,iris_veil zoned irid sprout,Crown,wine,-1,wide,,,0,0,0,0,true
+1688,irid druzy,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1689,zoned inkspots,Intergrowth,spessartine,-1,wide,silver,,0,0,0,0,true
+1690,limonite coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1691,irid druzy,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1692,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1693,anomaly limonite tufts,Outcrop,wine,-1,wide,,fan-gold,247,0,3705,0,true
+1694,zoned phantom limonite,Outcrop,wine,0,compact,,,0,0,0,0,true
+1695,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1696,druzy,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1697,tufts,Intergrowth,wine,-1,compact,,needles-gold,193,0,1737,0,true
+1698,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1699,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1700,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1701,enhydro,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1702,anomaly zoned phantom silver coral,Garnet seam,wine,2,wide,,,0,0,0,0,true
+1703,inkspots irid,Garnet seam,wine,-1,compact,silver,,0,0,0,0,true
+1704,irid,Garnet seam,spessartine,-1,medium,,,0,0,0,0,true
+1705,inkspots irid silver,Crown,hessonite,-1,medium,silver,,0,0,0,0,true
+1706,limonite druzy,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1707,atypical,Stellate,wine,-1,compact,,,0,0,0,0,true
+1708,phantom,Intergrowth,spessartine,2,wide,,,0,0,0,0,true
+1709,phantom,Intergrowth,wine,1,medium,,,0,0,0,0,true
+1710,druzy,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1711,sprout,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1712,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+1713,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1714,limonite silver,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1715,zoned phantom druzy,Outcrop,wine,1,compact,,,0,0,0,0,true
+1716,limonite,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1717,limonite irid sprout,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1718,anomaly limonite irid coral,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1719,irid silver,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1720,anomaly tufts,Outcrop,wine,-1,wide,,fan-white,247,0,3705,0,true
+1721,druzy,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1722,,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1723,silver,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+1724,atypical irid,Stellate,spessartine,-1,compact,,,0,0,0,0,true
+1725,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+1726,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1727,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1728,anomaly tufts,Garnet seam,wine,-1,wide,,needles-rust,145,0,1305,0,true
+1729,anomaly limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1730,sprout,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1731,anomaly tufts,Outcrop,wine,-1,medium,,fan-white,247,0,3705,0,true
+1732,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+1733,horsetail enhydro,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1734,floater inkspots irid,Floater,spessartine,-1,none,gold,,0,0,0,0,true
+1735,anomaly phantom limonite bubbles,Intergrowth,wine,1,wide,,,0,0,0,0,true
+1736,tufts,Garnet seam,spessartine,-1,wide,,fan-rust,186,0,2790,0,true
+1737,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1738,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1739,druzy,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1740,tufts,Outcrop,wine,-1,wide,,needles-gold,145,0,1305,0,true
+1741,limonite druzy,Crown,wine,-1,medium,,,0,0,0,0,true
+1742,silver,Crown,wine,-1,wide,,,0,0,0,0,true
+1743,horsetail druzy,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1744,anomaly limonite sprout,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1745,coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1746,bubbles,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1747,silver coral,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1748,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1749,silver,Crown,hessonite,-1,wide,,,0,0,0,0,true
+1750,atypical amber,Stellate,wine,-1,wide,,,0,0,0,0,true
+1751,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1752,zoned phantom,Garnet seam,wine,2,wide,,,0,0,0,0,true
+1753,anomaly iris_veil,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1754,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1755,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1756,limonite,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1757,,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1758,,Crown,wine,-1,compact,,,0,0,0,0,true
+1759,silver,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1760,zoned phantom irid druzy,Outcrop,demantoid,0,wide,,,0,0,0,0,true
+1761,silver sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1762,limonite,Crown,wine,-1,medium,,,0,0,0,0,true
+1763,irid coral,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+1764,iris_veil irid druzy silver,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1765,irid,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1766,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1767,atypical inkspots limonite silver,Stellate,spessartine,-1,wide,silver,,0,0,0,0,true
+1768,atypical sprout,Stellate,wine,-1,wide,,,0,0,0,0,true
+1769,anomaly phantom irid silver,Intergrowth,wine,0,medium,,,0,0,0,0,true
+1770,atypical druzy silver,Stellate,wine,-1,wide,,,0,0,0,0,true
+1771,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1772,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1773,irid,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1774,bubbles,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1775,coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1776,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1777,anomaly limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1778,druzy,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1779,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1780,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1781,iris_veil druzy tufts,Outcrop,wine,-1,wide,,needles-gold,193,0,1737,0,true
+1782,phantom limonite,Garnet seam,hessonite,1,medium,,,0,0,0,0,true
+1783,bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+1784,limonite enhydro irid sprout,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1785,sprout,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1786,silver,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1787,tufts,Outcrop,wine,-1,medium,,fan-white,247,0,3705,0,true
+1788,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1789,iris_veil limonite,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+1790,silver bubbles,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1791,irid,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1792,coral,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1793,druzy,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1794,iris_veil sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1795,irid,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1796,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1797,,Crown,hessonite,-1,wide,,,0,0,0,0,true
+1798,silver sprout,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1799,anomaly druzy,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1800,tufts,Crown,wine,-1,compact,,needles-gold,145,0,1305,0,true
+1801,zoned phantom irid,Outcrop,wine,1,compact,,,0,0,0,0,true
+1802,anomaly sprout,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1803,,Garnet seam,spessartine,-1,compact,,,0,0,0,0,true
+1804,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1805,irid silver,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1806,tufts,Outcrop,demantoid,-1,medium,,needles-gold,145,0,1305,0,true
+1807,floater anomaly,Floater,wine,-1,none,,,0,0,0,0,true
+1808,anomaly phantom irid druzy,Outcrop,wine,1,compact,,,0,0,0,0,true
+1809,inkspots irid druzy,Garnet seam,demantoid,-1,wide,silver,,0,0,0,0,true
+1810,,Intergrowth,spessartine,-1,compact,,,0,0,0,0,true
+1811,,Crown,hessonite,-1,wide,,,0,0,0,0,true
+1812,,Intergrowth,hessonite,-1,compact,,,0,0,0,0,true
+1813,limonite,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1814,phantom,Outcrop,wine,1,wide,,,0,0,0,0,true
+1815,atypical,Stellate,wine,-1,compact,,,0,0,0,0,true
+1816,druzy silver coral,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1817,irid coral,Outcrop,demantoid,-1,wide,,,0,0,0,0,true
+1818,silver tufts,Crown,wine,-1,medium,,fan-white,247,0,3705,0,true
+1819,iris_veil coral,Crown,hessonite,-1,compact,,,0,0,0,0,true
+1820,iris_veil druzy coral,Crown,hessonite,-1,wide,,,0,0,0,0,true
+1821,atypical irid silver coral,Stellate,wine,-1,compact,,,0,0,0,0,true
+1822,floater anomaly irid,Floater,wine,-1,none,,,0,0,0,0,true
+1823,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1824,horsetail zoned irid druzy silver,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+1825,tufts,Outcrop,wine,-1,medium,,needles-white,193,0,1737,0,true
+1826,enhydro irid bubbles,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1827,irid druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1828,floater,Floater,demantoid,-1,none,,,0,0,0,0,true
+1829,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1830,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1831,limonite tufts,Intergrowth,wine,-1,wide,,needles-rust,145,0,1305,0,true
+1832,floater horsetail,Floater,demantoid,-1,none,,,0,0,0,0,true
+1833,,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1834,druzy tufts,Outcrop,wine,-1,medium,,needles-gold,193,0,1737,0,true
+1835,anomaly iris_veil irid druzy bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+1836,limonite tufts,Outcrop,spessartine,-1,compact,,fan-white,186,0,2790,0,true
+1837,silver tufts,Crown,wine,-1,wide,,needles-white,145,0,1305,0,true
+1838,iris_veil,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1839,bubbles,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1840,phantom irid silver sprout,Outcrop,wine,1,compact,,,0,0,0,0,true
+1841,silver tufts,Intergrowth,wine,-1,wide,,needles-rust,193,0,1737,0,true
+1842,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1843,iris_veil,Intergrowth,hessonite,-1,wide,,,0,0,0,0,true
+1844,inkspots,Crown,hessonite,-1,medium,silver,,0,0,0,0,true
+1845,silver,Crown,demantoid,-1,compact,,,0,0,0,0,true
+1846,tufts,Crown,spessartine,-1,medium,,fan-rust,247,0,3705,0,true
+1847,limonite,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+1848,,Intergrowth,hessonite,-1,medium,,,0,0,0,0,true
+1849,zoned phantom,Intergrowth,wine,1,compact,,,0,0,0,0,true
+1850,tufts,Garnet seam,wine,-1,wide,,needles-rust,145,0,1305,0,true
+1851,iris_veil irid druzy,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1852,,Outcrop,spessartine,-1,compact,,,0,0,0,0,true
+1853,zoned phantom silver tufts,Crown,wine,0,wide,,fan-gold,186,0,2790,0,true
+1854,zoned enhydro irid,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1855,atypical,Stellate,wine,-1,wide,,,0,0,0,0,true
+1856,limonite irid tufts,Outcrop,wine,-1,wide,,needles-rust,145,0,1305,0,true
+1857,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1858,atypical,Stellate,spessartine,-1,wide,,,0,0,0,0,true
+1859,horsetail silver,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1860,,Crown,wine,-1,compact,,,0,0,0,0,true
+1861,limonite,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1862,silver,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1863,anomaly,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1864,anomaly inkspots bubbles,Outcrop,wine,-1,compact,silver,,0,0,0,0,true
+1865,druzy,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1866,zoned inkspots irid,Intergrowth,wine,-1,wide,silver,,0,0,0,0,true
+1867,,Garnet seam,demantoid,-1,medium,,,0,0,0,0,true
+1868,druzy silver,Crown,wine,-1,medium,,,0,0,0,0,true
+1869,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1870,druzy tufts,Intergrowth,hessonite,-1,wide,,fan-white,186,0,2790,0,true
+1871,horsetail irid druzy,Crown,demantoid,-1,wide,,,0,0,0,0,true
+1872,zoned inkspots,Crown,wine,-1,wide,silver,,0,0,0,0,true
+1873,atypical amber enhydro coral,Stellate,wine,-1,medium,,,0,0,0,0,true
+1874,anomaly,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1875,bubbles,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1876,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1877,tufts,Intergrowth,wine,-1,wide,,fan-rust,186,0,2790,0,true
+1878,irid,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1879,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1880,atypical anomaly,Stellate,wine,-1,wide,,,0,0,0,0,true
+1881,anomaly iris_veil irid,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1882,horsetail zoned limonite,Intergrowth,demantoid,-1,wide,,,0,0,0,0,true
+1883,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1884,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1885,anomaly,Crown,wine,-1,medium,,,0,0,0,0,true
+1886,floater irid,Floater,wine,-1,none,,,0,0,0,0,true
+1887,,Intergrowth,hessonite,-1,compact,,,0,0,0,0,true
+1888,tufts,Intergrowth,wine,-1,wide,,fan-rust,247,0,3705,0,true
+1889,irid bubbles,Crown,wine,-1,wide,,,0,0,0,0,true
+1890,limonite,Crown,wine,-1,wide,,,0,0,0,0,true
+1891,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1892,anomaly limonite irid,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1893,irid,Crown,wine,-1,wide,,,0,0,0,0,true
+1894,silver,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1895,irid silver tufts,Outcrop,wine,-1,wide,,fan-white,247,0,3705,0,true
+1896,inkspots druzy,Outcrop,spessartine,-1,medium,gold,,0,0,0,0,true
+1897,anomaly zoned inkspots,Outcrop,wine,-1,medium,silver,,0,0,0,0,true
+1898,silver,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1899,phantom tufts,Outcrop,spessartine,2,medium,,needles-white,145,0,1305,0,true
+1900,floater,Floater,hessonite,-1,none,,,0,0,0,0,true
+1901,anomaly tufts,Outcrop,wine,-1,medium,,fan-gold,247,0,3705,0,true
+1902,,Crown,hessonite,-1,compact,,,0,0,0,0,true
+1903,iris_veil limonite,Outcrop,wine,-1,compact,,,0,0,0,0,true
+1904,zoned,Intergrowth,spessartine,-1,wide,,,0,0,0,0,true
+1905,sprout,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1906,coral,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1907,irid,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1908,floater horsetail zoned,Floater,demantoid,-1,none,,,0,0,0,0,true
+1909,zoned inkspots,Crown,wine,-1,medium,gold,,0,0,0,0,true
+1910,iris_veil zoned,Garnet seam,hessonite,-1,compact,,,0,0,0,0,true
+1911,,Crown,spessartine,-1,wide,,,0,0,0,0,true
+1912,silver,Outcrop,hessonite,-1,medium,,,0,0,0,0,true
+1913,horsetail enhydro sprout,Intergrowth,demantoid,-1,compact,,,0,0,0,0,true
+1914,tufts,Outcrop,wine,-1,wide,,fan-gold,186,0,2790,0,true
+1915,irid coral,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1916,atypical zoned phantom tufts,Stellate,wine,1,wide,,fan-gold,186,0,2790,0,true
+1917,limonite irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1918,phantom limonite druzy sprout,Outcrop,hessonite,1,wide,,,0,0,0,0,true
+1919,irid silver,Garnet seam,spessartine,-1,wide,,,0,0,0,0,true
+1920,limonite irid,Crown,spessartine,-1,wide,,,0,0,0,0,true
+1921,,Crown,hessonite,-1,medium,,,0,0,0,0,true
+1922,tufts,Outcrop,wine,-1,medium,,fan-white,247,0,3705,0,true
+1923,limonite,Garnet seam,hessonite,-1,wide,,,0,0,0,0,true
+1924,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1925,inkspots,Crown,wine,-1,compact,silver,,0,0,0,0,true
+1926,silver,Crown,hessonite,-1,compact,,,0,0,0,0,true
+1927,floater,Floater,wine,-1,none,,,0,0,0,0,true
+1928,,Crown,hessonite,-1,compact,,,0,0,0,0,true
+1929,atypical limonite silver,Stellate,wine,-1,compact,,,0,0,0,0,true
+1930,atypical limonite,Stellate,hessonite,-1,medium,,,0,0,0,0,true
+1931,irid silver tufts,Intergrowth,wine,-1,medium,,needles-gold,145,0,1305,0,true
+1932,anomaly,Intergrowth,wine,-1,compact,,,0,0,0,0,true
+1933,horsetail limonite tufts,Intergrowth,demantoid,-1,wide,,needles-white,193,0,1737,0,true
+1934,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1935,zoned phantom,Crown,spessartine,0,wide,,,0,0,0,0,true
+1936,,Garnet seam,demantoid,-1,compact,,,0,0,0,0,true
+1937,silver coral,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1938,,Outcrop,demantoid,-1,compact,,,0,0,0,0,true
+1939,zoned enhydro silver,Garnet seam,spessartine,-1,compact,,,0,0,0,0,true
+1940,atypical,Stellate,hessonite,-1,compact,,,0,0,0,0,true
+1941,coral,Crown,wine,-1,wide,,,0,0,0,0,true
+1942,,Crown,wine,-1,medium,,,0,0,0,0,true
+1943,irid,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1944,horsetail zoned tufts,Outcrop,demantoid,-1,medium,,fan-white,247,0,3705,0,true
+1945,atypical druzy,Stellate,wine,-1,wide,,,0,0,0,0,true
+1946,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1947,phantom,Outcrop,hessonite,2,medium,,,0,0,0,0,true
+1948,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1949,iris_veil zoned,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1950,zoned silver,Crown,wine,-1,compact,,,0,0,0,0,true
+1951,bubbles,Garnet seam,hessonite,-1,medium,,,0,0,0,0,true
+1952,,Outcrop,spessartine,-1,medium,,,0,0,0,0,true
+1953,phantom,Intergrowth,hessonite,2,medium,,,0,0,0,0,true
+1954,atypical phantom,Stellate,spessartine,2,wide,,,0,0,0,0,true
+1955,anomaly,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1956,limonite druzy,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1957,sprout,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1958,amber,Crown,wine,-1,compact,,,0,0,0,0,true
+1959,zoned inkspots irid,Garnet seam,wine,-1,compact,gold,,0,0,0,0,true
+1960,limonite enhydro silver,Crown,wine,-1,wide,,,0,0,0,0,true
+1961,irid silver tufts,Outcrop,demantoid,-1,wide,,fan-gold,247,0,3705,0,true
+1962,druzy,Outcrop,hessonite,-1,compact,,,0,0,0,0,true
+1963,irid,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1964,irid tufts,Outcrop,wine,-1,medium,,needles-rust,193,0,1737,0,true
+1965,irid,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1966,,Garnet seam,wine,-1,medium,,,0,0,0,0,true
+1967,iris_veil,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1968,coral,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1969,limonite,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1970,sprout,Intergrowth,wine,-1,wide,,,0,0,0,0,true
+1971,floater,Floater,spessartine,-1,none,,,0,0,0,0,true
+1972,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1973,bubbles,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1974,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1975,,Outcrop,spessartine,-1,wide,,,0,0,0,0,true
+1976,tufts,Intergrowth,wine,-1,wide,,fan-gold,247,0,3705,0,true
+1977,silver tufts,Outcrop,spessartine,-1,medium,,needles-white,145,0,1305,0,true
+1978,phantom,Crown,wine,1,wide,,,0,0,0,0,true
+1979,limonite,Garnet seam,wine,-1,compact,,,0,0,0,0,true
+1980,,Garnet seam,wine,-1,wide,,,0,0,0,0,true
+1981,,Crown,hessonite,-1,medium,,,0,0,0,0,true
+1982,limonite,Crown,demantoid,-1,wide,,,0,0,0,0,true
+1983,druzy,Crown,wine,-1,wide,,,0,0,0,0,true
+1984,anomaly tufts,Intergrowth,wine,-1,wide,,needles-rust,145,0,1305,0,true
+1985,iris_veil silver,Crown,wine,-1,compact,,,0,0,0,0,true
+1986,atypical bubbles,Stellate,wine,-1,medium,,,0,0,0,0,true
+1987,anomaly zoned phantom limonite druzy,Outcrop,wine,1,wide,,,0,0,0,0,true
+1988,irid tufts,Outcrop,hessonite,-1,medium,,needles-gold,145,0,1305,0,true
+1989,,Outcrop,demantoid,-1,medium,,,0,0,0,0,true
+1990,,Outcrop,wine,-1,medium,,,0,0,0,0,true
+1991,,Intergrowth,wine,-1,medium,,,0,0,0,0,true
+1992,zoned irid,Garnet seam,spessartine,-1,compact,,,0,0,0,0,true
+1993,iris_veil druzy,Intergrowth,spessartine,-1,medium,,,0,0,0,0,true
+1994,,Outcrop,hessonite,-1,wide,,,0,0,0,0,true
+1995,,Outcrop,wine,-1,wide,,,0,0,0,0,true
+1996,floater enhydro irid,Floater,spessartine,-1,none,,,0,0,0,0,true
+1997,tufts,Outcrop,spessartine,-1,medium,,needles-white,193,0,1737,0,true
+1998,tufts,Intergrowth,hessonite,-1,wide,,needles-gold,193,0,1737,0,true
+1999,,Crown,hessonite,-1,medium,,,0,0,0,0,true
+2000,zoned,Garnet seam,demantoid,-1,wide,,,0,0,0,0,true
