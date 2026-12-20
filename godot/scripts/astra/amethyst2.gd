@@ -18,11 +18,21 @@ const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const Coral := preload("res://scripts/astra/common/coral.gd")
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+# New streams leave the reviewed amethyst card sets unchanged.
+const FILM_STREAM := 182
+const FREE_STREAM := 853
 const SHARED := {
     "enhydro":{"chance":0.25, "max_wear":0.93, "min_light":0.20, "grade":0.86, "height":0.54},
     "anomaly":{"chance":0.27, "tint":Vector3(0.79,0.65,1.0), "scale":1.21,
         "density":0.96, "cubic":false, "shift":0.57, "height":0.56},
-    "chlorite":{"chance":0.34, "zone":0.40, "flakes":true, "height":0.51},
+    "phantom":{"chance":0.34, "height":0.64},
     "limonite":{"chance":0.10, "tint":Vector3(1.08,0.91,0.79), "density":0.89, "height":1.14},
     "druzy":{"chance":0.105, "scale":1.22, "density":0.066, "slope":-0.12,
         "front":0.19, "tint":Vector3(0.89,0.79,1.0), "bounce":0.36, "min_radius":0.119},
@@ -35,7 +45,8 @@ const EYE := Vector3(0,0.22,1)
 # Order matches the optical branches of amethyst2.gdshader.
 const ZONES := ["","phantom","fire_plume","ametrine","chevron","ink_needles","moon_tide","rose_suns","gilt_mica"]
 const BADGES := {
-    "enhydro":"Enhydro", "anomaly":"Anomaly", "chlorite":"Chlorite phantom",
+    "enhydro":"Enhydro", "anomaly":"Anomaly", "floater":"Floater",
+    "zoned":"Zoned", "sprout":"Living druse", "bubbles":"Bubbles", "coral":"Coral",
     "limonite":"Limonite stains", "druzy":"Druzy coat", "silver":"Silver",
     "moon_tide":"Moon tide",
     "rose_suns":"Rose suns", "gilt_mica":"Gilt mica",
@@ -65,8 +76,11 @@ var shapes := PackedVector4Array()
 var chips := PackedVector4Array()
 var count := 0
 
-static func _form(u: float) -> String:
+static func _form(u: float, sd: int) -> String:
     if u<0.19: return "geode"
+    if Atypical.choose(u,0.286,0.066,[1],0)==1: return "fork"
+    if (u<0.565 or (u>=0.705 and (u<0.80 or u>=0.90))) and Floater.occurs(sd ^ FREE_STREAM,0.15):
+        return "floater"
     if u<0.41: return "fan"
     if u<0.565: return "bridge"
     if u<0.705: return "sceptre"
@@ -77,6 +91,7 @@ static func _form(u: float) -> String:
 # itself has an independent stream. Calibrated by projecting the complete
 # mesh onto the fracture plane or around the arc (amethyst2_check.gd).
 static func _share(seed_v: int, form: String) -> Dictionary:
+    if form=="floater": return {"kind":"none","open":0.0}
     var expected := Vector3(0.26,0.48,0.65)
     match form:
         "crescent": expected = Vector3(0.17,0.24,0.40)
@@ -88,12 +103,12 @@ static func _share(seed_v: int, form: String) -> Dictionary:
 static func rock_share(seed_v: int) -> Dictionary:
     var chooser := RandomNumberGenerator.new()
     chooser.seed = seed_v ^ 0x1572bd48
-    return _share(seed_v,_form(chooser.randf()))
+    return _share(seed_v,_form(chooser.randf(),seed_v))
 
 static func recipe(seed_v: int) -> Dictionary:
     var chooser := RandomNumberGenerator.new()
     chooser.seed = seed_v ^ 0x1572bd48
-    var form := _form(chooser.randf())
+    var form := _form(chooser.randf(),seed_v)
     var mineral := chooser.randf()
     var host := "quartzite" if mineral<0.38 else ("basalt" if mineral<0.74 else "rhyolite")
     var inner := chooser.randf()
@@ -135,12 +150,18 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var geode: bool = recipe_v.form=="geode"
     var crescent: bool = recipe_v.form=="crescent"
-    if crescent:
-        bed = Arc.new(seed_v,recipe_v.rock,recipe_v.share.kind,hand)
-    else:
-        bed = Bed.new(seed_v,recipe_v.rock,recipe_v.share.kind,geode)
-    bed.prepare()
+    if recipe_v.form!="floater":
+        if LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
+        if crescent:
+            bed = Arc.new(seed_v,recipe_v.rock,recipe_v.share.kind,hand)
+        else:
+            bed = Bed.new(seed_v,recipe_v.rock,recipe_v.share.kind,geode)
+        bed.prepare()
     match recipe_v.form:
+        "floater":
+            Floater.grow(rng,_floating_point,_f(2.05,2.56),_f(0.398,0.51),rng.randi_range(0,5))
+            _pin("floater",points[0],0.13)
+        "fork": _fork()
         "spire": _spire()
         "fan": _fan()
         "bridge": _bridge()
@@ -155,25 +176,31 @@ func _grow(seed_v: int, integ: int) -> Node3D:
             "moon_tide","gilt_mica": focus = 0.50
         _pin(recipe_v.zone,points[0],focus)
     if recipe_v.stepped: _cathedral()
-    if not geode and not crescent: _footwall(seed_v)
-    if not crescent: _last_crop(seed_v)
+    if bed and not geode and not crescent: _footwall(seed_v)
+    if bed and not crescent: _last_crop(seed_v)
     if recipe_v.companion!="":
         guest = Associate.new(seed_v,bed,points,recipe_v.companion)
         genes[recipe_v.companion] = BADGES[recipe_v.companion]
     _damage(seed_v,integ)
     var root := _shared(seed_v,integ)
     root.name = TITLE
-    bed.build(root)
-    Inclusions.iron(bed.material,SHARED.limonite if "limonite" in genes else {})
-    _bake_points(root)
+    if bed:
+        bed.build(root)
+        Inclusions.iron(bed.material,SHARED.limonite if "limonite" in genes else {})
+    _bake_points(root,seed_v)
     if guest: guest.finish(root)
     var solid := _label()
-    _deposits(seed_v,root,solid)
-    Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null)
+    if bed:
+        _deposits(seed_v,root,solid)
+        Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null)
+    else:
+        LifeSurvey.publish(root,quartz.positions,[])
+        Floater.publish(root)
     _mass(root)
-    root.set_meta("kind","geode" if geode else "cluster")
+    if bed and genes.size()<5: _growth(root,seed_v)
+    root.set_meta("kind",("geode" if geode else "cluster") if bed else "none")
     root.set_meta("composition",recipe_v.form)
-    root.set_meta("rock_kind",recipe_v.rock)
+    root.set_meta("rock_kind",recipe_v.rock if bed else "none")
     root.set_meta("rock_share",recipe_v.share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
@@ -188,13 +215,13 @@ func _mass(root: Node3D) -> void:
             bounds = bounds.merge(box) if bounds.has_volume() else box
     var mineral := quartz.volume()
     if guest: mineral += guest.data.volume()
-    root.set_meta("mass",{rock = bed.mesh.volume()*1.47, min = mineral*MINERAL_K,
+    root.set_meta("mass",{rock = bed.mesh.volume()*1.47 if bed else 0.0, min = mineral*MINERAL_K,
             span = bounds.get_longest_axis_size(), units = mineral})
 
 # Preserve the optical recipe and the exact composition separately from badges.
 const GENE_KEYS := {
     "chevron":"phantom", "ink_needles":"rutile", "sceptre":"scepter",
-    "geode":"atypical", "crescent":"atypical", "fan":"atypical", "bridge":"atypical"
+    "fork":Atypical.KEY
 }
 
 func _pin(look: String, gem: Point, fraction: float) -> void:
@@ -225,7 +252,7 @@ func _label() -> TriangleMesh:
     if genes.is_empty() and not ("druzy" in common or "silver" in common): return null
     var solid := TriangleMesh.new()
     var faces := quartz.positions.duplicate()
-    faces.append_array(bed.mesh.positions)
+    if bed: faces.append_array(bed.mesh.positions)
     if guest: faces.append_array(guest.data.positions)
     solid.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)*faces)
     for key in pins:
@@ -270,9 +297,25 @@ func _spire() -> void:
         _root(0.14,-0.255,_f(-0.05,0.31),-_f(0.186,0.443),_f(0.116,0.219),_f(0.77,1.41))
     _root(_f(-0.13,0.20),0.21,_f(-0.06,0.52),_f(0.28,0.68),_f(0.103,0.194),_f(0.4,0.76))
 
+func _floating_point(base: Vector3, direction: Vector3, length: float, r: float,
+        roll: float, both: bool) -> void:
+    _point(base,direction,r,length,both,roll)
+
+# Two diverging terminations share a thick lower prism. The second starts
+# inside the first so that the split stays connected at every roll angle.
+func _fork() -> void:
+    var r := _f(0.29,0.38)
+    var lead := _root(0.0,-0.05,_f(-0.51,-0.32),_f(-0.10,0.09),r,_f(1.71,2.03))
+    var joint := lead.foot.lerp(lead.tip(),0.32)
+    var fork := _point(joint,Vector3(hand*_f(0.58,0.94),1,_f(-0.11,0.14)),
+        r*_f(0.77,0.97),lead.high*r*_f(0.64,0.83))
+    _pin("fork",fork,0.78)
+    _root(0.13,-0.18,0.21,-0.33,0.17,_f(0.48,0.76))
+    _root(-0.23,0.09,-0.8,0.21,0.13,_f(0.37,0.62))
+
 func _fan() -> void:
     var tilt := _f(-0.27,0.12)
-    var main := _root(-0.056,-0.085,tilt,_f(-0.14,0.04),_f(0.229,0.328),_f(1.39,1.76))
+    _root(-0.056,-0.085,tilt,_f(-0.14,0.04),_f(0.229,0.328),_f(1.39,1.76))
     var wing := rng.randi_range(2,4)
     for sign_x: float in [-1.0,1.0]:
         var number := wing if sign_x<0 else rng.randi_range(2,4)
@@ -284,14 +327,13 @@ func _fan() -> void:
             _root(sign_x*s*0.37,_f(-0.179,0.13),tan(angle),_f(-0.23,0.28),r,length)
     for i in rng.randi_range(2,4):
         _root(_f(-0.34,0.3),_f(0.1,0.26),_f(-0.91,0.83),_f(0.42,0.87),_f(0.10,0.165),_f(0.46,0.94))
-    _pin("fan",main,0.87)
 
 # A later, doubly terminated crystal lies across two younger supports.
 func _bridge() -> void:
     var axis := Vector3(hand,_f(0.38,0.80),_f(-0.34,0.13)).normalized()
     var center := Vector3(0,_f(0.61,0.74),_f(0.009,0.14))
     var half := _f(0.994,1.234)
-    var main := _point(center-axis*half,axis,_f(0.247,0.348),2.0*half,true)
+    _point(center-axis*half,axis,_f(0.247,0.348),2.0*half,true)
     for s: float in [-1.0,1.0]:
         var target := center+axis*s*_f(0.28,0.49)
         var p := bed.at(Vector2(target.x*0.77,-0.028))
@@ -302,7 +344,6 @@ func _bridge() -> void:
     _root(-0.21,-0.20,_f(-0.46,-0.13),_f(-0.27,0.02),_f(0.20,0.29),_f(1.08,1.49))
     _root(0.19,-0.23,_f(-0.17,0.24),_f(-0.23,0.08),_f(0.12,0.205),_f(0.73,1.24))
     _root(0.43,0.13,_f(0.28,0.79),_f(0.12,0.42),_f(0.153,0.235),_f(0.49,0.82))
-    _pin("bridge",main,0.827)
 
 func _sceptre() -> void:
     var p := bed.at(Vector2(-0.084*hand,-0.031))
@@ -399,8 +440,7 @@ func _crescent() -> void:
         var toward := _f(-0.49,0.51)
         var axis := shell.inward(a)+Vector3(hand*0.26,_f(-0.36,0.31),toward+0.129)
         var r := _f(0.087,0.149)
-        var gem := _arc_point(a,toward,axis,r,r*_f(2.35,3.8))
-        if i==1: _pin("crescent",gem,0.39)
+        _arc_point(a,toward,axis,r,r*_f(2.35,3.8))
     var cover: float = {"compact":1.0,"medium":0.92,"wide":0.835}[recipe_v.share.kind]
     var young := rng.randi_range(412,558)
     for i in young:
@@ -454,8 +494,7 @@ func _geode() -> void:
         var d := bed.basis*Vector3(-cos(a)+_f(-0.23,0.23),_f(0.48,1.06),-sin(a))
         var length := r*_f(2.39,3.44)
         var depth := 0.61*r
-        var gem := _inward(p,d,r,length,depth)
-        if i==0: _pin("geode",gem,0.76)
+        _inward(p,d,r,length,depth)
     var total := roundi(515*bed.mouth*bed.size.x*bed.size.y)
     var phase := _f(-PI,PI)
     for i in total:
@@ -531,12 +570,12 @@ func _damage(seed_v: int, integ: int) -> void:
         if i>3 and blows.randf()>0.54: continue
         gem.impact(strength,Vector3(blows.randf_range(-1,1),0.17,1))
     # A blow across a geode also tears out a patch of the small inner points.
-    if stage==3 and bed.geode:
+    if stage==3 and bed and bed.geode:
         for i in range(points.size()-1,11,-1):
             if points[i].foot.distance_squared_to(lead.foot)<0.31*0.31:
                 points.remove_at(i)
 
-func _bake_points(root: Node3D) -> void:
+func _bake_points(root: Node3D, sd: int) -> void:
     anchors.resize(LIMIT)
     frames.resize(LIMIT)
     shapes.resize(LIMIT)
@@ -556,7 +595,20 @@ func _bake_points(root: Node3D) -> void:
         prism.draw(quartz,id)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/amethyst2.gdshader")
-    bed.bind(mat)
+    if bed:
+        bed.bind(mat)
+    else:
+        mat.set_shader_parameter("free_crystal",true)
+        mat.set_shader_parameter("fields",load(Bed.FIELDS))
+    var bands := RandomNumberGenerator.new()
+    bands.seed = sd ^ 0x6da458c3
+    if genes.size()<5 and bands.randf()<0.144:
+        _pin("zoned",points[0],0.47)
+        mat.set_shader_parameter("zoned",true)
+    if genes.size()<5: _coat(root,mat,sd)
+    if not root.has_meta("irid_area"): root.set_meta("irid_area",0.0)
+    mat.set_shader_parameter("sceptre",recipe_v.form=="sceptre")
+    mat.set_shader_parameter("green_ghost","phantom" in common)
     Inclusions.bind(mat,genes,hand,eclipse,SHARED)
     mat.set_shader_parameter("inner_level",inner_level)
     if root is Enhydro: root.seal(mat)
@@ -605,11 +657,20 @@ static func shared_roll(seed_v: int, config: Dictionary) -> Array[String]:
     # Independent stream leaves the accepted fix 1 card set free of extra deposits.
     picks.seed = seed_v ^ 0x4ab26e77
     var clear: bool = config.zone=="" and config.form!="geode"
-    var draw := Inclusions.draw(picks,SHARED,config.age,Vector3(1.32,2.77,0.5)*config.shade,clear)
-    for key in ["enhydro","anomaly","chlorite"]:
-        if key not in draw: continue
-        if not clear: draw.erase(key)
-        clear = false
+    # Keep the second draw for a green Phantom on otherwise clear prisms.
+    var druzy := picks.randf()<SHARED.druzy.chance
+    var green := picks.randf()<SHARED.phantom.chance
+    var style := SHARED.duplicate()
+    style.erase("druzy")
+    var draw := Inclusions.draw(picks,style,config.age,Vector3(1.32,2.77,0.5)*config.shade,clear)
+    if not clear: draw.erase("enhydro")
+    if "enhydro" in draw: draw.erase("anomaly")
+    if clear and green and not ("enhydro" in draw or "anomaly" in draw):
+        draw.append("phantom")
+    if config.form=="floater":
+        draw.erase("limonite")
+        draw.erase("silver")
+    elif druzy: draw.append("druzy")
     return draw
 
 func _shared(seed_v: int, integ: int) -> Node3D:
@@ -626,7 +687,7 @@ func _shared(seed_v: int, integ: int) -> Node3D:
                 best = weight
                 foot = gem
         _pin("limonite",foot,0.42)
-    for key in ["enhydro","anomaly","chlorite"]:
+    for key in ["enhydro","anomaly","phantom"]:
         if key not in common: continue
         inner_level = lead.high*SHARED[key].height
         if integ<50: inner_level = lead.high*0.39
@@ -684,3 +745,74 @@ func _deposits(seed_v: int, root: Node3D, solid: TriangleMesh) -> void:
         mat.set_shader_parameter(key,bed.material.get_shader_parameter(key))
     Inclusions.iron(mat,SHARED.limonite if "limonite" in genes else {})
     Grains.finish(root,grains,mat)
+
+# Only the large optical bodies contribute to the price. Adapt the
+# amethyst bevel flag (alpha) without changing the delay stored in blue.
+func _coat(root: Node3D, mat: ShaderMaterial, sd: int) -> void:
+    var film := Rainbow.new()
+    var roll := RandomNumberGenerator.new()
+    roll.seed = sd ^ FILM_STREAM ^ 0x7f491ad
+    if roll.randf()>=0.18: return
+    var major := Batch.new()
+    var bodies: Array[Point] = []
+    for gem in points:
+        var start := gem.first_vertex
+        if quartz.coords[start].x<0: continue
+        bodies.append(gem)
+        var stop := gem.last_vertex
+        major.positions.append_array(quartz.positions.slice(start,stop))
+        major.normals.append_array(quartz.normals.slice(start,stop))
+        major.coords.append_array(quartz.coords.slice(start,stop))
+        for i in range(start,stop):
+            major.tints.append(Color(0,0,1.0 if is_equal_approx(quartz.tints[i].a,0.38) else 0.0))
+    film.coat(sd ^ FILM_STREAM,major,0.18,0.045)
+    if film.pin.is_empty(): return
+    if not major.film.is_empty():
+        quartz.film.resize(quartz.positions.size())
+        var cursor := 0
+        for gem in bodies:
+            for i in range(gem.first_vertex,gem.last_vertex):
+                quartz.film[i] = major.film[cursor]
+                cursor += 1
+    genes.irid = film.label()
+    grown.irid = [film.pin]
+    root.set_meta("irid_area",film.area)
+    mat.set_shader_parameter("irid_area",film.area)
+
+func _bud(root: Node3D, stream: RandomNumberGenerator, r: float, length: float) -> MeshInstance3D:
+    var bud := Point.new(Vector3.ZERO,Vector3.UP,r,length*0.86,0,0.18,stream)
+    var batch := Batch.new()
+    bud.draw(batch,-1)
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/amethyst2.gdshader")
+    mat.set_shader_parameter("fields",load(Bed.FIELDS))
+    mat.set_shader_parameter("free_crystal",true)
+    mat.set_shader_parameter("quartz_density",1.14)
+    mat.set_shader_parameter("hue",recipe_v.hue)
+    if root.get_meta("irid_area")==1.0: mat.set_shader_parameter("irid_area",1.0)
+    batch.finish(root,"VioletBud",mat)
+    var body := root.get_child(-1) as MeshInstance3D
+    body.material_override = mat
+    body.set_meta("sprout_faces",batch.positions)
+    return body
+
+func _growth(root: Node3D, sd: int) -> void:
+    var pick := RandomNumberGenerator.new()
+    pick.seed = sd ^ 0x29da4af
+    var draw := pick.randf()
+    var key := ""
+    var marks := []
+    if draw<0.052:
+        key = "sprout"
+        var pin := Sprout.grow(root,sd,_bud,0.155,Color("c69cff"))
+        if not pin.is_empty(): marks.append(pin)
+    elif draw<0.13:
+        key = "coral"
+        var pin := Coral.new().grow(root,sd,0.21,Color("ff976d"),3)
+        if not pin.is_empty(): marks.append(pin)
+    elif draw<0.21:
+        key = "bubbles"
+        marks = Bubbles.place(root,sd,root.get_meta("mass").span)
+    if not marks.is_empty():
+        genes[key] = BADGES[key]
+        grown[key] = marks

@@ -8,13 +8,17 @@ uniform sampler2D layers : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform mat3 slab;
-uniform vec2 extent;
+uniform vec2 bed_extent;
 uniform int kind;
 uniform float mouth;
 uniform float phase;
 uniform float hue;
 uniform float quartz_density;
 uniform int zone;
+uniform bool green_ghost = false;
+uniform bool zoned = false;
+uniform bool sceptre = false;
+uniform bool free_crystal = false;
 uniform vec4 needle_base[13];
 uniform vec4 needle_axis[13];
 uniform float plume_slant;
@@ -32,8 +36,54 @@ varying flat mat3 frame;
 #include "res://shaders/astra/amethyst2_zones.gdshaderinc"
 
 uniform float inner_level;
+#define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/crystal.gdshaderinc"
-#include "res://shaders/astra/common/chlorite.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+
+// The green variety settles on the upper rhombs of an earlier amethyst.
+// Test both walls independently in crystal space, including chips and rock.
+vec4 old_deposit(vec3 q, float top, float delay, float seed, vec3 loss, float t) {
+    float below = top-q.y;
+    if (below>1.5 || t<=0.0) return vec4(0);
+    float clearance = q.y;
+    for (int j=0; j<5; ++j) {
+        if (float(j)>=shapes[0].w) break;
+        clearance = min(clearance,chips[j].w-dot(chips[j].xyz,q));
+    }
+    if (!free_crystal) {
+        vec3 pos = anchors[0].xyz+spin_by(spin,q)*anchors[0].w;
+        vec3 bed_coord = mouth<0.0 ? unroll_arc(pos) : slab*pos;
+        float bed_h = textureLod(profile,0.5+bed_coord.xz/bed_extent,0.0).r;
+        clearance = min(clearance,(bed_coord.y+1.0-1.328125*bed_h)/anchors[0].w);
+    }
+    vec3 tr = K*triplet(q);
+    vec3 f = max(tr,-tr-delay);
+    float ridge = high(f)-max(min(f.x,f.y),min(max(f.x,f.y),f.z));
+    vec2 uv = q.xy+q.z*vec2(0.47,0.38);
+    vec3 grain = textureLod(fields,uv*0.68+seed,0.5).rba;
+    vec3 tuft = textureLod(fields,uv*1.72-seed,0.5).gba;
+    float light = smoothstep(0.21,0.81,0.51*grain.g+0.69*tuft.g+0.8*tuft.b);
+    vec3 moss = mix(vec3(0.011,0.098,0.040),vec3(0.34,0.69,0.16),light);
+    vec4 dust = phantom_layer(below,abs(below-high(f)),ridge,grain,moss,0.70);
+    dust.rgb *= exp2(-loss*(0.05+0.32*t));
+    dust.a *= smoothstep(0.0,0.07,clearance)*(1.0-smoothstep(1.11,1.5,below));
+    return dust;
+}
+
+vec4 green_shell(vec3 p, vec3 d, float h, float delay, float seed, vec3 loss) {
+    float top = inner_level+0.08*seed;
+    float height = h<0.0 ? -(2.0*top-abs(h)) : top;
+    vec3 start = p-UP*(top-abs(height));
+    float a = -travel(start,-d,height,delay*0.70,AP*0.70);
+    float b = travel(start,d,height,delay*0.70,AP*0.70);
+    if (b<=max(a,0.0)) return vec4(0);
+    vec4 near_side = old_deposit(p+a*d,top,delay*0.70,seed,loss,a);
+    vec4 far_side = old_deposit(p+b*d,top,delay*0.70,seed,loss,b);
+    return phantom_pair(near_side,far_side,b-a);
+}
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -66,6 +116,7 @@ vec3 room(vec3 r,float blur) {
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h< -999.0) discard;
     int id = int(round(UV.x));
     float size = UV.y;
     float h = local.w;
@@ -180,6 +231,12 @@ void fragment() {
         optical += gold*path*0.478;
     }
     if (id==-2) optical *= 0.35+0.38*seed;
+    float milk_band = 0.0;
+    if (zoned) {
+        float z = level_at(mid,h);
+        dye *= 0.52;
+        milk_band = growth_zones(z,cloud.x,seed,vec3(2.40,3.8,0.70),vec3(1.41,2.38,0.34),dye);
+    }
     float shift = 0.0;
     if (anomaly>=0.0) dye = eclipse_density(eye,d,dye,shift);
     vec3 attenuation = exp2(-dye*optical);
@@ -213,6 +270,7 @@ void fragment() {
     }
     float dust = 0.65*front.y+0.99*cloud.y+0.63*far.y;
     body += (vec3(0.23,0.18,0.20)+scatter*0.87)*soft*dust*(0.029+0.21*wear*wear)*(0.44+bright);
+    if (zoned) body = mix(body,vec3(0.64,0.55,0.89)*(0.28+0.46*cloud.x+0.24*bright),0.75*milk_band*soft);
     if (zone==1 && id>=0 && id<3) {
         vec4 snow = snow_ghost(p,d,eye,h,delay,id,dye*value,seed,size);
         float strength = id==0 ? 1.0 : 0.21+0.51*seed;
@@ -273,11 +331,18 @@ void fragment() {
         body = mix(body,vec3(0.31,0.264,0.427)*(0.16+0.52*entry+0.31*bright),young);
     }
     vec3 extinction = dye*optical/max(path,0.001);
-    if (id==0 && anomaly>=0.0) {
-        body = eclipse(body,p-UP*inner_level,d,hit.w,1.0,extinction*hit.w,violet,haze,shift,seed);
+    if (anomaly>=0.0 && (id==0 || (sceptre && id==1))) {
+        // Both components see the same clock and colour wave. Stretch
+        // the ink along the exposed shaft in its own local coordinates.
+        float center = id==0 ? inner_level : 0.40*abs(h);
+        float stretch = sceptre ? max(1.0,abs(h)*(id==0 ? 0.35 : 0.31)) : 1.0;
+        vec3 scale = vec3(1.0,1.0/stretch,1.0);
+        vec3 ray = d*scale;
+        body = eclipse(body,(p-UP*center)*scale,normalize(ray),hit.w*length(ray),1.0,
+                       extinction*hit.w,violet,haze,shift,seed);
     }
-    if (id==0 && chlorite) {
-        vec4 moss = chlorite_layer(p-UP*inner_level,d,hit.w,2.0,extinction,seed);
+    if (id==0 && green_ghost) {
+        vec4 moss = green_shell(p,d,h,delay,seed,extinction);
         body = mix(body,moss.rgb+0.09*body,moss.a);
     }
     if (drop.a>0.0 && front_depth<hit.w) {
@@ -294,13 +359,14 @@ void fragment() {
     spec += vec3(0.078,0.103,0.15)*grazing;
     spec += vec3(0.061,0.063,0.078)*(0.21*etch*length(rolled))*bright;
     spec += vec3(0.071,0.074,0.082)*wear*prism_wall*terrace.a*terrace.b*bright;
+    if (irid_area>0.0) spec += vec3(0.76,0.94,1.1)*rainbow(UV2,face,incidence,mark.rgb,seed,0.96);
     float rim = min(1.0,lip+0.69*bevel);
     float ridge = 0.28+0.44*mark.b+0.16*bright+0.25*grazing;
     spec = mix(spec,vec3(0.081,0.092,0.132)*ridge+min(spec,vec3(0.089)),rim);
     body = mix(body,clamp(body,vec3(0.009,0.005,0.021),vec3(0.148,0.115,0.194)),0.82*bevel);
     body = mix(body,(vec3(0.056,0.036,0.063)+scatter*0.21)*(0.35+1.4*mark.b+0.63*mark.a),0.57*scar);
     vec3 sample_pos = mouth<0.0 ? unroll_arc(site) : slab*site;
-    float floor_value = texture(profile,0.5+sample_pos.xz/extent).r;
+    float floor_value = free_crystal ? 0.0 : texture(profile,0.5+sample_pos.xz/bed_extent).r;
     float rise = sample_pos.y-(1.328125*floor_value-1.0);
     if (limonite) {
         float depth = min(0.5*hit.w,0.09+0.11*scar);
@@ -308,7 +374,7 @@ void fragment() {
         stain_crystal(site+depth*line,above,size,scar,lip,bright,violet,extinction,depth,haze,body);
     }
     float foot = smoothstep(-0.034,0.045+0.47*size,rise);
-    float occlusion = 0.31+0.69*foot;
+    float occlusion = free_crystal ? 1.0 : 0.31+0.69*foot;
     if (mouth<0.0) {
         float outside = smoothstep(0.323,0.539,-sample_pos.y);
         occlusion = mix(occlusion,0.48+0.52*smoothstep(0.15,0.57,level),outside);
@@ -316,4 +382,5 @@ void fragment() {
     if (mouth>0.0) occlusion *= 0.306+0.99*smoothstep(-0.71,0.16,sample_pos.y);
     float grain = smoothstep(0.014,0.159,size);
     ALBEDO = ((1.0-fresnel)*body+spec*(0.51+0.49*grain))*occlusion*(0.83+0.17*grain);
+    if (grow_on>0.5) ALBEDO += sprout_light(site.y,rim);
 }

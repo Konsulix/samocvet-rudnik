@@ -177,7 +177,7 @@ func tip() -> Vector3:
 func _draw_face(batch: Batch, poly: PackedVector3Array, n: Vector3,
         tint: Color, uv: Vector2, bevel: bool) -> void:
     if poly.size()<3: return
-    if not bevel:
+    if not bevel and uv.x<0:
         for j in range(2,poly.size()):
             batch.local_tri(poly[0],poly[j-1],poly[j],n,tint,uv)
         return
@@ -187,6 +187,9 @@ func _draw_face(batch: Batch, poly: PackedVector3Array, n: Vector3,
     for p in poly:
         center += p
     center /= poly.size()
+    if not bevel:
+        for i in poly.size(): batch.local_tri(center,poly[i-1],poly[i],n,tint,uv)
+        return
     var inner := PackedVector3Array()
     for i in poly.size():
         var a := (poly[i-1]-poly[i]).normalized()
@@ -196,8 +199,8 @@ func _draw_face(batch: Batch, poly: PackedVector3Array, n: Vector3,
             inward = (center-poly[i]).normalized()
         var move := minf(0.22*center.distance_to(poly[i]),rims/maxf(0.26,inward.cross(a).length()))
         inner.append(poly[i]+inward*move)
-    for i in range(2,inner.size()):
-        batch.local_tri(inner[0],inner[i-1],inner[i],n,tint,uv)
+    for i in inner.size():
+        batch.local_tri(center,inner[i-1],inner[i],n,tint,uv)
     var lip := tint
     lip.a = maxf(0.38,lip.a)
     var mid := Vector3.UP*high*0.50

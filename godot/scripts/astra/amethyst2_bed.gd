@@ -339,7 +339,7 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("fields",load(FIELDS))
     mat.set_shader_parameter("slab",basis.transposed())
     mat.set_shader_parameter("profile",profile)
-    mat.set_shader_parameter("extent",area)
+    mat.set_shader_parameter("bed_extent",area)
     mat.set_shader_parameter("stone",load(STONE%[rock_map,rock_map,"diff"]))
     mat.set_shader_parameter("kind",["quartzite","basalt","rhyolite"].find(rock_kind))
     mat.set_shader_parameter("mouth",mouth)

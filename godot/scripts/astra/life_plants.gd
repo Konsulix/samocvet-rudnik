@@ -140,7 +140,7 @@ func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0)
         projection.append(q)
         reach=maxf(reach,q.length())
     var safe := minf(1.0,row[2]*0.955/maxf(0.00001,reach))
-    if safe<1 and not field.rim.is_empty():
+    if safe<1 and not field.bounds.is_empty():
         var hull := Geometry2D.convex_hull(projection)
         var base := footprint(key,pose)
         var base_radius := 0.0
@@ -150,7 +150,8 @@ func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0)
         while trial>maxf(safe,beat):
             for angle: float in turns:
                 var xf := Transform2D(-angle,Vector2.ONE*(trial*1.04),0.0,foot)
-                if base_radius*trial*1.04>row[2] and not Geometry2D.clip_polygons(xf*base,field.rim).is_empty(): continue
+                if base_radius*trial*1.04>row[2]:
+                    if field.rim.is_empty() or not Geometry2D.clip_polygons(xf*base,field.rim).is_empty(): continue
                 var rotated := local if angle==0.0 else Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)*local
                 if field.fits(xf*hull,p,rotated,trial):
                     return Transform3D(Basis(Vector3.UP,angle)*basis*trial,p+offset.rotated(Vector3.UP,angle)*trial)

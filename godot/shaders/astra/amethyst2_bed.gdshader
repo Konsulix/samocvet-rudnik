@@ -6,7 +6,7 @@ uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform mat3 slab;
-uniform vec2 extent;
+uniform vec2 bed_extent;
 uniform vec4 joint;
 uniform vec4 parting;
 uniform vec4 flags;
@@ -160,7 +160,7 @@ void fragment() {
     }
     vec3 base = mouth<0.0 ? unroll_arc(site) : site;
     float surface = mouth<0.0 ? (1.0-smoothstep(-0.75,-0.28,UV.x)) : (1.0-smoothstep(0.045,0.31,UV.y));
-    float shade = texture(profile,0.5+base.xz/extent).g*surface;
+    float shade = texture(profile,0.5+base.xz/bed_extent).g*surface;
     float ao = (1.0-0.80*shade)*(1.0-0.48*hollow+0.30*split);
     float light = grain*(0.61+0.71*dust+0.37*fines+0.24*stains);
     light *= mix(0.52+0.48*size,1.0,polish);

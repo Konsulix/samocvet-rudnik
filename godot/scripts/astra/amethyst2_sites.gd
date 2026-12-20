@@ -4,16 +4,18 @@ extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const SCALE := 32.0
 const STEP := Vector2(0.754877666,0.569840291)
 
 # Use equal projected area rather than triangle counts. Low-discrepancy
 # rays keep the dense set distributed even where only a narrow lip is free.
-static func _survey(seed_v: int, rock: Batch, faces: PackedVector3Array) -> Array:
+static func _survey(root: Node3D, seed_v: int, rock: Batch, faces: PackedVector3Array) -> Array:
     var ground := TriangleMesh.new()
     var cover := TriangleMesh.new()
     var large := Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)
     ground.create_from_faces(large*rock.positions)
+    if Survey.ground: root.set_meta("life_top",[ground,SCALE])
     cover.create_from_faces(large*faces)
     var box := Rect2()
     for v in rock.positions:
@@ -58,7 +60,14 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
     var faces := quartz.positions.duplicate()
     faces.append_array(grains.positions)
     if companion: faces.append_array(companion.positions)
-    var rows := _survey(seed_v,rock,faces)
+    var rest := [rock.positions,grains.positions]
+    if companion: rest.append(companion.positions)
+    Survey.publish(root,quartz.positions,rest)
+    if Survey.crowns:
+        # Amethyst has several disconnected ledges. Require roots to fit
+        # their measured disk, but test the crown against every prism.
+        root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={}})
+    var rows := _survey(root,seed_v,rock,faces)
     # With no designated rim the common distance query uses all exposed
     # shelf edges. No companion exists yet, so exclude no near-field disk.
     var remote := {"pos":Vector3(10,0,10),"size":0.0}
@@ -76,6 +85,11 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
             best = score
             slot = {"pos":p,"normal":n,"size":size}
             reach = size*slope
+    if slot.is_empty():
+        root.set_meta("companion_slot",{})
+        root.set_meta("life_spots",[])
+        root.set_meta("life_area",[])
+        return
     var center := Vector2(slot.pos.x,slot.pos.z)
     var life := []
     var area := []
@@ -84,10 +98,29 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
         if gap>0.012:
             life.append([row[0],row[1],minf(row[2],gap)])
             if life.size()==42: break
+    # A disk centred at a neighbouring sample is safe up to the
+    # measured clearance minus the distance between the two centres.
+    # Include the exact measurements first so growth can use wide ledges.
+    for row: Array in spots:
+        var gap := center.distance_to(Vector2(row[0].x,row[0].z))-reach
+        if gap>0.012: area.append([row[0],row[1],minf(row[2],gap)])
+    var measured := area.size()
     for row: Array in rows:
-        if center.distance_to(Vector2(row[0].x,row[0].z))>reach+0.012:
-            area.append(row)
-            if area.size()==540: break
+        var q := Vector2(row[0].x,row[0].z)
+        if center.distance_to(q)<=reach+0.012: continue
+        var radius := 0.0
+        var duplicate := false
+        for i in measured:
+            var other: Array = area[i]
+            var delta := q.distance_to(Vector2(other[0].x,other[0].z))
+            if delta==0.0:
+                duplicate = true
+                break
+            radius = maxf(radius,other[2]-delta)
+        if duplicate: continue
+        area.append([row[0],row[1],radius])
+        if area.size()==540: break
+    area.sort_custom(func(x: Array,y: Array) -> bool: return x[2]>y[2])
     root.set_meta("companion_slot",slot)
     root.set_meta("life_spots",life)
     root.set_meta("life_area",area)

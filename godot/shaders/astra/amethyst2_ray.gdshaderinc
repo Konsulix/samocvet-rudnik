@@ -103,7 +103,7 @@ float arc_wall(vec3 p, vec3 d, float limit) {
     float disc = ab*ab-bb*(aa-0.9604);
     float t = clamp((sqrt(max(0.0,disc))-ab)/bb,0.0,limit);
     vec3 loc = unroll_arc(p+t*d);
-    float h = textureLod(profile,0.5+loc.xz/extent,0.0).r;
+    float h = textureLod(profile,0.5+loc.xz/bed_extent,0.0).r;
     if (h<0.04) return 20.0;
     float radius = 1.94-h*1.328125;
     disc = ab*ab-bb*(aa-radius*radius);
@@ -111,7 +111,7 @@ float arc_wall(vec3 p, vec3 d, float limit) {
     t = max(0.0,(sqrt(disc)-ab)/bb);
     if (t>limit) return 20.0;
     vec3 hit = unroll_arc(p+t*d);
-    float next = textureLod(profile,0.5+hit.xz/extent,0.0).r;
+    float next = textureLod(profile,0.5+hit.xz/bed_extent,0.0).r;
     if (next<0.04) return 20.0;
     return t;
 }
@@ -119,12 +119,13 @@ float arc_wall(vec3 p, vec3 d, float limit) {
 // The bed is rasterised once on the worker. Resolve the tilted top and
 // refine the intercept with its sampled height. Empty texels denote air.
 float ground(vec3 p, vec3 d, float limit) {
+    if (free_crystal) return 20.0;
     if (mouth<0.0) return arc_wall(p,d,limit);
     vec3 q = slab*p;
     vec3 v = slab*d;
     if (v.y> -0.00005 || q.y+v.y*limit>0.19) return 20.0;
-    vec2 uv = 0.5+q.xz/extent;
-    vec2 stride = v.xz/extent;
+    vec2 uv = 0.5+q.xz/bed_extent;
+    vec2 stride = v.xz/bed_extent;
     float base = mouth>0.0 ? -0.39 : 0.0;
     float t = clamp((base-q.y)/v.y,0.0,limit);
     float h = textureLod(profile,uv+t*stride,0.0).r;
@@ -136,7 +137,7 @@ float ground(vec3 p, vec3 d, float limit) {
 
 vec3 ground_colour(vec3 p) {
     vec3 q = mouth<0.0 ? unroll_arc(p) : slab*p;
-    float ao = textureLod(profile,0.5+q.xz/extent,0.0).g;
+    float ao = textureLod(profile,0.5+q.xz/bed_extent,0.0).g;
     float mineral = textureLod(stone,q.xz*0.68+phase,1.14).g;
     vec3 tone = kind==0 ? vec3(1.42,1.36,1.23) :
                 (kind==1 ? vec3(0.42,0.46,0.49) : vec3(1.18,0.72,0.44));
