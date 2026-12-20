@@ -1,0 +1,2001 @@
+seed,irid_area,genes,checks_passed
+1,0.0,enhydro druzy,true
+2,0.21551485249619,rutile irid,true
+3,0.0,,true
+4,0.11089926916007,irid,true
+5,0.0,scepter phantom zoned,true
+6,0.0,floater iris_veil zoned,true
+7,0.0,zoned,true
+8,0.0,twin fire_plume coral,true
+9,0.0,scepter anomaly,true
+10,0.0,fire_plume zoned,true
+11,0.0,druzy sprout,true
+12,0.15112298707572,twin irid,true
+13,0.0,floater,true
+14,0.0,scepter,true
+15,0.0,chlorite zoned,true
+16,0.10368493837403,rutile irid,true
+17,0.0,floater fire_plume zoned,true
+18,0.0,phantom,true
+19,0.13573941709779,phantom zoned irid,true
+20,0.03691402032785,scepter irid,true
+21,0.0,twin fire_plume,true
+22,0.0,fire_plume sprout,true
+23,0.0,anomaly limonite,true
+24,0.0,iris_veil coral,true
+25,0.12246409445941,twin limonite irid,true
+26,0.0,floater phantom,true
+27,0.0,twin phantom,true
+28,0.11995878184473,chlorite irid,true
+29,0.0,iris_veil druzy,true
+30,0.0,chlorite,true
+31,0.0,phantom,true
+32,0.0,phantom silver,true
+33,0.07887313955367,rutile irid,true
+34,0.09439125856408,iris_veil irid coral,true
+35,0.0,chlorite coral,true
+36,0.0,,true
+37,0.09582521970946,rutile irid,true
+38,0.0,twin rutile bubbles,true
+39,0.0,floater rutile zoned,true
+40,0.0,twin chlorite coral,true
+41,0.0,scepter,true
+42,0.0,twin,true
+43,0.0,chlorite,true
+44,0.15361054195301,floater rutile irid,true
+45,0.0,phantom silver,true
+46,0.13877722353602,chlorite irid,true
+47,0.0,phantom druzy,true
+48,0.0,iris_veil,true
+49,0.0,twin chlorite bubbles,true
+50,0.0,enhydro,true
+51,0.0,atypical chlorite,true
+52,0.0,scepter iris_veil zoned sprout,true
+53,0.0,limonite silver,true
+54,0.0,scepter rutile,true
+55,0.0,anomaly,true
+56,0.0,bubbles,true
+57,0.0,anomaly coral,true
+58,0.63063265483754,rutile irid,true
+59,0.0,twin,true
+60,0.06609171521824,irid bubbles,true
+61,0.08290430013811,fire_plume irid,true
+62,0.0,rutile limonite druzy silver,true
+63,0.0,floater anomaly,true
+64,0.0,chlorite silver,true
+65,0.0,atypical bubbles,true
+66,0.0,chlorite limonite,true
+67,0.0,twin rutile zoned,true
+68,0.14503392449954,chlorite irid,true
+69,0.0,floater enhydro,true
+70,0.0,scepter,true
+71,0.0,atypical zoned,true
+72,0.0,atypical zoned,true
+73,0.0,enhydro silver,true
+74,0.0,limonite druzy,true
+75,0.0,chlorite,true
+76,0.0,twin chlorite,true
+77,0.43877062691156,floater iris_veil irid,true
+78,0.0,twin,true
+79,0.0,floater,true
+80,0.07215219497328,scepter rutile limonite irid druzy,true
+81,0.0,chlorite,true
+82,0.0,rutile,true
+83,0.0,scepter rutile druzy,true
+84,0.0,twin phantom bubbles,true
+85,0.0,zoned,true
+86,0.0,chlorite silver,true
+87,0.0,,true
+88,0.0,scepter,true
+89,0.0,scepter phantom,true
+90,0.14711036929121,rutile irid,true
+91,0.0,twin,true
+92,0.0,twin iris_veil,true
+93,0.0,rutile limonite,true
+94,0.0,rutile,true
+95,0.0,rutile coral,true
+96,0.06300048054735,rutile irid silver,true
+97,0.0,floater,true
+98,0.16486718865659,scepter chlorite irid,true
+99,0.11288274534383,fire_plume irid,true
+100,0.0,rutile zoned,true
+101,0.0,rutile,true
+102,0.0,scepter coral,true
+103,0.12287820702774,irid,true
+104,0.03499465925673,phantom irid silver,true
+105,0.04472821467092,zoned irid silver,true
+106,0.0,floater enhydro,true
+107,0.0,anomaly,true
+108,0.0,iris_veil,true
+109,0.0,atypical iris_veil limonite,true
+110,0.0,enhydro,true
+111,0.0,scepter,true
+112,0.16096325712997,irid,true
+113,0.0,scepter anomaly silver,true
+114,0.0,atypical,true
+115,0.0,scepter enhydro druzy,true
+116,0.0,scepter enhydro zoned coral,true
+117,0.0,phantom,true
+118,0.0,fire_plume sprout,true
+119,0.0,enhydro,true
+120,0.0,scepter iris_veil,true
+121,0.0,iris_veil bubbles,true
+122,0.0,phantom,true
+123,0.05089285839741,iris_veil zoned irid,true
+124,0.0,fire_plume zoned,true
+125,0.0,scepter,true
+126,0.0,twin fire_plume,true
+127,0.0,phantom,true
+128,0.07198174774341,twin irid,true
+129,0.0,scepter iris_veil,true
+130,0.07700686532837,anomaly irid coral,true
+131,0.10030308816,enhydro irid druzy,true
+132,0.0,scepter enhydro,true
+133,0.63613366944226,fire_plume irid,true
+134,0.0,,true
+135,0.0,scepter iris_veil,true
+136,0.0,scepter silver,true
+137,0.0,fire_plume zoned,true
+138,0.13276448676929,rutile zoned irid,true
+139,0.0,chlorite,true
+140,0.0,enhydro sprout,true
+141,0.0,chlorite zoned,true
+142,0.0,scepter chlorite,true
+143,0.0,atypical rutile,true
+144,0.0,iris_veil druzy,true
+145,0.0,rutile silver,true
+146,0.0,iris_veil,true
+147,0.0,atypical,true
+148,0.06573741765701,phantom irid,true
+149,0.0,limonite zoned,true
+150,0.0,rutile,true
+151,0.0,atypical fire_plume,true
+152,0.0,phantom,true
+153,0.49122302776573,rutile irid,true
+154,0.0,scepter chlorite silver,true
+155,0.0,scepter anomaly limonite druzy silver,true
+156,0.10663047080306,twin zoned irid,true
+157,0.0,scepter zoned silver,true
+158,0.10758629259285,twin anomaly irid,true
+159,0.0,limonite,true
+160,0.0,chlorite,true
+161,0.0,iris_veil zoned sprout,true
+162,0.55385769174925,phantom irid sprout,true
+163,0.0,twin fire_plume limonite,true
+164,0.0,floater,true
+165,0.05186202336973,rutile limonite irid,true
+166,0.37933719081981,iris_veil irid,true
+167,0.0,rutile,true
+168,0.0,atypical,true
+169,0.0,fire_plume,true
+170,0.0,scepter iris_veil limonite,true
+171,0.0,fire_plume druzy,true
+172,0.0,atypical iris_veil,true
+173,0.0,atypical phantom silver,true
+174,0.05318767159001,atypical anomaly irid coral,true
+175,0.0,scepter iris_veil,true
+176,0.0,twin fire_plume limonite,true
+177,0.0,scepter,true
+178,0.0,phantom sprout,true
+179,0.0,twin phantom zoned bubbles,true
+180,0.0,scepter phantom,true
+181,0.0,scepter enhydro druzy,true
+182,0.0,rutile,true
+183,0.0,atypical rutile sprout,true
+184,0.0,,true
+185,0.0,,true
+186,0.0,chlorite druzy,true
+187,0.14373252291428,irid,true
+188,0.0,rutile zoned silver coral,true
+189,0.0,iris_veil coral,true
+190,0.0,twin,true
+191,0.0,floater,true
+192,0.0,floater enhydro,true
+193,0.0,chlorite,true
+194,0.0,rutile limonite,true
+195,0.0,fire_plume limonite silver,true
+196,0.0,scepter rutile druzy bubbles,true
+197,0.11712228138093,fire_plume irid,true
+198,0.0,twin iris_veil,true
+199,0.14102697242266,limonite irid silver,true
+200,0.0,scepter fire_plume,true
+201,0.0,scepter rutile limonite zoned,true
+202,0.0,iris_veil,true
+203,0.18750768714857,anomaly irid,true
+204,0.10527940196544,irid,true
+205,0.0,phantom zoned,true
+206,0.0,scepter chlorite zoned,true
+207,0.0,scepter druzy,true
+208,0.0,phantom,true
+209,0.0,scepter rutile druzy,true
+210,0.0,bubbles,true
+211,0.0,fire_plume,true
+212,0.0,fire_plume druzy silver,true
+213,0.0,anomaly,true
+214,0.0,twin enhydro,true
+215,0.0,scepter chlorite,true
+216,0.0,chlorite,true
+217,0.0,rutile zoned,true
+218,0.0,floater rutile,true
+219,0.0,enhydro,true
+220,0.0,atypical fire_plume,true
+221,0.0,limonite sprout,true
+222,0.0,,true
+223,0.0,twin druzy,true
+224,0.0,anomaly sprout,true
+225,0.0,,true
+226,0.0,twin rutile sprout,true
+227,0.0,rutile,true
+228,0.16418224397425,twin chlorite irid,true
+229,0.0,twin chlorite coral,true
+230,0.0,floater chlorite,true
+231,0.0,rutile druzy bubbles,true
+232,0.0,chlorite,true
+233,0.0,twin rutile,true
+234,0.0,phantom,true
+235,0.0,,true
+236,0.0,rutile,true
+237,0.0,twin,true
+238,0.0,atypical rutile,true
+239,0.0,phantom sprout,true
+240,0.0,scepter phantom,true
+241,0.0,coral,true
+242,0.14442405013645,enhydro zoned irid,true
+243,0.0,twin chlorite bubbles,true
+244,0.0,twin enhydro,true
+245,0.0,twin chlorite,true
+246,0.13514166679803,iris_veil irid sprout,true
+247,0.0,twin anomaly silver,true
+248,0.0,bubbles,true
+249,0.0,scepter rutile,true
+250,0.0,,true
+251,0.0,rutile,true
+252,0.0,twin phantom,true
+253,0.0,twin,true
+254,0.0,,true
+255,0.0,twin iris_veil zoned,true
+256,0.07250076186334,enhydro irid,true
+257,0.0,atypical phantom zoned coral,true
+258,0.0,twin phantom,true
+259,0.0,chlorite limonite,true
+260,0.05638386637723,enhydro irid sprout,true
+261,0.0,,true
+262,0.0,limonite druzy,true
+263,0.0,floater,true
+264,0.11963144987012,twin iris_veil irid,true
+265,0.12923893911771,atypical irid silver coral,true
+266,0.0,,true
+267,0.0,limonite,true
+268,0.10532078494305,zoned irid,true
+269,0.0,phantom silver,true
+270,0.0,scepter phantom coral,true
+271,0.0,floater enhydro,true
+272,0.06902035795253,rutile irid bubbles,true
+273,0.0,fire_plume silver,true
+274,0.0,iris_veil zoned sprout,true
+275,0.0,twin,true
+276,0.0,twin rutile,true
+277,0.0,zoned,true
+278,0.0,twin druzy,true
+279,0.0,,true
+280,0.0,atypical zoned,true
+281,0.08786095033506,chlorite irid silver coral,true
+282,0.0,rutile zoned,true
+283,0.0,twin fire_plume druzy,true
+284,0.13110480194028,twin enhydro limonite irid,true
+285,0.0,,true
+286,0.0,scepter zoned,true
+287,0.0,fire_plume sprout,true
+288,0.0,phantom zoned,true
+289,0.0,anomaly zoned,true
+290,0.0,scepter,true
+291,0.0,twin anomaly,true
+292,0.0,zoned,true
+293,0.0,floater chlorite,true
+294,0.0,limonite coral,true
+295,0.0,atypical silver sprout,true
+296,0.0,enhydro bubbles,true
+297,0.0,atypical phantom limonite silver,true
+298,0.0,rutile,true
+299,0.0,,true
+300,0.0,rutile,true
+301,0.0,chlorite coral,true
+302,0.0,rutile silver,true
+303,0.0,chlorite,true
+304,0.0,iris_veil druzy coral,true
+305,0.10991629888895,iris_veil irid silver bubbles,true
+306,0.0,enhydro druzy,true
+307,0.0,atypical chlorite druzy,true
+308,0.0,floater rutile,true
+309,0.0,twin iris_veil silver,true
+310,0.0,phantom zoned,true
+311,0.0,phantom druzy,true
+312,0.0,rutile,true
+313,0.0,scepter chlorite,true
+314,0.0,fire_plume sprout,true
+315,0.0,scepter phantom,true
+316,0.05344552268031,scepter irid,true
+317,0.09533204453122,chlorite zoned irid coral,true
+318,0.0,anomaly,true
+319,0.0,iris_veil,true
+320,0.0,twin iris_veil,true
+321,0.07624336986206,irid coral,true
+322,0.0,sprout,true
+323,0.0,scepter fire_plume,true
+324,0.04367323651641,chlorite irid,true
+325,0.0,twin phantom bubbles,true
+326,0.0,zoned,true
+327,0.0,phantom,true
+328,0.0,sprout,true
+329,0.0,phantom coral,true
+330,0.0,enhydro zoned,true
+331,0.0,rutile bubbles,true
+332,0.0,,true
+333,0.0,silver,true
+334,0.0,fire_plume coral,true
+335,0.0,rutile silver bubbles,true
+336,0.11741874290598,atypical anomaly irid sprout,true
+337,0.0,rutile,true
+338,0.0,iris_veil druzy,true
+339,0.0,phantom,true
+340,0.0,floater fire_plume zoned,true
+341,0.0,chlorite,true
+342,0.0,,true
+343,0.09809191989595,twin chlorite irid,true
+344,0.0,anomaly zoned,true
+345,0.0,scepter iris_veil,true
+346,0.0,druzy,true
+347,0.0,enhydro coral,true
+348,0.0,rutile,true
+349,0.0,chlorite sprout,true
+350,0.0,chlorite,true
+351,0.0,zoned,true
+352,0.0,enhydro,true
+353,0.0,twin iris_veil,true
+354,0.0,atypical fire_plume,true
+355,0.0,atypical rutile,true
+356,0.0,twin iris_veil,true
+357,0.09170458377483,scepter anomaly limonite irid,true
+358,0.0,iris_veil bubbles,true
+359,0.53397731413077,scepter rutile irid sprout,true
+360,0.17635647236982,chlorite irid bubbles,true
+361,0.0,twin rutile,true
+362,0.0,floater chlorite,true
+363,0.0,rutile limonite zoned druzy,true
+364,0.0,scepter enhydro zoned bubbles,true
+365,0.0,chlorite,true
+366,0.0,twin phantom,true
+367,0.0,enhydro,true
+368,0.03111223825847,iris_veil zoned irid bubbles,true
+369,0.0,phantom,true
+370,0.1397412109249,twin phantom irid,true
+371,0.0,chlorite zoned,true
+372,0.05682046423888,chlorite irid silver coral,true
+373,0.0,fire_plume,true
+374,0.0,atypical rutile,true
+375,0.0,floater rutile,true
+376,0.0,phantom,true
+377,0.13944706362486,twin irid,true
+378,0.0,silver,true
+379,0.0,scepter fire_plume,true
+380,0.0,atypical chlorite,true
+381,0.07754705209845,phantom irid,true
+382,0.0,scepter,true
+383,0.0,iris_veil,true
+384,0.0,scepter iris_veil zoned,true
+385,0.0,scepter enhydro zoned,true
+386,0.0,chlorite zoned,true
+387,0.0,iris_veil,true
+388,0.0,,true
+389,0.0,phantom zoned,true
+390,0.0,floater phantom zoned,true
+391,0.0,scepter anomaly limonite coral,true
+392,0.0,scepter rutile,true
+393,0.0,enhydro,true
+394,0.0,scepter fire_plume zoned,true
+395,0.0,,true
+396,0.33911810565083,iris_veil limonite irid druzy,true
+397,0.0,fire_plume,true
+398,0.0,rutile,true
+399,0.0,bubbles,true
+400,0.0,chlorite,true
+401,0.0,fire_plume limonite,true
+402,0.0,twin limonite druzy bubbles,true
+403,0.13296730110229,twin rutile zoned irid coral,true
+404,0.07271350755837,irid coral,true
+405,0.0,fire_plume,true
+406,0.1543878831858,chlorite limonite irid,true
+407,0.0,iris_veil sprout,true
+408,0.0,enhydro zoned,true
+409,0.0,floater fire_plume,true
+410,0.0,chlorite druzy,true
+411,0.12826577868447,anomaly irid,true
+412,0.0,chlorite coral,true
+413,0.19423751133842,rutile limonite zoned irid,true
+414,0.0,scepter chlorite,true
+415,0.48011883764439,scepter chlorite irid,true
+416,0.0,scepter,true
+417,0.08718500988081,twin limonite irid,true
+418,0.0,fire_plume,true
+419,0.27038011067705,zoned irid bubbles,true
+420,0.0,chlorite,true
+421,0.0,twin chlorite,true
+422,0.14321017776848,twin iris_veil irid,true
+423,0.09766471452133,irid druzy,true
+424,0.0,floater chlorite,true
+425,0.0,enhydro,true
+426,0.08173655782935,iris_veil zoned irid,true
+427,0.0,atypical rutile,true
+428,0.0,,true
+429,0.12596011050347,scepter chlorite zoned irid,true
+430,0.0684668505761,irid,true
+431,0.0,floater iris_veil,true
+432,0.0,coral,true
+433,0.0,fire_plume,true
+434,0.0,scepter enhydro,true
+435,0.0,zoned,true
+436,0.10992219014309,anomaly irid bubbles,true
+437,0.0,scepter fire_plume druzy silver,true
+438,0.0,iris_veil zoned,true
+439,0.0,scepter rutile,true
+440,0.0,twin chlorite,true
+441,0.0,fire_plume,true
+442,0.11379962778131,twin zoned irid,true
+443,0.0,iris_veil,true
+444,0.0,twin chlorite limonite coral,true
+445,0.0,floater iris_veil,true
+446,0.0,floater,true
+447,0.0,chlorite limonite,true
+448,0.0,atypical,true
+449,0.0,,true
+450,0.0,,true
+451,0.0,chlorite coral,true
+452,0.0,fire_plume limonite coral,true
+453,0.0,iris_veil silver bubbles,true
+454,0.0,chlorite bubbles,true
+455,0.0,scepter rutile,true
+456,0.0,twin rutile,true
+457,0.0,fire_plume silver,true
+458,0.0,twin phantom druzy,true
+459,0.0,twin iris_veil druzy,true
+460,0.0,twin chlorite,true
+461,0.0,,true
+462,0.0,,true
+463,0.0,scepter fire_plume silver,true
+464,0.0,floater chlorite,true
+465,0.0,twin anomaly,true
+466,0.0,phantom bubbles,true
+467,0.0,atypical phantom silver bubbles,true
+468,0.0,chlorite,true
+469,0.0,chlorite,true
+470,0.0,rutile,true
+471,0.0,atypical bubbles,true
+472,0.0,phantom,true
+473,0.0,scepter phantom limonite,true
+474,0.0,,true
+475,0.0,,true
+476,0.14280590726758,twin irid,true
+477,0.0,twin druzy coral,true
+478,0.0984311500386,atypical zoned irid,true
+479,0.0,limonite bubbles,true
+480,0.0,,true
+481,0.0,scepter enhydro,true
+482,0.09701292123018,floater fire_plume irid,true
+483,0.0,,true
+484,0.09761854119213,atypical irid sprout,true
+485,0.0,scepter,true
+486,0.0,phantom,true
+487,0.0,anomaly zoned,true
+488,0.0,rutile,true
+489,0.0,fire_plume zoned,true
+490,0.0,twin chlorite,true
+491,0.0,phantom,true
+492,0.0,coral,true
+493,0.0,chlorite druzy silver,true
+494,0.0,,true
+495,0.0,iris_veil,true
+496,0.06001075884245,rutile irid,true
+497,0.0,fire_plume,true
+498,0.0,,true
+499,0.0,scepter phantom,true
+500,0.0,zoned bubbles,true
+501,0.0,,true
+502,0.0,rutile,true
+503,0.08484151116545,twin chlorite irid,true
+504,0.0,chlorite,true
+505,0.0,floater iris_veil,true
+506,0.0,scepter rutile silver bubbles,true
+507,0.08943073099272,rutile irid,true
+508,0.10752236838683,scepter rutile limonite irid coral,true
+509,0.0,rutile silver,true
+510,0.0,atypical druzy,true
+511,0.0,rutile,true
+512,0.0,twin rutile zoned,true
+513,0.0,rutile bubbles,true
+514,0.0,enhydro bubbles,true
+515,0.0,rutile,true
+516,0.0,floater fire_plume,true
+517,0.0,iris_veil druzy,true
+518,0.17508108444108,floater chlorite irid,true
+519,0.10033404491498,scepter phantom irid,true
+520,0.11097645101645,atypical rutile irid silver,true
+521,0.0,floater,true
+522,0.0,phantom,true
+523,0.05731688278702,fire_plume irid bubbles,true
+524,0.0,atypical,true
+525,0.0,scepter limonite,true
+526,0.0,rutile,true
+527,0.0,twin enhydro limonite,true
+528,0.12635207256454,anomaly irid bubbles,true
+529,0.0,chlorite zoned silver,true
+530,0.31985232108845,twin fire_plume irid druzy bubbles,true
+531,0.0,rutile coral,true
+532,0.0,anomaly,true
+533,0.0,enhydro,true
+534,0.10823067324011,scepter iris_veil irid,true
+535,0.0,floater phantom,true
+536,0.0,scepter,true
+537,0.0,fire_plume,true
+538,0.0,atypical fire_plume,true
+539,0.0,floater fire_plume,true
+540,0.0,rutile,true
+541,0.0,floater iris_veil,true
+542,0.0,chlorite,true
+543,0.0,scepter,true
+544,0.07097292494589,rutile irid,true
+545,0.0,fire_plume,true
+546,0.0,scepter limonite,true
+547,0.0,iris_veil coral,true
+548,0.0,enhydro druzy,true
+549,0.0,atypical fire_plume silver,true
+550,0.0,bubbles,true
+551,0.0,iris_veil,true
+552,0.0,coral,true
+553,0.0,rutile zoned,true
+554,0.0,twin bubbles,true
+555,0.0,chlorite druzy,true
+556,0.0,floater,true
+557,0.0,rutile,true
+558,0.0,anomaly limonite,true
+559,0.32877217886315,scepter chlorite zoned irid,true
+560,0.0,zoned,true
+561,0.0,fire_plume,true
+562,0.0,,true
+563,0.0,chlorite,true
+564,0.0,rutile coral,true
+565,0.0,phantom,true
+566,0.0,silver,true
+567,0.0,twin druzy,true
+568,0.0,twin rutile coral,true
+569,0.0,twin sprout,true
+570,0.0,scepter enhydro,true
+571,0.0,iris_veil,true
+572,0.0,anomaly,true
+573,0.0,,true
+574,0.0,scepter anomaly zoned,true
+575,0.0,scepter,true
+576,0.0,,true
+577,0.0,enhydro,true
+578,0.0,atypical rutile,true
+579,0.0,twin,true
+580,0.0,coral,true
+581,0.0,atypical iris_veil silver,true
+582,0.0,limonite,true
+583,0.0,scepter zoned,true
+584,0.0,atypical phantom zoned,true
+585,0.0,,true
+586,0.0,,true
+587,0.0,iris_veil,true
+588,0.18493038846202,irid silver,true
+589,0.0,,true
+590,0.41604630373519,phantom zoned irid druzy,true
+591,0.0,chlorite,true
+592,0.0,chlorite,true
+593,0.0,floater anomaly zoned,true
+594,0.220987381383,atypical irid,true
+595,0.0,fire_plume zoned,true
+596,0.0,,true
+597,0.07032603541765,irid,true
+598,0.0,twin iris_veil zoned druzy bubbles,true
+599,0.0,chlorite,true
+600,0.0,atypical,true
+601,0.0,twin zoned,true
+602,0.12241607368361,enhydro irid,true
+603,0.0,phantom silver bubbles,true
+604,0.0,twin rutile limonite,true
+605,0.10746960250557,floater irid,true
+606,0.11300443684543,twin irid,true
+607,0.0,chlorite,true
+608,0.0,twin fire_plume limonite,true
+609,0.0,zoned,true
+610,0.0,twin rutile zoned coral,true
+611,0.0,scepter,true
+612,0.0,rutile zoned,true
+613,0.0,atypical chlorite zoned druzy,true
+614,0.0,atypical,true
+615,0.0,scepter chlorite zoned bubbles,true
+616,0.0,,true
+617,0.0,,true
+618,0.1103401472457,scepter irid,true
+619,0.0,scepter enhydro druzy,true
+620,0.0,zoned bubbles,true
+621,0.0,floater zoned,true
+622,0.04848451553253,twin phantom zoned irid,true
+623,0.0,floater phantom,true
+624,0.0,twin,true
+625,0.0,twin fire_plume,true
+626,0.0,phantom,true
+627,0.0,enhydro limonite silver,true
+628,0.0,chlorite druzy,true
+629,0.1433137471111,scepter irid,true
+630,0.0,floater iris_veil,true
+631,0.0,floater anomaly,true
+632,0.0,atypical,true
+633,0.0,sprout,true
+634,0.0,zoned coral,true
+635,0.15112602883448,twin anomaly irid druzy,true
+636,0.0,druzy,true
+637,0.0,phantom,true
+638,0.11528565579186,floater phantom irid,true
+639,0.0,scepter enhydro,true
+640,0.0,floater anomaly,true
+641,0.0,chlorite,true
+642,0.0,twin chlorite zoned,true
+643,0.0,rutile limonite bubbles,true
+644,0.0,twin iris_veil,true
+645,0.0,phantom,true
+646,0.0,scepter chlorite,true
+647,0.0,twin,true
+648,0.58043885889298,scepter phantom irid,true
+649,0.0,floater chlorite zoned,true
+650,0.0,atypical iris_veil druzy,true
+651,0.0,twin rutile silver,true
+652,0.09928273357728,limonite irid,true
+653,0.21810254724033,iris_veil irid druzy,true
+654,0.0,floater iris_veil,true
+655,0.0,scepter,true
+656,0.0,druzy,true
+657,0.0,twin iris_veil druzy,true
+658,0.09731494625746,scepter phantom irid,true
+659,0.0,rutile,true
+660,1.0,scepter rutile irid,true
+661,0.0,rutile zoned coral,true
+662,0.0,twin,true
+663,0.0,rutile,true
+664,0.0,iris_veil,true
+665,0.05543390991509,zoned irid,true
+666,0.0,,true
+667,0.0,atypical,true
+668,0.0,rutile limonite druzy bubbles,true
+669,0.0,rutile,true
+670,0.0,fire_plume,true
+671,0.07735327585157,chlorite irid sprout,true
+672,0.0,chlorite zoned,true
+673,0.0,atypical chlorite,true
+674,0.0,atypical rutile,true
+675,0.0,chlorite druzy sprout,true
+676,0.0,,true
+677,0.0,scepter,true
+678,0.0,limonite,true
+679,0.0,zoned sprout,true
+680,0.0,twin zoned,true
+681,0.0,,true
+682,0.0,iris_veil,true
+683,0.13927445467293,phantom irid,true
+684,0.16978860994777,irid silver,true
+685,0.0,floater chlorite,true
+686,0.0,iris_veil silver,true
+687,0.0,phantom silver bubbles,true
+688,0.0,druzy,true
+689,0.0,twin iris_veil,true
+690,0.0,fire_plume,true
+691,0.0,iris_veil silver,true
+692,0.0,zoned,true
+693,0.0,,true
+694,1.0,rutile irid,true
+695,0.0,zoned,true
+696,0.0,scepter rutile,true
+697,0.0,scepter,true
+698,0.48325674952836,limonite irid,true
+699,0.0,floater enhydro,true
+700,0.0,,true
+701,0.0,anomaly bubbles,true
+702,0.0,chlorite,true
+703,0.09829211597432,atypical irid druzy,true
+704,0.0,iris_veil zoned,true
+705,0.0,floater anomaly,true
+706,0.0,twin zoned,true
+707,0.0,floater zoned,true
+708,0.0,atypical coral,true
+709,0.0,twin phantom limonite,true
+710,0.16695766921297,twin chlorite zoned irid,true
+711,0.0,enhydro,true
+712,0.157594283885,floater phantom irid,true
+713,0.0,rutile,true
+714,0.0,phantom,true
+715,0.0,phantom coral,true
+716,0.0,rutile coral,true
+717,0.13418294922959,phantom irid,true
+718,0.08972912227776,enhydro irid silver coral,true
+719,0.0,floater rutile,true
+720,0.0,floater fire_plume,true
+721,0.0,coral,true
+722,0.0,chlorite bubbles,true
+723,0.0,twin druzy silver,true
+724,0.0,chlorite,true
+725,0.0,iris_veil limonite,true
+726,0.0,scepter iris_veil,true
+727,0.0,fire_plume,true
+728,0.0,atypical,true
+729,0.0,rutile silver,true
+730,0.0,atypical anomaly silver coral,true
+731,0.0,chlorite,true
+732,0.0,atypical,true
+733,0.0,scepter rutile limonite,true
+734,0.17299209909921,chlorite irid,true
+735,0.0,twin silver,true
+736,0.0,chlorite coral,true
+737,0.11770946851795,chlorite irid,true
+738,0.0,iris_veil,true
+739,0.0,chlorite zoned silver sprout,true
+740,0.0,rutile bubbles,true
+741,0.0,twin,true
+742,0.0,scepter anomaly,true
+743,0.0,twin limonite,true
+744,0.08401320077796,limonite irid,true
+745,0.08928463835361,twin irid,true
+746,0.0,silver bubbles,true
+747,0.0,floater chlorite,true
+748,0.13487181853262,scepter rutile zoned irid bubbles,true
+749,0.0,phantom druzy,true
+750,0.0,scepter iris_veil,true
+751,0.0,fire_plume,true
+752,0.0,twin rutile sprout,true
+753,0.0,scepter anomaly,true
+754,0.16851850256931,scepter irid,true
+755,0.03634987646005,scepter irid,true
+756,0.0,scepter druzy,true
+757,0.0861567546838,chlorite irid,true
+758,0.0,iris_veil,true
+759,0.0,fire_plume,true
+760,0.08573807087055,enhydro irid,true
+761,0.0,rutile limonite,true
+762,0.0,scepter,true
+763,0.11251069284648,limonite irid bubbles,true
+764,0.0,silver,true
+765,0.0,phantom,true
+766,0.0,phantom coral,true
+767,0.0,phantom,true
+768,0.0,twin,true
+769,0.0,,true
+770,0.11449013570943,phantom limonite irid,true
+771,0.0,scepter coral,true
+772,0.0,enhydro,true
+773,0.0,anomaly,true
+774,0.0,enhydro,true
+775,0.0,fire_plume druzy,true
+776,0.1408784055695,atypical rutile zoned irid,true
+777,0.0,zoned,true
+778,0.0,scepter chlorite,true
+779,0.12864679316269,twin fire_plume irid,true
+780,0.0,atypical rutile,true
+781,0.16727844503577,chlorite irid,true
+782,0.08934708723297,atypical irid,true
+783,0.0,floater,true
+784,0.0,phantom,true
+785,0.12694128478833,twin enhydro limonite irid druzy,true
+786,0.0,phantom sprout,true
+787,0.0,zoned coral,true
+788,0.0,scepter phantom,true
+789,0.0,rutile zoned,true
+790,0.14717483622306,irid,true
+791,0.0,floater,true
+792,0.0,rutile coral,true
+793,0.0,rutile silver,true
+794,0.0,anomaly silver,true
+795,0.0,floater rutile,true
+796,0.06429982773585,twin iris_veil irid silver,true
+797,0.0,iris_veil limonite,true
+798,0.0,floater iris_veil,true
+799,0.0,zoned druzy,true
+800,0.10503051503196,iris_veil irid silver,true
+801,0.46329728013623,irid coral,true
+802,0.0,twin rutile,true
+803,0.0,twin bubbles,true
+804,0.0,rutile druzy coral,true
+805,0.0,atypical anomaly,true
+806,0.0,sprout,true
+807,0.0,twin anomaly,true
+808,0.0,twin iris_veil limonite,true
+809,0.0,rutile zoned,true
+810,0.16758675106238,zoned irid silver,true
+811,0.0,phantom,true
+812,0.0,floater,true
+813,0.0,scepter chlorite,true
+814,0.0,rutile,true
+815,0.2016331158327,zoned irid,true
+816,0.0,zoned,true
+817,0.0,chlorite,true
+818,0.05086132546979,atypical chlorite zoned irid,true
+819,0.0,,true
+820,0.14061934163566,scepter enhydro irid,true
+821,0.0,iris_veil druzy,true
+822,0.0,anomaly,true
+823,0.0,atypical chlorite,true
+824,0.0,fire_plume,true
+825,0.0,scepter,true
+826,0.0,twin zoned,true
+827,0.06250685555161,irid,true
+828,0.0,phantom zoned silver,true
+829,0.16418958201512,phantom irid,true
+830,0.16118710607611,phantom irid,true
+831,0.0,anomaly,true
+832,0.0,rutile,true
+833,0.0,,true
+834,0.0,fire_plume zoned,true
+835,0.0,,true
+836,0.0,phantom limonite,true
+837,0.0,chlorite coral,true
+838,0.12242255097459,chlorite irid,true
+839,0.18916280564311,limonite irid,true
+840,0.0,scepter rutile coral,true
+841,0.0,twin enhydro,true
+842,0.0,twin,true
+843,0.0,enhydro,true
+844,0.0,anomaly,true
+845,1.0,rutile irid,true
+846,0.0,atypical fire_plume,true
+847,0.0,limonite sprout,true
+848,0.0,scepter rutile limonite silver,true
+849,0.0,anomaly zoned druzy,true
+850,0.0,,true
+851,0.0,rutile,true
+852,0.0,scepter coral,true
+853,0.0,floater fire_plume,true
+854,0.16439979206489,floater chlorite zoned irid,true
+855,0.0,scepter fire_plume limonite silver,true
+856,0.0,rutile,true
+857,0.05601443958759,atypical irid,true
+858,0.0,twin limonite,true
+859,0.0,rutile silver,true
+860,0.0,enhydro zoned,true
+861,0.0,phantom,true
+862,0.0,iris_veil zoned bubbles,true
+863,0.0,enhydro limonite zoned,true
+864,0.0,bubbles,true
+865,0.0,scepter anomaly silver sprout,true
+866,0.07038688514821,phantom irid,true
+867,0.0,druzy silver,true
+868,0.0,chlorite,true
+869,0.0,phantom,true
+870,0.0,floater zoned,true
+871,0.0,twin fire_plume limonite zoned druzy,true
+872,0.0,rutile,true
+873,0.0,twin limonite,true
+874,0.0,phantom,true
+875,0.0,enhydro bubbles,true
+876,0.0,fire_plume zoned coral,true
+877,0.0,iris_veil limonite,true
+878,0.0,phantom silver bubbles,true
+879,0.13433040473287,twin irid,true
+880,0.0,scepter anomaly,true
+881,0.0,atypical phantom druzy sprout,true
+882,0.0,floater anomaly,true
+883,0.0,twin zoned druzy,true
+884,0.0,rutile,true
+885,0.10019155006338,iris_veil limonite irid,true
+886,0.0,fire_plume,true
+887,0.0,floater chlorite,true
+888,0.0,floater rutile,true
+889,0.12038999117881,chlorite irid druzy,true
+890,0.0,coral,true
+891,0.0,twin phantom zoned sprout,true
+892,0.3141836495433,chlorite irid,true
+893,0.0,floater chlorite,true
+894,0.0,scepter chlorite,true
+895,0.0,atypical limonite bubbles,true
+896,0.0,iris_veil,true
+897,0.0,anomaly coral,true
+898,0.0,anomaly,true
+899,0.0,twin rutile,true
+900,0.0,enhydro,true
+901,0.0,fire_plume,true
+902,0.0,rutile coral,true
+903,0.0,phantom,true
+904,0.0,twin chlorite bubbles,true
+905,0.0981741689643,zoned irid,true
+906,0.0,fire_plume,true
+907,0.0,iris_veil limonite,true
+908,0.0,druzy,true
+909,0.0,twin,true
+910,0.10400393344442,atypical iris_veil irid,true
+911,0.0,scepter phantom,true
+912,0.0,scepter iris_veil zoned,true
+913,0.0,phantom coral,true
+914,0.0,atypical,true
+915,0.0,sprout,true
+916,0.0,twin,true
+917,0.03367483358198,chlorite irid,true
+918,0.0,fire_plume,true
+919,0.0,scepter limonite bubbles,true
+920,0.0,,true
+921,0.0,atypical enhydro druzy,true
+922,0.0,fire_plume,true
+923,0.0,iris_veil zoned,true
+924,0.0,chlorite,true
+925,0.0,rutile,true
+926,0.0,atypical rutile,true
+927,0.0,,true
+928,0.56632670306836,iris_veil limonite irid bubbles,true
+929,0.0,fire_plume druzy,true
+930,0.0,scepter chlorite druzy,true
+931,0.0,twin iris_veil bubbles,true
+932,0.0,chlorite sprout,true
+933,0.0,chlorite,true
+934,0.0,scepter bubbles,true
+935,0.0444315605757,iris_veil zoned irid bubbles,true
+936,0.0,scepter phantom,true
+937,0.0,floater rutile,true
+938,0.0,,true
+939,0.0,atypical rutile zoned,true
+940,0.0,rutile,true
+941,0.0,rutile bubbles,true
+942,0.0,phantom,true
+943,0.0,scepter rutile,true
+944,0.0,rutile zoned silver,true
+945,0.0,twin,true
+946,0.0,scepter phantom silver,true
+947,0.0,rutile limonite,true
+948,0.0,iris_veil,true
+949,0.0,druzy bubbles,true
+950,0.0,fire_plume zoned,true
+951,0.0,twin phantom limonite,true
+952,0.0,atypical phantom zoned,true
+953,0.0,floater fire_plume,true
+954,0.0,twin fire_plume,true
+955,0.0,atypical chlorite druzy coral,true
+956,0.0,twin anomaly silver,true
+957,0.56157594914793,rutile irid,true
+958,0.0,anomaly,true
+959,0.0,twin iris_veil,true
+960,0.11887918064206,floater irid,true
+961,0.0,,true
+962,0.0,atypical rutile coral,true
+963,0.0,twin chlorite,true
+964,0.0,chlorite,true
+965,0.0,atypical anomaly druzy,true
+966,0.0,floater phantom,true
+967,0.0,anomaly,true
+968,0.15719965240364,twin chlorite irid,true
+969,0.0,twin chlorite,true
+970,0.0,chlorite zoned,true
+971,0.0,scepter zoned,true
+972,0.11279647924285,irid,true
+973,0.0,chlorite,true
+974,0.15061124964761,irid coral,true
+975,0.0,iris_veil,true
+976,0.0,,true
+977,0.11245261923107,twin fire_plume irid druzy,true
+978,0.0,chlorite,true
+979,0.16063970862324,phantom irid,true
+980,0.09577441045137,twin phantom irid,true
+981,0.09625106890145,iris_veil zoned irid,true
+982,0.0,anomaly limonite,true
+983,0.0,enhydro,true
+984,0.0,scepter phantom silver,true
+985,0.12651258099908,atypical chlorite irid,true
+986,0.12331407435192,chlorite irid,true
+987,0.0,sprout,true
+988,0.0,atypical chlorite,true
+989,0.0,anomaly zoned silver,true
+990,0.0,twin enhydro,true
+991,0.0,atypical fire_plume,true
+992,0.0,twin enhydro zoned,true
+993,0.0,chlorite limonite bubbles,true
+994,0.0,atypical iris_veil,true
+995,0.0,floater phantom,true
+996,0.0,rutile,true
+997,0.6914310556282,scepter fire_plume irid,true
+998,0.0,rutile,true
+999,0.0,chlorite druzy,true
+1000,0.0,enhydro,true
+1001,0.0,floater chlorite,true
+1002,0.0,phantom druzy,true
+1003,0.0,twin phantom,true
+1004,0.0,iris_veil,true
+1005,0.0,,true
+1006,0.07295379409151,scepter zoned irid silver,true
+1007,0.0,rutile,true
+1008,0.33897476696961,chlorite zoned irid,true
+1009,0.0,,true
+1010,0.1805924016899,twin iris_veil irid druzy silver,true
+1011,0.0,twin iris_veil limonite,true
+1012,0.0,atypical enhydro bubbles,true
+1013,0.07668499937743,floater fire_plume irid,true
+1014,0.0,fire_plume zoned druzy,true
+1015,0.0,iris_veil,true
+1016,0.0,scepter druzy,true
+1017,0.0,phantom silver,true
+1018,0.0,chlorite silver,true
+1019,0.0,chlorite,true
+1020,0.0,rutile,true
+1021,0.09820718999764,scepter irid druzy,true
+1022,0.0,anomaly,true
+1023,0.0,sprout,true
+1024,0.0,twin zoned,true
+1025,0.13583343107641,enhydro limonite zoned irid,true
+1026,0.0,scepter,true
+1027,0.0,anomaly zoned,true
+1028,0.0,twin enhydro,true
+1029,0.0,enhydro sprout,true
+1030,0.0,floater enhydro zoned,true
+1031,0.0,anomaly,true
+1032,0.0,iris_veil sprout,true
+1033,0.0,scepter rutile zoned druzy,true
+1034,0.0,enhydro zoned,true
+1035,0.0,phantom,true
+1036,0.0,rutile limonite,true
+1037,0.0,bubbles,true
+1038,0.0,iris_veil,true
+1039,0.0,enhydro,true
+1040,0.0,fire_plume,true
+1041,0.0,fire_plume,true
+1042,0.0,phantom,true
+1043,0.0,iris_veil limonite bubbles,true
+1044,0.0,floater iris_veil,true
+1045,0.0,iris_veil bubbles,true
+1046,0.17463006913154,rutile irid,true
+1047,0.0,chlorite,true
+1048,0.0,iris_veil zoned,true
+1049,0.0,fire_plume,true
+1050,0.0,floater,true
+1051,0.0,enhydro zoned,true
+1052,0.12640497750485,iris_veil irid,true
+1053,0.13680393740763,enhydro irid,true
+1054,0.0,zoned bubbles,true
+1055,0.0,enhydro limonite coral,true
+1056,0.0,rutile silver coral,true
+1057,0.0,sprout,true
+1058,0.0,chlorite,true
+1059,0.0,atypical druzy,true
+1060,0.0,enhydro silver sprout,true
+1061,0.0,scepter iris_veil druzy,true
+1062,0.0,phantom,true
+1063,0.0,chlorite silver bubbles,true
+1064,0.0,,true
+1065,0.05410144255265,scepter irid,true
+1066,0.0,zoned,true
+1067,0.12233645644144,scepter phantom irid,true
+1068,0.0,chlorite,true
+1069,0.0,bubbles,true
+1070,0.0,atypical rutile,true
+1071,0.0,anomaly,true
+1072,0.0,rutile,true
+1073,0.11527621503393,rutile irid,true
+1074,0.09841822533718,irid coral,true
+1075,0.0,twin rutile,true
+1076,0.11804916123481,anomaly irid,true
+1077,0.05768592816941,twin iris_veil irid,true
+1078,0.11208390982838,rutile irid,true
+1079,0.0,anomaly coral,true
+1080,0.28699890721527,chlorite irid coral,true
+1081,0.1216060033884,twin chlorite irid bubbles,true
+1082,0.0,chlorite druzy,true
+1083,0.0,fire_plume coral,true
+1084,0.0,twin fire_plume limonite,true
+1085,0.0,,true
+1086,0.0,anomaly,true
+1087,0.09180639172455,chlorite irid,true
+1088,0.0,scepter phantom bubbles,true
+1089,0.0,fire_plume limonite zoned,true
+1090,0.10658271337782,atypical iris_veil zoned irid druzy,true
+1091,0.0,coral,true
+1092,0.0,rutile,true
+1093,0.0,floater rutile,true
+1094,0.06831926200249,irid,true
+1095,0.0,atypical rutile zoned,true
+1096,0.0,phantom limonite,true
+1097,0.0,twin bubbles,true
+1098,0.0,twin chlorite,true
+1099,0.0,chlorite,true
+1100,0.0,sprout,true
+1101,0.0,,true
+1102,0.0,enhydro silver,true
+1103,0.09896695272852,irid,true
+1104,0.0,enhydro silver coral,true
+1105,0.0,atypical chlorite,true
+1106,0.16517687208185,chlorite limonite irid druzy,true
+1107,0.0,chlorite,true
+1108,0.0,floater rutile,true
+1109,0.0,,true
+1110,0.16927333001172,floater irid,true
+1111,0.0,atypical enhydro,true
+1112,0.0,floater enhydro,true
+1113,0.0,twin rutile,true
+1114,0.0,chlorite zoned silver,true
+1115,0.0,scepter iris_veil,true
+1116,0.47530798595317,floater iris_veil irid,true
+1117,0.0,rutile,true
+1118,0.0,scepter iris_veil limonite bubbles,true
+1119,0.05679781275831,irid silver coral,true
+1120,0.0,limonite,true
+1121,0.0,atypical rutile,true
+1122,0.05106473883393,iris_veil irid silver,true
+1123,0.0904344895501,atypical rutile irid,true
+1124,0.0,twin chlorite,true
+1125,0.0,coral,true
+1126,0.0,twin limonite,true
+1127,0.0,atypical phantom,true
+1128,0.0,floater chlorite,true
+1129,0.0,twin iris_veil coral,true
+1130,0.0,chlorite,true
+1131,0.0,atypical chlorite limonite,true
+1132,0.12149978538119,anomaly irid,true
+1133,0.0,twin bubbles,true
+1134,0.0,floater chlorite,true
+1135,0.0,chlorite,true
+1136,0.0,fire_plume,true
+1137,0.0,chlorite bubbles,true
+1138,0.0,rutile,true
+1139,0.0,silver,true
+1140,0.0,phantom,true
+1141,0.0,,true
+1142,0.0,floater fire_plume,true
+1143,0.13673613197121,twin zoned irid silver coral,true
+1144,0.0,scepter anomaly coral,true
+1145,0.0,chlorite coral,true
+1146,0.0,floater phantom zoned,true
+1147,0.0,phantom silver,true
+1148,0.0,floater chlorite,true
+1149,0.0,rutile zoned,true
+1150,0.0,phantom zoned sprout,true
+1151,0.0,druzy sprout,true
+1152,0.0,anomaly,true
+1153,0.0,twin limonite silver,true
+1154,0.0,chlorite,true
+1155,0.0,atypical rutile zoned,true
+1156,0.0,scepter phantom,true
+1157,0.0,rutile,true
+1158,0.0,chlorite,true
+1159,0.0,zoned,true
+1160,0.0,twin rutile zoned coral,true
+1161,0.0,scepter rutile limonite,true
+1162,0.0,twin,true
+1163,0.0,fire_plume,true
+1164,0.0,rutile zoned druzy silver,true
+1165,0.0,,true
+1166,0.0,atypical,true
+1167,0.0,chlorite sprout,true
+1168,0.0,,true
+1169,0.0,twin rutile sprout,true
+1170,0.0,chlorite,true
+1171,0.10390793970289,irid,true
+1172,0.11532791489515,phantom zoned irid druzy,true
+1173,0.0,zoned bubbles,true
+1174,0.0,,true
+1175,0.09698671127258,atypical zoned irid,true
+1176,0.11723477514347,twin irid silver coral,true
+1177,0.0,phantom druzy,true
+1178,0.0,iris_veil zoned,true
+1179,0.0,coral,true
+1180,0.0,scepter druzy,true
+1181,0.0,scepter chlorite coral,true
+1182,0.0,,true
+1183,0.09663376207577,fire_plume limonite irid,true
+1184,0.0,coral,true
+1185,0.0,phantom zoned,true
+1186,0.0,scepter fire_plume limonite zoned,true
+1187,0.0,iris_veil,true
+1188,0.0,chlorite,true
+1189,0.0,limonite zoned,true
+1190,0.0,,true
+1191,0.0,scepter phantom limonite zoned silver,true
+1192,0.0,twin phantom,true
+1193,0.0,fire_plume limonite zoned,true
+1194,0.0,scepter fire_plume,true
+1195,0.0,,true
+1196,0.0,scepter fire_plume druzy,true
+1197,0.0,floater chlorite,true
+1198,0.0,zoned,true
+1199,0.0,,true
+1200,0.0,twin enhydro,true
+1201,0.0,chlorite bubbles,true
+1202,0.0,floater phantom zoned,true
+1203,0.0,fire_plume,true
+1204,0.0,fire_plume silver,true
+1205,0.09578092801384,rutile zoned irid,true
+1206,0.09569817349705,irid,true
+1207,0.40850180683167,anomaly irid,true
+1208,0.0,,true
+1209,0.0,chlorite limonite,true
+1210,0.0,fire_plume,true
+1211,0.06023652468503,chlorite irid,true
+1212,0.0,floater iris_veil,true
+1213,0.0,fire_plume,true
+1214,0.0,scepter iris_veil bubbles,true
+1215,0.0,scepter rutile druzy bubbles,true
+1216,0.0,twin phantom,true
+1217,0.0,twin rutile,true
+1218,0.0,rutile,true
+1219,0.0,chlorite,true
+1220,0.0,,true
+1221,0.0,,true
+1222,0.0,enhydro,true
+1223,0.0,atypical rutile,true
+1224,0.07745443297921,rutile irid,true
+1225,0.0,rutile limonite,true
+1226,0.0557846081062,scepter phantom irid bubbles,true
+1227,0.0,rutile,true
+1228,0.0,iris_veil bubbles,true
+1229,0.0,scepter fire_plume,true
+1230,0.08413988670968,zoned irid druzy,true
+1231,0.0,rutile,true
+1232,0.0,scepter iris_veil,true
+1233,0.0,iris_veil,true
+1234,0.09621601765615,phantom irid,true
+1235,0.0,twin phantom,true
+1236,0.0,iris_veil,true
+1237,0.0,twin sprout,true
+1238,0.0,zoned,true
+1239,0.0,phantom bubbles,true
+1240,0.0,scepter,true
+1241,0.0,floater anomaly,true
+1242,0.0,chlorite,true
+1243,0.0,iris_veil coral,true
+1244,0.0,floater iris_veil,true
+1245,0.0,floater iris_veil,true
+1246,0.0732113860034,fire_plume irid sprout,true
+1247,0.0,iris_veil,true
+1248,0.0,iris_veil zoned,true
+1249,0.0,twin rutile,true
+1250,0.0,iris_veil bubbles,true
+1251,0.0,druzy,true
+1252,0.05373359662698,twin enhydro irid sprout,true
+1253,0.0,chlorite druzy coral,true
+1254,0.0,twin,true
+1255,0.0,druzy,true
+1256,0.0,fire_plume,true
+1257,0.1023452369553,limonite irid,true
+1258,0.0,chlorite limonite silver,true
+1259,0.0,phantom druzy,true
+1260,0.0,chlorite druzy sprout,true
+1261,0.0,twin,true
+1262,0.0,iris_veil,true
+1263,0.12809149170182,irid,true
+1264,0.0,phantom,true
+1265,0.0,rutile bubbles,true
+1266,0.0,phantom zoned,true
+1267,0.0,floater,true
+1268,0.0,twin enhydro zoned bubbles,true
+1269,0.0,floater,true
+1270,0.0,enhydro,true
+1271,0.0,atypical enhydro limonite,true
+1272,0.0,zoned,true
+1273,0.0,floater rutile,true
+1274,0.0,atypical iris_veil,true
+1275,0.0,atypical,true
+1276,0.0,anomaly,true
+1277,0.40419788574335,phantom limonite irid,true
+1278,0.0,atypical iris_veil,true
+1279,0.0,rutile,true
+1280,0.0,twin,true
+1281,0.0,twin chlorite druzy,true
+1282,0.0,fire_plume,true
+1283,0.0,bubbles,true
+1284,0.0,floater chlorite,true
+1285,0.0,atypical iris_veil,true
+1286,0.07811731339664,floater fire_plume irid,true
+1287,0.0,fire_plume,true
+1288,0.08314542026768,fire_plume irid,true
+1289,0.22374250572965,anomaly irid coral,true
+1290,0.0,anomaly zoned,true
+1291,0.05415544377279,irid,true
+1292,0.0,atypical bubbles,true
+1293,0.0,fire_plume,true
+1294,0.0,zoned,true
+1295,0.0,floater enhydro zoned,true
+1296,0.0,enhydro,true
+1297,0.0,enhydro silver,true
+1298,0.0,rutile druzy,true
+1299,0.0,zoned druzy coral,true
+1300,0.0,rutile druzy,true
+1301,0.0,fire_plume druzy coral,true
+1302,0.0,scepter chlorite limonite coral,true
+1303,0.11190532648437,irid,true
+1304,0.0,anomaly,true
+1305,0.0,twin enhydro,true
+1306,0.0,enhydro zoned bubbles,true
+1307,0.0,twin,true
+1308,0.04888517071326,irid,true
+1309,0.0,atypical chlorite sprout,true
+1310,0.0,floater rutile,true
+1311,0.0,scepter fire_plume,true
+1312,0.11310018156874,floater irid,true
+1313,0.0,coral,true
+1314,0.0,phantom sprout,true
+1315,0.0,druzy,true
+1316,0.0,twin rutile silver,true
+1317,0.0,phantom,true
+1318,0.0,chlorite,true
+1319,0.0,anomaly,true
+1320,0.0,floater phantom,true
+1321,0.0,rutile,true
+1322,0.0,chlorite,true
+1323,0.0,rutile zoned,true
+1324,0.0,chlorite,true
+1325,0.0,phantom,true
+1326,0.0672046997278,irid,true
+1327,0.0,iris_veil,true
+1328,0.0,atypical chlorite,true
+1329,0.0,iris_veil bubbles,true
+1330,0.0,limonite,true
+1331,0.0,twin phantom druzy silver,true
+1332,0.09375928632448,zoned irid silver,true
+1333,0.0,rutile druzy silver,true
+1334,0.0,chlorite sprout,true
+1335,0.0,twin anomaly silver,true
+1336,0.0,phantom,true
+1337,0.0,scepter enhydro,true
+1338,0.0,fire_plume,true
+1339,0.1357650573622,rutile limonite irid bubbles,true
+1340,0.38318121231662,scepter phantom irid druzy,true
+1341,0.0,scepter,true
+1342,0.0,floater chlorite zoned,true
+1343,0.0,iris_veil zoned,true
+1344,0.14859285035244,irid druzy,true
+1345,0.0,coral,true
+1346,0.0,iris_veil,true
+1347,0.0,scepter,true
+1348,0.4099081627853,chlorite limonite irid druzy,true
+1349,0.4767631861505,floater phantom irid,true
+1350,0.0,iris_veil,true
+1351,0.0,enhydro,true
+1352,0.0,iris_veil,true
+1353,0.0,atypical rutile sprout,true
+1354,0.0,,true
+1355,0.1039040242828,rutile irid,true
+1356,0.04801120160017,irid sprout,true
+1357,0.43772379344771,iris_veil irid,true
+1358,0.0,enhydro,true
+1359,0.0,twin iris_veil zoned,true
+1360,0.0,twin iris_veil,true
+1361,0.0,iris_veil zoned,true
+1362,0.0,iris_veil,true
+1363,0.0,chlorite,true
+1364,0.0,twin chlorite silver,true
+1365,0.37649643246163,zoned irid,true
+1366,0.0,floater,true
+1367,0.10995964314434,phantom irid sprout,true
+1368,0.0,twin phantom,true
+1369,0.05255129371248,chlorite irid,true
+1370,0.0,fire_plume silver,true
+1371,0.0,atypical,true
+1372,0.0,atypical rutile silver bubbles,true
+1373,0.36588077991121,scepter rutile irid coral,true
+1374,0.0,atypical bubbles,true
+1375,0.0,floater rutile,true
+1376,0.0,atypical,true
+1377,0.0,twin rutile,true
+1378,0.0,floater,true
+1379,0.0,scepter fire_plume,true
+1380,0.0,scepter phantom coral,true
+1381,0.0,chlorite druzy,true
+1382,0.0,twin chlorite,true
+1383,0.0,iris_veil zoned,true
+1384,0.0,twin enhydro,true
+1385,0.0,iris_veil zoned,true
+1386,0.0,,true
+1387,0.09458932703049,irid bubbles,true
+1388,0.0,druzy,true
+1389,0.0,,true
+1390,0.0,chlorite silver,true
+1391,0.0,scepter silver,true
+1392,0.0,zoned,true
+1393,0.1360225628632,floater rutile irid,true
+1394,0.0,,true
+1395,0.0,twin phantom zoned druzy coral,true
+1396,0.0,iris_veil coral,true
+1397,0.0,phantom druzy bubbles,true
+1398,0.0,atypical sprout,true
+1399,0.0,anomaly,true
+1400,0.0,floater,true
+1401,0.09062783089623,iris_veil irid,true
+1402,0.0,scepter rutile,true
+1403,0.0,,true
+1404,0.07383663636638,scepter irid,true
+1405,0.0,iris_veil zoned,true
+1406,0.0,rutile,true
+1407,0.0,scepter fire_plume,true
+1408,0.0,iris_veil druzy,true
+1409,0.0,twin chlorite limonite druzy,true
+1410,0.0,rutile,true
+1411,0.0,rutile,true
+1412,0.11929953304598,irid,true
+1413,0.0,limonite zoned bubbles,true
+1414,0.0,floater zoned,true
+1415,0.0,fire_plume zoned,true
+1416,0.0,rutile,true
+1417,0.0,scepter phantom coral,true
+1418,0.0,silver,true
+1419,0.12821352052131,chlorite irid bubbles,true
+1420,0.0,floater rutile,true
+1421,0.08061393682234,twin rutile irid druzy,true
+1422,0.0,anomaly limonite,true
+1423,0.0,atypical fire_plume,true
+1424,0.0,scepter fire_plume,true
+1425,0.0,limonite,true
+1426,0.08034657745573,twin phantom irid,true
+1427,0.0,atypical phantom zoned,true
+1428,0.0,scepter,true
+1429,0.0,atypical chlorite,true
+1430,0.0,atypical enhydro,true
+1431,0.0,enhydro,true
+1432,0.0,twin chlorite,true
+1433,0.0,,true
+1434,0.0,anomaly zoned,true
+1435,0.0,twin bubbles,true
+1436,0.0,iris_veil,true
+1437,0.0,atypical chlorite silver,true
+1438,0.0,iris_veil zoned,true
+1439,0.08044645680133,twin iris_veil irid silver,true
+1440,0.0,scepter chlorite limonite silver,true
+1441,0.0,chlorite zoned sprout,true
+1442,0.0,scepter phantom,true
+1443,0.0,floater rutile,true
+1444,0.06918112425364,iris_veil irid sprout,true
+1445,0.0,twin iris_veil,true
+1446,0.0,scepter,true
+1447,0.0,scepter,true
+1448,0.0,scepter chlorite druzy,true
+1449,0.0,chlorite,true
+1450,0.0,chlorite,true
+1451,0.0,twin zoned coral,true
+1452,0.0,,true
+1453,0.0,fire_plume,true
+1454,0.0,twin iris_veil limonite zoned,true
+1455,0.0,scepter silver,true
+1456,0.14938225685559,enhydro irid,true
+1457,0.0,rutile silver,true
+1458,0.08439354830697,enhydro zoned irid,true
+1459,0.0,rutile,true
+1460,0.0,fire_plume coral,true
+1461,0.05062367758498,scepter iris_veil limonite irid bubbles,true
+1462,0.0,zoned druzy sprout,true
+1463,0.0,rutile,true
+1464,0.0,anomaly,true
+1465,0.0,twin rutile,true
+1466,0.0,rutile,true
+1467,0.0,fire_plume zoned,true
+1468,0.0,twin druzy,true
+1469,0.0,enhydro,true
+1470,0.20016838224121,fire_plume irid,true
+1471,1.0,irid,true
+1472,0.0,rutile druzy sprout,true
+1473,0.16418073243718,floater chlorite irid,true
+1474,0.0,atypical chlorite druzy,true
+1475,0.14457199104882,iris_veil irid druzy silver,true
+1476,0.0,scepter,true
+1477,0.0,iris_veil,true
+1478,0.0,anomaly,true
+1479,0.0,scepter,true
+1480,1.0,rutile irid druzy sprout,true
+1481,0.0,scepter,true
+1482,0.0,phantom,true
+1483,0.0,anomaly bubbles,true
+1484,0.05872411076721,scepter rutile irid,true
+1485,0.0,chlorite,true
+1486,0.0,phantom,true
+1487,0.0,scepter,true
+1488,0.0,floater fire_plume,true
+1489,0.0,bubbles,true
+1490,0.0,scepter iris_veil silver,true
+1491,0.0,enhydro,true
+1492,0.0,iris_veil,true
+1493,0.0,fire_plume silver,true
+1494,0.0,scepter iris_veil zoned silver,true
+1495,0.0,scepter chlorite,true
+1496,0.0,rutile sprout,true
+1497,0.0,floater anomaly,true
+1498,0.0,twin zoned,true
+1499,1.0,scepter irid,true
+1500,0.0,twin rutile,true
+1501,0.0,twin iris_veil,true
+1502,0.11029254983022,rutile irid,true
+1503,0.0,scepter iris_veil silver,true
+1504,0.0,rutile,true
+1505,0.0,rutile druzy sprout,true
+1506,0.23515293424205,irid bubbles,true
+1507,0.0,rutile sprout,true
+1508,0.09551396395444,enhydro irid,true
+1509,0.0,fire_plume zoned silver,true
+1510,0.0,rutile zoned,true
+1511,0.0,,true
+1512,0.0,,true
+1513,0.0,anomaly,true
+1514,0.0,sprout,true
+1515,0.0,iris_veil,true
+1516,0.0,atypical chlorite coral,true
+1517,0.0,rutile,true
+1518,0.0,twin limonite zoned bubbles,true
+1519,0.0,twin chlorite,true
+1520,0.0,,true
+1521,0.0,floater chlorite,true
+1522,0.0,atypical silver,true
+1523,0.0,chlorite,true
+1524,0.0,rutile,true
+1525,0.0,enhydro zoned,true
+1526,0.0,scepter enhydro,true
+1527,0.0,zoned silver,true
+1528,0.0,druzy,true
+1529,0.0,floater rutile,true
+1530,0.0,anomaly zoned silver,true
+1531,0.0,zoned,true
+1532,0.14234520495019,twin phantom irid,true
+1533,0.0414302005793,atypical chlorite irid,true
+1534,0.12827969841441,atypical chlorite irid,true
+1535,0.12851231031858,enhydro zoned irid,true
+1536,0.0,rutile,true
+1537,0.0,atypical chlorite silver,true
+1538,0.0,phantom coral,true
+1539,0.0,scepter,true
+1540,0.0,silver,true
+1541,0.0,twin silver,true
+1542,0.0,atypical,true
+1543,0.0,druzy,true
+1544,0.09594979948441,twin irid,true
+1545,0.09741136043728,enhydro irid,true
+1546,0.0,rutile coral,true
+1547,0.0,chlorite,true
+1548,0.0,anomaly zoned druzy silver,true
+1549,0.0,phantom limonite,true
+1550,0.0,scepter limonite zoned,true
+1551,1.0,iris_veil irid,true
+1552,0.0,rutile coral,true
+1553,0.0,,true
+1554,0.0,floater anomaly,true
+1555,0.0,rutile druzy,true
+1556,0.0,zoned,true
+1557,0.0,atypical rutile,true
+1558,0.0,twin rutile silver,true
+1559,0.0,iris_veil zoned silver,true
+1560,0.0,atypical phantom,true
+1561,0.0,rutile druzy,true
+1562,0.0,iris_veil zoned,true
+1563,0.55527292073395,floater phantom irid,true
+1564,0.0,twin enhydro bubbles,true
+1565,0.0,,true
+1566,0.0,floater chlorite,true
+1567,0.06715759321671,iris_veil irid sprout,true
+1568,0.0,twin phantom zoned sprout,true
+1569,0.0,,true
+1570,0.12081437463293,scepter iris_veil irid,true
+1571,0.0,rutile,true
+1572,0.0,,true
+1573,0.0,phantom,true
+1574,0.0,floater,true
+1575,0.06477048313442,iris_veil irid sprout,true
+1576,0.0,rutile,true
+1577,0.0,twin bubbles,true
+1578,0.0,iris_veil druzy,true
+1579,0.0,chlorite sprout,true
+1580,0.0,fire_plume druzy,true
+1581,0.0,chlorite,true
+1582,0.0,scepter druzy,true
+1583,0.0,chlorite zoned,true
+1584,0.0,phantom,true
+1585,0.0,phantom druzy,true
+1586,0.14504208873794,fire_plume irid,true
+1587,0.0,floater phantom,true
+1588,0.0,fire_plume,true
+1589,0.0,twin fire_plume silver,true
+1590,0.0,twin anomaly zoned,true
+1591,0.0,scepter phantom,true
+1592,0.13937545034189,irid,true
+1593,0.09588903856717,phantom irid,true
+1594,0.1176900786581,anomaly irid,true
+1595,0.17645173396083,twin enhydro irid,true
+1596,0.0,limonite,true
+1597,0.0,twin chlorite,true
+1598,0.0,chlorite druzy,true
+1599,0.0,iris_veil bubbles,true
+1600,0.11031245124012,atypical phantom irid,true
+1601,0.04810419123735,anomaly irid,true
+1602,0.0,rutile,true
+1603,0.0,,true
+1604,0.0,enhydro bubbles,true
+1605,0.0,fire_plume zoned silver,true
+1606,0.0,iris_veil bubbles,true
+1607,0.0,scepter phantom,true
+1608,0.0,rutile,true
+1609,0.0,scepter zoned silver,true
+1610,0.16408257389709,twin limonite irid,true
+1611,0.0,twin chlorite sprout,true
+1612,0.0,atypical fire_plume,true
+1613,0.0,floater,true
+1614,0.13039997927125,twin phantom irid coral,true
+1615,0.0,twin enhydro,true
+1616,0.0,twin chlorite limonite silver,true
+1617,0.0,rutile limonite,true
+1618,0.0,scepter fire_plume,true
+1619,0.0,scepter silver,true
+1620,0.0,,true
+1621,0.0,scepter chlorite silver,true
+1622,0.0,rutile,true
+1623,0.0,twin anomaly zoned,true
+1624,0.0,,true
+1625,0.10620208987897,atypical rutile zoned irid,true
+1626,0.0,twin chlorite silver,true
+1627,0.30665006619783,twin fire_plume irid druzy,true
+1628,0.08233063362771,chlorite irid,true
+1629,0.0,enhydro,true
+1630,0.0,twin iris_veil,true
+1631,0.0,phantom druzy,true
+1632,0.11343012429873,twin rutile irid,true
+1633,0.0,phantom,true
+1634,0.14740097665461,scepter enhydro irid,true
+1635,0.0,anomaly,true
+1636,0.0,limonite sprout,true
+1637,0.0,enhydro zoned druzy silver,true
+1638,0.0,twin phantom,true
+1639,0.0,,true
+1640,1.0,atypical irid,true
+1641,0.0,scepter,true
+1642,0.0,iris_veil,true
+1643,0.0,scepter bubbles,true
+1644,0.0,twin,true
+1645,0.35884914727928,scepter limonite zoned irid silver,true
+1646,0.0,fire_plume,true
+1647,0.0,iris_veil,true
+1648,0.09389413407773,chlorite zoned irid silver,true
+1649,0.0,twin,true
+1650,0.0,chlorite druzy,true
+1651,0.18711869015888,floater irid,true
+1652,0.0,rutile coral,true
+1653,0.16033253113432,rutile irid,true
+1654,0.0,enhydro,true
+1655,0.0,atypical rutile silver,true
+1656,0.0,scepter bubbles,true
+1657,0.0,fire_plume bubbles,true
+1658,0.0,limonite silver,true
+1659,0.0,scepter enhydro zoned coral,true
+1660,0.0,atypical enhydro,true
+1661,0.0,iris_veil,true
+1662,0.0,chlorite zoned coral,true
+1663,0.0,phantom bubbles,true
+1664,0.0,chlorite,true
+1665,0.0,enhydro,true
+1666,0.0,atypical iris_veil zoned,true
+1667,0.0,twin rutile,true
+1668,0.12251828341844,limonite irid silver,true
+1669,0.0,anomaly bubbles,true
+1670,0.0,scepter fire_plume,true
+1671,0.0,anomaly,true
+1672,0.14093450312808,fire_plume limonite irid,true
+1673,0.0,chlorite silver,true
+1674,0.0,iris_veil bubbles,true
+1675,0.0,scepter iris_veil,true
+1676,0.0,floater rutile,true
+1677,0.0,scepter,true
+1678,0.0,rutile coral,true
+1679,0.0,rutile,true
+1680,0.0,silver,true
+1681,0.0,rutile zoned druzy silver,true
+1682,0.0,anomaly,true
+1683,0.0,chlorite bubbles,true
+1684,0.0,twin rutile zoned silver,true
+1685,0.0,chlorite,true
+1686,0.12566307712908,irid coral,true
+1687,0.1583008794272,twin irid druzy sprout,true
+1688,0.6985279343714,scepter chlorite irid,true
+1689,0.0,floater fire_plume,true
+1690,0.0,chlorite coral,true
+1691,0.1510802036756,zoned irid,true
+1692,0.0,chlorite silver,true
+1693,0.0,,true
+1694,0.0,,true
+1695,0.0,floater chlorite,true
+1696,0.0,scepter iris_veil,true
+1697,0.0,atypical phantom,true
+1698,0.0,phantom silver,true
+1699,0.0,chlorite,true
+1700,0.0,floater fire_plume,true
+1701,0.0,zoned,true
+1702,0.0,twin limonite coral,true
+1703,0.05824312136429,floater irid,true
+1704,0.0625569600315,phantom irid druzy silver,true
+1705,0.04479986306653,scepter irid,true
+1706,0.0,,true
+1707,0.0,fire_plume zoned,true
+1708,0.0,iris_veil druzy,true
+1709,0.0,chlorite,true
+1710,0.0,chlorite zoned,true
+1711,0.0,phantom limonite sprout,true
+1712,0.0,anomaly,true
+1713,0.0,iris_veil druzy,true
+1714,0.0,scepter chlorite,true
+1715,0.0,scepter enhydro,true
+1716,0.0,floater rutile zoned,true
+1717,0.13138523198522,twin phantom irid sprout,true
+1718,0.08953461261824,rutile zoned irid coral,true
+1719,0.35066149813936,twin chlorite irid,true
+1720,0.0,iris_veil,true
+1721,0.0,scepter,true
+1722,0.0,scepter chlorite zoned,true
+1723,0.0,floater fire_plume,true
+1724,1.0,irid,true
+1725,0.0,chlorite coral,true
+1726,0.0,,true
+1727,0.0,scepter iris_veil,true
+1728,0.0,twin zoned,true
+1729,0.0,fire_plume,true
+1730,0.0,fire_plume sprout,true
+1731,0.0,iris_veil druzy,true
+1732,0.0,floater,true
+1733,0.0,twin phantom,true
+1734,0.11451839107097,phantom irid sprout,true
+1735,0.0,scepter bubbles,true
+1736,0.0,scepter phantom zoned,true
+1737,0.0,twin iris_veil,true
+1738,0.29824138918521,floater iris_veil irid,true
+1739,0.0,scepter iris_veil,true
+1740,0.0,fire_plume,true
+1741,0.0,,true
+1742,0.0,druzy,true
+1743,0.0,enhydro zoned,true
+1744,0.0,phantom sprout,true
+1745,0.0,atypical iris_veil zoned coral,true
+1746,0.0,zoned bubbles,true
+1747,0.0,anomaly silver coral,true
+1748,0.0,anomaly,true
+1749,0.0,iris_veil,true
+1750,0.0,rutile,true
+1751,0.0,iris_veil,true
+1752,0.0,rutile,true
+1753,0.0,twin,true
+1754,0.0,floater fire_plume zoned,true
+1755,0.0,scepter enhydro druzy,true
+1756,0.0,fire_plume druzy,true
+1757,0.0,scepter chlorite,true
+1758,0.0,,true
+1759,0.0,twin rutile,true
+1760,0.12918983599045,chlorite irid silver,true
+1761,0.0,anomaly sprout,true
+1762,0.0,phantom,true
+1763,0.17608353398596,scepter fire_plume irid coral,true
+1764,0.10419803748914,chlorite irid,true
+1765,0.08087871146142,rutile irid,true
+1766,0.0,floater,true
+1767,0.0,scepter rutile,true
+1768,0.0,sprout,true
+1769,1.0,rutile irid,true
+1770,0.0,scepter chlorite,true
+1771,0.0,chlorite,true
+1772,0.0,rutile,true
+1773,0.20884519429642,fire_plume irid,true
+1774,0.0,atypical anomaly bubbles,true
+1775,0.0,floater,true
+1776,0.0,enhydro silver coral,true
+1777,0.0,iris_veil,true
+1778,0.0,enhydro,true
+1779,0.0,phantom,true
+1780,0.0,iris_veil,true
+1781,0.0,rutile,true
+1782,0.0,floater,true
+1783,0.0,limonite bubbles,true
+1784,1.0,rutile irid sprout,true
+1785,0.0,rutile limonite sprout,true
+1786,0.0,scepter anomaly,true
+1787,0.0,rutile silver,true
+1788,0.0,zoned,true
+1789,0.0,,true
+1790,0.0,scepter bubbles,true
+1791,0.117425022867,rutile irid,true
+1792,0.0,floater enhydro,true
+1793,0.0,scepter phantom silver,true
+1794,0.0,sprout,true
+1795,0.07624388904777,chlorite irid,true
+1796,0.0,fire_plume,true
+1797,0.0,,true
+1798,0.0,limonite sprout,true
+1799,0.0,atypical anomaly,true
+1800,0.0,twin enhydro limonite,true
+1801,0.12327404804728,irid,true
+1802,0.0,scepter phantom sprout,true
+1803,0.0,rutile,true
+1804,0.0,rutile,true
+1805,0.06364750948433,twin phantom irid,true
+1806,0.0,atypical enhydro,true
+1807,0.0,rutile,true
+1808,0.13256259879924,chlorite irid,true
+1809,0.46503770443338,irid,true
+1810,0.0,floater,true
+1811,0.0,twin rutile,true
+1812,0.0,chlorite,true
+1813,0.0,floater phantom,true
+1814,0.0,enhydro,true
+1815,0.0,chlorite,true
+1816,0.0,scepter rutile coral,true
+1817,0.10945984255702,chlorite limonite zoned irid coral,true
+1818,0.0,twin,true
+1819,0.0,coral,true
+1820,0.0,chlorite coral,true
+1821,0.07235736550177,chlorite limonite irid coral,true
+1822,0.49671255827928,anomaly irid,true
+1823,0.0,chlorite,true
+1824,0.10845870466411,irid,true
+1825,0.0,phantom,true
+1826,0.37273480996215,atypical iris_veil irid bubbles,true
+1827,0.21586030825126,twin chlorite zoned irid,true
+1828,0.0,floater,true
+1829,0.0,twin iris_veil,true
+1830,0.0,enhydro zoned silver,true
+1831,0.0,atypical chlorite druzy,true
+1832,0.0,twin enhydro,true
+1833,0.0,twin iris_veil,true
+1834,0.0,iris_veil,true
+1835,0.10713001346035,chlorite irid bubbles,true
+1836,0.0,chlorite,true
+1837,0.0,atypical limonite,true
+1838,0.0,scepter chlorite,true
+1839,0.0,bubbles,true
+1840,0.40214515288495,fire_plume irid sprout,true
+1841,0.0,chlorite zoned,true
+1842,0.0,floater iris_veil,true
+1843,0.0,twin iris_veil,true
+1844,0.0,twin druzy silver,true
+1845,0.0,enhydro,true
+1846,0.0,scepter druzy silver,true
+1847,0.0,twin rutile druzy,true
+1848,0.0,,true
+1849,0.0,silver,true
+1850,0.0,scepter iris_veil zoned silver,true
+1851,0.3567116258003,twin chlorite zoned irid,true
+1852,0.0,enhydro zoned druzy,true
+1853,0.0,chlorite druzy,true
+1854,0.16878046688929,irid,true
+1855,0.0,fire_plume,true
+1856,0.11774902887419,twin chlorite irid,true
+1857,0.0,atypical chlorite,true
+1858,0.0,twin enhydro druzy,true
+1859,0.0,iris_veil,true
+1860,0.0,twin fire_plume,true
+1861,0.0,,true
+1862,0.0,chlorite,true
+1863,0.0,scepter fire_plume,true
+1864,0.0,fire_plume bubbles,true
+1865,0.0,druzy,true
+1866,0.11172948976857,floater rutile irid,true
+1867,0.0,chlorite,true
+1868,0.0,chlorite silver,true
+1869,0.0,scepter phantom,true
+1870,0.0,twin,true
+1871,0.11556765810951,phantom irid,true
+1872,0.0,iris_veil,true
+1873,0.0,twin limonite coral,true
+1874,0.0,zoned,true
+1875,0.0,atypical bubbles,true
+1876,0.04559606983196,chlorite irid,true
+1877,0.0,iris_veil,true
+1878,0.11690116379807,rutile irid,true
+1879,0.0,silver,true
+1880,0.0,rutile,true
+1881,0.08096063512352,phantom irid,true
+1882,0.0,rutile,true
+1883,0.0,druzy,true
+1884,0.0,,true
+1885,0.0,chlorite silver,true
+1886,0.06670969815659,anomaly irid,true
+1887,0.0,enhydro zoned,true
+1888,0.0,druzy,true
+1889,0.66785198336045,limonite irid bubbles,true
+1890,0.0,chlorite,true
+1891,0.0,iris_veil druzy,true
+1892,0.05192245184985,chlorite limonite irid,true
+1893,0.08164527838157,twin fire_plume limonite irid,true
+1894,0.0,rutile,true
+1895,0.1096061556988,rutile irid,true
+1896,0.0,chlorite,true
+1897,0.0,twin chlorite,true
+1898,0.0,scepter phantom silver,true
+1899,0.0,iris_veil druzy,true
+1900,0.0,floater fire_plume,true
+1901,0.0,,true
+1902,0.0,scepter fire_plume,true
+1903,0.0,phantom limonite zoned,true
+1904,0.0,rutile,true
+1905,0.0,enhydro sprout,true
+1906,0.0,atypical chlorite coral,true
+1907,0.14310636731514,irid,true
+1908,0.0,chlorite druzy,true
+1909,0.0,enhydro limonite,true
+1910,0.0,limonite,true
+1911,0.0,atypical fire_plume,true
+1912,0.0,anomaly silver,true
+1913,0.0,sprout,true
+1914,0.0,druzy,true
+1915,0.06937349754174,chlorite irid coral,true
+1916,0.0,rutile,true
+1917,0.11208685418639,anomaly zoned irid,true
+1918,0.0,sprout,true
+1919,0.09605653663026,rutile irid,true
+1920,0.07762440262627,irid,true
+1921,0.0,twin fire_plume,true
+1922,0.0,enhydro druzy,true
+1923,0.0,chlorite,true
+1924,0.0,,true
+1925,0.0,,true
+1926,0.0,floater anomaly,true
+1927,0.0,,true
+1928,0.0,chlorite,true
+1929,0.0,rutile,true
+1930,0.0,anomaly druzy,true
+1931,0.18351519645569,scepter iris_veil zoned irid,true
+1932,0.0,twin druzy,true
+1933,0.0,phantom limonite,true
+1934,0.0,floater iris_veil,true
+1935,0.0,scepter enhydro silver,true
+1936,0.0,floater,true
+1937,0.0,rutile coral,true
+1938,0.0,anomaly,true
+1939,0.0,rutile,true
+1940,0.0,twin enhydro,true
+1941,0.0,coral,true
+1942,0.0,chlorite limonite silver,true
+1943,0.36185908107871,zoned irid druzy,true
+1944,0.0,silver,true
+1945,0.0,rutile zoned,true
+1946,0.0,anomaly zoned,true
+1947,0.0,,true
+1948,0.0,fire_plume limonite silver,true
+1949,0.0,chlorite,true
+1950,0.0,floater,true
+1951,0.0,enhydro zoned bubbles,true
+1952,0.0,rutile limonite,true
+1953,0.0,phantom,true
+1954,0.0,,true
+1955,0.0,enhydro,true
+1956,0.0,,true
+1957,0.0,scepter enhydro limonite sprout,true
+1958,0.0,chlorite silver,true
+1959,0.56931000963033,floater phantom zoned irid,true
+1960,0.0,chlorite,true
+1961,0.09147414705798,irid,true
+1962,0.0,atypical,true
+1963,0.04780575449979,fire_plume irid,true
+1964,0.06417000807148,rutile zoned irid,true
+1965,0.04968241871872,irid,true
+1966,0.0,floater,true
+1967,0.0,twin,true
+1968,0.0,coral,true
+1969,0.0,twin iris_veil,true
+1970,0.0,scepter iris_veil silver sprout,true
+1971,0.0,floater chlorite,true
+1972,0.0,,true
+1973,0.0,floater anomaly,true
+1974,0.0,,true
+1975,0.0,phantom,true
+1976,0.0,floater chlorite,true
+1977,0.0,anomaly,true
+1978,0.0,anomaly,true
+1979,0.0,scepter anomaly,true
+1980,0.0,chlorite limonite silver,true
+1981,0.0,druzy,true
+1982,0.0,rutile,true
+1983,0.0,twin chlorite,true
+1984,0.0,floater,true
+1985,0.0,enhydro,true
+1986,0.0,scepter iris_veil limonite zoned bubbles,true
+1987,0.0,,true
+1988,0.04886616036275,irid silver,true
+1989,0.0,enhydro,true
+1990,0.0,scepter zoned,true
+1991,0.0,atypical phantom druzy silver,true
+1992,0.59034182392252,iris_veil irid,true
+1993,0.0,twin,true
+1994,0.0,phantom,true
+1995,0.0,fire_plume,true
+1996,0.54398744143301,floater rutile irid,true
+1997,0.0,scepter,true
+1998,0.0,atypical iris_veil,true
+1999,0.0,anomaly zoned,true
+2000,0.0,,true
