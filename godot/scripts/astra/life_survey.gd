@@ -5,6 +5,7 @@ extends RefCounted
 static var enabled := false
 static var crowns := false
 static var ground := false
+static var prefetch := Callable()
 
 static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> void:
     if enabled or crowns: root.set_meta("life_geometry",[facets]+rest)
@@ -18,14 +19,16 @@ class Field:
     var blockers := []
     var bounds: Array[Rect2] = []
     var outlines: Array[PackedVector2Array] = []
+    var peaks := PackedFloat32Array()
 
-    func add(points: PackedVector2Array) -> void:
+    func add(points: PackedVector2Array, peak := INF) -> void:
         var hull := Geometry2D.convex_hull(points)
         if hull.size()<4: return
         var box := Rect2(hull[0],Vector2.ZERO)
         for p in hull: box=box.expand(p)
         bounds.append(box)
         outlines.append(hull)
+        peaks.append(peak)
 
     func collect(root: Node3D) -> void:
         if not root.has_meta("life_field"): return
@@ -39,14 +42,17 @@ class Field:
             var vertices: PackedVector3Array = parts[i]
             var ids: PackedVector2Array = data.keys_by_part.get(i,PackedVector2Array())
             var points := PackedVector2Array()
+            var peak := -INF
             for k in range(0,vertices.size(),3):
                 if k and (points.size()>=36 if ids.is_empty() else ids[k].x!=ids[k-1].x):
-                    add(points)
+                    add(points,peak)
                     points.clear()
+                    peak=-INF
                 for j in 3:
                     var v := vertices[k+j]
                     points.append(Vector2(v.x,v.z))
-            if not points.is_empty(): add(points)
+                    peak=maxf(peak,v.y)
+            if not points.is_empty(): add(points,peak)
         var slot: Dictionary = root.get_meta("companion_slot",{})
         if not slot.is_empty():
             var disk := PackedVector2Array()
@@ -57,7 +63,8 @@ class Field:
     # Vertical projection includes the entire stem and all crown triangles.
     # The free disk is a cheap proof for small plants. Outside it test
     # the whole outline, including concave notches between rim vertices.
-    func fits(hull: PackedVector2Array, foot: Vector2, gap: float) -> bool:
+    func fits(hull: PackedVector2Array, root: Vector3, gap: float, local: PackedVector3Array, factor: float) -> bool:
+        var foot := Vector2(root.x,root.z)
         var box := Rect2(foot,Vector2.ZERO)
         var r2 := 0.0
         for p in hull:
@@ -67,8 +74,29 @@ class Field:
         if rim.is_empty() or not Geometry2D.clip_polygons(hull,rim).is_empty(): return false
         for i in bounds.size():
             if box.intersects(bounds[i]) and not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
-                return false
+                # A leaf or cap may clear a low bud. Certify with a
+                # separating plane between the complete convex bodies.
+                if not above(i,root,local,factor): return false
         return true
+
+    func above(i: int, root: Vector3, local: PackedVector3Array, factor: float) -> bool:
+        var h := (peaks[i]-root.y)/factor
+        if is_inf(h): return false
+        var q := Vector2(root.x,root.z)
+        var poly := outlines[i]
+        var dir := (bounds[i].get_center()-q).normalized()
+        var edge := INF
+        for p in poly: edge=minf(edge,(p-q).dot(dir)/factor)
+        for slope: float in [0.45,1.1,2.4]:
+            var n := Vector3(dir.x,-slope,dir.y)
+            var support := edge-slope*h
+            var free := true
+            for v in local:
+                if n.dot(v)>=support-0.002:
+                    free=false
+                    break
+            if free: return true
+        return false
 
 const BLOCK := 96
 var vertices := PackedVector3Array()

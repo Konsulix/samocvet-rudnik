@@ -10,7 +10,31 @@ static var flower_scale := 2.0
 static var packs := {}
 static var lock := Mutex.new()
 
+static func request(paths: Array) -> void:
+    lock.lock()
+    for path: String in paths:
+        if not packs.has(path) and ResourceLoader.load_threaded_request(path)==OK: packs[path]=null
+    lock.unlock()
+
+# Begin loading this seed's scans while the species builds its rock.
+static func scans(sd: int, kinds: Array) -> Array:
+    var paths := []
+    for source in [SpecFlora,SpecFungi]:
+        if source==SpecFlora and "flowers" not in kinds: continue
+        if source==SpecFungi and "fungi" not in kinds and "mushrooms" not in kinds: continue
+        var k := posmod(sd,source.KINDS.size())
+        var look: int = source.find_look(sd,k)
+        for key: String in source.KINDS[k].looks[look]:
+            for suffix: String in [".obj","_d.png","_n.png"]:
+                paths.append(source.DIR+key+suffix)
+    return paths
+
+static func prefetch(sd: int, kinds: Array) -> void:
+    request(scans(sd,kinds))
+
+static var ground_paths := []
 static func prepare(kinds: Array) -> void:
+    Survey.prefetch=prefetch.bind(kinds) if Survey.crowns else Callable()
     var paths := []
     for kind: String in SpecPlants.KINDS:
         if "moss" not in kinds and not (kind=="fern" and ("fern" in kinds or "fronds" in kinds)): continue
@@ -22,10 +46,8 @@ static func prepare(kinds: Array) -> void:
     if "moss" in kinds or "lichen" in kinds:
         for suffix: String in ["diff","nrm","height"]:
             paths.append("res://assets/plants/moss_bed/moss_bed_"+suffix+".png")
-    lock.lock()
-    for path: String in paths:
-        if not packs.has(path) and ResourceLoader.load_threaded_request(path)==OK: packs[path]=null
-    lock.unlock()
+    ground_paths=paths
+    request(paths)
 
 var field := Survey.Field.new()
 var sites := []
@@ -37,6 +59,7 @@ var tips := []
 var obstacles: Array[AABB] = []
 var hulls: Dictionary = HULLS.get_meta("vertices")
 var triangles := 0
+var body_tris := 0
 
 # Select separated patches, then keep close neighbours for the grower's
 # clump search. Its big-flower test is quadratic in the size of this pool.
@@ -48,7 +71,7 @@ func patch(pool: Array, avoid: Array) -> Array:
         var space := rock_width*0.32
         for other: Vector3 in avoid:
             space=minf(space,p.distance_to(other))
-        var score: float = row[2]*(0.2+space/rock_width*2.5)*(0.55+0.45*row[1].y)
+        var score: float = row[2]*(0.05+space/rock_width*2.95)*(0.55+0.45*row[1].y)
         if score>best:
             best=score
             choice=row
@@ -67,6 +90,7 @@ func beds(patches: int, radius: float) -> Array:
         var n := 0
         for row: Array in sites:
             if row[0].distance_to(p)>radius or row in out: continue
+            if row!=site and not used.is_empty() and row[0].distance_to(used[0])<rock_width*0.125: continue
             out.append(row)
             n+=1
             if n==14: break
@@ -96,7 +120,8 @@ func fitted(row: Array, basis: Basis, offset: Vector3, vertices: PackedVector3Ar
     var foot := Vector2(p.x,p.z)
     var projection := PackedVector2Array([Vector2.ZERO])
     var reach := 0.0
-    for v in Transform3D(basis,offset)*vertices:
+    var local := Transform3D(basis,offset)*vertices
+    for v in local:
         var q := Vector2(v.x,v.z)
         projection.append(q)
         reach=maxf(reach,q.length())
@@ -105,12 +130,20 @@ func fitted(row: Array, basis: Basis, offset: Vector3, vertices: PackedVector3Ar
     if safe<1 and not field.rim.is_empty():
         var hull := Geometry2D.convex_hull(projection)
         var trial := 1.0
+        var turns := [0.0,1.57,-1.57,3.14] if safe<0.72 else [0.0]
+        var chosen := 0.0
         while trial>safe:
-            var xf := Transform2D(0.0,Vector2.ONE*(trial*1.04),0.0,foot)
-            if field.fits(xf*hull,foot,row[2]):
-                scale_v=trial
-                break
-            trial*=0.86
+            for angle: float in turns:
+                var xf := Transform2D(-angle,Vector2.ONE*(trial*1.04),0.0,foot)
+                var rotated := local if angle==0.0 else Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)*local
+                if field.fits(xf*hull,p,row[2],rotated,trial):
+                    scale_v=trial
+                    chosen=angle
+                    break
+            if scale_v>safe: break
+            trial*=0.84
+        basis=Basis(Vector3.UP,chosen)*basis
+        offset=offset.rotated(Vector3.UP,chosen)
     return Transform3D(basis.scaled(Vector3.ONE*scale_v),p+offset*scale_v)
 
 func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
@@ -137,7 +170,8 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         var tris: int = mm.mesh.surface_get_array_index_len(0)/3
         var kept := 0
         for j in range(0,buf.size(),16):
-            if triangles+tris>122000 and kind=="flowers" and tris>20000: break
+            # Rose and daisy scans alone cost 30k triangles per stem.
+            if triangles+tris+body_tris>134000 and kind=="flowers" and tris>20000: break
             var b := Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),
                 Vector3(buf[j+2],buf[j+6],buf[j+10]))
             var at := Vector3(buf[j+3],buf[j+7],buf[j+11])
@@ -210,6 +244,9 @@ func fungi(root: Node3D, sd: int, gs: float) -> void:
         var n := (5+int(rng.next()*6)) if tiny else (3+int(rng.next()*4))
         var size := (0.38+rng.next()*0.22)*gs*(0.72 if tiny else 1.0)*SpecimenBuilder.SHROOM_K*1.30
         var mark := SpecFungi.cluster(root,rng,pool,kind,n,size,field.blockers,look)
+        if mark.is_empty():
+            pool=beds(3,rock_width*0.09)
+            mark=SpecFungi.cluster(root,rng,pool,kind,n,size*0.78,field.blockers,look)
         if mark.is_empty(): continue
         counts.groups+=1
         finish(root,first,"mushrooms",pool)
@@ -228,20 +265,21 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             var box: AABB = part.transform*part.get_aabb()
             rock_width=maxf(box.size.x,box.size.z)
             break
+    for part: PackedVector3Array in root.get_meta("life_geometry",[]): body_tris+=part.size()/3
     field.collect(root)
     # .5 of a game unit is a typical mature plant. Keep the fix-2
     # boost and derive its unit from rock width, with a card-size floor.
     var gs := maxf(rock_width*0.25,width*0.19)
     lock.lock()
-    for path: String in packs:
-        if packs[path]==null: packs[path]=ResourceLoader.load_threaded_get(path)
+    for path: String in ground_paths+scans(sd,kinds):
+        if packs.has(path) and packs[path]==null: packs[path]=ResourceLoader.load_threaded_get(path)
     lock.unlock()
     if "fern" in kinds or "fronds" in kinds: ferns(root,sd,gs)
     if "flowers" in kinds: flowers(root,sd,gs)
     if "fungi" in kinds or "mushrooms" in kinds: fungi(root,sd,gs)
     if "moss" in kinds or "lichen" in kinds:
         moss=Moss.new()
-        moss.grow(root,sd,sites,rock_width,kinds)
+        moss.grow(root,sd,sites,rock_width,kinds,clampi((194000-triangles-body_tris)/9000,2,6))
         if "moss" in kinds: counts.moss=moss.patches
         if "lichen" in kinds: counts.lichen=moss.lichens
         for tip: Array in moss.tips:

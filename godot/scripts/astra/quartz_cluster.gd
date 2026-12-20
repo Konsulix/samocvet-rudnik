@@ -491,6 +491,7 @@ func _growth(root: Node3D, sd: int, span: float) -> void:
             grown["bubbles"]=pins
 
 func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
+    if LifeSurvey.prefetch.is_valid() and share.kind!="none": LifeSurvey.prefetch.call(seed_v)
     _grow(seed_v,share,integ)
     var rolls := _common(seed_v)
     var root := Enhydro.new() if genes.has("enhydro") else Node3D.new()

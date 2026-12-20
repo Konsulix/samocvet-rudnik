@@ -81,27 +81,41 @@ func measure(v, sd: int) -> void:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size()>3: load("res://scripts/astra/life_plants.gd").flower_scale=float(args[3])
+    if args.size()>3 and args[3].is_valid_float(): load("res://scripts/astra/life_plants.gd").flower_scale=float(args[3])
     var view = load("res://scripts/specimen/spec_view.gd")
     var bridge = load("res://scripts/astra/our_life.gd")
     bridge.kinds=["moss","fern","flowers","fungi","lichen","flies"]
+    var reference := args.has("game")
+    var looks = load("res://scripts/specimen/spec_looks.gd")
+    var stones = load("res://scripts/core/stones.gd")
     for value in args[2].split(","):
         var sd := int(value)
         var v = view.new(512,false)
         v.size=Vector2(512,512)
         v.still=true
         root.add_child(v)
-        await v.show_spec({astra="quartz",seed=sd,sid="quartz",kind="crystal",gi=2,traits=[]})
-        var pilot = v.live.find_children("*","Node3D",true,false).filter(func(n): return n.has_method("update_pose"))[0]
-        pilot.set_process(false)
-        for frame in 600:
-            pilot.update_pose(1.0/60)
-            if pilot.fly.state==pilot.fly.SIT: break
+        var spec := {astra="quartz",seed=sd,sid="quartz",kind="crystal",gi=2,traits=[]}
+        if reference:
+            spec={seed=sd,sid="quartz",kind=stones.pick_w(looks.kinds("quartz"),Rng32.new(sd*977)),
+                gi=2,traits=["moss"],accents=["flowers","mushrooms","fronds","lichen"],
+                shroom=sd%8,flora=sd%8,fly_kinds=[bridge.Flight.TYPES[sd%5]]}
+        await v.show_spec(spec)
+        if not reference:
+            var pilot = v.live.find_children("*","Node3D",true,false).filter(func(n): return n.has_method("update_pose"))[0]
+            pilot.set_process(false)
+            for frame in 600:
+                pilot.update_pose(1.0/60)
+                if pilot.fly.state==pilot.fly.SIT: break
         for i in 4: await RenderingServer.frame_post_draw
-        measure(v,sd)
+        if not reference: measure(v,sd)
         var path := args[0].path_join("%s_%d.png" % [args[1],sd])
         var err: int = v.studio.vp.get_texture().get_image().save_png(path)
         assert(err==OK)
+        if args.has("turn"):
+            v.live.transform=Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)*v.live.transform
+            for i in 4: await RenderingServer.frame_post_draw
+            err=v.studio.vp.get_texture().get_image().save_png(path.get_basename()+"_back.png")
+            assert(err==OK)
         v.free()
     print("OVERHANG ",args[1]," ",over,"/",total)
     quit()

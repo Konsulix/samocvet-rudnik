@@ -52,7 +52,7 @@ func trim(node: MultiMeshInstance3D, radius: float, frame: Transform3D, limit :=
         mm.buffer=buf
         node.set_meta("mmbuf",buf)
 
-func grow(root: Node3D, sd: int, sites: Array, span: float, kinds: Array) -> void:
+func grow(root: Node3D, sd: int, sites: Array, span: float, kinds: Array, budget: int) -> void:
     var cap: Array = root.get_meta("life_top",[])
     if cap.is_empty(): return
     rng=Rng32.new(sd*7+3)
@@ -77,13 +77,13 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, kinds: Array) -> voi
     for cluster in groups+(2+int(rng.next()*4) if "lichen" in kinds else 0):
         var lichen := cluster>=groups
         var start_pad := pads.size()
-        for lobe in (1 if lichen else 3):
+        for lobe in (1 if lichen else (budget+1-cluster)/2):
             var best := 0.0
             var choice := []
             for row: Array in sites:
                 var p: Vector3 = row[0]
                 var gap: float = minf(row[2],span*(0.042 if lichen else 0.15))
-                if gap<span*0.009: break
+                if gap<span*0.009: continue
                 var join := INF
                 var clear := true
                 for j in pads.size():
