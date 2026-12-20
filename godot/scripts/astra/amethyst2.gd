@@ -79,12 +79,11 @@ var count := 0
 static func _form(u: float, sd: int) -> String:
     if u<0.19: return "geode"
     if Atypical.choose(u,0.286,0.066,[1],0)==1: return "fork"
-    if (u<0.565 or (u>=0.705 and (u<0.80 or u>=0.90))) and Floater.occurs(sd ^ FREE_STREAM,0.15):
-        return "floater"
+    if u>=0.565 and u<0.705: return "sceptre"
+    if u>=0.80 and u<0.90: return "crescent"
+    if Floater.occurs(sd ^ FREE_STREAM,0.15): return "floater"
     if u<0.41: return "fan"
     if u<0.565: return "bridge"
-    if u<0.705: return "sceptre"
-    if u>=0.80 and u<0.90: return "crescent"
     return "spire"
 
 # Only the predicted free fraction depends on the habit. The share roll
@@ -128,7 +127,7 @@ static func recipe(seed_v: int) -> Dictionary:
     var age := 0.038+0.79*pow(chooser.randf(),0.76)
     var share := _share(seed_v,form)
     var companion := ""
-    if ENABLE_BARITE or ENABLE_CALCITE:
+    if form!="floater" and (ENABLE_BARITE or ENABLE_CALCITE):
         var chance := chooser.randf()
         if form=="geode":
             if ENABLE_CALCITE and chance<0.293: companion = "calcite"
@@ -249,7 +248,7 @@ func _nearest(solid: TriangleMesh, batch: Batch, first: int, end: int, aim: Vect
     return choice
 
 func _label() -> TriangleMesh:
-    if genes.is_empty() and not ("druzy" in common or "silver" in common): return null
+    if pins.is_empty() and not guest and not ("druzy" in common or "silver" in common): return null
     var solid := TriangleMesh.new()
     var faces := quartz.positions.duplicate()
     if bed: faces.append_array(bed.mesh.positions)

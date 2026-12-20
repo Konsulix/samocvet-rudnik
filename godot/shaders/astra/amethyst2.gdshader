@@ -359,7 +359,12 @@ void fragment() {
     spec += vec3(0.078,0.103,0.15)*grazing;
     spec += vec3(0.061,0.063,0.078)*(0.21*etch*length(rolled))*bright;
     spec += vec3(0.071,0.074,0.082)*wear*prism_wall*terrace.a*terrace.b*bright;
-    if (irid_area>0.0) spec += vec3(0.76,0.94,1.1)*rainbow(UV2,face,incidence,mark.rgb,seed,0.96);
+    if (irid_area>0.0) {
+        // At full coverage the tiny points on a geode share the film.
+        // Soften their reflected colour to preserve the violet bed.
+        float strength = id<0 ? 0.24+0.36*smoothstep(0.035,0.15,size) : 0.96;
+        spec += vec3(0.76,0.94,1.1)*rainbow(UV2,face,incidence,mark.rgb,seed,strength);
+    }
     float rim = min(1.0,lip+0.69*bevel);
     float ridge = 0.28+0.44*mark.b+0.16*bright+0.25*grazing;
     spec = mix(spec,vec3(0.081,0.092,0.132)*ridge+min(spec,vec3(0.089)),rim);
