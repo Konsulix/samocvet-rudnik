@@ -18,6 +18,9 @@ static func take(root: Node3D, wanted: float, minimum: float) -> Array:
         for row: Array in root.get_meta(key,[]):
             var delta: Vector3 = row[0]-choice[0]
             var left := Vector2(delta.x,delta.z).length()-float(choice[2])
-            if left>0.0: free.append([row[0],row[1],minf(row[2],left)])
+            if left<=0.0: continue
+            var remaining := [row[0],row[1],minf(row[2],left)]
+            if row.size()>3: remaining.append(minf(row[3],left))
+            free.append(remaining)
         root.set_meta(key,free)
     return choice

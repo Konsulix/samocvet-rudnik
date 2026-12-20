@@ -45,6 +45,7 @@ var rng := RandomNumberGenerator.new()
 var used: Array[Vector3] = []
 var batches := {}
 var span := 1.0
+var card_height := 1.0
 var triangles := 0
 var ceiling := -INF
 var counts := {}
@@ -59,13 +60,15 @@ func room(row: Array, slot: Dictionary) -> float:
     return radius
 
 func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: float) -> void:
-    var up := Vector3.UP.lerp(row[1],0.65 if kind in ["lichen","moss"] else 0.19).normalized()
+    var up := Vector3.UP.lerp(row[1],0.65 if kind in ["lichen","moss"] else 0.035).normalized()
     var turn := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,rng.randf()*TAU)
     var scale_v: float = height/sample.height
     # The radius includes every leaf. Add the horizontal excursion of the
     # tilted axis, so bends, leaning stems and wide caps all fit in the disk.
-    var width := 0.65 if kind=="fronds" else 1.0
-    var radial: float = sample.radius*width+sample.height*Vector2(up.x,up.z).length()
+    var lean := Vector2(up.x,up.z).length()
+    var width := clampf((reach*0.94/scale_v-sample.height*lean)/sample.radius,
+        0.335 if kind=="fronds" else 0.76,1.0)
+    var radial: float = sample.radius*width+sample.height*lean
     scale_v = minf(scale_v,reach*0.94/radial)
     var size: float = sample.height*scale_v
     var buried := 0.075
@@ -88,28 +91,32 @@ func scatter(kind: String, sample: Dictionary, sites: Array, count: int, height:
         if triangles+sample.tris>84000 and i>0: break
         var best := -INF
         var chosen := -1
-        var target := span*height*(1.0 if i==0 else rng.randf_range(0.54,0.87))
-        var wish: float = target*(sample.radius/sample.height*(0.65 if kind=="fronds" else 1.0)+0.12)
+        var target := card_height*height*(1.0 if i==0 else rng.randf_range(0.52,0.78))
+        var wish: float = target*(sample.radius/sample.height*(0.70 if kind=="fronds" else 1.0)+0.035)
         for j in sites.size():
             var row: Array = sites[j]
             var p: Vector3 = row[0]
-            var radius: float = minf(row[2],wish)
+            var radius: float = minf(row[3],wish)
             for other in used:
                 radius=minf(radius,Vector2(p.x-other.x,p.z-other.z).length()-other.y*0.68)
             if radius<=0.0: continue
-            var score := radius*(1.0+p.z/span*2.7+absf(p.x)/span*0.58+rng.randf()*0.13)
+            var score := radius*(1.0+p.z/span*1.6+absf(p.x)/span*0.64+rng.randf()*0.13)
+            if kind=="fronds": score*=0.65+absf(p.x)/span*1.8
             if score>best:
                 best = score
                 chosen = j
         if chosen<0: break
         var site: Array = sites[chosen]
         var pt: Vector3 = site[0]
-        var gap: float = minf(wish,site[2])
+        var gap: float = minf(wish,site[3])
         for prev in used:
             gap=minf(gap,Vector2(pt.x-prev.x,pt.z-prev.z).length()-prev.y*0.68)
-        if i>0 and gap<wish*0.28: break
+        if gap<wish*(0.39 if i>0 else 0.16): break
         used.append(Vector3(pt.x,gap,pt.z))
         plant(kind,sample,site,gap,target)
+        if kind=="fronds":
+            for fraction: float in [0.85,0.68]:
+                plant(kind,sample,site,gap,target*fraction)
 
 # Drape the common bed over the exact cap. A flat tangent disk can cut
 # across a hollow. Reproject every vertex and tuck its outer ring inside.
@@ -193,15 +200,26 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
     var sites := []
     for row: Array in area:
         var r := room(row,slot)
-        if r>span*0.0025: sites.append([row[0],row[1],r])
+        if r>span*0.0025: sites.append([row[0],row[1],r,row[3] if row.size()>3 else r])
     if sites.is_empty(): return
     if "bubbles" in kinds and not root.has_meta("life_bubbles"):
         if not bubbles(root,sd,width).is_empty(): counts.bubbles=40
-    for spec: Array in [["fern","fronds",1,0.148],["flowers","flowers",3,0.144],["fungi","mushrooms",4,0.081],["fern","fronds",3,0.11]]:
+    var body := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D and part.get_meta("gene","body")=="body":
+            var box: AABB = part.transform*part.get_aabb()
+            body = body.merge(box) if body.has_volume() else box
+    card_height = body.size.y+0.18*body.size.z if body.has_volume() else span
+    # Match the leading specimen on the gallery card before adding juveniles.
+    for spec: Array in [["fern","fronds",1,0.34],["flowers","flowers",1,0.124],["fungi","mushrooms",1,0.106],
+            ["fungi","mushrooms",3,0.079],["flowers","flowers",2,0.11],["fern","fronds",1,0.18]]:
         if not kinds.has(spec[0]) and not kinds.has(spec[1]): continue
         var parts := samples(spec[1])
         var sample: Dictionary = parts[posmod(sd-1,parts.size())]
-        scatter(spec[1],sample,sites,spec[2],spec[3])
+        var factor := 1.0
+        if spec[1]=="mushrooms": factor=[0.70,0.85,0.68,0.95,0.9,0.85,1.05,1.0][posmod(sd-1,8)]
+        if spec[1]=="flowers": factor=[1.0,1.2,1.05,0.79,1.4,1.05,1.0,0.70][posmod(sd-1,8)]
+        scatter(spec[1],sample,sites,spec[2],spec[3]*factor)
     if kinds.has("lichen"):
         var lichens := samples("lichen")
         carpet(root,"lichen",lichens[posmod(sd-1,lichens.size())],sites,6)
