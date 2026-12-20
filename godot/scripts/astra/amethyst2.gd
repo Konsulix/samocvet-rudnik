@@ -9,6 +9,7 @@ const Bed := preload("res://scripts/astra/amethyst2_bed.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const ENABLE_COMPANIONS := false
 const LIMIT := 12
 const EYE := Vector3(0,0.22,1)
 const BADGES := {
@@ -77,11 +78,12 @@ static func recipe(seed_v: int) -> Dictionary:
     var age := 0.038+0.79*pow(chooser.randf(),0.76)
     var share := _share(seed_v,form)
     var companion := ""
-    var chance := chooser.randf()
-    if form=="geode":
-        if chance<0.293: companion = "calcite"
-    elif chance<{"compact":0.132,"medium":0.231,"wide":0.317}[share.kind]:
-        companion = "barite"
+    if ENABLE_COMPANIONS:
+        var chance := chooser.randf()
+        if form=="geode":
+            if chance<0.293: companion = "calcite"
+        elif chance<{"compact":0.132,"medium":0.231,"wide":0.317}[share.kind]:
+            companion = "barite"
     return {form = form, rock = host, zone = zone, stepped = stepped,
             hue = hue, shade = shade, age = age, share = share, companion = companion}
 
