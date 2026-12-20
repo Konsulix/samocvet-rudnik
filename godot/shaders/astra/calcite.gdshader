@@ -36,6 +36,7 @@ varying float contact;
 #include "res://shaders/astra/calcite_strata.gdshaderinc"
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
 #include "res://shaders/astra/common/chlorite.gdshaderinc"
+#define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/eclipse.gdshaderinc"
 #include "res://shaders/astra/common/limonite.gdshaderinc"
 

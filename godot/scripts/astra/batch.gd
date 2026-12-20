@@ -4,6 +4,7 @@ extends RefCounted
 var positions := PackedVector3Array()
 var normals := PackedVector3Array()
 var tints := PackedColorArray()
+var film := PackedVector2Array()
 var coords := PackedVector2Array()
 var optical := PackedFloat32Array()
 var rotations := PackedFloat32Array()
@@ -62,7 +63,25 @@ func local_tri(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, shade: Colo
         local_vertex(c, n, shade, uv)
         local_vertex(b, n, shade, uv)
 
-func finish(parent: Node3D, label: String, mat: Material) -> void:
+# Closed shells share winding even when many crystals are batched.
+# Sum signed tetrahedra first so internal faces cancel.
+func volume() -> float:
+    var six := 0.0
+    for i in range(0,positions.size(),3):
+        six += positions[i].dot(positions[i+1].cross(positions[i+2]))
+    return absf(six)/6.0
+
+func set_mass(root: Node3D, rock: RefCounted, factor: float) -> void:
+    # All batches are authored in root space. Coatings affect the outer
+    # dimensions but contribute no bulk to either volume.
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    root.set_meta("mass",{rock = rock.volume()*1.47, min = volume()*factor, span = bounds.get_longest_axis_size()})
+
+func finish(parent: Node3D, label: String, mat: Material, tag := "") -> void:
     if positions.is_empty():
         return
     var data := []
@@ -71,6 +90,7 @@ func finish(parent: Node3D, label: String, mat: Material) -> void:
     data[Mesh.ARRAY_NORMAL] = normals
     data[Mesh.ARRAY_COLOR] = tints
     data[Mesh.ARRAY_TEX_UV] = coords
+    if not film.is_empty(): data[Mesh.ARRAY_TEX_UV2] = film
     var fmt := 0
     if not optical.is_empty():
         data[Mesh.ARRAY_CUSTOM0] = optical
@@ -83,4 +103,9 @@ func finish(parent: Node3D, label: String, mat: Material) -> void:
     var instance := MeshInstance3D.new()
     instance.name = label
     instance.mesh = mesh
+    match tag:
+        "base": instance.set_meta("base",true)
+        "crystal": instance.set_meta("crystal",true)
+        "": pass
+        _: instance.set_meta("gene",tag)
     parent.add_child(instance)

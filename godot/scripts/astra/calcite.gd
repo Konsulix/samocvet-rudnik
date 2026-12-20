@@ -214,7 +214,7 @@ func _inclusions(root: Node3D, glass: Batch) -> void:
         var bounds: Array[Plane] = []
         for plane in lead.planes:
             bounds.append(Plane(lead.frame*plane.normal,plane.d))
-        root.shape(bounds,lead.radius,SHARED.enhydro.grade,lead.tone,seam.hand)
+        root.shape(bounds,lead.radius,SHARED.enhydro.grade,lead.tone,seam.hand,lead.frame)
         labels._pin("enhydro","Enhydro",glass,0,lead.center+root.origin*lead.radius,lead.radius)
     if "anomaly" in shared:
         labels._pin("anomaly","Anomaly",glass,0,lead.center,lead.radius)
