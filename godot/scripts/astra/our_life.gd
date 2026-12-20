@@ -9,8 +9,8 @@ static var kinds: Array = []:
 	set(value):
 		kinds = value
 		Survey.enabled = value.has("flies")
-		Survey.ground = value.has("moss") or value.has("lichen")
 		Survey.crowns = value.any(func(k): return k in ["mushrooms","fungi","flowers","fern","fronds"])
+		Survey.ground = Survey.crowns or value.has("moss") or value.has("lichen")
 		Plants.prepare(value)
 		if Survey.enabled: Flight.prepare()
 static var raw := false

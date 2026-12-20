@@ -50,6 +50,8 @@ static func prepare(kinds: Array) -> void:
     request(paths)
 
 var field := Survey.Field.new()
+var ground: TriangleMesh
+var ground_scale := 1.0
 var sites := []
 var used: Array[Vector3] = []
 var rock_width := 1.0
@@ -175,6 +177,27 @@ func shoulder(row: Array, basis: Basis, size: float, key: String, depth: float, 
     var b := Basis(Quaternion(basis.y.normalized(),up))*basis.orthonormalized()*size
     return fitted(row,b,-row[1]*depth*size,key,0.0,1.0)
 
+# The rim certifies the root, but a drooping leaf can enter a higher
+# ledge. Keep the original pose wherever the crown clears the surface.
+func clear_crown(xf: Transform3D, crown: PackedVector3Array) -> bool:
+    for v in xf*crown:
+        var p := v*ground_scale
+        if not ground.intersect_segment(p,p+Vector3.UP*span*ground_scale).is_empty(): return false
+    return true
+
+func lift_crown(row: Array, xf: Transform3D, key: String, crown: PackedVector3Array, minimum: float) -> Transform3D:
+    var size := xf.basis.y.length()
+    var offset: Vector3 = xf.origin-row[0]
+    # Turn at the same root. Check the rock, crystal hulls and minimum
+    # scale again for each candidate, without consuming any random draws.
+    for up: Vector3 in [row[1],Vector3.UP]:
+        var turn := Quaternion(xf.basis.y.normalized(),up.normalized())
+        for step: float in [0.33,0.66,1.0]:
+            var basis := Basis(Quaternion.IDENTITY.slerp(turn,step))*xf.basis
+            var trial := fitted(row,basis,offset,key,0.0,minimum/size)
+            if trial.basis.y.length()>=minimum*0.99999 and clear_crown(trial,crown): return trial
+    return Transform3D(Basis.IDENTITY*0.0,Vector3.ZERO)
+
 func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
     var bush := kind=="fronds"
     var placed := 0
@@ -201,6 +224,10 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         # A frond lies along its long axis. Flowers and fungi stand on Y.
         var box := mm.mesh.get_aabb()
         var length := box.get_longest_axis_size() if bush else box.size.y
+        var crown := PackedVector3Array()
+        for v in vertices:
+            if (v.length()>0.10 if bush else v.y>box.position.y+box.size.y*0.32):
+                crown.append(v)
         var minimum: float = span*MIN_SIZE[kind]/length
         var threshold := minimum*0.99999 # single precision basis
         # Leave room for mushrooms and moss on dense druses.
@@ -257,6 +284,9 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
                             pool[0]=row
                             used[-1]=row[0]
                         break
+                if xf.basis.y.length()<threshold: continue
+            if ground and not clear_crown(xf,crown):
+                xf=lift_crown(row,xf,key,crown,minimum)
                 if xf.basis.y.length()<threshold: continue
             SpecUtil.put(buf,kept,xf,Color(buf[j+12],buf[j+13],buf[j+14],buf[j+15]))
             if not bush:
@@ -398,6 +428,10 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             break
     for part: PackedVector3Array in root.get_meta("life_geometry",[]): body_tris+=part.size()/3
     field.collect(root)
+    if root.has_meta("life_top"):
+        var top: Array = root.get_meta("life_top")
+        ground=top[0]
+        ground_scale=top[1]
     if field.flower_limit>0 and root.has_meta("life_bubbles"):
         for child in root.get_children():
             if child is MultiMeshInstance3D and child.get_meta("gene","")=="bubbles":
