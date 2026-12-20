@@ -1,0 +1,202 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ASTRATIME seed 1: 364 ms, 18154 triangles, genes []
+ASTRATIME seed 2: 367 ms, 22798 triangles, genes []
+ASTRATIME seed 3: 272 ms, 16820 triangles, genes []
+ASTRATIME seed 4: 418 ms, 46730 triangles, genes ["druzy"]
+ASTRATIME seed 5: 254 ms, 13090 triangles, genes ["octahedra", "zoned"]
+ASTRATIME seed 6: 39 ms, 324 triangles, genes ["floater", "pyritohedron", "zoned"]
+ASTRATIME seed 7: 336 ms, 21172 triangles, genes ["irid", "limonite", "zoned"]
+ASTRATIME seed 8: 478 ms, 41728 triangles, genes ["irid", "silver"]
+ASTRATIME seed 9: 222 ms, 13852 triangles, genes ["pyritohedron"]
+ASTRATIME seed 10: 316 ms, 17306 triangles, genes ["hopper", "limonite", "zoned"]
+ASTRATIME seed 11: 282 ms, 17578 triangles, genes ["anomaly", "sprout"]
+ASTRATIME seed 12: 363 ms, 17476 triangles, genes ["pyritohedron"]
+ASTRATIME seed 13: 38 ms, 486 triangles, genes ["floater"]
+ASTRATIME seed 14: 465 ms, 26098 triangles, genes ["limonite"]
+ASTRATIME seed 15: 238 ms, 14328 triangles, genes ["irid", "zoned"]
+ASTRATIME seed 16: 225 ms, 14210 triangles, genes ["hopper"]
+ASTRATIME seed 17: 39 ms, 468 triangles, genes ["floater", "zoned"]
+ASTRATIME seed 18: 381 ms, 46214 triangles, genes ["silver"]
+ASTRATIME seed 19: 282 ms, 15642 triangles, genes ["octahedra", "irid", "zoned"]
+ASTRATIME seed 20: 356 ms, 42868 triangles, genes ["pyritohedron", "druzy"]
+ASTRATIME seed 21: 589 ms, 28061 triangles, genes ["sun", "limonite", "druzy"]
+ASTRATIME seed 22: 257 ms, 17788 triangles, genes ["irid", "sprout"]
+ASTRATIME seed 23: 229 ms, 15318 triangles, genes []
+ASTRATIME seed 24: 285 ms, 23436 triangles, genes ["atypical", "irid", "coral"]
+ASTRATIME seed 25: 441 ms, 46540 triangles, genes ["hopper", "irid", "silver"]
+ASTRATIME seed 26: 38 ms, 450 triangles, genes ["floater"]
+ASTRATIME seed 27: 312 ms, 31584 triangles, genes ["atypical", "irid", "druzy"]
+ASTRATIME seed 28: 373 ms, 20834 triangles, genes ["irid"]
+ASTRATIME seed 29: 270 ms, 15840 triangles, genes ["hopper"]
+ASTRATIME seed 30: 251 ms, 15672 triangles, genes ["irid"]
+ASTRATIME seed 31: 433 ms, 53578 triangles, genes ["atypical", "limonite", "silver"]
+ASTRATIME seed 32: 381 ms, 44720 triangles, genes ["silver"]
+ASTRATIME seed 33: 419 ms, 49396 triangles, genes ["pyritohedron", "silver"]
+ASTRATIME seed 34: 365 ms, 24648 triangles, genes ["octahedra", "coral"]
+ASTRATIME seed 35: 363 ms, 28862 triangles, genes ["coral"]
+ASTRATIME seed 36: 297 ms, 17182 triangles, genes ["atypical"]
+ASTRATIME seed 37: 303 ms, 19314 triangles, genes ["limonite"]
+ASTRATIME seed 38: 375 ms, 16672 triangles, genes ["pyritohedron", "bubbles"]
+ASTRATIME seed 39: 35 ms, 270 triangles, genes ["floater", "pyritohedron", "zoned"]
+ASTRATIME seed 40: 366 ms, 41106 triangles, genes ["octahedra", "druzy", "coral"]
+ASTRATIME seed 41: 285 ms, 16670 triangles, genes ["hopper"]
+ASTRATIME seed 42: 364 ms, 17058 triangles, genes ["pyritohedron", "limonite"]
+ASTRATIME seed 43: 226 ms, 14182 triangles, genes ["atypical"]
+ASTRATIME seed 44: 62 ms, 522 triangles, genes ["floater", "anomaly"]
+ASTRATIME seed 45: 323 ms, 22426 triangles, genes []
+ASTRATIME seed 46: 556 ms, 69978 triangles, genes ["octahedra", "druzy", "silver"]
+ASTRATIME seed 47: 213 ms, 12978 triangles, genes ["pyritohedron"]
+ASTRATIME seed 48: 345 ms, 16780 triangles, genes ["pyritohedron"]
+ASTRATIME worst 589 ms
+
+Vulkan Mobile, pyrite_rollout_flight.gd -- time 1 48
+TIME seed,build_ms,total_ms,life_ms
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.357 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+OURLIFE seed 1 span 2.34 grew { "fronds": 8, &"bushes": 2, &"clumps": 1, "flowers": 3, &"groups": 1, "mushrooms": 3, &"moss": 4, &"lichen": 4 } perches 4 in 118.55 ms
+SITES 1 ["crystal", "crystal", "crystal", "crystal"]
+TIME 1,3326.808,3445.635,118.827
+OURLIFE seed 2 span 2.36 grew { "fronds": 11, &"bushes": 3, &"clumps": 2, "flowers": 5, &"groups": 1, "mushrooms": 6, &"moss": 6, &"lichen": 4 } perches 5 in 73.56 ms
+SITES 2 ["flowers", "rock", "rock", "rock", "crystal"]
+TIME 2,535.471,609.261,73.790
+OURLIFE seed 3 span 2.92 grew { "fronds": 7, &"bushes": 1, &"clumps": 1, "flowers": 1, &"groups": 1, "mushrooms": 7, &"moss": 4, &"lichen": 3 } perches 5 in 275.46 ms
+SITES 3 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 3,437.476,713.117,275.641
+OURLIFE seed 4 span 3.38 grew { "fronds": 14, &"bushes": 3, &"clumps": 2, "flowers": 2, &"groups": 2, "mushrooms": 3, &"moss": 6, &"lichen": 4 } perches 4 in 68.85 ms
+SITES 4 ["rock", "rock", "rock", "rock"]
+TIME 4,596.478,665.866,69.388
+OURLIFE seed 5 span 2.03 grew { "fronds": 11, &"bushes": 3, &"clumps": 0, &"groups": 0, &"moss": 5, &"lichen": 4 } perches 5 in 76.08 ms
+SITES 5 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 5,416.507,492.758,76.251
+OURLIFE seed 6 span 1.75 grew {  } perches 4 in 0.82 ms
+SITES 6 ["crystal", "crystal", "crystal", "crystal"]
+TIME 6,132.292,133.194,0.902
+OURLIFE seed 7 span 2.35 grew { "fronds": 4, &"bushes": 1, &"clumps": 2, "flowers": 7, &"groups": 2, "mushrooms": 9, &"moss": 6, &"lichen": 2 } perches 6 in 59.03 ms
+SITES 7 ["flowers", "rock", "mushrooms", "rock", "rock", "crystal"]
+TIME 7,479.362,538.666,59.304
+OURLIFE seed 8 span 2.49 grew { "fronds": 7, &"bushes": 2, &"clumps": 7, "flowers": 31, &"groups": 2, "mushrooms": 9, &"moss": 1, &"lichen": 3 } perches 5 in 143.34 ms
+SITES 8 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 8,668.624,812.288,143.664
+OURLIFE seed 9 span 3.13 grew { "fronds": 3, &"bushes": 1, &"clumps": 1, "flowers": 3, &"groups": 2, "mushrooms": 8, &"moss": 6, &"lichen": 2 } perches 6 in 41.15 ms
+SITES 9 ["mushrooms", "rock", "flowers", "rock", "rock", "crystal"]
+TIME 9,703.746,745.021,41.275
+OURLIFE seed 10 span 2.85 grew { "fronds": 14, &"bushes": 3, &"clumps": 1, "flowers": 2, &"groups": 2, "mushrooms": 10, &"moss": 6, &"lichen": 4 } perches 5 in 48.93 ms
+SITES 10 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 10,368.006,417.094,49.088
+OURLIFE seed 11 span 3.38 grew { "fronds": 11, &"bushes": 3, &"clumps": 1, "flowers": 3, &"groups": 2, "mushrooms": 13, &"moss": 6, &"lichen": 5 } perches 5 in 48.92 ms
+SITES 11 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 11,346.218,395.326,49.108
+OURLIFE seed 12 span 2.79 grew { "fronds": 3, &"bushes": 1, &"clumps": 2, "flowers": 2, &"groups": 1, "mushrooms": 2, &"moss": 4, &"lichen": 2 } perches 6 in 27.63 ms
+SITES 12 ["flowers", "rock", "mushrooms", "rock", "rock", "crystal"]
+TIME 12,410.651,438.425,27.774
+OURLIFE seed 13 span 2.41 grew {  } perches 4 in 0.89 ms
+SITES 13 ["crystal", "crystal", "crystal", "crystal"]
+TIME 13,82.352,83.333,0.981
+OURLIFE seed 14 span 2.54 grew { "fronds": 4, &"bushes": 1, &"clumps": 2, "flowers": 5, &"groups": 2, "mushrooms": 3, &"moss": 6, &"lichen": 2 } perches 4 in 51.44 ms
+SITES 14 ["rock", "rock", "rock", "rock"]
+TIME 14,488.680,540.324,51.644
+OURLIFE seed 15 span 2.39 grew { "fronds": 7, &"bushes": 2, &"clumps": 1, "flowers": 3, &"groups": 1, "mushrooms": 3, &"moss": 2, &"lichen": 3 } perches 5 in 36.73 ms
+SITES 15 ["flowers", "rock", "flowers", "rock", "crystal"]
+TIME 15,286.849,323.769,36.920
+OURLIFE seed 16 span 2.98 grew { "fronds": 7, &"bushes": 1, &"clumps": 4, "flowers": 17, &"groups": 2, "mushrooms": 8, &"moss": 6, &"lichen": 3 } perches 5 in 57.79 ms
+SITES 16 ["flowers", "rock", "flowers", "rock", "crystal"]
+TIME 16,281.224,339.145,57.921
+OURLIFE seed 17 span 2.28 grew {  } perches 4 in 0.71 ms
+SITES 17 ["crystal", "crystal", "crystal", "crystal"]
+TIME 17,77.940,78.713,0.773
+OURLIFE seed 18 span 3.43 grew { "fronds": 3, &"bushes": 1, &"clumps": 1, "flowers": 1, &"groups": 2, "mushrooms": 11, &"moss": 4, &"lichen": 2 } perches 5 in 163.30 ms
+SITES 18 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 18,469.304,632.925,163.621
+OURLIFE seed 19 span 3.29 grew { "fronds": 7, &"bushes": 2, &"clumps": 2, "flowers": 3, &"groups": 3, "mushrooms": 26, &"moss": 2, &"lichen": 3 } perches 5 in 33.10 ms
+SITES 19 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 19,327.278,360.572,33.294
+OURLIFE seed 20 span 2.50 grew { "fronds": 14, &"bushes": 3, &"clumps": 2, "flowers": 2, &"groups": 1, "mushrooms": 2, &"moss": 4, &"lichen": 5 } perches 4 in 56.62 ms
+SITES 20 ["rock", "rock", "rock", "rock"]
+TIME 20,424.253,481.163,56.910
+OURLIFE seed 21 span 2.85 grew { "fronds": 11, &"bushes": 3, &"clumps": 1, "flowers": 1, &"groups": 1, "mushrooms": 4, &"moss": 3, &"lichen": 4 } perches 4 in 88.07 ms
+SITES 21 ["rock", "rock", "rock", "rock"]
+TIME 21,688.672,776.936,88.264
+OURLIFE seed 22 span 2.52 grew { "fronds": 5, &"bushes": 1, &"clumps": 2, "flowers": 3, &"groups": 2, "mushrooms": 3, &"moss": 5, &"lichen": 2 } perches 5 in 46.65 ms
+SITES 22 ["flowers", "rock", "flowers", "flowers", "crystal"]
+TIME 22,319.946,366.747,46.801
+OURLIFE seed 23 span 3.31 grew { "fronds": 6, &"bushes": 1, &"clumps": 2, "flowers": 7, &"groups": 2, "mushrooms": 9, &"moss": 6, &"lichen": 2 } perches 5 in 54.56 ms
+SITES 23 ["flowers", "rock", "rock", "rock", "crystal"]
+TIME 23,285.797,340.500,54.703
+OURLIFE seed 24 span 2.06 grew { "fronds": 10, &"bushes": 2, &"clumps": 4, "flowers": 20, &"groups": 2, "mushrooms": 7, &"moss": 2, &"lichen": 4 } perches 5 in 107.94 ms
+SITES 24 ["mushrooms", "mushrooms", "mushrooms", "mushrooms", "crystal"]
+TIME 24,362.129,470.283,108.154
+OURLIFE seed 25 span 2.46 grew { "fronds": 12, &"bushes": 3, &"clumps": 1, "flowers": 4, &"groups": 2, "mushrooms": 9, &"moss": 6, &"lichen": 5 } perches 5 in 89.30 ms
+SITES 25 ["flowers", "rock", "flowers", "rock", "crystal"]
+TIME 25,528.571,618.255,89.684
+OURLIFE seed 26 span 2.31 grew {  } perches 4 in 0.60 ms
+SITES 26 ["crystal", "crystal", "crystal", "crystal"]
+TIME 26,78.511,79.183,0.672
+OURLIFE seed 27 span 2.94 grew { "fronds": 6, &"bushes": 1, &"clumps": 2, "flowers": 3, &"groups": 2, "mushrooms": 17, &"moss": 3, &"lichen": 2 } perches 5 in 45.59 ms
+SITES 27 ["flowers", "rock", "rock", "rock", "crystal"]
+TIME 27,397.680,443.498,45.818
+OURLIFE seed 28 span 2.68 grew { "fronds": 12, &"bushes": 3, &"clumps": 1, "flowers": 2, &"groups": 1, "mushrooms": 1, &"moss": 6, &"lichen": 5 } perches 5 in 55.12 ms
+SITES 28 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 28,437.978,493.281,55.303
+OURLIFE seed 29 span 2.17 grew { "fronds": 13, &"bushes": 2, &"clumps": 2, "flowers": 3, &"groups": 2, "mushrooms": 9, &"moss": 6, &"lichen": 4 } perches 5 in 64.81 ms
+SITES 29 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 29,329.056,394.109,65.053
+OURLIFE seed 30 span 2.71 grew { "fronds": 4, &"bushes": 1, &"clumps": 1, "flowers": 2, &"groups": 1, "mushrooms": 1, &"moss": 5, &"lichen": 3 } perches 5 in 38.53 ms
+SITES 30 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 30,303.013,341.675,38.662
+OURLIFE seed 31 span 3.03 grew { "fronds": 5, &"bushes": 1, &"clumps": 2, "flowers": 7, &"groups": 2, "mushrooms": 7, &"moss": 3, &"lichen": 2 } perches 6 in 122.69 ms
+SITES 31 ["flowers", "rock", "flowers", "rock", "rock", "crystal"]
+TIME 31,509.102,632.140,123.038
+OURLIFE seed 32 span 3.09 grew { "fronds": 11, &"bushes": 2, &"clumps": 5, "flowers": 26, &"groups": 1, "mushrooms": 4, &"moss": 4, &"lichen": 4 } perches 5 in 241.93 ms
+SITES 32 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 32,467.011,709.251,242.240
+OURLIFE seed 33 span 2.86 grew { "fronds": 8, &"bushes": 2, &"clumps": 1, "flowers": 2, &"groups": 1, "mushrooms": 6, &"moss": 6, &"lichen": 3 } perches 5 in 194.63 ms
+SITES 33 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 33,519.795,714.743,194.948
+OURLIFE seed 34 span 3.09 grew { "fronds": 4, &"bushes": 1, &"clumps": 2, "flowers": 3, &"groups": 1, "mushrooms": 6, &"moss": 6, &"lichen": 2 } perches 5 in 51.68 ms
+SITES 34 ["flowers", "rock", "rock", "rock", "crystal"]
+TIME 34,458.601,510.471,51.870
+OURLIFE seed 35 span 2.40 grew { "fronds": 11, &"bushes": 3, &"clumps": 1, "flowers": 1, &"groups": 1, "mushrooms": 10, &"moss": 6, &"lichen": 5 } perches 4 in 69.41 ms
+SITES 35 ["crystal", "crystal", "crystal", "crystal"]
+TIME 35,438.100,507.728,69.628
+OURLIFE seed 36 span 3.08 grew { "fronds": 8, &"bushes": 2, &"clumps": 1, "flowers": 2, &"groups": 2, "mushrooms": 3, &"moss": 6, &"lichen": 3 } perches 5 in 39.15 ms
+SITES 36 ["mushrooms", "rock", "rock", "rock", "crystal"]
+TIME 36,342.356,381.649,39.293
+OURLIFE seed 37 span 2.41 grew { "fronds": 7, &"bushes": 2, &"clumps": 1, "flowers": 1, &"groups": 2, "mushrooms": 12, &"moss": 2, &"lichen": 4 } perches 5 in 50.71 ms
+SITES 37 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 37,373.795,424.680,50.885
+OURLIFE seed 38 span 2.38 grew { "fronds": 3, &"bushes": 1, &"clumps": 2, "flowers": 4, &"groups": 2, "mushrooms": 3, &"moss": 6, &"lichen": 2 } perches 5 in 42.98 ms
+SITES 38 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 38,429.959,473.079,43.120
+OURLIFE seed 39 span 1.77 grew {  } perches 4 in 0.48 ms
+SITES 39 ["crystal", "crystal", "crystal", "crystal"]
+TIME 39,85.236,85.801,0.565
+OURLIFE seed 40 span 2.74 grew { "fronds": 13, &"bushes": 3, &"clumps": 5, "flowers": 21, &"groups": 1, "mushrooms": 4, &"moss": 2, &"lichen": 5 } perches 5 in 118.34 ms
+SITES 40 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 40,485.693,604.516,118.823
+OURLIFE seed 41 span 2.88 grew { "fronds": 11, &"bushes": 2, &"clumps": 1, "flowers": 4, &"groups": 1, "mushrooms": 3, &"moss": 6, &"lichen": 3 } perches 5 in 49.33 ms
+SITES 41 ["flowers", "rock", "rock", "rock", "crystal"]
+TIME 41,353.997,403.452,49.455
+OURLIFE seed 42 span 2.24 grew { "fronds": 3, &"bushes": 1, &"clumps": 2, "flowers": 2, &"groups": 2, "mushrooms": 8, &"moss": 5, &"lichen": 3 } perches 5 in 42.16 ms
+SITES 42 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 42,427.756,470.050,42.294
+OURLIFE seed 43 span 3.06 grew { "fronds": 7, &"bushes": 2, &"clumps": 2, "flowers": 3, &"groups": 3, "mushrooms": 25, &"moss": 4, &"lichen": 3 } perches 5 in 49.48 ms
+SITES 43 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 43,285.218,334.867,49.649
+OURLIFE seed 44 span 2.41 grew {  } perches 4 in 0.64 ms
+SITES 44 ["crystal", "crystal", "crystal", "crystal"]
+TIME 44,103.942,104.665,0.723
+OURLIFE seed 45 span 2.47 grew { "fronds": 3, &"bushes": 1, &"clumps": 2, "flowers": 4, &"groups": 1, "mushrooms": 3, &"moss": 2, &"lichen": 2 } perches 5 in 46.98 ms
+SITES 45 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 45,385.047,432.247,47.200
+OURLIFE seed 46 span 2.31 grew { "fronds": 7, &"bushes": 1, &"clumps": 0, &"groups": 1, "mushrooms": 2, &"moss": 5, &"lichen": 3 } perches 5 in 78.04 ms
+SITES 46 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 46,642.173,720.652,78.479
+OURLIFE seed 47 span 3.01 grew { "fronds": 11, &"bushes": 3, &"clumps": 2, "flowers": 7, &"groups": 2, "mushrooms": 11, &"moss": 6, &"lichen": 4 } perches 5 in 54.26 ms
+SITES 47 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 47,284.762,339.171,54.409
+OURLIFE seed 48 span 3.28 grew { "fronds": 4, &"bushes": 1, &"clumps": 4, "flowers": 13, &"groups": 2, "mushrooms": 8, &"moss": 6, &"lichen": 3 } perches 5 in 62.46 ms
+SITES 48 ["rock", "rock", "rock", "rock", "crystal"]
+TIME 48,399.345,461.991,62.646
+RESULT seeds=48 errors=0
