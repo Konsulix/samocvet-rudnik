@@ -268,8 +268,9 @@ func profile() -> Image:
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("stone",_scan)
     mat.set_shader_parameter("profile",relief_map)
-    mat.set_shader_parameter("bed",Vector4(extent.x,extent.y,dip.x,dip.y))
-    mat.set_shader_parameter("shift",phase)
+    var rock := mat.shader==asset_quartz_crag
+    mat.set_shader_parameter("shelf" if rock else "bed",Vector4(extent.x,extent.y,dip.x,dip.y))
+    mat.set_shader_parameter("shift" if rock else "phase",phase)
     mat.set_shader_parameter("rock_color",pigment)
     mat.set_shader_parameter("weathered",clay)
 

@@ -7,7 +7,7 @@ uniform sampler2D layers : repeat_enable, filter_linear_mipmap;
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform sampler2D geometry : repeat_disable, filter_nearest;
 uniform sampler2D profile : repeat_disable, filter_linear;
-uniform float tint;
+uniform float quartz_tint;
 uniform float phase;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 #include "res://shaders/astra/common/limonite.gdshaderinc"
@@ -66,7 +66,7 @@ void fragment() {
     float edge = 1.0-smoothstep(0.004,0.14,gap);
     vec3 r = reflect(-VIEW,n);
     float key = clamp(0.39-0.27*n.x+0.29*n.y+0.24*mirror.y+0.24*(mark.g-0.5),0.0,1.0);
-    vec3 ice = mix(vec3(0.57,0.78,1.0),vec3(0.97,0.90,0.79),tint*0.86);
+    vec3 ice = mix(vec3(0.57,0.78,1.0),vec3(0.97,0.90,0.79),quartz_tint*0.86);
     float rim = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.0);
     // The rear facet can return a dark window even behind a frosted face.
     // Suspended bubbles follow an older growth front inside this chord.

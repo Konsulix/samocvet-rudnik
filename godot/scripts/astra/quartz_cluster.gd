@@ -418,7 +418,6 @@ func _glass(root: Node3D, crystal: Batch) -> void:
     mat.set_shader_parameter("quartz_tint",cast)
     mat.set_shader_parameter("striae",asset_quartz_growth)
     mat.set_shader_parameter("veils",asset_inclusions)
-    mat.set_shader_parameter("phase",crag.phase)
     Inclusions.bind(mat,genes,hand,anomaly,SHARED)
     if root is Enhydro:
         mat.set_shader_parameter("channel_level",SHARED.enhydro.level)

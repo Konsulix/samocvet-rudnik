@@ -129,7 +129,7 @@ func inspect(root_node: Node3D) -> void:
     check(amount<200000,"triangle budget")
     triangles += amount
     max_faces = maxi(amount,max_faces)
-    exposed(bed,index_mesh(glass),mat.get_shader_parameter("bed"),info.kind)
+    exposed(bed,index_mesh(glass),mat.get_shader_parameter("shelf"),info.kind)
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()

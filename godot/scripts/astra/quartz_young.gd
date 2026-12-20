@@ -134,7 +134,7 @@ func finish(parent: Node3D, tint: float, growth: Texture2D, oxide := {}) -> void
     # a large uniform array or a separate draw call for every young point.
     var table := Image.create_from_data(3,buds.size(),false,Image.FORMAT_RGBAF,shape.to_byte_array())
     mat.set_shader_parameter("geometry",ImageTexture.create_from_image(table))
-    mat.set_shader_parameter("tint",tint)
+    mat.set_shader_parameter("quartz_tint",tint)
     mat.set_shader_parameter("profile",bed.relief_map)
     mat.set_shader_parameter("layers",asset_inclusions)
     mat.set_shader_parameter("growth",growth)
