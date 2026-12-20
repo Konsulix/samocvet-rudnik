@@ -11,6 +11,7 @@ const Matrix := preload("res://scripts/astra/alex_matrix.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const CAPACITY := 12
 const ENABLE_COMPANIONS := false
+const ENABLE_SILVER_WELLS := false
 
 enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
@@ -85,7 +86,7 @@ func _grow(seed_v: int) -> Node3D:
         core = Core.COPPER
     elif feature<0.66:
         core = Core.IRIS
-    elif feature<0.76:
+    elif ENABLE_SILVER_WELLS and feature<0.76:
         core = Core.WELLS
     var clarity := traits.randf()
     age = attrition.randf_range(0.014,0.089) if clarity<0.049 else (
