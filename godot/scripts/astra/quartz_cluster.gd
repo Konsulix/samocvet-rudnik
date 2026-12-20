@@ -16,12 +16,14 @@ const Grains := preload("res://scripts/astra/common/grains.gd")
 const Sites := preload("res://scripts/astra/quartz_sites.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Plants := preload("res://scripts/astra/life_plants.gd")
+const Coral := preload("res://scripts/astra/common/coral.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var rainbow := Rainbow.new()
 const SHARED := {
     "bubbles":{"chance":0.08},
+    "coral":{"chance":0.078,"radius":0.21,"tint":Color(0.88,0.097,0.084),"count":3},
     "sprout":{"chance":0.052,"radius":0.15},
     "zoned":{"chance":0.144},
     "irid":{"chance":0.18,"blaze":0.045},
@@ -471,7 +473,11 @@ func _growth(root: Node3D, sd: int, span: float) -> void:
     if draw<SHARED.sprout.chance:
         var pin := Sprout.grow(root,sd,_bud,SHARED.sprout.radius,Color.WHITE)
         if not pin.is_empty(): _badge("sprout","Living druse",pin)
-    elif draw<SHARED.sprout.chance+SHARED.bubbles.chance:
+    elif draw<SHARED.sprout.chance+SHARED.coral.chance:
+        var style: Dictionary = SHARED.coral
+        var pin := Coral.new().grow(root,sd,style.radius,style.tint,style.count)
+        if not pin.is_empty(): _badge("coral","Coral",pin)
+    elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance:
         var pins := Plants.bubbles(root,sd,span)
         if not pins.is_empty():
             genes.bubbles="Bubbles"
