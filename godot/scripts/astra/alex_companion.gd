@@ -107,13 +107,14 @@ func _stem(p: Vector3,basis: Basis,r: float,h: float,lead: bool) -> void:
     batch.height = h/r
     var t := batch.height
     var tone := _f(0.03,0.96)
-    var uv := Vector2(tone,1.0 if emerald else 0.0)
     var base := PackedVector3Array()
     var shoulder := PackedVector3Array()
     var cap := PackedVector3Array()
     var rim := PackedVector3Array()
     var slope := _f(0.12,0.36) if emerald else minf(_f(1.13,1.83),t*0.68)
     var crown := _f(0.61,0.91) if emerald else _f(0.07,0.27)
+    # Phenakite's taper and terminal radius travel with its optical frame.
+    var uv := Vector2(tone,1.0 if emerald else -(1.0-crown)/(0.71*slope))
     var shift := Vector3(_f(-0.15,0.15),0,_f(-0.12,0.13))
     var best := -INF
     for j in 6:
@@ -127,8 +128,8 @@ func _stem(p: Vector3,basis: Basis,r: float,h: float,lead: bool) -> void:
     for j in 6:
         var n := (shoulder[j-1]+shoulder[j])*Vector3(1,0,1)
         n = n.normalized()
-        var color := Color(tone,_f(0.27,0.72),0.0)
-        var luster := Color(tone,_f(0.34,0.81),0.69)
+        var color := Color(tone,_f(0.27,0.72),0.0,crown)
+        var luster := Color(tone,_f(0.34,0.81),0.69,crown)
         batch.local_tri(base[j-1],base[j],shoulder[j],n,color,uv)
         batch.local_tri(shoulder[j],shoulder[j-1],base[j-1],n,color,uv)
         batch.local_tri(shoulder[j-1],shoulder[j],rim[j],n,luster,uv)

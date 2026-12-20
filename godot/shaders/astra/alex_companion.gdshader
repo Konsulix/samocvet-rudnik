@@ -24,6 +24,23 @@ vec3 bars(vec3 p) {
     return vec3(0.866025*p.x+0.50*p.z,p.z,0.866025*p.x-0.50*p.z);
 }
 
+// The alternating long and short vertices form two triads of faces.
+// Follow an internal ray to either the body or a sloping terminal facet.
+vec4 triad(vec3 p,vec3 d,float h,float slope,float tip,float side) {
+    vec2 a = vec2(1.36986,0.27828*side);
+    vec2 b = -0.5*a+vec2(-a.y,a.x)*0.866025;
+    mat3 axes = mat3(vec3(a.x,0,a.y),vec3(b.x,0,b.y),vec3(-a.x-b.x,0,-a.y-b.y));
+    vec3 u = p*axes;
+    vec3 v = d*axes;
+    vec3 body = max(vec3(0.001),1.0-u)/max(v,vec3(0.00001));
+    vec3 cap = max(vec3(0.001),tip+(h-p.y)*slope-u)/max(v+d.y*slope,vec3(0.00001));
+    vec3 times = min(body,cap);
+    float t = min(times.x,min(times.y,times.z));
+    vec3 normal = axes*step(times,vec3(t));
+    if (t>=min(cap.x,min(cap.y,cap.z))) normal.y = slope;
+    return vec4(normalize(normal),t);
+}
+
 void fragment() {
     bool emerald = UV.y>0.5;
     float seed = UV.x;
@@ -31,15 +48,24 @@ void fragment() {
     vec3 p = stone.xyz;
     vec3 n = normalize(transpose(frame)*NORMAL);
     vec3 eye = normalize(transpose(frame)*VIEW);
-    vec3 d = refract(-eye,n,0.63);
+    vec4 etch = texture(lattice,vec2(p.x-0.72*p.z,0.24*p.y)*0.63+seed);
+    if (!emerald) n = normalize(n+0.12*(etch.rgb-vec3(0.5)));
+    vec3 d = refract(-eye,n,emerald ? 0.63 : 0.60);
     vec3 speed = bars(d);
     vec3 limit = (0.866025-bars(p)*sign(speed))/max(abs(speed),vec3(0.00001));
     float cap = (d.y>0.0 ? h-p.y : p.y+0.84)/max(abs(d.y),0.00001);
     float t = max(0.0,min(cap,min(limit.x,min(limit.y,limit.z))));
+    vec3 rear = vec3(0.0,sign(d.y),0.0);
+    if (!emerald) {
+        vec4 a = triad(p,d,h,-UV.y,COLOR.a,1.0);
+        vec4 b = triad(p,d,h,-UV.y,COLOR.a,-1.0);
+        vec4 side = (a.w<b.w) ? a : b;
+        t = min(cap,side.w);
+        if (side.w<cap) rear = side.xyz;
+    }
     vec3 middle = p+d*t*0.49;
     vec3 q = p+t*d;
     vec4 veil = texture(lattice,0.32*middle.xy+vec2(-0.15,0.13)*middle.z+seed);
-    vec4 etch = texture(lattice,vec2(p.x-0.72*p.z,0.24*p.y)*0.63+seed);
     float scatter = clamp(0.57*veil.b+0.43*etch.b+0.21*veil.a,0.0,1.0);
     vec3 out_n = frame*n;
     vec3 sky = normalize(frame*(reflect(-eye,n)+p*0.062));
@@ -73,6 +99,18 @@ void fragment() {
         float zone = smoothstep(0.42,0.93,fract(0.67+1.4*middle.y/h+0.066*veil.b));
         body += 0.18*trans*zone*(0.43+etch.b);
         source = mix(source,vec3(0.89,0.99,0.84),0.44);
+    } else {
+        vec3 view_out = frame*rear;
+        vec3 mirror = normalize(frame*(reflect(d,rear)+0.13*q));
+        float window = smoothstep(-0.16,0.67,mirror.y-0.53*mirror.x);
+        float face = smoothstep(0.04,0.78,view_out.y-0.51*view_out.x);
+        float slit = 1.0-smoothstep(0.022,0.14,abs(mirror.x+0.46-0.33*mirror.y));
+        float beam = 0.024+0.55*window+0.47*face+0.52*slit;
+        float mist = smoothstep(0.34,0.98,scatter+0.21*veil.a);
+        body = mix(body,trans*beam*(0.62+0.69*veil.b),0.72-0.43*mist);
+        body += (0.014+0.14*veil.a)*vec3(0.88,0.93,1.0);
+        float bar = 1.0-smoothstep(0.023,0.14,abs(sky.x-0.71));
+        glint += 0.38*bar*smoothstep(-0.39,0.41,sky.z)*(1.0-0.32*etch.b);
     }
     vec3 spec = vec3(glint+0.15*pow(edge,4.0));
     ALBEDO = ((emerald ? 1.0 : 1.14)*body+spec)*(0.21+0.79*cover)*source;
