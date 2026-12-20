@@ -3,7 +3,7 @@
 ## Each timed build is one worker job, split at the bridge boundary.
 extends SceneTree
 
-const Q := preload("res://scripts/astra/alexandrite.gd")
+const Alex := preload("res://scripts/astra/alexandrite.gd")
 const SCALE := 256.0
 const HZ := 60
 var bridge: GDScript
@@ -14,7 +14,7 @@ func _init() -> void:
 
 func make(sd: int) -> Array:
     var start := Time.get_ticks_usec()
-    var obj := Q.build(sd)
+    var obj := Alex.build(sd)
     var middle := Time.get_ticks_usec()
     if bridge: bridge.call("grow",obj,sd)
     var end := Time.get_ticks_usec()
