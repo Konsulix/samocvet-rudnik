@@ -27,7 +27,7 @@ static func eligible(roll: float, style: Dictionary, wear: float, density: Vecto
 
 # Use the strike of a face or a {111} cleavage plane. A fissure that
 # recedes in depth responds both to roll and to the card's pitch gesture.
-func _strike(bounds: Array[Plane], grade: float, tone: float) -> Basis:
+func _strike(bounds: Array[Plane], slope: float, depth: float) -> Basis:
     var best := -INF
     var face := Vector3.BACK
     for plane in bounds:
@@ -37,10 +37,9 @@ func _strike(bounds: Array[Plane], grade: float, tone: float) -> Basis:
         if score > best:
             best = score
             face = n
-    var yaw := (-1.0 if face.x<0 else 1.0)*clampf(absf(atan2(face.x,face.z)),0.47,0.76)
-    var tilt := clampf(asin(face.y),-0.44,0.44)
-    var slope := (0.019+grade*0.024)*(-1.0 if tone < 0.5 else 1.0)
-    return Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)*Basis(Vector3.BACK,slope)
+    var yaw := (-1.0 if face.x<0 else 1.0)*depth
+    var tilt := clampf(asin(face.y),-0.32,0.32)
+    return Basis(Vector3.BACK,slope)*Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)
 
 # Support of the enclosing box, measured along a host-space plane normal.
 # Shrink the entire pocket about the host centre, including its displacement.
@@ -88,23 +87,56 @@ func _wall(raw: Vector3, depth: float) -> void:
 # Called from the worker before the specimen ever enters a scene.
 func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float,
         wedges: Array[Plane] = []) -> void:
-    pocket = _strike(bounds,g,t)
-    origin = Vector3(side*(0.075+0.098*t),0.211+0.12*g,0.085+0.074*t)
-    axes = Vector3(0.876+0.079*t,0.167+0.053*g,0.152+0.056*t)
+    # Tone is a per-crystal draw in every host. Keep the stream independent
+    # of wear, face count and the caller's subsequent growth draws.
+    var rng := RandomNumberGenerator.new()
+    rng.seed = int(t*16777216.0) ^ 0x19a27c1
+    var habit := rng.randf()
+    var slope := rng.randf_range(-1.16,1.16)
+    var height := rng.randf_range(-0.49,0.73)
+    var depth := rng.randf_range(0.38,0.79)
+    # A steeper vein needs some recession to respond to forward tilts.
+    pocket = _strike(bounds,slope,maxf(depth,absf(slope)*0.51))
+    origin = Vector3(side*rng.randf_range(-0.22,0.22),height,rng.randf_range(-0.16,0.31))
+    var length := rng.randf_range(0.78,0.99)
+    var breadth := rng.randf_range(0.19,0.24)
+    var thickness := rng.randf_range(0.19,0.25)
+    if habit>=0.82: # Pear-shaped void with a narrow, healed tail.
+        breadth *= 1.65
+        thickness *= 1.23
+    elif habit>=0.59: # Tabular lens.
+        breadth *= 1.38
+        thickness *= 0.84
+    elif habit>=0.34: # Short, broad negative crystal.
+        length *= 0.68
+        breadth *= 1.72
+        thickness *= 1.39
+    axes = Vector3(length,breadth,thickness)
     var factor := _place(bounds,wedges)
     origin *= factor
     axes *= factor
     # Resolve the critical-angle annulus even on the smaller crystals.
-    radius = 0.81*clampf(0.055/size,(0.114+0.009*g)*factor,0.148*axes.x)
-    # Unequal bevels across the wet channel, then four broken end facets.
+    var narrow := minf(axes.y,axes.z)
+    radius = clampf(narrow*rng.randf_range(0.46,0.69),minf(0.042/size,0.60*narrow),0.69*narrow)
+    # Unequal bevels across the wet channel. The last four planes cut
+    # the ends in profile, in exactly the same way for optics and gas.
     for y: float in [-1.0,1.0]:
         for z: float in [-1.0,1.0]:
             _wall(Vector3(0,y,z),1.46+0.11*y*z+0.05*g)
-    _wall(Vector3(-1,0.22,0.09),1.084+0.082*t)
-    _wall(Vector3(1,0.37,-0.064),1.291-0.084*g)
     var split := -1.0 if t < 0.5 else 1.0
-    _wall(Vector3(split,-1.47-0.26*t,0.33),1.39+0.093*g)
-    _wall(Vector3(-split,-0.67,-0.24),1.065+0.11*t)
+    if habit>=0.82:
+        for y: float in [-1.0,1.0]:
+            _wall(Vector3(split*0.83,y,0.11*y),0.95+0.09*y)
+            _wall(Vector3(-split,0.58*y,-0.16),1.16)
+    elif habit>=0.59:
+        for x: float in [-1.0,1.0]:
+            for y: float in [-1.0,1.0]:
+                _wall(Vector3(x,y,0.14*x*y),1.19+0.08*x*split+0.05*y)
+    else:
+        _wall(Vector3(-1,0.22,0.09),1.084+0.082*t)
+        _wall(Vector3(1,0.37,-0.064),1.291-0.084*g)
+        _wall(Vector3(split,-1.47-0.26*t,0.33),1.39+0.093*g)
+        _wall(Vector3(-split,-0.67,-0.24),1.065+0.11*t)
     _channel()
     offset = _ceiling(pocket.transposed()*Vector3.UP)
 
