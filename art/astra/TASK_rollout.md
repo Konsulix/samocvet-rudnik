@@ -23,6 +23,8 @@ each prototype's report says). Do not edit the sibling worktrees.
 
 For alexandrite: The lamp (tap toggles day/wine light) must keep working with every new gene. Your phantom variants become variations of Phantom.
 
+On a sceptre (a head on a stem), the anomaly and its living motion cover the **whole** crystal — the stem too, not only the head.
+
 Keep everything the owner already accepted on this species as it is.
 
 ## Done when (then stop)
