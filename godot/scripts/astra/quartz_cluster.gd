@@ -33,8 +33,8 @@ const SHARED := {
 }
 const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray"]
-const HABIT_KEYS := ["","twin","atypical","scepter","atypical","atypical"]
-const LABELS := ["","Twin","Atypical habit","Scepter","Atypical habit","Atypical habit"]
+const HABIT_KEYS := ["","twin","","scepter","atypical",""]
+const LABELS := ["","Twin","","Scepter","Atypical habit",""]
 const INCLUSIONS := ["","rutile","chlorite","iris_veil","fire_plume","phantom"]
 const NAMES := ["","Rutile","Chlorite phantom","Iris veil","Fire plume","Phantom"]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY }
@@ -73,7 +73,8 @@ static func draws(seed_v: int) -> Vector2i:
     if u<0.15: form = Habit.JAPAN
     elif u<0.34: form = Habit.CATHEDRAL
     elif u<0.47: form = Habit.SCEPTRE
-    elif u<0.59: form = Habit.BRIDGE
+    elif u<0.54: form = Habit.BRIDGE
+    elif u<0.59: form = Habit.ALPINE
     elif u<0.72: form = Habit.SPRAY
     var inside := Deposit.WATER
     if v<0.15: inside = Deposit.RUTILE
@@ -262,8 +263,8 @@ func _grow(seed_v: int, share: Dictionary, integ := 100) -> void:
             if broken>=2 and integ>=70: break
             if broken>=3 and integ>=50: break
             if broken>=maxi(3,ceili(0.65*points.size())): break
-    if habit!=Habit.ALPINE:
-        var piece := points[1] if habit in [Habit.JAPAN,Habit.CATHEDRAL,Habit.SPRAY] else points[0]
+    if not HABIT_KEYS[habit].is_empty():
+        var piece := points[1] if habit==Habit.JAPAN else points[0]
         var level := 0.21 if habit==Habit.SCEPTRE else 0.77
         _badge(HABIT_KEYS[habit],LABELS[habit],piece.anchor(level))
     if inclusion!=Deposit.WATER:
