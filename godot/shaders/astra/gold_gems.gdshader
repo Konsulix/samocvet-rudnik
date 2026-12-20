@@ -74,7 +74,7 @@ void fragment() {
     vec4 mist = texture(fields,p.xz*0.63+COLOR.r);
     float veil = inside*smoothstep(0.46,0.87,mist.b+0.31*mist.a);
     float path = dist*local.w*(0.72+0.53*COLOR.r);
-    vec3 absorb = red ? vec3(5.2,19.7,16.3) : vec3(20.8,10.6,1.9);
+    vec3 absorb = red ? vec3(4.5,19.7,16.3) : vec3(20.8,10.6,1.9);
     vec3 trans = exp(-absorb*path);
     vec3 env = vec3(0.39+0.32*out_ray.y)+0.26*studio(out_ray);
     env *= 1.0-0.78*probe.g;
@@ -88,6 +88,6 @@ void fragment() {
     vec3 light = studio(reflect(-VIEW,n));
     float exposed = smoothstep(-0.25,0.75,local.y);
     float shade = (0.32+0.58*exposed)*(0.69+0.53*flaw.b)*(1.0-0.44*tooth.a);
-    body *= red ? vec3(0.69,0.56,0.39) : vec3(0.69,0.88,1.25);
+    body *= red ? vec3(0.88,0.62,0.43) : vec3(0.72,0.98,1.29);
     ALBEDO = (mix(body,light,reflectance)+edge*0.046*tooth.b)*shade;
 }
