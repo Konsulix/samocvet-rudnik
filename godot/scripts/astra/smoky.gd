@@ -29,9 +29,8 @@ static func build(seed_v: int) -> Node3D:
     crystals.finish(root,"Smoky",glass,"crystal")
     var genes := {}
     var sites := {}
-    var habit: String = Layout.HABITS[plan.habit]
-    var key := habit.to_snake_case()
-    genes[key] = habit
+    var key: String = Layout.HABIT_KEYS[plan.habit]
+    genes[key] = Layout.HABIT_NAMES[key]
     var badge := 0
     var fraction := 0.78
     match plan.habit:

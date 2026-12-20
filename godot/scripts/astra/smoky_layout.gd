@@ -10,7 +10,9 @@ enum Inside { NONE, GHOST, RUTILE, IRIS }
 enum Guest { NONE, AMAZONITE, ALBITE }
 const ENABLE_ALBITE := false
 const HABITS := ["Obelisk","Gale","Japan twin","Traverse","Gwindel","Sceptre"]
-const INCLUSIONS := ["","Phantom","Rutile","Iris"]
+const HABIT_KEYS := ["atypical","atypical","twin","atypical","atypical","scepter"]
+const HABIT_NAMES := {"atypical":"Atypical habit","twin":"Twin","scepter":"Scepter"}
+const INCLUSIONS := ["","Phantom","Rutile","Iris veil"]
 const GUESTS := ["","Amazonite","Albite"]
 
 var rng := RandomNumberGenerator.new()
