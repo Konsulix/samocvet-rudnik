@@ -249,19 +249,22 @@ func anchor(x: float,z: float) -> Vector3:
         i = _index(x,z)
     return points[supports[i]]
 
-func bind(mat: ShaderMaterial) -> void:
-    mat.set_shader_parameter("bed_profile",surface)
+func bind_stone(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("stone",STONE)
     mat.set_shader_parameter("phase",phase)
-    mat.set_shader_parameter("rock_type",rock_type)
     mat.set_shader_parameter("shelf",Vector4(width*2.9,depth*2.9,slope,pitch))
+
+func bind(mat: ShaderMaterial) -> void:
+    bind_stone(mat)
+    mat.set_shader_parameter("bed_profile",surface)
+    mat.set_shader_parameter("rock_type",rock_type)
     mat.set_shader_parameter("bedding",bedding)
     mat.set_shader_parameter("joint",joint)
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     bind(mat)
-    mat.set_shader_parameter("wall",hollow)
     mat.set_shader_parameter("relief",RELIEF)
+    mat.set_shader_parameter("wall",hollow)
     var data := []
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = points

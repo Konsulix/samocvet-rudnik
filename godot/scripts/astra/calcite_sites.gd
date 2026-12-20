@@ -61,6 +61,10 @@ func _init(seam: Seam, guest: Companion) -> void:
 func _support(p: Vector2) -> Dictionary:
     return rock.intersect_segment(Vector3(p.x,4,p.y)*SCALE,Vector3(p.x,-2,p.y)*SCALE)
 
+func pin(p: Vector2) -> Vector3:
+    var hit := _support(p)
+    return Vector3.INF if hit.is_empty() else hit.position/SCALE
+
 func _stable(p: Vector2, height: float, radius: float) -> bool:
     for j in 8:
         var hit := _support(p+Vector2.from_angle(j*PI*0.25)*radius)

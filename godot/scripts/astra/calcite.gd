@@ -23,11 +23,14 @@ const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
 const Floater := Seam.Floater
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var film := Rainbow.new()
 
 const SHARED := {
+    "tufts":{"forms":[Tufts.Form.PUFF,Tufts.Form.NEEDLES],
+        "tones":[Tufts.Tone.GREEN,Tufts.Tone.DARK],"radius":0.19,"count":3},
     "inkspots":{"tones":[Seam.Dendrite.Tone.MANGANESE],
         "habits":[Seam.Dendrite.Habit.CORAL,Seam.Dendrite.Habit.PLUME],"scale":Vector2(2.04,0.82)},
     "irid":{"chance":0.18,"blaze":0.045},
@@ -111,35 +114,47 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if film.area>0:
         labels.genes["irid"] = film.label()
         labels.grown["irid"] = [film.pin]
-    if seam.bed: _matrix(root,seed_v,glass)
+    var growth_roll := RandomNumberGenerator.new()
+    growth_roll.seed = seed_v ^ 0x29da781
+    var draw := growth_roll.randf()
+    if sites: _matrix(root,seed_v,glass,sites,draw)
     var mat := _optics(seed_v)
     if root is Enhydro:
         root.seal(mat)
     glass.finish(root,"Spar",mat)
     root.get_child(-1).set_meta("crystal",true)
     root.set_meta("rock_share",share)
-    if sites:
-        sites.publish(root,glass,growth.young,coats,guest)
-    else:
+    if not sites:
         Floater.publish(root)
         LifeSurvey.publish(root,glass.positions,[])
     _weigh(root,glass)
-    if sites and labels.genes.size()<5: _growths(root,seed_v)
+    if sites and labels.genes.size()<5: _growths(root,seed_v,draw)
     root.set_meta("astra_genes",labels.genes)
     root.set_meta("grown",labels.grown)
     root.set_meta("palette",Seam.Body.keys()[seam.body].to_lower())
     root.set_meta("glow",seam.glow)
     return root
 
-func _matrix(root: Node3D,seed_v: int,glass: Batch) -> void:
+func _matrix(root: Node3D,seed_v: int,glass: Batch,sites: Sites,draw: float) -> void:
+    if "silver" in shared or "druzy" in shared:
+        _surface(root,seed_v,glass)
+    # Survey the completed coats before reserving tuft disks. Bake
+    # their contact shadows with the rest of the young growth.
+    sites.publish(root,glass,growth.young,coats,guest)
+    if draw>=0.21 and draw<0.37 and labels.genes.size()<5:
+        var tufts := Tufts.new()
+        var shadow := func(p: Vector3,r: float,_factor: float) -> void: seam.bed.shade(p,r)
+        var pin := tufts.grow(root,seed_v,SHARED.tufts,sites.pin,shadow)
+        if not pin.is_empty():
+            labels.genes[Tufts.KEY] = Tufts.LABEL
+            labels.grown[Tufts.KEY] = [pin]
+            tufts.finish(root)
     seam.bed.bake(growth.young)
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/calcite_host.gdshader")
     _bind(host)
     Inclusions.iron(host,SHARED.limonite if "limonite" in shared else {})
     seam.bed.finish(root,host)
-    if "silver" in shared or "druzy" in shared:
-        _surface(root,seed_v,glass,host)
     var late := ShaderMaterial.new()
     late.shader = load("res://shaders/astra/calcite_growth.gdshader")
     _bind(late)
@@ -293,7 +308,7 @@ func _inclusions(root: Node3D, glass: Batch) -> void:
                 id = roundi(glass.coords[i].x)
         labels._pin("limonite","Limonite stains",glass,id,target,0.23)
 
-func _surface(root: Node3D, sd: int, glass: Batch, host: ShaderMaterial) -> void:
+func _surface(root: Node3D, sd: int, glass: Batch) -> void:
     var bed := seam.bed
     var frame := Basis(Quaternion(Vector3.UP,Vector3(-bed.slope,1,bed.pitch).normalized()))
     var blockers := TriangleMesh.new()
@@ -302,8 +317,8 @@ func _surface(root: Node3D, sd: int, glass: Batch, host: ShaderMaterial) -> void
         return blockers.intersect_segment(p,p+Vector3(0,0.86,4)).is_empty()
     var blocked := func(p: Vector3, r: float) -> bool: return not growth._open(p,r)
     var mat := Grains.material(cores,seam.core.lerp(seam.rim,0.42),SHARED.druzy,SHARED.silver)
-    for key in ["stone","relief","phase","shelf"]:
-        mat.set_shader_parameter(key,host.get_shader_parameter(key))
+    bed.bind_stone(mat)
+    mat.set_shader_parameter("relief",Seam.Host.RELIEF)
     mat.set_shader_parameter("strata",frame.transposed())
     if "druzy" in shared and labels.genes.size()<5:
         var facets: Array[Facets] = []
@@ -336,10 +351,7 @@ func _coat(root: Node3D,key: String,title: String,grains: Batch,pin: Array,mat: 
     grains.finish(root,key,mat)
     root.get_child(-1).set_meta("gene",key)
 
-func _growths(root: Node3D,sd: int) -> void:
-    var rng := RandomNumberGenerator.new()
-    rng.seed = sd ^ 0x29da781
-    var draw := rng.randf()
+func _growths(root: Node3D,sd: int,draw: float) -> void:
     if draw<0.052:
         var pin := Sprout.grow(root,sd,_bud,0.154,Color(1.0,0.79,0.42))
         if not pin.is_empty():
