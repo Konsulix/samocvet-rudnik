@@ -5,14 +5,17 @@ extends RefCounted
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
 const Share := preload("res://scripts/astra/common/rock_share.gd")
 
-enum Habit { OBELISK, GALE, JAPAN, TRAVERSE, GWINDEL, SCEPTRE }
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+
+enum Habit { OBELISK, GALE, JAPAN, TRAVERSE, GWINDEL, SCEPTRE, FLOATER }
 enum Inside { NONE, GHOST, RUTILE, IRIS }
 enum Guest { NONE, AMAZONITE, ALBITE }
 const ENABLE_AMAZONITE := true
 const ENABLE_ALBITE := false
-const HABITS := ["Obelisk","Gale","Japan twin","Traverse","Gwindel","Sceptre"]
-const HABIT_KEYS := ["atypical","atypical","twin","atypical","atypical","scepter"]
-const HABIT_NAMES := {"atypical":"Atypical habit","twin":"Twin","scepter":"Scepter"}
+const HABITS := ["Obelisk","Gale","Japan twin","Traverse","Gwindel","Sceptre","Floater"]
+const HABIT_KEYS := ["","","twin",Atypical.KEY,"","scepter","floater"]
+const HABIT_NAMES := {Atypical.KEY:Atypical.LABEL,"twin":"Twin","scepter":"Scepter","floater":"Floater"}
 const INCLUSIONS := ["","Phantom","Rutile","Iris veil"]
 const GUESTS := ["","Amazonite","Albite"]
 
@@ -41,6 +44,7 @@ var visitor := Vector2.ZERO
 
 static func rock_share(seed_v: int) -> Dictionary:
     # Expected fraction of the ledge visible from above, before live growth.
+    if Floater.occurs(seed_v,0.08): return {"kind":"none","open":0.0}
     return Share.roll(seed_v ^ 0x7355a1b9,Vector3(0.21,0.45,0.64))
 
 func _init(seed_v: int) -> void:
@@ -50,6 +54,10 @@ func _init(seed_v: int) -> void:
     habit = Habit.OBELISK
     for limit in [0.24,0.44,0.61,0.77,0.90]:
         if u>=limit: habit += 1
+    if habit==Habit.TRAVERSE:
+        var ordinary := Habit.OBELISK if u<0.71 else (Habit.GALE if u<0.74 else Habit.GWINDEL)
+        habit = Atypical.choose(u,0.61,0.07,[Habit.TRAVERSE],ordinary)
+    if share.kind=="none": habit = Habit.FLOATER
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var mineral := RandomNumberGenerator.new()
     mineral.seed = seed_v ^ 0x1b8c7819
@@ -63,6 +71,7 @@ func _init(seed_v: int) -> void:
     if u<0.18:
         if ENABLE_AMAZONITE: guest = Guest.AMAZONITE
     elif ENABLE_ALBITE and u<0.41: guest = Guest.ALBITE
+    if habit==Habit.FLOATER: guest = Guest.NONE
     morion = mineral.randf()<0.13
     warm = mineral.randf()
     opacity = mineral.randf_range(0.71,1.23)
@@ -90,10 +99,17 @@ func grow() -> void:
         Habit.TRAVERSE: _traverse()
         Habit.GWINDEL: _gwindel()
         Habit.SCEPTRE: _sceptre()
+        Habit.FLOATER:
+            Floater.grow(rng,_floating_point,_range(2.05,2.56),_range(0.398,0.51),rng.randi_range(0,5))
+            leaders = prisms.size()
+            return
     leaders = prisms.size()
     _juveniles()
     for i in range(leaders,prisms.size()):
         prisms[i].weather_young(young_rng,true)
+
+func _floating_point(base: Vector3,axis: Vector3,length: float,r: float,yaw: float,both: bool) -> void:
+    prisms.append(Cut.new(base,axis,r,length,yaw,prisms.size(),finish_rng,wear,both))
 
 func _range(a: float,b: float) -> float:
     return rng.randf_range(a,b)

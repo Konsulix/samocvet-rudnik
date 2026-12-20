@@ -33,10 +33,13 @@ varying flat mat3 frame;
 
 uniform float layer_y;
 uniform float stem_y = -1.0;
-uniform vec3 flake_tint;
+uniform bool free_crystal = false;
+uniform bool zoned = false;
 #define ECLIPSE_MOTION 1.0
 #include "res://shaders/astra/common/crystal.gdshaderinc"
-#include "res://shaders/astra/common/chlorite.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -169,7 +172,7 @@ vec4 beyond(vec3 origin,vec3 d,int owner,vec3 smoke) {
     float floor_t = (dot(shelf.zw,origin.xz)-origin.y)/min(-0.0001,slope);
     vec3 ground = origin+d*clamp(floor_t,0.0,6.0);
     vec2 g = ground.xz/shelf.xy;
-    if (slope<0.0 && dot(g,g)<1.07) {
+    if (!free_crystal && slope<0.0 && dot(g,g)<1.07) {
         nearest = max(0.0,floor_t);
         vec3 rock = textureLod(stone,ground.xz*vec2(0.48,0.51)+vec2(phase,-0.32*phase),1.6).rgb;
         vec3 grit = textureLod(granite,vec2(ground.x+0.48*ground.z,-0.15*ground.x-0.88*ground.z)*0.68+phase*0.68,1.6).rgb;
@@ -251,6 +254,7 @@ float edge_distance(vec3 p,float h,vec4 shape,vec4 apex) {
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h < -999.0) discard;
     int id = int(floor(UV.x*0.5+0.0625));
     float bevel = mod(round(UV.x),2.0);
     float radius = UV.y;
@@ -298,7 +302,7 @@ void fragment() {
     }
     vec3 basal = rotate_by(vec4(-spin.xyz,spin.w),vec3(shelf.z,-1.0,shelf.w));
     float elevation = site.y-dot(site.xz,shelf.zw);
-    vec4 seam = vec4(basal,dot(basal,face)+(burial+elevation)/radius);
+    vec4 seam = free_crystal ? vec4(0,0,0,100) : vec4(basal,dot(basal,face)+(burial+elevation)/radius);
     vec4 hit = traverse(start,ray,h,shape,peak,strikes[id],seam,id);
     vec3 far_point = start+ray*hit.w;
     // A second, differently weathered facet contributes to the split and
@@ -359,6 +363,11 @@ void fragment() {
     if (morion) depth *= mix(1.36,2.17,smoothstep(0.145,0.76,level));
     depth *= 1.0-0.206*minor;
     vec3 absorption = dye*depth;
+    float milk_band = 0.0;
+    if (zoned) {
+        float z = peak.w>0.5 ? abs(2.0*mid.y/h-1.0) : mid.y/h;
+        milk_band = growth_zones(z,fume,seed,vec3(1.05,1.98,2.65),vec3(0.38,0.65,0.91),absorption);
+    }
     float hue = 0.0;
     if (living) {
         absorption = 0.693147*eclipse_density(-eye,ray,absorption*1.442695,hue);
@@ -399,6 +408,7 @@ void fragment() {
     float veil = smoothstep(0.29,0.87,plume.g)*0.63+0.31*cloud.g;
     body += mix(vec3(0.63,0.66,0.745),vec3(0.89,0.736,0.542),warmth)*(
             0.146*milk+(0.131*wear+0.03)*veil)*(0.24+0.76*window)*exp(-0.54*depth*hit.w);
+    if (zoned) body += milk_band*vec3(0.26,0.183,0.107)*(0.48+veil)*exp(-0.49*depth*hit.w);
     float pixel = clamp(length(fwidth(cell.xyz))*0.54,0.002,0.096);
     if (radius>0.078) body = inside_quartz(body,start,ray,hit.w,h,id,absorption,seed,wear,pixel);
     // The common layers use base-two extinction. In smoky quartz the
@@ -406,10 +416,6 @@ void fragment() {
     vec3 attenuation = absorption*1.442695;
     if (living) {
         body = eclipse(body,core,ray,hit.w,1.0,attenuation*hit.w,silk,0.15*veil,hue,seed);
-    }
-    if (id==0 && chlorite) {
-        vec4 flakes = chlorite_layer(core,ray,hit.w,2.0,attenuation,seed);
-        body = mix(body,flakes.rgb*flake_tint+body*0.08,flakes.a);
     }
     if (drop.a>0.0) {
         vec3 wet = (drop.rgb+gas_light*(1.0-0.26*veil))*exp(-absorption*front_depth);
@@ -427,7 +433,7 @@ void fragment() {
                       attenuation,penetration,veil,body);
     }
     float touch = smoothstep(-0.028,0.086+radius*0.68,lift);
-    float ao = mix(0.056,1.0,touch);
+    float ao = free_crystal ? 1.0 : mix(0.056,1.0,touch);
     float grazing = 1.0-clamp(dot(normal,-eye),0.0,1.0);
     float fresnel = 0.043+0.68*pow(grazing,4.7);
     vec3 reflected = frame*reflect(eye,normal);
@@ -446,5 +452,10 @@ void fragment() {
     spec *= 1.0-0.74*frost;
     vec3 scatter = vec3(0.61,0.623,0.657)*(0.24+0.16*(frame*n).y+0.26*striae.g+0.23*etched);
     body = mix(body,scatter,0.66*frost);
+    if (irid_area>0.0) {
+        float sheen = 0.45+0.29*smoothstep(0.02,0.36,hi(body));
+        spec += rainbow(UV2,st,1.0-grazing,striae.rgb,seed,sheen);
+    }
+    if (grow_on>0.5) body += sprout_light(site.y,bevel);
     ALBEDO = max(vec3(0.001),body*ao*(1.0-fresnel)+spec*(0.34+0.66*ao));
 }

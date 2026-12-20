@@ -2,6 +2,50 @@
 // clipped at the actual first exit, including any percussion plane.
 uniform int inclusion;
 uniform int marked;
+uniform int phantom_style; // Green, snow, silver, original nested tips
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+
+vec4 green_dust(vec3 s, float rise, float buried, float ridge, float seed, float size, float lod) {
+    float head = 1.0-smoothstep(0.02,0.18,buried);
+    float summit = (1.0-smoothstep(0.016,0.16,ridge))*head;
+    vec2 uv = vec2(s.x+0.59*s.z,s.y-0.48*s.z)/size;
+    vec3 deposit = textureLod(veils,uv*0.41+seed,lod).rgb;
+    vec3 moss = textureLod(veils,uv*1.46-seed,lod+0.90).rgb;
+    float glint = textureLod(fields,uv*0.41,lod+0.64).b;
+    float patches = 0.51*deposit.r+0.26*deposit.g+0.34*moss.g+0.23*glint;
+    float hem = 1.0-smoothstep(0.0,0.13,abs(buried-0.18+0.049*deposit.g));
+    float hanging = 1.0-smoothstep(0.75,1.74,rise+0.46*deposit.g);
+    float dust = smoothstep(0.39,0.78,patches+0.14*head);
+    float bright = smoothstep(0.35,0.89,patches+0.14*hem+0.11*head-0.055*rise);
+    vec3 colour = mix(vec3(0.002,0.018,0.014),vec3(0.032,0.169,0.079),bright*bright);
+    colour += vec3(0.29,0.46,0.125)*(0.26*glint+0.45*deposit.b+0.27*moss.b+0.20*summit);
+    colour += vec3(0.063,0.108,0.061)*hem*bright;
+    float worn = smoothstep(0.11,0.51,0.47*deposit.r+0.29*deposit.g+0.33*moss.g);
+    float mask = clamp((0.25+0.60*head+0.37*hem+0.39*hanging)*dust+0.13*head,0.0,0.96);
+    mask *= 0.19+0.81*worn;
+    return vec4(colour,mask);
+}
+
+// Evaluate both intersections at the original growth front. Clip their
+// opacity at the real exit instead of moving a sample to a fracture.
+vec4 old_skin(vec3 q,float below,float r,float k,float seed,float lod) {
+    vec3 u = section(q.xz);
+    vec3 f = max(k*u,-k*u-0.084);
+    float ridge = hi(f)-max(min(f.x,f.y),min(max(f.x,f.y),f.z));
+    float gap = abs(below-hi(f));
+    vec4 dust;
+    if (phantom_style==0) {
+        dust = green_dust(q,below/r,gap,ridge,seed,r,lod);
+        dust.rgb *= vec3(1.13,1.34,1.16);
+    } else {
+        vec2 uv = (q.xy+q.z*vec2(0.71,-0.46))/r;
+        vec3 grain = textureLod(veils,uv*0.89,lod).rgb;
+        vec3 tint = phantom_style==1 ? vec3(1.0,0.98,0.91) : vec3(0.62,0.81,1.0);
+        dust = phantom_layer(below,gap,ridge,grain,tint,r);
+    }
+    dust.a *= 1.0-smoothstep(1.60,2.0,below/r);
+    return dust;
+}
 
 vec3 face_front(vec4 rotation) {
     vec3 f = rotate_by(vec4(-rotation.xyz,rotation.w),vec3(0,0.12,1));
@@ -28,6 +72,22 @@ vec3 ghost(vec3 body,vec3 p,vec3 ray,float reach,float apex,float r,
     vec3 nears = max(mix(ta,vec3(-1000),step(vec3(0),va)),mix(tb,vec3(-1000),step(vec3(0),vb)));
     vec3 fars = min(mix(vec3(1000),ta,step(vec3(0),va)),mix(vec3(1000),tb,step(vec3(0),vb)));
     float near_cap = hi(nears);
+    if (phantom_style!=3) {
+        vec2 t = vec2(max(start,near_cap),min(stop,lo(fars)));
+        if (min(reach,t.y)<=max(0.0,t.x)) return body;
+        vec3 front = p+ray*t.x;
+        vec3 rear = p+ray*t.y;
+        float lod = clamp(log2(pixel*194.0),0.4,4.6);
+        vec4 a1 = old_skin(front,apex-front.y,r,k,seed,lod);
+        vec4 b1 = old_skin(rear,apex-rear.y,r,k,seed,lod);
+        vec2 visible = smoothstep(vec2(0.0),vec2(0.045),min(t,reach-t));
+        a1.a *= visible.x;
+        b1.a *= visible.y;
+        a1.rgb *= exp(-0.52*extinction*max(0.0,t.x));
+        b1.rgb *= exp(-0.52*extinction*max(0.0,t.y));
+        vec4 layer = phantom_pair(a1,b1,t.y-t.x);
+        return mix(body,layer.rgb+0.14*body,layer.a);
+    }
     float enter = max(0.0,max(start,near_cap));
     float leave = min(reach,min(stop,lo(fars)));
     float thickness = leave-enter;
@@ -149,7 +209,8 @@ vec3 inside_quartz(vec3 body,vec3 p,vec3 ray,float reach,float h,int slot,
     int kind = slot<marked ? inclusion : 0;
     if (kind==1) {
         body = ghost(body,p,ray,reach,h*(0.713+0.084*seed),0.60,extinction,seed,0.0,pixel);
-        body = ghost(body,p,ray,reach,h*(0.547+0.066*seed),0.397,extinction,seed,1.0,pixel);
+        if (phantom_style==0 || phantom_style==3)
+            body = ghost(body,p,ray,reach,h*(0.547+0.066*seed),0.397,extinction,seed,1.0,pixel);
     }
     if (kind==2) body = spray(body,p,ray,reach,h,front,extinction,seed,pixel);
     if (wear>0.14 || kind==3)

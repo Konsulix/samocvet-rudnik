@@ -14,12 +14,22 @@ const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const Coral := preload("res://scripts/astra/common/coral.gd")
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Sites := preload("res://scripts/astra/smoky_sites.gd")
 # Use the existing quartz-family calibration from Astra's amethyst.
 const MINERAL_K := 2.57642645
 const FIELDS := "res://assets/astra/smoky_fields.png"
 const VIEW_AXIS := Vector3(0,0.17,1)
 const SHARED := {
+    "irid":{"chance":0.18,"blaze":0.045},
+    "zoned":{"chance":0.144},
+    "sprout":{"chance":0.052,"radius":0.15},
+    "coral":{"chance":0.078,"radius":0.21,"tint":Color("fa8068"),"count":3},
+    "bubbles":{"chance":0.08},
     "enhydro":{"chance":0.21, "max_wear":1.0, "min_light":0.24, "grade":0.95, "height":0.51},
     "anomaly":{"chance":0.18, "tint":Vector3(1.0,0.74,0.43), "scale":1.39,
         "density":0.98, "cubic":false, "shift":0.42, "height":0.55},
@@ -30,7 +40,7 @@ const SHARED := {
         "front":0.18, "tint":Vector3(1.0,0.91,0.79), "bounce":0.45},
     "silver":{"chance":0.12, "scale":0.94, "clusters":3, "shine":0.87, "bounce":0.49}
 }
-const LABELS := {"enhydro":"Enhydro","anomaly":"Anomaly","chlorite":"Chlorite phantom",
+const LABELS := {"enhydro":"Enhydro","anomaly":"Anomaly","chlorite":"Phantom",
         "druzy":"Druzy coat","limonite":"Limonite stains","silver":"Silver"}
 
 static func rock_share(seed_v: int) -> Dictionary:
@@ -46,12 +56,16 @@ static func _shared(seed_v: int, plan: Layout) -> Array[String]:
     if not clear: picks.erase("enhydro")
     if "enhydro" in picks: picks.erase("anomaly")
     if not clear or "anomaly" in picks or "enhydro" in picks: picks.erase("chlorite")
-    var capacity := 4-int(plan.inside!=Layout.Inside.NONE)-int(plan.morion)-int(plan.guest!=Layout.Guest.NONE)
+    if plan.habit==Layout.Habit.FLOATER:
+        for deposit in ["druzy","silver","limonite"]: picks.erase(deposit)
+    var capacity := 5-int(Layout.HABIT_KEYS[plan.habit]!="")-int(plan.inside!=Layout.Inside.NONE)-int(plan.morion)-int(plan.guest!=Layout.Guest.NONE)
     while picks.size()>capacity: picks.pop_back()
     return picks
 
 static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     var plan := Layout.new(seed_v)
+    var floating := plan.habit==Layout.Habit.FLOATER
+    if not floating and Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
     plan.grow()
     var integ := clampi(int(opts.get("integ",100)),0,100)
     var stage := 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
@@ -59,10 +73,11 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     root.name = TITLE
     var rock := Matrix.new()
-    rock.make(seed_v,plan)
-    var lode := rock.material()
-    Inclusions.iron(lode,SHARED.limonite if "limonite" in common else {})
-    rock.batch.finish(root,"Lode",lode,"base")
+    if not floating:
+        rock.make(seed_v,plan)
+        var lode := rock.material()
+        Inclusions.iron(lode,SHARED.limonite if "limonite" in common else {})
+        rock.batch.finish(root,"Lode",lode,"base")
     var crystals := Batch.new()
     for cut in plan.prisms:
         var damage := 0
@@ -78,19 +93,16 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
                 damage = 1
         cut.emit(crystals,damage)
     var glass := _glass(plan)
-    crystals.finish(root,"Smoky",glass,"crystal")
     var genes := {}
     var sites := {}
     var key: String = Layout.HABIT_KEYS[plan.habit]
-    genes[key] = Layout.HABIT_NAMES[key]
-    var badge := 0
-    var fraction := 0.78
-    match plan.habit:
-        Layout.Habit.GALE,Layout.Habit.JAPAN: badge = 1
-        Layout.Habit.GWINDEL: badge = plan.leaders-3
-        Layout.Habit.SCEPTRE: fraction = 0.25
-        Layout.Habit.TRAVERSE: fraction = 0.18
-    sites[key] = [_front(crystals,plan.prisms[badge].pin(fraction))]
+    if key!="":
+        genes[key] = Layout.HABIT_NAMES[key]
+        var badge := 1 if plan.habit==Layout.Habit.JAPAN else 0
+        var fraction := 0.78
+        if plan.habit==Layout.Habit.SCEPTRE: fraction = 0.25
+        if plan.habit==Layout.Habit.TRAVERSE: fraction = 0.18
+        sites[key] = [_front(crystals,plan.prisms[badge].pin(fraction))]
     if plan.inside!=Layout.Inside.NONE:
         var feature: String = Layout.INCLUSIONS[plan.inside]
         genes[feature.to_snake_case()] = feature
@@ -109,7 +121,12 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     var grains := Batch.new()
     if "druzy" in common or "silver" in common:
         _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites)
-    Sites.publish(root,rock,crystals,spar.batch,grains)
+    _optics(root,seed_v,plan,glass,crystals,genes,sites)
+    crystals.finish(root,"Smoky",glass,"crystal")
+    if floating:
+        Layout.Floater.publish(root)
+    else:
+        Sites.new().publish(root,rock,crystals,spar.batch,grains)
     var units := crystals.volume()+spar.batch.volume()
     var bounds := AABB()
     for part in root.get_children():
@@ -118,10 +135,12 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
             bounds = bounds.merge(box) if bounds.has_volume() else box
     root.set_meta("mass",{rock=rock.batch.volume()*1.47, min=units*MINERAL_K,
             span=bounds.get_longest_axis_size(), units=units})
+    if not floating and genes.size()<5:
+        _growth(root,seed_v,bounds.get_longest_axis_size(),genes,sites)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
-    root.set_meta("rock_kind",["leucogranite","greenschist","rose_granite"][plan.rock])
+    root.set_meta("rock_kind","none" if floating else ["leucogranite","greenschist","rose_granite"][plan.rock])
     # A quiet counterlight for the dark point, kept out of the optical body.
     var shade: Color = [Color("526d89"),Color("516b82"),Color("675f7d")][plan.rock]
     shade = shade.lerp(Color("ac774c"),0.31*plan.warm)
@@ -165,9 +184,73 @@ static func _interior(root: Node3D,plan: Layout,glass: ShaderMaterial,crystals: 
             root.shape(bounds,lead.radius,SHARED.enhydro.grade,plan.warm,plan.hand,lead.frame)
             root.seal(glass)
             center += root.origin*lead.radius
-        if key=="chlorite": glass.set_shader_parameter("flake_tint",SHARED.chlorite.tint)
         sites[key] = [_front(crystals,[center,Vector3.BACK])]
+    # Preserve the old roll without exposing a second gene or callout.
+    if genes.has("chlorite"):
+        genes.erase("chlorite")
+        genes.phantom = "Phantom"
+        sites.phantom = sites.chlorite
+        sites.erase("chlorite")
+        glass.set_shader_parameter("inclusion",Layout.Inside.GHOST)
+        glass.set_shader_parameter("phantom_style",0)
     Inclusions.bind(glass,genes,plan.hand,lead.phase,SHARED)
+
+static func _optics(root: Node3D,sd: int,plan: Layout,glass: ShaderMaterial,crystals: Batch,
+        genes: Dictionary,sites: Dictionary) -> void:
+    if genes.has("phantom"):
+        glass.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    var film := Rainbow.new()
+    if genes.size()<5:
+        film.coat(sd,crystals,SHARED.irid.chance,SHARED.irid.blaze,true)
+        if film.area>0.0:
+            genes.irid = film.label()
+            sites.irid = [film.pin]
+    root.set_meta("irid_area",film.area)
+    glass.set_shader_parameter("irid_area",film.area)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x44c381
+    if genes.size()<5 and rng.randf()<SHARED.zoned.chance:
+        genes.zoned = "Zoned"
+        sites.zoned = [_front(crystals,plan.prisms[0].pin(0.47))]
+        glass.set_shader_parameter("zoned",true)
+
+static func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float) -> MeshInstance3D:
+    var plan := Layout.new(rng.randi())
+    plan.habit = Layout.Habit.FLOATER
+    plan.inside = Layout.Inside.NONE
+    plan.morion = false
+    plan.warm = 0.94
+    var bud := Cut.new(Vector3.ZERO,Vector3.UP,r,length,0,0,rng,0.23)
+    plan.prisms.append(bud)
+    var mesh := Batch.new()
+    bud.emit(mesh)
+    var mat := _glass(plan)
+    mesh.finish(root,"Bud",mat)
+    var body := root.get_child(-1) as MeshInstance3D
+    body.material_override = mat
+    body.set_meta("sprout_faces",mesh.positions)
+    return body
+
+static func _growth(root: Node3D,sd: int,span: float,genes: Dictionary,sites: Dictionary) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x29da781
+    var draw := rng.randf()
+    if draw<SHARED.sprout.chance:
+        var pin := Sprout.grow(root,sd,_bud,SHARED.sprout.radius,Color("ffbb57"))
+        if not pin.is_empty():
+            genes.sprout = "Living druse"
+            sites.sprout = [pin]
+    elif draw<SHARED.sprout.chance+SHARED.coral.chance:
+        var style: Dictionary = SHARED.coral
+        var pin := Coral.new().grow(root,sd,style.radius,style.tint,style.count)
+        if not pin.is_empty():
+            genes.coral = "Coral"
+            sites.coral = [pin]
+    elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance:
+        var pins := Bubbles.place(root,sd,span)
+        if not pins.is_empty():
+            genes.bubbles = "Bubbles"
+            sites.bubbles = pins
 
 static func _coatings(root: Node3D,seed_v: int,rock: Matrix,crystals: Batch,spar: Batch,grains: Batch,
         common: Array[String],genes: Dictionary,sites: Dictionary) -> void:
@@ -264,6 +347,9 @@ static func _glass(plan: Layout) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/smoky.gdshader")
     mat.set_shader_parameter("fields",load(FIELDS))
+    mat.set_shader_parameter("free_crystal",plan.habit==Layout.Habit.FLOATER)
+    if plan.inside==Layout.Inside.GHOST:
+        mat.set_shader_parameter("phantom_style",1+mini(2,int(plan.prisms[0].phase*3.0)))
     mat.set_shader_parameter("stone",load(Matrix.MARBLE))
     mat.set_shader_parameter("granite",load(Matrix.GRANITE))
     mat.set_shader_parameter("phase",plan.phase)
