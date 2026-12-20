@@ -13,6 +13,23 @@ const Companion := preload("res://scripts/astra/gold_companion.gd")
 const Field := preload("res://scripts/astra/gold_field.gd")
 const Ledges := preload("res://scripts/astra/gold_ledges.gd")
 
+const Batch := preload("res://scripts/astra/batch.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Silver := preload("res://scripts/astra/common/silver.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+
+# One late deposit on bare finds. Gold has no transmitted ray.
+const SHARED := {
+    "enhydro":{"reserved":true}, "chlorite":{"reserved":true}, "anomaly":{"reserved":true},
+    "druzy":{"chance":0.21, "scale":1.34, "density":0.22, "slope":-0.18, "front":0.19,
+        "tint":Vector3(0.94,1.04,1.21), "bounce":0.23, "radius":0.32},
+    "limonite":{"chance":0.19, "tint":Vector3(1.16,0.82,0.52), "density":0.93, "height":0.86},
+    "silver":{"chance":0.22, "scale":0.89, "clusters":3, "shine":0.85, "bounce":0.31,
+        "strike":0.23}
+}
+
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
 const ENABLE_CHRYSOCOLLA := false
 
@@ -71,8 +88,15 @@ static func traits(seed_v: int) -> Dictionary:
         elif habit_id<Habit.PLACER:
             if event<0.31: growth = "comb"
             elif event<0.46: growth = "silk"
+    var deposit := ""
+    if not alloy and growth.is_empty() and companion.is_empty():
+        var weather := RandomNumberGenerator.new()
+        weather.seed = seed_v ^ 0x794ab23
+        var common := Inclusions.draw(weather,SHARED,0.0,Vector3.ZERO,false)
+        if not common.is_empty():
+            deposit = common[0]
     return {habit=habit_id, hopper=hopper, eye=eye, alloy=alloy, palette=chooser.randi_range(0,2),
-            companion=companion,growth=growth}
+            companion=companion,growth=growth,deposit=deposit}
 
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x4299c161
@@ -160,12 +184,14 @@ func _make(seed_v: int) -> Node3D:
         bloom = Companion.new(seed_v,companion,sites)
         _pin(companion,bloom.title,bloom.pin)
         accessory = bloom.grain.positions
+    var grown := sites.labels(targets)
+    if not picks.deposit.is_empty():
+        accessory = _deposit(seed_v,picks.deposit,root,sites,grown,cluster.main)
     Ledges.new(root,seed_v,sites,smith.positions,accessory)
     var field := Field.new(smith.positions,bed.rock.positions,accessory)
     if bloom:
         bloom.finish(root,companion,field)
-    bed.finish(root,field)
-    var grown := sites.labels(targets)
+    bed.finish(root,field,SHARED.limonite if genes.has("limonite") else {})
     var film := Vector4.ZERO
     if grown.has("irid"):
         # Centre the deposition on an exposed patch of metal, even when
@@ -178,6 +204,66 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
+
+# Group nearby metal triangles as growth polygons. The shared module
+# embeds each quartz point in the actual curved or stepped surface.
+func _faces(sites: Sites, focus: Vector3) -> Array[Facets]:
+    var faces: Array[Facets] = []
+    var seed_pin := sites._pin(focus+Vector3(hand*0.22,0.19,0),sites.ore)
+    if seed_pin.is_empty(): return faces
+    var center: Vector3 = seed_pin[0]
+    var radius: float = SHARED.druzy.radius
+    var v := smith.positions
+    var patch := Facets.new(center,Basis.IDENTITY,0.5)
+    for i in range(0,v.size(),3):
+        var mid := (v[i]+v[i+1]+v[i+2])/3.0
+        if mid.distance_squared_to(center)>radius*radius: continue
+        var n := (v[i+2]-v[i]).cross(v[i+1]-v[i])
+        if n.length_squared()<0.000000018: continue
+        n = n.normalized()
+        if n.y<SHARED.druzy.slope or n.dot(Sites.VIEW)<SHARED.druzy.front: continue
+        if patch.intact==0: faces.append(patch)
+        patch.add(PackedVector3Array([(v[i]-center)*2,(v[i+1]-center)*2,(v[i+2]-center)*2]),n)
+        if patch.intact==12:
+            patch = Facets.new(center,Basis.IDENTITY,0.5)
+    return faces
+
+func _deposit(seed_v: int,key: String,root: Node3D,sites: Sites,grown: Dictionary,
+        focus: Vector3) -> PackedVector3Array:
+    var grains := Batch.new()
+    var pin := []
+    if key=="limonite":
+        # The folded fault exits the front wall towards the base of the lode.
+        pin = sites._pin(bed.frame*Vector3(-hand*bed.width*0.39,-bed.height*0.33,bed.depth*0.72),bed.skin)
+        if not pin.is_empty():
+            genes[key] = "Limonite stains"
+            grown[key] = [pin]
+        return grains.positions
+    var windows := {}
+    for label in grown: windows[label] = grown[label][0][0]
+    var front := func(p: Vector3) -> bool: return not sites._blocked(p,Sites.VIEW)
+    var occupied := func(p: Vector3,r: float) -> bool:
+        for anchor: Vector3 in windows.values():
+            if (anchor-p).cross(Sites.VIEW).length()<r+0.07: return true
+        return false
+    if key=="druzy":
+        var coat := Druzy.new(seed_v,grains,_faces(sites,focus),windows,SHARED.druzy,occupied,front)
+        if coat.coverage>=18: pin = coat.pin
+    else:
+        var ore := Silver.new(seed_v,grains,SHARED.silver,bed.rock,bed.frame,bed.height,
+                bed.fault*SHARED.silver.strike,bed.phase,occupied,front)
+        pin = ore.pin
+    if pin.is_empty(): return PackedVector3Array()
+    sites.include(key,grains)
+    var mark := sites._pin(pin[0],sites.associate)
+    if mark.is_empty(): return PackedVector3Array()
+    genes[key] = "Druzy coat" if key=="druzy" else "Silver"
+    grown[key] = [mark]
+    var cores := PackedVector4Array([Vector4(focus.x,focus.y,focus.z,0.36)])
+    var mat := Grains.material(cores,Vector3(1.0,0.57,0.19),SHARED.druzy,SHARED.silver)
+    bed.bind_stone(mat)
+    Grains.finish(root,grains,mat)
+    return grains.positions
 
 func _scatter() -> void:
     var placer := habit==Habit.PLACER

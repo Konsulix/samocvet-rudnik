@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx, diffuse_burley;
 
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
+
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D joints : source_color, repeat_enable, filter_linear_mipmap;
@@ -109,7 +111,14 @@ void fragment() {
     float overhang = texture(surrounds,probe+0.216*sky).r;
     float cover = clamp(0.78*near_ore+0.47*overhang,0.0,1.0);
     shadow = max(shadow,cover);
-    ALBEDO = base*(1.0-0.91*shadow);
+    float shade = 1.0-0.91*shadow;
+    if (limonite) {
+        float rust = 1.0-smoothstep(0.018,0.17,abs(folds+bed.y*0.42));
+        float hollow = (1.0-joint)*0.43+0.57*rust;
+        stain_rock(site.y,1.0-shadow,cover,crack,scan,fine.b-0.36,hollow,
+                   weather,oxide+rust,base,shade);
+    }
+    ALBEDO = base*shade;
     ROUGHNESS = 0.88-0.14*quartz-0.09*flakes;
     SPECULAR = (0.06+0.11*quartz+0.052*flakes)*(1.0-shadow);
 }

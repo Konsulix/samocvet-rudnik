@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const RAYS := 112
 const TOP := 20
 const WALL := 17
@@ -214,17 +215,21 @@ func _weather_edges() -> void:
         var tint := avg*0.5+Vector3.ONE*0.5
         rock.tints[i] = Color(tint.x,tint.y,tint.z,rock.tints[i].g)
 
-func finish(parent: Node3D,field: RefCounted) -> void:
+func bind_stone(mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    mat.set_shader_parameter("strata",frame.transposed())
+    mat.set_shader_parameter("phase",phase)
+
+func finish(parent: Node3D,field: RefCounted,limonite: Dictionary) -> void:
     _weather_edges()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/gold_lode.gdshader")
-    mat.set_shader_parameter("stone",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
-    mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    bind_stone(mat)
+    Inclusions.iron(mat,limonite)
     mat.set_shader_parameter("joints",load("res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"))
     mat.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
     mat.set_shader_parameter("contact",_shadows())
-    mat.set_shader_parameter("strata",frame.transposed())
-    mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("rock",kind)
     mat.set_shader_parameter("joint_dir",joint)
     mat.set_shader_parameter("talus",talus)
