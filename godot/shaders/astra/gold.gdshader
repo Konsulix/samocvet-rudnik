@@ -91,8 +91,6 @@ void vertex() {
     position_view = object_to_view*VERTEX;
     film_drift = vec3(0.0);
     if (film.w>0.0) {
-        // A minute per orbit also closes smoothly when TIME wraps at 3600 s.
-        highp float phase = TIME*(6.28318530718/5.0);
         // (20.12, owner) the film wanders over the whole nugget: a slow Lissajous path, in film radii
         highp float t = mod(TIME, 3600.0);
         film_drift = vec3(1.1*sin(t*0.37)+0.35*sin(t*0.91+1.3), 0.7*sin(t*0.29+0.7), 1.0*cos(t*0.31+2.1)+0.3*sin(t*0.83));
@@ -214,16 +212,25 @@ void fragment() {
         float reach = length(delta*vec3(0.84,1.21,1.0));
         float island = reach+0.51*(wide.b-0.5)+0.30*(data.b-0.5)-0.25*pit;
         float cover = irid_area>=1.0 ? 1.0 : 1.0-smoothstep(0.72,1.10,island);
+        // Coverage describes where film is present. A continuous film
+        // still has thin, nearly clear gaps between thicker pools.
+        float depth = 1.37-island+0.26*wide.r;
+        if (irid_area>0.25) {
+            vec3 q = delta+0.66*film_drift;
+            vec3 pools = sin(q*vec3(1.81,2.14,1.67)+q.yzx*0.63+wide.b);
+            float pooled = 1.54-length(pools)+0.48*(data.b-0.5)+0.22*pit;
+            depth = mix(depth,pooled,smoothstep(0.25,1.0,irid_area));
+        }
         // The optical path through the skin shortens at grazing angles.
-        // Broken edges show copper, then violet, then blue-green.
         float cos_i = clamp(dot(n,VIEW),0.0,1.0);
-        float thick = (1.37-island+0.26*wide.r)*sqrt(0.68+0.32*cos_i*cos_i);
+        float thick = depth*sqrt(0.68+0.32*cos_i*cos_i);
         // (20.12, owner) colours slide inside the film: a slow wave of thickness over the skin
         thick += 0.24*sin(TIME*2.1+9.0*(delta.x*0.7+delta.y));
-        vec3 skin = mix(vec3(0.56,0.15,0.046),vec3(0.24,0.063,0.21),smoothstep(0.35,0.63,thick));
-        skin = mix(skin,vec3(0.061,0.123,0.39),smoothstep(0.59,0.86,thick));
-        skin = mix(skin,vec3(0.032,0.39,0.33),smoothstep(0.89,1.30,thick));
-        f0 = mix(f0,skin+vec3(0.055,0.043,0.024),cover);
+        vec3 skin = mix(vec3(0.62,0.19,0.07),vec3(0.24,0.066,0.31),smoothstep(0.35,0.63,thick));
+        skin = mix(skin,vec3(0.036,0.147,0.55),smoothstep(0.59,0.86,thick));
+        skin = mix(skin,vec3(0.022,0.49,0.41),smoothstep(0.86,1.21,thick));
+        float tint = 0.90*smoothstep(0.28,0.66,thick);
+        f0 = mix(f0,skin,cover*tint);
     }
     vec3 fresnel = mix(f0,vec3(1.0,0.957,0.82),grazing*0.86);
     // Gold that breaks through the opposite face is outside the rock,
