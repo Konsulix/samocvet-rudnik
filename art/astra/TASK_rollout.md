@@ -23,6 +23,8 @@ each prototype's report says). Do not edit the sibling worktrees.
 
 For amethyst: You already have the enhydro variety and the along-the-axis pockets (made here). Take everything else. Snow ghost and Chevron become variations of Phantom.
 
+On a sceptre (a head on a stem), the anomaly and its living motion cover the **whole** crystal — the stem too, not only the head.
+
 Keep everything the owner already accepted on this species as it is.
 
 ## Done when (then stop)
