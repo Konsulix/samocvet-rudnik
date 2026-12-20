@@ -445,11 +445,13 @@ void fragment() {
         edge = color*0.68;
         amount *= 0.97+0.26*layers.z;
     }
+    float zone_glint = 0.0;
     if (zoned) {
         vec3 dyes = vec3(0);
         float milk_zone = growth_zones(0.5+0.5*near_field.y,frost.g,grade,
             vec3(1.6,1.34,0.28),vec3(0.87,0.14,0.59),dyes);
         color = mix(color*exp2(-dyes)+0.13*dyes.b*zone_pearl,vec3(0.72,0.81,0.84),0.73*milk_zone);
+        zone_glint = dyes.r*0.095 + 0.045*milk_zone;
         chalk_band += milk_zone;
     }
     vec3 absorption = vec3(1.65)-color*1.47;
@@ -471,6 +473,7 @@ void fragment() {
     float source = (0.087 + 0.855*key*key + 0.087*grit.g) * (1.0 - 0.44*through.a);
     float transmission = exp2(-0.42*amount-0.09*thickness);
     vec3 body = mix(color,color*color,0.39) * dye * source * (0.49+1.06*transmission);
+    body += vec3(0.52,0.26,1.0)*zone_glint*dye;
     body += zone_pearl * chalk_band * (0.078+0.23*source)*dye*transmission;
     body += mix(vec3(0.023,0.055,0.079)*(0.27+key),through.rgb,through.a)*attenuation;
     body += (0.006*bounce+0.016*fog+0.13*grit.b)*vec3(0.69,0.84,1.0)*dye;
@@ -535,7 +538,8 @@ void fragment() {
     float alpha = 0.13 + 0.57*dye + 0.16*bounce + 0.29*through.a;
     float scale = cell.w < 1.5 ? cell.w*0.63 : 1.0;
     if (anomaly>=0.0 && owner==lead) {
-        body = eclipse(body,p,d,hit.w,scale,amount*absorption,color,fog+0.32*etched,shift,seed);
+        vec3 halo = eclipse(body,p,d,hit.w,scale,amount*absorption,color,0.73*fog+0.22*etched,shift,seed);
+        body = max(vec3(0),body+1.48*(halo-body));
     }
     if (chlorite && radius > 0.12) {
         vec4 dust = moss(start,d,inv_d,hit.w,zone_radius+chlorite_zone,seed);
