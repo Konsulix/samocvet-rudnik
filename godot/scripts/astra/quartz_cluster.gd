@@ -7,6 +7,7 @@ const Point := preload("res://scripts/astra/quartz_point.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
 const Young := preload("res://scripts/astra/quartz_young.gd")
 const Stilbite := preload("res://scripts/astra/quartz_stilbite.gd")
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
@@ -23,6 +24,9 @@ const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var rainbow := Rainbow.new()
 const SHARED := {
+    "inkspots":{"chance":0.11, "scale":Vector2(2.02,0.70),
+        "tones":[Dendrite.Tone.SILVER,Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.GOLD],
+        "habits":[Dendrite.Habit.LACE,Dendrite.Habit.CORAL,Dendrite.Habit.PLUME,Dendrite.Habit.WIRE]},
     "bubbles":{"chance":0.08},
     "coral":{"chance":0.078,"radius":0.21,"tint":Color(0.88,0.097,0.084),"count":3},
     "sprout":{"chance":0.052,"radius":0.15},
@@ -41,10 +45,10 @@ const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray","floater"]
 const HABIT_KEYS := ["","twin","","scepter",Atypical.KEY,"","floater"]
 const LABELS := ["","Twin","","Scepter",Atypical.LABEL,"","Floater"]
-const INCLUSIONS := ["","rutile","phantom","iris_veil","fire_plume"]
-const NAMES := ["","Rutile","Phantom","Iris veil","Fire plume"]
+const INCLUSIONS := ["","rutile","phantom","iris_veil","fire_plume",Dendrite.KEY]
+const NAMES := ["","Rutile","Phantom","Iris veil","Fire plume",Dendrite.LABEL]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY, FLOATER }
-enum Deposit { WATER, RUTILE, PHANTOM, IRIS, FIRE }
+enum Deposit { WATER, RUTILE, PHANTOM, IRIS, FIRE, DENDRITE }
 enum Ghost { GREEN, SNOW, SILVER, NESTED }
 
 # The dummy renderer allocates resource IDs without a thread-safe pool.
@@ -94,6 +98,7 @@ static func draws(seed_v: int) -> Vector3i:
         inside = Deposit.PHANTOM
         var pattern := traits.randf()
         look = Ghost.SNOW if pattern<0.32 else (Ghost.SILVER if pattern<0.64 else Ghost.NESTED)
+    elif v<0.585+SHARED.inkspots.chance: inside = Deposit.DENDRITE
     return Vector3i(form,inside,look)
 
 func _f(low: float, high: float) -> float:
@@ -283,21 +288,23 @@ func _grow(seed_v: int, share: Dictionary, integ := 100) -> void:
         var piece := points[1] if habit==Habit.JAPAN else points[0]
         var level := 0.21 if habit==Habit.SCEPTRE else 0.77
         _badge(HABIT_KEYS[habit],LABELS[habit],piece.anchor(level))
-    if inclusion!=Deposit.WATER:
-        var level := 0.61 if inclusion==Deposit.PHANTOM else 0.50
-        _badge(INCLUSIONS[inclusion],NAMES[inclusion],points[0].anchor(level))
 
 func _common(seed_v: int) -> Array[String]:
     var extra := RandomNumberGenerator.new()
     extra.seed = seed_v ^ 0x5ba9f247
     var lead := points[0]
-    var empty := inclusion==Deposit.WATER
+    # Give existing water pockets and anomalies priority on their original seeds.
+    var empty := inclusion in [Deposit.WATER,Deposit.DENDRITE]
     var rolls := Inclusions.draw(extra,SHARED,lead.wear,Vector3.ONE*lead.haze*0.52,empty)
     if "anomaly" in rolls:
         anomaly = extra.randf()
         _badge("anomaly","Anomaly",lead.anchor(SHARED.anomaly.level))
     elif empty and "enhydro" in rolls:
         _badge("enhydro","Enhydro",lead.anchor(SHARED.enhydro.level))
+    if genes.has("anomaly") or genes.has("enhydro"): inclusion=Deposit.WATER
+    if inclusion!=Deposit.WATER:
+        var level := 0.61 if inclusion==Deposit.PHANTOM else (0.53 if inclusion==Deposit.DENDRITE else 0.50)
+        _badge(INCLUSIONS[inclusion],NAMES[inclusion],lead.anchor(level))
     if crag and "limonite" in rolls:
         var best := -INF
         var pin := []
@@ -418,7 +425,7 @@ func _rutile(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("stems",stems)
     mat.set_shader_parameter("bends",bends)
 
-func _glass(root: Node3D, crystal: Batch) -> void:
+func _glass(root: Node3D, crystal: Batch, sd: int) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz
     mat.set_shader_parameter("zoned",genes.has("zoned"))
@@ -427,6 +434,7 @@ func _glass(root: Node3D, crystal: Batch) -> void:
     else:
         mat.set_shader_parameter("free_crystal",true)
         mat.set_shader_parameter("bed",Vector4(1,1,0,0))
+    if inclusion == Deposit.DENDRITE: Dendrite.bind(mat,sd,SHARED.inkspots)
     if inclusion == Deposit.RUTILE: _rutile(mat)
     var params := {}
     for key in ["cores","spins","widths","crowns","cuts","breaks","traits"]:
@@ -540,7 +548,7 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     if crag: crag.finish(root,image,oxide)
     young.finish(root,cast,asset_quartz_growth,oxide)
     companion.finish(root)
-    _glass(root,glass)
+    _glass(root,glass,seed_v)
     _finish_coats(root)
     var span := AABB()
     for part in root.get_children():

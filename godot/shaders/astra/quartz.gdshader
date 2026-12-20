@@ -265,6 +265,7 @@ vec4 feather(vec3 p, vec3 d, float reach, vec3 across, float seed, bool iris, fl
     return vec4(col,mask);
 }
 
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
 #include "res://shaders/astra/common/phantom.gdshaderinc"
 
 vec4 green_dust(vec3 s, float rise, float buried, float ridge, float seed, float size, float lod) {
@@ -651,6 +652,12 @@ void fragment() {
         body = mix(body,iron.rgb+body*0.067,iron.a);
         fog *= 1.0-0.68*iron.a;
         alpha += 0.44*iron.a;
+    }
+    if (special && inclusion==5) {
+        vec4 tree = dendrite(p,d,hit.w,across,cell.w,pixel);
+        body = mix(body,tree.rgb*sqrt(trans),tree.a);
+        fog *= 1.0-0.91*tree.a;
+        alpha += 0.46*tree.a;
     }
     if (anomalous) {
         body = eclipse(body,channel,d,hit.w,1.0,water*dye,silk_light,fog,change,seed);
