@@ -16,6 +16,7 @@ const Grains := preload("res://scripts/astra/common/grains.gd")
 const Sites := preload("res://scripts/astra/quartz_sites.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Plants := preload("res://scripts/astra/life_plants.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
@@ -40,8 +41,8 @@ const SHARED := {
 }
 const LIMIT := 16
 const HABITS := ["alpine","japan","cathedral","sceptre","bridge","spray","floater"]
-const HABIT_KEYS := ["","twin","","scepter","atypical","","floater"]
-const LABELS := ["","Twin","","Scepter","Atypical habit","","Floater"]
+const HABIT_KEYS := ["","twin","","scepter",Atypical.KEY,"","floater"]
+const LABELS := ["","Twin","","Scepter",Atypical.LABEL,"","Floater"]
 const INCLUSIONS := ["","rutile","chlorite","iris_veil","fire_plume","phantom"]
 const NAMES := ["","Rutile","Chlorite phantom","Iris veil","Fire plume","Phantom"]
 enum Habit { ALPINE, JAPAN, CATHEDRAL, SCEPTRE, BRIDGE, SPRAY, FLOATER }
@@ -80,8 +81,7 @@ static func draws(seed_v: int) -> Vector2i:
     if u<0.15: form = Habit.JAPAN
     elif u<0.34: form = Habit.CATHEDRAL
     elif u<0.47: form = Habit.SCEPTRE
-    elif u<0.54: form = Habit.BRIDGE
-    elif u<0.59: form = Habit.ALPINE
+    elif u<0.59: form = Atypical.choose(u,0.47,0.07,[Habit.BRIDGE],Habit.ALPINE)
     elif u<0.72: form = Habit.SPRAY
     var inside := Deposit.WATER
     if v<0.15: inside = Deposit.RUTILE
@@ -480,8 +480,8 @@ func _growth(root: Node3D, sd: int, span: float) -> void:
     elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance:
         var pins := Plants.bubbles(root,sd,span)
         if not pins.is_empty():
-            genes.bubbles="Bubbles"
-            grown.bubbles=pins
+            genes["bubbles"]="Bubbles"
+            grown["bubbles"]=pins
 
 func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     _grow(seed_v,share,integ)
@@ -516,6 +516,9 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
         LifeSurvey.publish(root,glass.positions,[])
         Floater.publish(root)
     var guard := DisplayServer.get_name()=="headless"
+    var quartz := glass.volume()+young.batch.volume()
+    var guest := companion.batch.volume()
+    var rock := crag.slab.volume()*1.47 if crag else 0.0
     if guard: _dummy_upload.lock()
     var oxide: Dictionary = SHARED.limonite if genes.has("limonite") else {}
     if crag: crag.finish(root,image,oxide)
@@ -523,13 +526,11 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     companion.finish(root)
     _glass(root,glass)
     _finish_coats(root)
-    var quartz := glass.volume()+young.batch.volume()
-    var guest := companion.batch.volume()
     var span := AABB()
     for part in root.get_children():
-        if part is MeshInstance3D and not part.has_meta("sprout"):
+        if part is MeshInstance3D:
             span = span.merge(part.get_aabb()) if span.has_volume() else part.get_aabb()
-    root.set_meta("mass",{rock=crag.slab.volume()*1.47 if crag else 0.0, min=quartz*2.65+guest*2.16,
+    root.set_meta("mass",{rock=rock, min=quartz*2.65+guest*2.16,
         span=span.get_longest_axis_size(), units=quartz+guest})
     _growth(root,seed_v,span.get_longest_axis_size())
     if guard: _dummy_upload.unlock()
