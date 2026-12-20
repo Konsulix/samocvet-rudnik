@@ -35,6 +35,8 @@ func wall_gap(center: Vector3, axes: Vector3, cuts: PackedVector4Array, radius: 
     return gap
 
 func sweep(drop: Enhydro) -> void:
+    var travel := drop._ceiling(Vector3.RIGHT).x-drop._ceiling(Vector3.LEFT).x
+    check(travel>drop.axes.x-drop.radius,"short travel on inversion")
     for j in 64:
         var y := (j-31.5)/32.0
         var r := sqrt(1.0-y*y)
@@ -45,6 +47,12 @@ func sweep(drop: Enhydro) -> void:
         var swept := wall_gap(edge,drop.axes,drop.planes,drop.radius)
         check(minf(gap,swept)>-0.00001,"gas intersects a bevel on inversion")
         check(ceiling.dot(up)>0.0,"gas settled below the pocket centre")
+
+# At +/-60 degrees an axial pocket can keep the same end uppermost.
+# Measure that response across its width, and full travel in sweep().
+func tilt_span(drop: Enhydro) -> float:
+    if drop.axial: return 2.0*minf(drop.axes.y,drop.axes.z)
+    return 2.0*(drop.axes.x-drop.radius)
 
 func inspect(drop: Enhydro, frame: Node3D, tilt: Basis, fps: int = 60) -> Vector3:
     var mat := drop.glass
@@ -108,6 +116,7 @@ func pin_on_face(drop: Enhydro, host: Fluorite.Cell) -> bool:
 # animated gas. Sample each damage tier, including the deep hopper floors.
 func catalogue(last: int) -> void:
     var count := 0
+    var axial_count := 0
     var pitch := INF
     var roll := INF
     var shortest := INF
@@ -128,6 +137,9 @@ func catalogue(last: int) -> void:
             var mat := ShaderMaterial.new()
             mat.shader = load("res://shaders/astra/fluorite.gdshader")
             host.water_shape(drop)
+            if drop.axial:
+                axial_count += 1
+                check(drop.pocket.x.angle_to(host.basis.y)<=deg_to_rad(20.001),"off crystal axis")
             drop.seal(mat)
             sweep(drop)
             check(pin_on_face(drop,host),"callout off host at %s" % condition)
@@ -144,8 +156,8 @@ func catalogue(last: int) -> void:
             var b := drop._ceiling(inv*Vector3.UP.rotated(Vector3.RIGHT,-1.05))
             var c := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,1.05))
             var d := drop._ceiling(inv*Vector3.UP.rotated(Vector3.BACK,-1.05))
-            pitch = minf(pitch,a.distance_to(b)/room)
-            roll = minf(roll,c.distance_to(d)/room)
+            pitch = minf(pitch,a.distance_to(b)/tilt_span(drop))
+            roll = minf(roll,c.distance_to(d)/tilt_span(drop))
             if drop.radius*host.size < smallest:
                 smallest = drop.radius*host.size
                 worst = i
@@ -153,8 +165,10 @@ func catalogue(last: int) -> void:
             count += 1
             drop.free()
     check(count>0,"no water pockets in sample")
+    if count>=100:
+        check(axial_count>0 and axial_count<count,"missing pocket orientation")
     check(pitch>0.2 and roll>0.2,"short travel in catalogue")
-    print("WATER ",count," pockets, ",count*64," directions, min pitch ",pitch,", roll ",roll,", closest ",closest,
+    print("WATER ",count," pockets, ",axial_count," axial, ",count*64," directions, min pitch ",pitch,", roll ",roll,", closest ",closest,
             ", shortest ",shortest,", smallest ",smallest," on ",worst)
 
 func run() -> void:
@@ -175,10 +189,10 @@ func run() -> void:
             var length := 2.0*(drop.axes.x-drop.radius)
             inspect(drop,frame,Basis(Vector3.RIGHT,-1.05))
             var b := inspect(drop,frame,Basis(Vector3.RIGHT,1.05))
-            least_pitch = minf(least_pitch,b.x/length)
+            least_pitch = minf(least_pitch,b.x/tilt_span(drop))
             inspect(drop,frame,Basis(Vector3.BACK,-1.05))
             var right := inspect(drop,frame,Basis(Vector3.BACK,1.05))
-            least_roll = minf(least_roll,right.x/length)
+            least_roll = minf(least_roll,right.x/tilt_span(drop))
             for fps: int in [30,60,120]:
                 inspect(drop,frame,Basis(Vector3.BACK,PI),fps)
                 var rest := inspect(drop,frame,Basis.IDENTITY,fps)

@@ -1,4 +1,4 @@
-## A two-phase inclusion trapped along a growth plane. All distances are
+## A two-phase inclusion along a growth plane or crystal axis. Distances are
 ## fractions of the host half-width. The shader and gas use the very same
 ## clipped prism, in pocket coordinates (+X runs along the fissure).
 extends Node3D
@@ -7,6 +7,7 @@ const AXES := [Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 
 var glass: ShaderMaterial
 var pocket: Basis
+var axial: bool
 var origin: Vector3
 var axes: Vector3
 var radius: float
@@ -107,18 +108,28 @@ func _seam(rng: RandomNumberGenerator, bounds: Array[Plane], wedges: Array[Plane
         ratio *= rng.randf_range(0.43,0.60)
 
 # Called from the worker before the specimen ever enters a scene.
-func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float,
+func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float, host: Basis,
         wedges: Array[Plane] = []) -> void:
     # Tone is a per-crystal draw in every host. Keep the stream independent
     # of wear, face count and the caller's subsequent growth draws.
     var rng := RandomNumberGenerator.new()
-    rng.seed = int(t*16777216.0) ^ 0x19a27c1
+    var tone := int(t*16777216.0)
+    # Roll orientation separately so existing transverse pockets keep their shape.
+    rng.seed = tone
+    axial = rng.randf() < 1.0/3.0
+    if axial:
+        # Map pocket X into a cone about the host's local Y, even on tilted prisms.
+        var azimuth := rng.randf_range(0.0,TAU)
+        var tilt := rng.randf_range(0.0,deg_to_rad(20.0))
+        pocket = host*Basis(Vector3.UP,azimuth)*Basis(Vector3.BACK,PI/2.0-tilt)
+    rng.seed = tone ^ 0x19a27c1
     var habit := rng.randf()
     var slope := rng.randf_range(-1.16,1.16)
     var height := rng.randf_range(-0.49,0.73)
     var depth := rng.randf_range(0.38,0.79)
     # A steeper vein needs some recession to respond to forward tilts.
-    pocket = _strike(bounds,slope,maxf(depth,absf(slope)*0.51))
+    if not axial:
+        pocket = _strike(bounds,slope,maxf(depth,absf(slope)*0.51))
     origin = Vector3(side*rng.randf_range(-0.22,0.22),height,rng.randf_range(-0.16,0.31))
     var length := rng.randf_range(0.78,0.99)
     var breadth := rng.randf_range(0.19,0.24)

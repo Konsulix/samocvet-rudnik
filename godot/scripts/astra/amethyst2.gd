@@ -641,7 +641,7 @@ func _shared(seed_v: int, integ: int) -> Node3D:
                 var n := lead.normals[i]
                 var limit := n.dot(poly[0]-Vector3.UP*inner_level)
                 bounds.append(Plane(lead.axes*n,limit-0.014))
-            water.shape(bounds,lead.radius,SHARED.enhydro.grade,recipe_v.hue,hand)
+            water.shape(bounds,lead.radius,SHARED.enhydro.grade,recipe_v.hue,hand,lead.axes)
             water_offset = water.origin*lead.radius
             return water
     return Node3D.new()

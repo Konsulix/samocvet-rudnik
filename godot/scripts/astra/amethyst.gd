@@ -244,7 +244,7 @@ func _interior(root: Node3D, picks: RandomNumberGenerator) -> void:
             var offset := plane.d-level*plane.normal.y
             if offset>0.04:
                 bounds.append(Plane(gem.frame*plane.normal,offset-0.014))
-        root.shape(bounds,gem.radius,SHARED.enhydro.grade,grape,mirror)
+        root.shape(bounds,gem.radius,SHARED.enhydro.grade,grape,mirror,gem.frame)
         var aim: Vector3 = center+root.origin*gem.radius
         var view := Vector3(0,0.21,1)
         var depth := INF
