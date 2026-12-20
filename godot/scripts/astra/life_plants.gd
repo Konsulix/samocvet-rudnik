@@ -9,7 +9,7 @@ static func bubbles(root: Node3D, sd: int, width: float) -> Array:
     for row: Array in root.get_meta("life_spots",[]):
         if row[2]>=0.009*width: sites.append(row)
     if sites.is_empty(): return []
-    var pins := Bubbles.grow(root,sd,sites,width/2.5)
+    var pins := Bubbles.grow(root,sd,sites,width/2.5,samples("bubbles")[0])
     root.set_meta("life_bubbles",true)
     return pins
 
@@ -21,7 +21,7 @@ static func prepare(kinds: Array) -> void:
     lock.lock()
     for key: String in kinds:
         var kind: String = {"fern":"fronds","fungi":"mushrooms"}.get(key,key)
-        if kind not in ["moss","lichen","fronds","flowers","mushrooms"]: continue
+        if kind not in ["moss","lichen","fronds","flowers","mushrooms","bubbles"]: continue
         if groups.has(kind) or pending.has(kind): continue
         var path := "res://assets/astra/life/"+kind+".res"
         if ResourceLoader.load_threaded_request(path)==OK: pending[kind]=path

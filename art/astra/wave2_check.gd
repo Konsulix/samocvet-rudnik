@@ -18,6 +18,11 @@ func run() -> void:
 
 func check(index: int, first: int) -> void:
     var sd := index+first
+    if OS.get_cmdline_user_args().has("beads"):
+        var pick := RandomNumberGenerator.new()
+        pick.seed=sd ^ 0x29da781
+        var draw := pick.randf()
+        if draw<0.13 or draw>=0.21: return
     var obj := Quartz.build(sd)
     var genes: Dictionary = obj.get_meta("astra_genes")
     var mass: Dictionary = obj.get_meta("mass")
