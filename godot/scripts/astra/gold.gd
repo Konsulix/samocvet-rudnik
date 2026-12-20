@@ -22,6 +22,10 @@ const Grains := preload("res://scripts/astra/common/grains.gd")
 
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const Coral := preload("res://scripts/astra/common/coral.gd")
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 
 # One late deposit on bare finds. Gold has no transmitted ray.
@@ -125,6 +129,7 @@ static func traits(seed_v: int) -> Dictionary:
             companion=companion,growth=growth,deposit=deposit}
 
 func _make(seed_v: int,integ: int) -> Node3D:
+    if Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
     rng.seed = seed_v ^ 0x4299c161
     var root := Node3D.new()
     root.name = TITLE
@@ -210,6 +215,10 @@ func _make(seed_v: int,integ: int) -> Node3D:
         root.set_meta("life_area",[])
         root.set_meta("life_spots",[])
     var field := Field.new(smith.positions,bed.rock.positions if bed else PackedVector3Array(),accessory)
+    Survey.publish(root,smith.positions,[bed.rock.positions,accessory] if bed else [])
+    if bed and Survey.ground: root.set_meta("life_top",[bed.skin,Lode.SCALE])
+    if bed and Survey.crowns:
+        root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={},measured_base=true})
     if bloom:
         bloom.finish(root,companion,field)
     if bed: bed.finish(root,field,SHARED.limonite if genes.has("limonite") else {})
@@ -238,10 +247,45 @@ func _make(seed_v: int,integ: int) -> Node3D:
             bounds = bounds.merge(box) if bounds.has_volume() else box
     root.set_meta("mass",{rock=bed.rock.volume()*1.47 if bed else 0.0,min=mineral*MINERAL_K,
             span=bounds.get_longest_axis_size(),units=mineral})
+    if bed and genes.size()<5:
+        _growth(root,seed_v,field,bounds.get_longest_axis_size(),grown)
+    if Survey.enabled and not smith.roots.is_empty():
+        smith.guard_flight(root)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
+
+func _growth(root: Node3D,sd: int,field: Field,span: float,grown: Dictionary) -> void:
+    var pick := RandomNumberGenerator.new()
+    pick.seed = sd ^ 0x29da781
+    var draw := pick.randf()
+    if draw<0.052:
+        var pin := Sprout.grow(root,sd,_bud.bind(field),0.17,Color(1.0,0.59,0.12))
+        if not pin.is_empty():
+            genes.sprout="Living druse"
+            grown.sprout=[pin]
+    elif draw<0.13:
+        var pin := Coral.new().grow(root,sd,0.21,Color("a51321"),3)
+        if not pin.is_empty():
+            genes.coral="Coral"
+            grown.coral=[pin]
+    elif draw<0.21:
+        var pins := Bubbles.place(root,sd,span)
+        if not pins.is_empty():
+            genes.bubbles="Bubbles"
+            grown.bubbles=pins
+
+func _bud(root: Node3D,pick: RandomNumberGenerator,r: float,h: float,field: Field) -> MeshInstance3D:
+    var bud := Gold.new(pick.randi(),null)
+    bud.bud(Vector3.UP*h*0.49,Basis.IDENTITY,Vector3(r,h*0.5,r*0.91),0.13)
+    # The growing bodies share the reflection volume, with a private pulse.
+    var mat := bud.material(field)
+    bud.finish(root,"Octahedron",mat,"sprout")
+    var body: MeshInstance3D = root.get_child(-1)
+    body.material_override = mat
+    body.set_meta("sprout_faces",bud.positions)
+    return body
 
 func _free_crystal(cluster: Branches) -> void:
     var emit := func(foot: Vector3,axis: Vector3,length_v: float,r: float,roll: float,lead: bool) -> void:

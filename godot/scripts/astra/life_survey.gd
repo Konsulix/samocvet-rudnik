@@ -15,6 +15,7 @@ static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> vo
 # Keyed batches have a body id per vertex, so a gap between two crystals
 # stays a gap. The generator gets oriented boxes in its usual format.
 class Field:
+    var measured_base := false
     var rim := PackedVector2Array()
     var blockers := []
     var bounds: Array[Rect2] = []
@@ -34,6 +35,7 @@ class Field:
         if not root.has_meta("life_field"): return
         var data: Dictionary = root.get_meta("life_field")
         root.remove_meta("life_field")
+        measured_base=data.get("measured_base",false)
         rim=data.rim
         blockers=data.boxes
         var parts: Array = root.get_meta("life_geometry")

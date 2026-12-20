@@ -166,11 +166,17 @@ func _publish(root: Node3D,seed_v: int,sites: Sites) -> void:
             if d>0.0: life.append([p,entry[1],d])
             if life.size()>=44: break
         if life.size()>=20: break
-    var dense := []
-    var limit := mini(540,area.size())
+    # The older dense map only recorded distance to the guest slot.
+    # Start with exact disks. Other cells use the smaller of their
+    # conservative empty square and the distance to the shelf boundary.
+    var dense := life.duplicate()
+    var seen := {}
+    for row: Array in life: seen[row[0]]=true
+    var limit := mini(540-life.size(),area.size())
     for i in limit:
         var entry: Array = area[floori((i+0.5)*area.size()/limit)]
-        dense.append([entry[0],entry[1],entry[2]])
+        if seen.has(entry[0]): continue
+        dense.append([entry[0],entry[1],_disk(entry[0],entry[2],life)])
     # Where the remaining rock is especially small, sample the interiors
     # of the same exposed faces, checking each new point independently.
     for pass_id in 40:
@@ -181,7 +187,22 @@ func _publish(root: Node3D,seed_v: int,sites: Sites) -> void:
             var p: Vector3 = entry[0].lerp(q,rng.randf_range(0.21,0.93))
             var room := Vector2(p.x-center.x,p.z-center.z).length()-radius
             if room<=0.01 or sites._blocked(p,Vector3.UP) or sites._blocked(p,entry[1]): continue
-            dense.append([p,entry[1],room])
+            dense.append([p,entry[1],_disk(p,room,life)])
             if dense.size()>=300: break
     root.set_meta("life_area",dense)
     root.set_meta("life_spots",life)
+
+func _disk(p: Vector3,room: float,life: Array) -> float:
+    var x := clampi(floori(p.x/CELL)+MIDDLE,0,GRID-1)
+    var z := clampi(floori(p.z/CELL)+MIDDLE,0,GRID-1)
+    var safe := maxf(0.0,(free[z*GRID+x]-1)*CELL)
+    if safe>0.0:
+        var q := Vector2(p.x,p.z)
+        var limit := safe*safe
+        for i in range(0,rim.size(),2):
+            limit=minf(limit,Grains._gap2(q,rim[i],rim[i+1]))
+        safe=sqrt(limit)
+    # An offset within another measured clear column inherits its remainder.
+    for other: Array in life:
+        safe=maxf(safe,other[2]-p.distance_to(other[0]))
+    return minf(room,safe)

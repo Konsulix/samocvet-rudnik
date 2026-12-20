@@ -411,13 +411,18 @@ func coverage(sd: int,film: Vector4) -> float:
                 covered += area*(1.0-(high-1.0)*(high-1.0)/((high-mid)*(high-low)))
     return covered/total
 
-func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) -> void:
+func material(field: RefCounted) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/gold.gdshader")
     mat.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
     mat.set_shader_parameter("strata",lode.frame.transposed() if lode else Basis.IDENTITY)
     mat.set_shader_parameter("loose",lode==null)
     mat.set_shader_parameter("assay",Vector4(age,tint,iron,phase))
+    field.bind(mat)
+    return mat
+
+func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) -> void:
+    var mat := material(field)
     mat.set_shader_parameter("alloy_scale",alloy_scale)
     mat.set_shader_parameter("film",film)
     mat.set_shader_parameter("irid_area",parent.get_meta("irid_area"))
@@ -434,5 +439,23 @@ func metal(parent: Node3D,alloy_scale: float,field: RefCounted,film: Vector4) ->
         mat.set_shader_parameter("roots",roots)
         mat.set_shader_parameter("coat_center",coat_center)
         mat.set_shader_parameter("living",true)
-    field.bind(mat)
     finish(parent,"NativeGold",mat,"crystal")
+
+# Bound the vertex shader's rotation and second-order term. Treat each
+# moving section as an obstacle even while the branches are at rest.
+func guard_flight(root: Node3D) -> void:
+    var boxes: Array = root.get_meta("life_beads",[])
+    for start in range(0,positions.size(),192):
+        var box := AABB()
+        var reach := 0.0
+        for i in range(start,mini(start+192,positions.size())):
+            var id := int(coords[i].y)-1
+            if id<0: continue
+            var point := positions[i]
+            var arm := point-roots[id]
+            var h: float = lode.frame.y.dot(arm)
+            if h<=0.14: continue
+            box = AABB(point,Vector3.ZERO) if reach==0.0 else box.expand(point)
+            reach=maxf(reach,arm.length()*0.29*smoothstep(0.14,0.87,h))
+        if reach>0.0: boxes.append(box.grow(reach))
+    root.set_meta("life_beads",boxes)
