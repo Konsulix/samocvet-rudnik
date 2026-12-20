@@ -34,13 +34,15 @@ float panel(vec3 r,vec3 pole,vec2 size,float blur) {
 
 // Finite softboxes register as moving polygons on broad crystal faces.
 vec3 studio(vec3 r,float blur) {
-    float a = panel(r,vec3(-0.74,0.53,0.415),vec2(0.117,0.37),blur);
-    float b = panel(r,vec3(0.89,0.25,0.38),vec2(0.065,0.47),blur*0.81);
-    float c = panel(r,vec3(-0.08,0.91,-0.41),vec2(0.55,0.053),blur*0.94);
+    float a = panel(r,vec3(-0.74,0.53,0.415),vec2(0.074,0.37),blur);
+    float b = panel(r,vec3(0.89,0.25,0.38),vec2(0.051,0.47),blur*0.81);
+    float c = panel(r,vec3(-0.08,0.91,-0.41),vec2(0.55,0.043),blur*0.94);
     float sky = smoothstep(-0.19,0.61,r.y)+0.75*smoothstep(0.46,0.86,-r.z);
     vec3 warm = mix(vec3(1.0,0.962,0.88),vec3(1.17,0.69,0.33),lamp);
     vec3 cool = mix(vec3(0.70,0.87,1.0),vec3(1.0,0.80,0.59),lamp);
-    return (5.74*a+0.38*sky)*warm + (5.61*b+6.84*c+0.066)*cool;
+    float rim = panel(r,vec3(-0.84,0.14,-0.52),vec2(0.033,0.53),blur*0.68);
+    float slit = panel(r,vec3(0.44,0.77,0.44),vec2(0.32,0.025),blur*0.52);
+    return (5.94*a+0.215*sky+3.46*slit)*warm + (5.96*b+6.1*c+5.0*rim+0.045)*cool;
 }
 
 // Effective Beer coefficients of the two illumination spectra. Facets
@@ -48,12 +50,12 @@ vec3 studio(vec3 r,float blur) {
 // A vanishingly thin edge transmits the incident light under either sun.
 vec3 opacity(vec3 d,vec3 eye,float chromium) {
     vec3 axis = abs(d)*0.63+abs(eye)*0.37;
-    float blue = clamp(tone*0.84+0.68*axis.x-0.31*axis.y+0.21*(chromium-0.5),0.0,1.0);
-    vec3 day = mix(vec3(3.43,0.67,1.91),vec3(4.46,0.90,0.93),blue);
-    vec3 ruby = mix(vec3(0.67,4.52,2.77),vec3(0.82,4.27,1.56),blue);
+    float blue = clamp(tone*0.82+0.91*axis.x-0.69*axis.y+0.37*(chromium-0.5),0.0,1.0);
+    vec3 day = mix(vec3(3.14,0.82,2.01),vec3(5.18,1.16,1.04),blue);
+    vec3 ruby = mix(vec3(0.76,4.74,2.98),vec3(0.98,4.09,1.51),blue);
     float change = lamp+lamp*(1.0-lamp)*(axis.x-axis.y)*0.69;
     vec3 sigma = mix(day,ruby,change);
-    return sigma*(0.78+0.31*axis.z+0.33*chromium);
+    return sigma*(0.73+0.29*axis.z+0.56*chromium);
 }
 
 vec2 cloud_at(vec3 p,float seed) {
@@ -78,7 +80,10 @@ void fragment() {
     float etch = (0.12+wear)*(0.18+0.79*skin.b+0.29*length(face)) + nick;
     float cosine = clamp(dot(eye,n),0.0,1.0);
     vec3 bend = (skin.r-0.5)*u+(skin.g-0.5)*v;
-    bend = bend*(0.115*etch+0.18*nick)+local_p*(0.033+0.064*wear);
+    float cutline = face.y*143.0+1.9*skin.b+salt*4.7;
+    float step_slope = sin(cutline)+0.49*sin(cutline*0.41+4.0*skin.b);
+    bend = bend*(0.139*etch+0.26*nick)+local_p*(0.037+0.064*wear);
+    bend += v*(0.011+0.029*wear)*step_slope*smoothstep(0.07,0.67,skin.b);
     n = normalize(n+bend*smoothstep(0.028,0.22,cosine));
     vec3 ray = refract(-eye,n,0.5714);
     vec3 d = ray*ratio;
@@ -126,35 +131,58 @@ void fragment() {
     float rim = max(max(inner.x,inner.y),max(inner.z,(inner.x+inner.y)/habit[id].x));
     float zoning = smoothstep(0.61,0.78,rim+0.083*veil.x);
     float base = 1.0-smoothstep(-0.024,0.74,(strata*site).y/size);
-    float optical = (0.84+0.32*size)*(0.87+0.59*(stain-0.43)+0.21*wear+0.13*zoning+0.12*base);
+    float optical = (0.90+0.46*size)*(0.72+0.94*(stain-0.43)+0.17*wear+0.25*zoning+0.13*base);
+    // Intersect an earlier growth front. Its displaced, partly dissolved
+    // faces form small internal mirrors with their own parallax.
+    vec3 shell = vec3(0.72+0.097*salt,0.74,0.64);
+    vec3 seed = vec3(-0.12+0.23*salt,0.056,0.044);
+    vec3 old = (p-seed)/shell;
+    vec3 rate = d/shell;
+    float entry = max(0.0,-limit(old,-rate,habit[id]));
+    float leave = min(first.w,limit(old,rate,habit[id]));
+    float growth = max(0.0,leave-entry);
+    vec3 wall = old+clamp(entry,0.0,first.w)*rate;
+    vec3 exit_wall = old+clamp(leave,0.0,first.w)*rate;
+    vec2 iron = texture(lattice,0.53*(wall.xy+vec2(-0.29,0.43)*wall.z)+salt).ba;
+    float bands = sin(wall.y*43.0+0.78*iron.x)+0.53*sin(wall.y*103.0+salt);
+    float zone = smoothstep(0.0,0.094,growth)*smoothstep(0.06,0.72,iron.x);
+    sigma *= mix(vec3(1.0),mix(vec3(0.76,1.17,0.82),vec3(1.16,0.88,0.71),lamp),zone);
+    optical = max(0.20,optical+zone*(0.16+0.071*bands)+growth*0.064);
     vec3 attenuation = exp2(-sigma*optical*thickness);
     vec3 tint = exp2(-sigma*0.96);
-    float cloud = smoothstep(0.36,0.91,stain+wear*0.25+base*0.19)*(0.09+0.97*wear);
+    float cloud = smoothstep(0.36,0.91,stain+wear*0.26+base*0.19)*(0.072+0.98*wear);
     vec3 out_n = frame*exit_n;
     vec3 reflected = frame*reflect(last,exit_n);
-    float back = clamp(0.42+0.31*out_n.y-0.25*out_n.x+0.24*reflected.y-0.16*reflected.x
-                       +0.17*(frame*(rear/ratio)).y,0.04,1.0);
+    float back = clamp(0.36+0.43*out_n.y-0.32*out_n.x+0.36*reflected.y-0.24*reflected.x
+                       +0.32*(frame*(rear/ratio)).y,0.04,1.0);
     float key = clamp(0.30+dot(frame*n,vec3(-0.42,0.57,0.17))+0.25*(frame*local_p).y,0.04,1.0);
     float wrap = clamp(0.52+0.41*(frame*(middle/ratio)).y-0.17*(frame*(middle/ratio)).x+0.29*(veil.x-0.5),0.0,1.0);
     vec3 illuminant = mix(vec3(0.93,1.0,1.0),vec3(1.16,0.82,0.63),lamp);
     float critical = 4.0*tir*(1.0-tir);
     vec3 exit_light = studio(normalize(frame*(onward+0.41*rear/ratio)),0.121);
-    vec3 incoming = vec3(0.034+0.64*back*back) + (0.29-0.22*wear)*(1.0-trapped)*exit_light;
+    vec3 escape_dir = normalize(frame*(onward+0.69*rear/ratio));
+    float high_window = smoothstep(0.12,0.37,escape_dir.y-0.36*escape_dir.x);
+    float strip = 1.0-smoothstep(0.14,0.49,abs(escape_dir.x+0.51-0.28*escape_dir.y));
+    float light_pool = 0.041+0.70*back*back+0.34*high_window+0.32*strip;
+    vec3 incoming = vec3(light_pool) + (0.48-0.32*wear)*(1.0-trapped)*exit_light;
     incoming = mix(incoming,through.rgb,through.a*(buried ? 1.0 : 1.0-trapped));
-    float diffuse = (0.09+0.35*wrap)*(0.52+0.74*deep.x);
-    incoming = mix(incoming,vec3(diffuse),clamp(0.07+0.17*wear+0.34*cloud+0.42*critical,0.0,0.80));
+    float diffuse = (0.041+0.36*wrap)*(0.32+0.84*deep.x);
+    incoming = mix(incoming,vec3(diffuse),clamp(0.035+0.19*wear+0.34*cloud+0.47*critical,0.0,0.80));
     vec3 body = attenuation*incoming;
-    body += tint*(1.0-attenuation)*(0.054+0.23*back*back+0.15*cloud+0.051*wrap)*(0.29+key);
-    float field = (shallow.y+0.71*veil.y+0.52*deep.y)*(0.051+0.29*wear);
+    body += tint*(1.0-attenuation)*(0.019+0.22*back*back+0.089*cloud+0.047*wrap)*(0.29+key);
+    float plane_light = 0.13+0.53*abs(wall.x)+0.44*abs(exit_wall.y);
+    float record = zone*plane_light*(0.056+0.14*iron.y+0.089*max(0.0,bands));
+    body += (vec3(0.045)+tint)*record*exp2(-sigma*entry*0.78);
+    float field = (shallow.y+0.71*veil.y+0.52*deep.y)*(0.078+0.42*wear);
     body += (vec3(0.068)+tint*0.76)*field*(0.32+key)*smoothstep(0.0,0.24,thickness);
-    body += (vec3(0.019)+tint*0.058)*cloud*(0.34+key);
+    body += (vec3(0.015)+tint*0.048)*cloud*(0.34+key);
 
     // A partly healed internal fracture with broken flashes along its lip.
     float split = internal_plane(p,d,vec3(-0.41+salt*0.57,1.0,0.47),-0.55+0.62*salt);
     vec3 seam = p+clamp(split,0.0,first.w)*d;
     vec4 fissure = texture(lattice,seam.xz*0.57+salt+0.29);
     float dust = inside_ray(split,first.w)*smoothstep(0.37,0.84,fissure.b+0.19*fissure.a);
-    float flash = (0.036+0.33*fissure.a+0.23*abs(fissure.g-0.5))*(0.27+key);
+    float flash = (0.048+0.64*fissure.a+0.45*abs(fissure.g-0.5))*(0.31+key);
     body += (tint+vec3(0.16))*dust*flash*wear*exp2(-sigma*max(0.0,split)*0.52);
     if (id==0) {
         if (core==1) body = chatoyancy(p,d,eye,first.w,sigma*optical,salt,body);
@@ -164,11 +192,11 @@ void fragment() {
     body *= illuminant;
 
     vec3 mirror = normalize(frame*(reflect(-eye,n)+local_p*size*0.69));
-    float blur = 0.038+0.081*wear+0.11*nick;
+    float blur = 0.026+0.074*wear+0.159*nick;
     float grazing = pow(1.0-cosine,5.0);
     float fresnel = 0.056+0.47*grazing;
     vec3 gloss = studio(mirror,blur)*fresnel*(1.0-0.31*nick-0.15*min(etch,1.0));
-    gloss += illuminant*(0.062*grazing+0.032*nick*skin.b+0.063*length(bend));
+    gloss += illuminant*(0.052*grazing+0.042*nick*skin.b+0.07*length(bend));
     float foot = smoothstep(-0.059,0.36*size,(strata*site).y);
     float grit = 0.24+skin.b+0.27*skin.a;
     body = mix(body,(vec3(0.053)+tint*0.28)*grit*(0.21+key),0.42*nick);
