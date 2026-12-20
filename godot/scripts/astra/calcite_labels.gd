@@ -215,8 +215,6 @@ func _pin(key: String,title: String,source: Batch,id: int,target: Vector3,size_v
                 cost -= 0.27*offset.dot(eye)
             elif inside:
                 cost += _deposit_cost(seam.gems[id],p,n)
-            elif key=="nailheads":
-                cost += 0.54*(1.0-n.dot(seam.gems[id].frame.y))
             for other in grown:
                 var previous: Vector3 = grown[other][0][0]
                 var gap := (p-previous).cross(eye).length()

@@ -15,7 +15,7 @@ enum Deposit { NONE, HEMATITE, OXIDE, MILK, GREEN, PEARL }
 enum Companion { NONE, AZURITE, COPPER }
 const ENABLE_COPPER := true
 const ENABLE_AZURITE := false
-const GROUP_KEYS := ["","","twin","nailheads","iceland_spar","",Atypical.KEY,"floater"]
+const GROUP_KEYS := ["","","twin","","iceland_spar","",Atypical.KEY,"floater"]
 const GROUP_NAMES := ["Dogtooth","Double point","Twin","Nailheads","Iceland spar","Vug",Atypical.LABEL,"Floater"]
 const DEPOSIT_KEYS := ["","phantom","inkspots","zoned","phantom","phantom"]
 const DEPOSIT_NAMES := ["","Phantom","Dark inclusions","Zoned","Phantom","Phantom"]
@@ -58,7 +58,7 @@ func _init(seed_v: int, margin := Vector2.ONE, floating := false) -> void:
     elif h<0.47: group = Group.LANCE
     elif h<0.62: group = Group.TWIN
     elif h<0.77: group = Group.STEPS
-    elif h<0.91: group = Group.SPAR
+    elif h<0.874: group = Group.SPAR
     else: group = Group.VUG
     var pigment := rolls.randf()
     if group==Group.SPAR: body = Body.CLEAR

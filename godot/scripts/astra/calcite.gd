@@ -125,6 +125,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if sites and labels.genes.size()<5: _growths(root,seed_v)
     root.set_meta("astra_genes",labels.genes)
     root.set_meta("grown",labels.grown)
+    root.set_meta("palette",Seam.Body.keys()[seam.body].to_lower())
     root.set_meta("glow",seam.glow)
     return root
 
