@@ -15,11 +15,13 @@ const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 const Sites := preload("res://scripts/astra/quartz_sites.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
+const Plants := preload("res://scripts/astra/life_plants.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var rainbow := Rainbow.new()
 const SHARED := {
+    "bubbles":{"chance":0.08},
     "sprout":{"chance":0.052,"radius":0.15},
     "zoned":{"chance":0.144},
     "irid":{"chance":0.18,"blaze":0.045},
@@ -461,7 +463,7 @@ func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: fl
     body.set_meta("sprout_faces",bud.batch.positions)
     return body
 
-func _growth(root: Node3D, sd: int) -> void:
+func _growth(root: Node3D, sd: int, span: float) -> void:
     if genes.size()>=5 or not crag: return
     var pick := RandomNumberGenerator.new()
     pick.seed = sd ^ 0x29da781
@@ -469,6 +471,11 @@ func _growth(root: Node3D, sd: int) -> void:
     if draw<SHARED.sprout.chance:
         var pin := Sprout.grow(root,sd,_bud,SHARED.sprout.radius,Color.WHITE)
         if not pin.is_empty(): _badge("sprout","Living druse",pin)
+    elif draw<SHARED.sprout.chance+SHARED.bubbles.chance:
+        var pins := Plants.bubbles(root,sd,span)
+        if not pins.is_empty():
+            genes.bubbles="Bubbles"
+            grown.bubbles=pins
 
 func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     _grow(seed_v,share,integ)
@@ -510,8 +517,6 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     companion.finish(root)
     _glass(root,glass)
     _finish_coats(root)
-    _growth(root,seed_v)
-    if guard: _dummy_upload.unlock()
     var quartz := glass.volume()+young.batch.volume()
     var guest := companion.batch.volume()
     var span := AABB()
@@ -520,6 +525,8 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
             span = span.merge(part.get_aabb()) if span.has_volume() else part.get_aabb()
     root.set_meta("mass",{rock=crag.slab.volume()*1.47 if crag else 0.0, min=quartz*2.65+guest*2.16,
         span=span.get_longest_axis_size(), units=quartz+guest})
+    _growth(root,seed_v,span.get_longest_axis_size())
+    if guard: _dummy_upload.unlock()
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)

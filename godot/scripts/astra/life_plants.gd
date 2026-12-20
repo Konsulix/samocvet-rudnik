@@ -2,6 +2,17 @@
 ## on rock, its normal and the radius of an empty vertical cylinder.
 extends RefCounted
 
+const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
+
+static func bubbles(root: Node3D, sd: int, width: float) -> Array:
+    var sites := []
+    for row: Array in root.get_meta("life_spots",[]):
+        if row[2]>=0.009*width: sites.append(row)
+    if sites.is_empty(): return []
+    var pins := Bubbles.grow(root,sd,sites,width/2.5)
+    root.set_meta("life_bubbles",true)
+    return pins
+
 static var groups := {}
 static var pending := {}
 static var lock := Mutex.new()
@@ -184,6 +195,8 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         var r := room(row,slot)
         if r>span*0.0025: sites.append([row[0],row[1],r])
     if sites.is_empty(): return
+    if "bubbles" in kinds and not root.has_meta("life_bubbles"):
+        if not bubbles(root,sd,width).is_empty(): counts.bubbles=40
     for spec: Array in [["fern","fronds",1,0.148],["flowers","flowers",3,0.144],["fungi","mushrooms",4,0.081],["fern","fronds",3,0.11]]:
         if not kinds.has(spec[0]) and not kinds.has(spec[1]): continue
         var parts := samples(spec[1])
