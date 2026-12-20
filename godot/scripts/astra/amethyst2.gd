@@ -52,7 +52,7 @@ const BADGES := {
     "rose_suns":"Rose suns", "gilt_mica":"Gilt mica",
     "atypical":"Atypical habit", "scepter":"Scepter", "rutile":"Rutile",
     "calcite":"Calcite", "barite":"Barite",
-    "cathedral":"Cathedral", "phantom":"Phantom", "fire_plume":"Fire plume", "ametrine":"Ametrine"
+    "crescent":"Crescent", "phantom":"Phantom", "fire_plume":"Fire plume", "ametrine":"Ametrine"
 }
 
 var recipe_v: Dictionary
@@ -166,7 +166,9 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         "bridge": _bridge()
         "sceptre": _sceptre()
         "geode": _geode()
-        "crescent": _crescent()
+        "crescent":
+            _crescent()
+            genes.crescent = BADGES.crescent
     if recipe_v.zone!="":
         var focus := 0.57
         match recipe_v.zone:
@@ -248,12 +250,19 @@ func _nearest(solid: TriangleMesh, batch: Batch, first: int, end: int, aim: Vect
     return choice
 
 func _label() -> TriangleMesh:
-    if pins.is_empty() and not guest and not ("druzy" in common or "silver" in common): return null
+    if pins.is_empty() and not guest and not ("druzy" in common or "silver" in common or bed is Arc): return null
     var solid := TriangleMesh.new()
     var faces := quartz.positions.duplicate()
     if bed: faces.append_array(bed.mesh.positions)
     if guest: faces.append_array(guest.data.positions)
     solid.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*16.0)*faces)
+    if bed is Arc:
+        # Point at the upper horn of the cut, away from the lead inclusion.
+        var shell := (bed as Arc).arc
+        var horn := shell.profile(shell.first+0.36,PI*0.5)
+        var rim := _nearest(solid,bed.mesh,0,bed.mesh.positions.size(),horn)
+        if rim.is_empty(): rim = _nearest(solid,quartz,0,quartz.positions.size(),horn)
+        if not rim.is_empty(): grown.crescent = [rim]
     for key in pins:
         var gem: Point = pins[key][0]
         var focus := gem.foot.lerp(gem.tip(),pins[key][1])
@@ -386,9 +395,8 @@ func _cathedral() -> void:
         var radius := lead.radius*_f(0.199,0.426)
         var start := lead.foot.lerp(lead.tip(),0.16+0.086*s)+across*lead.radius*_f(0.754,0.934)
         var length := lead.high*lead.radius*(0.731-0.457*s)
-        var gem := _point(start,lead.axes.y+across*_f(-0.01,0.111),radius,length,
+        _point(start,lead.axes.y+across*_f(-0.01,0.111),radius,length,
             lead.double_tip,turn+_f(-0.065,0.065),"step")
-        if i==0: _pin("cathedral",gem,0.89)
 
 # A field of young points, grouped into several local colonies. Only the
 # matrix changes when a larger margin of stone is exposed around the vein.
