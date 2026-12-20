@@ -73,6 +73,7 @@ func _run() -> void:
             quit(2)
             return
         await process_frame
+    Engine.time_scale = 2.5
     await create_timer(delay).timeout
     if not is_instance_valid(sample):
         quit(2)
@@ -80,11 +81,13 @@ func _run() -> void:
     await RenderingServer.frame_post_draw
     while not _ready_card():
         if Time.get_ticks_msec()-start>285000:
+            root.get_texture().get_image().save_png(output+"_timeout.png")
             print("ALEX_CARD title still covered")
             quit(2)
             return
         await create_timer(0.35).timeout
         await RenderingServer.frame_post_draw
+    Engine.time_scale = 1.0
     await create_timer(0.79).timeout
     var bounds := AABB()
     for part in sample.get_children():
@@ -98,6 +101,24 @@ func _run() -> void:
     print("GENES ",sample.get_meta("astra_genes"))
     var glass: ShaderMaterial = sample.get_meta("alex_glass")
     await _take("day")
+    _tap()
+    if sample.has_meta("sprout"):
+        await create_timer(2.85).timeout
+        await _take("pulse")
+        await create_timer(2.15).timeout
+    else:
+        await create_timer(2.2).timeout
+    print("TAP ",glass.get_shader_parameter("lamp"))
+    for part in sample.get_children():
+        if part.has_meta("sprout"):
+            print("BUD ",part.material_override.get_shader_parameter("grow_h")," ",part.material_override.get_shader_parameter("lamp"))
+    await _take("lamp")
+    _tap()
+    await create_timer(2.5).timeout
+    print("RETURN ",glass.get_shader_parameter("lamp"))
+    quit()
+
+func _tap() -> void:
     for down: bool in [true,false]:
         var tap := InputEventMouseButton.new()
         tap.button_index=MOUSE_BUTTON_LEFT
@@ -105,10 +126,3 @@ func _run() -> void:
         tap.position=Vector2(193,361)
         tap.global_position=tap.position
         root.push_input(tap,true)
-    await create_timer(5.45 if sample.has_meta("sprout") else 1.8).timeout
-    print("TAP ",glass.get_shader_parameter("lamp"))
-    for part in sample.get_children():
-        if part.has_meta("sprout"):
-            print("BUD ",part.material_override.get_shader_parameter("grow_h")," ",part.material_override.get_shader_parameter("lamp"))
-    await _take("lamp")
-    quit()
