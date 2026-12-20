@@ -28,7 +28,7 @@ func include(label: String,addition: Batch) -> void:
 func _blocked(p: Vector3,direction: Vector3,ignore: TriangleMesh = null) -> bool:
     var start := (p+direction*0.0007)*K
     var end := start+direction*(K*5.5)
-    if ignore!=bed.skin and not bed.skin.intersect_segment(start,end).is_empty():
+    if bed and ignore!=bed.skin and not bed.skin.intersect_segment(start,end).is_empty():
         return true
     if ignore!=ore and not ore.intersect_segment(start,end).is_empty():
         return true

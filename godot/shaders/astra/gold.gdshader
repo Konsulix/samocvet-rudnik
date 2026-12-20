@@ -6,6 +6,7 @@ render_mode cull_back, unshaded;
 // as the specimen turns. Rough areas see broader, softer light sources.
 uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
 uniform mat3 strata;
+uniform bool loose = false;
 uniform vec4 assay; // age, fineness, oxide abundance in pits, phase
 uniform float alloy_scale; // inverse growth height, zero in pure Au
 uniform vec4 film; // contact and radius of the iridescent sulphide
@@ -152,7 +153,7 @@ void fragment() {
     // Gold that breaks through the opposite face is outside the rock,
     // even though it lies below the main contact plane.
     float reverse = smoothstep(0.13,0.35,-height);
-    float open = max(smoothstep(-0.06,0.21,height),0.88*reverse);
+    float open = loose ? 1.0 : max(smoothstep(-0.06,0.21,height),0.88*reverse);
     float sky = clamp(COLOR.g*(0.46+0.54*open)*(1.0-0.58*pit),0.09,1.0);
     vec3 bounce = mix(f0,vec3(1.0),0.29)*(incident*0.32+vec3(0.19,0.16,0.11));
     incident = mix(incident,bounce,0.81*smoothstep(0.09,0.88,hits.r));

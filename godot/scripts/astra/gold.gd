@@ -46,6 +46,10 @@ var bed: Lode
 var smith: Gold
 
 static func rock_share(seed_v: int) -> Dictionary:
+    return _share(seed_v,traits(seed_v).habit)
+
+static func _share(seed_v: int,habit_id: int) -> Dictionary:
+    if habit_id==Habit.PLACER: return {kind="none",open=0.0}
     # Rounded exposed areas from 3,055 bed-normal rays on seeds 1–512.
     return RockShare.roll(seed_v ^ 0x2b70d3cd,Vector3(0.37,0.57,0.73))
 
@@ -84,6 +88,7 @@ static func traits(seed_v: int) -> Dictionary:
         elif ENABLE_GARNET: companion = "garnet"
     elif cohabit>=0.37 and cohabit<0.48 and not alloy and ENABLE_CELESTINE:
         companion = "celestine"
+    if habit_id==Habit.PLACER: companion = ""
     # A single late event on the exposed gold. Preserve the original
     # alloy, habit and rock draws, including their order.
     var late := RandomNumberGenerator.new()
@@ -96,7 +101,7 @@ static func traits(seed_v: int) -> Dictionary:
             if event<0.31: growth = "comb"
             elif event<0.46: growth = "silk"
     var deposit := ""
-    if not alloy and growth.is_empty() and companion.is_empty():
+    if habit_id!=Habit.PLACER and not alloy and growth.is_empty() and companion.is_empty():
         var weather := RandomNumberGenerator.new()
         weather.seed = seed_v ^ 0x794ab23
         var common := Inclusions.draw(weather,SHARED,0.0,Vector3.ZERO,false)
@@ -109,35 +114,17 @@ func _make(seed_v: int,integ: int) -> Node3D:
     rng.seed = seed_v ^ 0x4299c161
     var root := Node3D.new()
     root.name = TITLE
-    var share := rock_share(seed_v)
-    root.set_meta("rock_share",share)
     var picks := traits(seed_v)
     habit = picks.habit
+    var share := _share(seed_v,habit)
+    root.set_meta("rock_share",share)
     var hopper: bool = picks.hopper
     var eye: bool = picks.eye
     var alloy: bool = picks.alloy
     var palette: int = picks.palette
     hand = -1.0 if rng.randf()<0.5 else 1.0
-    var tilt := _f(-0.32,0.32)
-    var pitch := _f(0.17,0.39)
-    var frame := Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.17,0.18))
-    # A thin leaf, a hollow wire nest and a solid nugget cast very
-    # different footprints. Keep similar margins around each of them.
-    var span := Vector2(1.26,0.90)
-    if share.kind=="compact":
-        span = Vector2(0.656,0.449)
-    elif share.kind=="medium":
-        span = Vector2(0.935,0.64)
-    if habit==Habit.OCTAHEDRA or habit==Habit.PLACER:
-        span += Vector2(0.111,0.083)
-    var size := Vector3(span.x*_f(0.96,1.10),_f(0.41,0.68),span.y*_f(0.9,1.12))
-    if share.kind=="compact":
-        size.y *= 0.79
-    if habit==Habit.REEF:
-        tilt = hand*_f(0.52,1.05)
-        frame = Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,_f(1.02,1.39))
-        size = Vector3(0.49+span.x*0.76,_f(0.39,0.62),span.y*0.89)
-    bed = Lode.new(seed_v,frame,size,palette,habit==Habit.REEF)
+    if habit!=Habit.PLACER:
+        _make_bed(seed_v,share,palette)
     smith = Gold.new(seed_v,bed)
     var cluster := Branches.new(seed_v,smith,bed,hand)
     match habit:
@@ -171,7 +158,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
     elif picks.growth=="irid":
         _pin("irid","Rainbow film",cluster.main)
     var primary_end := smith.positions.size()
-    if habit!=Habit.REEF:
+    if bed and habit!=Habit.REEF:
         _scatter()
     if integ<88:
         smith.fracture(integ,hand)
@@ -198,17 +185,21 @@ func _make(seed_v: int,integ: int) -> Node3D:
     var grown := sites.labels(targets)
     if not picks.deposit.is_empty():
         accessory = _deposit(seed_v,picks.deposit,root,sites,grown,cluster.main)
-    Ledges.new(root,seed_v,sites,smith.positions,accessory)
-    var field := Field.new(smith.positions,bed.rock.positions,accessory)
+    if bed:
+        Ledges.new(root,seed_v,sites,smith.positions,accessory)
+    else:
+        root.set_meta("life_area",[])
+        root.set_meta("life_spots",[])
+    var field := Field.new(smith.positions,bed.rock.positions if bed else PackedVector3Array(),accessory)
     if bloom:
         bloom.finish(root,companion,field)
-    bed.finish(root,field,SHARED.limonite if genes.has("limonite") else {})
+    if bed: bed.finish(root,field,SHARED.limonite if genes.has("limonite") else {})
     var film := Vector4.ZERO
     if grown.has("irid"):
         # Centre the deposition on an exposed patch of metal, even when
         # a younger crystal obscures the original point of nucleation.
         var p: Vector3 = grown.irid[0][0]
-        film = Vector4(p.x,p.y,p.z,(0.29+0.15*bed.width)*1.118) # (20.12, owner) +25 % area
+        film = Vector4(p.x,p.y,p.z,(0.29+0.15*(bed.width if bed else 0.81))*1.118) # (20.12, owner) +25 % area
     smith.metal(root,alloy_scale,field,film)
     # Gold's contract uses raw mineral volume for units. Only substantial
     # bodies contribute to it. Thin coatings still affect the outer span.
@@ -219,12 +210,34 @@ func _make(seed_v: int,integ: int) -> Node3D:
         if part is MeshInstance3D:
             var box: AABB = part.get_aabb()
             bounds = bounds.merge(box) if bounds.has_volume() else box
-    root.set_meta("mass",{rock=bed.rock.volume()*1.47,min=mineral*MINERAL_K,
+    root.set_meta("mass",{rock=bed.rock.volume()*1.47 if bed else 0.0,min=mineral*MINERAL_K,
             span=bounds.get_longest_axis_size(),units=mineral})
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
+
+func _make_bed(seed_v: int,share: Dictionary,palette: int) -> void:
+    var tilt := _f(-0.32,0.32)
+    var pitch := _f(0.17,0.39)
+    var frame := Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.17,0.18))
+    # A thin leaf, a hollow wire nest and a solid cluster cast very
+    # different footprints. Keep similar margins around each of them.
+    var span := Vector2(1.26,0.90)
+    if share.kind=="compact":
+        span = Vector2(0.656,0.449)
+    elif share.kind=="medium":
+        span = Vector2(0.935,0.64)
+    if habit==Habit.OCTAHEDRA:
+        span += Vector2(0.111,0.083)
+    var size := Vector3(span.x*_f(0.96,1.10),_f(0.41,0.68),span.y*_f(0.9,1.12))
+    if share.kind=="compact":
+        size.y *= 0.79
+    if habit==Habit.REEF:
+        tilt = hand*_f(0.52,1.05)
+        frame = Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,_f(1.02,1.39))
+        size = Vector3(0.49+span.x*0.76,_f(0.39,0.62),span.y*0.89)
+    bed = Lode.new(seed_v,frame,size,palette,habit==Habit.REEF)
 
 # Group nearby metal triangles as growth polygons. The shared module
 # embeds each quartz point in the actual curved or stepped surface.
@@ -287,23 +300,21 @@ func _deposit(seed_v: int,key: String,root: Node3D,sites: Sites,grown: Dictionar
     return grains.positions
 
 func _scatter() -> void:
-    var placer := habit==Habit.PLACER
-    var count := rng.randi_range(7,13) if placer else rng.randi_range(15,26)
+    var count := rng.randi_range(15,26)
     for i in count:
         var x := _f(-0.64,0.64)
         var z := bed.fault*x+_f(-0.24,0.24)
-        var r := _f(0.019,0.072) if placer else _f(0.027,0.133)
+        var r := _f(0.027,0.133)
         var basis := bed.frame*Basis.from_euler(Vector3(_f(-0.82,0.86),_f(0.0,TAU),_f(-0.71,0.72)))
         for j in rng.randi_range(2,5):
             var p := bed.point(x+_f(-r,r),z+_f(-r,r))
             var size := Vector3(_f(0.62,1.34),_f(0.7,1.74),_f(0.47,0.89))*r
-            if placer or rng.randf()<0.63:
+            if rng.randf()<0.63:
                 smith.clot(p,basis,size*_f(0.68,0.97),_f(0.35,0.89),0.92)
             else:
                 smith.bud(p,basis,size,_f(0.27,0.89),0,0.91)
             r *= 0.76
-    if not placer:
-        _rootlets()
+    _rootlets()
 
 # Short slips of free gold track the quartz fracture away from a real
 # root. They alternate between low, worn flakes and buried pinches.

@@ -65,7 +65,7 @@ func eye_area(rock: TriangleMesh,minerals: TriangleMesh,marker: Vector3) -> int:
         for i in SIDE:
             var origin := vertical*(0.39+(j-55)*STEP)+Vector3.RIGHT*((i-55)*STEP)
             var p := origin*SCALE
-            if rock.intersect_segment(p+axis,p-axis).is_empty() and minerals.intersect_segment(p+axis,p-axis).is_empty():
+            if (not rock or rock.intersect_segment(p+axis,p-axis).is_empty()) and minerals.intersect_segment(p+axis,p-axis).is_empty():
                 mask[j*SIDE+i] = 1
     var best := 0
     var pin := Vector2(marker.x,marker.dot(vertical))
@@ -111,7 +111,12 @@ func compare(first: Node3D,second: Node3D) -> void:
 func inspect(thing: Node3D) -> void:
     var share := Generator.rock_share(seed_id)
     check(thing.name==Generator.TITLE and thing.get_meta("rock_share")==share,"identity")
-    check(share.kind in ["compact","medium","wide"] and share.open>0.0 and share.open<1.0,"rock_share")
+    var picks := Generator.traits(seed_id)
+    var loose: bool = picks.habit==Generator.Habit.PLACER
+    if loose:
+        check(share=={kind="none",open=0.0},"river rock share")
+    else:
+        check(share.kind in ["compact","medium","wide"] and share.open>0.0 and share.open<1.0,"rock_share")
     var genes: Dictionary = thing.get_meta("astra_genes")
     var grown: Dictionary = thing.get_meta("grown")
     check(genes.size()==grown.size() and genes.size() in range(1,6),"badge count")
@@ -135,7 +140,8 @@ func inspect(thing: Node3D) -> void:
             var material := child.mesh.surface_get_material(0) as ShaderMaterial
             frame = material.get_shader_parameter("strata").transposed()
         else:
-            parts[child.get_meta("gene","Au")] = surface(v)
+            var label: String = "Au" if child.name=="NativeGold" else child.get_meta("gene",picks.companion)
+            parts[label] = surface(v)
             all_minerals.append_array(v)
     var tris := int(size/3.0)
     check(tris<200000,"triangle budget")
@@ -166,13 +172,13 @@ func inspect(thing: Node3D) -> void:
                 smallest_eye = seed_id
             if area_px<7: print("GOLD narrow ",seed_id," eye pixels ",area_px)
             check(area_px>0,"no hole visible by river eye")
-        var subject: TriangleMesh = parts.get(key,parts["Au"])
+        var subject: TriangleMesh = host if key=="limonite" else parts.get(key,parts["Au"])
         var hit := subject.intersect_segment((p+n*0.001)*SCALE,(p-n*0.001)*SCALE)
         check(not hit.is_empty() and (hit.position/SCALE).distance_to(p)<0.0011,"off surface "+key)
         var start := (p+VIEW*0.001)*SCALE
         var end := start+VIEW*5.0*SCALE
         labels += 1
-        if not host.intersect_segment(start,end).is_empty() or not mineral.intersect_segment(start,end).is_empty():
+        if (host and not host.intersect_segment(start,end).is_empty()) or not mineral.intersect_segment(start,end).is_empty():
             blocked += 1
             print("GOLD hidden ",seed_id," ",key)
         for q in old:
@@ -184,7 +190,10 @@ func inspect(thing: Node3D) -> void:
     var area: Array = thing.get_meta("life_area")
     var slot: Dictionary = thing.get_meta("companion_slot",{})
     var radius := 0.0
-    if slot.is_empty():
+    if loose:
+        check(not host and thing.get_child_count()==1,"loose nugget")
+        check(spots.is_empty() and area.is_empty() and not thing.has_meta("companion_slot"),"river ledges")
+    elif slot.is_empty():
         no_slot += 1
         print("GOLD no slot ",seed_id)
     else:
@@ -209,11 +218,18 @@ func inspect(thing: Node3D) -> void:
         check(mineral.intersect_segment(start,high_point).is_empty(),"covered ledge")
         check(host.intersect_segment(start,high_point).is_empty(),"hidden ledge")
         check(not host.intersect_segment(start,(p-Vector3.UP*0.0008)*SCALE).is_empty(),"missing support")
-    var open := exposure(host,mineral,frame)
+    var open := exposure(host,mineral,frame) if host else 0.0
     var stats: Vector2 = coverage.get(share.kind,Vector2.ZERO)
     coverage[share.kind] = stats+Vector2(open,1)
     var mass: Dictionary = thing.get_meta("mass")
-    check(mass.rock>0 and mass.min>0 and mass.span>0 and mass.units>0,"mass")
+    if loose:
+        var ore := Generator.Batch.new()
+        ore.positions = all_minerals
+        check(mass.rock==0.0 and is_equal_approx(mass.units,ore.volume()),"river volume")
+        check(is_equal_approx(mass.min,mass.units*Generator.MINERAL_K),"river weight")
+    else:
+        check(mass.rock>0,"rock weight")
+    check(mass.min>0 and mass.span>0 and mass.units>0,"mass")
     print("GOLD ",seed_id," ",share.kind," ",genes.keys()," ",tris," open %.2f"%open)
     count += 1
 

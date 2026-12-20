@@ -18,7 +18,6 @@ var active := PackedInt32Array()
 var quads := PackedInt32Array()
 var field := FastNoiseLite.new()
 var pose: Basis
-var origin: Vector3
 var window := Vector3.ZERO
 var rim := Vector3.ZERO
 
@@ -32,20 +31,21 @@ func _init(seed_v: int, cluster: Branches, eye: bool) -> void:
     if eye:
         # Keep the washed tunnel roughly parallel to the viewing direction.
         pose = Basis(Vector3.RIGHT,-0.19)*Basis(Vector3.UP,_f(-0.079,0.079))*Basis(Vector3.BACK,_f(-0.46,0.46))
-    var foot := cluster.bed.point(_f(-0.16,0.13),_f(-0.12,0.09))
+    # Preserve the shape stream after removing the two bed coordinates.
+    rng.randf()
+    rng.randf()
     var geometry := RandomNumberGenerator.new()
     geometry.seed = seed_v ^ 0x70123d55
     pose.x *= geometry.randf_range(0.90,1.26)
     pose.y *= geometry.randf_range(0.81,1.12)
-    origin = foot+pose.y*geometry.randf_range(0.33,0.49)
     _carve(eye)
     _connect()
     _net()
+    _polish()
     _skin(cluster)
-    cluster.main = origin+pose*Vector3(0,-0.17,0.39)
-    cluster.tip = origin+pose*Vector3(0,0.49,0.13)
-    rim = origin+pose*(window+Vector3(0,0.185,0.17))
-    cluster.bed.shade(foot,0.48)
+    cluster.main = pose*Vector3(0,-0.17,0.39)
+    cluster.tip = pose*Vector3(0,0.49,0.13)
+    rim = pose*(window+Vector3(0,0.185,0.17))
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -108,7 +108,7 @@ func _carve(eye: bool) -> void:
         window = Vector3(twist*0.56+_f(-0.064,0.064),_f(0.086,0.264),0.0)
         _stamp(window,Vector3(_f(0.129,0.203),_f(0.141,0.22),1.31),0.047,true)
         _stamp(window+Vector3(0.104,-0.061,0.0),Vector3(0.125,0.095,0.87),0.038,true)
-    var amp := _f(0.047,0.136)
+    var amp := _f(0.035,0.095)
     for k in range(1,Z-1):
         for j in range(1,N-1):
             var idx := k*SLICE+j*N
@@ -117,7 +117,7 @@ func _carve(eye: bool) -> void:
                 if absf(volume[idx])<0.153:
                     var swell := field.get_noise_3d(i,j,k)
                     var pits := field.get_noise_3d(2.57*i,2.57*j,2.57*k)
-                    volume[idx] += amp*(swell+0.38*pits)
+                    volume[idx] += amp*(swell+0.23*pits)
 
 # Remove any completely detached pinpoints left by a cut.
 func _connect() -> void:
@@ -173,7 +173,25 @@ func _net() -> void:
                     _crossing(i,i+SLICE,1,N,Vector3(x,y,z),Vector3.BACK)
                 i += 1
     for i in active:
-        coords[i] = origin+pose*((coords[i]/weight[i]-MID)/UNIT)
+        coords[i] = pose*((coords[i]/weight[i]-MID)/UNIT)
+
+# Round the lips of pits before calculating normals. Work along the
+# surface so opposing sides of the washed tunnel never fuse.
+func _polish() -> void:
+    for pass_id in 2:
+        var sums := PackedVector3Array()
+        sums.resize(TOTAL)
+        for i in range(0,quads.size(),4):
+            var a := quads[i]
+            var b := quads[i+1]
+            var c := quads[i+2]
+            var d := quads[i+3]
+            sums[a] += coords[b]
+            sums[b] += coords[c]
+            sums[c] += coords[d]
+            sums[d] += coords[a]
+        for i in active:
+            coords[i] = coords[i].lerp(sums[i]/weight[i],0.72)
 
 func _skin(cluster: Branches) -> void:
     var normals := PackedVector3Array()
@@ -202,11 +220,9 @@ func _skin(cluster: Branches) -> void:
         var curvature := (mean-coords[i]).dot(n)*UNIT
         light[i] = 1.0-0.56*smoothstep(-0.025,0.24,curvature)
         normals[i] = n
-        coords[i] = coords[i].lerp(mean,0.38)
-        if i%5==0:
-            cluster.bed.shade(coords[i],0.091)
+        coords[i] = coords[i].lerp(mean,0.64)
     var skin := cluster.smith
-    var rough := _f(0.35,0.78)
+    var rough := _f(0.27,0.59)
     for i in range(0,quads.size(),4):
         var a := quads[i]
         var b := quads[i+1]
