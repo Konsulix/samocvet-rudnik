@@ -10,6 +10,7 @@ const Mica := preload("res://scripts/astra/alex_mica.gd")
 const Matrix := preload("res://scripts/astra/alex_matrix.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const CAPACITY := 12
+const ENABLE_COMPANIONS := false
 
 enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO }
 enum Core { PLAIN, SILK, SUN, FERN }
@@ -38,13 +39,15 @@ static func rock_share(seed_v: int) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x201ae891,Vector3(0.27,0.52,0.71))
 
 static func set_lamp(root: Node3D, k: float) -> void:
+    # Absolute input, including when a new tween takes over mid-transition.
     if is_instance_valid(root):
+        var level := clampf(k,0.0,1.0)
         var glass := root.get_meta("alex_glass",null) as ShaderMaterial
         if glass:
-            glass.set_shader_parameter("lamp",clampf(k,0.0,1.0))
+            glass.set_shader_parameter("lamp",level)
         if root.has_meta("alex_associate"):
             var associate := root.get_meta("alex_associate") as ShaderMaterial
-            associate.set_shader_parameter("lamp",clampf(k,0.0,1.0))
+            associate.set_shader_parameter("lamp",level)
 
 static func build(seed_v: int) -> Node3D:
     return new()._grow(seed_v)
@@ -102,8 +105,9 @@ func _grow(seed_v: int) -> Node3D:
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
     Mica.new(seed_v,bed,gems)
     _assemble(root)
-    var satellite := Companion.new(seed_v,bed,gems,share.kind)
-    satellite.finish(root,genes,grown)
+    if ENABLE_COMPANIONS:
+        var satellite := Companion.new(seed_v,bed,gems,share.kind)
+        satellite.finish(root,genes,grown)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     return root

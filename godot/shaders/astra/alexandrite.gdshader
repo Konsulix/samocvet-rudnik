@@ -57,8 +57,10 @@ vec3 opacity(vec3 d,vec3 eye,float chromium) {
     // green at different incident powers. This stays monotone at all
     // orientations and returns the original spectra at both end stops.
     float split = axis.x-axis.y+0.38*(chromium-0.5);
-    float power = lamp*exp2(clamp(4.35*split,-2.97,2.97));
-    float change = power/(power+1.0-lamp);
+    // Ease the steep response of strongly polarised faces near either end.
+    float level = smoothstep(0.0,1.0,lamp);
+    float power = level*exp2(clamp(4.35*split,-2.97,2.97));
+    float change = power/(power+(1.0-level));
     vec3 sigma = mix(day,ruby,change);
     sigma.b *= 1.0-0.39*change*(1.0-change);
     return sigma*(0.75+0.29*axis.z+0.56*chromium);
