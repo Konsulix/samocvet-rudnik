@@ -41,10 +41,10 @@ var spins := PackedVector4Array()
 var axes := PackedVector4Array()
 var chips := PackedVector4Array()
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
-func _make(seed_v: int) -> Node3D:
+func _make(seed_v: int, integ := 100) -> Node3D:
     seam = Seam.new(seed_v)
     _draw_shared(seed_v)
     var root: Node3D = Enhydro.new() if "enhydro" in shared else Node3D.new()
@@ -53,16 +53,18 @@ func _make(seed_v: int) -> Node3D:
     grit.seed = seed_v ^ 0x7d21295
     grit.frequency = 3.2
     grit.fractal_octaves = 2
-    var glass := Batch.new()
-    for i in seam.gems.size():
-        var gem := seam.gems[i]
-        _pack(gem)
-        gem.emit(glass,i,grit)
     growth = Growth.new(seed_v,seam)
     if seam.companion!=Seam.Companion.NONE:
         guest = Companion.new(seed_v,growth)
         guest.finish(root,VEILS)
     growth.grow()
+    if integ<88:
+        _damage(seed_v,integ)
+    var glass := Batch.new()
+    for i in seam.gems.size():
+        var gem := seam.gems[i]
+        _pack(gem)
+        gem.emit(glass,i,grit)
     labels = Labels.new(glass,growth,guest)
     _inclusions(root,glass)
     seam.bed.bake(growth.young)
@@ -90,6 +92,14 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("glow",seam.glow)
     return root
 
+func _damage(seed_v: int, integ: int) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_v ^ 0x7ad0f13
+    var stage := 1 if integ>=70 else (2 if integ>=50 else 3)
+    for i in mini(seam.gems.size(),stage+1):
+        var level := stage if i==0 or (stage==3 and i==1) else maxi(1,stage-i)
+        seam.gems[i].break_corner(level,rng.randf_range(0.33,0.68),seam.hand if i%2==0 else -seam.hand)
+
 func _pack(gem: Habit) -> void:
     var o := gem.center
     var q := gem.frame.transposed().get_rotation_quaternion()
@@ -101,12 +111,14 @@ func _pack(gem: Habit) -> void:
         var v := gem.axes[k]
         axes.append(Vector4(v.x,v.y,v.z,attr[k]))
     chips.append_array(gem.cuts)
+    for i in 2-gem.fresh:
+        chips.append(Vector4(0,0,0,8))
 
 func _bind(mat: ShaderMaterial) -> void:
     cores.resize(Seam.MAX_GEMS)
     spins.resize(Seam.MAX_GEMS)
     axes.resize(3*Seam.MAX_GEMS)
-    chips.resize(2*Seam.MAX_GEMS)
+    chips.resize(4*Seam.MAX_GEMS)
     mat.set_shader_parameter("cores",cores)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("axes",axes)
@@ -200,7 +212,7 @@ func _surface(root: Node3D, sd: int, glass: Batch, host: ShaderMaterial) -> void
         var facets: Array[Facets] = []
         for gem in seam.gems:
             var faces := Facets.new(gem.center,gem.frame,gem.radius)
-            for i in gem.faces.size():
+            for i in gem.faces.size()-gem.fresh:
                 faces.add(gem.faces[i],gem.planes[i].normal)
             facets.append(faces)
         var windows := {}

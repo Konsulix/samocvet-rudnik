@@ -18,6 +18,7 @@ var cuts := PackedVector4Array()
 var planes: Array[Plane] = []
 var faces: Array[PackedVector3Array] = []
 var footprint := 0.0
+var fresh := 0
 
 # Each v gives six half-spaces |dot(p, R_y(120° i) v)| <= 1.
 # Two opposed sets of steep planes produce scalene triangles. Varying
@@ -162,6 +163,24 @@ func finish(rng: RandomNumberGenerator, boundary: Plane, lower: Plane) -> void:
         for p in poly:
             footprint = maxf(footprint,p.length()*radius)
 
+# Late impacts clip the finished solid, after natural wear and seating.
+# The same two new planes are sent to both ray paths and contact shading.
+func break_corner(stage: int, slope: float, side: float) -> void:
+    var front := frame.transposed()*Vector3.BACK
+    var top := Vector3.UP
+    if kind==Form.RHOMB:
+        top = frame.transposed()*Vector3(0.52*side,1,0.12).normalized()
+    var across := top.cross(front).normalized()
+    var direction := (top+front*slope+across*side*0.28).normalized()
+    var reach := support(direction)
+    var depth: Array[float] = [0.0,0.079,0.33,0.74]
+    _cut(direction,reach*(1.0-depth[stage]))
+    fresh += 1
+    if stage>1:
+        var bevel := (direction+front*0.57-across*side*0.61).normalized()
+        _cut(bevel,support(bevel)*(0.86 if stage==2 else 0.64))
+        fresh += 1
+
 func to_root(p: Vector3) -> Vector3:
     return center+frame*(p*radius)
 
@@ -213,7 +232,7 @@ func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
     batch.scale = radius
     batch.height = length_y
     var uv := Vector2(index,radius)
-    var ordinary := planes.size() - (1 if cuts[0].w<8 else 0) - (1 if cuts[1].w<8 else 0)
+    var ordinary := planes.size() - fresh - (1 if cuts[0].w<8 else 0) - (1 if cuts[1].w<8 else 0)
     var edge := (0.0039+0.008*wear)*(0.82+0.49*tone)
     for i in faces.size():
         var poly := faces[i]
@@ -225,6 +244,8 @@ func emit(batch: Batch, index: int, grit: FastNoiseLite) -> void:
             mid += p
         mid /= float(poly.size())
         var tint := Color(tone,wear,0.37 if i>=ordinary else 0.0,fposmod(0.75488*i+tone,1.0))
+        if i>=faces.size()-fresh:
+            tint.g = 0.94
         var lip := PackedVector3Array()
         var inner := PackedVector3Array()
         for j in poly.size():

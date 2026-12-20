@@ -20,8 +20,10 @@ vec4 escape(vec3 p,vec3 d,int i,mat3 a,mat3 b,mat3 c) {
     limit_triplet(p,d,a,hit);
     limit_triplet(p,d,b,hit);
     limit_triplet(p,d,c,hit);
-    limit_chip(p,d,chips[2*i],hit);
-    limit_chip(p,d,chips[2*i+1],hit);
+    limit_chip(p,d,chips[4*i],hit);
+    limit_chip(p,d,chips[4*i+1],hit);
+    limit_chip(p,d,chips[4*i+2],hit);
+    limit_chip(p,d,chips[4*i+3],hit);
     return vec4(normalize(hit.xyz),max(0.0001,hit.w));
 }
 
@@ -170,8 +172,10 @@ vec4 scene_ray(vec3 p,vec3 d,int owner) {
         if (span.y<=span.x || span.x>=nearest) continue;
         span = overlap(span,slab(v,f,triplet(axes[3*i+1].xyz),1.0));
         span = overlap(span,slab(v,f,triplet(axes[3*i+2].xyz),1.0));
-        span = trim(span,v,f,chips[2*i]);
-        span = trim(span,v,f,chips[2*i+1]);
+        span = trim(span,v,f,chips[4*i]);
+        span = trim(span,v,f,chips[4*i+1]);
+        span = trim(span,v,f,chips[4*i+2]);
+        span = trim(span,v,f,chips[4*i+3]);
         if (span.y>span.x && span.x<nearest) {
             nearest = span.x;
             found = i;

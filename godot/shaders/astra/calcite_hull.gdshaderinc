@@ -3,7 +3,7 @@
 uniform vec4 cores[10];     // centre and radius
 uniform vec4 spins[10];     // specimen -> crystal
 uniform vec4 axes[30];      // xyz = normal / distance, w = bound and cleavage ratios
-uniform vec4 chips[20];
+uniform vec4 chips[40];
 uniform int count;
 
 vec3 unspin(vec4 q, vec3 v) {
@@ -29,9 +29,11 @@ float least(vec3 a) { return min(min(a.x,a.y),a.z); }
 float box_distance(vec3 p,int i) {
     vec3 q = max(abs(p*primary(i)),abs(p*triplet(axes[3*i+1].xyz)));
     q = max(q,abs(p*triplet(axes[3*i+2].xyz)));
-    float a = dot(chips[2*i],vec4(p,-1.0));
-    float b = dot(chips[2*i+1],vec4(p,-1.0));
-    return max(greatest(q)-1.0,max(a,b));
+    float a = dot(chips[4*i],vec4(p,-1.0));
+    float b = dot(chips[4*i+1],vec4(p,-1.0));
+    float c = dot(chips[4*i+2],vec4(p,-1.0));
+    float d = dot(chips[4*i+3],vec4(p,-1.0));
+    return max(greatest(q)-1.0,max(max(a,b),max(c,d)));
 }
 
 float proximity(vec3 point,int owner) {
