@@ -1,5 +1,4 @@
-## Two opaque associates. A fan of densely clouded vein quartz, or a
-## botryoidal copper crust made of overlapping, irregular hemispheres.
+## Opaque associates and faceted crystals sharing a single exposed ledge.
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -12,6 +11,8 @@ var rng := RandomNumberGenerator.new()
 var pin := Vector3.ZERO
 var title: String
 var copper: bool
+var cuts := PackedVector3Array()
+var faces: Array[PackedVector3Array] = []
 
 func _init(seed_v: int,key: String,sites: Sites) -> void:
     rock = sites.bed
@@ -21,6 +22,11 @@ func _init(seed_v: int,key: String,sites: Sites) -> void:
     var normal: Vector3 = slot.normal
     var scale_v: float = slot.size
     copper = key=="chrysocolla"
+    if key=="garnet" or key=="celestine":
+        title = "Garnet" if key=="garnet" else "Celestine"
+        _pocket(point,normal,scale_v,key=="garnet")
+        sites.include(key,grain)
+        return
     if copper:
         title = "Chrysocolla"
         _pillow(point,normal,scale_v)
@@ -227,10 +233,96 @@ func _lobe(p: Vector3,frame: Basis,r: float,tone: float) -> void:
         prev_n = norms
     rock.shade(p,r*1.22,0.83)
 
-func finish(parent: Node3D,key: String) -> void:
+func finish(parent: Node3D,key: String,field: RefCounted) -> void:
     var material := ShaderMaterial.new()
+    if not cuts.is_empty():
+        material.shader = load("res://shaders/astra/gold_gems.gdshader")
+        material.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
+        material.set_shader_parameter("cuts",cuts)
+        material.set_shader_parameter("red",key=="garnet")
+        field.bind(material)
+        grain.finish(parent,title,material,key)
+        return
     material.shader = load("res://shaders/astra/gold_companion.gdshader")
     material.set_shader_parameter("fields",load("res://assets/astra/gold_etch.png"))
     material.set_shader_parameter("copper",copper)
     material.set_shader_parameter("phase",rock.phase)
     grain.finish(parent,"Chrysocolla" if copper else "VeinQuartz",material,key)
+
+# A pair of opposite planes per vector, shared with the exit-ray shader.
+# Intersect the other slabs with a square on each face just once per pocket.
+func _habit(red: bool) -> void:
+    if red:
+        var cut := _f(1.09,1.26)
+        cuts = PackedVector3Array([Vector3(cut,0,0),Vector3(0,cut,0),Vector3(0,0,cut),
+                Vector3(1,1,0),Vector3(1,-1,0),Vector3(1,0,1),Vector3(1,0,-1),
+                Vector3(0,1,1),Vector3(0,1,-1)])
+    else:
+        var slope := _f(0.75,1.23)
+        cuts = PackedVector3Array([Vector3(2.46,0,0),Vector3(0,1,0),Vector3(0,0,4.7),
+                Vector3(1.77,0,2.34),Vector3(1.77,0,-2.34),Vector3(slope,0.91,0),
+                Vector3(-slope,0.91,0),Vector3(0,0.92,1.63),Vector3(0,0.92,-1.63)])
+    var planes := PackedVector3Array()
+    for c in cuts:
+        planes.append(c)
+        planes.append(-c)
+    for n in planes:
+        var center := n/n.length_squared()
+        var b := _frame(n.normalized())
+        var polygon := PackedVector3Array()
+        for d in [b.x+b.z,b.z-b.x,-b.x-b.z,b.x-b.z]:
+            polygon.append(center+d*2.0)
+        for q in planes:
+            if q==n: continue
+            var clipped := PackedVector3Array()
+            for i in polygon.size():
+                var a := polygon[i-1]
+                var v := polygon[i]
+                var da := a.dot(q)-1.0
+                var dv := v.dot(q)-1.0
+                if (da>0.0)!=(dv>0.0):
+                    clipped.append(a.lerp(v,da/(da-dv)))
+                if dv<=0.0: clipped.append(v)
+            polygon = clipped
+        if polygon.size()>=3: faces.append(polygon)
+
+func _gem(center: Vector3,basis: Basis,r: float) -> void:
+    grain.frame = basis
+    grain.rotation = basis.get_rotation_quaternion()
+    grain.origin = center
+    grain.scale = r
+    grain.height = r
+    var zoning := _f(0.05,0.96)
+    var etch := _f(0.12,0.86)
+    for face in faces:
+        var mid := Vector3.ZERO
+        for p in face: mid += p
+        mid /= face.size()
+        var color := Color(zoning,etch,_f(0.08,0.91))
+        for i in face.size():
+            var start := grain.coords.size()
+            grain.local_tri(mid,face[i-1],face[i],mid,color,Vector2.ZERO)
+            if grain.coords.size()>start:
+                grain.coords[start] = Vector2.ONE
+
+func _pocket(point: Vector3,normal: Vector3,size: float,red: bool) -> void:
+    _habit(red)
+    var basis := _frame(normal).rotated(normal,_f(-0.67,0.67))
+    var radius := size*(_f(0.53,0.67) if red else _f(0.68,0.83))
+    var count := rng.randi_range(6,10)
+    for i in count+9:
+        var a := i*2.39996+_f(-0.28,0.28)
+        var side := basis.x*cos(a)+basis.z*sin(a)
+        var h := radius
+        var root := point
+        if i>0:
+            var rank := _f(0.39,0.82) if i<count else _f(0.12,0.33)
+            h *= rank
+            root = _foot(point+side*radius*_f(0.39,1.02))
+        var drift := _f(0.14,0.94) if i>0 else _f(-0.35,0.33)
+        var up := (normal+side*drift).normalized()
+        var axes := _frame(up).rotated(up,_f(-PI,PI) if red else _f(-0.64,0.64))
+        var center := root+up*h*(0.24 if red else 0.53)
+        _gem(center,axes,h)
+        rock.shade(root,h*(0.92 if red else 0.54),0.92)
+        if i==0: pin = center+up*h*(0.39 if red else 0.56)

@@ -56,8 +56,10 @@ static func traits(seed_v: int) -> Dictionary:
     pocket.seed = seed_v ^ 0x16631a97
     var cohabit := pocket.randf()
     var companion := "milk_quartz" if cohabit<0.24 else ""
-    if ENABLE_CHRYSOCOLLA and cohabit>=0.24 and cohabit<0.37:
-        companion = "chrysocolla"
+    if cohabit>=0.24 and cohabit<0.37:
+        companion = "chrysocolla" if ENABLE_CHRYSOCOLLA else "garnet"
+    elif cohabit>=0.37 and cohabit<0.48 and not alloy:
+        companion = "celestine"
     # A single late event on the exposed gold. Preserve the original
     # alloy, habit and rock draws, including their order.
     var late := RandomNumberGenerator.new()
@@ -153,13 +155,15 @@ func _make(seed_v: int) -> Node3D:
     var sites := Sites.new(bed,smith)
     var accessory := PackedVector3Array()
     var companion: String = picks.companion
+    var bloom: Companion
     if not companion.is_empty():
-        var bloom := Companion.new(seed_v,companion,sites)
+        bloom = Companion.new(seed_v,companion,sites)
         _pin(companion,bloom.title,bloom.pin)
-        bloom.finish(root,companion)
         accessory = bloom.grain.positions
     Ledges.new(root,seed_v,sites,smith.positions,accessory)
     var field := Field.new(smith.positions,bed.rock.positions,accessory)
+    if bloom:
+        bloom.finish(root,companion,field)
     bed.finish(root,field)
     var grown := sites.labels(targets)
     var film := Vector4.ZERO
