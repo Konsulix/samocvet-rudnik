@@ -147,10 +147,12 @@ func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0)
         for v in base: base_radius=maxf(base_radius,v.length())
         var trial := 1.0
         var turns := [0.0,PI*0.5,-PI*0.5,PI] if feet.has(key) else [0.0,0.32,-0.32]
+        if field.measured_base:
+            while trial>maxf(safe,beat) and base_radius*trial*1.04>row[2]: trial*=0.89
         while trial>maxf(safe,beat):
             for angle: float in turns:
                 var xf := Transform2D(-angle,Vector2.ONE*(trial*1.04),0.0,foot)
-                if base_radius*trial*1.04>row[2] and (field.measured_base or not Geometry2D.clip_polygons(xf*base,field.rim).is_empty()): continue
+                if base_radius*trial*1.04>row[2] and not Geometry2D.clip_polygons(xf*base,field.rim).is_empty(): continue
                 var rotated := local if angle==0.0 else Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)*local
                 if field.fits(xf*hull,p,rotated,trial):
                     return Transform3D(Basis(Vector3.UP,angle)*basis*trial,p+offset.rotated(Vector3.UP,angle)*trial)

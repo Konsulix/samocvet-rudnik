@@ -18,6 +18,10 @@ class Field:
     var measured_base := false
     var rim := PackedVector2Array()
     var blockers := []
+    # The gold batch contains thousands of small patches in growth order.
+    # Skip a whole group when its union cannot reach a candidate crown.
+    const GROUP := 32
+    var groups: Array[Rect2] = []
     var bounds: Array[Rect2] = []
     var outlines: Array[PackedVector2Array] = []
     var peaks := PackedFloat32Array()
@@ -27,6 +31,8 @@ class Field:
         if hull.size()<4: return
         var box := Rect2(hull[0],Vector2.ZERO)
         for p in hull: box=box.expand(p)
+        if bounds.size()%GROUP==0: groups.append(box)
+        else: groups[-1]=groups[-1].merge(box)
         bounds.append(box)
         outlines.append(hull)
         peaks.append(peak)
@@ -67,9 +73,11 @@ class Field:
     func fits(hull: PackedVector2Array, root: Vector3, local: PackedVector3Array, factor: float) -> bool:
         var box := Rect2(Vector2(root.x,root.z),Vector2.ZERO)
         for p in hull: box=box.expand(p)
-        for i in bounds.size():
-            if box.intersects(bounds[i]) and not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
-                if not above(i,root,local,factor): return false
+        for k in groups.size():
+            if not box.intersects(groups[k]): continue
+            for i in range(k*GROUP,mini((k+1)*GROUP,bounds.size())):
+                if box.intersects(bounds[i]) and not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
+                    if not above(i,root,local,factor): return false
         return true
 
     func above(i: int, root: Vector3, local: PackedVector3Array, factor: float) -> bool:
