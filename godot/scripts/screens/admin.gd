@@ -771,7 +771,7 @@ static func _one(sid: String) -> String:
 
 ## one of each of these species (a mine's eight, the showy nine)
 ## (astra experiment) finds built by res://scripts/astra/<script>.gd, filed under species sid; no seeds — 6 random
-static func astra_add(script: String, sid: String, seeds: Array) -> int:
+static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -> int:
 	var asc := load("res://scripts/astra/%s.gd" % script) as GDScript
 	if asc == null: return 0
 	var title := String(asc.get_script_constant_map().get("TITLE", script.capitalize()))
@@ -788,7 +788,7 @@ static func astra_add(script: String, sid: String, seeds: Array) -> int:
 		ast.legend = false
 		ast.erase("fx")
 		ast.erase("form")
-		ast.integ = 100
+		ast.integ = integ
 		ast.area = 0
 		ast.dl = 1
 		ast.id = Save.next_uid()
