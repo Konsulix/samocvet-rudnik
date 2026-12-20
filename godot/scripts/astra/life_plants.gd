@@ -55,6 +55,8 @@ var card_height := 1.0
 var triangles := 0
 var ceiling := -INF
 var counts := {}
+var tips := []
+var variant := 0
 var obstacles: Array[AABB] = []
 var cushions: Array[Vector3] = []
 
@@ -87,6 +89,11 @@ func plant(kind: String, sample: Dictionary, row: Array, reach: float, height: f
     if not batches.has(key): batches[key] = [kind,sample,[]]
     var light := rng.randf_range(0.84,1.14)
     batches[key][2].append([Transform3D(basis,origin),Color(tint.r*light,tint.g*light,tint.b*light,tint.a)])
+    var xf := Transform3D(basis,origin)
+    if kind in ["flowers","mushrooms"]:
+        var tip: Vector3 = preload("res://assets/astra/life/support.res").get_meta(kind)[variant]
+        tips.append([xf*tip,up,kind,obstacles.size()])
+    obstacles.append(xf*key.get_aabb())
     counts[kind] = counts.get(kind,0)+1
     triangles += sample.tris
     ceiling = maxf(ceiling,row[0].y+size+radial*scale_v)
@@ -167,6 +174,9 @@ func carpet(root: Node3D, kind: String, sample: Dictionary, sites: Array, count:
             normals.resize(start)
             tangents.resize(4*start)
             continue
+        var box := AABB(points[start],Vector3.ZERO)
+        for k in range(start+1,points.size()): box=box.expand(points[k])
+        obstacles.append(box)
         cushions.append(Vector3(q.x,radius,q.y))
         uv.append_array(data[Mesh.ARRAY_TEX_UV])
         uv2.append_array(data[Mesh.ARRAY_TEX_UV2])
@@ -220,7 +230,8 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             ["fungi","mushrooms",3,0.079],["flowers","flowers",2,0.11],["fern","fronds",1,0.18]]:
         if not kinds.has(spec[0]) and not kinds.has(spec[1]): continue
         var parts := samples(spec[1])
-        var sample: Dictionary = parts[posmod(sd-1,parts.size())]
+        variant=posmod(sd-1,parts.size())
+        var sample: Dictionary = parts[variant]
         var factor := 1.0
         if spec[1]=="mushrooms": factor=[0.70,0.85,0.68,0.95,0.9,0.85,1.05,1.0][posmod(sd-1,8)]
         if spec[1]=="flowers": factor=[1.0,1.2,1.05,0.79,1.4,1.05,1.0,0.70][posmod(sd-1,8)]
@@ -233,6 +244,9 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         var moss = load("res://scripts/astra/life_moss.gd").new()
         moss.grow(root,sd,sites,span,cushions)
         counts.moss=moss.patches
+        for tip: Array in moss.tips:
+            tip[3]+=obstacles.size()
+            tips.append(tip)
         obstacles.append_array(moss.obstacles)
         for box in obstacles: ceiling=maxf(ceiling,box.end.y)
     if kinds.has("lichen"):

@@ -13,6 +13,7 @@ const BLOCK := 96
 var vertices := PackedVector3Array()
 var boxes: Array[AABB] = []
 var top := -INF
+var plants: Array
 
 func index(parts: Array) -> void:
     for part: PackedVector3Array in parts:
@@ -27,10 +28,19 @@ func index(parts: Array) -> void:
 # Prove that the plane at p supports every triangle in a vertical shaft.
 # Bounds only reject distant groups. Even a triangle with all three corners
 # OUTSIDE the shaft is tested when its projection could cross the shaft.
-func clear(p: Vector3, n: Vector3, radius: float) -> bool:
+func clear(p: Vector3, n: Vector3, radius: float, own := -1) -> bool:
     var d := p.dot(n)+0.000012
+    var q := Vector2(p.x,p.z)
+    var r2 := radius*radius
     var low := p-Vector3(radius,0,radius)
     var high := p+Vector3(radius,0,radius)
+    for k in plants.size():
+        if k==own: continue
+        var item: AABB = plants[k]
+        if item.end.x<low.x or item.position.x>high.x or item.end.z<low.z or item.position.z>high.z: continue
+        var closest := p.clamp(item.position,item.end)
+        if Vector2(closest.x,closest.z).distance_squared_to(q)>r2: continue
+        if item.get_support(n).dot(n)>d: return false
     for i in boxes.size():
         var box := boxes[i]
         if box.end.x<low.x or box.position.x>high.x or box.end.z<low.z or box.position.z>high.z: continue
@@ -44,11 +54,68 @@ func clear(p: Vector3, n: Vector3, radius: float) -> bool:
             if a.x>high.x and b.x>high.x and c.x>high.x: continue
             if a.z<low.z and b.z<low.z and c.z<low.z: continue
             if a.z>high.z and b.z>high.z and c.z>high.z: continue
-            return false
+            var u := Vector2(a.x,a.z)
+            var v := Vector2(b.x,b.z)
+            var w := Vector2(c.x,c.z)
+            if Geometry2D.is_point_in_polygon(q,PackedVector2Array([u,v,w])): return false
+            if q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,u,v))<=r2: return false
+            if q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,v,w))<=r2: return false
+            if q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,w,u))<=r2: return false
     return true
 
-func perches(parts: Array, span: float, wings: float, canopy: float) -> Array:
+# A supporting plane at an exposed ridge vertex can tilt outwards, so
+# the approach need not pass between the crystals above the centre.
+func support(first: int, last: int, n: Vector3) -> Vector3:
+    var p := vertices[first]
+    var best := p.dot(n)
+    for k in range(first/BLOCK,ceili(float(last)/BLOCK)):
+        if boxes[k].get_support(n).dot(n)<=best: continue
+        for j in range(maxi(first,k*BLOCK),mini(last,(k+1)*BLOCK)):
+            var d := vertices[j].dot(n)
+            if d>best:
+                p=vertices[j]
+                best=d
+    return p
+
+func separate(found: Array, p: Vector3, wings: float) -> bool:
+    for site: Array in found:
+        if p.distance_to(site[0])<wings*0.65: return false
+    return true
+
+func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Array) -> Array:
     index(parts)
+    plants=obstacles
+    for box: AABB in plants: top=maxf(top,box.end.y)
+    var radius := 1.21*wings
+    var green := []
+    tips.sort_custom(func(a: Array,b: Array) -> bool: return a[0].z>b[0].z)
+    for tip: Array in tips:
+        if not separate(green,tip[0],wings): continue
+        if clear(tip[0],tip[1],wings*0.90,tip[3]):
+            green.append(tip.slice(0,3))
+            if green.size()==3: break
+    var rock := []
+    if parts.size()>1 and not parts[1].is_empty():
+        var first: int = parts[0].size()
+        var last: int = first+parts[1].size()
+        for i in 40:
+            var az := (1 if i%2 else -1)*ceili((i%20)*0.5)*TAU/20.0
+            var n := Vector3(sin(az),0.86 if i<20 else 0.46,cos(az)).normalized()
+            var p := support(first,last,n)
+            if not separate(rock,p,wings): continue
+            if clear(p,n,radius):
+                rock.append([p,n,"rock"])
+                if rock.size()==3: break
+    var found := []
+    for i in maxi(rock.size(),green.size()):
+        if i<green.size(): found.append(green[i])
+        if i<rock.size(): found.append(rock[i])
+    # Visit a crystal once per circuit, even when the rock has only one
+    # exposed ledge. Alternate rock and plants before returning to the peak.
+    if not found.is_empty():
+        var distinct := found.size()
+        while found.size()<4: found.append(found[found.size()%distinct])
+    var want := 4 if found.is_empty() else found.size()+1
     var options := []
     var seen := {}
     for i in range(0,parts[0].size(),3):
@@ -66,17 +133,12 @@ func perches(parts: Array, span: float, wings: float, canopy: float) -> Array:
             if seen.has(a): continue
             seen[a]=true
             p=a.lerp(p,0.12)
-        if p.y<canopy+0.20*wings: continue
         var score := p.y+0.39*p.z+span*(0.23*n.z+0.08*n.y)+sqrt(cross.length())*0.44
         options.append([p,n,score])
     options.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
-    var found := []
     for option: Array in options:
         var p: Vector3 = option[0]
-        var near := false
-        for site: Array in found:
-            if p.distance_to(site[0])<wings*0.65: near=true
-        if near or not clear(p,option[1],1.29*wings): continue
-        found.append([p,option[1]])
-        if found.size()==4: break
+        if not separate(found,p,wings) or not clear(p,option[1],radius): continue
+        found.append([p,option[1],"crystal"])
+        if found.size()==want: break
     return found

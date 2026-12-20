@@ -3,6 +3,10 @@
 extends RefCounted
 
 var obstacles: Array[AABB] = []
+var tips := []
+var scans := {}
+var peak := Vector3.ZERO
+var bounds_all := AABB()
 var rng: Rng32
 var patches := 0
 
@@ -34,7 +38,14 @@ func trim(node: MultiMeshInstance3D, radius: float, frame: Transform3D) -> void:
         if kept!=i:
             for j in 16: buf[kept+j]=buf[i+j]
         kept+=16
-        obstacles.append(frame*box)
+        var world := frame*box
+        bounds_all=bounds_all.merge(world)
+        if world.end.y>peak.y and scans.has(mm.mesh):
+            var points: PackedVector3Array = scans[mm.mesh]
+            var transform := frame*xf
+            for point in points:
+                var v := transform*point
+                if v.y>peak.y: peak=v
     if kept==0:
         node.free()
     elif kept!=buf.size():
@@ -46,6 +57,11 @@ func trim(node: MultiMeshInstance3D, radius: float, frame: Transform3D) -> void:
 func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3]) -> void:
     var cap: Array = root.get_meta("life_top",[])
     if cap.is_empty(): return
+    if root.has_meta("life_geometry"):
+        var support := preload("res://assets/astra/life/support.res")
+        for kind in ["grass","tuft","fern","moss"]:
+            var meshes := SpecPlants.meshes(kind)
+            for i in meshes.size(): scans[meshes[i]]=support.get_meta(kind)[i]
     rng=Rng32.new(sd*7+3)
     var group := Node3D.new()
     var count := 4+int(rng.next()*3)
@@ -68,7 +84,8 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
         if on.is_empty(): continue
         var bed := group.get_child(start) as MeshInstance3D
         bed.transform=frame
-        obstacles.append(frame*bed.get_aabb())
+        bounds_all=frame*bed.get_aabb()
+        peak=Vector3(0,bounds_all.end.y,0)
         SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.9,300+int(rng.next()*300),"moss",3.6+rng.next()*1.6,0.3,tint)
         SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.7,6+int(rng.next()*16),"grass",1.4+rng.next()*1.0,0.6,Color(0.9,1,0.8))
         if rng.next()<0.3:
@@ -79,6 +96,9 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
             var node := group.get_child(i) as MultiMeshInstance3D
             node.transform=frame
             trim(node,gap/scale_v,frame)
+        if peak.y>(frame*bed.get_aabb()).end.y:
+            tips.append([peak,Vector3.UP,"moss",obstacles.size()])
+        obstacles.append(bounds_all)
         disks.append(Vector3(p.x,gap,p.z))
         patches+=1
         if patches>=count: break

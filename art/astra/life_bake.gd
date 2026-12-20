@@ -36,7 +36,33 @@ func sample(kind: String, sd: int) -> Array:
     b.root.free()
     return samples
 
+# Keep CPU positions for finding the highest blade of an oriented tuft.
+# Caps and flowers stand upright in their own frame, so one vertex suffices.
+func support() -> void:
+    var data := Resource.new()
+    var plants = load("res://scripts/specimen/spec_plants.gd")
+    for kind in ["grass","tuft","fern","moss"]:
+        var variants := []
+        for mesh: Mesh in plants.meshes(kind):
+            variants.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+        data.set_meta(kind,variants)
+    for kind in ["mushrooms","flowers"]:
+        var tips := PackedVector3Array()
+        for sample_v in load("res://assets/astra/life/"+kind+".res").get_meta("parts"):
+            var points: PackedVector3Array = sample_v.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+            var tip := points[0]
+            for p in points:
+                if p.y>tip.y: tip=p
+            tips.append(tip)
+        data.set_meta(kind,tips)
+    var err := ResourceSaver.save(data,"res://assets/astra/life/support.res",ResourceSaver.FLAG_COMPRESS)
+    if err!=OK: push_error("Could not save plant support points")
+
 func run() -> void:
+    if "support" in OS.get_cmdline_user_args():
+        support()
+        quit()
+        return
     for kind: String in ["fronds","flowers","mushrooms","lichen"]:
         var group := Resource.new()
         var parts := []
@@ -76,4 +102,5 @@ func run() -> void:
             push_error("Could not bake "+kind)
             quit(2)
             return
+    support()
     quit()

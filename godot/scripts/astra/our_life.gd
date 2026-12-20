@@ -27,7 +27,7 @@ static func grow(root: Node3D, sd: int) -> void:
 	var sites := 0
 	if "flies" in kinds:
 		var pilot := Flight.new()
-		pilot.setup(root,sd,width,plants.ceiling)
+		pilot.setup(root,sd,width,plants.tips,plants.obstacles)
 		root.add_child(pilot)
 		sites=pilot.sites.size()
 	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites,(Time.get_ticks_usec()-start)*0.001]

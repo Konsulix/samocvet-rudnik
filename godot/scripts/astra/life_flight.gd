@@ -39,7 +39,7 @@ var arc := Vector3.ZERO
 var yaw := 0.0
 var air := 0.0
 
-func setup(root: Node3D, sd: int, width: float, canopy: float) -> void:
+func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -> void:
     rng.seed = sd ^ 0x7db39a71
     span = width
     var kind: String = TYPES[posmod(sd,TYPES.size())]
@@ -52,9 +52,19 @@ func setup(root: Node3D, sd: int, width: float, canopy: float) -> void:
     var survey := Survey.new()
     var geometry: Array = root.get_meta("life_geometry",[])
     if not geometry.is_empty():
-        sites=survey.perches(geometry,span,wings,canopy)
+        if root.has_meta("life_beads"):
+            obstacles.append_array(root.get_meta("life_beads"))
+            root.remove_meta("life_beads")
+        sites=survey.perches(geometry,span,wings,tips,obstacles)
+        if geometry.size()>1 and (sites.is_empty() or sites[0][2]=="crystal"):
+            # A compact find may only admit a smaller butterfly.
+            var small := wings*0.78
+            var retry := Survey.new().perches(geometry,span,small,tips,obstacles)
+            if not retry.is_empty() and retry[0][2]!="crystal":
+                wings=small
+                sites=retry
         root.remove_meta("life_geometry")
-    var peak := maxf(canopy,survey.top)
+    var peak := survey.top
     if geometry.is_empty():
         for piece in root.get_children():
             if piece is MeshInstance3D:

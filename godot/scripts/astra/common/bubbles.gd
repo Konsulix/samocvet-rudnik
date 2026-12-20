@@ -25,6 +25,11 @@ static func grow(root: Node3D, sd: int, sites: Array, unit: float, sample: Dicti
     root.add_child(node)
     node.set_meta("gene","bubbles")
     node.set_meta("our_life",true)
+    if root.has_meta("life_geometry"):
+        var bounds := []
+        for bead: Array in made:
+            bounds.append(AABB(bead[1]-Vector3.ONE*bead[0],Vector3.ONE*2.0*bead[0]))
+        root.set_meta("life_beads",bounds)
     made.sort_custom(func(a: Array,b: Array) -> bool: return a[0]>b[0])
     var pins := []
     for bead: Array in made.slice(0,6):
