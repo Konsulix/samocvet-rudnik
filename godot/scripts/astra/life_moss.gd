@@ -55,21 +55,46 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
     var cap: Array = root.get_meta("life_top",[])
     if cap.is_empty(): return
     rng=Rng32.new(sd*7+3)
-    var count := 4+int(rng.next()*3)
     var ranked := sites.duplicate()
     ranked.sort_custom(func(a: Array,b: Array) -> bool:
         return a[2]*(1.0+2.6*a[0].z/span)>b[2]*(1.0+2.6*b[0].z/span))
     if not preferred.is_empty():
         ranked.erase(preferred)
         ranked.push_front(preferred)
-    for row: Array in ranked:
+    # Fill adjoining disks first. A shoulder must meet the existing pad
+    # on the surface, even where an abrupt step separates nearby sites.
+    var pads := []
+    for cluster in 2:
+        var start_pad := pads.size()
+        for lobe in 4:
+            var best := 0.0
+            var choice := []
+            for row: Array in ranked:
+                var p: Vector3 = row[0]
+                var gap: float = minf(row[2],span*0.15)
+                if gap<span*0.015: continue
+                var join := INF
+                var clear := true
+                for j in pads.size():
+                    var d := p.distance_to(pads[j][0])
+                    var ratio: float = d/(pads[j][2]+gap)
+                    if ratio<(1.05 if j<start_pad else 0.39):
+                        clear=false
+                        break
+                    if j>=start_pad: join=minf(join,ratio)
+                if not clear or (lobe>0 and join>0.68): continue
+                var score := gap*(1.0+2.6*p.z/span)*maxf(0.65,row[1].y)
+                if score>best:
+                    best=score
+                    choice=[p,row[1],gap]
+                    if row==preferred: break
+            if choice.is_empty(): break
+            pads.append(choice)
+    for row: Array in pads:
         var p: Vector3 = row[0]
-        var gap := minf(row[2],span*0.17)
-        for disk in disks:
-            gap=minf(gap,Vector2(p.x-disk.x,p.z-disk.z).length()-disk.y*0.72)
-        if gap<span*0.020: continue
-        var rad := 0.18+rng.next()*0.2
-        var scale_v := gap/(rad*1.42)
+        var gap: float = row[2]
+        var rad := 0.29+rng.next()*0.07
+        var scale_v := gap/(rad*1.26)
         var pool := pool_at(cap,p,scale_v,rad)
         var up := Vector3.ZERO
         for pair: Array in pool: up+=pair[1]
@@ -82,7 +107,7 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
             pair[1]=tilt.transposed()*pair[1]
         var tint: Color = (SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())] as Color).lerp(Color(1.2,1.1,0.6),rng.next()*0.3)
         var start := group.get_child_count()
-        var on := SpecPlants.cushion(group,rng,pool,Vector3.ZERO,rad,0.035+rng.next()*0.03,tint)
+        var on := SpecPlants.cushion(group,rng,pool,Vector3.ZERO,rad,0.068+rng.next()*0.025,tint)
         if on.is_empty(): continue
         var bed := group.get_child(start) as MeshInstance3D
         bed.transform=frame
@@ -97,8 +122,8 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
                 peak=frame*at
                 valid=true
                 break
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.9,300+int(rng.next()*300),"moss",3.6+rng.next()*1.6,0.3,tint)
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.7,6+int(rng.next()*16),"grass",1.4+rng.next()*1.0,0.6,Color(0.9,1,0.8))
+        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.94,310,"moss",4.6+rng.next()*1.2,0.3,tint)
+        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.58,28,"grass",1.45+rng.next()*0.6,0.6,Color(0.9,1,0.8))
         if rng.next()<0.3:
             SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.4,1+int(rng.next()*2),"tuft",0.9+rng.next()*0.5,0.3)
         if rng.next()<0.35:
@@ -113,7 +138,6 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, disks: Array[Vector3
         obstacles.append(bounds_all)
         disks.append(Vector3(p.x,maxf(gap,span*0.17) if row==preferred else gap,p.z))
         patches+=1
-        if patches>=count: break
 
 # Reserve headroom only on the cushions actually chosen for landing.
 # The other cushions keep their full grass and sprig populations.

@@ -37,6 +37,22 @@ func measure(v, sd: int) -> void:
     var count := 0
     var failed := 0
     var gap := 0.0
+    var tris := 0
+    var moss := 0
+    for n in obj.get_children():
+        var mesh: Mesh
+        var copies := 1
+        if n is MeshInstance3D: mesh=n.mesh
+        elif n is MultiMeshInstance3D:
+            mesh=n.multimesh.mesh
+            copies=n.multimesh.instance_count
+        if not mesh: continue
+        for si in mesh.get_surface_count():
+            var data := mesh.surface_get_arrays(si)
+            var size: int = data[Mesh.ARRAY_INDEX].size() if data[Mesh.ARRAY_INDEX]!=null else data[Mesh.ARRAY_VERTEX].size()
+            tris+=copies*(size/3)
+            if n.get_meta("gene","")=="moss": moss+=copies*(size/3)
+    print("TRIS ",sd," ",tris," moss=",moss)
     var span: float = obj.get_meta("mass").span
     for row in obj.get_meta("life_area"): gap=maxf(gap,row[2])
     for m in obj.find_children("*","MultiMeshInstance3D",true,false):
