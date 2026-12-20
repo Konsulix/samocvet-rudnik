@@ -8,6 +8,7 @@ const AXES := [Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 var glass: ShaderMaterial
 var pocket: Basis
 var axial: bool
+var transverse_only := false
 var origin: Vector3
 var axes: Vector3
 var radius: float
@@ -43,7 +44,11 @@ func _strike(bounds: Array[Plane], slope: float, depth: float) -> Basis:
         if score > best:
             best = score
             face = n
+    if transverse_only:
+        depth = clampf(absf(atan2(face.x,face.z)),0.47,0.76)
     var yaw := (-1.0 if face.x<0 else 1.0)*depth
+    if transverse_only:
+        return Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-clampf(asin(face.y),-0.44,0.44))*Basis(Vector3.BACK,slope)
     var tilt := clampf(asin(face.y),-0.32,0.32)
     return Basis(Vector3.BACK,slope)*Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)
 
@@ -123,7 +128,9 @@ func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float, h
     var tone := int(t*16777216.0)
     # Roll orientation separately so existing transverse pockets keep their shape.
     rng.seed = tone
-    axial = host is Basis and rng.randf() < 1.0/3.0
+    # Quartz supplies no local axis. Preserve its shallow fissure and slow drift.
+    transverse_only = host == null
+    axial = not transverse_only and rng.randf() < 1.0/3.0
     if axial:
         # Map pocket X into a cone about the host's local Y, even on tilted prisms.
         var azimuth := rng.randf_range(0.0,TAU)
@@ -135,6 +142,8 @@ func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float, h
     var height := rng.randf_range(-0.49,0.73)
     var depth := rng.randf_range(0.38,0.79)
     # A steeper vein needs some recession to respond to forward tilts.
+    if transverse_only:
+        slope = (0.019+g*0.024)*(-1.0 if t < 0.5 else 1.0)
     if not axial:
         pocket = _strike(bounds,slope,maxf(depth,absf(slope)*0.51))
     origin = Vector3(side*rng.randf_range(-0.22,0.22),height,rng.randf_range(-0.16,0.31))
@@ -152,16 +161,23 @@ func shape(bounds: Array[Plane], size: float, g: float, t: float, side: float, h
         breadth *= 1.72
         thickness *= 1.39
     axes = Vector3(length,breadth,thickness)
+    if transverse_only:
+        habit = 0.0
+        origin = Vector3(side*(0.075+0.098*t),0.211+0.12*g,0.085+0.074*t)
+        axes = Vector3(0.876+0.079*t,0.167+0.053*g,0.152+0.056*t)
     var factor := _place(bounds,wedges)
     origin *= factor
     axes *= factor
     # Resolve the critical-angle annulus even on the smaller crystals.
     var narrow := minf(axes.y,axes.z)
     radius = maxf(narrow*rng.randf_range(0.44,0.63),minf(0.042/size,0.59*narrow))
-    _seam(rng,bounds,wedges)
-    var tint := rng.randf()
-    if tint<0.06: water_color = Vector3(0.34,0.96,0.77)
-    elif tint<0.10: water_color = Vector3(0.99,0.78,0.55)
+    if transverse_only:
+        radius = 0.81*clampf(0.055/size,(0.114+0.009*g)*factor,0.148*axes.x)
+    else:
+        _seam(rng,bounds,wedges)
+        var tint := rng.randf()
+        if tint<0.06: water_color = Vector3(0.34,0.96,0.77)
+        elif tint<0.10: water_color = Vector3(0.99,0.78,0.55)
     # Unequal bevels across the wet channel. The last four planes cut
     # the ends in profile, in exactly the same way for optics and gas.
     for y: float in [-1.0,1.0]:
@@ -293,6 +309,12 @@ func _process(delta: float) -> void:
     if up.distance_squared_to(last_up)>1e-10:
         last_up = up
         rest = _ceiling(up)
+    if transverse_only:
+        if offset == rest: return
+        offset = offset.lerp(rest,1.0-exp(-4.1*delta))
+        if offset.distance_squared_to(rest)<1e-8: offset = rest
+        glass.set_shader_parameter("bubble",offset)
+        return
     var target := _surge(turn)
     if offset == target and velocity == Vector3.ZERO: return
 

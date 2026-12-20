@@ -1,0 +1,2001 @@
+seed,genes,composition,palette,phantom_style,rock,dendrite,tufts,roots,detached,triangles,intersections,valid
+1,phantom tufts,Cascade,dusk,4,medium,,fan-gold,247,0,3705,0,true
+2,hopper phantom irid,Pocket,green,2,medium,,,0,0,0,0,true
+3,bands,Cascade,bands,-1,medium,,,0,0,0,0,true
+4,atypical zoned irid,Twist,honey,-1,compact,,,0,0,0,0,true
+5,phantom,Cascade,honey,1,wide,,,0,0,0,0,true
+6,floater bands iris_veil,Floater,bands,-1,none,,,0,0,0,0,true
+7,atypical bands iris_veil,Twist,bands,-1,wide,,,0,0,0,0,true
+8,iris_veil coral,Octahedra,clear,-1,compact,,,0,0,0,0,true
+9,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+10,limonite phantom zoned,Cascade,blue,2,wide,,,0,0,0,0,true
+11,phantom sprout,Cascade,dusk,4,wide,,,0,0,0,0,true
+12,limonite irid tufts,Octahedra,blue,-1,wide,,fan-white,247,0,3705,0,true
+13,phantom silver,Cascade,blossom,0,compact,,,0,0,0,0,true
+14,iris_veil phantom,Twins,green,2,compact,,,0,0,0,0,true
+15,phantom silver tufts,Pocket,tidal,3,medium,,fan-gold,247,0,3705,0,true
+16,irid,Octahedra,blossom,-1,compact,,,0,0,0,0,true
+17,moon_gate,Moon gate,violet,-1,compact,,,0,0,0,0,true
+18,phantom zoned,Pocket,tidal,0,wide,,,0,0,0,0,true
+19,atypical phantom irid,Twist,dusk,0,medium,,,0,0,0,0,true
+20,druzy irid,Pocket,blue,-1,medium,,,0,0,0,0,true
+21,atypical phantom,Twist,green,1,compact,,,0,0,0,0,true
+22,floater,Floater,green,-1,none,,,0,0,0,0,true
+23,phantom anomaly,Twins,tidal,3,wide,,,0,0,0,0,true
+24,phantom coral,Twins,dusk,4,medium,,,0,0,0,0,true
+25,silver irid,Twins,blossom,-1,compact,,,0,0,0,0,true
+26,moon_gate phantom,Moon gate,tidal,3,medium,,,0,0,0,0,true
+27,moon_gate tufts,Moon gate,honey,-1,wide,,puff-white,832,0,12480,0,true
+28,phantom irid,Twins,tidal,3,wide,,,0,0,0,0,true
+29,druzy,Pocket,blue,-1,wide,,,0,0,0,0,true
+30,,Cascade,honey,-1,wide,,,0,0,0,0,true
+31,bands enhydro,Cascade,bands,-1,medium,,,0,0,0,0,true
+32,tufts,Twins,green,-1,wide,,puff-white,832,0,12480,0,true
+33,phantom irid,Twins,dusk,0,wide,,,0,0,0,0,true
+34,silver irid coral,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+35,phantom coral,Pocket,tidal,3,wide,,,0,0,0,0,true
+36,moon_gate druzy zoned,Moon gate,blossom,-1,wide,,,0,0,0,0,true
+37,phantom silver irid,Pocket,green,1,compact,,,0,0,0,0,true
+38,phantom bubbles,Twins,dusk,4,medium,,,0,0,0,0,true
+39,moon_gate,Moon gate,green,-1,medium,,,0,0,0,0,true
+40,coral,Cascade,honey,-1,medium,,,0,0,0,0,true
+41,silver,Cascade,blossom,-1,wide,,,0,0,0,0,true
+42,phantom,Pocket,dusk,4,compact,,,0,0,0,0,true
+43,moon_gate bands phantom tufts,Moon gate,bands,0,medium,,puff-white,832,0,12480,0,true
+44,hopper phantom anomaly zoned irid,Pocket,green,0,compact,,,0,0,0,0,true
+45,moon_gate phantom druzy,Moon gate,tidal,2,wide,,,0,0,0,0,true
+46,iris_veil druzy irid,Pocket,honey,-1,medium,,,0,0,0,0,true
+47,phantom iris_veil zoned,Twins,tidal,3,wide,,,0,0,0,0,true
+48,phantom tufts,Cascade,honey,2,wide,,fan-gold,247,0,3705,0,true
+49,atypical phantom bubbles,Twist,green,0,medium,,,0,0,0,0,true
+50,anomaly tufts,Pocket,blue,-1,medium,,fan-gold,186,0,2790,0,true
+51,phantom zoned,Twins,tidal,1,medium,,,0,0,0,0,true
+52,phantom sprout,Twins,green,0,medium,,,0,0,0,0,true
+53,zoned tufts,Octahedra,blossom,-1,wide,,puff-gold,832,0,12480,0,true
+54,phantom zoned,Twins,tidal,3,wide,,,0,0,0,0,true
+55,,Pocket,blossom,-1,compact,,,0,0,0,0,true
+56,bubbles,Twins,violet,-1,medium,,,0,0,0,0,true
+57,druzy silver coral,Cascade,blossom,-1,compact,,,0,0,0,0,true
+58,phantom irid,Twins,dusk,0,wide,,,0,0,0,0,true
+59,moon_gate zoned,Moon gate,honey,-1,medium,,,0,0,0,0,true
+60,moon_gate phantom irid bubbles,Moon gate,tidal,3,wide,,,0,0,0,0,true
+61,atypical phantom iris_veil irid tufts,Twist,tidal,3,medium,,fan-white,186,0,2790,0,true
+62,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+63,floater phantom zoned,Floater,tidal,3,none,,,0,0,0,0,true
+64,atypical,Twist,honey,-1,compact,,,0,0,0,0,true
+65,inkspots bubbles,Pocket,honey,-1,wide,silver,,0,0,0,0,true
+66,inkspots phantom,Pocket,violet,1,wide,silver,,0,0,0,0,true
+67,phantom anomaly silver,Cascade,tidal,3,wide,,,0,0,0,0,true
+68,atypical bands inkspots enhydro irid,Twist,bands,-1,wide,silver,,0,0,0,0,true
+69,floater zoned,Floater,violet,-1,none,,,0,0,0,0,true
+70,tufts,Twins,green,-1,medium,,fan-gold,186,0,2790,0,true
+71,phantom limonite enhydro,Twins,blue,0,medium,,,0,0,0,0,true
+72,phantom zoned tufts,Octahedra,tidal,2,wide,,fan-white,247,0,3705,0,true
+73,floater phantom,Floater,tidal,2,none,,,0,0,0,0,true
+74,phantom tufts,Pocket,tidal,2,compact,,puff-gold,832,0,12480,0,true
+75,phantom druzy,Pocket,tidal,3,compact,,,0,0,0,0,true
+76,druzy zoned,Cascade,clear,-1,wide,,,0,0,0,0,true
+77,phantom zoned irid,Cascade,tidal,3,wide,,,0,0,0,0,true
+78,hopper zoned tufts,Pocket,green,-1,wide,,fan-gold,247,0,3705,0,true
+79,,Octahedra,clear,-1,medium,,,0,0,0,0,true
+80,atypical phantom irid,Twist,tidal,3,medium,,,0,0,0,0,true
+81,iris_veil,Twins,honey,-1,wide,,,0,0,0,0,true
+82,,Cascade,honey,-1,wide,,,0,0,0,0,true
+83,bands,Pocket,bands,-1,medium,,,0,0,0,0,true
+84,zoned bubbles,Pocket,honey,-1,compact,,,0,0,0,0,true
+85,,Octahedra,violet,-1,wide,,,0,0,0,0,true
+86,phantom,Cascade,honey,1,wide,,,0,0,0,0,true
+87,bands phantom,Cascade,bands,2,wide,,,0,0,0,0,true
+88,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+89,,Pocket,green,-1,wide,,,0,0,0,0,true
+90,phantom limonite irid tufts,Pocket,dusk,4,wide,,fan-white,186,0,2790,0,true
+91,phantom,Cascade,clear,0,wide,,,0,0,0,0,true
+92,phantom druzy,Cascade,tidal,0,wide,,,0,0,0,0,true
+93,moon_gate,Moon gate,honey,-1,medium,,,0,0,0,0,true
+94,floater phantom,Floater,dusk,4,none,,,0,0,0,0,true
+95,inkspots phantom coral,Pocket,blossom,0,wide,silver,,0,0,0,0,true
+96,inkspots irid,Pocket,blue,-1,wide,silver,,0,0,0,0,true
+97,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+98,iris_veil irid tufts,Twins,green,-1,medium,,fan-white,247,0,3705,0,true
+99,bands irid,Cascade,bands,-1,compact,,,0,0,0,0,true
+100,hopper tufts,Pocket,violet,-1,medium,,puff-gold,626,0,9390,0,true
+101,silver tufts,Pocket,clear,-1,medium,,fan-gold,186,0,2790,0,true
+102,bands coral,Cascade,bands,-1,medium,,,0,0,0,0,true
+103,phantom irid,Twins,clear,2,wide,,,0,0,0,0,true
+104,bands phantom irid,Pocket,bands,2,compact,,,0,0,0,0,true
+105,iris_veil silver irid,Pocket,violet,-1,medium,,,0,0,0,0,true
+106,floater phantom inkspots enhydro,Floater,tidal,2,none,silver,,0,0,0,0,true
+107,iris_veil phantom,Pocket,green,0,wide,,,0,0,0,0,true
+108,druzy,Twins,honey,-1,wide,,,0,0,0,0,true
+109,bands iris_veil druzy anomaly,Pocket,bands,-1,compact,,,0,0,0,0,true
+110,floater phantom inkspots zoned,Floater,tidal,3,none,silver,,0,0,0,0,true
+111,moon_gate bands phantom,Moon gate,bands,2,wide,,,0,0,0,0,true
+112,hopper bands iris_veil irid,Pocket,bands,-1,compact,,,0,0,0,0,true
+113,phantom,Twins,tidal,0,medium,,,0,0,0,0,true
+114,zoned,Twins,blossom,-1,compact,,,0,0,0,0,true
+115,phantom zoned,Twins,blue,2,wide,,,0,0,0,0,true
+116,druzy coral,Octahedra,green,-1,compact,,,0,0,0,0,true
+117,inkspots silver,Pocket,honey,-1,wide,silver,,0,0,0,0,true
+118,iris_veil enhydro sprout,Octahedra,blossom,-1,compact,,,0,0,0,0,true
+119,,Twins,blue,-1,medium,,,0,0,0,0,true
+120,hopper enhydro,Pocket,blossom,-1,wide,,,0,0,0,0,true
+121,atypical bubbles,Twist,blue,-1,wide,,,0,0,0,0,true
+122,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+123,irid,Cascade,blue,-1,wide,,,0,0,0,0,true
+124,enhydro silver,Octahedra,green,-1,compact,,,0,0,0,0,true
+125,druzy enhydro,Twins,green,-1,wide,,,0,0,0,0,true
+126,inkspots,Pocket,clear,-1,wide,silver,,0,0,0,0,true
+127,phantom limonite,Twins,tidal,3,compact,,,0,0,0,0,true
+128,phantom zoned irid,Twins,green,1,wide,,,0,0,0,0,true
+129,atypical iris_veil zoned,Twist,blue,-1,wide,,,0,0,0,0,true
+130,atypical phantom inkspots irid coral,Twist,tidal,1,medium,silver,,0,0,0,0,true
+131,atypical phantom zoned irid tufts,Twist,tidal,0,medium,,fan-gold,247,0,3705,0,true
+132,phantom druzy limonite tufts,Pocket,tidal,3,medium,,puff-white,832,0,12480,0,true
+133,phantom druzy anomaly irid,Octahedra,tidal,0,wide,,,0,0,0,0,true
+134,hopper,Pocket,honey,-1,wide,,,0,0,0,0,true
+135,floater,Floater,green,-1,none,,,0,0,0,0,true
+136,phantom limonite tufts,Cascade,dusk,4,wide,,puff-white,832,0,12480,0,true
+137,iris_veil phantom,Pocket,blossom,0,medium,,,0,0,0,0,true
+138,irid,Twins,green,-1,wide,,,0,0,0,0,true
+139,phantom,Pocket,blossom,0,medium,,,0,0,0,0,true
+140,phantom zoned sprout,Cascade,green,0,wide,,,0,0,0,0,true
+141,enhydro,Twins,honey,-1,medium,,,0,0,0,0,true
+142,bands,Pocket,bands,-1,wide,,,0,0,0,0,true
+143,hopper phantom,Pocket,violet,0,wide,,,0,0,0,0,true
+144,iris_veil druzy,Twins,honey,-1,medium,,,0,0,0,0,true
+145,druzy anomaly,Twins,green,-1,wide,,,0,0,0,0,true
+146,,Pocket,blossom,-1,wide,,,0,0,0,0,true
+147,moon_gate phantom limonite,Moon gate,tidal,3,compact,,,0,0,0,0,true
+148,limonite irid,Cascade,green,-1,wide,,,0,0,0,0,true
+149,phantom,Cascade,dusk,4,wide,,,0,0,0,0,true
+150,zoned,Pocket,green,-1,wide,,,0,0,0,0,true
+151,bands inkspots phantom,Pocket,bands,1,medium,silver,,0,0,0,0,true
+152,moon_gate,Moon gate,blossom,-1,compact,,,0,0,0,0,true
+153,hopper limonite irid,Pocket,honey,-1,compact,,,0,0,0,0,true
+154,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+155,,Cascade,blue,-1,medium,,,0,0,0,0,true
+156,iris_veil irid,Octahedra,clear,-1,wide,,,0,0,0,0,true
+157,inkspots,Pocket,violet,-1,compact,silver,,0,0,0,0,true
+158,phantom irid,Cascade,dusk,0,compact,,,0,0,0,0,true
+159,,Octahedra,honey,-1,medium,,,0,0,0,0,true
+160,bands druzy,Pocket,bands,-1,medium,,,0,0,0,0,true
+161,bands iris_veil sprout,Twins,bands,-1,medium,,,0,0,0,0,true
+162,phantom enhydro irid sprout,Pocket,blossom,0,compact,,,0,0,0,0,true
+163,phantom silver,Twins,tidal,3,wide,,,0,0,0,0,true
+164,iris_veil phantom,Octahedra,blossom,2,wide,,,0,0,0,0,true
+165,phantom zoned irid,Twins,dusk,4,compact,,,0,0,0,0,true
+166,irid,Pocket,blossom,-1,wide,,,0,0,0,0,true
+167,,Octahedra,blossom,-1,compact,,,0,0,0,0,true
+168,phantom,Twins,dusk,4,wide,,,0,0,0,0,true
+169,atypical,Twist,honey,-1,wide,,,0,0,0,0,true
+170,tufts,Pocket,blue,-1,wide,,fan-white,247,0,3705,0,true
+171,,Pocket,violet,-1,compact,,,0,0,0,0,true
+172,druzy,Twins,violet,-1,wide,,,0,0,0,0,true
+173,floater inkspots,Floater,blossom,-1,none,silver,,0,0,0,0,true
+174,irid coral,Twins,violet,-1,compact,,,0,0,0,0,true
+175,bands inkspots,Pocket,bands,-1,wide,silver,,0,0,0,0,true
+176,phantom,Pocket,tidal,3,wide,,,0,0,0,0,true
+177,moon_gate phantom druzy,Moon gate,tidal,3,compact,,,0,0,0,0,true
+178,phantom sprout,Twins,tidal,3,wide,,,0,0,0,0,true
+179,phantom bubbles,Pocket,tidal,3,wide,,,0,0,0,0,true
+180,moon_gate phantom,Moon gate,blue,1,wide,,,0,0,0,0,true
+181,iris_veil tufts,Pocket,green,-1,medium,,puff-gold,832,0,12480,0,true
+182,,Pocket,blue,-1,wide,,,0,0,0,0,true
+183,phantom sprout,Pocket,violet,1,wide,,,0,0,0,0,true
+184,,Pocket,honey,-1,wide,,,0,0,0,0,true
+185,bands,Cascade,bands,-1,wide,,,0,0,0,0,true
+186,,Cascade,green,-1,wide,,,0,0,0,0,true
+187,phantom irid,Twins,dusk,4,wide,,,0,0,0,0,true
+188,inkspots coral,Pocket,honey,-1,medium,silver,,0,0,0,0,true
+189,coral,Pocket,blossom,-1,wide,,,0,0,0,0,true
+190,phantom zoned,Twins,tidal,3,compact,,,0,0,0,0,true
+191,phantom,Twins,honey,0,medium,,,0,0,0,0,true
+192,zoned,Twins,blue,-1,compact,,,0,0,0,0,true
+193,phantom iris_veil limonite zoned,Pocket,tidal,3,wide,,,0,0,0,0,true
+194,zoned,Pocket,blossom,-1,wide,,,0,0,0,0,true
+195,tufts,Pocket,clear,-1,medium,,fan-gold,186,0,2790,0,true
+196,zoned bubbles,Octahedra,blue,-1,medium,,,0,0,0,0,true
+197,moon_gate phantom limonite zoned irid,Moon gate,tidal,3,medium,,,0,0,0,0,true
+198,,Pocket,violet,-1,compact,,,0,0,0,0,true
+199,phantom limonite zoned irid,Pocket,dusk,4,compact,,,0,0,0,0,true
+200,phantom,Octahedra,violet,1,medium,,,0,0,0,0,true
+201,phantom enhydro coral,Twins,tidal,0,wide,,,0,0,0,0,true
+202,atypical phantom silver,Twist,dusk,1,compact,,,0,0,0,0,true
+203,anomaly irid tufts,Pocket,blue,-1,compact,,puff-white,626,0,9390,0,true
+204,atypical bands phantom irid,Twist,bands,2,wide,,,0,0,0,0,true
+205,moon_gate phantom enhydro,Moon gate,dusk,1,compact,,,0,0,0,0,true
+206,bands phantom,Pocket,bands,2,compact,,,0,0,0,0,true
+207,limonite,Twins,blossom,-1,medium,,,0,0,0,0,true
+208,moon_gate phantom druzy,Moon gate,tidal,2,wide,,,0,0,0,0,true
+209,phantom,Twins,honey,1,wide,,,0,0,0,0,true
+210,anomaly zoned bubbles,Pocket,violet,-1,medium,,,0,0,0,0,true
+211,limonite phantom tufts,Cascade,honey,1,medium,,puff-gold,626,0,9390,0,true
+212,tufts,Pocket,honey,-1,medium,,puff-gold,626,0,9390,0,true
+213,bands druzy,Octahedra,bands,-1,wide,,,0,0,0,0,true
+214,bands,Cascade,bands,-1,compact,,,0,0,0,0,true
+215,bands tufts,Twins,bands,-1,compact,,fan-gold,186,0,2790,0,true
+216,zoned silver tufts,Octahedra,blue,-1,medium,,fan-gold,247,0,3705,0,true
+217,phantom silver tufts,Cascade,tidal,3,wide,,puff-white,832,0,12480,0,true
+218,bands phantom,Twins,bands,2,medium,,,0,0,0,0,true
+219,floater iris_veil zoned,Floater,blue,-1,none,,,0,0,0,0,true
+220,,Pocket,blossom,-1,medium,,,0,0,0,0,true
+221,sprout,Octahedra,green,-1,wide,,,0,0,0,0,true
+222,phantom,Twins,honey,2,wide,,,0,0,0,0,true
+223,phantom,Twins,tidal,3,compact,,,0,0,0,0,true
+224,bands druzy phantom sprout,Cascade,bands,0,medium,,,0,0,0,0,true
+225,,Twins,blossom,-1,wide,,,0,0,0,0,true
+226,sprout,Twins,violet,-1,compact,,,0,0,0,0,true
+227,atypical druzy tufts,Twist,honey,-1,medium,,fan-gold,247,0,3705,0,true
+228,zoned irid,Twins,blue,-1,wide,,,0,0,0,0,true
+229,iris_veil limonite phantom zoned coral,Twins,green,2,wide,,,0,0,0,0,true
+230,floater phantom enhydro,Floater,honey,0,none,,,0,0,0,0,true
+231,zoned bubbles,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+232,limonite enhydro tufts,Cascade,green,-1,compact,,puff-gold,626,0,9390,0,true
+233,limonite,Pocket,blossom,-1,wide,,,0,0,0,0,true
+234,hopper phantom druzy limonite anomaly,Pocket,tidal,3,wide,,,0,0,0,0,true
+235,,Pocket,green,-1,wide,,,0,0,0,0,true
+236,,Octahedra,clear,-1,compact,,,0,0,0,0,true
+237,druzy,Pocket,blossom,-1,compact,,,0,0,0,0,true
+238,phantom zoned,Pocket,green,0,medium,,,0,0,0,0,true
+239,floater,Floater,violet,-1,none,,,0,0,0,0,true
+240,phantom tufts,Cascade,honey,0,medium,,fan-gold,186,0,2790,0,true
+241,zoned coral,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+242,phantom irid,Cascade,dusk,4,medium,,,0,0,0,0,true
+243,moon_gate phantom bubbles,Moon gate,tidal,2,medium,,,0,0,0,0,true
+244,moon_gate,Moon gate,honey,-1,wide,,,0,0,0,0,true
+245,tufts,Pocket,violet,-1,medium,,puff-white,626,0,9390,0,true
+246,limonite irid sprout,Pocket,clear,-1,wide,,,0,0,0,0,true
+247,atypical phantom,Twist,tidal,3,medium,,,0,0,0,0,true
+248,iris_veil zoned bubbles,Pocket,green,-1,wide,,,0,0,0,0,true
+249,iris_veil,Pocket,honey,-1,compact,,,0,0,0,0,true
+250,tufts,Cascade,honey,-1,wide,,puff-gold,626,0,9390,0,true
+251,druzy limonite tufts,Pocket,green,-1,compact,,fan-white,247,0,3705,0,true
+252,phantom,Octahedra,dusk,4,compact,,,0,0,0,0,true
+253,moon_gate,Moon gate,blue,-1,compact,,,0,0,0,0,true
+254,phantom,Pocket,tidal,3,medium,,,0,0,0,0,true
+255,moon_gate druzy tufts,Moon gate,green,-1,medium,,fan-gold,186,0,2790,0,true
+256,irid tufts,Octahedra,honey,-1,wide,,fan-white,186,0,2790,0,true
+257,limonite silver coral,Pocket,honey,-1,wide,,,0,0,0,0,true
+258,enhydro,Pocket,blue,-1,medium,,,0,0,0,0,true
+259,phantom,Pocket,tidal,1,wide,,,0,0,0,0,true
+260,inkspots limonite irid sprout,Pocket,green,-1,medium,silver,,0,0,0,0,true
+261,phantom silver,Pocket,dusk,2,medium,,,0,0,0,0,true
+262,hopper,Pocket,clear,-1,medium,,,0,0,0,0,true
+263,floater enhydro,Floater,blue,-1,none,,,0,0,0,0,true
+264,moon_gate phantom silver irid,Moon gate,tidal,3,wide,,,0,0,0,0,true
+265,limonite irid coral,Pocket,blossom,-1,compact,,,0,0,0,0,true
+266,,Pocket,green,-1,medium,,,0,0,0,0,true
+267,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+268,silver irid,Cascade,honey,-1,medium,,,0,0,0,0,true
+269,atypical,Twist,honey,-1,wide,,,0,0,0,0,true
+270,coral,Octahedra,clear,-1,wide,,,0,0,0,0,true
+271,floater phantom zoned,Floater,dusk,4,none,,,0,0,0,0,true
+272,floater irid,Floater,green,-1,none,,,0,0,0,0,true
+273,bands phantom,Pocket,bands,0,wide,,,0,0,0,0,true
+274,limonite phantom sprout,Twins,honey,1,medium,,,0,0,0,0,true
+275,phantom anomaly zoned,Pocket,dusk,4,compact,,,0,0,0,0,true
+276,floater,Floater,violet,-1,none,,,0,0,0,0,true
+277,moon_gate phantom limonite,Moon gate,dusk,4,wide,,,0,0,0,0,true
+278,hopper zoned,Pocket,blue,-1,medium,,,0,0,0,0,true
+279,,Pocket,green,-1,wide,,,0,0,0,0,true
+280,phantom enhydro tufts,Cascade,tidal,0,medium,,puff-white,832,0,12480,0,true
+281,phantom irid coral,Cascade,tidal,3,wide,,,0,0,0,0,true
+282,zoned,Cascade,blue,-1,medium,,,0,0,0,0,true
+283,iris_veil,Pocket,violet,-1,wide,,,0,0,0,0,true
+284,enhydro zoned irid,Octahedra,honey,-1,wide,,,0,0,0,0,true
+285,moon_gate phantom,Moon gate,dusk,4,medium,,,0,0,0,0,true
+286,zoned,Cascade,blossom,-1,medium,,,0,0,0,0,true
+287,enhydro sprout,Pocket,honey,-1,wide,,,0,0,0,0,true
+288,,Pocket,violet,-1,compact,,,0,0,0,0,true
+289,inkspots,Pocket,blossom,-1,compact,silver,,0,0,0,0,true
+290,druzy silver,Cascade,honey,-1,medium,,,0,0,0,0,true
+291,,Cascade,violet,-1,medium,,,0,0,0,0,true
+292,phantom tufts,Cascade,tidal,3,medium,,puff-gold,626,0,9390,0,true
+293,floater phantom zoned,Floater,tidal,3,none,,,0,0,0,0,true
+294,coral,Cascade,blue,-1,medium,,,0,0,0,0,true
+295,phantom limonite zoned sprout,Twins,tidal,2,wide,,,0,0,0,0,true
+296,phantom bubbles,Twins,clear,0,wide,,,0,0,0,0,true
+297,iris_veil phantom limonite,Twins,honey,0,wide,,,0,0,0,0,true
+298,limonite,Twins,blossom,-1,compact,,,0,0,0,0,true
+299,floater,Floater,green,-1,none,,,0,0,0,0,true
+300,,Cascade,blossom,-1,medium,,,0,0,0,0,true
+301,coral,Cascade,blue,-1,wide,,,0,0,0,0,true
+302,atypical phantom enhydro,Twist,dusk,4,compact,,,0,0,0,0,true
+303,hopper inkspots silver,Pocket,green,-1,wide,silver,,0,0,0,0,true
+304,inkspots limonite zoned coral,Pocket,green,-1,medium,silver,,0,0,0,0,true
+305,irid bubbles,Octahedra,violet,-1,wide,,,0,0,0,0,true
+306,bands,Pocket,bands,-1,wide,,,0,0,0,0,true
+307,moon_gate bands druzy tufts,Moon gate,bands,-1,medium,,puff-gold,626,0,9390,0,true
+308,phantom,Twins,tidal,3,medium,,,0,0,0,0,true
+309,tufts,Twins,honey,-1,medium,,fan-gold,247,0,3705,0,true
+310,,Octahedra,clear,-1,wide,,,0,0,0,0,true
+311,,Pocket,blue,-1,compact,,,0,0,0,0,true
+312,,Octahedra,honey,-1,wide,,,0,0,0,0,true
+313,,Twins,honey,-1,medium,,,0,0,0,0,true
+314,phantom sprout,Twins,tidal,3,wide,,,0,0,0,0,true
+315,phantom limonite silver tufts,Cascade,honey,0,medium,,fan-white,247,0,3705,0,true
+316,phantom irid,Octahedra,blossom,2,medium,,,0,0,0,0,true
+317,hopper iris_veil anomaly enhydro irid,Pocket,honey,-1,wide,,,0,0,0,0,true
+318,atypical druzy,Twist,blossom,-1,medium,,,0,0,0,0,true
+319,limonite,Pocket,green,-1,medium,,,0,0,0,0,true
+320,bands,Cascade,bands,-1,wide,,,0,0,0,0,true
+321,moon_gate phantom irid coral,Moon gate,dusk,4,wide,,,0,0,0,0,true
+322,sprout,Twins,honey,-1,compact,,,0,0,0,0,true
+323,atypical phantom,Twist,honey,0,medium,,,0,0,0,0,true
+324,limonite irid tufts,Pocket,honey,-1,medium,,fan-white,186,0,2790,0,true
+325,inkspots bubbles,Pocket,blossom,-1,compact,silver,,0,0,0,0,true
+326,,Octahedra,honey,-1,compact,,,0,0,0,0,true
+327,tufts,Pocket,honey,-1,wide,,puff-white,626,0,9390,0,true
+328,phantom limonite zoned sprout,Cascade,blossom,0,medium,,,0,0,0,0,true
+329,phantom zoned coral,Octahedra,tidal,3,compact,,,0,0,0,0,true
+330,moon_gate phantom,Moon gate,dusk,4,wide,,,0,0,0,0,true
+331,bubbles,Octahedra,clear,-1,wide,,,0,0,0,0,true
+332,druzy phantom limonite anomaly silver,Twins,honey,0,medium,,,0,0,0,0,true
+333,iris_veil,Pocket,green,-1,medium,,,0,0,0,0,true
+334,zoned coral,Twins,blossom,-1,compact,,,0,0,0,0,true
+335,moon_gate zoned bubbles,Moon gate,honey,-1,medium,,,0,0,0,0,true
+336,inkspots irid sprout,Pocket,honey,-1,compact,silver,,0,0,0,0,true
+337,phantom anomaly tufts,Pocket,violet,0,compact,,puff-gold,626,0,9390,0,true
+338,enhydro phantom,Octahedra,blue,1,medium,,,0,0,0,0,true
+339,,Octahedra,blossom,-1,compact,,,0,0,0,0,true
+340,floater phantom,Floater,dusk,0,none,,,0,0,0,0,true
+341,phantom,Octahedra,blue,0,compact,,,0,0,0,0,true
+342,iris_veil zoned,Twins,blossom,-1,medium,,,0,0,0,0,true
+343,druzy limonite irid tufts,Octahedra,green,-1,medium,,fan-gold,186,0,2790,0,true
+344,anomaly phantom,Cascade,green,1,medium,,,0,0,0,0,true
+345,tufts,Twins,violet,-1,medium,,puff-white,832,0,12480,0,true
+346,iris_veil,Octahedra,honey,-1,wide,,,0,0,0,0,true
+347,phantom coral,Pocket,green,2,wide,,,0,0,0,0,true
+348,inkspots,Pocket,green,-1,wide,silver,,0,0,0,0,true
+349,limonite silver sprout,Pocket,honey,-1,medium,,,0,0,0,0,true
+350,phantom,Octahedra,tidal,3,wide,,,0,0,0,0,true
+351,,Pocket,blue,-1,medium,,,0,0,0,0,true
+352,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+353,phantom,Pocket,tidal,3,medium,,,0,0,0,0,true
+354,phantom,Pocket,dusk,4,medium,,,0,0,0,0,true
+355,druzy limonite tufts,Pocket,violet,-1,compact,,puff-white,832,0,12480,0,true
+356,zoned,Cascade,honey,-1,wide,,,0,0,0,0,true
+357,phantom silver irid,Twins,tidal,3,medium,,,0,0,0,0,true
+358,bubbles,Cascade,blue,-1,medium,,,0,0,0,0,true
+359,floater bands irid,Floater,bands,-1,none,,,0,0,0,0,true
+360,iris_veil irid bubbles,Pocket,honey,-1,medium,,,0,0,0,0,true
+361,,Cascade,blue,-1,wide,,,0,0,0,0,true
+362,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+363,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+364,phantom bubbles,Octahedra,tidal,1,medium,,,0,0,0,0,true
+365,tufts,Pocket,honey,-1,medium,,fan-gold,186,0,2790,0,true
+366,phantom druzy,Twins,tidal,3,medium,,,0,0,0,0,true
+367,bands,Twins,bands,-1,medium,,,0,0,0,0,true
+368,limonite irid bubbles,Pocket,clear,-1,medium,,,0,0,0,0,true
+369,bands inkspots phantom,Pocket,bands,1,wide,silver,,0,0,0,0,true
+370,hopper druzy irid,Pocket,honey,-1,compact,,,0,0,0,0,true
+371,floater,Floater,violet,-1,none,,,0,0,0,0,true
+372,iris_veil irid coral,Octahedra,violet,-1,medium,,,0,0,0,0,true
+373,bands phantom,Cascade,bands,2,compact,,,0,0,0,0,true
+374,floater phantom inkspots,Floater,tidal,3,none,silver,,0,0,0,0,true
+375,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+376,iris_veil,Pocket,green,-1,wide,,,0,0,0,0,true
+377,floater irid,Floater,green,-1,none,,,0,0,0,0,true
+378,,Cascade,honey,-1,wide,,,0,0,0,0,true
+379,bands phantom,Pocket,bands,2,wide,,,0,0,0,0,true
+380,zoned tufts,Pocket,blossom,-1,wide,,puff-white,832,0,12480,0,true
+381,limonite anomaly irid,Twins,honey,-1,compact,,,0,0,0,0,true
+382,phantom,Pocket,clear,2,wide,,,0,0,0,0,true
+383,inkspots phantom,Pocket,honey,0,wide,silver,,0,0,0,0,true
+384,hopper limonite,Pocket,honey,-1,wide,,,0,0,0,0,true
+385,,Pocket,blossom,-1,wide,,,0,0,0,0,true
+386,bands phantom,Pocket,bands,0,compact,,,0,0,0,0,true
+387,,Twins,green,-1,wide,,,0,0,0,0,true
+388,bands,Octahedra,bands,-1,compact,,,0,0,0,0,true
+389,tufts,Octahedra,green,-1,compact,,puff-white,832,0,12480,0,true
+390,floater,Floater,violet,-1,none,,,0,0,0,0,true
+391,coral,Twins,blossom,-1,wide,,,0,0,0,0,true
+392,silver,Twins,honey,-1,medium,,,0,0,0,0,true
+393,phantom iris_veil druzy tufts,Octahedra,tidal,3,wide,,puff-white,832,0,12480,0,true
+394,bands,Pocket,bands,-1,medium,,,0,0,0,0,true
+395,anomaly enhydro tufts,Pocket,blossom,-1,medium,,puff-gold,832,0,12480,0,true
+396,iris_veil irid,Twins,green,-1,medium,,,0,0,0,0,true
+397,phantom,Cascade,blossom,1,compact,,,0,0,0,0,true
+398,phantom,Cascade,dusk,4,wide,,,0,0,0,0,true
+399,bubbles,Pocket,violet,-1,wide,,,0,0,0,0,true
+400,bands phantom,Pocket,bands,2,medium,,,0,0,0,0,true
+401,hopper inkspots druzy,Pocket,violet,-1,wide,silver,,0,0,0,0,true
+402,bubbles,Pocket,green,-1,medium,,,0,0,0,0,true
+403,irid coral,Octahedra,clear,-1,medium,,,0,0,0,0,true
+404,druzy limonite enhydro irid coral,Twins,honey,-1,medium,,,0,0,0,0,true
+405,moon_gate,Moon gate,clear,-1,medium,,,0,0,0,0,true
+406,phantom anomaly irid,Cascade,honey,0,medium,,,0,0,0,0,true
+407,hopper sprout,Pocket,blossom,-1,wide,,,0,0,0,0,true
+408,phantom,Pocket,tidal,3,medium,,,0,0,0,0,true
+409,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+410,bands limonite,Pocket,bands,-1,wide,,,0,0,0,0,true
+411,phantom irid,Cascade,tidal,3,medium,,,0,0,0,0,true
+412,druzy coral,Cascade,blossom,-1,compact,,,0,0,0,0,true
+413,phantom druzy anomaly irid tufts,Octahedra,dusk,4,compact,,fan-white,186,0,2790,0,true
+414,limonite,Twins,blue,-1,medium,,,0,0,0,0,true
+415,druzy zoned irid,Pocket,blossom,-1,wide,,,0,0,0,0,true
+416,,Cascade,green,-1,compact,,,0,0,0,0,true
+417,atypical irid,Twist,clear,-1,wide,,,0,0,0,0,true
+418,phantom zoned tufts,Octahedra,tidal,3,compact,,puff-white,832,0,12480,0,true
+419,druzy phantom irid bubbles,Octahedra,blossom,0,wide,,,0,0,0,0,true
+420,zoned,Pocket,violet,-1,medium,,,0,0,0,0,true
+421,,Cascade,violet,-1,medium,,,0,0,0,0,true
+422,atypical enhydro zoned irid tufts,Twist,violet,-1,wide,,puff-white,626,0,9390,0,true
+423,atypical phantom enhydro irid,Twist,tidal,3,wide,,,0,0,0,0,true
+424,moon_gate coral,Moon gate,honey,-1,wide,,,0,0,0,0,true
+425,phantom druzy anomaly,Pocket,dusk,4,wide,,,0,0,0,0,true
+426,phantom limonite irid,Pocket,tidal,3,compact,,,0,0,0,0,true
+427,druzy phantom,Twins,green,1,compact,,,0,0,0,0,true
+428,atypical phantom,Twist,tidal,3,wide,,,0,0,0,0,true
+429,phantom silver irid,Twins,dusk,0,wide,,,0,0,0,0,true
+430,floater irid,Floater,green,-1,none,,,0,0,0,0,true
+431,phantom coral,Cascade,honey,1,medium,,,0,0,0,0,true
+432,atypical limonite coral,Twist,blossom,-1,compact,,,0,0,0,0,true
+433,,Cascade,honey,-1,compact,,,0,0,0,0,true
+434,hopper,Pocket,honey,-1,medium,,,0,0,0,0,true
+435,moon_gate bands tufts,Moon gate,bands,-1,wide,,puff-gold,626,0,9390,0,true
+436,phantom irid bubbles,Pocket,tidal,3,compact,,,0,0,0,0,true
+437,phantom enhydro,Twins,dusk,4,compact,,,0,0,0,0,true
+438,iris_veil,Twins,violet,-1,compact,,,0,0,0,0,true
+439,phantom limonite tufts,Twins,tidal,3,compact,,fan-white,186,0,2790,0,true
+440,bands inkspots,Pocket,bands,-1,medium,silver,,0,0,0,0,true
+441,phantom,Cascade,tidal,0,medium,,,0,0,0,0,true
+442,phantom zoned irid,Twins,dusk,2,wide,,,0,0,0,0,true
+443,atypical zoned,Twist,violet,-1,medium,,,0,0,0,0,true
+444,phantom coral,Cascade,honey,0,wide,,,0,0,0,0,true
+445,bands phantom,Cascade,bands,0,medium,,,0,0,0,0,true
+446,hopper silver sprout,Pocket,green,-1,wide,,,0,0,0,0,true
+447,anomaly phantom,Cascade,honey,2,wide,,,0,0,0,0,true
+448,anomaly zoned,Pocket,blossom,-1,medium,,,0,0,0,0,true
+449,inkspots limonite zoned,Pocket,honey,-1,compact,silver,,0,0,0,0,true
+450,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+451,bands coral,Pocket,bands,-1,medium,,,0,0,0,0,true
+452,coral,Pocket,clear,-1,wide,,,0,0,0,0,true
+453,floater iris_veil phantom zoned,Floater,blossom,2,none,,,0,0,0,0,true
+454,bands bubbles,Pocket,bands,-1,wide,,,0,0,0,0,true
+455,bands,Octahedra,bands,-1,compact,,,0,0,0,0,true
+456,iris_veil limonite,Pocket,green,-1,medium,,,0,0,0,0,true
+457,moon_gate phantom druzy,Moon gate,tidal,3,medium,,,0,0,0,0,true
+458,limonite,Pocket,violet,-1,medium,,,0,0,0,0,true
+459,bands tufts,Cascade,bands,-1,medium,,puff-white,626,0,9390,0,true
+460,phantom anomaly,Pocket,tidal,3,wide,,,0,0,0,0,true
+461,atypical enhydro,Twist,honey,-1,wide,,,0,0,0,0,true
+462,floater iris_veil phantom,Floater,violet,0,none,,,0,0,0,0,true
+463,zoned silver,Cascade,blue,-1,wide,,,0,0,0,0,true
+464,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+465,hopper iris_veil phantom,Pocket,honey,0,medium,,,0,0,0,0,true
+466,iris_veil anomaly bubbles,Pocket,blue,-1,wide,,,0,0,0,0,true
+467,moon_gate bubbles,Moon gate,violet,-1,wide,,,0,0,0,0,true
+468,atypical iris_veil,Twist,green,-1,medium,,,0,0,0,0,true
+469,hopper iris_veil limonite enhydro,Pocket,green,-1,wide,,,0,0,0,0,true
+470,phantom limonite anomaly tufts,Twins,dusk,4,compact,,puff-white,626,0,9390,0,true
+471,atypical bubbles,Twist,clear,-1,wide,,,0,0,0,0,true
+472,bands phantom,Cascade,bands,1,medium,,,0,0,0,0,true
+473,,Pocket,blue,-1,compact,,,0,0,0,0,true
+474,iris_veil,Octahedra,green,-1,compact,,,0,0,0,0,true
+475,phantom,Twins,dusk,0,medium,,,0,0,0,0,true
+476,iris_veil enhydro irid,Pocket,green,-1,medium,,,0,0,0,0,true
+477,coral,Cascade,blossom,-1,medium,,,0,0,0,0,true
+478,hopper phantom enhydro irid tufts,Pocket,dusk,4,compact,,puff-gold,832,0,12480,0,true
+479,atypical iris_veil limonite anomaly bubbles,Twist,blue,-1,compact,,,0,0,0,0,true
+480,tufts,Pocket,green,-1,medium,,fan-gold,247,0,3705,0,true
+481,hopper druzy,Pocket,violet,-1,medium,,,0,0,0,0,true
+482,moon_gate bands irid tufts,Moon gate,bands,-1,compact,,puff-gold,626,0,9390,0,true
+483,bands,Twins,bands,-1,medium,,,0,0,0,0,true
+484,iris_veil irid sprout,Pocket,honey,-1,medium,,,0,0,0,0,true
+485,moon_gate phantom,Moon gate,dusk,2,wide,,,0,0,0,0,true
+486,hopper druzy phantom tufts,Pocket,honey,0,wide,,puff-white,832,0,12480,0,true
+487,moon_gate phantom silver,Moon gate,tidal,3,wide,,,0,0,0,0,true
+488,atypical druzy phantom,Twist,green,0,compact,,,0,0,0,0,true
+489,,Twins,green,-1,compact,,,0,0,0,0,true
+490,inkspots,Pocket,blue,-1,compact,silver,,0,0,0,0,true
+491,phantom limonite,Twins,tidal,3,wide,,,0,0,0,0,true
+492,floater phantom enhydro,Floater,tidal,0,none,,,0,0,0,0,true
+493,enhydro phantom,Pocket,violet,2,wide,,,0,0,0,0,true
+494,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+495,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+496,silver irid,Cascade,blue,-1,medium,,,0,0,0,0,true
+497,phantom,Twins,tidal,3,medium,,,0,0,0,0,true
+498,phantom zoned tufts,Pocket,blossom,1,compact,,fan-gold,247,0,3705,0,true
+499,iris_veil,Twins,blossom,-1,medium,,,0,0,0,0,true
+500,limonite zoned bubbles,Cascade,blossom,-1,wide,,,0,0,0,0,true
+501,enhydro,Pocket,violet,-1,wide,,,0,0,0,0,true
+502,hopper bands inkspots,Pocket,bands,-1,medium,silver,,0,0,0,0,true
+503,bands iris_veil phantom irid,Pocket,bands,2,wide,,,0,0,0,0,true
+504,,Pocket,green,-1,compact,,,0,0,0,0,true
+505,phantom,Twins,tidal,3,medium,,,0,0,0,0,true
+506,zoned bubbles,Pocket,honey,-1,medium,,,0,0,0,0,true
+507,floater zoned irid,Floater,blue,-1,none,,,0,0,0,0,true
+508,moon_gate irid coral,Moon gate,green,-1,medium,,,0,0,0,0,true
+509,atypical bands druzy,Twist,bands,-1,wide,,,0,0,0,0,true
+510,,Pocket,green,-1,wide,,,0,0,0,0,true
+511,phantom limonite zoned,Pocket,dusk,4,wide,,,0,0,0,0,true
+512,phantom limonite,Twins,tidal,3,medium,,,0,0,0,0,true
+513,bands anomaly bubbles,Twins,bands,-1,wide,,,0,0,0,0,true
+514,phantom bubbles,Pocket,blossom,2,medium,,,0,0,0,0,true
+515,moon_gate phantom silver tufts,Moon gate,blue,0,wide,,fan-gold,247,0,3705,0,true
+516,floater phantom,Floater,blue,2,none,,,0,0,0,0,true
+517,druzy phantom,Twins,honey,0,medium,,,0,0,0,0,true
+518,floater inkspots irid,Floater,blue,-1,none,silver,,0,0,0,0,true
+519,iris_veil irid,Twins,green,-1,wide,,,0,0,0,0,true
+520,irid tufts,Twins,honey,-1,wide,,puff-gold,626,0,9390,0,true
+521,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+522,,Pocket,green,-1,wide,,,0,0,0,0,true
+523,bands phantom irid bubbles,Pocket,bands,0,medium,,,0,0,0,0,true
+524,phantom zoned tufts,Twins,tidal,3,compact,,puff-gold,626,0,9390,0,true
+525,,Octahedra,blue,-1,wide,,,0,0,0,0,true
+526,limonite zoned,Twins,clear,-1,compact,,,0,0,0,0,true
+527,phantom,Cascade,violet,1,medium,,,0,0,0,0,true
+528,druzy irid bubbles,Pocket,blossom,-1,compact,,,0,0,0,0,true
+529,bands,Pocket,bands,-1,wide,,,0,0,0,0,true
+530,irid bubbles,Pocket,green,-1,compact,,,0,0,0,0,true
+531,hopper phantom coral,Pocket,dusk,0,medium,,,0,0,0,0,true
+532,enhydro,Cascade,violet,-1,medium,,,0,0,0,0,true
+533,phantom,Cascade,clear,1,medium,,,0,0,0,0,true
+534,druzy anomaly irid,Pocket,green,-1,wide,,,0,0,0,0,true
+535,silver,Cascade,blossom,-1,medium,,,0,0,0,0,true
+536,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+537,moon_gate bands,Moon gate,bands,-1,wide,,,0,0,0,0,true
+538,bands tufts,Cascade,bands,-1,wide,,puff-white,626,0,9390,0,true
+539,moon_gate silver,Moon gate,clear,-1,medium,,,0,0,0,0,true
+540,hopper,Pocket,honey,-1,compact,,,0,0,0,0,true
+541,phantom anomaly zoned coral,Cascade,honey,0,wide,,,0,0,0,0,true
+542,hopper bands,Pocket,bands,-1,wide,,,0,0,0,0,true
+543,phantom druzy,Twins,tidal,3,medium,,,0,0,0,0,true
+544,atypical enhydro irid,Twist,green,-1,medium,,,0,0,0,0,true
+545,zoned,Pocket,green,-1,wide,,,0,0,0,0,true
+546,phantom zoned tufts,Pocket,dusk,4,medium,,puff-white,832,0,12480,0,true
+547,phantom coral,Twins,dusk,4,medium,,,0,0,0,0,true
+548,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+549,moon_gate zoned,Moon gate,green,-1,medium,,,0,0,0,0,true
+550,phantom limonite bubbles,Cascade,dusk,4,medium,,,0,0,0,0,true
+551,phantom limonite,Cascade,dusk,4,wide,,,0,0,0,0,true
+552,atypical phantom inkspots coral,Twist,tidal,3,wide,silver,,0,0,0,0,true
+553,hopper phantom,Pocket,blue,0,wide,,,0,0,0,0,true
+554,bands inkspots anomaly bubbles,Pocket,bands,-1,medium,silver,,0,0,0,0,true
+555,phantom limonite,Twins,dusk,4,wide,,,0,0,0,0,true
+556,floater iris_veil zoned,Floater,green,-1,none,,,0,0,0,0,true
+557,,Cascade,honey,-1,compact,,,0,0,0,0,true
+558,,Pocket,clear,-1,medium,,,0,0,0,0,true
+559,irid,Cascade,honey,-1,wide,,,0,0,0,0,true
+560,,Twins,honey,-1,medium,,,0,0,0,0,true
+561,phantom,Cascade,tidal,1,medium,,,0,0,0,0,true
+562,bands phantom,Twins,bands,2,wide,,,0,0,0,0,true
+563,tufts,Twins,green,-1,compact,,fan-white,247,0,3705,0,true
+564,druzy zoned coral,Pocket,clear,-1,wide,,,0,0,0,0,true
+565,floater,Floater,honey,-1,none,,,0,0,0,0,true
+566,phantom druzy,Cascade,tidal,1,compact,,,0,0,0,0,true
+567,inkspots,Pocket,blue,-1,wide,silver,,0,0,0,0,true
+568,hopper inkspots anomaly zoned coral,Pocket,honey,-1,medium,silver,,0,0,0,0,true
+569,floater zoned,Floater,honey,-1,none,,,0,0,0,0,true
+570,limonite zoned silver tufts,Cascade,blossom,-1,wide,,fan-gold,247,0,3705,0,true
+571,,Cascade,honey,-1,medium,,,0,0,0,0,true
+572,atypical druzy tufts,Twist,violet,-1,medium,,fan-white,186,0,2790,0,true
+573,phantom zoned tufts,Twins,tidal,3,compact,,fan-white,247,0,3705,0,true
+574,,Cascade,clear,-1,compact,,,0,0,0,0,true
+575,moon_gate bands,Moon gate,bands,-1,compact,,,0,0,0,0,true
+576,phantom zoned,Pocket,dusk,4,wide,,,0,0,0,0,true
+577,,Octahedra,clear,-1,medium,,,0,0,0,0,true
+578,anomaly,Twins,honey,-1,medium,,,0,0,0,0,true
+579,iris_veil,Twins,honey,-1,wide,,,0,0,0,0,true
+580,iris_veil druzy coral,Twins,honey,-1,medium,,,0,0,0,0,true
+581,enhydro,Octahedra,honey,-1,medium,,,0,0,0,0,true
+582,tufts,Cascade,honey,-1,medium,,puff-gold,832,0,12480,0,true
+583,phantom,Cascade,dusk,4,medium,,,0,0,0,0,true
+584,inkspots,Pocket,blossom,-1,compact,silver,,0,0,0,0,true
+585,floater,Floater,honey,-1,none,,,0,0,0,0,true
+586,atypical,Twist,green,-1,compact,,,0,0,0,0,true
+587,tufts,Twins,green,-1,wide,,puff-gold,626,0,9390,0,true
+588,irid,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+589,atypical phantom,Twist,dusk,0,wide,,,0,0,0,0,true
+590,phantom druzy limonite irid,Pocket,tidal,3,wide,,,0,0,0,0,true
+591,tufts,Pocket,honey,-1,wide,,puff-gold,626,0,9390,0,true
+592,phantom iris_veil druzy limonite,Twins,tidal,2,wide,,,0,0,0,0,true
+593,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+594,bands iris_veil irid,Pocket,bands,-1,medium,,,0,0,0,0,true
+595,phantom,Pocket,tidal,3,compact,,,0,0,0,0,true
+596,phantom anomaly silver,Octahedra,tidal,3,compact,,,0,0,0,0,true
+597,phantom irid,Octahedra,blue,0,medium,,,0,0,0,0,true
+598,floater phantom zoned,Floater,dusk,0,none,,,0,0,0,0,true
+599,phantom tufts,Cascade,tidal,3,medium,,puff-white,832,0,12480,0,true
+600,anomaly,Pocket,green,-1,medium,,,0,0,0,0,true
+601,phantom,Cascade,tidal,2,wide,,,0,0,0,0,true
+602,bands limonite irid,Twins,bands,-1,wide,,,0,0,0,0,true
+603,bubbles,Twins,green,-1,wide,,,0,0,0,0,true
+604,moon_gate,Moon gate,green,-1,wide,,,0,0,0,0,true
+605,floater iris_veil irid,Floater,honey,-1,none,,,0,0,0,0,true
+606,druzy zoned irid,Twins,blue,-1,wide,,,0,0,0,0,true
+607,phantom silver tufts,Pocket,tidal,3,wide,,puff-gold,626,0,9390,0,true
+608,floater enhydro,Floater,violet,-1,none,,,0,0,0,0,true
+609,bands phantom,Twins,bands,0,compact,,,0,0,0,0,true
+610,phantom druzy enhydro coral,Pocket,dusk,4,wide,,,0,0,0,0,true
+611,iris_veil,Pocket,honey,-1,wide,,,0,0,0,0,true
+612,moon_gate phantom,Moon gate,green,1,wide,,,0,0,0,0,true
+613,hopper anomaly,Pocket,blue,-1,wide,,,0,0,0,0,true
+614,limonite,Cascade,clear,-1,wide,,,0,0,0,0,true
+615,limonite bubbles,Twins,blue,-1,wide,,,0,0,0,0,true
+616,hopper phantom zoned,Pocket,dusk,4,wide,,,0,0,0,0,true
+617,phantom,Pocket,green,0,compact,,,0,0,0,0,true
+618,moon_gate bands phantom irid,Moon gate,bands,2,wide,,,0,0,0,0,true
+619,atypical enhydro,Twist,green,-1,wide,,,0,0,0,0,true
+620,bands anomaly enhydro bubbles,Cascade,bands,-1,medium,,,0,0,0,0,true
+621,tufts,Twins,blossom,-1,compact,,fan-gold,247,0,3705,0,true
+622,irid,Octahedra,violet,-1,medium,,,0,0,0,0,true
+623,bands coral,Cascade,bands,-1,wide,,,0,0,0,0,true
+624,atypical inkspots,Twist,green,-1,wide,silver,,0,0,0,0,true
+625,phantom,Pocket,dusk,4,compact,,,0,0,0,0,true
+626,phantom,Octahedra,tidal,3,medium,,,0,0,0,0,true
+627,moon_gate phantom silver tufts,Moon gate,tidal,3,medium,,puff-gold,626,0,9390,0,true
+628,phantom druzy limonite anomaly,Cascade,tidal,3,wide,,,0,0,0,0,true
+629,hopper iris_veil enhydro irid,Pocket,green,-1,medium,,,0,0,0,0,true
+630,floater,Floater,violet,-1,none,,,0,0,0,0,true
+631,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+632,phantom zoned,Pocket,violet,0,medium,,,0,0,0,0,true
+633,phantom enhydro sprout,Pocket,tidal,3,compact,,,0,0,0,0,true
+634,moon_gate phantom zoned coral,Moon gate,tidal,3,medium,,,0,0,0,0,true
+635,phantom irid,Cascade,tidal,3,wide,,,0,0,0,0,true
+636,phantom iris_veil druzy,Twins,tidal,3,compact,,,0,0,0,0,true
+637,moon_gate bands druzy phantom,Moon gate,bands,0,wide,,,0,0,0,0,true
+638,floater irid,Floater,violet,-1,none,,,0,0,0,0,true
+639,atypical bands phantom,Twist,bands,1,medium,,,0,0,0,0,true
+640,,Octahedra,honey,-1,wide,,,0,0,0,0,true
+641,iris_veil druzy,Pocket,honey,-1,wide,,,0,0,0,0,true
+642,hopper iris_veil tufts,Pocket,green,-1,compact,,fan-gold,247,0,3705,0,true
+643,bubbles,Cascade,blue,-1,wide,,,0,0,0,0,true
+644,,Cascade,blue,-1,wide,,,0,0,0,0,true
+645,enhydro,Pocket,blossom,-1,wide,,,0,0,0,0,true
+646,druzy,Twins,blue,-1,medium,,,0,0,0,0,true
+647,moon_gate phantom zoned,Moon gate,dusk,4,wide,,,0,0,0,0,true
+648,iris_veil irid,Octahedra,honey,-1,medium,,,0,0,0,0,true
+649,phantom,Twins,honey,2,wide,,,0,0,0,0,true
+650,enhydro zoned,Cascade,blue,-1,medium,,,0,0,0,0,true
+651,bands,Cascade,bands,-1,medium,,,0,0,0,0,true
+652,bands enhydro silver irid,Pocket,bands,-1,wide,,,0,0,0,0,true
+653,atypical inkspots phantom irid,Twist,blossom,0,medium,silver,,0,0,0,0,true
+654,limonite phantom,Cascade,honey,1,compact,,,0,0,0,0,true
+655,iris_veil limonite zoned,Pocket,green,-1,compact,,,0,0,0,0,true
+656,druzy,Cascade,violet,-1,medium,,,0,0,0,0,true
+657,atypical bands phantom silver,Twist,bands,2,wide,,,0,0,0,0,true
+658,floater phantom irid,Floater,honey,2,none,,,0,0,0,0,true
+659,phantom zoned silver,Twins,tidal,2,medium,,,0,0,0,0,true
+660,phantom irid,Octahedra,green,1,medium,,,0,0,0,0,true
+661,phantom coral,Twins,dusk,0,medium,,,0,0,0,0,true
+662,zoned tufts,Cascade,violet,-1,wide,,puff-white,626,0,9390,0,true
+663,bands enhydro,Pocket,bands,-1,wide,,,0,0,0,0,true
+664,,Cascade,honey,-1,compact,,,0,0,0,0,true
+665,limonite silver irid,Twins,blossom,-1,medium,,,0,0,0,0,true
+666,atypical silver,Twist,green,-1,medium,,,0,0,0,0,true
+667,iris_veil,Pocket,blossom,-1,wide,,,0,0,0,0,true
+668,bands bubbles,Twins,bands,-1,wide,,,0,0,0,0,true
+669,phantom anomaly,Octahedra,tidal,1,compact,,,0,0,0,0,true
+670,phantom druzy,Pocket,dusk,4,compact,,,0,0,0,0,true
+671,druzy irid sprout,Cascade,blossom,-1,wide,,,0,0,0,0,true
+672,phantom zoned,Cascade,green,1,wide,,,0,0,0,0,true
+673,,Octahedra,honey,-1,wide,,,0,0,0,0,true
+674,bands iris_veil druzy tufts,Pocket,bands,-1,wide,,puff-white,832,0,12480,0,true
+675,phantom druzy zoned sprout,Cascade,tidal,0,compact,,,0,0,0,0,true
+676,bands tufts,Pocket,bands,-1,compact,,puff-white,832,0,12480,0,true
+677,bands phantom,Pocket,bands,1,compact,,,0,0,0,0,true
+678,enhydro,Pocket,blue,-1,medium,,,0,0,0,0,true
+679,sprout,Pocket,blue,-1,wide,,,0,0,0,0,true
+680,phantom limonite silver,Cascade,tidal,3,wide,,,0,0,0,0,true
+681,moon_gate phantom tufts,Moon gate,tidal,3,wide,,fan-gold,247,0,3705,0,true
+682,floater phantom,Floater,violet,0,none,,,0,0,0,0,true
+683,atypical phantom irid tufts,Twist,dusk,4,medium,,fan-gold,186,0,2790,0,true
+684,atypical phantom inkspots limonite irid,Twist,tidal,3,wide,silver,,0,0,0,0,true
+685,phantom enhydro tufts,Twins,tidal,3,wide,,fan-white,247,0,3705,0,true
+686,iris_veil zoned,Octahedra,honey,-1,wide,,,0,0,0,0,true
+687,zoned bubbles,Cascade,green,-1,medium,,,0,0,0,0,true
+688,iris_veil,Pocket,violet,-1,compact,,,0,0,0,0,true
+689,hopper,Pocket,honey,-1,wide,,,0,0,0,0,true
+690,druzy zoned silver,Cascade,green,-1,medium,,,0,0,0,0,true
+691,,Cascade,violet,-1,medium,,,0,0,0,0,true
+692,,Cascade,green,-1,wide,,,0,0,0,0,true
+693,hopper,Pocket,blue,-1,compact,,,0,0,0,0,true
+694,phantom irid,Cascade,tidal,3,medium,,,0,0,0,0,true
+695,phantom zoned tufts,Cascade,honey,0,wide,,puff-gold,626,0,9390,0,true
+696,inkspots zoned,Pocket,violet,-1,medium,silver,,0,0,0,0,true
+697,hopper inkspots limonite phantom tufts,Pocket,blue,1,compact,silver,puff-gold,626,0,9390,0,true
+698,hopper phantom irid tufts,Pocket,violet,1,medium,,puff-white,832,0,12480,0,true
+699,floater inkspots,Floater,blue,-1,none,silver,,0,0,0,0,true
+700,atypical iris_veil druzy,Twist,blue,-1,medium,,,0,0,0,0,true
+701,atypical phantom inkspots bubbles,Twist,tidal,3,wide,silver,,0,0,0,0,true
+702,iris_veil limonite,Pocket,green,-1,medium,,,0,0,0,0,true
+703,anomaly irid,Twins,honey,-1,compact,,,0,0,0,0,true
+704,iris_veil,Pocket,honey,-1,medium,,,0,0,0,0,true
+705,moon_gate druzy limonite tufts,Moon gate,honey,-1,medium,,fan-white,186,0,2790,0,true
+706,atypical phantom limonite tufts,Twist,tidal,3,wide,,fan-white,186,0,2790,0,true
+707,floater iris_veil,Floater,green,-1,none,,,0,0,0,0,true
+708,phantom coral,Twins,tidal,3,medium,,,0,0,0,0,true
+709,anomaly,Cascade,violet,-1,medium,,,0,0,0,0,true
+710,moon_gate phantom irid,Moon gate,tidal,0,medium,,,0,0,0,0,true
+711,iris_veil anomaly tufts,Twins,honey,-1,wide,,puff-gold,626,0,9390,0,true
+712,irid,Cascade,blue,-1,wide,,,0,0,0,0,true
+713,,Twins,blue,-1,medium,,,0,0,0,0,true
+714,atypical druzy phantom,Twist,blue,0,medium,,,0,0,0,0,true
+715,phantom coral,Pocket,tidal,3,wide,,,0,0,0,0,true
+716,phantom iris_veil coral,Pocket,tidal,1,medium,,,0,0,0,0,true
+717,iris_veil phantom irid,Octahedra,honey,2,wide,,,0,0,0,0,true
+718,zoned irid coral,Twins,blossom,-1,wide,,,0,0,0,0,true
+719,phantom druzy tufts,Cascade,tidal,3,medium,,puff-gold,832,0,12480,0,true
+720,,Twins,green,-1,wide,,,0,0,0,0,true
+721,atypical coral,Twist,honey,-1,medium,,,0,0,0,0,true
+722,moon_gate bubbles,Moon gate,blossom,-1,compact,,,0,0,0,0,true
+723,floater phantom,Floater,green,2,none,,,0,0,0,0,true
+724,moon_gate,Moon gate,blossom,-1,medium,,,0,0,0,0,true
+725,phantom,Twins,clear,1,wide,,,0,0,0,0,true
+726,bands iris_veil,Octahedra,bands,-1,medium,,,0,0,0,0,true
+727,phantom zoned,Octahedra,dusk,4,compact,,,0,0,0,0,true
+728,,Pocket,blossom,-1,compact,,,0,0,0,0,true
+729,bands anomaly,Octahedra,bands,-1,wide,,,0,0,0,0,true
+730,inkspots enhydro coral,Pocket,honey,-1,wide,silver,,0,0,0,0,true
+731,iris_veil zoned,Pocket,green,-1,medium,,,0,0,0,0,true
+732,zoned silver,Twins,clear,-1,wide,,,0,0,0,0,true
+733,moon_gate phantom,Moon gate,tidal,3,wide,,,0,0,0,0,true
+734,atypical silver irid,Twist,blossom,-1,wide,,,0,0,0,0,true
+735,phantom,Cascade,tidal,2,wide,,,0,0,0,0,true
+736,moon_gate phantom zoned coral,Moon gate,tidal,3,medium,,,0,0,0,0,true
+737,phantom irid,Twins,tidal,3,medium,,,0,0,0,0,true
+738,zoned tufts,Cascade,violet,-1,wide,,fan-white,186,0,2790,0,true
+739,bands anomaly sprout,Pocket,bands,-1,wide,,,0,0,0,0,true
+740,phantom druzy bubbles,Twins,tidal,0,medium,,,0,0,0,0,true
+741,moon_gate anomaly tufts,Moon gate,blossom,-1,wide,,puff-gold,626,0,9390,0,true
+742,phantom,Pocket,dusk,4,compact,,,0,0,0,0,true
+743,tufts,Twins,green,-1,medium,,puff-white,626,0,9390,0,true
+744,phantom irid,Cascade,tidal,3,wide,,,0,0,0,0,true
+745,phantom irid,Twins,dusk,2,medium,,,0,0,0,0,true
+746,bubbles,Pocket,honey,-1,medium,,,0,0,0,0,true
+747,floater bands phantom,Floater,bands,1,none,,,0,0,0,0,true
+748,phantom anomaly irid bubbles,Cascade,tidal,3,wide,,,0,0,0,0,true
+749,moon_gate druzy tufts,Moon gate,green,-1,wide,,puff-gold,832,0,12480,0,true
+750,phantom,Pocket,tidal,1,compact,,,0,0,0,0,true
+751,phantom limonite,Octahedra,tidal,3,wide,,,0,0,0,0,true
+752,hopper sprout,Pocket,honey,-1,wide,,,0,0,0,0,true
+753,zoned,Pocket,blossom,-1,compact,,,0,0,0,0,true
+754,zoned irid,Twins,violet,-1,wide,,,0,0,0,0,true
+755,limonite irid,Cascade,blossom,-1,wide,,,0,0,0,0,true
+756,zoned,Pocket,blossom,-1,compact,,,0,0,0,0,true
+757,silver irid,Twins,green,-1,wide,,,0,0,0,0,true
+758,phantom,Pocket,dusk,4,medium,,,0,0,0,0,true
+759,,Cascade,honey,-1,medium,,,0,0,0,0,true
+760,irid,Twins,honey,-1,medium,,,0,0,0,0,true
+761,bands,Cascade,bands,-1,medium,,,0,0,0,0,true
+762,phantom,Pocket,tidal,1,compact,,,0,0,0,0,true
+763,irid bubbles,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+764,druzy,Octahedra,blue,-1,compact,,,0,0,0,0,true
+765,enhydro zoned,Octahedra,green,-1,compact,,,0,0,0,0,true
+766,phantom anomaly zoned coral,Twins,honey,0,medium,,,0,0,0,0,true
+767,bands,Cascade,bands,-1,wide,,,0,0,0,0,true
+768,tufts,Pocket,green,-1,wide,,fan-white,247,0,3705,0,true
+769,phantom,Octahedra,tidal,3,compact,,,0,0,0,0,true
+770,bands irid,Pocket,bands,-1,wide,,,0,0,0,0,true
+771,phantom coral,Cascade,dusk,1,wide,,,0,0,0,0,true
+772,phantom,Pocket,dusk,2,wide,,,0,0,0,0,true
+773,phantom,Cascade,tidal,3,compact,,,0,0,0,0,true
+774,iris_veil enhydro zoned,Pocket,blossom,-1,compact,,,0,0,0,0,true
+775,,Pocket,blue,-1,compact,,,0,0,0,0,true
+776,atypical irid,Twist,honey,-1,wide,,,0,0,0,0,true
+777,atypical tufts,Twist,blossom,-1,compact,,puff-white,832,0,12480,0,true
+778,phantom druzy,Twins,tidal,0,wide,,,0,0,0,0,true
+779,phantom irid,Pocket,green,0,wide,,,0,0,0,0,true
+780,,Twins,honey,-1,compact,,,0,0,0,0,true
+781,hopper phantom irid,Pocket,dusk,1,medium,,,0,0,0,0,true
+782,bands irid,Cascade,bands,-1,wide,,,0,0,0,0,true
+783,phantom tufts,Cascade,blue,0,medium,,puff-gold,832,0,12480,0,true
+784,,Pocket,blossom,-1,medium,,,0,0,0,0,true
+785,atypical irid tufts,Twist,green,-1,medium,,fan-white,186,0,2790,0,true
+786,druzy sprout,Pocket,green,-1,compact,,,0,0,0,0,true
+787,phantom druzy anomaly coral,Pocket,dusk,4,wide,,,0,0,0,0,true
+788,phantom limonite zoned,Twins,tidal,3,medium,,,0,0,0,0,true
+789,hopper phantom,Pocket,clear,0,wide,,,0,0,0,0,true
+790,phantom druzy anomaly irid,Cascade,tidal,3,wide,,,0,0,0,0,true
+791,floater phantom iris_veil,Floater,tidal,3,none,,,0,0,0,0,true
+792,moon_gate coral,Moon gate,blue,-1,wide,,,0,0,0,0,true
+793,phantom,Pocket,green,0,wide,,,0,0,0,0,true
+794,phantom zoned,Twins,clear,2,wide,,,0,0,0,0,true
+795,floater inkspots zoned,Floater,honey,-1,none,silver,,0,0,0,0,true
+796,floater zoned irid,Floater,blossom,-1,none,,,0,0,0,0,true
+797,druzy,Cascade,green,-1,wide,,,0,0,0,0,true
+798,floater phantom,Floater,tidal,1,none,,,0,0,0,0,true
+799,phantom,Twins,dusk,4,compact,,,0,0,0,0,true
+800,irid tufts,Cascade,honey,-1,medium,,fan-white,247,0,3705,0,true
+801,phantom irid coral,Octahedra,tidal,1,wide,,,0,0,0,0,true
+802,tufts,Octahedra,blue,-1,wide,,puff-gold,626,0,9390,0,true
+803,moon_gate phantom bubbles,Moon gate,tidal,3,medium,,,0,0,0,0,true
+804,phantom coral,Twins,green,2,wide,,,0,0,0,0,true
+805,druzy zoned,Pocket,blossom,-1,compact,,,0,0,0,0,true
+806,atypical iris_veil druzy enhydro sprout,Twist,clear,-1,medium,,,0,0,0,0,true
+807,phantom tufts,Pocket,tidal,3,wide,,puff-gold,626,0,9390,0,true
+808,moon_gate bands tufts,Moon gate,bands,-1,compact,,puff-gold,626,0,9390,0,true
+809,phantom silver,Twins,tidal,3,compact,,,0,0,0,0,true
+810,floater phantom irid,Floater,tidal,3,none,,,0,0,0,0,true
+811,enhydro phantom,Twins,violet,2,wide,,,0,0,0,0,true
+812,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+813,,Cascade,blossom,-1,medium,,,0,0,0,0,true
+814,zoned tufts,Cascade,blue,-1,medium,,puff-gold,832,0,12480,0,true
+815,phantom irid,Twins,dusk,4,medium,,,0,0,0,0,true
+816,,Twins,violet,-1,medium,,,0,0,0,0,true
+817,atypical tufts,Twist,blue,-1,medium,,fan-gold,247,0,3705,0,true
+818,anomaly irid,Pocket,honey,-1,wide,,,0,0,0,0,true
+819,phantom,Cascade,dusk,0,medium,,,0,0,0,0,true
+820,phantom irid,Octahedra,honey,2,wide,,,0,0,0,0,true
+821,druzy anomaly silver,Pocket,violet,-1,medium,,,0,0,0,0,true
+822,phantom zoned,Cascade,tidal,3,wide,,,0,0,0,0,true
+823,bands,Octahedra,bands,-1,medium,,,0,0,0,0,true
+824,bands phantom,Cascade,bands,2,compact,,,0,0,0,0,true
+825,phantom enhydro,Pocket,dusk,2,wide,,,0,0,0,0,true
+826,phantom tufts,Cascade,tidal,3,wide,,fan-gold,186,0,2790,0,true
+827,limonite irid,Pocket,green,-1,wide,,,0,0,0,0,true
+828,hopper tufts,Pocket,honey,-1,medium,,puff-gold,832,0,12480,0,true
+829,druzy irid tufts,Cascade,green,-1,wide,,puff-white,626,0,9390,0,true
+830,irid,Octahedra,honey,-1,wide,,,0,0,0,0,true
+831,bands,Pocket,bands,-1,wide,,,0,0,0,0,true
+832,atypical phantom,Twist,dusk,2,wide,,,0,0,0,0,true
+833,phantom,Octahedra,violet,2,wide,,,0,0,0,0,true
+834,zoned,Pocket,blossom,-1,wide,,,0,0,0,0,true
+835,phantom limonite,Pocket,honey,0,medium,,,0,0,0,0,true
+836,moon_gate phantom zoned,Moon gate,green,2,wide,,,0,0,0,0,true
+837,coral,Pocket,blossom,-1,wide,,,0,0,0,0,true
+838,irid tufts,Pocket,blue,-1,medium,,puff-white,832,0,12480,0,true
+839,irid,Twins,blue,-1,wide,,,0,0,0,0,true
+840,phantom coral,Cascade,tidal,3,wide,,,0,0,0,0,true
+841,,Cascade,violet,-1,medium,,,0,0,0,0,true
+842,floater inkspots zoned,Floater,blossom,-1,none,silver,,0,0,0,0,true
+843,,Pocket,honey,-1,medium,,,0,0,0,0,true
+844,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+845,irid,Cascade,blossom,-1,medium,,,0,0,0,0,true
+846,phantom,Pocket,clear,0,medium,,,0,0,0,0,true
+847,sprout,Twins,green,-1,medium,,,0,0,0,0,true
+848,phantom,Twins,tidal,3,compact,,,0,0,0,0,true
+849,bands,Pocket,bands,-1,wide,,,0,0,0,0,true
+850,hopper iris_veil,Pocket,blossom,-1,medium,,,0,0,0,0,true
+851,phantom,Twins,tidal,3,wide,,,0,0,0,0,true
+852,phantom anomaly coral,Cascade,dusk,4,medium,,,0,0,0,0,true
+853,phantom tufts,Cascade,tidal,3,medium,,fan-gold,247,0,3705,0,true
+854,limonite irid,Twins,green,-1,medium,,,0,0,0,0,true
+855,bands enhydro,Cascade,bands,-1,wide,,,0,0,0,0,true
+856,anomaly phantom zoned,Octahedra,blossom,1,wide,,,0,0,0,0,true
+857,bands iris_veil phantom irid,Twins,bands,1,medium,,,0,0,0,0,true
+858,moon_gate zoned,Moon gate,green,-1,compact,,,0,0,0,0,true
+859,iris_veil zoned tufts,Pocket,blossom,-1,wide,,puff-white,626,0,9390,0,true
+860,phantom,Twins,tidal,2,wide,,,0,0,0,0,true
+861,inkspots zoned,Pocket,blue,-1,compact,silver,,0,0,0,0,true
+862,limonite bubbles,Cascade,honey,-1,wide,,,0,0,0,0,true
+863,,Cascade,clear,-1,wide,,,0,0,0,0,true
+864,phantom enhydro zoned bubbles,Pocket,tidal,3,wide,,,0,0,0,0,true
+865,atypical phantom sprout,Twist,tidal,3,medium,,,0,0,0,0,true
+866,phantom irid,Pocket,tidal,0,wide,,,0,0,0,0,true
+867,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+868,druzy enhydro,Twins,green,-1,compact,,,0,0,0,0,true
+869,phantom tufts,Cascade,tidal,1,wide,,puff-gold,626,0,9390,0,true
+870,iris_veil phantom zoned,Twins,blossom,0,medium,,,0,0,0,0,true
+871,phantom zoned coral,Pocket,dusk,4,medium,,,0,0,0,0,true
+872,phantom,Pocket,dusk,4,medium,,,0,0,0,0,true
+873,,Twins,clear,-1,wide,,,0,0,0,0,true
+874,phantom tufts,Twins,dusk,0,compact,,fan-gold,247,0,3705,0,true
+875,bands druzy phantom bubbles,Cascade,bands,2,medium,,,0,0,0,0,true
+876,coral,Cascade,honey,-1,wide,,,0,0,0,0,true
+877,hopper,Pocket,honey,-1,wide,,,0,0,0,0,true
+878,bands iris_veil phantom bubbles,Pocket,bands,0,wide,,,0,0,0,0,true
+879,phantom irid,Cascade,blossom,0,wide,,,0,0,0,0,true
+880,bands phantom tufts,Twins,bands,0,medium,,fan-white,247,0,3705,0,true
+881,moon_gate sprout,Moon gate,green,-1,medium,,,0,0,0,0,true
+882,floater phantom,Floater,dusk,4,none,,,0,0,0,0,true
+883,,Octahedra,honey,-1,medium,,,0,0,0,0,true
+884,floater phantom inkspots,Floater,tidal,1,none,silver,,0,0,0,0,true
+885,moon_gate irid,Moon gate,honey,-1,wide,,,0,0,0,0,true
+886,tufts,Octahedra,violet,-1,medium,,puff-white,832,0,12480,0,true
+887,limonite,Cascade,blossom,-1,wide,,,0,0,0,0,true
+888,phantom,Cascade,green,1,wide,,,0,0,0,0,true
+889,phantom zoned irid,Twins,tidal,3,wide,,,0,0,0,0,true
+890,bands coral,Octahedra,bands,-1,medium,,,0,0,0,0,true
+891,enhydro sprout,Octahedra,blossom,-1,compact,,,0,0,0,0,true
+892,phantom zoned irid,Octahedra,dusk,4,medium,,,0,0,0,0,true
+893,floater phantom zoned,Floater,dusk,4,none,,,0,0,0,0,true
+894,anomaly tufts,Octahedra,honey,-1,compact,,puff-gold,626,0,9390,0,true
+895,bubbles,Pocket,honey,-1,wide,,,0,0,0,0,true
+896,hopper phantom,Pocket,green,2,compact,,,0,0,0,0,true
+897,moon_gate coral,Moon gate,blossom,-1,medium,,,0,0,0,0,true
+898,,Cascade,blue,-1,wide,,,0,0,0,0,true
+899,hopper iris_veil anomaly,Pocket,violet,-1,wide,,,0,0,0,0,true
+900,bands,Twins,bands,-1,medium,,,0,0,0,0,true
+901,bands,Octahedra,bands,-1,medium,,,0,0,0,0,true
+902,coral,Pocket,violet,-1,wide,,,0,0,0,0,true
+903,phantom,Pocket,blossom,0,medium,,,0,0,0,0,true
+904,atypical phantom limonite silver bubbles,Twist,blossom,0,medium,,,0,0,0,0,true
+905,floater bands irid,Floater,bands,-1,none,,,0,0,0,0,true
+906,inkspots tufts,Pocket,blossom,-1,medium,silver,fan-gold,186,0,2790,0,true
+907,bands druzy,Pocket,bands,-1,wide,,,0,0,0,0,true
+908,iris_veil,Pocket,clear,-1,medium,,,0,0,0,0,true
+909,,Twins,blue,-1,wide,,,0,0,0,0,true
+910,floater iris_veil irid,Floater,blossom,-1,none,,,0,0,0,0,true
+911,,Octahedra,green,-1,wide,,,0,0,0,0,true
+912,bands druzy,Cascade,bands,-1,compact,,,0,0,0,0,true
+913,moon_gate coral,Moon gate,blossom,-1,medium,,,0,0,0,0,true
+914,,Cascade,blossom,-1,wide,,,0,0,0,0,true
+915,moon_gate phantom sprout,Moon gate,tidal,3,compact,,,0,0,0,0,true
+916,,Octahedra,violet,-1,compact,,,0,0,0,0,true
+917,phantom irid,Cascade,tidal,3,medium,,,0,0,0,0,true
+918,floater phantom,Floater,dusk,4,none,,,0,0,0,0,true
+919,zoned bubbles,Twins,green,-1,wide,,,0,0,0,0,true
+920,bands druzy tufts,Twins,bands,-1,medium,,fan-white,186,0,2790,0,true
+921,phantom,Pocket,dusk,4,medium,,,0,0,0,0,true
+922,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+923,phantom tufts,Cascade,tidal,0,medium,,fan-gold,186,0,2790,0,true
+924,bands,Cascade,bands,-1,compact,,,0,0,0,0,true
+925,,Pocket,blue,-1,wide,,,0,0,0,0,true
+926,phantom zoned,Cascade,tidal,3,medium,,,0,0,0,0,true
+927,iris_veil limonite,Pocket,blossom,-1,medium,,,0,0,0,0,true
+928,floater bands inkspots phantom irid,Floater,bands,0,none,silver,,0,0,0,0,true
+929,iris_veil zoned,Octahedra,violet,-1,compact,,,0,0,0,0,true
+930,phantom enhydro,Twins,dusk,4,wide,,,0,0,0,0,true
+931,bands inkspots limonite bubbles,Pocket,bands,-1,wide,silver,,0,0,0,0,true
+932,moon_gate zoned sprout,Moon gate,blue,-1,wide,,,0,0,0,0,true
+933,inkspots druzy tufts,Pocket,blue,-1,compact,silver,puff-gold,832,0,12480,0,true
+934,druzy zoned bubbles,Pocket,honey,-1,compact,,,0,0,0,0,true
+935,bands irid bubbles,Pocket,bands,-1,wide,,,0,0,0,0,true
+936,anomaly,Cascade,green,-1,wide,,,0,0,0,0,true
+937,phantom sprout,Cascade,honey,2,wide,,,0,0,0,0,true
+938,iris_veil tufts,Pocket,green,-1,compact,,puff-gold,832,0,12480,0,true
+939,phantom silver,Octahedra,blossom,2,wide,,,0,0,0,0,true
+940,atypical,Twist,green,-1,medium,,,0,0,0,0,true
+941,limonite phantom bubbles,Pocket,blue,1,wide,,,0,0,0,0,true
+942,phantom,Cascade,dusk,4,medium,,,0,0,0,0,true
+943,anomaly,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+944,phantom,Pocket,tidal,3,medium,,,0,0,0,0,true
+945,druzy phantom,Pocket,green,1,medium,,,0,0,0,0,true
+946,phantom,Octahedra,dusk,4,medium,,,0,0,0,0,true
+947,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+948,atypical,Twist,blue,-1,medium,,,0,0,0,0,true
+949,bubbles,Pocket,green,-1,compact,,,0,0,0,0,true
+950,atypical phantom tufts,Twist,dusk,2,medium,,puff-gold,832,0,12480,0,true
+951,enhydro phantom,Octahedra,honey,1,medium,,,0,0,0,0,true
+952,inkspots limonite,Pocket,green,-1,medium,silver,,0,0,0,0,true
+953,floater inkspots zoned,Floater,blossom,-1,none,silver,,0,0,0,0,true
+954,moon_gate phantom,Moon gate,green,0,compact,,,0,0,0,0,true
+955,moon_gate limonite coral,Moon gate,clear,-1,medium,,,0,0,0,0,true
+956,,Pocket,green,-1,medium,,,0,0,0,0,true
+957,druzy irid,Cascade,blossom,-1,wide,,,0,0,0,0,true
+958,,Cascade,blue,-1,compact,,,0,0,0,0,true
+959,hopper bands iris_veil,Pocket,bands,-1,compact,,,0,0,0,0,true
+960,floater irid,Floater,blossom,-1,none,,,0,0,0,0,true
+961,zoned,Octahedra,honey,-1,compact,,,0,0,0,0,true
+962,druzy phantom zoned coral,Twins,honey,0,wide,,,0,0,0,0,true
+963,phantom zoned tufts,Octahedra,dusk,2,medium,,puff-gold,832,0,12480,0,true
+964,druzy limonite enhydro,Pocket,green,-1,compact,,,0,0,0,0,true
+965,phantom silver,Octahedra,green,0,compact,,,0,0,0,0,true
+966,limonite bubbles,Twins,violet,-1,medium,,,0,0,0,0,true
+967,atypical iris_veil druzy zoned,Twist,green,-1,medium,,,0,0,0,0,true
+968,bands irid,Octahedra,bands,-1,wide,,,0,0,0,0,true
+969,iris_veil,Twins,honey,-1,compact,,,0,0,0,0,true
+970,iris_veil,Pocket,honey,-1,wide,,,0,0,0,0,true
+971,iris_veil,Twins,honey,-1,wide,,,0,0,0,0,true
+972,iris_veil druzy irid tufts,Twins,violet,-1,compact,,fan-white,186,0,2790,0,true
+973,phantom limonite,Twins,tidal,2,wide,,,0,0,0,0,true
+974,anomaly irid coral,Pocket,blossom,-1,wide,,,0,0,0,0,true
+975,phantom,Twins,dusk,4,wide,,,0,0,0,0,true
+976,phantom anomaly,Octahedra,violet,0,medium,,,0,0,0,0,true
+977,irid,Pocket,blue,-1,medium,,,0,0,0,0,true
+978,phantom enhydro,Pocket,tidal,2,wide,,,0,0,0,0,true
+979,phantom zoned irid,Pocket,dusk,4,wide,,,0,0,0,0,true
+980,floater phantom irid,Floater,tidal,3,none,,,0,0,0,0,true
+981,floater phantom iris_veil irid,Floater,tidal,3,none,,,0,0,0,0,true
+982,atypical phantom anomaly zoned,Twist,tidal,3,medium,,,0,0,0,0,true
+983,phantom anomaly,Twins,tidal,3,medium,,,0,0,0,0,true
+984,phantom iris_veil,Pocket,tidal,3,medium,,,0,0,0,0,true
+985,irid,Pocket,green,-1,compact,,,0,0,0,0,true
+986,phantom iris_veil irid,Twins,tidal,3,wide,,,0,0,0,0,true
+987,sprout,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+988,anomaly,Cascade,blue,-1,wide,,,0,0,0,0,true
+989,moon_gate enhydro tufts,Moon gate,green,-1,wide,,puff-gold,626,0,9390,0,true
+990,,Cascade,green,-1,wide,,,0,0,0,0,true
+991,iris_veil druzy phantom zoned tufts,Pocket,green,2,compact,,puff-gold,832,0,12480,0,true
+992,phantom tufts,Pocket,dusk,4,compact,,puff-gold,626,0,9390,0,true
+993,phantom druzy bubbles,Pocket,dusk,4,compact,,,0,0,0,0,true
+994,hopper phantom,Pocket,dusk,2,medium,,,0,0,0,0,true
+995,floater phantom zoned,Floater,tidal,3,none,,,0,0,0,0,true
+996,iris_veil,Pocket,green,-1,wide,,,0,0,0,0,true
+997,phantom zoned irid,Octahedra,dusk,4,medium,,,0,0,0,0,true
+998,floater phantom inkspots anomaly,Floater,tidal,3,none,silver,,0,0,0,0,true
+999,tufts,Twins,green,-1,medium,,fan-white,186,0,2790,0,true
+1000,druzy limonite silver tufts,Pocket,honey,-1,wide,,puff-white,626,0,9390,0,true
+1001,floater zoned,Floater,honey,-1,none,,,0,0,0,0,true
+1002,phantom,Octahedra,blossom,1,medium,,,0,0,0,0,true
+1003,hopper inkspots,Pocket,honey,-1,medium,silver,,0,0,0,0,true
+1004,phantom,Cascade,clear,1,medium,,,0,0,0,0,true
+1005,phantom anomaly,Cascade,blue,0,wide,,,0,0,0,0,true
+1006,phantom zoned irid,Octahedra,green,1,wide,,,0,0,0,0,true
+1007,moon_gate zoned,Moon gate,honey,-1,wide,,,0,0,0,0,true
+1008,inkspots irid,Pocket,honey,-1,compact,silver,,0,0,0,0,true
+1009,bands,Pocket,bands,-1,compact,,,0,0,0,0,true
+1010,phantom irid coral,Pocket,tidal,3,wide,,,0,0,0,0,true
+1011,,Twins,honey,-1,medium,,,0,0,0,0,true
+1012,bubbles,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+1013,irid sprout,Octahedra,honey,-1,medium,,,0,0,0,0,true
+1014,tufts,Cascade,blossom,-1,compact,,puff-white,832,0,12480,0,true
+1015,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+1016,phantom,Cascade,tidal,3,wide,,,0,0,0,0,true
+1017,limonite,Pocket,blossom,-1,medium,,,0,0,0,0,true
+1018,hopper phantom limonite zoned,Pocket,dusk,2,wide,,,0,0,0,0,true
+1019,phantom,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1020,bands,Octahedra,bands,-1,medium,,,0,0,0,0,true
+1021,phantom irid,Octahedra,honey,1,medium,,,0,0,0,0,true
+1022,,Pocket,green,-1,wide,,,0,0,0,0,true
+1023,phantom limonite sprout,Cascade,dusk,0,wide,,,0,0,0,0,true
+1024,phantom zoned,Octahedra,blue,2,medium,,,0,0,0,0,true
+1025,irid,Cascade,blue,-1,medium,,,0,0,0,0,true
+1026,,Twins,blue,-1,medium,,,0,0,0,0,true
+1027,,Twins,honey,-1,medium,,,0,0,0,0,true
+1028,phantom,Octahedra,tidal,3,compact,,,0,0,0,0,true
+1029,iris_veil phantom zoned sprout,Pocket,green,1,compact,,,0,0,0,0,true
+1030,floater phantom,Floater,dusk,4,none,,,0,0,0,0,true
+1031,phantom iris_veil,Pocket,tidal,0,medium,,,0,0,0,0,true
+1032,iris_veil enhydro sprout,Twins,blossom,-1,medium,,,0,0,0,0,true
+1033,bands phantom,Pocket,bands,1,wide,,,0,0,0,0,true
+1034,phantom druzy anomaly,Cascade,tidal,3,wide,,,0,0,0,0,true
+1035,moon_gate anomaly enhydro zoned,Moon gate,green,-1,compact,,,0,0,0,0,true
+1036,hopper inkspots enhydro,Pocket,blue,-1,compact,silver,,0,0,0,0,true
+1037,bubbles,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1038,floater inkspots,Floater,blue,-1,none,silver,,0,0,0,0,true
+1039,,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1040,iris_veil silver,Twins,green,-1,medium,,,0,0,0,0,true
+1041,,Cascade,green,-1,medium,,,0,0,0,0,true
+1042,zoned silver tufts,Twins,honey,-1,wide,,fan-gold,186,0,2790,0,true
+1043,bands limonite bubbles,Pocket,bands,-1,medium,,,0,0,0,0,true
+1044,phantom druzy anomaly,Cascade,tidal,3,medium,,,0,0,0,0,true
+1045,bands bubbles,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1046,irid,Pocket,violet,-1,medium,,,0,0,0,0,true
+1047,hopper phantom,Pocket,tidal,3,compact,,,0,0,0,0,true
+1048,tufts,Pocket,violet,-1,compact,,fan-white,247,0,3705,0,true
+1049,limonite anomaly,Pocket,blossom,-1,compact,,,0,0,0,0,true
+1050,moon_gate phantom zoned,Moon gate,tidal,3,wide,,,0,0,0,0,true
+1051,phantom druzy,Twins,tidal,0,wide,,,0,0,0,0,true
+1052,irid,Twins,violet,-1,medium,,,0,0,0,0,true
+1053,phantom irid,Octahedra,tidal,3,compact,,,0,0,0,0,true
+1054,iris_veil bubbles,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1055,bands phantom coral,Cascade,bands,2,medium,,,0,0,0,0,true
+1056,phantom zoned coral,Twins,blossom,0,medium,,,0,0,0,0,true
+1057,inkspots sprout,Pocket,honey,-1,wide,silver,,0,0,0,0,true
+1058,,Cascade,blue,-1,wide,,,0,0,0,0,true
+1059,anomaly,Cascade,green,-1,medium,,,0,0,0,0,true
+1060,phantom inkspots sprout,Pocket,tidal,3,wide,silver,,0,0,0,0,true
+1061,atypical,Twist,green,-1,wide,,,0,0,0,0,true
+1062,tufts,Octahedra,green,-1,wide,,puff-white,626,0,9390,0,true
+1063,hopper enhydro phantom bubbles,Pocket,blue,2,wide,,,0,0,0,0,true
+1064,moon_gate phantom tufts,Moon gate,dusk,4,compact,,fan-white,186,0,2790,0,true
+1065,hopper phantom silver irid tufts,Pocket,dusk,4,compact,,puff-gold,626,0,9390,0,true
+1066,limonite,Pocket,green,-1,wide,,,0,0,0,0,true
+1067,limonite phantom zoned irid,Twins,green,1,wide,,,0,0,0,0,true
+1068,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+1069,silver bubbles,Twins,blossom,-1,wide,,,0,0,0,0,true
+1070,hopper,Pocket,blue,-1,medium,,,0,0,0,0,true
+1071,phantom enhydro,Pocket,green,0,wide,,,0,0,0,0,true
+1072,bands,Octahedra,bands,-1,medium,,,0,0,0,0,true
+1073,phantom irid,Cascade,blue,0,wide,,,0,0,0,0,true
+1074,irid coral,Cascade,blossom,-1,wide,,,0,0,0,0,true
+1075,hopper phantom inkspots anomaly silver,Pocket,tidal,3,medium,silver,,0,0,0,0,true
+1076,phantom irid tufts,Octahedra,tidal,3,medium,,fan-white,186,0,2790,0,true
+1077,phantom irid,Cascade,tidal,3,compact,,,0,0,0,0,true
+1078,irid,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1079,iris_veil coral,Pocket,blue,-1,compact,,,0,0,0,0,true
+1080,irid coral,Pocket,green,-1,medium,,,0,0,0,0,true
+1081,phantom iris_veil irid bubbles,Pocket,tidal,3,compact,,,0,0,0,0,true
+1082,phantom tufts,Pocket,tidal,3,medium,,fan-white,247,0,3705,0,true
+1083,phantom druzy coral,Pocket,tidal,3,compact,,,0,0,0,0,true
+1084,moon_gate phantom,Moon gate,tidal,3,wide,,,0,0,0,0,true
+1085,phantom silver,Octahedra,dusk,1,compact,,,0,0,0,0,true
+1086,phantom anomaly silver,Pocket,dusk,4,wide,,,0,0,0,0,true
+1087,atypical phantom enhydro irid,Twist,green,0,medium,,,0,0,0,0,true
+1088,limonite zoned bubbles,Twins,clear,-1,medium,,,0,0,0,0,true
+1089,phantom,Twins,dusk,4,wide,,,0,0,0,0,true
+1090,iris_veil irid coral,Pocket,clear,-1,medium,,,0,0,0,0,true
+1091,inkspots enhydro coral,Pocket,green,-1,medium,silver,,0,0,0,0,true
+1092,,Twins,green,-1,wide,,,0,0,0,0,true
+1093,floater,Floater,blue,-1,none,,,0,0,0,0,true
+1094,atypical iris_veil enhydro irid,Twist,honey,-1,medium,,,0,0,0,0,true
+1095,druzy phantom,Twins,honey,0,wide,,,0,0,0,0,true
+1096,moon_gate phantom,Moon gate,blue,0,medium,,,0,0,0,0,true
+1097,moon_gate anomaly bubbles,Moon gate,green,-1,medium,,,0,0,0,0,true
+1098,phantom druzy,Twins,dusk,4,medium,,,0,0,0,0,true
+1099,bands,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1100,hopper sprout,Pocket,blue,-1,medium,,,0,0,0,0,true
+1101,bands enhydro tufts,Twins,bands,-1,wide,,puff-white,626,0,9390,0,true
+1102,floater iris_veil,Floater,blossom,-1,none,,,0,0,0,0,true
+1103,enhydro irid,Cascade,honey,-1,wide,,,0,0,0,0,true
+1104,phantom coral,Pocket,dusk,1,medium,,,0,0,0,0,true
+1105,floater bands enhydro,Floater,bands,-1,none,,,0,0,0,0,true
+1106,zoned irid tufts,Pocket,green,-1,wide,,fan-white,186,0,2790,0,true
+1107,moon_gate bands enhydro phantom tufts,Moon gate,bands,1,wide,,puff-gold,832,0,12480,0,true
+1108,floater,Floater,green,-1,none,,,0,0,0,0,true
+1109,moon_gate anomaly,Moon gate,honey,-1,wide,,,0,0,0,0,true
+1110,irid tufts,Twins,blossom,-1,wide,,puff-white,832,0,12480,0,true
+1111,phantom zoned,Twins,tidal,3,medium,,,0,0,0,0,true
+1112,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+1113,phantom enhydro,Octahedra,tidal,3,medium,,,0,0,0,0,true
+1114,,Octahedra,honey,-1,compact,,,0,0,0,0,true
+1115,phantom,Octahedra,violet,0,medium,,,0,0,0,0,true
+1116,phantom enhydro irid,Cascade,tidal,3,wide,,,0,0,0,0,true
+1117,phantom,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1118,bubbles,Twins,green,-1,medium,,,0,0,0,0,true
+1119,phantom limonite irid coral,Twins,tidal,3,wide,,,0,0,0,0,true
+1120,,Twins,blossom,-1,compact,,,0,0,0,0,true
+1121,,Twins,green,-1,compact,,,0,0,0,0,true
+1122,phantom limonite irid tufts,Twins,tidal,3,wide,,fan-gold,247,0,3705,0,true
+1123,phantom limonite irid,Twins,tidal,3,wide,,,0,0,0,0,true
+1124,atypical bands druzy tufts,Twist,bands,-1,medium,,puff-white,832,0,12480,0,true
+1125,druzy enhydro coral,Cascade,clear,-1,medium,,,0,0,0,0,true
+1126,zoned,Pocket,blue,-1,wide,,,0,0,0,0,true
+1127,phantom anomaly tufts,Octahedra,dusk,4,compact,,puff-gold,832,0,12480,0,true
+1128,floater phantom inkspots,Floater,tidal,0,none,silver,,0,0,0,0,true
+1129,coral,Twins,green,-1,wide,,,0,0,0,0,true
+1130,phantom anomaly,Twins,tidal,3,compact,,,0,0,0,0,true
+1131,enhydro,Cascade,honey,-1,wide,,,0,0,0,0,true
+1132,irid,Cascade,violet,-1,compact,,,0,0,0,0,true
+1133,zoned bubbles,Pocket,honey,-1,wide,,,0,0,0,0,true
+1134,moon_gate phantom,Moon gate,tidal,3,wide,,,0,0,0,0,true
+1135,phantom,Cascade,clear,1,medium,,,0,0,0,0,true
+1136,phantom,Octahedra,clear,0,compact,,,0,0,0,0,true
+1137,phantom bubbles,Cascade,tidal,3,wide,,,0,0,0,0,true
+1138,enhydro,Octahedra,blue,-1,medium,,,0,0,0,0,true
+1139,phantom druzy,Pocket,tidal,0,wide,,,0,0,0,0,true
+1140,bands phantom,Pocket,bands,2,medium,,,0,0,0,0,true
+1141,phantom,Octahedra,dusk,1,wide,,,0,0,0,0,true
+1142,limonite phantom,Cascade,green,2,medium,,,0,0,0,0,true
+1143,irid coral,Pocket,blossom,-1,medium,,,0,0,0,0,true
+1144,enhydro coral,Cascade,green,-1,wide,,,0,0,0,0,true
+1145,coral,Cascade,green,-1,compact,,,0,0,0,0,true
+1146,bands enhydro tufts,Twins,bands,-1,wide,,puff-white,626,0,9390,0,true
+1147,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+1148,floater phantom,Floater,dusk,4,none,,,0,0,0,0,true
+1149,druzy,Cascade,blue,-1,compact,,,0,0,0,0,true
+1150,phantom iris_veil sprout,Pocket,tidal,0,wide,,,0,0,0,0,true
+1151,sprout,Cascade,green,-1,medium,,,0,0,0,0,true
+1152,limonite,Pocket,clear,-1,wide,,,0,0,0,0,true
+1153,,Cascade,blossom,-1,compact,,,0,0,0,0,true
+1154,,Pocket,honey,-1,medium,,,0,0,0,0,true
+1155,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+1156,phantom limonite,Twins,tidal,0,wide,,,0,0,0,0,true
+1157,,Twins,blue,-1,medium,,,0,0,0,0,true
+1158,zoned,Pocket,blue,-1,medium,,,0,0,0,0,true
+1159,phantom zoned,Cascade,green,2,wide,,,0,0,0,0,true
+1160,atypical coral,Twist,green,-1,medium,,,0,0,0,0,true
+1161,floater phantom iris_veil enhydro,Floater,tidal,3,none,,,0,0,0,0,true
+1162,,Pocket,blossom,-1,compact,,,0,0,0,0,true
+1163,phantom inkspots,Pocket,tidal,3,wide,silver,,0,0,0,0,true
+1164,iris_veil silver,Twins,honey,-1,wide,,,0,0,0,0,true
+1165,phantom tufts,Cascade,honey,1,wide,,puff-gold,832,0,12480,0,true
+1166,hopper phantom tufts,Pocket,tidal,0,wide,,puff-gold,832,0,12480,0,true
+1167,hopper inkspots sprout,Pocket,green,-1,wide,silver,,0,0,0,0,true
+1168,moon_gate phantom,Moon gate,dusk,4,medium,,,0,0,0,0,true
+1169,atypical bands limonite sprout,Twist,bands,-1,wide,,,0,0,0,0,true
+1170,,Twins,blue,-1,compact,,,0,0,0,0,true
+1171,moon_gate irid,Moon gate,honey,-1,medium,,,0,0,0,0,true
+1172,irid,Twins,blossom,-1,wide,,,0,0,0,0,true
+1173,phantom bubbles,Octahedra,dusk,4,wide,,,0,0,0,0,true
+1174,phantom,Pocket,dusk,4,medium,,,0,0,0,0,true
+1175,irid,Cascade,honey,-1,wide,,,0,0,0,0,true
+1176,phantom anomaly irid coral,Pocket,dusk,4,compact,,,0,0,0,0,true
+1177,limonite phantom,Pocket,honey,1,wide,,,0,0,0,0,true
+1178,phantom,Octahedra,green,2,wide,,,0,0,0,0,true
+1179,druzy zoned coral,Octahedra,green,-1,compact,,,0,0,0,0,true
+1180,hopper phantom silver tufts,Pocket,dusk,4,compact,,fan-gold,247,0,3705,0,true
+1181,phantom coral,Twins,tidal,3,wide,,,0,0,0,0,true
+1182,enhydro silver,Twins,green,-1,wide,,,0,0,0,0,true
+1183,atypical phantom irid,Twist,dusk,4,wide,,,0,0,0,0,true
+1184,bands coral,Pocket,bands,-1,wide,,,0,0,0,0,true
+1185,floater phantom,Floater,dusk,4,none,,,0,0,0,0,true
+1186,druzy phantom,Pocket,green,0,wide,,,0,0,0,0,true
+1187,,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+1188,,Pocket,honey,-1,medium,,,0,0,0,0,true
+1189,floater phantom,Floater,dusk,4,none,,,0,0,0,0,true
+1190,phantom anomaly,Pocket,green,0,medium,,,0,0,0,0,true
+1191,iris_veil anomaly phantom,Twins,blossom,1,medium,,,0,0,0,0,true
+1192,,Pocket,honey,-1,medium,,,0,0,0,0,true
+1193,,Twins,blue,-1,wide,,,0,0,0,0,true
+1194,,Twins,clear,-1,compact,,,0,0,0,0,true
+1195,inkspots tufts,Pocket,blossom,-1,compact,silver,fan-gold,247,0,3705,0,true
+1196,bands phantom,Pocket,bands,2,wide,,,0,0,0,0,true
+1197,phantom tufts,Twins,tidal,3,medium,,puff-gold,626,0,9390,0,true
+1198,atypical druzy,Twist,honey,-1,medium,,,0,0,0,0,true
+1199,phantom,Twins,tidal,3,medium,,,0,0,0,0,true
+1200,phantom zoned,Twins,honey,2,medium,,,0,0,0,0,true
+1201,phantom anomaly zoned bubbles,Cascade,tidal,0,compact,,,0,0,0,0,true
+1202,phantom zoned,Cascade,blossom,2,wide,,,0,0,0,0,true
+1203,iris_veil,Pocket,green,-1,medium,,,0,0,0,0,true
+1204,,Pocket,clear,-1,wide,,,0,0,0,0,true
+1205,inkspots phantom zoned irid tufts,Pocket,green,0,wide,silver,fan-gold,186,0,2790,0,true
+1206,phantom irid,Pocket,dusk,1,wide,,,0,0,0,0,true
+1207,atypical phantom zoned irid,Twist,dusk,1,medium,,,0,0,0,0,true
+1208,phantom,Pocket,tidal,0,medium,,,0,0,0,0,true
+1209,zoned,Twins,blue,-1,medium,,,0,0,0,0,true
+1210,hopper iris_veil enhydro,Pocket,clear,-1,compact,,,0,0,0,0,true
+1211,atypical bands phantom irid tufts,Twist,bands,1,medium,,puff-white,626,0,9390,0,true
+1212,phantom limonite zoned,Twins,dusk,4,medium,,,0,0,0,0,true
+1213,phantom tufts,Cascade,tidal,3,compact,,fan-gold,247,0,3705,0,true
+1214,bubbles,Cascade,blossom,-1,wide,,,0,0,0,0,true
+1215,bubbles,Cascade,honey,-1,compact,,,0,0,0,0,true
+1216,phantom limonite tufts,Twins,tidal,1,wide,,puff-gold,832,0,12480,0,true
+1217,hopper enhydro,Pocket,honey,-1,wide,,,0,0,0,0,true
+1218,floater bands anomaly,Floater,bands,-1,none,,,0,0,0,0,true
+1219,phantom,Pocket,dusk,1,wide,,,0,0,0,0,true
+1220,moon_gate,Moon gate,green,-1,wide,,,0,0,0,0,true
+1221,phantom anomaly,Twins,tidal,3,wide,,,0,0,0,0,true
+1222,phantom,Cascade,dusk,4,compact,,,0,0,0,0,true
+1223,druzy limonite,Cascade,honey,-1,compact,,,0,0,0,0,true
+1224,irid,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+1225,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+1226,druzy irid bubbles,Cascade,honey,-1,medium,,,0,0,0,0,true
+1227,phantom druzy,Octahedra,dusk,0,medium,,,0,0,0,0,true
+1228,moon_gate phantom bubbles,Moon gate,clear,0,wide,,,0,0,0,0,true
+1229,atypical enhydro phantom,Twist,violet,1,compact,,,0,0,0,0,true
+1230,bands druzy phantom limonite irid,Twins,bands,0,medium,,,0,0,0,0,true
+1231,atypical phantom druzy,Twist,tidal,2,compact,,,0,0,0,0,true
+1232,iris_veil phantom,Octahedra,honey,2,medium,,,0,0,0,0,true
+1233,hopper phantom,Pocket,tidal,3,wide,,,0,0,0,0,true
+1234,iris_veil irid,Pocket,violet,-1,wide,,,0,0,0,0,true
+1235,moon_gate phantom,Moon gate,tidal,3,compact,,,0,0,0,0,true
+1236,anomaly,Pocket,honey,-1,wide,,,0,0,0,0,true
+1237,atypical sprout,Twist,green,-1,wide,,,0,0,0,0,true
+1238,phantom inkspots tufts,Pocket,tidal,3,compact,silver,puff-white,626,0,9390,0,true
+1239,phantom druzy bubbles,Pocket,tidal,0,medium,,,0,0,0,0,true
+1240,atypical phantom,Twist,dusk,1,compact,,,0,0,0,0,true
+1241,floater iris_veil,Floater,blossom,-1,none,,,0,0,0,0,true
+1242,bands tufts,Pocket,bands,-1,medium,,fan-white,186,0,2790,0,true
+1243,bands druzy coral,Pocket,bands,-1,compact,,,0,0,0,0,true
+1244,bands phantom sprout,Twins,bands,0,compact,,,0,0,0,0,true
+1245,,Twins,clear,-1,wide,,,0,0,0,0,true
+1246,atypical irid sprout,Twist,violet,-1,medium,,,0,0,0,0,true
+1247,iris_veil phantom silver,Twins,green,1,wide,,,0,0,0,0,true
+1248,phantom limonite,Pocket,tidal,3,wide,,,0,0,0,0,true
+1249,iris_veil enhydro,Pocket,blue,-1,compact,,,0,0,0,0,true
+1250,atypical limonite bubbles,Twist,green,-1,wide,,,0,0,0,0,true
+1251,druzy,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1252,atypical irid sprout,Twist,green,-1,medium,,,0,0,0,0,true
+1253,zoned coral,Twins,green,-1,wide,,,0,0,0,0,true
+1254,,Cascade,blue,-1,wide,,,0,0,0,0,true
+1255,phantom,Octahedra,dusk,4,wide,,,0,0,0,0,true
+1256,,Octahedra,green,-1,medium,,,0,0,0,0,true
+1257,hopper phantom irid tufts,Pocket,dusk,2,wide,,puff-gold,626,0,9390,0,true
+1258,phantom,Pocket,tidal,3,wide,,,0,0,0,0,true
+1259,zoned,Twins,honey,-1,wide,,,0,0,0,0,true
+1260,phantom sprout,Pocket,tidal,3,medium,,,0,0,0,0,true
+1261,phantom limonite,Twins,dusk,2,medium,,,0,0,0,0,true
+1262,bands,Cascade,bands,-1,wide,,,0,0,0,0,true
+1263,druzy irid,Octahedra,clear,-1,wide,,,0,0,0,0,true
+1264,iris_veil,Twins,green,-1,compact,,,0,0,0,0,true
+1265,bubbles,Twins,blue,-1,wide,,,0,0,0,0,true
+1266,limonite,Twins,blossom,-1,wide,,,0,0,0,0,true
+1267,limonite zoned silver,Twins,blossom,-1,medium,,,0,0,0,0,true
+1268,iris_veil anomaly bubbles,Octahedra,blue,-1,wide,,,0,0,0,0,true
+1269,floater,Floater,honey,-1,none,,,0,0,0,0,true
+1270,phantom enhydro,Cascade,dusk,4,medium,,,0,0,0,0,true
+1271,bands druzy,Cascade,bands,-1,wide,,,0,0,0,0,true
+1272,moon_gate phantom,Moon gate,clear,2,medium,,,0,0,0,0,true
+1273,iris_veil zoned,Twins,blue,-1,wide,,,0,0,0,0,true
+1274,phantom anomaly,Pocket,dusk,2,compact,,,0,0,0,0,true
+1275,hopper phantom enhydro,Pocket,dusk,4,medium,,,0,0,0,0,true
+1276,,Cascade,blossom,-1,compact,,,0,0,0,0,true
+1277,hopper druzy phantom irid,Pocket,green,0,medium,,,0,0,0,0,true
+1278,bands druzy,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1279,,Pocket,green,-1,wide,,,0,0,0,0,true
+1280,inkspots,Pocket,blue,-1,compact,silver,,0,0,0,0,true
+1281,iris_veil anomaly enhydro silver,Twins,green,-1,wide,,,0,0,0,0,true
+1282,atypical iris_veil,Twist,blossom,-1,wide,,,0,0,0,0,true
+1283,iris_veil enhydro bubbles,Octahedra,green,-1,compact,,,0,0,0,0,true
+1284,floater phantom zoned,Floater,dusk,4,none,,,0,0,0,0,true
+1285,atypical iris_veil phantom zoned,Twist,green,0,medium,,,0,0,0,0,true
+1286,enhydro irid,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+1287,moon_gate,Moon gate,green,-1,compact,,,0,0,0,0,true
+1288,phantom irid,Twins,blossom,0,medium,,,0,0,0,0,true
+1289,atypical irid coral,Twist,blossom,-1,wide,,,0,0,0,0,true
+1290,phantom,Octahedra,tidal,3,medium,,,0,0,0,0,true
+1291,phantom irid,Cascade,dusk,4,wide,,,0,0,0,0,true
+1292,phantom bubbles,Pocket,dusk,4,wide,,,0,0,0,0,true
+1293,druzy zoned,Twins,blue,-1,wide,,,0,0,0,0,true
+1294,zoned,Cascade,green,-1,wide,,,0,0,0,0,true
+1295,bands limonite,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1296,floater inkspots,Floater,violet,-1,none,silver,,0,0,0,0,true
+1297,,Twins,violet,-1,wide,,,0,0,0,0,true
+1298,druzy limonite zoned silver,Twins,blossom,-1,compact,,,0,0,0,0,true
+1299,anomaly coral,Twins,blossom,-1,medium,,,0,0,0,0,true
+1300,,Cascade,green,-1,medium,,,0,0,0,0,true
+1301,coral,Pocket,honey,-1,wide,,,0,0,0,0,true
+1302,atypical phantom coral,Twist,tidal,3,medium,,,0,0,0,0,true
+1303,moon_gate irid,Moon gate,blue,-1,compact,,,0,0,0,0,true
+1304,floater zoned,Floater,honey,-1,none,,,0,0,0,0,true
+1305,bands,Cascade,bands,-1,wide,,,0,0,0,0,true
+1306,phantom zoned bubbles,Octahedra,tidal,3,compact,,,0,0,0,0,true
+1307,phantom,Pocket,honey,0,compact,,,0,0,0,0,true
+1308,moon_gate phantom limonite irid,Moon gate,blossom,0,wide,,,0,0,0,0,true
+1309,hopper phantom iris_veil enhydro sprout,Pocket,tidal,3,wide,,,0,0,0,0,true
+1310,phantom iris_veil,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1311,iris_veil,Octahedra,green,-1,wide,,,0,0,0,0,true
+1312,hopper irid,Pocket,clear,-1,compact,,,0,0,0,0,true
+1313,phantom zoned coral,Cascade,tidal,3,medium,,,0,0,0,0,true
+1314,hopper phantom limonite zoned sprout,Pocket,tidal,3,medium,,,0,0,0,0,true
+1315,phantom anomaly,Cascade,tidal,3,medium,,,0,0,0,0,true
+1316,atypical,Twist,blossom,-1,wide,,,0,0,0,0,true
+1317,phantom,Cascade,clear,2,wide,,,0,0,0,0,true
+1318,floater iris_veil phantom zoned,Floater,blue,0,none,,,0,0,0,0,true
+1319,inkspots,Pocket,green,-1,medium,silver,,0,0,0,0,true
+1320,druzy coral,Twins,honey,-1,compact,,,0,0,0,0,true
+1321,hopper phantom zoned,Pocket,dusk,4,medium,,,0,0,0,0,true
+1322,enhydro,Pocket,blue,-1,wide,,,0,0,0,0,true
+1323,zoned tufts,Cascade,green,-1,wide,,puff-white,832,0,12480,0,true
+1324,druzy,Twins,green,-1,wide,,,0,0,0,0,true
+1325,tufts,Twins,green,-1,compact,,puff-white,626,0,9390,0,true
+1326,irid,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1327,moon_gate bands tufts,Moon gate,bands,-1,compact,,fan-white,186,0,2790,0,true
+1328,iris_veil limonite,Pocket,blue,-1,wide,,,0,0,0,0,true
+1329,zoned bubbles,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1330,,Pocket,green,-1,medium,,,0,0,0,0,true
+1331,phantom limonite tufts,Cascade,tidal,0,medium,,fan-gold,186,0,2790,0,true
+1332,phantom irid,Pocket,blossom,1,compact,,,0,0,0,0,true
+1333,atypical,Twist,violet,-1,compact,,,0,0,0,0,true
+1334,sprout,Cascade,clear,-1,wide,,,0,0,0,0,true
+1335,limonite,Twins,blossom,-1,medium,,,0,0,0,0,true
+1336,atypical phantom,Twist,tidal,3,medium,,,0,0,0,0,true
+1337,hopper iris_veil druzy phantom,Pocket,honey,1,medium,,,0,0,0,0,true
+1338,zoned,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1339,irid bubbles,Twins,blossom,-1,wide,,,0,0,0,0,true
+1340,iris_veil irid,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1341,,Octahedra,green,-1,medium,,,0,0,0,0,true
+1342,phantom tufts,Cascade,tidal,3,medium,,puff-gold,832,0,12480,0,true
+1343,phantom enhydro,Cascade,tidal,3,wide,,,0,0,0,0,true
+1344,bands irid,Cascade,bands,-1,wide,,,0,0,0,0,true
+1345,hopper bands coral,Pocket,bands,-1,wide,,,0,0,0,0,true
+1346,phantom druzy tufts,Twins,tidal,3,wide,,puff-gold,626,0,9390,0,true
+1347,phantom druzy,Cascade,tidal,3,wide,,,0,0,0,0,true
+1348,phantom zoned irid,Pocket,tidal,3,wide,,,0,0,0,0,true
+1349,iris_veil irid,Twins,honey,-1,medium,,,0,0,0,0,true
+1350,phantom,Twins,violet,0,medium,,,0,0,0,0,true
+1351,phantom enhydro,Pocket,tidal,0,compact,,,0,0,0,0,true
+1352,bands limonite phantom silver,Cascade,bands,1,medium,,,0,0,0,0,true
+1353,sprout,Cascade,honey,-1,medium,,,0,0,0,0,true
+1354,moon_gate phantom,Moon gate,tidal,3,compact,,,0,0,0,0,true
+1355,atypical phantom irid,Twist,tidal,3,compact,,,0,0,0,0,true
+1356,phantom irid sprout,Pocket,tidal,0,compact,,,0,0,0,0,true
+1357,atypical bands phantom irid tufts,Twist,bands,1,compact,,puff-gold,626,0,9390,0,true
+1358,silver,Pocket,honey,-1,wide,,,0,0,0,0,true
+1359,iris_veil limonite zoned,Pocket,clear,-1,medium,,,0,0,0,0,true
+1360,atypical phantom iris_veil zoned tufts,Twist,tidal,3,compact,,fan-white,186,0,2790,0,true
+1361,phantom limonite tufts,Pocket,dusk,4,compact,,fan-white,186,0,2790,0,true
+1362,,Pocket,honey,-1,wide,,,0,0,0,0,true
+1363,hopper zoned,Pocket,clear,-1,compact,,,0,0,0,0,true
+1364,phantom silver,Pocket,dusk,4,medium,,,0,0,0,0,true
+1365,zoned irid,Cascade,blue,-1,wide,,,0,0,0,0,true
+1366,floater iris_veil,Floater,honey,-1,none,,,0,0,0,0,true
+1367,iris_veil irid sprout,Pocket,clear,-1,wide,,,0,0,0,0,true
+1368,moon_gate phantom limonite,Moon gate,tidal,3,wide,,,0,0,0,0,true
+1369,iris_veil irid,Pocket,clear,-1,medium,,,0,0,0,0,true
+1370,phantom tufts,Cascade,tidal,3,wide,,fan-white,186,0,2790,0,true
+1371,floater bands phantom,Floater,bands,2,none,,,0,0,0,0,true
+1372,bands iris_veil druzy anomaly phantom,Twins,bands,1,medium,,,0,0,0,0,true
+1373,moon_gate phantom irid coral,Moon gate,blue,0,wide,,,0,0,0,0,true
+1374,phantom enhydro bubbles,Pocket,tidal,3,wide,,,0,0,0,0,true
+1375,floater iris_veil zoned,Floater,blossom,-1,none,,,0,0,0,0,true
+1376,bands,Octahedra,bands,-1,medium,,,0,0,0,0,true
+1377,phantom,Twins,tidal,3,medium,,,0,0,0,0,true
+1378,bands enhydro phantom,Cascade,bands,2,medium,,,0,0,0,0,true
+1379,phantom druzy,Pocket,tidal,0,medium,,,0,0,0,0,true
+1380,iris_veil coral,Pocket,green,-1,wide,,,0,0,0,0,true
+1381,,Octahedra,honey,-1,medium,,,0,0,0,0,true
+1382,,Cascade,blue,-1,wide,,,0,0,0,0,true
+1383,druzy,Cascade,blue,-1,medium,,,0,0,0,0,true
+1384,hopper anomaly,Pocket,blossom,-1,compact,,,0,0,0,0,true
+1385,iris_veil,Pocket,honey,-1,compact,,,0,0,0,0,true
+1386,hopper phantom zoned tufts,Pocket,tidal,1,wide,,puff-white,626,0,9390,0,true
+1387,bands iris_veil anomaly irid bubbles,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1388,phantom silver,Pocket,honey,2,medium,,,0,0,0,0,true
+1389,bands iris_veil limonite,Pocket,bands,-1,wide,,,0,0,0,0,true
+1390,phantom anomaly,Pocket,tidal,3,medium,,,0,0,0,0,true
+1391,hopper,Pocket,violet,-1,medium,,,0,0,0,0,true
+1392,zoned tufts,Pocket,green,-1,compact,,puff-white,832,0,12480,0,true
+1393,floater bands irid,Floater,bands,-1,none,,,0,0,0,0,true
+1394,bands phantom,Pocket,bands,0,compact,,,0,0,0,0,true
+1395,atypical bands coral,Twist,bands,-1,wide,,,0,0,0,0,true
+1396,bands iris_veil anomaly silver coral,Octahedra,bands,-1,compact,,,0,0,0,0,true
+1397,bubbles,Cascade,blue,-1,compact,,,0,0,0,0,true
+1398,phantom sprout,Twins,tidal,1,medium,,,0,0,0,0,true
+1399,phantom,Pocket,blossom,0,medium,,,0,0,0,0,true
+1400,tufts,Cascade,blossom,-1,wide,,fan-gold,186,0,2790,0,true
+1401,hopper irid,Pocket,honey,-1,wide,,,0,0,0,0,true
+1402,hopper iris_veil druzy phantom silver,Pocket,blossom,0,medium,,,0,0,0,0,true
+1403,moon_gate tufts,Moon gate,violet,-1,wide,,fan-gold,186,0,2790,0,true
+1404,atypical phantom zoned irid tufts,Twist,tidal,3,wide,,puff-white,626,0,9390,0,true
+1405,inkspots silver,Pocket,violet,-1,wide,silver,,0,0,0,0,true
+1406,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+1407,phantom enhydro,Cascade,tidal,3,wide,,,0,0,0,0,true
+1408,zoned tufts,Twins,blossom,-1,medium,,puff-gold,626,0,9390,0,true
+1409,atypical bands,Twist,bands,-1,wide,,,0,0,0,0,true
+1410,druzy zoned,Pocket,clear,-1,wide,,,0,0,0,0,true
+1411,phantom druzy,Pocket,tidal,3,medium,,,0,0,0,0,true
+1412,hopper phantom zoned irid,Pocket,tidal,3,medium,,,0,0,0,0,true
+1413,phantom limonite enhydro bubbles,Cascade,tidal,3,medium,,,0,0,0,0,true
+1414,phantom,Twins,tidal,3,medium,,,0,0,0,0,true
+1415,,Cascade,blue,-1,compact,,,0,0,0,0,true
+1416,,Octahedra,honey,-1,medium,,,0,0,0,0,true
+1417,zoned coral,Cascade,blue,-1,wide,,,0,0,0,0,true
+1418,,Twins,honey,-1,wide,,,0,0,0,0,true
+1419,phantom irid bubbles,Cascade,dusk,4,medium,,,0,0,0,0,true
+1420,phantom,Cascade,tidal,3,compact,,,0,0,0,0,true
+1421,floater phantom inkspots zoned irid,Floater,tidal,3,none,silver,,0,0,0,0,true
+1422,limonite,Pocket,green,-1,wide,,,0,0,0,0,true
+1423,zoned silver,Twins,clear,-1,wide,,,0,0,0,0,true
+1424,,Twins,blue,-1,wide,,,0,0,0,0,true
+1425,bands,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1426,phantom anomaly irid,Pocket,dusk,4,compact,,,0,0,0,0,true
+1427,floater inkspots zoned,Floater,violet,-1,none,silver,,0,0,0,0,true
+1428,zoned,Cascade,violet,-1,medium,,,0,0,0,0,true
+1429,phantom druzy,Pocket,tidal,3,compact,,,0,0,0,0,true
+1430,limonite enhydro,Octahedra,green,-1,wide,,,0,0,0,0,true
+1431,phantom druzy,Cascade,tidal,3,compact,,,0,0,0,0,true
+1432,phantom,Twins,honey,2,medium,,,0,0,0,0,true
+1433,phantom,Pocket,dusk,4,compact,,,0,0,0,0,true
+1434,anomaly,Pocket,blue,-1,wide,,,0,0,0,0,true
+1435,enhydro zoned bubbles,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+1436,floater iris_veil,Floater,violet,-1,none,,,0,0,0,0,true
+1437,floater,Floater,honey,-1,none,,,0,0,0,0,true
+1438,anomaly phantom,Twins,green,2,medium,,,0,0,0,0,true
+1439,hopper phantom limonite zoned irid,Pocket,tidal,3,medium,,,0,0,0,0,true
+1440,phantom enhydro,Pocket,dusk,0,wide,,,0,0,0,0,true
+1441,phantom sprout,Cascade,green,2,compact,,,0,0,0,0,true
+1442,moon_gate phantom enhydro,Moon gate,tidal,3,compact,,,0,0,0,0,true
+1443,hopper phantom inkspots,Pocket,tidal,3,wide,silver,,0,0,0,0,true
+1444,atypical phantom irid sprout,Twist,tidal,0,wide,,,0,0,0,0,true
+1445,phantom,Cascade,dusk,4,medium,,,0,0,0,0,true
+1446,phantom,Pocket,violet,1,wide,,,0,0,0,0,true
+1447,hopper zoned,Pocket,clear,-1,compact,,,0,0,0,0,true
+1448,,Cascade,violet,-1,wide,,,0,0,0,0,true
+1449,tufts,Cascade,blossom,-1,medium,,puff-gold,626,0,9390,0,true
+1450,moon_gate tufts,Moon gate,blossom,-1,compact,,fan-white,247,0,3705,0,true
+1451,iris_veil phantom zoned coral,Pocket,honey,2,wide,,,0,0,0,0,true
+1452,iris_veil,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+1453,phantom druzy zoned,Twins,tidal,3,medium,,,0,0,0,0,true
+1454,phantom anomaly zoned,Pocket,dusk,1,wide,,,0,0,0,0,true
+1455,inkspots phantom tufts,Pocket,blossom,2,wide,silver,puff-gold,626,0,9390,0,true
+1456,floater iris_veil phantom irid,Floater,green,0,none,,,0,0,0,0,true
+1457,anomaly,Pocket,blue,-1,medium,,,0,0,0,0,true
+1458,phantom silver irid,Twins,tidal,3,compact,,,0,0,0,0,true
+1459,phantom silver,Pocket,tidal,2,wide,,,0,0,0,0,true
+1460,bands druzy phantom coral,Twins,bands,0,compact,,,0,0,0,0,true
+1461,phantom zoned irid bubbles,Twins,tidal,3,medium,,,0,0,0,0,true
+1462,phantom sprout,Pocket,honey,1,compact,,,0,0,0,0,true
+1463,phantom iris_veil enhydro,Twins,tidal,3,medium,,,0,0,0,0,true
+1464,atypical bands iris_veil phantom tufts,Twist,bands,1,wide,,fan-gold,247,0,3705,0,true
+1465,phantom zoned,Pocket,tidal,3,compact,,,0,0,0,0,true
+1466,atypical inkspots,Twist,clear,-1,wide,silver,,0,0,0,0,true
+1467,,Twins,green,-1,wide,,,0,0,0,0,true
+1468,phantom,Octahedra,honey,0,medium,,,0,0,0,0,true
+1469,phantom,Pocket,honey,0,medium,,,0,0,0,0,true
+1470,moon_gate phantom zoned irid,Moon gate,blossom,2,wide,,,0,0,0,0,true
+1471,hopper phantom irid tufts,Pocket,tidal,3,medium,,puff-gold,832,0,12480,0,true
+1472,bands phantom sprout,Pocket,bands,0,medium,,,0,0,0,0,true
+1473,moon_gate irid tufts,Moon gate,green,-1,wide,,puff-gold,832,0,12480,0,true
+1474,hopper bands,Pocket,bands,-1,wide,,,0,0,0,0,true
+1475,irid,Twins,honey,-1,wide,,,0,0,0,0,true
+1476,moon_gate,Moon gate,blue,-1,medium,,,0,0,0,0,true
+1477,hopper anomaly phantom,Pocket,honey,1,medium,,,0,0,0,0,true
+1478,iris_veil tufts,Octahedra,blossom,-1,wide,,fan-white,186,0,2790,0,true
+1479,phantom,Cascade,tidal,3,compact,,,0,0,0,0,true
+1480,atypical bands irid sprout,Twist,bands,-1,medium,,,0,0,0,0,true
+1481,anomaly,Twins,blossom,-1,medium,,,0,0,0,0,true
+1482,,Cascade,blue,-1,compact,,,0,0,0,0,true
+1483,atypical phantom limonite bubbles,Twist,tidal,3,medium,,,0,0,0,0,true
+1484,irid,Cascade,honey,-1,wide,,,0,0,0,0,true
+1485,hopper bands silver,Pocket,bands,-1,wide,,,0,0,0,0,true
+1486,zoned tufts,Pocket,blossom,-1,compact,,puff-gold,832,0,12480,0,true
+1487,limonite enhydro zoned,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+1488,floater,Floater,green,-1,none,,,0,0,0,0,true
+1489,bands limonite bubbles,Twins,bands,-1,compact,,,0,0,0,0,true
+1490,atypical phantom,Twist,blue,0,medium,,,0,0,0,0,true
+1491,phantom limonite,Pocket,dusk,4,wide,,,0,0,0,0,true
+1492,iris_veil druzy limonite enhydro,Octahedra,blue,-1,wide,,,0,0,0,0,true
+1493,,Pocket,blue,-1,compact,,,0,0,0,0,true
+1494,zoned tufts,Twins,honey,-1,wide,,fan-gold,186,0,2790,0,true
+1495,bands limonite tufts,Octahedra,bands,-1,compact,,puff-gold,832,0,12480,0,true
+1496,atypical silver sprout,Twist,blossom,-1,compact,,,0,0,0,0,true
+1497,druzy,Cascade,violet,-1,wide,,,0,0,0,0,true
+1498,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+1499,limonite zoned irid,Cascade,green,-1,wide,,,0,0,0,0,true
+1500,,Cascade,clear,-1,wide,,,0,0,0,0,true
+1501,,Pocket,clear,-1,medium,,,0,0,0,0,true
+1502,floater bands phantom irid,Floater,bands,0,none,,,0,0,0,0,true
+1503,moon_gate limonite phantom silver,Moon gate,honey,2,wide,,,0,0,0,0,true
+1504,phantom,Twins,tidal,3,compact,,,0,0,0,0,true
+1505,iris_veil zoned sprout,Twins,blossom,-1,wide,,,0,0,0,0,true
+1506,atypical bands limonite irid bubbles,Twist,bands,-1,medium,,,0,0,0,0,true
+1507,inkspots anomaly sprout,Pocket,blossom,-1,medium,silver,,0,0,0,0,true
+1508,floater irid,Floater,blossom,-1,none,,,0,0,0,0,true
+1509,tufts,Twins,green,-1,wide,,fan-white,186,0,2790,0,true
+1510,druzy phantom,Twins,green,2,medium,,,0,0,0,0,true
+1511,phantom zoned tufts,Twins,blossom,0,wide,,fan-gold,186,0,2790,0,true
+1512,silver,Twins,blue,-1,medium,,,0,0,0,0,true
+1513,enhydro,Pocket,green,-1,wide,,,0,0,0,0,true
+1514,phantom limonite sprout,Cascade,tidal,3,compact,,,0,0,0,0,true
+1515,,Cascade,green,-1,wide,,,0,0,0,0,true
+1516,moon_gate bands coral,Moon gate,bands,-1,wide,,,0,0,0,0,true
+1517,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+1518,moon_gate enhydro bubbles,Moon gate,blue,-1,compact,,,0,0,0,0,true
+1519,phantom anomaly,Twins,dusk,4,medium,,,0,0,0,0,true
+1520,zoned,Pocket,violet,-1,compact,,,0,0,0,0,true
+1521,,Octahedra,honey,-1,medium,,,0,0,0,0,true
+1522,phantom iris_veil,Pocket,tidal,3,wide,,,0,0,0,0,true
+1523,floater iris_veil phantom zoned,Floater,green,0,none,,,0,0,0,0,true
+1524,moon_gate phantom enhydro zoned tufts,Moon gate,tidal,1,compact,,fan-gold,247,0,3705,0,true
+1525,atypical druzy phantom silver tufts,Twist,honey,2,medium,,puff-gold,626,0,9390,0,true
+1526,iris_veil phantom,Twins,green,0,wide,,,0,0,0,0,true
+1527,phantom tufts,Twins,tidal,3,wide,,fan-white,186,0,2790,0,true
+1528,moon_gate phantom druzy,Moon gate,tidal,3,medium,,,0,0,0,0,true
+1529,floater,Floater,green,-1,none,,,0,0,0,0,true
+1530,atypical inkspots tufts,Twist,violet,-1,wide,silver,puff-white,832,0,12480,0,true
+1531,phantom,Cascade,tidal,3,wide,,,0,0,0,0,true
+1532,inkspots enhydro irid,Pocket,blue,-1,wide,silver,,0,0,0,0,true
+1533,phantom irid,Cascade,blossom,1,medium,,,0,0,0,0,true
+1534,irid,Twins,blue,-1,wide,,,0,0,0,0,true
+1535,atypical phantom inkspots druzy enhydro,Twist,tidal,3,wide,silver,,0,0,0,0,true
+1536,druzy anomaly phantom,Octahedra,clear,1,medium,,,0,0,0,0,true
+1537,,Pocket,violet,-1,compact,,,0,0,0,0,true
+1538,bands phantom coral,Pocket,bands,0,medium,,,0,0,0,0,true
+1539,moon_gate enhydro,Moon gate,blue,-1,wide,,,0,0,0,0,true
+1540,bands phantom,Pocket,bands,1,medium,,,0,0,0,0,true
+1541,iris_veil phantom anomaly,Pocket,clear,0,medium,,,0,0,0,0,true
+1542,iris_veil,Pocket,green,-1,medium,,,0,0,0,0,true
+1543,moon_gate,Moon gate,blossom,-1,medium,,,0,0,0,0,true
+1544,atypical irid,Twist,blossom,-1,medium,,,0,0,0,0,true
+1545,irid,Twins,clear,-1,wide,,,0,0,0,0,true
+1546,bands druzy phantom coral,Cascade,bands,2,wide,,,0,0,0,0,true
+1547,tufts,Twins,honey,-1,wide,,fan-white,247,0,3705,0,true
+1548,phantom,Pocket,honey,0,medium,,,0,0,0,0,true
+1549,phantom iris_veil druzy,Pocket,tidal,3,compact,,,0,0,0,0,true
+1550,,Pocket,green,-1,medium,,,0,0,0,0,true
+1551,phantom silver irid,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1552,iris_veil coral,Twins,honey,-1,compact,,,0,0,0,0,true
+1553,atypical phantom,Twist,tidal,3,medium,,,0,0,0,0,true
+1554,floater iris_veil zoned,Floater,green,-1,none,,,0,0,0,0,true
+1555,atypical phantom iris_veil,Twist,tidal,3,wide,,,0,0,0,0,true
+1556,moon_gate,Moon gate,green,-1,compact,,,0,0,0,0,true
+1557,atypical phantom,Twist,clear,0,compact,,,0,0,0,0,true
+1558,tufts,Pocket,green,-1,wide,,puff-white,832,0,12480,0,true
+1559,anomaly zoned,Cascade,violet,-1,wide,,,0,0,0,0,true
+1560,phantom,Cascade,dusk,4,medium,,,0,0,0,0,true
+1561,iris_veil anomaly zoned,Octahedra,green,-1,medium,,,0,0,0,0,true
+1562,phantom iris_veil tufts,Pocket,tidal,1,medium,,fan-gold,247,0,3705,0,true
+1563,floater iris_veil irid,Floater,blue,-1,none,,,0,0,0,0,true
+1564,bubbles,Twins,blossom,-1,compact,,,0,0,0,0,true
+1565,hopper silver,Pocket,clear,-1,wide,,,0,0,0,0,true
+1566,floater bands phantom,Floater,bands,1,none,,,0,0,0,0,true
+1567,bands iris_veil enhydro irid sprout,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1568,hopper phantom sprout,Pocket,tidal,2,wide,,,0,0,0,0,true
+1569,bands phantom,Pocket,bands,2,medium,,,0,0,0,0,true
+1570,phantom enhydro irid,Cascade,tidal,3,compact,,,0,0,0,0,true
+1571,phantom,Twins,tidal,3,medium,,,0,0,0,0,true
+1572,moon_gate limonite enhydro,Moon gate,blue,-1,wide,,,0,0,0,0,true
+1573,phantom iris_veil,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1574,moon_gate,Moon gate,blossom,-1,wide,,,0,0,0,0,true
+1575,phantom irid sprout,Cascade,green,1,medium,,,0,0,0,0,true
+1576,hopper phantom,Pocket,tidal,3,medium,,,0,0,0,0,true
+1577,bands bubbles,Octahedra,bands,-1,compact,,,0,0,0,0,true
+1578,phantom limonite zoned,Twins,dusk,2,wide,,,0,0,0,0,true
+1579,limonite sprout,Cascade,green,-1,wide,,,0,0,0,0,true
+1580,inkspots druzy,Pocket,honey,-1,medium,silver,,0,0,0,0,true
+1581,floater zoned,Floater,violet,-1,none,,,0,0,0,0,true
+1582,atypical,Twist,honey,-1,compact,,,0,0,0,0,true
+1583,,Octahedra,blue,-1,medium,,,0,0,0,0,true
+1584,limonite phantom,Octahedra,blue,2,compact,,,0,0,0,0,true
+1585,iris_veil,Pocket,green,-1,compact,,,0,0,0,0,true
+1586,phantom iris_veil irid,Pocket,tidal,2,compact,,,0,0,0,0,true
+1587,druzy tufts,Twins,honey,-1,medium,,fan-gold,247,0,3705,0,true
+1588,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+1589,phantom iris_veil enhydro,Octahedra,tidal,2,wide,,,0,0,0,0,true
+1590,,Cascade,blue,-1,wide,,,0,0,0,0,true
+1591,moon_gate,Moon gate,honey,-1,compact,,,0,0,0,0,true
+1592,moon_gate enhydro irid,Moon gate,blossom,-1,compact,,,0,0,0,0,true
+1593,floater irid,Floater,green,-1,none,,,0,0,0,0,true
+1594,floater phantom irid,Floater,dusk,4,none,,,0,0,0,0,true
+1595,iris_veil druzy phantom irid,Pocket,blossom,1,wide,,,0,0,0,0,true
+1596,hopper,Pocket,green,-1,compact,,,0,0,0,0,true
+1597,druzy phantom zoned tufts,Pocket,green,1,wide,,puff-white,626,0,9390,0,true
+1598,moon_gate,Moon gate,blossom,-1,wide,,,0,0,0,0,true
+1599,phantom silver bubbles,Pocket,green,2,compact,,,0,0,0,0,true
+1600,atypical zoned irid,Twist,honey,-1,medium,,,0,0,0,0,true
+1601,silver irid,Twins,blue,-1,wide,,,0,0,0,0,true
+1602,atypical iris_veil anomaly,Twist,blue,-1,medium,,,0,0,0,0,true
+1603,atypical phantom zoned,Twist,dusk,4,wide,,,0,0,0,0,true
+1604,phantom bubbles,Octahedra,dusk,4,medium,,,0,0,0,0,true
+1605,,Pocket,honey,-1,compact,,,0,0,0,0,true
+1606,druzy phantom bubbles,Cascade,blue,1,wide,,,0,0,0,0,true
+1607,tufts,Pocket,green,-1,compact,,fan-gold,247,0,3705,0,true
+1608,tufts,Pocket,green,-1,medium,,fan-gold,186,0,2790,0,true
+1609,atypical tufts,Twist,honey,-1,wide,,puff-gold,626,0,9390,0,true
+1610,phantom druzy anomaly irid,Cascade,dusk,4,medium,,,0,0,0,0,true
+1611,anomaly sprout,Twins,violet,-1,medium,,,0,0,0,0,true
+1612,limonite silver,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1613,bands phantom sprout,Cascade,bands,0,medium,,,0,0,0,0,true
+1614,bands iris_veil irid coral,Pocket,bands,-1,medium,,,0,0,0,0,true
+1615,phantom iris_veil zoned,Twins,tidal,2,wide,,,0,0,0,0,true
+1616,iris_veil,Octahedra,green,-1,medium,,,0,0,0,0,true
+1617,,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1618,tufts,Pocket,blossom,-1,medium,,puff-gold,832,0,12480,0,true
+1619,zoned silver tufts,Pocket,green,-1,wide,,fan-gold,186,0,2790,0,true
+1620,phantom,Octahedra,green,1,medium,,,0,0,0,0,true
+1621,tufts,Octahedra,blue,-1,medium,,puff-white,626,0,9390,0,true
+1622,enhydro,Twins,green,-1,medium,,,0,0,0,0,true
+1623,hopper phantom inkspots zoned,Pocket,tidal,3,medium,silver,,0,0,0,0,true
+1624,floater iris_veil,Floater,blue,-1,none,,,0,0,0,0,true
+1625,atypical phantom irid,Twist,tidal,3,compact,,,0,0,0,0,true
+1626,atypical phantom druzy zoned,Twist,tidal,3,wide,,,0,0,0,0,true
+1627,moon_gate irid,Moon gate,honey,-1,wide,,,0,0,0,0,true
+1628,irid,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+1629,bands phantom limonite,Cascade,bands,0,wide,,,0,0,0,0,true
+1630,bands iris_veil tufts,Pocket,bands,-1,compact,,puff-gold,626,0,9390,0,true
+1631,phantom,Pocket,tidal,1,wide,,,0,0,0,0,true
+1632,bands phantom enhydro irid,Cascade,bands,0,wide,,,0,0,0,0,true
+1633,atypical inkspots phantom tufts,Twist,clear,1,medium,silver,fan-gold,186,0,2790,0,true
+1634,phantom irid,Cascade,dusk,4,wide,,,0,0,0,0,true
+1635,floater phantom,Floater,dusk,2,none,,,0,0,0,0,true
+1636,anomaly sprout,Pocket,honey,-1,compact,,,0,0,0,0,true
+1637,iris_veil druzy anomaly tufts,Pocket,green,-1,wide,,fan-gold,247,0,3705,0,true
+1638,phantom zoned,Twins,tidal,3,wide,,,0,0,0,0,true
+1639,tufts,Cascade,clear,-1,compact,,fan-white,247,0,3705,0,true
+1640,phantom inkspots irid,Pocket,tidal,3,wide,silver,,0,0,0,0,true
+1641,phantom druzy,Pocket,tidal,2,compact,,,0,0,0,0,true
+1642,moon_gate bands phantom tufts,Moon gate,bands,0,medium,,puff-gold,832,0,12480,0,true
+1643,phantom zoned silver bubbles,Pocket,clear,2,wide,,,0,0,0,0,true
+1644,druzy,Pocket,blue,-1,medium,,,0,0,0,0,true
+1645,floater bands phantom irid,Floater,bands,0,none,,,0,0,0,0,true
+1646,,Pocket,green,-1,medium,,,0,0,0,0,true
+1647,,Cascade,honey,-1,wide,,,0,0,0,0,true
+1648,irid,Cascade,green,-1,medium,,,0,0,0,0,true
+1649,,Twins,green,-1,compact,,,0,0,0,0,true
+1650,phantom druzy,Twins,tidal,3,medium,,,0,0,0,0,true
+1651,bands phantom irid,Octahedra,bands,0,wide,,,0,0,0,0,true
+1652,bands coral,Cascade,bands,-1,wide,,,0,0,0,0,true
+1653,irid tufts,Octahedra,honey,-1,wide,,puff-gold,626,0,9390,0,true
+1654,bands phantom,Cascade,bands,2,medium,,,0,0,0,0,true
+1655,druzy anomaly,Cascade,green,-1,compact,,,0,0,0,0,true
+1656,floater phantom,Floater,blossom,1,none,,,0,0,0,0,true
+1657,phantom anomaly silver bubbles,Pocket,dusk,0,wide,,,0,0,0,0,true
+1658,bands,Octahedra,bands,-1,wide,,,0,0,0,0,true
+1659,hopper druzy coral,Pocket,green,-1,compact,,,0,0,0,0,true
+1660,hopper bands,Pocket,bands,-1,medium,,,0,0,0,0,true
+1661,phantom enhydro,Twins,green,0,medium,,,0,0,0,0,true
+1662,druzy limonite coral,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1663,bands bubbles,Cascade,bands,-1,medium,,,0,0,0,0,true
+1664,phantom,Cascade,tidal,0,medium,,,0,0,0,0,true
+1665,phantom,Cascade,tidal,3,wide,,,0,0,0,0,true
+1666,phantom,Twins,dusk,4,medium,,,0,0,0,0,true
+1667,phantom,Pocket,tidal,3,wide,,,0,0,0,0,true
+1668,bands druzy irid,Pocket,bands,-1,medium,,,0,0,0,0,true
+1669,bubbles,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1670,,Pocket,violet,-1,medium,,,0,0,0,0,true
+1671,,Cascade,violet,-1,wide,,,0,0,0,0,true
+1672,phantom iris_veil limonite enhydro irid,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1673,phantom enhydro,Cascade,tidal,3,wide,,,0,0,0,0,true
+1674,bubbles,Pocket,violet,-1,compact,,,0,0,0,0,true
+1675,,Octahedra,green,-1,compact,,,0,0,0,0,true
+1676,floater enhydro,Floater,honey,-1,none,,,0,0,0,0,true
+1677,,Pocket,blossom,-1,medium,,,0,0,0,0,true
+1678,coral,Cascade,blue,-1,medium,,,0,0,0,0,true
+1679,,Cascade,blue,-1,compact,,,0,0,0,0,true
+1680,phantom zoned tufts,Octahedra,tidal,3,wide,,fan-gold,247,0,3705,0,true
+1681,bands tufts,Pocket,bands,-1,compact,,puff-gold,832,0,12480,0,true
+1682,,Octahedra,violet,-1,compact,,,0,0,0,0,true
+1683,phantom enhydro bubbles,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1684,phantom inkspots,Pocket,tidal,1,wide,silver,,0,0,0,0,true
+1685,iris_veil phantom,Octahedra,green,0,wide,,,0,0,0,0,true
+1686,zoned irid coral,Twins,violet,-1,compact,,,0,0,0,0,true
+1687,iris_veil phantom enhydro irid sprout,Octahedra,violet,0,compact,,,0,0,0,0,true
+1688,moon_gate irid,Moon gate,green,-1,wide,,,0,0,0,0,true
+1689,moon_gate limonite,Moon gate,honey,-1,compact,,,0,0,0,0,true
+1690,atypical inkspots coral,Twist,blue,-1,medium,silver,,0,0,0,0,true
+1691,bands phantom anomaly irid,Twins,bands,0,compact,,,0,0,0,0,true
+1692,phantom,Octahedra,honey,2,compact,,,0,0,0,0,true
+1693,tufts,Twins,green,-1,compact,,puff-gold,832,0,12480,0,true
+1694,phantom zoned,Pocket,blue,1,medium,,,0,0,0,0,true
+1695,floater,Floater,violet,-1,none,,,0,0,0,0,true
+1696,bands druzy limonite silver tufts,Pocket,bands,-1,medium,,fan-white,247,0,3705,0,true
+1697,iris_veil druzy limonite tufts,Pocket,honey,-1,wide,,fan-gold,247,0,3705,0,true
+1698,iris_veil,Twins,clear,-1,medium,,,0,0,0,0,true
+1699,hopper phantom druzy tufts,Pocket,dusk,4,medium,,puff-white,626,0,9390,0,true
+1700,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+1701,silver,Cascade,green,-1,medium,,,0,0,0,0,true
+1702,inkspots coral,Pocket,blossom,-1,medium,silver,,0,0,0,0,true
+1703,floater inkspots enhydro irid,Floater,green,-1,none,silver,,0,0,0,0,true
+1704,phantom irid,Twins,tidal,3,wide,,,0,0,0,0,true
+1705,anomaly phantom irid,Twins,blue,1,medium,,,0,0,0,0,true
+1706,zoned silver,Pocket,blue,-1,compact,,,0,0,0,0,true
+1707,,Cascade,green,-1,compact,,,0,0,0,0,true
+1708,zoned,Pocket,honey,-1,compact,,,0,0,0,0,true
+1709,atypical bands iris_veil,Twist,bands,-1,wide,,,0,0,0,0,true
+1710,phantom limonite,Pocket,dusk,4,medium,,,0,0,0,0,true
+1711,bands silver sprout,Pocket,bands,-1,medium,,,0,0,0,0,true
+1712,,Pocket,green,-1,compact,,,0,0,0,0,true
+1713,phantom druzy,Cascade,tidal,3,wide,,,0,0,0,0,true
+1714,bands phantom,Pocket,bands,0,compact,,,0,0,0,0,true
+1715,phantom,Twins,violet,0,medium,,,0,0,0,0,true
+1716,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+1717,moon_gate bands phantom enhydro irid,Moon gate,bands,0,wide,,,0,0,0,0,true
+1718,phantom irid coral,Pocket,honey,1,compact,,,0,0,0,0,true
+1719,iris_veil phantom irid,Octahedra,blue,2,wide,,,0,0,0,0,true
+1720,tufts,Cascade,clear,-1,wide,,puff-gold,832,0,12480,0,true
+1721,bands druzy,Twins,bands,-1,medium,,,0,0,0,0,true
+1722,phantom,Twins,tidal,3,wide,,,0,0,0,0,true
+1723,phantom druzy,Cascade,dusk,1,wide,,,0,0,0,0,true
+1724,irid tufts,Octahedra,blossom,-1,medium,,fan-white,247,0,3705,0,true
+1725,moon_gate zoned coral,Moon gate,honey,-1,wide,,,0,0,0,0,true
+1726,floater,Floater,green,-1,none,,,0,0,0,0,true
+1727,inkspots limonite,Pocket,violet,-1,wide,silver,,0,0,0,0,true
+1728,phantom tufts,Pocket,tidal,3,medium,,fan-white,186,0,2790,0,true
+1729,moon_gate bands phantom,Moon gate,bands,0,wide,,,0,0,0,0,true
+1730,bands anomaly sprout,Twins,bands,-1,medium,,,0,0,0,0,true
+1731,phantom tufts,Twins,tidal,3,wide,,puff-gold,832,0,12480,0,true
+1732,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+1733,hopper,Pocket,green,-1,compact,,,0,0,0,0,true
+1734,floater bands phantom irid,Floater,bands,1,none,,,0,0,0,0,true
+1735,bubbles,Twins,violet,-1,wide,,,0,0,0,0,true
+1736,phantom tufts,Pocket,green,0,wide,,puff-white,626,0,9390,0,true
+1737,iris_veil,Pocket,green,-1,compact,,,0,0,0,0,true
+1738,floater irid,Floater,honey,-1,none,,,0,0,0,0,true
+1739,druzy,Twins,violet,-1,wide,,,0,0,0,0,true
+1740,moon_gate limonite tufts,Moon gate,blossom,-1,wide,,fan-gold,186,0,2790,0,true
+1741,phantom,Pocket,tidal,3,compact,,,0,0,0,0,true
+1742,floater phantom,Floater,blue,0,none,,,0,0,0,0,true
+1743,bands,Twins,bands,-1,compact,,,0,0,0,0,true
+1744,iris_veil druzy sprout,Pocket,blossom,-1,medium,,,0,0,0,0,true
+1745,bands coral,Octahedra,bands,-1,compact,,,0,0,0,0,true
+1746,iris_veil bubbles,Twins,blue,-1,wide,,,0,0,0,0,true
+1747,bands enhydro coral,Pocket,bands,-1,medium,,,0,0,0,0,true
+1748,floater phantom iris_veil,Floater,tidal,3,none,,,0,0,0,0,true
+1749,atypical inkspots,Twist,blossom,-1,wide,silver,,0,0,0,0,true
+1750,hopper phantom enhydro,Pocket,dusk,4,wide,,,0,0,0,0,true
+1751,floater,Floater,blossom,-1,none,,,0,0,0,0,true
+1752,moon_gate phantom,Moon gate,violet,0,medium,,,0,0,0,0,true
+1753,hopper iris_veil,Pocket,blossom,-1,medium,,,0,0,0,0,true
+1754,bands phantom,Cascade,bands,1,compact,,,0,0,0,0,true
+1755,bands limonite phantom,Cascade,bands,2,compact,,,0,0,0,0,true
+1756,,Twins,clear,-1,medium,,,0,0,0,0,true
+1757,phantom enhydro,Cascade,violet,0,medium,,,0,0,0,0,true
+1758,iris_veil druzy,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+1759,phantom zoned silver,Twins,dusk,4,wide,,,0,0,0,0,true
+1760,phantom enhydro irid,Cascade,tidal,2,medium,,,0,0,0,0,true
+1761,druzy limonite sprout,Pocket,violet,-1,compact,,,0,0,0,0,true
+1762,,Pocket,green,-1,medium,,,0,0,0,0,true
+1763,iris_veil irid coral,Pocket,blue,-1,wide,,,0,0,0,0,true
+1764,atypical druzy silver irid,Twist,violet,-1,compact,,,0,0,0,0,true
+1765,phantom irid tufts,Octahedra,blossom,0,medium,,fan-gold,247,0,3705,0,true
+1766,zoned,Twins,honey,-1,wide,,,0,0,0,0,true
+1767,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+1768,bands phantom limonite enhydro sprout,Octahedra,bands,0,wide,,,0,0,0,0,true
+1769,irid,Pocket,violet,-1,wide,,,0,0,0,0,true
+1770,phantom limonite zoned,Pocket,dusk,4,compact,,,0,0,0,0,true
+1771,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+1772,phantom zoned,Octahedra,tidal,3,compact,,,0,0,0,0,true
+1773,hopper zoned irid,Pocket,green,-1,wide,,,0,0,0,0,true
+1774,zoned bubbles,Twins,green,-1,medium,,,0,0,0,0,true
+1775,floater iris_veil zoned,Floater,clear,-1,none,,,0,0,0,0,true
+1776,atypical phantom iris_veil coral,Twist,tidal,0,wide,,,0,0,0,0,true
+1777,moon_gate,Moon gate,honey,-1,medium,,,0,0,0,0,true
+1778,phantom limonite,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1779,phantom,Octahedra,tidal,3,medium,,,0,0,0,0,true
+1780,hopper inkspots phantom,Pocket,blossom,0,wide,silver,,0,0,0,0,true
+1781,bands druzy tufts,Cascade,bands,-1,wide,,fan-gold,247,0,3705,0,true
+1782,,Cascade,green,-1,medium,,,0,0,0,0,true
+1783,phantom bubbles,Pocket,tidal,3,compact,,,0,0,0,0,true
+1784,moon_gate phantom anomaly irid sprout,Moon gate,dusk,4,medium,,,0,0,0,0,true
+1785,limonite zoned sprout,Octahedra,honey,-1,compact,,,0,0,0,0,true
+1786,,Twins,honey,-1,compact,,,0,0,0,0,true
+1787,druzy limonite enhydro tufts,Octahedra,green,-1,medium,,puff-white,832,0,12480,0,true
+1788,moon_gate phantom,Moon gate,tidal,1,wide,,,0,0,0,0,true
+1789,hopper iris_veil,Pocket,green,-1,compact,,,0,0,0,0,true
+1790,silver bubbles,Cascade,green,-1,compact,,,0,0,0,0,true
+1791,iris_veil irid,Twins,green,-1,wide,,,0,0,0,0,true
+1792,floater bands,Floater,bands,-1,none,,,0,0,0,0,true
+1793,iris_veil phantom enhydro zoned,Twins,clear,0,medium,,,0,0,0,0,true
+1794,iris_veil sprout,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+1795,phantom irid,Octahedra,blue,0,compact,,,0,0,0,0,true
+1796,anomaly,Pocket,blue,-1,medium,,,0,0,0,0,true
+1797,,Twins,blue,-1,compact,,,0,0,0,0,true
+1798,moon_gate bands sprout,Moon gate,bands,-1,wide,,,0,0,0,0,true
+1799,,Octahedra,honey,-1,compact,,,0,0,0,0,true
+1800,phantom druzy tufts,Octahedra,tidal,3,compact,,fan-white,186,0,2790,0,true
+1801,inkspots zoned irid,Pocket,blue,-1,medium,silver,,0,0,0,0,true
+1802,phantom sprout,Pocket,honey,1,medium,,,0,0,0,0,true
+1803,phantom tufts,Cascade,blue,2,wide,,puff-white,626,0,9390,0,true
+1804,limonite anomaly,Pocket,blue,-1,compact,,,0,0,0,0,true
+1805,iris_veil limonite silver irid,Pocket,honey,-1,wide,,,0,0,0,0,true
+1806,zoned tufts,Twins,green,-1,medium,,fan-white,186,0,2790,0,true
+1807,floater bands inkspots,Floater,bands,-1,none,silver,,0,0,0,0,true
+1808,irid,Pocket,honey,-1,medium,,,0,0,0,0,true
+1809,phantom zoned irid,Octahedra,clear,2,compact,,,0,0,0,0,true
+1810,phantom,Twins,dusk,4,medium,,,0,0,0,0,true
+1811,,Octahedra,blue,-1,compact,,,0,0,0,0,true
+1812,atypical phantom,Twist,tidal,3,wide,,,0,0,0,0,true
+1813,iris_veil,Twins,clear,-1,wide,,,0,0,0,0,true
+1814,phantom,Octahedra,tidal,0,medium,,,0,0,0,0,true
+1815,,Twins,honey,-1,wide,,,0,0,0,0,true
+1816,atypical iris_veil phantom coral,Twist,blossom,0,medium,,,0,0,0,0,true
+1817,phantom silver irid coral,Twins,honey,1,medium,,,0,0,0,0,true
+1818,tufts,Twins,honey,-1,wide,,puff-gold,832,0,12480,0,true
+1819,coral,Octahedra,honey,-1,medium,,,0,0,0,0,true
+1820,coral,Pocket,honey,-1,wide,,,0,0,0,0,true
+1821,atypical phantom irid coral,Twist,dusk,4,medium,,,0,0,0,0,true
+1822,phantom irid,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1823,silver tufts,Octahedra,honey,-1,medium,,fan-white,186,0,2790,0,true
+1824,atypical phantom irid,Twist,blossom,0,wide,,,0,0,0,0,true
+1825,atypical iris_veil tufts,Twist,blue,-1,wide,,fan-gold,247,0,3705,0,true
+1826,phantom inkspots zoned irid bubbles,Pocket,tidal,2,wide,silver,,0,0,0,0,true
+1827,phantom irid,Twins,blue,1,wide,,,0,0,0,0,true
+1828,phantom tufts,Octahedra,violet,0,wide,,fan-gold,247,0,3705,0,true
+1829,inkspots phantom,Pocket,blossom,2,wide,silver,,0,0,0,0,true
+1830,iris_veil,Pocket,blue,-1,compact,,,0,0,0,0,true
+1831,phantom tufts,Pocket,blue,2,compact,,fan-white,186,0,2790,0,true
+1832,floater iris_veil,Floater,honey,-1,none,,,0,0,0,0,true
+1833,phantom,Pocket,dusk,4,medium,,,0,0,0,0,true
+1834,tufts,Cascade,honey,-1,wide,,fan-gold,247,0,3705,0,true
+1835,atypical phantom irid bubbles,Twist,dusk,4,medium,,,0,0,0,0,true
+1836,phantom tufts,Octahedra,dusk,1,compact,,puff-gold,626,0,9390,0,true
+1837,moon_gate limonite tufts,Moon gate,blue,-1,wide,,fan-white,186,0,2790,0,true
+1838,zoned,Cascade,violet,-1,compact,,,0,0,0,0,true
+1839,bands bubbles,Twins,bands,-1,medium,,,0,0,0,0,true
+1840,phantom druzy limonite enhydro zoned,Cascade,tidal,3,compact,,,0,0,0,0,true
+1841,tufts,Cascade,green,-1,wide,,fan-white,247,0,3705,0,true
+1842,floater iris_veil,Floater,honey,-1,none,,,0,0,0,0,true
+1843,atypical phantom druzy,Twist,dusk,2,medium,,,0,0,0,0,true
+1844,phantom,Twins,dusk,4,medium,,,0,0,0,0,true
+1845,atypical phantom limonite tufts,Twist,dusk,4,wide,,puff-white,832,0,12480,0,true
+1846,phantom tufts,Octahedra,clear,0,compact,,puff-gold,832,0,12480,0,true
+1847,druzy,Twins,blossom,-1,medium,,,0,0,0,0,true
+1848,inkspots,Pocket,honey,-1,medium,silver,,0,0,0,0,true
+1849,,Cascade,violet,-1,wide,,,0,0,0,0,true
+1850,bands tufts,Cascade,bands,-1,wide,,fan-white,186,0,2790,0,true
+1851,atypical enhydro irid,Twist,blue,-1,compact,,,0,0,0,0,true
+1852,limonite,Twins,honey,-1,medium,,,0,0,0,0,true
+1853,bands anomaly tufts,Pocket,bands,-1,wide,,puff-white,626,0,9390,0,true
+1854,druzy phantom irid,Twins,clear,0,wide,,,0,0,0,0,true
+1855,,Twins,blossom,-1,compact,,,0,0,0,0,true
+1856,phantom zoned irid tufts,Cascade,tidal,3,medium,,fan-white,186,0,2790,0,true
+1857,bands druzy,Twins,bands,-1,medium,,,0,0,0,0,true
+1858,phantom,Twins,blossom,1,compact,,,0,0,0,0,true
+1859,,Pocket,green,-1,medium,,,0,0,0,0,true
+1860,zoned,Cascade,honey,-1,medium,,,0,0,0,0,true
+1861,phantom,Octahedra,dusk,1,compact,,,0,0,0,0,true
+1862,phantom tufts,Octahedra,green,1,medium,,puff-gold,626,0,9390,0,true
+1863,tufts,Twins,green,-1,medium,,puff-white,626,0,9390,0,true
+1864,limonite bubbles,Cascade,honey,-1,wide,,,0,0,0,0,true
+1865,phantom iris_veil druzy silver,Pocket,tidal,3,medium,,,0,0,0,0,true
+1866,irid,Octahedra,honey,-1,wide,,,0,0,0,0,true
+1867,phantom enhydro zoned,Pocket,blossom,0,compact,,,0,0,0,0,true
+1868,phantom zoned,Cascade,tidal,3,wide,,,0,0,0,0,true
+1869,,Pocket,blue,-1,wide,,,0,0,0,0,true
+1870,bands tufts,Cascade,bands,-1,medium,,puff-gold,626,0,9390,0,true
+1871,limonite irid,Cascade,honey,-1,medium,,,0,0,0,0,true
+1872,phantom,Pocket,honey,0,compact,,,0,0,0,0,true
+1873,coral,Pocket,violet,-1,wide,,,0,0,0,0,true
+1874,bands,Cascade,bands,-1,compact,,,0,0,0,0,true
+1875,moon_gate bubbles,Moon gate,honey,-1,medium,,,0,0,0,0,true
+1876,bands irid,Cascade,bands,-1,medium,,,0,0,0,0,true
+1877,hopper tufts,Pocket,blue,-1,wide,,puff-gold,626,0,9390,0,true
+1878,irid,Twins,green,-1,medium,,,0,0,0,0,true
+1879,phantom enhydro zoned,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1880,bands,Pocket,bands,-1,medium,,,0,0,0,0,true
+1881,iris_veil phantom zoned irid,Pocket,blossom,2,compact,,,0,0,0,0,true
+1882,hopper phantom,Pocket,blue,0,wide,,,0,0,0,0,true
+1883,phantom anomaly enhydro silver,Pocket,tidal,3,medium,,,0,0,0,0,true
+1884,bands druzy silver,Pocket,bands,-1,wide,,,0,0,0,0,true
+1885,bands iris_veil phantom,Twins,bands,0,medium,,,0,0,0,0,true
+1886,floater phantom zoned irid,Floater,dusk,1,none,,,0,0,0,0,true
+1887,phantom inkspots,Pocket,tidal,3,compact,silver,,0,0,0,0,true
+1888,moon_gate phantom tufts,Moon gate,clear,1,wide,,puff-gold,832,0,12480,0,true
+1889,zoned irid bubbles,Cascade,blue,-1,wide,,,0,0,0,0,true
+1890,moon_gate,Moon gate,green,-1,compact,,,0,0,0,0,true
+1891,phantom,Octahedra,blue,0,medium,,,0,0,0,0,true
+1892,atypical irid,Twist,blossom,-1,medium,,,0,0,0,0,true
+1893,zoned irid,Twins,green,-1,compact,,,0,0,0,0,true
+1894,,Twins,green,-1,compact,,,0,0,0,0,true
+1895,atypical zoned irid tufts,Twist,blue,-1,wide,,puff-white,832,0,12480,0,true
+1896,bands,Cascade,bands,-1,wide,,,0,0,0,0,true
+1897,,Cascade,green,-1,medium,,,0,0,0,0,true
+1898,druzy,Twins,blossom,-1,wide,,,0,0,0,0,true
+1899,moon_gate druzy tufts,Moon gate,blue,-1,medium,,fan-gold,186,0,2790,0,true
+1900,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+1901,tufts,Octahedra,honey,-1,medium,,puff-white,832,0,12480,0,true
+1902,phantom zoned,Twins,blossom,1,wide,,,0,0,0,0,true
+1903,iris_veil phantom,Octahedra,green,1,wide,,,0,0,0,0,true
+1904,hopper phantom,Pocket,tidal,3,medium,,,0,0,0,0,true
+1905,bands druzy sprout,Twins,bands,-1,compact,,,0,0,0,0,true
+1906,coral,Pocket,clear,-1,wide,,,0,0,0,0,true
+1907,bands iris_veil irid tufts,Octahedra,bands,-1,medium,,puff-gold,626,0,9390,0,true
+1908,phantom,Cascade,tidal,3,medium,,,0,0,0,0,true
+1909,phantom anomaly,Twins,tidal,3,wide,,,0,0,0,0,true
+1910,enhydro,Pocket,blue,-1,wide,,,0,0,0,0,true
+1911,phantom,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1912,bands silver,Pocket,bands,-1,medium,,,0,0,0,0,true
+1913,bands sprout,Twins,bands,-1,medium,,,0,0,0,0,true
+1914,anomaly phantom tufts,Pocket,violet,1,medium,,puff-gold,626,0,9390,0,true
+1915,phantom irid coral,Pocket,tidal,3,wide,,,0,0,0,0,true
+1916,atypical phantom iris_veil druzy tufts,Twist,tidal,3,wide,,puff-gold,626,0,9390,0,true
+1917,hopper irid,Pocket,clear,-1,wide,,,0,0,0,0,true
+1918,phantom sprout,Cascade,tidal,3,wide,,,0,0,0,0,true
+1919,anomaly irid,Octahedra,blossom,-1,wide,,,0,0,0,0,true
+1920,phantom zoned silver irid,Octahedra,green,0,compact,,,0,0,0,0,true
+1921,,Twins,blossom,-1,wide,,,0,0,0,0,true
+1922,phantom tufts,Twins,violet,0,compact,,puff-gold,832,0,12480,0,true
+1923,tufts,Pocket,honey,-1,wide,,puff-gold,626,0,9390,0,true
+1924,phantom zoned,Octahedra,dusk,4,wide,,,0,0,0,0,true
+1925,hopper enhydro,Pocket,green,-1,compact,,,0,0,0,0,true
+1926,bands phantom,Cascade,bands,2,wide,,,0,0,0,0,true
+1927,,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1928,iris_veil druzy,Pocket,violet,-1,compact,,,0,0,0,0,true
+1929,phantom druzy,Cascade,tidal,1,wide,,,0,0,0,0,true
+1930,moon_gate druzy limonite,Moon gate,blossom,-1,wide,,,0,0,0,0,true
+1931,atypical phantom inkspots zoned irid,Twist,tidal,3,wide,silver,,0,0,0,0,true
+1932,zoned tufts,Twins,honey,-1,wide,,fan-white,186,0,2790,0,true
+1933,phantom zoned tufts,Cascade,tidal,3,medium,,fan-gold,247,0,3705,0,true
+1934,floater phantom anomaly zoned,Floater,tidal,3,none,,,0,0,0,0,true
+1935,bands inkspots,Pocket,bands,-1,wide,silver,,0,0,0,0,true
+1936,druzy enhydro,Cascade,green,-1,wide,,,0,0,0,0,true
+1937,bands limonite coral,Pocket,bands,-1,compact,,,0,0,0,0,true
+1938,druzy phantom tufts,Twins,green,2,medium,,fan-gold,186,0,2790,0,true
+1939,zoned,Cascade,clear,-1,wide,,,0,0,0,0,true
+1940,atypical inkspots,Twist,blossom,-1,wide,silver,,0,0,0,0,true
+1941,coral,Twins,violet,-1,medium,,,0,0,0,0,true
+1942,anomaly,Cascade,green,-1,wide,,,0,0,0,0,true
+1943,irid,Twins,violet,-1,wide,,,0,0,0,0,true
+1944,inkspots tufts,Pocket,green,-1,medium,silver,puff-gold,832,0,12480,0,true
+1945,druzy silver,Octahedra,blossom,-1,medium,,,0,0,0,0,true
+1946,bands,Cascade,bands,-1,wide,,,0,0,0,0,true
+1947,phantom,Pocket,dusk,0,wide,,,0,0,0,0,true
+1948,zoned,Pocket,blossom,-1,compact,,,0,0,0,0,true
+1949,bands,Twins,bands,-1,wide,,,0,0,0,0,true
+1950,iris_veil,Twins,blue,-1,wide,,,0,0,0,0,true
+1951,phantom iris_veil silver bubbles,Octahedra,tidal,3,medium,,,0,0,0,0,true
+1952,enhydro,Cascade,blossom,-1,medium,,,0,0,0,0,true
+1953,phantom zoned,Pocket,dusk,4,compact,,,0,0,0,0,true
+1954,floater inkspots phantom zoned,Floater,green,2,none,silver,,0,0,0,0,true
+1955,limonite,Octahedra,honey,-1,wide,,,0,0,0,0,true
+1956,atypical phantom,Twist,honey,2,medium,,,0,0,0,0,true
+1957,iris_veil phantom sprout,Pocket,honey,2,wide,,,0,0,0,0,true
+1958,,Cascade,violet,-1,medium,,,0,0,0,0,true
+1959,floater iris_veil enhydro phantom irid,Floater,blossom,1,none,,,0,0,0,0,true
+1960,enhydro,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1961,phantom irid tufts,Cascade,dusk,4,medium,,puff-gold,832,0,12480,0,true
+1962,phantom,Pocket,tidal,3,wide,,,0,0,0,0,true
+1963,phantom enhydro irid,Cascade,tidal,3,wide,,,0,0,0,0,true
+1964,atypical zoned irid tufts,Twist,blossom,-1,wide,,fan-white,247,0,3705,0,true
+1965,druzy irid,Cascade,green,-1,medium,,,0,0,0,0,true
+1966,hopper inkspots limonite anomaly,Pocket,blossom,-1,compact,silver,,0,0,0,0,true
+1967,floater inkspots,Floater,green,-1,none,silver,,0,0,0,0,true
+1968,limonite coral,Pocket,honey,-1,medium,,,0,0,0,0,true
+1969,limonite,Pocket,honey,-1,compact,,,0,0,0,0,true
+1970,bands sprout,Pocket,bands,-1,wide,,,0,0,0,0,true
+1971,floater anomaly,Floater,green,-1,none,,,0,0,0,0,true
+1972,,Twins,green,-1,medium,,,0,0,0,0,true
+1973,floater phantom,Floater,blossom,1,none,,,0,0,0,0,true
+1974,iris_veil zoned,Twins,clear,-1,wide,,,0,0,0,0,true
+1975,,Twins,green,-1,medium,,,0,0,0,0,true
+1976,hopper bands iris_veil phantom anomaly,Pocket,bands,0,medium,,,0,0,0,0,true
+1977,atypical bands inkspots limonite tufts,Twist,bands,-1,compact,silver,fan-white,186,0,2790,0,true
+1978,,Cascade,blue,-1,wide,,,0,0,0,0,true
+1979,limonite,Octahedra,honey,-1,medium,,,0,0,0,0,true
+1980,,Cascade,blossom,-1,compact,,,0,0,0,0,true
+1981,,Pocket,blossom,-1,wide,,,0,0,0,0,true
+1982,,Pocket,blossom,-1,medium,,,0,0,0,0,true
+1983,,Cascade,blossom,-1,wide,,,0,0,0,0,true
+1984,floater zoned,Floater,clear,-1,none,,,0,0,0,0,true
+1985,phantom,Octahedra,tidal,3,wide,,,0,0,0,0,true
+1986,moon_gate limonite bubbles,Moon gate,honey,-1,compact,,,0,0,0,0,true
+1987,phantom tufts,Pocket,green,2,medium,,fan-gold,186,0,2790,0,true
+1988,hopper phantom irid tufts,Pocket,blossom,0,compact,,fan-white,186,0,2790,0,true
+1989,phantom silver,Pocket,dusk,4,medium,,,0,0,0,0,true
+1990,iris_veil,Twins,violet,-1,compact,,,0,0,0,0,true
+1991,zoned,Octahedra,violet,-1,wide,,,0,0,0,0,true
+1992,phantom irid,Twins,blossom,1,medium,,,0,0,0,0,true
+1993,floater phantom,Floater,tidal,3,none,,,0,0,0,0,true
+1994,,Twins,honey,-1,wide,,,0,0,0,0,true
+1995,,Pocket,blue,-1,medium,,,0,0,0,0,true
+1996,floater phantom irid,Floater,blossom,0,none,,,0,0,0,0,true
+1997,zoned tufts,Octahedra,honey,-1,medium,,fan-gold,247,0,3705,0,true
+1998,floater phantom zoned,Floater,tidal,3,none,,,0,0,0,0,true
+1999,phantom,Octahedra,tidal,3,wide,,,0,0,0,0,true
+2000,phantom,Octahedra,green,1,medium,,,0,0,0,0,true

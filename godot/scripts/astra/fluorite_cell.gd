@@ -81,8 +81,16 @@ func _rim_parts(poly: PackedVector3Array) -> Array[PackedVector3Array]:
 
 func _fan(batch: Batch, poly: PackedVector3Array, n: Vector3, tint: Color, uv: Vector2) -> void:
     if coat: coat.add(poly,n)
-    for k in range(2,poly.size()):
-        batch.local_tri(poly[0],poly[k-1],poly[k],n,tint,uv)
+    # A radius in UV2 encloses its square in face area.
+    if uv.x<10 and tint.b<0.8:
+        var center_of_face := Vector3.ZERO
+        for p in poly: center_of_face += p
+        center_of_face /= poly.size()
+        for k in poly.size():
+            batch.local_tri(center_of_face,poly[k-1],poly[k],n,tint,uv)
+    else:
+        for k in range(2,poly.size()):
+            batch.local_tri(poly[0],poly[k-1],poly[k],n,tint,uv)
 
 # Only the oblique corner cuts and the chips can reach into these stairs.
 func _inset(batch: Batch, poly: PackedVector3Array, n: Vector3, kind: float,

@@ -14,12 +14,26 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
+const Tufts := Outcrop.Tufts
+const FIBRES := {forms=[Tufts.Form.FAN,Tufts.Form.PUFF],
+    tones=[Tufts.Tone.WHITE,Tufts.Tone.GOLD],radius=0.20,count=3}
+var film := Rainbow.new()
+var floating := false
+var phantom_style := -1
 const LIMIT := 10
 # The game reserves the rock for its own companion. Keep the older
 # spray generator available without shifting the other random rolls.
 const ENABLE_COMPANIONS := false
-enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE }
+enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE, TWIST }
 enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK, BANDED }
+const PALETTE_NAMES := {tidal="Tidal core",honey="Honey",blossom="Wild rose",dusk="Afterglow",
+    bands="Lagoon bands",green="Green",violet="Violet",clear="Clear",blue="Blue"}
 
 const SHARED := {
     "enhydro":{"chance":0.082, "max_wear":1.0, "min_light":0.0},
@@ -36,6 +50,7 @@ var rng := RandomNumberGenerator.new()
 var habit := Habit.POCKET
 var hopper := false
 var zone := Zone.CLEAR
+var palette := ""
 var bed: Matrix
 var sites: Sites
 var original_sizes := PackedFloat32Array()
@@ -57,10 +72,17 @@ var strata := Vector4.ZERO
 var anomaly := -1.0
 
 static func rock_share(seed_v: int) -> Dictionary:
+    # Replace only ordinary pockets. Keep the arch, stair and hopper seeds.
+    var layout := RandomNumberGenerator.new()
+    layout.seed = seed_v ^ 0x1cb7ca42
+    var steps := RandomNumberGenerator.new()
+    steps.seed = seed_v ^ 0x14e3dbb7
+    if layout.randf()>=0.54 and steps.randf()>=0.145 and Floater.occurs(seed_v,0.20):
+        return {"kind":"none","open":0.0}
     return RockShare.roll(seed_v ^ 0x68af31c7, Vector3(0.19,0.47,0.68))
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
-    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
+    return Outcrop.build(seed_v,opts,new()._make)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
@@ -70,11 +92,22 @@ func _badge(key: String, title: String, c: Cell, direction: Vector3) -> void:
     grown[key] = [c.surface(direction)]
     anchors[key] = c
 
-func _make(seed_v: int, integ: int) -> Node3D:
+func _make(seed_v: int, opts: Dictionary) -> Node3D:
+    floating = rock_share(seed_v).kind=="none"
+    var integ := clampi(int(opts.get("integ",100)),0,100)
     var companion := _arrange(seed_v,integ)
     var root: Node3D = Enhydro.new() if genes.has("enhydro") else Node3D.new()
     root.name = TITLE
     _finish(root, seed_v, companion)
+    root.set_meta("composition","Floater" if floating else ["Pocket","Twins","Cascade","Octahedra","Moon gate","Twist"][habit])
+    root.set_meta("palette",palette)
+    root.set_meta("astra_palette",PALETTE_NAMES[palette])
+    # The two original core colours already have their own optical paths.
+    # Record them as Phantom without drawing a second layer over the core.
+    var style := phantom_style
+    if style<0 and zone==Zone.TIDAL: style=3
+    if style<0 and zone==Zone.DUSK: style=4
+    root.set_meta("phantom_style",style)
     root.set_meta("astra_genes", genes)
     root.set_meta("grown", grown)
     root.set_meta("glow", glow)
@@ -98,6 +131,8 @@ func _arrange(seed_v: int, integ: int = 100) -> float:
     var growth := RandomNumberGenerator.new()
     growth.seed = seed_v ^ 0x14e3dbb7
     hopper = habit == Habit.POCKET and growth.randf() < 0.145
+    if habit==Habit.POCKET and not hopper and not floating:
+        habit = Atypical.choose(roll,0.54,0.096,[Habit.TWIST],Habit.POCKET)
     hand = -1.0 if rng.randf() < 0.5 else 1.0
     var tone := rng.randf()
     var shade := rng.randf()
@@ -112,8 +147,13 @@ func _arrange(seed_v: int, integ: int = 100) -> float:
         Habit.STAIR: _stair()
         Habit.DIAMOND: _diamonds()
         Habit.GATE: _gate()
-        _: _pocket()
-    if habit != Habit.GATE:
+        Habit.TWIST: _twist()
+        _:
+            if floating:
+                Floater.grow(rng,_free_cell,1.18,0.59,rng.randi_range(0,4))
+                _badge("floater","Floater",cells[0],Vector3(0,0.68,1))
+            else: _pocket()
+    if habit != Habit.GATE and not floating:
         _satellites()
     _palette(traits.randf(), tone, shade)
     for c in cells:
@@ -133,11 +173,12 @@ func _common(seed_v: int) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]
     var capacity := 4 if ENABLE_COMPANIONS else 5
     var common := Inclusions.draw(extra,SHARED,head.wear,Vector3.ZERO,true)
-    if "druzy" in common:
+    if "druzy" in common and not floating:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
     if "chlorite" in common and genes.size() < capacity:
-        _badge("chlorite","Chlorite",head,Vector3(-0.2*hand,-0.23,1.0))
-    if "limonite" in common and genes.size() < capacity:
+        phantom_style = 0
+        _badge("phantom","Phantom",head,Vector3(-0.2*hand,-0.23,1.0))
+    if not floating and "limonite" in common and genes.size() < capacity:
         _iron_pin()
     if "anomaly" in common and genes.size() < capacity:
         var hues := RandomNumberGenerator.new()
@@ -147,6 +188,18 @@ func _common(seed_v: int) -> void:
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
     if "enhydro" in common and genes.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
+    if phantom_style<0 and extra.randf()<0.14 and genes.size()<capacity:
+        phantom_style = 1 if head.grade<0.5 else 2
+        _badge("phantom","Phantom",head,Vector3(-0.31*hand,0.34,1))
+    if zone!=Zone.BANDED and extra.randf()<0.16 and genes.size()<capacity:
+        _badge("zoned","Zoned",head,Vector3(0.42*hand,-0.18,1))
+    if not floating and extra.randf()<0.067 and genes.size()<capacity:
+        genes.silver = "Silver"
+
+func _free_cell(foot: Vector3, axis: Vector3, length: float, r: float, roll: float, _closed: bool) -> void:
+    var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
+    _grow(foot+axis*minf(0.5*length,0.69*r) if not cells.is_empty() else Vector3.ZERO,r,frame)
+
 
 # Favour a visible contact with the rock. The lead of an arch or a
 # cascade can be well above the height reached by the stain.
@@ -247,32 +300,35 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         rim = Vector3(0.192,0.034,0.494).lerp(Vector3(0.318,0.065,0.418),shade)
         pearl = Vector3(0.42,0.80,0.61)
         glow = Color("393958")
-        _badge("tidal", "Tidal core", head, front)
+        palette = "tidal"
+        _badge("phantom","Phantom",head,front)
     elif chance < 0.32:
         zone = Zone.HONEY
         water = Vector3(0.92,0.54,0.118).lerp(Vector3(0.91,0.72,0.29),tone)
         rim = Vector3(0.48,0.209,0.046).lerp(Vector3(0.72,0.38,0.105),shade)
         pearl = Vector3(0.96,0.82,0.48)
         glow = Color("765939")
-        _badge("honey", "Honey", head, front)
+        palette = "honey"
     elif chance < 0.44:
         zone = Zone.BLOSSOM
         water = Vector3(0.77,0.181,0.258).lerp(Vector3(0.82,0.28,0.41),tone)
         rim = Vector3(0.34,0.088,0.22).lerp(Vector3(0.54,0.146,0.22),shade)
         pearl = Vector3(0.93,0.52,0.42)
         glow = Color("704250")
-        _badge("blossom", "Wild rose", head, front)
+        palette = "blossom"
     elif chance < 0.52:
         zone = Zone.DUSK
         water = Vector3(0.247,0.061,0.57).lerp(Vector3(0.51,0.104,0.562),tone)
         rim = Vector3(0.083,0.043,0.216).lerp(Vector3(0.188,0.049,0.297),shade)
         pearl = Vector3(0.98,0.58,0.32)
         glow = Color("483656")
-        _badge("dusk", "Afterglow", head, front)
+        palette = "dusk"
+        _badge("phantom","Phantom",head,front)
     elif chance >= 0.64 and chance < 0.76:
         # A continuous deposit crosses several intergrown crystals. Its
         # inclination and width vary independently of the crystal axes.
         zone = Zone.BANDED
+        palette = "bands"
         water = Vector3(0.022,0.51,0.225).lerp(Vector3(0.032,0.59,0.54),tone)
         rim = Vector3(0.245,0.046,0.495).lerp(Vector3(0.526,0.077,0.316),shade)
         pearl = Vector3(0.65,0.81,0.93).lerp(Vector3(0.84,0.84,0.91),shade)
@@ -304,22 +360,26 @@ func _palette(chance: float, tone: float, shade: float) -> void:
             rim = Vector3(0.344,0.063,0.245).lerp(Vector3(0.496,0.161,0.302),shade)
         _badge("bands","Lagoon bands",head,Vector3(0,0.08,1.0))
     elif tone < 0.43:
+        palette = "green"
         # Bottle green through sea green.
         water = Vector3(0.068,0.466,0.18).lerp(Vector3(0.06,0.57,0.51),tone/0.43)
         rim = Vector3(0.042,0.16,0.117).lerp(Vector3(0.04,0.29,0.22),shade)
         pearl = Vector3(0.34,0.77,0.55)
         glow = Color("275745")
     elif tone < 0.61:
+        palette = "violet"
         water = Vector3(0.245,0.104,0.42).lerp(Vector3(0.49,0.18,0.39),shade)
         rim = Vector3(0.095,0.045,0.19)
         pearl = Vector3(0.59,0.44,0.72)
         glow = Color("47395b")
     elif tone < 0.73:
+        palette = "clear"
         water = Vector3(0.52,0.64,0.74).lerp(Vector3(0.79,0.71,0.55),shade)
         rim = water*0.52
         pearl = Vector3(0.87,0.85,0.78)
         glow = Color("454e59")
     else:
+        palette = "blue"
         water = Vector3(0.155,0.386,0.485).lerp(Vector3(0.089,0.29,0.67),(tone-0.73)/0.27)
         rim = Vector3(0.047,0.142,0.228).lerp(Vector3(0.09,0.088,0.292),shade)
         pearl = Vector3(0.33,0.58,0.78)
@@ -335,10 +395,9 @@ func _inclusion(traits: RandomNumberGenerator) -> void:
     if roll < 0.16:
         inclusion = 1
         angle = hand*traits.randf_range(0.39,0.82)
-        _badge("iris","Iris veil",cells[0],Vector3(0.21*hand,0.04,1.0))
-    elif habit == Habit.POCKET and roll < 0.16+SHARED.silver.chance:
-        # Keep the original roll and badge slot. The seam supplies its pin.
-        genes["silver"] = "Silver"
+        _badge(IrisVeil.KEY,IrisVeil.LABEL,cells[0],Vector3(0.21*hand,0.04,1.0))
+    elif habit in [Habit.POCKET,Habit.TWIST] and roll < 0.16+SHARED.silver.chance:
+        _badge(Dendrite.KEY,Dendrite.LABEL,cells[0],Vector3(0.13,0.14,1))
         return
     else:
         return
@@ -347,9 +406,8 @@ func _inclusion(traits: RandomNumberGenerator) -> void:
     plane = Vector4(axis.x,axis.y,tilt,traits.randf_range(0.11,0.33))
     if zone == Zone.BANDED:
         grown["bands"] = [cells[0].surface(Vector3(-0.49*hand,0.14,1.0))]
-    elif zone != Zone.CLEAR:
-        var key := ["","tidal","honey","blossom"][zone] as String
-        grown[key] = [cells[0].surface(Vector3(-0.42*hand,0.53,1.0))]
+    elif zone == Zone.TIDAL:
+        grown.phantom = [cells[0].surface(Vector3(-0.42*hand,0.53,1.0))]
 
 func _frame(roll: float, yaw: float, tilt: float) -> Basis:
     return Basis(Vector3.BACK, hand * roll) * Basis(Vector3.UP, hand * yaw) * Basis(Vector3.RIGHT, tilt)
@@ -375,7 +433,7 @@ func _pocket() -> void:
     var head := _plant(_f(-0.25,-0.07),_f(-0.22,0.01),r,frame,_f(0.34,0.49) if hopper else _f(0.49,0.73))
     if hopper:
         head.hopper = true
-        _badge("hopper","Hopper",head,frame*Vector3(0.19,0.77,1))
+        _badge("hopper","Matryoshka",head,frame*Vector3(0.19,0.77,1))
     var side := _frame(_f(-0.67, 0.14), _f(-0.53, 0.31), _f(-0.06, 0.55))
     _plant(_f(0.44, 0.67), _f(-0.16, 0.13), _f(0.28, 0.42), side, _f(0.41, 0.72))
     _plant(_f(-0.83, -0.65), _f(-0.12, 0.19), _f(0.16, 0.28), frame, 0.52)
@@ -390,7 +448,6 @@ func _twins() -> void:
     var frame := Basis(Quaternion(line,axis)) * Basis(line,_f(-0.65,0.31))
     var a := _plant(-0.35, _f(-0.18, 0.0), r, frame, 0.47)
     var b := _grow(a.center + axis * _f(0.63, 0.81), r*_f(0.86, 1.04), frame * Basis(line, PI / 3.0))
-    _badge("twins", "Twins", b, Vector3(hand * 0.34, 0.83, 0.52))
     _plant(-0.71, 0.05, _f(0.14,0.23), frame, 0.63)
     _plant(0.69, -0.13, _f(0.17,0.27), b.basis, 0.62)
 
@@ -399,8 +456,8 @@ func _stair() -> void:
     var r := _f(0.33, 0.405)
     var foot := _plant(-0.33, -0.03, r, frame, 0.52)
     var crown := _grow(foot.center + frame*Vector3(-0.12*hand,1.59*r,-0.13), r*_f(0.85,1.10), frame)
-    var top := _grow(crown.center + frame*Vector3(-0.092*hand,1.21*r,-0.087), r*_f(0.57,0.83), frame)
-    _badge("cascade", "Cascade", top, Vector3(0, 0.96, 0.53))
+    _grow(crown.center + frame*Vector3(-0.092*hand,1.21*r,-0.087), r*_f(0.57,0.83), frame)
+
     var p := crown.center
     for i in 3:
         r *= _f(0.72, 0.85)
@@ -411,8 +468,7 @@ func _stair() -> void:
 
 func _diamonds() -> void:
     var frame := _frame(_f(-0.36, 0.29), _f(-0.58, 0.49), _f(-0.23,0.28))
-    var main := _plant(-0.18, -0.10, _f(0.72,0.85), frame, 0.34, _f(1.025,1.21))
-    _badge("octa", "Octahedra", main, Vector3(-0.16 * hand, 1, 0.26))
+    _plant(-0.18, -0.10, _f(0.72,0.85), frame, 0.34, _f(1.025,1.21))
     _plant(0.54, -0.04, _f(0.25,0.38), _frame(-0.44, 0.49, 0.12), 0.53)
     _plant(-0.68, 0.035, _f(0.17,0.24), _frame(0.37, 0.2, 0.13), 0.46)
     _plant(_f(0.21,0.44), 0.26, _f(0.28,0.41), _frame(0.59, 0.15, 0.03), 0.35, 1.10)
@@ -434,7 +490,29 @@ func _gate() -> void:
         joints.append([pier,lintel])
         joints.append([lintel,head])
         _plant(side*0.60, 0.28, _f(0.109,0.18), f, 0.53)
-    _badge("gate", "Moon gate", head, Vector3(0, 0.98, 0.14))
+    _badge("moon_gate", "Moon gate", head, Vector3(0, 0.98, 0.14))
+
+# Successive cubes turn about a bending axis. Keep the lower crystal
+# large enough for its own inclusions, and join even chipped neighbours.
+func _twist() -> void:
+    var r := _f(0.38,0.46)
+    var tilt := _f(-0.21,0.12)
+    var turn := _f(0.43,0.69)
+    var last := _plant(-0.19,-0.09,r,_frame(tilt,0.26,0.11),0.50)
+    for i in range(1,5):
+        tilt -= 0.39
+        var axis := Vector3(-hand*sin(tilt),cos(tilt),-0.08).normalized()
+        var p := last.center+axis*r*_f(1.27,1.46)
+        r *= _f(0.72,0.83)
+        var next := _grow(p,r,_frame(tilt,0.26+i*turn,0.11))
+        joints.append([last,next])
+        last = next
+        if i==3: _badge(Atypical.KEY,Atypical.LABEL,next,Vector3.BACK)
+    # A shorter counter-growth keeps the profile open even at card size.
+    var shoulder := cells[1]
+    var bud := _grow(shoulder.center+Vector3(-hand*0.41,0.20,0.09),0.23,_frame(0.64,-turn,0.22))
+    joints.append([shoulder,bud])
+    joints.append([bud,_grow(bud.center+Vector3(-hand*0.15,0.25,0),0.15,_frame(0.27,-2*turn,0.22))])
 
 func _satellites() -> void:
     var frame := cells[0].basis
@@ -475,24 +553,26 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
             c.coat = Facets.new(c.center,c.basis,c.size)
             faces.append(c.coat)
         c.draw(prism,i)
-        if original_sizes.is_empty() or cells[i].size > original_sizes[i]+0.00001:
+        if not floating and (original_sizes.is_empty() or cells[i].size > original_sizes[i]+0.00001):
             sites.shade(prism,cells[i].center)
         prisms.append(prism)
     var share := rock_share(seed_v)
     parent.set_meta("rock_share",share)
-    var lode := bed.bake(parent, centers, water, sites.plan.bind(share.kind), share.kind)
-    lode.set_shader_parameter("spins",spins)
-    lode.set_shader_parameter("habit",optics)
-    Inclusions.iron(lode,SHARED.limonite if genes.has("limonite") else {})
-    parent.set_meta("companion_slot",sites.slot)
+    var lode: ShaderMaterial
     var crust := Druse.new(seed_v,bed,cells)
-    crust.carpet(sites)
-    var spray := Spray.new(seed_v,crust)
-    spray.grow(companion)
-    if not spray.id.is_empty():
-        genes[spray.id] = spray.label
-        grown[spray.id] = [[spray.pin, spray.normal]]
-    crust.finish(parent)
+    if not floating:
+        lode = bed.bake(parent, centers, water, sites.plan.bind(share.kind), share.kind)
+        lode.set_shader_parameter("spins",spins)
+        lode.set_shader_parameter("habit",optics)
+        Inclusions.iron(lode,SHARED.limonite if genes.has("limonite") else {})
+        parent.set_meta("companion_slot",sites.slot)
+        crust.carpet(sites)
+        var spray := Spray.new(seed_v,crust)
+        spray.grow(companion)
+        if not spray.id.is_empty():
+            genes[spray.id] = spray.label
+            grown[spray.id] = [[spray.pin, spray.normal]]
+        crust.finish(parent)
     var template := Batch.new()
     if not crust.buds.is_empty():
         var first := crust.buds[0]
@@ -503,9 +583,26 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var indices := range(growth.size())
     indices.sort_custom(func(i: int, j: int) -> bool:
         return growth[i].center.z + 0.22 * growth[i].center.y > growth[j].center.z + 0.22 * growth[j].center.y)
+    # Survey the main bodies together, then restore their depth order among buds.
+    var main := Batch.new()
+    var starts := PackedInt32Array()
+    for part in prisms:
+        starts.append(main.positions.size())
+        main.positions.append_array(part.positions)
+        main.normals.append_array(part.normals)
+        main.coords.append_array(part.coords)
+        main.tints.append_array(part.tints)
+    if genes.size()<5: film.coat(seed_v,main,0.18,0.045)
+    parent.set_meta("irid_area",film.area)
+    if film.area>0:
+        genes.irid = film.label()
+        grown.irid = [film.pin]
     for i: int in indices:
         if i < cells.size():
             var facets := prisms[i]
+            if not main.film.is_empty():
+                batch.film.resize(batch.positions.size())
+                batch.film.append_array(main.film.slice(starts[i],starts[i]+facets.positions.size()))
             batch.positions.append_array(facets.positions)
             batch.normals.append_array(facets.normals)
             batch.tints.append_array(facets.tints)
@@ -514,6 +611,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
             batch.rotations.append_array(facets.rotations)
         else:
             growth[i].stamp(batch,template,LIMIT)
+    if not main.film.is_empty(): batch.film.resize(batch.positions.size())
     var lead := 1 if habit == Habit.STAIR else 0
     if parent is Enhydro:
         var host := cells[lead]
@@ -522,13 +620,26 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var carpets := [crust.mesh]
     if genes.has("druzy") or genes.has("silver"):
         _surface(parent,seed_v,batch,faces,lead,centers,lode,carpets)
-    Grains.publish_life(parent,sites.life,sites.area,batch,carpets,bed.lip_ring,bed.rock)
+    if floating:
+        Floater.publish(parent)
+        Outcrop.Survey.publish(parent,batch.positions,[])
+    else:
+        Outcrop.reserve(parent,seed_v)
+        Grains.publish_life(parent,sites.life,sites.area,batch,carpets,bed.lip_ring,bed.rock)
+        Outcrop.tufts(parent,seed_v,genes,grown,FIBRES,bed.rock.positions,bed.shade_root)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)
-    var profile := bed.profile()
-    lode.set_shader_parameter("bed_profile",profile)
-    mat.set_shader_parameter("bed_profile",profile)
+    if not floating:
+        var profile := bed.profile()
+        lode.set_shader_parameter("bed_profile",profile)
+        mat.set_shader_parameter("bed_profile",profile)
+    mat.set_shader_parameter("floating",floating)
+    mat.set_shader_parameter("irid_area",film.area)
+    mat.set_shader_parameter("zoned",genes.has("zoned"))
+    mat.set_shader_parameter("phantom_style",phantom_style)
+    if genes.has(Dendrite.KEY):
+        Dendrite.bind(mat,seed_v,{tones=[Dendrite.Tone.SILVER],habits=[Dendrite.Habit.LACE],scale=Vector2(1.86,0.96)})
     mat.set_shader_parameter("terraces", load("res://assets/astra/fluorite_steps.png"))
     mat.set_shader_parameter("cores", centers)
     mat.set_shader_parameter("spins", spins)
@@ -537,10 +648,12 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("low_cut", low)
     mat.set_shader_parameter("count", cells.size())
     mat.set_shader_parameter("water", water)
-    mat.set_shader_parameter("rim", rim)
-    mat.set_shader_parameter("pearl", pearl)
+    mat.set_shader_parameter("zone_rim", rim)
+    mat.set_shader_parameter("zone_pearl", pearl)
     mat.set_shader_parameter("zone", zone)
-    Inclusions.bind(mat,genes,hand,anomaly,SHARED)
+    var optical_genes := genes.duplicate()
+    if phantom_style==0: optical_genes.chlorite = true
+    Inclusions.bind(mat,optical_genes,hand,anomaly,SHARED)
     if zone == Zone.BANDED:
         mat.set_shader_parameter("layer_origin",layer_origin)
         mat.set_shader_parameter("strata",strata)
@@ -551,7 +664,18 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if parent is Enhydro:
         parent.seal(mat)
     batch.finish(parent, "Cleavage", mat, "crystal")
-    batch.set_mass(parent,bed.rock,1.47,3.2)
+    batch.set_mass(parent,Batch.new() if floating else bed.rock,1.47,3.2)
+    Outcrop.grow(parent,seed_v,genes,grown,_bud,Color(0.38,1.0,0.89),Color(1.0,0.19,0.14))
+
+func _bud(root: Node3D, source: RandomNumberGenerator, r: float, length: float) -> MeshInstance3D:
+    var mesh := Batch.new()
+    var frame := Basis(Vector3.BACK,source.randf_range(-0.25,0.25))
+    var size := r*0.94
+    for i in 2:
+        var bud := Cell.new(Vector3.UP*(r+1.54*r*i),frame,size,2.7,source.randf(),0.046)
+        bud.draw(mesh,i)
+        size *= length/(6.0*r)
+    return Outcrop.finish_bud(root,mesh,water.lerp(rim,0.23),film.area)
 
 func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead: int,
         centers: PackedVector4Array, lode: ShaderMaterial, carpets: Array) -> void:

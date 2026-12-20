@@ -3,10 +3,9 @@ extends RefCounted
 
 var positions := PackedVector3Array()
 var normals := PackedVector3Array()
-var film := PackedVector2Array()
 var tints := PackedColorArray()
-var film := PackedVector2Array()
 var coords := PackedVector2Array()
+var film := PackedVector2Array()
 var optical := PackedFloat32Array()
 var rotations := PackedFloat32Array()
 

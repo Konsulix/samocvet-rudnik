@@ -227,16 +227,17 @@ func occupied(p: Vector3, radius: float) -> bool:
 
 # Convert the convex host and its neighbours to separating planes in
 # specimen axes. Leave room for the bevels, matrix and mica on the bed.
-func water_shape(drop: Enhydro, hand: float) -> void:
-    var g := gems[0]
+static func water_shape(drop: Enhydro, hand: float, hosts: Array[Crystal], matrix: Schist) -> void:
+    var g := hosts[0]
     var bounds: Array[Plane] = []
     for side in g.planes:
         bounds.append(Plane(g.frame*side.normal,side.d-0.023))
-    var local := bed.frame.transposed()*g.center
-    var foot := (local.y-bed.elevation(local.x,local.z)-0.055)/g.radius
-    bounds.append(Plane(-bed.frame.y,maxf(foot,0.09)))
-    for i in range(1,gems.size()):
-        var other := gems[i]
+    if matrix:
+        var local := matrix.frame.transposed()*g.center
+        var foot := (local.y-matrix.elevation(local.x,local.z)-0.055)/g.radius
+        bounds.append(Plane(-matrix.frame.y,maxf(foot,0.09)))
+    for i in range(1,hosts.size()):
+        var other := hosts[i]
         var best := Plane()
         for side in other.growth_planes:
             var n := other.frame*side.normal

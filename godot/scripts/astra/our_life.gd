@@ -17,7 +17,8 @@ static var raw := false
 static var report := []
 
 static func grow(root: Node3D, sd: int) -> void:
-	if kinds.is_empty() or root == null: return
+	if kinds.is_empty() or root == null or root.has_meta("astra_life_applied"): return
+	root.set_meta("astra_life_applied",true)
 	var start := Time.get_ticks_usec()
 	var width: float = root.get_meta("mass",{}).get("span",0.0)
 	if width<=0.0: width=span_of(root)
