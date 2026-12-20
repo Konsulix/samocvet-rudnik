@@ -31,7 +31,7 @@ func run() -> void:
         for m in v.live.find_children("*","MultiMeshInstance3D",true,false):
             if m.has_meta("ibuf"): counts.append(m.multimesh.instance_count)
         var path := args[0].path_join("%s_%d.png" % [mode,sd])
-        print("VIEW ",sd," ",mode," ",spec.kind," ",v.live.get_meta("astra_genes",{})," ",counts)
+        print("VIEW ",sd," ",mode," ",spec.kind," ",v.live.get_meta("astra_genes",{})," ",v.live.get_meta("tuft_style","")," ",counts)
         var err: int = v.studio.vp.get_texture().get_image().save_png(path)
         assert(err==OK)
         v.free()

@@ -19,6 +19,7 @@ const Sites := preload("res://scripts/astra/quartz_sites.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
@@ -28,6 +29,9 @@ const SHARED := {
     "inkspots":{"chance":0.11, "scale":Vector2(2.02,0.70),
         "tones":[Dendrite.Tone.SILVER,Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.GOLD],
         "habits":[Dendrite.Habit.LACE,Dendrite.Habit.CORAL,Dendrite.Habit.PLUME,Dendrite.Habit.WIRE]},
+    "tufts":{"chance":0.16,"radius":0.219,"count":3,
+        "forms":[Tufts.Form.FAN,Tufts.Form.NEEDLES,Tufts.Form.PUFF],
+        "tones":[Tufts.Tone.GOLD,Tufts.Tone.WHITE,Tufts.Tone.RUST,Tufts.Tone.GREEN,Tufts.Tone.DARK]},
     "bubbles":{"chance":0.08},
     "coral":{"chance":0.078,"radius":0.21,"tint":Color(0.88,0.097,0.084),"count":3},
     "sprout":{"chance":0.052,"radius":0.15},
@@ -496,6 +500,9 @@ func _growth(root: Node3D, sd: int, span: float) -> void:
         if not pins.is_empty():
             genes["bubbles"]="Bubbles"
             grown["bubbles"]=pins
+    elif draw<SHARED.sprout.chance+SHARED.coral.chance+SHARED.bubbles.chance+SHARED.tufts.chance:
+        var pin := Tufts.new().grow(root,sd,SHARED.tufts,crag.pin)
+        if not pin.is_empty(): _badge(Tufts.KEY,Tufts.LABEL,pin)
 
 func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     if LifeSurvey.prefetch.is_valid() and share.kind!="none": LifeSurvey.prefetch.call(seed_v)
