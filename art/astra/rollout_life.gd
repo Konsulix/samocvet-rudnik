@@ -159,8 +159,9 @@ func triangle_count(obj: Node3D) -> int:
         else: continue
         if not mesh: continue
         for i in mesh.get_surface_count():
-            var size := mesh.surface_get_array_index_len(i)
-            if size<=0: size=mesh.surface_get_array_len(i)
+            var data := mesh.surface_get_arrays(i)
+            var indexes = data[Mesh.ARRAY_INDEX]
+            var size: int = data[Mesh.ARRAY_VERTEX].size() if indexes==null else indexes.size()
             count+=copies*size/3
     return count
 
