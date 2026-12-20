@@ -1,0 +1,56 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+#include "res://shaders/astra/alex_bed.gdshaderinc"
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
+
+varying vec3 bed_p;
+varying flat vec3 bed_n;
+varying flat vec3 du;
+varying flat vec3 dv;
+varying float contact;
+
+void vertex() {
+    bed_p = strata*VERTEX;
+    bed_n = strata*NORMAL;
+    mat3 m = mat3(MODELVIEW_MATRIX)*transpose(strata);
+    du = normalize(m*vec3(1.0,0.0,0.54));
+    dv = normalize(m*vec3(-0.15,1.0,-0.73));
+    contact = 1.0;
+    for (int i=0; i<12; ++i) {
+        if (centres[i].w<=0.0) break;
+        vec3 delta = VERTEX-centres[i].xyz;
+        vec3 reach = abs(spin_by(spins[i],delta));
+        vec3 a = sizes[i].xyz;
+        vec3 r = max(vec3(0.0),reach-a*vec3(0.86,0.89,0.88));
+        float dist = length(r);
+        float penumbra = max(0.076,a.y*0.51);
+        contact = min(contact,smoothstep(0.0,penumbra,dist));
+    }
+}
+
+void fragment() {
+    vec3 p = bed_p*0.54+crop.z;
+    vec3 f = bed_n*bed_n;
+    f *= f;
+    f /= max(0.0001,dot(f,vec3(1.0)));
+    vec3 scan = f.x*texture(ore,p.yz).rgb + f.y*texture(ore,p.xz).rgb + f.z*texture(ore,p.xy).rgb;
+    vec2 uv = vec2(p.x+0.54*p.z,p.y-0.73*p.z-0.15*p.x);
+    vec3 marble = texture(vein,uv*vec2(0.73,1.21)).rgb;
+    vec3 bump = texture(relief,uv*1.63).xyz*2.0-1.0;
+    vec3 d = du*bump.x+dv*bump.y;
+    NORMAL = normalize(NORMAL+(d-NORMAL*dot(d,NORMAL))*0.77);
+    vec3 color = stone_color(bed_p,scan,marble,COLOR.r,COLOR.g);
+    float layer = 0.5+0.5*sin(fold_at(bed_p)*53.0+2.7*marble.r+crop.z);
+    float side = smoothstep(-0.67,0.10,bed_p.y);
+    color *= clamp(0.764+0.31*bump.z+0.47*bump.y-0.38*bump.x,0.21,1.51);
+    float spot = 0.52+0.66*layer;
+    if (COLOR.b>0.22) {
+        color = mix(color,vec3(0.156,0.114,0.070)*(0.43+marble.g*1.56),COLOR.b*0.41);
+        color *= 0.48+0.76*COLOR.g;
+    }
+    float light = (0.16+0.84*contact)*(0.58+0.43*side);
+    ALBEDO = color*light;
+    ROUGHNESS = 0.91-0.17*spot-0.23*COLOR.b;
+    SPECULAR = (0.069+0.087*spot+0.19*COLOR.b)*light;
+}
