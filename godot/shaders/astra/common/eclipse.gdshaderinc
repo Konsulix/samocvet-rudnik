@@ -31,30 +31,35 @@ vec3 eclipse_plume(vec3 x,vec3 d,float limit,vec2 axis,float tilt,
     vec3 q = x+d*t;
     float h = abs(q.y);
     float u = dot(q.xz,axis);
-    if (h<0.08 || h>0.94 || abs(u)>0.58) return vec3(0.0);
+    if (h<0.08 || h>0.94 || abs(u)>0.60) return vec3(0.0);
     float side = sign(q.y);
     float phase_t = phase_v + side*2.1;
     float drift = clock*1.17+phase_t;
-    float extent = 0.665+0.125*sin(drift-0.8)+0.065*sin(phase_t);
+    float extent = 0.62+0.115*sin(drift-0.8)+0.075*sin(phase_t);
     float a = h/extent;
     float weight = smoothstep(0.12,0.50,abs(incidence))*smoothstep(0.0,0.08,min(t,limit-t));
-    weight *= smoothstep(0.08,0.21,h)*(1.0-smoothstep(0.76,1.12,a));
+    weight *= smoothstep(0.08,0.21,h)*(1.0-smoothstep(0.64,1.13,a));
+    weight *= 1.0-smoothstep(0.39,0.60,abs(u));
     if (weight<=0.0) return vec3(0.0);
 
     // The thin end rolls back into the current. A fainter filament peels
     // away from the stem as it stretches, then dissolves into the host.
     float bend = 0.29+0.23*sin(phase_t*1.83)+0.16*sin(drift-2.7*h);
-    float sway = 0.087*sin(10.0*h-drift+0.53*sin(clock*0.71+phase_t));
+    float sway = 0.085*sin(10.0*h-drift+0.53*sin(clock*0.71+phase_t));
     float stem = side*(bend*h+sway);
     vec2 eddy = vec2(u-stem,h-0.79*extent);
-    float turn = side*(2.5+1.6*sin(drift-1.6))*exp2(-107.0*dot(eddy,eddy));
+    float turn = side*(2.09+1.24*sin(drift-1.6))*exp2(-84.0*dot(eddy,eddy));
     float v = dot(eddy,vec2(cos(turn),sin(turn)));
-    float width = 0.053-0.033*a;
-    float ink = 1.0-smoothstep(0.16,1.0,abs(v)/width);
-    float wisp = 1.0-smoothstep(0.0,0.026,abs(v-side*0.068*sin(7.0*h-drift)));
-    float lip = exp2(-52.0*abs(v+side*width));
+    // Broaden and dilute the filament where the curl folds over or the
+    // ray grazes the plane. Keeps the tips soft at inventory resolution.
+    float width = 0.064-0.031*a;
+    float blur = 0.012+0.019*abs(turn)+0.026*(1.0-abs(incidence));
+    float ink = 1.0-smoothstep(0.0,width+blur,abs(v));
+    float wisp = 1.0-smoothstep(0.0,0.035+blur,abs(v-side*0.094*sin(7.0*h-drift)));
+    float lip = exp2(-39.0*abs(v+side*width));
+    weight *= width/(width+blur);
     float wave = 1.0-smoothstep(0.0,0.165,abs(front-h));
-    return weight*vec3(ink+0.46*wisp,lip+0.21*wisp,wave*(ink+lip+wisp*0.5));
+    return weight*vec3(ink+0.47*wisp,lip+0.32*wisp,wave*(ink+lip+wisp*0.5));
 }
 
 vec3 eclipse_ink(vec3 x,vec3 d,float limit,float clock,float key) {
@@ -132,15 +137,15 @@ vec3 eclipse(vec3 body,vec3 p,vec3 d,float reach,float size,vec3 optical_depth,
     aureole += edge*stone_map.a*exp2(-7.3*abs(band-0.061))*0.37;
 #ifdef ECLIPSE_MOTION
     aureole *= 1.08+0.26*breath;
+#endif
     body += aureole*shell*visible*extinction_filter*(0.23+1.11*cloud);
+#ifdef ECLIPSE_MOTION
     if (r2>0.011 && r2<1.0) {
         vec3 ink = eclipse_ink(x,d,limit,TIME,anomaly);
         ink *= visible*smoothstep(0.011,0.045,r2)*(1.0-smoothstep(0.75,1.0,r2));
-        body *= 1.0-min(0.90,ink.x*0.85);
-        body += (edge*0.14*ink.y+flame*0.37*ink.z)*extinction_filter;
+        body *= 1.0-min(0.88,ink.x*1.12);
+        body += (edge*0.19*ink.y+flame*0.43*ink.z)*extinction_filter;
     }
-    return body;
-#else
-    return body+aureole*shell*visible*extinction_filter*(0.23+1.11*cloud);
 #endif
+    return body;
 }
