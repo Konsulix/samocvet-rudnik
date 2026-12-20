@@ -27,9 +27,9 @@ vec3 dendrite_seam(vec3 p, vec3 d, float reach, vec3 u, vec3 v, vec2 scale,
     float blur = 0.58+8.8*depth*depth;
     float lod = clamp(0.5*log2(footprint*footprint+blur*blur),0.0,4.0);
     vec2 at = (uv+vec2(dendrite_tile.x,row))*0.5;
-    float ore = dot(textureLod(dendrite_map,at,lod).rgb,dendrite_channel);
+    float dendrite_ore = dot(textureLod(dendrite_map,at,lod).rgb,dendrite_channel);
     float halo = dot(textureLod(dendrite_map,at,min(4.5,lod+1.6)).rgb,dendrite_channel);
-    return vec3(vec2(ore,halo)*mask*(1.0-smoothstep(0.43,0.48,rim)),depth);
+    return vec3(vec2(dendrite_ore,halo)*mask*(1.0-smoothstep(0.43,0.48,rim)),depth);
 }
 
 // across is a fixed axis in the crystal, perpendicular to its growth axis Y.
@@ -56,13 +56,13 @@ vec4 dendrite(vec3 p, vec3 d, float reach, vec3 across, float height, float pixe
     float facet = abs(dot(n,d));
     float shine = smoothstep(0.72,1.1,facet+0.63*(mass.x-mass.y)-0.12);
     vec3 tint = dendrite_tint.rgb;
-    vec3 ore = tint*(0.047+0.16*dust+0.81*shine);
-    ore += sqrt(tint)*dendrite_tint.w*shine*shine*(0.26+1.64*max(0.0,mass.x-mass.y));
+    vec3 dendrite_ore = tint*(0.047+0.16*dust+0.81*shine);
+    dendrite_ore += sqrt(tint)*dendrite_tint.w*shine*shine*(0.26+1.64*max(0.0,mass.x-mass.y));
     vec3 fringe = mix(vec3(0.32,0.29,0.24),tint,0.32);
     if (dendrite_tint.w>0.98) {
         float glint = smoothstep(0.22,0.73,mass.x-mass.y*0.46+0.13*shine);
-        ore = tint*(0.012+0.12*shine+glint*glint*(0.74+1.44*facet));
+        dendrite_ore = tint*(0.012+0.12*shine+glint*glint*(0.74+1.44*facet));
         fringe = vec3(0.016,0.021,0.031);
     }
-    return vec4(mix(fringe,ore,solid),max(solid,0.55*dust)*(1.0-0.39*mass.z));
+    return vec4(mix(fringe,dendrite_ore,solid),max(solid,0.55*dust)*(1.0-0.39*mass.z));
 }

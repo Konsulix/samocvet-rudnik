@@ -23,6 +23,7 @@ uniform bool zoned = false;
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #include "res://shaders/astra/common/sprout.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
 
 // The old crystal has its own termination. Test each surface in place,
 // even when the refracted ray is parallel to the broad pinacoid.
@@ -309,13 +310,23 @@ void fragment() {
             // In a rear mirror the same branch can appear once more,
             // through a longer and more strongly coloured column.
             if (tir>0.0) {
-                vec3 echo = dendrite(q,bounce*ratio,leg,sigma*optical,deep.x,vec3(0.0));
+                vec3 echo = gold_fern(q,bounce*ratio,leg,sigma*optical,deep.x,vec3(0.0));
                 body += echo*exp2(-sigma*optical*first.w)*(0.21*tir);
             }
-            body = dendrite(p,d,first.w,sigma*optical,veil.x,body);
+            body = gold_fern(p,d,first.w,sigma*optical,veil.x,body);
         }
         if (core==5) body = iris_veil(p,d,first.w,sigma*optical,body);
         if (core==6) body = silver_wells(p,d,first.w,sigma*optical,body);
+        if (core==7) {
+            // From half-heights centred on the wedge to radii above its foot.
+            // first.w already ends at the nearest facet, chip or rock.
+            float radius_units = size/dims.x;
+            float pixel = min(length(dFdx(local_p)),length(dFdy(local_p)))*radius_units;
+            vec3 start = (local_p+vec3(0,1,0))*radius_units;
+            vec4 tree = dendrite(start,ray,first.w*radius_units,vec3(1,0,0),2.0*radius_units,pixel);
+            vec3 light = exp2(-sigma*optical*min(first.w*0.27,0.21));
+            body = mix(body,tree.rgb*light,tree.a*(1.0-0.18*min(cloud,1.0)));
+        }
     }
     if (drop.a>0.0 && wet_depth<first.w) {
         vec3 filter_color = exp2(-sigma*optical*wet_depth);

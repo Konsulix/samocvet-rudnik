@@ -19,6 +19,7 @@ const Sites := preload("res://scripts/astra/alex_sites.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Coral := preload("res://scripts/astra/common/coral.gd")
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
@@ -30,6 +31,8 @@ const ENABLE_SILVER_WELLS := false
 const DAY_BOUNCE := Vector3(0.074,0.54,0.37)
 const LAMP_BOUNCE := Vector3(0.57,0.069,0.18)
 const SHARED := {
+    "inkspots":{"chance":0.65,"tones":[Dendrite.Tone.BLACK,Dendrite.Tone.GOLD],
+        "habits":[Dendrite.Habit.PLUME],"scale":Vector2(2.04,0.79)},
     "enhydro":{"chance":0.29,"max_wear":0.64,"min_light":0.16,"width":0.94,"min_depth":0.22},
     "anomaly":{"chance":0.21,"scale":1.02,"density":0.94,"cubic":false,
         "shift":0.28,"tint":Vector3(0.91,0.77,1.0)},
@@ -40,10 +43,10 @@ const SHARED := {
     "silver":{"chance":0.11,"scale":0.89,"clusters":3,"shine":0.84,"bounce":0.46}
 }
 
-enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO, CROSS, FREE }
-enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS }
+enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO, CROSS, FREE, TWIN }
+enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS, DENDRITE }
 enum Growth { NONE, SNOW, INK }
-const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio","Cross","Floater"]
+const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio","Cross","Floater","Twin"]
 const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Rutile","Iris veil","Silver wells"]
 
 var rng := RandomNumberGenerator.new()
@@ -106,7 +109,8 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     traits.seed = seed_v ^ 0x621039af
     var roll := traits.randf()
     if roll<0.20:
-        form = Form.TRILLING
+        # Keep the original three-way silhouettes of #4, #18 and #34.
+        form = Form.TRILLING if roll>=0.072 and roll<0.177 else Form.TWIN
     elif roll<0.37:
         form = Form.FAN
     elif roll<0.52:
@@ -145,7 +149,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
             Floater.grow(rng,_floating_plate,_f(1.70,2.13),_f(0.415,0.59),rng.randi_range(0,4))
             _mark("floater","Floater",0,Vector3(0,0.77,0.44))
         Form.CROSS: _cross()
-        Form.TRILLING: _trilling()
+        Form.TRILLING, Form.TWIN: _twinned()
         Form.FAN: _fan()
         Form.PASS: _pass()
         Form.VEIN: _vein()
@@ -189,6 +193,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     root.name = TITLE
     root.set_meta("rock_share",share)
     root.set_meta("composition",LAYOUTS[form])
+    root.set_meta("palette","Green" if tone<0.5 else "Blue-green")
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
     root.set_meta("phantom_style",ghost)
     _assemble(root,seed_v)
@@ -196,6 +201,9 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         var satellite := Companion.new(seed_v,bed,gems,share.kind,ENABLE_EMERALD,ENABLE_PHENAKITE)
         satellite.finish(root,genes,grown)
     root.set_meta("astra_genes",genes)
+    # Species-specific valuation in Worth points. Never pay for both
+    # a trilling and its component twins, or for a layout or palette.
+    if genes.has("trilling"): root.set_meta("astra_points",{"trilling":2.0})
     root.set_meta("grown",grown)
     return root
 
@@ -255,6 +263,11 @@ func _common(seed_v: int) -> void:
     if "limonite" in common:
         var foot := lead.axes.transposed()*(-bed.frame.y)
         _mark("limonite","Limonite stains",0,foot*0.49+Vector3(0.27*mirror,0,0.56))
+    # Restrict the tree to otherwise empty interiors. The tip colour can
+    # still coexist with it. Keep the old inclusion and weathering draws.
+    if vacant and ghost==0 and slots>0 and picks.randf()<SHARED.inkspots.chance:
+        core = Core.DENDRITE
+        _mark(Dendrite.KEY,Dendrite.LABEL,0,Vector3(0.0,0.06,0.80))
 
 func _water(drop: Enhydro) -> void:
     var lead := gems[0]
@@ -400,8 +413,8 @@ func _cascade() -> void:
         var axis := lead.axes*_face(-side*(0.11+0.24*t),-0.13,_f(-0.15,0.15))
         _make(lead.world(local),axis,span,_habit())
 
-func _trilling() -> void:
-    # Three individuals share the broad face, but differ in height, tilt
+func _twinned() -> void:
+    # Two or three individuals share the broad face, but differ in height, tilt
     # and termination. Narrow ends leave genuine concave twin junctions.
     var twist := mirror*_f(-0.47,0.48)
     var front := _face(twist,pitch*0.52-0.088,yaw*0.78)
@@ -415,7 +428,12 @@ func _trilling() -> void:
         var shift := Vector3(_f(-0.036,0.036),_f(-0.041,0.057),_f(-0.076,-0.047))
         var span := dims*Vector3(_f(0.91,1.07),_f(0.91,1.05),_f(0.81,1.032))
         _make(lead.centre+front*shift,front*turn*drift,span,shape)
-    _mark("twin","Twin",1,Vector3(0.05,0.81,0.34))
+    if form==Form.TRILLING:
+        _mark("trilling","Trilling",1,Vector3(0.05,0.81,0.34))
+    else:
+        # Keep both seeded draws so the young neighbour stays in place.
+        gems.remove_at(1 if mirror<0.0 else 2)
+        _mark("twin","Twin",1,Vector3(0.05,0.81,0.34))
     if rng.randf()<0.63:
         _young(_f(0.32,0.61),_f(0.35,0.52),_f(0.15,0.27))
 
@@ -568,6 +586,8 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("core",core)
     if core==Core.COPPER:
         _copper(mat,seed_v)
+    elif core==Core.DENDRITE:
+        Dendrite.bind(mat,seed_v,SHARED.inkspots)
     mat.set_shader_parameter("growth_type",growth)
     mat.set_shader_parameter("tone",tone)
     mat.set_shader_parameter("lattice",load("res://assets/astra/alex_lattice.png"))

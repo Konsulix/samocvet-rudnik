@@ -112,7 +112,7 @@ vec3 phantom(vec3 p,vec3 d,vec4 h,float span,vec3 sigma,float cloud,vec3 body) {
     return mix(body,light,mask);
 }
 
-vec3 dendrite(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
+vec3 gold_fern(vec3 p,vec3 d,float span,vec3 sigma,float cloud,vec3 body) {
     float a = internal_plane(p,d,vec3(-0.22,0.17,1.0),0.24);
     float b = internal_plane(p,d,vec3(0.17,0.095,1.0),0.04);
     vec3 u = p+d*clamp(a,0.0,span);
