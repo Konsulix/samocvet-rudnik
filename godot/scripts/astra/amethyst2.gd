@@ -192,7 +192,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     var solid := _label()
     if bed:
         _deposits(seed_v,root,solid)
-        Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null)
+        Sites.publish(root,seed_v,bed.mesh,quartz,grains,guest.data if guest else null,points)
     else:
         LifeSurvey.publish(root,quartz.positions,[])
         Floater.publish(root)
@@ -605,8 +605,8 @@ func _bake_points(root: Node3D, sd: int) -> void:
     if genes.size()<5 and bands.randf()<0.144:
         _pin("zoned",points[0],0.47)
         mat.set_shader_parameter("zoned",true)
+    root.set_meta("irid_area",0.0)
     if genes.size()<5: _coat(root,mat,sd)
-    if not root.has_meta("irid_area"): root.set_meta("irid_area",0.0)
     mat.set_shader_parameter("sceptre",recipe_v.form=="sceptre")
     mat.set_shader_parameter("green_ghost","phantom" in common)
     Inclusions.bind(mat,genes,hand,eclipse,SHARED)
@@ -750,9 +750,6 @@ func _deposits(seed_v: int, root: Node3D, solid: TriangleMesh) -> void:
 # amethyst bevel flag (alpha) without changing the delay stored in blue.
 func _coat(root: Node3D, mat: ShaderMaterial, sd: int) -> void:
     var film := Rainbow.new()
-    var roll := RandomNumberGenerator.new()
-    roll.seed = sd ^ FILM_STREAM ^ 0x7f491ad
-    if roll.randf()>=0.18: return
     var major := Batch.new()
     var bodies: Array[Point] = []
     for gem in points:
@@ -764,7 +761,8 @@ func _coat(root: Node3D, mat: ShaderMaterial, sd: int) -> void:
         major.normals.append_array(quartz.normals.slice(start,stop))
         major.coords.append_array(quartz.coords.slice(start,stop))
         for i in range(start,stop):
-            major.tints.append(Color(0,0,1.0 if is_equal_approx(quartz.tints[i].a,0.38) else 0.0))
+            var bevel := is_equal_approx(quartz.tints[i].a,0.38)
+            major.tints.append(Color.BLUE if bevel else Color.BLACK)
     film.coat(sd ^ FILM_STREAM,major,0.18,0.045)
     if film.pin.is_empty(): return
     if not major.film.is_empty():

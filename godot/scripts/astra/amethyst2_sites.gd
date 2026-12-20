@@ -56,7 +56,7 @@ static func _spread(rows: Array) -> Array:
     return shortlist
 
 static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grains: Batch,
-        companion: Batch) -> void:
+        companion: Batch, points: Array) -> void:
     var faces := quartz.positions.duplicate()
     faces.append_array(grains.positions)
     if companion: faces.append_array(companion.positions)
@@ -66,7 +66,16 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
     if Survey.crowns:
         # Amethyst has several disconnected ledges. Require roots to fit
         # their measured disk, but test the crown against every prism.
-        root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={}})
+        # Small crystals share optical IDs. Give the collision survey
+        # distinct runs so it can bound each body with one convex hull.
+        var keys := PackedVector2Array()
+        for i in points.size():
+            var gem = points[i]
+            var run := PackedVector2Array()
+            run.resize(gem.last_vertex-gem.first_vertex)
+            run.fill(Vector2(i,0))
+            keys.append_array(run)
+        root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={0:keys}})
     var rows := _survey(root,seed_v,rock,faces)
     # With no designated rim the common distance query uses all exposed
     # shelf edges. No companion exists yet, so exclude no near-field disk.
@@ -91,19 +100,14 @@ static func publish(root: Node3D, seed_v: int, rock: Batch, quartz: Batch, grain
         root.set_meta("life_area",[])
         return
     var center := Vector2(slot.pos.x,slot.pos.z)
-    var life := []
     var area := []
-    for row: Array in spots:
-        var gap := center.distance_to(Vector2(row[0].x,row[0].z))-reach
-        if gap>0.012:
-            life.append([row[0],row[1],minf(row[2],gap)])
-            if life.size()==42: break
     # A disk centred at a neighbouring sample is safe up to the
     # measured clearance minus the distance between the two centres.
     # Include the exact measurements first so growth can use wide ledges.
     for row: Array in spots:
         var gap := center.distance_to(Vector2(row[0].x,row[0].z))-reach
         if gap>0.012: area.append([row[0],row[1],minf(row[2],gap)])
+    var life := area.slice(0,42)
     var measured := area.size()
     for row: Array in rows:
         var q := Vector2(row[0].x,row[0].z)
