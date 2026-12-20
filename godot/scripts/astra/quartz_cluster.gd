@@ -507,7 +507,7 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
         points[i].emit(glass,i)
     rainbow.coat(seed_v,glass,SHARED.irid.chance,SHARED.irid.blaze)
     root.set_meta("irid_area",rainbow.area)
-    if rainbow.area>0: _badge("irid","Rainbow film",rainbow.pin)
+    if rainbow.area>0: _badge("irid",rainbow.label(),rainbow.pin)
     var solids := glass.positions.duplicate()
     solids.append_array(young.batch.positions)
     solids.append_array(companion.batch.positions)

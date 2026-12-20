@@ -5,6 +5,10 @@ extends RefCounted
 var pin := []
 var area := 0.0
 
+# Keep the raw fraction for valuation. Round only the text shared by both card views.
+func label() -> String:
+    return "Rainbow film %d%%" % roundi(area*100.0)
+
 func coat(sd: int, batch: RefCounted, chance: float, blaze: float) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x7f491ad
