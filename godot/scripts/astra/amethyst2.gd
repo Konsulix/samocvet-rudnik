@@ -207,7 +207,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     var solid := _label(glass,seed_v)
     var lead := points[0]
     var center := lead.foot+lead.axes.y*lead.radius*lead.high*0.55
-    Planet.bind(root,genes(seed_v),badges,grown,glass,quartz,center,lead.radius)
+    Planet.bind(root,seed_v,genes(seed_v),badges,grown,glass,quartz,center,lead.radius)
     var ground: TriangleMesh
     if bed:
         _deposits(seed_v,root,solid)

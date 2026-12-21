@@ -488,7 +488,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("chips",chips)
     mat.set_shader_parameter("count",gems.size())
     mat.set_shader_parameter("extinction",extinction)
-    Planet.bind(root,genes(seed_v),badges,grown,mat,glass,gems[0].center,gems[0].radius)
+    Planet.bind(root,seed_v,genes(seed_v),badges,grown,mat,glass,gems[0].center,gems[0].radius)
     glass.finish(root,"Garnets",mat,"crystal")
     glass.set_mass(root,Batch.new() if floating else bed.rock,2.75,4.1)
     Outcrop.grow(root,seed_v,badges,grown,_bud,Color(1.0,0.63,0.22),Color(1.0,0.31,0.15))

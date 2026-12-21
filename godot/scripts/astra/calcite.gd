@@ -130,7 +130,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     var mat := _optics(seed_v)
     if root is Enhydro:
         root.seal(mat)
-    Planet.bind(root,genes(seed_v),labels.genes,labels.grown,mat,glass,primary.center,primary.radius)
+    Planet.bind(root,seed_v,genes(seed_v),labels.genes,labels.grown,mat,glass,primary.center,primary.radius)
     glass.finish(root,"Spar",mat)
     root.get_child(-1).set_meta("crystal",true)
     root.set_meta("rock_share",share)

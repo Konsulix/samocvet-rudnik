@@ -24,6 +24,28 @@ func lottery() -> int:
     print("LOTTERY 700000 changed ",changed," moon ",moon," of ",earth)
     return changed
 
+func check_sun(stone: Node3D, species: String, sd: int) -> int:
+    for node in stone.get_children():
+        if not node is Planet.Spin: continue
+        var clock := node as Planet.Spin
+        var delay := -clock.flare_age
+        var shortest := INF
+        var longest := 0.0
+        clock._process(delay)
+        for i in 100:
+            shortest=minf(shortest,clock.interval)
+            longest=maxf(longest,clock.interval)
+            if shortest<4.0 or longest>9.0: return 1
+            clock._process(0.68)
+            var peak: Vector4 = clock.material.get_shader_parameter("solar_flare")
+            clock._process(2.0)
+            var quiet: Vector4 = clock.material.get_shader_parameter("solar_flare")
+            if peak.z<0.999 or quiet.z!=0.0 or quiet.w!=0.0: return 1
+            clock._process(clock.interval-clock.flare_age+0.000001)
+        print("FLARE ",species," ",sd," first ",delay," range ",shortest," ",longest)
+        return 0
+    return 1
+
 func _init() -> void:
     var errors := lottery()
     for species: String in SPECIES:
@@ -59,6 +81,7 @@ func _init() -> void:
                     slowest=seed_v
                 var badges: Dictionary = root_v.get_meta("astra_genes")
                 var pins: Dictionary = root_v.get_meta("grown")
+                if name_v=="Sun": errors+=check_sun(root_v,species,seed_v)
                 if badges.get("planet","")!=name_v or root_v.get_meta("planet","")!=Planet.achievement_body(name_v) or (
                         name_v!="" and (badges.keys().find("planet")>=5 or pins.get("planet",[]).is_empty())):
                     print("FAIL ",species," ",seed_v," ",name_v," ",badges)

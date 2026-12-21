@@ -6,6 +6,8 @@ uniform vec4 orbit;
 uniform mat3 planet_frame;
 uniform vec2 cloud_turn;
 uniform vec3 moon_center = vec3(0.0);
+uniform vec2 solar_flow;
+uniform vec4 solar_flare; // limb direction, loop height, flash
 uniform sampler2D planet_noise : repeat_enable, filter_linear_mipmap;
 
 vec2 planet_turn(vec2 p,float a) {
@@ -20,18 +22,37 @@ float land_mass(vec3 p, vec3 centre, vec2 extent) {
     return dot(n,p)>0.0 ? 1.0-dot(uv,uv) : -1.0;
 }
 
+vec3 photosphere(vec3 p,vec3 field) {
+    // Two scales of cells churn in the rotating frame. Keep the cooler
+    // cores anchored in longitude while their edges break up.
+    vec3 weights = p*p;
+    vec2 shift = 0.013*solar_flow;
+    vec3 granules = weights.z*textureLod(planet_noise,p.xy*1.61+shift,1.3).rgb
+                  + weights.x*textureLod(planet_noise,p.zy*1.61-shift.yx,1.3).rgb
+                  + weights.y*textureLod(planet_noise,p.xz*1.61+shift.yx,1.3).rgb;
+    vec2 convection = textureLod(planet_noise,p.zy*0.78-p.x*0.37-0.017*solar_flow.yx,1.5).rg;
+    float heat = 0.48+0.63*field.r+0.49*(convection.x-0.5)+0.90*(granules.g-0.5);
+    heat += dot(solar_flow,vec2(granules.r,convection.y)-0.5)*0.46-0.65*granules.b;
+    vec3 fire = mix(vec3(0.81,0.033,0.002),vec3(2.16,1.02,0.075),smoothstep(0.12,0.91,heat));
+    float spots = land_mass(p,vec3(-0.19,0.24,0.96),vec2(0.124,0.087));
+    spots = max(spots,land_mass(p,vec3(0.02,0.17,0.98),vec2(0.059,0.043)));
+    spots = max(spots,land_mass(p,vec3(0.57,-0.28,0.78),vec2(0.102,0.088)));
+    spots = max(spots,land_mass(p,vec3(-0.87,-0.35,-0.42),vec2(0.129,0.082)));
+    spots = max(spots,land_mass(p,vec3(0.31,0.37,-0.88),vec2(0.15,0.073)));
+    spots += 0.83*(granules.r-0.5);
+    fire *= 1.0-0.62*smoothstep(-1.3,0.18,spots);
+    return mix(fire,vec3(0.128,0.012,0.004),smoothstep(0.08,0.58,spots));
+}
+
 vec3 planet_surface(vec3 p) {
     // Smooth overlapping fields on the sphere, no longitude seam.
     vec2 uv = p.xy+vec2(0.52,-0.36)*p.z;
     vec3 orb_field = textureLod(planet_noise,uv*0.43,1.8).rgb-0.5;
+    if (planet_id==1) return photosphere(p,orb_field);
     float orb_grit = textureLod(planet_noise,p.zy*0.84+p.x*0.25,1.6).r-0.5;
     float orb_turbulence = sin(8.0*p.x+3.0*sin(6.0*p.z+4.0*p.y))+1.6*orb_field.r+orb_grit;
     float lat = p.y+0.026*orb_turbulence;
     float orb_flow = sin(38.0*lat+0.75*sin(8.0*p.z+2.0*p.x));
-    if (planet_id==1) {
-        float plasma = sin(12.0*lat+2.0*orb_turbulence)+orb_flow*0.37+3.4*orb_field.g;
-        return mix(vec3(1.33,0.091,0.005),vec3(2.14,1.24,0.14),smoothstep(-1.6,1.7,plasma));
-    }
     if (planet_id==2) {
         // Angular distances produce round craters even near the poles.
         float basin = length(p-normalize(vec3(-0.41,0.28,1.0)))*3.9;
@@ -155,13 +176,40 @@ float moon_trace(inout vec3 body,vec3 p,vec3 d,float limit,float earth_front,vec
     return cover;
 }
 
+// Project onto the Sun's limb normal to the transmitted ray. The feet
+// stay planted at the photosphere while a pair of filaments lift and cool.
+float prominence(inout vec3 body,vec3 closest,vec3 d,vec3 tint) {
+    vec3 ref = abs(d.y)<0.95 ? vec3(0,1,0) : vec3(1,0,0);
+    vec3 east = normalize(cross(d,ref));
+    vec3 radial = east*solar_flare.x+cross(east,d)*solar_flare.y;
+    vec2 q = vec2(dot(closest,cross(d,radial)),dot(closest,radial));
+    if (q.y<0.58 || abs(q.x)>0.54) return 0.0;
+    float lift = solar_flare.z;
+    float flash = solar_flare.w;
+    float foot = length(q-vec2(-0.18,0.89));
+    body += tint*vec3(3.0,1.64,0.53)*exp2(-62.0*foot*foot)*(flash+0.27*lift);
+    vec2 a = q-vec2(0.0,0.93);
+    a.x += 0.21*a.y;
+    float base = smoothstep(-0.04,0.045,a.y);
+    a.y *= 0.205/(0.071+0.301*lift);
+    float arc = length(a)+0.009*sin(51.0*a.y+7.0*a.x+solar_flow.x*3.0);
+    float edge = abs(arc-0.205);
+    float arc_core = 1.0-smoothstep(0.006,0.035,edge);
+    float thread = 1.0-smoothstep(0.0,0.018,abs(arc-0.157+0.053*a.x));
+    float arc_glow = exp2(-19.0*edge);
+    float strength = base*sqrt(lift);
+    vec3 plasma = vec3(1.87,0.096,0.004)*arc_glow+vec3(2.1,1.45,0.38)*(arc_core+0.40*thread);
+    body += tint*plasma*strength;
+    return strength*max(arc_core,arc_glow);
+}
+
 float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float reach,vec3 orb_optical) {
     vec3 p = (site_p-orbit.xyz)/orbit.w;
     // The thin luminous inclusion has a weaker index contrast than
     // the rear wall. Preserve the facet displacement and depth limit.
     // At full displacement a facet junction can split the small Moon in two.
     bool pair = planet_id==4 && dot(moon_center,moon_center)>0.0;
-    vec3 d = normalize(mix(straight,bent,pair ? 0.065 : 0.34));
+    vec3 d = normalize(mix(straight,bent,pair || planet_id==1 ? 0.065 : 0.34));
     float orb_limit = reach/orbit.w;
     float t = -dot(p,d);
     vec3 orb_near_p = p+clamp(t,0.0,orb_limit)*d;
@@ -173,7 +221,12 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
     vec3 orb_sun = vec3(1.0,0.36,0.052);
     vec3 orb_air = planet_id==1 ? orb_sun : (planet_id==4 || planet_id>=8 ? vec3(0.17,0.62,1.0) : vec3(1.0,0.74,0.46));
     float bloom = exp2(-4.3*abs(r-1.0))*(1.0-smoothstep(1.4,2.53,r));
-    body += orb_filter_v*orb_air*bloom*(planet_id==1 ? 0.73 : 0.16);
+    if (planet_id==1) {
+        bloom *= 1.0-smoothstep(0.98,1.42,r);
+        body += orb_filter_v*vec3(1.0,0.24,0.026)*bloom*(0.28+0.59*solar_flare.z+0.42*solar_flare.w);
+    } else {
+        body += orb_filter_v*orb_air*bloom*0.16;
+    }
     vec3 orb_axis = planet_frame[1];
     if (orb_cover>0.0) {
         vec3 n = normalize(p+d*orb_front);
@@ -182,6 +235,10 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
         vec3 sphere = pigment*planet_light(n)+orb_air*rim*0.51;
         if (planet_id==1) sphere = pigment*(1.0-0.47*rim);
         body = mix(body,orb_filter_v*sphere+body*0.032,orb_cover);
+    }
+    if (planet_id==1 && t<orb_limit && r<1.42 && solar_flare.z>0.0) {
+        float loop_cover = prominence(body,orb_near_p,d,orb_filter_v);
+        orb_cover = max(orb_cover,loop_cover);
     }
     if (pair) {
         float moon_cover = moon_trace(body,p,d,orb_limit,orb_cover>0.5 ? orb_front : orb_limit,orb_optical);

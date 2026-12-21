@@ -21,7 +21,7 @@ static func genes(sd: int, species: String) -> Dictionary:
 
 # The sphere lives in specimen space. Measure clearance against this
 # crystal's faces and pin the window where the viewing ray leaves it.
-static func bind(root: Node3D, draw: Dictionary, badges: Dictionary, grown: Dictionary,
+static func bind(root: Node3D, sd: int, draw: Dictionary, badges: Dictionary, grown: Dictionary,
         mat: ShaderMaterial, mesh: Batch, center: Vector3, radius: float, owner := 0,
         smoky := false) -> void:
     if draw.is_empty(): return
@@ -84,11 +84,12 @@ static func bind(root: Node3D, draw: Dictionary, badges: Dictionary, grown: Dict
     # Reserve the whole lunar sweep (1.66 + 0.27 Earth radii).
     var scale_v := maxf(choice[1],radius*0.24)*(0.48 if index==6 else 0.71)
     if pair: scale_v = choice[1]*0.50
+    if index==0: scale_v = choice[1]*0.70
     mat.set_shader_parameter("planet_noise",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("planet_id",index+1)
     mat.set_shader_parameter("planet_host",owner)
     mat.set_shader_parameter("orbit",Vector4(center.x,center.y,center.z,scale_v))
-    var rotation := Spin.new(mat,index,pair)
+    var rotation := Spin.new(mat,index,pair,sd)
     root.add_child(rotation)
     root.set_meta("planet",body)
     badges.planet = draw.planet
@@ -111,8 +112,13 @@ class Spin extends Node:
     var earth: bool
     var moon := false
     var phase := 0.34
+    var solar: RandomNumberGenerator
+    var flare_age := 0.0
+    var interval := 0.0
+    var limb := Vector2.ZERO
+    var boil := 0.0
 
-    func _init(mat: ShaderMaterial, index: int, pair: bool) -> void:
+    func _init(mat: ShaderMaterial, index: int, pair: bool, sd: int) -> void:
         material = mat
         var spin: Vector3 = ROTATION[index]
         rate = spin.x
@@ -120,6 +126,11 @@ class Spin extends Node:
         tilt = Basis(Vector3(sin(bearing),0,cos(bearing)),deg_to_rad(spin.y))
         earth = index==3
         moon = pair
+        if index==0:
+            solar = RandomNumberGenerator.new()
+            solar.seed = sd ^ mat.shader.resource_path.hash() ^ 0x51a7
+            flare_age = -solar.randf_range(1.0,4.0)
+            boil = solar.randf_range(0.0,TAU)
         _process(0.0)
 
     func _ready() -> void:
@@ -141,3 +152,18 @@ class Spin extends Node:
                 phase = fmod(phase+delta*0.26,TAU)
                 var satellite := tilt*Vector3(-cos(phase),0,sin(phase))*1.66
                 material.set_shader_parameter("moon_center",satellite)
+        elif solar:
+            _sun(delta)
+
+    func _sun(delta: float) -> void:
+        boil = fmod(boil+delta*1.72,TAU)
+        material.set_shader_parameter("solar_flow",Vector2.from_angle(boil))
+        flare_age += delta
+        # Carry overshoot to keep the emission times independent of frame rate.
+        while flare_age>=interval:
+            flare_age -= interval
+            interval = solar.randf_range(4.0,9.0)
+            limb = Vector2.from_angle(solar.randf_range(0.0,TAU))
+        var flash := smoothstep(0.0,0.15,flare_age)*(1.0-smoothstep(0.15,0.86,flare_age))
+        var lift := smoothstep(0.0,0.68,flare_age)*(1.0-smoothstep(0.68,1.96,flare_age))
+        material.set_shader_parameter("solar_flare",Vector4(limb.x,limb.y,lift,flash))

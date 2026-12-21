@@ -673,7 +673,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if parent is Enhydro:
         parent.seal(mat)
     batch.finish(parent, "Cleavage", mat, "crystal")
-    Planet.bind(parent,genes(seed_v),badges,grown,mat,batch,cells[lead].center,cells[lead].size,lead)
+    Planet.bind(parent,seed_v,genes(seed_v),badges,grown,mat,batch,cells[lead].center,cells[lead].size,lead)
     batch.set_mass(parent,Batch.new() if floating else bed.rock,1.47,3.2)
     Outcrop.grow(parent,seed_v,badges,grown,_bud,Color(0.38,1.0,0.89),Color(1.0,0.19,0.14))
 

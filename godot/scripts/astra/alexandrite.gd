@@ -622,7 +622,7 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     if bed:
         bed.finish(root,mat,centres,spins,sizes)
         Inclusions.iron(bed.host,SHARED.limonite if badges.has("limonite") else {})
-    Planet.bind(root,genes(seed_v),badges,grown,mat,batch,gems[0].centre,gems[0].abc.x)
+    Planet.bind(root,seed_v,genes(seed_v),badges,grown,mat,batch,gems[0].centre,gems[0].abc.x)
     batch.finish(root,"Chrysoberyl",mat,"crystal")
     if bed:
         _deposits(root,seed_v,centres)

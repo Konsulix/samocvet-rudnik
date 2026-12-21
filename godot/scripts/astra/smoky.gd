@@ -154,7 +154,7 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     var lead := plan.prisms[0]
     var center := lead.origin+lead.frame.y*lead.radius*lead.height*0.55
     if not plan.morion:
-        Planet.bind(root,Planet.genes(seed_v,"smoky"),genes,sites,glass,crystals,center,lead.radius,0,true)
+        Planet.bind(root,seed_v,Planet.genes(seed_v,"smoky"),genes,sites,glass,crystals,center,lead.radius,0,true)
     crystals.finish(root,"Smoky",glass,"crystal")
     var survey: Sites
     if floating:

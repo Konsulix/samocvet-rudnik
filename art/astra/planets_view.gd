@@ -1,5 +1,6 @@
 ## --path godot --resolution 256x256 -s <absolute path> -- <output dir> <species:seed[:yaw:pitch:start:span:frames:step]> ...
 ## Advance the actual Spin node with the stone still and the camera aimed at its inclusion.
+## Append "compile" to also run the project's shader scene in this rendering session.
 extends SceneTree
 
 const Planet := preload("res://scripts/astra/common/planet.gd")
@@ -36,6 +37,9 @@ func shoot() -> void:
     camera.fov=3.0
     stage.add_child(camera)
     for spec in args.slice(1):
+        if spec=="compile":
+            change_scene_to_file("res://tests/shader_compile.tscn")
+            return
         var fields := spec.split(":")
         var generator := load("res://scripts/astra/"+fields[0]+".gd") as GDScript
         var stone: Node3D = generator.build(int(fields[1]))
@@ -53,6 +57,7 @@ func shoot() -> void:
         var yaw := float(fields[2]) if fields.size()>2 else 0.0
         var pitch := float(fields[3]) if fields.size()>3 else 12.0
         var start := float(fields[4]) if fields.size()>4 else 0.0
+        if fields.size()>4 and fields[4]=="peak": start=0.68-clock.flare_age
         var span := float(fields[5]) if fields.size()>5 else 3.65
         var frames := int(fields[6]) if fields.size()>6 else 2
         var step := float(fields[7]) if fields.size()>7 else 2.0
@@ -64,6 +69,6 @@ func shoot() -> void:
             for frame in 5: await RenderingServer.frame_post_draw
             var path := args[0].path_join("%s_%s_%d.png" % [fields[0],fields[1],i])
             var err := stage.get_texture().get_image().save_png(path)
-            print("PHOTO ",spec," ",stone.get_meta("planet")," ",sphere," ",clock.angle," ",error_string(err))
+            print("PHOTO ",spec," ",stone.get_meta("astra_genes").planet," ",sphere," ",clock.angle," ",error_string(err))
         stone.free()
     quit()

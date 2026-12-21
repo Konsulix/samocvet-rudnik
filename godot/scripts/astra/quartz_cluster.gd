@@ -491,7 +491,7 @@ func _glass(root: Node3D, crystal: Batch, sd: int, draw := {}) -> void:
     if not draw.is_empty():
         var lead := points[0]
         var center := lead.world(Vector3.UP*lead.height*0.55)
-        Planet.bind(root,draw,genes,grown,mat,crystal,center,lead.radius)
+        Planet.bind(root,sd,draw,genes,grown,mat,crystal,center,lead.radius)
     crystal.finish(root,"Points",mat,"crystal")
 
 func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: float) -> MeshInstance3D:
