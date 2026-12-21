@@ -21,9 +21,9 @@ enum Water { SHOAL, GLACIER, LAGOON, SANTA_MARIA }
 const COLOURS := ["aquamarine_shoal","aquamarine_glacier","aquamarine_lagoon","aquamarine_santa_maria"]
 const NAMES := ["Shoal blue","Glacier blue","Lagoon beryl","Santa Maria"]
 # Absorbance per optical unit, in linear RGB. Intensity varies within each lot.
-const DYE := [Vector3(2.06,0.51,0.18),Vector3(1.09,0.28,0.105),
-        Vector3(2.63,0.37,0.55),Vector3(3.05,1.08,0.26)]
-const GLOW := [Color("418fae"),Color("779dac"),Color("368e84"),Color("3b72a6")]
+const DYE := [Vector3(2.52,0.72,0.185),Vector3(1.74,0.41,0.145),
+        Vector3(3.21,0.54,0.63),Vector3(3.53,1.27,0.33)]
+const GLOW := [Color("326f89"),Color("597586"),Color("2d756b"),Color("305580")]
 
 enum Inside { CLEAR, PHANTOM, TUBES, IRIS, TREE, WATER, COPPER, TIDE, MANTLE }
 const DEPOSITS := ["","phantom","rutile",IrisVeil.KEY,Dendrite.KEY,"enhydro",

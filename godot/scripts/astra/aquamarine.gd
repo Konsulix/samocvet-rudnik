@@ -162,6 +162,7 @@ static func _optics(sd: int,group: Group) -> ShaderMaterial:
     mat.set_shader_parameter("striae",STRIAE)
     mat.set_shader_parameter("etch",ETCH)
     mat.set_shader_parameter("veils",Bed.FIELD)
+    mat.set_shader_parameter("studio_map",load("res://assets/hdri/studio_small_09_1k.hdr"))
     if lot.deposit==Roll.Inside.TREE:
         Dendrite.bind(mat,sd,COLONIES)
     elif lot.deposit==Roll.Inside.IRIS:

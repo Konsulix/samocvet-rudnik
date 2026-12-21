@@ -55,12 +55,12 @@ void fragment() {
     float lip = 1.0-smoothstep(0.0,0.04,abs(seam-0.047+0.018*cloud.g));
     float stain = (1.0-smoothstep(0.012,0.116,abs(joint)))*smoothstep(-0.19,0.27,salt.r+cloud.r);
     float fleck = 0.63*salt.g+0.48*cloud.r+0.29*sand.g+0.24*(COLOR.a-0.5);
-    float feldspar = smoothstep(0.065,0.29,fleck+0.16*rind+0.15*lip);
-    float light = clamp(0.13+4.43*rock+0.24*fleck,0.22,1.56);
+    float feldspar = smoothstep(0.088,0.32,fleck+0.075*rind+0.21*lip);
+    float light = clamp(0.092+3.46*rock+0.27*fleck,0.17,1.46);
     vec3 base = mix(pigment,crust,clamp(rind*(0.62+0.64*cloud.g)+0.23*salt.r,0.0,1.0));
     base = mix(base,vec3(0.149,0.047,0.014),0.66*stain);
     base = mix(base,cleave,clamp(feldspar*0.78+0.47*lip,0.0,1.0));
-    light *= (0.90+0.42*COLOR.a+0.21*sand.r)*(1.0-0.69*crack-0.63*parting);
+    light *= (0.73+0.49*COLOR.a+0.21*sand.r)*(1.0-0.74*crack-0.75*parting);
     float polished = 0.0;
     if (COLOR.r>0.5) {
         // Fresh cleavelandite. Broken edges are opaque, broad sheets
@@ -75,7 +75,7 @@ void fragment() {
     }
     grad += 0.21*vec3(sand.r,sand.g,sand.r-sand.g);
     NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(1.12-0.84*polished)));
-    ALBEDO = base*light*(1.0-0.93*shade);
+    ALBEDO = base*light*(1.0-0.94*shade)*(0.79+0.17*polished);
     ROUGHNESS = clamp(0.86+0.24*salt.g-0.35*polished,0.44,0.986);
     SPECULAR = (0.091+0.16*polished)*(1.0-0.88*shade);
 }
