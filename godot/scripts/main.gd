@@ -1282,7 +1282,7 @@ func _ready() -> void:
 		# list in its add-at-a-tap way)
 		if args.has("adm_scroll"): Admin._keep = int(args.adm_scroll)
 		if args.has("adm_add"): Admin.add_now = true
-		var what: Callable = {species = Admin.pick_species, legend = Admin.pick_legend, traits = Admin.pick_traits}.get(String(args.admin), Admin.open)
+		var what: Callable = {species = Admin.pick_species, legend = Admin.pick_legend, traits = Admin.pick_traits, astra = Admin.pick_astra}.get(String(args.admin), Admin.open)
 		get_tree().create_timer(float(args.get("ui_after", "1"))).timeout.connect(what)
 		# (adm_tap=x,y[;x,y]: taps on the panel once it is open, 0.8 s apart — the plain `tap` comes before it opens)
 		if args.has("adm_tap"):

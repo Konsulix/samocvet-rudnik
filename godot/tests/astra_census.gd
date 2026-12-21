@@ -1,0 +1,54 @@
+## Which seeds of Astra's builders carry which of their genes: the admin's "Astra's minerals" spawns by it.
+## godot --headless --path godot res://tests/astra_census.tscn -- sp=quartz,smoky n=1500 [from=1] out=user://census_a.json
+## Merge the parts: -- merge=user://census_a.json,user://census_b.json  -> res://assets/astra/gene_index.json
+extends Node
+
+const KEEP := 60   # seeds kept per gene (the admin picks among them at random)
+
+func _ready() -> void:
+	var a := {}
+	for s: String in OS.get_cmdline_user_args():
+		var kv := s.split("=", true, 1)
+		a[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if a.has("merge"):
+		_merge(String(a.merge).split(","))
+		get_tree().quit()
+		return
+	var OL := load("res://scripts/astra/our_life.gd") as GDScript
+	var out := {}
+	var n := int(a.get("n", 1500))
+	var from := int(a.get("from", 1))
+	for sp: String in String(a.get("sp", "quartz")).split(","):
+		var A := load("res://scripts/astra/%s.gd" % sp) as GDScript
+		var genes := {}
+		var t0 := Time.get_ticks_msec()
+		for sd in range(from, from + n):
+			var r: Node3D = A.call("build", sd)
+			var g: Dictionary = r.get_meta("astra_genes", {})
+			for k in g.keys():
+				_note(genes, String(k), String(g[k]), sd)
+			r.free()
+			for lk: String in OL.call("roll", sd):
+				_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, "Butterflies" if lk == "flies" else lk.capitalize())) + " (life)", sd)
+		out[sp] = {"seeds": n, "genes": genes}
+		print("CENSUS %s: %d seeds, %d genes, %d s" % [sp, n, genes.size(), (Time.get_ticks_msec() - t0) / 1000])
+	var f := FileAccess.open(String(a.get("out", "user://census.json")), FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	get_tree().quit()
+
+func _note(genes: Dictionary, k: String, name: String, sd: int) -> void:
+	if not genes.has(k):
+		var re := RegEx.create_from_string(" \\d+%$")
+		genes[k] = {"n": re.sub(name, ""), "count": 0, "seeds": []}
+	var e: Dictionary = genes[k]
+	e.count = int(e.count) + 1
+	if (e.seeds as Array).size() < KEEP: (e.seeds as Array).append(sd)
+
+func _merge(parts: PackedStringArray) -> void:
+	var all := {}
+	for p: String in parts:
+		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if d is Dictionary: all.merge(d, true)
+	var f := FileAccess.open("res://assets/astra/gene_index.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(all, "\t"))
+	print("CENSUS merged %d species" % all.size())

@@ -170,13 +170,15 @@ static func open() -> void:
 	for rg: Array in [["coral", "coral"], ["star", "star"], ["shell", "shell"], ["crab", "crab"], ["swim", "swimmer"]]:
 		mk.add_child(_btn("+1 slab per %s" % String(rg[1]), false, func(): _reef_set(String(rg[0]), String(rg[1]))))
 	mk.add_child(_btn("+16 beast skulls, one each", false, func(): _beast_set()))
-	# (astra experiment) the finds GPT-6.3 Astra's generators build: random seeds each tap
-	for asp: Array in [["quartz", "quartz", "rock crystals"], ["smoky", "smoky", "smoky quartzes"], ["amethyst2", "amethyst", "amethysts"],
-			["fluorite", "fluorite", "fluorites"], ["garnet", "garnet", "garnets"], ["gold", "gold", "gold"],
-			["calcite", "calcite", "calcites"], ["pyrite", "pyrite", "pyrites"], ["alexandrite", "alexandrite", "alexandrites"]]:
-		mk.add_child(_btn("+6 Astra %s" % String(asp[2]), false, func(): _astra(String(asp[0]), String(asp[1]), [])))
-	mk.add_child(_btn("+6 Astra amethysts (first)", false, func(): _astra("amethyst", "amethyst", [])))
-	mk.add_child(_btn("+6 Astra Aster Opals", false, func(): _astra("own", "opal", [])))
+	v.add_child(mk)
+	# (21.12) Astra's minerals on their own: a species, then her genes on it (seeds from assets/astra/gene_index.json)
+	v.add_child(_head("Astra's minerals"))
+	mk = _row()
+	mk.add_child(_btn("Species and genes  ▸", false, func():
+		_leave()
+		pick_astra()))
+	for asp: Array in ASTRA_SP:
+		mk.add_child(_btn("+6 %s" % String(asp[2]), false, func(): _astra(String(asp[0]), String(asp[1]), [])))
 	# on: the panel's finds count as found in a mine (genes, the atlas, achievements); off: only into the inventory
 	var counts: bool = Save.d.get("adm_count", false)
 	mk.add_child(_btn("Finds count for awards: %s" % ("yes" if counts else "no"), counts, func():
@@ -818,6 +820,92 @@ static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -
 		Save.d.coll.append(ast)
 	Save.persist()
 	return seeds.size()
+
+## (21.12) Astra's nine Old Adit builders: [her script, our species id, plural]
+const ASTRA_SP := [["quartz", "quartz", "rock crystals"], ["smoky", "smoky", "smoky quartzes"], ["amethyst2", "amethyst", "amethysts"],
+	["fluorite", "fluorite", "fluorites"], ["garnet", "garnet", "garnets"], ["gold", "gold", "gold"],
+	["calcite", "calcite", "calcites"], ["pyrite", "pyrite", "pyrites"], ["alexandrite", "alexandrite", "alexandrites"]]
+static var a_sp := "quartz"
+static var a_genes: Array = []
+static var _gidx: Dictionary = {}
+
+## which seeds carry which of her genes (tests/astra_census.tscn writes it)
+static func gene_index() -> Dictionary:
+	if _gidx.is_empty() and FileAccess.file_exists("res://assets/astra/gene_index.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/astra/gene_index.json"))
+		if d is Dictionary: _gidx = d
+	return _gidx
+
+## the seeds of a species that carry every one of these genes
+static func astra_seeds(script: String, genes: Array) -> Array:
+	var sp: Dictionary = gene_index().get(script, {})
+	var g: Dictionary = sp.get("genes", {})
+	var out: Array = []
+	for i in genes.size():
+		var e: Dictionary = g.get(String(genes[i]), {})
+		var s: Array = e.get("seeds", [])
+		out = s.duplicate() if i == 0 else out.filter(func(x) -> bool: return s.has(x))
+	return out
+
+static func _astra_sid(script: String) -> String:
+	for e: Array in ASTRA_SP:
+		if String(e[0]) == script: return String(e[1])
+	return script
+
+## the species, then her genes on it: tick one or more, add a stone that carries them all
+static func pick_astra() -> void:
+	var v := _picker("Astra's minerals", "Tick genes, then add: a stone of hers that carries them all. The share is how often a gene falls.")
+	var top := _row()
+	for e: Array in ASTRA_SP:
+		var sc := String(e[0])
+		top.add_child(_btn(String(e[2]).capitalize(), a_sp == sc, func():
+			a_sp = sc
+			a_genes = []
+			pick_astra()))
+	v.add_child(top)
+	var sp: Dictionary = gene_index().get(a_sp, {})
+	if sp.is_empty():
+		v.add_child(Ov.text("No gene index for this species yet (tests/astra_census.tscn).", 12))
+		return
+	var g: Dictionary = sp.get("genes", {})
+	var n := maxi(int(sp.get("seeds", 1)), 1)
+	var act := _row()
+	var both := astra_seeds(a_sp, a_genes) if a_genes.size() else []
+	act.add_child(_btn("+1 with these (%d seeds)" % both.size() if a_genes.size() else "+1 with these", a_genes.size() > 0, func():
+		if both.is_empty():
+			Ov.toast("No seed carries all of these")
+			return
+		astra_add(a_sp, _astra_sid(a_sp), [both[randi() % both.size()]])
+		Ov.toast("Added one: " + ", ".join(a_genes.map(func(k): return String((g[k] as Dictionary).n))))
+		pick_astra()))
+	act.add_child(_btn("+1 of each gene", false, func():
+		var seeds: Array = []
+		for k: String in g:
+			var s: Array = (g[k] as Dictionary).seeds
+			if s.size(): seeds.append(s[randi() % s.size()])
+		astra_add(a_sp, _astra_sid(a_sp), seeds)
+		Ov.toast("Added %d, one per gene" % seeds.size())
+		pick_astra()))
+	act.add_child(_btn("Clear ticks", false, func():
+		a_genes = []
+		pick_astra()))
+	v.add_child(act)
+	var own: Array = []
+	var life: Array = []
+	for k: String in g:
+		(life if k.begins_with("life_") else own).append(k)
+	own.sort_custom(func(x, y) -> bool: return int(g[x].count) < int(g[y].count))
+	for part: Array in [["Her genes (rarest first)", own], ["Our life layer", life]]:
+		v.add_child(_head(String(part[0])))
+		var row := _row()
+		for k: String in part[1]:
+			var key := k
+			var e: Dictionary = g[key]
+			row.add_child(_btn("%s · %.1f%%" % [String(e.n), 100.0 * float(e.count) / n], a_genes.has(key), func():
+				if a_genes.has(key): a_genes.erase(key)
+				else: a_genes.append(key)
+				pick_astra()))
+		v.add_child(row)
 
 static func _astra(script: String, sid: String, seeds: Array) -> void:
 	var n := astra_add(script, sid, seeds)
