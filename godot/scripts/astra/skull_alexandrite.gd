@@ -52,7 +52,7 @@ func _trilling(at: Vector3, axes: Basis, size: float) -> void:
 func draw(root: Node3D, sites: Array[Site]) -> float:
     # Reserve full ray data for the crown and both lenses.
     for s in sites:
-        if s!=lead.form and s.region!="lens": continue
+        if s!=lead.form and not (s.main and s.region=="lens"): continue
         var first := batch.positions.size()
         var side := s.axis.cross(VIEW).normalized()
         var axes := Basis(side,s.axis,side.cross(s.axis))
@@ -69,7 +69,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
         s.pin(batch,first,at)
     var youth := 0
     for s in sites:
-        if s==lead.form or s.region=="lens": continue
+        if s==lead.form or (s.main and s.region=="lens"): continue
         if not s.main:
             youth += 1
             if youth>54: break
