@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "smoky":"res://scripts/astra/skull_smoky.gd",
     "quartz":"res://scripts/astra/skull_quartz.gd",}
 const VIEW := Vector3(0,0.22,1)
 var quartz_volume: float

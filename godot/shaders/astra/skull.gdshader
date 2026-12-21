@@ -8,6 +8,7 @@ uniform int kind;
 uniform vec3 offset;
 uniform float age;
 uniform vec3 fault;
+uniform bool smoked;
 uniform vec3 ore_colour = vec3(0.11,0.047,0.16);
 uniform vec4 orbit;
 uniform mat3 to_scan;
@@ -205,6 +206,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         float oxide = smoothstep(0.56,0.90,dirt+damage*0.44+0.11*pit);
         color = mix(color,mix(gold,patina*light,oxide),cast);
     }
+    if (smoked) color *= mix(vec3(0.19,0.10,0.065),vec3(1.0),smoothstep(0.32,0.96,sky-0.18*root));
     if (root>0.01) {
         vec3 ore_body = ore_colour*(0.08+fine.a*1.3)*light;
         color = mix(color,ore_body+0.09*reflections*pit,bed);
