@@ -6,6 +6,7 @@ render_mode unshaded, cull_back, depth_draw_opaque;
 uniform vec3 body : source_color;
 uniform vec3 body2 : source_color;
 uniform float zone_k = 0.0;
+uniform sampler2D skin : repeat_enable, filter_linear_mipmap;
 uniform float seed = 0.0;
 uniform int count;
 uniform vec4 shell[16];
@@ -24,19 +25,6 @@ void vertex() {
 	point = VERTEX;
 	normal = NORMAL;
 	face = UV2.x;
-}
-
-float hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float grain(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
-		mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
 }
 
 // Tall strips of warm and cool light separated by the dark tent seams.
@@ -101,25 +89,48 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.0, 0.007, UV.x);
 	vec3 c;
 	if (UV.y < 0.5 || UV.y > 1.5) {
-		// Crystal growth steps, islands of frost and a broken, shell-like fracture.
-		vec2 st = point.xy + point.z * vec2(0.67, -0.41) + fract(seed);
-		float cloud = grain(st * 4.0) * 0.66 + grain(st * 15.0) * 0.34;
-		float grit = grain(st * 65.0);
-		float ridge = grain(vec2(st.x * 6.0, point.y * 60.0 + cloud * 3.0));
-		float frost = smoothstep(0.49, 0.81, cloud + 0.19 * (grit - 0.5));
-		float key = max(0.0, dot(wn, vec3(-0.49,0.81,0.32)));
-		float glint = max(0.0, dot(refl,vec3(-0.46,0.74,0.49)));
-		c = dye * (0.08 + 0.58 * key + 0.21 * ridge + 0.29 * cloud);
-		c += (0.004 + 0.076 * frost + 0.035 * ridge * ridge) * (0.25 + key);
-		c += (0.3 + grit) * pow(glint, 14.0) + vec3(0.25,0.38,0.54) * rim * rim;
-		c += edge * (0.05 + 0.19 * grit);
-		c += vec3(0.52,0.68,0.9) * smoothstep(0.76, 0.95, grit) * frost;
+		// Local orientation keeps the growth lines across the prism. The
+		// two inclusion layers shift under the skin as the view changes.
+		vec3 t = normalize(cross(abs(n.y) < 0.96 ? vec3(0,1,0) : vec3(1,0,0), n));
+		vec3 b = cross(n,t);
+		vec2 uv = vec2(dot(point,t), dot(point,b)) * 0.47 + fract(seed * vec2(0.13,0.27) + face * vec2(0.61,0.31));
+		vec4 etch = texture(skin, uv);
+		vec3 inside = refract(transpose(world) * -view,n,0.64);
+		vec2 parallax = vec2(dot(inside,t),dot(inside,b));
+		vec4 veil = texture(skin, uv * 0.67 + 0.09 * parallax);
+		vec4 heart = texture(skin, uv * 0.83 + 0.29 * parallax + 0.37);
+		float depth = 4.0;
+		for (int i = 0; i < count; i++) {
+			vec4 q = shell[i];
+			float den = dot(q.xyz,inside);
+			if (den > 0.001) depth = min(depth,max(q.w-dot(q.xyz,point),0.0)/den);
+		}
+		float rind = 1.0 - smoothstep(0.0,0.034 + 0.058*etch.b,UV.x);
+		float wear = rind * rind * (0.17 + etch.b*0.52);
+		float frost = clamp(0.06 + etch.b * 0.79 + rind * 0.22,0.0,1.0);
+		vec2 slope = (etch.rg - 0.5) * (0.37 + frost * 0.62);
+		vec3 rough = normalize(mix(wn,world * normalize(point + vec3(0,0.27,0)),wear) - world * (t*slope.x + b*slope.y));
+		vec3 key = normalize(vec3(-0.67,0.82,0.49));
+		vec3 back = normalize(vec3(0.85,0.57,-0.41));
+		float lit = max(dot(rough,key),0.0);
+		float cool = max(dot(rough,back),0.0);
+		vec3 r = reflect(-view,rough);
+		float glint = pow(max(dot(key,r),0.0),51.0) + pow(max(dot(back,r),0.0),25.0);
+		float window = smoothstep(0.88,0.99,abs(r.x - 0.28*r.y));
+		vec3 tint = pow(max(vec3(0.003),dye),vec3(0.59 + depth * 0.48));
+		float thin = exp2(-depth * 1.56);
+		float smoke = (0.28 + 0.84 * heart.b) * (0.35 + veil.b);
+		tint = mix(tint, dye, 0.36);
+		c = tint * (0.013 + smoke * (0.12 + thin * 1.48) + 0.085 * lit + 0.16 * cool);
+		c += (0.008 + 0.135 * frost*frost) * (0.16 + 0.83 * lit + cool * 0.5) * (0.55 + dye*0.68);
+		c += vec3(0.65,0.82,1.0) * (0.045*window + rim*rim*(0.06 + cool*0.25));
+		c += vec3(1.0,0.87,0.68) * (0.44*glint + 0.065*pow(lit,16.0)) * (1.0 - frost*0.62);
+		c += (0.09 + lit + cool) * (etch.a * (0.045 + 0.46*heart.b) + edge * (0.07 + etch.b * 0.17));
+		c += (0.24 + dye) * (veil.a * (0.12 + 0.91*etch.b) + heart.a * 0.19) * (0.36 + 0.64 * lit);
 		if (UV.y > 1.5) {
-			vec2 fault = st + (cloud - 0.5) * 0.31 + ridge * 0.016;
-			float shell_mark = fract(length(fault) * 7.0 + 1.8 * grain(st * 3.2));
-			float split = 1.0 - smoothstep(0.0,0.023,abs(shell_mark - 0.075));
-			c = dye * (0.15 + 0.45 * cloud) + vec3(0.87,0.8,0.78)
-				* (0.04 + 0.26 * grit * grit + 0.15 * shell_mark + 0.48 * split + edge);
+			float shell_mark = fract(length(uv + 0.032 * veil.b) * 13.0 + 0.17 * etch.b);
+			float split = 1.0 - smoothstep(0.0,0.18,abs(shell_mark - 0.2));
+			c = c * 0.68 + vec3(0.87,0.8,0.78) * (0.035 + 0.22*etch.b + 0.16*split + edge + etch.a);
 		}
 	} else {
 		vec3 ray = refract(transpose(world) * -view, n, 1.0 / 1.61);
@@ -139,9 +150,11 @@ void fragment() {
 		for (int i = 0; i < n_target; i++) {
 			d = max(d, dot(target[i].xyz, point) - target[i].w);
 		}
-		float line = 1.0 - smoothstep(0.008,0.032,abs(d));
-		c += vec3(0.26,0.095,0.012) * step(0.0,d) * (0.42 + pulse * 0.36);
-		c += vec3(1.65,1.24,0.59) * line;
+		float line = 1.0 - smoothstep(0.002,0.019,abs(d));
+		float halo = 1.0 - smoothstep(0.015,0.11,abs(d));
+		c *= 1.0 - halo*0.45;
+		c += vec3(0.075,0.026,0.006) * step(0.0,d) * (0.29 + pulse * 0.26 + halo);
+		c += vec3(1.45,0.97,0.41) * line;
 	}
 	ALBEDO = mix(c, vec3(1.3), flash);
 }

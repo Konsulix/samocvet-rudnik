@@ -748,6 +748,7 @@ func _build_scene() -> void:
 	_gem = MeshInstance3D.new()
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/gem_carve.gdshader")
+	_mat.set_shader_parameter("skin", preload("res://assets/lapidary/skin.png"))
 	var col: Color = Data.sp_color(String(stone.sid)).srgb_to_linear()
 	_mat.set_shader_parameter("body", col)
 	var trs: Array = stone.get("traits", [])

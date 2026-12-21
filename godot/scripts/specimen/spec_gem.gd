@@ -156,6 +156,7 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 	mi.mesh = GemCuts.surface(fs, pl, kd)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/gem_carve.gdshader")
+	m.set_shader_parameter("skin", preload("res://assets/lapidary/skin.png"))
 	m.set_shader_parameter("body", col)
 	# The studio may add a generated zone. New cuts store the bench's
 	# zoning flag after RGB. Three-component colours are older saves.
