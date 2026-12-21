@@ -1,6 +1,35 @@
 // The radius is one, with Y along the c axis. Every test is clipped
 // against the first glass segment (including the rock and all fresh cuts).
 uniform vec3 beryl_side;
+uniform vec4 halite;
+uniform mat3 salt_axes;
+
+// The daughter crystal lies wholly within the main wet cavity. Trace
+// both ends of its chord in the same pocket basis as the gas and water.
+vec3 halite_grain(vec3 body,vec3 p,vec3 ray,float reach,float wet,vec3 dye,float gas) {
+    vec3 start=transpose(pocket_basis)*(rotate_by(spin,p)-pocket_origin);
+    vec3 origin=transpose(salt_axes)*(start-halite.xyz);
+    vec3 d=transpose(salt_axes)*transpose(pocket_basis)*rotate_by(spin,ray);
+    vec3 inv=reciprocal(d);
+    vec3 mid=-origin*inv;
+    vec3 width=abs(inv)*halite.w;
+    float a=hi(mid-width);
+    float b=lo(mid+width);
+    if (b<=a || a<wet || a>=reach) return body;
+    vec3 entry=(origin+d*a)/halite.w;
+    vec3 n=normalize(-sign(d)*step(vec3(a),mid-width));
+    vec3 local=abs(entry)*(1.0-abs(n));
+    float lip=smoothstep(0.53,0.99,hi(local));
+    float thin=smoothstep(0.0,0.64*halite.w,b-a);
+    vec3 glossy=studio_normal(pocket_basis*salt_axes*reflect(d,n));
+    vec3 face_normal=studio_normal(pocket_basis*salt_axes*n);
+    vec3 back=(origin+d*b)/halite.w;
+    float step_v=0.5+0.5*sin(23.0*back.x+17.1*back.y+9.1*back.z);
+    float lamp=0.31+0.54*face_normal.y+0.32*face_normal.z-0.31*face_normal.x;
+    vec3 mineral=vec3(1.0,0.94,0.73)*(0.13+0.51*max(0.0,lamp)+0.84*lip+0.18*step_v);
+    mineral+=bank_light(glossy)*0.27;
+    return mix(body,body*0.28+mineral*exp2(-dye*a*0.59),thin*(0.78-0.24*min(gas,1.0)));
+}
 uniform sampler2D silk_map : repeat_enable, filter_linear_mipmap;
 #include "res://shaders/astra/common/phantom.gdshaderinc"
 #include "res://shaders/astra/common/iris_veil.gdshaderinc"

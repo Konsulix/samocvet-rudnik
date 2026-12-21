@@ -12,7 +12,7 @@ const Growth := preload("res://scripts/astra/emerald_growth.gd")
 const Guest := preload("res://scripts/astra/emerald_guest.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
-const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Enhydro := preload("res://scripts/astra/emerald_pocket.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
@@ -72,6 +72,7 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
         if plan.heart==1: target=Vector3.UP*(lead.half*0.91)
         if root is Enhydro:
             root.shape(lead.specimen_planes(),lead.radius,0.73,plan.tint,plan.hand,lead.frame)
+            root.crystallise(seed_v)
             target=lead.frame.transposed()*root.origin
         grown[heart]=[lead.pin(target)]
     if badges.has("zoned"): grown.zoned=[lead.pin(Vector3.DOWN*lead.half*0.072)]

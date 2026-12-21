@@ -8,6 +8,7 @@ const UP := Vector3.UP*4.0*SCALE
 
 var errors := 0
 var checked := 0
+var wet := 0
 var sites := 0
 var max_faces := Vector2i.ZERO
 var max_time := Vector2.ZERO
@@ -47,6 +48,28 @@ func _slot() -> void:
             break
     piece.free()
 
+func _liquid(stone: Stone.Enhydro) -> void:
+    wet+=1
+    var salt := stone.salt
+    var at := Vector3(salt.x,salt.y,salt.z)
+    var guard := stone.channel[-1]
+    _require(guard.d>0.0 and stone.corners.size()>3 and salt.w>0.0,"brine channel")
+    for x: float in [-1,1]:
+        for y: float in [-1,1]:
+            for z: float in [-1,1]:
+                var corner := at+stone.crystal*Vector3(x,y,z)*salt.w
+                _require(guard.distance_to(corner)>stone.radius,"salt touches gas")
+                for i in stone.channel.size()-1:
+                    var wall := stone.channel[i]
+                    _require(wall.distance_to(corner)<stone.radius+0.00001,"salt outside the pocket")
+    for i in 48:
+        var y := (i+0.5)/24.0-1.0
+        var angle := 2.399963*i
+        var up := Vector3(cos(angle)*sqrt(1.0-y*y),y,sin(angle)*sqrt(1.0-y*y))
+        var gas := stone._ceiling(up)
+        _require(gas.is_finite(),"unstable pocket")
+        for wall in stone.channel: _require(wall.distance_to(gas)<0.00001,"gas crossed a wall")
+
 func _test(integ: int,verbose: bool) -> void:
     var keys := Stone.genes(sd)
     var t0 := Time.get_ticks_usec()
@@ -58,6 +81,7 @@ func _test(integ: int,verbose: bool) -> void:
     var grown: Dictionary=obj.get_meta("grown")
     var mass: Dictionary=obj.get_meta("mass")
     var free := keys.has("floater")
+    if obj is Stone.Enhydro: _liquid(obj)
     var share := Stone.rock_share(sd)
     _require(share==obj.get_meta("rock_share") and (share.kind=="none")==free,"rock share")
     _require(badges.size()<=5 and badges.size()==keys.size() and keys.size()==grown.size(),"badge count")
@@ -109,7 +133,8 @@ func _init() -> void:
     var last := int(args[1]) if args.size()>1 else 48
     for i in range(first,last+1):
         sd=i
+        if args.has("wet") and not Stone.genes(sd).has("enhydro"): continue
         _test(int(args[2]) if args.size()>2 else 100,args.has("verbose"))
     print("CHECKED ",checked," MAX_TRIANGLES ",max_faces," MAX_MS ",max_time,
-            " MEAN_MS ",total/maxi(checked,1)," MIN_SLOT ",narrow," SUPPORTS ",sites," ERRORS ",errors)
+            " MEAN_MS ",total/maxi(checked,1)," MIN_SLOT ",narrow," SUPPORTS ",sites," WET ",wet," ERRORS ",errors)
     quit(int(errors>0))

@@ -113,8 +113,9 @@ void fragment() {
     float wet_depth=0.0;
     float gas=0.0;
     vec4 drop=vec4(0.0);
+    vec3 water_ray=ray;
     if (heart==9 && id==0) {
-        drop=fluid(p,eye,seed,exp2(-sigma*0.52),ray,gain,wet_depth,gas);
+        drop=fluid(p,-water_ray,seed,exp2(-sigma*0.52),ray,gain,wet_depth,gas);
     }
     vec4 first=depart(p,ray,id);
     vec3 path=rotate_by(spin,ray)*radius;
@@ -193,6 +194,7 @@ void fragment() {
     if (id==0 && heart==10) body=eclipse(body,p,ray,reach,1.0,dye*reach,tint,milk,change,seed);
     if (drop.a>0.0 && wet_depth<reach) {
         body=mix(body,body*gain+(drop.rgb+gas*(1.0-0.58*milk))*exp2(-dye*wet_depth),drop.a);
+        body=halite_grain(body,p,water_ray,reach,wet_depth,dye,gas);
     }
     if (limonite) {
         float depth=min(reach*0.15,0.027+0.037*nick);
