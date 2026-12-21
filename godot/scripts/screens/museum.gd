@@ -588,17 +588,25 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 		hb.pressed.connect(Reveal.hunt)
 		return hb)
 
+const DOTS_MAX := 9
+
 func _swipe_between(v: VBoxContainer, s: Dictionary, group: Array, from: int) -> void:
 	var i := group.find(s)
 	# where it is in the pile: a dot for each stone, this one lit
 	var dots := HBoxContainer.new()
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	dots.add_theme_constant_override("separation", 6)
-	for k in group.size():
+	# (21.12) no more than DOTS_MAX: a window round this stone slides along a long pile; a dot at the window's edge with
+	# more beyond is smaller (the card grew wider than the screen with forty stones of a kind)
+	var n := group.size()
+	var lo := clampi(i - DOTS_MAX / 2, 0, maxi(0, n - DOTS_MAX))
+	var hi := mini(n, lo + DOTS_MAX)
+	for k in range(lo, hi):
 		var d := Control.new()
 		d.custom_minimum_size = Vector2(7, 7)
 		var on := k == i
-		d.draw.connect(func(): d.draw_circle(Vector2(3.5, 3.5), 3.5 if on else 2.5, Kit.AMBER if on else Color(Kit.DIM, 0.6)))
+		var edge := (k == lo and lo > 0) or (k == hi - 1 and hi < n)
+		d.draw.connect(func(): d.draw_circle(Vector2(3.5, 3.5), 3.5 if on else 1.5 if edge else 2.5, Kit.AMBER if on else Color(Kit.DIM, 0.6)))
 		dots.add_child(d)
 	v.add_child(dots)
 	v.move_child(dots, 0)
