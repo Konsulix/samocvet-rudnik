@@ -8,7 +8,8 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
-const BUILDERS := {}
+const BUILDERS := {
+    "quartz":"res://scripts/astra/skull_quartz.gd",}
 const VIEW := Vector3(0,0.22,1)
 var quartz_volume: float
 # Crown centres and lateral spreads in each scan's native frame.

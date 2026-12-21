@@ -15,6 +15,7 @@ const BITES := ["wolf","trex","alligator"]
 # Label, rare growth key and label, colour in the fracture, studio glow.
 const MINERALS := {
     "amethyst2":["Amethyst","violet_scar","Violet scar",Vector3(.11,.047,.16),Color(.39,.25,.54)],
+    "quartz":["Quartz","sceptre","Vault sceptre",Vector3(.094,.135,.164),Color(.25,.39,.54)],
 }
 
 static func genes(seed_v: int, opts := {}) -> Dictionary:
