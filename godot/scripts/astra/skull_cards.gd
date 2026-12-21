@@ -7,24 +7,29 @@ func _ready() -> void:
     var folder := ProjectSettings.globalize_path("res://../art/astra/.skull_tmp")
     DirAccess.make_dir_recursive_absolute(folder)
     for job in String(args.cards).split(","):
-        var id := job.get_slice(":",0)
-        var sd := int(job.get_slice(":",1))
+        # Optional species/beast and day/lamp suffix for comparison shots.
+        var shot := job.get_slice("@",0)
+        var id := shot.get_slice(":",0)
+        var mineral := id.get_slice("/",0) if "/" in id else ""
+        if mineral!="": id = id.get_slice("/",1)
+        var sd := int(shot.get_slice(":",1))
         var st := Stones.roll(sd, Save.area(), 0.8, 1)
         st.astra = "skull_"+id
-        if id not in ["human","wolf","deer","triceratops","raven"] or job.count(":")>1:
+        if mineral!="" or id not in ["human","wolf","deer","triceratops","raven"] or shot.count(":")>1:
             st.astra = "skull_preview"
             var preview := load("res://scripts/astra/skull_preview.gd") as GDScript
             var opts := {beast="" if id=="human" else id}
-            if job.count(":")>1: opts.integ = int(job.get_slice(":",2))
-            if job.count(":")>2:
+            if mineral!="": opts.mineral = mineral
+            if shot.count(":")>1: opts.integ = int(shot.get_slice(":",2))
+            if shot.count(":")>2:
                 opts.skin = "feathers"
-                opts.feather_k = float(job.get_slice(":",3))
-                if job.count(":")>3: opts.feather_pal = int(job.get_slice(":",4))
+                opts.feather_k = float(shot.get_slice(":",3))
+                if shot.count(":")>3: opts.feather_pal = int(shot.get_slice(":",4))
             preview.set("options",opts)
         st.traits = []
         st.legend = false
         st.erase("fx")
-        st.integ = int(job.get_slice(":",2)) if job.count(":")>1 else preload("res://scripts/astra/skull.gd").genes(sd).integ
+        st.integ = int(shot.get_slice(":",2)) if shot.count(":")>1 else preload("res://scripts/astra/skull.gd").genes(sd).integ
         st.name_as = "Skull"
         var reveal := Reveal.new()
         reveal.show_stone(st)
@@ -34,7 +39,7 @@ func _ready() -> void:
         await get_tree().process_frame
         await RenderingServer.frame_post_draw
         var img := get_viewport().get_texture().get_image()
-        var path := folder.path_join(job.replace(":","_")+".png")
+        var path := folder.path_join(job.replace(":","_").replace("/","_")+".png")
         print("Saved ",job," ",img.save_png(path))
         Ov.close(false)
         await get_tree().process_frame

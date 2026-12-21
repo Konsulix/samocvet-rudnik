@@ -6,6 +6,9 @@ const Scan := preload("res://scripts/astra/skull_scan.gd")
 const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Amethyst := preload("res://scripts/astra/amethyst2.gd")
+const Mineral := preload("res://scripts/astra/skull_mineral.gd")
+const Site := Mineral.Site
+const BUILDERS := {}
 const VIEW := Vector3(0,0.22,1)
 var quartz_volume: float
 # Crown centres and lateral spreads in each scan's native frame.
@@ -30,7 +33,8 @@ var marks: Dictionary
 var lead := {}
 var fault: Vector3
 var sources := PackedVector3Array()
-var pool: Array[Point] = []
+var pool: Array[Site] = []
+var region := "vault"
 var size_k: float
 var crown: Vector3
 var width: float
@@ -65,6 +69,8 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "seam": _seam()
         "twins": _twins()
         "halo": _halo()
+    if g.get("violet_scar",false): _scar()
+    region = "bill"
     if g.beast=="spoonbill": _paddle()
     if g.beast in ["raven","hornbill"]: _bill()
     if g.beast=="triceratops":
@@ -83,7 +89,14 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.beast!="" and g.beast!="spoonbill": _apron()
     _fringe()
     _break_beds()
-    _glass(root)
+    if g.mineral=="amethyst2":
+        _glass(root)
+    else:
+        var builder: Mineral = (load(BUILDERS[g.mineral]) as GDScript).new()
+        quartz_volume = builder.grow(root,sd,g,lead,pool)
+        for key: String in lead:
+            var site: Site = lead[key]
+            marks[key] = [site.hit]
 
 func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
     var part: Scan = parts[key]
@@ -98,21 +111,23 @@ func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
             index = i
     return index
 
-func _point(p: Vector3, axis: Vector3, radius: float, length: float) -> Point:
+func _point(p: Vector3, axis: Vector3, radius: float, length: float) -> Site:
     var r := radius
     var dir := basis*(axis.normalized() if axis.length_squared()>0.00001 else Vector3.UP)
-    var start := basis*p-dir*r*0.86
-    var gem := Point.new(start,dir,r,length+r*0.86,_f(-PI,PI),0.17,wear)
+    var gem := Site.new(basis*p,dir,r,length,_f(-PI,PI),region)
+    if g.mineral=="amethyst2":
+        gem.violet = Point.new(gem.p-dir*r*0.86,dir,r,length+r*0.86,gem.spin,0.17,wear)
     sources.append(p)
     pool.append(gem)
     return gem
 
-func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, count: int, spread := 1.0) -> Point:
+func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, count: int, spread := 1.0) -> Site:
     var part: Scan = parts[key]
     var dir := axis.normalized()
     var idx := _nearest(key,aim,dir)
     var p := part.verts[idx]
     var gem := _point(p,dir,r,length)
+    gem.main = true
     var bed: PackedFloat32Array = crust[key]
     var radius := maxf(0.05,2.25*r*spread)
     var sites := PackedInt32Array()
@@ -136,6 +151,28 @@ func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, c
         var tilt := dir + outward*_f(0.28,0.96)+part.normals[j]*0.55
         _point(part.verts[j],tilt,small,small*_f(1.45,3.54))
     return gem
+
+# Trace the near side of the braincase. Reproject each successive break
+# onto the scan, so the vein can curve around the brow or over the frill.
+func _scar() -> void:
+    region = "scar"
+    var view := (basis.transposed()*VIEW).normalized()
+    var start := crown + Vector3(hand*width*0.42,0,-0.05)
+    var end := crown + Vector3(hand*width*1.17,-0.29,0.29)
+    if g.beast=="": end = Vector3(hand*0.36,0.18,0.42)
+    if lm.get("mount",false): end = crown+Vector3(hand*0.12,-0.44,0.28)
+    if g.beast in ["spoonbill","raven","hornbill"]: end = crown+Vector3(hand*0.17,-0.16,-0.08)
+    if g.beast=="triceratops": end = Vector3(hand*0.36,-0.08,-0.39)
+    var scan: Scan = parts.cranium
+    for j in 12:
+        var t := j/11.0
+        var q := start.lerp(end,t)+view*(0.11*sin(t*PI))
+        q.x += 0.034*sin(10*t)
+        var i := _nearest("cranium",q,view)
+        var dir := (scan.normals[i]+view*0.57+Vector3.UP*(1.0-t)).normalized()
+        var r := size_k*(0.026+0.048*exp(-48*(t-0.64)*(t-0.64)))*_f(0.82,1.18)
+        var site := _brush("cranium",scan.verts[i],dir,r,r*_f(1.47,2.38),7,0.78)
+        if j==7: lead.rare = site
 
 func _seam() -> void:
     var skew := _f(-0.15,0.12)
@@ -286,6 +323,7 @@ func _bill() -> void:
         _brush("cranium",q,dir,r,r*_f(1.7,3.3),7,0.77)
 
 func _sockets() -> void:
+    region = "eye"
     var a: Array = lm.get("eye_front",[0.18,0.066,0.50])
     var b: Array = lm.get("eye_deep",[0.18,0.067,0.37])
     var eye_r := float(lm.get("eye_r",0.116))
@@ -316,6 +354,7 @@ const LOWER := [Vector3(.025,-.484,.506),Vector3(.069,-.480,.498),Vector3(.105,-
 const HINGE := Vector3(0,-0.086,0.07)
 
 func _teeth() -> void:
+    region = "tooth"
     var jaw: Scan = parts.mandible
     var opened := Basis(Vector3.RIGHT,_f(0.19,0.29))
     for i in jaw.verts.size():
@@ -336,10 +375,13 @@ func _teeth() -> void:
                 var length := _f(0.105,0.137) if top else _f(0.082,0.108)
                 if i==2: length *= 1.22
                 var gem := _brush("cranium" if top else "mandible",p,axis,radius,length,2,0.63)
-                if i==broken: gem.impact(3,VIEW)
+                if i==broken:
+                    gem.broken = true
+                    if gem.violet: gem.violet.impact(3,VIEW)
                 if top and sign_x==hand and i==1: lead.crystal_teeth = gem
 
 func _mouth() -> void:
+    region = "maw"
     var a: Array = lm.maw[0]
     var b: Array = lm.maw[1]
     var start := Vector3(a[0],a[1],a[2])
@@ -369,6 +411,7 @@ func _mouth() -> void:
         if i == 13: lead.maw = gem
 
 func _antlers() -> void:
+    region = "horn"
     var h: Scan = parts.horns
     for s: float in [hand,-hand]:
         for u: float in [0.09,0.17,0.45]:
@@ -389,6 +432,7 @@ func _antlers() -> void:
 # Broken geode: inward teeth facing one another from the lip of the
 # cavity. The same field darkens the interior and exposes a pale rind.
 func _lining() -> void:
+    region = "geode"
     var scan: Scan = parts.cranium
     var focus := crown+Vector3(hand*width*1.25,-0.235,-0.10)
     var center := scan.verts[_nearest("cranium",focus,Vector3.RIGHT*hand)]
@@ -463,6 +507,7 @@ func _apron() -> void:
 # A last generation of pale, very small quartz at the receding edge. A
 # separate stream leaves all principal points and their contacts unchanged.
 func _fringe() -> void:
+    region = "rim"
     var r := RandomNumberGenerator.new()
     r.seed = seed_v ^ 0x5416e
     var emitted := 0
@@ -506,13 +551,15 @@ func _break_beds() -> void:
         if touched: scan.recompute()
     fault = basis*sources[pool.find(lead.form)]
     for i in pool.size():
-        pool[i].foot += shifts.get(sources[i],Vector3.ZERO)
+        var delta: Vector3 = shifts.get(sources[i],Vector3.ZERO)
+        pool[i].p += delta
+        if pool[i].violet: pool[i].violet.foot += delta
 
 # Use the amethyst2 point geometry, its per-facet optical frames and the
 # free-crystal path of the original glass shader. Only the largest refract
 # each other. Small points share the same draw call and skip that ray path.
 func _glass(root: Node3D) -> void:
-    pool.sort_custom(func(a: Point,b: Point) -> bool: return a.radius>b.radius)
+    pool.sort_custom(func(a: Site,b: Site) -> bool: return a.r>b.r)
     var batch := Batch.new()
     var base := PackedVector4Array()
     var inv := PackedVector4Array()
@@ -524,7 +571,7 @@ func _glass(root: Node3D) -> void:
     cuts.resize(5*Amethyst.LIMIT)
     var count := mini(Amethyst.LIMIT,pool.size())
     for i in pool.size():
-        var gem := pool[i]
+        var gem := pool[i].violet
         if i<count:
             if g.stage>0 and i<g.stage*2 and not gem.double_tip:
                 # A shallow termination chip catches the light at card scale.
@@ -537,7 +584,7 @@ func _glass(root: Node3D) -> void:
             for j in gem.chips.size(): cuts[5*i+j] = gem.chips[j]
         gem.draw(batch,i if i<count else (-2 if gem.radius<0.018 else -1))
     for badge: String in lead:
-        var gem: Point = lead[badge]
+        var gem: Point = lead[badge].violet
         var aim := gem.foot+gem.axes.y*gem.radius*gem.high*0.54
         var hit := gem.marker(batch,aim,VIEW)
         marks[badge] = [[aim,gem.axes.y]] if hit.is_empty() else [hit]

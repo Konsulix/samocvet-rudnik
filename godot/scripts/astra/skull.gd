@@ -1,4 +1,4 @@
-## Old Adit. A weak seam opens in the bone and feeds a single generation of quartz.
+## Old Adit. A weak seam opens in the bone and feeds a vein of native mineral.
 extends RefCounted
 
 const TITLE := "Skull"
@@ -12,6 +12,11 @@ const GRADES := ["Pristine","Fine","Chipped","Damaged"]
 const BEAST_NAMES := {"":"Human", "trex":"T. rex", "musk_ox":"Musk ox"}
 const BITES := ["wolf","trex","alligator"]
 
+# Label, rare growth key and label, colour in the fracture, studio glow.
+const MINERALS := {
+    "amethyst2":["Amethyst","violet_scar","Violet scar",Vector3(.11,.047,.16),Color(.39,.25,.54)],
+}
+
 static func genes(seed_v: int, opts := {}) -> Dictionary:
     var r := RandomNumberGenerator.new()
     r.seed = seed_v ^ 0x7f2388
@@ -21,8 +26,11 @@ static func genes(seed_v: int, opts := {}) -> Dictionary:
     var skin := String(opts.get("skin",SKINS[roll] if roll < 12 else ("gold" if roll < 14 else "bone")))
     if id != "" and not opts.has("skin") and roll in [15,16]: skin = "feathers"
     if skin not in SKINS and (skin!="feathers" or id==""): skin = "bone"
-    var mineral := String(opts.get("mineral","amethyst2"))
-    if mineral != "amethyst2": mineral = "amethyst2"
+    var ore := RandomNumberGenerator.new()
+    ore.seed = seed_v ^ 0x2941b1
+    var species := MINERALS.keys()
+    var mineral := String(opts.get("mineral",species[ore.randi_range(0,species.size()-1)]))
+    if not MINERALS.has(mineral): mineral = "amethyst2"
     var integ := clampi(int(opts.get("integ",r.randi_range(36,111))),0,100)
     var stage := 0 if integ >= 88 else (1 if integ >= 70 else (2 if integ >= 50 else 3))
     var f := r.randf()
@@ -36,6 +44,8 @@ static func genes(seed_v: int, opts := {}) -> Dictionary:
     if skin=="feathers":
         result.feather_pal = clampi(int(opts.get("feather_pal",r.randi_range(0,4))),0,4)
         result.feather_k = clampf(float(opts.get("feather_k",r.randf_range(0.18,1.0))),0.0,1.0)
+    ore.seed = seed_v ^ int(mineral.hash()) ^ 0x751fb
+    result[MINERALS[mineral][1]] = ore.randf() < 0.079
     return result
 
 static func build(seed_v: int, opts := {}) -> Node3D:
@@ -105,7 +115,11 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("kind",maxi(0,SKINS.find(g.skin)))
     material.set_shader_parameter("offset",Vector3(r.randf(),r.randf(),r.randf()))
     material.set_shader_parameter("age",[0.0,0.22,0.6,1.0][g.stage])
-    var chips := {beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize(),form=FORMS[g.form]}
+    var ore: Array = MINERALS[g.mineral]
+    material.set_shader_parameter("ore_colour",ore[3])
+    var chips := {mineral=ore[0],beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize()}
+    if g[ore[1]]: chips[ore[1]] = ore[2]
+    chips.form = FORMS[g.form]
     if g.skin=="feathers":
         chips.skin = COATS[g.feather_pal]+" feathers"
         if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"
@@ -116,6 +130,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.iris: chips.iris = "Star sockets"
     var growth := Growth.new()
     growth.grow(sd,g,scan,hand,pose,root,marks)
+    marks.mineral = marks.form
+    if g[ore[1]]: marks[ore[1]] = marks.get("rare",marks.form)
+    marks.erase("rare")
     material.set_shader_parameter("fault",growth.fault)
     if g.skin=="feathers" and g.feather_k>0:
         var coat := preload("res://scripts/astra/skull_feathers.gd").new()
@@ -128,7 +145,8 @@ func _make(sd: int, g: Dictionary) -> Node3D:
         marks[key] = [focus]
         material.set_shader_parameter("echo",1 if g.pulse else 2)
     var bounds := AABB()
-    for mesh: MeshInstance3D in root.get_children():
+    for mesh in root.get_children():
+        if not mesh is MeshInstance3D: continue
         bounds = bounds.merge(mesh.get_aabb()) if bounds.has_volume() else mesh.get_aabb()
     root.set_meta("mass",{rock=0.0, min=volume+growth.quartz_volume, span=bounds.get_longest_axis_size(),
         bone_volume=volume, quartz_volume=growth.quartz_volume})
@@ -139,7 +157,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.34 if not lm.get("mount",false) else 0.21)
-    root.set_meta("glow",Color(0.39,0.25,0.54))
+    root.set_meta("glow",ore[4])
     return root
 
 func _surface(key: String, part: Scan, growth: Growth) -> void:

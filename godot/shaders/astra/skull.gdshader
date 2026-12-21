@@ -8,6 +8,7 @@ uniform int kind;
 uniform vec3 offset;
 uniform float age;
 uniform vec3 fault;
+uniform vec3 ore_colour = vec3(0.11,0.047,0.16);
 uniform vec4 orbit;
 uniform mat3 to_scan;
 uniform int echo;
@@ -177,7 +178,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         rough = 0.092;
     } else if (kind==8) {
         float druzy = smoothstep(0.48,0.59,ore+root*0.37);
-        body = mix(vec3(0.051,0.039,0.066),vec3(0.139,0.025,0.31)*(0.03+1.7*fine.a),druzy);
+        body = mix(vec3(0.051,0.039,0.066),ore_colour*vec3(1.264,0.532,1.938)*(0.03+1.7*fine.a),druzy);
         body += 0.37*smoothstep(0.42,0.48,ore)*(1.0-druzy);
         gloss = 0.055+druzy*0.20;
         r = normalize(r+vec3(fine.a-0.5,grain.a-0.5,0.0)*druzy);
@@ -205,7 +206,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         color = mix(color,mix(gold,patina*light,oxide),cast);
     }
     if (root>0.01) {
-        vec3 ore_body = vec3(0.11,0.047,0.16)*(0.08+fine.a*1.3)*light;
+        vec3 ore_body = ore_colour*(0.08+fine.a*1.3)*light;
         color = mix(color,ore_body+0.09*reflections*pit,bed);
         // A major split runs around the foot, smaller cracks wander
         // outwards along the boundary of the coarser mineral grains.
