@@ -1420,7 +1420,7 @@ func _stroke(dt: float) -> void:
 	if not _over and _reveal_age < 0.61:
 		_reveal_age += dt
 		var fast: bool = _scores.back() == 1.0
-		_mat.set_shader_parameter("polish", smoothstep(0.29, 0.53 if fast else 0.6, _reveal_age))
+		_mat.set_shader_parameter("polish", smoothstep(0.27, 0.51 if fast else 0.56, _reveal_age))
 	_contact_age += dt
 	_pressure = 0.0
 	var depth := 0.0

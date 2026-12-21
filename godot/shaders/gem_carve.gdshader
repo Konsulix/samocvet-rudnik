@@ -94,8 +94,8 @@ vec3 studio_light(vec3 r) {
 	float mirror = dot(r,flag);
 	float lip = 1.0-smoothstep(0.006,0.032,abs(mirror-0.18));
 	float blind = smoothstep(0.18,0.22,mirror) - smoothstep(0.39,0.44,mirror);
-	float axe = dot(r,normalize(vec3(-0.49,0.78,0.51)));
-	float black = smoothstep(-0.36,-0.33,axe)-smoothstep(-0.12,-0.07,axe);
+	float cross_light = dot(r,normalize(vec3(-0.49,0.78,0.51)));
+	float black = smoothstep(-0.36,-0.33,cross_light)-smoothstep(-0.12,-0.07,cross_light);
 	c *= 1.0 - 0.94*max(blind,black);
 	c += vec3(2.4,1.98,1.7)*lip*smoothstep(-0.11,0.25,r.z);
 	return max(vec3(0.0),c) + vec3(0.003,0.002,0.006);
@@ -123,13 +123,19 @@ vec3 pigment(vec3 p) {
 	return mix(body,body2,zone_k * smoothstep(-0.25,0.25,p.x+p.y*0.3));
 }
 
-// Keep the reflected fraction at an exit and continue through the stone.
-// Each wavelength can hit a different facet, or internally reflect where
-// the others escaped. Attenuation follows the length inside each zone.
 // Light returned by the polished wheel beneath the cut. For a finite
 // reflector the footprint at exit changes even across one flat facet.
 vec3 returned_light(vec3 dir, vec3 origin) {
 	vec3 l = studio_light(dir);
+	// The lamp crosses the reflected field as the holder rises. It
+	// appears only in facets whose internal path reaches the moving light.
+	if (display > 0.0 && sweep < 1.0) {
+		float arc = dir.x + 0.29*dir.y - 0.22*origin.z;
+		float delta = arc-mix(-1.6,1.6,sweep);
+		float pulse_k = sin(PI*sweep);
+		float beam = (1.0-smoothstep(0.024,0.21,abs(delta)));
+		l += vec3(2.6,2.1,1.8)*pulse_k*(beam*beam + 0.071);
+	}
 	vec3 q = origin + dir * (1.42 - 0.38*dot(origin,dir));
 	vec2 v = vec2(q.x+0.38*q.y-0.29*q.z,q.z+0.57*q.y);
 	float d = abs(dot(q,normalize(vec3(-0.42,0.09,0.87)))+0.32);
@@ -142,6 +148,9 @@ vec3 returned_light(vec3 dir, vec3 origin) {
 		+ vec3(6.7,4.8,2.4)*point_a + vec3(3.2,5.6,7.2)*point_b;
 }
 
+// Keep the reflected fraction at an exit and continue through the stone.
+// Each wavelength can hit a different facet, or internally reflect where
+// the others escaped. Attenuation follows the length inside each zone.
 float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band) {
 	vec3 ray = refract(incident,n,1.0/index);
 	float energy = 1.0;
@@ -154,7 +163,7 @@ float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band)
 		if (hit < 0) break;
 		vec3 dye = pigment(p + ray * (travel*0.5));
 		float ink = max(0.017,dot(dye,band));
-		energy *= pow(ink,0.34*travel);
+		energy *= pow(ink,0.308*travel);
 		p += ray * travel;
 		vec3 plane = normalize(shell[hit].xyz);
 		float cos_a = clamp(dot(plane,ray),0.0,1.0);
@@ -164,6 +173,16 @@ float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band)
 			vec4 veil = textureLod(skin,p.xy*0.36+p.z*vec2(0.19,-0.23)+fract(seed),1.6);
 			float key = max(0.0,dot(world*plane,normalize(vec3(-0.6,0.83,0.3))));
 			sum += energy*(0.09+0.43*veil.b+veil.a*1.14)*(0.34+1.48*key);
+			// A chip can be seen through the table. Its shell-like
+			// ridges interrupt the return even on the opposite side.
+			for (int j = 0; j < break_count; j++) {
+				if (dot(plane,break_axis[j].xyz) < 0.999) continue;
+				vec3 q = (p-breaks[j].xyz)/breaks[j].w;
+				vec2 uv = vec2(q.x+0.41*q.y,q.z-0.7*q.y);
+				vec4 flaw = textureLod(skin,uv*0.19+fract(seed),1.85);
+				float ridge = abs(fract(1.7*length(uv+vec2(0.39,-0.72))+0.8*flaw.b)-0.25);
+				sum += energy*(0.035+0.32*flaw.b+0.24*(1.0-smoothstep(0.01,0.17,ridge)));
+			}
 			energy *= 0.34;
 		} else if (k > 0.0) {
 			float ct = sqrt(k);
@@ -188,7 +207,7 @@ vec3 interior(vec3 p, vec3 incident, vec3 n, mat3 world, vec3 dye) {
 	light.g = channel(p,incident,n,world,index,vec3(0,1,0));
 	light.b = channel(p,incident,n,world,index+spread,vec3(0,0,1));
 	vec3 tint = pow(max(dye,vec3(0.006)),vec3(0.4));
-	return light * (0.7*tint + 0.23) * (1.01-0.57*pale) + tint*0.006;
+	return light * (0.65*tint + 0.28) * (1.01-0.57*pale) + tint*0.006;
 }
 
 // A phantom is a smaller crystal buried by a later growth phase. Clip
@@ -246,7 +265,8 @@ vec3 raw_crystal(vec3 p, vec3 n, vec3 view, mat3 world, vec3 dye, float perimete
 	vec3 inside = refract(incident,normalize(mix(n,normal_m,0.16)),0.64);
 	float depth;
 	int hit = next_face(p,inside,depth);
-	vec3 rear = hit < 0 ? -n : normalize(shell[hit].xyz);
+	vec3 rear = -n;
+	if (hit >= 0) rear = normalize(shell[hit].xyz);
 	depth = min(depth,3.8);
 	vec3 exit_p = p+inside*depth;
 	vec3 key = normalize(vec3(-0.67,0.82,0.49));
@@ -360,7 +380,7 @@ void fragment() {
 	vec3 refl = reflect(-view, wn);
 	float rim = 1.0 - clamp(dot(view, wn), 0.0, 1.0);
 	vec3 dye = pigment(point);
-	float edge = 1.0 - smoothstep(0.0, 0.008, UV.x);
+	float edge = 1.0 - smoothstep(0.0, clamp(fwidth(UV.x)*1.25,0.006,0.017), UV.x);
 	vec3 c;
 	if (UV.y < 0.5 || UV.y > 1.5) {
 		// Work in the local tangent frame of this growth face.
@@ -384,36 +404,50 @@ void fragment() {
 		float glitter = smoothstep(0.76,0.98, dot(refl,vec3(-0.54,0.77,0.34)));
 		c += edge * (0.008 + 0.14 * max(refl.y, 0.0) + glitter * 0.71);
 		if (display > 0.0) {
-			// Light the crown on both the bench and the card. Only the
-			// initial move through the lamp is driven by the reveal.
-			vec3 pos = world * point;
+			vec3 pos = world*(point+vec3(0,0.27,0));
 			float band = abs(pos.x - pos.y*0.43 - mix(-2.2,2.2,sweep));
-			float ribbon = 1.0 - smoothstep(0.0,0.21,band);
+			float ribbon = 1.0-smoothstep(0.0,0.25,band);
 			vec3 key = normalize(vec3(-0.57+0.18*sin(TIME*1.6),0.73,0.44));
-			float glint = smoothstep(0.966,0.999,dot(normalize(refl + 0.18 * pos),key));
-			c += (vec3(1.0,0.86,0.63) * (ribbon * (0.12 + glitter*0.82 + edge) + glint*0.78)
-				+ c*0.18 + edge * vec3(0.041,0.062,0.09)) * display;
+			float glint = smoothstep(0.986,0.999,dot(normalize(refl + 0.34*pos),key));
+			vec3 delta = normalize(refl-0.45*pos)-normalize(vec3(0.62,0.53,0.58));
+			vec2 spike = abs(vec2(delta.x+0.26*delta.y,delta.y-0.26*delta.x));
+			float pin = (1.0-smoothstep(0.0,0.009,min(spike.x,spike.y)))
+				* (1.0-smoothstep(0.0,0.104,length(delta)));
+			pin += 1.0-smoothstep(0.0,0.029,length(delta));
+			float gleam = pow(max(0.0,dot(refl,normalize(vec3(0.35,0.83,0.46)))),8.0);
+			vec3 pearl = vec3(1.0,0.89,0.71);
+			c += (pearl*(ribbon*(0.047+glitter*0.6+edge*1.9) + glint*0.29)
+				+ vec3(0.75,0.87,1.0)*(pin*0.86 + edge*(0.036+gleam*0.69))
+				+ c*0.21 + pow(max(dye,vec3(0.006)),vec3(0.39))*0.008) * display;
 		}
 		if (face >= fresh && polish < 1.0) {
-			// The lap leaves parallel arcs in a veil of wet powder. The
-			// veil clears behind a narrow travelling specular reflection.
-			vec3 pos = world * point;
-			float across = pos.x + pos.y * 0.37 - pos.z * 0.23;
-			float d = across - mix(-1.96,1.96,polish);
-			float scratch = pos.y * 0.85 + pos.x * (0.18*pos.x + 0.19) + pos.z*0.41;
-			vec4 grit = texture(skin, vec2(pos.x * 0.067, scratch * 0.67) + fract(seed));
-			float fines = texture(skin,point.xy * 0.73 + point.z*0.44).b;
-			float groove = smoothstep(0.48,0.69,grit.g + 0.07 * sin(scratch*97.0 + 6.0*grit.b));
-			float coat = smoothstep(-0.28,0.25,d + 0.36*(grit.b-0.5));
-			float streak = 1.0 - smoothstep(0.0,0.12,abs(d));
-			float clean = step(0.99, stroke_score);
-			float chip = 1.0 - step(0.5, stroke_score);
-			vec3 powder = mix(dye * 0.34,vec3(0.69,0.74,0.78),0.11 + 0.29*grit.b + 0.21*groove + 0.22*fines);
-			powder *= 0.26 + 0.39 * (1.0-rim) + 0.26 * grit.r;
-			c = mix(c, powder, coat * (0.93-0.24*chip));
-			vec3 hot = mix(vec3(0.52,0.76,1.0), vec3(1.0,0.84,0.45),clean);
-			hot = mix(hot,vec3(1.0,0.09,0.017),chip);
-			c += hot * (streak * (0.49 + clean*1.65) + edge*0.45*coat);
+			// Grooves and beads are in the facet's tangent frame. The
+			// advancing wet edge crosses the whole polygon, however narrow.
+			vec3 u = normalize(cross(abs(n.y) < 0.96 ? vec3(0,1,0) : vec3(1,0,0),n));
+			vec3 v = cross(n,u);
+			vec2 local = vec2(dot(point,u),dot(point,v));
+			float arc = local.y + local.x*(0.14*local.x+0.08);
+			vec4 grit = texture(skin,vec2(local.x*0.063,arc*0.56)+fract(seed));
+			vec4 grain = texture(skin,local*0.62+fract(seed*1.41));
+			float wash = 0.11*(grain.b-0.36) + 0.087*(grit.b-0.44) + 0.046*sin(arc*6.8+seed);
+			float front = UV2.y + wash - mix(-0.2,1.26,polish);
+			float clear = 1.0-smoothstep(-0.121,0.072,front);
+			float sand = smoothstep(0.39,0.76,grit.g + 0.074*sin(arc*113.0+grit.b));
+			float furrow = smoothstep(0.51,0.78,grit.r+0.24*grit.b);
+			float skim = 1.0-smoothstep(0.004,0.042,abs(front));
+			float roll = 1.0-smoothstep(0.0,0.135,abs(front+0.011));
+			float clean = step(0.99,stroke_score);
+			float chip = 1.0-step(0.5,stroke_score);
+			vec3 powder = mix(dye*0.24,vec3(0.7,0.78,0.84),0.073+0.23*grit.b+0.19*sand+0.21*grain.b);
+			powder *= 0.33+0.21*(1.0-rim)+0.29*grit.r;
+			powder += vec3(0.52,0.65,0.84)*furrow*(0.067+grain.b*0.11);
+			c = mix(c,powder,(1.0-clear)*(0.93-0.22*chip));
+			vec3 hot = mix(vec3(0.56,0.83,1.0),vec3(1.0,0.74,0.32),clean);
+			hot = mix(hot,vec3(1.0,0.1,0.018),chip);
+			float sparkle = smoothstep(0.54,0.81,grain.r+0.17*grit.g);
+			float meniscus = skim*(0.21+0.72*clean)*(0.47+furrow*0.46+sparkle);
+			c += hot*(meniscus+roll*roll*(0.11+0.65*sparkle) + edge*0.26*(1.0-clear));
+			c += (vec3(0.4,0.61,1.0)+dye)*roll*clear*furrow*0.27;
 		}
 	}
 	// Short white feathers extend beyond the permanent fracture lip.

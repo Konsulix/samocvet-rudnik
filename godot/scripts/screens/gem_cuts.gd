@@ -302,7 +302,8 @@ static func shave(stock: Array, planes: Array[Vector4]) -> Array:
 
 ## A fan per face. UV.x measures distance from the outer edge (zero
 ## along the perimeter only), UV.y is rough / polished / broken.
-## The second UV identifies a fresh face during the polishing stroke.
+## UV2.x identifies a fresh face. UV2.y measures travel across just
+## that polygon, so a narrow star gets the full polishing stroke too.
 static func surface(fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -313,8 +314,16 @@ static func surface(fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array
 		if poly.size() < 3: continue
 		var n := Vector3(planes[i].x, planes[i].y, planes[i].z)
 		var c := Vector3.ZERO
-		for p in poly: c += p
+		var axis := (Vector3.UP if absf(n.y) < 0.96 else Vector3.RIGHT).cross(n).normalized()
+		var lo := INF
+		var hi := -INF
+		for p in poly:
+			c += p
+			var x := axis.dot(p)
+			lo = minf(lo,x)
+			hi = maxf(hi,x)
 		c /= poly.size()
+		var width := maxf(hi-lo,0.00001)
 		for j in poly.size():
 			var a := poly[j]
 			var b := poly[(j + 1) % poly.size()]
@@ -326,9 +335,10 @@ static func surface(fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array
 			uv.append(Vector2(area / a.distance_to(b), kinds[i]))
 			uv.append(Vector2(0, kinds[i]))
 			uv.append(Vector2(0, kinds[i]))
-			for k in 3:
-				normals.append(n)
-				uv2.append(Vector2(i, 0))
+			for k in 3: normals.append(n)
+			uv2.append(Vector2(i,(axis.dot(c)-lo)/width))
+			uv2.append(Vector2(i,(axis.dot(a)-lo)/width))
+			uv2.append(Vector2(i,(axis.dot(b)-lo)/width))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -341,7 +351,8 @@ static func surface(fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array
 
 ## The rasterizer and the internal rays see the same convex solid. Keep
 ## frosted exits first so the shader can scatter rays that hit any uncut
-## skin or chip. A buried plane can never be the first exit.
+## skin or chip. A buried plane can never be the first exit. Current
+## maxima are 13 rough planes, 97 cuts and 3 chips within shell[128].
 static func set_shell(mat: ShaderMaterial, fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array) -> void:
 	var scars := PackedVector4Array()
 	var axes := PackedVector4Array()
