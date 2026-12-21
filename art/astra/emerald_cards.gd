@@ -1,5 +1,5 @@
 ## One window for a batch of full, unmodified game cards.
-## -s <absolute path> -- save=... quiet area=0 dest=... cards=7,life22,43_65
+## -s <absolute path> -- save=... quiet area=1 dest=... cards=7,life25,43_65,grow22
 extends SceneTree
 
 var stone: Node3D
@@ -23,7 +23,7 @@ func _run() -> void:
     var path_script: String=get_script().resource_path.get_base_dir().path_join("emerald_reveal.gd")
     var adapter := load(path_script) as GDScript
     for job in cards:
-        var key := job.trim_prefix("life").trim_prefix("pins")
+        var key := job.trim_prefix("life").trim_prefix("pins").trim_prefix("grow")
         var sd := int(key.get_slice("_",0))
         var integrity := int(key.get_slice("_",1)) if "_" in key else 100
         stone=null
@@ -58,7 +58,7 @@ func _run() -> void:
                 event.position=Vector2(193,361)
                 event.global_position=event.position
                 root.push_input(event,true)
-            await create_timer(5.58).timeout
+            await create_timer(5.58 if job.begins_with("grow") else 9.16).timeout
             for part in stone.get_children():
                 if part.has_meta("sprout"):
                     print("BUD ",part.material_override.get_shader_parameter("grow_h"))

@@ -1,6 +1,7 @@
 // The radius is one, with Y along the c axis. Every test is clipped
 // against the first glass segment (including the rock and all fresh cuts).
 uniform vec3 beryl_side;
+uniform float wheel_level;
 uniform vec4 halite;
 uniform mat3 salt_axes;
 
@@ -43,7 +44,7 @@ mat3 pocket_frame() {
 // corners of an early hexagon and fan out as the sector expands.
 vec3 trapiche(vec3 body, vec3 p, vec3 ray, float reach, vec3 dye, float h,
               float seed, float lod) {
-    float plane=h-min(0.167,0.27*h);
+    float plane=wheel_level;
     float t=meet(p,ray,vec3(0.016,1,-0.032),plane);
     if (t<=0.0 || t>=reach) return body;
     vec3 q=p+ray*t;

@@ -219,9 +219,15 @@ void fragment() {
         float rough=clamp(0.19+0.56*grit.b+0.35*grit.a+0.43*abs(skin.g-skin.r),0.0,0.91);
         vec3 fresh=vec3(0.068)+tint*(0.36+0.26*grit.b);
         fresh*=(0.22+key)*(0.47+0.76*skin.b+0.18*step_lip);
-        body=mix(body,fresh,rough)+vec3(0.037,0.041,0.039)*step_lip*key;
+        if (heart==1 && id==0) rough*=0.69;
+        body=mix(body,fresh,rough)+vec3(0.029,0.032,0.031)*step_lip*key;
     }
     float foot=rooted ? smoothstep(-0.025,0.57*radius,site.y-elevation(site)) : 1.0;
     ALBEDO=((1.0-fresnel)*body+gloss)*(0.27+0.73*foot);
-    if (grow_on>0.5) ALBEDO+=sprout_light(site,graze+nick,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
+    if (grow_on>0.5) {
+        float pulse=step(0.0,bud_flash)*(1.0-smoothstep(2.71,4.23,bud_flash));
+        float hot=max(pulse,smoothstep(0.0,0.38,grow_heat));
+        vec3 light_bud=sprout_light(site,graze+nick,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
+        ALBEDO+=light_bud*mix(0.14+0.29*seed,1.0,hot);
+    }
 }

@@ -5,7 +5,7 @@ static func show_card(sd: int,integrity: int,life: bool,labels: bool) -> void:
     var bridge := load("res://scripts/astra/our_life.gd") as GDScript
     bridge.set("forced",true)
     bridge.set("kinds",["moss","lichen","fern","flowers","fungi","flies"] if life else [])
-    var st := Stones.roll(sd,0,0.8,1)
+    var st := Stones.roll(sd,Save.area(),0.8,1)
     st.sid="emerald"
     st.kind="crystal"
     st.astra="emerald"

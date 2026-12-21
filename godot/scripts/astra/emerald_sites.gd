@@ -22,8 +22,19 @@ var texel: float
 
 func _init(group: Cluster) -> void:
     bed=group.bed
-    cover.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*group.glass.positions)
-    for gem in group.bodies: hulls.append(gem.hull)
+    var raw := PackedVector3Array()
+    for gem in group.bodies:
+        hulls.append(gem.hull)
+        for face in gem.coat.growth_faces:
+            var a := gem.world(face[0])
+            var b := gem.world(face[1])
+            for i in range(2,face.size()):
+                var c := gem.world(face[i])
+                raw.append(a*MAG)
+                raw.append(c*MAG)
+                raw.append(b*MAG)
+                b=c
+    cover.create_from_faces(raw)
     texel=bed.rect.size[bed.rect.size.min_axis_index()]/float(RES)
     mask=bed.relief.duplicate()
     _measure()

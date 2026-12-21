@@ -71,7 +71,7 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
         grown[form]=[gem.pin(Vector3.UP*gem.half*level)]
     if not heart.is_empty():
         var target := Vector3.UP*(lead.half*0.13)
-        if plan.heart==1: target=Vector3.UP*(lead.half*0.91)
+        if plan.heart==1: target=Vector3.UP*lead.wheel()
         if root is Enhydro:
             root.shape(lead.specimen_planes(),lead.radius,0.73,plan.tint,plan.hand,lead.frame)
             root.crystallise(seed_v)
@@ -184,6 +184,7 @@ static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
     if u.length_squared()<0.5: u=Vector3.RIGHT
     mat.set_shader_parameter("beryl_side",u)
     match plan.heart:
+        1: mat.set_shader_parameter("wheel_level",lead.wheel())
         5: mat.set_shader_parameter("phantom_style",int(plan.tint<0.44))
         6: Dendrite.bind(mat,plan.sd,STYLE.inkspots)
         7: Recipe.Iris.bind(mat,"veils","silk_map")
@@ -207,8 +208,11 @@ static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
 
 static func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float,
         plan: Recipe) -> MeshInstance3D:
-    var gem := Prism.new(rng.randi(),Vector3.ZERO,Vector3.UP,length,r,rng.randf()*TAU,
-            rng.randf_range(0.25,0.84),0,false)
+    var split := Recipe.stream(rng.randi(),0x6da21f)
+    var axis := Vector3(split.randf_range(-0.09,0.1),1,split.randf_range(-0.055,0.045))
+    var gem := Prism.new(split.randi(),Vector3.ZERO,axis,length*split.randf_range(0.86,1.03),
+            r*split.randf_range(0.77,0.985),rng.randf()*TAU,rng.randf_range(0.19,0.89),
+            int(split.randf()<0.45),false)
     var bud := Batch.new()
     gem.emit(bud,0)
     var pieces: Array[Prism]=[gem]

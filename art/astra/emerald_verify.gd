@@ -1,4 +1,4 @@
-## Headless integration audit. -- first last [condition] [verbose]
+## Headless integration audit. -- first last [condition] [verbose] [gene=...] [grades]
 ## All mesh inspection here is a test of the result, outside build().
 extends SceneTree
 
@@ -97,14 +97,19 @@ func _test(integ: int,verbose: bool) -> void:
             ((mass.rock>0.0)!=free) and is_finite(mass.span+mass.units+mass.min+mass.rock),"mass")
     var tris := 0
     var bases := 0
+    var coating := 0
     var crystals := 0
     for node in obj.get_children():
         if node is MeshInstance3D:
-            tris+=_faces(node.mesh)
+            var solid := _faces(node.mesh)
+            tris+=solid
+            if node.get_meta("gene","") in ["druzy","silver"]: coating+=solid
             if node.has_meta("base"): bases+=1
             if node.has_meta("crystal"): crystals+=1
         elif node is MultiMeshInstance3D:
             tris+=node.multimesh.instance_count*_faces(node.multimesh.mesh)
+    if keys.has("druzy") or keys.has("silver"):
+        _require(coating>0,"empty coating")
     _require(bases==int(not free) and crystals>=1,"base and crystal tags")
     _require(tris>0 and tris<200000,"triangle budget "+str(tris))
     if tris>max_faces.x: max_faces=Vector2i(tris,sd)
@@ -123,7 +128,7 @@ func _test(integ: int,verbose: bool) -> void:
             _on_rock(top,row[0],row[1])
             _require(row[2]>0.0,"clearance")
     checked+=1
-    if verbose or sd%100==0: print("TEST ",sd," ms ",ms," tris ",tris," area ",area.size()," sites ",spots.size())
+    if verbose or sd%100==0: print("TEST ",sd," ms ",ms," tris ",tris," area ",area.size()," sites ",spots.size()," coat ",coating)
     obj.free()
     _slot()
 
@@ -131,10 +136,16 @@ func _init() -> void:
     var args := OS.get_cmdline_user_args()
     var first := int(args[0]) if args.size()>0 else 1
     var last := int(args[1]) if args.size()>1 else 48
+    var only := ""
+    for arg in args:
+        if arg.begins_with("gene="): only=arg.trim_prefix("gene=")
     for i in range(first,last+1):
         sd=i
+        if only!="" and not Stone.genes(sd).has(only): continue
         if args.has("wet") and not Stone.genes(sd).has("enhydro"): continue
-        _test(int(args[2]) if args.size()>2 else 100,args.has("verbose"))
+        if args.has("grades"):
+            for integ: int in [100,80,60,30]: _test(integ,args.has("verbose"))
+        else: _test(int(args[2]) if args.size()>2 else 100,args.has("verbose"))
     print("CHECKED ",checked," MAX_TRIANGLES ",max_faces," MAX_MS ",max_time,
             " MEAN_MS ",total/maxi(checked,1)," MIN_SLOT ",narrow," SUPPORTS ",sites," WET ",wet," ERRORS ",errors)
     quit(int(errors>0))

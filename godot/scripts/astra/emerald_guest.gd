@@ -44,11 +44,12 @@ func _init(plan: Recipe,host: Bed,site: Array) -> void:
             distance=offset.length()
         var reach := extent*(1.0-distance)
         var axis := Vector3(bias+_f(-0.25,0.25),1,_f(-0.32,0.26)).normalized()
+        if kind==2: axis=axis.lerp(site[1],0.55).normalized()
         var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,angle+_f(-0.85,0.85))
         var begin := batch.positions.size()
         var previous := score
         if kind==2:
-            _book(anchor,frame,reach,tone,i==0)
+            _book(anchor,frame,reach,tone,i==0,site[1])
             _fit(begin,anchor,reach,score>previous)
             continue
         var r := reach*(_f(0.49,0.553) if i==0 else _f(0.365,0.517))
@@ -89,15 +90,24 @@ func _nick(hull: Poly) -> void:
         var n := Vector3(_f(-1,1),_f(0.28,1.0),_f(-1,1)).normalized()
         hull.cut(n,hull.support(n)-_f(0.14,0.39))
 
-func _book(p: Vector3,frame: Basis,room: float,tone: float,first: bool) -> void:
+func _book(p: Vector3,frame: Basis,room: float,tone: float,first: bool,support: Vector3) -> void:
     var angle := _f(0.37,0.84)
-    frame=frame*Basis(Vector3.RIGHT,angle)
+    var merit := -INF
+    var best := frame
+    for tilt: float in [angle,-angle,0.58*angle,-0.58*angle]:
+        var turn := frame*Basis(Vector3.RIGHT,tilt)
+        var face := turn.y.dot(Prism.VIEW)
+        var value := 0.68*turn.y.dot(support)-absf(face-0.44)
+        if value>merit:
+            merit=value
+            best=turn
+    frame=best
     var pages := rng.randi_range(5,9) if first else rng.randi_range(3,5)
     var r := room*_f(0.74,0.811)
     var twist := _f(-0.16,0.18)
-    var height := -0.043
+    var height := -0.021
     for i in pages:
-        var half := _f(0.024,0.069)
+        var half := _f(0.029,0.075)
         var spread := _f(0.81,1.0)*(1.0-0.18*float(i)/pages)
         var axis := frame*Basis(Vector3.UP,i*twist+_f(-0.051,0.052))
         var at := p+frame*Vector3(_f(-0.068,0.066),height+half,_f(-0.06,0.064))*r
@@ -108,7 +118,7 @@ func _book(p: Vector3,frame: Basis,room: float,tone: float,first: bool) -> void:
             plate.cut(Vector3(cos(a),0,sin(a)),_f(0.77,1.071))
         plate.cut(Vector3(_f(-1,1),0.21,1).normalized(),_f(0.649,1.0))
         _emit(plate,shape,at,axis,r,p.y,tone)
-        height+=1.92*half
+        height+=1.96*half
     bed.shadow(p,r*1.41)
 
 func _emit(shape: Poly,form: Basis,at: Vector3,frame: Basis,r: float,y0: float,tone: float) -> void:

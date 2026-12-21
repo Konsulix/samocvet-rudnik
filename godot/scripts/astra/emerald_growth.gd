@@ -41,6 +41,17 @@ static func coat(root: Node3D,group: Cluster,sites: Sites,grown: Dictionary) -> 
         var windows := {}
         if heart!="": windows[heart]=grown[heart][0][0]
         var dust := Druzy.new(plan.sd,grains,surfaces,windows,SUGAR,sites.occupied,sites.visible)
+        if dust.durable<35 or dust.pin.is_empty():
+            # A sloping prism can lose every upward face in a single blow.
+            # Survey the old lateral faces too, protecting the same window.
+            var low := SUGAR.duplicate()
+            low.slope=-0.76
+            low.front=0.075
+            var spare := Batch.new()
+            var flank := Druzy.new(plan.sd,spare,surfaces,windows,low,sites.occupied,sites.visible)
+            if not flank.pin.is_empty() and (dust.pin.is_empty() or flank.durable>dust.durable):
+                grains=spare
+                dust=flank
         pin=dust.pin
     else:
         var ore := Silver.new(plan.sd,grains,METAL,bed.slab,bed.frame,bed.span.y,bed.slope,

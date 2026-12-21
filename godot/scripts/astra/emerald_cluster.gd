@@ -49,6 +49,9 @@ func _add(foot: Vector3, dir: Vector3, length: float, r: float, roll: float,
     var exposure := plan.wear
     if i>0: exposure=clampf(plan.wear*_f(0.65,1.22)+_f(0.11,0.37),0.17,0.97)
     var level := stage if i==0 else (maxi(0,stage-1) if r>0.20 else 0)
+    if plan.form==Form.SCROLL and i>0:
+        var protection := Recipe.stream(plan.sd,0x670c83+i*761).randf()
+        level=maxi(0,level-int(protection<0.73)-int(protection<0.34))
     if i and r<0.17:
         # Weathered, interrupted ends on the youngest generation.
         level=int(exposure>0.40)+int(exposure>0.76)
@@ -58,7 +61,7 @@ func _add(foot: Vector3, dir: Vector3, length: float, r: float, roll: float,
         joint=Vector2(0.18,1.0)
     if plan.form==Form.FREE and i==0: joint=Vector2(0.63,0.38)
     var gem := Prism.new(plan.sd ^ (0x963b49+i*6721),foot,dir,length,r,roll,
-            exposure,level,double_end,shoulder,joint)
+            exposure,level,double_end,shoulder,joint,plan.deposit=="druzy")
     bodies.append(gem)
 
 func _root(x: float,z: float, lean: float, slope: float, length: float, radius: float,

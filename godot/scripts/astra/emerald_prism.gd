@@ -27,7 +27,6 @@ var body := Poly.new()
 var scars := PackedVector4Array()
 var coat: Facets
 var hull := PackedVector2Array()
-var tip: Vector3
 var rng := RandomNumberGenerator.new()
 
 func _f(a: float,b: float) -> float:
@@ -35,7 +34,7 @@ func _f(a: float,b: float) -> float:
 
 func _init(seed_v: int, foot: Vector3, direction: Vector3, length: float, size: float,
         roll: float, weather: float, damage: int, double_end: bool,collar := 0.0,
-        socket := Vector2.ZERO) -> void:
+        socket := Vector2.ZERO,with_coat := false) -> void:
     rng.seed=seed_v
     var axis := direction.normalized()
     frame=Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
@@ -72,22 +71,32 @@ func _init(seed_v: int, foot: Vector3, direction: Vector3, length: float, size: 
             var apothem := plus[i] if sign_v>0 else minus[i]
             body.cut(Vector3.UP+n*0.74,half+0.74*apothem-top)
             body.cut(Vector3.DOWN+n*0.83,half+0.83*apothem-bottom)
+    # The planting field and the dust predate the blow. Start them from
+    # these original faces so losing a corner does not replant the ledges.
     var intact := body.planes.size()
-    _break(damage)
     coat=Facets.new(center,frame,radius)
     var outline := PackedVector2Array()
-    var high := -INF
     for i in body.faces.size():
         var face := body.faces[i]
         if face.size()<3: continue
-        if i<intact: coat.add(face,body.planes[i].normal)
+        coat.add(face,body.planes[i].normal)
         for corner in face:
             var site := world(corner)
             outline.append(Vector2(site.x,site.z))
-            if corner.y>high:
-                high=corner.y
-                tip=site
     hull=Geometry2D.convex_hull(outline)
+    if with_coat:
+        var state := rng.state
+        var growth := body
+        body=Poly.new()
+        body.planes=growth.planes.duplicate()
+        body.faces=growth.faces.duplicate()
+        _break(3)
+        coat.deepest.append_array(body.planes.slice(intact))
+        body=growth
+        scars.clear()
+        rng.state=state
+    _break(damage)
+    coat.planes.append_array(body.planes.slice(intact))
     # end index, start of the fresh cleavage faces
     cap_index=ends
     break_index=intact
@@ -115,15 +124,25 @@ func _break(stage: int) -> void:
     # A stone can be pristine yet have a rough patch left by growth.
     var young_notch := _f(0,1)<0.42+0.43*wear
     if stage>0 or young_notch:
-        var notch := _f(0.025,0.13) if stage==0 else _f(0.304,0.46)
-        _strike(flank+Vector3.UP*_f(0.71,1.31),notch*minf(1.0,half*1.41))
+        var notch := _f(0.025,0.12) if stage==0 else _f(0.286,0.415)
+        _strike(flank+Vector3.UP*_f(0.71,1.31),notch*clampf(half*0.70,0.53,1.0))
     if stage>=2:
         var side := front.rotated(Vector3.UP,turn*_f(0.19,0.52))
         var depth := _f(0.49,0.73) if stage==2 else _f(0.67,1.04)
-        _strike(side+Vector3.UP*_f(0.87,1.52),depth*minf(1.0,half))
+        _strike(side+Vector3.UP*_f(0.87,1.52),depth*clampf(half*0.82,0.56,1.0))
     if stage==3:
         var shoulder := front.rotated(Vector3.UP,-turn*_f(0.75,1.36))
         _strike(Vector3.UP+shoulder*_f(0.39,0.82),0.57*half+minf(0.45,half*0.42))
+
+# Trapiche sectors continue towards the base. Sample the shallowest
+# transverse section whose central ring survived the actual damage.
+func wheel() -> float:
+    var level := half-minf(0.167,0.27*half)
+    for cut in scars:
+        if cut.y<0.09: continue
+        var margin := 0.14+0.38*Vector2(cut.x,cut.z).length()
+        level=minf(level,(cut.w-margin)/cut.y)
+    return maxf(level,-half*0.21)
 
 func world(p: Vector3) -> Vector3:
     return center+frame*(p*radius)

@@ -67,7 +67,9 @@ void fragment() {
             tint=mix(vec3(0.288,0.326,0.359),vec3(0.634,0.389,0.181),COLOR.r);
             float blade=0.16+0.76*abs(n.y)+0.37*COLOR.b;
             brightness*=blade*(0.36+0.84*salt)*(0.43+0.87*patch.b);
-            brightness+=patch.a*0.26+0.112*COLOR.a+0.10*step(0.54,salt);
+            float grain=smoothstep(0.29,0.74,patch.b+0.37*patch.a);
+            brightness*=0.69+0.56*grain;
+            brightness+=patch.a*0.29+0.126*COLOR.a+0.14*step(0.54,salt);
         }
         vec3 metal=tint*(brightness+min(white,vec3(1.7))*0.39+0.24*edge);
         metal+=vec3(0.048,0.159,0.094)*smoothstep(0.28,0.71,-mirror.x)*(1.0-patch.b);
