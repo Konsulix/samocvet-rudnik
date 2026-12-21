@@ -173,15 +173,18 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.tide: chips.tide = "Inner tide"
     if g.maw: chips.maw = "Bite down"
     var growth := Growth.new()
+    root.set_meta("survey_crystals",[])
     growth.grow(sd,g,scan,hand,pose,root,marks)
     if growth.rock: growth.rock_volume = growth.rock.finish(root,g.mineral,ore[3])
     marks.mineral = marks.form
     if chips.has(ore[1]): marks[ore[1]] = marks.get("rare",marks.form)
     marks.erase("rare")
     material.set_shader_parameter("fault",growth.fault)
+    var plumes := PackedVector3Array()
     if g.skin=="feathers" and g.feather_k>0:
         var coat := preload("res://scripts/astra/skull_feathers.gd").new()
         coat.dress(root,growth,light.cranium,material)
+        for i in coat.indices: plumes.append(coat.mesh.positions[i])
     var fronts := {}
     if share>0.0 and share<1.0:
         fronts = preload("res://scripts/astra/skull_front.gd").spread(growth,light,share)
@@ -203,7 +206,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     for key in marks.keys():
         if not chips.has(key): marks.erase(key)
     root.set_meta("grown",marks)
-    root.set_meta("astra_life_applied",true)
+    preload("res://scripts/astra/skull_life.gd").publish(root,growth,plumes)
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.34 if not lm.get("mount",false) else 0.21)

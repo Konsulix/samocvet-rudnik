@@ -77,6 +77,9 @@ class Field:
         if not root.has_meta("life_field"): return
         var data: Dictionary = root.get_meta("life_field")
         root.remove_meta("life_field")
+        if data.has("outlines"):
+            for poly: PackedVector2Array in data.outlines: add(poly)
+            return
         measured_base=data.get("measured_base",false)
         shelves=data.get("shelves",false)
         flower_limit=data.get("flower_limit",0)
@@ -291,7 +294,7 @@ func separate(found: Array, p: Vector3, wings: float) -> bool:
         if p.distance_to(site[0])<wings*0.65: return false
     return true
 
-func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Array) -> Array:
+func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Array, bone := false) -> Array:
     index(parts)
     plants=obstacles
     for box: AABB in plants: top=maxf(top,box.end.y)
@@ -323,6 +326,19 @@ func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Ar
     for i in maxi(rock.size(),green.size()):
         if i<green.size(): found.append(green[i])
         if i<rock.size(): found.append(rock[i])
+    # For skulls the first surface is the cranium. Keep all other
+    # triangles in the clearance test, without offering crystal seats.
+    if bone:
+        var seats := 0
+        for i in 48:
+            var az := (1 if i%2 else -1)*ceili((i%16)*0.5)*TAU/16
+            var n := Vector3(sin(az),[0.84,0.44,1.66][i/16],cos(az)).normalized()
+            var p := support(0,parts[0].size(),n)
+            if separate(found,p,wings) and clear(p,n,radius):
+                found.append([p,n,"bone"])
+                seats+=1
+                if seats==3: break
+        return found
     # Visit a crystal once per circuit, even when the rock has only one
     # exposed ledge. Alternate rock and plants before returning to the peak.
     if not found.is_empty():

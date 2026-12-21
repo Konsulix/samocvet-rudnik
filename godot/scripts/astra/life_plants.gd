@@ -619,6 +619,16 @@ func reserve(root: Node3D) -> void:
         sites=free
 
 func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> void:
+    if root.get_meta("skull_genes",{}).get("show","")=="loose":
+        if "moss" in kinds or "lichen" in kinds:
+            moss=Moss.new()
+            preload("res://scripts/astra/skull_moss.gd").patch(root,sd,moss,"lichen" in kinds)
+            if moss.patches: counts.moss=moss.patches
+            if moss.lichens: counts.lichen=moss.lichens
+            pins=moss.pins
+            tips=moss.tips
+            obstacles=moss.obstacles
+        return
     var spots: Array = root.get_meta("life_spots",[])
     var area: Array = spots if sparse else root.get_meta("life_area",spots)
     # The sparse seats were protected before the grain scatter. Some
@@ -651,7 +661,7 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         field.ceiling=rock_box.end.y+rock_width*0.056
         # A steep sheet of schist presents its crown to the camera.
         # Looking straight down would reduce that entire face to a line.
-        if rock_box.size.y>rock_width*0.86 and rock_box.size.y>rock_box.size.z*1.35:
+        if not root.has_meta("skull_genes") and rock_box.size.y>rock_width*0.86 and rock_box.size.y>rock_box.size.z*1.35:
             field.chart=Basis(Vector3.RIGHT,1.08)
     if kinds.any(func(k): return k in ["fern","fronds","flowers","fungi","mushrooms","moss","lichen"]):
         field.collect(root)
