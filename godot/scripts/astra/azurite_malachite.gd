@@ -35,7 +35,7 @@ func _init(sd: int, sites: Sites, sun: bool, wear: float) -> void:
         var a := i*2.39
         var v := (axis*cos(a)*2.1+axis.orthogonal()*sin(a))*size*t
         var at := bed.point(q.x+v.x,q.z+v.y)
-        if not at.is_finite(): continue
+        if not at.is_finite() or at.y<q.y-0.18: continue
         var p := bed.frame*at
         var r := size*(1.0-0.63*t)*_f(0.78,1.17)
         if i==0: r=size
@@ -55,15 +55,57 @@ func _init(sd: int, sites: Sites, sun: bool, wear: float) -> void:
         var t := _f(-2.87,2.93)
         var offset := axis*size*t+axis.orthogonal()*size*_f(-1.5,1.5)
         var at := bed.point(q.x+offset.x,q.z+offset.y)
-        if not at.is_finite(): continue
+        if not at.is_finite() or at.y<q.y-0.17: continue
         var p := bed.frame*at
         var r := size*_f(0.08,0.29)
         basis=bed.frame*Basis(Vector3.UP,t)
         _lobe(p,r,false,7)
         bed.press(p,r)
+    if style<0.76: _replace(sites,sun)
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
+
+# Early green alteration advances onto the nearest exposed blue face.
+# Pick a vein at the contact, then measure each attachment separately:
+# crossing a discontinuity in depth ends that branch of the crust.
+func _replace(sites: Sites, sun: bool) -> void:
+    var blue := sites.body
+    var target := home+bed.frame.y*size*(0.6 if sun else 1.48)
+    var best := -0.69
+    var anchor := Vector3.INF
+    for i in range(0,blue.positions.size(),3):
+        var face := blue.normals[i]
+        var facing := face.dot(Sites.VIEW)
+        if facing<0.18: continue
+        var p := (blue.positions[i]+blue.positions[i+1]+blue.positions[i+2])/3.0
+        var h := bed.frame.y.dot(p)
+        if h<0.04 or h>0.52: continue
+        var score := 0.19*facing-p.distance_to(target)
+        if score>best and sites.visible(p+face*0.0007):
+            anchor=p
+            best=score
+    if not anchor.is_finite(): return
+    var across := Vector3.RIGHT if anchor.x<0.0 else Vector3.LEFT
+    var axis := (Vector3.UP*_f(0.37,1.1)+across*_f(-0.15,0.87)).normalized()
+    var lateral := axis.cross(Sites.VIEW).normalized()
+    var count := rng.randi_range(16,28)
+    var crest := size*_f(0.33,0.62)
+    for j in count:
+        var t := sqrt(float(j)/count)
+        var a := 2.396*j
+        var q := anchor+size*t*(axis*(sin(a)*1.32+0.38)+lateral*cos(a)*0.63)
+        var hit := sites.cover.intersect_segment((q+Sites.VIEW*0.172)*Sites.SCALE,(q-Sites.VIEW*0.196)*Sites.SCALE)
+        if hit.is_empty(): continue
+        var point: Vector3=hit.position/Sites.SCALE
+        var normal: Vector3=hit.normal
+        if normal.dot(Sites.VIEW)<0.14 or not sites.visible(point+normal*0.001): continue
+        var r := crest*_f(0.58,1.17)*(1.0-0.76*t)
+        basis=Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.UP,a)
+        var center := point+normal*r*0.14
+        var section := j==0 or rng.randf()<0.16
+        _lobe(center,r,section,11 if j<5 else 7)
+        if j==0 or j==3: _spray(center,r,section,false)
 
 func _landing(sites: Sites, wanted: Vector2) -> Vector3:
     var best := -INF
