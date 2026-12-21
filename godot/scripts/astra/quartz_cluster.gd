@@ -430,6 +430,24 @@ func _rutile(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("stems",stems)
     mat.set_shader_parameter("bends",bends)
 
+# The same closed points and optical planes on another mineral's ledge.
+# The host still owns the grounding, shadows, survey and mass accounting.
+func companion_piece(batch: Batch, foot: Vector3, axis: Vector3, h: float, r: float) -> void:
+    assert(points.size()<LIMIT)
+    var p := Point.new(facets,foot-axis*r,axis,facets.randf()*TAU,h+r,r,
+        facets.randf_range(0.055,0.26))
+    p.emit(batch,points.size())
+    points.append(p)
+
+func finish_companion(root: Node3D, batch: Batch, sd: int) -> void:
+    cast = 0.19
+    var zoning := RandomNumberGenerator.new()
+    zoning.seed = sd ^ 0x7f491d6
+    var zoned := zoning.randf()<0.27
+    if zoned: genes.zoned = "Zoned"
+    root.set_meta("quartz_zoned",zoned)
+    _glass(root,batch,sd)
+
 func _glass(root: Node3D, crystal: Batch, sd: int) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz
