@@ -1,10 +1,13 @@
 ## Opaque associates and faceted crystals sharing a single exposed ledge.
 extends RefCounted
 
+const Quartz := preload("res://scripts/astra/quartz_cluster.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Lode := preload("res://scripts/astra/gold_lode.gd")
 const Sites := preload("res://scripts/astra/gold_sites.gd")
 
+var quartz: Quartz
+var sample_seed: int
 var rock: Lode
 var grain := Batch.new()
 var rng := RandomNumberGenerator.new()
@@ -31,7 +34,10 @@ func _init(seed_v: int,key: String,sites: Sites) -> void:
         title = "Chrysocolla"
         _pillow(point,normal,scale_v)
     else:
-        title = "Milk quartz"
+        title = "Quartz"
+        sample_seed = seed_v
+        quartz = Quartz.new()
+        quartz.facets.seed = seed_v ^ 0x1acd510
         _spray(point,normal,scale_v)
     var local := rock.frame.transposed()*point
     rock.talus = Vector4(local.x,local.y,local.z,scale_v*(-1.0 if copper else 1.0))
@@ -50,8 +56,8 @@ func _frame(n: Vector3) -> Basis:
 
 func _spray(point: Vector3,normal: Vector3,size: float) -> void:
     var frame := _frame(normal)
-    var count := rng.randi_range(5,9)
-    var height := _f(1.05,1.30)*size
+    var count := rng.randi_range(4,6)
+    var height := _f(1.29,1.59)*size
     var first := (normal+frame.x*_f(-0.4,0.44)).normalized()
     _crystal(point,first,height,height*_f(0.201,0.285))
     pin = point+first*height*0.79
@@ -62,102 +68,16 @@ func _spray(point: Vector3,normal: Vector3,size: float) -> void:
         var h := height*_f(0.38,0.91)
         var root := _foot(point+side*height*_f(0.117,0.35))
         _crystal(root,axis,h,h*_f(0.19,0.29))
-    for j in rng.randi_range(11,25):
+    for j in rng.randi_range(5,9):
         var a := _f(0.0,TAU)
         var dir := frame.x*cos(a)+frame.z*sin(a)
         var base := _foot(point+dir*height*_f(0.19,0.69))
         var h := _f(0.11,0.38)*height
         _crystal(base,(normal+dir*_f(0.34,1.32)).normalized(),h,h*_f(0.24,0.48))
 
-# Bevels, an uneven pair of terminal rhombohedra and a variable fresh
-# break across the tip. Axial height travels with each face for the growth
-# lines in the opaque milky quartz.
 func _crystal(foot: Vector3,axis: Vector3,h: float,r: float) -> void:
-    var frame := _frame(axis).rotated(axis,_f(-PI,PI))
-    var centers := PackedVector3Array()
-    var roof := PackedFloat32Array()
-    var spin := _f(-0.09,0.12)
-    for i in 6:
-        var a := TAU*i/6.0+_f(-0.081,0.081)
-        var v := (frame.x*cos(a)+frame.z*sin(a))*r*_f(0.85,1.14)
-        centers.append(v)
-        roof.append(h-r*(_f(0.83,1.26)+0.21*(i%2)))
-    var peak := foot+axis*h+(frame.x*_f(-0.34,0.38)+frame.z*_f(-0.47,0.41))*r
-    var tone := _f(0.21,0.88)
-    var root := foot-axis*r
-    var weather := RandomNumberGenerator.new()
-    weather.seed = rng.state
-    var wear := weather.randf_range(0.027,0.16)
-    var snap := pow(weather.randf(),4.3)*0.46+0.036
-    var verts := PackedVector3Array()
-    var end := PackedVector3Array()
-    var prev := PackedVector3Array()
-    for i in 6:
-        verts.append(root+centers[i]*0.79)
-    prev = _bevel(verts,wear)
-    for k in 4:
-        var ring := PackedVector3Array()
-        if k<2:
-            verts.clear()
-            for i in 6:
-                var y := (roof[i]*0.61 if k==0 else roof[i])
-                var side := centers[i] if k==0 else centers[i].rotated(axis,spin)*_f(0.91,1.08)
-                verts.append(foot+axis*y+side)
-            ring = _bevel(verts,wear if k==0 else wear*0.68)
-        elif k==2:
-            for i in 12:
-                var t := 0.045+weather.randf_range(0.03,0.139)
-                var q := prev[i].lerp(peak,t)
-                ring.append(q+axis*r*weather.randf_range(-0.049,0.013))
-            end = ring
-        else:
-            for i in 12:
-                var s := clampf(snap*weather.randf_range(0.59,1.24),0.012,0.57)
-                ring.append(peak.lerp(end[i],s))
-        var tones := PackedFloat32Array()
-        for j in 6:
-            tones.append(_f(0.32,0.83) if k<2 else weather.randf_range(0.35,0.91))
-        var cap := peak.lerp(foot,0.24*snap)
-        for i in 12:
-            var corner := i>>1
-            var outward := centers[corner]
-            if i%2==0: outward = (outward+centers[corner-1])*0.5
-            if k>=2: outward += axis*r*0.89
-            var tint := Color(tone,tones[corner],0.56 if i%2 else 0.04)
-            var lo := Vector2(maxf(0.0,axis.dot(prev[i]-foot)/h),tone)
-            var hi := Vector2(axis.dot(ring[i]-foot)/h,tone)
-            var prev_lo := Vector2(maxf(0.0,axis.dot(prev[i-1]-foot)/h),tone)
-            var prev_hi := Vector2(axis.dot(ring[i-1]-foot)/h,tone)
-            _qt(prev[i-1],prev[i],ring[i],outward,tint,prev_lo,lo,hi)
-            _qt(ring[i],ring[i-1],prev[i-1],outward,tint,hi,prev_hi,prev_lo)
-            if k==0:
-                grain.triangle(prev[i-1],prev[i],root,-axis,tint)
-            elif k==3:
-                tint.b = 0.92
-                _qt(ring[i-1],ring[i],cap,axis,tint,prev_hi,hi,Vector2(1.0,tone))
-        prev = ring
+    quartz.companion_piece(grain,foot,axis,h,r)
     rock.shade(foot,r*1.24,0.94)
-
-func _bevel(points: PackedVector3Array,amount: float) -> PackedVector3Array:
-    var out := PackedVector3Array()
-    for i in 6:
-        out.append(points[i].lerp(points[i-1],amount))
-        out.append(points[i].lerp(points[(i+1)%6],amount))
-    return out
-
-func _qt(a: Vector3,b: Vector3,c: Vector3,outward: Vector3,tint: Color,
-        ua: Vector2,ub: Vector2,uc: Vector2) -> void:
-    var n := (b-a).cross(c-a)
-    if n.length_squared()<1e-18: return
-    n = n.normalized()
-    if n.dot(outward)<0:
-        grain.vertex(a,-n,tint,ua)
-        grain.vertex(b,-n,tint,ub)
-        grain.vertex(c,-n,tint,uc)
-    else:
-        grain.vertex(a,n,tint,ua)
-        grain.vertex(c,n,tint,uc)
-        grain.vertex(b,n,tint,ub)
 
 func _pillow(point: Vector3,normal: Vector3,size: float) -> void:
     var frame := _frame(normal)
@@ -234,6 +154,9 @@ func _lobe(p: Vector3,frame: Basis,r: float,tone: float) -> void:
     rock.shade(p,r*1.22,0.83)
 
 func finish(parent: Node3D,key: String,field: RefCounted) -> void:
+    if quartz:
+        quartz.finish_companion(parent,grain,sample_seed)
+        return
     var material := ShaderMaterial.new()
     if not cuts.is_empty():
         material.shader = load("res://shaders/astra/gold_gems.gdshader")

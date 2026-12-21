@@ -40,6 +40,8 @@ uniform bool zoned;
 uniform int phantom_style = -1;
 #include "res://shaders/astra/common/crystal.gdshaderinc"
 
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m * rotate_by(CUSTOM1,vec3(1,0,0))),
@@ -614,6 +616,10 @@ void fragment() {
         alpha = mix(alpha,0.98,0.54*fresh);
     }
     if (irid_area>0.0) spec += rainbow(UV2,face,dot(view,n),hill,seed,0.66);
+    if (planet_id>0 && owner==planet_host) {
+        float mask_planet = planet_trace(body,site,rotate_by(spin,d),rotate_by(spin,-view),hit.w*radius,amount*absorption);
+        alpha = mix(alpha,1.0,mask_planet);
+    }
     ALPHA = clamp(alpha+0.62*grazing + 0.63*hi(spec),0.14,0.98);
     ALBEDO = (body*shade+spec*(0.65+0.35*shade))/(0.14+0.86*ALPHA);
 }

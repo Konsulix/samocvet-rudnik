@@ -41,6 +41,8 @@ uniform bool zoned = false;
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #include "res://shaders/astra/common/sprout.gdshaderinc"
 
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
@@ -456,9 +458,12 @@ void fragment() {
         float sheen = 0.45+0.29*smoothstep(0.02,0.36,hi(body));
         spec += rainbow(UV2,st,1.0-grazing,striae.rgb,seed,sheen);
     }
+    if (planet_id>0 && id==planet_host) {
+        planet_trace(body,site,rotate_by(spin,ray),rotate_by(spin,eye),hit.w*radius,attenuation*hit.w);
+    }
     ALBEDO = max(vec3(0.001),body*ao*(1.0-fresnel)+spec*(0.34+0.66*ao));
     if (grow_on>0.5) {
         float edge = 1.0-smoothstep(0.01,0.12,edge_distance(face,h,shape,peak));
-        ALBEDO += sprout_light(site.y,edge+bevel);
+        ALBEDO += sprout_light(site,edge+bevel,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
     }
 }

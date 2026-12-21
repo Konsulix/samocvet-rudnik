@@ -56,6 +56,8 @@ void vertex() {
 
 // Depth and colour of one mode. Stop at a rock contact or allow one
 // internal reflection, then integrate the buried growth along the chord.
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
                 float radius,mat3 a,mat3 b,mat3 c,float pixel) {
     vec3 wave = entering(-v,n,metric);
@@ -231,6 +233,10 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
         body += fissure(p.zyx,d.zyx,depth,0.9*salt+0.19,wear+0.22,glint)*0.92;
     }
     body = mix(body,glint*(0.13+0.29*key+0.07*silk.g)*(1.0-0.49*through.a),0.78*fog);
+    if (planet_id>0 && owner==planet_host) {
+        float mask_planet = planet_trace(body,site,rotate_by(spin,d),rotate_by(spin,-v),depth*radius,optical_depth);
+        alpha = mix(alpha,1.0,mask_planet);
+    }
     return vec4(body,alpha);
 }
 

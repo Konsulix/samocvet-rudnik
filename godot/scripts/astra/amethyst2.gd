@@ -76,7 +76,7 @@ var rng := RandomNumberGenerator.new()
 var wear_rng := RandomNumberGenerator.new()
 var hand: float
 var pins := {}
-var genes := {}
+var badges := {}
 var grown := {}
 var anchors := PackedVector4Array()
 var frames := PackedVector4Array()
@@ -106,6 +106,12 @@ static func _share(seed_v: int, form: String) -> Dictionary:
         "sceptre": expected = Vector3(0.31,0.54,0.69)
         "fan","bridge": expected = Vector3(0.25,0.47,0.63)
     return RockShare.roll(seed_v ^ 0x7db39a15,expected)
+
+const Planet := preload("res://scripts/astra/common/planet.gd")
+
+# Seed-only fantasy gene. Surface-dependent badges remain on the built root.
+static func genes(seed_v: int) -> Dictionary:
+    return Planet.genes(seed_v,"amethyst2")
 
 static func rock_share(seed_v: int) -> Dictionary:
     var chooser := RandomNumberGenerator.new()
@@ -176,7 +182,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         "geode": _geode()
         "crescent":
             _crescent()
-            genes.crescent = BADGES.crescent
+            badges.crescent = BADGES.crescent
     if recipe_v.zone!="":
         var focus := 0.57
         match recipe_v.zone:
@@ -189,16 +195,19 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     if bed and not crescent: _last_crop(seed_v)
     if recipe_v.companion!="":
         guest = Associate.new(seed_v,bed,points,recipe_v.companion)
-        genes[recipe_v.companion] = BADGES[recipe_v.companion]
+        badges[recipe_v.companion] = BADGES[recipe_v.companion]
     _damage(seed_v,integ)
     var root := _shared(seed_v,integ)
     root.name = TITLE
     if bed:
         bed.build(root)
-        Inclusions.iron(bed.material,SHARED.limonite if "limonite" in genes else {})
+        Inclusions.iron(bed.material,SHARED.limonite if "limonite" in badges else {})
     var glass := _bake_points(root,seed_v)
     if guest: guest.finish(root)
     var solid := _label(glass,seed_v)
+    var lead := points[0]
+    var center := lead.foot+lead.axes.y*lead.radius*lead.high*0.55
+    Planet.bind(root,genes(seed_v),badges,grown,glass,quartz,center,lead.radius)
     var ground: TriangleMesh
     if bed:
         _deposits(seed_v,root,solid)
@@ -208,13 +217,13 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         Floater.publish(root)
     _mass(root)
     if bed:
-        if genes.size()<5: _growth(root,seed_v,ground)
+        if badges.size()<5: _growth(root,seed_v,ground)
         bed.finish_profile(glass)
     root.set_meta("kind",("geode" if geode else "cluster") if bed else "none")
     root.set_meta("composition",recipe_v.form)
     root.set_meta("rock_kind",recipe_v.rock if bed else "none")
     root.set_meta("rock_share",recipe_v.share)
-    root.set_meta("astra_genes",genes)
+    root.set_meta("astra_genes",Batch.card_badges(badges))
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("514477").lerp(Color("764163"),recipe_v.hue))
     return root
@@ -239,7 +248,7 @@ const GENE_KEYS := {
 func _pin(look: String, gem: Point, fraction: float) -> void:
     var key: String = GENE_KEYS.get(look,look)
     pins[key] = [gem,fraction]
-    genes[key] = BADGES[key]
+    badges[key] = BADGES[key]
 
 # Intersect the actual projected specimen before putting down a label. A
 # prism can hide part of a stepped growth, or an entire companion blade.
@@ -263,7 +272,7 @@ func _nearest(solid: TriangleMesh, batch: Batch, first: int, end: int, aim: Vect
 func _label(glass: ShaderMaterial, sd: int) -> TriangleMesh:
     # Keep existing inclusions, including the green phantom, on their seeds.
     var extra := ""
-    if genes.size()<5 and recipe_v.zone=="" and inner_level==0.0:
+    if badges.size()<5 and recipe_v.zone=="" and inner_level==0.0:
         var stream := RandomNumberGenerator.new()
         stream.seed = sd ^ 0x6a87309
         var roll := stream.randf()
@@ -320,7 +329,7 @@ func _inclusion(solid: TriangleMesh, glass: ShaderMaterial, sd: int, key: String
         host = id
         pin = marker
     if host<0: return
-    genes[key] = BADGES[key]
+    badges[key] = BADGES[key]
     grown[key] = [pin]
     glass.set_shader_parameter("deposit_host",host)
     if key==Dendrite.KEY:
@@ -659,14 +668,14 @@ func _bake_points(root: Node3D, sd: int) -> ShaderMaterial:
         mat.set_shader_parameter("fields",load(Bed.FIELDS))
     var bands := RandomNumberGenerator.new()
     bands.seed = sd ^ 0x6da458c3
-    if genes.size()<5 and bands.randf()<0.144:
+    if badges.size()<5 and bands.randf()<0.144:
         _pin("zoned",points[0],0.47)
         mat.set_shader_parameter("zoned",true)
     root.set_meta("irid_area",0.0)
-    if genes.size()<5: _coat(root,mat,sd)
+    if badges.size()<5: _coat(root,mat,sd)
     mat.set_shader_parameter("sceptre",recipe_v.form=="sceptre")
     mat.set_shader_parameter("green_ghost","phantom" in common)
-    Inclusions.bind(mat,genes,hand,eclipse,SHARED)
+    Inclusions.bind(mat,badges,hand,eclipse,SHARED)
     mat.set_shader_parameter("inner_level",inner_level)
     if root is Enhydro: root.seal(mat)
     mat.set_shader_parameter("anchors",anchors)
@@ -770,7 +779,7 @@ func _deposits(seed_v: int, root: Node3D, solid: TriangleMesh) -> void:
     var front := func(p: Vector3) -> bool: return _visible(solid,p)
     # The companion seat will be selected on the final, uncoated ground.
     var reserved := func(_p: Vector3, _r: float) -> bool: return false
-    if "druzy" in common and genes.size()<5:
+    if "druzy" in common and badges.size()<5:
         var faces: Array[Facets] = []
         for gem in points:
             if gem.radius<SHARED.druzy.min_radius: continue
@@ -783,13 +792,13 @@ func _deposits(seed_v: int, root: Node3D, solid: TriangleMesh) -> void:
         if not faces.is_empty():
             var coat := Druzy.new(seed_v,grains,faces,windows,SHARED.druzy,reserved,front)
             if not coat.pin.is_empty():
-                genes.druzy = BADGES.druzy
+                badges.druzy = BADGES.druzy
                 grown.druzy = [coat.pin]
-    if "silver" in common and genes.size()<5:
+    if "silver" in common and badges.size()<5:
         var ore := Silver.new(seed_v,grains,SHARED.silver,bed.mesh,bed.basis,
                 bed.thickness,bed.joint.x*0.14,bed.phase,reserved,front)
         if not ore.pin.is_empty():
-            genes.silver = BADGES.silver
+            badges.silver = BADGES.silver
             grown.silver = [ore.pin]
     if grains.positions.is_empty(): return
     var cores := PackedVector4Array()
@@ -801,7 +810,7 @@ func _deposits(seed_v: int, root: Node3D, solid: TriangleMesh) -> void:
     mat.set_shader_parameter("strata",bed.basis.transposed())
     for key in ["phase","stone","relief"]:
         mat.set_shader_parameter(key,bed.material.get_shader_parameter(key))
-    Inclusions.iron(mat,SHARED.limonite if "limonite" in genes else {})
+    Inclusions.iron(mat,SHARED.limonite if "limonite" in badges else {})
     Grains.finish(root,grains,mat)
 
 # Only the large optical bodies contribute to the price. Adapt the
@@ -830,7 +839,7 @@ func _coat(root: Node3D, mat: ShaderMaterial, sd: int) -> void:
             for i in range(gem.first_vertex,gem.last_vertex):
                 quartz.film[i] = major.film[cursor]
                 cursor += 1
-    genes.irid = film.label()
+    badges.irid = film.label()
     grown.irid = [film.pin]
     root.set_meta("irid_area",film.area)
     mat.set_shader_parameter("irid_area",film.area)
@@ -877,5 +886,5 @@ func _growth(root: Node3D, sd: int, ground: TriangleMesh) -> void:
             marks.append(pin)
             tufts.finish(root)
     if not marks.is_empty():
-        genes[key] = BADGES[key]
+        badges[key] = BADGES[key]
         grown[key] = marks

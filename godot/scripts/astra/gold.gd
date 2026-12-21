@@ -44,7 +44,7 @@ const SHARED := {
 }
 
 enum Habit { FEATHER, LEAF, WIRE, OCTAHEDRA, PLACER, REEF }
-const ENABLE_MILK_QUARTZ := true
+const ENABLE_QUARTZ := true
 const ENABLE_GARNET := true
 const ENABLE_CELESTINE := true
 const ENABLE_CHRYSOCOLLA := false
@@ -94,8 +94,8 @@ static func traits(seed_v: int) -> Dictionary:
     pocket.seed = seed_v ^ 0x16631a97
     var cohabit := pocket.randf()
     var companion := ""
-    if cohabit<0.24 and ENABLE_MILK_QUARTZ:
-        companion = "milk_quartz"
+    if cohabit<0.24 and ENABLE_QUARTZ:
+        companion = "quartz"
     elif cohabit>=0.24 and cohabit<0.37:
         if ENABLE_CHRYSOCOLLA: companion = "chrysocolla"
         elif ENABLE_GARNET: companion = "garnet"
@@ -164,6 +164,13 @@ func _make(seed_v: int,integ: int) -> Node3D:
             _pin("floater","Floater",cluster.main)
         Habit.OCTAHEDRA:
             cluster.octahedra(hopper)
+    # Both wire and feather use moving stems. The metal shader gets the
+    # very same roots, so static nuggets and leaves cannot earn this chip.
+    if not smith.roots.is_empty():
+        _pin("living_gold","Living gold",cluster.tip)
+        var price := {"living_gold":1.0}
+        root.set_meta("astra_prices",price)
+        root.set_meta("astra_points",price)
     if picks.growth=="comb" or picks.growth=="silk":
         var comb: bool = picks.growth=="comb"
         _pin(Atypical.KEY,Atypical.LABEL,cluster.overgrowth(comb))

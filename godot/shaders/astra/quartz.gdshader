@@ -38,6 +38,8 @@ uniform int phantom_style; // Green, snow, silver, nested
 
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 void vertex() {
     frame = optical_frame(mat3(MODELVIEW_MATRIX),CUSTOM1);
     site = VERTEX;
@@ -622,7 +624,8 @@ void fragment() {
         fog *= 1.0-0.91*tree.a;
         alpha += 0.46*tree.a;
     }
-    if (anomalous) {
+    // Density shifts on both pieces. Only the head owns an inclusion.
+    if (anomalous && owner==0) {
         body = eclipse(body,channel,d,hit.w,1.0,water*dye,silk_light,fog,change,seed);
         alpha += 0.17;
     }
@@ -667,6 +670,10 @@ void fragment() {
     // The last millimetres contain fine matrix fragments in milky quartz.
     vec3 sediment = milk*(0.047+0.12*field.r)+rock_color*(0.24+0.51*mist.g);
     body = mix(body,sediment,(1.0-contact)*(0.43+0.38*foot.g));
+    if (planet_id>0 && owner==planet_host) {
+        float mask_planet = planet_trace(body,site,rotate_by(spin,d),rotate_by(spin,-view),hit.w*size,water*dye);
+        alpha = mix(alpha,1.0,mask_planet);
+    }
     ALPHA = clamp(alpha+0.57*grazing+0.58*hi(spec),0.44,0.995);
     ALBEDO = (body*shade+spec*(0.56+0.44*shade))/(0.14+0.86*ALPHA);
 }

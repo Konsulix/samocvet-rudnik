@@ -49,7 +49,7 @@ enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO, CROSS, FREE, TWIN }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS, DENDRITE }
 enum Growth { NONE, SNOW, INK }
 const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio","Cross","Floater","Twin"]
-const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Rutile","Iris veil","Silver wells"]
+const CORES := ["Plain","Cat's eye","Phantom","Gold fern","Rutile","Iris veil","Silver wells"]
 
 var rng := RandomNumberGenerator.new()
 var attrition := RandomNumberGenerator.new()
@@ -58,7 +58,7 @@ var gems: Array[Prism] = []
 var form := Form.PRISM
 var core := Core.PLAIN
 var growth := Growth.NONE
-var genes := {}
+var badges := {}
 var grown := {}
 var refs := {}
 var common: Array[String] = []
@@ -74,6 +74,12 @@ var grade: float
 var size: Vector3
 var yaw: float
 var pitch: float
+
+const Planet := preload("res://scripts/astra/common/planet.gd")
+
+# Seed-only fantasy gene. Surface-dependent badges remain on the built root.
+static func genes(seed_v: int) -> Dictionary:
+    return Planet.genes(seed_v,"alexandrite")
 
 static func rock_share(seed_v: int) -> Dictionary:
     if Floater.occurs(seed_v,0.08): return {"kind":"none","open":0.0}
@@ -175,12 +181,12 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         var level := -0.21+0.14*(gems[0].chromium-0.5)
         _mark("phantom","Phantom",0,Vector3(0.19,level-0.19*(0.23-0.42*tone) if ghost==1 else 0.57,0.86))
     if core!=Core.PLAIN:
-        var key := ["","silk","sun","fern","rutile","iris_veil","wells"][core] as String
+        var key := ["","silk","phantom","fern","rutile","iris_veil","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
     _common(seed_v)
     var zones := RandomNumberGenerator.new()
     zones.seed = seed_v ^ 0x7f491d6
-    if zones.randf()<0.144 and genes.size()+_pending()+int("enhydro" in common)<5:
+    if zones.randf()<0.144 and badges.size()+_pending()+int("enhydro" in common)<5:
         _mark("zoned","Zoned",0,Vector3(0.07,0.23,0.83))
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     if root is Enhydro:
@@ -198,17 +204,20 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     root.name = TITLE
     root.set_meta("rock_share",share)
     root.set_meta("composition",LAYOUTS[form])
-    root.set_meta("palette","Green" if tone<0.5 else "Blue-green")
+    var palette := "Green" if tone<0.5 else "Blue-green"
+    root.set_meta("palette",palette)
+    root.set_meta("astra_palette",palette)
+    _mark("green" if tone<0.5 else "blue_green",palette,0,Vector3(-0.47,0.31,0.8))
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
     root.set_meta("phantom_style",ghost)
     _assemble(root,seed_v)
     if bed and (ENABLE_EMERALD or ENABLE_PHENAKITE):
         var satellite := Companion.new(seed_v,bed,gems,share.kind,ENABLE_EMERALD,ENABLE_PHENAKITE)
-        satellite.finish(root,genes,grown)
-    root.set_meta("astra_genes",genes)
+        satellite.finish(root,badges,grown)
+    root.set_meta("astra_genes",Batch.card_badges(badges,"green" if tone<0.5 else "blue_green"))
     # Species-specific valuation in Worth points. Never pay for both
     # a trilling and its component twins, or for a layout or palette.
-    if genes.has("trilling"): root.set_meta("astra_points",{"trilling":2.0})
+    if badges.has("trilling"): root.set_meta("astra_points",{"trilling":2.0})
     root.set_meta("grown",grown)
     return root
 
@@ -247,7 +256,7 @@ func _common(seed_v: int) -> void:
     var sigma := Vector3(3.14,0.82,2.01).lerp(Vector3(4.53,1.08,1.21),tone)
     var rolls := Inclusions.draw(picks,SHARED,lead.age,sigma*depth,core==Core.PLAIN,true)
     var vacant := core==Core.PLAIN
-    var slots := 5-genes.size()
+    var slots := 5-badges.size()
     for key in ["enhydro","anomaly","phantom","druzy","limonite","silver"]:
         if not bed and key in ["druzy","limonite","silver"]: continue
         if key not in rolls or slots<=0:
@@ -300,13 +309,13 @@ func _deposits(root: Node3D, seed_v: int, centres: PackedVector4Array) -> void:
             faces.append(gem.coating())
         var coat := Druzy.new(seed_v,grains,faces,windows,SHARED.druzy,sites.occupied,_exposed)
         if not coat.pin.is_empty():
-            genes["druzy"] = "Druzy coat"
+            badges["druzy"] = "Druzy coat"
             grown["druzy"] = [coat.pin]
     if "silver" in common:
         var metal := Silver.new(seed_v,grains,SHARED.silver,bed.rock,bed.frame,
             bed.size.y,bed.slope,bed.phase,sites.occupied,_front)
         if not metal.pin.is_empty():
-            genes["silver"] = "Silver"
+            badges["silver"] = "Silver"
             grown["silver"] = [metal.pin]
     if grains.positions.is_empty(): return
     Grains.finish(root,grains,_grain_material(root,centres))
@@ -351,7 +360,7 @@ func _face(twist: float, lean: float, turn: float) -> Basis:
     return Basis(Vector3.UP,turn)*Basis(Vector3.RIGHT,lean)*Basis(Vector3.BACK,twist)
 
 func _mark(id: String, label: String, index: int, spot: Vector3) -> void:
-    genes[id] = label
+    badges[id] = label
     refs[id] = [index,spot]
 
 func _habit() -> Vector4:
@@ -571,12 +580,12 @@ func _assemble(root: Node3D, seed_v: int) -> void:
         if not anchor.is_empty():
             grown[key] = [anchor]
         else:
-            genes.erase(key)
+            badges.erase(key)
     var film := Rainbow.new()
-    if genes.size()+_pending()<5:
+    if badges.size()+_pending()<5:
         film.coat(seed_v,batch,0.18,0.045,false,0.4)
         if film.area>0.0:
-            genes["irid"] = film.label()
+            badges["irid"] = film.label()
             grown["irid"] = [film.pin]
     root.set_meta("irid_area",film.area)
     centres.resize(CAPACITY)
@@ -602,17 +611,18 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("silk_map",load("res://assets/astra/alex_silk.png"))
     mat.set_shader_parameter("phase",bed.phase if bed else TAU*tone)
     mat.set_shader_parameter("free_plate",not bed)
-    mat.set_shader_parameter("zoned",genes.has("zoned"))
+    mat.set_shader_parameter("zoned",badges.has("zoned"))
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("ghost_style",ghost)
     if ghost>=2: mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
-    Inclusions.bind(mat,genes,mirror,anomaly,SHARED)
+    Inclusions.bind(mat,badges,mirror,anomaly,SHARED)
     if root is Enhydro:
         root.seal(mat)
         mat.set_shader_parameter("water_scale",gems[0].abc.x*SHARED.enhydro.width/gems[0].abc.y)
     if bed:
         bed.finish(root,mat,centres,spins,sizes)
-        Inclusions.iron(bed.host,SHARED.limonite if genes.has("limonite") else {})
+        Inclusions.iron(bed.host,SHARED.limonite if badges.has("limonite") else {})
+    Planet.bind(root,genes(seed_v),badges,grown,mat,batch,gems[0].centre,gems[0].abc.x)
     batch.finish(root,"Chrysoberyl",mat,"crystal")
     if bed:
         _deposits(root,seed_v,centres)
@@ -628,7 +638,10 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     root.set_meta("mass",{"rock":bed.rock.volume()*1.47 if bed else 0.0,"min":volume*1.79,
         "span":bounds.get_longest_axis_size(),"units":volume})
     root.set_meta("alex_glass",mat)
-    if bed and genes.size()<5: _growths(root,seed_v,bounds.get_longest_axis_size(),centres)
+    var lamp := CardLamp.new()
+    lamp.apply = set_lamp # card events arrive only after the worker hands over the root
+    root.add_child(lamp)
+    if bed and badges.size()<5: _growths(root,seed_v,bounds.get_longest_axis_size(),centres)
 
 func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -> void:
     var pick := RandomNumberGenerator.new()
@@ -637,17 +650,17 @@ func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -
     if draw<0.052:
         var pin := Sprout.grow(root,sd,_bud,0.154,Color("79ffbb"))
         if not pin.is_empty():
-            genes["sprout"] = "Living druse"
+            badges["sprout"] = "Living druse"
             grown["sprout"] = [pin]
     elif draw<0.13:
         var pin := Coral.new().grow(root,sd,0.21,Color("ffb591"),3)
         if not pin.is_empty():
-            genes["coral"] = "Coral"
+            badges["coral"] = "Coral"
             grown["coral"] = [pin]
     elif draw<0.21:
         var pins := Bubbles.place(root,sd,span)
         if not pins.is_empty():
-            genes["bubbles"] = "Bubbles"
+            badges["bubbles"] = "Bubbles"
             grown["bubbles"] = pins
     elif draw<0.37:
         var tufts := Tufts.new()
@@ -657,9 +670,9 @@ func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -
         if not pin.is_empty():
             tufts.finish(root)
             root.set_meta("alex_tufts",root.get_child(-1).mesh.surface_get_material(0))
-            genes[Tufts.KEY] = Tufts.LABEL
+            badges[Tufts.KEY] = Tufts.LABEL
             grown[Tufts.KEY] = [pin]
-    elif form==Form.PRISM and gems.size()==1 and grains.positions.is_empty() and not genes.has("limonite"):
+    elif form==Form.PRISM and gems.size()==1 and grains.positions.is_empty() and not badges.has("limonite"):
         _crust(root,sd,span,centres)
 
 func _open_shelf(p: Vector3, radius: float) -> bool:
@@ -691,7 +704,7 @@ func _crust(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -> 
     patch.finish(root,"Crystal crust",_grain_material(root,centres),"crust")
     if root.has_meta("life_geometry"):
         root.get_meta("life_geometry").append(patch.positions)
-    genes["crust"] = "Crystal crust"
+    badges["crust"] = "Crystal crust"
     grown["crust"] = [coat.pin]
 
 # Local +Y and an independent material let the card animate every blade.
@@ -715,3 +728,47 @@ func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: fl
     body.material_override = mat
     body.set_meta("sprout_faces",batch.positions)
     return body
+
+# The reveal wraps the specimen and only copies selected metadata. Listen
+# on the actual viewer, after its gesture recognizer has rejected drags.
+class CardLamp extends Node:
+    var apply: Callable
+    var lamps: Array[Light3D] = []
+    var daylight: Array[Color] = []
+    var power := PackedFloat32Array()
+    var level := 0.0
+    var warm := false
+    var transition: Tween
+
+    func _ready() -> void:
+        var studio := get_viewport()
+        var view := studio.get_parent()
+        if view and view.has_signal("tapped"):
+            view.connect("tapped",toggle)
+            for lamp in studio.find_children("*","Light3D",true,false):
+                if lamp.get_viewport()!=studio: continue
+                lamps.append(lamp)
+                daylight.append(lamp.light_color)
+                power.append(lamp.light_energy)
+
+    func toggle() -> void:
+        warm = not warm
+        if transition: transition.kill()
+        transition = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+        transition.tween_method(fade,level,1.0 if warm else 0.0,0.82)
+
+    func fade(k: float) -> void:
+        level = k
+        apply.call(get_parent(),k)
+        illuminate(k)
+
+    func illuminate(k: float) -> void:
+        for i in lamps.size():
+            if not is_instance_valid(lamps[i]): continue
+            var tint := Color("ffbf7e") if i==0 else (Color("ffd4ac") if i%2 else Color("ffa657"))
+            lamps[i].light_color = daylight[i].lerp(tint,k)
+            lamps[i].light_energy = power[i]*lerpf(1.0,1.14 if i==0 else 0.87,k)
+
+    func _exit_tree() -> void:
+        if transition: transition.kill()
+        if level>0.0: illuminate(0.0)

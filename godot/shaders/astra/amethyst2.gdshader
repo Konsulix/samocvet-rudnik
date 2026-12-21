@@ -89,6 +89,8 @@ vec4 green_shell(vec3 p, vec3 d, float h, float delay, float seed, vec3 loss) {
     return phantom_pair(near_side,far_side,b-a);
 }
 
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     spin = CUSTOM1;
@@ -407,6 +409,9 @@ void fragment() {
     }
     if (mouth>0.0) occlusion *= 0.306+0.99*smoothstep(-0.71,0.16,sample_pos.y);
     float grain = smoothstep(0.014,0.159,size);
+    if (planet_id>0 && id==planet_host) {
+        planet_trace(body,site,spin_by(spin,d),spin_by(spin,-eye),hit.w*size,dye*optical);
+    }
     ALBEDO = ((1.0-fresnel)*body+spec*(0.51+0.49*grain))*occlusion*(0.83+0.17*grain);
-    if (grow_on>0.5) ALBEDO += sprout_light(site.y,rim);
+    if (grow_on>0.5) ALBEDO += sprout_light(site,rim,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
 }

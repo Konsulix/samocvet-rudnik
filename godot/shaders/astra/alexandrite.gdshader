@@ -51,6 +51,8 @@ vec4 old_face(vec3 v, vec4 h, float salt, float travel, vec3 sigma) {
     return dust;
 }
 
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     site = VERTEX;
@@ -342,6 +344,9 @@ void fragment() {
         stain_crystal(layer,rise,size,nick,smoothstep(0.06,0.74,COLOR.b),
                       key,tint,sigma*optical,depth,cloud,body);
     }
+    if (planet_id>0 && id==planet_host) {
+        planet_trace(body,site,spin_by(spin,ray),spin_by(spin,-eye),first.w*size,sigma*optical*first.w);
+    }
     body *= illuminant;
 
     vec3 mirror = normalize(frame*(reflect(-eye,n)+local_p*size*0.69));
@@ -358,5 +363,5 @@ void fragment() {
     float grit = 0.19+skin.b+0.35*skin.a+0.35*abs(skin.g-skin.r);
     body = mix(body,(vec3(0.053)+tint*0.28)*grit*(0.21+key),0.42*nick);
     ALBEDO = ((1.0-fresnel)*body+gloss)*(0.31+0.69*foot);
-    if (grow_on>0.5) ALBEDO += sprout_light(site.y,grazing+nick);
+    if (grow_on>0.5) ALBEDO += sprout_light(site,grazing+nick,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
 }

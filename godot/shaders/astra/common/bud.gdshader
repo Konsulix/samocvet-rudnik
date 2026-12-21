@@ -17,5 +17,5 @@ void fragment() {
     float lamp = max(0.0,dot(r,normalize(vec3(-0.5,0.9,0.45))));
     vec3 glint = vec3(0.78,0.89,1.0)*(0.29*edge+pow(lamp,12.0)+0.13*COLOR.b);
     if (irid_area>=0.9999) glint += rainbow(vec2(0),site.xy*19.0,cosine,COLOR.rgb,COLOR.r,0.5);
-    ALBEDO = tint*(0.39+0.29*NORMAL.y+0.23*r.y)+glint+sprout_light(site.y,edge);
+    ALBEDO = tint*(0.39+0.29*NORMAL.y+0.23*r.y)+glint+sprout_light(site,edge,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
 }

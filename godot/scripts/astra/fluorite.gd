@@ -55,7 +55,7 @@ var bed: Matrix
 var sites: Sites
 var original_sizes := PackedFloat32Array()
 var cells: Array[Cell] = []
-var genes := {}
+var badges := {}
 var grown := {}
 var hand: float
 var water: Vector3
@@ -70,6 +70,12 @@ var joints: Array[Array] = []
 var layer_origin := Vector4.ZERO
 var strata := Vector4.ZERO
 var anomaly := -1.0
+
+const Planet := preload("res://scripts/astra/common/planet.gd")
+
+# Seed-only fantasy gene. Surface-dependent badges remain on the built root.
+static func genes(seed_v: int) -> Dictionary:
+    return Planet.genes(seed_v,"fluorite")
 
 static func rock_share(seed_v: int) -> Dictionary:
     # Replace only ordinary pockets. Keep the arch, stair and hopper seeds.
@@ -88,7 +94,7 @@ func _f(low: float, high: float) -> float:
     return rng.randf_range(low, high)
 
 func _badge(key: String, title: String, c: Cell, direction: Vector3) -> void:
-    genes[key] = title
+    badges[key] = title
     grown[key] = [c.surface(direction)]
     anchors[key] = c
 
@@ -96,8 +102,11 @@ func _make(seed_v: int, opts: Dictionary) -> Node3D:
     floating = rock_share(seed_v).kind=="none"
     var integ := clampi(int(opts.get("integ",100)),0,100)
     var companion := _arrange(seed_v,integ)
-    var root: Node3D = Enhydro.new() if genes.has("enhydro") else Node3D.new()
+    var root: Node3D = Enhydro.new() if badges.has("enhydro") else Node3D.new()
     root.name = TITLE
+    if not badges.has(palette):
+        var host := cells[1 if habit==Habit.STAIR else 0]
+        _badge(palette,PALETTE_NAMES[palette],host,Vector3(-0.37*hand,0.26,1))
     _finish(root, seed_v, companion)
     root.set_meta("composition","Floater" if floating else ["Pocket","Twins","Cascade","Octahedra","Moon gate","Twist"][habit])
     root.set_meta("palette",palette)
@@ -108,7 +117,7 @@ func _make(seed_v: int, opts: Dictionary) -> Node3D:
     if style<0 and zone==Zone.TIDAL: style=3
     if style<0 and zone==Zone.DUSK: style=4
     root.set_meta("phantom_style",style)
-    root.set_meta("astra_genes", genes)
+    root.set_meta("astra_genes",Batch.card_badges(badges,palette))
     root.set_meta("grown", grown)
     root.set_meta("glow", glow)
     return root
@@ -175,26 +184,26 @@ func _common(seed_v: int) -> void:
     var common := Inclusions.draw(extra,SHARED,head.wear,Vector3.ZERO,true)
     if "druzy" in common and not floating:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
-    if "chlorite" in common and genes.size() < capacity:
+    if "chlorite" in common and badges.size() < capacity:
         phantom_style = 0
         _badge("phantom","Phantom",head,Vector3(-0.2*hand,-0.23,1.0))
-    if not floating and "limonite" in common and genes.size() < capacity:
+    if not floating and "limonite" in common and badges.size() < capacity:
         _iron_pin()
-    if "anomaly" in common and genes.size() < capacity:
+    if "anomaly" in common and badges.size() < capacity:
         var hues := RandomNumberGenerator.new()
         hues.seed = seed_v ^ 0x12236f5a
         anomaly = hues.randf()
         glow = Color(water.x,water.y,water.z).lerp(Color("494067"),0.74)
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
-    if "enhydro" in common and genes.size() < capacity:
+    if "enhydro" in common and badges.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
-    if phantom_style<0 and extra.randf()<0.14 and genes.size()<capacity:
+    if phantom_style<0 and extra.randf()<0.14 and badges.size()<capacity:
         phantom_style = 1 if head.grade<0.5 else 2
         _badge("phantom","Phantom",head,Vector3(-0.31*hand,0.34,1))
-    if zone!=Zone.BANDED and extra.randf()<0.16 and genes.size()<capacity:
+    if zone!=Zone.BANDED and extra.randf()<0.16 and badges.size()<capacity:
         _badge("zoned","Zoned",head,Vector3(0.42*hand,-0.18,1))
-    if not floating and extra.randf()<0.067 and genes.size()<capacity:
-        genes.silver = "Silver"
+    if not floating and extra.randf()<0.067 and badges.size()<capacity:
+        badges.silver = "Silver"
 
 func _free_cell(foot: Vector3, axis: Vector3, length: float, r: float, roll: float, _closed: bool) -> void:
     var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
@@ -549,7 +558,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     for i in cells.size():
         var prism := Batch.new()
         var c := cells[i]
-        if genes.has("druzy"):
+        if badges.has("druzy"):
             c.coat = Facets.new(c.center,c.basis,c.size)
             faces.append(c.coat)
         c.draw(prism,i)
@@ -564,13 +573,13 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         lode = bed.bake(parent, centers, water, sites.plan.bind(share.kind), share.kind)
         lode.set_shader_parameter("spins",spins)
         lode.set_shader_parameter("habit",optics)
-        Inclusions.iron(lode,SHARED.limonite if genes.has("limonite") else {})
+        Inclusions.iron(lode,SHARED.limonite if badges.has("limonite") else {})
         parent.set_meta("companion_slot",sites.slot)
         crust.carpet(sites)
         var spray := Spray.new(seed_v,crust)
         spray.grow(companion)
         if not spray.id.is_empty():
-            genes[spray.id] = spray.label
+            badges[spray.id] = spray.label
             grown[spray.id] = [[spray.pin, spray.normal]]
         crust.finish(parent)
     var template := Batch.new()
@@ -592,10 +601,10 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         main.normals.append_array(part.normals)
         main.coords.append_array(part.coords)
         main.tints.append_array(part.tints)
-    if genes.size()<5: film.coat(seed_v,main,0.18,0.045)
+    if badges.size()<5: film.coat(seed_v,main,0.18,0.045)
     parent.set_meta("irid_area",film.area)
     if film.area>0:
-        genes.irid = film.label()
+        badges.irid = film.label()
         grown.irid = [film.pin]
     for i: int in indices:
         if i < cells.size():
@@ -618,7 +627,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         host.water_shape(parent)
         grown["enhydro"] = [parent.anchor(host.surface,host.center,host.size)]
     var carpets := [crust.mesh]
-    if genes.has("druzy") or genes.has("silver"):
+    if badges.has("druzy") or badges.has("silver"):
         _surface(parent,seed_v,batch,faces,lead,centers,lode,carpets)
     if floating:
         Floater.publish(parent)
@@ -626,7 +635,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     else:
         Outcrop.reserve(parent,seed_v)
         Grains.publish_life(parent,sites.life,sites.area,batch,carpets,bed.lip_ring,bed.rock)
-        Outcrop.tufts(parent,seed_v,genes,grown,FIBRES,bed.rock.positions,bed.shade_root)
+        Outcrop.tufts(parent,seed_v,badges,grown,FIBRES,bed.rock.positions,bed.shade_root)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/fluorite.gdshader")
     bed.bind(mat)
@@ -636,9 +645,9 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
         mat.set_shader_parameter("bed_profile",profile)
     mat.set_shader_parameter("floating",floating)
     mat.set_shader_parameter("irid_area",film.area)
-    mat.set_shader_parameter("zoned",genes.has("zoned"))
+    mat.set_shader_parameter("zoned",badges.has("zoned"))
     mat.set_shader_parameter("phantom_style",phantom_style)
-    if genes.has(Dendrite.KEY):
+    if badges.has(Dendrite.KEY):
         Dendrite.bind(mat,seed_v,{tones=[Dendrite.Tone.SILVER],habits=[Dendrite.Habit.LACE],scale=Vector2(1.86,0.96)})
     mat.set_shader_parameter("terraces", load("res://assets/astra/fluorite_steps.png"))
     mat.set_shader_parameter("cores", centers)
@@ -651,7 +660,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     mat.set_shader_parameter("zone_rim", rim)
     mat.set_shader_parameter("zone_pearl", pearl)
     mat.set_shader_parameter("zone", zone)
-    var optical_genes := genes.duplicate()
+    var optical_genes := badges.duplicate()
     if phantom_style==0: optical_genes.chlorite = true
     Inclusions.bind(mat,optical_genes,hand,anomaly,SHARED)
     if zone == Zone.BANDED:
@@ -664,8 +673,9 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if parent is Enhydro:
         parent.seal(mat)
     batch.finish(parent, "Cleavage", mat, "crystal")
+    Planet.bind(parent,genes(seed_v),badges,grown,mat,batch,cells[lead].center,cells[lead].size,lead)
     batch.set_mass(parent,Batch.new() if floating else bed.rock,1.47,3.2)
-    Outcrop.grow(parent,seed_v,genes,grown,_bud,Color(0.38,1.0,0.89),Color(1.0,0.19,0.14))
+    Outcrop.grow(parent,seed_v,badges,grown,_bud,Color(0.38,1.0,0.89),Color(1.0,0.19,0.14))
 
 func _bud(root: Node3D, source: RandomNumberGenerator, r: float, length: float) -> MeshInstance3D:
     var mesh := Batch.new()
@@ -686,21 +696,21 @@ func _surface(parent: Node3D, sd: int, glass: Batch, faces: Array[Facets], lead:
     var front := func(p: Vector3) -> bool:
         return blockers.intersect_segment(p,p+Vector3(0,0.86,4)).is_empty()
     var blocked := func(p: Vector3, r: float) -> bool: return not sites.allows(p,r)
-    if genes.has("druzy"):
+    if badges.has("druzy"):
         var windows := {}
         for key in grown:
             if key!="druzy": windows[key] = grown[key][0][0]
         if lead!=0: faces.push_front(faces.pop_at(lead))
         var coat := Druzy.new(sd,grains,faces,windows,SHARED.druzy,blocked,front)
         if coat.pin.is_empty():
-            genes.erase("druzy")
+            badges.erase("druzy")
             grown.erase("druzy")
         else:
             grown["druzy"] = [coat.pin]
     var frame := Basis(Quaternion(Vector3.UP,Vector3(-bed.slope,1,bed.pitch).normalized()))
-    if genes.has("silver"):
+    if badges.has("silver"):
         var ore := Silver.new(sd,grains,SHARED.silver,bed.rock,frame,bed.thickness,bed.fissure.x*0.12,bed.phase,blocked,front)
-        if ore.pin.is_empty(): genes.erase("silver")
+        if ore.pin.is_empty(): badges.erase("silver")
         else: grown["silver"] = [ore.pin]
     var mat := Grains.material(centers,water.lerp(rim,0.35),SHARED.druzy,SHARED.silver)
     for key in ["stone","relief","phase"]:

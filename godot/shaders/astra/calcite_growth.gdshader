@@ -79,5 +79,5 @@ void fragment() {
     spec += vec3(0.31,0.34,0.38)*(0.59*grazing+0.32*grain.b*max(0.0,r.y));
     if (irid_area>=0.9999) spec += rainbow(vec2(0),uv,dot(n,v),mineral,COLOR.r,0.53);
     ALBEDO = body*shade+spec*(0.14+0.86*shade);
-    if (grow_on>0.5) ALBEDO += sprout_light(site.y,grazing);
+    if (grow_on>0.5) ALBEDO += sprout_light(site,grazing,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
 }
