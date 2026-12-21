@@ -1,0 +1,161 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+
+// Packed periodic sediment, cell distance, pores and domain id.
+uniform sampler2D pattern : filter_linear_mipmap, repeat_enable;
+uniform int kind;
+uniform vec3 offset;
+uniform float age;
+varying vec3 site;
+varying vec3 axis;
+
+void vertex() {
+    site = VERTEX;
+    axis = NORMAL;
+}
+
+vec4 veins(vec3 p, vec3 w) {
+    return texture(pattern,p.yz)*w.x + texture(pattern,p.zx)*w.y + texture(pattern,p.xy)*w.z;
+}
+
+float panel(vec3 r, vec3 center, vec3 wide, vec2 half_size, float blur) {
+    vec2 d = abs(vec2(dot(r,wide),dot(r,cross(center,wide))));
+    vec2 f = 1.0-smoothstep(half_size,half_size+blur,d);
+    return f.x*f.y*smoothstep(0.1,0.68,dot(r,center));
+}
+
+vec3 studio(vec3 r, float rough) {
+    float sky = smoothstep(-0.15,0.96,r.y);
+    float band = abs(r.y+0.12*r.x+0.15);
+    float floor_light = smoothstep(0.2,0.95,-r.y);
+    float bounce = 1.0-smoothstep(0.01,rough+0.065,band);
+    float key = panel(r,vec3(-0.69,0.46,0.56),vec3(0.63,0.0,0.78),vec2(0.10,0.46),rough);
+    float fill = panel(r,vec3(0.92,0.28,-0.27),vec3(-0.28,0.0,-0.96),vec2(0.055,0.6),rough);
+    float roof = panel(r,vec3(0.08,0.9,-0.42),vec3(0.98,0.0,0.19),vec2(0.59,0.11),rough);
+    float slit = panel(r,vec3(0.37,-0.16,0.92),vec3(0.93,0.0,-0.37),vec2(0.03,0.37),rough);
+    return vec3(0.034,0.025,0.026)+sky*vec3(0.67,0.72,0.84)+floor_light*vec3(0.31,0.22,0.20)
+        + vec3(1.0,0.92,0.8)*(3.1*key+0.72*slit+0.24*bounce)
+        + vec3(0.74,0.83,1.0)*(2.1*fill+1.66*roof);
+}
+
+void fragment() {
+    vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+    float sky = COLOR.r;
+    float ridge = COLOR.g;
+    float root = COLOR.b;
+    float chip = COLOR.a;
+    vec3 p = site+offset;
+    vec3 w = axis*axis;
+    w *= w;
+    w /= max(0.0001,dot(w,vec3(1.0)));
+    vec4 stone = veins(p*0.49,w);
+    vec4 grain = veins(p*1.76,w);
+    vec4 fine = veins(p*4.84,w);
+    float ore = mix(stone.r,grain.r,0.29);
+    float pit = smoothstep(0.69,0.91,grain.b);
+    float scar = smoothstep(0.1,0.51,chip+0.20*(fine.r-0.5));
+    float tooth = UV.y;
+    float rim = smoothstep(0.52,0.84,ridge);
+    float dirt = clamp((1.0-sky)*0.82+(0.5-ridge)*0.48+(ore-0.45)*0.66+age*0.19,0.0,1.0);
+    float fracture = 1.0-smoothstep(0.025,0.065+0.8*fwidth(stone.g),stone.g);
+    float damage = clamp(fracture*smoothstep(0.46,0.71,grain.r+age*0.25)*age+scar,0.0,1.0);
+    float bed = smoothstep(0.19,0.67,root+0.63*(grain.r-0.5));
+    float height = 0.075*stone.r + 0.050*grain.r + 0.014*grain.b + 0.011*fine.r - 0.02*damage;
+    vec3 cross_x = cross(dFdy(VERTEX),n);
+    vec3 cross_y = cross(n,dFdx(VERTEX));
+    float det = dot(dFdx(VERTEX),cross_x);
+    vec3 grad = (dFdx(height)*cross_x+dFdy(height)*cross_y)*sign(det)/max(1e-8,abs(det));
+    n = normalize(n-clamp(grad,vec3(-2.),vec3(2.))*(0.050+0.104*scar+0.064*bed));
+    float facing = clamp(dot(n,VIEW),0.0,1.0);
+    float luster = pow(1.0-facing,3.0);
+    vec3 r = reflect(-VIEW,n);
+    float key = max(0.0,dot(n,vec3(-0.54,0.67,0.51)));
+    float fill = max(0.0,dot(n,vec3(0.84,0.23,0.49)));
+    float edge = max(0.0,dot(n,vec3(0.47,0.6,-0.64)));
+    vec3 light = vec3(0.10,0.092,0.106)+vec3(1.01,0.91,0.79)*key
+        +vec3(0.26,0.32,0.46)*fill+vec3(0.48,0.57,0.83)*edge;
+    float occlusion = 0.035+0.965*pow(sky,1.54);
+    vec3 bone = mix(vec3(0.86,0.75,0.57),vec3(0.175,0.070,0.027),smoothstep(0.06,0.91,dirt));
+    bone = mix(bone,vec3(0.96,0.87,0.73),0.28*tooth+rim*0.19);
+    vec3 metal = vec3(0.99,0.53,0.125);
+    float cast = 0.0;
+    float gloss = 0.043+0.07*tooth;
+    float rough = 0.17;
+    vec3 body = bone;
+    float colorplay = 2.4*ore+0.48*grain.r+0.66*facing+0.8*site.y;
+    vec3 spectrum = 0.5+0.5*cos(6.28318*(colorplay+vec3(0.0,0.34,0.67)));
+    // Common ivory never samples a second optical layer. Each other mineral
+    // uses just its own branch and feeds the same contact / occlusion pass.
+    if (kind==1) {
+        body = vec3(0.40,0.46,0.52)+spectrum*0.30;
+        gloss = 0.34;
+        rough = 0.096;
+    } else if (kind==2) {
+        body = vec3(0.036,0.031,0.047)*(0.48+grain.r);
+        cast = smoothstep(-0.023,0.023,p.x-offset.x+0.37*site.y+0.41*(grain.r-0.5));
+        rough = 0.076;
+    } else if (kind==3) {
+        body = vec3(0.011,0.036,0.047)*(0.21+1.6*ore);
+        cast = 1.0-smoothstep(0.067,0.14+fwidth(stone.g)*0.64,stone.g);
+        gloss = 0.16;
+        rough = 0.078;
+    } else if (kind==4) {
+        vec3 inner = reflect(VIEW,normalize(n+0.41*axis));
+        body = mix(vec3(0.014,0.058,0.077),vec3(0.35,0.76,0.85),pow(facing,4.0));
+        body *= 0.25+studio(inner,0.095);
+        gloss = 0.26+0.61*luster;
+        rough = 0.046;
+    } else if (kind==5) {
+        float t = 25.0*length(site*vec3(0.54,1.0,0.62)+0.25*offset)+4.2*stone.r+grain.r;
+        float line = smoothstep(0.67,0.91,sin(t+0.69*sin(t*0.61)))+0.24*sin(4.0*t);
+        body = mix(vec3(0.117,0.013,0.019),vec3(0.74,0.18,0.058),0.48+0.44*sin(t*0.41));
+        body = mix(body,vec3(0.99,0.72,0.51),clamp(line,0.0,1.0));
+        gloss = 0.21;
+        rough = 0.066;
+    } else if (kind==6) {
+        vec3 fire = 0.5+0.5*cos(6.28318*(1.3*stone.a+grain.a*0.64+0.38*facing+vec3(0.,0.33,0.67)));
+        body = vec3(0.012,0.044,0.109)+fire*fire*smoothstep(0.41,0.72,ore)*0.95;
+        gloss = 0.19;
+        rough = 0.086;
+    } else if (kind==7) {
+        float facets = grain.a+0.37*fine.a;
+        metal = vec3(0.80,0.62,0.32)*(0.44+facets);
+        r = normalize(r+vec3(grain.a-0.5,fine.a-0.5,grain.r-0.5)*0.59);
+        cast = 1.0;
+        rough = 0.092;
+    } else if (kind==8) {
+        float druzy = smoothstep(0.39,0.53,ore+root*0.37);
+        body = mix(vec3(0.17,0.16,0.20),vec3(0.23,0.034,0.41)*(0.03+1.7*fine.a),druzy);
+        body += 0.37*smoothstep(0.34,0.44,ore)*(1.0-druzy);
+        gloss = 0.055+druzy*0.20;
+        r = normalize(r+vec3(fine.a-0.5,grain.a-0.5,0.0)*druzy);
+    } else if (kind>=9) {
+        cast = 1.0;
+        rough = 0.064+0.10*dirt;
+        if (kind==9) metal = vec3(0.92,0.31,0.15);
+        if (kind==10) metal = vec3(0.74,0.79,0.86);
+    }
+    if (UV.x>=0.0) {
+        float ring = 0.92+0.08*cos(224.0*UV.x+14.0*grain.r);
+        vec3 tip = mix(vec3(0.068,0.026,0.012),vec3(0.74,0.53,0.30),smoothstep(0.06,0.94,UV.x+0.20*ore));
+        body = mix(body,tip*ring,kind==0 ? 1.0 : 0.32);
+        cast = max(cast,smoothstep(0.72,0.75,UV.x+0.16*(grain.r-0.5)));
+    }
+    vec3 reflections = studio(r,rough);
+    vec3 diffuse = body*light+gloss*(0.43+0.72*luster)*reflections+vec3(0.15,0.17,0.22)*luster;
+    diffuse *= 0.89+0.23*grain.b-0.37*pit;
+    diffuse = mix(diffuse,body*light*vec3(0.46,0.30,0.24),damage*0.89);
+    vec3 color = diffuse;
+    if (cast>0.0) {
+        vec3 patina = kind==9 ? vec3(0.048,0.27,0.21) : vec3(0.058,0.026,0.015);
+        vec3 gold = metal*(reflections+0.13*light)*(0.77+0.38*grain.r)+0.20*luster;
+        float oxide = smoothstep(0.56,0.90,dirt+damage*0.44+0.11*pit);
+        color = mix(color,mix(gold,patina*light,oxide),cast);
+    }
+    if (root>0.01) {
+        vec3 ore_body = vec3(0.11,0.047,0.16)*(0.08+fine.a*1.3)*light;
+        color = mix(color,ore_body+0.09*reflections*pit,bed);
+        color *= 1.0-0.49*root;
+    }
+    ALBEDO = color*occlusion;
+}

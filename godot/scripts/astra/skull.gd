@@ -1,0 +1,139 @@
+## Old Adit. A weak seam opens in the bone and feeds a single generation of quartz.
+extends RefCounted
+
+const TITLE := "Skull"
+const Scan := preload("res://scripts/astra/skull_scan.gd")
+const Growth := preload("res://scripts/astra/skull_growth.gd")
+# Keep this order in sync with skull.gdshader.
+const SKINS := ["bone","nacre","gilt","kintsugi","glass","agate","opal","pyrite","geode","copper","silver","gold"]
+const FORMS := {"seam":"Open suture", "plume":"Plume", "twins":"Twin spires", "halo":"Aureole"}
+const GRADES := ["Pristine","Fine","Chipped","Damaged"]
+const BEAST_NAMES := {"":"Human", "trex":"T. rex", "musk_ox":"Musk ox"}
+const BITES := ["wolf","trex","alligator"]
+
+static func genes(seed_v: int, opts := {}) -> Dictionary:
+    var r := RandomNumberGenerator.new()
+    r.seed = seed_v ^ 0x7f2388
+    var id := String(opts.get("beast",Scan.IDS[r.randi_range(0,Scan.IDS.size()-1)]))
+    if id not in Scan.IDS: id = ""
+    var roll := r.randi_range(0,19)
+    var skin := String(opts.get("skin",SKINS[roll] if roll < 12 else ("gold" if roll < 14 else "bone")))
+    if skin not in SKINS: skin = "bone"
+    var mineral := String(opts.get("mineral","amethyst2"))
+    if mineral != "amethyst2": mineral = "amethyst2"
+    var integ := clampi(int(opts.get("integ",r.randi_range(36,111))),0,100)
+    var stage := 0 if integ >= 88 else (1 if integ >= 70 else (2 if integ >= 50 else 3))
+    var f := r.randf()
+    var form := "seam" if f < 0.37 else ("plume" if f < 0.66 else ("twins" if f < 0.86 else "halo"))
+    var maw := bool(opts.get("maw",r.randf() < 0.49)) and id in BITES
+    var iris := r.randf() < 0.32 and id != "triceratops"
+    return {beast=id, skin=skin, mineral=mineral, integ=integ, stage=stage, form=form, maw=maw, iris=iris}
+
+static func build(seed_v: int, opts := {}) -> Node3D:
+    return new()._make(seed_v,genes(seed_v,opts))
+
+var pose: Basis
+var root := Node3D.new()
+var traits: Dictionary
+var marks := {}
+var light: Dictionary
+var material := ShaderMaterial.new()
+
+func _make(sd: int, g: Dictionary) -> Node3D:
+    traits = g
+    var scan := Scan.read_scan(g.beast)
+    var lm: Dictionary = scan.lm
+    var r := RandomNumberGenerator.new()
+    r.seed = sd ^ 0xa933
+    var hand := -1.0 if r.randf() < 0.5 else 1.0
+    var yaw := absf(float(lm.get("yaw",0.39)))
+    if lm.get("mount",false): yaw = 0.19
+    if g.beast == "triceratops": yaw = 0.88
+    if g.beast == "wolf": yaw = 0.89
+    if g.beast == "raven": yaw = 1.13
+    if g.form == "twins": yaw *= 0.51
+    if g.form == "halo": yaw *= 0.74
+    if g.maw: yaw = 0.93
+    var pitch := float(lm.get("lean",0.08)) - 0.21
+    if g.beast == "": pitch = -0.13
+    if lm.get("mount",false): pitch = -0.07
+    pose = Basis(Vector3.BACK,r.randf_range(-0.15,0.15)) * Basis(Vector3.UP,-hand*(yaw+r.randf_range(-0.14,0.14))) * Basis(Vector3.RIGHT,pitch)
+    if g.maw and lm.has("hinge"):
+        var hinge := Vector3(lm.hinge[0],lm.hinge[1],lm.hinge[2])
+        var jaw: Scan = scan.parts.mandible
+        var opened := Basis(Vector3.RIGHT,lm.open*0.68)
+        for i in jaw.verts.size():
+            jaw.verts[i] = hinge + opened*(jaw.verts[i]-hinge)
+            jaw.normals[i] = opened*jaw.normals[i]
+    light = load(Scan.LIGHT).get_meta("scan_"+g.beast)
+    material.shader = load("res://shaders/astra/skull.gdshader")
+    material.set_shader_parameter("pattern",load("res://assets/astra/skull_fields.png"))
+    material.set_shader_parameter("kind",SKINS.find(g.skin))
+    material.set_shader_parameter("offset",Vector3(r.randf(),r.randf(),r.randf()))
+    material.set_shader_parameter("age",[0.0,0.22,0.6,1.0][g.stage])
+    var chips := {beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize(),form=FORMS[g.form]}
+    if g.maw: chips.maw = "Bite down"
+    if g.iris: chips.iris = "Star sockets"
+    var growth := Growth.new()
+    growth.grow(sd,g,scan,hand,pose,root,marks)
+    for key: String in scan.parts:
+        _surface(key,scan.parts[key],growth)
+    root.set_meta("astra_genes",chips)
+    root.set_meta("skull_genes",g)
+    root.set_meta("grown",marks)
+    root.set_meta("astra_life_applied",true)
+    root.set_meta("glow",Color(0.39,0.25,0.54))
+    return root
+
+func _surface(key: String, part: Scan, growth: Growth) -> void:
+    var field: PackedByteArray = light[key]
+    var tint := PackedColorArray()
+    var uv := PackedVector2Array()
+    var xyz := part.verts
+    var nrm := part.normals
+    var best := [-INF,-INF]
+    var wear: float = [0.0,0.16,0.62,1.0][traits.stage]
+    var metal: bool = traits.skin in ["silver","gold","copper"]
+    var enamel := 1.0 if key.begins_with("teeth") else 0.0
+    var noise := FastNoiseLite.new()
+    noise.frequency = 9.0
+    noise.seed = growth.seed_v
+    for i in xyz.size():
+        var p := xyz[i]
+        var n := nrm[i]
+        var ao := field[2*i]/255.0
+        var ridge := field[2*i+1]/255.0
+        var bed := growth.crust[key][i] as float
+        var chip := 0.0
+        if wear > 0.0 and bed < 0.32:
+            var scar := noise.get_noise_3dv(p) + 0.74*(ridge-0.48)
+            chip = smoothstep(0.56-0.46*wear,0.75-0.36*wear,scar)*wear
+            p -= n*chip*(0.012 if metal else 0.029)
+        tint.append(Color(ao,ridge,bed,chip))
+        uv.append(Vector2(part.horn[i] if key=="horns" else -1.0,enamel))
+        xyz[i] = pose*p
+        nrm[i] = pose*n
+        if key == "cranium":
+            var face := xyz[i].z+0.22*xyz[i].y+0.08*nrm[i].z
+            var clear := ao*0.43+nrm[i].z*0.24+0.32*face-bed-absf(p.y-0.18)*0.20
+            if face > best[0]:
+                best[0] = face
+                marks.beast = [[xyz[i],nrm[i]]]
+            if clear > best[1]:
+                best[1] = clear
+                marks.skin = [[xyz[i],nrm[i]]]
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = xyz
+    arrays[Mesh.ARRAY_INDEX] = part.faces
+    arrays[Mesh.ARRAY_NORMAL] = nrm
+    arrays[Mesh.ARRAY_COLOR] = tint
+    arrays[Mesh.ARRAY_TEX_UV] = uv
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+    mesh.surface_set_material(0,material)
+    var node := MeshInstance3D.new()
+    node.name = key
+    node.mesh = mesh
+    root.add_child(node)
+

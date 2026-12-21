@@ -1,0 +1,274 @@
+## Crystal beds are brushes over the actual scan. A brush paints the replacement
+## front into the bone and scatters small points on the same patch of vertices.
+extends RefCounted
+
+const Scan := preload("res://scripts/astra/skull_scan.gd")
+const Point := preload("res://scripts/astra/amethyst2_point.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const Amethyst := preload("res://scripts/astra/amethyst2.gd")
+const VIEW := Vector3(0,0.22,1)
+const FRONT := Vector3.BACK
+# Crown centres and lateral spreads in each scan's native frame.
+const BROW := {
+    "":[0.64,0.105,0.31], "wolf":[0.37,-0.23,0.23], "raven":[0.25,-0.45,0.17],
+    "triceratops":[0.29,-0.58,0.39], "deer":[0.63,0.08,0.235],
+    "bear":[0.39,-0.32,0.31], "fox":[0.34,-0.32,0.23], "alligator":[0.18,-0.47,0.24],
+    "trex":[0.52,-0.29,0.33], "spoonbill":[0.25,-0.56,0.135],
+    "hornbill":[0.23,-0.50,0.16], "horse":[0.39,-0.40,0.18], "lion":[0.30,-0.22,0.32]
+}
+
+var crust := {}
+var parts: Dictionary
+var lm: Dictionary
+var g: Dictionary
+var seed_v: int
+var rng := RandomNumberGenerator.new()
+var wear := RandomNumberGenerator.new()
+var hand: float
+var basis: Basis
+var marks: Dictionary
+var lead := {}
+var pool: Array[Point] = []
+var size_k: float
+var crown: Vector3
+var width: float
+
+func _f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basis, root: Node3D, pins: Dictionary) -> void:
+    seed_v = sd
+    g = traits
+    parts = scan.parts
+    lm = scan.lm
+    hand = side
+    basis = pose
+    marks = pins
+    rng.seed = sd ^ 0x475f630
+    wear.seed = sd ^ 0x9718
+    for key: String in parts:
+        var patch := PackedFloat32Array()
+        patch.resize(parts[key].verts.size())
+        crust[key] = patch
+    var b: Array = BROW.get(g.beast,[0.58,-0.08,0.24])
+    width = b[2]
+    crown = Vector3(0,b[0],b[1])
+    size_k = _f(0.90,1.15)
+    if g.beast in ["raven","hornbill","spoonbill"]: size_k *= 0.77
+    if g.maw: size_k *= 0.74
+    match g.form:
+        "plume": _plume()
+        "seam": _seam()
+        "twins": _twins()
+        "halo": _halo()
+    if g.iris: _sockets()
+    if g.maw: _mouth()
+    if parts.has("horns"): _antlers()
+    _glass(root)
+
+func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
+    var part: Scan = parts[key]
+    var best := INF
+    var index := 0
+    for i in part.verts.size():
+        var d := part.verts[i].distance_squared_to(aim)
+        if d > best: continue
+        d += 0.006*maxf(0,1.0-part.normals[i].dot(normal))
+        if d < best:
+            best = d
+            index = i
+    return index
+
+func _point(p: Vector3, axis: Vector3, radius: float, length: float, both := false) -> Point:
+    var r := radius
+    var dir := basis*axis.normalized()
+    var start := basis*p-dir*r*(0.0 if both else 0.86)
+    var gem := Point.new(start,dir,r,length+(0.0 if both else r*0.86),_f(-PI,PI),0.17,wear,both)
+    pool.append(gem)
+    return gem
+
+func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, count: int, spread := 1.0) -> Point:
+    var part: Scan = parts[key]
+    var dir := axis.normalized()
+    var idx := _nearest(key,aim,dir)
+    var p := part.verts[idx]
+    var gem := _point(p,dir,r,length)
+    var bed: PackedFloat32Array = crust[key]
+    var radius := maxf(0.05,2.25*r*spread)
+    var sites := PackedInt32Array()
+    for i in part.verts.size():
+        var d := p.distance_squared_to(part.verts[i])
+        if d > radius*radius: continue
+        var k := sqrt(d)/radius
+        bed[i] = maxf(bed[i],1.0-smoothstep(0.35,1.0,k))
+        if k > 0.23 and k < 0.93 and part.normals[i].dot(dir)>-0.18:
+            sites.append(i)
+    for i in mini(count,sites.size()):
+        var pick := rng.randi_range(i,sites.size()-1)
+        var j := sites[pick]
+        sites[pick] = sites[i]
+        var off := part.verts[j]-p
+        var outward := off.normalized()
+        var strength := 1.15-0.60*off.length()/radius
+        var small := r*_f(0.105,0.33)*strength
+        if i < 4: small = r*_f(0.36,0.61)
+        var tilt := dir + outward*_f(0.28,0.96)+part.normals[j]*0.55
+        _point(part.verts[j],tilt,small,small*_f(1.45,3.54))
+    return gem
+
+func _seam() -> void:
+    var skew := _f(-0.15,0.12)
+    var crest := rng.randi_range(1,3)
+    for j in range(-4,6):
+        var t := j*0.22
+        var place := crown+Vector3(hand*width*t, -0.16*t*t,skew+0.18*t)
+        var h := exp(-0.15*(j-crest)*(j-crest))
+        var size := size_k*(0.029+h*_f(0.049,0.085))
+        var dir := Vector3(hand*(t*0.83+_f(-0.19,0.19)),1.0-0.28*t,0.27*t+_f(-0.4,0.28))
+        var gem := _brush("cranium",place,dir,size,size*_f(2.4,4.0),18)
+        if j==crest: lead.form = gem
+
+func _plume() -> void:
+    var sweep := _f(0.43,1.32)
+    for j in 8:
+        var t := j/7.0
+        var p := crown+Vector3(hand*width*(0.20+0.41*t),-0.17*t*t,0.23*t-0.085)
+        var dir := Vector3(hand*(0.36-t*0.46+_f(-0.3,0.3)),1.0,-sweep+1.49*t)
+        var r := size_k*lerpf(0.128,0.029,t)*_f(0.83,1.13)
+        var gem := _brush("cranium",p,dir,r,r*_f(3.4,4.72),20)
+        if j==0: lead.form = gem
+
+func _twins() -> void:
+    var lean := _f(0.33,0.89)
+    var length := _f(0.43,0.65)*size_k
+    for s: float in [hand,-hand]:
+        var place := crown+Vector3(width*s,-0.098,0)
+        var dir := Vector3(s*lean,1.0,-0.32)
+        var gem := _brush("cranium",place,dir,0.116*size_k,length,56)
+        if s == hand: lead.form = gem
+        for i in range(1,4):
+            var q := place+Vector3(-s*0.058*i,0.04*i,0.044*i)
+            _brush("cranium",q,Vector3(s*(lean-0.24*i),1,0.05*i),size_k*(0.083-0.014*i),length*(0.68-0.142*i),10)
+
+# Two beds meet above the skull. The overlapping doubly terminated points span
+# the opening even when the skull turns edge-on.
+func _halo() -> void:
+    var ends := PackedVector3Array()
+    for s: float in [-1.0,1.0]:
+        var aim := crown+Vector3(s*width,-0.16,-0.08)
+        var gem := _brush("cranium",aim,Vector3(s,0.82,-0.23),0.098*size_k,0.30*size_k,53)
+        ends.append(basis.transposed()*gem.foot)
+    var mid := (ends[0]+ends[1])*0.5
+    var arm := (ends[1]-ends[0])*0.5
+    var lift := Vector3(0,0.70,-0.20)*size_k
+    var prev := ends[0]
+    for i in range(1,12):
+        var t := PI*i/11
+        var p := mid-arm*cos(t)+lift*sin(t)-Vector3.RIGHT*cos(t)*sin(t)*0.40*size_k
+        var axis := (p-prev).normalized()
+        var r := _f(0.055,0.083)*size_k
+        var gem := _point(prev-axis*r*1.12,axis,r,p.distance_to(prev)+r*2.24,true)
+        if i == 6: lead.form = gem
+        if i < 11:
+            var ray := Vector3(-cos(t),sin(t),0.05)
+            _point(p,ray,r*0.69,r*_f(1.4,3.0))
+            for j in 5:
+                _point(p+axis*_f(-r,r),ray+Vector3(0,0,_f(-1.6,1.6)),0.29*r,_f(0.48,1.6)*r)
+        prev = p
+
+func _sockets() -> void:
+    var a: Array = lm.get("eye_front",[0.18,0.066,0.50])
+    var b: Array = lm.get("eye_deep",[0.18,0.067,0.37])
+    var eye_r := float(lm.get("eye_r",0.116))
+    for s: float in [hand,-hand]:
+        var front := Vector3(s*a[0],a[1],a[2])
+        var deep := Vector3(s*b[0],b[1],b[2])
+        var dir := (front-deep).normalized()
+        deep = front-dir*minf(0.14,deep.distance_to(front))
+        var gem := _brush("cranium",deep,dir,eye_r*0.67,eye_r*1.68,34,1.18)
+        if s == hand: lead.iris = gem
+        for i in 10:
+            var spoke := dir.cross(Vector3.UP).normalized().rotated(dir,i*TAU/10)
+            var aim := front+spoke*eye_r*0.91
+            var ray := dir*0.68-spoke
+            _brush("cranium",aim,ray,eye_r*_f(0.19,0.35),eye_r*_f(0.54,1.06),4)
+
+func _mouth() -> void:
+    var a: Array = lm.maw[0]
+    var b: Array = lm.maw[1]
+    var start := Vector3(a[0],a[1],a[2])
+    var end := Vector3(b[0],b[1],b[2])
+    for i in 16:
+        var t := i/15.0
+        var p := start.lerp(end,t)
+        var top := i%3==0
+        var key := "mandible" if not top and parts.has("mandible") else "cranium"
+        var dir := Vector3(hand*_f(-0.17,0.78),-1 if top else 1,_f(0.12,0.78))
+        var r := _f(0.037,0.068)
+        p.x = hand*_f(-0.13,0.14)
+        if g.beast=="wolf": p.y += 0.21 if top else -0.09
+        var gem := _brush(key,p,dir,r,r*_f(2.7,4.8),10)
+        if i == 13: lead.maw = gem
+
+func _antlers() -> void:
+    var h: Scan = parts.horns
+    for s: float in [hand,-hand]:
+        for u: float in [0.09,0.17,0.45]:
+            var index := 0
+            var best := INF
+            for i in h.verts.size():
+                if s*h.verts[i].x <= 0.0: continue
+                var score := absf(h.horn[i]-u)-0.055*h.normals[i].z-0.035*h.normals[i].y
+                if score < best:
+                    best = score
+                    index = i
+            var p := h.verts[index]
+            var r := _f(0.034,0.072)
+            _brush("horns",p,Vector3(-s*0.61,1,0.48),r,3.1*r,23)
+
+# Use the amethyst2 point geometry, its per-facet optical frames and the
+# free-crystal path of the original glass shader. Only the largest refract
+# each other. Small points share the same draw call and skip that ray path.
+func _glass(root: Node3D) -> void:
+    pool.sort_custom(func(a: Point,b: Point) -> bool: return a.radius>b.radius)
+    var batch := Batch.new()
+    var base := PackedVector4Array()
+    var inv := PackedVector4Array()
+    var shape := PackedVector4Array()
+    var cuts := PackedVector4Array()
+    base.resize(Amethyst.LIMIT)
+    inv.resize(Amethyst.LIMIT)
+    shape.resize(Amethyst.LIMIT)
+    cuts.resize(5*Amethyst.LIMIT)
+    var count := mini(Amethyst.LIMIT,pool.size())
+    for i in pool.size():
+        var gem := pool[i]
+        if i<count:
+            if g.stage>0 and i<g.stage*2 and not gem.double_tip:
+                gem.impact(g.stage,VIEW)
+            var a := gem.foot
+            var q := gem.axes.get_rotation_quaternion().inverse()
+            base[i] = Vector4(a.x,a.y,a.z,gem.radius)
+            inv[i] = Vector4(q.x,q.y,q.z,q.w)
+            shape[i] = Vector4(-gem.high if gem.double_tip else gem.high,gem.delay,gem.phase,gem.chips.size())
+            for j in gem.chips.size(): cuts[5*i+j] = gem.chips[j]
+        gem.draw(batch,i if i<count else (-2 if gem.radius<0.018 else -1))
+    for badge: String in lead:
+        var gem: Point = lead[badge]
+        var aim := gem.foot+gem.axes.y*gem.radius*gem.high*0.54
+        var hit := gem.marker(batch,aim,VIEW)
+        marks[badge] = [[aim,gem.axes.y]] if hit.is_empty() else [hit]
+    var recipe := Amethyst.recipe(seed_v)
+    var glass := ShaderMaterial.new()
+    glass.shader = load("res://shaders/astra/amethyst2.gdshader")
+    glass.set_shader_parameter("free_crystal",true)
+    glass.set_shader_parameter("fields",load(Amethyst.Bed.FIELDS))
+    glass.set_shader_parameter("hue",recipe.hue)
+    glass.set_shader_parameter("quartz_density",recipe.shade*1.15)
+    glass.set_shader_parameter("anchors",base)
+    glass.set_shader_parameter("frames",inv)
+    glass.set_shader_parameter("shapes",shape)
+    glass.set_shader_parameter("chips",cuts)
+    glass.set_shader_parameter("total",count)
+    batch.finish(root,"VioletQuartz",glass,"crystal")
+
