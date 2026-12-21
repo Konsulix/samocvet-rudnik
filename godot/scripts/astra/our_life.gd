@@ -22,6 +22,8 @@ const ROLL := {"moss": 0.30, "lichen": 0.25, "fern": 0.14, "flowers": 0.16, "fun
 const CHIP := {"moss": "Moss", "lichen": "Lichen", "fronds": "Ferns", "fern": "Ferns", "flowers": "Flowers",
 		"mushrooms": "Mushrooms", "fungi": "Mushrooms"}
 static var _all_ready := false
+## set by a test key (astra_life=…): then every stone grows exactly those kinds
+static var forced := false
 
 static func roll(sd: int) -> Array:
 	var rng := RandomNumberGenerator.new()
@@ -37,7 +39,7 @@ static func grow_rolled(root: Node3D, sd: int) -> void:
 	var mine := roll(sd)
 	if mine.is_empty(): return
 	if not _all_ready:
-		kinds = ROLL.keys()   # the setter loads every pack once
+		kinds = ROLL.keys()   # the setter loads every pack once (kinds is not "forced": each stone rolls its own)
 		_all_ready = true
 	grow(root, sd, mine)
 

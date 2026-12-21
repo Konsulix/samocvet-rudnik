@@ -47,7 +47,7 @@ static func build(o: Dictionary) -> Node3D:
 		# (probe, 19.12) our life layer on her stone: -- astra_life=moss,fern,... (scripts/astra/our_life.gd)
 		# (21.12) in the game: the find's own life, rolled from its seed (no test key)
 		var OL := load("res://scripts/astra/our_life.gd") as GDScript
-		if ar and (OL.get("kinds") as Array).is_empty(): OL.call("grow_rolled", ar, int(o.get("seed", 1)))
+		if ar and not bool(OL.get("forced")): OL.call("grow_rolled", ar, int(o.get("seed", 1)))
 		elif ar: OL.call("grow", ar, int(o.get("seed", 1)))
 		return ar
 	b.mended = bool(o.get("mend", false))

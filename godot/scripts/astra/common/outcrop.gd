@@ -16,6 +16,7 @@ static func build(sd: int, opts: Dictionary, make: Callable) -> Node3D:
     if not kinds.is_empty():
         bridge = load("res://scripts/astra/our_life.gd")
         if bridge.get("kinds")!=kinds: bridge.set("kinds",kinds)
+        bridge.set("forced",true)
     if Survey.prefetch.is_valid(): Survey.prefetch.call(sd)
     var root: Node3D = make.call(sd,opts)
     if bridge: bridge.call("grow",root,sd)

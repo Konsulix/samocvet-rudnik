@@ -583,6 +583,7 @@ func _ready() -> void:
 		# (probe, 19.12) our life layer on Astra's stones: astra_life=moss,fern,flowers,fungi,flies,lichen [astra_life_raw]
 		var OL := load("res://scripts/astra/our_life.gd") as GDScript
 		OL.set("kinds", Array(String(args.astra_life).split(",")))
+		OL.set("forced", true)
 		OL.set("raw", args.has("astra_life_raw"))
 		OL.set("by_slab", args.has("astra_life_slab"))
 	if args.has("astra_tags"):
