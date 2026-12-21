@@ -32,8 +32,8 @@ const LIMIT := 10
 const ENABLE_COMPANIONS := false
 enum Habit { POCKET, TWIN, STAIR, DIAMOND, GATE, TWIST }
 enum Zone { CLEAR, TIDAL, HONEY, BLOSSOM, DUSK, BANDED }
-const PALETTE_NAMES := {tidal="Tidal core",honey="Honey",blossom="Wild rose",dusk="Afterglow",
-    bands="Lagoon bands",green="Green",violet="Violet",clear="Clear",blue="Blue"}
+const PALETTE_NAMES := {tidal="Green",honey="Honey",blossom="Wild rose",dusk="Violet",
+    bands="Rainbow bands",green="Green",violet="Violet",clear="Clear",blue="Blue"}
 
 const SHARED := {
     "enhydro":{"chance":0.082, "max_wear":1.0, "min_light":0.0},
@@ -367,7 +367,7 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         elif strata.w > 0.84:
             water = Vector3(0.055,0.239,0.467).lerp(Vector3(0.036,0.422,0.472),tone)
             rim = Vector3(0.344,0.063,0.245).lerp(Vector3(0.496,0.161,0.302),shade)
-        _badge("bands","Lagoon bands",head,Vector3(0,0.08,1.0))
+        _badge("bands","Rainbow bands",head,Vector3(0,0.08,1.0))
     elif tone < 0.43:
         palette = "green"
         # Bottle green through sea green.
