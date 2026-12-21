@@ -2099,94 +2099,107 @@ func _finish(cracked: bool) -> void:
 	_flow_l.text = ""
 	_hint.hide()
 	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
-	var vs := _root.get_viewport_rect().size
-	var y := vs.y - 326
-	var fp := Control.new()
-	fp.draw.connect(func():
-		var c := Vector2(fp.size.x * 0.5, 116)
-		for side in [-1,1]:
-			var arm: Vector2 = Vector2.RIGHT * side
-			for i in 3:
-				var p := c + Vector2(0, (i-1)*6)
-				fp.draw_line(p + arm * 61, p + arm * (127 if i == 1 else 98),Color("#8a5c36"), 1.0,true)
-			_star(fp,c + arm*115,arm,6,Color("#fac881"))
-		fp.draw_arc(c,55,-PI*0.98,PI*0.98,80,Color("#80522e"),1.0,true)
-		fp.draw_arc(c,58,-PI*0.91,-PI*0.09,36,Color("#c79559"),1.0,true)
-	)
-	fp.position = Vector2(24, y)
-	fp.size = Vector2(vs.x - 48, vs.y - y - 20)
-	fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(fp)
+	_show_appraisal(g, old, pull)
+
+func _draw_grade(seal: Control, grade: String) -> void:
+	var c := seal.size * 0.5
+	var ink := Color("#972e1c") if _ledger else Color(GRADE_COL[grade])
+	if not _ledger:
+		seal.draw_circle(c,43,Color("#051318"),true,-1,true)
+		for i in 16:
+			var d := Vector2.from_angle(TAU*i/16)
+			var n := d.orthogonal()
+			var peak := c + d*(58 if i%2 == 0 else 49)
+			var base := c + d*37
+			seal.draw_colored_polygon(PackedVector2Array([peak,base+n*8,base]),ink)
+			seal.draw_colored_polygon(PackedVector2Array([peak,base,base-n*8]),ink.darkened(0.48))
+	else:
+		seal.draw_arc(c,49,0,TAU,92,ink,2.4,true)
+		seal.draw_arc(c,45,0,TAU,92,ink,0.9,true)
+		for i in 50:
+			var a := Vector2.from_angle(TAU*i/50)
+			seal.draw_line(c+a*40,c+a*44,ink,0.9,true)
+	for r in [35,38]:
+		seal.draw_arc(c,r,0,TAU,96,ink,1.2,true)
+	seal.draw_string(UI.display, Vector2(0,37),"GRADE",HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,10,ink)
+	seal.draw_string(BOOK, Vector2(0,78),grade,HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,48,ink)
+
+func _draw_appraisal(page: Control, perfect: int) -> void:
+	var w := page.size.x
+	if _ledger:
+		for y in [78, 206]:
+			page.draw_line(Vector2(24,y),Vector2(w-24,y),RUSSET,1.1,true)
+		var tally := [perfect, _scores.size()-perfect-_chips, _chips]
+		for i in 3:
+			var y := 115 + i*32
+			page.draw_string(UI.body,Vector2(w*0.46,y),["Perfect","Good","Chips"][i],HORIZONTAL_ALIGNMENT_LEFT,110,16,PAPER_INK)
+			page.draw_string(UI.display,Vector2(w-99,y),str(tally[i]),HORIZONTAL_ALIGNMENT_RIGHT,56,17,PAPER_INK)
+			if i != 2: page.draw_line(Vector2(w*0.46,y+8),Vector2(w-41,y+8),Color(RUSSET,0.42),0.9,true)
+		return
+	var c := Vector2(w*0.5,79)
+	for sign_x in [-1,1]:
+		var arm: Vector2 = Vector2.RIGHT * sign_x
+		for i in 3:
+			var p := c + Vector2(0,(i-1)*5)
+			page.draw_line(p + arm * 65, p + arm * (140 if i == 1 else 112),Color("#8d7048"),1.0,true)
+		_star(page,c+arm*125,arm,7,GILT)
+	var line := "%d perfect    ·    %d good    ·    %d %s" % [perfect, _scores.size()-perfect-_chips, _chips, "chip" if _chips == 1 else "chips"]
+	page.draw_string(UI.body,Vector2(0,211),line,HORIZONTAL_ALIGNMENT_CENTER,w,14,Kit.CREAM)
+
+func _show_appraisal(g: String, old: int, pull: Tween) -> void:
+	var vs := _vs()
+	var y := vs.y - TRAY_RESULT
 	_step_l.hide()
-	_root.move_child(_group_l, -1)
-	_root.move_child(_flow_l, -1)
-	_group_l.position.y = y + 16
-	_flow_l.position.y = y + 41
+	_group_l.position.y = y + (19 if _ledger else 135)
+	_group_l.add_theme_font_override("font",BOOK)
+	_group_l.add_theme_font_size_override("font_size",25)
+	_group_l.size.y = 33
+	_flow_l.position.y = y + (50 if _ledger else 166)
 	_flow_l.add_theme_color_override("font_color", _ink())
-	_flow_l.add_theme_constant_override("outline_size", 0)
-	_flow_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
-	# the grade, stamped: the awards' seal with the letter on it
+	_flow_l.add_theme_constant_override("outline_size",0)
+	_flow_l.text = "%s ct   ·   %s" % [str(float(stone.ct)),String(Stones.condition(int(stone.integ))[1])]
+	var page := Control.new()
+	page.draw.connect(_draw_appraisal.bind(page,_scores.count(1.0)))
+	page.position.y = y
+	page.size = Vector2(vs.x,TRAY_RESULT)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(page)
 	var seal := Control.new()
-	seal.size = Vector2(110, 110)
-	seal.pivot_offset = Vector2(55, 55)
-	seal.position = Vector2(vs.x * 0.5 - 55, y + 60)
+	seal.size = Vector2(110,110)
+	seal.pivot_offset = seal.size*0.5
+	seal.position = Vector2(vs.x*(0.253 if _ledger else 0.5), y+(142 if _ledger else 79))-seal.pivot_offset
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var st := TextureRect.new()
-	st.texture = load("res://assets/awards/seal.png")
-	st.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	st.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	st.size = seal.size
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var wax := ShaderMaterial.new()
-	wax.shader = load("res://shaders/lap_seal.gdshader")
-	st.material = wax
-	seal.add_child(st)
-	var gl := Kit.label(g, 54, UI.display, GRADE_COL[g])
-	gl.add_theme_constant_override("outline_size", 10)
-	gl.add_theme_color_override("font_outline_color", Color(0.1, 0.04, 0.02, 0.9))
-	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	gl.size = seal.size
-	seal.add_child(gl)
-	seal.scale = Vector2.ONE * 1.31
+	seal.draw.connect(_draw_grade.bind(seal,g))
+	seal.scale = Vector2.ONE*1.31
 	seal.rotation = -0.38
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
-	var perfect := _scores.count(1.0)
-	var tally := _engraved(y + 176, 13)
-	tally.text = "%d perfect   ·   %d good   ·   %d %s" % [perfect, _scores.size() - perfect - _chips, _chips, "chip" if _chips == 1 else "chips"]
-	var val := _engraved(y + 202, 19)
-	val.add_theme_font_override("font", UI.display)
+	var val := _engraved(y + 221,21,true)
+	val.add_theme_font_override("font",UI.display)
 	val.text = UI.coins(old)
-	for element: Control in [fp, _group_l, _flow_l, tally, val]:
+	for element: Control in [page,_group_l,_flow_l,val]:
 		element.modulate.a = 0.0
-		# Let the stamp land before lettering reaches its outer edge.
-		var delay := 0.66 if element == _flow_l or element == tally else 0.22
-		pull.tween_property(element, "modulate:a", 1.0, 0.22).set_delay(delay)
+		pull.tween_property(element,"modulate:a",1.0,0.29).set_delay(0.35)
 	await get_tree().create_timer(0.5).timeout
 	var stw := seal.create_tween().set_parallel()
 	stw.tween_property(seal, "modulate:a", 1.0, 0.1)
 	stw.tween_property(seal, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	stw.tween_property(seal, "rotation", -0.09, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	stw.tween_property(seal, "rotation", -0.14 if _ledger else 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await stw.finished
 	Sfx.play("build")
 	Sfx.buzz(40)
 	_shake = 0.5
 	var gleam := seal.create_tween()
-	gleam.tween_method(func(t: float): wax.set_shader_parameter("pass_k",t),0.0,1.0,0.64)
-	gleam.parallel().tween_property(seal,"scale",Vector2.ONE*0.94,0.062)
+	gleam.tween_property(seal,"scale",Vector2.ONE*0.94,0.062)
 	gleam.tween_property(seal,"scale",Vector2.ONE,0.12).set_trans(Tween.TRANS_BACK)
 	# the price runs up (or down) to what it is now
 	var now := int(stone.value)
 	var vt := create_tween()
 	vt.tween_method(func(v: float): if is_instance_valid(val): val.text = "%s  →  %s" % [UI.coins(old), UI.coins(roundi(v))], float(old), float(now), 1.0)
 	Sfx.play("coin")
-	var b := Ov.btn("Great" if g in ["S", "A"] else "Done", "green", func():
+	var b := _action("View stone", func():
 		done.emit(true)
 		queue_free())
-	b.position = Vector2(vs.x * 0.5 - 90, vs.y - 87)
-	b.size = Vector2(180, 50)
-	_root.add_child(b)
 	if auto >= 0.0:
 		await get_tree().create_timer(3.0).timeout
 		if is_instance_valid(b): b.pressed.emit()
