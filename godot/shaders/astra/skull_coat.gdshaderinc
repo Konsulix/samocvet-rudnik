@@ -56,7 +56,7 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw) {
     float orbit_mask = smoothstep(0.48,0.84,clear+0.40*socket_depth);
     float ring = (1.0-smoothstep(1.40,1.70,radius))*socket_depth;
     // Keep feathers off the recessed wall and darken the orbital bowl.
-    if (clear<1.12 && rel.x>-1.46*socket.w && bed<0.23 && q.z<profile.z+0.04) {
+    if (!shield && clear<1.12 && rel.x>-1.46*socket.w && bed<0.23 && q.z<profile.z+0.04) {
         float depth = 1.0-smoothstep(0.47,1.12,clear+0.34*rel.x/socket.w);
         depth *= (1.0-smoothstep(-0.69,0.19,rel.x/socket.w));
         if (depth>0.20) return vec4(vec3(0.026,0.018,0.031)*(0.18+sky*sky),0.55+0.45*depth);
@@ -75,7 +75,7 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw) {
         coat *= smoothstep(profile.w-0.024,profile.w+0.005,height);
     }
     coat *= smoothstep(0.09,0.35,sky)*min(1.0,orbit_mask);
-    coat *= 1.0-smoothstep(0.15,0.34,bed);
+    coat *= 1.0-smoothstep(0.046,0.18,bed);
     if (coat<0.002) return vec4(0.0);
     // Straight rows across the bridge, swept towards the nape at the sides.
     // Increase the number of columns and rows near the face.

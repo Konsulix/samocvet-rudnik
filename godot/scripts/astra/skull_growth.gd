@@ -80,6 +80,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.crystal_teeth: _teeth()
     if parts.has("horns"): _antlers()
     if g.skin=="geode": _lining()
+    if g.beast!="" and g.beast!="spoonbill": _apron()
     _fringe()
     _break_beds()
     _glass(root)
@@ -121,6 +122,7 @@ func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, c
         var k := sqrt(d)/radius
         bed[i] = maxf(bed[i],1.0-0.73*smoothstep(0.28,1.46,k)-0.27*smoothstep(1.0,2.2,k))
         if k > 0.26 and k < 1.07 and part.normals[i].dot(dir)>-0.18:
+            if g.skin=="feathers" and not g.iris and _in_orbit(part.verts[i]): continue
             sites.append(i)
     for i in mini(count,sites.size()):
         var pick := rng.randi_range(i,sites.size()-1)
@@ -211,6 +213,7 @@ func _halo() -> void:
     var height := _f(0.43,0.57)*size_k
     var centre := crown
     if g.beast=="deer": centre.z = -0.084
+    if g.beast in ["bear","fox","lion"]: centre.z += 0.14
     if g.beast=="spoonbill": centre.y = -0.025
     if g.beast=="hornbill": centre += Vector3(0,0.04,0.06)
     for j in range(-9,9):
@@ -222,6 +225,10 @@ func _halo() -> void:
         if g.beast=="triceratops":
             q = Vector3(0.42*side,0.26-0.27*side*side,-0.57-0.096*rear)
             dir = Vector3(1.19*side,1.05-0.69*side*side,-0.75)
+        if g.beast=="raven":
+            q.x *= 0.76
+            q.y += 0.04
+            q.z -= 0.026
         if lm.get("mount",false): dir = Vector3(side*0.49,1.0,0.26-0.36*rear)
         var peak := absi(j)%2==0
         var rise := smoothstep(-0.51,0.76,rear)
@@ -397,6 +404,62 @@ func _lining() -> void:
             var r := _f(0.008,0.024)
             _point(v,dir,r,r*_f(1.47,2.52))
 
+func _in_orbit(p: Vector3) -> bool:
+    var eye: Array = lm.get("eye_front",[0.27,-0.12,0.028])
+    var r := float(lm.get("eye_r",0.087))
+    var delta := Vector3(absf(p.x)-eye[0],p.y-eye[1],p.z-eye[2])
+    if g.beast=="raven": delta.x = maxf(0.0,delta.x)
+    return delta.length_squared()<r*r*1.35
+
+# Follow the exposed cheek of the bed with a tapering fracture. Start
+# on existing mineral, not at an anatomical landmark that might be empty.
+func _apron() -> void:
+    var scan: Scan = parts.cranium
+    var bed: PackedFloat32Array = crust.cranium
+    var mount: bool = lm.get("mount",false)
+    var bird: bool = g.beast in ["raven","hornbill","spoonbill"]
+    var front := Vector3.DOWN if mount else Vector3.BACK
+    var view := (basis.transposed()*VIEW).normalized()
+    var start := -1
+    var best := -INF
+    for i in bed.size():
+        if bed[i]<0.41: continue
+        var p := scan.verts[i]
+        var d := p.distance_to(crown)
+        if d>0.54 or _in_orbit(p): continue
+        var score := p.dot(view)*0.82+0.16*scan.normals[i].dot(view)-0.58*d+0.17*p.dot(front)
+        if score>best:
+            best = score
+            start = i
+    if start<0: return
+    var origin := scan.verts[start]
+    var toward := front+Vector3(hand*0.19,-0.25,0)
+    if mount: toward = Vector3(-origin.x*1.57,-1,0.12)
+    if bird: toward = Vector3(0.33*hand,-0.84,-0.32)
+    if g.beast=="raven":
+        # The orbit opens directly under the rim. Run the exposed crack
+        # along the solid rear wall, clear of the hole in the bone.
+        var aim := Vector3(hand*0.133,0.19,-0.53)
+        origin = scan.verts[_nearest("cranium",aim,view)]
+        toward = Vector3(hand*0.37,-0.96,-0.26)
+    if g.beast=="triceratops": toward = Vector3(0.24*hand,-0.41,1)
+    var last := origin
+    var travel := 0.19 if bird else 0.33
+    for j in 8:
+        var t := (j+1)*0.125
+        var aim := origin+toward.normalized()*travel*t+view*0.037
+        aim.x += 0.024*sin(12.0*t+hand)
+        var idx := _nearest("cranium",aim,view)
+        var p := scan.verts[idx]
+        if p.distance_to(last)>0.105 or _in_orbit(p): break
+        if p==last: continue
+        last = p
+        var r := lerpf(0.076,0.031,t)*(0.77 if bird else 1.0)
+        for i in bed.size():
+            var d := scan.verts[i].distance_squared_to(p)
+            if d>r*r: continue
+            bed[i] = maxf(bed[i],(0.70-0.31*t)*(1.0-smoothstep(0.01,1.0,d/(r*r))))
+
 # A last generation of pale, very small quartz at the receding edge. A
 # separate stream leaves all principal points and their contacts unchanged.
 func _fringe() -> void:
@@ -408,6 +471,7 @@ func _fringe() -> void:
         var bed: PackedFloat32Array = crust[key]
         for i in bed.size():
             if bed[i]<0.16 or bed[i]>0.64 or r.randf()>0.39: continue
+            if g.skin=="feathers" and not g.iris and _in_orbit(scan.verts[i]): continue
             var normal := scan.normals[i]
             if normal.length_squared()<0.5: continue
             var rad := r.randf_range(0.005,0.016)*size_k

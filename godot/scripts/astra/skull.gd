@@ -69,6 +69,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.beast in ["raven","spoonbill","hornbill"]: yaw = 1.04
     if g.form == "twins": yaw *= 0.77 if g.beast in ["wolf","triceratops","raven"] else 0.48
     if g.form == "halo": yaw *= 0.91 if g.beast=="raven" else 0.70
+    if g.form=="halo" and g.beast in ["bear","fox","lion"]: yaw = 0.92
     if g.maw: yaw = 1.10 if g.beast != "wolf" else 0.93
     if g.skin=="feathers":
         if lm.get("mount",false): yaw = 0.48
@@ -76,6 +77,10 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     var pitch := float(lm.get("lean",0.08)) - 0.21
     if g.beast == "": pitch = -0.13
     if lm.get("mount",false): pitch = -0.07
+    if g.form=="halo" and g.beast in ["bear","fox","lion"]: pitch += 0.22
+    if g.beast=="raven" and g.skin=="feathers":
+        pitch = 0.19
+        yaw = 0.90
     if g.beast=="spoonbill":
         yaw = 0.49 if g.form=="twins" else 0.62
         pitch = 0.96 if g.form=="seam" else (0.77 if g.form=="halo" else 0.86)

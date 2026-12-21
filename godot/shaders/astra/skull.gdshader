@@ -217,6 +217,11 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         float grit = smoothstep(0.39,0.84,fine.a+0.23*grain.b);
         color += lip*grit*(vec3(0.29,0.22,0.20)*light+0.35*reflections);
         color = mix(color,vec3(0.082,0.016,0.108)*light,0.43*lip);
+        // Frayed, split ivory between the dark contact and the mantle.
+        if (uv.x < -1.5) {
+            float flakes = smoothstep(0.03,0.16,root)*(1.0-smoothstep(0.21,0.38,border));
+            color = mix(color,vec3(0.96,0.79,0.62)*light*(0.6+0.66*grit),flakes);
+        }
         color *= (1.0-0.60*root)*(1.0-0.91*fissure);
     }
     vec3 reach = site-fault;
