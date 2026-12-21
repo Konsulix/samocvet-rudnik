@@ -265,6 +265,7 @@ var tabs_at := 0.0
 ## "ob:snowflake", "fire:blue", "bug:moth_luna", "sprig:leaf_oak", "quartz:flower_lotus", "plant:ginkgo", "pearl:golden", "pal:fluorite:3",
 ## "tr:moss", "acc:lichen"... Read from the genome alone (no meshes): cheap enough for every find
 static func genes_of(s: Dictionary) -> Array:
+	if s.has("astra"): return _astra_genes(s)
 	var o := SPEC.of_stone(s)
 	var g := SpecGenome.of(o)
 	var out: Array = []
@@ -338,6 +339,37 @@ static func genes_of(s: Dictionary) -> Array:
 			var gid := _growth_id(t)
 			return gid == "" or (gr as Array).has(gid))
 	return out
+
+## (21.12) Astra's stones: our genome from the seed knows nothing of them (a pink fluorite of hers read "Colourless").
+## Their genes are what her stone grew — kept when its card is first built (saw_astra) — put in our tags.
+const ASTRA_PAL := {"fluorite": {"Green": 0, "Violet": 1, "Blue": 2, "Honey": 3, "Clear": 4, "Wild rose": 5}}
+const ASTRA_LIFE := {"life_moss": "tr:moss", "life_lichen": "acc:lichen", "life_ferns": "acc:fronds", "life_flowers": "acc:flowers"}
+static func _astra_genes(s: Dictionary) -> Array:
+	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
+	if not rec is Dictionary: return []
+	var sid := String(s.get("sid", ""))
+	var traits := {}
+	for t: Dictionary in Data.TRAITS: traits[String(t.id)] = true
+	var pal: Dictionary = ASTRA_PAL.get(sid, {})
+	var out: Array = []
+	for k: String in rec:
+		var nm := String(rec[k])
+		if k == "planet": out.append("planet:" + nm)
+		elif pal.has(nm): out.append("pal:%s:%d" % [sid, int(pal[nm])])
+		elif ASTRA_LIFE.has(k): out.append(String(ASTRA_LIFE[k]))
+		elif traits.has(k): out.append("tr:" + k)
+	return out
+
+## (21.12) an Astra stone's card is built: what it grew becomes its genes (once)
+static func saw_astra(s: Dictionary, genes: Dictionary) -> void:
+	if not s.has("id") or int(s.id) == 0: return
+	if not Save.d.has("astra_g"): Save.d.astra_g = {}
+	var key := str(int(s.id))
+	if (Save.d.astra_g as Dictionary).has(key): return
+	Save.d.astra_g[key] = genes.duplicate()
+	_gof.erase(int(s.id))
+	_kept = {}
+	Save.persist()
 
 ## the id a gene's growth is marked by on the built stone (SpecimenBuilder "grown"), for the genes that may fail to
 ## grow: traits, the shared growths, butterflies, mushrooms ("" — part of the body, always there)

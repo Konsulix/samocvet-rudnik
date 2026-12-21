@@ -571,6 +571,10 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			order.clear()
 			genes.clear()
 			var an: Dictionary = p.get_meta("astra_genes", {})
+			var seen := {}
+			for id: String in an:
+				if grown.has(id): seen[id] = String(an[id])
+			Awards.saw_astra(s, seen)
 			for id: String in an:
 				if not grown.has(id): continue
 				genes[id] = [String(an[id]), true]
