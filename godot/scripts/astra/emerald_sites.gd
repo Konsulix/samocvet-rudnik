@@ -123,27 +123,68 @@ func occupied(p: Vector3,radius: float) -> bool:
         if Vector2(delta.x,delta.z).length()<guest[2]+radius: return true
     return false
 
-# Mark every projected grain, including the space between the vertices.
-# Small triangle blocks are consecutive along the strand or the quartz grain.
+# Project one triangle at a time. Consecutive wire ends can be on
+# opposite sides of the slab. Grouping by vertex count bridges clear rock.
+var coat_mask := PackedByteArray()
+
 func _coat(points: PackedVector3Array) -> void:
+    if coat_mask.is_empty(): coat_mask.resize(RES*RES)
     var unit := Vector2.ONE*RES/bed.rect.size
-    for i in range(0,points.size(),36):
-        var low := points[i]
-        var high := low
-        for j in range(i+1,mini(points.size(),i+36)):
-            low=low.min(points[j])
-            high=high.max(points[j])
-        var a := ((Vector2(low.x,low.z)-bed.rect.position)*unit).floor()
-        var b := ((Vector2(high.x,high.z)-bed.rect.position)*unit).floor()
-        for z in range(maxi(int(a.y),0),mini(int(b.y)+1,RES)):
-            for x in range(maxi(int(a.x),0),mini(int(b.x)+1,RES)):
-                mask[z*RES+x]=0
+    var offset := bed.rect.position
+    for i in range(0,points.size(),3):
+        var a := points[i]
+        var b := points[i+1]
+        var c := points[i+2]
+        var low := a.min(b).min(c)
+        var high := a.max(b).max(c)
+        var min_x := maxi(0,floori((low.x-offset.x)*unit.x))
+        var min_z := maxi(0,floori((low.z-offset.y)*unit.y))
+        var max_x := mini(RES-1,floori((high.x-offset.x)*unit.x))
+        var max_z := mini(RES-1,floori((high.z-offset.y)*unit.y))
+        for z in range(min_z,max_z+1):
+            for x in range(min_x,max_x+1):
+                var j := z*RES+x
+                mask[j]=0
+                coat_mask[j]=1
+
+# Give moss the same full silhouettes seen by the tall plants. Otherwise
+# its low-ceiling projection can plant under a suspended scroll. Packing
+# an entire row segment into one rectangle keeps silver and druzy cheap.
+func complete(root: Node3D,key: String,grown: Dictionary) -> void:
+    if not Survey.crowns: return
+    if key in ["coral","tufts"]:
+        var parts: Array=root.get_meta("life_geometry")
+        if not grown[key][0].is_empty(): _coat(parts[-1])
+    var outlines: Array[PackedVector2Array]=hulls.duplicate()
+    if not guest.is_empty(): outlines.append(_disk(guest[0],guest[2]))
+    var limit: Vector3=slot.pos+slot.normal*(2.1*slot.size)
+    var disk := _disk(slot.pos,slot.size)
+    disk.append_array(_disk(limit,slot.size))
+    outlines.append(Geometry2D.convex_hull(disk))
+    if not coat_mask.is_empty():
+        var step := bed.rect.size/RES
+        for z in RES:
+            var x := 0
+            while x<RES:
+                if not coat_mask[z*RES+x]:
+                    x+=1
+                    continue
+                var start := x
+                while x<RES and coat_mask[z*RES+x]: x+=1
+                var a := bed.rect.position+step*Vector2(start,z)
+                var b := bed.rect.position+step*Vector2(x,z+1)
+                outlines.append(PackedVector2Array([a,Vector2(a.x,b.y),b,Vector2(b.x,a.y)]))
+    root.set_meta("life_field",{outlines=outlines})
+
+func _disk(p: Vector3,r: float) -> PackedVector2Array:
+    var points := PackedVector2Array()
+    for i in 20:
+        points.append(Vector2(p.x,p.z)+Vector2.from_angle(i*TAU/20)*r*1.014)
+    return points
 
 func publish(root: Node3D,glass: Batch,visitor: Batch,grains: Batch) -> void:
     var others := [bed.slab.positions]
-    var ids := {0:glass.coords}
     if not visitor.positions.is_empty():
-        ids[others.size()+1]=visitor.coords
         others.append(visitor.positions)
     if not grains.positions.is_empty():
         others.append(grains.positions)
@@ -176,5 +217,4 @@ func publish(root: Node3D,glass: Batch,visitor: Batch,grains: Batch) -> void:
     root.set_meta("life_spots",spots)
     root.set_meta("companion_slot",slot)
     Survey.publish(root,glass.positions,others)
-    if Survey.crowns:
-        root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part=ids,shelves=true})
+

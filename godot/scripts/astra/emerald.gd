@@ -8,6 +8,7 @@ const Cluster := preload("res://scripts/astra/emerald_cluster.gd")
 const Prism := preload("res://scripts/astra/emerald_prism.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Sites := preload("res://scripts/astra/emerald_sites.gd")
+const Growth := preload("res://scripts/astra/emerald_growth.gd")
 const Guest := preload("res://scripts/astra/emerald_guest.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
@@ -91,16 +92,18 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     var guest_volume := 0.0
     var guest_mass := 0.0
     var rock := 0.0
+    var sites: Sites
     if group.bed:
-        var sites := Sites.new(group)
+        sites=Sites.new(group)
         var visitor := Guest.new(plan,group.bed,sites.guest)
         if not plan.guest.is_empty():
             visitor.finish(root,plan.guest)
             guest_volume=visitor.batch.volume()
             guest_mass=visitor.density()*guest_volume/2.7
             grown[plan.guest]=[visitor.pin]
-        var grains := Batch.new()
+        var grains := Growth.coat(root,group,sites,grown)
         sites.publish(root,group.glass,visitor.batch,grains)
+        Growth.fibres(root,group,grown)
         group.bed.finish(root,mat,host)
         rock=group.bed.slab.volume()*VOLUME_K
     else:
@@ -113,6 +116,8 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     var volume := group.glass.volume()
     root.set_meta("mass",{rock=rock,min=(volume+guest_mass)*VOLUME_K,
             span=bounds.get_longest_axis_size(),units=volume+guest_volume})
+    Growth.late(root,plan,grown,_bud.bind(plan))
+    if sites: sites.complete(root,plan.deposit,grown)
     root.set_meta("composition",Recipe.LAYOUT[plan.form])
     root.set_meta("palette",palette)
     root.set_meta("astra_palette",badges[palette])
@@ -189,6 +194,22 @@ static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
             b.resize(14)
             mat.set_shader_parameter("needles_a",a)
             mat.set_shader_parameter("needles_b",b)
+
+static func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float,
+        plan: Recipe) -> MeshInstance3D:
+    var gem := Prism.new(rng.randi(),Vector3.ZERO,Vector3.UP,length,r,rng.randf()*TAU,
+            rng.randf_range(0.25,0.84),0,false)
+    var bud := Batch.new()
+    gem.emit(bud,0)
+    var pieces: Array[Prism]=[gem]
+    var mat := _glass(plan,pieces)
+    mat.set_shader_parameter("young",true)
+    if root.get_meta("irid_area",0.0)>0.999: mat.set_shader_parameter("irid_area",1.0)
+    bud.finish(root,"Bud",mat)
+    var node := root.get_child(-1) as MeshInstance3D
+    node.material_override=mat
+    node.set_meta("sprout_faces",bud.positions)
+    return node
 
 # Local +Y is the supporting normal. The caller places the origin on
 # the rock and rotates the whole piece. Both roots straddle that plane.
