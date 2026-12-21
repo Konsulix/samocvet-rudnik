@@ -56,7 +56,14 @@ const FRAME_CHOOSE := [1.0, Vector2(195, 422), Vector2(195, 422)]
 const FRAME_CUT := [4.15, Vector2.ZERO, Vector2.ZERO]
 const LIFT := Vector3(0, 0.157, 0)
 const TRAY_OPEN := 410.0
-const TRAY_WORK := 218.0
+const TRAY_WORK := 194.0
+const DIAL_HEIGHT := 288.0
+const BOOK := preload("res://assets/fonts/IMFellEnglish.ttf")
+const GILT := Color("#ebc584")
+const PAPER_INK := Color("#32211d")
+const RUSSET := Color("#873517")
+var _ledger := false
+var _case_mat: ShaderMaterial
 const TRAY_RESULT := 354.0
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
@@ -377,6 +384,7 @@ func _ready() -> void:
 	_rng.randomize()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("lapi_auto="): auto = float(a.split("=")[1])
+	_ledger = "lapi_ui=ledger" in OS.get_cmdline_user_args()
 	_alpine = "lapi_room=alpine" in OS.get_cmdline_user_args()
 	_grotto = not _alpine and "lapi_room=grotto" in OS.get_cmdline_user_args()
 	var panel := "ivory" if _alpine else ("slate" if _grotto else "walnut")
@@ -472,33 +480,38 @@ func _ready() -> void:
 	_glints.material = FxLayer.add_material()
 	_glints.draw.connect(_draw_glints)
 	_root.add_child(_glints)
-	# One continuous drawer front, exposed to different depths as we work.
+	# The felt case folds down to the dial. The ledger slides to a shorter page.
 	_drawer = TextureRect.new()
 	_drawer.texture = _bench_finish
 	_drawer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_drawer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_drawer.size = Vector2(vs.x, TRAY_OPEN)
+	_case_mat = ShaderMaterial.new()
+	_case_mat.shader = load("res://shaders/lap_case.gdshader")
+	_case_mat.set_shader_parameter("ledger", _ledger)
+	_case_mat.set_shader_parameter("points", _drawer.size)
+	_drawer.material = _case_mat
 	_drawer.position.y = vs.y - TRAY_OPEN
 	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_drawer)
-	var title := _line(43, 23, Kit.CREAM)
-	if _alpine: title.add_theme_color_override("font_outline_color", Color("#143341"))
+	var title := _line(41, 22 if _ledger else 30, Kit.CREAM)
 	title.text = Stones.name_of(stone)
-	title.add_theme_font_override("font", UI.display)
+	title.add_theme_font_override("font", UI.display if _ledger else BOOK)
+	title.add_theme_constant_override("outline_size", 3)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.position.x = 48
 	title.size.x = vs.x - 96
-	var sub := _line(76, 13, Kit.CREAM)
-	sub.text = "Lapidary   ·   Mohs %s" % _mohs_text()
+	var sub := _line(73 if _ledger else 77, 12, GILT)
+	sub.text = "LAPIDARY    /    MOHS %s" % _mohs_text() if _ledger else "Lapidary    ·    Mohs %s" % _mohs_text()
 	var x := Reveal.thin_close()
 	x.position = Vector2(vs.x - 46, 44)
 	x.pressed.connect(_close_pressed)
 	_root.add_child(x)
 	# the facet map: the gem from above (the crown) and from below (the pavilion), filling in as it is cut
 	_diag = Control.new()
-	_diag.position = Vector2(vs.x * 0.5 - 132, vs.y - 174)
-	_diag.size = Vector2(264, 88)
+	_diag.position = Vector2(vs.x * 0.5 - 150, vs.y - (158 if _ledger else 163))
+	_diag.size = Vector2(300, 88)
 	_diag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_diag.draw.connect(_draw_diag)
 	_root.add_child(_diag)
@@ -507,31 +520,30 @@ func _ready() -> void:
 		var ar := Kit.label("‹" if side < 0 else "›", 44, UI.display, Kit.AMBER)
 		ar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ar.size = Vector2(44, 70)
-		ar.position = Vector2(3 if side < 0 else vs.x - (48 if _grotto else 116), vs.y * (0.353 if _grotto else 0.376))
+		ar.position = Vector2(3 if side < 0 else vs.x - (106 if _ledger else 51), vs.y * 0.36)
 		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ar.add_theme_constant_override("outline_size", 6)
 		ar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		_root.add_child(ar)
 		_arrows.append(ar)
-	_group_l = _engraved(vs.y - 83, 15, true)
+	_group_l = _engraved(vs.y - 86, 15, true)
 	_group_l.add_theme_font_override("font", UI.display)
-	_step_l = _engraved(vs.y - 151, 18)
+	_step_l = _engraved(vs.y - (148 if _ledger else 179), 22 if _ledger else 25)
 	_step_l.add_theme_font_override("font", UI.display)
 	_chips_c = Control.new()
-	_chips_c.position = Vector2(vs.x * 0.5 - 50, vs.y - 119)
-	_chips_c.size = Vector2(100, 22)
+	_chips_c.position = Vector2(vs.x * 0.5 - 60, vs.y - (112 if _ledger else 121))
+	_chips_c.size = Vector2(120, 22)
 	_chips_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chips_c.draw.connect(_draw_chips)
 	_root.add_child(_chips_c)
 	_flow_l = _line(111, 14, Color("#ffd36a"))
-	# The same instrument on its post or across the slate ledge.
 	_bar = Control.new()
-	_bar.position = Vector2(vs.x - 62, minf(vs.y * 0.268, vs.y * 0.62 - 245.0))
-	_bar.size = Vector2(38, vs.y * 0.38)
-	if _grotto:
-		_bar.size.y = minf(vs.x - 54, vs.y * 0.38)
-		_bar.position = Vector2((vs.x+_bar.size.y)*0.5, vs.y - 279)
-		_bar.rotation = PI*0.5
+	if _ledger:
+		_bar.size = Vector2(44, minf(335, vs.y*0.41))
+		_bar.position = Vector2(vs.x - 58, vs.y*0.4 - _bar.size.y*0.5)
+	else:
+		_bar.size = Vector2(vs.x - 22, vs.x*0.35)
+		_bar.position = Vector2(11, vs.y - DIAL_HEIGHT + 5)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
@@ -612,13 +624,12 @@ func _line(y: float, sz: int, col: Color) -> Label:
 	return l
 
 func _ink(accent := false) -> Color:
-	if _grotto: return Color("#79f6ed") if accent else Color("#dcf7ff")
-	if _alpine: return Color("#07535b") if accent else Color("#382319")
-	return Kit.AMBER if accent else Kit.CREAM
+	if _ledger: return RUSSET if accent else PAPER_INK
+	return GILT if accent else Kit.CREAM
 
 func _engraved(y: float, sz: int, accent := false) -> Label:
 	var label := _line(y, sz, _ink(accent))
-	label.add_theme_constant_override("outline_size", 0 if _alpine else 3)
+	label.add_theme_constant_override("outline_size", 0)
 	return label
 
 func _mohs_text() -> String:
@@ -993,7 +1004,7 @@ func _next_step() -> void:
 	if _flow > 0: extra.append("FLOW ×%d" % _flow)
 	elif _streak > 0: extra.append("Perfect streak %d / %d" % [_streak, FLOW_AT])
 	_flow_l.text = " · ".join(extra)
-	_hint.text = ("Drag to turn  ·  " if _left.size() > 1 else "") + ("Tap inside the gold" if _flow > 0 else "Tap in green  ·  Gold is perfect")
+	_hint.text = ("Drag to turn   ·   " if _left.size() > 1 else "") + "Tap in green   ·   Gold is perfect"
 	_busy = false
 	_push_planes()
 
@@ -1373,7 +1384,7 @@ func _hit() -> void:
 	_wet = minf(1.0, _wet + 0.22)
 	_bar_flash = 1.0
 	_bar_col = Color("#ffd36a") if score >= 1.0 else (Color("#9ff0a8") if not chip else Color("#ff7a5c"))
-	_pop("Perfect!" if score == 1.0 else ("Chip!" if chip else "Good"), _bar_col)
+	_pop("Perfect" if score == 1.0 else ("Chip" if chip else "Good"), _bar_col)
 	if _chips_c: _chips_c.queue_redraw()
 	_last_dir = _facing(_g, _cur)
 	_done_n += 1
@@ -1575,96 +1586,122 @@ func _inset(bg: Color, rim: Color, radius: int, width := 1) -> StyleBoxFlat:
 	st.set_corner_radius_all(radius)
 	return st
 
-func _screw(node: Control, c: Vector2, r: float) -> void:
-	node.draw_circle(c, r + 1.0, Color("#251a14"))
-	node.draw_circle(c, r, Color("#bd854b"))
-	node.draw_arc(c, r - 0.6, PI, TAU, 12, Color("#ffde93"), 1.0, true)
-	var d := Vector2(0.65, -0.46) * r
-	node.draw_line(c - d, c + d, Color("#47291b"), 1.25, true)
+# Normalised travel is identical on the two instruments. Use the same
+# centre, width and perfect fraction as _hit, including the last frozen tap.
+const ARC := 0.96
+const GREEN := Color("#4bd99e")
+const GOLD := Color("#ffda72")
 
 func _draw_bar() -> void:
 	if _over: return
-	var box := Rect2(Vector2.ZERO, _bar.size)
-	var w := box.size.x
-	var h := box.size.y
-	if not _grotto:
-		# A fixed post riveted to the worktop holds the scale clear of the spray.
-		var foot := maxf(h + 16, _vs().y - TRAY_WORK - _bar.position.y)
-		for strip in [[16, "#29180e"], [13, "#a3632c"], [9, "#542b17"], [6, "#e5aa54"], [3, "#ffdf8a"]]:
-			var width := float(strip[0])
-			_bar.draw_rect(Rect2((w-width)*0.5, h-4, width, foot-h+5), Color(strip[1]))
-		for y0 in [h+2, foot-10]:
-			_bar.draw_style_box(_inset(Color("#995927"), Color("#301b12"), 3), Rect2(6,y0, w-12, 9))
-			_bar.draw_line(Vector2(8,y0+2),Vector2(w-8,y0+2), Color("#ffde93"),1.4)
-	var tr := _inset(Color("#13485b") if _grotto else Color("#754524"), Color("#301b12"), 11, 2)
-	tr.shadow_color = Color(0,0,0,0.5)
-	tr.shadow_size = 5
-	_bar.draw_style_box(tr, box)
-	_bar.draw_style_box(_inset(Color("#1b1715"), Color("#ecc27b"), 9), box.grow(-2))
-	for side in [0.0, w - 6.0]:
-		_bar.draw_rect(Rect2(side + 2, 10, 4, h - 20), Color("#aa7343"))
-		_bar.draw_rect(Rect2(side + 3, 10, 1, h - 20), Color("#f9d895"))
-	var length := h - 32.0
-	var bottom := h - 16.0
-	var zc := bottom - _zone_c * length
-	var zw := _zone_w * length
-	var zone := Color("#edac2b") if _flow > 0 else Color("#32ce8c")
-	_bar.draw_rect(Rect2(7, 12, w - 14, h - 24), Color("#10171c"))
-	_bar.draw_rect(Rect2(12, 12, 4, h - 24), Color("#222b31"))
-	_bar.draw_line(Vector2(w*0.5,16),Vector2(w*0.5,h-16),Color("#785635"),1.0,true)
-	for y in [8.0, h - 8.0]: _screw(_bar, Vector2(w * 0.5, y), 3.9)
-	var green := Rect2(7, zc - zw * 0.5, w - 14, zw)
-	_bar.draw_style_box(_inset(zone.darkened(0.26), zone.lightened(0.5), 2), green)
-	_bar.draw_rect(green.grow(-2), Color(zone, 0.54))
-	for i in 5:
-		var shine := Color.WHITE if i < 3 else Color.BLACK
-		shine.a = [0.09,0.19,0.07,0.08,0.25][i]
-		_bar.draw_rect(Rect2(9+i*(w-18)/5,green.position.y+2,(w-18)/5,maxf(0,zw-4)), shine)
-	var ph := zw * PERFECT
-	var center := Rect2(7, zc - ph * 0.5, w - 14, ph)
-	_bar.draw_rect(center, Color("#ffbe46"))
-	_bar.draw_rect(center.grow(-1), Color("#ffdf88"))
-	_bar.draw_rect(Rect2(8,zc-1.0,w-16,2),Color("#fffddf"))
-	_bar.draw_texture_rect(FxLayer.puff(),Rect2(w*0.5-26,zc-ph,52,ph*2),false,Color("#ffdd8488"))
-	for i in 41:
-		var y := bottom - i * length / 40.0
-		var tick := 5 if i % 5 == 0 else 2
-		var ink := Color("#322119") if absf(y - zc) < zw * 0.5 else Color("#c4a478")
-		for x in [7, w - 7 - tick]:
-			_bar.draw_rect(Rect2(x, y - 0.5, tick, 1), ink)
-	for x in [4.0, w - 4.0]:
-		_bar.draw_line(Vector2(x, green.position.y), Vector2(x, green.end.y), zone.lightened(0.28), 2.0)
-	if _bar_flash > 0.0:
-		_bar.draw_rect(Rect2(7, 12, w - 14, h - 24), Color(_bar_col, 0.35 * _bar_flash))
-	var y := bottom - (_hit_mark if _busy else _mark) * length
-	var needle := _bar_col if _busy else Color("#ffe39d")
-	_bar.draw_rect(Rect2(1, y - 2, w - 2, 4), Color("#301607"))
-	_bar.draw_rect(Rect2(1, y - 0.9, w - 2, 1.8), Color.WHITE)
-	for side in [-1, 1]:
-		var tip := Vector2(8 if side == -1 else w - 8, y)
-		var rear := tip + Vector2(17 * side, 0)
-		var pts := PackedVector2Array([tip, rear - Vector2(0, 8), rear + Vector2(0, 8)])
-		_bar.draw_colored_polygon(pts, needle)
-		_bar.draw_colored_polygon(PackedVector2Array([tip, rear, pts[2]]), needle.darkened(0.32))
-		_bar.draw_line(tip, pts[1],Color("#fff0c1"),1.45,true)
-		_bar.draw_polyline(pts + PackedVector2Array([tip]), Color("#382215"), 1.2, true)
+	var mark := _hit_mark if _busy else _mark
+	if _ledger: _draw_rule(mark)
+	else: _draw_dial(mark)
 
-## the chips left: three small gems; a lost one cracked dark red
+func _dial_angle(t: float) -> float:
+	return -PI*0.5 + (2.0*t - 1.0)*ARC
+
+func _draw_dial(mark: float) -> void:
+	var radius := (_bar.size.x + 22.0)*0.572
+	var c := Vector2(_bar.size.x*0.5, radius-5)
+	var r := radius-33
+	var lo := _dial_angle(0)
+	var hi := _dial_angle(1)
+	var angle := _dial_angle(_zone_c)
+	var half := _zone_w*ARC
+	# Black enamel, a double bezel and the inner division marks.
+	for band in [[0, 37, "#291909"], [0, 34, "#ae7541"], [0, 31, "#e4c28a"],
+			[0, 29, "#0b1115"], [-11, 1, "#765333"], [12, 1, "#765333"]]:
+		_bar.draw_arc(c, r+float(band[0]), lo-0.037, hi+0.037, 104, Color(band[2]), band[1], true)
+	var zone := GREEN.lightened(0.27) if _flow > 0 else GREEN
+	_bar.draw_arc(c, r, angle-half, angle+half, 36, zone.darkened(0.37), 25, true)
+	_bar.draw_arc(c, r, angle-half, angle+half, 36, zone, 19, true)
+	_bar.draw_arc(c, r+7, angle-half, angle+half, 36, zone.lightened(0.51), 2, true)
+	var middle := half*PERFECT
+	_bar.draw_arc(c, r, angle-middle, angle+middle, 20, GOLD, 26, true)
+	_bar.draw_arc(c, r+5, angle-middle, angle+middle, 20, Color("#fff9d1"), 8, true)
+	for i in 61:
+		var a := _dial_angle(i/60.0)
+		var unit := Vector2.from_angle(a)
+		var inside := absf(a-angle) < half
+		_bar.draw_line(c+unit*(r-12), c+unit*(r-12 + (9 if i%5 == 0 else 4)),
+			Color("#343025") if inside else GILT, 1.4 if i%5 == 0 else 0.8, true)
+		if i%10 == 0:
+			_bar.draw_circle(c+unit*(r+7.5), 1.5, PAPER_INK if inside else GILT, true,-1,true)
+	if _bar_flash > 0:
+		_bar.draw_arc(c,r,lo,hi,84,Color(_bar_col,0.31*_bar_flash),26,true)
+	var axis := Vector2.from_angle(_dial_angle(mark))
+	var at := c + axis*r
+	_pointer(at, axis, false)
+
+func _draw_rule(mark: float) -> void:
+	var h := _bar.size.y
+	var length := h-34.0
+	var y := h-17.0
+	var top := y-length*(_zone_c+_zone_w*0.5)
+	var span := _zone_w*length
+	var c := Vector2(22, h*0.5)
+	var glass := _inset(Color("#051a20eb"), Color("#aa7741"), 12)
+	glass.shadow_color = Color("#00000087")
+	glass.shadow_size = 4
+	_bar.draw_style_box(glass,Rect2(8,4,28,h-8))
+	_bar.draw_line(Vector2(22,y),Vector2(22,17),Color("#b6936488"),1,true)
+	for k in [-1,1]:
+		var end := c+Vector2(0,k*(h*0.5-9))
+		_star(_bar,end,Vector2.DOWN,9,GILT)
+		_bar.draw_circle(end,2,Color("#ffecc4"))
+		var a := Vector2(22+k*11,16)
+		_bar.draw_line(a,a+Vector2.DOWN*(h-32),GILT,0.8,true)
+	var zone := GREEN.lightened(0.27) if _flow > 0 else GREEN
+	_bar.draw_rect(Rect2(10,top,24,span),zone.darkened(0.27))
+	_bar.draw_rect(Rect2(11,top,22,span),zone)
+	_bar.draw_rect(Rect2(10,top+span*(1-PERFECT)*0.5,24,span*PERFECT),GOLD)
+	_bar.draw_rect(Rect2(10,top+span*0.5-1,24,2),Color("#fffce1"))
+	for i in 41:
+		var at := Vector2(32,y-i*length/40.0)
+		var ink := PAPER_INK if at.y >= top and at.y <= top+span else GILT
+		_bar.draw_line(at,at-Vector2(9 if i%5==0 else 4,0),ink,1,true)
+	if _bar_flash > 0:
+		_bar.draw_rect(Rect2(10,17,24,length),Color(_bar_col,0.42*_bar_flash))
+	_pointer(Vector2(22,y-mark*length),Vector2.RIGHT,true)
+
+func _pointer(at: Vector2, axis: Vector2, upright: bool) -> void:
+	var side := axis.orthogonal()
+	var needle := _bar_col if _busy else Color("#ffedb7")
+	_bar.draw_line(at-axis*19,at+axis*19,Color("#250f05"),4.0,true)
+	_bar.draw_line(at-axis*20,at+axis*20,Color.WHITE,1.65,true)
+	for dir in [-1,1]:
+		var d := axis*float(dir)
+		var point := at+d*6
+		var heel := at+d*(21 if upright else 25)
+		var tail := at+d*(28 if upright else 30)
+		var edge := PackedVector2Array([point,heel+side*7,tail,heel-side*7,point])
+		_bar.draw_colored_polygon(edge.slice(0,4),needle)
+		_bar.draw_colored_polygon(PackedVector2Array([point,heel+side*7,tail]),needle.darkened(0.37))
+		_bar.draw_polyline(edge,Color("#43200f"),1.4,true)
+		_bar.draw_line(point,tail,Color("#fffaeb"),1,true)
+
 func _draw_chips() -> void:
 	if _over: return
+	_chips_c.draw_string(UI.body, Vector2(4,16), "Chips", HORIZONTAL_ALIGNMENT_CENTER, 43, 13, _ink())
 	for i in CHIPS:
-		var c := Vector2(20 + i * 30, 11)
+		var c := Vector2(62+i*21,11)
 		var lost := i < _chips
-		var pts := PackedVector2Array([c + Vector2(0, -9), c + Vector2(8, -2), c + Vector2(0, 9), c + Vector2(-8, -2)])
-		var col := Color(0.45, 0.12, 0.1) if lost else Color(_gem_col(), 1.0).lightened(0.25)
-		_chips_c.draw_colored_polygon(pts, col)
-		_chips_c.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.85, 0.66, 0.35), 1.5, true)
+		if _ledger:
+			var shape := PackedVector2Array([c+Vector2.UP*8,c+Vector2.RIGHT*6,c+Vector2.DOWN*8,c+Vector2.LEFT*6])
+			if lost: _chips_c.draw_colored_polygon(shape, RUSSET)
+			_chips_c.draw_polyline(shape+PackedVector2Array([shape[0]]),RUSSET,1.3,true)
+			if lost:
+				_chips_c.draw_line(c+Vector2(-6,8),c+Vector2(6,-8),RUSSET,2.1,true)
+			continue
+		var edge := Color("#fd7450") if lost else _ink(true)
+		_chips_c.draw_circle(c,7,Color("#a8311a") if lost else Color("#102229"),true,-1,true)
+		_chips_c.draw_arc(c,7,0,TAU,32,edge,1.2,true)
 		if lost:
-			_chips_c.draw_line(c + Vector2(-3, -6), c + Vector2(2, 0), Color(0.05, 0.02, 0.02), 1.5)
-			_chips_c.draw_line(c + Vector2(2, 0), c + Vector2(-1, 6), Color(0.05, 0.02, 0.02), 1.5)
-		if not lost:
-			_chips_c.draw_colored_polygon(PackedVector2Array([pts[0],pts[1],c,pts[3]]), col.lightened(0.55))
-			_chips_c.draw_colored_polygon(PackedVector2Array([pts[2],pts[1],c]), col.darkened(0.36))
+			_chips_c.draw_polyline(PackedVector2Array([c+Vector2(2,-7), c+Vector2(-2,0), c+Vector2(2,0), c+Vector2(-3,7)]),
+				Color("#fff1da"),1.55,true)
+		else:
+			_chips_c.draw_circle(c,2,Color("#dac8a175"),true,-1,true)
 
 func _gem_col() -> Color:
 	if not _mat: return Color.WHITE
@@ -1708,24 +1745,35 @@ func _plane_state() -> Dictionary:
 	return st
 
 func _map_color(state: int, plane: int, gem: Color, pulse: float) -> Color:
+	if _ledger:
+		if state == 0: return Color("#e1c595")
+		if state == 2: return Color("#dc5928").lerp(Color("#ffed9d"), pulse)
+		return gem.darkened(0.39).lerp(gem.lightened(0.28), sin(plane * 13.31) * 0.5 + 0.5)
 	if state == 0: return Color("#292930")
 	if state == 1: return gem.darkened(0.24).lerp(gem.lightened(0.42), sin(plane * 13.31) * 0.5 + 0.5)
 	return Color("#ffb444").lerp(Color.WHITE, pulse)
 
 func _draw_diag() -> void:
 	var st := _plane_state()
-	var r := 30.0
-	var centres := [Vector2(42, 35), Vector2(222, 35)]
-	_diag.draw_string(UI.display, Vector2(78, 20), String(GemCuts.info(_cut)[1]), HORIZONTAL_ALIGNMENT_CENTER, 108, 13, _ink(true))
+	var r := 30.0 if _ledger else 28.0
+	var centres := [Vector2(42, 34), Vector2(258, 34)]
+	var cy := -1 if _ledger else -24
+	_diag.draw_string(UI.display, Vector2(76, cy), String(GemCuts.info(_cut)[1]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 148, 12, _ink(true))
 	var gem := _gem_col()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	for c in centres:
-		_diag.draw_circle(c, r + 4, Color("#0a0c11"))
+		if _ledger:
+			for dir in [Vector2.RIGHT, Vector2.DOWN]:
+				_diag.draw_line(c-dir*41,c+dir*41,Color("#8237139e"),0.84,true)
+			_diag.draw_arc(c,r+5,0,TAU,60,Color("#67331c8e"),0.9,true)
+			continue
+		_diag.draw_circle(c, r + 4, Color("#061517"))
 		_diag.draw_arc(c, r + 5, 0, TAU, 56, Color("#805f3d"), 1.0, true)
 		for j in 24:
 			var dir := Vector2.from_angle(j*TAU/24.0)
-			_diag.draw_line(c + dir*32,c + dir*34,Color("#bd965c"),0.9,true)
-		_diag.draw_arc(c, r + 5, -PI * 0.5, -PI * 0.5 + TAU * _done_n / maxf(_total, 1), 56, Kit.AMBER, 1.6, true)
+			_diag.draw_line(c + dir*(r+2),c + dir*(r+4),Color("#bd965c"),0.9,true)
+		if _done_n:
+			_diag.draw_arc(c, r + 5, -PI * 0.5, -PI * 0.5 + TAU * _done_n / maxf(_total, 1), 56, GILT, 2.2, true)
 	var m := _map()
 	for pl in m:
 		var side: int = m[pl][0]
@@ -1737,7 +1785,7 @@ func _draw_diag() -> void:
 			var colp := _map_color(s, pl, gem, pulse)
 			if Geometry2D.triangulate_polygon(poly).is_empty(): continue
 			_diag.draw_colored_polygon(poly, colp)
-			_diag.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0.7, 0.55, 0.3, 0.45), 1.0, true)
+			_diag.draw_polyline(poly + PackedVector2Array([poly[0]]), Color("#402a20c7") if _ledger else Color(0.7, 0.55, 0.3, 0.45), 1.0, true)
 			continue
 		var col := _map_color(s, pl, gem, pulse)
 		if side == 2:
@@ -1762,18 +1810,19 @@ func _draw_diag() -> void:
 ## a grade's word flies up from the stone
 func _pop(t: String, col: Color) -> void:
 	var at := _scr(_holder.position)
-	var l := Kit.label(t, 30, UI.display, col)
-	l.add_theme_constant_override("outline_size", 8)
+	var notice := t.length() > 10
+	var l := Kit.label(t, 16 if notice else (23 if _ledger else 34), UI.display if _ledger or notice else BOOK, col)
+	l.add_theme_constant_override("outline_size", 3)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(200, 40)
-	l.position = Vector2(at.x - 100, maxf(150.0, at.y - 135.0))
+	l.position = Vector2(_vs().x*0.5 - 100 if notice else at.x - 100, maxf(150.0, at.y - 135.0))
 	l.pivot_offset = Vector2(100, 20)
-	l.scale = Vector2.ONE * 0.6
+	l.scale = Vector2.ONE * 0.86
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(l)
 	var tw := l.create_tween()
-	tw.tween_property(l, "scale", Vector2.ONE * 1.1, 0.12).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK)
 	tw.parallel().tween_property(l, "position:y", l.position.y - 24, 0.52)
 	tw.tween_property(l, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(l.queue_free)
@@ -2045,6 +2094,7 @@ func _finish(cracked: bool) -> void:
 	_chips_c.visible = false
 	_diag.hide()
 	var pull := create_tween().set_parallel()
+	if not _ledger: pull.tween_method(_arch, 1.0, 0.0, 0.34)
 	pull.tween_property(_drawer,"position:y",_vs().y - TRAY_RESULT,0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_flow_l.text = ""
 	_hint.hide()
@@ -2073,7 +2123,7 @@ func _finish(cracked: bool) -> void:
 	_group_l.position.y = y + 16
 	_flow_l.position.y = y + 41
 	_flow_l.add_theme_color_override("font_color", _ink())
-	_flow_l.add_theme_constant_override("outline_size", 0 if _alpine else 3)
+	_flow_l.add_theme_constant_override("outline_size", 0)
 	_flow_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
 	# the grade, stamped: the awards' seal with the letter on it
 	var seal := Control.new()
@@ -2165,7 +2215,11 @@ func _apply_cut(id: String) -> void:
 	for k in _tiles: (_tiles[k] as Control).queue_redraw()
 	if _desc:
 		var inf := GemCuts.info(id)
-		_desc.text = String(inf[4])
+		var captions := {"rose":"Flat base, domed crown. Quick and forgiving.",
+			"brilliant":"Round, all fire. The classic.", "oval":"Keeps more of a long crystal.",
+			"emerald":"Long, straight facets need a steady hand.",
+			"princess":"Sharp corners chip easily.", "pear":"Take care at the tip of the drop."}
+		_desc.text = captions[id] if _ledger else String(inf[4])
 		_choice.text = "%s  ·  %d steps  ·  %s" % [inf[1], _total, ["Easy", "Medium", "Hard"][int(inf[2])-1]]
 	_push_planes()
 
@@ -2227,75 +2281,137 @@ func _showcase() -> void:
 		_catalog.add_child(stonelet)
 
 
+func _bare_button() -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	return b
+
+func _action(caption: String, on_press: Callable) -> Button:
+	var b := _bare_button()
+	b.size = Vector2(214,49)
+	b.position = Vector2((_vs().x-b.size.x)*0.5,_vs().y-82)
+	b.pressed.connect(on_press)
+	b.draw.connect(func():
+		var w := b.size.x
+		var h := b.size.y
+		var k := 6 if _ledger else 12
+		var oct := PackedVector2Array([Vector2(k,0), Vector2(w-k,0), Vector2(w,k), Vector2(w,h-k),
+			Vector2(w-k,h), Vector2(k,h), Vector2(0,h-k), Vector2(0,k)])
+		var top := Color("#216563") if _ledger else Color("#ffde97")
+		var base := Color("#083d43") if _ledger else Color("#c38643")
+		if b.button_pressed:
+			top = top.darkened(0.22)
+			base = base.darkened(0.17)
+		b.draw_polygon(oct,PackedColorArray([top,top,top,base,base,base,base,top]))
+		b.draw_polyline(oct+PackedVector2Array([oct[0]]),Color("#442414") if _ledger else GILT,1.3,true)
+		var ink := Color("#fff1c8") if _ledger else Color("#2d170c")
+		var inset := PackedVector2Array()
+		for q in oct:
+			inset.append(q+(b.size*0.5-q)*Vector2(0.041,0.158))
+		b.draw_polyline(inset+PackedVector2Array([inset[0]]),Color(ink,0.5),0.9,true)
+		for x in [22,w-22]:
+			var p := Vector2(x,h*0.5)
+			b.draw_colored_polygon(PackedVector2Array([p+Vector2.UP*5,p+Vector2.RIGHT*3,p+Vector2.DOWN*5,p+Vector2.LEFT*3]),Color(ink,0.75))
+		b.draw_string(UI.display, Vector2(0,31),caption,HORIZONTAL_ALIGNMENT_CENTER,w,18,ink)
+	)
+	b.button_down.connect(b.queue_redraw)
+	b.button_up.connect(b.queue_redraw)
+	_root.add_child(b)
+	return b
+
 func _build_choose() -> void:
 	_showcase()
-	var vs := _root.get_viewport_rect().size
+	var vs := _vs()
 	var grid := GridContainer.new()
-	grid.columns = GRID_COLS
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	grid.position = Vector2((vs.x - GRID_COLS * 112 - 16) * 0.5, vs.y - 347)
+	grid.columns = 1 if _ledger else GRID_COLS
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 0 if _ledger else 4)
+	grid.position = Vector2(20, vs.y - (374 if _ledger else 353))
 	_root.add_child(grid)
 	_choose_ui.append(grid)
-	for c in GemCuts.LIST:
-		var id: String = c[0]
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(112, 104)
-		b.focus_mode = Control.FOCUS_NONE
-		for st in ["normal", "hover", "pressed", "focus", "disabled"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		b.draw.connect(_draw_tile.bind(b, id))
+	for cut in GemCuts.LIST:
+		var id: String = cut[0]
+		var b := _bare_button()
+		b.custom_minimum_size = Vector2(vs.x-40,44) if _ledger else Vector2(floorf((vs.x-44)/3),108)
+		var steps := 0
+		for group in GemCuts.make(id).groups: steps += group[1].size()
+		b.draw.connect(_draw_tile.bind(b, id, steps))
 		b.pressed.connect(func():
 			Sfx.play("click")
 			_apply_cut(id))
 		grid.add_child(b)
 		_tiles[id] = b
-	# what the chosen cut is, and the button to begin
-	_choice = _engraved(vs.y - 377, 15, true)
+	_choice = _engraved(vs.y - 388, 16, true)
 	_choice.add_theme_font_override("font", UI.display)
 	_choose_ui.append(_choice)
-	_desc = _engraved(vs.y - 126, 13)
+	_desc = _engraved(vs.y - (111 if _ledger else 128), 12 if _ledger else 13)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_desc.position.x = 35
-	_desc.size = Vector2(vs.x - 70, 36)
+	_desc.position.x = 24
+	_desc.size = Vector2(vs.x - 48, 30 if _ledger else 38)
+	if _ledger: _desc.add_theme_constant_override("line_spacing",-3)
 	_choose_ui.append(_desc)
-	var go := Ov.btn("Cut", "green", _start_cutting)
-	go.position = Vector2(vs.x * 0.5 - 80, vs.y - 83)
-	go.size = Vector2(160, 46)
-	_root.add_child(go)
-	_choose_ui.append(go)
+	_choose_ui.append(_action("Start cutting", _start_cutting))
 	var tip := _line(vs.y - 442, 12, Kit.CREAM)
-	tip.text = "Drag to turn the rough  ·  Outline shows the cut"
+	tip.text = "Drag to turn the rough   ·   Outline shows the cut"
 	_choose_ui.append(tip)
+	if _ledger:
+		_choose_ui.erase(_choice)
+		_choice.hide()
+		grid.draw.connect(_ledger_head.bind(grid))
 
-## a tile: the cut's outline from above (its table inside), its name, the carats it keeps of this rough, its
-## difficulty, and its price against the brilliant
-func _draw_tile(b: Button, id: String) -> void:
+func _ledger_head(grid: GridContainer) -> void:
+	var w := grid.size.x
+	var ink := Color("#753822")
+	for entry in [[0.10,"CUT"],[0.47,"CARATS"],[0.64,"VALUE"],[0.79,"STEPS"],[0.93,"LEVEL"]]:
+		grid.draw_string(UI.display,Vector2(w*entry[0]-30,-8),entry[1],HORIZONTAL_ALIGNMENT_CENTER,60,10,ink)
+	grid.draw_line(Vector2(0,-2),Vector2(w,-2),ink,1.2,true)
+	for x in [0.375,0.56,0.718,0.86]:
+		grid.draw_line(Vector2(w*x,-19),Vector2(w*x,grid.size.y),Color(ink,0.38),0.8,true)
+
+func _draw_tile(b: Button, id: String, steps: int) -> void:
 	var on := id == _cut
-	# Sample wells in a shared tray, with a bright bezel on the selected cut.
-	var box := Rect2(Vector2.ZERO, b.size)
-	if on:
-		b.draw_style_box(_inset(Color("#093a3e") if _alpine or _grotto else Color("#411f0b"), Color("#ffdc8d"), 9, 2), box)
-		b.draw_style_box(_inset(Color.TRANSPARENT, Color("#b68747"), 6), box.grow(-4))
-		_screw(b, Vector2(12,12), 2.8)
-		_screw(b, Vector2(b.size.x-12,12), 2.8)
-	var well := Rect2(Vector2(15,5), Vector2(82,50))
-	b.draw_style_box(_inset(Color("#f4cf85"), Color("#603613"), 26),well.grow(1.4))
-	b.draw_style_box(_inset(Color("#100f18"), Color("#301d17"), 26, 2),well)
-	var gem := _gem_col()
-	var c := Vector2(b.size.x * 0.5, 30)
-	b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(45,28),Vector2(90,56)),false,Color(gem,0.42 if on else 0.16))
-	b.draw_texture_rect_region(_catalog.get_texture(),Rect2(c - CELL*0.5,CELL),_cells[id])
-	if on:
-		_star(b,c+Vector2(-16,-16),Vector2.from_angle(0.18),8.0,Color("#fff6dc"))
+	var w := b.size.x
+	var h := b.size.y
 	var inf := GemCuts.info(id)
-	b.draw_string(UI.display, Vector2(0, 70), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else _ink(true))
-	b.draw_string(UI.body, Vector2(0, 85), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 12, Kit.CREAM if on else _ink())
+	var gem := _gem_col()
+	var name_cut := String(inf[1])
+	var weight := str(_carats(id))
+	var price := "×%s" % str(inf[3])
+	var level := int(inf[2])
+	if _ledger:
+		var ink := Color("#fff4d8") if on else PAPER_INK
+		if on:
+			b.draw_rect(Rect2(0,1,w,h-2),Color("#123e41f2"))
+			b.draw_rect(Rect2(0,1,3,h-2),Color("#983d23"))
+		b.draw_line(Vector2(0,h),Vector2(w,h),Color("#763b226b"),0.84,true)
+		b.draw_texture_rect_region(_catalog.get_texture(),Rect2(Vector2(3,5),CELL*0.61),_cells[id])
+		b.draw_string(BOOK,Vector2(50,28), name_cut,HORIZONTAL_ALIGNMENT_LEFT,w*0.37-49,17,ink)
+		for entry in [[0.47,weight],[0.64,price],[0.79,str(steps)]]:
+			b.draw_string(UI.display if on else UI.body,Vector2(w*entry[0]-28,27),entry[1],HORIZONTAL_ALIGNMENT_CENTER,56,14,ink)
+		b.draw_string(UI.body,Vector2(w*0.93-27,26),["Easy","Medium","Hard"][level-1],HORIZONTAL_ALIGNMENT_CENTER,54,11,ink)
+		return
+	var c := Vector2(w*0.5,32)
+	if on:
+		b.draw_style_box(_inset(Color("#05191eaa"), Color("#bc9252"), 10),Rect2(3,0,w-6,h))
+		for side in [-1,1]:
+			var p := c+Vector2(side*(w*0.5-4),20)
+			_star(b,p,Vector2.DOWN,6,GILT)
+		b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(54,44),Vector2(108,88)),false,Color(gem,0.51))
+	b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(44,8),Vector2(88,44)),false,Color(0,0,0,0.94))
+	b.draw_texture_rect_region(_catalog.get_texture(),Rect2(c - CELL*0.5,CELL),_cells[id])
+	if on: _star(b,c+Vector2(-16,-16),Vector2.from_angle(0.18),8.0,Color("#fff6dc"))
+	b.draw_string(BOOK,Vector2(0,74),name_cut,HORIZONTAL_ALIGNMENT_CENTER,w,19,GILT if on else Kit.CREAM)
+	b.draw_string(UI.body,Vector2(0,91),"%s ct · %s" % [weight,price],HORIZONTAL_ALIGNMENT_CENTER,w,12,Color("#d3e2d9"))
 	for i in 3:
-		var dc := Vector2(b.size.x * 0.5 - 12 + i * 12, 93)
-		var pt := PackedVector2Array([dc + Vector2.UP*3.1,dc + Vector2.RIGHT*3.1,dc + Vector2.DOWN*3.1,dc + Vector2.LEFT*3.1])
-		b.draw_colored_polygon(pt,Color("#e99532") if i < int(inf[2]) else Color("#84684966"))
-		b.draw_polyline(pt.slice(2),Color("#301b14"),1.0,true)
+		var dc := Vector2(w*0.5-10+i*10,99)
+		var pt := PackedVector2Array([dc+Vector2.UP*2.7,dc+Vector2.RIGHT*2.7,dc+Vector2.DOWN*2.7,dc+Vector2.LEFT*2.7])
+		b.draw_colored_polygon(pt,GILT if i < level else Color("#496665"))
+
+func _arch(k: float) -> void:
+	_case_mat.set_shader_parameter("arch", k)
 
 func _set_mode(choosing: bool) -> void:
 	_choosing = choosing
@@ -2303,7 +2419,9 @@ func _set_mode(choosing: bool) -> void:
 	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
 	if not choosing:
 		var enter := create_tween().set_parallel()
-		enter.tween_property(_drawer, "position:y", _vs().y - TRAY_WORK, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if not _ledger:
+			enter.tween_method(_arch, 0.0, 1.0, 0.4)
+		enter.tween_property(_drawer, "position:y", _vs().y - (TRAY_WORK if _ledger else DIAL_HEIGHT), 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		for c in _cut_ui:
 			c.modulate.a = 0
 			enter.tween_property(c, "modulate:a", 1.0, 0.18).set_delay(0.28)
@@ -2349,7 +2467,7 @@ func _frame_of(f: Array) -> Array:
 	var at: Vector2 = f[2]
 	if at == Vector2.ZERO:
 		at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.418)
-		if _grotto: at = Vector2(_vs().x*0.5, _vs().y * 0.4)
+		if not _ledger: at = Vector2(_vs().x*0.5, _vs().y * 0.39)
 	return [float(f[0]), p, at]
 
 func _frame_now() -> Array:
