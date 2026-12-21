@@ -32,6 +32,7 @@ var sun: bool
 var stain := Image.create_empty(SIDE,SIDE,false,Image.FORMAT_R8)
 var span: float
 var top_count: int
+var spring: Image
 
 func _init(sd: int, basis: Basis, size: Vector3, solar: bool) -> void:
     rng.seed = sd ^ 0x55be2f9
@@ -212,6 +213,9 @@ func finish(parent: Node3D, oxide: Dictionary) -> void:
     mat.set_shader_parameter("strike",strike)
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("bedded",1.0 if family==2 else 0.59)
+    if spring:
+        mat.set_shader_parameter("flow",ImageTexture.create_from_image(spring))
+        mat.set_shader_parameter("has_spring",true)
     Inclusions.iron(mat,oxide)
     mesh.finish(parent,"Matrix",mat,"base")
     parent.set_meta("rock_mineral",TYPES[family])

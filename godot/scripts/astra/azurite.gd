@@ -7,6 +7,7 @@ const INCLUDE_MALACHITE := true
 const Blades := preload("res://scripts/astra/azurite_blades.gd")
 const Clusters := preload("res://scripts/astra/azurite_clusters.gd")
 const Malachite := preload("res://scripts/astra/azurite_malachite.gd")
+const Spring := preload("res://scripts/astra/azurite_spring.gd")
 const Sites := preload("res://scripts/astra/azurite_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
@@ -149,6 +150,10 @@ func _make(sd: int, integrity: int) -> Node3D:
     if grown.has("azurite_hour"):
         mat.set_shader_parameter("blue_hour",true)
         mat.set_shader_parameter("horizon",grown.azurite_hour[0][0])
+    if labels.has("azurite_spring"):
+        var vein := Spring.new(sd,sites)
+        if not vein.pin.is_empty(): grown["azurite_spring"]=[vein.pin]
+        bed.spring=vein.chart
     bed.finish(root,oxide)
     gems.mesh.finish(root,TITLE,mat,"crystal")
     gems.mesh.set_mass(root,bed.mesh,0.78,3.8)

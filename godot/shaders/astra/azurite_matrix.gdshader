@@ -5,6 +5,8 @@ uniform sampler2D ore : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D shards : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D contacts : repeat_disable, filter_linear_mipmap;
+uniform sampler2D flow : repeat_disable, filter_linear_mipmap;
+uniform bool has_spring;
 uniform mat3 strata;
 uniform vec3 outer;
 uniform vec3 inner;
@@ -72,4 +74,25 @@ void fragment() {
     ROUGHNESS = clamp(0.85+0.09*hollow-0.14*lip,0.69,0.96);
     SPECULAR = 0.145;
     AO = clamp(shade*(1.0-0.57*hollow),0.065,1.0);
+    if (has_spring) {
+        vec2 map = uv+vec2(0.23,-0.41)*place.y/spread;
+        vec2 scar = texture(flow,map+coarse*0.011+grit*0.0061).rg;
+        if (scar.r>0.04) {
+            float groove = scar.r+0.58*rough+0.67*(body-0.16);
+            float pulse = 0.5+0.5*cos(31.0*scar.g+TIME*1.73+phase);
+            float tide = smoothstep(0.14,0.89,pulse);
+            float fracture = smoothstep(0.09,0.39,groove)*smoothstep(-0.32,-0.10,place.y);
+            fracture *= 1.0-0.65*smoothstep(0.27,0.51,flakes.r+coarse.y);
+            float wet = smoothstep(0.27,0.64,groove);
+            float core = smoothstep(0.31,0.81,groove);
+            float sharp = smoothstep(0.89,0.997,pulse)*core*smoothstep(0.06,0.31,flakes.r+rough);
+            vec3 seam = mix(vec3(0.028,0.026,0.039),vec3(0.005,0.037,0.111),wet);
+            vec3 bloom = mix(vec3(0.006,0.016,0.041),vec3(0.018,0.11,0.216),tide)*core;
+            float rock_light = (0.32+0.68*shade)*(0.31+1.64*flakes.r+rough);
+            ALBEDO = mix(ALBEDO,seam*rock_light,fracture*0.96);
+            NORMAL = normalize(NORMAL+frame*vec3(grit.x,coarse.x,-grit.y)*fracture*1.41);
+            ROUGHNESS = mix(ROUGHNESS,0.36,wet*fracture);
+            EMISSION = (bloom+vec3(0.21,0.27,0.32)*sharp)*rock_light*fracture;
+        }
+    }
 }
