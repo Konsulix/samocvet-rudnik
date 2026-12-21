@@ -141,11 +141,14 @@ func _make(sd: int, integrity: int) -> Node3D:
         if not seat.is_empty(): grown["malachite"]=[seat]
         green.finish(root)
     for key: String in labels:
-        if key in ["azurite_loom","azurite_hour","azurite_spring","druzy","malachite"]: continue
+        if key in ["azurite_loom","azurite_spring","druzy","malachite"]: continue
         var pin := sites.badge(0,gems.bodies[-1].end,key,grown,gems.film.area>0.999)
         if not pin.is_empty(): grown[key]=[pin]
     if labels.has("druzy"): _druzy(root,sd)
     var mat := gems.material(group.frame.y,labels,oxide)
+    if grown.has("azurite_hour"):
+        mat.set_shader_parameter("blue_hour",true)
+        mat.set_shader_parameter("horizon",grown.azurite_hour[0][0])
     bed.finish(root,oxide)
     gems.mesh.finish(root,TITLE,mat,"crystal")
     gems.mesh.set_mass(root,bed.mesh,0.78,3.8)

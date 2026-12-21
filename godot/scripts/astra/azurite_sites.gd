@@ -54,6 +54,10 @@ func badge(first: int, last: int, key: String, reserved: Dictionary, full_film: 
     var best_hidden := -INF
     var pin := []
     var fallback := []
+    var upper := 0.0
+    if key=="azurite_hour":
+        for i in range(first,last,3):
+            upper=maxf(upper,body.positions[i].y)
     for i in range(first,last,3):
         var n := body.normals[i]
         var face := n.dot(VIEW)
@@ -70,6 +74,8 @@ func badge(first: int, last: int, key: String, reserved: Dictionary, full_film: 
         if key=="limonite": score-=8.7*absf(bed.frame.y.dot(p)-0.086)
         elif key=="zoned": score-=3.9*absf(y-0.503)
         elif key=="azurite_sun": score-=0.74*p.length()
+        elif key=="azurite_hour":
+            score+=0.58*sqrt(area)-0.47*absf(y-0.58)-0.97*absf(p.y-upper*0.58)
         else: score+=0.23*p.y
         for other: String in reserved:
             var delta: Vector3=p-reserved[other][0][0]

@@ -26,6 +26,7 @@ varying float contact;
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/common/limonite.gdshaderinc"
+#include "res://shaders/astra/azurite_hour.gdshaderinc"
 
 void vertex() {
     spin = CUSTOM1;
@@ -146,6 +147,9 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     if (scar>0.5) {
         color = mix(color,color*0.36+transmitted*0.34+vec3(0.056,0.089,0.129)*tex.b,
                 0.38+0.59*flecks.r);
+    }
+    if (blue_hour) {
+        color += evening(site,frame*dir,distance_in,mineral);
     }
     float rust = 0.0;
     if (limonite) {
