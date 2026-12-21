@@ -248,6 +248,9 @@ func place(options: Array, kind: String, key: String, b: Basis, length: float, j
     var tries := 0
     var retry: int = attempts[kind]-groups.get(kind,0)-1
     var scales := [size,lerpf(size,minimum,0.54),minimum] if retry==0 else [size*0.8,minimum,minimum*0.84]
+    # On a pinched ledge the last two attempts use younger specimens.
+    if attempts[kind]>3 and groups.get(kind,0)<2:
+        scales=[minimum*0.91,minimum*0.67]
     for scale_v: float in scales:
         for row: Array in options:
             var p: Vector3 = row[0]
@@ -412,12 +415,12 @@ func combine(root: Node3D, first: int) -> void:
 const FERN_PACK := preload("res://assets/astra/life/fern_blades.res")
 var fern_groups := 0
 
-func rim_sites(back: bool, side: float) -> Array:
+func rim_sites(back: bool, side: float, retry: bool) -> Array:
     var order: Array[Vector2] = []
     var center := rock_box.get_center()
     for i in sites.size():
         var row: Array = sites[i]
-        if row[2]<span*0.006: continue
+        if row[2]<span*(0.003 if retry else 0.006): continue
         var p: Vector3 = row[0]
         var d := span*0.35
         for other in used: d=minf(d,p.distance_to(other))
@@ -425,6 +428,7 @@ func rim_sites(back: bool, side: float) -> Array:
         var u := (p-center)/rock_width
         var score := Vector2(u.x,u.z).length()*0.74+0.20*absf(u.x)+d/span
         score+=u.x*side+u.z*(-0.82 if back else 0.72)+0.25*row[1].y+minf(0.042,row[2]/span)*5.5
+        if retry: score=0.28*score+row[2]/span*23.0+0.20*row[1].y
         order.append(Vector2(-score,i))
     order.sort()
     var pool := []
@@ -436,7 +440,7 @@ func rim_sites(back: bool, side: float) -> Array:
                 duplicate=true
                 break
         if not duplicate: pool.append(row)
-        if pool.size()==12: break
+        if pool.size()==(20 if retry else 12): break
     return pool
 
 func frond_pose(p: Vector3, blade: Dictionary, size: float, az: float, pitch: float, roll: float) -> Transform3D:
@@ -472,9 +476,10 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
     var choices := [1,3,7,9] if rng.next()<0.5 else [0,5,8,12]
     var count := 2+int(rng.next()*2.2)
     var side := rng.next()*1.8-0.9
-    for k in count:
+    for k in count+2:
+        if k>=count and fern_groups>=2: break
         var placed := false
-        for row: Array in rim_sites(k==2,side if k==0 else -side*0.45):
+        for row: Array in rim_sites(k==2,side if k==0 else -side*0.45,k>=count):
             var p: Vector3 = row[0]
             var root_ray := p*ground_scale
             var delta := Vector3.UP*span*ground_scale*0.006
@@ -515,7 +520,7 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
                 if not pins.has("fronds"): pins.fronds=pose*(Vector3.BACK*blade.reach)
             placed=true
             break
-        if not placed and k>=2: break
+        if not placed and k>=2 and fern_groups>=2: break
     if batches.is_empty(): return
     # Obtain the current scan's cutout material and seasonal tint from
     # the native grower. No GPU buffer reads or duplicated textures.
@@ -552,7 +557,8 @@ func flowers(root: Node3D, sd: int, gs: float) -> void:
     var look := SpecFlora.find_look(sd,kind)
     var want := 3+int(rng.next()<0.36)
     var cap := limit
-    for i in want:
+    for i in 5:
+        if i>=want and groups.get("flowers",0)>=2: break
         if triangles+6200>cap: break
         # Leave space for a second patch even on a crowded matrix.
         limit=triangles+(cap-triangles)/2 if not groups.has("flowers") else cap
@@ -569,7 +575,9 @@ func fungi(root: Node3D, sd: int, gs: float) -> void:
     var look := SpecFungi.find_look(sd,kind)
     hollows()
     var cap := limit
-    for i in 3+int(rng.next()<0.52):
+    var want := 3+int(rng.next()<0.52)
+    for i in 5:
+        if i>=want and groups.get("mushrooms",0)>=2: break
         if triangles+3600>cap: break
         limit=triangles+(cap-triangles)/2 if not groups.has("mushrooms") else cap
         var pool := beds(2,rock_width*0.105)

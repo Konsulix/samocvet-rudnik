@@ -349,7 +349,9 @@ func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Ar
         var score := p.y+0.39*p.z+span*(0.23*n.z+0.08*n.y)+sqrt(cross.length())*0.44
         options.append([p,n,score])
     options.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
-    for option: Array in options:
+    # A geode can have thousands of inward-facing facets. Prefer the
+    # best exposed faces, then use the ridge fallback below if needed.
+    for option: Array in options.slice(0,192):
         var p: Vector3 = option[0]
         if not separate(found,p,wings) or not clear(p,option[1],radius): continue
         found.append([p,option[1],"crystal"])
