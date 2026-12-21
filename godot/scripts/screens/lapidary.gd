@@ -55,7 +55,7 @@ const DIP := 0.035                       # how far it comes down onto the disc o
 ## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
 ## (0, 0) — the stone's own point
 const FRAME_CHOOSE := [1.0, Vector2(195, 422), Vector2(195, 422)]
-const FRAME_CUT := [4.15, Vector2(0, 0), Vector2(164, 437)]
+const FRAME_CUT := [4.15, Vector2.ZERO, Vector2.ZERO]
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
 ## and the disc's ellipse on the screen at zoom 1, points
@@ -141,7 +141,6 @@ var _wheel: MeshInstance3D
 var _bar: Control
 var _step_l: Label
 var _group_l: Label
-var _say: Label
 var _flow_l: Label
 var _hint: Label
 
@@ -197,6 +196,7 @@ var _bar_flash := 0.0
 var _bar_col := Color.WHITE
 var _quit_at := -10.0
 var _lift_from := Vector3.ZERO
+var _inspection_from := Vector2.ZERO
 var _inspection_scale := 1.0
 var _final := 0.0           # seconds since the gem was finished (it rises and turns, rays behind it)
 var _chip_at: Array = []    # the facings (model space) where chips flew: red on the map
@@ -495,7 +495,6 @@ func _ready() -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
-	_say = _line(-300, 1, Kit.CREAM)
 	_hint = _line(vs.y - 58, 13, Kit.CREAM)
 	_hint.size.y = 32
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -981,10 +980,9 @@ func _process(dt: float) -> void:
 		var present := smoothstep(0.14, 0.84, _final)
 		_holder.position = _lift_from.lerp(_stone_at + Vector3(0, 0.122, 0), lift)
 		_holder.scale = Vector3.ONE * lerpf(1.0, _inspection_scale, present)
-		var f := _frame_of(FRAME_CUT)
 		var dst := Vector2(_vs().x * 0.5, _vs().y * 0.365)
-		_set_frame(float(f[0]), _base_point(_holder.position), (f[2] as Vector2).lerp(dst, lift))
-		var tilt := 1.04 + 0.17 * sin(_final * 1.53)
+		_set_frame(float(FRAME_CUT[0]), _base_point(_holder.position), _inspection_from.lerp(dst, lift))
+		var tilt := 1.08 + 0.17 * sin(_final * 1.53)
 		var yaw := 0.38 * sin(_final * 1.78)
 		_goal = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_final * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		if _bgt: _bgt.modulate = Color.WHITE.lerp(Color("#675971"), lift)
@@ -1143,7 +1141,6 @@ func _hit() -> void:
 	if d <= PERFECT:
 		score = 1.0
 		_streak += 1
-		_say_it("Perfect!", Color("#ffd36a"))
 		Sfx.play("reveal", 2)
 		Sfx.play("lap_grind")
 		Sfx.buzz(25)
@@ -1152,7 +1149,6 @@ func _hit() -> void:
 		score = 0.7 - 0.2 * (d - PERFECT) / (1.0 - PERFECT)
 		deep = 0.025 * (d - PERFECT) / (1.0 - PERFECT)
 		_streak = 0
-		_say_it("Good", Color("#9ff0a8"))
 		Sfx.play("lap_grind")
 		Sfx.buzz(12)
 	else:
@@ -1160,7 +1156,6 @@ func _hit() -> void:
 		_streak = 0
 		_chips += 1
 		chip = true
-		_say_it("Chip!", Color("#ff7a5c"))
 		Sfx.play("lap_chip")
 		Sfx.buzz(60)
 		_shake = 1.0
@@ -1202,7 +1197,7 @@ func _hit() -> void:
 	_wet = minf(1.0, _wet + 0.22)
 	_bar_flash = 1.0
 	_bar_col = Color("#ffd36a") if score >= 1.0 else (Color("#9ff0a8") if not chip else Color("#ff7a5c"))
-	_pop(_say.text, _bar_col)
+	_pop("Perfect!" if score == 1.0 else ("Chip!" if chip else "Good"), _bar_col)
 	if _chips_c: _chips_c.queue_redraw()
 	_last_dir = _facing(_g, _cur)
 	_done_n += 1
@@ -1220,14 +1215,6 @@ func _hit() -> void:
 		_cur = _nearest(_left)
 		_aim()
 		_next_step()
-
-func _say_it(t: String, c: Color) -> void:
-	_say.text = t
-	_say.add_theme_color_override("font_color", c)
-	_say.pivot_offset = _say.size * 0.5
-	_say.scale = Vector2.ONE * 1.35
-	var tw := create_tween()
-	tw.tween_property(_say, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
 
 func _quality() -> float:
 	if _scores.is_empty(): return 1.0
@@ -1257,7 +1244,7 @@ func _stroke(dt: float) -> void:
 		_anim.t = minf(1.0, float(_anim.t) + dt / 0.4)
 		var t: float = _anim.t
 		depth = smoothstep(0.0, 0.24, t) * (1.0 - smoothstep(0.74, 1.0, t))
-		_pressure = smoothstep(0.19, 0.32, t) * (1.0 - smoothstep(0.69, 0.81, t))
+		_pressure = smoothstep(0.23, 0.31, t) * (1.0 - smoothstep(0.69, 0.81, t))
 		# Rock into the wheel, then roll back through the light.
 		var aim := (_goal * _facing(_g, _cur)).normalized()
 		var press := Quaternion(aim, aim.slerp(Vector3.DOWN, 0.54)) * _goal
@@ -1330,7 +1317,7 @@ func _sparks() -> void:
 		var v := Vector2(rng.randf_range(-535, 440), rng.randf_range(-418, 120))
 		if shard: v.y -= 160
 		_debris.append([v, rng.randf_range(0.0, 0.09), rng.randf_range(0.25, 0.5),
-				rng.randf_range(4, 10) if shard else rng.randf_range(0.85, 2.45), shard])
+				rng.randf_range(6, 12) if shard else rng.randf_range(0.85, 2.45), shard])
 
 func _draw_dust() -> void:
 	if _over or _contact_age > 1.2: return
@@ -1352,6 +1339,9 @@ func _draw_dust() -> void:
 				if i > 0:
 					_dust.draw_line(prev, q, Color(ice, (0.25 + 0.12 * j) * fade * (1.0 - u)), 1.2 + 1.3 * (1.0 - u), true)
 				prev = q
+	if _scores.size() and _scores.back() < 0.5 and _contact_age < 0.28:
+		var u := _contact_age / 0.28
+		_dust.draw_arc(_scr(_spray_origin), 8.0 + u * 52.0, 0.24, PI - 0.24, 24, Color(_bar_col, 0.77 * (1.0 - u)), 2.0, true)
 	if _pressure > 0.0:
 		var col := _bar_col.lightened(0.32)
 		_dust.draw_texture_rect(FxLayer.puff(), Rect2(at - Vector2(62, 30), Vector2(124, 60)), false, Color(col, _pressure * 0.95))
@@ -1562,7 +1552,7 @@ func _pop(t: String, col: Color) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(200, 40)
-	l.position = at - Vector2(100, 108)
+	l.position = Vector2(at.x - 100, maxf(268.0, at.y - 115.0))
 	l.pivot_offset = Vector2(100, 20)
 	l.scale = Vector2.ONE * 0.6
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1656,6 +1646,7 @@ func _finish(cracked: bool) -> void:
 			_cuts[_anim.idx[j]][0].w = _anim.to[j]
 		_anim.clear()
 		_mat.set_shader_parameter("polish", 1.0)
+	_inspection_from = _scr(_holder.position)
 	_lift_from = _holder.position
 	_over = true
 	_dust.hide()
@@ -1726,7 +1717,6 @@ func _finish(cracked: bool) -> void:
 	_plate.size.y = 78
 	_flow_l.text = ""
 	_hint.text = ""
-	_say.text = ""
 	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
 	var vs := _root.get_viewport_rect().size
 	var y := vs.y - 326
@@ -1748,7 +1738,7 @@ func _finish(cracked: bool) -> void:
 	var seal := Control.new()
 	seal.size = Vector2(110, 110)
 	seal.pivot_offset = Vector2(55, 55)
-	seal.position = Vector2(vs.x * 0.5 - 55, y + 66)
+	seal.position = Vector2(vs.x * 0.5 - 55, y + 60)
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := TextureRect.new()
 	st.texture = load("res://assets/awards/seal.png")
@@ -1769,8 +1759,8 @@ func _finish(cracked: bool) -> void:
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
 	var perfect := _scores.count(1.0)
-	var tally := _line(y + 173, 13, Kit.DIM)
-	tally.text = "%d perfect   ·   %d good   ·   %d chipped" % [perfect, _scores.size() - perfect - _chips, _chips]
+	var tally := _line(y + 174, 13, Kit.DIM)
+	tally.text = "%d perfect   ·   %d good   ·   %d %s" % [perfect, _scores.size() - perfect - _chips, _chips, "chip" if _chips == 1 else "chips"]
 	var val := _line(y + 201, 18, Kit.CREAM)
 	val.add_theme_font_override("font", UI.display)
 	val.text = UI.coins(old)
@@ -1973,7 +1963,9 @@ func _frame_of(f: Array) -> Array:
 	var p := f[1] as Vector2
 	if p == Vector2.ZERO:
 		p = _base_point(_holder.global_position)
-	return [float(f[0]), p, f[2] as Vector2]
+	var at: Vector2 = f[2]
+	if at == Vector2.ZERO: at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.518)
+	return [float(f[0]), p, at]
 
 func _frame_now() -> Array:
 	return _fr

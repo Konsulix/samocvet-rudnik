@@ -115,8 +115,11 @@ void fragment() {
 		c += edge * (0.05 + 0.19 * grit);
 		c += vec3(0.52,0.68,0.9) * smoothstep(0.76, 0.95, grit) * frost;
 		if (UV.y > 1.5) {
-			float shell_mark = fract(length(st + cloud * 0.09) * 15.0);
-			c = dye * 0.24 + vec3(0.95,0.76,0.65) * (0.08 + 0.17 * grit + 0.31 * shell_mark + edge);
+			vec2 fault = st + (cloud - 0.5) * 0.31 + ridge * 0.016;
+			float shell_mark = fract(length(fault) * 7.0 + 1.8 * grain(st * 3.2));
+			float split = 1.0 - smoothstep(0.0,0.023,abs(shell_mark - 0.075));
+			c = dye * (0.15 + 0.45 * cloud) + vec3(0.87,0.8,0.78)
+				* (0.04 + 0.26 * grit * grit + 0.15 * shell_mark + 0.48 * split + edge);
 		}
 	} else {
 		vec3 ray = refract(transpose(world) * -view, n, 1.0 / 1.61);
