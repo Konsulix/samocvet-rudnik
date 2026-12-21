@@ -7,6 +7,7 @@ const N := 96
 var obstacles: Array[AABB] = []
 var tips := []
 var patches := 0
+var banks := 0
 var lichens := 0
 var pins := {}
 var rng: Rng32
@@ -97,8 +98,8 @@ func grow(root: Node3D, sd: int, rock: AABB, kinds: Array, budget: int, field: S
     var shell := TriangleMesh.new()
     shell.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*64.0)*parts[1])
     survey(rock,shell,sd)
-    var banks := centres(rock,3+int(rng.next()*2),false) if "moss" in kinds else 0
-    var crust := centres(rock,2+int(rng.next()*3),true) if "lichen" in kinds else 0
+    banks=centres(rock,3+int(rng.next()*2),false) if "moss" in kinds else 0
+    var crust := centres(rock,3+int(rng.next()*2),true) if "lichen" in kinds else 0
     var green: Color = SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())]
     green=green.lerp(Color(0.94,1.18,0.54),0.38)*1.25
     if banks:
@@ -284,6 +285,7 @@ func scatter(root: Node3D, green: Color) -> void:
             continue
         node.set_meta("gene","moss")
         node.set_meta("our_life",true)
+        remaining-=rows.size()*(mm.mesh.surface_get_array_index_len(0)/3)
         tufts.append([node,rows])
         batches+=1
 

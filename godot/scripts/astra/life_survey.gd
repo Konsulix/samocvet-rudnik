@@ -298,4 +298,14 @@ func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Ar
         if not separate(found,p,wings) or not clear(p,option[1],radius): continue
         found.append([p,option[1],"crystal"])
         if found.size()==want: break
+    # A thin wire or a geode rim may have no sufficiently large flat
+    # facet. As for rock ridges, test the actual support vertex instead.
+    if found.is_empty() and not parts[0].is_empty():
+        for i in 12:
+            var az := TAU*i/12.0
+            var n := Vector3(sin(az),1.25,cos(az)).normalized()
+            var p := support(0,parts[0].size(),n)
+            if separate(found,p,wings) and clear(p,n,radius):
+                found.append([p,n,"crystal"])
+                if found.size()==3: break
     return found

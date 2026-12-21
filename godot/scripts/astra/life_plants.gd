@@ -6,6 +6,7 @@ const Survey := preload("res://scripts/astra/life_survey.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Moss := preload("res://scripts/astra/life_moss.gd")
 const HULLS := preload("res://assets/astra/life/hulls.res")
+const FLOWERS := preload("res://assets/astra/life/flowers.res")
 static var flower_scale := 2.0
 static var packs := {}
 static var lock := Mutex.new()
@@ -13,7 +14,10 @@ static var lock := Mutex.new()
 static func request(paths: Array) -> void:
     lock.lock()
     for path: String in paths:
-        if not packs.has(path) and ResourceLoader.load_threaded_request(path)==OK: packs[path]=null
+        if packs.has(path): continue
+        # The dummy renderer cannot upload two meshes concurrently.
+        if DisplayServer.get_name()=="headless": packs[path]=load(path)
+        elif ResourceLoader.load_threaded_request(path)==OK: packs[path]=null
     lock.unlock()
 
 # Begin loading this seed's scans while the species builds its rock.
@@ -59,13 +63,13 @@ var used: Array[Vector3] = []
 var rock_width := 1.0
 var rock_box := AABB()
 var span := 1.0
-const MIN_SIZE := {"flowers":0.073, "mushrooms":0.047}
+const MIN_SIZE := {"flowers":0.069, "mushrooms":0.052}
 var counts := {}
 var moss: Moss
 var tips := []
 var obstacles: Array[AABB] = []
-var hulls: Dictionary = HULLS.get_meta("vertices")
-var feet: Dictionary = HULLS.get_meta("feet")
+var hulls: Dictionary = HULLS.get_meta("vertices").duplicate()
+var feet: Dictionary = HULLS.get_meta("feet").duplicate()
 var triangles := 0
 var body_tris := 0
 
@@ -113,11 +117,33 @@ func footprint(key: String, pose: Transform3D) -> PackedVector2Array:
 # root. A second patch can grow on the far side of the turning stone.
 var pins := {}
 var limit := 0
+var groups := {}
+var attempts := {}
+var shade := {}
+
+# Score concavity relative to the local slope. Fungi also favour the
+# damp margin of a cushion where their caps can clear its raised centre.
+func hollows() -> void:
+    for row: Array in sites:
+        var p: Vector3 = row[0]
+        var score := 0.0
+        for dir: Vector3 in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+            var q := (p+dir*span*0.04)*ground_scale
+            var dy := Vector3.UP*ground_scale*span*0.058
+            var hit := ground.intersect_segment(q+dy,q-dy)
+            if not hit.is_empty():
+                score+=clampf((hit.position/ground_scale-p).dot(row[1])/span*6.0,-0.10,0.12)
+        if moss and moss.patches:
+            var ratio := INF
+            for i in moss.banks: ratio=minf(ratio,p.distance_to(moss.focus[i])/moss.scales[i])
+            score+=0.57*maxf(0.0,1.0-absf(ratio-0.77)*2.1)
+        shade[p]=score
 
 func candidates(kind: String, center: Vector3, back: bool) -> Array:
     var order: Array[Vector2] = []
     var close := center.is_finite()
-    var gap := span*(0.033 if kind=="flowers" else 0.024)
+    var retry: bool = attempts.get(kind,0)>groups.get(kind,0)+(1 if close else 0)
+    var gap := span*(0.027 if kind=="flowers" else 0.021)
     for i in sites.size():
         var row: Array = sites[i]
         var p: Vector3 = row[0]
@@ -125,14 +151,19 @@ func candidates(kind: String, center: Vector3, back: bool) -> Array:
         if d>span*0.155: continue
         var nearest := span*0.20
         for other in used: nearest=minf(nearest,p.distance_to(other))
-        if nearest<gap or (not close and nearest<span*0.059): continue
+        if nearest<gap*(0.76 if retry else 1.0) or (not close and nearest<span*(0.036 if retry else 0.052)): continue
         var side := -1.0 if back else 1.0
         var view: float = (p.z/rock_width+0.15*row[1].z)*side
-        var score: float = minf(0.06,row[2]/span)*14.0+0.26*row[1].y
+        var score: float = minf(0.045,row[2]/span)*12.0+0.26*row[1].y
+        if kind=="mushrooms": score+=shade.get(p,0.0)
         if close:
             score+=view*0.45-absf(d/span-0.078)*3.2+minf(nearest/span,0.062)*4.0
         else:
-            score+=view*1.45+nearest/span*2.7+0.36*absf(p.x)/rock_width
+            score+=view*1.60+nearest/span*3.5+0.28*absf(p.x)/rock_width
+            if retry:
+                # The front sites can all be on one crowded ledge.
+                # Search the whole circumference on the next attempt.
+                score=minf(0.064,row[2]/span)*23+0.12*view+0.16*row[1].y+nearest/span
         order.append(Vector2(-score,i))
     order.sort()
     var out := []
@@ -140,12 +171,12 @@ func candidates(kind: String, center: Vector3, back: bool) -> Array:
         var row: Array = sites[int(entry.y)]
         var duplicate := false
         for other: Array in out:
-            if row[0].distance_to(other[0])<span*0.021:
+            if row[0].distance_to(other[0])<span*(0.047 if retry and not close else 0.021):
                 duplicate=true
                 break
         if duplicate: continue
         out.append(row)
-        if out.size()==(10 if close else 20): break
+        if out.size()==(12 if close else 24): break
     return out
 
 # One rooted pose at a time. An overhanging crown needs neither a disk
@@ -161,10 +192,8 @@ func fit(row: Array, basis: Basis, key: String) -> Transform3D:
     var base := 0.0
     for v in foot: base=maxf(base,v.length())
     if base*1.04>row[2]:
-        if field.measured_base or (field.shelves and base*1.04>row[3]):
-            return FAILED
         var xf := Transform2D(0.0,Vector2.ONE*1.04,0.0,Vector2(p.x,p.z))
-        if field.rim.is_empty():
+        if field.rim.is_empty() or field.shelves:
             # The geode has separate lips. Test the actual foot around
             # its perimeter where the inherited disk ends.
             var edge := xf*foot
@@ -204,24 +233,26 @@ func fit(row: Array, basis: Basis, key: String) -> Transform3D:
         if high:
             crown+=1
             if hit.is_empty(): clear+=1
-    if not attached or not clear or clear<crown*0.96: return FAILED
+    if not attached or not clear or clear<crown*0.90: return FAILED
     return Transform3D(basis,p+offset)
 
 const FAILED := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector3.ZERO)
 
 func place(options: Array, kind: String, key: String, b: Basis, length: float, j: int) -> Array:
     var minimum: float = MIN_SIZE[kind]*span/length
-    var target := span*(0.142 if kind=="flowers" else 0.101)/length
+    var target := span*(0.147 if kind=="flowers" else 0.111)/length
     if j>0: target*=0.74+0.16*fposmod(j*0.618,1.0)
     var size := clampf(b.y.length(),target*0.85,target*1.13)
     var spin := atan2(b.z.x,b.z.z)+j*2.39996
     var tries := 0
-    for scale_v: float in [size,lerpf(size,minimum,0.54),minimum]:
+    var retry: int = attempts[kind]-groups.get(kind,0)-1
+    var scales := [size,lerpf(size,minimum,0.54),minimum] if retry==0 else [size*0.8,minimum,minimum*0.84]
+    for scale_v: float in scales:
         for row: Array in options:
             var p: Vector3 = row[0]
             var out := Vector3(p.x,0,p.z).normalized()
             var up := Vector3.UP.lerp(row[1],0.48)
-            up=(up+out*0.19+0.13*b.y.normalized()).normalized()
+            up=(up+out*(0.19 if retry==0 else 0.42)+0.13*b.y.normalized()).normalized()
             var basis := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,spin+tries*2.39996)*scale_v
             var xf := fit(row,basis,key)
             if xf!=FAILED: return [row,xf]
@@ -249,6 +280,11 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
             continue
         node.set_meta("gene",kind)
         var key := mm.mesh.resource_path.get_file().get_basename()
+        if FLOWERS.has_meta(key):
+            var small: Dictionary = FLOWERS.get_meta(key)
+            mm.mesh=small.mesh
+            hulls[key]=small.hull
+            feet[key]=small.feet
         var buf: PackedFloat32Array = node.get_meta(attr)
         var tris: int = mm.mesh.surface_get_array_index_len(0)/3
         var box := mm.mesh.get_aabb()
@@ -261,7 +297,8 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
     var start := used.size()
     var group := []
     var spent := 0
-    var pool := candidates(kind,Vector3.INF,counts.get(kind,0)>0)
+    var pool := candidates(kind,Vector3.INF,groups.get(kind,0)==2)
+    attempts[kind]=attempts.get(kind,0)+1
     var anchor := Vector3.INF
     var misses := 0
     for j in target:
@@ -271,7 +308,7 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         var result := place(pool,kind,scan[1],scan[2],scan[3],j)
         if result.is_empty():
             misses+=1
-            if misses>=2: break
+            if misses>=2 or (group.is_empty() and scans_in.size()==1): break
             continue
         var p: Vector3 = result[0][0]
         if group.is_empty():
@@ -286,6 +323,7 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         for i in range(root.get_child_count()-1,first-1,-1): root.get_child(i).free()
         return
     triangles+=spent
+    groups[kind]=groups.get(kind,0)+1
     counts[kind]=counts.get(kind,0)+group.size()
     for entry: Array in group:
         var scan: Array = entry[0]
@@ -329,6 +367,28 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
             SpecUtil.put(buf,i,Transform3D(basis,xf*Vector3(0,0.88,0)),Color(float(i)/caps.size(),1,1))
         halo.multimesh.buffer=buf
         light.position=caps[0]*Vector3(0,0.8,0)
+        light.light_energy*=0.52
+
+# Plants of a single scan use the same material and phase convention
+# across patches. Pool their instance buffers before handing off to sway.
+func combine(root: Node3D, first: int) -> void:
+    var batches := {}
+    for i in range(first,root.get_child_count()):
+        var part := root.get_child(i) as MultiMeshInstance3D
+        if not part or not part.has_meta("ibuf"): continue
+        var key := [part.multimesh.mesh,part.material_override]
+        if not batches.has(key): batches[key]=[]
+        batches[key].append(part)
+    for batch: Array in batches.values():
+        if batch.size()<2: continue
+        var head: MultiMeshInstance3D = batch[0]
+        var buf: PackedFloat32Array = head.get_meta("ibuf")
+        for i in range(1,batch.size()):
+            buf.append_array(batch[i].get_meta("ibuf"))
+            batch[i].free()
+        head.multimesh.instance_count=buf.size()/16
+        head.multimesh.buffer=buf
+        head.set_meta("ibuf",buf)
 
 # The two original rosettes each have seven connected fronds. Baked
 # separately, they can turn outwards from a single supported rhizome.
@@ -473,25 +533,35 @@ func flowers(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*22695477+7)%4294967296)
     var kind := posmod(sd,SpecFlora.KINDS.size())
     var look := SpecFlora.find_look(sd,kind)
-    for i in (3 if kind==0 else 2):
-        if i and triangles+7000>limit: break
+    var want := 3+int(rng.next()<0.36)
+    var cap := limit
+    for i in want:
+        if triangles+6200>cap: break
+        # Leave space for a second patch even on a crowded matrix.
+        limit=triangles+(cap-triangles)/2 if not groups.has("flowers") else cap
         var pool := beds(4,rock_width*0.12)
         var first := root.get_child_count()
         SpecFlora.grow(root,rng,pool,kind,gs*flower_scale,[],look)
-        finish(root,first,"flowers",4+int(rng.next()*3))
+        finish(root,first,"flowers",3+int(rng.next()*3))
+    limit=cap
 
 func fungi(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*69069+12345)%4294967296)
     var kind := posmod(sd,SpecFungi.KINDS.size())
     var tiny := kind==3
     var look := SpecFungi.find_look(sd,kind)
-    for i in 2+int(tiny and rng.next()<0.3):
+    hollows()
+    var cap := limit
+    for i in 3+int(rng.next()<0.52):
+        if triangles+3600>cap: break
+        limit=triangles+(cap-triangles)/2 if not groups.has("mushrooms") else cap
         var pool := beds(2,rock_width*0.105)
         var first := root.get_child_count()
-        var n := (6+int(rng.next()*4)) if tiny else (4+int(rng.next()*3))
+        var n := (4+int(rng.next()*3)) if tiny else (3+int(rng.next()*3))
         var size := (0.38+rng.next()*0.22)*gs*(0.72 if tiny else 1.0)*SpecimenBuilder.SHROOM_K*1.30
         SpecFungi.cluster(root,rng,pool,kind,n,size,[],look)
         finish(root,first,"mushrooms",n)
+    limit=cap
 
 # Living druses can open wider than their socket. Include their grown
 # extents and the raised beads in both crown and cushion clearance.
@@ -536,7 +606,14 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             rock_box=box
             rock_width=maxf(box.size.x,box.size.z)
             break
-    for part: PackedVector3Array in root.get_meta("life_geometry",[]): body_tris+=part.size()/3
+    # Count the render batches, including any extra coating or living
+    # druse that is absent from the collision survey. Only query lengths.
+    for part in root.get_children():
+        if part is MeshInstance3D and part.mesh is ArrayMesh:
+            var mesh: ArrayMesh = part.mesh
+            for i in mesh.get_surface_count():
+                var indices := mesh.surface_get_array_index_len(i)
+                body_tris+=(indices if indices>0 else mesh.surface_get_array_len(i))/3
     if kinds.any(func(k): return k in ["fern","fronds","flowers","fungi","mushrooms","moss","lichen"]):
         field.collect(root)
     reserve(root)
@@ -558,16 +635,15 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         if packs.has(path) and packs[path]==null: packs[path]=ResourceLoader.load_threaded_get(path)
     lock.unlock()
     var caps := "fungi" in kinds or "mushrooms" in kinds
-    var floor_budget := (18000 if "moss" in kinds else 0)+(4000 if "lichen" in kinds else 0)
-    limit=193000-body_tris-floor_budget-(26000 if caps else 0)
-    if ground:
-        if "fern" in kinds or "fronds" in kinds: ferns(root,sd,gs)
-        if "flowers" in kinds: flowers(root,sd,gs)
-        limit=193000-body_tris-floor_budget
-        if caps: fungi(root,sd,gs)
+    # The monarch has eight surfaces (35,528 triangles). The other
+    # four animated models need at most 7,000.
+    var wings := 35600 if posmod(sd,5)==0 else 7000
+    limit=198000-body_tris-(wings if "flies" in kinds else 0)
     if "moss" in kinds or "lichen" in kinds:
         moss=Moss.new()
-        moss.grow(root,sd,rock_box,kinds,limit+floor_budget-triangles,field)
+        var allowance := mini(limit,20000)
+        moss.grow(root,sd,rock_box,kinds,allowance,field)
+        triangles+=allowance-moss.remaining
         pins.merge(moss.pins)
         if "moss" in kinds: counts.moss=moss.patches
         if "lichen" in kinds: counts.lichen=moss.lichens
@@ -575,3 +651,13 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             tip[3]+=obstacles.size()
             tips.append(tip)
         obstacles.append_array(moss.obstacles)
+    if ground:
+        if "fern" in kinds or "fronds" in kinds: ferns(root,sd,gs)
+        var first := root.get_child_count()
+        if "flowers" in kinds:
+            var cap := limit
+            if caps: limit-=mini(39000,(limit-triangles)*2/5)
+            flowers(root,sd,gs)
+            limit=cap
+        if caps: fungi(root,sd,gs)
+        combine(root,first)

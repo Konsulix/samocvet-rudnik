@@ -33,7 +33,7 @@ static func roll(sd: int) -> Array:
 		if rng.randf() < float(ROLL[k]): out.append(k)
 	# (21.12) every stone grows something: none fell — one plant kind by the same weights (on a stone with no rock it
 	# finds no room and grows nothing, with no chip)
-	if out.is_empty():
+	if out.is_empty() or out == ["flies"]:
 		var plants := ["moss", "lichen", "fern", "flowers", "fungi"]
 		var sum := 0.0
 		for k: String in plants: sum += float(ROLL[k])
