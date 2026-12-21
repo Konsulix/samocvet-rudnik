@@ -49,7 +49,7 @@ enum Form { PRISM, TRILLING, FAN, PASS, VEIN, FOLIO, CROSS, FREE, TWIN }
 enum Core { PLAIN, SILK, SUN, FERN, COPPER, IRIS, WELLS, DENDRITE }
 enum Growth { NONE, SNOW, INK }
 const LAYOUTS := ["Prism","Trilling","Fan","Pass","Vein","Folio","Cross","Floater","Twin"]
-const CORES := ["Plain","Cat's eye","Sun core","Gold fern","Rutile","Iris veil","Silver wells"]
+const CORES := ["Plain","Cat's eye","Phantom","Gold fern","Rutile","Iris veil","Silver wells"]
 
 var rng := RandomNumberGenerator.new()
 var attrition := RandomNumberGenerator.new()
@@ -175,7 +175,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
         var level := -0.21+0.14*(gems[0].chromium-0.5)
         _mark("phantom","Phantom",0,Vector3(0.19,level-0.19*(0.23-0.42*tone) if ghost==1 else 0.57,0.86))
     if core!=Core.PLAIN:
-        var key := ["","silk","sun","fern","rutile","iris_veil","wells"][core] as String
+        var key := ["","silk","phantom","fern","rutile","iris_veil","wells"][core] as String
         _mark(key,CORES[core],0,Vector3(0.0,0.18,0.75))
     _common(seed_v)
     var zones := RandomNumberGenerator.new()
