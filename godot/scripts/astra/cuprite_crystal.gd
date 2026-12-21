@@ -112,13 +112,14 @@ func emit(batch: Batch, id: int) -> void:
         var cracked := code>0.3
         var axis := shape.planes[j].normal
         var n := axes*(axis/extent).normalized()
+        var pit := mid.lerp(poly[int(phase*poly.size())%poly.size()],0.32) if cracked else mid
         for k in poly.size():
             var a := poly[k]
             var b := poly[k-1]
             var p := a.lerp(mid,step)
             var q := b.lerp(mid,step)
             if cracked:
-                _cleavage(batch,mid,p,q,axis,c,uv,scale_v)
+                _cleavage(batch,pit,p,q,c,uv,scale_v)
             else:
                 _fan(batch,mid,p,q,n,c,uv)
             var pa := a.lerp(inner,inset)
@@ -145,23 +146,44 @@ func _wall(batch: Batch, a: Vector3, b: Vector3, c: Vector3,
     batch.local_vertex(b,side,tint,uv)
     batch.local_vertex(c,side,tint,uv)
 
-# Broken surfaces step down through nested shallow shells. Every spoke
-# shares its displaced endpoint with its two neighbours.
-func _cleavage(batch: Batch, mid: Vector3, p: Vector3, q: Vector3, axis: Vector3,
+# Offset the rough part towards a point INSIDE the polyhedron. Thin
+# slivers on a second break must not cut through the neighbouring wall.
+func _spall(p: Vector3, depth: float, phase: float) -> Vector3:
+    var u := p.dot(Vector3(7.7,-9.6,4.7))+phase*52.0
+    var v := p.dot(Vector3(2.6,7.1,13.8))-phase*17.0
+    var ledge := absf(sin(u+0.38*cos(v)))
+    var flake := sin(2.9*u+3.1*v)
+    return p.lerp(inner,depth*(0.39+0.59*ledge+0.21*sin(v)+0.116*flake))
+
+# Fluted, chipped fracture. The rim stays a single edge to meet its
+# bevel. Each spoke samples the same points from both adjoining sectors.
+func _cleavage(batch: Batch, pit: Vector3, p: Vector3, q: Vector3,
         tint: Color, uv: Vector2, width: float) -> void:
-    var a := p
-    var b := q
-    var offset := 0.0
     tint.a = 0.48
-    for level: float in [0.88,0.81,0.52,0.475,0.27]:
-        offset += width*(0.012 if level==0.81 or level==0.475 else 0.003)
-        var u := mid.lerp(p,level)-axis*offset
-        var v := mid.lerp(q,level)-axis*offset
-        _wall(batch,u,a,b,tint,uv)
-        _wall(batch,u,b,v,tint,uv)
-        a = u
-        b = v
-    _wall(batch,mid-axis*(offset+0.009*width),a,b,tint,uv)
+    var steps := clampi(ceili(q.distance_to(p)*4.7),1,9)
+    var depth := width*(0.041+0.038*rough)
+    var prev := PackedVector3Array()
+    for row in 4:
+        var line := PackedVector3Array()
+        var spread := depth*(0.61 if row==0 else 1.0)
+        for j in steps+1:
+            var u := (j+sin(j*3.2+row*2.7)*0.25)/steps
+            var rim := p if j==0 else (q if j==steps else p.lerp(q,u))
+            var w := 0.134+0.213*row
+            if row!=0: w+=0.041*sin(rim.dot(Vector3(19,-23,14))+row)
+            line.append(_spall(rim.lerp(pit,w),spread,tint.r))
+        if row==0:
+            _wall(batch,line[steps/2],p,q,tint,uv)
+            for j in steps:
+                _wall(batch,line[j],p if j<steps/2 else q,line[j+1],tint,uv)
+        else:
+            for j in steps:
+                _wall(batch,line[j],prev[j],prev[j+1],tint,uv)
+                _wall(batch,line[j],prev[j+1],line[j+1],tint,uv)
+        prev = line
+    var core := _spall(pit,depth,tint.r)
+    for j in steps:
+        _wall(batch,core,prev[j],prev[j+1],tint,uv)
 
 # A little crystal still has eight distinct faces and its own aspect ratio.
 # These outgrowths need neither the clipping pass nor a separate draw call.
