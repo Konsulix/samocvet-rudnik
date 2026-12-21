@@ -59,6 +59,19 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     float rim = smoothstep(0.52,0.84,ridge);
     float dirt = clamp((1.0-sky)*0.82+(0.5-ridge)*0.48+(ore-0.42)*0.92+age*0.19,0.0,1.0);
     float fracture = 1.0-smoothstep(0.025,0.065+0.8*fwidth(stone.g),stone.g);
+    // A hairline starting on the brow, then a branching failure across
+    // the cheek. Project in 3D so it can also enter a tooth or the jaw.
+    float split = 0.0;
+    if (age>0.0) {
+        float seam = site.x - (offset.z-0.5)*0.43 + 0.32*site.y
+                   + 0.12*(stone.r-0.5)+0.066*(grain.r-0.5)+0.013*(fine.b-0.5);
+        float fork = seam+0.72*(site.y-0.23)+0.078*(grain.a-0.5);
+        float width = 0.001+age*age*0.008;
+        float taper = smoothstep(0.10-age,0.34-age,site.y);
+        float main_line = 1.0-smoothstep(width,width+0.65*fwidth(seam),abs(seam));
+        float branch = 1.0-smoothstep(width*0.51,width+0.63*fwidth(fork),abs(fork));
+        split = taper*max(main_line,branch*smoothstep(0.28,0.72,age)*(1.0-smoothstep(0.16,0.27,site.y)));
+    }
     float damage = clamp(fracture*smoothstep(0.46,0.71,grain.r+age*0.25)*age+scar,0.0,1.0);
     float bed = smoothstep(0.24,0.79,root+0.83*(grain.r-0.5));
     float height = 0.075*stone.r + 0.050*grain.r + 0.014*grain.b + 0.011*fine.r - 0.02*damage;
@@ -122,7 +135,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         rough = 0.066;
     } else if (kind==6) {
         vec3 fire = 0.5+0.5*cos(6.28318*(1.3*stone.a+grain.a*0.64+0.38*facing+vec3(0.,0.33,0.67)));
-        body = vec3(0.012,0.044,0.109)+fire*fire*smoothstep(0.41,0.72,ore)*0.95;
+        body = vec3(0.014,0.064,0.124)+(fire*fire*vec3(0.54,0.67,0.72)+vec3(0.023,0.107,0.156))*smoothstep(0.46,0.72,ore);
         gloss = 0.19;
         rough = 0.086;
     } else if (kind==7) {
@@ -166,6 +179,11 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         float fissure = (1.0-smoothstep(0.03,0.15,grain.g))*smoothstep(0.0,0.17,root);
         color *= 1.0-0.49*root-0.34*fissure;
         color += vec3(0.23,0.125,0.081)*fissure*rim;
+    }
+    if (age>0.0) {
+        // Cast metal dents and tarnishes, brittle replacements split.
+        vec3 core = mix(vec3(0.038,0.016,0.012),vec3(0.115,0.062,0.036),cast);
+        color = mix(color,core*light,split*(0.83-0.5*cast));
     }
     return color*occlusion;
 }

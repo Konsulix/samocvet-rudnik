@@ -56,6 +56,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     size_k = _f(0.90,1.15)
     if g.beast in ["raven","hornbill","spoonbill"]: size_k *= 0.69
     if g.maw: size_k *= 0.74
+    if g.beast in ["ram","mouflon","longhorn","musk_ox"]: size_k *= 0.81
     match g.form:
         "plume": _plume()
         "seam": _seam()
@@ -230,14 +231,26 @@ func _mouth() -> void:
     var end := Vector3(b[0],b[1],b[2])
     for i in 16:
         var t := i/15.0
-        var p := start.lerp(end,t)
+        var p := start.lerp(end,0.10+t*0.86)
         var top := i%3==0
         var key := "mandible" if not top and parts.has("mandible") else "cranium"
-        var dir := Vector3(hand*_f(-0.17,0.78),-1 if top else 1,_f(0.12,0.78))
-        var r := _f(0.037,0.068)
-        p.x = hand*_f(-0.13,0.14)
-        if g.beast=="wolf": p.y += 0.21 if top else -0.09
-        var gem := _brush(key,p,dir,r,r*_f(2.7,4.8),10)
+        var dir := Vector3(hand*_f(-0.24,0.31),-1 if top else 1,_f(-0.19,0.33))
+        var r := _f(0.032,0.056)
+        p.x = hand*_f(-0.07,0.095)
+        # On the two fused scans the closest surface to the landmark
+        # can belong to the opposite jaw. Aim just inside each tooth row.
+        match g.beast:
+            "wolf":
+                p.y += 0.16 if top else -0.10
+            "trex":
+                p.y = -0.08-0.18*t if top else -0.40-0.033*t
+                p.z = 0.08+0.38*t
+                r *= 0.86
+            "alligator":
+                p.y = 0.13+0.14*t if top else -0.16+0.054*t
+                p.z = 0.26+0.33*t
+                p.x *= 0.84
+        var gem := _brush(key,p,dir,r,r*_f(2.7,4.5),12,0.79)
         if i == 13: lead.maw = gem
 
 func _antlers() -> void:
@@ -254,6 +267,7 @@ func _antlers() -> void:
                     index = i
             var p := h.verts[index]
             var r := _f(0.034,0.072)
+            if g.beast!="deer": r *= 0.71
             if g.beast=="deer" and u>0.4: r *= 1.32
             _brush("horns",p,Vector3(-s*0.61,1,0.48),r,3.1*r,23)
 

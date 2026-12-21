@@ -49,12 +49,13 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     var hand := -1.0 if r.randf() < 0.5 else 1.0
     var yaw := absf(float(lm.get("yaw",0.39)))
     if lm.get("mount",false): yaw = 0.19
+    if g.beast in ["mouflon","ram"]: yaw = 0.46
     if g.beast == "triceratops": yaw = 0.88
     if g.beast == "wolf": yaw = 0.89
     if g.beast == "raven": yaw = 1.13
     if g.form == "twins": yaw *= 0.77 if g.beast in ["wolf","triceratops","raven"] else 0.48
     if g.form == "halo": yaw *= 0.91 if g.beast=="raven" else 0.70
-    if g.maw: yaw = 0.93
+    if g.maw: yaw = 1.10 if g.beast != "wolf" else 0.93
     var pitch := float(lm.get("lean",0.08)) - 0.21
     if g.beast == "": pitch = -0.13
     if lm.get("mount",false): pitch = -0.07
@@ -101,7 +102,7 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
     var xyz := part.verts
     var nrm := part.normals
     var best := [-INF,-INF]
-    var wear: float = [0.0,0.16,0.62,1.0][traits.stage]
+    var wear: float = [0.0,0.28,0.63,1.0][traits.stage]
     var metal: bool = traits.skin in ["silver","gold","copper"]
     var enamel := 1.0 if key.begins_with("teeth") else 0.0
     var noise := FastNoiseLite.new()
@@ -116,8 +117,8 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
         var chip := 0.0
         if wear > 0.0 and bed < 0.32:
             var scar := noise.get_noise_3dv(p) + 0.74*(ridge-0.48)
-            chip = smoothstep(0.56-0.46*wear,0.75-0.36*wear,scar)*wear
-            p -= n*chip*(0.012 if metal else 0.029)
+            chip = smoothstep(0.56-0.34*wear,0.75-0.32*wear,scar)*wear
+            p -= n*chip*(0.014 if metal else 0.031)
         tint.append(Color(ao,ridge,bed,chip))
         uv.append(Vector2(part.horn[i] if key=="horns" else -1.0,enamel))
         xyz[i] = pose*p
