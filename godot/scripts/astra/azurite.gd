@@ -8,6 +8,7 @@ const Blades := preload("res://scripts/astra/azurite_blades.gd")
 const Clusters := preload("res://scripts/astra/azurite_clusters.gd")
 const Malachite := preload("res://scripts/astra/azurite_malachite.gd")
 const Spring := preload("res://scripts/astra/azurite_spring.gd")
+const Loom := preload("res://scripts/astra/azurite_loom.gd")
 const Sites := preload("res://scripts/astra/azurite_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
@@ -141,6 +142,12 @@ func _make(sd: int, integrity: int) -> Node3D:
         var seat := sites.deposit_pin(green.mesh,green.focus)
         if not seat.is_empty(): grown["malachite"]=[seat]
         green.finish(root)
+    if labels.has("azurite_loom"):
+        var threads := Loom.new(sd,sites,gems.bodies[-1].end)
+        sites.include(threads.mesh)
+        var seat := sites.deposit_pin(threads.mesh,threads.goal)
+        if not seat.is_empty(): grown["azurite_loom"]=[seat]
+        threads.finish(root)
     for key: String in labels:
         if key in ["azurite_loom","azurite_spring","druzy","malachite"]: continue
         var pin := sites.badge(0,gems.bodies[-1].end,key,grown,gems.film.area>0.999)
