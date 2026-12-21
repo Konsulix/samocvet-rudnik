@@ -111,6 +111,13 @@ void fragment() {
         flow = min(arc,lat+0.39)+0.14*p.z+0.009*tooth;
         ring = flow*scale_b*0.81+phase;
         silk = vec2(q.x+0.65*q.z,flow);
+    } else if (habit==5) {
+        float curl = length(q.xz);
+        flow = 0.56*q.y+0.43*curl+0.085*warp.y+0.068*q.x+0.039*q.z+0.012*tooth;
+        ring = flow*0.71+phase;
+        weight = mix(0.59,1.0,buff);
+        silk = vec2(q.x+q.z+0.34*curl,q.y);
+        peel = raw*0.06;
     } else if (habit==4) {
         // Malachite replacing a tabular azurite. The old cleavage controls
         // the attachment of new fibres. A break cuts across both structures.
@@ -159,6 +166,11 @@ void fragment() {
     body += buff*(0.083*tooth+0.053*frost+0.052*thread);
     body += chip*(0.18+0.21*thread);
     if (habit==4) body += 0.27*thread+0.051*q.y-0.063;
+    if (habit==5) {
+        float lip = 1.0-smoothstep(0.018,0.092,abs(q.y-1.0));
+        float stria = 0.5+0.5*sin(q.y*262.0+3.1*warp.y);
+        body = mix(body,0.71+0.23*stria+0.12*thread,lip*0.82);
+    }
     vec3 albedo = carbonate(body);
     float worn = smoothstep(0.32,0.81,0.34*stone.r+0.49*fine.g+0.38*tooth);
     float stain = min(1.0,peel*patina*(0.13+worn*1.53));

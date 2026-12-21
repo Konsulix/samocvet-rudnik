@@ -12,6 +12,7 @@ const Bed := preload("res://scripts/astra/malachite_bed.gd")
 const Growth := preload("res://scripts/astra/malachite_growth.gd")
 const Sites := preload("res://scripts/astra/malachite_sites.gd")
 const Surface := preload("res://scripts/astra/malachite_surface.gd")
+const Chalice := preload("res://scripts/astra/malachite_chalice.gd")
 const Accessory := preload("res://scripts/astra/malachite_accessory.gd")
 const ENABLE_AZURITE := true
 const ENABLE_CHRYSOCOLLA := true
@@ -32,9 +33,11 @@ static func roll(seed_v: int) -> Dictionary:
     elif u>=0.53 and u<0.666: form="spires"
     elif u>=0.666: form="orb"
     if u>=0.853 and u<0.92: form="cast"
+    if u>=0.92: form="cup"
     if Atypical.choose(u,0.791,0.062,[1],0)==1: form="pipes"
     var chips := {}
     if form=="pipes": chips[Atypical.KEY]=Atypical.LABEL
+    if form=="cup": chips.malachite_chalice="Danila's cup"
     if form=="cast": chips.malachite_after_azurite="Azurite cast"
     var hue := rng.randf()
     var palette := 0
@@ -103,12 +106,14 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     var share := rock_share(sd)
     var injury := _severity(clampi(int(opts.get("integ",100)),0,100))
     var apron := 0.26 if recipe.chips.has(Tufts.KEY) else 0.055
+    if recipe.form=="cup": apron+=0.12
     if not recipe.guest.is_empty(): apron+=0.12
     var bed := Bed.new(sd,share.kind,apron)
     var growth := Growth.new(sd,bed,injury)
     match recipe.form:
         "orb": growth.orb()
         "crust": growth.crust()
+        "cup": Chalice.new(growth)
         "cast": Accessory.new(sd,growth,true).casts(growth)
         "spires","pipes": growth.spires(recipe.form=="pipes")
         _: growth.sawn()
