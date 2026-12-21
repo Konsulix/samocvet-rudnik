@@ -200,11 +200,13 @@ func terraces(gems: Array) -> void:
 # A thin fan is a pair of roof planes over a buried tapered foot.
 # The long edges and slight variations in slope split the reflected
 # window into radial filaments, interrupted by notches between bundles.
+var sun_frame: Basis
+
 func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3, upper: bool) -> void:
     var direction := Vector3(cos(a),0,sin(a))
     var transverse := direction.cross(Vector3.UP)
-    basis = bed.frame*Basis(transverse,Vector3.UP,-direction)
-    origin = bed.frame*mid
+    basis = sun_frame*Basis(transverse,Vector3.UP,-direction)
+    origin = sun_frame*mid
     scale = 0.18
     ratio = 2.45
     offset = rng.randf()
@@ -242,12 +244,13 @@ func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3, upp
     _tri(a1,b1,e1,u,Vector3.BACK)
     _quad(a2,b2,c2,d2,u,Vector3.DOWN)
 
-func sun(mid: Vector3, radius: float, integ: int) -> Array:
+func sun(mid: Vector3, radius: float, integ: int, surface := Basis.IDENTITY) -> Array:
+    sun_frame = bed.frame if bed else surface
     radial = true
     var count := rng.randi_range(27,39)
     var f := _f(0.0,TAU)
     var first := mesh.positions.size()
-    bed.first_ray = f
+    if bed: bed.first_ray = f
     var overlap := _f(0.48,0.71)
     for i in count:
         var a := f+TAU*i/count
@@ -265,7 +268,7 @@ func sun(mid: Vector3, radius: float, integ: int) -> Array:
             var depth := 0.16 if integ>=70 else (0.43 if integ>=50 else 0.76)
             loss = depth*(1.0-smoothstep(width*0.58,width,gap))
             spread = lerpf(spread,0.32,loss)
-        bed.reaches.append(radius*spread)
+        if bed: bed.reaches.append(radius*spread)
         var step := _f(-0.016,0.021)
         var ring := overlap+0.067*sin(2*a-f)+_f(-0.081,0.069)
         var outer := rng.randf()>0.13
@@ -282,14 +285,14 @@ func sun(mid: Vector3, radius: float, integ: int) -> Array:
     for j in rng.randi_range(5,13):
         var alpha := _f(0,TAU)
         var p := Vector3(cos(alpha),0.0,sin(alpha))*_f(0.17,0.289)
-        var b := bed.frame*Basis.from_euler(Vector3(_f(-0.51,0.43),alpha,_f(-0.91,0.71)))
-        _cube(bed.frame*(mid+p+Vector3.UP*0.129),b,_f(0.024,0.067))
+        var b := sun_frame*Basis.from_euler(Vector3(_f(-0.51,0.43),alpha,_f(-0.91,0.71)))
+        _cube(sun_frame*(mid+p+Vector3.UP*0.129),b,_f(0.024,0.067))
     var best := -INF
     var spot := []
     for i in range(first,mesh.positions.size(),3):
         var p := (mesh.positions[i]+mesh.positions[i+1]+mesh.positions[i+2])/3.0
-        var q := bed.frame.transposed()*p-mid
-        var score := mesh.normals[i].dot(bed.frame.y)-q.distance_to(Vector3(-0.39,0.07,0.28))
+        var q := sun_frame.transposed()*p-mid
+        var score := mesh.normals[i].dot(sun_frame.y)-q.distance_to(Vector3(-0.39,0.07,0.28))
         if score>best:
             best = score
             spot = [p,mesh.normals[i]]

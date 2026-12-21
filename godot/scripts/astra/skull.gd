@@ -22,6 +22,7 @@ const MINERALS := {
     "gold":["Gold","gold_locks","Wire curls",Vector3(.128,.064,.016),Color(.52,.35,.15)],
     "alexandrite":["Alexandrite","twin_lenses","Twin lenses",Vector3(.023,.129,.11),Color(.18,.43,.42)],
     "calcite":["Calcite","double_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
+    "pyrite":["Pyrite","pyrite_sun","Pyrite sun",Vector3(.132,.091,.043),Color(.42,.33,.18)],
 }
 
 static func genes(seed_v: int, opts := {}) -> Dictionary:
@@ -124,6 +125,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("age",[0.0,0.22,0.6,1.0][g.stage])
     var ore: Array = MINERALS[g.mineral]
     material.set_shader_parameter("ore_colour",ore[3])
+    material.set_shader_parameter("brass",g.mineral=="pyrite")
     material.set_shader_parameter("smoked",g.mineral=="smoky")
     var chips := {mineral=ore[0],beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize()}
     if g[ore[1]]: chips[ore[1]] = ore[2]

@@ -9,6 +9,7 @@ uniform vec3 offset;
 uniform float age;
 uniform vec3 fault;
 uniform bool smoked;
+uniform bool brass;
 uniform vec3 ore_colour = vec3(0.11,0.047,0.16);
 uniform vec4 orbit;
 uniform mat3 to_scan;
@@ -209,6 +210,12 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     if (smoked) color *= mix(vec3(0.19,0.10,0.065),vec3(1.0),smoothstep(0.32,0.96,sky-0.18*root));
     if (root>0.01) {
         vec3 ore_body = ore_colour*(0.08+fine.a*1.3)*light;
+        if (brass) {
+            float groove = sin(493.0*dot(site,vec3(0.61,0.43,-0.73))+4.0*grain.g);
+            vec3 rind = vec3(0.82,0.62,0.28)*(reflections+light*0.26);
+            float striae = 0.76+0.14*groove+0.35*fine.a;
+            ore_body = mix(ore_body,rind*striae,smoothstep(0.21,0.68,grain.r+root*0.23));
+        }
         color = mix(color,ore_body+0.09*reflections*pit,bed);
         // A major split runs around the foot, smaller cracks wander
         // outwards along the boundary of the coarser mineral grains.
