@@ -190,6 +190,7 @@ var _fly_node: Node3D
 var _painted := false
 var _plate: Control
 var _rays: Control
+var _glints: Control
 var _diag: Control
 var _chips_c: Control
 var _arrows: Array[Label] = []
@@ -435,6 +436,13 @@ func _ready() -> void:
 	_rays.material = FxLayer.add_material()
 	_rays.draw.connect(_draw_rays)
 	_root.add_child(_rays)
+	_root.move_child(_rays, svc.get_index())
+	_glints = Control.new()
+	_glints.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_glints.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glints.material = FxLayer.add_material()
+	_glints.draw.connect(_draw_glints)
+	_root.add_child(_glints)
 	# a dark plate under the header and the facet map (the painted shelves behind are busy)
 	var plate := Panel.new()
 	var pst := StyleBoxFlat.new()
@@ -1006,12 +1014,14 @@ func _process(dt: float) -> void:
 		_holder.scale = Vector3.ONE * lerpf(1.0, _inspection_scale, present)
 		var dst := Vector2(_vs().x * 0.5, _vs().y * 0.365)
 		_set_frame(float(FRAME_CUT[0]), _base_point(_holder.position), _inspection_from.lerp(dst, lift))
-		var tilt := 1.08 + 0.17 * sin(_final * 1.53)
-		var yaw := 0.38 * sin(_final * 1.78)
+		var tilt := 1.12 + 0.15 * sin(_final * 1.53)
+		var yaw := 0.34 * sin(_final * 1.78)
 		_goal = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_final * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		if _film_mat: _film_mat.set_shader_parameter("spin", _crank * R_OUT)
-		if _bgt: _bgt.modulate = Color.WHITE.lerp(Color("#675971"), lift)
+		if _bgt: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
+		_mat.set_shader_parameter("sweep", smoothstep(0.7,1.58,_final))
 		_rays.queue_redraw()
+		_glints.queue_redraw()
 	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
 		if _auto_t > 0.9 and _left.size() > 1 and _rng.randf() < 0.004:
@@ -1702,37 +1712,59 @@ func _close_pressed() -> void:
 	_quit_at = now
 	_pop("Tap ✕ again to stop", Kit.CREAM)
 
+## Soft light behind the crown, tapering to the edge of the painted bench.
 func _draw_rays() -> void:
 	if not _over: return
 	var c := _scr(_holder.position)
-	var k := minf(1.0, _final / 0.8)
-	var col := Color(_gem_col().lightened(0.5), 0.033 * k)
-	for i in 14:
-		var a := i * TAU / 14.0 + _final * 0.25
-		var l := 300.0 + 65.0 * sin(i * 35.0)
-		_rays.draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - 0.07), sin(a - 0.07)) * l, c + Vector2(cos(a + 0.07), sin(a + 0.07)) * l]), col)
+	var k := smoothstep(0.08, 0.87, _final)
+	var gem := _gem_col().lightened(0.38)
+	var spread := 518.0 * k
+	_rays.draw_texture_rect(FxLayer.puff(), Rect2(c - Vector2.ONE * spread/2, Vector2.ONE * spread), false, Color(gem, 0.62*k))
+	for i in 23:
+		var a := i * TAU / 23.0 + _final * 0.072 + 0.12 * sin(i * 42.0)
+		var d := Vector2.from_angle(a) * (219.0 + 74.0 * sin(i*31.4 + i))
+		var w := d.orthogonal() * (0.012 + 0.07 * absf(sin(i * 35.0)))
+		var alpha := (0.082 + 0.045 * sin(i * 3.2 + _final * 1.8)) * k
+		var col := Color(gem, alpha)
+		_rays.draw_polygon(PackedVector2Array([c, c+d-w, c+d+w]),
+			PackedColorArray([col, Color(gem,0), Color(gem,0)]))
 
-	# Small glints on real silhouette vertices, turning with the cut.
-	if _final < 0.6: return
-	var best := [-INF, -INF, -INF]
-	var corners := [c, c, c]
-	var dirs := [Vector2(-0.74, -0.67), Vector2(0.92, -0.39), Vector2(0.33, 0.94)]
+func _star(node: Control, at: Vector2, axis: Vector2, radius: float, color: Color) -> void:
+	var size := Vector2.ONE * radius * 2.4
+	node.draw_texture_rect(FxLayer.puff(), Rect2(at - size*0.5,size),false,Color(color,color.a*0.56))
+	for vec: Vector2 in [axis,axis.orthogonal()*0.76]:
+		var d := vec * radius
+		var w := d.orthogonal() * 0.087
+		node.draw_colored_polygon(PackedVector2Array([at-d,at-w,at+d,at+w]),color)
+
+func _draw_glints() -> void:
+	if not _over or _final < 0.55: return
+	var c := _scr(_holder.position)
+	var k := smoothstep(0.55,0.98,_final)
+	var gold := Color("#ffe4a0")
+	# Motes lifting out of the cone of light.
+	for i in 22:
+		var u := fposmod(_final * 0.34 + 0.619*i, 1.0)
+		var a := i * 2.4 + u*0.31
+		var p := c + Vector2.from_angle(a)*(128.0 + u*64.0) - Vector2(0, u*23)
+		var shine := k * sin(u*PI) * (0.44 + 0.36*sin(_final*4.2 + i*11.4))
+		_glints.draw_circle(p,0.72+0.81*shine,Color(gold,shine),true,-1.0,true)
+	# Select the supporting vertex of each glint in screen space.
+	var dirs := [Vector2(-0.74,-0.67),Vector2(0.92,-0.39),Vector2(0.33,0.94)]
 	var box := _gem.global_transform
-	for i in range(0, _points.size(), 3):
-		var pos := _scr(box * _points[i])
-		for j in 3:
-			var d := (pos - c).dot(dirs[j])
-			if d > best[j]:
-				best[j] = d
-				corners[j] = pos
-	for j in 3:
-		var shine := pow(maxf(0.0, sin(_final * 3.1 + j * 2.094)), 7.0)
-		if shine < 0.1: continue
-		var point: Vector2 = corners[j]
-		for axis in [Vector2(1.0, 0.14), Vector2(-0.14, 1.0)]:
-			var d: Vector2 = axis * 17 * shine
-			var w: Vector2 = axis.orthogonal() * 1.65 * shine
-			_rays.draw_colored_polygon(PackedVector2Array([point - d, point - w, point + d, point + w]), Color(1, 0.95, 0.75, shine))
+	for i in 3:
+		var shine := k*pow(maxf(0.0,cos((_final-0.98)*3.1-i*2.094)),4.0)
+		if shine < 0.05: continue
+		var at := c
+		var best := -INF
+		for point in _points:
+			var pos := _scr(box * point)
+			var d := (pos-c).dot(dirs[i])
+			if d > best:
+				best = d
+				at = pos
+		_star(_glints, at, Vector2.from_angle(-0.22+0.13*sin(_final*2.5)), 6.0 + 26.0*shine, Color(1,0.96,0.8,shine))
+
 
 # ---------------------------------------------------------------- teaching
 
@@ -1808,6 +1840,7 @@ func _finish(cracked: bool) -> void:
 	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001), int("zoned" in stone.get("traits", []))]
 	var dye := Color(stone.gem_col[0], stone.gem_col[1], stone.gem_col[2])
 	_mat.set_shader_parameter("body", dye)
+	_mat.set_shader_parameter("display", 1.0)
 	if stone.gem_col[3]: _mat.set_shader_parameter("body2", SpecMat.offset_hsl(dye, 0.33, 0.0, 0.05))
 	# what is left of the specimen's weight: a gem, in carats (a few percent of the rough; less if it cracked)
 	stone.ct = _carats(_cut, q, cracked)
@@ -1819,7 +1852,7 @@ func _finish(cracked: bool) -> void:
 	Save.persist()
 	_push_planes()
 	var tw := create_tween()
-	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.9, 0.0, 0.6)
+	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.46, 0.0, 0.42)
 	# done: the gem rises and turns its table to the player (_process), rays behind it
 	for n in _holder.get_children():
 		if n != _spin: (n as Node3D).visible = false
@@ -1833,7 +1866,7 @@ func _finish(cracked: bool) -> void:
 	_diag.hide()
 	_plate.size.y = 78
 	_flow_l.text = ""
-	_hint.text = ""
+	_hint.hide()
 	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
 	var vs := _root.get_viewport_rect().size
 	var y := vs.y - 326
@@ -1841,6 +1874,17 @@ func _finish(cracked: bool) -> void:
 	var fp := Panel.new()
 	fp.add_theme_stylebox_override("panel", _inset(Color("#12161cf5"), Color("#b58a54"), 13, 2))
 	fp.draw.connect(_trim.bind(fp))
+	fp.draw.connect(func():
+		var c := Vector2(fp.size.x * 0.5, 116)
+		for side in [-1,1]:
+			var arm: Vector2 = Vector2.RIGHT * side
+			for i in 3:
+				var p := c + Vector2(0, (i-1)*6)
+				fp.draw_line(p + arm * 61, p + arm * (127 if i == 1 else 98),Color("#8a5c36"), 1.0,true)
+			_star(fp,c + arm*115,arm,6,Color("#fac881"))
+		fp.draw_arc(c,55,-PI*0.98,PI*0.98,80,Color("#80522e"),1.0,true)
+		fp.draw_arc(c,58,-PI*0.91,-PI*0.09,36,Color("#c79559"),1.0,true)
+	)
 	fp.position = Vector2(24, y)
 	fp.size = Vector2(vs.x - 48, vs.y - y - 20)
 	fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1863,6 +1907,9 @@ func _finish(cracked: bool) -> void:
 	st.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	st.size = seal.size
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wax := ShaderMaterial.new()
+	wax.shader = load("res://shaders/lap_seal.gdshader")
+	st.material = wax
 	seal.add_child(st)
 	var gl := Kit.label(g, 54, UI.display, GRADE_COL[g])
 	gl.add_theme_constant_override("outline_size", 10)
@@ -1871,25 +1918,29 @@ func _finish(cracked: bool) -> void:
 	gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	gl.size = seal.size
 	seal.add_child(gl)
-	seal.scale = Vector2.ONE * 2.4
-	seal.rotation = -0.7
+	seal.scale = Vector2.ONE * 1.95
+	seal.rotation = -0.38
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
 	var perfect := _scores.count(1.0)
-	var tally := _line(y + 174, 13, Kit.DIM)
+	var tally := _line(y + 176, 13, Kit.DIM)
 	tally.text = "%d perfect   ·   %d good   ·   %d %s" % [perfect, _scores.size() - perfect - _chips, _chips, "chip" if _chips == 1 else "chips"]
-	var val := _line(y + 201, 18, Kit.CREAM)
+	var val := _line(y + 202, 19, Kit.CREAM)
 	val.add_theme_font_override("font", UI.display)
 	val.text = UI.coins(old)
 	await get_tree().create_timer(0.5).timeout
 	var stw := seal.create_tween().set_parallel()
 	stw.tween_property(seal, "modulate:a", 1.0, 0.1)
 	stw.tween_property(seal, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	stw.tween_property(seal, "rotation", -0.18, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	stw.tween_property(seal, "rotation", -0.09, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await stw.finished
 	Sfx.play("build")
 	Sfx.buzz(40)
 	_shake = 0.5
+	var gleam := seal.create_tween()
+	gleam.tween_method(func(t: float): wax.set_shader_parameter("pass_k",t),0.0,1.0,0.64)
+	gleam.parallel().tween_property(seal,"scale",Vector2.ONE*0.94,0.062)
+	gleam.tween_property(seal,"scale",Vector2.ONE,0.12).set_trans(Tween.TRANS_BACK)
 	# the price runs up (or down) to what it is now
 	var now := int(stone.value)
 	var vt := create_tween()

@@ -16,6 +16,8 @@ uniform int n_target = 0;
 uniform vec4 target[24];
 uniform float pulse = 0.0;
 uniform float flash = 0.0;
+uniform float display = 0.0;
+uniform float sweep = 1.0;
 uniform float fresh = 10000.0;
 uniform float polish = 1.0;
 uniform float stroke_score = 1.0;
@@ -186,12 +188,23 @@ void fragment() {
 		c = mix(c, lightbox(normalize(refl + world * point * 0.095)), 0.022 + 0.79 * pow(rim, 5.0));
 		float glitter = smoothstep(0.76,0.98, dot(refl,vec3(-0.54,0.77,0.34)));
 		c += edge * (0.008 + 0.14 * max(refl.y, 0.0) + glitter * 0.71);
+		if (display > 0.0) {
+			// Light the crown on both the bench and the card. Only the
+			// initial move through the lamp is driven by the reveal.
+			vec3 pos = world * point;
+			float band = abs(pos.x - pos.y*0.43 - mix(-2.2,2.2,sweep));
+			float ribbon = 1.0 - smoothstep(0.0,0.21,band);
+			vec3 key = normalize(vec3(-0.57+0.18*sin(TIME*1.6),0.73,0.44));
+			float glint = smoothstep(0.966,0.999,dot(normalize(refl + 0.18 * pos),key));
+			c += (vec3(1.0,0.86,0.63) * (ribbon * (0.12 + glitter*0.82 + edge) + glint*0.78)
+				+ c*0.16 + edge * vec3(0.10,0.13,0.16)) * display;
+		}
 		if (face >= fresh && polish < 1.0) {
 			// The lap leaves parallel arcs in a veil of wet powder. The
 			// veil clears behind a narrow travelling specular reflection.
 			vec3 pos = world * point;
-			float sweep = pos.x + pos.y * 0.37 - pos.z * 0.23;
-			float d = sweep - mix(-1.96,1.96,polish);
+			float across = pos.x + pos.y * 0.37 - pos.z * 0.23;
+			float d = across - mix(-1.96,1.96,polish);
 			float scratch = pos.y * 0.85 + pos.x * (0.18*pos.x + 0.19) + pos.z*0.41;
 			vec4 grit = texture(skin, vec2(pos.x * 0.067, scratch * 0.67) + fract(seed));
 			float fines = texture(skin,point.xy * 0.73 + point.z*0.44).b;
