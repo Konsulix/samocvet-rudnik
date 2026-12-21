@@ -25,6 +25,8 @@ void fragment() {
     vec3 n=normalize(transpose(frame)*NORMAL);
     vec3 eye=normalize(transpose(frame)*VIEW);
     vec3 u=normalize(cross(abs(n.y)>0.92 ? vec3(0,0,1) : vec3(0,1,0),n));
+    // The ribbons on two adjacent cube faces meet at right angles.
+    if (mineral==1 && abs(n.z)>0.88) u=cross(n,u);
     vec3 v=cross(n,u);
     vec2 face=vec2(dot(point,u),dot(point,v));
     vec4 patch=texture(garden,face*0.52+COLOR.gb);
@@ -59,9 +61,20 @@ void fragment() {
         float brightness=0.044+0.36*aperture+0.26*y*y+0.31*band;
         vec3 tint;
         if (mineral==1) {
-            tint=mix(vec3(0.51,0.25,0.054),vec3(1.0,0.84,0.43),0.36+0.52*salt);
-            brightness*=0.69+0.13*groove+0.41*patch.b;
-            brightness+=COLOR.a*(0.13+0.24*patch.b);
+            // Dull brass in the pits, yellow-white on a fresh corner.
+            // A dark interruption between two banks travels over the
+            // facets as the card turns. Keep the fine relief in that band.
+            float patina=smoothstep(0.34,0.89,patch.b+0.56*patch.a+0.23*groove);
+            tint=mix(vec3(0.42,0.206,0.056),vec3(1.0,0.774,0.332),0.43+0.39*salt);
+            float horizon=mirror.y+0.53*mirror.x-0.18*mirror.z+0.14*groove;
+            float dark=smoothstep(0.048,0.155,abs(horizon-0.078));
+            float lip=1.0-smoothstep(0.039,0.148,abs(horizon+0.139));
+            brightness*=0.63+0.23*groove+0.44*patch.b;
+            brightness*=0.24+0.82*dark;
+            brightness+=COLOR.a*(0.23+0.27*patch.b)+0.67*lip;
+            white*=0.88+0.12*groove;
+            tint*=vec3(1.0,0.96,0.94)*(1.0-0.46*patina);
+            tint=mix(tint,vec3(1.0,0.87,0.57),0.42*COLOR.a+0.23*lip);
         } else {
             // Alternating transparent brown and silver-black leaves.
             tint=mix(vec3(0.288,0.326,0.359),vec3(0.634,0.389,0.181),COLOR.r);

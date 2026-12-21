@@ -100,7 +100,11 @@ void fragment() {
     float pixel=clamp(min(length(dFdx(p)),length(dFdy(p))),0.0002,0.096);
     float lod=clamp(log2(186.0*pixel),0.0,4.0);
     float etch=clamp(wear*(0.24+skin.b+skin.a*0.81)+nick,0.0,1.0);
-    float step_v=sin(face.x*231.0+2.9*skin.b+seed*3.1)+0.63*sin(face.x*98.0+skin.b*7.0);
+    // Filter the two spacings separately. Unresolved striations used
+    // to turn a long softbox reflection into a dotted line on a turn.
+    float spacing=fwidth(face.x);
+    float step_v=sin(face.x*231.0+2.9*skin.b+seed*3.1)*(1.0-smoothstep(0.005,0.015,spacing));
+    step_v+=0.63*sin(face.x*98.0+skin.b*7.0)*(1.0-smoothstep(0.013,0.033,spacing));
     vec3 distortion=(u*(skin.r-0.5)+v*(skin.g-0.5))*(0.012+0.084*etch+0.34*nick);
     distortion+=u*step_v*(0.002+0.005*wear)*(1.0-abs(n.y));
     distortion+=vec3(p.x,p.y/h,p.z)*(0.018+0.063*wear);
