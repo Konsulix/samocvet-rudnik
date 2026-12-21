@@ -127,7 +127,7 @@ static var LIST := [
 	{tab = "coll", icon = "moth", n = "Moth to a Flame", t = "They know better. They come anyway.", r = "Butterflies on a skull that burns", one = true, ev = "moth_flame", give = {geode = 1}, items = ["i:butterfly"]},
 	{tab = "coll", icon = "overgrown", n = "Nature Takes Over", t = "Moss, mushrooms and flowers. Is there a stone under there?", r = "Moss, a mushroom and flowers on one find", one = true, ev = "overgrown", give = {coins = 350}, items = ["i:moss_stone"]},
 	{tab = "coll", icon = "fluorite", n = "Rainbow in a Cube", t = "It can't decide what colour to be. Neither will you.", r = "coins",
-		tags = ["pal:fluorite:0", "pal:fluorite:1", "pal:fluorite:2", "pal:fluorite:3", "pal:fluorite:4", "pal:fluorite:5"], names = ["Green", "Purple", "Blue", "Yellow", "Colourless", "Pink"]},
+		tags = ["pal:fluorite:0", "pal:fluorite:1", "pal:fluorite:2", "pal:fluorite:3", "pal:fluorite:4", "pal:fluorite:5"], names = ["Green", "Violet", "Blue", "Honey", "Clear", "Wild rose"]},
 	# the showy minerals and the genes that tie two minerals together (docs/showy-minerals.md): the species have no mine yet
 	{tab = "coll", icon = "paintbox", n = "Paintbox", t = "Orange panes, red barrels, blue suns. The mountain ran out of crystals and started on the paints.", r = "Eight minerals that grow as anything but a crystal",
 		give = {coins = 2400, geode = 2, unlock = "the title Colourist"}, items = ["sp:wulfenite", "sp:vanadinite", "sp:crocoite", "sp:cavansite", "sp:dioptase", "sp:erythrite", "sp:smithsonite", "sp:bismuth"]},
