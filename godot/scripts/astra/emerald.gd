@@ -209,14 +209,25 @@ static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
 static func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float,
         plan: Recipe) -> MeshInstance3D:
     var split := Recipe.stream(rng.randi(),0x6da21f)
-    var axis := Vector3(split.randf_range(-0.09,0.1),1,split.randf_range(-0.055,0.045))
-    var gem := Prism.new(split.randi(),Vector3.ZERO,axis,length*split.randf_range(0.86,1.03),
-            r*split.randf_range(0.77,0.985),rng.randf()*TAU,rng.randf_range(0.19,0.89),
-            int(split.randf()<0.45),false)
-    var bud := Batch.new()
-    gem.emit(bud,0)
+    var crown := length>5.5*r
+    var slant := split.randf_range(0.055,0.26 if crown else 0.53)
+    var side := Vector3.RIGHT.rotated(Vector3.UP,split.randf()*TAU)
+    var axis := (Vector3.UP+side*slant).normalized()
+    var h := length*split.randf_range(0.93 if crown else 0.63,1.045)
+    var size := r*split.randf_range(0.78 if crown else 0.57,0.99)
+    var gem := Prism.new(split.randi(),Vector3.ZERO,axis,h,size,rng.randf()*TAU,
+            rng.randf_range(0.19,0.89),int(split.randf()<0.45),false)
     var pieces: Array[Prism]=[gem]
+    # Some roots bifurcate just above the rock, near the milky foot.
+    if split.randf()<0.52 and h>3.1*r:
+        var stem := (Vector3.UP-side*split.randf_range(0.27,0.62)).normalized()
+        pieces.append(Prism.new(split.randi(),Vector3.UP*r*0.42-side*size*0.26,stem,
+                h*split.randf_range(0.38,0.62),size*split.randf_range(0.49,0.81),
+                split.randf()*TAU,split.randf_range(0.52,0.94),1,false))
+    var bud := Batch.new()
+    for i in pieces.size(): pieces[i].emit(bud,i)
     var mat := _glass(plan,pieces)
+    mat.set_shader_parameter("absorption",DYE[plan.palette]*split.randf_range(0.65,1.26))
     mat.set_shader_parameter("young",true)
     if root.get_meta("irid_area",0.0)>0.999: mat.set_shader_parameter("irid_area",1.0)
     bud.finish(root,"Bud",mat)
