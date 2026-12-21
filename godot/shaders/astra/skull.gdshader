@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled;
 // Packed periodic sediment, cell distance, pores and domain id.
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable;
 uniform int kind;
+uniform bool partial;
 uniform vec3 offset;
 uniform float age;
 uniform vec3 fault;
@@ -49,7 +50,7 @@ vec3 studio(vec3 r, float rough) {
         + vec3(0.74,0.83,1.0)*(2.1*fill+1.66*roof);
 }
 
-vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
+vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv, float front) {
     // A deeply recessed back wall sees only the warm indirect light.
     if (attr.r < 0.045) return vec3(0.005,0.003,0.004);
     // A lateral view can see through both orbits on thin bird scans.
@@ -109,6 +110,22 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     float bed = smoothstep(0.21,0.60,border)*smoothstep(0.0,0.23,root);
     float lip = smoothstep(0.13,0.28,border)*(1.0-smoothstep(0.28,0.46,border))*smoothstep(0.01,0.21,root);
     float height = 0.075*stone.r + 0.050*grain.r + 0.014*grain.b + 0.011*fine.r - 0.02*damage + lip*0.066 - bed*0.09;
+    // The scan supplies the broad front. Individual cells in the same
+    // sediment that shades the ivory decide where it breaks into islands.
+    float coat = kind==0 ? 0.0 : 1.0;
+    if (partial) {
+        float reach = front + 0.125*(stone.r-0.5) + 0.076*(grain.r-0.5);
+        if (kind>=9 || kind==2 || kind==3) {
+            reach += 0.103*fracture + 0.047*split - 0.008;
+            reach += 0.024*(fine.b-0.5);
+        } else {
+            reach += (kind==6 || kind==7 ? 0.127 : 0.071)*(grain.a-0.5);
+            reach += 0.049*(fine.a-0.5);
+        }
+        float aa = clamp(0.52*fwidth(reach),0.008,0.030);
+        coat = smoothstep(-aa,aa,reach);
+        height += coat*(0.012+0.009*grain.r);
+    }
     vec3 cross_x = cross(dFdy(pos),n);
     vec3 cross_y = cross(n,dFdx(pos));
     float det = dot(dFdx(pos),cross_x);
@@ -133,17 +150,18 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
 
     // Common ivory never samples a second optical layer. Each other mineral
     // uses just its own branch and feeds the same contact / occlusion pass.
-    if (kind==1) {
+    int layer = coat>0.0 ? kind : 0;
+    if (layer==1) {
         float colorplay = 1.8*ore+0.25*grain.r+0.66*facing+0.8*site.y;
         vec3 spectrum = 0.5+0.5*cos(6.28318*(colorplay+vec3(0.0,0.34,0.67)));
         body = vec3(0.40,0.46,0.52)+spectrum*0.30;
         gloss = 0.34;
         rough = 0.096;
-    } else if (kind==2) {
+    } else if (layer==2) {
         body = vec3(0.036,0.031,0.047)*(0.48+grain.r);
         cast = smoothstep(-0.023,0.023,p.x-offset.x+0.37*site.y+0.41*(grain.r-0.5));
         rough = 0.076;
-    } else if (kind==3) {
+    } else if (layer==3) {
         body = vec3(0.011,0.036,0.047)*(0.21+1.6*ore);
         // Folds through all three projections keep the repairs continuous.
         vec3 line = abs(fract(vec3(dot(p,vec3(2.07,0.75,-0.86)),
@@ -154,46 +172,53 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         metal = vec3(1.0,0.60,0.13)*1.6;
         gloss = 0.16;
         rough = 0.078;
-    } else if (kind==4) {
+    } else if (layer==4) {
         vec3 inner = reflect(eye,normalize(n+0.41*axis));
         body = mix(vec3(0.014,0.058,0.077),vec3(0.35,0.76,0.85),pow(facing,4.0));
         body *= 0.25+studio(inner,0.095);
         gloss = 0.26+0.61*luster;
         rough = 0.046;
-    } else if (kind==5) {
+    } else if (layer==5) {
         float t = 40.0*length(site*vec3(0.54,1.0,0.62)+0.25*offset)+4.2*stone.r+grain.r;
         float line = smoothstep(0.67,0.91,sin(t+0.69*sin(t*0.61)))+0.24*sin(4.0*t);
         body = mix(vec3(0.079,0.018,0.008),vec3(0.58,0.16,0.049),0.48+0.44*sin(t*0.41));
         body = mix(body,vec3(0.99,0.72,0.51),clamp(line,0.0,1.0));
         gloss = 0.21;
         rough = 0.066;
-    } else if (kind==6) {
+    } else if (layer==6) {
         vec3 fire = 0.5+0.5*cos(6.28318*(1.3*stone.a+grain.a*0.64+0.38*facing+vec3(0.,0.33,0.67)));
         body = vec3(0.014,0.064,0.124)+(fire*fire*vec3(0.54,0.67,0.72)+vec3(0.023,0.107,0.156))*smoothstep(0.46,0.72,ore);
         gloss = 0.19;
         rough = 0.086;
-    } else if (kind==7) {
+    } else if (layer==7) {
         float facets = grain.a+0.37*fine.a;
         metal = vec3(0.80,0.62,0.32)*(0.44+facets);
         r = normalize(r+vec3(grain.a-0.5,fine.a-0.5,grain.r-0.5)*0.59);
         cast = 1.0;
         rough = 0.092;
-    } else if (kind==8) {
+    } else if (layer==8) {
         float druzy = smoothstep(0.48,0.59,ore+root*0.37);
         body = mix(vec3(0.051,0.039,0.066),ore_colour*vec3(1.264,0.532,1.938)*(0.03+1.7*fine.a),druzy);
         body += 0.37*smoothstep(0.42,0.48,ore)*(1.0-druzy);
         gloss = 0.055+druzy*0.20;
         r = normalize(r+vec3(fine.a-0.5,grain.a-0.5,0.0)*druzy);
-    } else if (kind>=9) {
+    } else if (layer>=9) {
         cast = 1.0;
         rough = 0.064+0.10*dirt;
-        if (kind==9) metal = vec3(0.92,0.31,0.15);
-        if (kind==10) metal = vec3(0.57,0.62,0.71);
+        if (layer==9) metal = vec3(0.92,0.31,0.15);
+        if (layer==10) metal = vec3(0.57,0.62,0.71);
+    }
+    if (partial && coat<1.0) {
+        body = mix(bone,body,coat);
+        cast *= coat;
+        gloss = mix(0.043+0.07*tooth,gloss,coat);
+        rough = mix(0.17,rough,coat);
+        r = mix(reflect(-eye,n),r,coat);
     }
     if (uv.x>=0.0) {
         float ring = 0.92+0.08*cos(224.0*uv.x+14.0*grain.r);
         vec3 tip = mix(vec3(0.068,0.026,0.012),vec3(0.74,0.53,0.30),smoothstep(0.06,0.94,uv.x+0.20*ore));
-        body = mix(body,tip*ring,kind==0 ? 1.0 : 0.32);
+        body = mix(body,tip*ring,1.0-0.68*coat);
         cast = max(cast,smoothstep(0.72,0.75,uv.x+0.16*(grain.r-0.5)));
     }
     vec3 reflections = studio(r,rough);
@@ -306,5 +331,5 @@ void fragment() {
         feathers = cover(to_coat*site,n,VIEW,COLOR.r,COLOR.b,UV.x < -2.5,mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX));
     }
     if (feathers.a>0.995) ALBEDO = feathers.rgb;
-    else ALBEDO = mix(shade_bone(n,VERTEX,VIEW,COLOR,UV),feathers.rgb,feathers.a);
+    else ALBEDO = mix(shade_bone(n,VERTEX,VIEW,COLOR,UV,UV2.x),feathers.rgb,feathers.a);
 }

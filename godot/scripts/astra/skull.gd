@@ -96,6 +96,7 @@ var material := ShaderMaterial.new()
 var focus := []
 var best_focus := -INF
 var volume := 0.0
+var best_skin := -INF
 
 func _make(sd: int, g: Dictionary) -> Node3D:
     traits = g
@@ -148,7 +149,8 @@ func _make(sd: int, g: Dictionary) -> Node3D:
         material.set_shader_parameter("orbit",Vector4(eye[0],eye[1],eye[2],lm.eye_r))
         material.set_shader_parameter("to_scan",pose.transposed())
     material.set_shader_parameter("pattern",load("res://assets/astra/skull_fields.png"))
-    material.set_shader_parameter("kind",maxi(0,SKINS.find(g.skin)))
+    var share := float(g.get("skin_k",0.0))
+    material.set_shader_parameter("kind",SKINS.find(g.skin) if share>0.0 else 0)
     material.set_shader_parameter("offset",Vector3(r.randf(),r.randf(),r.randf()))
     material.set_shader_parameter("age",[0.0,0.22,0.6,1.0][g.stage])
     var ore: Array = MINERALS[g.mineral]
@@ -175,8 +177,12 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.skin=="feathers" and g.feather_k>0:
         var coat := preload("res://scripts/astra/skull_feathers.gd").new()
         coat.dress(root,growth,light.cranium,material)
+    var fronts := {}
+    if share>0.0 and share<1.0:
+        fronts = preload("res://scripts/astra/skull_front.gd").spread(growth,light,share)
+        material.set_shader_parameter("partial",true)
     for key: String in scan.parts:
-        _surface(key,scan.parts[key],growth)
+        _surface(key,scan.parts[key],growth,fronts.get(key,PackedVector2Array()))
     if g.stage==1 or g.pulse or g.tide: material.set_shader_parameter("heart",focus[0])
     if g.pulse or g.tide:
         var key := "pulse" if g.pulse else "tide"
@@ -199,15 +205,14 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     root.set_meta("glow",ore[4])
     return root
 
-func _surface(key: String, part: Scan, growth: Growth) -> void:
+func _surface(key: String, part: Scan, growth: Growth, front: PackedVector2Array) -> void:
     var field: PackedByteArray = light[key]
     var tint := PackedColorArray()
     var uv := PackedVector2Array()
     var xyz := part.verts
     var nrm := part.normals
-    var best := -INF
     var wear: float = [0.0,0.28,0.63,1.0][traits.stage]
-    var metal: bool = traits.skin in ["silver","gold","copper"]
+    var metal: bool = traits.get("skin_k",0.0)>0.0 and traits.skin in ["silver","gold","copper"]
     var coat: bool = key in ["cranium","mandible"] and traits.skin=="feathers" and traits.feather_k>0.0
     var flag := (-3.0 if key=="mandible" else -2.0) if coat else -1.0
     var enamel := 1.0 if key.begins_with("teeth") else 0.0
@@ -224,7 +229,9 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
         if wear > 0.0 and bed < 0.32:
             var scar := noise.get_noise_3dv(p) + 0.74*(ridge-0.48)
             chip = smoothstep(0.56-0.34*wear,0.75-0.32*wear,scar)*wear
-            p -= n*chip*(0.014 if metal else 0.031)
+            var depth := 0.031
+            if metal: depth = 0.014 if front.is_empty() else lerpf(depth,0.014,smoothstep(-0.04,0.04,front[i].x))
+            p -= n*chip*depth
         tint.append(Color(ao,ridge,bed,chip))
         uv.append(Vector2(part.horn[i] if key=="horns" else flag,enamel))
         xyz[i] = pose*p
@@ -236,8 +243,9 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
             if score > best_focus:
                 best_focus = score
                 focus = [xyz[i],nrm[i]]
-            if clear > best and traits.skin!="bone" and (traits.skin!="feathers" or not marks.has("skin")):
-                best = clear
+            if not front.is_empty(): clear += 1.8*smoothstep(-0.025,0.09,front[i].x)
+            if clear > best_skin and traits.skin!="bone" and (traits.skin!="feathers" or not marks.has("skin")):
+                best_skin = clear
                 marks.skin = [[xyz[i],nrm[i]]]
     if key=="cranium" and (traits.get("iceland_spar",false) or traits.mineral=="quartz"):
         var spar: bool = traits.mineral=="calcite"
@@ -263,6 +271,7 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
     arrays[Mesh.ARRAY_NORMAL] = nrm
     arrays[Mesh.ARRAY_COLOR] = tint
     arrays[Mesh.ARRAY_TEX_UV] = uv
+    if not front.is_empty(): arrays[Mesh.ARRAY_TEX_UV2] = front
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
     mesh.surface_set_material(0,material)
