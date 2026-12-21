@@ -51,13 +51,13 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.beast == "triceratops": yaw = 0.88
     if g.beast == "wolf": yaw = 0.89
     if g.beast == "raven": yaw = 1.13
-    if g.form == "twins": yaw *= 0.51
-    if g.form == "halo": yaw *= 0.74
+    if g.form == "twins": yaw *= 0.77 if g.beast in ["wolf","triceratops","raven"] else 0.48
+    if g.form == "halo": yaw *= 0.91 if g.beast=="raven" else 0.70
     if g.maw: yaw = 0.93
     var pitch := float(lm.get("lean",0.08)) - 0.21
     if g.beast == "": pitch = -0.13
     if lm.get("mount",false): pitch = -0.07
-    pose = Basis(Vector3.BACK,r.randf_range(-0.15,0.15)) * Basis(Vector3.UP,-hand*(yaw+r.randf_range(-0.14,0.14))) * Basis(Vector3.RIGHT,pitch)
+    pose = Basis(Vector3.BACK,r.randf_range(-0.11,0.11)) * Basis(Vector3.UP,-hand*(yaw+r.randf_range(-0.14,0.14))) * Basis(Vector3.RIGHT,pitch)
     if g.maw and lm.has("hinge"):
         var hinge := Vector3(lm.hinge[0],lm.hinge[1],lm.hinge[2])
         var jaw: Scan = scan.parts.mandible
@@ -82,6 +82,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     root.set_meta("skull_genes",g)
     root.set_meta("grown",marks)
     root.set_meta("astra_life_applied",true)
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.34 if not lm.get("mount",false) else 0.21)
     root.set_meta("glow",Color(0.39,0.25,0.54))
     return root
 
@@ -103,7 +106,7 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
         var n := nrm[i]
         var ao := field[2*i]/255.0
         var ridge := field[2*i+1]/255.0
-        var bed := growth.crust[key][i] as float
+        var bed := float(growth.crust[key][i])
         var chip := 0.0
         if wear > 0.0 and bed < 0.32:
             var scar := noise.get_noise_3dv(p) + 0.74*(ridge-0.48)

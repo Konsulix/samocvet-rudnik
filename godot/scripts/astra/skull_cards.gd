@@ -18,7 +18,7 @@ func _ready() -> void:
         st.traits = []
         st.legend = false
         st.erase("fx")
-        st.integ = 100
+        st.integ = int(job.get_slice(":",2)) if job.count(":")>1 else preload("res://scripts/astra/skull.gd").genes(sd).integ
         st.name_as = "Skull"
         Reveal.new().show_stone(st)
         await get_tree().create_timer(float(args.get("delay","1.45"))).timeout

@@ -56,10 +56,10 @@ void fragment() {
     float scar = smoothstep(0.1,0.51,chip+0.20*(fine.r-0.5));
     float tooth = UV.y;
     float rim = smoothstep(0.52,0.84,ridge);
-    float dirt = clamp((1.0-sky)*0.82+(0.5-ridge)*0.48+(ore-0.45)*0.66+age*0.19,0.0,1.0);
+    float dirt = clamp((1.0-sky)*0.82+(0.5-ridge)*0.48+(ore-0.42)*0.92+age*0.19,0.0,1.0);
     float fracture = 1.0-smoothstep(0.025,0.065+0.8*fwidth(stone.g),stone.g);
     float damage = clamp(fracture*smoothstep(0.46,0.71,grain.r+age*0.25)*age+scar,0.0,1.0);
-    float bed = smoothstep(0.19,0.67,root+0.63*(grain.r-0.5));
+    float bed = smoothstep(0.24,0.79,root+0.83*(grain.r-0.5));
     float height = 0.075*stone.r + 0.050*grain.r + 0.014*grain.b + 0.011*fine.r - 0.02*damage;
     vec3 cross_x = cross(dFdy(VERTEX),n);
     vec3 cross_y = cross(n,dFdx(VERTEX));
@@ -75,7 +75,7 @@ void fragment() {
     vec3 light = vec3(0.10,0.092,0.106)+vec3(1.01,0.91,0.79)*key
         +vec3(0.26,0.32,0.46)*fill+vec3(0.48,0.57,0.83)*edge;
     float occlusion = 0.035+0.965*pow(sky,1.54);
-    vec3 bone = mix(vec3(0.86,0.75,0.57),vec3(0.175,0.070,0.027),smoothstep(0.06,0.91,dirt));
+    vec3 bone = mix(vec3(0.78,0.66,0.48),vec3(0.12,0.043,0.015),smoothstep(0.06,0.91,dirt));
     bone = mix(bone,vec3(0.96,0.87,0.73),0.28*tooth+rim*0.19);
     vec3 metal = vec3(0.99,0.53,0.125);
     float cast = 0.0;
@@ -143,7 +143,7 @@ void fragment() {
     }
     vec3 reflections = studio(r,rough);
     vec3 diffuse = body*light+gloss*(0.43+0.72*luster)*reflections+vec3(0.15,0.17,0.22)*luster;
-    diffuse *= 0.89+0.23*grain.b-0.37*pit;
+    diffuse *= 0.74+0.29*grain.b+0.24*grain.r-0.47*pit;
     diffuse = mix(diffuse,body*light*vec3(0.46,0.30,0.24),damage*0.89);
     vec3 color = diffuse;
     if (cast>0.0) {
@@ -155,7 +155,9 @@ void fragment() {
     if (root>0.01) {
         vec3 ore_body = vec3(0.11,0.047,0.16)*(0.08+fine.a*1.3)*light;
         color = mix(color,ore_body+0.09*reflections*pit,bed);
-        color *= 1.0-0.49*root;
+        float fissure = (1.0-smoothstep(0.03,0.15,grain.g))*smoothstep(0.0,0.17,root);
+        color *= 1.0-0.49*root-0.34*fissure;
+        color += vec3(0.23,0.125,0.081)*fissure*rim;
     }
     ALBEDO = color*occlusion;
 }

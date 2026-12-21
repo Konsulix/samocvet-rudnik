@@ -54,7 +54,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     width = b[2]
     crown = Vector3(0,b[0],b[1])
     size_k = _f(0.90,1.15)
-    if g.beast in ["raven","hornbill","spoonbill"]: size_k *= 0.77
+    if g.beast in ["raven","hornbill","spoonbill"]: size_k *= 0.69
     if g.maw: size_k *= 0.74
     match g.form:
         "plume": _plume()
@@ -98,10 +98,10 @@ func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, c
     var sites := PackedInt32Array()
     for i in part.verts.size():
         var d := p.distance_squared_to(part.verts[i])
-        if d > radius*radius: continue
+        if d > 2.56*radius*radius: continue
         var k := sqrt(d)/radius
-        bed[i] = maxf(bed[i],1.0-smoothstep(0.35,1.0,k))
-        if k > 0.23 and k < 0.93 and part.normals[i].dot(dir)>-0.18:
+        bed[i] = maxf(bed[i],1.0-smoothstep(0.22,1.55,k))
+        if k > 0.26 and k < 1.07 and part.normals[i].dot(dir)>-0.18:
             sites.append(i)
     for i in mini(count,sites.size()):
         var pick := rng.randi_range(i,sites.size()-1)
@@ -180,18 +180,20 @@ func _sockets() -> void:
     var a: Array = lm.get("eye_front",[0.18,0.066,0.50])
     var b: Array = lm.get("eye_deep",[0.18,0.067,0.37])
     var eye_r := float(lm.get("eye_r",0.116))
+    var bird: bool = g.beast in ["raven","hornbill","spoonbill"]
+    if bird: eye_r *= 0.80
     for s: float in [hand,-hand]:
         var front := Vector3(s*a[0],a[1],a[2])
         var deep := Vector3(s*b[0],b[1],b[2])
         var dir := (front-deep).normalized()
         deep = front-dir*minf(0.14,deep.distance_to(front))
-        var gem := _brush("cranium",deep,dir,eye_r*0.67,eye_r*1.68,34,1.18)
+        var gem := _brush("cranium",deep,dir,eye_r*0.58,eye_r*1.44,21,1.18)
         if s == hand: lead.iris = gem
         for i in 10:
             var spoke := dir.cross(Vector3.UP).normalized().rotated(dir,i*TAU/10)
             var aim := front+spoke*eye_r*0.91
-            var ray := dir*0.68-spoke
-            _brush("cranium",aim,ray,eye_r*_f(0.19,0.35),eye_r*_f(0.54,1.06),4)
+            var ray := dir*0.48-spoke
+            _brush("cranium",aim,ray,eye_r*_f(0.14,0.26),eye_r*_f(0.41,0.79),4)
 
 func _mouth() -> void:
     var a: Array = lm.maw[0]
@@ -264,7 +266,7 @@ func _glass(root: Node3D) -> void:
     glass.set_shader_parameter("free_crystal",true)
     glass.set_shader_parameter("fields",load(Amethyst.Bed.FIELDS))
     glass.set_shader_parameter("hue",recipe.hue)
-    glass.set_shader_parameter("quartz_density",recipe.shade*1.15)
+    glass.set_shader_parameter("quartz_density",recipe.shade*0.84)
     glass.set_shader_parameter("anchors",base)
     glass.set_shader_parameter("frames",inv)
     glass.set_shader_parameter("shapes",shape)
