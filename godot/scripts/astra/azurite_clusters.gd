@@ -177,25 +177,42 @@ func _pocket() -> void:
     _patch(-0.75,-0.03,0.22,0.73)
     _patch(-0.16,0.24,0.28,1.05)
 
-# A split blade. Opposite lips grow tall, progressively younger
-# terraces retreat down both inner faces of a deep cleft.
+# Skeletal growth. Only the two lips of an oblique tablet survive the
+# deep central cleft. Thin shelves turn down into the hollow. A clay
+# seam at the root separates two unequal generations of the same blade.
 func _fork() -> void:
-    var split := _f(0.25,0.39)
-    var tilt := _f(-0.16,0.17)
-    var h := _f(1.46,1.88)
-    var yaw := _f(-0.36,0.31)
-    var floor_v := _f(0.29,0.43)
+    var split := _f(0.13,0.28)
+    var tilt := _f(-0.31,0.09)
+    var h := _f(1.48,1.96)
+    var yaw := _f(-0.29,0.34)
+    var floor_v := _f(0.23,0.38)
+    var heel := _f(-0.144,0.08)
     for side: float in [-1,1]:
-        var leg := h*_f(0.83,1.07)
-        for i in 4:
-            var t := i/3.0
-            var w := 0.175-0.085*t
-            _piece((0.163-0.138*t)*side,-0.083+t*0.105,leg*(1.0-t*(1.0-floor_v)),w,0.213-0.06*t,
-                Vector3(-0.11+0.07*t,yaw+side*(0.24-0.15*t),tilt-side*(split-0.19*t)),1.0-0.57*t)
-    _piece(0,0.071,h*floor_v,0.39,0.153,Vector3(0.11,yaw,tilt))
+        var leg := h if side<0.0 else h*_f(0.56,0.76)
+        var flare := split if side<0.0 else _f(0.41,0.70)
+        var n := rng.randi_range(5,8)
+        var breadth := _f(0.19,0.268) if side<0.0 else _f(0.163,0.208)
+        var lean := _f(-0.18,0.06)
+        var turn := yaw+side*_f(0.16,0.42)
+        var join := tilt-side*flare
+        var position := 0.181*side+heel
+        _piece(position,-0.096,leg,breadth,0.183,Vector3(lean,turn,join),leg/h)
+        for i in n:
+            var t := (i+_f(0.44,0.88))/n
+            var w := breadth*_f(0.27,0.59)*(1.0-0.3*t)
+            var k := lerpf(leg,h*floor_v,pow(t,1.29))
+            var x := position-side*(0.092+0.037*t)
+            var dir := join+side*(0.044+t*flare*1.17)
+            var azimuth := turn-side*(0.22+0.59*t)
+            _piece(x,-0.023+t*0.136,k,w,_f(0.098,0.195),
+                Vector3(lean+0.13+0.17*t,azimuth+_f(-0.065,0.065),dir),k/h*0.87)
+        # A flake from the outer wall, tilted across the cleavage.
+        _piece(position+side*breadth*0.76,0.04,leg*_f(0.48,0.83),breadth*0.65,0.072,
+            Vector3(lean+0.17,turn+0.64*side,join-side*0.04),0.44)
+    _piece(heel,0.10,h*floor_v,0.36,0.153,Vector3(0.11,yaw,tilt))
     _companion(0.45,0.12,0.179)
-    _companion(-0.37,0.15,0.16)
-    _patch(-0.075,0.33,0.31,1.1)
+    _companion(-0.37,0.15,0.223)
+    _patch(-0.075,0.33,0.31,1.23)
 
 # Frame of a radiating plate, broad face toward the crystal's pole.
 static func radial(axis: Vector3, pole: Vector3, twist: float) -> Basis:
@@ -234,40 +251,78 @@ func _rose(x: float, z: float, r: float, impact: float) -> void:
             blades.tablet(bud-axis*0.16*r,basis,h+0.15*r,w,w*_f(0.38,0.68),blow)
     bed.press(home,r*0.76)
 
-# A flat disc is made of many independent growth fronts. The broken rim
-# is correlated over several neighbours. Short transverse ridges at the
-# nucleus and tiny blades under the perimeter interrupt the long radii.
+# A sun is a colony of competing radial fans. Most of the plate is a
+# darker, nearly flat layer. Subsequent sheets climb over it in ripples
+# and fracture in groups at the rim. Only the broad faces take a film.
+var rays: Array = []
+
 func _sun() -> void:
-    var r := _f(0.831,0.995)
-    var p := _base(-0.078,-0.024)
+    var r := _f(0.843,1.027)
+    var moon := bed.width>1.3 and rng.randf()<0.63
+    var x := _f(-0.31,-0.17) if moon else _f(-0.18,0.12)
+    var z := _f(-0.11,0.13)
+    var p := _base(x,z)
     solar = Vector4(p.x,p.y,p.z,r)
-    var center := frame*(p+Vector3.UP*0.033)
+    _disc(p,r,true)
+    if moon:
+        var by := Vector2.from_angle(_f(-0.61,0.58))
+        var child := r*_f(0.27,0.51)
+        var at := Vector2(x,z)+by*(r+0.38*child)
+        _disc(_base(at.x,at.y),child,false)
+
+func _disc(p: Vector3, r: float, main: bool) -> void:
     var pole := frame.y
+    var center := frame*p+pole*(0.058*r)
     var start := _f(-PI,PI)
-    var lean := _f(-0.22,0.31)
-    var wear := _f(0.32,0.65)
-    var rays := rng.randi_range(34,46)
-    for layer in 3:
-        var count := rays*(2 if layer==0 else 1)
-        for i in count:
-            var a := start+TAU*(i+_f(-0.32,0.32))/count+0.28*layer
-            var v := frame*Vector3(cos(a),0,sin(a))
-            var length := 0.93+0.073*sin(5.0*a+start)+0.041*cos(7.0*a)+0.036*sin(15.0*a)
-            var break_v := smoothstep(0.62,0.92,cos(a-start))
-            var axis := (v+pole*(_f(-0.045,0.076)+0.021*layer)).normalized()
-            var basis := radial(axis,pole,lean+_f(-0.29,0.39))
-            var h := length*r*_f(0.86,1.074)
-            var foot := center+pole*layer*0.019+v*0.013
-            if layer==1:
-                var w := r*_f(0.052,0.113)
-                blades.tablet(foot-axis*0.06,basis,h+0.068,w,_f(0.038,0.079),break_v)
-                bed.press(foot+axis*h*0.73,0.147)
-            else:
-                h *= 1.0-blades.cut*break_v*wear
-                if layer==2: h*=_f(0.25,0.83)
-                blades.grain(foot,basis,h,r*_f(0.031,0.071),_f(0.021,0.044),0.18)
-    _rose(p.x*hand,p.z,r*0.21,0.31)
-    bed.press(center,r*0.72)
+    var lean := _f(-0.46,0.57)
+    var wear := _f(0.43,0.74)
+    var n := rng.randi_range(49,62) if main else rng.randi_range(27,36)
+    var crown := _f(0.058,0.123)
+    var gap := _f(0.025,0.29)
+    for i in n:
+        var a := start+TAU*(i+_f(-0.36,0.36))/n
+        var v := frame*Vector3(cos(a),0,sin(a))
+        var break_v := smoothstep(0.46,0.97,cos(a-start))
+        var outline := 0.96+0.082*sin(3.0*a+start)+0.048*cos(7.0*a)+0.022*sin(18.0*a)
+        var length := r*(outline-gap*break_v)*_f(0.91,1.03)
+        var fold := sin(a*9.0+start)
+        var axis := (v+pole*(_f(-0.022,0.062)+0.039*fold)).normalized()
+        var basis := radial(axis,pole,lean+0.34*fold+_f(-0.4,0.31))
+        var w := r*_f(0.029,0.063)
+        var d := r*_f(0.024,0.053)
+        var foot := center-axis*r*0.066
+        if main:
+            blades.tablet(foot,basis,length+0.066*r,w,d,break_v)
+        else:
+            rays.append([foot,basis,length+0.066*r,w,d,0.05])
+        var surviving := length*(1.0-blades.cut*break_v*wear)
+        bed.press(center+axis*surviving*0.76,0.102*r)
+        # Interleaved lower growth never covers the raised lip.
+        for j in (3 if main else 2):
+            var dir := (v+basis.x*_f(-0.072,0.082)+pole*_f(-0.026,0.073)).normalized()
+            var turn := radial(dir,pole,lean+_f(-0.74,0.76))
+            var base := center-pole*r*0.033
+            rays.append([base,turn,surviving*_f(0.88,1.10),r*_f(0.024,0.051),r*_f(0.017,0.034),-0.18])
+        # Every split edge emerges from inside a parent lamella.
+        for j in (4 if main else 2):
+            var tilt := _f(0.082,0.24)+crown*(1.0+fold)
+            var aim := (v+basis.x*_f(-0.15,0.15)+pole*tilt).normalized()
+            var turn := radial(aim,pole,lean+_f(-0.88,0.91))
+            var t := _f(0.04,0.71)
+            var base := center+axis*t*surviving
+            var h := minf(0.48,(1.08-t))*surviving*_f(0.28,1.0)
+            var size := r*_f(0.010,0.039)
+            rays.append([base,turn,h,size,size*_f(0.44,0.91),-0.091])
+    # A granular centre instead of a knot where all the rays meet.
+    for i in (97 if main else 37):
+        var a := 2.39*i
+        var v := frame*Vector3(cos(a),0,sin(a))
+        var axis := (v*_f(0.29,1.0)+pole*_f(0.13,0.86)).normalized()
+        var h := r*_f(0.125,0.317)
+        var foot := center+v*r*_f(0.0,0.106)-pole*r*0.067
+        var w := r*_f(0.015,0.062)
+        rays.append([foot,radial(axis,pole,_f(-1.22,1.23)),h,w,w*_f(0.34,0.76),0.061])
+    bed.press(center,r*0.78)
 
 # Two continuous, tightening helices of oblique tablets. Each new blade
 # starts in the previous one and overtakes it at a different angle.
@@ -303,6 +358,9 @@ func _spindle() -> void:
 # Attached drusy groups mark the transition from the rock to the large
 # crystals. Keep their colour variation and density spatially correlated.
 func velvet(sd: int) -> void:
+    for ray: Array in rays:
+        blades.grain(ray[0],ray[1],ray[2],ray[3],ray[4],ray[5])
+    rays.clear()
     var grains := RandomNumberGenerator.new()
     grains.seed=sd ^ 0x5c147fd
     for spot in pockets:
