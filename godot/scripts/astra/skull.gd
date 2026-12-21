@@ -18,6 +18,7 @@ const MINERALS := {
     "quartz":["Quartz","sceptre","Vault sceptre",Vector3(.094,.135,.164),Color(.25,.39,.54)],
     "smoky":["Smoky quartz","morion_comb","Morion comb",Vector3(.072,.037,.021),Color(.48,.32,.23)],
     "fluorite":["Fluorite","vault_window","Vault window",Vector3(.035,.124,.116),Color(.20,.45,.43)],
+    "garnet":["Garnet","blood_star","Blood star",Vector3(.134,.033,.031),Color(.49,.16,.22)],
 }
 
 static func genes(seed_v: int, opts := {}) -> Dictionary:
@@ -124,6 +125,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     var chips := {mineral=ore[0],beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize()}
     if g[ore[1]]: chips[ore[1]] = ore[2]
     chips.form = FORMS[g.form]
+    if g.mineral=="garnet" and g.form=="twins": chips.form = "Twin seams"
     if g.skin=="feathers":
         chips.skin = COATS[g.feather_pal]+" feathers"
         if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"

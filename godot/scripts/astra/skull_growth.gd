@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "garnet":"res://scripts/astra/skull_garnet.gd",
     "fluorite":"res://scripts/astra/skull_fluorite.gd",
     "smoky":"res://scripts/astra/skull_smoky.gd",
     "quartz":"res://scripts/astra/skull_quartz.gd",}
@@ -73,6 +74,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "twins": _twins()
         "halo": _halo()
     if g.get("violet_scar",false): _scar()
+    if g.mineral=="garnet": _studs()
     region = "bill"
     if g.beast=="spoonbill": _paddle()
     if g.beast in ["raven","hornbill"]: _bill()
@@ -133,6 +135,7 @@ func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, c
     gem.main = true
     var bed: PackedFloat32Array = crust[key]
     var radius := maxf(0.05,2.25*r*spread)
+    if g.mineral=="garnet": radius = maxf(0.024,r*1.52*spread)
     var sites := PackedInt32Array()
     for i in part.verts.size():
         var d := p.distance_squared_to(part.verts[i])
@@ -176,6 +179,55 @@ func _scar() -> void:
         var r := size_k*(0.026+0.048*exp(-48*(t-0.64)*(t-0.64)))*_f(0.82,1.18)
         var site := _brush("cranium",scan.verts[i],dir,r,r*_f(1.47,2.38),7,0.78)
         if j==7: lead.rare = site
+
+# The exposed plate of bone below the crown. Work in the scan frame,
+# including mounted skulls, whose snout points down.
+func _plate() -> int:
+    var view := (basis.transposed()*VIEW).normalized()
+    var aim := crown+Vector3(hand*width*0.49,-0.15,0.28)
+    if g.beast=="": aim = Vector3(hand*0.063,0.33,0.455)
+    if g.beast=="wolf": aim = Vector3(hand*0.086,0.15,0.223)
+    if g.beast in ["spoonbill","raven","hornbill"]: aim = crown+Vector3(hand*0.14,-0.058,-0.05)
+    if lm.get("mount",false): aim = crown+Vector3(hand*0.085,-0.38,0.23)
+    if g.beast=="triceratops": aim = Vector3(hand*0.27,0.03,-0.44)
+    var scan: Scan = parts.cranium
+    var best := INF
+    var idx := 0
+    for i in scan.verts.size():
+        var p := scan.verts[i]
+        var d := p.distance_squared_to(aim)
+        if d>=best or _in_orbit(p): continue
+        d += 0.051*(1.0-scan.normals[i].dot(view))+0.031*crust.cranium[i]
+        if d<best:
+            idx = i
+            best = d
+    return idx
+
+func _studs() -> void:
+    region = "matrix"
+    var scan: Scan = parts.cranium
+    var idx := _plate()
+    var p := scan.verts[idx]
+    var n := scan.normals[idx]
+    var tangent := n.cross(Vector3.RIGHT).normalized()
+    var span := size_k*(0.78 if g.beast in ["spoonbill","raven","hornbill"] else 1.0)
+    if g.blood_star:
+        var r := span*0.086
+        lead.rare = _brush("cranium",p,n,r,r,2,0.54)
+        for j in 6:
+            var ray := tangent.rotated(n,j*PI/3.0+_f(0.21,0.43))
+            for k in 3:
+                var aim := p+ray*r*(_f(1.19,1.42)+0.49*k)
+                var size := r*(0.35-0.085*k)
+                _brush("cranium",aim,n,size,size,0,0.62)
+    else:
+        for j in 11:
+            var dist := sqrt((j+1)*0.0625)
+            var aim := p+tangent.rotated(n,j*2.4)*span*0.32*dist
+            var i := _nearest("cranium",aim,n)
+            if _in_orbit(scan.verts[i]) or scan.normals[i].dot(n)<0.14: continue
+            var r := span*_f(0.026,0.081)*(1.12-dist*0.49)
+            _brush("cranium",scan.verts[i],scan.normals[i],r,r,2,0.62)
 
 func _seam() -> void:
     var skew := _f(-0.15,0.12)

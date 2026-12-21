@@ -455,5 +455,11 @@ void fragment() {
     if (planet_id>0 && id==planet_host) {
         planet_trace(body,site,rotate_by(spin,d),rotate_by(spin,-eye),hit.w*radius,optical*density);
     }
+    // Blood star. A red caustic inside each of the marked grains.
+    if (id == -2) {
+        vec3 near_core = p+d*clamp(-dot(p,d),0.0,hit.w);
+        float heat = exp(-8.0*dot(near_core,near_core));
+        body += vec3(0.86,0.023,0.012)*(0.041+heat)*(0.48+0.69*stone_id)*(0.78+0.22*sin(TIME*2.7-5.0*radius));
+    }
     ALBEDO = ((1.0-fresnel)*body+spec*grain)*(0.31+0.69*free)*grain;
 }
