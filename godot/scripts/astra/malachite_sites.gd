@@ -96,6 +96,27 @@ func _index(body: Surface) -> void:
     cover=TriangleMesh.new()
     cover.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*body.faces)
 
+# Callouts start on the visible surface, with a different target for
+# each badge. Always intersect the damaged solid, never its original box.
+func anchor(body: Surface, aim: Vector3, offset: Vector2) -> Array:
+    _index(body)
+    var ray := Vector3(0,0.135,1)
+    for j in 17:
+        var q := offset
+        if j>0: q=Vector2.from_angle(2.399963*j)*j*0.022+offset*maxf(0.0,1.0-0.18*j)
+        var at := aim+Vector3(q.x,q.y,0)
+        var hit := cover.intersect_segment((at+ray*3.0)*Bed.SCALE,(at-ray*3.0)*Bed.SCALE)
+        if not hit.is_empty(): return [hit.position/Bed.SCALE,hit.normal]
+    # The nearest actual corner also works on a very narrow termination.
+    var best := INF
+    var index := 0
+    for i in body.points.size():
+        var d := body.points[i].distance_squared_to(aim)
+        if d<best:
+            best=d
+            index=i
+    return [body.points[index],body.normals[index]]
+
 func foreground(hand: float) -> Array:
     var best := -INF
     var spot := []

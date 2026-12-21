@@ -68,6 +68,8 @@ vec3 carbonate(float x) {
     return body;
 }
 
+#include "res://shaders/astra/malachite_legend.gdshaderinc"
+
 void fragment() {
     vec3 n = normalize(axis);
     vec3 view = transpose(frame)*VIEW;
@@ -193,13 +195,18 @@ void fragment() {
     float relief = mix(0.36+bend,0.044,buff)+0.45*chip+0.16*broken;
     NORMAL = normalize(NORMAL+bump*relief);
     float edge_sheen = pow(1.0-max(0.0,dot(NORMAL,VIEW)),3.0)*raw;
-    ALBEDO = albedo*ao;
-    EMISSION = ao*(edge_sheen*vec3(0.008,0.059,0.033)+albedo*silk_flash*(0.26+raw*0.55));
-    ROUGHNESS = clamp(0.59-0.376*buff+0.075*tooth+0.094*frost+0.19*stain+0.22*broken,0.18,0.94);
+    vec3 sheen = edge_sheen*vec3(0.008,0.059,0.033)+albedo*silk_flash*(0.26+raw*0.55);
+    float rough = clamp(0.59-0.376*buff+0.075*tooth+0.094*frost+0.19*stain+0.22*broken,0.18,0.94);
+    float specular = 0.24+0.15*buff;
     if (habit==2) {
-        ROUGHNESS = max(ROUGHNESS,0.29+0.07*tooth+0.06*thread);
-        SPECULAR = (0.24-0.092*buff)*ao;
-    } else {
-        SPECULAR = (0.24+0.15*buff)*ao;
+        rough = max(rough,0.29+0.07*tooth+0.06*thread);
+        specular = 0.24-0.092*buff;
     }
+    float metal = 0.0;
+    tell_story(view,warp,frost+0.43*thread,lamina,ring,flow,albedo,sheen,rough,metal,specular);
+    ALBEDO = albedo*ao;
+    EMISSION = sheen*ao;
+    ROUGHNESS = rough;
+    METALLIC = metal;
+    SPECULAR = specular*ao;
 }

@@ -39,6 +39,19 @@ static func roll(seed_v: int) -> Dictionary:
     if form=="pipes": chips[Atypical.KEY]=Atypical.LABEL
     if form=="cup": chips.malachite_chalice="Danila's cup"
     if form=="cast": chips.malachite_after_azurite="Azurite cast"
+    var magic := RandomNumberGenerator.new()
+    magic.seed=seed_v ^ 0x735bac2
+    var event := magic.randf()
+    var tale := 0
+    if event<0.124:
+        tale=2
+        chips.malachite_seam="Casket seam"
+    elif event<0.249:
+        tale=3
+        chips.malachite_counterflow="Counterflow"
+    elif event<0.444 and form in ["eyes","bull","river","orb"]:
+        tale=1
+        chips.malachite_gaze="Mistress's gaze"
     var hue := rng.randf()
     var palette := 0
     if hue<0.13:
@@ -47,14 +60,16 @@ static func roll(seed_v: int) -> Dictionary:
     elif hue<0.27:
         palette=2
         chips.malachite_peacock="Peacock green"
-    if rng.randf()<0.17: chips[Tufts.KEY]=Tufts.LABEL
-    if rng.randf()<0.15: chips.limonite="Limonite stains"
+    var fibres := rng.randf()<0.17
+    var rust := rng.randf()<0.15
     var guest := ""
     var pair := rng.randf()
     if ENABLE_AZURITE and pair<0.25: guest="azurite"
     elif ENABLE_CHRYSOCOLLA and pair>=0.25 and pair<0.39: guest="chrysocolla"
     if not guest.is_empty(): chips[guest]=guest.capitalize()
-    return {form=form,palette=palette,chips=chips,guest=guest}
+    if fibres and chips.size()<5: chips[Tufts.KEY]=Tufts.LABEL
+    if rust and chips.size()<5: chips.limonite="Limonite stains"
+    return {form=form,palette=palette,chips=chips,guest=guest,tale=tale}
 
 static func genes(seed_v: int) -> Dictionary:
     return roll(seed_v).chips
@@ -130,6 +145,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         sites.guest_anchor=pocket.focus
     sites.publish(root,body,guest)
     var grown := {}
+    var marker := Vector3.ZERO
     for key in recipe.chips:
         if key==Tufts.KEY:
             grown[key]=[sites.tufts(root,sd)]
@@ -138,11 +154,25 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         elif key=="limonite":
             var ledge := sites.foreground(-growth.hand)
             grown[key]=[[ledge[0],ledge[1]]]
+        elif key=="malachite_gaze":
+            grown[key]=[sites.anchor(body,growth.focus,Vector2.ZERO)]
+        elif key=="malachite_seam" or key=="malachite_counterflow":
+            var center := growth.focus
+            if recipe.form in ["cup","cast","pipes","spires"]: center.y*=0.61
+            if recipe.form=="cup": center.y+=0.18
+            var point := sites.anchor(body,center,Vector2(-0.09,0.013))
+            marker=point[0]
+            grown[key]=[point]
+        elif key in ["malachite_peacock","malachite_birch"]:
+            grown[key]=[sites.anchor(body,growth.focus,Vector2(-growth.hand*0.21,0.14))]
         else:
-            grown[key]=[[growth.focus,Vector3.BACK]]
+            grown[key]=[sites.anchor(body,growth.focus,Vector2(0,-0.047))]
     var field := Field.new(body.faces,bed.shell.faces,guest.faces)
     bed.shell.finish(root,"Matrix",bed.material(field,recipe.chips.has("limonite"),sites.shades),true)
-    body.finish(root,"Malachite",_material(sd,recipe,injury,field))
+    var material := _material(sd,recipe,injury,field)
+    material.set_shader_parameter("tale",recipe.tale)
+    material.set_shader_parameter("origin_mark",marker)
+    body.finish(root,"Malachite",material)
     if pocket: pocket.finish(root,recipe.guest,field)
     var bounds := AABB()
     for part in root.get_children():
