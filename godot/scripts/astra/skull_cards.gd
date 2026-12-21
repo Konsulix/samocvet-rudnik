@@ -4,6 +4,8 @@ extends "res://scripts/main.gd"
 func _ready() -> void:
     super._ready()
     await get_tree().process_frame
+    var folder := ProjectSettings.globalize_path("res://../art/astra/.skull_tmp")
+    DirAccess.make_dir_recursive_absolute(folder)
     for job in String(args.cards).split(","):
         var id := job.get_slice(":",0)
         var sd := int(job.get_slice(":",1))
@@ -24,9 +26,8 @@ func _ready() -> void:
         await get_tree().create_timer(float(args.get("delay","1.45"))).timeout
         await RenderingServer.frame_post_draw
         var img := get_viewport().get_texture().get_image()
-        var path := ProjectSettings.globalize_path("res://../art/astra/.skull_tmp/"+job.replace(":","_")+".png")
+        var path := folder.path_join(job.replace(":","_")+".png")
         print("Saved ",job," ",img.save_png(path))
         Ov.close(false)
         await get_tree().process_frame
     get_tree().quit()
-

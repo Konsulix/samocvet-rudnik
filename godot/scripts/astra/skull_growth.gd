@@ -66,6 +66,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.maw: _mouth()
     if parts.has("horns"): _antlers()
     if g.skin=="geode": _lining()
+    _fringe()
     _glass(root)
 
 func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
@@ -83,7 +84,7 @@ func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
 
 func _point(p: Vector3, axis: Vector3, radius: float, length: float, both := false) -> Point:
     var r := radius
-    var dir := basis*axis.normalized()
+    var dir := basis*(axis.normalized() if axis.length_squared()>0.00001 else Vector3.UP)
     var start := basis*p-dir*r*(0.0 if both else 0.86)
     var gem := Point.new(start,dir,r,length+(0.0 if both else r*0.86),_f(-PI,PI),0.17,wear,both)
     pool.append(gem)
@@ -200,6 +201,8 @@ func _halo() -> void:
         if i == 6: lead.form = gem
         if i < 11:
             var ray := Vector3(-cos(t),sin(t),0.05)
+            if i>=4 and i<=7:
+                _point(p,ray+axis*0.42,r*0.74,r*(3.52 if i==6 else 2.45))
             _point(p,ray,r*0.69,r*_f(1.4,3.0))
             for j in 5:
                 _point(p+axis*_f(-r,r),ray+Vector3(0,0,_f(-1.6,1.6)),0.29*r,_f(0.48,1.6)*r)
@@ -289,6 +292,24 @@ func _lining() -> void:
             var r := _f(0.008,0.024)
             _point(v,dir,r,r*_f(1.47,2.52))
 
+# A last generation of pale, very small quartz at the receding edge. A
+# separate stream leaves all principal points and their contacts unchanged.
+func _fringe() -> void:
+    var r := RandomNumberGenerator.new()
+    r.seed = seed_v ^ 0x5416e
+    var emitted := 0
+    for key: String in parts:
+        var scan: Scan = parts[key]
+        var bed: PackedFloat32Array = crust[key]
+        for i in bed.size():
+            if bed[i]<0.23 or bed[i]>0.73 or r.randf()>0.33: continue
+            var normal := scan.normals[i]
+            if normal.length_squared()<0.5: continue
+            var rad := r.randf_range(0.004,0.013)*size_k
+            _point(scan.verts[i],normal+Vector3.UP*0.26,rad,rad*r.randf_range(0.86,1.98))
+            emitted += 1
+            if emitted>=145: return
+
 # Use the amethyst2 point geometry, its per-facet optical frames and the
 # free-crystal path of the original glass shader. Only the largest refract
 # each other. Small points share the same draw call and skip that ray path.
@@ -335,4 +356,3 @@ func _glass(root: Node3D) -> void:
     glass.set_shader_parameter("total",count)
     quartz_volume = batch.volume()
     batch.finish(root,"VioletQuartz",glass,"crystal")
-

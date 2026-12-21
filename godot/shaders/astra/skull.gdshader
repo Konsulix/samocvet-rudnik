@@ -90,7 +90,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         +vec3(0.26,0.32,0.46)*fill+vec3(0.48,0.57,0.83)*edge;
     float occlusion = 0.035+0.965*pow(sky,1.54);
     vec3 bone = mix(vec3(0.78,0.66,0.48),vec3(0.12,0.043,0.015),smoothstep(0.06,0.91,dirt));
-    bone = mix(bone,vec3(0.96,0.87,0.73),0.28*tooth+rim*0.19);
+    bone = mix(bone,vec3(0.92,0.81,0.69),0.28*tooth+rim*0.19);
     vec3 metal = vec3(0.99,0.53,0.125);
     float cast = 0.0;
     float gloss = 0.043+0.07*tooth;
@@ -178,6 +178,9 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         color = mix(color,ore_body+0.09*reflections*pit,bed);
         float fissure = (1.0-smoothstep(0.03,0.15,grain.g))*smoothstep(0.0,0.17,root);
         color *= 1.0-0.49*root-0.34*fissure;
+        float lip = smoothstep(0.08,0.37,root)*(1.0-smoothstep(0.37,0.58,root));
+        float grit = smoothstep(0.52,0.88,fine.a+0.23*grain.b);
+        color += lip*grit*(vec3(0.23,0.156,0.194)*light+0.28*reflections);
         color += vec3(0.23,0.125,0.081)*fissure*rim;
     }
     if (age>0.0) {

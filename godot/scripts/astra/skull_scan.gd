@@ -41,4 +41,3 @@ func recompute() -> void:
         normals[b] += n
         normals[c] += n
     for i in normals.size(): normals[i] = normals[i].normalized()
-

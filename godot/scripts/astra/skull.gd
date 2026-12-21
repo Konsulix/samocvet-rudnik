@@ -158,4 +158,3 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
     node.name = key
     node.mesh = mesh
     root.add_child(node)
-

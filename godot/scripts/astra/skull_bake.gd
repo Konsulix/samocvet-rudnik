@@ -49,4 +49,3 @@ func _init() -> void:
         light.set_meta("scan_"+id, record)
         print("Baked ", id)
     quit(ResourceSaver.save(light,Scan.LIGHT,ResourceSaver.FLAG_COMPRESS))
-

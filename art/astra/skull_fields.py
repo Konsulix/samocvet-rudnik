@@ -39,4 +39,3 @@ pore = .50 + .15 * field(109) + .075 * field(226) + .056 * field(29)
 rgba = np.stack([grain, (second - best) * 2.8, pore, domain], axis=-1)
 target = Path(__file__).resolve().parents[2] / "godot/assets/astra/skull_fields.png"
 Image.fromarray(np.uint8(np.clip(rgba * 255, 0, 255))).save(target)
-
