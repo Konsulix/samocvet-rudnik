@@ -535,7 +535,10 @@ func _satellites() -> void:
         var f := frame if rng.randf() < 0.6 else _frame(_f(-0.6, 0.6), _f(-0.79, 0.79), _f(0, 0.59))
         _plant(x, z, _f(0.093, 0.206), f, 0.69)
 
-func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
+# An embedded vein supplies its own second generation and host.
+var embedded_volume := 0.0
+
+func _finish(parent: Node3D, seed_v: int, companion: float, embedded: Array[Cell] = []) -> void:
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
     var optics := PackedVector4Array()
@@ -569,9 +572,10 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
             sites.shade(prism,cells[i].center)
         prisms.append(prism)
     var share := rock_share(seed_v)
-    parent.set_meta("rock_share",share)
+    if embedded.is_empty(): parent.set_meta("rock_share",share)
     var lode: ShaderMaterial
     var crust := Druse.new(seed_v,bed,cells)
+    if not embedded.is_empty(): crust.buds = embedded
     if not floating:
         lode = bed.bake(parent, centers, water, sites.plan.bind(share.kind), share.kind)
         lode.set_shader_parameter("spins",spins)
@@ -632,10 +636,10 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     var carpets := [crust.mesh]
     if badges.has("druzy") or badges.has("silver"):
         _surface(parent,seed_v,batch,faces,lead,centers,lode,carpets)
-    if floating:
+    if floating and embedded.is_empty():
         Floater.publish(parent)
         Outcrop.Survey.publish(parent,batch.positions,[])
-    else:
+    elif not floating:
         Outcrop.reserve(parent,seed_v)
         Grains.publish_life(parent,sites.life,sites.area,batch,carpets,bed.lip_ring,bed.rock)
         Outcrop.tufts(parent,seed_v,badges,grown,FIBRES,bed.rock.positions,bed.shade_root)
@@ -676,6 +680,9 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if parent is Enhydro:
         parent.seal(mat)
     batch.finish(parent, "Cleavage", mat, "crystal")
+    if not embedded.is_empty():
+        embedded_volume = batch.volume()
+        return
     Planet.bind(parent,seed_v,window.draw,badges,grown,mat,batch,cells[lead].center,cells[lead].size,lead)
     batch.set_mass(parent,Batch.new() if floating else bed.rock,1.47,3.2)
     Outcrop.grow(parent,seed_v,badges,grown,_bud,Color(0.38,1.0,0.89),Color(1.0,0.19,0.14))
