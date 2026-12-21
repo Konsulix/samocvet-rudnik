@@ -18,7 +18,7 @@ const COLONIES := {"tones":[Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE,Dendrite
         "habits":[Dendrite.Habit.PLUME,Dendrite.Habit.LACE,Dendrite.Habit.CORAL],
         "scale":Vector2(1.94,0.78)}
 const STRIAE := preload("res://assets/astra/quartz_growth.png")
-const ETCH := preload("res://assets/astra/calcite_etch.png")
+const ETCH := preload("res://assets/astra/aquamarine_growth.png")
 const STUDIO := preload("res://assets/hdri/studio_small_09_1k.hdr")
 const GLASS := preload("res://shaders/astra/aquamarine.gdshader")
 

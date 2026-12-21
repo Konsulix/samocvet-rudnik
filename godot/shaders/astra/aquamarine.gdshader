@@ -67,26 +67,27 @@ vec3 atelier(vec3 r) {
 vec3 studio_sky(vec3 r) {
     vec2 uv = vec2(atan(r.x,-r.z)/6.2831853+0.5,acos(clamp(r.y,-1.0,1.0))/3.1415927);
     vec3 hdr = textureLod(studio_map,uv,0.0).rgb;
-    return hdr/(1.0+0.046*hi(hdr));
+    return hdr/(1.0+0.128*hi(hdr));
 }
 
 // Deep, tapered channels are an etching habit on the long prism faces.
 // The leading lip and the opposite cut catch different light on rotation.
 vec3 flutes(vec2 uv, float height, float seed, float pixel, vec3 grain) {
-    vec2 grid = vec2(uv.x*4.9+seed*17.0,uv.y/height);
+    vec2 grid = vec2(uv.x*(3.46+seed*1.07)+seed*17.0,uv.y/height);
     float strip = floor(grid.x);
     float bias = fract((strip+2.5)*0.382+seed*3.1);
     float centre = 0.39+0.41*fract(17.2*bias+seed);
-    float length_v = 0.08+0.36*bias;
+    float length_v = 0.089+0.38*bias;
     float end = abs(grid.y-centre)/length_v;
-    float w = 0.032+0.32*fract(bias*7.3);
-    float x = fract(grid.x)-0.47+0.18*(bias-0.5)+0.029*(grain.g-0.5);
+    float w = 0.062+0.30*fract(bias*7.3);
+    float x = fract(grid.x)-0.47+0.18*(bias-0.5)+0.056*(grain.g-0.5);
     float pit = max(abs(x)/w,0.54*abs(x)/w+end);
-    float aa = clamp(2.4*pixel/w,0.021,0.46);
+    float aa = clamp(1.78*pixel/w,0.033,0.52);
     float eroded = 1.0-smoothstep(0.92-aa,1.0+aa,pit);
     float lip = 1.0-smoothstep(0.044,0.14+aa,abs(pit-0.94));
     float inner = 1.0-smoothstep(0.0,0.14+aa,abs(pit-0.62+0.075*grain.r));
-    return vec3(sign(x)*(0.12*eroded+0.21*lip+0.15*inner),eroded,lip+inner*0.54);
+    float softened = 0.14+0.86*smoothstep(0.27,0.62,grain.r+0.12*grain.g);
+    return vec3(sign(x)*(0.068*eroded+0.20*lip+0.092*inner),eroded,lip+inner*0.43)*softened;
 }
 
 // Separate the cheap, cloudy young prisms before tracing reflected and
@@ -226,12 +227,12 @@ void fragment() {
     vec2 offset = vec2(seed,haze)+vec2(n.z*0.33,n.x*0.29);
     vec3 grain = texture(veils,uv*0.37+offset).rgb;
     vec3 lines = texture(striae,uv.yx*vec2(0.117,0.29)+offset).rgb;
-    vec3 pits = texture(etch,uv*0.39-offset).rgb;
-    float crust_v = smoothstep(0.54,1.04,0.59*wear+0.67*grain.r+0.21*fracture);
-    float ridge = (lines.r-0.502)*side;
-    vec2 slope = (grain.rg-0.5)*(0.017+0.043*wear);
-    slope += (pits.rg-0.5)*(0.027+0.10*wear+0.22*fracture+0.15*crust_v);
-    slope.x += ridge*(0.23+0.39*wear);
+    vec4 pits = texture(etch,uv*mix(vec2(0.427),vec2(0.402,0.169),side)-offset);
+    float crust_v = smoothstep(0.56,1.03,0.53*wear+0.62*grain.r+0.22*fracture+0.28*pits.b);
+    float ridge = (0.25*lines.r+0.75*pits.a-0.502)*side;
+    vec2 slope = (grain.rg-0.5)*(0.015+0.037*wear);
+    slope += (pits.rg-0.502)*(0.032+0.076*wear+0.18*fracture+0.14*crust_v);
+    slope.x += ridge*(0.127+0.248*wear);
     slope += vec2(uv.x,uv.y-0.5*cell.w*side)*(0.006+0.028*wear)*(seed-0.41);
     vec3 groove = vec3(0.0);
     if (fluted && side>0.5 && r>0.14) {
@@ -239,26 +240,27 @@ void fragment() {
         slope.x += groove.x;
     }
     vec3 shift_n = (u*slope.x+v*slope.y)*smoothstep(0.026,0.34,dot(view,n));
-    vec3 entry = normalize(n+shift_n*(0.41+0.28*wear));
+    vec3 entry = normalize(n+shift_n*(0.27+0.16*wear));
     n = normalize(n+shift_n);
     vec3 d = refract(-view,entry,1.0/IOR);
     vec3 pivot = studio_normal(site-vec3(0,0.82,0));
     vec4 light = body_light(id,p,d,view,r,seed,haze,pixel,pivot,grain,wear,TIME);
     vec3 body = light.rgb;
     float alpha = light.a;
-    float frost = clamp(crust_v*(0.067+0.22*pits.b)+fracture*(0.28+0.29*grain.r)+0.018*inner,0.0,0.89);
+    float frost = clamp(crust_v*(0.039+0.19*pits.b)+fracture*(0.28+0.29*grain.r)+0.018*inner,0.0,0.89);
     float cosine = clamp(dot(view,n),0.0,1.0);
     vec3 facing = frame*reflect(-view,n);
     float diffuse = max(0.07,0.19+0.26*grain.r+0.24*facing.y);
     body = mix(body,ICE*diffuse,frost);
-    body *= 1.0-0.36*groove.y;
+    body *= 1.0-0.41*groove.y-0.067*wear*pits.b;
     alpha += 0.44*frost;
     float grazing = pow(1.0-cosine,5.0);
     vec3 direct = normalize(facing+0.42*pivot);
-    vec3 spec = (atelier(direct)+0.55*studio_sky(direct))*(0.042+0.23*grazing)*(1.0-0.57*crust_v-0.19*fracture);
+    vec3 spec = (atelier(direct)+0.48*studio_sky(direct))*(0.042+0.23*grazing)*(1.0-0.57*crust_v-0.19*fracture);
+    spec *= mix(0.58,1.0,side);
     spec += ICE*(0.083*grazing+bevel*(0.013+0.39*max(0.0,facing.y)));
-    spec += ICE*(abs(ridge)*(0.12+0.21*wear)+0.11*length(slope))*(0.27+0.67*grain.r);
-    spec += ICE*groove.z*(0.13+0.29*grain.g+0.09*facing.x);
+    spec += ICE*(abs(ridge)*(0.078+0.16*wear)+0.11*length(slope))*(0.27+0.67*grain.r);
+    spec += ICE*groove.z*(0.071+0.18*grain.g+0.12*facing.x);
     if (irid_area>0.0) spec += rainbow(UV2,uv,cosine,grain,seed,0.72);
     float shade = 1.0;
     if (!free_crystal) {
