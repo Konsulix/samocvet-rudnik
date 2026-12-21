@@ -218,6 +218,8 @@ var _tiles := {}            # cut id -> its tile
 var _bgt: TextureRect
 var _alpine := false
 var _grotto := false
+const Vault = preload("res://scripts/astra/lap_vault.gd")
+var _vault: Vault
 var _room: ShaderMaterial
 var _bench_finish: Texture2D
 var _task_light: Light3D
@@ -401,15 +403,19 @@ func _ready() -> void:
 		var bench := ShaderMaterial.new()
 		if model:
 			_room = bench
-			_room.shader = load("res://shaders/lap_room.gdshader")
-			_room.set_shader_parameter("alpine", _alpine)
-			_room.set_shader_parameter("grotto", _grotto)
-			var view := "alpine" if _alpine else ("grotto" if _grotto else "lamp")
-			bg.texture = load("res://assets/lapidary/%s.webp" % view)
-			# The drawer always covers the bottom strip. Avoid shading behind it.
-			bg.offset_bottom = -TRAY_WORK
+			if _alpine or _grotto:
+				_room.shader = load("res://shaders/lap_room.gdshader")
+				_room.set_shader_parameter("alpine", _alpine)
+				_room.set_shader_parameter("grotto", _grotto)
+				bg.texture = load("res://assets/lapidary/%s.webp" % ("alpine" if _alpine else "grotto"))
+				bg.offset_bottom = -TRAY_WORK
+				bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			else:
+				_room.shader = load("res://shaders/lap_vault.gdshader")
+				_vault = Vault.new()
+				_root.add_child(_vault)
+				bg.texture = _vault.get_texture()
 			bg.stretch_mode = TextureRect.STRETCH_SCALE
-			bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		else:
 			bg.texture = load(BG)
 			bench.shader = load("res://shaders/lap_bench.gdshader")
@@ -638,10 +644,10 @@ func _light_bench(w: Node3D) -> void:
 		_task_light = sun
 	else:
 		var lamp := SpotLight3D.new()
-		lamp.position = Vector3(-0.59, 1.18, 0.24)
+		lamp.position = Vault.WICK if _vault else Vector3(-0.59, 1.18, 0.24)
 		lamp.basis = Basis.looking_at(Vector3(0.13,0.12,0.48) - lamp.position)
-		lamp.spot_range = 2.6
-		lamp.spot_angle = 40.0
+		lamp.spot_range = 3.2
+		lamp.spot_angle = 49.0 if _vault else 40.0
 		lamp.spot_angle_attenuation = 1.65
 		lamp.light_color = Color("#ffbc78")
 		if _grotto:
@@ -723,6 +729,7 @@ func _light_work(dt: float) -> void:
 	var reveal := smoothstep(0.0, 0.66, _final)
 	var strike := _pressure if not _over else 0.0
 	var energy := 1.86 if _alpine else 6.35*flame
+	if _vault: energy = 9.0 * flame
 	if _grotto: energy = 8.2 + 0.52*sin(1.7*_elapsed)
 	_task_light.light_energy = energy * (1.0 - 0.94*reveal)
 	if _fill: _fill.light_energy = 1.24 * (1.0 - 0.88*reveal)
@@ -731,7 +738,7 @@ func _light_work(dt: float) -> void:
 	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
 	_bounce.light_energy = 0.027 + 0.102*strike + reveal*0.75
 	if _room:
-		if not (_alpine or _grotto): _room.set_shader_parameter("flame", flame)
+		if _vault: _vault.follow(_cam, flame)
 		if _over: _room.set_shader_parameter("reveal", reveal)
 
 func _build_scene() -> void:
@@ -775,6 +782,7 @@ func _build_scene() -> void:
 	_cam.fov = 50.0
 	_cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS, Vector3.UP), CAM_POS)
 	w.add_child(_cam)
+	if _vault: _vault.build(env, _room, _vp.size)
 	_light_bench(w)
 	# The original instrument, with its feet on the new worktop.
 	if ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args()):
@@ -1092,7 +1100,6 @@ func _process(dt: float) -> void:
 	_drip(dt)
 	_stroke(dt)
 	_track_cut()
-	_light_work(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
 	_wet = move_toward(_wet, 0.15, dt * 0.06)
@@ -1128,6 +1135,7 @@ func _process(dt: float) -> void:
 		if _bgt and not _room: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
 		_mat.set_shader_parameter("sweep", smoothstep(0.7,1.58,_final))
 		_glints.queue_redraw()
+	_light_work(dt)
 	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
 		if _auto_t > 0.9 and _left.size() > 1 and _rng.randf() < 0.004:
@@ -1779,6 +1787,7 @@ func _draw_air() -> void:
 	var focus := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
 	var span := lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus)
 	var source := Vector2(vs.x * (0.87 if _alpine else 0.25), span * (0.18 if _alpine else 0.34))
+	if _vault: source = _scr(Vault.WICK).lerp(Vector2(30, 200), focus)
 	var hue := Color("#fff9d8") if _alpine else Color("#ffb951")
 	if _grotto: hue = Color("#56ffef")
 	for i in 29:
@@ -2344,7 +2353,7 @@ func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	if _room:
 		var focus := smoothstep(1.0, float(FRAME_CUT[0]), z)
 		_room.set_shader_parameter("focus", focus)
-		_room.set_shader_parameter("height_ratio", (vs.y - TRAY_WORK) / lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus))
+		if not _vault: _room.set_shader_parameter("height_ratio", (vs.y - TRAY_WORK) / lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus))
 	elif _bgt:
 		(_bgt.material as ShaderMaterial).set_shader_parameter("focus", smoothstep(1.0,3.8,z))
 		_bgt.pivot_offset = Vector2.ZERO
