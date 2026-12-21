@@ -1,0 +1,164 @@
+## Copper Mountain emerald. All geometry, wet pockets and materials are
+## private to the returned specimen and can be created on the card worker.
+extends RefCounted
+
+const TITLE := "Emerald"
+const Recipe := preload("res://scripts/astra/emerald_recipe.gd")
+const Cluster := preload("res://scripts/astra/emerald_cluster.gd")
+const Prism := preload("res://scripts/astra/emerald_prism.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
+const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+
+const ENABLE_MICA := true
+const ENABLE_CALCITE := true
+const ENABLE_PYRITE := true
+const GUESTS := {"emerald_mica":ENABLE_MICA,"calcite":ENABLE_CALCITE,"pyrite":ENABLE_PYRITE}
+const STYLE := {
+    "limonite":{"tint":Vector3(1.09,0.84,0.58),"density":0.93,"height":1.21},
+    "anomaly":{"tint":Vector3(1.0,0.69,0.32),"scale":1.11,"density":0.95,"cubic":false,"shift":0.37}
+}
+const DYE := [Vector3(4.31,0.93,2.18),Vector3(4.94,0.91,1.58),
+        Vector3(3.43,0.76,2.64),Vector3(5.42,1.38,2.56)]
+const GLOW := [Color("168766"),Color("17828a"),Color("57945a"),Color("137057")]
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return Recipe.rock_share(seed_v)
+
+static func genes(seed_v: int) -> Dictionary:
+    return Recipe.new(seed_v,GUESTS).badges
+
+static func build(seed_v: int, opts := {}) -> Node3D:
+    return Outcrop.build(seed_v,opts,_make)
+
+static func _make(seed_v: int, opts: Dictionary) -> Node3D:
+    var plan := Recipe.new(seed_v,GUESTS)
+    var group := Cluster.new(plan,clampi(int(opts.get("integ",100)),0,100))
+    var root: Node3D=Enhydro.new() if plan.heart==9 else Node3D.new()
+    root.name=TITLE
+    var lead := group.bodies[0]
+    var grown := {}
+    var badges := plan.badges
+    var palette: String=Recipe.PALETTE[plan.palette]
+    var form: String=Recipe.FORM_KEY[plan.form]
+    var heart: String=Recipe.INTERIOR[plan.heart]
+    grown[palette]=[lead.pin(Vector3.UP*lead.half*0.68)]
+    if not form.is_empty():
+        var gem := group.bodies[1] if group.bodies.size()>1 and form!="floater" else lead
+        if plan.form==Recipe.Form.SCROLL: gem=group.bodies[-3]
+        grown[form]=[gem.pin(Vector3.UP*gem.half*0.36)]
+    if not heart.is_empty():
+        var target := Vector3.UP*(lead.half*0.13)
+        if plan.heart==1: target=Vector3.UP*(lead.half*0.91)
+        if root is Enhydro:
+            root.shape(lead.specimen_planes(),lead.radius,0.73,plan.tint,plan.hand,lead.frame)
+            target=lead.frame.transposed()*root.origin
+        grown[heart]=[lead.pin(target)]
+    if badges.has("zoned"): grown.zoned=[lead.pin(Vector3.DOWN*lead.half*0.072)]
+    var film := Rainbow.new()
+    if badges.has("irid"):
+        film.coat(seed_v,group.glass,1.0,0.046)
+        badges.irid=film.label()
+        grown.irid=[film.pin]
+    root.set_meta("irid_area",film.area)
+    var host: ShaderMaterial
+    if group.bed:
+        host=ShaderMaterial.new()
+        host.shader=load("res://shaders/astra/emerald_bed.gdshader")
+        Inclusions.iron(host,STYLE.limonite if badges.has("limonite") else {})
+    var mat := _glass(plan,group.bodies,host)
+    mat.set_shader_parameter("heart",plan.heart)
+    mat.set_shader_parameter("rooted",group.bed!=null)
+    mat.set_shader_parameter("irid_area",film.area)
+    mat.set_shader_parameter("zoned",badges.has("zoned"))
+    Inclusions.bind(mat,badges,plan.hand,plan.tint,STYLE)
+    if root is Enhydro: root.seal(mat)
+    if group.bed:
+        group.bed.finish(root,mat,host)
+        Survey.publish(root,group.glass.positions,[group.bed.slab.positions])
+    else:
+        Survey.publish(root,group.glass.positions,[])
+    Floater.publish(root)
+    group.glass.finish(root,"Beryl",mat,"crystal")
+    group.glass.set_mass(root,group.bed.slab if group.bed else Batch.new(),2.73,2.73)
+    root.set_meta("composition",Recipe.LAYOUT[plan.form])
+    root.set_meta("palette",palette)
+    root.set_meta("astra_palette",badges[palette])
+    root.set_meta("rock_share",plan.share)
+    root.set_meta("glow",GLOW[plan.palette].darkened(0.35))
+    root.set_meta("face",true)
+    root.set_meta("face_at",-0.088*plan.hand)
+    root.set_meta("sway",0.31 if plan.form in [Recipe.Form.SCROLL,Recipe.Form.SECTION] else 0.50)
+    root.set_meta("grown",grown)
+    root.set_meta("astra_genes",badges)
+    return root
+
+static func _glass(plan: Recipe,bodies: Array[Prism],host: ShaderMaterial = null) -> ShaderMaterial:
+    var centres := PackedVector4Array()
+    var turns := PackedVector4Array()
+    var habit := PackedVector4Array()
+    var plus := PackedVector3Array()
+    var minus := PackedVector3Array()
+    var strikes := PackedVector4Array()
+    for gem in bodies:
+        var c := gem.center
+        var q := gem.frame.transposed().get_rotation_quaternion()
+        centres.append(Vector4(c.x,c.y,c.z,gem.radius))
+        turns.append(Vector4(q.x,q.y,q.z,q.w))
+        habit.append(Vector4(gem.half,gem.taper,gem.top,gem.bottom))
+        plus.append(gem.plus)
+        minus.append(gem.minus)
+        strikes.append_array(gem.scars)
+        strikes.resize(centres.size()*3)
+    centres.resize(Prism.LIMIT)
+    turns.resize(Prism.LIMIT)
+    habit.resize(Prism.LIMIT)
+    plus.resize(Prism.LIMIT)
+    minus.resize(Prism.LIMIT)
+    strikes.resize(Prism.LIMIT*3)
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/emerald.gdshader")
+    for m: ShaderMaterial in [mat,host]:
+        if not m: continue
+        m.set_shader_parameter("centres",centres)
+        m.set_shader_parameter("turns",turns)
+        m.set_shader_parameter("habit",habit)
+    mat.set_shader_parameter("plus_wall",plus)
+    mat.set_shader_parameter("minus_wall",minus)
+    mat.set_shader_parameter("scars",strikes)
+    mat.set_shader_parameter("phase",plan.tint*TAU)
+    mat.set_shader_parameter("absorption",DYE[plan.palette]*(0.87+0.27*plan.tint))
+    mat.set_shader_parameter("jardin",load("res://assets/astra/emerald_garden.png"))
+    return mat
+
+# Local +Y is the supporting normal. The caller places the origin on
+# the rock and rotates the whole piece. Both roots straddle that plane.
+static func companion_piece(seed_v: int, size: float) -> Node3D:
+    var root := Node3D.new()
+    root.name=TITLE
+    root.set_meta("partner",true)
+    var p := Recipe.new(seed_v,{})
+    var rng := Recipe.stream(seed_v,0x964437)
+    var gems: Array[Prism]=[]
+    var r := size*rng.randf_range(0.39,0.56)
+    var dir := Vector3(p.hand*rng.randf_range(0.07,0.21),1,rng.randf_range(-0.15,0.14)).normalized()
+    gems.append(Prism.new(seed_v,Vector3.DOWN*r*0.59,dir,size*rng.randf_range(1.71,2.27),
+            r,rng.randf()*TAU,0.17+0.75*p.wear,0,false))
+    if rng.randf()<0.58:
+        dir=Vector3(-p.hand*rng.randf_range(0.24,0.43),1,0.16).normalized()
+        var start := Vector3(-p.hand*0.54,-0.36,0.19)*r
+        gems.append(Prism.new(seed_v ^ 0x883,start,dir,size*rng.randf_range(0.69,1.37),
+                r*rng.randf_range(0.44,0.69),rng.randf()*TAU,0.36+0.51*p.wear,0,false))
+    var batch := Batch.new()
+    for i in gems.size(): gems[i].emit(batch,i)
+    var mat := _glass(p,gems)
+    mat.set_shader_parameter("young",true)
+    batch.finish(root,"Beryl",mat,"crystal")
+    root.get_child(0).set_meta("gene","emerald")
+    root.set_meta("mass",{"rock":0.0,"min":batch.volume()*2.73,
+            "span":root.get_child(0).get_aabb().get_longest_axis_size(),"units":batch.volume()})
+    return root

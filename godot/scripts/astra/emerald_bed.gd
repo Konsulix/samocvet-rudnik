@@ -162,7 +162,7 @@ func shadow(p: Vector3, radius: float, _gain := 1.0) -> void:
     if shadows.size()<20: shadows.append(Vector4(p.x,p.y,p.z,radius))
 
 func bind(mat: ShaderMaterial) -> void:
-    mat.set_shader_parameter("layer",frame.transposed())
+    mat.set_shader_parameter("bed_frame",frame.transposed())
     mat.set_shader_parameter("matrix_kind",stone)
     mat.set_shader_parameter("strata",Vector2(phase,slope))
     mat.set_shader_parameter("grit_map",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))

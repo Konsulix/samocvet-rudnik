@@ -16,7 +16,6 @@ var bodies: Array[Prism]=[]
 var glass := Batch.new()
 var stage: int
 var hand: float
-var width: float
 
 func _init(recipe: Recipe, integrity: int) -> void:
     plan=recipe
@@ -54,7 +53,7 @@ func _add(foot: Vector3, dir: Vector3, length: float, r: float, roll: float,
 func _root(x: float,z: float, lean: float, slope: float, length: float, radius: float,
         twist := INF) -> void:
     var p := bed.seat(x*hand,z)
-    var axis := Vector3(lean*hand,1,slope).normalized()
+    var axis := Vector3(lean*hand,1,slope+0.115).normalized()
     var buried := minf(0.29,radius*_f(0.44,0.70))
     var roll := _f(-0.49,0.49) if is_inf(twist) else twist
     _add(p-axis*buried,axis,length+buried,radius,roll)
