@@ -218,6 +218,7 @@ var _bench_finish: Texture2D
 var _task_light: Light3D
 var _rim: DirectionalLight3D
 var _bounce: OmniLight3D
+var _fill: DirectionalLight3D
 var _elapsed := 0.0
 var _zoom := 1.0
 var _choose_ui: Array[Control] = []
@@ -464,6 +465,7 @@ func _ready() -> void:
 	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_drawer)
 	var title := _line(43, 23, Kit.CREAM)
+	if _alpine: title.add_theme_color_override("font_outline_color", Color("#143341"))
 	title.text = Stones.name_of(stone)
 	title.add_theme_font_override("font", UI.display)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -633,6 +635,11 @@ func _light_bench(w: Node3D) -> void:
 	_rim.rotation = Vector3(-0.55, -0.75, 0) if _alpine else Vector3(-0.37, 2.32, 0)
 	_rim.light_color = Color("#c0ebff") if _alpine else Color("#50cfff")
 	w.add_child(_rim)
+	if not _alpine:
+		_fill = DirectionalLight3D.new()
+		_fill.rotation = Vector3(-0.56, -0.44, 0)
+		_fill.light_color = Color("#ffc58e")
+		w.add_child(_fill)
 	# Light spilled back onto the instrument by the fresh face.
 	_bounce = OmniLight3D.new()
 	_bounce.omni_range = 0.46
@@ -643,9 +650,10 @@ func _light_bench(w: Node3D) -> void:
 	tm.size = Vector2(3.8, 2.5)
 	table.mesh = tm
 	table.position = Vector3(0, -0.09, 0.81)
-	var finish := _std(Color.WHITE, 0.06, 0.57)
+	var finish := _std(Color.WHITE, 0.06, 0.72)
 	if _room:
 		finish.albedo_texture = _bench_finish
+		if _alpine: finish.albedo_color = Color("#67747b")
 		finish.uv1_scale = Vector3(0.74, 0.52, 1)
 		finish.uv1_offset = Vector3(0.13, 0.24, 0)
 	else:
@@ -655,16 +663,28 @@ func _light_bench(w: Node3D) -> void:
 	table.material_override = finish
 	w.add_child(table)
 
+# Orbit the real lens round the resting stone. Rotating its basis and
+# origin together keeps this point fixed in the off-axis frustum.
+func _track_cut() -> void:
+	if not _room or _choosing: return
+	var approach := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
+	var k := approach * (1.0 - smoothstep(0.0, 0.68, _final))
+	var yaw := (0.44 if _alpine else -0.21) * k
+	var pitch := (0.205 if _alpine else -0.067) * k
+	var orbit := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
+	_cam.transform = Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), _stone_at + orbit * (CAM_POS - _stone_at))
+
 func _light_work(dt: float) -> void:
 	_elapsed += dt
 	var flame := 1.0 if _alpine else 1.0 + 0.044*sin(7.7*_elapsed) + 0.023*sin(18.5*_elapsed)
 	var reveal := smoothstep(0.0, 0.66, _final)
 	var strike := _pressure if not _over else 0.0
-	_task_light.light_energy = (2.55 if _alpine else 7.6*flame) * (1.0 - 0.94*reveal)
-	_rim.light_energy = (0.79 if _alpine else 1.58) * (1.0 - 0.86*reveal)
+	_task_light.light_energy = (1.86 if _alpine else 6.35*flame) * (1.0 - 0.94*reveal)
+	if _fill: _fill.light_energy = 0.86 * (1.0 - 0.88*reveal)
+	_rim.light_energy = (0.59 if _alpine else 1.12) * (1.0 - 0.86*reveal)
 	_bounce.position = _holder.position + Vector3(0, 0.012, 0.036)
 	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
-	_bounce.light_energy = 0.065 + 0.54*strike + reveal*0.92
+	_bounce.light_energy = 0.04 + 0.23*strike + reveal*0.75
 	if _room:
 		_room.set_shader_parameter("flame", flame)
 		_room.set_shader_parameter("reveal", reveal)
@@ -698,7 +718,7 @@ func _build_scene() -> void:
 	env.sky = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55 if _alpine else 0.21
+	env.ambient_light_energy = 0.36 if _alpine else 0.27
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -860,7 +880,9 @@ func _nearest(list: Array) -> int:
 
 ## where a facet being ground faces: toward the player and down to the lap
 func _lap_dir() -> Vector3:
-	var to_cam := (_cam.position - _holder.position).normalized()
+	# The timing and facet selection stay in the original work frame,
+	# independent of the cinematography.
+	var to_cam := (CAM_POS - _holder.position).normalized()
 	return (to_cam * 0.8 + Vector3(0, -0.6, 0)).normalized()
 
 ## turn the stone (the least turn) so this step faces the lap
@@ -1028,6 +1050,7 @@ func _process(dt: float) -> void:
 	if _hand: _drive_hand()
 	_drip(dt)
 	_stroke(dt)
+	_track_cut()
 	_light_work(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
@@ -1491,6 +1514,14 @@ func _draw_bar() -> void:
 	var box := Rect2(Vector2.ZERO, _bar.size)
 	var w := box.size.x
 	var h := box.size.y
+	# A fixed post riveted to the worktop holds the scale clear of the spray.
+	var foot := _vs().y - 218.0 - _bar.position.y
+	for strip in [[16, "#29180e"], [13, "#a3632c"], [9, "#542b17"], [6, "#e5aa54"], [3, "#ffdf8a"]]:
+		var width := float(strip[0])
+		_bar.draw_rect(Rect2((w-width)*0.5, h-4, width, foot-h+5), Color(strip[1]))
+	for y0 in [h+2, foot-10]:
+		_bar.draw_style_box(_inset(Color("#995927"), Color("#301b12"), 3), Rect2(6,y0, w-12, 9))
+		_bar.draw_line(Vector2(8,y0+2),Vector2(w-8,y0+2), Color("#ffde93"),1.4)
 	var tr := _inset(Color("#754524"), Color("#301b12"), 11, 2)
 	tr.shadow_color = Color(0,0,0,0.5)
 	tr.shadow_size = 5
@@ -1821,7 +1852,8 @@ func _finish(cracked: bool) -> void:
 	var radius := 0.01
 	for p in _points: radius = maxf(radius, p.distance_to(CENTRE))
 	var anchor := _stone_at + Vector3(0, 0.122, 0)
-	var unit := _base_point(anchor).distance_to(_base_point(anchor + Vector3.RIGHT * STONE_K))
+	var depth := (anchor - CAM_POS).dot((CAM_AT - CAM_POS).normalized())
+	var unit := _vs().y * 0.5 * STONE_K / (depth * tan(deg_to_rad(25.0)))
 	_inspection_scale = minf(_vs().x * 0.335, _vs().y * 0.16) / (radius * unit * float(FRAME_CUT[0]))
 	# its colour as it was on the wheel (the card draws the same stone, not the specimen's own tint)
 	var bc: Color = _mat.get_shader_parameter("body")
@@ -2103,7 +2135,8 @@ func _set_mode(choosing: bool) -> void:
 	for c in _choose_ui: if is_instance_valid(c): c.visible = choosing
 	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
 	_hint.visible = not choosing
-	_drawer.position.y = _vs().y - (410 if choosing else 218)
+	if not choosing:
+		create_tween().tween_property(_drawer, "position:y", _vs().y - 218, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_push_planes()
 
 ## the cut chosen: the camera closes in on the wheel (the painted workshop grows with it), and the cut begins
@@ -2167,7 +2200,7 @@ func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	_cam.size = h1 / z
 	_cam.frustum_offset = Vector2((c.x - vs.x * 0.5) * k, -(c.y - vs.y * 0.5) * k)
 	if _room:
-		var focus := smoothstep(1.0, 4.15, z)
+		var focus := smoothstep(1.0, float(FRAME_CUT[0]), z)
 		_room.set_shader_parameter("focus", focus)
 		_room.set_shader_parameter("height_ratio", vs.y / lerpf(vs.y - 410.0, vs.y * 0.88, focus))
 	elif _bgt:
