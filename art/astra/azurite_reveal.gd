@@ -8,7 +8,7 @@ static func show_card(sd: int, integ: int, mode: String, pins: bool) -> Dictiona
     var bridge = load("res://scripts/astra/our_life.gd")
     bridge.forced=mode!="r"
     bridge.kinds=["moss","lichen","fern","flowers","fungi","flies"] if mode in ["r","l"] else []
-    var st := Stones.roll(sd,0,0.8,1)
+    var st := Stones.roll(sd,Save.area(),0.8,1)
     st.astra="azurite"
     st.astra_seed=sd
     st.sid="azurite"

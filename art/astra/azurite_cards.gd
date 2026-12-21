@@ -1,6 +1,6 @@
 ## Batch the real Reveal and SpecView in one window, with a separate test save.
 ## Run with --resolution 390x844 -s <path>/azurite_cards.gd --
-## save=azurite_gallery quiet area=0 reveal=3 sid=azurite kind=crystal
+## save=azurite_gallery quiet area=1 reveal=3 sid=azurite kind=crystal
 ## astra=azurite dest=<path> list=3,7:77,8:100:-10:12,l9,r11,+10
 ## l = all life, r = normal life roll, + = tap for callouts.
 extends SceneTree
