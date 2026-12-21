@@ -343,6 +343,11 @@ static func surface(fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array
 ## frosted exits first so the shader can scatter rays that hit any uncut
 ## skin or chip. A buried plane can never be the first exit.
 static func set_shell(mat: ShaderMaterial, fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array) -> void:
+	var habit := PackedVector4Array()
+	for i in kinds.size():
+		if kinds[i] == 0.0: habit.append(planes[i])
+	mat.set_shader_parameter("habit", habit)
+	mat.set_shader_parameter("habit_count", habit.size())
 	var shell := PackedVector4Array()
 	for polished in [false, true]:
 		for i in fs.size():
