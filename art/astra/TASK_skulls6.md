@@ -46,3 +46,9 @@ Now copper, silver, gold (and the others) usually cover the whole skull, and gol
   share.
 - `astra_time.gd` on human and wolf wrappers for 3 minerals, seeds 1–12, no errors; worst build < 1 s.
 - One more polishing round after you think it is done. Commit. Then stop.
+
+## Added by the owner while you work
+- The coat chip names the bone in full: **"Silver bone 63%"**, "Opal bone 40%", "Gold bone" (full coat), "Nacre bone",
+  "Kintsugi bone", "Glass bone"… — never just "Silver". (Feather chips stay "Magpie feathers" etc.)
+- Feathers too: the share `feather_k` stays random as now, and the chip shows it — **"Magpie feathers 60%"**; "Fully
+  Fledged" stays as its own chip at ≥ 75%.
