@@ -16,7 +16,6 @@ var hand: float
 var width: Vector3
 var grains := Batch.new()
 var split := Vector3.ZERO
-var broken: int = -1
 var coat: int = -1
 
 func _init(sd: int, traits: Plan, share: Dictionary, integ: int) -> void:
@@ -89,7 +88,12 @@ func _add(p: Vector3, rot: Basis, r: float, limit: float, stretch := Vector3.ONE
 func _root(x: float, z: float, r: float, lift: float, angle: Vector3, limit: float,
         stretch := Vector3.ONE) -> Crystal:
     var ledge := bed.ledge(x*hand,z)
-    return _add(ledge+frame.y*(r*lift),_turn(angle),r,limit,stretch)
+    var gem := _add(ledge,_turn(angle),r,limit,stretch)
+    # A stretched, tilted octahedron can have a shallower root than its
+    # radius suggests. Leave the actual point on the rock inside the gem.
+    var down := (gem.axes.transposed()*(-frame.y))/gem.extent
+    gem.center += frame.y*minf(r*lift,gem.shape.reach(down)*0.89)
+    return gem
 
 func _summit() -> void:
     var a := Vector3(_f(-0.29,0.11),_f(0.22,0.66),_f(-0.41,0.026))
@@ -143,50 +147,65 @@ func _terrace() -> void:
 # Strongly tabular crystals overlap in a rising, oblique spiral. The
 # uppermost plate is first in the batch, to take the brunt of any damage.
 func _screw() -> void:
-    var rise := _f(1.24,1.52)
+    var rise := _f(1.14,1.47)
     var begin := _f(-0.39,0.43)
-    var step := _f(0.261,0.454)
+    var step := _f(0.298,0.517)
+    var slope := _f(-0.22,0.08)
     var base := bed.ledge(0.0,0.0)
     for k in range(7,-1,-1):
         var u := k/7.0
-        var angle := begin+step*k
-        var q := Vector3(hand*(0.14*cos(1.63*angle)-0.115*u),rise*u+0.066,0.094*sin(angle*1.77))
-        var r := _f(0.461,0.553)*(1.08-0.36*u*u)
-        var s := Vector3(1.21,0.55 if k!=7 else 0.94,0.92)
-        _add(base+frame*q,_turn(Vector3(0.06,angle,0.12-0.28*u)),r,_f(1.26,1.56),s)
+        var angle := begin+step*k+_f(-0.089,0.089)
+        var q := Vector3(hand*(0.19*cos(1.53*angle)+slope*u),rise*u+0.066,0.129*sin(angle*1.77))
+        var r := _f(0.453,0.571)*(1.08-0.36*u*u)
+        var s := Vector3(_f(1.21,1.46),_f(0.53,0.71) if k!=7 else 1.18,_f(0.79,1.06))
+        var rot := _turn(Vector3(_f(-0.13,0.17),angle,0.21-0.41*u+_f(-0.12,0.11)))
+        var gem := _add(base+frame*q,rot,r,_f(1.16,1.61),s)
+        if k<7 and rng.randf()<0.67:
+            var p := gem.world(Vector3(0.79 if k%2==0 else -0.81,0.0,0.15))
+            for j in rng.randi_range(2,5):
+                _grain(p+rot.x*_f(-0.054,0.054)+rot.z*_f(-0.048,0.048),_f(0.058,0.123),rot)
     _root(-0.392,0.104,0.282,0.51,_angle(),1.18)
     _root(0.368,0.201,0.249,0.37,_angle(),1.11)
 
 # An octahedron grew its twelve ribs but no faces. Daylight crosses the
 # chamber around a separate, unsupported octahedron.
 func _casket() -> void:
-    var cage := _turn(Vector3(_f(-0.061,0.143),_f(0.42,0.73),_f(-0.21,0.13)))
+    var cage := _turn(Vector3(_f(-0.118,0.139),_f(0.49,0.89),_f(-0.24,0.18)))
     var radius := _f(0.843,0.973)
     var origin := bed.ledge(0,0)+cage.y*(radius*0.963)
     var post := Vector3(_f(0.85,1.02),1.08,_f(0.81,1.04))*radius
     var corners: Array[Vector3] = []
     for axis: Vector3 in [Vector3.UP,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN]:
         corners.append(origin+cage*(axis*post))
-    _add(origin+cage.y*0.047,_turn(_angle()),radius*0.369,1.145)
+    _add(origin+cage.y*0.093,_turn(_angle()),radius*_f(0.368,0.428),1.145,Vector3(1,1.15,1))
     for j in 6:
-        _add(corners[j],cage*Basis.from_euler(_angle()*0.29),_f(0.115,0.183),_f(1.04,1.344))
+        var r := _f(0.135,0.214)*(1.11 if j==0 else 1.0)
+        _add(corners[j],cage*Basis.from_euler(_angle()*0.36),r,_f(1.04,1.47))
+    var frost := _f(0.83,1.19)
     for j in range(1,5):
         for k: int in [0,5,j%4+1]:
             var a := corners[j]
             var b := corners[k]
             var axis := (b-a).normalized()
             var n := axis.cross(a-origin).normalized()
-            var turn := Basis(n,axis,n.cross(axis))*Basis(Vector3.UP,_f(-0.35,0.38))
-            var width_v := _f(0.054,0.082)
-            var half := 0.518*a.distance_to(b)
-            var beam := _add((a+b)*0.5,turn,half,2.34)
+            var turn := Basis(n,axis,n.cross(axis))*Basis(Vector3.UP,_f(-0.47,0.71))
+            var width_v := _f(0.036,0.061)*frost
+            var half := 0.53*a.distance_to(b)
+            var beam := _add((a+b)*0.5,turn,half,_f(1.34,1.69))
             beam.extent = Vector3(width_v,half,width_v*_f(0.83,1.33))
-            # Minor repeated nucleations break up the regular lattice.
-            for repeat in rng.randi_range(2,5):
-                var p := a.lerp(b,_f(0.078,0.932))+n*_f(-0.068,0.066)
-                _grain(p,_f(0.059,0.103),_turn(_angle()))
-    _root(0.39,0.02,0.298,0.37,_angle(),1.35)
-    _root(-0.274,0.057,0.234,0.4,_angle(),1.087)
+            # Parallel growth at the corners, isolated tooth-like
+            # overgrowths at the waist. Leave the space at the centre open.
+            var branch := _f(0.73,1.06)*frost*(1.28 if k==5 else 1.0)
+            var teeth := rng.randi_range(6,11)
+            for i in teeth:
+                var t := (i+_f(0.21,0.87))/teeth
+                var span := _f(0.066,0.112)*branch*(0.65+1.23*absf(2.0*t-1.0))
+                var p := a.lerp(b,t)+span*(n*_f(-0.34,0.39)+turn.z*_f(-0.15,0.35))
+                var rot := (cage if rng.randf()<0.69 else turn)*Basis.from_euler(_angle()*0.219)
+                _grain(p,span,rot)
+                if rng.randf()<0.57: _grain(p+turn.x*span*0.51,span*0.63,rot)
+    _root(0.36,0.02,0.327,0.37,_angle(),1.35)
+    _root(-0.284,0.057,0.289,0.4,_angle(),1.087)
 
 # Matching, parallel cleavage planes. Lift the cap along the normal and
 # keep a few partially separated splinters in the gap.
@@ -195,20 +214,22 @@ func _cleft() -> void:
     var upper := Crystal.new(gem.center,gem.axes,gem.radius,gem.intercept,gem.rough,gem.salt)
     upper.extent = gem.extent
     var dir := (frame*Vector3(hand*_f(-0.38,0.28),1,_f(-0.09,0.077))).normalized()
+    # A steep terrace would hide the gap behind the raised part.
+    var eye := (Vector3(0,1.42,7)-gem.center).normalized()
+    dir = (dir-0.79*eye*dir.dot(eye)).normalized()
     var plane := gem.clip_axis(dir)
     var level := gem.shape.support(plane)*_f(0.086,0.248)
     gem.section(plane,level,0.59)
     upper.section(-plane,-level,0.59)
-    var lift := 0.276*gem.radius
+    var lift := 0.36*gem.radius
     upper.center += dir*lift
     split = gem.world(plane*level)+dir*lift*0.5
     gems.insert(0,upper)
-    broken = 1
     var u := dir.cross(Vector3.BACK).normalized()
     var v := u.cross(dir)
-    for k in rng.randi_range(4,8):
+    for k in rng.randi_range(6,11):
         var at := split+u*_f(-0.54,0.56)*gem.radius+v*_f(-0.33,0.33)*gem.radius
-        _grain(at+dir*_f(-0.031,0.039),_f(0.024,0.068)*gem.radius,_turn(_angle()))
+        _grain(at+dir*_f(-0.048,0.056),_f(0.024,0.082)*gem.radius,_turn(_angle()))
 
 func _grain(p: Vector3, r: float, basis: Basis) -> void:
     var s := Vector3(_f(0.72,1.18),_f(0.87,1.51),_f(0.81,1.14))*r
