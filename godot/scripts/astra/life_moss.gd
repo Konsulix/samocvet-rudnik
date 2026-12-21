@@ -106,7 +106,6 @@ func grow(root: Node3D, sd: int, rock: AABB, kinds: Array, budget: int, field: S
     banks=centres(rock,3+int(rng.next()*2),false) if "moss" in kinds else 0
     var crust := centres(rock,3+int(rng.next()*2),true) if "lichen" in kinds else 0
     var green: Color = SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())]
-    green=green.lerp(Color(0.94,1.18,0.54),0.38)*1.25
     if banks:
         patches=bed(root,0,banks,green)
     if crust:
