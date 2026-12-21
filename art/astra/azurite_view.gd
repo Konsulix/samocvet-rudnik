@@ -11,6 +11,9 @@ func run() -> void:
     var px := int(args[1])
     var studio = load("res://scripts/specimen/spec_studio.gd").make(px,Viewport.MSAA_4X,false)
     var az := load("res://scripts/astra/azurite.gd") as GDScript
+    if not az or not az.can_instantiate():
+        quit(2)
+        return
     var bridge = load("res://scripts/astra/our_life.gd")
     root.add_child(studio.vp)
     for key in args[2].split(","):

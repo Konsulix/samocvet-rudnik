@@ -5,6 +5,8 @@ extends RefCounted
 const TITLE := "Azurite"
 const INCLUDE_MALACHITE := true
 const Blades := preload("res://scripts/astra/azurite_blades.gd")
+const Clusters := preload("res://scripts/astra/azurite_clusters.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
@@ -98,4 +100,43 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
     var mat := pack.material(Vector3.UP,{}, {})
     mat.set_shader_parameter("unit_size",radius)
     pack.mesh.finish(root,TITLE,mat,"crystal")
+    return root
+
+var gems: Blades
+var group: Clusters
+var labels: Dictionary
+var grown := {}
+
+static func build(seed_v: int, opts := {}) -> Node3D:
+    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
+
+func _make(sd: int, integrity: int) -> Node3D:
+    var root := Node3D.new()
+    root.name=TITLE
+    labels=genes(sd)
+    var share := rock_share(sd)
+    if Survey.prefetch.is_valid(): Survey.prefetch.call(sd)
+    gems=Blades.new(sd,labels,integrity)
+    group=Clusters.new(sd,HABITS[habit(sd)],share,gems)
+    var bed := group.bed
+    var oxide: Dictionary = SHARED.limonite if labels.has("limonite") else {}
+    if labels.has("irid"):
+        gems.film.coat(sd,gems.mesh,1.0,0.043)
+        labels["irid"]=gems.film.label()
+    group.velvet(sd)
+    if not gems.mesh.film.is_empty():
+        gems.mesh.film.resize(gems.mesh.positions.size())
+    var mat := gems.material(group.frame.y,labels,oxide)
+    bed.finish(root,oxide)
+    gems.mesh.finish(root,TITLE,mat,"crystal")
+    gems.mesh.set_mass(root,bed.mesh,0.78,3.8)
+    root.set_meta("composition",group.shape)
+    root.set_meta("rock_share",share)
+    root.set_meta("irid_area",gems.film.area)
+    root.set_meta("astra_genes",labels)
+    root.set_meta("grown",grown)
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.36 if group.shape=="sun" else 0.59)
+    root.set_meta("glow",Color("273863") if not labels.has("azurite_petrol") else Color("194653"))
     return root
