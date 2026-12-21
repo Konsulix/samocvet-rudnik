@@ -27,3 +27,9 @@ On a big honey calcite (a long crystal across the whole card) Earth & Moon came 
 the Moon barely seen. The size follows the clear window of the host crystal; in a large crystal it must read on the
 card. Set a lower bound by the card (the planet's share of the stone's frame on screen), still inside the window and
 keeping its margins. Check the biggest crystals of each species.
+
+## 5 (added): anomaly falls too often
+By 1500 seeds per species: garnet 8.0%, gold 7.8%, pyrite 7.6%, smoky 7.2%, fluorite 6.3%, quartz 5.5%,
+alexandrite 4.5%, calcite 4.4%, amethyst2 2.1%. The owner finds it far too common. Make it **about 1.5% on every
+species** (our own genome gives it 3%; yours should be rarer). One shared place if you can, without shifting the
+random streams of the other genes (thin it with its own roll). Report the new shares on the same 1500 seeds.
