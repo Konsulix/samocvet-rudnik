@@ -1,0 +1,99 @@
+## Headless integration audit. -- first last [conditions] [repeat] [csv=file]
+## CPU arrays here are the same ones given to Mesh and LifeSurvey.
+extends SceneTree
+
+var az: GDScript
+var errors := 0
+var hidden := {}
+var peak := 0
+var slow := 0
+var elapsed := 0
+var count := 0
+var min_spots := 9999
+var min_area := 9999
+var motion := {}
+var csv: FileAccess
+
+func _init() -> void:
+    az = load("res://scripts/astra/azurite.gd")
+    test.call_deferred()
+
+func problem(sd: int, level: int, detail: String) -> void:
+    errors+=1
+    print("FAIL ",sd," / ",level," ",detail)
+
+func check(sd: int, level: int, again: bool) -> float:
+    var start := Time.get_ticks_usec()
+    var engine = az.new()
+    var obj: Node3D = engine._make(sd,level)
+    var ms := int((Time.get_ticks_usec()-start)*0.001)
+    count+=1
+    elapsed+=ms
+    slow=maxi(ms,slow)
+    var mass: Dictionary = obj.get_meta("mass")
+    var plate: Dictionary = obj.get_meta("rock_share")
+    var labels: Dictionary = obj.get_meta("astra_genes")
+    var pins: Dictionary = obj.get_meta("grown")
+    var spots: Array = obj.get_meta("life_spots")
+    var area: Array = obj.get_meta("life_area")
+    var slot: Dictionary = obj.get_meta("companion_slot")
+    if labels.keys()!=az.genes(sd).keys(): problem(sd,level,"genes()")
+    if plate!=az.rock_share(sd): problem(sd,level,"rock_share")
+    if spots.is_empty() or area.is_empty() or slot.is_empty(): problem(sd,level,"missing ledge")
+    min_spots=mini(min_spots,spots.size())
+    min_area=mini(min_area,area.size())
+    if not is_finite(mass.units) or mass.rock<=0 or mass.min<=0 or mass.span<=0:
+        problem(sd,level,"mass")
+    for key: String in labels:
+        if not pins.has(key) or pins[key].is_empty():
+            problem(sd,level,"missing "+key)
+            continue
+        var valid := false
+        for anchor: Array in pins[key]:
+            var p: Vector3 = anchor[0]
+            var n: Vector3 = anchor[1]
+            if not p.is_finite() or not n.is_normalized():
+                problem(sd,level,"pin "+key)
+                continue
+            if engine.sites.visible(p+n*0.00055): valid=true
+        if not valid:
+            hidden[key]=hidden.get(key,0)+1
+            if hidden[key]<20: print("HIDDEN ",sd," / ",level," ",key)
+    var tris := 0
+    var bases := 0
+    for part in obj.get_children():
+        if not part is MeshInstance3D: continue
+        if part.has_meta("base"): bases+=1
+        if not part.mesh or not part.mesh.get_surface_count():
+            problem(sd,level,"empty mesh")
+            continue
+        for i in part.mesh.get_surface_count():
+            var indices: int = part.mesh.surface_get_array_index_len(i)
+            tris+=(indices if indices>0 else part.mesh.surface_get_array_len(i))/3
+    if tris>199999 or bases!=1: problem(sd,level,"budget or matrix")
+    peak=maxi(tris,peak)
+    if csv: csv.store_csv_line([str(sd),str(level),str(ms),str(tris),str(spots.size()),str(area.size()),str(mass.min),str(mass.rock),str(mass.span)])
+    if again:
+        var clone: Node3D=az.build(sd,{"integ":level})
+        for key in ["grown","mass","astra_genes","life_spots","life_area","companion_slot","life_geometry"]:
+            if clone.get_meta(key)!=obj.get_meta(key): problem(sd,level,"replay "+key)
+        clone.free()
+    obj.free()
+    return mass.min
+
+func test() -> void:
+    var args := OS.get_cmdline_user_args()
+    for arg in args:
+        if arg.begins_with("csv="):
+            csv=FileAccess.open(arg.trim_prefix("csv="),FileAccess.WRITE)
+            csv.store_csv_line(["seed","integ","ms","triangles","spots","area","mineral","rock","span"])
+    for sd in range(int(args[0]),int(args[1])+1):
+        var previous := INF
+        for level: int in ([100,77,57,32] if args.has("conditions") else [100]):
+            var units := check(sd,level,args.has("repeat"))
+            if units>=previous: problem(sd,level,"no loss of material")
+            previous=units
+        if sd%50==0: print("THROUGH ",sd," peak ",peak," max_ms ",slow," errors ",errors)
+    if csv: csv.close()
+    print("CHECK ",count," builds. Errors ",errors,", hidden ",hidden,", peak ",peak,", avg_ms ",float(elapsed)/count,", max_ms ",slow,", fewest spots ",min_spots,", area ",min_area)
+    quit(int(errors>0))

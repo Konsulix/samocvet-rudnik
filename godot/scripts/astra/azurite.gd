@@ -12,13 +12,17 @@ const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
 
 enum Habit { LODE, SHEAF, BOOKS, ROSES, POCKET, FORK, SUN, SPINDLE }
 const HABITS := ["lode","sheaf","books","rosettes","pocket","fork","sun","spindle"]
 const SHARED := {
     "limonite":{"chance":0.144,"tint":Vector3(1.09,0.84,0.63),"density":0.92,"height":1.12},
-    "druzy":{"chance":0.149,"scale":1.23,"density":-0.045,"slope":-0.14,"front":0.10,
-        "tint":Vector3(0.82,0.95,1.08),"bounce":0.42}
+    "druzy":{"chance":0.149,"scale":1.0,"density":-0.066,"slope":-0.14,"front":0.10,
+        "tint":Vector3(0.89,1.14,1.51),"bounce":0.34}
 }
 
 static func rock_share(seed_v: int) -> Dictionary:
@@ -140,6 +144,7 @@ func _make(sd: int, integrity: int) -> Node3D:
         if key in ["azurite_loom","azurite_hour","azurite_spring","druzy","malachite"]: continue
         var pin := sites.badge(0,gems.bodies[-1].end,key,grown,gems.film.area>0.999)
         if not pin.is_empty(): grown[key]=[pin]
+    if labels.has("druzy"): _druzy(root,sd)
     var mat := gems.material(group.frame.y,labels,oxide)
     bed.finish(root,oxide)
     gems.mesh.finish(root,TITLE,mat,"crystal")
@@ -155,3 +160,28 @@ func _make(sd: int, integrity: int) -> Node3D:
     root.set_meta("sway",0.36 if group.shape=="sun" else 0.59)
     root.set_meta("glow",Color("273863") if not labels.has("azurite_petrol") else Color("194653"))
     return root
+
+func _buried(p: Vector3, r: float) -> bool:
+    return p.dot(group.frame.y)<0.036+r*0.68
+
+func _druzy(root: Node3D, sd: int) -> void:
+    var crust := Batch.new()
+    var faces: Array[Facets] = []
+    var centers := PackedVector4Array()
+    for gem in gems.bodies:
+        faces.append(gem.facets)
+        var c := gem.center
+        centers.append(Vector4(c.x,c.y,c.z,gem.size.x))
+    var clear := {}
+    for key in grown: clear[key]=grown[key][0][0]
+    var sugar := Druzy.new(sd,crust,faces,clear,SHARED.druzy,_buried,sites.visible)
+    if sugar.pin.is_empty(): return
+    sites.include(crust)
+    var pin := sites.deposit_pin(crust,sugar.pin[0])
+    grown["druzy"]=[sugar.pin if pin.is_empty() else pin]
+    var mat := Grains.material(centers,gems.rim,SHARED.druzy,{shine=0.0,bounce=0.0})
+    mat.set_shader_parameter("strata",group.frame.transposed())
+    mat.set_shader_parameter("phase",group.bed.phase)
+    mat.set_shader_parameter("stone",Clusters.Matrix.STONE)
+    mat.set_shader_parameter("relief",Clusters.Matrix.GRIT)
+    Grains.finish(root,crust,mat)
