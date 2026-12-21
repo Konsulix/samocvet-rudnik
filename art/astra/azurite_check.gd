@@ -1,4 +1,4 @@
-## Headless integration audit. -- first last [conditions] [repeat] [open] [csv=file]
+## Headless integration audit. -- first last [conditions|bounds] [repeat] [open] [columns] [csv=file]
 ## CPU arrays here are the same ones given to Mesh and LifeSurvey.
 extends SceneTree
 
@@ -59,6 +59,17 @@ func check(sd: int, level: int, again: bool) -> float:
     if labels.keys()!=az.genes(sd).keys(): problem(sd,level,"genes()")
     if plate!=az.rock_share(sd): problem(sd,level,"rock_share")
     if spots.is_empty() or area.is_empty() or slot.is_empty(): problem(sd,level,"missing ledge")
+    if OS.get_cmdline_user_args().has("columns") and not slot.is_empty():
+        # Audit against the complete scene, independently of simplified
+        # outlines used by the root and crown tests.
+        var cover: TriangleMesh=engine.sites.cover
+        var scale_v: float=engine.sites.SCALE
+        var up := Vector3.UP*4.6*scale_v
+        for row: Array in area+[[slot.pos,slot.normal,slot.size]]:
+            var p: Vector3=row[0]*scale_v
+            if row[2]<=0.0 or not cover.intersect_segment(p+up,p-up).is_empty():
+                problem(sd,level,"blocked plant or companion position")
+                break
     min_spots=mini(min_spots,spots.size())
     min_area=mini(min_area,area.size())
     if not is_finite(mass.units) or mass.rock<=0 or mass.min<=0 or mass.span<=0:
@@ -114,14 +125,18 @@ func test() -> void:
         if arg.begins_with("csv="):
             csv=FileAccess.open(arg.trim_prefix("csv="),FileAccess.WRITE)
             csv.store_csv_line(["seed","integ","ms","triangles","spots","area","mineral","rock","span","habit","mode","host","open"])
+    var levels := [100,77,57,32] if args.has("conditions") else [100]
+    if args.has("bounds"): levels=[100,88,87,70,69,50,49,0]
     for sd in range(int(args[0]),int(args[1])+1):
         var previous := INF
-        for level: int in ([100,77,57,32] if args.has("conditions") else [100]):
+        for level: int in levels:
             var units := check(sd,level,args.has("repeat"))
-            if units>=previous: problem(sd,level,"no loss of material")
+            if level in [88,70,50,0]:
+                if units!=previous: problem(sd,level,"condition shifted inside band")
+            elif units>=previous: problem(sd,level,"no loss of material")
             previous=units
         if sd%50==0: print("THROUGH ",sd," peak ",peak," max_ms ",slow," errors ",errors)
     if csv: csv.close()
     for kind in exposure: print("OPEN ",kind," ",exposure[kind].x/exposure[kind].y," n=",exposure[kind].y)
     print("CHECK ",count," builds. Errors ",errors,", hidden ",hidden,", peak ",peak,", avg_ms ",float(elapsed)/count,", max_ms ",slow,", fewest spots ",min_spots,", area ",min_area)
-    quit(int(errors>0))
+    quit(int(errors>0 or not hidden.is_empty()))

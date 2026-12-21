@@ -35,8 +35,11 @@ func visible(p: Vector3) -> bool:
     var start := p*SCALE
     return cover.intersect_segment(start,EYE*SCALE).is_empty() and bed.surface.intersect_segment(start,EYE*SCALE).is_empty()
 
-func visible_film(part: Batch) -> float:
+func visible_film(part: Batch, target: float) -> float:
+    # Try broad reflections first. Tiny triangles around the buried
+    # heart of a sun rarely contribute, and rays there cross every blade.
     var score := 0.0
+    var candidates: Array[Vector2] = []
     for i in range(0,part.film.size(),3):
         var r := part.film[i].y
         if r<=0.0: continue
@@ -46,10 +49,15 @@ func visible_film(part: Batch) -> float:
         var a := part.positions[i]
         var b := part.positions[i+1]
         var c := part.positions[i+2]
-        var p := a.lerp((b+c)*0.5,r*0.68)
-        if visible(p+n*0.00055):
-            score+=0.5*(b-a).cross(c-a).length()*facing*r*r
-            if score>0.094: break
+        var weight := 0.5*(b-a).cross(c-a).length()*facing*r*r
+        candidates.append(Vector2(-weight,i))
+    candidates.sort()
+    for v in candidates:
+        var i := int(v.y)
+        var p := part.positions[i].lerp((part.positions[i+1]+part.positions[i+2])*0.5,part.film[i].y*0.68)
+        if visible(p+part.normals[i]*0.00055):
+            score-=v.x
+            if score>=target: break
     return score
 
 func deposit_pin(part: Batch, goal: Vector3) -> Array:
@@ -105,11 +113,13 @@ func badge(first: int, last: int, key: String, reserved: Dictionary, full_film: 
             pin=[p,n]
     return fallback if pin.is_empty() else pin
 
-func _sample(sd: int) -> Array:
+func _sample(sd: int, footprints: PackedVector3Array) -> Array:
     var rng := RandomNumberGenerator.new()
     rng.seed=sd ^ 0x451b839
     var points := []
     var pos := bed.mesh.positions
+    var columns := TriangleMesh.new()
+    columns.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*footprints)
     for pass_id in 5:
         for i in range(0,pos.size(),3):
             var n := bed.mesh.normals[i]
@@ -121,7 +131,7 @@ func _sample(sd: int) -> Array:
             if not bed.surface.intersect_segment(ray+Vector3.UP*0.012,top).is_empty(): continue
             # A sloping prism can have an invisible, embedded heel. Test
             # the entire column, including the material below the rock.
-            if not cover.intersect_segment(top,top-Vector3.UP*SCALE*9.2).is_empty(): continue
+            if not columns.intersect_segment(top,Vector3(ray.x,-SCALE,ray.z)).is_empty(): continue
             points.append([p,n])
         if points.size()>=430: break
     var selected := []
@@ -130,7 +140,7 @@ func _sample(sd: int) -> Array:
         selected.append(points[floori((i+0.5)*points.size()/count)])
     return selected
 
-func _outlines(slot: Dictionary, reach: float) -> Array:
+func _outlines() -> Array:
     # Reserve the complete silhouette of each blade right down to its
     # heel. Moss cannot creep beneath a lip, even on a steep sun slab.
     var outlines := []
@@ -153,12 +163,24 @@ func _outlines(slot: Dictionary, reach: float) -> Array:
                 var p := batch.positions[i+j]
                 points.append(Vector2(p.x,p.z))
         if points.size()>=3: outlines.append(Geometry2D.convex_hull(points))
-    if not slot.is_empty():
-        var disk := PackedVector2Array()
-        for j in 24:
-            disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(j*TAU/24)*reach*1.01)
-        outlines.append(disk)
     return outlines
+
+# The root and crown tests use the same conservative horizontal
+# silhouettes. Triangulate each closed convex outline once. The shared
+# clearance solver only reads XZ. Flight still sees every 3D triangle.
+func _footprints(outlines: Array) -> PackedVector3Array:
+    var projected := PackedVector3Array()
+    for hull: PackedVector2Array in outlines:
+        if hull.size()<4: continue
+        var a := Vector3(hull[0].x,0,hull[0].y)
+        var b := Vector3(hull[1].x,0,hull[1].y)
+        for i in range(2,hull.size()-1):
+            var c := Vector3(hull[i].x,0,hull[i].y)
+            projected.append(a)
+            projected.append(b)
+            projected.append(c)
+            b=c
+    return projected
 
 func publish(root: Node3D, sd: int, end: int) -> void:
     var rest := [bed.mesh.positions]
@@ -169,7 +191,9 @@ func publish(root: Node3D, sd: int, end: int) -> void:
     Survey.publish(root,body.positions.slice(0,end),rest)
     if Survey.ground: root.set_meta("life_top",[bed.surface,SCALE])
     var neutral := {pos=Vector3(10,0,10),size=0.0}
-    var measured := Grains._measure(_sample(sd),faces,neutral,bed.lip,bed.mesh)
+    var outlines := _outlines()
+    var footprints := _footprints(outlines)
+    var measured := Grains._measure(_sample(sd,footprints),footprints,neutral,bed.lip,bed.mesh)
     var slot := {}
     var merit := -INF
     var reach := 0.0
@@ -186,7 +210,13 @@ func publish(root: Node3D, sd: int, end: int) -> void:
             reach=r*lean
             slot={pos=p,normal=n,size=r}
     root.set_meta("companion_slot",slot)
-    if Survey.crowns: root.set_meta("life_field",{outlines=_outlines(slot,reach)})
+    if Survey.crowns:
+        if not slot.is_empty():
+            var disk := PackedVector2Array()
+            for j in 24:
+                disk.append(middle+Vector2.from_angle(j*TAU/24)*reach*1.01)
+            outlines.append(disk)
+        root.set_meta("life_field",{outlines=outlines})
     var area := []
     var order: Array[Vector2] = []
     for row: Array in measured:

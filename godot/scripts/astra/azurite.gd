@@ -28,7 +28,7 @@ const SHARED := {
 }
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x41c05b3,Vector3(0.36,0.51,0.64))
+    return RockShare.roll(seed_v ^ 0x41c05b3,Vector3(0.34,0.52,0.64))
 
 static func habit(seed_v: int) -> int:
     var rng := RandomNumberGenerator.new()
@@ -188,17 +188,20 @@ func _coat(sd: int) -> void:
     before.normals=gems.mesh.normals.slice(0,end)
     before.coords=gems.mesh.coords.slice(0,end)
     before.tints=gems.mesh.tints.slice(0,end)
+    # A sun's exposed lamellae are much narrower than a tablet face.
+    # A few long glints suffice, with the remaining rays still blue.
+    var target := 0.036 if group.bed.sun else 0.094
     var best := -1.0
-    for pass_id in 5:
+    for pass_id in (3 if group.bed.sun else 5):
         var film := Blades.Rainbow.new()
         before.film=PackedVector2Array()
         film.coat(sd+pass_id*524309,before,1.0,0.043 if not pass_id else 0.0)
-        var score := 1.0 if film.area>0.999 else sites.visible_film(before)
+        var score := 1.0 if film.area>0.999 else sites.visible_film(before,target)
         if score>best:
             best=score
             gems.film=film
             gems.mesh.film=before.film
-        if best>=0.094: break
+        if best>=target: break
     if not gems.mesh.film.is_empty(): gems.mesh.film.resize(gems.mesh.positions.size())
 
 func _buried(p: Vector3, r: float) -> bool:
