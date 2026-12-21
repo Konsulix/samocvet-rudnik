@@ -38,6 +38,9 @@ var duration := 0.0
 var arc := Vector3.ZERO
 var yaw := 0.0
 var air := 0.0
+var _stems := {}
+var _turn := Vector4.ZERO
+var _startled := false
 
 func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -> void:
     rng.seed = sd ^ 0x7db39a71
@@ -64,6 +67,12 @@ func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -
                 wings=small
                 sites=retry
         root.remove_meta("life_geometry")
+    for site: Array in sites:
+        if site[2]!="flowers": continue
+        for tip: Array in tips:
+            if tip[0]==site[0] and tip.size()>4:
+                _stems[site[0]]=tip[4]
+                break
     var peak := survey.top
     if geometry.is_empty():
         for piece in root.get_children():
@@ -99,6 +108,25 @@ func plan() -> void:
 func _process(dt: float) -> void:
     update_pose(minf(dt,0.05))
 
+func sway_perch(turn: Vector4) -> void:
+    _turn=turn
+    if fly.state==fly.SIT and _stems.has(fly.spot[0]) and absf(turn.y)>0.36:
+        # End the rest. The usual departure starts at this exact flower.
+        clock=duration+rest
+        _startled=true
+
+# Mirror hand_bend only at the occupied vertex. The planted scans have
+# uniform scale. Project off their stem in specimen space, where the
+# flight path and the feet are defined.
+func _perch_offset(point: Vector3) -> Vector3:
+    var stem: Vector4 = _stems[point]
+    var r := global_transform*point - Vector3.UP*_turn.w
+    var lag := r.cross(Vector3(_turn.x,_turn.y,_turn.z))/sqrt(0.36+r.length_squared())
+    # The shader removes the whole model scale before applying flex.
+    # Here stem.w already includes the size of the planted scan.
+    var local := global_basis.transposed()*lag/global_basis.y.length()
+    return local.slide(Vector3(stem.x,stem.y,stem.z))*stem.w
+
 func gate(i: int) -> Vector3:
     var g: Vector3 = sites[i][0]+sites[i][1]*wings*0.34
     g.y=sky
@@ -131,6 +159,9 @@ func update_pose(dt: float) -> void:
     if clock>=duration+rest:
         clock-=duration+rest
         plan()
+    if _startled:
+        clock+=dt*1.5*(1.0-smoothstep(0.0,0.24,clock/duration))
+        if clock>=duration*0.24: _startled=false
     var t := clampf(clock/duration,0,1)
     if sites.is_empty(): t=age/4.5
     var at := location(t)
@@ -167,11 +198,13 @@ func update_pose(dt: float) -> void:
     var bank := 0.27*sin(age*3.3)*air
     var pitch := (0.12+0.09*sin(beat)+float(SpecButterfly.MODELS[fly.kind].pitch))*air
     fly.basis=turn*Basis(Vector3.RIGHT,bank)*Basis(Vector3.BACK,pitch)
-    fly.pos=at
-    fly.position=at
     # Put the lowest foot on the chosen interior point, even when the
     # model origin is behind its legs. Recenter before the first full beat.
     var settle := 1.0-smoothstep(0.14,0.42,room/wings)
+    if settle>0.0 and _turn!=Vector4.ZERO and _stems.has(fly.spot[0]):
+        at+=_perch_offset(fly.spot[0])*settle
+    fly.pos=at
+    fly.position=at
     fly.get_child(0).position=-TOES[fly.kind]*wings*settle
     var idle := fly.state==fly.SIT
     var clip := "fly"

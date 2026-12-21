@@ -7,6 +7,7 @@ var _previous: Vector3
 var _fast := Vector2.ZERO
 var _slow := Vector2.ZERO
 var _materials: Array[ShaderMaterial] = []
+var _pilot: Node3D
 var _moving := false
 
 func _init(rotation: Vector3) -> void:
@@ -17,10 +18,14 @@ func _init(rotation: Vector3) -> void:
 # weed materials and write push0..2 to those exact objects.
 static func for_card(p: Node3D):
 	var copies := {}
+	var pilot: Node3D
 	var fish := false
 	for key in p.get_meta("grown", {}):
 		if String(key).begins_with("sea:fish_"): fish = true
-	for node: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
+	for node: Node3D in p.find_children("*", "Node3D", true, false):
+		if not node is GeometryInstance3D:
+			if node.has_method(&"sway_perch"): pilot = node
+			continue
 		var mat := node.material_override as ShaderMaterial
 		if not mat or not mat.shader: continue
 		if not copies.has(mat):
@@ -43,6 +48,7 @@ static func for_card(p: Node3D):
 		node.material_override = copies[mat]
 	if copies.is_empty(): return null
 	var motion := new(p.rotation)
+	motion._pilot = pilot
 	motion._materials.assign(copies.values())
 	return motion
 
@@ -56,6 +62,7 @@ func step(dt: float, p: Node3D, dragging: bool, spin_v: float) -> void:
 	var turn := Vector4(axis.x, axis.y, axis.z, p.position.y) if _moving else Vector4.ZERO
 	for mat in _materials:
 		mat.set_shader_parameter(&"hand_turn", turn)
+	if _pilot: _pilot.sway_perch(turn)
 
 # During a drag spin_v is the potential throw, even when the finger has
 # stopped. Measure the actual drag instead. After release ignore the card's

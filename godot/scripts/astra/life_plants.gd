@@ -293,7 +293,16 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
                 var tip := xf*vertices[0]
                 for v in xf*vertices:
                     if v.y>tip.y: tip=v
-                tips.append([tip,Vector3.UP,kind,obstacles.size()])
+                var site := [tip,Vector3.UP,kind,obstacles.size()]
+                if kind=="flowers" and Survey.enabled:
+                    # Preserve the planted stem axis and the exact vertex
+                    # weight from fungi_model for a possible landing.
+                    var up := xf.basis.y.normalized()
+                    var h := (tip-xf.origin).dot(up)/xf.basis.y.length()
+                    var sway: float = node.material_override.get_shader_parameter("sway")
+                    var flex := xf.basis.y.length()*smoothstep(0.10,1.0,h)*(0.16+sway)
+                    site.append(Vector4(up.x,up.y,up.z,flex))
+                tips.append(site)
                 used.append(row[0])
             if kind=="mushrooms": caps.append(xf)
             obstacles.append(xf*mm.mesh.get_aabb())
