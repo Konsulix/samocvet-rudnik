@@ -3,6 +3,9 @@ extends RefCounted
 
 const IDS := ["", "wolf", "bear", "alligator", "mouflon", "trex", "spoonbill", "ram",
     "longhorn", "musk_ox", "fox", "raven", "hornbill", "horse", "deer", "lion", "triceratops"]
+# The frill scan has no eye landmarks in its JSON.
+const FRILL_EYE := [0.225,-0.103,-0.003]
+const FRILL_RADIUS := 0.079
 const LIGHT := "res://assets/astra/skull_light.res"
 
 var verts := PackedVector3Array()

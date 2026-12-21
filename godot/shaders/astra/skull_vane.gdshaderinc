@@ -24,7 +24,7 @@ vec3 vane(vec3 n, vec3 eye, float x, float t, float phase, float size_k, float w
     } else if (bird==1) {
         vec3 flash = mix(vec3(0.30,0.021,0.29),vec3(0.005,0.34,0.25),smoothstep(0.36,0.94,shine+0.36*x-0.26*phase));
         pigment = ink+flash*(0.24+0.63*gloss);
-        pigment = mix(pigment,cream,smoothstep(0.79,0.85,t-0.39*u+phase*0.087));
+        pigment = mix(pigment,cream,smoothstep(0.77,0.85,t-0.41*u+phase*0.11));
     } else if (bird==2) {
         float arc = t+0.17*x*x+phase*0.043;
         float scallop = smoothstep(0.41,0.65,cos(14.5*(arc-0.87)));
@@ -42,7 +42,7 @@ vec3 vane(vec3 n, vec3 eye, float x, float t, float phase, float size_k, float w
         float fleck = cos(15.8*(t-0.083*u+0.012*notch)+phase*1.72);
         float streak = smoothstep(0.54,0.93,fleck+0.84*(1.0-u)-0.25*t);
         pigment = mix(vec3(0.51,0.245,0.068),cream,0.41*t+phase*0.41);
-        pigment = mix(pigment,vec3(0.14,0.062,0.021),streak);
+        pigment = mix(pigment,vec3(0.114,0.046,0.017),streak);
     }
     float quill = 1.0-smoothstep(0.014,0.055+min(0.12,0.44*fwidth(x)),u);
     float diffuse = max(0.0,dot(n,vec3(-0.54,0.68,0.49)));

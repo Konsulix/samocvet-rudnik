@@ -3,7 +3,7 @@
 // +Z towards the snout, even on vertical trophy scans. profile contains
 // the centre line (intercept, slope), forward limit and gum line.
 uniform mat3 to_coat;
-varying mat3 coat_to_view;
+uniform vec2 lower_gum;
 uniform vec4 profile;
 uniform vec4 socket;
 uniform float covert_scale;
@@ -42,7 +42,7 @@ vec3 shingles(vec3 n, vec3 eye, vec2 grid, float large, float field, vec3 across
     return occlusion*vane(normal,eye,x,t,phase,large,white);
 }
 
-vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw) {
+vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw, mat3 to_view) {
     if (jaw) q = hinge+close_jaw*(q-hinge);
     // Both brow horns are part of the cranium in this scan.
     if (shield && q.z>-0.15 && q.y>0.045+0.042*sin(23.0*q.x)-0.07*q.z) return vec4(0.0);
@@ -61,6 +61,17 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw) {
         depth *= (1.0-smoothstep(-0.69,0.19,rel.x/socket.w));
         if (depth>0.20) return vec4(vec3(0.026,0.018,0.031)*(0.18+sky*sky),0.55+0.45*depth);
     }
+    if (shield) {
+        // The scan has a shallow hollow below the horn. Follow its depth
+        // and tint the inner row of down, keeping the outer rim uneven.
+        float recess = clear+0.58*rel.x/socket.w+0.083*sin(58.0*q.z+24.0*q.y);
+        float bowl = 1.0-smoothstep(0.38,1.08,recess);
+        if (q.z<profile.z && bed<0.23) {
+            sky *= 1.0-0.88*bowl;
+            orbit_mask = 1.0;
+            if (bowl>0.89) return vec4(vec3(0.019,0.012,0.026)*(0.35+sky),1.0);
+        }
+    }
     float down = smoothstep(0.0,0.45*scale,q.z-socket.z-(vertical ? 0.18 : 0.085)*scale);
     float azimuth = atan(q.x,height+0.00001);
     float a = azimuth/6.2831853;
@@ -72,7 +83,16 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw) {
         float gum = mix(0.14,-0.23,smoothstep(-0.15,-0.04,q.z));
         coat *= 1.0-smoothstep(gum-0.022,gum,q.y);
     } else {
-        coat *= smoothstep(profile.w-0.024,profile.w+0.005,height);
+        float upper = smoothstep(profile.w-0.024,profile.w+0.005,height);
+        if (lower_gum.x<0.0) {
+            float gum = lower_gum.x+lower_gum.y*q.z;
+            float lower = 1.0-smoothstep(gum-0.023,gum,q.y);
+            // Merge at the hinge, leave a gap between the tooth rows.
+            float hinge_mask = 1.0-smoothstep(-0.16,0.04,q.z+0.027*sin(38.0*q.y));
+            upper = max(upper,max(lower,hinge_mask));
+            jaw = q.y<gum+0.06*(1.0-smoothstep(-0.18,0.0,q.z)) && !shield;
+        }
+        coat *= upper;
     }
     coat *= smoothstep(0.09,0.35,sky)*min(1.0,orbit_mask);
     coat *= 1.0-smoothstep(0.046,0.18,bed);
@@ -80,7 +100,7 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw) {
     // Straight rows across the bridge, swept towards the nape at the sides.
     // Increase the number of columns and rows near the face.
     float columns = mix(13.0,20.0,down);
-    float y = -z*7.9-2.6*max(0.0,(q.z-socket.z)/scale-0.14)
+    float y = -z*7.9+0.065*sin(17.0*azimuth-5.0*z)-2.6*max(0.0,(q.z-socket.z)/scale-0.14)
               +0.48*cos(azimuth*2.0)+0.13*sin(azimuth*6.0+z*2.0);
     float field = cos(7.5*z+1.26+0.76*cos(2.0*azimuth));
     vec2 grid = vec2(a*columns+0.19*sin(z*6.0+azimuth*3.0),y);
@@ -100,11 +120,11 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw) {
     float large = 1.0-down;
     if (ring>0.09 && !jaw) {
         float angle = atan(rel.y,rel.z+0.00001);
-        grid = vec2(angle*2.86479,around*2.32);
+        grid = vec2(angle*2.86479,around*2.32+0.12*sin(7.0*angle));
         large = 0.0;
         field = 0.55+0.28*sin(angle);
     }
     vec3 tangent = transpose(to_coat)*vec3(cos(azimuth),-sin(azimuth),0.0);
-    vec3 col = shingles(n,eye,grid,large,field,coat_to_view*tangent);
+    vec3 col = shingles(n,eye,grid,large,field,to_view*tangent);
     return vec4(col*(0.19+0.93*sky*sky)*(1.0-0.82*bed),coat);
 }

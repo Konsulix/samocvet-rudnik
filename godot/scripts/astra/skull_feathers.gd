@@ -9,13 +9,20 @@ const STEPS := 9
 # last row before the muzzle, scale relative to the wolf.
 const PROFILE := {
     "wolf":[0.12,-0.10,-0.158,0.37,1.0], "bear":[0.03,0.20,-0.22,0.46,1.12],
-    "alligator":[0.0,0.35,-0.083,0.46,0.91], "mouflon":[-0.05,0.28,-0.4,0.37,0.95],
+    "alligator":[0.0,0.35,0.008,0.415,0.91], "mouflon":[-0.05,0.28,-0.4,0.37,0.95],
     "trex":[0.09,-0.29,-0.19,0.42,1.16], "spoonbill":[-0.10,0.17,-0.18,-0.22,0.58],
     "ram":[0.06,0.23,-0.40,0.29,0.96], "longhorn":[0.0,0.20,-0.41,0.40,1.0],
     "musk_ox":[0.0,0.18,-0.49,0.34,0.94], "fox":[0.0,-0.19,-0.14,0.43,0.97],
     "raven":[0.052,0.13,-0.26,0.08,0.76], "hornbill":[0.0,0.09,-0.31,-0.09,0.78],
     "horse":[0.09,-0.14,-0.14,0.35,0.91], "deer":[0.0,0.31,-0.34,0.27,0.96],
     "lion":[0.03,0.04,-0.16,0.48,1.1], "triceratops":[-0.16,-0.15,-0.19,0.34,1.08]
+}
+# Lower gum height and slope on scans with both jaws in one mesh.
+const GUM := {
+    "trex":Vector2(-0.355,-0.30), "horse":Vector2(-0.204,0.19),
+    "alligator":Vector2(-0.247,0.24), "fox":Vector2(-0.218,0.025),
+    "bear":Vector2(-0.195,0.17), "lion":Vector2(-0.221,0.02),
+    "triceratops":Vector2(-0.307,-0.09)
 }
 var indices := PackedInt32Array()
 var mesh := preload("res://scripts/astra/batch.gd").new()
@@ -30,15 +37,16 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     var mount: bool = growth.lm.get("mount",false)
     var frame := Basis(Vector3.RIGHT,-PI*0.5) if mount else Basis.IDENTITY
     var pose := growth.basis*frame.transposed()
-    var eye: Array = growth.lm.get("eye_front",[0.27,-0.12,0.028])
+    var eye: Array = growth.lm.get("eye_front",Scan.FRILL_EYE)
     var socket := frame*Vector3(eye[0],eye[1],eye[2])
-    var radius := float(growth.lm.get("eye_r",0.087))
+    var radius := float(growth.lm.get("eye_r",Scan.FRILL_RADIUS))
     var profile: Array = PROFILE[g.beast]
     var scale_v: float = profile[4]
     var k: float = g.feather_k
     var rear := -0.56 if g.beast=="mouflon" else -0.69
     var reach := lerpf(rear,profile[3],minf(k/0.75,1.0))+maxf(0.0,k-0.75)*0.17
     skin.set_shader_parameter("bird",g.feather_pal)
+    skin.set_shader_parameter("lower_gum",GUM.get(g.beast,Vector2.ZERO))
     skin.set_shader_parameter("shield",g.beast=="triceratops")
     skin.set_shader_parameter("vertical",mount)
     skin.set_shader_parameter("socket",Vector4(socket.x,socket.y,socket.z,radius))

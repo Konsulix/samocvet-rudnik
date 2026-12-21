@@ -405,8 +405,8 @@ func _lining() -> void:
             _point(v,dir,r,r*_f(1.47,2.52))
 
 func _in_orbit(p: Vector3) -> bool:
-    var eye: Array = lm.get("eye_front",[0.27,-0.12,0.028])
-    var r := float(lm.get("eye_r",0.087))
+    var eye: Array = lm.get("eye_front",Scan.FRILL_EYE)
+    var r := float(lm.get("eye_r",Scan.FRILL_RADIUS))
     var delta := Vector3(absf(p.x)-eye[0],p.y-eye[1],p.z-eye[2])
     if g.beast=="raven": delta.x = maxf(0.0,delta.x)
     return delta.length_squared()<r*r*1.35
