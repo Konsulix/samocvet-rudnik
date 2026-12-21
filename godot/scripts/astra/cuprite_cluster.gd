@@ -235,9 +235,49 @@ func _grain(p: Vector3, r: float, basis: Basis) -> void:
     var s := Vector3(_f(0.72,1.18),_f(0.87,1.51),_f(0.81,1.14))*r
     Crystal.grain(grains,100+grains.positions.size()/24,p,basis,s,_f(0.34,0.98),rng.randf())
 
+# Find the foot of the original growth, independent of later damage.
+# This stays fixed when a player compares the same stone at different
+# integrities. A plate can overhang the rock without touching it here.
+func _clearance(p: Vector3) -> float:
+    var closest := 1.0
+    for gem in gems:
+        var q := gem.local(p).abs()
+        var cube := maxf(q.x,maxf(q.y,q.z))-1.0
+        var oct := (q.x+q.y+q.z-gem.intercept)*0.57735
+        var scale_v := minf(gem.extent.x,minf(gem.extent.y,gem.extent.z))
+        closest = minf(closest,maxf(cube,oct)*scale_v)
+    return closest
+
+func _seam(side: float) -> void:
+    var best := -INF
+    var found := Vector3.ZERO
+    var span := _f(0.101,0.178)
+    for i in 28:
+        var p := bed.ledge(side*bed.size.x*_f(0.04,0.79),bed.size.z*_f(0.16,0.76))
+        var tip := p+frame.y*span
+        var gap := _clearance(tip)
+        var score := -3.2*absf(gap-0.09)+0.26*p.z+_f(0.,0.17)
+        if gap<0.0: score+=gap*5.0
+        if score>best:
+            best = score
+            found = frame.transposed()*p
+    var angle := _f(-0.74,0.68)
+    var drift := Vector2.from_angle(angle)
+    var rot := _turn(_angle())
+    var width_v := _f(1.05,1.98)
+    bed.shade(frame*found,span*1.54)
+    for i in rng.randi_range(16,32):
+        var t := _f(-1.0,1.0)
+        var v := _f(-0.8,0.86)
+        var offset := (drift*t*width_v+drift.orthogonal()*v)*span
+        var foot := bed.ledge(found.x+offset.x,found.z+offset.y)
+        var r := span*(1.12-0.58*absf(t)-0.25*absf(v))*_f(0.28,1.18)
+        var axis := rot*Basis.from_euler(_angle()*_f(0.17,0.91))
+        _grain(foot+frame.y*r*_f(0.11,0.37),r,axis)
+
 func _skirt(sd: int) -> void:
     rng.seed = sd ^ 0x37b528d
-    var groups := rng.randi_range(3,8)
+    var groups := rng.randi_range(2,6)
     for k in groups:
         var gem := gems[rng.randi_range(0,mini(4,gems.size()-1))]
         var home := frame.transposed()*gem.center
@@ -256,6 +296,9 @@ func _skirt(sd: int) -> void:
             var foot := bed.ledge(x+2*t*span*cos(a),z+t*span*sin(a))
             var radius := span*_f(0.31,1.05)*(1.0-0.62*t)
             _grain(foot+frame.y*radius*_f(0.04,0.44),radius,rot*Basis.from_euler(_angle()*0.63))
+    var side := -1. if rng.randf()<0.5 else 1.
+    if rng.randf()<0.87: _seam(side)
+    if rng.randf()<0.52: _seam(-side)
 
 func emit() -> Batch:
     var batch := Batch.new()

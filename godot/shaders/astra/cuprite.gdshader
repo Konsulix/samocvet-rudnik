@@ -106,7 +106,7 @@ vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat
         flame += (front+0.49*second)*1.13;
         through *= 1.0+0.67*front;
     }
-    vec3 ruby = mix(vec3(1.48,0.009,0.0105),vec3(2.07,0.074,0.013),clamp(flame-0.41,0.,1.));
+    vec3 ruby = mix(vec3(1.19,0.003,0.009),vec3(2.14,0.079,0.013),clamp(flame-0.41,0.,1.));
     return ruby*through*(0.54+flame*0.66);
 }
 
@@ -173,34 +173,41 @@ void fragment() {
     float ground = smoothstep(0.11,0.92,-dot(rot*up,refl)-0.31*height);
     if (!guest) sky = mix(sky,host*(0.43+cloud*0.43),ground*0.77);
 
-    vec3 body = vec3(0.095,0.0036,0.0085);
+    vec3 body = vec3(0.090,0.0032,0.0085);
     float silver = 0.119;
     if (variety==1) {
-        body = vec3(0.055,0.005,0.009);
-        silver = 0.201;
+        body = vec3(0.036,0.005,0.011);
+        silver = 0.184;
     } else if (variety==2) {
         body = vec3(0.158,0.006,0.005);
         silver = 0.081;
     }
     float light = clamp(0.65+0.34*n.y-0.27*n.x+0.24*f,0.24,1.41);
     float relief_v = clamp(1.0+0.54*(etch.a-0.72)+0.29*(layer.a-0.69)-0.39*pits+0.49*(fleck.r-0.5)*wear,0.26,1.38);
-    body *= light*(0.47+cloud*0.87+0.14*f+0.51*scar);
+    body *= light*(0.35+cloud*0.94+0.19*f+0.34*scar);
     vec3 steel = vec3(0.93,0.967,1.025)*silver;
     steel = mix(steel,vec3(0.64),fresnel);
     steel *= (1.0-0.44*weather+0.23*bevel-0.39*scar);
-    vec3 reflection = sky*steel;
+    vec3 reflection = sky*steel*(0.76+0.26*f+0.13*layer.a);
     float contact = guest ? 1.0 : mix(0.27,1.,smoothstep(-0.051,0.102,height));
     vec3 fire = vec3(0.0);
     float coat = 0.;
     vec3 paint = vec3(0.);
+    vec3 eye = to_axes(spin,transpose(rot)*VIEW);
     if (!main) {
-        // Microscopic satellites and cage ribs get the inexpensive path.
-        float rim = pow(1.0-angle,2.7);
-        fire = vec3(0.39,0.004,0.002)*rim;
-        body *= 0.75+0.4*UV.y;
+        // The inverse axis lengths of a tiny {111} crystal are encoded
+        // by its local normal. A single chord avoids any neighbour loop.
+        if (id>=100) {
+            float distance_in = chord(cell,-eye*abs(normal_local),id);
+            fire = vec3(0.78,0.003,0.005)*exp2(-distance_in*3.97)*(0.27+0.77*UV.y);
+        } else {
+            fire = vec3(0.28,0.003,0.004)*pow(1.0-angle,2.7);
+        }
+        float patina = smoothstep(0.29,0.89,cloud+0.25*wear-0.47*height);
+        reflection *= (0.53+0.72*UV.y)*(1.-0.51*patina);
+        body = mix(body*(0.55+0.74*UV.y),host*0.29,0.71*patina);
     } else {
         contact *= mix(0.108,1.,separation(site,id));
-        vec3 eye = to_axes(spin,transpose(rot)*VIEW);
         fire = transmitted(eye,normal_local,id,height,cloud,0.21+0.29*cloud);
         if (halls && id<2 && angle>0.31) {
             vec3 hall = gallery(mix(reflect(-VIEW,NORMAL),refl,0.21),offset,cloud);
