@@ -8,8 +8,8 @@ const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const STONE := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const CHIPS := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
 const GRIT := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
-const BASE := [Vector3(0.158,0.054,0.018),Vector3(0.236,0.172,0.105),Vector3(0.056,0.046,0.041)]
-const FRESH := [Vector3(0.34,0.158,0.069),Vector3(0.45,0.375,0.287),Vector3(0.108,0.125,0.141)]
+const BASE := [Vector3(0.102,0.032,0.012),Vector3(0.179,0.122,0.073),Vector3(0.063,0.052,0.041)]
+const FRESH := [Vector3(0.321,0.167,0.078),Vector3(0.47,0.407,0.339),Vector3(0.125,0.148,0.159)]
 const TYPES := ["ironstone","marl","shale"]
 const SCALE := 32.0
 const SIDE := 128
@@ -67,21 +67,24 @@ func _surface(p: Vector3) -> Vector3:
     var detail := relief.get_noise_3dv(p*3.35)
     var tooth := relief.get_noise_3dv(p*8.15)
     var split := u.dot(breakage)+0.23*sin(phase)+0.087*major
-    var terrace := smoothstep(-0.115,0.004,split)-0.50
+    var terrace := smoothstep(-0.116,-0.032,split)-0.50
     var strata := p.y+Vector2(p.x,p.z).dot(strike)+0.055*major
     var nick := 1.0-smoothstep(0.012,0.28,absf(sin(phase+strata*12.3)))
     var exposed := smoothstep(0.38,1.05,r)
     var side := exposed*(0.62+0.38*smoothstep(0.0,0.25,d))
-    var ridge := -0.084*absf(split)-0.093*maxf(0.0,r-0.44)+0.073*terrace
+    var branch := u.dot(breakage.orthogonal())+0.371*split+0.28*cos(phase)
+    var step := smoothstep(0.26,0.39,branch+0.092*major)
+    var ridge := -0.128*absf(split)-0.12*maxf(0.0,r-0.44)+0.124*terrace
+    ridge += (0.46-step)*0.103*exposed
     var bottom := smoothstep(0.51,0.95,d)
     var upper := 1.0-smoothstep(0.04,0.54,d)
-    var rough := 0.085*major+0.053*detail+0.017*tooth
+    var rough := 0.094*major+0.047*detail+0.024*tooth
     var flat := 1.0
     if sun: flat=lerpf(0.19,1.0,smoothstep(0.59,1.01,r)+bottom*(1.0-smoothstep(0.59,1.01,r)))
-    var cut := (0.86*rough-0.065*nick-0.046*(1.0-smoothstep(0.0,0.115,absf(split))))*side
+    var cut := (1.03*rough-0.078*nick-0.075*(1.0-smoothstep(0.0,0.115,absf(split))))*side
     p.x+=u.x*cut
     p.z+=u.y*cut
-    p.y+=flat*(ridge*upper+rough*(0.84+0.43*bottom)-0.041*nick*side+bottom*0.14*split)
+    p.y+=flat*(ridge*upper+rough*(0.84+0.53*bottom)-0.037*nick*side+bottom*(0.144*split-0.082*step))
     return frame*p
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
