@@ -33,3 +33,7 @@ By 1500 seeds per species: garnet 8.0%, gold 7.8%, pyrite 7.6%, smoky 7.2%, fluo
 alexandrite 4.5%, calcite 4.4%, amethyst2 2.1%. The owner's rule: **no more than 5% on any species** — thin those
 above 5% down to 5%; leave those below as they are. One shared place if you can, without shifting the random
 streams of the other genes (thin it with its own roll). Report the new shares on the same 1500 seeds.
+Note: the owner sees the anomaly (the ball with tendrils inside) on about a quarter of the stones in play, far
+above these chip counts. Count by what is drawn, not by the chip: the anomaly look may be drawn without the
+"anomaly" key (another gene, a phantom style, a core, the admin path, the game wrapper). Find every path that draws
+it and make the drawn share ≤5% per species; report how you counted.
