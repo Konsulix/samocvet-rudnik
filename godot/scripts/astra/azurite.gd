@@ -4,6 +4,7 @@ extends RefCounted
 
 const TITLE := "Azurite"
 const INCLUDE_MALACHITE := true
+const Blades := preload("res://scripts/astra/azurite_blades.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
@@ -63,3 +64,38 @@ static func genes(seed_v: int) -> Dictionary:
         if key=="limonite": out[key]="Limonite stains"
         elif not form in [Habit.SUN,Habit.ROSES,Habit.SPINDLE]: out[key]="Druzy coat"
     return out
+
+# Local +Y is the host normal. The lower ends cross y=0, so that a guest
+# placed on a measured slot has a buried heel, even on a sloping host.
+static func companion_piece(seed_v: int, size: float) -> Node3D:
+    var root := Node3D.new()
+    root.name = TITLE
+    var stream := RandomNumberGenerator.new()
+    stream.seed = seed_v ^ 0x594e73e
+    var pack := Blades.new(seed_v,{},100)
+    var sign_x := -1.0 if stream.randf()<0.5 else 1.0
+    var radius := maxf(size,0.001)
+    var leaders := stream.randi_range(5,9)
+    var spread := stream.randf_range(0.25,0.64)
+    var turn_v := stream.randf_range(-PI,PI)
+    var cant := stream.randf_range(-0.15,0.29)
+    for i in leaders:
+        var a := i*2.39+turn_v
+        var t := float(i)/float(leaders-1)
+        var offset := Vector3(cos(a)*sign_x,0.0,sin(a))*sqrt(t)
+        var start := offset*0.39-Vector3.UP*0.16
+        var lean := offset*spread+Vector3(sign_x*cant*(1.0-t),1.0,-0.076)
+        var frame := Basis(Quaternion(Vector3.UP,lean.normalized()))*Basis(Vector3.UP,stream.randf_range(-0.74,0.74))
+        var h := (1.53-0.97*sqrt(t))*stream.randf_range(0.78,1.15)
+        var w := (0.289-0.158*t)*stream.randf_range(0.82,1.13)
+        pack.tablet(start*radius,frame,h*radius,w*radius,w*radius*stream.randf_range(0.34,0.64))
+    for i in 31:
+        var dir := Vector2.from_angle(stream.randf_range(-PI,PI))*stream.randf_range(0.28,0.63)
+        var base := Vector3(dir.x,-0.089,dir.y)*radius
+        var turn := Basis.from_euler(Vector3(dir.y,stream.randf_range(-PI,PI),-dir.x))
+        var w := radius*stream.randf_range(0.044,0.119)
+        pack.grain(base,turn,radius*stream.randf_range(0.15,0.45),w,w*stream.randf_range(0.37,0.79))
+    var mat := pack.material(Vector3.UP,{}, {})
+    mat.set_shader_parameter("unit_size",radius)
+    pack.mesh.finish(root,TITLE,mat,"crystal")
+    return root
