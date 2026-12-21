@@ -641,6 +641,15 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("skull_inv"):
+		# (astra-skulls) Astra's feathered skulls in the inventory: `-- save=skull_inv screen=stones skull_inv`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("skull_wolf", "amethyst", [203, 273, 296, 1889, 997, 289])
+		Admin.astra_add("skull_ram", "amethyst", [1502, 864, 163, 1199, 1231, 1889])
+		Admin.astra_add("skull_raven", "amethyst", [1426, 1231, 175, 1502])
+		Admin.astra_add("skull_triceratops", "amethyst", [1199, 1889, 525])
+		Admin.astra_add("skull_deer", "amethyst", [1502, 740, 286])
+		Admin.astra_add("skull_human", "amethyst", [150, 110, 1068, 407])
 	if args.has("astra_inv"):
 		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
