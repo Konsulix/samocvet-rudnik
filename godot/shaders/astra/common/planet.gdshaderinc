@@ -222,11 +222,15 @@ vec3 orb_polish(vec3 pigment,vec3 n,vec3 d,vec3 grains,float gloss,float metal) 
     return out_light;
 }
 
+// Hosts supply sigma times the full optical path, in base-2 units.
+// Only the part in front of this hit tints it. Zero gives neutral glass.
+const float PLANET_GLASS_TINT = 0.32;
 vec3 planet_filter(vec3 optical,float front,float limit) {
-    return exp2(-min(vec3(1.3),max(optical,vec3(0.0))*0.28*max(front,0.0)/max(limit,0.001)));
+    vec3 tau = max(optical,vec3(0.0))*clamp(front/max(limit,0.001),0.0,1.0);
+    return mix(vec3(1.0),exp2(-tau),PLANET_GLASS_TINT);
 }
 
-// Offset the same refracted ray, then depth-test against Earth and
+// Offset the same viewing ray, then depth-test against Earth and
 // the far facet. Distances are still in Earth radii.
 float moon_trace(inout vec3 body,vec3 p,vec3 d,float limit,float earth_front,vec3 optical) {
     vec3 origin = p-moon_center;
@@ -290,11 +294,10 @@ float prominence(inout vec3 body,vec3 closest,vec3 d,vec3 tint) {
 
 float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float reach,vec3 orb_optical) {
     vec3 p = (site_p-orbit.xyz)/orbit.w;
-    // The thin luminous inclusion has a weaker index contrast than
-    // the rear wall. Preserve the facet displacement and depth limit.
-    // At full displacement a facet junction can split the small Moon in two.
+    // All facets share one line of sight to the inclusion. Bending this
+    // ray separately at each facet produced duplicate limbs and highlights.
     bool pair = planet_id==4 && dot(moon_center,moon_center)>0.0;
-    vec3 d = normalize(mix(straight,bent,pair || planet_id==1 ? 0.065 : 0.34));
+    vec3 d = normalize(straight);
     float orb_limit = reach/orbit.w;
     float t = -dot(p,d);
     vec3 orb_near_p = p+clamp(t,0.0,orb_limit)*d;
@@ -333,7 +336,7 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
             float shade = smoothstep(1.19,1.36,hit)*(1.0-smoothstep(1.86,2.06,hit));
             sphere *= 1.0-0.37*step(0.0,along)*shade;
         }
-        body = mix(body,orb_filter_v*sphere+body*0.032,orb_cover);
+        body = mix(body,orb_filter_v*sphere,orb_cover);
     }
     if (planet_id==1 && t<orb_limit && r<1.42 && solar_flare.z>0.0) {
         float loop_cover = prominence(body,orb_near_p,d,orb_filter_v);
@@ -362,7 +365,7 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
                     mica += vec3(1.9,1.63,1.25)*glint;
                     float along = max(0.0,-dot(point_ring,ORB_KEY));
                     mica *= 0.38+0.62*smoothstep(0.91,1.09,length(point_ring+along*ORB_KEY));
-                    body = mix(body,mica*orb_filter_v,rings);
+                    body = mix(body,mica*planet_filter(orb_optical,plane,orb_limit),rings);
                 }
                 orb_cover = max(orb_cover,rings);
             }
