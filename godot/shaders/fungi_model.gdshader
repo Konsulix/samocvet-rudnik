@@ -14,6 +14,7 @@ uniform float sat = 1.0;
 uniform float rough = 0.55;
 uniform float glow = 0.0;
 uniform float sway = 0.0;   // (the flowers, SpecFlora: the top leans to and fro, each plant to its own beat — the instance's alpha)
+uniform float perch_time = -1.0; // share the clock with a butterfly's feet on a moving flower
 uniform float back_k = 1.0;   // (how much light comes through from behind: a petal's full, a crab's shell or a sea shell little)
 // (the sea's weed, SpecReef: the small fish swimming through it push it aside — where each fish is (world) and how wide:
 // w 0 for none)
@@ -85,8 +86,9 @@ void vertex() {
 		float h = VERTEX.y * VERTEX.y;
 		float tip = smoothstep(0.10, 1.0, VERTEX.y);
 		VERTEX += hand_bend(MODEL_MATRIX, VERTEX, vec3(0.0, 1.0, 0.0), tip * (0.16 + sway));
-		VERTEX.x += (sin(TIME * 1.15 + ph) + 0.4 * sin(TIME * 2.7 + ph * 1.7)) * sway * h;
-		VERTEX.z += cos(TIME * 0.9 + ph * 1.3) * sway * 0.7 * h;
+		float t = perch_time < 0.0 ? TIME : perch_time;
+		VERTEX.x += (sin(t * 1.15 + ph) + 0.4 * sin(t * 2.7 + ph * 1.7)) * sway * h;
+		VERTEX.z += cos(t * 0.9 + ph * 1.3) * sway * 0.7 * h;
 		// (a fish passing: the stalk bends away from it, the more the higher up it — its foot stays in the rock)
 		vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 shove = vec3(0.0);

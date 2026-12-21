@@ -49,6 +49,7 @@ static func for_card(p: Node3D):
 	if copies.is_empty(): return null
 	var motion := new(p.rotation)
 	motion._pilot = pilot
+	if pilot: pilot.bind_perches(copies)
 	motion._materials.assign(copies.values())
 	return motion
 

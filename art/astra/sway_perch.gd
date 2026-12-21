@@ -20,7 +20,7 @@ func contact(pilot, point: Vector3) -> Array:
                 var dist := (xf * vertex).distance_to(point)
                 if dist < best:
                     best = dist
-                    result = [xf, vertex, n.material_override]
+                    result = [xf, vertex, n.material_override, mm.get_instance_color(j).a]
     print("SCAN gap ", best)
     assert(best < 0.00005)
     return result
@@ -29,7 +29,7 @@ func shifted(pilot, scan: Array) -> Vector3:
     var xf: Transform3D = scan[0]
     var v: Vector3 = scan[1]
     var mat: ShaderMaterial = scan[2]
-    var turn: Vector4 = mat.get_shader_parameter("hand_turn")
+    var turn: Vector4 = mat.get_shader_parameter("hand_turn") if pilot._turn != Vector4.ZERO else Vector4.ZERO
     var world: Transform3D = pilot.global_transform * xf
     var r := world * v - Vector3.UP * turn.w
     var b := world.basis
@@ -37,7 +37,10 @@ func shifted(pilot, scan: Array) -> Vector3:
     var local := b.transposed() * lag / b.y.length()
     local.y = 0.0
     var flex := smoothstep(0.10, 1.0, v.y) * (0.16 + float(mat.get_shader_parameter("sway")))
-    return xf * (v + local * flex)
+    var t: float = mat.get_shader_parameter("perch_time")
+    var ph: float = scan[3] * 40.0
+    var ambient := Vector3(sin(t * 1.15 + ph) + 0.4 * sin(t * 2.7 + ph * 1.7), 0, cos(t * 0.9 + ph * 1.3) * 0.7)
+    return xf * (v + local * flex + ambient * v.y * v.y * float(mat.get_shader_parameter("sway")))
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
@@ -64,10 +67,11 @@ func run() -> void:
         var scan := contact(pilot, point)
         v.hold = true
         v.spin_v = 0.0
-        v.live.rotation.y = atan2(-point.x, point.z) - 0.25
-        v._process(DT)
+        v.live.rotation.y = atan2(-point.x, point.z)
         var cam: Camera3D = v.studio.cam
         cam.look_at(pilot.global_transform * (point + Vector3.UP * pilot.wings * 0.25))
+        v.live.rotation.y -= 0.25
+        v._process(DT)
         cam.fov = 13.0
         for j in 4:
             v.studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -75,6 +79,8 @@ func run() -> void:
         var max_gap := 0.0
         var travel := 0.0
         var launch := -1
+        var strip := Image.create_empty(1456, 480, false, Image.FORMAT_RGB8)
+        strip.fill(Color("101923"))
         for i in 46:
             if i in [0, 27]:
                 var touch := InputEventScreenTouch.new()
@@ -88,18 +94,22 @@ func run() -> void:
             v._process(DT)
             pilot.update_pose(DT)
             if i < 22: assert(fly.state == fly.SIT)
-            if fly.state == fly.SIT and i >= 3:
+            if fly.state == fly.SIT:
                 var foot: Vector3 = fly.position - Vector3.UP * pilot.wings * pilot.FEET[fly.kind]
                 max_gap = maxf(max_gap, foot.distance_to(shifted(pilot, scan)))
                 travel = maxf(travel, foot.distance_to(point))
             if fly.state == fly.OFF and launch < 0: launch = i
             v.studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
             await RenderingServer.frame_post_draw
-            if i in [2, 6, 14, 21, 24, 26, 28, 31]:
+            var panel := [2, 6, 24].find(i)
+            if panel >= 0:
                 var snap: Image = v.studio.vp.get_texture().get_image()
-                assert(snap.save_png(args[0].path_join("fly_%s_%d.png" % [tag, i])) == OK)
+                snap.convert(Image.FORMAT_RGB8)
+                strip.blit_rect(snap, Rect2(125, 200, 480, 480), Vector2i(panel * 488, 0))
         print("PERCH ", tag, " ", fly.kind, " gap ", max_gap, " travel ", travel, " launch ", launch, " state ", fly.state)
         assert(travel > 0.001 and max_gap < 0.00005 and launch in range(22, 27))
         assert(fly.state == fly.FLY)
+        assert(strip.save_png(args[0].path_join("perch_%s.png" % tag)) == OK)
         v.free()
+        await process_frame
     quit()

@@ -39,6 +39,7 @@ var arc := Vector3.ZERO
 var yaw := 0.0
 var air := 0.0
 var _stems := {}
+var _clocks: Array[ShaderMaterial] = []
 var _turn := Vector4.ZERO
 var _startled := false
 
@@ -108,24 +109,41 @@ func plan() -> void:
 func _process(dt: float) -> void:
     update_pose(minf(dt,0.05))
 
+func bind_perches(copies: Dictionary) -> void:
+    # Only the materials supporting a landing share the pilot's clock.
+    # The same flower can appear several times on one circuit.
+    for point: Vector3 in _stems.keys():
+        var stem: Dictionary = _stems[point]
+        if not copies.has(stem.mat):
+            _stems.erase(point)
+            continue
+        var mat: ShaderMaterial = copies[stem.mat]
+        if mat not in _clocks: _clocks.append(mat)
+        var pose: Transform3D = stem.pose
+        var tip: Vector3 = pose.affine_inverse()*point
+        var sway: float = mat.get_shader_parameter("sway")
+        stem.flex=smoothstep(0.10,1.0,tip.y)*(0.16+sway)
+        stem.wind=tip.y*tip.y*sway
+
 func sway_perch(turn: Vector4) -> void:
     _turn=turn
-    if fly.state==fly.SIT and _stems.has(fly.spot[0]) and absf(turn.y)>0.36:
+    if fly.state==fly.SIT and _stems.has(fly.spot[0]) and Vector3(turn.x,turn.y,turn.z).length()>0.36:
         # End the rest. The usual departure starts at this exact flower.
         clock=duration+rest
         _startled=true
 
-# Mirror hand_bend only at the occupied vertex. The planted scans have
-# uniform scale. Project off their stem in specimen space, where the
-# flight path and the feet are defined.
+# Mirror fungi_model's two bends only at the occupied vertex.
 func _perch_offset(point: Vector3) -> Vector3:
-    var stem: Vector4 = _stems[point]
+    var stem: Dictionary = _stems[point]
+    var basis_local: Basis = stem.pose.basis
+    var b := global_basis*basis_local
     var r := global_transform*point - Vector3.UP*_turn.w
     var lag := r.cross(Vector3(_turn.x,_turn.y,_turn.z))/sqrt(0.36+r.length_squared())
-    # The shader removes the whole model scale before applying flex.
-    # Here stem.w already includes the size of the planted scan.
-    var local := global_basis.transposed()*lag/global_basis.y.length()
-    return local.slide(Vector3(stem.x,stem.y,stem.z))*stem.w
+    var local := b.transposed()*lag/b.y.length()
+    local.y=0.0
+    var ph: float = stem.phase
+    var breeze := Vector3(sin(age*1.15+ph)+0.4*sin(age*2.7+ph*1.7),0,0.7*cos(age*0.9+ph*1.3))
+    return basis_local*(local*stem.flex+breeze*stem.wind)
 
 func gate(i: int) -> Vector3:
     var g: Vector3 = sites[i][0]+sites[i][1]*wings*0.34
@@ -155,6 +173,7 @@ func location(t: float) -> Vector3:
 
 func update_pose(dt: float) -> void:
     age+=dt
+    for mat in _clocks: mat.set_shader_parameter(&"perch_time",age)
     clock+=dt
     if clock>=duration+rest:
         clock-=duration+rest
@@ -201,7 +220,7 @@ func update_pose(dt: float) -> void:
     # Put the lowest foot on the chosen interior point, even when the
     # model origin is behind its legs. Recenter before the first full beat.
     var settle := 1.0-smoothstep(0.14,0.42,room/wings)
-    if settle>0.0 and _turn!=Vector4.ZERO and _stems.has(fly.spot[0]):
+    if settle>0.0 and not _clocks.is_empty() and _stems.has(fly.spot[0]):
         at+=_perch_offset(fly.spot[0])*settle
     fly.pos=at
     fly.position=at
