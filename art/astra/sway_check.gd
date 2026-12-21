@@ -33,5 +33,11 @@ func _init() -> void:
             last = motion.response(dt, r, true, 9.0)
             assert(last.length() <= 0.60001)
         assert(last.x > 0.0 and last.y > 0.0)
+        var spin := 9.0
+        for i in 6 * fps:
+            spin += (0.45 - spin) * dt * 1.2
+            r.y += spin * dt
+            last = motion.response(dt, r, false, spin)
+        assert(spin > 0.45 and last == Vector2.ZERO)
         print("SWAY ", fps, " Hz peak ", peak, " return ", rebound)
     quit()

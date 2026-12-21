@@ -24,6 +24,7 @@ func run() -> void:
     var bridge = load("res://scripts/astra/our_life.gd")
     bridge.forced = true
     bridge.kinds = ["fern", "flowers", "fungi"]
+    if args.has("ground"): bridge.kinds = ["fern", "flowers", "fungi", "moss", "lichen"]
     for tag in args:
         if not tag.begins_with("astra") and not tag.begins_with("game") and not tag.begins_with("ammonite") and not tag.begins_with("trilobite"): continue
         var sd := tag.to_int()
@@ -42,6 +43,9 @@ func run() -> void:
             root.add_child(v)
             v.set_process(false)
             await v.show_spec(spec.duplicate(true))
+            # Keep the independent bubbles and animals on the same frame
+            # while the second card builds. Shader TIME stays live.
+            if args.has("movie"): v.live.process_mode = Node.PROCESS_MODE_DISABLED
             v.studio.vp.size = Vector2i(PX, PX)
             v.studio.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
             views.append(v)
@@ -54,6 +58,15 @@ func run() -> void:
             return
         var mats: Array = test._life_sway._materials
         for mat in mats: print("BATCH ", mat.shader.resource_path, " ", mat.get_shader_parameter("sway"))
+        for n in test.live.find_children("*", "MultiMeshInstance3D", true, false):
+            var group: String = n.get_meta("gene", "")
+            if group in ["mushrooms", "lichen"]: assert(n.material_override not in mats)
+            if n.multimesh.instance_count == 0: continue
+            var pack: String = n.multimesh.mesh.resource_path.get_file()
+            if pack.begins_with("fern_") or group == "flowers": assert(n.material_override in mats)
+            if pack.begins_with("moss_"): assert(n.material_override not in mats)
+        if args.has("movie"):
+            for v in views: v.live.process_mode = Node.PROCESS_MODE_INHERIT
         for j in 5: await RenderingServer.frame_post_draw
         var stream: FileAccess
         if args.has("movie"):
@@ -78,4 +91,5 @@ func run() -> void:
                         assert(snap.save_png(args[0].path_join("%s_%d_%d.png" % [tag, i, j])) == OK)
         if stream: stream.close()
         for v in views: v.free()
+        await process_frame
     quit()

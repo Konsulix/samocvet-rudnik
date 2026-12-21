@@ -62,7 +62,10 @@ func step(dt: float, p: Node3D, dragging: bool, spin_v: float) -> void:
 # automatic return to its front, the 0.45 rad/s drift and the slight nod.
 func response(dt: float, rotation: Vector3, dragging: bool, spin_v: float) -> Vector2:
 	if dt <= 0.0: return Vector2.ZERO
-	var yaw := angle_difference(_previous.y, rotation.y) / dt if dragging else signf(spin_v) * maxf(absf(spin_v) - 0.45, 0.0)
+	# A forward throw approaches 0.45 asymptotically. Leave a dead band
+	# so it stops writing uniforms even on high-refresh screens.
+	var yaw := signf(spin_v) * maxf(absf(spin_v) - 0.50, 0.0)
+	if dragging: yaw = angle_difference(_previous.y, rotation.y) / dt
 	var pitch := (rotation.x - _previous.x) / dt
 	_previous = rotation
 	pitch = signf(pitch) * maxf(absf(pitch) - 0.09, 0.0)
