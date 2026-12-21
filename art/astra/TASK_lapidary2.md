@@ -5,8 +5,7 @@ rules and the economy, the way in and out, the iPhone `plain_material()` rule, n
 
 The owner saw round 1 (`lapidary_check.png`, `lapidary_cut.mp4`): **the direction is right** — the stone seating on
 the steel, the contact sparks and the slurry, the gauge, the finale. Now he wants it **richer and of higher quality**.
-Round 1 took you 25 minutes and you scored yourself 8.5/10 — that was too kind. This time use the time: work up to
-4 hours, judge every frame at phone size and at 100% crop as if a picky art director looks at it, and score honestly.
+Round 1 took you 25 minutes and you scored yourself 8.5/10 — that was too kind. Judge every frame at phone size and at 100% crop as if a picky art director looks at it, and score honestly.
 
 What I (the reviewer) see as weakest, in order — start here, then go further on your own:
 1. **The rough crystal reads as light plastic.** A rough gem stone has a skin: frosted / etched / water-worn faces,
@@ -22,8 +21,7 @@ What I (the reviewer) see as weakest, in order — start here, then go further o
    stroke and spin away, water drops, the contact patch glowing/wet. Sparks and swarf with variety, not one puff.
    Perfect / Good / chip should feel different in the stone and the wheel, not only in the label.
 4. **Light and frame.** The bench is warm wood with one lamp; use it: a key light that makes the stone glitter, a
-   rim light, soft contact shadow, maybe a little depth of field on the background. The ghost hand on the crank is
-   hardly visible while grinding — the owner liked the hand; keep it in the scene's life during cutting.
+   rim light, soft contact shadow, maybe a little depth of field on the background. (Changed by the owner: no requirement about the ghost hand at all.)
 5. **The finale and the card gem** — a little more ceremony and polish (the gem's own sparkle, the light sweeping,
    the seal), and the gem on the card must look as rich as on the bench.
 6. Small polish anywhere it looks cheap: HUD plate, the cut-choice tiles, typography spacing, the gauge.
@@ -35,5 +33,9 @@ Deliver like round 1: Russian report `art/astra/REPORT_lapidary2.md` (what chang
 table before/after against round 1's numbers), a sheet `art/astra/lapidary2_check.png` (three rows: before round 1,
 round 1, round 2 — same moments: choosing, the rough on the wheel, grinding a facet, a chip, the finale, the card;
 plus a 100% crop of the rough stone and of the finished gem on a pale stone and on a dark one), and a video
-`art/astra/lapidary2_cut.mp4` of one whole cut (round 1 / round 2 side by side). Commit after each step. Hard stop
-4 hours after you start.
+`art/astra/lapidary2_cut.mp4` of one whole cut (round 1 / round 2 side by side). Commit after each step.
+
+**OWNER CHANGE: remove the small brass mirror / window with the ghost hand during grinding (commit 80993c91) — he does not want it. There is no requirement to keep the hand in frame.**
+
+**TIME LIMIT (changed by the owner): one hour in total, started 18:02. At 18:45 stop improving and make the
+report, the sheet and the video; be done by 19:05. Do not polish tiny details endlessly — the big items first.**
