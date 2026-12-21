@@ -30,6 +30,27 @@ func _init(sd: int, base: Bed, gems: Batch, extras: Array) -> void:
 func front(p: Vector3) -> bool:
     return cover.intersect_segment(p*SCALE,EYE*SCALE).is_empty() and bed.ground.intersect_segment(p*SCALE,EYE*SCALE).is_empty()
 
+# Bake the angular extent of the overhang onto the rock while the CPU
+# index is live. Both sides of a shared edge take the identical sample.
+func shade() -> void:
+    var remembered := {}
+    var casts := PackedVector3Array()
+    for d: Vector3 in [Vector3(-0.88,1,0.44),Vector3(-0.42,1,-0.23),Vector3(0.13,1,0.36),
+            Vector3(0.75,1,0.46),Vector3(0.13,1,-0.84)]:
+        casts.append((bed.frame*d).normalized()*(SCALE*1.12))
+    var positions := bed.rock.positions
+    for i in bed.top_count+bed.lip.size()*30:
+        var p := positions[i]
+        if not remembered.has(p):
+            var value := 1.0
+            for ray in casts:
+                var hit := cover.intersect_segment(p*SCALE,p*SCALE+ray)
+                if not hit.is_empty():
+                    var gap := p.distance_to(hit.position/SCALE)
+                    value -= 0.175*(1.0-smoothstep(0.05,1.12,gap))
+            remembered[p] = value
+        bed.rock.tints[i].a = remembered[p]
+
 func publish(obj: Node3D) -> void:
     var rock := bed.rock
     var lip := PackedVector2Array()

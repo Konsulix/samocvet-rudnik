@@ -54,9 +54,10 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     mat.set_shader_parameter("halls","cuprite_halls" in badges)
     mat.set_shader_parameter("mantle",cluster.coat)
     var extras := {}
+    var sites := Sites.new(sd,bed,body,extras.values())
+    sites.shade()
     bed.finish(root,stone)
     body.finish(root,"Cuprite",mat,"crystal")
-    var sites := Sites.new(sd,bed,body,extras.values())
     sites.publish(root)
     var pins := {}
     var lead := cluster.gems[0]

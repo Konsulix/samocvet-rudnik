@@ -30,7 +30,7 @@ def data(side=1024):
         height += np.maximum(.05, shift + .4) * (
             .11 * np.sin(phase) + .25 * np.tanh(5 * np.sin(phase * 2)) + .07 * np.sin(5 * phase))
     stain = np.zeros_like(x)
-    for scale, count in [(92, 45), (34, 180), (9, 570)]:
+    for scale, count in [(36, 24), (15, 103), (6, 560)]:
         for _ in range(count):
             r = rng.uniform(.25, 1) * scale
             k = int(r * 2.4 + 3)
@@ -41,7 +41,7 @@ def data(side=1024):
             v = v / r * rng.choice([-1, 1])
             d = np.maximum(v, .866 * abs(u) - .5 * v) + .017 * cloud[sel]
             t = np.clip((.87 - d) / (.05 + 2.6 / r), 0, 1)
-            depth = rng.uniform(.18, .98)
+            depth = rng.uniform(.12, .68)
             height[sel] -= depth * (1.85 * t + .6 * np.clip(1 - d, 0, 1))
             stain[sel] += depth * t
     dust = rng.normal(0, .38, x.shape)

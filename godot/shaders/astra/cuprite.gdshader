@@ -146,11 +146,11 @@ void fragment() {
     vec3 axis = normalize(cross(normal_local,abs(normal_local.y)>0.88 ? vec3(0,0,1) : vec3(0,1,0)));
     vec3 ortho = cross(normal_local,axis);
     vec2 uv = vec2(dot(cell,axis),dot(cell,ortho));
-    vec2 st = uv*(main ? 0.371 : 0.139)+vec2(UV.y,0.671*f);
+    vec2 st = uv*(main ? 0.649 : 0.34)+vec2(UV.y,0.671*f);
     vec4 etch = texture(relief,st);
-    vec4 layer = texture(relief,st*0.311+vec2(f,UV.y));
+    vec4 layer = texture(relief,st*0.47+vec2(f,UV.y));
     float cloud = clamp(0.51*etch.b+0.72*layer.b-0.089,0.,1.);
-    float pits = 1.-smoothstep(0.18,0.69,etch.a);
+    float pits = 1.-smoothstep(0.18,0.59,etch.a);
     float weather = smoothstep(0.24,0.91,0.73*cloud+0.52*wear+0.34*pits-0.2);
     vec2 warp = (etch.rg-0.5)*(0.033+0.073*wear+0.078*weather+0.31*scar);
     warp += (layer.rg-0.5)*(0.033+0.059*wear);
@@ -168,19 +168,19 @@ void fragment() {
     float ground = smoothstep(0.11,0.92,-dot(rot*up,refl)-0.31*height);
     if (!guest) sky = mix(sky,host*(0.43+cloud*0.43),ground*0.77);
 
-    vec3 body = vec3(0.127,0.0039,0.0105);
-    float silver = 0.188;
+    vec3 body = vec3(0.095,0.0036,0.0085);
+    float silver = 0.119;
     if (variety==1) {
-        body = vec3(0.077,0.006,0.014);
-        silver = 0.294;
+        body = vec3(0.055,0.005,0.009);
+        silver = 0.201;
     } else if (variety==2) {
-        body = vec3(0.21,0.007,0.005);
-        silver = 0.138;
+        body = vec3(0.158,0.006,0.005);
+        silver = 0.081;
     }
     float light = clamp(0.65+0.34*n.y-0.27*n.x+0.24*f,0.24,1.41);
-    float relief_v = clamp(1.0+0.53*(etch.a-0.72)+0.23*(layer.a-0.69)-0.44*pits,0.12,1.52);
+    float relief_v = clamp(1.0+0.47*(etch.a-0.72)+0.19*(layer.a-0.69)-0.21*pits,0.31,1.38);
     body *= light*(0.47+cloud*0.87+0.14*f+0.51*scar);
-    vec3 steel = vec3(1.02,0.96,0.99)*silver;
+    vec3 steel = vec3(0.93,0.967,1.025)*silver;
     steel = mix(steel,vec3(0.64),fresnel);
     steel *= (1.0-0.44*weather+0.23*bevel-0.39*scar);
     vec3 reflection = sky*steel;
@@ -199,7 +199,7 @@ void fragment() {
         fire = transmitted(eye,normal_local,id,height,cloud,0.21+0.29*cloud);
         if (halls && id<3) {
             vec3 hall = gallery(reflect(-VIEW,NORMAL),offset,cloud);
-            reflection = mix(reflection,hall*(0.43+0.36*light),0.77);
+            reflection = mix(reflection,hall*(0.22+0.21*light),0.58);
         }
         if (zoned) {
             vec3 dye = vec3(0.);
@@ -211,11 +211,11 @@ void fragment() {
             float wave = 0.5+0.5*sin(37.0*length(uv+0.24*layer.rg)+8.0*cloud);
             float light_band = 0.36+0.59*wave+0.29*etch.g;
             coat = smoothstep(0.176,0.386,cloud+0.173*f-0.17*pits)*(1.-scar);
-            paint = mix(vec3(0.012,0.085,0.047),vec3(0.021,0.46,0.208),cloud*light_band);
+            paint = mix(vec3(0.006,0.055,0.024),vec3(0.009,0.289,0.119),cloud*light_band);
         }
     }
     if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
-        reflection += rainbow(UV2,uv,angle,etch.rgb,cycle,0.98);
+        reflection += rainbow(UV2,uv,angle,etch.rgb,cycle,0.48);
     }
     if (limonite) {
         vec4 rust = oxide(site,max(0.,height),0.48,scar,edge);
@@ -226,7 +226,7 @@ void fragment() {
     NORMAL = n;
     ALBEDO = mix(0.21*body,paint,coat)*contact*relief_v;
     METALLIC = 0.61*(1.-coat);
-    ROUGHNESS = mix(clamp(0.19+blur+0.085*scar-0.052*bevel,0.135,0.63),0.79,coat);
-    SPECULAR = 0.29;
+    ROUGHNESS = mix(clamp(0.264+blur+0.093*scar-0.042*bevel,0.212,0.63),0.79,coat);
+    SPECULAR = 0.205;
     EMISSION = radiance*(1.-coat)+paint*coat*contact*0.11;
 }
