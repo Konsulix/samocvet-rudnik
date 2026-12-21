@@ -7,6 +7,8 @@ const Recipe := preload("res://scripts/astra/emerald_recipe.gd")
 const Cluster := preload("res://scripts/astra/emerald_cluster.gd")
 const Prism := preload("res://scripts/astra/emerald_prism.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Sites := preload("res://scripts/astra/emerald_sites.gd")
+const Guest := preload("res://scripts/astra/emerald_guest.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
@@ -14,6 +16,9 @@ const Survey := preload("res://scripts/astra/life_survey.gd")
 const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 
+# Stones weighs both volumes at 2.7 for beryl. Calibrate like the bed,
+# applying only the guests' relative densities here.
+const VOLUME_K := 1.47
 const ENABLE_MICA := true
 const ENABLE_CALCITE := true
 const ENABLE_PYRITE := true
@@ -82,14 +87,32 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     Inclusions.bind(mat,badges,plan.hand,plan.tint,STYLE)
     if root is Enhydro: root.seal(mat)
     if plan.heart>0 and plan.heart<9: _window(mat,plan,lead)
-    if group.bed:
-        group.bed.finish(root,mat,host)
-        Survey.publish(root,group.glass.positions,[group.bed.slab.positions])
-    else:
-        Survey.publish(root,group.glass.positions,[])
-    Floater.publish(root)
     group.glass.finish(root,"Beryl",mat,"crystal")
-    group.glass.set_mass(root,group.bed.slab if group.bed else Batch.new(),2.73,2.73)
+    var guest_volume := 0.0
+    var guest_mass := 0.0
+    var rock := 0.0
+    if group.bed:
+        var sites := Sites.new(group)
+        var visitor := Guest.new(plan,group.bed,sites.guest)
+        if not plan.guest.is_empty():
+            visitor.finish(root,plan.guest)
+            guest_volume=visitor.batch.volume()
+            guest_mass=visitor.density()*guest_volume/2.7
+            grown[plan.guest]=[visitor.pin]
+        var grains := Batch.new()
+        sites.publish(root,group.glass,visitor.batch,grains)
+        group.bed.finish(root,mat,host)
+        rock=group.bed.slab.volume()*VOLUME_K
+    else:
+        Floater.publish(root)
+        Survey.publish(root,group.glass.positions,[])
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            bounds=bounds.merge(part.get_aabb()) if bounds.has_volume() else part.get_aabb()
+    var volume := group.glass.volume()
+    root.set_meta("mass",{rock=rock,min=(volume+guest_mass)*VOLUME_K,
+            span=bounds.get_longest_axis_size(),units=volume+guest_volume})
     root.set_meta("composition",Recipe.LAYOUT[plan.form])
     root.set_meta("palette",palette)
     root.set_meta("astra_palette",badges[palette])
@@ -185,12 +208,22 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
         var start := Vector3(-p.hand*0.54,-0.36,0.19)*r
         gems.append(Prism.new(seed_v ^ 0x883,start,dir,size*rng.randf_range(0.69,1.37),
                 r*rng.randf_range(0.44,0.69),rng.randf()*TAU,0.36+0.51*p.wear,0,false))
+    # The slot reserves one radius across the normal and 2.1 along it.
+    var fit := 1.0
+    for gem in gems:
+        for poly in gem.body.faces:
+            for v in poly:
+                var p0 := gem.world(v)
+                fit=minf(fit,0.994*size/maxf(size,maxf(Vector2(p0.x,p0.z).length(),p0.y/2.1)))
     var batch := Batch.new()
-    for i in gems.size(): gems[i].emit(batch,i)
+    for i in gems.size():
+        gems[i].center*=fit
+        gems[i].radius*=fit
+        gems[i].emit(batch,i)
     var mat := _glass(p,gems)
     mat.set_shader_parameter("young",true)
     batch.finish(root,"Beryl",mat,"crystal")
     root.get_child(0).set_meta("gene","emerald")
-    root.set_meta("mass",{"rock":0.0,"min":batch.volume()*2.73,
+    root.set_meta("mass",{"rock":0.0,"min":batch.volume()*VOLUME_K,
             "span":root.get_child(0).get_aabb().get_longest_axis_size(),"units":batch.volume()})
     return root
