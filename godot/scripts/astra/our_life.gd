@@ -16,7 +16,33 @@ static var kinds: Array = []:
 static var raw := false
 static var report := []
 
-static func grow(root: Node3D, sd: int) -> void:
+## (21.12, build 127) in the game there is no test key: every find rolls its own life from its seed, as our
+## stones do (each kind on its own chance), and what grew gets a chip. Chances — about our genome's.
+const ROLL := {"moss": 0.30, "lichen": 0.25, "fern": 0.14, "flowers": 0.16, "fungi": 0.18, "flies": 0.10}
+const CHIP := {"moss": "Moss", "lichen": "Lichen", "fronds": "Ferns", "fern": "Ferns", "flowers": "Flowers",
+		"mushrooms": "Mushrooms", "fungi": "Mushrooms"}
+static var _all_ready := false
+
+static func roll(sd: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd * 7919 + 0x51f3
+	var out := []
+	for k: String in ROLL:
+		if rng.randf() < float(ROLL[k]): out.append(k)
+	return out
+
+## the game's path: no forced kinds from a test key — roll them from the seed
+static func grow_rolled(root: Node3D, sd: int) -> void:
+	if root == null or root.has_meta("astra_life_applied"): return
+	var mine := roll(sd)
+	if mine.is_empty(): return
+	if not _all_ready:
+		kinds = ROLL.keys()   # the setter loads every pack once
+		_all_ready = true
+	grow(root, sd, mine)
+
+static func grow(root: Node3D, sd: int, only: Array = []) -> void:
+	var kinds := only if not only.is_empty() else kinds
 	if kinds.is_empty() or root == null or root.has_meta("astra_life_applied"): return
 	root.set_meta("astra_life_applied",true)
 	var start := Time.get_ticks_usec()
@@ -35,9 +61,32 @@ static func grow(root: Node3D, sd: int) -> void:
 	elif plants.moss: plants.moss.finish(root,sites)
 	for key in ["life_geometry","life_field","life_beads"]:
 		if root.has_meta(key): root.remove_meta(key)
+	_chips(root, plants, sites)
 	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites.size(),(Time.get_ticks_usec()-start)*0.001]
 	report.append(line)
 	print(line)
+
+## what grew is named on the card: the root's astra_genes + grown (a point for the callout)
+static func _chips(root: Node3D, plants: RefCounted, sites: Array) -> void:
+	var an: Dictionary = root.get_meta("astra_genes", {})
+	var grown: Dictionary = root.get_meta("grown", {})
+	var mid := Vector3(0, float(root.get_meta("mass", {}).get("span", 1.0)) * 0.2, 0)
+	for k: String in plants.counts:
+		if int(plants.counts[k]) <= 0 or not CHIP.has(k): continue
+		var id := "life_" + String(CHIP[k]).to_lower()
+		if an.has(id): continue
+		an[id] = CHIP[k]
+		var at := mid
+		for t in plants.tips:
+			if t is Array and (t as Array).size() > 2 and String(t[2]) == k:
+				at = t[0]
+				break
+		grown[id] = [[at, Vector3.UP]]
+	if not sites.is_empty():
+		an["life_butterflies"] = "Butterflies"
+		grown["life_butterflies"] = [[mid, Vector3.UP]]
+	root.set_meta("astra_genes", an)
+	root.set_meta("grown", grown)
 
 const ROCK_NAMES := ["Lode", "Schist", "Marble", "Seam", "Matrix", "Bed", "Rock", "Slab"]
 static func rock_meshes(root: Node3D) -> Array:
