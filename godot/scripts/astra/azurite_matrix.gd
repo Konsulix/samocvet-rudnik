@@ -77,14 +77,18 @@ func _surface(p: Vector3) -> Vector3:
     var ridge := -0.128*absf(split)-0.12*maxf(0.0,r-0.44)+0.124*terrace
     ridge += (0.46-step)*0.103*exposed
     var bottom := smoothstep(0.51,0.95,d)
-    var upper := 1.0-smoothstep(0.04,0.54,d)
+    # Carry the broad break into the heel. Abruptly losing it just
+    # below the lip folds a thin overhang back through its own edge.
+    var upper := 1.0-0.58*smoothstep(0.07,1.11,d)
+    var shoulder := smoothstep(0.0,0.21,d)
     var rough := 0.094*major+0.047*detail+0.024*tooth
     var flat := 1.0
     if sun: flat=lerpf(0.19,1.0,smoothstep(0.59,1.01,r)+bottom*(1.0-smoothstep(0.59,1.01,r)))
     var cut := (1.03*rough-0.078*nick-0.075*(1.0-smoothstep(0.0,0.115,absf(split))))*side
+    cut*=1.0-0.34*shoulder
     p.x+=u.x*cut
     p.z+=u.y*cut
-    p.y+=flat*(ridge*upper+rough*(0.84+0.53*bottom)-0.037*nick*side+bottom*(0.144*split-0.082*step))
+    p.y+=flat*(ridge*upper+rough*(0.84+0.32*bottom)-0.037*nick*side+bottom*(0.097*split-0.069*step))
     return frame*p
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:

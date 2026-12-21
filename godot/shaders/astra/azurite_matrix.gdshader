@@ -73,7 +73,10 @@ void fragment() {
     shadow *= smoothstep(-0.31,0.01,place.y);
     float shade = (0.69+0.31*smoothstep(-0.46,0.04,place.y))*(1.0-0.91*shadow);
     if (limonite) {
+        vec3 stone = host;
         stain_rock(place.y,1.0-shadow,shadow,cracks,rock,body,hollow,lip,iron,host,shade);
+        // Friable oxide leaves the high points of the shale exposed.
+        host = mix(host,stone,0.12+0.28*lip+0.16*wrap);
     }
     vec2 detail = coarse*0.85+grit*0.43;
     NORMAL = normalize(NORMAL+frame*vec3(detail.x,detail.y,0.58*detail.x-0.72*detail.y));

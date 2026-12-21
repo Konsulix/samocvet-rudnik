@@ -22,7 +22,7 @@ const Grains := preload("res://scripts/astra/common/grains.gd")
 enum Habit { LODE, SHEAF, BOOKS, ROSES, POCKET, FORK, SUN, SPINDLE }
 const HABITS := ["lode","sheaf","books","rosettes","pocket","fork","sun","spindle"]
 const SHARED := {
-    "limonite":{"chance":0.144,"tint":Vector3(1.09,0.84,0.63),"density":0.92,"height":1.12},
+    "limonite":{"chance":0.144,"tint":Vector3(0.82,0.75,0.61),"density":0.88,"height":1.12},
     "druzy":{"chance":0.149,"scale":1.0,"density":-0.066,"slope":-0.14,"front":0.10,
         "tint":Vector3(0.89,1.14,1.51),"bounce":0.34}
 }
