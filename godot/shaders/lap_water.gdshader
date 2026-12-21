@@ -35,7 +35,16 @@ float n2(vec2 p) {
 }
 
 void fragment() {
-	if (mode == 1) {
+	if (mode == 6) {
+		// Moving pieces of the parent crystal with sharp, unpolished lips.
+		vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+		vec3 r = reflect(-VIEW,n);
+		float light = max(0.0,dot(n,normalize(vec3(-0.74,0.64,0.39))));
+		float hot = smoothstep(0.78,0.99,dot(r,normalize(vec3(-0.6,0.7,0.42))));
+		float edge = 1.0-smoothstep(0.0,0.085,min(UV.y, min(UV.x-0.5*UV.y,1.0-UV.x-0.5*UV.y)));
+		ALBEDO = powder*(0.095 + 1.18*light) + vec3(1.0,0.92,0.78)*(hot*2.7 + edge*(0.065+0.25*light));
+		ALPHA = 0.98;
+	} else if (mode == 1) {
 		float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		float glint = smoothstep(0.92, 0.99, dot(NORMAL, normalize(vec3(-0.4, 0.7, 0.6))));
 		ALBEDO = mix(vec3(0.18, 0.37, 0.55) + vec3(0.71) * f, vec3(1.0), glint);

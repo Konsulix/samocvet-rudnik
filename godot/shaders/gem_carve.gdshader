@@ -22,6 +22,8 @@ uniform float display = 0.0;
 uniform float sweep = 1.0;
 uniform float fresh = 10000.0;
 uniform float polish = 1.0;
+uniform vec3 touch;
+uniform float load_k = 0.0;
 uniform float stroke_score = 1.0;
 
 varying vec3 point;
@@ -363,6 +365,14 @@ void fragment() {
 			hot = mix(hot,vec3(1.0,0.09,0.017),chip);
 			c += hot * (streak * (0.49 + clean*1.65) + edge*0.45*coat);
 		}
+	}
+	if (load_k > 0.0) {
+		vec3 rel = (MODEL_MATRIX*vec4(point,1.0)).xyz-touch;
+		float dist = length(rel.xz);
+		float edge_lit = exp(-max(0.0,rel.y)*490.0);
+		float bounce = exp(-max(0.0,rel.y)*97.0);
+		vec3 heat = stroke_score < 0.5 ? vec3(1.0,0.064,0.009) : (stroke_score > 0.99 ? vec3(1.0,0.56,0.13) : vec3(0.39,0.75,1.0));
+		c += heat * load_k * (bounce*0.47+edge_lit*2.8) * (1.0-smoothstep(0.025,0.084,dist));
 	}
 	// Mark the boundary of the whole volume to be removed, without
 	// drawing the buried portions of the other planes through the stone.

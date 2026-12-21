@@ -108,12 +108,12 @@ var _flare := 0.0                # 0..1 its fire flaring
 var _let_go := 0.0               # seconds the crank stands (the hand burnt away)
 var _film_mat: ShaderMaterial
 var _shade: MeshInstance3D       # its soft shadow on the disc
-var _sprays: Array = []          # [MeshInstance3D, velocity, age] droplets of a splash
+const Swarf = preload("res://scripts/astra/lap_swarf.gd")
+var _swarf: Swarf
 var _burn_t := -1.0              # seconds since the hand was poked (it burns away and comes back), -1 none
 const DRIP_EVERY := 1.6
 const DROP_R := 0.011              # a drop's radius (scene units)
 const SPLASH_L := 0.3              # the smear's length on the disc
-const SPRAY_N := 6
 const SPLASH_W := 0.11             # the wet patch it leaves on the disc
 const SPLASH_T := 3.2
 const DISC_R := 1.0                # the model's disc radius
@@ -455,11 +455,6 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	svc.add_child(_vp)
 	_build_scene()
-	_dust = Control.new()
-	_dust.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dust.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dust.draw.connect(_draw_dust)
-	_root.add_child(_dust)
 	# light rays behind the finished gem (shown at the end)
 	_rays = Control.new()
 	_rays.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -558,6 +553,7 @@ func _ready() -> void:
 		_shade.mesh = pm
 		_shade.material_override = _water_mat(2)
 		(_shade.material_override as ShaderMaterial).set_shader_parameter("powder", _gem_col())
+		(_shade.material_override as ShaderMaterial).render_priority = -3
 		_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_scene_root().add_child(_shade)
 		if _disc_node:
@@ -573,6 +569,10 @@ func _ready() -> void:
 			film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_scene_root().add_child(film)
 			film.global_position = _disc_node.global_position + Vector3.UP * 0.001
+			_swarf = Swarf.new()
+			_scene_root().add_child(_swarf)
+			_swarf.global_position = _disc_node.global_position
+			_swarf.setup(MACHINE_K*DISC_R,_gem_col(),_water_mat(1))
 	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
 	_cut_ui = [_diag, _step_l, _bar, _flow_l, _chips_c, _group_l, _hint]
 	_build_choose()
@@ -1039,23 +1039,7 @@ func _drip(dt: float) -> void:
 			_wet = minf(1.0, _wet + 0.08)
 			# the drop bursts in a little crown of droplets ...
 			var disc_c := _disc_node.global_position
-			var w := Vector3(0.0, -R_OUT * signf(_crank_v + 0.0001), 0.0)   # the disc's spin (world)
-			var v := w.cross(Vector3(at.x - disc_c.x, 0.0, at.z - disc_c.z))  # its steel's motion under the drop
-			for k in SPRAY_N:
-				var sp := MeshInstance3D.new()
-				var sm2 := SphereMesh.new()
-				sm2.radius = 0.5
-				sm2.height = 1.0
-				sm2.radial_segments = 8
-				sm2.rings = 4
-				sp.mesh = sm2
-				sp.material_override = _water_mat(1)
-				_scene_root().add_child(sp)
-				sp.global_position = Vector3(at.x, top + 0.004, at.z)
-				sp.scale = Vector3.ONE * DROP_R * randf_range(0.25, 0.45)
-				var a2 := randf() * TAU
-				var out := Vector3(cos(a2), 0.0, sin(a2)) * randf_range(0.12, 0.3) + v.normalized() * 0.15
-				_sprays.append([sp, out + Vector3(0.0, randf_range(0.35, 0.6), 0.0), 0.0])
+			_swarf.splash(at,_crank_v*R_OUT)
 			# ... and the turning steel carries the water round as a wet arc on the drop's radius, which dries
 			var r := MeshInstance3D.new()
 			var qm := PlaneMesh.new()
@@ -1065,26 +1049,15 @@ func _drip(dt: float) -> void:
 			r.material_override = wm
 			var dr := DISC_R * MACHINE_K
 			var loc := Vector3(at.x - disc_c.x, 0.0, at.z - disc_c.z)
-			var after := loc + v * 0.01
 			var a0 := atan2(loc.z, loc.x)
 			wm.set_shader_parameter("seed", randf() * 50.0)
 			wm.set_shader_parameter("ring_r", loc.length() / dr)
 			wm.set_shader_parameter("ang0", a0)
-			wm.set_shader_parameter("spin_dir", signf(wrapf(atan2(after.z, after.x) - a0, -PI, PI)))
+			wm.set_shader_parameter("spin_dir", 1.0)
 			_scene_root().add_child(r)
 			r.global_basis = Basis.IDENTITY.scaled(Vector3(dr * 2.0, 1.0, dr * 2.0))
 			r.global_position = Vector3(disc_c.x, top + 0.003, disc_c.z)
 			_splash.append([r, 0.0, 0.0])
-	for e in _sprays.duplicate():
-		var sp := e[0] as MeshInstance3D
-		e[2] = float(e[2]) + dt
-		var vel := e[1] as Vector3
-		vel.y -= 3.2 * dt
-		e[1] = vel
-		sp.global_position += vel * dt
-		if sp.global_position.y < top or float(e[2]) > 0.5:
-			_sprays.erase(e)
-			sp.queue_free()
 	for e in _splash.duplicate():
 		var r := e[0] as MeshInstance3D
 		e[1] = float(e[1]) + dt
@@ -1128,6 +1101,7 @@ func _process(dt: float) -> void:
 	if _hand: _drive_hand()
 	_drip(dt)
 	_stroke(dt)
+	if _swarf: _swarf.step(dt,_crank_v*R_OUT,_cam.global_position)
 	_track_cut()
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
@@ -1405,17 +1379,13 @@ func _quality() -> float:
 
 ## Press, grind, lift. Use the actual support point each frame, including
 ## while a sloping face is cutting away what used to be the lowest corner.
-var _dust: Control
 var _contact := Vector3.ZERO
-var _spray_origin := Vector3.ZERO
 var _contact_age := 10.0
 var _reveal_age := 10.0
 var _pressure := 0.0
 var _hit_mark := 0.0
 var _stroke_q := Quaternion.IDENTITY
-var _debris: Array = []
 var _burst := 0
-var _sparks_rng := RandomNumberGenerator.new()
 var _swirl := 0.0
 var _drag_angle := 0.0
 
@@ -1436,7 +1406,9 @@ func _stroke(dt: float) -> void:
 		_pressure = smoothstep(0.23, 0.31, t) * (1.0 - smoothstep(0.69, 0.81, t))
 		# Rock into the wheel, then roll back through the light.
 		var aim := (_goal * _facing(_g, _cur)).normalized()
-		var press := Quaternion(aim, aim.slerp(Vector3.DOWN, 0.53 - 0.18 * smoothstep(0.32, 0.76, t))) * _goal
+		var seat := smoothstep(0.15,0.4,t)*(1.0-smoothstep(0.49,0.78,t))
+		var roll := lerpf(0.43,0.31,smoothstep(0.42,0.76,t))
+		var press := Quaternion(aim,aim.slerp(Vector3.DOWN,lerpf(roll,1.0,seat))) * _goal
 		turn = _stroke_q.slerp(_goal, smoothstep(0.0, 0.25, t)).slerp(press, depth)
 		var k := smoothstep(0.22, 0.76, t)
 		var idx: Array = _anim.idx
@@ -1494,81 +1466,17 @@ func _stroke(dt: float) -> void:
 			_contact_age = 0.0
 			_swirl = 0.0
 			_burst = 0
-			_debris.clear()
-			_spray_origin = _contact
-			_sparks_rng.seed = 1327 + _done_n
 		while _burst < 5 and _contact_age >= _burst * 0.041:
-			_sparks()
+			_swarf.burst(_contact,_crank_v*R_OUT,_scores.back(),_burst,_done_n)
 			_burst += 1
 		_drag_angle = _swirl
 	_film_mat.set_shader_parameter("spin", _crank * R_OUT)
+	_mat.set_shader_parameter("load_k",_pressure)
+	_mat.set_shader_parameter("touch",_contact)
 	_film_mat.set_shader_parameter("pressure", _pressure)
 	_film_mat.set_shader_parameter("run", _swirl)
 	_film_mat.set_shader_parameter("release", _swirl - _drag_angle)
 	_film_mat.set_shader_parameter("age", _contact_age / 0.95)
-	if _contact_age < 1.2 or not _debris.is_empty():
-		_dust.queue_redraw()
-		if _contact_age >= 1.2: _debris.clear()
-
-## Short sparks carried by the lap and longer, tumbling splinters on a chip.
-## Independent visual randomness leaves zone selection and chip planes alone.
-func _sparks() -> void:
-	var rng := _sparks_rng
-	var chipped: bool = _scores.back() < 0.5
-	var perfect: bool = _scores.back() == 1.0
-	var radius := _contact - _disc_node.global_position
-	var motion := _scr(_contact + Vector3.DOWN.cross(radius)) - _scr(_contact)
-	var drift := Vector2(motion.x, motion.y * 0.23).normalized()
-	var count := (12 if perfect else 7) + (9 if chipped and _burst == 0 else 0)
-	for i in count:
-		var shard := chipped and _burst == 0 and i < 7
-		var splash := i % 4 == 2 and not shard
-		var speed := rng.randf_range(142, 590) * (1.0 if perfect else 0.74)
-		var v := drift.rotated(rng.randf_range(-0.28, 1.22)) * speed
-		if i % 3 == 0: v.x *= -1.0
-		if i % 4 == 1: v.x = speed * (-1.0 if i % 8 == 1 else 1.0)
-		v.y -= rng.randf_range(63, 286)
-		if shard: v = Vector2(rng.randf_range(-473, 424), rng.randf_range(-522, -196))
-		var size := rng.randf_range(5.5, 11) if shard else rng.randf_range(0.55, 1.68)
-		_debris.append([v, _contact_age + rng.randf_range(0.0, 0.025), rng.randf_range(0.24, 0.48),
-				size, shard, _contact, splash, rng.randf_range(0.013,0.058)])
-
-func _draw_dust() -> void:
-	if _over or _contact_age > 1.2: return
-	var at := _scr(_contact)
-	var ice := _gem_col().lightened(0.48)
-	if _scores.size() and _scores.back() < 0.5 and _contact_age < 0.28:
-		var u := _contact_age / 0.28
-		_dust.draw_arc(_scr(_spray_origin), 8.0 + u * 52.0, 0.24, PI - 0.24, 24, Color(_bar_col, 0.77 * (1.0 - u)), 2.0, true)
-	if _pressure > 0.0:
-		var col := _bar_col.lightened(0.21)
-		var extent := 4.0 + 17.0 * _pressure * (0.78 + 0.22 * sin(_contact_age * 79.0))
-		_dust.draw_texture_rect(FxLayer.puff(), Rect2(at - Vector2(76, 33), Vector2(152, 66)), false, Color(col, _pressure * 0.95))
-		_dust.draw_line(at - Vector2(extent, 0.6), at + Vector2(extent, 0.6), Color(1, 0.98, 0.8, _pressure), 1.45, true)
-	for bit in _debris:
-		var t := _contact_age - float(bit[1])
-		if t < 0.0 or t > float(bit[2]): continue
-		var life := 1.0 - t / float(bit[2])
-		var v: Vector2 = bit[0]
-		var p := _scr(bit[5]) + v * t + Vector2(0, 790 * t * t)
-		var r := float(bit[3]) * (0.65 + life * 0.35)
-		if bit[4]:
-			var arm := Vector2.from_angle(v.x + t * 17.0) * r
-			var flank := arm.orthogonal() * 0.75
-			_dust.draw_colored_polygon(PackedVector2Array([p + arm * 1.4, p - flank, p - arm]), Color(ice, life))
-			_dust.draw_colored_polygon(PackedVector2Array([p + arm * 1.4, p + flank, p - arm]), Color(_gem_col().darkened(0.26), life))
-			_dust.draw_line(p - flank, p + arm * 1.4, Color(1, 0.94, 0.87, life), 1.4, true)
-		elif bit[6]:
-			_dust.draw_circle(p, 1.8*r, Color(ice, life*0.49),true,-1.0,true)
-			_dust.draw_circle(p-Vector2(0.45,0.52)*r, r*0.72, Color(1,1,1,life),true,-1.0,true)
-		else:
-			var tail := (v + Vector2(0, 1580 * t)) * float(bit[7]) * life
-			var hot := _bar_col.lerp(Color.WHITE, life * 0.6)
-			_dust.draw_line(p - tail, p, Color(_bar_col, life*0.48), r*2.0, true)
-			_dust.draw_line(p - tail*0.64, p, Color(hot, life), r, true)
-			if r > 1.0:
-				_dust.draw_texture_rect(FxLayer.puff(), Rect2(p - Vector2.ONE*6, Vector2.ONE*12), false, Color(_bar_col,life*0.55))
-			_dust.draw_circle(p, r, Color(1, 1, 0.94, life))
 
 ## Enamel inset with a rolled metal lip and slotted screws. Drawn with
 ## the normal UI material, including the line work on the gauge.
@@ -2021,6 +1929,7 @@ func _finish(cracked: bool) -> void:
 			_cuts[_anim.idx[j]][0].w = _anim.to[j]
 		_anim.clear()
 	_mat.set_shader_parameter("polish", 1.0)
+	_mat.set_shader_parameter("load_k",0.0)
 	_inspection_from = _scr(_holder.position)
 	_lift_from = _holder.position
 	_over = true
@@ -2030,7 +1939,6 @@ func _finish(cracked: bool) -> void:
 		_catalog.queue_free()
 		_group_l.show()
 		_flow_l.show()
-	_dust.hide()
 	if _shade: _shade.hide()
 	if _film_mat:
 		_film_mat.set_shader_parameter("pressure", 0.0)
