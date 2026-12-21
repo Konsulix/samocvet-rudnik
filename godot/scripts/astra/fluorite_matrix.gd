@@ -353,4 +353,5 @@ func bake(parent: Node3D, contact: PackedVector4Array, tint: Vector3,
     mat.set_shader_parameter("softness", softness)
     mat.set_shader_parameter("bounce", tint)
     mesh.finish(parent, "Lode", mat, "base")
+    parent.set_meta("rock_mineral","chalk" if pale else "graphite")
     return mat

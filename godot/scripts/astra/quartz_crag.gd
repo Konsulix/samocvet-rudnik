@@ -291,3 +291,4 @@ func finish(parent: Node3D, image: Image, oxide := {}) -> void:
     mat.set_shader_parameter("fissure",fissure)
     mat.set_shader_parameter("vein",vein)
     slab.finish(parent,"Lode",mat,"base")
+    parent.set_meta("rock_mineral",["greenschist","gneiss","slate"][kind])

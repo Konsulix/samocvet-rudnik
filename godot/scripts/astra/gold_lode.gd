@@ -241,3 +241,5 @@ func finish(parent: Node3D,field: RefCounted,limonite: Dictionary) -> void:
     mat.set_shader_parameter("bed",Vector4(width,height,fault,1.0 if reef else 0.0))
     field.bind(mat)
     rock.finish(parent,"Lode",mat,"base")
+    # The quartz seam cuts through the same three wall-rock palettes.
+    parent.set_meta("rock_mineral",["slate","greenschist","ironstone"][kind])

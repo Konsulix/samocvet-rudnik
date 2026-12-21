@@ -215,3 +215,4 @@ func finish(parent: Node3D, centers: PackedVector4Array) -> void:
     mat.shader = load("res://shaders/astra/garnet_schist.gdshader")
     bind(mat,centers)
     rock.finish(parent,"Schist",mat,"base")
+    parent.set_meta("rock_mineral","marble" if marble>=0.5 else "schist")

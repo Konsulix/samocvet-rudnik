@@ -190,7 +190,9 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     root.set_meta("astra_genes",Batch.card_badges(genes,palette))
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
-    root.set_meta("rock_kind","none" if floating else ["leucogranite","greenschist","rose_granite"][plan.rock])
+    var host: String = "none" if floating else ["leucogranite","greenschist","rose_granite"][plan.rock]
+    root.set_meta("rock_kind",host)
+    if not floating: root.set_meta("rock_mineral",host)
     # A quiet counterlight for the dark point, kept out of the optical body.
     var shade: Color = [Color("526d89"),Color("516b82"),Color("675f7d")][plan.rock]
     shade = shade.lerp(Color("ac774c"),0.31*plan.warm)

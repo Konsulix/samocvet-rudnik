@@ -255,4 +255,6 @@ func finish(root: Node3D,mineral: String,ore: Vector3) -> float:
     mat.set_shader_parameter("strike",Vector4(run.z,0,-run.x,run.x*seam.z-run.z*seam.x))
     mat.set_shader_parameter("bedding",frame*Vector3(_f(-0.42,0.42),1,dip*0.75))
     batch.finish(root,"Matrix",mat,"base")
+    # The vein changes the tint of this layered slab, not its material.
+    root.set_meta("rock_mineral","slate")
     return batch.volume()

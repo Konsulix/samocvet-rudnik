@@ -279,3 +279,4 @@ func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     instance.mesh = mesh
     instance.set_meta("base",true)
     parent.add_child(instance)
+    parent.set_meta("rock_mineral",["slate","dolomite","limestone"][rock_type])
