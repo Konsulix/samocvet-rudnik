@@ -69,6 +69,10 @@ func overlap(root_v: Node3D, species: String) -> String:
     return "missing Spin"
 
 func _init() -> void:
+    # Allow game autoloads to initialise before a material uses them.
+    run.call_deferred()
+
+func run() -> void:
     var args := OS.get_cmdline_user_args()
     var census := args.has("census")
     var errors := 0 if census else lottery()
