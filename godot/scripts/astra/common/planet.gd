@@ -79,8 +79,7 @@ static func bind(root: Node3D, draw: Dictionary, badges: Dictionary, grown: Dict
     mat.set_shader_parameter("planet_id",index+1)
     mat.set_shader_parameter("planet_host",owner)
     mat.set_shader_parameter("orbit",Vector4(center.x,center.y,center.z,scale_v))
-    var rotation := Spin.new()
-    rotation.material = mat
+    var rotation := Spin.new(mat,index)
     root.add_child(rotation)
     root.set_meta("planet",draw.planet)
     badges.planet = draw.planet
@@ -88,9 +87,32 @@ static func bind(root: Node3D, draw: Dictionary, badges: Dictionary, grown: Dict
 
 # Start every reveal at the same longitude, regardless of shader warm-up.
 class Spin extends Node:
+    # Radians per second, then tilt and the bearing of the pole in degrees.
+    # Venus uses the opposite spin sign, Uranus tips past horizontal.
+    const ROTATION := [
+        Vector3(0.25,7.25,0), Vector3(0.21,0.03,0), Vector3(-0.15,2.6,0),
+        Vector3(0.32,23.44,12), Vector3(0.29,25.2,32), Vector3(0.50,3.1,10),
+        Vector3(0.45,26.7,30), Vector3(0.37,97.8,4), Vector3(0.41,28.3,-12)
+    ]
     var material: ShaderMaterial
-    var angle := -0.36
+    var tilt: Basis
+    var rate: float
+    var angle := -0.64
+    var clouds := 0.0
+    var earth: bool
+
+    func _init(mat: ShaderMaterial, index: int) -> void:
+        material = mat
+        var spin: Vector3 = ROTATION[index]
+        rate = spin.x
+        var bearing := deg_to_rad(spin.z)
+        tilt = Basis(Vector3(sin(bearing),0,cos(bearing)),deg_to_rad(spin.y))
+        earth = index==3
+        _process(0.0)
 
     func _process(delta: float) -> void:
-        angle = fmod(angle+delta*0.072,TAU)
-        material.set_shader_parameter("planet_angle",angle)
+        angle = fmod(angle+delta*rate,TAU)
+        material.set_shader_parameter("planet_frame",tilt*Basis(Vector3.UP,angle))
+        if earth:
+            clouds = fmod(clouds+delta*0.048,TAU)
+            material.set_shader_parameter("cloud_turn",Vector2.from_angle(clouds))
