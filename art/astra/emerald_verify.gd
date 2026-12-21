@@ -1,4 +1,4 @@
-## Headless integration audit. -- first last [condition] [verbose] [gene=...] [grades]
+## Headless integration audit. -- first last [condition] [verbose] [gene=...] [grades|host]
 ## All mesh inspection here is a test of the result, outside build().
 extends SceneTree
 
@@ -132,10 +132,56 @@ func _test(integ: int,verbose: bool) -> void:
     obj.free()
     _slot()
 
+# Exercise the external partner contract against real, unmodified
+# alexandrites. Only a detached test instance ever receives the guest.
+func _host(first: int,last: int) -> void:
+    var alex := load("res://scripts/astra/alexandrite.gd") as GDScript
+    for i in range(first,last+1):
+        sd=i
+        var host: Node3D=alex.call("build",sd)
+        var slot: Dictionary=host.get_meta("companion_slot",{})
+        if slot.is_empty():
+            _require(host.get_meta("rock_share").kind=="none","missing host slot")
+            host.free()
+            continue
+        var rock := TriangleMesh.new()
+        var glass := TriangleMesh.new()
+        for node in host.get_children():
+            if not node is MeshInstance3D: continue
+            var surface: TriangleMesh
+            if node.has_meta("base"): surface=rock
+            elif node.has_meta("crystal"): surface=glass
+            else: continue
+            surface.create_from_faces(node.transform.scaled(Vector3.ONE*SCALE)*node.mesh.get_faces())
+        var piece := Stone.companion_piece(sd,slot.size)
+        piece.transform=Transform3D(Basis(Quaternion(Vector3.UP,slot.normal)),slot.pos)
+        host.add_child(piece)
+        var item := piece.get_child(0) as MeshInstance3D
+        var frame := (piece.transform*item.transform).scaled(Vector3.ONE*SCALE)
+        var verts: PackedVector3Array=frame*item.mesh.get_faces()
+        var seated := false
+        var hits := 0
+        for j in range(0,verts.size(),3):
+            for k in 3:
+                var a := verts[j+k]
+                var b := verts[j+(k+1)%3]
+                if not seated and not rock.intersect_segment(a,b).is_empty(): seated=true
+                if not glass.intersect_segment(a,b).is_empty(): hits+=1
+        _require(seated,"unseated companion")
+        _require(hits==0,"companion crosses chrysoberyl")
+        _require(item.get_meta("gene","")=="emerald","companion label")
+        checked+=1
+        host.free()
+    print("HOSTS ",last-first+1," SEATED_TESTS ",checked," ERRORS ",errors)
+    quit(int(errors>0))
+
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
     var first := int(args[0]) if args.size()>0 else 1
     var last := int(args[1]) if args.size()>1 else 48
+    if args.has("host"):
+        _host.call_deferred(first,last)
+        return
     var only := ""
     for arg in args:
         if arg.begins_with("gene="): only=arg.trim_prefix("gene=")
