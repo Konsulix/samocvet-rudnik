@@ -15,13 +15,17 @@ func _ready() -> void:
         var sd := int(shot.get_slice(":",1))
         var st := Stones.roll(sd, Save.area(), 0.8, 1)
         st.astra = "skull_"+id
+        var opts := {} if id=="roll" else {beast="" if id=="human" else id}
         if mineral!="" or id not in ["human","wolf","deer","triceratops","raven"] or shot.count(":")>1:
             st.astra = "skull_preview"
             var preview := load("res://scripts/astra/skull_preview.gd") as GDScript
-            var opts := {beast="" if id=="human" else id}
             if mineral!="": opts.mineral = mineral
             if shot.count(":")>1: opts.integ = int(shot.get_slice(":",2))
-            if shot.count(":")>2:
+            # mineral/beast:seed:integrity:skin:share or roll:seed without overrides.
+            if shot.count(":")>3 and shot.get_slice(":",3) in preload("res://scripts/astra/skull.gd").SKINS:
+                opts.skin = shot.get_slice(":",3)
+                opts.skin_k = float(shot.get_slice(":",4))
+            elif shot.count(":")>2:
                 opts.skin = "feathers"
                 opts.feather_k = float(shot.get_slice(":",3))
                 if shot.count(":")>3: opts.feather_pal = int(shot.get_slice(":",4))
@@ -30,7 +34,7 @@ func _ready() -> void:
         st.legend = false
         st.erase("fx")
         st.integ = int(shot.get_slice(":",2)) if shot.count(":")>1 else preload("res://scripts/astra/skull.gd").genes(sd).integ
-        st.name_as = "Skull"
+        st.name_as = preload("res://scripts/astra/skull.gd").title(sd,opts)
         var reveal := Reveal.new()
         reveal.show_stone(st)
         await get_tree().create_timer(float(args.get("delay","1.45"))).timeout
@@ -44,6 +48,14 @@ func _ready() -> void:
             print("Lamp level ",lamp.get("level"))
         elif job.ends_with("@day"):
             await get_tree().create_timer(0.95).timeout
+        # Test the root metadata on the actual mesh without changing Reveal.
+        var found := false
+        for model in get_tree().root.find_children("*","Node3D",true,false):
+            if model.has_meta("astra_title"):
+                Reveal._name_l.text = model.get_meta("astra_title")
+                found = Reveal._name_l.text==st.name_as
+                break
+        if not found: push_error("Missing or incorrect skull title for "+job)
         _settle_skull_badges(reveal)
         await get_tree().process_frame
         await get_tree().process_frame
