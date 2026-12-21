@@ -79,8 +79,10 @@ func _init(sd: int, form: String, extent: Dictionary, condition: int, small := f
     strata.fractal_octaves = 3
     _attitude()
     _chart()
+    _connected()
     _relief()
     _settle()
+    _encrust()
     _weather()
     _shade_depth()
     _clip()
@@ -120,8 +122,8 @@ func _attitude() -> void:
             pitch = _f(0.83,1.15)
             roll *= 0.62
         "pipes":
-            pitch = _f(0.86,1.17)
-            span.y *= 0.84
+            pitch = _f(0.34,0.78)
+            span.y *= 0.93
         "spindle":
             center *= 0.52
             span = Vector2(_f(0.91,1.05),_f(0.87,1.08))
@@ -133,6 +135,9 @@ func _attitude() -> void:
     elif share.kind=="compact":
         span *= 0.89
     frame = Basis(Vector3.UP,tilt)*Basis(Vector3.RIGHT,-pitch)*Basis(Vector3.BACK,roll)
+    if shape in ["lobes","pocket","pipes"]:
+        nx = 135
+        ny = 113
     if tiny:
         nx = 51
         ny = 41
@@ -146,10 +151,10 @@ func _attitude() -> void:
 # The underside ends in a wedge, stepped by a second, independent break.
 func _chart() -> void:
     var planes := PackedVector3Array()
-    var total := rng.randi_range(7,11)
+    var total := rng.randi_range(6,10)
     for i in total:
         var a := compass+(i+_f(-0.32,0.32))*TAU/total
-        planes.append(Vector3(cos(a),sin(a),_f(0.76,1.005)))
+        planes.append(Vector3(cos(a),sin(a),_f(0.66,1.052)))
     var cleft := _f(-0.27,0.26)
     var dip := _f(-0.19,0.14)
     var clip := _f(0.23,0.55)
@@ -173,7 +178,8 @@ func _chart() -> void:
             for plane in planes:
                 edge = minf(edge,plane.z-plane.x*x-plane.y*y)
             edge += 0.059*a+0.032*b+0.017*c
-            edge -= 0.125*step2*step1 + 0.089*maxf(0.0,1.0-absf(along-cleft+0.15*b)*6.5)
+            edge -= 0.128*step2*step1 + 0.089*maxf(0.0,1.0-absf(along-cleft+0.15*b)*6.5)
+            edge -= 0.157*step1*smoothstep(0.31,0.53,across+0.47*along)
             limits.append(edge)
             var rough := 0.073*a+0.046*b+0.015*c
             var border := smoothstep(0.0,0.19,0.18-edge)
@@ -203,7 +209,7 @@ func _chart() -> void:
                     s = -outcrop+0.07*b+0.092*a+0.14*y
                 "spindle":
                     var angle := hand*atan2(p.y,p.x)
-                    s = 0.41*cos(angle-r*12.7+phase) - 0.83*r + 0.045*b
+                    s = 0.41*cos(angle-r*12.7+phase) - 0.73*r + 0.083*b - 0.58*smoothstep(0.78,1.04,r)
                     h += 0.12*r-0.08
                 _:
                     s = -(p*Vector2(0.83,1.12)).length()+0.21*a+0.123*b+0.16*hand*x*y
@@ -215,6 +221,27 @@ func _chart() -> void:
             heel.append(Vector3(foot.x,foot.y,minf(h-0.156,-base)))
             detail.append(Vector3(a,b,c))
             domain.append(p)
+
+# Reject detached chips of wall rock before constructing its bottom.
+# The blue may be discontinuous, but every patch shares its entire foot
+# with this single, connected piece of stone.
+func _connected() -> void:
+    var connected := PackedByteArray()
+    connected.resize(limits.size())
+    var index := (ny/2)*nx+nx/2
+    var stack := PackedInt32Array([index])
+    connected[index] = 1
+    var neighbours := PackedInt32Array([-1,1,-nx,nx])
+    while not stack.is_empty():
+        var id := stack[-1]
+        stack.resize(stack.size()-1)
+        for inc in neighbours:
+            var i := id+inc
+            if connected[i]==1 or limits[i]<=0.0: continue
+            connected[i] = 1
+            stack.append(i)
+    for i in limits.size():
+        if connected[i]==0 and limits[i]>=0.0: limits[i] = -0.002
 
 # The cap is a clipped growth front. Neighbouring fronts share their
 # intersection, so small knobs never become a string of separate balls.
@@ -257,20 +284,18 @@ func _relief() -> void:
     for i in 155:
         _cap(Vector2(_f(-1,1),_f(-0.87,0.86)),_f(0.043,0.134),_f(0.034,0.14),0.17)
     if shape=="pipes":
-        for i in rng.randi_range(4,7):
-            var x := _f(-0.58,0.58)
-            var y := _f(-0.16,0.53)
-            if i==0:
-                x = 0.039
-                y = 0.109
-            wells.append(Vector4(x,y,_f(0.111,0.217),_f(0.46,0.92)))
+        wells.append(Vector4(0.0,0.087,_f(0.221,0.306),_f(0.63,0.89)))
+        var count := rng.randi_range(3,5)
+        for i in count:
+            var p := Vector2.from_angle(phase+(i+_f(-0.19,0.19))*TAU/count)*_f(0.39,0.56)
+            wells.append(Vector4(p.x,p.y,_f(0.126,0.209),_f(0.31,0.64)))
     var samples := PackedFloat32Array()
     for i in nx*ny:
         if limits[i]<0.0: continue
         if shape=="pipes":
             for w in wells:
                 var dist := domain[i].distance_to(Vector2(w.x,w.y))
-                score[i] = maxf(score[i],0.49-1.6*dist/w.z*0.34)
+                score[i] = maxf(score[i],0.73-dist/w.z*0.56)
         samples.append(score[i])
     samples.sort()
     var target := clampf(share.open+_f(-0.064,0.064),0.04,0.75)
@@ -313,11 +338,12 @@ func _relief() -> void:
                 var rise := 0.5+0.5*cos(turn+0.82)
                 depth = 0.065+0.27*h+(0.26+0.35*r)*rise*rise+0.13*r
             "pipes":
-                depth = 0.069+0.53*h
+                depth = 0.052+0.33*h
                 for w in wells:
-                    var distance := p.distance_to(Vector2(w.x,w.y))/w.z
-                    var lip := smoothstep(0.41,0.74,distance)*(1.0-smoothstep(0.92,1.31,distance))
-                    depth = maxf(depth,w.w*lip*(1.0+0.13*a+0.11*b))
+                    var delta := p-Vector2(w.x,w.y)
+                    var distance := delta.length()/w.z
+                    var lip := smoothstep(0.34,0.685,distance)*(1.0-smoothstep(0.84,1.31,distance))
+                    depth = maxf(depth,w.w*lip*(1.0+0.18*a+0.079*b+delta.y*0.51))
             _:
                 depth = 0.076+1.22*h+0.072*a+0.075*b
                 var plane := cleave+skew_h*p.x-0.32*p.y-ground[i].z
@@ -350,6 +376,74 @@ func _settle() -> void:
     for i in h.size():
         var low := ground[i].z+0.013
         face[i].z = maxf(low,lerpf(h[i],face[i].z,0.031)+0.006*detail[i].z)
+
+# Last generation of cauliflower-like accretions. Their lower halves
+# disappear into the older rind. Offset cuts leave flat islands among
+# rounded shoulders, all represented in the same refraction field.
+func _encrust() -> void:
+    if shape in ["lobes","pocket","scarp"]:
+        var caps := PackedFloat32Array()
+        caps.resize(face.size())
+        var count := 12 if shape=="lobes" else (7 if shape=="pocket" else 4)
+        var broad := _f(0.74,1.19)
+        for i in count:
+            var seed_i := 0
+            var best := -INF
+            for attempt in 42:
+                var k := rng.randi_range(0,nx*ny-1)
+                if minf(score[k],limits[k])<0.042: continue
+                var value := _f(-0.15,0.12)+0.4*face[k].z-0.8*caps[k]
+                if value>best:
+                    best = value
+                    seed_i = k
+            if seed_i==0: continue
+            var hub := domain[seed_i]
+            var radius := broad*_f(0.093,0.218)
+            for j in rng.randi_range(7,21):
+                var u := Vector2.from_angle(_f(-PI,PI))
+                var q := hub+u*radius*_f(0.51,1.96) if j>0 else hub
+                var r := radius*_f(0.23,0.86) if j>0 else radius
+                var height := _f(0.74,1.16)*r
+                var cut := _f(0.69,1.4)
+                var lo := q+center-Vector2.ONE*(r+0.071)
+                var hi := q+center+Vector2.ONE*(r+0.071)
+                var start := maxi(0,floori((lo.x+EDGE)/dx))
+                var stop := mini(nx,ceili((hi.x+EDGE)/dx))
+                for row in range(maxi(0,floori((lo.y+EDGE)/dy)),mini(ny,ceili((hi.y+EDGE)/dy))):
+                    for col in range(start,stop):
+                        var idx := row*nx+col
+                        var warped := domain[idx].lerp(Vector2(col*dx-EDGE,row*dy-EDGE)-center,0.73)
+                        var delta := (warped-q)/r
+                        var d := 1.0-delta.length_squared()
+                        if d<=0.0: continue
+                        var front := minf(sqrt(d),cut+0.21*delta.dot(u))
+                        caps[idx] = maxf(caps[idx],maxf(0.0,front-0.14)*height)
+        for i in range(nx+1,face.size()-nx-1):
+            var cap := caps[i]*0.79+0.0525*(caps[i+nx]+caps[i-nx]+caps[i+1]+caps[i-1])
+            face[i].z += cap
+            shade[i].g = clampf(shade[i].g+3.4*cap,0.0,1.0)
+    # Sink the roots into the split, feathering to the surrounding rock
+    # along some shores and preserving abrupt ledges on a fresh break.
+    var highest := -INF
+    for i in face.size():
+        var p := face[i]
+        var t := score[i]
+        var a := detail[i]
+        var margin := smoothstep(-0.06,0.083,t)
+        var dissolve := clampf(0.77+0.69*a.x+0.45*a.y,0.0,1.0)
+        if tiny: dissolve = 0.26
+        var ground_z := ground[i].z
+        var under := minf(ground_z-heel[i].z-0.088,0.095*margin)
+        if not tiny: ground[i].z -= maxf(0.0,under)
+        var depth := p.z-ground_z
+        var taper := smoothstep(-0.024,0.102,t)
+        p.z = ground_z+lerpf(depth,depth*taper,dissolve)
+        p.z = maxf(p.z,ground[i].z+0.009)
+        face[i] = p
+        var quality := p.z+0.25*t-0.16*domain[i].length()
+        if minf(limits[i],t)>0.045 and quality>highest:
+            highest = quality
+            peak = p
 
 # Approximate the visible sky over a dip in the crust. Opposite pairs
 # cancel a planar slope. A narrow ravine needs less fill than a shoulder.

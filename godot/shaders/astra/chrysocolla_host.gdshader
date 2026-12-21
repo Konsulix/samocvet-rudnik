@@ -45,8 +45,8 @@ void fragment() {
         fresh = mix(vec3(0.114,0.084,0.059),vec3(0.59,0.51,0.40),dirt);
         old = vec3(0.244,0.155,0.091);
     } else if (rock==2) {
-        fresh = mix(vec3(0.036,0.018,0.018),vec3(0.264,0.092,0.034),dirt);
-        old = vec3(0.102,0.042,0.019);
+        fresh = mix(vec3(0.032,0.016,0.019),vec3(0.176,0.088,0.043),dirt);
+        old = vec3(0.082,0.034,0.016);
     }
     float rust = smoothstep(0.41,0.73,0.46*vein.r+0.33*vein.g+0.30*COLOR.g+0.12*grain.y);
     float quartz = 1.0-smoothstep(0.002,0.026,abs(bed+0.28+0.23*site.x));
@@ -67,12 +67,13 @@ void fragment() {
     if (COLOR.b<0.73) {
         vec4 field = texture(heights,site.xy*map_scale+0.5);
         float near = 1.0-smoothstep(0.012,0.18,abs(field.r-site.z));
-        float touch = smoothstep(-0.121,0.026,field.b)*near;
-        float trace = smoothstep(-0.15,0.0,field.b+0.12*(vein.g-0.5)+0.042*grain.r);
-        host = mix(host,vec3(0.003,0.146,0.132)*(0.23+1.5*light),0.78*near*trace);
-        ao = 1.0-0.86*touch;
+        float touch = smoothstep(-0.092,0.025,field.b)*near;
+        float trace = smoothstep(-0.172,0.054,field.b+0.21*(vein.g-0.5)+0.089*grain.r);
+        vec3 seep = mix(vec3(0.002,0.061,0.033),vec3(0.005,0.393,0.406),vein.r);
+        host = mix(host,seep*(0.14+1.73*light),0.83*near*trace);
+        ao = 1.0-0.77*touch;
     }
-    ALBEDO = host*ao;
+    ALBEDO = host*ao*0.83;
     ROUGHNESS = 0.93-0.131*lamina-0.066*quartz;
     SPECULAR = (0.064+0.098*quartz+0.061*lamina)*ao;
 }
