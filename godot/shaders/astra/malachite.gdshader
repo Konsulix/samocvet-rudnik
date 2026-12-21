@@ -106,6 +106,7 @@ void fragment() {
     float peel = 0.0;
     float flow;
     float raw = 1.0-buff;
+    float weathered = 0.0;
     float bend = 0.0;
     float weight = 1.0;
     vec2 silk = k;
@@ -124,7 +125,11 @@ void fragment() {
         }
         flow += 0.007*tooth+0.004*frost;
         float edge = smoothstep(0.76,1.01,length(q.xy)+0.08*warp.x);
-        peel = mix(0.13,0.49,edge)*raw;
+        // A polished slice keeps its old, coarse skin on the back.
+        // Through a chip there is still a glimpse of the original bands.
+        weathered = raw*(1.0-smoothstep(-0.41,0.54,q.z))*(1.0-0.84*chip);
+        weight = 1.0-0.65*weathered;
+        peel = mix(0.13,0.49,edge)*raw+0.28*weathered;
         ring = flow*scale_b+phase;
         silk = vec2(1.13*xy.x+0.77*xy.y,flow);
     } else if (habit==3) {
@@ -188,6 +193,7 @@ void fragment() {
     body += raw*(0.31*tooth+0.15*frost+0.24*thread+0.13*silk_flash);
     body += buff*(0.083*tooth+0.053*frost+0.052*thread);
     body += chip*(0.25+0.34*thread);
+    body += weathered*(0.29*warp.x+0.18*thread+0.16*tooth-0.018);
     if (habit==4) body += 0.27*thread+0.051*q.y-0.063;
     if (habit==5) {
         float lip = 1.0-smoothstep(0.018,0.092,abs(q.y-1.0));
@@ -222,14 +228,14 @@ void fragment() {
     float rough = clamp(0.59-0.376*buff+0.075*tooth+0.094*frost+0.19*stain+0.22*broken,0.18,0.94);
     float specular = 0.24+0.15*buff;
     if (habit==2) {
-        rough = max(rough,0.29+0.07*tooth+0.06*thread);
+        rough = max(rough,0.29+0.07*tooth+0.06*thread)+0.089*weathered;
         specular = 0.24-0.092*buff;
     }
     float metal = 0.0;
-    tell_story(view,warp,frost+0.43*thread,lamina,ring,flow,albedo,sheen,rough,metal,specular);
+    tell_story(view,warp,frost+0.43*thread,lamina,ring,flow,albedo,sheen,rough,metal,specular,NORMAL);
     ALBEDO = albedo*ao;
     EMISSION = sheen*ao;
-    ROUGHNESS = rough;
+    ROUGHNESS = min(rough,1.0);
     METALLIC = metal;
     SPECULAR = specular*ao;
 }

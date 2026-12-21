@@ -157,7 +157,8 @@ func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0) -> void:
         var a := f(-2.64,-0.49) if j==0 else f(-PI,PI)
         var scale_v := [1.0,0.84,0.61,0.45,0.42,0.31][j] as float
         scars.append(Vector3(a,0.065+injury*f(0.22,0.52),scale_v*(f(0.013,0.062)+injury*0.51)))
-    var contour := PackedVector3Array()
+    var radii := PackedFloat32Array()
+    var losses := PackedFloat32Array()
     for i in STEPS:
         var a := TAU*i/STEPS
         var axis := Vector2(cos(a),-sin(a))
@@ -172,7 +173,19 @@ func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0) -> void:
         for scar in scars:
             var t := absf(angle_difference(a,scar.x))/scar.y
             lost=maxf(lost,scar.z*clampf(1.17-t,0,1.0)*f(0.76,1.09))
-        contour.append(Vector3(axis.x*rad,axis.y*rad,lost))
+        radii.append(rad)
+        losses.append(lost)
+    # At a tangent a projecting lobe can disappear in a single sample.
+    # Roll its shoulder into the next one before cutting the sharp chips.
+    var contour := PackedVector3Array()
+    for i in STEPS:
+        var r := radii[i]
+        var left := radii[(i+STEPS-1)%STEPS]
+        var right := radii[(i+1)%STEPS]
+        var weight := 0.095+0.192*smoothstep(0.026,0.107,maxf(absf(r-left),absf(r-right)))
+        var radial := r+weight*(left+right-2.0*r)
+        var v := Vector2.from_angle(-TAU*i/STEPS)*radial
+        contour.append(Vector3(v.x,v.y,losses[i]))
     var previous := PackedInt32Array()
     for j in 23:
         var ring := PackedInt32Array()

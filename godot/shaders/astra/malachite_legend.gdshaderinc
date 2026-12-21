@@ -9,7 +9,7 @@ float fine_line(float d, float half_width, float softness) {
 
 void tell_story(vec3 eye, vec2 warp, float grain, float lamina, float ring,
         float growth, inout vec3 dye, inout vec3 gleam, inout float polish,
-        inout float metal, inout float reflection) {
+        inout float metal, inout float reflection, inout vec3 face_normal) {
     if (tale==0) return;
     if (tale==1) {
         if (habit!=2 && habit!=3) return;
@@ -65,15 +65,24 @@ void tell_story(vec3 eye, vec2 warp, float grain, float lamina, float ring,
         float line2 = fine_line(d-curl,0.004*feather,0.007);
         float lace = fine_line(d+0.041+0.028*warp.x,0.001,0.007);
         float mask = clamp(line+(0.76+0.60*warp.x)*line2+0.52*lace*feather,0.0,1.0);
-        float margin = fine_line(d,0.021,0.019);
+        // A narrow convex bright lip in a recessed weathered channel.
+        // Project its slope onto the local tangent so the reflection
+        // changes separately on every facet crossed by the same vein.
+        float slope = 0.26+0.19*bias+0.132*(3.46+bias)*cos(u*(3.46+bias)+turn)+0.345*cos(11.13*u);
+        vec3 across = frame*vec3(bias<0.0 ? slope : -slope,1.0,0.082+slope*(0.37+0.19*bias));
+        across -= dot(across,face_normal)*face_normal;
+        float flank = clamp((d+0.002*grain)/(width+0.008),-1.0,1.0);
+        float margin = fine_line(d,width+0.008,0.019);
+        face_normal = normalize(face_normal+across*flank*(0.41*line-0.085*margin));
         float glint = 0.27+0.73*pow(max(0.0,0.68+0.52*sin(71.3*d+3.31*grain+8.1*warp.x)),2.0);
-        vec3 bronze = vec3(0.741,0.311,0.067)*feather*glint;
+        vec3 bronze = vec3(0.741,0.311,0.067)*feather*glint*(0.93+0.34*flank);
         vec3 bright = vec3(1.0,0.731,0.29);
         dye = mix(dye*(1.0-0.61*margin),mix(bronze,bright,0.55*front),mask);
         metal = mask*0.72;
         polish = mix(polish,0.22+0.14*grain,mask);
         reflection = mix(reflection,0.50,mask);
-        gleam += vec3(0.84,0.39,0.095)*(0.037+0.29*front+0.48*flash)*mask;
+        float polished_edge = 0.69+0.49*fine_line(flank-0.32,0.12,0.45);
+        gleam += vec3(0.84,0.39,0.095)*(0.037+0.27*front+0.51*flash)*mask*polished_edge;
         return;
     }
     // Adjacent bands advance in opposite directions. They exchange
