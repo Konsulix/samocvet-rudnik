@@ -39,3 +39,9 @@ these, in this order of importance:
 - Report: what changed, gene table with shares over 2000 seeds (`genes()`), what is still weak.
 - `astra_time.gd` on the five wrappers, seeds 1–24, no errors; worst build < 1 s, < 200k triangles.
 - One more polishing round after you think it is done. Commit. Then stop.
+
+## Added by the owner while you work (8.)
+8. **Crystal teeth** on the human skull only (not beasts: they have the jaw druse): some or all teeth are replaced by
+   amethyst crystals growing from the sockets of the jaw — the tooth row becomes a row of crystal points, roots in
+   the bone, uneven, a few broken; a gene with its own chip (key `crystal_teeth`), ~10–15% of human skulls. Show it on
+   2–3 seeds in `skulls2_genes.png`.
