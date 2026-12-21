@@ -99,6 +99,15 @@ func badge(first: int, last: int, key: String, reserved: Dictionary, full_film: 
         if key=="limonite": score-=8.7*absf(bed.frame.y.dot(p)-0.086)
         elif key=="zoned": score-=3.9*absf(y-0.503)
         elif key=="azurite_sun": score-=0.74*p.length()
+        elif key=="azurite_spindle":
+            # The waist shows both directions of the twist. The solitary
+            # terminal crystal above it could belong to an ordinary lode.
+            score-=1.73*absf(bed.frame.y.dot(p)-0.87)
+        elif key=="atypical":
+            # Follow the descending lamellae on the inside of the fork.
+            var plate := body.coords[i].x
+            if plate>=1.0 and plate<=5.0: score+=0.41
+            score-=1.12*absf(bed.frame.y.dot(p)-0.93)
         elif key=="azurite_hour":
             score+=0.58*sqrt(area)-0.47*absf(y-0.58)-0.97*absf(p.y-upper*0.58)
         else: score+=0.23*p.y
