@@ -20,6 +20,7 @@ var heel: float
 var inset: float
 var hollow := 0.0
 var bottom := 0.0
+var offset := Vector3.ZERO
 var tint: Color
 var cuts: Array[Plane] = []
 var pin: Vector3
@@ -53,10 +54,11 @@ func _init(rng: RandomNumberGenerator, recipe: Roll, origin: Vector3, direction:
     inset = rng.randf_range(0.048,0.175)
     var well := index==0 and recipe.form==Roll.Form.WELL
     if well:
-        hollow = rng.randf_range(0.57,0.68)
+        hollow = rng.randf_range(0.581,0.665)
         bottom = height*rng.randf_range(0.19,0.36)
-        inset = 0.072
-        head = 0.115
+        inset = 0.057
+        head = 0.083
+        offset = Vector3.RIGHT.rotated(Vector3.UP,tint.r*TAU)*(0.025+0.021*tint.a)
     _hull = Facets.new(foot,frame,radius)
     var basal := _ring(0.0,0.115 if free else 0.31)
     var skirt := _ring(heel,0)
@@ -83,6 +85,17 @@ func _init(rng: RandomNumberGenerator, recipe: Roll, origin: Vector3, direction:
             _sink(top,rng)
         else:
             _face(top,Vector3.UP)
+    # A narrow high-index face truncates one of the long edges. Its
+    # slight departure from the axial direction makes it fade into a
+    # neighbouring face. Keep the primary six sides dominant.
+    if well or tint.r<0.44+0.34*tint.a:
+        var k := floori(fposmod(tint.r*13.5,1.0)*6)
+        var apex := _ring(height-head,0)[k]
+        var edge := Vector3(apex.x,0,apex.z).normalized()
+        var turn := 0.16*sin(tint.a*113.0+tint.r)
+        var rise := 1.155*taper+(0.13*tint.r-0.032)/height
+        var plane := (edge.rotated(Vector3.UP,turn)+Vector3.UP*rise).normalized()
+        _strike(plane,plane.dot(apex)-(0.048+0.039*tint.a),0.135)
     pin = at(Vector3(0,0.59*height,0))
     ends = at(Vector3(0,height,0))
 
@@ -117,26 +130,29 @@ func _belt(a: PackedVector3Array, b: PackedVector3Array, inner := false) -> void
 # Inward-facing risers with real annular shelves. Leave the sixfold opening
 # clear of glass geometry all the way down to the last basal face.
 func _sink(lip: PackedVector3Array, rng: RandomNumberGenerator) -> void:
-    var ring := _ring(height,0,Vector3.ZERO,hollow+0.083)
+    var ring := _ring(height,0,offset,hollow+0.093)
     for i in 6:
         _face(PackedVector3Array([lip[i-1],lip[i],ring[i],ring[i-1]]),Vector3.UP)
-    var current := _ring(height-0.105,0,Vector3.ZERO,hollow+0.027)
+    var current := _ring(height-0.066,0,offset,hollow+0.049)
     _belt(ring,current,true)
-    var steps := rng.randi_range(2,4)
+    var steps := rng.randi_range(4,6)
+    var last := 0.0
     for j in steps:
-        var level := (j+1.0)/steps
-        var y := lerpf(height-0.105,bottom,level)
-        var size := hollow+0.027-0.26*j/steps
-        ring = _ring(y,0,Vector3.ZERO,size)
+        var level := pow((j+1.0)/steps,1.47)
+        var y := lerpf(height-0.066,bottom,level)
+        var shift := offset*(1.0-level*0.78)
+        var size := hollow+0.049-0.354*last
+        ring = _ring(y,0,shift,size)
         _belt(current,ring,true)
-        current = _ring(y-0.024,0,Vector3.ZERO,size-0.26/steps)
+        last = pow((j+1.0)/steps,1.09)
+        current = _ring(y-0.014,0,shift,hollow+0.049-0.354*last)
         _belt(ring,current,true)
     _face(current,Vector3.UP,0.53)
 
 # One cut affects every intersected face. Follow the common boundary in
 # the plane of the blow, then close it with the fresh break. Deep blows
 # on a well are restricted to its outer rim, away from the open shaft.
-func _strike(n: Vector3, limit: float) -> void:
+func _strike(n: Vector3, limit: float, facet := 0.30) -> void:
     var edges := {}
     var fresh := Plane(n,limit)
     for i in _hull.growth_faces.size():
@@ -173,7 +189,7 @@ func _strike(n: Vector3, limit: float) -> void:
             p = adjacent[0] if edges.has(adjacent[0]) else adjacent[-1]
         if cap.size()<3: continue
         _hull.add(cap,n)
-        _kind.append(0.30)
+        _kind.append(facet)
     cuts.append(fresh)
 
 func chip(rng: RandomNumberGenerator, grade: int, side: float) -> void:
@@ -215,6 +231,19 @@ func pocket_bounds() -> Array[Plane]:
         if dist>0.0: bounds.append(Plane(frame*plane.normal,dist))
     return bounds
 
+# Two cuts can enclose a sliver below Batch.local_tri's general-purpose
+# area threshold. We already know its supporting plane. Keep the three
+# vertices, even here, so the signed volume stays closed across the cut.
+func _tile(batch: Batch, a: Vector3, b: Vector3, c: Vector3, n: Vector3, shade: Color, uv: Vector2) -> void:
+    var world := frame*n
+    batch.local_vertex(a,world,shade,uv)
+    if (b-a).cross(c-a).dot(n)<0.0:
+        batch.local_vertex(b,world,shade,uv)
+        batch.local_vertex(c,world,shade,uv)
+    else:
+        batch.local_vertex(c,world,shade,uv)
+        batch.local_vertex(b,world,shade,uv)
+
 func emit(batch: Batch, index: int) -> void:
     batch.frame=frame
     batch.rotation=frame.get_rotation_quaternion()
@@ -231,7 +260,7 @@ func emit(batch: Batch, index: int) -> void:
         var center := Vector3.ZERO
         for p in poly: center+=p
         center/=poly.size()
-        if shade.b>0.20 and shade.b<0.40:
+        if shade.b>0.10 and shade.b<0.40:
             # Delay triangulation until all strikes are known. A strike
             # through two steps can leave a reentrant scar.
             var winding := 0.0
@@ -242,7 +271,7 @@ func emit(batch: Batch, index: int) -> void:
                 winding=area
             if fan:
                 for i in poly.size():
-                    batch.local_tri(center,poly[i-1],poly[i],normal,shade,uv)
+                    _tile(batch,center,poly[i-1],poly[i],normal,shade,uv)
                 continue
             var u := normal.cross(Vector3.UP).normalized()
             var v := normal.cross(u)
@@ -250,12 +279,12 @@ func emit(batch: Batch, index: int) -> void:
             for p in poly: cut.append(Vector2(u.dot(p),v.dot(p))*128.0)
             var indices := Geometry2D.triangulate_polygon(cut)
             for j in range(0,indices.size(),3):
-                batch.local_tri(poly[indices[j]],poly[indices[j+1]],poly[indices[j+2]],normal,shade,uv)
+                _tile(batch,poly[indices[j]],poly[indices[j+1]],poly[indices[j+2]],normal,shade,uv)
             continue
         var trim := shade
         trim.b=1.0
-        # Shared outside edges stay fixed. A narrow, polished chamfer
-        # catches the studio lights without rounding the whole prism.
+        # Bevel normals are separate from the bulk. Changing a chipped
+        # edge cannot inflate the plane of an adjacent intact facet.
         var bevel := _bevel*(0.62 if _kind[k]>0.0 else 1.0)
         var inside := PackedVector3Array()
         for i in poly.size():
@@ -269,12 +298,14 @@ func emit(batch: Batch, index: int) -> void:
         # polygon. Use the same safe perpendicular offset on every edge.
         if bevel<0.0016:
             for i in range(2,poly.size()):
-                batch.local_tri(poly[0],poly[i-1],poly[i],normal,shade,uv)
+                _tile(batch,poly[0],poly[i-1],poly[i],normal,shade,uv)
             continue
         for i in poly.size():
-            inside[i]=poly[i]+(inside[i]+normal*0.40)*bevel
-        center+=normal*bevel*0.40
+            inside[i]=poly[i]+inside[i]*bevel
         for i in poly.size():
-            batch.local_tri(center,inside[i-1],inside[i],normal,shade,uv)
-            batch.local_tri(inside[i-1],poly[i-1],poly[i],normal,trim,uv)
-            batch.local_tri(inside[i-1],poly[i],inside[i],normal,trim,uv)
+            var border := normal.cross(poly[i]-poly[i-1]).normalized()
+            if border.dot(center-poly[i])>0.0: border=-border
+            var chamfer := (normal+border*0.40).normalized()
+            _tile(batch,center,inside[i-1],inside[i],normal,shade,uv)
+            _tile(batch,inside[i-1],poly[i-1],poly[i],chamfer,trim,uv)
+            _tile(batch,inside[i-1],poly[i],inside[i],chamfer,trim,uv)

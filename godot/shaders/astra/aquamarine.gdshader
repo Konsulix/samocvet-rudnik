@@ -16,8 +16,8 @@ uniform vec4 cores[16];
 uniform vec4 spins[16];
 uniform vec4 widths[16];
 uniform vec4 habits[16];
-uniform vec4 cuts[48];
-uniform vec2 well;
+uniform vec4 cuts[64];
+uniform vec4 well;
 uniform int count;
 uniform vec3 beryl_dye;
 uniform float phase;
@@ -113,6 +113,7 @@ vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float ha
     vec3 exit_site = site+travel*hit.w;
     vec3 wall = frame*hit.xyz;
     vec3 reflected = reflect(d,hit.xyz);
+    bool shaft = hero && well.x>0.0 && !buried && dot(back.xz,hit.xz)<-0.09;
     float base_light = clamp(0.46+0.34*wall.y-0.28*wall.x+0.19*(frame*reflected).y,0.0,1.0);
     vec3 mid = p+d*hit.w*0.49;
     float level = mid.y/h;
@@ -175,6 +176,23 @@ vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float ha
     room += atelier(glint)*(0.063+0.085*turn)*(0.57+0.57*cloud.r);
     if (trapped) room *= 0.27+0.91*base_light;
     vec3 body = trans*mix(room,behind.rgb,behind.a);
+    // Through the thin front wall the ray enters air, then meets the
+    // *back* of the well. Resolve that opposite silhouette in the bore.
+    if (shaft) {
+        vec3 air = refract(d,-hit.xyz,IOR);
+        float critical = smoothstep(0.759,0.84,dot(d,hit.xyz));
+        if (dot(air,air)>0.01) {
+            vec3 start = back-vec3(well.z,well.y,well.w);
+            vec2 span = hex_segment(start,air,widths[0].xyz*(well.x+0.058),h-well.y);
+            vec3 other = back+air*max(0.0,span.y);
+            float down = max(0.0,h-other.y);
+            vec3 scatter = textureLod(veils,(other.xy+0.51*other.z)*0.63+seed,lod+0.57).rgb;
+            vec3 wall_color = exp2(-absorption*(0.39+0.31*scatter.g));
+            wall_color *= (0.067+0.44*exp2(-2.2*down))*(0.64+0.73*scatter.r);
+            float open = 1.0-smoothstep(0.001,0.047,down);
+            body = mix(body,trans*wall_color,critical*(1.0-open));
+        }
+    }
     // Weak scattering in the body survives a long path and keeps blue
     // ends in deep shadow from turning black.
     body += sqrt(trans)*vec3(0.023,0.103,0.174)*(1.0-trans.r)*(0.15+0.54*fringe+0.75*turn);
@@ -262,6 +280,21 @@ void fragment() {
     spec += ICE*(abs(ridge)*(0.078+0.16*wear)+0.11*length(slope))*(0.27+0.67*grain.r);
     spec += ICE*groove.z*(0.071+0.18*grain.g+0.12*facing.x);
     if (irid_area>0.0) spec += rainbow(UV2,uv,cosine,grain,seed,0.72);
+    // The vacant shaft has a small solid angle of sky. The back wall
+    // sees less light with each descending ledge, while thin horizontal
+    // shelves catch a ribbon of light through the opening.
+    if (well.x>0.0 && id==0) {
+        float depth = max(0.0,cell.w-cell.y);
+        float sky = exp2(-3.12*depth);
+        float lightwell = 0.146+0.854*sky;
+        float shelf = pow(max(0.0,n.y),4.0);
+        float interior = max(inner,bevel*(1.0-smoothstep(0.64,0.77,length(cell.xz))));
+        vec3 blue = mix(vec3(0.18,0.64,0.88),vec3(0.74,0.96,1.0),sky);
+        vec3 bounce = blue*(0.012+0.066*grain.r+0.22*shelf)*sqrt(lightwell);
+        body = mix(body,blue*body*lightwell+bounce,interior);
+        spec *= mix(1.0,0.072+0.69*lightwell+0.37*shelf,interior);
+        alpha = mix(alpha,0.99,interior);
+    }
     float shade = 1.0;
     if (!free_crystal) {
         vec2 surface = textureLod(profile,0.5+site.xz/bed.xy,0.0).rg;

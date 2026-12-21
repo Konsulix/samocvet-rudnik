@@ -38,8 +38,8 @@ void break_hit(inout vec4 hit, vec3 p, vec3 d, vec4 cut) {
 // Intersect the open negative prism after the outer termination. The
 // inward walls narrow towards the floor, retaining a solid heel below it.
 void inner_wall(inout vec4 hit, vec3 p, vec3 d, vec3 a, vec3 v, vec4 w, float height) {
-    vec3 slope = w.xyz*(0.234/(height-well.y))-w.w;
-    vec3 radius = w.xyz*(well.x+0.038)-slope*(height-p.y);
+    vec3 slope = w.xyz*(0.332/(height-well.y))-w.w;
+    vec3 radius = w.xyz*(well.x+0.058)-slope*(height-p.y);
     vec3 f = v-slope*d.y;
     vec3 b = -v-slope*d.y;
     vec3 ta = (radius-a)*reciprocal(f);
@@ -75,12 +75,17 @@ vec4 escape(vec3 p, vec3 d, int id, bool fine) {
         bevel_hit(hit,a,v,side+up*top-habit.w,w.w+up,(w.w+up)*d.y);
         bevel_hit(hit,a,v,side+down*p.y-foot,w.w-down,(w.w-down)*d.y);
     }
-    if (cuts[id*3].w<30.0) {
-        break_hit(hit,p,d,cuts[id*3]);
-        break_hit(hit,p,d,cuts[id*3+1]);
-        break_hit(hit,p,d,cuts[id*3+2]);
+    if (cuts[id*4].w<30.0) {
+        break_hit(hit,p,d,cuts[id*4]);
+        break_hit(hit,p,d,cuts[id*4+1]);
+        break_hit(hit,p,d,cuts[id*4+2]);
+        break_hit(hit,p,d,cuts[id*4+3]);
     }
-    if (id==0 && well.x>0.0) inner_wall(hit,p,d,a,v,w,habit.x);
+    if (id==0 && well.x>0.0) {
+        vec3 axis = hex_axes(vec3(well.z,0,well.w));
+        float rate = 0.78/(habit.x-well.y);
+        inner_wall(hit,p,d,a-axis*(1.0-rate*top),v-axis*rate*d.y,w,habit.x);
+    }
     return vec4(normalize(hit.xyz),max(hit.w,0.0002));
 }
 
