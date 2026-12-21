@@ -53,22 +53,22 @@ func _init(sd: int, copper: bool, malachite: bool) -> void:
     var pair := rng.randf()
     var stain := Inclusions.draw(rng,STAINS,wear,Vector3.ZERO,false)
     if habit==Habit.CASKET:
-        badges.cuprite_casket = "Keeper's casket"
+        badges["cuprite_casket"] = "Keeper's casket"
     elif habit==Habit.SCREW:
         badges[Atypical.KEY] = Atypical.LABEL
     elif rift:
-        badges.cuprite_fault = "Unfallen cleft"
+        badges["cuprite_fault"] = "Unfallen cleft"
     if face<0.147:
         if malachite and habit!=Habit.CASKET:
-            badges.cuprite_rind = "Malachite mantle"
+            badges["cuprite_rind"] = "Malachite mantle"
     elif face<0.27:
-        if habit!=Habit.CASKET: badges.cuprite_halls = "Reflected halls"
+        if habit!=Habit.CASKET: badges["cuprite_halls"] = "Reflected halls"
     elif face<0.401:
-        badges.irid = "Rainbow film"
+        badges["irid"] = "Rainbow film"
     elif face<0.53:
-        badges.zoned = "Zoned"
-    if tide: badges.cuprite_tide = "Smelter's tide"
-    if velvet: badges.cuprite_chalcotrichite = "Chalcotrichite"
-    if copper and pair<0.232 and badges.size()<5: badges.nativecu = "Native copper"
-    if malachite and pair>=0.191 and pair<0.409 and badges.size()<5: badges.malachite = "Malachite"
-    if "limonite" in stain and badges.size()<5: badges.limonite = "Limonite stains"
+        badges["zoned"] = "Zoned"
+    if tide: badges["cuprite_tide"] = "Smelter's tide"
+    if velvet: badges["cuprite_chalcotrichite"] = "Chalcotrichite"
+    if copper and pair<0.232 and badges.size()<5: badges["nativecu"] = "Native copper"
+    if malachite and pair>=0.191 and pair<0.409 and badges.size()<5: badges["malachite"] = "Malachite"
+    if "limonite" in stain and badges.size()<5: badges["limonite"] = "Limonite stains"

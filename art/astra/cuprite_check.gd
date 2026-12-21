@@ -1,0 +1,145 @@
+## Headless inspection. Run with -- roll [2000] or -- audit first last
+## or -- damage first last. No project settings or game state are changed.
+extends SceneTree
+
+const Q := preload("res://scripts/astra/cuprite.gd")
+const S := 32.0
+const EYE := Vector3(0,1.42,7)
+var errors := 0
+var count := {}
+var hidden := {}
+var rocks := {}
+var no_seat := 0
+var max_tris := 0
+var max_ms := 0.0
+var num_pins := 0
+var num_sites := 0
+var lowest := 9999
+var sum_ms := 0.0
+var builds := 0
+
+func _init() -> void:
+    var args := OS.get_cmdline_user_args()
+    var what := args[0] if not args.is_empty() else "roll"
+    var first := int(args[1]) if args.size()>1 else 1
+    var last := int(args[2]) if args.size()>2 else 48
+    if what=="roll":
+        _census(first if args.size()>1 else 2000)
+    else:
+        for sd in range(first,last+1):
+            var before := INF
+            var levels := [100,77,58,25] if what=="damage" else [100]
+            for integ: int in levels:
+                var t := Time.get_ticks_usec()
+                var obj := Q.build(sd,{integ=integ})
+                var ms := 0.001*(Time.get_ticks_usec()-t)
+                builds += 1
+                sum_ms += ms
+                max_ms = maxf(max_ms,ms)
+                var volume: float = obj.get_meta("mass").units
+                check(sd,volume>0.0 and volume<before+0.00001,"mineral volume")
+                before = volume
+                _inspect(sd,obj,ms,what=="audit")
+                obj.free()
+            if sd%16==0: print("PROGRESS ",sd," errors=",errors," worst=",max_ms)
+        for key in rocks:
+            var r: Vector2 = rocks[key]
+            print("EXPOSED ",key," ",r.x/r.y," n=",r.y)
+        print("CHECK builds=",builds," errors=",errors," missing_seat=",no_seat," pins=",num_pins,
+            " sites=",num_sites," min=",lowest," hidden=",hidden," worst_ms=",max_ms," mean_ms=",sum_ms/builds," triangles=",max_tris)
+    quit(int(errors!=0))
+
+func check(sd: int, yes: bool, label: String) -> void:
+    if yes: return
+    print("FAILED ",sd," ",label)
+    errors+=1
+
+func _census(total: int) -> void:
+    var rows := []
+    var distribution := {}
+    var time := Time.get_ticks_usec()
+    for sd in range(1,total+1): rows.append(Q.genes(sd))
+    print("ROLL_US ",Time.get_ticks_usec()-time)
+    for sd in range(1,total+1):
+        var genes: Dictionary = rows[sd-1]
+        var plan := Q.Plan.new(sd,true,true)
+        var shape: String = Q.Plan.NAMES[plan.habit]
+        var kind: String = Q.rock_share(sd).kind
+        for key in genes.keys()+[shape,kind]:
+            count[key] = count.get(key,0)+1
+        distribution[genes.size()] = distribution.get(genes.size(),0)+1
+        print("ROW ",sd,",",shape,",",kind,",",",".join(genes.keys()))
+    for key in count:
+        print("FREQUENCY ",key," ",count[key]," ",snappedf(100.0*count[key]/total,0.001))
+    print("DISTRIBUTION ",distribution)
+
+func _inspect(sd: int, obj: Node3D, ms: float, measure: bool) -> void:
+    var badges: Dictionary = obj.get_meta("astra_genes")
+    var grown: Dictionary = obj.get_meta("grown")
+    var share: Dictionary = obj.get_meta("rock_share")
+    var mass: Dictionary = obj.get_meta("mass")
+    check(sd,badges.keys()==Q.genes(sd).keys() and badges.keys()==grown.keys(),"gene mismatch")
+    check(sd,badges.size()<=5 and badges.size()>0,"chip count")
+    check(sd,share==Q.rock_share(sd),"rock share")
+    var n: MeshInstance3D = obj.get_node("Ironstone")
+    check(sd,n.has_meta("base") and mass.rock>0 and mass.min>0 and mass.span>0,"mass")
+    var surfaces: Array = obj.get_meta("life_geometry")
+    var vertices := PackedVector3Array()
+    var tris := 0
+    var volume := 0.0
+    for part in obj.get_children():
+        if part is MeshInstance3D:
+            # get_faces() snaps neighbouring vertices when it welds the
+            # collision mesh. Use the actual, non-indexed render positions.
+            var vs: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+            tris+=vs.size()/3
+            if part.has_meta("crystal"):
+                for j in range(0,vs.size(),3): volume+=vs[j].dot(vs[j+1].cross(vs[j+2]))/6.0
+    check(sd,is_equal_approx(absf(volume),float(mass.units)),"mass mismatch")
+    check(sd,tris<200000,"triangle budget")
+    max_tris = maxi(tris,max_tris)
+    for i in surfaces.size():
+        if i!=1: vertices.append_array(surfaces[i])
+    var solids := TriangleMesh.new()
+    solids.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*S)*vertices)
+    var bed: TriangleMesh = obj.get_meta("life_top")[0]
+    for key in badges:
+        num_pins+=1
+        var q: Array = grown[key][0]
+        if q.size()!=2 or not q[0].is_finite() or not q[1].is_normalized():
+            check(sd,false,"invalid pin "+key)
+            continue
+        var p: Vector3 = q[0]+q[1]*0.0007
+        if not solids.intersect_segment(p*S,EYE*S).is_empty() or not bed.intersect_segment(p*S,EYE*S).is_empty():
+            hidden[key] = hidden.get(key,0)+1
+            print("OBSCURED ",sd," ",key)
+    var slot: Dictionary = obj.get_meta("companion_slot")
+    if slot.is_empty(): no_seat+=1
+    var area: Array = obj.get_meta("life_area")
+    var spots: Array = obj.get_meta("life_spots")
+    num_sites+=area.size()
+    lowest = mini(lowest,spots.size())
+    for row in area:
+        var p: Vector3 = row[0]*S
+        var above := p+Vector3.UP*S*5
+        var hit := bed.intersect_segment(above,p-Vector3.UP*S*0.003)
+        check(sd,not hit.is_empty() and p.distance_to(hit.position)<0.0004*S,"root off rock")
+        check(sd,row[2]>0 and solids.intersect_segment(above,p-Vector3.UP*S*4).is_empty(),"covered root")
+    if not slot.is_empty():
+        check(sd,slot.size>0 and slot.normal.is_normalized(),"slot")
+    if measure:
+        var mat: ShaderMaterial = n.mesh.surface_get_material(0)
+        var axes: Basis = mat.get_shader_parameter("strata")
+        var frame := axes.transposed()
+        var hits := 0
+        var free := 0
+        for x in range(-18,19):
+            for z in range(-15,16):
+                var sky := frame*Vector3(x*0.113,4.0,z*0.113)*S
+                var q := bed.intersect_segment(sky,sky-frame.y*8*S)
+                if q.is_empty() or q.normal.dot(frame.y)<0.31: continue
+                hits+=1
+                if solids.intersect_segment(sky,q.position).is_empty(): free+=1
+        rocks[share.kind] = rocks.get(share.kind,Vector2.ZERO)+Vector2(float(free)/maxi(1,hits),1)
+    print("STONE ",sd," ",obj.get_meta("composition")," ",obj.get_meta("rock_mineral"),
+        " ",share.kind," ",spots.size()," ",area.size()," ",tris," ",ms," ",mass.units)

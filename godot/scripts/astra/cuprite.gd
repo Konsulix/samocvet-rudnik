@@ -8,6 +8,7 @@ const ENABLE_MALACHITE := true
 const Plan := preload("res://scripts/astra/cuprite_plan.gd")
 const Crystal := preload("res://scripts/astra/cuprite_crystal.gd")
 const Cluster := preload("res://scripts/astra/cuprite_cluster.gd")
+const Vein := preload("res://scripts/astra/cuprite_vein.gd")
 const Sites := preload("res://scripts/astra/cuprite_sites.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
@@ -36,7 +37,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     var film := Rainbow.new()
     if "irid" in badges:
         film.coat(sd,body,1.0,0.038)
-        badges.irid = film.label()
+        badges["irid"] = film.label()
     var oxides: Dictionary = Plan.STAINS.limonite if "limonite" in badges else {}
     var stone := ShaderMaterial.new()
     stone.shader = load("res://shaders/astra/cuprite_ironstone.gdshader")
@@ -53,7 +54,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     mat.set_shader_parameter("zoned","zoned" in badges)
     mat.set_shader_parameter("halls","cuprite_halls" in badges)
     mat.set_shader_parameter("mantle",cluster.coat)
-    var extras := {}
+    var extras := Vein.new().grow(root,sd,badges,bed,body)
     var sites := Sites.new(sd,bed,body,extras.values())
     sites.shade()
     bed.finish(root,stone)
