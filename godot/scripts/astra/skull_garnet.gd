@@ -9,9 +9,9 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     var vein := Garnet.new()
     vein.traits.seed = seed_v ^ 0x7fe45903
     vein._palette()
-    while g.blood_star and vein.variety!=Garnet.Variety.WINE:
-        vein.variety = Garnet.Variety.WINE
-        vein._palette()
+    if g.blood_star:
+        # Force the wine variety without re-rolling the geometry.
+        vein.extinction = Vector3(0.76,4.04,3.13).lerp(Vector3(1.23,3.82,4.07),vein.traits.randf())
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
     var cuts := PackedVector4Array()

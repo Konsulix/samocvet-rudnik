@@ -16,7 +16,8 @@ const BUILDERS := {
     "garnet":"res://scripts/astra/skull_garnet.gd",
     "fluorite":"res://scripts/astra/skull_fluorite.gd",
     "smoky":"res://scripts/astra/skull_smoky.gd",
-    "quartz":"res://scripts/astra/skull_quartz.gd",}
+    "quartz":"res://scripts/astra/skull_quartz.gd",
+}
 const VIEW := Vector3(0,0.22,1)
 var quartz_volume: float
 # Crown centres and lateral spreads in each scan's native frame.
@@ -83,7 +84,8 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         region = "sun" if g.mineral=="pyrite" else "spar"
         var scan_plate: Scan = parts.cranium
         var i := _plate()
-        var r := (0.201 if region=="sun" else 0.145)*size_k
+        var r := (0.18 if region=="sun" else 0.145)*size_k
+        if g.beast=="wolf" and region=="sun": r *= 0.84
         lead.rare = _brush("cranium",scan_plate.verts[i],scan_plate.normals[i],r,r,6,0.62 if region=="sun" else 0.37)
     region = "bill"
     if g.beast=="spoonbill": _paddle()

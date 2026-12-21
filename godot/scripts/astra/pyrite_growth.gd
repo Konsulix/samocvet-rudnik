@@ -247,14 +247,15 @@ func _blade(a: float, width: float, reach: float, rise: float, mid: Vector3, upp
 func sun(mid: Vector3, radius: float, integ: int, surface := Basis.IDENTITY) -> Array:
     sun_frame = bed.frame if bed else surface
     radial = true
-    var count := rng.randi_range(27,39)
+    # Embedded suns are only a few dozen pixels wide on the card.
+    var count := rng.randi_range(27,39) if bed else rng.randi_range(21,27)
     var f := _f(0.0,TAU)
     var first := mesh.positions.size()
     if bed: bed.first_ray = f
     var overlap := _f(0.48,0.71)
     for i in count:
         var a := f+TAU*i/count
-        var num := rng.randi_range(4,10)
+        var num := rng.randi_range(4,10) if bed else rng.randi_range(2,4)
         var w := TAU/(count*num)
         var spread := 0.93+0.075*sin(3*a+f)+0.052*sin(5*a-f)+_f(-0.091,0.079)
         if rng.randf()<0.16:

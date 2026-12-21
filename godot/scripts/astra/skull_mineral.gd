@@ -6,6 +6,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const VIEW := Vector3(0,0.22,1)
 
 class Site:
+    const Point := preload("res://scripts/astra/amethyst2_point.gd")
     var p: Vector3
     var axis: Vector3
     var focus: Vector3
@@ -17,7 +18,6 @@ class Site:
     var broken := false
     var hit := []
     var violet: Point
-    const Point := preload("res://scripts/astra/amethyst2_point.gd")
 
     func _init(place: Vector3, dir: Vector3, radius: float, length: float, roll: float, part: String) -> void:
         p = place

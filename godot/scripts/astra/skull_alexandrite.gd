@@ -11,13 +11,14 @@ var centres := PackedVector4Array()
 var sizes := PackedVector4Array()
 var spins := PackedVector4Array()
 var scars := PackedVector4Array()
+var template: Prism
 var habits := PackedVector4Array()
 
 func _plate(p: Vector3, axes: Basis, dims: Vector3, large: bool) -> void:
     var big := large and centres.size()<SMALL
     var shape := dims if big else YOUNG*dims.y
-    var prism := Prism.new(p,axes,shape,CUT,f(0.05,0.29) if big else 0.008,f(0.24,0.92),rng)
     if big:
+        var prism := Prism.new(p,axes,shape,CUT,f(0.05,0.29),f(0.24,0.92),rng)
         if g.stage>0 and centres.size()<g.stage*2:
             prism.fracture(Vector3(f(-0.49,0.58),1,0.29),[0,0.09,0.24,0.43][g.stage],null,0.0)
         var q := prism.axes.get_rotation_quaternion().inverse()
@@ -26,20 +27,19 @@ func _plate(p: Vector3, axes: Basis, dims: Vector3, large: bool) -> void:
         sizes.append(Vector4(dims.x,dims.y,dims.z,prism.chromium))
         habits.append(CUT)
         scars.append_array(prism.scars)
-    if big:
         prism.draw(batch,centres.size()-1)
         return
     # A single optical profile for the small generation. Omit the
     # subpixel bevels and the many triangles along their edges.
-    batch.frame = prism.axes
-    batch.rotation = prism.axes.get_rotation_quaternion()
+    batch.frame = axes.orthonormalized()
+    batch.rotation = batch.frame.get_rotation_quaternion()
     batch.origin = p
     batch.scale = shape.y
     batch.height = SMALL
-    var tint := Color(prism.chromium,0.12,0.0,0.53)
-    for i in prism.cut.faces.size():
-        var face := prism.cut.faces[i]
-        var normal := prism.cut.planes[i].normal/YOUNG
+    var tint := Color(f(0.24,0.92),0.12,0.0,0.53)
+    for i in template.cut.faces.size():
+        var face := template.cut.faces[i]
+        var normal := template.cut.planes[i].normal/YOUNG
         for j in range(2,face.size()):
             batch.local_tri(face[0]*YOUNG,face[j-1]*YOUNG,face[j]*YOUNG,normal,tint,Vector2(SMALL,shape.y))
 
@@ -67,6 +67,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
             _plate(s.p.lerp(at,0.5),frame,Vector3(0.42*s.r,0.5*delta.length()+0.26*s.r,0.42*s.r),true)
         _trilling(at,axes,size)
         s.pin(batch,first,at)
+    template = Prism.new(Vector3.ZERO,Basis.IDENTITY,YOUNG,CUT,0.008,0.56,rng)
     var youth := 0
     for s in sites:
         if s==lead.form or (s.main and s.region=="lens"): continue
@@ -86,7 +87,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     sizes.resize(Alex.CAPACITY)
     habits.resize(Alex.CAPACITY)
     scars.resize(SMALL*4)
-    for i in 4: scars.append(Vector4(0,0,0,8))
+    scars.append_array(template.scars)
     sizes[SMALL] = Vector4(YOUNG.x,1,YOUNG.z,0.56)
     habits[SMALL] = CUT
     var glass := ShaderMaterial.new()

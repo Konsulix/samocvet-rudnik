@@ -13,12 +13,16 @@ func _sun(s: Site, growth: Growth) -> void:
     for i in range(start,batch.positions.size()):
         var q := batch.positions[i]
         var tangent := q.slide(s.axis)
-        var sag := 0.18*tangent.length_squared()
+        var sag := 0.19*tangent.length_squared()
+        # Deep interstices between sets of radial blades.
+        var tint := batch.tints[i]
+        tint.a *= (0.32 if tint.r<0.24 else 1.0)*smoothstep(0.055,0.27,tangent.length())
+        batch.tints[i] = tint
         batch.positions[i] = s.p+(q+s.axis*(0.059-sag))*s.r
         var n := batch.normals[i]
-        batch.normals[i] = (n+tangent*(0.36*n.dot(s.axis))).normalized()
+        batch.normals[i] = (n+tangent*(0.38*n.dot(s.axis))).normalized()
     s.pin(batch,start,s.p+s.frame().x*s.r*0.51)
-    growth._cube(s.p+s.axis*s.r*0.16,s.frame(),s.r*0.158)
+    growth._cube(s.p+s.axis*s.r*0.14,s.frame(),s.r*0.118)
 
 func draw(root: Node3D, sites: Array[Site]) -> float:
     var traits := Pyrite.roll(seed_v)
@@ -44,7 +48,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
             r *= clampf(0.63+0.21*s.h/s.r,0.83,1.76)
             if s==lead.form:
                 habit = Crystal.Habit.ELBA if elba else Crystal.Habit.CUBE
-                r *= 1.28
+                r *= 1.12
         else:
             frame = s.frame()
         var at := s.p+s.axis*r*f(0.32,0.70)
