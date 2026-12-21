@@ -10,6 +10,7 @@ var bounds_all := AABB()
 var rng: Rng32
 var patches := 0
 var lichens := 0
+var pins := {}
 
 func pool_at(cap: Array, p: Vector3, scale_v: float, rad: float) -> Array:
     var top: TriangleMesh = cap[0]
@@ -124,6 +125,8 @@ func grow(root: Node3D, sd: int, sites: Array, span: float, kinds: Array, budget
         if on.is_empty(): continue
         var bed := group.get_child(start) as MeshInstance3D
         bed.transform=frame
+        var kind := "lichen" if lichen else "moss"
+        if not pins.has(kind): pins[kind]=p
         bounds_all=frame*bed.get_aabb()
         if lichen:
             bed.set_meta("gene","lichen")

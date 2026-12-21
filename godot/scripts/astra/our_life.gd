@@ -37,11 +37,17 @@ static func roll(sd: int) -> Array:
 static func grow_rolled(root: Node3D, sd: int) -> void:
 	if root == null or root.has_meta("astra_life_applied"): return
 	var mine := roll(sd)
-	if mine.is_empty(): return
+	if mine.is_empty():
+		_release_maps(root)
+		return
 	if not _all_ready:
 		kinds = ROLL.keys()   # the setter loads every pack once (kinds is not "forced": each stone rolls its own)
 		_all_ready = true
 	grow(root, sd, mine)
+
+static func _release_maps(root: Node3D) -> void:
+	for key in ["life_top","life_geometry","life_field","life_beads"]:
+		if root.has_meta(key): root.remove_meta(key)
 
 static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 	var kinds := only if not only.is_empty() else kinds
@@ -52,7 +58,6 @@ static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 	if width<=0.0: width=span_of(root)
 	var plants := Plants.new()
 	plants.grow(root,sd,kinds,width,raw)
-	if root.has_meta("life_top"): root.remove_meta("life_top")
 	var sites := []
 	if "flies" in kinds:
 		var pilot := Flight.new()
@@ -61,8 +66,7 @@ static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 		if plants.moss: plants.moss.finish(root,sites)
 		root.add_child(pilot)
 	elif plants.moss: plants.moss.finish(root,sites)
-	for key in ["life_geometry","life_field","life_beads"]:
-		if root.has_meta(key): root.remove_meta(key)
+	_release_maps(root)
 	_chips(root, plants, sites)
 	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites.size(),(Time.get_ticks_usec()-start)*0.001]
 	report.append(line)
@@ -78,11 +82,7 @@ static func _chips(root: Node3D, plants: RefCounted, sites: Array) -> void:
 		var id := "life_" + String(CHIP[k]).to_lower()
 		if an.has(id): continue
 		an[id] = CHIP[k]
-		var at := mid
-		for t in plants.tips:
-			if t is Array and (t as Array).size() > 2 and String(t[2]) == k:
-				at = t[0]
-				break
+		var at: Vector3 = plants.pins.get(k,mid)
 		grown[id] = [[at, Vector3.UP]]
 	if not sites.is_empty():
 		an["life_butterflies"] = "Butterflies"

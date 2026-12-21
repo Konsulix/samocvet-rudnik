@@ -56,7 +56,7 @@ var sites := []
 var used: Array[Vector3] = []
 var rock_width := 1.0
 var span := 1.0
-const MIN_SIZE := {"flowers":0.116, "mushrooms":0.063, "fronds":0.18}
+const MIN_SIZE := {"flowers":0.073, "mushrooms":0.047, "fronds":0.095}
 var counts := {}
 var moss: Moss
 var tips := []
@@ -95,28 +95,10 @@ func beds(patches: int, radius: float) -> Array:
         var n := 0
         for row: Array in sites:
             if row[0].distance_to(p)>radius or row in out: continue
-            if row!=site and not used.is_empty() and row[0].distance_to(used[0])<rock_width*0.125: continue
             out.append(row)
             n+=1
             if n==14: break
     return out
-
-func nearest(origin: Vector3, pool: Array, bush: bool) -> Array:
-    var best := INF
-    var choice := []
-    for row: Array in pool:
-        var p: Vector3 = row[0]
-        var score := p.distance_squared_to(origin)
-        if score>=best: continue
-        if not bush:
-            for prev in used:
-                if p.distance_to(prev)<rock_width*0.025:
-                    score+=rock_width*rock_width*0.015
-                    break
-        if score<best:
-            best=score
-            choice=row
-    return choice
 
 # The two fern scans have drooping tips as low as the rhizome. Reserve
 # the central root ball around their pivot, regardless of tilt. For stems
@@ -131,79 +113,136 @@ func footprint(key: String, pose: Transform3D) -> PackedVector2Array:
             points.append(Vector2(pose.origin.x,pose.origin.z)+Vector2.from_angle(i*TAU/16)*radius)
     return Geometry2D.convex_hull(points)
 
-# Scale uniformly about the actual root, including its burial offset.
-func fitted(row: Array, basis: Basis, offset: Vector3, key: String, beat := 0.0, minimum := 0.0) -> Transform3D:
+# Sort by visible space, then gather neighbours of the first successful
+# root. A second patch can grow on the far side of the turning stone.
+var pins := {}
+var limit := 0
+
+func candidates(kind: String, center: Vector3, back: bool) -> Array:
+    var order: Array[Vector2] = []
+    var close := center.is_finite()
+    var gap := span*(0.028 if kind=="fronds" else (0.033 if kind=="flowers" else 0.024))
+    for i in sites.size():
+        var row: Array = sites[i]
+        var p: Vector3 = row[0]
+        var d := p.distance_to(center) if close else 0.0
+        if d>span*0.155: continue
+        var nearest := span*0.20
+        for other in used: nearest=minf(nearest,p.distance_to(other))
+        if nearest<gap or (not close and nearest<span*0.059): continue
+        var side := -1.0 if back else 1.0
+        var view: float = (p.z/rock_width+0.15*row[1].z)*side
+        var score: float = minf(0.06,row[2]/span)*14.0+0.26*row[1].y
+        if close:
+            score+=view*0.45-absf(d/span-0.078)*3.2+minf(nearest/span,0.062)*4.0
+        else:
+            score+=view*1.45+nearest/span*2.7+0.36*absf(p.x)/rock_width
+        order.append(Vector2(-score,i))
+    order.sort()
+    var out := []
+    for entry in order:
+        var row: Array = sites[int(entry.y)]
+        var duplicate := false
+        for other: Array in out:
+            if row[0].distance_to(other[0])<span*0.021:
+                duplicate=true
+                break
+        if duplicate: continue
+        out.append(row)
+        if out.size()==(10 if close else 20): break
+    return out
+
+# One rooted pose at a time. An overhanging crown needs neither a disk
+# the size of its leaves nor a horizontal bed. Its foot still needs both
+# a supported footprint and a buried point of the actual scan.
+func fit(row: Array, basis: Basis, key: String, bush: bool) -> Transform3D:
     var p: Vector3 = row[0]
-    var foot := Vector2(p.x,p.z)
-    var projection := PackedVector2Array([Vector2.ZERO])
-    var reach := 0.0
+    var n: Vector3 = row[1]
+    var size := basis.y.length()
+    var offset := -n*size*(0.018 if bush else 0.058)
     var pose := Transform3D(basis,offset)
+    var foot := footprint(key,pose)
+    var base := 0.0
+    for v in foot: base=maxf(base,v.length())
+    if base*1.04>row[2]:
+        if field.measured_base or (field.shelves and base*1.04>row[3]):
+            return FAILED
+        var xf := Transform2D(0.0,Vector2.ONE*1.04,0.0,Vector2(p.x,p.z))
+        if field.rim.is_empty():
+            # The geode has separate lips. Test the actual foot around
+            # its perimeter where the inherited disk ends.
+            var edge := xf*foot
+            for i in range(1,edge.size()):
+                var delta := edge[i]-edge[i-1]
+                var steps := maxi(1,ceili(delta.length()/(span*0.006)))
+                for j in steps:
+                    var q := edge[i-1]+delta*float(j)/steps
+                    var ray := Vector3(q.x,p.y,q.y)*ground_scale
+                    var height := Vector3.UP*ground_scale*base*1.6
+                    if ground.intersect_segment(ray+height,ray-height).is_empty(): return FAILED
+        elif not Geometry2D.clip_polygons(xf*foot,field.rim).is_empty(): return FAILED
     var local: PackedVector3Array = pose*hulls[key]
+    var reach := 0.0
+    var projection := PackedVector2Array([Vector2(p.x,p.z)])
     for v in local:
         var q := Vector2(v.x,v.z)
-        projection.append(q)
         reach=maxf(reach,q.length())
-    var safe := minf(1.0,row[2]*0.955/maxf(0.00001,reach))
-    if safe<1 and (field.measured_base or not field.rim.is_empty() or not field.bounds.is_empty()):
-        var hull := Geometry2D.convex_hull(projection)
-        var base := footprint(key,pose)
-        var base_radius := 0.0
-        for v in base: base_radius=maxf(base_radius,v.length())
-        var trial := 1.0
-        # Gold measures a clear disk on each ledge instead of a single rim.
-        if field.measured_base and base_radius>0.0:
-            trial=minf(trial,row[2]/(base_radius*1.04))
-            if trial<minimum: return Transform3D(basis*safe,p+offset*safe)
-        var turns := [0.0,PI*0.5,-PI*0.5,PI] if feet.has(key) else [0.0,0.32,-0.32]
-        while trial>maxf(safe,beat):
-            for angle: float in turns:
-                var xf := Transform2D(-angle,Vector2.ONE*(trial*1.04),0.0,foot)
-                # The convex rim bridges inlets on folded alexandrite slabs.
-                if field.shelves and base_radius*trial*1.04>row[3]: continue
-                if not field.measured_base and base_radius*trial*1.04>row[2]:
-                    if field.rim.is_empty() or not Geometry2D.clip_polygons(xf*base,field.rim).is_empty(): continue
-                var rotated := local if angle==0.0 else Transform3D(Basis(Vector3.UP,angle),Vector3.ZERO)*local
-                if field.fits(xf*hull,p,rotated,trial):
-                    return Transform3D(Basis(Vector3.UP,angle)*basis*trial,p+offset.rotated(Vector3.UP,angle)*trial)
-            # Test the exact floor even when a shrink step would skip it.
-            if trial<=minimum: break
-            trial=maxf(minimum,trial*0.89)
-    return Transform3D(basis*safe,p+offset*safe)
+        projection.append(projection[0]+q*1.04)
+    if reach*1.04>row[2]:
+        if field.bounds.is_empty() or not field.fits(Geometry2D.convex_hull(projection),p,local,1.0):
+            return FAILED
+    # Lower leaves can lie on the soil. Check exposed frond tips and
+    # crowns against raised shelves, independently of root contact.
+    var crown := 0
+    var clear := 0
+    var attached := false
+    var vertices: PackedVector3Array = hulls[key]
+    for i in local.size():
+        var v := vertices[i]
+        var root_vertex := v.length()<=0.07 if bush else v.y<0.035
+        var high := v.y>0.065 if bush else v.y>0.36
+        if not high and (attached or not root_vertex): continue
+        var at := (p+local[i])*ground_scale
+        var hit := ground.intersect_segment(at+Vector3.UP*span*ground_scale,at)
+        if root_vertex and not hit.is_empty(): attached=true
+        if high:
+            crown+=1
+            if hit.is_empty(): clear+=1
+    if not attached or not clear or clear<crown*(0.72 if bush else 0.96): return FAILED
+    return Transform3D(basis,p+offset)
 
-func shoulder(row: Array, basis: Basis, size: float, key: String, depth: float, bush: bool) -> Transform3D:
-    var p: Vector3 = row[0]
-    var out := Vector3(p.x,0,p.z).normalized()
-    var up := (out+Vector3.UP*(0.14 if bush else 1.15)).normalized()
-    var b := Basis(Quaternion(basis.y.normalized(),up))*basis.orthonormalized()*size
-    return fitted(row,b,-row[1]*depth*size,key,0.0,1.0)
+const FAILED := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector3.ZERO)
 
-# The rim certifies the root, but a drooping leaf can enter a higher
-# ledge. Keep the original pose wherever the crown clears the surface.
-func clear_crown(xf: Transform3D, crown: PackedVector3Array) -> bool:
-    for v in xf*crown:
-        var p := v*ground_scale
-        if not ground.intersect_segment(p,p+Vector3.UP*span*ground_scale).is_empty(): return false
-    return true
-
-func lift_crown(row: Array, xf: Transform3D, key: String, crown: PackedVector3Array, minimum: float) -> Transform3D:
-    var size := xf.basis.y.length()
-    var offset: Vector3 = xf.origin-row[0]
-    # Turn at the same root. Check the rock, crystal hulls and minimum
-    # scale again for each candidate, without consuming any random draws.
-    for up: Vector3 in [row[1],Vector3.UP]:
-        var turn := Quaternion(xf.basis.y.normalized(),up.normalized())
-        for step: float in [0.33,0.66,1.0]:
-            var basis := Basis(Quaternion.IDENTITY.slerp(turn,step))*xf.basis
-            var trial := fitted(row,basis,offset,key,0.0,minimum/size)
-            if trial.basis.y.length()>=minimum*0.99999 and clear_crown(trial,crown): return trial
-    return Transform3D(Basis.IDENTITY*0.0,Vector3.ZERO)
-
-func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
+func place(options: Array, kind: String, key: String, b: Basis, length: float, j: int) -> Array:
     var bush := kind=="fronds"
-    var placed := 0
+    var minimum: float = MIN_SIZE[kind]*span/length
+    var target := span*(0.225 if bush else (0.142 if kind=="flowers" else 0.101))/length
+    if j>0: target*=0.74+0.16*fposmod(j*0.618,1.0)
+    var size := clampf(b.y.length(),target*0.85,target*1.13)
+    var spin := atan2(b.z.x,b.z.z)+j*2.39996
+    var tries := 0
+    for scale_v: float in [size,lerpf(size,minimum,0.54),minimum]:
+        for row: Array in options:
+            var p: Vector3 = row[0]
+            var out := Vector3(p.x,0,p.z).normalized()
+            var up := Vector3.UP.lerp(row[1],0.74 if bush else 0.48)
+            up=(up+out*(0.34 if bush else 0.19)+0.13*b.y.normalized()).normalized()
+            var basis := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,spin+tries*2.39996)*scale_v
+            var xf := fit(row,basis,key,bush)
+            if xf!=FAILED: return [row,xf]
+            tries+=1
+    return []
+
+# A grower's clump may only supply one scan. Reuse its mesh, tint and
+# animation on neighbouring real seats. Commit a patch only as a group.
+func finish(root: Node3D, first: int, kind: String, target: int) -> void:
+    var bush := kind=="fronds"
     var caps: Array[Transform3D] = []
     var halo: MultiMeshInstance3D
     var light: OmniLight3D
+    var scans_in := []
+    var batches := {}
+    var attr := "mmbuf" if bush else "ibuf"
     for i in range(first,root.get_child_count()):
         var node := root.get_child(i)
         node.set_meta("our_life",true)
@@ -217,99 +256,80 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         node.set_meta("gene",kind)
         var key := mm.mesh.resource_path.get_file().get_basename()
         if bush: key="fern%d"%SpecPlants.meshes("fern").find(mm.mesh)
-        var vertices: PackedVector3Array = hulls[key]
-        var attr := "mmbuf" if bush else "ibuf"
         var buf: PackedFloat32Array = node.get_meta(attr)
         var tris: int = mm.mesh.surface_get_array_index_len(0)/3
-        # A frond lies along its long axis. Flowers and fungi stand on Y.
         var box := mm.mesh.get_aabb()
         var length := box.get_longest_axis_size() if bush else box.size.y
-        var crown := PackedVector3Array()
-        for v in vertices:
-            if (v.length()>0.10 if bush else v.y>box.position.y+box.size.y*0.32):
-                crown.append(v)
-        var minimum: float = span*MIN_SIZE[kind]/length
-        var threshold := minimum*0.99999 # single precision basis
-        # Leave room for mushrooms and moss on dense druses.
-        var flower_budget := 134000 if tris>20000 else field.flower_limit
-        var kept := 0
+        batches[node]=[]
         for j in range(0,buf.size(),16):
-            if kind=="flowers" and flower_budget>0 and body_tris+triangles+tris>flower_budget: break
             var b := Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),
                 Vector3(buf[j+2],buf[j+6],buf[j+10]))
-            var at := Vector3(buf[j+3],buf[j+7],buf[j+11])
-            var row := nearest(at,pool,bush)
-            # SpecFungi introduces independent jitter on three axes.
-            # Retain the age (height), tilt and spin of each mushroom.
-            var size := b.y.length()
-            if bush and used.size()==1:
-                size=minf(size,rock_width*0.76)
-                b=lean(row,b)
-            size=maxf(minimum,size)
-            b=b.orthonormalized().scaled(Vector3.ONE*size)
-            var depth := 0.014 if bush else lerpf(0.04 if kind=="mushrooms" else 0.03,0.14,1.0-row[1].y)
-            var xf := fitted(row,b,-row[1]*depth*size,key,0.0,minimum/size)
-            # Keep large stems in the same pocket when a nearby root
-            # would let them reach full size. Never split a fern bush.
-            if not bush and xf.basis.y.length()<maxf(0.68*size,threshold):
-                var tried := 0
-                for alt: Array in pool:
-                    if alt[2]<=row[2] or at.distance_to(alt[0])>rock_width*0.115: continue
-                    if nearest(alt[0],pool,false)!=alt: continue
-                    var up := Basis(Quaternion.IDENTITY.slerp(Quaternion(row[1],alt[1]),0.25))
-                    var other := fitted(alt,up*b,-alt[1]*depth*size,key,0.0,minimum/size)
-                    if other.basis.y.length()>1.1*xf.basis.y.length():
-                        xf=other
-                        row=alt
-                        b=up*b
-                    tried+=1
-                    if tried==2 or xf.basis.y.length()>=0.95*size: break
-            if xf.basis.y.length()<threshold:
-                # Never enlarge an already fitted pose through a crystal.
-                # Retry at minimum size on a clear shoulder, keeping a fern
-                # at its own rhizome. Skip only if there is no safe pose.
-                xf=shoulder(row,b,minimum,key,depth,bush)
-                var candidates := sites if not placed else pool
-                var limit := mini(candidates.size(),40 if not placed else (0 if bush else 6))
-                for k in limit:
-                    if xf.basis.y.length()>=threshold: break
-                    # Check the widest sites, then sample the rest of the rim.
-                    var index := k if k<8 else 8+(k-8)*(candidates.size()-8)/(limit-8)
-                    var alt: Array = candidates[index]
-                    if alt==row or alt[0] in used: continue
-                    xf=shoulder(alt,b,minimum,key,depth,bush)
-                    if xf.basis.y.length()>=threshold:
-                        row=alt
-                        if bush:
-                            pool[0]=row
-                            used[-1]=row[0]
-                        break
-                if xf.basis.y.length()<threshold: continue
-            if ground and not clear_crown(xf,crown):
-                xf=lift_crown(row,xf,key,crown,minimum)
-                if xf.basis.y.length()<threshold: continue
-            SpecUtil.put(buf,kept,xf,Color(buf[j+12],buf[j+13],buf[j+14],buf[j+15]))
-            if not bush:
-                var tip := xf*vertices[0]
-                for v in xf*vertices:
-                    if v.y>tip.y: tip=v
-                var site := [tip,Vector3.UP,kind,obstacles.size()]
-                if kind=="flowers" and Survey.enabled:
-                    # Preserve the scan pose and COLOR.a phase for a possible landing.
-                    site.append({pose=xf, phase=buf[j+15]*40.0, mat=node.material_override})
-                tips.append(site)
-                used.append(row[0])
-            if kind=="mushrooms": caps.append(xf)
-            obstacles.append(xf*mm.mesh.get_aabb())
-            triangles+=tris
-            kept+=1
-            placed+=1
-        counts[kind]=counts.get(kind,0)+kept
-        if kept!=mm.instance_count:
-            buf.resize(kept*16)
-            mm.instance_count=kept
-        if kept: mm.buffer=buf
+            scans_in.append([node,key,b,length,tris,Color(buf[j+12],buf[j+13],buf[j+14],buf[j+15])])
+    var start := used.size()
+    var group := []
+    var spent := 0
+    var pool := candidates(kind,Vector3.INF,counts.get(kind,0)>0)
+    var anchor := Vector3.INF
+    var rhizome := []
+    var misses := 0
+    for j in target:
+        if scans_in.is_empty() or pool.is_empty(): break
+        var scan: Array = scans_in[j%scans_in.size()]
+        if spent+triangles+scan[4]>limit: break
+        var result := place(pool,kind,scan[1],scan[2],scan[3],j)
+        # Fern scans may share a rhizome. Test every rotated leaf again.
+        if result.is_empty() and bush and not rhizome.is_empty():
+            result=place([rhizome],kind,scan[1],scan[2],scan[3],j)
+        if result.is_empty():
+            misses+=1
+            if misses>=2: break
+            continue
+        var p: Vector3 = result[0][0]
+        if group.is_empty():
+            anchor=p
+            rhizome=result[0]
+        var xf: Transform3D = result[1]
+        group.append([scan,xf])
+        used.append(p)
+        spent+=scan[4]
+        pool=candidates(kind,anchor,false)
+        if bush and pool.is_empty(): pool=[rhizome]
+    if group.size()<2:
+        used.resize(start)
+        for i in range(root.get_child_count()-1,first-1,-1): root.get_child(i).free()
+        return
+    triangles+=spent
+    counts[kind]=counts.get(kind,0)+group.size()
+    for entry: Array in group:
+        var scan: Array = entry[0]
+        var node: MultiMeshInstance3D = scan[0]
+        var xf: Transform3D = entry[1]
+        var color: Color = scan[5]
+        if not bush: color.a=fposmod(color.a+0.271*batches[node].size(),1.0)
+        batches[node].append([xf,color])
+        var vertices: PackedVector3Array = xf*hulls[scan[1]]
+        var tip := vertices[0]
+        for v in vertices:
+            if v.y>tip.y: tip=v
+        if not pins.has(kind): pins[kind]=tip
+        if not bush:
+            var site := [tip,Vector3.UP,kind,obstacles.size()]
+            if kind=="flowers" and Survey.enabled:
+                site.append({pose=xf,phase=color.a*40.0,mat=node.material_override})
+            tips.append(site)
+        if kind=="mushrooms": caps.append(xf)
+        obstacles.append(xf*node.multimesh.mesh.get_aabb())
+    for node: MultiMeshInstance3D in batches:
+        var rows: Array = batches[node]
+        if rows.is_empty():
+            node.free()
+            continue
+        var buf := SpecUtil.mm_buf(rows.size())
+        for i in rows.size(): SpecUtil.put(buf,i,rows[i][0],rows[i][1])
+        node.multimesh.instance_count=rows.size()
+        node.multimesh.buffer=buf
         node.set_meta(attr,buf)
+
     # Mycena lights follow their fitted caps. The quad is an optical effect.
     if halo:
         halo.multimesh.instance_count=caps.size()
@@ -324,102 +344,72 @@ func finish(root: Node3D, first: int, kind: String, pool: Array) -> void:
         halo.multimesh.buffer=buf
         light.position=caps[0]*Vector3(0,0.8,0)
 
-# On a narrow lip the fan grows almost horizontally. Keep the roll
-# of the game scan and some spread between neighbouring fronds.
-func lean(row: Array, basis: Basis) -> Basis:
-    var p: Vector3 = row[0]
-    var out := Vector3(p.x,0,p.z).normalized()
-    var rise := clampf(row[2]/rock_width*6.0-0.18,-0.1,0.28)
-    var axis := basis.y.normalized()
-    var up := (out+Vector3.UP*rise+axis*0.21).normalized()
-    return Basis(Quaternion(axis,up))*basis
-
-# Prefer a shoulder where the fan reads from either side. If the first
-# ledge is crowded, try the actual scan at spaced points around the rim
-# before growing the whole bush there.
-func edge() -> Array:
-    var tight: bool = sites[0][2]<rock_width*0.055
-    var ranked := []
-    for row: Array in sites:
-        var p: Vector3 = row[0]
-        var r := Vector2(p.x,p.z)
-        var score := minf(row[2]/rock_width,0.078)*(9.0 if tight else 4.0)
-        score+=(r.length()+0.48*absf(p.x)+0.13*p.z)/rock_width
-        ranked.append([row,score])
-    ranked.sort_custom(func(a: Array,b: Array) -> bool: return a[1]>b[1])
-    var tried: Array[Vector3] = []
-    var choice := []
-    var best := -INF
-    var size := rock_width*0.68
-    for candidate: Array in ranked:
-        var row: Array = candidate[0]
-        var p: Vector3 = row[0]
-        var close := false
-        for other in tried:
-            if other.distance_to(p)<rock_width*(0.045 if tight else 0.07):
-                close=true
-                break
-        if close: continue
-        tried.append(p)
-        var b := lean(row,Basis.IDENTITY)*size
-        var bonus := 0.24*float(candidate[1])
-        var probe := fitted(row,b,-row[1]*0.014*size,"fern0",best-bonus)
-        var score := probe.basis.y.length()/size+bonus
-        if score>best:
-            best=score
-            choice=row
-        if tried.size()==(18 if tight else 12) or probe.basis.y.length()>size*0.94: break
-    return choice
-
 func ferns(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new(sd*7+3)
     var pal: Array = SpecAccents.FROND[posmod(sd,SpecAccents.FROND.size())]
-    for i in 1+int(rng.next()*3):
-        var at := edge() if i==0 else patch(sites,used)
-        used.append(at[0])
+    for i in 2:
         var first := root.get_child_count()
         var count := 8+int(rng.next()*9)
-        var size := (0.3+rng.next()*0.22)*gs*1.30
-        if i==0: size=maxf(size,rock_width*0.82/SpecAccents.FROND_MEAN)
-        SpecAccents.fronds(root,rng,[at],count,size,pal)
-        var previous: int = counts.get("fronds",0)
-        finish(root,first,"fronds",[at])
-        if counts.get("fronds",0)==previous: used.pop_back()
-    counts.bushes=used.size()
+        SpecAccents.fronds(root,rng,[patch(sites,used)],count,gs*0.55,pal)
+        finish(root,first,"fronds",4+int(rng.next()*3))
+        if i==0 and counts.get("fronds",0)>=4 and rng.next()<0.45: break
 
 func flowers(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*22695477+7)%4294967296)
     var kind := posmod(sd,SpecFlora.KINDS.size())
-    var pool := beds(8 if kind==0 else 5,rock_width*0.105)
-    var first := root.get_child_count()
-    var marks := SpecFlora.grow(root,rng,pool,kind,gs*flower_scale,field.blockers,SpecFlora.find_look(sd,kind))
-    counts.clumps=marks.size()
-    finish(root,first,"flowers",pool)
+    var look := SpecFlora.find_look(sd,kind)
+    for i in (3 if kind==0 else 2):
+        if i and triangles+7000>limit: break
+        var pool := beds(4,rock_width*0.12)
+        var first := root.get_child_count()
+        SpecFlora.grow(root,rng,pool,kind,gs*flower_scale,[],look)
+        finish(root,first,"flowers",4+int(rng.next()*3))
 
 func fungi(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*69069+12345)%4294967296)
     var kind := posmod(sd,SpecFungi.KINDS.size())
     var tiny := kind==3
     var look := SpecFungi.find_look(sd,kind)
-    counts.groups=0
-    for i in 1+int(rng.next()*(3.0 if tiny else 2.0)):
-        var pool := beds(1,rock_width*0.093)
+    for i in 2+int(tiny and rng.next()<0.3):
+        var pool := beds(2,rock_width*0.105)
         var first := root.get_child_count()
-        var n := (5+int(rng.next()*6)) if tiny else (3+int(rng.next()*4))
+        var n := (6+int(rng.next()*4)) if tiny else (4+int(rng.next()*3))
         var size := (0.38+rng.next()*0.22)*gs*(0.72 if tiny else 1.0)*SpecimenBuilder.SHROOM_K*1.30
-        var mark := SpecFungi.cluster(root,rng,pool,kind,n,size,field.blockers,look)
-        if mark.is_empty():
-            pool=beds(3,rock_width*0.09)
-            mark=SpecFungi.cluster(root,rng,pool,kind,n,size*0.78,field.blockers,look)
-        if mark.is_empty(): continue
-        counts.groups+=1
-        finish(root,first,"mushrooms",pool)
+        SpecFungi.cluster(root,rng,pool,kind,n,size,[],look)
+        finish(root,first,"mushrooms",n)
+
+# Living druses can open wider than their socket. Include their grown
+# extents and the raised beads in both crown and cushion clearance.
+func reserve(root: Node3D) -> void:
+    var boxes: Array = root.get_meta("life_beads",[]).duplicate()
+    for part in root.get_children():
+        if part is MeshInstance3D and part.has_meta("sprout"):
+            boxes.append(part.transform*part.get_aabb())
+    for box: AABB in boxes:
+        var a := Vector2(box.position.x,box.position.z)
+        var b := Vector2(box.end.x,box.end.z)
+        field.add(PackedVector2Array([a,Vector2(a.x,b.y),b,Vector2(b.x,a.y)]))
+        var free := []
+        for row: Array in sites:
+            var q := Vector2(row[0].x,row[0].z)
+            var room := q.distance_to(q.clamp(a,b))
+            if room<=span*0.0025: continue
+            if room<row[2]:
+                row=row.duplicate()
+                row[2]=room
+            free.append(row)
+        sites=free
 
 func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> void:
     var spots: Array = root.get_meta("life_spots",[])
     var area: Array = spots if sparse else root.get_meta("life_area",spots)
-    for row: Array in area:
-        if row.size()>=3 and row[2]>width*0.0025: sites.append(row)
+    # The sparse seats were protected before the grain scatter. Some
+    # (especially on garnet) fall between samples of the dense map.
+    var seen := {}
+    for row: Array in area+spots:
+        if row.size()<3 or row[2]<=width*0.0025 or seen.has(row[0]): continue
+        seen[row[0]]=true
+        sites.append(row)
     if sites.is_empty(): return
     if "bubbles" in kinds and not root.has_meta("life_bubbles"):
         if not Bubbles.place(root,sd,width).is_empty(): counts.bubbles=root.get_meta("life_bubbles")
@@ -431,29 +421,38 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             rock_width=maxf(box.size.x,box.size.z)
             break
     for part: PackedVector3Array in root.get_meta("life_geometry",[]): body_tris+=part.size()/3
-    field.collect(root)
+    if kinds.any(func(k): return k in ["fern","fronds","flowers","fungi","mushrooms"]):
+        field.collect(root)
+    reserve(root)
+    if sites.is_empty(): return
     if root.has_meta("life_top"):
         var top: Array = root.get_meta("life_top")
         ground=top[0]
         ground_scale=top[1]
-    if field.flower_limit>0 and root.has_meta("life_bubbles"):
+    if root.has_meta("life_bubbles"):
         for child in root.get_children():
             if child is MultiMeshInstance3D and child.get_meta("gene","")=="bubbles":
                 var beads: MultiMesh = child.multimesh
                 body_tris+=beads.instance_count*beads.mesh.surface_get_array_index_len(0)/3
-    # .5 of a game unit is a typical mature plant. Keep the fix-2
-    # boost and derive its unit from rock width, with a card-size floor.
+    # The growers supply the native scan sets, ages, orientation and tint.
+    # The final pose is tested against the actual solids in fit().
     var gs := maxf(rock_width*0.25,width*0.19)
     lock.lock()
     for path: String in ground_paths+scans(sd,kinds):
         if packs.has(path) and packs[path]==null: packs[path]=ResourceLoader.load_threaded_get(path)
     lock.unlock()
-    if "fern" in kinds or "fronds" in kinds: ferns(root,sd,gs)
-    if "flowers" in kinds: flowers(root,sd,gs)
-    if "fungi" in kinds or "mushrooms" in kinds: fungi(root,sd,gs)
+    var caps := "fungi" in kinds or "mushrooms" in kinds
+    var floor_budget := (18000 if "moss" in kinds else 0)+(4000 if "lichen" in kinds else 0)
+    limit=193000-body_tris-floor_budget-(26000 if caps else 0)
+    if ground:
+        if "fern" in kinds or "fronds" in kinds: ferns(root,sd,gs)
+        if "flowers" in kinds: flowers(root,sd,gs)
+        limit=193000-body_tris-floor_budget
+        if caps: fungi(root,sd,gs)
     if "moss" in kinds or "lichen" in kinds:
         moss=Moss.new()
-        moss.grow(root,sd,sites,rock_width,kinds,clampi((194000-triangles-body_tris)/9000,1,6))
+        moss.grow(root,sd,sites,rock_width,kinds,clampi((limit+floor_budget-triangles)/11000,1,6))
+        pins.merge(moss.pins)
         if "moss" in kinds: counts.moss=moss.patches
         if "lichen" in kinds: counts.lichen=moss.lichens
         for tip: Array in moss.tips:
