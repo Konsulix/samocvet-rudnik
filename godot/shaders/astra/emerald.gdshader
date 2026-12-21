@@ -54,6 +54,8 @@ float meet(vec3 p,vec3 ray,vec3 n,float offset) {
     return (offset-dot(n,p))/(r+(r<0.0 ? -0.00001 : 0.00001));
 }
 
+#include "res://shaders/astra/emerald_garden.gdshaderinc"
+
 // A healed fissure has dark islands, a glassy lip and scattered sparks.
 // The intersection moves with the refracted chord, not with surface UVs.
 vec3 feather(vec3 body, vec3 p, vec3 ray, float reach, vec3 dye, float seed,
@@ -187,6 +189,7 @@ void fragment() {
         body=feather(body,p,ray,reach,dye,seed,vec3(-0.76+seed,0.58,0.85),0.27-0.51*seed,0.27,0.24+wear*1.03,lod);
         body=feather(body,p,ray,reach,dye,COLOR.a,vec3(0.57,1.0,0.29),h*(0.63-0.98*COLOR.a),0.56,0.24+wear*0.87,lod);
     }
+    if (id==0 && heart>0 && heart<9) body=garden_gene(body,p,ray,reach,h,dye,seed,pixel,lod);
     if (id==0 && heart==10) body=eclipse(body,p,ray,reach,1.0,dye*reach,tint,milk,change,seed);
     if (drop.a>0.0 && wet_depth<reach) {
         body=mix(body,body*gain+(drop.rgb+gas*(1.0-0.58*milk))*exp2(-dye*wet_depth),drop.a);

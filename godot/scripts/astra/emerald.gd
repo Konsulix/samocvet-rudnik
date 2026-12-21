@@ -18,8 +18,12 @@ const ENABLE_MICA := true
 const ENABLE_CALCITE := true
 const ENABLE_PYRITE := true
 const GUESTS := {"emerald_mica":ENABLE_MICA,"calcite":ENABLE_CALCITE,"pyrite":ENABLE_PYRITE}
+const Dendrite := Recipe.Dendrite
 const STYLE := {
-    "limonite":{"tint":Vector3(1.09,0.84,0.58),"density":0.93,"height":1.21},
+    "inkspots":{"tones":[Dendrite.Tone.BLACK,Dendrite.Tone.GOLD,Dendrite.Tone.SILVER],
+        "habits":[Dendrite.Habit.MOSS,Dendrite.Habit.CORAL,Dendrite.Habit.FRACTURE],
+        "scale":Vector2(1.96,0.87)},
+    "limonite":{"tint":Vector3(0.91,0.63,0.43),"density":0.68,"height":1.21},
     "anomaly":{"tint":Vector3(1.0,0.69,0.32),"scale":1.11,"density":0.95,"cubic":false,"shift":0.37}
 }
 const DYE := [Vector3(4.31,0.93,2.18),Vector3(4.94,0.91,1.58),
@@ -77,6 +81,7 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     mat.set_shader_parameter("zoned",badges.has("zoned"))
     Inclusions.bind(mat,badges,plan.hand,plan.tint,STYLE)
     if root is Enhydro: root.seal(mat)
+    if plan.heart>0 and plan.heart<9: _window(mat,plan,lead)
     if group.bed:
         group.bed.finish(root,mat,host)
         Survey.publish(root,group.glass.positions,[group.bed.slab.positions])
@@ -134,6 +139,33 @@ static func _glass(plan: Recipe,bodies: Array[Prism],host: ShaderMaterial = null
     mat.set_shader_parameter("absorption",DYE[plan.palette]*(0.87+0.27*plan.tint))
     mat.set_shader_parameter("jardin",load("res://assets/astra/emerald_garden.png"))
     return mat
+
+static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
+    var eye := lead.frame.transposed()*Prism.VIEW
+    var u := Vector3.UP.cross(eye).normalized()
+    if u.length_squared()<0.5: u=Vector3.RIGHT
+    mat.set_shader_parameter("beryl_side",u)
+    match plan.heart:
+        5: mat.set_shader_parameter("phantom_style",int(plan.tint<0.44))
+        6: Dendrite.bind(mat,plan.sd,STYLE.inkspots)
+        7: Recipe.Iris.bind(mat,"veils","silk_map")
+        8:
+            var rng := Recipe.stream(plan.sd,0x331af34)
+            var a := PackedVector4Array()
+            var b := PackedVector4Array()
+            var n := u.cross(Vector3.UP)
+            for i in rng.randi_range(9,14):
+                var anchor := plan.hand*(0.33 if i<9 else -0.48)
+                var base := u*(anchor+rng.randf_range(-0.18,0.18))+n*rng.randf_range(-0.48,0.41)
+                var start := base-Vector3.UP*lead.half*rng.randf_range(0.19,0.91)
+                var tip := u*rng.randf_range(-0.95,0.93)+n*rng.randf_range(-0.41,0.54)
+                tip+=Vector3.UP*lead.half*rng.randf_range(0.39,1.18)
+                a.append(Vector4(start.x,start.y,start.z,rng.randf_range(0.008,0.024)))
+                b.append(Vector4(tip.x,tip.y,tip.z,rng.randf_range(0.29,1.0)))
+            a.resize(14)
+            b.resize(14)
+            mat.set_shader_parameter("needles_a",a)
+            mat.set_shader_parameter("needles_b",b)
 
 # Local +Y is the supporting normal. The caller places the origin on
 # the rock and rotates the whole piece. Both roots straddle that plane.

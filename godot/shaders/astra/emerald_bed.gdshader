@@ -57,8 +57,10 @@ void fragment() {
     float mica=smoothstep(0.11,0.42,specks.r*planes)*(matrix_kind==2 ? 0.22 : 1.0);
     color*=clamp(0.85+0.23*bump.z-0.53*bump.x+0.47*bump.y,0.18,1.56);
     if (limonite) {
+        vec3 clean=color;
         stain_rock(site.y,contact,1.0-side,1.0-planes,grain,specks.r,
                    0.5-0.5*bump.y,planes,vein.r,color,shade);
+        color=mix(clean,color,smoothstep(0.14,0.77,planes*0.46+vein.r+0.41*specks.r));
     }
     ALBEDO=color*shade;
     ROUGHNESS=0.91-0.13*COLOR.r-0.33*mica;

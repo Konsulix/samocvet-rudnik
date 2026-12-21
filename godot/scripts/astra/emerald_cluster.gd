@@ -129,15 +129,15 @@ func _scroll() -> void:
     var axis := Vector3(-0.14*hand,1,0.06).normalized()
     _add(base,axis,h+0.39,r,_f(-0.48,0.48))
     var p := base+axis*(h+0.22)
-    var count := rng.randi_range(9,12)
-    var turn := _f(4.53,5.21)
+    var count := rng.randi_range(11,13)
+    var turn := _f(5.73,6.42)
     var twist := _f(-0.4,0.4)
     for j in range(1,count+1):
         var t := float(j)/count
         var a := turn*t-0.16
         var tangent := Vector3(hand*sin(a),cos(a),0.07+0.15*t).normalized()
-        var step := turn/count*(0.806-0.49*t)
-        var radius := r*(1.0-0.47*t)*_f(0.94,1.15)
+        var step := turn/count*(0.848-0.63*t)
+        var radius := r*(1.0-0.57*t)*_f(0.87,1.17)
         var delta := tangent*step
         _add(p-tangent*radius*0.51,tangent,step+radius*1.03,radius,twist+j*0.196,true)
         p+=delta
