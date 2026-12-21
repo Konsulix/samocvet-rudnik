@@ -67,6 +67,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.beast in ["raven","hornbill","spoonbill"]: _bill()
     if g.iris: _sockets()
     if g.maw: _mouth()
+    if g.crystal_teeth: _teeth()
     if parts.has("horns"): _antlers()
     if g.skin=="geode": _lining()
     _fringe()
@@ -269,6 +270,38 @@ func _sockets() -> void:
             var aim := front+spoke*eye_r*0.91
             var ray := dir*0.48-spoke
             _brush("cranium",aim,ray,eye_r*_f(0.14,0.26),eye_r*_f(0.41,0.79),4)
+
+# Centroids of the seven separate tooth islands per half arch, at gum
+# height. Project them onto the jaw itself after rotating the mandible.
+const UPPER := [Vector3(.032,-.309,.532),Vector3(.085,-.316,.515),Vector3(.114,-.308,.476),
+    Vector3(.131,-.317,.422),Vector3(.138,-.295,.368),Vector3(.143,-.281,.310),Vector3(.145,-.266,.230)]
+const LOWER := [Vector3(.025,-.484,.506),Vector3(.069,-.480,.498),Vector3(.105,-.460,.458),
+    Vector3(.115,-.448,.407),Vector3(.130,-.455,.348),Vector3(.157,-.420,.294),Vector3(.172,-.400,.226)]
+const HINGE := Vector3(0,-0.086,0.07)
+
+func _teeth() -> void:
+    var jaw: Scan = parts.mandible
+    var opened := Basis(Vector3.RIGHT,_f(0.19,0.29))
+    for i in jaw.verts.size():
+        jaw.verts[i] = HINGE+opened*(jaw.verts[i]-HINGE)
+        jaw.normals[i] = opened*jaw.normals[i]
+    for top: bool in [true,false]:
+        var row: Array = UPPER if top else LOWER
+        for sign_x: float in [hand,-hand]:
+            var broken := rng.randi_range(0,5)
+            for i in row.size():
+                var p: Vector3 = row[i]
+                p.x *= sign_x
+                var axis := Vector3(sign_x*_f(-0.09,0.13),-1 if top else 1,_f(-0.04,0.19))
+                if not top:
+                    p = HINGE+opened*(p-HINGE)
+                    axis = opened*axis
+                var radius := _f(0.024,0.032) if i<3 else _f(0.030,0.039)
+                var length := _f(0.112,0.148) if top else _f(0.085,0.117)
+                if i==2: length *= 1.22
+                var gem := _brush("cranium" if top else "mandible",p,axis,radius,length,2,0.63)
+                if i==broken: gem.impact(3,VIEW)
+                if top and sign_x==hand and i==1: lead.crystal_teeth = gem
 
 func _mouth() -> void:
     var a: Array = lm.maw[0]

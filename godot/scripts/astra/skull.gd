@@ -32,6 +32,7 @@ static func genes(seed_v: int, opts := {}) -> Dictionary:
     var echo := r.randf()
     var result := {beast=id, pulse=echo<0.083, tide=echo>=0.35 and echo<0.43,
         skin=skin, mineral=mineral, integ=integ, stage=stage, form=form, maw=maw, iris=iris}
+    result.crystal_teeth = id=="" and r.randf()<0.125
     if skin=="feathers":
         result.feather_pal = clampi(int(opts.get("feather_pal",r.randi_range(0,4))),0,4)
         result.feather_k = clampf(float(opts.get("feather_k",r.randf_range(0.18,1.0))),0.0,1.0)
@@ -53,6 +54,9 @@ var volume := 0.0
 func _make(sd: int, g: Dictionary) -> Node3D:
     traits = g
     var scan := Scan.read_scan(g.beast)
+    if g.crystal_teeth:
+        scan.parts.erase("teeth_up")
+        scan.parts.erase("teeth_low")
     var lm: Dictionary = scan.lm
     var r := RandomNumberGenerator.new()
     r.seed = sd ^ 0xa933
@@ -91,6 +95,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.skin=="feathers":
         chips.skin = COATS[g.feather_pal]+" feathers"
         if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"
+    if g.crystal_teeth: chips.crystal_teeth = "Crystal teeth"
     if g.pulse: chips.pulse = "Marrow pulse"
     if g.tide: chips.tide = "Inner tide"
     if g.maw: chips.maw = "Bite down"
