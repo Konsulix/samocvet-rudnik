@@ -19,6 +19,8 @@ const ENABLE_CHRYSOCOLLA := true
 const RIND := preload("res://assets/astra/malachite_rind.png")
 const RIBBON := preload("res://assets/astra/malachite_ribbon.png")
 
+static var surface_shader: Shader = load("res://shaders/astra/malachite.gdshader")
+
 static func rock_share(seed_v: int) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.27,0.46,0.64))
 
@@ -85,7 +87,7 @@ static func _severity(integrity: int) -> float:
 
 static func _material(sd: int, recipe: Dictionary, injury: float, field: Field) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/malachite.gdshader")
+    mat.shader=surface_shader
     var rng := RandomNumberGenerator.new()
     rng.seed=sd ^ 0x42c971e1
     var eyes := 1

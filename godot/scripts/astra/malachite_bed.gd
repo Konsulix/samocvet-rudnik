@@ -12,6 +12,8 @@ const IRON := {tint=Vector3(1.14,0.84,0.57),density=0.88,height=1.3}
 const N := 88
 const SCALE := 32.0
 
+static var surface_shader: Shader = load("res://shaders/astra/malachite_bed.gdshader")
+
 var shell := Surface.new()
 var rock := TriangleMesh.new()
 var rim := PackedVector2Array()
@@ -119,7 +121,7 @@ func _grow() -> void:
 
 func material(field: RefCounted, rust: bool, shadows: Array) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/malachite_bed.gdshader")
+    mat.shader=surface_shader
     mat.set_shader_parameter("stone",STONE)
     mat.set_shader_parameter("relief",RELIEF)
     mat.set_shader_parameter("rind",RIND)

@@ -10,6 +10,8 @@ const RIND := preload("res://assets/astra/malachite_rind.png")
 const RIBBON := preload("res://assets/astra/malachite_ribbon.png")
 const FRONT := Vector3(0,0.42,1)
 
+static var surface_shader: Shader = load("res://shaders/astra/malachite_accessory.gdshader")
+
 var g: Growth
 var seed_tint: Color
 var target: Surface
@@ -171,7 +173,7 @@ func chrysocolla(ledge: Array, hand: float) -> void:
 
 func finish(root: Node3D, name_v: String, field: Field) -> void:
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/malachite_accessory.gdshader")
+    mat.shader=surface_shader
     mat.set_shader_parameter("azure",name_v=="azurite")
     mat.set_shader_parameter("rind",RIND)
     mat.set_shader_parameter("ribbon",RIBBON)
