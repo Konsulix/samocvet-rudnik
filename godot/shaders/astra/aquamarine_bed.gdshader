@@ -46,7 +46,7 @@ void fragment() {
     vec3 sand = texture(grain,(p.zy+p.x*vec2(0.28,-0.36))*14.6).rgb-0.5;
     vec2 map = texture(profile,0.5+site.xz/bed.xy).rg;
     float height = site.y-dot(site.xz,bed.zw);
-    float shade = map.g*smoothstep(-0.25,-0.065,height-(max(0.25,map.r)-0.5)/1.32);
+    float shade = map.g*smoothstep(-0.25,-0.065,height-(max(0.25,map.r)-0.5)/0.87);
     float rind = smoothstep(-0.21,0.043,height+0.32*cloud.r+0.17*salt.g);
     float seam = dot(vec4(site,1.0),fabric)+0.089*cloud.r+0.025*salt.g;
     float joint = dot(site,vec3(-fabric.z,0.42,fabric.x))+0.084*cloud.g+0.018*salt.r-0.18;
@@ -66,7 +66,7 @@ void fragment() {
         // Fresh cleavelandite. Broken edges are opaque, broad sheets
         // transmit a little of the warmer colour beneath their feet.
         float face = COLOR.b;
-        float root = smoothstep(-0.061,0.132,height-(max(0.16,map.r)-0.5)/1.32);
+        float root = smoothstep(-0.061,0.132,height-(max(0.16,map.r)-0.5)/0.87);
         float flake = 0.9+0.18*salt.g+0.14*cloud.r+0.14*COLOR.g;
         base = mix(crust,cleave,0.57+0.39*root-0.16*stain)*flake;
         light = mix(0.73+0.30*rock,1.0,face)*(0.55+0.53*root)*(1.0-0.24*parting);

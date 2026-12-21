@@ -263,7 +263,7 @@ void fragment() {
     float shade = 1.0;
     if (!free_crystal) {
         vec2 surface = textureLod(profile,0.5+site.xz/bed.xy,0.0).rg;
-        float gap = site.y-dot(site.xz,bed.zw)-(max(surface.r,0.15)-0.5)/1.32;
+        float gap = site.y-dot(site.xz,bed.zw)-(max(surface.r,0.15)-0.5)/0.87;
         float contact = smoothstep(-0.032,0.79,gap/r+0.16*(grain.g-0.5));
         shade = 0.25+0.75*contact;
         vec3 root = ICE*(0.027+0.091*grain.r)+crust*(0.24+0.52*grain.g);

@@ -61,6 +61,8 @@ func _init(sd: int, recipe: Roll) -> void:
     shift=_f(0.0,6.0)
     var scale_v: float = {"compact":0.83,"medium":1.045,"wide":1.245}[recipe.share.kind]
     if recipe.form in [Roll.Form.BANK,Roll.Form.TRAVERSE,Roll.Form.FAN]: scale_v*=1.087
+    elif recipe.form==Roll.Form.TABLE: scale_v*=1.265
+    elif recipe.form==Roll.Form.WELL: scale_v*=1.135
     extent=Vector2(scale_v*_f(1.02,1.19),scale_v*_f(0.70,0.90))
     dip=Vector2(_f(-0.171,0.171),_f(-0.36,-0.11))
     thickness=_f(0.308,0.565)+0.067*scale_v
@@ -265,7 +267,7 @@ func bake() -> void:
             var q:=(Vector2(x+0.5,y+0.5)/RES-Vector2.ONE*0.5)*2.65*extent
             var p:=point(q)
             if p==Vector3.INF: continue
-            var level:=clampf(0.5+1.32*(p.y-q.dot(dip)),0.02,0.996)
+            var level:=clampf(0.5+0.87*(p.y-q.dot(dip)),0.02,0.996)
             pixels.set_pixel(x,y,Color(level,_shadow[y*RES+x],0.0))
     relief_map=ImageTexture.create_from_image(pixels)
 
@@ -312,13 +314,25 @@ func survey(root: Node3D, glass: Batch, guests: Batch) -> void:
         extra.append(batch)
     # Zero reservation until the measurements identify a fitting disk.
     root.set_meta("companion_slot",{pos=Vector3.ZERO,size=0.0})
-    var candidates: Array = []
-    # With a disabled bridge we still publish measured sites for callers.
-    for i in mini(640,rows.size()):
-        candidates.append(rows[floori((i+0.5)*rows.size()/minf(640.0,rows.size()))])
-    Grains.publish_life(root,candidates,[],glass,extra,lip,rock)
+    var pool: Array
+    if Survey.crowns or Survey.ground:
+        # Downsample only after rejecting blocked columns. Otherwise a
+        # small open shelf on a compact slab may get almost no candidates.
+        Grains.publish_life(root,[],rows,glass,extra,lip,rock)
+        pool=root.get_meta("life_area")
+    else:
+        # The shared module measures only the sparse pool in this mode.
+        Grains.publish_life(root,rows,[],glass,extra,lip,rock)
+        pool=root.get_meta("life_spots")
     var perch:=_perch(root)
-    var pool: Array = root.get_meta("life_spots")
+    if perch.z>0:
+        var left:=0
+        for row: Array in pool:
+            var delta:=Vector2(row[0].x-perch.x,row[0].z-perch.y)
+            if delta.length()>perch.z+0.026: left+=1
+        # A dwarf shelf must still carry roots. The pilot can use a
+        # flower or another support if a whole flight disk will not fit.
+        if left<42: perch=Vector3.ZERO
     var slot := {}
     var best := -INF
     for row: Array in pool:

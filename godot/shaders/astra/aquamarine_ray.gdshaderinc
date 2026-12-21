@@ -114,13 +114,13 @@ float ground_hit(vec3 p, vec3 d, float limit) {
     if (free_crystal) return 100.0;
     float fall = dot(bed.zw,d.xz)-d.y;
     float start = p.y-dot(bed.zw,p.xz);
-    if (fall<0.0001 || start-limit*fall>0.31 || start< -0.31) return 100.0;
+    if (fall<0.0001 || start-limit*fall>0.55 || start< -0.31) return 100.0;
     float t = clamp(start/fall,0.0,limit);
     float a = textureLod(profile,0.5+(p.xz+t*d.xz)/bed.xy,0.0).r;
-    t = clamp((start-(max(0.013,a)-0.5)/1.32)/fall,0.0,limit);
+    t = clamp((start-(max(0.013,a)-0.5)/0.87)/fall,0.0,limit);
     float b = textureLod(profile,0.5+(p.xz+t*d.xz)/bed.xy,0.0).r;
     if (b<0.012) return 100.0;
-    return max(0.001,(start-(b-0.5)/1.32)/fall);
+    return max(0.001,(start-(b-0.5)/0.87)/fall);
 }
 
 vec3 pegmatite(vec3 p) {
