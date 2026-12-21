@@ -1,2 +1,4 @@
 # Local output from alex_cards.ps1, macro studies and build checks.
 /_alex/
+# Local paired card captures, bake intermediates and census logs.
+/lush_tmp/
