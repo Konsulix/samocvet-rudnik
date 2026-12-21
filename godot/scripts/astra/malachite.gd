@@ -23,7 +23,7 @@ static var surface_shader: Shader = load("res://shaders/astra/malachite.gdshader
 
 static func rock_share(seed_v: int) -> Dictionary:
     # Exposed surface estimates from a vertical survey of seeds 1–2000.
-    return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.375,0.494,0.621))
+    return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.381,0.494,0.621))
 
 static func roll(seed_v: int) -> Dictionary:
     var rng := RandomNumberGenerator.new()
@@ -121,7 +121,12 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     var recipe := roll(sd)
     var share := rock_share(sd)
     var injury := _severity(clampi(int(opts.get("integ",100)),0,100))
-    var apron := 0.26 if recipe.chips.has(Tufts.KEY) else 0.055
+    # On a compact block the overhanging cut and a blue pocket share
+    # almost the whole ledge. Leave the same room as for a fan of silk,
+    # even before the game decides which plants to grow.
+    var cut: bool = recipe.form in ["eyes","bull","river"]
+    var tight: bool = share.kind=="compact" and cut and not recipe.guest.is_empty()
+    var apron := 0.26 if tight or recipe.chips.has(Tufts.KEY) else 0.055
     if recipe.form=="cup": apron+=0.12
     if not recipe.guest.is_empty(): apron+=0.12
     var bed := Bed.new(sd,share.kind,apron+extra)
