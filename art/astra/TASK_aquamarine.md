@@ -73,7 +73,7 @@ option that leaves every other species unchanged and say so in the report.
 - **Companions** — only species of the game, each switchable by a flag (see the notes above for which are wanted).
 
 - **Names.** Every own gene key starts with the species (`aquamarine_…`) and its player name is unique across the game
-  (other Copper Mountain species are being made tonight too). Avoid the motifs of halls, gates and arches.
+  (other Copper Mountain species are being made tonight too): one player name — one gene; if two species end up with the same name, the names are changed, not the looks.
 - Work from imagination: do not look for photo references — interest and beauty over realism, never a toy.
 
 ## Game hooks (from the start)
