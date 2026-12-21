@@ -24,7 +24,11 @@ void fragment() {
         ALBEDO = c;
         BACKLIGHT = c * 0.52;
     } else {
-        // Match SpecPlants.BED_SHADER using the stone's unmodified moss tint.
+        // The scan has no mipmaps. Blend towards its linear mean to soften
+        // single-pixel tips while keeping the broad shading of each cushion.
+        vec3 mean = vec3(0.0105, 0.0118, 0.0031) * (0.45 + cushion.y);
+        fleck = mix(fleck, mean, 0.6);
+        // Use the SpecPlants bed colours and the stone's original moss tint.
         vec3 c = fleck * 2.2 * tint;
         ALBEDO = c * mix(0.55, 1.15, h);
         BACKLIGHT = c * 0.6;
