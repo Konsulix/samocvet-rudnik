@@ -39,8 +39,8 @@ vec3 broken_stone(vec3 p, vec3 grain, vec3 vein, float fresh, float cut) {
     vec3 mineral=mix(dull,mica,0.53*bright+0.39*sugar);
     if (matrix_kind==2) {
         // Pale broken calcite in dark shale, with separated carbon lenses.
-        float shale=smoothstep(-0.71,0.39,sheets*0.61+2.5*(b-0.21)+0.2*sin(9.8*f));
-        mineral=mix(vec3(0.036,0.031,0.032),vec3(0.58,0.51,0.40),0.11+0.89*shale);
+        float shale=smoothstep(-0.58,0.49,sheets*0.69+2.3*(b-0.25)+0.32*sin(9.8*f));
+        mineral=mix(vec3(0.036,0.031,0.032),vec3(0.54,0.48,0.393),0.042+0.958*shale);
         mineral=mix(mineral,vec3(0.68,0.70,0.71),sugar*0.44);
         husk=vec3(0.32,0.267,0.20);
     }

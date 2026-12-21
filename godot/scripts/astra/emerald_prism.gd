@@ -33,7 +33,7 @@ func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
 func _init(seed_v: int, foot: Vector3, direction: Vector3, length: float, size: float,
-        roll: float, weather: float, damage: int, double_end: bool) -> void:
+        roll: float, weather: float, damage: int, double_end: bool,collar := 0.0) -> void:
     rng.seed=seed_v
     var axis := direction.normalized()
     frame=Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
@@ -50,6 +50,7 @@ func _init(seed_v: int, foot: Vector3, direction: Vector3, length: float, size: 
     # of the low second-order faces just under each flat termination.
     top=minf(_f(0.047,0.219)*(0.86+0.44*wear),half*0.28)
     bottom=minf(_f(0.064,0.22) if double_end else 0.03,half*0.24)
+    if collar>0.0: bottom=minf(half*0.59,collar)
     var scale_v := Vector3(1.43,half,1.43)
     for i in body.faces.size():
         var poly := body.faces[i]

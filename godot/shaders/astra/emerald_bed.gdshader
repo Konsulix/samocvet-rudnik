@@ -52,7 +52,7 @@ void fragment() {
     NORMAL=normalize(NORMAL+0.61*(rough-NORMAL*dot(NORMAL,rough)));
     vec3 color=broken_stone(site,mix(grain,specks,0.31),vein,COLOR.r,COLOR.g);
     float side=smoothstep(-0.77,0.05,site.y);
-    float shade=(0.13+0.87*contact)*(0.48+0.53*side);
+    float shade=(0.11+0.89*contact)*(0.42+0.58*side);
     float planes=0.5+0.5*sin(fold(site)*31.0+strata.x+3.2*vein.g);
     float mica=smoothstep(0.11,0.42,specks.r*planes)*(matrix_kind==2 ? 0.22 : 1.0);
     color*=clamp(0.85+0.23*bump.z-0.53*bump.x+0.47*bump.y,0.18,1.56);
@@ -61,6 +61,14 @@ void fragment() {
         stain_rock(site.y,contact,1.0-side,1.0-planes,grain,specks.r,
                    0.5-0.5*bump.y,planes,vein.r,color,shade);
         color=mix(clean,color,smoothstep(0.14,0.77,planes*0.46+vein.r+0.41*specks.r));
+    }
+    if (COLOR.b>0.5) {
+        float cleavage=0.11+0.84*smoothstep(-0.24,0.82,stone_n.y+0.4*stone_n.x);
+        vec3 fresh=matrix_kind==2 ? vec3(0.24,0.219,0.204) : vec3(0.11,0.13,0.158);
+        color=mix(color,fresh*(0.39+vein.r),0.17+0.22*COLOR.a);
+        color*=(0.22+COLOR.a*1.44)*(0.45+cleavage);
+        shade=max(shade,0.28+0.29*cleavage);
+        mica=max(mica,0.53*cleavage);
     }
     ALBEDO=color*shade;
     ROUGHNESS=0.91-0.13*COLOR.r-0.33*mica;

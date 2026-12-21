@@ -27,6 +27,8 @@ var relief := PackedByteArray()
 var rect := Rect2()
 var sites := []
 var shadows := PackedVector4Array()
+var fault: Vector4
+var splits: RandomNumberGenerator
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -54,9 +56,11 @@ func _init(plan: Recipe) -> void:
     grit.frequency=_f(2.0,3.8)
     grit.fractal_octaves=4
     grit.fractal_gain=0.56
+    splits=Recipe.stream(plan.sd,0x211dca)
+    var seam := Vector2.from_angle(splits.randf()*TAU)
+    fault=Vector4(seam.x,seam.y,splits.randf_range(-0.43,0.44),splits.randf_range(0.029,0.139))
     _cleave()
     ground.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*slab.positions)
-    _survey()
 
 func _cleave() -> void:
     var rock := Poly.new()
@@ -100,6 +104,11 @@ func _fold(q: Vector3) -> Vector3:
     p+=drift*depth+Vector3(q.x,0,q.z)*lip
     p+=shear*tanh(field*7+1.8)
     p.y+=0.069*broad+0.037*grain+0.031*plate+0.028*fissure
+    # Unequal steps in the cap continue to the heel. The same scalar
+    # displacement on both sides of an edge keeps the split watertight.
+    var step := p.x*fault.x+p.z*fault.y+fault.z+broad*0.17+grain*0.055
+    var lip_y := fault.w*(tanh(17.0*step)-0.58*tanh(23.0*(step-0.27)))
+    p.y+=lip_y*(1.0-depth*0.39)+0.029*grain
     p.y-=wafer*(q.x*q.x+0.62*q.z*q.z)
     p.y+=0.037*sin(3.3*p.x-2.0*p.z+phase)-depth*0.056*absf(broad)
     return frame*p
@@ -143,6 +152,72 @@ func seat(x: float,z: float) -> Vector3:
         if p.is_finite(): return p
         q*=0.79
     return pin(Vector2.ZERO)
+
+# A few broken lips of the matrix squeezed up around the prisms.
+# Anchor each splinter to a real cap triangle. Fold them back into the
+# one closed rock batch and survey that finished surface for the bridge.
+func collar(roots: Array) -> void:
+    rng=splits
+    var clusters := rng.randi_range(2,5)
+    var direction := Vector3(fault.y,0,-fault.x)
+    var scale_v := _f(0.61,1.21)
+    for i in clusters:
+        var root: Array=roots[i%roots.size()]
+        var p: Vector3=root[0]
+        var axis: Vector3=root[1]
+        var radius: float=root[2]
+        var az := _f(-1.43,1.43) if i<2 else _f(0.0,TAU)
+        var radial := Vector3(sin(az),0,cos(az))
+        var along := radial.dot(axis)
+        var d := radius/maxf(0.67,sqrt(1.0-along*along))
+        var at := p+radial*d*_f(0.84,1.14)
+        var r := scale_v*clampf(radius*_f(0.29,0.64),0.103,0.201)
+        var strike := direction.rotated(Vector3.UP,_f(-0.56,0.56))
+        var upright := _f(-0.56,0.48)
+        var dark := rng.randf()<0.42
+        for j in rng.randi_range(4,9):
+            var q := at
+            if j: q+=r*(strike*_f(-1.6,1.6)+radial*_f(-0.73,0.87))
+            var h := hit(Vector2(q.x,q.z))
+            if h.is_empty() or h.normal.y<0.44: continue
+            var seat: Vector3=h.position/MAG
+            if absf(seat.y-p.y)>radius*1.14+0.094: continue
+            var width := r if j==0 else r*_f(0.18,0.74)
+            var lean := Vector3.UP.lerp(h.normal,0.40)
+            lean=(lean+radial*(upright+_f(-0.35,0.31))).normalized()
+            var u := strike.rotated(Vector3.UP,_f(-0.35,0.35)).slide(lean).normalized()
+            var axes := Basis(u,lean,u.cross(lean))
+            _flake(seat,axes,width,dark)
+            if j==0: shadow(seat,width*1.61)
+    ground=TriangleMesh.new()
+    ground.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*slab.positions)
+    _survey()
+
+func _flake(p: Vector3,basis: Basis,r: float,dark: bool) -> void:
+    var flake := Poly.new()
+    for i in 5:
+        var angle := TAU*(i+_f(-0.24,0.23))/5.0
+        var n := Vector3(cos(angle),_f(-0.34,0.34),sin(angle))
+        flake.cut(n,_f(0.62,1.13))
+    flake.cut(Vector3(_f(-0.9,0.9),1,_f(-0.66,0.66)),_f(0.56,1.12))
+    var thickness := _f(0.2,0.66) if stone==2 else _f(0.15,0.46)
+    var scale_v := Vector3(1,thickness,_f(0.43,0.91))*r
+    var center := p+basis.y*scale_v.y*0.38
+    var tone := _f(0.02,0.44) if dark else _f(0.41,1.0)
+    for i in flake.faces.size():
+        var poly := flake.faces[i]
+        if poly.size()<3: continue
+        var n := basis*(flake.planes[i].normal/scale_v).normalized()
+        var shade := Color(_f(0.58,1.0),_f(0.24,0.81),_f(0.71,1.0),tone)
+        var a := center+basis*(poly[0]*scale_v)
+        var b := center+basis*(poly[1]*scale_v)
+        rect=rect.expand(Vector2(a.x,a.z))
+        rect=rect.expand(Vector2(b.x,b.z))
+        for j in range(2,poly.size()):
+            var c := center+basis*(poly[j]*scale_v)
+            slab.triangle(a,b,c,n,shade)
+            rect=rect.expand(Vector2(c.x,c.z))
+            b=c
 
 # Each texel records the highest real triangle, not a smoothed analytic
 # substitute. Keep the unquantised intersections for roots and satellites.

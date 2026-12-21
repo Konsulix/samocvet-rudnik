@@ -16,6 +16,7 @@ var bodies: Array[Prism]=[]
 var glass := Batch.new()
 var stage: int
 var hand: float
+var roots := []
 
 func _init(recipe: Recipe, integrity: int) -> void:
     plan=recipe
@@ -35,6 +36,7 @@ func _init(recipe: Recipe, integrity: int) -> void:
         Form.SCEPTER: _scepter()
         Form.FREE: Floater.grow(rng,_add,_f(1.93,2.38),_f(0.421,0.65),rng.randi_range(0,3))
     if bed and plan.form!=Form.SCROLL and rng.randf()<0.68: _young()
+    if bed: bed.collar(roots)
     for i in bodies.size(): bodies[i].emit(glass,i)
 
 func _f(low: float,high: float) -> float:
@@ -47,14 +49,19 @@ func _add(foot: Vector3, dir: Vector3, length: float, r: float, roll: float,
     var exposure := plan.wear
     if i>0: exposure=clampf(plan.wear*_f(0.65,1.22)+_f(0.11,0.37),0.17,0.97)
     var level := stage if i==0 else (maxi(0,stage-1) if r>0.20 else 0)
-    var gem := Prism.new(plan.sd ^ (0x963b49+i*6721),foot,dir,length,r,roll,exposure,level,double_end)
+    if i and r<0.17:
+        # Weathered, interrupted ends on the youngest generation.
+        level=int(exposure>0.40)+int(exposure>0.76)
+    var shoulder := 0.37+0.14*plan.tint if plan.form==Form.SCEPTER and not i else 0.0
+    var gem := Prism.new(plan.sd ^ (0x963b49+i*6721),foot,dir,length,r,roll,exposure,level,double_end,shoulder)
     bodies.append(gem)
 
 func _root(x: float,z: float, lean: float, slope: float, length: float, radius: float,
         twist := INF) -> void:
     var p := bed.seat(x*hand,z)
     var axis := Vector3(lean*hand,1,slope+0.115).normalized()
-    var buried := minf(0.29,radius*_f(0.44,0.70))
+    var buried := minf(0.37,radius*(_f(0.44,0.70)+0.57*(1.0-axis.y)))
+    if radius>0.16: roots.append([p,axis,radius])
     var roll := _f(-0.49,0.49) if is_inf(twist) else twist
     _add(p-axis*buried,axis,length+buried,radius,roll)
 
@@ -114,7 +121,8 @@ func _section() -> void:
     var dir := Vector3(hand*_f(-0.34,0.44),_f(0.58,0.94),1).normalized()
     var h := _f(0.72,1.24)
     var r := _f(0.62,0.785)
-    _add(p-dir*0.21,dir,h+0.21,r,_f(0,TAU))
+    roots.append([p,dir,r])
+    _add(p-dir*0.25,dir,h+0.25,r,_f(0,TAU))
     _root(-0.42,-0.27,-_f(0.3,0.91),_f(0.1,0.67),h*_f(0.7,1.13),r*_f(0.29,0.54))
     if rng.randf()<0.63:
         _root(0.4,-0.16,_f(0.37,0.87),0.66,h*_f(0.5,0.86),r*0.39)
@@ -127,6 +135,7 @@ func _scroll() -> void:
     var r := _f(0.355,0.429)
     var base := start-Vector3.UP*0.22
     var axis := Vector3(-0.14*hand,1,0.06).normalized()
+    roots.append([start,axis,r])
     _add(base,axis,h+0.39,r,_f(-0.48,0.48))
     var p := base+axis*(h+0.22)
     var count := rng.randi_range(11,13)
@@ -168,7 +177,9 @@ func _scepter() -> void:
     var h := _f(0.84,1.155)
     var r := _f(0.41,0.527)
     _add(p+dir*h,dir,_f(0.83,1.28),r,roll,true)
-    _add(p-dir*0.20,dir,h+0.52,r*_f(0.41,0.57),roll+0.057)
+    var trunk := r*_f(0.47,0.64)
+    _add(p-dir*0.20,dir,h+0.52,trunk,roll+0.057)
+    roots.append([p,dir,trunk])
     if rng.randf()<0.82:
         _root(-0.32,0.08,-_f(0.44,0.84),0.07,h*0.68,r*0.39)
 
@@ -177,7 +188,7 @@ func _young() -> void:
     var axis := Vector3(side*_f(0.09,0.78),1,_f(0.05,0.78))
     var x := side*_f(0.36,0.63)
     var z := _f(0.19,0.44)
-    for j in rng.randi_range(2,5):
-        var r := _f(0.055,0.153)
-        _root(x+_f(-0.22,0.19),z+_f(-0.18,0.13),axis.x+_f(-0.44,0.42),
-                axis.z+_f(-0.45,0.47),r*_f(1.17,3.8),r)
+    for j in rng.randi_range(3,6):
+        var r := _f(0.042,0.16)
+        _root(x+_f(-0.22,0.19),z+_f(-0.18,0.13),axis.x+_f(-0.62,0.56),
+                axis.z+_f(-0.57,0.58),r*_f(0.98,3.82),r)
