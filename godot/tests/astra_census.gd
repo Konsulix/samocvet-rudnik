@@ -26,7 +26,8 @@ func _ready() -> void:
 			var r: Node3D = A.call("build", sd)
 			var g: Dictionary = r.get_meta("astra_genes", {})
 			for k in g.keys():
-				_note(genes, String(k), String(g[k]), sd)
+				# (each body of the planets gene is its own collection id)
+				_note(genes, "planet:" + String(g[k]) if String(k) == "planet" else String(k), String(g[k]), sd)
 			r.free()
 			for lk: String in OL.call("roll", sd):
 				_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, "Butterflies" if lk == "flies" else lk.capitalize())) + " (life)", sd)
@@ -49,6 +50,15 @@ func _merge(parts: PackedStringArray) -> void:
 	for p: String in parts:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if d is Dictionary: all.merge(d, true)
+	# (an older part: planets under one key — split them by Planet.genes, which agrees with the build)
+	var P := load("res://scripts/astra/common/planet.gd") as GDScript
+	for sp: String in all:
+		var g: Dictionary = all[sp].genes
+		if not g.has("planet"): continue
+		g.erase("planet")
+		for sd in range(1, int(all[sp].seeds) + 1):
+			var pg: Dictionary = P.call("genes", sd, sp)
+			if pg.has("planet"): _note(g, "planet:" + String(pg.planet), String(pg.planet), sd)
 	var f := FileAccess.open("res://assets/astra/gene_index.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(all, "\t"))
 	print("CENSUS merged %d species" % all.size())
