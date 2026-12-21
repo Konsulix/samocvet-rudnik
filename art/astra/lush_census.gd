@@ -21,6 +21,9 @@ func instrument() -> void:
     bridge.source_code=FileAccess.get_file_as_string("res://scripts/astra/our_life.gd").replace(
         "_chips(root, plants, sites)","if 'fern_groups' in plants: plants.counts.fronds_groups=plants.fern_groups\n\troot.set_meta('census',plants.counts)\n\t_chips(root, plants, sites)")
     assert(bridge.reload()==OK)
+    # Garnet's mica pass consults the bridge before allocating fern sites.
+    # It must observe the very same forced flag as this census.
+    bridge.take_over_path("res://scripts/astra/our_life.gd")
 
 func cost(obj: Node) -> Vector2i:
     var sum := Vector2i()
