@@ -22,8 +22,12 @@ func _ready() -> void:
         st.erase("fx")
         st.integ = int(job.get_slice(":",2)) if job.count(":")>1 else preload("res://scripts/astra/skull.gd").genes(sd).integ
         st.name_as = "Skull"
-        Reveal.new().show_stone(st)
+        var reveal := Reveal.new()
+        reveal.show_stone(st)
         await get_tree().create_timer(float(args.get("delay","1.45"))).timeout
+        _settle_skull_badges(reveal)
+        await get_tree().process_frame
+        await get_tree().process_frame
         await RenderingServer.frame_post_draw
         var img := get_viewport().get_texture().get_image()
         var path := folder.path_join(job.replace(":","_")+".png")
@@ -31,3 +35,19 @@ func _ready() -> void:
         Ov.close(false)
         await get_tree().process_frame
     get_tree().quit()
+
+# A rolled placeholder sometimes starts with no traits. In that case
+# Reveal appends its new flow after the buttons when the async mesh lands.
+# Work only in this test scene, on this card, after the old labels leave.
+func _settle_skull_badges(reveal: Reveal) -> void:
+    var row := reveal._btn_row
+    var stack := row.get_parent()
+    var seen := {}
+    for flow in stack.get_children():
+        if not flow is HFlowContainer: continue
+        for badge in flow.get_children():
+            if not badge.has_meta("chip") or not badge.visible: continue
+            if seen.has(badge.text): badge.queue_free()
+            else: seen[badge.text] = true
+    stack.move_child(row,-1)
+    print("Badges ",seen.keys())
