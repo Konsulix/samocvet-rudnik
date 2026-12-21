@@ -1,6 +1,6 @@
 ## Godot --headless --path godot -s <absolute path> -- census <json>
 ## ... -- check 1 48 [integrity] [open]  or ... -- check 1,3,7 0 [integrity]
-## ... -- contract
+## ... -- contract   or   ... -- garden 1 2000
 extends SceneTree
 
 const Stone := preload("res://scripts/astra/malachite.gd")
@@ -12,6 +12,10 @@ func _init() -> void:
         census(args[1])
     elif args[0]=="contract":
         contract()
+    elif args[0]=="garden":
+        # The real life bridge needs the game's shader autoloads.
+        garden.call_deferred(int(args[1]),int(args[2]))
+        return
     else:
         var seeds := []
         if args[1].contains(","):
@@ -58,6 +62,60 @@ func contract() -> void:
         large.free()
     require(maximum<=1.0,0,"companion exceeds slot")
     print("CONTRACT 15 seeds x 8 boundaries, 64 companion pairs. Max radial extent / size ",maximum)
+
+# In the game the bridge decides what can actually take root after
+# the specimen roll. Count those chips separately, including the pilot.
+func _triangles(obj: Node) -> int:
+    var n := 0
+    var mesh: Mesh
+    var copies := 1
+    if obj is MeshInstance3D: mesh=obj.mesh
+    if obj is MultiMeshInstance3D:
+        mesh=obj.multimesh.mesh
+        copies=obj.multimesh.instance_count
+    if mesh:
+        for i in mesh.get_surface_count():
+            var elements: int
+            if mesh is ArrayMesh:
+                elements=mesh.surface_get_array_index_len(i)
+                if elements<=0: elements=mesh.surface_get_array_len(i)
+            else:
+                var data := mesh.surface_get_arrays(i)
+                elements=len(data[Mesh.ARRAY_VERTEX] if data[Mesh.ARRAY_INDEX]==null else data[Mesh.ARRAY_INDEX])
+            n+=(elements/3)*copies
+    for part in obj.get_children():
+        n+=_triangles(part)
+    return n
+
+func garden(first: int, last: int) -> void:
+    var bridge: GDScript = load("res://scripts/astra/our_life.gd")
+    var realized := {}
+    var requests := {}
+    for sd in range(first,last+1):
+        for kind in bridge.call("roll",sd):
+            requests[kind]=requests.get(kind,0)+1
+        var start := Time.get_ticks_usec()
+        var obj := Stone.build(sd)
+        var middle := Time.get_ticks_usec()
+        bridge.call("grow_rolled",obj,sd)
+        var end := Time.get_ticks_usec()
+        var chips: Dictionary = obj.get_meta("astra_genes")
+        var marks: Dictionary = obj.get_meta("grown")
+        var count := _triangles(obj)
+        require(count<200000,sd,"budget with life")
+        require(obj.has_meta("astra_life_applied"),sd,"no bridge")
+        require(chips.has_all(Stone.genes(sd).keys()),sd,"lost mineral gene")
+        var plants := []
+        for key: String in chips:
+            if key.begins_with("life_"):
+                realized[key]=realized.get(key,0)+1
+                require(marks.has(key) and marks[key][0][0].is_finite(),sd,"life pin")
+                plants.append(key)
+        print("GARDEN ",sd," ",(middle-start)*0.001," ",(end-middle)*0.001," ",count," ",plants)
+        obj.free()
+    print("GARDENS ",first,"-",last," requested ",requests," realized ",realized)
+    print("MALACHITE errors ",errors)
+    quit(int(errors>0))
 
 func census(path: String) -> void:
     var rolls := []
