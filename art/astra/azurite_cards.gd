@@ -45,6 +45,10 @@ func wait_for_card(boot: bool) -> bool:
     return false
 
 func play() -> void:
+    if not OS.get_cmdline_user_args().has("save=azurite_gallery"):
+        push_error("Use the dedicated gallery save")
+        quit(2)
+        return
     DirAccess.make_dir_recursive_absolute(dest)
     change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
     if not await wait_for_card(true):
@@ -63,7 +67,7 @@ func play() -> void:
         var spec := key.split(":")
         var sd := int(spec[0].trim_prefix("l").trim_prefix("r"))
         var integ := int(spec[1]) if spec.size()>1 else 100
-        adapter.call("show_card",sd,integ,key.left(1),key!=tag)
+        var st: Dictionary = adapter.call("show_card",sd,integ,key.left(1),key!=tag)
         if not await wait_for_card(false):
             failed=true
             break
@@ -79,7 +83,9 @@ func play() -> void:
             pilot.set_process(false)
             var landing := 0
             for i in pilot.sites.size():
-                if pilot.sites[i][0].z>pilot.sites[landing][0].z: landing=i
+                var priority := 0.0 if pilot.sites[i][2]=="crystal" else 0.43
+                var current := 0.0 if pilot.sites[landing][2]=="crystal" else 0.43
+                if pilot.sites[i][0].z+priority>pilot.sites[landing][0].z+current: landing=i
             var elapsed := 0
             for frame in 1200*(pilot.sites.size()+1):
                 pilot.update_pose(1.0/60)
@@ -89,6 +95,7 @@ func play() -> void:
             print("LAND ",pilot.fly.spot[2])
         await create_timer(1.23).timeout
         await RenderingServer.frame_post_draw
+        if not adapter.call("check_card",st,stone.get_meta("astra_genes")): failed=true
         var shot := root.get_texture().get_image()
         var name := tag.replace(":","_")+".png"
         var err := shot.save_png(dest.path_join(name))
