@@ -1,177 +1,319 @@
-## Use the same cushion and scatter passes as SpecimenBuilder._growths.
-## Work in the game's plant units, with one local frame per free disk.
+## A single draped, scalloped bed per material. The projection fans out
+## from below the stone so it can also reach the outer faces of the rim.
 extends RefCounted
 
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const N := 96
 var obstacles: Array[AABB] = []
 var tips := []
-var group := Node3D.new()
-var clearings := {}
-var bounds_all := AABB()
-var rng: Rng32
 var patches := 0
+var banks := 0
 var lichens := 0
 var pins := {}
+var rng: Rng32
+var width: float
+var field_mask: Survey.Mask
+var chart := Basis.IDENTITY
+var surface := PackedVector3Array()
+var normals := PackedVector3Array()
+var texture_uv := PackedVector2Array()
+var damp := PackedFloat32Array()
+var focus := PackedVector3Array()
+var scales := PackedFloat32Array()
+var remaining: int
+var on := []
+var tufts := []
 
-func pool_at(cap: Array, p: Vector3, scale_v: float, rad: float) -> Array:
-    var top: TriangleMesh = cap[0]
-    var mag: float = cap[1]
-    var pool := []
-    for i in 45:
-        var q := Vector2.from_angle(2.399963*i)*rad*1.25*sqrt(i/45.0)
-        var at := (p+Vector3(q.x,0,q.y)*scale_v)*mag
-        var hit := top.intersect_segment(at+Vector3.UP*mag,at-Vector3.UP*mag)
-        if not hit.is_empty():
-            pool.append([(hit.position/mag-p)/scale_v,hit.normal])
-    return pool
+func survey(rock: AABB, top: TriangleMesh, sd: int) -> void:
+    const MAG := 64.0
+    var center := rock.get_center()
+    var eye := center-chart.y*width*0.51
+    var noise := FastNoiseLite.new()
+    noise.seed=sd
+    noise.frequency=10.0
+    var phase := Vector2(rng.next(),rng.next())
+    surface.resize(N*N)
+    surface.fill(Vector3.INF)
+    normals.resize(N*N)
+    texture_uv.resize(N*N)
+    damp.resize(N*N)
+    for y in range(1,N-1):
+        for x in range(1,N-1):
+            var q := (Vector2(x,y)/float(N-1)-Vector2.ONE*0.5)*1.48
+            var ray := chart*Vector3(q.x,0.63,q.y)*width
+            var hit := top.intersect_segment((eye+ray*2.0)*MAG,eye*MAG)
+            if hit.is_empty() or chart.y.dot(hit.normal)< -0.26: continue
+            var p: Vector3 = hit.position/MAG
+            if (p-center).dot(chart.y)< -rock.size.dot(chart.y)*0.20 or not field_mask.clear(p,p): continue
+            var i := y*N+x
+            surface[i]=p
+            normals[i]=hit.normal
+            texture_uv[i]=q*4.7+phase
+            var u := (p-center)/width
+            # The right shoulder faces away from the studio key.
+            damp[i]=noise.get_noise_3dv(u)*0.55+0.19*u.x+0.23*u.y+0.08*hit.normal.y
+    for i in range(N,N*N-N):
+        var p := surface[i]
+        if not p.is_finite(): continue
+        var valley := 0.0
+        for j: int in [i-1,i+1,i-N,i+N]:
+            if p.distance_squared_to(surface[j])<width*width*0.0036:
+                valley+=clampf((surface[j]-p).dot(normals[i])/width,-0.01,0.01)
+        damp[i]+=valley*5.0
 
-# The CPU buffer is the one written by SpecPlants.scatter. Reject individual
-# long blades that would leave the surveyed disk, before batching the patches.
-func trim(node: MultiMeshInstance3D, radius: float, frame: Transform3D, limit := INF) -> void:
-    var mm := node.multimesh
-    var bounds := mm.mesh.get_aabb()
-    var buf: PackedFloat32Array = node.get_meta("mmbuf")
-    var turn := Transform3D(frame.basis.orthonormalized(),Vector3.ZERO)
-    var kept := 0
-    for i in range(0,buf.size(),16):
-        var xf := Transform3D(Vector3(buf[i],buf[i+4],buf[i+8]),Vector3(buf[i+1],buf[i+5],buf[i+9]),
-            Vector3(buf[i+2],buf[i+6],buf[i+10]),Vector3(buf[i+3],buf[i+7],buf[i+11]))
-        var box := xf*bounds
-        var rotated := (turn*xf)*bounds
-        var far := rotated.position.abs().max(rotated.end.abs())
-        if Vector2(far.x,far.z).length()>radius: continue
-        if box.end.y>limit: continue
-        if kept!=i:
-            for j in 16: buf[kept+j]=buf[i+j]
-        kept+=16
-        var world := frame*box
-        bounds_all=bounds_all.merge(world)
-    if kept==0:
-        node.free()
-    elif kept!=buf.size():
-        buf.resize(kept)
-        mm.instance_count=kept/16
-        mm.buffer=buf
-        node.set_meta("mmbuf",buf)
+# Keep one bank in view and send the rest around the shoulder. The
+# influence of neighbouring centres overlaps even on narrow shelves.
+func centres(rock: AABB, count: int, lichen: bool) -> int:
+    var start := focus.size()
+    for k in count:
+        var best := -INF
+        var at := Vector3.INF
+        for i in surface.size():
+            var p := surface[i]
+            if not p.is_finite() or normals[i].dot(chart.y)<0.24: continue
+            var d := 0.44
+            for other in focus: d=minf(d,p.distance_to(other)/width)
+            if d<(0.077 if lichen else 0.117): continue
+            var u := (p-rock.get_center())/width
+            var score := d*3.1+u.z*(2.5 if k==0 else 0.63)+damp[i]+0.23*normals[i].y
+            for j: int in [i-1,i+1,i-N,i+N]:
+                if p.distance_squared_to(surface[j])>width*width*0.0036: score-=0.74
+            for j: int in [i-2,i+2,i-2*N,i+2*N]:
+                if j>=0 and j<surface.size() and p.distance_squared_to(surface[j])<width*width*0.0064:
+                    score+=0.19
+            if score>best:
+                best=score
+                at=p
+        if not at.is_finite(): break
+        focus.append(at)
+        scales.append(width*((0.093+0.039*rng.next()) if lichen else (0.32+0.12*rng.next())))
+    return focus.size()-start
 
-func grow(root: Node3D, sd: int, sites: Array, span: float, kinds: Array, budget: int) -> void:
-    var cap: Array = root.get_meta("life_top",[])
-    if cap.is_empty(): return
+func grow(root: Node3D, sd: int, rock: AABB, kinds: Array, budget: int, field: Survey.Field) -> void:
+    var parts: Array = root.get_meta("life_geometry",[])
+    width=maxf(rock.size.x,rock.size.z)
+    chart=field.chart
+    if chart!=Basis.IDENTITY: width=maxf(width,rock.size.y)
+    if parts.size()<2 or width<=0 or field.bounds.is_empty(): return
     rng=Rng32.new(sd*7+3)
-    # A depression sits below its neighbours even on a tilted surface.
-    var hollows := {}
-    for row: Array in sites:
-        if row[2]<span*0.015: continue
-        var pit := true
-        var p: Vector3 = row[0]
-        for i in 4:
-            var delta := Vector2.from_angle(PI*0.5*i)*minf(row[2],span*0.045)
-            var q: Vector3 = (p+Vector3(delta.x,0,delta.y))*cap[1]
-            var h: Dictionary = cap[0].intersect_segment(q+Vector3.UP*cap[1],q-Vector3.UP*cap[1])
-            if h.is_empty() or (h.position/cap[1]-p).dot(row[1]) < -span*0.001:
-                pit=false
-                break
-        if pit: hollows[p]=true
-    # Fill adjoining disks first. A shoulder must meet the existing pad
-    # on the surface, even where an abrupt step separates nearby sites.
-    var pads := []
-    var groups := 2 if "moss" in kinds else 0
-    for cluster in groups+(2+int(rng.next()*4) if "lichen" in kinds else 0):
-        var lichen := cluster>=groups
-        var start_pad := pads.size()
-        for lobe in (1 if lichen else (budget+1-cluster)/2):
-            var best := 0.0
-            var choice := []
-            for row: Array in sites:
-                var p: Vector3 = row[0]
-                var gap: float = minf(row[2],span*(0.042 if lichen else 0.15))
-                if gap<span*0.009: continue
-                var join := INF
-                var clear := true
-                for j in pads.size():
-                    var d := p.distance_to(pads[j][0])
-                    var ratio: float = d/(pads[j][2]+gap)
-                    if ratio<(1.05 if j<start_pad else 0.39):
-                        clear=false
-                        break
-                    if j>=start_pad: join=minf(join,ratio)
-                if not clear or (lobe>0 and join>0.68): continue
-                var score := gap*maxf(0.65,row[1].y)*(1.26 if hollows.has(p) else 1.0)
-                if cluster==1 and not pads.is_empty(): score*=0.5+p.distance_to(pads[0][0])/span
-                if score>best:
-                    best=score
-                    choice=[p,row[1],gap,lichen]
-            if choice.is_empty(): break
-            pads.append(choice)
-    for row: Array in pads:
-        var p: Vector3 = row[0]
-        var gap: float = row[2]
-        var lichen: bool = row[3]
-        var rad := 0.1+rng.next()*0.14 if lichen else 0.29+rng.next()*0.07
-        var scale_v := gap/(rad*1.26)
-        var pool := pool_at(cap,p,scale_v,rad)
-        var up := Vector3.ZERO
-        for pair: Array in pool: up+=pair[1]
-        if up.is_zero_approx(): continue
-        up=up.normalized()
-        var tilt := Basis(Quaternion(Vector3.UP,up))
-        var frame := Transform3D(tilt.scaled(Vector3.ONE*scale_v),p)
-        for pair: Array in pool:
-            pair[0]=tilt.transposed()*pair[0]
-            pair[1]=tilt.transposed()*pair[1]
-        var tint: Color = (SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())] as Color).lerp(Color(1.2,1.1,0.6),rng.next()*0.3)
-        var start := group.get_child_count()
-        if lichen: tint=SpecAccents.LICHEN[posmod(sd,SpecAccents.LICHEN.size())]
-        var on := SpecPlants.cushion(group,rng,pool,Vector3.ZERO,rad,0.012 if lichen else 0.058+rng.next()*0.007,tint,true)
-        if on.is_empty(): continue
-        var bed := group.get_child(start) as MeshInstance3D
-        bed.transform=frame
-        var kind := "lichen" if lichen else "moss"
-        if not pins.has(kind): pins[kind]=p
-        bounds_all=frame*bed.get_aabb()
-        if lichen:
-            bed.set_meta("gene","lichen")
-            obstacles.append(bounds_all)
-            lichens+=1
-            continue
-        # Only the inner five rings have no alpha cut. A supporting
-        # plane through one of these vertices also has to clear the rim.
-        var peak := Vector3.ZERO
-        var valid := false
-        for j in mini(141,on.size()):
-            var at: Vector3 = on[j][0]
-            if at.y>=bed.get_aabb().end.y-0.000001:
-                peak=frame*at
-                valid=true
-                break
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.9,300+int(rng.next()*180),"moss",3.6+rng.next()*1.6,0.3,tint)
-        SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.7,6+int(rng.next()*16),"grass",1.4+rng.next(),0.6,Color(0.9,1,0.8))
-        if rng.next()<0.3:
-            SpecPlants.scatter(group,rng,on,Vector3.ZERO,rad*0.4,1+int(rng.next()*2),"tuft",0.9+rng.next()*0.5,0.3)
-        if rng.next()<0.35:
-            SpecPlants.scatter(group,rng,on,Vector3.ZERO,0.05,1+int(rng.next()*2),"fern",0.3+rng.next()*0.15,0.5)
-        for i in range(group.get_child_count()-1,start,-1):
-            var node := group.get_child(i) as MultiMeshInstance3D
-            node.transform=frame
-            trim(node,gap/scale_v,frame)
-        if valid:
-            tips.append([peak,up,"moss",obstacles.size()])
-            clearings[peak]=group.get_children().slice(start+1)
-        obstacles.append(bounds_all)
-        patches+=1
+    remaining=budget
+    field_mask=Survey.Mask.new(field,rock.get_center(),width)
+    # Some growers publish only the upper lip for planting tall stems.
+    # Use the complete CPU shell here, including the sides of the slab.
+    var shell := TriangleMesh.new()
+    shell.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*64.0)*parts[1])
+    survey(rock,shell,sd)
+    banks=centres(rock,3+int(rng.next()*2),false) if "moss" in kinds else 0
+    var crust := centres(rock,3+int(rng.next()*2),true) if "lichen" in kinds else 0
+    var green: Color = SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())]
+    if banks:
+        patches=bed(root,0,banks,green)
+    if crust:
+        lichens=bed(root,banks,banks+crust,SpecAccents.LICHEN[posmod(sd,SpecAccents.LICHEN.size())],true)
+    if patches and remaining>0 and not on.is_empty(): scatter(root,green)
 
-# Reserve headroom only on the cushions actually chosen for landing.
-# The other cushions keep their full grass and sprig populations.
-func finish(root: Node3D, landings: Array) -> void:
-    for site: Array in landings:
-        var p: Vector3 = site[0]
-        if site[2]!="moss" or not clearings.has(p): continue
-        for node in clearings[p]:
-            trim(node,INF,node.transform,(node.transform.affine_inverse()*p).y)
-        clearings.erase(p)
-    SpecUtil.batch(group)
-    for node in group.get_children():
-        group.remove_child(node)
-        if not node.has_meta("gene"): node.set_meta("gene","moss")
+func bed(root: Node3D, first: int, last: int, tint: Color, lichen := false) -> int:
+    var kind := "lichen" if lichen else "moss"
+    var points := PackedVector3Array()
+    var blend := PackedFloat32Array()
+    var owner := PackedInt32Array()
+    points.resize(N*N)
+    blend.resize(N*N)
+    owner.resize(N*N)
+    for i in surface.size():
+        var p := surface[i]
+        if not p.is_finite(): continue
+        var d := 1.5
+        for j in range(first,last):
+            var ratio := focus[j].distance_to(p)/scales[j]
+            if ratio<d:
+                d=ratio
+                owner[i]=j
+        if d>1.3: continue
+        var weight := clampf(1.0-d*d+damp[i],0.0,1.0)
+        if not lichen:
+            for j in range(last,focus.size()):
+                weight=minf(weight,smoothstep(0.82,1.26,p.distance_to(focus[j])/scales[j]))
+        blend[i]=weight
+    # Roll down into the rock at the boundary, including the edges of
+    # holes for crystals. Keep the centre soft and high in depressions.
+    var uv2 := PackedVector2Array()
+    uv2.resize(N*N)
+    var edges := PackedByteArray()
+    edges.resize(N*N)
+    for i in range(N,N*N-N):
+        if blend[i]<=0: continue
+        var p := surface[i]
+        var w := blend[i]
+        var n := normals[i]
+        var edge := false
+        for j: int in [i-1,i+1,i-N,i+N]:
+            if blend[j]<=0 or p.distance_squared_to(surface[j])>width*width*0.0036:
+                edge=true
+            else:
+                n+=normals[j]
+        if edge: edges[i]=1
+        var lift := (0.007 if lichen else 0.038)*sqrt(w)*(0.88+damp[i]*0.45)
+        if edge: lift=-0.003
+        var up := n.normalized().lerp(chart.y,0.54).normalized()
+        var at := p+up*width*lift
+        if not field_mask.clear(p.min(at),p.max(at)): at=p
+        points[i]=at
+        uv2[i]=Vector2(1.0 if edge else (1.0-w)*0.83,clampf(damp[i]+0.34*w,0,1))
+    for pass_id in 2:
+        var next := points.duplicate()
+        for i in range(N,N*N-N):
+            if blend[i]<=0 or edges[i]: continue
+            var at := (points[i]*2+points[i-1]+points[i+1]+points[i-N]+points[i+N])/6.0
+            if field_mask.clear(at.min(surface[i]),at.max(surface[i])): next[i]=at
+        points=next
+    var idx := PackedInt32Array()
+    var blocks := {}
+    var peaks := {}
+    var used := {}
+    var seen := {}
+    var pin := Vector3.INF
+    var best := -INF
+    for i in range(N+1,N*N-N):
+        if blend[i]<=0: continue
+        for corners: Vector2i in [Vector2i(i+1,i+N),Vector2i(i+N,i+N-1)]:
+            var j := corners.x
+            var k := corners.y
+            if blend[j]<=0 or blend[k]<=0: continue
+            var a := points[i]
+            var b := points[j]
+            var c := points[k]
+            var low := a.min(b).min(c)
+            var high := a.max(b).max(c)
+            if low.distance_squared_to(high)>width*width*0.0064 or not field_mask.clear(low,high): continue
+            if minf(uv2[i].x,minf(uv2[j].x,uv2[k].x))>0.76: continue
+            idx.append_array([i,j,k])
+            var key := Vector2i((i%N)/10,(i/N)/10)
+            var box: AABB = blocks.get(key,AABB(low,Vector3.ZERO))
+            blocks[key]=box.expand(low).expand(high)
+            if uv2[i].x>0.54 or seen.has(i): continue
+            seen[i]=true
+            used[owner[i]]=true
+            var score := a.z+width*blend[i]*0.19
+            if score>best:
+                best=score
+                pin=a
+            if not lichen:
+                on.append([a,normals[i]])
+                if not peaks.has(key) or peaks[key].y<a.y: peaks[key]=a
+    if idx.size()<24 or used.is_empty() or idx.size()/3>remaining:
+        if not lichen: on.clear()
+        return 0
+    pins[kind]=pin
+    remaining-=idx.size()/3
+    for key in blocks:
+        var box: AABB = blocks[key]
+        if peaks.has(key) and peaks[key].y>=box.end.y-0.000001:
+            tips.append([peaks[key],Vector3.UP,"moss",obstacles.size()])
+        obstacles.append(box)
+    # Compact away unused chart samples, especially on the small crusts.
+    var remap := {}
+    var pos := PackedVector3Array()
+    var smooth := PackedVector3Array()
+    var uv := PackedVector2Array()
+    var colour := PackedVector2Array()
+    for j in idx.size():
+        var i := idx[j]
+        if not remap.has(i):
+            remap[i]=pos.size()
+            pos.append(points[i])
+            smooth.append(normals[i]*width*width*0.00055)
+            uv.append(texture_uv[i])
+            colour.append(uv2[i])
+        idx[j]=remap[i]
+    for j in range(0,idx.size(),3):
+        var a := idx[j]
+        var b := idx[j+1]
+        var c := idx[j+2]
+        var normal := (pos[c]-pos[a]).cross(pos[b]-pos[a])
+        smooth[a]+=normal
+        smooth[b]+=normal
+        smooth[c]+=normal
+    for j in smooth.size(): smooth[j]=smooth[j].normalized()
+    var arr := []
+    arr.resize(Mesh.ARRAY_MAX)
+    arr[Mesh.ARRAY_VERTEX]=pos
+    arr[Mesh.ARRAY_NORMAL]=smooth
+    arr[Mesh.ARRAY_TEX_UV]=uv
+    arr[Mesh.ARRAY_TEX_UV2]=colour
+    arr[Mesh.ARRAY_INDEX]=idx
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
+    var bed_mesh := MeshInstance3D.new()
+    bed_mesh.mesh=mesh
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/life_bed.gdshader")
+    mat.set_shader_parameter("tint",Vector3(tint.r,tint.g,tint.b))
+    mat.set_shader_parameter("crust",lichen)
+    mat.set_shader_parameter("bed",load("res://assets/plants/moss_bed/moss_bed_diff.png"))
+    mat.set_shader_parameter("bed_h",load("res://assets/plants/moss_bed/moss_bed_height.png"))
+    bed_mesh.material_override=mat
+    bed_mesh.set_meta("gene",kind)
+    bed_mesh.set_meta("our_life",true)
+    root.add_child(bed_mesh)
+    return used.size()
+
+# Use a small subset of the native moss scans per stone. Seat each
+# sprig on an opaque vertex of the bed and check the whole rotated box.
+func scatter(root: Node3D, green: Color) -> void:
+    var start := root.get_child_count()
+    SpecPlants.scatter(root,rng,[[Vector3.ZERO,Vector3.UP]],Vector3.ZERO,0.02,64,"moss",1.0,0.25,green)
+    var per := mini(220,mini(remaining/72,on.size()/3))
+    var batches := 0
+    for j in range(root.get_child_count()-1,start-1,-1):
+        var node := root.get_child(j) as MultiMeshInstance3D
+        var mm := node.multimesh
+        var bounds := mm.mesh.get_aabb()
+        if batches==3 or bounds.size.y<0.014 or per<2:
+            node.free()
+            continue
+        var rows := []
+        var buf: PackedFloat32Array = node.get_meta("mmbuf")
+        var tint := Color(buf[12],buf[13],buf[14],buf[15])
+        for i in per:
+            var site: Array = on[int(rng.next()*on.size())]
+            var n: Vector3 = site[1]
+            var rot := Basis(Quaternion(Vector3.UP,n))*Basis(Vector3.UP,TAU*rng.next())
+            var s := width*(0.010+0.013*rng.next())/bounds.size.y
+            var xf := Transform3D(rot*s,site[0]-n*width*0.002)
+            var box := xf*bounds
+            if not field_mask.clear(box.position,box.end): continue
+            rows.append([xf,tint])
+        if rows.is_empty():
+            node.free()
+            continue
+        node.set_meta("gene","moss")
         node.set_meta("our_life",true)
-        root.add_child(node)
-    group.free()
+        remaining-=rows.size()*(mm.mesh.surface_get_array_index_len(0)/3)
+        tufts.append([node,rows])
+        batches+=1
+
+# Only reserve headroom where a butterfly actually lands. Flight above
+# the bed has a full wingspan of clearance, much taller than any sprig.
+func finish(_root: Node3D, landings: Array) -> void:
+    for batch: Array in tufts:
+        var node: MultiMeshInstance3D = batch[0]
+        var rows: Array = batch[1]
+        var buf := SpecUtil.mm_buf(rows.size())
+        var kept := 0
+        for row: Array in rows:
+            var free := true
+            for site: Array in landings:
+                if row[0].origin.distance_to(site[0])<0.12*width:
+                    free=false
+                    break
+            if free:
+                SpecUtil.put(buf,kept,row[0],row[1])
+                kept+=1
+        if not kept:
+            node.free()
+            continue
+        buf.resize(kept*16)
+        node.multimesh.instance_count=kept
+        node.multimesh.buffer=buf
+        node.set_meta("mmbuf",buf)
