@@ -641,6 +641,11 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("skull_inv7"):
+		# (astra-skulls, iteration 7) unforced finds: on rock first, then loose: `-- save=skull_inv7 screen=stones skull_inv7`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("skull_roll", "amethyst", [721, 10, 12, 149, 95, 187, 1, 2, 7, 14, 18, 23, 25, 27, 28, 32, 33, 35, 39, 41, 45, 47, 53, 55])
+		Admin.astra_add("skull_roll", "amethyst", [1990, 717, 24, 34, 3, 4, 5, 6, 8, 9, 11, 13])
 	if args.has("skull_inv6"):
 		# (astra-skulls) every bone kind, then marrow pulse: `-- save=skull_inv6 screen=stones skull_inv6`
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
