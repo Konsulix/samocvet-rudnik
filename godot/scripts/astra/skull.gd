@@ -77,6 +77,10 @@ static func _roll(seed_v: int, opts: Dictionary, layout: Dictionary) -> Dictiona
         layout.comb = rare
         result.morion = rare or preload("res://scripts/astra/smoky_layout.gd").new(seed_v).morion
     elif key!="": result[key] = rare
+    ore.seed = seed_v ^ 0x43f817
+    var on_rock := ore.randf()<0.4
+    result.show = opts.get("show","rock" if on_rock else "loose")
+    if result.show!="rock": result.show = "loose"
     return result
 
 static func build(seed_v: int, opts := {}) -> Node3D:
