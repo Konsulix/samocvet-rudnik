@@ -4,6 +4,8 @@ extends RefCounted
 
 const Cut := preload("res://scripts/astra/smoky_cut.gd")
 const Share := preload("res://scripts/astra/common/rock_share.gd")
+const Planet := preload("res://scripts/astra/common/planet.gd")
+var window: Planet.OpticalWindow
 
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
@@ -63,18 +65,20 @@ func _init(seed_v: int) -> void:
     hand = -1.0 if rng.randf()<0.5 else 1.0
     var mineral := RandomNumberGenerator.new()
     mineral.seed = seed_v ^ 0x1b8c7819
+    var deposit := mineral.randf()
     u = mineral.randf()
+    morion = mineral.randf()<0.13
+    window = Planet.OpticalWindow.new({} if morion else Planet.genes(seed_v,"smoky"))
     inside = Inside.NONE
-    if u<0.21: inside = Inside.GHOST
-    elif u<0.36: inside = Inside.RUTILE
-    elif u<0.48: inside = Inside.IRIS
-    u = mineral.randf()
+    if window.allows():
+        if deposit<0.21: inside = Inside.GHOST
+        elif deposit<0.36: inside = Inside.RUTILE
+        elif deposit<0.48: inside = Inside.IRIS
     guest = Guest.NONE
     if u<0.18:
         if ENABLE_AMAZONITE: guest = Guest.AMAZONITE
     elif ENABLE_ALBITE and u<0.41: guest = Guest.ALBITE
     if habit==Habit.FLOATER: guest = Guest.NONE
-    morion = mineral.randf()<0.13
     warm = mineral.randf()
     opacity = mineral.randf_range(0.71,1.23)
     wear = mineral.randf_range(0.21,0.96)

@@ -71,6 +71,7 @@ var water_frame := Basis.IDENTITY
 var glow: Color
 
 const Planet := preload("res://scripts/astra/common/planet.gd")
+var window: Planet.OpticalWindow
 
 # Seed-only fantasy gene. Surface-dependent badges remain on the built root.
 static func genes(seed_v: int) -> Dictionary:
@@ -90,6 +91,7 @@ func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
 func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    window = Planet.OpticalWindow.new(genes(seed_v))
     integ = clampi(int(opts.get("integ",100)),0,100)
     _layout(seed_v)
     _palette()
@@ -189,7 +191,7 @@ func _common(seed_v: int) -> void:
     picks.seed = seed_v ^ 0x3f145c92
     var lead := gems[0]
     var depth := (0.54+0.87*lead.radius)*(0.67+0.44*lead.tone+0.47*lead.wear)
-    common = Inclusions.draw(picks,SHARED,lead.wear,extinction*depth,variety==Variety.WINE)
+    common = Inclusions.draw(picks,SHARED,lead.wear,extinction*depth,variety==Variety.WINE,false,window)
     if floating:
         for key in ["limonite","silver","druzy"]: common.erase(key)
     var capacity := 5-badges.size()-(1 if INCLUDE_COMPANIONS else 0)
@@ -212,7 +214,7 @@ func _common(seed_v: int) -> void:
         interior = Interior.PLAIN
     var clear_core := visible and interior==Interior.PLAIN and not "enhydro" in common
     if not clear_core: common.erase("chlorite")
-    var draw := picks.randf()
+    var draw := window.roll(picks)
     if clear_core and "chlorite" not in common and common.size()<capacity:
         if draw<0.24: common.append("phantom")
         elif draw<0.48: common.append(Dendrite.KEY)
@@ -220,7 +222,7 @@ func _common(seed_v: int) -> void:
             common.append(IrisVeil.KEY)
             interior = Interior.IRIS
             _pin(IrisVeil.KEY,IrisVeil.LABEL,lead,lead.sightline(Vector3(0,0.04,0.14)))
-    if visible and common.size()<capacity and picks.randf()<0.31:
+    if visible and common.size()<capacity and window.roll(picks)<0.31:
         common.append("zoned")
         _pin("zoned","Zoned",lead,Vector3(0.33*hand,-0.23,1))
     if Dendrite.KEY in common:
@@ -393,7 +395,7 @@ func _palette() -> void:
         glow = Color("642233").lerp(Color("643928"),tone)
 
 func _inclusions() -> void:
-    var roll := traits.randf()
+    var roll := window.roll(traits)
     if form == Form.SEAM:
         return
     var lead := gems[0]
@@ -488,7 +490,7 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("chips",chips)
     mat.set_shader_parameter("count",gems.size())
     mat.set_shader_parameter("extinction",extinction)
-    Planet.bind(root,genes(seed_v),badges,grown,mat,glass,gems[0].center,gems[0].radius)
+    Planet.bind(root,seed_v,window.draw,badges,grown,mat,glass,gems[0].center,gems[0].radius)
     glass.finish(root,"Garnets",mat,"crystal")
     glass.set_mass(root,Batch.new() if floating else bed.rock,2.75,4.1)
     Outcrop.grow(root,seed_v,badges,grown,_bud,Color(1.0,0.63,0.22),Color(1.0,0.31,0.15))

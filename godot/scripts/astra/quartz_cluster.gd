@@ -82,11 +82,14 @@ var anomaly := -1.0
 var grains := Batch.new()
 var sight := TriangleMesh.new()
 
-static func draws(seed_v: int) -> Vector3i:
+var window: Planet.OpticalWindow
+
+static func draws(seed_v: int, optical: Planet.OpticalWindow = null) -> Vector3i:
+    if not optical: optical = Planet.OpticalWindow.new(Planet.genes(seed_v,"quartz"))
     var traits := RandomNumberGenerator.new()
     traits.seed = seed_v ^ 0x4ab35fc6
     var u := traits.randf()
-    var v := traits.randf()
+    var v := optical.roll(traits)
     var form := Habit.ALPINE
     if u<0.15: form = Habit.JAPAN
     elif u<0.34: form = Habit.CATHEDRAL
@@ -261,7 +264,8 @@ func _spray() -> void:
 func _grow(seed_v: int, share: Dictionary, integ := 100) -> void:
     rng.seed = seed_v ^ 0x71f0ae65
     facets.seed = seed_v ^ 0x305b06ee
-    var style := draws(seed_v)
+    window = Planet.OpticalWindow.new(Planet.genes(seed_v,"quartz"))
+    var style := draws(seed_v,window)
     habit = style.x
     inclusion = style.y
     ghost = style.z
@@ -301,7 +305,7 @@ func _common(seed_v: int) -> Array[String]:
     var lead := points[0]
     # Give existing water pockets and anomalies priority on their original seeds.
     var empty := inclusion in [Deposit.WATER,Deposit.DENDRITE]
-    var rolls := Inclusions.draw(extra,SHARED,lead.wear,Vector3.ONE*lead.haze*0.52,empty)
+    var rolls := Inclusions.draw(extra,SHARED,lead.wear,Vector3.ONE*lead.haze*0.52,empty,false,window)
     if "anomaly" in rolls:
         anomaly = extra.randf()
         _badge("anomaly","Anomaly",lead.anchor(SHARED.anomaly.level))
@@ -327,7 +331,7 @@ func _common(seed_v: int) -> Array[String]:
         _badge("limonite","Limonite stains",pin)
     var zones := RandomNumberGenerator.new()
     zones.seed = seed_v ^ 0x7d43211
-    if zones.randf()<SHARED.zoned.chance: _badge("zoned","Zoned",lead.anchor(0.47))
+    if window.roll(zones)<SHARED.zoned.chance: _badge("zoned","Zoned",lead.anchor(0.47))
     return rolls
 
 # Express the host's actual half spaces about the cavity, in specimen
@@ -491,7 +495,7 @@ func _glass(root: Node3D, crystal: Batch, sd: int, draw := {}) -> void:
     if not draw.is_empty():
         var lead := points[0]
         var center := lead.world(Vector3.UP*lead.height*0.55)
-        Planet.bind(root,draw,genes,grown,mat,crystal,center,lead.radius)
+        Planet.bind(root,sd,draw,genes,grown,mat,crystal,center,lead.radius)
     crystal.finish(root,"Points",mat,"crystal")
 
 func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: float) -> MeshInstance3D:
@@ -589,7 +593,7 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     if crag: crag.finish(root,image,oxide)
     young.finish(root,cast,asset_quartz_growth,oxide)
     companion.finish(root)
-    _glass(root,glass,seed_v,Planet.genes(seed_v,"quartz"))
+    _glass(root,glass,seed_v,window.draw)
     _finish_coats(root)
     var span := AABB()
     for part in root.get_children():

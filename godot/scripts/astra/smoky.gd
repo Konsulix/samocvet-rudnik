@@ -56,8 +56,7 @@ const Planet := preload("res://scripts/astra/common/planet.gd")
 
 # Seed-only fantasy gene. Surface-dependent badges remain on the built root.
 static func genes(seed_v: int) -> Dictionary:
-    if Layout.new(seed_v).morion: return {}
-    return Planet.genes(seed_v,"smoky")
+    return Layout.new(seed_v).window.draw
 
 static func rock_share(seed_v: int) -> Dictionary:
     return Layout.rock_share(seed_v)
@@ -68,7 +67,7 @@ static func _shared(seed_v: int, plan: Layout) -> Array[String]:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v ^ 0x7d519ab3
     var clear := plan.inside==Layout.Inside.NONE and not plan.morion
-    var picks := Inclusions.draw(rng,SHARED,plan.wear,Vector3(0.82,1.24,1.59)*plan.opacity,clear)
+    var picks := Inclusions.draw(rng,SHARED,plan.wear,Vector3(0.82,1.24,1.59)*plan.opacity,clear,false,plan.window)
     if not clear: picks.erase("enhydro")
     if "enhydro" in picks: picks.erase("anomaly")
     if not clear or "anomaly" in picks or "enhydro" in picks: picks.erase("chlorite")
@@ -153,8 +152,7 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     _optics(root,seed_v,plan,glass,crystals,genes,sites)
     var lead := plan.prisms[0]
     var center := lead.origin+lead.frame.y*lead.radius*lead.height*0.55
-    if not plan.morion:
-        Planet.bind(root,Planet.genes(seed_v,"smoky"),genes,sites,glass,crystals,center,lead.radius,0,true)
+    Planet.bind(root,seed_v,plan.window.draw,genes,sites,glass,crystals,center,lead.radius,0,true)
     crystals.finish(root,"Smoky",glass,"crystal")
     var survey: Sites
     if floating:
@@ -240,7 +238,7 @@ static func _tree(sd: int,plan: Layout,glass: ShaderMaterial,crystals: Batch,
         genes: Dictionary,sites: Dictionary) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x156cdf21
-    if rng.randf()>=SHARED.inkspots.chance: return
+    if plan.window.roll(rng)>=SHARED.inkspots.chance: return
     var lead := plan.prisms[0]
     var target := lead.pin(0.53)
     var visible := _front(crystals,target)
@@ -263,7 +261,7 @@ static func _optics(root: Node3D,sd: int,plan: Layout,glass: ShaderMaterial,crys
     glass.set_shader_parameter("irid_area",film.area)
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x44c381
-    if genes.size()<5 and rng.randf()<SHARED.zoned.chance:
+    if genes.size()<5 and plan.window.roll(rng)<SHARED.zoned.chance:
         genes.zoned = "Zoned"
         sites.zoned = [_front(crystals,plan.prisms[0].pin(0.47))]
         glass.set_shader_parameter("zoned",true)

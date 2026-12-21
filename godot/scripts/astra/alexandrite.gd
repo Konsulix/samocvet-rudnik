@@ -76,6 +76,7 @@ var yaw: float
 var pitch: float
 
 const Planet := preload("res://scripts/astra/common/planet.gd")
+var window: Planet.OpticalWindow
 
 # Seed-only fantasy gene. Surface-dependent badges remain on the built root.
 static func genes(seed_v: int) -> Dictionary:
@@ -113,6 +114,7 @@ func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
 func _grow(seed_v: int, integ: int) -> Node3D:
+    window = Planet.OpticalWindow.new(genes(seed_v))
     share = rock_share(seed_v)
     rng.seed = seed_v ^ 0x3741898a
     attrition.seed = seed_v ^ 0x431acd03
@@ -133,7 +135,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     form = Atypical.choose(roll,0.74,0.071,[Form.CROSS],form) as Form
     if share.kind=="none": form = Form.FREE
     elif LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
-    var feature := traits.randf()
+    var feature := window.roll(traits)
     if feature<0.16:
         core = Core.SILK
     elif feature<0.30:
@@ -172,10 +174,10 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     if overgrowth>=0.88:
         if form in [Form.PRISM,Form.PASS,Form.FAN]:
             _cascade()
-    elif overgrowth>=0.74:
+    elif window.allows() and overgrowth>=0.74:
         growth = Growth.INK
         _mark("ink","Ink tips",0,Vector3(0.0,0.82,0.58))
-    elif overgrowth>=0.60:
+    elif window.allows() and overgrowth>=0.60:
         ghost = 1 if traits.randf()<0.67 else 2
         if ghost==1: growth = Growth.SNOW
         var level := -0.21+0.14*(gems[0].chromium-0.5)
@@ -186,7 +188,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     _common(seed_v)
     var zones := RandomNumberGenerator.new()
     zones.seed = seed_v ^ 0x7f491d6
-    if zones.randf()<0.144 and badges.size()+_pending()+int("enhydro" in common)<5:
+    if window.roll(zones)<0.144 and badges.size()+_pending()+int("enhydro" in common)<5:
         _mark("zoned","Zoned",0,Vector3(0.07,0.23,0.83))
     var root: Node3D = Enhydro.new() if "enhydro" in common else Node3D.new()
     if root is Enhydro:
@@ -254,7 +256,7 @@ func _common(seed_v: int) -> void:
     var lead := gems[0]
     var depth := (0.90+0.46*lead.abc.y)*(0.78+0.36*lead.chromium+0.26*lead.age)
     var sigma := Vector3(3.14,0.82,2.01).lerp(Vector3(4.53,1.08,1.21),tone)
-    var rolls := Inclusions.draw(picks,SHARED,lead.age,sigma*depth,core==Core.PLAIN,true)
+    var rolls := Inclusions.draw(picks,SHARED,lead.age,sigma*depth,core==Core.PLAIN,true,window)
     var vacant := core==Core.PLAIN
     var slots := 5-badges.size()
     for key in ["enhydro","anomaly","phantom","druzy","limonite","silver"]:
@@ -279,7 +281,7 @@ func _common(seed_v: int) -> void:
         _mark("limonite","Limonite stains",0,foot*0.49+Vector3(0.27*mirror,0,0.56))
     # Restrict the tree to otherwise empty interiors. The tip colour can
     # still coexist with it. Keep the old inclusion and weathering draws.
-    if vacant and ghost==0 and slots>0 and picks.randf()<SHARED.inkspots.chance:
+    if vacant and ghost==0 and slots>0 and window.roll(picks)<SHARED.inkspots.chance:
         core = Core.DENDRITE
         _mark(Dendrite.KEY,Dendrite.LABEL,0,Vector3(0.0,0.06,0.80))
 
@@ -622,7 +624,7 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     if bed:
         bed.finish(root,mat,centres,spins,sizes)
         Inclusions.iron(bed.host,SHARED.limonite if badges.has("limonite") else {})
-    Planet.bind(root,genes(seed_v),badges,grown,mat,batch,gems[0].centre,gems[0].abc.x)
+    Planet.bind(root,seed_v,window.draw,badges,grown,mat,batch,gems[0].centre,gems[0].abc.x)
     batch.finish(root,"Chrysoberyl",mat,"crystal")
     if bed:
         _deposits(root,seed_v,centres)

@@ -108,6 +108,7 @@ static func _share(seed_v: int, form: String) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x7db39a15,expected)
 
 const Planet := preload("res://scripts/astra/common/planet.gd")
+var window: Planet.OpticalWindow
 
 # Seed-only fantasy gene. Surface-dependent badges remain on the built root.
 static func genes(seed_v: int) -> Dictionary:
@@ -118,7 +119,8 @@ static func rock_share(seed_v: int) -> Dictionary:
     chooser.seed = seed_v ^ 0x1572bd48
     return _share(seed_v,_form(chooser.randf(),seed_v))
 
-static func recipe(seed_v: int) -> Dictionary:
+static func recipe(seed_v: int, optical: Planet.OpticalWindow = null) -> Dictionary:
+    if not optical: optical = Planet.OpticalWindow.new(genes(seed_v))
     var chooser := RandomNumberGenerator.new()
     chooser.seed = seed_v ^ 0x1572bd48
     var form := _form(chooser.randf(),seed_v)
@@ -126,7 +128,7 @@ static func recipe(seed_v: int) -> Dictionary:
     var host := "quartzite" if mineral<0.38 else ("basalt" if mineral<0.74 else "rhyolite")
     var inner := chooser.randf()
     var zone := ""
-    if form!="geode":
+    if form!="geode" and (optical.allows() or (inner>=0.366 and inner<0.505)):
         if inner<0.206: zone = "phantom"
         elif inner<0.366: zone = "fire_plume"
         elif inner<0.505: zone = "ametrine"
@@ -157,7 +159,8 @@ func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
 func _grow(seed_v: int, integ: int) -> Node3D:
-    recipe_v = recipe(seed_v)
+    window = Planet.OpticalWindow.new(genes(seed_v))
+    recipe_v = recipe(seed_v,window)
     rng.seed = seed_v ^ 0x22f96132
     wear_rng.seed = seed_v ^ 0x38d068e7
     hand = -1.0 if rng.randf()<0.5 else 1.0
@@ -207,7 +210,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     var solid := _label(glass,seed_v)
     var lead := points[0]
     var center := lead.foot+lead.axes.y*lead.radius*lead.high*0.55
-    Planet.bind(root,genes(seed_v),badges,grown,glass,quartz,center,lead.radius)
+    Planet.bind(root,seed_v,window.draw,badges,grown,glass,quartz,center,lead.radius)
     var ground: TriangleMesh
     if bed:
         _deposits(seed_v,root,solid)
@@ -272,7 +275,7 @@ func _nearest(solid: TriangleMesh, batch: Batch, first: int, end: int, aim: Vect
 func _label(glass: ShaderMaterial, sd: int) -> TriangleMesh:
     # Keep existing inclusions, including the green phantom, on their seeds.
     var extra := ""
-    if badges.size()<5 and recipe_v.zone=="" and inner_level==0.0:
+    if window.allows() and badges.size()<5 and recipe_v.zone=="" and inner_level==0.0:
         var stream := RandomNumberGenerator.new()
         stream.seed = sd ^ 0x6a87309
         var roll := stream.randf()
@@ -668,7 +671,7 @@ func _bake_points(root: Node3D, sd: int) -> ShaderMaterial:
         mat.set_shader_parameter("fields",load(Bed.FIELDS))
     var bands := RandomNumberGenerator.new()
     bands.seed = sd ^ 0x6da458c3
-    if badges.size()<5 and bands.randf()<0.144:
+    if badges.size()<5 and window.roll(bands)<0.144:
         _pin("zoned",points[0],0.47)
         mat.set_shader_parameter("zoned",true)
     root.set_meta("irid_area",0.0)
@@ -719,17 +722,18 @@ func _bind_needles(mat: ShaderMaterial) -> void:
 var water_offset := Vector3.ZERO
 
 # A separate stream leaves the accepted compositions and optical recipes intact.
-static func shared_roll(seed_v: int, config: Dictionary) -> Array[String]:
+static func shared_roll(seed_v: int, config: Dictionary, optical: Planet.OpticalWindow = null) -> Array[String]:
+    if not optical: optical = Planet.OpticalWindow.new(genes(seed_v))
     var picks := RandomNumberGenerator.new()
     # Independent stream leaves the accepted fix 1 card set free of extra deposits.
     picks.seed = seed_v ^ 0x4ab26e77
     var clear: bool = config.zone=="" and config.form!="geode"
     # Keep the second draw for a green Phantom on otherwise clear prisms.
     var druzy := picks.randf()<SHARED.druzy.chance
-    var green := picks.randf()<SHARED.phantom.chance
+    var green := optical.roll(picks)<SHARED.phantom.chance
     var style := SHARED.duplicate()
     style.erase("druzy")
-    var draw := Inclusions.draw(picks,style,config.age,Vector3(1.32,2.77,0.5)*config.shade,clear)
+    var draw := Inclusions.draw(picks,style,config.age,Vector3(1.32,2.77,0.5)*config.shade,clear,false,optical)
     if not clear: draw.erase("enhydro")
     if "enhydro" in draw: draw.erase("anomaly")
     if clear and green and not ("enhydro" in draw or "anomaly" in draw):
@@ -741,7 +745,7 @@ static func shared_roll(seed_v: int, config: Dictionary) -> Array[String]:
     return draw
 
 func _shared(seed_v: int, integ: int) -> Node3D:
-    common = shared_roll(seed_v,recipe_v)
+    common = shared_roll(seed_v,recipe_v,window)
     var lead := points[0]
     if "limonite" in common:
         # A low, forward-facing crystal rooted in the matrix, even on a bridge.
