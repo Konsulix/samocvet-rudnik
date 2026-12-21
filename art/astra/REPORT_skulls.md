@@ -426,3 +426,24 @@ Godot 4.7.2, tests/astra_time.gd, обёртки skull_human_<mineral> и skull_
 ## Итерация 6
 
 Начало 21.12.2026 в 19:37 CET. Сначала сверяю названия генов с минералами, затем проверю площадь покрытий на сканах и на карточках.
+
+### Имя и значки
+
+Функция `title(seed_v, opts)` и метаданные `astra_title` дают Skull для человека и, например, Wolf Skull для волка. Ключи `beast` и `skin = bone` остаются для достижений без значков. Схемы роста, глазницы, фиолетовый шрам, парные линзы, гребень и кристаллические зубы остались внутри сборщика. В `genes()`, `astra_genes` и выносках их нет. У граната удалил звезду, сохранил россыпь зёрен.
+
+| Ключ | Надпись | Тип |
+|---|---|---|
+| mineral | Amethyst, Quartz, Smoky quartz, Fluorite, Garnet, Gold, Alexandrite, Calcite, Pyrite | реальный |
+| scepter | Scepter | реальный |
+| hopper | Matryoshka | реальный |
+| morion | Morion | реальный |
+| iceland_spar | Iceland spar | реальный |
+| sun | Pyrite sun | реальный |
+| wire | Wire curls | реальный |
+| maw | Bite down | фэнтези |
+| pulse | Marrow pulse | фэнтези |
+| tide | Inner tide | фэнтези |
+| skin = feathers, feather_pal | Magpie feathers, Starling feathers, Pheasant feathers, Peacock feathers, Owl feathers | фэнтези |
+| feather_k ≥ 0,75 | Fully Fledged | фэнтези |
+
+У обычного золота `wire` задаёт форму без собственной подписи. Для черепа сохранил Wire curls. Morion учитывает и тёмный цвет самого дымчатого кварца без гребня. Inner tide сохраняет ключ `tide`. Первый прогон `skull_census.gd` прошёл на 2000 сидах.

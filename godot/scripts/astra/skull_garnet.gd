@@ -9,9 +9,6 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     var vein := Garnet.new()
     vein.traits.seed = seed_v ^ 0x7fe45903
     vein._palette()
-    if g.blood_star:
-        # Force the wine variety without re-rolling the geometry.
-        vein.extinction = Vector3(0.76,4.04,3.13).lerp(Vector3(1.23,3.82,4.07),vein.traits.randf())
     var centers := PackedVector4Array()
     var spins := PackedVector4Array()
     var cuts := PackedVector4Array()
@@ -24,9 +21,6 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
         if s.region in ["eye","maw","tooth"]:
             r = s.r*(1.37 if s.region!="eye" else 1.12)
             exposure = 0.09 if s.broken else 0.63
-        if s.region=="matrix" and g.blood_star:
-            r = s.r*1.13
-            exposure = 0.37
         var big := centers.size()<Garnet.LIMIT
         var c := Crystal.new(s.p+s.axis*exposure*r,s.frame(),r,2.0,f(0.04,0.27) if big else 0.0,rng)
         if big:
@@ -37,8 +31,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
             cuts.append(Vector4(c.cut,c.wear,c.tone,c.planes.size()-c.intact))
             chips.append_array(c.scars)
         var first := batch.positions.size()
-        var glitter: bool = g.blood_star and s.region=="matrix" and s.main
-        c.draw(batch,centers.size()-1 if big else (-2 if glitter else -1))
+        c.draw(batch,centers.size()-1 if big else -1)
         if s.main: s.pin(batch,first,c.center)
     var glass := ShaderMaterial.new()
     glass.shader = load("res://shaders/astra/garnet.gdshader")

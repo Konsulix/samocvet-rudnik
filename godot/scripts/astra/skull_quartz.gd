@@ -21,7 +21,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
             axis = axis.slerp(tilt,0.13 if g.form in ["halo","twins"] else 0.53)
             h *= f(1.09,1.31) if s.main else 0.83
             r *= f(0.74,0.94)
-            if g.sceptre and s!=lead.form and s.p.distance_to(lead.form.p)<lead.form.r*2.35:
+            if g.scepter and s!=lead.form and s.p.distance_to(lead.form.p)<lead.form.r*2.35:
                 h *= 0.47
                 r *= 0.76
         elif s.region=="eye":
@@ -35,7 +35,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
         var base := s.p-axis*r
         var slot := bed.points.size()
         var p: Point
-        if slot==0 and g.sceptre:
+        if slot==0 and g.scepter:
             r = s.r*1.13
             h = maxf(h,5.7*r)
             var shaft := h*0.53

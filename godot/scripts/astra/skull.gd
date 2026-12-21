@@ -6,26 +6,35 @@ const Scan := preload("res://scripts/astra/skull_scan.gd")
 const Growth := preload("res://scripts/astra/skull_growth.gd")
 # Keep this order in sync with skull.gdshader.
 const SKINS := ["bone","nacre","gilt","kintsugi","glass","agate","opal","pyrite","geode","copper","silver","gold"]
-const FORMS := {"seam":"Open suture", "plume":"Plume", "twins":"Twin spires", "halo":"Aureole"}
 const COATS := ["Magpie","Starling","Pheasant","Peacock","Owl"]
 const GRADES := ["Pristine","Fine","Chipped","Damaged"]
-const BEAST_NAMES := {"":"Human", "trex":"T. rex", "musk_ox":"Musk ox"}
+const BEAST_NAMES := {"trex":"T. rex", "musk_ox":"Musk ox"}
 const BITES := ["wolf","trex","alligator"]
 
-# Label, rare growth key and label, colour in the fracture, studio glow.
+# Label, species gene and chip (empty for layout only), colour in the fracture, studio glow.
 const MINERALS := {
-    "amethyst2":["Amethyst","violet_scar","Violet scar",Vector3(.11,.047,.16),Color(.39,.25,.54)],
-    "quartz":["Quartz","sceptre","Vault sceptre",Vector3(.094,.135,.164),Color(.25,.39,.54)],
-    "smoky":["Smoky quartz","morion_comb","Morion comb",Vector3(.072,.037,.021),Color(.48,.32,.23)],
-    "fluorite":["Fluorite","vault_window","Vault window",Vector3(.035,.124,.116),Color(.20,.45,.43)],
-    "garnet":["Garnet","blood_star","Blood star",Vector3(.134,.033,.031),Color(.49,.16,.22)],
-    "gold":["Gold","gold_locks","Wire curls",Vector3(.128,.064,.016),Color(.52,.35,.15)],
-    "alexandrite":["Alexandrite","twin_lenses","Twin lenses",Vector3(.023,.129,.11),Color(.18,.43,.42)],
-    "calcite":["Calcite","double_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
-    "pyrite":["Pyrite","pyrite_sun","Pyrite sun",Vector3(.132,.091,.043),Color(.42,.33,.18)],
+    "amethyst2":["Amethyst","","",Vector3(.11,.047,.16),Color(.39,.25,.54)],
+    "quartz":["Quartz","scepter","Scepter",Vector3(.094,.135,.164),Color(.25,.39,.54)],
+    "smoky":["Smoky quartz","morion","Morion",Vector3(.072,.037,.021),Color(.48,.32,.23)],
+    "fluorite":["Fluorite","hopper","Matryoshka",Vector3(.035,.124,.116),Color(.20,.45,.43)],
+    "garnet":["Garnet","","",Vector3(.134,.033,.031),Color(.49,.16,.22)],
+    "gold":["Gold","wire","Wire curls",Vector3(.128,.064,.016),Color(.52,.35,.15)],
+    "alexandrite":["Alexandrite","","",Vector3(.023,.129,.11),Color(.18,.43,.42)],
+    "calcite":["Calcite","iceland_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
+    "pyrite":["Pyrite","sun","Pyrite sun",Vector3(.132,.091,.043),Color(.42,.33,.18)],
 }
 
 static func genes(seed_v: int, opts := {}) -> Dictionary:
+    return _roll(seed_v,opts,{})
+
+static func title(seed_v: int, opts := {}) -> String:
+    return _title(genes(seed_v,opts).beast)
+
+static func _title(id: String) -> String:
+    return TITLE if id=="" else String(BEAST_NAMES.get(id,id.capitalize()))+" "+TITLE
+
+# Keep cosmetic choices on their original random stream, private to the builder.
+static func _roll(seed_v: int, opts: Dictionary, layout: Dictionary) -> Dictionary:
     var r := RandomNumberGenerator.new()
     r.seed = seed_v ^ 0x7f2388
     var id := String(opts.get("beast",Scan.IDS[r.randi_range(0,Scan.IDS.size()-1)]))
@@ -47,17 +56,31 @@ static func genes(seed_v: int, opts := {}) -> Dictionary:
     var iris := r.randf() < 0.32 and id != "triceratops"
     var echo := r.randf()
     var result := {beast=id, pulse=echo<0.083, tide=echo>=0.35 and echo<0.43,
-        skin=skin, mineral=mineral, integ=integ, stage=stage, form=form, maw=maw, iris=iris}
-    result.crystal_teeth = id=="" and r.randf()<0.125
+        skin=skin, mineral=mineral, integ=integ, stage=stage, maw=maw}
+    layout.form = form
+    layout.iris = iris
+    layout.crystal_teeth = id=="" and r.randf()<0.125
     if skin=="feathers":
         result.feather_pal = clampi(int(opts.get("feather_pal",r.randi_range(0,4))),0,4)
         result.feather_k = clampf(float(opts.get("feather_k",r.randf_range(0.18,1.0))),0.0,1.0)
     ore.seed = seed_v ^ int(mineral.hash()) ^ 0x751fb
-    result[MINERALS[mineral][1]] = ore.randf() < 0.079
+    var rare := ore.randf() < 0.079
+    var key: String = MINERALS[mineral][1]
+    if mineral=="amethyst2": layout.violet_scar = rare
+    elif mineral=="alexandrite": layout.twin_lenses = rare
+    elif mineral=="smoky":
+        layout.comb = rare
+        result.morion = rare or preload("res://scripts/astra/smoky_layout.gd").new(seed_v).morion
+    elif key!="": result[key] = rare
     return result
 
 static func build(seed_v: int, opts := {}) -> Node3D:
-    return new()._make(seed_v,genes(seed_v,opts))
+    var layout := {}
+    var rolled := _roll(seed_v,opts,layout)
+    var skull := new()
+    skull.root.set_meta("skull_genes",rolled)
+    skull.root.set_meta("astra_title",_title(rolled.beast))
+    return skull._make(seed_v,rolled.merged(layout))
 
 var pose: Basis
 var root := Node3D.new()
@@ -127,22 +150,19 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("ore_colour",ore[3])
     material.set_shader_parameter("brass",g.mineral=="pyrite")
     material.set_shader_parameter("smoked",g.mineral=="smoky")
-    var chips := {mineral=ore[0],beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize()}
-    if g[ore[1]]: chips[ore[1]] = ore[2]
-    chips.form = FORMS[g.form]
-    if g.mineral=="garnet" and g.form=="twins": chips.form = "Twin seams"
+    var chips := {mineral=ore[0]}
+    if g.get(ore[1],false): chips[ore[1]] = ore[2]
+    if g.skin!="bone": chips.skin = String(g.skin).capitalize()+" bone"
     if g.skin=="feathers":
         chips.skin = COATS[g.feather_pal]+" feathers"
         if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"
-    if g.crystal_teeth: chips.crystal_teeth = "Crystal teeth"
     if g.pulse: chips.pulse = "Marrow pulse"
     if g.tide: chips.tide = "Inner tide"
     if g.maw: chips.maw = "Bite down"
-    if g.iris: chips.iris = "Star sockets"
     var growth := Growth.new()
     growth.grow(sd,g,scan,hand,pose,root,marks)
     marks.mineral = marks.form
-    if g[ore[1]]: marks[ore[1]] = marks.get("rare",marks.form)
+    if chips.has(ore[1]): marks[ore[1]] = marks.get("rare",marks.form)
     marks.erase("rare")
     material.set_shader_parameter("fault",growth.fault)
     if g.skin=="feathers" and g.feather_k>0:
@@ -162,7 +182,8 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     root.set_meta("mass",{rock=0.0, min=volume+growth.quartz_volume, span=bounds.get_longest_axis_size(),
         bone_volume=volume, quartz_volume=growth.quartz_volume})
     root.set_meta("astra_genes",chips)
-    root.set_meta("skull_genes",g)
+    for key in marks.keys():
+        if not chips.has(key): marks.erase(key)
     root.set_meta("grown",marks)
     root.set_meta("astra_life_applied",true)
     root.set_meta("face",true)
@@ -177,7 +198,7 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
     var uv := PackedVector2Array()
     var xyz := part.verts
     var nrm := part.normals
-    var best := [-INF,-INF]
+    var best := -INF
     var wear: float = [0.0,0.28,0.63,1.0][traits.stage]
     var metal: bool = traits.skin in ["silver","gold","copper"]
     var coat: bool = key in ["cranium","mandible"] and traits.skin=="feathers" and traits.feather_k>0.0
@@ -208,13 +229,10 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
             if score > best_focus:
                 best_focus = score
                 focus = [xyz[i],nrm[i]]
-            if face > best[0]:
-                best[0] = face
-                marks.beast = [[xyz[i],nrm[i]]]
-            if clear > best[1]:
-                best[1] = clear
-                if traits.skin!="feathers" or not marks.has("skin"): marks.skin = [[xyz[i],nrm[i]]]
-    if key=="cranium" and (traits.get("double_spar",false) or traits.mineral=="quartz"):
+            if clear > best and traits.skin!="bone" and (traits.skin!="feathers" or not marks.has("skin")):
+                best = clear
+                marks.skin = [[xyz[i],nrm[i]]]
+    if key=="cranium" and (traits.get("iceland_spar",false) or traits.mineral=="quartz"):
         var spar: bool = traits.mineral=="calcite"
         var glass := root.get_node("Spar" if spar else "Points") as MeshInstance3D
         var source: Vector3 = growth.lead.rare.p if spar else growth.lead.form.p

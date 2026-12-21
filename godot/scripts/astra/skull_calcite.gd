@@ -22,7 +22,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     seam.gems.clear()
     seam.deposit = Seam.Deposit.NONE
     seam.group = Seam.Group.CREST
-    if g.double_spar:
+    if g.iceland_spar:
         seam.body = Seam.Body.CLEAR
         seam.core = Seam.COLOURS[seam.body][0]
         seam.rim = Seam.COLOURS[seam.body][1]
@@ -30,7 +30,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     var late := Growth.new(seed_v,seam)
     var grit := FastNoiseLite.new()
     grit.seed = seed_v & 0x7fffffff
-    if g.double_spar:
+    if g.iceland_spar:
         sites.erase(lead.rare)
         sites.push_front(lead.rare)
     for s in sites:
@@ -68,7 +68,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
                 var frame := Basis(Quaternion(Vector3.UP,tilt))*Basis(Vector3.UP,s.spin)
                 _tooth(late.young,s.p+row*r*0.73*sign_x,frame,r*f(0.39,0.59),h*f(0.32,0.71))
     spar.labels = Spar.Labels.new(batch,late,null)
-    if g.double_spar: seam.group = Seam.Group.SPAR
+    if g.iceland_spar: seam.group = Seam.Group.SPAR
     var glass := spar._optics(seed_v)
     batch.finish(root,"Spar",glass,"crystal")
     var mat := ShaderMaterial.new()

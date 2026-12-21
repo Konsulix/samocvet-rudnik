@@ -10,7 +10,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     vein.bed = Fluorite.Matrix.new(seed_v,1.0,0.78)
     vein.floating = true
     vein.hand = signf(lead.form.axis.x)
-    vein.hopper = g.vault_window
+    vein.hopper = g.hopper
     vein.window = Fluorite.Planet.OpticalWindow.new({})
     var lattice := Basis.from_euler(Vector3(f(-0.49,0.33),f(0.25,0.63),f(-0.53,0.59)))
     var buds: Array[Cell] = []

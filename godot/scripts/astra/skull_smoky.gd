@@ -31,11 +31,11 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     plan = Layout.new(seed_v)
     plan.opacity *= 1.65
     plan.habit = Layout.Habit.FLOATER
-    plan.inside = Layout.Inside.NONE if g.morion_comb else Layout.Inside.GHOST
-    plan.morion = g.morion_comb or plan.morion
+    plan.inside = Layout.Inside.NONE if g.comb else Layout.Inside.GHOST
+    plan.morion = g.morion
     var sweep := f(0.37,0.89)
     for s in sites:
-        if s==lead.form and g.morion_comb:
+        if s==lead.form and g.comb:
             _comb(s)
             continue
         if plan.prisms.size()>=Cut.LIMIT: break
@@ -44,7 +44,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
         if s.region=="vault":
             axis = (axis+Vector3(sweep*(0.62 if g.form=="twins" else 1.0),0.21,-0.23)).normalized()
             h *= f(1.0,1.31) if s.main else 0.62
-            if g.morion_comb: h *= 0.65
+            if g.comb: h *= 0.65
         if s.broken: h *= 0.49
         var c := _cut(s.p,axis,s.r,h,s.spin,f(0.81,1.0),not s.main)
         if s.main: s.hit = c.pin(0.59)

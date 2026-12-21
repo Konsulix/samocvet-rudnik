@@ -44,7 +44,7 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
             var axes := Basis(side,ax,side.cross(ax))
             h *= (1.0-0.085*g.stage)
             target += ax*h*0.52
-            if g.gold_locks and n<3:
+            if g.wire and n<3:
                 tree._curl(s.p,side,ax,maxf(4.0*r,h)*1.1,r*0.21,f(6.7,12.0),0.64,n==0)
                 smith.stem_id = 0.0
             elif torn and n<2:

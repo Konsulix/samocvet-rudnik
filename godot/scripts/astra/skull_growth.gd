@@ -80,7 +80,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "halo": _halo()
     if g.get("violet_scar",false) or g.mineral=="gold": _scar()
     if g.mineral=="garnet": _studs()
-    if g.get("double_spar",false) or g.get("pyrite_sun",false):
+    if g.get("iceland_spar",false) or g.get("sun",false):
         region = "sun" if g.mineral=="pyrite" else "spar"
         var scan_plate: Scan = parts.cranium
         var i := _plate()
@@ -224,23 +224,13 @@ func _studs() -> void:
     var n := scan.normals[idx]
     var tangent := n.cross(Vector3.RIGHT).normalized()
     var span := size_k*(0.78 if g.beast in ["spoonbill","raven","hornbill"] else 1.0)
-    if g.blood_star:
-        var r := span*0.086
-        lead.rare = _brush("cranium",p,n,r,r,2,0.54)
-        for j in 6:
-            var ray := tangent.rotated(n,j*PI/3.0+_f(0.21,0.43))
-            for k in 3:
-                var aim := p+ray*r*(_f(1.19,1.42)+0.49*k)
-                var size := r*(0.35-0.085*k)
-                _brush("cranium",aim,n,size,size,0,0.62)
-    else:
-        for j in 11:
-            var dist := sqrt((j+1)*0.0625)
-            var aim := p+tangent.rotated(n,j*2.4)*span*0.32*dist
-            var i := _nearest("cranium",aim,n)
-            if _in_orbit(scan.verts[i]) or scan.normals[i].dot(n)<0.14: continue
-            var r := span*_f(0.026,0.081)*(1.12-dist*0.49)
-            _brush("cranium",scan.verts[i],scan.normals[i],r,r,2,0.62)
+    for j in 11:
+        var dist := sqrt((j+1)*0.0625)
+        var aim := p+tangent.rotated(n,j*2.4)*span*0.32*dist
+        var i := _nearest("cranium",aim,n)
+        if _in_orbit(scan.verts[i]) or scan.normals[i].dot(n)<0.14: continue
+        var r := span*_f(0.026,0.081)*(1.12-dist*0.49)
+        _brush("cranium",scan.verts[i],scan.normals[i],r,r,2,0.62)
 
 func _seam() -> void:
     var skew := _f(-0.15,0.12)
