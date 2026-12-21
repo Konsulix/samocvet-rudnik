@@ -65,7 +65,7 @@ func _add(site: Vector3, dir: Vector3, r: float, length: float) -> void:
             var n := Vector3(plane.x,plane.y,plane.z)
             for i in range(2,face.size()):
                 batch.local_tri(face[0],face[i-1],face[i],n,glaze,Vector2(index,r))
-    bed.shadow(site,r*1.98+0.015,0.89)
+    if bed: bed.shadow(site,r*1.98+0.015,0.89)
 
 func _axis(q: Vector2, ambient: Vector2) -> Vector3:
     var out := q.normalized()*_f(0.12,0.83)+ambient
@@ -129,16 +129,22 @@ func finish(parent: Node3D, tint: float, growth: Texture2D, oxide := {}) -> void
     mat.shader = asset_quartz_young
     mat.set_shader_parameter("irid_area",parent.get_meta("irid_area",0.0))
     Inclusions.iron(mat,oxide)
-    mat.set_shader_parameter("phase",bed.phase)
+    if bed: mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("veils",asset_inclusions)
     # Read once per vertex. Keep the same planes as the leaders without
     # a large uniform array or a separate draw call for every young point.
     var table := Image.create_from_data(3,buds.size(),false,Image.FORMAT_RGBAF,shape.to_byte_array())
     mat.set_shader_parameter("geometry",ImageTexture.create_from_image(table))
     mat.set_shader_parameter("quartz_tint",tint)
-    mat.set_shader_parameter("profile",bed.relief_map)
+
     mat.set_shader_parameter("layers",asset_inclusions)
     mat.set_shader_parameter("growth",growth)
-    mat.set_shader_parameter("bed",Vector4(bed.extent.x,bed.extent.y,bed.dip.x,bed.dip.y))
-    mat.set_shader_parameter("rock_color",bed.pigment)
+    if bed:
+        mat.set_shader_parameter("profile",bed.relief_map)
+        mat.set_shader_parameter("bed",Vector4(bed.extent.x,bed.extent.y,bed.dip.x,bed.dip.y))
+        mat.set_shader_parameter("rock_color",bed.pigment)
+    else:
+        mat.set_shader_parameter("bed",Vector4(1,1,0,0))
+        mat.set_shader_parameter("rock_color",Vector3(.094,.135,.164))
+        mat.set_shader_parameter("free_crystal",true)
     batch.finish(parent,"Young",mat,"crystal")

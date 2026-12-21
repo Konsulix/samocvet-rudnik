@@ -89,6 +89,9 @@ func set_mass(root: Node3D, rock: RefCounted, factor: float, density: float) -> 
 func finish(parent: Node3D, label: String, mat: Material, tag := "") -> void:
     if positions.is_empty():
         return
+    # Optional CPU survey for a composite specimen with several builders.
+    if tag=="crystal" and parent.has_meta("survey_crystals"):
+        parent.get_meta("survey_crystals").append(positions)
     var data := []
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = positions

@@ -9,6 +9,7 @@ uniform vec3 ore_low;
 uniform vec3 ore_span = vec3(1.0);
 uniform int ore_kind;
 uniform float vug_height;
+#include "res://shaders/astra/skull_volume.gdshaderinc"
 uniform bool floating = false;
 uniform float calcite_density;
 uniform vec3 water;
@@ -120,7 +121,9 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     if (buried) {
         through = vec4(underfoot(probe,vec2(0)),1.0);
     } else if (tir<0.5) {
-        through = scene_ray(probe,rotate_by(spin,exit_dir),owner);
+        vec3 outgoing = rotate_by(spin,exit_dir);
+        through = scene_ray(probe,outgoing,owner);
+        if (owner==0 && bone_origin.w>0.0) through = exit_bone(probe,outgoing,through);
     }
     vec3 mid = p+0.5*d*depth;
     vec3 cloud = textureLod(veils,(mid.xy+mid.z*vec2(0.61,-0.39))*0.278+salt,1.28).rgb;

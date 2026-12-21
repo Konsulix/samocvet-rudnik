@@ -641,6 +641,48 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("skull_inv7"):
+		# (astra-skulls, iteration 7) unforced finds: on rock first, then loose: `-- save=skull_inv7 screen=stones skull_inv7`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("skull_roll", "amethyst", [721, 10, 12, 149, 95, 187, 1, 2, 7, 14, 18, 23, 25, 27, 28, 32, 33, 35, 39, 41, 45, 47, 53, 55])
+		Admin.astra_add("skull_roll", "amethyst", [1990, 717, 24, 34, 3, 4, 5, 6, 8, 9, 11, 13])
+	if args.has("skull_inv6"):
+		# (astra-skulls) every bone kind, then marrow pulse: `-- save=skull_inv6 screen=stones skull_inv6`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [168, 109, 16, 33, 68, 142, 130, 163, 167, 179])
+		Admin.astra_add("skull_human_quartz", "quartz", [179, 33, 130, 168])
+		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [3, 4, 20, 29, 2, 9, 70, 21, 15, 12, 62, 7, 1])
+		Admin.astra_add("skull_human_quartz", "quartz", [1, 4, 20, 29, 2, 9, 70, 21, 15, 12, 62, 7])
+	if args.has("skull_inv5"):
+		# (astra-skulls, iteration 5) nine minerals on skulls, rare genes first: `-- save=skull_inv5 screen=stones skull_inv5`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("skull_human_amethyst2", "amethyst", [8, 13])
+		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [42, 289])
+		Admin.astra_add("skull_human_quartz", "quartz", [1, 60])
+		Admin.astra_add("skull_wolf_quartz", "quartz", [33, 3])
+		Admin.astra_add("skull_human_smoky", "smoky", [171, 26])
+		Admin.astra_add("skull_wolf_smoky", "smoky", [42, 64])
+		Admin.astra_add("skull_human_fluorite", "fluorite", [8, 24])
+		Admin.astra_add("skull_wolf_fluorite", "fluorite", [136, 89])
+		Admin.astra_add("skull_human_garnet", "garnet", [339, 11])
+		Admin.astra_add("skull_wolf_garnet", "garnet", [289, 17])
+		Admin.astra_add("skull_human_gold", "gold", [398, 84])
+		Admin.astra_add("skull_wolf_gold", "gold", [276, 91])
+		Admin.astra_add("skull_human_alexandrite", "alexandrite", [134, 10])
+		Admin.astra_add("skull_wolf_alexandrite", "alexandrite", [289, 113])
+		Admin.astra_add("skull_human_calcite", "calcite", [8, 154])
+		Admin.astra_add("skull_wolf_calcite", "calcite", [98, 136])
+		Admin.astra_add("skull_human_pyrite", "pyrite", [184, 27, 95])
+		Admin.astra_add("skull_wolf_pyrite", "pyrite", [188])
+	if args.has("skull_inv"):
+		# (astra-skulls) Astra's feathered skulls in the inventory: `-- save=skull_inv screen=stones skull_inv`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("skull_wolf", "amethyst", [203, 273, 296, 1889, 997, 289])
+		Admin.astra_add("skull_ram", "amethyst", [1502, 864, 163, 1199, 1231, 1889])
+		Admin.astra_add("skull_raven", "amethyst", [1426, 1231, 175, 1502])
+		Admin.astra_add("skull_triceratops", "amethyst", [1199, 1889, 525])
+		Admin.astra_add("skull_deer", "amethyst", [1502, 740, 286])
+		Admin.astra_add("skull_human", "amethyst", [150, 110, 1068, 407])
 	if args.has("astra_inv"):
 		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))

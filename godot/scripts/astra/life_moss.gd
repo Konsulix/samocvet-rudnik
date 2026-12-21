@@ -76,6 +76,10 @@ func centres(rock: AABB, count: int, lichen: bool) -> int:
             if d<(0.077 if lichen else 0.117): continue
             var u := (p-rock.get_center())/width
             var score := d*3.1+u.z*(2.5 if k==0 else 0.63)+damp[i]+0.23*normals[i].y
+            # With mixed growth the existing reserves also shape the moss.
+            # Keep those fixed and choose the dry shoulder within each one.
+            if lichen and not banks:
+                score+=0.68*normals[i].dot(Vector3(0.476,0.667,0.572))-1.86*damp[i]
             for j: int in [i-1,i+1,i-N,i+N]:
                 if p.distance_squared_to(surface[j])>width*width*0.0036: score-=0.74
             for j: int in [i-2,i+2,i-2*N,i+2*N]:
@@ -108,12 +112,20 @@ func grow(root: Node3D, sd: int, rock: AABB, kinds: Array, budget: int, field: S
     var green: Color = SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())]
     if banks:
         patches=bed(root,0,banks,green)
-    if crust:
-        lichens=bed(root,banks,banks+crust,SpecAccents.LICHEN[posmod(sd,SpecAccents.LICHEN.size())],true)
+    if crust: grow_lichen(root,sd,shell)
     if patches and remaining>0 and not on.is_empty(): scatter(root,green)
 
-func bed(root: Node3D, first: int, last: int, tint: Color, lichen := false) -> int:
-    var kind := "lichen" if lichen else "moss"
+func grow_lichen(root: Node3D, sd: int, shell: TriangleMesh) -> void:
+    var colonies := preload("res://scripts/astra/life_lichen.gd").new(sd,shell,field_mask,remaining)
+    for i in range(banks,focus.size()):
+        if colonies.patch(focus[i],scales[i],surface,normals,damp,N): lichens+=1
+    if not lichens: return
+    colonies.finish(root)
+    remaining-=colonies.indices.size()/3
+    obstacles.append_array(colonies.bounds)
+    pins.lichen=colonies.pin
+
+func bed(root: Node3D, first: int, last: int, tint: Color) -> int:
     var points := PackedVector3Array()
     var blend := PackedFloat32Array()
     var owner := PackedInt32Array()
@@ -131,9 +143,8 @@ func bed(root: Node3D, first: int, last: int, tint: Color, lichen := false) -> i
                 owner[i]=j
         if d>1.3: continue
         var weight := clampf(1.0-d*d+damp[i],0.0,1.0)
-        if not lichen:
-            for j in range(last,focus.size()):
-                weight=minf(weight,smoothstep(0.82,1.26,p.distance_to(focus[j])/scales[j]))
+        for j in range(last,focus.size()):
+            weight=minf(weight,smoothstep(0.82,1.26,p.distance_to(focus[j])/scales[j]))
         blend[i]=weight
     # Roll down into the rock at the boundary, including the edges of
     # holes for crystals. Keep the centre soft and high in depressions.
@@ -153,7 +164,7 @@ func bed(root: Node3D, first: int, last: int, tint: Color, lichen := false) -> i
             else:
                 n+=normals[j]
         if edge: edges[i]=1
-        var lift := (0.007 if lichen else 0.038)*sqrt(w)*(0.88+damp[i]*0.45)
+        var lift := 0.038*sqrt(w)*(0.88+damp[i]*0.45)
         if edge: lift=-0.003
         var up := n.normalized().lerp(chart.y,0.54).normalized()
         var at := p+up*width*lift
@@ -198,20 +209,19 @@ func bed(root: Node3D, first: int, last: int, tint: Color, lichen := false) -> i
             if score>best:
                 best=score
                 pin=a
-            if not lichen:
-                on.append([a,normals[i]])
-                if not peaks.has(key) or peaks[key].y<a.y: peaks[key]=a
+            on.append([a,normals[i]])
+            if not peaks.has(key) or peaks[key].y<a.y: peaks[key]=a
     if idx.size()<24 or used.is_empty() or idx.size()/3>remaining:
-        if not lichen: on.clear()
+        on.clear()
         return 0
-    pins[kind]=pin
+    pins.moss=pin
     remaining-=idx.size()/3
     for key in blocks:
         var box: AABB = blocks[key]
         if peaks.has(key) and peaks[key].y>=box.end.y-0.000001:
             tips.append([peaks[key],Vector3.UP,"moss",obstacles.size()])
         obstacles.append(box)
-    # Compact away unused chart samples, especially on the small crusts.
+    # Compact away unused chart samples.
     var remap := {}
     var pos := PackedVector3Array()
     var smooth := PackedVector3Array()
@@ -249,11 +259,10 @@ func bed(root: Node3D, first: int, last: int, tint: Color, lichen := false) -> i
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/life_bed.gdshader")
     mat.set_shader_parameter("tint",Vector3(tint.r,tint.g,tint.b))
-    mat.set_shader_parameter("crust",lichen)
     mat.set_shader_parameter("bed",load("res://assets/plants/moss_bed/moss_bed_diff.png"))
     mat.set_shader_parameter("bed_h",load("res://assets/plants/moss_bed/moss_bed_height.png"))
     bed_mesh.material_override=mat
-    bed_mesh.set_meta("gene",kind)
+    bed_mesh.set_meta("gene","moss")
     bed_mesh.set_meta("our_life",true)
     root.add_child(bed_mesh)
     return used.size()

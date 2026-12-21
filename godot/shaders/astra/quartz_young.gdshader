@@ -13,6 +13,7 @@ uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 #include "res://shaders/astra/common/limonite.gdshaderinc"
 uniform vec3 rock_color;
 uniform vec4 bed;
+uniform bool free_crystal = false;
 varying flat vec4 bud_width;
 varying flat vec4 bud_crown;
 varying flat vec4 bud_chip;
@@ -64,7 +65,7 @@ void fragment() {
     vec2 sample_bed = texture(profile,0.5+site.xz/(2.52*bed.xy)).rg;
     float relief = (sample_bed.r-0.5)/1.75;
     float gap_above = (cover-relief)/max(0.03,UV.y);
-    if (grow_on>0.5) gap_above = cell.y-0.94;
+    if (grow_on>0.5 || free_crystal) gap_above = cell.y-0.94;
     float root = min(gap_above,cell.y-0.85)+0.48*(mark.g-0.5);
     float contact = smoothstep(-0.16,1.36,root);
     float salt = (1.0-smoothstep(0.02,0.66,root))*smoothstep(0.31,0.92,mark.r+mark.b);

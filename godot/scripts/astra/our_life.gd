@@ -66,6 +66,11 @@ static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 	if kinds.is_empty() or root == null or root.has_meta("astra_life_applied"): return
 	root.set_meta("astra_life_applied",true)
 	var start := Time.get_ticks_usec()
+	if root.has_meta("skull_genes"):
+		kinds = preload("res://scripts/astra/skull_life.gd").prepare(root,sd,kinds,only.is_empty())
+		if kinds.is_empty():
+			_release_maps(root)
+			return
 	var width: float = root.get_meta("mass",{}).get("span",0.0)
 	if width<=0.0: width=span_of(root)
 	var plants := Plants.new()

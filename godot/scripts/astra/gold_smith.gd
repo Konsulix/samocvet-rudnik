@@ -210,7 +210,7 @@ func clot(p: Vector3,basis: Basis,size: Vector3,wear: float,exposure := 1.0) -> 
             var d := a+sides
             if i>0: facet(grid[a],grid[b],grid[c],norms[a],norms[b],norms[c],tone,0.18)
             if i<rows-1: facet(grid[c],grid[d],grid[a],norms[c],norms[d],norms[a],tone,0.18)
-    lode.shade(p,(size.x+size.y+size.z)*0.32)
+    if lode: lode.shade(p,(size.x+size.y+size.z)*0.32)
 
 # Parallel transport keeps a wire's flattened cross section continuous
 # through bends. It can slowly turn about its own axis independently.
@@ -253,7 +253,7 @@ func sweep(path: PackedVector3Array,radii: PackedFloat32Array,front: Vector3,fla
                 facet(ring[j-1],ring[j],v+cap*r*0.34,norms[j-1],norms[j],cap,shade,0.54)
         prev = ring
         old_norm = norms
-        lode.shade(v,r)
+        if lode: lode.shade(v,r)
 
 # Break the finished metal, after all seed-dependent growth. Two oblique
 # impacts start at different exposed extremes and bite deeper in each tier.
