@@ -55,7 +55,7 @@ const DIP := 0.035                       # how far it comes down onto the disc o
 ## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
 ## (0, 0) — the stone's own point
 const FRAME_CHOOSE := [1.0, Vector2(195, 422), Vector2(195, 422)]
-const FRAME_CUT := [3.0, Vector2(0, 0), Vector2(175, 500)]
+const FRAME_CUT := [4.15, Vector2(0, 0), Vector2(164, 437)]
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
 ## and the disc's ellipse on the screen at zoom 1, points
@@ -78,7 +78,7 @@ const R_OUT := 399.0 / 62.0          # GearB; the shaft and the spindle turn it 
 const BELT_TRAVEL := 0.714 * 16.0 / 5.64118472    # belt UV per crank radian
 ## the stone over the disc in the machine's own units (the model's task puts the drip's landing left of it and nearer
 ## the player — on view)
-const STONE_IN := Vector3(0.5, 0.14, 0.4)
+const STONE_IN := Vector3(0.563, 0.14, 0.39)
 var _crank := 0.0
 var _parts := {}                 # name -> [node, axis, ratio]
 var _stone_at := Vector3.ZERO
@@ -97,7 +97,6 @@ var _flames: Array = []          # [MeshInstance3D, ShaderMaterial, power]
 var _crank_v := 0.0              # the crank's speed now: it stops when the hand lets go
 var _flare := 0.0                # 0..1 its fire flaring
 var _let_go := 0.0               # seconds the crank stands (the hand burnt away)
-var _stone_r := 0.08              # the stone's farthest point from its middle (scene units)
 var _shade: MeshInstance3D       # its soft shadow on the disc
 var _sprays: Array = []          # [MeshInstance3D, velocity, age] droplets of a splash
 var _burn_t := -1.0              # seconds since the hand was poked (it burns away and comes back), -1 none
@@ -167,7 +166,6 @@ var _zone_w := 0.2
 var _speed := 1.0
 var _busy := false
 var _over := false
-var _dip := 0.0
 var _press := Vector2.ZERO
 var _pressed := false
 var _dragging := false
@@ -415,6 +413,11 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	svc.add_child(_vp)
 	_build_scene()
+	_dust = Control.new()
+	_dust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dust.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dust.draw.connect(_draw_dust)
+	_root.add_child(_dust)
 	# light rays behind the finished gem (shown at the end)
 	_rays = Control.new()
 	_rays.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -509,7 +512,6 @@ func _ready() -> void:
 	if _machine:
 		var reach := 0.0
 		for q in GemCuts.points(GemCuts.faces(_rough)): reach = maxf(reach, (q - CENTRE).length())
-		_stone_r = reach * STONE_K
 		_stone_at.y = _machine.position.y + reach * STONE_K + DIP + 0.015
 		_holder.position = _stone_at
 		# the stone's soft shadow on the steel under it (darker and tighter the lower it comes)
@@ -839,7 +841,7 @@ func _next_step() -> void:
 func _drip(dt: float) -> void:
 	if not _drip_tip or not _disc_node: return
 	var top := _disc_node.global_position.y
-	_drip_t -= dt * (1.6 if _dip > 0.0 else 1.0)
+	_drip_t -= dt * (1.6 if _pressure > 0.0 else 1.0)
 	if _drip_t <= 0.0:
 		_drip_t = DRIP_EVERY * randf_range(0.7, 1.3)
 		var d := MeshInstance3D.new()
@@ -958,13 +960,7 @@ func _process(dt: float) -> void:
 	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x = -fposmod(_crank * BELT_TRAVEL, 1.0)
 	if _hand: _drive_hand()
 	_drip(dt)
-	if _shade and _disc_node:
-		var top2 := _disc_node.global_position.y
-		var hgt := maxf(_holder.global_position.y - _stone_r - top2, 0.0)
-		_shade.global_position = Vector3(_holder.global_position.x, top2 + 0.002, _holder.global_position.z)
-		var sz := _stone_r * 2.2 * (1.0 + hgt * 4.0)
-		_shade.scale = Vector3(sz, 1.0, sz * 0.9)
-		(_shade.material_override as ShaderMaterial).set_shader_parameter("dark", 0.85 * clampf(1.0 - hgt * 5.0, 0.3, 1.0))
+	_stroke(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
 	_wet = move_toward(_wet, 0.15, dt * 0.06)
@@ -972,17 +968,13 @@ func _process(dt: float) -> void:
 		var sm := (fx as ColorRect).material as ShaderMaterial
 		sm.set_shader_parameter("spin", _spin_a)
 		sm.set_shader_parameter("wet", _wet)
-	if _spin:
-		_spin.quaternion = _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
-		_dip = move_toward(_dip, 0.0, dt * 2.2)
-		if not _over: _holder.position.y = _stone_at.y - DIP * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
 	if _mat: _mat.set_shader_parameter("pulse", 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
 	if _choosing and not _dragging and _spin: _goal = (Quaternion(Vector3.UP, dt * 0.35) * _goal).normalized()
 	# a chip shakes the scene; the bar flashes the colour of the last grade
 	_shake = move_toward(_shake, 0.0, dt * 2.5)
 	if _cam:
-		_cam.h_offset = _rng.randf_range(-1, 1) * _shake * 0.05
-		_cam.v_offset = _rng.randf_range(-1, 1) * _shake * 0.05
+		_cam.h_offset = _rng.randf_range(-1, 1) * _shake * 0.011
+		_cam.v_offset = _rng.randf_range(-1, 1) * _shake * 0.011
 	_bar_flash = move_toward(_bar_flash, 0.0, dt * 3.0)
 	var ak := 0.35 + 0.65 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)) if (_left.size() > 1 and not _over) else 0.0
 	for ar in _arrows: ar.modulate.a = move_toward(ar.modulate.a, ak, dt * 4.0)
@@ -993,20 +985,6 @@ func _process(dt: float) -> void:
 		_holder.position.y = lerpf(_holder.position.y, _stone_at.y + 0.09, minf(1.0, dt * 3.0))
 		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		_rays.queue_redraw()
-	# the planes being ground in
-	if not _anim.is_empty():
-		_anim.t = minf(1.0, float(_anim.t) + dt / 0.32)
-		var k: float = 1.0 - pow(1.0 - float(_anim.t), 2.0)
-		var idx: Array = _anim.idx
-		for j in idx.size():
-			var p: Vector4 = _cuts[idx[j]][0]
-			p.w = lerpf(float(_anim.from[j]), float(_anim.to[j]), k)
-			_cuts[idx[j]][0] = p
-		_reshape()
-		_mat.set_shader_parameter("polish", _anim.t)
-		if float(_anim.t) >= 1.0:
-			_stock = _surface
-			_anim = {}
 	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
 		if _auto_t > 0.9 and _left.size() > 1 and _rng.randf() < 0.004:
@@ -1146,6 +1124,10 @@ func _azimuth(s: int) -> float:
 	var f := _facing(_g, s)
 	return atan2(f.z, f.x)
 
+func _extent(n: Vector3, limit: float) -> float:
+	for p in _points: limit = maxf(limit, n.dot(p))
+	return limit
+
 func _hit() -> void:
 	if _busy or _over: return
 	_busy = true
@@ -1184,8 +1166,7 @@ func _hit() -> void:
 	if _streak >= FLOW_AT and _flow == 0:
 		_flow = FLOW_STEPS
 		_streak = 0
-		_say_it("FLOW!", Color("#ffd36a"))
-		_pop.call_deferred("FLOW!", Color("#ffd36a"))
+		_flow_l.text = "FLOW ×%d" % _flow
 	# the step's planes slide in from outside the stone; a Good one a hair deep; a chip takes a piece too
 	var idx := []
 	var from := []
@@ -1194,7 +1175,7 @@ func _hit() -> void:
 		var q := p
 		q.w -= deep
 		var s0 := q
-		s0.w += 0.9
+		s0.w = _extent(Vector3(q.x, q.y, q.z), q.w)
 		_cuts.append([s0, 1])
 		idx.append(_cuts.size() - 1)
 		from.append(s0.w)
@@ -1204,15 +1185,16 @@ func _hit() -> void:
 		var side := f.cross(Vector3(0.31, 0.77, 0.56)).normalized()
 		var n := (f + side * _rng.randf_range(-0.9, 0.9) + f.cross(side) * _rng.randf_range(-0.9, 0.9)).normalized()
 		var cw := _reach(n) - _rng.randf_range(0.05, 0.09)
-		_cuts.append([Vector4(n.x, n.y, n.z, cw + 0.9), 2])
+		var start := _extent(n, cw)
+		_cuts.append([Vector4(n.x, n.y, n.z, start), 2])
 		idx.append(_cuts.size() - 1)
-		from.append(cw + 0.9)
+		from.append(start)
 		to.append(cw)
 	_mat.set_shader_parameter("fresh", float(_rough.size() + _cuts.size() - idx.size()))
-	_anim = {idx = idx, from = from, to = to, t = 0.0}
-	_dip = 1.0
+	_anim = {idx = idx, from = from, to = to, t = 0.0, last = -1.0}
+	_stroke_q = _spin.quaternion
+	_hit_mark = _mark
 	_wet = minf(1.0, _wet + 0.22)
-	_sparks(score)
 	_bar_flash = 1.0
 	_bar_col = Color("#ffd36a") if score >= 1.0 else (Color("#9ff0a8") if not chip else Color("#ff7a5c"))
 	_pop(_say.text, _bar_col)
@@ -1226,6 +1208,7 @@ func _hit() -> void:
 		_finish(true)
 		return
 	await get_tree().create_timer(0.42).timeout
+	if _over: return
 	if _left.is_empty():
 		_start_group(_g + 1)
 	else:
@@ -1247,31 +1230,144 @@ func _quality() -> float:
 	for x in _scores: s += x
 	return s / _scores.size()
 
-## sparks from where the stone meets the lap
-func _sparks(score: float) -> void:
-	var at := _scr(_holder.position + Vector3(0, -0.42, 0.1))
-	var cont := _vp.get_parent() as Control
-	var sp := CPUParticles2D.new()
-	sp.position = cont.position + at
-	sp.one_shot = true
-	sp.explosiveness = 0.85
-	sp.amount = 26 if score >= 1.0 else 14
-	sp.lifetime = 0.6
-	sp.spread = 55
-	sp.direction = Vector2(1, -0.35)
-	sp.initial_velocity_min = 120
-	sp.initial_velocity_max = 330
-	sp.gravity = Vector2(0, 600)
-	sp.scale_amount_min = 1.4
-	sp.scale_amount_max = 3.0
-	sp.color = Color(1.0, 0.8, 0.45) if score >= 0.5 else Color(1.0, 0.45, 0.3)
-	sp.texture = FxLayer.puff()
-	sp.material = FxLayer.add_material()
-	sp.scale_amount_min = 0.06
-	sp.scale_amount_max = 0.16
-	_root.add_child(sp)
-	sp.emitting = true
-	get_tree().create_timer(1.0).timeout.connect(sp.queue_free)
+## Press, grind, lift. Use the actual support point each frame, including
+## while a sloping face is cutting away what used to be the lowest corner.
+var _dust: Control
+var _contact := Vector3.ZERO
+var _spray_origin := Vector3.ZERO
+var _contact_age := 10.0
+var _pressure := 0.0
+var _hit_mark := 0.0
+var _stroke_q := Quaternion.IDENTITY
+var _debris: Array = []
+var _swirl := 0.0
+
+func _stroke(dt: float) -> void:
+	_contact_age += dt
+	_swirl += dt * _crank_v * R_OUT
+	_pressure = 0.0
+	var depth := 0.0
+	var turn := _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
+	if not _anim.is_empty():
+		_anim.t = minf(1.0, float(_anim.t) + dt / 0.4)
+		var t: float = _anim.t
+		depth = smoothstep(0.0, 0.24, t) * (1.0 - smoothstep(0.74, 1.0, t))
+		_pressure = smoothstep(0.19, 0.32, t) * (1.0 - smoothstep(0.69, 0.81, t))
+		# Rock into the wheel, then roll back through the light.
+		var aim := (_goal * _facing(_g, _cur)).normalized()
+		var press := Quaternion(aim, aim.slerp(Vector3.DOWN, 0.54)) * _goal
+		turn = _stroke_q.slerp(_goal, smoothstep(0.0, 0.25, t)).slerp(press, depth)
+		var k := smoothstep(0.22, 0.76, t)
+		var idx: Array = _anim.idx
+		for j in idx.size():
+			var p: Vector4 = _cuts[idx[j]][0]
+			p.w = lerpf(float(_anim.from[j]), float(_anim.to[j]), k)
+			_cuts[idx[j]][0] = p
+		if k != float(_anim.last):
+			_reshape()
+			_anim.last = k
+		_mat.set_shader_parameter("polish", smoothstep(0.68, 1.0, t))
+		if t >= 1.0:
+			_stock = _surface
+			_anim = {}
+	_spin.quaternion = turn.normalized()
+	if _over: return
+	var y := _stone_at.y + 0.006 * sin(Time.get_ticks_msec() * 0.003)
+	if not _disc_node:
+		_holder.position.y = y - DIP * depth
+		return
+	var top := _disc_node.global_position.y
+	var down := _spin.basis.inverse() * Vector3.DOWN
+	var reach := -INF
+	var point := Vector3.ZERO
+	for v in _points:
+		var h := down.dot(v - CENTRE)
+		if h > reach:
+			reach = h
+			point = v - CENTRE
+	# When the face is flush, centre the spray over the contact patch.
+	if depth > 0.99:
+		point = Vector3.ZERO
+		var n := 0
+		for v in _points:
+			if down.dot(v - CENTRE) >= reach - 0.003:
+				point += v - CENTRE
+				n += 1
+		point /= maxi(1, n)
+	var floor_y := top + reach * STONE_K
+	_holder.position.y = lerpf(maxf(y, floor_y), floor_y, depth)
+	var gap := _holder.position.y - floor_y
+	_shade.global_position = Vector3(_holder.position.x, top + 0.002, _holder.position.z)
+	var size := STONE_K * (3.0 + gap * 8.0)
+	_shade.scale = Vector3(size, 1.0, size * 0.9)
+	(_shade.material_override as ShaderMaterial).set_shader_parameter("dark", 0.94 * clampf(1.0 - gap * 7.0, 0.28, 1.0))
+	if _pressure > 0.0:
+		_contact = _holder.position + _spin.basis * point * STONE_K
+		_contact.y = top + 0.001
+		if _contact_age > 0.32:
+			_contact_age = 0.0
+			_swirl = 0.0
+			_sparks()
+	if _contact_age < 1.2 or not _debris.is_empty():
+		_dust.queue_redraw()
+		if _contact_age >= 1.2: _debris.clear()
+
+## Short sparks carried by the lap and longer, tumbling splinters on a chip.
+## Independent visual randomness leaves zone selection and chip planes alone.
+func _sparks() -> void:
+	_spray_origin = _contact
+	_debris.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1327 + _done_n
+	var chipped: bool = _scores.back() < 0.5
+	for i in (38 if chipped or _scores.back() == 1.0 else 21):
+		var shard := chipped and i < 7
+		var v := Vector2(rng.randf_range(-535, 440), rng.randf_range(-418, 120))
+		if shard: v.y -= 160
+		_debris.append([v, rng.randf_range(0.0, 0.09), rng.randf_range(0.25, 0.5),
+				rng.randf_range(4, 10) if shard else rng.randf_range(0.85, 2.45), shard])
+
+func _draw_dust() -> void:
+	if _over or _contact_age > 1.2: return
+	var at := _scr(_contact)
+	var ice := _gem_col().lightened(0.48)
+	var c := _disc_node.global_position
+	var offset := _contact - c
+	# Damp swarf curling with the steel, confined to its surface.
+	var start := maxf(0.0, _swirl - 1.45)
+	var fade := 1.0 - smoothstep(0.12, 0.68, _contact_age)
+	if fade > 0.0:
+		for j in 4:
+			var prev := at
+			for i in 19:
+				var u := i / 18.0
+				var a := lerpf(start, _swirl, u)
+				var radial := offset * (1.0 + (j - 1.5) * 0.033 + sin(16.0 * a + j) * 0.007)
+				var q := _scr(c + Quaternion(Vector3.DOWN, a) * radial)
+				if i > 0:
+					_dust.draw_line(prev, q, Color(ice, (0.25 + 0.12 * j) * fade * (1.0 - u)), 1.2 + 1.3 * (1.0 - u), true)
+				prev = q
+	if _pressure > 0.0:
+		var col := _bar_col.lightened(0.32)
+		_dust.draw_texture_rect(FxLayer.puff(), Rect2(at - Vector2(62, 30), Vector2(124, 60)), false, Color(col, _pressure * 0.95))
+		_dust.draw_line(at - Vector2(19, 1), at + Vector2(19, 1), Color(1, 0.98, 0.8, _pressure), 2.8, true)
+	for bit in _debris:
+		var t := _contact_age - float(bit[1])
+		if t < 0.0 or t > float(bit[2]): continue
+		var life := 1.0 - t / float(bit[2])
+		var v: Vector2 = bit[0]
+		var p := _scr(_spray_origin) + v * t + Vector2(0, 790 * t * t)
+		var r := float(bit[3]) * (0.4 + life * 0.6)
+		if bit[4]:
+			var arm := Vector2.from_angle(v.x + t * 17.0) * r
+			var flank := arm.orthogonal() * 0.75
+			_dust.draw_colored_polygon(PackedVector2Array([p + arm * 1.4, p - flank, p - arm]), Color(ice, life))
+			_dust.draw_colored_polygon(PackedVector2Array([p + arm * 1.4, p + flank, p - arm]), Color(_gem_col().darkened(0.26), life))
+			_dust.draw_line(p - flank, p + arm * 1.4, Color(1, 0.94, 0.87, life), 1.4, true)
+		else:
+			var tail := (v + Vector2(0, 1580 * t)) * 0.037 * life
+			_dust.draw_line(p - tail, p, Color(_bar_col, life), r, true)
+			_dust.draw_circle(p, r, Color(1, 1, 0.94, life))
 
 ## the gauge: a brass-rimmed slate track, the zone glowing (gold in Flow), its Perfect middle bright, a brass needle
 func _draw_bar() -> void:
@@ -1306,7 +1402,7 @@ func _draw_bar() -> void:
 	_bar.draw_style_box(ps, Rect2(6, zc - pw * 0.5, sz.x - 12, pw))
 	if _bar_flash > 0.0:
 		_bar.draw_rect(Rect2(Vector2(4, 4), sz - Vector2(8, 8)), Color(_bar_col, 0.35 * _bar_flash))
-	var y := y0 - _mark * L
+	var y := y0 - (_hit_mark if _busy else _mark) * L
 	var brass := Color(0.95, 0.78, 0.45)
 	_bar.draw_rect(Rect2(2, y - 1.5, sz.x - 4, 3), brass)
 	_bar.draw_colored_polygon(PackedVector2Array([Vector2(-8, y - 7), Vector2(-8, y + 7), Vector2(3, y)]), brass)
@@ -1416,14 +1512,14 @@ func _pop(t: String, col: Color) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(200, 40)
-	l.position = at - Vector2(100, 60)
+	l.position = at - Vector2(100, 108)
 	l.pivot_offset = Vector2(100, 20)
 	l.scale = Vector2.ONE * 0.6
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(l)
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector2.ONE * 1.1, 0.12).set_trans(Tween.TRANS_BACK)
-	tw.parallel().tween_property(l, "position:y", l.position.y - 50, 0.8)
+	tw.parallel().tween_property(l, "position:y", l.position.y - 24, 0.52)
 	tw.tween_property(l, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(l.queue_free)
 
@@ -1482,7 +1578,14 @@ func _grade(q: float) -> String:
 	return "D"
 
 func _finish(cracked: bool) -> void:
+	if _over: return
+	if not _anim.is_empty():
+		for j in _anim.idx.size():
+			_cuts[_anim.idx[j]][0].w = _anim.to[j]
+		_anim.clear()
+		_mat.set_shader_parameter("polish", 1.0)
 	_over = true
+	_dust.hide()
 	_busy = true
 	var q := _quality()
 	if cracked:

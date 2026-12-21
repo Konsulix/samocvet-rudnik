@@ -106,18 +106,18 @@ void fragment() {
 		float key = max(0.0, dot(wn, vec3(-0.49,0.81,0.32)));
 		float glint = max(0.0, dot(refl,vec3(-0.46,0.74,0.49)));
 		c = dye * (0.19 + 0.63 * key + 0.3 * ridge + 0.3 * cloud);
-		c += (0.018 + 0.23 * frost + 0.08 * ridge * ridge) * (0.25 + key);
+		c += (0.008 + 0.14 * frost + 0.08 * ridge * ridge) * (0.25 + key);
 		c += (0.3 + grit) * pow(glint, 14.0) + vec3(0.25,0.38,0.54) * rim * rim;
-		c += edge * (0.22 + 0.4 * grit);
+		c += edge * (0.06 + 0.25 * grit);
 		if (UV.y > 1.5) {
 			float shell_mark = fract(length(st + cloud * 0.09) * 15.0);
-			c = dye * 0.24 + vec3(0.95,0.76,0.65) * (0.15 + 0.38 * grit + 0.4 * shell_mark + edge);
+			c = dye * 0.24 + vec3(0.95,0.76,0.65) * (0.08 + 0.17 * grit + 0.31 * shell_mark + edge);
 		}
 	} else {
 		vec3 ray = refract(transpose(world) * -view, n, 1.0 / 1.61);
 		c = interior(point, ray, world, dye);
 		c = mix(c, lightbox(refl), 0.055 + 0.89 * pow(rim, 5.0));
-		c += edge * (0.15 + 0.6 * max(refl.y, 0.0));
+		c += edge * (0.025 + 0.38 * max(refl.y, 0.0));
 		if (face >= fresh) {
 			float sweep = point.x * 0.68 + point.y * 0.34 + point.z * 0.64;
 			float band = 1.0 - smoothstep(0.01, 0.25, abs(sweep - mix(-1.9,1.9,polish)));
@@ -132,7 +132,7 @@ void fragment() {
 			d = max(d, dot(target[i].xyz, point) - target[i].w);
 		}
 		float line = 1.0 - smoothstep(0.008,0.032,abs(d));
-		c += vec3(0.35,0.135,0.022) * step(0.0,d) * (0.42 + pulse * 0.36);
+		c += vec3(0.26,0.095,0.012) * step(0.0,d) * (0.42 + pulse * 0.36);
 		c += vec3(1.65,1.24,0.59) * line;
 	}
 	ALBEDO = mix(c, vec3(1.3), flash);
