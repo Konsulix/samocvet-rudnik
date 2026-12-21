@@ -5,6 +5,8 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Roll := preload("res://scripts/astra/aquamarine_roll.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const SURFACE := preload("res://shaders/astra/aquamarine_bed.gdshader")
 const SIDES := 84
 const TOP := 16
 const SOLE := 9
@@ -267,6 +269,35 @@ func bake() -> void:
             pixels.set_pixel(x,y,Color(level,_shadow[y*RES+x],0.0))
     relief_map=ImageTexture.create_from_image(pixels)
 
+func _disk(center: Vector2, radius: float) -> PackedVector2Array:
+    var outline_v:=PackedVector2Array()
+    for i in 32: outline_v.append(center+Vector2.from_angle(i*TAU/32)*radius*1.006)
+    return outline_v
+
+# Give moss the complete projection, even below an overhanging high tip.
+# Preserve gaps between distinct crystals, books and feldspar lamellae.
+func _hulls(batch: Batch, outlines: Array) -> void:
+    var corners:=PackedVector2Array()
+    for i in batch.positions.size():
+        if i>0 and batch.coords[i].x!=batch.coords[i-1].x:
+            outlines.append(Geometry2D.convex_hull(corners))
+            corners.clear()
+        var p:=batch.positions[i]
+        corners.append(Vector2(p.x,p.z))
+    if not corners.is_empty(): outlines.append(Geometry2D.convex_hull(corners))
+
+# Leave one outside ridge clear for the game pilot. Ask the same survey
+# that certifies the actual landings, before crowns occupy the good seats.
+func _perch(root: Node3D) -> Vector3:
+    if not Survey.enabled or not root.has_meta("life_geometry"): return Vector3.ZERO
+    var span: float=root.get_meta("mass").span
+    var parts: Array=root.get_meta("life_geometry")
+    var seats:=Survey.new().perches(parts,span,span*0.1155,[],[])
+    for seat: Array in seats:
+        if seat[2]=="rock":
+            return Vector3(seat[0].x,seat[0].z,span*0.155)
+    return Vector3.ZERO
+
 func survey(root: Node3D, glass: Batch, guests: Batch) -> void:
     # Sample actual top triangles, then ask the shared survey for the
     # radius of a clear shaft through all final growths above each point.
@@ -276,10 +307,8 @@ func survey(root: Node3D, glass: Batch, guests: Batch) -> void:
         var p:=(rock.positions[i]+rock.positions[i+1]+rock.positions[i+2])/3.0
         rows.append([p,rock.normals[i]])
     var extra: Array = []
-    var keys := {0:glass.coords}
     for batch: Batch in [plates,guests]:
         if batch.positions.is_empty(): continue
-        keys[2+extra.size()] = batch.coords
         extra.append(batch)
     # Zero reservation until the measurements identify a fitting disk.
     root.set_meta("companion_slot",{pos=Vector3.ZERO,size=0.0})
@@ -288,24 +317,36 @@ func survey(root: Node3D, glass: Batch, guests: Batch) -> void:
     for i in mini(640,rows.size()):
         candidates.append(rows[floori((i+0.5)*rows.size()/minf(640.0,rows.size()))])
     Grains.publish_life(root,candidates,[],glass,extra,lip,rock)
-    if root.has_meta("life_field"):
-        root.get_meta("life_field").keys_by_part=keys
+    var perch:=_perch(root)
     var pool: Array = root.get_meta("life_spots")
     var slot := {}
     var best := -INF
     for row: Array in pool:
         var radius: float = minf(0.19,row[2]*0.79)
+        if perch.z>0:
+            var dist:=Vector2(row[0].x-perch.x,row[0].z-perch.y).length()
+            radius=minf(radius,dist-perch.z)
+        if radius<=0.0: continue
         var score: float = radius*(0.68+0.32*row[1].y+0.28*row[0].z/extent.y)
         if score<=best: continue
         best=score
         slot={pos=row[0],normal=row[1],size=radius}
     var area := []
+    var center:=Vector2.ZERO
     if not slot.is_empty():
-        var center:=Vector2(slot.pos.x,slot.pos.z)
-        for row: Array in pool:
-            var space: float = Vector2(row[0].x,row[0].z).distance_to(center)-slot.size
-            if space<=0.0: continue
-            area.append([row[0],row[1],minf(row[2],space)])
+        center=Vector2(slot.pos.x,slot.pos.z)
+    for row: Array in pool:
+        var q:=Vector2(row[0].x,row[0].z)
+        var space: float=row[2]
+        if not slot.is_empty(): space=minf(space,q.distance_to(center)-slot.size)
+        if perch.z>0: space=minf(space,q.distance_to(Vector2(perch.x,perch.y))-perch.z)
+        if space>0.0: area.append([row[0],row[1],space])
+    if root.has_meta("life_field"):
+        var outlines: Array=[]
+        for batch: Batch in [glass,plates,guests]: _hulls(batch,outlines)
+        if not slot.is_empty(): outlines.append(_disk(center,slot.size))
+        if perch.z>0: outlines.append(_disk(Vector2(perch.x,perch.y),perch.z))
+        root.set_meta("life_field",{outlines=outlines})
     area.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
     var sparse := []
     for step: float in [0.21,0.135,0.082,0.045,0.015,0.004]:
@@ -333,7 +374,7 @@ func bind(mat: ShaderMaterial) -> void:
 
 func finish(root: Node3D) -> void:
     var mat:=ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/aquamarine_bed.gdshader")
+    mat.shader=SURFACE
     bind(mat)
     mat.set_shader_parameter("fabric",fabric)
     mat.set_shader_parameter("cleave",cleave)

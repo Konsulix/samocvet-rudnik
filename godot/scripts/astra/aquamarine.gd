@@ -19,6 +19,8 @@ const COLONIES := {"tones":[Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE,Dendrite
         "scale":Vector2(1.94,0.78)}
 const STRIAE := preload("res://assets/astra/quartz_growth.png")
 const ETCH := preload("res://assets/astra/calcite_etch.png")
+const STUDIO := preload("res://assets/hdri/studio_small_09_1k.hdr")
+const GLASS := preload("res://shaders/astra/aquamarine.gdshader")
 
 static func genes(seed_v: int) -> Dictionary:
     return Roll.new(seed_v).badges
@@ -40,7 +42,6 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     root.name=TITLE
     var mat:=_optics(sd,group)
     if bed:
-        bed.survey(root,glass,guests.body)
         bed.bake()
         bed.bind(mat)
         bed.finish(root)
@@ -65,6 +66,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     _anchors(root,group,grown)
     glass.finish(root,"Beryl",mat,"crystal")
     _weigh(root,group,guests)
+    if bed: bed.survey(root,glass,guests.body)
     root.set_meta("rock_share",lot.share)
     root.set_meta("composition",Roll.LAYOUT[lot.form])
     root.set_meta("palette",lot.palette)
@@ -125,7 +127,7 @@ static func _anchors(root: Node3D, group: Group, grown: Dictionary) -> void:
 
 static func _optics(sd: int,group: Group) -> ShaderMaterial:
     var mat:=ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/aquamarine.gdshader")
+    mat.shader=GLASS
     var lot:=group.recipe
     var cores:=PackedVector4Array()
     var spins:=PackedVector4Array()
@@ -162,7 +164,7 @@ static func _optics(sd: int,group: Group) -> ShaderMaterial:
     mat.set_shader_parameter("striae",STRIAE)
     mat.set_shader_parameter("etch",ETCH)
     mat.set_shader_parameter("veils",Bed.FIELD)
-    mat.set_shader_parameter("studio_map",load("res://assets/hdri/studio_small_09_1k.hdr"))
+    mat.set_shader_parameter("studio_map",STUDIO)
     if lot.deposit==Roll.Inside.TREE:
         Dendrite.bind(mat,sd,COLONIES)
     elif lot.deposit==Roll.Inside.IRIS:

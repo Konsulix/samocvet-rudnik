@@ -8,6 +8,7 @@ const Roll := preload("res://scripts/astra/aquamarine_roll.gd")
 const Group := preload("res://scripts/astra/aquamarine_group.gd")
 const Bed := preload("res://scripts/astra/aquamarine_bed.gd")
 const EYE := Vector3(0,0.27,1)
+const SURFACE := preload("res://shaders/astra/aquamarine_guests.gdshader")
 var body := Batch.new()
 var anchors := {}
 var _rng: RandomNumberGenerator
@@ -203,7 +204,7 @@ func _schorl(p: Vector3, r: float, length: float) -> void:
 func finish(root: Node3D) -> void:
     if body.positions.is_empty(): return
     var mat:=ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/aquamarine_guests.gdshader")
+    mat.shader=SURFACE
     mat.set_shader_parameter("grain",Bed.FIELD)
     mat.set_shader_parameter("steps",load("res://assets/astra/quartz_growth.png"))
     body.finish(root,"Associates",mat,"crystal")
