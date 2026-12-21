@@ -416,6 +416,9 @@ func _free(p: Vector3,r: float,drift: float) -> bool:
         var distance := r+b.w+drift+0.005
         if d.length_squared()<distance*distance:
             return false
+        # Keep separate footprints even when a pair drifts towards each other.
+        if Vector2(d.x,d.z).length() < r+b.w+drift:
+            return false
         if Vector2(d.x,d.y).length() < 0.70*(r+b.w):
             return false
     return true
@@ -432,7 +435,7 @@ func _bubbles() -> void:
     _locate(0.45,0.154,0.43)
     if not seat.is_finite():
         return
-    var count := rng.randi_range(34,39)
+    var drifting := rng.randi_range(2,4)
     var anchored := rng.randi_range(20,24)
     var second := 2.67 if bearing<PI/2 else 0.47
     # First the largest lenses, then satellites in gaps along the lip.
@@ -470,27 +473,15 @@ func _bubbles() -> void:
         var p := rock.pin(foot)+Vector3.UP*(r*0.93)
         if _free(p,r,0.0):
             _place(p,r,true)
-    var ceiling := 1.0
-    for j in starts.size():
-        ceiling = maxf(ceiling,starts[j].y+spans[j].y+sizes[j]*0.82)
-    ceiling = clampf((ceiling+rock.drop)*0.46,1.04,1.87)
-    var n := count-beads.size()
-    for j in n:
-        var r := _f(0.027,0.074)
-        if j==0:
-            r = _f(0.128,0.176)
-        elif j<4:
-            r = _f(0.073,0.113)
+    # Let only a few small satellites drift over their own rock points.
+    # The clearance includes the full animated excursion.
+    for j in mini(drifting,floori(beads.size()/5.0)):
+        var r := _f(0.026,0.049)
         for k in 28:
-            var level := pow(_f(0.08,0.88),1.85)
-            if j<4:
-                level = [0.33,0.94,0.68,0.44][j]
-            var a := bearing if j%2==0 else second
-            a += _f(-0.26,0.26)*(1.0+0.046*k)
-            var h := r+0.135+(ceiling-r-0.135)*level
-            var p := rock.surface(a,_f(0.81,0.965))+Vector3.UP*h
-            p += Vector3(cos(a),0,sin(a))*(_f(0.0,0.19)+0.23*level+0.009*k)
-            if _free(p,r,0.066):
+            var a := rng.randfn(bearing if j%2==0 else second,0.34)
+            var foot := rock.pin(rock.surface(a,_f(0.66,0.94)))
+            var p := foot+Vector3.UP*(r+_f(0.073,0.156))
+            if _free(p,r,0.033):
                 _place(p,r,false)
                 break
     if not beads.is_empty():

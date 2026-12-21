@@ -418,7 +418,7 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         if row.size()>=3 and row[2]>width*0.0025: sites.append(row)
     if sites.is_empty(): return
     if "bubbles" in kinds and not root.has_meta("life_bubbles"):
-        if not Bubbles.place(root,sd,width).is_empty(): counts.bubbles=40
+        if not Bubbles.place(root,sd,width).is_empty(): counts.bubbles=root.get_meta("life_bubbles")
     rock_width=width
     span=width
     for part in root.get_children():
