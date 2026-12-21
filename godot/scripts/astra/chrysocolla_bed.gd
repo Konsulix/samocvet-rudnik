@@ -80,7 +80,9 @@ func _init(sd: int, form: String, extent: Dictionary, condition: int, small := f
     _attitude()
     _chart()
     _relief()
+    _settle()
     _weather()
+    _shade_depth()
     _clip()
     _meshes()
     deposit.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*blue.positions)
@@ -181,7 +183,7 @@ func _chart() -> void:
             base -= maxf(0.0,absf(across+0.16*along)-0.44)*thickness*0.61
             base -= 0.137*smoothstep(0.33,0.41,along-0.19*across+0.07*b)
             base += 0.046*strata.get_noise_2d(x+1.6,y-2.8)+0.021*c
-            var warp := Vector2(0.059*b+0.023*c,0.088*a+0.017*c)
+            var warp := Vector2(0.034*b+0.004*c,0.039*a+0.004*c)
             var p := q-center+warp
             var r := p.length()
             var s := 0.0
@@ -189,25 +191,25 @@ func _chart() -> void:
                 "seam":
                     var path := p.y-0.17*p.x+0.133*sin(3.9*p.x+phase)
                     var branch := 1.62*absf(p.y+0.56*p.x+0.22)+0.19+0.22*p.x*hand
-                    s = -minf(absf(path),branch)+0.17*b+0.067*a
+                    s = -minf(absf(path),branch)+0.092*b+0.076*a
                     h += 0.09*absf(vein)+0.05*step2
                 "pocket":
                     var bowl := (p*Vector2(1.0,1.23)).length()
                     h += 0.21*smoothstep(0.28,0.72,bowl)+0.105*y-0.09
-                    s = -absf(bowl-0.49)+0.19*a+0.14*b+0.079*x*hand
+                    s = -absf(bowl-0.49)+0.113*a+0.083*b+0.079*x*hand
                 "scarp":
                     h += 0.231*y+0.18*smoothstep(-0.02,0.06,y-0.23*x+0.11*a)
                     var outcrop := maxf(absf(p.x+0.25*p.y)*0.63,absf(p.y-slope*p.x+0.1))
-                    s = -outcrop+0.13*b+0.08*a+0.14*y
+                    s = -outcrop+0.07*b+0.092*a+0.14*y
                 "spindle":
                     var angle := hand*atan2(p.y,p.x)
                     s = 0.41*cos(angle-r*12.7+phase) - 0.83*r + 0.045*b
                     h += 0.12*r-0.08
                 _:
-                    s = -(p*Vector2(0.83,1.12)).length()+0.24*a+0.19*b+0.16*hand*x*y
+                    s = -(p*Vector2(0.83,1.12)).length()+0.21*a+0.123*b+0.16*hand*x*y
                     h += 0.077*sin(4.4*along+phase)
             if tiny: h = -0.035+0.23*rough
-            score.append(s+0.043*c)
+            score.append(s+0.028*c)
             ground.append(Vector3(xy.x,xy.y,h))
             var foot := xy*skew+drift
             heel.append(Vector3(foot.x,foot.y,minf(h-0.156,-base)))
@@ -289,7 +291,7 @@ func _relief() -> void:
         var cut := 0.0
         var seed_h := score[i]-threshold
         score[i] = seed_h
-        var f := smoothstep(-0.019,0.18,seed_h)
+        var f := smoothstep(-0.063,0.207,seed_h)
         match shape:
             "seam":
                 var edge := absf(p.y-0.17*p.x+0.133*sin(3.9*p.x+phase))
@@ -304,7 +306,7 @@ func _relief() -> void:
                 var line := p.y+0.29*p.x*hand-0.094*a
                 var fault := smoothstep(ledge-0.078,ledge+0.021,line)
                 var crown := minf(0.72+0.24*p.x*hand+0.19*b,0.89-0.51*absf(p.x)+0.083*a)
-                depth = 0.098+0.36*h+fault*crown*0.71+0.103*floorf(1.78+1.91*line+0.38*b)
+                depth = 0.098+0.56*h+fault*crown*0.61+0.083*floorf(1.78+1.91*line+0.38*b)
                 cut = fault*smoothstep(-0.091,0.39,line)
             "spindle":
                 var turn := hand*atan2(p.y,p.x)-12.7*r+phase
@@ -330,6 +332,42 @@ func _relief() -> void:
         if minf(limits[i],seed_h)>0.035 and quality>highest:
             highest = quality
             peak = point
+
+# Adjacent accretions coalesce before weathering. Filter the upper
+# profile alone, leaving both the support plane and the cut rim intact.
+func _settle() -> void:
+    var h := PackedFloat32Array()
+    var tmp := PackedFloat32Array()
+    for p in face: h.append(p.z)
+    tmp = h.duplicate()
+    var radius := 1 if tiny or shape=="pipes" else 2
+    for step_v: int in [1,radius,1]:
+        for i in range(step_v,nx*ny-step_v):
+            tmp[i] = 0.25*(h[i-step_v]+h[i+step_v])+0.5*h[i]
+        var stride := nx*step_v
+        for i in range(stride,nx*ny-stride):
+            h[i] = 0.25*(tmp[i-stride]+tmp[i+stride])+0.5*tmp[i]
+    for i in h.size():
+        var low := ground[i].z+0.013
+        face[i].z = maxf(low,lerpf(h[i],face[i].z,0.031)+0.006*detail[i].z)
+
+# Approximate the visible sky over a dip in the crust. Opposite pairs
+# cancel a planar slope. A narrow ravine needs less fill than a shoulder.
+func _shade_depth() -> void:
+    var h := PackedFloat32Array()
+    for i in nx*ny:
+        h.append(face[i].z if score[i]>=0 and limits[i]>=0 else ground[i].z)
+    var near := 1 if tiny else 3
+    var far := 4 if tiny else 9
+    var v := nx*near
+    var w := nx*far
+    for i in range(w,nx*ny-w):
+        if score[i]<-0.085 or limits[i]<-0.06: continue
+        var here := h[i]
+        var small := (h[i-v]+h[i+v]+h[i-near]+h[i+near])*0.25-here
+        var broad := (h[i-w]+h[i+w]+h[i-far]+h[i+far])*0.25-here
+        var mean := small*0.68+broad*0.32
+        shade[i].r = clampf(0.84-mean*5.8,0.12,1.0)
 
 # Every grade advances the same fractures. Recessed shelves expose the
 # older rind first, then whole flakes detach down to the host plane.
@@ -537,10 +575,10 @@ func _meshes() -> void:
     for edge: int in blue_rim:
         var a := edge>>32
         var b := edge&0xffffffff
-        var u := Vector2(face[a].z-ground[a].z,1)
-        var v := Vector2(face[b].z-ground[b].z,1)
-        var lo := Vector2(u.x,0)
-        var hi := Vector2(v.x,0)
+        var u := Vector2(face[a].z-ground[a].z,-1)
+        var v := Vector2(face[b].z-ground[b].z,-1)
+        var lo := Vector2(u.x,-2)
+        var hi := Vector2(v.x,-2)
         var tone := Color(0.69,shade[a].g,1.0,shade[a].a)
         _flank(blue,cap[a],cap[b],floor_v[b],tone,u,v,hi)
         _flank(blue,floor_v[b],floor_v[a],cap[a],tone,hi,lo,u)

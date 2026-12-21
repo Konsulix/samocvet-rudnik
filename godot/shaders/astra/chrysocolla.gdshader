@@ -66,14 +66,14 @@ vec3 silica(vec3 p, vec3 n, vec3 v, float width, vec3 body, float gloss, float g
     vec3 bed = texture(stone,foot.xy*0.79+phase).rgb;
     float veil = 0.28+0.62*deep.g+0.55*deep.b+0.25*wash.r;
     float density = 0.81+1.57*wash.g+0.35*deep.g;
-    vec3 through = exp2(-t*vec3(16.2,3.54,2.38)*density);
+    vec3 through = exp2(-t*vec3(28.2,4.74,2.38)*density);
     vec3 backing = mix(vec3(0.041,0.16,0.19),vec3(0.64,0.87,0.78),wash.r);
     backing *= 0.13+1.45*bed;
     vec3 transmitted = mix(vec3(0.065,0.225,0.28),backing,path.y);
     float scatter = 1.0-exp2(-t*6.79);
-    vec3 glow = mix(vec3(0.002,0.083,0.29),vec3(0.003,0.72,0.64),smoothstep(0.09,0.88,deep.r));
-    glow *= (0.25+0.97*veil*veil)*scatter;
-    glow += vec3(0.11,0.34,0.38)*pow(clamp(veil-0.41,0.0,1.0),3.0)*scatter;
+    vec3 glow = mix(vec3(0.001,0.034,0.138),vec3(0.002,0.57,0.51),smoothstep(0.15,0.84,deep.r));
+    glow *= (0.09+0.85*veil*veil)*scatter;
+    glow += vec3(0.044,0.18,0.22)*pow(clamp(veil-0.41,0.0,1.0),3.0)*scatter;
     float caustic = smoothstep(0.65,0.94,deep.g+0.28*wash.b)*deep.b;
     vec3 lit = transmitted*through+glow*vec3(0.9,0.78,1.04)+vec3(0.33,0.79,0.66)*caustic;
     return mix(body,lit,gloss*(0.78+0.22*grain));
@@ -87,16 +87,17 @@ void fragment() {
     vec4 pits = texture(rind,uv);
     vec4 grit = texture(rind,at*2.85-phase);
     vec3 nn = transpose(frame)*NORMAL;
-    float wall = 1.0-smoothstep(0.72,0.97,COLOR.r);
+    float wall = 1.0-step(-0.2,UV.y);
+    float level = UV.y+wall*2.0;
     float fresh = clamp(0.65*COLOR.b+0.39*wall+0.84*COLOR.a,0.0,1.0);
-    float tone = 0.66*stain.r+0.29*small.g+0.23*COLOR.g-0.081;
-    vec3 dark = vec3(0.003,0.069,0.146);
-    vec3 light = vec3(0.072,0.62,0.91);
-    vec3 chalk = vec3(0.51,0.84,0.9);
+    float tone = 0.82*stain.r+0.21*small.g+0.28*COLOR.g-0.14;
+    vec3 dark = vec3(0.002,0.044,0.118);
+    vec3 light = vec3(0.035,0.44,0.82);
+    vec3 chalk = vec3(0.29,0.68,0.79);
     if (palette==1) {
-        dark = vec3(0.0015,0.066,0.071);
-        light = vec3(0.025,0.55,0.41);
-        chalk = vec3(0.33,0.75,0.67);
+        dark = vec3(0.0015,0.029,0.054);
+        light = vec3(0.016,0.374,0.24);
+        chalk = vec3(0.23,0.67,0.59);
     } else if (palette==2) {
         dark = vec3(0.002,0.057,0.109);
         light = vec3(0.005,0.53,0.63);
@@ -107,25 +108,26 @@ void fragment() {
     if (palette==2) glass = clamp(0.91+0.16*fresh-0.31*dry,0.18,1.0);
     float film = smoothstep(0.14,0.89,tone);
     vec3 body = mix(dark,light,film);
-    vec3 copper = mix(vec3(0.002,0.27,0.21),vec3(0.014,0.66,0.64),small.g);
-    body = mix(body,copper,smoothstep(0.37,0.83,stain.g)*0.63);
+    vec3 copper = mix(vec3(0.002,0.147,0.12),vec3(0.008,0.37,0.32),small.g);
+    body = mix(body,copper,smoothstep(0.46,0.89,stain.g)*0.72);
     float lace = smoothstep(0.23,0.89,0.83*stain.b+0.36*small.b+0.19*stain.g);
-    body = mix(body,chalk,clamp(0.57*lace+0.25*dry,0.0,0.94));
+    body = mix(body,chalk,clamp(0.54*lace+0.17*dry,0.0,0.84));
     vec2 grad = (pits.rg-0.5)*(0.18+0.29*dry)+(grit.rg-0.5)*(0.11+0.15*dry);
     vec3 detail = frame*vec3(grad,-0.68*grad.x+0.47*grad.y);
     vec3 n = normalize(NORMAL+(detail-NORMAL*dot(NORMAL,detail))*(1.0-0.51*glass));
-    float ao = clamp(0.61+0.42*smoothstep(0.0,0.124,UV.x*UV.y)+0.13*COLOR.g,0.0,1.0);
+    float ao = clamp(0.13+0.96*COLOR.r,0.0,1.0);
+    ao *= 0.29+0.71*smoothstep(0.0,0.167,UV.x*level);
     // Dry unmineralised crust is opaque. Only silica has a transmitted path.
     if (palette==2 && glass>0.25 && UV.x>0.023) {
         body = silica(site,n,VIEW,UV.x,body,glass,pits.b);
     }
     // Successive copper-rich and milky layers are exposed along the break.
-    float growth = UV.x*UV.y+0.038*stain.r+0.011*small.g+0.004*grit.b;
+    float growth = UV.x*level+0.021*stain.r+0.008*small.g+0.003*grit.b;
     float dark_band = smoothstep(0.57,0.92,sin(growth*148.0+phase)+0.29*sin(77.0*growth));
     float milk_band = smoothstep(0.88,1.0,sin(growth*75.0+phase+0.79));
     float stratified = wall+0.52*fresh*(1.0-wall);
     body = mix(body,body*vec3(0.38,0.39,0.57),dark_band*stratified);
-    body = mix(body,chalk,0.59*milk_band*stratified);
+    body = mix(body,chalk,0.43*milk_band*stratified);
     body = mix(vec3(0.019,0.026,0.024),body,smoothstep(0.0,0.046,growth-0.021+0.019*small.r));
     float ink = smoothstep(0.16,0.58,stain.a+0.26*small.a+0.45*pits.a);
     ink *= clamp(0.81+0.2*dry+0.33*wear-0.61*glass,0.0,1.0);
@@ -137,9 +139,9 @@ void fragment() {
     vec3 reflection = bank_light(reflect(-VIEW,n));
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.0);
     float gloss = 0.16+0.71*spec;
-    ALBEDO = body*ao;
+    ALBEDO = body*ao*0.76;
     NORMAL = n;
-    ROUGHNESS = clamp(0.79-0.59*spec+0.17*(pits.b-0.5)+0.09*ink,0.115,0.96);
+    ROUGHNESS = clamp(0.73-0.58*spec+0.12*(pits.b-0.5)+0.09*ink,0.095,0.96);
     SPECULAR = 0.12+0.36*spec;
     EMISSION = (reflection*(0.034+0.17*grazing)*gloss*gloss + body*spec*0.19)*ao;
 }
