@@ -13,13 +13,13 @@ void vertex() {
 
 void fragment() {
     vec4 skin = texture(pigment, UV);
-    ALPHA = skin.a;
-    ALPHA_SCISSOR_THRESHOLD = 0.5;
     vec3 fold = texture(relief, UV).rgb;
+    ALPHA = skin.a * smoothstep(0.13, 0.68, tone + 0.25 * fold.b);
+    ALPHA_SCISSOR_THRESHOLD = 0.5;
     vec2 slope = fold.rg * 2.0 - 1.0;
     NORMAL = normalize(NORMAL * sqrt(max(0.04, 1.0 - dot(slope, slope)))
                         + TANGENT * slope.x + BINORMAL * slope.y);
-    ALBEDO = skin.rgb * tone * (0.66 + 0.52 * fold.b);
+    ALBEDO = skin.rgb * tone * (0.79 + 0.68 * fold.b);
     ROUGHNESS = 0.91;
     SPECULAR = 0.15;
 }

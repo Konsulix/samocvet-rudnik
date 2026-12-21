@@ -1,17 +1,15 @@
-## Godot --path godot -s <absolute path> -- before|after|time [name:seed,...]
+## Godot --path godot -s <absolute path> -- before8|finish8|time [name:seed,...]
 extends SceneTree
-
 
 # Pitch, yaw in radians. Same studio and pose on both passes.
 const VIEWS := {
     "skull:28": [0.65,0.18], "skull:95": [1.12,-0.25],
-    "skull:122": [0.81,0.5], "skull:199": [0.76,0.35],
-    "skull:6": [0.1,-0.96], "skull:129": [0.06,-0.43],
-    "quartz:122": [1.0,0.31], "garnet:95": [0.38,0.0], "pyrite:28": [0.8,0.33],
-    "skull:60": [0.13,0.53], "skull:22": [0.07,0.16], "quartz:130": [0.97,0.15],
-    "garnet:122": [0.54,0.88], "garnet:199": [0.81,0.43], "garnet:112": [0.74,0.08],
-    "skull:130": [0.86,0.47], "skull:7": [0.82,0.08]
+    "skull:130": [0.86,0.47], "skull:199": [0.76,0.35],
+    "skull:6": [0.1,-0.96], "skull:22": [0.07,0.16],
+    "quartz:122": [1.0,0.31], "garnet:199": [0.81,0.43], "pyrite:28": [0.8,0.33],
 }
+# Aim a fresh render through these pixels of the full 800 px studio.
+const DETAIL := {"skull:28":Vector2(244,346),"quartz:122":Vector2(297,614)}
 
 func _init() -> void:
     run.call_deferred()
@@ -71,12 +69,23 @@ func run() -> void:
             obj.get_node("SkullLamp").call("toggle")
             await create_timer(1.0).timeout
         var pose: Array=VIEWS[key]
-        for yaw: float in [pose[1]]:
-            pivot.basis=Basis(Vector3.RIGHT,pose[0])*Basis(Vector3.UP,yaw)
-            for i in 3: await RenderingServer.frame_post_draw
-            var point = studio.cam.unproject_position(obj.to_global(grown.life_lichen[0][0]))
-            print("PIN ",key," ",yaw," ",point)
-            var img = studio.vp.get_texture().get_image()
-            img.save_png(target.path_join(key.replace(":","_")+".png"))
+        pivot.basis=Basis(Vector3.RIGHT,pose[0])*Basis(Vector3.UP,pose[1])
+        var path := target.path_join(key.replace(":","_"))
+        await capture(studio.vp,path+".png")
+        if DETAIL.has(key):
+            var camera: Camera3D=studio.cam
+            var original := camera.transform
+            var fov := camera.fov
+            camera.look_at(camera.position+camera.project_ray_normal(DETAIL[key]))
+            camera.fov=fov/6.0
+            await capture(studio.vp,path+"_detail.png")
+            camera.transform=original
+            camera.fov=fov
         pivot.free()
     quit()
+
+func capture(vp: SubViewport, path: String) -> void:
+    for i in 3: await RenderingServer.frame_post_draw
+    var image := vp.get_texture().get_image()
+    var result := image.save_png(path)
+    assert(result==OK)

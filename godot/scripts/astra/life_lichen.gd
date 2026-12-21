@@ -5,7 +5,7 @@ extends RefCounted
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const LIGHT := Vector3(0.476,0.667,0.572)
 const MAG := 64.0
-const RELIEF := 0.106
+const RELIEF := 0.135
 var random := RandomNumberGenerator.new()
 var species: int
 var shell: TriangleMesh
@@ -150,6 +150,13 @@ func rosette(p: Vector3, n: Vector3, r: float, steps: int) -> bool:
         coords.resize(start)
         params.resize(start)
         return false
+    # Six incident triangles in a complete grid. Taper the relief and
+    # coverage at cut edges so missing rock cannot leave a square notch.
+    var faces := PackedByteArray()
+    faces.resize(row*row)
+    for i in range(first,indices.size()): faces[indices[i]-start]+=1
+    for i in faces.size():
+        if faces[i]<6: params[start+i]=Vector2(height*0.19,0.0)
     bounds.append(box)
     var value := p.z+r*(1.9+n.z)
     if value>best:
@@ -178,4 +185,3 @@ func finish(root: Node3D) -> void:
     node.set_meta("gene","lichen")
     node.set_meta("our_life",true)
     root.add_child(node)
-
