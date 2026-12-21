@@ -1,12 +1,61 @@
 ## One motion history per specimen. The view already limits the integration step.
 extends RefCounted
 
+const FRONDS := preload("res://shaders/astra/life_fronds.gdshader")
+
 var _previous: Vector3
 var _fast := Vector2.ZERO
 var _slow := Vector2.ZERO
+var _materials: Array[ShaderMaterial] = []
+var _moving := false
 
 func _init(rotation: Vector3) -> void:
 	_previous = rotation
+
+# The scans are cached across views. Keep one shallow copy per material,
+# sharing the textures and the shader. Swimming fish already own private
+# weed materials and write push0..2 to those exact objects.
+static func for_card(p: Node3D):
+	var copies := {}
+	var fish := false
+	for key in p.get_meta("grown", {}):
+		if String(key).begins_with("sea:fish_"): fish = true
+	for node: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
+		var mat := node.material_override as ShaderMaterial
+		if not mat or not mat.shader: continue
+		if not copies.has(mat):
+			match mat.shader.resource_path:
+				"res://shaders/fungi_model.gdshader":
+					if not mat.get_shader_parameter(&"sway"): continue
+					copies[mat] = mat if fish and node is MeshInstance3D else mat.duplicate()
+				"res://shaders/sea_life.gdshader":
+					if mat.get_shader_parameter(&"mode"): continue
+					copies[mat] = mat.duplicate()
+				_:
+					# The generated cutout can be an anonymous shader. Identify
+					# the plant pack so the moss keeps its original material.
+					var batch := node as MultiMeshInstance3D
+					if not batch or not batch.has_meta("mmbuf") or not batch.multimesh.instance_count: continue
+					var pack := batch.multimesh.mesh.resource_path.get_file()
+					if not (pack.begins_with("fern_") or pack.begins_with("grass_")): continue
+					copies[mat] = mat.duplicate()
+					copies[mat].shader = FRONDS
+		node.material_override = copies[mat]
+	if copies.is_empty(): return null
+	var motion := new(p.rotation)
+	motion._materials.assign(copies.values())
+	return motion
+
+func step(dt: float, p: Node3D, dragging: bool, spin_v: float) -> void:
+	var bend := response(dt, p.rotation, dragging, spin_v)
+	if bend == Vector2.ZERO and not _moving: return
+	_moving = bend != Vector2.ZERO
+	# Yaw around world up, tilt around the card's turned X axis. The
+	# studio centres the pivot on XZ and only bobs vertically.
+	var axis := Vector3.UP * bend.x + p.basis.x * bend.y
+	var turn := Vector4(axis.x, axis.y, axis.z, p.position.y) if _moving else Vector4.ZERO
+	for mat in _materials:
+		mat.set_shader_parameter(&"hand_turn", turn)
 
 # During a drag spin_v is the potential throw, even when the finger has
 # stopped. Measure the actual drag instead. After release ignore the card's

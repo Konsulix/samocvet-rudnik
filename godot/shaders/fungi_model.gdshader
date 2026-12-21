@@ -40,6 +40,7 @@ uniform vec2 flap_tail = vec2(-0.06, 1.5);
 global uniform float fluor_uv;
 varying vec3 v_op;
 varying vec3 v_on;
+#include "res://shaders/astra/life_sway.gdshaderinc"
 
 void vertex() {
 	if (arm_lift > 0.0) {
@@ -82,6 +83,8 @@ void vertex() {
 	if (sway > 0.0) {
 		float ph = COLOR.a * 40.0;
 		float h = VERTEX.y * VERTEX.y;
+		float tip = smoothstep(0.10, 1.0, VERTEX.y);
+		VERTEX += hand_bend(MODEL_MATRIX, VERTEX, vec3(0.0, 1.0, 0.0), tip * (0.16 + sway));
 		VERTEX.x += (sin(TIME * 1.15 + ph) + 0.4 * sin(TIME * 2.7 + ph * 1.7)) * sway * h;
 		VERTEX.z += cos(TIME * 0.9 + ph * 1.3) * sway * 0.7 * h;
 		// (a fish passing: the stalk bends away from it, the more the higher up it — its foot stays in the rock)

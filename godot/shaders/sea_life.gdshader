@@ -18,6 +18,7 @@ uniform float reach = 0.0;   // a swimmer's arms opening forward (0 .. 1)
 uniform float snap = 0.0;    // and snapping shut
 
 varying vec3 v_op;
+#include "res://shaders/astra/life_sway.gdshaderinc"
 
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) {
@@ -32,6 +33,7 @@ void vertex() {
 	if (mode == 0) {
 		float k = clamp(VERTEX.y / h, 0.0, 1.0);
 		k *= k;
+		VERTEX += hand_bend(MODEL_MATRIX, VERTEX, vec3(0.0, 1.0, 0.0), 0.23 * h * k);
 		// a slow lean in the current, and a quicker flutter over it
 		VERTEX.x += (sin(TIME * speed + ph + VERTEX.y * 3.0) + 0.3 * sin(TIME * speed * 2.7 + ph * 2.0)) * amp * k;
 		VERTEX.z += cos(TIME * speed * 0.8 + ph * 1.3 + VERTEX.y * 2.0) * amp * 0.6 * k;

@@ -17,6 +17,8 @@ var studio: SpecStudio
 var live: Node3D
 var _img: TextureRect
 var spin_v := 0.45
+const LifeSway := preload("res://scripts/astra/life_sway.gd")
+var _life_sway: LifeSway
 var tilt := 0.0
 var still := false     # a fixed three-quarter pose, as in thumbnails
 var _drag := false
@@ -87,6 +89,7 @@ func show_spec(o: Dictionary) -> void:
 		return
 	_stand_in(null)
 	live = p
+	_life_sway = LifeSway.for_card(p)
 	# (alive: anything in it running its own process — a moving thing, drawn at full rate)
 	if "calm_off" in OS.get_cmdline_user_args(): calm_off = true
 	_lively = false
@@ -414,6 +417,7 @@ func _process(dt: float) -> void:
 		tilt *= maxf(0.0, 1.0 - dt * 0.8)
 	live.rotation.x += (tilt + sin(_t * 0.7) * 0.06 - live.rotation.x) * minf(1.0, dt * 6.0)
 	live.position.y = sin(_t * 1.1) * 0.06
+	if _life_sway: _life_sway.step(dt, live, _drag, spin_v)
 	for a in live.get_meta("anim", []):
 		var n: Node3D = a[0]
 		match a[1]:
