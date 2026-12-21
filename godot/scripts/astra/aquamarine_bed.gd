@@ -220,30 +220,41 @@ func feldspar(recipe: Roll, contacts: Array) -> void:
             var p:=point(where)
             if p==Vector3.INF: continue
             var r:=size*_f(0.49,1.25)
-            var axis:=Basis(Vector3.UP,-az+_f(-0.27,0.27))*Basis(Vector3.RIGHT,lean+t*0.68+_f(-0.18,0.18))
-            var h:=r*_f(1.39,3.27)
+            var axis:=Basis(Vector3.UP,-az+_f(-0.36,0.36))*Basis(Vector3.RIGHT,lean+t*0.69+_f(-0.21,0.21))
+            var h:=r*_f(1.31,3.12)
             _flake(id,p-axis.y*r*0.53,axis,r,h)
             shade(p,r*1.72,0.51)
             id+=1
 
 func _flake(id: int, p: Vector3, axes: Basis, r: float, h: float) -> void:
-    var a:=axes.x*r
-    var b:=axes.z*r*_f(0.11,0.41)
+    var a:=axes.x*r*0.88
+    var b:=axes.z*r*_f(0.116,0.36)
     var c:=axes.y*h
     var skew:=a*_f(-0.26,0.26)
     var slope:=c*_f(-0.25,0.25)
     var q:=p+c+skew
-    var low:=[p-a-b,p+a-b,p+a+b,p-a+b]
-    var high:=[q-a-b-slope,q+a-b+slope,q+a+b+slope,q-a+b-slope]
     var tint:=Color(1.0,_rng.randf(),0.18,0.67)
-    var uv:=Vector2(id,0)
-    plates.triangle(low[0],low[1],low[2],-c,tint,uv)
-    plates.triangle(low[2],low[3],low[0],-c,tint,uv)
-    plates.triangle(high[0],high[1],high[2],c,tint,uv)
-    plates.triangle(high[2],high[3],high[0],c,tint,uv)
-    for i in 4:
-        var n: Vector3=[-a,-b,a,b][i]
-        tint.b=0.93 if i%2 else 0.21
+    # A thin tabular crystal broken obliquely on both corners. Vary the
+    # lengths of the two truncations without changing the colony's seed.
+    var right:=0.079+0.57*tint.g
+    var left:=0.047+0.48*fposmod(tint.g*7.38,1.0)
+    var lip:=a+slope
+    var outline:=PackedVector3Array([p-a,p+a,q+lip-c*right*0.49,
+        q+lip*(1.0-right),q-lip*(1.0-left),q-lip-c*left*0.73])
+    var uv:=Vector2(id,atan2(axes.x.z,axes.x.x))
+    var low:=PackedVector3Array()
+    var high:=PackedVector3Array()
+    for i in outline.size():
+        var taper:=1.0 if i<2 else 0.72+0.24*tint.g
+        low.append(outline[i]-b*taper)
+        high.append(outline[i]+b*taper)
+    tint.b=0.93
+    for i in range(2,outline.size()):
+        plates.triangle(low[0],low[i-1],low[i],-b,tint,uv)
+        plates.triangle(high[0],high[i-1],high[i],b,tint,uv)
+    for i in outline.size():
+        var n:=(outline[i]-outline[i-1]).cross(b)
+        tint.b=0.45 if i==4 else 0.19
         plates.triangle(low[i-1],low[i],high[i],n,tint,uv)
         plates.triangle(low[i-1],high[i],high[i-1],n,tint,uv)
 

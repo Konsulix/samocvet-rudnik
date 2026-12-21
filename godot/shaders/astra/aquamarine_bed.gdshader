@@ -67,11 +67,17 @@ void fragment() {
         // transmit a little of the warmer colour beneath their feet.
         float face = COLOR.b;
         float root = smoothstep(-0.061,0.132,height-(max(0.16,map.r)-0.5)/0.87);
-        float flake = 0.9+0.18*salt.g+0.14*cloud.r+0.14*COLOR.g;
-        base = mix(crust,cleave,0.57+0.39*root-0.16*stain)*flake;
-        light = mix(0.73+0.30*rock,1.0,face)*(0.55+0.53*root)*(1.0-0.24*parting);
-        shade *= 0.84-0.60*root;
-        polished = 0.33+0.55*face;
+        float across = dot(site.xz,vec2(cos(UV.y),sin(UV.y)));
+        float step_edge = across*54.0+COLOR.g+0.11*salt.g;
+        float twinning = smoothstep(0.08,0.58,cos(6.283*step_edge));
+        twinning *= 1.0-smoothstep(0.25,0.74,fwidth(step_edge));
+        float flake = 0.74+0.31*salt.g+0.26*cloud.r+0.19*COLOR.g+0.12*sand.g;
+        float rust = smoothstep(0.1,0.48,cloud.r+0.37*sand.r+0.28*salt.g-0.143*face);
+        base = mix(crust,cleave,0.44+0.54*root-0.21*stain)*flake;
+        base = mix(base,vec3(0.33,0.106,0.041),rust*0.57);
+        light = mix(0.58+1.31*rock,0.91+0.16*twinning,face)*(0.43+0.64*root)*(1.0-0.38*parting);
+        shade *= 0.87-0.55*root;
+        polished = 0.15+0.63*face+0.16*twinning;
     }
     grad += 0.21*vec3(sand.r,sand.g,sand.r-sand.g);
     NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(1.12-0.84*polished)));
