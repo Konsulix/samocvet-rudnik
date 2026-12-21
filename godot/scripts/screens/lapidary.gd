@@ -335,6 +335,7 @@ func _reshape() -> void:
 	if _mirror_cut != _cut or _surface.size() != pl.size():
 		_mirror_cut = _cut
 		_mirrors = GemCuts.mirrors(pl, _fits[_cut].basis)
+		_mat.set_shader_parameter("cut_axes", _fits[_cut].basis)
 	_surface = GemCuts.shave(_stock, pl)
 	_points = GemCuts.points(_surface)
 	_gem.mesh = GemCuts.surface(_surface, pl, kinds)

@@ -5,6 +5,7 @@ render_mode unshaded, cull_back, depth_draw_opaque;
 // reflection uses a reduced hull (two traversals of at most 16 planes).
 uniform vec3 body : source_color;
 uniform vec3 body2 : source_color;
+uniform mat3 cut_axes;
 uniform float zone_k = 0.0;
 uniform sampler2D skin : repeat_enable, filter_linear_mipmap;
 uniform float seed = 0.0;
@@ -27,17 +28,36 @@ void vertex() {
 	face = UV2.x;
 }
 
-// Tall strips of warm and cool light separated by the dark tent seams.
+// Angular bands of the work lamp and its cool return, with dark flags.
+// Tilt the tent to keep the spaces between the lights off the table axis.
 vec3 lightbox(vec3 r) {
-	vec3 a = abs(r);
-	float rib = abs(a.x - a.z);
-	float sky = smoothstep(0.12, 0.18, r.y);
-	float window = smoothstep(0.29, 0.32, rib) * (1.0 - smoothstep(0.89, 0.93, a.y));
-	float strip = 1.0 - smoothstep(0.055, 0.088, abs(r.y + 0.28));
-	float lamp = 1.0 - smoothstep(0.025, 0.06, abs(r.x + 0.46));
-	return vec3(0.005,0.01,0.022) + (0.065 + 0.87 * sky) * (0.065 + window)
-		+ vec3(1.35,1.8,2.4) * strip + vec3(3.0,2.65,2.22) * lamp * sky
-		+ vec3(1.3,1.65,2.2) * smoothstep(0.88, 0.92, r.y);
+	vec3 v = vec3(r.x + 0.21*r.y, r.y - 0.21*r.x + 0.18*r.z, r.z - 0.18*r.y);
+	float sky = smoothstep(-0.2,0.65,v.y);
+	float seam = abs(abs(v.x) - abs(v.z));
+	float dark = 1.0 - smoothstep(0.61,0.89,v.z);
+	float skybox = smoothstep(0.08,0.22,seam) * smoothstep(-0.41,0.17,v.y);
+	float lamp = 1.0 - smoothstep(0.016,0.051,abs(v.x+0.46));
+	float silk = 1.0 - smoothstep(0.003,0.022,abs(abs(v.y - 0.1)-0.47));
+	float stripe = smoothstep(0.1,0.19,abs(v.z-0.18)) * (1.0 - smoothstep(0.17,0.3,abs(v.z-0.18)));
+	vec3 neutral = mix(vec3(0.42,0.62,1.0),vec3(1.0,0.94,0.84),sky);
+	return vec3(0.003,0.006,0.014) + neutral * (skybox * (0.14 + 0.48*sky*(0.36+seam))*dark
+		+ lamp * (0.18 + 3.8*sky) + silk * smoothstep(0.15,0.41,seam)*3.5 + stripe*0.52)
+		+ vec3(8.0,6.6,4.7) * smoothstep(0.97,0.998,dot(r,vec3(-0.54,0.77,0.34)));
+}
+
+// Approximate the smaller pavilion halves and stars at a hit on the
+// coarse shell. Fold in the stone's frame, not in screen coordinates.
+vec3 minor_face(vec3 p, vec3 n) {
+	vec3 v = transpose(cut_axes) * (p + vec3(0,0.27,0));
+	vec3 h = transpose(cut_axes) * n;
+	vec2 axis = h.xz * inversesqrt(max(0.001,dot(h.xz,h.xz)));
+	vec2 side = vec2(-axis.y,axis.x);
+	float x = dot(v.xz,axis);
+	float z = dot(v.xz,side);
+	float wing = step(0.31 - 0.23*x,abs(z));
+	float end = step(0.62, x + abs(z)*0.46);
+	h.xz += side * (0.14*sign(z)*wing) + axis * (0.13*end - 0.068*wing);
+	return cut_axes * normalize(h);
 }
 
 vec3 interior(vec3 p, vec3 ray, mat3 world, vec3 dye) {
@@ -58,6 +78,7 @@ vec3 interior(vec3 p, vec3 ray, mat3 world, vec3 dye) {
 		if (near_t > 10.0) break;
 		p += ray * near_t;
 		path += near_t;
+		n = minor_face(p,n);
 		float cos_a = dot(ray, n);
 		split = ray - n * cos_a;
 		if (cos_a > 0.786) {
@@ -66,16 +87,27 @@ vec3 interior(vec3 p, vec3 ray, mat3 world, vec3 dye) {
 		}
 		ray = reflect(ray, n);
 	}
-	// Reflected bands from the sides of the light tent. Parallax
-	// across the exit point breaks up the table as the stone turns.
-	vec3 r = normalize(world * (ray + p * 0.19));
-	vec3 offset = world * split * 0.052;
+	// A dimmer second image out through the crown. Fold the exit in
+	// octants about the cut axis to approximate the last row of stars.
+	vec3 exit_p = transpose(cut_axes) * (p + ray*0.61 + vec3(0,0.27,0));
+	vec2 v = abs(exit_p.xz);
+	vec2 dir = step(vec2(max(v.x,v.y)*0.4142),v) * sign(exit_p.xz);
+	vec3 star = normalize(vec3(dir.x,1.56,dir.y));
+	vec3 r = normalize(world * (ray + p * 0.29));
+	vec3 ghost = normalize(world * (reflect(ray,cut_axes*star) + p*0.24));
+	float pale = smoothstep(0.09,0.62,min(dye.x, min(dye.y,dye.z)));
+	vec3 offset = world * split * mix(0.012,0.043,pale);
 	vec3 light = lightbox(r);
 	vec3 fire = vec3(lightbox(r - offset).r, light.g, lightbox(r + offset).b);
-	vec3 tint = pow(max(dye, vec3(0.004)), vec3(0.62 + 0.46 * path));
-	float seam = abs(fract(2.2 * (r.z + r.y) + r.x) - 0.5);
-	float beam = (1.0 - smoothstep(0.018, 0.06, seam)) * smoothstep(0.13,0.3,abs(r.y));
-	return fire * (tint * 1.75 + 0.014) + dye * 0.024 + beam * (0.16 + 0.76 * dye);
+	fire = mix(light,fire,0.56 + pale*0.32);
+	vec3 tint = pow(max(dye, vec3(0.003)), vec3(0.44 + 0.36 * path));
+	vec3 white = lightbox(ghost);
+	// Small, hot reflections of the filament in otherwise dark facets.
+	float pin = abs(fract(1.62 * ghost.x + 0.71 * ghost.z) - 0.5);
+	float filament = (1.0 - smoothstep(0.0,0.028,pin)) * smoothstep(0.46,0.74,abs(ghost.y));
+	white += vec3(3.9,3.3,2.4) * filament;
+	return fire * (tint * 1.19 + 0.014) + filament*0.19 + dye * 0.016
+		+ white * (0.39 * tint + 0.023);
 }
 
 void fragment() {
@@ -135,8 +167,9 @@ void fragment() {
 	} else {
 		vec3 ray = refract(transpose(world) * -view, n, 1.0 / 1.61);
 		c = interior(point, ray, world, dye);
-		c = mix(c, lightbox(refl), 0.055 + 0.89 * pow(rim, 5.0));
-		c += edge * (0.025 + 0.38 * max(refl.y, 0.0));
+		c = mix(c, lightbox(normalize(refl + world * point * 0.095)), 0.022 + 0.79 * pow(rim, 5.0));
+		float glitter = smoothstep(0.76,0.98, dot(refl,vec3(-0.54,0.77,0.34)));
+		c += edge * (0.008 + 0.14 * max(refl.y, 0.0) + glitter * 0.71);
 		if (face >= fresh) {
 			float sweep = point.x * 0.68 + point.y * 0.34 + point.z * 0.64;
 			float band = 1.0 - smoothstep(0.01, 0.25, abs(sweep - mix(-1.9,1.9,polish)));
