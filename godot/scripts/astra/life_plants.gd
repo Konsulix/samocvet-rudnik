@@ -151,7 +151,7 @@ func candidates(kind: String, center: Vector3, back: bool) -> Array:
         if d>span*0.155: continue
         var nearest := span*0.20
         for other in used: nearest=minf(nearest,p.distance_to(other))
-        if nearest<gap*(0.76 if retry else 1.0) or (not close and nearest<span*(0.036 if retry else 0.052)): continue
+        if nearest<gap*(0.76 if retry else 1.0) or (not close and nearest<span*(0.032 if retry else 0.052)): continue
         var side := -1.0 if back else 1.0
         var view: float = (p.z/rock_width+0.15*row[1].z)*side
         var score: float = minf(0.045,row[2]/span)*12.0+0.26*row[1].y
@@ -164,6 +164,7 @@ func candidates(kind: String, center: Vector3, back: bool) -> Array:
                 # The front sites can all be on one crowded ledge.
                 # Search the whole circumference on the next attempt.
                 score=minf(0.064,row[2]/span)*23+0.12*view+0.16*row[1].y+nearest/span
+                if attempts[kind]>=2: score-=0.74*view
         order.append(Vector2(-score,i))
     order.sort()
     var out := []
@@ -213,7 +214,7 @@ func fit(row: Array, basis: Basis, key: String) -> Transform3D:
         var q := Vector2(v.x,v.z)
         reach=maxf(reach,q.length())
         projection.append(projection[0]+q*1.04)
-    if reach*1.04>row[2]:
+    if reach*1.04>row[2] or not field.raised.is_empty():
         if field.bounds.is_empty() or not field.fits(Geometry2D.convex_hull(projection),p,local,1.0):
             return FAILED
     # Lower leaves can lie on the soil. Check exposed frond tips and
@@ -300,6 +301,7 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
     var pool := candidates(kind,Vector3.INF,groups.get(kind,0)==2)
     attempts[kind]=attempts.get(kind,0)+1
     var anchor := Vector3.INF
+    var seat := []
     var misses := 0
     for j in target:
         if scans_in.is_empty() or pool.is_empty(): break
@@ -313,11 +315,26 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         var p: Vector3 = result[0][0]
         if group.is_empty():
             anchor=p
+            seat=result[0]
         var xf: Transform3D = result[1]
         group.append([scan,xf])
         used.append(p)
         spent+=scan[4]
         pool=candidates(kind,anchor,false)
+    # A narrow notch can fit two diverging shoots from the same foot.
+    # Re-test the whole second scan and keep distinct heads only.
+    if group.size()==1 and groups.get(kind,0)<2 and triangles+spent*2<=limit:
+        var scan: Array = group[0][0]
+        var xf: Transform3D = group[0][1]
+        var axis := xf.basis.y.normalized()
+        var head: Vector3 = xf*(Vector3.UP*scan[3])
+        for side: float in [1.0,-1.0]:
+            var turn := Basis(Vector3.UP,side*1.35)*Basis(axis.cross(xf.basis.x).normalized(),0.53*side)
+            var twin := fit(seat,turn*xf.basis*0.85,scan[1])
+            if twin==FAILED or head.distance_to(twin*(Vector3.UP*scan[3]))<span*0.038: continue
+            group.append([scan,twin])
+            spent*=2
+            break
     if group.size()<2:
         used.resize(start)
         for i in range(root.get_child_count()-1,first-1,-1): root.get_child(i).free()
@@ -404,7 +421,7 @@ func rim_sites(back: bool, side: float) -> Array:
         var p: Vector3 = row[0]
         var d := span*0.35
         for other in used: d=minf(d,p.distance_to(other))
-        if d<span*0.107: continue
+        if d<span*(0.075 if fern_groups==1 else 0.107): continue
         var u := (p-center)/rock_width
         var score := Vector2(u.x,u.z).length()*0.74+0.20*absf(u.x)+d/span
         score+=u.x*side+u.z*(-0.82 if back else 0.72)+0.25*row[1].y+minf(0.042,row[2]/span)*5.5
@@ -483,7 +500,7 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
                     spent+=blade.tris
                     if cluster.size()==(17 if k==0 else 13): break
                 if j==6 and cluster.is_empty(): break
-            if cluster.size()<5: continue
+            if cluster.size()<(4 if fern_groups==1 else 5): continue
             used.append(p)
             fern_groups+=1
             counts.fronds=counts.get("fronds",0)+cluster.size()
@@ -573,7 +590,15 @@ func reserve(root: Node3D) -> void:
     for box: AABB in boxes:
         var a := Vector2(box.position.x,box.position.z)
         var b := Vector2(box.end.x,box.end.z)
+        var index := field.bounds.size()
         field.add(PackedVector2Array([a,Vector2(a.x,b.y),b,Vector2(b.x,a.y)]))
+        # A moving gold wire can sweep far over a perfectly clear seat.
+        # Reserve its full flight box but only up to the plant's height.
+        if field.bounds.size()==index: continue
+        if box.position.y>field.ceiling: field.low_outlines[index]=PackedVector2Array()
+        if box.position.y>rock_box.end.y:
+            field.raised[index]=box.position.y
+            continue
         var free := []
         for row: Array in sites:
             var q := Vector2(row[0].x,row[0].z)
@@ -614,6 +639,12 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             for i in mesh.get_surface_count():
                 var indices := mesh.surface_get_array_index_len(i)
                 body_tris+=(indices if indices>0 else mesh.surface_get_array_len(i))/3
+    if "moss" in kinds or "lichen" in kinds:
+        field.ceiling=rock_box.end.y+rock_width*0.056
+        # A steep sheet of schist presents its crown to the camera.
+        # Looking straight down would reduce that entire face to a line.
+        if rock_box.size.y>rock_width*0.86 and rock_box.size.y>rock_box.size.z*1.35:
+            field.chart=Basis(Vector3.RIGHT,1.08)
     if kinds.any(func(k): return k in ["fern","fronds","flowers","fungi","mushrooms","moss","lichen"]):
         field.collect(root)
     reserve(root)

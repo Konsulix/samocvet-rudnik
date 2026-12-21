@@ -13,6 +13,7 @@ var pins := {}
 var rng: Rng32
 var width: float
 var field_mask: Survey.Mask
+var chart := Basis.IDENTITY
 var surface := PackedVector3Array()
 var normals := PackedVector3Array()
 var texture_uv := PackedVector2Array()
@@ -26,7 +27,7 @@ var tufts := []
 func survey(rock: AABB, top: TriangleMesh, sd: int) -> void:
     const MAG := 64.0
     var center := rock.get_center()
-    var eye := center-Vector3.UP*width*0.51
+    var eye := center-chart.y*width*0.51
     var noise := FastNoiseLite.new()
     noise.seed=sd
     noise.frequency=10.0
@@ -39,11 +40,11 @@ func survey(rock: AABB, top: TriangleMesh, sd: int) -> void:
     for y in range(1,N-1):
         for x in range(1,N-1):
             var q := (Vector2(x,y)/float(N-1)-Vector2.ONE*0.5)*1.48
-            var ray := Vector3(q.x,0.63,q.y)*width
+            var ray := chart*Vector3(q.x,0.63,q.y)*width
             var hit := top.intersect_segment((eye+ray*2.0)*MAG,eye*MAG)
-            if hit.is_empty() or hit.normal.y< -0.26: continue
+            if hit.is_empty() or chart.y.dot(hit.normal)< -0.26: continue
             var p: Vector3 = hit.position/MAG
-            if p.y<center.y-rock.size.y*0.20 or not field_mask.clear(p,p): continue
+            if (p-center).dot(chart.y)< -rock.size.dot(chart.y)*0.20 or not field_mask.clear(p,p): continue
             var i := y*N+x
             surface[i]=p
             normals[i]=hit.normal
@@ -69,12 +70,14 @@ func centres(rock: AABB, count: int, lichen: bool) -> int:
         var at := Vector3.INF
         for i in surface.size():
             var p := surface[i]
-            if not p.is_finite() or normals[i].y<0.24: continue
+            if not p.is_finite() or normals[i].dot(chart.y)<0.24: continue
             var d := 0.44
             for other in focus: d=minf(d,p.distance_to(other)/width)
-            if d<(0.10 if lichen else 0.14): continue
+            if d<(0.077 if lichen else 0.117): continue
             var u := (p-rock.get_center())/width
             var score := d*3.1+u.z*(2.5 if k==0 else 0.63)+damp[i]+0.23*normals[i].y
+            for j: int in [i-1,i+1,i-N,i+N]:
+                if p.distance_squared_to(surface[j])>width*width*0.0036: score-=0.74
             for j: int in [i-2,i+2,i-2*N,i+2*N]:
                 if j>=0 and j<surface.size() and p.distance_squared_to(surface[j])<width*width*0.0064:
                     score+=0.19
@@ -83,12 +86,14 @@ func centres(rock: AABB, count: int, lichen: bool) -> int:
                 at=p
         if not at.is_finite(): break
         focus.append(at)
-        scales.append(width*((0.087+0.042*rng.next()) if lichen else (0.32+0.12*rng.next())))
+        scales.append(width*((0.093+0.039*rng.next()) if lichen else (0.32+0.12*rng.next())))
     return focus.size()-start
 
 func grow(root: Node3D, sd: int, rock: AABB, kinds: Array, budget: int, field: Survey.Field) -> void:
     var parts: Array = root.get_meta("life_geometry",[])
     width=maxf(rock.size.x,rock.size.z)
+    chart=field.chart
+    if chart!=Basis.IDENTITY: width=maxf(width,rock.size.y)
     if parts.size()<2 or width<=0 or field.bounds.is_empty(): return
     rng=Rng32.new(sd*7+3)
     remaining=budget
@@ -151,7 +156,7 @@ func bed(root: Node3D, first: int, last: int, tint: Color, lichen := false) -> i
         if edge: edges[i]=1
         var lift := (0.007 if lichen else 0.038)*sqrt(w)*(0.88+damp[i]*0.45)
         if edge: lift=-0.003
-        var up := n.normalized().lerp(Vector3.UP,0.54).normalized()
+        var up := n.normalized().lerp(chart.y,0.54).normalized()
         var at := p+up*width*lift
         if not field_mask.clear(p.min(at),p.max(at)): at=p
         points[i]=at

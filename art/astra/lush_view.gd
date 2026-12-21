@@ -25,6 +25,10 @@ func run() -> void:
         v.studio.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
         v.set_process(false)
         var stone: Node3D = v.live
+        for part in stone.find_children("*","MultiMeshInstance3D",true,false):
+            if part.multimesh.mesh.resource_path.contains("fern_blades"):
+                print("SWAY ",part.multimesh.mesh.resource_path," ",part.material_override.shader.resource_path)
+                break
         stone.process_mode=Node.PROCESS_MODE_DISABLED
         var center := AABB()
         for item in stone.get_children():

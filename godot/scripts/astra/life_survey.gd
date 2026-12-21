@@ -29,6 +29,38 @@ class Field:
     var bounds: Array[Rect2] = []
     var outlines: Array[PackedVector2Array] = []
     var peaks := PackedFloat32Array()
+    var low_outlines := {}
+    var raised := {}
+    var ceiling := INF
+    var chart := Basis.IDENTITY
+
+    # The low bed can grow under a high overhang. Intersect every
+    # crossing edge with its maximum height before taking the outline.
+    func solid(points: PackedVector2Array, peak: float, vertices: PackedVector3Array, end: int) -> void:
+        var index := bounds.size()
+        add(points,peak)
+        if chart!=Basis.IDENTITY and bounds.size()!=index:
+            var sheet := PackedVector2Array()
+            for i in range(end-points.size(),end):
+                var p := vertices[i]
+                sheet.append(Vector2(p.x,p.dot(chart.z)))
+            low_outlines[index]=Geometry2D.convex_hull(sheet)
+            return
+        if peak<=ceiling or bounds.size()==index: return
+        var below := PackedVector2Array()
+        for i in range(end-points.size(),end,3):
+            var a := vertices[i+2]
+            for j in 3:
+                var b := vertices[i+j]
+                if b.y<=ceiling: below.append(Vector2(b.x,b.z))
+                if (b.y<=ceiling)!=(a.y<=ceiling):
+                    var q := a.lerp(b,(ceiling-a.y)/(b.y-a.y))
+                    below.append(Vector2(q.x,q.z))
+                a=b
+        if below.is_empty(): low_outlines[index]=below
+        elif below.size()>=3:
+            var outline := Geometry2D.convex_hull(below)
+            if outline.size()>=4: low_outlines[index]=outline
 
     func add(points: PackedVector2Array, peak := INF) -> void:
         var hull := Geometry2D.convex_hull(points)
@@ -66,14 +98,14 @@ class Field:
                     elif ids.is_empty() or ids[k].x<0:
                         split=points.size()>=36 or vertices[k].distance_squared_to(vertices[k-1])>0.04
                 if split:
-                    add(points,peak)
+                    solid(points,peak,vertices,k)
                     points.clear()
                     peak=-INF
                 for j in 3:
                     var v := vertices[k+j]
                     points.append(Vector2(v.x,v.z))
                     peak=maxf(peak,v.y)
-            if not points.is_empty(): add(points,peak)
+            if not points.is_empty(): solid(points,peak,vertices,vertices.size())
         var slot: Dictionary = root.get_meta("companion_slot",{})
         if not slot.is_empty():
             var disk := PackedVector2Array()
@@ -86,10 +118,16 @@ class Field:
     func fits(hull: PackedVector2Array, root: Vector3, local: PackedVector3Array, factor: float) -> bool:
         var box := Rect2(Vector2(root.x,root.z),Vector2.ZERO)
         for p in hull: box=box.expand(p)
+        var top := -INF
         for k in groups.size():
             if not box.intersects(groups[k]): continue
             for i in range(k*GROUP,mini((k+1)*GROUP,bounds.size())):
-                if box.intersects(bounds[i]) and not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
+                if not box.intersects(bounds[i]): continue
+                if raised.has(i):
+                    if top==-INF:
+                        for v in local: top=maxf(top,root.y+v.y*factor)
+                    if top+0.002<raised[i]: continue
+                if not Geometry2D.intersect_polygons(hull,outlines[i]).is_empty():
                     if not above(i,root,local,factor): return false
         return true
 
@@ -112,24 +150,38 @@ class Field:
             if free: return true
         return false
 
-# Conservative XZ mask for the bed. Fill the full interval swept by
+# Conservative mask in the bed plane. Fill the full interval swept by
 # each convex outline in each row, including thin slivers between samples.
 class Mask:
     const SIDE := 160
     var origin: Vector2
     var scale_v: float
+    var ceiling: float
+    var axis: Vector3
+    var reserved: Array[Rect2] = []
     var occupied := PackedByteArray()
 
     func _init(field: Field, middle: Vector3, width: float) -> void:
-        origin=Vector2(middle.x,middle.z)-Vector2.ONE*width*0.65
+        axis=field.chart.z
+        origin=Vector2(middle.x,middle.dot(axis))-Vector2.ONE*width*0.65
         scale_v=SIDE/(1.30*width)
+        ceiling=field.ceiling
         occupied.resize(SIDE*SIDE)
         for i in field.bounds.size():
+            # Keep the guest slot, moving beads and growing crystals
+            # in their original vertical columns, even on a tilted bed.
+            if axis!=Vector3.BACK and not field.low_outlines.has(i):
+                reserved.append(field.bounds[i])
+                continue
+            var poly: PackedVector2Array = field.low_outlines.get(i,field.outlines[i])
+            if poly.is_empty(): continue
             var box := field.bounds[i]
+            if field.low_outlines.has(i):
+                box=Rect2(poly[0],Vector2.ZERO)
+                for p in poly: box=box.expand(p)
             var lo := (box.position-origin)*scale_v
             var hi := (box.end-origin)*scale_v
             if hi.x<0 or hi.y<0 or lo.x>=SIDE or lo.y>=SIDE: continue
-            var poly := field.outlines[i]
             for y in range(maxi(0,floori(lo.y)),mini(SIDE,floori(hi.y)+1)):
                 var left := lo.x
                 var right := hi.x
@@ -154,8 +206,12 @@ class Mask:
                     occupied[y*SIDE+x]=1
 
     func clear(low: Vector3, high: Vector3) -> bool:
-        var a := (Vector2(low.x,low.z)-origin)*scale_v
-        var b := (Vector2(high.x,high.z)-origin)*scale_v
+        if high.y>=ceiling: return false
+        for box in reserved:
+            if low.x<=box.end.x and high.x>=box.position.x and low.z<=box.end.y and high.z>=box.position.y:
+                return false
+        var a := (Vector2(low.x,low.z*axis.z+high.y*axis.y)-origin)*scale_v
+        var b := (Vector2(high.x,high.z*axis.z+low.y*axis.y)-origin)*scale_v
         if a.x<0 or a.y<0 or b.x>=SIDE or b.y>=SIDE: return false
         for y in range(int(a.y),int(b.y)+1):
             for x in range(int(a.x),int(b.x)+1):
