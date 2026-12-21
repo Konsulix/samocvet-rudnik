@@ -1493,10 +1493,14 @@ func _stroke(dt: float) -> void:
 		if _contact_age > 0.32:
 			_contact_age = 0.0
 			_burst = 0
+			_mat.set_shader_parameter("impact", _gem.to_local(_contact))
 		while _burst < 5 and _contact_age >= _burst * 0.041:
 			_swarf.burst(_contact,_crank_v*R_OUT,_scores.back(),_burst,_done_n)
 			_burst += 1
 	_slurry(dt,patch)
+	if not _scores.is_empty() and _scores.back() < 0.5:
+		var crack := smoothstep(0.075,0.145,_reveal_age) * (1.0-smoothstep(0.25,0.44,_reveal_age))
+		_mat.set_shader_parameter("shock",crack)
 	_mat.set_shader_parameter("load_k",_pressure)
 	_mat.set_shader_parameter("touch",_contact)
 	_film_mat.set_shader_parameter("pressure", _pressure)
@@ -1953,6 +1957,7 @@ func _finish(cracked: bool) -> void:
 		_anim.clear()
 	_mat.set_shader_parameter("polish", 1.0)
 	_mat.set_shader_parameter("load_k",0.0)
+	_mat.set_shader_parameter("shock",0.0)
 	_inspection_from = _scr(_holder.position)
 	_lift_from = _holder.position
 	_over = true

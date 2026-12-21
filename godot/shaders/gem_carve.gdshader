@@ -23,6 +23,11 @@ uniform float sweep = 1.0;
 uniform float fresh = 10000.0;
 uniform float polish = 1.0;
 uniform vec3 touch;
+uniform int break_count = 0;
+uniform vec4 breaks[3];
+uniform vec4 break_axis[3];
+uniform vec3 impact;
+uniform float shock = 0.0;
 uniform float load_k = 0.0;
 uniform float stroke_score = 1.0;
 
@@ -295,6 +300,58 @@ vec3 raw_crystal(vec3 p, vec3 n, vec3 view, mat3 world, vec3 dye, float perimete
 	return col;
 }
 
+// Irregular, forked planes of fracture fanning out from one impact.
+// Coordinates are in the stone, so a line continues across facet seams.
+float splinter(vec3 offset, vec3 axis, float span) {
+	vec3 u = normalize(cross(axis,abs(axis.y) < 0.94 ? vec3(0,1,0) : vec3(1,0,0)));
+	vec3 v = cross(axis,u);
+	vec2 local = vec2(dot(offset,u),dot(offset,v))/span;
+	float crack = 0.0;
+	for (int k = 0; k < 7; k++) {
+		float i = float(k);
+		float a = 0.91*i+0.21*sin(i*8.25+seed)+0.53;
+		vec2 dir = vec2(cos(a),sin(a));
+		float x = dot(dir,local);
+		float y = dot(vec2(dir.y,-dir.x),local);
+		float reach = 0.68+0.24*sin(i*14.23+1.6);
+		float bend = 0.046*abs(sin(14.0*x+i*2.7))+0.017*abs(sin(33.0*x-i))+0.006*sin(91.0*x);
+		float d = abs(y+bend);
+		float fork = abs(y+0.026+(x-0.31)*0.55+bend*0.49);
+		if (x > 0.31 && x < 0.57) d = min(d,1.42*fork);
+		float cut = smoothstep(0.0,0.07,x)*(1.0-smoothstep(reach*0.44,reach,x));
+		crack = max(crack,(1.0-smoothstep(0.001,0.013,d))*cut);
+	}
+	return crack*(1.0-smoothstep(0.47,1.0,length(offset)/span));
+}
+
+vec3 broken_face(vec3 p, vec3 n, vec3 view, mat3 world, vec3 base, vec3 dye, float edge) {
+	vec3 center = p;
+	float size = 0.02;
+	for (int i = 0; i < break_count; i++) {
+		if (abs(break_axis[i].w-face) < 0.5) {
+			center = breaks[i].xyz;
+			size = breaks[i].w;
+		}
+	}
+	vec3 rel = (p-center)/size;
+	vec3 u = normalize(cross(n,abs(n.y) < 0.94 ? vec3(0,1,0) : vec3(1,0,0)));
+	vec3 v = cross(n,u);
+	vec2 uv = vec2(dot(rel,u),dot(rel,v));
+	vec4 grit = texture(skin,uv*0.28+fract(seed));
+	// Conchoidal steps are nested around the lip hit by the wheel.
+	vec2 delta = uv + vec2(0.51,-0.36);
+	float rings = length(delta*vec2(0.87,1.25)) + grit.b*0.074;
+	float crest = fract(3.9*rings+0.19*sin(rings*14.0));
+	float lip = 1.0-smoothstep(0.0,0.16,abs(crest-0.21));
+	vec3 curl = normalize(n+(u*delta.x+v*delta.y)*(0.35*crest-0.18)+u*(grit.r-0.5)*0.44);
+	vec3 r = reflect(-view,world*curl);
+	vec3 reflected = min(vec3(2.0),studio_light(r));
+	vec3 milk = pow(max(dye,vec3(0.02)),vec3(0.22));
+	float crack = splinter(p-center,n,size);
+	return base*0.36 + milk*(0.059+grit.b*0.11+0.12*crest) + reflected*0.18
+		+ vec3(0.86,0.87,0.96)*(lip*(0.016+0.19*grit.b)+0.39*crack+edge*0.22+0.52*grit.a);
+}
+
 void fragment() {
 	vec3 n = normalize(normal);
 	mat3 world = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz));
@@ -312,14 +369,7 @@ void fragment() {
 		vec2 uv = vec2(dot(point,t), dot(point,b)) * 0.47 + fract(seed * vec2(0.13,0.27) + face * vec2(0.61,0.31));
 		c = raw_crystal(point,n,view,world,dye,UV.x,uv,t,b);
 		if (UV.y > 1.5) {
-			vec4 etch = texture(skin,uv);
-			vec4 veil = texture(skin,uv*0.67);
-			float shell_mark = fract(length(uv + 0.032 * veil.b) * 13.0 + 0.17 * etch.b);
-			float split = 1.0 - smoothstep(0.0,0.18,abs(shell_mark - 0.2));
-			c = c * 0.68 + vec3(0.87,0.8,0.78) * (0.035 + 0.22*etch.b + 0.16*split + edge + etch.a);
-			if (face >= fresh) {
-				c += vec3(1.0,0.13,0.018) * (1.0-polish) * (0.18 + edge + split);
-			}
+			c = broken_face(point,n,view,world,c,dye,edge);
 		}
 	} else {
 		vec3 ray = transpose(world) * -view;
@@ -365,6 +415,21 @@ void fragment() {
 			hot = mix(hot,vec3(1.0,0.09,0.017),chip);
 			c += hot * (streak * (0.49 + clean*1.65) + edge*0.45*coat);
 		}
+	}
+	// Short white feathers extend beyond the permanent fracture lip.
+	for (int i = 0; i < break_count; i++) {
+		vec3 rel = point-breaks[i].xyz;
+		float span = min(0.65,breaks[i].w*1.63);
+		if (length(rel) < span && UV.y < 1.5) {
+			float feather = splinter(rel,normalize(break_axis[i].xyz),span);
+			c += vec3(0.38,0.41,0.55)*feather;
+		}
+	}
+	if (shock > 0.0) {
+		float flash_line = splinter(point-impact,normalize(impact+vec3(0,0.27,0)),1.54);
+		c = mix(c,c*0.29,flash_line);
+		c += vec3(3.1,0.49,0.13)*flash_line*shock;
+		if (face >= fresh && UV.y > 1.5) c += vec3(1.0,0.14,0.03)*shock*(0.1+edge);
 	}
 	if (load_k > 0.0) {
 		vec3 rel = (MODEL_MATRIX*vec4(point,1.0)).xyz-touch;
