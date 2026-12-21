@@ -87,7 +87,11 @@ func check(sd: int, level: int, again: bool) -> float:
             if not p.is_finite() or not n.is_normalized():
                 problem(sd,level,"pin "+key)
                 continue
-            if engine.sites.visible(p+n*0.00055): valid=true
+            if not engine.sites.visible(p+n*0.00055): continue
+            if key in ["azurite_loom","malachite","druzy"]:
+                # Check that later deposits didn't hide this attachment.
+                if not engine.sites.visible(p+n*0.0001) or not engine.sites.visible(p+n*0.0015): continue
+            valid=true
         if not valid:
             hidden[key]=hidden.get(key,0)+1
             if hidden[key]<20: print("HIDDEN ",sd," / ",level," ",key)

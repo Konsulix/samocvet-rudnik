@@ -67,9 +67,14 @@ func deposit_pin(part: Batch, goal: Vector3) -> Array:
         var n := part.normals[i]
         var q := (part.positions[i]+part.positions[i+1]+part.positions[i+2])/3.0
         var score := 0.21*n.dot(VIEW)-q.distance_to(goal)+0.23*q.z
-        if score>best and n.dot(VIEW)>0.13 and visible(q+n*0.00052):
-            best=score
-            pin=[q,n]
+        if score<=best or n.dot(VIEW)<=0.13: continue
+        # A ray can escape through a hairline gap at a crossing of
+        # two strands. Prefer a point exposed from the surface through
+        # the small normal offset used by the card.
+        if not visible(q+n*0.00055): continue
+        if not visible(q+n*0.0001) or not visible(q+n*0.0015): continue
+        best=score
+        pin=[q,n]
     return pin
 
 # Aim through an interior point of a real facet. The fill of a partial
