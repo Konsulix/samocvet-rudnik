@@ -98,10 +98,13 @@ static func bind(root: Node3D, sd: int, draw: Dictionary, badges: Dictionary, gr
         choice=[center,radius*0.41,owner,[vs[first],mesh.normals[first]]]
     center = choice[0]
     owner = choice[2]
-    # Reserve the whole lunar sweep (1.66 + 0.27 Earth radii).
-    var scale_v := maxf(choice[1],radius*0.24)*(0.48 if index==6 else 0.71)
-    if pair: scale_v = choice[1]*0.50
-    if index==0: scale_v = choice[1]*0.70
+    # From about a third of the host to a quarter. Scale by measured
+    # clearance, including narrow windows, without a minimum size floor.
+    # The ring, Moon and flares reach 2.02, 1.93 and 1.42 radii.
+    var window_fraction := 0.48 if index==6 else 0.71
+    if pair: window_fraction = 0.50
+    if index==0: window_fraction = 0.70
+    var scale_v: float = choice[1]*window_fraction*0.75
     mat.set_shader_parameter("planet_noise",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("planet_id",index+1)
     mat.set_shader_parameter("planet_host",owner)
