@@ -99,7 +99,7 @@ box('Mortar',cx,cy+.79,cz-.07,.82,.86,.27)
 box('Sill',cx,-.242,cz+.12,.99,.094,.50,.017)
 box('Sill',cx,-.312,cz+.09,.866,.067,.37,.012)
 box('Night',cx,cy-.18,cz-.39,1.08,1.76,.04)
-turn('Moon',cx+.067,.468,cz-.29,[(i*.01,sqrt(max(.000001,.084**2-(i*.01-.084)**2))) for i in range(18)],24)
+turn('Moon',cx-.135,.279,cz-.29,[(i*.01,sqrt(max(.000001,.084**2-(i*.01-.084)**2))) for i in range(18)],24)
 hoop('Lead',cx,cy,cz,R-.01,.021,0,pi)
 hoop('Lead',cx,cy+.023,cz+.02,.136,.013)
 for i in [-1,1]:
@@ -120,6 +120,11 @@ for side in [-1,1]:
 for j in range(9):
     box('Ashlar',-1.10,-.62+j*.246,-.94,.37,.242,1.74,.026)
     box('Lintel',-1.08,-.62+j*.246,-.20,.34,.241,.34,.026)
+# Curved ribs of the vault crown the back wall.
+for i in range(15):
+    a = .12+i*(pi-.24)/14
+    box('Ashlar', .02+1.14*cos(a), .10+1.14*sin(a), -1.02, .285,.238,.32,.017,a)
+    box('Lintel', .02+.999*cos(a), .10+.999*sin(a), -.871, .063,.209,.118,.008,a)
 for x in [-.8,.26,1.39]:
     box('Timber',x,.04,-1.34,.08,2.4,.51,.008)
     for k in [-1,1]: box('Bronze',x+k*.030,.04,-1.078,.006,2.4,.01)
@@ -177,6 +182,12 @@ for i in range(16):
     rod('Copper',(x,Y+.74,z),(x,Y+.787,z),.009,n=6)
 turn('Bronze',X,Y,Z,[(.787,.099),(.80,.094),(.818,.068),(.835,.034),(.857,.023)])
 hoop('Brass',X,Y+.914,Z,.06,.009)
+for i in range(18):
+    a=tau*i/18
+    x,z=cos(a),sin(a)
+    for r1,h1,r2,h2 in [(.29,.616,.184,.662),(.184,.662,.111,.699)]:
+        rod('Bronze',(X+x*r1,Y+h1,Z+z*r1),(X+x*r2,Y+h2,Z+z*r2),.002,n=5)
+    rod('Brass',(X+x*.131,Y+.647,Z+z*.131),(X+x*.18,Y+.649,Z+z*.18),.004,n=5)
 # Vials of abrasive, ground stoppers and paper labels.
 def flask(x,y,z,r,h,mat):
     turn(mat,x,y,z,[(0,.86*r),(.032*h,r),(.55*h,r),(.607*h,.94*r),

@@ -659,7 +659,7 @@ func _light_bench(w: Node3D) -> void:
 		lamp.basis = Basis.looking_at(Vector3(0.13,0.12,0.48) - lamp.position)
 		lamp.spot_range = 3.2 if _vault else 2.6
 		if _vault:
-			lamp.light_specular = 0.22
+			lamp.light_specular = 0.045
 			lamp.shadow_bias = 0.032
 			lamp.shadow_blur = 0.6
 		lamp.spot_angle = 49.0 if _vault else 40.0
@@ -764,7 +764,7 @@ func _light_work(dt: float) -> void:
 	var reveal := smoothstep(0.0, 0.66, _final)
 	var strike := _pressure if not _over else 0.0
 	var energy := 1.86 if _alpine else 6.35*flame
-	if _vault: energy = 3.8 * flame
+	if _vault: energy = 3.05 * flame
 	if _grotto: energy = 8.2 + 0.52*sin(1.7*_elapsed)
 	_task_light.light_energy = energy * (1.0 - 0.94*reveal)
 	if _fill: _fill.light_energy = (1.57 if _vault else 1.24) * (1.0 - 0.88*reveal)
@@ -773,7 +773,7 @@ func _light_work(dt: float) -> void:
 	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
 	_bounce.light_energy = 0.027 + 0.102*strike + reveal*0.75
 	if _room:
-		if _vault: _vault.follow(_cam, flame)
+		if _vault: _vault.follow(_cam, flame, _elapsed)
 		if _over: _room.set_shader_parameter("reveal", reveal)
 
 func _build_scene() -> void:
@@ -2106,12 +2106,16 @@ func _draw_grade(seal: Control, grade: String) -> void:
 	var ink := Color("#972e1c") if _ledger else Color(GRADE_COL[grade])
 	if not _ledger:
 		seal.draw_circle(c,43,Color("#051318"),true,-1,true)
+		for i in 64:
+			var dir := Vector2.from_angle(TAU*i/64)
+			seal.draw_line(c+dir*40,c+dir*46,Color(ink,0.42),0.7,true)
 		for i in 16:
 			var d := Vector2.from_angle(TAU*i/16)
 			var n := d.orthogonal()
-			var peak := c + d*(58 if i%2 == 0 else 49)
+			var peak := c + d*(54 if i%2 == 0 else 46)
 			var base := c + d*37
-			seal.draw_colored_polygon(PackedVector2Array([peak,base+n*8,base]),ink)
+			var tint := ink.lerp(Color("#fff2c9"), 0.46+0.38*d.dot(Vector2(-0.75,-0.65)))
+			seal.draw_colored_polygon(PackedVector2Array([peak,base+n*8,base]),tint)
 			seal.draw_colored_polygon(PackedVector2Array([peak,base,base-n*8]),ink.darkened(0.48))
 	else:
 		seal.draw_arc(c,49,0,TAU,92,ink,2.4,true)
@@ -2170,7 +2174,7 @@ func _show_appraisal(g: String, old: int, pull: Tween) -> void:
 	seal.position = Vector2(vs.x*(0.253 if _ledger else 0.5), y+(142 if _ledger else 79))-seal.pivot_offset
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seal.draw.connect(_draw_grade.bind(seal,g))
-	seal.scale = Vector2.ONE*1.31
+	seal.scale = Vector2.ONE*(1.28 if _ledger else 1.14)
 	seal.rotation = -0.38
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
@@ -2179,7 +2183,8 @@ func _show_appraisal(g: String, old: int, pull: Tween) -> void:
 	val.text = UI.coins(old)
 	for element: Control in [page,_group_l,_flow_l,val]:
 		element.modulate.a = 0.0
-		pull.tween_property(element,"modulate:a",1.0,0.29).set_delay(0.35)
+		var lag := 0.63 if element == _group_l and not _ledger else 0.35
+		pull.tween_property(element,"modulate:a",1.0,0.29).set_delay(lag)
 	await get_tree().create_timer(0.5).timeout
 	var stw := seal.create_tween().set_parallel()
 	stw.tween_property(seal, "modulate:a", 1.0, 0.1)

@@ -5,20 +5,21 @@ const WICK := Vector3(-0.425, 0.379, -0.70)
 const PATINA := {
 	"Lead": ["#38373a", 0.64, 0.42], "Ashlar": ["#978475", 0, 0.94],
 	"Mortar": ["#2b2827", 0, 1], "Lintel": ["#ac9783", 0, 0.77],
-	"Sill": ["#998975", 0, 0.66], "Timber": ["#714635", 0, 0.56],
-	"Burl": ["#bc7952", 0, 0.55], "Paper": ["#977552", 0, 0.75],
+	"Sill": ["#998975", 0, 0.66], "Timber": ["#512d1c", 0, 0.56],
+	"Burl": ["#754836", 0, 0.55], "Paper": ["#977552", 0, 0.75],
 	"Brass": ["#ffb553", 0.84, 0.26], "Bronze": ["#ad6530", 0.74, 0.34],
 	"Copper": ["#bc602e", 0.78, 0.32], "Binding": ["#793827", 0, 0.62],
 	"Jade": ["#0b433d", 0.24, 0.13], "Amber": ["#692515", 0.29, 0.14],
 	"Quartz": ["#adbcca", 0.34, 0.21], "Cork": ["#bc8558", 0, 0.84]
 }
 const GLOW := {
-	"Moon": ["#99f5ff", 1.1], "Night": ["#216480", 0.41],
-	"Wick": ["#ffaf36", 8.0], "Enamel": ["#eb8b38", 0.74]
+	"Moon": ["#99f5ff", 0.94],
+	"Enamel": ["#eb8b38", 0.74]
 }
 
 var _lens := Camera3D.new()
 var _composite: ShaderMaterial
+var _flame := ShaderMaterial.new()
 var _source := OmniLight3D.new()
 
 func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
@@ -32,6 +33,19 @@ func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
 	add_child(vault)
 	for prop: MeshInstance3D in vault.find_children("*", "MeshInstance3D", true, false):
 		var id := String(prop.name)
+		if id in ["Chimney", "Wick", "Night", "Moon"]:
+			prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if id == "Wick":
+			_flame.shader = load("res://shaders/lap_lantern.gdshader")
+			_flame.set_shader_parameter("origin", WICK)
+			prop.material_override = _flame
+			continue
+		if id == "Night":
+			var night := ShaderMaterial.new()
+			night.shader = load("res://shaders/lap_moonlight.gdshader")
+			night.set_shader_parameter("cloud", load("res://assets/textures/dark_rock/dark_rock_diff_1k.jpg"))
+			prop.material_override = night
+			continue
 		var m := StandardMaterial3D.new()
 		if id in PATINA:
 			var p: Array = PATINA[id]
@@ -47,9 +61,6 @@ func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
 			m.emission_enabled = true
 			m.emission = Color(GLOW[id][0])
 			m.emission_energy_multiplier = GLOW[id][1]
-			if id == "Night":
-				m.emission_texture = load("res://assets/textures/dark_rock/dark_rock_diff_1k.jpg")
-				m.emission_energy_multiplier = 1.65
 		elif id == "Chimney":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.albedo_color = Color("#ffa54336")
@@ -57,8 +68,6 @@ func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
 			m.rim_enabled = true
 			m.rim = 0.92
 			m.rim_tint = 0.78
-		if id in ["Chimney", "Wick", "Night", "Moon"]:
-			prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		prop.material_override = m
 	_source.position = WICK
 	_source.light_color = Color("#ffb45c")
@@ -70,7 +79,7 @@ func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
 	var moon := OmniLight3D.new()
 	moon.position = Vector3(0.82, 0.51, -1.58)
 	moon.light_color = Color("#42bfff")
-	moon.light_energy = 0.23
+	moon.light_energy = 0.43
 	moon.omni_attenuation = 1.1
 	moon.omni_range = 2.6
 	add_child(moon)
@@ -80,13 +89,13 @@ func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
 	bounce.light_energy = 0.30
 	add_child(bounce)
 
-func follow(cam: Camera3D, flame: float) -> void:
+func follow(cam: Camera3D, flame: float, elapsed: float) -> void:
+	_flame.set_shader_parameter("age", elapsed)
 	_lens.transform = cam.transform
 	_lens.set_frustum(cam.size, cam.frustum_offset, cam.near, cam.far)
 	_lens.h_offset = cam.h_offset
 	_lens.v_offset = cam.v_offset
-	_source.light_energy = 0.18 * flame
+	_source.light_energy = 0.121 * flame
 	_composite.set_shader_parameter("wick", cam.unproject_position(WICK) / Vector2(size))
 	_composite.set_shader_parameter("window", cam.unproject_position(Vector3(0.84, 0.48, -1.84)) / Vector2(size))
 	_composite.set_shader_parameter("flame", flame)
-
