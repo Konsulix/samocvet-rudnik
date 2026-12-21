@@ -5,6 +5,7 @@ extends RefCounted
 const Scan := preload("res://scripts/astra/skull_scan.gd")
 const Growth := preload("res://scripts/astra/skull_growth.gd")
 const STEPS := 12
+var indices := PackedInt32Array()
 var mesh := preload("res://scripts/astra/batch.gd").new()
 var rng := RandomNumberGenerator.new()
 var best := -INF
@@ -27,7 +28,7 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray) -> void:
     for i in scan.verts.size():
         var p := scan.verts[i]
         var n := scan.normals[i]
-        if bed[i]>0.64 or light[2*i]<122: continue
+        if light[2*i]<122: continue
         if Vector3(absf(p.x),p.y,p.z).distance_to(socket)<radius*1.05: continue
         # The mask wraps the temples before crossing the bridge.
         var u := (0.67-p.y)/1.20 if mount else (p.z+0.725)/1.40
@@ -38,6 +39,7 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray) -> void:
         elif p.z > socket.z-0.065+0.11*k or (bird and p.z>socket.z-0.06): continue
         var cell := Vector3i((p/spacing).floor())
         if not rear.has(cell): rear[cell] = i
+        if bed[i]>0.64: continue
         if u>k*(0.31 if bird else 0.46)+0.074+0.10*brow: continue
         if not cells.has(cell) or light[2*i]>light[2*int(cells[cell])]: cells[cell] = i
     # Even a tiny remnant on a very narrow skull gets a few coverts.
@@ -54,7 +56,7 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray) -> void:
         var n := (scan.normals[i]*0.55+coat.normalized()).normalized()
         var flow := Vector3(side*1.07,-0.82,-0.56) if mount else Vector3(0.28*side,-0.32,-1.0)
         var along := flow.slide(n)
-        if along.length_squared()<0.02: along = Vector3.DOWN.slide(n)
+        if along.length_squared()<0.02: along = Vector3.RIGHT.slide(n) if absf(n.y)>0.8 else Vector3.DOWN.slide(n)
         along = along.normalized().rotated(n,rng.randf_range(-0.19,0.19))
         var length := (0.11+0.20*back+0.17*k)*rng.randf_range(0.81,1.21)
         if bird: length *= 0.75
@@ -107,5 +109,3 @@ func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,back: float) -
         for col in 2:
             var a := start+3*(j-1)+col
             indices.append_array(PackedInt32Array([a,a+3,a+1,a+1,a+3,a+4]))
-
-var indices := PackedInt32Array()

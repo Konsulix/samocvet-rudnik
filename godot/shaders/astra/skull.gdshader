@@ -50,6 +50,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     if (attr.r < 0.045) return vec3(0.005,0.003,0.004);
     // A lateral view can see through both orbits on thin bird scans.
     // Recess the opposite wall in shadow, switching sides with the viewer.
+    float socket_shadow = 0.0;
     if (orbit.w>0.0) {
         vec3 q = to_scan*site;
         vec3 look = to_scan*normalize(local_eye);
@@ -57,10 +58,16 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         float depth = orbit.x-sign(side)*q.x;
         vec2 mouth = q.yz+look.yz*max(0.0,depth)/max(0.22,abs(side));
         float radius = min(length(mouth-orbit.yz),length(q.yz-orbit.yz))/orbit.w;
-        float near_wall = smoothstep(0.31,1.04,sign(side)*q.x/orbit.x);
+        float rim_depth = orbit.x>0.15 ? 0.61 : 1.0;
+        float near_wall = smoothstep(0.74,1.59,sign(side)*q.x/(orbit.x*rim_depth));
         float cavity = (1.0-smoothstep(1.13,1.57,radius))*(1.0-near_wall)*smoothstep(0.23,0.67,abs(side));
-        if (cavity>0.98) return vec3(0.004,0.002,0.007);
-        attr.r *= 1.0-cavity;
+        // Suppress light on the inward-facing rim as well, even when
+        // the eye is shallow relative to the width of the casque.
+        float inward = 1.0-smoothstep(-0.15,0.42,sign(side)*(to_scan*axis).x);
+        cavity = max(cavity,inward*(1.0-smoothstep(0.94,1.36,radius))*smoothstep(0.33,0.76,abs(side)));
+        socket_shadow = cavity;
+        if (cavity>0.97) return vec3(0.009,0.006,0.014)*(0.4+attr.r);
+        attr.r *= 1.0-0.96*cavity;
     }
     float sky = attr.r;
     float ridge = attr.g;
@@ -245,7 +252,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     float depth = 0.045+0.085*ore;
     vec3 inner = site + depth*ray;
     float dist = length(inner-heart);
-    float skin = (1.0-smoothstep(0.16,0.70,root))*(1.0-0.60*tooth);
+    float skin = (1.0-socket_shadow)*(1.0-smoothstep(0.16,0.70,root))*(1.0-0.60*tooth);
     float transmission = skin*(0.46+0.54*sky)*(1.0-0.46*pit);
     if (echo==1) {
         // The second, weaker beat follows the first out of the marrow.

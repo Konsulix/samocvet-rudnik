@@ -65,6 +65,14 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "twins": _twins()
         "halo": _halo()
     if g.beast in ["raven","hornbill","spoonbill"]: _bill()
+    if g.beast=="triceratops":
+        # The edge of the shield is thin. Carry a tapering mineralised
+        # split in from its rim across the broad face of the frill.
+        for j in 8:
+            var t := j/7.0
+            var p := Vector3(hand*(0.30-0.09*t+_f(-0.02,0.02)),0.08-0.16*t,-0.62+0.38*t)
+            var r := lerpf(0.047,0.009,t)*_f(0.75,1.21)
+            _brush("cranium",p,Vector3(hand,0.81,-0.64),r,r*_f(1.38,2.52),6,0.77)
     if g.iris: _sockets()
     if g.maw: _mouth()
     if g.crystal_teeth: _teeth()
@@ -296,8 +304,8 @@ func _teeth() -> void:
                 if not top:
                     p = HINGE+opened*(p-HINGE)
                     axis = opened*axis
-                var radius := _f(0.024,0.032) if i<3 else _f(0.030,0.039)
-                var length := _f(0.112,0.148) if top else _f(0.085,0.117)
+                var radius := _f(0.022,0.028) if i<3 else _f(0.028,0.036)
+                var length := _f(0.105,0.137) if top else _f(0.082,0.108)
                 if i==2: length *= 1.22
                 var gem := _brush("cranium" if top else "mandible",p,axis,radius,length,2,0.63)
                 if i==broken: gem.impact(3,VIEW)
@@ -378,10 +386,11 @@ func _fringe() -> void:
         var scan: Scan = parts[key]
         var bed: PackedFloat32Array = crust[key]
         for i in bed.size():
-            if bed[i]<0.082 or bed[i]>0.60 or r.randf()>0.44: continue
+            if bed[i]<0.16 or bed[i]>0.64 or r.randf()>0.39: continue
             var normal := scan.normals[i]
             if normal.length_squared()<0.5: continue
-            var rad := r.randf_range(0.006,0.018)*size_k
+            var rad := r.randf_range(0.005,0.016)*size_k
+            bed[i] = maxf(0.35,bed[i])
             _point(scan.verts[i],normal+Vector3.UP*0.26,rad,rad*r.randf_range(0.86,1.98))
             emitted += 1
             if emitted>=145: return
