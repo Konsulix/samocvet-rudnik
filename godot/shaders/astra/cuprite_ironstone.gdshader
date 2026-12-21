@@ -1,0 +1,80 @@
+shader_type spatial;
+render_mode cull_back, specular_schlick_ggx;
+
+uniform sampler2D sand : repeat_enable, filter_linear_mipmap;
+uniform sampler2D rift : repeat_enable, filter_linear_mipmap;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform mat3 strata;
+uniform vec3 heart;
+uniform vec3 crust;
+uniform vec2 shear;
+uniform float phase;
+uniform vec4 pads[14];
+uniform bool tide;
+uniform float cycle;
+
+#include "res://shaders/astra/cuprite_contact.gdshaderinc"
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
+
+varying vec3 site;
+varying vec3 plane;
+varying float shade;
+
+void vertex() {
+    site = VERTEX;
+    plane = strata*NORMAL;
+    shade = 1.;
+    for (int i=0; i<14; i++) {
+        vec4 s = pads[i];
+        if (s.w<=0.) break;
+        shade = min(shade,smoothstep(0.13,1.23,distance(VERTEX,s.xyz)/s.w));
+    }
+}
+
+vec3 stone_texture(sampler2D source, vec3 pos, vec3 w) {
+    return texture(source,pos.zy).rgb*w.x + texture(source,pos.xz).rgb*w.y
+        + texture(source,pos.xy).rgb*w.z;
+}
+
+void fragment() {
+    vec3 p = strata*site;
+    vec3 q = p+phase;
+    vec3 w = pow(abs(plane),vec3(3.1));
+    w /= max(0.001,dot(w,vec3(1.0)));
+    vec3 rock = stone_texture(sand,q*0.68,w);
+    vec3 r = stone_texture(rift,q*0.46+rock.r*0.013,w);
+    vec3 gravel = stone_texture(sand,p.zyx*2.83+0.5,w.zyx);
+    vec2 uv = vec2(p.x-0.58*p.z,0.78*p.y+0.71*p.z);
+    vec3 bump = texture(grain,uv*1.63+phase).xyz-0.5;
+
+    float bed = -p.y;
+    float slice = p.y+dot(p.xz,shear)+0.085*(rock.r-0.43)+0.031*(gravel.g-0.45);
+    float seam = abs(sin(7.7*slice+phase));
+    float crack = 1.0-smoothstep(0.0,0.159,seam);
+    float join = 1.0-smoothstep(0.022,0.066,abs(seam-0.241));
+    float rust = smoothstep(0.2,0.82,r.r+0.71*(rock.g-0.44)+0.58*(gravel.b-0.45));
+    float grit = dot(gravel,vec3(0.4,0.45,0.15));
+    float dirt = clamp(COLOR.r*0.72+rust*0.59+crack*0.39-0.11,0.,1.);
+    vec3 albedo = mix(heart,crust,dirt);
+    albedo *= mix(vec3(0.53,0.47,0.41),vec3(1.15,1.1,1.04),rust);
+    albedo += vec3(0.095,0.069,0.04)*join*rust;
+    float contrast = 1.39*rock.r+0.97*r.g+0.71*grit-0.64;
+    float ao = separation(site,-1);
+    float shadow = (1.-shade)*0.88;
+    float occlusion = (0.18+0.82*ao)*(1.-shadow);
+    float cavity = smoothstep(0.19,0.54,0.43*rock.r+0.57*r.g);
+    float value = clamp(contrast,0.29,1.68)*mix(0.53,1.0,cavity)*(1.0-0.54*crack);
+    if (limonite) {
+        stain_rock(bed,ao,shadow,crack,rock,grit,cavity,join,rust,albedo,value);
+    }
+    NORMAL = normalize(NORMAL+mat3(MODELVIEW_MATRIX)*vec3(bump.xy,bump.x-bump.y)*0.56/
+        length(MODELVIEW_MATRIX[0].xyz));
+    ALBEDO = albedo*occlusion*value;
+    ROUGHNESS = 0.91;
+    SPECULAR = 0.12;
+    if (tide) {
+        float t = fract(cycle+TIME*0.235);
+        float heat = 1.0-smoothstep(0.0,0.18,abs(t-0.17));
+        EMISSION = vec3(0.169,0.014,0.002)*heat*(1.-ao)*cavity;
+    }
+}
