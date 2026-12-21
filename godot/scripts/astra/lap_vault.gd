@@ -1,19 +1,19 @@
 extends SubViewport
 ## The far side of the bench. Render through the same shifted lens, so that
 ## defocus, dust and the final rays can be composited behind the machine.
-const WICK := Vector3(-0.464, 0.317, -0.73)
+const WICK := Vector3(-0.425, 0.379, -0.70)
 const PATINA := {
 	"Lead": ["#38373a", 0.64, 0.42], "Ashlar": ["#978475", 0, 0.94],
 	"Mortar": ["#2b2827", 0, 1], "Lintel": ["#ac9783", 0, 0.77],
 	"Sill": ["#998975", 0, 0.66], "Timber": ["#714635", 0, 0.56],
-	"Burl": ["#bc7952", 0, 0.55], "Paper": ["#aa8962", 0, 0.75],
+	"Burl": ["#bc7952", 0, 0.55], "Paper": ["#977552", 0, 0.75],
 	"Brass": ["#ffb553", 0.84, 0.26], "Bronze": ["#ad6530", 0.74, 0.34],
 	"Copper": ["#bc602e", 0.78, 0.32], "Binding": ["#793827", 0, 0.62],
 	"Jade": ["#0b433d", 0.24, 0.13], "Amber": ["#692515", 0.29, 0.14],
 	"Quartz": ["#adbcca", 0.34, 0.21], "Cork": ["#bc8558", 0, 0.84]
 }
 const GLOW := {
-	"Moon": ["#99f5ff", 1.1], "Night": ["#216480", 0.84],
+	"Moon": ["#99f5ff", 1.1], "Night": ["#216480", 0.41],
 	"Wick": ["#ffaf36", 8.0], "Enamel": ["#eb8b38", 0.74]
 }
 
@@ -47,9 +47,12 @@ func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
 			m.emission_enabled = true
 			m.emission = Color(GLOW[id][0])
 			m.emission_energy_multiplier = GLOW[id][1]
+			if id == "Night":
+				m.emission_texture = load("res://assets/textures/dark_rock/dark_rock_diff_1k.jpg")
+				m.emission_energy_multiplier = 1.65
 		elif id == "Chimney":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.albedo_color = Color("#ffb8571d")
+			m.albedo_color = Color("#ffa54336")
 			m.roughness = 0.16
 			m.rim_enabled = true
 			m.rim = 0.92
@@ -67,17 +70,22 @@ func build(env: Environment, post: ShaderMaterial, density: Vector2i) -> void:
 	var moon := OmniLight3D.new()
 	moon.position = Vector3(0.82, 0.51, -1.58)
 	moon.light_color = Color("#42bfff")
-	moon.light_energy = 0.61
+	moon.light_energy = 0.23
 	moon.omni_attenuation = 1.1
 	moon.omni_range = 2.6
 	add_child(moon)
+	var bounce := DirectionalLight3D.new()
+	bounce.rotation = Vector3(-0.49, -0.67, 0)
+	bounce.light_color = Color("#ffcb85")
+	bounce.light_energy = 0.30
+	add_child(bounce)
 
 func follow(cam: Camera3D, flame: float) -> void:
 	_lens.transform = cam.transform
 	_lens.set_frustum(cam.size, cam.frustum_offset, cam.near, cam.far)
 	_lens.h_offset = cam.h_offset
 	_lens.v_offset = cam.v_offset
-	_source.light_energy = 1.18 * flame
+	_source.light_energy = 0.18 * flame
 	_composite.set_shader_parameter("wick", cam.unproject_position(WICK) / Vector2(size))
 	_composite.set_shader_parameter("window", cam.unproject_position(Vector3(0.84, 0.48, -1.84)) / Vector2(size))
 	_composite.set_shader_parameter("flame", flame)

@@ -145,7 +145,10 @@ for y in [-.44,-.103]:
     box('Bronze',0,y-.019,-.462,3.1,.01,.017)
 # A turned brass student lamp with oil reservoir, wick wheel, fluted chimney,
 # embossed copper shade, vents, a hanging ring and two wire stays.
-X,Y,Z = -.464,-.103,-.73
+X,Y,Z = -.425,-.041,-.70
+for i in range(2):
+    box('Binding',X,-.088+i*.031,Z,.415,.031,.405,.005)
+    box('Paper',X,-.088+i*.031,Z+.008,.403,.020,.405,.002)
 turn('Bronze',X,Y,Z,[(0,.170),(.01,.177),(.03,.175),(.036,.16),(.055,.159),(.061,.139),
     (.08,.11),(.093,.08),(.127,.072),(.142,.088),(.155,.131),(.184,.15),
     (.217,.157),(.244,.15),(.276,.119),(.284,.083),(.297,.072),(.337,.071)])
@@ -181,25 +184,29 @@ def flask(x,y,z,r,h,mat):
     band('Bronze',x,y+h*.782,z,r*.44,h*.032,16)
     rod('Cork',(x,y+h*.88,z),(x,y+h,z),r*.355,r*.405,12)
     band('Paper',x,y+h*.18,z,r*1.025,h*.263,16)
+    for j in range(7):
+        a = j*.21-.76
+        start = (x+sin(a)*r*1.04,y+h*.306,z+cos(a)*r*1.04)
+        rod('Binding',start,(start[0]+.002,start[1]+h*rand(.013,.066),start[2]),.002,n=4)
     for t in [.18,.421]:
         band('Bronze',x,y+h*t,z,r*1.035,h*.018,16)
 
-for x,z,r,h,m in [(.097,-.845,.105,.375,'Amber'),(.296,-.873,.07,.29,'Jade'),
-    (.011,-.606,.048,.172,'Jade'),(.57,-.864,.085,.38,'Jade'),(.84,-.816,.099,.445,'Amber'),
-    (.723,-.64,.064,.209,'Amber'),(.931,-.562,.067,.27,'Jade'),(-.786,-.71,.075,.29,'Amber')]:
-    flask(x,Y,z,r,h,m)
+for x,z,r,h,m in [(.097,-.845,.105,.375,'Amber'),(.238,-.873,.061,.335,'Jade'),
+    (.011,-.606,.048,.172,'Jade'),(.677,-.93,.071,.32,'Jade'),(.89,-.816,.099,.395,'Amber'),
+    (.751,-.64,.061,.209,'Amber'),(.931,-.562,.067,.27,'Jade'),(-.786,-.71,.075,.29,'Amber')]:
+    flask(x,-.103,z,r,h,m)
 # Pair of brass dividers and little rock-crystal points.
 for side in [-1,1]:
-    rod('Brass',(.736,.445,-.581),(.736+side*.116,Y,-.581),.014,.0025)
+    rod('Brass',(.736,.445,-.581),(.736+side*.116,-.103,-.581),.014,.0025)
 hoop('Brass',.736,.443,-.581,.038,.009)
 rod('Bronze',(.658,.224,-.58),(.814,.224,-.58),.006)
 for base in [-.71,.415,.94]:
     for i in range(11):
         x,z=base+rand(-.093,.093),rand(-.646,-.54)
         h=rand(.03,.155)
-        mid=(x+rand(-.04,.04),Y+h*.78,z)
-        rod('Quartz',(x,Y,z),mid,.032,.024,6)
-        rod('Quartz',mid,(mid[0]+.003,Y+h,z),.024,.001,6)
+        mid=(x+rand(-.04,.04),-.103+h*.78,z)
+        rod('Quartz',(x,-.103,z),mid,.032,.024,6)
+        rod('Quartz',mid,(mid[0]+.003,-.103+h,z),.024,.001,6)
 # Planar UVs for timber and stone. Draw in batches by finish.
 triangles=0
 for name,bm in groups.items():

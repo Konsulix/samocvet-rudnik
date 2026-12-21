@@ -646,7 +646,11 @@ func _light_bench(w: Node3D) -> void:
 		var lamp := SpotLight3D.new()
 		lamp.position = Vault.WICK if _vault else Vector3(-0.59, 1.18, 0.24)
 		lamp.basis = Basis.looking_at(Vector3(0.13,0.12,0.48) - lamp.position)
-		lamp.spot_range = 3.2
+		lamp.spot_range = 3.2 if _vault else 2.6
+		if _vault:
+			lamp.light_specular = 0.22
+			lamp.shadow_bias = 0.032
+			lamp.shadow_blur = 0.6
 		lamp.spot_angle = 49.0 if _vault else 40.0
 		lamp.spot_angle_attenuation = 1.65
 		lamp.light_color = Color("#ffbc78")
@@ -656,6 +660,7 @@ func _light_bench(w: Node3D) -> void:
 			lamp.basis = Basis.looking_at(Vector3(0,0.12,0.55) - lamp.position)
 		_task_light = lamp
 	_task_light.shadow_enabled = true
+	if _vault: _task_light.shadow_opacity = 0.92
 	w.add_child(_task_light)
 	_rim = DirectionalLight3D.new()
 	_rim.rotation = Vector3(-0.55, -0.75, 0) if _alpine else Vector3(-0.37, 2.32, 0)
@@ -663,7 +668,7 @@ func _light_bench(w: Node3D) -> void:
 	w.add_child(_rim)
 	if not _alpine:
 		_fill = DirectionalLight3D.new()
-		_fill.rotation = Vector3(-0.47, -0.68, 0)
+		_fill.rotation = Vector3(-0.61, -0.72, 0) if _vault else Vector3(-0.47, -0.68, 0)
 		_fill.light_color = Color("#ffc58e")
 		if _grotto:
 			_fill.light_color = Color("#ffe4c5")
@@ -687,6 +692,11 @@ func _light_bench(w: Node3D) -> void:
 			finish.albedo_color = Color("#d4d8df")
 			finish.roughness = 0.53
 		else:
+			if _vault:
+				finish.albedo_color = Color("#d0bbb4")
+				finish.roughness = 0.89
+				finish.metallic = 0.0
+				finish.metallic_specular = 0.12
 			finish.albedo_texture = _bench_finish
 			finish.uv1_scale = Vector3(0.73, 0.65, 1)
 			finish.uv1_offset = Vector3(0.13, 0.16, 0)
@@ -709,10 +719,20 @@ func _light_bench(w: Node3D) -> void:
 	table.material_override = finish
 	w.add_child(table)
 
+# A slow shift of viewpoint while comparing the samples. The cutting
+# reference stays fixed even if the player chooses during this movement.
+func _survey() -> Transform3D:
+	var look := Vector3(0, 0.23, 0.36)
+	var orbit := Basis(Vector3.UP, 0.092*sin(_elapsed*0.68) - 0.022)
+	return Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), look + orbit*(CAM_POS - look))
+
 # Orbit the real lens round the resting stone. Rotating its basis and
 # origin together keeps this point fixed in the off-axis frustum.
 func _track_cut() -> void:
-	if not _room or _choosing: return
+	if not _room: return
+	if _choosing:
+		if _vault: _cam.transform = _survey()
+		return
 	var approach := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
 	var k := approach * (1.0 - smoothstep(0.0, 0.68, _final))
 	var yaw := (0.325 if _alpine else 0.087) * k
@@ -720,8 +740,12 @@ func _track_cut() -> void:
 	if _grotto:
 		yaw = 0.17 * k
 		pitch = -0.085 * k
+	if _vault:
+		yaw = 0.119 * k
+		pitch = -0.057 * k
 	var orbit := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
-	_cam.transform = Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), _stone_at + orbit * (CAM_POS - _stone_at))
+	var end := Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), _stone_at + orbit * (CAM_POS - _stone_at))
+	_cam.transform = _survey().interpolate_with(end, approach) if _vault else end
 
 func _light_work(dt: float) -> void:
 	_elapsed += dt
@@ -729,10 +753,10 @@ func _light_work(dt: float) -> void:
 	var reveal := smoothstep(0.0, 0.66, _final)
 	var strike := _pressure if not _over else 0.0
 	var energy := 1.86 if _alpine else 6.35*flame
-	if _vault: energy = 9.0 * flame
+	if _vault: energy = 3.8 * flame
 	if _grotto: energy = 8.2 + 0.52*sin(1.7*_elapsed)
 	_task_light.light_energy = energy * (1.0 - 0.94*reveal)
-	if _fill: _fill.light_energy = 1.24 * (1.0 - 0.88*reveal)
+	if _fill: _fill.light_energy = (1.57 if _vault else 1.24) * (1.0 - 0.88*reveal)
 	_rim.light_energy = (0.59 if _alpine else 1.12) * (1.0 - 0.86*reveal)
 	_bounce.position = _holder.position + Vector3(0, 0.012, 0.036)
 	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
@@ -2295,6 +2319,7 @@ func _start_cutting() -> void:
 	_goal = Quaternion.IDENTITY
 	var tw := create_tween()
 	var f0 := _frame_now()
+	if _vault: _cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS), CAM_POS)
 	var f1 := _frame_of(FRAME_CUT)
 	# Interpolate one projected point, rather than both ends of a crop:
 	# the crystal no longer sweeps out of frame behind the gauge.
