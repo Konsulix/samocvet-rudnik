@@ -30,6 +30,7 @@ void fragment() {
 		room *= 1.0 - 0.30 * focus;
 		room += vec3(1.0, 0.52, 0.13) * light * light * (flame - 0.82);
 	}
-	room *= mix(vec3(1.0), vec3(0.115, 0.135, 0.21), reveal);
+	vec3 dusk = alpine ? vec3(0.085, 0.28, 0.45) : vec3(0.30, 0.23, 0.33);
+	room *= mix(vec3(1.0), dusk, reveal);
 	COLOR = vec4(room, 1.0);
 }

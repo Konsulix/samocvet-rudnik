@@ -1086,14 +1086,15 @@ func _process(dt: float) -> void:
 	var ak := 0.35 + 0.65 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)) if (_left.size() > 1 and not _over) else 0.0
 	for ar in _arrows: ar.modulate.a = move_toward(ar.modulate.a, ak, dt * 4.0)
 	if _diag: _diag.queue_redraw()
+	_rays.queue_redraw()
 	if _over:
 		# the finished gem off the wheel: up, its table to the player, turning slowly, the rays behind it
 		_final += dt
 		var lift := smoothstep(0.0, 0.68, _final)
 		var present := smoothstep(0.14, 0.84, _final)
-		_holder.position = _lift_from.lerp(_stone_at + Vector3(0, 0.122, 0), lift)
+		_holder.position = _lift_from.lerp(_stone_at + Vector3(0, 0.157, 0), lift)
 		_holder.scale = Vector3.ONE * lerpf(1.0, _inspection_scale, present)
-		var dst := Vector2(_vs().x * 0.5, _vs().y * 0.365)
+		var dst := Vector2(_vs().x * 0.5, (_vs().y - 246.0) * 0.5)
 		_set_frame(float(FRAME_CUT[0]), _base_point(_holder.position), _inspection_from.lerp(dst, lift))
 		var tilt := 1.12 + 0.15 * sin(_final * 1.53)
 		var yaw := 0.34 * sin(_final * 1.78)
@@ -1101,7 +1102,6 @@ func _process(dt: float) -> void:
 		if _film_mat: _film_mat.set_shader_parameter("spin", _crank * R_OUT)
 		if _bgt and not _room: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
 		_mat.set_shader_parameter("sweep", smoothstep(0.7,1.58,_final))
-		_rays.queue_redraw()
 		_glints.queue_redraw()
 	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
@@ -1746,13 +1746,73 @@ func _close_pressed() -> void:
 	_quit_at = now
 	_pop("Tap ✕ again to stop", Kit.CREAM)
 
-## Soft light behind the crown, tapering to the edge of the painted bench.
+# Motes in the light behind the lap. Keep their clock separate from
+# the timing gauge, whose speed varies by stone and streak.
+func _draw_air() -> void:
+	var vs := _vs()
+	var focus := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
+	var span := lerpf(vs.y - 410, vs.y * 0.88, focus)
+	var source := Vector2(vs.x * (0.87 if _alpine else 0.25), span * (0.18 if _alpine else 0.34))
+	var hue := Color("#fff9d8") if _alpine else Color("#ffb951")
+	for i in 29:
+		var age := fposmod(_elapsed * (0.07 + (i % 5) * 0.011) + i * 0.619, 1.0)
+		var dist := fposmod(i*0.4283 + age * 0.12, 1.0)
+		var p := source + Vector2(vs.x * dist * (-1 if _alpine else 1), span * 0.32 * dist)
+		p += Vector2(9.0*sin(i + age*6.0), 55*sin(i*1.72) - 70*age)
+		var shine := sin(PI*age) * (0.55 + 0.45*sin(_elapsed*2.7 + i*1.6))
+		if i % 4 == 0:
+			_rays.draw_texture_rect(FxLayer.puff(), Rect2(p - Vector2.ONE*6, Vector2.ONE*12), false, Color(hue, shine*0.45))
+		_rays.draw_circle(p, 0.62 + 0.7*shine, Color(hue, shine*0.75), true, -1.0, true)
+
+# Two armillary rings catch the returning sun. All their lines are
+# behind the real mesh, including on incomplete and asymmetric cuts.
+func _draw_orbits(c: Vector2, k: float) -> void:
+	var radius := minf(_vs().x*0.395, (_vs().y-462.0)*0.41) * k
+	var accent := Color("#ffd688")
+	var arc := smoothstep(0.52, 1.45, _final)
+	if arc < 0.01: return
+	for ring in 2:
+		var a := PI*ring - PI*0.5 - 0.14*_final
+		_rays.draw_arc(c,radius + ring*6,a,a + TAU*arc,112,Color(accent,0.46*arc),1.1,true)
+		var axis := Vector2.from_angle(0.41 - 0.84*ring + 0.09*_final)
+		var path := PackedVector2Array()
+		for n in 97:
+			var u := TAU*n/96.0
+			path.append(c + radius*(1.55*cos(u)*axis + 0.48*sin(u)*axis.orthogonal()))
+		_rays.draw_polyline(path,Color("#88dcff",0.46*arc),1.2,true)
+	for j in 48:
+		var d := Vector2.from_angle(j*TAU/48.0 + _final*0.13)
+		var p := c + d*(radius+3.0)
+		_rays.draw_line(p - d*1.5, p + d*(8 if j%4 == 0 else 1.5),Color(accent,0.54*arc),1.1,true)
+		if j%12 == 0:
+			_star(_rays,p,d,12.0*arc,Color(accent,arc))
+	var sun := c + Vector2.from_angle(-2.9 + _final*0.53)*radius
+	_rays.draw_texture_rect(FxLayer.puff(), Rect2(sun-Vector2.ONE*32,Vector2.ONE*64),false,Color(accent,arc*0.52))
+	_star(_rays,sun,Vector2.from_angle(0.11),16.0*arc,Color("#fff5d5",arc*0.80))
+
 func _draw_rays() -> void:
-	if not _over: return
+	if not _over:
+		if _room: _draw_air()
+		return
 	var c := _scr(_holder.position)
 	var k := smoothstep(0.08, 0.87, _final)
 	var gem := _gem_col().lightened(0.38)
-	var spread := 518.0 * k
+	var burst := exp(-18.0*pow(_final - 0.94, 2.0))
+	var spread := (512.0 + burst*124.0) * k
+	if _alpine:
+		_draw_orbits(c, k)
+	else:
+		# The lamp dies back and the stone casts fans of coloured light.
+		for i in 7:
+			var a := i*TAU/7.0 + sin(_final*1.5 + i)*0.31
+			var axis := Vector2.from_angle(a)
+			var d := axis*lerpf(228.0,360.0,burst)
+			var side := axis.orthogonal()*(11.0 + 8.0*sin(i*2.0 + _final))
+			var hue := gem.lerp(Color("#ffb861"),0.5 + 0.5*sin(i*2.4))
+			var peak := c + axis*113.0
+			_rays.draw_polygon(PackedVector2Array([c,peak+side,c+d+side*2, c+d-side,peak-side]),
+				PackedColorArray([Color(hue,0),Color(hue,k*0.38),Color(hue,0),Color(hue,0),Color(hue,k*0.06)]))
+	_rays.draw_texture_rect(FxLayer.puff(), Rect2(c-Vector2.ONE*179,Vector2.ONE*358), false, Color(gem,0.44*k + 0.48*burst))
 	_rays.draw_texture_rect(FxLayer.puff(), Rect2(c - Vector2.ONE * spread/2, Vector2.ONE * spread), false, Color(gem, 0.62*k))
 	for i in 23:
 		var a := i * TAU / 23.0 + _final * 0.072 + 0.12 * sin(i * 42.0)
@@ -1764,6 +1824,7 @@ func _draw_rays() -> void:
 			PackedColorArray([col, Color(gem,0), Color(gem,0)]))
 
 func _star(node: Control, at: Vector2, axis: Vector2, radius: float, color: Color) -> void:
+	if radius < 0.8: return
 	var size := Vector2.ONE * radius * 2.4
 	node.draw_texture_rect(FxLayer.puff(), Rect2(at - size*0.5,size),false,Color(color,color.a*0.56))
 	for vec: Vector2 in [axis,axis.orthogonal()*0.76]:
@@ -1777,11 +1838,13 @@ func _draw_glints() -> void:
 	var k := smoothstep(0.55,0.98,_final)
 	var gold := Color("#ffe4a0")
 	# Motes lifting out of the cone of light.
-	for i in 22:
+	for i in (22 if _alpine else 55):
 		var u := fposmod(_final * 0.34 + 0.619*i, 1.0)
 		var a := i * 2.4 + u*0.31
-		var p := c + Vector2.from_angle(a)*(128.0 + u*64.0) - Vector2(0, u*23)
+		var p := c + Vector2.from_angle(a)*(132.0 + u*68.0 + 14.0*sin(i*2.7)) - Vector2(0, u*23)
 		var shine := k * sin(u*PI) * (0.44 + 0.36*sin(_final*4.2 + i*11.4))
+		if not _alpine and i%6 == 0:
+			_star(_glints, p, Vector2.from_angle(a), 10*shine, Color(gold,shine))
 		_glints.draw_circle(p,0.72+0.81*shine,Color(gold,shine),true,-1.0,true)
 	# Select the supporting vertex of each glint in screen space.
 	var dirs := [Vector2(-0.74,-0.67),Vector2(0.92,-0.39),Vector2(0.33,0.94)]
@@ -1830,6 +1893,12 @@ func _finish(cracked: bool) -> void:
 	_inspection_from = _scr(_holder.position)
 	_lift_from = _holder.position
 	_over = true
+	if _choosing:
+		_choosing = false
+		for control in _choose_ui: control.hide()
+		_catalog.queue_free()
+		_group_l.show()
+		_flow_l.show()
 	_dust.hide()
 	if _shade: _shade.hide()
 	if _film_mat:
@@ -1867,10 +1936,10 @@ func _finish(cracked: bool) -> void:
 	_reshape()
 	var radius := 0.01
 	for p in _points: radius = maxf(radius, p.distance_to(CENTRE))
-	var anchor := _stone_at + Vector3(0, 0.122, 0)
+	var anchor := _stone_at + Vector3(0, 0.157, 0)
 	var depth := (anchor - CAM_POS).dot((CAM_AT - CAM_POS).normalized())
 	var unit := _vs().y * 0.5 * STONE_K / (depth * tan(deg_to_rad(25.0)))
-	_inspection_scale = minf(_vs().x * 0.335, _vs().y * 0.16) / (radius * unit * float(FRAME_CUT[0]))
+	_inspection_scale = minf(_vs().x * 0.335, (_vs().y - 462.0) * 0.35) / (radius * unit * float(FRAME_CUT[0]))
 	# its colour as it was on the wheel (the card draws the same stone, not the specimen's own tint)
 	var bc: Color = _mat.get_shader_parameter("body")
 	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001), int("zoned" in stone.get("traits", []))]
@@ -1900,7 +1969,8 @@ func _finish(cracked: bool) -> void:
 	_bar.visible = false
 	_chips_c.visible = false
 	_diag.hide()
-	_drawer.position.y = _vs().y - 354
+	var pull := create_tween().set_parallel()
+	pull.tween_property(_drawer,"position:y",_vs().y-354,0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_flow_l.text = ""
 	_hint.hide()
 	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
@@ -1953,7 +2023,7 @@ func _finish(cracked: bool) -> void:
 	gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	gl.size = seal.size
 	seal.add_child(gl)
-	seal.scale = Vector2.ONE * 1.95
+	seal.scale = Vector2.ONE * 1.31
 	seal.rotation = -0.38
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
@@ -1963,6 +2033,9 @@ func _finish(cracked: bool) -> void:
 	var val := _engraved(y + 202, 19)
 	val.add_theme_font_override("font", UI.display)
 	val.text = UI.coins(old)
+	for element: Control in [fp, _group_l, _flow_l, tally, val]:
+		element.modulate.a = 0.0
+		pull.tween_property(element, "modulate:a", 1.0, 0.26).set_delay(0.22)
 	await get_tree().create_timer(0.5).timeout
 	var stw := seal.create_tween().set_parallel()
 	stw.tween_property(seal, "modulate:a", 1.0, 0.1)
