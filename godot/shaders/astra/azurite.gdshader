@@ -4,6 +4,7 @@ render_mode cull_back, specular_schlick_ggx, diffuse_burley;
 uniform highp sampler2D boundaries : filter_nearest, repeat_disable;
 uniform sampler2D striae : filter_linear_mipmap, repeat_enable;
 uniform sampler2D veils : filter_linear_mipmap, repeat_enable;
+uniform sampler2D fractures : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 up;
 uniform vec3 blue;
 uniform vec3 transmitted;
@@ -121,6 +122,8 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     }
     float bevel = 1.0-smoothstep(0.001,0.011+min(0.082,0.52*fwidth(uv.y)),1.0-uv.y);
     float scar = attr.b;
+    float fissure = 0.0;
+    float shelf = 0.0;
     vec3 etch = texture(veils,q.yx*1.72).rgb;
     float pits = max(0.0,1.0-tex.a);
     float furrow = (tex.r-0.5)+0.26*(tex.g-0.5);
@@ -133,8 +136,13 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     bump += frame*vec3((lamella.r-0.46)*0.20,terrace*0.018,seam*0.075);
     bump += (0.042*wear+0.10*bevel)*frame*bow;
     if (scar>0.5) {
-        vec4 shards = texture(striae,vec2(q.x+q.y*0.68,q.y-q.x*0.23)*3.2);
-        bump += frame*(shards.rgb-0.5)*vec3(0.56,0.58,0.21);
+        vec2 split = vec2(q.x+q.y*0.68,q.y-q.x*0.23);
+        vec4 shards = texture(striae,split*3.2);
+        float breakage = texture(fractures,split*1.07).g;
+        fissure = 1.0-smoothstep(0.089,0.23,breakage+0.082*(tex.r-0.5));
+        shelf = smoothstep(0.30,0.48,breakage+0.27*(shards.g-0.46));
+        bump += frame*(shards.rgb-0.5)*vec3(0.38,0.39,0.21);
+        bump += frame*vec3(shelf*0.11-fissure*0.19,shelf*0.13,0.12*fissure);
     }
     altered = normalize(normal+bump*wear);
     cos_v = clamp(dot(eye,altered),0.0,1.0);
@@ -170,8 +178,10 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
         color *= 1.0-0.29*milk;
     }
     if (scar>0.5) {
-        color = mix(color,color*0.36+transmitted*0.34+vec3(0.056,0.089,0.129)*tex.b,
-                0.38+0.59*flecks.r);
+        color += transmitted*(0.058+0.16*shelf+0.061*tex.b);
+        color += vec3(0.05,0.076,0.107)*(shelf+flecks.r)*tex.b;
+        color *= 1.0-0.69*fissure;
+        rough += 0.16*fissure-0.13*shelf;
     }
     if (blue_hour) {
         color += evening(site,frame*dir,distance_in,mineral);

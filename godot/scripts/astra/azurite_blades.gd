@@ -34,6 +34,7 @@ var palette: String
 var phase: float
 var solar: bool
 var character: float
+var coated: bool
 
 func _init(sd: int, labels: Dictionary, integ: int) -> void:
     rng.seed = sd ^ 0x7f0655e
@@ -42,6 +43,7 @@ func _init(sd: int, labels: Dictionary, integ: int) -> void:
     cut = 0.0 if integ>=88 else (0.11 if integ>=70 else (0.39 if integ>=50 else 0.81))
     phase = _f(0.0,13.3)
     solar = labels.has("azurite_sun")
+    coated = labels.has("druzy")
     character=0.5+0.5*sin(phase*3.1)
     palette = "azurite_ink" if labels.has("azurite_ink") else ("azurite_petrol" if labels.has("azurite_petrol") else "")
     match palette:
@@ -99,29 +101,47 @@ func tablet(foot: Vector3, basis: Basis, h: float, w: float, d: float,
         hull.cut(n,hull.support(n)-_f(0.04,0.32)*piece.wear)
     # Keep one physical scale for every condition. The card derives
     # grams by dividing the volumes by the cube of this original span.
-    for face in hull.faces:
-        for point in face:
-            intact_bounds=intact_bounds.expand(piece.center+basis*(point*piece.size))
-    var intact := hull.planes.size()
-    var wound := strike*cut
-    if wound>0.001:
-        # Keep every draw after a blow independent of integrity.
-        var hammer := RandomNumberGenerator.new()
-        hammer.seed = rng.seed ^ (bodies.size()*735923)
-        var sx := side*hammer.randf_range(0.44,0.82)
-        var a := Vector3(sx*(1.0-wound*0.56),1,0.56)
-        hull.cut(a,hull.support(a)-(0.21+1.17*wound))
-        if wound>0.16:
-            var b := Vector3(-sx,1.0,-0.095)
-            hull.cut(b,hull.support(b)-wound*1.11)
-            var c := Vector3(sx*0.24,1.0,-0.61)
-            hull.cut(c,hull.support(c)-wound*0.51)
-        if wound>0.5:
-            var e := Vector3(-0.41,0.19,1.0)
-            hull.cut(e,hull.support(e)-wound*0.53)
-    piece.start = mesh.positions.size()
     var radius := piece.size.max_axis_index()
     piece.facets = Facets.new(piece.center,basis,piece.size[radius])
+    for i in hull.faces.size():
+        var face := hull.faces[i]
+        if face.size()<3: continue
+        var growth := PackedVector3Array()
+        for point in face:
+            intact_bounds=intact_bounds.expand(piece.center+basis*(point*piece.size))
+            growth.append(point*piece.size/piece.facets.radius)
+        piece.facets.add(growth,(hull.planes[i].normal/piece.size).normalized())
+    var intact := hull.planes.size()
+    if strike>0.001 and (cut>0.0 or coated):
+        # A family of nested cuts. The same planes advance from the
+        # same pristine supports. Do not grow a crust on a fresh cut.
+        var hammer := RandomNumberGenerator.new()
+        hammer.seed = rng.seed ^ (bodies.size()*735923)
+        var sx := side*hammer.randf_range(0.39,0.82)
+        var z := hammer.randf_range(0.32,0.73)
+        var cuts := [
+            [Vector3(sx,1.0,z),0.0,1.39],
+            [Vector3(-sx,1.0,0.18),0.126,1.72],
+            [Vector3(sx*0.34,1.0,-0.57),0.251,1.63],
+            [Vector3(-sx*0.67,0.24,1.0),0.35,1.15]]
+        if piece.facets.planes.size()+5<COLUMNS:
+            cuts.append([Vector3(sx*0.124,1.0,z*0.51),0.16,1.57])
+        var positions := PackedFloat32Array()
+        for slice in cuts: positions.append(hull.support(slice[0]))
+        for j in cuts.size():
+            var slice: Array=cuts[j]
+            var n: Vector3=slice[0]
+            var reach := float(positions[j])
+            var bite := 0.146*sqrt(strike) if j==0 else 0.0
+            var limit := float(slice[1])
+            var rate := float(slice[2])
+            if coated and 0.81*strike>limit:
+                var axis := n/piece.size
+                var dist := reach-bite-(0.81*strike-limit)*rate
+                piece.facets.deepest.append(Plane(axis.normalized(),dist/(axis.length()*piece.facets.radius)))
+            if cut*strike<=limit: continue
+            hull.cut(n,reach-bite-(cut*strike-limit)*rate)
+    piece.start = mesh.positions.size()
     mesh.origin = piece.center
     mesh.frame = basis
     mesh.rotation = basis.get_rotation_quaternion()
@@ -131,9 +151,8 @@ func tablet(foot: Vector3, basis: Basis, h: float, w: float, d: float,
         var poly := hull.faces[i]
         if poly.size()<3: continue
         var n := (hull.planes[i].normal/piece.size).normalized()
-        var points := PackedVector3Array()
-        for v in poly: points.append(v*piece.size/piece.facets.radius)
-        piece.facets.add(points,n)
+        if i>=intact:
+            piece.facets.planes.append(Plane(n,poly[0]*piece.size/piece.facets.radius))
         var mid := Poly.mean(poly)*piece.size
         var normal := basis*n
         var tone := Color(value,piece.wear,1.0 if i>=intact else 0.0,1)
@@ -221,6 +240,8 @@ func material(bed_up: Vector3, labels: Dictionary, oxide: Dictionary) -> ShaderM
     mat.set_shader_parameter("transmitted",rim)
     mat.set_shader_parameter("striae",STRIAE)
     mat.set_shader_parameter("veils",VEILS)
+    if cut>0.0:
+        mat.set_shader_parameter("fractures",preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg"))
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("zoned",labels.has("zoned"))

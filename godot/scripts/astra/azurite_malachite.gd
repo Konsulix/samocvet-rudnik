@@ -110,7 +110,10 @@ func _lobe(center: Vector3, r: float, cut: bool, sides: int) -> void:
     lobes+=1
     color=Color(rng.randf(),rng.randf(),0)
     var flatten := _f(0.68,0.99)
-    var limit := _f(0.52,0.86) if cut else 0.0
+    # Draw once even when the shell is whole. Breaking one nodule
+    # must not move any neighbour to another point on the rock.
+    var limit := _f(0.52,0.86)
+    if not cut: limit=0.0
     var prev := PackedVector3Array()
     var rings := 7 if sides>10 else 4
     var phase := _f(-PI,PI)
