@@ -72,6 +72,7 @@ var strata := Vector4.ZERO
 var anomaly := -1.0
 
 const Planet := preload("res://scripts/astra/common/planet.gd")
+var window: Planet.OpticalWindow
 
 # Seed-only fantasy gene. Surface-dependent badges remain on the built root.
 static func genes(seed_v: int) -> Dictionary:
@@ -123,6 +124,7 @@ func _make(seed_v: int, opts: Dictionary) -> Node3D:
     return root
 
 func _arrange(seed_v: int, integ: int = 100) -> float:
+    window = Planet.OpticalWindow.new(genes(seed_v))
     rng.seed = seed_v ^ 0x5bc47f8e
     var traits := RandomNumberGenerator.new()
     traits.seed = seed_v ^ 0x1cb7ca42
@@ -168,7 +170,7 @@ func _arrange(seed_v: int, integ: int = 100) -> float:
     for c in cells:
         c.grade = traits.randf()
     var companion := traits.randf()
-    _inclusion(traits)
+    if window.allows(): _inclusion(traits)
     _age(seed_v,integ)
     _common(seed_v)
     _contrast(seed_v)
@@ -181,7 +183,7 @@ func _common(seed_v: int) -> void:
     extra.seed = seed_v ^ 0x23801aac
     var head := cells[1] if habit == Habit.STAIR else cells[0]
     var capacity := 4 if ENABLE_COMPANIONS else 5
-    var common := Inclusions.draw(extra,SHARED,head.wear,Vector3.ZERO,true)
+    var common := Inclusions.draw(extra,SHARED,head.wear,Vector3.ZERO,true,false,window)
     if "druzy" in common and not floating:
         _badge("druzy","Druzy",head,Vector3(0,1,0.6))
     if "chlorite" in common and badges.size() < capacity:
@@ -197,10 +199,10 @@ func _common(seed_v: int) -> void:
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
     if "enhydro" in common and badges.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))
-    if phantom_style<0 and extra.randf()<0.14 and badges.size()<capacity:
+    if phantom_style<0 and window.roll(extra)<0.14 and badges.size()<capacity:
         phantom_style = 1 if head.grade<0.5 else 2
         _badge("phantom","Phantom",head,Vector3(-0.31*hand,0.34,1))
-    if zone!=Zone.BANDED and extra.randf()<0.16 and badges.size()<capacity:
+    if zone!=Zone.BANDED and window.roll(extra)<0.16 and badges.size()<capacity:
         _badge("zoned","Zoned",head,Vector3(0.42*hand,-0.18,1))
     if not floating and extra.randf()<0.067 and badges.size()<capacity:
         badges.silver = "Silver"
@@ -304,13 +306,14 @@ func _palette(chance: float, tone: float, shade: float) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]
     var front := Vector3(0, 0.17, 1)
     if chance < 0.18:
-        zone = Zone.TIDAL
+        # Retain the pigment and palette name, without the buried core.
+        zone = Zone.TIDAL if window.allows() else Zone.CLEAR
         water = Vector3(0.037,0.699,0.285).lerp(Vector3(0.042,0.668,0.58),tone)
         rim = Vector3(0.192,0.034,0.494).lerp(Vector3(0.318,0.065,0.418),shade)
         pearl = Vector3(0.42,0.80,0.61)
         glow = Color("393958")
         palette = "tidal"
-        _badge("phantom","Phantom",head,front)
+        if window.allows(): _badge("phantom","Phantom",head,front)
     elif chance < 0.32:
         zone = Zone.HONEY
         water = Vector3(0.92,0.54,0.118).lerp(Vector3(0.91,0.72,0.29),tone)
@@ -326,13 +329,13 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         glow = Color("704250")
         palette = "blossom"
     elif chance < 0.52:
-        zone = Zone.DUSK
+        zone = Zone.DUSK if window.allows() else Zone.CLEAR
         water = Vector3(0.247,0.061,0.57).lerp(Vector3(0.51,0.104,0.562),tone)
         rim = Vector3(0.083,0.043,0.216).lerp(Vector3(0.188,0.049,0.297),shade)
         pearl = Vector3(0.98,0.58,0.32)
         glow = Color("483656")
         palette = "dusk"
-        _badge("phantom","Phantom",head,front)
+        if window.allows(): _badge("phantom","Phantom",head,front)
     elif chance >= 0.64 and chance < 0.76:
         # A continuous deposit crosses several intergrown crystals. Its
         # inclination and width vary independently of the crystal axes.
@@ -673,7 +676,7 @@ func _finish(parent: Node3D, seed_v: int, companion: float) -> void:
     if parent is Enhydro:
         parent.seal(mat)
     batch.finish(parent, "Cleavage", mat, "crystal")
-    Planet.bind(parent,seed_v,genes(seed_v),badges,grown,mat,batch,cells[lead].center,cells[lead].size,lead)
+    Planet.bind(parent,seed_v,window.draw,badges,grown,mat,batch,cells[lead].center,cells[lead].size,lead)
     batch.set_mass(parent,Batch.new() if floating else bed.rock,1.47,3.2)
     Outcrop.grow(parent,seed_v,badges,grown,_bud,Color(0.38,1.0,0.89),Color(1.0,0.19,0.14))
 

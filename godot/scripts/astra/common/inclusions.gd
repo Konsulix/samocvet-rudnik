@@ -3,12 +3,14 @@
 extends RefCounted
 
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Planet := preload("res://scripts/astra/common/planet.gd")
 
 # One draw per gene, in catalogue order, even for an ineligible host.
 # Fluorite reserves silver earlier in its Iris roll. Badge limits and
 # the choice of a particular supporting crystal stay with the host.
 static func draw(rng: RandomNumberGenerator, style: Dictionary, wear: float,
-        optical_depth: Vector3, allow_eclipse: bool, roll_phantom := false) -> Array[String]:
+        optical_depth: Vector3, allow_eclipse: bool, roll_phantom := false,
+        window: Planet.OpticalWindow = null) -> Array[String]:
     var selected: Array[String] = []
     # Alexandrite draws Phantom here. Amethyst already drew it in its own stream.
     for key in ["druzy","phantom" if roll_phantom else "chlorite","limonite","anomaly","enhydro","silver"]:
@@ -16,6 +18,7 @@ static func draw(rng: RandomNumberGenerator, style: Dictionary, wear: float,
         var settings: Dictionary = style[key]
         if settings.get("reserved",false): continue
         var roll := rng.randf()
+        if window and not window.allows(key): continue
         if key=="anomaly" and not allow_eclipse: continue
         if key=="enhydro":
             if not Enhydro.eligible(roll,settings,wear,optical_depth): continue

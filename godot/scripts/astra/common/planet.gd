@@ -9,6 +9,23 @@ const VIEW := Vector3(0,0.215,1)
 static func achievement_body(label: String) -> String:
     return "Earth" if label==PAIR else label
 
+# One optical window per specimen. Only exterior deposits in the mixed
+# inclusion catalogue can share it with a planet. Species also use roll()
+# for their own interior-only tables. Consume the reserved random slot so
+# subsequent habit, pigment and companion draws stay on the same seeds.
+class OpticalWindow:
+    var draw: Dictionary
+
+    func _init(result: Dictionary) -> void:
+        draw = result
+
+    func allows(key := "") -> bool:
+        return draw.is_empty() or key in ["druzy","limonite","silver"]
+
+    func roll(rng: RandomNumberGenerator) -> float:
+        var value := rng.randf()
+        return value if allows() else 1.0
+
 static func genes(sd: int, species: String) -> Dictionary:
     if species not in ["quartz","smoky","amethyst2","garnet","fluorite","calcite","alexandrite"]: return {}
     var rng := RandomNumberGenerator.new()

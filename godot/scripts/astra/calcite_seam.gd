@@ -10,6 +10,8 @@ const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
 const MAX_GEMS := 10
+const Planet := preload("res://scripts/astra/common/planet.gd")
+var window: Planet.OpticalWindow
 
 enum Group { CREST, LANCE, TWIN, STEPS, SPAR, VUG, FRAME, FREE }
 enum Body { HONEY, ROSE, TIDE, BLUE, FIG, CLEAR }
@@ -70,7 +72,8 @@ func _init(seed_v: int, margin := Vector2.ONE, floating := false) -> void:
     elif pigment<0.87: body = Body.BLUE
     elif pigment<0.95: body = Body.FIG
     else: body = Body.CLEAR
-    var zone := rolls.randf()
+    window = Planet.OpticalWindow.new(Planet.genes(seed_v,"calcite"))
+    var zone := window.roll(rolls)
     if zone<0.16 or (group==Group.SPAR and zone<0.30): deposit = Deposit.OXIDE
     elif group==Group.SPAR and zone<0.48: deposit = Deposit.IRIS
     elif zone<0.34: deposit = Deposit.HEMATITE

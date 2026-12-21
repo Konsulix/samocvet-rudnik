@@ -130,7 +130,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     var mat := _optics(seed_v)
     if root is Enhydro:
         root.seal(mat)
-    Planet.bind(root,seed_v,genes(seed_v),labels.genes,labels.grown,mat,glass,primary.center,primary.radius)
+    Planet.bind(root,seed_v,seam.window.draw,labels.genes,labels.grown,mat,glass,primary.center,primary.radius)
     glass.finish(root,"Spar",mat)
     root.get_child(-1).set_meta("crystal",true)
     root.set_meta("rock_share",share)
@@ -273,7 +273,7 @@ func _draw_shared(seed_v: int) -> void:
     var absorption := Vector3.ZERO
     for j in 3:
         absorption[j] = -log(seam.core[j])/log(2.0)*seam.density*lead.radius
-    var choices := Inclusions.draw(rng,SHARED,lead.wear,absorption,true)
+    var choices := Inclusions.draw(rng,SHARED,lead.wear,absorption,true,false,seam.window)
     var occupied := seam.deposit!=Seam.Deposit.NONE
     for key in choices:
         if not seam.bed and key in ["limonite","silver","druzy"]: continue
@@ -288,7 +288,7 @@ func _draw_shared(seed_v: int) -> void:
         if key=="silver" and seam.companion!=Seam.Companion.NONE: continue
         shared.append(key)
     if not occupied:
-        var draw := rng.randf()
+        var draw := seam.window.roll(rng)
         if draw<0.09:
             seam.deposit = Seam.Deposit.PEARL
         elif seam.group==Seam.Group.FREE and seam.body==Seam.Body.CLEAR and draw<0.59:

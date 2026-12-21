@@ -1,4 +1,4 @@
-## --headless --path godot -s <absolute path to this script> [-- list]
+## --headless --path godot -s <absolute path> [-- list | census [species ...]]
 extends SceneTree
 
 const SPECIES := ["quartz","smoky","amethyst2","garnet","fluorite","calcite","alexandrite"]
@@ -46,17 +46,45 @@ func check_sun(stone: Node3D, species: String, sd: int) -> int:
         return 0
     return 1
 
+const INTERIOR := ["anomaly","enhydro","phantom","chlorite","rutile","iris_veil","inkspots",
+        "fire_plume","rose_suns","moon_tide","gilt_mica","horsetail","silk","fern","wells","ink",
+        "chevron","ink_needles","zoned"]
+
+func overlap(root_v: Node3D, species: String) -> String:
+    for key in INTERIOR:
+        if root_v.get_meta("astra_genes").has(key) or root_v.get_meta("grown").has(key): return key
+    for node in root_v.get_children():
+        if not node is Planet.Spin: continue
+        var mat: ShaderMaterial = node.material
+        for key in ["inclusion","core","deposit","growth_type","ghost_style","green_ghost","chlorite","zoned","dendrite_map"]:
+            if mat.get_shader_parameter(key): return key
+        var level = mat.get_shader_parameter("anomaly")
+        if level!=null and level>=0.0: return "anomaly"
+        var zone = mat.get_shader_parameter("zone")
+        if species=="amethyst2" and zone not in [0,3]: return "amethyst zone"
+        if species=="fluorite" and zone not in [0,2,3,5]: return "fluorite core"
+        if species in ["garnet","fluorite"] and mat.get_shader_parameter("phantom_style")!=-1: return "phantom_style"
+        return ""
+    return "missing Spin"
+
 func _init() -> void:
-    var errors := lottery()
+    var args := OS.get_cmdline_user_args()
+    var census := args.has("census")
+    var errors := 0 if census else lottery()
     for species: String in SPECIES:
+        if census and args.size()>1 and not args.has(species): continue
         var generator := load("res://scripts/astra/"+species+".gd") as GDScript
+        if not generator or not generator.can_instantiate():
+            quit(2)
+            return
         var hits := []
         var sd := 0
         var names := {}
-        while hits.size()<40:
+        var target := 200 if census else 40
+        while hits.size()<target:
             sd += 1
-            if sd>10000:
-                push_error("Could not find 40 planets for "+species)
+            if sd>20000:
+                push_error("Could not find enough planets for "+species)
                 quit(2)
                 return
             var draw: Dictionary = generator.genes(sd)
@@ -65,8 +93,11 @@ func _init() -> void:
             if not names.has(draw.planet): names[draw.planet]=[]
             names[draw.planet].append(sd)
         print("DRAW ",species," ",JSON.stringify(names))
-        if OS.get_cmdline_user_args().has("list"): continue
-        for sample: Array in [hits,range(1,41)]:
+        if args.has("list"): continue
+        var samples := [hits] if census else [hits,range(1,41)]
+        for sample: Array in samples:
+            var overlaps := 0
+            var kept := {}
             var worst := 0
             var slowest := 0
             var total := 0
@@ -81,13 +112,21 @@ func _init() -> void:
                     slowest=seed_v
                 var badges: Dictionary = root_v.get_meta("astra_genes")
                 var pins: Dictionary = root_v.get_meta("grown")
+                if name_v!="":
+                    var conflict := overlap(root_v,species)
+                    if conflict!="":
+                        print("CONFLICT ",species," ",seed_v," ",conflict," ",badges)
+                        overlaps+=1
+                    for key in badges: kept[key]=kept.get(key,0)+1
                 if name_v=="Sun": errors+=check_sun(root_v,species,seed_v)
                 if badges.get("planet","")!=name_v or root_v.get_meta("planet","")!=Planet.achievement_body(name_v) or (
                         name_v!="" and (badges.keys().find("planet")>=5 or pins.get("planet",[]).is_empty())):
                     print("FAIL ",species," ",seed_v," ",name_v," ",badges)
                     errors+=1
                 root_v.free()
+            errors+=overlaps
+            print("WINDOW ",species," through ",sd," overlaps ",overlaps," kept ",JSON.stringify(kept))
             print("BUILD %s %s mean %.2f worst %.2f ms #%d" % [species,
-                "positive" if sample==hits else "1-40",total/40000.0,worst/1000.0,slowest])
+                "positive" if sample==hits else "1-40",total/(1000.0*sample.size()),worst/1000.0,slowest])
     print("MISMATCHES ",errors)
     quit(1 if errors else 0)
