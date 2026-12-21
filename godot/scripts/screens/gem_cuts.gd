@@ -211,11 +211,7 @@ static func faces(planes: Array) -> Array:
 	var out := []
 	for i in planes.size():
 		var p: Vector4 = planes[i]
-		var n := Vector3(p.x, p.y, p.z)
-		var o := n * p.w
-		var t1 := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
-		var t2 := n.cross(t1)
-		var poly := PackedVector3Array([o + (t1 + t2) * 4.0, o + (t1 - t2) * 4.0, o + (-t1 - t2) * 4.0, o + (-t1 + t2) * 4.0])
+		var poly := _square(p)
 		for j in planes.size():
 			if j == i or poly.is_empty(): continue
 			poly = _clip(poly, planes[j])
@@ -282,3 +278,89 @@ static func fit(planes: Array, rough: Array, c: Vector3) -> Dictionary:
 		var keep := s * s * s * vol / ref
 		if keep > float(best.keep): best = {basis = b, s = s, keep = keep}
 	return best
+
+static func _square(p: Vector4) -> PackedVector3Array:
+	var n := Vector3(p.x, p.y, p.z)
+	var o := n * p.w
+	var t1 := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+	var t2 := n.cross(t1)
+	return PackedVector3Array([o + (t1 + t2) * 4.0, o + (t1 - t2) * 4.0, o + (-t1 - t2) * 4.0, o + (-t1 + t2) * 4.0])
+
+## Keep the clipped polygons between strokes. While a group is moving, start from
+## the same stationary stock each frame and clip only against the moving planes.
+static func shave(stock: Array, planes: Array[Vector4]) -> Array:
+	var fs := stock.duplicate()
+	for i in range(stock.size(), planes.size()):
+		var p := planes[i]
+		var poly := _square(p)
+		for j in i:
+			if not fs[j].is_empty(): fs[j] = _clip(fs[j], p)
+			if not poly.is_empty(): poly = _clip(poly, planes[j])
+		fs.append(poly)
+	return fs
+
+## A fan per face. UV.x measures distance from the outer edge (zero
+## along the perimeter only), UV.y is rough / polished / broken.
+## The second UV identifies a fresh face during the polishing stroke.
+static func surface(fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	for i in fs.size():
+		var poly: PackedVector3Array = fs[i]
+		if poly.size() < 3: continue
+		var n := Vector3(planes[i].x, planes[i].y, planes[i].z)
+		var c := Vector3.ZERO
+		for p in poly: c += p
+		c /= poly.size()
+		for j in poly.size():
+			var a := poly[j]
+			var b := poly[(j + 1) % poly.size()]
+			var area := (a - c).cross(b - c).length()
+			if area < 0.0000001: continue
+			vertices.append(c)
+			vertices.append(a)
+			vertices.append(b)
+			uv.append(Vector2(area / a.distance_to(b), kinds[i]))
+			uv.append(Vector2(0, kinds[i]))
+			uv.append(Vector2(0, kinds[i]))
+			for k in 3:
+				normals.append(n)
+				uv2.append(Vector2(i, 0))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return result
+
+## Only the light path needs a proxy. Take actual planes nearest the table,
+## culet, eight pavilion mains and six directions around the crown. The
+## rasterized surface, including every chip, always uses the complete hull.
+static func mirrors(planes: Array[Vector4], cut_basis: Basis) -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	for j in 16:
+		var a := j * TAU / 8.0 if j < 8 else (j - 8) * TAU / 6.0
+		var dir := Vector3(cos(a), -1.13 if j < 8 else 1.15, sin(a))
+		if j >= 14: dir = Vector3.UP if j == 14 else Vector3.DOWN
+		dir = cut_basis * dir
+		var best := -INF
+		var index := 0
+		for i in planes.size():
+			var p := planes[i]
+			var d := dir.dot(Vector3(p.x, p.y, p.z))
+			if d > best:
+				best = d
+				index = i
+		if not ids.has(index): ids.append(index)
+	return ids
+
+static func set_mirrors(mat: ShaderMaterial, planes: Array[Vector4], ids: PackedInt32Array) -> void:
+	var shell := PackedVector4Array()
+	for i in ids: shell.append(planes[i])
+	mat.set_shader_parameter("shell", shell)
+	mat.set_shader_parameter("count", shell.size())

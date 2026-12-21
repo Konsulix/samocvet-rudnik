@@ -1,152 +1,139 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque;
-// The stone at the lapidary's wheel (Lapidary, branch `cutting`): drawn not from a mesh but as the meeting of planes —
-// the rough crystal's own faces, the facets cut so far, chips — on a sphere that only holds it. Each pixel finds where
-// its line of sight enters that convex body (the latest of the entering planes before the first leaving one): the
-// plane it enters by is the face it shows. A new facet is a plane slid in from outside (Lapidary moves its offset):
-// the stone loses its corner to it on screen. Rough faces are frosted; cut ones are polished — the studio mirrored in
-// them and the light sent round inside against the same planes (gem_cut.gdshader's way, here against the live set);
-// a chip is a fresh, dull break. The facet to cut next (target) shows on the stone as the part it will take away,
-// ringed with a white line.
 
-#include "res://shaders/studio.gdshaderinc"
-
-uniform vec3 body : source_color = vec3(0.6, 0.2, 0.8);
-uniform vec3 body2 : source_color = vec3(0.9, 0.7, 0.2);
+// The wheel and the card share the same clipped triangles. Only internal
+// reflection uses a reduced hull (two traversals of at most 16 planes).
+uniform vec3 body : source_color;
+uniform vec3 body2 : source_color;
 uniform float zone_k = 0.0;
-uniform float ior = 1.62;
-uniform float fire = 0.035;
 uniform float seed = 0.0;
-uniform int n_planes = 0;
-uniform vec4 planes[128];        // xyz the outward normal, w the offset (inside: dot(n, x) <= w)
-uniform float kinds[128];        // 0 rough, 1 cut, 2 chip
+uniform int count;
+uniform vec4 shell[16];
 uniform int n_target = 0;
-uniform vec4 target[16];
+uniform vec4 target[24];
 uniform float pulse = 0.0;
 uniform float flash = 0.0;
-uniform float sparkle = 1.0;
+uniform float fresh = 10000.0;
+uniform float polish = 0.0;
 
-varying vec3 w_pos;
+varying vec3 point;
+varying flat vec3 normal;
+varying flat float face;
 
 void vertex() {
-	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	point = VERTEX;
+	normal = NORMAL;
+	face = UV2.x;
 }
 
-vec3 env(vec3 e, vec3 wv) {
-	float az = atan(e.z, e.x);
-	float seam = smoothstep(0.08, 0.0, abs(fract(az * 1.2732 + seed * 0.1) - 0.5) - 0.38);
-	float ring = smoothstep(0.06, 0.0, abs(e.y - 0.35) - 0.05) + smoothstep(0.06, 0.0, abs(e.y + 0.25) - 0.06);
-	vec3 c = vec3(0.62) * (1.0 - 0.85 * clamp(seam + ring, 0.0, 1.0)) + studio(e) * 0.9;
-	c *= 1.0 - 0.9 * smoothstep(0.62, 0.95, dot(e, wv));
-	vec3 g = e * 9.0;
-	vec3 ci = floor(g);
-	vec3 f = fract(g) - 0.5;
-	float r = fract(sin(dot(ci, vec3(17.1, 31.7, 47.3)) + seed) * 43758.5);
-	float lamp = step(0.7, r) * (1.0 - smoothstep(0.03, 0.11, length(f)));
-	return c + vec3(lamp * 2.5 * sparkle);
+float hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
-// inside the stone from p along t: bounce wherever the face met is too slant to leave by
-void trace(inout vec3 p, inout vec3 t, out vec3 on, out float way) {
-	way = 0.0;
-	on = vec3(0.0, 1.0, 0.0);
-	for (int b = 0; b < 4; b++) {
-		float best = 1e5;
-		vec3 bn = vec3(0.0, 1.0, 0.0);
-		for (int i = 0; i < n_planes; i++) {
-			vec4 P = planes[i];
-			float dn = dot(P.xyz, t);
-			if (dn <= 1e-4) continue;
-			float s = (P.w - dot(P.xyz, p)) / dn;
-			if (s > 1e-4 && s < best) { best = s; bn = P.xyz; }
+float grain(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
+		mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
+}
+
+// Tall strips of warm and cool light separated by the dark tent seams.
+vec3 lightbox(vec3 r) {
+	vec3 a = abs(r);
+	float rib = abs(a.x - a.z);
+	float sky = smoothstep(0.12, 0.18, r.y);
+	float window = smoothstep(0.29, 0.32, rib) * (1.0 - smoothstep(0.89, 0.93, a.y));
+	float strip = 1.0 - smoothstep(0.055, 0.088, abs(r.y + 0.28));
+	float lamp = 1.0 - smoothstep(0.025, 0.06, abs(r.x + 0.46));
+	return vec3(0.016,0.023,0.043) + (0.12 + 0.66 * sky) * (0.12 + window)
+		+ vec3(1.35,1.8,2.4) * strip + vec3(3.0,2.65,2.22) * lamp * sky
+		+ vec3(1.3,1.65,2.2) * smoothstep(0.88, 0.92, r.y);
+}
+
+vec3 interior(vec3 p, vec3 ray, mat3 world, vec3 dye) {
+	float path = 0.0;
+	vec3 split = vec3(0.0);
+	for (int b = 0; b < 2; b++) {
+		float near_t = 100.0;
+		vec3 n = vec3(0.0);
+		for (int i = 0; i < count; i++) {
+			vec4 plane = shell[i];
+			float den = dot(plane.xyz, ray);
+			float dist = plane.w - dot(plane.xyz, p);
+			if (den > 0.0001 && dist > 0.0001 && dist < near_t * den) {
+				near_t = dist / den;
+				n = plane.xyz;
+			}
 		}
-		if (best > 1e4) break;
-		p += t * best;
-		way += best;
-		on = bn;
-		float c = dot(t, bn);
-		if (ior * ior * (1.0 - c * c) < 1.0) return;
-		t = reflect(t, bn);
+		if (near_t > 10.0) break;
+		p += ray * near_t;
+		path += near_t;
+		float cos_a = dot(ray, n);
+		split = ray - n * cos_a;
+		if (cos_a > 0.786) {
+			ray = refract(ray, -n, 1.61);
+			break;
+		}
+		ray = reflect(ray, n);
 	}
+	vec3 r = world * ray;
+	vec3 offset = world * split * 0.052;
+	vec3 light = lightbox(r);
+	vec3 fire = vec3(lightbox(r - offset).r, light.g, lightbox(r + offset).b);
+	vec3 tint = pow(max(dye, vec3(0.005)), vec3(0.55 + 0.39 * path));
+	return fire * (tint * 1.48 + 0.025) + dye * 0.035;
 }
 
 void fragment() {
-	mat4 inv = inverse(MODEL_MATRIX);
-	vec3 o = (inv * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-	vec3 dir = normalize((inv * vec4(w_pos - CAMERA_POSITION_WORLD, 0.0)).xyz);
-	float tmin = -1e9;
-	float tmax = 1e9;
-	int ni = -1;
-	for (int i = 0; i < n_planes; i++) {
-		vec4 P = planes[i];
-		float dn = dot(P.xyz, dir);
-		float dist = P.w - dot(P.xyz, o);
-		if (abs(dn) < 1e-6) {
-			if (dist < 0.0) discard;
-			continue;
-		}
-		float t = dist / dn;
-		if (dn < 0.0) {
-			if (t > tmin) { tmin = t; ni = i; }
-		} else {
-			tmax = min(tmax, t);
-		}
-	}
-	if (ni < 0 || tmin > tmax) discard;
-	vec3 p = o + dir * tmin;
-	vec4 cp = PROJECTION_MATRIX * VIEW_MATRIX * MODEL_MATRIX * vec4(p, 1.0);
-	DEPTH = cp.z / cp.w;
-	vec3 n = planes[ni].xyz;
-	float kind = kinds[ni];
-	mat3 to_w = mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz);
-	vec3 wn = normalize(to_w * n);
-	vec3 wd = normalize(to_w * dir);
-	vec3 wv = -wd;
-	float nv = clamp(dot(wn, wv), 0.0, 1.0);
-	vec3 col = mix(body, body2, zone_k * smoothstep(-0.25, 0.25, p.x + p.y * 0.3));
-
+	vec3 n = normalize(normal);
+	mat3 world = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz));
+	vec3 view = normalize(mat3(INV_VIEW_MATRIX) * VIEW);
+	vec3 wn = world * n;
+	vec3 refl = reflect(-view, wn);
+	float rim = 1.0 - clamp(dot(view, wn), 0.0, 1.0);
+	vec3 dye = mix(body, body2, zone_k * smoothstep(-0.25, 0.25, point.x + point.y * 0.3));
+	float edge = 1.0 - smoothstep(0.0, 0.009, UV.x);
 	vec3 c;
-	if (kind < 0.5) {
-		// rough: a frosted crust over the colour, lit softly from above, grainy
-		float lit = 0.35 + 0.65 * clamp(dot(wn, normalize(vec3(-0.3, 1.0, 0.4))), 0.0, 1.0);
-		float grain = fract(sin(dot(floor(p * 70.0), vec3(12.9, 78.2, 37.7)) + seed) * 43758.5);
-		float sheen = pow(clamp(dot(reflect(wd, wn), normalize(vec3(-0.3, 1.0, 0.4))), 0.0, 1.0), 6.0) * 0.25;
-		c = (col * 0.6 + vec3(0.07)) * lit * (0.82 + 0.3 * grain) + sheen;
+	if (UV.y < 0.5 || UV.y > 1.5) {
+		// Crystal growth steps, islands of frost and a broken, shell-like fracture.
+		vec2 st = point.xy + point.z * vec2(0.67, -0.41) + fract(seed);
+		float cloud = grain(st * 4.0) * 0.66 + grain(st * 15.0) * 0.34;
+		float grit = hash(floor(st * 103.0));
+		float ridge = grain(vec2(st.x * 6.0, point.y * 60.0 + cloud * 3.0));
+		float frost = smoothstep(0.49, 0.81, cloud + 0.19 * (grit - 0.5));
+		float key = max(0.0, dot(wn, vec3(-0.49,0.81,0.32)));
+		float glint = max(0.0, dot(refl,vec3(-0.46,0.74,0.49)));
+		c = dye * (0.19 + 0.63 * key + 0.3 * ridge + 0.3 * cloud);
+		c += (0.018 + 0.23 * frost + 0.08 * ridge * ridge) * (0.25 + key);
+		c += (0.3 + grit) * pow(glint, 14.0) + vec3(0.25,0.38,0.54) * rim * rim;
+		c += edge * (0.22 + 0.4 * grit);
+		if (UV.y > 1.5) {
+			float shell_mark = fract(length(st + cloud * 0.09) * 15.0);
+			c = dye * 0.24 + vec3(0.95,0.76,0.65) * (0.15 + 0.38 * grit + 0.4 * shell_mark + edge);
+		}
 	} else {
-		vec3 refl = env(reflect(wd, wn), wv);
-		float fr = 0.05 + 0.95 * pow(1.0 - nv, 5.0);
-		vec3 tin = refract(dir, n, 1.0 / ior);
-		if (dot(tin, tin) < 1e-4) tin = reflect(dir, n);
-		vec3 pp = p;
-		vec3 on;
-		float way;
-		trace(pp, tin, on, way);
-		vec3 er = refract(tin, -on, ior - fire);
-		vec3 eg = refract(tin, -on, ior);
-		vec3 eb = refract(tin, -on, ior + fire);
-		if (dot(eg, eg) < 1e-4) { er = tin; eg = tin; eb = tin; }
-		if (dot(er, er) < 1e-4) er = eg;
-		if (dot(eb, eb) < 1e-4) eb = eg;
-		vec3 thru = vec3(env(normalize(to_w * er), wv).r, env(normalize(to_w * eg), wv).g, env(normalize(to_w * eb), wv).b);
-		vec3 tint = pow(max(col, vec3(0.002)), vec3(0.35 + 0.45 * way));
-		vec3 inside = thru * tint * 1.5 + col * 0.08;
-		c = mix(inside, refl, fr);
-		if (kind > 1.5) {
-			// a chip: a fresh conchoidal break, dull and pale
-			float rip = 0.5 + 0.5 * sin(dot(p, vec3(61.0, 37.0, 53.0)) + seed);
-			c = mix(c, (col * 0.5 + vec3(0.35)) * (0.75 + 0.25 * rip), 0.65);
+		vec3 ray = refract(transpose(world) * -view, n, 1.0 / 1.61);
+		c = interior(point, ray, world, dye);
+		c = mix(c, lightbox(refl), 0.055 + 0.89 * pow(rim, 5.0));
+		c += edge * (0.15 + 0.6 * max(refl.y, 0.0));
+		if (face >= fresh) {
+			float sweep = point.x * 0.68 + point.y * 0.34 + point.z * 0.64;
+			float band = 1.0 - smoothstep(0.01, 0.25, abs(sweep - mix(-1.9,1.9,polish)));
+			c += vec3(1.0,0.84,0.52) * (band * 1.6 + edge * 0.62) * (1.0 - step(1.0, polish));
 		}
 	}
-	// the facet to cut next: the part of the stone it will take, warm, ringed with a white line
-	float tg = 0.0;
-	float line = 0.0;
-	for (int j = 0; j < n_target; j++) {
-		float e = dot(target[j].xyz, p) - target[j].w;
-		tg = max(tg, step(0.0, e));
-		line = max(line, 1.0 - smoothstep(0.004, 0.018, abs(e)));
+	// Mark the boundary of the whole volume to be removed, without
+	// drawing the buried portions of the other planes through the stone.
+	if (n_target > 0) {
+		float d = -10.0;
+		for (int i = 0; i < n_target; i++) {
+			d = max(d, dot(target[i].xyz, point) - target[i].w);
+		}
+		float line = 1.0 - smoothstep(0.008,0.032,abs(d));
+		c += vec3(0.35,0.135,0.022) * step(0.0,d) * (0.42 + pulse * 0.36);
+		c += vec3(1.65,1.24,0.59) * line;
 	}
-	c = mix(c, c * 0.7 + vec3(0.22, 0.16, 0.08), tg * (0.35 + 0.25 * pulse));
-	c = mix(c, vec3(1.0), line * (0.75 + 0.25 * pulse) * step(0.5, float(n_target)));
-	c = mix(c, vec3(1.3), flash);
-	ALBEDO = c;
+	ALBEDO = mix(c, vec3(1.3), flash);
 }

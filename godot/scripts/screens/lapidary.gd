@@ -318,19 +318,30 @@ func _facing(g: int, s: int) -> Vector3:
 	if f.length() < 0.01: f = Vector3(0, 1, 0)
 	return f.normalized()
 
-func _push_planes() -> void:
-	if not _mat: return
-	var pl := PackedVector4Array()
-	var kd := PackedFloat32Array()
-	for p in _rough:
-		pl.append(p)
-		kd.append(0.0)
+var _stock: Array = []
+var _surface: Array = []
+var _points := PackedVector3Array()
+var _mirrors := PackedInt32Array()
+var _mirror_cut := ""
+
+func _reshape() -> void:
+	var pl := _rough.duplicate()
+	var kinds := PackedFloat32Array()
+	kinds.resize(pl.size())
 	for c in _cuts:
 		pl.append(c[0])
-		kd.append(float(c[1]))
-	_mat.set_shader_parameter("planes", pl)
-	_mat.set_shader_parameter("kinds", kd)
-	_mat.set_shader_parameter("n_planes", pl.size())
+		kinds.append(float(c[1]))
+	if _stock.is_empty(): _stock = GemCuts.faces(_rough)
+	if _mirror_cut != _cut or _surface.size() != pl.size():
+		_mirror_cut = _cut
+		_mirrors = GemCuts.mirrors(pl, _fits[_cut].basis)
+	_surface = GemCuts.shave(_stock, pl)
+	_points = GemCuts.points(_surface)
+	_gem.mesh = GemCuts.surface(_surface, pl, kinds)
+	GemCuts.set_mirrors(_mat, pl, _mirrors)
+
+func _push_planes() -> void:
+	if not _mat: return
 	var tg := PackedVector4Array()
 	if _choosing:
 		# the cut chosen, its girdle traced on the rough: how it sits in the crystal
@@ -739,12 +750,6 @@ func _build_scene() -> void:
 	_spin = Node3D.new()
 	_holder.add_child(_spin)
 	_gem = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 2.25
-	sm.height = 4.5
-	sm.radial_segments = 32
-	sm.rings = 16
-	_gem.mesh = sm
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/gem_carve.gdshader")
 	var col: Color = Data.sp_color(String(stone.sid)).srgb_to_linear()
@@ -997,8 +1002,11 @@ func _process(dt: float) -> void:
 			var p: Vector4 = _cuts[idx[j]][0]
 			p.w = lerpf(float(_anim.from[j]), float(_anim.to[j]), k)
 			_cuts[idx[j]][0] = p
-		_push_planes()
-		if float(_anim.t) >= 1.0: _anim = {}
+		_reshape()
+		_mat.set_shader_parameter("polish", _anim.t)
+		if float(_anim.t) >= 1.0:
+			_stock = _surface
+			_anim = {}
 	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
 		if _auto_t > 0.9 and _left.size() > 1 and _rng.randf() < 0.004:
@@ -1200,6 +1208,7 @@ func _hit() -> void:
 		idx.append(_cuts.size() - 1)
 		from.append(cw + 0.9)
 		to.append(cw)
+	_mat.set_shader_parameter("fresh", float(_rough.size() + _cuts.size() - idx.size()))
 	_anim = {idx = idx, from = from, to = to, t = 0.0}
 	_dip = 1.0
 	_wet = minf(1.0, _wet + 0.22)
@@ -1496,10 +1505,18 @@ func _finish(cracked: bool) -> void:
 	for c in _cuts:
 		var p: Vector4 = c[0]
 		fs.append([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001), snappedf(p.z, 0.0001), snappedf(p.w, 0.0001), int(c[1])])
+	# Use the same rounded planes for the final inspection and later card.
 	stone.facets = fs
+	for i in fs.size():
+		var f: Array = fs[i]
+		_cuts[i][0] = Vector4(f[0], f[1], f[2], f[3])
+	_stock = GemCuts.faces(_rough)
+	_surface.clear()
+	_reshape()
 	# its colour as it was on the wheel (the card draws the same stone, not the specimen's own tint)
 	var bc: Color = _mat.get_shader_parameter("body")
-	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001)]
+	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001), int("zoned" in stone.get("traits", []))]
+	_mat.set_shader_parameter("body", Color(stone.gem_col[0], stone.gem_col[1], stone.gem_col[2]))
 	# what is left of the specimen's weight: a gem, in carats (a few percent of the rough; less if it cracked)
 	stone.ct = _carats(_cut, q, cracked)
 	# its chips show in its condition too
@@ -1613,6 +1630,7 @@ func _apply_cut(id: String) -> void:
 	_planes.clear()
 	for p: Vector4 in d.planes: _planes.append(GemCuts.moved(p, f.basis, f.s, CENTRE))
 	_groups = d.groups
+	_reshape()
 	_local_faces = GemCuts.faces(d.planes)
 	_gpts = GemCuts.points(GemCuts.faces(_planes))
 	_total = 0
