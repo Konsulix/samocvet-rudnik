@@ -376,7 +376,7 @@ static func dupes() -> Array:
 		if not best.has(gid) or int(st.value) > int(best[gid].value): best[gid] = st
 	var safe := {}
 	for st in Save.d.coll:
-		if st == best[Stones.atlas_id(st)] or bool(st.get("legend", false)) or String(st.get("cut", "")) != "" or Save.is_gift(st) or bool(st.get("gulp", false)):
+		if st == best[Stones.atlas_id(st)] or bool(st.get("legend", false)) or String(st.get("cut", "")) != "" or Save.is_gift(st) or bool(st.get("gulp", false)) or bool(st.get("fav", false)):
 			safe[int(st.get("id", 0))] = true
 	var out := []
 	var keep := Awards.keepers(safe)    # nor one with each gene an achievement shows, if no stone staying shows it
@@ -398,7 +398,7 @@ func _sell_bar(dup: Array) -> Control:
 	return m
 
 func _sell_dupes(dup: Array, sum: int) -> void:
-	Ov.panel("Sell duplicates?", "%d stones go, the best of every species stays, and the best with every gene the awards show. Legendary and cut stones are never sold here." % dup.size(), [
+	Ov.panel("Sell duplicates?", "%d stones go, the best of every species stays, and the best with every gene the awards show. Legendary, cut and favourite stones are never sold here." % dup.size(), [
 		["Sell" + UI.price(sum), "gold", func():
 			for st in dup:
 				Save.gone(st)
@@ -544,13 +544,14 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 	# (what would be lost), the second sells
 	# (get_meta with a null default still errors when the key is missing: has_meta first)
 	var rib: RecordRibbon = v.get_meta("ribbon_last") if v.has_meta("ribbon_last") else (v.get_meta("ribbon_rec") if v.has_meta("ribbon_rec") else null)
-	var armed := [rib == null]
+	var armed := [rib == null and not bool(s.get("fav", false))]
 	var sell_b := Kit.button("Sell" + UI.price(price), "btn_gold", 16, 4.0)
 	var sell := func():
 		if not armed[0]:
 			armed[0] = true
 			sell_b.text = "Sell anyway"
 			if is_instance_valid(rib): rib.tell.call_deferred()    # (after this press, which folds any sheet away)
+			elif bool(s.get("fav", false)): Ov.toast("It is one of your favourites")
 			return
 		Save.gone(s)
 		Save.d.coll.erase(s)

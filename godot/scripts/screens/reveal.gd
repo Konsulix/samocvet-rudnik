@@ -306,6 +306,12 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		x.position = Vector2(-48, 14)
 		x.pressed.connect(on_close)
 		view.add_child(x)
+		# (21.12) a favourite: a heart in the ✕'s look, left of it; filled in the ✕'s rim colour (not red — the find
+		# keeps the eye). A favourite is never offered in "Sell duplicates", and selling it asks twice
+		var fav := thin_heart(s)
+		fav.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		fav.position = Vector2(-90, 14)
+		view.add_child(fav)
 	# the info panel: the card's own slate (the window's tile at its size), rounded on top, lapping over the stone's
 	# lower edge; its rounded shape is a mask (clip_children), the slate and a soft shade along its top are drawn in it
 	var info := PanelContainer.new()
@@ -754,6 +760,36 @@ static func draw_thin_close(b: Button) -> void:
 	var d := 5.5
 	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
 		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
+
+## the favourite heart beside the ✕: same circle and rim, a heart outline; on, the heart is filled in the rim colour
+static func thin_heart(s: Dictionary) -> Button:
+	var b := Button.new()
+	b.size = Vector2(34, 34)
+	b.custom_minimum_size = Vector2(34, 34)
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.draw.connect(func():
+		var c := b.size / 2
+		var k := 0.75 if b.button_pressed else 1.0
+		b.draw_circle(c, 16.0, Color(0, 0, 0, 0.35), true, -1.0, true)
+		b.draw_arc(c, 16.0, 0, TAU, 40, Color(Kit.CREAM, 0.45 * k), 1.0, true)
+		var pts := PackedVector2Array()
+		for i in 49:
+			var t := TAU * i / 48.0
+			# the classic heart curve, scaled to ~12 pt across, point down
+			var hx := 16.0 * pow(sin(t), 3)
+			var hy := 13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t)
+			pts.append(c + Vector2(hx, -hy) * 0.36 + Vector2(0, 0.6))
+		if bool(s.get("fav", false)):
+			b.draw_colored_polygon(pts, Color(Kit.CREAM, 0.9 * k))
+		b.draw_polyline(pts, Color(Kit.CREAM, 0.9 * k), 1.4, true))
+	b.pressed.connect(func():
+		s.fav = not bool(s.get("fav", false))
+		Sfx.buzz(8)
+		Sfx.play("click")
+		Save.persist()
+		b.queue_redraw())
+	return b
 
 ## two quiet buttons side by side: [left] [right]
 static func action_row(left: Button, on_left: Callable, right: Button, on_right: Callable) -> HBoxContainer:

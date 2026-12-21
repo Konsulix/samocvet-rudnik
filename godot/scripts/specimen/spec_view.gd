@@ -240,6 +240,14 @@ func shake_find(k := 1.0) -> void:
 			var ab: AABB = (n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()
 			bb = ab if first else bb.merge(ab)
 			first = false
+	if first:
+		# (21.12) Astra's stones mark no "geo": take every visible mesh of the find instead
+		for n in live.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if not mi.visible or mi.mesh == null: continue
+			var ab: AABB = mi.global_transform * mi.get_aabb()
+			bb = ab if first else bb.merge(ab)
+			first = false
 	if first: return
 	_shakes += 1
 	if _shakes == SHAKES_TOO_MANY: Awards.once("duster")
