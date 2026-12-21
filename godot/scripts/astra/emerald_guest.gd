@@ -7,6 +7,7 @@ const Poly := preload("res://scripts/astra/alex_poly.gd")
 const Recipe := preload("res://scripts/astra/emerald_recipe.gd")
 const Bed := preload("res://scripts/astra/emerald_bed.gd")
 const Prism := preload("res://scripts/astra/emerald_prism.gd")
+static var _mineral: Shader=load("res://shaders/astra/emerald_guest.gdshader")
 const RHOMB := Basis(Vector3(0.588,0.54,0),Vector3(-0.294,0.54,0.50922),Vector3(-0.294,0.54,-0.50922))
 
 var rng: RandomNumberGenerator
@@ -137,9 +138,9 @@ func _emit(shape: Poly,form: Basis,at: Vector3,frame: Basis,r: float,y0: float,t
 
 func finish(root: Node3D,key: String) -> void:
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/emerald_guest.gdshader")
+    mat.shader=_mineral
     mat.set_shader_parameter("mineral",kind)
-    mat.set_shader_parameter("garden",load("res://assets/astra/emerald_garden.png"))
+    mat.set_shader_parameter("garden",preload("res://assets/astra/emerald_garden.png"))
     mat.set_shader_parameter("rhomb_inverse",RHOMB.inverse())
     batch.finish(root,"MicaBooks" if kind==2 else key.capitalize(),mat,key)
     root.get_child(-1).set_meta("crystal",true)

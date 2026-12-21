@@ -165,8 +165,8 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("bed_frame",frame.transposed())
     mat.set_shader_parameter("matrix_kind",stone)
     mat.set_shader_parameter("strata",Vector2(phase,slope))
-    mat.set_shader_parameter("grit_map",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
-    mat.set_shader_parameter("slip_map",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mat.set_shader_parameter("grit_map",preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+    mat.set_shader_parameter("slip_map",preload("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
 
 func finish(root: Node3D, glass: ShaderMaterial, host: ShaderMaterial) -> void:
     bind(glass)
@@ -174,7 +174,7 @@ func finish(root: Node3D, glass: ShaderMaterial, host: ShaderMaterial) -> void:
     var height := Image.create_from_data(RES,RES,false,Image.FORMAT_R8,relief)
     glass.set_shader_parameter("bed_map",ImageTexture.create_from_image(height))
     glass.set_shader_parameter("bed_rect",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
-    host.set_shader_parameter("rough_map",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    host.set_shader_parameter("rough_map",preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
     shadows.resize(20)
     host.set_shader_parameter("seats",shadows)
     slab.finish(root,"Schist" if stone<2 else "Marble",host,"base")

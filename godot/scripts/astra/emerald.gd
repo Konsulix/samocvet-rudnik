@@ -32,6 +32,12 @@ const STYLE := {
     "limonite":{"tint":Vector3(0.91,0.63,0.43),"density":0.68,"height":1.21},
     "anomaly":{"tint":Vector3(1.0,0.69,0.32),"scale":1.11,"density":0.95,"cubic":false,"shift":0.37}
 }
+# Immutable resources are shared. Uniforms, the height map and the
+# cavity cursor belong to the individual card, including a second copy.
+static var _beryl: Shader=load("res://shaders/astra/emerald.gdshader")
+static var _matrix: Shader=load("res://shaders/astra/emerald_bed.gdshader")
+const GARDEN := preload("res://assets/astra/emerald_garden.png")
+
 const DYE := [Vector3(4.31,0.93,2.18),Vector3(4.94,0.91,1.58),
         Vector3(3.43,0.76,2.64),Vector3(5.42,1.38,2.56)]
 const GLOW := [Color("168766"),Color("17828a"),Color("57945a"),Color("137057")]
@@ -78,7 +84,7 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     var host: ShaderMaterial
     if group.bed:
         host=ShaderMaterial.new()
-        host.shader=load("res://shaders/astra/emerald_bed.gdshader")
+        host.shader=_matrix
         Inclusions.iron(host,STYLE.limonite if badges.has("limonite") else {})
     var mat := _glass(plan,group.bodies,host)
     mat.set_shader_parameter("heart",plan.heart)
@@ -154,7 +160,7 @@ static func _glass(plan: Recipe,bodies: Array[Prism],host: ShaderMaterial = null
     minus.resize(Prism.LIMIT)
     strikes.resize(Prism.LIMIT*3)
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/emerald.gdshader")
+    mat.shader=_beryl
     for m: ShaderMaterial in [mat,host]:
         if not m: continue
         m.set_shader_parameter("centres",centres)
@@ -165,7 +171,7 @@ static func _glass(plan: Recipe,bodies: Array[Prism],host: ShaderMaterial = null
     mat.set_shader_parameter("scars",strikes)
     mat.set_shader_parameter("phase",plan.tint*TAU)
     mat.set_shader_parameter("absorption",DYE[plan.palette]*(0.87+0.27*plan.tint))
-    mat.set_shader_parameter("jardin",load("res://assets/astra/emerald_garden.png"))
+    mat.set_shader_parameter("jardin",GARDEN)
     return mat
 
 static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
