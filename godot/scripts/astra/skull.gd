@@ -161,7 +161,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
         chips.skin = String(g.skin).capitalize()+" bone"
         if g.skin_k<1.0: chips.skin += " %d%%" % clampi(roundi(g.skin_k*100),1,99)
     if g.skin=="feathers":
-        chips.skin = COATS[g.feather_pal]+" feathers"
+        chips.skin = COATS[g.feather_pal]+" feathers %d%%" % roundi(g.feather_k*100)
         if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"
     if g.pulse: chips.pulse = "Marrow pulse"
     if g.tide: chips.tide = "Inner tide"
