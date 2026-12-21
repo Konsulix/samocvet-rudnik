@@ -101,10 +101,12 @@ func _pick(target: float,show: bool) -> Array:
         var slope := Vector2(n.x,n.z).length()
         var size := minf(target,row[2]*(0.98 if show else 0.96/(1.0+2.1*slope)))
         var score := size*(1.0+0.28*n.y)
-        if show: score+=size*(1.14*p.z+0.31*p.y+0.17*absf(p.x))
+        if show: score+=size*(1.07*p.z+0.31*p.y+0.17*absf(p.x)+0.40*n.y+0.31*n.z)
         else: score+=0.011*n.y-0.009*absf(p.z)
         if score<=best: continue
-        if show and not visible(p+Vector3.UP*size*0.52): score*=0.24
+        if show:
+            if not visible(p+Vector3.UP*size*0.17): score*=0.17
+            elif not visible(p+Vector3.UP*size*0.68): score*=0.42
         if score>best:
             best=score
             seat=[p,n,size]

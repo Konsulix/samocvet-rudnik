@@ -53,7 +53,12 @@ func _add(foot: Vector3, dir: Vector3, length: float, r: float, roll: float,
         # Weathered, interrupted ends on the youngest generation.
         level=int(exposure>0.40)+int(exposure>0.76)
     var shoulder := 0.37+0.14*plan.tint if plan.form==Form.SCEPTER and not i else 0.0
-    var gem := Prism.new(plan.sd ^ (0x963b49+i*6721),foot,dir,length,r,roll,exposure,level,double_end,shoulder)
+    var joint := Vector2.ZERO
+    if plan.form==Form.SCROLL or (plan.form==Form.SCEPTER and i==1):
+        joint=Vector2(0.18,1.0)
+    if plan.form==Form.FREE and i==0: joint=Vector2(0.63,0.38)
+    var gem := Prism.new(plan.sd ^ (0x963b49+i*6721),foot,dir,length,r,roll,
+            exposure,level,double_end,shoulder,joint)
     bodies.append(gem)
 
 func _root(x: float,z: float, lean: float, slope: float, length: float, radius: float,

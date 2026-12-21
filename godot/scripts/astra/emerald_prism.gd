@@ -21,6 +21,7 @@ var minus := Vector3.ZERO
 var salt: float
 var wear: float
 var age: float
+var joint: Vector2
 var bevel: float
 var body := Poly.new()
 var scars := PackedVector4Array()
@@ -33,12 +34,14 @@ func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
 func _init(seed_v: int, foot: Vector3, direction: Vector3, length: float, size: float,
-        roll: float, weather: float, damage: int, double_end: bool,collar := 0.0) -> void:
+        roll: float, weather: float, damage: int, double_end: bool,collar := 0.0,
+        socket := Vector2.ZERO) -> void:
     rng.seed=seed_v
     var axis := direction.normalized()
     frame=Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
     center=foot+axis*(length*0.5)
     radius=size
+    joint=socket
     half=length/(2.0*radius)
     salt=rng.randf()
     age=rng.randf()
@@ -95,6 +98,11 @@ var break_index: int
 func _strike(n: Vector3, depth: float) -> void:
     var cut := n.normalized()
     var d := maxf(minf(0.19,half*0.38),body.support(cut)-depth)
+    # The protected cylinder is inside both intergrown bodies. A strike
+    # can tear off the shoulder, but cannot leave a detached upper tier.
+    if joint.x>0.0:
+        var guard := joint.x*Vector2(cut.x,cut.z).length()+joint.y*half*absf(cut.y)
+        d=maxf(d,guard)
     body.cut(cut,d)
     scars.append(Vector4(cut.x,cut.y,cut.z,d))
 
@@ -105,16 +113,17 @@ func _break(stage: int) -> void:
     if front.length_squared()<0.5: front=Vector3.BACK
     var flank := front.rotated(Vector3.UP,turn*_f(0.51,1.12))
     # A stone can be pristine yet have a rough patch left by growth.
-    if stage>0 or _f(0,1)<0.42+0.43*wear:
-        var notch := _f(0.025,0.13) if stage==0 else _f(0.212,0.343)
+    var young_notch := _f(0,1)<0.42+0.43*wear
+    if stage>0 or young_notch:
+        var notch := _f(0.025,0.13) if stage==0 else _f(0.304,0.46)
         _strike(flank+Vector3.UP*_f(0.71,1.31),notch*minf(1.0,half*1.41))
     if stage>=2:
-        var side := front.rotated(Vector3.UP,turn*_f(0.03,0.45))
-        var depth := _f(0.54,0.82) if stage==2 else _f(0.71,1.12)
+        var side := front.rotated(Vector3.UP,turn*_f(0.19,0.52))
+        var depth := _f(0.49,0.73) if stage==2 else _f(0.67,1.04)
         _strike(side+Vector3.UP*_f(0.87,1.52),depth*minf(1.0,half))
     if stage==3:
         var shoulder := front.rotated(Vector3.UP,-turn*_f(0.75,1.36))
-        _strike(Vector3.UP+shoulder*_f(0.34,0.76),0.60*half+minf(0.43,half*0.42))
+        _strike(Vector3.UP+shoulder*_f(0.39,0.82),0.57*half+minf(0.45,half*0.42))
 
 func world(p: Vector3) -> Vector3:
     return center+frame*(p*radius)
@@ -152,7 +161,7 @@ func emit(batch: Batch, id: int) -> void:
     for i in body.faces.size():
         var poly := body.faces[i]
         if poly.size()<3: continue
-        var code := 0.0 if i<cap_index else (0.32 if i<break_index else 0.64)
+        var code := 0.0 if i<cap_index else (0.32 if i<break_index else 0.56+0.087*float(i-break_index))
         var shade := Color(salt,wear,code,age)
         var n := body.planes[i].normal
         var mid := Poly.mean(poly)

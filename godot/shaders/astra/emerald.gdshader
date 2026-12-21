@@ -87,7 +87,7 @@ void fragment() {
     float h=habit[id].x;
     float seed=COLOR.r;
     float wear=COLOR.g;
-    float nick=1.0-smoothstep(0.10,0.24,abs(COLOR.b-0.64));
+    float nick=step(0.49,COLOR.b)*(1.0-step(0.83,COLOR.b));
     float bevel=step(0.84,COLOR.b);
     vec3 p=local_p*0.99992;
     vec3 n=normalize(transpose(frame)*NORMAL);
@@ -207,8 +207,20 @@ void fragment() {
     vec3 gloss=studio(mirror,0.033+wear*0.062+0.167*nick)*fresnel*(1.0-0.27*etch-0.24*nick);
     gloss+=vec3(0.91,0.95,1.0)*(0.052*graze+bevel*0.041+0.037*nick+0.051*length(distortion));
     if (irid_area>0.0) gloss+=rainbow(UV2,face,cosine,skin.rgb,seed,0.375);
-    float mixstone=0.17+0.88*skin.b+0.51*skin.a+0.64*abs(skin.g-skin.r);
-    body=mix(body,(vec3(0.085)+tint*0.47)*mixstone*(0.29+key),0.68*nick);
+    if (nick>0.0) {
+        // Hackly, frosted fracture with a narrow fresh lip. Deeper breaks
+        // expose successively larger curved steps behind the glassy ridges.
+        vec2 st=face*vec2(0.47,1.42)+vec2(seed,COLOR.b);
+        vec4 grit=textureLod(jardin,st,lod);
+        vec2 arm=face+vec2(0.41-0.89*seed,0.78+0.26*seed);
+        float arc=length(arm*vec2(1.0,1.65))+0.084*grit.b+0.015*skin.b;
+        float terrace=sin(arc*47.0+1.6*grit.g);
+        float step_lip=smoothstep(0.54,0.98,terrace)+0.71*grit.a;
+        float rough=clamp(0.19+0.56*grit.b+0.35*grit.a+0.43*abs(skin.g-skin.r),0.0,0.91);
+        vec3 fresh=vec3(0.068)+tint*(0.36+0.26*grit.b);
+        fresh*=(0.22+key)*(0.47+0.76*skin.b+0.18*step_lip);
+        body=mix(body,fresh,rough)+vec3(0.037,0.041,0.039)*step_lip*key;
+    }
     float foot=rooted ? smoothstep(-0.025,0.57*radius,site.y-elevation(site)) : 1.0;
     ALBEDO=((1.0-fresnel)*body+gloss)*(0.27+0.73*foot);
     if (grow_on>0.5) ALBEDO+=sprout_light(site,graze+nick,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));

@@ -8,6 +8,7 @@ const Cluster := preload("res://scripts/astra/emerald_cluster.gd")
 const Prism := preload("res://scripts/astra/emerald_prism.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Sites := preload("res://scripts/astra/emerald_sites.gd")
+const Marks := preload("res://scripts/astra/emerald_marks.gd")
 const Growth := preload("res://scripts/astra/emerald_growth.gd")
 const Guest := preload("res://scripts/astra/emerald_guest.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
@@ -66,7 +67,8 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     if not form.is_empty():
         var gem := group.bodies[1] if group.bodies.size()>1 and form!="floater" else lead
         if plan.form==Recipe.Form.SCROLL: gem=group.bodies[-3]
-        grown[form]=[gem.pin(Vector3.UP*gem.half*0.36)]
+        var level := -0.81 if form=="floater" else 0.36
+        grown[form]=[gem.pin(Vector3.UP*gem.half*level)]
     if not heart.is_empty():
         var target := Vector3.UP*(lead.half*0.13)
         if plan.heart==1: target=Vector3.UP*(lead.half*0.91)
@@ -125,6 +127,7 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
             span=bounds.get_longest_axis_size(),units=volume+guest_volume})
     Growth.late(root,plan,grown,_bud.bind(plan))
     if sites: sites.complete(root,plan.deposit,grown)
+    Marks.new().place(group,sites,palette,grown,bounds.get_longest_axis_size())
     root.set_meta("composition",Recipe.LAYOUT[plan.form])
     root.set_meta("palette",palette)
     root.set_meta("astra_palette",badges[palette])
