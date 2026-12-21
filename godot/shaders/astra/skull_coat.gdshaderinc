@@ -8,6 +8,7 @@ uniform vec4 profile;
 uniform vec4 socket;
 uniform float covert_scale;
 uniform bool shield;
+uniform bool canines;
 uniform bool vertical;
 uniform mat3 close_jaw = mat3(1.0);
 uniform vec3 hinge;
@@ -95,10 +96,14 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw, mat3 to_vie
     float coat = 1.0-smoothstep(front-0.018,front+0.008,q.z);
     if (jaw) {
         // Stay below the premolars on the articulated wolf mandible.
-        float gum = mix(0.14,-0.23,smoothstep(-0.15,-0.04,q.z));
+        float gum = mix(0.20,-0.189,smoothstep(-0.135,0.013,q.z))-0.023*q.z;
         coat *= 1.0-smoothstep(gum-0.022,gum,q.y);
     } else {
         float upper = smoothstep(profile.w-0.024,profile.w+0.005,height);
+        if (canines) {
+            float line = mix(-0.02,0.046,smoothstep(0.27,0.47,q.z));
+            upper *= smoothstep(line-0.017,line,q.y);
+        }
         if (lower_gum.x<0.0) {
             float gum = lower_gum.x+lower_gum.y*q.z;
             float lower = 1.0-smoothstep(gum-0.023,gum,q.y);
@@ -109,8 +114,8 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw, mat3 to_vie
         }
         coat *= upper;
     }
-    coat *= smoothstep(0.09,0.35,sky)*min(1.0,orbit_mask);
-    coat *= 1.0-smoothstep(0.046,0.18,bed);
+    coat *= smoothstep(0.045,0.225,sky)*min(1.0,orbit_mask);
+    coat *= 1.0-smoothstep(0.19,0.51,bed);
     if (coat<0.002) return vec4(0.0);
     // Keep the shafts sweeping towards the nape while changing pitch
     // along the bridge. Do not shear the sides by changing column count.

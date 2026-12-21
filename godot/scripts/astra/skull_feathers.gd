@@ -8,7 +8,7 @@ const STEPS := 13
 # Centre line (height and slope), lower limit relative to that line,
 # last row before the muzzle, scale relative to the wolf.
 const PROFILE := {
-    "wolf":[0.12,-0.10,-0.158,0.37,1.0], "bear":[0.03,0.20,-0.22,0.46,1.12],
+    "wolf":[0.12,-0.10,-0.166,0.37,1.0], "bear":[0.03,0.20,-0.22,0.46,1.12],
     "alligator":[0.0,0.35,0.008,0.415,0.91], "mouflon":[-0.05,0.28,-0.4,0.37,0.95],
     "trex":[0.09,-0.29,-0.19,0.42,1.16], "spoonbill":[-0.10,0.17,-0.18,-0.22,0.58],
     "ram":[0.06,0.23,-0.40,0.29,0.96], "longhorn":[0.0,0.20,-0.41,0.40,1.0],
@@ -17,6 +17,9 @@ const PROFILE := {
     "horse":[0.09,-0.14,-0.14,0.35,0.91], "deer":[0.0,0.31,-0.34,0.27,0.96],
     "lion":[0.03,0.04,-0.16,0.48,1.1], "triceratops":[-0.16,-0.15,-0.19,0.34,1.08]
 }
+# Finish the bridge and cheeks only as the coat reaches Fully Fledged.
+# The bill and the frill have long, narrow ends in the scan frame.
+const FULL := {"wolf":0.59, "ram":0.36, "deer":0.397, "raven":0.494, "triceratops":0.49}
 # Lower gum height and slope on scans with both jaws in one mesh.
 const GUM := {
     "trex":Vector2(-0.355,-0.30), "horse":Vector2(-0.204,0.19),
@@ -44,16 +47,18 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     var scale_v: float = profile[4]
     var k: float = g.feather_k
     var rear := -0.56 if g.beast=="mouflon" else -0.69
-    var reach := lerpf(rear,profile[3],minf(k/0.75,1.0))+maxf(0.0,k-0.75)*0.17
+    var reach := lerpf(rear,profile[3],minf(k/0.75,1.0))
+    reach += (float(FULL.get(g.beast,profile[3]))-float(profile[3]))*smoothstep(0.55,0.75,k)
+    reach += maxf(0.0,k-0.75)*(0.054 if g.beast=="wolf" else 0.17)
     skin.set_shader_parameter("bird",g.feather_pal)
     skin.set_shader_parameter("lower_gum",GUM.get(g.beast,Vector2.ZERO))
+    skin.set_shader_parameter("canines",g.beast=="wolf")
     skin.set_shader_parameter("shield",g.beast=="triceratops")
     skin.set_shader_parameter("vertical",mount)
     skin.set_shader_parameter("socket",Vector4(socket.x,socket.y,socket.z,radius))
     skin.set_shader_parameter("to_coat",pose.transposed())
     skin.set_shader_parameter("profile",Vector4(profile[0],profile[1],reach,profile[2]))
     skin.set_shader_parameter("covert_scale",scale_v)
-    rng.seed = growth.seed_v ^ 0x7ef1
 
     # Along a broken edge comb the vanes away from the darker, deeper
     # side of the fissure. Accumulate a gradient from incident triangles.
@@ -73,6 +78,7 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
         if p.z>reach or light[2*i]<99 or bed[i]>0.32: continue
         var dy := float(p.y-profile[0]-profile[1]*p.z)
         if dy<profile[2]: continue
+        if g.beast=="wolf" and p.y<lerpf(-0.02,0.046,smoothstep(0.27,0.47,p.z)): continue
         var radial := Vector3(p.x,dy,0).normalized()
         var n := frame*scan.normals[i]
         if n.dot(radial)<0.18: continue
@@ -96,6 +102,8 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     for cell: Vector2i in rows:
         var data: Array = rows[cell]
         var i: int = data[1]
+        # Extending the coat must not reshuffle already exposed feathers.
+        rng.seed = growth.seed_v ^ 0x7ef1 ^ (i*7919)
         var p: Vector3 = data[2]
         var radial: Vector3 = data[3]
         var back: float = data[4]
@@ -139,7 +147,10 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
             var stray := along.rotated(n,rng.randf_range(-0.56,0.56))
             shade.r = rng.randf()
             _vane(pose*p,pose*n,pose*stray,length*0.77,span*0.61,shade,lift+0.28,back)
+    rng.seed = growth.seed_v ^ 0x7ef1
     if not train.is_empty(): _train(train,pose,scale_v)
+    if g.beast=="wolf" and reach>-0.31:
+        _chin(growth,pose,reach)
     if pin.is_empty():
         if k>=0.75: growth.marks.feather_k = growth.marks.form
         return
@@ -161,6 +172,32 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     root.add_child(plumes)
     growth.marks.skin = [pin]
     if k>=0.75: growth.marks.feather_k = [pin]
+
+# Keep the small feathers under the tooth row when the jaw opens.
+func _chin(growth: Growth,pose: Basis,reach: float) -> void:
+    var jaw: Scan = growth.parts.mandible
+    var joint: Array = growth.lm.hinge
+    var hinge := Vector3(joint[0],joint[1],joint[2])
+    var opened := Basis(Vector3.RIGHT,growth.lm.open*0.68) if growth.g.maw else Basis.IDENTITY
+    var rows := {}
+    for i in jaw.verts.size():
+        var p := hinge+opened.transposed()*(jaw.verts[i]-hinge)
+        if p.z>reach or p.y>-0.213-0.027*p.z or absf(p.x)<0.06: continue
+        var n := opened.transposed()*jaw.normals[i]
+        var exposure := signf(p.x)*n.x-0.54*n.y
+        if exposure<0.44: continue
+        var cell := Vector2i(floori(11.0*p.z),int(signf(p.x)))
+        var merit := exposure+1.5*absf(p.x)+rng.randf()*0.13
+        if not rows.has(cell) or rows[cell][0]<merit:
+            rows[cell] = [merit,i,p,n]
+    for data: Array in rows.values():
+        var p: Vector3 = data[2]
+        var n: Vector3 = data[3]
+        var axis := Vector3.FORWARD.slide(n).normalized().rotated(n,rng.randf_range(-0.3,0.3))
+        var length := rng.randf_range(0.113,0.18)
+        var shade := Color(rng.randf(),0.19,0.0,0.90)
+        if growth.g.feather_pal==0: shade.b = smoothstep(0.32,0.56,cos(7.5*p.z+0.65))
+        _vane(pose*jaw.verts[data[1]],pose*opened*n,pose*opened*axis,length,length*0.18,shade,0.18,0.0)
 
 func _train(candidates: Array,pose: Basis,scale_v: float) -> void:
     candidates.sort_custom(func(a,b): return a[0]>b[0])
