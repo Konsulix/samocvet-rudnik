@@ -27,7 +27,9 @@ static func genes(seed_v: int, opts := {}) -> Dictionary:
     var form := "seam" if f < 0.37 else ("plume" if f < 0.66 else ("twins" if f < 0.86 else "halo"))
     var maw := bool(opts.get("maw",r.randf() < 0.49)) and id in BITES
     var iris := r.randf() < 0.32 and id != "triceratops"
-    return {beast=id, skin=skin, mineral=mineral, integ=integ, stage=stage, form=form, maw=maw, iris=iris}
+    var echo := r.randf()
+    return {beast=id, pulse=echo<0.083, tide=echo>=0.35 and echo<0.43,
+        skin=skin, mineral=mineral, integ=integ, stage=stage, form=form, maw=maw, iris=iris}
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     return new()._make(seed_v,genes(seed_v,opts))
@@ -38,6 +40,8 @@ var traits: Dictionary
 var marks := {}
 var light: Dictionary
 var material := ShaderMaterial.new()
+var focus := []
+var best_focus := -INF
 var volume := 0.0
 
 func _make(sd: int, g: Dictionary) -> Node3D:
@@ -74,6 +78,8 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("offset",Vector3(r.randf(),r.randf(),r.randf()))
     material.set_shader_parameter("age",[0.0,0.22,0.6,1.0][g.stage])
     var chips := {beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize(),form=FORMS[g.form]}
+    if g.pulse: chips.pulse = "Marrow pulse"
+    if g.tide: chips.tide = "Inner tide"
     if g.maw: chips.maw = "Bite down"
     if g.iris: chips.iris = "Star sockets"
     var growth := Growth.new()
@@ -81,6 +87,11 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("fault",growth.fault)
     for key: String in scan.parts:
         _surface(key,scan.parts[key],growth)
+    if g.pulse or g.tide:
+        var key := "pulse" if g.pulse else "tide"
+        marks[key] = [focus]
+        material.set_shader_parameter("heart",focus[0])
+        material.set_shader_parameter("echo",1 if g.pulse else 2)
     var bounds := AABB()
     for mesh: MeshInstance3D in root.get_children():
         bounds = bounds.merge(mesh.get_aabb()) if bounds.has_volume() else mesh.get_aabb()
@@ -127,6 +138,10 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
         if key == "cranium":
             var face := xyz[i].z+0.22*xyz[i].y+0.08*nrm[i].z
             var clear := ao*0.43+nrm[i].z*0.24+0.32*face-bed-absf(p.y-0.18)*0.20
+            var score := clear+0.29*xyz[i].y-absf(xyz[i].x+0.12)*0.48
+            if score > best_focus:
+                best_focus = score
+                focus = [xyz[i],nrm[i]]
             if face > best[0]:
                 best[0] = face
                 marks.beast = [[xyz[i],nrm[i]]]

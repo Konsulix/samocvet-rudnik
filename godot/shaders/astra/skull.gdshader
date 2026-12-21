@@ -7,12 +7,16 @@ uniform int kind;
 uniform vec3 offset;
 uniform float age;
 uniform vec3 fault;
+uniform int echo;
+uniform vec3 heart;
+varying vec3 local_eye;
 varying vec3 site;
 varying vec3 axis;
 
 void vertex() {
     site = VERTEX;
     axis = NORMAL;
+    local_eye = transpose(mat3(MODELVIEW_MATRIX))*vec3(0.,0.,1.);
 }
 
 vec4 veins(vec3 p, vec3 w) {
@@ -204,7 +208,43 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         vec3 core = mix(vec3(0.038,0.016,0.012),vec3(0.115,0.062,0.036),cast);
         color = mix(color,core*light,split*(0.83-0.5*cast));
     }
-    return color*occlusion;
+    color *= occlusion;
+    if (echo==0 || root>0.72) return color;
+    // The light lives under a shell. Its path is rooted in local space,
+    // a tilted view shifts the deep layer more than the shallow one.
+    vec3 ray = refract(-normalize(local_eye),normalize(axis),0.66);
+    float depth = 0.045+0.085*ore;
+    vec3 inner = site + depth*ray;
+    float dist = length(inner-heart);
+    float skin = (1.0-smoothstep(0.16,0.70,root))*(1.0-0.60*tooth);
+    float transmission = skin*(0.46+0.54*sky)*(1.0-0.46*pit);
+    if (echo==1) {
+        // The second, weaker beat follows the first out of the marrow.
+        float t = fract(TIME*0.49-0.85*dist+offset.x);
+        float beat = exp(-79.0*(t-0.26)*(t-0.26))+0.60*exp(-99.0*(t-0.49)*(t-0.49));
+        float blood = veins(inner*0.54+offset,w).g;
+        float capillary = 1.0-smoothstep(0.035,0.14+fwidth(blood)*0.50,blood);
+        float warmth = exp(-4.4*blood)+0.29*(1.0-smoothstep(0.0,0.65,dist));
+        float embers = transmission*(0.55+1.23*beat);
+        color *= 1.0-0.56*skin*smoothstep(0.12,0.76,warmth+capillary);
+        color += embers*(vec3(1.34,0.083,0.009)*warmth+vec3(1.8,0.67,0.093)*capillary);
+    } else {
+        // A trapped sea. Two wave fronts refract across one another
+        // inside the moving waterline. The outside keeps its speculars.
+        float tide = sin(1.32*TIME+offset.y*6.28);
+        float level = heart.y-0.085+0.105*tide+0.36*ray.x;
+        float d = inner.y-level+0.10*(stone.r-0.5)+0.042*sin(16.0*inner.x+TIME);
+        float wet = (1.0-smoothstep(-0.035,0.068,d))*skin;
+        float foam = 1.0-smoothstep(0.004,0.021+0.50*fwidth(d),abs(d));
+        vec3 flow = inner*0.74+0.018*TIME*vec3(0.64,-0.41,0.32);
+        float a = veins(flow,w).g;
+        float b = veins(flow+ray*0.11+vec3(0.012*TIME,0.,0.),w).g;
+        float caustic = exp(-6.0*min(a,b));
+        color = mix(color,color*vec3(0.087,0.32,0.55)+vec3(0.002,0.045,0.13)*sky,wet*0.91);
+        color += transmission*(wet*vec3(0.035,0.83,1.22)*caustic
+                +vec3(0.26,1.16,1.5)*(foam+0.23*exp(-13.0*abs(d))));
+    }
+    return color;
 }
 
 void fragment() {
