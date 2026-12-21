@@ -116,16 +116,14 @@ static func _material(sd: int, recipe: Dictionary, injury: float, field: Field) 
     if field: field.bind(mat)
     return mat
 
-static func _make(sd: int, opts: Dictionary) -> Node3D:
-    var root := Node3D.new()
-    root.name=TITLE
+static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     var recipe := roll(sd)
     var share := rock_share(sd)
     var injury := _severity(clampi(int(opts.get("integ",100)),0,100))
     var apron := 0.26 if recipe.chips.has(Tufts.KEY) else 0.055
     if recipe.form=="cup": apron+=0.12
     if not recipe.guest.is_empty(): apron+=0.12
-    var bed := Bed.new(sd,share.kind,apron)
+    var bed := Bed.new(sd,share.kind,apron+extra)
     var growth := Growth.new(sd,bed,injury)
     match recipe.form:
         "orb": growth.orb()
@@ -136,15 +134,25 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         _: growth.sawn()
     var body := growth.shell
     var sites := Sites.new(bed,body)
+    # A rare overhang can shade the last suitable ledge. Leave a longer
+    # edge of the same block, then pin every solid to that new surface.
+    if sites.rows.size()<12 and extra==0.0: return _make(sd,opts,0.64)
     var guest := Surface.new()
     var pocket: Accessory
+    var guest_mark := []
     if not recipe.guest.is_empty():
         pocket=Accessory.new(sd,growth,false)
         var at := sites.pocket(sd,growth.hand,body,recipe.form)
         if recipe.guest=="azurite": pocket.azurite(at,growth.hand)
         else: pocket.chrysocolla(at,growth.hand)
         guest=pocket.target
-        sites.guest_anchor=pocket.focus
+        var below := -0.057 if recipe.guest=="azurite" else -0.012
+        guest_mark=sites.guest_pin(body,guest,pocket.focus,below)
+        sites.guest_anchor=guest_mark[0]
+        sites.exclude_guest(guest)
+        if sites.rows.size()<12 and extra==0.0: return _make(sd,opts,0.64)
+    var root := Node3D.new()
+    root.name=TITLE
     sites.publish(root,body,guest)
     var grown := {}
     var marker := Vector3.ZERO
@@ -152,8 +160,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         if key==Tufts.KEY:
             grown[key]=[sites.tufts(root,sd)]
         elif key==recipe.guest:
-            var below := -0.057 if key=="azurite" else -0.012
-            grown[key]=[sites.anchor(guest,pocket.focus,Vector2(0,below))]
+            grown[key]=[guest_mark]
         elif key=="limonite":
             var ledge := sites.foreground(-growth.hand)
             bed.rust_at=ledge[0]

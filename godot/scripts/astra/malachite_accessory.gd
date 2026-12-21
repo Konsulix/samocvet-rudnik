@@ -161,6 +161,7 @@ func azurite(ledge: Array, hand: float) -> void:
 func chrysocolla(ledge: Array, hand: float) -> void:
     var at: Vector3 = ledge[0]
     var r := g.f(0.132,0.212)*(0.82 if ledge[3] else 1.0)
+    if ledge[3]: at+=(Vector3.BACK*0.23+ledge[1]*0.095)*r
     g.kidney(at,r,g.f(0.88,1.33),27,10)
     focus=at+FRONT*r*0.82
     var fall := g.f(-0.71,0.32)

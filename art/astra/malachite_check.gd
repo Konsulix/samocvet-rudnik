@@ -134,6 +134,15 @@ func verify_roots(obj: Node3D, sd: int, dense: Array, sparse: Array, slot: Dicti
     tm.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*scale_v)*ore)
     if OS.get_cmdline_user_args().has("open"):
         exposed(obj,sd,tm,bed)
+        var guest: String = Stone.roll(sd).guest
+        if not guest.is_empty():
+            var host: PackedVector3Array = geometry[0]+geometry[1]
+            if geometry.size()>3: host.append_array(geometry[3])
+            var index := TriangleMesh.new()
+            index.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*scale_v)*host)
+            var aim: Vector3 = obj.get_meta("grown")[guest][0][0]
+            var hit := index.intersect_segment(Vector3(0,1.58,6.6)*scale_v,aim*scale_v)
+            require(hit.is_empty(),sd,"occluded companion")
     for row: Array in dense+sparse+[[slot.pos,slot.normal,slot.size]]:
         var p: Vector3 = row[0]
         require(p.is_finite() and row[1].is_normalized() and row[2]>0,sd,"invalid root")

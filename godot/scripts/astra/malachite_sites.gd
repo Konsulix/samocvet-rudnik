@@ -15,7 +15,8 @@ var shapes: Array[PackedVector2Array] = []
 var shades := []
 var slot := {}
 var cover: TriangleMesh
-var indexed: Surface
+var maps := {}
+const EYE := Vector3(0,1.58,6.60)
 var guest_anchor := Vector3.INF
 
 func _init(host: Bed, mineral: Surface) -> void:
@@ -85,32 +86,58 @@ func pocket(sd: int, hand: float, body: Surface, form: String) -> Array:
     var x := hand*rng.randf_range(0.13,0.73)
     var z := rng.randf_range(0.26,0.56)
     var relief := form in ["crust","cast","spires","pipes"]
+    _index(body)
     if rng.randf()<(0.53 if relief else 0.21):
         var high := rng.randf_range(0.18,0.46) if relief else rng.randf_range(0.04,0.14)
-        _index(body)
         for i in 12:
             var origin := Vector3(x+rng.randf_range(-0.15,0.14),high,0.25)
             var aim := Vector3(0,0.22,1.0)
             var hit := cover.intersect_segment((origin+aim*2.0)*Bed.SCALE,(origin-aim*1.28)*Bed.SCALE)
-            if hit.is_empty() or hit.normal.y< -0.5: continue
+            if hit.is_empty() or hit.normal.y< -0.38 or hit.normal.z<0.16: continue
             var p: Vector3 = hit.position/Bed.SCALE
             if p.z<0.015 or p.z>0.71: continue
+            if not _lit(p+Vector3(0,0.101,0.079),cover): continue
             return [p,hit.normal,0.0,true]
     var choice := []
     var best := INF
     for row: Array in rows:
         var p: Vector3 = row[0]
         var cost := absf(p.x-x)+absf(p.z-z)*1.25+3.8*maxf(0.0,0.106-float(row[2]))
+        if cost>=best: continue
+        var crown := p+Vector3(0,0.148,0.028)
+        if not _lit(crown,cover): cost+=0.61
+        if not _lit(crown+Vector3(0.083,0.021,0),cover): cost+=0.17
+        if not _lit(crown-Vector3(0.083,0.021,0),cover): cost+=0.17
         if cost<best:
             best=cost
             choice=[p,row[1],row[2],false]
     return choice
 
 func _index(body: Surface) -> void:
-    if indexed==body: return
-    indexed=body
-    cover=TriangleMesh.new()
-    cover.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*body.faces)
+    if not maps.has(body):
+        var mesh := TriangleMesh.new()
+        mesh.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*body.faces)
+        maps[body]=mesh
+    cover=maps[body]
+
+func _lit(p: Vector3, host: TriangleMesh) -> bool:
+    var start := EYE*Bed.SCALE
+    var end := p*Bed.SCALE
+    return host.intersect_segment(start,end).is_empty() and bed.rock.intersect_segment(start,end).is_empty()
+
+func guest_pin(body: Surface, guest: Surface, aim: Vector3, drop: float) -> Array:
+    _index(body)
+    var host := cover
+    _index(guest)
+    var target := aim+Vector3.UP*drop
+    for i in 56:
+        var q := Vector2.from_angle(2.399963*i)*0.0043*i
+        var ray := target+Vector3(q.x,q.y,0)-EYE
+        var hit := cover.intersect_segment(EYE*Bed.SCALE,(EYE+1.35*ray)*Bed.SCALE)
+        if hit.is_empty(): continue
+        var p: Vector3 = hit.position/Bed.SCALE
+        if _lit(p,host): return [p,hit.normal]
+    return anchor(guest,aim,Vector2(0,drop))
 
 # Callouts start on the visible surface, with a different target for
 # each badge. Always intersect the damaged solid, never its original box.
@@ -144,7 +171,7 @@ func foreground(hand: float) -> Array:
             spot=row
     return spot
 
-func _guest(guest: Surface) -> void:
+func exclude_guest(guest: Surface) -> void:
     boxes=guest.bounds
     shapes=guest.outlines
     var checked := []
@@ -159,7 +186,6 @@ func _shadow(at: Vector3,r: float,_strength: float) -> void:
     shades.append([at,r])
 
 func publish(root: Node3D, body: Surface, guest: Surface) -> void:
-    if not guest.faces.is_empty(): _guest(guest)
     Survey.publish(root,body.faces,[bed.shell.faces,guest.faces])
     if Survey.ground: root.set_meta("life_top",[bed.rock,Bed.SCALE])
     var best := -INF
@@ -193,7 +219,7 @@ func publish(root: Node3D, body: Surface, guest: Surface) -> void:
 
 # Keep even the moss clear of overhangs. The common field accepts our
 # precomputed outlines and tests the whole plant against each one. The
-# inset disks reserve a guest and the full spread of each tuft of silk.
+# disks reserve a guest and the full spread of each tuft of silk.
 func protect(root: Node3D, body: Surface, guest: Surface, span: float) -> void:
     if not Survey.crowns: return
     var silhouettes := body.outlines+guest.outlines
