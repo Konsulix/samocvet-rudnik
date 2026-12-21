@@ -183,7 +183,7 @@ var _machine: Node3D
 var _disc_node: Node3D
 var _fly_node: Node3D
 var _painted := false
-var _plate: Control
+var _drawer: TextureRect
 var _rays: Control
 var _glints: Control
 var _diag: Control
@@ -377,7 +377,7 @@ func _ready() -> void:
 	_root.gui_input.connect(_input_at)
 	add_child(_root)
 	var vs := _root.get_viewport_rect().size
-	# the workshop behind (painted: art/lapidary/gen_bg.sh), the wheel in 3D over it, the whole screen
+	# Keep the old illustrated machine as a fallback without the GLB.
 	var bgc := ColorRect.new()
 	bgc.color = Color(0.03, 0.028, 0.03)
 	bgc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -386,7 +386,6 @@ func _ready() -> void:
 	var model := ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args())
 	if model or ResourceLoader.exists(BG):
 		var bg := TextureRect.new()
-		bg.texture = load(BG)
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -400,6 +399,7 @@ func _ready() -> void:
 			bg.stretch_mode = TextureRect.STRETCH_SCALE
 			bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		else:
+			bg.texture = load(BG)
 			bench.shader = load("res://shaders/lap_bench.gdshader")
 		bg.material = bench
 		_root.add_child(bg)
@@ -454,41 +454,31 @@ func _ready() -> void:
 	_glints.material = FxLayer.add_material()
 	_glints.draw.connect(_draw_glints)
 	_root.add_child(_glints)
-	# a dark plate under the header and the facet map (the painted shelves behind are busy)
-	var plate := Panel.new()
-	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color("#151920f5")
-	pst.border_color = Color(0.62, 0.48, 0.26, 0.9)
-	pst.set_border_width_all(2)
-	pst.set_corner_radius_all(12)
-	pst.shadow_color = Color(0, 0, 0, 0.45)
-	pst.shadow_size = 6
-	plate.add_theme_stylebox_override("panel", pst)
-	plate.position = Vector2(vs.x * 0.5 - 147, 36)
-	plate.size = Vector2(294, 198)
-	plate.draw.connect(_trim.bind(plate))
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(plate)
-	_plate = plate
-	# the header: the stone's name on the kit's plate, what it is, a quiet ✕
-	var head := VBoxContainer.new()
-	head.position = Vector2(0, 46)
-	head.size = Vector2(vs.x, 60)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_theme_constant_override("separation", 2)
-	head.add_child(Kit.title_plate(Stones.name_of(stone)))
-	var sub := Kit.label("The lapidary's wheel · Mohs %s" % _mohs_text(), 12, UI.body, Kit.DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(sub)
-	_root.add_child(head)
+	# One continuous drawer front, exposed to different depths as we work.
+	_drawer = TextureRect.new()
+	_drawer.texture = _bench_finish
+	_drawer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_drawer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_drawer.size = Vector2(vs.x, 410)
+	_drawer.position.y = vs.y - 410
+	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_drawer)
+	var title := _line(43, 23, Kit.CREAM)
+	title.text = Stones.name_of(stone)
+	title.add_theme_font_override("font", UI.display)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.position.x = 48
+	title.size.x = vs.x - 96
+	var sub := _line(76, 13, Kit.CREAM)
+	sub.text = "Lapidary   ·   Mohs %s" % _mohs_text()
 	var x := Reveal.thin_close()
 	x.position = Vector2(vs.x - 46, 44)
 	x.pressed.connect(_close_pressed)
 	_root.add_child(x)
 	# the facet map: the gem from above (the crown) and from below (the pavilion), filling in as it is cut
 	_diag = Control.new()
-	_diag.position = Vector2(vs.x * 0.5 - 132, 108)
+	_diag.position = Vector2(vs.x * 0.5 - 132, vs.y - 174)
 	_diag.size = Vector2(264, 88)
 	_diag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_diag.draw.connect(_draw_diag)
@@ -498,36 +488,31 @@ func _ready() -> void:
 		var ar := Kit.label("‹" if side < 0 else "›", 44, UI.display, Kit.AMBER)
 		ar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ar.size = Vector2(44, 70)
-		ar.position = Vector2(3 if side < 0 else vs.x - 116, vs.y * 0.48)
+		ar.position = Vector2(3 if side < 0 else vs.x - 116, vs.y * 0.376)
 		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ar.add_theme_constant_override("outline_size", 6)
 		ar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		_root.add_child(ar)
 		_arrows.append(ar)
-	_group_l = _line(199, 15, Kit.AMBER)
+	_group_l = _engraved(vs.y - 83, 15, true)
 	_group_l.add_theme_font_override("font", UI.display)
-	_step_l = _line(131, 18, Kit.CREAM)
+	_step_l = _engraved(vs.y - 151, 18)
 	_step_l.add_theme_font_override("font", UI.display)
 	_chips_c = Control.new()
-	_chips_c.position = Vector2(vs.x * 0.5 - 50, 163)
+	_chips_c.position = Vector2(vs.x * 0.5 - 50, vs.y - 119)
 	_chips_c.size = Vector2(100, 22)
 	_chips_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chips_c.draw.connect(_draw_chips)
 	_root.add_child(_chips_c)
-	_flow_l = _line(239, 14, Color("#ffd36a"))
+	_flow_l = _line(111, 14, Color("#ffd36a"))
 	# the gauge: an upright brass bar beside the stone, over the scene
 	_bar = Control.new()
-	_bar.position = Vector2(vs.x - 62, vs.y * 0.335)
+	_bar.position = Vector2(vs.x - 62, vs.y * 0.268)
 	_bar.size = Vector2(38, vs.y * 0.38)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
-	_hint = _line(vs.y - 58, 13, Kit.CREAM)
-	_hint.size.y = 32
-	_hint.position.x = 12
-	_hint.size.x -= 24
-	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hint.add_theme_stylebox_override("normal", _inset(Color("#0c0e13da"), Color("#976939"), 5))
+	_hint = _engraved(vs.y - 55, 13)
 	_hum_start()
 	_rough = rough_of(String(stone.sid), int(stone.get("id", 1)))
 	# the stone hangs high enough that no turn of it ever dips a corner into the steel (its farthest point from its
@@ -602,6 +587,15 @@ func _line(y: float, sz: int, col: Color) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(l)
 	return l
+
+func _ink(accent := false) -> Color:
+	if _alpine: return Color("#07535b") if accent else Color("#382319")
+	return Kit.AMBER if accent else Kit.CREAM
+
+func _engraved(y: float, sz: int, accent := false) -> Label:
+	var label := _line(y, sz, _ink(accent))
+	label.add_theme_constant_override("outline_size", 0 if _alpine else 3)
+	return label
 
 func _mohs_text() -> String:
 	var m: float = MOHS.get(String(stone.sid), 6.0)
@@ -1492,24 +1486,6 @@ func _screw(node: Control, c: Vector2, r: float) -> void:
 	var d := Vector2(0.65, -0.46) * r
 	node.draw_line(c - d, c + d, Color("#47291b"), 1.25, true)
 
-func _trim(node: Control) -> void:
-	var box := Rect2(Vector2.ZERO, node.size)
-	var l := box.size.x
-	var h := box.size.y
-	var panel := PackedVector2Array([Vector2(6,6), Vector2(l-6,6),Vector2(l-6,h-6),Vector2(6,h-6)])
-	node.draw_polygon(panel,PackedColorArray([Color("#52607832"),Color("#3a383212"),Color("#070507a6"),Color("#08070860")]))
-	node.draw_style_box(_inset(Color.TRANSPARENT, Color("#745334"), 9), box.grow(-4))
-	node.draw_line(Vector2(19,3),Vector2(l-19,3),Color("#c79755"),1.0,true)
-	node.draw_line(Vector2(19,h-4),Vector2(l-19,h-4),Color("#97673c"),1.0,true)
-	for side in [-1,1]:
-		var mid := Vector2(l*0.5,0)
-		var out: Vector2 = Vector2.RIGHT*side
-		var p := mid + Vector2(0,h-10) + out * 95
-		node.draw_line(p,p+out*32,Color("#82623d"),1.0,true)
-		node.draw_circle(p,1.6,Color("#f6cb84"),true,-1.0,true)
-	for x in [12.0, node.size.x - 12.0]:
-		for y in [12.0, node.size.y - 12.0]: _screw(node, Vector2(x, y), 2.6)
-
 func _draw_bar() -> void:
 	if _over: return
 	var box := Rect2(Vector2.ZERO, _bar.size)
@@ -1635,7 +1611,7 @@ func _draw_diag() -> void:
 	var st := _plane_state()
 	var r := 30.0
 	var centres := [Vector2(42, 35), Vector2(222, 35)]
-	_diag.draw_string(UI.display, Vector2(78, 20), String(GemCuts.info(_cut)[1]), HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Kit.AMBER)
+	_diag.draw_string(UI.display, Vector2(78, 20), String(GemCuts.info(_cut)[1]), HORIZONTAL_ALIGNMENT_CENTER, 108, 13, _ink(true))
 	var gem := _gem_col()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	for c in centres:
@@ -1674,7 +1650,7 @@ func _draw_diag() -> void:
 		if p.length() > 0.01: p = p.normalized() * 0.8
 		_diag.draw_circle(centres[side] + p * r, 3.0, Color(1.0, 0.35, 0.25))
 	for k in 2:
-		_diag.draw_string(UI.body, centres[k] + Vector2(-30, r + 17), "crown" if k == 0 else "pavilion", HORIZONTAL_ALIGNMENT_CENTER, 60, 11, Kit.DIM)
+		_diag.draw_string(UI.body, centres[k] + Vector2(-30, r + 17), "crown" if k == 0 else "pavilion", HORIZONTAL_ALIGNMENT_CENTER, 60, 11, _ink())
 
 # ---------------------------------------------------------------- juice
 
@@ -1686,7 +1662,7 @@ func _pop(t: String, col: Color) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(200, 40)
-	l.position = Vector2(at.x - 100, maxf(268.0, at.y - 115.0))
+	l.position = Vector2(at.x - 100, maxf(150.0, at.y - 135.0))
 	l.pivot_offset = Vector2(100, 20)
 	l.scale = Vector2.ONE * 0.6
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1876,16 +1852,13 @@ func _finish(cracked: bool) -> void:
 	_bar.visible = false
 	_chips_c.visible = false
 	_diag.hide()
-	_plate.size.y = 78
+	_drawer.position.y = _vs().y - 354
 	_flow_l.text = ""
 	_hint.hide()
 	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
 	var vs := _root.get_viewport_rect().size
 	var y := vs.y - 326
-	# a dark plate under the result, over the bench
-	var fp := Panel.new()
-	fp.add_theme_stylebox_override("panel", _inset(Color("#12161cf5"), Color("#b58a54"), 13, 2))
-	fp.draw.connect(_trim.bind(fp))
+	var fp := Control.new()
 	fp.draw.connect(func():
 		var c := Vector2(fp.size.x * 0.5, 116)
 		for side in [-1,1]:
@@ -1906,6 +1879,8 @@ func _finish(cracked: bool) -> void:
 	_root.move_child(_flow_l, -1)
 	_group_l.position.y = y + 16
 	_flow_l.position.y = y + 41
+	_flow_l.add_theme_color_override("font_color", _ink())
+	_flow_l.add_theme_constant_override("outline_size", 0 if _alpine else 3)
 	_flow_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
 	# the grade, stamped: the awards' seal with the letter on it
 	var seal := Control.new()
@@ -1935,9 +1910,9 @@ func _finish(cracked: bool) -> void:
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
 	var perfect := _scores.count(1.0)
-	var tally := _line(y + 176, 13, Kit.DIM)
+	var tally := _engraved(y + 176, 13)
 	tally.text = "%d perfect   ·   %d good   ·   %d %s" % [perfect, _scores.size() - perfect - _chips, _chips, "chip" if _chips == 1 else "chips"]
-	var val := _line(y + 202, 19, Kit.CREAM)
+	var val := _engraved(y + 202, 19)
 	val.add_theme_font_override("font", UI.display)
 	val.text = UI.coins(old)
 	await get_tree().create_timer(0.5).timeout
@@ -2061,7 +2036,7 @@ func _build_choose() -> void:
 	grid.columns = GRID_COLS
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	grid.position = Vector2((vs.x - GRID_COLS * 112 - 16) * 0.5, 124)
+	grid.position = Vector2((vs.x - GRID_COLS * 112 - 16) * 0.5, vs.y - 349)
 	_root.add_child(grid)
 	_choose_ui.append(grid)
 	for c in GemCuts.LIST:
@@ -2077,18 +2052,10 @@ func _build_choose() -> void:
 		grid.add_child(b)
 		_tiles[id] = b
 	# what the chosen cut is, and the button to begin
-	var back := Panel.new()
-	back.add_theme_stylebox_override("panel", _inset(Color("#12161cf5"), Color("#b58a54"), 13, 2))
-	back.draw.connect(_trim.bind(back))
-	back.position = Vector2(18, vs.y - 164)
-	back.size = Vector2(vs.x - 36, 144)
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(back)
-	_choose_ui.append(back)
-	_choice = _line(vs.y - 153, 15, Kit.AMBER)
+	_choice = _engraved(vs.y - 377, 15, true)
 	_choice.add_theme_font_override("font", UI.display)
 	_choose_ui.append(_choice)
-	_desc = _line(vs.y - 127, 13, Kit.CREAM)
+	_desc = _engraved(vs.y - 126, 13)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_desc.position.x = 35
@@ -2099,7 +2066,7 @@ func _build_choose() -> void:
 	go.size = Vector2(160, 46)
 	_root.add_child(go)
 	_choose_ui.append(go)
-	var tip := _line(vs.y - 198, 12, Kit.CREAM)
+	var tip := _line(vs.y - 442, 12, Kit.CREAM)
 	tip.text = "Drag to turn the rough  ·  Outline shows the cut"
 	_choose_ui.append(tip)
 
@@ -2107,16 +2074,15 @@ func _build_choose() -> void:
 ## difficulty, and its price against the brilliant
 func _draw_tile(b: Button, id: String) -> void:
 	var on := id == _cut
-	var edge := Color("#ffda8c") if on else Color("#996c40")
-	var panel := _inset(Color("#33241cfa") if on else Color("#13171ef5"), edge, 10, 2 if on else 1)
-	panel.shadow_color = Color(0,0,0,0.42)
-	panel.shadow_size = 3
+	# Sample wells in a shared tray, with a bright bezel on the selected cut.
 	var box := Rect2(Vector2.ZERO, b.size)
-	b.draw_style_box(panel, box)
 	if on:
-		b.draw_style_box(_inset(Color.TRANSPARENT, Color("#b68747"), 7), box.grow(-4))
-		_screw(b, Vector2(13,13), 3.2)
-		_screw(b, Vector2(b.size.x - 13,13), 3.2)
+		b.draw_style_box(_inset(Color("#093a3e") if _alpine else Color("#411f0b"), Color("#ffdc8d"), 9, 2), box)
+		b.draw_style_box(_inset(Color.TRANSPARENT, Color("#b68747"), 6), box.grow(-4))
+		_screw(b, Vector2(12,12), 2.8)
+		_screw(b, Vector2(b.size.x-12,12), 2.8)
+	var well := Rect2(Vector2(15,4), Vector2(82,52))
+	b.draw_style_box(_inset(Color("#100f18"), Color("#8f6429"), 26),well)
 	var gem := _gem_col()
 	var c := Vector2(b.size.x * 0.5, 30)
 	b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(45,28),Vector2(90,56)),false,Color(gem,0.42 if on else 0.16))
@@ -2124,12 +2090,12 @@ func _draw_tile(b: Button, id: String) -> void:
 	if on:
 		_star(b,c+Vector2(-16,-16),Vector2.from_angle(0.18),8.0,Color("#fff6dc"))
 	var inf := GemCuts.info(id)
-	b.draw_string(UI.display, Vector2(0, 68), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else Kit.CREAM)
-	b.draw_string(UI.body, Vector2(0, 83), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 12, Kit.CREAM)
+	b.draw_string(UI.display, Vector2(0, 68), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else _ink(true))
+	b.draw_string(UI.body, Vector2(0, 83), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 12, Kit.CREAM if on else _ink())
 	for i in 3:
 		var dc := Vector2(b.size.x * 0.5 - 12 + i * 12, 93)
 		var pt := PackedVector2Array([dc + Vector2.UP*3.1,dc + Vector2.RIGHT*3.1,dc + Vector2.DOWN*3.1,dc + Vector2.LEFT*3.1])
-		b.draw_colored_polygon(pt,Color("#f9a552") if i < int(inf[2]) else Color("#5d4530"))
+		b.draw_colored_polygon(pt,Color("#e99532") if i < int(inf[2]) else Color("#84684966"))
 		b.draw_polyline(pt.slice(2),Color("#301b14"),1.0,true)
 
 func _set_mode(choosing: bool) -> void:
@@ -2137,8 +2103,7 @@ func _set_mode(choosing: bool) -> void:
 	for c in _choose_ui: if is_instance_valid(c): c.visible = choosing
 	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
 	_hint.visible = not choosing
-	# (choosing: the header plate only round the name; cutting: the facet map under it too)
-	if _plate: _plate.size.y = 78.0 if choosing else 198.0
+	_drawer.position.y = _vs().y - (410 if choosing else 218)
 	_push_planes()
 
 ## the cut chosen: the camera closes in on the wheel (the painted workshop grows with it), and the cut begins
