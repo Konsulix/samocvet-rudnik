@@ -35,14 +35,16 @@ func _init(parent: Growth) -> void:
     length_v=g.f(0.96,1.28)
     blades=g.rng.randi_range(4,7)
     scroll=g.hand*g.f(1.68,2.7)
-    bite=g.f(0,TAU)
+    bite=g.f(0.60,2.52)
     for i in N:
         var a := TAU*i/N
         var distance_v := absf(angle_difference(a,bite))
-        var major := maxf(0.0,1.0-distance_v/(0.08+0.38*g.injury))
+        var major := clampf(1.33-distance_v/(0.068+0.47*g.injury),0,1)
+        var second := absf(angle_difference(a,3.54+0.79*bite))
+        var split := clampf(1.25-second/(0.057+0.38*g.injury),0,1)
         var minor := pow(maxf(0.0,sin(3.0*a+phase)),26.0)
-        var scar := (0.03+0.29*g.injury)*(major+0.49*minor)+g.f(0.0,0.009)
-        loss.append(scar*g.f(0.65,1.11))
+        var scar := (0.019+0.44*g.injury)*maxf(major,maxf(split*0.84,0.44*minor))
+        loss.append((scar+g.f(0.0,0.009))*g.f(0.74,1.07))
     _cup()
     _whorl()
     for i in 12:
@@ -77,8 +79,9 @@ func _cup() -> void:
             var crests := sin(phi)+0.27*sin(2.0*phi+0.18)+0.153*sin(14*a+2.7*r+phase)
             var reach := (0.115-0.062*lip)*crests+0.058*drift+0.053*cos(a-1.42)
             var relief := smoothstep(0.27,0.97,r)*(0.111*crests+0.093*drift-0.197*sin(a-0.11))
-            var radial := r*(1.0+reach)-loss[i]*lip
-            var up := y+relief-0.49*loss[i]*lip
+            var recess := loss[i]*smoothstep(0.30,1.0,r)
+            var radial := r*(1.0+reach-0.79*recess)
+            var up := y+relief-0.88*recess
             var q := Vector3(cos(a)*radial,up,sin(a)*radial)
             var warp := g.grit.get_noise_3dv(q*1.41+Vector3.ONE*bias)
             q+=Vector3(cos(a),0.46,sin(a))*warp*(0.013+0.023*stem)*smoothstep(0,0.21,r)
@@ -86,7 +89,7 @@ func _cup() -> void:
             p.z-=0.178*y*y
             p.x+=0.116*sin(3.0*y)*g.hand
             var site := at+pose*p
-            var chip := smoothstep(0.016,0.122,loss[i])*lip
+            var chip := smoothstep(0.021,0.107,loss[i])*smoothstep(0.59,0.98,r)
             var color := Color(bias,finish*(1.0-0.66*chip),chip,salt)
             # q.y carries the path length across the rolled lip. Outer
             # and inner landmarks coincide along the continuous section.

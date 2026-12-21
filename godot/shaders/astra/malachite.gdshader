@@ -70,6 +70,27 @@ vec3 carbonate(float x) {
 
 #include "res://shaders/astra/malachite_legend.gdshaderinc"
 
+// A hairline from a broken rim; a second branch dies out in the
+// interior. Its path runs in the solid, so both faces share the split.
+vec2 fissure(vec2 warp, vec2 grit) {
+    if (injury<0.01) return vec2(0.0);
+    vec2 p = (habit==2 || habit==3) ? q.xy : site.xy-vec2(0.0,0.58);
+    float tilt = 0.94*sin(3.1*phase+0.51);
+    float crosscut = p.x+tilt*p.y-0.31*cos(4.0*phase);
+    crosscut += 0.035*abs(2.0*sin(9.6*p.y+phase))-0.09*abs(p.y);
+    float d = crosscut+0.16*warp.r+0.043*grit.y;
+    float branch = d+0.66*(p.y-0.41)+0.026*grit.x;
+    float reach = 0.85-1.56*injury;
+    float strength = smoothstep(reach-0.15,reach+0.12,p.y);
+    float fork = smoothstep(reach+0.13,reach+0.47,p.y)*(1.0-smoothstep(0.37,0.48,p.y));
+    float size = 0.002+injury*0.012;
+    float chip = abs(d);
+    float gap = strength*(1.0-smoothstep(size*0.16,size+0.009,chip));
+    gap = max(gap, fork*(1.0-smoothstep(0.0,size+0.005,abs(branch))));
+    float edge = (1.0-smoothstep(0.0,0.018+size,abs(d+size*1.3)))*strength;
+    return vec2(gap,edge);
+}
+
 void fragment() {
     vec3 n = normalize(axis);
     vec3 view = transpose(frame)*VIEW;
@@ -166,7 +187,7 @@ void fragment() {
     float silk_flash = satin*(0.39+0.61*nap);
     body += raw*(0.31*tooth+0.15*frost+0.24*thread+0.13*silk_flash);
     body += buff*(0.083*tooth+0.053*frost+0.052*thread);
-    body += chip*(0.18+0.21*thread);
+    body += chip*(0.25+0.34*thread);
     if (habit==4) body += 0.27*thread+0.051*q.y-0.063;
     if (habit==5) {
         float lip = 1.0-smoothstep(0.018,0.092,abs(q.y-1.0));
@@ -179,7 +200,9 @@ void fragment() {
     vec3 skin = mix(vec3(0.016,0.027,0.011),vec3(0.091,0.112,0.048),stone.b);
     albedo = mix(albedo,skin,stain);
     float crack = stone.a*smoothstep(0.29,0.67,fine.r+0.27*tooth);
-    float broken = injury*min(1.0,2.77*crack+1.23*fine.a);
+    vec2 split = fissure(warp,fine.rg-0.5);
+    float broken = max(split.x,injury*min(1.0,2.77*crack+1.23*fine.a));
+    albedo = mix(albedo,carbonate(0.81+0.13*thread),split.y*0.78);
     albedo *= (1.0-0.91*broken)*(1.0-0.36*raw*crack);
     float grain = 0.94+0.64*frost+0.39*tooth+0.22*thread;
     albedo *= mix(1.0,grain,raw);
