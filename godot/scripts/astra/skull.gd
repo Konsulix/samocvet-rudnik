@@ -19,6 +19,7 @@ const MINERALS := {
     "smoky":["Smoky quartz","morion_comb","Morion comb",Vector3(.072,.037,.021),Color(.48,.32,.23)],
     "fluorite":["Fluorite","vault_window","Vault window",Vector3(.035,.124,.116),Color(.20,.45,.43)],
     "garnet":["Garnet","blood_star","Blood star",Vector3(.134,.033,.031),Color(.49,.16,.22)],
+    "gold":["Gold","gold_locks","Wire curls",Vector3(.128,.064,.016),Color(.52,.35,.15)],
 }
 
 static func genes(seed_v: int, opts := {}) -> Dictionary:

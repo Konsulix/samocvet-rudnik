@@ -25,6 +25,7 @@ func _init(seed_v: int, cluster: Branches) -> void:
     smith = cluster.smith
     bed = cluster.bed
     rng.seed = seed_v ^ 0x171bd25c
+    if not bed: return # Embedded leaf supplies its own attachment and frame.
     var hand := cluster.hand
     var x := hand*_f(-0.31,-0.063)
     var p := bed.point(x,_f(-0.18,-0.06))
@@ -222,7 +223,7 @@ func _leaf(p: Vector3,basis: Basis,size: float,span: float,res: int,hero: Branch
             t *= (0.014+0.007*sin(16.0*q.x+phase)+0.017*(1.0-q.y))*size
         front[i] = base[i]+basis.z*t
         back[i] = base[i]-basis.z*t
-        if i%11==0 and q.y<0.24:
+        if bed and i%11==0 and q.y<0.24:
             bed.shade(base[i],size*0.067)
     for i in range(0,faces.size(),3):
         var a := faces[i]

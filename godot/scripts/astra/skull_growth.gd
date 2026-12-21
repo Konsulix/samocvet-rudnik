@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "gold":"res://scripts/astra/skull_gold.gd",
     "garnet":"res://scripts/astra/skull_garnet.gd",
     "fluorite":"res://scripts/astra/skull_fluorite.gd",
     "smoky":"res://scripts/astra/skull_smoky.gd",
@@ -73,7 +74,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "seam": _seam()
         "twins": _twins()
         "halo": _halo()
-    if g.get("violet_scar",false): _scar()
+    if g.get("violet_scar",false) or g.mineral=="gold": _scar()
     if g.mineral=="garnet": _studs()
     region = "bill"
     if g.beast=="spoonbill": _paddle()
@@ -178,7 +179,7 @@ func _scar() -> void:
         var dir := (scan.normals[i]+view*0.57+Vector3.UP*(1.0-t)).normalized()
         var r := size_k*(0.026+0.048*exp(-48*(t-0.64)*(t-0.64)))*_f(0.82,1.18)
         var site := _brush("cranium",scan.verts[i],dir,r,r*_f(1.47,2.38),7,0.78)
-        if j==7: lead.rare = site
+        if j==7 and g.mineral=="amethyst2": lead.rare = site
 
 # The exposed plate of bone below the crown. Work in the scan frame,
 # including mounted skulls, whose snout points down.
