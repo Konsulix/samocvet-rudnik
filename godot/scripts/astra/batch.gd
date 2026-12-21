@@ -114,3 +114,13 @@ func finish(parent: Node3D, label: String, mat: Material, tag := "") -> void:
         "": pass
         _: instance.set_meta("gene",tag)
     parent.add_child(instance)
+
+# Show the named variety even if the viewer limits a busy card to five
+# chips. Reorder the display copy only, after generation and valuation.
+static func card_badges(badges: Dictionary, palette := "") -> Dictionary:
+    if badges.size()<=5: return badges
+    var display := {}
+    for key in ["planet",palette]:
+        if badges.has(key): display[key]=badges[key]
+    display.merge(badges)
+    return display

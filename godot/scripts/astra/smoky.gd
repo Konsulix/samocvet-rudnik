@@ -52,6 +52,13 @@ const SHARED := {
 const LABELS := {"enhydro":"Enhydro","anomaly":"Anomaly","chlorite":"Phantom",
         "druzy":"Druzy coat","limonite":"Limonite stains","silver":"Silver"}
 
+const Planet := preload("res://scripts/astra/common/planet.gd")
+
+# Seed-only fantasy gene. Surface-dependent badges remain on the built root.
+static func genes(seed_v: int) -> Dictionary:
+    if Layout.new(seed_v).morion: return {}
+    return Planet.genes(seed_v,"smoky")
+
 static func rock_share(seed_v: int) -> Dictionary:
     return Layout.rock_share(seed_v)
 
@@ -144,6 +151,10 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
     if "druzy" in common or "silver" in common:
         _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites)
     _optics(root,seed_v,plan,glass,crystals,genes,sites)
+    var lead := plan.prisms[0]
+    var center := lead.origin+lead.frame.y*lead.radius*lead.height*0.55
+    if not plan.morion:
+        Planet.bind(root,Planet.genes(seed_v,"smoky"),genes,sites,glass,crystals,center,lead.radius,0,true)
     crystals.finish(root,"Smoky",glass,"crystal")
     var survey: Sites
     if floating:
@@ -165,9 +176,9 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
             _growth(root,seed_v,bounds.get_longest_axis_size(),genes,sites,survey,rock)
         rock.finish_shadows(lode)
     if not plan.morion:
-        genes.smoky = "Smoky"
         sites.smoky = [_front(crystals,plan.prisms[0].pin(0.82))]
-    root.set_meta("astra_genes",genes)
+        genes.smoky = "Smoky"
+    root.set_meta("astra_genes",Batch.card_badges(genes,palette))
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)
     root.set_meta("rock_kind","none" if floating else ["leucogranite","greenschist","rose_granite"][plan.rock])

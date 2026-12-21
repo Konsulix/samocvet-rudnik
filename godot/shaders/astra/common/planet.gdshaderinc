@@ -1,0 +1,142 @@
+// Specimen-space inclusion. Only the first transmitted segment can see
+// the sphere or either half of the rings. All distance units are radii.
+uniform int planet_id = 0;
+uniform int planet_host;
+uniform vec4 orbit;
+uniform float planet_angle;
+uniform sampler2D planet_noise : repeat_enable, filter_linear_mipmap;
+
+vec2 planet_turn(vec2 p,float a) {
+    return p*cos(a)+vec2(-p.y,p.x)*sin(a);
+}
+
+float land_mass(vec3 p, vec3 centre, vec2 extent) {
+    vec3 n = normalize(centre);
+    vec3 east = normalize(vec3(n.z,0,-n.x));
+    vec3 north = cross(n,east);
+    vec2 uv = vec2(dot(p,east),dot(p,north))/extent;
+    return dot(n,p)>0.0 ? 1.0-dot(uv,uv) : -1.0;
+}
+
+vec3 planet_surface(vec3 p, float orb_time) {
+    // Smooth overlapping fields on the sphere, no longitude seam.
+    vec2 uv = p.xy+vec2(0.52,-0.36)*p.z;
+    vec3 orb_field = textureLod(planet_noise,uv*0.43,1.8).rgb-0.5;
+    float orb_grit = textureLod(planet_noise,p.zy*0.84+p.x*0.25,1.6).r-0.5;
+    float orb_turbulence = sin(8.0*p.x+3.0*sin(6.0*p.z+4.0*p.y))+1.6*orb_field.r+orb_grit;
+    float lat = p.y+0.026*orb_turbulence;
+    float orb_flow = sin(38.0*lat+0.75*sin(8.0*p.z+2.0*p.x));
+    if (planet_id==1) {
+        float plasma = sin(12.0*lat+2.0*orb_turbulence+orb_time)+orb_flow*0.37+3.4*orb_field.g;
+        return mix(vec3(1.33,0.091,0.005),vec3(2.14,1.24,0.14),smoothstep(-1.6,1.7,plasma));
+    }
+    if (planet_id==2) {
+        // Angular distances produce round craters even near the poles.
+        float basin = length(p-normalize(vec3(-0.41,0.28,1.0)))*3.9;
+        basin = min(basin,length(p-normalize(vec3(0.13,-0.27,0.97)))*5.7);
+        basin = min(basin,length(p-normalize(vec3(0.78,0.44,0.6)))*5.3);
+        basin = min(basin,length(p-normalize(vec3(-0.74,-0.56,0.57)))*6.7);
+        basin = min(basin,length(p-normalize(vec3(0.1,0.76,0.76)))*7.5);
+        basin = min(basin,length(p-normalize(vec3(0.13,0.32,-1.0)))*3.8);
+        basin = min(basin,length(p-normalize(vec3(-0.94,0.04,-0.57)))*5.2);
+        basin = min(basin,length(p-normalize(vec3(0.64,-0.42,-0.78)))*4.5);
+        float terrain = 0.36+0.68*orb_field.r+orb_grit*0.52+0.056*orb_turbulence;
+        terrain += 0.37*(1.0-smoothstep(0.0,0.24,abs(basin-1.0)));
+        terrain *= 0.38+0.62*smoothstep(0.59,0.96,basin);
+        return vec3(0.93,0.87,0.82)*max(0.05,terrain);
+    }
+    if (planet_id==3) {
+        vec2 whorl = planet_turn(p.xy,2.4*p.z+0.24*orb_turbulence);
+        float clouds = sin(16.0*whorl.x+2.1*sin(4.0*whorl.y)+0.4*orb_flow);
+        return mix(vec3(0.73,0.29,0.049),vec3(1.27,1.02,0.56),0.52+0.38*clouds+orb_field.g);
+    }
+    if (planet_id==4) {
+        // Africa, Europe, Asia, both Americas and Australia. Roughen the
+        // coast independently of the high white cloud deck.
+        vec3 q = normalize(p+0.19*orb_field+0.034*orb_turbulence);
+        float orb_land = land_mass(q,vec3(0.26,0.24,0.93),vec2(0.49,0.36));
+        orb_land = max(orb_land,land_mass(q,vec3(0.45,-0.18,0.84),vec2(0.22,0.42)));
+        orb_land = max(orb_land,land_mass(q,vec3(0.29,0.82,0.5),vec2(0.42,0.25)));
+        orb_land = max(orb_land,land_mass(q,vec3(0.74,0.75,0.03),vec2(0.72,0.45)));
+        orb_land = max(orb_land,land_mass(q,vec3(0.88,0.52,-0.47),vec2(0.65,0.46)));
+        orb_land = max(orb_land,land_mass(q,vec3(-0.88,0.82,-0.18),vec2(0.65,0.45)));
+        orb_land = max(orb_land,land_mass(q,vec3(-0.94,0.37,0.18),vec2(0.18,0.29)));
+        orb_land = max(orb_land,land_mass(q,vec3(-0.83,-0.1,0.56),vec2(0.39,0.32)));
+        orb_land = max(orb_land,land_mass(q,vec3(-0.85,-0.52,0.39),vec2(0.18,0.42)));
+        orb_land = max(orb_land,land_mass(q,vec3(0.63,-0.44,-0.69),vec2(0.31,0.22)));
+        vec3 orb_sand = mix(vec3(0.035,0.41,0.12),vec3(0.81,0.59,0.18),
+            smoothstep(0.04,0.32,q.y+orb_field.r)*(1.0-smoothstep(0.43,0.59,q.y)));
+        vec3 earth = mix(vec3(0.009,0.13,0.68),orb_sand,smoothstep(-0.11,0.06,orb_land+orb_field.r));
+        float mist = smoothstep(0.91,1.55,orb_flow*0.44+orb_turbulence+0.31*sin(orb_time));
+        return mix(earth,vec3(0.92,1.0,1.14),max(0.65*mist,smoothstep(0.89,0.97,abs(lat))));
+    }
+    if (planet_id==5) {
+        vec3 dust = mix(vec3(0.24,0.039,0.014),vec3(1.04,0.26,0.067),
+            smoothstep(-0.62,0.56,0.48*orb_turbulence+orb_field.r+sin(p.y*8.0+p.z)*0.43));
+        return mix(dust,vec3(1.0,0.91,0.76),smoothstep(0.82,0.94,abs(lat)));
+    }
+    if (planet_id==6) {
+        float spot = land_mass(p,vec3(0.31,-0.26,0.91),vec2(0.34,0.17));
+        float bands = sin(17.0*lat+0.4*orb_flow)+0.37*sin(42.0*lat)+0.5*orb_field.g;
+        vec3 gas = mix(vec3(0.55,0.18,0.062),vec3(1.16,0.94,0.66),smoothstep(-1.0,0.85,bands));
+        gas += vec3(0.19,0.12,0.08)*orb_flow;
+        gas = mix(gas,vec3(1.12,0.84,0.53),smoothstep(-0.86,0.0,spot));
+        return mix(gas,vec3(0.91,0.079,0.024)*(0.86+0.23*sin(12.0*spot)),smoothstep(-0.1,0.17,spot));
+    }
+    if (planet_id==7) return vec3(1.07,0.74,0.31)*(0.86+0.13*sin(21.0*lat)+0.057*orb_flow);
+    if (planet_id==8) return mix(vec3(0.026,0.45,0.62),vec3(0.41,0.96,1.04),
+            0.46+0.3*p.y+0.09*orb_flow+0.08*orb_turbulence);
+    float storm = land_mass(p,vec3(-0.35,-0.26,0.91),vec2(0.23,0.13));
+    vec3 blue = mix(vec3(0.024,0.083,0.66),vec3(0.059,0.46,1.26),0.46+0.17*orb_flow+0.24*sin(9.0*lat));
+    blue += vec3(0.47)*smoothstep(0.8,1.0,orb_flow)*smoothstep(0.51,0.81,p.y);
+    return blue*(1.0-0.81*smoothstep(-0.17,0.62,storm));
+}
+
+float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float reach,vec3 orb_optical) {
+    vec3 p = (site_p-orbit.xyz)/orbit.w;
+    // The thin luminous inclusion has a weaker index contrast than
+    // the rear wall. Preserve the facet displacement and depth limit.
+    vec3 d = normalize(mix(straight,bent,0.34));
+    float orb_limit = reach/orbit.w;
+    float t = -dot(p,d);
+    vec3 orb_near_p = p+clamp(t,0.0,orb_limit)*d;
+    float r = length(orb_near_p);
+    if (r>2.65 || t<=0.0) return 0.0;
+    float orb_front = t-sqrt(max(0.0,1.0-r*r));
+    float orb_cover = (1.0-smoothstep(0.956,1.035,r))*step(0.0,orb_front)*step(orb_front,orb_limit);
+    vec3 orb_filter_v = exp2(-min(vec3(1.3),max(orb_optical,vec3(0.0))*0.28*max(orb_front,0.0)/max(orb_limit,0.001)));
+    vec3 orb_sun = vec3(1.0,0.36,0.052);
+    vec3 orb_air = planet_id==1 ? orb_sun : (planet_id==4 || planet_id>=8 ? vec3(0.17,0.62,1.0) : vec3(1.0,0.74,0.46));
+    float bloom = exp2(-4.3*abs(r-1.0))*(1.0-smoothstep(1.4,2.53,r));
+    body += orb_filter_v*orb_air*bloom*(planet_id==1 ? 0.73 : 0.16);
+    float orb_tilt = planet_id==8 ? 1.39 : (planet_id==7 ? 0.39 : 0.17);
+    vec3 orb_axis = normalize(vec3(-sin(orb_tilt),cos(orb_tilt),0.23));
+    if (orb_cover>0.0) {
+        vec3 n = normalize(p+d*orb_front);
+        vec3 point = vec3(dot(n,normalize(vec3(orb_axis.y,-orb_axis.x,0))),dot(n,orb_axis),0);
+        point.z = dot(n,cross(normalize(vec3(orb_axis.y,-orb_axis.x,0)),orb_axis));
+        float orb_time = planet_angle;
+        point.xz = planet_turn(point.xz,orb_time);
+        vec3 pigment = planet_surface(point,orb_time);
+        float orb_phase = max(0.0,dot(n,normalize(vec3(-0.49,0.68,0.61))));
+        float rim = pow(1.0-clamp(-dot(d,n),0.0,1.0),2.0);
+        vec3 sphere = pigment*(0.12+1.08*orb_phase)+orb_air*rim*0.51;
+        if (planet_id==1) sphere = pigment*(1.0-0.47*rim);
+        body = mix(body,orb_filter_v*sphere+body*0.032,orb_cover);
+    }
+    if (planet_id==7) {
+        float slope = dot(d,orb_axis);
+        if (abs(slope)>0.018) {
+            float plane = -dot(p,orb_axis)/slope;
+            float orb_radius = length(p+plane*d);
+            if (plane>0.0 && plane<orb_limit && (orb_cover<0.5 || plane<orb_front)) {
+                float rings = smoothstep(1.21,1.28,orb_radius)*(1.0-smoothstep(1.94,2.02,orb_radius));
+                rings *= 0.92-0.85*(1.0-smoothstep(0.014,0.069,abs(orb_radius-1.73)));
+                vec3 ice = vec3(1.25,0.91,0.52)*(0.93+0.18*sin(orb_radius*86.0));
+                body = mix(body,ice*orb_filter_v,rings);
+                orb_cover = max(orb_cover,rings);
+            }
+        }
+    }
+    return orb_cover;
+}

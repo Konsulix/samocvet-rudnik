@@ -50,7 +50,7 @@ var gems: Array[Crystal] = []
 var bed: Schist
 var sites: Sites
 var share: Dictionary
-var genes := {}
+var badges := {}
 var grown := {}
 var anchors := {}
 var common: Array[String] = []
@@ -69,6 +69,12 @@ var extinction: Vector3
 var anomaly := -1.0
 var water_frame := Basis.IDENTITY
 var glow: Color
+
+const Planet := preload("res://scripts/astra/common/planet.gd")
+
+# Seed-only fantasy gene. Surface-dependent badges remain on the built root.
+static func genes(seed_v: int) -> Dictionary:
+    return Planet.genes(seed_v,"garnet")
 
 static func rock_share(seed_v: int) -> Dictionary:
     var layout := RandomNumberGenerator.new()
@@ -118,7 +124,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("rock_share",share)
     _pin(palette,palette.capitalize(),gems[0],Vector3(-0.41*hand,0.27,1))
     _finish(root,seed_v)
-    root.set_meta("astra_genes",genes)
+    root.set_meta("astra_genes",Batch.card_badges(badges,palette))
     root.set_meta("grown",grown)
     root.set_meta("glow",glow)
     return root
@@ -135,7 +141,7 @@ func _layout(seed_v: int) -> void:
         rng.seed = seed_v ^ 0x7a381d90
         traits.seed = seed_v ^ 0x7fe45903
         gems.clear()
-        genes.clear()
+        badges.clear()
         anchors.clear()
         _arrange(seed_v,margin*spread)
         if floating: break
@@ -173,7 +179,7 @@ func _damage(seed_v: int) -> void:
         g.break_corner(integ,strike,depth,pocket,axes if i==0 else Vector3.ZERO,water_frame)
 
 func _pin(key: String, title: String, host: Crystal, direction: Vector3) -> void:
-    genes[key] = title
+    badges[key] = title
     anchors[key] = [host,direction]
 
 # Keep the previous rolls independent of these six. Rare combinations
@@ -186,7 +192,7 @@ func _common(seed_v: int) -> void:
     common = Inclusions.draw(picks,SHARED,lead.wear,extinction*depth,variety==Variety.WINE)
     if floating:
         for key in ["limonite","silver","druzy"]: common.erase(key)
-    var capacity := 5-genes.size()-(1 if INCLUDE_COMPANIONS else 0)
+    var capacity := 5-badges.size()-(1 if INCLUDE_COMPANIONS else 0)
     while common.size()>capacity:
         common.remove_at(picks.randi_range(0,common.size()-1))
     if "anomaly" in common:
@@ -201,7 +207,7 @@ func _common(seed_v: int) -> void:
     var visible := Enhydro.eligible(0.0,SHARED.enhydro,lead.wear,extinction*depth)
     if not visible and interior!=Interior.PLAIN:
         var key := "horsetail" if interior==Interior.HORSETAIL else "phantom"
-        genes.erase(key)
+        badges.erase(key)
         anchors.erase(key)
         interior = Interior.PLAIN
     var clear_core := visible and interior==Interior.PLAIN and not "enhydro" in common
@@ -435,11 +441,11 @@ func _finish(root: Node3D, seed_v: int) -> void:
     film_input.tints = glass.tints.duplicate()
     for i in range(0,glass.tints.size(),3):
         if glass.tints[i].b>0.0: film_input.tints[i] = Color.WHITE
-    if genes.size()+int("silver" in common)+int("druzy" in common)<5:
+    if badges.size()+int("silver" in common)+int("druzy" in common)<5:
         film.coat(seed_v,film_input,0.18,0.045)
     root.set_meta("irid_area",film.area)
     if film.area>0:
-        genes.irid = film.label()
+        badges.irid = film.label()
         grown.irid = [film.pin]
     if floating:
         Floater.publish(root)
@@ -460,14 +466,14 @@ func _finish(root: Node3D, seed_v: int) -> void:
         mat.set_shader_parameter("bed_profile",bed.profile())
     mat.set_shader_parameter("floating",floating)
     mat.set_shader_parameter("irid_area",film.area)
-    mat.set_shader_parameter("zoned",genes.has("zoned"))
+    mat.set_shader_parameter("zoned",badges.has("zoned"))
     mat.set_shader_parameter("phantom_style",phantom_style)
-    if genes.has(Dendrite.KEY):
+    if badges.has(Dendrite.KEY):
         Dendrite.bind(mat,seed_v,{tones=[Dendrite.Tone.GOLD,Dendrite.Tone.SILVER],
             habits=[Dendrite.Habit.LACE,Dendrite.Habit.PLUME],scale=Vector2(1.34,0.90)})
     mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
     mat.set_shader_parameter("inclusion",interior)
-    var optical_genes := genes.duplicate()
+    var optical_genes := badges.duplicate()
     if phantom_style==0: optical_genes.chlorite = true
     Inclusions.bind(mat,optical_genes,hand,anomaly,SHARED)
     if root is Enhydro:
@@ -482,9 +488,10 @@ func _finish(root: Node3D, seed_v: int) -> void:
     mat.set_shader_parameter("chips",chips)
     mat.set_shader_parameter("count",gems.size())
     mat.set_shader_parameter("extinction",extinction)
+    Planet.bind(root,genes(seed_v),badges,grown,mat,glass,gems[0].center,gems[0].radius)
     glass.finish(root,"Garnets",mat,"crystal")
     glass.set_mass(root,Batch.new() if floating else bed.rock,2.75,4.1)
-    Outcrop.grow(root,seed_v,genes,grown,_bud,Color(1.0,0.63,0.22),Color(1.0,0.31,0.15))
+    Outcrop.grow(root,seed_v,badges,grown,_bud,Color(1.0,0.63,0.22),Color(1.0,0.31,0.15))
 
 func _bud(root: Node3D, source: RandomNumberGenerator, r: float, length: float) -> MeshInstance3D:
     var mesh := Batch.new()
@@ -507,21 +514,21 @@ func _matrix(root: Node3D, seed_v: int, glass: Batch, centers: PackedVector4Arra
             faces.append(gem.coating())
         var coat := Druzy.new(seed_v,scatter.grains,faces,windows,SHARED.druzy,sites.occupied,sites._front)
         if not coat.pin.is_empty():
-            genes["druzy"] = "Druzy"
+            badges["druzy"] = "Druzy"
             grown["druzy"] = [coat.pin]
     if "silver" in common:
         var ore := Silver.new(seed_v,scatter.grains,SHARED.silver,bed.rock,bed.frame,bed.thickness,
                 bed.strike,bed.phase,sites.occupied,sites._front)
         if not ore.pin.is_empty():
-            genes["silver"] = "Silver"
+            badges["silver"] = "Silver"
             grown["silver"] = [ore.pin]
     if INCLUDE_COMPANIONS:
         var friend := Companion.new(seed_v,scatter,traits.randf())
         if not friend.id.is_empty():
-            genes[friend.id] = friend.label
+            badges[friend.id] = friend.label
             grown[friend.id] = [[friend.pin,friend.normal]]
     Labels.new(glass,scatter,grown,anchors)
     Outcrop.reserve(root,seed_v)
     Grains.publish_life(root,sites.life,sites.area,glass,[scatter.grains],bed.lip_ring,bed.rock,260)
-    Outcrop.tufts(root,seed_v,genes,grown,FIBRES,bed.rock.positions)
+    Outcrop.tufts(root,seed_v,badges,grown,FIBRES,bed.rock.positions)
     scatter.finish(root,centers,extinction,SHARED.druzy,SHARED.silver)

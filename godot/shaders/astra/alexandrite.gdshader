@@ -51,6 +51,8 @@ vec4 old_face(vec3 v, vec4 h, float salt, float travel, vec3 sigma) {
     return dust;
 }
 
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     site = VERTEX;
@@ -341,6 +343,9 @@ void fragment() {
         float rise = base_p.y-(z<0.08 ? 0.0 : z-0.721569);
         stain_crystal(layer,rise,size,nick,smoothstep(0.06,0.74,COLOR.b),
                       key,tint,sigma*optical,depth,cloud,body);
+    }
+    if (planet_id>0 && id==planet_host) {
+        planet_trace(body,site,spin_by(spin,ray),spin_by(spin,-eye),first.w*size,sigma*optical*first.w);
     }
     body *= illuminant;
 

@@ -58,6 +58,12 @@ var spins := PackedVector4Array()
 var axes := PackedVector4Array()
 var chips := PackedVector4Array()
 
+const Planet := preload("res://scripts/astra/common/planet.gd")
+
+# Seed-only fantasy gene. Surface-dependent badges remain on the built root.
+static func genes(seed_v: int) -> Dictionary:
+    return Planet.genes(seed_v,"calcite")
+
 static func rock_share(seed_v: int) -> Dictionary:
     if Floater.occurs(seed_v,0.08): return {"kind":"none","open":0.0}
     return RockShare.roll(seed_v ^ 0x45b7e11,Vector3(0.21,0.42,0.61))
@@ -124,6 +130,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     var mat := _optics(seed_v)
     if root is Enhydro:
         root.seal(mat)
+    Planet.bind(root,genes(seed_v),labels.genes,labels.grown,mat,glass,primary.center,primary.radius)
     glass.finish(root,"Spar",mat)
     root.get_child(-1).set_meta("crystal",true)
     root.set_meta("rock_share",share)
@@ -132,11 +139,11 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         LifeSurvey.publish(root,glass.positions,[])
     _weigh(root,glass)
     if sites and labels.genes.size()<5: _growths(root,seed_v,draw)
-    root.set_meta("astra_genes",labels.genes)
     root.set_meta("grown",labels.grown)
     root.set_meta("composition",Seam.GROUP_NAMES[seam.group])
     root.set_meta("palette",palette)
     root.set_meta("astra_palette",palette.capitalize())
+    root.set_meta("astra_genes",Batch.card_badges(labels.genes,palette))
     root.set_meta("glow",seam.glow)
     return root
 

@@ -37,6 +37,8 @@ uniform int phantom_style = -1;
 
 #include "res://shaders/astra/common/chlorite.gdshaderinc"
 
+#include "res://shaders/astra/common/planet.gdshaderinc"
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
@@ -450,5 +452,8 @@ void fragment() {
     float free = floating ? 1.0 : smoothstep(-0.07,0.41*radius,(strata*site).y);
     if (irid_area>0.0) spec += rainbow(UV2,patch,angle,etch.rgb,stone_id,0.48);
     float grain = id < 0 ? 0.71 : 1.0;
+    if (planet_id>0 && id==planet_host) {
+        planet_trace(body,site,rotate_by(spin,d),rotate_by(spin,-eye),hit.w*radius,optical*density);
+    }
     ALBEDO = ((1.0-fresnel)*body+spec*grain)*(0.31+0.69*free)*grain;
 }

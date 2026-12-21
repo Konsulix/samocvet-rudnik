@@ -2,6 +2,7 @@
 ## space. The bed margin, colour, facets and internal deposits roll separately.
 extends RefCounted
 
+const Planet := preload("res://scripts/astra/common/planet.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Point := preload("res://scripts/astra/quartz_point.gd")
 const Crag := preload("res://scripts/astra/quartz_crag.gd")
@@ -448,7 +449,7 @@ func finish_companion(root: Node3D, batch: Batch, sd: int) -> void:
     root.set_meta("quartz_zoned",zoned)
     _glass(root,batch,sd)
 
-func _glass(root: Node3D, crystal: Batch, sd: int) -> void:
+func _glass(root: Node3D, crystal: Batch, sd: int, draw := {}) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = asset_quartz
     mat.set_shader_parameter("zoned",genes.has("zoned"))
@@ -487,6 +488,10 @@ func _glass(root: Node3D, crystal: Batch, sd: int) -> void:
         mat.set_shader_parameter("water_tint",SHARED.enhydro.tint)
         root.seal(mat)
     if anomaly>=0: mat.set_shader_parameter("channel_level",SHARED.anomaly.level)
+    if not draw.is_empty():
+        var lead := points[0]
+        var center := lead.world(Vector3.UP*lead.height*0.55)
+        Planet.bind(root,draw,genes,grown,mat,crystal,center,lead.radius)
     crystal.finish(root,"Points",mat,"crystal")
 
 func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: float) -> MeshInstance3D:
@@ -584,7 +589,7 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     if crag: crag.finish(root,image,oxide)
     young.finish(root,cast,asset_quartz_growth,oxide)
     companion.finish(root)
-    _glass(root,glass,seed_v)
+    _glass(root,glass,seed_v,Planet.genes(seed_v,"quartz"))
     _finish_coats(root)
     var span := AABB()
     for part in root.get_children():
@@ -596,7 +601,7 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     else: _growth(root,seed_v,span.get_longest_axis_size(),growth)
     if guard: _dummy_upload.unlock()
     root.set_meta("rock_share",share)
-    root.set_meta("astra_genes",genes)
+    root.set_meta("astra_genes",Batch.card_badges(genes))
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("26465c").lerp(Color("71503a"),cast*cast))
     return root
