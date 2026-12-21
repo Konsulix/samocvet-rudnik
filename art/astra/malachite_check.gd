@@ -55,10 +55,12 @@ func check(sd: int, integ: int) -> void:
     require(names==obj.get_meta("astra_genes") and names.size()<=5,sd,"catalog")
     require(marks.keys()==names.keys(),sd,"mark keys")
     for key in marks:
+        require(not marks[key].is_empty(),sd,"missing pin "+key)
         for mark in marks[key]:
             require(mark.size()==2 and mark[0].is_finite() and mark[1].is_normalized(),sd,"pin "+key)
     require(obj.get_meta("rock_share")==Stone.rock_share(sd),sd,"share")
     require(not dense.is_empty() and not sites.is_empty() and not slot.is_empty(),sd,"empty survey")
+    if not slot.is_empty(): verify_roots(obj,sd,dense,sites,slot)
     require(mass.rock>0 and mass.min>0 and mass.units>0 and mass.span>0,sd,"mass")
     var tris := 0
     var ore := 0.0
@@ -79,3 +81,22 @@ func check(sd: int, integ: int) -> void:
     print("CHECK ",sd," ",obj.get_meta("composition")," ",ms," ms ",tris," triangles ",
         sites.size()," ",dense.size()," ",slot.get("size",0)," ",mass.units," ",names.keys())
     obj.free()
+
+# Independent of the polygon tests used at build time. Cast to the actual
+# triangles from each root and the reserve, in the same frame as the card.
+func verify_roots(obj: Node3D, sd: int, dense: Array, sparse: Array, slot: Dictionary) -> void:
+    var geometry: Array = obj.get_meta("life_geometry")
+    var bed: Array = obj.get_meta("life_top")
+    var ore := PackedVector3Array()
+    for j in geometry.size():
+        if j!=1: ore.append_array(geometry[j])
+    var tm := TriangleMesh.new()
+    var scale_v := 256.0
+    tm.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*scale_v)*ore)
+    for row: Array in dense+sparse+[[slot.pos,slot.normal,slot.size]]:
+        var p: Vector3 = row[0]
+        require(p.is_finite() and row[1].is_normalized() and row[2]>0,sd,"invalid root")
+        var hit: Dictionary = bed[0].intersect_segment((p+Vector3.UP)*bed[1],(p-Vector3.UP)*bed[1])
+        require(not hit.is_empty() and hit.position.distance_to(p*bed[1])<0.00005*bed[1],sd,"rock contact")
+        var sky := tm.intersect_segment(p*scale_v,(p+Vector3.UP*5)*scale_v)
+        require(sky.is_empty(),sd,"covered root")

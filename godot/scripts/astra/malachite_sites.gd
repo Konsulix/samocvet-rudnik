@@ -43,9 +43,23 @@ func _init(host: Bed, mineral: Surface) -> void:
         if gap>0.000025: candidates.append([row[0],row[1],sqrt(gap)])
     rows=candidates
 
+# These hulls are convex and closed. A ray parity test at card scale can
+# miss a root when its ray just grazes one of the many tiny bevels. Locate
+# the enclosing fan triangle by its half-planes instead.
 func _inside(p: Vector2) -> bool:
     for i in boxes.size():
-        if boxes[i].has_point(p) and Geometry2D.is_point_in_polygon(p,shapes[i]): return true
+        if not boxes[i].has_point(p): continue
+        var hull := shapes[i]
+        var o := hull[0]
+        var d := p-o
+        var lo := 1
+        var hi := hull.size()-2
+        if (hull[lo]-o).cross(d)<0 or (hull[hi]-o).cross(d)>0: continue
+        while hi-lo>1:
+            var m := (lo+hi)/2
+            if (hull[m]-o).cross(d)<0: hi=m
+            else: lo=m
+        if (hull[hi]-hull[lo]).cross(p-hull[lo])>=0: return true
     return false
 
 func _gap(p: Vector2, poly: PackedVector2Array, best: float) -> float:
@@ -177,10 +191,19 @@ func publish(root: Node3D, body: Surface, guest: Surface) -> void:
 # Keep even the moss clear of overhangs. The common field accepts our
 # precomputed outlines and tests the whole plant against each one. The
 # inset disks reserve a guest and the full spread of each tuft of silk.
-func protect(root: Node3D, body: Surface, guest: Surface) -> void:
+func protect(root: Node3D, body: Surface, guest: Surface, span: float) -> void:
     if not Survey.crowns: return
     var silhouettes := body.outlines+guest.outlines
     var groups := shades.duplicate()
+    # One bare ridge projects beyond the garden. Keep the approach clear
+    # for the common pilot, which still chooses and verifies its own route.
+    if Survey.enabled and rows.size()>120:
+        shapes=silhouettes
+        boxes=body.bounds+guest.bounds
+        var seat := _ledge(span)
+        if not seat.is_empty():
+            Ground.reserve(root,seat[0],seat[1])
+            groups.append(seat)
     if not slot.is_empty(): groups.append([slot.pos,slot.size])
     for row: Array in groups:
         var disk := PackedVector2Array()
@@ -188,6 +211,40 @@ func protect(root: Node3D, body: Surface, guest: Surface) -> void:
             disk.append(Vector2(row[0].x,row[0].z)+Vector2.from_angle(i*TAU/32.0)*row[1]*1.006)
         silhouettes.append(disk)
     root.set_meta("life_field",{outlines=silhouettes})
+
+func _ledge(span: float) -> Array:
+    var radius := span*0.154
+    var best := -INF
+    var pos := Vector3.ZERO
+    for i in [3,-3,-5,5,2,-2,7,-7,0,9,-9,10]:
+        var a := float(i)*TAU/20
+        var n := Vector3(sin(a),0.86,cos(a))
+        var d := -INF
+        var tip := Vector3.ZERO
+        for v in bed.shell.points:
+            var h := v.dot(n)
+            if h>d:
+                d=h
+                tip=v
+        var q := Vector2(tip.x,tip.z)
+        if _inside(q): continue
+        var gap := sqrt(_clearance(q,radius*radius*3.0))
+        for row: Array in shades:
+            gap=minf(gap,Vector2(row[0].x,row[0].z).distance_to(q)-row[1])
+        if gap<radius*0.73: continue
+        var score := minf(1.17,gap/radius)+0.29*tip.z+0.12*tip.y
+        if score>best:
+            best=score
+            pos=tip
+    if best==-INF: return []
+    # Narrow finds need room to offer roots on the other side.
+    var spare := 0
+    for row: Array in rows:
+        if row[2]<0.027: continue
+        var d := Vector2(pos.x-row[0].x,pos.z-row[0].z)
+        if d.length()>radius+0.03: spare+=1
+        if spare>=32: return [pos,radius]
+    return []
 
 func _open_front(p: Vector3, r: float) -> bool:
     if guest_anchor.is_finite() and p.z>guest_anchor.z-0.09 and absf(p.x-guest_anchor.x)<r+0.13:

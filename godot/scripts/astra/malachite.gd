@@ -168,7 +168,6 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             grown[key]=[sites.anchor(body,growth.focus,Vector2(-growth.hand*0.21,0.14))]
         else:
             grown[key]=[sites.anchor(body,growth.focus,Vector2(0,-0.047))]
-    sites.protect(root,body,guest)
     var field := Field.new(body.faces,bed.shell.faces,guest.faces)
     bed.shell.finish(root,"Matrix",bed.material(field,recipe.chips.has("limonite"),sites.shades),true)
     var material := _material(sd,recipe,injury,field)
@@ -181,6 +180,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         if part is MeshInstance3D:
             var box: AABB = part.get_aabb()
             bounds=box if not bounds.has_volume() else bounds.merge(box)
+    sites.protect(root,body,guest,bounds.get_longest_axis_size())
     var units := body.volume+guest.volume
     root.set_meta("mass",{rock=bed.shell.volume*1.47,min=units,units=units,span=bounds.get_longest_axis_size()})
     root.set_meta("rock_share",share)

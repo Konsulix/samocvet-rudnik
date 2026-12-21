@@ -71,6 +71,7 @@ func seal(footprint := true) -> void:
     volume+=absf(_six)/6.0
     if footprint:
         var hull := Geometry2D.convex_hull(flat)
+        if Geometry2D.is_polygon_clockwise(hull): hull.reverse()
         var box := Rect2(hull[0],Vector2.ZERO)
         for q in hull: box=box.expand(q)
         outlines.append(hull)
