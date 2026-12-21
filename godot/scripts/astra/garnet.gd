@@ -199,7 +199,7 @@ func _common(seed_v: int) -> void:
     # horsetails and amber cores readable and avoid hiding a water pocket.
     var visible := Enhydro.eligible(0.0,SHARED.enhydro,lead.wear,extinction*depth)
     if not visible and interior!=Interior.PLAIN:
-        var key := "horsetail" if interior==Interior.HORSETAIL else "amber"
+        var key := "horsetail" if interior==Interior.HORSETAIL else "phantom"
         genes.erase(key)
         anchors.erase(key)
         interior = Interior.PLAIN
@@ -400,7 +400,7 @@ func _inclusions() -> void:
         _pin("horsetail","Horsetail",lead,lead.sightline(target))
     elif variety == Variety.WINE and roll < 0.13:
         interior = Interior.AMBER
-        _pin("amber","Amber core",lead,lead.sightline(Vector3.ZERO))
+        _pin("phantom","Phantom",lead,lead.sightline(Vector3.ZERO))
 
 func _finish(root: Node3D, seed_v: int) -> void:
     var centers := PackedVector4Array()
