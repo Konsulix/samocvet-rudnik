@@ -379,6 +379,12 @@ static func _astra_genes(s: Dictionary) -> Array:
 		out.append("feather:%d" % (int(rec._feather_pal) % 5))
 		if float(rec.get("_feather_k", 0.0)) >= 0.75: out.append("fledged")
 	if rec.get("_maw", false): out.append("acc:sk_maw")
+	# her tufts by form (A Rolling Stone): fan — golden strands, needles, puff — fibre puffs
+	for f in rec.get("_tufts", []):
+		var acc := String({"fan": "acc:straw", "needles": "acc:needles", "puff": "acc:pompom"}.get(String(f), ""))
+		if acc != "" and not acc in out: out.append(acc)
+	# a crystal on a rock of its own mineral (Glass Half Full)
+	if OWN_ROCK.has(sid) and String(rec.get("_rock", "")) == String(OWN_ROCK[sid]): out.append("own:" + sid)
 	return out
 
 ## (21.12) an Astra stone is built for the first time: what it grew becomes its genes (once) — the chips' names, and for
@@ -397,6 +403,9 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if sk.has("feather_pal"): rec["_feather_pal"] = int(sk.feather_pal)
 	if sk.has("feather_k"): rec["_feather_k"] = float(sk.feather_k)
 	if bool(sk.get("maw", false)): rec["_maw"] = true
+	# (her metas for the collections: which tufts grew, what the rock is made of)
+	if root.has_meta("tuft_forms"): rec["_tufts"] = (root.get_meta("tuft_forms") as Array).duplicate()
+	if root.has_meta("rock_mineral"): rec["_rock"] = String(root.get_meta("rock_mineral"))
 	Save.d.astra_g[key] = rec
 	_gof.erase(int(s.id))
 	_kept = {}
