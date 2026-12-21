@@ -152,7 +152,8 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         if key==Tufts.KEY:
             grown[key]=[sites.tufts(root,sd)]
         elif key==recipe.guest:
-            grown[key]=[[pocket.focus,Vector3.BACK]]
+            var below := -0.057 if key=="azurite" else -0.012
+            grown[key]=[sites.anchor(guest,pocket.focus,Vector2(0,below))]
         elif key=="limonite":
             var ledge := sites.foreground(-growth.hand)
             bed.rust_at=ledge[0]
@@ -168,7 +169,19 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             marker=point[0]
             grown[key]=[point]
         elif key in ["malachite_peacock","malachite_birch"]:
-            grown[key]=[sites.anchor(body,growth.focus,Vector2(-growth.hand*0.21,0.14))]
+            var color_at := growth.focus
+            var offset := Vector2(growth.hand*0.32,0.22)
+            if recipe.form in ["cast","pipes","spires"]:
+                color_at.x*=0.69
+                color_at.y*=0.76
+                offset=Vector2(growth.hand*0.10,0.026)
+            elif recipe.form=="cup":
+                color_at.x=growth.hand*0.39
+                color_at.y*=0.57
+                offset=Vector2(0,0.06)
+            elif recipe.form=="crust":
+                offset=Vector2(growth.hand*0.19,0.052)
+            grown[key]=[sites.anchor(body,color_at,offset)]
         else:
             grown[key]=[sites.anchor(body,growth.focus,Vector2(0,-0.047))]
     var field := Field.new(body.faces,bed.shell.faces,guest.faces)
@@ -201,10 +214,15 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
     var root := Node3D.new()
     root.name=TITLE
     var growth := Growth.new(seed_v,null,0.0)
-    var r := maxf(size,0.001)
-    growth.kidney(Vector3.ZERO,0.56*r,1.42,24,7)
+    growth.kidney(Vector3.ZERO,0.56,1.42,24,7)
     for i in 6:
-        var v := Vector2.from_angle(i*TAU/6.0)*r*growth.f(0.43,0.68)
-        growth.kidney(Vector3(v.x,0,v.y),growth.f(0.18,0.34)*r,growth.f(0.78,1.27),13,2)
-    growth.shell.finish(root,"Malachite",_material(seed_v,roll(seed_v),0.0,null))
+        var v := Vector2.from_angle(i*TAU/6.0)*growth.f(0.43,0.64)
+        growth.kidney(Vector3(v.x,0,v.y),growth.f(0.18,0.34),growth.f(0.78,1.27),13,2)
+    # "size" is the free radius in the host's tangent plane. Include
+    # every daughter bud in the footprint, with room for rounding.
+    var radius := 0.0
+    for outline in growth.shell.outlines:
+        for p in outline: radius=maxf(radius,p.length_squared())
+    var factor := 0.985*maxf(0.00001,size)/sqrt(radius)
+    growth.shell.finish(root,"Malachite",_material(seed_v,roll(seed_v),0.0,null),false,factor)
     return root

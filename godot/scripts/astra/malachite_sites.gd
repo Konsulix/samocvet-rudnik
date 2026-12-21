@@ -15,6 +15,7 @@ var shapes: Array[PackedVector2Array] = []
 var shades := []
 var slot := {}
 var cover: TriangleMesh
+var indexed: Surface
 var guest_anchor := Vector3.INF
 
 func _init(host: Bed, mineral: Surface) -> void:
@@ -106,7 +107,8 @@ func pocket(sd: int, hand: float, body: Surface, form: String) -> Array:
     return choice
 
 func _index(body: Surface) -> void:
-    if cover: return
+    if indexed==body: return
+    indexed=body
     cover=TriangleMesh.new()
     cover.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*body.faces)
 
@@ -114,7 +116,7 @@ func _index(body: Surface) -> void:
 # each badge. Always intersect the damaged solid, never its original box.
 func anchor(body: Surface, aim: Vector3, offset: Vector2) -> Array:
     _index(body)
-    var ray := Vector3(0,0.135,1)
+    var ray := Vector3(0,0.21,1)
     for j in 17:
         var q := offset
         if j>0: q=Vector2.from_angle(2.399963*j)*j*0.022+offset*maxf(0.0,1.0-0.18*j)
@@ -204,6 +206,21 @@ func protect(root: Node3D, body: Surface, guest: Surface, span: float) -> void:
         if not seat.is_empty():
             Ground.reserve(root,seat[0],seat[1])
             groups.append(seat)
+    # A front-row flower can hide the entire blue pocket even when it
+    # misses the actual crystal. Keep a narrow window for the card.
+    if guest_anchor.is_finite():
+        var radius := clampf(0.081*span,0.16,0.22)
+        for i in 3:
+            var at := guest_anchor+Vector3.BACK*radius*(0.39+1.55*i)
+            if at.z>bed.depth+bed._apron+radius: break
+            var free := 0
+            for row: Array in root.get_meta("life_spots"):
+                var delta := Vector2(row[0].x-at.x,row[0].z-at.z)
+                if delta.length()>radius: free+=1
+                if free>=8: break
+            if free>=8:
+                Ground.reserve(root,at,radius)
+                groups.append([at,radius])
     if not slot.is_empty(): groups.append([slot.pos,slot.size])
     for row: Array in groups:
         var disk := PackedVector2Array()

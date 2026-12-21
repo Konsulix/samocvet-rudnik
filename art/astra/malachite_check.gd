@@ -1,5 +1,6 @@
 ## Godot --headless --path godot -s <absolute path> -- census <json>
-## ... -- check 1 48 [integrity]  or ... -- check 1,3,7 0 [integrity]
+## ... -- check 1 48 [integrity] [open]  or ... -- check 1,3,7 0 [integrity]
+## ... -- contract
 extends SceneTree
 
 const Stone := preload("res://scripts/astra/malachite.gd")
@@ -9,6 +10,8 @@ func _init() -> void:
     var args := OS.get_cmdline_user_args()
     if args[0]=="census":
         census(args[1])
+    elif args[0]=="contract":
+        contract()
     else:
         var seeds := []
         if args[1].contains(","):
@@ -19,6 +22,42 @@ func _init() -> void:
             check(sd,int(args[3]) if args.size()>3 else 100)
     print("MALACHITE errors ",errors)
     quit(int(errors>0))
+
+func contract() -> void:
+    for sd in [1,3,6,10,15,28,37,48,74,84,143,230,467,1514,1851]:
+        var pristine := Stone.build(sd)
+        for integ in [100,88,87,70,69,50,49,0]:
+            var stone := Stone.build(sd,{integ=integ})
+            var form: String = stone.get_meta("composition")
+            require(stone.get_meta("astra_genes")==Stone.genes(sd),sd,"integrity changed genes")
+            require(form==pristine.get_meta("composition"),sd,"integrity changed form")
+            var m: Dictionary = stone.get_meta("mass")
+            var ref: Dictionary = pristine.get_meta("mass")
+            require(m.rock==ref.rock and m.units>0.0,sd,"rock or ore")
+            if integ>=88:
+                require(stone.get_meta("life_geometry")==pristine.get_meta("life_geometry"),sd,"determinism")
+                require(m==ref,sd,"pristine mass")
+            elif integ==0:
+                require(m.units<ref.units,sd,"no volume lost")
+            require(not stone.get_meta("life_spots").is_empty(),sd,"no seats")
+            stone.free()
+        pristine.free()
+    var maximum := 0.0
+    for sd in range(1,65):
+        var small := Stone.companion_piece(sd,0.12)
+        var large := Stone.companion_piece(sd,0.36)
+        var a: MeshInstance3D = small.get_child(0)
+        var b: MeshInstance3D = large.get_child(0)
+        var box := a.get_aabb()
+        require(small.get_child_count()==1 and a.has_meta("crystal"),sd,"small cluster")
+        require(box.position.y<0 and box.end.y>0.07,sd,"base plane")
+        require((3.0*box.size).is_equal_approx(b.get_aabb().size),sd,"scale")
+        for p in a.mesh.get_faces():
+            maximum=maxf(maximum,Vector2(p.x,p.z).length()/0.12)
+        small.free()
+        large.free()
+    require(maximum<=1.0,0,"companion exceeds slot")
+    print("CONTRACT 15 seeds x 8 boundaries, 64 companion pairs. Max radial extent / size ",maximum)
 
 func census(path: String) -> void:
     var rolls := []

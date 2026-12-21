@@ -79,11 +79,11 @@ func seal(footprint := true) -> void:
     _first=points.size()
     _six=0.0
 
-func finish(parent: Node3D, label: String, mat: Material, base := false) -> void:
+func finish(parent: Node3D, label: String, mat: Material, base := false, factor := 1.0) -> void:
     if indices.is_empty(): return
     var data := []
     data.resize(Mesh.ARRAY_MAX)
-    data[Mesh.ARRAY_VERTEX]=points
+    data[Mesh.ARRAY_VERTEX]=points if factor==1.0 else Transform3D.IDENTITY.scaled(Vector3.ONE*factor)*points
     data[Mesh.ARRAY_NORMAL]=normals
     data[Mesh.ARRAY_COLOR]=tints
     data[Mesh.ARRAY_TEX_UV]=uv
