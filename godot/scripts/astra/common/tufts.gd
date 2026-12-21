@@ -139,6 +139,10 @@ func grow(root: Node3D, sd: int, style: Dictionary, pin: Callable, shadow := Cal
         if shadow.is_valid(): shadow.call(site[0],site[2]*1.18,0.85)
     if anchor.is_empty(): return []
     root.set_meta("tuft_style",FORMS[form]+"-"+TONES[tone])
+    var grown_forms: Array = root.get_meta("tuft_forms",[])
+    if FORMS[form] not in grown_forms:
+        grown_forms.append(FORMS[form])
+        root.set_meta("tuft_forms",grown_forms)
     if root.has_meta("life_geometry"):
         var geometry: Array = root.get_meta("life_geometry")
         geometry.append(batch.positions)

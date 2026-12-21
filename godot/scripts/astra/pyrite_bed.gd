@@ -261,3 +261,4 @@ func finish(parent: Node3D, crystals: Array, bloom: Vector4, spray: Vector4, rus
     Crystal.bind(mat,crystals,frame.y)
     Inclusions.iron(mat,rust)
     rock.finish(parent,"Bedrock",mat,"base")
+    parent.set_meta("rock_mineral",STONE[tone].to_lower())

@@ -183,3 +183,4 @@ func finish(root: Node3D, glass: ShaderMaterial, centres: PackedVector4Array,
     rock.finish(root,"Wallrock",mat,"base")
     chips.finish(root,"Cleavage",mat,"mica")
     root.set_meta("matrix",SETS[palette])
+    root.set_meta("rock_mineral",SETS[palette].to_lower())

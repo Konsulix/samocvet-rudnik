@@ -225,6 +225,7 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     root.set_meta("kind",("geode" if geode else "cluster") if bed else "none")
     root.set_meta("composition",recipe_v.form)
     root.set_meta("rock_kind",recipe_v.rock if bed else "none")
+    if bed: root.set_meta("rock_mineral",recipe_v.rock)
     root.set_meta("rock_share",recipe_v.share)
     root.set_meta("astra_genes",Batch.card_badges(badges))
     root.set_meta("grown",grown)
