@@ -1,0 +1,177 @@
+## A closed, slightly tapered beryl. The mesh, internal ray, wet cavity
+## and crystal coating all use these same support planes, in units of r.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Poly := preload("res://scripts/astra/alex_poly.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const VIEW := Vector3(0,0.215,1)
+const AXES := [Vector3.BACK,Vector3(0.8660254,0,0.5),Vector3(-0.8660254,0,0.5)]
+const LIMIT := 16
+
+var center: Vector3
+var frame: Basis
+var radius: float
+var half: float
+var taper: float
+var top: float
+var bottom: float
+var plus := Vector3.ZERO
+var minus := Vector3.ZERO
+var salt: float
+var wear: float
+var age: float
+var bevel: float
+var body := Poly.new()
+var scars := PackedVector4Array()
+var coat: Facets
+var hull := PackedVector2Array()
+var tip: Vector3
+var rng := RandomNumberGenerator.new()
+
+func _f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _init(seed_v: int, foot: Vector3, direction: Vector3, length: float, size: float,
+        roll: float, weather: float, damage: int, double_end: bool) -> void:
+    rng.seed=seed_v
+    var axis := direction.normalized()
+    frame=Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
+    center=foot+axis*(length*0.5)
+    radius=size
+    half=length/(2.0*radius)
+    salt=rng.randf()
+    age=rng.randf()
+    wear=weather
+    bevel=_f(0.008,0.018)*(1.0+wear*0.46)
+    taper=_f(-0.064,0.069)/half
+    # Six independent growth speeds retain the 120 degree corners.
+    # Side apothems are measured at mid-height. k sets the inclination
+    # of the low second-order faces just under each flat termination.
+    top=minf(_f(0.047,0.219)*(0.86+0.44*wear),half*0.28)
+    bottom=minf(_f(0.064,0.22) if double_end else 0.03,half*0.24)
+    var scale_v := Vector3(1.43,half,1.43)
+    for i in body.faces.size():
+        var poly := body.faces[i]
+        for j in poly.size(): poly[j]*=scale_v
+        body.faces[i]=poly
+        body.planes[i]=Plane(body.planes[i].normal,poly[0])
+    for i in 3:
+        plus[i]=_f(0.799,0.934)
+        minus[i]=_f(0.798,0.932)
+        body.cut(AXES[i]+Vector3.UP*taper,plus[i])
+        body.cut(-AXES[i]+Vector3.UP*taper,minus[i])
+    var ends := body.planes.size()
+    for i in 3:
+        for sign_v: float in [1.0,-1.0]:
+            var n: Vector3=AXES[i]*sign_v+Vector3.UP*taper
+            var apothem := plus[i] if sign_v>0 else minus[i]
+            body.cut(Vector3.UP+n*0.74,half+0.74*apothem-top)
+            body.cut(Vector3.DOWN+n*0.83,half+0.83*apothem-bottom)
+    var intact := body.planes.size()
+    _break(damage)
+    coat=Facets.new(center,frame,radius)
+    var outline := PackedVector2Array()
+    var high := -INF
+    for i in body.faces.size():
+        var face := body.faces[i]
+        if face.size()<3: continue
+        if i<intact: coat.add(face,body.planes[i].normal)
+        for corner in face:
+            var site := world(corner)
+            outline.append(Vector2(site.x,site.z))
+            if corner.y>high:
+                high=corner.y
+                tip=site
+    hull=Geometry2D.convex_hull(outline)
+    # end index, start of the fresh cleavage faces
+    cap_index=ends
+    break_index=intact
+
+var cap_index: int
+var break_index: int
+
+func _strike(n: Vector3, depth: float) -> void:
+    var cut := n.normalized()
+    var d := maxf(minf(0.19,half*0.38),body.support(cut)-depth)
+    body.cut(cut,d)
+    scars.append(Vector4(cut.x,cut.y,cut.z,d))
+
+func _break(stage: int) -> void:
+    var eye := frame.transposed()*VIEW
+    var turn := -1.0 if _f(0,1)<0.5 else 1.0
+    var front := Vector3(eye.x,0,eye.z).normalized()
+    if front.length_squared()<0.5: front=Vector3.BACK
+    var flank := front.rotated(Vector3.UP,turn*_f(0.51,1.12))
+    # A stone can be pristine yet have a rough patch left by growth.
+    if stage>0 or _f(0,1)<0.42+0.43*wear:
+        var notch := _f(0.025,0.13) if stage==0 else _f(0.212,0.343)
+        _strike(flank+Vector3.UP*_f(0.71,1.31),notch*minf(1.0,half*1.41))
+    if stage>=2:
+        var side := front.rotated(Vector3.UP,turn*_f(0.03,0.45))
+        var depth := _f(0.54,0.82) if stage==2 else _f(0.71,1.12)
+        _strike(side+Vector3.UP*_f(0.87,1.52),depth*minf(1.0,half))
+    if stage==3:
+        var shoulder := front.rotated(Vector3.UP,-turn*_f(0.75,1.36))
+        _strike(Vector3.UP+shoulder*_f(0.34,0.76),0.60*half+minf(0.43,half*0.42))
+
+func world(p: Vector3) -> Vector3:
+    return center+frame*(p*radius)
+
+func specimen_planes() -> Array[Plane]:
+    var bounds: Array[Plane]=[]
+    for plane in body.planes:
+        bounds.append(Plane(frame*plane.normal,plane.d))
+    return bounds
+
+# A target on an early growth plane may have been lost to a blow.
+# Start the projected ray inside the remaining solid even in that case.
+func pin(local := Vector3.ZERO, front := VIEW) -> Array:
+    var dir := frame.transposed()*front
+    var extent := body.reach(local)
+    if extent<1.01: local*=extent*0.94
+    var normal := Vector3.ZERO
+    var best := INF
+    for plane in body.planes:
+        var rate := plane.normal.dot(dir)
+        if rate<=0.00001: continue
+        var distance := -plane.distance_to(local)/rate
+        if distance<best:
+            best=distance
+            normal=plane.normal
+    return [world(local+dir*best),frame*normal]
+
+func emit(batch: Batch, id: int) -> void:
+    batch.origin=center
+    batch.frame=frame
+    batch.rotation=frame.get_rotation_quaternion()
+    batch.scale=radius
+    batch.height=half
+    var uv := Vector2(id,radius)
+    for i in body.faces.size():
+        var poly := body.faces[i]
+        if poly.size()<3: continue
+        var code := 0.0 if i<cap_index else (0.32 if i<break_index else 0.64)
+        var shade := Color(salt,wear,code,age)
+        var n := body.planes[i].normal
+        var mid := Poly.mean(poly)
+        # One triangle fan for the shared film area integral, surrounded
+        # by slender real facets. Clamp the lip on tiny slivers.
+        var inset := PackedVector3Array()
+        var width := bevel*(0.62 if code>0.5 else 1.0)
+        for j in poly.size():
+            var a := poly[j-1]
+            var b := poly[j]
+            width=minf(width,0.37*(mid-Geometry3D.get_closest_point_to_segment(mid,a,b)).length())
+        var rise := n*width*0.335
+        for j in poly.size():
+            var a := poly[j-1]-poly[j]
+            var b := poly[(j+1)%poly.size()]-poly[j]
+            var axis := (a.normalized()+b.normalized()).normalized()
+            var push := width/maxf(0.16,axis.cross(a.normalized()).length())
+            inset.append(poly[j]+axis*minf(push,0.32*minf(a.length(),b.length()))+rise)
+        var edge := Color(salt,wear,1.0,age)
+        for j in poly.size():
+            batch.local_tri(mid+rise,inset[j-1],inset[j],n,shade,uv)
+            batch.local_tri(inset[j-1],poly[j-1],poly[j],n,edge,uv)
+            batch.local_tri(inset[j-1],poly[j],inset[j],n,edge,uv)
