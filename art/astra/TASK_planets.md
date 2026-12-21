@@ -28,3 +28,14 @@ touch `specimen_builder.gd`, `spec_view.gd`, `reveal.gd`, `museum.gd`, `admin.gd
 - Worst build time not worse than now; shaders compile on all seven species (`tests/shader_compile.tscn`).
 - Sheet: each of the 10 bodies (Earth & Moon included) at two moments 2 s apart, so the turn shows; the Sun at a
   flare peak and between flares. Do not open Godot windows other than for your shots.
+
+## Item 4 (added): a planet stone has nothing else inside its glass
+A planet needs a clear window. Today on 25 planet stones per species these still roll with it: anomaly (8), enhydro
+(15), phantom (60+), rutile, iris veil, dendrite/inkspots, fire plume, rose suns, alexandrite's silk and ink. All of
+them draw inside the glass and fight the planet. Rule: **when the planet rolls, every gene that draws inside the
+glass is not rolled for this stone** (anomaly too — it recolours the whole crystal). Keep what lives on the surface or
+around the stone (moss, tufts, coral, silver, druzy, limonite, bubbles, twin, sceptre, floater, companions), forms,
+and colour/variety genes (zoned may stay only if it leaves the window clear — your call, say which in the report).
+Do it in one shared place (`planet.gd` or the shared gene table), not in seven species; `genes(seed)` and the build
+must still agree. Report a table: per species, which genes the planet now excludes, and a count on 200 planet seeds
+per species showing zero overlaps.
