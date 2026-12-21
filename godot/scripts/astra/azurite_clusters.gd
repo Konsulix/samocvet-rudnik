@@ -11,9 +11,7 @@ var blades: Blades
 var frame: Basis
 var hand: float
 var pockets := PackedVector4Array()
-var solar := Vector4.ZERO
 var shape: String
-var lead := 0
 
 func _init(sd: int, habit: String, share: Dictionary, gems: Blades) -> void:
     rng.seed = sd ^ 0x7d67523
@@ -27,16 +25,16 @@ func _init(sd: int, habit: String, share: Dictionary, gems: Blades) -> void:
         "sheaf":
             size=Vector3(_f(0.84,1.01),_f(0.49,0.67),0.64)
         "books":
-            pitch = _f(0.18,0.46)
-            tilt = _f(-0.16,0.48)*hand
-            size=Vector3(1.09,_f(0.54,0.84),0.69)
+            pitch = _f(0.12,0.36)
+            tilt = _f(-0.12,0.36)*hand
+            size=Vector3(0.991,_f(0.47,0.68),0.66)
         "pocket":
-            pitch=_f(0.48,0.72)
-            tilt=_f(0.42,0.86)*hand
-            size=Vector3(1.19,_f(0.45,0.72),0.72)
+            pitch=_f(0.34,0.57)
+            tilt=_f(0.31,0.72)*hand
+            size=Vector3(1.044,_f(0.46,0.67),0.664)
         "rosettes":
-            pitch=_f(0.41,0.81)
-            size=Vector3(1.08,_f(0.47,0.65),0.78)
+            pitch=_f(0.29,0.72)
+            size=Vector3(1.036,_f(0.48,0.64),0.742)
         "sun":
             pitch=_f(0.94,1.18)
             size=Vector3(1.15,_f(0.31,0.52),1.02)
@@ -48,7 +46,7 @@ func _init(sd: int, habit: String, share: Dictionary, gems: Blades) -> void:
             pitch=_f(0.055,0.16)
             size=Vector3(0.85,_f(0.45,0.66),0.67)
     if share.kind=="wide":
-        size*=Vector3(1.37,1.02,1.52)
+        size*=Vector3(1.346,1.02,1.49)
     elif share.kind=="medium":
         size*=Vector3(1.17,1.0,1.26)
     frame=Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.16,0.16))
@@ -103,7 +101,9 @@ func _lode() -> void:
     var turn := _f(-0.41,0.34)
     var lean := _f(-0.13,0.30)
     var x := _f(-0.255,-0.072)
-    _piece(x,-0.117,h,w,_f(0.183,0.299),Vector3(_f(-0.21,0.12),turn,lean),1.0)
+    var depth := _f(0.149,0.291)
+    var pitch := _f(-0.21,0.12)
+    _piece(x,-0.117,h,w,depth,Vector3(pitch,turn,lean),1.0)
     _piece(0.269,_f(-0.24,0.084),_f(0.72,0.91)*h,_f(0.204,0.342),0.174,
         Vector3(_f(-0.32,0.21),turn+_f(0.19,0.86),_f(-0.54,-0.13)),0.63)
     _piece(-0.437,0.05,h*_f(0.36,0.70),0.195,0.147,
@@ -115,18 +115,33 @@ func _lode() -> void:
     _companion(0.51,0.12,_f(0.19,0.296))
     _companion(-0.52,0.20,_f(0.143,0.245))
     _patch(-0.043,0.29,0.32,0.96)
+    # A second period of growth leaves projecting shelves on one
+    # margin of the parent plate. Some crystals retain the whole face.
+    if rng.randf()<0.76:
+        var side := -1.0 if rng.randf()<0.71 else 1.0
+        var count := rng.randi_range(2,5)
+        var az := turn+_f(-0.27,0.21)
+        for i in count:
+            var t := float(i)/count
+            var dx := w*side*(0.49+0.67*t)
+            var dz := depth*(0.81-0.77*t)
+            var root := Vector2(dx,dz).rotated(-turn)
+            var width := w*_f(0.19,0.46)
+            var axis := Vector3(pitch+0.057*t,az+_f(-0.14,0.11),lean-side*_f(0.00,0.09))
+            _piece(x+root.x,root.y-0.117,h*(_f(0.79,1.04)-0.37*t),width,
+                    depth*_f(0.24,0.57),axis,1.0-0.24*t)
 
 func _sheaf() -> void:
     var sweep := _f(-0.19,0.22)
     var yaw := _f(-0.47,0.37)
     var count := rng.randi_range(4,6)
-    var spread := _f(0.73,1.04)
-    var length := _f(1.14,1.59)
+    var spread := _f(0.53,1.17)
+    var length := _f(1.23,1.61)
     for i in count:
         var k := float(ceili(i*0.5))*(-1.0 if i%2 else 1.0)
         var t := 2.0*k/count
         var tilt := t*spread+sweep+_f(-0.113,0.113)
-        var w := (0.25-0.108*absf(t))*_f(0.78,1.19)
+        var w := (0.26-0.115*absf(t))*_f(0.64,1.29)
         _piece(-0.11*t,0.027*absf(k)-0.055,length*(1.0-0.28*absf(t))*_f(0.90,1.15),w,w*_f(0.43,0.83),
             Vector3(_f(-0.31,0.19),yaw+_f(-0.65,0.57),tilt),1.0-absf(t)*0.46)
     for i in 6:
@@ -140,15 +155,15 @@ func _sheaf() -> void:
 
 # A prominent lens seen almost edge-on, with thin offset tablets.
 func _books() -> void:
-    var lean := _f(-0.65,-0.26)
-    var yaw := _f(0.21,0.58)
-    var h := _f(0.98,1.31)
-    var w := _f(0.461,0.606)
-    _piece(-0.287,-0.081,h,w,_f(0.136,0.197),Vector3(-0.27,yaw,lean),1.0)
+    var lean := _f(-0.684,-0.206)
+    var yaw := _f(0.181,0.593)
+    var h := _f(1.21,1.68)
+    var w := _f(0.524,0.714)
+    _piece(-0.287,-0.081,h,w,_f(0.127,0.184),Vector3(-0.22,yaw,lean),1.0)
     for i in 4:
         var t := (i+1)*0.25
-        _piece(-0.295-t*0.11,0.055+t*0.249,h*(0.91-0.59*t)*_f(0.89,1.01),w*(1.0-0.42*t),_f(0.063,0.122),
-            Vector3(-0.29+t*0.26,yaw+_f(-0.14,0.19),lean+t*0.16),0.72-t*0.48)
+        _piece(-0.295-t*0.11,0.051+t*0.227,h*(0.974-0.59*t)*_f(0.91,1.01),w*(1.0-0.38*t),_f(0.058,0.106),
+            Vector3(-0.237+t*0.34,yaw+_f(-0.11,0.12),lean+t*0.12),0.72-t*0.48)
     _piece(0.305,-0.12,h*_f(0.70,0.88),0.33,0.18,Vector3(0.03,-0.51,lean*1.41),0.71)
     _piece(0.464,0.091,_f(0.44,0.72),0.221,0.141,Vector3(0.34,-0.81,-0.53))
     _companion(-0.687,0.025,_f(0.14,0.275))
@@ -158,21 +173,21 @@ func _books() -> void:
 # Two drusy centres along the diagonal split in a taller piece of rock.
 func _pocket() -> void:
     var offset := _f(-0.15,0.18)
-    var pitch := _f(-0.37,-0.06)
+    var pitch := _f(-0.23,0.13)
     for j in 3:
         var x := [0.23,-0.46,0.75][j] as float
         var z := offset*x
-        var size := [1.0,0.69,0.46][j] as float
-        var mass := _f(0.65,0.97)*size
+        var size := [1.0,0.81,0.51][j] as float
+        var mass := _f(0.88,1.19)*size
         var turn := _f(-0.64,0.76)
-        _piece(x,z,mass,0.36*size,0.284*size,Vector3(pitch,turn,_f(-0.41,0.43)),size)
+        _piece(x,z,mass,0.403*size,0.301*size,Vector3(pitch,turn,_f(-0.41,0.43)),size)
         for i in rng.randi_range(5,8):
             var a := i*2.39
             var y := sin(a)
             var k := cos(a)
-            var w := _f(0.132,0.24)*size
-            _piece(x+k*0.275*size,z+y*0.254*size,mass*_f(0.33,0.91),w,w*_f(0.59,0.98),
-                Vector3(pitch+y*0.58,turn+_f(-0.66,0.59),-k*0.54),size*0.43)
+            var w := _f(0.152,0.26)*size
+            _piece(x+k*0.328*size,z+y*0.267*size,mass*_f(0.41,0.94),w,w*_f(0.48,0.86),
+                Vector3(pitch+y*0.77,turn+_f(-0.73,0.82),-k*0.54),size*0.43)
         _patch(x,z,0.54*size,1.3)
     _patch(-0.75,-0.03,0.22,0.73)
     _patch(-0.16,0.24,0.28,1.05)
@@ -221,7 +236,7 @@ static func radial(axis: Vector3, pole: Vector3, twist: float) -> Basis:
     return Basis(x,y,x.cross(y))*Basis(Vector3.UP,twist)
 
 func _roses() -> void:
-    var r := _f(0.654,0.842)
+    var r := _f(0.756,0.977)
     _rose(-0.204,-0.085,r,1.0)
     _rose(0.536,0.066,r*_f(0.41,0.72),0.44)
     if rng.randf()<0.52:
@@ -231,12 +246,12 @@ func _roses() -> void:
 
 func _rose(x: float, z: float, r: float, impact: float) -> void:
     var home := frame*_base(x,z)
-    var pole := (frame*Vector3(_f(-0.38,0.29),1.0,_f(0.26,0.61))).normalized()
+    var pole := (frame*Vector3(_f(-0.38,0.29),1.0,_f(0.39,0.93))).normalized()
     var u := pole.cross(frame.x).normalized()
     var v := pole.cross(u)
     var start := _f(-PI,PI)
-    var twist := _f(0.12,0.67)*hand
-    var bud := home+frame.y*0.17*r
+    var twist := _f(0.24,0.89)*hand
+    var bud := home+frame.y*0.223*r
     for ring in 3:
         var count := int([5,10,16][ring]) if impact>0.6 else int([3,6,9][ring])
         for i in count:
@@ -245,10 +260,10 @@ func _rose(x: float, z: float, r: float, impact: float) -> void:
             var angle := 0.27+0.564*ring+_f(-0.16,0.14)
             var axis := outward*sin(angle)+pole*cos(angle)
             var basis := radial(axis,pole,twist+_f(-0.39,0.43))
-            var h := r*_f(0.79,1.15)*(0.91+0.05*ring)
-            var w := r*_f(0.158,0.268)
+            var h := r*_f(0.79,1.15)*(0.862+0.076*ring)
+            var w := r*_f(0.184,0.307)
             var blow := impact*(0.47+0.53*cos(a-start))
-            blades.tablet(bud-axis*0.16*r,basis,h+0.15*r,w,w*_f(0.38,0.68),blow)
+            blades.tablet(bud-axis*0.205*r,basis,h+0.19*r,w,w*_f(0.272,0.55),blow)
     bed.press(home,r*0.76)
 
 # A sun is a colony of competing radial fans. Most of the plate is a
@@ -262,7 +277,6 @@ func _sun() -> void:
     var x := _f(-0.31,-0.17) if moon else _f(-0.18,0.12)
     var z := _f(-0.11,0.13)
     var p := _base(x,z)
-    solar = Vector4(p.x,p.y,p.z,r)
     _disc(p,r,true)
     if moon:
         var by := Vector2.from_angle(_f(-0.61,0.58))
@@ -348,7 +362,6 @@ func _spindle() -> void:
             var basis := radial(dir,pole,hand*_f(0.18,0.57))
             var width := _f(0.15,0.205)*(0.63+0.37*sin(PI*t))
             blades.tablet(path[i]-dir*0.74,basis,dir.length()*2.68,width,width*_f(0.39,0.72),t*t*0.49)
-    lead=blades.bodies.size()
     blades.tablet(frame*Vector3(tilt,depth-0.29,0),frame*Basis.from_euler(Vector3(-0.13,start,-tilt*1.6)),
         _f(0.53,0.72),0.185,0.112,1.0)
     _companion(-0.274,0.0,0.221)
@@ -383,3 +396,25 @@ func velvet(sd: int) -> void:
             var home := frame*base
             blades.grain(home-axis.y*h*0.27,axis,h,w,d)
             bed.press(home,w*1.14)
+    # Keep a much finer velvety fringe around one side of each colony.
+    # These are also real, rooted crystals, never a texture on the rock.
+    for spot in pockets:
+        var a := grains.randf_range(-0.15,PI+0.15)
+        var n := grains.randi_range(2,5)
+        for i in n:
+            var along := Vector2.from_angle(a+0.44*i)
+            var patch := Vector2(spot.x,spot.y)+along*spot.z*grains.randf_range(0.55,0.96)
+            var scale := grains.randf_range(0.67,1.3)
+            var tilt := Vector3(along.y*0.31,grains.randf_range(-1.0,1.0),-along.x*0.31)
+            for j in grains.randi_range(13,25):
+                var radius := sqrt(grains.randf())
+                var v := Vector2.from_angle(j*2.39)*radius
+                var p := patch+(along*0.068*v.x+along.orthogonal()*0.119*v.y)*scale
+                var at := bed.point(p.x,p.y)
+                if not at.is_finite(): continue
+                var axis := frame*Basis.from_euler(tilt+Vector3(v.y*0.7,j*0.48,-v.x*0.7))
+                var w := grains.randf_range(0.009,0.036)*scale*(1.0-0.31*radius)
+                var h := grains.randf_range(0.058,0.147)*scale*(1.0-0.72*radius)
+                var home := frame*at
+                blades.grain(home-axis.y*h*0.24,axis,h,w,w*grains.randf_range(0.39,0.87),0.19)
+                bed.press(home,w*1.26)

@@ -28,7 +28,7 @@ const SHARED := {
 }
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x41c05b3,Vector3(0.24,0.46,0.65))
+    return RockShare.roll(seed_v ^ 0x41c05b3,Vector3(0.36,0.51,0.64))
 
 static func habit(seed_v: int) -> int:
     var rng := RandomNumberGenerator.new()

@@ -1,4 +1,4 @@
-## Headless integration audit. -- first last [conditions] [repeat] [csv=file]
+## Headless integration audit. -- first last [conditions] [repeat] [open] [csv=file]
 ## CPU arrays here are the same ones given to Mesh and LifeSurvey.
 extends SceneTree
 
@@ -12,6 +12,7 @@ var count := 0
 var min_spots := 9999
 var min_area := 9999
 var span := 0.0
+var exposure := {}
 var csv: FileAccess
 
 func _init() -> void:
@@ -21,6 +22,24 @@ func _init() -> void:
 func problem(sd: int, level: int, detail: String) -> void:
     errors+=1
     print("FAIL ",sd," / ",level," ",detail)
+
+# Estimate projected rock remaining free along its growth normal, before
+# the bridge adds anything. Weight triangle centroids by projected area.
+func open_fraction(sites) -> float:
+    var bed = sites.bed
+    var base: PackedVector3Array = bed.mesh.positions
+    var area := 0.0
+    var uncovered := 0.0
+    var up: Vector3 = bed.frame.y
+    for i in range(0,bed.top_count,3):
+        var a := base[i]
+        var b := base[i+1]
+        var c := base[i+2]
+        var w := maxf(0.0,(c-a).cross(b-a).dot(up))
+        var ray: Vector3 = ((a+b+c)/3.0+up*0.0004)*sites.SCALE
+        area+=w
+        if sites.cover.intersect_segment(ray,ray+up*4.3*sites.SCALE).is_empty(): uncovered+=w
+    return uncovered/maxf(area,0.000001)
 
 func check(sd: int, level: int, again: bool) -> float:
     var start := Time.get_ticks_usec()
@@ -74,7 +93,13 @@ func check(sd: int, level: int, again: bool) -> float:
             tris+=(indices if indices>0 else part.mesh.surface_get_array_len(i))/3
     if tris>199999 or bases!=1: problem(sd,level,"budget or matrix")
     peak=maxi(tris,peak)
-    if csv: csv.store_csv_line([str(sd),str(level),str(ms),str(tris),str(spots.size()),str(area.size()),str(mass.min),str(mass.rock),str(mass.span)])
+    var exposed := -1.0
+    if OS.get_cmdline_user_args().has("open") and level==100:
+        exposed=open_fraction(engine.sites)
+        var record: Vector2 = exposure.get(plate.kind,Vector2.ZERO)
+        exposure[plate.kind]=record+Vector2(exposed,1.0)
+    if csv: csv.store_csv_line([str(sd),str(level),str(ms),str(tris),str(spots.size()),str(area.size()),
+        str(mass.min),str(mass.rock),str(mass.span),engine.group.shape,plate.kind,obj.get_meta("rock_mineral"),str(exposed)])
     if again:
         var clone: Node3D=az.build(sd,{"integ":level})
         for key in ["grown","mass","astra_genes","life_spots","life_area","companion_slot","life_geometry"]:
@@ -88,7 +113,7 @@ func test() -> void:
     for arg in args:
         if arg.begins_with("csv="):
             csv=FileAccess.open(arg.trim_prefix("csv="),FileAccess.WRITE)
-            csv.store_csv_line(["seed","integ","ms","triangles","spots","area","mineral","rock","span"])
+            csv.store_csv_line(["seed","integ","ms","triangles","spots","area","mineral","rock","span","habit","mode","host","open"])
     for sd in range(int(args[0]),int(args[1])+1):
         var previous := INF
         for level: int in ([100,77,57,32] if args.has("conditions") else [100]):
@@ -97,5 +122,6 @@ func test() -> void:
             previous=units
         if sd%50==0: print("THROUGH ",sd," peak ",peak," max_ms ",slow," errors ",errors)
     if csv: csv.close()
+    for kind in exposure: print("OPEN ",kind," ",exposure[kind].x/exposure[kind].y," n=",exposure[kind].y)
     print("CHECK ",count," builds. Errors ",errors,", hidden ",hidden,", peak ",peak,", avg_ms ",float(elapsed)/count,", max_ms ",slow,", fewest spots ",min_spots,", area ",min_area)
     quit(int(errors>0))
