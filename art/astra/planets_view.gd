@@ -57,7 +57,9 @@ func shoot() -> void:
         var yaw := float(fields[2]) if fields.size()>2 else 0.0
         var pitch := float(fields[3]) if fields.size()>3 else 12.0
         var start := float(fields[4]) if fields.size()>4 else 0.0
-        if fields.size()>4 and fields[4]=="peak": start=0.68-clock.flare_age
+        if fields.size()>4 and fields[4]=="peak":
+            clock._process(-clock.primary.age)
+            start=0.68/clock.primary.speed
         var span := float(fields[5]) if fields.size()>5 else 3.65
         var frames := int(fields[6]) if fields.size()>6 else 2
         var step := float(fields[7]) if fields.size()>7 else 2.0

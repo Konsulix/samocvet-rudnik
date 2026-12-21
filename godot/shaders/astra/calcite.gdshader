@@ -67,7 +67,7 @@ void vertex() {
 #include "res://shaders/astra/common/planet.gdshaderinc"
 
 vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
-                float radius,mat3 a,mat3 b,mat3 c,float pixel) {
+                float radius,mat3 a,mat3 b,mat3 c,float pixel,inout float disc) {
     vec3 wave = entering(-v,n,metric);
     vec3 d = normalize(wave*metric);
     vec3 p = cell.xyz*0.99992;
@@ -243,6 +243,7 @@ vec4 trace_mode(vec3 v,vec3 n,vec3 metric,int owner,vec3 surface,
     body = mix(body,glint*(0.13+0.29*key+0.07*silk.g)*(1.0-0.49*through.a),0.78*fog);
     if (planet_id>0 && owner==planet_host) {
         float mask_planet = planet_trace(body,site,rotate_by(spin,d),rotate_by(spin,-v),depth*radius,optical_depth);
+        disc = max(disc,mask_planet);
         alpha = mix(alpha,1.0,mask_planet);
     }
     return vec4(body,alpha);
@@ -271,9 +272,10 @@ void fragment() {
     mat3 c = triplet(axes[3*owner+2].xyz);
     // M = diag(1/ne²,1/no²,1/ne²), local Y along the optic axis.
     float pixel = max(length(dFdx(cell.xyz)),length(dFdy(cell.xyz)));
-    vec4 glass = trace_mode(v,n,vec3(0.36378),owner,COLOR.rgb,UV.y,a,b,c,pixel);
+    float disc = 0.0;
+    vec4 glass = trace_mode(v,n,vec3(0.36378),owner,COLOR.rgb,UV.y,a,b,c,pixel,disc);
     if (owner==0 || UV.y>0.231) {
-        vec4 second = trace_mode(v,n,vec3(0.45286,0.36378,0.45286),owner,COLOR.rgb,UV.y,a,b,c,pixel);
+        vec4 second = trace_mode(v,n,vec3(0.45286,0.36378,0.45286),owner,COLOR.rgb,UV.y,a,b,c,pixel,disc);
         glass = mix(glass,second,0.445);
     }
     vec3 r = frame*reflect(-v,n);
@@ -290,6 +292,8 @@ void fragment() {
         vec3 film = rainbow(UV2,xy,dot(n,v),frost,COLOR.r,0.84);
         spec += mix(film,vec3(hi(film)),0.13);
     }
+    // Keep the reflection, but roll off the white studio light over the disc.
+    if (disc>0.0) spec /= 1.0+9.0*disc*hi(spec);
     float h = floating ? 0.0 : textureLod(bed_profile,0.5+site.xz/shelf.xy,0.0).r;
     float height = floating ? 1.0 : site.y-(h*255.0-106.0)/84.0;
     float shade = (0.39+0.61*contact)*(0.34+0.66*smoothstep(-0.015,0.17,height));
