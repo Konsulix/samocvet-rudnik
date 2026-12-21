@@ -32,6 +32,8 @@ var tint: Vector3
 var rim: Vector3
 var palette: String
 var phase: float
+var solar: bool
+var character: float
 
 func _init(sd: int, labels: Dictionary, integ: int) -> void:
     rng.seed = sd ^ 0x7f0655e
@@ -39,17 +41,19 @@ func _init(sd: int, labels: Dictionary, integ: int) -> void:
     weathering = _f(0.02,0.12) if age<0.043 else (_f(0.69,0.99) if age>0.80 else _f(0.26,0.68))
     cut = 0.0 if integ>=88 else (0.11 if integ>=70 else (0.39 if integ>=50 else 0.81))
     phase = _f(0.0,13.3)
+    solar = labels.has("azurite_sun")
+    character=0.5+0.5*sin(phase*3.1)
     palette = "azurite_ink" if labels.has("azurite_ink") else ("azurite_petrol" if labels.has("azurite_petrol") else "")
     match palette:
         "azurite_ink":
-            tint = Vector3(0.025,0.011,0.26)
-            rim = Vector3(0.115,0.078,0.94)
+            tint = Vector3(0.0134,0.0105,0.218)
+            rim = Vector3(0.061,0.073,0.89)
         "azurite_petrol":
-            tint = Vector3(0.002,0.058,0.17)
-            rim = Vector3(0.013,0.41,0.65)
+            tint = Vector3(0.0019,0.042,0.204)
+            rim = Vector3(0.008,0.276,0.72)
         _:
-            tint = Vector3(0.0029,0.022,0.261)
-            rim = Vector3(0.015,0.207,1.08)
+            tint = Vector3(0.0024,0.019,0.23)
+            rim = Vector3(0.011,0.169,0.96)
     tint *= _f(0.81,1.2)
 
 func _f(low: float, high: float) -> float:
@@ -66,7 +70,7 @@ func tablet(foot: Vector3, basis: Basis, h: float, w: float, d: float,
     var hull := Poly.new()
     # Unequal prism faces. Each of the two opposed pairs has its own pitch.
     var lean := _f(0.45,0.96)
-    var bias := _f(-0.063,0.052)
+    var bias := _f(-0.119,0.093)
     var wide := _f(0.23,0.73)
     for i: float in [-1.0,1.0]:
         hull.cut(Vector3(i,0.07+bias,lean*i),1.0+lean*(1.0-wide))
@@ -74,13 +78,22 @@ func tablet(foot: Vector3, basis: Basis, h: float, w: float, d: float,
     # A short oblique pinacoid, a broad terminal face and two unequal
     # shoulders. The neighbouring crystals do not all end at one angle.
     var side := -1.0 if rng.randf()<0.5 else 1.0
-    var slope := minf(1.0,w/h*2.35)
-    hull.cut(Vector3(side*_f(0.20,0.46)*slope,1.0,_f(-0.19,0.18)*slope),0.94-_f(0.03,0.16)*slope)
-    hull.cut(Vector3(-side*_f(0.54,1.19)*slope,1.0,0.09*slope),1.0+slope*_f(0.065,0.36))
-    hull.cut(Vector3(-0.13*side*slope,1.0,(0.32+0.43*steep)*slope),1.0-0.17*slope)
+    var slope := minf(1.0,w/h*(4.15 if solar else 1.83+1.24*character))
+    var facet := 0.51+0.92*character
+    hull.cut(Vector3(side*_f(0.17,0.63)*slope*facet,1.0,_f(-0.29,0.24)*slope),0.98-_f(0.031,0.27)*slope)
+    hull.cut(Vector3(-side*_f(0.42,1.25)*slope,1.0,0.09*slope),1.0+slope*_f(0.03,0.41))
+    hull.cut(Vector3(-0.13*side*slope,1.0,(0.24+0.57*steep)*slope*facet),1.0-0.12*slope)
     hull.cut(Vector3(0.11*side*slope,1.0,-_f(0.36,0.71)*slope),1.0+_f(0.04,0.31)*slope)
     hull.cut(Vector3(side*0.75,-1.0,-0.41),_f(1.47,1.84))
     hull.cut(Vector3(-side*0.34,-1.0,0.65),_f(1.37,1.69))
+    # Unequal bevels or a long chisel edge in flat radial growth.
+    var blade := 0.17+0.13*sin(1.68*bodies.size()+phase)
+    if solar:
+        hull.cut(Vector3(side,0.24,0.15),0.93)
+        hull.cut(Vector3(-side*0.11,0.19,1),0.93+0.27*blade)
+    else:
+        hull.cut(Vector3(side,blade*0.43,0.15),1.13-0.61*blade)
+        hull.cut(Vector3(-side*0.26,-0.063,1),1.0+0.72*blade)
     if piece.wear>0.28:
         var n := Vector3(_f(-1.0,1.0),_f(0.16,1.0),_f(0.21,1.0)).normalized()
         hull.cut(n,hull.support(n)-_f(0.04,0.32)*piece.wear)
@@ -153,11 +166,12 @@ func grain(foot: Vector3, basis: Basis, h: float, w: float, d: float, pale := 0.
     var lower := PackedVector3Array()
     var tilt := _f(-0.24,0.22)*minf(h,1.5*w)
     var tip := Vector3(_f(-0.63,0.6)*w,h*0.5,_f(-0.52,0.31)*d)
-    var broken := _f(0.23,0.56)*minf(h*0.53,w*1.48)
+    var broken := _f(0.28,0.72)*minf(h*0.58,w*2.63)
     for q: Vector2 in ring:
         var p := Vector3(w*q.x,0,d*q.y)*_f(0.84,1.12)
-        upper.append(p+Vector3.UP*(h*0.5-broken+tilt*q.x*0.58))
-        lower.append(p*_f(0.65,0.99)-Vector3.UP*(0.5*h))
+        var taper := 0.74+0.28*tint_v.g if solar else 1.0
+        upper.append(p*taper+Vector3.UP*(h*0.5-broken+tilt*q.x*0.58))
+        lower.append(p*_f(0.61,1.04)-Vector3.UP*(0.5*h))
     for j in ring.size():
         var n := upper[j]+upper[j-1]
         n.y=0.0
@@ -210,5 +224,6 @@ func material(bed_up: Vector3, labels: Dictionary, oxide: Dictionary) -> ShaderM
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("zoned",labels.has("zoned"))
+    mat.set_shader_parameter("solar",solar)
     Inclusions.iron(mat,oxide)
     return mat

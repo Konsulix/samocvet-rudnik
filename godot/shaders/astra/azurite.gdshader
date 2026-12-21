@@ -14,6 +14,7 @@ uniform vec4 axis_z[10];
 uniform float phase;
 uniform float unit_size = 1.0;
 uniform bool zoned;
+uniform bool solar;
 
 varying flat mat3 frame;
 varying flat vec4 spin;
@@ -52,17 +53,23 @@ void vertex() {
 
 // The saturated interior absorbs the whole ray after a short distance.
 // Walk only to the first exit, including a bevel or a freshly cut face.
-float chord(int row, vec3 point, vec3 dir, out vec3 exit_normal) {
+float chord(int row, vec3 point, vec3 dir, vec3 side, out vec3 exit_normal, out float lit) {
     vec4 measures = texelFetch(boundaries,ivec2(0,row),0);
     int end = int(measures.w+0.5);
     float t = 0.41;
+    lit = 0.27*unit_size;
     exit_normal = dir;
     for (int i=1; i<=23; i++) {
         if (i>end) break;
         vec4 plane = texelFetch(boundaries,ivec2(i,row),0);
+        float gap = plane.w-dot(point,plane.xyz);
+        // The studio's upper rear light can enter the neighbouring
+        // bevel even when the eye ray runs down the full, opaque stem.
+        float sun = dot(plane.xyz,side);
+        if (sun>0.01 && gap>0.00006*unit_size) lit = min(lit,gap/sun);
         float rate = dot(dir,plane.xyz);
         if (rate<=0.0001) continue;
-        float len = (plane.w-dot(point,plane.xyz))/rate;
+        float len = gap/rate;
         if (len<t) {
             t = len;
             exit_normal = plane.xyz;
@@ -87,7 +94,7 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     float slope = dot(normal,vec3(0.31,0.72,0.56));
     float cos_v = max(0.0,dot(normal,eye));
     float sky = 0.27+0.73*max(0.0,slope);
-    float value = 0.52+0.86*attr.r;
+    float value = 0.49+0.93*attr.r;
     float rise = dot(site,up);
     float age = attr.g;
     vec3 reflected = reflect(-eye,normal);
@@ -98,11 +105,19 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
         // Fine velvet on the rock. Omit the plane table, deep march
         // and face deposits for individual sub-millimetre terminations.
         float foot = mix(0.32,1.0,smoothstep(0.04,0.91,level));
-        vec3 scatter = mix(base,transmitted,0.19*level*level+0.11*tex.g);
+        float ripple = smoothstep(0.52,0.81,tex.b+0.21*(tex.g-0.5));
+        vec3 scatter = mix(base,transmitted,0.113*level*level+0.089*ripple);
         scatter *= foot*contact*(0.54+0.65*sky);
-        vec3 glint = bank_light(reflected)*(0.041+0.09*pow(1.0-cos_v,4.0));
+        vec3 glint = bank_light(reflected)*(0.033+0.079*pow(1.0-cos_v,4.0));
+        float frost = 0.19*tex.r+0.17*(attr.g-0.5);
+        rough += 0.041+0.18*ripple;
+        if (solar) {
+            scatter *= 0.46+0.28*sky+0.33*ripple;
+            glint *= 0.21+0.92*ripple;
+        }
+        altered = normalize(normal+frame*vec3(tex.r-0.5,tex.b-0.5,tex.g-0.5)*frost*1.14);
         diffuse = scatter*0.49;
-        return scatter*0.41+glint*foot*contact;
+        return scatter*0.41+glint*foot*contact*(0.65+0.57*tex.r);
     }
     float bevel = 1.0-smoothstep(0.001,0.011+min(0.082,0.52*fwidth(uv.y)),1.0-uv.y);
     float scar = attr.b;
@@ -110,19 +125,25 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     float pits = max(0.0,1.0-tex.a);
     float furrow = (tex.r-0.5)+0.26*(tex.g-0.5);
     float wear = 0.29+age*0.97;
-    vec3 bow = p/max(0.12,height);
+    vec3 bow = p/max(0.12*unit_size,height);
+    vec3 lamella = texture(striae,q*vec2(2.4,0.34)+strand).rgb;
+    float seam = smoothstep(0.58,0.82,lamella.g+0.18*(tex.r-0.5));
+    float terrace = 0.5+0.5*sin(61.0*q.y+6.6*tex.g+phase);
     vec3 bump = frame*vec3(furrow*0.15+0.061*(etch.r-0.5),0.037*(tex.b-0.5),0.025*(etch.g-0.5));
-    bump += (0.038*wear+0.079*bevel)*frame*bow;
+    bump += frame*vec3((lamella.r-0.46)*0.20,terrace*0.018,seam*0.075);
+    bump += (0.042*wear+0.10*bevel)*frame*bow;
     if (scar>0.5) {
         vec4 shards = texture(striae,vec2(q.x+q.y*0.68,q.y-q.x*0.23)*3.2);
         bump += frame*(shards.rgb-0.5)*vec3(0.56,0.58,0.21);
     }
     altered = normalize(normal+bump*wear);
     cos_v = clamp(dot(eye,altered),0.0,1.0);
-    rough += pits*0.29+0.13*scar;
+    rough += pits*0.29+0.13*scar+0.11*seam;
     vec3 dir = transpose(frame)*refract(-eye,altered,0.568);
     vec3 back;
-    float distance_in = chord(int(round(uv.x)),p,dir,back);
+    vec3 incoming = transpose(frame)*vec3(-0.541,0.706,-0.457);
+    float lit;
+    float distance_in = chord(int(round(uv.x)),p,dir,incoming,back,lit);
     float path = min(distance_in,0.13);
     vec3 in_ray = p+dir*(path*0.53);
     vec2 inland = vec2(in_ray.x+in_ray.z*0.64,in_ray.y-in_ray.z*0.44)/unit_size;
@@ -132,11 +153,15 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     float mist = age*smoothstep(0.47,0.86,silky)+pits*0.49;
     float fluorescence = max(0.0,dot(frame*back,vec3(-0.69,0.4,-0.58)));
     float light = 0.35+0.65*fluorescence;
-    float border = exp2(-distance_in*(21.0+9.0*age)/unit_size);
+    float border = exp2(-distance_in*(25.0+9.0*age)/unit_size);
     float grain = 0.74+0.33*mineral.g+0.4*(tex.g-0.46)+0.28*(flecks.g-0.4);
-    vec3 color = base*(0.65+0.49*level)*(0.41+0.74*sky)*grain;
-    color += transmitted*(light*border*(0.57+0.48*tex.b)+0.057*mist);
-    color += vec3(0.037,0.054,0.075)*mist*mist;
+    vec3 color = base*(0.66+0.49*level)*(0.43+0.76*sky)*grain;
+    color *= 0.84+0.27*lamella.b+0.14*seam+0.052*terrace;
+    color += transmitted*(light*border*(0.54+0.48*tex.b)+0.037*mist);
+    float edge_light = exp2(-lit*(27.0+7.0*age)/unit_size);
+    color += transmitted*edge_light*(0.08+level*level*0.41)*(0.52+0.73*mineral.g);
+    color += vec3(0.028,0.042,0.068)*mist*mist;
+    if (solar) color *= 0.34+0.24*grain+0.21*lamella.b;
     if (zoned) {
         vec3 dye = vec3(0.0);
         float milk = growth_zones(0.5+0.5*in_ray.y/height,mineral.b,attr.r,
@@ -160,8 +185,11 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     float fresnel = 0.058+0.61*pow(1.0-cos_v,4.0);
     vec3 glint = bank_light(ray)*fresnel*(0.84+0.24*tex.g);
     float bounce = smoothstep(0.29,0.51,ray.y+0.36*ray.x);
-    glint += vec3(0.016,0.035,0.077)*bounce;
-    glint += vec3(0.081,0.13,0.22)*bevel*(0.18+0.69*bounce+0.32*etch.g);
+    glint += vec3(0.009,0.021,0.056)*bounce;
+    float fleck = smoothstep(0.27,0.77,0.18*etch.r+0.64*tex.b+0.31*lamella.g);
+    glint += vec3(0.067,0.119,0.21)*bevel*(0.09+0.92*bounce)*fleck;
+    glint *= 0.52+0.61*fleck+0.37*seam;
+    if (solar) glint *= 0.58;
     if (irid_area>0.0) {
         glint += rainbow(fan,q,cos_v,tex.rgb,attr.r,0.56);
     }
