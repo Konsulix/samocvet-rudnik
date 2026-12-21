@@ -622,7 +622,8 @@ void fragment() {
         fog *= 1.0-0.91*tree.a;
         alpha += 0.46*tree.a;
     }
-    if (anomalous) {
+    // Density shifts on both pieces. Only the head owns an inclusion.
+    if (anomalous && owner==0) {
         body = eclipse(body,channel,d,hit.w,1.0,water*dye,silk_light,fog,change,seed);
         alpha += 0.17;
     }
