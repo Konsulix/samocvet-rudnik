@@ -52,7 +52,7 @@ vec3 shingles(vec3 n, vec3 eye, vec2 grid, float large, float field, vec3 across
     float t = clamp(feather.y,0.0,1.0);
     float phase = feather.z;
     float occlusion = (0.50+0.50*smoothstep(-0.09,0.19,rim))*(0.74+0.26*smoothstep(0.0,0.24,shadow));
-    float white = smoothstep(0.32,0.58,field+0.24*(phase-0.5));
+    float white = bird==0 ? smoothstep(0.32,0.58,field+0.24*(phase-0.5)) : 0.0;
     vec3 normal = normalize(n+across*(x*0.39+0.31*(phase-0.5)));
     return occlusion*vane(normal,eye,x,t,phase,large,white);
 }

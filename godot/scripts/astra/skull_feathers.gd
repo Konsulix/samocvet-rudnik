@@ -92,6 +92,7 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
         var score := light[2*i]/255.0+0.21*n.dot(radial)+split*0.29+0.17*fringe+0.13*ruff
         if not rows.has(cell) or rows[cell][0]<score:
             rows[cell] = [score,i,p,radial,back,split,large,ruff,rel,fringe]
+    var train := []
     for cell: Vector2i in rows:
         var data: Array = rows[cell]
         var i: int = data[1]
@@ -125,12 +126,20 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
         var field := cos(7.5*z+1.26+0.76*cos(2.0*az))
         var shade := Color(rng.randf(),large,smoothstep(0.29,0.56,field),light[2*i]/255.0)
         var lift := 0.14*ruff+0.65*split+(0.44 if lifted else 0.0)
+        if g.feather_pal==3:
+            shade.b = 0.0
+            if large>0.43 and split<0.44 and length>0.165*scale_v:
+                # Rank potential eyes by clearance and exposure, then space
+                # them by their projected positions on the finished vane.
+                var merit := shade.a+0.44*(pose*n).z+0.23*large+0.12*shade.r
+                train.append([merit,p,n,along,length,shade,back])
         _vane(pose*p,pose*n,pose*along,length,span,shade,lift,back)
         # A fine, shorter neighbour breaks up the outside edge of each tuft.
         if maxf(ruff,fringe)>0.51 and rng.randf()<0.68:
             var stray := along.rotated(n,rng.randf_range(-0.56,0.56))
             shade.r = rng.randf()
             _vane(pose*p,pose*n,pose*stray,length*0.77,span*0.61,shade,lift+0.28,back)
+    if not train.is_empty(): _train(train,pose,scale_v)
     if pin.is_empty():
         if k>=0.75: growth.marks.feather_k = growth.marks.form
         return
@@ -153,7 +162,26 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     growth.marks.skin = [pin]
     if k>=0.75: growth.marks.feather_k = [pin]
 
-func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,ruffle: float,back: float) -> void:
+func _train(candidates: Array,pose: Basis,scale_v: float) -> void:
+    candidates.sort_custom(func(a,b): return a[0]>b[0])
+    var centres := PackedVector3Array()
+    for data: Array in candidates:
+        var p: Vector3 = pose*data[1]
+        var n: Vector3 = pose*data[2]
+        var along: Vector3 = pose*data[3]
+        var h := clampf(data[4]*1.41,0.334*scale_v,0.451*scale_v)
+        var centre := p+h*(0.72*along+0.29*n)
+        var clearance := INF
+        for other in centres:
+            clearance = minf(clearance,centre.distance_to(other))
+        if clearance<scale_v*0.32: continue
+        centres.append(centre)
+        var shade: Color = data[5]
+        shade.b = 1.0
+        _vane(p,n,along,h,h*0.23,shade,0.72,data[6],true)
+        if centres.size()==6: break
+
+func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,ruffle: float,back: float,eye := false) -> void:
     var across := along.cross(n).normalized()
     var curl := rng.randf_range(-0.92,0.92)
     var roll := rng.randf_range(-0.47,0.47)
@@ -161,10 +189,14 @@ func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,r
     var lift := rng.randf_range(0.13,0.22)+0.38*ruffle
     var bend := rng.randf_range(-0.16,0.06)-0.07*back
     var fall := Vector3.DOWN*back*rng.randf_range(0.06,0.42)
+    if eye:
+        rounded = 0.44
+        roll *= 0.42
+        curl *= 0.56
     var start := mesh.positions.size()
     for j in STEPS+1:
         var t := j/float(STEPS)
-        var spread := 0.012+0.988*pow(maxf(0.0,sin(PI*pow(t,1.09))),rounded)
+        var spread := 0.012+0.988*pow(maxf(0.0,sin(PI*pow(t,1.81 if eye else 1.09))),rounded)
         var spine := p+n*(h*t*(lift+bend*t*t)-0.004)+along*h*t+across*w*curl*t*t
         spine += fall*h*t*t*t
         var tangent := (along+fall*3.0*t*t+n*(lift+3.0*bend*t*t)+across*2.0*w*curl*t/h).normalized()

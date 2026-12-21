@@ -19,7 +19,7 @@ float separation(float x, float t, float phase) {
     return max(1.0-smoothstep(0.0,0.15,1.0-edge),min(1.0,gap*2.7));
 }
 
-vec3 vane(vec3 n, vec3 eye, float x, float t, float phase, float size_k, float white) {
+vec3 vane(vec3 n, vec3 eye, float x, float t, float phase, float size_k, float marking) {
     float u = abs(x);
     float v = barb_line(x,t);
     float notch = sin(87.0*v+phase*36.0)*sin(38.0*v+sign(x));
@@ -31,40 +31,47 @@ vec3 vane(vec3 n, vec3 eye, float x, float t, float phase, float size_k, float w
     vec3 ink = vec3(0.005,0.007,0.019);
     vec3 cream = vec3(0.95,0.83,0.63);
     vec3 pigment;
+    float shaft = 1.0-smoothstep(0.84,1.0,t);
     if (bird==0) {
-        vec3 petrol = mix(vec3(0.038,0.014,0.13),vec3(0.006,0.14,0.18),shine);
-        pigment = mix(ink+petrol*(0.21+gloss),vec3(0.94,0.95,1.0),white);
+        vec3 petrol = mix(vec3(0.035,0.023,0.15),vec3(0.006,0.14,0.17),shine);
+        pigment = mix(ink+petrol*(0.14+gloss),vec3(0.94,0.95,1.0),marking);
     } else if (bird==1) {
-        vec3 flash = mix(vec3(0.30,0.021,0.29),vec3(0.005,0.34,0.25),smoothstep(0.36,0.94,shine+0.36*x-0.26*phase));
-        pigment = ink+flash*(0.24+0.63*gloss);
-        pigment = mix(pigment,cream,smoothstep(0.77,0.85,t-0.41*u+phase*0.11));
+        vec3 flash = mix(vec3(0.19,0.029,0.21),vec3(0.006,0.23,0.19),
+                         smoothstep(0.37,0.89,shine+0.16*x-0.31*phase));
+        pigment = ink+flash*(0.11+0.55*gloss+0.14*phase);
+        float spot = length(vec2(x*1.12,(t-0.886)*4.7));
+        pigment = mix(pigment,cream,1.0-smoothstep(0.29,0.43,spot-0.13*phase));
     } else if (bird==2) {
-        float arc = t+0.17*x*x+phase*0.043;
-        float scallop = smoothstep(0.41,0.65,cos(14.5*(arc-0.87)));
-        pigment = mix(vec3(0.37,0.042,0.008),vec3(0.97,0.36,0.045),phase+0.18*x);
-        pigment = mix(pigment,ink,scallop*0.97);
-        pigment += 0.26*cream*smoothstep(0.85,1.0,sin(14.5*(arc-0.87)));
+        float arc = t+0.16*x*x+0.08*(phase-0.5)+0.012*notch;
+        float crescent = 1.0-smoothstep(0.017,0.071,abs(arc-0.866)+0.035*u);
+        pigment = mix(vec3(0.34,0.051,0.017),vec3(0.84,0.285,0.076),0.18+0.64*phase+0.16*x);
+        pigment *= 0.74+0.44*t;
+        pigment = mix(pigment,vec3(0.022,0.008,0.012),crescent);
+        pigment += vec3(0.19,0.11,0.055)*smoothstep(0.89,0.95,arc);
     } else if (bird==3) {
-        float d = length(vec2(x*1.14,(t-0.70)*3.76));
-        float ocellus = smoothstep(0.38,0.72,size_k);
-        pigment = mix(vec3(0.008,0.14,0.24),vec3(0.022,0.35,0.15),0.52*ocellus+0.46*shine);
-        pigment = mix(pigment,vec3(0.72,0.38,0.031),ocellus*(1.0-smoothstep(0.82,0.90,d)));
-        pigment = mix(pigment,vec3(0.003,0.21,0.67),ocellus*(1.0-smoothstep(0.61,0.69,d)));
-        pigment = mix(pigment,vec3(0.004,0.016,0.16),ocellus*(1.0-smoothstep(0.36,0.43,d)));
+        // Only a few actual train feathers carry an eye near the tip.
+        pigment = mix(vec3(0.006,0.061,0.19),vec3(0.013,0.29,0.145),
+                      0.33*size_k+0.46*shine+0.19*phase);
+        if (marking>0.5) {
+            float d = length(vec2(x*1.07,(t-0.719)*3.47));
+            pigment = mix(pigment,vec3(0.76,0.37,0.036),1.0-smoothstep(0.82,0.92,d));
+            pigment = mix(pigment,vec3(0.005,0.30,0.81),1.0-smoothstep(0.64,0.70,d));
+            pigment = mix(pigment,vec3(0.004,0.009,0.084),1.0-smoothstep(0.36,0.46,d));
+            shaft *= 1.0-smoothstep(0.38,0.53,t);
+        }
     } else {
-        float fleck = cos(15.8*(t-0.083*u+0.012*notch)+phase*1.72);
-        float streak = smoothstep(0.54,0.93,fleck+0.84*(1.0-u)-0.25*t);
-        pigment = mix(vec3(0.51,0.245,0.068),cream,0.41*t+phase*0.41);
-        pigment = mix(pigment,vec3(0.114,0.046,0.017),streak);
+        float fleck = cos(16.6*(t-0.071*u+0.014*notch)+phase*3.4);
+        float streak = smoothstep(0.44,1.08,fleck+0.69*(1.0-u)-0.25*t);
+        pigment = mix(vec3(0.55,0.261,0.077),cream,0.39*t+phase*0.41);
+        pigment = mix(pigment,vec3(0.134,0.046,0.013),streak*(0.92-0.34*u));
     }
-    float shaft = (1.0-smoothstep(0.84,1.0,t));
     float quill = 1.0-smoothstep(0.012,0.036+min(0.14,0.61*fwidth(x)),u);
     float diffuse = max(0.0,dot(n,vec3(-0.54,0.68,0.49)));
     vec3 light = vec3(0.31,0.34,0.43)+diffuse*vec3(0.93,0.83,0.67);
     float relief = (0.25+0.75*smoothstep(0.04,0.71,t))*(1.0-0.42*u*u);
     float down = (1.0-smoothstep(0.11,0.42,t+0.056*notch));
     pigment = mix(pigment,cream,down*(0.29+0.13*notch));
-    float sheen = gloss*(0.061+0.032*notch+0.018*bars);
+    float sheen = gloss*(0.038+0.021*notch+0.014*bars);
     vec3 colour = pigment*light*(1.0+0.17*bars+0.13*notch)+sheen;
     colour *= 1.0-0.42*shaft*(1.0-smoothstep(0.015,0.16,u));
     colour = mix(colour,cream*light,quill*shaft*(0.54-0.23*t));
