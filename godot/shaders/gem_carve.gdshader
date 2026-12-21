@@ -47,7 +47,7 @@ vec3 lightbox(vec3 r) {
 	float window = smoothstep(0.29, 0.32, rib) * (1.0 - smoothstep(0.89, 0.93, a.y));
 	float strip = 1.0 - smoothstep(0.055, 0.088, abs(r.y + 0.28));
 	float lamp = 1.0 - smoothstep(0.025, 0.06, abs(r.x + 0.46));
-	return vec3(0.016,0.023,0.043) + (0.12 + 0.66 * sky) * (0.12 + window)
+	return vec3(0.005,0.01,0.022) + (0.065 + 0.87 * sky) * (0.065 + window)
 		+ vec3(1.35,1.8,2.4) * strip + vec3(3.0,2.65,2.22) * lamp * sky
 		+ vec3(1.3,1.65,2.2) * smoothstep(0.88, 0.92, r.y);
 }
@@ -78,12 +78,16 @@ vec3 interior(vec3 p, vec3 ray, mat3 world, vec3 dye) {
 		}
 		ray = reflect(ray, n);
 	}
-	vec3 r = world * ray;
+	// Reflected bands from the sides of the light tent. Parallax
+	// across the exit point breaks up the table as the stone turns.
+	vec3 r = normalize(world * (ray + p * 0.19));
 	vec3 offset = world * split * 0.052;
 	vec3 light = lightbox(r);
 	vec3 fire = vec3(lightbox(r - offset).r, light.g, lightbox(r + offset).b);
-	vec3 tint = pow(max(dye, vec3(0.005)), vec3(0.55 + 0.39 * path));
-	return fire * (tint * 1.48 + 0.025) + dye * 0.035;
+	vec3 tint = pow(max(dye, vec3(0.004)), vec3(0.62 + 0.46 * path));
+	float seam = abs(fract(2.2 * (r.z + r.y) + r.x) - 0.5);
+	float beam = (1.0 - smoothstep(0.018, 0.06, seam)) * smoothstep(0.13,0.3,abs(r.y));
+	return fire * (tint * 1.75 + 0.014) + dye * 0.024 + beam * (0.16 + 0.76 * dye);
 }
 
 void fragment() {
@@ -94,21 +98,22 @@ void fragment() {
 	vec3 refl = reflect(-view, wn);
 	float rim = 1.0 - clamp(dot(view, wn), 0.0, 1.0);
 	vec3 dye = mix(body, body2, zone_k * smoothstep(-0.25, 0.25, point.x + point.y * 0.3));
-	float edge = 1.0 - smoothstep(0.0, 0.009, UV.x);
+	float edge = 1.0 - smoothstep(0.0, 0.007, UV.x);
 	vec3 c;
 	if (UV.y < 0.5 || UV.y > 1.5) {
 		// Crystal growth steps, islands of frost and a broken, shell-like fracture.
 		vec2 st = point.xy + point.z * vec2(0.67, -0.41) + fract(seed);
 		float cloud = grain(st * 4.0) * 0.66 + grain(st * 15.0) * 0.34;
-		float grit = hash(floor(st * 103.0));
+		float grit = grain(st * 65.0);
 		float ridge = grain(vec2(st.x * 6.0, point.y * 60.0 + cloud * 3.0));
 		float frost = smoothstep(0.49, 0.81, cloud + 0.19 * (grit - 0.5));
 		float key = max(0.0, dot(wn, vec3(-0.49,0.81,0.32)));
 		float glint = max(0.0, dot(refl,vec3(-0.46,0.74,0.49)));
-		c = dye * (0.19 + 0.63 * key + 0.3 * ridge + 0.3 * cloud);
-		c += (0.008 + 0.14 * frost + 0.08 * ridge * ridge) * (0.25 + key);
+		c = dye * (0.08 + 0.58 * key + 0.21 * ridge + 0.29 * cloud);
+		c += (0.004 + 0.076 * frost + 0.035 * ridge * ridge) * (0.25 + key);
 		c += (0.3 + grit) * pow(glint, 14.0) + vec3(0.25,0.38,0.54) * rim * rim;
-		c += edge * (0.06 + 0.25 * grit);
+		c += edge * (0.05 + 0.19 * grit);
+		c += vec3(0.52,0.68,0.9) * smoothstep(0.76, 0.95, grit) * frost;
 		if (UV.y > 1.5) {
 			float shell_mark = fract(length(st + cloud * 0.09) * 15.0);
 			c = dye * 0.24 + vec3(0.95,0.76,0.65) * (0.08 + 0.17 * grit + 0.31 * shell_mark + edge);

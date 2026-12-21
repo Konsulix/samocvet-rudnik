@@ -196,6 +196,8 @@ var _shake := 0.0
 var _bar_flash := 0.0
 var _bar_col := Color.WHITE
 var _quit_at := -10.0
+var _lift_from := Vector3.ZERO
+var _inspection_scale := 1.0
 var _final := 0.0           # seconds since the gem was finished (it rises and turns, rays behind it)
 var _chip_at: Array = []    # the facings (model space) where chips flew: red on the map
 # the cut chosen (GemCuts): its planes as they sit in this rough (turned and grown to fit it), its steps
@@ -975,8 +977,17 @@ func _process(dt: float) -> void:
 	if _over:
 		# the finished gem off the wheel: up, its table to the player, turning slowly, the rays behind it
 		_final += dt
-		_holder.position.y = lerpf(_holder.position.y, _stone_at.y + 0.09, minf(1.0, dt * 3.0))
-		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05) * Quaternion((_fits[_cut].basis as Basis).inverse())
+		var lift := smoothstep(0.0, 0.68, _final)
+		var present := smoothstep(0.14, 0.84, _final)
+		_holder.position = _lift_from.lerp(_stone_at + Vector3(0, 0.122, 0), lift)
+		_holder.scale = Vector3.ONE * lerpf(1.0, _inspection_scale, present)
+		var f := _frame_of(FRAME_CUT)
+		var dst := Vector2(_vs().x * 0.5, _vs().y * 0.365)
+		_set_frame(float(f[0]), _base_point(_holder.position), (f[2] as Vector2).lerp(dst, lift))
+		var tilt := 1.04 + 0.17 * sin(_final * 1.53)
+		var yaw := 0.38 * sin(_final * 1.78)
+		_goal = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_final * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
+		if _bgt: _bgt.modulate = Color.WHITE.lerp(Color("#675971"), lift)
 		_rays.queue_redraw()
 	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
@@ -1592,11 +1603,33 @@ func _draw_rays() -> void:
 	if not _over: return
 	var c := _scr(_holder.position)
 	var k := minf(1.0, _final / 0.8)
-	var col := Color(_gem_col().lightened(0.5), 0.055 * k)
+	var col := Color(_gem_col().lightened(0.5), 0.033 * k)
 	for i in 14:
 		var a := i * TAU / 14.0 + _final * 0.25
-		var l := 420.0
+		var l := 300.0 + 65.0 * sin(i * 35.0)
 		_rays.draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - 0.07), sin(a - 0.07)) * l, c + Vector2(cos(a + 0.07), sin(a + 0.07)) * l]), col)
+
+	# Small glints on real silhouette vertices, turning with the cut.
+	if _final < 0.6: return
+	var best := [-INF, -INF, -INF]
+	var corners := [c, c, c]
+	var dirs := [Vector2(-0.74, -0.67), Vector2(0.92, -0.39), Vector2(0.33, 0.94)]
+	var box := _gem.global_transform
+	for i in range(0, _points.size(), 3):
+		var pos := _scr(box * _points[i])
+		for j in 3:
+			var d := (pos - c).dot(dirs[j])
+			if d > best[j]:
+				best[j] = d
+				corners[j] = pos
+	for j in 3:
+		var shine := pow(maxf(0.0, sin(_final * 3.1 + j * 2.094)), 7.0)
+		if shine < 0.1: continue
+		var point: Vector2 = corners[j]
+		for axis in [Vector2(1.0, 0.14), Vector2(-0.14, 1.0)]:
+			var d: Vector2 = axis * 17 * shine
+			var w: Vector2 = axis.orthogonal() * 1.65 * shine
+			_rays.draw_colored_polygon(PackedVector2Array([point - d, point - w, point + d, point + w]), Color(1, 0.95, 0.75, shine))
 
 # ---------------------------------------------------------------- teaching
 
@@ -1623,8 +1656,10 @@ func _finish(cracked: bool) -> void:
 			_cuts[_anim.idx[j]][0].w = _anim.to[j]
 		_anim.clear()
 		_mat.set_shader_parameter("polish", 1.0)
+	_lift_from = _holder.position
 	_over = true
 	_dust.hide()
+	if _shade: _shade.hide()
 	_busy = true
 	var q := _quality()
 	if cracked:
@@ -1655,6 +1690,11 @@ func _finish(cracked: bool) -> void:
 	_stock = GemCuts.faces(_rough)
 	_surface.clear()
 	_reshape()
+	var radius := 0.01
+	for p in _points: radius = maxf(radius, p.distance_to(CENTRE))
+	var anchor := _stone_at + Vector3(0, 0.122, 0)
+	var unit := _base_point(anchor).distance_to(_base_point(anchor + Vector3.RIGHT * STONE_K))
+	_inspection_scale = minf(_vs().x * 0.335, _vs().y * 0.16) / (radius * unit * float(FRAME_CUT[0]))
 	# its colour as it was on the wheel (the card draws the same stone, not the specimen's own tint)
 	var bc: Color = _mat.get_shader_parameter("body")
 	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001), int("zoned" in stone.get("traits", []))]
@@ -1685,18 +1725,14 @@ func _finish(cracked: bool) -> void:
 	_flow_l.text = ""
 	_hint.text = ""
 	_say.text = ""
-	_group_l.text = "The stone cracked — finished as it is" if cracked else "The gem is cut"
+	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
 	_step_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
 	var vs := _root.get_viewport_rect().size
-	var y := vs.y * 0.6
+	var y := vs.y - 326
 	# a dark plate under the result, over the bench
 	var fp := Panel.new()
-	var fps := StyleBoxFlat.new()
-	fps.bg_color = Color(0.04, 0.04, 0.05, 0.86)
-	fps.border_color = Color(0.62, 0.48, 0.26, 0.9)
-	fps.set_border_width_all(2)
-	fps.set_corner_radius_all(14)
-	fp.add_theme_stylebox_override("panel", fps)
+	fp.add_theme_stylebox_override("panel", _inset(Color("#12161cf5"), Color("#b58a54"), 13, 2))
+	fp.draw.connect(_trim.bind(fp))
 	fp.position = Vector2(24, y)
 	fp.size = Vector2(vs.x - 48, vs.y - y - 20)
 	fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1704,14 +1740,14 @@ func _finish(cracked: bool) -> void:
 	_step_l.hide()
 	_root.move_child(_group_l, -1)
 	_root.move_child(_flow_l, -1)
-	_group_l.position.y = y + 12
-	_flow_l.position.y = y + 36
+	_group_l.position.y = y + 16
+	_flow_l.position.y = y + 41
 	_flow_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
 	# the grade, stamped: the awards' seal with the letter on it
 	var seal := Control.new()
 	seal.size = Vector2(110, 110)
 	seal.pivot_offset = Vector2(55, 55)
-	seal.position = Vector2(vs.x * 0.5 - 55, y + 64)
+	seal.position = Vector2(vs.x * 0.5 - 55, y + 66)
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := TextureRect.new()
 	st.texture = load("res://assets/awards/seal.png")
@@ -1731,7 +1767,10 @@ func _finish(cracked: bool) -> void:
 	seal.rotation = -0.7
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
-	var val := _line(y + 176, 18, Kit.CREAM)
+	var perfect := _scores.count(1.0)
+	var tally := _line(y + 173, 13, Kit.DIM)
+	tally.text = "%d perfect   ·   %d good   ·   %d chipped" % [perfect, _scores.size() - perfect - _chips, _chips]
+	var val := _line(y + 201, 18, Kit.CREAM)
 	val.add_theme_font_override("font", UI.display)
 	val.text = UI.coins(old)
 	await get_tree().create_timer(0.5).timeout
@@ -1751,7 +1790,7 @@ func _finish(cracked: bool) -> void:
 	var b := Ov.btn("Great" if g in ["S", "A"] else "Done", "green", func():
 		done.emit(true)
 		queue_free())
-	b.position = Vector2(vs.x * 0.5 - 90, vs.y - 78)
+	b.position = Vector2(vs.x * 0.5 - 90, vs.y - 87)
 	b.size = Vector2(180, 50)
 	_root.add_child(b)
 	if auto >= 0.0:
