@@ -146,9 +146,6 @@ func publish(root: Node3D, body: Surface, guest: Surface) -> void:
     if not guest.faces.is_empty(): _guest(guest)
     Survey.publish(root,body.faces,[bed.shell.faces,guest.faces])
     if Survey.ground: root.set_meta("life_top",[bed.rock,Bed.SCALE])
-    if Survey.crowns:
-        root.set_meta("life_field",{rim=bed.rim,boxes=[],keys_by_part={0:body.ids,2:guest.ids},
-                shelves=false})
     var best := -INF
     for row: Array in rows:
         var p: Vector3 = row[0]
@@ -176,6 +173,21 @@ func publish(root: Node3D, body: Surface, guest: Surface) -> void:
             if free: sparse.append(row)
         if sparse.size()>=26: break
     root.set_meta("life_spots",sparse)
+
+# Keep even the moss clear of overhangs. The common field accepts our
+# precomputed outlines and tests the whole plant against each one. The
+# inset disks reserve a guest and the full spread of each tuft of silk.
+func protect(root: Node3D, body: Surface, guest: Surface) -> void:
+    if not Survey.crowns: return
+    var silhouettes := body.outlines+guest.outlines
+    var groups := shades.duplicate()
+    if not slot.is_empty(): groups.append([slot.pos,slot.size])
+    for row: Array in groups:
+        var disk := PackedVector2Array()
+        for i in 32:
+            disk.append(Vector2(row[0].x,row[0].z)+Vector2.from_angle(i*TAU/32.0)*row[1]*1.006)
+        silhouettes.append(disk)
+    root.set_meta("life_field",{outlines=silhouettes})
 
 func _open_front(p: Vector3, r: float) -> bool:
     if guest_anchor.is_finite() and p.z>guest_anchor.z-0.09 and absf(p.x-guest_anchor.x)<r+0.13:

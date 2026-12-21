@@ -9,13 +9,11 @@ var uv := PackedVector2Array()
 var details := PackedVector2Array()
 var indices := PackedInt32Array()
 var faces := PackedVector3Array()
-var ids := PackedVector2Array()
 var outlines: Array[PackedVector2Array] = []
 var bounds: Array[Rect2] = []
 var volume := 0.0
 var _six := 0.0
 var _first := 0
-var _start := 0
 
 func vertex(p: Vector3, tint: Color, local := Vector3.ZERO, mode := 0.0) -> int:
     var i := points.size()
@@ -75,14 +73,9 @@ func seal(footprint := true) -> void:
         var hull := Geometry2D.convex_hull(flat)
         var box := Rect2(hull[0],Vector2.ZERO)
         for q in hull: box=box.expand(q)
-        var keys := PackedVector2Array()
-        keys.resize(faces.size()-_start)
-        keys.fill(Vector2(outlines.size(),0))
-        ids.append_array(keys)
         outlines.append(hull)
         bounds.append(box)
     _first=points.size()
-    _start=faces.size()
     _six=0.0
 
 func finish(parent: Node3D, label: String, mat: Material, base := false) -> void:

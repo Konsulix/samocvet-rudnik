@@ -168,6 +168,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             grown[key]=[sites.anchor(body,growth.focus,Vector2(-growth.hand*0.21,0.14))]
         else:
             grown[key]=[sites.anchor(body,growth.focus,Vector2(0,-0.047))]
+    sites.protect(root,body,guest)
     var field := Field.new(body.faces,bed.shell.faces,guest.faces)
     bed.shell.finish(root,"Matrix",bed.material(field,recipe.chips.has("limonite"),sites.shades),true)
     var material := _material(sd,recipe,injury,field)
