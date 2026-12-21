@@ -70,23 +70,28 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     for i in scan.verts.size():
         var p := frame*scan.verts[i]
         if g.beast=="triceratops" and p.y>0.036 and p.z>-0.15: continue
-        if p.z>reach or light[2*i]<102 or bed[i]>0.49: continue
-        if Vector3(absf(p.x),p.y,p.z).distance_to(socket)<radius*1.54: continue
+        if p.z>reach or light[2*i]<99 or bed[i]>0.32: continue
         var dy := float(p.y-profile[0]-profile[1]*p.z)
         if dy<profile[2]: continue
         var radial := Vector3(p.x,dy,0).normalized()
         var n := frame*scan.normals[i]
-        if n.dot(radial)<0.2: continue
-        var back := 1.0-smoothstep(rear+0.12,rear+0.35*scale_v,p.z)
-        var split := smoothstep(0.035,0.27,bed[i])
-        var edge := smoothstep(0.73,0.96,absf(radial.x))
-        if maxf(back,maxf(split,edge))<0.44: continue
-        var row := floori((p.z-rear)/(0.139*scale_v))
-        var col := floori(atan2(radial.x,radial.y)*2.23+row*0.5)
+        if n.dot(radial)<0.18: continue
+        var rel := p-Vector3(signf(p.x)*socket.x,socket.y,socket.z)
+        var orbit := rel.length()/radius
+        if orbit<1.04: continue
+        var back := 1.0-smoothstep(rear+0.07,rear+0.39*scale_v,p.z)
+        var split := smoothstep(0.026,0.24,bed[i])
+        var edge := smoothstep(0.56,0.97,absf(radial.x))
+        var fringe := 1.0-smoothstep(0.0,0.092*scale_v,reach-p.z)
+        var large := 1.0-smoothstep(-0.19,0.33,(p.z-socket.z)/scale_v)
+        var az := atan2(radial.x,radial.y)
+        var row := floori((p.z-rear)/(0.145*scale_v)+0.24*sin(5.0*az))
+        var col := floori(az*(3.25+1.6*(1.0-large))+row*0.52)
         var cell := Vector2i(row,col)
-        var score := light[2*i]/255.0+0.24*n.dot(radial)+split*0.27
+        var ruff := maxf(edge,maxf(split,back))
+        var score := light[2*i]/255.0+0.21*n.dot(radial)+split*0.29+0.17*fringe+0.13*ruff
         if not rows.has(cell) or rows[cell][0]<score:
-            rows[cell] = [score,i,p,radial,back,split]
+            rows[cell] = [score,i,p,radial,back,split,large,ruff,rel,fringe]
     for cell: Vector2i in rows:
         var data: Array = rows[cell]
         var i: int = data[1]
@@ -94,22 +99,38 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
         var radial: Vector3 = data[3]
         var back: float = data[4]
         var split: float = data[5]
-        var n := (frame*scan.normals[i]+radial*1.16).normalized()
-        var flow := Vector3(0,-profile[1],-1)
+        var large: float = data[6]
+        var ruff: float = data[7]
+        var rel: Vector3 = data[8]
+        var fringe: float = data[9]
+        var n := (frame*scan.normals[i]+radial*1.38).normalized()
+        var flow := Vector3(0,-profile[1]-0.09*ruff,-1)
         var away := (frame*parting[i]).slide(n).normalized()
-        var along := (flow.slide(n).normalized()+away*split*0.67).normalized()
+        var along := (flow.slide(n).normalized()+away*split*0.68).normalized()
         if along.length_squared()<0.5: continue
-        along = along.rotated(n,rng.randf_range(-0.14,0.14))
-        var length := scale_v*(0.094+back*0.135)*rng.randf_range(0.81,1.12)
-        length *= 1.0-0.31*split
-        var span := length*rng.randf_range(0.18,0.236)
-        if g.feather_pal==3: span *= 1.14
+        var lifted := rng.randf()<0.14
+        var turn := 0.42 if lifted else 0.19
+        along = along.rotated(n,rng.randf_range(-turn,turn))
+        var length := scale_v*(0.112+0.146*large+0.084*back)*rng.randf_range(0.77,1.22)
+        length *= 1.0-0.49*split
+        # A feather growing on the brow either skirts the orbit or stays short.
+        var closest := clampf(-rel.dot(along),0.0,length)
+        if (rel+along*closest).length()<radius*1.18:
+            along = (along+rel.slide(n).normalized()*1.23).normalized()
+            length = minf(length,radius*0.85)
+            large = 0.0
+        var span := length*rng.randf_range(0.139,0.198)
         var az := atan2(radial.x,radial.y)
         var z := p.z/scale_v
         var field := cos(7.5*z+1.26+0.76*cos(2.0*az))
-        var large := 1.0-smoothstep(0.0,0.45*scale_v,p.z-socket.z-(0.18 if mount else 0.085)*scale_v)
-        var shade := Color(rng.randf(),large,smoothstep(0.36,0.49,field),light[2*i]/255.0)
-        _vane(pose*p,pose*n,pose*along,length,span,shade,split)
+        var shade := Color(rng.randf(),large,smoothstep(0.29,0.56,field),light[2*i]/255.0)
+        var lift := 0.14*ruff+0.65*split+(0.44 if lifted else 0.0)
+        _vane(pose*p,pose*n,pose*along,length,span,shade,lift,back)
+        # A fine, shorter neighbour breaks up the outside edge of each tuft.
+        if maxf(ruff,fringe)>0.51 and rng.randf()<0.68:
+            var stray := along.rotated(n,rng.randf_range(-0.56,0.56))
+            shade.r = rng.randf()
+            _vane(pose*p,pose*n,pose*stray,length*0.77,span*0.61,shade,lift+0.28,back)
     if pin.is_empty():
         if k>=0.75: growth.marks.feather_k = growth.marks.form
         return
@@ -132,19 +153,21 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     growth.marks.skin = [pin]
     if k>=0.75: growth.marks.feather_k = [pin]
 
-func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,split: float) -> void:
+func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,ruffle: float,back: float) -> void:
     var across := along.cross(n).normalized()
     var curl := rng.randf_range(-0.92,0.92)
     var roll := rng.randf_range(-0.47,0.47)
-    var rounded := rng.randf_range(0.51,0.88)
-    var lift := rng.randf_range(0.12,0.25)+0.41*split
-    var bend := rng.randf_range(-0.18,0.085)
+    var rounded := rng.randf_range(0.46,0.74)
+    var lift := rng.randf_range(0.13,0.22)+0.38*ruffle
+    var bend := rng.randf_range(-0.16,0.06)-0.07*back
+    var fall := Vector3.DOWN*back*rng.randf_range(0.06,0.42)
     var start := mesh.positions.size()
     for j in STEPS+1:
         var t := j/float(STEPS)
         var spread := 0.012+0.988*pow(maxf(0.0,sin(PI*pow(t,1.09))),rounded)
         var spine := p+n*(h*t*(lift+bend*t*t)-0.004)+along*h*t+across*w*curl*t*t
-        var tangent := (along+n*(lift+3.0*bend*t*t)+across*2.0*w*curl*t/h).normalized()
+        spine += fall*h*t*t*t
+        var tangent := (along+fall*3.0*t*t+n*(lift+3.0*bend*t*t)+across*2.0*w*curl*t/h).normalized()
         var side := across.rotated(tangent,roll*t*t)
         var normal := side.cross(tangent).normalized()
         if j==8:

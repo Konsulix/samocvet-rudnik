@@ -68,5 +68,5 @@ vec3 vane(vec3 n, vec3 eye, float x, float t, float phase, float size_k, float w
     vec3 colour = pigment*light*(1.0+0.17*bars+0.13*notch)+sheen;
     colour *= 1.0-0.42*shaft*(1.0-smoothstep(0.015,0.16,u));
     colour = mix(colour,cream*light,quill*shaft*(0.54-0.23*t));
-    return relief*colour*(1.0-0.73*separation(x,t,phase));
+    return relief*colour*(1.0-0.49*separation(x,t,phase));
 }
