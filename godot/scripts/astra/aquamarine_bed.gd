@@ -312,7 +312,7 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("stone",STONE)
     mat.set_shader_parameter("pigment",pigment)
     mat.set_shader_parameter("crust",crust)
-    mat.set_shader_parameter("shift",shift)
+    mat.set_shader_parameter("bed_shift",shift)
 
 func finish(root: Node3D) -> void:
     var mat:=ShaderMaterial.new()

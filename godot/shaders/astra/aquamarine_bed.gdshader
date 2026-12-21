@@ -10,7 +10,7 @@ uniform vec3 crust;
 uniform vec3 cleave;
 uniform vec4 fabric;
 uniform vec4 bed;
-uniform float shift;
+uniform float bed_shift;
 
 varying vec3 site;
 varying flat vec3 facet;
@@ -31,7 +31,7 @@ vec3 chip(vec2 p) {
 
 void fragment() {
     vec3 n = normalize(facet);
-    vec3 p = site*0.52+shift;
+    vec3 p = site*0.52+bed_shift;
     vec3 w = n*n;
     w *= w;
     w /= max(0.0001,dot(w,vec3(1)));
@@ -42,7 +42,7 @@ void fragment() {
     float rock = dot(w,vec3(a.z,b.z,c.z));
     vec2 xy = vec2(p.x-0.64*p.z,p.y+0.53*p.z);
     vec3 cloud = texture(grain,xy*0.92).rgb-0.5;
-    vec3 salt = texture(grain,xy*4.29+shift).rgb-0.5;
+    vec3 salt = texture(grain,xy*4.29+bed_shift).rgb-0.5;
     vec3 sand = texture(grain,(p.zy+p.x*vec2(0.28,-0.36))*14.6).rgb-0.5;
     vec2 map = texture(profile,0.5+site.xz/bed.xy).rg;
     float height = site.y-dot(site.xz,bed.zw);

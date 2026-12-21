@@ -1,0 +1,265 @@
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_always, blend_mix;
+
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform sampler2D striae : repeat_enable, filter_linear_mipmap;
+uniform sampler2D etch : repeat_enable, filter_linear_mipmap;
+uniform sampler2D profile : repeat_disable, filter_linear;
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform vec4 bed = vec4(1,1,0,0);
+uniform vec3 pigment;
+uniform vec3 crust;
+uniform float bed_shift;
+uniform bool free_crystal = false;
+uniform vec4 cores[16];
+uniform vec4 spins[16];
+uniform vec4 widths[16];
+uniform vec4 habits[16];
+uniform vec4 cuts[48];
+uniform vec2 well;
+uniform int count;
+uniform vec3 beryl_dye;
+uniform float phase;
+uniform int deposit = 0;
+uniform bool zoned = false;
+uniform bool fluted = false;
+
+varying flat vec4 spin;
+varying flat mat3 frame;
+varying flat vec3 gravity;
+varying vec4 cell;
+varying vec3 site;
+
+#include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/common/enhydro.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+#include "res://shaders/astra/aquamarine_ray.gdshaderinc"
+#include "res://shaders/astra/aquamarine_inside.gdshaderinc"
+
+void vertex() {
+    spin = CUSTOM1;
+    cell = CUSTOM0;
+    site = VERTEX;
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    frame = mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
+                 normalize(m*rotate_by(spin,vec3(0,1,0))),
+                 normalize(m*rotate_by(spin,vec3(0,0,1))));
+    gravity = transpose(frame)*normalize(mat3(VIEW_MATRIX)*vec3(0,1,0));
+}
+
+// The ceiling, a dark flag below it, and two long white side lights.
+// A finite distance keeps a reflection from covering a whole face at once.
+vec3 atelier(vec3 r) {
+    vec3 fill = bank_light(r);
+    float dome = smoothstep(-0.15,0.93,r.y-r.x*0.24);
+    float wall = smoothstep(0.39,0.88,-r.z+0.38*r.x);
+    float softbox = panel(r,vec3(-0.24,0.84,0.486),vec3(0.89,0.0,0.45),vec2(0.36,0.11),0.11);
+    float strip = panel(r,vec3(0.56,-0.36,0.745),vec3(0.8,0.0,-0.6),vec2(0.045,0.46),0.049);
+    return fill+vec3(0.54,0.77,1.0)*dome+vec3(1.0,0.90,0.75)*(wall*0.36+3.1*softbox+2.6*strip);
+}
+
+// Deep, tapered channels are an etching habit on the long prism faces.
+// The leading lip and the opposite cut catch different light on rotation.
+vec3 flutes(vec2 uv, float height, float seed, float pixel, vec3 grain) {
+    vec2 grid = vec2(uv.x*4.9+seed*17.0,uv.y/height);
+    float strip = floor(grid.x);
+    float bias = fract((strip+2.5)*0.382+seed*3.1);
+    float centre = 0.39+0.41*fract(17.2*bias+seed);
+    float length_v = 0.08+0.36*bias;
+    float end = abs(grid.y-centre)/length_v;
+    float w = 0.032+0.32*fract(bias*7.3);
+    float x = fract(grid.x)-0.47+0.18*(bias-0.5)+0.029*(grain.g-0.5);
+    float pit = max(abs(x)/w,0.54*abs(x)/w+end);
+    float aa = clamp(2.4*pixel/w,0.021,0.46);
+    float eroded = 1.0-smoothstep(0.92-aa,1.0+aa,pit);
+    float lip = 1.0-smoothstep(0.044,0.14+aa,abs(pit-0.94));
+    float inner = 1.0-smoothstep(0.0,0.14+aa,abs(pit-0.62+0.075*grain.r));
+    return vec3(sign(x)*(0.12*eroded+0.21*lip+0.15*inner),eroded,lip+inner*0.54);
+}
+
+// Separate the cheap, cloudy young prisms before tracing reflected and
+// transmitted rays through the rest of the specimen.
+vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float haze,
+        float pixel, vec3 pivot, vec3 grain, float wear, float time) {
+    bool hero = id==0;
+    float h = cell.w;
+    vec4 liquid = vec4(0.0);
+    float lens = 1.0;
+    float depth = 0.0;
+    float gas = 0.0;
+    if (hero && deposit==5) {
+        liquid = fluid(p-vec3(0,0.55*h,0),view,seed,ICE,d,lens,depth,gas);
+    }
+    bool small = r<0.145 && !hero;
+    vec4 hit = escape(p,d,id,!small);
+    vec3 travel = rotate_by(spin,d)*r;
+    float ground = ground_hit(site,travel,hit.w);
+    bool buried = ground<hit.w;
+    hit.w = min(hit.w,ground);
+    vec3 back = p+hit.w*d;
+    vec3 exit_site = site+travel*hit.w;
+    vec3 wall = frame*hit.xyz;
+    vec3 reflected = reflect(d,hit.xyz);
+    float base_light = clamp(0.46+0.34*wall.y-0.28*wall.x+0.19*(frame*reflected).y,0.0,1.0);
+    vec3 mid = p+d*hit.w*0.49;
+    float level = mid.y/h;
+    float lod = clamp(log2(pixel*149.0),0.31,4.9);
+    vec3 cloud = textureLod(veils,(mid.xy+mid.z*vec2(0.64,-0.85))*0.31+seed,lod).rgb;
+    float heel = free_crystal ? 0.0 : 1.0-smoothstep(0.014,0.39,level+0.13*(cloud.r-0.5));
+    float snow = smoothstep(0.47,0.85,0.63*cloud.r+0.37*grain.g+0.14*haze);
+    if (small) {
+        vec3 t = exp2(-beryl_dye*hit.w*(0.39+r));
+        vec3 ice = mix(t,ICE,0.18+0.45*haze+0.19*snow);
+        vec3 light = ice*(0.071+0.51*base_light+0.22*cloud.g+0.19*snow);
+        if (buried) light = mix(light,pegmatite(exit_site)*t,0.63);
+        return vec4(light*(1.0-0.38*heel),0.83+0.14*haze);
+    }
+
+    // One internally reflected segment. Only rays crossing the critical
+    // angle pay for the second exit and another relief query.
+    float turn = buried ? 0.0 : 1.0-smoothstep(0.747,0.809,dot(hit.xyz,d));
+    vec3 normal = hit.xyz;
+    vec3 last = d;
+    float reach = hit.w;
+    if (turn>0.0) {
+        vec4 again = escape(back-0.001*hit.xyz,reflected,id,true);
+        vec3 path = rotate_by(spin,reflected)*r;
+        ground = ground_hit(exit_site,path,again.w);
+        if (ground<again.w) {
+            buried = true;
+            again.w = ground;
+        }
+        exit_site += path*again.w*turn;
+        reach += again.w*turn;
+        last = normalize(mix(d,reflected,turn));
+        normal = normalize(mix(hit.xyz,again.xyz,turn)+last*0.0001);
+    }
+    vec3 outside = refract(last,-normal,IOR);
+    bool trapped = dot(outside,outside)<0.001;
+    if (trapped) outside = reflect(last,normal);
+    vec4 behind;
+    if (buried) behind = vec4(pegmatite(exit_site),1.0);
+    else behind = beyond(exit_site,rotate_by(spin,outside),id);
+
+    vec3 sky = normalize(frame*outside+0.26*pivot+0.15*r*(frame*(back-vec3(0,h*0.5,0))));
+    vec3 glint = normalize(frame*reflected+0.28*pivot);
+    vec3 back_grain = textureLod(veils,(back.xy+back.z*vec2(-0.63,0.51))*0.43-seed,lod+0.37).rgb;
+    float amber = clamp(0.36+0.31*sky.y-0.17*sky.x+0.20*wall.y+0.21*back_grain.g,0.0,1.0);
+    float variation = 0.71+0.35*cloud.r+0.24*back_grain.g;
+    float water = min(7.5,reach)*(0.35+1.14*r)*variation;
+    vec3 absorption = beryl_dye*(0.86+0.23*seed);
+    float frost = 0.0;
+    if (zoned) {
+        float layer = mix(level,p.y/h,0.48);
+        frost = growth_zones(layer,cloud.r,seed,vec3(2.26,1.21,0.73),vec3(0.21,0.85,0.33),absorption);
+    }
+    vec3 trans = exp2(-absorption*water);
+    float fringe = 0.5+0.5*dot(wall,vec3(-0.68,0.65,-0.24));
+    float brilliance = 0.035+0.52*amber*amber+0.13*fringe*fringe+0.091*base_light;
+    vec3 room = vec3(0.81,0.93,1.0)*brilliance;
+    room += atelier(sky)*(0.12+0.088*turn+0.031*base_light);
+    room += atelier(glint)*(0.028+0.079*turn)*(0.57+0.57*cloud.r);
+    if (trapped) room *= 0.58+0.71*base_light;
+    vec3 body = trans*mix(room,behind.rgb,behind.a);
+    // Weak scattering in the body survives a long path and keeps blue
+    // ends in deep shadow from turning black.
+    body += sqrt(trans)*vec3(0.032,0.137,0.217)*(1.0-trans.r)*(0.37+0.59*fringe+0.43*turn);
+    float ridge = rear_ridge(back,id);
+    float highlight = 1.0-smoothstep(0.0,0.058+0.72*pixel,ridge);
+    float echo = 1.0-smoothstep(0.0,0.012+pixel,abs(ridge-0.071));
+    if (!buried) body += sqrt(trans)*ICE*(highlight*highlight*0.54+echo*0.079)*(0.21+0.66*fringe+0.29*back_grain.g);
+
+    float fog = 1.0-exp2(-water*(0.011+0.103*haze+0.72*heel+snow*(0.16+0.91*haze)));
+    fog = mix(fog,0.82,frost*smoothstep(0.0,0.8,water));
+    float alpha = 0.72+0.20*turn+0.29*behind.a+0.21*fog;
+    vec3 across = rotate_by(spins[id],vec3(0,0,1));
+    across = normalize(vec3(across.z+0.00001,0,-across.x));
+    if (hero && deposit!=0 && deposit!=5) {
+        vec4 layer = inclusion(p,d,view,hit.w,h,across,seed,pixel,lod,absorption,time);
+        body = mix(body,layer.rgb,layer.a);
+        fog *= 1.0-0.78*layer.a;
+        alpha += 0.43*layer.a;
+    }
+    if (liquid.a>0.0) {
+        vec3 filter_color = exp2(-absorption*water*depth/max(reach,0.001));
+        body = mix(body,body*lens+filter_color*(liquid.rgb+gas*(1.0-0.58*fog)),liquid.a);
+        alpha = mix(alpha,0.98,liquid.a);
+    }
+    vec3 milk = mix(ICE,vec3(0.87,0.91,0.79),0.24*heel);
+    float diffuse = clamp(0.12+0.39*base_light+0.21*cloud.g-0.18*behind.a,0.065,0.73);
+    body = mix(body,milk*diffuse,fog*0.75);
+    body += ICE*cloud.b*water*0.157*(0.084+haze+0.22*wear);
+    return vec4(body,alpha);
+}
+
+void fragment() {
+    int id = int(round(UV.x));
+    float r = UV.y;
+    float seed = COLOR.r;
+    float haze = COLOR.g;
+    float wear = COLOR.a;
+    float bevel = step(0.86,COLOR.b);
+    float fracture = step(0.24,COLOR.b)*(1.0-step(0.41,COLOR.b));
+    float inner = step(0.45,COLOR.b)-bevel;
+    mat3 inv = transpose(frame);
+    vec3 view = normalize(inv*VIEW);
+    vec3 n = normalize(inv*NORMAL);
+    vec3 p = cell.xyz-n*(0.008+0.006*bevel);
+    float pixel = clamp(length(fwidth(p))*0.52,0.001,0.093);
+    float side = (1.0-smoothstep(0.04,0.22,abs(n.y)))*(1.0-bevel);
+    vec3 u = normalize(vec3(n.z+0.0001,0,-n.x));
+    vec3 v = cross(n,u);
+    vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
+    vec2 offset = vec2(seed,haze)+vec2(n.z*0.33,n.x*0.29);
+    vec3 grain = texture(veils,uv*0.37+offset).rgb;
+    vec3 lines = texture(striae,uv.yx*vec2(0.117,0.29)+offset).rgb;
+    vec3 pits = texture(etch,uv*0.39-offset).rgb;
+    float crust_v = smoothstep(0.54,1.04,0.59*wear+0.67*grain.r+0.21*fracture);
+    float ridge = (lines.r-0.502)*side;
+    vec2 slope = (grain.rg-0.5)*(0.017+0.043*wear);
+    slope += (pits.rg-0.5)*(0.027+0.10*wear+0.22*fracture+0.15*crust_v);
+    slope.x += ridge*(0.23+0.39*wear);
+    slope += vec2(uv.x,uv.y-0.5*cell.w*side)*(0.006+0.028*wear)*(seed-0.41);
+    vec3 groove = vec3(0.0);
+    if (fluted && side>0.5 && r>0.14) {
+        groove = flutes(uv,cell.w,seed,pixel,grain);
+        slope.x += groove.x;
+    }
+    vec3 shift_n = (u*slope.x+v*slope.y)*smoothstep(0.026,0.34,dot(view,n));
+    vec3 entry = normalize(n+shift_n*(0.41+0.28*wear));
+    n = normalize(n+shift_n);
+    vec3 d = refract(-view,entry,1.0/IOR);
+    vec3 pivot = studio_normal(site-vec3(0,0.82,0));
+    vec4 light = body_light(id,p,d,view,r,seed,haze,pixel,pivot,grain,wear,TIME);
+    vec3 body = light.rgb;
+    float alpha = light.a;
+    float frost = clamp(crust_v*(0.18+0.29*pits.b)+fracture*(0.31+0.29*grain.r)+0.12*inner,0.0,0.89);
+    float cosine = clamp(dot(view,n),0.0,1.0);
+    vec3 facing = frame*reflect(-view,n);
+    float diffuse = max(0.07,0.19+0.26*grain.r+0.24*facing.y);
+    body = mix(body,ICE*diffuse,frost);
+    body *= 1.0-0.36*groove.y;
+    alpha += 0.44*frost;
+    float grazing = pow(1.0-cosine,5.0);
+    vec3 spec = atelier(normalize(facing+0.42*pivot))*(0.041+0.15*grazing)*(1.0-0.57*crust_v-0.19*fracture);
+    spec += ICE*(0.14*grazing+bevel*(0.045+0.27*max(0.0,facing.y)));
+    spec += ICE*(abs(ridge)*(0.12+0.21*wear)+0.11*length(slope))*(0.27+0.67*grain.r);
+    spec += ICE*groove.z*(0.13+0.29*grain.g+0.09*facing.x);
+    if (irid_area>0.0) spec += rainbow(UV2,uv,cosine,grain,seed,0.72);
+    float shade = 1.0;
+    if (!free_crystal) {
+        vec2 surface = textureLod(profile,0.5+site.xz/bed.xy,0.0).rg;
+        float gap = site.y-dot(site.xz,bed.zw)-(max(surface.r,0.15)-0.5)/1.32;
+        float contact = smoothstep(-0.032,1.09,gap/r+0.15*(grain.g-0.5));
+        shade = 0.23+0.77*contact;
+        vec3 root = ICE*(0.027+0.091*grain.r)+crust*(0.24+0.52*grain.g);
+        body = mix(body,root,(1.0-contact)*(0.48+0.32*surface.g));
+    }
+    body /= 1.0+0.40*hi(body);
+    ALPHA = clamp(alpha+0.46*grazing+0.47*hi(spec),0.59,0.995);
+    ALBEDO = (body*shade+spec*(0.57+0.43*shade))/(0.14+0.86*ALPHA);
+}
