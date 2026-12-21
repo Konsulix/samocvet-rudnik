@@ -1,4 +1,4 @@
-## --path godot --resolution 256x256 -s <absolute path> -- <output dir> <species:seed[:yaw:pitch:start:span]> ...
+## --path godot --resolution 256x256 -s <absolute path> -- <output dir> <species:seed[:yaw:pitch:start:span:frames:step]> ...
 ## Advance the actual Spin node with the stone still and the camera aimed at its inclusion.
 extends SceneTree
 
@@ -54,11 +54,13 @@ func shoot() -> void:
         var pitch := float(fields[3]) if fields.size()>3 else 12.0
         var start := float(fields[4]) if fields.size()>4 else 0.0
         var span := float(fields[5]) if fields.size()>5 else 3.65
+        var frames := int(fields[6]) if fields.size()>6 else 2
+        var step := float(fields[7]) if fields.size()>7 else 2.0
         var distance := sphere.w*span/(2.0*tan(deg_to_rad(camera.fov)*0.5))
         var eye := Vector3.BACK.rotated(Vector3.LEFT,deg_to_rad(pitch)).rotated(Vector3.UP,deg_to_rad(yaw))
         camera.look_at_from_position(aim+eye*distance,aim)
-        for i in 2:
-            clock._process(start if i==0 else 2.0)
+        for i in frames:
+            clock._process(start if i==0 else step)
             for frame in 5: await RenderingServer.frame_post_draw
             var path := args[0].path_join("%s_%s_%d.png" % [fields[0],fields[1],i])
             var err := stage.get_texture().get_image().save_png(path)

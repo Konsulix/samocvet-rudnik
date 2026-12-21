@@ -5,6 +5,7 @@ uniform int planet_host;
 uniform vec4 orbit;
 uniform mat3 planet_frame;
 uniform vec2 cloud_turn;
+uniform vec3 moon_center = vec3(0.0);
 uniform sampler2D planet_noise : repeat_enable, filter_linear_mipmap;
 
 vec2 planet_turn(vec2 p,float a) {
@@ -114,11 +115,53 @@ vec3 planet_surface(vec3 p) {
     return blue*(1.0-0.81*smoothstep(-0.17,0.62,storm));
 }
 
+float planet_light(vec3 n) {
+    return 0.12+1.08*max(0.0,dot(n,normalize(vec3(-0.49,0.68,0.61))));
+}
+
+vec3 planet_filter(vec3 optical,float front,float limit) {
+    return exp2(-min(vec3(1.3),max(optical,vec3(0.0))*0.28*max(front,0.0)/max(limit,0.001)));
+}
+
+// Offset the same refracted ray, then depth-test against Earth and
+// the far facet. Distances are still in Earth radii.
+float moon_trace(inout vec3 body,vec3 p,vec3 d,float limit,float earth_front,vec3 optical) {
+    vec3 origin = p-moon_center;
+    float t = -dot(origin,d);
+    vec3 closest = origin+t*d;
+    float r2 = dot(closest,closest);
+    if (r2>0.0841) return 0.0;
+    float front = t-sqrt(max(0.0,0.27*0.27-r2));
+    if (front<0.0 || front>limit || front>earth_front) return 0.0;
+    vec3 n = normalize(origin+front*d);
+    // Keep the near side facing Earth as the Moon moves.
+    vec3 axis = planet_frame[1];
+    vec3 inward = -normalize(moon_center);
+    vec3 q = vec3(dot(n,cross(axis,inward)),dot(n,axis),dot(n,inward));
+    float crater = length(q-normalize(vec3(-0.32,0.18,0.96)))*3.15;
+    crater = min(crater,length(q-normalize(vec3(0.39,-0.41,0.86)))*4.7);
+    crater = min(crater,length(q-normalize(vec3(0.52,0.36,0.8)))*4.0);
+    crater = min(crater,length(q-normalize(vec3(-0.81,-0.3,-0.41)))*3.3);
+    crater = min(crater,length(q-normalize(vec3(0.75,0.21,-0.6)))*3.05);
+    crater = min(crater,length(q-normalize(vec3(-0.24,0.26,-0.97)))*3.7);
+    vec2 rock = textureLod(planet_noise,0.44*q.xy+0.29*q.z,2.1).rg;
+    float grey = 0.12+0.81*rock.x+0.24*rock.y;
+    grey *= 0.58+0.42*smoothstep(0.29,0.78,rock.x+0.17*q.y);
+    grey *= 0.32+0.68*smoothstep(0.52,0.95,crater);
+    grey += 0.52*(1.0-smoothstep(0.0,0.28,abs(crater-1.0)));
+    vec3 tint = planet_filter(optical,front,limit);
+    float cover = 1.0-smoothstep(0.25,0.29,sqrt(r2));
+    body = mix(body,tint*vec3(0.94,0.96,1.0)*grey*planet_light(n),cover);
+    return cover;
+}
+
 float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float reach,vec3 orb_optical) {
     vec3 p = (site_p-orbit.xyz)/orbit.w;
     // The thin luminous inclusion has a weaker index contrast than
     // the rear wall. Preserve the facet displacement and depth limit.
-    vec3 d = normalize(mix(straight,bent,0.34));
+    // At full displacement a facet junction can split the small Moon in two.
+    bool pair = planet_id==4 && dot(moon_center,moon_center)>0.0;
+    vec3 d = normalize(mix(straight,bent,pair ? 0.065 : 0.34));
     float orb_limit = reach/orbit.w;
     float t = -dot(p,d);
     vec3 orb_near_p = p+clamp(t,0.0,orb_limit)*d;
@@ -126,7 +169,7 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
     if (r>2.65 || t<=0.0) return 0.0;
     float orb_front = t-sqrt(max(0.0,1.0-r*r));
     float orb_cover = (1.0-smoothstep(0.956,1.035,r))*step(0.0,orb_front)*step(orb_front,orb_limit);
-    vec3 orb_filter_v = exp2(-min(vec3(1.3),max(orb_optical,vec3(0.0))*0.28*max(orb_front,0.0)/max(orb_limit,0.001)));
+    vec3 orb_filter_v = planet_filter(orb_optical,orb_front,orb_limit);
     vec3 orb_sun = vec3(1.0,0.36,0.052);
     vec3 orb_air = planet_id==1 ? orb_sun : (planet_id==4 || planet_id>=8 ? vec3(0.17,0.62,1.0) : vec3(1.0,0.74,0.46));
     float bloom = exp2(-4.3*abs(r-1.0))*(1.0-smoothstep(1.4,2.53,r));
@@ -135,11 +178,14 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
     if (orb_cover>0.0) {
         vec3 n = normalize(p+d*orb_front);
         vec3 pigment = planet_surface(n*planet_frame);
-        float orb_phase = max(0.0,dot(n,normalize(vec3(-0.49,0.68,0.61))));
         float rim = pow(1.0-clamp(-dot(d,n),0.0,1.0),2.0);
-        vec3 sphere = pigment*(0.12+1.08*orb_phase)+orb_air*rim*0.51;
+        vec3 sphere = pigment*planet_light(n)+orb_air*rim*0.51;
         if (planet_id==1) sphere = pigment*(1.0-0.47*rim);
         body = mix(body,orb_filter_v*sphere+body*0.032,orb_cover);
+    }
+    if (pair) {
+        float moon_cover = moon_trace(body,p,d,orb_limit,orb_cover>0.5 ? orb_front : orb_limit,orb_optical);
+        orb_cover = max(orb_cover,moon_cover);
     }
     if (planet_id==7) {
         float slope = dot(d,orb_axis);

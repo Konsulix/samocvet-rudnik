@@ -3,7 +3,11 @@ extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const NAMES := ["Sun","Mercury","Venus","Earth","Mars","Jupiter","Saturn","Uranus","Neptune"]
+const PAIR := "Earth & Moon"
 const VIEW := Vector3(0,0.215,1)
+
+static func achievement_body(label: String) -> String:
+    return "Earth" if label==PAIR else label
 
 static func genes(sd: int, species: String) -> Dictionary:
     if species not in ["quartz","smoky","amethyst2","garnet","fluorite","calcite","alexandrite"]: return {}
@@ -12,6 +16,7 @@ static func genes(sd: int, species: String) -> Dictionary:
     if rng.randf() >= (0.028 if species=="smoky" else 0.0245): return {}
     # One solar ticket and five for each planet.
     var index := ceili(rng.randi_range(0,40)/5.0)
+    if index==3 and rng.randi_range(0,2)==0: return {"planet":PAIR}
     return {"planet":NAMES[index]}
 
 # The sphere lives in specimen space. Measure clearance against this
@@ -20,7 +25,9 @@ static func bind(root: Node3D, draw: Dictionary, badges: Dictionary, grown: Dict
         mat: ShaderMaterial, mesh: Batch, center: Vector3, radius: float, owner := 0,
         smoky := false) -> void:
     if draw.is_empty(): return
-    var index := NAMES.find(draw.planet)
+    var body := achievement_body(draw.planet)
+    var index := NAMES.find(body)
+    var pair: bool = draw.planet==PAIR
     var groups := {}
     var vs := mesh.positions
     for i in range(0,vs.size(),3):
@@ -74,14 +81,16 @@ static func bind(root: Node3D, draw: Dictionary, badges: Dictionary, grown: Dict
         choice=[center,radius*0.41,owner,[vs[first],mesh.normals[first]]]
     center = choice[0]
     owner = choice[2]
+    # Reserve the whole lunar sweep (1.66 + 0.27 Earth radii).
     var scale_v := maxf(choice[1],radius*0.24)*(0.48 if index==6 else 0.71)
+    if pair: scale_v = choice[1]*0.50
     mat.set_shader_parameter("planet_noise",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("planet_id",index+1)
     mat.set_shader_parameter("planet_host",owner)
     mat.set_shader_parameter("orbit",Vector4(center.x,center.y,center.z,scale_v))
-    var rotation := Spin.new(mat,index)
+    var rotation := Spin.new(mat,index,pair)
     root.add_child(rotation)
-    root.set_meta("planet",draw.planet)
+    root.set_meta("planet",body)
     badges.planet = draw.planet
     grown.planet = [choice[3]]
 
@@ -100,15 +109,27 @@ class Spin extends Node:
     var angle := -0.64
     var clouds := 0.0
     var earth: bool
+    var moon := false
+    var phase := 0.34
 
-    func _init(mat: ShaderMaterial, index: int) -> void:
+    func _init(mat: ShaderMaterial, index: int, pair: bool) -> void:
         material = mat
         var spin: Vector3 = ROTATION[index]
         rate = spin.x
         var bearing := deg_to_rad(spin.z)
         tilt = Basis(Vector3(sin(bearing),0,cos(bearing)),deg_to_rad(spin.y))
         earth = index==3
+        moon = pair
         _process(0.0)
+
+    func _ready() -> void:
+        # The card wraps the built stone and copies its badges. Expose the
+        # nine-body id there too, without changing the collection label.
+        var stone := get_parent()
+        var card := stone.get_parent()
+        var label: String = stone.get_meta("astra_genes",{}).get("planet","")
+        if card and not label.is_empty() and card.get_meta("astra_genes",{}).get("planet","")==label:
+            card.set_meta("planet",stone.get_meta("planet"))
 
     func _process(delta: float) -> void:
         angle = fmod(angle+delta*rate,TAU)
@@ -116,3 +137,7 @@ class Spin extends Node:
         if earth:
             clouds = fmod(clouds+delta*0.048,TAU)
             material.set_shader_parameter("cloud_turn",Vector2.from_angle(clouds))
+            if moon:
+                phase = fmod(phase+delta*0.26,TAU)
+                var satellite := tilt*Vector3(-cos(phase),0,sin(phase))*1.66
+                material.set_shader_parameter("moon_center",satellite)
