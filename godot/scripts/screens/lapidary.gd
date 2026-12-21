@@ -54,6 +54,10 @@ const DIP := 0.035                       # how far it comes down onto the disc o
 ## [zoom, point of the wide view, destination on screen]. ZERO follows the stone.
 const FRAME_CHOOSE := [1.0, Vector2(195, 422), Vector2(195, 422)]
 const FRAME_CUT := [4.15, Vector2.ZERO, Vector2.ZERO]
+const LIFT := Vector3(0, 0.157, 0)
+const TRAY_OPEN := 410.0
+const TRAY_WORK := 218.0
+const TRAY_RESULT := 354.0
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
 ## and the disc's ellipse on the screen at zoom 1, points
@@ -402,6 +406,8 @@ func _ready() -> void:
 			_room.set_shader_parameter("grotto", _grotto)
 			var view := "alpine" if _alpine else ("grotto" if _grotto else "lamp")
 			bg.texture = load("res://assets/lapidary/%s.webp" % view)
+			# The drawer always covers the bottom strip. Avoid shading behind it.
+			bg.offset_bottom = -TRAY_WORK
 			bg.stretch_mode = TextureRect.STRETCH_SCALE
 			bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		else:
@@ -465,8 +471,8 @@ func _ready() -> void:
 	_drawer.texture = _bench_finish
 	_drawer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_drawer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_drawer.size = Vector2(vs.x, 410)
-	_drawer.position.y = vs.y - 410
+	_drawer.size = Vector2(vs.x, TRAY_OPEN)
+	_drawer.position.y = vs.y - TRAY_OPEN
 	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_drawer)
 	var title := _line(43, 23, Kit.CREAM)
@@ -713,19 +719,20 @@ func _track_cut() -> void:
 
 func _light_work(dt: float) -> void:
 	_elapsed += dt
-	var flame := 1.0 if _alpine else 1.0 + 0.044*sin(7.7*_elapsed) + 0.023*sin(18.5*_elapsed)
+	var flame := 1.0 + 0.044*sin(7.7*_elapsed) + 0.023*sin(18.5*_elapsed)
 	var reveal := smoothstep(0.0, 0.66, _final)
 	var strike := _pressure if not _over else 0.0
-	_task_light.light_energy = (1.86 if _alpine else 6.35*flame) * (1.0 - 0.94*reveal)
-	if _grotto: _task_light.light_energy = (8.2 + 0.52*sin(1.7*_elapsed))*(1.0 - 0.97*reveal)
+	var energy := 1.86 if _alpine else 6.35*flame
+	if _grotto: energy = 8.2 + 0.52*sin(1.7*_elapsed)
+	_task_light.light_energy = energy * (1.0 - 0.94*reveal)
 	if _fill: _fill.light_energy = 1.24 * (1.0 - 0.88*reveal)
 	_rim.light_energy = (0.59 if _alpine else 1.12) * (1.0 - 0.86*reveal)
 	_bounce.position = _holder.position + Vector3(0, 0.012, 0.036)
 	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
 	_bounce.light_energy = 0.027 + 0.102*strike + reveal*0.75
 	if _room:
-		_room.set_shader_parameter("flame", flame)
-		_room.set_shader_parameter("reveal", reveal)
+		if not (_alpine or _grotto): _room.set_shader_parameter("flame", flame)
+		if _over: _room.set_shader_parameter("reveal", reveal)
 
 func _build_scene() -> void:
 	var w := Node3D.new()
@@ -733,14 +740,9 @@ func _build_scene() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR if _painted else Environment.BG_COLOR
 	env.background_color = Color(0.025, 0.027, 0.035)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.3, 0.28)
-	# (metal needs something to mirror: a warm workshop sky for reflections only — the picture is the background)
+	# Only the machine samples this sky, through the metal reflections.
 	var sky := Sky.new()
 	var skm := ProceduralSkyMaterial.new()
-	skm.sky_top_color = Color(0.42, 0.42, 0.44)
-	skm.sky_horizon_color = Color(0.62, 0.6, 0.58)
-	skm.ground_horizon_color = Color(0.22, 0.2, 0.18)
 	skm.ground_bottom_color = Color(0.08, 0.07, 0.06)
 	if _alpine:
 		skm.sky_top_color = Color("#6aacca")
@@ -769,15 +771,12 @@ func _build_scene() -> void:
 	we.environment = env
 	w.add_child(we)
 	_cam = Camera3D.new()
-	# (fitted to the painted bench: its top's back edge at 617 of 844, its front at 742, the stone at ~450 — the
-	# camera low before the bench, looking a touch up, as the painting is drawn)
+	# The original work frame is also the neutral lens for final inspection.
 	_cam.fov = 50.0
-	# (the camera of the painting art/lapidary/bg_high: above the bench, looking down onto it ~18°)
 	_cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS, Vector3.UP), CAM_POS)
 	w.add_child(_cam)
 	_light_bench(w)
-	# the lap: a steel disc spinning, the machine's rim round it, its hub
-	# the modelled lap: on the bench, its disc's top where the painted one was
+	# The original instrument, with its feet on the new worktop.
 	if ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args()):
 		_machine = (load(MACHINE) as PackedScene).instantiate()
 		_machine.scale = Vector3.ONE * MACHINE_K
@@ -1118,7 +1117,7 @@ func _process(dt: float) -> void:
 		_final += dt
 		var lift := smoothstep(0.0, 0.68, _final)
 		var present := smoothstep(0.14, 0.84, _final)
-		_holder.position = _lift_from.lerp(_stone_at + Vector3(0, 0.157, 0), lift)
+		_holder.position = _lift_from.lerp(_stone_at + LIFT, lift)
 		_holder.scale = Vector3.ONE * lerpf(1.0, _inspection_scale, present)
 		var dst := Vector2(_vs().x * 0.5, (_vs().y - 246.0) * 0.5)
 		_set_frame(float(FRAME_CUT[0]), _base_point(_holder.position), _inspection_from.lerp(dst, lift))
@@ -1558,7 +1557,7 @@ func _draw_bar() -> void:
 	var h := box.size.y
 	if not _grotto:
 		# A fixed post riveted to the worktop holds the scale clear of the spray.
-		var foot := maxf(h + 16, _vs().y - 218.0 - _bar.position.y)
+		var foot := maxf(h + 16, _vs().y - TRAY_WORK - _bar.position.y)
 		for strip in [[16, "#29180e"], [13, "#a3632c"], [9, "#542b17"], [6, "#e5aa54"], [3, "#ffdf8a"]]:
 			var width := float(strip[0])
 			_bar.draw_rect(Rect2((w-width)*0.5, h-4, width, foot-h+5), Color(strip[1]))
@@ -1778,7 +1777,7 @@ func _close_pressed() -> void:
 func _draw_air() -> void:
 	var vs := _vs()
 	var focus := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
-	var span := lerpf(vs.y - 410, vs.y * 0.88, focus)
+	var span := lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus)
 	var source := Vector2(vs.x * (0.87 if _alpine else 0.25), span * (0.18 if _alpine else 0.34))
 	var hue := Color("#fff9d8") if _alpine else Color("#ffb951")
 	if _grotto: hue = Color("#56ffef")
@@ -1824,22 +1823,25 @@ func _draw_rays() -> void:
 		return
 	var c := _scr(_holder.position)
 	var k := smoothstep(0.08, 0.87, _final)
+	if k < 0.01: return
 	var gem := _gem_col().lightened(0.38)
 	var burst := exp(-18.0*pow(_final - 0.94, 2.0))
 	var spread := (512.0 + burst*124.0) * k
 	if _alpine:
 		_draw_orbits(c, k)
 	elif _grotto:
-		# Echo the colour of the crown into the hanging crystal points.
-		for i in 15:
-			var a := i*2.4 + _final*0.11
-			var axis := Vector2.from_angle(a)
-			var d := axis*(144.0 + 34*sin(i*1.7) + 35*burst)*k
-			var side := axis.orthogonal()*(7 + 4*sin(i*1.7))
+		# Flecks of mineral light rise from the rim into the crevasse.
+		for i in 23:
+			var u := fposmod(_final*0.27 + i*0.38197, 1.0)
+			var axis := Vector2.from_angle(i*2.4 + _final*0.07)
+			var p := c + axis*(114.0 + u*102.0 + 22*burst) - Vector2(0, 42*u)
 			var hue := gem.lerp(Color("#33ffe5"),0.6 + 0.4*sin(i))
-			var tip := c + d*1.18
-			_rays.draw_polygon(PackedVector2Array([c, c+d+side,tip,c+d-side]),
-				PackedColorArray([Color(hue,0),Color(hue,k*0.12),Color(hue,k*0.61),Color(hue,0)]))
+			var light := sin(PI*u)*k
+			var d := Vector2.from_angle(i + u)*lerpf(4,13,light)
+			var side := d.orthogonal()*0.32
+			_rays.draw_texture_rect(FxLayer.puff(), Rect2(p - Vector2.ONE*21, Vector2.ONE*42), false, Color(hue,light*0.38))
+			_rays.draw_polygon(PackedVector2Array([p-d,p+side,p+d,p-side]),
+				PackedColorArray([Color(hue,0),Color(hue,light*0.44),Color(hue,light*0.86),Color(hue,0)]))
 	else:
 		# The lamp dies back and the stone casts fans of coloured light.
 		for i in 7:
@@ -1910,7 +1912,8 @@ func _coach_tap() -> void:
 	if auto >= 0.0: return
 	await get_tree().create_timer(0.8).timeout
 	if not is_inside_tree() or _over: return
-	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", _bar.get_global_rect().grow(8), 31)
+	var scale_rect := _bar.get_global_transform() * Rect2(Vector2.ZERO, _bar.size)
+	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", scale_rect.grow(8), 31)
 
 func _coach_swipe() -> void:
 	if auto >= 0.0: return
@@ -1975,7 +1978,7 @@ func _finish(cracked: bool) -> void:
 	_reshape()
 	var radius := 0.01
 	for p in _points: radius = maxf(radius, p.distance_to(CENTRE))
-	var anchor := _stone_at + Vector3(0, 0.157, 0)
+	var anchor := _stone_at + LIFT
 	var depth := (anchor - CAM_POS).dot((CAM_AT - CAM_POS).normalized())
 	var unit := _vs().y * 0.5 * STONE_K / (depth * tan(deg_to_rad(25.0)))
 	_inspection_scale = minf(_vs().x * 0.335, (_vs().y - 462.0) * 0.35) / (radius * unit * float(FRAME_CUT[0]))
@@ -1996,7 +1999,7 @@ func _finish(cracked: bool) -> void:
 	Save.persist()
 	_push_planes()
 	var tw := create_tween()
-	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.46, 0.0, 0.42)
+	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.21, 0.0, 0.31)
 	# done: the gem rises and turns its table to the player (_process), rays behind it
 	for n in _holder.get_children():
 		if n != _spin: (n as Node3D).visible = false
@@ -2009,7 +2012,7 @@ func _finish(cracked: bool) -> void:
 	_chips_c.visible = false
 	_diag.hide()
 	var pull := create_tween().set_parallel()
-	pull.tween_property(_drawer,"position:y",_vs().y-354,0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	pull.tween_property(_drawer,"position:y",_vs().y - TRAY_RESULT,0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_flow_l.text = ""
 	_hint.hide()
 	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
@@ -2074,7 +2077,9 @@ func _finish(cracked: bool) -> void:
 	val.text = UI.coins(old)
 	for element: Control in [fp, _group_l, _flow_l, tally, val]:
 		element.modulate.a = 0.0
-		pull.tween_property(element, "modulate:a", 1.0, 0.26).set_delay(0.22)
+		# Let the stamp land before lettering reaches its outer edge.
+		var delay := 0.66 if element == _flow_l or element == tally else 0.22
+		pull.tween_property(element, "modulate:a", 1.0, 0.22).set_delay(delay)
 	await get_tree().create_timer(0.5).timeout
 	var stw := seal.create_tween().set_parallel()
 	stw.tween_property(seal, "modulate:a", 1.0, 0.1)
@@ -2265,13 +2270,13 @@ func _set_mode(choosing: bool) -> void:
 	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
 	if not choosing:
 		var enter := create_tween().set_parallel()
-		enter.tween_property(_drawer, "position:y", _vs().y - 218, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		enter.tween_property(_drawer, "position:y", _vs().y - TRAY_WORK, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		for c in _cut_ui:
 			c.modulate.a = 0
 			enter.tween_property(c, "modulate:a", 1.0, 0.18).set_delay(0.28)
 	_push_planes()
 
-## the cut chosen: the camera closes in on the wheel (the painted workshop grows with it), and the cut begins
+## Close in on the wheel and begin the cut.
 func _start_cutting() -> void:
 	if not _choosing: return
 	Sfx.play("click")
@@ -2302,7 +2307,7 @@ func _vs() -> Vector2:
 func _frame_of(f: Array) -> Array:
 	if f == FRAME_CHOOSE:
 		var mid := _vs()*0.5
-		var fit := minf(_vs().x / 390.0, (_vs().y - 526.0) / 318.0)
+		var fit := clampf((_vs().y - 526.0) / 318.0, 0.45, _vs().x / 390.0)
 		return [fit * 844.0 / _vs().y, mid, Vector2(mid.x, _vs().y - 445.0 - 162.0 * fit)]
 	var p := f[1] as Vector2
 	if p == Vector2.ZERO:
@@ -2310,7 +2315,7 @@ func _frame_of(f: Array) -> Array:
 	var at: Vector2 = f[2]
 	if at == Vector2.ZERO:
 		at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.418)
-		if _grotto: at = Vector2(_vs().x*0.5, _vs().y - 506.0)
+		if _grotto: at = Vector2(_vs().x*0.5, _vs().y * 0.4)
 	return [float(f[0]), p, at]
 
 func _frame_now() -> Array:
@@ -2323,8 +2328,7 @@ func _base_point(w: Vector3) -> Vector2:
 	var f := (vs.y * 0.5) / tan(deg_to_rad(25.0))
 	return Vector2(vs.x * 0.5 + f * t.x / -t.z, vs.y * 0.5 - f * t.y / -t.z)
 
-## zoom z, the zoom-1 point p shown at the screen point at: the camera's frustum narrowed and shifted (an off-axis
-## crop — no parallax with the painting) and the painting scaled and moved the same way
+## Shift the frustum to keep p framed at the requested screen position.
 func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	_zoom = z
 	_fr = [z, p, at]
@@ -2340,7 +2344,7 @@ func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	if _room:
 		var focus := smoothstep(1.0, float(FRAME_CUT[0]), z)
 		_room.set_shader_parameter("focus", focus)
-		_room.set_shader_parameter("height_ratio", vs.y / lerpf(vs.y - 410.0, vs.y * 0.88, focus))
+		_room.set_shader_parameter("height_ratio", (vs.y - TRAY_WORK) / lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus))
 	elif _bgt:
 		(_bgt.material as ShaderMaterial).set_shader_parameter("focus", smoothstep(1.0,3.8,z))
 		_bgt.pivot_offset = Vector2.ZERO

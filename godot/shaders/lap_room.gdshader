@@ -19,7 +19,7 @@ void fragment() {
 	vec2 blur = (0.00015 + 0.0039 * focus + 0.0026 * reveal) * vec2(0.47, 1.24);
 	vec3 room = 0.25 * (textureLod(TEXTURE, uv + blur, lod).rgb + textureLod(TEXTURE, uv - blur, lod).rgb
 		+ textureLod(TEXTURE, uv + vec2(blur.y, -blur.x), lod).rgb + textureLod(TEXTURE, uv - vec2(blur.y, -blur.x), lod).rgb);
-	vec2 edge = (UV - vec2(0.47, 0.36)) * vec2(1.0, 1.8);
+	vec2 edge = (SCREEN_UV - vec2(0.47, 0.36)) * vec2(1.0, 1.8);
 	float shade = smoothstep(0.12, 0.66, dot(edge, edge));
 	if (grotto) {
 		float beam = max(0.0, 1.0 - 3.5 * abs(uv.x + 0.54*uv.y - 0.67 - 0.028*sin(TIME*0.51)));
@@ -27,7 +27,7 @@ void fragment() {
 		room += vec3(0.02,0.14,0.22)*beam*beam;
 	} else if (alpine) {
 		room *= 1.0 - 0.19 * shade;
-		room *= 0.56 + 0.44*smoothstep(0.0,0.22,UV.y);
+		room *= 0.56 + 0.44*smoothstep(0.0,0.22,SCREEN_UV.y);
 		room = mix(room, room * vec3(0.48,0.68,0.80), focus * 0.62);
 	} else {
 		vec2 wick = uv - vec2(0.25, 0.34);
