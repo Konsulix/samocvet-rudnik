@@ -93,6 +93,8 @@ func verify_roots(obj: Node3D, sd: int, dense: Array, sparse: Array, slot: Dicti
     var tm := TriangleMesh.new()
     var scale_v := 256.0
     tm.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*scale_v)*ore)
+    if OS.get_cmdline_user_args().has("open"):
+        exposed(obj,sd,tm,bed)
     for row: Array in dense+sparse+[[slot.pos,slot.normal,slot.size]]:
         var p: Vector3 = row[0]
         require(p.is_finite() and row[1].is_normalized() and row[2]>0,sd,"invalid root")
@@ -100,3 +102,20 @@ func verify_roots(obj: Node3D, sd: int, dense: Array, sparse: Array, slot: Dicti
         require(not hit.is_empty() and hit.position.distance_to(p*bed[1])<0.00005*bed[1],sd,"rock contact")
         var sky := tm.intersect_segment(p*scale_v,(p+Vector3.UP*5)*scale_v)
         require(sky.is_empty(),sd,"covered root")
+
+# Orthographic top view before life. Exclude subvertical walls and test
+# visibility from the actual ledge instead of counting buried roots.
+func exposed(obj: Node3D, sd: int, tm: TriangleMesh, bed: Array) -> void:
+    var support := 0
+    var clear := 0
+    var box: AABB = obj.get_node("Matrix").get_aabb()
+    for i in 32:
+        for j in 28:
+            var x := box.position.x+(i+0.5)*box.size.x/32.0
+            var z := box.position.z+(j+0.5)*box.size.z/28.0
+            var hit: Dictionary = bed[0].intersect_segment(Vector3(x,4,z)*bed[1],Vector3(x,-4,z)*bed[1])
+            if hit.is_empty() or hit.normal.y<0.24: continue
+            support+=1
+            if tm.intersect_segment(hit.position*256.0/bed[1],Vector3(x,4,z)*256.0).is_empty():
+                clear+=1
+    print("EXPOSED ",sd," ",obj.get_meta("rock_share").kind," ",float(clear)/maxi(1,support))

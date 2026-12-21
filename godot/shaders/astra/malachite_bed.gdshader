@@ -12,6 +12,8 @@ uniform vec4 strata;
 uniform float phase;
 uniform int rock;
 uniform vec4 dots[3];
+uniform vec3 rust_at;
+uniform float quartz;
 
 varying vec3 site;
 varying vec3 axis;
@@ -56,7 +58,9 @@ void fragment() {
     float seam = abs(layer)+0.006*wear.b;
     float crack = 1.0-smoothstep(0.003,0.021,seam);
     float band = smoothstep(0.03,0.059,seam)*(1.0-smoothstep(0.062,0.132,seam));
-    float quartz = 1.0-smoothstep(0.001,0.015,abs(layer+0.18*site.x-0.48*site.z+0.14*wear.r));
+    float joint = abs(layer+0.18*site.x-0.48*site.z+0.14*wear.r+0.05*wear.a);
+    float vein = (1.0-smoothstep(0.001,0.006+0.016*quartz,joint))*quartz;
+    vein *= smoothstep(0.05,0.47,wear.g+0.81*wear.b-0.41);
     float plates = 0.5+0.5*sin(71.0*layer+phase+2.6*wear.g);
     float fresh = smoothstep(0.32,0.84,0.62*wear.r+0.71*COLOR.a+0.49*l-0.43*COLOR.r);
     float tone = clamp(0.12+0.66*COLOR.a+0.36*wear.b+0.15*plates-0.19*band,0.0,1.0);
@@ -72,7 +76,9 @@ void fragment() {
         crust = vec3(0.11,0.070,0.069);
     }
     vec3 base = mix(crust,core,0.22+0.78*fresh);
-    base = mix(base,chalk,clamp(quartz*0.71+0.25*band*wear.g,0.0,1.0));
+    float seams = smoothstep(0.72,0.95,plates)*wear.b;
+    base = mix(base,chalk,clamp(vein*0.77+0.18*band*wear.g+0.16*seams,0.0,1.0));
+    if (rock==1) base *= 0.81+0.35*plates;
     base *= (0.19+2.42*l)*(0.58+0.66*wear.b)*(0.67+0.33*COLOR.b);
     base *= (0.61+1.31*stone_grain)*(0.91+0.20*facet);
     base *= clamp(0.89+0.60*grit.y-0.41*grit.x,0.27,1.42)*(1.0-0.27*wear.a-0.53*crack);
@@ -80,12 +86,18 @@ void fragment() {
     float near = texture(surrounds,probe+n*0.067*volume_scale).r;
     float sky = texture(surrounds,probe+(n*0.085+vec3(0,0.117,0))*volume_scale).r;
     float cover = clamp(near*0.82+0.57*sky,0.0,1.0);
-    float shadow = (1.0-0.86*cover)*(1.0-0.83*tuft_occlusion);
+    // A little copper carbonate remains in crevices beside the ore.
+    float tint = smoothstep(0.026,0.36,near+sky*0.38)*(0.08+0.21*wear.g+0.31*wear.a);
+    base = mix(base,vec3(0.017,0.092,0.048)*(0.32+l*2.7),tint);
+    float shadow = (1.0-0.81*cover)*(1.0-0.81*tuft_occlusion);
     if (limonite) {
         vec3 bare = base;
         float old = shadow;
-        stain_rock(bed,1.0-cover,sky,crack,scan,wear.b-0.40,1.0-COLOR.b,COLOR.r,wear.g,base,shadow);
-        float runoff = smoothstep(0.28,0.67,0.36*wear.g+0.45*COLOR.a+0.27*wear.b+0.32*crack+0.17*cover-0.09*fresh);
+        vec3 delta = (site-rust_at)*vec3(0.72,0.72,1.0);
+        float pool = 1.0-smoothstep(0.065,0.29,length(delta)+0.14*(wear.r-0.5));
+        stain_rock(bed,1.0-cover,sky,crack,scan,wear.b-0.40,1.0-COLOR.b,COLOR.r,wear.g+1.57*pool,base,shadow);
+        float runoff = smoothstep(0.36,0.74,0.36*wear.g+0.45*COLOR.a+0.27*wear.b+0.32*crack+0.17*cover-0.09*fresh);
+        runoff = max(runoff,pool);
         base = mix(bare,base*(0.39+1.05*l+0.40*grit.y),runoff);
         shadow = mix(old,shadow,runoff);
     }

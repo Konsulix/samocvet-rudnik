@@ -22,7 +22,7 @@ const RIBBON := preload("res://assets/astra/malachite_ribbon.png")
 static var surface_shader: Shader = load("res://shaders/astra/malachite.gdshader")
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.27,0.46,0.64))
+    return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.33,0.48,0.62))
 
 static func roll(seed_v: int) -> Dictionary:
     var rng := RandomNumberGenerator.new()
@@ -155,6 +155,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             grown[key]=[[pocket.focus,Vector3.BACK]]
         elif key=="limonite":
             var ledge := sites.foreground(-growth.hand)
+            bed.rust_at=ledge[0]
             grown[key]=[[ledge[0],ledge[1]]]
         elif key=="malachite_gaze":
             grown[key]=[sites.anchor(body,growth.focus,Vector2.ZERO)]

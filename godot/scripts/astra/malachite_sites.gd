@@ -255,13 +255,24 @@ func tufts(root: Node3D, sd: int) -> Array:
     var radius := 0.223
     var best := 0.0
     var open := 0.0
-    for row: Array in root.get_meta("life_area"):
+    var candidates: Array = root.get_meta("life_area")
+    var visible := []
+    for row: Array in candidates:
         best=maxf(best,row[2])
-        if _open_front(row[0],minf(radius,row[2])): open=maxf(open,row[2])
+        if _open_front(row[0],minf(radius,row[2])):
+            open=maxf(open,row[2])
+            visible.append(row)
     var style := {forms=[Tufts.Form.FAN,Tufts.Form.PUFF,Tufts.Form.NEEDLES],
             tones=[Tufts.Tone.GREEN],count=3,radius=minf(radius,best*1.85)}
-    if open>0.32*style.radius: style.visible=_open_front
+    # Keep secondary fans out of the line of sight as well. Restore the
+    # full garden afterwards, reserving only the disks actually occupied.
+    var protect_guest: bool = guest_anchor.is_finite() and open>0.32*style.radius
+    if protect_guest: root.set_meta("life_area",visible)
+    elif open>0.32*style.radius: style.visible=_open_front
     var fibres := Tufts.new()
     var anchor := fibres.grow(root,sd,style,bed.pin,_shadow)
     fibres.finish(root)
+    if protect_guest:
+        root.set_meta("life_area",candidates)
+        for group: Array in shades: Ground.reserve(root,group[0],group[1]/1.18)
     return anchor
