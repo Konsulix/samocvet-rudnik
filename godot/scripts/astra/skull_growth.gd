@@ -20,6 +20,9 @@ const BUILDERS := {
 }
 const VIEW := Vector3(0,0.22,1)
 var quartz_volume: float
+const Rock := preload("res://scripts/astra/skull_rock.gd")
+var rock: Rock
+var rock_volume := 0.0
 # Crown centres and lateral spreads in each scan's native frame.
 const BROW := {
     "":[0.64,0.105,0.31], "wolf":[0.37,-0.23,0.23], "raven":[0.25,-0.45,0.17],
@@ -106,6 +109,9 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.skin=="geode": _lining()
     if g.beast!="" and g.beast!="spoonbill": _apron()
     _fringe()
+    if g.show=="rock":
+        rock = Rock.new()
+        rock.make(self)
     _break_beds()
     if g.mineral=="amethyst2":
         _glass(root)
