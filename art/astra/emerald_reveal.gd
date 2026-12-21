@@ -12,9 +12,13 @@ static func show_card(sd: int,integrity: int,life: bool,labels: bool) -> void:
     st.astra_seed=sd
     st.traits=[]
     st.legend=false
-    st.erase("fx")
-    st.erase("gm")
+    for key in ["form","skin","beast","fx","gm"]: st.erase(key)
+    st.tier=Stones.tier_of(st.sid,int(st.gi),false)
+    st.area=Save.area()
     st.integ=integrity
+    # Match the game's condition fixtures. A repeated ID (the four
+    # stages of one find) already has its gene record on the next reveal.
+    st.value=roundi(Stones.price(st,st.area,st.dl)*float(Stones.condition(integrity)[2]))
     st.name_as="Emerald"
     Reveal.auto_callouts="1" if labels else ""
     Reveal.new().show_stone(st)
