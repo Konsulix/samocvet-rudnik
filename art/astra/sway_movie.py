@@ -70,4 +70,3 @@ with av.open(str(output)) as src:
     times = [frame.time for frame in src.decode(video=0)]
     assert count == len(times) == 360 and np.allclose(times, np.arange(count) / 30)
     print(output.name, len(times), "frames", src.duration / av.time_base, "seconds")
-
