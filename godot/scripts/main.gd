@@ -641,6 +641,13 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("skull_inv6"):
+		# (astra-skulls) every bone kind, then marrow pulse: `-- save=skull_inv6 screen=stones skull_inv6`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [168, 109, 16, 33, 68, 142, 130, 163, 167, 179])
+		Admin.astra_add("skull_human_quartz", "quartz", [179, 33, 130, 168])
+		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [3, 4, 20, 29, 2, 9, 70, 21, 15, 12, 62, 7, 1])
+		Admin.astra_add("skull_human_quartz", "quartz", [1, 4, 20, 29, 2, 9, 70, 21, 15, 12, 62, 7])
 	if args.has("skull_inv5"):
 		# (astra-skulls, iteration 5) nine minerals on skulls, rare genes first: `-- save=skull_inv5 screen=stones skull_inv5`
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
