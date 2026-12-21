@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "alexandrite":"res://scripts/astra/skull_alexandrite.gd",
     "gold":"res://scripts/astra/skull_gold.gd",
     "garnet":"res://scripts/astra/skull_garnet.gd",
     "fluorite":"res://scripts/astra/skull_fluorite.gd",
@@ -87,7 +88,8 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
             var p := Vector3(hand*(0.30-0.09*t+_f(-0.02,0.02)),0.08-0.16*t,-0.62+0.38*t)
             var r := lerpf(0.047,0.009,t)*_f(0.75,1.21)
             _brush("cranium",p,Vector3(hand,0.81,-0.64),r,r*_f(1.38,2.52),6,0.77)
-    if g.iris: _sockets()
+    if g.get("twin_lenses",false): _lenses()
+    elif g.iris: _sockets()
     if g.maw: _mouth()
     if g.crystal_teeth: _teeth()
     if parts.has("horns"): _antlers()
@@ -377,6 +379,24 @@ func _bill() -> void:
                 dir = Vector3(0.35*hand,0.83,-0.79)
                 r *= 0.56 if g.form=="seam" else 0.83
         _brush("cranium",q,dir,r,r*_f(1.7,3.3),7,0.77)
+
+func _lenses() -> void:
+    region = "lens"
+    var a: Array = lm.get("eye_front",[0.18,0.066,0.50])
+    var b: Array = lm.get("eye_deep",[0.18,0.067,0.37])
+    var radius := float(lm.get("eye_r",0.116))
+    if g.beast=="triceratops":
+        a = Scan.FRILL_EYE
+        b = [0.135,-0.103,-0.04]
+        radius = Scan.FRILL_RADIUS
+    for s: float in [hand,-hand]:
+        var face := Vector3(s*a[0],a[1],a[2])
+        var axis := (face-Vector3(s*b[0],b[1],b[2])).normalized()
+        var site := _brush("cranium",face-axis*radius*0.68,axis,radius*0.87,radius,17,0.78)
+        site.focus = basis*(face-axis*radius*0.19)
+        if s==hand:
+            lead.rare = site
+            if g.iris: lead.iris = site
 
 func _sockets() -> void:
     region = "eye"

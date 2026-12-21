@@ -34,6 +34,16 @@ func _ready() -> void:
         var reveal := Reveal.new()
         reveal.show_stone(st)
         await get_tree().create_timer(float(args.get("delay","1.45"))).timeout
+        if job.ends_with("@lamp") or job.ends_with("@tap"):
+            var lamp := get_tree().root.find_child("SkullLamp",true,false)
+            assert(lamp!=null)
+            var viewer := lamp.get_viewport().get_parent()
+            if job.ends_with("@tap"): viewer.emit_signal("tapped")
+            else: lamp.call("toggle")
+            await get_tree().create_timer(0.95).timeout
+            print("Lamp level ",lamp.get("level"))
+        elif job.ends_with("@day"):
+            await get_tree().create_timer(0.95).timeout
         _settle_skull_badges(reveal)
         await get_tree().process_frame
         await get_tree().process_frame

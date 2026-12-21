@@ -114,6 +114,8 @@ void fragment() {
     int id = int(round(UV.x));
     float size = UV.y;
     vec3 dims = sizes[id].xyz;
+    // Untracked secondary plates share a normalized optical profile.
+    if (id==11 && centres[11].w==0.0) dims *= size;
     vec3 ratio = vec3(size)/dims;
     vec3 p = local_p*ratio*0.99992;
     float salt = COLOR.r;

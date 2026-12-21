@@ -8,6 +8,7 @@ const VIEW := Vector3(0,0.22,1)
 class Site:
     var p: Vector3
     var axis: Vector3
+    var focus: Vector3
     var r: float
     var h: float
     var spin: float
