@@ -6,6 +6,7 @@ uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D profile : repeat_disable, filter_linear;
 uniform vec4 bed;
+#include "res://shaders/astra/skull_volume.gdshaderinc"
 uniform bool free_crystal = false;
 uniform vec3 rock_color;
 uniform vec3 weathered;
@@ -515,7 +516,11 @@ void fragment() {
     vec3 exit_site = turn+next*(second.w*bounce);
     vec4 far_light;
     if (buried) far_light = vec4(floor_color(exit_site),1.0);
-    else far_light = beyond(exit_site,rotate_by(spin,outgoing),owner);
+    else {
+        vec3 exit_ray = rotate_by(spin,outgoing);
+        far_light = beyond(exit_site,exit_ray,owner);
+        if (bone_origin.w>0.0 && size>0.054) far_light = exit_bone(exit_site,exit_ray,far_light);
+    }
 
     float reach = hit.w+second.w*bounce;
     float length_in_stone = reach*(0.15+1.6*size);

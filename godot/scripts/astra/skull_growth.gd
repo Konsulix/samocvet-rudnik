@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "calcite":"res://scripts/astra/skull_calcite.gd",
     "alexandrite":"res://scripts/astra/skull_alexandrite.gd",
     "gold":"res://scripts/astra/skull_gold.gd",
     "garnet":"res://scripts/astra/skull_garnet.gd",
@@ -77,6 +78,12 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "halo": _halo()
     if g.get("violet_scar",false) or g.mineral=="gold": _scar()
     if g.mineral=="garnet": _studs()
+    if g.get("double_spar",false):
+        region = "spar"
+        var scan_plate: Scan = parts.cranium
+        var i := _plate()
+        var r := 0.145*size_k
+        lead.rare = _brush("cranium",scan_plate.verts[i],scan_plate.normals[i],r,r,6,0.37)
     region = "bill"
     if g.beast=="spoonbill": _paddle()
     if g.beast in ["raven","hornbill"]: _bill()

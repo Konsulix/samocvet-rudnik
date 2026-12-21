@@ -21,6 +21,7 @@ const MINERALS := {
     "garnet":["Garnet","blood_star","Blood star",Vector3(.134,.033,.031),Color(.49,.16,.22)],
     "gold":["Gold","gold_locks","Wire curls",Vector3(.128,.064,.016),Color(.52,.35,.15)],
     "alexandrite":["Alexandrite","twin_lenses","Twin lenses",Vector3(.023,.129,.11),Color(.18,.43,.42)],
+    "calcite":["Calcite","double_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
 }
 
 static func genes(seed_v: int, opts := {}) -> Dictionary:
@@ -211,6 +212,11 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
             if clear > best[1]:
                 best[1] = clear
                 if traits.skin!="feathers" or not marks.has("skin"): marks.skin = [[xyz[i],nrm[i]]]
+    if key=="cranium" and (traits.get("double_spar",false) or traits.mineral=="quartz"):
+        var spar: bool = traits.mineral=="calcite"
+        var glass := root.get_node("Spar" if spar else "Points") as MeshInstance3D
+        var source: Vector3 = growth.lead.rare.p if spar else growth.lead.form.p
+        preload("res://scripts/astra/skull_volume.gd").bind(glass.mesh.surface_get_material(0),source,traits.skin,xyz,nrm,tint)
     # Sum oriented tetrahedra within each separate scan before taking
     # the magnitude. Centre the reference point locally for open scans.
     var origin := Vector3.ZERO
