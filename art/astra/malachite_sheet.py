@@ -15,7 +15,8 @@ HERE = Path(__file__).resolve().parent
 FONT = HERE.parents[1] / "godot/assets/fonts/NunitoSans.ttf"
 W, H, BAND = 390, 844, 54
 CUP = "27:100:0.19:0.29"
-FINAL = ["886", "74", "128", "400", "48", CUP]
+FINAL = ["1563:100:0.14:0.13", "74:100:-0.20:0.155", "128:100:0.16:0.16",
+         "400:100:-0.19:0.21", "48:100:0.23:0.25", CUP]
 PAIRS = [
     ("malachite_chalice", "Danila's cup", "tag" + CUP, "tag143"),
     ("malachite_after_azurite", "Azurite cast", "tag74", "tag300"),

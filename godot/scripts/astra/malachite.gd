@@ -22,7 +22,8 @@ const RIBBON := preload("res://assets/astra/malachite_ribbon.png")
 static var surface_shader: Shader = load("res://shaders/astra/malachite.gdshader")
 
 static func rock_share(seed_v: int) -> Dictionary:
-    return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.33,0.48,0.62))
+    # Exposed surface estimates from a vertical survey of seeds 1–2000.
+    return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.375,0.494,0.621))
 
 static func roll(seed_v: int) -> Dictionary:
     var rng := RandomNumberGenerator.new()
