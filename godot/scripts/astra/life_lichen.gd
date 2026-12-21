@@ -39,9 +39,11 @@ func patch(center: Vector3, radius: float, surface: PackedVector3Array,
         var d := surface[i].distance_squared_to(center)
         if d>radius*radius: continue
         var light := up[i].dot(LIGHT)
-        if light< -0.22: continue
+        if light< -0.36: continue
         sites.append(i)
         var value := light*0.52-damp[i]*0.64-d/(radius*radius)
+        var span := Vector3.ONE*radius*0.18
+        if not mask.clear(surface[i]-span,surface[i]+span): value-=0.74
         for j: int in [i-1,i+1,i-stride,i+stride]:
             if surface[j].distance_squared_to(surface[i])>radius*radius*0.11: value-=0.31
         if value>score:
@@ -50,24 +52,24 @@ func patch(center: Vector3, radius: float, surface: PackedVector3Array,
     if anchor<0: return false
     var seeds := PackedVector3Array()
     var sizes := PackedFloat32Array()
-    var initial := radius*random.randf_range(0.43,0.54)
-    for k in random.randi_range(6,10):
-        var r := initial if k==0 else initial*random.randf_range(0.29,0.79)
-        var steps := 12 if k==0 else (8 if r>initial*0.6 else 5)
+    var initial := radius*random.randf_range(0.44,0.56)
+    for k in random.randi_range(8,12):
+        var r := initial if k==0 else initial*random.randf_range(0.22,0.83)
+        var steps := 10 if k==0 else (7 if r>initial*0.6 else 5)
         if indices.size()/3+steps*steps*2>limit: break
         var at := anchor
         if k>0:
             at=-1
             score=-INF
             # A daughter overlaps a lobe, or sits just beyond its rim.
-            var target := random.randf_range(0.64,1.08)
+            var target := random.randf_range(0.60,0.95)
             for i in sites:
                 var p := surface[i]
                 if p.distance_to(center)+r*0.56>radius: continue
                 var gap := INF
                 for j in seeds.size():
                     gap=minf(gap,p.distance_to(seeds[j])/(r+sizes[j]))
-                if gap<0.58: continue
+                if gap<0.53: continue
                 var value := -absf(gap-target)+0.21*(up[i].dot(LIGHT)-damp[i])+random.randf()*0.13
                 if value>score:
                     at=i
@@ -76,12 +78,19 @@ func patch(center: Vector3, radius: float, surface: PackedVector3Array,
         if rosette(surface[at],up[at],r,steps):
             seeds.append(surface[at])
             sizes.append(r)
-        elif k==0: return false
+        elif k==0:
+            # Narrow shelves among grains can only support a smaller parent.
+            initial*=0.58
+            if not rosette(surface[at],up[at],initial,7): return false
+            seeds.append(surface[at])
+            sizes.append(initial)
     return not seeds.is_empty()
 
 func rosette(p: Vector3, n: Vector3, r: float, steps: int) -> bool:
     var frame := Basis(Quaternion(Vector3.UP,n))*Basis(Vector3.UP,random.randf()*TAU)
-    var tile := Vector2(random.randi_range(0,3),species)
+    var variant := random.randi_range(0,2)
+    if steps>=7 and random.randf()<0.13: variant=3
+    var tile := Vector2(variant,species)
     var height := r*RELIEF
     var tint := random.randf_range(0.78,1.19)
     var start := points.size()
@@ -107,6 +116,8 @@ func rosette(p: Vector3, n: Vector3, r: float, steps: int) -> bool:
             coords.append((tile+uv)*0.25)
             params.append(Vector2(height,tint))
     var box := AABB(p,Vector3.ZERO)
+    var closest := INF
+    var tip := p
     for y in steps:
         for x in steps:
             var i := y*row+x
@@ -119,10 +130,18 @@ func rosette(p: Vector3, n: Vector3, r: float, steps: int) -> bool:
                 var hi := a.max(b).max(c)
                 if lo.distance_squared_to(hi)>pitch*pitch*4.8: continue
                 # Include the entire displacement envelope in clearance tests.
-                var pad := Vector3.ONE*height
-                if not mask.clear(lo-pad,hi+pad): continue
+                var va := a+normals[start+tri.x]*height
+                var vb := b+normals[start+tri.y]*height
+                var vc := c+normals[start+tri.z]*height
+                lo=lo.min(va).min(vb).min(vc)
+                hi=hi.max(va).max(vb).max(vc)
+                if not mask.clear(lo,hi): continue
                 indices.append_array([start+tri.x,start+tri.y,start+tri.z])
-                box=box.expand(lo-pad).expand(hi+pad)
+                box=box.expand(lo).expand(hi)
+                var dist := absf(p.distance_to(a)-r*0.45)
+                if dist<closest:
+                    closest=dist
+                    tip=(a+va)*0.5
     if indices.size()-first<steps*steps*2:
         indices.resize(first)
         points.resize(start)
@@ -135,7 +154,7 @@ func rosette(p: Vector3, n: Vector3, r: float, steps: int) -> bool:
     var value := p.z+r*(1.9+n.z)
     if value>best:
         best=value
-        pin=points[start+row*(steps/2)+roundi(steps*0.71)]
+        pin=tip
     return true
 
 func finish(root: Node3D) -> void:

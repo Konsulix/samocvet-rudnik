@@ -49,7 +49,10 @@ static func prepare(kinds: Array) -> void:
         paths.append(folder+pack+".gltf")
         paths.append(folder+"textures/"+pack+"_diff_1k.png")
         paths.append(folder+"textures/"+pack+"_nor_gl_1k.jpg")
-    if "moss" in kinds or "lichen" in kinds:
+    if "lichen" in kinds:
+        paths.append("res://assets/astra/lichen.png")
+        paths.append("res://assets/astra/lichen_relief.png")
+    if "moss" in kinds:
         for suffix: String in ["diff","height"]:
             paths.append("res://assets/plants/moss_bed/moss_bed_"+suffix+".png")
     ground_paths=paths
