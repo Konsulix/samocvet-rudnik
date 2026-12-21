@@ -480,6 +480,11 @@ static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 	if st.get("form", "") == "skull":
 		st.skin = Stones.skin_of(st)
 		st.tier = maxi(int(st.tier), int(Stones.SKULL_TIER.get(st.skin, 1)))
+	# (21.12) Astra builds it as the game would (Stones.astra_mark); ours, if the panel asked for what only ours draws
+	# — a legend, rare traits by hand
+	st.erase("astra")
+	st.erase("astra_seed")
+	if f_traits.is_empty(): Stones.astra_mark(st)
 	st.value = Stones.price(st, a, int(st.dl))
 	return st
 

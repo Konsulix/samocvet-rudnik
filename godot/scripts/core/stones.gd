@@ -158,8 +158,10 @@ static func first_find(area: int, luck: float, dl: int) -> Variant:
 ## peacock butterfly — and the first stone the newcomer digs up himself (it brings the Scholar, "sister_meet"): an
 ## amethyst sceptre with moss agate, gold flecks and fly agarics. Their shared layer is pinned (accents, Spec.of_stone)
 const PICKED := {
-	gift = {seed = 164, sid = "pyrite", accents = ["flowers", "fly_peacock"], flora = 0, flies = 1, fly_kind = "peacock"},
-	first_own = {seed = 301, sid = "amethyst", kind = "crystal", accents = ["mushrooms"], shroom = 0}}
+	gift = {seed = 73, sid = "pyrite", kind = "druse"},
+	first_own = {seed = 26, sid = "amethyst", kind = "crystal"}}
+## (21.12) the seeds are Astra's builds picked by eye (pyrite 73: cubes with flowers, moss and a butterfly; amethyst 26:
+## a rutile sceptre over a troop of mushrooms); before her port the gift was our pyrite 164 (Save.is_gift knows it)
 static func picked(which: String, area: int, luck: float, dl: int) -> Dictionary:
 	var f: Dictionary = PICKED[which]
 	var st := roll(int(f.seed), area, luck, dl)
@@ -167,9 +169,16 @@ static func picked(which: String, area: int, luck: float, dl: int) -> Dictionary
 		if k != "seed": st[k] = f[k]
 	st.legend = false
 	st.erase("fx")
+	st.erase("form")
+	st.erase("skin")
+	st.erase("beast")
+	# (its roll may have been another species: Astra's builder is the picked one's)
+	st.erase("astra")
+	astra_mark(st)
 	st.value = price(st, area, dl)
 	st.tier = tier_of(String(st.sid), int(st.gi), false)
 	st.picked = which
+	if which == "gift": st.gift = true
 	return st
 
 ## a find's name: the species; a skull is whose it is - "Wolf Skull", "Skull" (26.11: what its bone is made of is a
@@ -343,8 +352,52 @@ static func roll(seed_id: int, area: int, luck: float, dl: int = 0, sure_legend 
 		out.skin = skull
 		if beast != "": out.beast = beast
 		out.tier = maxi(int(out.tier), int(SKULL_TIER[skull]))
+	astra_mark(out)
 	out.value = price(out, area, dl)
 	return out
+
+## (21.12) Old Adit's species are built by GPT-6.3 Astra's builders (scripts/astra/), and so are the skulls whose crystals
+## are one of them (scripts/astra/skull.gd): our species id → her builder. A legendary find, a cut gem, a swallowed one
+## and the old-body test stones keep our builder (the legends move over one by one later)
+const ASTRA_OF := {quartz = "quartz", smoky = "smoky", amethyst = "amethyst2", fluorite = "fluorite", garnet = "garnet",
+	gold = "gold", calcite = "calcite", pyrite = "pyrite", alexandrite = "alexandrite"}
+## the bones her skull knows (skull.gd SKINS + feathers); ours she has not (lapis, sugar, rhodo) become bone
+const ASTRA_SKINS := ["bone", "nacre", "gilt", "kintsugi", "glass", "agate", "opal", "pyrite", "geode", "copper", "silver",
+	"gold", "feathers"]
+
+## marks a find to be built by Astra (st.astra, st.astra_seed); true if it now is
+static func astra_mark(st: Dictionary) -> bool:
+	if st.has("astra"): return false
+	var sid := String(st.get("sid", ""))
+	if not ASTRA_OF.has(sid): return false
+	if bool(st.get("legend", false)) or st.has("fx") or String(st.get("cut", "")) != "" or st.get("gulp", false) \
+			or st.get("fl_old", false) or String(st.get("kind", "")) == "fossil" or st.has("jewel"):
+		return false
+	if String(st.get("form", "")) == "skull":
+		st.astra = "skull"
+		var sk := String(st.get("skin", "bone"))
+		if not sk in ASTRA_SKINS or (sk == "feathers" and not st.has("beast")): st.skin = "bone"
+	else:
+		st.astra = String(ASTRA_OF[sid])
+		st.traits = []   # (her own genes are its genes now: Save.d.astra_g once built)
+	st.astra_seed = int(st.id)
+	st.erase("gm")      # (weighed again by her model, Stones.settle)
+	return true
+
+## her genes' worth, once the stone was built (Awards.saw_astra keeps them): our points where the gene is ours
+## (Worth.TRAIT / ACC), a planet as a rare trait, the rest — her own genes, colours — as a small own gene
+static func astra_points(st: Dictionary) -> float:
+	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(st.get("id", 0))))
+	if not rec is Dictionary: return 0.0
+	var pts := 0.0
+	for k: String in rec:
+		if k.begins_with("_"): continue
+		if k == "planet": pts += 3.0
+		elif Worth.TRAIT.has(k): pts += float(Worth.TRAIT[k])
+		elif Worth.ACC.has(k): pts += float(Worth.ACC[k])
+		elif k.begins_with("life_"): pts += 0.4
+		else: pts += 0.8
+	return pts
 
 ## a find's price (Worth: its beauty): the body by species, squeezed — a skull's by what it is cast in — and every gene's
 ## points on top, the same on any body, a living effect by its spectacle; then the depth. One place for every find:
@@ -363,6 +416,7 @@ static func price(st: Dictionary, area: int, dl := 0, reach := -1) -> int:
 		kind_m = float(SKULL_V.get(skin_of(st), 1.6)) * (1.15 if st.has("beast") else 1.0)
 	var gene := SpecGenome.of(Spec.of_stone(st))
 	var pts := Worth.gene_points(traits, gene) + 2.0 * log(maxf(fm, 1.0))
+	if st.has("astra") and not st.has("astra_n"): pts = astra_points(st)   # (her genes, not our genome's: 21.12)
 	var value: float = (Worth.body(sid) * kind_m + Worth.UNIT * pts) * VALUE_K
 	var fx := 0.0
 	if bool(st.get("legend", false)) and String(gene.fx) != "":
@@ -449,7 +503,13 @@ const MODEL_REF := {crystal = 485.0, druse = 500.0, geode = 1400.0, nugget = 650
 
 static func settle(s: Dictionary, root: Node3D) -> bool:
 	# (a cut gem is not its specimen: weighed in carats at the wheel — Lapidary)
-	if s.get("gm", false) or String(s.get("cut", "")) != "" or String(s.get("kind", "")) == "fossil" or String(s.get("form", "")) == "skull" or s.get("gulp", false): return false
+	# (21.12) an Astra find: what her stone grew is its genes — kept the first time it is built, and priced by them
+	var astra_new := s.has("astra") and not s.has("astra_n") and Awards.saw_astra(s, root)
+	if s.get("gm", false) or String(s.get("cut", "")) != "" or String(s.get("kind", "")) == "fossil" or String(s.get("form", "")) == "skull" or s.get("gulp", false):
+		if astra_new:
+			s.value = price(s, int(s.get("area", Save.area())), int(s.get("dl", 0)))
+			return true
+		return false
 	var m: Dictionary = root.get_meta("mass", {})
 	if m.is_empty() or float(m.rock) + float(m.min) <= 0.0: return false
 	var dl := int(s.get("dl", 0))
@@ -468,7 +528,8 @@ static func settle(s: Dictionary, root: Node3D) -> bool:
 	s.g = maxi(1, roundi(MASS_K * mass * vary * (3.0 if bool(s.get("legend", false)) else 1.0) * (1.0 + dl * DEPTH_G)))
 	s.gm = true
 	var now := price(s, area, dl)
-	if was > 0: s.value = maxi(1, roundi(float(s.get("value", was)) * float(now) / float(was)))
+	if astra_new: s.value = now   # (its first build: priced afresh by her genes and her model's weight)
+	elif was > 0: s.value = maxi(1, roundi(float(s.get("value", was)) * float(now) / float(was)))
 	Diag.note("weighed by its model: %s %d g -> %d g, %d -> %d coins" % [sid, g0, int(s.g), v0, int(s.value)])
 	return true
 

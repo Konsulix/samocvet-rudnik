@@ -16,7 +16,7 @@ const MINERALS := {
     "amethyst2":["Amethyst","","",Vector3(.11,.047,.16),Color(.39,.25,.54)],
     "quartz":["Quartz","scepter","Scepter",Vector3(.094,.135,.164),Color(.25,.39,.54)],
     "smoky":["Smoky quartz","morion","Morion",Vector3(.072,.037,.021),Color(.48,.32,.23)],
-    "fluorite":["Fluorite","hopper","Matryoshka",Vector3(.035,.124,.116),Color(.20,.45,.43)],
+    "fluorite":["Fluorite","hopper","Hopper",Vector3(.035,.124,.116),Color(.20,.45,.43)],
     "garnet":["Garnet","","",Vector3(.134,.033,.031),Color(.49,.16,.22)],
     "gold":["Gold","wire","Wire curls",Vector3(.128,.064,.016),Color(.52,.35,.15)],
     "alexandrite":["Alexandrite","","",Vector3(.023,.129,.11),Color(.18,.43,.42)],

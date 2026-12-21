@@ -38,7 +38,9 @@ static func build(o: Dictionary) -> Node3D:
 		var two := false   # (her older builders take the seed only; the "for game" ones also opts: the find's integ)
 		for m: Dictionary in asc.get_script_method_list():
 			if m.name == "build": two = (m.args as Array).size() > 1
-		var ar: Node3D = asc.call("build", int(o.get("seed", 1)), {"integ": int(o.get("integ", 100))}) if two else asc.call("build", int(o.get("seed", 1)))
+		var aopts := {"integ": int(o.get("integ", 100))}
+		aopts.merge(o.get("astra_opts", {}), true)   # (21.12: a skull's beast, bone and mineral — Spec.of_stone)
+		var ar: Node3D = asc.call("build", int(o.get("seed", 1)), aopts) if two else asc.call("build", int(o.get("seed", 1)))
 		if ar: ar.set_meta("astra_frame", true)
 		# (probe, 19.12) she tags no rock (meta "base"): by her mesh names, else her rock weighs as fluorite/garnet
 		if ar:

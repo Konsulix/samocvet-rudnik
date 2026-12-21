@@ -445,7 +445,7 @@ func _pocket() -> void:
     var head := _plant(_f(-0.25,-0.07),_f(-0.22,0.01),r,frame,_f(0.34,0.49) if hopper else _f(0.49,0.73))
     if hopper:
         head.hopper = true
-        _badge("hopper","Matryoshka",head,frame*Vector3(0.19,0.77,1))
+        _badge("hopper","Hopper",head,frame*Vector3(0.19,0.77,1))
     var side := _frame(_f(-0.67, 0.14), _f(-0.53, 0.31), _f(-0.06, 0.55))
     _plant(_f(0.44, 0.67), _f(-0.16, 0.13), _f(0.28, 0.42), side, _f(0.41, 0.72))
     _plant(_f(-0.83, -0.65), _f(-0.12, 0.19), _f(0.16, 0.28), frame, 0.52)

@@ -353,23 +353,65 @@ static func _astra_genes(s: Dictionary) -> Array:
 	var pal: Dictionary = ASTRA_PAL.get(sid, {})
 	var out: Array = []
 	for k: String in rec:
+		if k.begins_with("_"): continue
 		var nm := String(rec[k])
 		if k == "planet": out.append("planet:" + nm)
 		elif pal.has(nm): out.append("pal:%s:%d" % [sid, int(pal[nm])])
 		elif ASTRA_LIFE.has(k): out.append(String(ASTRA_LIFE[k]))
 		elif traits.has(k): out.append("tr:" + k)
+		elif k == "hopper" and sid == "fluorite": out.append("hopper:fluorite")   # (Matryoshka)
+		elif SpecGenome.ACC_N.has(k): out.append("acc:" + k)                      # (crust, … — A Rolling Stone)
+		elif Data.SP.has(k) and k != sid:                                         # (a companion: Old Friends, Matchmaker)
+			var pr: Array = [sid, k]
+			pr.sort()
+			out.append("pair:%s+%s" % pr)
+	# what our life layer grew on it — which flower, which mushroom, which butterfly: by its seed, as the bridge picks
+	# them (life_plants.gd, life_flight.gd) — Rock Garden, Fairy Ring, Pinned by Nature
+	var sd := int(s.get("astra_seed", s.get("id", 0)))
+	if rec.has("life_flowers"): out.append("flora:%d" % posmod(sd, SpecFlora.KINDS.size()))
+	if rec.has("life_mushrooms"): out.append("shroom:%d" % posmod(sd, SpecFungi.KINDS.size()))
+	if rec.has("life_butterflies"):
+		var fly_types: Array = (load("res://scripts/astra/life_flight.gd") as GDScript).get_script_constant_map().get("TYPES", [])
+		if fly_types.size(): out.append("fly:" + String(fly_types[posmod(sd, fly_types.size())]))
+	# a skull: the bird its feathers came from, three quarters cloaked, crystals in its jaws (Birds of a Feather,
+	# Fully Fledged, Bite Down)
+	if rec.has("_feather_pal"):
+		out.append("feather:%d" % (int(rec._feather_pal) % 5))
+		if float(rec.get("_feather_k", 0.0)) >= 0.75: out.append("fledged")
+	if rec.get("_maw", false): out.append("acc:sk_maw")
 	return out
 
-## (21.12) an Astra stone's card is built: what it grew becomes its genes (once)
-static func saw_astra(s: Dictionary, genes: Dictionary) -> void:
-	if not s.has("id") or int(s.id) == 0: return
+## (21.12) an Astra stone is built for the first time: what it grew becomes its genes (once) — the chips' names, and for
+## a skull its feathers and its crystal-filled jaws — and they count for the collections as a find's do (Save.note_find)
+static func saw_astra(s: Dictionary, root: Node3D) -> bool:
+	if root == null or not s.has("id") or int(s.id) == 0: return false
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
-	if (Save.d.astra_g as Dictionary).has(key): return
-	Save.d.astra_g[key] = genes.duplicate()
+	if (Save.d.astra_g as Dictionary).has(key): return false
+	var an: Dictionary = root.get_meta("astra_genes", {})
+	var grown: Dictionary = root.get_meta("grown", {})
+	var rec := {}
+	for id: String in an:
+		if grown.has(id) or grown.is_empty(): rec[id] = String(an[id])
+	var sk: Dictionary = root.get_meta("skull_genes", {})
+	if sk.has("feather_pal"): rec["_feather_pal"] = int(sk.feather_pal)
+	if sk.has("feather_k"): rec["_feather_k"] = float(sk.feather_k)
+	if bool(sk.get("maw", false)): rec["_maw"] = true
+	Save.d.astra_g[key] = rec
 	_gof.erase(int(s.id))
 	_kept = {}
+	# its genes count now (at the find they were not known yet): as Save.note_find does
+	if not s.get("test", false) or Save.d.get("adm_count", false):
+		var gs := genes_of(s)
+		for t in gs:
+			if not (Save.d.genes as Array).has(t):
+				Save.d.genes.append(t)
+				if String(t).begins_with("pair:"): Save.d.aw_ev.pairs = int(Save.d.aw_ev.get("pairs", 0)) + 1   # (Matchmaker)
+			if not (Save.d.gfirst as Dictionary).has(t): Save.d.gfirst[t] = summary(s, int(s.get("area", 0)), int(s.get("dl", 0)))
+		for mk in find_marks(s, gs):
+			if String(mk) in ["maw", "fledged"]: once(String(mk))
 	Save.persist()
+	return true
 
 ## the id a gene's growth is marked by on the built stone (SpecimenBuilder "grown"), for the genes that may fail to
 ## grow: traits, the shared growths, butterflies, mushrooms ("" — part of the body, always there)

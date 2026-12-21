@@ -244,7 +244,7 @@ static func key_of(o: Dictionary) -> String:
 	if int(o.get("integ", 100)) < 100: tail += "|i%d" % int(o.integ)
 	if o.get("gulp", false): tail += "|gulp"
 	if o.get("fl_old", false): tail += "|flold"
-	if o.has("astra"): tail += "|astra:" + String(o.astra)
+	if o.has("astra"): tail += "|astra:" + String(o.astra) + ("|" + str(o.astra_opts) if o.has("astra_opts") else "")
 	if o.get("mend", false): tail += "|mend"
 	if o.has("cq"): tail += "|q%d" % roundi(float(o.cq) * 100)
 	if o.has("facets"): tail += "|F%d" % hash(str(o.facets) + str(o.get("gem_col", "")))
@@ -260,6 +260,13 @@ static func of_stone(s: Dictionary) -> Dictionary:
 	if s.has("fx"): o.fx = s.fx
 	if s.has("astra"): o.astra = s.astra
 	if s.has("astra_seed"): o.seed = int(s.astra_seed)   # (astra experiment: SpecimenBuilder.build)
+	# (21.12) her skull is told what the find is: the beast, the bone, its crystals' species (Stones.astra_mark)
+	if String(s.get("astra", "")) == "skull":
+		var ao := {beast = String(s.get("beast", "")), mineral = String(Stones.ASTRA_OF.get(String(s.sid), "amethyst2"))}
+		if s.has("skin"): ao.skin = String(s.skin)
+		for k in ["feather_pal", "feather_k", "maw"]:
+			if s.has(k): ao[k] = s[k]
+		o.astra_opts = ao
 	# (the depth it came from: deeper finds grow more crowded — SpecGenome, Stones.depth_forms)
 	if s.has("dl"): o.dl = int(s.dl)
 	if s.has("shroom"): o.shroom = s.shroom

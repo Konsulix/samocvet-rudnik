@@ -134,6 +134,7 @@ func _ready() -> void:
 			note_find(s, int(s.get("area", 0)), int(s.get("dl", 0)))
 	_mend_beasts()
 	_kintsugi_skulls()
+	_astra_port()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
 	if not d.get("leg_v", false):
 		Stones.reprice_legends(-1, reached())
@@ -159,6 +160,21 @@ func _kintsugi_skulls() -> void:
 		n += 1
 	if n:
 		print("save: ", n, " kintsugi skull(s) made legendary")
+		persist()
+
+## (21.12) Old Adit moved onto Astra's builders (Stones.astra_mark): the stones kept before, and the atlas's best of each
+## page, are built by her now — each by its own seed, priced and weighed again the first time its card is built. Once
+func _astra_port() -> void:
+	if d.get("astra_port", false): return
+	d.astra_port = true
+	var n := 0
+	for s: Dictionary in d.coll:
+		if Stones.astra_mark(s): n += 1
+	for aid: String in d.atlas:
+		var e: Dictionary = d.atlas[aid]
+		if e.has("best") and Stones.astra_mark(e.best as Dictionary): n += 1
+	if n:
+		print("save: ", n, " find(s) moved onto Astra's builders")
 		persist()
 
 ## (18.11) before the fix a beast's skull lost its genes on the way: the atlas kept it as a man's skull (no `beast`), and
@@ -273,7 +289,7 @@ func gone(s: Dictionary) -> void:
 
 ## the old man's gift (the prologue's pyrite, Stones.PICKED.gift): never a duplicate, sold only from its own card after he asks
 static func is_gift(s: Dictionary) -> bool:
-	return bool(s.get("gift", false)) or (int(s.get("id", 0)) == int(Stones.PICKED.gift.seed) and String(s.get("sid", "")) == "pyrite")
+	return bool(s.get("gift", false)) or (int(s.get("id", 0)) in [164, int(Stones.PICKED.gift.seed)] and String(s.get("sid", "")) == "pyrite")
 
 ## the tutorial (docs/onboarding.md): has this tip been shown
 func told(id: String) -> bool:
