@@ -628,6 +628,9 @@ func _assemble(root: Node3D, seed_v: int) -> void:
     root.set_meta("mass",{"rock":bed.rock.volume()*1.47 if bed else 0.0,"min":volume*1.79,
         "span":bounds.get_longest_axis_size(),"units":volume})
     root.set_meta("alex_glass",mat)
+    var lamp := CardLamp.new()
+    lamp.apply = set_lamp # card events arrive only after the worker hands over the root
+    root.add_child(lamp)
     if bed and genes.size()<5: _growths(root,seed_v,bounds.get_longest_axis_size(),centres)
 
 func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -> void:
@@ -715,3 +718,47 @@ func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: fl
     body.material_override = mat
     body.set_meta("sprout_faces",batch.positions)
     return body
+
+# The reveal wraps the specimen and only copies selected metadata. Listen
+# on the actual viewer, after its gesture recognizer has rejected drags.
+class CardLamp extends Node:
+    var apply: Callable
+    var lamps: Array[Light3D] = []
+    var daylight: Array[Color] = []
+    var power := PackedFloat32Array()
+    var level := 0.0
+    var warm := false
+    var transition: Tween
+
+    func _ready() -> void:
+        var studio := get_viewport()
+        var view := studio.get_parent()
+        if view and view.has_signal("tapped"):
+            view.connect("tapped",toggle)
+            for lamp in studio.find_children("*","Light3D",true,false):
+                if lamp.get_viewport()!=studio: continue
+                lamps.append(lamp)
+                daylight.append(lamp.light_color)
+                power.append(lamp.light_energy)
+
+    func toggle() -> void:
+        warm = not warm
+        if transition: transition.kill()
+        transition = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+        transition.tween_method(fade,level,1.0 if warm else 0.0,0.82)
+
+    func fade(k: float) -> void:
+        level = k
+        apply.call(get_parent(),k)
+        illuminate(k)
+
+    func illuminate(k: float) -> void:
+        for i in lamps.size():
+            if not is_instance_valid(lamps[i]): continue
+            var tint := Color("ffbf7e") if i==0 else (Color("ffd4ac") if i%2 else Color("ffa657"))
+            lamps[i].light_color = daylight[i].lerp(tint,k)
+            lamps[i].light_energy = power[i]*lerpf(1.0,1.14 if i==0 else 0.87,k)
+
+    func _exit_tree() -> void:
+        if transition: transition.kill()
+        if level>0.0: illuminate(0.0)
