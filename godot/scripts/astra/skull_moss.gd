@@ -2,14 +2,42 @@ extends RefCounted
 
 const Moss := preload("res://scripts/astra/life_moss.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
-const Life := preload("res://scripts/astra/skull_life.gd")
+
+# A patch on a steep temple can lie directly under a crown. Test local
+# 3D clearance instead of reserving the whole column below each crystal.
+class Pocket extends Survey.Mask:
+    var blocks: Array[AABB] = []
+    var local: Array[AABB] = []
+
+    func _init(parts: Array) -> void:
+        super(Survey.Field.new(),Vector3.ZERO,1.0)
+        for i in range(2,parts.size()):
+            var vertices: PackedVector3Array = parts[i]
+            for j in range(0,vertices.size(),24):
+                var box := AABB(vertices[j],Vector3.ZERO)
+                for k in range(j+1,mini(j+24,vertices.size())): box=box.expand(vertices[k])
+                blocks.append(box.grow(0.003))
+
+    func select(p: Vector3) -> bool:
+        local.clear()
+        var area := AABB(p-Vector3.ONE*0.21,Vector3.ONE*0.42)
+        for box in blocks:
+            if not area.intersects(box): continue
+            if p.distance_squared_to(p.clamp(box.position,box.end))<0.00072: return false
+            local.append(box)
+        return true
+
+    func clear(low: Vector3,high: Vector3) -> bool:
+        var cell := AABB(low,high-low)
+        for box in local:
+            if box.intersects(cell): return false
+        return true
 
 # Fit one small chart in the tangent frame of a bare suture or orbit.
 # Use the bridge's own bed, edge, shoots, pigment and landing obstacles.
 static func patch(root: Node3D,sd: int,moss: Moss,lichen: bool) -> void:
     var parts: Array = root.get_meta("life_geometry")
-    var field := Survey.Field.new()
-    for poly: PackedVector2Array in Life._outlines(parts,2): field.add(poly)
+    var mask := Pocket.new(parts)
     var bone := TriangleMesh.new()
     const MAG := 64.0
     bone.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*parts[0])
@@ -28,8 +56,9 @@ static func patch(root: Node3D,sd: int,moss: Moss,lichen: bool) -> void:
     for site: Array in sites:
         var p: Vector3 = site[0]
         var n: Vector3 = site[1]
-        var mask := Survey.Mask.new(field,p,moss.width)
-        if not mask.clear(p,p): continue
+        if not mask.select(p): continue
+        var view := Vector3(0,0.22,1)
+        if not bone.intersect_segment((p+view*0.006)*MAG,(p+view*2)*MAG).is_empty(): continue
         moss.field_mask=mask
         moss.chart=Basis(Quaternion(Vector3.UP,n))
         moss.surface.fill(Vector3.INF)

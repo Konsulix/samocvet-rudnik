@@ -206,11 +206,21 @@ func _vein(growth: RefCounted,source: Vector3) -> void:
 
 func _soil() -> void:
     # Bake the contact field into the stone and leave the broken underside light.
+    var shadows := {}
+    var samples := PackedVector3Array()
+    var cells := {}
+    for q in contacts:
+        var cell := Vector3i((q*32).floor())
+        if cells.has(cell): continue
+        cells[cell]=true
+        samples.append(q)
     for i in batch.positions.size():
         var p := batch.positions[i]
-        var d := 0.030
-        for q in contacts: d=minf(d,p.distance_squared_to(q))
-        batch.tints[i].r=0.13+0.87*smoothstep(0.0,0.142,sqrt(d))
+        if not shadows.has(p):
+            var d := 0.030
+            for q in samples: d=minf(d,p.distance_squared_to(q))
+            shadows[p]=0.13+0.87*smoothstep(0.0,0.142,sqrt(d))
+        batch.tints[i].r=shadows[p]
     if contacts.is_empty(): return
     for i in 140:
         var p := contacts[rng.randi_range(0,contacts.size()-1)]

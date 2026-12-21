@@ -330,9 +330,11 @@ func perches(parts: Array, span: float, wings: float, tips: Array, obstacles: Ar
     # triangles in the clearance test, without offering crystal seats.
     if bone:
         var seats := 0
-        for i in 48:
+        for i in 80:
+            if i>=48 and not found.is_empty(): break
             var az := (1 if i%2 else -1)*ceili((i%16)*0.5)*TAU/16
-            var n := Vector3(sin(az),[0.84,0.44,1.66][i/16],cos(az)).normalized()
+            if i>=48: az+=TAU/32
+            var n := Vector3(sin(az),[0.84,0.44,1.66,0.19,0.74][i/16],cos(az)).normalized()
             var p := support(0,parts[0].size(),n)
             if separate(found,p,wings) and clear(p,n,radius):
                 found.append([p,n,"bone"])

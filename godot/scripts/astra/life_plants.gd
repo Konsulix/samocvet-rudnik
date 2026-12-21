@@ -643,6 +643,10 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         if not Bubbles.place(root,sd,width).is_empty(): counts.bubbles=root.get_meta("life_bubbles")
     rock_width=width
     span=width
+    if root.has_meta("skull_genes"):
+        # Keep a crown clear of the face at card scale, even on a tall
+        # rack of antlers or a long plume with a much smaller base.
+        span=minf(width*0.80,1.27)
     for part in root.get_children():
         if part is MeshInstance3D and part.has_meta("base"):
             var box: AABB = part.transform*part.get_aabb()

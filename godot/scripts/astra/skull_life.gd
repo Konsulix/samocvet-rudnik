@@ -106,7 +106,7 @@ static func _sutures(root: Node3D,growth: RefCounted) -> void:
         var delta := Vector3(absf(p.x)-eye[0],p.y-eye[1],p.z-eye[2])
         var socket := absf(delta.length()-radius*1.22)
         var back := p.distance_to(growth.crown+Vector3(growth.hand*growth.width,-0.22,-0.28))
-        if minf(back,socket)>0.26: continue
+        if back>0.26 and socket>0.092: continue
         var score := 0.32*n.z+0.21*n.y+0.47*part.verts[i].z-1.6*minf(socket,back)
         order.append(Vector2(-score,i))
     order.sort()

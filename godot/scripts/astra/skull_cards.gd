@@ -48,6 +48,16 @@ func _ready() -> void:
             print("Lamp level ",lamp.get("level"))
         elif job.ends_with("@day"):
             await get_tree().create_timer(0.95).timeout
+        elif job.ends_with("@land"):
+            # Advance the actual controller up to its first rest. Never
+            # choose the perch or override the butterfly's transform.
+            for pilot in get_tree().root.find_children("*","Node3D",true,false):
+                if not pilot.has_method("update_pose") or not pilot.has_meta("our_life"): continue
+                for i in 1800:
+                    if pilot.fly.state==pilot.fly.SIT: break
+                    pilot.update_pose(1.0/60)
+                print("Rest ",job," ",pilot.fly.spot)
+                break
         # Test the root metadata on the actual mesh without changing Reveal.
         var found := false
         for model in get_tree().root.find_children("*","Node3D",true,false):

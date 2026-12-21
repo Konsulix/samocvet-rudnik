@@ -1,4 +1,5 @@
-## --headless --path godot -s <absolute script path> -- time|rolls|flight|cards [first last]
+## --headless --path godot -s <absolute script path> -- time|rolls|patches|flight [first last]
+## Or -- cards mineral/beast:seed,roll:seed,...
 extends SceneTree
 
 var bridge: GDScript
@@ -8,6 +9,8 @@ var samples := 0
 var collisions := 0
 var crossings := 0
 var missed := 0
+var plant_hits := 0
+var plant_faces := 0
 var stops := {}
 const MAG := 256.0
 
@@ -32,27 +35,67 @@ func triangles(obj: Node) -> int:
             count+=n*((index if index else mesh.surface_get_array_len(j))/3)
     return count
 
+# Keep original vertex positions. Mesh.get_faces() goes through the
+# engine's welded collision mesh, which can move a supporting vertex.
+func exact(mesh: Mesh) -> PackedVector3Array:
+    var all := PackedVector3Array()
+    for i in mesh.get_surface_count():
+        var arr := mesh.surface_get_arrays(i)
+        var points: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+        if arr[Mesh.ARRAY_INDEX]==null: all.append_array(points)
+        else:
+            for j in arr[Mesh.ARRAY_INDEX]: all.append(points[j])
+    return all
+
 func flight(obj: Node3D,sd: int) -> void:
     var faces := PackedVector3Array()
+    var plants := PackedVector3Array()
+    var forbidden := PackedVector3Array()
+    var rock: bool = obj.get_meta("skull_genes").show=="rock"
     for part in obj.get_children():
         if part is MeshInstance3D:
-            faces.append_array(part.transform*part.mesh.get_faces())
+            var surface: PackedVector3Array = part.transform*exact(part.mesh)
+            faces.append_array(surface)
+            if part.has_meta("our_life"): plants.append_array(surface)
+            elif part.has_meta("crystal") or (rock and not part.has_meta("base")):
+                forbidden.append_array(surface)
         elif part is MultiMeshInstance3D:
             var mm: MultiMesh = part.multimesh
             if mm.mesh is QuadMesh: continue
             var buffer: PackedFloat32Array = part.get_meta("mmbuf",part.get_meta("ibuf",PackedFloat32Array()))
             assert(buffer.size()==mm.instance_count*16)
-            var src := mm.mesh.get_faces()
+            var src := exact(mm.mesh)
             for j in range(0,buffer.size(),16):
                 var b := Basis(Vector3(buffer[j],buffer[j+4],buffer[j+8]),Vector3(buffer[j+1],buffer[j+5],buffer[j+9]),
                     Vector3(buffer[j+2],buffer[j+6],buffer[j+10]))
                 var xf := Transform3D(b,Vector3(buffer[j+3],buffer[j+7],buffer[j+11]))
-                faces.append_array((part.transform*xf)*src)
+                var placed: PackedVector3Array = (part.transform*xf)*src
+                faces.append_array(placed)
+                plants.append_array(placed)
+    if not plants.is_empty():
+        var barrier := TriangleMesh.new()
+        barrier.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*forbidden)
+        for i in range(0,plants.size(),3):
+            var a := plants[i]*MAG
+            var b := plants[i+1]*MAG
+            var c := plants[i+2]*MAG
+            plant_faces+=1
+            if not barrier.intersect_segment(a,b).is_empty() or not barrier.intersect_segment(b,c).is_empty() or not barrier.intersect_segment(c,a).is_empty():
+                plant_hits+=1
     var soup := TriangleMesh.new()
     soup.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*faces)
     root.add_child(obj)
     var pilot = obj.get_child(-1)
     pilot.set_process(false)
+    for spot: Array in pilot.sites:
+        var verified := false
+        for point in faces:
+            if point.distance_squared_to(spot[0])<0.00004*0.00004:
+                verified=true
+                break
+        if not verified:
+            print("NO SUPPORT ",sd," ",spot)
+            errors+=1
     var fly = pilot.fly
     var prev: Vector3 = fly.position*MAG
     var down := false
@@ -106,7 +149,7 @@ func check(generator: GDScript,sd: int,mode: String,opts := {}) -> void:
 func run() -> void:
     var args := OS.get_cmdline_user_args()
     var mode: String = args[0]
-    var first := int(args[1]) if args.size()>1 else 1
+    var first := int(args[1]) if args.size()>1 and mode!="cards" else 1
     var last := int(args[2]) if args.size()>2 else 12
     skull=load("res://scripts/astra/skull.gd")
     bridge=load("res://scripts/astra/our_life.gd")
@@ -115,7 +158,7 @@ func run() -> void:
             for id: String in ["human","wolf"]:
                 var wrapper: GDScript = load("res://scripts/astra/skull_%s_%s.gd"%[id,mineral])
                 for sd in range(first,last+1): check(wrapper,sd,mode)
-    elif mode=="rolls":
+    elif mode in ["rolls","patches"]:
         var amount := 0
         var patches := 0
         for sd in range(first,last+1):
@@ -127,7 +170,10 @@ func run() -> void:
             dummy.free()
             if g.show=="loose":
                 amount+=1
-                if "moss" in filtered or "lichen" in filtered: patches+=1
+                if "moss" in filtered or "lichen" in filtered:
+                    patches+=1
+                    if mode=="patches": check(skull,sd,mode)
+            if mode=="patches": continue
             if "flies" in filtered or (g.show=="rock" and wanted.size()>=4):
                 print("PICK ",sd," ",g," ",filtered)
         print("ROLLS loose=",amount," patches=",patches)
@@ -151,5 +197,5 @@ func run() -> void:
                 opts.show="rock" if sd%2 else "loose"
             check(skull,sd,mode,opts)
     print("RESULT samples=",samples," collisions=",collisions," crossings=",crossings," stops=",stops,
-        " missed=",missed," errors=",errors)
-    quit(int(errors+collisions+crossings>0))
+        " missed=",missed," plant_hits=",plant_hits,"/",plant_faces," errors=",errors)
+    quit(int(errors+collisions+crossings+plant_hits+missed>0))

@@ -69,7 +69,7 @@ func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -
         sites=survey.perches(geometry,span,wings,tips,obstacles,skull)
         if geometry.size()>1 and (sites.is_empty() or sites[0][2]=="crystal"):
             # A compact find may only admit a smaller butterfly.
-            var small := wings*0.78
+            var small := wings*(0.62 if skull else 0.78)
             var retry := Survey.new().perches(geometry,span,small,tips,obstacles,skull)
             if not retry.is_empty() and retry[0][2]!="crystal":
                 wings=small
