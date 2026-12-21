@@ -559,11 +559,12 @@ func _ready() -> void:
 		if _disc_node:
 			var film := MeshInstance3D.new()
 			var sheet := PlaneMesh.new()
-			sheet.size = Vector2.ONE * (2.0 * MACHINE_K * DISC_R)
+			sheet.size = Vector2.ONE
+			film.scale = Vector3.ONE * (2.0 * MACHINE_K * DISC_R)
 			film.mesh = sheet
 			_film_mat = _water_mat(4)
 			_film_mat.set_shader_parameter("powder", _gem_col())
-			_film_mat.set_shader_parameter("age", 1.0)
+			_film_mat.set_shader_parameter("grit",preload("res://assets/lapidary/skin.png"))
 			_film_mat.render_priority = -2
 			film.material_override = _film_mat
 			film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1134,7 +1135,7 @@ func _process(dt: float) -> void:
 		var tilt := 1.12 + 0.15 * sin(_final * 1.53)
 		var yaw := 0.34 * sin(_final * 1.78)
 		_goal = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_final * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
-		if _film_mat: _film_mat.set_shader_parameter("spin", _crank * R_OUT)
+		if _film_mat: _slurry(dt,Vector2.ZERO)
 		if _bgt and not _room: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
 		_mat.set_shader_parameter("sweep", smoothstep(0.7,1.58,_final))
 		_glints.queue_redraw()
@@ -1386,8 +1387,34 @@ var _pressure := 0.0
 var _hit_mark := 0.0
 var _stroke_q := Quaternion.IDENTITY
 var _burst := 0
-var _swirl := 0.0
-var _drag_angle := 0.0
+# Points in the rotating disc frame. z is time since deposition, w is
+# load. Sample by distance, keeping both edges of a rocking stroke.
+var _slip := PackedVector4Array()
+var _last_slip := Vector2.ZERO
+
+func _slurry(dt: float, loc: Vector2) -> void:
+	var angle := _crank*R_OUT
+	for i in range(_slip.size()-1,-1,-1):
+		var spot := _slip[i]
+		spot.z += dt
+		if spot.z > 1.65: _slip.remove_at(i)
+		else: _slip[i] = spot
+	if _pressure > 0.0:
+		var patch := loc.rotated(-angle)
+		if _last_slip == Vector2.ZERO: _last_slip = patch
+		var distance := patch.distance_to(_last_slip)
+		if distance >= 0.055 or _contact_age == 0.0:
+			var n := clampi(ceili(distance/0.089),1,6)
+			for j in n:
+				var p := _last_slip.lerp(patch,float(j+1)/n)
+				_slip.append(Vector4(p.x,p.y,0,_pressure))
+			_last_slip = patch
+		while _slip.size() > 36: _slip.remove_at(0)
+	else:
+		_last_slip = Vector2.ZERO
+	_film_mat.set_shader_parameter("spin",angle)
+	_film_mat.set_shader_parameter("deposits",_slip)
+	_film_mat.set_shader_parameter("drop_count",_slip.size())
 
 func _stroke(dt: float) -> void:
 	if not _over and _reveal_age < 0.61:
@@ -1395,7 +1422,6 @@ func _stroke(dt: float) -> void:
 		var fast: bool = _scores.back() == 1.0
 		_mat.set_shader_parameter("polish", smoothstep(0.29, 0.53 if fast else 0.6, _reveal_age))
 	_contact_age += dt
-	_swirl = minf(_swirl + dt * _crank_v * R_OUT, TAU*2.0)
 	_pressure = 0.0
 	var depth := 0.0
 	var turn := _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
@@ -1456,27 +1482,24 @@ func _stroke(dt: float) -> void:
 	_shade.scale = Vector3(size, 1.0, size * 0.9)
 	(_shade.material_override as ShaderMaterial).set_shader_parameter("spin", _crank*2.6)
 	(_shade.material_override as ShaderMaterial).set_shader_parameter("dark", 0.96 * clampf(1.0 - gap * 5.3, 0.38, 1.0))
+	var patch := Vector2.ZERO
 	if _pressure > 0.0:
 		_contact = _holder.position + _spin.basis * point * STONE_K
 		_contact.y = top + 0.001
 		var loc := _contact - _disc_node.global_position
-		_film_mat.set_shader_parameter("contact", Vector2(loc.x,loc.z) / (MACHINE_K * DISC_R))
+		patch = Vector2(loc.x,loc.z) / (MACHINE_K * DISC_R)
+		_film_mat.set_shader_parameter("contact",patch)
 		_film_mat.set_shader_parameter("strike", _scores.back())
 		if _contact_age > 0.32:
 			_contact_age = 0.0
-			_swirl = 0.0
 			_burst = 0
 		while _burst < 5 and _contact_age >= _burst * 0.041:
 			_swarf.burst(_contact,_crank_v*R_OUT,_scores.back(),_burst,_done_n)
 			_burst += 1
-		_drag_angle = _swirl
-	_film_mat.set_shader_parameter("spin", _crank * R_OUT)
+	_slurry(dt,patch)
 	_mat.set_shader_parameter("load_k",_pressure)
 	_mat.set_shader_parameter("touch",_contact)
 	_film_mat.set_shader_parameter("pressure", _pressure)
-	_film_mat.set_shader_parameter("run", _swirl)
-	_film_mat.set_shader_parameter("release", _swirl - _drag_angle)
-	_film_mat.set_shader_parameter("age", _contact_age / 0.95)
 
 ## Enamel inset with a rolled metal lip and slotted screws. Drawn with
 ## the normal UI material, including the line work on the gauge.
@@ -1942,7 +1965,6 @@ func _finish(cracked: bool) -> void:
 	if _shade: _shade.hide()
 	if _film_mat:
 		_film_mat.set_shader_parameter("pressure", 0.0)
-		_film_mat.set_shader_parameter("age", 1.0)
 	_busy = true
 	var q := _quality()
 	if cracked:
