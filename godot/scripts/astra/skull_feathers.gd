@@ -4,7 +4,7 @@ extends RefCounted
 
 const Scan := preload("res://scripts/astra/skull_scan.gd")
 const Growth := preload("res://scripts/astra/skull_growth.gd")
-const STEPS := 9
+const STEPS := 13
 # Centre line (height and slope), lower limit relative to that line,
 # last row before the muzzle, scale relative to the wolf.
 const PROFILE := {
@@ -134,24 +134,28 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
 
 func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,split: float) -> void:
     var across := along.cross(n).normalized()
-    var curl := rng.randf_range(-0.41,0.41)
-    var lift := rng.randf_range(0.19,0.31)+0.37*split
+    var curl := rng.randf_range(-0.92,0.92)
+    var roll := rng.randf_range(-0.47,0.47)
+    var rounded := rng.randf_range(0.51,0.88)
+    var lift := rng.randf_range(0.12,0.25)+0.41*split
+    var bend := rng.randf_range(-0.18,0.085)
     var start := mesh.positions.size()
     for j in STEPS+1:
         var t := j/float(STEPS)
-        var spread := 0.055+0.945*pow(maxf(0.0,sin(PI*pow(t,1.24))),0.56)
-        var spine := p+n*(h*t*(lift-0.25*t)-0.005)+along*h*t+across*w*curl*t*t
-        var tangent := (along+n*(lift-0.5*t)+across*2.0*w*curl*t/h).normalized()
-        var normal := across.cross(tangent).normalized()
-        if j==6:
+        var spread := 0.012+0.988*pow(maxf(0.0,sin(PI*pow(t,1.09))),rounded)
+        var spine := p+n*(h*t*(lift+bend*t*t)-0.004)+along*h*t+across*w*curl*t*t
+        var tangent := (along+n*(lift+3.0*bend*t*t)+across*2.0*w*curl*t/h).normalized()
+        var side := across.rotated(tangent,roll*t*t)
+        var normal := side.cross(tangent).normalized()
+        if j==8:
             var quality := spine.z+0.46*normal.z+0.31*h
             if quality>best:
                 best = quality
                 pin = [spine,normal]
         for x: float in [-1.0,0.0,1.0]:
             var coord := Vector2(x,t)
-            var tip := spine+spread*w*(across*x*(1.0+0.11*x)-normal*0.18*absf(x))
-            mesh.vertex(tip,(normal+across*0.39*x).normalized(),shade,coord)
+            var tip := spine+spread*w*(side*x*(1.0+0.11*x)-normal*0.21*absf(x))
+            mesh.vertex(tip,(normal+side*0.49*x).normalized(),shade,coord)
         if j==0: continue
         for col in 2:
             var a := start+3*(j-1)+col
