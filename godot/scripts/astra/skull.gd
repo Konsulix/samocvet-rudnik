@@ -38,6 +38,7 @@ var traits: Dictionary
 var marks := {}
 var light: Dictionary
 var material := ShaderMaterial.new()
+var volume := 0.0
 
 func _make(sd: int, g: Dictionary) -> Node3D:
     traits = g
@@ -78,6 +79,11 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     growth.grow(sd,g,scan,hand,pose,root,marks)
     for key: String in scan.parts:
         _surface(key,scan.parts[key],growth)
+    var bounds := AABB()
+    for mesh: MeshInstance3D in root.get_children():
+        bounds = bounds.merge(mesh.get_aabb()) if bounds.has_volume() else mesh.get_aabb()
+    root.set_meta("mass",{rock=0.0, min=volume+growth.quartz_volume, span=bounds.get_longest_axis_size(),
+        bone_volume=volume, quartz_volume=growth.quartz_volume})
     root.set_meta("astra_genes",chips)
     root.set_meta("skull_genes",g)
     root.set_meta("grown",marks)
@@ -100,7 +106,7 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
     var enamel := 1.0 if key.begins_with("teeth") else 0.0
     var noise := FastNoiseLite.new()
     noise.frequency = 9.0
-    noise.seed = growth.seed_v
+    noise.seed = growth.seed_v & 0x7fffffff
     for i in xyz.size():
         var p := xyz[i]
         var n := nrm[i]
@@ -125,6 +131,18 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
             if clear > best[1]:
                 best[1] = clear
                 marks.skin = [[xyz[i],nrm[i]]]
+    # Sum oriented tetrahedra within each separate scan before taking
+    # the magnitude. Centre the reference point locally for open scans.
+    var origin := Vector3.ZERO
+    for p in xyz: origin += p
+    origin /= xyz.size()
+    var six := 0.0
+    for i in range(0,part.faces.size(),3):
+        var a := xyz[part.faces[i]]-origin
+        var b := xyz[part.faces[i+1]]-origin
+        var c := xyz[part.faces[i+2]]-origin
+        six += a.dot(b.cross(c))
+    volume += absf(six)/6.0
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = xyz

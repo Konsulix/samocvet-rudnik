@@ -38,12 +38,13 @@ vec3 studio(vec3 r, float rough) {
         + vec3(0.74,0.83,1.0)*(2.1*fill+1.66*roof);
 }
 
-void fragment() {
-    vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-    float sky = COLOR.r;
-    float ridge = COLOR.g;
-    float root = COLOR.b;
-    float chip = COLOR.a;
+vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
+    // A deeply recessed back wall sees only the warm indirect light.
+    if (attr.r < 0.045) return vec3(0.005,0.003,0.004);
+    float sky = attr.r;
+    float ridge = attr.g;
+    float root = attr.b;
+    float chip = attr.a;
     vec3 p = site+offset;
     vec3 w = axis*axis;
     w *= w;
@@ -54,21 +55,21 @@ void fragment() {
     float ore = mix(stone.r,grain.r,0.29);
     float pit = smoothstep(0.69,0.91,grain.b);
     float scar = smoothstep(0.1,0.51,chip+0.20*(fine.r-0.5));
-    float tooth = UV.y;
+    float tooth = uv.y;
     float rim = smoothstep(0.52,0.84,ridge);
     float dirt = clamp((1.0-sky)*0.82+(0.5-ridge)*0.48+(ore-0.42)*0.92+age*0.19,0.0,1.0);
     float fracture = 1.0-smoothstep(0.025,0.065+0.8*fwidth(stone.g),stone.g);
     float damage = clamp(fracture*smoothstep(0.46,0.71,grain.r+age*0.25)*age+scar,0.0,1.0);
     float bed = smoothstep(0.24,0.79,root+0.83*(grain.r-0.5));
     float height = 0.075*stone.r + 0.050*grain.r + 0.014*grain.b + 0.011*fine.r - 0.02*damage;
-    vec3 cross_x = cross(dFdy(VERTEX),n);
-    vec3 cross_y = cross(n,dFdx(VERTEX));
-    float det = dot(dFdx(VERTEX),cross_x);
+    vec3 cross_x = cross(dFdy(pos),n);
+    vec3 cross_y = cross(n,dFdx(pos));
+    float det = dot(dFdx(pos),cross_x);
     vec3 grad = (dFdx(height)*cross_x+dFdy(height)*cross_y)*sign(det)/max(1e-8,abs(det));
     n = normalize(n-clamp(grad,vec3(-2.),vec3(2.))*(0.050+0.104*scar+0.064*bed));
-    float facing = clamp(dot(n,VIEW),0.0,1.0);
+    float facing = clamp(dot(n,eye),0.0,1.0);
     float luster = pow(1.0-facing,3.0);
-    vec3 r = reflect(-VIEW,n);
+    vec3 r = reflect(-eye,n);
     float key = max(0.0,dot(n,vec3(-0.54,0.67,0.51)));
     float fill = max(0.0,dot(n,vec3(0.84,0.23,0.49)));
     float edge = max(0.0,dot(n,vec3(0.47,0.6,-0.64)));
@@ -82,11 +83,12 @@ void fragment() {
     float gloss = 0.043+0.07*tooth;
     float rough = 0.17;
     vec3 body = bone;
-    float colorplay = 2.4*ore+0.48*grain.r+0.66*facing+0.8*site.y;
-    vec3 spectrum = 0.5+0.5*cos(6.28318*(colorplay+vec3(0.0,0.34,0.67)));
+
     // Common ivory never samples a second optical layer. Each other mineral
     // uses just its own branch and feeds the same contact / occlusion pass.
     if (kind==1) {
+        float colorplay = 1.8*ore+0.25*grain.r+0.66*facing+0.8*site.y;
+        vec3 spectrum = 0.5+0.5*cos(6.28318*(colorplay+vec3(0.0,0.34,0.67)));
         body = vec3(0.40,0.46,0.52)+spectrum*0.30;
         gloss = 0.34;
         rough = 0.096;
@@ -96,19 +98,25 @@ void fragment() {
         rough = 0.076;
     } else if (kind==3) {
         body = vec3(0.011,0.036,0.047)*(0.21+1.6*ore);
-        cast = 1.0-smoothstep(0.067,0.14+fwidth(stone.g)*0.64,stone.g);
+        // Folds through all three projections keep the repairs continuous.
+        vec3 line = abs(fract(vec3(dot(p,vec3(2.07,0.75,-0.86)),
+            dot(p,vec3(-1.32,2.38,1.04)),dot(p,vec3(0.78,1.06,2.53)))
+            +0.21*stone.r+0.095*grain.r)-0.5);
+        float weld = min(line.x,min(line.y,line.z));
+        cast = 1.0-smoothstep(0.008,0.019+0.66*fwidth(weld),weld);
+        metal = vec3(1.0,0.60,0.13)*1.6;
         gloss = 0.16;
         rough = 0.078;
     } else if (kind==4) {
-        vec3 inner = reflect(VIEW,normalize(n+0.41*axis));
+        vec3 inner = reflect(eye,normalize(n+0.41*axis));
         body = mix(vec3(0.014,0.058,0.077),vec3(0.35,0.76,0.85),pow(facing,4.0));
         body *= 0.25+studio(inner,0.095);
         gloss = 0.26+0.61*luster;
         rough = 0.046;
     } else if (kind==5) {
-        float t = 25.0*length(site*vec3(0.54,1.0,0.62)+0.25*offset)+4.2*stone.r+grain.r;
+        float t = 40.0*length(site*vec3(0.54,1.0,0.62)+0.25*offset)+4.2*stone.r+grain.r;
         float line = smoothstep(0.67,0.91,sin(t+0.69*sin(t*0.61)))+0.24*sin(4.0*t);
-        body = mix(vec3(0.117,0.013,0.019),vec3(0.74,0.18,0.058),0.48+0.44*sin(t*0.41));
+        body = mix(vec3(0.079,0.018,0.008),vec3(0.58,0.16,0.049),0.48+0.44*sin(t*0.41));
         body = mix(body,vec3(0.99,0.72,0.51),clamp(line,0.0,1.0));
         gloss = 0.21;
         rough = 0.066;
@@ -124,22 +132,22 @@ void fragment() {
         cast = 1.0;
         rough = 0.092;
     } else if (kind==8) {
-        float druzy = smoothstep(0.39,0.53,ore+root*0.37);
-        body = mix(vec3(0.17,0.16,0.20),vec3(0.23,0.034,0.41)*(0.03+1.7*fine.a),druzy);
-        body += 0.37*smoothstep(0.34,0.44,ore)*(1.0-druzy);
+        float druzy = smoothstep(0.48,0.59,ore+root*0.37);
+        body = mix(vec3(0.051,0.039,0.066),vec3(0.139,0.025,0.31)*(0.03+1.7*fine.a),druzy);
+        body += 0.37*smoothstep(0.42,0.48,ore)*(1.0-druzy);
         gloss = 0.055+druzy*0.20;
         r = normalize(r+vec3(fine.a-0.5,grain.a-0.5,0.0)*druzy);
     } else if (kind>=9) {
         cast = 1.0;
         rough = 0.064+0.10*dirt;
         if (kind==9) metal = vec3(0.92,0.31,0.15);
-        if (kind==10) metal = vec3(0.74,0.79,0.86);
+        if (kind==10) metal = vec3(0.57,0.62,0.71);
     }
-    if (UV.x>=0.0) {
-        float ring = 0.92+0.08*cos(224.0*UV.x+14.0*grain.r);
-        vec3 tip = mix(vec3(0.068,0.026,0.012),vec3(0.74,0.53,0.30),smoothstep(0.06,0.94,UV.x+0.20*ore));
+    if (uv.x>=0.0) {
+        float ring = 0.92+0.08*cos(224.0*uv.x+14.0*grain.r);
+        vec3 tip = mix(vec3(0.068,0.026,0.012),vec3(0.74,0.53,0.30),smoothstep(0.06,0.94,uv.x+0.20*ore));
         body = mix(body,tip*ring,kind==0 ? 1.0 : 0.32);
-        cast = max(cast,smoothstep(0.72,0.75,UV.x+0.16*(grain.r-0.5)));
+        cast = max(cast,smoothstep(0.72,0.75,uv.x+0.16*(grain.r-0.5)));
     }
     vec3 reflections = studio(r,rough);
     vec3 diffuse = body*light+gloss*(0.43+0.72*luster)*reflections+vec3(0.15,0.17,0.22)*luster;
@@ -148,7 +156,7 @@ void fragment() {
     vec3 color = diffuse;
     if (cast>0.0) {
         vec3 patina = kind==9 ? vec3(0.048,0.27,0.21) : vec3(0.058,0.026,0.015);
-        vec3 gold = metal*(reflections+0.13*light)*(0.77+0.38*grain.r)+0.20*luster;
+        vec3 gold = metal*(reflections+(kind==3 ? 0.62 : 0.13)*light)*(0.77+0.38*grain.r)+0.20*luster;
         float oxide = smoothstep(0.56,0.90,dirt+damage*0.44+0.11*pit);
         color = mix(color,mix(gold,patina*light,oxide),cast);
     }
@@ -159,5 +167,9 @@ void fragment() {
         color *= 1.0-0.49*root-0.34*fissure;
         color += vec3(0.23,0.125,0.081)*fissure*rim;
     }
-    ALBEDO = color*occlusion;
+    return color*occlusion;
+}
+
+void fragment() {
+    ALBEDO = shade_bone(FRONT_FACING ? NORMAL : -NORMAL,VERTEX,VIEW,COLOR,UV);
 }

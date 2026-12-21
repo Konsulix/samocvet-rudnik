@@ -7,7 +7,7 @@ const Point := preload("res://scripts/astra/amethyst2_point.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const VIEW := Vector3(0,0.22,1)
-const FRONT := Vector3.BACK
+var quartz_volume: float
 # Crown centres and lateral spreads in each scan's native frame.
 const BROW := {
     "":[0.64,0.105,0.31], "wolf":[0.37,-0.23,0.23], "raven":[0.25,-0.45,0.17],
@@ -64,6 +64,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.iris: _sockets()
     if g.maw: _mouth()
     if parts.has("horns"): _antlers()
+    if g.skin=="geode": _lining()
     _glass(root)
 
 func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
@@ -125,6 +126,24 @@ func _seam() -> void:
         var h := exp(-0.15*(j-crest)*(j-crest))
         var size := size_k*(0.029+h*_f(0.049,0.085))
         var dir := Vector3(hand*(t*0.83+_f(-0.19,0.19)),1.0-0.28*t,0.27*t+_f(-0.4,0.28))
+        # Track a seam on the actual silhouette, from the occiput towards
+        # the beak, antler burr or shield rim.
+        match g.beast:
+            "":
+                place = crown+Vector3(hand*width*t, -0.24*t*t,skew+0.29*t)
+            "triceratops":
+                place = Vector3(t*0.39*hand,0.28-0.31*t*t,-0.65+0.07*t*t)
+                dir = Vector3(t*hand,0.88-0.38*t*t,-0.59)
+            "deer":
+                place = crown+Vector3(hand*0.27*t, -0.052*t*t,0.14)
+                dir = Vector3(hand*t*0.43,1,0.29)
+            "wolf":
+                place = Vector3(hand*(0.16+t*0.09),0.34-0.22*t*t,-0.27+0.46*t)
+                dir = Vector3(hand*0.49,0.90,-0.62+0.31*t)
+            "raven":
+                place = Vector3(hand*(0.074+0.048*t),0.23-0.12*t*t,-0.39+0.56*t)
+                dir = Vector3(hand*0.21,1,-0.91)
+                size *= 1.0-0.49*maxf(0,t)
         var gem := _brush("cranium",place,dir,size,size*_f(2.4,4.0),18)
         if j==crest: lead.form = gem
 
@@ -134,6 +153,12 @@ func _plume() -> void:
         var t := j/7.0
         var p := crown+Vector3(hand*width*(0.20+0.41*t),-0.17*t*t,0.23*t-0.085)
         var dir := Vector3(hand*(0.36-t*0.46+_f(-0.3,0.3)),1.0,-sweep+1.49*t)
+        if g.beast=="raven":
+            dir = Vector3(hand*(0.21+_f(-0.2,0.2)),0.61+0.71*t,-1.34+t)
+            p.z += 0.13*t
+        if g.beast=="triceratops":
+            p = Vector3(hand*(0.085+0.31*t),0.30-0.30*t,-0.63)
+            dir = Vector3(hand*t,0.96-0.69*t,-sweep)
         var r := size_k*lerpf(0.128,0.029,t)*_f(0.83,1.13)
         var gem := _brush("cranium",p,dir,r,r*_f(3.4,4.72),20)
         if j==0: lead.form = gem
@@ -143,7 +168,9 @@ func _twins() -> void:
     var length := _f(0.43,0.65)*size_k
     for s: float in [hand,-hand]:
         var place := crown+Vector3(width*s,-0.098,0)
+        if g.beast=="deer": place = Vector3(0.15*s,0.64,0.11)
         var dir := Vector3(s*lean,1.0,-0.32)
+        if g.beast=="deer": dir = Vector3(s*0.22,1.0,0.24)
         var gem := _brush("cranium",place,dir,0.116*size_k,length,56)
         if s == hand: lead.form = gem
         for i in range(1,4):
@@ -161,6 +188,7 @@ func _halo() -> void:
     var mid := (ends[0]+ends[1])*0.5
     var arm := (ends[1]-ends[0])*0.5
     var lift := Vector3(0,0.70,-0.20)*size_k
+    if g.beast=="deer": lift = Vector3(0,0.81,0.06)
     var prev := ends[0]
     for i in range(1,12):
         var t := PI*i/11
@@ -226,7 +254,26 @@ func _antlers() -> void:
                     index = i
             var p := h.verts[index]
             var r := _f(0.034,0.072)
+            if g.beast=="deer" and u>0.4: r *= 1.32
             _brush("horns",p,Vector3(-s*0.61,1,0.48),r,3.1*r,23)
+
+# Broken geode: inward teeth facing one another from the lip of the
+# cavity. The same field darkens the interior and exposes a pale rind.
+func _lining() -> void:
+    var scan: Scan = parts.cranium
+    var focus := crown+Vector3(hand*width*1.25,-0.235,-0.10)
+    var center := scan.verts[_nearest("cranium",focus,Vector3.RIGHT*hand)]
+    var bed: PackedFloat32Array = crust.cranium
+    var radius := 0.20*size_k
+    for i in scan.verts.size():
+        var v := scan.verts[i]
+        var d := v.distance_to(center)/radius
+        if d > 1.14: continue
+        bed[i] = maxf(bed[i],1.0-smoothstep(0.70,1.14,d))
+        if d < 0.91 and rng.randf()<0.57:
+            var dir := (center-v).normalized()*0.72+scan.normals[i]
+            var r := _f(0.008,0.024)
+            _point(v,dir,r,r*_f(1.47,2.52))
 
 # Use the amethyst2 point geometry, its per-facet optical frames and the
 # free-crystal path of the original glass shader. Only the largest refract
@@ -272,5 +319,6 @@ func _glass(root: Node3D) -> void:
     glass.set_shader_parameter("shapes",shape)
     glass.set_shader_parameter("chips",cuts)
     glass.set_shader_parameter("total",count)
+    quartz_volume = batch.volume()
     batch.finish(root,"VioletQuartz",glass,"crystal")
 
