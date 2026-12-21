@@ -365,3 +365,13 @@ static func set_mirrors(mat: ShaderMaterial, planes: Array[Vector4], ids: Packed
 	for i in ids: shell.append(planes[i])
 	mat.set_shader_parameter("shell", shell)
 	mat.set_shader_parameter("count", shell.size())
+
+## How much of the original skin can still scatter light behind a window?
+## Measure the residual rough polygons, independent of the order of the cuts.
+static func crust(fs: Array, rough_count: int) -> float:
+	var area := 0.0
+	for i in rough_count:
+		var f: PackedVector3Array = fs[i]
+		for j in range(1, f.size()-1):
+			area += (f[j] - f[0]).cross(f[j+1] - f[0]).length() * 0.5
+	return smoothstep(0.0, 4.0, area)

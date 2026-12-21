@@ -9,6 +9,7 @@ uniform mat3 cut_axes;
 uniform float zone_k = 0.0;
 uniform sampler2D skin : repeat_enable, filter_linear_mipmap;
 uniform float seed = 0.0;
+uniform float crust = 0.0;
 uniform int count;
 uniform vec4 shell[16];
 uniform int n_target = 0;
@@ -16,7 +17,8 @@ uniform vec4 target[24];
 uniform float pulse = 0.0;
 uniform float flash = 0.0;
 uniform float fresh = 10000.0;
-uniform float polish = 0.0;
+uniform float polish = 1.0;
+uniform float stroke_score = 1.0;
 
 varying vec3 point;
 varying flat vec3 normal;
@@ -63,6 +65,7 @@ vec3 minor_face(vec3 p, vec3 n) {
 vec3 interior(vec3 p, vec3 ray, mat3 world, vec3 dye) {
 	float path = 0.0;
 	vec3 split = vec3(0.0);
+	vec3 inclusion = p + ray*0.52;
 	for (int b = 0; b < 2; b++) {
 		float near_t = 100.0;
 		vec3 n = vec3(0.0);
@@ -106,7 +109,17 @@ vec3 interior(vec3 p, vec3 ray, mat3 world, vec3 dye) {
 	float pin = abs(fract(1.62 * ghost.x + 0.71 * ghost.z) - 0.5);
 	float filament = (1.0 - smoothstep(0.0,0.028,pin)) * smoothstep(0.46,0.74,abs(ghost.y));
 	white += vec3(3.9,3.3,2.4) * filament;
-	return fire * (tint * 1.19 + 0.014) + filament*0.19 + dye * 0.016
+	// A polished window can still look out through the back of the
+	// rough. Its inclusions recede as the remaining skin is ground off.
+	vec3 haze = vec3(0.0);
+	if (crust > 0.0) {
+		vec2 uv = inclusion.xy * 0.41 + inclusion.z * vec2(-0.19,0.27) + fract(seed);
+		vec4 veil = texture(skin,uv);
+		vec4 dust = texture(skin,uv*0.57 + r.xy*0.085);
+		haze = (dye + 0.018) * (0.024 + 0.34*veil.b*dust.b + 0.55*dust.a);
+		haze += vec3(0.88,0.74,0.62) * veil.a * (0.04 + 0.46*light.g);
+	}
+	return haze * crust + fire * (tint * 1.19 + 0.014) + filament*0.19 + dye * 0.016
 		+ white * (0.39 * tint + 0.023);
 }
 
@@ -163,6 +176,9 @@ void fragment() {
 			float shell_mark = fract(length(uv + 0.032 * veil.b) * 13.0 + 0.17 * etch.b);
 			float split = 1.0 - smoothstep(0.0,0.18,abs(shell_mark - 0.2));
 			c = c * 0.68 + vec3(0.87,0.8,0.78) * (0.035 + 0.22*etch.b + 0.16*split + edge + etch.a);
+			if (face >= fresh) {
+				c += vec3(1.0,0.13,0.018) * (1.0-polish) * (0.18 + edge + split);
+			}
 		}
 	} else {
 		vec3 ray = refract(transpose(world) * -view, n, 1.0 / 1.61);
@@ -170,10 +186,26 @@ void fragment() {
 		c = mix(c, lightbox(normalize(refl + world * point * 0.095)), 0.022 + 0.79 * pow(rim, 5.0));
 		float glitter = smoothstep(0.76,0.98, dot(refl,vec3(-0.54,0.77,0.34)));
 		c += edge * (0.008 + 0.14 * max(refl.y, 0.0) + glitter * 0.71);
-		if (face >= fresh) {
-			float sweep = point.x * 0.68 + point.y * 0.34 + point.z * 0.64;
-			float band = 1.0 - smoothstep(0.01, 0.25, abs(sweep - mix(-1.9,1.9,polish)));
-			c += vec3(1.0,0.84,0.52) * (band * 1.6 + edge * 0.62) * (1.0 - step(1.0, polish));
+		if (face >= fresh && polish < 1.0) {
+			// The lap leaves parallel arcs in a veil of wet powder. The
+			// veil clears behind a narrow travelling specular reflection.
+			vec3 pos = world * point;
+			float sweep = pos.x + pos.y * 0.37 - pos.z * 0.23;
+			float d = sweep - mix(-1.96,1.96,polish);
+			float scratch = pos.y * 0.85 + pos.x * (0.18*pos.x + 0.19) + pos.z*0.41;
+			vec4 grit = texture(skin, vec2(pos.x * 0.067, scratch * 0.67) + fract(seed));
+			float fines = texture(skin,point.xy * 0.73 + point.z*0.44).b;
+			float groove = smoothstep(0.48,0.69,grit.g + 0.07 * sin(scratch*97.0 + 6.0*grit.b));
+			float coat = smoothstep(-0.28,0.25,d + 0.36*(grit.b-0.5));
+			float streak = 1.0 - smoothstep(0.0,0.12,abs(d));
+			float clean = step(0.99, stroke_score);
+			float chip = 1.0 - step(0.5, stroke_score);
+			vec3 powder = mix(dye * 0.34,vec3(0.69,0.74,0.78),0.11 + 0.29*grit.b + 0.21*groove + 0.22*fines);
+			powder *= 0.26 + 0.39 * (1.0-rim) + 0.26 * grit.r;
+			c = mix(c, powder, coat * (0.93-0.24*chip));
+			vec3 hot = mix(vec3(0.52,0.76,1.0), vec3(1.0,0.84,0.45),clean);
+			hot = mix(hot,vec3(1.0,0.09,0.017),chip);
+			c += hot * (streak * (0.49 + clean*1.65) + edge*0.45*coat);
 		}
 	}
 	// Mark the boundary of the whole volume to be removed, without
