@@ -1,5 +1,5 @@
 ## Reuse the game's own studio for detail, turn and integrity studies.
-## -s <absolute path> -- <output directory> pixels seed[:integrity[:yaw[:pitch]]],...
+## -s <absolute path> -- <output directory> pixels seed[:integrity[:yaw[:pitch]]],... [motion]
 extends SceneTree
 
 func _init() -> void:
@@ -38,6 +38,16 @@ func run() -> void:
             " ",obj.get_meta("astra_genes",{})," ",obj.get_meta("life_spots",[]).size()," ",ms," ms")
         var error: int = camera.vp.get_texture().get_image().save_png(path)
         if error!=OK: push_error(error_string(error))
+        if args.has("motion"):
+            # Compare actual TIME and viewing-angle responses without
+            # setting shader parameters or changing the studio lights.
+            for j in 2:
+                if obj.get_meta("astra_genes",{}).has("malachite_gaze"):
+                    pivot.rotation.y+=0.36
+                for frame in 44: await RenderingServer.frame_post_draw
+                var sample := path.get_basename()+"_t"+str(j+1)+".png"
+                error=camera.vp.get_texture().get_image().save_png(sample)
+                if error!=OK: push_error(error_string(error))
         first=false
         pivot.free()
     quit()
