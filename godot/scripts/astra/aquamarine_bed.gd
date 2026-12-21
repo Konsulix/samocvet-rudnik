@@ -11,8 +11,8 @@ const SOLE := 9
 const SCALE := 128.0
 const RES := 112
 const ROCK := ["graphic_granite","iron_pegmatite","albite"]
-const FRESH := [Vector3(0.044,0.037,0.034),Vector3(0.112,0.060,0.043),Vector3(0.221,0.212,0.194)]
-const RIND := [Vector3(0.12,0.102,0.073),Vector3(0.272,0.133,0.044),Vector3(0.093,0.061,0.035)]
+const FRESH := [Vector3(0.052,0.045,0.041),Vector3(0.124,0.083,0.072),Vector3(0.284,0.261,0.214)]
+const RIND := [Vector3(0.141,0.123,0.098),Vector3(0.238,0.144,0.071),Vector3(0.142,0.096,0.067)]
 const FELDSPAR := [Vector3(0.36,0.33,0.28),Vector3(0.44,0.31,0.20),Vector3(0.53,0.51,0.46)]
 const STONE := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 const RELIEF := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
@@ -37,6 +37,10 @@ var _rng: RandomNumberGenerator
 var _grain := FastNoiseLite.new()
 var _joints := PackedVector3Array()
 var _shadow := PackedFloat32Array()
+var _spine: Vector2
+var _rise: float
+var _pinch: float
+var _break: float
 
 func _init(sd: int, recipe: Roll) -> void:
     _rng=Roll.stream(sd,0x697abf)
@@ -44,12 +48,20 @@ func _init(sd: int, recipe: Roll) -> void:
     _grain.frequency=2.76
     _grain.fractal_octaves=3
     _grain.fractal_gain=0.46
+    var fracture:=Roll.stream(sd,0x195621)
+    _spine=Vector2(fracture.randf_range(0.45,0.95)*recipe.hand,fracture.randf_range(-0.88,0.035)).normalized()
+    _rise=fracture.randf_range(0.039,0.36)
+    _pinch=fracture.randf_range(0.01,0.31)
+    _break=fracture.randf_range(0.07,0.41)
+    if recipe.form==Roll.Form.TRAVERSE:
+        _spine.x*=-1.0
+        _rise=0.31
     shift=_f(0.0,6.0)
     var scale_v: float = {"compact":0.83,"medium":1.045,"wide":1.245}[recipe.share.kind]
     if recipe.form in [Roll.Form.BANK,Roll.Form.TRAVERSE,Roll.Form.FAN]: scale_v*=1.087
     extent=Vector2(scale_v*_f(1.02,1.19),scale_v*_f(0.70,0.90))
-    dip=Vector2(_f(-0.175,0.175),_f(-0.31,-0.12))
-    thickness=_f(0.39,0.59)+0.085*scale_v
+    dip=Vector2(_f(-0.171,0.171),_f(-0.36,-0.11))
+    thickness=_f(0.308,0.565)+0.067*scale_v
     var joint:=_f(-1.28,1.28)
     fabric=Vector4(sin(joint)*0.82,_f(0.54,1.03),cos(joint)*0.65,_f(-0.23,0.22))
     pigment=FRESH[recipe.matrix]*_f(0.81,1.15)
@@ -72,8 +84,11 @@ func _plateau(q: Vector2) -> float:
     var trough:=1.0-smoothstep(0.002,0.107,absf(line+0.27))
     var v:=q.y*0.88-q.x*0.46+0.12
     var rise:=minf(0.105,absf(v)*0.18)
-    var erosion:=0.033*_grain.get_noise_2dv(q*4.68)
-    return q.dot(dip)+0.127*g+ledge+rise+erosion-0.084*trough-0.095
+    var erosion:=0.041*_grain.get_noise_2dv(q*4.68)
+    var run:=(q/extent).dot(_spine)
+    var scarp:=_rise*smoothstep(0.24,0.79,run+0.125*g)
+    var bevel:=0.084*smoothstep(0.66,1.08,(q/extent).length())
+    return q.dot(dip)+0.141*g+ledge+rise+erosion+scarp-bevel-0.093*trough-0.095
 
 func _shell() -> void:
     # Each side of the silhouette follows a joint rather than a circle.
@@ -90,13 +105,15 @@ func _shell() -> void:
         for plane in _joints:
             r=minf(r,plane.z/maxf(0.01,d.dot(Vector2(plane.x,plane.y))))
         var fracture:=_grain.get_noise_2dv(d*0.93)
-        r+=0.084*fracture+_f(-0.019,0.019)
+        var cut:=maxf(0,0.85-absf(d.dot(_spine)+_break)*4.1)
+        r+=0.104*fracture+_f(-0.026,0.026)-_pinch*cut
+        r=maxf(0.516,r)
         var q:=d*r*extent
         rim.append(q)
-        var depth:=clampf(0.86-0.83*maxf(0,d.dot(knife)-bite)+0.12*fracture,0.43,0.97)
+        var depth:=clampf(0.88-1.11*maxf(0,d.dot(knife)-bite)+0.21*fracture,0.31,0.99)
         var heel:=q*depth
         roots.append(heel)
-        var y:=-thickness+pitch.dot(heel)+0.11*fracture-0.062*absf(heel.x)
+        var y:=-thickness+pitch.dot(heel)+0.16*fracture+0.076*absf(heel.x)
         lower.append(Vector3(heel.x,y+dip.dot(heel)*0.63,heel.y))
     var prev:=PackedVector3Array()
     var center:=Vector3(0,_plateau(Vector2.ZERO),0)
@@ -176,9 +193,9 @@ func point(q: Vector2) -> Vector3:
 # joint, with outlying splinters rotated out of the parent cleavage.
 func feldspar(recipe: Roll, contacts: Array) -> void:
     var veil:=_rng.randf()
-    var runs:=_rng.randi_range(2,5)
-    if veil<0.24: runs=1
-    elif veil>0.82: runs+=3
+    var runs:=_rng.randi_range(3,6)
+    if veil<0.18: runs=1
+    elif veil>0.82: runs+=4
     var id:=0
     for j in runs:
         var q: Vector2
@@ -190,9 +207,9 @@ func feldspar(recipe: Roll, contacts: Array) -> void:
         var az:=_f(0.0,TAU)
         var u:=Vector2.from_angle(az)
         var v:=u.orthogonal()
-        var size:=_f(0.045,0.106)*(1.13 if recipe.matrix==0 else 1.0)
+        var size:=_f(0.049,0.119)*(1.09 if recipe.matrix==0 else 1.0)
         var lean:=_f(0.25,1.14)
-        var count:=_rng.randi_range(4,12)
+        var count:=_rng.randi_range(6,16)
         for i in count:
             var t:=float(i)/count-0.5
             var where:=q+size*(u*_f(-0.90,0.90)+v*(t*3.6+_f(-0.36,0.36)))
@@ -200,7 +217,7 @@ func feldspar(recipe: Roll, contacts: Array) -> void:
             if p==Vector3.INF: continue
             var r:=size*_f(0.49,1.25)
             var axis:=Basis(Vector3.UP,-az+_f(-0.27,0.27))*Basis(Vector3.RIGHT,lean+t*0.68+_f(-0.18,0.18))
-            var h:=r*_f(1.49,3.54)
+            var h:=r*_f(1.39,3.27)
             _flake(id,p-axis.y*r*0.53,axis,r,h)
             shade(p,r*1.72,0.51)
             id+=1

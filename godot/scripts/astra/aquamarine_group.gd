@@ -20,6 +20,7 @@ var _cuts: RandomNumberGenerator
 var _side: float
 var _grade: int
 var _phase: float
+var _free_tilt := Basis.IDENTITY
 
 func _init(sd: int, lot: Roll, integ: int) -> void:
     recipe=lot
@@ -31,7 +32,11 @@ func _init(sd: int, lot: Roll, integ: int) -> void:
     _phase=0.524+_side*_f(0.08,0.41)
     if lot.form==Roll.Form.FREE:
         var brood:=0 if _rng.randf()<0.64 else _rng.randi_range(1,3)
-        Floater.grow(_rng,_grow,_f(2.07,2.88),_f(0.38,0.59),brood)
+        var tilt:=Roll.stream(sd,0x645b0e)
+        var sign_v:=-1 if tilt.randf()<0.36 else 1
+        _free_tilt=Basis(Vector3.RIGHT,sign_v*tilt.randf_range(0.23,0.59))
+        if lot.deposit!=Roll.Inside.CLEAR: brood=mini(brood,1)
+        Floater.grow(_rng,_free,_f(2.07,2.88),_f(0.38,0.59),brood)
     else:
         bed=Bed.new(sd,lot)
         match lot.form:
@@ -47,6 +52,26 @@ func _init(sd: int, lot: Roll, integ: int) -> void:
 
 func _f(a: float,b: float) -> float:
     return _rng.randf_range(a,b)
+
+func _free(foot: Vector3, direction: Vector3, length: float, size: float, roll: float, free: bool) -> void:
+    var p:=_free_tilt*foot
+    var n:=_free_tilt*direction
+    if not gems.is_empty() and recipe.deposit!=Roll.Inside.CLEAR:
+        # Turn a parasitic prism around the primary axis until it leaves
+        # the viewing window. The root stays embedded in its parent.
+        var axis:=gems[0].frame.y
+        var best:=-INF
+        var turn:=Basis.IDENTITY
+        for i in 12:
+            var rotation:=Basis(axis,i*TAU/12.0)
+            var tip:=rotation*(p+n*length)
+            var score:=absf(tip.dot(axis.cross(Prism.EYE)))-0.25*tip.z
+            if score>best:
+                turn=rotation
+                best=score
+        p=turn*p
+        n=turn*n
+    _grow(p,n,length,size,roll,free)
 
 func _grow(foot: Vector3, direction: Vector3, length: float, size: float, roll: float, free: bool) -> void:
     var i:=gems.size()
@@ -76,7 +101,7 @@ func _solitaire() -> void:
     var height:=_f(1.71,2.54)
     var tilt:=_f(0.018,0.38)
     var q:=Vector2(-_side*tilt*0.66,_f(-0.15,0.035))
-    var axis:=Vector3(_side*tilt,1,_f(-0.056,0.265))
+    var axis:=Vector3(_side*tilt,1,_f(0.116,0.43))
     _plant(q,axis,height,r,_phase)
     if _rng.randf()<0.38:
         var n:=axis+Vector3(-_side*_f(0.07,0.25),0,-0.05)
@@ -85,11 +110,11 @@ func _solitaire() -> void:
 func _pair() -> void:
     var r:=_f(0.342,0.478)
     var h:=_f(1.72,2.39)
-    var gap:=_f(0.13,0.34)
-    var slope:=_f(0.09,0.39)
-    _plant(Vector2(_side*gap,-0.106),Vector3(_side*slope,1,_f(0.026,0.28)),h,r,_phase)
-    _plant(Vector2(-_side*gap,0.066),Vector3(-_side*_f(0.32,0.68),1,_f(-0.05,0.26)),
-            h*_f(0.62,0.91),r*_f(0.61,0.94),_phase+_f(0.22,0.64))
+    var gap:=_f(0.107,0.329)
+    var slope:=_f(-0.027,0.294)
+    _plant(Vector2(_side*gap,-0.146),Vector3(_side*slope,1,_f(0.101,0.421)),h,r,_phase)
+    _plant(Vector2(-_side*gap,0.096),Vector3(-_side*_f(0.24,0.71),1,_f(0.035,0.31)),
+            h*_f(0.49,0.88),r*_f(0.51,0.91),_phase+_f(0.22,0.64))
     if _rng.randf()<0.67:
         _plant(Vector2(_side*r,_f(0.12,0.29)),Vector3(_side*_f(0.41,1.04),1,0.25),
                 h*_f(0.24,0.53),r*_f(0.34,0.56),_f(-1,1))
@@ -98,7 +123,7 @@ func _fan() -> void:
     var r:=_f(0.315,0.427)
     var h:=_f(1.76,2.42)
     var start:=Vector2(-_side*_f(0.026,0.18),_f(-0.203,-0.056))
-    _plant(start,Vector3(_side*_f(0.02,0.25),1,_f(-0.04,0.17)),h,r,_phase)
+    _plant(start,Vector3(_side*_f(0.02,0.25),1,_f(0.093,0.38)),h,r,_phase)
     var count:=_rng.randi_range(3,5)
     for i in count:
         var side:=_side*(1.0 if i%2==0 else -1.0)
@@ -111,7 +136,7 @@ func _fan() -> void:
 func _bank() -> void:
     var r:=_f(0.29,0.412)
     var h:=_f(1.65,2.34)
-    var axis:=Vector3(-_side*_f(-0.14,0.37),1.0,_f(0.018,0.184))
+    var axis:=Vector3(-_side*_f(-0.14,0.37),1.0,_f(0.126,0.39))
     var east:=bed.extent.x*_f(0.16,0.39)
     _plant(Vector2(_side*east,-0.109),axis,h,r,_phase)
     var count:=_rng.randi_range(3,6)
@@ -126,7 +151,7 @@ func _traverse() -> void:
     var r:=_f(0.33,0.454)
     var h:=_f(1.9,2.54)
     var q:=Vector2(-_side*bed.extent.x*_f(0.34,0.59),_f(-0.16,0.0))
-    var n:=Vector3(_side,_f(0.42,0.72),_f(0.004,0.23))
+    var n:=Vector3(_side,_f(0.36,0.77),_f(0.081,0.35))
     _plant(q,n,h,r,_phase)
     _plant(q+Vector2(-_side*0.137,-0.053),Vector3(-_side*_f(0.02,0.47),1,0.04),
         h*_f(0.42,0.76),r*_f(0.46,0.77),_phase+0.35)
@@ -134,16 +159,16 @@ func _traverse() -> void:
         _plant(q+Vector2(_side*0.32,0.18),n+Vector3(0,-0.21,0.16),h*0.47,r*0.49,_phase+0.71)
 
 func _table() -> void:
-    var n:=Vector3(_side*_f(0.16,0.45),_f(0.37,0.83),1.0)
-    var r:=_f(0.634,0.823)
-    var q:=Vector2(-_side*0.062,-bed.extent.y*0.33)
-    _plant(q,n,_f(0.68,0.94),r,_phase)
-    var n2:=Vector3(-_side*_f(0.12,0.51),1,0.17)
-    _plant(q+Vector2(-_side*0.31,0.03),n2,_f(0.88,1.42),r*_f(0.27,0.41),_phase+0.27)
+    var n:=Vector3(_side*_f(0.15,0.52),_f(0.62,1.15),1.0)
+    var r:=_f(0.684,0.854)
+    var q:=Vector2(-_side*0.062,-bed.extent.y*0.28)
+    _plant(q,n,_f(0.86,1.14),r,_phase)
+    var n2:=Vector3(-_side*_f(0.09,0.34),1,0.47)
+    _plant(q+Vector2(-_side*0.34,-0.047),n2,_f(0.70,1.15),r*_f(0.39,0.58),_phase+0.27)
 
 func _well() -> void:
     var r:=_f(0.53,0.705)
-    var axis:=Vector3(_side*_f(0.05,0.32),1,_f(0.48,0.87))
+    var axis:=Vector3(_side*_f(0.05,0.32),1,_f(0.59,0.99))
     var q:=Vector2(-_side*0.123,-0.24*bed.extent.y)
     _plant(q,axis,_f(1.21,1.71),r,_phase)
     for i in _rng.randi_range(1,3):

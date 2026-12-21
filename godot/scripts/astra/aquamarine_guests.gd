@@ -108,7 +108,7 @@ func _lid(points: PackedVector3Array,n: Vector3,c: Color) -> void:
 
 func _books(p: Vector3,r: float) -> void:
     var az:=_f(-0.88,0.88)
-    var tilt:=_f(0.49,1.06)
+    var tilt:=_f(0.68,1.27)
     var boxes:=_rng.randi_range(2,4)
     for j in boxes:
         var base:=p
@@ -118,29 +118,38 @@ func _books(p: Vector3,r: float) -> void:
             base=_bed.point(Vector2(p.x,p.z)+u)
             if base==Vector3.INF: continue
             scale_v*=_f(0.38,0.75)
-        var axes:=Basis(Vector3.UP,az+_f(-0.47,0.47))*Basis(Vector3.RIGHT,tilt+_f(-0.42,0.32))
-        var sheets:=_rng.randi_range(9,16)
-        var seam:=_f(0.66,1.37)/sheets
-        var length:=_f(0.78,1.06)
+        var axes:=Basis(Vector3.UP,az+_f(-0.57,0.57))*Basis(Vector3.RIGHT,tilt+_f(-0.31,0.37))
+        var sheets:=_rng.randi_range(11,21)
+        var seam:=_f(0.59,1.21)/sheets
+        var length:=_f(0.62,1.08)
         var spin:=_f(0,TAU)
         var body_tone:=_f(0.10,0.79)
-        var profile:=PackedVector3Array()
+        var corners:=PackedVector3Array()
         for i in 6:
             var angle:=i*TAU/6.0+_f(-0.132,0.132)
-            profile.append(Vector3(cos(angle),0,sin(angle)*length)*_f(0.85,1.08))
+            corners.append(Vector3(cos(angle),0,sin(angle)*length)*_f(0.81,1.12))
+        var profile:=PackedVector3Array()
+        for i in 6:
+            var bevel:=_f(0.024,0.24)
+            profile.append(corners[i].lerp(corners[i-1],bevel))
+            profile.append(corners[i].lerp(corners[(i+1)%6],bevel*_f(0.57,1.13)))
         var origin:=base-axes.y*scale_v*0.34
+        var offset:=0.0
+        var split:=_f(0.49,0.88)
         for i in sheets:
             var f:=float(i)/sheets
-            var drift:=axes.x*(0.14*f+_f(-0.047,0.047))+axes.z*_f(-0.033,0.033)
-            var lift:=pow(f,6.0)*_f(0.03,0.19)
-            var local:=axes*Basis(Vector3.UP,spin+_f(-0.073,0.073))*Basis(Vector3.RIGHT,lift)
-            var s:=scale_v*_f(0.88,1.11)
-            var h:=seam*scale_v/s*_f(0.99,1.19)
+            if f>split: offset=0.15
+            var drift:=axes.x*(0.09*f+offset+_f(-0.063,0.063))+axes.z*_f(-0.059,0.059)
+            var lift:=pow(f,4.0)*_f(0.04,0.27)+_f(-0.024,0.024)
+            var local:=axes*Basis(Vector3.UP,spin+offset+_f(-0.083,0.083))*Basis(Vector3.RIGHT,lift)
+            var s:=scale_v*_f(0.81,1.16)*(1.0-0.18*pow(f,5.0))
+            var thickness:=seam*_f(0.44,1.63)
+            var h:=thickness*scale_v/s*_f(1.02,1.22)
             _start(origin+drift*scale_v,local,s,h)
             var low:=PackedVector3Array()
             var high:=PackedVector3Array()
             for v in profile:
-                var edge:=v*_f(0.946,1.042)
+                var edge:=v*_f(0.911,1.058)
                 low.append(edge)
                 high.append(edge*0.981+Vector3.UP*h)
             var tint:=Color(body_tone+_f(-0.075,0.092),1.0,0.0,0.42+0.57*f)
@@ -148,13 +157,13 @@ func _books(p: Vector3,r: float) -> void:
             _band(low,high,tint)
             tint.b=1.0
             _lid(high,Vector3.UP,tint)
-            origin+=axes.y*seam*scale_v
+            origin+=axes.y*thickness*scale_v
         _bed.shade(base,scale_v*1.54,0.83)
 
 func _schorl(p: Vector3, r: float, length: float) -> void:
     var side:=1.0 if p.x>0 else -1.0
     var az:=_f(0.05,0.63)
-    var number:=_rng.randi_range(3,7)
+    var number:=_rng.randi_range(4,8)
     for j in number:
         var base:=p
         var s:=r
@@ -178,7 +187,7 @@ func _schorl(p: Vector3, r: float, length: float) -> void:
         var bite:=_f(-0.28,0.28)
         for i in 18:
             var a:=i*TAU/18.0
-            var v:=Vector3(cos(a),0,sin(a))*(0.882+0.124*cos(3*a)+_f(-0.026,0.026))
+            var v:=Vector3(cos(a),0,sin(a))*(0.872+0.112*cos(3*a)+_f(-0.043,0.043))
             low.append(v*_f(0.98,1.054))
             ridge.append(v+Vector3.UP*(unit-tip+bite*v.x))
             point.append(v*0.67+Vector3.UP*(unit+bite*v.x*0.67))
