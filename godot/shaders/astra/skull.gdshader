@@ -7,6 +7,8 @@ uniform int kind;
 uniform vec3 offset;
 uniform float age;
 uniform vec3 fault;
+uniform vec4 orbit;
+uniform mat3 to_scan;
 uniform int echo;
 uniform vec3 heart;
 varying vec3 local_eye;
@@ -46,6 +48,20 @@ vec3 studio(vec3 r, float rough) {
 vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     // A deeply recessed back wall sees only the warm indirect light.
     if (attr.r < 0.045) return vec3(0.005,0.003,0.004);
+    // A lateral view can see through both orbits on thin bird scans.
+    // Recess the opposite wall in shadow, switching sides with the viewer.
+    if (orbit.w>0.0) {
+        vec3 q = to_scan*site;
+        vec3 look = to_scan*normalize(local_eye);
+        float side = look.x;
+        float depth = orbit.x-sign(side)*q.x;
+        vec2 mouth = q.yz+look.yz*max(0.0,depth)/max(0.22,abs(side));
+        float radius = min(length(mouth-orbit.yz),length(q.yz-orbit.yz))/orbit.w;
+        float near_wall = smoothstep(0.31,1.04,sign(side)*q.x/orbit.x);
+        float cavity = (1.0-smoothstep(1.13,1.57,radius))*(1.0-near_wall)*smoothstep(0.23,0.67,abs(side));
+        if (cavity>0.98) return vec3(0.004,0.002,0.007);
+        attr.r *= 1.0-cavity;
+    }
     float sky = attr.r;
     float ridge = attr.g;
     float root = attr.b;

@@ -13,8 +13,8 @@ const BROW := {
     "":[0.64,0.105,0.31], "wolf":[0.37,-0.23,0.23], "raven":[0.25,-0.45,0.17],
     "triceratops":[0.29,-0.58,0.39], "deer":[0.63,0.08,0.235],
     "bear":[0.39,-0.32,0.31], "fox":[0.34,-0.32,0.23], "alligator":[0.18,-0.47,0.24],
-    "trex":[0.52,-0.29,0.33], "spoonbill":[0.25,-0.56,0.135],
-    "hornbill":[0.23,-0.50,0.16], "horse":[0.39,-0.40,0.18], "lion":[0.30,-0.22,0.32]
+    "trex":[0.52,-0.29,0.33], "spoonbill":[-0.034,-0.56,0.105],
+    "hornbill":[0.26,-0.36,0.13], "horse":[0.39,-0.40,0.18], "lion":[0.30,-0.22,0.32]
 }
 
 var crust := {}
@@ -56,7 +56,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     width = b[2]
     crown = Vector3(0,b[0],b[1])
     size_k = _f(0.90,1.15)
-    if g.beast in ["raven","hornbill","spoonbill"]: size_k *= 0.69
+    if g.beast in ["raven","hornbill","spoonbill"]: size_k *= 0.76
     if g.maw: size_k *= 0.74
     if g.beast in ["ram","mouflon","longhorn","musk_ox"]: size_k *= 0.81
     match g.form:
@@ -64,6 +64,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "seam": _seam()
         "twins": _twins()
         "halo": _halo()
+    if g.beast in ["raven","hornbill","spoonbill"]: _bill()
     if g.iris: _sockets()
     if g.maw: _mouth()
     if parts.has("horns"): _antlers()
@@ -146,6 +147,13 @@ func _seam() -> void:
             "wolf":
                 place = Vector3(hand*(0.16+t*0.09),0.34-0.22*t*t,-0.27+0.46*t)
                 dir = Vector3(hand*0.49,0.90,-0.62+0.31*t)
+            "spoonbill":
+                place = Vector3(0.044*t*hand,-0.044+0.12*t,-0.41+0.32*t)
+                dir = Vector3(0.21*hand,1.0,-0.84)
+                size *= 1.0-0.47*maxf(t,0.0)
+            "hornbill":
+                place = Vector3(0.035*hand,0.38-0.53*t*t*0.21,-0.04+0.38*t)
+                dir = Vector3(0.40*hand,1.0,-0.46+t*0.65)
             "raven":
                 place = Vector3(hand*(0.074+0.048*t),0.23-0.12*t*t,-0.39+0.56*t)
                 dir = Vector3(hand*0.21,1,-0.91)
@@ -159,7 +167,7 @@ func _plume() -> void:
         var t := j/7.0
         var p := crown+Vector3(hand*width*(0.20+0.41*t),-0.17*t*t,0.23*t-0.085)
         var dir := Vector3(hand*(0.36-t*0.46+_f(-0.3,0.3)),1.0,-sweep+1.49*t)
-        if g.beast=="raven":
+        if g.beast in ["raven","spoonbill"]:
             dir = Vector3(hand*(0.21+_f(-0.2,0.2)),0.61+0.71*t,-1.34+t)
             p.z += 0.13*t
         if g.beast=="triceratops":
@@ -193,7 +201,7 @@ func _halo() -> void:
     var centre := crown
     if g.beast=="deer": centre.z = -0.084
     if g.beast=="spoonbill": centre.y = -0.025
-    if g.beast=="hornbill": centre += Vector3(0,0.08,0.15)
+    if g.beast=="hornbill": centre += Vector3(0,0.04,0.06)
     for j in range(-9,9):
         var a := (j+_f(-0.13,0.13))*TAU/18.0
         var side := sin(a)
@@ -212,17 +220,48 @@ func _halo() -> void:
         var gem := _brush("cranium",q,dir,r,h,13,0.88)
         if j==0: lead.form = gem
 
+# Secondary mineral front running out along the beak. On the spoonbill
+# it flares again at the distal paddle. On the hornbill it rolls over
+# the casque, leaving the hooked cutting edge free.
+func _bill() -> void:
+    for j in 14:
+        var t := j/13.0
+        var q: Vector3
+        var dir: Vector3
+        var r := _f(0.024,0.046)*(1.08-0.64*t)
+        match g.beast:
+            "spoonbill":
+                var z := lerpf(-0.31,0.62,t)
+                var rim := smoothstep(0.51,0.91,t)
+                q = Vector3(hand*(0.07+0.101*rim),-0.034+0.37*t*t,z)
+                dir = Vector3(0.47*hand,0.88,-0.53)
+                if j in [5,6,7]: continue
+                r *= 0.68+0.94*rim
+            "hornbill":
+                var z := lerpf(-0.39,0.34,t)
+                q = Vector3(0.087*hand*sin(5.1*t),0.34-0.67*z*z,z)
+                dir = Vector3(hand*cos(4.0*t),0.83,0.34)
+                r *= 0.83 if g.form=="seam" else 1.31
+            _:
+                q = Vector3(0.084*hand*(1.0-t),0.19+0.073*t,-0.17+0.48*t)
+                dir = Vector3(0.35*hand,0.83,-0.79)
+                r *= 0.56 if g.form=="seam" else 0.83
+        _brush("cranium",q,dir,r,r*_f(1.7,3.3),7,0.77)
+
 func _sockets() -> void:
     var a: Array = lm.get("eye_front",[0.18,0.066,0.50])
     var b: Array = lm.get("eye_deep",[0.18,0.067,0.37])
     var eye_r := float(lm.get("eye_r",0.116))
     var bird: bool = g.beast in ["raven","hornbill","spoonbill"]
-    if bird: eye_r *= 0.80
+    if bird: eye_r *= 0.73
     for s: float in [hand,-hand]:
         var front := Vector3(s*a[0],a[1],a[2])
         var deep := Vector3(s*b[0],b[1],b[2])
         var dir := (front-deep).normalized()
         deep = front-dir*minf(0.14,deep.distance_to(front))
+        if bird:
+            deep = front-dir*eye_r*0.55+Vector3.FORWARD*eye_r*0.68
+            dir = (dir+Vector3.BACK*0.49).normalized()
         var gem := _brush("cranium",deep,dir,eye_r*0.58,eye_r*1.44,21,1.18)
         if s == hand: lead.iris = gem
         for i in 10:

@@ -62,7 +62,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.beast in ["mouflon","ram"]: yaw = 0.46
     if g.beast == "triceratops": yaw = 0.88
     if g.beast == "wolf": yaw = 0.89
-    if g.beast == "raven": yaw = 1.13
+    if g.beast in ["raven","spoonbill","hornbill"]: yaw = 1.04
     if g.form == "twins": yaw *= 0.77 if g.beast in ["wolf","triceratops","raven"] else 0.48
     if g.form == "halo": yaw *= 0.91 if g.beast=="raven" else 0.70
     if g.maw: yaw = 1.10 if g.beast != "wolf" else 0.93
@@ -79,6 +79,10 @@ func _make(sd: int, g: Dictionary) -> Node3D:
             jaw.normals[i] = opened*jaw.normals[i]
     light = load(Scan.LIGHT).get_meta("scan_"+g.beast)
     material.shader = load("res://shaders/astra/skull.gdshader")
+    if g.beast in ["raven","spoonbill","hornbill"]:
+        var eye: Array = lm.eye_front
+        material.set_shader_parameter("orbit",Vector4(eye[0],eye[1],eye[2],lm.eye_r))
+        material.set_shader_parameter("to_scan",pose.transposed())
     material.set_shader_parameter("pattern",load("res://assets/astra/skull_fields.png"))
     material.set_shader_parameter("kind",maxi(0,SKINS.find(g.skin)))
     material.set_shader_parameter("offset",Vector3(r.randf(),r.randf(),r.randf()))
