@@ -142,7 +142,6 @@ var _bar: Control
 var _step_l: Label
 var _group_l: Label
 var _say: Label
-var _chips_l: Label
 var _flow_l: Label
 var _hint: Label
 
@@ -187,7 +186,6 @@ var _machine: Node3D
 var _disc_node: Node3D
 var _fly_node: Node3D
 var _painted := false
-var _pill: Control
 var _plate: Control
 var _rays: Control
 var _diag: Control
@@ -211,12 +209,14 @@ var _choosing := true
 var _disc_fx: Array = []
 var _spin_a := 0.0
 var _wet := 0.0
+var _patterns := {}
 var _tiles := {}            # cut id -> its tile
 var _bgt: TextureRect
 var _zoom := 1.0
 var _choose_ui: Array[Control] = []
 var _cut_ui: Array[Control] = []
 var _desc: Label
+var _choice: Label
 
 static func can_cut(s: Dictionary) -> bool:
 	if s.get("cut", "") != "" or s.get("gulp", false) or s.get("legend", false): return false
@@ -428,15 +428,16 @@ func _ready() -> void:
 	# a dark plate under the header and the facet map (the painted shelves behind are busy)
 	var plate := Panel.new()
 	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color(0.04, 0.04, 0.05, 0.8)
+	pst.bg_color = Color("#151920f5")
 	pst.border_color = Color(0.62, 0.48, 0.26, 0.9)
 	pst.set_border_width_all(2)
 	pst.set_corner_radius_all(12)
 	pst.shadow_color = Color(0, 0, 0, 0.45)
 	pst.shadow_size = 6
 	plate.add_theme_stylebox_override("panel", pst)
-	plate.position = Vector2(vs.x * 0.5 - 118, 36)
-	plate.size = Vector2(236, 160)
+	plate.position = Vector2(vs.x * 0.5 - 147, 36)
+	plate.size = Vector2(294, 198)
+	plate.draw.connect(_trim.bind(plate))
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(plate)
 	_plate = plate
@@ -453,58 +454,50 @@ func _ready() -> void:
 	head.add_child(sub)
 	_root.add_child(head)
 	var x := Reveal.thin_close()
-	x.position = Vector2(vs.x - 48, 44)
+	x.position = Vector2(vs.x - 46, 44)
 	x.pressed.connect(_close_pressed)
 	_root.add_child(x)
 	# the facet map: the gem from above (the crown) and from below (the pavilion), filling in as it is cut
 	_diag = Control.new()
-	_diag.position = Vector2(vs.x * 0.5 - 80, 104)
-	_diag.size = Vector2(160, 70)
+	_diag.position = Vector2(vs.x * 0.5 - 132, 108)
+	_diag.size = Vector2(264, 88)
 	_diag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_diag.draw.connect(_draw_diag)
 	_root.add_child(_diag)
 	# turn arrows either side of the stone
 	for side in [-1, 1]:
-		var ar := Kit.label("‹" if side < 0 else "›", 54, UI.display, Kit.AMBER)
+		var ar := Kit.label("‹" if side < 0 else "›", 44, UI.display, Kit.AMBER)
 		ar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ar.size = Vector2(44, 70)
-		ar.position = Vector2(14 if side < 0 else vs.x - 58, vs.y * 0.36)
+		ar.position = Vector2(3 if side < 0 else vs.x - 116, vs.y * 0.48)
 		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ar.add_theme_constant_override("outline_size", 6)
 		ar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		_root.add_child(ar)
 		_arrows.append(ar)
-	# the bottom: the kit's slate panel with the work on it
-	# what is being cut and the chips left: a small dark plate under the header, over the scene
-	var pill := Panel.new()
-	var pls := pst.duplicate() as StyleBoxFlat
-	pls.set_corner_radius_all(10)
-	pill.add_theme_stylebox_override("panel", pls)
-	pill.position = Vector2(vs.x * 0.5 - 118, 202)
-	pill.size = Vector2(236, 54)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(pill)
-	_pill = pill
-	_group_l = _line(206, 14, Kit.AMBER)
+	_group_l = _line(197, 15, Kit.AMBER)
 	_group_l.add_theme_font_override("font", UI.display)
-	_step_l = _line(-200, 1, Kit.DIM)
+	_step_l = _line(131, 18, Kit.CREAM)
+	_step_l.add_theme_font_override("font", UI.display)
 	_chips_c = Control.new()
-	_chips_c.position = Vector2(vs.x * 0.5 - 30, 228)
+	_chips_c.position = Vector2(vs.x * 0.5 - 50, 163)
 	_chips_c.size = Vector2(100, 22)
 	_chips_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chips_c.draw.connect(_draw_chips)
 	_root.add_child(_chips_c)
-	_flow_l = _line(262, 14, Color("#ffd36a"))
+	_flow_l = _line(239, 14, Color("#ffd36a"))
 	# the gauge: an upright brass bar beside the stone, over the scene
 	_bar = Control.new()
-	_bar.position = Vector2(vs.x - 60, vs.y * 0.36)
-	_bar.size = Vector2(34, vs.y * 0.34)
+	_bar.position = Vector2(vs.x - 62, vs.y * 0.335)
+	_bar.size = Vector2(38, vs.y * 0.38)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
 	_say = _line(-300, 1, Kit.CREAM)
-	_chips_l = _line(-100, 1, Kit.DIM)
-	_hint = _line(vs.y - 34, 12, Kit.CREAM)
+	_hint = _line(vs.y - 58, 13, Kit.CREAM)
+	_hint.size.y = 32
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hint.add_theme_stylebox_override("normal", _inset(Color("#0c0e13da"), Color("#976939"), 5))
 	_hum_start()
 	_rough = rough_of(String(stone.sid), int(stone.get("id", 1)))
 	# the stone hangs high enough that no turn of it ever dips a corner into the steel (its farthest point from its
@@ -523,7 +516,7 @@ func _ready() -> void:
 		_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_scene_root().add_child(_shade)
 	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
-	_cut_ui = [_diag, _pill, _bar, _flow_l, _chips_c, _group_l]
+	_cut_ui = [_diag, _step_l, _bar, _flow_l, _chips_c, _group_l]
 	_build_choose()
 	_apply_cut("brilliant")
 	_set_mode(true)
@@ -824,15 +817,15 @@ func _next_step() -> void:
 	_zone_c = _rng.randf_range(_zone_w * 0.5 + 0.06, 1.0 - _zone_w * 0.5 - 0.06)
 	var r := _rng.randf()
 	_auto_at = 0.1 if r < auto else (0.7 if r < auto + (1.0 - auto) * 0.8 else 1.3)
-	_group_l.text = "%s · %d left · %d/%d" % [String(_groups[_g][0]), _left.size(), _done_n + 1, _total]
-	_step_l.text = "Facet %d of %d" % [_done_n + 1, _total]
-	_chips_l.text = "Chips: " + "● ".repeat(_chips) + "○ ".repeat(CHIPS - _chips)
+	_group_l.text = String(_groups[_g][0])
+	if _left.size() > 1: _group_l.text += "  ·  %d left" % _left.size()
+	_step_l.text = "%d / %d" % [_done_n + 1, _total]
 	var extra := []
 	if _sym: extra.append("Symmetry: easier")
 	if _flow > 0: extra.append("FLOW ×%d" % _flow)
 	elif _streak > 0: extra.append("Perfect streak %d / %d" % [_streak, FLOW_AT])
 	_flow_l.text = " · ".join(extra)
-	_hint.text = ("Drag to turn the stone · " if _left.size() > 1 else "") + "Tap when the needle is in the green"
+	_hint.text = ("Drag to turn  ·  " if _left.size() > 1 else "") + ("Tap inside the gold" if _flow > 0 else "Tap in green  ·  Gold is perfect")
 	_busy = false
 	_push_planes()
 
@@ -1162,6 +1155,7 @@ func _hit() -> void:
 		_shake = 1.0
 		_chip_at.append(_facing(_g, _cur))
 	_scores.append(score)
+	_flow_l.text = ""
 	if _flow > 0: _flow -= 1
 	if _streak >= FLOW_AT and _flow == 0:
 		_flow = FLOW_STEPS
@@ -1369,44 +1363,78 @@ func _draw_dust() -> void:
 			_dust.draw_line(p - tail, p, Color(_bar_col, life), r, true)
 			_dust.draw_circle(p, r, Color(1, 1, 0.94, life))
 
-## the gauge: a brass-rimmed slate track, the zone glowing (gold in Flow), its Perfect middle bright, a brass needle
+## Enamel inset with a rolled metal lip and slotted screws. Drawn with
+## the normal UI material, including the line work on the gauge.
+func _inset(bg: Color, rim: Color, radius: int, width := 1) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = rim
+	st.set_border_width_all(width)
+	st.set_corner_radius_all(radius)
+	return st
+
+func _screw(node: Control, c: Vector2, r: float) -> void:
+	node.draw_circle(c, r + 1.0, Color("#251a14"))
+	node.draw_circle(c, r, Color("#bd854b"))
+	node.draw_arc(c, r - 0.6, PI, TAU, 12, Color("#ffde93"), 1.0, true)
+	var d := Vector2(0.65, -0.46) * r
+	node.draw_line(c - d, c + d, Color("#47291b"), 1.25, true)
+
+func _trim(node: Control) -> void:
+	var box := Rect2(Vector2.ZERO, node.size)
+	node.draw_style_box(_inset(Color.TRANSPARENT, Color("#745334"), 9), box.grow(-4))
+	for x in [12.0, node.size.x - 12.0]:
+		for y in [12.0, node.size.y - 12.0]: _screw(node, Vector2(x, y), 2.6)
+
 func _draw_bar() -> void:
 	if _over: return
-	var sz := _bar.size
-	var tr := StyleBoxFlat.new()
-	tr.bg_color = Color(0.05, 0.055, 0.065, 0.92)
-	tr.border_color = Color(0.62, 0.48, 0.26)
-	tr.set_border_width_all(2)
-	tr.set_corner_radius_all(10)
-	tr.shadow_color = Color(0, 0, 0, 0.55)
+	var box := Rect2(Vector2.ZERO, _bar.size)
+	var w := box.size.x
+	var h := box.size.y
+	var tr := _inset(Color("#754524"), Color("#301b12"), 11, 2)
+	tr.shadow_color = Color(0,0,0,0.5)
 	tr.shadow_size = 5
-	_bar.draw_style_box(tr, Rect2(Vector2.ZERO, sz))
-	# along the bar from the bottom up
-	var L := sz.y - 8.0
-	var y0 := sz.y - 4.0
-	var zc := y0 - _zone_c * L
-	var zw := _zone_w * L
-	var zcol := Color(0.95, 0.72, 0.25) if _flow > 0 else Color(0.27, 0.72, 0.38)
-	for k in 3:
-		var g := zw * (1.0 + 0.35 * (3 - k))
-		_bar.draw_rect(Rect2(5, zc - g * 0.5, sz.x - 10, g), Color(zcol, 0.07))
-	var zs := StyleBoxFlat.new()
-	zs.bg_color = Color(zcol, 0.85)
-	zs.set_corner_radius_all(4)
-	_bar.draw_style_box(zs, Rect2(6, zc - zw * 0.5, sz.x - 12, zw))
-	var ps := StyleBoxFlat.new()
-	var sh := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.01)
-	ps.bg_color = Color(1.0, 0.92 * sh, 0.6 * sh)
-	ps.set_corner_radius_all(3)
-	var pw := zw * PERFECT
-	_bar.draw_style_box(ps, Rect2(6, zc - pw * 0.5, sz.x - 12, pw))
+	_bar.draw_style_box(tr, box)
+	_bar.draw_style_box(_inset(Color("#1b1715"), Color("#ecc27b"), 9), box.grow(-2))
+	for side in [0.0, w - 6.0]:
+		_bar.draw_rect(Rect2(side + 2, 10, 4, h - 20), Color("#aa7343"))
+		_bar.draw_rect(Rect2(side + 3, 10, 1, h - 20), Color("#f9d895"))
+	var length := h - 32.0
+	var bottom := h - 16.0
+	var zc := bottom - _zone_c * length
+	var zw := _zone_w * length
+	var zone := Color("#edac2b") if _flow > 0 else Color("#32ce8c")
+	_bar.draw_rect(Rect2(7, 12, w - 14, h - 24), Color("#10171c"))
+	_bar.draw_rect(Rect2(12, 12, 4, h - 24), Color("#222b31"))
+	for y in [8.0, h - 8.0]: _screw(_bar, Vector2(w * 0.5, y), 3.9)
+	var green := Rect2(7, zc - zw * 0.5, w - 14, zw)
+	_bar.draw_style_box(_inset(zone.darkened(0.26), zone.lightened(0.5), 2), green)
+	_bar.draw_rect(green.grow(-2), Color(zone, 0.54))
+	var ph := zw * PERFECT
+	var center := Rect2(7, zc - ph * 0.5, w - 14, ph)
+	_bar.draw_rect(center, Color("#ffbe46"))
+	_bar.draw_rect(center.grow(-1), Color("#fff1ac"))
+	for i in 41:
+		var y := bottom - i * length / 40.0
+		var tick := 5 if i % 5 == 0 else 2
+		var ink := Color("#322119") if absf(y - zc) < zw * 0.5 else Color("#c4a478")
+		for x in [7, w - 7 - tick]:
+			_bar.draw_rect(Rect2(x, y - 0.5, tick, 1), ink)
+	for x in [4.0, w - 4.0]:
+		_bar.draw_line(Vector2(x, green.position.y), Vector2(x, green.end.y), zone.lightened(0.28), 2.0)
 	if _bar_flash > 0.0:
-		_bar.draw_rect(Rect2(Vector2(4, 4), sz - Vector2(8, 8)), Color(_bar_col, 0.35 * _bar_flash))
-	var y := y0 - (_hit_mark if _busy else _mark) * L
-	var brass := Color(0.95, 0.78, 0.45)
-	_bar.draw_rect(Rect2(2, y - 1.5, sz.x - 4, 3), brass)
-	_bar.draw_colored_polygon(PackedVector2Array([Vector2(-8, y - 7), Vector2(-8, y + 7), Vector2(3, y)]), brass)
-	_bar.draw_colored_polygon(PackedVector2Array([Vector2(sz.x + 8, y - 7), Vector2(sz.x + 8, y + 7), Vector2(sz.x - 3, y)]), brass)
+		_bar.draw_rect(Rect2(7, 12, w - 14, h - 24), Color(_bar_col, 0.35 * _bar_flash))
+	var y := bottom - (_hit_mark if _busy else _mark) * length
+	var needle := _bar_col if _busy else Color("#ffe39d")
+	_bar.draw_rect(Rect2(1, y - 2, w - 2, 4), Color("#301607"))
+	_bar.draw_rect(Rect2(1, y - 0.9, w - 2, 1.8), Color.WHITE)
+	for side in [-1, 1]:
+		var tip := Vector2(8 if side == -1 else w - 8, y)
+		var rear := tip + Vector2(17 * side, 0)
+		var pts := PackedVector2Array([tip, rear - Vector2(0, 8), rear + Vector2(0, 8)])
+		_bar.draw_colored_polygon(pts, needle)
+		_bar.draw_colored_polygon(PackedVector2Array([tip, rear, pts[2]]), needle.darkened(0.32))
+		_bar.draw_polyline(pts + PackedVector2Array([tip]), Color("#382215"), 1.2, true)
 
 ## the chips left: three small gems; a lost one cracked dark red
 func _draw_chips() -> void:
@@ -1421,7 +1449,9 @@ func _draw_chips() -> void:
 		if lost:
 			_chips_c.draw_line(c + Vector2(-3, -6), c + Vector2(2, 0), Color(0.05, 0.02, 0.02), 1.5)
 			_chips_c.draw_line(c + Vector2(2, 0), c + Vector2(-1, 6), Color(0.05, 0.02, 0.02), 1.5)
-	_chips_c.draw_string(UI.body, Vector2(-46, 16), "Chips", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Kit.DIM)
+		if not lost:
+			_chips_c.draw_colored_polygon(PackedVector2Array([pts[0],pts[1],c,pts[3]]), col.lightened(0.55))
+			_chips_c.draw_colored_polygon(PackedVector2Array([pts[2],pts[1],c]), col.darkened(0.36))
 
 func _gem_col() -> Color:
 	if not _mat: return Color.WHITE
@@ -1459,19 +1489,27 @@ func _plane_state() -> Dictionary:
 	for g in _groups.size():
 		for si in (_groups[g][1] as Array).size():
 			var done := g < _g or (g == _g and not (si in _left))
-			var cur := g == _g and si == _cur and not _over
+			var cur := g == _g and si == _cur and not _over and not _busy
 			for p in (_groups[g][1][si] as Array):
 				st[int(p)] = 2 if cur else (1 if (done or _over) else 0)
 	return st
 
+func _map_color(state: int, plane: int, gem: Color, pulse: float) -> Color:
+	if state == 0: return Color("#292930")
+	if state == 1: return gem.darkened(0.24).lerp(gem.lightened(0.42), sin(plane * 13.31) * 0.5 + 0.5)
+	return Color("#ffb444").lerp(Color.WHITE, pulse)
+
 func _draw_diag() -> void:
 	var st := _plane_state()
 	var r := 30.0
-	var centres := [Vector2(40, 35), Vector2(120, 35)]
+	var centres := [Vector2(42, 35), Vector2(222, 35)]
+	_diag.draw_string(UI.display, Vector2(78, 20), String(GemCuts.info(_cut)[1]), HORIZONTAL_ALIGNMENT_CENTER, 108, 13, Kit.AMBER)
 	var gem := _gem_col()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	for c in centres:
-		_diag.draw_circle(c, r + 3, Color(0.05, 0.05, 0.06, 0.85))
+		_diag.draw_circle(c, r + 4, Color("#0a0c11"))
+		_diag.draw_arc(c, r + 5, 0, TAU, 56, Color("#805f3d"), 1.0, true)
+		_diag.draw_arc(c, r + 5, -PI * 0.5, -PI * 0.5 + TAU * _done_n / maxf(_total, 1), 56, Kit.AMBER, 1.6, true)
 	var m := _map()
 	for pl in m:
 		var side: int = m[pl][0]
@@ -1480,11 +1518,12 @@ func _draw_diag() -> void:
 		if side != 2 and tris.size() >= 3:
 			var poly := PackedVector2Array()
 			for q in tris: poly.append(centres[side] + q * r)
-			var colp := Color(0.16, 0.16, 0.18) if s == 0 else (gem.lightened(0.15) if s == 1 else Color(1, 0.95, 0.8).lerp(gem, 0.3 * pulse))
+			var colp := _map_color(s, pl, gem, pulse)
+			if Geometry2D.triangulate_polygon(poly).is_empty(): continue
 			_diag.draw_colored_polygon(poly, colp)
 			_diag.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0.7, 0.55, 0.3, 0.45), 1.0, true)
 			continue
-		var col := Color(0.16, 0.16, 0.18) if s == 0 else (gem.lightened(0.15) if s == 1 else Color(1, 0.95, 0.8).lerp(gem, 0.3 * pulse))
+		var col := _map_color(s, pl, gem, pulse)
 		if side == 2:
 			# the girdle: a band round the crown's map
 			var band := PackedVector2Array()
@@ -1641,7 +1680,8 @@ func _finish(cracked: bool) -> void:
 	Sfx.buzz(120)
 	_bar.visible = false
 	_chips_c.visible = false
-	_diag.queue_redraw()
+	_diag.hide()
+	_plate.size.y = 78
 	_flow_l.text = ""
 	_hint.text = ""
 	_say.text = ""
@@ -1661,7 +1701,7 @@ func _finish(cracked: bool) -> void:
 	fp.size = Vector2(vs.x - 48, vs.y - y - 20)
 	fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(fp)
-	if _pill: _pill.visible = false
+	_step_l.hide()
 	_root.move_child(_group_l, -1)
 	_root.move_child(_flow_l, -1)
 	_group_l.position.y = y + 12
@@ -1743,6 +1783,7 @@ func _apply_cut(id: String) -> void:
 	if _desc:
 		var inf := GemCuts.info(id)
 		_desc.text = String(inf[4])
+		_choice.text = "%s  ·  %d steps  ·  %s" % [inf[1], _total, ["Easy", "Medium", "Hard"][int(inf[2])-1]]
 	_push_planes()
 
 ## the carats a cut keeps of this rough (its volume in it against the round brilliant's at size 1)
@@ -1761,6 +1802,7 @@ func _build_choose() -> void:
 	_choose_ui.append(grid)
 	for c in GemCuts.LIST:
 		var id: String = c[0]
+		_patterns[id] = GemCuts.faces(GemCuts.make(id).planes)
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(112, 104)
 		b.focus_mode = Control.FOCUS_NONE
@@ -1773,72 +1815,86 @@ func _build_choose() -> void:
 		_tiles[id] = b
 	# what the chosen cut is, and the button to begin
 	var back := Panel.new()
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color(0.04, 0.04, 0.05, 0.82)
-	bs.border_color = Color(0.62, 0.48, 0.26, 0.9)
-	bs.set_border_width_all(2)
-	bs.set_corner_radius_all(12)
-	back.add_theme_stylebox_override("panel", bs)
-	back.position = Vector2(24, vs.y - 118)
-	back.size = Vector2(vs.x - 48, 108)
+	back.add_theme_stylebox_override("panel", _inset(Color("#12161cf5"), Color("#b58a54"), 13, 2))
+	back.draw.connect(_trim.bind(back))
+	back.position = Vector2(18, vs.y - 164)
+	back.size = Vector2(vs.x - 36, 144)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(back)
 	_choose_ui.append(back)
-	_desc = _line(vs.y - 112, 12, Kit.CREAM)
+	_choice = _line(vs.y - 149, 15, Kit.AMBER)
+	_choice.add_theme_font_override("font", UI.display)
+	_choose_ui.append(_choice)
+	_desc = _line(vs.y - 120, 13, Kit.CREAM)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.position.x = 40
 	_desc.size = Vector2(vs.x - 80, 34)
 	_choose_ui.append(_desc)
 	var go := Ov.btn("Cut", "green", _start_cutting)
-	go.position = Vector2(vs.x * 0.5 - 80, vs.y - 66)
+	go.position = Vector2(vs.x * 0.5 - 80, vs.y - 83)
 	go.size = Vector2(160, 46)
 	_root.add_child(go)
 	_choose_ui.append(go)
-	var tip := _line(vs.y - 146, 11, Kit.CREAM)
-	tip.text = "Drag to turn the rough · the white line: the cut in it"
+	var tip := _line(vs.y - 198, 12, Kit.CREAM)
+	tip.text = "Drag to turn the rough  ·  Outline shows the cut"
 	_choose_ui.append(tip)
 
 ## a tile: the cut's outline from above (its table inside), its name, the carats it keeps of this rough, its
 ## difficulty, and its price against the brilliant
 func _draw_tile(b: Button, id: String) -> void:
 	var on := id == _cut
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.05, 0.06, 0.86) if not on else Color(0.12, 0.1, 0.06, 0.92)
-	st.border_color = Color(0.95, 0.78, 0.45) if on else Color(0.55, 0.43, 0.25, 0.8)
-	st.set_border_width_all(3 if on else 1)
-	st.set_corner_radius_all(10)
-	b.draw_style_box(st, Rect2(Vector2.ZERO, b.size))
-	var fs := GemCuts.faces(GemCuts.make(id).planes)
+	var edge := Color("#ffda8c") if on else Color("#996c40")
+	var panel := _inset(Color("#33241cfa") if on else Color("#13171ef5"), edge, 10, 2 if on else 1)
+	panel.shadow_color = Color(0,0,0,0.42)
+	panel.shadow_size = 3
+	var box := Rect2(Vector2.ZERO, b.size)
+	b.draw_style_box(panel, box)
+	if on:
+		b.draw_style_box(_inset(Color.TRANSPARENT, Color("#b68747"), 7), box.grow(-4))
+		_screw(b, Vector2(13,13), 3.2)
+		_screw(b, Vector2(b.size.x - 13,13), 3.2)
+	var fs: Array = _patterns[id]
 	var pts := PackedVector2Array()
-	var reach := 0.01
 	for f: PackedVector3Array in fs:
-		for p in f:
-			pts.append(Vector2(p.x, p.z))
-			reach = maxf(reach, Vector2(p.x, p.z).length())
+		for p in f: pts.append(Vector2(p.x, p.z))
 	var hull := Geometry2D.convex_hull(pts)
-	var c := Vector2(b.size.x * 0.5, 34)
-	var k := 22.0 / reach
+	var bounds := Rect2(hull[0],Vector2.ZERO)
+	for p in hull: bounds = bounds.expand(p)
+	var k := minf(64.0 / bounds.size.x, 44.0 / bounds.size.y)
+	var c := Vector2(b.size.x * 0.5, 31) - bounds.get_center() * k
 	var gem := _gem_col()
-	var poly := PackedVector2Array()
-	for p in hull: poly.append(c + p * k)
-	if poly.size() >= 3:
-		b.draw_colored_polygon(poly, Color(gem.lightened(0.1), 0.85))
-		# the crown's facets as lines (faces facing up)
-		for f: PackedVector3Array in fs:
+	var outline := PackedVector2Array()
+	for p in hull: outline.append(c + p * k)
+	b.draw_polyline(outline, Color("#07080e"), 5.0, true)
+	# Look into the pavilion through the table. The crown catches
+	# alternating white, body-colour and deep violet reflections.
+	for layer in 2:
+		for i in fs.size():
+			var f: PackedVector3Array = fs[i]
 			if f.size() < 3: continue
-			var n := (f[1] - f[0]).cross(f[2] - f[0])
-			if absf(n.normalized().y) < 0.1: continue
-			var line := PackedVector2Array()
-			for p in f: line.append(c + Vector2(p.x, p.z) * k)
-			line.append(line[0])
-			b.draw_polyline(line, Color(0.25, 0.2, 0.15, 0.55), 1.0, true)
-		b.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0.95, 0.8, 0.5), 1.5, true)
+			var n := (f[2] - f[0]).cross(f[1] - f[0]).normalized()
+			if absf(n.y) < 0.08 or (n.y > 0) != (layer == 1): continue
+			var poly := PackedVector2Array()
+			for p in f: poly.append(c + Vector2(p.x, p.z) * k)
+			var value := 0.5 + 0.5 * sin(i * 19.721 + n.x * 4.0)
+			var shade := gem.darkened(0.78).lerp(gem.lightened(0.45), value)
+			if layer == 1 and n.y > 0.999: shade = Color(gem.lightened(0.23), 0.14)
+			if Geometry2D.triangulate_polygon(poly).is_empty(): continue
+			b.draw_colored_polygon(poly, shade)
+			b.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(1.0, 0.96, 0.92, 0.32), 0.6, true)
+	b.draw_polyline(outline, gem.lightened(0.6), 1.1, true)
+	var glint := outline[0]
+	for p in outline:
+		if p.x + p.y < glint.x + glint.y: glint = p
+	for axis in [Vector2.RIGHT, Vector2.UP]:
+		var arm: Vector2 = axis * (7.0 if on else 4.0)
+		b.draw_line(glint - arm, glint + arm, Color.WHITE, 1.0, true)
 	var inf := GemCuts.info(id)
-	b.draw_string(UI.display, Vector2(0, 72), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else Kit.CREAM)
-	b.draw_string(UI.body, Vector2(0, 88), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 11, Kit.CREAM)
+	b.draw_string(UI.display, Vector2(0, 69), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else Kit.CREAM)
+	b.draw_string(UI.body, Vector2(0, 84), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 11, Kit.CREAM)
 	for i in 3:
-		var dc := Vector2(b.size.x * 0.5 - 12 + i * 12, 97)
-		b.draw_circle(dc, 3.2, Color(1.0, 0.55, 0.3) if i < int(inf[2]) else Color(0.3, 0.28, 0.26))
+		var dc := Vector2(b.size.x * 0.5 - 12 + i * 12, 93)
+		b.draw_circle(dc, 2.5, Color(1.0, 0.55, 0.3) if i < int(inf[2]) else Color(0.3, 0.28, 0.26), true, -1.0, true)
 
 func _set_mode(choosing: bool) -> void:
 	_choosing = choosing
@@ -1846,7 +1902,7 @@ func _set_mode(choosing: bool) -> void:
 	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
 	_hint.visible = not choosing
 	# (choosing: the header plate only round the name; cutting: the facet map under it too)
-	if _plate: _plate.size.y = 78.0 if choosing else 160.0
+	if _plate: _plate.size.y = 78.0 if choosing else 198.0
 	_push_planes()
 
 ## the cut chosen: the camera closes in on the wheel (the painted workshop grows with it), and the cut begins
