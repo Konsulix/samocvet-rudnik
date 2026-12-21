@@ -112,6 +112,56 @@ class Field:
             if free: return true
         return false
 
+# Conservative XZ mask for the bed. Fill the full interval swept by
+# each convex outline in each row, including thin slivers between samples.
+class Mask:
+    const SIDE := 160
+    var origin: Vector2
+    var scale_v: float
+    var occupied := PackedByteArray()
+
+    func _init(field: Field, middle: Vector3, width: float) -> void:
+        origin=Vector2(middle.x,middle.z)-Vector2.ONE*width*0.65
+        scale_v=SIDE/(1.30*width)
+        occupied.resize(SIDE*SIDE)
+        for i in field.bounds.size():
+            var box := field.bounds[i]
+            var lo := (box.position-origin)*scale_v
+            var hi := (box.end-origin)*scale_v
+            if hi.x<0 or hi.y<0 or lo.x>=SIDE or lo.y>=SIDE: continue
+            var poly := field.outlines[i]
+            for y in range(maxi(0,floori(lo.y)),mini(SIDE,floori(hi.y)+1)):
+                var left := lo.x
+                var right := hi.x
+                if hi.x-lo.x>2 and hi.y-lo.y>2:
+                    left=INF
+                    right=-INF
+                    var a := (poly[0]-origin)*scale_v
+                    for j in range(1,poly.size()):
+                        var b := (poly[j]-origin)*scale_v
+                        if maxf(a.y,b.y)>=y and minf(a.y,b.y)<=y+1:
+                            var u := a.x
+                            var v := b.x
+                            if absf(b.y-a.y)>0.00001:
+                                var slope := (b.x-a.x)/(b.y-a.y)
+                                u=a.x+slope*(clampf(a.y,y,y+1)-a.y)
+                                v=b.x+slope*(clampf(b.y,y,y+1)-b.y)
+                            left=minf(left,minf(u,v))
+                            right=maxf(right,maxf(u,v))
+                        a=b
+                if right<left: continue
+                for x in range(maxi(0,floori(left)),mini(SIDE,floori(right)+1)):
+                    occupied[y*SIDE+x]=1
+
+    func clear(low: Vector3, high: Vector3) -> bool:
+        var a := (Vector2(low.x,low.z)-origin)*scale_v
+        var b := (Vector2(high.x,high.z)-origin)*scale_v
+        if a.x<0 or a.y<0 or b.x>=SIDE or b.y>=SIDE: return false
+        for y in range(int(a.y),int(b.y)+1):
+            for x in range(int(a.x),int(b.x)+1):
+                if occupied[y*SIDE+x]: return false
+        return true
+
 const BLOCK := 96
 var vertices := PackedVector3Array()
 var boxes: Array[AABB] = []

@@ -37,14 +37,16 @@ static func prepare(kinds: Array) -> void:
     Survey.prefetch=prefetch.bind(kinds) if Survey.crowns else Callable()
     var paths := []
     for kind: String in SpecPlants.KINDS:
-        if "moss" not in kinds and not (kind=="fern" and ("fern" in kinds or "fronds" in kinds)): continue
+        if kind=="moss" and "moss" not in kinds: continue
+        if kind=="fern" and "fern" not in kinds and "fronds" not in kinds: continue
+        if kind not in ["fern","moss"]: continue
         var pack: String = SpecPlants.KINDS[kind][0]
         var folder := "res://assets/plants/"+pack+"/"
         paths.append(folder+pack+".gltf")
         paths.append(folder+"textures/"+pack+"_diff_1k.png")
         paths.append(folder+"textures/"+pack+"_nor_gl_1k.jpg")
     if "moss" in kinds or "lichen" in kinds:
-        for suffix: String in ["diff","nrm","height"]:
+        for suffix: String in ["diff","height"]:
             paths.append("res://assets/plants/moss_bed/moss_bed_"+suffix+".png")
     ground_paths=paths
     request(paths)
@@ -55,6 +57,7 @@ var ground_scale := 1.0
 var sites := []
 var used: Array[Vector3] = []
 var rock_width := 1.0
+var rock_box := AABB()
 var span := 1.0
 const MIN_SIZE := {"flowers":0.073, "mushrooms":0.047, "fronds":0.095}
 var counts := {}
@@ -418,10 +421,11 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
     for part in root.get_children():
         if part is MeshInstance3D and part.has_meta("base"):
             var box: AABB = part.transform*part.get_aabb()
+            rock_box=box
             rock_width=maxf(box.size.x,box.size.z)
             break
     for part: PackedVector3Array in root.get_meta("life_geometry",[]): body_tris+=part.size()/3
-    if kinds.any(func(k): return k in ["fern","fronds","flowers","fungi","mushrooms"]):
+    if kinds.any(func(k): return k in ["fern","fronds","flowers","fungi","mushrooms","moss","lichen"]):
         field.collect(root)
     reserve(root)
     if sites.is_empty(): return
@@ -451,7 +455,7 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         if caps: fungi(root,sd,gs)
     if "moss" in kinds or "lichen" in kinds:
         moss=Moss.new()
-        moss.grow(root,sd,sites,rock_width,kinds,clampi((limit+floor_budget-triangles)/11000,1,6))
+        moss.grow(root,sd,rock_box,kinds,limit+floor_budget-triangles,field)
         pins.merge(moss.pins)
         if "moss" in kinds: counts.moss=moss.patches
         if "lichen" in kinds: counts.lichen=moss.lichens
