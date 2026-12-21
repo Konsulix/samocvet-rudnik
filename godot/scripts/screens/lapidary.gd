@@ -773,7 +773,7 @@ func _light_work(dt: float) -> void:
 	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
 	_bounce.light_energy = 0.027 + 0.102*strike + reveal*0.75
 	if _room:
-		if _vault: _vault.follow(_cam, flame, _elapsed)
+		if _vault: _vault.light_flame(flame, _elapsed)
 		if _over: _room.set_shader_parameter("reveal", reveal)
 
 func _build_scene() -> void:
@@ -817,7 +817,7 @@ func _build_scene() -> void:
 	_cam.fov = 50.0
 	_cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS, Vector3.UP), CAM_POS)
 	w.add_child(_cam)
-	if _vault: _vault.build(env, _room, _vp.size)
+	if _vault: _vault.build(env, _room, _vp.size, _cam)
 	_light_bench(w)
 	# The original instrument, with its feet on the new worktop.
 	if ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args()):
@@ -1860,7 +1860,20 @@ func _draw_air() -> void:
 	var focus := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
 	var span := lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus)
 	var source := Vector2(vs.x * (0.87 if _alpine else 0.25), span * (0.18 if _alpine else 0.34))
-	if _vault: source = _scr(Vault.WICK).lerp(Vector2(30, 200), focus)
+	if _vault:
+		# Project a band of dust between the chimney and the worktop.
+		# Dust near the rim moves faster than that along the shelves.
+		for i in 58:
+			var age := fposmod(_elapsed*(0.058+0.009*(i%5))+i*0.618, 1.0)
+			var travel := fposmod(i*0.427 + age*0.11, 1.0)
+			var at := Vault.WICK + Vector3(travel*1.17,0.11*sin(i*1.72)+age*0.23-0.21*travel,0.72*fposmod(i*0.81,1.0))
+			var p := _scr(at + Vector3(0.027*sin(i+6.0*age),0,0))
+			var k := sin(PI*age) * (0.54+0.46*sin(_elapsed*2.7+i*1.6))
+			var hue := Color("#ffc368")
+			if i%4 == 0:
+				_rays.draw_texture_rect(FxLayer.puff(),Rect2(p-Vector2.ONE*6,Vector2.ONE*12),false,Color(hue,k*0.54))
+			_rays.draw_circle(p,0.49+k*0.84,Color(hue,k*0.78),true,-1.0,true)
+		return
 	var hue := Color("#fff9d8") if _alpine else Color("#ffb951")
 	if _grotto: hue = Color("#56ffef")
 	for i in 29:
@@ -2237,8 +2250,8 @@ func _apply_cut(id: String) -> void:
 			"brilliant":"Round, all fire. The classic.", "oval":"Keeps more of a long crystal.",
 			"emerald":"Long, straight facets need a steady hand.",
 			"princess":"Sharp corners chip easily.", "pear":"Take care at the tip of the drop."}
-		_desc.text = captions[id] if _ledger else String(inf[4])
-		_choice.text = "%s  ·  %d steps  ·  %s" % [inf[1], _total, ["Easy", "Medium", "Hard"][int(inf[2])-1]]
+		_desc.text = captions.get(id, String(inf[4]))
+		if _choice: _choice.text = "%s  ·  %d steps  ·  %s" % [inf[1], _total, ["Easy", "Medium", "Hard"][int(inf[2])-1]]
 	_push_planes()
 
 ## the carats a cut keeps of this rough (its volume in it against the round brilliant's at size 1)
@@ -2361,9 +2374,12 @@ func _build_choose() -> void:
 			_apply_cut(id))
 		grid.add_child(b)
 		_tiles[id] = b
-	_choice = _engraved(vs.y - 388, 16, true)
-	_choice.add_theme_font_override("font", UI.display)
-	_choose_ui.append(_choice)
+	if _ledger:
+		grid.draw.connect(_ledger_head.bind(grid))
+	else:
+		_choice = _engraved(vs.y - 388, 16, true)
+		_choice.add_theme_font_override("font", UI.display)
+		_choose_ui.append(_choice)
 	_desc = _engraved(vs.y - (111 if _ledger else 128), 12 if _ledger else 13)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -2375,10 +2391,6 @@ func _build_choose() -> void:
 	var tip := _line(vs.y - 442, 12, Kit.CREAM)
 	tip.text = "Drag to turn the rough   ·   Outline shows the cut"
 	_choose_ui.append(tip)
-	if _ledger:
-		_choose_ui.erase(_choice)
-		_choice.hide()
-		grid.draw.connect(_ledger_head.bind(grid))
 
 func _ledger_head(grid: GridContainer) -> void:
 	var w := grid.size.x
