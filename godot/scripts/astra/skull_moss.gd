@@ -82,7 +82,7 @@ static func patch(root: Node3D,sd: int,moss: Moss,lichen: bool) -> void:
         moss.focus=PackedVector3Array([p])
         moss.scales=PackedFloat32Array([0.092])
         if lichen:
-            moss.lichens=moss.bed(root,0,1,SpecAccents.LICHEN[posmod(sd,SpecAccents.LICHEN.size())],true)
+            moss.grow_lichen(root,sd,bone)
         else:
             var tint: Color = SpecAccents.MOSS[posmod(sd,SpecAccents.MOSS.size())]
             moss.patches=moss.bed(root,0,1,tint)
