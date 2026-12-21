@@ -170,7 +170,7 @@ func _books() -> void:
     _companion(0.204,0.253,_f(0.13,0.218))
     _patch(0.58,-0.06,0.29,0.94)
 
-# Two drusy centres along the diagonal split in a taller piece of rock.
+# Three drusy centres along the diagonal split in a taller piece of rock.
 func _pocket() -> void:
     var offset := _f(-0.15,0.18)
     var pitch := _f(-0.23,0.13)
