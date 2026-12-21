@@ -34,6 +34,7 @@ var _apron: float
 var _style: int
 var _heel: float
 var _split: Vector2
+var _spur := Vector2.ZERO
 var rust_at := Vector3.ZERO
 
 func _f(a: float,b: float) -> float:
@@ -73,6 +74,9 @@ func _init(sd: int, share: String, apron := 0.0) -> void:
     _style=fault.randi_range(0,2)
     _heel=fault.randf_range(0.74,1.14)
     _split=Vector2.from_angle(fault.randf_range(-PI,PI))
+    if share=="compact":
+        var side := -1.0 if fault.randf()<0.5 else 1.0
+        _spur=Vector2.from_angle(PI*0.5+side*fault.randf_range(0.47,0.89))
     if _style==0:
         thickness*=0.81
         _overhang*=1.24
@@ -122,6 +126,13 @@ func _grow() -> void:
                 radial*=1.0-0.31*maxf(0.0,cross_v)*k
             else:
                 radial*=1.0+0.12*cross_v-0.085*cos(3.0*a+phase)
+            # Preserve a corner of the original fault on narrow slabs.
+            # Its shoulder leaves somewhere to grow a companion even
+            # when the sawn face spans almost the entire piece.
+            var shoulder := ray.dot(_spur)
+            if shoulder>0.72:
+                var rib := 1.18-2.67*(1.0-shoulder)-0.37*k+0.021*sin(a*7.0+phase)
+                radial=maxf(radial,rib*reach)
             var q := ray*Vector2(width,depth)*radial
             q.y+=_apron*maxf(0.0,ray.y)*radial
             q.x+=_overhang*k

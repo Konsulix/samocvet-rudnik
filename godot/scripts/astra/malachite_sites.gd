@@ -166,7 +166,8 @@ func publish(root: Node3D, body: Surface, guest: Surface) -> void:
     for row: Array in rows:
         var p: Vector3 = row[0]
         var room := minf(0.16,row[2]*0.89)
-        var score: float = room-0.044*p.z+0.042*row[1].y
+        var surplus := smoothstep(0.076,0.146,room)
+        var score: float = room+(0.055*row[1].y-0.036*p.z+0.049)*surplus
         if score>best:
             best=score
             slot={pos=p,normal=row[1],size=room}

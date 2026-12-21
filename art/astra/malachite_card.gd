@@ -79,6 +79,9 @@ func capture(key: String, pose: Vector3, live: bool) -> void:
     var pivot := stone.get_parent() as Node3D
     pivot.rotation=pose
     await create_timer(4.2).timeout
+    if not adapter.call("verify",stone):
+        push_error("Price or pair check failed for "+key)
+        errors+=1
     if live: visit()
     for i in 7:
         await RenderingServer.frame_pre_draw

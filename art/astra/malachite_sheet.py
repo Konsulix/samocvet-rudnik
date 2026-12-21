@@ -24,7 +24,7 @@ PAIRS = [
     ("malachite_seam", "Casket seam", "tag69", "tag161"),
     ("malachite_counterflow", "Counterflow", "tag79", "tag400"),
     ("malachite_birch", "Birch silk", "tag14", "tag20"),
-    ("malachite_peacock", "Peacock green", "tag44", "tag43"),
+    ("malachite_peacock", "Peacock green", "tag44", "tag16"),
     ("tufts", "Tufts", "tag59", "tag94"),
     ("limonite", "Limonite stains", "tag29", "tag24"),
     ("azurite", "Azurite", "tag21", "tag92"),
