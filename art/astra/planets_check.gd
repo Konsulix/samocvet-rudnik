@@ -28,20 +28,21 @@ func check_sun(stone: Node3D, species: String, sd: int) -> int:
     for node in stone.get_children():
         if not node is Planet.Spin: continue
         var clock := node as Planet.Spin
-        var delay := -clock.flare_age
+        var delay := -clock.primary.age
         var shortest := INF
         var longest := 0.0
         clock._process(delay)
         for i in 100:
-            shortest=minf(shortest,clock.interval)
-            longest=maxf(longest,clock.interval)
+            shortest=minf(shortest,clock.primary.interval)
+            longest=maxf(longest,clock.primary.interval)
             if shortest<4.0 or longest>9.0: return 1
-            clock._process(0.68)
+            if clock.secondary.age>=0.0 and (clock.secondary.interval<5.4 or clock.secondary.interval>10.6): return 1
+            clock._process(0.68/clock.primary.speed)
             var peak: Vector4 = clock.material.get_shader_parameter("solar_flare")
             clock._process(2.0)
             var quiet: Vector4 = clock.material.get_shader_parameter("solar_flare")
-            if peak.z<0.999 or quiet.z!=0.0 or quiet.w!=0.0: return 1
-            clock._process(clock.interval-clock.flare_age+0.000001)
+            if absf(peak.z-clock.primary.strength)>0.0001 or quiet.z!=0.0 or quiet.w!=0.0: return 1
+            clock._process(clock.primary.interval-clock.primary.age+0.000001)
         print("FLARE ",species," ",sd," first ",delay," range ",shortest," ",longest)
         return 0
     return 1
@@ -68,6 +69,10 @@ func overlap(root_v: Node3D, species: String) -> String:
     return "missing Spin"
 
 func _init() -> void:
+    # Allow game autoloads to initialise before a material uses them.
+    run.call_deferred()
+
+func run() -> void:
     var args := OS.get_cmdline_user_args()
     var census := args.has("census")
     var errors := 0 if census else lottery()

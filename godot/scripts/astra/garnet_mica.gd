@@ -17,11 +17,16 @@ var rng := RandomNumberGenerator.new()
 var grains := Batch.new()
 var tumble := PackedVector3Array()
 var children := PackedVector4Array()
+var clearings: Array[Vector2] = []
 
 func _init(seed_v: int, schist: Schist, hosts: Array[Crystal], ledges: Sites) -> void:
     rng.seed = seed_v ^ 0x5c13cf4
     bed = schist
     sites = ledges
+    var life = load("res://scripts/astra/our_life.gd")
+    var kinds: Array = life.kinds if life.forced else life.roll(seed_v)
+    if "fern" in kinds or "fronds" in kinds: _reserve_ferns()
+
     gems = hosts
     var pattern := Crystal.new(Vector3.ZERO,Basis.IDENTITY,1.0,SEED_CUT,0.0,rng)
     for poly in pattern.faces:
@@ -49,6 +54,18 @@ func _sample(top: bool) -> Vector3:
     idx -= idx%3
     var f := sqrt(rng.randf())
     return points[idx].lerp(points[idx+1].lerp(points[idx+2],rng.randf()),f)
+
+func _reserve_ferns() -> void:
+    # Keep a few of the already reserved seats wide enough for a fern
+    # crown. Mica is applied last and otherwise fills the gaps between
+    # the protected stems. Do not remove any host or young garnet.
+    var seats := sites.life.duplicate()
+    seats.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
+    for row: Array in seats:
+        var q := Vector2(row[0].x,row[0].z)
+        if clearings.any(func(v: Vector2) -> bool: return v.distance_to(q)<0.36): continue
+        clearings.append(q)
+        if clearings.size()==4: break
 
 func grow(glass: Batch) -> void:
     var grain := _f(-0.54,0.54)
@@ -104,6 +121,8 @@ func _plate(p: Vector3, n: Vector3, along: Vector3, size: float, kind: int, valu
         top.append(c+(along*cos(a)+across*w*sin(a))*s+h*_f(0.64,1.0))
     if sites.occupied(c,size*1.41):
         return
+    for q in clearings:
+        if q.distance_to(Vector2(c.x,c.z))<0.171+size: return
     var t := Vector2(kind,1.0)
     var edge := Vector2(kind,0.38)
     var base := Vector2(kind,0.57)

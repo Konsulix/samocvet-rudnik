@@ -146,13 +146,24 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
             and not genes.has("phantom") and not genes.has("anomaly") and not genes.has("enhydro") \
             and genes.size()+int("druzy" in common)+int("silver" in common)<5:
         _tree(seed_v,plan,glass,crystals,genes,sites)
-    var grains := Batch.new()
-    if "druzy" in common or "silver" in common:
-        _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites)
-    _optics(root,seed_v,plan,glass,crystals,genes,sites)
+    # Reserve the projected orbit before the druse covers the front face.
+    # Publish it at the original point in the badge order, after the film.
     var lead := plan.prisms[0]
     var center := lead.origin+lead.frame.y*lead.radius*lead.height*0.55
-    Planet.bind(root,seed_v,plan.window.draw,genes,sites,glass,crystals,center,lead.radius,0,true)
+    var orbit_genes := {}
+    var orbit_sites := {}
+    Planet.bind(root,seed_v,plan.window.draw,orbit_genes,orbit_sites,glass,crystals,center,lead.radius,0,true)
+    var grains := Batch.new()
+    if "druzy" in common or "silver" in common:
+        var shield := Vector4.ZERO
+        if orbit_genes.has("planet"):
+            shield = glass.get_shader_parameter("orbit")
+            if orbit_genes.planet in ["Saturn",Planet.PAIR]: shield.w *= 2.02
+            elif orbit_genes.planet=="Sun": shield.w *= 1.42
+        _coatings(root,seed_v,rock,crystals,spar.batch,grains,common,genes,sites,shield)
+    _optics(root,seed_v,plan,glass,crystals,genes,sites)
+    genes.merge(orbit_genes)
+    sites.merge(orbit_sites)
     crystals.finish(root,"Smoky",glass,"crystal")
     var survey: Sites
     if floating:
@@ -315,13 +326,17 @@ static func _growth(root: Node3D,sd: int,span: float,genes: Dictionary,sites: Di
             tufts.finish(root)
 
 static func _coatings(root: Node3D,seed_v: int,rock: Matrix,crystals: Batch,spar: Batch,grains: Batch,
-        common: Array[String],genes: Dictionary,sites: Dictionary) -> void:
+        common: Array[String],genes: Dictionary,sites: Dictionary,shield: Vector4) -> void:
     var plan := rock.plan
     var cover := TriangleMesh.new()
     cover.create_from_faces(crystals.positions+spar.positions)
     var front := func(p: Vector3) -> bool:
         return cover.intersect_segment(p,p+VIEW_AXIS*5.0).is_empty()
+    var eye := Planet.VIEW.normalized()
     var reserved := func(p: Vector3,r: float) -> bool:
+        if shield.w>0.0:
+            var delta := p-Vector3(shield.x,shield.y,shield.z)
+            if delta.dot(eye)>0.0 and delta.cross(eye).length()<shield.w+r: return true
         return not spar.positions.is_empty() and Vector2(p.x,p.z).distance_to(plan.visitor)<0.29+r
     var cores := PackedVector4Array()
     var faces: Array[Facets] = []

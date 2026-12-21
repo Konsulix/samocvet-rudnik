@@ -2,9 +2,11 @@
 ## Include every other solid, even tiny buds, bevels and surface coatings.
 extends RefCounted
 
-static var enabled := false
-static var crowns := false
-static var ground := false
+# The card calls grow_rolled *after* building the first stone. Preserve
+# its survey too. Explicit test packs can still opt out of individual maps.
+static var enabled := true
+static var crowns := true
+static var ground := true
 static var prefetch := Callable()
 
 static func publish(root: Node3D, facets: PackedVector3Array, rest: Array) -> void:
@@ -56,7 +58,14 @@ class Field:
             var points := PackedVector2Array()
             var peak := -INF
             for k in range(0,vertices.size(),3):
-                if k and (points.size()>=36 if ids.is_empty() else (ids[k].x!=ids[k-1].x or (ids[k].x<0 and points.size()>=36))):
+                # A batch boundary need not coincide with a grain boundary.
+                # Never wrap distant grains in one giant convex obstacle.
+                var split := false
+                if k:
+                    if not ids.is_empty() and ids[k].x!=ids[k-1].x: split=true
+                    elif ids.is_empty() or ids[k].x<0:
+                        split=points.size()>=36 or vertices[k].distance_squared_to(vertices[k-1])>0.04
+                if split:
                     add(points,peak)
                     points.clear()
                     peak=-INF
@@ -92,7 +101,7 @@ class Field:
         var dir := (bounds[i].get_center()-q).normalized()
         var edge := INF
         for p in poly: edge=minf(edge,(p-q).dot(dir)/factor)
-        for slope: float in [0.45,1.1,2.4]:
+        for slope: float in [0.45,1.1,2.4,6.0]:
             var n := Vector3(dir.x,-slope,dir.y)
             var support := edge-slope*h
             var free := true
