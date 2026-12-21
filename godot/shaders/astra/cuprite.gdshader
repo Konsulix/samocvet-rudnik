@@ -91,10 +91,11 @@ vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat
     vec3 inside = refract(-eye,n,0.394);
     float distance_in = chord(cell,inside/scale,id);
     float across = chord(cell,-eye/scale,id);
-    float radius = cores[id].w;
-    float depth = min(distance_in,across*1.16)/max(radius,0.01);
-    if (depth>0.77) return vec3(0.0);
-    float through = exp2(-depth*(7.8+grain*3.1))*(1.0-smoothstep(0.55,0.77,depth));
+    float width = min(scale.x,min(scale.y,scale.z));
+    float radius = min(width*1.55,cores[id].w*0.827);
+    float depth = min(distance_in,across*1.12)/max(radius,0.001);
+    if (depth>0.64) return vec3(0.0);
+    float through = exp2(-depth*(6.61+grain*3.17))*(1.0-smoothstep(0.42,0.64,depth));
     float flame = heat;
     if (tide) {
         vec3 interior = cell+inside*(min(distance_in,across)*0.46)/scale;
@@ -102,34 +103,36 @@ vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat
         float t = fract(cycle+TIME*0.235-level+0.019*grain);
         float front = 1.0-smoothstep(0.012,0.109,abs(t-0.175));
         float second = 1.0-smoothstep(0.0,0.084,abs(t-0.36));
-        flame += (front+0.49*second)*3.9;
-        through *= 1.0+2.9*front;
+        flame += (front+0.49*second)*1.13;
+        through *= 1.0+0.67*front;
     }
-    vec3 ruby = mix(vec3(1.6,0.014,0.012),vec3(3.38,0.193,0.013),clamp(flame-0.32,0.,1.));
-    return ruby*through*(0.67+flame*0.73);
+    vec3 ruby = mix(vec3(1.48,0.009,0.0105),vec3(2.07,0.074,0.013),clamp(flame-0.41,0.,1.));
+    return ruby*through*(0.54+flame*0.66);
 }
 
 // A hall that exists only in reflection. The reflected ray meets a
 // cylindrical arcade with a second, more distant row of fluted piers.
 vec3 gallery(vec3 r, vec3 offset, float stain) {
     vec3 v = normalize(r+offset*0.41);
-    float azimuth = atan(v.x,v.z)*3.82+cycle;
-    float floor_v = 2.86*v.y+0.044;
+    float azimuth = atan(v.x,v.z)*2.87+cycle;
+    float floor_v = 1.68*v.y+0.13;
     vec2 uv = vec2(azimuth,floor_v);
     float base = floor(uv.y);
     float side = abs(fract(uv.x+0.19*base)-0.5);
     float y = fract(uv.y);
     float radius = length(vec2(side,1.05*max(y-0.47,0.0)));
-    float piers = smoothstep(0.322,0.412,radius);
-    float lit = strip(side,0.417,0.023,0.018);
-    float lip = strip(radius,0.319,0.016,0.015);
-    float step_v = strip(y,0.12,0.029,0.023);
-    float marble = 0.42+0.27*sin(53.0*radius+stain*7.)+0.46*stain;
-    float inner = smoothstep(0.36,0.47,abs(fract(azimuth*1.71+0.55+offset.x*0.44)-0.5));
-    vec3 back = vec3(0.018,0.053,0.05)+inner*vec3(0.034,0.25,0.173);
-    vec3 green = vec3(0.067,0.43,0.234)*marble + vec3(0.54,0.81,0.63)*lit;
-    vec3 copper = vec3(0.78,0.358,0.099)*(lip+step_v*0.61);
-    return mix(back,green,piers)+copper;
+    float piers = smoothstep(0.327,0.377,radius);
+    float lit = strip(side,0.409,0.016,0.018)*(1.-smoothstep(0.39,0.99,y));
+    float lip = strip(radius,0.347,0.013,0.013);
+    float step_v = strip(y,0.07,0.029,0.023);
+    float marble = 0.41+0.31*sin(83.0*radius+stain*11.)+0.43*stain;
+    float far_x = abs(fract(azimuth*1.71+0.55+offset.x*0.44)-0.5);
+    float inner = strip(length(vec2(far_x,1.26*max(y-0.23,0.0))),0.293,0.041,0.051);
+    vec3 back = vec3(0.006,0.016,0.018)+inner*vec3(0.051,0.19,0.142);
+    vec3 green = vec3(0.057,0.43,0.25)*marble + vec3(0.59,0.83,0.69)*lit;
+    vec3 copper = vec3(0.95,0.43,0.109)*(lip+step_v*0.41);
+    float shade = smoothstep(0.06,0.91,0.34+0.64*stain+0.34*sin(azimuth*2.7));
+    return (mix(back,green,piers)+copper)*shade;
 }
 
 void fragment() {
@@ -149,12 +152,14 @@ void fragment() {
     vec2 st = uv*(main ? 0.649 : 0.34)+vec2(UV.y,0.671*f);
     vec4 etch = texture(relief,st);
     vec4 layer = texture(relief,st*0.47+vec2(f,UV.y));
-    float cloud = clamp(0.51*etch.b+0.72*layer.b-0.089,0.,1.);
-    float pits = 1.-smoothstep(0.18,0.59,etch.a);
+    vec3 fleck = texture(veils,uv*vec2(0.69,0.41)+vec2(f,UV.y)).rgb;
+    float cloud = clamp(0.47*etch.b+0.63*layer.b+0.46*fleck.g-0.32,0.,1.);
+    float pits = clamp(1.-smoothstep(0.18,0.59,etch.a)+0.83*fleck.b,0.,1.);
     float weather = smoothstep(0.24,0.91,0.73*cloud+0.52*wear+0.34*pits-0.2);
     vec2 warp = (etch.rg-0.5)*(0.033+0.073*wear+0.078*weather+0.31*scar);
     warp += (layer.rg-0.5)*(0.033+0.059*wear);
-    warp += uv*(0.027+0.049*wear+0.013*edge)*(0.33+f);
+    warp += uv*(0.036+0.074*wear+0.023*edge)*(0.37+f);
+    warp += (fleck.rg-0.5)*(0.035+0.067*wear+0.117*scar);
     vec3 u = rot*to_axes(vec4(-spin.xyz,spin.w),axis);
     vec3 v = rot*to_axes(vec4(-spin.xyz,spin.w),ortho);
     vec3 n = normalize(NORMAL+(u*warp.x+v*warp.y)*(1.-0.5*bevel));
@@ -163,7 +168,7 @@ void fragment() {
     float height = dot(site,up);
     float angle = clamp(dot(n,VIEW),0.0,1.0);
     float fresnel = pow(1.0-angle,4.);
-    float blur = 0.019+wear*0.056+0.096*weather+0.055*scar;
+    float blur = 0.012+wear*0.028+0.063*weather+0.035*scar;
     vec3 sky = light_box(normalize(refl+0.45*offset),blur);
     float ground = smoothstep(0.11,0.92,-dot(rot*up,refl)-0.31*height);
     if (!guest) sky = mix(sky,host*(0.43+cloud*0.43),ground*0.77);
@@ -178,7 +183,7 @@ void fragment() {
         silver = 0.081;
     }
     float light = clamp(0.65+0.34*n.y-0.27*n.x+0.24*f,0.24,1.41);
-    float relief_v = clamp(1.0+0.47*(etch.a-0.72)+0.19*(layer.a-0.69)-0.21*pits,0.31,1.38);
+    float relief_v = clamp(1.0+0.54*(etch.a-0.72)+0.29*(layer.a-0.69)-0.39*pits+0.49*(fleck.r-0.5)*wear,0.26,1.38);
     body *= light*(0.47+cloud*0.87+0.14*f+0.51*scar);
     vec3 steel = vec3(0.93,0.967,1.025)*silver;
     steel = mix(steel,vec3(0.64),fresnel);
@@ -197,9 +202,11 @@ void fragment() {
         contact *= mix(0.108,1.,separation(site,id));
         vec3 eye = to_axes(spin,transpose(rot)*VIEW);
         fire = transmitted(eye,normal_local,id,height,cloud,0.21+0.29*cloud);
-        if (halls && id<3) {
-            vec3 hall = gallery(reflect(-VIEW,NORMAL),offset,cloud);
-            reflection = mix(reflection,hall*(0.22+0.21*light),0.58);
+        if (halls && id<2 && angle>0.31) {
+            vec3 hall = gallery(mix(reflect(-VIEW,NORMAL),refl,0.21),offset,cloud);
+            float polish = smoothstep(0.31,0.68,angle)*(1.0-0.79*weather)*(1.-0.89*scar);
+            reflection = mix(reflection,hall*(0.39+0.31*light),polish*0.84);
+            body *= 1.0-0.72*polish;
         }
         if (zoned) {
             vec3 dye = vec3(0.);
@@ -208,10 +215,11 @@ void fragment() {
             reflection *= 1.+0.94*zone;
         }
         if (id==mantle || (mantle>=0 && id==2)) {
-            float wave = 0.5+0.5*sin(37.0*length(uv+0.24*layer.rg)+8.0*cloud);
-            float light_band = 0.36+0.59*wave+0.29*etch.g;
-            coat = smoothstep(0.176,0.386,cloud+0.173*f-0.17*pits)*(1.-scar);
-            paint = mix(vec3(0.006,0.055,0.024),vec3(0.009,0.289,0.119),cloud*light_band);
+            float layer_v = 0.51*site.y+0.33*site.z+0.19*site.x+0.14*cloud+0.013*layer.r;
+            float wave = 0.56+0.25*sin(71.0*layer_v)+0.14*sin(173.*layer_v);
+            float light_band = 0.43+0.48*wave+0.26*etch.g;
+            coat = smoothstep(0.21,0.37,cloud+0.105*f-0.17*pits-0.09*edge)*(1.-scar);
+            paint = mix(vec3(0.004,0.028,0.009),vec3(0.007,0.215,0.108),cloud*light_band);
         }
     }
     if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {

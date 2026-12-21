@@ -47,8 +47,6 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         Inclusions.iron(m,oxides)
         m.set_shader_parameter("tide","cuprite_tide" in badges)
         m.set_shader_parameter("cycle",plan.phase)
-    if not oxides.is_empty():
-        mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("zoned","zoned" in badges)
@@ -105,6 +103,7 @@ static func _material(plan: Plan, up: Vector3, bed: Vector3) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/cuprite.gdshader")
     mat.set_shader_parameter("relief",load("res://assets/astra/cuprite_etch.png"))
+    mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
     mat.set_shader_parameter("variety",plan.tone)
     mat.set_shader_parameter("up",up)
     mat.set_shader_parameter("host",bed)

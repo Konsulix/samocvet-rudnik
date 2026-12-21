@@ -53,8 +53,6 @@ func shade() -> void:
 
 func publish(obj: Node3D) -> void:
     var rock := bed.rock
-    var lip := PackedVector2Array()
-    for p in bed.lip: lip.append(Vector2(p.x,p.z))
     var samples := []
     # Walk all rings, including the exposed shoulders at the broken rim.
     var step := maxi(1,bed.top_count/2400)
@@ -116,8 +114,34 @@ func publish(obj: Node3D) -> void:
     Survey.publish(obj,metal.positions,parts)
     if Survey.ground: obj.set_meta("life_top",[bed.ground,SCALE])
     if Survey.crowns:
-        obj.set_meta("life_field",{rim=lip,boxes=[],keys_by_part={0:metal.coords},
-            measured_base=true,shelves=true,flower_limit=134000})
+        # The casket and the suspended fault have particularly high
+        # overhangs. Keep the whole ascent free, down to the moss bed.
+        var outlines := []
+        var start := 0
+        while start<metal.positions.size():
+            var end := start+3
+            while end<metal.positions.size() and metal.coords[end].x==metal.coords[start].x:
+                end+=3
+            _outline(outlines,metal.positions,start,end)
+            start=end
+        for i in range(1,parts.size()):
+            var vertices: PackedVector3Array = parts[i]
+            for j in range(0,vertices.size(),180):
+                _outline(outlines,vertices,j,mini(j+180,vertices.size()))
+        if not slot.is_empty():
+            var disk := PackedVector2Array()
+            for j in 24:
+                disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(j*TAU/24)*reserved*1.012)
+            outlines.append(disk)
+        obj.set_meta("life_field",{outlines=outlines})
+
+func _outline(pool: Array, vertices: PackedVector3Array, start: int, end: int) -> void:
+    var xy := PackedVector2Array()
+    for j in range(start,end):
+        var p := vertices[j]
+        xy.append(Vector2(p.x,p.z))
+    var hull := Geometry2D.convex_hull(xy)
+    if hull.size()>=4: pool.append(hull)
 
 # The marker belongs on a visible triangle of this feature. Rank the
 # true facet centres and shift the edge markers toward the actual lip.
