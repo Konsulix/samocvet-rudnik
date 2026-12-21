@@ -133,9 +133,38 @@ class Spin extends Node:
     var moon := false
     var phase := 0.34
     var solar: RandomNumberGenerator
-    var flare_age := 0.0
-    var interval := 0.0
-    var limb := Vector2.ZERO
+    # Independent clocks, at most two arcs. Both run on the CPU.
+    class Flare:
+        var age: float
+        var limb := Vector2.ZERO
+        var strength := 1.0
+        var speed := 1.0
+        var interval := 0.0
+
+        func _init(delay: float) -> void:
+            age = -delay
+
+        func emit(rng: RandomNumberGenerator, other: Flare, small: bool) -> void:
+            age -= interval
+            interval = rng.randf_range(5.4,10.6) if small else rng.randf_range(4.0,9.0)
+            var bearing := rng.randf_range(0.0,TAU)
+            # Subtract overshoot to test the other loop at ignition.
+            if other.limb!=Vector2.ZERO and (other.age-age)*other.speed<1.96:
+                # The bases and the widest loops must stay distinct.
+                bearing = other.limb.angle()+lerpf(1.15,TAU-1.15,bearing/TAU)
+            limb = Vector2.from_angle(bearing)
+            strength = rng.randf_range(0.62,0.89) if small else rng.randf_range(0.87,1.0)
+            speed = rng.randf_range(1.02,1.26) if small else rng.randf_range(0.93,1.09)
+
+        func pulse() -> Vector4:
+            var t := age*speed
+            if t<=0.0 or t>=1.96: return Vector4.ZERO
+            var flash := smoothstep(0.0,0.15,t)*(1.0-smoothstep(0.15,0.86,t))
+            var lift := smoothstep(0.0,0.68,t)*(1.0-smoothstep(0.68,1.96,t))
+            return Vector4(limb.x,limb.y,lift*strength,flash*strength)
+
+    var primary: Flare
+    var secondary: Flare
     var boil := 0.0
 
     func _init(mat: ShaderMaterial, index: int, pair: bool, sd: int) -> void:
@@ -149,8 +178,9 @@ class Spin extends Node:
         if index==0:
             solar = RandomNumberGenerator.new()
             solar.seed = sd ^ mat.shader.resource_path.hash() ^ 0x51a7
-            flare_age = -solar.randf_range(1.0,4.0)
+            primary = Flare.new(solar.randf_range(1.0,4.0))
             boil = solar.randf_range(0.0,TAU)
+            secondary = Flare.new(solar.randf_range(1.8,6.8))
         _process(0.0)
 
     func _ready() -> void:
@@ -178,12 +208,13 @@ class Spin extends Node:
     func _sun(delta: float) -> void:
         boil = fmod(boil+delta*1.72,TAU)
         material.set_shader_parameter("solar_flow",Vector2.from_angle(boil))
-        flare_age += delta
-        # Carry overshoot to keep the emission times independent of frame rate.
-        while flare_age>=interval:
-            flare_age -= interval
-            interval = solar.randf_range(4.0,9.0)
-            limb = Vector2.from_angle(solar.randf_range(0.0,TAU))
-        var flash := smoothstep(0.0,0.15,flare_age)*(1.0-smoothstep(0.15,0.86,flare_age))
-        var lift := smoothstep(0.0,0.68,flare_age)*(1.0-smoothstep(0.68,1.96,flare_age))
-        material.set_shader_parameter("solar_flare",Vector4(limb.x,limb.y,lift,flash))
+        primary.age += delta
+        secondary.age += delta
+        # Resolve both clocks in chronological order even after a pause.
+        while primary.age>=primary.interval or secondary.age>=secondary.interval:
+            if primary.age-primary.interval>=secondary.age-secondary.interval:
+                primary.emit(solar,secondary,false)
+            else:
+                secondary.emit(solar,primary,true)
+        material.set_shader_parameter("solar_flare",primary.pulse())
+        material.set_shader_parameter("solar_flare_b",secondary.pulse())

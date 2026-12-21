@@ -7,7 +7,8 @@ uniform mat3 planet_frame;
 uniform vec2 cloud_turn;
 uniform vec3 moon_center = vec3(0.0);
 uniform vec2 solar_flow;
-uniform vec4 solar_flare; // limb direction, loop height, flash
+uniform vec4 solar_flare;
+uniform vec4 solar_flare_b; // limb direction, loop height, flash
 uniform sampler2D planet_noise : repeat_enable, filter_linear_mipmap;
 
 vec2 planet_turn(vec2 p,float a) {
@@ -267,14 +268,14 @@ float moon_trace(inout vec3 body,vec3 p,vec3 d,float limit,float earth_front,vec
 
 // Project onto the Sun's limb normal to the transmitted ray. The feet
 // stay planted at the photosphere while a pair of filaments lift and cool.
-float prominence(inout vec3 body,vec3 closest,vec3 d,vec3 tint) {
+float prominence(inout vec3 body,vec3 closest,vec3 d,vec3 tint,vec4 flare) {
     vec3 ref = abs(d.y)<0.95 ? vec3(0,1,0) : vec3(1,0,0);
     vec3 east = normalize(cross(d,ref));
-    vec3 radial = east*solar_flare.x+cross(east,d)*solar_flare.y;
+    vec3 radial = east*flare.x+cross(east,d)*flare.y;
     vec2 q = vec2(dot(closest,cross(d,radial)),dot(closest,radial));
     if (q.y<0.58 || abs(q.x)>0.54) return 0.0;
-    float lift = solar_flare.z;
-    float flash = solar_flare.w;
+    float lift = flare.z;
+    float flash = flare.w;
     float foot = length(q-vec2(-0.18,0.89));
     body += tint*vec3(3.0,1.64,0.53)*exp2(-62.0*foot*foot)*(flash+0.27*lift);
     vec2 a = q-vec2(0.0,0.93);
@@ -312,7 +313,10 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
     if (planet_id==1) {
         float bloom = exp2(-4.3*abs(r-1.0))*(1.0-smoothstep(1.4,2.53,r));
         bloom *= 1.0-smoothstep(0.98,1.42,r);
-        body += orb_filter_v*vec3(1.0,0.24,0.026)*bloom*(0.28+0.59*solar_flare.z+0.42*solar_flare.w);
+        // Two eruptions share one corona. Only the local arcs add light.
+        vec2 envelope = vec2(0.59,0.42);
+        float heat = max(dot(envelope,solar_flare.zw),dot(envelope,solar_flare_b.zw));
+        body += orb_filter_v*vec3(1.0,0.24,0.026)*bloom*(0.28+heat);
     }
     vec3 orb_axis = planet_frame[1];
     if (orb_cover>0.0) {
@@ -338,9 +342,11 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
         }
         body = mix(body,orb_filter_v*sphere,orb_cover);
     }
-    if (planet_id==1 && t<orb_limit && r<1.42 && solar_flare.z>0.0) {
-        float loop_cover = prominence(body,orb_near_p,d,orb_filter_v);
-        orb_cover = max(orb_cover,loop_cover);
+    if (planet_id==1 && t<orb_limit && r<1.42) {
+        if (solar_flare.z>0.0)
+            orb_cover = max(orb_cover,prominence(body,orb_near_p,d,orb_filter_v,solar_flare));
+        if (solar_flare_b.z>0.0)
+            orb_cover = max(orb_cover,prominence(body,orb_near_p,d,orb_filter_v,solar_flare_b));
     }
     if (pair) {
         float moon_cover = moon_trace(body,p,d,orb_limit,orb_cover>0.5 ? orb_front : orb_limit,orb_optical);
