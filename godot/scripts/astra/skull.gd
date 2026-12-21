@@ -7,6 +7,7 @@ const Growth := preload("res://scripts/astra/skull_growth.gd")
 # Keep this order in sync with skull.gdshader.
 const SKINS := ["bone","nacre","gilt","kintsugi","glass","agate","opal","pyrite","geode","copper","silver","gold"]
 const FORMS := {"seam":"Open suture", "plume":"Plume", "twins":"Twin spires", "halo":"Aureole"}
+const COATS := ["Magpie","Starling","Pheasant","Peacock","Owl"]
 const GRADES := ["Pristine","Fine","Chipped","Damaged"]
 const BEAST_NAMES := {"":"Human", "trex":"T. rex", "musk_ox":"Musk ox"}
 const BITES := ["wolf","trex","alligator"]
@@ -18,7 +19,8 @@ static func genes(seed_v: int, opts := {}) -> Dictionary:
     if id not in Scan.IDS: id = ""
     var roll := r.randi_range(0,19)
     var skin := String(opts.get("skin",SKINS[roll] if roll < 12 else ("gold" if roll < 14 else "bone")))
-    if skin not in SKINS: skin = "bone"
+    if id != "" and not opts.has("skin") and roll in [15,16]: skin = "feathers"
+    if skin not in SKINS and (skin!="feathers" or id==""): skin = "bone"
     var mineral := String(opts.get("mineral","amethyst2"))
     if mineral != "amethyst2": mineral = "amethyst2"
     var integ := clampi(int(opts.get("integ",r.randi_range(36,111))),0,100)
@@ -28,8 +30,12 @@ static func genes(seed_v: int, opts := {}) -> Dictionary:
     var maw := bool(opts.get("maw",r.randf() < 0.49)) and id in BITES
     var iris := r.randf() < 0.32 and id != "triceratops"
     var echo := r.randf()
-    return {beast=id, pulse=echo<0.083, tide=echo>=0.35 and echo<0.43,
+    var result := {beast=id, pulse=echo<0.083, tide=echo>=0.35 and echo<0.43,
         skin=skin, mineral=mineral, integ=integ, stage=stage, form=form, maw=maw, iris=iris}
+    if skin=="feathers":
+        result.feather_pal = clampi(int(opts.get("feather_pal",r.randi_range(0,4))),0,4)
+        result.feather_k = clampf(float(opts.get("feather_k",r.randf_range(0.18,1.0))),0.0,1.0)
+    return result
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     return new()._make(seed_v,genes(seed_v,opts))
@@ -74,10 +80,13 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     light = load(Scan.LIGHT).get_meta("scan_"+g.beast)
     material.shader = load("res://shaders/astra/skull.gdshader")
     material.set_shader_parameter("pattern",load("res://assets/astra/skull_fields.png"))
-    material.set_shader_parameter("kind",SKINS.find(g.skin))
+    material.set_shader_parameter("kind",maxi(0,SKINS.find(g.skin)))
     material.set_shader_parameter("offset",Vector3(r.randf(),r.randf(),r.randf()))
     material.set_shader_parameter("age",[0.0,0.22,0.6,1.0][g.stage])
     var chips := {beast=BEAST_NAMES.get(g.beast,String(g.beast).capitalize()),skin=String(g.skin).capitalize(),form=FORMS[g.form]}
+    if g.skin=="feathers":
+        chips.skin = COATS[g.feather_pal]+" feathers"
+        if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"
     if g.pulse: chips.pulse = "Marrow pulse"
     if g.tide: chips.tide = "Inner tide"
     if g.maw: chips.maw = "Bite down"
@@ -85,6 +94,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     var growth := Growth.new()
     growth.grow(sd,g,scan,hand,pose,root,marks)
     material.set_shader_parameter("fault",growth.fault)
+    if g.skin=="feathers" and g.feather_k>0:
+        var coat := preload("res://scripts/astra/skull_feathers.gd").new()
+        coat.dress(root,growth,light.cranium)
     for key: String in scan.parts:
         _surface(key,scan.parts[key],growth)
     if g.pulse or g.tide:
@@ -147,7 +159,7 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
                 marks.beast = [[xyz[i],nrm[i]]]
             if clear > best[1]:
                 best[1] = clear
-                marks.skin = [[xyz[i],nrm[i]]]
+                if traits.skin!="feathers" or not marks.has("skin"): marks.skin = [[xyz[i],nrm[i]]]
     # Sum oriented tetrahedra within each separate scan before taking
     # the magnitude. Centre the reference point locally for open scans.
     var origin := Vector3.ZERO
