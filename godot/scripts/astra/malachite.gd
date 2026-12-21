@@ -160,6 +160,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             var center := growth.focus
             if recipe.form in ["cup","cast","pipes","spires"]: center.y*=0.61
             if recipe.form=="cup": center.y+=0.18
+            if recipe.form=="crust": center.y*=0.69
             var point := sites.anchor(body,center,Vector2(-0.09,0.013))
             marker=point[0]
             grown[key]=[point]
