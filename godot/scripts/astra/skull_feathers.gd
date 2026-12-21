@@ -1,70 +1,110 @@
-## Curved, keeled vanes. Scatter once in scan space, with longer guard
-## feathers at the occiput. The growing mantle advances towards the nose.
+## Feather tracts in a common frame with +Z towards the nose. Most vanes
+## lie directly on the scan. Only the free ends need extra geometry.
 extends RefCounted
 
 const Scan := preload("res://scripts/astra/skull_scan.gd")
 const Growth := preload("res://scripts/astra/skull_growth.gd")
-const STEPS := 12
+const STEPS := 9
+# Centre line (height and slope), lower limit relative to that line,
+# last row before the muzzle, scale relative to the wolf.
+const PROFILE := {
+    "wolf":[0.12,-0.10,-0.158,0.37,1.0], "bear":[0.03,0.20,-0.22,0.46,1.12],
+    "alligator":[0.0,0.35,-0.083,0.46,0.91], "mouflon":[-0.05,0.28,-0.4,0.37,0.95],
+    "trex":[0.09,-0.29,-0.19,0.42,1.16], "spoonbill":[-0.10,0.17,-0.18,-0.22,0.58],
+    "ram":[0.06,0.23,-0.40,0.29,0.96], "longhorn":[0.0,0.20,-0.41,0.40,1.0],
+    "musk_ox":[0.0,0.18,-0.49,0.34,0.94], "fox":[0.0,-0.19,-0.14,0.43,0.97],
+    "raven":[0.052,0.13,-0.26,0.08,0.76], "hornbill":[0.0,0.09,-0.31,-0.09,0.78],
+    "horse":[0.09,-0.14,-0.14,0.35,0.91], "deer":[0.0,0.31,-0.34,0.27,0.96],
+    "lion":[0.03,0.04,-0.16,0.48,1.1], "triceratops":[-0.16,-0.15,-0.19,0.34,1.08]
+}
 var indices := PackedInt32Array()
 var mesh := preload("res://scripts/astra/batch.gd").new()
 var rng := RandomNumberGenerator.new()
 var best := -INF
 var pin := []
 
-func dress(root: Node3D, growth: Growth, light: PackedByteArray) -> void:
+func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMaterial) -> void:
     var g := growth.g
     var scan: Scan = growth.parts.cranium
     var bed: PackedFloat32Array = growth.crust.cranium
     var mount: bool = growth.lm.get("mount",false)
-    var bird: bool = g.beast in ["raven","hornbill","spoonbill"]
-    var eye: Array = growth.lm.get("eye_front",[0.29,-0.09,-0.14])
-    var socket := Vector3(eye[0],eye[1],eye[2])
-    var radius := float(growth.lm.get("eye_r",0.086))
+    var frame := Basis(Vector3.RIGHT,-PI*0.5) if mount else Basis.IDENTITY
+    var pose := growth.basis*frame.transposed()
+    var eye: Array = growth.lm.get("eye_front",[0.27,-0.12,0.028])
+    var socket := frame*Vector3(eye[0],eye[1],eye[2])
+    var radius := float(growth.lm.get("eye_r",0.087))
+    var profile: Array = PROFILE[g.beast]
+    var scale_v: float = profile[4]
     var k: float = g.feather_k
+    var rear := -0.56 if g.beast=="mouflon" else -0.69
+    var reach := lerpf(rear,profile[3],minf(k/0.75,1.0))+maxf(0.0,k-0.75)*0.17
+    skin.set_shader_parameter("bird",g.feather_pal)
+    skin.set_shader_parameter("shield",g.beast=="triceratops")
+    skin.set_shader_parameter("vertical",mount)
+    skin.set_shader_parameter("socket",Vector4(socket.x,socket.y,socket.z,radius))
+    skin.set_shader_parameter("to_coat",pose.transposed())
+    skin.set_shader_parameter("profile",Vector4(profile[0],profile[1],reach,profile[2]))
+    skin.set_shader_parameter("covert_scale",scale_v)
     rng.seed = growth.seed_v ^ 0x7ef1
-    var spacing := (0.113 if not bird else 0.078)*(1.16-0.31*k)
-    var cells := {}
-    var rear := {}
+
+    # Along a broken edge comb the vanes away from the darker, deeper
+    # side of the fissure. Accumulate a gradient from incident triangles.
+    var parting := PackedVector3Array()
+    parting.resize(scan.verts.size())
+    for i in range(0,scan.faces.size(),3):
+        for j in 3:
+            var a := scan.faces[i+j]
+            var b := scan.faces[i+(j+1)%3]
+            var delta := (scan.verts[b]-scan.verts[a])*(bed[a]-bed[b])
+            parting[a] += delta
+            parting[b] += delta
+    var rows := {}
     for i in scan.verts.size():
-        var p := scan.verts[i]
-        var n := scan.normals[i]
-        if light[2*i]<122: continue
-        if Vector3(absf(p.x),p.y,p.z).distance_to(socket)<radius*1.05: continue
-        # The mask wraps the temples before crossing the bridge.
-        var u := (0.67-p.y)/1.20 if mount else (p.z+0.725)/1.40
-        var brow := p.z if mount else (p.y+0.18 if bird else p.y)
-        if brow < -0.18+0.25*u: continue
-        if mount:
-            if p.y < socket.y-0.18*k or (p.z>socket.z-0.02 and p.y<socket.y+0.14): continue
-        elif p.z > socket.z-0.065+0.11*k or (bird and p.z>socket.z-0.06): continue
-        var cell := Vector3i((p/spacing).floor())
-        if not rear.has(cell): rear[cell] = i
-        if bed[i]>0.64: continue
-        if u>k*(0.31 if bird else 0.46)+0.074+0.10*brow: continue
-        if not cells.has(cell) or light[2*i]>light[2*int(cells[cell])]: cells[cell] = i
-    # Even a tiny remnant on a very narrow skull gets a few coverts.
-    if cells.size()<4:
-        var by_depth := rear.values()
-        by_depth.sort_custom(func(a: int,b: int) -> bool:
-            return scan.verts[a].y>scan.verts[b].y if mount else scan.verts[a].z<scan.verts[b].z)
-        for i: int in by_depth.slice(0,4): cells[Vector3i((scan.verts[i]/spacing).floor())] = i
-    for i: int in cells.values():
-        var p := scan.verts[i]
-        var side := signf(p.x)
-        var back := smoothstep(-0.02,0.64,p.y if mount else -p.z)
-        var coat := Vector3(p.x*2.7,0.41,1.0) if mount else Vector3(p.x*2.7,0.60,-0.32)
-        var n := (scan.normals[i]*0.55+coat.normalized()).normalized()
-        var flow := Vector3(side*1.07,-0.82,-0.56) if mount else Vector3(0.28*side,-0.32,-1.0)
-        var along := flow.slide(n)
-        if along.length_squared()<0.02: along = Vector3.RIGHT.slide(n) if absf(n.y)>0.8 else Vector3.DOWN.slide(n)
-        along = along.normalized().rotated(n,rng.randf_range(-0.19,0.19))
-        var length := (0.11+0.20*back+0.17*k)*rng.randf_range(0.81,1.21)
-        if bird: length *= 0.75
-        if mount: length *= 1.12
-        var span := length*rng.randf_range(0.155,0.204)
-        if g.feather_pal==3: span *= 1.18
-        _vane(growth.basis*p,growth.basis*n,growth.basis*along,length,span,back)
-    if pin.is_empty(): return
+        var p := frame*scan.verts[i]
+        if g.beast=="triceratops" and p.y>0.036 and p.z>-0.15: continue
+        if p.z>reach or light[2*i]<102 or bed[i]>0.49: continue
+        if Vector3(absf(p.x),p.y,p.z).distance_to(socket)<radius*1.54: continue
+        var dy := float(p.y-profile[0]-profile[1]*p.z)
+        if dy<profile[2]: continue
+        var radial := Vector3(p.x,dy,0).normalized()
+        var n := frame*scan.normals[i]
+        if n.dot(radial)<0.2: continue
+        var back := 1.0-smoothstep(rear+0.12,rear+0.35*scale_v,p.z)
+        var split := smoothstep(0.035,0.27,bed[i])
+        var edge := smoothstep(0.73,0.96,absf(radial.x))
+        if maxf(back,maxf(split,edge))<0.44: continue
+        var row := floori((p.z-rear)/(0.139*scale_v))
+        var col := floori(atan2(radial.x,radial.y)*2.23+row*0.5)
+        var cell := Vector2i(row,col)
+        var score := light[2*i]/255.0+0.24*n.dot(radial)+split*0.27
+        if not rows.has(cell) or rows[cell][0]<score:
+            rows[cell] = [score,i,p,radial,back,split]
+    for cell: Vector2i in rows:
+        var data: Array = rows[cell]
+        var i: int = data[1]
+        var p: Vector3 = data[2]
+        var radial: Vector3 = data[3]
+        var back: float = data[4]
+        var split: float = data[5]
+        var n := (frame*scan.normals[i]+radial*1.16).normalized()
+        var flow := Vector3(0,-profile[1],-1)
+        var away := (frame*parting[i]).slide(n).normalized()
+        var along := (flow.slide(n).normalized()+away*split*0.67).normalized()
+        if along.length_squared()<0.5: continue
+        along = along.rotated(n,rng.randf_range(-0.14,0.14))
+        var length := scale_v*(0.094+back*0.135)*rng.randf_range(0.81,1.12)
+        length *= 1.0-0.31*split
+        var span := length*rng.randf_range(0.18,0.236)
+        if g.feather_pal==3: span *= 1.14
+        var az := atan2(radial.x,radial.y)
+        var z := p.z/scale_v
+        var field := cos(7.5*z+1.26+0.76*cos(2.0*az))
+        var large := 1.0-smoothstep(0.0,0.45*scale_v,p.z-socket.z-(0.18 if mount else 0.085)*scale_v)
+        var shade := Color(rng.randf(),large,smoothstep(0.36,0.49,field),light[2*i]/255.0)
+        _vane(pose*p,pose*n,pose*along,length,span,shade,split)
+    if pin.is_empty():
+        if k>=0.75: growth.marks.feather_k = growth.marks.form
+        return
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/skull_feathers.gdshader")
     mat.set_shader_parameter("bird",g.feather_pal)
@@ -84,19 +124,18 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray) -> void:
     growth.marks.skin = [pin]
     if k>=0.75: growth.marks.feather_k = [pin]
 
-func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,back: float) -> void:
+func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,split: float) -> void:
     var across := along.cross(n).normalized()
-    var curl := rng.randf_range(-0.58,0.58)
-    var lift := rng.randf_range(0.24,0.46)
-    var shade := Color(rng.randf(),back,rng.randf(),1.0)
+    var curl := rng.randf_range(-0.41,0.41)
+    var lift := rng.randf_range(0.19,0.31)+0.37*split
     var start := mesh.positions.size()
     for j in STEPS+1:
         var t := j/float(STEPS)
         var spread := 0.055+0.945*pow(maxf(0.0,sin(PI*pow(t,1.24))),0.56)
-        var spine := p+n*(h*t*(lift-0.38*t)-0.011)+along*h*t+across*w*curl*t*t
-        var tangent := (along+n*(lift-0.76*t)+across*2.0*w*curl*t/h).normalized()
+        var spine := p+n*(h*t*(lift-0.25*t)-0.005)+along*h*t+across*w*curl*t*t
+        var tangent := (along+n*(lift-0.5*t)+across*2.0*w*curl*t/h).normalized()
         var normal := across.cross(tangent).normalized()
-        if j==8:
+        if j==6:
             var quality := spine.z+0.46*normal.z+0.31*h
             if quality>best:
                 best = quality

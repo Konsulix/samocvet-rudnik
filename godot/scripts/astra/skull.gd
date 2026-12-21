@@ -70,6 +70,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.form == "twins": yaw *= 0.77 if g.beast in ["wolf","triceratops","raven"] else 0.48
     if g.form == "halo": yaw *= 0.91 if g.beast=="raven" else 0.70
     if g.maw: yaw = 1.10 if g.beast != "wolf" else 0.93
+    if g.skin=="feathers":
+        if lm.get("mount",false): yaw = 0.48
+        if g.beast in ["wolf","raven","triceratops"]: yaw = 1.09
     var pitch := float(lm.get("lean",0.08)) - 0.21
     if g.beast == "": pitch = -0.13
     if lm.get("mount",false): pitch = -0.07
@@ -78,6 +81,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
         var hinge := Vector3(lm.hinge[0],lm.hinge[1],lm.hinge[2])
         var jaw: Scan = scan.parts.mandible
         var opened := Basis(Vector3.RIGHT,lm.open*0.68)
+        if g.skin=="feathers":
+            material.set_shader_parameter("close_jaw",opened.transposed())
+            material.set_shader_parameter("hinge",hinge)
         for i in jaw.verts.size():
             jaw.verts[i] = hinge + opened*(jaw.verts[i]-hinge)
             jaw.normals[i] = opened*jaw.normals[i]
@@ -105,7 +111,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("fault",growth.fault)
     if g.skin=="feathers" and g.feather_k>0:
         var coat := preload("res://scripts/astra/skull_feathers.gd").new()
-        coat.dress(root,growth,light.cranium)
+        coat.dress(root,growth,light.cranium,material)
     for key: String in scan.parts:
         _surface(key,scan.parts[key],growth)
     if g.stage==1 or g.pulse or g.tide: material.set_shader_parameter("heart",focus[0])
@@ -137,6 +143,8 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
     var best := [-INF,-INF]
     var wear: float = [0.0,0.28,0.63,1.0][traits.stage]
     var metal: bool = traits.skin in ["silver","gold","copper"]
+    var coat: bool = key in ["cranium","mandible"] and traits.skin=="feathers" and traits.feather_k>0.0
+    var flag := (-3.0 if key=="mandible" else -2.0) if coat else -1.0
     var enamel := 1.0 if key.begins_with("teeth") else 0.0
     var noise := FastNoiseLite.new()
     noise.frequency = 9.0
@@ -153,7 +161,7 @@ func _surface(key: String, part: Scan, growth: Growth) -> void:
             chip = smoothstep(0.56-0.34*wear,0.75-0.32*wear,scar)*wear
             p -= n*chip*(0.014 if metal else 0.031)
         tint.append(Color(ao,ridge,bed,chip))
-        uv.append(Vector2(part.horn[i] if key=="horns" else -1.0,enamel))
+        uv.append(Vector2(part.horn[i] if key=="horns" else flag,enamel))
         xyz[i] = pose*p
         nrm[i] = pose*n
         if key == "cranium":

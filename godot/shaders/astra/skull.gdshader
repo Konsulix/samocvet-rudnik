@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://shaders/astra/skull_coat.gdshaderinc"
 
 // Packed periodic sediment, cell distance, pores and domain id.
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable;
@@ -17,6 +18,7 @@ varying vec3 axis;
 
 void vertex() {
     site = VERTEX;
+    coat_to_view = mat3(MODELVIEW_MATRIX);
     axis = NORMAL;
     local_eye = transpose(mat3(MODELVIEW_MATRIX))*vec3(0.,0.,1.);
 }
@@ -284,5 +286,11 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
 }
 
 void fragment() {
-    ALBEDO = shade_bone(FRONT_FACING ? NORMAL : -NORMAL,VERTEX,VIEW,COLOR,UV);
+    vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+    vec4 feathers = vec4(0.0);
+    if (UV.x < -1.5) {
+        feathers = cover(to_coat*site,n,VIEW,COLOR.r,COLOR.b,UV.x < -2.5);
+    }
+    if (feathers.a>0.995) ALBEDO = feathers.rgb;
+    else ALBEDO = mix(shade_bone(n,VERTEX,VIEW,COLOR,UV),feathers.rgb,feathers.a);
 }

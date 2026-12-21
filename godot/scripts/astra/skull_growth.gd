@@ -59,6 +59,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.beast in ["raven","hornbill","spoonbill"]: size_k *= 0.76
     if g.maw: size_k *= 0.74
     if g.beast in ["ram","mouflon","longhorn","musk_ox"]: size_k *= 0.81
+    if g.skin=="feathers": size_k *= 0.80
     match g.form:
         "plume": _plume()
         "seam": _seam()

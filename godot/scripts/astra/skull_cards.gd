@@ -16,6 +16,10 @@ func _ready() -> void:
             var preview := load("res://scripts/astra/skull_preview.gd") as GDScript
             var opts := {beast="" if id=="human" else id}
             if job.count(":")>1: opts.integ = int(job.get_slice(":",2))
+            if job.count(":")>2:
+                opts.skin = "feathers"
+                opts.feather_k = float(job.get_slice(":",3))
+                if job.count(":")>3: opts.feather_pal = int(job.get_slice(":",4))
             preview.set("options",opts)
         st.traits = []
         st.legend = false
