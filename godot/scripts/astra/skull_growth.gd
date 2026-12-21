@@ -82,11 +82,11 @@ func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
             index = i
     return index
 
-func _point(p: Vector3, axis: Vector3, radius: float, length: float, both := false) -> Point:
+func _point(p: Vector3, axis: Vector3, radius: float, length: float) -> Point:
     var r := radius
     var dir := basis*(axis.normalized() if axis.length_squared()>0.00001 else Vector3.UP)
-    var start := basis*p-dir*r*(0.0 if both else 0.86)
-    var gem := Point.new(start,dir,r,length+(0.0 if both else r*0.86),_f(-PI,PI),0.17,wear,both)
+    var start := basis*p-dir*r*0.86
+    var gem := Point.new(start,dir,r,length+r*0.86,_f(-PI,PI),0.17,wear)
     pool.append(gem)
     return gem
 
@@ -179,34 +179,34 @@ func _twins() -> void:
             var q := place+Vector3(-s*0.058*i,0.04*i,0.044*i)
             _brush("cranium",q,Vector3(s*(lean-0.24*i),1,0.05*i),size_k*(0.083-0.014*i),length*(0.68-0.142*i),10)
 
-# Two beds meet above the skull. The overlapping doubly terminated points span
-# the opening even when the skull turns edge-on.
+# A split vault. The high rear lip fans out radially. The front rim
+# has only short points, leaving the broken centre open to view.
 func _halo() -> void:
-    var ends := PackedVector3Array()
-    for s: float in [-1.0,1.0]:
-        var aim := crown+Vector3(s*width,-0.16,-0.08)
-        var gem := _brush("cranium",aim,Vector3(s,0.82,-0.23),0.098*size_k,0.30*size_k,53)
-        ends.append(basis.transposed()*gem.foot)
-    var mid := (ends[0]+ends[1])*0.5
-    var arm := (ends[1]-ends[0])*0.5
-    var lift := Vector3(0,0.70,-0.20)*size_k
-    if g.beast=="deer": lift = Vector3(0,0.81,0.06)
-    var prev := ends[0]
-    for i in range(1,12):
-        var t := PI*i/11
-        var p := mid-arm*cos(t)+lift*sin(t)-Vector3.RIGHT*cos(t)*sin(t)*0.40*size_k
-        var axis := (p-prev).normalized()
-        var r := _f(0.055,0.083)*size_k
-        var gem := _point(prev-axis*r*1.12,axis,r,p.distance_to(prev)+r*2.24,true)
-        if i == 6: lead.form = gem
-        if i < 11:
-            var ray := Vector3(-cos(t),sin(t),0.05)
-            if i>=4 and i<=7:
-                _point(p,ray+axis*0.42,r*0.74,r*(3.52 if i==6 else 2.45))
-            _point(p,ray,r*0.69,r*_f(1.4,3.0))
-            for j in 5:
-                _point(p+axis*_f(-r,r),ray+Vector3(0,0,_f(-1.6,1.6)),0.29*r,_f(0.48,1.6)*r)
-        prev = p
+    var depth := minf(width*0.83,0.22)
+    var tilt := _f(-0.19,0.17)
+    var flare := _f(0.75,1.14)
+    var height := _f(0.43,0.57)*size_k
+    var centre := crown
+    if g.beast=="deer": centre.z = -0.084
+    if g.beast=="spoonbill": centre.y = -0.025
+    if g.beast=="hornbill": centre += Vector3(0,0.08,0.15)
+    for j in range(-9,9):
+        var a := (j+_f(-0.13,0.13))*TAU/18.0
+        var side := sin(a)
+        var rear := cos(a)
+        var q := centre+Vector3(width*side, -0.15*side*side,-depth*rear)
+        var dir := Vector3(flare*side+tilt,1.0,-0.65*rear-0.18)
+        if g.beast=="triceratops":
+            q = Vector3(0.42*side,0.26-0.27*side*side,-0.57-0.096*rear)
+            dir = Vector3(1.19*side,1.05-0.69*side*side,-0.75)
+        if lm.get("mount",false): dir = Vector3(side*0.49,1.0,0.26-0.36*rear)
+        var peak := absi(j)%2==0
+        var rise := smoothstep(-0.51,0.76,rear)
+        var h := height*(0.14+0.86*rise)*(1.0 if peak else 0.53)*_f(0.83,1.09)
+        if j==0: h = height*1.22
+        var r := size_k*(0.036+0.036*rise)*(1.22 if peak else 0.78)
+        var gem := _brush("cranium",q,dir,r,h,13,0.88)
+        if j==0: lead.form = gem
 
 func _sockets() -> void:
     var a: Array = lm.get("eye_front",[0.18,0.066,0.50])
