@@ -168,7 +168,7 @@ func _make(sd: int, integrity: int) -> Node3D:
     for point in bed.mesh.positions: bounds=bounds.expand(point)
     var mass: Dictionary = root.get_meta("mass")
     mass.span=bounds.get_longest_axis_size()
-    sites.publish(root,sd)
+    sites.publish(root,sd,gems.bodies[-1].end)
     root.set_meta("composition",group.shape)
     root.set_meta("rock_share",share)
     root.set_meta("irid_area",gems.film.area)

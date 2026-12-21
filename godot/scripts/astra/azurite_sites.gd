@@ -119,11 +119,19 @@ func _outlines(slot: Dictionary, reach: float) -> Array:
     var outlines := []
     for batch: Batch in [body]+extras:
         var points := PackedVector2Array()
+        var sector := 0
         for i in range(0,batch.positions.size(),3):
             var split := i>0 and batch.coords[i].x!=batch.coords[i-1].x
-            if split or (batch!=body and points.size()>=144):
+            if split and batch==body and bed.sun:
+                # The narrow blades go round in order. A small sector
+                # has one conservative footprint, including every ray.
+                sector+=1
+                var dust := batch.coords[i].x>=1024.0
+                split=sector>=(24 if dust else 5) or (dust and batch.coords[i-1].x<1024.0)
+            if split or (batch!=body and points.size()>=648):
                 if points.size()>=3: outlines.append(Geometry2D.convex_hull(points))
                 points.clear()
+                sector=0
             for j in 3:
                 var p := batch.positions[i+j]
                 points.append(Vector2(p.x,p.z))
@@ -135,10 +143,13 @@ func _outlines(slot: Dictionary, reach: float) -> Array:
         outlines.append(disk)
     return outlines
 
-func publish(root: Node3D, sd: int) -> void:
+func publish(root: Node3D, sd: int, end: int) -> void:
     var rest := [bed.mesh.positions]
+    # Keep every solid in the corridor check. A butterfly can sit on
+    # a real face, but cannot balance on the very ends of the velvet.
+    if end<body.positions.size(): rest.append(body.positions.slice(end))
     for part in extras: rest.append(part.positions)
-    Survey.publish(root,body.positions,rest)
+    Survey.publish(root,body.positions.slice(0,end),rest)
     if Survey.ground: root.set_meta("life_top",[bed.surface,SCALE])
     var neutral := {pos=Vector3(10,0,10),size=0.0}
     var measured := Grains._measure(_sample(sd),faces,neutral,bed.lip,bed.mesh)
