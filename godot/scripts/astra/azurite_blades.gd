@@ -162,7 +162,7 @@ func grain(foot: Vector3, basis: Basis, h: float, w: float, d: float, pale := 0.
 
 func material(bed_up: Vector3, labels: Dictionary, oxide: Dictionary) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/azurite.gdshader")
+    mat.shader = preload("res://shaders/astra/azurite.gdshader")
     var table := Image.create_empty(COLUMNS,maxi(1,bodies.size()),false,Image.FORMAT_RGBAF)
     var centers := PackedVector4Array()
     var axis_x := PackedVector4Array()

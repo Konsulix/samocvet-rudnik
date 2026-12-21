@@ -200,7 +200,7 @@ func press(p: Vector3, radius: float) -> void:
 func finish(parent: Node3D, oxide: Dictionary) -> void:
     stain.generate_mipmaps()
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/azurite_matrix.gdshader")
+    mat.shader = preload("res://shaders/astra/azurite_matrix.gdshader")
     mat.set_shader_parameter("strata",frame.transposed())
     mat.set_shader_parameter("spread",span)
     mat.set_shader_parameter("contacts",ImageTexture.create_from_image(stain))

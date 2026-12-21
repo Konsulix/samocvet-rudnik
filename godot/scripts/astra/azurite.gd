@@ -6,6 +6,7 @@ const TITLE := "Azurite"
 const INCLUDE_MALACHITE := true
 const Blades := preload("res://scripts/astra/azurite_blades.gd")
 const Clusters := preload("res://scripts/astra/azurite_clusters.gd")
+const Sites := preload("res://scripts/astra/azurite_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
@@ -106,6 +107,7 @@ var gems: Blades
 var group: Clusters
 var labels: Dictionary
 var grown := {}
+var sites: Sites
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
@@ -126,10 +128,16 @@ func _make(sd: int, integrity: int) -> Node3D:
     group.velvet(sd)
     if not gems.mesh.film.is_empty():
         gems.mesh.film.resize(gems.mesh.positions.size())
+    sites=Sites.new(bed,gems.mesh)
+    for key: String in labels:
+        if key in ["azurite_loom","azurite_hour","azurite_spring","druzy","malachite"]: continue
+        var pin := sites.badge(0,gems.bodies[-1].end,key,grown,gems.film.area>0.999)
+        if not pin.is_empty(): grown[key]=[pin]
     var mat := gems.material(group.frame.y,labels,oxide)
     bed.finish(root,oxide)
     gems.mesh.finish(root,TITLE,mat,"crystal")
     gems.mesh.set_mass(root,bed.mesh,0.78,3.8)
+    sites.publish(root,sd)
     root.set_meta("composition",group.shape)
     root.set_meta("rock_share",share)
     root.set_meta("irid_area",gems.film.area)
