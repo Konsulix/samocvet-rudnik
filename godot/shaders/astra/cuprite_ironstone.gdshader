@@ -67,8 +67,8 @@ void fragment() {
     if (limonite) {
         stain_rock(bed,ao,shadow,crack,rock,grit,cavity,join,rust,albedo,value);
     }
-    NORMAL = normalize(NORMAL+mat3(MODELVIEW_MATRIX)*vec3(bump.xy,bump.x-bump.y)*0.56/
-        length(MODELVIEW_MATRIX[0].xyz));
+    mat3 m = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
+    NORMAL = normalize(NORMAL+m*vec3(bump.xy,bump.x-bump.y)*0.56/length(m[0]));
     ALBEDO = albedo*occlusion*value;
     ROUGHNESS = 0.91;
     SPECULAR = 0.12;

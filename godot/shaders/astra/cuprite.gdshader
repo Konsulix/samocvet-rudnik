@@ -1,0 +1,232 @@
+shader_type spatial;
+render_mode cull_back, specular_schlick_ggx;
+
+// Opaque z-buffered faces. Only the short paths through a corner carry
+// red light. The camera never sees the scene through a broad face.
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
+uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
+uniform vec3 up = vec3(0.,1.,0.);
+uniform vec3 host;
+uniform float phase;
+uniform float cycle;
+uniform int variety;
+uniform int mantle = -1;
+uniform bool halls;
+uniform bool tide;
+uniform bool zoned;
+uniform bool guest;
+
+#include "res://shaders/astra/cuprite_contact.gdshaderinc"
+#include "res://shaders/astra/common/limonite.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+
+varying vec3 site;
+varying vec3 cell;
+varying flat float bound;
+varying flat vec4 spin;
+varying flat vec3 facet;
+
+void vertex() {
+    site = VERTEX;
+    cell = CUSTOM0.xyz;
+    bound = CUSTOM0.w;
+    spin = CUSTOM1;
+    facet = to_axes(spin,NORMAL);
+}
+
+float strip(float x, float center, float width, float feather) {
+    return 1.0-smoothstep(width-feather,width+feather,abs(x-center));
+}
+
+// Broad pearl-grey reflections and the thin, cold return of a stripbox.
+// Finite distance to the lights lets an entire face sweep from dark to
+// pale at slightly different times at its two ends.
+vec3 light_box(vec3 r, float spread) {
+    float a = 0.924*r.y - 0.354*r.x + 0.085*r.z;
+    float b = 0.912*r.x + 0.386*r.y - 0.27*r.z;
+    float side = smoothstep(-0.15,0.42,r.z-0.37*b);
+    float overhead = smoothstep(0.01,0.83,a);
+    float silk = strip(a,0.62,0.235,0.106+spread)*smoothstep(-0.36,0.44,r.z+0.23*r.x);
+    float flag = strip(a+0.19*b,0.76,0.064,0.021+spread);
+    float box = strip(b,-0.65,0.118,0.043+spread)*side*smoothstep(-0.43,0.61,a);
+    float bar = strip(b+0.24*a,0.57,0.042,0.016+spread)*smoothstep(-0.49,0.19,r.z+0.13*a);
+    float kick = strip(a+0.42*r.z,0.16,0.061,0.035+spread)*smoothstep(0.09,0.91,-r.z);
+    float under = strip(a-0.39*r.z,-0.44,0.06,0.06+spread)*smoothstep(-0.45,0.43,r.x);
+    vec3 studio = vec3(0.019,0.022,0.033) + vec3(0.37,0.43,0.53)*overhead;
+    studio += vec3(0.97,0.94,0.91)*(silk*1.35+box*2.7+under*0.49);
+    studio *= 1.0-0.79*flag;
+    studio += vec3(0.81,0.91,1.08)*(bar*2.8+kick*1.37);
+    return studio;
+}
+
+// Eight octahedral and six cubic planes, in four opposite pairs and
+// three slabs. Slopes preserve the dimensions of each stretched body.
+vec4 diagonals(vec3 v) {
+    float total = dot(v,vec3(1.));
+    return vec4(total,total-2.0*v);
+}
+
+float chord(vec3 p, vec3 d, int id) {
+    vec3 sides = (vec3(1.0)-sign(d)*p)/max(abs(d),vec3(0.00001));
+    vec4 slopes = diagonals(d);
+    vec4 ends = (vec4(bound)-sign(slopes)*diagonals(p))/max(abs(slopes),vec4(0.00001));
+    float face = min(min(ends.x,ends.y),min(ends.z,ends.w));
+    float path = min(face,min(sides.x,min(sides.y,sides.z)));
+    if (id<4) {
+        for (int k=0; k<4; k++) {
+            vec4 cut = fractures[4*id+k];
+            if (cut.w>8.0) break;
+            float v = dot(cut.xyz,d);
+            if (v>0.00001) path = min(path,(cut.w-dot(cut.xyz,p))/v);
+        }
+    }
+    return max(0.0,path);
+}
+
+// Only the refracted and backlit chords are evaluated. There is no
+// screen texture, depth copy, transparent shell or ray march.
+vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat) {
+    vec3 scale = dimensions[id].xyz;
+    vec3 inside = refract(-eye,n,0.394);
+    float distance_in = chord(cell,inside/scale,id);
+    float across = chord(cell,-eye/scale,id);
+    float radius = cores[id].w;
+    float depth = min(distance_in,across*1.16)/max(radius,0.01);
+    if (depth>0.77) return vec3(0.0);
+    float through = exp2(-depth*(7.8+grain*3.1))*(1.0-smoothstep(0.55,0.77,depth));
+    float flame = heat;
+    if (tide) {
+        vec3 interior = cell+inside*(min(distance_in,across)*0.46)/scale;
+        float level = height*0.31+0.057*interior.x+0.047*interior.z;
+        float t = fract(cycle+TIME*0.235-level+0.019*grain);
+        float front = 1.0-smoothstep(0.012,0.109,abs(t-0.175));
+        float second = 1.0-smoothstep(0.0,0.084,abs(t-0.36));
+        flame += (front+0.49*second)*3.9;
+        through *= 1.0+2.9*front;
+    }
+    vec3 ruby = mix(vec3(1.6,0.014,0.012),vec3(3.38,0.193,0.013),clamp(flame-0.32,0.,1.));
+    return ruby*through*(0.67+flame*0.73);
+}
+
+// A hall that exists only in reflection. The reflected ray meets a
+// cylindrical arcade with a second, more distant row of fluted piers.
+vec3 gallery(vec3 r, vec3 offset, float stain) {
+    vec3 v = normalize(r+offset*0.41);
+    float azimuth = atan(v.x,v.z)*3.82+cycle;
+    float floor_v = 2.86*v.y+0.044;
+    vec2 uv = vec2(azimuth,floor_v);
+    float base = floor(uv.y);
+    float side = abs(fract(uv.x+0.19*base)-0.5);
+    float y = fract(uv.y);
+    float radius = length(vec2(side,1.05*max(y-0.47,0.0)));
+    float piers = smoothstep(0.322,0.412,radius);
+    float lit = strip(side,0.417,0.023,0.018);
+    float lip = strip(radius,0.319,0.016,0.015);
+    float step_v = strip(y,0.12,0.029,0.023);
+    float marble = 0.42+0.27*sin(53.0*radius+stain*7.)+0.46*stain;
+    float inner = smoothstep(0.36,0.47,abs(fract(azimuth*1.71+0.55+offset.x*0.44)-0.5));
+    vec3 back = vec3(0.018,0.053,0.05)+inner*vec3(0.034,0.25,0.173);
+    vec3 green = vec3(0.067,0.43,0.234)*marble + vec3(0.54,0.81,0.63)*lit;
+    vec3 copper = vec3(0.78,0.358,0.099)*(lip+step_v*0.61);
+    return mix(back,green,piers)+copper;
+}
+
+void fragment() {
+    int id = int(UV.x+0.5);
+    bool main = id<10;
+    float f = COLOR.r;
+    float wear = COLOR.g;
+    float bevel = step(0.8,COLOR.b);
+    float scar = smoothstep(0.22,0.32,COLOR.b)*(1.-bevel);
+    float edge = 1.-smoothstep(0.,0.24,COLOR.a);
+    mat3 m = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
+    mat3 rot = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
+    vec3 normal_local = normalize(facet);
+    vec3 axis = normalize(cross(normal_local,abs(normal_local.y)>0.88 ? vec3(0,0,1) : vec3(0,1,0)));
+    vec3 ortho = cross(normal_local,axis);
+    vec2 uv = vec2(dot(cell,axis),dot(cell,ortho));
+    vec2 st = uv*(main ? 0.371 : 0.139)+vec2(UV.y,0.671*f);
+    vec4 etch = texture(relief,st);
+    vec4 layer = texture(relief,st*0.311+vec2(f,UV.y));
+    float cloud = clamp(0.51*etch.b+0.72*layer.b-0.089,0.,1.);
+    float pits = 1.-smoothstep(0.18,0.69,etch.a);
+    float weather = smoothstep(0.24,0.91,0.73*cloud+0.52*wear+0.34*pits-0.2);
+    vec2 warp = (etch.rg-0.5)*(0.033+0.073*wear+0.078*weather+0.31*scar);
+    warp += (layer.rg-0.5)*(0.033+0.059*wear);
+    warp += uv*(0.027+0.049*wear+0.013*edge)*(0.33+f);
+    vec3 u = rot*to_axes(vec4(-spin.xyz,spin.w),axis);
+    vec3 v = rot*to_axes(vec4(-spin.xyz,spin.w),ortho);
+    vec3 n = normalize(NORMAL+(u*warp.x+v*warp.y)*(1.-0.5*bevel));
+    vec3 refl = reflect(-VIEW,n);
+    vec3 offset = rot*site;
+    float height = dot(site,up);
+    float angle = clamp(dot(n,VIEW),0.0,1.0);
+    float fresnel = pow(1.0-angle,4.);
+    float blur = 0.019+wear*0.056+0.096*weather+0.055*scar;
+    vec3 sky = light_box(normalize(refl+0.45*offset),blur);
+    float ground = smoothstep(0.11,0.92,-dot(rot*up,refl)-0.31*height);
+    if (!guest) sky = mix(sky,host*(0.43+cloud*0.43),ground*0.77);
+
+    vec3 body = vec3(0.127,0.0039,0.0105);
+    float silver = 0.188;
+    if (variety==1) {
+        body = vec3(0.077,0.006,0.014);
+        silver = 0.294;
+    } else if (variety==2) {
+        body = vec3(0.21,0.007,0.005);
+        silver = 0.138;
+    }
+    float light = clamp(0.65+0.34*n.y-0.27*n.x+0.24*f,0.24,1.41);
+    float relief_v = clamp(1.0+0.53*(etch.a-0.72)+0.23*(layer.a-0.69)-0.44*pits,0.12,1.52);
+    body *= light*(0.47+cloud*0.87+0.14*f+0.51*scar);
+    vec3 steel = vec3(1.02,0.96,0.99)*silver;
+    steel = mix(steel,vec3(0.64),fresnel);
+    steel *= (1.0-0.44*weather+0.23*bevel-0.39*scar);
+    vec3 reflection = sky*steel;
+    float contact = guest ? 1.0 : mix(0.27,1.,smoothstep(-0.051,0.102,height));
+    vec3 fire = vec3(0.0);
+    float coat = 0.;
+    vec3 paint = vec3(0.);
+    if (!main) {
+        // Microscopic satellites and cage ribs get the inexpensive path.
+        float rim = pow(1.0-angle,2.7);
+        fire = vec3(0.39,0.004,0.002)*rim;
+        body *= 0.75+0.4*UV.y;
+    } else {
+        contact *= mix(0.108,1.,separation(site,id));
+        vec3 eye = to_axes(spin,transpose(rot)*VIEW);
+        fire = transmitted(eye,normal_local,id,height,cloud,0.21+0.29*cloud);
+        if (halls && id<3) {
+            vec3 hall = gallery(reflect(-VIEW,NORMAL),offset,cloud);
+            reflection = mix(reflection,hall*(0.43+0.36*light),0.77);
+        }
+        if (zoned) {
+            vec3 dye = vec3(0.);
+            float zone = growth_zones(0.5+0.476*cell.y,cloud,cycle,vec3(-0.83,0.3,0.35),vec3(-0.48,0.12,0.13),dye);
+            body = mix(body,vec3(0.043,0.029,0.039)*light,zone*0.93)*exp(-dye);
+            reflection *= 1.+0.94*zone;
+        }
+        if (id==mantle || (mantle>=0 && id==2)) {
+            float wave = 0.5+0.5*sin(37.0*length(uv+0.24*layer.rg)+8.0*cloud);
+            float light_band = 0.36+0.59*wave+0.29*etch.g;
+            coat = smoothstep(0.176,0.386,cloud+0.173*f-0.17*pits)*(1.-scar);
+            paint = mix(vec3(0.012,0.085,0.047),vec3(0.021,0.46,0.208),cloud*light_band);
+        }
+    }
+    if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
+        reflection += rainbow(UV2,uv,angle,etch.rgb,cycle,0.98);
+    }
+    if (limonite) {
+        vec4 rust = oxide(site,max(0.,height),0.48,scar,edge);
+        paint = mix(paint,rust.rgb,rust.a);
+        coat = max(coat,rust.a);
+    }
+    vec3 radiance = (body+reflection+fire)*contact*relief_v;
+    NORMAL = n;
+    ALBEDO = mix(0.21*body,paint,coat)*contact*relief_v;
+    METALLIC = 0.61*(1.-coat);
+    ROUGHNESS = mix(clamp(0.19+blur+0.085*scar-0.052*bevel,0.135,0.63),0.79,coat);
+    SPECULAR = 0.29;
+    EMISSION = radiance*(1.-coat)+paint*coat*contact*0.11;
+}
