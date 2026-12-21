@@ -213,6 +213,7 @@ var _wet := 0.0
 var _tiles := {}            # cut id -> its tile
 var _bgt: TextureRect
 var _alpine := false
+var _grotto := false
 var _room: ShaderMaterial
 var _bench_finish: Texture2D
 var _task_light: Light3D
@@ -371,7 +372,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("lapi_auto="): auto = float(a.split("=")[1])
 	_alpine = "lapi_room=alpine" in OS.get_cmdline_user_args()
-	_bench_finish = load("res://assets/lapidary/ivory.webp" if _alpine else "res://assets/lapidary/walnut.webp")
+	_grotto = not _alpine and "lapi_room=grotto" in OS.get_cmdline_user_args()
+	var panel := "ivory" if _alpine else ("slate" if _grotto else "walnut")
+	_bench_finish = load("res://assets/lapidary/%s.webp" % panel)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -396,7 +399,9 @@ func _ready() -> void:
 			_room = bench
 			_room.shader = load("res://shaders/lap_room.gdshader")
 			_room.set_shader_parameter("alpine", _alpine)
-			bg.texture = load("res://assets/lapidary/alpine.webp" if _alpine else "res://assets/lapidary/lamp.webp")
+			_room.set_shader_parameter("grotto", _grotto)
+			var view := "alpine" if _alpine else ("grotto" if _grotto else "lamp")
+			bg.texture = load("res://assets/lapidary/%s.webp" % view)
 			bg.stretch_mode = TextureRect.STRETCH_SCALE
 			bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		else:
@@ -490,7 +495,7 @@ func _ready() -> void:
 		var ar := Kit.label("‹" if side < 0 else "›", 44, UI.display, Kit.AMBER)
 		ar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ar.size = Vector2(44, 70)
-		ar.position = Vector2(3 if side < 0 else vs.x - 116, vs.y * 0.376)
+		ar.position = Vector2(3 if side < 0 else vs.x - (48 if _grotto else 116), vs.y * (0.353 if _grotto else 0.376))
 		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ar.add_theme_constant_override("outline_size", 6)
 		ar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
@@ -507,10 +512,14 @@ func _ready() -> void:
 	_chips_c.draw.connect(_draw_chips)
 	_root.add_child(_chips_c)
 	_flow_l = _line(111, 14, Color("#ffd36a"))
-	# the gauge: an upright brass bar beside the stone, over the scene
+	# The same instrument on its post or across the slate ledge.
 	_bar = Control.new()
 	_bar.position = Vector2(vs.x - 62, minf(vs.y * 0.268, vs.y * 0.62 - 245.0))
 	_bar.size = Vector2(38, vs.y * 0.38)
+	if _grotto:
+		_bar.size.y = minf(vs.x - 54, vs.y * 0.38)
+		_bar.position = Vector2((vs.x+_bar.size.y)*0.5, vs.y - 279)
+		_bar.rotation = PI*0.5
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
@@ -591,6 +600,7 @@ func _line(y: float, sz: int, col: Color) -> Label:
 	return l
 
 func _ink(accent := false) -> Color:
+	if _grotto: return Color("#79f6ed") if accent else Color("#dcf7ff")
 	if _alpine: return Color("#07535b") if accent else Color("#382319")
 	return Kit.AMBER if accent else Kit.CREAM
 
@@ -628,6 +638,10 @@ func _light_bench(w: Node3D) -> void:
 		lamp.spot_angle = 40.0
 		lamp.spot_angle_attenuation = 1.65
 		lamp.light_color = Color("#ffbc78")
+		if _grotto:
+			lamp.light_color = Color("#8afaff")
+			lamp.position = Vector3(0.65, 1.21, -0.02)
+			lamp.basis = Basis.looking_at(Vector3(0,0.12,0.55) - lamp.position)
 		_task_light = lamp
 	_task_light.shadow_enabled = true
 	w.add_child(_task_light)
@@ -639,6 +653,10 @@ func _light_bench(w: Node3D) -> void:
 		_fill = DirectionalLight3D.new()
 		_fill.rotation = Vector3(-0.47, -0.68, 0)
 		_fill.light_color = Color("#ffc58e")
+		if _grotto:
+			_fill.light_color = Color("#ffe4c5")
+			_rim.rotation = Vector3(-0.15, -2.02, 0)
+			_rim.light_color = Color("#23ffdd")
 		w.add_child(_fill)
 	# Light spilled back onto the instrument by the fresh face.
 	_bounce = OmniLight3D.new()
@@ -687,6 +705,9 @@ func _track_cut() -> void:
 	var k := approach * (1.0 - smoothstep(0.0, 0.68, _final))
 	var yaw := (0.325 if _alpine else 0.087) * k
 	var pitch := (0.153 if _alpine else -0.043) * k
+	if _grotto:
+		yaw = 0.17 * k
+		pitch = -0.085 * k
 	var orbit := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
 	_cam.transform = Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), _stone_at + orbit * (CAM_POS - _stone_at))
 
@@ -696,6 +717,7 @@ func _light_work(dt: float) -> void:
 	var reveal := smoothstep(0.0, 0.66, _final)
 	var strike := _pressure if not _over else 0.0
 	_task_light.light_energy = (1.86 if _alpine else 6.35*flame) * (1.0 - 0.94*reveal)
+	if _grotto: _task_light.light_energy = (8.2 + 0.52*sin(1.7*_elapsed))*(1.0 - 0.97*reveal)
 	if _fill: _fill.light_energy = 1.24 * (1.0 - 0.88*reveal)
 	_rim.light_energy = (0.59 if _alpine else 1.12) * (1.0 - 0.86*reveal)
 	_bounce.position = _holder.position + Vector3(0, 0.012, 0.036)
@@ -729,6 +751,10 @@ func _build_scene() -> void:
 		skm.sky_top_color = Color("#192734")
 		skm.sky_horizon_color = Color("#73543c")
 		skm.ground_horizon_color = Color("#192b34")
+	if _grotto:
+		skm.sky_top_color = Color("#024768")
+		skm.sky_horizon_color = Color("#48c6cb")
+		skm.ground_horizon_color = Color("#142545")
 	skm.sun_angle_max = 14.0
 	sky.sky_material = skm
 	env.sky = sky
@@ -1530,15 +1556,16 @@ func _draw_bar() -> void:
 	var box := Rect2(Vector2.ZERO, _bar.size)
 	var w := box.size.x
 	var h := box.size.y
-	# A fixed post riveted to the worktop holds the scale clear of the spray.
-	var foot := maxf(h + 16, _vs().y - 218.0 - _bar.position.y)
-	for strip in [[16, "#29180e"], [13, "#a3632c"], [9, "#542b17"], [6, "#e5aa54"], [3, "#ffdf8a"]]:
-		var width := float(strip[0])
-		_bar.draw_rect(Rect2((w-width)*0.5, h-4, width, foot-h+5), Color(strip[1]))
-	for y0 in [h+2, foot-10]:
-		_bar.draw_style_box(_inset(Color("#995927"), Color("#301b12"), 3), Rect2(6,y0, w-12, 9))
-		_bar.draw_line(Vector2(8,y0+2),Vector2(w-8,y0+2), Color("#ffde93"),1.4)
-	var tr := _inset(Color("#754524"), Color("#301b12"), 11, 2)
+	if not _grotto:
+		# A fixed post riveted to the worktop holds the scale clear of the spray.
+		var foot := maxf(h + 16, _vs().y - 218.0 - _bar.position.y)
+		for strip in [[16, "#29180e"], [13, "#a3632c"], [9, "#542b17"], [6, "#e5aa54"], [3, "#ffdf8a"]]:
+			var width := float(strip[0])
+			_bar.draw_rect(Rect2((w-width)*0.5, h-4, width, foot-h+5), Color(strip[1]))
+		for y0 in [h+2, foot-10]:
+			_bar.draw_style_box(_inset(Color("#995927"), Color("#301b12"), 3), Rect2(6,y0, w-12, 9))
+			_bar.draw_line(Vector2(8,y0+2),Vector2(w-8,y0+2), Color("#ffde93"),1.4)
+	var tr := _inset(Color("#13485b") if _grotto else Color("#754524"), Color("#301b12"), 11, 2)
 	tr.shadow_color = Color(0,0,0,0.5)
 	tr.shadow_size = 5
 	_bar.draw_style_box(tr, box)
@@ -1754,6 +1781,7 @@ func _draw_air() -> void:
 	var span := lerpf(vs.y - 410, vs.y * 0.88, focus)
 	var source := Vector2(vs.x * (0.87 if _alpine else 0.25), span * (0.18 if _alpine else 0.34))
 	var hue := Color("#fff9d8") if _alpine else Color("#ffb951")
+	if _grotto: hue = Color("#56ffef")
 	for i in 29:
 		var age := fposmod(_elapsed * (0.07 + (i % 5) * 0.011) + i * 0.619, 1.0)
 		var dist := fposmod(i*0.4283 + age * 0.12, 1.0)
@@ -1801,6 +1829,17 @@ func _draw_rays() -> void:
 	var spread := (512.0 + burst*124.0) * k
 	if _alpine:
 		_draw_orbits(c, k)
+	elif _grotto:
+		# Echo the colour of the crown into the hanging crystal points.
+		for i in 15:
+			var a := i*2.4 + _final*0.11
+			var axis := Vector2.from_angle(a)
+			var d := axis*(144.0 + 34*sin(i*1.7) + 35*burst)*k
+			var side := axis.orthogonal()*(7 + 4*sin(i*1.7))
+			var hue := gem.lerp(Color("#33ffe5"),0.6 + 0.4*sin(i))
+			var tip := c + d*1.18
+			_rays.draw_polygon(PackedVector2Array([c, c+d+side,tip,c+d-side]),
+				PackedColorArray([Color(hue,0),Color(hue,k*0.12),Color(hue,k*0.61),Color(hue,0)]))
 	else:
 		# The lamp dies back and the stone casts fans of coloured light.
 		for i in 7:
@@ -2198,7 +2237,7 @@ func _draw_tile(b: Button, id: String) -> void:
 	# Sample wells in a shared tray, with a bright bezel on the selected cut.
 	var box := Rect2(Vector2.ZERO, b.size)
 	if on:
-		b.draw_style_box(_inset(Color("#093a3e") if _alpine else Color("#411f0b"), Color("#ffdc8d"), 9, 2), box)
+		b.draw_style_box(_inset(Color("#093a3e") if _alpine or _grotto else Color("#411f0b"), Color("#ffdc8d"), 9, 2), box)
 		b.draw_style_box(_inset(Color.TRANSPARENT, Color("#b68747"), 6), box.grow(-4))
 		_screw(b, Vector2(12,12), 2.8)
 		_screw(b, Vector2(b.size.x-12,12), 2.8)
@@ -2269,7 +2308,9 @@ func _frame_of(f: Array) -> Array:
 	if p == Vector2.ZERO:
 		p = _base_point(_holder.global_position)
 	var at: Vector2 = f[2]
-	if at == Vector2.ZERO: at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.418)
+	if at == Vector2.ZERO:
+		at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.418)
+		if _grotto: at = Vector2(_vs().x*0.5, _vs().y - 506.0)
 	return [float(f[0]), p, at]
 
 func _frame_now() -> Array:
