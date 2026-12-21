@@ -570,3 +570,9 @@ Godot 4.7.2, Windows, без окна. Два прогона по 72 сборк�
 ## Правка 8 — лишайник
 
 Начало 21.12.2026 в 20:30 CET. Крайний срок 22:30 CET. Сначала сохраню исходные кадры для сравнения. Проверяю общий слой на камне и отдельную посадку на свободной кости.
+
+### Исходные кадры
+
+Сверил скриншот с находками из `skull_inv7`. Форма нижней челюсти, трещина на правом уступе, жила и все четыре пятна совпали у аллигатора 28 с александритом при включённой лампе. В задании указан ворон, поэтому снял также ворона 95 с тем же минералом. В [скрипте съёмки](lichen_cards.gd) задаю поворот для каждой пары. Обычная студия игры, рендер Mobile, 800 × 800. Рост через `grow_rolled`, без подстановки вида жизни. На старых кадрах 28 и 130 особенно виден ровный цвет до самого края.
+
+Для формы смотрел фотографии [Xanthoria](https://britishlichensociety.org.uk/sites/default/files/2022-04/Xanthoria-parietina-Mike-Sutcliffe.jpg), [Rhizocarpon](https://naturschutzbund.at/files/wissen/natur_des_jahres/flechte/Landkartenflechte_c_RomanTuerk.JPG), [Parmelia](https://upload.wikimedia.org/wikipedia/commons/7/70/Parmelia_saxatilis_238751.jpg) и [Lecanora](https://inaturalist-open-data.s3.amazonaws.com/photos/667670/large.JPG). У первой хорошо видны складки и оранжевые чашечки, у второй — тёмная сетка между островками.
