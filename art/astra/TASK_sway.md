@@ -18,3 +18,9 @@ not per species. Cost on the phone: near nothing (no per-frame CPU over all plan
 
 Checks: no script errors; a finger turn and a throw on a few stones with ferns, flowers, seaweed (a sea-floor fossil)
 and mushrooms; the idle drift of the card must not set things moving all the time.
+
+## Added: butterflies sitting on flowers
+From time to time a butterfly lands on a flower (and on other living things). When that flower answers the hand, the
+butterfly must stay on it — move with its perch, not hang in the air where the flower was — or, if the turn is
+strong, take off, as a startled butterfly would. Your call which and when; check both on a stone with a butterfly on
+a flower.
