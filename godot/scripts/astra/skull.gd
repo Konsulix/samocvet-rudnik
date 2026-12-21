@@ -40,7 +40,7 @@ static func _roll(seed_v: int, opts: Dictionary, layout: Dictionary) -> Dictiona
     var id := String(opts.get("beast",Scan.IDS[r.randi_range(0,Scan.IDS.size()-1)]))
     if id not in Scan.IDS: id = ""
     var roll := r.randi_range(0,19)
-    var skin := String(opts.get("skin",SKINS[roll] if roll < 12 else ("gold" if roll < 14 else "bone")))
+    var skin := String(opts.get("skin",SKINS[roll] if roll < SKINS.size() else "bone"))
     if id != "" and not opts.has("skin") and roll in [15,16]: skin = "feathers"
     if skin not in SKINS and (skin!="feathers" or id==""): skin = "bone"
     var ore := RandomNumberGenerator.new()
@@ -63,6 +63,11 @@ static func _roll(seed_v: int, opts: Dictionary, layout: Dictionary) -> Dictiona
     if skin=="feathers":
         result.feather_pal = clampi(int(opts.get("feather_pal",r.randi_range(0,4))),0,4)
         result.feather_k = clampf(float(opts.get("feather_k",r.randf_range(0.18,1.0))),0.0,1.0)
+    elif skin!="bone":
+        # Separate stream so a preview can change coverage without moving a single crystal.
+        ore.seed = seed_v ^ 0x156c3b
+        var share := 1.0 if ore.randf()<0.055 else ore.randf_range(0.20,0.95)
+        result.skin_k = clampf(float(opts.get("skin_k",share)),0.0,1.0)
     ore.seed = seed_v ^ int(mineral.hash()) ^ 0x751fb
     var rare := ore.randf() < 0.079
     var key: String = MINERALS[mineral][1]
@@ -152,7 +157,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("smoked",g.mineral=="smoky")
     var chips := {mineral=ore[0]}
     if g.get(ore[1],false): chips[ore[1]] = ore[2]
-    if g.skin!="bone": chips.skin = String(g.skin).capitalize()+" bone"
+    if g.has("skin_k") and g.skin_k>0.0:
+        chips.skin = String(g.skin).capitalize()+" bone"
+        if g.skin_k<1.0: chips.skin += " %d%%" % clampi(roundi(g.skin_k*100),1,99)
     if g.skin=="feathers":
         chips.skin = COATS[g.feather_pal]+" feathers"
         if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"
