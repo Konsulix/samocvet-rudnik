@@ -159,7 +159,11 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv, float front) {
         rough = 0.096;
     } else if (layer==2) {
         body = vec3(0.036,0.031,0.047)*(0.48+grain.r);
-        cast = smoothstep(-0.023,0.023,p.x-offset.x+0.37*site.y+0.41*(grain.r-0.5));
+        // Leaf clings to high spots on the dark ground, even on the
+        // shaded side of the skull where the main sheet has worn away.
+        float foil = site.x+0.37*site.y+0.41*(grain.r-0.5);
+        float flecks = smoothstep(0.64,0.75,ore+0.16*rim+0.11*(grain.a-0.5));
+        cast = max(smoothstep(-0.023,0.023,foil),flecks);
         rough = 0.076;
     } else if (layer==3) {
         body = vec3(0.011,0.036,0.047)*(0.21+1.6*ore);

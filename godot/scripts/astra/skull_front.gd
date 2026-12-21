@@ -18,10 +18,13 @@ static func spread(growth: Growth, light: Dictionary, share: float) -> Dictionar
     var origin := growth.basis.transposed()*growth.fault
     match growth.g.skin:
         "opal","nacre","glass": origin = socket
-        "geode","kintsugi": origin = temple
+        "geode": origin = temple
+        "kintsugi": origin = temple.lerp(socket,0.42)
+        # Foil is thin. Start on the exposed cheek rather than under the crown.
+        "gilt": origin = socket+Vector3(growth.hand*0.065,0.012,0.113)
         "agate","silver": origin = socket.lerp(temple,0.54)
-        "gilt","gold": origin = socket.lerp(growth.crown,0.48)
-    var hist := PackedFloat32Array()
+        "gold": origin = socket.lerp(growth.crown,0.48)
+    var hist := PackedFloat64Array()
     hist.resize(BINS)
     var total := 0.0
     var fields := {}
