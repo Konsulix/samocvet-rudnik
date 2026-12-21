@@ -509,7 +509,7 @@ func _ready() -> void:
 	_flow_l = _line(111, 14, Color("#ffd36a"))
 	# the gauge: an upright brass bar beside the stone, over the scene
 	_bar = Control.new()
-	_bar.position = Vector2(vs.x - 62, vs.y * 0.268)
+	_bar.position = Vector2(vs.x - 62, minf(vs.y * 0.268, vs.y * 0.62 - 245.0))
 	_bar.size = Vector2(38, vs.y * 0.38)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
@@ -547,7 +547,7 @@ func _ready() -> void:
 			_scene_root().add_child(film)
 			film.global_position = _disc_node.global_position + Vector3.UP * 0.001
 	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
-	_cut_ui = [_diag, _step_l, _bar, _flow_l, _chips_c, _group_l]
+	_cut_ui = [_diag, _step_l, _bar, _flow_l, _chips_c, _group_l, _hint]
 	_build_choose()
 	_apply_cut("brilliant")
 	_set_mode(true)
@@ -637,25 +637,41 @@ func _light_bench(w: Node3D) -> void:
 	w.add_child(_rim)
 	if not _alpine:
 		_fill = DirectionalLight3D.new()
-		_fill.rotation = Vector3(-0.56, -0.44, 0)
+		_fill.rotation = Vector3(-0.47, -0.68, 0)
 		_fill.light_color = Color("#ffc58e")
 		w.add_child(_fill)
 	# Light spilled back onto the instrument by the fresh face.
 	_bounce = OmniLight3D.new()
-	_bounce.omni_range = 0.46
+	_bounce.omni_range = 0.38
 	_bounce.omni_attenuation = 0.65
 	w.add_child(_bounce)
 	var table := MeshInstance3D.new()
 	var tm := PlaneMesh.new()
-	tm.size = Vector2(3.8, 2.5)
+	tm.size = Vector2(2.65, 2.5)
 	table.mesh = tm
 	table.position = Vector3(0, -0.09, 0.81)
 	var finish := _std(Color.WHITE, 0.06, 0.72)
 	if _room:
-		finish.albedo_texture = _bench_finish
-		if _alpine: finish.albedo_color = Color("#67747b")
-		finish.uv1_scale = Vector3(0.74, 0.52, 1)
-		finish.uv1_offset = Vector3(0.13, 0.24, 0)
+		if _alpine:
+			finish.albedo_texture = load("res://assets/lapidary/verde.webp")
+			finish.albedo_color = Color("#d4d8df")
+			finish.roughness = 0.53
+		else:
+			finish.albedo_texture = _bench_finish
+			finish.uv1_scale = Vector3(0.73, 0.65, 1)
+			finish.uv1_offset = Vector3(0.13, 0.16, 0)
+		# A raised brass lip gives the stone slab a finite edge in profile.
+		var rail := MeshInstance3D.new()
+		var moulding := CylinderMesh.new()
+		moulding.height = tm.size.x
+		moulding.radial_segments = 12
+		moulding.top_radius = 0.012
+		moulding.bottom_radius = moulding.top_radius
+		rail.mesh = moulding
+		rail.material_override = _std(Color("#c2823a"), 0.74, 0.31)
+		rail.rotation.z = PI*0.5
+		rail.position = Vector3(0, 0.001, -tm.size.y*0.5)
+		table.add_child(rail)
 	else:
 		finish.shadow_to_opacity = true
 		finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -669,8 +685,8 @@ func _track_cut() -> void:
 	if not _room or _choosing: return
 	var approach := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
 	var k := approach * (1.0 - smoothstep(0.0, 0.68, _final))
-	var yaw := (0.44 if _alpine else -0.21) * k
-	var pitch := (0.205 if _alpine else -0.067) * k
+	var yaw := (0.325 if _alpine else 0.087) * k
+	var pitch := (0.153 if _alpine else -0.043) * k
 	var orbit := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
 	_cam.transform = Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), _stone_at + orbit * (CAM_POS - _stone_at))
 
@@ -680,11 +696,11 @@ func _light_work(dt: float) -> void:
 	var reveal := smoothstep(0.0, 0.66, _final)
 	var strike := _pressure if not _over else 0.0
 	_task_light.light_energy = (1.86 if _alpine else 6.35*flame) * (1.0 - 0.94*reveal)
-	if _fill: _fill.light_energy = 0.86 * (1.0 - 0.88*reveal)
+	if _fill: _fill.light_energy = 1.24 * (1.0 - 0.88*reveal)
 	_rim.light_energy = (0.59 if _alpine else 1.12) * (1.0 - 0.86*reveal)
 	_bounce.position = _holder.position + Vector3(0, 0.012, 0.036)
 	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
-	_bounce.light_energy = 0.04 + 0.23*strike + reveal*0.75
+	_bounce.light_energy = 0.027 + 0.102*strike + reveal*0.75
 	if _room:
 		_room.set_shader_parameter("flame", flame)
 		_room.set_shader_parameter("reveal", reveal)
@@ -1515,7 +1531,7 @@ func _draw_bar() -> void:
 	var w := box.size.x
 	var h := box.size.y
 	# A fixed post riveted to the worktop holds the scale clear of the spray.
-	var foot := _vs().y - 218.0 - _bar.position.y
+	var foot := maxf(h + 16, _vs().y - 218.0 - _bar.position.y)
 	for strip in [[16, "#29180e"], [13, "#a3632c"], [9, "#542b17"], [6, "#e5aa54"], [3, "#ffdf8a"]]:
 		var width := float(strip[0])
 		_bar.draw_rect(Rect2((w-width)*0.5, h-4, width, foot-h+5), Color(strip[1]))
@@ -2068,7 +2084,7 @@ func _build_choose() -> void:
 	grid.columns = GRID_COLS
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	grid.position = Vector2((vs.x - GRID_COLS * 112 - 16) * 0.5, vs.y - 349)
+	grid.position = Vector2((vs.x - GRID_COLS * 112 - 16) * 0.5, vs.y - 347)
 	_root.add_child(grid)
 	_choose_ui.append(grid)
 	for c in GemCuts.LIST:
@@ -2113,8 +2129,9 @@ func _draw_tile(b: Button, id: String) -> void:
 		b.draw_style_box(_inset(Color.TRANSPARENT, Color("#b68747"), 6), box.grow(-4))
 		_screw(b, Vector2(12,12), 2.8)
 		_screw(b, Vector2(b.size.x-12,12), 2.8)
-	var well := Rect2(Vector2(15,4), Vector2(82,52))
-	b.draw_style_box(_inset(Color("#100f18"), Color("#8f6429"), 26),well)
+	var well := Rect2(Vector2(15,5), Vector2(82,50))
+	b.draw_style_box(_inset(Color("#f4cf85"), Color("#603613"), 26),well.grow(1.4))
+	b.draw_style_box(_inset(Color("#100f18"), Color("#301d17"), 26, 2),well)
 	var gem := _gem_col()
 	var c := Vector2(b.size.x * 0.5, 30)
 	b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(45,28),Vector2(90,56)),false,Color(gem,0.42 if on else 0.16))
@@ -2122,8 +2139,8 @@ func _draw_tile(b: Button, id: String) -> void:
 	if on:
 		_star(b,c+Vector2(-16,-16),Vector2.from_angle(0.18),8.0,Color("#fff6dc"))
 	var inf := GemCuts.info(id)
-	b.draw_string(UI.display, Vector2(0, 68), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else _ink(true))
-	b.draw_string(UI.body, Vector2(0, 83), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 12, Kit.CREAM if on else _ink())
+	b.draw_string(UI.display, Vector2(0, 70), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else _ink(true))
+	b.draw_string(UI.body, Vector2(0, 85), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 12, Kit.CREAM if on else _ink())
 	for i in 3:
 		var dc := Vector2(b.size.x * 0.5 - 12 + i * 12, 93)
 		var pt := PackedVector2Array([dc + Vector2.UP*3.1,dc + Vector2.RIGHT*3.1,dc + Vector2.DOWN*3.1,dc + Vector2.LEFT*3.1])
@@ -2134,9 +2151,12 @@ func _set_mode(choosing: bool) -> void:
 	_choosing = choosing
 	for c in _choose_ui: if is_instance_valid(c): c.visible = choosing
 	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
-	_hint.visible = not choosing
 	if not choosing:
-		create_tween().tween_property(_drawer, "position:y", _vs().y - 218, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var enter := create_tween().set_parallel()
+		enter.tween_property(_drawer, "position:y", _vs().y - 218, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		for c in _cut_ui:
+			c.modulate.a = 0
+			enter.tween_property(c, "modulate:a", 1.0, 0.18).set_delay(0.28)
 	_push_planes()
 
 ## the cut chosen: the camera closes in on the wheel (the painted workshop grows with it), and the cut begins
@@ -2150,7 +2170,10 @@ func _start_cutting() -> void:
 	var tw := create_tween()
 	var f0 := _frame_now()
 	var f1 := _frame_of(FRAME_CUT)
-	tw.tween_method(func(t: float) -> void: _set_frame(float(f0[0]) + (float(f1[0]) - float(f0[0])) * t, (f0[1] as Vector2).lerp(f1[1], t), (f0[2] as Vector2).lerp(f1[2], t)), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	# Interpolate one projected point, rather than both ends of a crop:
+	# the crystal no longer sweeps out of frame behind the gauge.
+	var start := (f0[2] as Vector2) + ((f1[1] as Vector2) - (f0[1] as Vector2)) * float(f0[0])
+	tw.tween_method(func(t: float) -> void: _set_frame(lerpf(f0[0], f1[0], t), f1[1], start.lerp(f1[2], t)), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_start_group(0)
 	_coach_tap.call_deferred()
 
@@ -2165,9 +2188,10 @@ func _vs() -> Vector2:
 
 ## the frame's points at zoom 1 (the stone's own point resolved: where the zoom-1 camera sees it)
 func _frame_of(f: Array) -> Array:
-	if _room and f == FRAME_CHOOSE:
+	if f == FRAME_CHOOSE:
 		var mid := _vs()*0.5
-		return [minf(1.0, _vs().x*844.0/(_vs().y*390.0)), mid, Vector2(mid.x, _vs().y-600.0)]
+		var fit := minf(_vs().x / 390.0, (_vs().y - 526.0) / 318.0)
+		return [fit * 844.0 / _vs().y, mid, Vector2(mid.x, _vs().y - 445.0 - 162.0 * fit)]
 	var p := f[1] as Vector2
 	if p == Vector2.ZERO:
 		p = _base_point(_holder.global_position)
