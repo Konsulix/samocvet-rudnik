@@ -12,33 +12,48 @@ uniform bool vertical;
 uniform mat3 close_jaw = mat3(1.0);
 uniform vec3 hinge;
 
-float feather_id(vec2 cell) {
+// Independent displacement, length and cant per vane. Sample just the
+// two nearest shafts in each staggered row. Forward tips hide rear roots.
+vec3 feather_id(vec2 cell) {
     vec3 p = fract(vec3(cell.xyx)*vec3(0.1031,0.11369,0.13787));
     p += dot(p,p.yzx+19.19);
-    return fract((p.x+p.y)*p.z);
+    return fract((p.xxy+p.yzz)*p.zyx);
 }
 
-// Interlock two staggered rows. A fragment under the tip of a forward
-// feather belongs to that feather, otherwise to the next row. No holes.
 vec3 shingles(vec3 n, vec3 eye, vec2 grid, float large, float field, vec3 across) {
-    float row = floor(grid.y);
-    float y = fract(grid.y);
-    float column = grid.x+row*0.5;
-    float x = 2.0*fract(column)-1.0;
-    float phase = feather_id(vec2(floor(column),row));
-    float edge = 0.18+0.46*sqrt(max(0.0,1.0-x*x))+0.12*(phase-0.5);
-    float gap = y-edge;
-    if (gap>0.0) {
-        column += 0.5;
-        x = 2.0*fract(column)-1.0;
-        phase = feather_id(vec2(floor(column),row+1.0));
-        y -= 1.0;
+    vec3 feather = vec3(0.0);
+    float depth = -20.0;
+    float shadow = 1.0;
+    float rim = 0.0;
+    for (int j=-1; j<=1; j++) {
+        float row = floor(grid.y)+float(j);
+        float lane = grid.x+row*0.47;
+        float y = grid.y-row;
+        for (int i=0; i<2; i++) {
+            float col = floor(lane)+float(i);
+            vec3 id = feather_id(vec2(col,row)+vec2(4.0,13.0));
+            float t = 0.48+(y+0.38*(id.x-0.5))/(1.84+0.68*id.y);
+            float dx = lane-col+0.32*(id.y-0.5)+0.56*(id.z-0.5)*(t-0.32);
+            float x = dx/(0.58+0.22*id.x);
+            float tip = max(0.0,t-0.53)*2.13;
+            float width = 1.0-tip*tip*(0.66+0.34*tip);
+            float margin = min(width-abs(x),4.0*t);
+            // An uncovered sliver still sees the soft, dark undercoat.
+            float rank = -float(j)+0.48*id.z-0.23*abs(x)+min(0.0,margin)*12.0;
+            if (rank>depth) {
+                depth = rank;
+                feather = vec3(x/max(0.18,width),t,id.z);
+                rim = margin;
+            }
+            if (margin<0.0 && j<1) shadow = min(shadow,-margin);
+        }
     }
-    float t = clamp(0.664+y*0.51-0.026*phase,0.0,1.0);
-    float border = min(abs(gap),1.0-abs(x));
-    float occlusion = 0.43+0.57*smoothstep(0.0,0.14,border);
-    float white = smoothstep(0.36,0.49,field+0.19*(phase-0.5));
-    vec3 normal = normalize(n+across*(x*0.47+0.14*(phase-0.5)));
+    float x = clamp(feather.x,-1.0,1.0);
+    float t = clamp(feather.y,0.0,1.0);
+    float phase = feather.z;
+    float occlusion = (0.50+0.50*smoothstep(-0.09,0.19,rim))*(0.74+0.26*smoothstep(0.0,0.24,shadow));
+    float white = smoothstep(0.32,0.58,field+0.24*(phase-0.5));
+    vec3 normal = normalize(n+across*(x*0.39+0.31*(phase-0.5)));
     return occlusion*vane(normal,eye,x,t,phase,large,white);
 }
 
@@ -72,11 +87,11 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw, mat3 to_vie
             if (bowl>0.89) return vec4(vec3(0.019,0.012,0.026)*(0.35+sky),1.0);
         }
     }
-    float down = smoothstep(0.0,0.45*scale,q.z-socket.z-(vertical ? 0.18 : 0.085)*scale);
+    float down = smoothstep(0.0,0.54*scale,q.z-socket.z-(vertical ? 0.085 : 0.01)*scale);
     float azimuth = atan(q.x,height+0.00001);
     float a = azimuth/6.2831853;
     float z = q.z/scale;
-    float front = profile.z + scale*(0.041*cos(7.0*azimuth)+0.018*cos(21.0*azimuth+z));
+    float front = profile.z + scale*(0.046*cos(6.0*azimuth+z)+0.026*cos(17.0*azimuth+z)+0.012*sin(39.0*azimuth));
     float coat = 1.0-smoothstep(front-0.018,front+0.008,q.z);
     if (jaw) {
         // Stay below the premolars on the articulated wolf mandible.
@@ -97,30 +112,30 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw, mat3 to_vie
     coat *= smoothstep(0.09,0.35,sky)*min(1.0,orbit_mask);
     coat *= 1.0-smoothstep(0.046,0.18,bed);
     if (coat<0.002) return vec4(0.0);
-    // Straight rows across the bridge, swept towards the nape at the sides.
-    // Increase the number of columns and rows near the face.
-    float columns = mix(13.0,20.0,down);
-    float y = -z*7.9+0.065*sin(17.0*azimuth-5.0*z)-2.6*max(0.0,(q.z-socket.z)/scale-0.14)
-              +0.48*cos(azimuth*2.0)+0.13*sin(azimuth*6.0+z*2.0);
+    // Keep the shafts sweeping towards the nape while changing pitch
+    // along the bridge. Do not shear the sides by changing column count.
+    float bridge = max(0.0,(q.z-socket.z)/scale-0.05);
+    float y = -z*4.54-4.1*bridge*down+0.46*cos(azimuth*2.0)
+            +0.17*sin(azimuth*5.0+z*2.0)+0.093*sin(11.0*azimuth-4.0*z);
     float field = cos(7.5*z+1.26+0.76*cos(2.0*azimuth));
-    vec2 grid = vec2(a*columns+0.19*sin(z*6.0+azimuth*3.0),y);
+    vec2 grid = vec2(a*14.0+0.26*sin(z*5.0+azimuth*3.0),y);
     // A broad flat frill and a narrow jaw are poorly approximated by a
     // cylinder. Lay the rows across the shield and along the jaw instead.
     if (shield) {
         float breadth = mix(q.x,sign(q.x)*(0.39-0.68*q.y),smoothstep(0.22,0.42,abs(q.x)));
         float cheek = smoothstep(-0.32,0.08,q.z);
-        grid.x = 10.3*mix(abs(breadth),0.49-q.y,cheek)+0.14*sin(z*6.0);
-        grid.y = -9.4*z+1.6*height+0.16*sin(q.x*13.0);
+        grid.x = 9.0*mix(abs(breadth),0.49-q.y,cheek)+0.14*sin(z*6.0);
+        grid.y = -5.0*z+1.6*height+0.16*sin(q.x*13.0);
         down = max(down,cheek);
     }
     if (jaw) {
-        grid = vec2(q.y*15.3+0.34*sin(q.z*9.0),-q.z*13.6+q.y*2.7);
+        grid = vec2(q.y*15.3+0.48*sin(q.z*8.0+q.y*5.0),-q.z*7.6+q.y*3.8);
         down = 1.0;
     }
     float large = 1.0-down;
     if (ring>0.09 && !jaw) {
         float angle = atan(rel.y,rel.z+0.00001);
-        grid = vec2(angle*2.86479,around*2.32+0.12*sin(7.0*angle));
+        grid = vec2(angle*2.54648,around*1.63+0.17*sin(5.0*angle));
         large = 0.0;
         field = 0.55+0.28*sin(angle);
     }
