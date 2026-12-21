@@ -14,6 +14,8 @@ var boxes: Array[Rect2] = []
 var shapes: Array[PackedVector2Array] = []
 var shades := []
 var slot := {}
+var cover: TriangleMesh
+var guest_anchor := Vector3.INF
 
 func _init(host: Bed, mineral: Surface) -> void:
     bed=host
@@ -60,8 +62,40 @@ func _clearance(p: Vector2, best: float) -> float:
             best=_gap(p,shapes[i],best)
     return best
 
-# The companion rests in the foreground on the shorter side of the
-# composition. Let its outer plates overlap the edge of the first growth.
+# The lowest groups grow through the gap between the malachite and
+# the bed. The higher ones root on a shoulder of the kidney crust.
+func pocket(sd: int, hand: float, body: Surface, form: String) -> Array:
+    var rng := RandomNumberGenerator.new()
+    rng.seed=sd ^ 0x25481c3
+    var x := hand*rng.randf_range(0.13,0.73)
+    var z := rng.randf_range(0.26,0.56)
+    var relief := form in ["crust","cast","spires","pipes"]
+    if rng.randf()<(0.53 if relief else 0.21):
+        var high := rng.randf_range(0.18,0.46) if relief else rng.randf_range(0.04,0.14)
+        _index(body)
+        for i in 12:
+            var origin := Vector3(x+rng.randf_range(-0.15,0.14),high,0.25)
+            var aim := Vector3(0,0.22,1.0)
+            var hit := cover.intersect_segment((origin+aim*2.0)*Bed.SCALE,(origin-aim*1.28)*Bed.SCALE)
+            if hit.is_empty() or hit.normal.y< -0.5: continue
+            var p: Vector3 = hit.position/Bed.SCALE
+            if p.z<0.015 or p.z>0.71: continue
+            return [p,hit.normal,0.0,true]
+    var choice := []
+    var best := INF
+    for row: Array in rows:
+        var p: Vector3 = row[0]
+        var cost := absf(p.x-x)+absf(p.z-z)*1.25+3.8*maxf(0.0,0.106-float(row[2]))
+        if cost<best:
+            best=cost
+            choice=[p,row[1],row[2],false]
+    return choice
+
+func _index(body: Surface) -> void:
+    if cover: return
+    cover=TriangleMesh.new()
+    cover.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*body.faces)
+
 func foreground(hand: float) -> Array:
     var best := -INF
     var spot := []
@@ -122,12 +156,21 @@ func publish(root: Node3D, body: Surface, guest: Surface) -> void:
         if sparse.size()>=26: break
     root.set_meta("life_spots",sparse)
 
+func _open_front(p: Vector3, r: float) -> bool:
+    if guest_anchor.is_finite() and p.z>guest_anchor.z-0.09 and absf(p.x-guest_anchor.x)<r+0.13:
+        return false
+    return p.z> -0.02
+
 func tufts(root: Node3D, sd: int) -> Array:
     var radius := 0.223
     var best := 0.0
-    for row: Array in root.get_meta("life_area"): best=maxf(best,row[2])
+    var open := 0.0
+    for row: Array in root.get_meta("life_area"):
+        best=maxf(best,row[2])
+        if _open_front(row[0],minf(radius,row[2])): open=maxf(open,row[2])
     var style := {forms=[Tufts.Form.FAN,Tufts.Form.PUFF,Tufts.Form.NEEDLES],
             tones=[Tufts.Tone.GREEN],count=3,radius=minf(radius,best*1.85)}
+    if open>0.32*style.radius: style.visible=_open_front
     var fibres := Tufts.new()
     var anchor := fibres.grow(root,sd,style,bed.pin,_shadow)
     fibres.finish(root)

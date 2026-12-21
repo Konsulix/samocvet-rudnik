@@ -38,15 +38,15 @@ void fragment() {
         float age = 0.58+0.24*local.y+0.58*(COLOR.r-0.5)+0.53*frost;
         float reflectance = pow(1.0-max(0.0,dot(NORMAL,VIEW)),2.0);
         float zone = smoothstep(0.16,0.96,age+0.43*(stria-0.5));
-        vec3 blue = mix(vec3(0.0018,0.003,0.033),vec3(0.008,0.071,0.49),zone*zone);
-        vec3 chalk = mix(vec3(0.012,0.045,0.138),vec3(0.091,0.304,0.648),raw.b);
+        vec3 blue = mix(vec3(0.0016,0.002,0.022),vec3(0.005,0.048,0.36),zone*zone);
+        vec3 chalk = mix(vec3(0.012,0.045,0.138),vec3(0.063,0.219,0.56),raw.b);
         float soft = smoothstep(0.42,0.76,0.39*etch.b+0.32*raw.g+0.31*COLOR.b+0.061*local.y);
         vec3 albedo = mix(blue,chalk,soft*0.74);
         albedo *= (0.65+0.57*stria+0.31*frost)*(1.0-0.42*raw.a);
         NORMAL = normalize(NORMAL+bump*(0.058+0.24*COLOR.b)+frame[0]*(stria-0.5)*0.103);
         ALBEDO = albedo*shade;
         EMISSION = shade*(blue*(0.105+reflectance*0.38)+vec3(0.002,0.012,0.054)*reflectance);
-        ROUGHNESS = clamp(0.31-0.13*COLOR.g+0.23*COLOR.b+0.14*frost+0.17*soft,0.16,0.78);
+        ROUGHNESS = clamp(0.36-0.18*COLOR.g+0.23*COLOR.b+0.14*frost+0.17*soft,0.16,0.78);
         SPECULAR = 0.41*shade;
     } else {
         vec4 host = texture(rind,site.xy*1.49+site.z*0.79);

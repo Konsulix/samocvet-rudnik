@@ -118,10 +118,11 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     var pocket: Accessory
     if not recipe.guest.is_empty():
         pocket=Accessory.new(sd,growth,false)
-        var at := sites.foreground(growth.hand)
+        var at := sites.pocket(sd,growth.hand,body,recipe.form)
         if recipe.guest=="azurite": pocket.azurite(at,growth.hand)
         else: pocket.chrysocolla(at,growth.hand)
         guest=pocket.target
+        sites.guest_anchor=pocket.focus
     sites.publish(root,body,guest)
     var grown := {}
     for key in recipe.chips:

@@ -13,13 +13,11 @@ const FRONT := Vector3(0,0.42,1)
 var g: Growth
 var seed_tint: Color
 var target: Surface
-var host := false
 var focus := Vector3.ZERO
 
 func _init(sd: int, parent: Growth, is_host: bool) -> void:
-    host=is_host
-    g=Growth.new(sd ^ (0x184ca6 if host else 0x572d59),parent.bed,parent.injury)
-    target=parent.shell if host else g.shell
+    g=Growth.new(sd ^ (0x184ca6 if is_host else 0x572d59),parent.bed,parent.injury)
+    target=parent.shell if is_host else g.shell
 
 # Give each face a narrow weathered bevel and a faint bow from the
 # centre. Breaks retain their positions in the original crystal axes.
@@ -114,45 +112,61 @@ func casts(parent: Growth) -> void:
     parent.focus=focus
     parent.carpet(g.f(0.171,0.253),g.rng.randi_range(16,25),0.242,0.71)
 
+func _root(ledge: Array, q: Vector2, width: float) -> Vector3:
+    var p: Vector3 = ledge[0]
+    if ledge[3]:
+        # Inside the central crystal's foot. Never strand young blades
+        # on the opposite side of a steep face.
+        var delta := Vector3(q.x-p.x,0,q.y-p.z).limit_length(width*0.48)
+        return p+delta-ledge[1]*width*0.31
+    var rock := g.bed.pin(q)
+    if not rock.is_finite() or absf(rock.y-p.y)>width: return Vector3.INF
+    return rock
+
 func azurite(ledge: Array, hand: float) -> void:
     var at: Vector3 = ledge[0]
-    var size := g.f(0.34,0.54)
-    var spread := g.f(0.61,1.08)
-    var tilt := g.f(-0.19,0.22)
+    var style := g.rng.randi_range(0,2)
+    var size := g.f(0.315,0.50)*(0.81 if ledge[3] else 1.0)
+    var spread := g.f(0.61,1.08) if style==0 else (0.33 if style==1 else 1.26)
+    var tilt := g.f(-0.26,0.19)+0.26*hand
+    var towards := Vector3.BACK*(0.39 if ledge[3] else -0.032)
     var twist := g.f(-0.31,0.36)
-    var w := g.f(0.18,0.29)*size
-    focus=_blade(at,Vector3(tilt,1,-0.032),size,w,w*g.f(0.41,0.70),twist,g.injury)
-    for i in g.rng.randi_range(7,13):
+    var w := g.f(0.16,0.26)*size*(1.22 if style==1 else 1.0)
+    focus=_blade(at,Vector3(tilt,1,0)+towards,size,w,w*g.f(0.41,0.70),twist,g.injury)
+    var count := g.rng.randi_range(7,13) if style==0 else (5 if style==1 else 17)
+    for i in count:
         var a := 2.399963*i+twist
         var dir := Vector2(cos(a),sin(a))
         var s := g.f(0.41,1.13)
         var drift := Vector3(dir.x,0,dir.y)*spread*s
-        var axis := Vector3(tilt+drift.x,1.0,0.72*drift.z).normalized()
+        var axis := (Vector3(tilt+drift.x,1.0,0.72*drift.z)+towards).normalized()
         var h := size*g.f(0.41,0.91)*(1.0-0.23*dir.y)
-        var foot := at+drift*size*0.22
-        var width := w*g.f(0.34,0.88)
+        var q := Vector2(at.x,at.z)+Vector2(drift.x,drift.z)*size*0.24
+        var foot := _root(ledge,q,w)
+        if not foot.is_finite(): continue
+        var width := w*g.f(0.34,0.88)*(0.66 if style==2 else 1.0)
         var turn := twist+g.f(-0.79,0.76)
         _blade(foot,axis,h,width,width*g.f(0.35,0.92),turn,g.injury*g.rng.randf())
     # A short run of small crystals, rooted in rock, leads into the cluster.
     for i in g.rng.randi_range(9,17):
         var q := Vector2(at.x,at.z)+Vector2(hand*g.f(-0.49,0.51),g.f(-0.32,0.34))*size
-        var foot := g.bed.pin(q)
-        if not foot.is_finite() or absf(at.y-foot.y)>0.105: continue
+        var foot := _root(ledge,q,w*0.94)
+        if not foot.is_finite(): continue
         var axis := Vector3(g.f(-0.61,0.61),1.0,g.f(-0.28,0.59))
         var width := size*g.f(0.038,0.118)
         _blade(foot,axis,g.f(0.13,0.42)*size,width,width*g.f(0.43,1.0),g.f(-1.3,1.3),g.injury)
 
 func chrysocolla(ledge: Array, hand: float) -> void:
     var at: Vector3 = ledge[0]
-    var r := g.f(0.165,0.241)
-    g.kidney(at,r,g.f(1.01,1.52),27,10)
+    var r := g.f(0.132,0.212)*(0.82 if ledge[3] else 1.0)
+    g.kidney(at,r,g.f(0.88,1.33),27,10)
     focus=at+FRONT*r*0.82
     var fall := g.f(-0.71,0.32)
     for i in 12:
         var u := g.f(-1.35,1.29)
         var q := Vector2(at.x,at.z)+Vector2(u*hand,g.f(-0.63,0.52)+u*fall)*r
-        var foot := g.bed.pin(q)
-        if not foot.is_finite() or absf(foot.y-at.y)>r: continue
+        var foot := _root(ledge,q,r)
+        if not foot.is_finite(): continue
         g.kidney(foot,r*g.f(0.17,0.56),g.f(0.61,1.36),14,g.rng.randi_range(1,4))
 
 func finish(root: Node3D, name_v: String, field: Field) -> void:
