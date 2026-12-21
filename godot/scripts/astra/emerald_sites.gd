@@ -230,4 +230,3 @@ func publish(root: Node3D,glass: Batch,visitor: Batch,grains: Batch) -> void:
     root.set_meta("life_spots",spots)
     root.set_meta("companion_slot",slot)
     Survey.publish(root,glass.positions,others)
-
