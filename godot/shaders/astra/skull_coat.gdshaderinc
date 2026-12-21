@@ -55,6 +55,7 @@ vec3 shingles(vec3 n, vec3 eye, vec2 grid, float large, float field, vec3 across
     float occlusion = (0.50+0.50*smoothstep(-0.09,0.19,rim))*(0.74+0.26*smoothstep(0.0,0.24,shadow));
     float white = bird==0 ? smoothstep(0.32,0.58,field+0.24*(phase-0.5)) : 0.0;
     vec3 normal = normalize(n+across*(x*0.39+0.31*(phase-0.5)));
+    occlusion *= 1.0-0.41*separation(x,t,phase);
     return occlusion*vane(normal,eye,x,t,phase,large,white);
 }
 
@@ -140,7 +141,7 @@ vec4 cover(vec3 q, vec3 n, vec3 eye, float sky, float bed, bool jaw, mat3 to_vie
     float large = 1.0-down;
     if (ring>0.09 && !jaw) {
         float angle = atan(rel.y,rel.z+0.00001);
-        grid = vec2(angle*2.54648,around*1.63+0.17*sin(5.0*angle));
+        grid = vec2(angle*2.54648,around*2.43+0.17*sin(5.0*angle));
         large = 0.0;
         field = 0.55+0.28*sin(angle);
     }

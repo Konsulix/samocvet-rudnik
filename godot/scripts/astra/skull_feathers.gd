@@ -72,6 +72,7 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
             parting[a] += delta
             parting[b] += delta
     var rows := {}
+    var rims := {}
     for i in scan.verts.size():
         var p := frame*scan.verts[i]
         if g.beast=="triceratops" and p.y>0.036 and p.z>-0.15: continue
@@ -84,7 +85,15 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
         if n.dot(radial)<0.18: continue
         var rel := p-Vector3(signf(p.x)*socket.x,socket.y,socket.z)
         var orbit := rel.length()/radius
-        if orbit<1.04: continue
+        # Short outward-facing tufts sit on the actual lip of the orbit.
+        # Choose an exposed root per arc, never a point on the recessed wall.
+        if orbit>0.72 and orbit<1.46 and bed[i]<0.16 and absf(p.x)>socket.x-0.42*radius:
+            var angle := atan2(rel.y,rel.z)
+            var sector := Vector2i(roundi(angle*2.85),int(signf(p.x)))
+            var quality := absf(p.x)/radius-absf(orbit-1.04)+0.4*light[2*i]/255.0
+            if not rims.has(sector) or rims[sector][0]<quality:
+                rims[sector] = [quality,p,n,rel,angle]
+        if orbit<1.13: continue
         var back := 1.0-smoothstep(rear+0.07,rear+0.39*scale_v,p.z)
         var split := smoothstep(0.026,0.24,bed[i])
         var edge := smoothstep(0.56,0.97,absf(radial.x))
@@ -151,6 +160,15 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
     if not train.is_empty(): _train(train,pose,scale_v)
     if g.beast=="wolf" and reach>-0.31:
         _chin(growth,pose,reach)
+    for data: Array in rims.values():
+        var p: Vector3 = data[1]
+        var n: Vector3 = (data[2]+Vector3.RIGHT*signf(p.x)*1.7).normalized()
+        var outward: Vector3 = Vector3(0,data[3].y,data[3].z).normalized()
+        var axis := (outward+Vector3.FORWARD*0.34).slide(n).normalized()
+        var length := radius*rng.randf_range(0.35,0.64)
+        var shade := Color(rng.randf(),0.0,0.0,0.85)
+        if g.feather_pal==0: shade.b = smoothstep(0.29,0.56,0.55+0.28*sin(data[4]))
+        _vane(pose*p,pose*n,pose*axis,length,length*0.29,shade,0.50,0.0)
     if pin.is_empty():
         if k>=0.75: growth.marks.feather_k = growth.marks.form
         return
@@ -222,10 +240,10 @@ func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,r
     var across := along.cross(n).normalized()
     var curl := rng.randf_range(-0.92,0.92)
     var roll := rng.randf_range(-0.47,0.47)
-    var rounded := rng.randf_range(0.46,0.74)
+    var rounded := rng.randf_range(0.46,0.74) if h>0.083 else 0.42
     var lift := rng.randf_range(0.13,0.22)+0.38*ruffle
     var bend := rng.randf_range(-0.16,0.06)-0.07*back
-    var fall := Vector3.DOWN*back*rng.randf_range(0.06,0.42)
+    var fall := Vector3.DOWN*back*rng.randf_range(0.09,0.46)
     if eye:
         rounded = 0.44
         roll *= 0.42
@@ -237,7 +255,7 @@ func _vane(p: Vector3,n: Vector3,along: Vector3,h: float,w: float,shade: Color,r
         var spine := p+n*(h*t*(lift+bend*t*t)-0.004)+along*h*t+across*w*curl*t*t
         spine += fall*h*t*t*t
         var tangent := (along+fall*3.0*t*t+n*(lift+3.0*bend*t*t)+across*2.0*w*curl*t/h).normalized()
-        var side := across.rotated(tangent,roll*t*t)
+        var side := across.slide(tangent).normalized().rotated(tangent,roll*t*t)
         var normal := side.cross(tangent).normalized()
         if j==8:
             var quality := spine.z+0.46*normal.z+0.31*h
