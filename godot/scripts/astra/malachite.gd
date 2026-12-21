@@ -12,6 +12,9 @@ const Bed := preload("res://scripts/astra/malachite_bed.gd")
 const Growth := preload("res://scripts/astra/malachite_growth.gd")
 const Sites := preload("res://scripts/astra/malachite_sites.gd")
 const Surface := preload("res://scripts/astra/malachite_surface.gd")
+const Accessory := preload("res://scripts/astra/malachite_accessory.gd")
+const ENABLE_AZURITE := true
+const ENABLE_CHRYSOCOLLA := true
 const RIND := preload("res://assets/astra/malachite_rind.png")
 const RIBBON := preload("res://assets/astra/malachite_ribbon.png")
 
@@ -28,9 +31,11 @@ static func roll(seed_v: int) -> Dictionary:
     elif u<0.335: form="river"
     elif u>=0.53 and u<0.666: form="spires"
     elif u>=0.666: form="orb"
+    if u>=0.853 and u<0.92: form="cast"
     if Atypical.choose(u,0.791,0.062,[1],0)==1: form="pipes"
     var chips := {}
     if form=="pipes": chips[Atypical.KEY]=Atypical.LABEL
+    if form=="cast": chips.malachite_after_azurite="Azurite cast"
     var hue := rng.randf()
     var palette := 0
     if hue<0.13:
@@ -41,7 +46,12 @@ static func roll(seed_v: int) -> Dictionary:
         chips.malachite_peacock="Peacock green"
     if rng.randf()<0.17: chips[Tufts.KEY]=Tufts.LABEL
     if rng.randf()<0.15: chips.limonite="Limonite stains"
-    return {form=form,palette=palette,chips=chips}
+    var guest := ""
+    var pair := rng.randf()
+    if ENABLE_AZURITE and pair<0.25: guest="azurite"
+    elif ENABLE_CHRYSOCOLLA and pair>=0.25 and pair<0.39: guest="chrysocolla"
+    if not guest.is_empty(): chips[guest]=guest.capitalize()
+    return {form=form,palette=palette,chips=chips,guest=guest}
 
 static func genes(seed_v: int) -> Dictionary:
     return roll(seed_v).chips
@@ -92,21 +102,33 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     var recipe := roll(sd)
     var share := rock_share(sd)
     var injury := _severity(clampi(int(opts.get("integ",100)),0,100))
-    var bed := Bed.new(sd,share.kind,0.26 if recipe.chips.has(Tufts.KEY) else 0.055)
+    var apron := 0.26 if recipe.chips.has(Tufts.KEY) else 0.055
+    if not recipe.guest.is_empty(): apron+=0.12
+    var bed := Bed.new(sd,share.kind,apron)
     var growth := Growth.new(sd,bed,injury)
     match recipe.form:
         "orb": growth.orb()
         "crust": growth.crust()
+        "cast": Accessory.new(sd,growth,true).casts(growth)
         "spires","pipes": growth.spires(recipe.form=="pipes")
         _: growth.sawn()
     var body := growth.shell
     var sites := Sites.new(bed,body)
     var guest := Surface.new()
+    var pocket: Accessory
+    if not recipe.guest.is_empty():
+        pocket=Accessory.new(sd,growth,false)
+        var at := sites.foreground(growth.hand)
+        if recipe.guest=="azurite": pocket.azurite(at,growth.hand)
+        else: pocket.chrysocolla(at,growth.hand)
+        guest=pocket.target
     sites.publish(root,body,guest)
     var grown := {}
     for key in recipe.chips:
         if key==Tufts.KEY:
             grown[key]=[sites.tufts(root,sd)]
+        elif key==recipe.guest:
+            grown[key]=[[pocket.focus,Vector3.BACK]]
         elif key=="limonite":
             var ledge := sites.foreground(-growth.hand)
             grown[key]=[[ledge[0],ledge[1]]]
@@ -115,6 +137,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     var field := Field.new(body.faces,bed.shell.faces,guest.faces)
     bed.shell.finish(root,"Matrix",bed.material(field,recipe.chips.has("limonite"),sites.shades),true)
     body.finish(root,"Malachite",_material(sd,recipe,injury,field))
+    if pocket: pocket.finish(root,recipe.guest,field)
     var bounds := AABB()
     for part in root.get_children():
         if part is MeshInstance3D:
