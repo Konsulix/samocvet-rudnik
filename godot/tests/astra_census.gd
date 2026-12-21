@@ -59,6 +59,15 @@ func _merge(parts: PackedStringArray) -> void:
 		for sd in range(1, int(all[sp].seeds) + 1):
 			var pg: Dictionary = P.call("genes", sd, sp)
 			if pg.has("planet"): _note(g, "planet:" + String(pg.planet), String(pg.planet), sd)
+	# (the life layer rolls from the seed alone: recount it, so a change of its chances needs no new census)
+	var OL := load("res://scripts/astra/our_life.gd") as GDScript
+	for sp: String in all:
+		var g: Dictionary = all[sp].genes
+		for k: String in g.keys():
+			if k.begins_with("life_"): g.erase(k)
+		for sd in range(1, int(all[sp].seeds) + 1):
+			for lk: String in OL.call("roll", sd):
+				_note(g, "life_" + lk, String(OL.get("CHIP").get(lk, "Butterflies" if lk == "flies" else lk.capitalize())) + " (life)", sd)
 	var f := FileAccess.open("res://assets/astra/gene_index.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(all, "\t"))
 	print("CENSUS merged %d species" % all.size())

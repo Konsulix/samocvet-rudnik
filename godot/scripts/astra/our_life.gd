@@ -18,7 +18,7 @@ static var report := []
 
 ## (21.12, build 127) in the game there is no test key: every find rolls its own life from its seed, as our
 ## stones do (each kind on its own chance), and what grew gets a chip. Chances — about our genome's.
-const ROLL := {"moss": 0.30, "lichen": 0.25, "fern": 0.14, "flowers": 0.16, "fungi": 0.18, "flies": 0.10}
+const ROLL := {"moss": 0.40, "lichen": 0.30, "fern": 0.30, "flowers": 0.35, "fungi": 0.30, "flies": 0.20}
 const CHIP := {"moss": "Moss", "lichen": "Lichen", "fronds": "Ferns", "fern": "Ferns", "flowers": "Flowers",
 		"mushrooms": "Mushrooms", "fungi": "Mushrooms"}
 static var _all_ready := false
@@ -31,6 +31,18 @@ static func roll(sd: int) -> Array:
 	var out := []
 	for k: String in ROLL:
 		if rng.randf() < float(ROLL[k]): out.append(k)
+	# (21.12) every stone grows something: none fell — one plant kind by the same weights (on a stone with no rock it
+	# finds no room and grows nothing, with no chip)
+	if out.is_empty():
+		var plants := ["moss", "lichen", "fern", "flowers", "fungi"]
+		var sum := 0.0
+		for k: String in plants: sum += float(ROLL[k])
+		var x := rng.randf() * sum
+		for k: String in plants:
+			x -= float(ROLL[k])
+			if x <= 0.0:
+				out.append(k)
+				break
 	return out
 
 ## the game's path: no forced kinds from a test key — roll them from the seed
