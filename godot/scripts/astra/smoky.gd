@@ -120,7 +120,9 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
         var feature: String = Layout.INCLUSIONS[plan.inside]
         genes[feature.to_snake_case()] = feature
         sites[feature.to_snake_case()] = [_front(crystals,plan.prisms[0].pin(0.535))]
-    root.set_meta("palette","morion" if plan.morion else "smoky")
+    var palette := "morion" if plan.morion else "smoky"
+    root.set_meta("palette",palette)
+    root.set_meta("astra_palette",palette.capitalize())
     if plan.morion:
         genes["morion"] = "Morion"
         sites["morion"] = [_front(crystals,plan.prisms[0].pin(0.91))]
@@ -162,6 +164,9 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
         if genes.size()<5:
             _growth(root,seed_v,bounds.get_longest_axis_size(),genes,sites,survey,rock)
         rock.finish_shadows(lode)
+    if not plan.morion:
+        genes.smoky = "Smoky"
+        sites.smoky = [_front(crystals,plan.prisms[0].pin(0.82))]
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",sites)
     root.set_meta("rock_share",plan.share)

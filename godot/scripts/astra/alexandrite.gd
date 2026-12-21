@@ -198,7 +198,10 @@ func _grow(seed_v: int, integ: int) -> Node3D:
     root.name = TITLE
     root.set_meta("rock_share",share)
     root.set_meta("composition",LAYOUTS[form])
-    root.set_meta("palette","Green" if tone<0.5 else "Blue-green")
+    var palette := "Green" if tone<0.5 else "Blue-green"
+    root.set_meta("palette",palette)
+    root.set_meta("astra_palette",palette)
+    _mark("green" if tone<0.5 else "blue_green",palette,0,Vector3(-0.47,0.31,0.8))
     root.set_meta("glow",Color("30504d").lerp(Color("214957"),tone))
     root.set_meta("phantom_style",ghost)
     _assemble(root,seed_v)

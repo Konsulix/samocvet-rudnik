@@ -98,6 +98,9 @@ func _make(seed_v: int, opts: Dictionary) -> Node3D:
     var companion := _arrange(seed_v,integ)
     var root: Node3D = Enhydro.new() if genes.has("enhydro") else Node3D.new()
     root.name = TITLE
+    if not genes.has(palette):
+        var host := cells[1 if habit==Habit.STAIR else 0]
+        _badge(palette,PALETTE_NAMES[palette],host,Vector3(-0.37*hand,0.26,1))
     _finish(root, seed_v, companion)
     root.set_meta("composition","Floater" if floating else ["Pocket","Twins","Cascade","Octahedra","Moon gate","Twist"][habit])
     root.set_meta("palette",palette)

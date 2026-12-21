@@ -116,6 +116,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("astra_palette",palette.capitalize())
     root.set_meta("phantom_style",phantom_style)
     root.set_meta("rock_share",share)
+    _pin(palette,palette.capitalize(),gems[0],Vector3(-0.41*hand,0.27,1))
     _finish(root,seed_v)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
