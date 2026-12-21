@@ -78,6 +78,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if g.iris: chips.iris = "Star sockets"
     var growth := Growth.new()
     growth.grow(sd,g,scan,hand,pose,root,marks)
+    material.set_shader_parameter("fault",growth.fault)
     for key: String in scan.parts:
         _surface(key,scan.parts[key],growth)
     var bounds := AABB()

@@ -28,6 +28,8 @@ var hand: float
 var basis: Basis
 var marks: Dictionary
 var lead := {}
+var fault: Vector3
+var sources := PackedVector3Array()
 var pool: Array[Point] = []
 var size_k: float
 var crown: Vector3
@@ -67,6 +69,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if parts.has("horns"): _antlers()
     if g.skin=="geode": _lining()
     _fringe()
+    _break_beds()
     _glass(root)
 
 func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
@@ -87,6 +90,7 @@ func _point(p: Vector3, axis: Vector3, radius: float, length: float) -> Point:
     var dir := basis*(axis.normalized() if axis.length_squared()>0.00001 else Vector3.UP)
     var start := basis*p-dir*r*0.86
     var gem := Point.new(start,dir,r,length+r*0.86,_f(-PI,PI),0.17,wear)
+    sources.append(p)
     pool.append(gem)
     return gem
 
@@ -101,9 +105,9 @@ func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, c
     var sites := PackedInt32Array()
     for i in part.verts.size():
         var d := p.distance_squared_to(part.verts[i])
-        if d > 2.56*radius*radius: continue
+        if d > 4.84*radius*radius: continue
         var k := sqrt(d)/radius
-        bed[i] = maxf(bed[i],1.0-smoothstep(0.22,1.55,k))
+        bed[i] = maxf(bed[i],1.0-0.73*smoothstep(0.28,1.46,k)-0.27*smoothstep(1.0,2.2,k))
         if k > 0.26 and k < 1.07 and part.normals[i].dot(dir)>-0.18:
             sites.append(i)
     for i in mini(count,sites.size()):
@@ -302,13 +306,41 @@ func _fringe() -> void:
         var scan: Scan = parts[key]
         var bed: PackedFloat32Array = crust[key]
         for i in bed.size():
-            if bed[i]<0.23 or bed[i]>0.73 or r.randf()>0.33: continue
+            if bed[i]<0.082 or bed[i]>0.60 or r.randf()>0.44: continue
             var normal := scan.normals[i]
             if normal.length_squared()<0.5: continue
-            var rad := r.randf_range(0.004,0.013)*size_k
+            var rad := r.randf_range(0.006,0.018)*size_k
             _point(scan.verts[i],normal+Vector3.UP*0.26,rad,rad*r.randf_range(0.86,1.98))
             emitted += 1
             if emitted>=145: return
+
+# Move the actual scan. A trough of dark replacement rock, a sharp lip
+# of raised flakes and a shallow apron of split bone share a distance field.
+# Shift the entire crystal with its vertex, including the smallest fringe.
+func _break_beds() -> void:
+    var noise := FastNoiseLite.new()
+    noise.seed = (seed_v ^ 0x5711) & 0x7fffffff
+    noise.frequency = 14.0
+    var shifts := {}
+    for key: String in parts:
+        var scan: Scan = parts[key]
+        var bed: PackedFloat32Array = crust[key]
+        var touched := false
+        for i in bed.size():
+            var k := bed[i]
+            if k <= 0.0: continue
+            var p := scan.verts[i]
+            var splinter := noise.get_noise_3dv(p)
+            var lip := smoothstep(0.06,0.37,k)*(1.0-smoothstep(0.37,0.74,k))
+            var rise := lip*(0.012+0.037*splinter)-0.025*smoothstep(0.52,0.97,k)
+            var delta := scan.normals[i]*rise*size_k
+            scan.verts[i] += delta
+            shifts[p] = basis*delta
+            touched = true
+        if touched: scan.recompute()
+    fault = basis*sources[pool.find(lead.form)]
+    for i in pool.size():
+        pool[i].foot += shifts.get(sources[i],Vector3.ZERO)
 
 # Use the amethyst2 point geometry, its per-facet optical frames and the
 # free-crystal path of the original glass shader. Only the largest refract

@@ -6,6 +6,7 @@ uniform sampler2D pattern : filter_linear_mipmap, repeat_enable;
 uniform int kind;
 uniform vec3 offset;
 uniform float age;
+uniform vec3 fault;
 varying vec3 site;
 varying vec3 axis;
 
@@ -73,8 +74,10 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         split = taper*max(main_line,branch*smoothstep(0.28,0.72,age)*(1.0-smoothstep(0.16,0.27,site.y)));
     }
     float damage = clamp(fracture*smoothstep(0.46,0.71,grain.r+age*0.25)*age+scar,0.0,1.0);
-    float bed = smoothstep(0.24,0.79,root+0.83*(grain.r-0.5));
-    float height = 0.075*stone.r + 0.050*grain.r + 0.014*grain.b + 0.011*fine.r - 0.02*damage;
+    float border = root+0.52*(grain.r-0.5)+0.13*(fine.a-0.5);
+    float bed = smoothstep(0.21,0.60,border)*smoothstep(0.0,0.23,root);
+    float lip = smoothstep(0.13,0.28,border)*(1.0-smoothstep(0.28,0.46,border))*smoothstep(0.01,0.21,root);
+    float height = 0.075*stone.r + 0.050*grain.r + 0.014*grain.b + 0.011*fine.r - 0.02*damage + lip*0.066 - bed*0.09;
     vec3 cross_x = cross(dFdy(pos),n);
     vec3 cross_y = cross(n,dFdx(pos));
     float det = dot(dFdx(pos),cross_x);
@@ -176,12 +179,25 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     if (root>0.01) {
         vec3 ore_body = vec3(0.11,0.047,0.16)*(0.08+fine.a*1.3)*light;
         color = mix(color,ore_body+0.09*reflections*pit,bed);
-        float fissure = (1.0-smoothstep(0.03,0.15,grain.g))*smoothstep(0.0,0.17,root);
-        color *= 1.0-0.49*root-0.34*fissure;
-        float lip = smoothstep(0.08,0.37,root)*(1.0-smoothstep(0.37,0.58,root));
-        float grit = smoothstep(0.52,0.88,fine.a+0.23*grain.b);
-        color += lip*grit*(vec3(0.23,0.156,0.194)*light+0.28*reflections);
-        color += vec3(0.23,0.125,0.081)*fissure*rim;
+        // A major split runs around the foot, smaller cracks wander
+        // outwards along the boundary of the coarser mineral grains.
+        float crack = abs(border-0.43);
+        float split_rim = 1.0-smoothstep(0.019,0.046+0.44*fwidth(border),crack);
+        float veins_out = (1.0-smoothstep(0.027,0.077+0.5*fwidth(stone.g),stone.g));
+        float fissure = max(split_rim,veins_out)*smoothstep(0.01,0.17,root);
+        float grit = smoothstep(0.39,0.84,fine.a+0.23*grain.b);
+        color += lip*grit*(vec3(0.29,0.22,0.20)*light+0.35*reflections);
+        color = mix(color,vec3(0.082,0.016,0.108)*light,0.43*lip);
+        color *= (1.0-0.60*root)*(1.0-0.91*fissure);
+    }
+    vec3 reach = site-fault;
+    float extent = length(reach);
+    if (extent<0.56) {
+        float seam = reach.x + sign(fault.x)*(-0.49*reach.z+0.21*reach.y)
+                   + 0.19*(stone.r-0.5)+0.089*(grain.r-0.5)+0.015*(fine.b-0.5);
+        float taper = 1.0-smoothstep(0.23,0.56,extent);
+        float line = 1.0-smoothstep(0.005*taper,0.009*taper+0.52*fwidth(seam),abs(seam));
+        color = mix(color,vec3(0.026,0.007,0.032),line*taper);
     }
     if (age>0.0) {
         // Cast metal dents and tarnishes, brittle replacements split.
