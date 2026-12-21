@@ -1,0 +1,125 @@
+## The catalogue and the worker make the very same draw. No surfaces,
+## textures or wear decisions are needed to identify a find.
+extends RefCounted
+
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
+
+const WITH_MUSCOVITE := true
+const WITH_SCHORL := true
+# Reserved for the future species adapter. Do not generate a substitute.
+const WITH_SMOKY := false
+const FREE_CHANCE := 0.125
+const FILM_CHANCE := 0.043
+
+enum Form { SOLITAIRE, PAIR, FAN, BANK, TRAVERSE, TABLE, WELL, FREE }
+const LAYOUT := ["solitaire","pair","fan","bank","traverse","table","tidal_well","floater"]
+enum Water { SHOAL, GLACIER, LAGOON, SANTA_MARIA }
+const COLOURS := ["aquamarine_shoal","aquamarine_glacier","aquamarine_lagoon","aquamarine_santa_maria"]
+const NAMES := ["Shoal blue","Glacier blue","Lagoon beryl","Santa Maria"]
+# Absorbance per optical unit, in linear RGB. Intensity varies within each lot.
+const DYE := [Vector3(2.06,0.51,0.18),Vector3(1.09,0.28,0.105),
+        Vector3(2.63,0.37,0.55),Vector3(3.05,1.08,0.26)]
+const GLOW := [Color("418fae"),Color("779dac"),Color("368e84"),Color("3b72a6")]
+
+enum Inside { CLEAR, PHANTOM, TUBES, IRIS, TREE, WATER, COPPER, TIDE, MANTLE }
+const DEPOSITS := ["","phantom","rutile",IrisVeil.KEY,Dendrite.KEY,"enhydro",
+        "aquamarine_copper_current","aquamarine_inland_tide","aquamarine_mantle"]
+const LABELS := ["","Phantom","Rutile",IrisVeil.LABEL,Dendrite.LABEL,"Enhydro",
+        "Copper current","Inland tide","Mistress' mantle"]
+const WELL := "aquamarine_tidal_well"
+const FLUTES := "aquamarine_rain_flutes"
+const MICA := "aquamarine_muscovite"
+const SCHORL := "tourmaline"
+
+var badges := {}
+var form: int
+var water: int
+var deposit := Inside.CLEAR
+var palette: String
+var share: Dictionary
+var matrix: int
+var hand: float
+var dye: Vector3
+var phase: float
+var purity: float
+var erosion: float
+
+static func stream(sd: int, salt: int) -> RandomNumberGenerator:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ salt
+    return rng
+
+static func rock_share(sd: int) -> Dictionary:
+    if Floater.occurs(sd,FREE_CHANCE): return {"kind":"none","open":0.0}
+    return RockShare.roll(sd ^ 0x28b39d6a,Vector3(0.24,0.46,0.66))
+
+func _init(sd: int) -> void:
+    share = rock_share(sd)
+    var rng := stream(sd,0x128762a5)
+    var a := rng.randf()
+    form = Form.SOLITAIRE
+    if share.kind=="none":
+        form = Form.FREE
+        badges.floater = "Floater"
+    elif a<0.078:
+        form = Atypical.choose(a,0.0,0.078,[Form.TABLE],Form.SOLITAIRE)
+        badges[Atypical.KEY] = Atypical.LABEL
+    elif a<0.157:
+        form = Form.WELL
+        badges[WELL] = "Tidal well"
+    elif a<0.410: form = Form.SOLITAIRE
+    elif a<0.581: form = Form.PAIR
+    elif a<0.738: form = Form.FAN
+    elif a<0.865: form = Form.BANK
+    else: form = Form.TRAVERSE
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    matrix = rng.randi_range(0,2)
+
+    rng = stream(sd,0x4abde23)
+    a = rng.randf()
+    water = Water.SHOAL
+    if a<0.15: water = Water.SANTA_MARIA
+    elif a<0.38: water = Water.LAGOON
+    elif a<0.60: water = Water.GLACIER
+    palette = COLOURS[water]
+    badges[palette] = NAMES[water]
+    dye = DYE[water]*rng.randf_range(0.84,1.17)
+    phase = rng.randf()
+    purity = pow(rng.randf(),1.42)
+    erosion = rng.randf_range(0.05,0.85)
+
+    rng = stream(sd,0x51c317ae)
+    # One uninterrupted window in the principal prism. A well is hollow
+    # and a table is seen through its base, so neither carries this deposit.
+    a = rng.randf()
+    if form not in [Form.TABLE,Form.WELL]:
+        if a<0.090: deposit = Inside.COPPER
+        elif a<0.176: deposit = Inside.TIDE
+        elif a<0.261: deposit = Inside.MANTLE
+        elif a<0.367: deposit = Inside.PHANTOM
+        elif a<0.476: deposit = Inside.TUBES
+        elif a<0.554: deposit = Inside.IRIS
+        elif a<0.645: deposit = Inside.TREE
+        elif a<0.735: deposit = Inside.WATER
+    if deposit!=Inside.CLEAR:
+        badges[DEPOSITS[deposit]] = LABELS[deposit]
+        purity = maxf(0.51,purity)
+    if rng.randf()<0.17 and deposit!=Inside.TIDE:
+        badges.zoned = "Zoned"
+    if rng.randf()<0.138:
+        badges[FLUTES] = "Rain flutes"
+    # Same first roll as common/rainbow.gd. The actual percentage comes
+    # from the tessellated, possibly chipped faces in build().
+    if badges.size()<5 and stream(sd,0x7f491ad).randf()<FILM_CHANCE:
+        badges.irid = "Rainbow film"
+
+    rng = stream(sd,0x543ccb62)
+    if form!=Form.FREE:
+        var mica := rng.randf()<0.245
+        var dark := rng.randf()<0.23
+        if badges.size()<5 and WITH_MUSCOVITE and mica: badges[MICA] = "Muscovite"
+        if badges.size()<5 and WITH_SCHORL and dark: badges[SCHORL] = "Schorl"
