@@ -76,6 +76,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     var pitch := float(lm.get("lean",0.08)) - 0.21
     if g.beast == "": pitch = -0.13
     if lm.get("mount",false): pitch = -0.07
+    if g.beast=="spoonbill":
+        yaw = 0.49 if g.form=="twins" else 0.62
+        pitch = 0.96 if g.form=="seam" else (0.77 if g.form=="halo" else 0.86)
     pose = Basis(Vector3.BACK,r.randf_range(-0.11,0.11)) * Basis(Vector3.UP,-hand*(yaw+r.randf_range(-0.14,0.14))) * Basis(Vector3.RIGHT,pitch)
     if g.maw and lm.has("hinge"):
         var hinge := Vector3(lm.hinge[0],lm.hinge[1],lm.hinge[2])

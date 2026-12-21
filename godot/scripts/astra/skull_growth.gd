@@ -65,7 +65,8 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         "seam": _seam()
         "twins": _twins()
         "halo": _halo()
-    if g.beast in ["raven","hornbill","spoonbill"]: _bill()
+    if g.beast=="spoonbill": _paddle()
+    if g.beast in ["raven","hornbill"]: _bill()
     if g.beast=="triceratops":
         # The edge of the shield is thin. Carry a tapering mineralised
         # split in from its rim across the broad face of the frill.
@@ -230,9 +231,35 @@ func _halo() -> void:
         var gem := _brush("cranium",q,dir,r,h,13,0.88)
         if j==0: lead.form = gem
 
-# Secondary mineral front running out along the beak. On the spoonbill
-# it flares again at the distal paddle. On the hornbill it rolls over
-# the casque, leaving the hooked cutting edge free.
+# The two blades end at different depths. The longer, lower spoon
+# holds a pocket of quartz with peaks reaching up into the gape.
+func _paddle() -> void:
+    var offset := _f(-0.06,0.06)
+    var centre := 0.55+offset
+    var lip: bool = g.form=="seam" or g.form=="twins"
+    for j in 13:
+        var t := j/12.0
+        var z := lerpf(0.23,0.68,t)
+        var x := hand*(0.012+0.054*sin(t*PI)-0.069*t*t)
+        var p := Vector3(x,-0.175+0.105*z,z)
+        var swell := exp(-89.0*(z-centre)*(z-centre))
+        var r := (0.012+0.038*swell)*_f(0.76,1.14)
+        var axis := Vector3(hand*(0.31+_f(-0.41,0.33)),0.96,(t-0.61)*1.99)
+        _brush("cranium",p,axis,r,r*_f(3.1,5.1),11,0.84)
+    # A thin seam follows the upper blade and breaks through its flared rim.
+    for j in 16:
+        var t := j/15.0
+        var z := -0.31+0.89*t
+        var x := (0.048+0.093*smoothstep(0.28,0.52,z))*hand
+        var p := Vector3(x,maxf(-0.05,0.016+0.50*z),z)
+        var radius := _f(0.014,0.029)
+        if j in [5,6,7]: continue
+        if lip and j>=11: radius *= 1.0+1.18*sin((j-11)*0.69)
+        var dir := Vector3(hand*0.68,0.91,-0.62+0.44*t)
+        _brush("cranium",p,dir,radius,radius*_f(1.9,3.54),7,0.72)
+
+# On the hornbill the seam rolls over the casque, leaving the hooked
+# cutting edge free.
 func _bill() -> void:
     for j in 14:
         var t := j/13.0
@@ -240,13 +267,6 @@ func _bill() -> void:
         var dir: Vector3
         var r := _f(0.024,0.046)*(1.08-0.64*t)
         match g.beast:
-            "spoonbill":
-                var z := lerpf(-0.31,0.62,t)
-                var rim := smoothstep(0.51,0.91,t)
-                q = Vector3(hand*(0.07+0.101*rim),-0.034+0.37*t*t,z)
-                dir = Vector3(0.47*hand,0.88,-0.53)
-                if j in [5,6,7]: continue
-                r *= 0.68+0.94*rim
             "hornbill":
                 var z := lerpf(-0.39,0.34,t)
                 q = Vector3(0.087*hand*sin(5.1*t),0.34-0.67*z*z,z)
