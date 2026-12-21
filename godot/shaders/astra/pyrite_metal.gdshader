@@ -260,6 +260,6 @@ void fragment() {
         radiance = eclipse(radiance,entry,incident,host.w*3.0,host.w,
             vec3(0.0),f0,0.0,gold,anomaly);
     }
-    if (grow_on>0.5) radiance += sprout_light(site.y,lip);
+    if (grow_on>0.5) radiance += sprout_light(site,lip,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
     EMISSION = radiance;
 }

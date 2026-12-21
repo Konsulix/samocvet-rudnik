@@ -105,6 +105,6 @@ void fragment() {
     vec3 crystal = (0.62+0.39*size)*body+spec*(0.43+0.57*contact);
     ALBEDO = crystal*(0.165+0.835*contact)*(1.0-0.38*sample_bed.g*(1.0-contact));
     if (irid_area>=1.0) ALBEDO += rainbow(vec2(0),uv,dot(VIEW,n),pits,COLOR.r,0.67)*contact;
-    if (grow_on>0.5) ALBEDO += sprout_light(site.y,edge+bevel);
+    if (grow_on>0.5) ALBEDO += sprout_light(site,edge+bevel,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
     ALBEDO += crumb*0.095*(1.0-contact);
 }

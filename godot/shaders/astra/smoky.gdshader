@@ -459,6 +459,6 @@ void fragment() {
     ALBEDO = max(vec3(0.001),body*ao*(1.0-fresnel)+spec*(0.34+0.66*ao));
     if (grow_on>0.5) {
         float edge = 1.0-smoothstep(0.01,0.12,edge_distance(face,h,shape,peak));
-        ALBEDO += sprout_light(site.y,edge+bevel);
+        ALBEDO += sprout_light(site,edge+bevel,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
     }
 }

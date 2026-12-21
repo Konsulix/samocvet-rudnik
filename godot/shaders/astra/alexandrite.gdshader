@@ -358,5 +358,5 @@ void fragment() {
     float grit = 0.19+skin.b+0.35*skin.a+0.35*abs(skin.g-skin.r);
     body = mix(body,(vec3(0.053)+tint*0.28)*grit*(0.21+key),0.42*nick);
     ALBEDO = ((1.0-fresnel)*body+gloss)*(0.31+0.69*foot);
-    if (grow_on>0.5) ALBEDO += sprout_light(site.y,grazing+nick);
+    if (grow_on>0.5) ALBEDO += sprout_light(site,grazing+nick,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
 }

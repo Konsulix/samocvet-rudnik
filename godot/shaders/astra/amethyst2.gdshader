@@ -408,5 +408,5 @@ void fragment() {
     if (mouth>0.0) occlusion *= 0.306+0.99*smoothstep(-0.71,0.16,sample_pos.y);
     float grain = smoothstep(0.014,0.159,size);
     ALBEDO = ((1.0-fresnel)*body+spec*(0.51+0.49*grain))*occlusion*(0.83+0.17*grain);
-    if (grow_on>0.5) ALBEDO += sprout_light(site.y,rim);
+    if (grow_on>0.5) ALBEDO += sprout_light(site,rim,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
 }

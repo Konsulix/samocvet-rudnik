@@ -258,6 +258,6 @@ void fragment() {
                 vec3(1.0,0.08,0.018),0.0,0.0,anomaly);
         gold = mix(gold,base+(ink-base)*1.32,falloff);
     }
-    if (grow_on>0.5) gold += sprout_light(site.y,grazing);
+    if (grow_on>0.5) gold += sprout_light(site,grazing,VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
     ALBEDO = gold;
 }
