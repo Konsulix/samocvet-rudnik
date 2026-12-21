@@ -164,6 +164,10 @@ func _make(sd: int, integrity: int) -> Node3D:
     bed.finish(root,oxide)
     gems.mesh.finish(root,TITLE,mat,"crystal")
     gems.mesh.set_mass(root,bed.mesh,0.78,3.8)
+    var bounds := gems.intact_bounds
+    for point in bed.mesh.positions: bounds=bounds.expand(point)
+    var mass: Dictionary = root.get_meta("mass")
+    mass.span=bounds.get_longest_axis_size()
     sites.publish(root,sd)
     root.set_meta("composition",group.shape)
     root.set_meta("rock_share",share)

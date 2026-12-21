@@ -11,7 +11,7 @@ var elapsed := 0
 var count := 0
 var min_spots := 9999
 var min_area := 9999
-var motion := {}
+var span := 0.0
 var csv: FileAccess
 
 func _init() -> void:
@@ -44,6 +44,8 @@ func check(sd: int, level: int, again: bool) -> float:
     min_area=mini(min_area,area.size())
     if not is_finite(mass.units) or mass.rock<=0 or mass.min<=0 or mass.span<=0:
         problem(sd,level,"mass")
+    if level==100: span=mass.span
+    elif span!=mass.span: problem(sd,level,"weight scale changed")
     for key: String in labels:
         if not pins.has(key) or pins[key].is_empty():
             problem(sd,level,"missing "+key)

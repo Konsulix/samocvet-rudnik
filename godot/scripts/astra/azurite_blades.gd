@@ -22,6 +22,7 @@ class Body:
 
 var mesh := Batch.new()
 var bodies: Array[Body] = []
+var intact_bounds := AABB()
 var rng := RandomNumberGenerator.new()
 var weathering: float
 var cut: float
@@ -83,6 +84,11 @@ func tablet(foot: Vector3, basis: Basis, h: float, w: float, d: float,
     if piece.wear>0.28:
         var n := Vector3(_f(-1.0,1.0),_f(0.16,1.0),_f(0.21,1.0)).normalized()
         hull.cut(n,hull.support(n)-_f(0.04,0.32)*piece.wear)
+    # Keep one physical scale for every condition. The card derives
+    # grams by dividing the volumes by the cube of this original span.
+    for face in hull.faces:
+        for point in face:
+            intact_bounds=intact_bounds.expand(piece.center+basis*(point*piece.size))
     var intact := hull.planes.size()
     var wound := strike*cut
     if wound>0.001:
