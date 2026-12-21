@@ -339,30 +339,16 @@ static func surface(fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return result
 
-## Only the light path needs a proxy. Take actual planes nearest the table,
-## culet, eight pavilion mains and six directions around the crown. The
-## rasterized surface, including every chip, always uses the complete hull.
-static func mirrors(planes: Array[Vector4], cut_basis: Basis) -> PackedInt32Array:
-	var ids := PackedInt32Array()
-	for j in 16:
-		var a := j * TAU / 8.0 if j < 8 else (j - 8) * TAU / 6.0
-		var dir := Vector3(cos(a), -1.13 if j < 8 else 1.15, sin(a))
-		if j >= 14: dir = Vector3.UP if j == 14 else Vector3.DOWN
-		dir = cut_basis * dir
-		var best := -INF
-		var index := 0
-		for i in planes.size():
-			var p := planes[i]
-			var d := dir.dot(Vector3(p.x, p.y, p.z))
-			if d > best:
-				best = d
-				index = i
-		if not ids.has(index): ids.append(index)
-	return ids
-
-static func set_mirrors(mat: ShaderMaterial, planes: Array[Vector4], ids: PackedInt32Array) -> void:
+## The rasterizer and the internal rays see the same convex solid. Keep
+## frosted exits first so the shader can scatter rays that hit any uncut
+## skin or chip. A buried plane can never be the first exit.
+static func set_shell(mat: ShaderMaterial, fs: Array, planes: Array[Vector4], kinds: PackedFloat32Array) -> void:
 	var shell := PackedVector4Array()
-	for i in ids: shell.append(planes[i])
+	for polished in [false, true]:
+		for i in fs.size():
+			if fs[i].size() < 3 or (kinds[i] == 1.0) != polished: continue
+			shell.append(planes[i])
+		if not polished: mat.set_shader_parameter("matte_count", shell.size())
 	mat.set_shader_parameter("shell", shell)
 	mat.set_shader_parameter("count", shell.size())
 

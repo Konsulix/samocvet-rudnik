@@ -341,8 +341,6 @@ func _facing(g: int, s: int) -> Vector3:
 var _stock: Array = []
 var _surface: Array = []
 var _points := PackedVector3Array()
-var _mirrors := PackedInt32Array()
-var _mirror_cut := ""
 
 func _reshape() -> void:
 	var pl := _rough.duplicate()
@@ -352,15 +350,11 @@ func _reshape() -> void:
 		pl.append(c[0])
 		kinds.append(float(c[1]))
 	if _stock.is_empty(): _stock = GemCuts.shave([], _rough)
-	if _mirror_cut != _cut or _surface.size() != pl.size():
-		_mirror_cut = _cut
-		_mirrors = GemCuts.mirrors(pl, _fits[_cut].basis)
-		_mat.set_shader_parameter("cut_axes", _fits[_cut].basis)
 	_surface = GemCuts.shave(_stock, pl)
 	_points = GemCuts.points(_surface)
 	_gem.mesh = GemCuts.surface(_surface, pl, kinds)
 	_mat.set_shader_parameter("crust", GemCuts.crust(_surface, _rough.size()))
-	GemCuts.set_mirrors(_mat, pl, _mirrors)
+	GemCuts.set_shell(_mat, _surface, pl, kinds)
 
 func _push_planes() -> void:
 	if not _mat: return
@@ -2293,9 +2287,8 @@ func _showcase() -> void:
 		kinds.fill(1.0)
 		var stonelet := MeshInstance3D.new()
 		var mat := _mat.duplicate() as ShaderMaterial
-		mat.set_shader_parameter("cut_axes", Basis.IDENTITY)
 		mat.set_shader_parameter("display", 1.0)
-		GemCuts.set_mirrors(mat,planes,GemCuts.mirrors(planes,Basis.IDENTITY))
+		GemCuts.set_shell(mat, fs, planes, kinds)
 		stonelet.mesh = GemCuts.surface(fs,planes,kinds)
 		stonelet.material_override = mat
 		var cell := Vector2(i % GRID_COLS, floori(float(i)/GRID_COLS)) * CELL

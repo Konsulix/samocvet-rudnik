@@ -179,7 +179,6 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 		b = Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8]))
 	m.set_shader_parameter("crust", GemCuts.crust(fs, pl.size() - o.facets.size()))
 	m.set_shader_parameter("display", 1.0)
-	m.set_shader_parameter("cut_axes", b)
-	GemCuts.set_mirrors(m, pl, GemCuts.mirrors(pl, b))
+	GemCuts.set_shell(m, fs, pl, kd)
 	mi.basis = Basis(Vector3.RIGHT, 1.2) * b.inverse()
 	root.set_meta("gem_mat", m)
