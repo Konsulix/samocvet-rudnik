@@ -8,7 +8,7 @@ const STONE := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.
 const RELIEF := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
 const RIND := preload("res://assets/astra/malachite_rind.png")
 const KINDS := ["dolomite","slate","quartzite"]
-const IRON := {tint=Vector3(1.65,1.31,0.78),density=1.14,height=1.3}
+const IRON := {tint=Vector3(1.14,0.84,0.57),density=0.88,height=1.3}
 const N := 88
 const SCALE := 32.0
 
@@ -28,11 +28,13 @@ var phase: float
 var kind: int
 var breaks := PackedVector4Array()
 var _overhang := 0.0
+var _apron: float
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
-func _init(sd: int, share: String) -> void:
+func _init(sd: int, share: String, apron := 0.0) -> void:
+    _apron=apron
     rng.seed=sd ^ 0x561ceb3
     kind=rng.randi_range(0,2)
     var scale_v: float = {"compact":1.02,"medium":1.22,"wide":1.43}[share]
@@ -90,6 +92,7 @@ func _grow() -> void:
             edge+=0.044*maxf(0.0,cos(5*a+phase)-0.25)+0.076*maxf(0.0,1.0-6.0*k)
             var radial := reach*(r-edge+0.024*sin(7*a+phase))
             var q := ray*Vector2(width,depth)*radial
+            q.y+=_apron*maxf(0.0,ray.y)*radial
             q.x+=_overhang*k
             q.y-=0.061*k
             var p := Vector3(q.x,level(q.x,q.y)-thickness*k,q.y)
@@ -99,9 +102,9 @@ func _grow() -> void:
             var joint := 1.0-smoothstep(0.001,0.053,absf(z))
             var scar := 1.0-smoothstep(0.013,0.094,absf(p.x-p.y*0.49+p.z*0.28+0.12*phase+0.04*lump))
             var wear := smoothstep(-0.51,0.46,lump+0.22*sin(phase+p.x*4.22))
-            var rough := (0.058*lump+0.037*flint)*(0.29+wear)
+            var rough := (0.068*lump+0.046*flint)*(0.29+wear)
             var lip := smoothstep(0.63,0.98,reach)
-            var notch := (0.045*joint+0.063*scar)*wear
+            var notch := (0.066*joint+0.091*scar)*wear
             var dr := lip*(rough-notch-0.034*smoothstep(0.0,0.045,z))
             p.x+=ray.x*dr
             p.z+=ray.y*dr

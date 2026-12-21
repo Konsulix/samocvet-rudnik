@@ -23,7 +23,8 @@ func _init(host: Bed, mineral: Surface) -> void:
         rows.clear()
         for j in count:
             for i in count:
-                var q := (Vector2(i+0.25+0.5*(j%2),j+0.5)/count-Vector2(0.5,0.5))*2.33*Vector2(bed.width,bed.depth)
+                var q := (Vector2(i+0.25+0.5*(j%2),j+0.5)/count-Vector2(0.5,0.5))*2.33*Vector2(bed.width,bed.depth+0.5*bed._apron)
+                q.y+=0.5*bed._apron
                 if not Geometry2D.is_point_in_polygon(q,bed.rim): continue
                 if _inside(q): continue
                 var hit := bed.hit(q)
@@ -92,7 +93,7 @@ func publish(root: Node3D, body: Surface, guest: Surface) -> void:
     if Survey.ground: root.set_meta("life_top",[bed.rock,Bed.SCALE])
     if Survey.crowns:
         root.set_meta("life_field",{rim=bed.rim,boxes=[],keys_by_part={0:body.ids,2:guest.ids},
-                measured_base=true,flower_limit=128000})
+                shelves=false})
     var best := -INF
     for row: Array in rows:
         var p: Vector3 = row[0]

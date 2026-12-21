@@ -88,7 +88,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     var recipe := roll(sd)
     var share := rock_share(sd)
     var injury := _severity(clampi(int(opts.get("integ",100)),0,100))
-    var bed := Bed.new(sd,share.kind)
+    var bed := Bed.new(sd,share.kind,0.26 if recipe.chips.has(Tufts.KEY) else 0.055)
     var growth := Growth.new(sd,bed,injury)
     match recipe.form:
         "orb": growth.orb()

@@ -36,7 +36,7 @@ void fragment() {
     vec3 w = n*n;
     w *= w;
     w /= max(0.001,dot(w,vec3(1.0)));
-    vec3 p = site*vec3(0.59,0.73,0.62)+phase;
+    vec3 p = site*vec3(0.459,0.57,0.483)+phase;
     vec3 scan = texture(stone,p.zy).rgb*w.x+texture(stone,p.xz).rgb*w.y+texture(stone,p.xy).rgb*w.z;
     vec2 fold = vec2(p.x-0.64*p.z,p.y+0.38*p.x+0.71*p.z);
     vec4 wear = texture(rind,fold*0.52);
@@ -49,6 +49,8 @@ void fragment() {
     plane *= sign(dot(NORMAL,plane));
     NORMAL = normalize(mix(NORMAL,plane,0.28+0.20*COLOR.g)+grit*(0.62+0.46*COLOR.r));
     float l = dot(scan,vec3(0.31,0.53,0.16));
+    float stone_grain = texture(stone,vec2(p.x+0.78*p.z,p.y-0.37*p.x+0.53*p.z)*1.8).g;
+    float facet = dot(n,normalize(vec3(-0.88,0.19,0.51)));
     float bed = dot(strata,vec4(site,1.0));
     float layer = bed+0.094*(wear.g-0.5)+0.039*(l-0.21)+0.016*grit.y;
     float seam = abs(layer)+0.006*wear.b;
@@ -71,15 +73,21 @@ void fragment() {
     }
     vec3 base = mix(crust,core,0.22+0.78*fresh);
     base = mix(base,chalk,clamp(quartz*0.71+0.25*band*wear.g,0.0,1.0));
-    base *= (0.32+2.33*l)*(0.58+0.66*wear.b)*(0.67+0.33*COLOR.b);
+    base *= (0.19+2.42*l)*(0.58+0.66*wear.b)*(0.67+0.33*COLOR.b);
+    base *= (0.61+1.31*stone_grain)*(0.91+0.20*facet);
     base *= clamp(0.89+0.60*grit.y-0.41*grit.x,0.27,1.42)*(1.0-0.27*wear.a-0.53*crack);
     vec3 probe = (site-volume_origin)*volume_scale+0.5;
     float near = texture(surrounds,probe+n*0.067*volume_scale).r;
     float sky = texture(surrounds,probe+(n*0.085+vec3(0,0.117,0))*volume_scale).r;
     float cover = clamp(near*0.82+0.57*sky,0.0,1.0);
-    float shadow = (1.0-0.90*cover)*(1.0-0.83*tuft_occlusion);
+    float shadow = (1.0-0.86*cover)*(1.0-0.83*tuft_occlusion);
     if (limonite) {
+        vec3 bare = base;
+        float old = shadow;
         stain_rock(bed,1.0-cover,sky,crack,scan,wear.b-0.40,1.0-COLOR.b,COLOR.r,wear.g,base,shadow);
+        float runoff = smoothstep(0.28,0.67,0.36*wear.g+0.45*COLOR.a+0.27*wear.b+0.32*crack+0.17*cover-0.09*fresh);
+        base = mix(bare,base*(0.39+1.05*l+0.40*grit.y),runoff);
+        shadow = mix(old,shadow,runoff);
     }
     ALBEDO = base*shadow;
     ROUGHNESS = 0.92-0.12*fresh;

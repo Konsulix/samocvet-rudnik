@@ -49,12 +49,12 @@ float age(vec2 p) {
 }
 
 vec3 carbonate(float x) {
-    vec3 lo = vec3(0.0012,0.011,0.006);
-    vec3 green = vec3(0.008,0.183,0.064);
-    vec3 pale = vec3(0.238,0.636,0.31);
+    vec3 lo = vec3(0.0007,0.0064,0.0038);
+    vec3 green = vec3(0.0048,0.149,0.056);
+    vec3 pale = vec3(0.197,0.591,0.288);
     if (palette==1) {
         lo = vec3(0.003,0.042,0.021);
-        green = vec3(0.068,0.327,0.151);
+        green = vec3(0.032,0.283,0.116);
         pale = vec3(0.544,0.784,0.543);
     } else if (palette==2) {
         lo = vec3(0.001,0.007,0.008);
@@ -115,9 +115,9 @@ void fragment() {
         float rise = q.y+0.18*q.x-0.30*q.z;
         float distance_v = length(vec3(q.x+0.31,q.y+0.58,q.z-0.69));
         flow = 0.49*rise+0.47*distance_v+0.18*warp.x+0.063*warp.y;
-        flow += 0.036*tooth+0.012*frost;
+        flow += 0.017*tooth+0.008*frost;
         ring = flow*0.19+COLOR.r*1.17+phase;
-        weight = 0.44+0.37*buff;
+        weight = 0.53+0.29*buff;
         bend = 0.16;
         silk = vec2(q.x+0.38*q.z+q.y*0.24+0.12*warp.y,q.y-q.z*0.32);
         peel = 0.13*raw;
@@ -150,7 +150,7 @@ void fragment() {
         vec3 probe = (site-volume_origin)*volume_scale+0.5;
         vec2 close = texture(surrounds,probe+n*0.119*volume_scale).rg;
         vec2 far_probe = texture(surrounds,probe+(n*0.185+vec3(0,0.056,0))*volume_scale).rg;
-        ao = 1.0-0.89*clamp(0.72*close.r+0.91*close.g+0.53*far_probe.r+0.65*far_probe.g,0.0,1.0);
+        ao = 1.0-0.795*clamp(0.72*close.r+0.91*close.g+0.53*far_probe.r+0.65*far_probe.g,0.0,1.0);
     }
     vec3 bump = frame*vec3(thread+0.55*frost,tooth-0.61*frost,0.55*tooth+frost);
     bump -= dot(bump,NORMAL)*NORMAL;
@@ -160,5 +160,10 @@ void fragment() {
     ALBEDO = albedo*ao;
     EMISSION = ao*(edge_sheen*vec3(0.008,0.059,0.033)+albedo*silk_flash*(0.26+raw*0.55));
     ROUGHNESS = clamp(0.59-0.376*buff+0.075*tooth+0.094*frost+0.19*stain+0.22*broken,0.18,0.94);
-    SPECULAR = (0.25+0.20*buff)*ao;
+    if (habit==2) {
+        ROUGHNESS = max(ROUGHNESS,0.29+0.07*tooth+0.06*thread);
+        SPECULAR = (0.24-0.092*buff)*ao;
+    } else {
+        SPECULAR = (0.24+0.15*buff)*ao;
+    }
 }
