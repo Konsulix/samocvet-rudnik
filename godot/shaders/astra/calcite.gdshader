@@ -51,7 +51,15 @@ void vertex() {
     site = VERTEX;
     cell = CUSTOM0;
     spin = CUSTOM1;
-    contact = proximity(site,int(round(UV.x)));
+    int owner = int(round(UV.x));
+    contact = proximity(site,owner);
+    if (group==6) {
+        // Frame bars overlap at the corners. The end of one lies exactly
+        // on the long face of its neighbour. Inset the raster surface
+        // about each bar's own centre. The distant ends retreat more than
+        // the sides. Keep the original site and cell for both optical rays.
+        VERTEX = mix(site,cores[owner].xyz,0.0025);
+    }
 }
 
 // Depth and colour of one mode. Stop at a rock contact or allow one
