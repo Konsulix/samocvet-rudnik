@@ -123,7 +123,8 @@ static var LIST := [
 	{tab = "coll", icon = "odd_one", n = "The Odd One", t = "A museum would sell its roof for this.", r = "A find with eight genes at once", one = true, ev = "five_genes", give = {coins = 600}, items = ["kit:coin"]},
 	# (15.11: a collection of the five that grow on a rock of their own mineral — one alone was a third of Old Adit's finds)
 	{tab = "coll", icon = "own_rock", n = "Glass Half Full", t = "It grew from its own kind.", r = "coins", give = {coins = 250},
-		tags = ["own:quartz", "own:amethyst", "own:smoky", "own:calcite", "own:selenite"], names = ["Quartz on quartzite", "Amethyst on quartzite", "Smoky quartz on quartzite", "Calcite on limestone", "Selenite on gypsum"]},
+		# (21.12: Astra's rocks — her quartzes stand on quartz-rich gneiss and granite, not quartzite; calcite on its kin)
+		tags = ["own:quartz", "own:amethyst", "own:smoky", "own:calcite", "own:selenite"], names = ["Quartz on gneiss", "Amethyst on quartzite", "Smoky quartz on granite", "Calcite on limestone or dolomite", "Selenite on gypsum"]},
 	{tab = "coll", icon = "moth", n = "Moth to a Flame", t = "They know better. They come anyway.", r = "Butterflies on a skull that burns", one = true, ev = "moth_flame", give = {geode = 1}, items = ["i:butterfly"]},
 	{tab = "coll", icon = "overgrown", n = "Nature Takes Over", t = "Moss, mushrooms and flowers. Is there a stone under there?", r = "Moss, a mushroom and flowers on one find", one = true, ev = "overgrown", give = {coins = 350}, items = ["i:moss_stone"]},
 	{tab = "coll", icon = "fluorite", n = "Rainbow in a Cube", t = "It can't decide what colour to be. Neither will you.", r = "coins",
@@ -138,11 +139,11 @@ static var LIST := [
 	{tab = "coll", icon = "impostor", n = "Body Snatchers", t = "It took the shape. It took the place. The first owner left no forwarding address.", r = "a rare geode",
 		tags = ["pseudo:malachite", "pseudo:chrysocolla", "pseudo:nativecu", "pseudo:gold", "pseudo:goethite", "pseudo:chalcedony", "pseudo:opal", "pseudo:smithsonite"],
 		names = ["Malachite", "Chrysocolla", "Copper", "Gold", "Bog iron", "Agate", "Opal", "Smithsonite"]},
-	{tab = "coll", icon = "fool_right", n = "The Fool Was Right", t = "Brassy cubes. Everyone laughed. This time it really is gold.", r = "Gold in the shape of pyrite", one = true, ev = "gold_pyrite", give = {coins = 900}, items = ["i:fool_right"]},
+	{tab = "coll", icon = "fool_right", n = "The Fool Was Right", t = "Brassy cubes. Everyone laughed. This time it really is gold.", r = "Real gold, with the old man's pyrite still kept", one = true, ev = "gold_pyrite", give = {coins = 900}, items = ["i:fool_right"]},
 	{tab = "coll", icon = "old_friends", n = "Old Friends", t = "Some stones are never found alone.", r = "coins and a geode", give = {coins = 900, geode = 1},
 		tags = ["pair:gold+quartz", "pair:fluorite+pyrite", "pair:azurite+malachite", "pair:cuprite+nativecu", "pair:galena+sphalerite", "pair:cinnabar+stibnite", "pair:dogtooth+marcasite", "pair:vanadinite+wulfenite"],
 		names = ["Gold & quartz", "Pyrite & fluorite", "Azurite & malachite", "Copper & cuprite", "Galena & sphalerite", "Cinnabar & stibnite", "Marcasite & dogtooth", "Wulfenite & vanadinite"]},
-	{tab = "coll", icon = "midas", n = "Midas Touch", t = "Everything he touched. This crystal, for one.", r = "Gold grown on another mineral's crystal", one = true, ev = "perched_gold", give = {geode = 1}, items = ["i:midas"]},
+	{tab = "coll", icon = "midas", n = "Midas Touch", t = "Everything he touched. This crystal, for one.", r = "Gold grown together with another mineral's crystal", one = true, ev = "perched_gold", give = {geode = 1}, items = ["i:midas"]},
 	{tab = "coll", icon = "matchmaker", n = "Matchmaker", t = "You keep introducing them. They keep getting on.", r = "Ten different pairs of minerals on one rock", one = true, ev = "pairs", need = 10, give = {coins = 1200, geode = 1}, items = ["i:matchmaker"]},
 
 	{tab = "mines", icon = "adit", n = "Every Stone of the Hill", t = "The old man knows them all. Do you?", r = "an artifact stand", items = ["mine:0"]},
@@ -361,7 +362,7 @@ static func _astra_genes(s: Dictionary) -> Array:
 		elif traits.has(k): out.append("tr:" + k)
 		elif k == "hopper" and sid == "fluorite": out.append("hopper:fluorite")   # (Matryoshka)
 		elif SpecGenome.ACC_N.has(k): out.append("acc:" + k)                      # (crust, … — A Rolling Stone)
-		elif Data.SP.has(k) and k != sid:                                         # (a companion: Old Friends, Matchmaker)
+		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky"]:                                         # (a companion: Old Friends, Matchmaker)
 			var pr: Array = [sid, k]
 			pr.sort()
 			out.append("pair:%s+%s" % pr)
@@ -383,9 +384,15 @@ static func _astra_genes(s: Dictionary) -> Array:
 	for f in rec.get("_tufts", []):
 		var acc := String({"fan": "acc:straw", "needles": "acc:needles", "puff": "acc:pompom"}.get(String(f), ""))
 		if acc != "" and not acc in out: out.append(acc)
-	# a crystal on a rock of its own mineral (Glass Half Full)
-	if OWN_ROCK.has(sid) and String(rec.get("_rock", "")) == String(OWN_ROCK[sid]): out.append("own:" + sid)
+	# a crystal on a rock of its own kind (Glass Half Full) — her rocks (21.12)
+	if String(rec.get("_rock", "")) in (ASTRA_OWN_ROCK.get(sid, []) as Array): out.append("own:" + sid)
+	# gold grown with another mineral's crystal (Midas Touch); The Fool Was Right — find_marks
+	if sid == "gold":
+		if out.any(func(t: String) -> bool: return t.begins_with("pair:")): out.append("perched:gold")
 	return out
+
+const ASTRA_OWN_ROCK := {quartz = ["gneiss"], amethyst = ["quartzite"], smoky = ["rose_granite", "leucogranite"],
+	calcite = ["limestone", "dolomite"]}
 
 ## (21.12) an Astra stone is built for the first time: what it grew becomes its genes (once) — the chips' names, and for
 ## a skull its feathers and its crystal-filled jaws — and they count for the collections as a find's do (Save.note_find)
@@ -418,7 +425,7 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 				if String(t).begins_with("pair:"): Save.d.aw_ev.pairs = int(Save.d.aw_ev.get("pairs", 0)) + 1   # (Matchmaker)
 			if not (Save.d.gfirst as Dictionary).has(t): Save.d.gfirst[t] = summary(s, int(s.get("area", 0)), int(s.get("dl", 0)))
 		for mk in find_marks(s, gs):
-			if String(mk) in ["maw", "fledged"]: once(String(mk))
+			if String(mk) in ["maw", "fledged", "perched_gold", "gold_pyrite"]: once(String(mk))
 	Save.persist()
 	return true
 
@@ -498,6 +505,9 @@ static func find_marks(s: Dictionary, gs: Array) -> Array:
 	if gs.has("fledged"): out.append("fledged")
 	if gs.has("acc:tm_slice"): out.append("tm_slice")
 	if gs.has("pseudo:gold:pyrite"): out.append("gold_pyrite")
+	# (21.12, Astra's gold) real gold found while the old man's pyrite is still kept
+	elif s.has("astra") and String(s.get("sid", "")) == "gold" and (Save.d.coll as Array).any(func(o: Dictionary) -> bool: return Save.is_gift(o)):
+		out.append("gold_pyrite")
 	if gs.has("perched:gold"): out.append("perched_gold")
 	if gs.any(func(t: String) -> bool: return t.begins_with("lpair:")): out.append("legend_pair")
 	return out
