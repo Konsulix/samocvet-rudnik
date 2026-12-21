@@ -152,7 +152,7 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 		pl.append(Vector4(float(f[0]), float(f[1]), float(f[2]), float(f[3])))
 		kd.append(float(f[4]))
 	var mi := MeshInstance3D.new()
-	var fs := GemCuts.faces(pl)
+	var fs := GemCuts.shave([], pl)
 	mi.mesh = GemCuts.surface(fs, pl, kd)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/gem_carve.gdshader")
@@ -160,7 +160,8 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 	# The studio may add a generated zone. New cuts store the bench's
 	# zoning flag after RGB. Three-component colours are older saves.
 	var paint: Array = o.get("gem_col", [])
-	if bool(paint[3]) if paint.size() > 3 else ("zoned" in traits):
+	var zoned := bool(paint[3]) if paint.size() > 3 else ("zoned" in traits)
+	if zoned:
 		m.set_shader_parameter("body2", SpecMat.offset_hsl(col, 0.33, 0.0, 0.05))
 		m.set_shader_parameter("zone_k", 1.0)
 	m.set_shader_parameter("seed", float(seed_v % 997) * 0.37)

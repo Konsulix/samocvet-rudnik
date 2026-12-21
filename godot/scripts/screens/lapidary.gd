@@ -331,7 +331,7 @@ func _reshape() -> void:
 	for c in _cuts:
 		pl.append(c[0])
 		kinds.append(float(c[1]))
-	if _stock.is_empty(): _stock = GemCuts.faces(_rough)
+	if _stock.is_empty(): _stock = GemCuts.shave([], _rough)
 	if _mirror_cut != _cut or _surface.size() != pl.size():
 		_mirror_cut = _cut
 		_mirrors = GemCuts.mirrors(pl, _fits[_cut].basis)
@@ -1687,7 +1687,7 @@ func _finish(cracked: bool) -> void:
 	for i in fs.size():
 		var f: Array = fs[i]
 		_cuts[i][0] = Vector4(f[0], f[1], f[2], f[3])
-	_stock = GemCuts.faces(_rough)
+	_stock.clear()
 	_surface.clear()
 	_reshape()
 	var radius := 0.01
@@ -1698,7 +1698,9 @@ func _finish(cracked: bool) -> void:
 	# its colour as it was on the wheel (the card draws the same stone, not the specimen's own tint)
 	var bc: Color = _mat.get_shader_parameter("body")
 	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001), int("zoned" in stone.get("traits", []))]
-	_mat.set_shader_parameter("body", Color(stone.gem_col[0], stone.gem_col[1], stone.gem_col[2]))
+	var dye := Color(stone.gem_col[0], stone.gem_col[1], stone.gem_col[2])
+	_mat.set_shader_parameter("body", dye)
+	if stone.gem_col[3]: _mat.set_shader_parameter("body2", SpecMat.offset_hsl(dye, 0.33, 0.0, 0.05))
 	# what is left of the specimen's weight: a gem, in carats (a few percent of the rough; less if it cracked)
 	stone.ct = _carats(_cut, q, cracked)
 	# its chips show in its condition too
@@ -1726,7 +1728,6 @@ func _finish(cracked: bool) -> void:
 	_hint.text = ""
 	_say.text = ""
 	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
-	_step_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
 	var vs := _root.get_viewport_rect().size
 	var y := vs.y - 326
 	# a dark plate under the result, over the bench

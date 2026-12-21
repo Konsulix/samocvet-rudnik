@@ -290,12 +290,13 @@ static func _square(p: Vector4) -> PackedVector3Array:
 ## the same stationary stock each frame and clip only against the moving planes.
 static func shave(stock: Array, planes: Array[Vector4]) -> Array:
 	var fs := stock.duplicate()
+	var cutters: Array[Plane] = []
+	for p in planes: cutters.append(Plane(Vector3(p.x, p.y, p.z), p.w))
 	for i in range(stock.size(), planes.size()):
-		var p := planes[i]
-		var poly := _square(p)
+		var poly := _square(planes[i])
 		for j in i:
-			if not fs[j].is_empty(): fs[j] = _clip(fs[j], p)
-			if not poly.is_empty(): poly = _clip(poly, planes[j])
+			if not fs[j].is_empty(): fs[j] = Geometry3D.clip_polygon(fs[j], cutters[i])
+			if not poly.is_empty(): poly = Geometry3D.clip_polygon(poly, cutters[j])
 		fs.append(poly)
 	return fs
 
