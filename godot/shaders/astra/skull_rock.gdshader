@@ -8,6 +8,7 @@ uniform vec3 host;
 uniform vec3 ore;
 uniform vec4 strike;
 uniform vec3 bedding;
+uniform vec3 junction;
 varying vec3 site;
 varying vec3 axis;
 varying flat mat3 to_view;
@@ -40,12 +41,25 @@ void fragment() {
     float layer=dot(site,bedding)+0.093*flakes.x+0.045*grain;
     float split=abs(fract(layer*13.8)-0.5);
     float ledge=smoothstep(0.02,0.08+fwidth(layer)*7.0,split);
-    float vein=abs(dot(vec4(site,1.0),strike)+0.11*flakes.y+0.035*grain);
-    float edge=1.0-smoothstep(0.016,0.055+fwidth(vein),vein);
     vec3 rock=mix(host,host*vec3(1.7,1.3,1.08),smoothstep(-0.4,0.34,flakes.x));
     rock=mix(rock,vec3(0.196,0.089,0.035),COLOR.b);
-    rock=mix(rock,ore*2.5,edge);
-    rock+=vec3(0.21,0.16,0.116)*(1.0-smoothstep(0.0,0.013,abs(vein-0.045)));
+    // The stringer pinches out on the broken underside. Successive beds
+    // displace the two sides of the fissure by different amounts.
+    float depth=dot(junction-site,bedding);
+    float fault=dot(vec4(site,1.0),strike)+0.32*max(depth,0.0);
+    float edge=0.0;
+    float aa=min(fwidth(fault),0.018);
+    if (abs(fault)<0.20) {
+        float shift=0.030*sin(35.0*depth)+0.018*sin(76.0*depth+1.6*flakes.x);
+        float seam=fault+shift+0.093*flakes.y+0.022*grain;
+        float branch=abs(seam+0.36*depth-0.045+flakes.x*0.049);
+        float vein=min(abs(seam),branch*2.9);
+        float width=clamp(0.036+0.033*flakes.z-0.053*depth,0.004,0.047);
+        edge=1.0-smoothstep(width*0.3,width+aa,vein);
+        float crust=1.0-smoothstep(0.001,0.009+aa,abs(vein-width));
+        rock=mix(rock,ore*(1.70+0.92*ledge),edge);
+        rock+=vec3(0.12,0.085,0.06)*crust*(0.6+flakes.z);
+    }
     float value=clamp(0.12+4.9*grain+0.44*flakes.z,0.21,2.1);
     ALBEDO=rock*value*COLOR.r*COLOR.g*(0.62+0.38*ledge);
     NORMAL=normalize(to_view*(n+(slope-dot(slope,n)*n)*1.24));

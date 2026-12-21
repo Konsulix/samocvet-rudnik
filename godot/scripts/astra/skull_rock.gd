@@ -129,7 +129,8 @@ func make(growth: RefCounted) -> void:
     noise.seed = sd ^ 0x661a1
     noise.frequency=4.5
     noise.fractal_octaves=4
-    share = Share.roll(sd ^ 0x3910a,Vector3(0.3,0.46,0.6))
+    # Open area is measured on the finished specimen in skull_life.
+    share = Share.roll(sd ^ 0x3910a,Vector3.ZERO)
     side = growth.hand
     var forward: Vector3 = growth.basis.z.slide(Vector3.UP).normalized()
     frame = Basis(Vector3.UP.cross(forward),Vector3.UP,forward)
@@ -250,8 +251,8 @@ func finish(root: Node3D,mineral: String,ore: Vector3) -> float:
     mat.set_shader_parameter("pattern",load("res://assets/astra/skull_fields.png"))
     mat.set_shader_parameter("host",STONE[mineral])
     mat.set_shader_parameter("ore",ore)
+    mat.set_shader_parameter("junction",seam)
     mat.set_shader_parameter("strike",Vector4(run.z,0,-run.x,run.x*seam.z-run.z*seam.x))
     mat.set_shader_parameter("bedding",frame*Vector3(_f(-0.42,0.42),1,dip*0.75))
     batch.finish(root,"Matrix",mat,"base")
-    root.set_meta("rock_share",share)
     return batch.volume()

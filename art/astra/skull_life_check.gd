@@ -11,6 +11,7 @@ var crossings := 0
 var missed := 0
 var plant_hits := 0
 var plant_faces := 0
+var joints := 0
 var stops := {}
 const MAG := 256.0
 
@@ -136,6 +137,24 @@ func check(generator: GDScript,sd: int,mode: String,opts := {}) -> void:
             if genes.has(k): errors+=1
     else:
         if obj.get_meta("mass").rock<=0 or obj.get_meta("life_area").is_empty(): errors+=1
+        if not obj.has_meta("rock_share") or obj.get_meta("rock_share").open<=0: errors+=1
+        var host := TriangleMesh.new()
+        var matrix := obj.get_node("Matrix") as MeshInstance3D
+        if not matrix.has_meta("base"): errors+=1
+        host.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*exact(matrix.mesh))
+        var bone := exact(obj.get_node("cranium").mesh)
+        var touching := false
+        for i in range(0,bone.size(),3):
+            var a := bone[i]*MAG
+            var b := bone[i+1]*MAG
+            var c := bone[i+2]*MAG
+            if not host.intersect_segment(a,b).is_empty() or not host.intersect_segment(b,c).is_empty() or not host.intersect_segment(c,a).is_empty():
+                touching=true
+                break
+        if touching: joints+=1
+        else:
+            print("NO JOINT ",sd," ",g.beast)
+            errors+=1
     if mode=="flight": flight(obj,sd)
     for part in obj.get_children():
         if part.has_meta("our_life"): part.free()
@@ -197,5 +216,5 @@ func run() -> void:
                 opts.show="rock" if sd%2 else "loose"
             check(skull,sd,mode,opts)
     print("RESULT samples=",samples," collisions=",collisions," crossings=",crossings," stops=",stops,
-        " missed=",missed," plant_hits=",plant_hits,"/",plant_faces," errors=",errors)
+        " missed=",missed," plant_hits=",plant_hits,"/",plant_faces," joints=",joints," errors=",errors)
     quit(int(errors+collisions+crossings+plant_hits+missed>0))

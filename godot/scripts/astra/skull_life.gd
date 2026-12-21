@@ -26,9 +26,9 @@ static func publish(root: Node3D,growth: RefCounted,plumes: PackedVector3Array) 
 
 # Enclose entire triangles in each cell's hull, even if an edge crosses
 # into the next cell. This leaves real gaps between horns and between buds.
-static func _outlines(parts: Array,first: int) -> Array:
+static func _outlines(parts: Array) -> Array:
     var bins := {}
-    for k in range(first,parts.size()):
+    for k in parts.size():
         if k==1: continue
         var v: PackedVector3Array = parts[k]
         for i in range(0,v.size(),3):
@@ -46,7 +46,7 @@ static func _outlines(parts: Array,first: int) -> Array:
     return outlines
 
 static func _ledges(root: Node3D,rock: Rock,parts: Array) -> void:
-    var outlines := _outlines(parts,0)
+    var outlines := _outlines(parts)
     root.set_meta("life_field",{outlines=outlines})
     var field := Survey.Field.new()
     for poly: PackedVector2Array in outlines: field.add(poly)
@@ -55,6 +55,8 @@ static func _ledges(root: Node3D,rock: Rock,parts: Array) -> void:
     var mask := Survey.Mask.new(field,box.get_center(),width)
     var area := []
     var spots := []
+    var samples := 0
+    var exposed := 0
     # Constrain only the buried foot. The bridge tests the full crown
     # against the same hulls and checks each stem against the relief.
     var step := width/26
@@ -62,14 +64,19 @@ static func _ledges(root: Node3D,rock: Rock,parts: Array) -> void:
     for z in range(-13,14):
         for x in range(-13,14):
             var p := box.get_center()+step*Vector3(x,0,z)
-            if not mask.clear(p-pad,p+pad): continue
             var seat := rock.hit(p)
-            if seat.is_empty() or seat.normal.y<0.42: continue
+            if seat.is_empty(): continue
+            samples+=1
+            if not mask.clear(p-pad,p+pad): continue
+            exposed+=1
+            if seat.normal.y<0.42: continue
             var row := [seat.position,seat.normal,step*0.18]
             area.append(row)
             if seat.normal.y>0.63 and x%2==0 and z%2==0: spots.append(row)
     root.set_meta("life_spots",spots if not spots.is_empty() else area)
     root.set_meta("life_area",area)
+    rock.share.open=float(exposed)/maxi(samples,1)
+    root.set_meta("rock_share",rock.share)
 
 # A cast, a chased or gilded surface and a cloak stay clean even when
 # partial. Roll among the remaining finds to give ~18% of all loose skulls.
