@@ -1,0 +1,133 @@
+## Survey the actual top of the rock. Use conservative vertical projections
+## of individual closed bodies, including projections of overhanging lips.
+extends RefCounted
+
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const Surface := preload("res://scripts/astra/malachite_surface.gd")
+const Bed := preload("res://scripts/astra/malachite_bed.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
+const Ground := preload("res://scripts/astra/common/rock_growth.gd")
+
+var bed: Bed
+var rows := []
+var boxes: Array[Rect2] = []
+var shapes: Array[PackedVector2Array] = []
+var shades := []
+var slot := {}
+
+func _init(host: Bed, mineral: Surface) -> void:
+    bed=host
+    boxes.append_array(mineral.bounds)
+    shapes.append_array(mineral.outlines)
+    for count: int in [41,67,103]:
+        rows.clear()
+        for j in count:
+            for i in count:
+                var q := (Vector2(i+0.25+0.5*(j%2),j+0.5)/count-Vector2(0.5,0.5))*2.33*Vector2(bed.width,bed.depth)
+                if not Geometry2D.is_point_in_polygon(q,bed.rim): continue
+                if _inside(q): continue
+                var hit := bed.hit(q)
+                if hit.is_empty() or hit.normal.y<0.59: continue
+                rows.append([hit.position/Bed.SCALE,hit.normal])
+        if rows.size()>=510: break
+    var candidates := []
+    var n := mini(580,rows.size())
+    for i in n:
+        var row: Array = rows[floori((i+0.5)*rows.size()/n)]
+        var p := Vector2(row[0].x,row[0].z)
+        var gap := _gap(p,bed.rim,INF)
+        gap=_clearance(p,gap)
+        if gap>0.000025: candidates.append([row[0],row[1],sqrt(gap)])
+    rows=candidates
+
+func _inside(p: Vector2) -> bool:
+    for i in boxes.size():
+        if boxes[i].has_point(p) and Geometry2D.is_point_in_polygon(p,shapes[i]): return true
+    return false
+
+func _gap(p: Vector2, poly: PackedVector2Array, best: float) -> float:
+    var a := poly[-1]
+    for b in poly:
+        best=minf(best,p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,a,b)))
+        a=b
+    return best
+
+func _clearance(p: Vector2, best: float) -> float:
+    for i in boxes.size():
+        var box := boxes[i]
+        if p.distance_squared_to(p.clamp(box.position,box.end))<best:
+            best=_gap(p,shapes[i],best)
+    return best
+
+# The companion rests in the foreground on the shorter side of the
+# composition. Let its outer plates overlap the edge of the first growth.
+func foreground(hand: float) -> Array:
+    var best := -INF
+    var spot := []
+    for row: Array in rows:
+        var p: Vector3 = row[0]
+        var score: float = 1.75*minf(0.21,row[2])+0.63*p.z+0.31*p.x*hand-0.53*absf(absf(p.x)-0.58)+0.21*row[1].y
+        if score>best:
+            best=score
+            spot=row
+    return spot
+
+func _guest(guest: Surface) -> void:
+    boxes=guest.bounds
+    shapes=guest.outlines
+    var checked := []
+    for row: Array in rows:
+        var p := Vector2(row[0].x,row[0].z)
+        if _inside(p): continue
+        var room := _clearance(p,row[2]*row[2])
+        if room>0.000025: checked.append([row[0],row[1],sqrt(room)])
+    rows=checked
+
+func _shadow(at: Vector3,r: float,_strength: float) -> void:
+    shades.append([at,r])
+
+func publish(root: Node3D, body: Surface, guest: Surface) -> void:
+    if not guest.faces.is_empty(): _guest(guest)
+    Survey.publish(root,body.faces,[bed.shell.faces,guest.faces])
+    if Survey.ground: root.set_meta("life_top",[bed.rock,Bed.SCALE])
+    if Survey.crowns:
+        root.set_meta("life_field",{rim=bed.rim,boxes=[],keys_by_part={0:body.ids,2:guest.ids},
+                measured_base=true,flower_limit=128000})
+    var best := -INF
+    for row: Array in rows:
+        var p: Vector3 = row[0]
+        var room := minf(0.16,row[2]*0.89)
+        var score: float = room-0.044*p.z+0.042*row[1].y
+        if score>best:
+            best=score
+            slot={pos=p,normal=row[1],size=room}
+    root.set_meta("companion_slot",slot)
+    root.set_meta("life_area",rows)
+    root.set_meta("life_spots",[])
+    if not slot.is_empty(): Ground.reserve(root,slot.pos,slot.size)
+    var area: Array = root.get_meta("life_area")
+    var sparse := []
+    var options := area.duplicate()
+    options.sort_custom(func(a: Array,b: Array) -> bool: return a[2]>b[2])
+    for spacing: float in [0.159,0.113,0.069,0.0]:
+        for row: Array in options:
+            if sparse.size()>=48: break
+            var free := true
+            for other: Array in sparse:
+                if row[0].distance_squared_to(other[0])<=spacing*spacing:
+                    free=false
+                    break
+            if free: sparse.append(row)
+        if sparse.size()>=26: break
+    root.set_meta("life_spots",sparse)
+
+func tufts(root: Node3D, sd: int) -> Array:
+    var radius := 0.223
+    var best := 0.0
+    for row: Array in root.get_meta("life_area"): best=maxf(best,row[2])
+    var style := {forms=[Tufts.Form.FAN,Tufts.Form.PUFF,Tufts.Form.NEEDLES],
+            tones=[Tufts.Tone.GREEN],count=3,radius=minf(radius,best*1.85)}
+    var fibres := Tufts.new()
+    var anchor := fibres.grow(root,sd,style,bed.pin,_shadow)
+    fibres.finish(root)
+    return anchor
