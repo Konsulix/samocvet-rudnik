@@ -19,7 +19,7 @@ var cover := TriangleMesh.new()
 func _init(host: Matrix, gems: Batch) -> void:
     bed=host
     body=gems
-    faces=body.positions
+    faces=body.positions.duplicate()
     _index()
 
 func _index() -> void:
@@ -34,6 +34,18 @@ func include(part: Batch) -> void:
 func visible(p: Vector3) -> bool:
     var start := p*SCALE
     return cover.intersect_segment(start,EYE*SCALE).is_empty() and bed.surface.intersect_segment(start,EYE*SCALE).is_empty()
+
+func deposit_pin(part: Batch, goal: Vector3) -> Array:
+    var best := -INF
+    var pin := []
+    for i in range(0,part.positions.size(),3):
+        var n := part.normals[i]
+        var q := (part.positions[i]+part.positions[i+1]+part.positions[i+2])/3.0
+        var score := 0.21*n.dot(VIEW)-q.distance_to(goal)+0.23*q.z
+        if score>best and n.dot(VIEW)>0.13 and visible(q+n*0.00052):
+            best=score
+            pin=[q,n]
+    return pin
 
 # Aim through an interior point of a real facet. The fill of a partial
 # rainbow occupies only the inner portion of each polygon fan.

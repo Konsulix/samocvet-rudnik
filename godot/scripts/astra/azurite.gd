@@ -6,6 +6,7 @@ const TITLE := "Azurite"
 const INCLUDE_MALACHITE := true
 const Blades := preload("res://scripts/astra/azurite_blades.gd")
 const Clusters := preload("res://scripts/astra/azurite_clusters.gd")
+const Malachite := preload("res://scripts/astra/azurite_malachite.gd")
 const Sites := preload("res://scripts/astra/azurite_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
@@ -129,6 +130,12 @@ func _make(sd: int, integrity: int) -> Node3D:
     if not gems.mesh.film.is_empty():
         gems.mesh.film.resize(gems.mesh.positions.size())
     sites=Sites.new(bed,gems.mesh)
+    if labels.has("malachite"):
+        var green := Malachite.new(sd,sites,group.shape=="sun",gems.cut)
+        sites.include(green.mesh)
+        var seat := sites.deposit_pin(green.mesh,green.focus)
+        if not seat.is_empty(): grown["malachite"]=[seat]
+        green.finish(root)
     for key: String in labels:
         if key in ["azurite_loom","azurite_hour","azurite_spring","druzy","malachite"]: continue
         var pin := sites.badge(0,gems.bodies[-1].end,key,grown,gems.film.area>0.999)
