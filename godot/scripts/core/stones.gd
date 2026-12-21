@@ -159,9 +159,9 @@ static func first_find(area: int, luck: float, dl: int) -> Variant:
 ## amethyst sceptre with moss agate, gold flecks and fly agarics. Their shared layer is pinned (accents, Spec.of_stone)
 const PICKED := {
 	gift = {seed = 73, sid = "pyrite", kind = "druse"},
-	first_own = {seed = 26, sid = "amethyst", kind = "crystal"}}
-## (21.12) the seeds are Astra's builds picked by eye (pyrite 73: cubes with flowers, moss and a butterfly; amethyst 26:
-## a rutile sceptre over a troop of mushrooms); before her port the gift was our pyrite 164 (Save.is_gift knows it)
+	first_own = {seed = 89, sid = "amethyst", kind = "crystal"}}
+## (21.12) the seeds are Astra's builds picked by eye (pyrite 73: cubes with flowers, moss and a butterfly; amethyst 89:
+## a sceptre on a mossy bed with yellow mushrooms and violets); before her port the gift was our pyrite 164 (Save.is_gift knows it)
 static func picked(which: String, area: int, luck: float, dl: int) -> Dictionary:
 	var f: Dictionary = PICKED[which]
 	var st := roll(int(f.seed), area, luck, dl)
