@@ -51,9 +51,7 @@ const STONE_X := 0.17
 const STONE_Y := 0.33
 const STONE_Z := 0.06
 const DIP := 0.035                       # how far it comes down onto the disc on a grind
-## a frame: [zoom, the point of the zoom-1 picture (points) brought to the screen point] — the 3D camera never moves
-## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
-## (0, 0) — the stone's own point
+## [zoom, point of the wide view, destination on screen]. ZERO follows the stone.
 const FRAME_CHOOSE := [1.0, Vector2(195, 422), Vector2(195, 422)]
 const FRAME_CUT := [4.15, Vector2.ZERO, Vector2.ZERO]
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
@@ -181,7 +179,6 @@ const BG := "res://assets/ui/lapidary_bg.png"
 ## (16.12, the user: rather a 3D machine) the lap modelled by Codex in Blender (art/lapidary/model3d/TASK.md): when it
 ## is there it stands on the bench before the plain workshop, its disc and flywheel turning; else the painted one
 const MACHINE := "res://assets/lapidary/machine.glb"
-const BG_PLAIN := "res://assets/ui/lapidary_bg_plain.png"
 var _machine: Node3D
 var _disc_node: Node3D
 var _fly_node: Node3D
@@ -215,6 +212,13 @@ var _spin_a := 0.0
 var _wet := 0.0
 var _tiles := {}            # cut id -> its tile
 var _bgt: TextureRect
+var _alpine := false
+var _room: ShaderMaterial
+var _bench_finish: Texture2D
+var _task_light: Light3D
+var _rim: DirectionalLight3D
+var _bounce: OmniLight3D
+var _elapsed := 0.0
 var _zoom := 1.0
 var _choose_ui: Array[Control] = []
 var _cut_ui: Array[Control] = []
@@ -365,6 +369,8 @@ func _ready() -> void:
 	_rng.randomize()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("lapi_auto="): auto = float(a.split("=")[1])
+	_alpine = "lapi_room=alpine" in OS.get_cmdline_user_args()
+	_bench_finish = load("res://assets/lapidary/ivory.webp" if _alpine else "res://assets/lapidary/walnut.webp")
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -378,15 +384,23 @@ func _ready() -> void:
 	bgc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bgc)
 	var model := ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args())
-	if ResourceLoader.exists(BG):
+	if model or ResourceLoader.exists(BG):
 		var bg := TextureRect.new()
-		bg.texture = load(BG_PLAIN if model else BG)
+		bg.texture = load(BG)
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var bench := ShaderMaterial.new()
-		bench.shader = load("res://shaders/lap_bench.gdshader")
+		if model:
+			_room = bench
+			_room.shader = load("res://shaders/lap_room.gdshader")
+			_room.set_shader_parameter("alpine", _alpine)
+			bg.texture = load("res://assets/lapidary/alpine.webp" if _alpine else "res://assets/lapidary/lamp.webp")
+			bg.stretch_mode = TextureRect.STRETCH_SCALE
+			bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		else:
+			bench.shader = load("res://shaders/lap_bench.gdshader")
 		bg.material = bench
 		_root.add_child(bg)
 		_bgt = bg
@@ -600,6 +614,67 @@ func _std(col: Color, metal: float, rough: float) -> StandardMaterial3D:
 	m.roughness = rough
 	return m
 
+func _light_bench(w: Node3D) -> void:
+	# A single shadow caster. Narrow pool from the left in the vault,
+	# long parallel shadows from the right under the open sky.
+	if _alpine:
+		var sun := DirectionalLight3D.new()
+		sun.rotation = Vector3(-0.74, 2.15, 0)
+		sun.directional_shadow_max_distance = 6.0
+		sun.shadow_opacity = 0.82
+		sun.light_color = Color("#ffe4bb")
+		_task_light = sun
+	else:
+		var lamp := SpotLight3D.new()
+		lamp.position = Vector3(-0.59, 1.18, 0.24)
+		lamp.basis = Basis.looking_at(Vector3(0.13,0.12,0.48) - lamp.position)
+		lamp.spot_range = 2.6
+		lamp.spot_angle = 40.0
+		lamp.spot_angle_attenuation = 1.65
+		lamp.light_color = Color("#ffbc78")
+		_task_light = lamp
+	_task_light.shadow_enabled = true
+	w.add_child(_task_light)
+	_rim = DirectionalLight3D.new()
+	_rim.rotation = Vector3(-0.55, -0.75, 0) if _alpine else Vector3(-0.37, 2.32, 0)
+	_rim.light_color = Color("#c0ebff") if _alpine else Color("#50cfff")
+	w.add_child(_rim)
+	# Light spilled back onto the instrument by the fresh face.
+	_bounce = OmniLight3D.new()
+	_bounce.omni_range = 0.46
+	_bounce.omni_attenuation = 0.65
+	w.add_child(_bounce)
+	var table := MeshInstance3D.new()
+	var tm := PlaneMesh.new()
+	tm.size = Vector2(3.8, 2.5)
+	table.mesh = tm
+	table.position = Vector3(0, -0.09, 0.81)
+	var finish := _std(Color.WHITE, 0.06, 0.57)
+	if _room:
+		finish.albedo_texture = _bench_finish
+		finish.uv1_scale = Vector3(0.74, 0.52, 1)
+		finish.uv1_offset = Vector3(0.13, 0.24, 0)
+	else:
+		finish.shadow_to_opacity = true
+		finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		finish.albedo_color = Color.BLACK
+	table.material_override = finish
+	w.add_child(table)
+
+func _light_work(dt: float) -> void:
+	_elapsed += dt
+	var flame := 1.0 if _alpine else 1.0 + 0.044*sin(7.7*_elapsed) + 0.023*sin(18.5*_elapsed)
+	var reveal := smoothstep(0.0, 0.66, _final)
+	var strike := _pressure if not _over else 0.0
+	_task_light.light_energy = (2.55 if _alpine else 7.6*flame) * (1.0 - 0.94*reveal)
+	_rim.light_energy = (0.79 if _alpine else 1.58) * (1.0 - 0.86*reveal)
+	_bounce.position = _holder.position + Vector3(0, 0.012, 0.036)
+	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
+	_bounce.light_energy = 0.065 + 0.54*strike + reveal*0.92
+	if _room:
+		_room.set_shader_parameter("flame", flame)
+		_room.set_shader_parameter("reveal", reveal)
+
 func _build_scene() -> void:
 	var w := Node3D.new()
 	_vp.add_child(w)
@@ -615,12 +690,21 @@ func _build_scene() -> void:
 	skm.sky_horizon_color = Color(0.62, 0.6, 0.58)
 	skm.ground_horizon_color = Color(0.22, 0.2, 0.18)
 	skm.ground_bottom_color = Color(0.08, 0.07, 0.06)
-	skm.sun_angle_max = 30.0
+	if _alpine:
+		skm.sky_top_color = Color("#6aacca")
+		skm.sky_horizon_color = Color("#ffefdb")
+		skm.ground_horizon_color = Color("#9c7951")
+		skm.ground_bottom_color = Color("#26314a")
+	else:
+		skm.sky_top_color = Color("#192734")
+		skm.sky_horizon_color = Color("#73543c")
+		skm.ground_horizon_color = Color("#192b34")
+	skm.sun_angle_max = 14.0
 	sky.sky_material = skm
 	env.sky = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.25
+	env.ambient_light_energy = 0.55 if _alpine else 0.21
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -635,43 +719,7 @@ func _build_scene() -> void:
 	# (the camera of the painting art/lapidary/bg_high: above the bench, looking down onto it ~18°)
 	_cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS, Vector3.UP), CAM_POS)
 	w.add_child(_cam)
-	# light as the painting has it: the oil lamp on the left wall, high — a warm key from the upper left casting shadows
-	# on the bench; a cool rim from behind on the right to cut the machine out of the dark wall; little fill
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(-1.6, 2.4, 0.2)
-	lamp.light_color = Color(1.0, 0.8, 0.55)
-	lamp.light_energy = 2.55
-	lamp.omni_range = 7.0
-	lamp.omni_attenuation = 0.8
-	lamp.shadow_enabled = true
-	w.add_child(lamp)
-	var key := DirectionalLight3D.new()
-	key.rotation = Vector3(-0.95, -0.75, 0)
-	key.light_color = Color(1.0, 0.85, 0.65)
-	key.light_energy = 1.1
-	key.shadow_enabled = true
-	key.shadow_opacity = 0.75
-	key.directional_shadow_max_distance = 8.0
-	w.add_child(key)
-	var rim := DirectionalLight3D.new()
-	rim.rotation = Vector3(-0.35, 2.5, 0)
-	rim.light_color = Color(0.51, 0.7, 1.0)
-	rim.light_energy = 1.12
-	w.add_child(rim)
-	# the table
-	var table := MeshInstance3D.new()
-	var tm := PlaneMesh.new()
-	tm.size = Vector2(12, 12)
-	table.mesh = tm
-	table.position.y = -0.09
-	table.material_override = _std(Color(0.16, 0.11, 0.075), 0.0, 0.85)
-	# (over the painted bench: only the shadows fall on it)
-	if _painted:
-		var sm0 := table.material_override as StandardMaterial3D
-		sm0.shadow_to_opacity = true
-		sm0.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		sm0.albedo_color = Color(0, 0, 0)
-	w.add_child(table)
+	_light_bench(w)
 	# the lap: a steel disc spinning, the machine's rim round it, its hub
 	# the modelled lap: on the bench, its disc's top where the painted one was
 	if ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args()):
@@ -986,6 +1034,7 @@ func _process(dt: float) -> void:
 	if _hand: _drive_hand()
 	_drip(dt)
 	_stroke(dt)
+	_light_work(dt)
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
 	_wet = move_toward(_wet, 0.15, dt * 0.06)
@@ -1017,7 +1066,7 @@ func _process(dt: float) -> void:
 		var yaw := 0.34 * sin(_final * 1.78)
 		_goal = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_final * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		if _film_mat: _film_mat.set_shader_parameter("spin", _crank * R_OUT)
-		if _bgt: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
+		if _bgt and not _room: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
 		_mat.set_shader_parameter("sweep", smoothstep(0.7,1.58,_final))
 		_rays.queue_redraw()
 		_glints.queue_redraw()
@@ -2118,11 +2167,14 @@ func _vs() -> Vector2:
 
 ## the frame's points at zoom 1 (the stone's own point resolved: where the zoom-1 camera sees it)
 func _frame_of(f: Array) -> Array:
+	if _room and f == FRAME_CHOOSE:
+		var mid := _vs()*0.5
+		return [minf(1.0, _vs().x*844.0/(_vs().y*390.0)), mid, Vector2(mid.x, _vs().y-600.0)]
 	var p := f[1] as Vector2
 	if p == Vector2.ZERO:
 		p = _base_point(_holder.global_position)
 	var at: Vector2 = f[2]
-	if at == Vector2.ZERO: at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.518)
+	if at == Vector2.ZERO: at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.418)
 	return [float(f[0]), p, at]
 
 func _frame_now() -> Array:
@@ -2149,7 +2201,11 @@ func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	_cam.near = near
 	_cam.size = h1 / z
 	_cam.frustum_offset = Vector2((c.x - vs.x * 0.5) * k, -(c.y - vs.y * 0.5) * k)
-	if _bgt:
+	if _room:
+		var focus := smoothstep(1.0, 4.15, z)
+		_room.set_shader_parameter("focus", focus)
+		_room.set_shader_parameter("height_ratio", vs.y / lerpf(vs.y - 410.0, vs.y * 0.88, focus))
+	elif _bgt:
 		(_bgt.material as ShaderMaterial).set_shader_parameter("focus", smoothstep(1.0,3.8,z))
 		_bgt.pivot_offset = Vector2.ZERO
 		_bgt.scale = Vector2.ONE * z
