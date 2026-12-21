@@ -21,3 +21,9 @@ The owner played build 128 on the iPhone. He loves the planets. Three notes.
    places, and keep your new behaviour: a butterfly on a flower moves with the flower and takes off on a sharp turn.
 3. **The Sun: a few more flares, out of step.** Now one event every 4–9 s. Let several happen at different places
    and overlap now and then, not in a beat — more alive, not busier than a calm sun. Your call how many.
+
+## 4 (added): the planet too small in a big crystal
+On a big honey calcite (a long crystal across the whole card) Earth & Moon came out a speck — Earth a few pixels,
+the Moon barely seen. The size follows the clear window of the host crystal; in a large crystal it must read on the
+card. Set a lower bound by the card (the planet's share of the stone's frame on screen), still inside the window and
+keeping its margins. Check the biggest crystals of each species.
