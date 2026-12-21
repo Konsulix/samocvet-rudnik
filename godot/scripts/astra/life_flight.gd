@@ -30,14 +30,20 @@ var span := 0.0
 var sky := 0.0
 var sites := []
 var current := 0
-var next := 0
 var age := 0.0
-var clock := 0.0
-var rest := 0.0
-var duration := 0.0
-var arc := Vector3.ZERO
-var yaw := 0.0
 var air := 0.0
+var stroke := 0.0
+var _speed := 0.0
+var _guide_pos := Vector3.ZERO
+var _guide_basis := Basis.IDENTITY
+var _guide_state := 0
+var _guide_spot := []
+var _approach := 0.0
+var _leg := 0
+const CRUISE := 0
+const DESCEND := 1
+const PERCHED := 2
+const CLIMB := 3
 var _stems := {}
 var _clocks: Array[ShaderMaterial] = []
 var _turn := Vector4.ZERO
@@ -89,22 +95,23 @@ func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -
     fly.perch=sites
     set_meta("gene","fly_"+kind)
     set_meta("our_life",true)
-    plan()
-    clock=duration*0.47
+    # Fly navigates in its own units, on a level plane above the find.
+    # The only target is the entrance of the next certified corridor.
+    _guide_pos=Vector3(rng.randf_range(-0.52,0.52),0.38,0.52)
+    _guide_state=fly.FLY
+    stroke=0.5
+    _target()
 
 func _ready() -> void:
     fly.set_process(false)
     fly.ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     update_pose(0.0)
 
-func plan() -> void:
-    current=next
-    next=(current+1)%maxi(1,sites.size())
-    if clock==0.0: next=0
-    duration=rng.randf_range(3.5,4.7)
-    rest=rng.randf_range(1.7,3.2)
-    var side := 1.0 if rng.randf()<0.5 else -1.0
-    arc=Vector3(side*rng.randf_range(0.15,0.26),rng.randf_range(0.024,0.065),rng.randf_range(0.12,0.29))*span
+func _target() -> void:
+    if sites.is_empty(): return
+    var goal := gate(current)/(span*0.55)
+    goal.y=0.0
+    fly.perch=[[goal,Vector3.UP,"rock"]]
 
 func _process(dt: float) -> void:
     update_pose(minf(dt,0.05))
@@ -129,7 +136,6 @@ func sway_perch(turn: Vector4) -> void:
     _turn=turn
     if fly.state==fly.SIT and _stems.has(fly.spot[0]) and Vector3(turn.x,turn.y,turn.z).length()>0.36:
         # End the rest. The usual departure starts at this exact flower.
-        clock=duration+rest
         _startled=true
 
 # Mirror fungi_model's two bends only at the occupied vertex.
@@ -162,61 +168,87 @@ func shaft(i: int, u: float) -> Vector3:
     v.y += (outer.y-p.y-n.y*wings*0.34)*h
     return v
 
-func location(t: float) -> Vector3:
-    if sites.is_empty():
-        return Vector3(arc.x*sin(t*TAU),sky+arc.y*(1.0-cos(2*t*TAU)),arc.z*cos(t*TAU))
-    if t<0.24: return shaft(current,t/0.24)
-    if t>0.76: return shaft(next,(1.0-t)/0.24)
-    var u := smoothstep(0.24,0.76,t)
-    var swing := sin(PI*u)
-    return gate(current).lerp(gate(next),u)+arc*swing+Vector3.RIGHT*(span*0.095*sin(TAU*u))
+# Let the original controller choose its waypoints, impulses, glides,
+# heading and rest time. Keep its local integrator separate from the
+# rendered position so a moving flower never feeds back into the flight.
+func _advance(dt: float) -> void:
+    fly.pos=_guide_pos
+    fly.position=_guide_pos
+    fly.basis=_guide_basis
+    fly.spot=_guide_spot
+    fly.state=_guide_state
+    fly._process(dt)
+    _guide_pos=fly.pos
+    _guide_basis=fly.basis
+    _guide_spot=fly.spot
+    _guide_state=fly.state
+
+func _navigate(dt: float) -> Vector3:
+    if _leg==PERCHED:
+        if _startled:
+            _guide_state=fly.FLY
+        elif dt>0.0:
+            _advance(dt)
+        if _guide_state==fly.SIT: return shaft(current,0.0)
+        _leg=CLIMB
+        _approach=0.0
+    if _leg==CLIMB:
+        _approach=minf(1.0,_approach+dt/(0.34 if _startled else 0.79))
+        var at := shaft(current,_approach)
+        if _approach>=1.0:
+            _leg=CRUISE
+            _startled=false
+            current=(current+1)%sites.size()
+            _target()
+        return at
+    if _leg==DESCEND:
+        _approach=maxf(0.0,_approach-dt/0.93)
+        if _approach==0.0: _leg=PERCHED
+        return shaft(current,_approach)
+    var prev := _guide_pos
+    if dt>0.0:
+        _advance(dt)
+        var speed := (_guide_pos.y-prev.y)/dt
+        var push := (speed-_speed)/dt
+        _speed=speed
+        # The card samples the skinned clip manually. Drive its downstroke
+        # from the real upward impulse and let the wings open on a glide.
+        var opening := 0.5+0.5*tanh(push*0.18)
+        stroke=lerpf(stroke,opening,1.0-exp(-dt*float(fly.st.hz)*6.5))
+    if _guide_state==fly.SIT and not sites.is_empty():
+        _leg=DESCEND
+        _approach=1.0
+        return gate(current)
+    var at := _guide_pos*span*0.55
+    at.y=sky+maxf(0.0,_guide_pos.y)*span*0.16
+    return at
 
 func update_pose(dt: float) -> void:
     age+=dt
     for mat in _clocks: mat.set_shader_parameter(&"perch_time",age)
-    clock+=dt
-    if clock>=duration+rest:
-        clock-=duration+rest
-        plan()
-    if _startled:
-        clock+=dt*1.5*(1.0-smoothstep(0.0,0.24,clock/duration))
-        if clock>=duration*0.24: _startled=false
-    var t := clampf(clock/duration,0,1)
-    if sites.is_empty(): t=age/4.5
-    var at := location(t)
+    var at := _navigate(dt)
     var normal := Vector3.UP
     var room := wings
     fly.state=fly.FLY
     if not sites.is_empty():
-        fly.spot=sites[current if t<0.5 else next]
-        normal=fly.spot[1]
-        room=(at-(fly.spot[0] as Vector3)).dot(normal)
-        if t>=1.0: fly.state=fly.SIT
-        elif t>0.76: fly.state=fly.LAND
-        elif t<0.24: fly.state=fly.OFF
-        if t>=0.24 and t<=0.76: room=wings
-    # Until a whole stroke fits, keep the body tangent and the wings above
-    # the feet. At the gate even a fully banked model fits inside 0.85 span.
+        fly.spot=sites[current]
+        if _leg!=CRUISE:
+            normal=fly.spot[1]
+            room=(at-(fly.spot[0] as Vector3)).dot(normal)
+            fly.state=fly.SIT if _leg==PERCHED else (fly.LAND if _leg==DESCEND else fly.OFF)
     air=smoothstep(0.85,1.14,room/wings)
-    if sites.is_empty() or (t>=0.24 and t<=0.76): air=1.0
-    if not sites.is_empty() and (t<0.24 or t>0.76):
-        air=maxf(air,smoothstep(0.85,0.90,(at.y-sky)/wings+0.91))
-    var beat := TAU*age*float(fly.st.hz)+fly.phase+0.58*sin(age*3.1)
-    var bob := (0.057*sin(beat-0.8)+0.12*sin(age*5.3))*air
-    at.y+=wings*maxf(bob,-0.05)
-    var tangent := location(t+0.001)-location(t-0.001)
-    if Vector2(tangent.x,tangent.z).length_squared()>1e-10:
-        var target := atan2(tangent.x,tangent.z)
-        yaw=lerp_angle(yaw,target,1.0-exp(-dt*6.0))
-    var up := normal.lerp(Vector3.UP,air).normalized()
-    if air<1.0:
+    air=maxf(air,smoothstep(0.85,0.90,(at.y-sky)/wings+0.91))
+    var beat := TAU*age*float(fly.st.hz)+fly.phase
+    # Align to the face over the full approach instead of projecting
+    # a turning heading onto a steep plane in the last few frames.
+    var blend := 1.0
+    fly.basis=_guide_basis
+    if _leg!=CRUISE:
         var bearing := 1.24 if fly.spot[0].x<0.0 else -1.24
-        yaw=lerp_angle(yaw,bearing,1.0-exp(-dt*8.0*(1.0-air)))
-    var nose := Vector3(sin(yaw),0,cos(yaw)).slide(up).normalized()
-    var turn := Basis(nose,up,nose.cross(up))
-    var bank := 0.27*sin(age*3.3)*air
-    var pitch := (0.12+0.09*sin(beat)+float(SpecButterfly.MODELS[fly.kind].pitch))*air
-    fly.basis=turn*Basis(Vector3.RIGHT,bank)*Basis(Vector3.BACK,pitch)
+        var nose := Vector3(sin(bearing),0,cos(bearing))
+        var seated := Basis(Quaternion(Vector3.UP,normal))*Basis(nose,Vector3.UP,nose.cross(Vector3.UP))
+        blend=smoothstep(0.38,1.0,_approach)
+        fly.basis=seated.slerp(_guide_basis,blend)
     # Put the lowest foot on the chosen interior point, even when the
     # model origin is behind its legs. Recenter before the first full beat.
     var settle := 1.0-smoothstep(0.14,0.42,room/wings)
@@ -227,19 +259,20 @@ func update_pose(dt: float) -> void:
     fly.get_child(0).position=-TOES[fly.kind]*wings*settle
     var idle := fly.state==fly.SIT
     var clip := "fly"
-    var phase := fposmod(beat/TAU,1.0)
+    var sweep := lerpf(0.5-0.5*cos(beat),stroke,blend)
+    var phase := 0.0
     if fly.kind=="monarch":
         if air<0.01:
             clip="sit"
             phase=fposmod(age/6.0,1.0)
         else:
-            phase=(phase*0.22+(0.31 if phase>0.5 else 0.0))/0.533333
+            phase=sweep*0.215
     else:
         var spread := 0.086+0.065*sin(age*3.25) if idle else 0.14*cos(beat)
         var center := 0.0 if fly.kind=="chestnut" else 0.33
         # Sweep from the raised pose to the bottom of the same stroke
         # and back, shortening it smoothly near the supporting plane.
-        phase=fposmod(center+lerpf(spread,0.216*(1.0-cos(beat)),air),1.0)
+        phase=fposmod(center+lerpf(spread,0.432*sweep,air),1.0)
     var anim: String = fly.anim[clip]
     if fly.ap.current_animation!=anim: fly.ap.play(anim,0.0)
     fly.ap.seek(phase*fly.ap.get_animation(anim).length,true)
