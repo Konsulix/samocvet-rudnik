@@ -61,13 +61,20 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     mat.set_shader_parameter("mantle",cluster.coat)
     var extras := Vein.new().grow(root,sd,badges,bed,body)
     var sites := Sites.new(sd,bed,body,extras.values())
+    sites.bodies = cluster.gems
+    sites.mantle = cluster.coat>=0
     sites.shade()
     bed.finish(root,stone)
     body.finish(root,"Cuprite",mat,"crystal")
     sites.publish(root)
     var pins := {}
     var lead := cluster.gems[0]
+    # Reserve the arrows of local features before pointing to a colour.
+    # Preserve the collection order in both metadata dictionaries.
+    var palette: String = Plan.TONES[plan.tone]
+    pins[palette] = []
     for key: String in badges:
+        if key==palette: continue
         var anchor: Array
         if key in extras:
             var piece: Batch = extras[key]
@@ -86,6 +93,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             anchor = sites.pin(key,0,cluster.gems[mini(2,cluster.gems.size()-1)].stop)
         if anchor.is_empty(): anchor = sites.pin("",0,lead.stop)
         pins[key] = [anchor]
+    pins[palette] = [sites.pin("palette",0,cluster.gems[mini(4,cluster.gems.size()-1)].stop)]
     root.set_meta("astra_genes",badges)
     root.set_meta("grown",pins)
     root.set_meta("rock_share",share)
@@ -94,6 +102,12 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     root.set_meta("palette",Plan.TONES[plan.tone])
     root.set_meta("astra_palette",Plan.LABELS[plan.tone])
     root.set_meta("glow",[Color("72333b"),Color("35435b"),Color("763429")][plan.tone])
+    # Show the living ledge first. A finger can still turn the piece all
+    # the way over, while the default sway keeps the front growth in view.
+    root.rotation.x = 0.123
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.52)
     _mass(root,bed.rock,body)
     return root
 

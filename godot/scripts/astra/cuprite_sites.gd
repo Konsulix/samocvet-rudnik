@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Crystal := preload("res://scripts/astra/cuprite_crystal.gd")
 const Bed := preload("res://scripts/astra/cuprite_ironstone.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
@@ -13,6 +14,9 @@ var bed: Bed
 var parts := []
 var metal: Batch
 var rng := RandomNumberGenerator.new()
+var labels := PackedVector2Array()
+var bodies: Array[Crystal]
+var mantle := false
 
 func _init(sd: int, base: Bed, gems: Batch, extras: Array) -> void:
     bed = base
@@ -156,6 +160,17 @@ func _outline(pool: Array, vertices: PackedVector3Array, start: int, end: int) -
     var hull := Geometry2D.convex_hull(xy)
     if hull.size()>=4: pool.append(hull)
 
+# Follow the same short chord as the shader when pinning a ruby lip.
+func _depth(p: Vector3, id: int) -> float:
+    var gem := bodies[id]
+    var point := gem.local(p)
+    var d := gem.axes.transposed()*(p-EYE).normalized()/gem.extent
+    var span := INF
+    for plane in gem.shape.planes:
+        var m := plane.normal.dot(d)
+        if m>0.00001: span=minf(span,-plane.distance_to(point)/m)
+    return maxf(0.0,span/gem.radius)
+
 # The marker belongs on a visible triangle of this feature. Rank the
 # true facet centres and shift the edge markers toward the actual lip.
 func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch = null) -> Array:
@@ -175,27 +190,47 @@ func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch
         var score := facing*0.38+p.y*0.22+p.z*0.69+sqrt((b-a).cross(c-a).length())*0.55
         if target.is_finite(): score -= 2.67*p.distance_to(target)
         if data==metal:
+            var id := int(data.coords[i].x)
             var side := data.tints[i].b
+            var coated := mantle and (id==0 or id==2)
             if key=="irid" and not data.film.is_empty():
                 if data.film[i].y<=0.0: continue
                 p = a*0.71+(b+c)*0.145
             elif key=="cuprite_tide":
-                p = a*0.035+(b+c)*0.4825
-                score += 1.4*(1.0-facing)+0.23*p.y
+                p = a*0.077+(b+c)*0.4615
+                score += 0.23*p.y+2.8*exp(-_depth(p,id)*6.7)
+                if coated and side<0.25: score-=4.0
+                if side>0.8: score-=1.1
+            elif key=="cuprite_halls":
+                if id>1 or side>0.21: score-=3.0
+                score += 1.2*facing
             elif key=="cuprite_rind":
                 score += 0.49 if side<0.25 else -3.0
             elif key=="zoned":
-                score -= absf(data.optical[i*4+1]-0.015)*1.6
+                var y := (data.optical[i*4+1]+data.optical[i*4+5]+data.optical[i*4+9])/3.0
+                score -= absf(y+0.052)*4.3
             elif key=="limonite":
                 score -= 3.2*absf(bed.frame.y.dot(p)-0.055)
             elif key=="cuprite_fault":
                 if side>0.54 and side<0.64: score += 1.3
+            elif key=="palette":
+                if coated and side<0.26: score-=3.0
+                if side>0.75: score-=1.0
+                if coated and side>0.6 and side<0.69: score+=0.89
+                score -= n.y*0.38
             elif side>0.8:
                 score -= 0.48
+        var screen := Vector2(p.x,p.y-0.18*p.z)
+        for used in labels:
+            score -= 1.87*(1.-smoothstep(0.08,0.42,screen.distance_to(used)))
         if score>maximum:
             fallback = [p,n]
             maximum = score
         if score>best and front(p+n*0.00055):
             pair = [p,n]
             best = score
-    return fallback if pair.is_empty() else pair
+    if pair.is_empty(): pair = fallback
+    if not pair.is_empty():
+        var q: Vector3 = pair[0]
+        labels.append(Vector2(q.x,q.y-0.18*q.z))
+    return pair
