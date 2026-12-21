@@ -103,10 +103,10 @@ func _make(sd: int, g: Dictionary) -> Node3D:
         coat.dress(root,growth,light.cranium)
     for key: String in scan.parts:
         _surface(key,scan.parts[key],growth)
+    if g.stage==1 or g.pulse or g.tide: material.set_shader_parameter("heart",focus[0])
     if g.pulse or g.tide:
         var key := "pulse" if g.pulse else "tide"
         marks[key] = [focus]
-        material.set_shader_parameter("heart",focus[0])
         material.set_shader_parameter("echo",1 if g.pulse else 2)
     var bounds := AABB()
     for mesh: MeshInstance3D in root.get_children():

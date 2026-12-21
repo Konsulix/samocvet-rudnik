@@ -83,7 +83,7 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
     // A hairline starting on the brow, then a branching failure across
     // the cheek. Project in 3D so it can also enter a tooth or the jaw.
     float split = 0.0;
-    if (age>0.0) {
+    if (age>=0.4) {
         float seam = site.x - (offset.z-0.5)*0.43 + 0.32*site.y
                    + 0.12*(stone.r-0.5)+0.066*(grain.r-0.5)+0.013*(fine.b-0.5);
         float fork = seam+0.72*(site.y-0.23)+0.078*(grain.a-0.5);
@@ -219,7 +219,20 @@ vec3 shade_bone(vec3 n, vec3 pos, vec3 eye, vec4 attr, vec2 uv) {
         float line = 1.0-smoothstep(0.005*taper,0.009*taper+0.52*fwidth(seam),abs(seam));
         color = mix(color,vec3(0.026,0.007,0.032),line*taper);
     }
-    if (age>0.0) {
+    // Fine: a narrow fresh cut on a visible patch of the scan, with
+    // a glancing bright facet on just one side of the groove.
+    if (age>0.0 && age<0.4) {
+        vec3 q = site-heart;
+        float range_fade = 1.0-smoothstep(0.10,0.28,length(q));
+        float nick = q.x+0.46*q.y+0.074*(grain.r-0.5)+0.027*(fine.b-0.5)+0.047*(stone.a-0.5);
+        float fork = nick-1.11*q.y;
+        float aa = max(fwidth(nick)*0.58,0.001);
+        float scratch = 1.0-smoothstep(0.003,0.005+aa,abs(nick));
+        float spur = 1.0-smoothstep(0.001,0.002+aa,abs(fork));
+        split = range_fade*max(scratch,spur*0.94*smoothstep(-0.02,0.02,q.y));
+        color += (1.0-smoothstep(0.001,0.004+aa,abs(nick-0.009)))*range_fade*0.61;
+        color = mix(color,vec3(0.029,0.009,0.004)*light,split*0.96);
+    } else if (age>=0.4) {
         // Cast metal dents and tarnishes, brittle replacements split.
         vec3 core = mix(vec3(0.038,0.016,0.012),vec3(0.115,0.062,0.036),cast);
         color = mix(color,core*light,split*(0.83-0.5*cast));

@@ -400,7 +400,8 @@ func _glass(root: Node3D) -> void:
         var gem := pool[i]
         if i<count:
             if g.stage>0 and i<g.stage*2 and not gem.double_tip:
-                gem.impact(g.stage,VIEW)
+                # A shallow termination chip catches the light at card scale.
+                gem.impact(2 if g.stage==1 and i==0 else g.stage,VIEW)
             var a := gem.foot
             var q := gem.axes.get_rotation_quaternion().inverse()
             base[i] = Vector4(a.x,a.y,a.z,gem.radius)
