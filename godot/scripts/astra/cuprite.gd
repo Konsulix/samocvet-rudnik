@@ -14,6 +14,13 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const RELIEF := preload("res://assets/astra/cuprite_etch.png")
+const STAINS := preload("res://assets/astra/inclusions.png")
+
+# The shader programs and immutable maps are common to all finds. Never
+# share a material or its per-specimen geometry, colours or animation.
+static var crystal_shader := load("res://shaders/astra/cuprite.gdshader") as Shader
+static var rock_shader := load("res://shaders/astra/cuprite_ironstone.gdshader") as Shader
 
 static func rock_share(seed_v: int) -> Dictionary:
     return Plan.rock_share(seed_v)
@@ -40,7 +47,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         badges["irid"] = film.label()
     var oxides: Dictionary = Plan.STAINS.limonite if "limonite" in badges else {}
     var stone := ShaderMaterial.new()
-    stone.shader = load("res://shaders/astra/cuprite_ironstone.gdshader")
+    stone.shader = rock_shader
     var mat := _material(plan,cluster.frame.y,bed.patina)
     for m: ShaderMaterial in [stone,mat]:
         _bind(m,cluster.gems)
@@ -101,9 +108,9 @@ static func _mass(root: Node3D, rock: Batch, body: Batch) -> void:
 
 static func _material(plan: Plan, up: Vector3, bed: Vector3) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/cuprite.gdshader")
-    mat.set_shader_parameter("relief",load("res://assets/astra/cuprite_etch.png"))
-    mat.set_shader_parameter("veils",load("res://assets/astra/inclusions.png"))
+    mat.shader = crystal_shader
+    mat.set_shader_parameter("relief",RELIEF)
+    mat.set_shader_parameter("veils",STAINS)
     mat.set_shader_parameter("variety",plan.tone)
     mat.set_shader_parameter("up",up)
     mat.set_shader_parameter("host",bed)

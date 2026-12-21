@@ -8,6 +8,8 @@ const Sites := preload("res://scripts/astra/cuprite_sites.gd")
 const ITEMS := ["nativecu","malachite","cuprite_chalcotrichite"]
 const LABELS := ["NativeCopper","Malachite","Chalcotrichite"]
 const SCALE := Bed.SCALE
+const RELIEF := preload("res://assets/astra/cuprite_etch.png")
+static var vein_shader := load("res://shaders/astra/cuprite_vein.gdshader") as Shader
 
 var rng := RandomNumberGenerator.new()
 var bed: Bed
@@ -43,13 +45,13 @@ func grow(root: Node3D, sd: int, badges: Dictionary, matrix: Bed, gems: Batch) -
         avoid.append(Vector4(home.x,home.y,home.z,span))
         pieces[key] = branch
         var mat := ShaderMaterial.new()
-        mat.shader = load("res://shaders/astra/cuprite_vein.gdshader")
+        mat.shader = vein_shader
         mat.set_shader_parameter("mineral",i)
         mat.set_shader_parameter("origin",home)
         mat.set_shader_parameter("up",bed.frame.y)
         mat.set_shader_parameter("radius",span)
         mat.set_shader_parameter("salt",rng.randf())
-        mat.set_shader_parameter("relief",load("res://assets/astra/cuprite_etch.png"))
+        mat.set_shader_parameter("relief",RELIEF)
         branch.finish(root,LABELS[i],mat,key)
     return pieces
 

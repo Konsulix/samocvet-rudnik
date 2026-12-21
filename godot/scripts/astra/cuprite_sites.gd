@@ -10,7 +10,6 @@ const EYE := Vector3(0,1.42,7)
 
 var cover := TriangleMesh.new()
 var bed: Bed
-var faces := PackedVector3Array()
 var parts := []
 var metal: Batch
 var rng := RandomNumberGenerator.new()
@@ -19,7 +18,7 @@ func _init(sd: int, base: Bed, gems: Batch, extras: Array) -> void:
     bed = base
     metal = gems
     rng.seed = sd ^ 0x745be53
-    faces = metal.positions.duplicate()
+    var faces := metal.positions.duplicate()
     parts.append(bed.rock.positions)
     for extra: Batch in extras:
         if extra.positions.is_empty(): continue
@@ -68,7 +67,18 @@ func publish(obj: Node3D) -> void:
         if not cover.intersect_segment(top,q-Vector3.UP*4.0*SCALE).is_empty(): continue
         samples.append([p,n])
     var none := {"pos":Vector3(10,0,10),"size":0.0}
-    var measured := Grains._measure(samples,faces,none,bed.lip,rock)
+    var outlines := _shadows()
+    # Any horizontal clearance disk outside a solid's convex silhouette
+    # also clears every bevel and pit on it. Measure the short perimeter
+    # instead of projecting each nested fracture a second time.
+    var shadow := PackedVector3Array()
+    for outline: PackedVector2Array in outlines:
+        var a := Vector3(outline[0].x,0.0,outline[0].y)
+        for i in range(2,outline.size()-1):
+            shadow.append(a)
+            shadow.append(Vector3(outline[i-1].x,0.0,outline[i-1].y))
+            shadow.append(Vector3(outline[i].x,0.0,outline[i].y))
+    var measured := Grains._measure(samples,shadow,none,bed.lip,rock)
     var slot := {}
     var reserved := 0.0
     var best := 0.0
@@ -116,24 +126,27 @@ func publish(obj: Node3D) -> void:
     if Survey.crowns:
         # The casket and the suspended fault have particularly high
         # overhangs. Keep the whole ascent free, down to the moss bed.
-        var outlines := []
-        var start := 0
-        while start<metal.positions.size():
-            var end := start+3
-            while end<metal.positions.size() and metal.coords[end].x==metal.coords[start].x:
-                end+=3
-            _outline(outlines,metal.positions,start,end)
-            start=end
-        for i in range(1,parts.size()):
-            var vertices: PackedVector3Array = parts[i]
-            for j in range(0,vertices.size(),180):
-                _outline(outlines,vertices,j,mini(j+180,vertices.size()))
         if not slot.is_empty():
             var disk := PackedVector2Array()
             for j in 24:
                 disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(j*TAU/24)*reserved*1.012)
             outlines.append(disk)
         obj.set_meta("life_field",{outlines=outlines})
+
+func _shadows() -> Array:
+    var outlines := []
+    var start := 0
+    while start<metal.positions.size():
+        var end := start+3
+        while end<metal.positions.size() and metal.coords[end].x==metal.coords[start].x:
+            end+=3
+        _outline(outlines,metal.positions,start,end)
+        start=end
+    for i in range(1,parts.size()):
+        var vertices: PackedVector3Array = parts[i]
+        for j in range(0,vertices.size(),180):
+            _outline(outlines,vertices,j,mini(j+180,vertices.size()))
+    return outlines
 
 func _outline(pool: Array, vertices: PackedVector3Array, start: int, end: int) -> void:
     var xy := PackedVector2Array()

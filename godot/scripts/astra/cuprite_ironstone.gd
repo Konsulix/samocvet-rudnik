@@ -4,6 +4,9 @@ extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const SCALE := 32.0
+const SAND := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
+const FAULT := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
+const GRAIN := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
 const STONE := ["limonitic_ironstone", "pale_gossan", "blue_ironstone"]
 const RIM := [Vector3(0.35,0.173,0.067), Vector3(0.46,0.394,0.295), Vector3(0.142,0.221,0.229)]
 const FRESH := [Vector3(0.177,0.113,0.081), Vector3(0.32,0.256,0.205), Vector3(0.101,0.127,0.164)]
@@ -164,9 +167,9 @@ func finish(root: Node3D, mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("strata",frame.transposed())
     mat.set_shader_parameter("shear",shear)
     mat.set_shader_parameter("phase",phase)
-    mat.set_shader_parameter("sand",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
-    mat.set_shader_parameter("rift",load("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg"))
-    mat.set_shader_parameter("grain",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    mat.set_shader_parameter("sand",SAND)
+    mat.set_shader_parameter("rift",FAULT)
+    mat.set_shader_parameter("grain",GRAIN)
     var pads := pockets.duplicate()
     pads.resize(14)
     mat.set_shader_parameter("pads",pads)
