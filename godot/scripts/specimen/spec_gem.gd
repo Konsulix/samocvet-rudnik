@@ -143,7 +143,7 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 	if o.has("gem_col"):
 		var gc: Array = o.gem_col
 		col = Color(float(gc[0]), float(gc[1]), float(gc[2]))
-	var pl := PackedVector4Array()
+	var pl: Array[Vector4] = []
 	var kd := PackedFloat32Array()
 	for p in Lapidary.rough_of(String(o.get("sid", "")), seed_v):
 		pl.append(p)
@@ -152,32 +152,24 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 		pl.append(Vector4(float(f[0]), float(f[1]), float(f[2]), float(f[3])))
 		kd.append(float(f[4]))
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 2.25
-	sm.height = 4.5
-	sm.radial_segments = 32
-	sm.rings = 16
-	mi.mesh = sm
+	var fs := GemCuts.shave([], pl)
+	mi.mesh = GemCuts.surface(fs, pl, kd)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/gem_carve.gdshader")
+	m.set_shader_parameter("skin", preload("res://assets/lapidary/skin.png"))
 	m.set_shader_parameter("body", col)
-	if "zoned" in traits:
+	# The studio may add a generated zone. New cuts store the bench's
+	# zoning flag after RGB. Three-component colours are older saves.
+	var paint: Array = o.get("gem_col", [])
+	var zoned := bool(paint[3]) if paint.size() > 3 else ("zoned" in traits)
+	if zoned:
 		m.set_shader_parameter("body2", SpecMat.offset_hsl(col, 0.33, 0.0, 0.05))
 		m.set_shader_parameter("zone_k", 1.0)
 	m.set_shader_parameter("seed", float(seed_v % 997) * 0.37)
-	m.set_shader_parameter("planes", pl)
-	m.set_shader_parameter("kinds", kd)
-	m.set_shader_parameter("n_planes", pl.size())
-	m.set_shader_parameter("n_target", 0)
 	mi.material_override = m
 	mi.set_meta("gem", true)
-	# (the studio frames a find by its meshes' Geo: the gem's box round its middle)
 	var g := Geo.new()
-	var c := Lapidary.CENTRE
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			for sz in [-1.0, 1.0]:
-				g.v.append(c + Vector3(sx, sy * 0.62, sz) * 1.05)
+	g.v = GemCuts.points(fs)
 	mi.set_meta("geo", g)
 	root.add_child(mi)
 	# (turned table up: the wheel may have laid the gem in the rough on its side — Lapidary, GemCuts.fit)
@@ -185,5 +177,8 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 	if o.has("cut_b"):
 		var a: Array = o.cut_b
 		b = Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8]))
+	m.set_shader_parameter("crust", GemCuts.crust(fs, pl.size() - o.facets.size()))
+	m.set_shader_parameter("display", 1.0)
+	GemCuts.set_shell(m, fs, pl, kd)
 	mi.basis = Basis(Vector3.RIGHT, 1.2) * b.inverse()
 	root.set_meta("gem_mat", m)

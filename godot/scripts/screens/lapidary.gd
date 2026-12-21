@@ -51,11 +51,20 @@ const STONE_X := 0.17
 const STONE_Y := 0.33
 const STONE_Z := 0.06
 const DIP := 0.035                       # how far it comes down onto the disc on a grind
-## a frame: [zoom, the point of the zoom-1 picture (points) brought to the screen point] — the 3D camera never moves
-## (its frustum is shifted and narrowed, an exact crop of the zoom-1 view), so the painted wall stays true;
-## (0, 0) — the stone's own point
+## [zoom, point of the wide view, destination on screen]. ZERO follows the stone.
 const FRAME_CHOOSE := [1.0, Vector2(195, 422), Vector2(195, 422)]
-const FRAME_CUT := [3.0, Vector2(0, 0), Vector2(175, 500)]
+const FRAME_CUT := [4.15, Vector2.ZERO, Vector2.ZERO]
+const LIFT := Vector3(0, 0.157, 0)
+const TRAY_OPEN := 410.0
+const TRAY_WORK := 194.0
+const DIAL_HEIGHT := 288.0
+const BOOK := preload("res://assets/fonts/IMFellEnglish.ttf")
+const GILT := Color("#ebc584")
+const PAPER_INK := Color("#32211d")
+const RUSSET := Color("#873517")
+var _ledger := false
+var _case_mat: ShaderMaterial
+const TRAY_RESULT := 354.0
 ## the painted lap (assets/ui/lapidary_bg.png, its machine painted by art/lapidary/gen_machine.sh into an ellipse the
 ## 3D camera sees; measured on the painting after): its disc in 3D (x, y, z, radius) — where the stone's shadow falls —
 ## and the disc's ellipse on the screen at zoom 1, points
@@ -78,7 +87,7 @@ const R_OUT := 399.0 / 62.0          # GearB; the shaft and the spindle turn it 
 const BELT_TRAVEL := 0.714 * 16.0 / 5.64118472    # belt UV per crank radian
 ## the stone over the disc in the machine's own units (the model's task puts the drip's landing left of it and nearer
 ## the player — on view)
-const STONE_IN := Vector3(0.5, 0.14, 0.4)
+const STONE_IN := Vector3(0.563, 0.14, 0.39)
 var _crank := 0.0
 var _parts := {}                 # name -> [node, axis, ratio]
 var _stone_at := Vector3.ZERO
@@ -97,14 +106,14 @@ var _flames: Array = []          # [MeshInstance3D, ShaderMaterial, power]
 var _crank_v := 0.0              # the crank's speed now: it stops when the hand lets go
 var _flare := 0.0                # 0..1 its fire flaring
 var _let_go := 0.0               # seconds the crank stands (the hand burnt away)
-var _stone_r := 0.08              # the stone's farthest point from its middle (scene units)
+var _film_mat: ShaderMaterial
 var _shade: MeshInstance3D       # its soft shadow on the disc
-var _sprays: Array = []          # [MeshInstance3D, velocity, age] droplets of a splash
+const Swarf = preload("res://scripts/astra/lap_swarf.gd")
+var _swarf: Swarf
 var _burn_t := -1.0              # seconds since the hand was poked (it burns away and comes back), -1 none
 const DRIP_EVERY := 1.6
 const DROP_R := 0.011              # a drop's radius (scene units)
 const SPLASH_L := 0.3              # the smear's length on the disc
-const SPRAY_N := 6
 const SPLASH_W := 0.11             # the wet patch it leaves on the disc
 const SPLASH_T := 3.2
 const DISC_R := 1.0                # the model's disc radius
@@ -114,7 +123,7 @@ var _belt_mats: Array = []       # the belt's materials: their UV runs along the
 var _drip_tip: Node3D            # where the drip can's water leaves (the model's DripTip)
 var _drops: Array = []           # [MeshInstance3D, speed] falling drops
 var _drip_t := 1.0
-var _splash: Array = []          # [MeshInstance3D, age] rings where a drop met the disc
+var _splash: Array = []          # [MeshInstance3D, age, radians] rings where a drop met the disc
 const PERFECT := 0.3
 const CHIPS := 3
 const FLOW_AT := 3
@@ -142,8 +151,6 @@ var _wheel: MeshInstance3D
 var _bar: Control
 var _step_l: Label
 var _group_l: Label
-var _say: Label
-var _chips_l: Label
 var _flow_l: Label
 var _hint: Label
 
@@ -167,7 +174,6 @@ var _zone_w := 0.2
 var _speed := 1.0
 var _busy := false
 var _over := false
-var _dip := 0.0
 var _press := Vector2.ZERO
 var _pressed := false
 var _dragging := false
@@ -184,14 +190,13 @@ const BG := "res://assets/ui/lapidary_bg.png"
 ## (16.12, the user: rather a 3D machine) the lap modelled by Codex in Blender (art/lapidary/model3d/TASK.md): when it
 ## is there it stands on the bench before the plain workshop, its disc and flywheel turning; else the painted one
 const MACHINE := "res://assets/lapidary/machine.glb"
-const BG_PLAIN := "res://assets/ui/lapidary_bg_plain.png"
 var _machine: Node3D
 var _disc_node: Node3D
 var _fly_node: Node3D
 var _painted := false
-var _pill: Control
-var _plate: Control
+var _drawer: TextureRect
 var _rays: Control
+var _glints: Control
 var _diag: Control
 var _chips_c: Control
 var _arrows: Array[Label] = []
@@ -200,6 +205,9 @@ var _shake := 0.0
 var _bar_flash := 0.0
 var _bar_col := Color.WHITE
 var _quit_at := -10.0
+var _lift_from := Vector3.ZERO
+var _inspection_from := Vector2.ZERO
+var _inspection_scale := 1.0
 var _final := 0.0           # seconds since the gem was finished (it rises and turns, rays behind it)
 var _chip_at: Array = []    # the facings (model space) where chips flew: red on the map
 # the cut chosen (GemCuts): its planes as they sit in this rough (turned and grown to fit it), its steps
@@ -215,10 +223,22 @@ var _spin_a := 0.0
 var _wet := 0.0
 var _tiles := {}            # cut id -> its tile
 var _bgt: TextureRect
+var _alpine := false
+var _grotto := false
+const Vault = preload("res://scripts/astra/lap_vault.gd")
+var _vault: Vault
+var _room: ShaderMaterial
+var _bench_finish: Texture2D
+var _task_light: Light3D
+var _rim: DirectionalLight3D
+var _bounce: OmniLight3D
+var _fill: DirectionalLight3D
+var _elapsed := 0.0
 var _zoom := 1.0
 var _choose_ui: Array[Control] = []
 var _cut_ui: Array[Control] = []
 var _desc: Label
+var _choice: Label
 
 static func can_cut(s: Dictionary) -> bool:
 	if s.get("cut", "") != "" or s.get("gulp", false) or s.get("legend", false): return false
@@ -318,19 +338,26 @@ func _facing(g: int, s: int) -> Vector3:
 	if f.length() < 0.01: f = Vector3(0, 1, 0)
 	return f.normalized()
 
-func _push_planes() -> void:
-	if not _mat: return
-	var pl := PackedVector4Array()
-	var kd := PackedFloat32Array()
-	for p in _rough:
-		pl.append(p)
-		kd.append(0.0)
+var _stock: Array = []
+var _surface: Array = []
+var _points := PackedVector3Array()
+
+func _reshape() -> void:
+	var pl := _rough.duplicate()
+	var kinds := PackedFloat32Array()
+	kinds.resize(pl.size())
 	for c in _cuts:
 		pl.append(c[0])
-		kd.append(float(c[1]))
-	_mat.set_shader_parameter("planes", pl)
-	_mat.set_shader_parameter("kinds", kd)
-	_mat.set_shader_parameter("n_planes", pl.size())
+		kinds.append(float(c[1]))
+	if _stock.is_empty(): _stock = GemCuts.shave([], _rough)
+	_surface = GemCuts.shave(_stock, pl)
+	_points = GemCuts.points(_surface)
+	_gem.mesh = GemCuts.surface(_surface, pl, kinds)
+	_mat.set_shader_parameter("crust", GemCuts.crust(_surface, _rough.size()))
+	GemCuts.set_shell(_mat, _surface, pl, kinds)
+
+func _push_planes() -> void:
+	if not _mat: return
 	var tg := PackedVector4Array()
 	if _choosing:
 		# the cut chosen, its girdle traced on the rough: how it sits in the crystal
@@ -351,26 +378,50 @@ func _ready() -> void:
 	_rng.randomize()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("lapi_auto="): auto = float(a.split("=")[1])
+	_ledger = "lapi_ui=ledger" in OS.get_cmdline_user_args()
+	_alpine = "lapi_room=alpine" in OS.get_cmdline_user_args()
+	_grotto = not _alpine and "lapi_room=grotto" in OS.get_cmdline_user_args()
+	var panel := "ivory" if _alpine else ("slate" if _grotto else "walnut")
+	_bench_finish = load("res://assets/lapidary/%s.webp" % panel)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.gui_input.connect(_input_at)
 	add_child(_root)
 	var vs := _root.get_viewport_rect().size
-	# the workshop behind (painted: art/lapidary/gen_bg.sh), the wheel in 3D over it, the whole screen
+	# Keep the old illustrated machine as a fallback without the GLB.
 	var bgc := ColorRect.new()
 	bgc.color = Color(0.03, 0.028, 0.03)
 	bgc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bgc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bgc)
 	var model := ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args())
-	if ResourceLoader.exists(BG):
+	if model or ResourceLoader.exists(BG):
 		var bg := TextureRect.new()
-		bg.texture = load(BG_PLAIN if model else BG)
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bench := ShaderMaterial.new()
+		if model:
+			_room = bench
+			if _alpine or _grotto:
+				_room.shader = load("res://shaders/lap_room.gdshader")
+				_room.set_shader_parameter("alpine", _alpine)
+				_room.set_shader_parameter("grotto", _grotto)
+				bg.texture = load("res://assets/lapidary/%s.webp" % ("alpine" if _alpine else "grotto"))
+				bg.offset_bottom = -TRAY_WORK
+				bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			else:
+				_room.shader = load("res://shaders/lap_vault.gdshader")
+				_vault = Vault.new()
+				_root.add_child(_vault)
+				bg.texture = _vault.get_texture()
+			bg.stretch_mode = TextureRect.STRETCH_SCALE
+		else:
+			bg.texture = load(BG)
+			bench.shader = load("res://shaders/lap_bench.gdshader")
+		bg.material = bench
 		_root.add_child(bg)
 		_bgt = bg
 		_painted = true
@@ -411,86 +462,81 @@ func _ready() -> void:
 	_rays.material = FxLayer.add_material()
 	_rays.draw.connect(_draw_rays)
 	_root.add_child(_rays)
-	# a dark plate under the header and the facet map (the painted shelves behind are busy)
-	var plate := Panel.new()
-	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color(0.04, 0.04, 0.05, 0.8)
-	pst.border_color = Color(0.62, 0.48, 0.26, 0.9)
-	pst.set_border_width_all(2)
-	pst.set_corner_radius_all(12)
-	pst.shadow_color = Color(0, 0, 0, 0.45)
-	pst.shadow_size = 6
-	plate.add_theme_stylebox_override("panel", pst)
-	plate.position = Vector2(vs.x * 0.5 - 118, 36)
-	plate.size = Vector2(236, 160)
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(plate)
-	_plate = plate
-	# the header: the stone's name on the kit's plate, what it is, a quiet ✕
-	var head := VBoxContainer.new()
-	head.position = Vector2(0, 46)
-	head.size = Vector2(vs.x, 60)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_theme_constant_override("separation", 2)
-	head.add_child(Kit.title_plate(Stones.name_of(stone)))
-	var sub := Kit.label("The lapidary's wheel · Mohs %s" % _mohs_text(), 12, UI.body, Kit.DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(sub)
-	_root.add_child(head)
+	_root.move_child(_rays, svc.get_index())
+	_glints = Control.new()
+	_glints.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_glints.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glints.material = FxLayer.add_material()
+	_glints.draw.connect(_draw_glints)
+	_root.add_child(_glints)
+	# The felt case folds down to the dial. The ledger slides to a shorter page.
+	_drawer = TextureRect.new()
+	_drawer.texture = _bench_finish
+	_drawer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_drawer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_drawer.size = Vector2(vs.x, TRAY_OPEN)
+	_case_mat = ShaderMaterial.new()
+	_case_mat.shader = load("res://shaders/lap_case.gdshader")
+	_case_mat.set_shader_parameter("ledger", _ledger)
+	_case_mat.set_shader_parameter("points", _drawer.size)
+	_drawer.material = _case_mat
+	_drawer.position.y = vs.y - TRAY_OPEN
+	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_drawer)
+	var title := _line(41, 22 if _ledger else 30, Kit.CREAM)
+	title.text = Stones.name_of(stone)
+	title.add_theme_font_override("font", UI.display if _ledger else BOOK)
+	title.add_theme_constant_override("outline_size", 3)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.position.x = 48
+	title.size.x = vs.x - 96
+	var sub := _line(73 if _ledger else 77, 12, GILT)
+	sub.text = "LAPIDARY    /    MOHS %s" % _mohs_text() if _ledger else "Lapidary    ·    Mohs %s" % _mohs_text()
 	var x := Reveal.thin_close()
-	x.position = Vector2(vs.x - 48, 44)
+	x.position = Vector2(vs.x - 46, 44)
 	x.pressed.connect(_close_pressed)
 	_root.add_child(x)
 	# the facet map: the gem from above (the crown) and from below (the pavilion), filling in as it is cut
 	_diag = Control.new()
-	_diag.position = Vector2(vs.x * 0.5 - 80, 104)
-	_diag.size = Vector2(160, 70)
+	_diag.position = Vector2(vs.x * 0.5 - 150, vs.y - (158 if _ledger else 163))
+	_diag.size = Vector2(300, 88)
 	_diag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_diag.draw.connect(_draw_diag)
 	_root.add_child(_diag)
 	# turn arrows either side of the stone
 	for side in [-1, 1]:
-		var ar := Kit.label("‹" if side < 0 else "›", 54, UI.display, Kit.AMBER)
+		var ar := Kit.label("‹" if side < 0 else "›", 44, UI.display, Kit.AMBER)
 		ar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ar.size = Vector2(44, 70)
-		ar.position = Vector2(14 if side < 0 else vs.x - 58, vs.y * 0.36)
+		ar.position = Vector2(3 if side < 0 else vs.x - (106 if _ledger else 51), vs.y * 0.36)
 		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ar.add_theme_constant_override("outline_size", 6)
 		ar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		_root.add_child(ar)
 		_arrows.append(ar)
-	# the bottom: the kit's slate panel with the work on it
-	# what is being cut and the chips left: a small dark plate under the header, over the scene
-	var pill := Panel.new()
-	var pls := pst.duplicate() as StyleBoxFlat
-	pls.set_corner_radius_all(10)
-	pill.add_theme_stylebox_override("panel", pls)
-	pill.position = Vector2(vs.x * 0.5 - 118, 202)
-	pill.size = Vector2(236, 54)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(pill)
-	_pill = pill
-	_group_l = _line(206, 14, Kit.AMBER)
+	_group_l = _engraved(vs.y - 86, 15, true)
 	_group_l.add_theme_font_override("font", UI.display)
-	_step_l = _line(-200, 1, Kit.DIM)
+	_step_l = _engraved(vs.y - (148 if _ledger else 179), 22 if _ledger else 25)
+	_step_l.add_theme_font_override("font", UI.display)
 	_chips_c = Control.new()
-	_chips_c.position = Vector2(vs.x * 0.5 - 30, 228)
-	_chips_c.size = Vector2(100, 22)
+	_chips_c.position = Vector2(vs.x * 0.5 - 60, vs.y - (112 if _ledger else 121))
+	_chips_c.size = Vector2(120, 22)
 	_chips_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chips_c.draw.connect(_draw_chips)
 	_root.add_child(_chips_c)
-	_flow_l = _line(262, 14, Color("#ffd36a"))
-	# the gauge: an upright brass bar beside the stone, over the scene
+	_flow_l = _line(111, 14, Color("#ffd36a"))
 	_bar = Control.new()
-	_bar.position = Vector2(vs.x - 60, vs.y * 0.36)
-	_bar.size = Vector2(34, vs.y * 0.34)
+	if _ledger:
+		_bar.size = Vector2(44, minf(335, vs.y*0.41))
+		_bar.position = Vector2(vs.x - 58, vs.y*0.4 - _bar.size.y*0.5)
+	else:
+		_bar.size = Vector2(vs.x - 22, vs.x*0.35)
+		_bar.position = Vector2(11, vs.y - DIAL_HEIGHT + 5)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.draw.connect(_draw_bar)
 	_root.add_child(_bar)
-	_say = _line(-300, 1, Kit.CREAM)
-	_chips_l = _line(-100, 1, Kit.DIM)
-	_hint = _line(vs.y - 34, 12, Kit.CREAM)
+	_hint = _engraved(vs.y - 55, 13)
 	_hum_start()
 	_rough = rough_of(String(stone.sid), int(stone.get("id", 1)))
 	# the stone hangs high enough that no turn of it ever dips a corner into the steel (its farthest point from its
@@ -498,7 +544,6 @@ func _ready() -> void:
 	if _machine:
 		var reach := 0.0
 		for q in GemCuts.points(GemCuts.faces(_rough)): reach = maxf(reach, (q - CENTRE).length())
-		_stone_r = reach * STONE_K
 		_stone_at.y = _machine.position.y + reach * STONE_K + DIP + 0.015
 		_holder.position = _stone_at
 		# the stone's soft shadow on the steel under it (darker and tighter the lower it comes)
@@ -507,10 +552,30 @@ func _ready() -> void:
 		pm.size = Vector2.ONE
 		_shade.mesh = pm
 		_shade.material_override = _water_mat(2)
+		(_shade.material_override as ShaderMaterial).set_shader_parameter("powder", _gem_col())
+		(_shade.material_override as ShaderMaterial).render_priority = -3
 		_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_scene_root().add_child(_shade)
+		if _disc_node:
+			var film := MeshInstance3D.new()
+			var sheet := PlaneMesh.new()
+			sheet.size = Vector2.ONE
+			film.scale = Vector3.ONE * (2.0 * MACHINE_K * DISC_R)
+			film.mesh = sheet
+			_film_mat = _water_mat(4)
+			_film_mat.set_shader_parameter("powder", _gem_col())
+			_film_mat.set_shader_parameter("grit",preload("res://assets/lapidary/skin.png"))
+			_film_mat.render_priority = -2
+			film.material_override = _film_mat
+			film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_scene_root().add_child(film)
+			film.global_position = _disc_node.global_position + Vector3.UP * 0.001
+			_swarf = Swarf.new()
+			_scene_root().add_child(_swarf)
+			_swarf.global_position = _disc_node.global_position
+			_swarf.setup(MACHINE_K*DISC_R,_gem_col(),_water_mat(1))
 	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
-	_cut_ui = [_diag, _pill, _bar, _flow_l, _chips_c, _group_l]
+	_cut_ui = [_diag, _step_l, _bar, _flow_l, _chips_c, _group_l, _hint]
 	_build_choose()
 	_apply_cut("brilliant")
 	_set_mode(true)
@@ -553,6 +618,15 @@ func _line(y: float, sz: int, col: Color) -> Label:
 	_root.add_child(l)
 	return l
 
+func _ink(accent := false) -> Color:
+	if _ledger: return RUSSET if accent else PAPER_INK
+	return GILT if accent else Kit.CREAM
+
+func _engraved(y: float, sz: int, accent := false) -> Label:
+	var label := _line(y, sz, _ink(accent))
+	label.add_theme_constant_override("outline_size", 0)
+	return label
+
 func _mohs_text() -> String:
 	var m: float = MOHS.get(String(stone.sid), 6.0)
 	return str(int(m)) if is_equal_approx(m, floorf(m)) else str(m)
@@ -564,27 +638,168 @@ func _std(col: Color, metal: float, rough: float) -> StandardMaterial3D:
 	m.roughness = rough
 	return m
 
+func _light_bench(w: Node3D) -> void:
+	# A single shadow caster. Narrow pool from the left in the vault,
+	# long parallel shadows from the right under the open sky.
+	if _alpine:
+		var sun := DirectionalLight3D.new()
+		sun.rotation = Vector3(-0.74, 2.15, 0)
+		sun.directional_shadow_max_distance = 6.0
+		sun.shadow_opacity = 0.82
+		sun.light_color = Color("#ffe4bb")
+		_task_light = sun
+	else:
+		var lamp := SpotLight3D.new()
+		lamp.position = Vault.WICK if _vault else Vector3(-0.59, 1.18, 0.24)
+		lamp.basis = Basis.looking_at(Vector3(0.13,0.12,0.48) - lamp.position)
+		lamp.spot_range = 3.2 if _vault else 2.6
+		if _vault:
+			lamp.light_specular = 0.045
+			lamp.shadow_bias = 0.032
+			lamp.shadow_blur = 0.6
+		lamp.spot_angle = 49.0 if _vault else 40.0
+		lamp.spot_angle_attenuation = 1.65
+		lamp.light_color = Color("#ffbc78")
+		if _grotto:
+			lamp.light_color = Color("#8afaff")
+			lamp.position = Vector3(0.65, 1.21, -0.02)
+			lamp.basis = Basis.looking_at(Vector3(0,0.12,0.55) - lamp.position)
+		_task_light = lamp
+	_task_light.shadow_enabled = true
+	if _vault: _task_light.shadow_opacity = 0.92
+	w.add_child(_task_light)
+	_rim = DirectionalLight3D.new()
+	_rim.rotation = Vector3(-0.55, -0.75, 0) if _alpine else Vector3(-0.37, 2.32, 0)
+	_rim.light_color = Color("#c0ebff") if _alpine else Color("#50cfff")
+	w.add_child(_rim)
+	if not _alpine:
+		_fill = DirectionalLight3D.new()
+		_fill.rotation = Vector3(-0.61, -0.72, 0) if _vault else Vector3(-0.47, -0.68, 0)
+		_fill.light_color = Color("#ffc58e")
+		if _grotto:
+			_fill.light_color = Color("#ffe4c5")
+			_rim.rotation = Vector3(-0.15, -2.02, 0)
+			_rim.light_color = Color("#23ffdd")
+		w.add_child(_fill)
+	# Light spilled back onto the instrument by the fresh face.
+	_bounce = OmniLight3D.new()
+	_bounce.omni_range = 0.38
+	_bounce.omni_attenuation = 0.65
+	w.add_child(_bounce)
+	var table := MeshInstance3D.new()
+	var tm := PlaneMesh.new()
+	tm.size = Vector2(2.65, 2.5)
+	table.mesh = tm
+	table.position = Vector3(0, -0.09, 0.81)
+	var finish := _std(Color.WHITE, 0.06, 0.72)
+	if _room:
+		if _alpine:
+			finish.albedo_texture = load("res://assets/lapidary/verde.webp")
+			finish.albedo_color = Color("#d4d8df")
+			finish.roughness = 0.53
+		else:
+			if _vault:
+				finish.albedo_color = Color("#d0bbb4")
+				finish.roughness = 0.89
+				finish.metallic = 0.0
+				finish.metallic_specular = 0.12
+			finish.albedo_texture = _bench_finish
+			finish.uv1_scale = Vector3(0.73, 0.65, 1)
+			finish.uv1_offset = Vector3(0.13, 0.16, 0)
+		# A raised brass lip gives the stone slab a finite edge in profile.
+		var rail := MeshInstance3D.new()
+		var moulding := CylinderMesh.new()
+		moulding.height = tm.size.x
+		moulding.radial_segments = 12
+		moulding.top_radius = 0.012
+		moulding.bottom_radius = moulding.top_radius
+		rail.mesh = moulding
+		rail.material_override = _std(Color("#c2823a"), 0.74, 0.31)
+		rail.rotation.z = PI*0.5
+		rail.position = Vector3(0, 0.001, -tm.size.y*0.5)
+		table.add_child(rail)
+	else:
+		finish.shadow_to_opacity = true
+		finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		finish.albedo_color = Color.BLACK
+	table.material_override = finish
+	w.add_child(table)
+
+# A slow shift of viewpoint while comparing the samples. The cutting
+# reference stays fixed even if the player chooses during this movement.
+func _survey() -> Transform3D:
+	var look := Vector3(0, 0.23, 0.36)
+	var orbit := Basis(Vector3.UP, 0.092*sin(_elapsed*0.68) - 0.022)
+	return Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), look + orbit*(CAM_POS - look))
+
+# Orbit the real lens round the resting stone. Rotating its basis and
+# origin together keeps this point fixed in the off-axis frustum.
+func _track_cut() -> void:
+	if not _room: return
+	if _choosing:
+		if _vault: _cam.transform = _survey()
+		return
+	var approach := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
+	var k := approach * (1.0 - smoothstep(0.0, 0.68, _final))
+	var yaw := (0.325 if _alpine else 0.087) * k
+	var pitch := (0.153 if _alpine else -0.043) * k
+	if _grotto:
+		yaw = 0.17 * k
+		pitch = -0.085 * k
+	if _vault:
+		yaw = 0.119 * k
+		pitch = -0.057 * k
+	var orbit := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
+	var end := Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), _stone_at + orbit * (CAM_POS - _stone_at))
+	_cam.transform = _survey().interpolate_with(end, approach) if _vault else end
+
+func _light_work(dt: float) -> void:
+	_elapsed += dt
+	var flame := 1.0 + 0.044*sin(7.7*_elapsed) + 0.023*sin(18.5*_elapsed)
+	var reveal := smoothstep(0.0, 0.66, _final)
+	var strike := _pressure if not _over else 0.0
+	var energy := 1.86 if _alpine else 6.35*flame
+	if _vault: energy = 3.05 * flame
+	if _grotto: energy = 8.2 + 0.52*sin(1.7*_elapsed)
+	_task_light.light_energy = energy * (1.0 - 0.94*reveal)
+	if _fill: _fill.light_energy = (1.57 if _vault else 1.24) * (1.0 - 0.88*reveal)
+	_rim.light_energy = (0.59 if _alpine else 1.12) * (1.0 - 0.86*reveal)
+	_bounce.position = _holder.position + Vector3(0, 0.012, 0.036)
+	_bounce.light_color = _gem_col().lightened(0.23).lerp(_bar_col, strike)
+	_bounce.light_energy = 0.027 + 0.102*strike + reveal*0.75
+	if _room:
+		if _vault: _vault.light_flame(flame, _elapsed)
+		if _over: _room.set_shader_parameter("reveal", reveal)
+
 func _build_scene() -> void:
 	var w := Node3D.new()
 	_vp.add_child(w)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR if _painted else Environment.BG_COLOR
 	env.background_color = Color(0.025, 0.027, 0.035)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.3, 0.28)
-	# (metal needs something to mirror: a warm workshop sky for reflections only — the picture is the background)
+	# Only the machine samples this sky, through the metal reflections.
 	var sky := Sky.new()
 	var skm := ProceduralSkyMaterial.new()
-	skm.sky_top_color = Color(0.42, 0.42, 0.44)
-	skm.sky_horizon_color = Color(0.62, 0.6, 0.58)
-	skm.ground_horizon_color = Color(0.22, 0.2, 0.18)
 	skm.ground_bottom_color = Color(0.08, 0.07, 0.06)
-	skm.sun_angle_max = 30.0
+	if _alpine:
+		skm.sky_top_color = Color("#6aacca")
+		skm.sky_horizon_color = Color("#ffefdb")
+		skm.ground_horizon_color = Color("#9c7951")
+		skm.ground_bottom_color = Color("#26314a")
+	else:
+		skm.sky_top_color = Color("#192734")
+		skm.sky_horizon_color = Color("#73543c")
+		skm.ground_horizon_color = Color("#192b34")
+	if _grotto:
+		skm.sky_top_color = Color("#024768")
+		skm.sky_horizon_color = Color("#48c6cb")
+		skm.ground_horizon_color = Color("#142545")
+	skm.sun_angle_max = 14.0
 	sky.sky_material = skm
 	env.sky = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.25
+	env.ambient_light_energy = 0.36 if _alpine else 0.27
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -593,51 +808,13 @@ func _build_scene() -> void:
 	we.environment = env
 	w.add_child(we)
 	_cam = Camera3D.new()
-	# (fitted to the painted bench: its top's back edge at 617 of 844, its front at 742, the stone at ~450 — the
-	# camera low before the bench, looking a touch up, as the painting is drawn)
+	# The original work frame is also the neutral lens for final inspection.
 	_cam.fov = 50.0
-	# (the camera of the painting art/lapidary/bg_high: above the bench, looking down onto it ~18°)
 	_cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS, Vector3.UP), CAM_POS)
 	w.add_child(_cam)
-	# light as the painting has it: the oil lamp on the left wall, high — a warm key from the upper left casting shadows
-	# on the bench; a cool rim from behind on the right to cut the machine out of the dark wall; little fill
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(-1.6, 2.4, 0.2)
-	lamp.light_color = Color(1.0, 0.8, 0.55)
-	lamp.light_energy = 2.2
-	lamp.omni_range = 7.0
-	lamp.omni_attenuation = 0.8
-	lamp.shadow_enabled = true
-	w.add_child(lamp)
-	var key := DirectionalLight3D.new()
-	key.rotation = Vector3(-0.95, -0.75, 0)
-	key.light_color = Color(1.0, 0.85, 0.65)
-	key.light_energy = 1.1
-	key.shadow_enabled = true
-	key.shadow_opacity = 0.75
-	key.directional_shadow_max_distance = 8.0
-	w.add_child(key)
-	var rim := DirectionalLight3D.new()
-	rim.rotation = Vector3(-0.35, 2.5, 0)
-	rim.light_color = Color(0.6, 0.75, 1.0)
-	rim.light_energy = 0.7
-	w.add_child(rim)
-	# the table
-	var table := MeshInstance3D.new()
-	var tm := PlaneMesh.new()
-	tm.size = Vector2(12, 12)
-	table.mesh = tm
-	table.position.y = -0.09
-	table.material_override = _std(Color(0.16, 0.11, 0.075), 0.0, 0.85)
-	# (over the painted bench: only the shadows fall on it)
-	if _painted:
-		var sm0 := table.material_override as StandardMaterial3D
-		sm0.shadow_to_opacity = true
-		sm0.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		sm0.albedo_color = Color(0, 0, 0)
-	w.add_child(table)
-	# the lap: a steel disc spinning, the machine's rim round it, its hub
-	# the modelled lap: on the bench, its disc's top where the painted one was
+	if _vault: _vault.build(env, _room, _vp.size, _cam)
+	_light_bench(w)
+	# The original instrument, with its feet on the new worktop.
 	if ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args()):
 		_machine = (load(MACHINE) as PackedScene).instantiate()
 		_machine.scale = Vector3.ONE * MACHINE_K
@@ -739,14 +916,9 @@ func _build_scene() -> void:
 	_spin = Node3D.new()
 	_holder.add_child(_spin)
 	_gem = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 2.25
-	sm.height = 4.5
-	sm.radial_segments = 32
-	sm.rings = 16
-	_gem.mesh = sm
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/gem_carve.gdshader")
+	_mat.set_shader_parameter("skin", preload("res://assets/lapidary/skin.png"))
 	var col: Color = Data.sp_color(String(stone.sid)).srgb_to_linear()
 	_mat.set_shader_parameter("body", col)
 	var trs: Array = stone.get("traits", [])
@@ -787,7 +959,9 @@ func _nearest(list: Array) -> int:
 
 ## where a facet being ground faces: toward the player and down to the lap
 func _lap_dir() -> Vector3:
-	var to_cam := (_cam.position - _holder.position).normalized()
+	# The timing and facet selection stay in the original work frame,
+	# independent of the cinematography.
+	var to_cam := (CAM_POS - _holder.position).normalized()
 	return (to_cam * 0.8 + Vector3(0, -0.6, 0)).normalized()
 
 ## turn the stone (the least turn) so this step faces the lap
@@ -817,15 +991,15 @@ func _next_step() -> void:
 	_zone_c = _rng.randf_range(_zone_w * 0.5 + 0.06, 1.0 - _zone_w * 0.5 - 0.06)
 	var r := _rng.randf()
 	_auto_at = 0.1 if r < auto else (0.7 if r < auto + (1.0 - auto) * 0.8 else 1.3)
-	_group_l.text = "%s · %d left · %d/%d" % [String(_groups[_g][0]), _left.size(), _done_n + 1, _total]
-	_step_l.text = "Facet %d of %d" % [_done_n + 1, _total]
-	_chips_l.text = "Chips: " + "● ".repeat(_chips) + "○ ".repeat(CHIPS - _chips)
+	_group_l.text = String(_groups[_g][0])
+	if _left.size() > 1: _group_l.text += "  ·  %d left" % _left.size()
+	_step_l.text = "%d / %d" % [_done_n + 1, _total]
 	var extra := []
 	if _sym: extra.append("Symmetry: easier")
 	if _flow > 0: extra.append("FLOW ×%d" % _flow)
 	elif _streak > 0: extra.append("Perfect streak %d / %d" % [_streak, FLOW_AT])
 	_flow_l.text = " · ".join(extra)
-	_hint.text = ("Drag to turn the stone · " if _left.size() > 1 else "") + "Tap when the needle is in the green"
+	_hint.text = ("Drag to turn   ·   " if _left.size() > 1 else "") + "Tap in green   ·   Gold is perfect"
 	_busy = false
 	_push_planes()
 
@@ -834,7 +1008,7 @@ func _next_step() -> void:
 func _drip(dt: float) -> void:
 	if not _drip_tip or not _disc_node: return
 	var top := _disc_node.global_position.y
-	_drip_t -= dt * (1.6 if _dip > 0.0 else 1.0)
+	_drip_t -= dt * (1.6 if _pressure > 0.0 else 1.0)
 	if _drip_t <= 0.0:
 		_drip_t = DRIP_EVERY * randf_range(0.7, 1.3)
 		var d := MeshInstance3D.new()
@@ -866,23 +1040,7 @@ func _drip(dt: float) -> void:
 			_wet = minf(1.0, _wet + 0.08)
 			# the drop bursts in a little crown of droplets ...
 			var disc_c := _disc_node.global_position
-			var w := Vector3(0.0, -R_OUT * signf(_crank_v + 0.0001), 0.0)   # the disc's spin (world)
-			var v := w.cross(Vector3(at.x - disc_c.x, 0.0, at.z - disc_c.z))  # its steel's motion under the drop
-			for k in SPRAY_N:
-				var sp := MeshInstance3D.new()
-				var sm2 := SphereMesh.new()
-				sm2.radius = 0.5
-				sm2.height = 1.0
-				sm2.radial_segments = 8
-				sm2.rings = 4
-				sp.mesh = sm2
-				sp.material_override = _water_mat(1)
-				_scene_root().add_child(sp)
-				sp.global_position = Vector3(at.x, top + 0.004, at.z)
-				sp.scale = Vector3.ONE * DROP_R * randf_range(0.25, 0.45)
-				var a2 := randf() * TAU
-				var out := Vector3(cos(a2), 0.0, sin(a2)) * randf_range(0.12, 0.3) + v.normalized() * 0.15
-				_sprays.append([sp, out + Vector3(0.0, randf_range(0.35, 0.6), 0.0), 0.0])
+			_swarf.splash(at,_crank_v*R_OUT)
 			# ... and the turning steel carries the water round as a wet arc on the drop's radius, which dries
 			var r := MeshInstance3D.new()
 			var qm := PlaneMesh.new()
@@ -892,26 +1050,15 @@ func _drip(dt: float) -> void:
 			r.material_override = wm
 			var dr := DISC_R * MACHINE_K
 			var loc := Vector3(at.x - disc_c.x, 0.0, at.z - disc_c.z)
-			var after := loc + v * 0.01
 			var a0 := atan2(loc.z, loc.x)
 			wm.set_shader_parameter("seed", randf() * 50.0)
 			wm.set_shader_parameter("ring_r", loc.length() / dr)
 			wm.set_shader_parameter("ang0", a0)
-			wm.set_shader_parameter("spin_dir", signf(wrapf(atan2(after.z, after.x) - a0, -PI, PI)))
+			wm.set_shader_parameter("spin_dir", 1.0)
 			_scene_root().add_child(r)
 			r.global_basis = Basis.IDENTITY.scaled(Vector3(dr * 2.0, 1.0, dr * 2.0))
 			r.global_position = Vector3(disc_c.x, top + 0.003, disc_c.z)
-			_splash.append([r, 0.0])
-	for e in _sprays.duplicate():
-		var sp := e[0] as MeshInstance3D
-		e[2] = float(e[2]) + dt
-		var vel := e[1] as Vector3
-		vel.y -= 3.2 * dt
-		e[1] = vel
-		sp.global_position += vel * dt
-		if sp.global_position.y < top or float(e[2]) > 0.5:
-			_sprays.erase(e)
-			sp.queue_free()
+			_splash.append([r, 0.0, 0.0])
 	for e in _splash.duplicate():
 		var r := e[0] as MeshInstance3D
 		e[1] = float(e[1]) + dt
@@ -920,8 +1067,9 @@ func _drip(dt: float) -> void:
 			_splash.erase(e)
 			r.queue_free()
 			continue
+		e[2] = minf(float(e[2]) + dt * absf(_crank_v) * R_OUT, TAU)
 		(r.material_override as ShaderMaterial).set_shader_parameter("age", k)
-		(r.material_override as ShaderMaterial).set_shader_parameter("run", minf(float(e[1]) * absf(_crank_v) * R_OUT, TAU))
+		(r.material_override as ShaderMaterial).set_shader_parameter("run", e[2])
 
 func _scene_root() -> Node3D:
 	return _holder.get_parent() as Node3D
@@ -953,13 +1101,9 @@ func _process(dt: float) -> void:
 	for bm in _belt_mats: (bm as StandardMaterial3D).uv1_offset.x = -fposmod(_crank * BELT_TRAVEL, 1.0)
 	if _hand: _drive_hand()
 	_drip(dt)
-	if _shade and _disc_node:
-		var top2 := _disc_node.global_position.y
-		var hgt := maxf(_holder.global_position.y - _stone_r - top2, 0.0)
-		_shade.global_position = Vector3(_holder.global_position.x, top2 + 0.002, _holder.global_position.z)
-		var sz := _stone_r * 2.2 * (1.0 + hgt * 4.0)
-		_shade.scale = Vector3(sz, 1.0, sz * 0.9)
-		(_shade.material_override as ShaderMaterial).set_shader_parameter("dark", 0.85 * clampf(1.0 - hgt * 5.0, 0.3, 1.0))
+	_stroke(dt)
+	if _swarf: _swarf.step(dt,_crank_v*R_OUT,_cam.global_position)
+	_track_cut()
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
 	_spin_a += dt * 7.0
 	_wet = move_toward(_wet, 0.15, dt * 0.06)
@@ -967,38 +1111,35 @@ func _process(dt: float) -> void:
 		var sm := (fx as ColorRect).material as ShaderMaterial
 		sm.set_shader_parameter("spin", _spin_a)
 		sm.set_shader_parameter("wet", _wet)
-	if _spin:
-		_spin.quaternion = _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
-		_dip = move_toward(_dip, 0.0, dt * 2.2)
-		if not _over: _holder.position.y = _stone_at.y - DIP * sin(_dip * PI) + 0.012 * sin(Time.get_ticks_msec() * 0.003)
 	if _mat: _mat.set_shader_parameter("pulse", 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
 	if _choosing and not _dragging and _spin: _goal = (Quaternion(Vector3.UP, dt * 0.35) * _goal).normalized()
 	# a chip shakes the scene; the bar flashes the colour of the last grade
 	_shake = move_toward(_shake, 0.0, dt * 2.5)
 	if _cam:
-		_cam.h_offset = _rng.randf_range(-1, 1) * _shake * 0.05
-		_cam.v_offset = _rng.randf_range(-1, 1) * _shake * 0.05
+		_cam.h_offset = _rng.randf_range(-1, 1) * _shake * 0.011
+		_cam.v_offset = _rng.randf_range(-1, 1) * _shake * 0.011
 	_bar_flash = move_toward(_bar_flash, 0.0, dt * 3.0)
 	var ak := 0.35 + 0.65 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)) if (_left.size() > 1 and not _over) else 0.0
 	for ar in _arrows: ar.modulate.a = move_toward(ar.modulate.a, ak, dt * 4.0)
 	if _diag: _diag.queue_redraw()
+	_rays.queue_redraw()
 	if _over:
 		# the finished gem off the wheel: up, its table to the player, turning slowly, the rays behind it
 		_final += dt
-		_holder.position.y = lerpf(_holder.position.y, _stone_at.y + 0.09, minf(1.0, dt * 3.0))
-		_goal = Quaternion(Vector3.UP, _final * 0.9) * Quaternion(Vector3.RIGHT, 1.05) * Quaternion((_fits[_cut].basis as Basis).inverse())
-		_rays.queue_redraw()
-	# the planes being ground in
-	if not _anim.is_empty():
-		_anim.t = minf(1.0, float(_anim.t) + dt / 0.32)
-		var k: float = 1.0 - pow(1.0 - float(_anim.t), 2.0)
-		var idx: Array = _anim.idx
-		for j in idx.size():
-			var p: Vector4 = _cuts[idx[j]][0]
-			p.w = lerpf(float(_anim.from[j]), float(_anim.to[j]), k)
-			_cuts[idx[j]][0] = p
-		_push_planes()
-		if float(_anim.t) >= 1.0: _anim = {}
+		var lift := smoothstep(0.0, 0.68, _final)
+		var present := smoothstep(0.14, 0.84, _final)
+		_holder.position = _lift_from.lerp(_stone_at + LIFT, lift)
+		_holder.scale = Vector3.ONE * lerpf(1.0, _inspection_scale, present)
+		var dst := Vector2(_vs().x * 0.5, (_vs().y - 246.0) * 0.5)
+		_set_frame(float(FRAME_CUT[0]), _base_point(_holder.position), _inspection_from.lerp(dst, lift))
+		var tilt := 1.12 + 0.15 * sin(_final * 1.53)
+		var yaw := 0.34 * sin(_final * 1.78)
+		_goal = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_final * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
+		if _film_mat: _slurry(dt,Vector2.ZERO)
+		if _bgt and not _room: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
+		_mat.set_shader_parameter("sweep", smoothstep(0.7,1.58,_final))
+		_glints.queue_redraw()
+	_light_work(dt)
 	if auto >= 0.0 and not _busy and not _over and not _choosing:
 		_auto_t += dt
 		if _auto_t > 0.9 and _left.size() > 1 and _rng.randf() < 0.004:
@@ -1138,6 +1279,10 @@ func _azimuth(s: int) -> float:
 	var f := _facing(_g, s)
 	return atan2(f.z, f.x)
 
+func _extent(n: Vector3, limit: float) -> float:
+	for p in _points: limit = maxf(limit, n.dot(p))
+	return limit
+
 func _hit() -> void:
 	if _busy or _over: return
 	_busy = true
@@ -1149,7 +1294,6 @@ func _hit() -> void:
 	if d <= PERFECT:
 		score = 1.0
 		_streak += 1
-		_say_it("Perfect!", Color("#ffd36a"))
 		Sfx.play("reveal", 2)
 		Sfx.play("lap_grind")
 		Sfx.buzz(25)
@@ -1158,7 +1302,6 @@ func _hit() -> void:
 		score = 0.7 - 0.2 * (d - PERFECT) / (1.0 - PERFECT)
 		deep = 0.025 * (d - PERFECT) / (1.0 - PERFECT)
 		_streak = 0
-		_say_it("Good", Color("#9ff0a8"))
 		Sfx.play("lap_grind")
 		Sfx.buzz(12)
 	else:
@@ -1166,18 +1309,17 @@ func _hit() -> void:
 		_streak = 0
 		_chips += 1
 		chip = true
-		_say_it("Chip!", Color("#ff7a5c"))
 		Sfx.play("lap_chip")
 		Sfx.buzz(60)
 		_shake = 1.0
 		_chip_at.append(_facing(_g, _cur))
 	_scores.append(score)
+	_flow_l.text = ""
 	if _flow > 0: _flow -= 1
 	if _streak >= FLOW_AT and _flow == 0:
 		_flow = FLOW_STEPS
 		_streak = 0
-		_say_it("FLOW!", Color("#ffd36a"))
-		_pop.call_deferred("FLOW!", Color("#ffd36a"))
+		_flow_l.text = "FLOW ×%d" % _flow
 	# the step's planes slide in from outside the stone; a Good one a hair deep; a chip takes a piece too
 	var idx := []
 	var from := []
@@ -1186,7 +1328,7 @@ func _hit() -> void:
 		var q := p
 		q.w -= deep
 		var s0 := q
-		s0.w += 0.9
+		s0.w = _extent(Vector3(q.x, q.y, q.z), q.w)
 		_cuts.append([s0, 1])
 		idx.append(_cuts.size() - 1)
 		from.append(s0.w)
@@ -1196,17 +1338,22 @@ func _hit() -> void:
 		var side := f.cross(Vector3(0.31, 0.77, 0.56)).normalized()
 		var n := (f + side * _rng.randf_range(-0.9, 0.9) + f.cross(side) * _rng.randf_range(-0.9, 0.9)).normalized()
 		var cw := _reach(n) - _rng.randf_range(0.05, 0.09)
-		_cuts.append([Vector4(n.x, n.y, n.z, cw + 0.9), 2])
+		var start := _extent(n, cw)
+		_cuts.append([Vector4(n.x, n.y, n.z, start), 2])
 		idx.append(_cuts.size() - 1)
-		from.append(cw + 0.9)
+		from.append(start)
 		to.append(cw)
-	_anim = {idx = idx, from = from, to = to, t = 0.0}
-	_dip = 1.0
+	_reveal_age = 0.0
+	_mat.set_shader_parameter("stroke_score", score)
+	_mat.set_shader_parameter("polish", 0.0)
+	_mat.set_shader_parameter("fresh", float(_rough.size() + _cuts.size() - idx.size()))
+	_anim = {idx = idx, from = from, to = to, t = 0.0, last = -1.0}
+	_stroke_q = _spin.quaternion
+	_hit_mark = _mark
 	_wet = minf(1.0, _wet + 0.22)
-	_sparks(score)
 	_bar_flash = 1.0
 	_bar_col = Color("#ffd36a") if score >= 1.0 else (Color("#9ff0a8") if not chip else Color("#ff7a5c"))
-	_pop(_say.text, _bar_col)
+	_pop("Perfect" if score == 1.0 else ("Chip" if chip else "Good"), _bar_col)
 	if _chips_c: _chips_c.queue_redraw()
 	_last_dir = _facing(_g, _cur)
 	_done_n += 1
@@ -1217,6 +1364,7 @@ func _hit() -> void:
 		_finish(true)
 		return
 	await get_tree().create_timer(0.42).timeout
+	if _over: return
 	if _left.is_empty():
 		_start_group(_g + 1)
 	else:
@@ -1224,99 +1372,265 @@ func _hit() -> void:
 		_aim()
 		_next_step()
 
-func _say_it(t: String, c: Color) -> void:
-	_say.text = t
-	_say.add_theme_color_override("font_color", c)
-	_say.pivot_offset = _say.size * 0.5
-	_say.scale = Vector2.ONE * 1.35
-	var tw := create_tween()
-	tw.tween_property(_say, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
-
 func _quality() -> float:
 	if _scores.is_empty(): return 1.0
 	var s := 0.0
 	for x in _scores: s += x
 	return s / _scores.size()
 
-## sparks from where the stone meets the lap
-func _sparks(score: float) -> void:
-	var at := _scr(_holder.position + Vector3(0, -0.42, 0.1))
-	var cont := _vp.get_parent() as Control
-	var sp := CPUParticles2D.new()
-	sp.position = cont.position + at
-	sp.one_shot = true
-	sp.explosiveness = 0.85
-	sp.amount = 26 if score >= 1.0 else 14
-	sp.lifetime = 0.6
-	sp.spread = 55
-	sp.direction = Vector2(1, -0.35)
-	sp.initial_velocity_min = 120
-	sp.initial_velocity_max = 330
-	sp.gravity = Vector2(0, 600)
-	sp.scale_amount_min = 1.4
-	sp.scale_amount_max = 3.0
-	sp.color = Color(1.0, 0.8, 0.45) if score >= 0.5 else Color(1.0, 0.45, 0.3)
-	sp.texture = FxLayer.puff()
-	sp.material = FxLayer.add_material()
-	sp.scale_amount_min = 0.06
-	sp.scale_amount_max = 0.16
-	_root.add_child(sp)
-	sp.emitting = true
-	get_tree().create_timer(1.0).timeout.connect(sp.queue_free)
+## Press, grind, lift. Use the actual support point each frame, including
+## while a sloping face is cutting away what used to be the lowest corner.
+var _contact := Vector3.ZERO
+var _contact_age := 10.0
+var _reveal_age := 10.0
+var _pressure := 0.0
+var _hit_mark := 0.0
+var _stroke_q := Quaternion.IDENTITY
+var _burst := 0
+# Points in the rotating disc frame. z is time since deposition, w is
+# load. Sample by distance, keeping both edges of a rocking stroke.
+var _slip := PackedVector4Array()
+var _last_slip := Vector2.ZERO
 
-## the gauge: a brass-rimmed slate track, the zone glowing (gold in Flow), its Perfect middle bright, a brass needle
+func _slurry(dt: float, loc: Vector2) -> void:
+	var angle := _crank*R_OUT
+	for i in range(_slip.size()-1,-1,-1):
+		var spot := _slip[i]
+		spot.z += dt
+		if spot.z > 1.65: _slip.remove_at(i)
+		else: _slip[i] = spot
+	if _pressure > 0.0:
+		var patch := loc.rotated(-angle)
+		if _last_slip == Vector2.ZERO: _last_slip = patch
+		var distance := patch.distance_to(_last_slip)
+		if distance >= 0.055 or _contact_age == 0.0:
+			var n := clampi(ceili(distance/0.089),1,6)
+			for j in n:
+				var p := _last_slip.lerp(patch,float(j+1)/n)
+				_slip.append(Vector4(p.x,p.y,0,_pressure))
+			_last_slip = patch
+		while _slip.size() > 36: _slip.remove_at(0)
+	else:
+		_last_slip = Vector2.ZERO
+	_film_mat.set_shader_parameter("spin",angle)
+	_film_mat.set_shader_parameter("deposits",_slip)
+	_film_mat.set_shader_parameter("drop_count",_slip.size())
+
+func _stroke(dt: float) -> void:
+	if not _over and _reveal_age < 0.61:
+		_reveal_age += dt
+		var fast: bool = _scores.back() == 1.0
+		_mat.set_shader_parameter("polish", smoothstep(0.27, 0.51 if fast else 0.56, _reveal_age))
+	_contact_age += dt
+	_pressure = 0.0
+	var depth := 0.0
+	var turn := _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
+	if not _anim.is_empty():
+		_anim.t = minf(1.0, float(_anim.t) + dt / 0.4)
+		var t: float = _anim.t
+		depth = smoothstep(0.0, 0.24, t) * (1.0 - smoothstep(0.74, 1.0, t))
+		_pressure = smoothstep(0.23, 0.31, t) * (1.0 - smoothstep(0.69, 0.81, t))
+		# Rock into the wheel, then roll back through the light.
+		var aim := (_goal * _facing(_g, _cur)).normalized()
+		var seat := smoothstep(0.15,0.4,t)*(1.0-smoothstep(0.49,0.78,t))
+		var roll := lerpf(0.43,0.31,smoothstep(0.42,0.76,t))
+		var press := Quaternion(aim,aim.slerp(Vector3.DOWN,lerpf(roll,1.0,seat))) * _goal
+		turn = _stroke_q.slerp(_goal, smoothstep(0.0, 0.25, t)).slerp(press, depth)
+		var k := smoothstep(0.22, 0.76, t)
+		var idx: Array = _anim.idx
+		for j in idx.size():
+			var p: Vector4 = _cuts[idx[j]][0]
+			p.w = lerpf(float(_anim.from[j]), float(_anim.to[j]), k)
+			_cuts[idx[j]][0] = p
+		if k != float(_anim.last):
+			_reshape()
+			_anim.last = k
+		if t >= 1.0:
+			_stock = _surface
+			_anim = {}
+	_spin.quaternion = turn.normalized()
+	if _over: return
+	var y := _stone_at.y + 0.006 * sin(Time.get_ticks_msec() * 0.003)
+	if not _disc_node:
+		_holder.position.y = y - DIP * depth
+		return
+	var top := _disc_node.global_position.y
+	var down := _spin.basis.inverse() * Vector3.DOWN
+	var reach := -INF
+	var point := Vector3.ZERO
+	for v in _points:
+		var h := down.dot(v - CENTRE)
+		if h > reach:
+			reach = h
+			point = v - CENTRE
+	# When the face is flush, centre the spray over the contact patch.
+	if depth > 0.99:
+		point = Vector3.ZERO
+		var n := 0
+		for v in _points:
+			if down.dot(v - CENTRE) >= reach - 0.003:
+				point += v - CENTRE
+				n += 1
+		point /= maxi(1, n)
+	var floor_y := top + reach * STONE_K
+	_holder.position.y = lerpf(maxf(y, floor_y), floor_y, depth)
+	var gap := _holder.position.y - floor_y
+	var foot := _holder.position + _spin.basis * point * STONE_K
+	_shade.global_position = _holder.position.lerp(foot, depth * 0.56)
+	_shade.global_position.y = top + 0.002
+	var size := STONE_K * (3.5 + gap * 6.0)
+	_shade.scale = Vector3(size, 1.0, size * 0.9)
+	(_shade.material_override as ShaderMaterial).set_shader_parameter("spin", _crank*2.6)
+	(_shade.material_override as ShaderMaterial).set_shader_parameter("dark", 0.96 * clampf(1.0 - gap * 5.3, 0.38, 1.0))
+	var patch := Vector2.ZERO
+	if _pressure > 0.0:
+		_contact = _holder.position + _spin.basis * point * STONE_K
+		_contact.y = top + 0.001
+		var loc := _contact - _disc_node.global_position
+		patch = Vector2(loc.x,loc.z) / (MACHINE_K * DISC_R)
+		_film_mat.set_shader_parameter("contact",patch)
+		_film_mat.set_shader_parameter("strike", _scores.back())
+		if _contact_age > 0.32:
+			_contact_age = 0.0
+			_burst = 0
+			_mat.set_shader_parameter("impact", _gem.to_local(_contact))
+		while _burst < 5 and _contact_age >= _burst * 0.041:
+			_swarf.burst(_contact,_crank_v*R_OUT,_scores.back(),_burst,_done_n)
+			_burst += 1
+	_slurry(dt,patch)
+	if not _scores.is_empty() and _scores.back() < 0.5:
+		var crack := smoothstep(0.075,0.145,_reveal_age) * (1.0-smoothstep(0.25,0.44,_reveal_age))
+		_mat.set_shader_parameter("shock",crack)
+	_mat.set_shader_parameter("load_k",_pressure)
+	_mat.set_shader_parameter("touch",_contact)
+	_film_mat.set_shader_parameter("pressure", _pressure)
+
+## Enamel inset with a rolled metal lip and slotted screws. Drawn with
+## the normal UI material, including the line work on the gauge.
+func _inset(bg: Color, rim: Color, radius: int, width := 1) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = rim
+	st.set_border_width_all(width)
+	st.set_corner_radius_all(radius)
+	return st
+
+# Normalised travel is identical on the two instruments. Use the same
+# centre, width and perfect fraction as _hit, including the last frozen tap.
+const ARC := 0.96
+const GREEN := Color("#4bd99e")
+const GOLD := Color("#ffda72")
+
 func _draw_bar() -> void:
 	if _over: return
-	var sz := _bar.size
-	var tr := StyleBoxFlat.new()
-	tr.bg_color = Color(0.05, 0.055, 0.065, 0.92)
-	tr.border_color = Color(0.62, 0.48, 0.26)
-	tr.set_border_width_all(2)
-	tr.set_corner_radius_all(10)
-	tr.shadow_color = Color(0, 0, 0, 0.55)
-	tr.shadow_size = 5
-	_bar.draw_style_box(tr, Rect2(Vector2.ZERO, sz))
-	# along the bar from the bottom up
-	var L := sz.y - 8.0
-	var y0 := sz.y - 4.0
-	var zc := y0 - _zone_c * L
-	var zw := _zone_w * L
-	var zcol := Color(0.95, 0.72, 0.25) if _flow > 0 else Color(0.27, 0.72, 0.38)
-	for k in 3:
-		var g := zw * (1.0 + 0.35 * (3 - k))
-		_bar.draw_rect(Rect2(5, zc - g * 0.5, sz.x - 10, g), Color(zcol, 0.07))
-	var zs := StyleBoxFlat.new()
-	zs.bg_color = Color(zcol, 0.85)
-	zs.set_corner_radius_all(4)
-	_bar.draw_style_box(zs, Rect2(6, zc - zw * 0.5, sz.x - 12, zw))
-	var ps := StyleBoxFlat.new()
-	var sh := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.01)
-	ps.bg_color = Color(1.0, 0.92 * sh, 0.6 * sh)
-	ps.set_corner_radius_all(3)
-	var pw := zw * PERFECT
-	_bar.draw_style_box(ps, Rect2(6, zc - pw * 0.5, sz.x - 12, pw))
-	if _bar_flash > 0.0:
-		_bar.draw_rect(Rect2(Vector2(4, 4), sz - Vector2(8, 8)), Color(_bar_col, 0.35 * _bar_flash))
-	var y := y0 - _mark * L
-	var brass := Color(0.95, 0.78, 0.45)
-	_bar.draw_rect(Rect2(2, y - 1.5, sz.x - 4, 3), brass)
-	_bar.draw_colored_polygon(PackedVector2Array([Vector2(-8, y - 7), Vector2(-8, y + 7), Vector2(3, y)]), brass)
-	_bar.draw_colored_polygon(PackedVector2Array([Vector2(sz.x + 8, y - 7), Vector2(sz.x + 8, y + 7), Vector2(sz.x - 3, y)]), brass)
+	var mark := _hit_mark if _busy else _mark
+	if _ledger: _draw_rule(mark)
+	else: _draw_dial(mark)
 
-## the chips left: three small gems; a lost one cracked dark red
+func _dial_angle(t: float) -> float:
+	return -PI*0.5 + (2.0*t - 1.0)*ARC
+
+func _draw_dial(mark: float) -> void:
+	var radius := (_bar.size.x + 22.0)*0.572
+	var c := Vector2(_bar.size.x*0.5, radius-5)
+	var r := radius-33
+	var lo := _dial_angle(0)
+	var hi := _dial_angle(1)
+	var angle := _dial_angle(_zone_c)
+	var half := _zone_w*ARC
+	# Black enamel, a double bezel and the inner division marks.
+	for band in [[0, 37, "#291909"], [0, 34, "#ae7541"], [0, 31, "#e4c28a"],
+			[0, 29, "#0b1115"], [-11, 1, "#765333"], [12, 1, "#765333"]]:
+		_bar.draw_arc(c, r+float(band[0]), lo-0.037, hi+0.037, 104, Color(band[2]), band[1], true)
+	var zone := GREEN.lightened(0.27) if _flow > 0 else GREEN
+	_bar.draw_arc(c, r, angle-half, angle+half, 36, zone.darkened(0.37), 25, true)
+	_bar.draw_arc(c, r, angle-half, angle+half, 36, zone, 19, true)
+	_bar.draw_arc(c, r+7, angle-half, angle+half, 36, zone.lightened(0.51), 2, true)
+	var middle := half*PERFECT
+	_bar.draw_arc(c, r, angle-middle, angle+middle, 20, GOLD, 26, true)
+	_bar.draw_arc(c, r+5, angle-middle, angle+middle, 20, Color("#fff9d1"), 8, true)
+	for i in 61:
+		var a := _dial_angle(i/60.0)
+		var unit := Vector2.from_angle(a)
+		var inside := absf(a-angle) < half
+		_bar.draw_line(c+unit*(r-12), c+unit*(r-12 + (9 if i%5 == 0 else 4)),
+			Color("#343025") if inside else GILT, 1.4 if i%5 == 0 else 0.8, true)
+		if i%10 == 0:
+			_bar.draw_circle(c+unit*(r+7.5), 1.5, PAPER_INK if inside else GILT, true,-1,true)
+	if _bar_flash > 0:
+		_bar.draw_arc(c,r,lo,hi,84,Color(_bar_col,0.31*_bar_flash),26,true)
+	var axis := Vector2.from_angle(_dial_angle(mark))
+	var at := c + axis*r
+	_pointer(at, axis, false)
+
+func _draw_rule(mark: float) -> void:
+	var h := _bar.size.y
+	var length := h-34.0
+	var y := h-17.0
+	var top := y-length*(_zone_c+_zone_w*0.5)
+	var span := _zone_w*length
+	var c := Vector2(22, h*0.5)
+	var glass := _inset(Color("#051a20eb"), Color("#aa7741"), 12)
+	glass.shadow_color = Color("#00000087")
+	glass.shadow_size = 4
+	_bar.draw_style_box(glass,Rect2(8,4,28,h-8))
+	_bar.draw_line(Vector2(22,y),Vector2(22,17),Color("#b6936488"),1,true)
+	for k in [-1,1]:
+		var end := c+Vector2(0,k*(h*0.5-9))
+		_star(_bar,end,Vector2.DOWN,9,GILT)
+		_bar.draw_circle(end,2,Color("#ffecc4"))
+		var a := Vector2(22+k*11,16)
+		_bar.draw_line(a,a+Vector2.DOWN*(h-32),GILT,0.8,true)
+	var zone := GREEN.lightened(0.27) if _flow > 0 else GREEN
+	_bar.draw_rect(Rect2(10,top,24,span),zone.darkened(0.27))
+	_bar.draw_rect(Rect2(11,top,22,span),zone)
+	_bar.draw_rect(Rect2(10,top+span*(1-PERFECT)*0.5,24,span*PERFECT),GOLD)
+	_bar.draw_rect(Rect2(10,top+span*0.5-1,24,2),Color("#fffce1"))
+	for i in 41:
+		var at := Vector2(32,y-i*length/40.0)
+		var ink := PAPER_INK if at.y >= top and at.y <= top+span else GILT
+		_bar.draw_line(at,at-Vector2(9 if i%5==0 else 4,0),ink,1,true)
+	if _bar_flash > 0:
+		_bar.draw_rect(Rect2(10,17,24,length),Color(_bar_col,0.42*_bar_flash))
+	_pointer(Vector2(22,y-mark*length),Vector2.RIGHT,true)
+
+func _pointer(at: Vector2, axis: Vector2, upright: bool) -> void:
+	var side := axis.orthogonal()
+	var needle := _bar_col if _busy else Color("#ffedb7")
+	_bar.draw_line(at-axis*19,at+axis*19,Color("#250f05"),4.0,true)
+	_bar.draw_line(at-axis*20,at+axis*20,Color.WHITE,1.65,true)
+	for dir in [-1,1]:
+		var d := axis*float(dir)
+		var point := at+d*6
+		var heel := at+d*(21 if upright else 25)
+		var tail := at+d*(28 if upright else 30)
+		var edge := PackedVector2Array([point,heel+side*7,tail,heel-side*7,point])
+		_bar.draw_colored_polygon(edge.slice(0,4),needle)
+		_bar.draw_colored_polygon(PackedVector2Array([point,heel+side*7,tail]),needle.darkened(0.37))
+		_bar.draw_polyline(edge,Color("#43200f"),1.4,true)
+		_bar.draw_line(point,tail,Color("#fffaeb"),1,true)
+
 func _draw_chips() -> void:
 	if _over: return
+	_chips_c.draw_string(UI.body, Vector2(4,16), "Chips", HORIZONTAL_ALIGNMENT_CENTER, 43, 13, _ink())
 	for i in CHIPS:
-		var c := Vector2(20 + i * 30, 11)
+		var c := Vector2(62+i*21,11)
 		var lost := i < _chips
-		var pts := PackedVector2Array([c + Vector2(0, -9), c + Vector2(8, -2), c + Vector2(0, 9), c + Vector2(-8, -2)])
-		var col := Color(0.45, 0.12, 0.1) if lost else Color(_gem_col(), 1.0).lightened(0.25)
-		_chips_c.draw_colored_polygon(pts, col)
-		_chips_c.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.85, 0.66, 0.35), 1.5, true)
+		if _ledger:
+			var shape := PackedVector2Array([c+Vector2.UP*8,c+Vector2.RIGHT*6,c+Vector2.DOWN*8,c+Vector2.LEFT*6])
+			if lost: _chips_c.draw_colored_polygon(shape, RUSSET)
+			_chips_c.draw_polyline(shape+PackedVector2Array([shape[0]]),RUSSET,1.3,true)
+			if lost:
+				_chips_c.draw_line(c+Vector2(-6,8),c+Vector2(6,-8),RUSSET,2.1,true)
+			continue
+		var edge := Color("#fd7450") if lost else _ink(true)
+		_chips_c.draw_circle(c,7,Color("#a8311a") if lost else Color("#102229"),true,-1,true)
+		_chips_c.draw_arc(c,7,0,TAU,32,edge,1.2,true)
 		if lost:
-			_chips_c.draw_line(c + Vector2(-3, -6), c + Vector2(2, 0), Color(0.05, 0.02, 0.02), 1.5)
-			_chips_c.draw_line(c + Vector2(2, 0), c + Vector2(-1, 6), Color(0.05, 0.02, 0.02), 1.5)
-	_chips_c.draw_string(UI.body, Vector2(-46, 16), "Chips", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Kit.DIM)
+			_chips_c.draw_polyline(PackedVector2Array([c+Vector2(2,-7), c+Vector2(-2,0), c+Vector2(2,0), c+Vector2(-3,7)]),
+				Color("#fff1da"),1.55,true)
+		else:
+			_chips_c.draw_circle(c,2,Color("#dac8a175"),true,-1,true)
 
 func _gem_col() -> Color:
 	if not _mat: return Color.WHITE
@@ -1354,19 +1668,41 @@ func _plane_state() -> Dictionary:
 	for g in _groups.size():
 		for si in (_groups[g][1] as Array).size():
 			var done := g < _g or (g == _g and not (si in _left))
-			var cur := g == _g and si == _cur and not _over
+			var cur := g == _g and si == _cur and not _over and not _busy
 			for p in (_groups[g][1][si] as Array):
 				st[int(p)] = 2 if cur else (1 if (done or _over) else 0)
 	return st
 
+func _map_color(state: int, plane: int, gem: Color, pulse: float) -> Color:
+	if _ledger:
+		if state == 0: return Color("#e1c595")
+		if state == 2: return Color("#dc5928").lerp(Color("#ffed9d"), pulse)
+		return gem.darkened(0.39).lerp(gem.lightened(0.28), sin(plane * 13.31) * 0.5 + 0.5)
+	if state == 0: return Color("#292930")
+	if state == 1: return gem.darkened(0.24).lerp(gem.lightened(0.42), sin(plane * 13.31) * 0.5 + 0.5)
+	return Color("#ffb444").lerp(Color.WHITE, pulse)
+
 func _draw_diag() -> void:
 	var st := _plane_state()
-	var r := 30.0
-	var centres := [Vector2(40, 35), Vector2(120, 35)]
+	var r := 30.0 if _ledger else 28.0
+	var centres := [Vector2(42, 34), Vector2(258, 34)]
+	var cy := -1 if _ledger else -24
+	_diag.draw_string(UI.display, Vector2(76, cy), String(GemCuts.info(_cut)[1]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 148, 12, _ink(true))
 	var gem := _gem_col()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	for c in centres:
-		_diag.draw_circle(c, r + 3, Color(0.05, 0.05, 0.06, 0.85))
+		if _ledger:
+			for dir in [Vector2.RIGHT, Vector2.DOWN]:
+				_diag.draw_line(c-dir*41,c+dir*41,Color("#8237139e"),0.84,true)
+			_diag.draw_arc(c,r+5,0,TAU,60,Color("#67331c8e"),0.9,true)
+			continue
+		_diag.draw_circle(c, r + 4, Color("#061517"))
+		_diag.draw_arc(c, r + 5, 0, TAU, 56, Color("#805f3d"), 1.0, true)
+		for j in 24:
+			var dir := Vector2.from_angle(j*TAU/24.0)
+			_diag.draw_line(c + dir*(r+2),c + dir*(r+4),Color("#bd965c"),0.9,true)
+		if _done_n:
+			_diag.draw_arc(c, r + 5, -PI * 0.5, -PI * 0.5 + TAU * _done_n / maxf(_total, 1), 56, GILT, 2.2, true)
 	var m := _map()
 	for pl in m:
 		var side: int = m[pl][0]
@@ -1375,11 +1711,12 @@ func _draw_diag() -> void:
 		if side != 2 and tris.size() >= 3:
 			var poly := PackedVector2Array()
 			for q in tris: poly.append(centres[side] + q * r)
-			var colp := Color(0.16, 0.16, 0.18) if s == 0 else (gem.lightened(0.15) if s == 1 else Color(1, 0.95, 0.8).lerp(gem, 0.3 * pulse))
+			var colp := _map_color(s, pl, gem, pulse)
+			if Geometry2D.triangulate_polygon(poly).is_empty(): continue
 			_diag.draw_colored_polygon(poly, colp)
-			_diag.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0.7, 0.55, 0.3, 0.45), 1.0, true)
+			_diag.draw_polyline(poly + PackedVector2Array([poly[0]]), Color("#402a20c7") if _ledger else Color(0.7, 0.55, 0.3, 0.45), 1.0, true)
 			continue
-		var col := Color(0.16, 0.16, 0.18) if s == 0 else (gem.lightened(0.15) if s == 1 else Color(1, 0.95, 0.8).lerp(gem, 0.3 * pulse))
+		var col := _map_color(s, pl, gem, pulse)
 		if side == 2:
 			# the girdle: a band round the crown's map
 			var band := PackedVector2Array()
@@ -1395,26 +1732,27 @@ func _draw_diag() -> void:
 		if p.length() > 0.01: p = p.normalized() * 0.8
 		_diag.draw_circle(centres[side] + p * r, 3.0, Color(1.0, 0.35, 0.25))
 	for k in 2:
-		_diag.draw_string(UI.body, centres[k] + Vector2(-30, r + 16), "crown" if k == 0 else "pavilion", HORIZONTAL_ALIGNMENT_CENTER, 60, 10, Kit.DIM)
+		_diag.draw_string(UI.body, centres[k] + Vector2(-30, r + 17), "crown" if k == 0 else "pavilion", HORIZONTAL_ALIGNMENT_CENTER, 60, 11, _ink())
 
 # ---------------------------------------------------------------- juice
 
 ## a grade's word flies up from the stone
 func _pop(t: String, col: Color) -> void:
 	var at := _scr(_holder.position)
-	var l := Kit.label(t, 30, UI.display, col)
-	l.add_theme_constant_override("outline_size", 8)
+	var notice := t.length() > 10
+	var l := Kit.label(t, 16 if notice else (23 if _ledger else 34), UI.display if _ledger or notice else BOOK, col)
+	l.add_theme_constant_override("outline_size", 3)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(200, 40)
-	l.position = at - Vector2(100, 60)
+	l.position = Vector2(_vs().x*0.5 - 100 if notice else at.x - 100, maxf(150.0, at.y - 135.0))
 	l.pivot_offset = Vector2(100, 20)
-	l.scale = Vector2.ONE * 0.6
+	l.scale = Vector2.ONE * 0.86
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(l)
 	var tw := l.create_tween()
-	tw.tween_property(l, "scale", Vector2.ONE * 1.1, 0.12).set_trans(Tween.TRANS_BACK)
-	tw.parallel().tween_property(l, "position:y", l.position.y - 50, 0.8)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK)
+	tw.parallel().tween_property(l, "position:y", l.position.y - 24, 0.52)
 	tw.tween_property(l, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(l.queue_free)
 
@@ -1444,15 +1782,153 @@ func _close_pressed() -> void:
 	_quit_at = now
 	_pop("Tap ✕ again to stop", Kit.CREAM)
 
+# Motes in the light behind the lap. Keep their clock separate from
+# the timing gauge, whose speed varies by stone and streak.
+func _draw_air() -> void:
+	var vs := _vs()
+	var focus := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
+	var span := lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus)
+	var source := Vector2(vs.x * (0.87 if _alpine else 0.25), span * (0.18 if _alpine else 0.34))
+	if _vault:
+		# Project a band of dust between the chimney and the worktop.
+		# Dust near the rim moves faster than that along the shelves.
+		for i in 58:
+			var age := fposmod(_elapsed*(0.058+0.009*(i%5))+i*0.618, 1.0)
+			var travel := fposmod(i*0.427 + age*0.11, 1.0)
+			var at := Vault.WICK + Vector3(travel*1.17,0.11*sin(i*1.72)+age*0.23-0.21*travel,0.72*fposmod(i*0.81,1.0))
+			var p := _scr(at + Vector3(0.027*sin(i+6.0*age),0,0))
+			var k := sin(PI*age) * (0.54+0.46*sin(_elapsed*2.7+i*1.6))
+			var hue := Color("#ffc368")
+			if i%4 == 0:
+				_rays.draw_texture_rect(FxLayer.puff(),Rect2(p-Vector2.ONE*6,Vector2.ONE*12),false,Color(hue,k*0.54))
+			_rays.draw_circle(p,0.49+k*0.84,Color(hue,k*0.78),true,-1.0,true)
+		return
+	var hue := Color("#fff9d8") if _alpine else Color("#ffb951")
+	if _grotto: hue = Color("#56ffef")
+	for i in 29:
+		var age := fposmod(_elapsed * (0.07 + (i % 5) * 0.011) + i * 0.619, 1.0)
+		var dist := fposmod(i*0.4283 + age * 0.12, 1.0)
+		var p := source + Vector2(vs.x * dist * (-1 if _alpine else 1), span * 0.32 * dist)
+		p += Vector2(9.0*sin(i + age*6.0), 55*sin(i*1.72) - 70*age)
+		var shine := sin(PI*age) * (0.55 + 0.45*sin(_elapsed*2.7 + i*1.6))
+		if i % 4 == 0:
+			_rays.draw_texture_rect(FxLayer.puff(), Rect2(p - Vector2.ONE*6, Vector2.ONE*12), false, Color(hue, shine*0.45))
+		_rays.draw_circle(p, 0.62 + 0.7*shine, Color(hue, shine*0.75), true, -1.0, true)
+
+# Two armillary rings catch the returning sun. All their lines are
+# behind the real mesh, including on incomplete and asymmetric cuts.
+func _draw_orbits(c: Vector2, k: float) -> void:
+	var radius := minf(_vs().x*0.395, (_vs().y-462.0)*0.41) * k
+	var accent := Color("#ffd688")
+	var arc := smoothstep(0.52, 1.45, _final)
+	if arc < 0.01: return
+	for ring in 2:
+		var a := PI*ring - PI*0.5 - 0.14*_final
+		_rays.draw_arc(c,radius + ring*6,a,a + TAU*arc,112,Color(accent,0.46*arc),1.1,true)
+		var axis := Vector2.from_angle(0.41 - 0.84*ring + 0.09*_final)
+		var path := PackedVector2Array()
+		for n in 97:
+			var u := TAU*n/96.0
+			path.append(c + radius*(1.55*cos(u)*axis + 0.48*sin(u)*axis.orthogonal()))
+		_rays.draw_polyline(path,Color("#88dcff",0.46*arc),1.2,true)
+	for j in 48:
+		var d := Vector2.from_angle(j*TAU/48.0 + _final*0.13)
+		var p := c + d*(radius+3.0)
+		_rays.draw_line(p - d*1.5, p + d*(8 if j%4 == 0 else 1.5),Color(accent,0.54*arc),1.1,true)
+		if j%12 == 0:
+			_star(_rays,p,d,12.0*arc,Color(accent,arc))
+	var sun := c + Vector2.from_angle(-2.9 + _final*0.53)*radius
+	_rays.draw_texture_rect(FxLayer.puff(), Rect2(sun-Vector2.ONE*32,Vector2.ONE*64),false,Color(accent,arc*0.52))
+	_star(_rays,sun,Vector2.from_angle(0.11),16.0*arc,Color("#fff5d5",arc*0.80))
+
 func _draw_rays() -> void:
-	if not _over: return
+	if not _over:
+		if _room: _draw_air()
+		return
 	var c := _scr(_holder.position)
-	var k := minf(1.0, _final / 0.8)
-	var col := Color(_gem_col().lightened(0.5), 0.055 * k)
-	for i in 14:
-		var a := i * TAU / 14.0 + _final * 0.25
-		var l := 420.0
-		_rays.draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - 0.07), sin(a - 0.07)) * l, c + Vector2(cos(a + 0.07), sin(a + 0.07)) * l]), col)
+	var k := smoothstep(0.08, 0.87, _final)
+	if k < 0.01: return
+	var gem := _gem_col().lightened(0.38)
+	var burst := exp(-18.0*pow(_final - 0.94, 2.0))
+	var spread := (512.0 + burst*124.0) * k
+	if _alpine:
+		_draw_orbits(c, k)
+	elif _grotto:
+		# Flecks of mineral light rise from the rim into the crevasse.
+		for i in 23:
+			var u := fposmod(_final*0.27 + i*0.38197, 1.0)
+			var axis := Vector2.from_angle(i*2.4 + _final*0.07)
+			var p := c + axis*(114.0 + u*102.0 + 22*burst) - Vector2(0, 42*u)
+			var hue := gem.lerp(Color("#33ffe5"),0.6 + 0.4*sin(i))
+			var light := sin(PI*u)*k
+			var d := Vector2.from_angle(i + u)*lerpf(4,13,light)
+			var side := d.orthogonal()*0.32
+			_rays.draw_texture_rect(FxLayer.puff(), Rect2(p - Vector2.ONE*21, Vector2.ONE*42), false, Color(hue,light*0.38))
+			_rays.draw_polygon(PackedVector2Array([p-d,p+side,p+d,p-side]),
+				PackedColorArray([Color(hue,0),Color(hue,light*0.44),Color(hue,light*0.86),Color(hue,0)]))
+	else:
+		# The lamp dies back and the stone casts fans of coloured light.
+		for i in 7:
+			var a := i*TAU/7.0 + sin(_final*1.5 + i)*0.31
+			var axis := Vector2.from_angle(a)
+			var d := axis*lerpf(228.0,360.0,burst)
+			var side := axis.orthogonal()*(11.0 + 8.0*sin(i*2.0 + _final))
+			var hue := gem.lerp(Color("#ffb861"),0.5 + 0.5*sin(i*2.4))
+			var peak := c + axis*113.0
+			_rays.draw_polygon(PackedVector2Array([c,peak+side,c+d+side*2, c+d-side,peak-side]),
+				PackedColorArray([Color(hue,0),Color(hue,k*0.38),Color(hue,0),Color(hue,0),Color(hue,k*0.06)]))
+	_rays.draw_texture_rect(FxLayer.puff(), Rect2(c-Vector2.ONE*179,Vector2.ONE*358), false, Color(gem,0.44*k + 0.48*burst))
+	_rays.draw_texture_rect(FxLayer.puff(), Rect2(c - Vector2.ONE * spread/2, Vector2.ONE * spread), false, Color(gem, 0.62*k))
+	for i in 23:
+		var a := i * TAU / 23.0 + _final * 0.072 + 0.12 * sin(i * 42.0)
+		var d := Vector2.from_angle(a) * (219.0 + 74.0 * sin(i*0.98))
+		var w := d.orthogonal() * (0.012 + 0.07 * absf(sin(i * 35.0)))
+		var alpha := (0.082 + 0.045 * sin(i * 3.2 + _final * 1.8)) * k
+		var col := Color(gem, alpha)
+		_rays.draw_polygon(PackedVector2Array([c, c+d-w, c+d+w]),
+			PackedColorArray([col, Color(gem,0), Color(gem,0)]))
+
+func _star(node: Control, at: Vector2, axis: Vector2, radius: float, color: Color) -> void:
+	if radius < 0.8: return
+	var size := Vector2.ONE * radius * 2.4
+	node.draw_texture_rect(FxLayer.puff(), Rect2(at - size*0.5,size),false,Color(color,color.a*0.56))
+	for vec: Vector2 in [axis,axis.orthogonal()*0.76]:
+		var d := vec * radius
+		var w := d.orthogonal() * 0.087
+		node.draw_colored_polygon(PackedVector2Array([at-d,at-w,at+d,at+w]),color)
+
+func _draw_glints() -> void:
+	if not _over or _final < 0.55: return
+	var c := _scr(_holder.position)
+	var k := smoothstep(0.55,0.98,_final)
+	var gold := Color("#ffe4a0")
+	# Motes lifting out of the cone of light.
+	for i in (22 if _alpine else 55):
+		var u := fposmod(_final * 0.34 + 0.619*i, 1.0)
+		var a := i * 2.4 + u*0.31
+		var p := c + Vector2.from_angle(a)*(132.0 + u*68.0 + 14.0*sin(i*2.7)) - Vector2(0, u*23)
+		var shine := k * sin(u*PI) * (0.44 + 0.36*sin(_final*4.2 + i*11.4))
+		if not _alpine and i%6 == 0:
+			_star(_glints, p, Vector2.from_angle(a), 10*shine, Color(gold,shine))
+		_glints.draw_circle(p,0.72+0.81*shine,Color(gold,shine),true,-1.0,true)
+	# Select the supporting vertex of each glint in screen space.
+	var dirs := [Vector2(-0.74,-0.67),Vector2(0.92,-0.39),Vector2(0.33,0.94)]
+	var box := _gem.global_transform
+	for i in 3:
+		var shine := k*pow(maxf(0.0,cos((_final-0.98)*3.1-i*2.094)),4.0)
+		if shine < 0.05: continue
+		var dir: Vector2 = dirs[i]
+		var local := box.basis.transposed() * (_cam.global_basis * Vector3(dir.x,-dir.y,0))
+		var pt := Vector3.ZERO
+		var best := -INF
+		for point in _points:
+			var d := point.dot(local)
+			if d > best:
+				best = d
+				pt = point
+		var at := _scr(box * pt)
+		_star(_glints, at, Vector2.from_angle(-0.22+0.13*sin(_final*2.5)), 6.0 + 26.0*shine, Color(1,0.96,0.8,shine))
+
 
 # ---------------------------------------------------------------- teaching
 
@@ -1460,7 +1936,8 @@ func _coach_tap() -> void:
 	if auto >= 0.0: return
 	await get_tree().create_timer(0.8).timeout
 	if not is_inside_tree() or _over: return
-	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", _bar.get_global_rect().grow(8), 31)
+	var scale_rect := _bar.get_global_transform() * Rect2(Vector2.ZERO, _bar.size)
+	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", scale_rect.grow(8), 31)
 
 func _coach_swipe() -> void:
 	if auto >= 0.0: return
@@ -1473,7 +1950,26 @@ func _grade(q: float) -> String:
 	return "D"
 
 func _finish(cracked: bool) -> void:
+	if _over: return
+	if not _anim.is_empty():
+		for j in _anim.idx.size():
+			_cuts[_anim.idx[j]][0].w = _anim.to[j]
+		_anim.clear()
+	_mat.set_shader_parameter("polish", 1.0)
+	_mat.set_shader_parameter("load_k",0.0)
+	_mat.set_shader_parameter("shock",0.0)
+	_inspection_from = _scr(_holder.position)
+	_lift_from = _holder.position
 	_over = true
+	if _choosing:
+		_choosing = false
+		for control in _choose_ui: control.hide()
+		_catalog.queue_free()
+		_group_l.show()
+		_flow_l.show()
+	if _shade: _shade.hide()
+	if _film_mat:
+		_film_mat.set_shader_parameter("pressure", 0.0)
 	_busy = true
 	var q := _quality()
 	if cracked:
@@ -1496,10 +1992,27 @@ func _finish(cracked: bool) -> void:
 	for c in _cuts:
 		var p: Vector4 = c[0]
 		fs.append([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001), snappedf(p.z, 0.0001), snappedf(p.w, 0.0001), int(c[1])])
+	# Use the same rounded planes for the final inspection and later card.
 	stone.facets = fs
+	for i in fs.size():
+		var f: Array = fs[i]
+		_cuts[i][0] = Vector4(f[0], f[1], f[2], f[3])
+	_stock.clear()
+	_surface.clear()
+	_reshape()
+	var radius := 0.01
+	for p in _points: radius = maxf(radius, p.distance_to(CENTRE))
+	var anchor := _stone_at + LIFT
+	var depth := (anchor - CAM_POS).dot((CAM_AT - CAM_POS).normalized())
+	var unit := _vs().y * 0.5 * STONE_K / (depth * tan(deg_to_rad(25.0)))
+	_inspection_scale = minf(_vs().x * 0.335, (_vs().y - 462.0) * 0.35) / (radius * unit * float(FRAME_CUT[0]))
 	# its colour as it was on the wheel (the card draws the same stone, not the specimen's own tint)
 	var bc: Color = _mat.get_shader_parameter("body")
-	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001)]
+	stone.gem_col = [snappedf(bc.r, 0.001), snappedf(bc.g, 0.001), snappedf(bc.b, 0.001), int("zoned" in stone.get("traits", []))]
+	var dye := Color(stone.gem_col[0], stone.gem_col[1], stone.gem_col[2])
+	_mat.set_shader_parameter("body", dye)
+	_mat.set_shader_parameter("display", 1.0)
+	if stone.gem_col[3]: _mat.set_shader_parameter("body2", SpecMat.offset_hsl(dye, 0.33, 0.0, 0.05))
 	# what is left of the specimen's weight: a gem, in carats (a few percent of the rough; less if it cracked)
 	stone.ct = _carats(_cut, q, cracked)
 	# its chips show in its condition too
@@ -1510,7 +2023,7 @@ func _finish(cracked: bool) -> void:
 	Save.persist()
 	_push_planes()
 	var tw := create_tween()
-	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.9, 0.0, 0.6)
+	tw.tween_method(func(k: float): if _mat: _mat.set_shader_parameter("flash", k), 0.21, 0.0, 0.31)
 	# done: the gem rises and turns its table to the player (_process), rays behind it
 	for n in _holder.get_children():
 		if n != _spin: (n as Node3D).visible = false
@@ -1521,79 +2034,119 @@ func _finish(cracked: bool) -> void:
 	Sfx.buzz(120)
 	_bar.visible = false
 	_chips_c.visible = false
-	_diag.queue_redraw()
+	_diag.hide()
+	var pull := create_tween().set_parallel()
+	if not _ledger: pull.tween_method(_arch, 1.0, 0.0, 0.34)
+	pull.tween_property(_drawer,"position:y",_vs().y - TRAY_RESULT,0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_flow_l.text = ""
-	_hint.text = ""
-	_say.text = ""
-	_group_l.text = "The stone cracked — finished as it is" if cracked else "The gem is cut"
-	_step_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
-	var vs := _root.get_viewport_rect().size
-	var y := vs.y * 0.6
-	# a dark plate under the result, over the bench
-	var fp := Panel.new()
-	var fps := StyleBoxFlat.new()
-	fps.bg_color = Color(0.04, 0.04, 0.05, 0.86)
-	fps.border_color = Color(0.62, 0.48, 0.26, 0.9)
-	fps.set_border_width_all(2)
-	fps.set_corner_radius_all(14)
-	fp.add_theme_stylebox_override("panel", fps)
-	fp.position = Vector2(24, y)
-	fp.size = Vector2(vs.x - 48, vs.y - y - 20)
-	fp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(fp)
-	if _pill: _pill.visible = false
-	_root.move_child(_group_l, -1)
-	_root.move_child(_flow_l, -1)
-	_group_l.position.y = y + 12
-	_flow_l.position.y = y + 36
-	_flow_l.text = "%s ct · %s" % [str(float(stone.ct)), String(Stones.condition(int(stone.integ))[1])]
-	# the grade, stamped: the awards' seal with the letter on it
+	_hint.hide()
+	_group_l.text = "Stone cracked" if cracked else "%s cut" % GemCuts.info(_cut)[1]
+	_show_appraisal(g, old, pull)
+
+func _draw_grade(seal: Control, grade: String) -> void:
+	var c := seal.size * 0.5
+	var ink := Color("#972e1c") if _ledger else Color(GRADE_COL[grade])
+	if not _ledger:
+		seal.draw_circle(c,43,Color("#051318"),true,-1,true)
+		for i in 64:
+			var dir := Vector2.from_angle(TAU*i/64)
+			seal.draw_line(c+dir*40,c+dir*46,Color(ink,0.42),0.7,true)
+		for i in 16:
+			var d := Vector2.from_angle(TAU*i/16)
+			var n := d.orthogonal()
+			var peak := c + d*(54 if i%2 == 0 else 46)
+			var base := c + d*37
+			var tint := ink.lerp(Color("#fff2c9"), 0.46+0.38*d.dot(Vector2(-0.75,-0.65)))
+			seal.draw_colored_polygon(PackedVector2Array([peak,base+n*8,base]),tint)
+			seal.draw_colored_polygon(PackedVector2Array([peak,base,base-n*8]),ink.darkened(0.48))
+	else:
+		seal.draw_arc(c,49,0,TAU,92,ink,2.4,true)
+		seal.draw_arc(c,45,0,TAU,92,ink,0.9,true)
+		for i in 50:
+			var a := Vector2.from_angle(TAU*i/50)
+			seal.draw_line(c+a*40,c+a*44,ink,0.9,true)
+	for r in [35,38]:
+		seal.draw_arc(c,r,0,TAU,96,ink,1.2,true)
+	seal.draw_string(UI.display, Vector2(0,37),"GRADE",HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,10,ink)
+	seal.draw_string(BOOK, Vector2(0,78),grade,HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,48,ink)
+
+func _draw_appraisal(page: Control, perfect: int) -> void:
+	var w := page.size.x
+	if _ledger:
+		for y in [78, 206]:
+			page.draw_line(Vector2(24,y),Vector2(w-24,y),RUSSET,1.1,true)
+		var tally := [perfect, _scores.size()-perfect-_chips, _chips]
+		for i in 3:
+			var y := 115 + i*32
+			page.draw_string(UI.body,Vector2(w*0.46,y),["Perfect","Good","Chips"][i],HORIZONTAL_ALIGNMENT_LEFT,110,16,PAPER_INK)
+			page.draw_string(UI.display,Vector2(w-99,y),str(tally[i]),HORIZONTAL_ALIGNMENT_RIGHT,56,17,PAPER_INK)
+			if i != 2: page.draw_line(Vector2(w*0.46,y+8),Vector2(w-41,y+8),Color(RUSSET,0.42),0.9,true)
+		return
+	var c := Vector2(w*0.5,79)
+	for sign_x in [-1,1]:
+		var arm: Vector2 = Vector2.RIGHT * sign_x
+		for i in 3:
+			var p := c + Vector2(0,(i-1)*5)
+			page.draw_line(p + arm * 65, p + arm * (140 if i == 1 else 112),Color("#8d7048"),1.0,true)
+		_star(page,c+arm*125,arm,7,GILT)
+	var line := "%d perfect    ·    %d good    ·    %d %s" % [perfect, _scores.size()-perfect-_chips, _chips, "chip" if _chips == 1 else "chips"]
+	page.draw_string(UI.body,Vector2(0,211),line,HORIZONTAL_ALIGNMENT_CENTER,w,14,Kit.CREAM)
+
+func _show_appraisal(g: String, old: int, pull: Tween) -> void:
+	var vs := _vs()
+	var y := vs.y - TRAY_RESULT
+	_step_l.hide()
+	_group_l.position.y = y + (19 if _ledger else 135)
+	_group_l.add_theme_font_override("font",BOOK)
+	_group_l.add_theme_font_size_override("font_size",25)
+	_group_l.size.y = 33
+	_flow_l.position.y = y + (50 if _ledger else 166)
+	_flow_l.add_theme_color_override("font_color", _ink())
+	_flow_l.add_theme_constant_override("outline_size",0)
+	_flow_l.text = "%s ct   ·   %s" % [str(float(stone.ct)),String(Stones.condition(int(stone.integ))[1])]
+	var page := Control.new()
+	page.draw.connect(_draw_appraisal.bind(page,_scores.count(1.0)))
+	page.position.y = y
+	page.size = Vector2(vs.x,TRAY_RESULT)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(page)
 	var seal := Control.new()
-	seal.size = Vector2(110, 110)
-	seal.pivot_offset = Vector2(55, 55)
-	seal.position = Vector2(vs.x * 0.5 - 55, y + 64)
+	seal.size = Vector2(110,110)
+	seal.pivot_offset = seal.size*0.5
+	seal.position = Vector2(vs.x*(0.253 if _ledger else 0.5), y+(142 if _ledger else 79))-seal.pivot_offset
 	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var st := TextureRect.new()
-	st.texture = load("res://assets/awards/seal.png")
-	st.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	st.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	st.size = seal.size
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seal.add_child(st)
-	var gl := Kit.label(g, 54, UI.display, GRADE_COL[g])
-	gl.add_theme_constant_override("outline_size", 10)
-	gl.add_theme_color_override("font_outline_color", Color(0.1, 0.04, 0.02, 0.9))
-	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	gl.size = seal.size
-	seal.add_child(gl)
-	seal.scale = Vector2.ONE * 2.4
-	seal.rotation = -0.7
+	seal.draw.connect(_draw_grade.bind(seal,g))
+	seal.scale = Vector2.ONE*(1.28 if _ledger else 1.14)
+	seal.rotation = -0.38
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
-	var val := _line(y + 176, 18, Kit.CREAM)
-	val.add_theme_font_override("font", UI.display)
+	var val := _engraved(y + 221,21,true)
+	val.add_theme_font_override("font",UI.display)
 	val.text = UI.coins(old)
+	for element: Control in [page,_group_l,_flow_l,val]:
+		element.modulate.a = 0.0
+		var lag := 0.63 if element == _group_l and not _ledger else 0.35
+		pull.tween_property(element,"modulate:a",1.0,0.29).set_delay(lag)
 	await get_tree().create_timer(0.5).timeout
 	var stw := seal.create_tween().set_parallel()
 	stw.tween_property(seal, "modulate:a", 1.0, 0.1)
 	stw.tween_property(seal, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	stw.tween_property(seal, "rotation", -0.18, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	stw.tween_property(seal, "rotation", -0.14 if _ledger else 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await stw.finished
 	Sfx.play("build")
 	Sfx.buzz(40)
 	_shake = 0.5
+	var gleam := seal.create_tween()
+	gleam.tween_property(seal,"scale",Vector2.ONE*0.94,0.062)
+	gleam.tween_property(seal,"scale",Vector2.ONE,0.12).set_trans(Tween.TRANS_BACK)
 	# the price runs up (or down) to what it is now
 	var now := int(stone.value)
 	var vt := create_tween()
 	vt.tween_method(func(v: float): if is_instance_valid(val): val.text = "%s  →  %s" % [UI.coins(old), UI.coins(roundi(v))], float(old), float(now), 1.0)
 	Sfx.play("coin")
-	var b := Ov.btn("Great" if g in ["S", "A"] else "Done", "green", func():
+	var b := _action("View stone", func():
 		done.emit(true)
 		queue_free())
-	b.position = Vector2(vs.x * 0.5 - 90, vs.y - 78)
-	b.size = Vector2(180, 50)
-	_root.add_child(b)
 	if auto >= 0.0:
 		await get_tree().create_timer(3.0).timeout
 		if is_instance_valid(b): b.pressed.emit()
@@ -1613,6 +2166,7 @@ func _apply_cut(id: String) -> void:
 	_planes.clear()
 	for p: Vector4 in d.planes: _planes.append(GemCuts.moved(p, f.basis, f.s, CENTRE))
 	_groups = d.groups
+	_reshape()
 	_local_faces = GemCuts.faces(d.planes)
 	_gpts = GemCuts.points(GemCuts.faces(_planes))
 	_total = 0
@@ -1621,7 +2175,12 @@ func _apply_cut(id: String) -> void:
 	for k in _tiles: (_tiles[k] as Control).queue_redraw()
 	if _desc:
 		var inf := GemCuts.info(id)
-		_desc.text = String(inf[4])
+		var captions := {"rose":"Flat base, domed crown. Quick and forgiving.",
+			"brilliant":"Round, all fire. The classic.", "oval":"Keeps more of a long crystal.",
+			"emerald":"Long, straight facets need a steady hand.",
+			"princess":"Sharp corners chip easily.", "pear":"Take care at the tip of the drop."}
+		_desc.text = captions.get(id, String(inf[4]))
+		if _choice: _choice.text = "%s  ·  %d steps  ·  %s" % [inf[1], _total, ["Easy", "Medium", "Hard"][int(inf[2])-1]]
 	_push_planes()
 
 ## the carats a cut keeps of this rough (its volume in it against the round brilliant's at size 1)
@@ -1629,116 +2188,219 @@ func _carats(id: String, q := 1.0, cracked := false) -> float:
 	var base := clampf(float(stone.get("g", 100)) * 0.1, 1.5, 250.0)
 	return snappedf(base * float(_fits[id].keep) * (0.75 + 0.25 * q) * (0.7 if cracked else 1.0), 0.1)
 
+## A single still life of all six cuts. Render once, in the stone's actual
+## colours, then sample each cell on its tile without six running cameras.
+const CELL := Vector2(76,54)
+const GRID_COLS := 3
+var _catalog: SubViewport
+var _cells := {}
+
+func _showcase() -> void:
+	var rows := ceili(float(GemCuts.LIST.size()) / GRID_COLS)
+	var span := CELL * Vector2(GRID_COLS,rows)
+	_catalog = SubViewport.new()
+	_catalog.own_world_3d = true
+	_catalog.transparent_bg = true
+	var density := clampi(roundi(_dens),1,3)
+	_catalog.msaa_3d = Viewport.MSAA_4X
+	_catalog.size = Vector2i(span) * density
+	_catalog.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_root.add_child(_catalog)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.position.z = 100
+	cam.size = span.y
+	cam.environment = Environment.new()
+	cam.environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_catalog.add_child(cam)
+	for i in GemCuts.LIST.size():
+		var id: String = GemCuts.LIST[i][0]
+		var planes: Array[Vector4] = GemCuts.make(id).planes
+		var fs := GemCuts.shave([],planes)
+		var kinds := PackedFloat32Array()
+		kinds.resize(planes.size())
+		kinds.fill(1.0)
+		var stonelet := MeshInstance3D.new()
+		var mat := _mat.duplicate() as ShaderMaterial
+		mat.set_shader_parameter("display", 1.0)
+		GemCuts.set_shell(mat, fs, planes, kinds)
+		stonelet.mesh = GemCuts.surface(fs,planes,kinds)
+		stonelet.material_override = mat
+		var cell := Vector2(i % GRID_COLS, floori(float(i)/GRID_COLS)) * CELL
+		_cells[id] = Rect2(cell * density, CELL * density)
+		var rect := Rect2()
+		var pose := Basis(Vector3.RIGHT, 1.42)
+		for p in GemCuts.points(fs):
+			var q := pose * p
+			rect = rect.expand(Vector2(q.x,q.y))
+		var scale_k := minf(68.0/rect.size.x,46.0/rect.size.y)
+		stonelet.basis = pose.scaled(Vector3.ONE * scale_k)
+		var pos := (cell + (CELL-span)*0.5) * Vector2(1,-1) - rect.get_center()*scale_k
+		stonelet.position = Vector3(pos.x,pos.y,0)
+		_catalog.add_child(stonelet)
+
+
+func _bare_button() -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	return b
+
+func _action(caption: String, on_press: Callable) -> Button:
+	var b := _bare_button()
+	b.size = Vector2(214,49)
+	b.position = Vector2((_vs().x-b.size.x)*0.5,_vs().y-82)
+	b.pressed.connect(on_press)
+	b.draw.connect(func():
+		var w := b.size.x
+		var h := b.size.y
+		var k := 6 if _ledger else 12
+		var oct := PackedVector2Array([Vector2(k,0), Vector2(w-k,0), Vector2(w,k), Vector2(w,h-k),
+			Vector2(w-k,h), Vector2(k,h), Vector2(0,h-k), Vector2(0,k)])
+		var top := Color("#216563") if _ledger else Color("#ffde97")
+		var base := Color("#083d43") if _ledger else Color("#c38643")
+		if b.button_pressed:
+			top = top.darkened(0.22)
+			base = base.darkened(0.17)
+		b.draw_polygon(oct,PackedColorArray([top,top,top,base,base,base,base,top]))
+		b.draw_polyline(oct+PackedVector2Array([oct[0]]),Color("#442414") if _ledger else GILT,1.3,true)
+		var ink := Color("#fff1c8") if _ledger else Color("#2d170c")
+		var inset := PackedVector2Array()
+		for q in oct:
+			inset.append(q+(b.size*0.5-q)*Vector2(0.041,0.158))
+		b.draw_polyline(inset+PackedVector2Array([inset[0]]),Color(ink,0.5),0.9,true)
+		for x in [22,w-22]:
+			var p := Vector2(x,h*0.5)
+			b.draw_colored_polygon(PackedVector2Array([p+Vector2.UP*5,p+Vector2.RIGHT*3,p+Vector2.DOWN*5,p+Vector2.LEFT*3]),Color(ink,0.75))
+		b.draw_string(UI.display, Vector2(0,31),caption,HORIZONTAL_ALIGNMENT_CENTER,w,18,ink)
+	)
+	b.button_down.connect(b.queue_redraw)
+	b.button_up.connect(b.queue_redraw)
+	_root.add_child(b)
+	return b
+
 func _build_choose() -> void:
-	var vs := _root.get_viewport_rect().size
+	_showcase()
+	var vs := _vs()
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	grid.position = Vector2((vs.x - 3 * 112 - 16) * 0.5, 124)
+	grid.columns = 1 if _ledger else GRID_COLS
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 0 if _ledger else 4)
+	grid.position = Vector2(20, vs.y - (374 if _ledger else 353))
 	_root.add_child(grid)
 	_choose_ui.append(grid)
-	for c in GemCuts.LIST:
-		var id: String = c[0]
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(112, 104)
-		b.focus_mode = Control.FOCUS_NONE
-		for st in ["normal", "hover", "pressed", "focus", "disabled"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		b.draw.connect(_draw_tile.bind(b, id))
+	for cut in GemCuts.LIST:
+		var id: String = cut[0]
+		var b := _bare_button()
+		b.custom_minimum_size = Vector2(vs.x-40,44) if _ledger else Vector2(floorf((vs.x-44)/3),108)
+		var steps := 0
+		for group in GemCuts.make(id).groups: steps += group[1].size()
+		b.draw.connect(_draw_tile.bind(b, id, steps))
 		b.pressed.connect(func():
 			Sfx.play("click")
 			_apply_cut(id))
 		grid.add_child(b)
 		_tiles[id] = b
-	# what the chosen cut is, and the button to begin
-	var back := Panel.new()
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color(0.04, 0.04, 0.05, 0.82)
-	bs.border_color = Color(0.62, 0.48, 0.26, 0.9)
-	bs.set_border_width_all(2)
-	bs.set_corner_radius_all(12)
-	back.add_theme_stylebox_override("panel", bs)
-	back.position = Vector2(24, vs.y - 118)
-	back.size = Vector2(vs.x - 48, 108)
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(back)
-	_choose_ui.append(back)
-	_desc = _line(vs.y - 112, 12, Kit.CREAM)
+	if _ledger:
+		grid.draw.connect(_ledger_head.bind(grid))
+	else:
+		_choice = _engraved(vs.y - 388, 16, true)
+		_choice.add_theme_font_override("font", UI.display)
+		_choose_ui.append(_choice)
+	_desc = _engraved(vs.y - (111 if _ledger else 128), 12 if _ledger else 13)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.position.x = 40
-	_desc.size = Vector2(vs.x - 80, 34)
+	_desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_desc.position.x = 24
+	_desc.size = Vector2(vs.x - 48, 30 if _ledger else 38)
+	if _ledger: _desc.add_theme_constant_override("line_spacing",-3)
 	_choose_ui.append(_desc)
-	var go := Ov.btn("Cut", "green", _start_cutting)
-	go.position = Vector2(vs.x * 0.5 - 80, vs.y - 66)
-	go.size = Vector2(160, 46)
-	_root.add_child(go)
-	_choose_ui.append(go)
-	var tip := _line(vs.y - 146, 11, Kit.CREAM)
-	tip.text = "Drag to turn the rough · the white line: the cut in it"
+	_choose_ui.append(_action("Start cutting", _start_cutting))
+	var tip := _line(vs.y - 442, 12, Kit.CREAM)
+	tip.text = "Drag to turn the rough   ·   Outline shows the cut"
 	_choose_ui.append(tip)
 
-## a tile: the cut's outline from above (its table inside), its name, the carats it keeps of this rough, its
-## difficulty, and its price against the brilliant
-func _draw_tile(b: Button, id: String) -> void:
+func _ledger_head(grid: GridContainer) -> void:
+	var w := grid.size.x
+	var ink := Color("#753822")
+	for entry in [[0.10,"CUT"],[0.47,"CARATS"],[0.64,"VALUE"],[0.79,"STEPS"],[0.93,"LEVEL"]]:
+		grid.draw_string(UI.display,Vector2(w*entry[0]-30,-8),entry[1],HORIZONTAL_ALIGNMENT_CENTER,60,10,ink)
+	grid.draw_line(Vector2(0,-2),Vector2(w,-2),ink,1.2,true)
+	for x in [0.375,0.56,0.718,0.86]:
+		grid.draw_line(Vector2(w*x,-19),Vector2(w*x,grid.size.y),Color(ink,0.38),0.8,true)
+
+func _draw_tile(b: Button, id: String, steps: int) -> void:
 	var on := id == _cut
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.05, 0.06, 0.86) if not on else Color(0.12, 0.1, 0.06, 0.92)
-	st.border_color = Color(0.95, 0.78, 0.45) if on else Color(0.55, 0.43, 0.25, 0.8)
-	st.set_border_width_all(3 if on else 1)
-	st.set_corner_radius_all(10)
-	b.draw_style_box(st, Rect2(Vector2.ZERO, b.size))
-	var fs := GemCuts.faces(GemCuts.make(id).planes)
-	var pts := PackedVector2Array()
-	var reach := 0.01
-	for f: PackedVector3Array in fs:
-		for p in f:
-			pts.append(Vector2(p.x, p.z))
-			reach = maxf(reach, Vector2(p.x, p.z).length())
-	var hull := Geometry2D.convex_hull(pts)
-	var c := Vector2(b.size.x * 0.5, 34)
-	var k := 22.0 / reach
-	var gem := _gem_col()
-	var poly := PackedVector2Array()
-	for p in hull: poly.append(c + p * k)
-	if poly.size() >= 3:
-		b.draw_colored_polygon(poly, Color(gem.lightened(0.1), 0.85))
-		# the crown's facets as lines (faces facing up)
-		for f: PackedVector3Array in fs:
-			if f.size() < 3: continue
-			var n := (f[1] - f[0]).cross(f[2] - f[0])
-			if absf(n.normalized().y) < 0.1: continue
-			var line := PackedVector2Array()
-			for p in f: line.append(c + Vector2(p.x, p.z) * k)
-			line.append(line[0])
-			b.draw_polyline(line, Color(0.25, 0.2, 0.15, 0.55), 1.0, true)
-		b.draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0.95, 0.8, 0.5), 1.5, true)
+	var w := b.size.x
+	var h := b.size.y
 	var inf := GemCuts.info(id)
-	b.draw_string(UI.display, Vector2(0, 72), String(inf[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 13, Kit.AMBER if on else Kit.CREAM)
-	b.draw_string(UI.body, Vector2(0, 88), "%s ct · ×%s" % [str(_carats(id)), str(inf[3])], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 11, Kit.CREAM)
+	var gem := _gem_col()
+	var name_cut := String(inf[1])
+	var weight := str(_carats(id))
+	var price := "×%s" % str(inf[3])
+	var level := int(inf[2])
+	if _ledger:
+		var ink := Color("#fff4d8") if on else PAPER_INK
+		if on:
+			b.draw_rect(Rect2(0,1,w,h-2),Color("#123e41f2"))
+			b.draw_rect(Rect2(0,1,3,h-2),Color("#983d23"))
+		b.draw_line(Vector2(0,h),Vector2(w,h),Color("#763b226b"),0.84,true)
+		b.draw_texture_rect_region(_catalog.get_texture(),Rect2(Vector2(3,5),CELL*0.61),_cells[id])
+		b.draw_string(BOOK,Vector2(50,28), name_cut,HORIZONTAL_ALIGNMENT_LEFT,w*0.37-49,17,ink)
+		for entry in [[0.47,weight],[0.64,price],[0.79,str(steps)]]:
+			b.draw_string(UI.display if on else UI.body,Vector2(w*entry[0]-28,27),entry[1],HORIZONTAL_ALIGNMENT_CENTER,56,14,ink)
+		b.draw_string(UI.body,Vector2(w*0.93-27,26),["Easy","Medium","Hard"][level-1],HORIZONTAL_ALIGNMENT_CENTER,54,11,ink)
+		return
+	var c := Vector2(w*0.5,32)
+	if on:
+		b.draw_style_box(_inset(Color("#05191eaa"), Color("#bc9252"), 10),Rect2(3,0,w-6,h))
+		for side in [-1,1]:
+			var p := c+Vector2(side*(w*0.5-4),20)
+			_star(b,p,Vector2.DOWN,6,GILT)
+		b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(54,44),Vector2(108,88)),false,Color(gem,0.51))
+	b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(44,8),Vector2(88,44)),false,Color(0,0,0,0.94))
+	b.draw_texture_rect_region(_catalog.get_texture(),Rect2(c - CELL*0.5,CELL),_cells[id])
+	if on: _star(b,c+Vector2(-16,-16),Vector2.from_angle(0.18),8.0,Color("#fff6dc"))
+	b.draw_string(BOOK,Vector2(0,74),name_cut,HORIZONTAL_ALIGNMENT_CENTER,w,19,GILT if on else Kit.CREAM)
+	b.draw_string(UI.body,Vector2(0,91),"%s ct · %s" % [weight,price],HORIZONTAL_ALIGNMENT_CENTER,w,12,Color("#d3e2d9"))
 	for i in 3:
-		var dc := Vector2(b.size.x * 0.5 - 12 + i * 12, 97)
-		b.draw_circle(dc, 3.2, Color(1.0, 0.55, 0.3) if i < int(inf[2]) else Color(0.3, 0.28, 0.26))
+		var dc := Vector2(w*0.5-10+i*10,99)
+		var pt := PackedVector2Array([dc+Vector2.UP*2.7,dc+Vector2.RIGHT*2.7,dc+Vector2.DOWN*2.7,dc+Vector2.LEFT*2.7])
+		b.draw_colored_polygon(pt,GILT if i < level else Color("#496665"))
+
+func _arch(k: float) -> void:
+	_case_mat.set_shader_parameter("arch", k)
 
 func _set_mode(choosing: bool) -> void:
 	_choosing = choosing
 	for c in _choose_ui: if is_instance_valid(c): c.visible = choosing
 	for c in _cut_ui: if is_instance_valid(c): c.visible = not choosing
-	_hint.visible = not choosing
-	# (choosing: the header plate only round the name; cutting: the facet map under it too)
-	if _plate: _plate.size.y = 78.0 if choosing else 160.0
+	if not choosing:
+		var enter := create_tween().set_parallel()
+		if not _ledger:
+			enter.tween_method(_arch, 0.0, 1.0, 0.4)
+		enter.tween_property(_drawer, "position:y", _vs().y - (TRAY_WORK if _ledger else DIAL_HEIGHT), 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		for c in _cut_ui:
+			c.modulate.a = 0
+			enter.tween_property(c, "modulate:a", 1.0, 0.18).set_delay(0.28)
 	_push_planes()
 
-## the cut chosen: the camera closes in on the wheel (the painted workshop grows with it), and the cut begins
+## Close in on the wheel and begin the cut.
 func _start_cutting() -> void:
 	if not _choosing: return
 	Sfx.play("click")
 	_set_mode(false)
+	_catalog.queue_free()
 	_spin.quaternion = Quaternion.IDENTITY
 	_goal = Quaternion.IDENTITY
 	var tw := create_tween()
 	var f0 := _frame_now()
+	if _vault: _cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS), CAM_POS)
 	var f1 := _frame_of(FRAME_CUT)
-	tw.tween_method(func(t: float) -> void: _set_frame(float(f0[0]) + (float(f1[0]) - float(f0[0])) * t, (f0[1] as Vector2).lerp(f1[1], t), (f0[2] as Vector2).lerp(f1[2], t)), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	# Interpolate one projected point, rather than both ends of a crop:
+	# the crystal no longer sweeps out of frame behind the gauge.
+	var start := (f0[2] as Vector2) + ((f1[1] as Vector2) - (f0[1] as Vector2)) * float(f0[0])
+	tw.tween_method(func(t: float) -> void: _set_frame(lerpf(f0[0], f1[0], t), f1[1], start.lerp(f1[2], t)), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_start_group(0)
 	_coach_tap.call_deferred()
 
@@ -1753,10 +2415,18 @@ func _vs() -> Vector2:
 
 ## the frame's points at zoom 1 (the stone's own point resolved: where the zoom-1 camera sees it)
 func _frame_of(f: Array) -> Array:
+	if f == FRAME_CHOOSE:
+		var mid := _vs()*0.5
+		var fit := clampf((_vs().y - 526.0) / 318.0, 0.45, _vs().x / 390.0)
+		return [fit * 844.0 / _vs().y, mid, Vector2(mid.x, _vs().y - 445.0 - 162.0 * fit)]
 	var p := f[1] as Vector2
 	if p == Vector2.ZERO:
 		p = _base_point(_holder.global_position)
-	return [float(f[0]), p, f[2] as Vector2]
+	var at: Vector2 = f[2]
+	if at == Vector2.ZERO:
+		at = Vector2(_vs().x * 0.5 - 31, _vs().y * 0.418)
+		if not _ledger: at = Vector2(_vs().x*0.5, _vs().y * 0.39)
+	return [float(f[0]), p, at]
 
 func _frame_now() -> Array:
 	return _fr
@@ -1768,8 +2438,7 @@ func _base_point(w: Vector3) -> Vector2:
 	var f := (vs.y * 0.5) / tan(deg_to_rad(25.0))
 	return Vector2(vs.x * 0.5 + f * t.x / -t.z, vs.y * 0.5 - f * t.y / -t.z)
 
-## zoom z, the zoom-1 point p shown at the screen point at: the camera's frustum narrowed and shifted (an off-axis
-## crop — no parallax with the painting) and the painting scaled and moved the same way
+## Shift the frustum to keep p framed at the requested screen position.
 func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	_zoom = z
 	_fr = [z, p, at]
@@ -1782,7 +2451,12 @@ func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	_cam.near = near
 	_cam.size = h1 / z
 	_cam.frustum_offset = Vector2((c.x - vs.x * 0.5) * k, -(c.y - vs.y * 0.5) * k)
-	if _bgt:
+	if _room:
+		var focus := smoothstep(1.0, float(FRAME_CUT[0]), z)
+		_room.set_shader_parameter("focus", focus)
+		if not _vault: _room.set_shader_parameter("height_ratio", (vs.y - TRAY_WORK) / lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus))
+	elif _bgt:
+		(_bgt.material as ShaderMaterial).set_shader_parameter("focus", smoothstep(1.0,3.8,z))
 		_bgt.pivot_offset = Vector2.ZERO
 		_bgt.scale = Vector2.ONE * z
 		_bgt.position = at - p * z
