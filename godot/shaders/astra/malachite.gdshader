@@ -111,6 +111,18 @@ void fragment() {
         flow = min(arc,lat+0.39)+0.14*p.z+0.009*tooth;
         ring = flow*scale_b*0.81+phase;
         silk = vec2(q.x+0.65*q.z,flow);
+    } else if (habit==1 || habit==6) {
+        float twist = q.y*6.8+COLOR.a*4.1;
+        float edge = 0.18*q.x+0.29*q.z;
+        float layer = q.y+0.034*sin(twist+q.x*1.8-1.3*q.z)+0.032*edge;
+        float tube = length(q.xz)+0.21*q.y;
+        flow = 0.78*layer+0.34*tube+0.083*warp.x+0.014*tooth;
+        if (habit==6) flow = 0.47*layer+0.74*tube+0.093*warp.x+0.011*frost;
+        ring = flow*0.41+COLOR.r*1.31+phase;
+        weight = mix(0.52,0.97,buff);
+        bend = 0.08;
+        silk = vec2(q.x*0.67+q.z*0.47+0.031*warp.y,q.y*1.92);
+        peel = raw*0.16;
     } else {
         float rise = q.y+0.18*q.x-0.30*q.z;
         float distance_v = length(vec3(q.x+0.31,q.y+0.58,q.z-0.69));

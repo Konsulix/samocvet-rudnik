@@ -203,3 +203,118 @@ func sawn() -> void:
     var center := Vector3(-hand*f(0.0,0.12),h*0.65,-0.084)
     slab(center,Vector3(w,h,f(0.33,0.57)),turn)
     carpet(f(0.11,0.229),rng.randi_range(9,14),0.20,0.77)
+
+# A succession of outward and inward rings closes around either a rounded
+# cap or the inside of a broken conduit. No transparent hole in the cap.
+func _stalagmite(foot: Vector3, axis: Vector3, height: float, radius: float, sides: int,
+        bore: bool, shock: float) -> Vector3:
+    var phase := f(0,TAU)
+    var bias := f(0.13,0.82)
+    var salt := rng.randf()
+    var vector := Basis(Quaternion(Vector3.UP,axis.normalized()))
+    var curve := f(-0.49,0.49)
+    var wind := f(-0.21,0.31)
+    var flutes := rng.randi_range(4,8)
+    var bulb := f(0.76,1.19)
+    var taper := f(0.19,0.49)
+    var broken := shock>0.24 or (not bore and salt<0.24)
+    var aspect := f(0.78,1.09)
+    var course := maxi(11,roundi(height/radius*4.4))
+    course=mini(37,course)
+    # The cap and lip become shallower as a fracture cuts down the side.
+    height*=1.0-shock*f(0.15,0.37)
+    var taper_end := 1.0-taper
+    var lip := f(-0.54,0.32)
+    var tip := foot
+    var score := -INF
+    var previous := PackedInt32Array()
+    var closure := PackedVector2Array()
+    if bore:
+        closure=PackedVector2Array([Vector2(1.0,0.09),Vector2(0.94,0.132),Vector2(0.69,0.16),
+                Vector2(0.595,0.10),Vector2(0.56,-0.05),Vector2(0.47,-0.67),
+                Vector2(0.34,-1.23),Vector2(0.16,-1.47),Vector2(0.0,-1.53)])
+    elif broken:
+        closure=PackedVector2Array([Vector2(0.98,0.08),Vector2(0.89,0.12),Vector2(0.62,0.13),
+                Vector2(0.25,0.11),Vector2(0.0,0.17)])
+    else:
+        for i in 8:
+            var a := PI*0.5*(i+1)/8.0
+            closure.append(Vector2(cos(a),sin(a)*0.81))
+    for j in course+1+closure.size():
+        var ring := PackedInt32Array()
+        var t := clampf((j-1.0)/(course-1),0.0,1.0)
+        var collar := maxf(0.0,1.0-2.8*t)
+        var spread := (1.0-0.7*taper*t if bore else 1.0-taper*t)
+        var rise := height*t-radius*0.34*(1.0-t)
+        var edge := j-course
+        var cap := Vector2(1.0,0)
+        if edge>0:
+            cap=closure[edge-1]
+            rise+=cap.y*radius*taper_end
+        var crown := smoothstep(0.56,0.98,t)
+        var profile := spread*(1.0+collar*0.41)*(1.0+0.078*sin(14.5*t+phase)+0.029*cos(31.3*t))
+        profile*=1.0+(0.36 if bore else bulb-1.0)*crown
+        var pole := j==0 or edge==closure.size()
+        if j==0: rise-=radius*0.11
+        for i in (1 if pole else sides):
+            var a := TAU*i/sides
+            var wave := sin(flutes*a+phase+t*1.35)
+            var twist := 0.26*sin(3.0*a-t+phase)+0.18*cos(9.0*a+t)
+            var flute := 1.0+0.091*wave+0.29*twist
+            var radial := 0.0 if pole else profile*flute*cap.x
+            var q := Vector3(cos(a)*radial,t,sin(a)*radial)
+            var noise := grit.get_noise_3dv(Vector3(q.x,2.4*t+salt,q.z))
+            q.x*=1.0+0.083*noise
+            q.z*=1.0+0.083*noise
+            var chip := smoothstep(0.0,0.62,shock)*smoothstep(0.52,0.92,t)
+            var hit := pow(maxf(0.0,sin(a+0.39*hand)),6.0)
+            var lost := shock*hit*minf(1.0,cap.x*1.9)
+            var y := rise+radius*(q.x*lip-q.z*(0.62 if bore else 0.24)+twist*cap.x*0.47-0.63*lost)*crown
+            y+=noise*radius*(0.068+0.23*chip)
+            q.y=y/height
+            var shift := Vector3(curve*sin(3.77*t),0,wind*sin(t*4.51))*radius
+            var position := foot+vector*(Vector3(q.x*radius,y,q.z*radius*aspect)+shift)
+            var finish := 0.24+0.32*salt+0.12*crown
+            var fresh := 0.0
+            if edge>0 and (broken or bore):
+                finish=0.63 if edge<5 else 0.11
+                fresh=(0.26+0.54*chip) if edge<5 else 0.0
+            if bore and edge>3: bias=clampf(bias,0.0,0.29)
+            ring.append(shell.vertex(position,Color(bias,finish,fresh,salt),q,Habit.BORE if bore else Habit.COLUMN))
+            var value := position.y+position.z*0.68
+            if value>score:
+                score=value
+                tip=position
+        shell.bridge(previous,ring)
+        previous=ring
+    shell.seal()
+    return tip
+
+func spires(hollow: bool) -> void:
+    var main := f(1.21,1.71)
+    var thick := f(0.215,0.317) if hollow else f(0.154,0.256)
+    var yaw := f(-0.19,0.19)
+    var separate := f(0.31,0.55)
+    var shift := f(0.059,0.279)
+    var count := rng.randi_range(3,5) if hollow else rng.randi_range(5,9)
+    for i in count:
+        var a := i*2.399963+yaw
+        var x := -hand*shift if i==0 else f(0.33,0.64)*cos(a)*hand
+        var z := -0.164 if i==0 else 0.31*sin(a)-0.055
+        var at := base(x,z)
+        var axis := Vector3(x*separate+yaw,1.0,z*0.47+f(-0.11,0.13))
+        if hollow: axis.z+=f(0.21,0.34)
+        var r := thick if i==0 else thick*f(0.51,0.89)
+        var high := main if i==0 else main*f(0.31,0.79)*(0.94-z*0.45)
+        var tip := _stalagmite(at,axis,high,r,36 if i==0 else 27,hollow,injury*f(0.56,1.00))
+        if i==0: focus=tip
+        kidney(at,r*1.17,f(0.71,1.21),16,rng.randi_range(2,6))
+        if not hollow:
+            for j in rng.randi_range(1,3):
+                var angle := a+2.4*j
+                var delta := Vector3(cos(angle),0,sin(angle))
+                var offset := delta*r*f(0.51,0.95)
+                var root := at+offset+axis*high*f(0.0,0.27)
+                _stalagmite(root,axis+delta*f(0.04,0.21),high*f(0.25,0.69),
+                        r*f(0.27,0.63),13,false,injury*rng.randf())
+    carpet(f(0.158,0.232),rng.randi_range(15,23),0.21,0.70)

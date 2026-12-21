@@ -5,6 +5,7 @@ extends RefCounted
 const TITLE := "Malachite"
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Tufts := preload("res://scripts/astra/common/tufts.gd")
 const Field := preload("res://scripts/astra/gold_field.gd")
 const Bed := preload("res://scripts/astra/malachite_bed.gd")
@@ -25,8 +26,11 @@ static func roll(seed_v: int) -> Dictionary:
     if u<0.155: form="eyes"
     elif u<0.255: form="bull"
     elif u<0.335: form="river"
+    elif u>=0.53 and u<0.666: form="spires"
     elif u>=0.666: form="orb"
+    if Atypical.choose(u,0.791,0.062,[1],0)==1: form="pipes"
     var chips := {}
+    if form=="pipes": chips[Atypical.KEY]=Atypical.LABEL
     var hue := rng.randf()
     var palette := 0
     if hue<0.13:
@@ -93,6 +97,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     match recipe.form:
         "orb": growth.orb()
         "crust": growth.crust()
+        "spires","pipes": growth.spires(recipe.form=="pipes")
         _: growth.sawn()
     var body := growth.shell
     var sites := Sites.new(bed,body)
