@@ -30,6 +30,6 @@ keeping its margins. Check the biggest crystals of each species.
 
 ## 5 (added): anomaly falls too often
 By 1500 seeds per species: garnet 8.0%, gold 7.8%, pyrite 7.6%, smoky 7.2%, fluorite 6.3%, quartz 5.5%,
-alexandrite 4.5%, calcite 4.4%, amethyst2 2.1%. The owner finds it far too common. Make it **about 1.5% on every
-species** (our own genome gives it 3%; yours should be rarer). One shared place if you can, without shifting the
-random streams of the other genes (thin it with its own roll). Report the new shares on the same 1500 seeds.
+alexandrite 4.5%, calcite 4.4%, amethyst2 2.1%. The owner's rule: **no more than 5% on any species** — thin those
+above 5% down to 5%; leave those below as they are. One shared place if you can, without shifting the random
+streams of the other genes (thin it with its own roll). Report the new shares on the same 1500 seeds.
