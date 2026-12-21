@@ -14,12 +14,12 @@ func instrument() -> void:
     plants=GDScript.new()
     var path := "res://scripts/astra/life_plants.gd"
     plants.source_code=FileAccess.get_file_as_string(path).replace(
-        "    triangles+=spent","    counts[kind+'_groups']=counts.get(kind+'_groups',0)+1\n    triangles+=spent")
+        "\n    triangles+=spent","\n    counts[kind+'_groups']=counts.get(kind+'_groups',0)+1\n    triangles+=spent")
     assert(plants.reload()==OK)
     plants.take_over_path(path)
     bridge=GDScript.new()
     bridge.source_code=FileAccess.get_file_as_string("res://scripts/astra/our_life.gd").replace(
-        "_chips(root, plants, sites)","root.set_meta('census',plants.counts)\n\t_chips(root, plants, sites)")
+        "_chips(root, plants, sites)","if 'fern_groups' in plants: plants.counts.fronds_groups=plants.fern_groups\n\troot.set_meta('census',plants.counts)\n\t_chips(root, plants, sites)")
     assert(bridge.reload()==OK)
 
 func cost(obj: Node) -> Vector2i:

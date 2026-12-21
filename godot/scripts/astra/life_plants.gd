@@ -59,7 +59,7 @@ var used: Array[Vector3] = []
 var rock_width := 1.0
 var rock_box := AABB()
 var span := 1.0
-const MIN_SIZE := {"flowers":0.073, "mushrooms":0.047, "fronds":0.095}
+const MIN_SIZE := {"flowers":0.073, "mushrooms":0.047}
 var counts := {}
 var moss: Moss
 var tips := []
@@ -103,17 +103,10 @@ func beds(patches: int, radius: float) -> Array:
             if n==14: break
     return out
 
-# The two fern scans have drooping tips as low as the rhizome. Reserve
-# the central root ball around their pivot, regardless of tilt. For stems
-# use the lower scan triangles, including those crossing the 15% cut.
+# Include all lower scan triangles crossing the 15% stem cut.
 func footprint(key: String, pose: Transform3D) -> PackedVector2Array:
     var points := PackedVector2Array([Vector2.ZERO])
-    if feet.has(key):
-        for v in pose*feet[key]: points.append(Vector2(v.x,v.z))
-    else:
-        var radius := 0.072*pose.basis.y.length()
-        for i in 16:
-            points.append(Vector2(pose.origin.x,pose.origin.z)+Vector2.from_angle(i*TAU/16)*radius)
+    for v in pose*feet[key]: points.append(Vector2(v.x,v.z))
     return Geometry2D.convex_hull(points)
 
 # Sort by visible space, then gather neighbours of the first successful
@@ -124,7 +117,7 @@ var limit := 0
 func candidates(kind: String, center: Vector3, back: bool) -> Array:
     var order: Array[Vector2] = []
     var close := center.is_finite()
-    var gap := span*(0.028 if kind=="fronds" else (0.033 if kind=="flowers" else 0.024))
+    var gap := span*(0.033 if kind=="flowers" else 0.024)
     for i in sites.size():
         var row: Array = sites[i]
         var p: Vector3 = row[0]
@@ -158,11 +151,11 @@ func candidates(kind: String, center: Vector3, back: bool) -> Array:
 # One rooted pose at a time. An overhanging crown needs neither a disk
 # the size of its leaves nor a horizontal bed. Its foot still needs both
 # a supported footprint and a buried point of the actual scan.
-func fit(row: Array, basis: Basis, key: String, bush: bool) -> Transform3D:
+func fit(row: Array, basis: Basis, key: String) -> Transform3D:
     var p: Vector3 = row[0]
     var n: Vector3 = row[1]
     var size := basis.y.length()
-    var offset := -n*size*(0.018 if bush else 0.058)
+    var offset := -n*size*0.058
     var pose := Transform3D(basis,offset)
     var foot := footprint(key,pose)
     var base := 0.0
@@ -202,8 +195,8 @@ func fit(row: Array, basis: Basis, key: String, bush: bool) -> Transform3D:
     var vertices: PackedVector3Array = hulls[key]
     for i in local.size():
         var v := vertices[i]
-        var root_vertex := v.length()<=0.07 if bush else v.y<0.035
-        var high := v.y>0.065 if bush else v.y>0.36
+        var root_vertex := v.y<0.035
+        var high := v.y>0.36
         if not high and (attached or not root_vertex): continue
         var at := (p+local[i])*ground_scale
         var hit := ground.intersect_segment(at+Vector3.UP*span*ground_scale,at)
@@ -211,15 +204,14 @@ func fit(row: Array, basis: Basis, key: String, bush: bool) -> Transform3D:
         if high:
             crown+=1
             if hit.is_empty(): clear+=1
-    if not attached or not clear or clear<crown*(0.72 if bush else 0.96): return FAILED
+    if not attached or not clear or clear<crown*0.96: return FAILED
     return Transform3D(basis,p+offset)
 
 const FAILED := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector3.ZERO)
 
 func place(options: Array, kind: String, key: String, b: Basis, length: float, j: int) -> Array:
-    var bush := kind=="fronds"
     var minimum: float = MIN_SIZE[kind]*span/length
-    var target := span*(0.225 if bush else (0.142 if kind=="flowers" else 0.101))/length
+    var target := span*(0.142 if kind=="flowers" else 0.101)/length
     if j>0: target*=0.74+0.16*fposmod(j*0.618,1.0)
     var size := clampf(b.y.length(),target*0.85,target*1.13)
     var spin := atan2(b.z.x,b.z.z)+j*2.39996
@@ -228,10 +220,10 @@ func place(options: Array, kind: String, key: String, b: Basis, length: float, j
         for row: Array in options:
             var p: Vector3 = row[0]
             var out := Vector3(p.x,0,p.z).normalized()
-            var up := Vector3.UP.lerp(row[1],0.74 if bush else 0.48)
-            up=(up+out*(0.34 if bush else 0.19)+0.13*b.y.normalized()).normalized()
+            var up := Vector3.UP.lerp(row[1],0.48)
+            up=(up+out*0.19+0.13*b.y.normalized()).normalized()
             var basis := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,spin+tries*2.39996)*scale_v
-            var xf := fit(row,basis,key,bush)
+            var xf := fit(row,basis,key)
             if xf!=FAILED: return [row,xf]
             tries+=1
     return []
@@ -239,13 +231,12 @@ func place(options: Array, kind: String, key: String, b: Basis, length: float, j
 # A grower's clump may only supply one scan. Reuse its mesh, tint and
 # animation on neighbouring real seats. Commit a patch only as a group.
 func finish(root: Node3D, first: int, kind: String, target: int) -> void:
-    var bush := kind=="fronds"
     var caps: Array[Transform3D] = []
     var halo: MultiMeshInstance3D
     var light: OmniLight3D
     var scans_in := []
     var batches := {}
-    var attr := "mmbuf" if bush else "ibuf"
+    var attr := "ibuf"
     for i in range(first,root.get_child_count()):
         var node := root.get_child(i)
         node.set_meta("our_life",true)
@@ -258,11 +249,10 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
             continue
         node.set_meta("gene",kind)
         var key := mm.mesh.resource_path.get_file().get_basename()
-        if bush: key="fern%d"%SpecPlants.meshes("fern").find(mm.mesh)
         var buf: PackedFloat32Array = node.get_meta(attr)
         var tris: int = mm.mesh.surface_get_array_index_len(0)/3
         var box := mm.mesh.get_aabb()
-        var length := box.get_longest_axis_size() if bush else box.size.y
+        var length := box.size.y
         batches[node]=[]
         for j in range(0,buf.size(),16):
             var b := Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),
@@ -273,16 +263,12 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
     var spent := 0
     var pool := candidates(kind,Vector3.INF,counts.get(kind,0)>0)
     var anchor := Vector3.INF
-    var rhizome := []
     var misses := 0
     for j in target:
         if scans_in.is_empty() or pool.is_empty(): break
         var scan: Array = scans_in[j%scans_in.size()]
         if spent+triangles+scan[4]>limit: break
         var result := place(pool,kind,scan[1],scan[2],scan[3],j)
-        # Fern scans may share a rhizome. Test every rotated leaf again.
-        if result.is_empty() and bush and not rhizome.is_empty():
-            result=place([rhizome],kind,scan[1],scan[2],scan[3],j)
         if result.is_empty():
             misses+=1
             if misses>=2: break
@@ -290,13 +276,11 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         var p: Vector3 = result[0][0]
         if group.is_empty():
             anchor=p
-            rhizome=result[0]
         var xf: Transform3D = result[1]
         group.append([scan,xf])
         used.append(p)
         spent+=scan[4]
         pool=candidates(kind,anchor,false)
-        if bush and pool.is_empty(): pool=[rhizome]
     if group.size()<2:
         used.resize(start)
         for i in range(root.get_child_count()-1,first-1,-1): root.get_child(i).free()
@@ -308,18 +292,17 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         var node: MultiMeshInstance3D = scan[0]
         var xf: Transform3D = entry[1]
         var color: Color = scan[5]
-        if not bush: color.a=fposmod(color.a+0.271*batches[node].size(),1.0)
+        color.a=fposmod(color.a+0.271*batches[node].size(),1.0)
         batches[node].append([xf,color])
         var vertices: PackedVector3Array = xf*hulls[scan[1]]
         var tip := vertices[0]
         for v in vertices:
             if v.y>tip.y: tip=v
         if not pins.has(kind): pins[kind]=tip
-        if not bush:
-            var site := [tip,Vector3.UP,kind,obstacles.size()]
-            if kind=="flowers" and Survey.enabled:
-                site.append({pose=xf,phase=color.a*40.0,mat=node.material_override})
-            tips.append(site)
+        var site := [tip,Vector3.UP,kind,obstacles.size()]
+        if kind=="flowers" and Survey.enabled:
+            site.append({pose=xf,phase=color.a*40.0,mat=node.material_override})
+        tips.append(site)
         if kind=="mushrooms": caps.append(xf)
         obstacles.append(xf*node.multimesh.mesh.get_aabb())
     for node: MultiMeshInstance3D in batches:
@@ -347,15 +330,144 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         halo.multimesh.buffer=buf
         light.position=caps[0]*Vector3(0,0.8,0)
 
+# The two original rosettes each have seven connected fronds. Baked
+# separately, they can turn outwards from a single supported rhizome.
+const FERN_PACK := preload("res://assets/astra/life/fern_blades.res")
+var fern_groups := 0
+
+func rim_sites(back: bool, side: float) -> Array:
+    var order: Array[Vector2] = []
+    var center := rock_box.get_center()
+    for i in sites.size():
+        var row: Array = sites[i]
+        if row[2]<span*0.006: continue
+        var p: Vector3 = row[0]
+        var d := span*0.35
+        for other in used: d=minf(d,p.distance_to(other))
+        if d<span*0.107: continue
+        var u := (p-center)/rock_width
+        var score := Vector2(u.x,u.z).length()*0.74+0.20*absf(u.x)+d/span
+        score+=u.x*side+u.z*(-0.82 if back else 0.72)+0.25*row[1].y+minf(0.042,row[2]/span)*5.5
+        order.append(Vector2(-score,i))
+    order.sort()
+    var pool := []
+    for pair in order:
+        var row: Array = sites[int(pair.y)]
+        var duplicate := false
+        for other: Array in pool:
+            if row[0].distance_to(other[0])<span*0.047:
+                duplicate=true
+                break
+        if not duplicate: pool.append(row)
+        if pool.size()==12: break
+    return pool
+
+func frond_pose(p: Vector3, blade: Dictionary, size: float, az: float, pitch: float, roll: float) -> Transform3D:
+    var rot := Basis(Vector3.UP,az)*Basis(Vector3.RIGHT,-pitch)*Basis(Vector3.BACK,roll)
+    var pose := Transform3D(rot*(size/blade.reach),Vector3.DOWN*span*0.007)
+    var local: PackedVector3Array = pose*blade.points
+    var projection := PackedVector2Array([Vector2(p.x,p.z)])
+    for v in local: projection.append(projection[0]+Vector2(v.x,v.z)*1.045)
+    if not field.fits(Geometry2D.convex_hull(projection),p,local,1.0): return FAILED
+    # The pivot is an actual buried stalk vertex. Test the bent distal
+    # half on the raised shelves too, letting free tips hang below Y=0.
+    var step := maxi(1,local.size()/12)
+    var tests := 0
+    var hidden := 0
+    for i in range(0,local.size(),step):
+        if local[i].length_squared()<size*size*0.16: continue
+        var q := (p+local[i])*ground_scale
+        tests+=1
+        if not ground.intersect_segment(q+Vector3.UP*span*ground_scale,q).is_empty():
+            hidden+=1
+    if not tests or hidden*4>tests: return FAILED
+    pose.origin+=p
+    return pose
+
 func ferns(root: Node3D, sd: int, gs: float) -> void:
+    if field.bounds.is_empty(): return
     var rng := Rng32.new(sd*7+3)
     var pal: Array = SpecAccents.FROND[posmod(sd,SpecAccents.FROND.size())]
-    for i in 2:
-        var first := root.get_child_count()
-        var count := 8+int(rng.next()*9)
-        SpecAccents.fronds(root,rng,[patch(sites,used)],count,gs*0.55,pal)
-        finish(root,first,"fronds",4+int(rng.next()*3))
-        if i==0 and counts.get("fronds",0)>=4 and rng.next()<0.45: break
+    var blades: Array = FERN_PACK.get_meta("blades")
+    var batches := {}
+    # Use four distinct shapes per specimen. Each shape costs one draw,
+    # regardless of how many bushes share it.
+    var choices := [1,3,7,9] if rng.next()<0.5 else [0,5,8,12]
+    var count := 2+int(rng.next()*2.2)
+    var side := rng.next()*1.8-0.9
+    for k in count:
+        var placed := false
+        for row: Array in rim_sites(k==2,side if k==0 else -side*0.45):
+            var p: Vector3 = row[0]
+            var root_ray := p*ground_scale
+            var delta := Vector3.UP*span*ground_scale*0.006
+            var hit := ground.intersect_segment(root_ray+delta,root_ray-delta)
+            if hit.is_empty() or hit.normal.y<0.30: continue
+            p=hit.position/ground_scale
+            var dir := p-rock_box.get_center()
+            var az := atan2(dir.x,dir.z)
+            var cluster := []
+            var spent := 0
+            var reach := span*(0.231+0.037*rng.next())*(1.0 if k==0 else (0.85 if k==1 else 0.71))
+            for j in 24:
+                var index: int = choices[(j+k)%choices.size()]
+                var blade: Dictionary = blades[index]
+                if triangles+spent+blade.tris>limit: break
+                var high := j%3==2
+                var angle := az+(fposmod(j*0.618,1.0)-0.5)*(5.7 if high else 3.65)+0.21*rng.next()
+                var pitch := (0.64 if high else (-0.36 if j%3==0 else 0.12))+rng.next()*0.33
+                var size := reach*(0.8+rng.next()*0.23)*(0.74 if high else 1.0)
+                var pose := frond_pose(p,blade,size,angle,pitch,rng.next()*0.74-0.37)
+                if pose!=FAILED:
+                    cluster.append([index,pose])
+                    spent+=blade.tris
+                    if cluster.size()==(17 if k==0 else 13): break
+                if j==6 and cluster.is_empty(): break
+            if cluster.size()<5: continue
+            used.append(p)
+            fern_groups+=1
+            counts.fronds=counts.get("fronds",0)+cluster.size()
+            triangles+=spent
+            for entry: Array in cluster:
+                var index: int = entry[0]
+                var pose: Transform3D = entry[1]
+                var blade: Dictionary = blades[index]
+                if not batches.has(index): batches[index]=[]
+                batches[index].append(pose)
+                obstacles.append(pose*blade.mesh.get_aabb())
+                if not pins.has("fronds"): pins.fronds=pose*(Vector3.BACK*blade.reach)
+            placed=true
+            break
+        if not placed and k>=2: break
+    if batches.is_empty(): return
+    # Obtain the current scan's cutout material and seasonal tint from
+    # the native grower. No GPU buffer reads or duplicated textures.
+    var sample := Node3D.new()
+    SpecAccents.fronds(sample,rng,[sites[0]],4,gs,pal)
+    var model := sample.get_child(0) as MultiMeshInstance3D
+    var colors: PackedFloat32Array = model.get_meta("mmbuf")
+    var tint := Color(colors[12],colors[13],colors[14],colors[15])
+    for index: int in batches:
+        var rows: Array = batches[index]
+        var node := MultiMeshInstance3D.new()
+        var mm := MultiMesh.new()
+        mm.transform_format=MultiMesh.TRANSFORM_3D
+        mm.mesh=blades[index].mesh
+        mm.use_colors=true
+        mm.instance_count=rows.size()
+        var buf := SpecUtil.mm_buf(rows.size())
+        for i in rows.size():
+            var color := tint*(0.79+0.36*rng.next())
+            color.a=tint.a
+            SpecUtil.put(buf,i,rows[i],color)
+        mm.buffer=buf
+        node.multimesh=mm
+        node.material_override=model.material_override
+        node.set_meta("mmbuf",buf)
+        node.set_meta("our_life",true)
+        node.set_meta("gene","fronds")
+        root.add_child(node)
+    sample.free()
 
 func flowers(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*22695477+7)%4294967296)
