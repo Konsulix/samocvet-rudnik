@@ -1,0 +1,88 @@
+## Chrysocolla, Copper Mountain. The card calls build on a worker and
+## adds its seed-rolled life afterwards. The catalogue only needs genes().
+extends RefCounted
+
+const TITLE := "Chrysocolla"
+const Bed := preload("res://scripts/astra/chrysocolla_bed.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const COLORS := ["chrysocolla_sky","chrysocolla_taiga","chrysocolla_silica"]
+const NAMES := ["Ural sky","Taiga water","Gem silica"]
+const FORMS := ["lobes","seam","pocket","scarp","pipes","spindle"]
+const ROCKS := ["hornfels","tuff","ironstone"]
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x7ad98253,Vector3(0.26,0.46,0.62))
+
+static func traits(seed_v: int) -> Dictionary:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_v ^ 0x59824ef1
+    var u := rng.randf()
+    var i := 0 if u<0.24 else (1 if u<0.45 else (2 if u<0.64 else 3))
+    if u>=0.926: i = 5
+    i = Atypical.choose(u,0.861,0.065,[4],i)
+    var tone := rng.randf()
+    var palette := 0 if tone<0.33 else (1 if tone<0.58 else 2)
+    var rock := rng.randi_range(0,2)
+    var chips := {}
+    if i==4: chips[Atypical.KEY] = Atypical.LABEL
+    elif i==5: chips.chrysocolla_spindle = "Mistress' spindle"
+    chips[COLORS[palette]] = NAMES[palette]
+    return {shape=FORMS[i],palette=palette,rock=rock,chips=chips}
+
+static func genes(seed_v: int) -> Dictionary:
+    return traits(seed_v).chips
+
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    if Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
+    var root := Node3D.new()
+    root.name = TITLE
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.51)
+    var plan := traits(seed_v)
+    var share := rock_share(seed_v)
+    var condition := clampi(int(opts.get("integ",100)),0,100)
+    var bed := Bed.new(seed_v,plan.shape,share,condition)
+    root.set_meta("rock_share",share)
+    root.set_meta("composition",plan.shape)
+    root.set_meta("palette",COLORS[plan.palette])
+    root.set_meta("astra_palette",NAMES[plan.palette])
+    root.set_meta("rock_mineral",ROCKS[plan.rock])
+    root.set_meta("glow",Color("3c7183") if plan.palette!=1 else Color("40776c"))
+    var host := ShaderMaterial.new()
+    host.shader = load("res://shaders/astra/chrysocolla_host.gdshader")
+    bed.bind(host)
+    host.set_shader_parameter("bump",Bed.BUMP)
+    host.set_shader_parameter("rock",plan.rock)
+    bed.rock.finish(root,"Host",host,"base")
+    var mat := _material(bed,plan.palette)
+    bed.blue.finish(root,"Chrysocolla",mat,"crystal")
+    var bounds := (root.get_child(0) as MeshInstance3D).get_aabb().merge((root.get_child(1) as MeshInstance3D).get_aabb())
+    var host_v := bed.rock.volume()
+    var ore_v := bed.blue.volume()
+    root.set_meta("mass",{rock=host_v,min=ore_v,span=bounds.get_longest_axis_size(),units=host_v*2.7+ore_v*2.2})
+    var grown := {}
+    for key in plan.chips: grown[key] = [[bed.frame*bed.peak,bed.frame.z]]
+    root.set_meta("astra_genes",plan.chips)
+    root.set_meta("grown",grown)
+    return root
+
+static func _material(bed: Bed, palette: int) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/chrysocolla.gdshader")
+    bed.bind(mat)
+    mat.set_shader_parameter("palette",palette)
+    mat.set_shader_parameter("wear",bed.age/3.0)
+    return mat
+
+# Local +Y is the outward normal, origin at the host. Size is the
+# approximate footprint radius in the other species' coordinate system.
+static func companion_piece(seed_v: int, size: float) -> Node3D:
+    var bed := Bed.new(seed_v,"lobes",{kind="guest",open=0.19},100,true)
+    var root := Node3D.new()
+    root.name = TITLE
+    bed.blue.finish(root,"Crust",_material(bed,traits(seed_v).palette),"crystal")
+    root.scale = Vector3.ONE*maxf(0.0001,size)
+    return root
