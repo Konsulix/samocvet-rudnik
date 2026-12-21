@@ -41,9 +41,14 @@ void fragment() {
 		ALBEDO = mix(vec3(0.18, 0.37, 0.55) + vec3(0.71) * f, vec3(1.0), glint);
 		ALPHA = clamp(0.19 + 0.8 * f + glint, 0.0, 1.0);
 	} else if (mode == 2) {
-		float r = length(UV * 2.0 - 1.0);
-		ALBEDO = vec3(0.02, 0.02, 0.025);
-		ALPHA = dark * (1.0 - smoothstep(0.15, 1.0, r)) * (1.0 - smoothstep(0.6, 1.0, r) * 0.5);
+		// A soft contact core surrounded by reflected colour on wet steel.
+		vec2 p = UV * 2.0 - 1.0;
+		float r = length(p);
+		float caustic = 1.0 - smoothstep(0.0,0.19,abs(r-0.62+0.07*sin(8.0*p.x+spin)));
+		float broken = 0.47 + 0.32*sin(p.x*18.0 + p.y*7.0 - spin) + 0.21*sin(p.y*34.0);
+		vec3 hue = mix(powder,vec3(0.68,0.8,1.0),0.18);
+		ALBEDO = vec3(0.009,0.009,0.018) + hue * (0.028 + caustic * broken * 0.28);
+		ALPHA = dark * (1.0 - smoothstep(0.13, 1.0, r));
 	} else if (mode == 4) {
 		vec2 p = UV * 2.0 - 1.0;
 		float r = length(p);

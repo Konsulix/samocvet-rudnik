@@ -116,7 +116,7 @@ var _belt_mats: Array = []       # the belt's materials: their UV runs along the
 var _drip_tip: Node3D            # where the drip can's water leaves (the model's DripTip)
 var _drops: Array = []           # [MeshInstance3D, speed] falling drops
 var _drip_t := 1.0
-var _splash: Array = []          # [MeshInstance3D, age] rings where a drop met the disc
+var _splash: Array = []          # [MeshInstance3D, age, radians] rings where a drop met the disc
 const PERFECT := 0.3
 const CHIPS := 3
 const FLOW_AT := 3
@@ -531,6 +531,7 @@ func _ready() -> void:
 		pm.size = Vector2.ONE
 		_shade.mesh = pm
 		_shade.material_override = _water_mat(2)
+		(_shade.material_override as ShaderMaterial).set_shader_parameter("powder", _gem_col())
 		_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_scene_root().add_child(_shade)
 		if _disc_node:
@@ -1119,7 +1120,7 @@ func _gone() -> float:
 func _on_hand(pos: Vector2) -> bool:
 	if not _hand or not _hand_tip or not _hand.is_visible_in_tree(): return false
 	if _mirror and _mirror.visible and _mirror.modulate.a > 0.5:
-		return pos.distance_to(_mirror.get_global_rect().get_center()) < _mirror.size.x * 0.43
+		if pos.distance_to(_mirror.get_global_rect().get_center()) < _mirror.size.x * 0.43: return true
 	var a := _scr(_hand.global_position)
 	var b := _scr(_hand_tip.global_position)
 	var ab := b - a
@@ -1344,7 +1345,7 @@ func _stroke(dt: float) -> void:
 		var fast: bool = _scores.back() == 1.0
 		_mat.set_shader_parameter("polish", smoothstep(0.29, 0.53 if fast else 0.6, _reveal_age))
 	_contact_age += dt
-	_swirl += dt * _crank_v * R_OUT
+	_swirl = minf(_swirl + dt * _crank_v * R_OUT, TAU*2.0)
 	_pressure = 0.0
 	var depth := 0.0
 	var turn := _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
@@ -1401,6 +1402,7 @@ func _stroke(dt: float) -> void:
 	_shade.global_position.y = top + 0.002
 	var size := STONE_K * (3.5 + gap * 6.0)
 	_shade.scale = Vector3(size, 1.0, size * 0.9)
+	(_shade.material_override as ShaderMaterial).set_shader_parameter("spin", _crank*2.6)
 	(_shade.material_override as ShaderMaterial).set_shader_parameter("dark", 0.96 * clampf(1.0 - gap * 5.3, 0.38, 1.0))
 	if _pressure > 0.0:
 		_contact = _holder.position + _spin.basis * point * STONE_K
@@ -1746,7 +1748,7 @@ func _draw_rays() -> void:
 	_rays.draw_texture_rect(FxLayer.puff(), Rect2(c - Vector2.ONE * spread/2, Vector2.ONE * spread), false, Color(gem, 0.62*k))
 	for i in 23:
 		var a := i * TAU / 23.0 + _final * 0.072 + 0.12 * sin(i * 42.0)
-		var d := Vector2.from_angle(a) * (219.0 + 74.0 * sin(i*31.4 + i))
+		var d := Vector2.from_angle(a) * (219.0 + 74.0 * sin(i*0.98))
 		var w := d.orthogonal() * (0.012 + 0.07 * absf(sin(i * 35.0)))
 		var alpha := (0.082 + 0.045 * sin(i * 3.2 + _final * 1.8)) * k
 		var col := Color(gem, alpha)
@@ -1779,14 +1781,16 @@ func _draw_glints() -> void:
 	for i in 3:
 		var shine := k*pow(maxf(0.0,cos((_final-0.98)*3.1-i*2.094)),4.0)
 		if shine < 0.05: continue
-		var at := c
+		var dir: Vector2 = dirs[i]
+		var local := box.basis.transposed() * (_cam.global_basis * Vector3(dir.x,-dir.y,0))
+		var pt := Vector3.ZERO
 		var best := -INF
 		for point in _points:
-			var pos := _scr(box * point)
-			var d := (pos-c).dot(dirs[i])
+			var d := point.dot(local)
 			if d > best:
 				best = d
-				at = pos
+				pt = point
+		var at := _scr(box * pt)
 		_star(_glints, at, Vector2.from_angle(-0.22+0.13*sin(_final*2.5)), 6.0 + 26.0*shine, Color(1,0.96,0.8,shine))
 
 
