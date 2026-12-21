@@ -112,13 +112,21 @@ func _flake(center: Vector3, tangent: Vector3, r: float, id: int) -> void:
 func _thread(path: PackedVector3Array, radius: float, id: int) -> void:
     var prev := PackedVector3Array()
     var shade := Color(_f(0.17,0.96),_f(0.0,1.0),rng.randf())
+    var across := Vector3.ZERO
+    var last := Vector3.ZERO
     for i in path.size():
         var p := path[i]
         var tangent := (path[mini(path.size()-1,i+1)]-path[maxi(0,i-1)]).normalized()
-        var x := tangent.cross(Vector3.BACK if absf(tangent.z)<0.94 else Vector3.UP).normalized()
+        # Transport the section along the fold. A fixed world reference
+        # flips the ribbon at a tight turn towards the viewer.
+        if i==0:
+            across=tangent.cross(Vector3.BACK if absf(tangent.z)<0.94 else Vector3.UP).normalized()
+        else:
+            across=(Quaternion(last,tangent)*across).slide(tangent).normalized()
+        last=tangent
         var t := float(i)/(path.size()-1)
         var turn := 1.3*sin(t*5.2+shade.g)+id*0.41
-        x=x.rotated(tangent,turn)
+        var x := across.rotated(tangent,turn)
         var y := tangent.cross(x)
         var r := radius*(0.78+0.42*sin(t*PI))*_f(0.88,1.15)
         var row := PackedVector3Array([p+x*r,p+y*r*0.59,p-x*r,p-y*r*0.59])
@@ -135,4 +143,5 @@ func _thread(path: PackedVector3Array, radius: float, id: int) -> void:
 func finish(root: Node3D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader=preload("res://shaders/astra/azurite_loom.gdshader")
+    mat.set_shader_parameter("silk",preload("res://assets/astra/pyrite_etch.png"))
     mesh.finish(root,"Loom",mat,"azurite_loom")
