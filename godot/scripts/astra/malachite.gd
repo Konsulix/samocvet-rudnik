@@ -1,0 +1,141 @@
+## Copper Mountain malachite. The roll never inspects any geometry and is
+## shared by the catalog and the worker building the reward.
+extends RefCounted
+
+const TITLE := "Malachite"
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Outcrop := preload("res://scripts/astra/common/outcrop.gd")
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
+const Field := preload("res://scripts/astra/gold_field.gd")
+const Bed := preload("res://scripts/astra/malachite_bed.gd")
+const Growth := preload("res://scripts/astra/malachite_growth.gd")
+const Sites := preload("res://scripts/astra/malachite_sites.gd")
+const Surface := preload("res://scripts/astra/malachite_surface.gd")
+const RIND := preload("res://assets/astra/malachite_rind.png")
+const RIBBON := preload("res://assets/astra/malachite_ribbon.png")
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x7d49212,Vector3(0.27,0.46,0.64))
+
+static func roll(seed_v: int) -> Dictionary:
+    var rng := RandomNumberGenerator.new()
+    rng.seed=seed_v ^ 0x612cad
+    var u := rng.randf()
+    var form := "crust"
+    if u<0.155: form="eyes"
+    elif u<0.255: form="bull"
+    elif u<0.335: form="river"
+    elif u>=0.666: form="orb"
+    var chips := {}
+    var hue := rng.randf()
+    var palette := 0
+    if hue<0.13:
+        palette=1
+        chips.malachite_birch="Birch silk"
+    elif hue<0.27:
+        palette=2
+        chips.malachite_peacock="Peacock green"
+    if rng.randf()<0.17: chips[Tufts.KEY]=Tufts.LABEL
+    if rng.randf()<0.15: chips.limonite="Limonite stains"
+    return {form=form,palette=palette,chips=chips}
+
+static func genes(seed_v: int) -> Dictionary:
+    return roll(seed_v).chips
+
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return Outcrop.build(seed_v,opts,_make)
+
+static func _severity(integrity: int) -> float:
+    if integrity>=88: return 0.0
+    if integrity>=70: return lerpf(0.12,0.23,(87-integrity)/17.0)
+    if integrity>=50: return lerpf(0.38,0.59,(69-integrity)/19.0)
+    return lerpf(0.76,1.0,(49-integrity)/49.0)
+
+static func _material(sd: int, recipe: Dictionary, injury: float, field: Field) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/malachite.gdshader")
+    var rng := RandomNumberGenerator.new()
+    rng.seed=sd ^ 0x42c971e1
+    var eyes := 1
+    if recipe.form=="river": eyes=0
+    if recipe.form=="eyes": eyes=rng.randi_range(5,9)
+    var centers := PackedVector4Array()
+    for i in eyes:
+        var a := rng.randf_range(-0.49,0.49)+2.399963*i
+        var p := Vector2.from_angle(a)*rng.randf_range(0.29,0.79)
+        var r := rng.randf_range(0.056,0.23)
+        if i==0:
+            p=Vector2(rng.randf_range(-0.24,0.22),rng.randf_range(-0.12,0.26))
+            r=rng.randf_range(0.17,0.36)
+        centers.append(Vector4(p.x,p.y,r,rng.randf_range(-0.28,0.24)))
+    centers.resize(9)
+    mat.set_shader_parameter("ribbon",RIBBON)
+    mat.set_shader_parameter("rind",RIND)
+    mat.set_shader_parameter("bulbs",centers)
+    mat.set_shader_parameter("eyes",eyes)
+    mat.set_shader_parameter("phase",rng.randf_range(-2.0,2.0))
+    mat.set_shader_parameter("scale_b",rng.randf_range(0.52,0.85))
+    mat.set_shader_parameter("patina",rng.randf_range(0.15,1.22))
+    mat.set_shader_parameter("warmth",rng.randf_range(0.0,1.0))
+    mat.set_shader_parameter("palette",recipe.palette)
+    mat.set_shader_parameter("injury",injury)
+    if field: field.bind(mat)
+    return mat
+
+static func _make(sd: int, opts: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    root.name=TITLE
+    var recipe := roll(sd)
+    var share := rock_share(sd)
+    var injury := _severity(clampi(int(opts.get("integ",100)),0,100))
+    var bed := Bed.new(sd,share.kind)
+    var growth := Growth.new(sd,bed,injury)
+    match recipe.form:
+        "orb": growth.orb()
+        "crust": growth.crust()
+        _: growth.sawn()
+    var body := growth.shell
+    var sites := Sites.new(bed,body)
+    var guest := Surface.new()
+    sites.publish(root,body,guest)
+    var grown := {}
+    for key in recipe.chips:
+        if key==Tufts.KEY:
+            grown[key]=[sites.tufts(root,sd)]
+        elif key=="limonite":
+            var ledge := sites.foreground(-growth.hand)
+            grown[key]=[[ledge[0],ledge[1]]]
+        else:
+            grown[key]=[[growth.focus,Vector3.BACK]]
+    var field := Field.new(body.faces,bed.shell.faces,guest.faces)
+    bed.shell.finish(root,"Matrix",bed.material(field,recipe.chips.has("limonite"),sites.shades),true)
+    body.finish(root,"Malachite",_material(sd,recipe,injury,field))
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds=box if not bounds.has_volume() else bounds.merge(box)
+    var units := body.volume+guest.volume
+    root.set_meta("mass",{rock=bed.shell.volume*1.47,min=units,units=units,span=bounds.get_longest_axis_size()})
+    root.set_meta("rock_share",share)
+    root.set_meta("rock_mineral",Bed.KINDS[bed.kind])
+    root.set_meta("composition",recipe.form)
+    root.set_meta("astra_genes",recipe.chips)
+    root.set_meta("grown",grown)
+    root.set_meta("glow",Color(0.096,0.243,0.183))
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.53)
+    return root
+
+static func companion_piece(seed_v: int, size: float) -> Node3D:
+    var root := Node3D.new()
+    root.name=TITLE
+    var growth := Growth.new(seed_v,null,0.0)
+    var r := maxf(size,0.001)
+    growth.kidney(Vector3.ZERO,0.56*r,1.42,24,7)
+    for i in 6:
+        var v := Vector2.from_angle(i*TAU/6.0)*r*growth.f(0.43,0.68)
+        growth.kidney(Vector3(v.x,0,v.y),growth.f(0.18,0.34)*r,growth.f(0.78,1.27),13,2)
+    growth.shell.finish(root,"Malachite",_material(seed_v,roll(seed_v),0.0,null))
+    return root
