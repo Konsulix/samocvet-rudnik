@@ -1,0 +1,23 @@
+# Notes after build 128: richer life, our butterfly flight, more solar flares
+
+A task on branch `astra-fix129` (made from `astra-main`). Rules of `art/astra/TASK.md` hold. A Russian report
+`art/astra/REPORT_fix129.md` with a before/after sheet `art/astra/fix129_check.png`. Hard stop 3 hours after you
+start; commit after each item. Do not open Godot windows other than for your shots.
+
+The owner played build 128 on the iPhone. He loves the planets. Three notes.
+
+1. **Life is too sparse.** Our life layer on your stones (`our_life.gd`, `life_plants.gd`, `life_survey.gd`) grows
+   now, but on most stones there is little or nothing, and a rolled kind often gives one tiny tuft (a fluorite had
+   chips Ferns, Flowers, Mushrooms — one small fern, one little flower, no visible mushroom). The owner thinks the
+   placing rules are too strict. Measure first, on all nine species: per kind, how many places the survey offers,
+   which check throws how many away (distance to crystals, slope, room for full size, triangle budgets, anything
+   else), how many plants grow. Then loosen the checks that throw away most while saving little: a rolled kind must
+   read as a group (a clump of ferns, a patch of flowers, a little troop of mushrooms), as on our old builder — and
+   still no growing into crystals, no floating, no roots in the air. A chip only for a kind that grew visibly; a
+   kind with no room grows nothing and has no chip. Report the numbers before/after.
+2. **Butterfly flight: take ours.** The rhythm of our butterflies' flight (`SpecButterfly.Fly`: a push on each wing
+   beat, fluttering from point to point, glides between) felt better; yours are a little jerky. Your landing places
+   are good — keep them. Fly your butterflies with our flight (or match its rhythm exactly), land them on your
+   places, and keep your new behaviour: a butterfly on a flower moves with the flower and takes off on a sharp turn.
+3. **The Sun: a few more flares, out of step.** Now one event every 4–9 s. Let several happen at different places
+   and overlap now and then, not in a beat — more alive, not busier than a calm sun. Your call how many.
