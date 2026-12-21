@@ -129,12 +129,7 @@ func _make(sd: int, integrity: int) -> Node3D:
     group=Clusters.new(sd,HABITS[habit(sd)],share,gems)
     var bed := group.bed
     var oxide: Dictionary = SHARED.limonite if labels.has("limonite") else {}
-    if labels.has("irid"):
-        gems.film.coat(sd,gems.mesh,1.0,0.043)
-        labels["irid"]=gems.film.label()
     group.velvet(sd)
-    if not gems.mesh.film.is_empty():
-        gems.mesh.film.resize(gems.mesh.positions.size())
     sites=Sites.new(bed,gems.mesh)
     if labels.has("malachite"):
         var green := Malachite.new(sd,sites,group.shape=="sun",gems.cut)
@@ -148,6 +143,9 @@ func _make(sd: int, integrity: int) -> Node3D:
         var seat := sites.deposit_pin(threads.mesh,threads.goal)
         if not seat.is_empty(): grown["azurite_loom"]=[seat]
         threads.finish(root)
+    if labels.has("irid"):
+        _coat(sd)
+        labels["irid"]=gems.film.label()
     for key: String in labels:
         if key in ["azurite_loom","azurite_spring","druzy","malachite"]: continue
         var pin := sites.badge(0,gems.bodies[-1].end,key,grown,gems.film.area>0.999)
@@ -179,6 +177,29 @@ func _make(sd: int, integrity: int) -> Node3D:
     root.set_meta("sway",0.36 if group.shape=="sun" else 0.59)
     root.set_meta("glow",Color("273863") if not labels.has("azurite_petrol") else Color("194653"))
     return root
+
+func _coat(sd: int) -> void:
+    # The common module measures full growth faces. Late grains do
+    # not carry a film. A coating hidden within an intergrowth can
+    # instead nucleate on a different set of faces of the same stone.
+    var before := Batch.new()
+    var end := gems.bodies[-1].end
+    before.positions=gems.mesh.positions.slice(0,end)
+    before.normals=gems.mesh.normals.slice(0,end)
+    before.coords=gems.mesh.coords.slice(0,end)
+    before.tints=gems.mesh.tints.slice(0,end)
+    var best := -1.0
+    for pass_id in 5:
+        var film := Blades.Rainbow.new()
+        before.film=PackedVector2Array()
+        film.coat(sd+pass_id*524309,before,1.0,0.043 if not pass_id else 0.0)
+        var score := 1.0 if film.area>0.999 else sites.visible_film(before)
+        if score>best:
+            best=score
+            gems.film=film
+            gems.mesh.film=before.film
+        if best>=0.094: break
+    if not gems.mesh.film.is_empty(): gems.mesh.film.resize(gems.mesh.positions.size())
 
 func _buried(p: Vector3, r: float) -> bool:
     return p.dot(group.frame.y)<0.036+r*0.68

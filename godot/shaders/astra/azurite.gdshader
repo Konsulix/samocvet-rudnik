@@ -201,7 +201,8 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     glint *= 0.52+0.61*fleck+0.37*seam;
     if (solar) glint *= 0.58;
     if (irid_area>0.0) {
-        glint += rainbow(fan,q,cos_v,tex.rgb,attr.r,0.56);
+        float strength = mix(0.52,0.191,smoothstep(0.093,0.63,irid_area));
+        glint += vec3(0.77,0.93,0.94)*rainbow(fan,q,cos_v,tex.rgb,attr.r,strength);
     }
     glint *= 1.0-0.76*rust;
     color *= contact;

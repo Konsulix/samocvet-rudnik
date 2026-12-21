@@ -35,6 +35,23 @@ func visible(p: Vector3) -> bool:
     var start := p*SCALE
     return cover.intersect_segment(start,EYE*SCALE).is_empty() and bed.surface.intersect_segment(start,EYE*SCALE).is_empty()
 
+func visible_film(part: Batch) -> float:
+    var score := 0.0
+    for i in range(0,part.film.size(),3):
+        var r := part.film[i].y
+        if r<=0.0: continue
+        var n := part.normals[i]
+        var facing := n.dot(VIEW)
+        if facing<0.064: continue
+        var a := part.positions[i]
+        var b := part.positions[i+1]
+        var c := part.positions[i+2]
+        var p := a.lerp((b+c)*0.5,r*0.68)
+        if visible(p+n*0.00055):
+            score+=0.5*(b-a).cross(c-a).length()*facing*r*r
+            if score>0.094: break
+    return score
+
 func deposit_pin(part: Batch, goal: Vector3) -> Array:
     var best := -INF
     var pin := []
