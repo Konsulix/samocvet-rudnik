@@ -88,8 +88,6 @@ const ARM_END := 0.62
 const BURN_OUT := 0.55
 const BURN_HOLD := 0.9
 const BURN_IN := 1.0
-var _mirror: TextureRect
-var _reflections: Array = []
 var _hand: Node3D
 var _hand_rest := Vector3.ZERO
 var _hand_b0 := Basis.IDENTITY
@@ -549,7 +547,6 @@ func _ready() -> void:
 			film.global_position = _disc_node.global_position + Vector3.UP * 0.001
 	for c in GemCuts.LIST: _fits[c[0]] = GemCuts.fit(GemCuts.make(String(c[0])).planes, _rough, CENTRE)
 	_cut_ui = [_diag, _step_l, _bar, _flow_l, _chips_c, _group_l]
-	_build_mirror()
 	_build_choose()
 	_apply_cut("brilliant")
 	_set_mode(true)
@@ -1031,58 +1028,6 @@ func _process(dt: float) -> void:
 		var d := absf(_mark - _zone_c) / (_zone_w * 0.5)
 		if _auto_t > 0.6 and absf(d - _auto_at) < 0.08: _hit()
 
-## The crank is well outside the close-up. A small convex mirror beside
-## the steel sees just the flywheel and hand. Reuse mesh and material
-## resources in a tiny independent world without the main shadow passes.
-func _build_mirror() -> void:
-	if not _hand or not _hand_tip or not _fly_node: return
-	var vp := SubViewport.new()
-	vp.name = "CrankMirror"
-	vp.own_world_3d = true
-	vp.transparent_bg = true
-	vp.positional_shadow_atlas_size = 0
-	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	vp.size = Vector2i.ONE * clampi(roundi(_dens*136.0),176,272)
-	_vp.add_child(vp)
-	for root in [_hand, _fly_node, _crank_node]:
-		if not root: continue
-		var parts: Array = root.find_children("*", "MeshInstance3D", true, false)
-		if root is MeshInstance3D: parts.append(root)
-		for part: MeshInstance3D in parts:
-			var copy := MeshInstance3D.new()
-			copy.mesh = part.mesh
-			copy.material_override = part.material_override
-			copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			vp.add_child(copy)
-			_reflections.append([part, copy])
-	var key := DirectionalLight3D.new()
-	key.rotation = Vector3(-0.74, -1.05, 0)
-	key.light_color = Color("#ffde99")
-	key.light_energy = 1.65
-	vp.add_child(key)
-	var eye := Camera3D.new()
-	eye.environment = Environment.new()
-	eye.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	eye.environment.ambient_light_color = Color("#7d8d9f")
-	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
-	eye.size = 0.84
-	eye.far = 4.0
-	vp.add_child(eye)
-	var centre := _machine.global_transform * CRANK_PIVOT
-	eye.look_at_from_position(centre + Vector3(-1.28,0.58,1.81),centre + Vector3(0,0.104,0))
-	_mirror = TextureRect.new()
-	_mirror.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_mirror.texture = vp.get_texture()
-	_mirror.size = Vector2.ONE * 142
-	_mirror.position = Vector2(_vs().x - 154,_vs().y * 0.82 - 71)
-	_mirror.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var glass := ShaderMaterial.new()
-	glass.shader = load("res://shaders/lap_mirror.gdshader")
-	_mirror.material = glass
-	_mirror.modulate.a = 0.0
-	_root.add_child(_mirror)
-	_cut_ui.append(_mirror)
-
 ## the ghost hand on the crank: its grip goes round with the handle; the wrist leans into the stroke (pressing on the
 ## way down, trailing on the way up), the arm breathes; pulled back off the handle when poked, its fire flaring
 func _drive_hand() -> void:
@@ -1093,9 +1038,6 @@ func _drive_hand() -> void:
 	_hand.position = grip + away
 	var lean := 0.12 * sin(_crank) * (_crank_v / CRANK_SPEED) + 0.04 * sin(t * 1.7)
 	_hand.basis = _hand_b0 * Basis(Vector3.RIGHT, lean + 0.7 * f) * Basis(Vector3.FORWARD, 0.25 * f * sin(t * 9.0) * (1.0 - f) + 0.2 * f)
-	if _mirror and _mirror.visible:
-		_mirror.modulate.a = smoothstep(1.7,3.8,_zoom)
-		(_mirror.material as ShaderMaterial).set_shader_parameter("flare", _flare + _pressure*0.41)
 	var breath := 0.5 + 0.5 * sin(t * 2.6)
 	if _hand_mat:
 		_hand_mat.set_shader_parameter("power", 2.4 * (1.0 + 0.7 * _flare))
@@ -1104,10 +1046,6 @@ func _drive_hand() -> void:
 		var k := 1.0 + 0.08 * breath + 0.9 * _flare
 		(e[0] as Node3D).scale = Vector3(1.0 + 0.4 * _flare, k, 1.0)
 		(e[1] as ShaderMaterial).set_shader_parameter("power", float(e[2]) * (1.0 + 1.4 * _flare))
-
-	if _mirror and _mirror.visible:
-		for pair in _reflections:
-			(pair[1] as MeshInstance3D).transform = (pair[0] as MeshInstance3D).global_transform
 
 ## how much of the hand is burnt away: up from the fingers (BURN_OUT), nothing but the fire (BURN_HOLD), back down
 func _gone() -> float:
@@ -1119,8 +1057,6 @@ func _gone() -> float:
 ## is a screen point on the ghost arm (from its grip up to its fire)?
 func _on_hand(pos: Vector2) -> bool:
 	if not _hand or not _hand_tip or not _hand.is_visible_in_tree(): return false
-	if _mirror and _mirror.visible and _mirror.modulate.a > 0.5:
-		if pos.distance_to(_mirror.get_global_rect().get_center()) < _mirror.size.x * 0.43: return true
 	var a := _scr(_hand.global_position)
 	var b := _scr(_hand_tip.global_position)
 	var ab := b - a
@@ -1823,7 +1759,6 @@ func _finish(cracked: bool) -> void:
 	_lift_from = _holder.position
 	_over = true
 	_dust.hide()
-	if _mirror: _mirror.hide()
 	if _shade: _shade.hide()
 	if _film_mat:
 		_film_mat.set_shader_parameter("pressure", 0.0)
