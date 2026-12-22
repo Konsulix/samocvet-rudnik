@@ -19,7 +19,8 @@ floater, twin, silver. Check them again after the metal changes.
 - `nativecu_tide` "Tide of ages" becomes this species' look of the common **Living tide**.
 - `nativecu_folio` is renamed "Bookend pair", key `cu_bookends`.
 - `irid` "Rainbow film": on this metal the owner reads it as zones, not as a film. The gene is called "Zoned", key `zoned`; no
-  percentage. The look stays.
+  percentage. The colours and the pattern stay, but the zones stand still: today they drift by themselves (`TIME` in `peacock()`), and
+  whatever moves over a surface is Living tide. They still change as the stone is turned.
 - Lake verdigris and Oxblood copper are colours (see the rule below).
 
 ## Companions
