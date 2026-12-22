@@ -162,18 +162,25 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     float fluorescence = max(0.0,dot(frame*back,vec3(-0.69,0.4,-0.58)));
     // Two paths through the same absorbing body: backlit facets and
     // lateral entry through a bevel. A cloudy lamella shortens both.
-    float density = (18.0+7.0*age+9.0*mist+4.0*mineral.g)/unit_size;
+    float density = (12.0+5.0*age+7.0*mist+9.0*mineral.g)/unit_size;
     float border = exp2(-distance_in*density);
     float edge_light = exp2(-lit*density);
     float light = 0.22+0.78*fluorescence;
     float grain = 0.74+0.33*mineral.g+0.4*(tex.g-0.46)+0.28*(flecks.g-0.4);
     vec3 color = base*(0.66+0.49*level)*(0.43+0.76*sky)*grain;
     color *= 0.84+0.27*lamella.b+0.14*seam+0.052*terrace;
-    float depth = exp2(-min(distance_in,lit*1.6)*density*0.42);
-    color *= 0.072+0.67*depth;
+    float depth = exp2(-min(distance_in,lit*1.35)*density*0.38);
+    color *= 0.118+0.72*depth;
+    // The last fraction of the ray catches the far cleavage. It moves
+    // against the surface striations when the card turns.
+    vec3 exit_p = (p+dir*distance_in)/unit_size;
+    vec2 cleave = vec2(exit_p.x+0.62*exit_p.z,exit_p.y-0.39*exit_p.x);
+    vec3 silk = texture(striae,cleave*vec2(2.7,0.82)+strand).rgb;
+    float gleam = smoothstep(0.35,0.81,silk.g+0.38*(silk.r-0.5));
+    color += transmitted*depth*(0.02+0.19*gleam)*(0.18+0.82*fluorescence);
     color += transmitted*(light*border*(0.45+0.62*tex.b)+0.012*mist);
     color += transmitted*edge_light*(0.04+level*level*0.32)*(0.36+0.93*mineral.g);
-    color += vec3(0.009,0.016,0.042)*mist*mist;
+    color += vec3(0.012,0.021,0.055)*mist*mist;
     if (solar) color *= 0.34+0.24*grain+0.21*lamella.b;
     if (zoned) {
         vec3 dye = vec3(0.0);
@@ -199,14 +206,14 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     vec3 ray = normalize(reflect(-eye,altered)+view_offset*0.21);
     // Keep fine glints on the cleavage steps. Wide lamp reflections
     // roll off to cool blue instead of bleaching a whole tablet.
-    float fresnel = 0.021+0.33*pow(1.0-cos_v,4.0);
+    float fresnel = 0.026+0.33*pow(1.0-cos_v,4.0);
     vec3 glint = bank_light(ray)*fresnel;
     glint *= vec3(0.46,0.69,1.0)/(1.0+2.3*glint.g);
     float bounce = smoothstep(0.29,0.51,ray.y+0.36*ray.x);
-    glint += vec3(0.002,0.006,0.022)*bounce;
+    glint += vec3(0.004,0.011,0.034)*bounce;
     float fleck = smoothstep(0.27,0.77,0.18*etch.r+0.64*tex.b+0.31*lamella.g);
     glint += vec3(0.067,0.119,0.21)*bevel*(0.09+0.92*bounce)*fleck;
-    glint *= 0.28+0.65*fleck+0.47*seam+0.56*bevel;
+    glint *= 0.33+0.71*fleck+0.47*seam+0.21*bevel;
     if (solar) glint *= 0.58;
     if (irid_area>0.0) {
         float strength = mix(0.52,0.191,smoothstep(0.093,0.63,irid_area));
