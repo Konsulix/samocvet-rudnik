@@ -83,6 +83,47 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if bridge: bridge.call("grow",root,seed_v)
     return root
 
+# A short dogtooth fan in clear spar. Pack the actual bevelled teeth
+# for the same double refraction as the large crystals, without a deposit.
+static func companion_piece(seed_v: int, size: float) -> Node3D:
+    var root := Node3D.new()
+    root.name=TITLE
+    var group := new()
+    var glass := Batch.new()
+    var rng := RandomNumberGenerator.new()
+    rng.seed=seed_v ^ 0x384fd91
+    var grit := FastNoiseLite.new()
+    grit.seed=seed_v ^ 0x7d21295
+    grit.frequency=3.2
+    grit.fractal_octaves=2
+    var count := rng.randi_range(3,5)
+    var bias := rng.randf_range(-0.24,0.24)
+    for i in count:
+        var side := Vector3.RIGHT.rotated(Vector3.UP,2.4*i)
+        var spread := 0.0 if i==0 else rng.randf_range(0.32,0.82)
+        var axis := (Vector3(bias,1,-0.08)+side*spread).normalized()
+        var r := 0.41 if i==0 else rng.randf_range(0.18,0.32)
+        var h := rng.randf_range(2.27,2.95)
+        var at := axis*r*h*0.51+side*spread*0.48
+        var gem := Habit.new(at,Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,rng.randf()*TAU),
+                r,Habit.Form.TOOTH,h,rng.randf_range(0.207,0.404),rng.randf_range(0.84,1.0),
+                rng.randf_range(0.14,0.53),rng.randf())
+        gem.finish(rng,Plane(),Plane())
+        group._pack(gem)
+        gem.emit(glass,i,grit)
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/calcite.gdshader")
+    group._bind(mat,count)
+    mat.set_shader_parameter("floating",true)
+    mat.set_shader_parameter("veils",VEILS)
+    mat.set_shader_parameter("terraces",TERRACES)
+    mat.set_shader_parameter("water",Seam.COLOURS[Seam.Body.CLEAR][0])
+    mat.set_shader_parameter("rim_tint",Seam.COLOURS[Seam.Body.CLEAR][1])
+    mat.set_shader_parameter("calcite_density",rng.randf_range(0.75,1.28))
+    glass.finish(root,TITLE,mat,"calcite")
+    preload("res://scripts/astra/copper_piece.gd").fit(root,glass.positions,size)
+    return root
+
 func _make(seed_v: int, integ := 100) -> Node3D:
     var share := rock_share(seed_v)
     if share.kind!="none" and LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
@@ -224,7 +265,7 @@ func _pack(gem: Habit) -> void:
     for i in 2-gem.fresh:
         chips.append(Vector4(0,0,0,8))
 
-func _bind(mat: ShaderMaterial) -> void:
+func _bind(mat: ShaderMaterial, count: int = seam.gems.size()) -> void:
     cores.resize(Seam.MAX_GEMS)
     spins.resize(Seam.MAX_GEMS)
     axes.resize(3*Seam.MAX_GEMS)
@@ -233,7 +274,7 @@ func _bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("axes",axes)
     mat.set_shader_parameter("chips",chips)
-    mat.set_shader_parameter("count",seam.gems.size())
+    mat.set_shader_parameter("count",count)
 
 func _optics(sd: int) -> ShaderMaterial:
     var mat := ShaderMaterial.new()

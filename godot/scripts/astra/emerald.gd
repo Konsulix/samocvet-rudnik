@@ -121,7 +121,8 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     var bounds := AABB()
     for part in root.get_children():
         if part is MeshInstance3D:
-            bounds=bounds.merge(part.get_aabb()) if bounds.has_volume() else part.get_aabb()
+            var box: AABB=part.transform*part.get_aabb()
+            bounds=bounds.merge(box) if bounds.has_volume() else box
     var volume := group.glass.volume()
     root.set_meta("mass",{rock=rock,min=(volume+guest_mass)*VOLUME_K,
             span=bounds.get_longest_axis_size(),units=volume+guest_volume})

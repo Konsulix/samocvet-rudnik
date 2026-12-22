@@ -126,7 +126,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     # on the intact host and crust. The later growths contribute mass.
     var scale_ref := bounds.merge(bed.intact_cap).get_longest_axis_size()
     for part in root.get_children():
-        if part is MeshInstance3D: bounds = bounds.merge(part.get_aabb())
+        if part is MeshInstance3D: bounds = bounds.merge(part.transform*part.get_aabb())
     var density := 6.05 if plan.companion=="cuprite" else (3.95 if plan.companion=="malachite" else 2.65)
     var units := host_v*2.7+ore_v*2.2+grains*2.65+extra*density
     root.set_meta("mass",{rock=host_v,min=ore_v+extra+grains,span=scale_ref,units=units})
@@ -156,4 +156,5 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
         radius_sq = maxf(radius_sq,p.x*p.x+p.z*p.z)
     var crust := root.get_child(0) as MeshInstance3D
     crust.scale = Vector3.ONE*(maxf(0.0001,size)/sqrt(radius_sq))
+    root.set_meta("companion_faces",bed.blue.positions)
     return root

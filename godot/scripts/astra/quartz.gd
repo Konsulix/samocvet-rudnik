@@ -21,6 +21,30 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var cluster := load("res://scripts/astra/quartz_cluster.gd") as GDScript
     return cluster.new().make(seed_v,rock_share(seed_v),clampi(int(opts.get("integ",100)),0,100))
 
+# A cluster of the same closed points as the full find. Skip the gold
+# host's optional zoning roll and keep the roots inside the main prism.
+static func companion_piece(seed_v: int, size: float) -> Node3D:
+    var root := Node3D.new()
+    root.name=TITLE
+    var cluster := load("res://scripts/astra/quartz_cluster.gd") as GDScript
+    var group = cluster.new()
+    var batch := Batch.new()
+    var rng := RandomNumberGenerator.new()
+    rng.seed=seed_v ^ 0x660d38ec
+    group.facets.seed=seed_v ^ 0x1acd510
+    group.cast=0.19
+    var angle := rng.randf_range(-PI,PI)
+    var lean := Vector3(rng.randf_range(-0.19,0.19),1,-0.09).normalized()
+    group.companion_piece(batch,Vector3.ZERO,lean,1.58,0.37)
+    for i in rng.randi_range(4,6):
+        var side := Vector3.RIGHT.rotated(Vector3.UP,angle+i*2.39996)
+        var axis := (lean+side*rng.randf_range(0.39,0.98)).normalized()
+        var h := rng.randf_range(0.53,1.23)
+        group.companion_piece(batch,side*0.26,axis,h,h*rng.randf_range(0.19,0.29))
+    group._glass(root,batch,seed_v)
+    preload("res://scripts/astra/copper_piece.gd").fit(root,batch.positions,size)
+    return root
+
 # Shared legacy prism helper. Positions are measured in prism radii.
 
 const Facets := preload("res://scripts/astra/common/facets.gd")
