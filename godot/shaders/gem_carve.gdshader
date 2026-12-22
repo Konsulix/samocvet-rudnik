@@ -396,7 +396,11 @@ void fragment() {
 	} else {
 		vec3 ray = transpose(world) * -view;
 		c = interior(point, ray, n, world, dye);
+#ifdef GEM_WINDOW
+		{
+#else
 		if (has_plume || has_rutile) {
+#endif
 			c = through_window(c, point, ray, n, world, dye);
 		}
 		if (crust > 0.0) {

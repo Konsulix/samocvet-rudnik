@@ -64,6 +64,44 @@ vec3 lit_metal(vec3 light, vec3 metal, float front, float leak) {
 	return mix(metal+leak*light,lit+light*(0.39+0.46*glow),front);
 }
 
+#ifdef GEM_PHANTOM
+uniform int ghost_style;
+
+// Two faces of a buried prism roof. Intersect both sloping sheets,
+// fading the mineral deposit down the flanks and picking out the arris.
+vec3 buried_cap(vec3 light, vec3 p, vec3 d, float reach, float visibility, float width, float top) {
+	bool cube = ghost_style == 4;
+	float pitch = cube ? 0.0 : 0.92;
+	vec3 ice = ghost_style == 0 ? vec3(0.13,0.83,0.39) :
+		(ghost_style == 1 ? vec3(1.0,0.94,0.79) : vec3(0.58,0.83,1.0));
+	for (int i=0; i<2; i++) {
+		float side = i==0 ? -1.0 : 1.0;
+		vec3 slope = cube ? vec3(0.23,0.16,side) : vec3(0.0,0.68,side);
+		float den = dot(d,slope);
+		if (abs(den)<0.06) continue;
+		float t = (0.32*width-dot(p,slope))/den;
+		vec3 a = p+d*clamp(t,0.0,reach);
+		float x = abs(a.x);
+		float y = top-a.y;
+		float gap = cube ? max(x-width,abs(y-width)-width) : max(x-width,pitch*x-y);
+		float rise = y-pitch*x;
+		vec4 grain = textureLod(skin,a.xy*0.81+fract(seed)+side*0.23,1.15);
+		float fleck = grain.b+0.38*grain.g+grain.a;
+		float cap = 1.0-smoothstep(0.01,0.19,rise-0.08*fleck);
+		float fade = cube ? 1.0 : 1.0-smoothstep(0.26,0.62,y);
+		float ridge = 1.0-smoothstep(0.003,0.033,abs(gap));
+		float seam = 1.0-smoothstep(0.0,0.021,min(abs(gap+0.069),x));
+		float mask = (1.0-smoothstep(-0.008,0.01,gap))*fade;
+		mask *= smoothstep(0.0,0.039,min(t,reach-t))*smoothstep(0.06,0.28,abs(den));
+		float dust = (cube ? 0.085 : 0.045+0.42*cap)+0.58*ridge+0.28*seam;
+		float glint = smoothstep(0.24,0.96,abs(den+sign(a.x)*d.x*0.7));
+		vec3 frost = ice*(0.23+0.62*fleck+glint*0.41+0.56*ridge)+0.56*light;
+		light = mix(light,frost,visibility*mask*min(0.92,dust*(0.58+fleck))*(0.55+0.33*side));
+	}
+	return light;
+}
+#endif
+
 vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 dye) {
 	// Borrow the table normal across the crown to keep one coherent
 	// image. At a grazing angle restore the actual facet's refraction.
@@ -85,6 +123,17 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	float front = crown*smoothstep(0.66,0.92,-dot(incident,up));
 	vec3 tint = mix(vec3(1.0),dye,0.13);
 	mat3 frame = world*inner_axes;
+#ifdef GEM_PHANTOM
+	float tilt = 0.34*(fract(seed)-0.5);
+	mat2 roll = mat2(vec2(cos(tilt),sin(tilt)),vec2(-sin(tilt),cos(tilt)));
+	vec3 old = vec3(roll*start.xy,start.z-0.07);
+	vec3 look = vec3(roll*dir.xy,dir.z);
+	float visible = transmission*(has_rutile ? 0.78 : 1.0);
+	if (ghost_style==3 || ghost_style==0) {
+		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
+	}
+	light = buried_cap(light,old,look,reach,visible,0.45,0.46);
+#endif
 	if (has_plume) {
 		vec4 layer = horsetail(start,dir,reach,frame,front);
 		light = mix(light,lit_metal(light,layer.rgb*tint,front,0.15),layer.a*transmission);

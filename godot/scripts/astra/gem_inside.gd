@@ -3,7 +3,7 @@ extends RefCounted
 ## looks behind facets is this file's (and shaders/gem_carve.gdshader's) business.
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
-const KEYS: Array[String] = ["horsetail", "rutile"]
+const KEYS: Array[String] = ["horsetail", "rutile", "phantom"]
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
 # Local XY lies under the table, Z points out through it.
@@ -23,12 +23,36 @@ static func _hand(seed_v: int) -> float:
 	rng.seed = seed_v ^ 0x71f0ae65
 	return -1.0 if rng.randf() < 0.5 else 1.0
 
+# Keep the original program for plain gems. A combination compiles only
+# once, even when changing cuts at the wheel. Badges do not make variants.
+static var _variants := {}
+
+static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
+	var defines := ""
+	for k in KEYS:
+		if k in keys and k not in ["horsetail", "rutile"]:
+			defines += "#define GEM_" + k.to_upper() + "\n"
+	if defines.is_empty(): return
+	if not _variants.has(defines):
+		var base: Shader = load("res://shaders/gem_carve.gdshader")
+		var variant := Shader.new()
+		variant.code = "#define GEM_WINDOW\n" + defines + base.code
+		_variants[defines] = variant
+	mat.shader = _variants[defines]
+
 ## mat — the gem's gem_carve material (body colour, seed and shell already set or set right after); keys — the stone's genes, key -> its badge
 ## ("Rainbow film 63%" carries its share): of KEYS, and its colour gene, which needs no drawing;
 ## seed_v — the stone's own seed, the one its crystal was built by; turn — the gem's axes in the planes' space (table normal = turn * UP);
 ## size — the gem's scale in that space (1: girdle radius 1); centre — the middle of the gem there; sid — our species id.
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String) -> void:
+	_specialise(mat, keys)
+	if "phantom" in keys:
+		var style := 2
+		if sid == "quartz": style = load("res://scripts/astra/quartz_cluster.gd").draws(seed_v).z
+		if sid == "fluorite": style = 4
+		if sid == "amethyst": style = 3
+		mat.set_shader_parameter("ghost_style", style)
 	mat.set_shader_parameter("inner_axes", turn * FRAME)
 	mat.set_shader_parameter("inner_origin", Vector4(centre.x, centre.y, centre.z, 1.0 / maxf(size, 0.0001)))
 	mat.set_shader_parameter("has_plume", "horsetail" in keys)
@@ -44,6 +68,8 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 ## where each shows, for the card's callouts: key -> [[point, normal]…] in the planes' space
 static func marks(keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, _sid: String) -> Dictionary:
 	var out := {}
+	if "phantom" in keys:
+		out.phantom = [[centre + turn * FRAME * Vector3(-0.18, 0.26, 0.08) * size, turn * Vector3.UP]]
 	if "horsetail" in keys:
 		var f := _plume(seed_v)
 		var spot := Vector2(-0.10, -0.17).rotated(atan2(f.y, f.x))
