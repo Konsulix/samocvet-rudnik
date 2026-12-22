@@ -5,6 +5,27 @@ extends RefCounted
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Planet := preload("res://scripts/astra/common/planet.gd")
 
+# (22.12, owner) an anomaly on at most 5 % of any species: the seeds that drew one keep it by this share, on a stream
+# of their own. A seed that loses it is built to the end as if it had it (the other draws, badges and layout stay as
+# they were) and only then goes without: `kept` leaves the shader's uniform at -1, `settle` drops the badge.
+const KEEP := {"garnet":0.56,"gold":0.57,"pyrite":0.59,"smoky":0.62,"fluorite":0.71,"quartz":0.81}
+static var thin := true   # (off: as it was before, tests/astra_scene.gd)
+
+static func kept(sd: int, species: String) -> bool:
+    if not thin or not KEEP.has(species): return true
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ species.hash() ^ 0x5a17c3
+    return rng.randf()<KEEP[species]
+
+static func settle(root: Node3D, sd: int, species: String) -> void:
+    if kept(sd,species): return
+    for key in ["astra_genes","grown"]:
+        var record: Dictionary = root.get_meta(key)
+        if not record.has("anomaly"): continue
+        record = record.duplicate()
+        record.erase("anomaly")
+        root.set_meta(key,record)
+
 # One draw per gene, in catalogue order, even for an ineligible host.
 # Fluorite reserves silver earlier in its Iris roll. Badge limits and
 # the choice of a particular supporting crystal stay with the host.

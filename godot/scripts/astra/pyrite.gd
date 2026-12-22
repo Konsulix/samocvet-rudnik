@@ -166,6 +166,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
+    Inclusions.settle(root,seed_v,"pyrite")
     root.set_meta("glow",Color("3b406b") if traits.peacock else [Color("644628"),Color("614725"),Color("485843")][bed.tone])
     return root
 
@@ -197,6 +198,7 @@ func _free_crystal(seed_v: int, integ: int, share: Dictionary) -> Node3D:
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
+    Inclusions.settle(root,seed_v,"pyrite")
     root.set_meta("glow",Color("3b406b") if traits.peacock else Color("644628"))
     return root
 
@@ -329,7 +331,7 @@ func _surface(root: Node3D, sd: int, mat: ShaderMaterial, pin: Array) -> void:
         var lead := 1 if crystals[0].habit==Crystal.Habit.HOPPER else 0
         mat.set_shader_parameter("eclipse_id",float(lead))
         mat.set_shader_parameter("growth",load("res://assets/astra/garnet_growth.png"))
-        mat.set_shader_parameter("anomaly",roll_v.randf())
+        mat.set_shader_parameter("anomaly",roll_v.randf() if Inclusions.kept(sd,"pyrite") else -1.0)
         mat.set_shader_parameter("flank",hand)
         mat.set_shader_parameter("eclipse_tint",Vector3(0.13,0.83,1.0))
         mat.set_shader_parameter("eclipse_cube",true)

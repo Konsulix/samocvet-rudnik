@@ -308,6 +308,7 @@ func _common(seed_v: int) -> Array[String]:
     var rolls := Inclusions.draw(extra,SHARED,lead.wear,Vector3.ONE*lead.haze*0.52,empty,false,window)
     if "anomaly" in rolls:
         anomaly = extra.randf()
+        if not Inclusions.kept(seed_v,"quartz"): anomaly = -1.0
         _badge("anomaly","Anomaly",lead.anchor(SHARED.anomaly.level))
     elif empty and "enhydro" in rolls:
         _badge("enhydro","Enhydro",lead.anchor(SHARED.enhydro.level))
@@ -607,5 +608,6 @@ func make(seed_v: int, share: Dictionary, integ := 100) -> Node3D:
     root.set_meta("rock_share",share)
     root.set_meta("astra_genes",Batch.card_badges(genes))
     root.set_meta("grown",grown)
+    Inclusions.settle(root,seed_v,"quartz")
     root.set_meta("glow",Color("26465c").lerp(Color("71503a"),cast*cast))
     return root

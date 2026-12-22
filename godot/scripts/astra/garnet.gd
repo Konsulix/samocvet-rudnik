@@ -67,6 +67,7 @@ var wear: float
 var integ := 100
 var extinction: Vector3
 var anomaly := -1.0
+var natural := []   # colour and glow without the anomaly (Inclusions.kept)
 var water_frame := Basis.IDENTITY
 var glow: Color
 
@@ -128,6 +129,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
     _finish(root,seed_v)
     root.set_meta("astra_genes",Batch.card_badges(badges,palette))
     root.set_meta("grown",grown)
+    Inclusions.settle(root,seed_v,"garnet")
     root.set_meta("glow",glow)
     return root
 
@@ -199,6 +201,7 @@ func _common(seed_v: int) -> void:
         common.remove_at(picks.randi_range(0,common.size()-1))
     if "anomaly" in common:
         anomaly = picks.randf()
+        natural = [extinction,glow]
         extinction = Inclusions.tint(anomaly)
         if "enhydro" in common and not Enhydro.eligible(0.0,SHARED.enhydro,lead.wear,extinction*depth):
             common.erase("enhydro")
@@ -235,6 +238,10 @@ func _common(seed_v: int) -> void:
         bed.limonite = SHARED.limonite
         var host := gems[4] if form==Form.CROWN else lead
         _pin("limonite","Limonite",host,Vector3(-hand*0.42,-0.38,1.0))
+    if "anomaly" in common and not Inclusions.kept(seed_v,"garnet"):
+        anomaly = -1.0
+        extinction = natural[0]
+        glow = natural[1]
 
 func _arrange(seed_v: int, margin: Vector2) -> void:
     var roll := traits.randf()

@@ -254,7 +254,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         rain.area = smith.coverage(seed_v,film)
         genes.irid = "Rainbow film <1%" if rain.area<0.005 else rain.label()
     root.set_meta("irid_area",rain.area)
-    if grown.has("anomaly"):
+    if grown.has("anomaly") and Inclusions.kept(seed_v,"gold"):
         smith.eclipse_center = grown.anomaly[0][0]
     if not genes.has("druzy"): smith.coat_center = Vector3.ZERO
     smith.metal(root,alloy_scale,field,film)
@@ -275,6 +275,7 @@ func _make(seed_v: int,integ: int) -> Node3D:
         smith.guard_flight(root)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
+    Inclusions.settle(root,seed_v,"gold")
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
 

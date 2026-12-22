@@ -120,6 +120,7 @@ func _make(seed_v: int, opts: Dictionary) -> Node3D:
     root.set_meta("phantom_style",style)
     root.set_meta("astra_genes",Batch.card_badges(badges,palette))
     root.set_meta("grown", grown)
+    Inclusions.settle(root,seed_v,"fluorite")
     root.set_meta("glow", glow)
     return root
 
@@ -195,7 +196,8 @@ func _common(seed_v: int) -> void:
         var hues := RandomNumberGenerator.new()
         hues.seed = seed_v ^ 0x12236f5a
         anomaly = hues.randf()
-        glow = Color(water.x,water.y,water.z).lerp(Color("494067"),0.74)
+        if Inclusions.kept(seed_v,"fluorite"): glow = Color(water.x,water.y,water.z).lerp(Color("494067"),0.74)
+        else: anomaly = -1.0
         _badge("anomaly","Anomaly",head,Vector3(0.39*hand,0.44,1))
     if "enhydro" in common and badges.size() < capacity:
         _badge("enhydro","Enhydro",head,Vector3(0,0.13,1))

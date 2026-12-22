@@ -511,6 +511,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# (a skull's crystals are small: what is inside their glass - a phantom, chlorite, a twin - is not to be seen;
 		# moss on it and the colour of its crystals are)
 		if is_skull and not id in SpecGenome.SKULL_SEEN: continue
+		if id in Stones.NO_GENE: continue
 		var t: Dictionary = Data.TR[id]
 		genes[id] = [t.n, float(t.p) < 0.06]
 		# (on a skull the trait "moss agate" is moss growing on the bone: beside "agate bone" it read as a second

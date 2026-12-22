@@ -354,7 +354,7 @@ static func _astra_genes(s: Dictionary) -> Array:
 	var pal: Dictionary = ASTRA_PAL.get(sid, {})
 	var out: Array = []
 	for k: String in rec:
-		if k.begins_with("_"): continue
+		if k.begins_with("_") or Stones.astra_plain(sid, k): continue
 		var nm := String(rec[k])
 		if k == "planet": out.append("planet:" + nm)
 		elif pal.has(nm): out.append("pal:%s:%d" % [sid, int(pal[nm])])
@@ -400,7 +400,8 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if root == null or not s.has("id") or int(s.id) == 0: return false
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
-	if (Save.d.astra_g as Dictionary).has(key): return false
+	var had: Variant = (Save.d.astra_g as Dictionary).get(key)
+	if had is Dictionary and (had as Dictionary).has("_seen"): return false
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var rec := {}
@@ -411,8 +412,17 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if sk.has("feather_k"): rec["_feather_k"] = float(sk.feather_k)
 	if bool(sk.get("maw", false)): rec["_maw"] = true
 	# (her metas for the collections: which tufts grew, what the rock is made of)
+	if root.has_meta("astra_tint"): rec["_tint"] = String(root.get_meta("astra_tint"))
 	if root.has_meta("tuft_forms"): rec["_tufts"] = (root.get_meta("tuft_forms") as Array).duplicate()
 	if root.has_meta("rock_mineral"): rec["_rock"] = String(root.get_meta("rock_mineral"))
+	# (22.12: the card's stage did not pass these metas on — SpecStudio.seat — so a stone seen before lacks its rock, its
+	# tufts' forms, its skull's feathers and jaws, its colour: they are added once; its genes and its price stay)
+	rec["_seen"] = 1
+	if had is Dictionary:
+		for id: String in rec:
+			if id.begins_with("_"): (had as Dictionary)[id] = rec[id]
+		if not an.has("anomaly"): (had as Dictionary).erase("anomaly")   # (thinned since, Inclusions.KEEP: it shows none now)
+		rec = had
 	Save.d.astra_g[key] = rec
 	_gof.erase(int(s.id))
 	_kept = {}
@@ -427,7 +437,7 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 		for mk in find_marks(s, gs):
 			if String(mk) in ["maw", "fledged", "perched_gold", "gold_pyrite"]: once(String(mk))
 	Save.persist()
-	return true
+	return not had is Dictionary
 
 ## the id a gene's growth is marked by on the built stone (SpecimenBuilder "grown"), for the genes that may fail to
 ## grow: traits, the shared growths, butterflies, mushrooms ("" — part of the body, always there)
@@ -490,6 +500,7 @@ const ODD_ACC := ["pompom", "straw", "lichen", "needles", "crust", "dust", "inks
 const ODD_N := 8
 static func odd_genes(gs: Array) -> Array:
 	return gs.filter(func(t: String) -> bool:
+		if t.begins_with("tr:") and t.substr(3) in Stones.NO_GENE: return false
 		if t.begins_with("tr:") or t.begins_with("fx:") or t.begins_with("shroom:") or t.begins_with("fly:"): return true
 		return t.begins_with("acc:") and t.trim_prefix("acc:") in ODD_ACC)
 

@@ -3,6 +3,8 @@
 ## Merge the parts: -- merge=user://census_a.json,user://census_b.json  -> res://assets/astra/gene_index.json
 extends Node
 
+const Scene := preload("res://tests/astra_scene.gd")
+const Inc := preload("res://scripts/astra/common/inclusions.gd")
 const KEEP := 60   # seeds kept per gene (the admin picks among them at random)
 
 func _ready() -> void:
@@ -22,9 +24,23 @@ func _ready() -> void:
 		var A := load("res://scripts/astra/%s.gd" % sp) as GDScript
 		var genes := {}
 		var t0 := Time.get_ticks_msec()
+		# (22.12) the anomaly by the scene, not by the badge: what the stone's material draws; `cut` — the seeds that lost it
+		# (Inclusions.KEEP), so what it was before = drawn + cut
+		var drawn := 0
+		var cut := 0
+		var odd: Array = []
 		for sd in range(from, from + n):
 			var r: Node3D = A.call("build", sd)
 			var g: Dictionary = r.get_meta("astra_genes", {})
+			var an := Scene.drawn(r)
+			drawn += int(an)
+			if an != g.has("anomaly"): odd.append(sd)
+			if not an and not Inc.kept(sd, sp):
+				Inc.thin = false
+				var was: Node3D = A.call("build", sd)
+				Inc.thin = true
+				cut += int((was.get_meta("astra_genes", {}) as Dictionary).has("anomaly"))
+				was.free()
 			for k in g.keys():
 				# (each body of the planets gene is its own collection id)
 				_note(genes, "planet:" + String(g[k]) if String(k) == "planet" else String(k), String(g[k]), sd)
@@ -32,6 +48,7 @@ func _ready() -> void:
 			for lk: String in OL.call("roll", sd):
 				_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, "Butterflies" if lk == "flies" else lk.capitalize())) + " (life)", sd)
 		out[sp] = {"seeds": n, "genes": genes}
+		print("ANOMALY %s: n=%d before %.1f%% now %.1f%%, scene and badge differ: %s" % [sp, n, 100.0 * (drawn + cut) / n, 100.0 * drawn / n, str(odd)])
 		print("CENSUS %s: %d seeds, %d genes, %d s" % [sp, n, genes.size(), (Time.get_ticks_msec() - t0) / 1000])
 	var f := FileAccess.open(String(a.get("out", "user://census.json")), FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
@@ -50,6 +67,10 @@ func _merge(parts: PackedStringArray) -> void:
 	for p: String in parts:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if d is Dictionary: all.merge(d, true)
+	# (22.12: a shade and limonite are no genes — Stones.astra_strip)
+	for sp: String in all:
+		for k: String in (all[sp].genes as Dictionary).keys():
+			if Stones.astra_plain(String(Stones.ASTRA_OF.find_key(sp)), k): (all[sp].genes as Dictionary).erase(k)
 	# (an older part: planets under one key — split them by Planet.genes, which agrees with the build)
 	var P := load("res://scripts/astra/common/planet.gd") as GDScript
 	for sp: String in all:

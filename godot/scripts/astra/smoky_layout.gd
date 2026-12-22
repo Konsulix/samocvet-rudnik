@@ -50,7 +50,10 @@ static func rock_share(seed_v: int) -> Dictionary:
     if Floater.occurs(seed_v,0.08): return {"kind":"none","open":0.0}
     return Share.roll(seed_v ^ 0x7355a1b9,Vector3(0.21,0.45,0.64))
 
+var sd := 0
+
 func _init(seed_v: int) -> void:
+    sd = seed_v
     share = rock_share(seed_v)
     rng.seed = seed_v ^ 0x5d3451ad
     var u := rng.randf()

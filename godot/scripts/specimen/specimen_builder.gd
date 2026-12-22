@@ -41,7 +41,9 @@ static func build(o: Dictionary) -> Node3D:
 		var aopts := {"integ": int(o.get("integ", 100))}
 		aopts.merge(o.get("astra_opts", {}), true)   # (21.12: a skull's beast, bone and mineral — Spec.of_stone)
 		var ar: Node3D = asc.call("build", int(o.get("seed", 1)), aopts) if two else asc.call("build", int(o.get("seed", 1)))
-		if ar: ar.set_meta("astra_frame", true)
+		if ar:
+			ar.set_meta("astra_frame", true)
+			Stones.astra_strip(ar, String(o.astra))
 		# (probe, 19.12) she tags no rock (meta "base"): by her mesh names, else her rock weighs as fluorite/garnet
 		if ar:
 			for rk: Node in (load("res://scripts/astra/our_life.gd") as GDScript).call("rock_meshes", ar): rk.set_meta("base", true)

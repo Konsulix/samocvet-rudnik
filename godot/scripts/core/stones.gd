@@ -384,6 +384,27 @@ static func astra_mark(st: Dictionary) -> bool:
 	st.erase("gm")      # (weighed again by her model, Stones.settle)
 	return true
 
+## (22.12, owner) a colour is a gene only when it is another colour, told at sight (morion, a demantoid, every fluorite);
+## a shade and the species' everyday colour are not, nor is limonite's rust: they stay on the stone, with no badge, no
+## callout and no price. Our species id → her keys of such shades; her colour's name is kept in the root's `astra_tint`
+## (Save.d.astra_g: "_tint") — the gem's colour (gem_colour) goes by it
+const ASTRA_SHADES := {smoky = ["smoky"], garnet = ["wine"], calcite = ["honey", "clear"], alexandrite = ["green", "blue_green"]}
+const NO_GENE := ["limonite"]
+
+static func astra_plain(sid: String, key: String) -> bool:
+	return key in NO_GENE or key in (ASTRA_SHADES.get(sid, []) as Array)
+
+## her built stone (script: her builder) without the badges that are no genes
+static func astra_strip(root: Node3D, script: String) -> void:
+	var sid: Variant = ASTRA_OF.find_key(script)
+	if sid == null: return
+	if root.has_meta("astra_palette"): root.set_meta("astra_tint", String(root.get_meta("astra_palette")))
+	for m: String in ["astra_genes", "grown"]:
+		var rec: Dictionary = (root.get_meta(m, {}) as Dictionary).duplicate()
+		for k: String in rec.keys():
+			if astra_plain(String(sid), k): rec.erase(k)
+		root.set_meta(m, rec)
+
 ## (21.12) a gem cut from her stone keeps her stone's colour (Lapidary): her colour and variety chips → its body colour
 ## (sRGB); a stone without one is its species' colour
 const ASTRA_COL := {"Green": Color("2f9e5a"), "Violet": Color("8a4fc8"), "Blue": Color("3f73c9"), "Honey": Color("e0a43a"),
@@ -395,6 +416,7 @@ static func gem_colour(st: Dictionary) -> Color:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(st.get("id", 0))))
 	if rec is Dictionary:
 		for k: String in rec:
+			if not rec[k] is String: continue
 			var nm := String(rec[k])
 			if ASTRA_COL.has(nm): return ASTRA_COL[nm]
 	return Data.sp_color(String(st.sid))
@@ -406,7 +428,7 @@ static func astra_points(st: Dictionary) -> float:
 	if not rec is Dictionary: return 0.0
 	var pts := 0.0
 	for k: String in rec:
-		if k.begins_with("_"): continue
+		if k.begins_with("_") or astra_plain(String(st.get("sid", "")), k): continue
 		if k == "planet": pts += 3.0
 		elif Worth.TRAIT.has(k): pts += float(Worth.TRAIT[k])
 		elif Worth.ACC.has(k): pts += float(Worth.ACC[k])

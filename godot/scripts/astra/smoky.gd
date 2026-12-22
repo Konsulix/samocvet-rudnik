@@ -189,6 +189,7 @@ static func build(seed_v: int,opts: Dictionary = {}) -> Node3D:
         genes.smoky = "Smoky"
     root.set_meta("astra_genes",Batch.card_badges(genes,palette))
     root.set_meta("grown",sites)
+    Inclusions.settle(root,seed_v,"smoky")
     root.set_meta("rock_share",plan.share)
     var host: String = "none" if floating else ["leucogranite","greenschist","rose_granite"][plan.rock]
     root.set_meta("rock_kind",host)
@@ -245,7 +246,7 @@ static func _interior(root: Node3D,plan: Layout,glass: ShaderMaterial,crystals: 
         sites.erase("chlorite")
         glass.set_shader_parameter("inclusion",Layout.Inside.GHOST)
         glass.set_shader_parameter("phantom_style",0)
-    Inclusions.bind(glass,genes,plan.hand,lead.phase,SHARED)
+    Inclusions.bind(glass,genes,plan.hand,lead.phase if Inclusions.kept(plan.sd,"smoky") else -1.0,SHARED)
 
 static func _tree(sd: int,plan: Layout,glass: ShaderMaterial,crystals: Batch,
         genes: Dictionary,sites: Dictionary) -> void:
