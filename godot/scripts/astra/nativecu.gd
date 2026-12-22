@@ -103,7 +103,7 @@ static func genes(seed_v: int) -> Dictionary:
 
 static func rock_share(seed_v: int) -> Dictionary:
     if Floater.occurs(seed_v,0.133): return {"kind":"none","open":0.0}
-    return RockShare.roll(seed_v ^ 0x6442ec9,Vector3(0.34,0.54,0.7))
+    return RockShare.roll(seed_v ^ 0x6442ec9,Vector3(0.48,0.62,0.72))
 
 const Ore := preload("res://scripts/astra/nativecu_ore.gd")
 const Growth := preload("res://scripts/astra/nativecu_growth.gd")

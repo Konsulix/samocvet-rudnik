@@ -97,21 +97,25 @@ func bud(p: Vector3,axes: Basis,r: Vector3,cut: float,t: float,dark := 0.41) -> 
 # Broad crystals retain real arrises and shallow growth terraces. The
 # bevel is part of the shell, so its highlights survive a side view.
 func crystal(p: Vector3,axes: Basis,r: Vector3,degree: float,t: float,steps := 0,
-        twin_side := 0) -> void:
+        twin_cut := 0.0) -> void:
+    var start := positions.size()
     var poly := Poly.new()
     var turn := _f(-0.052,0.052)*rough
     for i in 8:
         var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
         poly.cut(n+Vector3(turn,-turn,0),degree+_f(-0.067,0.057))
-    if twin_side:
-        poly.cut(Vector3(1,1,1)*float(twin_side),0.065)
     if rng.randf()<0.58:
         var corner := Vector3(_f(-1,1),1,_f(-1,1)).normalized()
         poly.cut(corner,poly.support(corner)*_f(0.82,0.97))
     var lens := axes.scaled_local(r)
     var norm := lens.inverse().transposed()
+    var origin_v := p
+    if twin_cut>0:
+        poly.cut(Vector3.ONE,twin_cut)
+        p-=lens*Vector3.ONE*(twin_cut/3.)
     var dark := _f(0.21,0.62)
     for i in poly.faces.size():
+        if twin_cut>0 and i==poly.faces.size()-1: continue
         var ring := poly.faces[i]
         if ring.size()<3: continue
         var n := (norm*poly.planes[i].normal).normalized()
@@ -154,6 +158,21 @@ func crystal(p: Vector3,axes: Basis,r: Vector3,degree: float,t: float,steps := 0
         var heart := Poly.mean(inside)+n*lift*_f(-0.17,0.11)*rough
         for j in inside.size():
             tri(heart,inside[j-1],inside[j],n,n,n,color,Finish.FACET,0.61,Vector3(0,reach,reach))
+    if twin_cut>0:
+        _reflect(start,origin_v,(norm*Vector3.ONE).normalized())
+
+# Reuse the actual cut rim. The shared plane is internal, so it gets
+# neither a cap nor a second bevel facing the other half of the twin.
+func _reflect(start: int,p: Vector3,n: Vector3) -> void:
+    for i in range(start,positions.size(),3):
+        for j in [0,2,1]:
+            var k: int = i+j
+            var point := positions[k]
+            var d := (point-p).dot(n)
+            if absf(d)>0.000002: point-=n*2.*d
+            var tint := tints[k]
+            tint.r=clampf(tint.r+0.082,0,1)
+            vertex(point,normals[k].bounce(n),tint,coords[k])
 
 # Parallel transport avoids a sudden reversal where the wire turns
 # through the viewing axis. The section flattens into a ribbon at kinks.

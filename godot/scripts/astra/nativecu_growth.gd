@@ -262,27 +262,24 @@ func crystals(twin: bool) -> void:
         # A spinel-law intergrowth is reflected *through* one octahedral
         # plane. Keep that cross section common, including at the notch.
         var normal := Vector3(1,1,1).normalized()
-        var tang := Vector3(1,-1,0).normalized()
+        var tang := Vector3(-2,1,1).normalized()
         var local := Basis(normal,tang,normal.cross(tang))
-        var joint := (side+Vector3.BACK*_f(-0.42,0.39)).normalized()
-        var along := axis.slide(joint).normalized().rotated(joint,_f(-0.49,0.49))
+        var joint := (side+Vector3.BACK*_f(-0.27,0.26)).normalized()
+        var along := axis.slide(joint).normalized().rotated(joint,_f(-0.29,0.37))
         var wings := Basis(joint,along,joint.cross(along))
         var plane := wings*local.transposed()
-        var reflection := Basis(-joint,along,joint.cross(along))*local.transposed()
-        var stretch := _f(0.81,1.13)
-        var lens := wings.scaled_local(Vector3(stretch,1,1))*wings.transposed()
-        var r := Vector3.ONE*scale_v*1.21
-        var degree_v := _f(1.07,1.44)
-        metal.crystal(chief,lens*plane,r,degree_v,0.72,2,1)
-        metal.crystal(chief,lens*reflection,r,degree_v,0.74,2,1)
+        var stretch := _f(0.86,1.16)
+        var lens := wings.scaled_local(Vector3(stretch,_f(1.02,1.29),_f(0.78,1.04)))*wings.transposed()
+        var r := Vector3.ONE*scale_v*1.17
+        var degree_v := _f(1.06,1.46)
+        var join := _f(0.274,0.674)
+        metal.crystal(chief,lens*plane,r,degree_v,0.72,rng.randi_range(1,3),join)
         lattice=plane
-        for sign_v: float in [-1,1]:
-            var seat := chief+along*scale_v*0.39+joint*sign_v*scale_v*0.48
-            var branch := plane if sign_v<0 else reflection
-            var child := r*_f(0.46,0.74)
-            metal.crystal(seat,branch,child,1.21,0.82,rng.randi_range(1,3))
-        metal.tip=chief+along*r.y*0.8
-        metal.focus=chief+along*0.14
+        if habit<0.56:
+            var seat := chief-along*scale_v*0.24+joint*hand*scale_v*0.74
+            metal.crystal(seat,plane,r*_f(0.32,0.59),1.25,0.47,1)
+        metal.tip=chief+along*r.y*0.89-joint*hand*scale_v*0.68
+        metal.focus=chief+along*r.y*0.27
     else:
         metal.crystal(chief,lattice,shape,degree,0.68,rng.randi_range(1,4))
         var high := chief+axis*shape.y*0.74+side*hand*shape.x*0.17
