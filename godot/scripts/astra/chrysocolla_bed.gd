@@ -354,6 +354,15 @@ func _relief() -> void:
         for i in count:
             var p := Vector2.from_angle(phase+(i+_f(-0.19,0.19))*TAU/count)*_f(0.39,0.56)
             wells.append(Vector4(p.x,p.y,_f(0.126,0.209),_f(0.31,0.64)))
+    if shape=="breccia" and share.kind=="compact":
+        # Very narrow veins can isolate every exposed fragment from
+        # its neighbours. Keep one high shoulder together. It still
+        # counts towards the same open area when choosing the level.
+        var shoulder := Vector2(frame.x.y,frame.y.y).normalized().rotated(hand*0.52)
+        for i in nx*ny:
+            var xy := Vector2(ground[i].x,ground[i].y)/span
+            var height := shoulder.dot(xy)+0.089*detail[i].y
+            score[i] -= 0.192*smoothstep(0.29,0.84,height)
     var samples := PackedFloat32Array()
     for i in nx*ny:
         if limits[i]<0.0: continue
