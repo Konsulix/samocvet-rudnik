@@ -50,6 +50,9 @@ static func program(keys: Dictionary, sid: String) -> Array:
 	if "phantom" in keys and sid == "garnet":
 		defines += "#define GEM_AMBER\n"
 		name += "-amber"
+	if "phantom" in keys and sid == "calcite":
+		defines += "#define GEM_SPAR\n"
+		name += "-spar"
 	var coloured := "ink" in keys or "zoned" in keys or "ametrine" in keys or "bands" in keys
 	if coloured: defines += "#define GEM_COLOUR\n"
 	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys: defines += "#define GEM_VEILS\n"
@@ -122,7 +125,7 @@ static func warm_materials() -> Array[Material]:
 	return out
 
 ## a gene that did not come out in one species' gem: it stays with the rough (our species id -> keys)
-const SKIP := {calcite = ["phantom"]}
+const SKIP := {}
 
 # Styles shared with relic_walls. 0..3 are quartz_cluster's own,
 # 4 cube, 5 amber, 6 cleavage, 7 snow, 8..11 beryl, 12 pale garnet,
@@ -340,6 +343,9 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 	if "phantom" in keys:
 		mat.set_shader_parameter("ghost_style", 12 if garnet.get("pale", false) else _ghost(sid, seed_v))
 		var deposit := "emerald_garden" if sid in ["emerald", "aquamarine"] else "garnet_growth"
+		if sid == "calcite":
+			deposit = "inclusions"
+			mat.set_shader_parameter("spar_deposit", load("res://scripts/astra/calcite.gd").gem_deposit(seed_v))
 		mat.set_shader_parameter("relic_map", load("res://assets/astra/%s.png" % deposit))
 	mat.set_shader_parameter("inner_axes", turn * FRAME)
 	mat.set_shader_parameter("inner_origin", Vector4(centre.x, centre.y, centre.z, 1.0 / maxf(size, 0.0001)))

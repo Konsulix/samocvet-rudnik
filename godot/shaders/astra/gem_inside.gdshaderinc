@@ -354,7 +354,7 @@ uniform int ghost_style;
 
 uniform sampler2D relic_map : repeat_enable, filter_linear_mipmap;
 
-#ifdef GEM_AMBER
+#if defined(GEM_AMBER) || defined(GEM_SPAR)
 // Clip against a pair of opposite growth faces. Keep the two normals
 // separately: the far face sends light back through the nearer one.
 void core_slab(vec3 p, vec3 d, vec3 n, float h, inout vec2 span, inout vec3 near_n, inout vec3 far_n) {
@@ -366,6 +366,7 @@ void core_slab(vec3 p, vec3 d, vec3 n, float h, inout vec2 span, inout vec3 near
 	span = vec2(max(span.x,t.x),min(span.y,t.y));
 }
 
+#ifdef GEM_AMBER
 vec3 amber_core(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
 	// Six {110} pairs of the old garnet, slightly inclined under the table.
 	vec3 a = vec3(0.94,0.0,0.342);
@@ -400,9 +401,46 @@ vec3 amber_core(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
 	return mix(light,glow+light*0.46,visibility*smoothstep(0.0,0.16,chord)*0.79);
 }
 #else
-// Cleavage rhomb, truncated pinacoid and flat terminations of beryl.
+uniform int spar_deposit;
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+
+// Calcite grows a cap of hematite, chlorite or pearl on the older
+// rhombohedron. Both walls show through the clear lower end.
+vec4 spar_wall(vec3 q, vec3 n, float t, float reach, vec3 d) {
+	vec2 uv = q.xy+vec2(0.47,-0.63)*q.z;
+	vec3 grain = textureLod(relic_map,uv*0.83+fract(seed),0.7).rgb;
+	vec3 tint = spar_deposit==1 ? mix(vec3(0.36,0.028,0.011),vec3(1,0.31,0.046),grain.r) :
+		(spar_deposit==4 ? vec3(0.12,0.63,0.21) : vec3(0.75,0.92,1));
+	float below = 0.46-q.y;
+	float slope = q.y+0.38*abs(q.x)-0.07*grain.g;
+	float gap = 0.31-slope;
+	vec4 layer = phantom_layer(below,gap,abs(gap),grain,tint,0.48);
+	float key = max(0.0,dot(n,vec3(-0.68,0.42,0.6)));
+	float glint = smoothstep(0.63,0.99,dot(reflect(d,n),vec3(-0.64,0.68,0.36)));
+	layer.rgb *= (0.32+0.72*key+0.68*glint)*exp2(-t*vec3(0.42,0.78,1.1));
+	layer.a += (0.12+0.36*grain.b+0.19*key)*smoothstep(-0.46,0.22,q.y);
+	layer.a = min(0.92,layer.a)*smoothstep(0.0,0.036,min(t,reach-t));
+	return layer;
+}
+
+vec3 spar_core(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
+	p.z *= 1.86;
+	d.z *= 1.86;
+	vec2 span = vec2(0,reach);
+	vec3 face_in = vec3(0), face_out = vec3(0);
+	core_slab(p,d,vec3(0.82,0.42,0.39),0.278,span,face_in,face_out);
+	core_slab(p,d,vec3(-0.81,0.32,0.49),0.276,span,face_in,face_out);
+	core_slab(p,d,vec3(0.11,-0.72,0.68),0.293,span,face_in,face_out);
+	if (span.y<=span.x) return light;
+	vec4 a = spar_wall(p+d*span.x,face_in,span.x,reach,normalize(d));
+	vec4 b = spar_wall(p+d*span.y,face_out,span.y,reach,normalize(d));
+	vec4 layer = phantom_pair(a,b,span.y-span.x);
+	return mix(light,layer.rgb+light*0.38,visibility*layer.a);
+}
+#endif
+#else
+// Truncated pinacoid and flat terminations of beryl.
 vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
-	bool spar = ghost_style==6;
 	bool twin = ghost_style==7 || ghost_style>=13;
 	bool meadow = ghost_style==8;
 	bool aqua = ghost_style==10 || ghost_style==11;
@@ -420,28 +458,16 @@ vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
 		float moss = grain.b+0.29*grain.a+0.29*dust.b;
 		float x = abs(q.x+side*0.033);
 		float y = q.y;
-		float gap;
-		float ridge;
-		float coating;
-		vec3 mineral;
-		if (spar) {
-			vec2 a = abs(vec2(q.x-0.57*y,y+0.09*q.x));
-			gap = min(0.32-a.x,0.37-a.y);
-			ridge = min(abs(gap),abs(gap-0.075)+0.027);
-			coating = 0.10+0.29*moss;
-			mineral = mix(vec3(0.33,0.19,0.029),vec3(0.82,1.0,0.53),dust.r);
-		} else {
-			float width = aqua ? 0.38+0.081*side : 0.431;
-			float top = (aqua ? 0.13+0.157*side : 0.25)+0.09*q.z;
-			float below = top-y-max(0.0,x-(twin ? 0.23 : 0.33))*(twin ? 1.16 : 0.39);
-			gap = min(below,width-x);
-			ridge = min(abs(below),abs(width-x)+0.022);
-			mask *= (1.0-smoothstep(0.52,0.88,below+0.21*(0.6-moss)));
-			coating = smoothstep(0.18,0.76,moss)*(meadow ? 0.87 : 0.21);
-			coating += (1.0-smoothstep(0.0,0.14,below-0.062*moss))*0.41;
-			mineral = meadow ? vec3(0.021,0.084,0.006)*(0.16+1.24*grain.r+1.1*(1.0-smoothstep(0.0,0.082,below))) :
-				(ghost_style==10 ? vec3(0.081,0.55,0.23) : vec3(0.52,0.87,0.79));
-		}
+		float width = aqua ? 0.38+0.081*side : 0.431;
+		float top = (aqua ? 0.13+0.157*side : 0.25)+0.09*q.z;
+		float below = top-y-max(0.0,x-(twin ? 0.23 : 0.33))*(twin ? 1.16 : 0.39);
+		float gap = min(below,width-x);
+		float ridge = min(abs(below),abs(width-x)+0.022);
+		mask *= (1.0-smoothstep(0.52,0.88,below+0.21*(0.6-moss)));
+		float coating = smoothstep(0.18,0.76,moss)*(meadow ? 0.87 : 0.21);
+		coating += (1.0-smoothstep(0.0,0.14,below-0.062*moss))*0.41;
+		vec3 mineral = meadow ? vec3(0.021,0.084,0.006)*(0.16+1.24*grain.r+1.1*(1.0-smoothstep(0.0,0.082,below))) :
+			(ghost_style==10 ? vec3(0.081,0.55,0.23) : vec3(0.52,0.87,0.79));
 		if (ghost_style==13) coating *= 0.4;
 		if (ghost_style==14) mineral = vec3(0.13,0.38,0.041)*(0.47+grain.g);
 		float rim = 1.0-smoothstep(0.001,0.047,ridge);
@@ -532,12 +558,17 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 #ifdef GEM_AMBER
 	tilt *= 4.0;
 #endif
+#ifdef GEM_SPAR
+	tilt = 0.41+tilt*1.6;
+#endif
 	mat2 roll = mat2(vec2(cos(tilt),sin(tilt)),vec2(-sin(tilt),cos(tilt)));
 	vec3 old = vec3(roll*start.xy,start.z-0.07);
 	vec3 look = vec3(roll*dir.xy,dir.z);
 	float visible = transmission*(has_rutile ? 0.78 : 1.0);
 #ifdef GEM_AMBER
 	light = amber_core(light,vec3(old.xy,bed.z+0.035),look,reach,visible);
+#elif defined(GEM_SPAR)
+	light = spar_core(light,vec3(old.xy,bed.z),look,reach,visible);
 #else
 	if (ghost_style==3 || ghost_style==0) {
 		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
