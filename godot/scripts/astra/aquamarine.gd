@@ -183,7 +183,7 @@ static func _optics(sd: int,group: Group) -> ShaderMaterial:
     mat.set_shader_parameter("studio_map",STUDIO)
     if lot.deposit==Roll.Inside.LOOM:
         Roll.Loom.bind(mat,sd,lead.frame,lead.height,lot.hand,WEAVE,
-            {metal=Vector3(1.37,0.34,0.092),density=1.0,thick=1.14,low=0.105,high=0.946})
+            {metal=Vector3(1.23,0.222,0.062),density=1.0,thick=1.07,low=0.105,high=0.946})
     elif lot.deposit==Roll.Inside.RUTILE:
         Roll.Rutile.bind(mat,sd,lead.frame,lead.height,lot.hand,{metal="copper",thick=1.3,width=0.85})
     elif lot.deposit==Roll.Inside.TREE:
