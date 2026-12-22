@@ -11,11 +11,14 @@ var stone: Node3D
 var view: Variant
 var life: GDScript
 var bridge: GDScript
+var moments:=PackedStringArray()
+var glass: Shader
 
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("dest="): directory=arg.trim_prefix("dest=")
         if arg.begins_with("cards="): cards=arg.trim_prefix("cards=").split(",",false)
+        if arg.begins_with("moments="): moments=arg.trim_prefix("moments=").split(",",false)
     node_added.connect(observe)
     run.call_deferred()
 
@@ -32,6 +35,10 @@ func run() -> void:
         quit(2)
         return
     life=load("res://scripts/astra/our_life.gd")
+    if not moments.is_empty():
+        # Freeze the inclusion clock for paired captures, in memory only.
+        glass=load("res://shaders/astra/aquamarine.gdshader")
+        glass.code=glass.code.replace("void fragment()", "uniform float capture_time;\nvoid fragment()").replace("TIME", "capture_time")
     bridge=load(get_script().resource_path.get_base_dir().path_join("aquamarine_reveal.gd"))
     DirAccess.make_dir_recursive_absolute(directory)
     var first:=true
@@ -113,8 +120,15 @@ func capture(spec: PackedStringArray, first: bool) -> bool:
                 if idle>=36: break
             else: idle=0
         print("LAND ",pilot.fly.spot[2]," settled=",idle>=36)
-    for frame in 4: await RenderingServer.frame_post_draw
-    var shot:=root.get_texture().get_image()
-    var error:=shot.save_png(directory.path_join(spec[0]+".png"))
-    print("CARD ",spec[0]," ",stone.get_meta("composition")," ",stone.get_meta("astra_genes")," ",error_string(error))
-    return error==OK
+    for moment in moments if not moments.is_empty() else PackedStringArray([""]):
+        if moment!="":
+            var crystal: MeshInstance3D=stone.get_node("Beryl")
+            assert(crystal.get_active_material(0).shader==glass)
+            crystal.get_active_material(0).set_shader_parameter("capture_time",float(moment))
+        for frame in 4: await RenderingServer.frame_post_draw
+        var shot:=root.get_texture().get_image()
+        var label:=spec[0]+("_"+moment if moment!="" else "")
+        var error:=shot.save_png(directory.path_join(label+".png"))
+        print("CARD ",label," ",stone.get_meta("composition")," ",stone.get_meta("astra_genes")," ",error_string(error))
+        if error!=OK: return false
+    return true
