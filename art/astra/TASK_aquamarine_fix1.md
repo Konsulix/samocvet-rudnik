@@ -10,9 +10,9 @@ A correction, up to about an hour: it includes one new shared module. The launch
   include), because it is the common gene **Keeper's loom** and emerald connects the same module after you. The species sets the colour
   of the metal, density, thickness, place and the pattern of the weave; nothing in the module is about aquamarine. Aquamarine is
   its first user; delete the old thread code. In the report list the settings and how to connect it.
-- `rutile`: do not redraw it. Connect the ready shared module `common/rutile` (made from the rock crystal's rutile), choose only its colour,
-  density and place in the crystal so that it is seen on every seed that has the gene, and delete this species' own rutile code. If the
-  module is not in this branch, stop and say so in the report.
+- `rutile`: do not redraw it. The shared module `common/rutile` is in this branch; how to connect it is in `docs/astra-module-rutile.md`.
+  The owner has accepted the trial with these settings: `{metal="copper",thick=1.3,width=0.85}`, `height = lead.height`, loss 0.36,
+  tint `exp2(-absorption*reach*0.15)`. Use them, then delete this species' own `tubes`. The key, chance and seeds stay. Do not edit the module.
 
 ## Do not touch
 The body, the colours and the edges of the crystals: the owner wants them as they are. Inland tide and Mistress' mantle are accepted
