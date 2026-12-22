@@ -27,6 +27,7 @@ func _init(sd: int,rock: Bed,copper: Ore) -> void:
     bed=rock
     metal=copper
     ore=surface(copper)
+    if bed: hits[bed.skin]=bed.rock.positions
 
 func surface(batch: Batch) -> TriangleMesh:
     if batch.positions.is_empty(): return null
@@ -134,6 +135,30 @@ func labels(pick: Dictionary,guest: Vector3,deposit: Vector3) -> Dictionary:
     _pin(pick.form,focus.lerp(eye,0.13),ore)
     return marks
 
+# Reserve the complete vertical column below the copper, including
+# tips high above moss. Use the existing bridge's outline interface.
+# Group by triangle centre in the XZ plane, keep all three vertices
+# even where the face crosses the bin boundary.
+func _columns(all: PackedVector3Array,slot: Dictionary,reach: float) -> Array:
+    var bins := {}
+    for i in range(0,all.size(),3):
+        var q := all[i]+all[i+1]+all[i+2]
+        var cell := Vector2i(floori(q.x*4.),floori(q.z*4.))
+        if not bins.has(cell): bins[cell]=PackedVector2Array()
+        var batch: PackedVector2Array = bins[cell]
+        for j in range(i,i+3):
+            batch.append(Vector2(all[j].x,all[j].z))
+    var out := []
+    for points: PackedVector2Array in bins.values():
+        var shape := Geometry2D.convex_hull(points)
+        if shape.size()>=4: out.append(shape)
+    if not slot.is_empty():
+        var disk := PackedVector2Array()
+        for k in 24:
+            disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(k*TAU/24.)*reach*1.012)
+        out.append(disk)
+    return out
+
 # Drop a jittered grid onto the uppermost wall-rock triangles. Mask every
 # overhang using the shared exact disk query, then reserve a future guest.
 func life(root: Node3D,guest: Batch,coating: Batch) -> void:
@@ -144,8 +169,6 @@ func life(root: Node3D,guest: Batch,coating: Batch) -> void:
         all.append_array(batch.positions)
         parts.append(batch.positions)
     Survey.publish(root,metal.positions,parts)
-    if Survey.crowns:
-        root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={},measured_base=true})
     if Survey.ground: root.set_meta("life_top",[bed.skin,K])
     var list := []
     for z in 28:
@@ -175,6 +198,8 @@ func life(root: Node3D,guest: Batch,coating: Batch) -> void:
         slot={pos=row[0],normal=n,size=size}
         reach=span*size
     root.set_meta("companion_slot",slot)
+    if Survey.crowns:
+        root.set_meta("life_field",{outlines=_columns(all,slot,reach)})
     var sparse := []
     var dense := []
     var choices: Array[Vector2] = []
