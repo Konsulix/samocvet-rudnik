@@ -261,3 +261,5 @@ Stone остался общим пунктом. Значок — `gen_parts.sh <
 «flowers», считается выросшим по отметке `flowers`), `gver` 9 дочитывает уже лежащие находки. «Tiny flowers» в A Rolling
 Stone остался общим пунктом. Значок — `gen_parts.sh <out> icons6` → `cut_parts.py <лист> icons6 godot/assets/awards`
 (второй рисунок листа, тигровая лилия, не используется).
+
+22.12 (ревью названий): **The Mistress's Casket** — семь вещей Хозяйки (gaze, spindle, scroll, loop, mantle, coffer, loom), по виду Медной горы на каждую; **Where She Danced** — шесть форм золота Астры; **Matryoshka** теперь **Hopper** (флюорит, золото, аквамарин); **The Odd One** — 7 генов; **Old Friends** — изумруд с пиритом вместо флюорита с пиритом.

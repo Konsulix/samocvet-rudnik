@@ -22,6 +22,7 @@ uniform bool young = false;
 #include "res://shaders/astra/common/sprout.gdshaderinc"
 #include "res://shaders/astra/emerald_bed.gdshaderinc"
 #include "res://shaders/astra/emerald_ray.gdshaderinc"
+#include "res://shaders/astra/skull_volume.gdshaderinc"
 
 void vertex() {
     mat3 m=mat3(MODELVIEW_MATRIX);
@@ -132,7 +133,8 @@ void fragment() {
     vec3 rear=q;
     float leg=0.0;
     float tir=buried ? 0.0 : 1.0-smoothstep(0.735,0.815,dot(exit_n,ray));
-    if (tir>0.0 && radius>=0.15 && !young) {
+    bool on_bone=bone_origin.w>0.0;
+    if (tir>0.0 && radius>=(on_bone ? 0.058 : 0.15) && !young) {
         vec3 bounce=reflect(ray,exit_n);
         vec4 back=depart(q-0.0009*exit_n,bounce,id);
         float ground=bed_limit(site+path*reach,radius*rotate_by(spin,bounce),back.w);
@@ -151,6 +153,11 @@ void fragment() {
     vec4 through=vec4(0.0);
     if (buried) through=vec4(bed_light(exit_p),1);
     else if (trapped<0.999 && !young && radius>0.125) through=beyond(exit_p,rotate_by(spin,escape),id,sigma);
+    if (on_bone && radius>0.036 && trapped<0.999) {
+        // The root penetrates the cleft. Start just inside the rear wall.
+        vec3 start=exit_p-min(0.048,0.31*radius*reach)*rotate_by(spin,last);
+        through=exit_bone(start,rotate_by(spin,escape),through);
+    }
 
     // Non-uniform absorption along the path. Long chords and a second
     // mirrored leg are deeper green than the lip of the same prism.
@@ -160,6 +167,7 @@ void fragment() {
     vec4 trail=texture(jardin,(rear.zy+rear.x*vec2(0.61,0.33))*0.40+COLOR.a);
     vec4 mist=texture(jardin,face*vec2(0.62,0.27)-seed);
     float haze=0.48*cloud.b+0.31*trail.b+0.21*mist.b;
+    if (on_bone) haze=mix(0.445,haze,0.46);
     float y=0.5+0.5*mix(mid.y,p.y,0.39)/h;
     float basal=rooted ? 1.0-smoothstep(0.08,0.435,y+0.12*(cloud.b-0.51)) : 0.0;
     float white=basal*0.36;
@@ -169,6 +177,7 @@ void fragment() {
     }
     float shade=0.77+0.42*radius+0.32*(seed-0.5)+0.21*(wear-0.36)+0.89*(haze-0.47);
     vec3 dye=sigma*max(0.24,shade+0.15*basal);
+    if (on_bone) dye*=0.73-0.18*through.a;
     float thickness=reach+leg*tir*0.86;
     vec3 transmit=exp2(-dye*thickness);
     vec3 tint=exp2(-sigma*0.94);
@@ -188,6 +197,7 @@ void fragment() {
     vec3 body=transmit*incoming;
     body+=tint*(1.0-transmit)*(0.033+0.25*back*back+0.098*milk+0.06*sky)*(0.31+key);
     float field=max(0.0,cloud.a+trail.a*0.72+mist.a*0.66-0.04)*(0.09+0.46*wear);
+    if (on_bone) field*=0.37;
     body+=(vec3(0.054,0.071,0.052)+tint)*field*(0.32+key)*smoothstep(0.0,0.33,thickness);
     body+=(vec3(0.012,0.023,0.019)+tint*0.075)*milk*(0.31+0.78*key);
     if (radius>0.17 && !young) {
@@ -227,6 +237,7 @@ void fragment() {
         body=mix(body,fresh,rough)+vec3(0.029,0.032,0.031)*step_lip*key;
     }
     float foot=rooted ? smoothstep(-0.025,0.57*radius,site.y-elevation(site)) : 1.0;
+    if (on_bone) foot=0.28+0.72*smoothstep(-0.84,-0.05,p.y/h);
     ALBEDO=((1.0-fresnel)*body+gloss)*(0.27+0.73*foot);
     if (grow_on>0.5) {
         float pulse=step(0.0,bud_flash)*(1.0-smoothstep(2.71,4.23,bud_flash));

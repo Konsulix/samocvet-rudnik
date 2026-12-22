@@ -1,7 +1,7 @@
 extends Node
 ## The scholar's word comes as the card of the find completing an award closes (Awards.say_after_find), not at its claim.
 ##   "$G" --path godot --resolution 390x844 res://tests/say_find.tscn -- save=qa_say [shot=user://say.png]
-## Rolls Old Adit stones until a hopper fluorite (Matryoshka), opens its card, presses Keep, times the sister's line.
+## Rolls Old Adit stones until a hopper fluorite (Hopper), opens its card, presses Keep, times the sister's line.
 
 func _ready() -> void:
 	var args := {}
@@ -9,7 +9,7 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	Save.tell("s_sister_meet")
-	print("QA before: matryoshka ready=%s told=%s" % [str("Matryoshka" in Awards.said_ready()), str(Save.told("say:Matryoshka"))])
+	print("QA before: matryoshka ready=%s told=%s" % [str("Hopper" in Awards.said_ready()), str(Save.told("say:Hopper"))])
 	var st := {}
 	for sd in range(1, 40000):
 		var s := Stones.roll(sd, 0, 0.8, 1)
@@ -35,7 +35,7 @@ func _ready() -> void:
 			seen = Time.get_ticks_msec() - t0
 	print("QA sister after Keep: %d ms (−1: never)" % seen)
 	if args.has("shot"): get_viewport().get_texture().get_image().save_png(String(args.shot))
-	print("QA after: told=%s" % str(Save.told("say:Matryoshka")))
+	print("QA after: told=%s" % str(Save.told("say:Hopper")))
 	get_tree().quit()
 
 func _story(n: Node) -> bool:

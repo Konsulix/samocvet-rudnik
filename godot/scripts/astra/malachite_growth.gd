@@ -141,8 +141,7 @@ func orb() -> void:
 
 # Section through fused globules. The contour follows the outer arcs of
 # several growth centres. Leave the rough, dark back and roll the sawn lip.
-func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0) -> void:
-    const STEPS := 152
+func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0, steps := 152) -> void:
     var phase := f(0,TAU)
     var bias := f(0.21,0.76)
     var salt := rng.randf()
@@ -159,8 +158,8 @@ func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0) -> void:
         scars.append(Vector3(a,0.065+injury*f(0.22,0.52),scale_v*(f(0.013,0.062)+injury*0.51)))
     var radii := PackedFloat32Array()
     var losses := PackedFloat32Array()
-    for i in STEPS:
-        var a := TAU*i/STEPS
+    for i in steps:
+        var a := TAU*i/steps
         var axis := Vector2(cos(a),-sin(a))
         var rad := 0.83+0.045*sin(a*5+phase)+0.06*cos(a*3+phase)
         for lobe in lobes:
@@ -178,13 +177,13 @@ func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0) -> void:
     # At a tangent a projecting lobe can disappear in a single sample.
     # Roll its shoulder into the next one before cutting the sharp chips.
     var contour := PackedVector3Array()
-    for i in STEPS:
+    for i in steps:
         var r := radii[i]
-        var left := radii[(i+STEPS-1)%STEPS]
-        var right := radii[(i+1)%STEPS]
+        var left := radii[(i+steps-1)%steps]
+        var right := radii[(i+1)%steps]
         var weight := 0.095+0.192*smoothstep(0.026,0.107,maxf(absf(r-left),absf(r-right)))
         var radial := r+weight*(left+right-2.0*r)
-        var v := Vector2.from_angle(-TAU*i/STEPS)*radial
+        var v := Vector2.from_angle(-TAU*i/steps)*radial
         contour.append(Vector3(v.x,v.y,losses[i]))
     var previous := PackedInt32Array()
     for j in 23:
@@ -195,7 +194,7 @@ func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0) -> void:
         if j>=15:
             radial=[0.842,0.834,0.817,0.788,0.734,0.642,0.48,0.0][j-15]
             depth=[0.538,0.586,0.606,0.606,0.606,0.606,0.606,0.606][j-15]
-        for i in (1 if j==0 or j==22 else STEPS):
+        for i in (1 if j==0 or j==22 else steps):
             var point := contour[i]
             var xy := Vector2(point.x,point.y)
             var cut := smoothstep(0.004,0.14,point.z)
@@ -215,7 +214,7 @@ func slab(center: Vector3, size: Vector3, frame: Basis, mirror := 1.0) -> void:
             var tone := Color(bias,0.115+0.87*buff,chip,salt)
             q.x*=mirror
             ring.append(shell.vertex(p,tone,q,Habit.LAP))
-            if j==17 and i==int(0.878*STEPS): rim=p
+            if j==17 and i==int(0.878*steps): rim=p
         shell.bridge(previous,ring)
         previous=ring
     shell.seal()

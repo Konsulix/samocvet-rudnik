@@ -9,6 +9,13 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "nativecu":"res://scripts/astra/skull_nativecu.gd",
+    "chrysocolla":"res://scripts/astra/skull_chrysocolla.gd",
+    "malachite":"res://scripts/astra/skull_malachite.gd",
+    "emerald":"res://scripts/astra/skull_emerald.gd",
+    "aquamarine":"res://scripts/astra/skull_aquamarine.gd",
+    "cuprite":"res://scripts/astra/skull_cuprite.gd",
+    "azurite":"res://scripts/astra/skull_azurite.gd",
     "pyrite":"res://scripts/astra/skull_pyrite.gd",
     "calcite":"res://scripts/astra/skull_calcite.gd",
     "alexandrite":"res://scripts/astra/skull_alexandrite.gd",
@@ -110,6 +117,12 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.skin=="geode": _lining()
     if g.beast!="" and g.beast!="spoonbill": _apron()
     _fringe()
+    # Water finds a route over the brow. Follow the actual scan after the
+    # sockets, horns and teeth have been placed on their original stream.
+    if g.mineral=="chrysocolla" and g.skin!="feathers":
+        var saved := rng.state
+        _scar()
+        rng.state=saved
     if g.show=="rock":
         rock = Rock.new()
         rock.make(self)
@@ -424,6 +437,8 @@ func _sockets() -> void:
             deep = front-dir*eye_r*0.55+Vector3.FORWARD*eye_r*0.68
             dir = (dir+Vector3.BACK*0.49).normalized()
         var gem := _brush("cranium",deep,dir,eye_r*0.58,eye_r*1.44,21,1.18)
+        # A deposit can grow from the displaced back wall up to the opening.
+        gem.focus = basis*(front-dir*eye_r*0.16)
         if s == hand: lead.iris = gem
         for i in 10:
             var spoke := dir.cross(Vector3.UP).normalized().rotated(dir,i*TAU/10)

@@ -22,7 +22,7 @@ var _grade: int
 var _phase: float
 var _free_tilt := Basis.IDENTITY
 
-func _init(sd: int, lot: Roll, integ: int) -> void:
+func _init(sd: int, lot: Roll, integ: int, external_sites := false) -> void:
     recipe=lot
     _rng=Roll.stream(sd,0x71412f4)
     _growth=Roll.stream(sd,0x3854245)
@@ -30,6 +30,7 @@ func _init(sd: int, lot: Roll, integ: int) -> void:
     _side=lot.hand
     _grade=0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
     _phase=0.524+_side*_f(0.08,0.41)
+    if external_sites: return
     if lot.form==Roll.Form.FREE:
         var brood:=0 if _rng.randf()<0.64 else _rng.randi_range(1,3)
         var tilt:=Roll.stream(sd,0x645b0e)

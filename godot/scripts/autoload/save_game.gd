@@ -136,6 +136,7 @@ func _ready() -> void:
 	_kintsugi_skulls()
 	_astra_port()
 	_gene_table()
+	_renamed_awards()
 	_gem_tints()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
 	if not d.get("leg_v", false):
@@ -203,6 +204,14 @@ func _gene_table() -> void:
 		if recs.has(k) and String(s.get("form", "")) != "skull": recs[k] = _by_table(String(s.sid), recs[k])
 	for sid: String in d.get("seen_g", {}): d.seen_g[sid] = _by_table(sid, d.seen_g[sid])
 	(d.get("seen_g", {}).get("fluorite", {}) as Dictionary).erase("phantom")
+
+## (22.12) an achievement renamed: what is kept by its name goes with it (claimed stays claimed)
+const AWARD_NAMES := {"Matryoshka": "Hopper"}
+func _renamed_awards() -> void:
+	for was: String in AWARD_NAMES:
+		for l: Array in [d.get("aw_got", []), d.get("aw_seen", [])]:
+			if l.has(was): l[l.find(was)] = AWARD_NAMES[was]
+		if (d.tut as Array).has("say:" + was) and not (d.tut as Array).has("say:" + AWARD_NAMES[was]): d.tut.append("say:" + AWARD_NAMES[was])
 
 ## (22.12, owner) gem colours that came off the wheel almost black, or red instead of orange: [species, her colour, what it
 ## was]. The gems cut before take the colour as it is now (AstraSpecies tints)

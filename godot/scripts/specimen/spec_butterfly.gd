@@ -21,9 +21,9 @@ const KINDS := {
 }
 
 ## their names on the card (a callout, one per kind: "Apollo ×2")
-const NAME := {monarch = "monarch", apollo = "Apollo", peacock = "peacock butterfly", swallowtail = "swallowtail",
-	bluetiger = "blue tiger", hawkmoth = "elephant hawk-moth", chestnut = "chestnut tiger", bluebottle = "common bluebottle",
-	silkmoth = "oak silkmoth", spangle = "long-tailed spangle"}
+const NAME := {monarch = "monarch", apollo = "Apollo", peacock = "peacock", swallowtail = "swallowtail",
+	bluetiger = "blue tiger", hawkmoth = "hawk-moth", chestnut = "chestnut tiger", bluebottle = "bluebottle",
+	silkmoth = "oak silkmoth", spangle = "spangle"}
 ## which of them live by each mine (its area): Old Adit's meadows (peacock, swallowtail), the Alpine Apollo of the copper
 ## mountain, the hawk-moth of the Sicilian sulphur and of the coal seam (with the big oak silkmoth), the Edo valley's
 ## Japanese ones — blue tiger, chestnut tiger, bluebottle, long-tailed spangle, oak silkmoth; the barrow's skulls have

@@ -583,11 +583,13 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			genes.clear()
 			var an: Dictionary = p.get_meta("astra_genes", {})
 			Awards.saw_astra(s, p)
-			for id: String in an:
-				if not grown.has(id): continue
-				genes[id] = [String(an[id]), true]
+			# (22.12: the worthiest five, brightest first — they stood as she built them, our butterflies last of all)
+			for e: Array in AstraSpecies.ranked(s, an, grown):
+				var id := String(e[0])
+				var bright := float(e[1]) >= 1.99
+				genes[id] = [String(an[id]), bright]
 				order.append(id)
-				var ac := chip(String(an[id]), true, false)
+				var ac := chip(String(an[id]), bright, float(e[1]) < 1.2)
 				ac.modulate.a = 0.0
 				chips[id] = ac
 				flow.add_child(ac)

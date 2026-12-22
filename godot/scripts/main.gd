@@ -643,6 +643,15 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("skull_copper"):
+		# (astra-skulls-copper) the seven Copper Mountain minerals: the sheet's mouflon, alligator, man, then any beast: `-- save=skull_copper screen=stones skull_copper`
+		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
+		for e: Array in [["malachite", 480, 619, 787], ["chrysocolla", 940, 238, 580], ["nativecu", 365, 951, 1805], ["azurite", 132, 717, 1119],
+				["cuprite", 150, 223, 1762], ["aquamarine", 377, 594, 592], ["emerald", 11, 72, 438]]:
+			Admin.astra_add("skull_cu/%s_mouflon" % e[0], e[0], [e[1]])
+			Admin.astra_add("skull_cu/%s_alligator" % e[0], e[0], [e[2]])
+			Admin.astra_add("skull_cu/%s_human" % e[0], e[0], [e[3]])
+			Admin.astra_add("skull_cu/%s_any" % e[0], e[0], [1, 2, 3, 4])
 	if args.has("skull_inv7"):
 		# (astra-skulls, iteration 7) unforced finds: on rock first, then loose: `-- save=skull_inv7 screen=stones skull_inv7`
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))

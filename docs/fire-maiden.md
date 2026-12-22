@@ -4,7 +4,7 @@
 Поймать её нельзя — можно успеть за ней. Поэтому бой без проигрыша: унести больше или меньше золота.
 
 ## Как попасть
-- Ачивка **Where She Danced** (три вида золота: самородок, золото в кварце, золотое дерево — гены `gold:<form>`).
+- Ачивка **Where She Danced** (с 22.12 — шесть форм золота Астры: Gold tree, Leaf gold, Gold wire, Gold crystals, Nugget, Gold in quartz — гены `gold:<form>`, форма — мета `composition` камня).
   В её листке кнопка **Play: The Fire Maiden**; раз в неделю (`Save.d.maiden_day`), иначе «She dances again in N days».
 - Жизнь не тратится. Погоня всегда в золоте Old Adit: рудник подменяется на время (`area_back`, как повтор босса).
 - Тестовый ключ: `-- maiden` (сразу погоня), `ui=maiden_catch catches=N` (поймать N раз подряд, для снимков).

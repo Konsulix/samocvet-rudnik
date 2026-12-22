@@ -92,13 +92,20 @@ static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 			flock.append(mate)
 	elif plants.moss: plants.moss.finish(root,sites)
 	_release_maps(root)
-	_chips(root, plants, flock)
+	_chips(root, plants, flock, sd)
 	var line := "OURLIFE seed %d span %.2f grew %s butterflies %d perches %d in %.2f ms" % [sd,width,plants.counts,flock.size(),sites.size(),(Time.get_ticks_usec()-start)*0.001]
 	report.append(line)
 	print(line)
 
+## (22.12) flowers and mushrooms by kind too, "Tiger lilies", "Fly agarics": the seed's own (life_plants.gd flowers, fungi)
+static func kind_name(k: String, sd: int) -> String:
+	var nm := String(CHIP.get(k, k))
+	if k == "flowers": nm = SpecFlora.NAMES[posmod(sd, SpecFlora.KINDS.size())]
+	elif k in ["mushrooms", "fungi"]: nm = SpecFungi.NAMES[posmod(sd, SpecFungi.KINDS.size())]
+	return nm.substr(0, 1).to_upper() + nm.substr(1)
+
 ## what grew is named on the card: the root's astra_genes + grown (a point for the callout)
-static func _chips(root: Node3D, plants: RefCounted, flock: Array) -> void:
+static func _chips(root: Node3D, plants: RefCounted, flock: Array, sd: int) -> void:
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var mid := Vector3(0, float(root.get_meta("mass", {}).get("span", 1.0)) * 0.2, 0)
@@ -106,7 +113,7 @@ static func _chips(root: Node3D, plants: RefCounted, flock: Array) -> void:
 		if int(plants.counts[k]) <= 0 or not CHIP.has(k): continue
 		var id := "life_" + String(CHIP[k]).to_lower()
 		if an.has(id): continue
-		an[id] = CHIP[k]
+		an[id] = kind_name(k, sd)
 		var at: Vector3 = plants.pins.get(k,mid)
 		grown[id] = [[at, Vector3.UP]]
 	# (22.12) butterflies by kind, as our stones name them: "Apollo", "Swallowtail ×2"; the callout goes to its first perch

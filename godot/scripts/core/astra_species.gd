@@ -19,7 +19,7 @@ const LIST := {
 		tints = {"Wine": 0xc8283f, "Hessonite": 0xe3a050, "Demantoid": 0x5fae3a, "Spessartine": 0xff9628}},
 	gold = {script = "gold", many = "gold"},
 	calcite = {script = "calcite", many = "calcites", shades = ["honey", "clear"], own = ["limestone", "dolomite"],
-		tints = {"Honey": 0xe0a43a, "Clear": 0xdfe6ea, "Blue": 0x3f73c9, "Rose": 0xe8a0b4, "Tide": 0x7fc4c8, "Fig": 0xb8688f}},
+		tints = {"Honey": 0xe0a43a, "Clear": 0xdfe6ea, "Blue": 0x3f73c9, "Rose": 0xe8a0b4, "Turquoise": 0x7fc4c8, "Tide": 0x7fc4c8, "Fig": 0xb8688f}},
 	pyrite = {script = "pyrite", many = "pyrites"},
 	alexandrite = {script = "alexandrite", many = "alexandrites", shades = ["green", "blue_green"],
 		tints = {"Green": 0x2f9e5a, "Blue-green": 0x30c0b4}},
@@ -35,6 +35,65 @@ const LIST := {
 	emerald = {script = "emerald", many = "emeralds",
 		tints = {"Taiga green": 0x24a858, "Chrome meadow": 0x48cc66, "Blue fir": 0x24ac8c, "Velvet chrome": 0x1c9646}},
 }
+
+## (22.12, the names' review with the owner) What the player reads on a badge, where her builder says it otherwise: one gene one
+## name, the Mistress's things all hers, no gene called as an achievement, fewer "tides". key → name; `script/key` for one species
+const LABELS := {"druzy": "Druzy", "azurite_spindle": "Mistress's spindle", "chrysocolla_scroll": "Mistress's scroll",
+	"nativecu_mobius": "Mistress's loop", "aquamarine_mantle": "Mistress's mantle", "cuprite_casket": "Mistress's coffer",
+	"cu_bookends": "Bookends", "cuprite_fault": "Floating tip", "emerald_tide": "Malachite rings", "aquamarine_inland_tide": "Inland sea",
+	"aquamarine_tidal_well": "Hopper", "maw": "Crystal maw", "feather_k": "Full plumage", "calcite/tide": "Turquoise"}
+## another mineral grown on the stone: "With quartz" (alone it read as the stone's own name)
+const GUESTS := ["quartz", "malachite", "azurite", "chrysocolla", "cuprite", "nativecu", "calcite", "pyrite", "garnet", "celestine",
+	"tourmaline", "assoc", "aquamarine_muscovite"]
+## the Mistress's own things, one to a species of her mountain (The Mistress's Casket): her key → ours
+const MISTRESS := {malachite_gaze = "gaze", azurite_spindle = "spindle", chrysocolla_scroll = "scroll", nativecu_mobius = "loop",
+	aquamarine_mantle = "mantle", cuprite_casket = "coffer", keepers_loom = "loom"}
+## the crystals grown as stepped frames (the achievement Hopper): her key → species
+const HOPPERS := {hopper = "", aquamarine_tidal_well = "aquamarine"}
+## gold by how it grew (Where She Danced): the root's `composition` → the collection's
+const GOLD_FORMS := {dendrite = "dendrite", leaf = "leaf", wire = "wire", hopper = "crystal", octahedron = "crystal", nugget = "nugget",
+	eye = "nugget", reef = "vein"}
+
+## (22.12, owner: "a badge goes to druzy and not to the butterfly") how high a gene stands among the card's five badges, and how
+## bright its badge is (Reveal): our points where it is ours (Worth), these where they say nothing of its worth; +0.6 if an
+## achievement collects it. Not the price (Stones.astra_points)
+const RANK := {planet = 3.0, king = 9.0, prince = 5.0, skin = 4.0, feather_k = 4.5, maw = 1.6, mineral = 0.1, hopper = 2.0,
+	aquamarine_tidal_well = 2.0, chlorite = 1.6, tufts = 0.5, life_moss = 0.5, life_lichen = 0.3, life_ferns = 0.5,
+	phantom = 1.5, twin = 1.5, irid = 1.3, inkspots = 1.3,
+	life_flowers = 1.0, life_mushrooms = 1.3, living_tide = 2.0, pseudo = 2.4}
+const RANK_OWN := 1.5      # a gene of her own, a colour, another mineral on the stone
+const RANK_AWARD := 0.6
+
+static func rank(s: Dictionary, key: String, name: String) -> float:
+	var r := RANK_OWN
+	if MISTRESS.has(key): r = 2.4
+	elif RANK.has(key): r = float(RANK[key])
+	elif key.begins_with("life_fly_"): r = float(Worth.FLY.get(key.trim_prefix("life_fly_"), 1.4)) + (0.3 if "×" in name else 0.0)
+	elif Worth.TRAIT.has(key): r = float(Worth.TRAIT[key])
+	elif Worth.ACC.has(key) and not key in GUESTS: r = float(Worth.ACC[key])
+	return r + (RANK_AWARD if Awards.collects(s, key, name) else 0.0)
+
+## the stone's badges (an: key → name, those in `grown`), the worthiest first: [[key, rank]…]. A second and a third kind of
+## butterfly give way to the stone's own genes
+static func ranked(s: Dictionary, an: Dictionary, grown: Dictionary) -> Array:
+	var out: Array = []
+	for k: String in an:
+		if grown.has(k): out.append([k, rank(s, k, String(an[k])) - 0.001 * out.size()])
+	var down := func(x: Array, y: Array) -> bool: return float(x[1]) > float(y[1])
+	out.sort_custom(down)
+	var flies := 0
+	for e: Array in out:
+		if not String(e[0]).begins_with("life_fly_"): continue
+		if flies > 0: e[1] = float(e[1]) - 0.7
+		flies += 1
+	out.sort_custom(down)
+	return out
+
+static func label(script: String, key: String, name: String) -> String:
+	if LABELS.has(script + "/" + key): return LABELS[script + "/" + key]
+	if LABELS.has(key): return LABELS[key]
+	if key in GUESTS and not name.begins_with("With "): return "With " + name.substr(0, 1).to_lower() + name.substr(1)
+	return name.substr(0, 1).to_upper() + name.substr(1)
 
 ## our species id → her script
 static func scripts() -> Dictionary:

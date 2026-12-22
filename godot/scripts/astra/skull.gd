@@ -1,4 +1,4 @@
-## Old Adit. A weak seam opens in the bone and feeds a vein of native mineral.
+## A weak seam opens in the bone and feeds a vein of native mineral.
 extends RefCounted
 
 const TITLE := "Skull"
@@ -10,6 +10,8 @@ const COATS := ["Magpie","Starling","Pheasant","Peacock","Owl"]
 const GRADES := ["Pristine","Fine","Chipped","Damaged"]
 const BEAST_NAMES := {"trex":"T. rex", "musk_ox":"Musk ox"}
 const BITES := ["wolf","trex","alligator"]
+# The original seed stream has nine slots. The mine passes newer species explicitly.
+const OLD_ADIT := ["amethyst2","quartz","smoky","fluorite","garnet","gold","alexandrite","calcite","pyrite"]
 
 # Label, species gene and chip (empty for layout only), colour in the fracture, studio glow.
 const MINERALS := {
@@ -22,6 +24,13 @@ const MINERALS := {
     "alexandrite":["Alexandrite","","",Vector3(.023,.129,.11),Color(.18,.43,.42)],
     "calcite":["Calcite","iceland_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
     "pyrite":["Pyrite","sun","Pyrite sun",Vector3(.132,.091,.043),Color(.42,.33,.18)],
+    "nativecu":["Native Copper","","",Vector3(.116,.048,.025),Color(.50,.25,.16)],
+    "chrysocolla":["Chrysocolla","","",Vector3(.018,.115,.120),Color(.11,.37,.45)],
+    "malachite":["Malachite","","",Vector3(.012,.090,.042),Color(.16,.40,.25)],
+    "emerald":["Emerald","","",Vector3(.011,.084,.057),Color(.11,.41,.30)],
+    "aquamarine":["Aquamarine","","",Vector3(.052,.144,.171),Color(.19,.42,.55)],
+    "cuprite":["Cuprite","","",Vector3(.113,.025,.019),Color(.44,.18,.20)],
+    "azurite":["Azurite","","",Vector3(.014,.040,.141),Color(.20,.30,.57)],
 }
 
 # (22.12, owner) A skull with a crown of crystals, crystals in its sockets and crystal teeth is a King, any two of them a
@@ -66,8 +75,7 @@ static func _roll(seed_v: int, opts: Dictionary, layout: Dictionary) -> Dictiona
     if skin not in SKINS and (skin!="feathers" or id==""): skin = "bone"
     var ore := RandomNumberGenerator.new()
     ore.seed = seed_v ^ 0x2941b1
-    var species := MINERALS.keys()
-    var mineral := String(opts.get("mineral",species[ore.randi_range(0,species.size()-1)]))
+    var mineral := String(opts.get("mineral",OLD_ADIT[ore.randi_range(0,OLD_ADIT.size()-1)]))
     if not MINERALS.has(mineral): mineral = "amethyst2"
     var integ := clampi(int(opts.get("integ",r.randi_range(36,111))),0,100)
     var stage := 0 if integ >= 88 else (1 if integ >= 70 else (2 if integ >= 50 else 3))
@@ -295,6 +303,11 @@ func _surface(key: String, part: Scan, growth: Growth, front: PackedVector2Array
         var glass := root.get_node("Spar" if spar else "Points") as MeshInstance3D
         var source: Vector3 = growth.lead.rare.p if spar else growth.lead.form.p
         preload("res://scripts/astra/skull_volume.gd").bind(glass.mesh.surface_get_material(0),source,traits.skin,xyz,nrm,tint)
+    if key=="cranium" and traits.mineral in ["aquamarine","emerald"]:
+        var beryl := root.get_node("Beryl") as MeshInstance3D
+        # Cover the orbit and brow as well as both roots of a split crown.
+        var centre: Vector3 = growth.lead.form.p*0.47
+        preload("res://scripts/astra/skull_volume.gd").bind(beryl.mesh.surface_get_material(0),centre,traits.skin,xyz,nrm,tint)
     # Sum oriented tetrahedra within each separate scan before taking
     # the magnitude. Centre the reference point locally for open scans.
     var origin := Vector3.ZERO

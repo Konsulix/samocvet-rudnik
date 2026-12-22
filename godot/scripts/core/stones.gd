@@ -443,6 +443,7 @@ static func astra_points(st: Dictionary) -> float:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(st.get("id", 0))))
 	if not rec is Dictionary: return 0.0
 	var pts := 0.0
+	var flies: Array = []
 	for k: String in rec:
 		if k.begins_with("_") or astra_plain(String(st.get("sid", "")), k): continue
 		if k == "planet": pts += 3.0
@@ -450,8 +451,14 @@ static func astra_points(st: Dictionary) -> float:
 		elif k == "chlorite": pts += float(Worth.TRAIT.phantom)   # (her chlorite garden, called Phantom till 22.12: our own, 0.3, barely showed)
 		elif Worth.TRAIT.has(k): pts += float(Worth.TRAIT[k])
 		elif Worth.ACC.has(k): pts += float(Worth.ACC[k])
+		elif k.begins_with("life_fly_"): flies.append(float(Worth.FLY.get(k.trim_prefix("life_fly_"), 1.4)) + (0.3 if "×" in String(rec[k]) else 0.0))
+		elif k == "life_flowers": pts += float(Worth.ACC.flowers)
+		elif k == "life_mushrooms": pts += float(Worth.ACC.mushrooms)
 		elif k.begins_with("life_"): pts += 0.4
 		else: pts += 0.8
+	# (22.12, owner: priced as the badges stand — a butterfly, a flower, a mushroom were 0.4 each) the dearest butterfly in
+	# full, any other kind on the same stone +0.5
+	if flies.size(): pts += float(flies.max()) + 0.5 * (flies.size() - 1)
 	return pts
 
 ## a find's price (Worth: its beauty): the body by species, squeezed — a skull's by what it is cast in — and every gene's

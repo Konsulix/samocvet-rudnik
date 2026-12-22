@@ -14,6 +14,7 @@ uniform vec4 axis_y[10];
 uniform vec4 axis_z[10];
 uniform float phase;
 uniform float unit_size = 1.0;
+uniform bool on_bone = false;
 uniform bool zoned;
 uniform bool solar;
 
@@ -49,6 +50,12 @@ void vertex() {
         ao = min(ao,smoothstep(-0.02*unit_size,0.058*unit_size+0.39*c.w,dist));
     }
     float foot = smoothstep(-0.059,0.24,dot(site,up)/unit_size);
+    if (on_bone) {
+        // A tooth can grow down into air below the level of the skull.
+        // Measure the exposed edge from its own root in that case.
+        float rise = 0.5+0.5*local.y/max(0.0001,abs(local.w));
+        foot = max(foot,0.93*smoothstep(0.12,0.87,rise));
+    }
     contact = (0.25+0.75*ao)*(0.43+0.57*foot);
 }
 
