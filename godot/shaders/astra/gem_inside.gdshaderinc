@@ -161,8 +161,32 @@ const vec4 spin = vec4(0,0,0,1);
 #define seed mineral_seed
 #define shell mineral_shell
 #ifdef GEM_CHLORITE
-const float chlorite_zone = 0.51;
-#include "res://shaders/astra/common/chlorite.gdshaderinc"
+// Two growth ledges, each with a separate carpet and ragged tufts.
+vec3 garden_shelves(vec3 light, vec3 p, vec3 d, float reach, float visible) {
+	for (int i=0; i<2; i++) {
+		float side = float(i)*2.0-1.0;
+		vec3 n = vec3(0.11*side,-0.24,1);
+		float den = dot(d,n);
+		if (abs(den)<0.09) continue;
+		float t = (0.057+0.082*side-dot(p,n))/den;
+		vec3 q = p+clamp(t,0.0,reach)*d;
+		vec2 uv = q.xy+vec2(0.16*side,0.13+0.15*side);
+		uv.y += 0.13*uv.x*side;
+		vec4 bed = textureLod(growth,uv*1.27+side*0.39,1.55);
+		vec4 tuft = textureLod(growth,uv*3.47+vec2(0.13*side,0.37),0.84);
+		float island = 0.58*bed.b+0.41*tuft.b+0.23*tuft.a+0.18*bed.a;
+		float h = 0.24*island+0.066*sin(13.0*uv.x+bed.b*2.7)-uv.y;
+		float edge = min(0.41-abs(uv.x)+0.13*(bed.b-0.42),min(uv.y+0.085,h));
+		edge -= 0.37*uv.x*uv.x;
+		float mask = smoothstep(-0.035,0.042,edge)*smoothstep(0.27,0.57,island);
+		mask *= smoothstep(0.0,0.04,min(t,reach-t))*smoothstep(0.09,0.36,abs(den));
+		float fleck = 0.49*tuft.g+0.54*tuft.b+0.26*bed.b+0.38*tuft.a;
+		vec3 herb = mix(vec3(0.004,0.017,0.012),vec3(0.088,0.21,0.027),smoothstep(0.39,0.93,fleck));
+		herb += vec3(0.32,0.37,0.071)*smoothstep(0.79,1.21,fleck+0.3*exp2(-25.0*abs(h)));
+		light = mix(light,herb+light*0.12,visible*mask*0.95);
+	}
+	return light;
+}
 #endif
 #ifdef GEM_ANOMALY
 #define ECLIPSE_MOTION 1.0
@@ -395,17 +419,16 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 #ifdef GEM_ANOMALY
 	float phase;
 	vec3 density = eclipse_density(transpose(inner_axes)*(-incident),dir,vec3(1),phase);
-	vec3 eclipse_light = light*exp2((vec3(1.38)-density)*0.43);
-	vec3 core = eclipse(eclipse_light,start-vec3(0,0,0.055),dir,reach,0.67,
-		density*0.19,tint,0.09,phase,fract(seed));
+	// The rough changes its entire extinction spectrum under an
+	// anomaly. Recover the pavilion's luminance before dyeing it.
+	float value = dot(light,vec3(0.38,0.47,0.15));
+	vec3 eclipse_light = mix(light,vec3(value),0.31+0.6*eclipse_shift)*exp2((vec3(1.89)-density)*0.98);
+	vec3 core = eclipse(eclipse_light,start-vec3(0,0,0.055),dir,reach,1.01,
+		density*0.12,vec3(0.32,0.52,0.93),0.09,phase,fract(seed));
 	light = mix(light,core,transmission);
 #endif
 #ifdef GEM_CHLORITE
-	vec3 bed = start-vec3(0,-0.16,0.015);
-	vec4 garden = chlorite_layer(bed,dir,reach,1.08,vec3(0.15),fract(seed));
-	vec4 moss = chlorite_layer(bed+vec3(0.16,0.095,-0.09),dir,reach,0.73,vec3(0.16),fract(seed+0.5));
-	light = mix(light,garden.rgb*vec3(0.82,1.34,0.93)+light*0.22,garden.a*transmission);
-	light = mix(light,moss.rgb*vec3(1.37,1.81,1.31)+light*0.22,moss.a*transmission);
+	light = garden_shelves(light,start,dir,reach,transmission);
 #endif
 #ifdef GEM_FIRE_PLUME
 	light = oxide_fan(light,start,dir,reach,frame,transmission);
