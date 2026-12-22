@@ -85,9 +85,9 @@ func measure(ore: String, id: String, sd: int, force: bool) -> void:
     if g.get("feather_k",0.0)>=0.75: expected.append("feather_k")
     for k in ["pulse","tide","maw"]:
         if g[k]: expected.append(k)
-    check(chips.keys()==expected and grown.size()==expected.size(),label+" chips "+str(chips))
+    check(chips.size()==expected.size() and grown.size()==expected.size(),label+" chips "+str(chips))
     for k in expected:
-        check(grown.has(k) and not grown[k].is_empty() and grown[k][0].size()==2 and grown[k][0][0].is_finite(),label+" "+k)
+        check(chips.has(k) and grown.has(k) and not grown[k].is_empty() and grown[k][0].size()==2 and grown[k][0][0].is_finite(),label+" "+k)
     check(obj.get_meta("mass").quartz_volume>0.0 and obj.has_meta("palette"),label+" ore")
     var base := faces(obj)
     start=Time.get_ticks_usec()
@@ -100,6 +100,35 @@ func measure(ore: String, id: String, sd: int, force: bool) -> void:
     check(total<200000 and took<1000.0,label+" budget")
     obj.free()
 
+# Exercise the exact brushes and builders with access to every Site, even
+# those which don't have a badge. Both crowns must have a second valid pin.
+func crowns(ore: String) -> void:
+    var tested := 0
+    var crests := 0
+    for id: String in Skull.Scan.IDS:
+        for sd in [438,1119]:
+            var layout := {}
+            var g := Skull._roll(sd,{mineral=ore,beast=id},layout).merged(layout)
+            var growth := Skull.Growth.new()
+            var obj := Node3D.new()
+            var scan := Skull.Scan.read_scan(id)
+            var side := -1.0 if sd==438 else 1.0
+            var pose := Basis(Vector3.UP,-side*absf(scan.lm.get("yaw",0.39)))
+            growth.grow(sd,g,scan,side,pose,obj,{})
+            var second: Skull.Growth.Site
+            for site in growth.pool:
+                if not site.main: continue
+                tested+=1
+                check(site.hit.size()==2 and site.hit[0].is_finite() and site.hit[1].is_normalized(),
+                    "%s %s %d missing %s pin" % [ore,id,sd,site.region])
+                if site.region!="vault" or site==growth.lead.form: continue
+                if not second or site.h>second.h: second=site
+            check(second!=null and second.hit.size()==2 and second.hit!=growth.lead.form.hit,
+                "%s %s %d missing second crest" % [ore,id,sd])
+            crests+=1
+            obj.free()
+    print("CROWNS ",ore," pairs ",crests," main sites ",tested)
+
 func run() -> void:
     life=load("res://scripts/astra/our_life.gd")
     var args := OS.get_cmdline_user_args()
@@ -108,6 +137,8 @@ func run() -> void:
         "baseline": rolls([])
         "rolls": rolls(ores)
         "list": list_finds()
+        "crowns":
+            for ore: String in ores: crowns(ore)
         "life","scans","force":
             life.kinds=life.ROLL.keys()
             for ore: String in ores:

@@ -1,4 +1,4 @@
-## Old Adit. A weak seam opens in the bone and feeds a vein of native mineral.
+## A weak seam opens in the bone and feeds a vein of native mineral.
 extends RefCounted
 
 const TITLE := "Skull"
@@ -10,6 +10,8 @@ const COATS := ["Magpie","Starling","Pheasant","Peacock","Owl"]
 const GRADES := ["Pristine","Fine","Chipped","Damaged"]
 const BEAST_NAMES := {"trex":"T. rex", "musk_ox":"Musk ox"}
 const BITES := ["wolf","trex","alligator"]
+# The original seed stream has nine slots. The mine passes newer species explicitly.
+const OLD_ADIT := ["amethyst2","quartz","smoky","fluorite","garnet","gold","alexandrite","calcite","pyrite"]
 
 # Label, species gene and chip (empty for layout only), colour in the fracture, studio glow.
 const MINERALS := {
@@ -22,6 +24,7 @@ const MINERALS := {
     "alexandrite":["Alexandrite","","",Vector3(.023,.129,.11),Color(.18,.43,.42)],
     "calcite":["Calcite","iceland_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
     "pyrite":["Pyrite","sun","Pyrite sun",Vector3(.132,.091,.043),Color(.42,.33,.18)],
+    "azurite":["Azurite","","",Vector3(.014,.040,.141),Color(.20,.30,.57)],
 }
 
 static func genes(seed_v: int, opts := {}) -> Dictionary:
@@ -45,8 +48,7 @@ static func _roll(seed_v: int, opts: Dictionary, layout: Dictionary) -> Dictiona
     if skin not in SKINS and (skin!="feathers" or id==""): skin = "bone"
     var ore := RandomNumberGenerator.new()
     ore.seed = seed_v ^ 0x2941b1
-    var species := MINERALS.keys()
-    var mineral := String(opts.get("mineral",species[ore.randi_range(0,species.size()-1)]))
+    var mineral := String(opts.get("mineral",OLD_ADIT[ore.randi_range(0,OLD_ADIT.size()-1)]))
     if not MINERALS.has(mineral): mineral = "amethyst2"
     var integ := clampi(int(opts.get("integ",r.randi_range(36,111))),0,100)
     var stage := 0 if integ >= 88 else (1 if integ >= 70 else (2 if integ >= 50 else 3))

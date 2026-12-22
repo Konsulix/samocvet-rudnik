@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "azurite":"res://scripts/astra/skull_azurite.gd",
     "pyrite":"res://scripts/astra/skull_pyrite.gd",
     "calcite":"res://scripts/astra/skull_calcite.gd",
     "alexandrite":"res://scripts/astra/skull_alexandrite.gd",
@@ -420,6 +421,8 @@ func _sockets() -> void:
             deep = front-dir*eye_r*0.55+Vector3.FORWARD*eye_r*0.68
             dir = (dir+Vector3.BACK*0.49).normalized()
         var gem := _brush("cranium",deep,dir,eye_r*0.58,eye_r*1.44,21,1.18)
+        # A deposit can grow from the displaced back wall up to the opening.
+        gem.focus = basis*(front-dir*eye_r*0.16)
         if s == hand: lead.iris = gem
         for i in 10:
             var spoke := dir.cross(Vector3.UP).normalized().rotated(dir,i*TAU/10)
