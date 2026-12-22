@@ -194,10 +194,13 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 		mat.set_shader_parameter("flank", _hand(seed_v))
 	if "iris_veil" in keys or "fire_plume" in keys:
 		preload("res://scripts/astra/common/iris_veil.gd").bind(mat, &"veil_clouds", &"veil_striae")
+	if "iris_veil" in keys:
+		mat.set_shader_parameter("beryl_veil", sid == "emerald")
 	if "inkspots" in keys:
 		preload("res://scripts/astra/common/dendrite.gd").bind(mat, seed_v, _colony(sid))
 	if "bands" in keys: _bands(mat, seed_v)
 	if "zoned" in keys:
+		mat.set_shader_parameter("violet_zone", sid == "fluorite")
 		var zones: Array = ZONES.get(sid, ZONES.quartz)
 		mat.set_shader_parameter("smoke_band", zones[0])
 		mat.set_shader_parameter("tip_band", zones[1])

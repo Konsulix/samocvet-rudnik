@@ -110,6 +110,7 @@ vec3 wet_seam(vec3 light, vec3 origin, vec3 dir, float reach, mat3 frame) {
 #endif
 
 #ifdef GEM_IRIS_VEIL
+uniform bool beryl_veil;
 #define seed veil_seed
 #include "res://shaders/astra/common/iris_veil.gdshaderinc"
 #undef seed
@@ -181,6 +182,7 @@ const float chlorite_zone = 0.51;
 
 #ifdef GEM_ZONED
 #include "res://shaders/astra/common/zoned.gdshaderinc"
+uniform bool violet_zone;
 uniform vec3 smoke_band;
 uniform vec3 tip_band;
 #endif
@@ -217,8 +219,16 @@ vec3 strata_colour(vec3 p) {
 	vec3 depth = vec3(0.0);
 	float milk = growth_zones(0.5+0.54*y,0.5,k,smoke_band,tip_band,depth);
 	dye = mix(dye,vec3(0.83,0.89,0.97),0.64*milk);
-		float line = 1.0-smoothstep(0.009,0.038,abs(y+0.14+0.16*(k-0.5)));
+	float line = 1.0-smoothstep(0.009,0.038,abs(y+0.14+0.16*(k-0.5)));
 	dye = min(vec3(1.0),dye*exp2(-depth*1.15)+line*vec3(0.19,0.17,0.24));
+	// In green fluorite the violet stratum supplies blue light of its
+	// own. Attenuating the host alone would leave almost no blue.
+	if (violet_zone) {
+		float blue = 1.0-smoothstep(-0.15,0.025,y+0.12*(k-0.5));
+		dye = mix(body,vec3(0.31,0.062,0.79),blue);
+		dye = mix(dye,vec3(0.46,0.28,0.89),0.52*milk);
+		dye += line*vec3(0.24,0.21,0.18)+depth*vec3(0.024,0.006,0.14);
+	}
 #endif
 	return dye;
 }
@@ -403,7 +413,12 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 #ifdef GEM_IRIS_VEIL
 	vec4 veil = iris_veil(veil_clouds,veil_striae,2.0,tint,1.88,
 		(start+vec3(0,0.58,-0.05))*1.84,dir,reach*1.84,vec3(1,0,0),fract(seed),true,1.3);
-	light = mix(light,light*0.49+veil.rgb*(0.74+0.33*front),veil.a*transmission);
+	if (beryl_veil) {
+		veil.rgb *= vec3(0.32,0.51,0.43);
+		light = mix(light,light*0.81+veil.rgb,veil.a*transmission*0.78);
+	} else {
+		light = mix(light,light*0.49+veil.rgb*(0.74+0.33*front),veil.a*transmission);
+	}
 #endif
 #ifdef GEM_INKSPOTS
 	vec4 branch = dendrite((start+vec3(0,0.91,-0.075))*1.42,dir,reach*1.42,vec3(1,0,0),
