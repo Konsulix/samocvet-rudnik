@@ -8,9 +8,14 @@ const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
 # Local XY lies under the table, Z points out through it.
 const FRAME := Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+const RUTILE_DEPTH := 0.12
 
 static func _plume(seed_v: int) -> Vector4:
-	return load("res://scripts/astra/garnet.gd").horsetail_frame(seed_v)
+	var f: Vector4 = load("res://scripts/astra/garnet.gd").horsetail_frame(seed_v)
+	# The shallowest cut (rose) ends just 0.03 below the centre.
+	# Leave glass between the common root and even that flat back.
+	f.z -= 0.04
+	return f
 
 # The first draw of quartz_cluster._grow determines which way the spray leans.
 static func _hand(seed_v: int) -> float:
@@ -32,6 +37,7 @@ static func dress(mat: ShaderMaterial, keys: Array, seed_v: int, turn: Basis, si
 	mat.set_shader_parameter("has_rutile", Rutile.KEY in keys)
 	if Rutile.KEY in keys:
 		var metal := "copper" if sid == "aquamarine" else "gold"
+		mat.set_shader_parameter("rutile_depth", RUTILE_DEPTH)
 		Rutile.bind(mat, seed_v, Basis.IDENTITY, 1.72, _hand(seed_v), {width=0.46, thick=1.17, metal=metal})
 
 ## where each shows, for the card's callouts: key -> [[point, normal]…] in the planes' space
@@ -40,8 +46,8 @@ static func marks(keys: Array, seed_v: int, turn: Basis, size: float, centre: Ve
 	if "horsetail" in keys:
 		var f := _plume(seed_v)
 		var spot := Vector2(-0.10, -0.17).rotated(atan2(f.y, f.x))
-		out.horsetail = [[centre + turn * FRAME * Vector3(spot.x, spot.y, f.z - 0.17) * size, turn * Vector3.UP]]
+		out.horsetail = [[centre + turn * FRAME * Vector3(spot.x, spot.y, f.z) * size, turn * Vector3.UP]]
 	if Rutile.KEY in keys:
-		var spot := Vector3(-0.16 * _hand(seed_v), -0.12, 0)
+		var spot := Vector3(-0.16 * _hand(seed_v), -0.12, RUTILE_DEPTH)
 		out[Rutile.KEY] = [[centre + turn * FRAME * spot * size, turn * Vector3.UP]]
 	return out
