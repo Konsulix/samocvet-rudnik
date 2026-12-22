@@ -16,6 +16,7 @@ varying vec3 site;
 varying flat vec4 spin;
 varying flat mat3 frame;
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/chrysocolla_light.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX)*transpose(strata);
@@ -54,7 +55,8 @@ vec2 surface_uv(vec3 q) {
     return vec2(q.x-0.68*q.z,q.y+0.47*q.z);
 }
 
-vec3 silica(vec3 p, vec3 n, vec3 v, float width, vec3 body, float gloss, float grain) {
+vec3 silica(vec3 p, vec3 n, vec3 v, float width, vec3 body, float gloss, float grain,
+        float pixel,float time) {
     vec3 d = transpose(frame)*refract(-v,n,0.65);
     vec2 path = interval(p,d,width);
     float t = path.x;
@@ -76,7 +78,9 @@ vec3 silica(vec3 p, vec3 n, vec3 v, float width, vec3 body, float gloss, float g
     glow += vec3(0.044,0.18,0.22)*pow(clamp(veil-0.41,0.0,1.0),3.0)*scatter;
     float caustic = smoothstep(0.65,0.94,deep.g+0.28*wash.b)*deep.b;
     vec3 lit = transmitted*through+glow*vec3(0.9,0.78,1.04)+vec3(0.33,0.79,0.66)*caustic;
-    return mix(body,lit,gloss*(0.78+0.22*grain));
+    vec3 out_light = mix(body,lit,gloss*(0.78+0.22*grain));
+    if (effect>=2) out_light = inclusion(out_light,p,d,t,pixel,time);
+    return out_light;
 }
 
 void fragment() {
@@ -86,7 +90,7 @@ void fragment() {
     vec4 small = texture(ore,vec2(site.x+0.41*site.z,site.y-0.6*site.z)*1.48-phase);
     vec4 pits = texture(rind,uv);
     vec4 grit = texture(rind,at*2.85-phase);
-    vec3 nn = transpose(frame)*NORMAL;
+    float pixel = length(fwidth(site))*0.59;
     float wall = 1.0-step(-0.2,UV.y);
     float level = UV.y+wall*2.0;
     float fresh = clamp(0.65*COLOR.b+0.39*wall+0.84*COLOR.a,0.0,1.0);
@@ -119,7 +123,7 @@ void fragment() {
     ao *= 0.29+0.71*smoothstep(0.0,0.167,UV.x*level);
     // Dry unmineralised crust is opaque. Only silica has a transmitted path.
     if (palette==2 && glass>0.25 && UV.x>0.023) {
-        body = silica(site,n,VIEW,UV.x,body,glass,pits.b);
+        body = silica(site,n,VIEW,UV.x,body,glass,pits.b,pixel,TIME);
     }
     // Successive copper-rich and milky layers are exposed along the break.
     float growth = UV.x*level+0.021*stain.r+0.008*small.g+0.003*grit.b;
@@ -139,9 +143,11 @@ void fragment() {
     vec3 reflection = bank_light(reflect(-VIEW,n));
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.0);
     float gloss = 0.16+0.71*spec;
+    vec3 pulse = vec3(0);
+    if (effect==1) pulse = reflux(site,stain,small,TIME,n,VIEW,body);
     ALBEDO = body*ao*0.76;
     NORMAL = n;
     ROUGHNESS = clamp(0.73-0.58*spec+0.12*(pits.b-0.5)+0.09*ink,0.095,0.96);
     SPECULAR = 0.12+0.36*spec;
-    EMISSION = (reflection*(0.034+0.17*grazing)*gloss*gloss + body*spec*0.19)*ao;
+    EMISSION = (reflection*(0.034+0.17*grazing)*gloss*gloss + body*spec*0.19+pulse)*ao;
 }
