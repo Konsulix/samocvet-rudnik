@@ -27,6 +27,22 @@ func _ready() -> void:
 			for k: String in String(args.genes).split(","): Save.d.astra_g[str(sd)][k] = k.capitalize()
 		st.value = Stones.price(st, Save.area(), 1)
 		print("STONE ", job, " ", Save.d.astra_g[str(sd)])
+		# wheel (with lapi_auto=1.0): this stone cut at the real wheel, a picture every 2 s, then its card
+		if args.has("wheel"):
+			raw.free()
+			Save.d.coll.append(st)
+			var done := [false]
+			(func() -> void:
+				await Lapidary.run(st)
+				done[0] = true).call()
+			var w := 0
+			while not done[0] and w < 24:
+				await get_tree().create_timer(2.0).timeout
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/%s_%d_wheel_%02d.png" % [folder, sc, sd, w])
+				w += 1
+			print("WHEEL done ", done[0], " cut ", st.get("cut"), " value ", st.value, " kept ", Stones.gem_inner(st), " spec ", Spec.of_stone(st).get("gem_in"))
+			continue
 		var gem := cut_of(st, String(args.get("cut", "brilliant")))
 		var now := gem.duplicate(true)
 		now.erase("astra")   # (gem_inner is asked only for her stones: this is the gem as it was)
