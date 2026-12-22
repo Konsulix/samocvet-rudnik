@@ -26,7 +26,7 @@ func check(ok: bool, message: String) -> void:
     print("FAILED ",current,"/",grade," ",message)
     errors+=1
 
-func volume(verts: PackedVector3Array) -> float:
+func volume(verts: PackedVector3Array, label := "Crust") -> float:
     var six := 0.0
     var edges := {}
     var unique := {}
@@ -44,7 +44,7 @@ func volume(verts: PackedVector3Array) -> float:
             var y: int = unique[verts[i+(j+1)%3]]
             if not edges.erase((x<<32)|y):
                 edges[(y<<32)|x] = true
-    if topology: check(edges.is_empty(),"open edges %d"%edges.size())
+    if topology: check(edges.is_empty(),"%s open edges %d"%[label,edges.size()])
     return absf(six)/6.0
 
 func inspect() -> float:
@@ -93,7 +93,7 @@ func inspect() -> float:
         var arr: Array = mi.mesh.surface_get_arrays(0)
         var points: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
         tris += points.size()/3
-        var v := volume(points)
+        var v := volume(points,mi.name)
         check(is_finite(v) and v>0.0,"nonpositive volume "+mi.name)
         if mi.has_meta("base"):
             rock_volume += v

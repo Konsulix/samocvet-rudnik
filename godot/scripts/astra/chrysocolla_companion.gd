@@ -90,8 +90,31 @@ func _record(gem: Facets) -> void:
         var cut := gem.planes[i]
         cuts.set_pixel(i,count,Color(cut.normal.x,cut.normal.y,cut.normal.z,cut.d))
     var uv := Vector2(count,gem.planes.size())
-    for i in range(batch.film.size(),batch.positions.size()):
+    # Adjacent facets clip the same edge in opposite directions. Weld
+    # their round-off at the rim of this one point only. Inset bevels
+    # and normals are independent, including those on freshly cut faces.
+    var first := batch.film.size()
+    var known := {}
+    var corners := PackedInt32Array()
+    for i in range(first,batch.positions.size()):
+        if batch.coords[i].x==0: known[batch.positions[i]] = i
+    for i in range(first,batch.positions.size()):
         batch.film.push_back(uv)
+        if batch.coords[i].x==0: continue
+        var p := batch.positions[i]
+        var prior: int = known.get(p,-1)
+        if prior<0:
+            prior = i
+            for j in corners:
+                if p.distance_squared_to(batch.positions[j])<4e-12:
+                    prior = j
+                    break
+            if prior==i: corners.append(i)
+            known[p] = prior
+        if p==batch.positions[prior]: continue
+        batch.positions[i] = batch.positions[prior]
+        for j in 3:
+            batch.optical[4*i+j] = batch.optical[4*prior+j]
     count+=1
 
 func _quartz() -> void:

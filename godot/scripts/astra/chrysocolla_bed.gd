@@ -736,7 +736,8 @@ func _border(id: int) -> PackedVector3Array:
     var heel_cut := 0.55+0.19*joint.dot(radial)
     for i in 10:
         var t := i/9.0
-        var p := root.lerp(foot,t)
+        # Share the exact heel vertex. Lerp at t=1 can lose a bit.
+        var p := foot if i==9 else root.lerp(foot,t)
         if i>0 and i<9:
             var j := strata.get_noise_3dv(p)
             var k := grit.get_noise_3dv(p)
