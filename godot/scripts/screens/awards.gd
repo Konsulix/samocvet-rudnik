@@ -351,6 +351,13 @@ const ASTRA_LIFE := {"life_moss": "tr:moss", "life_lichen": "acc:lichen", "life_
 static func _astra_genes(s: Dictionary) -> Array:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
 	if not rec is Dictionary: return []
+	return _record_tags(s, rec)
+
+## does an achievement collect this gene of her stone (AstraSpecies.rank)
+static func collects(s: Dictionary, key: String, name: String) -> bool:
+	return _record_tags(s, {key: name}).any(func(t: String) -> bool: return tracked().has(t))
+
+static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 	var sid := String(s.get("sid", ""))
 	var traits := {}
 	for t: Dictionary in Data.TRAITS: traits[String(t.id)] = true
