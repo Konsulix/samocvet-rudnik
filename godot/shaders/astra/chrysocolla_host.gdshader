@@ -10,7 +10,9 @@ uniform sampler2D heights : repeat_disable, filter_linear;
 uniform vec2 map_scale;
 uniform vec2 joint;
 uniform float phase;
-uniform int rock;
+uniform int lithology;
+uniform vec3 oxide_root;
+#include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -41,10 +43,10 @@ void fragment() {
     float dirt = clamp(0.82*light+0.26*vein.r+0.25*fine.b+0.20*lamina,0.0,1.0);
     vec3 fresh = mix(vec3(0.022,0.019,0.031),vec3(0.224,0.175,0.146),dirt);
     vec3 old = vec3(0.125,0.061,0.024);
-    if (rock==1) {
+    if (lithology==1) {
         fresh = mix(vec3(0.114,0.084,0.059),vec3(0.59,0.51,0.40),dirt);
         old = vec3(0.244,0.155,0.091);
-    } else if (rock==2) {
+    } else if (lithology==2) {
         fresh = mix(vec3(0.032,0.016,0.019),vec3(0.176,0.088,0.043),dirt);
         old = vec3(0.082,0.034,0.016);
     }
@@ -72,6 +74,17 @@ void fragment() {
         vec3 seep = mix(vec3(0.002,0.061,0.033),vec3(0.005,0.393,0.406),vein.r);
         host = mix(host,seep*(0.14+1.73*light),0.83*near*trace);
         ao = 1.0-0.77*touch;
+    }
+    if (limonite) {
+        float stain = length((site-oxide_root)*vec3(1.0,1.0,0.82));
+        float iron = 1.0-smoothstep(0.13,0.56,stain+0.28*(vein.r-0.5)+0.13*grain.r);
+        float deposit = smoothstep(0.12,0.63,0.74*vein.g+0.48*fine.b-0.18*lamina+0.19*grain.g);
+        float film = iron*(0.39+0.59*deposit)+0.29*vein.a;
+        float recess = smoothstep(0.32,0.68,vein.g+0.48*fine.a);
+        vec3 rust_host = host;
+        stain_rock(0.025+0.18*stain,1.0-iron,film,vein.a,scan,fine.b-0.4,recess,
+                1.0-ao,iron+rust,rust_host,ao);
+        host = mix(host,rust_host*(0.47+1.62*light+0.25*grain.y),min(1.0,film+0.29*recess));
     }
     ALBEDO = host*ao*0.83;
     ROUGHNESS = 0.93-0.131*lamina-0.066*quartz;

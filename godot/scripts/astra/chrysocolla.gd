@@ -6,6 +6,7 @@ const TITLE := "Chrysocolla"
 const Bed := preload("res://scripts/astra/chrysocolla_bed.gd")
 const Sites := preload("res://scripts/astra/chrysocolla_sites.gd")
 const Lens := preload("res://scripts/astra/chrysocolla_lens.gd")
+const Coats := preload("res://scripts/astra/chrysocolla_coats.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
@@ -13,6 +14,7 @@ const COLORS := ["chrysocolla_sky","chrysocolla_taiga","chrysocolla_silica"]
 const NAMES := ["Ural sky","Taiga water","Gem silica"]
 const FORMS := ["lobes","seam","pocket","scarp","pipes","spindle"]
 const ROCKS := ["hornfels","tuff","ironstone"]
+const ENABLE_QUARTZ := true
 
 static func rock_share(seed_v: int) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x7ad98253,Vector3(0.26,0.46,0.62))
@@ -32,6 +34,7 @@ static func traits(seed_v: int) -> Dictionary:
     elif i==5: chips["chrysocolla_spindle"] = "Mistress' spindle"
     chips[COLORS[palette]] = NAMES[palette]
     var effect := Lens.choose(seed_v,palette,chips)
+    Coats.choose(seed_v,chips,ENABLE_QUARTZ)
     return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect}
 
 static func genes(seed_v: int) -> Dictionary:
@@ -58,23 +61,28 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     host.shader = load("res://shaders/astra/chrysocolla_host.gdshader")
     bed.bind(host)
     host.set_shader_parameter("bump",Bed.BUMP)
-    host.set_shader_parameter("rock",plan.rock)
+    host.set_shader_parameter("lithology",plan.rock)
     bed.rock.finish(root,"Host",host,"base")
     var mat := _material(bed,plan.palette)
     bed.blue.finish(root,"Chrysocolla",mat,"crystal")
-    var bounds := (root.get_child(0) as MeshInstance3D).get_aabb().merge((root.get_child(1) as MeshInstance3D).get_aabb())
-    var host_v := bed.rock.volume()
-    var ore_v := bed.blue.volume()
-    root.set_meta("mass",{rock=host_v,min=ore_v,span=bounds.get_longest_axis_size(),units=host_v*2.7+ore_v*2.2})
     var sites := Sites.new(seed_v,bed)
     var targets := {}
+    var avoid := bed.frame*bed.peak
     if plan.effect>=2:
         var lens := Lens.new(sites)
         lens.bind(mat,seed_v,plan.effect)
         targets[Lens.KEYS[plan.effect]] = [lens.target,"ore",0.17]
+        avoid = lens.target
     elif plan.effect==1:
         mat.set_shader_parameter("effect",1)
         targets[Lens.KEYS[1]] = [bed.frame*bed.peak,"ore",0.23]
+    var host_v := bed.rock.volume()
+    var ore_v := bed.blue.volume()
+    ore_v += Coats.add(root,seed_v,plan.chips,sites,host,avoid,targets)
+    var bounds := (root.get_child(0) as MeshInstance3D).get_aabb()
+    for part in root.get_children():
+        if part is MeshInstance3D: bounds = bounds.merge(part.get_aabb())
+    root.set_meta("mass",{rock=host_v,min=ore_v,span=bounds.get_longest_axis_size(),units=host_v*2.7+ore_v*2.2})
     var grown := sites.labels(plan.chips,targets)
     sites.publish(root,bounds)
     root.set_meta("astra_genes",plan.chips)
