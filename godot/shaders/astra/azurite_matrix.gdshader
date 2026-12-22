@@ -86,23 +86,26 @@ void fragment() {
     AO = clamp(shade*(1.0-0.57*hollow),0.065,1.0);
     if (has_spring) {
         vec2 map = uv+vec2(0.23,-0.41)*place.y/spread;
-        vec2 scar = texture(flow,map+coarse*0.011+grit*0.0061).rg;
+        vec2 scar = texture(flow,map+coarse*0.014+grit*0.007).rg;
         if (scar.r>0.04) {
-            float groove = scar.r+0.58*rough+0.67*(body-0.16);
-            float pulse = 0.5+0.5*cos(31.0*scar.g+TIME*1.73+phase);
-            float tide = smoothstep(0.14,0.89,pulse);
-            float fracture = smoothstep(0.09,0.39,groove)*smoothstep(-0.32,-0.10,place.y);
-            fracture *= 1.0-0.65*smoothstep(0.27,0.51,flakes.r+coarse.y);
-            float wet = smoothstep(0.27,0.64,groove);
-            float core = smoothstep(0.31,0.81,groove);
-            float sharp = smoothstep(0.89,0.997,pulse)*core*smoothstep(0.06,0.31,flakes.r+rough);
-            vec3 seam = mix(vec3(0.028,0.026,0.039),vec3(0.005,0.037,0.111),wet);
-            vec3 bloom = mix(vec3(0.006,0.016,0.041),vec3(0.018,0.11,0.216),tide)*core;
-            float rock_light = (0.32+0.68*shade)*(0.31+1.64*flakes.r+rough);
-            ALBEDO = mix(ALBEDO,seam*rock_light,fracture*0.96);
-            NORMAL = normalize(NORMAL+frame*vec3(grit.x,coarse.x,-grit.y)*fracture*1.41);
-            ROUGHNESS = mix(ROUGHNESS,0.36,wet*fracture);
-            EMISSION = (bloom+vec3(0.21,0.27,0.32)*sharp)*rock_light*fracture;
+            float groove = scar.r+0.34*rough+0.29*(body-0.16);
+            float fracture = smoothstep(0.055,0.23,groove)*smoothstep(-0.39,-0.14,place.y);
+            fracture *= 1.0-0.47*smoothstep(0.33,0.62,flakes.r+coarse.y);
+            float wet = smoothstep(0.21,0.42,groove);
+            float core = smoothstep(0.42,0.91,groove);
+            // A dark cut surrounds the water. Light travels from the fine
+            // branches toward the spring, with a second ripple across it.
+            float wave = 48.0*scar.g/scar.r+TIME*1.73+phase;
+            float ripple = sin(15.0*scar.r+2.7*rough+wave*0.74);
+            float tide = 0.5+0.5*cos(wave+0.89*ripple+0.76*coarse.x);
+            float crest = smoothstep(0.85,0.998,tide)*smoothstep(0.04,0.32,flakes.r+rough+0.15*ripple);
+            vec3 deep = mix(vec3(0.004,0.014,0.092),vec3(0.008,0.082,0.32),core);
+            vec3 pool = mix(deep,vec3(0.035,0.46,0.76),tide*(0.39+0.61*core));
+            pool += vec3(0.61,0.79,0.84)*crest;
+            ALBEDO = mix(ALBEDO,vec3(0.008,0.011,0.024)+deep*wet*0.21,fracture);
+            NORMAL = normalize(NORMAL+frame*vec3(grit.x,ripple*0.16,-grit.y)*wet*fracture);
+            ROUGHNESS = mix(ROUGHNESS,0.24,wet*fracture);
+            EMISSION = pool*wet*fracture*(0.51+0.49*shade)*(0.67+0.61*flakes.r+0.24*ripple);
         }
     }
 }

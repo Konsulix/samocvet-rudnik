@@ -1,5 +1,5 @@
 ## A fissure carries light uphill. R is the local cross-section, G is
-## distance travelled through the branching network. No UV animation
+## distance weighted by R for filtering at the banks. No UV animation
 ## of the rock itself. The vein follows the same steps on every turn.
 extends RefCounted
 
@@ -32,13 +32,16 @@ func _init(sd: int, sites: Sites) -> void:
     if pin.is_empty(): return
     var along := center.normalized()
     var side := along.orthogonal()
-    var river := _f(0.039,0.057)
+    # Keep a pool at the exposed bend, even on a wide shelf. The deep
+    # branches follow the same fractures, with hairlines at their tips.
+    var river := span*_f(0.030,0.039)
     var start := along*_f(-0.24,0.04)+side*_f(-0.24,0.22)
     var travel := _grow(start,center,river,0.0,2)
-    _grow(center,center+(along+side*_f(-0.65,0.64))*span*0.31,river*0.58,travel,1)
+    _print(center-side*river*0.33,center+side*river*0.48,river*1.17,travel,river*0.81)
+    _grow(center,center+(along+side*_f(-0.65,0.64))*span*0.31,river*0.78,travel,1)
     for sign_v: float in [-1,1]:
         var v := side*sign_v*_f(0.24,0.36)-along*_f(0.03,0.22)
-        _grow(center,center+v*span,river*_f(0.60,0.98),travel,2)
+        _grow(center,center+v*span,river*_f(0.73,1.08),travel,2)
         _grow(center,center+(v*0.87+along*0.04)*span,river*0.27,travel,1)
     chart.generate_mipmaps()
 
@@ -84,4 +87,4 @@ func _print(a: Vector2, b: Vector2, radius: float, distance: float, size: float)
             var t := clampf(q.dot(v)/steps,0.0,1.0)
             var k := 1.0-(q-t*v).length()/r
             if k>chart.get_pixel(x,y).r:
-                chart.set_pixel(x,y,Color(k,(distance+t*size)/4.0,0))
+                chart.set_pixel(x,y,Color(k,k*(distance+t*size)/4.0,0))
