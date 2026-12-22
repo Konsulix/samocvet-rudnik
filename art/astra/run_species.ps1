@@ -1,4 +1,4 @@
-# A species iteration: a FRESH Codex session, reasoning effort "persistent" (she keeps improving until she is done), one TASK.
+﻿# A species iteration: a FRESH Codex session, reasoning effort "persistent" (she keeps improving until she is done), one TASK.
 #   powershell -ExecutionPolicy Bypass -File art/astra/run_species.ps1 <TASK file, e.g. art/astra/TASK6d.md> <log name> [deadline hour]
 # Run it from the worktree the task is for (its art/astra folder); waits out a usage limit and resumes until the deadline.
 param([string]$task, [string]$name, [int]$until = 22)
@@ -7,6 +7,7 @@ $wlog = Join-Path $PSScriptRoot "$name`_log.txt"
 $last = Join-Path $PSScriptRoot "last_message_$name.txt"
 Set-Location $w
 $deadline = (Get-Date).Date.AddHours($until)
+if ($deadline -le (Get-Date)) { $deadline = $deadline.AddDays(1) }   # (an hour already past today: tomorrow)
 $first = "Read $task and do exactly what it asks, on your own, then stop. Do not ask questions."
 $again = "You were interrupted by the usage limit. Re-read $task and finish what is left, then stop. Do not ask questions."
 function Note([string]$t) { "$(Get-Date -Format 'HH:mm:ss') $t" | Out-File $wlog -Append -Encoding utf8 }
