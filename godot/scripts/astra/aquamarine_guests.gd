@@ -206,5 +206,5 @@ func finish(root: Node3D) -> void:
     var mat:=ShaderMaterial.new()
     mat.shader=SURFACE
     mat.set_shader_parameter("grain",Bed.FIELD)
-    mat.set_shader_parameter("steps",load("res://assets/astra/quartz_growth.png"))
+    mat.set_shader_parameter("steps",preload("res://assets/astra/aquamarine_growth.png"))
     body.finish(root,"Associates",mat,"crystal")

@@ -78,6 +78,14 @@ void fragment() {
         light = mix(0.58+1.31*rock,0.91+0.16*twinning,face)*(0.43+0.64*root)*(1.0-0.38*parting);
         shade *= 0.87-0.55*root;
         polished = 0.15+0.63*face+0.16*twinning;
+    } else {
+        // Keep the large fracture planes legible through the fine grains.
+        // Fresh, upward facets see the sky. A broken heel receives bounce
+        // light and a little reflected ochre from the oxidised seam.
+        float bounce = smoothstep(-0.49,0.015,height+0.11*cloud.r);
+        float plane = clamp(0.82+0.21*n.y-0.085*n.x+0.11*salt.g,0.63,1.08);
+        light *= plane*(0.78+0.22*bounce);
+        base *= mix(vec3(1.05,0.96,0.92),vec3(1.0),bounce);
     }
     grad += 0.21*vec3(sand.r,sand.g,sand.r-sand.g);
     NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(1.12-0.84*polished)));

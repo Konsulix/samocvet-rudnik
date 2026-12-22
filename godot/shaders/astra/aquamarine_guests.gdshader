@@ -23,10 +23,12 @@ void fragment() {
     vec3 u = normalize(vec3(n.z+0.001,0,-n.x));
     vec3 v = cross(n,u);
     vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
-    vec3 field = texture(grain,site.xy*3.9-site.z*vec2(1.38,1.97)+COLOR.r).rgb;
-    vec3 ripple = texture(steps,uv.yx*vec2(0.13,0.22)+COLOR.r).rgb;
     float mica = COLOR.g;
-    vec2 pitch = mix(vec2((ripple.r-0.5)*0.72,0.065*(field.g-0.5)),0.168*(field.rg-0.5),mica);
+    vec2 weather = mix(uv*vec2(0.78,0.147)+n.xz,site.xy*3.9-site.z*vec2(1.38,1.97),mica);
+    vec3 field = texture(grain,weather+COLOR.r).rgb;
+    vec4 ripple = texture(steps,uv*vec2(0.24,0.056)+COLOR.r+vec2(n.z,n.x)*0.63);
+    float line = mix(ripple.a,ripple.r,0.16+0.52*abs(n.y))-0.502;
+    vec2 pitch = mix(vec2(line*0.38,0.043*(field.g-0.5)),0.134*(field.rg-0.5),mica);
     vec3 face = normalize(NORMAL+frame*(u*pitch.x+v*pitch.y));
     vec3 lamp = reflect(-VIEW,face);
     float edge = 1.0-max(0.0,dot(face,VIEW));
@@ -43,19 +45,19 @@ void fragment() {
         float weight = 0.023+0.083*light+0.037*ledge+0.12*folio+0.08*field.g;
         col = mix(bronze,muscovite,weight*COLOR.a)*(0.27+0.53*light);
         float film = 0.5+0.5*cos(24.8*field.g+11.2*COLOR.r+uv.y);
-        float flash = smoothstep(0.38,0.98,sky+0.46*(field.r-0.5)+0.26*(ripple.g-0.5));
+        float flash = smoothstep(0.33,1.06,sky+0.27*(field.r-0.5)+0.38*(ripple.g-0.5));
         vec3 pearl = mix(muscovite,vec3(0.77,0.91,1.0),0.36*film+0.14);
-        col += pearl*(0.16+0.28*folio)*(bank*1.2+vec3(flash*flash*1.38));
+        col += pearl*(0.13+0.26*folio)*(bank*0.94+vec3(flash*flash*1.33));
         col += muscovite*ledge*(0.035+0.18*field.g+0.089*sky)*(1.0-folio);
-        col *= (0.54+0.56*COLOR.a)*(0.63+0.56*stain+0.66*field.b);
+        col *= (0.51+0.53*COLOR.a)*(0.68+0.43*stain+0.39*field.b);
     } else {
-        float stria = abs(ripple.r-0.5)*1.8;
+        float stria = abs(line)*2.37;
         float foot = smoothstep(0.01,0.49,cell.y/cell.w);
         col = (vec3(0.003,0.003,0.005)+vec3(0.11,0.094,0.073)*stria*stria)*light;
         col += vec3(0.071,0.084,0.103)*(0.035+0.29*sky+0.21*stria)*(0.35+0.65*light);
         float silk = smoothstep(0.48,0.79,abs(lamp.x)+0.41*(field.g-0.5));
         col += vec3(0.16,0.19,0.22)*silk*silk*(0.14+0.36*field.g+0.26*stria);
-        col += bank*(0.16+0.24*edge*edge)*(0.34+0.81*field.g);
+        col += bank*(0.091+0.18*edge*edge)*(0.44+0.52*field.g+0.46*stria);
         col += vec3(0.09,0.104,0.127)*edge*edge*edge;
         col *= 0.29+0.71*foot;
     }

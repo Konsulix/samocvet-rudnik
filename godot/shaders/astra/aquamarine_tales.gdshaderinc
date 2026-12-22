@@ -43,7 +43,10 @@ vec4 copper_current(vec3 p, vec3 d, float reach, float h, vec3 u, float pixel, v
             vec3 local = begin+f*(ta+f*(b+f*c));
             vec3 axis = ta+f*(2.0*b+3.0*f*c);
             axis -= d*dot(d,axis);
-            f = clamp(f-dot(local,axis)/max(0.00001,dot(axis,axis)),0.0,1.0);
+            f -= dot(local,axis)/max(0.00001,dot(axis,axis));
+            // Only the interval containing the closest point contributes.
+            // Capping every interval would add a false collar at each join.
+            if (f<0.0 || f>1.0) continue;
             local = begin+f*(ta+f*(b+f*c));
             float t = dot(local,d);
             if (t<=0.002 || t>=nearest+0.035 || t>reach) continue;
@@ -62,8 +65,14 @@ vec4 copper_current(vec3 p, vec3 d, float reach, float h, vec3 u, float pixel, v
             vec3 reflection = frame*reflect(d,surface);
             float polish = 0.5+0.5*reflection.y;
             float band = smoothstep(0.23,0.85,reflection.y-0.44*reflection.x+0.26*ribbon);
-            vec3 copper = mix(vec3(0.24,0.043,0.014),vec3(2.44,0.62,0.153),band);
-            copper += vec3(1.0,0.72,0.39)*(bank_light(reflection)*0.52+0.21*polish+0.91*head);
+            // The thread may be only a pixel wide. Integrate a broader
+            // strip reflection there so it does not sparkle on every turn.
+            float blur = clamp(0.091+0.38*pixel/max(0.001,width),0.11,0.59);
+            float flash = panel(reflection,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.093,0.39),blur);
+            float rim = panel(reflection,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.087,0.57),blur);
+            vec3 copper = mix(vec3(0.21,0.038,0.012),vec3(2.56,0.67,0.176),band);
+            copper += vec3(1.0,0.71,0.41)*(0.26*polish+head*(0.21+0.79*polish));
+            copper += vec3(1.0,0.82,0.66)*(2.38*flash+1.79*rim)/(1.0+2.7*blur);
             copper *= exp2(-absorption*t*vec3(0.33,0.53,0.65));
             if (mask>0.15) nearest=min(nearest,t);
             result = mix(result,vec4(copper,1.0),mask);
