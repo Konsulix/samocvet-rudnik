@@ -3,6 +3,8 @@
 uniform mat3 inner_axes;
 uniform vec4 inner_origin; // centre, inverse girdle radius
 uniform bool has_plume = false;
+uniform bool has_rutile = false;
+#include "res://shaders/astra/common/rutile.gdshaderinc"
 uniform vec4 plume;
 uniform sampler2D fibres : repeat_disable, filter_linear_mipmap;
 
@@ -11,7 +13,7 @@ uniform sampler2D fibres : repeat_disable, filter_linear_mipmap;
 vec4 horsetail(vec3 p, vec3 d, float reach, mat3 frame) {
 	vec3 u = vec3(plume.xy,0.0);
 	vec3 v = vec3(-plume.y,plume.x,0.0);
-	vec3 s = vec3(dot(p,u)+0.13,dot(p,v)+0.33,p.z-plume.z+0.17);
+	vec3 s = vec3(dot(p,u)+0.08,dot(p,v)+0.37,p.z-plume.z+0.17);
 	vec3 ray = vec3(dot(d,u),dot(d,v),d.z);
 	vec3 a = vec3(-0.39,0.17,0.45);
 	vec3 b = vec3(-0.145,-0.025,0.22);
@@ -51,9 +53,9 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	// Borrow the table normal across the crown to keep one coherent
 	// image. At a grazing angle restore the actual facet's refraction.
 	vec3 up = inner_axes[2];
-	float crown = smoothstep(0.36,0.75,dot(n,up))*smoothstep(0.18,0.73,-dot(incident,up));
+	float crown = smoothstep(0.36,0.68,dot(n,up))*smoothstep(0.10,0.49,-dot(incident,up));
 	float back = smoothstep(0.42,0.73,-dot(n,up))*smoothstep(0.30,0.82,dot(incident,up));
-	vec3 lens = mix(mix(n,-up,0.62*back),up,0.84*crown);
+	vec3 lens = mix(mix(n,-up,0.62*back),up,0.92*crown);
 	lens *= inversesqrt(max(dot(lens,lens),0.0001));
 	vec3 ray = refract(incident,lens,0.56);
 	float travel;
@@ -61,9 +63,18 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	vec3 start = transpose(inner_axes)*(p-inner_origin.xyz)*inner_origin.w;
 	vec3 dir = transpose(inner_axes)*ray;
 	float reach = travel*inner_origin.w;
-	vec4 layer = horsetail(start,dir,reach,world*inner_axes);
 	float facing = smoothstep(0.04,0.45,-dot(incident,n));
 	float transmission = facing*(0.44+0.56*crown);
 	vec3 tint = mix(vec3(1.0),dye,0.13);
-	return mix(light,layer.rgb*tint+light*0.15,layer.a*transmission);
+	mat3 frame = world*inner_axes;
+	if (has_plume) {
+		vec4 layer = horsetail(start,dir,reach,frame);
+		light = mix(light,layer.rgb*tint+light*0.15,layer.a*transmission);
+	}
+	if (has_rutile) {
+		float pixel = max(0.001,0.48*length(fwidth(start)));
+		vec4 needles_in_glass = rutile(start+vec3(0,0.94,0),dir,reach,pixel,frame,0.49);
+		light = mix(light,needles_in_glass.rgb*tint,needles_in_glass.a*transmission);
+	}
+	return light;
 }

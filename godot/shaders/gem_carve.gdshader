@@ -396,7 +396,7 @@ void fragment() {
 	} else {
 		vec3 ray = transpose(world) * -view;
 		c = interior(point, ray, n, world, dye);
-		if (has_plume) {
+		if (has_plume || has_rutile) {
 			c = through_window(c, point, ray, n, world, dye);
 		}
 		if (crust > 0.0) {
