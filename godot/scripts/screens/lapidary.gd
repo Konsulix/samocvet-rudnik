@@ -208,6 +208,10 @@ var _quit_at := -10.0
 var _lift_from := Vector3.ZERO
 var _inspection_from := Vector2.ZERO
 var _inspection_scale := 1.0
+var _look := Quaternion.IDENTITY   # the finished gem turned by the finger, on top of its own pose
+var _look_v := Vector2.ZERO        # and running on after it (points of drag a second)
+var _looked := false               # once taken in hand it sways by itself no more
+var _pose_t := 0.0
 var _final := 0.0           # seconds since the gem was finished (it rises and turns, rays behind it)
 var _chip_at: Array = []    # the facings (model space) where chips flew: red on the map
 # the cut chosen (GemCuts): its planes as they sit in this rough (turned and grown to fit it), its steps
@@ -1132,9 +1136,13 @@ func _process(dt: float) -> void:
 		_holder.scale = Vector3.ONE * lerpf(1.0, _inspection_scale, present)
 		var dst := Vector2(_vs().x * 0.5, (_vs().y - 246.0) * 0.5)
 		_set_frame(float(FRAME_CUT[0]), _base_point(_holder.position), _inspection_from.lerp(dst, lift))
-		var tilt := 1.12 + 0.15 * sin(_final * 1.53)
-		var yaw := 0.34 * sin(_final * 1.78)
-		_goal = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_final * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
+		if not _looked: _pose_t = _final
+		elif not _pressed:
+			_look_by(_look_v * dt)
+			_look_v *= exp(-dt * 2.2)
+		var tilt := 1.12 + 0.15 * sin(_pose_t * 1.53)
+		var yaw := 0.34 * sin(_pose_t * 1.78)
+		_goal = _look * Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, tilt) * Quaternion(Vector3.UP, sin(_pose_t * 1.07) * 0.56) * Quaternion((_fits[_cut].basis as Basis).inverse())
 		if _film_mat: _slurry(dt,Vector2.ZERO)
 		if _bgt and not _room: _bgt.modulate = Color.WHITE.lerp(Color("#75617b"), lift)
 		_mat.set_shader_parameter("sweep", smoothstep(0.7,1.58,_final))
@@ -1196,7 +1204,9 @@ func _poke_hand() -> void:
 ## a finger on the screen: a tap grinds; a drag turns the stone freely after the finger, and let go it settles on
 ## the facet still to cut (of the group) that faces the lap most
 func _input_at(e: InputEvent) -> void:
-	if _over: return
+	if _over:
+		_look_at(e)
+		return
 	var down := false
 	var up := false
 	var pos := Vector2.ZERO
@@ -1233,6 +1243,25 @@ func _input_at(e: InputEvent) -> void:
 	elif rel != Vector2.ZERO and _pressed and not _busy:
 		if not _dragging and (pos - _press).length() >= 16.0: _dragging = true
 		if _dragging: _turn(rel)
+
+## the finished gem in the player's hand: a drag turns it any way, let go it runs on a little
+func _look_at(e: InputEvent) -> void:
+	if _final < 0.7: return
+	if (e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
+		_pressed = e.pressed
+		if _pressed: _look_v = Vector2.ZERO
+		return
+	var rel := Vector2.ZERO
+	if e is InputEventMouseMotion and _pressed: rel = (e as InputEventMouseMotion).relative
+	elif e is InputEventScreenDrag: rel = (e as InputEventScreenDrag).relative
+	if rel == Vector2.ZERO: return
+	_looked = true
+	_look_by(rel)
+	_look_v = _look_v.lerp(rel / maxf(get_process_delta_time(), 0.004), 0.4)
+
+func _look_by(rel: Vector2) -> void:
+	var b := _cam.global_transform.basis
+	_look = (Quaternion(b.y.normalized(), rel.x * 0.012) * Quaternion(b.x.normalized(), rel.y * 0.012) * _look).normalized()
 
 ## the stone after the finger: round the screen's up for a sideways drag, round its right for an upright one
 func _turn(rel: Vector2) -> void:
@@ -1424,7 +1453,7 @@ func _stroke(dt: float) -> void:
 	_contact_age += dt
 	_pressure = 0.0
 	var depth := 0.0
-	var turn := _spin.quaternion.slerp(_goal, minf(1.0, dt * 7.0)).normalized()
+	var turn := _spin.quaternion.slerp(_goal, minf(1.0, dt * (24.0 if _looked else 7.0))).normalized()
 	if not _anim.is_empty():
 		_anim.t = minf(1.0, float(_anim.t) + dt / 0.4)
 		var t: float = _anim.t
@@ -2149,6 +2178,14 @@ func _show_appraisal(g: String, old: int, pull: Tween) -> void:
 		queue_free())
 	if auto >= 0.0:
 		await get_tree().create_timer(3.0).timeout
+		# (test key lapi_look: a finger turns the finished gem)
+		if "lapi_look" in OS.get_cmdline_user_args():
+			var ev := InputEventScreenDrag.new()
+			ev.relative = Vector2(9, 4)
+			for k in 24:
+				_input_at(ev)
+				await get_tree().process_frame
+			await get_tree().create_timer(4.0).timeout
 		if is_instance_valid(b): b.pressed.emit()
 
 # ---------------------------------------------------------------- choosing the cut

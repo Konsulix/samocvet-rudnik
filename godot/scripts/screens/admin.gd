@@ -810,7 +810,7 @@ static func skull_add(who: String, seeds: Array) -> int:
 		var beast := who.get_slice("@", 1) if who.contains("@") else ""
 		if beast == "other": beast = String(skull_others().pick_random())
 		# (a garnet makes no crown: the index's royal seeds are any other mineral's)
-		var sid := String(Stones.ASTRA_OF.keys().filter(func(k: String) -> bool: return k != "garnet").pick_random())
+		var sid := String(Stones.ASTRA_OF.keys().filter(func(k: String) -> bool: return k != "garnet" and AstraSpecies.on_skull(k)).pick_random())
 		var st := Stones.roll(sd, 0, 0.8, 1)
 		for k: String in ["astra", "astra_seed", "beast", "fx", "maw"]: st.erase(k)
 		st.merge({id = Save.next_uid(), sid = sid, kind = "druse", form = "skull", traits = [], legend = false, integ = 100, area = 0, dl = 1, test = true,
@@ -853,10 +853,9 @@ static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -
 	Save.persist()
 	return seeds.size()
 
-## (21.12) Astra's nine Old Adit builders: [her script, our species id, plural]
-const ASTRA_SP := [["quartz", "quartz", "rock crystals"], ["smoky", "smoky", "smoky quartzes"], ["amethyst2", "amethyst", "amethysts"],
-	["fluorite", "fluorite", "fluorites"], ["garnet", "garnet", "garnets"], ["gold", "gold", "gold"],
-	["calcite", "calcite", "calcites"], ["pyrite", "pyrite", "pyrites"], ["alexandrite", "alexandrite", "alexandrites"],
+## (21.12) Astra's builders (AstraSpecies): [her script, our species id, plural] — and her skulls by whose they are
+static var ASTRA_SP: Array = AstraSpecies.LIST.keys().map(func(sid: String) -> Array:
+	return [String(AstraSpecies.LIST[sid].script), sid, String(AstraSpecies.LIST[sid].many)]) + [
 	["skull", "", "human skulls"], ["skull@wolf", "", "wolf skulls"], ["skull@trex", "", "T. rex skulls"],
 	["skull@alligator", "", "alligator skulls"], ["skull@other", "", "other beasts' skulls"]]
 static var a_sp := "quartz"

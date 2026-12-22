@@ -125,6 +125,7 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
     var mat := pack.material(Vector3.UP,{}, {})
     mat.set_shader_parameter("unit_size",radius)
     pack.mesh.finish(root,TITLE,mat,"crystal")
+    root.set_meta("companion_faces",pack.mesh.positions)
     return root
 
 var gems: Blades
@@ -150,11 +151,8 @@ func _make(sd: int, integrity: int) -> Node3D:
     group.velvet(sd)
     sites=Sites.new(bed,gems.mesh)
     if labels.has("malachite"):
-        var green := Malachite.new(sd,sites,group.shape=="sun",gems.cut)
-        sites.include(green.mesh)
-        var seat := sites.deposit_pin(green.mesh,green.focus)
+        var seat := Malachite.new().grow(root,sd,sites,group.shape=="sun")
         if not seat.is_empty(): grown["malachite"]=[seat]
-        green.finish(root)
     if labels.has("irid"):
         _coat(sd)
         labels["irid"]=gems.film.label()

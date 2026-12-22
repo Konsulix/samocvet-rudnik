@@ -154,7 +154,7 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     if bed: growth.seam()
     metal.wear(integ,growth.hand,bed==null)
     var sites := Sites.new(seed_v,bed,metal)
-    var guest := Guest.new(seed_v,sites,pick.guest,growth.hand,integ)
+    var guest := Guest.new(seed_v,sites,pick.guest,growth.hand)
     var layer := Deposit.new(seed_v,sites,pick.late,DEPOSITS,growth.hand)
     if integ<88:
         var rub := sites.mark(metal.focus.lerp(metal.tip,0.22),sites.ore)
@@ -171,14 +171,14 @@ static func build(seed_v: int,opts := {}) -> Node3D:
         Survey.publish(root,metal.positions,[])
     var drop: Vector3 = marks.zoned[0][0] if marks.has("zoned") else metal.focus
     metal.upload(root,field,pick,drop,integ)
-    guest.finish(root,field,NAMES.get(pick.guest,""))
+    if guest.piece: guest.piece.finish(root,NAMES[pick.guest])
     layer.finish(root)
     # The card divides volume by span cubed. Keep the unstruck metal
     # in the scale reference so compressing a tip cannot enlarge the find.
     var bounds := metal.intact
     for part in root.get_children():
         if part is MeshInstance3D:
-            var box: AABB = part.get_aabb()
+            var box: AABB = part.transform*part.get_aabb()
             bounds=bounds.merge(box) if bounds.has_volume() else box
     # Sum the signed tetrahedra within each separate closed batch.
     # Express the accessory volume as copper before the card applies
@@ -212,4 +212,5 @@ static func companion_piece(seed_v: int,size: float) -> Node3D:
     var field := Field.new(bud.positions,PackedVector3Array(),PackedVector3Array())
     bud.upload(root,field,{magic="",variety="",film=0.0},Vector3.ZERO,100)
     root.get_child(0).scale=Vector3.ONE*scale_v
+    root.set_meta("companion_faces",bud.positions)
     return root

@@ -8,15 +8,13 @@ const Tufts := preload("res://scripts/astra/common/tufts.gd")
 const ITEMS := ["nativecu","malachite",Tufts.KEY]
 const LABELS := ["NativeCopper","Malachite"]
 const SCALE := Bed.SCALE
-const RELIEF := preload("res://assets/astra/cuprite_etch.png")
-static var vein_shader := load("res://shaders/astra/cuprite_vein.gdshader") as Shader
+const Malachite := preload("res://scripts/astra/malachite.gd")
+const Piece := preload("res://scripts/astra/copper_piece.gd")
 
 var rng := RandomNumberGenerator.new()
 var bed: Bed
-var branch := Batch.new()
 var avoid := PackedVector4Array()
 var cover := TriangleMesh.new()
-var metal := false
 var tilt: Basis
 var home: Vector3
 
@@ -39,23 +37,39 @@ func grow(root: Node3D, sd: int, badges: Dictionary, matrix: Bed, gems: Batch) -
         if key==Tufts.KEY:
             pieces[key] = _tufts(root,sd,span)
             continue
-        branch = Batch.new()
-        metal = i==0
-        if i==0: _copper(span)
-        else: _malachite(span)
+        # Native copper measures the full length of its tree. Malachite
+        # takes the radius available to its basal ring of buds.
+        var size := span*(2.32 if key=="nativecu" else 1.29)
+        # Copper also hosts cuprite. Resolve this direction only on demand.
+        var builder: GDScript = load("res://scripts/astra/nativecu.gd") if key=="nativecu" else Malachite
+        var piece := Piece.new(builder,sd,size,Transform3D(tilt,home))
+        if key=="nativecu": _open_fan(piece)
         bed.shade(home,span*1.14)
         avoid.append(Vector4(home.x,home.y,home.z,span))
-        pieces[key] = branch
-        var mat := ShaderMaterial.new()
-        mat.shader = vein_shader
-        mat.set_shader_parameter("mineral",i)
-        mat.set_shader_parameter("origin",home)
-        mat.set_shader_parameter("up",bed.frame.y)
-        mat.set_shader_parameter("radius",span)
-        mat.set_shader_parameter("salt",rng.randf())
-        mat.set_shader_parameter("relief",RELIEF)
-        branch.finish(root,LABELS[i],mat,key)
+        pieces[key] = piece.facets()
+        piece.finish(root,LABELS[i],key,false)
     return pieces
+
+# The wire can turn edge-on, or lean back into a red crystal. Turn
+# about the same foot, favouring a broad, exposed crown on the card.
+func _open_fan(piece: Piece) -> void:
+    var points := piece.batch.positions
+    var best := -INF
+    var chosen := Transform3D.IDENTITY
+    for i in 8:
+        var turn := Basis(tilt.x,0.22)*Basis(tilt.y,i*TAU/8.0)
+        var pose := Transform3D(turn,home-turn*home)
+        var score := 0.0
+        for j in range(0,points.size(),213):
+            var p := pose*points[j]
+            if not cover.intersect_segment(p*SCALE,Sites.EYE*SCALE).is_empty(): continue
+            if not bed.ground.intersect_segment(p*SCALE,Sites.EYE*SCALE).is_empty(): continue
+            score+=0.19+absf(p.x-home.x)+maxf(0,p.y-home.y)*0.46
+        if score>best:
+            chosen=pose
+            best=score
+    piece.pose=chosen*piece.pose
+    piece.batch.positions=chosen*points
 
 # Prefer the visible flank of the same ledge, away from prior arrivals.
 # Leave the back of the rock open to the common plant survey.
@@ -85,134 +99,6 @@ func _spot(radius: float) -> Vector3:
 func _on_rock(delta: Vector3) -> Vector3:
     var q := bed.project(home+tilt*delta,bed.frame.y)
     return q if q.is_finite() else home
-
-# The metal widens again at a kink or fork. Facet ridges remain coherent
-# from one cross section to the next, even on a very small sprig.
-func _rib(a: Vector3, b: Vector3, width: float, taper: float) -> void:
-    var axis := (b-a).normalized()
-    var u := axis.cross(tilt.z).normalized()
-    var v := axis.cross(u)
-    var color := Color(rng.randf(),_f(0.35,0.91),rng.randf(),1.0)
-    var prev := PackedVector3Array()
-    var prev_at := a
-    var phase := _f(0,TAU)
-    var offset := u*_f(-0.37,0.37)*width
-    for k in 6:
-        var t := [0.0,0.17,0.49,0.76,0.9,1.0][k] as float
-        var r: float = width*lerpf(1.0,taper,t)*[0.59,1.0,0.92,1.26,1.19,0.54][k]
-        var p := a.lerp(b,t)+offset*sin(PI*t)
-        var row := PackedVector3Array()
-        for j in 7:
-            var angle := j*TAU/7+phase+0.33*t
-            var point := p+r*(u*cos(angle)*_f(0.91,1.18)+v*sin(angle)*_f(0.46,0.86))
-            row.append(point)
-        for j in 7:
-            if k==0:
-                branch.triangle(a,row[j-1],row[j],-axis,color)
-            else:
-                var n := row[j-1]+row[j]-p*2.0
-                branch.triangle(prev[j-1],row[j-1],row[j],n,color)
-                branch.triangle(prev[j-1],row[j],prev[j],prev[j]+prev[j-1]-prev_at*2.0,color)
-                if k==5: branch.triangle(p,row[j],row[j-1],axis,color)
-        prev = row
-        prev_at = p
-
-func _sprig(at: Vector3, axis: Vector3, length_v: float, width_v: float, depth: int) -> void:
-    var b := at+axis*length_v
-    _rib(at,b,width_v,_f(0.56,0.91))
-    if depth<1:
-        if rng.randf()<0.72:
-            _nodule(b,Vector3(1.52,0.94,1.23)*width_v,6,4)
-        return
-    var forks := 3 if rng.randf()<0.37 else 2
-    for k in forks:
-        var off := _f(-0.31,0.21)
-        if k==1: off = _f(0.72,1.34)
-        if k==2: off = _f(-1.28,-0.67)
-        off *= 1 if rng.randf()<0.5 else -1
-        var d := axis.rotated(tilt.z,off).rotated(tilt.x,_f(-0.39,0.42))
-        var child := at.lerp(b,_f(0.47,0.82) if k else 0.89)
-        _sprig(child,d,length_v*_f(0.52,0.84),width_v*_f(0.49,0.79),depth-1)
-
-func _copper(span: float) -> void:
-    var hand := -1.0 if rng.randf()<0.5 else 1.0
-    var axis := Vector3(hand*_f(0.09,0.43),1,_f(-0.33,0.27)).normalized()
-    _sprig(home-tilt.y*0.045,tilt*axis,span*1.04,span*0.244,3)
-    _sprig(home-tilt.y*0.032,tilt*Vector3(-hand*0.86,0.73,0.14).normalized(),span*0.91,span*0.18,2)
-    for j in rng.randi_range(10,18):
-        var p := _on_rock(Vector3(_f(-0.98,0.94),0,_f(-0.51,0.63))*span)
-        var r := _f(0.09,0.38)*span
-        bed.shade(p,r*1.34)
-        _nodule(p,Vector3(1.22,_f(0.73,1.6),0.78)*r,7,5)
-
-# Irregular contact twins between botryoids. Store latitude and longitude
-# for a radial, fibrous texture with independent growth fronts.
-func _nodule(p: Vector3, radii: Vector3, div: int, rings: int) -> void:
-    var rot := tilt*Basis.from_euler(Vector3(_f(-0.73,0.67),_f(-0.47,0.43),_f(-0.69,0.57)))
-    var drift := _f(-0.37,0.37)
-    var phase := rng.randf()
-    var prev := PackedVector3Array()
-    var prev_uv := PackedVector2Array()
-    var color := Color(phase,_f(0.28,0.84),rng.randf(),1)
-    for i in rings+1:
-        var t := -PI/2.0+PI*i/rings
-        var row := PackedVector3Array()
-        var uv := PackedVector2Array()
-        for j in div:
-            var a := TAU*j/div
-            var bump := 1.0+0.083*sin(3.0*a+phase*6.28)+0.072*cos(2.0*a+t)
-            var v := Vector3(cos(a)*cos(t)*bump,sin(t),sin(a)*cos(t)*bump)
-            v.x += drift*v.y
-            if i==0 or i==rings:
-                v = Vector3(drift,1,0)*signf(t)
-            else:
-                v *= _f(0.89,1.13) if metal else _f(0.981,1.024)
-            row.append(p+rot*(v*radii))
-            uv.append(Vector2(a,t))
-        if i>0:
-            for j in div:
-                if i<rings:
-                    _facet(prev[j-1],row[j-1],row[j],p,color,prev_uv[j-1],uv[j-1],uv[j])
-                if i>1:
-                    _facet(prev[j-1],row[j],prev[j],p,color,prev_uv[j-1],uv[j],prev_uv[j])
-        prev = row
-        prev_uv = uv
-
-func _facet(a: Vector3, b: Vector3, c: Vector3, p: Vector3, tint: Color,
-        u: Vector2, v: Vector2, w: Vector2) -> void:
-    var n := (c-a).cross(b-a).normalized()
-    var outward := n.dot(a-p)>0
-    if not outward: n = -n
-    var blend := 0.0 if metal else 0.67
-    if v.x<u.x-PI: v.x += TAU
-    if w.x<u.x-PI: w.x += TAU
-    var na := n.lerp((a-p).normalized(),blend).normalized()
-    var nb := n.lerp((b-p).normalized(),blend).normalized()
-    var nc := n.lerp((c-p).normalized(),blend).normalized()
-    branch.vertex(a,na,tint,u)
-    if outward:
-        branch.vertex(b,nb,tint,v)
-        branch.vertex(c,nc,tint,w)
-    else:
-        branch.vertex(c,nc,tint,w)
-        branch.vertex(b,nb,tint,v)
-
-func _malachite(span: float) -> void:
-    var groups := rng.randi_range(4,7)
-    for k in groups:
-        var a := TAU*k/groups
-        var d := _f(0.42,0.96) if k else 0.
-        var pos := Vector3(cos(a),0,0.73*sin(a))*d*span
-        var foot := _on_rock(pos)
-        var r := span*(0.78 if k==0 else _f(0.28,0.61))
-        var at := foot+tilt.y*r*_f(0.22,0.53)
-        bed.shade(foot,r*1.53)
-        _nodule(at,Vector3(_f(0.82,1.17),_f(0.78,1.23),0.93)*r,15,10)
-        for i in rng.randi_range(3,6):
-            var t := _f(0,TAU)
-            var q := Vector3(cos(t),_f(-0.31,0.94),sin(t)).normalized()
-            var b := at+tilt*q*r*0.78
-            _nodule(b,Vector3(1,_f(0.87,1.47),1)*r*_f(0.22,0.46),10,7)
 
 # Survey in ledge coordinates so needles grow out of the inclined seam.
 # The complete growth is included in the later life survey and pin tests.

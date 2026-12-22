@@ -31,14 +31,14 @@ func _ready() -> void:
 		return
 	for job: String in String(args.cards).split(","):
 		var sc := job.get_slice(":", 0)
-		var st := {id = int(job.get_slice(":", 1)), sid = str(Stones.ASTRA_OF.find_key(sc)), kind = "nugget" if sc == "gold" else "crystal", gi = 2, traits = [], legend = false,
-			g = 300, tier = 1, dl = 1, area = 0, integ = 100, test = true}
+		var st := {id = int(job.get_slice(":", 1)), sid = str(Stones.ASTRA_OF.find_key(sc)), kind = "nugget" if sc in ["gold", "nativecu"] else "crystal", gi = 2, traits = [], legend = false,
+			g = 300, tier = 1, dl = 1, area = Save.area(), integ = 100, test = true}
 		# (skull:seed[:beast[:mineral]] — a bone skull as the game finds it; callouts=1: its callouts open; shoot=N: N pictures)
 		if sc == "skull":
 			st = (load("res://tests/astra_royal.gd") as GDScript).stone(int(job.get_slice(":", 1)), job.get_slice(":", 2) if job.get_slice_count(":") > 2 else "", job.get_slice(":", 3) if job.get_slice_count(":") > 3 else "")
 			st.g = int(args.get("g", "700"))
 		Stones.astra_mark(st)
-		st.value = Stones.price(st, 0, 1)
+		st.value = Stones.price(st, Save.area(), 1)
 		# (script:seed:integ — dug out as the board does it; `flat`: its price without its condition, as before 22.12)
 		if job.get_slice_count(":") > 2 and sc != "skull": Stones.dug(st, int(job.get_slice(":", 2)))
 		if args.has("flat"): st.erase("worth_k")

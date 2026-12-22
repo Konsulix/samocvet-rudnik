@@ -6,13 +6,15 @@ extends Control
 
 signal go(screen: String)
 
-const SORTS := [["value", "Valuable"], ["rare", "Rare"], ["new", "New"]]
+const SORTS := [["value", "Valuable"], ["rare", "Rare"], ["new", "New"], ["fav", "Favourites"]]
 
 var tab := "spc"
 var sort := "value"
 var mine := -1          # the stones of one mine only (-1: all)
 var content: VBoxContainer
 var scroll: ScrollContainer
+
+var _favs := []         # the favourites as last laid out: a heart tapped on a card lays them out again
 
 static var _round_mat: ShaderMaterial
 static var start_tab := "spc"
@@ -24,13 +26,23 @@ func _ready() -> void:
 	bg.size = size
 	bg.name = "Bg"
 	add_child(bg)
+	for a in OS.get_cmdline_user_args():   # (screenshots: sort=fav)
+		if a.begins_with("sort="): sort = a.substr(5)
+	Ov.closed.connect(_favs_moved)
 	render()
+
+static func fav_ids() -> Array:
+	return Save.d.coll.filter(func(st: Dictionary) -> bool: return bool(st.get("fav", false))).map(func(st: Dictionary) -> int: return int(st.id))
+
+func _favs_moved() -> void:
+	if tab == "spc" and fav_ids() != _favs: render()
 
 static func cut_ok(s: Dictionary) -> bool:
 	var c: String = s.get("cut", "")
 	return c != "" and c != "broken"
 
 func render() -> void:
+	_favs = fav_ids()
 	var keep_scroll := scroll.scroll_vertical if scroll else 0
 	for ch in get_children():
 		if ch.name == "Bg": continue
@@ -155,6 +167,13 @@ func _cases() -> void:
 	match sort:
 		"rare": list.sort_custom(func(a, b): return int(a.tier) > int(b.tier) or (int(a.tier) == int(b.tier) and int(a.value) > int(b.value)))
 		"new": list.sort_custom(func(a, b): return int(a.id) > int(b.id))
+		"fav":
+			# the favourites first — in the grid and in their own piles — then the rest, the dearest first in both
+			list.sort_custom(func(a, b):
+				var fa := bool(a.get("fav", false))
+				return int(a.value) > int(b.value) if fa == bool(b.get("fav", false)) else fa)
+			if not list.is_empty() and not list.any(func(st: Dictionary) -> bool: return bool(st.get("fav", false))):
+				content.add_child(note("No favourites here yet: tap the heart on a stone's card."))
 		_: list.sort_custom(func(a, b): return int(a.value) > int(b.value))
 	if list.is_empty():
 		content.add_child(note("No stones here yet. Stones drop on levels: reach the specimen in the rock."))
@@ -338,6 +357,18 @@ func _tile(g: Array, w: float) -> Control:
 		var cm := Kit.label("✦", 12, UI.body_bold, Kit.AMBER)
 		cm.position = Vector2(w - lift - 20, 6)
 		b.add_child(cm)
+	if bool(s0.get("fav", false)) and not hunted:
+		# its card's heart, small, in the corner (left of a cut stone's star)
+		var ht := Control.new()
+		ht.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ht.size = Vector2(14, 14)
+		ht.position = Vector2(w - lift - 21 - (14 if cut_ok(s0) else 0), 7)
+		ht.draw.connect(func():
+			var hp := Reveal.heart(Vector2(7, 7), 0.3)
+			ht.draw_colored_polygon(hp, Kit.CREAM)
+			ht.draw_polyline(hp, Kit.CREAM, 1.0, true))
+		b.add_child(ht)
+		nl.custom_minimum_size.x -= 8 + (14 if cut_ok(s0) else 0)
 	var price := Kit.label(UI.fmt(int(s0.value)), 11, UI.body_bold, Kit.AMBER)
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	price.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))

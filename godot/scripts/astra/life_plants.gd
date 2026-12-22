@@ -7,6 +7,7 @@ const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Moss := preload("res://scripts/astra/life_moss.gd")
 const HULLS := preload("res://assets/astra/life/hulls.res")
 const FLOWERS := preload("res://assets/astra/life/flowers.res")
+const CLOUDS := preload("res://assets/astra/life/clouds.res")   # points on every scan's surface (tests/astra_clouds)
 static var flower_scale := 2.0
 static var packs := {}
 static var lock := Mutex.new()
@@ -75,6 +76,42 @@ var hulls: Dictionary = HULLS.get_meta("vertices").duplicate()
 var feet: Dictionary = HULLS.get_meta("feet").duplicate()
 var triangles := 0
 var body_tris := 0
+
+# (22.12, owner: "the mushrooms lie over one another") The space the grown caps, petals and fronds take, in cells: a new
+# plant with more than a few of its points in it goes elsewhere. The seats alone kept only the roots apart. Flowers of
+# one bush may mingle a little, as they do.
+var air := {}      # cell -> the plant standing in it
+var stand := []    # every plant: [kind, clump]
+var clump := 0
+var loose := 1.0
+const CELL := 0.0125   # of the span
+const MINGLE := {"flowers":0.10, "mushrooms":0.06}
+
+func cells(points: PackedVector3Array) -> Dictionary:
+    var out := {}
+    for p in points: out[Vector3i((p/(span*CELL)).floor())]=true
+    return out
+
+func settle(points: PackedVector3Array, kind: String) -> void:
+    stand.append([kind,clump])
+    for at: Vector3i in cells(points): air[at]=stand.size()-1
+
+func crowded(key: String, pose: Transform3D, kind: String) -> bool:
+    if air.is_empty() or not clouds.has(key): return false
+    var mine := cells(pose*(clouds[key] as PackedVector3Array))
+    var close := 0
+    var other := 0
+    for at: Vector3i in mine:
+        for step: Vector3i in STEPS:
+            if not air.has(at+step): continue
+            var who: Array = stand[air[at+step]]
+            if who[0]==kind and who[1]==clump: close+=1
+            else: other+=1
+            break
+    return close>mine.size()*float(MINGLE[kind])*loose or other>mine.size()*0.06*loose
+
+const STEPS := [Vector3i.ZERO,Vector3i.UP,Vector3i.DOWN]
+var clouds: Dictionary = CLOUDS.get_meta("points")
 
 # Select separated patches, then keep close neighbours for the grower's
 # clump search. Its big-flower test is quadratic in the size of this pool.
@@ -262,7 +299,7 @@ func place(options: Array, kind: String, key: String, b: Basis, length: float, j
             up=(up+out*(0.19 if retry==0 else 0.42)+0.13*b.y.normalized()).normalized()
             var basis := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,spin+tries*2.39996)*scale_v
             var xf := fit(row,basis,key)
-            if xf!=FAILED: return [row,xf]
+            if xf!=FAILED and not crowded(key,xf,kind): return [row,xf]
             tries+=1
     return []
 
@@ -302,6 +339,8 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
                 Vector3(buf[j+2],buf[j+6],buf[j+10]))
             scans_in.append([node,key,b,length,tris,Color(buf[j+12],buf[j+13],buf[j+14],buf[j+15])])
     var start := used.size()
+    var before := stand.size()
+    clump+=1
     var group := []
     var spent := 0
     var pool := candidates(kind,Vector3.INF,groups.get(kind,0)==2)
@@ -324,6 +363,7 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
             seat=result[0]
         var xf: Transform3D = result[1]
         group.append([scan,xf])
+        if clouds.has(scan[1]): settle(xf*(clouds[scan[1]] as PackedVector3Array),kind)
         used.append(p)
         spent+=scan[4]
         pool=candidates(kind,anchor,false)
@@ -337,12 +377,16 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         for side: float in [1.0,-1.0]:
             var turn := Basis(Vector3.UP,side*1.35)*Basis(axis.cross(xf.basis.x).normalized(),0.53*side)
             var twin := fit(seat,turn*xf.basis*0.85,scan[1])
-            if twin==FAILED or head.distance_to(twin*(Vector3.UP*scan[3]))<span*0.038: continue
+            if twin==FAILED or crowded(scan[1],twin,kind) or head.distance_to(twin*(Vector3.UP*scan[3]))<span*0.038: continue
             group.append([scan,twin])
+            if clouds.has(scan[1]): settle(twin*(clouds[scan[1]] as PackedVector3Array),kind)
             spent*=2
             break
     if group.size()<2:
         used.resize(start)
+        for at: Vector3i in air.keys():
+            if air[at]>=before: air.erase(at)
+        stand.resize(before)
         for i in range(root.get_child_count()-1,first-1,-1): root.get_child(i).free()
         return
     triangles+=spent
@@ -513,6 +557,8 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
             fern_groups+=1
             counts.fronds=counts.get("fronds",0)+cluster.size()
             triangles+=spent
+            clump+=1
+            for entry: Array in cluster: settle(entry[1]*(blades[entry[0]].points as PackedVector3Array),"fern")
             for entry: Array in cluster:
                 var index: int = entry[0]
                 var pose: Transform3D = entry[1]
@@ -560,8 +606,11 @@ func flowers(root: Node3D, sd: int, gs: float) -> void:
     var look := SpecFlora.find_look(sd,kind)
     var want := 3+int(rng.next()<0.36)
     var cap := limit
-    for i in 5:
+    for i in 7:
         if i>=want and groups.get("flowers",0)>=2: break
+        if i>=5:
+            if groups.has("flowers"): break
+            loose=5.0   # nothing found room at all: touching is better than none
         if triangles+6200>cap: break
         # Leave space for a second patch even on a crowded matrix.
         limit=triangles+(cap-triangles)/2 if not groups.has("flowers") else cap
@@ -570,6 +619,7 @@ func flowers(root: Node3D, sd: int, gs: float) -> void:
         SpecFlora.grow(root,rng,pool,kind,gs*flower_scale,[],look)
         finish(root,first,"flowers",3+int(rng.next()*3))
     limit=cap
+    loose=1.0
 
 func fungi(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*69069+12345)%4294967296)
@@ -579,8 +629,11 @@ func fungi(root: Node3D, sd: int, gs: float) -> void:
     hollows()
     var cap := limit
     var want := 3+int(rng.next()<0.52)
-    for i in 5:
+    for i in 7:
         if i>=want and groups.get("mushrooms",0)>=2: break
+        if i>=5:
+            if groups.has("mushrooms"): break
+            loose=5.0   # nothing found room at all: touching is better than none
         if triangles+3600>cap: break
         limit=triangles+(cap-triangles)/2 if not groups.has("mushrooms") else cap
         var pool := beds(2,rock_width*0.105)
@@ -590,6 +643,7 @@ func fungi(root: Node3D, sd: int, gs: float) -> void:
         SpecFungi.cluster(root,rng,pool,kind,n,size,[],look)
         finish(root,first,"mushrooms",n)
     limit=cap
+    loose=1.0
 
 # Living druses can open wider than their socket. Include their grown
 # extents and the raised beads in both crown and cushion clearance.
