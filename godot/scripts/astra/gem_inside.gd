@@ -4,7 +4,7 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern", "gilt_mica", "rose_suns"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -43,7 +43,7 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
 	if "silk" in keys or "fern" in keys: defines += "#define GEM_SILK_MAP\n"
 	if "trapiche" in keys or "hidden_horizon" in keys or "emerald_tide" in keys: defines += "#define GEM_JARDIN\n"
-	if "moon_tide" in keys: defines += "#define GEM_FIELDS\n"
+	if "moon_tide" in keys or "gilt_mica" in keys or "rose_suns" in keys: defines += "#define GEM_FIELDS\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -163,7 +163,7 @@ static func _film(cut: String, sd: int, badge: String) -> Vector2:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
 	_specialise(mat, keys)
-	if "moon_tide" in keys:
+	if "moon_tide" in keys or "gilt_mica" in keys or "rose_suns" in keys:
 		mat.set_shader_parameter("fields", load("res://assets/astra/amethyst2_fields.png"))
 	if "hidden_horizon" in keys:
 		mat.set_shader_parameter("blue_hour", sid == "azurite")

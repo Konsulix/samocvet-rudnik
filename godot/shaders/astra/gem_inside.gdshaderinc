@@ -483,6 +483,23 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 #ifdef GEM_FERN
 	light = gold_fern(light,start,dir,reach,transmission,front);
 #endif
+#ifdef GEM_ROSE_SUNS
+	float k = fract(seed);
+	vec3 hub = vec3((k-0.64)*0.14,0.0,0.044);
+	vec3 offset = vec3(0.169+0.044*k,0.16+0.13*k,0.074);
+	vec4 a = rose_sun(frame,start,dir,reach,hub-offset,0.21,k);
+	vec4 b = rose_sun(frame,start,dir,reach,hub,0.32+0.041*k,k+0.21);
+	vec4 c = rose_sun(frame,start,dir,reach,hub+offset,0.164,k-0.34);
+	vec4 e = rose_sun(frame,start,dir,reach,hub+vec3(-0.219,0.164,0.082),0.126,k);
+	light = mix(light,a.rgb*1.21+light*0.24,a.a*transmission);
+	light = mix(light,b.rgb*1.21+light*0.24,b.a*transmission);
+	light = mix(light,c.rgb*1.21+light*0.24,c.a*transmission);
+	light = mix(light,e.rgb*1.21+light*0.24,e.a*transmission);
+#endif
+#ifdef GEM_GILT_MICA
+	vec4 flakes = gilt_mica(frame,start,dir,reach,1.53,fract(seed),length(fwidth(start)));
+	light = mix(light,flakes.rgb*1.54+light*0.19,flakes.a*transmission);
+#endif
 #ifdef GEM_INKSPOTS
 	vec4 branch = dendrite((start+vec3(0,0.91,-0.075))*1.42,dir,reach*1.42,vec3(1,0,0),
 		2.44,max(0.001,0.65*length(fwidth(start))));

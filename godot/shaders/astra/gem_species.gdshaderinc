@@ -255,3 +255,79 @@ vec3 gold_fern(vec3 light, vec3 p, vec3 d, float reach, float visible, float fro
 	return light;
 }
 #endif
+
+#ifdef GEM_ROSE_SUNS
+// Rose-coloured spherulites. Crystal fibres grow out from nuclei on
+// opposite sides of a healed crack. Sample by direction from the nucleus
+// to keep the fine rays anchored to the growth as the specimen turns.
+vec4 rose_sun(mat3 frame,vec3 p,vec3 d,float reach,vec3 center,float radius,float salt) {
+	vec3 a = center-p;
+	float t = clamp(dot(a,d),0.0,reach);
+	vec3 x = (t*d-a)/radius;
+	float r = length(x);
+	if (r>=1.0) return vec4(0);
+	vec3 u = x-d*max(0.04,0.46*(1.0-r));
+	u *= inversesqrt(max(dot(u,u),0.000001));
+	vec2 wisps = particles(3.21*u+0.19*x,salt);
+	vec2 stain = particles(center+0.86*x,salt);
+	vec2 teeth = particles(u*0.40,salt);
+	vec2 fibre = particles(u*1.52+0.12*x,salt);
+	float edge = 0.32+0.25*teeth.x+0.22*fibre.x+0.21*wisps.x+0.22*stain.x;
+	float cover = 1.0-smoothstep(edge-0.18,edge,r);
+	float rind = sqrt(max(0.0,edge*edge-r*r));
+	float front = max(0.0,t-radius*rind);
+	float back = min(reach,t+radius*rind);
+	cover *= smoothstep(0.0,0.046,back-front);
+	vec3 radial = frame*(x-rind*d);
+	float sheen = clamp(0.62+dot(radial,vec3(-0.49,0.63,0.4)),0.13,1.21);
+	float ribs = smoothstep(0.27,0.88,0.39*fibre.x+0.22*teeth.x+0.41*wisps.x+0.44*fibre.y);
+	float core = smoothstep(0.02,0.42,r);
+	vec3 rose = mix(vec3(0.074,0.006,0.026),vec3(0.67,0.099,0.139),core);
+	rose += vec3(0.53,0.29,0.21)*ribs*core;
+	rose *= (0.29+0.77*ribs+0.27*stain.x)*sheen*exp2(-vec3(0.69,1.04,0.52)*front);
+	return vec4(rose,cover);
+}
+
+#endif
+
+#ifdef GEM_GILT_MICA
+// Mica books floating at several depths. Each little hexagonal flake
+// has its own tilt, split edge and reflection of the softbox.
+vec4 gilt_mica(mat3 frame,vec3 p,vec3 d,float reach,float height,float salt,float pixel) {
+	vec4 result = vec4(0);
+	for (int j=0; j<4; j++) {
+		float layer = float(j)-1.5;
+		vec3 n = normalize(vec3(0.12*layer,0.21*(salt-0.5),1.0));
+		float den = dot(d,n);
+		if (abs(den)<0.06) continue;
+		float t = (0.052+layer*0.069*sign(den)-dot(p,n))/den;
+		if (t<=0.0 || t>=reach) continue;
+		vec3 q = p+t*d;
+		vec2 uv = q.xy*(5.69+0.77*layer)+vec2(8.7*layer,salt);
+		vec2 cell = floor(uv);
+		vec3 rnd = fract(vec3(cell.xyx)*vec3(0.1031,0.11369,0.13787)+salt);
+		rnd += dot(rnd,rnd.yzx+19.19);
+		rnd = fract((rnd.xxy+rnd.yzz)*rnd.zyx);
+		vec2 v = fract(uv)-0.5-0.35*(rnd.xy-0.5);
+		vec2 axis = normalize(vec2(0.31,rnd.y-0.5));
+		vec2 xy = vec2(dot(v,axis),dot(v,vec2(-axis.y,axis.x)));
+		xy.y *= 1.15+1.6*rnd.x;
+		float edge = max(abs(xy.x),dot(abs(xy),vec2(0.5,0.866025)));
+		float level = 0.51+q.y/height+0.077*q.x+0.056*q.z;
+		vec2 stain = particles(q*0.43,salt);
+		float radius = 0.048+0.237*rnd.z*rnd.z;
+		float aa = clamp(pixel*4.6,0.003,0.15);
+		float mask = 1.0-smoothstep(radius-aa,radius+aa,edge);
+		mask *= smoothstep(0.0,0.08,min(t,reach-t))*smoothstep(0.19,0.41,level)*(1.0-smoothstep(0.66,0.85,level));
+		vec3 tilt = normalize(n+vec3(rnd.xy-0.5,0.0)*1.8);
+		vec3 ray = frame*reflect(d,tilt);
+		float gleam = smoothstep(0.49,0.95,dot(ray,vec3(-0.52,0.66,0.53)));
+		float lip = smoothstep(0.74,1.0,edge/radius)*smoothstep(-0.1,0.12,xy.y);
+		mask *= smoothstep(0.11,0.47,stain.x+0.3*stain.y)*(1.0-smoothstep(0.44,0.72,length(q.xy)));
+		vec3 metal = vec3(0.81,0.33,0.026)*(0.57+0.95*rnd.y+lip);
+		metal += vec3(1.37,1.09,0.56)*(gleam*0.67+lip*0.25);
+		result += (1.0-result.a)*vec4(metal*exp2(-vec3(0.51,0.87,0.46)*t),1.0)*mask;
+	}
+	return result;
+}
+#endif
