@@ -113,13 +113,9 @@ static func _anchors(root: Node3D, group: Group, grown: Dictionary) -> void:
             "floater": target=lead.at(Vector3(0,0.12*lead.height,0))
             "atypical": target=lead.ends
             Roll.WELL: target=lead.ends+across*0.71*lead.radius
-            Roll.FLUTES: target=lead.at(Vector3(0,0.81*lead.height,0))+across*0.26*lead.radius
             "zoned": target=lead.at(Vector3(0,0.464*lead.height,0))
             "enhydro": target=lead.at(Vector3(0,0.55*lead.height,0))+root.origin*lead.radius
             "phantom": target=lead.at(Vector3(0,0.71*lead.height,0))
-            _:
-                if key==lot.palette:
-                    target=lead.at(Vector3(0,0.70*lead.height,0))-across*0.34*lead.radius
         var result:=front.intersect_segment((target+eye*4.0)*128.0,(target-eye*4.0)*128.0)
         if result.is_empty():
             result=front.intersect_segment((lead.pin+eye*4.0)*128.0,(lead.pin-eye*4.0)*128.0)
@@ -161,7 +157,7 @@ static func _optics(sd: int,group: Group) -> ShaderMaterial:
     mat.set_shader_parameter("phase",lot.phase)
     mat.set_shader_parameter("deposit",lot.deposit)
     mat.set_shader_parameter("zoned",lot.badges.has("zoned"))
-    mat.set_shader_parameter("fluted",lot.badges.has(Roll.FLUTES))
+    mat.set_shader_parameter("fluted",lot.fluted)
     mat.set_shader_parameter("striae",STRIAE)
     mat.set_shader_parameter("etch",ETCH)
     mat.set_shader_parameter("veils",Bed.FIELD)

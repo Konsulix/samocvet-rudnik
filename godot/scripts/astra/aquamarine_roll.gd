@@ -9,7 +9,7 @@ const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const IrisVeil := preload("res://scripts/astra/common/iris_veil.gd")
 
-const WITH_MUSCOVITE := true
+const WITH_MUSCOVITE := false
 const WITH_SCHORL := true
 # Reserved for the future species adapter. Do not generate a substitute.
 const WITH_SMOKY := false
@@ -32,7 +32,6 @@ const DEPOSITS := ["","phantom",Rutile.KEY,IrisVeil.KEY,Dendrite.KEY,"enhydro",
 const LABELS := ["","Phantom",Rutile.LABEL,IrisVeil.LABEL,Dendrite.LABEL,"Enhydro",
         "Copper current","Inland tide","Mistress' mantle"]
 const WELL := "aquamarine_tidal_well"
-const FLUTES := "aquamarine_rain_flutes"
 const MICA := "aquamarine_muscovite"
 const SCHORL := "tourmaline"
 
@@ -41,6 +40,8 @@ var form: int
 var water: int
 var deposit := Inside.CLEAR
 var palette: String
+var fluted: bool
+var mica_site := false
 var share: Dictionary
 var matrix: int
 var hand: float
@@ -87,7 +88,6 @@ func _init(sd: int) -> void:
     elif a<0.38: water = Water.LAGOON
     elif a<0.60: water = Water.GLACIER
     palette = COLOURS[water]
-    badges[palette] = NAMES[water]
     dye = DYE[water]*rng.randf_range(0.84,1.17)
     phase = rng.randf()
     purity = pow(rng.randf(),1.42)
@@ -111,16 +111,19 @@ func _init(sd: int) -> void:
         purity = maxf(0.51,purity)
     if rng.randf()<0.17 and deposit!=Inside.TIDE:
         badges.zoned = "Zoned"
-    if rng.randf()<0.138:
-        badges[FLUTES] = "Rain flutes"
+    fluted = rng.randf()<0.138
+    # Keep the original five-slot draw for film and schorl, including
+    # slots formerly occupied by the colour, etching and mica.
+    var slots := badges.size()+1+int(fluted)
     # Same first roll as common/rainbow.gd. The actual percentage comes
     # from the tessellated, possibly chipped faces in build().
-    if badges.size()<5 and stream(sd,0x7f491ad).randf()<FILM_CHANCE:
+    if slots<5 and stream(sd,0x7f491ad).randf()<FILM_CHANCE:
         badges.irid = "Rainbow film"
+        slots+=1
 
     rng = stream(sd,0x543ccb62)
     if form!=Form.FREE:
-        var mica := rng.randf()<0.245
+        mica_site = rng.randf()<0.245 and slots<5
         var dark := rng.randf()<0.23
-        if badges.size()<5 and WITH_MUSCOVITE and mica: badges[MICA] = "Muscovite"
-        if badges.size()<5 and WITH_SCHORL and dark: badges[SCHORL] = "Schorl"
+        if WITH_MUSCOVITE and mica_site: badges[MICA] = "Muscovite"
+        if slots+int(mica_site)<5 and WITH_SCHORL and dark: badges[SCHORL] = "Schorl"

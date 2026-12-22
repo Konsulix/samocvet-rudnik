@@ -23,13 +23,15 @@ func _init(sd: int, group: Group) -> void:
     if not (lot.badges.has(Roll.MICA) or lot.badges.has(Roll.SCHORL)): return
     _bed=group.bed
     _block.create_from_faces(group.glass.positions)
-    if lot.badges.has(Roll.MICA):
+    # Reserve the old ledge even with mica off so adjacent schorl stays put.
+    if lot.mica_site:
         _rng=Roll.stream(sd,0x297bee0)
         var r:=_f(0.171,0.264)
         var p:=_place(lot.hand,r,0.16)
-        _books(p,r)
-        anchors[Roll.MICA]=[_pin(0,p+Vector3.UP*r*0.68)]
-        _volumes.x=body.volume()
+        if lot.badges.has(Roll.MICA):
+            _books(p,r)
+            anchors[Roll.MICA]=[_pin(0,p+Vector3.UP*r*0.68)]
+            _volumes.x=body.volume()
     if lot.badges.has(Roll.SCHORL):
         _rng=Roll.stream(sd,0x7925427)
         var r:=_f(0.098,0.162)
