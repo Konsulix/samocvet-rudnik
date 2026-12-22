@@ -15,6 +15,9 @@ var slow := 0
 var peak := 0
 var sums := {}
 var deep := false
+var films := 0
+var max_delta := 0.
+var sprigs := 0
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
@@ -22,6 +25,9 @@ func _init() -> void:
     var last := int(args[1]) if args.size()>1 else 48
     deep=args.has("deep")
     for sd in range(first,last+1):
+        if args.has("companions"):
+            sprig(sd)
+            continue
         for integ: int in ([100,78,59,25] if args.has("conditions") else [100]):
             var start := Time.get_ticks_usec()
             var obj := Copper.build(sd,{integ=integ})
@@ -42,6 +48,11 @@ func _init() -> void:
                 other.free()
             obj.free()
         if sd%25==0: print("CHECK ",sd," errors=",errors," peak=",peak," ms=",high," slow=",slow)
+    if films: print("FILM count=",films," largest_absolute_error_pp=",max_delta*100.0)
+    if sprigs:
+        print("SPRIG count=",sprigs," errors=",errors)
+        quit(int(errors>0))
+        return
     for k in sums:
         var row: Array = sums[k]
         print("BED ",k," n=",row[0]," projected_open=",row[1]/row[0]," sites=",row[2]/row[0]," slot=",row[3]/row[0])
@@ -91,6 +102,7 @@ func check(sd: int,integ: int,obj: Node3D) -> void:
             var v: Vector3 = (item[0]+View*0.001)*K
             if not tm.intersect_segment(v,v+View*6*K).is_empty() or (rock and not rock.intersect_segment(v,v+View*6*K).is_empty()):
                 fail(sd,integ,"obscured "+key)
+    if deep and badges.has("irid"): check_film(sd,integ,obj,parts[0])
     if loose or not deep: return
     var check_sites := area.duplicate()
     if not slot.is_empty(): check_sites.append([slot.pos,slot.normal,slot.size])
@@ -117,3 +129,56 @@ func check(sd: int,integ: int,obj: Node3D) -> void:
     rec[1]+=float(free)/maxi(total,1)
     rec[2]+=area.size()
     rec[3]+=slot.get("size",0.0)
+
+# Independently clip the triangles at the nominal boundary and add their
+# actual areas. Do not reuse the generator's area solver in this audit.
+func check_film(sd: int,integ: int,obj: Node3D,points: PackedVector3Array) -> void:
+    var copper := obj.get_node("Copper") as MeshInstance3D
+    var mat := copper.mesh.surface_get_material(0) as ShaderMaterial
+    var mask: Vector4 = mat.get_shader_parameter("deposition")
+    var area: float = mat.get_shader_parameter("irid_area")
+    var center := Vector3(mask.x,mask.y,mask.z)
+    var scale_v := Vector3(1.,1.14,0.84)
+    var visible := 0.
+    var total := 0.
+    for i in range(0,points.size(),3):
+        var a := points[i]
+        var b := points[i+1]
+        var c := points[i+2]
+        var size := (b-a).cross(c-a).length()
+        total+=size
+        var da := ((a-center)*scale_v).length()-mask.w
+        var db := ((b-center)*scale_v).length()-mask.w
+        var dc := ((c-center)*scale_v).length()-mask.w
+        if maxf(da,maxf(db,dc))<=0.:
+            visible+=size
+            continue
+        if minf(da,minf(db,dc))>0.: continue
+        var ring := PackedVector3Array()
+        var p := c
+        var d := dc
+        for j in 3:
+            var q := points[i+j]
+            var e := ((q-center)*scale_v).length()-mask.w
+            if (e>0.)!=(d>0.): ring.append(p.lerp(q,d/(d-e)))
+            if e<=0.: ring.append(q)
+            p=q
+            d=e
+        for j in range(2,ring.size()):
+            visible+=(ring[j-1]-ring[0]).cross(ring[j]-ring[0]).length()
+    var error := absf(visible/total-area)
+    if error>0.0008 or not is_finite(error): fail(sd,integ,"film area "+str(error))
+    max_delta=maxf(max_delta,error)
+    films+=1
+
+func sprig(sd: int) -> void:
+    var size := [0.07,0.23,1.15][sd%3] as float
+    var tree := Copper.companion_piece(sd,size)
+    var twig := tree.get_child(0) as MeshInstance3D
+    var bounds: AABB = twig.transform*twig.get_aabb()
+    if absf(bounds.get_longest_axis_size()-size)>0.0001: fail(sd,100,"sprig size")
+    if not bounds.grow(0.00001).has_point(Vector3.ZERO): fail(sd,100,"sprig foot")
+    if tree.get_child_count()!=1 or tree.has_meta("astra_genes") or twig.has_meta("base"):
+        fail(sd,100,"sprig metadata")
+    sprigs+=1
+    tree.free()

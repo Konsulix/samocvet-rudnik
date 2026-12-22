@@ -52,7 +52,7 @@ vec3 reflectors(vec3 r,float roughness) {
     float rim = dot(r,normalize(vec3(0.76,0.34,-0.78)));
     e += vec3(2.56,2.88,3.54)*smoothstep(0.83-blur,0.94+0.32*blur,rim);
     float tall = strip(r.x-0.47*r.z+0.035,0.095,blur);
-    e += vec3(3.21,3.12,2.98)*tall*smoothstep(-0.56,-0.17,h)*(1.-0.68*roughness);
+    e += vec3(2.84,2.73,2.66)*tall*smoothstep(-0.56,-0.17,h)*(1.-0.68*roughness);
     e += vec3(4.67,4.2,3.8)*smoothstep(0.958-0.071*roughness,0.997,
                 dot(r,normalize(vec3(-0.38,0.33,-0.91))))*(1.-0.71*roughness);
     return mix(e,vec3(0.41,0.385,0.415),roughness*roughness*0.68);
@@ -97,12 +97,14 @@ vec3 peacock(float d,vec2 q,vec4 pits,float cosine,float seed,vec3 incident) {
     float drift = 0.17*sin(0.93*TIME+3.1*q.y+seed)+0.13*sin(0.64*TIME+4.8*q.x);
     float edge = d+drift+0.43*(pits.b-0.5);
     float mask = irid_area>=1.0 ? 1.0 : 1.0-smoothstep(0.76,1.13,edge);
-    float depth = 0.51+0.25*sin(5.5*q.x+0.77*TIME+3.2*pits.b)+0.27*cos(7.5*q.y-0.94*TIME);
-    depth = (depth+0.43*(pits.b-0.5)-0.25*edge)*sqrt(0.64+0.36*cosine*cosine);
+    float depth = 0.549+0.23*sin(5.1*q.x+0.74*TIME+3.2*pits.b)+0.242*cos(7.5*q.y-0.95*TIME);
+    depth += 0.093*sin(1.44*TIME+7.61*q.x+8.8*q.y+seed);
+    depth = (depth+0.37*(pits.b-0.5)-0.21*edge)*sqrt(0.64+0.36*cosine*cosine);
     vec3 wave = rainbow(vec2(0.,1.),q+TIME*0.14,cosine,pits.rgb,fract(seed),0.38);
-    vec3 skin = mix(vec3(0.18,0.019,0.32),vec3(0.036,0.136,0.62),smoothstep(0.29,0.54,depth));
-    skin = mix(skin,vec3(0.01,0.45,0.39),smoothstep(0.56,0.85,depth));
-    return mask*smoothstep(0.33,0.59,depth)*(skin+0.15*wave)*(0.21+min(incident,vec3(1.3))*0.39);
+    vec3 skin = mix(vec3(0.186,0.017,0.194),vec3(0.038,0.098,0.61),smoothstep(0.38,0.612,depth));
+    skin = mix(skin,vec3(0.012,0.428,0.34),smoothstep(0.62,0.893,depth));
+    float gleam = 0.16+0.84*smoothstep(0.27,0.637,depth);
+    return mask*gleam*(skin+0.21*wave)*(0.181+min(incident,vec3(1.18))*0.32);
 }
 
 void fragment() {
@@ -172,12 +174,12 @@ void fragment() {
         slope += (scratch-gouge)*vec3(v,0.)*0.72;
         rough = mix(rough,0.32+0.21*dust.b,scuff*0.78);
     }
-    float etching = UV.x*14.0;
+    float etching = UV.x*(kind>7.5 ? 7.3 : 11.7);
     float resolve = 1.-smoothstep(0.21,0.61,fwidth(etching));
     vec3 grating = (dFdx(VERTEX)*dFdx(UV.x)+dFdy(VERTEX)*dFdy(UV.x))*64.;
     grating /= max(0.001,length(grating));
-    vec3 n = normalize(NORMAL+into_view*slope*(0.043+0.21*wear+0.22*pits)
-        +0.057*resolve*grating*sin(6.28318*etching+1.6*grain.b));
+    vec3 n = normalize(NORMAL+into_view*slope*(0.022+0.167*wear+0.199*pits)
+        +0.033*resolve*grating*sin(6.28318*etching+1.6*grain.b));
     vec3 r = reflect(-VIEW,n);
     float cosine = clamp(dot(VIEW,n),0.,1.);
     float grazing = pow(1.-cosine,5.);
@@ -196,8 +198,8 @@ void fragment() {
 
     float bite = 0.39*cloud.b+0.27*grain.b+0.11*dust.b+0.19*pits+0.27*COLOR.r;
     bite += 0.19*cavity+0.25*(surface.y-0.5);
-    if (kind>6.5 && kind<7.5) bite+=0.14;
-    bite -= ridge*0.28;
+    if (kind>6.5 && kind<7.5) bite+=0.082;
+    bite -= ridge*0.28+0.071*(1.-smoothstep(0.037,0.29,surface.x));
     if (kind>3.5 && kind<4.5) bite+=0.058;
     float seam = 1.;
     if (cut) {
@@ -212,7 +214,7 @@ void fragment() {
             bite += 0.41*(1.-smoothstep(0.31,0.64,seam));
         }
     }
-    if (variety==1) bite+=0.108;
+    if (variety==1) bite+=0.107+(cut ? 0.039 : 0.);
     if (variety==2) bite+=0.038;
     float waterline = 0.;
     if (magic==1) {
@@ -232,6 +234,7 @@ void fragment() {
         green *= 0.12;
     }
     vec3 copper = mix(vec3(0.926,0.326,0.211),vec3(0.475,0.103,0.073),tarnish);
+    if (variety==2) copper = mix(copper,vec3(0.446,0.056,0.047),0.17+0.29*tarnish);
     copper = mix(copper,vec3(0.986,0.401,0.268),scuff*0.87);
     vec3 f = mix(copper,vec3(1.,0.906,0.84),0.78*grazing);
     vec3 metal = f*incident;
@@ -242,7 +245,8 @@ void fragment() {
     vec3 jade = mix(vec3(0.006,0.042,0.027),vec3(0.065,0.307,0.181),grain.b);
     jade = mix(jade,vec3(0.049,0.206,0.199),smoothstep(0.58,0.95,cloud.b+0.11*grain.a));
     jade += vec3(0.11,0.146,0.125)*smoothstep(0.59,0.88,dust.b+0.21*pits);
-    if (variety==2) oxide*=vec3(1.18,0.87,1.28);
+    if (variety==1) jade = mix(jade,vec3(0.031,0.224,0.238),0.59*smoothstep(0.49,0.73,cloud.b+0.32*pits));
+    if (variety==2) oxide*=vec3(1.07,0.82,1.48);
     metal += vec3(0.134,0.046,0.026)*ridge;
     metal = mix(metal,oxide*(0.38+sun)*glaze+incident*vec3(0.139,0.032,0.026),red*0.89);
     metal = mix(metal,jade*(0.17+sun)*glaze+0.016*incident,green*0.97);
@@ -251,7 +255,8 @@ void fragment() {
         float agate = 0.49*cloud.b+0.34*grain.b+0.17*dust.b;
         vec3 ground = mix(vec3(0.023,0.034,0.048),vec3(0.486,0.468,0.415),smoothstep(0.46,0.598,agate));
         float crust = smoothstep(0.06,0.28,seam+0.21*(grain.b-0.5));
-        ground = mix(ground,variety==2 ? oxide : jade,crust*0.87);
+        if (variety==1) crust=max(crust,smoothstep(0.31,0.58,agate+0.26*pits));
+        ground = mix(ground,variety==2 ? oxide : jade,crust*(variety==1 ? 0.95 : 0.55));
         ground += 0.18*strip(agate-0.489,0.016,0.009);
         metal = mix(metal,ground*(0.26+sun)*glaze+0.061*incident,ivory);
         metal += vec3(0.24,0.097,0.058)*strip(seam-0.525,0.024,0.018);
@@ -268,7 +273,7 @@ void fragment() {
         float heat = strip(travel-0.36,0.096,0.081)+0.44*strip(travel-0.55,0.023,0.024);
         float split = strip(travel-0.288,0.028,0.034);
         float thread = smoothstep(0.37,0.74,grain.b+0.41*grain.a+0.16*dust.r);
-        metal += heat*(0.39+0.61*thread)*vec3(0.87,0.123,0.056)*(0.64+0.39*sun);
+        metal += heat*(0.39+0.61*thread)*vec3(0.81,0.126,0.061)*(0.64+0.39*sun);
         metal += split*thread*vec3(0.79,0.47,0.281)*smoothstep(0.34,0.79,grain.g);
     } else if (magic==1) {
         metal += vec3(0.073,0.238,0.177)*waterline*glaze*(0.31+0.67*sun);
