@@ -10,6 +10,7 @@
 | 6 | Гости из прошлых рудников (30 % находок с рудника 2, первые 6 — местные, приносят новое) | `scripts/core/guests.gd` (`Guests`), таблица `assets/astra/seed_genes.json`, счётчик `Save.finds_in`, увиденные гены `Save.seen_genes` | сделано, ждёт «да» и места черепа в атласе |
 | 7 | (найдено) у черепов Астры Value на карточке менялась после постройки, а Sell и Keep брали старую цену | `Reveal.show_stone` | сделано, ждёт слияния |
 | 8 | Цена камня Астры зависит от состояния (×1,15 / 1 / 0,7 / 0,45 — как у прочих); найденные раньше не переоцениваются | `Stones.dug` (`worth_k` в находке), `Stones.settle`, `BoardModel.extracted_stone`; проверка `tests/astra_worth`; `art/astra_condition_price_ba.png` | сделано, ждёт «да» |
+| 9 | Плашки генов всегда над Sell и Keep (у находки без генов до постройки ряд вставал под кнопки) | `Reveal.stone_card` (`flow`); `tests/astra_cards` печатает `CHIPS UNDER THE BUTTONS`; `art/chips_over_buttons_ba.png` | сделано, ждёт «да» |
 
 ## Аномалия: до и после (по материалам построенной сцены, 1500 зёрен на вид)
 

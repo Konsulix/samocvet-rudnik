@@ -565,8 +565,10 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		chips[id] = c
 		badged.append(id)
 		flow.add_child(c)
-	if flow.get_child_count():
-		v.add_child(flow)
+	# (22.12) always in its place under the figures, hidden while empty: a find with no gene of ours got the row only once
+	# built — after the buttons, under them
+	flow.visible = flow.get_child_count() > 0
+	v.add_child(flow)
 	# then only what really grew on it stays (a gene the stone's form had no room for is not named),
 	# and a tap on a badge (or on the stone) draws threads from name plates to where each grew
 	view.built.connect(func(p: Node3D) -> void:
@@ -587,7 +589,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				ac.modulate.a = 0.0
 				chips[id] = ac
 				flow.add_child(ac)
-			if order.size() and flow.get_parent() == null: v.add_child(flow)
+			flow.visible = order.size() > 0
 		else:
 			Awards.saw_grown(s, grown)
 		var list := []

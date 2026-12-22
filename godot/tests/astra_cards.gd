@@ -42,6 +42,10 @@ func _ready() -> void:
 		await get_tree().create_timer(float(args.get("delay", "2.0"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(folder.path_join(job.replace(":", "_") + ".png"))
+		# (the chips stand over the buttons, whatever the find had before it was built)
+		var fl := get_tree().root.find_children("*", "HFlowContainer", true, false).filter(func(x: Control) -> bool: return x.is_visible_in_tree() and x.get_child_count() > 0)
+		var sb := get_tree().root.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text.begins_with("Sell"))
+		if fl.size() and sb.size() and (fl[-1] as Control).global_position.y > (sb[-1] as Control).global_position.y: print("CHIPS UNDER THE BUTTONS ", job)
 		print("CARD ", job, " value ", st.value, " sell ", get_tree().root.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text).filter(func(x: String) -> bool: return x.begins_with("Sell")), " chips ", Save.d.get("astra_g", {}).get(str(st.id)))
 		Ov.close(false)
 		await get_tree().process_frame
