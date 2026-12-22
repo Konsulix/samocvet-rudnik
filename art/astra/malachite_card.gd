@@ -89,6 +89,19 @@ func capture(key: String, pose: Vector3, live: bool, motion: bool) -> void:
         push_error("Price or pair check failed for "+key)
         errors+=1
     if live: visit()
+    if not triples.is_empty():
+        # Stop the card's automatic sway while shader TIME keeps advancing.
+        var viewport := stone.get_viewport() as SubViewport
+        var view := viewport.get_parent()
+        while view and not view.has_method("show_spec"):
+            view=view.get_parent()
+        if not view:
+            push_error("No specimen view for "+key)
+            errors+=1
+            return
+        view.set_process(false)
+        pivot.rotation=pose
+        viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
     for moment in (3 if motion else 1):
         var frames := 7
         if not triples.is_empty():
@@ -100,6 +113,7 @@ func capture(key: String, pose: Vector3, live: bool, motion: bool) -> void:
         for i in frames:
             await RenderingServer.frame_pre_draw
             pivot.rotation=pose
+            pivot.force_update_transform()
         await RenderingServer.frame_post_draw
         save_frame(key if moment==0 else key+"_t"+str(moment))
 
