@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "chrysocolla":"res://scripts/astra/skull_chrysocolla.gd",
     "malachite":"res://scripts/astra/skull_malachite.gd",
     "emerald":"res://scripts/astra/skull_emerald.gd",
     "aquamarine":"res://scripts/astra/skull_aquamarine.gd",
@@ -114,6 +115,12 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
     if g.skin=="geode": _lining()
     if g.beast!="" and g.beast!="spoonbill": _apron()
     _fringe()
+    # Water finds a route over the brow. Follow the actual scan after the
+    # sockets, horns and teeth have been placed on their original stream.
+    if g.mineral=="chrysocolla" and g.skin!="feathers":
+        var saved := rng.state
+        _scar()
+        rng.state=saved
     if g.show=="rock":
         rock = Rock.new()
         rock.make(self)
