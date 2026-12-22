@@ -11,6 +11,25 @@ var stone: Node3D
 var view: Control
 var failed := false
 
+# For comparisons, freeze just the two moving materials at matching times
+# in both runs. Shader resources in the game and on disk stay untouched.
+var clocks := {}
+
+func clock_material(part: MeshInstance3D) -> ShaderMaterial:
+    var mat := part.get_active_material(0) as ShaderMaterial
+    if not mat: return null
+    var path := mat.shader.resource_path
+    if path.get_file() not in ["azurite.gdshader","azurite_matrix.gdshader"]: return null
+    if not clocks.has(path):
+        var src := mat.shader.code
+        var hour := "res://shaders/astra/azurite_hour.gdshaderinc"
+        src=src.replace('#include "'+hour+'"',FileAccess.get_file_as_string(hour))
+        var timed := Shader.new()
+        timed.code=src.replace("TIME","shot_time").insert(src.find("uniform "), "uniform float shot_time;\n")
+        clocks[path]=timed
+    mat.shader=clocks[path]
+    return mat
+
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("dest="): dest=arg.trim_prefix("dest=")
@@ -96,9 +115,24 @@ func play() -> void:
         await create_timer(1.23).timeout
         await RenderingServer.frame_post_draw
         if not adapter.call("check_card",st,stone.get_meta("astra_genes")): failed=true
-        var shot := root.get_texture().get_image()
-        var name := tag.replace(":","_")+".png"
-        var err := shot.save_png(dest.path_join(name))
-        print("CARD ",tag," ",shot.get_size()," ",stone.get_meta("astra_genes")," ",error_string(err))
-        if err!=OK: failed=true
+        var times := [0.0]
+        var materials: Array[ShaderMaterial] = []
+        if OS.get_cmdline_user_args().has("moments"):
+            var genes: Dictionary=stone.get_meta("astra_genes")
+            if genes.has("azurite_hour") or genes.has("hidden_horizon"): times=[0.0,4.0,8.0]
+            if genes.has("azurite_spring"): times=[0.0,1.2,2.4]
+            if times.size()>1:
+                for part in stone.get_children():
+                    if part is MeshInstance3D:
+                        var mat := clock_material(part)
+                        if mat: materials.append(mat)
+        for i in times.size():
+            for mat in materials: mat.set_shader_parameter("shot_time",times[i])
+            if not materials.is_empty():
+                for frame in 5: await RenderingServer.frame_post_draw
+            var shot := root.get_texture().get_image()
+            var name := tag.replace(":","_")+("_"+str(i) if times.size()>1 else "")+".png"
+            var err := shot.save_png(dest.path_join(name))
+            print("CARD ",name," ",shot.get_size()," ",stone.get_meta("astra_genes")," ",error_string(err))
+            if err!=OK: failed=true
     quit(2 if failed else 0)
