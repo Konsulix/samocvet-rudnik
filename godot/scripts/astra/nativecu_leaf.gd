@@ -198,11 +198,11 @@ func loop() -> void:
     var hand := owner.hand
     var ring := _f(0.61,0.83)
     var aspect := _f(0.72,1.12)
-    var span := _f(0.176,0.305)
+    var span := _f(0.211,0.341)
     var yaw := _f(-0.48,0.46)
     var slant := _f(-0.47,0.39)
     var frame := Basis(Vector3.BACK,slant)*Basis(Vector3.UP,yaw)
-    var start := _f(-0.78,0.86)
+    var start := _f(-0.64,0.77)
     var count := 108
     var sides := 20
     var path := PackedVector3Array()
@@ -230,10 +230,10 @@ func loop() -> void:
         var a := TAU*i/count
         var anchor := path[i%count]+center
         var dir := (path[(i+1)%count]-path[i-1]).normalized()
-        var spin := hand*a*0.5+start+0.165*sin(3*a+phase)
+        var spin := hand*0.5*(a-0.65*sin(a+0.61*hand))+start+0.112*sin(3*a+phase)
         var u := dir.cross(frame.z).normalized().rotated(dir,spin)
         var v := dir.cross(u)
-        var r := span*(1.0+0.162*cos(7*a+phase)+0.16*sin(2*a))
+        var r := span*(1.0+0.082*cos(7*a+phase)+0.123*sin(2*a))
         var h := 0.046+0.014*cos(5*a+phase)
         for j in sides:
             if i==count:
@@ -251,9 +251,16 @@ func loop() -> void:
             first_n=ns
             continue
         var color := Color(0.39+0.17*sin(a*4+phase),0.98,0.5-0.5*cos(a),0)
-        metal.band(old,row,prev,ns,color,Ore.Finish.LEAF,0.38,0,0)
+        # A single clean arris can be followed for two full turns.
+        for j in sides:
+            var before := absf(cos(TAU*(j-1)/sides))
+            var w := absf(cos(TAU*j/sides))
+            metal.tri(old[j-1],old[j],row[j],prev[j-1],prev[j],ns[j],
+                color,Ore.Finish.RIBBON,0.27,Vector3(before,w,w))
+            metal.tri(row[j],row[j-1],old[j-1],ns[j],ns[j-1],prev[j-1],
+                color,Ore.Finish.RIBBON,0.27,Vector3(w,before,before))
         for j: int in [0,sides/2]:
-            if rng.randf()>0.45: continue
+            if rng.randf()>0.32: continue
             var k := 0.67+0.38*sin(a*4+phase)+_f(-0.14,0.26)
             owner._bud(row[j],k*_f(0.036,0.112),color.b,0.58,rng.randf()<0.12)
     owner._root(owner.main,0.241)

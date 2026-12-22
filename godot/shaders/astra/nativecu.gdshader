@@ -132,6 +132,8 @@ void fragment() {
     slope += 0.37*(dust.rgb-0.5)+0.38*(cloud.rgb-0.5);
     float pits = clamp(grain.a+0.41*dust.a,0.,1.)*(cut ? 0.32 : 1.);
     float wear = 0.56*COLOR.r+0.44*surface.x;
+    float ridge = kind>7.5 ? smoothstep(0.784,0.983,UV.x) : 0.;
+    wear *= 1.-0.78*ridge;
     float rough = clamp(0.038+0.44*wear+0.37*pits+0.13*(cloud.b-0.5),0.07,0.89);
     float scuff = COLOR.a;
     float scratch = 0.;
@@ -194,7 +196,8 @@ void fragment() {
 
     float bite = 0.39*cloud.b+0.27*grain.b+0.11*dust.b+0.19*pits+0.27*COLOR.r;
     bite += 0.19*cavity+0.25*(surface.y-0.5);
-    if (kind>6.5) bite+=0.14;
+    if (kind>6.5 && kind<7.5) bite+=0.14;
+    bite -= ridge*0.28;
     if (kind>3.5 && kind<4.5) bite+=0.058;
     float seam = 1.;
     if (cut) {
@@ -240,6 +243,7 @@ void fragment() {
     jade = mix(jade,vec3(0.049,0.206,0.199),smoothstep(0.58,0.95,cloud.b+0.11*grain.a));
     jade += vec3(0.11,0.146,0.125)*smoothstep(0.59,0.88,dust.b+0.21*pits);
     if (variety==2) oxide*=vec3(1.18,0.87,1.28);
+    metal += vec3(0.134,0.046,0.026)*ridge;
     metal = mix(metal,oxide*(0.38+sun)*glaze+incident*vec3(0.139,0.032,0.026),red*0.89);
     metal = mix(metal,jade*(0.17+sun)*glaze+0.016*incident,green*0.97);
     if (cut) {

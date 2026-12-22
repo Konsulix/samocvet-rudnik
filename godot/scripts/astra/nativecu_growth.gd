@@ -195,7 +195,7 @@ func wire() -> void:
     for j in count:
         var foot := main if j<2 else bed.foot(_f(-0.46,0.45),_f(-0.18,0.13))
         var size := _f(1.52,1.91) if j==0 else _f(0.78,1.55)
-        var radius := _f(0.071,0.102) if j==0 else _f(0.027,0.068)
+        var radius := _f(0.083,0.124) if j==0 else _f(0.032,0.071)
         var dir := angle if j==0 else _f(-0.86,0.83)
         if j==1: dir=-hand*_f(0.33,0.76)
         var normal := Vector3(_f(-0.41,0.44),_f(-0.29,0.41),1).normalized()
@@ -212,6 +212,44 @@ func wire() -> void:
                 _f(0.34,0.78),radius*_f(0.24,0.56),22,side,0.41)
             _bud(child[-1],radius*_f(0.5,1.03),1,0.24)
         _root(foot,radius*1.71)
+    _filaments()
+
+# Occasionally a finer strand peels from the flattened side of a wire
+# and curls away from the core. Tiny octahedra line their common root.
+func _filaments() -> void:
+    var close := habit>0.63
+    for data: Array in fans:
+        var path: PackedVector3Array = data[0]
+        var sizes: PackedFloat32Array = data[1]
+        var axis: Vector3 = data[2]
+        var count := rng.randi_range(1,2) if habit<0.44 else rng.randi_range(2,4)
+        for i in count:
+            var n := rng.randi_range(6,13)
+            var start := rng.randi_range(1,path.size()-n-2)
+            var side := 1. if i%2 else -1.
+            var angle := _f(0.,TAU)
+            var turn := _f(1.71,4.84)
+            var span := _f(0.076,0.216) if close else _f(0.038,0.112)
+            var radius := clampf(sizes[start]*_f(0.23,0.48),0.011,0.031)
+            var positions := PackedVector3Array([path[start]])
+            var radii := PackedFloat32Array([radius])
+            var t0 := float(start)/path.size()
+            var t1 := float(start+n)/path.size()
+            for j in range(1,n+1):
+                var k := j+start
+                var t := float(j)/n
+                var along := (path[k+1]-path[k-1]).normalized()
+                var tangent := along.cross(axis).normalized().rotated(along,angle+side*turn*t)
+                var reach := span*(1.-cos(PI*(1.61 if close else 2.)*t))*0.5
+                var p := path[k]+tangent*reach
+                var width := radius*(1.-0.61*t)
+                positions.append(p)
+                radii.append(width)
+                if j==n or rng.randf()<0.18+0.52*habit:
+                    _bud(p,width*_f(1.38,2.68),lerpf(t0,t1,t),0.37)
+                if j==1 or (t<0.61 and habit>0.36):
+                    _bud(path[k],maxf(width*1.19,sizes[k]*_f(0.93,1.66)),lerpf(t0,t1,t),0.31)
+            metal.strand(positions,radii,axis,0.57,turn,7,0.43,t0,t1)
 
 func _coil(p: Vector3,dir: Vector3,n: Vector3,length: float,r: float,steps: int,
         sign_v: float,t0: float) -> PackedVector3Array:
@@ -234,6 +272,7 @@ func _coil(p: Vector3,dir: Vector3,n: Vector3,length: float,r: float,steps: int,
         path.append(path[-1]+length*gain*local/steps*1.47)
         sizes.append(r*(1.0-0.72*t)*(1.0+0.24*cos(t*18.7+phase))*_f(0.87,1.14))
     metal.strand(path,sizes,n,_f(0.38,0.81),twist,11 if r>0.04 else 7,_f(0.38,0.73),t0,1)
+    if t0==0: fans.append([path,sizes,n])
     _bud(path[-1],r*0.63,1,0.17)
     for k in maxi(1,steps/8):
         var j := rng.randi_range(3,steps-2)

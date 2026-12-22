@@ -8,7 +8,7 @@ const Field := preload("res://scripts/astra/gold_field.gd")
 const ETCH := preload("res://assets/astra/gold_etch.png")
 const AXES := [Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 const VIEW := Vector3(0,0.2079117,0.9781476)
-enum Finish { FACET, EDGE, STEM, LEAF, PEBBLE, WINDOW, CUT, RIND }
+enum Finish { FACET, EDGE, STEM, LEAF, PEBBLE, WINDOW, CUT, RIND, RIBBON }
 
 var rng := RandomNumberGenerator.new()
 var phase: float
