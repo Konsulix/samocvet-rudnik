@@ -65,6 +65,19 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("astra_palette",NAMES[plan.palette])
     root.set_meta("rock_mineral",ROCKS[plan.rock])
     root.set_meta("glow",Color("3c7183") if plan.palette!=1 else Color("40776c"))
+    var sites := Sites.new(seed_v,bed)
+    var targets := {}
+    var avoid := bed.frame*bed.peak
+    var lens: Lens
+    if plan.effect>=2:
+        lens = Lens.new(sites)
+        avoid = lens.target
+    var cluster: Companion
+    if not plan.companion.is_empty():
+        cluster = Companion.new(seed_v,sites,avoid,plan.companion)
+    var coatings := Coats.new(plan.chips,sites,avoid)
+    bed.erode()
+    root.set_meta("rock_exposed",bed.opened)
     var host := ShaderMaterial.new()
     host.shader = load("res://shaders/astra/chrysocolla_host.gdshader")
     bed.bind(host)
@@ -73,24 +86,19 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     bed.rock.finish(root,"Host",host,"base")
     var mat := _material(bed,plan.palette)
     bed.blue.finish(root,"Chrysocolla",mat,"crystal")
-    var sites := Sites.new(seed_v,bed)
-    var targets := {}
-    var avoid := bed.frame*bed.peak
-    if plan.effect>=2:
-        var lens := Lens.new(sites)
+    if lens:
         lens.bind(mat,seed_v,plan.effect)
         targets[Lens.KEYS[plan.effect]] = [lens.target,"ore",0.17]
-        avoid = lens.target
     elif plan.effect==1:
         mat.set_shader_parameter("effect",1)
         targets[Lens.KEYS[1]] = [bed.frame*bed.peak,"ore",0.23]
     var host_v := bed.rock.volume()
     var ore_v := bed.blue.volume()
     var extra := 0.0
-    if not plan.companion.is_empty():
-        var cluster := Companion.new(seed_v,sites,avoid,plan.companion)
+    if cluster:
         extra = cluster.add(root,plan.companion,host,mat,targets)
-    var grains := Coats.add(root,seed_v,plan.chips,sites,host,avoid,targets)
+    var grains := coatings.add(root,seed_v,sites,host,targets)
+    sites.surfaces.ore = bed.deposit
     var bounds := (root.get_child(0) as MeshInstance3D).get_aabb()
     for part in root.get_children():
         if part is MeshInstance3D: bounds = bounds.merge(part.get_aabb())

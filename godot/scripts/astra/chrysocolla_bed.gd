@@ -4,7 +4,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const SCALE := 32.0
+const SCALE := 64.0
 const EDGE := 1.24
 const VIEW := Vector3(0,0.20791,0.97815)
 const ORE := preload("res://assets/astra/chrysocolla_ore.png")
@@ -83,13 +83,37 @@ func _init(sd: int, form: String, extent: Dictionary, condition: int, small := f
     _relief()
     _settle()
     _encrust()
-    _weather()
+    if age==0: _weather()
     _shade_depth()
     _clip()
     _meshes()
     deposit.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*blue.positions)
     if not tiny:
         skin.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*rock.positions)
+
+# Choose inclusions, attachment sites and stains on the intact specimen.
+# Wear only replaces the blue surface. Its projection on the host still
+# uses exactly the same chart and all the earlier host triangles survive.
+func erode() -> void:
+    if age==0: return
+    var n := nx*ny
+    ground.resize(n)
+    heel.resize(n)
+    face.resize(n)
+    shade.resize(n)
+    limits.resize(n)
+    score.resize(n)
+    rock_tris.clear()
+    blue_tris.clear()
+    rock_rim.clear()
+    blue_rim.clear()
+    _weather()
+    _shade_depth()
+    _clip()
+    blue = Batch.new()
+    _meshes(false)
+    deposit = TriangleMesh.new()
+    deposit.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*blue.positions)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -723,11 +747,11 @@ func _flank(batch: Batch, a: Vector3,b: Vector3,c: Vector3, tone: Color, ua: Vec
     batch.vertex(b,n,tone,ub)
     batch.vertex(c,n,tone,uc)
 
-func _meshes() -> void:
+func _meshes(include_host := true) -> void:
     var to_root := Transform3D(frame,Vector3.ZERO)
     var cap := to_root*face
     var floor_v := to_root*ground
-    if not tiny:
+    if not tiny and include_host:
         _surface(rock,rock_tris,floor_v,false,false)
         _surface(rock,rock_tris,to_root*heel,true,false)
         var edges := {}

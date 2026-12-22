@@ -171,6 +171,8 @@ func _footing(p: Vector3) -> bool:
     var u := Vector3.RIGHT*(0.29*cell*K)
     var v := Vector3.BACK*(0.29*cell*K)
     var up := Vector3.UP*4.0*K
+    var center := bed.skin.intersect_segment(p*K+up,p*K-up)
+    if center.is_empty() or p.distance_squared_to(center.position/K)>1e-8: return false
     for offset_v: Vector3 in [u,-u,v,-v]:
         var q := p*K+offset_v
         var top := bed.skin.intersect_segment(q+up,q-up)

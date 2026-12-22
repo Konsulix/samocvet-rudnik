@@ -16,6 +16,9 @@ const K := 64.0
 const VIEW := Vector3(0,0.20791,0.97815)
 var hidden := 0
 var pins := 0
+var previous_targets := {}
+var last_mass: float
+var exposure := {}
 
 func check(ok: bool, message: String) -> void:
     if ok: return
@@ -52,13 +55,29 @@ func inspect() -> float:
     var built: Dictionary = root.get_meta("astra_genes")
     check(chips==built and chips.keys()==built.keys(),"catalogue mismatch")
     var grown: Dictionary = root.get_meta("grown")
+    if args.has("stability"):
+        if grade==100: previous_targets=grown
+        else:
+            for key in ["quartz","cuprite","malachite","druzy","limonite"]:
+                if key in grown and key in previous_targets:
+                    var move: float = previous_targets[key][0][0].distance_to(grown[key][0][0])
+                    if move>0.38: print("SHIFT %d %d %s %.3f"%[current,grade,key,move])
     check(grown.size()==built.size(),"badge count")
     for id in chips:
         check(grown.has(id) and not grown[id].is_empty(),"missing target "+id)
         for pin: Array in grown.get(id,[]):
             check(pin[0].is_finite() and pin[1].is_normalized(),"invalid target "+id)
     check(root.get_meta("rock_share")==species.call("rock_share",current),"rock share")
+    if grade==100:
+        var kind: String = root.get_meta("rock_share").kind
+        var fraction: float = root.get_meta("rock_exposed")
+        check(fraction>0.0 and fraction<1.0,"area")
+        var acc: Vector2 = exposure.get(kind,Vector2.ZERO)
+        exposure[kind] = acc+Vector2(fraction,1.0)
     var mass: Dictionary = root.get_meta("mass")
+    check(mass.units>0.0 and is_finite(mass.units),"mass units")
+    if grade<100: check(mass.units<=last_mass+0.001,"damage adds mass")
+    last_mass = mass.units
     var tris := 0
     var rock_volume := 0.0
     var ore_volume := 0.0
@@ -155,4 +174,6 @@ func _init() -> void:
     print("SUMMARY n=%d errors=%d max=%.1f ms tris=%d min_spots=%d min_area=%d" % [
         count,errors,slow,max_tris,min_spots,min_area])
     if args.has("rays"): print("MARKERS hidden=%d total=%d"%[hidden,pins])
+    for kind in exposure:
+        print("EXPOSED %s %d %.3f" % [kind,exposure[kind].y,exposure[kind].x/exposure[kind].y])
     quit(int(errors>0))

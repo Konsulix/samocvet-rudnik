@@ -22,22 +22,31 @@ static func choose(sd: int, chips: Dictionary, allow_quartz: bool) -> void:
         if k=="druzy" and not allow_quartz: continue
         chips[k] = "Druzy coat" if k=="druzy" else "Limonite stains"
 
-static func add(root: Node3D, sd: int, chips: Dictionary, sites: Sites,
-        host: ShaderMaterial, avoid: Vector3, targets: Dictionary) -> float:
-    var bed := sites.bed
-    Inclusions.iron(host,STYLE.limonite if chips.has("limonite") else {})
+var ferric := []
+var seat := []
+var original := PackedVector3Array()
+var area := 0
+
+func _init(chips: Dictionary, sites: Sites, avoid: Vector3) -> void:
     if chips.has("limonite"):
-        var ferric := sites.shoulder("rock",-bed.hand,avoid,0.0)
+        ferric = sites.shoulder("rock",-sites.bed.hand,avoid,0.0)
+    if chips.has("druzy"):
+        seat = sites.shoulder("ore",sites.bed.hand,avoid,0.0)
+        original = sites.bed.blue.positions
+        area = int(sites.bed.ore_end/3.0)
+
+func add(root: Node3D, sd: int, sites: Sites, host: ShaderMaterial, targets: Dictionary) -> float:
+    var bed := sites.bed
+    Inclusions.iron(host,STYLE.limonite if not ferric.is_empty() else {})
+    if not ferric.is_empty():
         host.set_shader_parameter("oxide_root",bed.frame.transposed()*ferric[0])
         targets["limonite"] = [ferric[0],"rock",0.24]
-    if not chips.has("druzy"): return 0.0
-    var seat := sites.shoulder("ore",bed.hand,avoid,0.0)
+    if seat.is_empty(): return 0.0
     var grains := Batch.new()
     var druse := Druzy.new(sd,grains,[],{},STYLE.druzy,Callable(),Callable())
     var rng := druse.rng
-    var v := bed.blue.positions
+    var v := original
     var hood := rng.randf_range(0.307,0.53)
-    var area := int(bed.ore_end/3.0)
     var stride := 127 if area%127!=0 else 131
     var start := rng.randi_range(0,area-1)
     var offset := Vector3.RIGHT*rng.randf_range(-0.4,0.4)
@@ -58,9 +67,17 @@ static func add(root: Node3D, sd: int, chips: Dictionary, sites: Sites,
         var rad := rng.randf_range(0.0058,0.0158)*(0.79+0.46*amount)
         # Shared generator handles the six uneven side faces and the tip.
         # On a curved host each grain gets its own support triangle.
-        druse._grain(center,axis,across,rad,true)
+        var survives := true
+        if bed.age>0:
+            var origin := center*Bed.SCALE
+            var span := n*rad*0.46*Bed.SCALE
+            survives = not bed.deposit.intersect_segment(origin+span,origin-span).is_empty()
+        druse._grain(center,axis,across,rad,survives)
         if druse.coverage>=670: break
     if grains.positions.is_empty():
+        sites.surfaces.ore = bed.deposit
+        seat = sites.mark(seat[0],"ore",0.45)[0]
+        sites.used.resize(sites.used.size()-1)
         var n: Vector3 = seat[1]
         var u := n.cross(Vector3.RIGHT if absf(n.x)<0.85 else Vector3.UP).normalized()
         druse._grain(seat[0],n,u,0.023,true)

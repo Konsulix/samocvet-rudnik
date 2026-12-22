@@ -50,8 +50,7 @@ func _init(sd: int, survey: Sites, avoid: Vector3, kind: String) -> void:
     if absf(avoid.x)>0.26: side = -signf(avoid.x)
     elif rng.randf()<0.5: side *= -1.0
     width = _f(0.223,0.323)
-    var host := "rock" if rng.randf()>0.14 else "ore"
-    var pick := sites.shoulder(host,side,avoid,width*1.41)
+    var pick := sites.shoulder("rock",side,avoid,width*1.41)
     base = pick[0]
     normal = pick[1]
     across = (Vector3.RIGHT-normal*normal.x).normalized()
@@ -64,26 +63,21 @@ func _init(sd: int, survey: Sites, avoid: Vector3, kind: String) -> void:
     if kind=="quartz": _quartz()
     if kind=="cuprite": _cuprite()
     if kind=="malachite": _malachite()
+    sites.include(kind,batch.positions)
 
-# Reproject the scatter disk on both surfaces. Skip a satellite across
-# a void or too far inside a cleft, keeping the druse in a single group.
+# The primary group is embedded in wall rock. Its neighbours share that
+# stable support so a later flake of blue can never carry them into air.
 func _root(shift: Vector3) -> Array:
     var p := base+shift
     var start := (p+normal*0.35)*K
     var end := (p-normal*0.35)*K
-    var result := []
-    var distance := INF
-    for tm: TriangleMesh in [sites.bed.skin,sites.bed.deposit]:
-        var hit := tm.intersect_segment(start,end)
-        if hit.is_empty(): continue
-        var here: Vector3 = hit.position/K
-        var n: Vector3 = hit.normal
-        var depth := (p-here).dot(normal)
-        if depth>=distance or n.dot(normal)<0.21: continue
-        distance = depth
-        result = [here,n]
-    if absf(distance)>0.067+0.79*shift.length(): return []
-    return result
+    var hit := sites.bed.skin.intersect_segment(start,end)
+    if hit.is_empty(): return []
+    var here: Vector3 = hit.position/K
+    var n: Vector3 = hit.normal
+    if n.dot(normal)<0.21 or here.distance_to(p)>0.067+0.79*shift.length(): return []
+    if sites.blocked(here,n): return []
+    return [here,n]
 
 func _record(gem: Facets) -> void:
     # Each row contains the actual bevelled crystal's supporting planes,
@@ -121,10 +115,13 @@ func _quartz() -> void:
         var gem := Facets.new(foot,Quartz.basis(d,roll),radius)
         var tint := Color(_f(0.19,1.0),rng.randf(),_f(0.49,1.0))
         var fractures: Array[Plane] = []
-        if rng.randf()<0.16+0.107*sites.bed.age:
+        var break_roll := rng.randf()
+        if break_roll<0.16+0.107*sites.bed.age:
+            var save := rng.state
             var plane := Vector3(_f(-0.68,0.68),1,_f(-0.84,0.84)).normalized()
             var high := (h/radius+0.71)*_f(0.52,0.92)
             fractures.append(Plane(plane,high*plane.y))
+            if break_roll>=0.16: rng.state = save
         var tip := Quartz.grow(batch,rng,foot,d,h+radius*0.71,radius,roll,tint,true,false,gem,fractures)
         if i==0: target = p.lerp(tip,0.74)
         _record(gem)
@@ -172,9 +169,12 @@ func _cuprite() -> void:
             var plane := Plane(v.normalized(),v.length()*(1.0-habit*_f(0.31,1.25)))
             Quartz._strike(polys,normals,plane)
         var count_old := polys.size()
-        if rng.randf()<0.13+0.12*sites.bed.age:
+        var break_roll := rng.randf()
+        if break_roll<0.13+0.12*sites.bed.age:
+            var save := rng.state
             var cut := Vector3(_f(-0.7,0.8),1.0,_f(-0.46,0.54)).normalized()
             Quartz._strike(polys,normals,Plane(cut,_f(0.29,0.61)))
+            if break_roll>=0.13: rng.state = save
         var tint := Color(rng.randf(),rng.randf(),_f(0.55,0.97))
         var bevel := _f(0.008,0.023)
         for j in polys.size():
@@ -333,7 +333,6 @@ func add(root: Node3D, kind: String, host: ShaderMaterial, blue: ShaderMaterial,
         mat.set_shader_parameter("cuprite",kind=="cuprite")
         sites.bed.bind(mat)
     batch.finish(root,kind.capitalize(),mat,"crystal")
-    sites.include(kind,batch.positions)
     var p := sites.bed.frame.transposed()*base
     var patch := Vector4(p.x,p.y,p.z,width)
     host.set_shader_parameter("accessory",patch)
