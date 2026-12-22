@@ -91,7 +91,7 @@ void fragment() {
     SPECULAR = 0.12;
     if (tide) {
         float t = fract(cycle+TIME*0.235);
-        float heat = 1.0-smoothstep(0.0,0.18,abs(t-0.17));
-        EMISSION = vec3(0.169,0.014,0.002)*heat*(1.-ao)*cavity;
+        float heat_v = 1.0-smoothstep(0.0,0.18,abs(t-0.17));
+        EMISSION = vec3(0.169,0.014,0.002)*heat_v*(1.-ao)*cavity;
     }
 }

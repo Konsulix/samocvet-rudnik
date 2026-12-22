@@ -154,9 +154,9 @@ vec3 oxide_fan(vec3 light, vec3 p, vec3 d, float reach, mat3 frame, float visibl
 		vec3 rust = textureLod(veil_clouds,uv+tile*0.207,1.4).rgb;
 		float mask = smoothstep(0.0,0.06,min(gap,min(t,reach-t)))*smoothstep(0.08,0.42,abs(den));
 		mask *= min(0.95,smoothstep(0.024,0.67,iron)+0.4*smoothstep(0.03,0.36,dust)*rust.g);
-		float heat = 0.62*h+0.28*rust.g+0.23*rust.r-0.26*iron;
-		vec3 red = mix(vec3(0.22,0.009,0.001),vec3(1.13,0.15,0.013),smoothstep(0.03,0.52,heat));
-		float fire = heat+0.19*(frame*n).x+0.46*max(0.0,iron-dust);
+		float heat_v = 0.62*h+0.28*rust.g+0.23*rust.r-0.26*iron;
+		vec3 red = mix(vec3(0.22,0.009,0.001),vec3(1.13,0.15,0.013),smoothstep(0.03,0.52,heat_v));
+		float fire = heat_v+0.19*(frame*n).x+0.46*max(0.0,iron-dust);
 		red = mix(red,vec3(1.94,0.91,0.12),smoothstep(0.57,0.98,fire));
 		light = mix(light,red+light*0.32,visible*mask);
 	}
