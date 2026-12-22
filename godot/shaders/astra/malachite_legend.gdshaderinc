@@ -1,15 +1,13 @@
-// The four stories belong to the opaque surface. No interior, second
+// The gaze and tide belong to the opaque surface. No interior, second
 // transparent layer, or access to the rest of the screen is required.
 uniform int tale;
-uniform vec3 origin_mark;
 
 float fine_line(float d, float half_width, float softness) {
     return 1.0-smoothstep(half_width,half_width+softness,abs(d));
 }
 
 void tell_story(vec3 eye, vec2 warp, float grain, float lamina, float ring,
-        float growth, inout vec3 dye, inout vec3 gleam, inout float polish,
-        inout float metal, inout float reflection, inout vec3 face_normal) {
+        float growth, inout vec3 dye, inout vec3 gleam, inout float polish) {
     if (tale==0) return;
     if (tale==1) {
         if (habit!=2 && habit!=3) return;
@@ -42,47 +40,6 @@ void tell_story(vec3 eye, vec2 warp, float grain, float lamina, float ring,
         gleam += vec3(0.083,0.144,0.065)*thread*(0.39+key);
         gleam += vec3(0.022,0.106,0.061)*mist*strands;
         polish = mix(polish,0.217+0.145*vein.r,faded);
-        return;
-    }
-    if (tale==2) {
-        // One invisible shuttle finds the same seam across disjoint
-        // crystals. Its warm glint passes over the broken ends in order.
-        vec3 p = site-origin_mark;
-        float bias = sin(phase*5.31);
-        float u = p.x*(bias<0.0 ? -1.0 : 1.0)-(0.37+0.19*bias)*p.z;
-        float rise = p.y-(0.26+0.19*bias)*u+0.082*p.z;
-        float turn = phase*3.7;
-        float run = 0.132*(sin(u*(3.46+bias)+turn)-sin(turn))+0.031*sin(11.13*u);
-        float d = rise-run-0.17*warp.x-0.031*grain-0.043*(lamina-0.43);
-        if (abs(d)>0.21) return;
-        float shine = sin(u*4.68-TIME*1.51+phase);
-        float front = pow(max(0.0,shine),6.0);
-        float flash = pow(max(0.0,shine),21.0);
-        float curl = 0.045+0.061*sin(4.76*u+phase)+0.074*warp.y;
-        float feather = 0.46+0.66*lamina+0.21*grain;
-        float width = 0.002+0.009*feather+0.007*front+0.021*abs(warp.y);
-        float line = fine_line(d,width*0.68,0.009);
-        float line2 = fine_line(d-curl,0.004*feather,0.007);
-        float lace = fine_line(d+0.041+0.028*warp.x,0.001,0.007);
-        float mask = clamp(line+(0.76+0.60*warp.x)*line2+0.52*lace*feather,0.0,1.0);
-        // A narrow convex bright lip in a recessed weathered channel.
-        // Project its slope onto the local tangent so the reflection
-        // changes separately on every facet crossed by the same vein.
-        float slope = 0.26+0.19*bias+0.132*(3.46+bias)*cos(u*(3.46+bias)+turn)+0.345*cos(11.13*u);
-        vec3 across = frame*vec3(bias<0.0 ? slope : -slope,1.0,0.082+slope*(0.37+0.19*bias));
-        across -= dot(across,face_normal)*face_normal;
-        float flank = clamp((d+0.002*grain)/(width+0.008),-1.0,1.0);
-        float margin = fine_line(d,width+0.008,0.019);
-        face_normal = normalize(face_normal+across*flank*(0.41*line-0.085*margin));
-        float glint = 0.27+0.73*pow(max(0.0,0.68+0.52*sin(71.3*d+3.31*grain+8.1*warp.x)),2.0);
-        vec3 bronze = vec3(0.741,0.311,0.067)*feather*glint*(0.93+0.34*flank);
-        vec3 bright = vec3(1.0,0.731,0.29);
-        dye = mix(dye*(1.0-0.61*margin),mix(bronze,bright,0.55*front),mask);
-        metal = mask*0.72;
-        polish = mix(polish,0.22+0.14*grain,mask);
-        reflection = mix(reflection,0.50,mask);
-        float polished_edge = 0.69+0.49*fine_line(flank-0.32,0.12,0.45);
-        gleam += vec3(0.84,0.39,0.095)*(0.037+0.27*front+0.51*flash)*mask*polished_edge;
         return;
     }
     // Adjacent bands advance in opposite directions. They exchange

@@ -14,6 +14,8 @@ const Sites := preload("res://scripts/astra/malachite_sites.gd")
 const Surface := preload("res://scripts/astra/malachite_surface.gd")
 const Chalice := preload("res://scripts/astra/malachite_chalice.gd")
 const Accessory := preload("res://scripts/astra/malachite_accessory.gd")
+const PALETTES := ["green","birch","peacock"]
+const PALETTE_NAMES := ["Green","Birch silk","Peacock green"]
 const ENABLE_AZURITE := true
 const ENABLE_CHRYSOCOLLA := true
 const RIND := preload("res://assets/astra/malachite_rind.png")
@@ -41,28 +43,22 @@ static func roll(seed_v: int) -> Dictionary:
     var chips := {}
     if form=="pipes": chips[Atypical.KEY]=Atypical.LABEL
     if form=="cup": chips.malachite_chalice="Danila's cup"
-    if form=="cast": chips.malachite_after_azurite="Azurite cast"
+    if form=="cast": chips.pseudo="azurite-shaped"
     var magic := RandomNumberGenerator.new()
     magic.seed=seed_v ^ 0x735bac2
     var event := magic.randf()
     var tale := 0
-    if event<0.124:
+    # Leave the first interval empty so neither effect changes seeds.
+    if event>=0.124 and event<0.249:
         tale=2
-        chips.malachite_seam="Casket seam"
-    elif event<0.249:
-        tale=3
-        chips.malachite_counterflow="Counterflow"
-    elif event<0.444 and form in ["eyes","bull","river","orb"]:
+        chips.living_tide="Living tide"
+    elif event>=0.249 and event<0.444 and form in ["eyes","bull","river","orb"]:
         tale=1
         chips.malachite_gaze="Mistress's gaze"
     var hue := rng.randf()
     var palette := 0
-    if hue<0.13:
-        palette=1
-        chips.malachite_birch="Birch silk"
-    elif hue<0.27:
-        palette=2
-        chips.malachite_peacock="Peacock green"
+    if hue<0.13: palette=1
+    elif hue<0.27: palette=2
     var fibres := rng.randf()<0.17
     var rust := rng.randf()<0.15
     var guest := ""
@@ -70,9 +66,8 @@ static func roll(seed_v: int) -> Dictionary:
     if ENABLE_AZURITE and pair<0.25: guest="azurite"
     elif ENABLE_CHRYSOCOLLA and pair>=0.25 and pair<0.39: guest="chrysocolla"
     if not guest.is_empty(): chips[guest]=guest.capitalize()
-    if fibres and chips.size()<5: chips[Tufts.KEY]=Tufts.LABEL
-    if rust and chips.size()<5: chips.limonite="Limonite stains"
-    return {form=form,palette=palette,chips=chips,guest=guest,tale=tale}
+    if fibres: chips[Tufts.KEY]=Tufts.LABEL
+    return {form=form,palette=palette,chips=chips,guest=guest,tale=tale,rust=rust}
 
 static func genes(seed_v: int) -> Dictionary:
     return roll(seed_v).chips
@@ -161,47 +156,26 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     root.name=TITLE
     sites.publish(root,body,guest)
     var grown := {}
-    var marker := Vector3.ZERO
     for key in recipe.chips:
         if key==Tufts.KEY:
             grown[key]=[sites.tufts(root,sd)]
         elif key==recipe.guest:
             grown[key]=[guest_mark]
-        elif key=="limonite":
-            var ledge := sites.foreground(-growth.hand)
-            bed.rust_at=ledge[0]
-            grown[key]=[[ledge[0],ledge[1]]]
         elif key=="malachite_gaze":
             grown[key]=[sites.anchor(body,growth.focus,Vector2.ZERO)]
-        elif key=="malachite_seam" or key=="malachite_counterflow":
+        elif key=="living_tide":
             var center := growth.focus
             if recipe.form in ["cup","cast","pipes","spires"]: center.y*=0.61
             if recipe.form=="cup": center.y+=0.18
             if recipe.form=="crust": center.y*=0.69
-            var point := sites.anchor(body,center,Vector2(-0.09,0.013))
-            marker=point[0]
-            grown[key]=[point]
-        elif key in ["malachite_peacock","malachite_birch"]:
-            var color_at := growth.focus
-            var offset := Vector2(growth.hand*0.32,0.22)
-            if recipe.form in ["cast","pipes","spires"]:
-                color_at.x*=0.69
-                color_at.y*=0.76
-                offset=Vector2(growth.hand*0.10,0.026)
-            elif recipe.form=="cup":
-                color_at.x=growth.hand*0.39
-                color_at.y*=0.57
-                offset=Vector2(0,0.06)
-            elif recipe.form=="crust":
-                offset=Vector2(growth.hand*0.19,0.052)
-            grown[key]=[sites.anchor(body,color_at,offset)]
+            grown[key]=[sites.anchor(body,center,Vector2(-0.09,0.013))]
         else:
             grown[key]=[sites.anchor(body,growth.focus,Vector2(0,-0.047))]
+    if recipe.rust: bed.rust_at=sites.foreground(-growth.hand)[0]
     var field := Field.new(body.faces,bed.shell.faces,guest.faces)
-    bed.shell.finish(root,"Matrix",bed.material(field,recipe.chips.has("limonite"),sites.shades),true)
+    bed.shell.finish(root,"Matrix",bed.material(field,recipe.rust,sites.shades),true)
     var material := _material(sd,recipe,injury,field)
     material.set_shader_parameter("tale",recipe.tale)
-    material.set_shader_parameter("origin_mark",marker)
     body.finish(root,"Malachite",material)
     if pocket: pocket.finish(root,recipe.guest,field)
     var bounds := AABB()
@@ -215,6 +189,8 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     root.set_meta("rock_share",share)
     root.set_meta("rock_mineral",Bed.KINDS[bed.kind])
     root.set_meta("composition",recipe.form)
+    root.set_meta("palette",PALETTES[recipe.palette])
+    root.set_meta("astra_palette",PALETTE_NAMES[recipe.palette])
     root.set_meta("astra_genes",recipe.chips)
     root.set_meta("grown",grown)
     root.set_meta("glow",Color(0.096,0.243,0.183))

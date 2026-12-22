@@ -231,11 +231,9 @@ void fragment() {
         rough = max(rough,0.29+0.07*tooth+0.06*thread)+0.089*weathered;
         specular = 0.24-0.092*buff;
     }
-    float metal = 0.0;
-    tell_story(view,warp,frost+0.43*thread,lamina,ring,flow,albedo,sheen,rough,metal,specular,NORMAL);
+    tell_story(view,warp,frost+0.43*thread,lamina,ring,flow,albedo,sheen,rough);
     ALBEDO = albedo*ao;
     EMISSION = sheen*ao;
     ROUGHNESS = min(rough,1.0);
-    METALLIC = metal;
     SPECULAR = specular*ao;
 }
