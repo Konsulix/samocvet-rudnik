@@ -100,7 +100,10 @@ opening = ramp((spread-0.032)/0.101)
 metal = ramp((spread-0.122)/0.089)
 crown = ramp((spread-0.113)/0.34)
 depth = opening*(0.96-0.40*metal-0.43*crown+0.057*plume+0.017*dust)
-tilt = [0.5+0.49*np.tanh(2.2*(np.roll(depth,-1,axis)-np.roll(depth,1,axis)))
+# Store the convex slope independently of the opposite wall. Otherwise
+# they cancel at the card's mip level. Shade the outer lip in the shader.
+profile = 0.67*crown+0.32*metal-0.09*plume-0.02*dust
+tilt = [0.5+0.49*np.tanh(2.8*(np.roll(profile,1,axis)-np.roll(profile,-1,axis)))
         for axis in (1,0)]
 save("inlay", *tilt, metal, depth)
 

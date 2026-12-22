@@ -79,7 +79,7 @@ vec3 night(vec3 light,vec3 p,vec3 d,float reach,float pixel,float time) {
     if (abs(d.z)<0.12) return light;
     mat3 turn = frame*lens;
     vec3 axial = transpose(turn)*vec3(0.0,0.0,-1.0);
-    vec2 ray = mix(0.65*axial.xy,d.xy,0.18)/max(0.58,abs(axial.z));
+    vec2 ray = mix(0.65*axial.xy,d.xy,0.04)/max(0.58,abs(axial.z));
     vec3 glow = vec3(0.0);
     float cover = 0.0;
     for (int i=0;i<3;i++) {
@@ -99,24 +99,25 @@ vec3 night(vec3 light,vec3 p,vec3 d,float reach,float pixel,float time) {
         // own frame. Only a ray that crossed this cloud inside the stone
         // can see the virtual sky behind it. The far layers turn slower.
         float distance_back = 0.53+0.69*k;
-        vec2 far_uv = q.xy + distance_back*ray;
+        vec2 axis_hit = p.xy + axial.xy*(p.z-0.32*(k-1.0))/max(abs(axial.z),0.38)*sign(-axial.z);
+        vec2 far_uv = mix(axis_hit,q.xy,0.24) + distance_back*ray;
         far_uv.y -= time*(0.041-0.011*k);
-        float freq = 5.7+1.3*k;
+        float freq = 7.3+1.6*k;
         vec2 cell = (far_uv+0.27*k)*freq;
         vec2 dice = stars(floor(cell)+phase+13.0*k);
         vec2 delta = fract(cell)-0.21-0.58*dice;
         float r2 = dot(delta,delta);
         // Keep subpixel stars faint as the view shrinks. Do not inflate
         // all of them to the same white disk at card resolution.
-        float radius = 0.022+0.036*dice.y*dice.y;
-        float blur = min(0.13,pixel*freq*0.49);
+        float radius = 0.019+0.028*dice.y*dice.y;
+        float blur = min(0.13,pixel*freq*0.42);
         float variance = radius*radius+blur*blur;
         float point = exp2(-r2/variance)*radius*radius/variance;
-        float halo = 0.036*exp2(-r2/(variance*6.0));
+        float halo = 0.017*exp2(-r2/(variance*6.0));
         float twinkle = 0.77+0.23*sin(1.7*time+31.0*dice.x);
         float mist = exp2(-0.74*t-0.27*k-1.6*curtain*strand);
         vec3 hue = mix(vec3(0.27,0.69,1.0),vec3(1.0,0.69,0.31),dice.y);
-        glow += hue*(point+halo)*twinkle*mist*fade*5.2*smoothstep(0.18,0.73,dice.x);
+        glow += hue*(point+halo)*twinkle*mist*fade*12.7*smoothstep(0.18,0.73,dice.x);
         cover = max(cover,fade);
     }
     return mix(light,vec3(0.001,0.006,0.047)+0.053*light,cover*0.988)+glow;
@@ -164,15 +165,18 @@ vec3 reflux(vec3 p,vec4 stain,vec4 small,float time,vec3 v,vec2 uv,vec2 other,
     metal = smoothstep(0.31,0.87,vein.b);
     vec2 slope = 2.0*vein.rg-1.0;
     vec3 bevel = frame*vec3(slope,dot(slope,mix(vec2(-0.68,0.47),vec2(1.03,-0.70),pick)));
-    n = normalize(n+(bevel-n*dot(n,bevel))*1.05);
-    vec3 cu = mix(vec3(0.43,0.095,0.035),vec3(0.94,0.37,0.15),1.0-depth);
-    body = mix(body*(1.0-0.74*depth),cu,metal);
+    n = normalize(n+(bevel-n*dot(n,bevel))*(1.71*metal-0.44*depth));
+    vec3 cu = mix(vec3(0.34,0.071,0.025),vec3(0.95,0.42,0.19),1.0-depth);
+    vec3 r = reflect(-v,n);
+    float sky = smoothstep(-0.41,0.63,r.y-0.26*r.x);
+    cu *= 0.21+0.79*sky;
+    body = mix(body*(1.0-0.94*depth),cu,metal);
     // Keep the travelling light narrow enough to see the reflected
     // room on the sides and in the pauses between crests.
     float offset = dot(frame*p,vec3(-0.38,1.0,0.12))+0.148*stain.r+0.052*small.g;
     float front = 0.5+0.5*cos(offset*9.15-1.88*time+phase);
     float leap = front*front*front;
     float heat = leap*leap*(0.12+0.98*stain.a)*(1.0-0.72*depth);
-    vec3 reflected = bank_light(reflect(-v,n))*cu;
-    return metal*(reflected*0.31+vec3(2.1,0.77,0.19)*heat);
+    vec3 reflected = bank_light(r)*vec3(0.94,0.49,0.25);
+    return metal*(reflected*0.52+vec3(2.4,0.89,0.24)*heat);
 }
