@@ -24,6 +24,7 @@ const MINERALS := {
     "alexandrite":["Alexandrite","","",Vector3(.023,.129,.11),Color(.18,.43,.42)],
     "calcite":["Calcite","iceland_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
     "pyrite":["Pyrite","sun","Pyrite sun",Vector3(.132,.091,.043),Color(.42,.33,.18)],
+    "cuprite":["Cuprite","","",Vector3(.113,.025,.019),Color(.44,.18,.20)],
     "azurite":["Azurite","","",Vector3(.014,.040,.141),Color(.20,.30,.57)],
 }
 
