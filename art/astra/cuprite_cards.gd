@@ -1,6 +1,7 @@
 ## Queue full reward cards in a single short game session.
 ## User arguments: dest=directory cards=seed[_condition][_off|roll|all][_badge][_yaw],...
-## Use "1" for all callouts or "clean" to keep them closed. Append
+## Use "1" for all callouts, "cuprite+halls" to focus that badge,
+## or "clean" to keep them closed. Append
 ## "_series" after the yaw to also record the next 4 seconds at 2 fps.
 extends SceneTree
 
@@ -60,7 +61,7 @@ func _run() -> void:
         var sd := int(spec[0])
         var integ := int(spec[1]) if spec.size()>=2 else 100
         var life := spec[2] if spec.size()>=3 else "off"
-        var labels := spec[3] if spec.size()>=4 else "1"
+        var labels := spec[3].replace("+","_") if spec.size()>=4 else "1"
         if labels=="clean": labels=""
         yaw = deg_to_rad(float(spec[4])) if spec.size()>=5 else 0.0
         locked = true

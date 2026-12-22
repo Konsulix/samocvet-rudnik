@@ -113,8 +113,7 @@ vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat
 
 // A hall that exists only in reflection. The reflected ray meets a
 // cylindrical arcade with a second, more distant row of fluted piers.
-vec3 gallery(vec3 r, vec3 offset, float stain) {
-    vec3 v = normalize(r+offset*0.41);
+vec3 gallery(vec3 v, vec3 offset, float stain) {
     float azimuth = atan(v.x,v.z)*(18.0/TAU)+cycle;
     float floor_v = 1.68*v.y+0.13;
     vec2 uv = vec2(azimuth,floor_v);
@@ -228,15 +227,20 @@ void fragment() {
         contact *= mix(0.108,1.,separation(site,id));
         fire = transmitted(eye,normal_local,id,height,cloud,0.21+0.29*cloud);
         if (halls && id<2 && angle>0.31) {
-            vec3 hall = gallery(mix(reflect(-VIEW,NORMAL),refl,0.21),offset,cloud);
-            float polish = smoothstep(0.31,0.68,angle)*(1.0-0.79*weather)*(1.-0.89*scar);
-            reflection = mix(reflection,hall*(0.39+0.31*light),polish*0.84);
-            body *= 1.0-0.72*polish;
+            vec3 ray = normalize(mix(reflect(-VIEW,NORMAL),refl,0.21)+offset*0.41);
+            // Rays towards the ceiling or the floor miss the arcade.
+            if (abs(ray.y)<0.932) {
+                vec3 hall = gallery(ray,offset,cloud);
+                float polish = smoothstep(0.31,0.68,angle)*(1.0-0.79*weather)*(1.-0.89*scar);
+                polish *= 1.-smoothstep(0.68,0.932,abs(ray.y));
+                reflection = mix(reflection,hall*(0.39+0.31*light),polish*0.84);
+                body *= 1.0-0.72*polish;
+            }
         }
         if (zoned) {
             vec3 dye = vec3(0.);
             float level = 0.5+0.476*cell.y+0.038*cell.x;
-            float zone = growth_zones(level,cloud,cycle,vec3(-1.06,0.33,0.41),vec3(-0.33,0.12,0.17),dye);
+            float zone = growth_zones(level,cloud,cycle,vec3(-0.79,0.33,0.41),vec3(-0.33,0.12,0.17),dye);
             float lamina = strip(level+0.032*(cloud-0.5)+0.085*(cycle-0.5),0.415,0.011,0.009);
             body = mix(body,vec3(0.031,0.024,0.037)*light,zone*0.98)*exp(-dye);
             reflection *= 0.83+0.92*zone+0.37*lamina;

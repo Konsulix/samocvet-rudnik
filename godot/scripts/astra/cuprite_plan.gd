@@ -20,7 +20,7 @@ var phase: float
 var hand: float
 
 static func rock_share(sd: int) -> Dictionary:
-    return RockShare.roll(sd ^ 0x32bc7d21,Vector3(0.245,0.433,0.596))
+    return RockShare.roll(sd ^ 0x32bc7d21,Vector3(0.273,0.433,0.596))
 
 func _init(sd: int, copper: bool, malachite: bool) -> void:
     var rng := RandomNumberGenerator.new()
