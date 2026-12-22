@@ -3,6 +3,8 @@
 ## area=1 reveal=3 sid=malachite kind=crystal astra=malachite dest=<absolute>
 ## more=3,tag6,life10,3:77,27:100:0.19:0.29
 ## Each key is [tag|life]seed[:integrity[:yaw[:pitch]]].
+## With --fixed-fps 15, triples=7,79,... synchronizes two runs to the
+## same shader clock and takes two extra frames for the listed seeds.
 extends SceneTree
 
 var stone: Node3D
@@ -10,11 +12,14 @@ var dest := ""
 var queue := PackedStringArray()
 var adapter: GDScript
 var errors := 0
+var triples := PackedStringArray()
+var target_frame := 600
 
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("more="): queue=arg.trim_prefix("more=").split(",",false)
         if arg.begins_with("dest="): dest=arg.trim_prefix("dest=")
+        if arg.begins_with("triples="): triples=arg.trim_prefix("triples=").split(",",false)
     node_added.connect(observe)
     play.call_deferred()
 
@@ -53,7 +58,8 @@ func play() -> void:
             quit(2)
             return
         var orientation := Vector3(float(p[3]) if p.size()>3 else 0.097,float(p[2]) if p.size()>2 else 0.075,0)
-        await capture(key,orientation,live)
+        await capture(key,orientation,live,str(sd) in triples)
+        target_frame+=270
     print("RESULT ",queue.size()," captures, errors=",errors)
     quit(int(errors>0))
 
@@ -75,7 +81,7 @@ func visit() -> void:
         push_error("No landing")
         errors+=1
 
-func capture(key: String, pose: Vector3, live: bool) -> void:
+func capture(key: String, pose: Vector3, live: bool, motion: bool) -> void:
     var pivot := stone.get_parent() as Node3D
     pivot.rotation=pose
     await create_timer(4.2).timeout
@@ -83,13 +89,24 @@ func capture(key: String, pose: Vector3, live: bool) -> void:
         push_error("Price or pair check failed for "+key)
         errors+=1
     if live: visit()
-    for i in 7:
-        await RenderingServer.frame_pre_draw
-        pivot.rotation=pose
-    await RenderingServer.frame_post_draw
+    for moment in (3 if motion else 1):
+        var frames := 7
+        if not triples.is_empty():
+            frames=target_frame+moment*22-Engine.get_frames_drawn()
+            if frames<1:
+                push_error("Missed capture frame for "+key)
+                errors+=1
+                return
+        for i in frames:
+            await RenderingServer.frame_pre_draw
+            pivot.rotation=pose
+        await RenderingServer.frame_post_draw
+        save_frame(key if moment==0 else key+"_t"+str(moment))
+
+func save_frame(key: String) -> void:
     var image := root.get_texture().get_image()
     var path := dest.path_join(key.replace(":","_")+".png")
     var err := image.save_png(path)
     if err!=OK: errors+=1
-    print("CARD ",key," ",image.get_size()," ",stone.get_meta("composition")," ",
+    print("CARD ",key," frame ",Engine.get_frames_drawn()," ",image.get_size()," ",stone.get_meta("composition")," ",
         stone.get_meta("astra_genes")," ",error_string(err))
