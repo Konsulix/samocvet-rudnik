@@ -721,7 +721,14 @@ func _shown(item: String) -> Array:
 ## the genes of every find kept before the achievements came: read once (gver 3: the first finds as summaries,
 ## so a tap can open their card)
 static func backfill() -> void:
-	if int(Save.d.get("gver", 0)) >= 12: return
+	if int(Save.d.get("gver", 0)) >= 13: return
+	# (gver 13: the Mistress's things, the hoppers and gold's ways of growing, off the records of Astra's stones already kept)
+	for s: Dictionary in Save.d.coll:
+		var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
+		if String(s.get("sid", "")) != "gold" or String(s.get("form", "")) == "skull" or not rec is Dictionary or rec.has("_form"): continue
+		var tr: Dictionary = (load("res://scripts/astra/gold.gd") as GDScript).call("traits", int(s.get("astra_seed", s.get("id", 0))))
+		rec["_form"] = ["dendrite", "leaf", "wire", "crystal", "nugget", "vein"][int(tr.habit)]
+		if tr.hopper and not rec.has("hopper"): rec["hopper"] = "Hopper"
 	var seen: Array = Save.d.get("genes", [])
 	var first: Dictionary = Save.d.get("gfirst", {})
 	for s in Save.d.coll:
@@ -739,7 +746,7 @@ static func backfill() -> void:
 	Save.d.aw_ev.pairs = seen.filter(func(t: String) -> bool: return t.begins_with("pair:")).size()
 	# (gver 8: hopper fluorite for Matryoshka; gver 9: the kinds of flowers for Rock Garden; gver 10: every model held
 	# in amber and quartz — bug:, sprig:, quartz:; gver 11: the living sea floor — sea:; gver 12: its small fish)
-	Save.d.gver = 12
+	Save.d.gver = 13
 	Save.persist()
 
 ## one award's sheet alone, over another screen (the mine screen's medallions, AwardsRail): no list behind it.
@@ -920,8 +927,9 @@ static func _count(e: Dictionary) -> Vector2i:
 
 ## hidden · open · ready (all in hand, not claimed) · done (claimed: sealed)
 static func _state(e: Dictionary) -> String:
+	if (Save.d.aw_got as Array).has(String(e.n)): return "done"   # (claimed stays claimed, a collection grown since too: 22.12)
 	var c := _count(e)
-	if c.x >= c.y and c.y > 0: return "done" if (Save.d.aw_got as Array).has(String(e.n)) else "ready"
+	if c.x >= c.y and c.y > 0: return "ready"
 	if e.get("hide", false): return "hidden"
 	if e.has("mine") and int(e.mine) > Save.reached(): return "hidden"   # a mine not reached yet keeps its name
 	return "open"
