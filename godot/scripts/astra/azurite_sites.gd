@@ -161,7 +161,7 @@ func _outlines() -> Array:
         var points := PackedVector2Array()
         var sector := 0
         for i in range(0,batch.positions.size(),3):
-            var split := i>0 and batch.coords[i].x!=batch.coords[i-1].x
+            var split := i>0 and not batch.coords.is_empty() and batch.coords[i].x!=batch.coords[i-1].x
             if split and batch==body and bed.sun:
                 # The narrow blades go round in order. A small sector
                 # has one conservative footprint, including every ray.

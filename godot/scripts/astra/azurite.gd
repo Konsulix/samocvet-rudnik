@@ -151,11 +151,8 @@ func _make(sd: int, integrity: int) -> Node3D:
     group.velvet(sd)
     sites=Sites.new(bed,gems.mesh)
     if labels.has("malachite"):
-        var green := Malachite.new(sd,sites,group.shape=="sun",gems.cut)
-        sites.include(green.mesh)
-        var seat := sites.deposit_pin(green.mesh,green.focus)
+        var seat := Malachite.new().grow(root,sd,sites,group.shape=="sun")
         if not seat.is_empty(): grown["malachite"]=[seat]
-        green.finish(root)
     if labels.has("irid"):
         _coat(sd)
         labels["irid"]=gems.film.label()

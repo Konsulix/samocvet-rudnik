@@ -13,6 +13,7 @@ const Growth := preload("res://scripts/astra/malachite_growth.gd")
 const Sites := preload("res://scripts/astra/malachite_sites.gd")
 const Surface := preload("res://scripts/astra/malachite_surface.gd")
 const Chalice := preload("res://scripts/astra/malachite_chalice.gd")
+const Piece := preload("res://scripts/astra/copper_piece.gd")
 const Accessory := preload("res://scripts/astra/malachite_accessory.gd")
 const PALETTES := ["green","birch","peacock"]
 const PALETTE_NAMES := ["Green","Birch silk","Peacock green"]
@@ -140,7 +141,7 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
         "orb": growth.orb()
         "crust": growth.crust()
         "cup": Chalice.new(growth)
-        "cast": Accessory.new(sd,growth,true).casts(growth)
+        "cast": Accessory.new(sd,growth).casts(growth)
         "spires","pipes": growth.spires(recipe.form=="pipes")
         _: growth.sawn()
     var body := growth.shell
@@ -149,22 +150,36 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     # edge of the same block, then pin every solid to that new surface.
     if sites.rows.size()<12 and extra==0.0: return _make(sd,opts,0.64)
     var guest := Surface.new()
-    var pocket: Accessory
+    var pocket: Piece
     var guest_mark := []
     if not recipe.deposit.is_empty():
-        pocket=Accessory.new(sd,growth,false)
         var at := sites.pocket(sd,growth.hand,body,recipe.form)
-        if recipe.deposit=="azurite": pocket.azurite(at,growth.hand)
-        else: pocket.chrysocolla(at,growth.hand)
-        # Survey the original footprint even for an empty pocket so the
-        # tufts and iron stay put. Only real crystals enter the mesh,
-        # occlusion field, collision geometry and mass.
-        var below := -0.057 if recipe.deposit=="azurite" else -0.012
-        guest_mark=sites.guest_pin(body,pocket.target,pocket.focus,below)
+        # Both neighbours also host malachite. Load in this direction
+        # only when the original roll reserved a pocket.
+        var azure: bool = recipe.deposit=="azurite"
+        var rng := RandomNumberGenerator.new()
+        rng.seed=sd ^ 0x572d59 ^ 0x41b60d97
+        var radius := rng.randf_range(0.31,0.39) if azure else rng.randf_range(0.28,0.36)
+        if at[3]: radius*=0.81
+        var axis := Vector3(0.23*growth.hand,1,0.04) if azure else Vector3.UP
+        axis=(axis+at[1]*(1.23 if at[3] else 0.39)).normalized()
+        var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,rng.randf_range(-0.49,0.49))
+        var builder := load("res://scripts/astra/"+recipe.deposit+".gd") as GDScript
+        pocket=Piece.new(builder,sd,radius,Transform3D(frame,at[0]))
+        # Reserve even a thinned-out pocket for the garden and tufts.
+        # Only a visible guest contributes to mass and contact shading.
+        var footprint := Surface.new()
+        footprint.faces=pocket.batch.positions
+        footprint.points=footprint.faces
+        footprint.normals=pocket.facets().normals
+        footprint.seal()
+        footprint.volume=pocket.batch.volume()
+        var focus: Vector3=at[0]+axis*radius*(0.78 if azure else 0.29)
+        guest_mark=sites.guest_pin(body,footprint,focus,0.0)
         sites.guest_anchor=guest_mark[0]
-        sites.exclude_guest(pocket.target)
+        sites.exclude_guest(footprint)
         if sites.rows.size()<12 and extra==0.0: return _make(sd,opts,0.64)
-        if not recipe.guest.is_empty(): guest=pocket.target
+        if not recipe.guest.is_empty(): guest=footprint
     var root := Node3D.new()
     root.name=TITLE
     sites.publish(root,body,guest)
@@ -190,11 +205,11 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     var material := _material(sd,recipe,injury,field)
     material.set_shader_parameter("tale",recipe.tale)
     body.finish(root,"Malachite",material)
-    if not recipe.guest.is_empty(): pocket.finish(root,recipe.guest,field)
+    if not recipe.guest.is_empty(): pocket.finish(root,recipe.guest.capitalize())
     var bounds := AABB()
     for part in root.get_children():
         if part is MeshInstance3D:
-            var box: AABB = part.get_aabb()
+            var box: AABB = part.transform*part.get_aabb()
             bounds=box if not bounds.has_volume() else bounds.merge(box)
     sites.protect(root,body,guest,bounds.get_longest_axis_size())
     var units := body.volume+guest.volume
