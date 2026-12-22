@@ -61,11 +61,11 @@ vec3 photosphere(vec3 p,vec3 field,vec3 granules) {
     // Two scales of cells churn in the rotating frame. Keep the cooler
     // cores anchored in longitude while their edges break up.
     vec2 convection = textureLod(planet_noise,p.zy*0.78-p.x*0.37-0.017*solar_flow.yx,1.5).rg;
-    float heat = 0.48+0.63*field.r+0.49*(convection.x-0.5)+0.90*(granules.g-0.5);
-    heat += dot(solar_flow,vec2(granules.r,convection.y)-0.5)*0.46-0.65*granules.b;
+    float heat_v = 0.48+0.63*field.r+0.49*(convection.x-0.5)+0.90*(granules.g-0.5);
+    heat_v += dot(solar_flow,vec2(granules.r,convection.y)-0.5)*0.46-0.65*granules.b;
     // Warm translucent matrix with foil-like flashes below the polish.
-    vec3 fire = mix(vec3(0.28,0.025,0.009),vec3(1.42,0.32,0.037),smoothstep(0.06,0.66,heat));
-    fire = mix(fire,vec3(2.27,1.21,0.42),smoothstep(0.57,1.06,heat));
+    vec3 fire = mix(vec3(0.28,0.025,0.009),vec3(1.42,0.32,0.037),smoothstep(0.06,0.66,heat_v));
+    fire = mix(fire,vec3(2.27,1.21,0.42),smoothstep(0.57,1.06,heat_v));
     float flash = smoothstep(0.64,0.86,granules.r+0.32*field.g);
     fire += flash*vec3(0.13,0.61,0.42)+vec3(0.73,0.30,0.04)*granules.b;
     float spots = land_mass(p,vec3(-0.19,0.24,0.96),vec2(0.124,0.087));
@@ -315,8 +315,8 @@ float planet_trace(inout vec3 body,vec3 site_p,vec3 bent,vec3 straight,float rea
         bloom *= 1.0-smoothstep(0.98,1.42,r);
         // Two eruptions share one corona. Only the local arcs add light.
         vec2 envelope = vec2(0.59,0.42);
-        float heat = max(dot(envelope,solar_flare.zw),dot(envelope,solar_flare_b.zw));
-        body += orb_filter_v*vec3(1.0,0.24,0.026)*bloom*(0.28+heat);
+        float heat_v = max(dot(envelope,solar_flare.zw),dot(envelope,solar_flare_b.zw));
+        body += orb_filter_v*vec3(1.0,0.24,0.026)*bloom*(0.28+heat_v);
     }
     vec3 orb_axis = planet_frame[1];
     if (orb_cover>0.0) {

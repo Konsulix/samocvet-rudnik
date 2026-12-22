@@ -316,6 +316,24 @@ func _damage(seed_v: int, integ: int) -> void:
         if i > 2 and blows.randf() > 0.47: continue
         cells[i].impact(blows,strength,Vector3(blows.randf_range(-0.74,0.74),1,0.79))
 
+# Also used by the cut gem, without generating a cluster.
+static func band_palette(chance: float, tone: float, shade: float, direction: float) -> Dictionary:
+    var water := Vector3(0.022,0.51,0.225).lerp(Vector3(0.032,0.59,0.54),tone)
+    var rim := Vector3(0.245,0.046,0.495).lerp(Vector3(0.526,0.077,0.316),shade)
+    var pearl := Vector3(0.65,0.81,0.93).lerp(Vector3(0.84,0.84,0.91),shade)
+    var strata := Vector4(direction*(0.07+0.32*shade),-0.31+0.28*tone,
+            0.124+0.076*shade,(chance-0.64)/0.12)
+    # A late green overgrowth can reverse the order. The coolest
+    # pockets have a steel blue base and a plum-coloured final layer.
+    if strata.w < 0.17:
+        var early := water
+        water = rim
+        rim = early
+    elif strata.w > 0.84:
+        water = Vector3(0.055,0.239,0.467).lerp(Vector3(0.036,0.422,0.472),tone)
+        rim = Vector3(0.344,0.063,0.245).lerp(Vector3(0.496,0.161,0.302),shade)
+    return {water=water, rim=rim, pearl=pearl, strata=strata}
+
 func _palette(chance: float, tone: float, shade: float) -> void:
     var head := cells[1] if habit == Habit.STAIR else cells[0]
     var front := Vector3(0, 0.17, 1)
@@ -355,9 +373,11 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         # inclination and width vary independently of the crystal axes.
         zone = Zone.BANDED
         palette = "bands"
-        water = Vector3(0.022,0.51,0.225).lerp(Vector3(0.032,0.59,0.54),tone)
-        rim = Vector3(0.245,0.046,0.495).lerp(Vector3(0.526,0.077,0.316),shade)
-        pearl = Vector3(0.65,0.81,0.93).lerp(Vector3(0.84,0.84,0.91),shade)
+        var bands := band_palette(chance,tone,shade,hand)
+        water = bands.water
+        rim = bands.rim
+        pearl = bands.pearl
+        strata = bands.strata
         glow = Color("314b54").lerp(Color("51395c"),tone)
         var mid := head.center
         var width := head.size
@@ -373,17 +393,6 @@ func _palette(chance: float, tone: float, shade: float) -> void:
         elif habit == Habit.DIAMOND:
             width *= 0.81
         layer_origin = Vector4(mid.x,mid.y,mid.z,1.0/width)
-        strata = Vector4(hand*(0.07+0.32*shade),-0.31+0.28*tone,
-                0.124+0.076*shade,(chance-0.64)/0.12)
-        # A late green overgrowth can reverse the order. The coolest
-        # pockets have a steel blue base and a plum-coloured final layer.
-        if strata.w < 0.17:
-            var early := water
-            water = rim
-            rim = early
-        elif strata.w > 0.84:
-            water = Vector3(0.055,0.239,0.467).lerp(Vector3(0.036,0.422,0.472),tone)
-            rim = Vector3(0.344,0.063,0.245).lerp(Vector3(0.496,0.161,0.302),shade)
         _badge("bands","Rainbow bands",head,Vector3(0,0.08,1.0))
     elif tone < 0.43:
         palette = "green"

@@ -19,3 +19,4 @@ __pycache__/
 
 # personal Claude notes (paths, logins) — each developer keeps their own
 CLAUDE.local.md
+godot/shaders/gen/gem-*

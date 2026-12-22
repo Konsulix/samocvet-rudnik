@@ -124,14 +124,24 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
     preload("res://scripts/astra/copper_piece.gd").fit(root,glass.positions,size)
     return root
 
-func _make(seed_v: int, integ := 100) -> Node3D:
-    var share := rock_share(seed_v)
-    if share.kind!="none" and LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
+# Recover the mineral hidden behind the common Phantom badge without
+# emitting the rough's meshes, matrix or surface colonies.
+static func gem_deposit(seed_v: int) -> int:
+    var spar := new()
+    spar._prepare_seam(seed_v,rock_share(seed_v))
+    return spar.seam.deposit
+
+func _prepare_seam(seed_v: int, share: Dictionary) -> void:
     var margin := Vector2(1.17,1.26)
     if share.kind=="compact": margin = Vector2.ONE
     if share.kind=="wide": margin = Vector2(1.39,1.56)
     seam = Seam.new(seed_v,margin,share.kind=="none")
     _draw_shared(seed_v)
+
+func _make(seed_v: int, integ := 100) -> Node3D:
+    var share := rock_share(seed_v)
+    if share.kind!="none" and LifeSurvey.prefetch.is_valid(): LifeSurvey.prefetch.call(seed_v)
+    _prepare_seam(seed_v,share)
     var root: Node3D = Enhydro.new() if "enhydro" in shared else Node3D.new()
     root.name = TITLE
     var grit := FastNoiseLite.new()

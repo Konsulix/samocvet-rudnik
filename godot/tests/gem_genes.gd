@@ -59,6 +59,28 @@ func _ready() -> void:
 			pm.shader = held
 			(await shot(studio, pg, yaw, pitch)).save_png(name + "_plain.png")
 			continue
+		# cost: the GPU's time for the gem as it was and with its genes, turn about (medians of 5 rounds × 24 frames)
+		if args.has("cost"):
+			raw.free()
+			var gs: Array[SpecStudio] = []
+			for d: Dictionary in [now, gem]:
+				var sx := SpecStudio.make(px)
+				add_child(sx.vp)
+				sx.stage.add_child(SpecStudio.seat(SpecimenBuilder.build(Spec.of_stone(d))))
+				sx.stage.get_child(-1).rotation = Vector3(pitch, yaw, 0.0)
+				RenderingServer.viewport_set_measure_render_time(sx.vp.get_viewport_rid(), true)
+				gs.append(sx)
+			var ms: Array = [[], []]
+			for k in 160:
+				for q in 2: gs[q].vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+				await RenderingServer.frame_post_draw
+				if k >= 40:
+					for q in 2: ms[q].append(RenderingServer.viewport_get_measured_render_time_gpu(gs[q].vp.get_viewport_rid()))
+			for q in 2:
+				ms[q].sort()
+				gs[q].vp.queue_free()
+			print("COST %s %s: %.2f -> %.2f ms, %+.0f%%" % [job, Stones.gem_inner(gem).keys(), ms[0][60], ms[1][60], (ms[1][60] / ms[0][60] - 1.0) * 100.0])
+			continue
 		var row := Image.create(px * 3, px, false, Image.FORMAT_RGBA8)
 		var i := 0
 		for r: Node3D in [raw, SpecimenBuilder.build(Spec.of_stone(now)), SpecimenBuilder.build(Spec.of_stone(gem))]:
@@ -77,7 +99,10 @@ func _ready() -> void:
 			var c := 0
 			for s: Dictionary in [st, now, gem]:
 				Reveal.new().show_stone(s)
-				await get_tree().create_timer(2.6).timeout
+				await get_tree().create_timer(2.6 if args.has("callouts") else 1.0).timeout
+				# (face on, as it opens: the card's drift would have shown its side by now; turn=0.5: so far round)
+				for sv in get_tree().root.find_children("*", "SpecView", true, false):
+					if is_instance_valid(sv.live) and c: sv.live.rotation.y = float(args.get("turn", "0.2"))
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("%s_card_%d.png" % [name, c])
 				Ov.close(false)

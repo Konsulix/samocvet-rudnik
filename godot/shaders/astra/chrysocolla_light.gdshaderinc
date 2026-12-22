@@ -177,7 +177,7 @@ vec3 reflux(vec3 p,vec4 stain,vec4 small,float time,vec3 v,vec2 uv,vec2 other,
     float offset = dot(frame*p,vec3(-0.38,1.0,0.12))+0.148*stain.r+0.052*small.g;
     float front = 0.5+0.5*cos(offset*9.15-1.88*time+phase);
     float leap = front*front*front;
-    float heat = leap*leap*(0.12+0.98*stain.a)*(1.0-0.72*depth);
+    float heat_v = leap*leap*(0.12+0.98*stain.a)*(1.0-0.72*depth);
     vec3 reflected = bank_light(r)*vec3(0.94,0.49,0.25);
-    return metal*(reflected*0.52+vec3(2.4,0.89,0.24)*heat);
+    return metal*(reflected*0.52+vec3(2.4,0.89,0.24)*heat_v);
 }

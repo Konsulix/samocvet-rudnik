@@ -67,7 +67,8 @@ vec4 loom(vec3 p, vec3 d, float reach, float pixel, mat3 turn, vec3 loss, float 
             float depth = center-half_path;
             if (depth<=0.0 || depth>=reach) continue;
             float dr = (axis.w*(1.0+0.88*bead)-5.06*at.w*x*bead)/len;
-            vec3 n = normalize(lateral-half_path*incident-tangent*radius*dr);
+            vec3 n = lateral-half_path*incident-tangent*radius*dr;
+            n *= inversesqrt(max(dot(n,n),1e-12));
             vec3 ray = turn*reflect(d,n);
             float blur = clamp(pixel/radius,0.04,1.0);
             float facing = clamp(-dot(n,d),0.0,1.0);
