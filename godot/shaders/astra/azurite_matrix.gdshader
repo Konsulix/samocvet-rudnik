@@ -101,10 +101,13 @@ void fragment() {
             vec2 bend = vec2(ripple,tide)*0.021+coarse*0.065;
             float sand = textureLod(ore,chart*2.7+shift.yx+bend,1.5).g;
             float crest = smoothstep(0.83,0.999,tide)*smoothstep(0.13,0.47,sand+rough+0.18*ripple);
-            vec3 deep = mix(vec3(0.003,0.014,0.068),vec3(0.006,0.055,0.27),core);
-            vec3 pool = mix(deep,vec3(0.018,0.34,0.57),tide*(0.29+0.71*core));
+            vec3 deep = mix(vec3(0.003,0.014,0.068),vec3(0.006,0.066,0.32),core);
+            vec3 pool = mix(deep,vec3(0.018,0.42,0.68),tide*(0.29+0.71*core));
             pool += vec3(0.36,0.54,0.67)*crest;
-            ALBEDO = mix(ALBEDO,host*0.12+deep*wet*(0.09+0.53*sand),fracture);
+            // A broken meniscus catches the sky on one bank of a bend.
+            float lip_light = (1.0-smoothstep(0.015,0.14,abs(groove-0.44)));
+            pool += vec3(0.32,0.54,0.69)*lip_light*smoothstep(0.17,0.88,ripple+coarse.y);
+            ALBEDO = mix(ALBEDO,host*0.052+deep*wet*(0.09+0.53*sand),fracture);
             NORMAL = normalize(NORMAL+frame*vec3(grit.x,ripple*0.16,-grit.y)*wet*fracture);
             ROUGHNESS = mix(ROUGHNESS,0.29,wet*fracture);
             EMISSION = pool*wet*fracture*(0.51+0.49*shade)*(0.58+1.23*sand+0.18*ripple);

@@ -203,14 +203,17 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
         rust = stain_crystal(site,rise,0.32,scar,bevel,sky,vec3(1),vec3(2.0),0.013,1.0,color);
         rough += 0.39*rust;
     }
-    vec3 ray = normalize(reflect(-eye,altered)+view_offset*0.21);
+    vec3 ray = normalize(reflect(-eye,altered)+view_offset*0.26);
     // Keep fine glints on the cleavage steps. Wide lamp reflections
     // roll off to cool blue instead of bleaching a whole tablet.
-    float fresnel = 0.026+0.33*pow(1.0-cos_v,4.0);
+    float grazing = pow(1.0-cos_v,4.0);
+    float fresnel = 0.026+0.33*grazing;
     vec3 glint = bank_light(ray)*fresnel;
-    glint *= vec3(0.46,0.69,1.0)/(1.0+2.3*glint.g);
+    glint *= vec3(0.43,0.68,1.0)/(1.0+2.3*glint.g);
+    glint *= 0.53+0.64*gleam+0.24*terrace;
     float bounce = smoothstep(0.29,0.51,ray.y+0.36*ray.x);
     glint += vec3(0.004,0.011,0.034)*bounce;
+    glint += vec3(0.023,0.047,0.086)*grazing*(0.44+0.79*seam);
     float fleck = smoothstep(0.27,0.77,0.18*etch.r+0.64*tex.b+0.31*lamella.g);
     glint += vec3(0.067,0.119,0.21)*bevel*(0.09+0.92*bounce)*fleck;
     glint *= 0.33+0.71*fleck+0.47*seam+0.21*bevel;
