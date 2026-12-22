@@ -100,7 +100,7 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     float age = attr.g;
     vec3 reflected = reflect(-eye,normal);
     vec3 base = blue*value;
-    rough = 0.12+0.11*age;
+    rough = 0.172+0.13*age;
     altered = normal;
     if (local.w<0.0) {
         // Fine velvet on the rock. Omit the plane table, deep march
@@ -108,8 +108,8 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
         float foot = mix(0.32,1.0,smoothstep(0.04,0.91,level));
         float ripple = smoothstep(0.52,0.81,tex.b+0.21*(tex.g-0.5));
         vec3 scatter = mix(base,transmitted,0.113*level*level+0.089*ripple);
-        scatter *= foot*contact*(0.54+0.65*sky);
-        vec3 glint = bank_light(reflected)*(0.033+0.079*pow(1.0-cos_v,4.0));
+        scatter *= foot*contact*(0.29+0.36*sky);
+        vec3 glint = bank_light(reflected)*(0.014+0.046*pow(1.0-cos_v,4.0));
         float frost = 0.19*tex.r+0.17*(attr.g-0.5);
         rough += 0.041+0.18*ripple;
         if (solar) {
@@ -160,25 +160,30 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
     float silky = 0.56*mineral.b+0.37*flecks.r+0.21*mineral.g;
     float mist = age*smoothstep(0.47,0.86,silky)+pits*0.49;
     float fluorescence = max(0.0,dot(frame*back,vec3(-0.69,0.4,-0.58)));
-    float light = 0.35+0.65*fluorescence;
-    float border = exp2(-distance_in*(25.0+9.0*age)/unit_size);
+    // Two paths through the same absorbing body: backlit facets and
+    // lateral entry through a bevel. A cloudy lamella shortens both.
+    float density = (18.0+7.0*age+9.0*mist+4.0*mineral.g)/unit_size;
+    float border = exp2(-distance_in*density);
+    float edge_light = exp2(-lit*density);
+    float light = 0.22+0.78*fluorescence;
     float grain = 0.74+0.33*mineral.g+0.4*(tex.g-0.46)+0.28*(flecks.g-0.4);
     vec3 color = base*(0.66+0.49*level)*(0.43+0.76*sky)*grain;
     color *= 0.84+0.27*lamella.b+0.14*seam+0.052*terrace;
-    color += transmitted*(light*border*(0.54+0.48*tex.b)+0.037*mist);
-    float edge_light = exp2(-lit*(27.0+7.0*age)/unit_size);
-    color += transmitted*edge_light*(0.08+level*level*0.41)*(0.52+0.73*mineral.g);
-    color += vec3(0.028,0.042,0.068)*mist*mist;
+    float depth = exp2(-min(distance_in,lit*1.6)*density*0.42);
+    color *= 0.072+0.67*depth;
+    color += transmitted*(light*border*(0.45+0.62*tex.b)+0.012*mist);
+    color += transmitted*edge_light*(0.04+level*level*0.32)*(0.36+0.93*mineral.g);
+    color += vec3(0.009,0.016,0.042)*mist*mist;
     if (solar) color *= 0.34+0.24*grain+0.21*lamella.b;
     if (zoned) {
         vec3 dye = vec3(0.0);
         float milk = growth_zones(0.5+0.5*in_ray.y/height,mineral.b,attr.r,
             vec3(0.10,0.32,0.72),vec3(0.014,0.077,0.31),dye);
-        color += dye*(0.36+0.47*tex.g);
+        color += dye*(0.26+0.39*tex.g)*(0.82+0.36*depth);
         color *= 1.0-0.29*milk;
     }
     if (scar>0.5) {
-        color += transmitted*(0.058+0.16*shelf+0.061*tex.b);
+        color += transmitted*(0.021+0.091*shelf+0.039*tex.b);
         color += vec3(0.05,0.076,0.107)*(shelf+flecks.r)*tex.b;
         color *= 1.0-0.69*fissure;
         rough += 0.16*fissure-0.13*shelf;
@@ -192,13 +197,16 @@ vec3 polish(vec3 normal, vec3 eye, vec2 uv, vec2 fan, vec4 attr, out vec3 diffus
         rough += 0.39*rust;
     }
     vec3 ray = normalize(reflect(-eye,altered)+view_offset*0.21);
-    float fresnel = 0.058+0.61*pow(1.0-cos_v,4.0);
-    vec3 glint = bank_light(ray)*fresnel*(0.84+0.24*tex.g);
+    // Keep fine glints on the cleavage steps. Wide lamp reflections
+    // roll off to cool blue instead of bleaching a whole tablet.
+    float fresnel = 0.021+0.33*pow(1.0-cos_v,4.0);
+    vec3 glint = bank_light(ray)*fresnel;
+    glint *= vec3(0.46,0.69,1.0)/(1.0+2.3*glint.g);
     float bounce = smoothstep(0.29,0.51,ray.y+0.36*ray.x);
-    glint += vec3(0.009,0.021,0.056)*bounce;
+    glint += vec3(0.002,0.006,0.022)*bounce;
     float fleck = smoothstep(0.27,0.77,0.18*etch.r+0.64*tex.b+0.31*lamella.g);
     glint += vec3(0.067,0.119,0.21)*bevel*(0.09+0.92*bounce)*fleck;
-    glint *= 0.52+0.61*fleck+0.37*seam;
+    glint *= 0.28+0.65*fleck+0.47*seam+0.56*bevel;
     if (solar) glint *= 0.58;
     if (irid_area>0.0) {
         float strength = mix(0.52,0.191,smoothstep(0.093,0.63,irid_area));
@@ -217,7 +225,7 @@ void fragment() {
     EMISSION = polish(NORMAL,VIEW,UV,UV2,COLOR,body,tip,rough);
     NORMAL = tip;
     ALBEDO = body;
-    SPECULAR = 0.28;
+    SPECULAR = 0.142;
     ROUGHNESS = clamp(rough,0.09,0.84);
     AO = contact;
 }
