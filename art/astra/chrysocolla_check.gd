@@ -1,4 +1,4 @@
-## --headless --path godot -s <absolute path> -- 1-48 [all] [topology] [repeat]
+## --headless --path godot -s <absolute path> -- 1-48 [all] [rays] [stability] [topology] [repeat] [guest]
 ## Render arrays are read by this diagnostic after build, never by the builder.
 extends SceneTree
 
@@ -161,12 +161,44 @@ func inspect() -> float:
     count+=1
     return ore_volume
 
+func inspect_guest() -> void:
+    var radius := 0.075+0.013*(current%21)
+    var t := Time.get_ticks_usec()
+    var piece := species.call("companion_piece",current,radius) as Node3D
+    var elapsed := (Time.get_ticks_usec()-t)*0.001
+    slow = maxf(slow,elapsed)
+    check(piece.transform==Transform3D.IDENTITY and piece.get_child_count()==1,"guest frame")
+    var part := piece.get_child(0) as MeshInstance3D
+    check(part.has_meta("crystal") and not part.has_meta("base"),"guest tag")
+    var vertices: PackedVector3Array = part.transform*part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+    var radius_sq := 0.0
+    for p in vertices:
+        radius_sq = maxf(radius_sq,p.x*p.x+p.z*p.z)
+    check(is_equal_approx(sqrt(radius_sq),radius),"guest footprint")
+    check(volume(vertices)>0.0,"guest shell")
+    max_tris = maxi(max_tris,int(vertices.size()/3.0))
+    var crust := TriangleMesh.new()
+    crust.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*vertices)
+    var base := crust.intersect_segment(Vector3.DOWN*K,Vector3.UP*K)
+    var cap := crust.intersect_segment(Vector3.UP*K,Vector3.DOWN*K)
+    check(not base.is_empty() and not cap.is_empty() and
+        base.position.y<0.0 and cap.position.y>0.0,"guest anchor")
+    piece.free()
+    count+=1
+
 func _init() -> void:
     species = load("res://scripts/astra/chrysocolla.gd")
     var seeds := PackedInt32Array()
     for part in args[0].split(","):
         var pair := part.split("-")
         for sd in range(int(pair[0]),int(pair[-1])+1): seeds.append(sd)
+    if args.has("guest"):
+        for sd in seeds:
+            current=sd
+            inspect_guest()
+        print("GUEST n=%d errors=%d max=%.1f ms tris=%d" % [count,errors,slow,max_tris])
+        quit(int(errors>0))
+        return
     for sd in seeds:
         current=sd
         var previous := INF

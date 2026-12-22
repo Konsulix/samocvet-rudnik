@@ -127,12 +127,16 @@ static func _material(bed: Bed, palette: int) -> ShaderMaterial:
     mat.set_shader_parameter("wear",bed.age/3.0)
     return mat
 
-# Local +Y is the outward normal, origin at the host. Size is the
-# approximate footprint radius in the other species' coordinate system.
+# The origin sits in the host, +Y points out, size is the footprint
+# radius. Keep the root transform free for the host's placement frame.
 static func companion_piece(seed_v: int, size: float) -> Node3D:
     var bed := Bed.new(seed_v,"lobes",{kind="guest",open=0.19},100,true)
     var root := Node3D.new()
     root.name = TITLE
     bed.blue.finish(root,"Crust",_material(bed,traits(seed_v).palette),"crystal")
-    root.scale = Vector3.ONE*maxf(0.0001,size)
+    var radius_sq := 0.0
+    for p in bed.blue.positions:
+        radius_sq = maxf(radius_sq,p.x*p.x+p.z*p.z)
+    var crust := root.get_child(0) as MeshInstance3D
+    crust.scale = Vector3.ONE*(maxf(0.0001,size)/sqrt(radius_sq))
     return root

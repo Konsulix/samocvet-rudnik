@@ -88,8 +88,8 @@ func _init(sd: int, form: String, extent: Dictionary, condition: int, small := f
     _shade_depth()
     _clip()
     _meshes()
-    deposit.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*blue.positions)
     if not tiny:
+        deposit.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*blue.positions)
         skin.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*rock.positions)
 
 # Choose inclusions, attachment sites and stains on the intact specimen.
