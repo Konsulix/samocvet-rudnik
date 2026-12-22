@@ -5,6 +5,10 @@ extends Node3D
 
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const TYPES := ["monarch","apollo","peacock","swallowtail","chestnut"]
+# (22.12, owner: all ten) The rarer ones never lead, they come with another: a stone found before keeps its butterfly.
+# About every fourth flock has one, so each of them is on one find in a hundred, against one in twenty-five of the common.
+const RARE := ["bluetiger","hawkmoth","bluebottle","silkmoth","spangle"]
+const RARE_P := 0.36   # of the flocks of two or three
 
 # (22.12, owner: always one, and called just "Butterflies") The kinds that fly round this stone, the first as it always
 # was by the seed, up to two more on a stream of their own: 30 % one, 40 % two, 30 % three. They are mostly of its kind;
@@ -18,6 +22,7 @@ static func flock(sd: int) -> Array[String]:
     var same := rng_v.randf()<0.62 and out[0]!="monarch"
     for k in count-1:
         out.append(out[0] if same else TYPES[rng_v.randi_range(1,TYPES.size()-1)])
+    if count>1 and rng_v.randf()<RARE_P: out[-1] = RARE[rng_v.randi_range(0,RARE.size()-1)]
     return out
 
 static var models := {}
@@ -31,12 +36,21 @@ static func prepare() -> void:
         if ResourceLoader.load_threaded_request(path)==OK: models[kind]=path
     loading.unlock()
 
-# Measured on the skinned models with span 1, wings raised.
-const FEET := {monarch=0.0032,apollo=0.0497,peacock=0.0479,swallowtail=0.0609,chestnut=0.1285}
+# Measured on the skinned models with span 1, wings raised (tests/astra_fly_fit; the hawk-moth and the blue tiger in
+# their own sitting clips).
+const FEET := {monarch=0.0032,apollo=0.0497,peacock=0.0479,swallowtail=0.0609,chestnut=0.1285,
+    bluetiger=0.0026,hawkmoth=0.0309,bluebottle=0.2265,silkmoth=0.1592,spangle=0.1678}
+# Where in the clip the wings are raised, and how far on they are down.
+const STROKE := {monarch=[0.0,0.215],chestnut=[0.0,0.432],bluebottle=[0.0,0.40],silkmoth=[0.0,0.40],spangle=[0.0,0.40],
+    bluetiger=[0.058,0.09],hawkmoth=[0.542,0.27]}
+# The flying clip holds the body this much higher than the sitting one.
+const LIFT := {bluetiger=0.3095,hawkmoth=0.1171}
 const TOES := {
     monarch=Vector3(0.237,0,0.131), apollo=Vector3(0.0497,0,0.0095),
     peacock=Vector3(0.0512,0,0.0098), swallowtail=Vector3(0.04054,0,0.00775),
-    chestnut=Vector3(-0.137,0,-0.038)
+    chestnut=Vector3(-0.137,0,-0.038), bluetiger=Vector3(-0.1818,0,0.1365),
+    hawkmoth=Vector3(-0.0552,0,0.0964), bluebottle=Vector3(-0.0106,0,-0.0167),
+    silkmoth=Vector3(0.0034,0,-0.0048), spangle=Vector3(0.1072,0,0.0189)
 }
 var fly: SpecButterfly.Fly
 var rng := RandomNumberGenerator.new()
@@ -107,6 +121,7 @@ func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -
 
 static func _style(kind: String) -> Dictionary:
     loading.lock()
+    if not models.has(kind): models[kind]=load(SpecButterfly.DIR+SpecButterfly.MODELS[kind].file)   # (a rare one: when first met)
     if models.get(kind) is String:
         models[kind]=ResourceLoader.load_threaded_get(models[kind])
     loading.unlock()
@@ -334,18 +349,19 @@ func update_pose(dt: float) -> void:
     var clip := "fly"
     var sweep := lerpf(0.5-0.5*cos(beat),stroke,blend)
     var phase := 0.0
-    if fly.kind=="monarch":
+    if fly.anim.has("sit"):
         if air<0.01:
             clip="sit"
-            phase=fposmod(age/6.0,1.0)
+            phase=fposmod(age/(6.0 if fly.kind=="monarch" else fly.ap.get_animation(fly.anim.sit).length),1.0)
         else:
-            phase=sweep*0.215
+            phase=fposmod(STROKE[fly.kind][0]+sweep*STROKE[fly.kind][1],1.0)
+            fly.get_child(0).position.y-=float(LIFT.get(fly.kind,0.0))*wings
     else:
         var spread := 0.086+0.065*sin(age*3.25) if idle else 0.14*cos(beat)
-        var center := 0.0 if fly.kind=="chestnut" else 0.33
+        var center: float = STROKE.get(fly.kind,[0.33,0.432])[0]
         # Sweep from the raised pose to the bottom of the same stroke
         # and back, shortening it smoothly near the supporting plane.
-        phase=fposmod(center+lerpf(spread,0.432*sweep,air),1.0)
+        phase=fposmod(center+lerpf(spread,STROKE.get(fly.kind,[0.33,0.432])[1]*sweep,air),1.0)
     var anim: String = fly.anim[clip]
     if fly.ap.current_animation!=anim: fly.ap.play(anim,0.0)
     fly.ap.seek(phase*fly.ap.get_animation(anim).length,true)

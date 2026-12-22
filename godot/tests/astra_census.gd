@@ -66,13 +66,15 @@ func _ready() -> void:
 	f.store_string(JSON.stringify(out))
 	get_tree().quit()
 
-## butterflies by the kind that leads the flock (the others may find no perch)
+## butterflies by kind, each of the flock
 func _life(genes: Dictionary, OL: GDScript, lk: String, sd: int) -> void:
 	if lk != "flies":
 		_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, lk.capitalize())) + " (life)", sd)
 		return
-	var kind := String((load("res://scripts/astra/life_flight.gd") as GDScript).call("flock", sd)[0])
-	_note(genes, "life_fly_" + kind, SpecButterfly.label(kind, 1).capitalize() + " (life)", sd)
+	var done := {}
+	for kind: String in (load("res://scripts/astra/life_flight.gd") as GDScript).call("flock", sd):
+		if not done.has(kind): _note(genes, "life_fly_" + kind, SpecButterfly.label(kind, 1).substr(0, 1).to_upper() + SpecButterfly.label(kind, 1).substr(1) + " (life)", sd)
+		done[kind] = true
 
 func _note(genes: Dictionary, k: String, name: String, sd: int) -> void:
 	if not genes.has(k):
