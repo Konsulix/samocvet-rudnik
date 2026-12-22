@@ -23,11 +23,12 @@ static func _hand(seed_v: int) -> float:
 	rng.seed = seed_v ^ 0x71f0ae65
 	return -1.0 if rng.randf() < 0.5 else 1.0
 
-## mat — the gem's gem_carve material (body colour, seed and shell already set or set right after); keys — of KEYS;
+## mat — the gem's gem_carve material (body colour, seed and shell already set or set right after); keys — the stone's genes, key -> its badge
+## ("Rainbow film 63%" carries its share): of KEYS, and its colour gene, which needs no drawing;
 ## seed_v — the stone's own seed, the one its crystal was built by; turn — the gem's axes in the planes' space (table normal = turn * UP);
 ## size — the gem's scale in that space (1: girdle radius 1); centre — the middle of the gem there; sid — our species id.
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
-static func dress(mat: ShaderMaterial, keys: Array, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String) -> void:
+static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String) -> void:
 	mat.set_shader_parameter("inner_axes", turn * FRAME)
 	mat.set_shader_parameter("inner_origin", Vector4(centre.x, centre.y, centre.z, 1.0 / maxf(size, 0.0001)))
 	mat.set_shader_parameter("has_plume", "horsetail" in keys)
@@ -41,7 +42,7 @@ static func dress(mat: ShaderMaterial, keys: Array, seed_v: int, turn: Basis, si
 		Rutile.bind(mat, seed_v, Basis.IDENTITY, 1.72, _hand(seed_v), {width=0.46, thick=1.17, metal=metal})
 
 ## where each shows, for the card's callouts: key -> [[point, normal]…] in the planes' space
-static func marks(keys: Array, seed_v: int, turn: Basis, size: float, centre: Vector3, _sid: String) -> Dictionary:
+static func marks(keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, _sid: String) -> Dictionary:
 	var out := {}
 	if "horsetail" in keys:
 		var f := _plume(seed_v)

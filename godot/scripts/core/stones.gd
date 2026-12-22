@@ -434,6 +434,10 @@ static func gem_inner(st: Dictionary) -> Dictionary:
 	if rec is Dictionary:
 		for k: String in preload("res://scripts/astra/gem_inside.gd").KEYS:
 			if rec.get(k) is String: out[k] = String(rec[k])
+		# (its colour, when that is a gene of its own — a demantoid, a wild rose fluorite: the gem has it already, only its badge)
+		for k: String in rec:
+			if not out.has(k) and not k.begins_with("_") and rec[k] is String and not astra_plain(String(st.sid), k) \
+				and AstraSpecies.tint(String(st.sid), String(rec[k])) != null: out[k] = String(rec[k])
 	return out
 
 ## her genes' worth, once the stone was built (Awards.saw_astra keeps them): our points where the gene is ours

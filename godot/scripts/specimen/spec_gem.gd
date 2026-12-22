@@ -189,8 +189,10 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 		var s := float(GemCuts.fit(GemCuts.make(String(o.cut)).planes, Lapidary.rough_of(String(o.get("sid", "")), seed_v), Lapidary.CENTRE).s)
 		var sd := int(o.get("gem_seed", seed_v))
 		var sid := String(o.get("sid", ""))
-		GemInside.dress(m, inner.keys(), sd, b, s, Lapidary.CENTRE, sid)
-		var at := GemInside.marks(inner.keys(), sd, b, s, Lapidary.CENTRE, sid)
+		GemInside.dress(m, inner, sd, b, s, Lapidary.CENTRE, sid)
+		var at := GemInside.marks(inner, sd, b, s, Lapidary.CENTRE, sid)
+		for k: String in inner:   # (a gene of the whole body, a colour: the table's far side)
+			if not at.has(k): at[k] = [[Lapidary.CENTRE + b * Vector3(0.34, 0.5, 0.2) * s, b * Vector3.UP]]
 		var grown := {}
 		for k: String in at:
 			grown[k] = (at[k] as Array).map(func(e: Array) -> Array: return [mi.transform * (e[0] as Vector3), mi.basis * (e[1] as Vector3)])
