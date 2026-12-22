@@ -105,11 +105,14 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var grains := coatings.add(root,seed_v,sites,host,targets)
     sites.surfaces.ore = bed.deposit
     var bounds := (root.get_child(0) as MeshInstance3D).get_aabb()
+    # Stones.settle divides by the cube of span. Calibrate that scale
+    # on the intact host and crust. The later growths contribute mass.
+    var scale_ref := bounds.merge(bed.intact_cap).get_longest_axis_size()
     for part in root.get_children():
         if part is MeshInstance3D: bounds = bounds.merge(part.get_aabb())
     var density := 6.05 if plan.companion=="cuprite" else (3.95 if plan.companion=="malachite" else 2.65)
     var units := host_v*2.7+ore_v*2.2+grains*2.65+extra*density
-    root.set_meta("mass",{rock=host_v,min=ore_v+extra+grains,span=bounds.get_longest_axis_size(),units=units})
+    root.set_meta("mass",{rock=host_v,min=ore_v+extra+grains,span=scale_ref,units=units})
     var grown := sites.labels(plan.chips,targets)
     sites.publish(root,bounds)
     root.set_meta("astra_genes",plan.chips)

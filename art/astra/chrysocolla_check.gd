@@ -18,6 +18,7 @@ var hidden := 0
 var pins := 0
 var previous_targets := {}
 var last_mass: float
+var last_span: float
 var exposure := {}
 
 func check(ok: bool, message: String) -> void:
@@ -76,8 +77,11 @@ func inspect() -> float:
         exposure[kind] = acc+Vector2(fraction,1.0)
     var mass: Dictionary = root.get_meta("mass")
     check(mass.units>0.0 and is_finite(mass.units),"mass units")
-    if grade<100: check(mass.units<=last_mass+0.001,"damage adds mass")
+    if grade<100:
+        check(mass.units<=last_mass+0.001,"damage adds mass")
+        check(is_equal_approx(mass.span,last_span),"scale changed after damage")
     last_mass = mass.units
+    last_span = mass.span
     var tris := 0
     var rock_volume := 0.0
     var ore_volume := 0.0

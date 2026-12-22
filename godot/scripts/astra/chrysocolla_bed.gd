@@ -57,6 +57,7 @@ var peak := Vector3.ZERO
 var center := Vector2.ZERO
 var wells := PackedVector4Array()
 var opened := 0.0
+var intact_cap: AABB
 var ore_end := 0
 var level := Image.new()
 var heights: ImageTexture
@@ -752,6 +753,11 @@ func _meshes(include_host := true) -> void:
     var cap := to_root*face
     var floor_v := to_root*ground
     if not tiny and include_host:
+        # A flake may take the highest point with it. The physical unit
+        # of length for the remaining material must not grow as a result.
+        intact_cap = AABB(cap[blue_tris[0]],Vector3.ZERO)
+        for id in blue_tris:
+            intact_cap = intact_cap.expand(cap[id])
         _surface(rock,rock_tris,floor_v,false,false)
         _surface(rock,rock_tris,to_root*heel,true,false)
         var edges := {}
