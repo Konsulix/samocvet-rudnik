@@ -226,6 +226,7 @@ func _ready() -> void:
 			st.area = Save.area()
 			st.dl = i % Data.depths(Save.area()).size()   # spread over the mine's depths: its pedestals show the best of each
 			Save.d.coll.append(st)
+			if args.has("favs") and i % int(args.favs) == 1: st.fav = true   # (favs=N: every N-th a favourite)
 			if not st.sid in Save.d.seen: Save.d.seen.append(st.sid)
 		Save.d.atlas = {}
 		for st in Save.d.coll: Save.note_find(st, int(st.area), int(st.dl))

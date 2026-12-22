@@ -774,6 +774,14 @@ static func draw_thin_close(b: Button) -> void:
 	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
 		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
 
+## the classic heart curve, point down, 32 k across
+static func heart(c: Vector2, k: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 49:
+		var t := TAU * i / 48.0
+		pts.append(c + Vector2(16.0 * pow(sin(t), 3), -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t))) * k)
+	return pts
+
 ## the favourite heart beside the ✕: same circle and rim, a heart outline; on, the heart is filled in the rim colour
 static func thin_heart(s: Dictionary) -> Button:
 	var b := Button.new()
@@ -786,13 +794,7 @@ static func thin_heart(s: Dictionary) -> Button:
 		var k := 0.75 if b.button_pressed else 1.0
 		b.draw_circle(c, 16.0, Color(0, 0, 0, 0.35), true, -1.0, true)
 		b.draw_arc(c, 16.0, 0, TAU, 40, Color(Kit.CREAM, 0.45 * k), 1.0, true)
-		var pts := PackedVector2Array()
-		for i in 49:
-			var t := TAU * i / 48.0
-			# the classic heart curve, scaled to ~12 pt across, point down
-			var hx := 16.0 * pow(sin(t), 3)
-			var hy := 13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t)
-			pts.append(c + Vector2(hx, -hy) * 0.36 + Vector2(0, 0.6))
+		var pts := heart(c + Vector2(0, 0.6), 0.36)
 		if bool(s.get("fav", false)):
 			b.draw_colored_polygon(pts, Color(Kit.CREAM, 0.9 * k))
 		b.draw_polyline(pts, Color(Kit.CREAM, 0.9 * k), 1.4, true))
