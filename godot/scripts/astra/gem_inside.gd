@@ -4,7 +4,7 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -38,11 +38,12 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 			defines += "#define GEM_" + k.to_upper() + "\n"
 	if defines.is_empty(): return
 	if "zoned" in keys or "ametrine" in keys or "bands" in keys: defines += "#define GEM_COLOUR\n"
-	if "iris_veil" in keys or "fire_plume" in keys: defines += "#define GEM_VEILS\n"
+	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys: defines += "#define GEM_VEILS\n"
 	if "chlorite" in keys or "anomaly" in keys: defines += "#define GEM_MINERAL\n"
 	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
 	if "silk" in keys: defines += "#define GEM_SILK_MAP\n"
 	if "trapiche" in keys or "hidden_horizon" in keys: defines += "#define GEM_JARDIN\n"
+	if "moon_tide" in keys: defines += "#define GEM_FIELDS\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -162,6 +163,8 @@ static func _film(cut: String, sd: int, badge: String) -> Vector2:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
 	_specialise(mat, keys)
+	if "moon_tide" in keys:
+		mat.set_shader_parameter("fields", load("res://assets/astra/amethyst2_fields.png"))
 	if "hidden_horizon" in keys:
 		mat.set_shader_parameter("blue_hour", sid == "azurite")
 	if "keepers_loom" in keys:
@@ -215,7 +218,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 	if "chlorite" in keys or "anomaly" in keys:
 		mat.set_shader_parameter("mineral_map", load("res://assets/astra/garnet_growth.png"))
 		mat.set_shader_parameter("flank", _hand(seed_v))
-	if "iris_veil" in keys or "fire_plume" in keys:
+	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys:
 		preload("res://scripts/astra/common/iris_veil.gd").bind(mat, &"veil_clouds", &"veil_striae")
 	if "iris_veil" in keys:
 		mat.set_shader_parameter("beryl_veil", sid == "emerald")

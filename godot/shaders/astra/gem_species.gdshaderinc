@@ -122,3 +122,72 @@ vec3 evening_banks(vec3 light, vec3 p, vec3 d, float reach, mat3 frame, float vi
 	return light;
 }
 #endif
+
+#ifdef GEM_FIELDS
+uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
+vec2 particles(vec3 q, float k) {
+	vec2 uv = vec2(q.x-0.64*q.z,q.y+0.38*q.z);
+	return textureLod(fields,uv*0.41+vec2(k,0.64*k),1.2).ba;
+}
+#endif
+
+#ifdef GEM_MOON_TIDE
+// In amethyst the blue opalescent laminae are fixed in the glass.
+// Integrate the near and far shoulders separately to let the crest
+// brighten on edge without whitening the whole table.
+vec3 moon_tide(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
+	float k = fract(seed);
+	for (int i=0; i<3; i++) {
+		float j = float(i)-1.0;
+		float t = sheet_ray(p,d,vec3(0.13*j,0.08,1.0),0.048+0.113*j);
+		if (t<=0.0 || t>=reach) continue;
+		vec3 q = (p+d*t)*1.58;
+		vec2 mist = particles(q*0.68,k);
+		float wave = q.y+0.27*q.x-0.106*j+0.29*(mist.x-0.5);
+		vec2 fine = particles(vec3(q.x,wave*8.6,q.z),k-0.51);
+		float band = abs(wave+0.14*(fine.x-0.5));
+		float crest = 1.0-smoothstep(0.008,0.143,band);
+		float foam = (1.0-smoothstep(0.013,0.086,abs(band-0.176)))*fine.x;
+		float weight = (0.25+crest+foam)*(0.29+0.68*mist.x+0.67*fine.y);
+		weight *= (1.0-smoothstep(0.17,0.35,band))*(1.0-smoothstep(0.71,1.18,abs(q.x)));
+		vec3 col = mix(vec3(0.027,0.081,0.29),vec3(0.14,0.39,0.65),crest);
+		col += vec3(0.49,0.68,0.89)*(foam+fine.y*crest);
+		light = mix(light,col*0.69+light*0.62,visibility*sheet_mask(t,reach)*min(0.56,weight*0.78));
+	}
+	return light;
+}
+#endif
+
+#ifdef GEM_AQUAMARINE_INLAND_TIDE
+// Three moving breakers share the gravity line. Place the nearest
+// below the other two, so each shows through its own band of water.
+vec3 inland_sea(vec3 light, vec3 p, vec3 d, float reach, mat3 frame, float visible) {
+	vec2 up = vec2(frame[0].y,frame[1].y);
+	up *= inversesqrt(max(0.0001,dot(up,up)));
+	vec2 across = vec2(up.y,-up.x);
+	float k = fract(seed);
+	for (int i=0; i<3; i++) {
+		float f = float(i)-1.0;
+		float t = sheet_ray(p,d,vec3(0.08*f,0.02,1),0.059+0.094*f);
+		if (t<=0.0 || t>=reach) continue;
+		vec2 q = (p+d*t).xy;
+		vec2 st = vec2(dot(q,across),dot(q,up))*1.81;
+		float a = st.x*3.2+k*TAU+0.91*f+TIME*0.81;
+		float swell = 0.174*sin(a)+0.083*sin(2.31*a+TIME*0.21)-0.25*f;
+		vec3 grain = textureLod(veil_clouds,st*vec2(0.71,1.33)+vec2(TIME*0.033+f,k),1.42).rgb;
+		float y = st.y-swell+(grain.r-0.5)*0.14;
+		float lip = 1.0-smoothstep(0.003,0.053,abs(y));
+		float trough = 1.0-smoothstep(0.021,0.097,abs(y+0.067));
+		float heel = smoothstep(-0.49,-0.067,y);
+		float foam = smoothstep(0.58,0.78,grain.g+0.19*grain.b)*(1.0-smoothstep(0.013,0.22,abs(y)));
+		float lean = 0.5+0.5*cos(a);
+		vec3 water = mix(vec3(0.009,0.093,0.212),vec3(0.037,0.69,0.61),lean*heel);
+		water *= 1.0-0.67*trough;
+		water += vec3(0.49,0.67,0.74)*(lip*(0.48+0.71*lean)+1.25*foam);
+		float mask = max(0.84*heel*(1.0-smoothstep(-0.013,0.037,y)),max(lip,foam));
+		mask *= sheet_mask(t,reach)*(1.0-smoothstep(0.72,1.29,length(st)));
+		light = mix(light,water+light*0.39,visible*mask*0.85);
+	}
+	return light;
+}
+#endif
