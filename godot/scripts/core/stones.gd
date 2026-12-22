@@ -21,6 +21,14 @@ static func condition(integ: int) -> Array:
 		if integ >= int(c[0]): return c
 	return CONDITION[-1]
 
+## a find out of the rock this whole: its price takes its condition (extra: what else the dig added). `worth_k` keeps that
+## share: an Astra stone is priced afresh once built, by its genes, and takes it again (22.12: a Damaged one cost as a
+## Pristine). A stone found before has none: its price stays as it was
+static func dug(st: Dictionary, integ: int, extra := 1.0) -> void:
+	st.integ = integ
+	st.worth_k = float(condition(integ)[2]) * extra
+	st.value = roundi(float(st.value) * float(st.worth_k))
+
 static func pick_w(entries: Array, rng: Rng32) -> Variant:
 	var total := 0.0
 	for e in entries:
@@ -544,7 +552,7 @@ static func settle(s: Dictionary, root: Node3D) -> bool:
 	var astra_new := s.has("astra") and not s.has("astra_n") and Awards.saw_astra(s, root)
 	if s.get("gm", false) or String(s.get("cut", "")) != "" or String(s.get("kind", "")) == "fossil" or String(s.get("form", "")) == "skull" or s.get("gulp", false):
 		if astra_new:
-			s.value = price(s, int(s.get("area", Save.area())), int(s.get("dl", 0)))
+			s.value = maxi(1, roundi(price(s, int(s.get("area", Save.area())), int(s.get("dl", 0))) * float(s.get("worth_k", 1.0))))
 			return true
 		return false
 	var m: Dictionary = root.get_meta("mass", {})
@@ -565,7 +573,7 @@ static func settle(s: Dictionary, root: Node3D) -> bool:
 	s.g = maxi(1, roundi(MASS_K * mass * vary * (3.0 if bool(s.get("legend", false)) else 1.0) * (1.0 + dl * DEPTH_G)))
 	s.gm = true
 	var now := price(s, area, dl)
-	if astra_new: s.value = now   # (its first build: priced afresh by her genes and her model's weight)
+	if astra_new: s.value = maxi(1, roundi(now * float(s.get("worth_k", 1.0))))   # (its first build: priced afresh by her genes and her model's weight, in its condition)
 	elif was > 0: s.value = maxi(1, roundi(float(s.get("value", was)) * float(now) / float(was)))
 	Diag.note("weighed by its model: %s %d g -> %d g, %d -> %d coins" % [sid, g0, int(s.g), v0, int(s.value)])
 	return true

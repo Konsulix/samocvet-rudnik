@@ -542,7 +542,8 @@ func _ready() -> void:
 			st.tier = Stones.tier_of(st.sid, int(st.gi), false)
 			st.area = 0
 			st.dl = 1
-			st.value = roundi(Stones.price(st, 0, 1) * float(Stones.condition(int(st.integ))[2]))
+			st.value = Stones.price(st, 0, 1)
+			Stones.dug(st, int(st.integ))
 			st.test = true
 			st.legend_inv = true
 			Save.d.coll.append(st)
@@ -919,7 +920,8 @@ func _ready() -> void:
 			st.tier = Stones.tier_of(st.sid, int(st.gi), false)
 			st.area = 0
 			st.dl = 1
-			st.value = roundi(Stones.price(st, 0, 1) * float(Stones.condition(int(st.integ))[2]))
+			st.value = Stones.price(st, 0, 1)
+			Stones.dug(st, int(st.integ))
 			st.test = true
 			st.kin_inv = true
 			Save.d.coll.append(st)

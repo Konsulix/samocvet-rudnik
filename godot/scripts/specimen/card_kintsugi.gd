@@ -1225,6 +1225,7 @@ static var pour_id := -1       # the stone just mended: its card runs the gold i
 ## out, Pristine's put in), marked; `by` waits its next hundred wins
 static func mend(st: Dictionary, by: Dictionary) -> void:
 	var was: float = float(Stones.condition(int(st.get("integ", 100)))[2])
+	if st.has("astra") and not st.has("worth_k"): was = 1.0   # (found before 22.12: its price never knew its condition)
 	var best: float = float(Stones.CONDITION[0][2])
 	st.value = roundi(float(st.get("value", 0)) / maxf(0.01, was) * best)
 	st.mended = true

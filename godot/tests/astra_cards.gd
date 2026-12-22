@@ -1,6 +1,6 @@
 ## Real cards of Astra's finds, one window, one picture per card: godot --path godot --resolution 585x1266
 ## res://tests/astra_cards.tscn -- save=x quiet area=0 cards=garnet:12,fluorite:7 out=<folder> [old] [delay=2]
-## (script:seed; `old` — before the anomaly was thinned, Inclusions.thin)
+## (script:seed[:integ]; `old` — before the anomaly was thinned, Inclusions.thin)
 extends "res://scripts/main.gd"
 
 func _ready() -> void:
@@ -34,12 +34,15 @@ func _ready() -> void:
 			g = 300, tier = 1, dl = 1, area = 0, integ = 100, test = true}
 		Stones.astra_mark(st)
 		st.value = Stones.price(st, 0, 1)
+		# (script:seed:integ — dug out as the board does it; `flat`: its price without its condition, as before 22.12)
+		if job.get_slice_count(":") > 2: Stones.dug(st, int(job.get_slice(":", 2)))
+		if args.has("flat"): st.erase("worth_k")
 		Save.d.astra_g = {}
 		Reveal.new().show_stone(st)
 		await get_tree().create_timer(float(args.get("delay", "2.0"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(folder.path_join(job.replace(":", "_") + ".png"))
-		print("CARD ", job, " value ", st.value, " chips ", Save.d.get("astra_g", {}).get(str(st.id)))
+		print("CARD ", job, " value ", st.value, " sell ", get_tree().root.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text).filter(func(x: String) -> bool: return x.begins_with("Sell")), " chips ", Save.d.get("astra_g", {}).get(str(st.id)))
 		Ov.close(false)
 		await get_tree().process_frame
 	get_tree().quit()

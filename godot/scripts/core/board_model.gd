@@ -2996,6 +2996,5 @@ static func first_own_due() -> bool:
 
 func extracted_stone(diadem := false) -> Dictionary:
 	var s: Dictionary = find.stone.duplicate(true)
-	s.value = roundi(float(s.value) * float(Stones.condition(int(find.integ))[2]) * (1.1 if diadem else 1.0))
-	s.integ = find.integ
+	Stones.dug(s, int(find.integ), 1.1 if diadem else 1.0)
 	return s
