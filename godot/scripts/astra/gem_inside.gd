@@ -49,6 +49,29 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 		_variants[defines] = variant
 	mat.shader = _variants[defines]
 
+# Crystal habit and deposit left on the older crystal. Values 0..3
+# are quartz_cluster's own styles, 4 is fluorite's cube.
+static func _ghost(sid: String, sd: int) -> int:
+	match sid:
+		"quartz": return load("res://scripts/astra/quartz_cluster.gd").draws(sd).z
+		"amethyst": return 3
+		"fluorite": return 4
+		"garnet": return 5
+		"calcite": return 6
+		"alexandrite": return 7
+		"emerald":
+			var rng := RandomNumberGenerator.new()
+			rng.seed = sd ^ 0x597c461
+			rng.randf()
+			return 8 if rng.randf() < 0.44 else 9
+		"aquamarine":
+			var rng := RandomNumberGenerator.new()
+			rng.seed = sd ^ 0x4abde23
+			rng.randf()
+			rng.randf()
+			return 10 if rng.randf() < 0.46 else 11
+	return 2
+
 # Absorption of the smoke band and tip in the roughs' growth_zones.
 const ZONES := {
 	"amethyst": [Vector3(2.40, 3.8, 0.70), Vector3(1.41, 2.38, 0.34)],
@@ -181,11 +204,9 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 	if "irid" in keys:
 		mat.set_shader_parameter("film", _film(cut, seed_v, String(keys.irid)))
 	if "phantom" in keys:
-		var style := 2
-		if sid == "quartz": style = load("res://scripts/astra/quartz_cluster.gd").draws(seed_v).z
-		if sid == "fluorite": style = 4
-		if sid == "amethyst": style = 3
-		mat.set_shader_parameter("ghost_style", style)
+		mat.set_shader_parameter("ghost_style", _ghost(sid, seed_v))
+		var deposit := "emerald_garden" if sid in ["emerald", "aquamarine"] else "garnet_growth"
+		mat.set_shader_parameter("relic_map", load("res://assets/astra/%s.png" % deposit))
 	mat.set_shader_parameter("inner_axes", turn * FRAME)
 	mat.set_shader_parameter("inner_origin", Vector4(centre.x, centre.y, centre.z, 1.0 / maxf(size, 0.0001)))
 	mat.set_shader_parameter("has_plume", "horsetail" in keys)

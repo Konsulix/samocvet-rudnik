@@ -251,6 +251,69 @@ vec3 polished_film(vec3 light, vec3 p, float cosine, vec3 reflection) {
 #ifdef GEM_PHANTOM
 uniform int ghost_style;
 
+uniform sampler2D relic_map : repeat_enable, filter_linear_mipmap;
+
+// Older habits: amber dodecahedron, cleavage rhomb, truncated pinacoid
+// and the flat terminations of beryl. Two oblique walls separate on tilt.
+vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
+	bool amber = ghost_style==5;
+	bool spar = ghost_style==6;
+	bool twin = ghost_style==7;
+	bool meadow = ghost_style==8;
+	bool aqua = ghost_style>=10;
+	for (int i=0; i<2; i++) {
+		float side = i==0 ? -1.0 : 1.0;
+		vec3 n = vec3(0.13*side,0.12,1);
+		float den = dot(d,n);
+		if (abs(den)<0.08) continue;
+		float t = (side*0.104-dot(p,n))/den;
+		vec3 q = p+d*clamp(t,0.0,reach);
+		float mask = visibility*smoothstep(0.0,0.045,min(t,reach-t))*smoothstep(0.08,0.39,abs(den));
+		if (mask<=0.0) continue;
+		vec4 grain = textureLod(relic_map,q.xy*0.83+fract(seed)+side*0.24,1.3);
+		vec4 dust = textureLod(relic_map,q.xy*2.35-side*0.13,0.9);
+		float moss = grain.b+0.29*grain.a+0.29*dust.b;
+		float x = abs(q.x+side*0.033);
+		float y = q.y;
+		float gap;
+		float ridge;
+		float coating;
+		vec3 mineral;
+		if (amber) {
+			vec2 a = abs(vec2(q.x+0.21*y,y-0.21*q.x));
+			float r = max(max(a.x,a.y),0.73*(a.x+a.y));
+			gap = 0.365+0.039*side-r;
+			float seam = min(abs(a.x-a.y*0.38),abs(a.y-a.x*0.38));
+			ridge = min(abs(gap),seam+0.035);
+			coating = 0.19+0.29*moss+0.19*smoothstep(0.10,0.43,0.48-r);
+			mineral = mix(vec3(0.31,0.022,0.002),vec3(1.13,0.29,0.016),
+				clamp(0.83-1.6*r+0.46*grain.r+0.13*sign(a.x-a.y)+d.x*0.4,0.0,1.0));
+		} else if (spar) {
+			vec2 a = abs(vec2(q.x-0.57*y,y+0.09*q.x));
+			gap = min(0.32-a.x,0.37-a.y);
+			ridge = min(abs(gap),abs(gap-0.075)+0.027);
+			coating = 0.10+0.29*moss;
+			mineral = mix(vec3(0.33,0.19,0.029),vec3(0.82,1.0,0.53),dust.r);
+		} else {
+			float width = aqua ? 0.38+0.081*side : 0.431;
+			float top = (aqua ? 0.13+0.157*side : 0.25)+0.09*q.z;
+			float below = top-y-max(0.0,x-(twin ? 0.23 : 0.33))*(twin ? 1.16 : 0.39);
+			gap = min(below,width-x);
+			ridge = min(abs(below),abs(width-x)+0.022);
+			mask *= (1.0-smoothstep(0.52,0.88,below+0.21*(0.6-moss)));
+			coating = smoothstep(0.18,0.76,moss)*(meadow ? 0.87 : 0.21);
+			coating += (1.0-smoothstep(0.0,0.14,below-0.062*moss))*0.41;
+			mineral = meadow ? vec3(0.021,0.084,0.006)*(0.16+1.24*grain.r+1.1*(1.0-smoothstep(0.0,0.082,below))) :
+				(ghost_style==10 ? vec3(0.081,0.55,0.23) : vec3(0.52,0.87,0.79));
+		}
+		float rim = 1.0-smoothstep(0.001,0.047,ridge);
+		mask *= smoothstep(-0.02,0.019,gap+0.028*(dust.b-0.4));
+		vec3 lit = mineral*(0.17+0.52*grain.r+0.38*dust.r+0.59*rim)+light*(meadow ? 0.13 : 0.37);
+		light = mix(light,lit,mask*min(0.93,coating+0.56*rim)*(0.61+0.27*side));
+	}
+	return light;
+}
+
 // Two faces of a buried prism roof. Intersect both sloping sheets,
 // fading the mineral deposit down the flanks and picking out the arris.
 vec3 buried_cap(vec3 light, vec3 p, vec3 d, float reach, float visibility, float width, float top) {
@@ -316,7 +379,8 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	if (ghost_style==3 || ghost_style==0) {
 		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
 	}
-	light = buried_cap(light,old,look,reach,visible,0.45,0.46);
+	if (ghost_style>=5) light = relic_walls(light,old,look,reach,visible);
+	else light = buried_cap(light,old,look,reach,visible,0.45,0.46);
 #endif
 #ifdef GEM_ANOMALY
 	float phase;
