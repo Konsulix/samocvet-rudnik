@@ -17,13 +17,13 @@ const FORM_KEY := ["","","","","",Atypical.KEY,"","scepter","floater"]
 const PALETTE := ["emerald_taiga","emerald_fir","emerald_meadow","emerald_velvet"]
 const MATRIX := ["mica_schist","phlogopite_schist","calcite_shale"]
 # Indices are also used by the optical shader. One clear window per leading beryl.
-const INTERIOR := ["","trapiche",Loom.KEY,"emerald_tide","emerald_dawn",
+const INTERIOR := ["","trapiche",Loom.KEY,"emerald_tide","hidden_horizon",
         "phantom",Dendrite.KEY,Iris.KEY,Rutile.KEY,"enhydro","anomaly"]
 const LABEL := {
     "emerald_taiga":"Taiga green", "emerald_fir":"Blue fir",
     "emerald_meadow":"Chrome meadow", "emerald_velvet":"Velvet chrome",
     "trapiche":"Trapiche star",
-    Loom.KEY:Loom.LABEL, "emerald_tide":"Stone tide", "emerald_dawn":"Captive dawn",
+    Loom.KEY:Loom.LABEL, "emerald_tide":"Stone tide", "hidden_horizon":"Hidden horizon",
     "emerald_mica":"Mica books", "calcite":"Calcite", "pyrite":"Pyrite",
     "atypical":Atypical.LABEL, "scepter":"Scepter", "floater":"Floater",
     "phantom":"Phantom", "inkspots":Dendrite.LABEL, "iris_veil":Iris.LABEL,

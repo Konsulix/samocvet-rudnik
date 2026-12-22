@@ -119,7 +119,7 @@ vec3 stone_tide(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
 // An impossible succession of backlit mountain ridges on thin dark
 // fractures. Each one crosses the ray at a different depth. The horizon
 // stays level when the stone rolls and the light moves behind the ridges.
-vec3 captive_dawn(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
+vec3 hidden_horizon(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
                   float h,float seed,float lod) {
     vec3 p=rotate_by(spin,origin);
     vec3 d=rotate_by(spin,ray);
@@ -127,8 +127,8 @@ vec3 captive_dawn(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
     zenith=normalize(zenith+vec3(0.00001));
     vec3 side=cross(zenith,vec3(0,0,1));
     float clock=TIME*0.39+phase;
-    float level=0.153+0.17*sin(clock*0.78);
-    float source=0.57*sin(clock+1.6*seed);
+    float level=0.242+0.12*sin(clock*0.78);
+    float source=0.46*sin(clock+1.6*seed);
     float size=clamp(h*0.91,0.84,1.35);
     for (int i=0;i<5;i++) {
         float j=float(i);
@@ -142,27 +142,31 @@ vec3 captive_dawn(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
         if (window<=0.0) continue;
         float x=l*(1.17-0.095*j)+seed*5.3-j*2.7;
         vec4 ridge=textureLod(jardin,vec2(x*0.61,0.205*j),lod);
-        float peak=0.34-j*0.158+0.152*sin(x*3.51+1.24*sin(x*2.36));
-        peak+=0.42*(ridge.b-0.5)+0.091*(ridge.g-0.5)+0.025*cos(x*21.4);
+        float peak=0.39-j*0.208+0.143*sin(x*3.51+1.24*sin(x*2.36));
+        peak+=0.32*(ridge.b-0.5)+0.062*(ridge.g-0.5)+0.025*cos(x*21.4);
         float gap=xy.y-peak;
         float lit=exp2(-3.9*abs(l-source))*exp2(-3.6*abs(gap-level));
         vec3 color;
         float alpha;
         if (i==0) {
-            float sun=exp2(-4.3*length(vec2((l-source)*0.79,xy.y-level-0.093)));
+            float dist=length(vec2(l-source,(xy.y-level-0.093)*size));
+            float sun=exp2(-4.0*dist);
+            float disk=1.0-smoothstep(0.073,0.108,dist);
             float raylet=1.0+0.26*sin(34.0*l+17.0*xy.y+3.74*fog.b-clock);
-            color=vec3(0.21,0.44,0.24)*fog.b+vec3(4.16,1.32,0.22)*sun*raylet;
-            alpha=0.54+0.32*sun;
+            color=vec3(0.18,0.52,0.56)*fog.b+vec3(4.6,1.26,0.29)*sun*raylet;
+            color+=vec3(3.2,2.4,1.26)*disk;
+            alpha=0.53+0.44*sun;
         } else {
             float rock=1.0-smoothstep(-0.011,0.025,gap);
-            float edge=1.0-smoothstep(0.001,0.031,abs(gap));
-            float mist=exp2(-12.0*abs(gap))*(0.29+0.48*fog.b);
-            vec3 shade=mix(vec3(0.33,0.162,0.032),vec3(0.004,0.018,0.013),j*0.25);
-            color=shade*(0.43+0.97*fog.b)+vec3(1.0,0.41,0.13)*(0.069+lit*1.52)*(mist+0.61*edge);
-            color+=vec3(0.168,0.41,0.29)*(0.32+fog.a)*mist;
-            alpha=clamp(0.93*rock+0.83*mist+0.21*edge,0.0,1.0);
+            float edge=1.0-smoothstep(0.004,0.034,abs(gap));
+            // Cool silhouettes recede into mist. Only the crest catches gold.
+            float mist=exp2(-10.0*abs(gap))*(0.36+0.46*fog.b);
+            vec3 shade=mix(vec3(0.063,0.32,0.39),vec3(0.003,0.021,0.035),(j-1.0)/3.0);
+            color=shade*(0.53+0.67*fog.b)+vec3(0.32,0.78,0.73)*mist;
+            color+=vec3(1.34,0.68,0.21)*(0.29+1.57*lit)*edge;
+            alpha=clamp(0.94*rock+0.80*mist+0.58*edge,0.0,1.0);
         }
-        body=mix(body,color*exp2(-dye*t*0.29),alpha*window*segment(t,reach));
+        body=mix(body,color*exp2(-dye*t*0.21),alpha*window*segment(t,reach));
     }
     return body;
 }
@@ -217,7 +221,7 @@ vec3 garden_gene(vec3 body,vec3 p,vec3 ray,float reach,float h,vec3 dye,float se
         return mix(body,wire.rgb,wire.a);
     }
     if (heart==3) return stone_tide(body,p,ray,reach,dye,h,seed,lod);
-    if (heart==4) return captive_dawn(body,p,ray,reach,dye,h,seed,lod);
+    if (heart==4) return hidden_horizon(body,p,ray,reach,dye,h,seed,lod);
     if (heart==5) return phantom_prism(body,p,ray,reach,h,dye,seed,lod);
     if (heart==6) {
         vec4 tree=dendrite(start,ray,reach,beryl_side,h*2.0,pixel);
