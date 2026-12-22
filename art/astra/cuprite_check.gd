@@ -147,6 +147,7 @@ func _census(total: int) -> void:
         for key in genes.keys()+[shape,kind]:
             count[key] = count.get(key,0)+1
         distribution[genes.size()] = distribution.get(genes.size(),0)+1
+        print("PALETTE ",sd,",",Q.Plan.TONES[plan.tone],",",int(plan.limonite))
         print("ROW ",sd,",",shape,",",kind,",",",".join(genes.keys()))
     for key in count:
         print("FREQUENCY ",key," ",count[key]," ",snappedf(100.0*count[key]/total,0.001))
@@ -162,6 +163,8 @@ func _inspect(sd: int, obj: Node3D, ms: float, measure: bool) -> void:
     check(sd,badges.keys()==rolled.keys() and badges.keys()==grown.keys(),"gene mismatch")
     check(sd,badges.size()<=5,"chip count")
     var plan := Q.Plan.new(sd,true,true)
+    check(sd,obj.get_meta("composition")==Q.Plan.NAMES[plan.habit],"layout")
+    check(sd,obj.get_meta("limonite")==plan.limonite,"limonite metadata")
     check(sd,obj.get_meta("palette")==Q.Plan.TONES[plan.tone],"colour")
     check(sd,obj.get_meta("astra_palette")==Q.Plan.LABELS[plan.tone],"colour label")
     for key in Q.Plan.TONES+["limonite","cuprite_halls","cuprite_tide","cuprite_chalcotrichite"]:
@@ -174,6 +177,13 @@ func _inspect(sd: int, obj: Node3D, ms: float, measure: bool) -> void:
         check(sd,obj.has_node("Tufts") and obj.get_meta("tuft_style")=="needles-rust","tuft geometry")
     check(sd,share==Q.rock_share(sd),"rock share")
     var n: MeshInstance3D = obj.get_node("Ironstone")
+    var crystal: MeshInstance3D = obj.get_node("Cuprite")
+    var mat_body: ShaderMaterial = crystal.mesh.surface_get_material(0)
+    check(sd,mat_body.get_shader_parameter("variety")==plan.tone,"body colour")
+    check(sd,mat_body.get_shader_parameter("limonite")==plan.limonite,"body stain")
+    var effects := {"tide":"living_tide","halls":"malachite_mirage","casket":"cuprite_casket","zoned":"zoned"}
+    for option: String in effects:
+        check(sd,mat_body.get_shader_parameter(option)==badges.has(effects[option]),option)
     var rock_mat: ShaderMaterial = n.mesh.surface_get_material(0)
     check(sd,rock_mat.get_shader_parameter("limonite")==plan.limonite,"rock stain")
     check(sd,n.has_meta("base") and mass.rock>0 and mass.min>0 and mass.span>0,"mass")

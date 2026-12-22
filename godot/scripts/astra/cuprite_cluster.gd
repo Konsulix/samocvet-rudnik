@@ -75,7 +75,10 @@ func _init(sd: int, traits: Plan, share: Dictionary, integ: int) -> void:
     if integ<88:
         var count := 2 if integ>=70 else (3 if integ>=50 else 5)
         for i in mini(gems.size(),count):
-            gems[i].strike(integ,hand if i%2==0 else -hand,1.0-0.085*i)
+            var strength := 1.0-0.085*i
+            # A sector is much thinner than the original solid octahedron.
+            if plan.habit==Habit.CASKET and i>0: strength *= 0.53
+            gems[i].strike(integ,hand if i%2==0 else -hand,strength)
     _skirt(sd)
 
 func _f(a: float,b: float) -> float:
@@ -216,7 +219,7 @@ func _casket() -> void:
     # Bound the swept volume, including the offset toward the top.
     var clearance := throat*post.x*0.7071-0.042
     core.extent *= minf(1.,clearance/(core.extent[core.extent.max_axis_index()]*1.011))
-    var limit := _f(1.09,1.21)
+    var limit := _f(1.18,1.27)
     for sign_v: Vector2 in [Vector2(1,1),Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1)]:
         var wall := _add(origin,cage,radius,limit)
         wall.extent = post
@@ -226,6 +229,12 @@ func _casket() -> void:
         wall.shape.cut(inward,-throat)
         wall.shape.cut(inward+Vector3.BACK*0.61,-throat+0.082)
         wall.shape.cut(inward+Vector3.FORWARD*0.42,-throat+0.09)
+        # Truncate the ridges with paired {110} facets. Keep a sliver of
+        # {001} at the mouth, wider on the lower lip.
+        wall.shape.cut(Vector3(sign_v.x,0,1),1.01)
+        wall.shape.cut(Vector3(0,sign_v.y,1),1.03)
+        wall.shape.cut(Vector3.BACK,0.31+0.038*sign_v.y)
+        wall.shape.cut(-inward,limit-0.075)
     _root(0.36,0.02,0.327,0.37,_angle(),1.35)
     _root(-0.284,0.057,0.289,0.4,_angle(),1.087)
 
