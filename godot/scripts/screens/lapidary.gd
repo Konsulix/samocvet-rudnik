@@ -172,6 +172,14 @@ var _mark := 0.0
 var _zone_c := 0.5
 var _zone_w := 0.2
 var _speed := 1.0
+## (22.12, the user: a cut with no clock is no task) the stone heats on the wheel: the needle's passes are numbered.
+## The first finds the whole zone, each next a narrower one; after HEAT_PASSES the stone overheats and chips by itself.
+## It cools between facets, never by turning to another. The first gem ever cut is spared (_hot).
+const HEAT_PASSES := 3.0
+const HEAT_ZONE := 0.35           # how much of the zone the heat takes in the end
+var _heat := 0.0
+var _hot := true
+var _heat_hold := -1.0
 var _busy := false
 var _over := false
 var _press := Vector2.ZERO
@@ -946,6 +954,7 @@ func _start_group(g: int) -> void:
 		return
 	_g = g
 	_left = range((_groups[g][1] as Array).size())
+	if g == 1: _coach_heat.call_deferred()
 	if g == 2: _coach_swipe.call_deferred()
 	_cur = _nearest(_left)
 	_aim()
@@ -1086,6 +1095,21 @@ func _water_mat(mode: int) -> ShaderMaterial:
 	m.set_shader_parameter("mode", mode)
 	return m
 
+## the zone as it is now: the hotter the stone, the narrower
+func _zone() -> float:
+	return _zone_w * (1.0 - HEAT_ZONE * smoothstep(0.5, 0.97, _heat))
+
+func _warm(dt: float) -> void:
+	if _busy or _over or _choosing:
+		_heat = move_toward(_heat, 0.0, dt * 2.6)
+	elif _hot and not Coach.up(self):
+		var was := _heat
+		_heat += dt * _speed / HEAT_PASSES
+		if was < 0.667 and _heat >= 0.667: Sfx.buzz(15)
+		if _heat >= 1.0: _hit(true)
+	if _heat_hold >= 0.0: _heat = _heat_hold
+	_mat.set_shader_parameter("heat", _heat)
+
 func _process(dt: float) -> void:
 	_t += dt * _speed
 	var u := fmod(_t, 2.0)
@@ -1109,6 +1133,7 @@ func _process(dt: float) -> void:
 	if _hand: _drive_hand()
 	_drip(dt)
 	_stroke(dt)
+	_warm(dt)
 	if _swarf: _swarf.step(dt,_crank_v*R_OUT,_cam.global_position)
 	_track_cut()
 	# the painted disc turning: its glints and the slurry the stone leaves (lap_disc_fx)
@@ -1155,7 +1180,7 @@ func _process(dt: float) -> void:
 		_auto_t += dt
 		if _auto_t > 0.9 and _left.size() > 1 and _rng.randf() < 0.004:
 			_swipe(1)
-		var d := absf(_mark - _zone_c) / (_zone_w * 0.5)
+		var d := absf(_mark - _zone_c) / (_zone() * 0.5)
 		if _auto_t > 0.6 and absf(d - _auto_at) < 0.08: _hit()
 
 ## the ghost hand on the crank: its grip goes round with the handle; the wrist leans into the stroke (pressing on the
@@ -1315,11 +1340,11 @@ func _extent(n: Vector3, limit: float) -> float:
 	for p in _points: limit = maxf(limit, n.dot(p))
 	return limit
 
-func _hit() -> void:
+func _hit(burnt := false) -> void:
 	if _busy or _over: return
 	_busy = true
 	_auto_t = 0.0
-	var d := absf(_mark - _zone_c) / (_zone_w * 0.5)
+	var d := 9.0 if burnt else absf(_mark - _zone_c) / (_zone() * 0.5)
 	var score: float
 	var deep := 0.0
 	var chip := false
@@ -1385,7 +1410,7 @@ func _hit() -> void:
 	_wet = minf(1.0, _wet + 0.22)
 	_bar_flash = 1.0
 	_bar_col = Color("#ffd36a") if score >= 1.0 else (Color("#9ff0a8") if not chip else Color("#ff7a5c"))
-	_pop("Perfect" if score == 1.0 else ("Chip" if chip else "Good"), _bar_col)
+	_pop("Perfect" if score == 1.0 else (("Overheated" if burnt else "Chip") if chip else "Good"), _bar_col)
 	if _chips_c: _chips_c.queue_redraw()
 	_last_dir = _facing(_g, _cur)
 	_done_n += 1
@@ -1552,6 +1577,7 @@ func _inset(bg: Color, rim: Color, radius: int, width := 1) -> StyleBoxFlat:
 const ARC := 0.96
 const GREEN := Color("#4bd99e")
 const GOLD := Color("#ffda72")
+const HOT := Color("#ff7a3c")
 
 func _draw_bar() -> void:
 	if _over: return
@@ -1569,12 +1595,23 @@ func _draw_dial(mark: float) -> void:
 	var lo := _dial_angle(0)
 	var hi := _dial_angle(1)
 	var angle := _dial_angle(_zone_c)
-	var half := _zone_w*ARC
+	var half := _zone()*ARC
 	# Black enamel, a double bezel and the inner division marks.
 	for band in [[0, 37, "#291909"], [0, 34, "#ae7541"], [0, 31, "#e4c28a"],
 			[0, 29, "#0b1115"], [-11, 1, "#765333"], [12, 1, "#765333"]]:
 		_bar.draw_arc(c, r+float(band[0]), lo-0.037, hi+0.037, 104, Color(band[2]), band[1], true)
-	var zone := GREEN.lightened(0.27) if _flow > 0 else GREEN
+	var zone := (GREEN.lightened(0.27) if _flow > 0 else GREEN).lerp(HOT, 0.55 * smoothstep(0.35, 0.95, _heat))
+	# the heat: the dial's black enamel reddens from both ends and closes at the top
+	if _heat > 0.01:
+		var hc := Color("#8a2408").lerp(Color("#ff2a12"), smoothstep(0.5, 0.97, _heat))
+		if _heat > 0.667: hc = hc.lightened(0.16 + 0.16 * sin(Time.get_ticks_msec() * 0.02))
+		var reach := (hi - lo) * 0.5 * minf(_heat, 1.0)
+		for k in 14:   # (its front fades out)
+			var a0 := reach * k / 14.0
+			var a1 := reach * (k + 1) / 14.0
+			var al := 0.8 * smoothstep(0.0, 0.35, 1.0 - (k + 0.5) / 14.0)
+			_bar.draw_arc(c, r, lo + a0, lo + a1, 6, Color(hc, al), 27, false)
+			_bar.draw_arc(c, r, hi - a1, hi - a0, 6, Color(hc, al), 27, false)
 	_bar.draw_arc(c, r, angle-half, angle+half, 36, zone.darkened(0.37), 25, true)
 	_bar.draw_arc(c, r, angle-half, angle+half, 36, zone, 19, true)
 	_bar.draw_arc(c, r+7, angle-half, angle+half, 36, zone.lightened(0.51), 2, true)
@@ -1599,8 +1636,8 @@ func _draw_rule(mark: float) -> void:
 	var h := _bar.size.y
 	var length := h-34.0
 	var y := h-17.0
-	var top := y-length*(_zone_c+_zone_w*0.5)
-	var span := _zone_w*length
+	var top := y-length*(_zone_c+_zone()*0.5)
+	var span := _zone()*length
 	var c := Vector2(22, h*0.5)
 	var glass := _inset(Color("#051a20eb"), Color("#aa7741"), 12)
 	glass.shadow_color = Color("#00000087")
@@ -1613,7 +1650,10 @@ func _draw_rule(mark: float) -> void:
 		_bar.draw_circle(end,2,Color("#ffecc4"))
 		var a := Vector2(22+k*11,16)
 		_bar.draw_line(a,a+Vector2.DOWN*(h-32),GILT,0.8,true)
-	var zone := GREEN.lightened(0.27) if _flow > 0 else GREEN
+	var zone := (GREEN.lightened(0.27) if _flow > 0 else GREEN).lerp(HOT, 0.55 * smoothstep(0.35, 0.95, _heat))
+	if _heat > 0.01:
+		var hc := Color("#ffb347").lerp(Color("#ff3b1f"), smoothstep(0.35, 0.9, _heat))
+		_bar.draw_rect(Rect2(3, y - length * minf(_heat, 1.0), 3, length * minf(_heat, 1.0)), hc)
 	_bar.draw_rect(Rect2(10,top,24,span),zone.darkened(0.27))
 	_bar.draw_rect(Rect2(11,top,22,span),zone)
 	_bar.draw_rect(Rect2(10,top+span*(1-PERFECT)*0.5,24,span*PERFECT),GOLD)
@@ -1797,7 +1837,7 @@ func _hitstop(sec: float) -> void:
 ## the wheel sings lower under the stone pressed to it, and falls silent when the drive stops
 func _hum_turn() -> void:
 	var k := clampf(_crank_v / CRANK_SPEED, 0.0, 1.0)
-	_hum.pitch_scale = lerpf(0.55, 1.0, k) * (1.0 - 0.07 * _pressure)
+	_hum.pitch_scale = lerpf(0.55, 1.0, k) * (1.0 - 0.07 * _pressure) * (1.0 + 0.16 * _heat)
 	if not _hum_out: _hum.volume_db = HUM_DB + linear_to_db(maxf(0.001, smoothstep(0.0, 0.7, k)))
 
 func _hum_start() -> void:
@@ -1977,6 +2017,11 @@ func _coach_tap() -> void:
 	var scale_rect := _bar.get_global_transform() * Rect2(Vector2.ZERO, _bar.size)
 	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", scale_rect.grow(8), 31)
 
+func _coach_heat() -> void:
+	if auto >= 0.0 or not _hot: return
+	var scale_rect := _bar.get_global_transform() * Rect2(Vector2.ZERO, _bar.size)
+	Coach.note(self, "t_lapi_heat", "The wheel heats the stone. Don't wait: every pass the green gets narrower, and an overheated stone chips.", scale_rect.grow(8), 31)
+
 func _coach_swipe() -> void:
 	if auto >= 0.0: return
 	var vs := _root.get_viewport_rect().size
@@ -1989,6 +2034,7 @@ func _grade(q: float) -> String:
 
 func _finish(cracked: bool) -> void:
 	if _over: return
+	if not Coach.off: Save.tell("lapi_first")
 	if not _anim.is_empty():
 		for j in _anim.idx.size():
 			_cuts[_anim.idx[j]][0].w = _anim.to[j]
@@ -2435,6 +2481,13 @@ func _set_mode(choosing: bool) -> void:
 ## Close in on the wheel and begin the cut.
 func _start_cutting() -> void:
 	if not _choosing: return
+	_heat_hold = -1.0
+	_hot = Save.told("lapi_first") or (Save.d.coll as Array).any(func(s: Dictionary) -> bool: return s.has("facets"))
+	for a in OS.get_cmdline_user_args():
+		# (test key lapi_heat=0|1 — off, on; 0.9 — held at that)
+		if a.begins_with("lapi_heat="):
+			_hot = float(a.get_slice("=", 1)) > 0.0
+			if fmod(float(a.get_slice("=", 1)), 1.0) > 0.0: _heat_hold = float(a.get_slice("=", 1))
 	Sfx.play("click")
 	_set_mode(false)
 	_catalog.queue_free()
