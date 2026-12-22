@@ -42,6 +42,7 @@ func _bud(p: Vector3,r: float,t: float,age: float,cube := false) -> void:
 # The stream is independent of the host rock. The same miniature tree
 # can grow from the root of a calcite, or from the arm of a larger tree.
 func tree() -> void:
+    metal.hinge=main.y+0.12
     var planar := habit<0.44
     var gnarled := habit>0.76
     var width := _f(0.081,0.121) if planar else _f(0.103,0.157)
@@ -188,6 +189,7 @@ func _flake(p: Vector3,axes: Basis,r: Vector3,t: float) -> void:
         metal.triangle(tip,p-b,p+a,c*s,col)
 
 func wire() -> void:
+    metal.hinge=main.y+0.19
     var count := rng.randi_range(3,6)
     var angle := hand*_f(0.10,0.59)
     for j in count:
@@ -305,6 +307,7 @@ func crystals(twin: bool) -> void:
 # Hopper growth. Successive offset squares converge on a true aperture.
 # The backs of all six funnel-shaped walls meet on a smaller inner cube.
 func skeleton() -> void:
+    metal.hinge=main.y-0.075
     var frame := Basis.from_euler(Vector3(_f(0.18,0.61),_f(-0.56,0.49),_f(0.27,0.82)*hand))
     var size := Vector3(_f(0.44,0.63),_f(0.49,0.66),_f(0.37,0.51))
     var lens := frame.scaled_local(size)

@@ -16,8 +16,9 @@ var stain: float
 var focus := Vector3.ZERO
 var tip := Vector3.ZERO
 var foot := Vector3.ZERO
-var scar := Vector4.ZERO
+var abrasion := Vector3.ZERO
 var section: ImageTexture
+var hinge := INF
 
 func _init(sd: int) -> void:
     rng.seed = sd ^ 0x7f179a
@@ -201,22 +202,26 @@ func wear(integ: int,sign_v: float,loose: bool) -> void:
     var direction := Vector3(sign_v*0.67,0.53,0.63).normalized()
     var limit := -INF
     for q in positions: limit=maxf(limit,q.dot(direction))
-    var depth := k*0.28
-    scar=Vector4(direction.x,direction.y,direction.z,limit-depth)
+    var plane := limit-k*0.237
     for j in range(0,positions.size(),3):
         var old := (positions[j+2]-positions[j]).cross(positions[j+1]-positions[j]).normalized()
         for i in range(j,j+3):
             var p := positions[i]
             var free := 1.0 if loose else smoothstep(0.0,0.48,p.y)
-            var d := maxf(0,p.dot(direction)-scar.w)
+            var d := maxf(0,p.dot(direction)-plane)
             var fall := maxf(0.0,p.y-mark.y*0.71)
             var edge := 1.0-smoothstep(0.04,0.24,absf(p.x-mark.x+sign_v*0.31*(p.y-mark.y)))
             var scuff := maxf(smoothstep(0.0,0.16,d),edge*smoothstep(-0.15,0.45,p.z)*k)
             var c := tints[i]
-            c.a = free*scuff
+            c.a = free*scuff*0.77
             tints[i] = c
-            p-=free*direction*(0.78*d+0.038*scuff)
-            if not loose:
+            if is_finite(hinge):
+                # All the points of a long hollow edge and its small
+                # attached buds must undergo exactly the same shear.
+                p+=Vector3(sign_v*0.36,-0.23,-0.16)*k*maxf(0,p.y-hinge)
+            else:
+                p-=free*direction*(0.64*d+0.027*scuff)
+            if not loose and not is_finite(hinge):
                 p.x+=sign_v*k*0.41*fall*fall*free
                 p.z-=0.18*fall*fall*k*free
                 p.y-=0.24*k*fall*fall*free
@@ -277,7 +282,9 @@ func upload(parent: Node3D,field: Field,pick: Dictionary,center: Vector3,integ: 
     field.bind(mat)
     mat.set_shader_parameter("etch",load("res://assets/astra/gold_etch.png"))
     if section: mat.set_shader_parameter("section",section)
-    mat.set_shader_parameter("surface",Vector4(rough,stain,phase,clampf((88.0-integ)*0.014,0,1)))
+    var wear_k := 0.0 if integ>=88 else (0.28 if integ>=70 else (0.59 if integ>=50 else 0.95))
+    mat.set_shader_parameter("surface",Vector4(rough,stain,phase,wear_k))
+    if wear_k>0: mat.set_shader_parameter("abrasion",abrasion)
     mat.set_shader_parameter("variety",["","nativecu_bloom","nativecu_liver"].find(pick.variety))
     mat.set_shader_parameter("magic",["","nativecu_tide","nativecu_forge","nativecu_mirage"].find(pick.magic))
     mat.set_shader_parameter("irid_area",pick.film)

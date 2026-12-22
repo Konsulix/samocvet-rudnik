@@ -153,6 +153,10 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     var sites := Sites.new(seed_v,bed,metal)
     var guest := Guest.new(seed_v,sites,pick.guest,growth.hand,integ)
     var layer := Deposit.new(seed_v,sites,pick.late,DEPOSITS,growth.hand)
+    if integ<88:
+        var rub := sites.mark(metal.focus.lerp(metal.tip,0.22),sites.ore)
+        if not rub.is_empty(): metal.abrasion=rub[0]
+        sites.used.clear()
     var marks := sites.labels(pick,guest.pin,layer.pin)
     var rock := bed.rock.positions if bed else PackedVector3Array()
     var field := Field.new(metal.positions,rock,guest.gems.positions+layer.grains.positions)

@@ -10,6 +10,7 @@ uniform sampler3D surrounds : filter_linear, repeat_disable;
 uniform vec3 volume_origin;
 uniform float volume_scale;
 uniform vec4 surface; // roughness, oxidation, seed phase, damage
+uniform vec3 abrasion;
 uniform vec4 deposition;
 uniform int variety;
 uniform int magic;
@@ -118,14 +119,41 @@ void fragment() {
     float wear = 0.56*COLOR.r+0.44*surface.x;
     float rough = clamp(0.038+0.44*wear+0.37*pits+0.13*(cloud.b-0.5),0.07,0.89);
     float scuff = COLOR.a;
+    float scratch = 0.;
+    float gouge = 0.;
     vec2 scrape = vec2(q.x+q.y*0.47,q.y-q.x*0.47);
     if (cut || surface.w>0.) {
         vec4 grit = texture(etch,scrape*vec2(0.37,8.34));
-        scuff = smoothstep(0.07,0.78,scuff+surface.w*(0.6*grit.b-0.29));
+        scuff = smoothstep(0.046,0.94,scuff+surface.w*(0.59*grit.b-0.29));
         if (cut) {
             rough = 0.13+0.14*grit.b+0.21*scuff;
             slope = 0.082*slope+0.11*(grit.rgb-0.5);
         }
+    }
+    if (surface.w>0.) {
+        // A pick skids along the ridge, stripping flakes from the crust.
+        // One lip reflects the lamp while the opposite lip stays dark.
+        vec3 delta = site-abrasion;
+        vec2 u = normalize(vec2(0.81*cos(seed+0.4),0.58));
+        vec2 v = vec2(-u.y,u.x);
+        float along = dot(delta.xy,u)+0.25*delta.z;
+        float across = dot(delta.xy,v)+0.11*delta.z+0.018*(grain.b-0.5)+0.13*along*along;
+        float spread = 0.138+0.87*surface.w;
+        vec2 pos = vec2(along,across)/spread;
+        float length_k = length(vec3(pos.x*1.83,pos.y*4.85,delta.z*1.82));
+        float value = 1.-smoothstep(0.49,0.98,length_k+0.54*(dust.b-0.5)+0.72*(grain.b-0.5));
+        float order = pos.y+0.012*sin(seed*2.7+pos.x*4.4);
+        float hair = abs(fract(39.1*order+0.18*pos.x+0.078*dust.r)-0.5);
+        float dent = order+0.031*pos.x;
+        float furrow = strip(dent,0.016,0.013)+0.58*strip(order+0.081-0.09*pos.x,0.009,0.008);
+        float lip = max(strip(dent+0.026,0.009,0.009),strip(dent-0.024,0.006,0.006));
+        lip += 0.41*smoothstep(0.24,0.49,hair)*(1.-smoothstep(0.26,0.68,fwidth(order)*39.1));
+        float scars = max(0.,value*(0.36+0.87*surface.w)*(0.64+0.59*grain.b));
+        scuff = max(scuff,clamp(scars*(0.56+0.55*lip),0.,1.));
+        scratch = value*lip*(0.62+0.42*dust.b);
+        gouge = value*furrow*(0.45+0.68*surface.w);
+        slope += (scratch-gouge)*vec3(v,0.)*0.72;
+        rough = mix(rough,0.32+0.21*dust.b,scuff*0.78);
     }
     float etching = UV.x*14.0;
     float resolve = 1.-smoothstep(0.21,0.61,fwidth(etching));
@@ -182,7 +210,7 @@ void fragment() {
         green *= 0.12;
     }
     vec3 copper = mix(vec3(0.926,0.326,0.211),vec3(0.475,0.103,0.073),tarnish);
-    copper = mix(copper,vec3(1.0,0.454,0.35),scuff*0.87);
+    copper = mix(copper,vec3(0.986,0.401,0.268),scuff*0.87);
     vec3 f = mix(copper,vec3(1.,0.906,0.84),0.78*grazing);
     vec3 metal = f*incident;
     metal += vec3(0.042,0.018,0.012)*(0.61+0.48*n.y);
@@ -204,6 +232,10 @@ void fragment() {
         ground += 0.18*strip(agate-0.489,0.016,0.009);
         metal = mix(metal,ground*(0.26+sun)*glaze+0.061*incident,ivory);
         metal += vec3(0.24,0.097,0.058)*strip(seam-0.525,0.024,0.018);
+    }
+    if (surface.w>0.) {
+        metal = mix(metal,0.079+metal/(1.+0.59*metal),0.64*scuff);
+        metal = metal*(1.-0.62*gouge)+vec3(0.52,0.221,0.155)*scratch;
     }
     if (irid_area>0.) {
         metal += peacock(distance_to_drop,q,cloud,cosine,seed,incident)*(1.-0.75*green);
