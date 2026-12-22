@@ -169,6 +169,43 @@ func _shadows(outlines: Array) -> PackedVector3Array:
             b=c
     return shadow
 
+# A sunlit ridge gives the pilot a second option when the stems are
+# crowded. Leave just one edge clear of crowns. The flight bridge still
+# chooses its own approach and checks every obstacle after growth.
+func _ledge(all: PackedVector3Array,rows: Array,slot: Dictionary) -> Vector3:
+    if slot.is_empty() or rows.size()<14 or not Survey.enabled or not Survey.crowns: return Vector3.ZERO
+    var survey := Survey.new()
+    survey.index([bed.rock.positions,all])
+    var box: AABB = survey.boxes[0]
+    for b in survey.boxes: box=box.merge(b)
+    var width := box.get_longest_axis_size()
+    var choices := []
+    for side in 40:
+        var a := TAU*(side%20)/20.0
+        var n := Vector3(sin(a),0.86 if side<20 else 0.46,cos(a)).normalized()
+        var p := survey.support(0,bed.rock.positions.size(),n)
+        # Prefer the same shoulder as the companion reserve, leaving
+        # the opposite side free for the flowers and fronds.
+        var score: float = p.z*0.32+p.y*0.41-0.65*p.distance_to(slot.pos)
+        choices.append([score,p,n])
+    choices.sort_custom(func(a: Array,b: Array) -> bool: return a[0]>b[0])
+    # The bridge can retry with a smaller wingspan on a tight base.
+    for room: float in [width*0.143,width*0.112]:
+        for place: Array in choices:
+            var p: Vector3 = place[1]
+            if not survey.clear(p,place[2],room): continue
+            var losses := 0
+            var center := Vector2(p.x,p.z)
+            for row: Array in rows:
+                if Vector2(row[0].x,row[0].z).distance_to(center)<room+0.026: losses+=1
+            if losses<rows.size()*0.22: return Vector3(p.x,p.z,room)
+    return Vector3.ZERO
+
+func _disk(at: Vector2,radius: float) -> PackedVector2Array:
+    var disk := PackedVector2Array()
+    for k in 24: disk.append(at+Vector2.from_angle(k*TAU/24.)*radius*1.012)
+    return disk
+
 # Drop a jittered grid onto the uppermost wall-rock triangles. Mask every
 # overhang using the shared exact disk query, then reserve a future guest.
 func life(root: Node3D,guest: Batch,coating: Batch) -> void:
@@ -211,12 +248,11 @@ func life(root: Node3D,guest: Batch,coating: Batch) -> void:
         slot={pos=row[0],normal=n,size=size}
         reach=span*size
     root.set_meta("companion_slot",slot)
+    var ledge := _ledge(all,measured,slot)
+    var center := Vector2(ledge.x,ledge.y)
     if Survey.crowns:
-        if not slot.is_empty():
-            var disk := PackedVector2Array()
-            for k in 24:
-                disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(k*TAU/24.)*reach*1.012)
-            contours.append(disk)
+        if not slot.is_empty(): contours.append(_disk(Vector2(slot.pos.x,slot.pos.z),reach))
+        if ledge.z>0: contours.append(_disk(center,ledge.z))
         root.set_meta("life_field",{outlines=contours})
     var sparse := []
     var dense := []
@@ -225,6 +261,7 @@ func life(root: Node3D,guest: Batch,coating: Batch) -> void:
         var p: Vector3 = row[0]
         var offset: Vector3 = p-slot.pos
         var r := minf(row[2],Vector2(offset.x,offset.z).length()-reach)
+        if ledge.z>0: r=minf(r,Vector2(p.x,p.z).distance_to(center)-ledge.z)
         if r<=0.006: continue
         var rank: float = r*2.6+0.41*row[1].y+0.37*p.z+rng.randf()*0.22
         choices.append(Vector2(rank,dense.size()))
