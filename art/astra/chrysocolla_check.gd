@@ -1,0 +1,141 @@
+## --headless --path godot -s <absolute path> -- 1-48 [all] [topology] [repeat]
+## Render arrays are read by this diagnostic after build, never by the builder.
+extends SceneTree
+
+var species: GDScript
+var errors := 0
+var min_spots := 999
+var min_area := 9999
+var max_tris := 0
+var slow := 0.0
+var count := 0
+var args := OS.get_cmdline_user_args()
+var current := 0
+var grade := 100
+const K := 64.0
+
+func check(ok: bool, message: String) -> void:
+    if ok: return
+    print("FAILED ",current,"/",grade," ",message)
+    errors+=1
+
+func volume(verts: PackedVector3Array) -> float:
+    var six := 0.0
+    var edges := {}
+    var unique := {}
+    var topology := args.has("topology")
+    for i in range(0,verts.size(),3):
+        var a := verts[i]
+        var b := verts[i+1]
+        var c := verts[i+2]
+        six += a.dot(b.cross(c))
+        if not topology: continue
+        for p in [a,b,c]:
+            if not unique.has(p): unique[p]=unique.size()
+        for j in 3:
+            var x: int = unique[verts[i+j]]
+            var y: int = unique[verts[i+(j+1)%3]]
+            if not edges.erase((x<<32)|y):
+                edges[(y<<32)|x] = true
+    if topology: check(edges.is_empty(),"open edges %d"%edges.size())
+    return absf(six)/6.0
+
+func inspect() -> float:
+    var t := Time.get_ticks_usec()
+    var root := species.call("build",current,{integ=grade}) as Node3D
+    var elapsed := (Time.get_ticks_usec()-t)*0.001
+    slow = maxf(slow,elapsed)
+    var chips: Dictionary = species.call("genes",current)
+    var built: Dictionary = root.get_meta("astra_genes")
+    check(chips==built and chips.keys()==built.keys(),"catalogue mismatch")
+    var grown: Dictionary = root.get_meta("grown")
+    check(grown.size()==built.size(),"badge count")
+    for id in chips:
+        check(grown.has(id) and not grown[id].is_empty(),"missing target "+id)
+        for pin: Array in grown.get(id,[]):
+            check(pin[0].is_finite() and pin[1].is_normalized(),"invalid target "+id)
+    check(root.get_meta("rock_share")==species.call("rock_share",current),"rock share")
+    var mass: Dictionary = root.get_meta("mass")
+    var tris := 0
+    var rock_volume := 0.0
+    var ore_volume := 0.0
+    var minerals := PackedVector3Array()
+    var rock := PackedVector3Array()
+    var signature := []
+    for mi in root.get_children():
+        if not mi is MeshInstance3D: continue
+        var arr: Array = mi.mesh.surface_get_arrays(0)
+        var points: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+        tris += points.size()/3
+        var v := volume(points)
+        check(is_finite(v) and v>0.0,"nonpositive volume "+mi.name)
+        if mi.has_meta("base"):
+            rock_volume += v
+            rock.append_array(points)
+        else:
+            ore_volume += v
+            minerals.append_array(points)
+        if args.has("repeat"):
+            signature.append(hash(points))
+            for n: Vector3 in arr[Mesh.ARRAY_NORMAL]:
+                if not n.is_finite() or absf(n.length_squared()-1)>0.002:
+                    check(false,"invalid normals "+mi.name)
+                    break
+    check(absf(rock_volume-mass.rock)<0.00005 and absf(ore_volume-mass.min)<0.00005,"incorrect volume")
+    check(mass.span>0 and tris<200000,"size or triangle budget")
+    max_tris = maxi(tris,max_tris)
+    var spots: Array = root.get_meta("life_spots")
+    var area: Array = root.get_meta("life_area")
+    min_spots = mini(min_spots,spots.size())
+    min_area = mini(min_area,area.size())
+    check(not spots.is_empty() and not area.is_empty(),"no plants")
+    var slot: Dictionary = root.get_meta("companion_slot",{})
+    check(slot.get("size",0.0)>0.0,"no companion slot")
+    if args.has("geometry"):
+        var stone := TriangleMesh.new()
+        var host := TriangleMesh.new()
+        stone.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*minerals)
+        host.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*rock)
+        var sites := spots+area
+        if not slot.is_empty(): sites.append([slot.pos,slot.normal,slot.size])
+        for item: Array in sites:
+            var p: Vector3 = K*item[0]
+            var hit := host.intersect_segment(p+Vector3.UP*K*4,p-Vector3.UP*K*4)
+            if hit.is_empty() or p.distance_to(hit.position)>0.00012*K:
+                check(false,"detached site")
+                break
+            if not stone.intersect_segment(p-Vector3.UP*0.0001*K,p+Vector3.UP*5*K).is_empty():
+                check(false,"growth blocked")
+                break
+    if args.has("repeat"):
+        var other := species.call("build",current,{integ=grade}) as Node3D
+        check(other.get_meta("grown")==grown and other.get_meta("mass")==mass,"changed replay")
+        var j := 0
+        for mi in other.get_children():
+            if not mi is MeshInstance3D: continue
+            check(hash(mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])==signature[j],"unstable mesh")
+            j+=1
+        other.free()
+    print("CHECK %d %d %.1f ms %d tris spots=%d area=%d volume=%.6f %.6f" % [
+        current,grade,elapsed,tris,spots.size(),area.size(),rock_volume,ore_volume])
+    root.free()
+    count+=1
+    return ore_volume
+
+func _init() -> void:
+    species = load("res://scripts/astra/chrysocolla.gd")
+    var seeds := PackedInt32Array()
+    for part in args[0].split(","):
+        var pair := part.split("-")
+        for sd in range(int(pair[0]),int(pair[-1])+1): seeds.append(sd)
+    for sd in seeds:
+        current=sd
+        var previous := INF
+        for cond: int in ([100,78,58,27] if args.has("all") else [100]):
+            grade=cond
+            var v := inspect()
+            check(v<=previous+0.0005,"damage adds volume")
+            previous=v
+    print("SUMMARY n=%d errors=%d max=%.1f ms tris=%d min_spots=%d min_area=%d" % [
+        count,errors,slow,max_tris,min_spots,min_area])
+    quit(int(errors>0))

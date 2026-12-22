@@ -1,0 +1,224 @@
+## Work in specimen coordinates. The chart may be nearly vertical, so
+## a clear patch of the bed isn't necessarily clear for an upright plant.
+extends RefCounted
+
+const Bed := preload("res://scripts/astra/chrysocolla_bed.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const K := Bed.SCALE
+const VIEW := Bed.VIEW
+const UP := Vector3(0,VIEW.z,-VIEW.y)
+const GRID := 98
+
+var bed: Bed
+var surfaces := {}
+var rest := []
+var outlines: Array[PackedVector2Array] = []
+var used := PackedVector3Array()
+var rng := RandomNumberGenerator.new()
+var mask := PackedInt32Array()
+var space := PackedInt32Array()
+var cell: float
+var offset: Vector2
+
+func _init(sd: int, b: Bed) -> void:
+    bed = b
+    rng.seed = sd ^ 0x57419d3a
+    surfaces.rock = b.skin
+    surfaces.ore = b.deposit
+    rest.append(b.rock.positions)
+
+func include(key: String, vertices: PackedVector3Array) -> void:
+    var tm := TriangleMesh.new()
+    tm.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*vertices)
+    surfaces[key] = tm
+    rest.append(vertices)
+
+func blocked(p: Vector3, dir: Vector3, excluded := "") -> bool:
+    var eye := (p+dir*0.00055)*K
+    for name in surfaces:
+        if name==excluded: continue
+        if not surfaces[name].intersect_segment(eye,eye+dir*(5.2*K)).is_empty():
+            return true
+    return false
+
+# Find an actual visible facet close to the anatomical target. Even when
+# a flake is missing, a callout must end on the surviving lip of the cut.
+func mark(target: Vector3, kind := "ore", spread := 0.28) -> Array:
+    var mesh: TriangleMesh = surfaces[kind]
+    var best := -INF
+    var chosen := []
+    for i in 156:
+        var radius := 0.0052*pow(float(i),1.116)
+        if radius>spread and best>0.0: break
+        var shift := Vector2.from_angle(i*2.39996323)*radius
+        var center := (target+Vector3.RIGHT*shift.x+UP*shift.y)*K
+        var hit := mesh.intersect_segment(center+VIEW*4.8*K,center-VIEW*4.8*K)
+        if hit.is_empty(): continue
+        var p: Vector3 = hit.position/K
+        var n: Vector3 = hit.normal
+        if n.dot(VIEW)<0.0: n = -n
+        var gap := 1.0
+        for other in used:
+            var delta := p-other
+            gap = minf(gap,Vector2(delta.x,delta.dot(UP)).length())
+        var value := 0.48*n.dot(VIEW)-1.9*radius-0.32*target.distance_to(p)
+        value += 1.07*smoothstep(0.06,spread,gap)
+        if blocked(p,VIEW,kind): value -= 4.0
+        if value>best:
+            chosen = [p,n.normalized()]
+            best = value
+    if chosen.is_empty():
+        # Very small companion faces can fall between the search rays.
+        chosen = [target,VIEW]
+    used.append(chosen[0])
+    return [chosen]
+
+func labels(chips: Dictionary, targets: Dictionary) -> Dictionary:
+    var pins := {}
+    # Constrained features get first choice. A colour can point anywhere
+    # on the old coat, far enough from those features in projection.
+    for key in targets:
+        var entry: Array = targets[key]
+        pins[key] = mark(entry[0],entry[1],entry[2])
+    if chips.has("chrysocolla_spindle"):
+        var p := bed.center*bed.span
+        pins.chrysocolla_spindle = mark(bed.frame*Vector3(p.x,p.y,0.28),"ore",0.31)
+    if chips.has("atypical"):
+        pins.atypical = mark(bed.frame*bed.peak,"ore",0.24)
+    for key in chips:
+        if not pins.has(key):
+            pins[key] = mark(bed.frame*bed.peak,"ore",0.44)
+    return pins
+
+# Rasterise a conservative shadow of every solid. A rectangle contributes
+# only four corner differences, independent of how many cells it spans.
+func _block(a: Vector3,b: Vector3) -> void:
+    var left := clampi(floori((a.x-offset.x)/cell),1,GRID-2)
+    var right := clampi(floori((b.x-offset.x)/cell),1,GRID-2)+1
+    var top := clampi(floori((a.z-offset.y)/cell),1,GRID-2)*GRID
+    var bottom := (clampi(floori((b.z-offset.y)/cell),1,GRID-2)+1)*GRID
+    mask[top+left] += 1
+    mask[top+right] -= 1
+    mask[bottom+left] -= 1
+    mask[bottom+right] += 1
+
+func _reserve(faces: PackedVector3Array) -> void:
+    for i in range(0,faces.size(),3):
+        var a := faces[i]
+        var b := faces[i+1]
+        var c := faces[i+2]
+        _block(a.min(b).min(c),a.max(b).max(c))
+
+# Mask the whole height of each ridge. A moss tip placed under a high
+# overhang may fit at rest but pass into the stone as the crown sways.
+# Give the common bridge horizontal runs of the occupied projection
+# instead of re-wrapping a continuous sheet as thousands of little gems.
+func _columns() -> void:
+    var counts := mask.duplicate()
+    for y in range(1,GRID-1):
+        var left := 0
+        for x in range(1,GRID):
+            var i := y*GRID+x
+            counts[i] += counts[i-1]+counts[i-GRID]-counts[i-GRID-1]
+            if counts[i]>0 and x<GRID-1:
+                if left==0: left = x
+            elif left>0:
+                var a := offset+Vector2(left,y)*cell
+                var b := offset+Vector2(x,y+1)*cell
+                outlines.append(PackedVector2Array([a,Vector2(b.x,a.y),b,Vector2(a.x,b.y)]))
+                left = 0
+
+func _sites(bounds: AABB) -> Array:
+    cell = maxf(bounds.size.x,bounds.size.z)/(GRID-5)
+    var middle := bounds.get_center()
+    offset = Vector2(middle.x,middle.z)-Vector2.ONE*(cell*GRID*0.5)
+    mask.resize(GRID*GRID)
+    space.resize(GRID*GRID)
+    _reserve(bed.blue.positions)
+    for i in range(1,rest.size()): _reserve(rest[i])
+    if Survey.crowns: _columns()
+    # A plant may overhang, but no root can bridge a void. Include the
+    # silhouette edges of all upward shelves, even those on the underside.
+    var rim := Grains._shelves(bed.rock)
+    for j in range(0,rim.size(),2):
+        var a := rim[j].min(rim[j+1])
+        var b := rim[j].max(rim[j+1])
+        _block(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y))
+    var choices := []
+    var up := Vector3.UP*4.0*K
+    for y in range(1,GRID-1):
+        for x in range(1,GRID-1):
+            var i := y*GRID+x
+            mask[i] += mask[i-1]+mask[i-GRID]-mask[i-GRID-1]
+            if mask[i]>0: continue
+            var xy := offset+Vector2(x+0.5,y+0.5)*cell
+            var ray := Vector3(xy.x,0,xy.y)*K
+            var hit := bed.skin.intersect_segment(ray+up,ray-up)
+            if hit.is_empty(): continue
+            space[i] = 1+mini(mini(space[i-1],space[i-GRID]),mini(space[i-GRID-1],space[i-GRID+1]))
+            var p: Vector3 = hit.position/K
+            var n: Vector3 = hit.normal
+            if n.y<0.24 or blocked(p,n): continue
+            var open := not blocked(p,VIEW)
+            choices.append([p,n,i,open])
+    for y in range(GRID-2,0,-1):
+        for x in range(GRID-2,0,-1):
+            var i := y*GRID+x
+            if space[i]==0: continue
+            var gap := mini(mini(space[i+1],space[i+GRID]),mini(space[i+GRID+1],space[i+GRID-1]))
+            space[i] = mini(space[i],gap+1)
+    return choices
+
+func publish(root: Node3D, bounds: AABB) -> void:
+    Survey.publish(root,bed.blue.positions,rest)
+    if Survey.ground: root.set_meta("life_top",[bed.skin,K])
+    var options := _sites(bounds)
+    var slot := {}
+    var best := -INF
+    var center := Vector2.ZERO
+    var occupied := 0.0
+    var order: Array[Vector2] = []
+    for i in options.size():
+        var row: Array = options[i]
+        var p: Vector3 = row[0]
+        var n: Vector3 = row[1]
+        var r := cell*(space[row[2]]-0.53)
+        var reach := 1.0+2.1*Vector2(n.x,n.z).length()
+        var fit := minf(0.181,r/reach)
+        var view := 1.0 if row[3] else 0.0
+        var value := fit*(0.63+0.38*view+0.14*p.z+0.31*n.y)
+        if value>best:
+            best = value
+            slot = {pos=p,normal=n,size=fit}
+            center = Vector2(p.x,p.z)
+            occupied = fit*reach
+        row[2] = r
+        var weight := 2.61*r+0.22*n.y+0.27*view+0.086*p.z+0.29*rng.randf()
+        order.append(Vector2(-weight,i))
+    if not slot.is_empty(): root.set_meta("companion_slot",slot)
+    if Survey.crowns:
+        if occupied>0.0:
+            var disk := PackedVector2Array()
+            for i in 32: disk.append(center+Vector2.from_angle(i*TAU/32.0)*occupied*1.006)
+            outlines.append(disk)
+        root.set_meta("life_field",{outlines=outlines})
+    order.sort()
+    var dense := []
+    var sparse := []
+    for pair in order:
+        var entry: Array = options[int(pair.y)]
+        var p: Vector3 = entry[0]
+        var radius := minf(entry[2],Vector2(p.x,p.z).distance_to(center)-occupied)
+        if radius<0.005: continue
+        var site := [p,entry[1],radius]
+        if dense.size()<520 or rng.randf()<0.18: dense.append(site)
+        if sparse.size()>=44: continue
+        var free := true
+        for other: Array in sparse:
+            if p.distance_squared_to(other[0])<0.011:
+                free = false
+                break
+        if free: sparse.append(site)
+    root.set_meta("life_spots",sparse)
+    root.set_meta("life_area",dense)

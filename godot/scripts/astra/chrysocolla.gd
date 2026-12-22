@@ -4,6 +4,7 @@ extends RefCounted
 
 const TITLE := "Chrysocolla"
 const Bed := preload("res://scripts/astra/chrysocolla_bed.gd")
+const Sites := preload("res://scripts/astra/chrysocolla_sites.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
@@ -63,8 +64,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var host_v := bed.rock.volume()
     var ore_v := bed.blue.volume()
     root.set_meta("mass",{rock=host_v,min=ore_v,span=bounds.get_longest_axis_size(),units=host_v*2.7+ore_v*2.2})
-    var grown := {}
-    for key in plan.chips: grown[key] = [[bed.frame*bed.peak,bed.frame.z]]
+    var sites := Sites.new(seed_v,bed)
+    var grown := sites.labels(plan.chips,{})
+    sites.publish(root,bounds)
     root.set_meta("astra_genes",plan.chips)
     root.set_meta("grown",grown)
     return root
