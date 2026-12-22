@@ -24,6 +24,7 @@ const MINERALS := {
     "alexandrite":["Alexandrite","","",Vector3(.023,.129,.11),Color(.18,.43,.42)],
     "calcite":["Calcite","iceland_spar","Iceland spar",Vector3(.19,.124,.083),Color(.51,.36,.25)],
     "pyrite":["Pyrite","sun","Pyrite sun",Vector3(.132,.091,.043),Color(.42,.33,.18)],
+    "aquamarine":["Aquamarine","","",Vector3(.052,.144,.171),Color(.19,.42,.55)],
     "cuprite":["Cuprite","","",Vector3(.113,.025,.019),Color(.44,.18,.20)],
     "azurite":["Azurite","","",Vector3(.014,.040,.141),Color(.20,.30,.57)],
 }
@@ -267,6 +268,11 @@ func _surface(key: String, part: Scan, growth: Growth, front: PackedVector2Array
         var glass := root.get_node("Spar" if spar else "Points") as MeshInstance3D
         var source: Vector3 = growth.lead.rare.p if spar else growth.lead.form.p
         preload("res://scripts/astra/skull_volume.gd").bind(glass.mesh.surface_get_material(0),source,traits.skin,xyz,nrm,tint)
+    if key=="cranium" and traits.mineral=="aquamarine":
+        var beryl := root.get_node("Beryl") as MeshInstance3D
+        # Cover the orbit and brow as well as both roots of a split crown.
+        var centre: Vector3 = growth.lead.form.p*0.47
+        preload("res://scripts/astra/skull_volume.gd").bind(beryl.mesh.surface_get_material(0),centre,traits.skin,xyz,nrm,tint)
     # Sum oriented tetrahedra within each separate scan before taking
     # the magnitude. Centre the reference point locally for open scans.
     var origin := Vector3.ZERO

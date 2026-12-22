@@ -40,6 +40,7 @@ varying vec3 site;
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
 #include "res://shaders/astra/aquamarine_ray.gdshaderinc"
 #include "res://shaders/astra/aquamarine_inside.gdshaderinc"
+#include "res://shaders/astra/skull_volume.gdshaderinc"
 
 void vertex() {
     spin = CUSTOM1;
@@ -103,7 +104,8 @@ vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float ha
     if (hero && deposit==5) {
         liquid = fluid(p-vec3(0,0.55*h,0),view,seed,ICE,d,lens,depth,gas);
     }
-    bool small = r<0.145 && !hero;
+    bool on_bone = bone_origin.w>0.0;
+    bool small = r<(on_bone ? 0.019 : 0.145) && !hero;
     vec4 hit = escape(p,d,id,!small);
     vec3 travel = rotate_by(spin,d)*r;
     float ground = ground_hit(site,travel,hit.w);
@@ -122,6 +124,7 @@ vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float ha
     float heel = free_crystal ? 0.0 : 1.0-smoothstep(0.014,0.39,level+0.13*(cloud.r-0.5));
     float snow = smoothstep(0.47,0.85,0.63*cloud.r+0.37*grain.g+0.14*haze);
     if (small) {
+        if (on_bone) snow *= 0.24;
         vec3 t = exp2(-beryl_dye*hit.w*(0.51+r));
         vec3 ice = mix(t,ICE,0.039+0.27*haze+0.24*snow);
         vec3 light = ice*(0.025+0.46*base_light*base_light+0.14*cloud.g+0.27*snow);
@@ -155,6 +158,9 @@ vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float ha
     vec4 behind;
     if (buried) behind = vec4(pegmatite(exit_site),1.0);
     else behind = beyond(exit_site,rotate_by(spin,outside),id);
+    if (on_bone && !trapped && r>0.043) {
+        behind = exit_bone(exit_site,rotate_by(spin,outside),behind);
+    }
 
     vec3 sky = normalize(frame*outside+0.26*pivot+0.15*r*(frame*(back-vec3(0,h*0.5,0))));
     vec3 glint = normalize(frame*reflected+0.28*pivot);
@@ -162,6 +168,7 @@ vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float ha
     float amber = clamp(0.36+0.31*sky.y-0.17*sky.x+0.20*wall.y+0.21*back_grain.g,0.0,1.0);
     float variation = 0.71+0.35*cloud.r+0.24*back_grain.g;
     float water = min(7.5,reach)*(0.35+1.14*r)*variation;
+    if (on_bone) water *= 1.32;
     vec3 absorption = beryl_dye*(0.86+0.23*seed);
     float frost = 0.0;
     if (zoned) {
@@ -204,6 +211,7 @@ vec4 body_light(int id, vec3 p, vec3 d, vec3 view, float r, float seed, float ha
     float fog = 1.0-exp2(-water*(0.004+0.043*haze+0.29*heel+snow*(0.082+0.81*haze)));
     fog = mix(fog,0.82,frost*smoothstep(0.0,0.8,water));
     float alpha = 0.83+0.15*turn+0.25*behind.a+0.21*fog;
+    if (on_bone) alpha -= 0.19*(1.0-turn)*(1.0-behind.a);
     vec3 across = rotate_by(spins[id],vec3(0,0,1));
     across = normalize(vec3(across.z+0.00001,0,-across.x));
     if (hero && deposit!=0 && deposit!=5) {
@@ -311,6 +319,10 @@ void fragment() {
         alpha = mix(alpha,0.99,interior);
     }
     float shade = 1.0;
+    if (bone_origin.w>0.0) {
+        float rise = cell.y/max(1.0,cell.w);
+        shade = 0.39+0.61*smoothstep(0.13,0.54,rise+0.08*(grain.g-0.5));
+    }
     if (!free_crystal) {
         vec2 surface = textureLod(profile,0.5+site.xz/bed.xy,0.0).rg;
         float gap = site.y-dot(site.xz,bed.zw)-(max(surface.r,0.15)-0.5)/0.87;
