@@ -184,3 +184,150 @@ func _root(p: Vector3,r: float) -> void:
     for i in rng.randi_range(5,9):
         var q := p+Vector3(_f(-0.89,0.91),_f(-0.19,0.91),_f(-0.53,0.68))*r
         _bud(q,r*_f(0.44,0.92),0.12,0.78)
+
+# A point of attachment in the joint, with a much larger, rotated
+# terminal. Successive {111} faces inherit the same crystal lattice.
+func crystals(twin: bool) -> void:
+    var axis := Vector3(hand*_f(0.11,0.61),1,_f(-0.3,0.19)).normalized()
+    var side := Vector3(1,-axis.x/axis.y,0).normalized()
+    var chief := main+axis*_f(0.62,0.91)
+    var scale_v := _f(0.46,0.64)
+    var base := main.lerp(chief,0.33)
+    var degree := _f(1.22,1.98)
+    var shape := Vector3(_f(0.87,1.03),_f(0.95,1.14),_f(0.74,0.98))*scale_v
+    metal.crystal(base,lattice,shape*0.87,degree,0.26,1)
+    if twin:
+        # A spinel-law intergrowth is reflected *through* one octahedral
+        # plane. Keep that cross section common, including at the notch.
+        var normal := Vector3(1,1,1).normalized()
+        var tang := Vector3(1,-1,0).normalized()
+        var local := Basis(normal,tang,normal.cross(tang))
+        var joint := (side+Vector3.BACK*_f(-0.42,0.39)).normalized()
+        var along := axis.slide(joint).normalized().rotated(joint,_f(-0.49,0.49))
+        var wings := Basis(joint,along,joint.cross(along))
+        var plane := wings*local.transposed()
+        var reflection := Basis(-joint,along,joint.cross(along))*local.transposed()
+        var stretch := _f(0.81,1.13)
+        var lens := wings.scaled_local(Vector3(stretch,1,1))*wings.transposed()
+        var r := Vector3.ONE*scale_v*1.21
+        var degree_v := _f(1.07,1.44)
+        metal.crystal(chief,lens*plane,r,degree_v,0.72,2,1)
+        metal.crystal(chief,lens*reflection,r,degree_v,0.74,2,1)
+        lattice=plane
+        for sign_v: float in [-1,1]:
+            var seat := chief+along*scale_v*0.39+joint*sign_v*scale_v*0.48
+            var branch := plane if sign_v<0 else reflection
+            var child := r*_f(0.46,0.74)
+            metal.crystal(seat,branch,child,1.21,0.82,rng.randi_range(1,3))
+        metal.tip=chief+along*r.y*0.8
+        metal.focus=chief+along*0.14
+    else:
+        metal.crystal(chief,lattice,shape,degree,0.68,rng.randi_range(1,4))
+        var high := chief+axis*shape.y*0.74+side*hand*shape.x*0.17
+        var cap := shape*_f(0.54,0.91)
+        if habit<0.7:
+            metal.crystal(high,lattice,cap,degree-0.09,0.91,rng.randi_range(1,3))
+        metal.focus=chief
+        metal.tip=high
+    for i in rng.randi_range(7,13):
+        var v := _f(-0.78,0.78)
+        var p := bed.foot(v,_f(-0.35,0.21))
+        var dir := (axis+side*v+Vector3.BACK*_f(-0.12,0.6)).normalized()
+        var k := _f(0.23,0.59)*(1.0-0.43*absf(v))
+        var r := scale_v*k
+        var axes := lattice*Basis.from_euler(Vector3(_f(-0.26,0.24),_f(-0.15,0.12),_f(-0.29,0.31)))
+        metal.crystal(p+dir*r*0.46,axes,Vector3(r,r*_f(1.07,1.36),r),degree,0.21,rng.randi_range(0,1))
+        if i%2==0:
+            metal.crystal(p+dir*r*1.19,axes,Vector3.ONE*r*0.76,degree,0.38,1)
+        bed.shade(p,r*1.24)
+    _root(main,scale_v*0.52)
+
+# Hopper growth. Successive offset squares converge on a true aperture.
+# The backs of all six funnel-shaped walls meet on a smaller inner cube.
+func skeleton() -> void:
+    var frame := Basis.from_euler(Vector3(_f(0.18,0.61),_f(-0.56,0.49),_f(0.27,0.82)*hand))
+    var size := Vector3(_f(0.44,0.63),_f(0.49,0.66),_f(0.37,0.51))
+    var lens := frame.scaled_local(size)
+    var points := PackedVector3Array()
+    var low := 0
+    var top := 0
+    for i in 8:
+        var p := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
+        points.append(lens*p)
+        if points[i].y<points[low].y: low=i
+        if points[i].y>points[top].y: top=i
+    var center := main-points[low]-Vector3.UP*0.075
+    lattice=frame
+    metal.focus=center+frame*(size*Vector3(0,1,1))
+    metal.tip=center+points[top]
+    for i in 6:
+        var n: Vector3 = Ore.AXES[i%3]*(1 if i<3 else -1)
+        var a := Vector3(n.z,n.x,n.y)
+        var b := n.cross(a)
+        var corners := PackedVector3Array([a+b,b-a,-a-b,a-b])
+        var d := a*_f(-0.21,0.21)+b*_f(-0.2,0.2)
+        var w := _f(0.31,0.64)
+        var t := _f(0.55,0.79)
+        var count := rng.randi_range(3,5)
+        var row := PackedVector3Array()
+        var ns := PackedVector3Array()
+        for j in 2*count+3:
+            var h := minf(1.0,ceilf(j*0.5)/count)
+            var outer := j==0
+            var last := j==2*count+2
+            var q := 1.0 if outer else lerpf(1.0,w,h)
+            var depth := 1.0-(1.0-t)*floorf(j*0.5)/count
+            if last:
+                depth=0.52
+                q=depth
+            var old := row
+            row=PackedVector3Array()
+            ns=PackedVector3Array()
+            var face := frame*n
+            for v in corners:
+                row.append(center+lens*(n*depth+v*q+(Vector3.ZERO if last else d*h)))
+                var inward := -(frame*v).normalized()
+                var norm := face if j%2==1 else inward
+                if last: norm=-face
+                ns.append(norm)
+            if outer: continue
+            var col := Color(_f(0.23,0.69),1.0-0.44*h,0.79-0.37*h,0)
+            metal.band(old,row,ns,ns,col,Ore.Finish.FACET,0.98,0.24,0.53)
+        var matrix := center+lens*n
+        for j in rng.randi_range(3,8):
+            var v := a*_f(-1,1)+b*(1 if j%2 else -1)
+            var spot := matrix+lens*v
+            var r := _f(0.038,0.113)
+            _bud(spot,r,0.63,0.46,j%2==0)
+    _root(main,0.33)
+    for i in 6:
+        var seat := main+Vector3(_f(-0.33,0.39),_f(0.04,0.27),_f(-0.21,0.26))
+        metal.crystal(seat,lattice,Vector3.ONE*_f(0.13,0.31),2.18,0.17,2)
+
+func seam() -> void:
+    # Copper leaks out along the same crack as the green alteration halo.
+    var side := 1.0 if rng.randf()<0.5 else -1.0
+    var count := rng.randi_range(2,5)
+    for j in count:
+        var dx := (-0.65+1.3*(j+0.5)/count)*bed.width*side
+        var dz := _f(-0.08,0.09)
+        var p := Vector3.ZERO
+        var reach := bed.width*_f(0.18,0.48)
+        var size := _f(0.042,0.083)
+        for i in 12:
+            var x := dx+reach*(i/11.0-0.5)
+            var z := bed.strike*x+0.045*sin(8.7*x+bed.phase)+dz
+            var aim := bed.frame*Vector3(x,0,z)
+            var q := bed.pin(Vector2(aim.x,aim.z))
+            if not q.is_finite(): break
+            var r := size*_f(0.45,1.13)
+            if i>0 and p.distance_to(q)<0.18:
+                var strand_axis := (q-p).normalized()
+                if absf(strand_axis.dot(Vector3.UP))<0.96:
+                    var line := PackedVector3Array([p,p.lerp(q,0.5)+Vector3.UP*r*_f(-0.52,0.13),q])
+                    metal.strand(line,PackedFloat32Array([r*0.36,r*0.41,r*0.3]),Vector3.UP,
+                        0.73,0.34,6,0.74,0,0.02)
+            p=q
+            if rng.randf()<0.73:
+                metal.bud(p,lattice,Vector3(r*1.61,r*_f(0.52,1.22),r),_f(0.12,0.43),0.05,0.72)
+        side=-side

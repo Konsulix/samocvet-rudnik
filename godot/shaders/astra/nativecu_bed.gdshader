@@ -74,19 +74,21 @@ void fragment() {
     float fold = abs(joint+seam.w*0.45+0.095*sin(4.5*site.x-phase)+0.12*(l-0.25));
     float vein = 1.-smoothstep(0.003,0.031,fold+0.012*bump.y);
     float crosscut = 1.-smoothstep(0.0,0.013,abs(fault+site.x*0.37-0.31+0.086*speck.b));
-    wall = mix(wall,vec3(0.49,0.515,0.497),clamp(vein*0.6+crosscut*0.57,0.,0.87));
+    wall = mix(wall,vec3(0.49,0.515,0.497),clamp(vein*(0.23+0.28*sin(phase))+crosscut*0.42,0.,0.67));
     // Narrow copper stains spill down the seam from the actual roots.
     vec3 loc = (raw-volume_origin)*volume_scale+0.5;
     float near = texture(surrounds,loc+vec3(0.,0.074,0.)*volume_scale).r;
     float overhead = texture(surrounds,loc+vec3(0.,0.245,0.)*volume_scale).r;
     float shadow = max(contact,clamp(0.86*near+0.49*overhead,0.,1.));
     float green = smoothstep(0.49,0.96,margin*0.75+patch.b*0.56+0.61*shadow-0.28*speck.r);
-    wall = mix(wall,mix(vec3(0.013,0.106,0.082),vec3(0.051,0.37,0.292),speck.b),green*0.91);
+    wall = mix(wall,mix(vec3(0.013,0.069,0.046),vec3(0.058,0.226,0.174),speck.b),green*0.68);
     float shade = (0.18+2.35*l)*(0.88+0.54*bump.y-0.43*bump.x+0.22*bump.z);
     shade *= (1.-0.66*breaks)*(1.-0.78*pit)*(1.-0.88*shadow);
     if (limonite) {
+        vec3 bare = wall;
         stain_rock(site.y,1.-shadow,near,breaks,scan,speck.b-0.36,0.6*pit+0.35*vein,
                    1.-freshness,rust,wall,shade);
+        wall = mix(bare,wall,0.63);
     }
     ALBEDO = wall*max(0.04,shade);
     SPECULAR = (0.068+0.1*vein)*(1.-shadow);

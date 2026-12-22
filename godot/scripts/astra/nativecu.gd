@@ -13,7 +13,7 @@ const ENABLE_CUPRITE := true
 const ENABLE_CALCITE := true
 const ENABLE_QUARTZ := true
 const DEPOSITS := {
-    "limonite":{"chance":0.133,"tint":Vector3(1.13,0.84,0.61),"density":1.12,"height":1.2},
+    "limonite":{"chance":0.133,"tint":Vector3(0.76,0.67,0.67),"density":1.02,"height":1.2},
     "druzy":{"chance":0.124,"scale":1.47,"density":0.34,"slope":-0.32,"front":0.10,
         "tint":Vector3(0.94,1.12,1.23),"bounce":0.21},
     "silver":{"chance":0.13,"scale":0.99,"clusters":3,"shine":0.97,"bounce":0.29}
@@ -120,6 +120,9 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     var share := rock_share(seed_v)
     var root := Node3D.new()
     root.name=TITLE
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.51)
     root.set_meta("rock_share",share)
     root.set_meta("composition","window" if pick.window else LAYOUT[habit])
     root.set_meta("glow",[Color("503543"),Color("28494e"),Color("4a394a")][pick.palette])
@@ -131,9 +134,12 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     match habit:
         Habit.TREE: growth.tree()
         Habit.WIRE: growth.wire()
+        Habit.SPINEL, Habit.OCTAHEDRA: growth.crystals(habit==Habit.SPINEL)
+        Habit.FRAME: growth.skeleton()
         Habit.FOLIO: Cut.new(seed_v,metal).pair(growth)
         Habit.PEBBLE: Cut.new(seed_v,metal).nugget(pick.window)
         _: growth.tree()
+    if bed: growth.seam()
     metal.wear(integ,growth.hand,bed==null)
     var rock := bed.rock.positions if bed else PackedVector3Array()
     var field := Field.new(metal.positions,rock,PackedVector3Array())
