@@ -17,6 +17,25 @@ const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const COLONIES := {"tones":[Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE,Dendrite.Tone.GOLD],
         "habits":[Dendrite.Habit.PLUME,Dendrite.Habit.LACE,Dendrite.Habit.CORAL],
         "scale":Vector2(1.94,0.78)}
+# A broad rising bow, its return crossing behind, then a finer loose end.
+# Across, height fraction, depth and wire radius in the lead prism.
+const WEAVE := [
+    [Vector4(-0.49,0.00,-0.17,0), Vector4(-0.36,0.13,0.11,0.057),
+     Vector4(-0.04,0.24,0.36,0.086), Vector4(0.39,0.35,0.31,0.069),
+     Vector4(0.45,0.48,0.02,0.082), Vector4(0.13,0.61,-0.28,0.088),
+     Vector4(-0.17,0.71,-0.32,0.063), Vector4(-0.19,0.86,0.04,0.048),
+     Vector4(0.10,1.00,0.33,0)],
+    [Vector4(0.17,0.08,-0.41,0), Vector4(-0.17,0.23,-0.28,0.043),
+     Vector4(-0.45,0.35,0.02,0.065), Vector4(-0.36,0.50,0.26,0.055),
+     Vector4(0.03,0.57,0.43,0.071), Vector4(0.34,0.62,0.29,0.060),
+     Vector4(0.51,0.71,-0.08,0.051), Vector4(0.38,0.83,-0.32,0.033),
+     Vector4(0.16,0.93,-0.39,0)],
+    [Vector4(-0.53,0.17,0.05,0), Vector4(-0.37,0.25,0.17,0.024),
+     Vector4(-0.12,0.31,0.24,0.034), Vector4(0.14,0.37,0.09,0.035),
+     Vector4(0.18,0.45,-0.15,0.028), Vector4(-0.06,0.53,-0.38,0.039),
+     Vector4(-0.39,0.60,-0.27,0.029), Vector4(-0.52,0.69,0.05,0.022),
+     Vector4(-0.35,0.82,0.25,0)]
+]
 const STRIAE := preload("res://assets/astra/quartz_growth.png")
 const ETCH := preload("res://assets/astra/aquamarine_growth.png")
 const STUDIO := preload("res://assets/hdri/studio_small_09_1k.hdr")
@@ -162,7 +181,10 @@ static func _optics(sd: int,group: Group) -> ShaderMaterial:
     mat.set_shader_parameter("etch",ETCH)
     mat.set_shader_parameter("veils",Bed.FIELD)
     mat.set_shader_parameter("studio_map",STUDIO)
-    if lot.deposit==Roll.Inside.RUTILE:
+    if lot.deposit==Roll.Inside.LOOM:
+        Roll.Loom.bind(mat,sd,lead.frame,lead.height,lot.hand,WEAVE,
+            {metal=Vector3(1.37,0.34,0.092),density=1.0,thick=1.14,low=0.105,high=0.946})
+    elif lot.deposit==Roll.Inside.RUTILE:
         Roll.Rutile.bind(mat,sd,lead.frame,lead.height,lot.hand,{metal="copper",thick=1.3,width=0.85})
     elif lot.deposit==Roll.Inside.TREE:
         Dendrite.bind(mat,sd,COLONIES)

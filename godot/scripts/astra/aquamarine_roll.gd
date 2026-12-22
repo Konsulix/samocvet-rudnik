@@ -2,6 +2,7 @@
 ## textures or wear decisions are needed to identify a find.
 extends RefCounted
 
+const Loom := preload("res://scripts/astra/common/loom.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
@@ -26,11 +27,11 @@ const DYE := [Vector3(2.52,0.72,0.185),Vector3(1.74,0.41,0.145),
         Vector3(3.21,0.54,0.63),Vector3(3.53,1.27,0.33)]
 const GLOW := [Color("326f89"),Color("597586"),Color("2d756b"),Color("305580")]
 
-enum Inside { CLEAR, PHANTOM, RUTILE, IRIS, TREE, WATER, COPPER, TIDE, MANTLE }
+enum Inside { CLEAR, PHANTOM, RUTILE, IRIS, TREE, WATER, LOOM, TIDE, MANTLE }
 const DEPOSITS := ["","phantom",Rutile.KEY,IrisVeil.KEY,Dendrite.KEY,"enhydro",
-        "aquamarine_copper_current","aquamarine_inland_tide","aquamarine_mantle"]
+        Loom.KEY,"aquamarine_inland_tide","aquamarine_mantle"]
 const LABELS := ["","Phantom",Rutile.LABEL,IrisVeil.LABEL,Dendrite.LABEL,"Enhydro",
-        "Copper current","Inland tide","Mistress' mantle"]
+        Loom.LABEL,"Inland tide","Mistress' mantle"]
 const WELL := "aquamarine_tidal_well"
 const MICA := "aquamarine_muscovite"
 const SCHORL := "tourmaline"
@@ -98,7 +99,7 @@ func _init(sd: int) -> void:
     # and a table is seen through its base, so neither carries this deposit.
     a = rng.randf()
     if form not in [Form.TABLE,Form.WELL]:
-        if a<0.090: deposit = Inside.COPPER
+        if a<0.090: deposit = Inside.LOOM
         elif a<0.176: deposit = Inside.TIDE
         elif a<0.261: deposit = Inside.MANTLE
         elif a<0.367: deposit = Inside.PHANTOM

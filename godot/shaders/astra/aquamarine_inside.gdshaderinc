@@ -1,3 +1,4 @@
+#include "res://shaders/astra/common/loom.gdshaderinc"
 #include "res://shaders/astra/common/rutile.gdshaderinc"
 
 vec4 old_face(vec3 q, vec3 w, float top, float k, vec3 tint, float lod) {
@@ -50,7 +51,7 @@ vec4 inclusion(vec3 p, vec3 d, vec3 view, float reach, float h, vec3 across, flo
         vec4 tree = dendrite(p,d,reach,across,h,pixel);
         return vec4(tree.rgb*exp2(-absorption*reach*0.17),tree.a);
     }
-    if (deposit==6) return copper_current(p,d,reach,h,across,pixel,absorption,time);
+    if (deposit==6) return loom(p,d,reach,pixel,frame,absorption*0.39,time);
     if (deposit==7) return inland_tide(p,d,reach,h,across,lod,absorption,time);
     if (deposit==8) return mantle(p,d,view,reach,h,across,lod,absorption,time);
     return vec4(0.0);
