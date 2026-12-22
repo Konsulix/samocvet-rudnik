@@ -16,6 +16,7 @@ const NAMES := ["Ural sky","Taiga water","Gem silica"]
 const FORMS := ["lobes","seam","pocket","scarp","pipes","spindle"]
 const ROCKS := ["hornfels","tuff","ironstone"]
 const ENABLE_QUARTZ := true
+const ENABLE_CUPRITE := true
 
 static func rock_share(seed_v: int) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x7ad98253,Vector3(0.26,0.46,0.62))
@@ -35,7 +36,7 @@ static func traits(seed_v: int) -> Dictionary:
     elif i==5: chips["chrysocolla_spindle"] = "Mistress' spindle"
     chips[COLORS[palette]] = NAMES[palette]
     var effect := Lens.choose(seed_v,palette,chips)
-    var neighbour := Companion.choose(seed_v,chips,ENABLE_QUARTZ)
+    var neighbour := Companion.choose(seed_v,chips,ENABLE_QUARTZ,ENABLE_CUPRITE)
     Coats.choose(seed_v,chips,ENABLE_QUARTZ and neighbour!="quartz")
     return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect,companion=neighbour}
 
@@ -88,7 +89,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var bounds := (root.get_child(0) as MeshInstance3D).get_aabb()
     for part in root.get_children():
         if part is MeshInstance3D: bounds = bounds.merge(part.get_aabb())
-    var units := host_v*2.7+ore_v*2.2+(extra+grains)*2.65
+    var density := 6.05 if plan.companion=="cuprite" else 2.65
+    var units := host_v*2.7+ore_v*2.2+grains*2.65+extra*density
     root.set_meta("mass",{rock=host_v,min=ore_v+extra+grains,span=bounds.get_longest_axis_size(),units=units})
     var grown := sites.labels(plan.chips,targets)
     sites.publish(root,bounds)

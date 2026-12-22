@@ -25,13 +25,16 @@ var target: Vector3
 var side: float
 var width: float
 
-static func choose(sd: int, chips: Dictionary, quartz: bool) -> String:
+static func choose(sd: int, chips: Dictionary, quartz: bool, cuprite: bool) -> String:
     var draw := RandomNumberGenerator.new()
     draw.seed = sd ^ 0x7d80b93e
     var u := draw.randf()
     if u<0.177 and quartz:
         chips["quartz"] = "Quartz"
         return "quartz"
+    if u>=0.177 and u<0.33 and cuprite:
+        chips["cuprite"] = "Cuprite"
+        return "cuprite"
     return ""
 
 func _f(a: float,b: float) -> float:
@@ -56,6 +59,7 @@ func _init(sd: int, survey: Sites, avoid: Vector3, kind: String) -> void:
     if axis.dot(normal)<0.31: axis = (normal+axis).normalized()
     target = base
     if kind=="quartz": _quartz()
+    if kind=="cuprite": _cuprite()
 
 # Reproject the scatter disk on both surfaces. Skip a satellite across
 # a void or too far inside a cleft, keeping the druse in a single group.
@@ -121,10 +125,68 @@ func _quartz() -> void:
         if i==0: target = p.lerp(tip,0.74)
         _record(gem)
 
+# A broken cluster of distorted octahedra. Truncation by {100} faces
+# creates the little squares on the corners. The last strike is fresh.
+func _cuprite() -> void:
+    var radius := width*_f(0.49,0.72)
+    var many := rng.randi_range(10,21)
+    var roll := _f(0,TAU)
+    var angle := _f(0,TAU)
+    var habit := _f(0.07,0.33)
+    for i in many:
+        var a := angle+2.39996323*i+_f(-0.2,0.2)
+        var r := sqrt(float(i)/many)
+        var delta := (across*cos(a)*1.25+away*sin(a)*0.74)*r*width
+        var seat := [base,normal] if i==0 else _root(delta)
+        if seat.is_empty(): continue
+        var p: Vector3 = seat[0]
+        var n: Vector3 = seat[1]
+        var size := radius*(1.0 if i==0 else _f(0.41,1.0)*(1.0-r*0.51))
+        var d := (axis+away*_f(-0.53,0.39)+across*_f(-0.63,0.57)).normalized()
+        var center := p+n*size*_f(0.16,0.43)
+        var basis := Quartz.basis(d,roll+_f(-0.71,0.84))
+        var gem := Facets.new(center,basis,size)
+        batch.origin = center
+        batch.frame = basis
+        batch.rotation = basis.get_rotation_quaternion()
+        batch.height = 1.0
+        batch.scale = size
+        var corners := PackedVector3Array()
+        for v: Vector3 in [Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT,Vector3.BACK,Vector3.UP,Vector3.DOWN]:
+            corners.append(v*_f(0.91,1.13))
+        var polys: Array[PackedVector3Array] = []
+        var normals := PackedVector3Array()
+        for j in 4:
+            for k in [4,5]:
+                var top := corners[k]
+                var b := corners[j]
+                var c := corners[(j+1)%4]
+                var face := (b-top).cross(c-top).normalized()
+                polys.append(PackedVector3Array([b,c,top]))
+                normals.append(face*signf(face.dot(top)))
+        for v in corners:
+            var plane := Plane(v.normalized(),v.length()*(1.0-habit*_f(0.31,1.25)))
+            Quartz._strike(polys,normals,plane)
+        var count_old := polys.size()
+        if rng.randf()<0.13+0.12*sites.bed.age:
+            var cut := Vector3(_f(-0.7,0.8),1.0,_f(-0.46,0.54)).normalized()
+            Quartz._strike(polys,normals,Plane(cut,_f(0.29,0.61)))
+        var tint := Color(rng.randf(),rng.randf(),_f(0.55,0.97))
+        var bevel := _f(0.008,0.023)
+        for j in polys.size():
+            if polys[j].size()<3: continue
+            gem.add(polys[j],normals[j])
+            var colour := tint
+            if j>=count_old: colour.b = 0.14
+            Quartz.face(batch,polys[j],normals[j],colour,bevel)
+        _record(gem)
+        if i==0: target = center+Bed.VIEW*size*0.46
+
 func add(root: Node3D, kind: String, host: ShaderMaterial, blue: ShaderMaterial, targets: Dictionary) -> float:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/chrysocolla_companion.gdshader")
     mat.set_shader_parameter("boundaries",ImageTexture.create_from_image(cuts))
+    mat.set_shader_parameter("cuprite",kind=="cuprite")
     sites.bed.bind(mat)
     batch.finish(root,kind.capitalize(),mat,"crystal")
     sites.include(kind,batch.positions)

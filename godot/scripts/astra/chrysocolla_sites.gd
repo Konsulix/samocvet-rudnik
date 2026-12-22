@@ -62,6 +62,8 @@ func shoulder(kind: String, side: float, avoid: Vector3, size: float) -> Array:
         var value := gain*0.49+0.29*p.z+0.32*n.y+0.18*p.y+side*p.x*0.78
         value -= 0.81*absf(p.x-0.44*side)+0.23*absf(p.y)
         value += 1.18*smoothstep(0.13,0.65,gap)+rng.randf()*0.22
+        if size>0:
+            value += 0.39*gain+0.47*p.z+0.36*p.y+0.19*n.y-0.59*maxf(0.0,absf(p.x)-0.66)
         if value+2.6<best: continue
         if not blocked(p,VIEW): value+=1.61
         else: value-=1.5
@@ -70,6 +72,7 @@ func shoulder(kind: String, side: float, avoid: Vector3, size: float) -> Array:
             var axis := (n*0.47+VIEW*0.26+Vector3.UP*0.78+Vector3.RIGHT*0.29*side).normalized()
             var tip := p+axis*size
             if not blocked(tip,VIEW): value+=0.39
+            if not blocked(p.lerp(tip,0.53),VIEW): value+=0.29
             if not blocked(p,axis): value+=0.32
         if value>best:
             seat = [p,n]
