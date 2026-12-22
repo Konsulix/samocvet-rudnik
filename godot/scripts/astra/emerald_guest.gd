@@ -8,11 +8,16 @@ const Recipe := preload("res://scripts/astra/emerald_recipe.gd")
 const Bed := preload("res://scripts/astra/emerald_bed.gd")
 const Prism := preload("res://scripts/astra/emerald_prism.gd")
 static var _mineral: Shader=load("res://shaders/astra/emerald_guest.gdshader")
-const RHOMB := Basis(Vector3(0.588,0.54,0),Vector3(-0.294,0.54,0.50922),Vector3(-0.294,0.54,-0.50922))
+const Piece := preload("res://scripts/astra/copper_piece.gd")
+const BUILDERS := {
+    "calcite":preload("res://scripts/astra/calcite.gd"),
+    "pyrite":preload("res://scripts/astra/pyrite.gd"),
+}
 
+var piece: Piece
 var rng: RandomNumberGenerator
 var batch := Batch.new()
-var kind: int
+var kind: String
 var count := 0
 var pin := []
 var score := -INF
@@ -29,9 +34,28 @@ func _init(plan: Recipe,host: Bed,site: Array) -> void:
     rng=Recipe.stream(plan.sd,0x755d031)
     base=site[0]
     extent=site[2]
-    kind=["calcite","pyrite","emerald_mica"].find(plan.guest)
+    kind=plan.guest
+    if kind in BUILDERS:
+        # Keep the entire footprint inside the disk cleared by Sites.
+        var frame := Basis(Vector3.UP,_f(-0.74,0.74))
+        var radius := extent*(0.78 if kind=="calcite" else 1.0)
+        piece=Piece.new(BUILDERS[kind],plan.sd,radius,Transform3D(frame,base))
+        batch=piece.batch
+        bed.shadow(base,radius)
+        var points := batch.positions
+        for i in range(0,points.size(),3):
+            var a := points[i]
+            var b := points[i+1]
+            var c := points[i+2]
+            var n := (c-a).cross(b-a).normalized()
+            var p := (a+b+c)/3.0
+            var merit := p.dot(Prism.VIEW)+p.y*0.52+radius*0.24*n.dot(Prism.VIEW)
+            if merit>score and n.dot(Prism.VIEW)>0.21:
+                score=merit
+                pin=[p,n]
+        return
     var tone := rng.randf()
-    var total := rng.randi_range(5,9) if kind!=2 else rng.randi_range(2,4)
+    var total := rng.randi_range(2,4)
     var bias := _f(-0.52,0.52)
     var angle := _f(-0.92,0.92)
     for i in total:
@@ -44,25 +68,14 @@ func _init(plan: Recipe,host: Bed,site: Array) -> void:
             distance=offset.length()
         var reach := extent*(1.0-distance)
         var axis := Vector3(bias+_f(-0.25,0.25),1,_f(-0.32,0.26)).normalized()
-        if kind==2: axis=axis.lerp(site[1],0.55).normalized()
+        axis=axis.lerp(site[1],0.55).normalized()
         var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,angle+_f(-0.85,0.85))
         var begin := batch.positions.size()
         var previous := score
-        if kind==2:
-            _book(anchor,frame,reach,tone,i==0,site[1])
-            _fit(begin,anchor,reach,score>previous)
-            continue
-        var r := reach*(_f(0.49,0.553) if i==0 else _f(0.365,0.517))
-        var shape := RHOMB if kind==0 else Basis.IDENTITY
-        var rise := _f(0.51,0.76) if kind==0 else _f(0.34,0.58)
-        if i>0: rise*=_f(0.4,1.0)
-        var hull := Poly.new()
-        _nick(hull)
-        _emit(hull,shape,anchor+axis*r*rise,frame,r,anchor.y,tone)
+        _book(anchor,frame,reach,tone,i==0,site[1])
         _fit(begin,anchor,reach,score>previous)
-        bed.shadow(anchor,1.62*r)
 
-# Fit each entire book or rhomb about its exact contact point. This
+# Fit each entire book about its exact contact point. This
 # preserves the intergrowth even when the last leaf projects outwards.
 func _fit(begin: int,anchor: Vector3,reach: float,adjust: bool) -> void:
     var far := reach
@@ -75,20 +88,6 @@ func _fit(begin: int,anchor: Vector3,reach: float,adjust: bool) -> void:
     for j in range(begin,batch.positions.size()):
         batch.positions[j]=anchor.lerp(batch.positions[j],fit)
         batch.coords[j].y*=fit
-
-func _nick(hull: Poly) -> void:
-    # Broken corners, fine edge facets and unequal pyrite striations.
-    var bevel := _f(0.029,0.093)
-    for i in 3:
-        for j: float in [-1.0,1.0]:
-            for k: float in [-1.0,1.0]:
-                var n := Vector3.ZERO
-                n[i]=j
-                n[(i+1)%3]=k
-                hull.cut(n,2.0-bevel*_f(0.63,1.71))
-    for j in rng.randi_range(1,4):
-        var n := Vector3(_f(-1,1),_f(0.28,1.0),_f(-1,1)).normalized()
-        hull.cut(n,hull.support(n)-_f(0.14,0.39))
 
 func _book(p: Vector3,frame: Basis,room: float,tone: float,first: bool,support: Vector3) -> void:
     var angle := _f(0.37,0.84)
@@ -147,13 +146,14 @@ func _emit(shape: Poly,form: Basis,at: Vector3,frame: Basis,r: float,y0: float,t
             pin=[point,n]
 
 func finish(root: Node3D,key: String) -> void:
+    if piece:
+        piece.finish(root,key.capitalize(),key)
+        return
     var mat := ShaderMaterial.new()
     mat.shader=_mineral
-    mat.set_shader_parameter("mineral",kind)
     mat.set_shader_parameter("garden",preload("res://assets/astra/emerald_garden.png"))
-    mat.set_shader_parameter("rhomb_inverse",RHOMB.inverse())
-    batch.finish(root,"MicaBooks" if kind==2 else key.capitalize(),mat,key)
+    batch.finish(root,"MicaBooks",mat,key)
     root.get_child(-1).set_meta("crystal",true)
 
 func density() -> float:
-    return [2.71,5.0,2.88][kind]
+    return {"calcite":2.71,"pyrite":5.0,"emerald_mica":2.88}[kind]
