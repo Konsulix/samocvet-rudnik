@@ -409,6 +409,18 @@ static func horsetail_frame(seed_v: int) -> Vector4:
     g._layout(seed_v,true)
     return g._roll_frame()
 
+# The amber dodecahedron and the common pale deposit share a badge.
+# Replay the growth draws without building the schist, glass or life.
+static func gem_core(seed_v: int) -> Dictionary:
+    var g := new()
+    g.window = Planet.OpticalWindow.new(genes(seed_v))
+    g._layout(seed_v,true)
+    g._palette()
+    g._inclusions()
+    g._common(seed_v)
+    return {pale=g.interior!=Interior.AMBER and g.phantom_style==2,
+            phase=g.anomaly, tone=g.gems[0].tone, hand=g.hand}
+
 func _roll_frame() -> Vector4:
     var tilt := Vector2.from_angle(_f(-0.49,0.42))
     return Vector4(tilt.x,tilt.y,_f(0.10,0.26),_f(0.91,1.19))

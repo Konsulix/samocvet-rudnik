@@ -62,7 +62,14 @@ static func _ghost(sid: String, sd: int) -> int:
 		"fluorite": return 4
 		"garnet": return 5
 		"calcite": return 6
-		"alexandrite": return 7
+		"alexandrite":
+			var rng := RandomNumberGenerator.new()
+			rng.seed = sd ^ 0x621039af
+			for i in 5: rng.randf()
+			var overgrowth := rng.randf()
+			if overgrowth >= 0.60 and overgrowth < 0.74:
+				return 7 if rng.randf() < 0.67 else 13
+			return 14
 		"emerald":
 			var rng := RandomNumberGenerator.new()
 			rng.seed = sd ^ 0x597c461
@@ -227,11 +234,16 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 			mesh.add_child(water)
 		else:
 			water.basis = turn * FRAME
+	var garnet := {}
+	if sid == "garnet" and ("phantom" in keys or "anomaly" in keys):
+		garnet = load("res://scripts/astra/garnet.gd").gem_core(seed_v)
 	if "anomaly" in keys:
 		var style: Dictionary = load("res://scripts/astra/quartz_cluster.gd").SHARED.anomaly
 		if sid == "garnet": style = load("res://scripts/astra/garnet.gd").SHARED.anomaly
 		if sid == "emerald": style = load("res://scripts/astra/emerald.gd").STYLE.anomaly
-		mat.set_shader_parameter("anomaly", fposmod(_film_angle(seed_v) / TAU, 1.0))
+		var phase := float(garnet.get("phase", -1.0))
+		mat.set_shader_parameter("anomaly", phase if phase >= 0.0 else _film_angle(seed_v) / TAU)
+		mat.set_shader_parameter("core_tone", garnet.get("tone", fposmod(float(seed_v % 997) * 0.37, 1.0)))
 		mat.set_shader_parameter("eclipse_scale", style.scale)
 		mat.set_shader_parameter("eclipse_tint", style.tint)
 		mat.set_shader_parameter("eclipse_density_scale", style.density)
@@ -239,7 +251,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 		mat.set_shader_parameter("eclipse_cube", style.cubic)
 	if "chlorite" in keys or "anomaly" in keys:
 		mat.set_shader_parameter("mineral_map", load("res://assets/astra/garnet_growth.png"))
-		mat.set_shader_parameter("flank", _hand(seed_v))
+		mat.set_shader_parameter("flank", garnet.get("hand", _hand(seed_v)))
 	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys:
 		preload("res://scripts/astra/common/iris_veil.gd").bind(mat, &"veil_clouds", &"veil_striae")
 	if "iris_veil" in keys:
@@ -255,7 +267,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 	if "irid" in keys:
 		mat.set_shader_parameter("film", _film(cut, seed_v, String(keys.irid)))
 	if "phantom" in keys:
-		mat.set_shader_parameter("ghost_style", _ghost(sid, seed_v))
+		mat.set_shader_parameter("ghost_style", 12 if garnet.get("pale", false) else _ghost(sid, seed_v))
 		var deposit := "emerald_garden" if sid in ["emerald", "aquamarine"] else "garnet_growth"
 		mat.set_shader_parameter("relic_map", load("res://assets/astra/%s.png" % deposit))
 	mat.set_shader_parameter("inner_axes", turn * FRAME)

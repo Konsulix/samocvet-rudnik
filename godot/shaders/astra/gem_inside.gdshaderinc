@@ -200,6 +200,7 @@ vec3 garden_shelves(vec3 light, vec3 p, vec3 d, float reach, float visible) {
 }
 #endif
 #ifdef GEM_ANOMALY
+uniform float core_tone;
 #define ECLIPSE_MOTION 1.0
 #define body eclipse_body
 #include "res://shaders/astra/common/eclipse.gdshaderinc"
@@ -356,11 +357,11 @@ uniform sampler2D relic_map : repeat_enable, filter_linear_mipmap;
 // Older habits: amber dodecahedron, cleavage rhomb, truncated pinacoid
 // and the flat terminations of beryl. Two oblique walls separate on tilt.
 vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
-	bool amber = ghost_style==5;
+	bool amber = ghost_style==5 || ghost_style==12;
 	bool spar = ghost_style==6;
-	bool twin = ghost_style==7;
+	bool twin = ghost_style==7 || ghost_style>=13;
 	bool meadow = ghost_style==8;
-	bool aqua = ghost_style>=10;
+	bool aqua = ghost_style==10 || ghost_style==11;
 	for (int i=0; i<2; i++) {
 		float side = i==0 ? -1.0 : 1.0;
 		vec3 n = vec3(0.13*side,0.12,1);
@@ -388,6 +389,7 @@ vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
 			coating = 0.19+0.29*moss+0.19*smoothstep(0.10,0.43,0.48-r);
 			mineral = mix(vec3(0.31,0.022,0.002),vec3(1.13,0.29,0.016),
 				clamp(0.83-1.6*r+0.46*grain.r+0.13*sign(a.x-a.y)+d.x*0.4,0.0,1.0));
+			if (ghost_style==12) mineral = mix(mineral,vec3(0.76,0.68,0.42),0.73);
 		} else if (spar) {
 			vec2 a = abs(vec2(q.x-0.57*y,y+0.09*q.x));
 			gap = min(0.32-a.x,0.37-a.y);
@@ -406,6 +408,8 @@ vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
 			mineral = meadow ? vec3(0.021,0.084,0.006)*(0.16+1.24*grain.r+1.1*(1.0-smoothstep(0.0,0.082,below))) :
 				(ghost_style==10 ? vec3(0.081,0.55,0.23) : vec3(0.52,0.87,0.79));
 		}
+		if (ghost_style==13) coating *= 0.4;
+		if (ghost_style==14) mineral = vec3(0.13,0.38,0.041)*(0.47+grain.g);
 		float rim = 1.0-smoothstep(0.001,0.047,ridge);
 		mask *= smoothstep(-0.02,0.019,gap+0.028*(dust.b-0.4));
 		vec3 lit = mineral*(0.17+0.52*grain.r+0.38*dust.r+0.59*rim)+light*(meadow ? 0.13 : 0.37);
@@ -498,7 +502,7 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	float value = dot(light,vec3(0.38,0.47,0.15));
 	vec3 eclipse_light = mix(light,vec3(value),0.31+0.6*eclipse_shift)*exp2((vec3(1.89)-density)*0.98);
 	vec3 core = eclipse(eclipse_light,bed-vec3(0,0,0.055),dir,reach,1.01,
-		density*0.12,vec3(0.32,0.52,0.93),0.09,phase,fract(seed));
+		density*0.12,vec3(0.32,0.52,0.93),0.09,phase,core_tone);
 	light = mix(light,core,transmission);
 #endif
 #ifdef GEM_CHLORITE
