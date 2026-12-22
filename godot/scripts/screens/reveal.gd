@@ -305,7 +305,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	head.add_child(rule)
 	view.add_child(head)
 	# (a long name would run under the ✕: one line still, its end fading out before the ✕, slid along with a finger)
-	var fit := func() -> void: TitleStrip.fit(name_l, view.size.x - 18.0 - (58.0 if on_close.is_valid() else 18.0))
+	var fit := func() -> void: TitleStrip.fit(name_l, view.size.x - 18.0 - (100.0 if on_close.is_valid() else 18.0))   # (the ✕ and the heart left of it)
 	view.resized.connect(fit)
 	fit.call_deferred()
 	if on_close.is_valid():
