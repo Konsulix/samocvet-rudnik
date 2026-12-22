@@ -125,6 +125,7 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
     var mat := pack.material(Vector3.UP,{}, {})
     mat.set_shader_parameter("unit_size",radius)
     pack.mesh.finish(root,TITLE,mat,"crystal")
+    root.set_meta("companion_faces",pack.mesh.positions)
     return root
 
 var gems: Blades

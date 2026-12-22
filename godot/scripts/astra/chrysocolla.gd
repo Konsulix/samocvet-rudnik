@@ -156,4 +156,5 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
         radius_sq = maxf(radius_sq,p.x*p.x+p.z*p.z)
     var crust := root.get_child(0) as MeshInstance3D
     crust.scale = Vector3.ONE*(maxf(0.0001,size)/sqrt(radius_sq))
+    root.set_meta("companion_faces",bed.blue.positions)
     return root

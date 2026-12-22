@@ -227,4 +227,5 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
         for p in outline: radius=maxf(radius,p.length_squared())
     var factor := 0.985*maxf(0.00001,size)/sqrt(radius)
     growth.shell.finish(root,"Malachite",_material(seed_v,roll(seed_v),0.0,null),false,factor)
+    root.set_meta("companion_faces",Transform3D.IDENTITY.scaled(Vector3.ONE*factor)*growth.shell.faces)
     return root

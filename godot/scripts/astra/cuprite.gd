@@ -176,4 +176,5 @@ static func companion_piece(seed_v: int, size: float) -> Node3D:
         gems.append(crystal)
     _bind(mat,gems)
     batch.finish(root,"Octahedra",mat,"cuprite")
+    root.set_meta("companion_faces",batch.positions)
     return root

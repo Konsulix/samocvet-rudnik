@@ -28,6 +28,16 @@ func _init(key: String, sd: int, size: float, frame: Transform3D) -> void:
     batch.positions=pose*faces
     piece.free()
 
+# Pin finders use the outward normal of each triangle, including on
+# indexed, smooth shells whose vertex normals only exist for shading.
+func facets() -> Batch:
+    var points := batch.positions
+    batch.normals.resize(points.size())
+    for i in range(0,points.size(),3):
+        var n := (points[i+2]-points[i]).cross(points[i+1]-points[i]).normalized()
+        for j in 3: batch.normals[i+j]=n
+    return batch
+
 func finish(root: Node3D, label: String, key := "", crystal := true) -> void:
     var part := MeshInstance3D.new()
     part.name=label

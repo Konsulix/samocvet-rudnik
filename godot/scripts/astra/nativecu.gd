@@ -212,4 +212,5 @@ static func companion_piece(seed_v: int,size: float) -> Node3D:
     var field := Field.new(bud.positions,PackedVector3Array(),PackedVector3Array())
     bud.upload(root,field,{magic="",variety="",film=0.0},Vector3.ZERO,100)
     root.get_child(0).scale=Vector3.ONE*scale_v
+    root.set_meta("companion_faces",bud.positions)
     return root
