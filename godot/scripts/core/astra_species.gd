@@ -29,11 +29,11 @@ const LIST := {
 	chrysocolla = {script = "chrysocolla", many = "chrysocollas"},
 	nativecu = {script = "nativecu", many = "native coppers"},
 	cuprite = {script = "cuprite", many = "cuprites",
-		tints = {"Carmine cuprite": 0x8e1420, "Steely cuprite": 0x54161f, "Cochineal ore": 0xa3261c}},
+		tints = {"Carmine cuprite": 0xc01f3c, "Steely cuprite": 0x9c4456, "Cochineal ore": 0xe0583a}},
 	aquamarine = {script = "aquamarine", many = "aquamarines",
 		tints = {"Glacier blue": 0xa9d3e2, "Shoal blue": 0x74bfd2, "Lagoon beryl": 0x4fb0b4, "Santa Maria": 0x2f7fc4}},
 	emerald = {script = "emerald", many = "emeralds",
-		tints = {"Taiga green": 0x14803f, "Chrome meadow": 0x22a14a, "Blue fir": 0x127a5c, "Velvet chrome": 0x0c6b35}},
+		tints = {"Taiga green": 0x24a858, "Chrome meadow": 0x48cc66, "Blue fir": 0x24ac8c, "Velvet chrome": 0x1c9646}},
 }
 
 ## our species id → her script
