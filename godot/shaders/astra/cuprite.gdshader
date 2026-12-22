@@ -1,8 +1,7 @@
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
 
-// Opaque z-buffered faces. Only the short paths through a corner carry
-// red light. The camera never sees the scene through a broad face.
+// Opaque z-buffered faces. A little red survives under thin facets.
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D veils : repeat_enable, filter_linear_mipmap;
 uniform vec3 up = vec3(0.,1.,0.);
@@ -96,7 +95,10 @@ vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat
     float radius = min(width*1.55,cores[id].w*0.827);
     float depth = min(distance_in,across*1.12)/max(radius,0.001);
     if (depth>0.64) return vec3(0.0);
-    float through = exp2(-depth*(6.61+grain*3.17))*(1.0-smoothstep(0.42,0.64,depth));
+    // At a knife edge there is almost no oxide to scatter light back.
+    // Lose the return there as well as in the dense centre of the stone.
+    float through = smoothstep(0.035,0.21,depth)*exp2(-depth*(5.2+grain*2.7));
+    through *= (1.0-smoothstep(0.39,0.64,depth))*smoothstep(0.22,0.79,grain);
     float flame = heat;
     if (tide) {
         vec3 interior = cell+inside*(min(distance_in,across)*0.46)/scale;
@@ -108,7 +110,7 @@ vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat
         through *= 1.0+0.67*front;
     }
     vec3 ruby = mix(vec3(1.19,0.003,0.009),vec3(2.14,0.079,0.013),clamp(flame-0.41,0.,1.));
-    return ruby*through*(0.54+flame*0.66);
+    return ruby*through*(0.14+flame*0.28);
 }
 
 // A hall that exists only in reflection. The reflected ray meets a
@@ -166,14 +168,17 @@ void fragment() {
         float setback = COLOR.b<0.07 ? min(corner,1.0-largest(sides))
             : min(1.0-second,bound-dot(sides,vec3(1.0)));
         float ridge = setback+0.014*(cloud-0.53)+0.011*(fleck.g-0.5);
-        step_v = strip(ridge,0.048,0.006,0.006)+0.41*strip(ridge,0.074,0.004,0.004);
-        step_v *= smoothstep(0.51,0.98,wear*0.62+cloud*0.79+0.12*f);
+        float growth = fract(8.7*ridge+0.058*layer.b+0.4*UV.y);
+        step_v = strip(growth,0.31,0.051,0.053)+0.47*strip(growth,0.54,0.038,0.048);
+        step_v *= smoothstep(0.46,0.98,wear*0.49+cloud*0.89+0.18*f)
+            *(1.-smoothstep(0.12,0.39,fwidth(ridge)*8.7));
     }
     vec2 warp = (etch.rg-0.5)*(0.033+0.073*wear+0.078*weather+0.31*scar);
     warp += (layer.rg-0.5)*(0.033+0.059*wear);
     warp += uv*(0.036+0.074*wear+0.023*edge)*(0.37+f);
     warp += (fleck.rg-0.5)*(0.035+0.067*wear+0.117*scar);
-    warp += normalize(uv+vec2(0.0007))*step_v*0.076;
+    warp += normalize(uv+vec2(0.0007))*step_v*0.092;
+    warp += (etch.rg-0.5)*(0.081+0.15*pits)*(1.-bevel);
     vec3 u = rot*to_axes(vec4(-spin.xyz,spin.w),axis);
     vec3 v = rot*to_axes(vec4(-spin.xyz,spin.w),ortho);
     vec3 n = normalize(NORMAL+(u*warp.x+v*warp.y)*(1.-0.5*bevel));
@@ -187,17 +192,17 @@ void fragment() {
     float ground = smoothstep(0.11,0.92,-dot(rot*up,refl)-0.31*height);
     if (!guest) sky = mix(sky,host*(0.43+cloud*0.43),ground*0.77);
 
-    vec3 body = vec3(0.090,0.0032,0.0085);
-    float silver = 0.119;
+    vec3 body = vec3(0.052,0.0026,0.0064);
+    float silver = 0.115;
     if (variety==1) {
         body = vec3(0.036,0.005,0.011);
         silver = 0.184;
     } else if (variety==2) {
-        body = vec3(0.158,0.006,0.005);
-        silver = 0.081;
+        body = vec3(0.091,0.006,0.004);
+        silver = 0.092;
     }
     float light = clamp(0.65+0.34*n.y-0.27*n.x+0.24*f,0.24,1.41);
-    float relief_v = clamp(1.0+0.54*(etch.a-0.72)+0.29*(layer.a-0.69)-0.39*pits+0.49*(fleck.r-0.5)*wear,0.26,1.38);
+    float relief_v = clamp(0.97+0.83*(etch.a-0.72)+0.41*(layer.a-0.69)-0.55*pits+0.7*(fleck.r-0.5)*wear,0.22,1.48);
     body *= light*(0.35+cloud*0.94+0.19*f+0.34*scar)*(1.0-0.52*step_v);
     vec3 steel = vec3(0.93,0.967,1.025)*silver;
     steel = mix(steel,vec3(0.64),fresnel);
@@ -216,9 +221,8 @@ void fragment() {
         // by its local normal. A single chord avoids any neighbour loop.
         if (id>=100) {
             float distance_in = chord(cell,-eye*abs(normal_local),id);
-            fire = vec3(0.78,0.003,0.005)*exp2(-distance_in*3.97)*(0.27+0.77*UV.y);
-        } else {
-            fire = vec3(0.28,0.003,0.004)*pow(1.0-angle,2.7);
+            fire = vec3(0.23,0.002,0.005)*smoothstep(0.04,0.4,distance_in)
+                *exp2(-distance_in*3.97)*(0.27+0.77*UV.y);
         }
         float patina = smoothstep(0.29,0.89,cloud+0.25*wear-0.47*height);
         reflection *= (0.53+0.72*UV.y)*(1.-0.51*patina);
@@ -275,7 +279,7 @@ void fragment() {
     NORMAL = n;
     ALBEDO = mix(0.21*body,paint,coat)*contact*relief_v;
     METALLIC = 0.61*(1.-coat);
-    ROUGHNESS = mix(clamp(0.264+blur+0.093*scar-0.042*bevel,0.212,0.63),0.79,coat);
+    ROUGHNESS = mix(clamp(0.287+blur+0.13*pits+0.093*scar-0.042*bevel,0.212,0.63),0.79,coat);
     SPECULAR = 0.205;
     EMISSION = radiance*(1.-coat)+paint*coat*contact*0.11;
 }
