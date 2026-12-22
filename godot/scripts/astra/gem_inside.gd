@@ -4,7 +4,7 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -41,6 +41,8 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	if "iris_veil" in keys or "fire_plume" in keys: defines += "#define GEM_VEILS\n"
 	if "chlorite" in keys or "anomaly" in keys: defines += "#define GEM_MINERAL\n"
 	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
+	if "silk" in keys: defines += "#define GEM_SILK_MAP\n"
+	if "trapiche" in keys: defines += "#define GEM_JARDIN\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -160,6 +162,15 @@ static func _film(cut: String, sd: int, badge: String) -> Vector2:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
 	_specialise(mat, keys)
+	if "trapiche" in keys:
+		var color := RandomNumberGenerator.new()
+		color.seed = seed_v ^ 0x597c461
+		color.randf()
+		mat.set_shader_parameter("section_tint", color.randf())
+	if "silk" in keys:
+		mat.set_shader_parameter("silk_map", load("res://assets/astra/alex_silk.png"))
+	if "trapiche" in keys:
+		mat.set_shader_parameter("jardin", load("res://assets/astra/emerald_garden.png"))
 	if "enhydro" in keys:
 		var water := mesh.get_node_or_null("GemWater") as Enhydro
 		if not water:

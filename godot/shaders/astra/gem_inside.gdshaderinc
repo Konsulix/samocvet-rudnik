@@ -394,6 +394,10 @@ vec3 buried_cap(vec3 light, vec3 p, vec3 d, float reach, float visibility, float
 }
 #endif
 
+#ifdef GEM_WINDOW
+#include "res://shaders/astra/gem_species.gdshaderinc"
+#endif
+
 vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 dye) {
 	// Borrow the table normal across the crown to keep one coherent
 	// image. At a grazing angle restore the actual facet's refraction.
@@ -453,6 +457,12 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	} else {
 		light = mix(light,light*0.49+veil.rgb*(0.74+0.33*front),veil.a*transmission);
 	}
+#endif
+#ifdef GEM_TRAPICHE
+	light = trapiche_star(light,start,dir,reach,transmission);
+#endif
+#ifdef GEM_SILK
+	light = cats_eye(light,start,dir,transpose(inner_axes)*(-incident),reach,transmission);
 #endif
 #ifdef GEM_INKSPOTS
 	vec4 branch = dendrite((start+vec3(0,0.91,-0.075))*1.42,dir,reach*1.42,vec3(1,0,0),
