@@ -88,24 +88,26 @@ void fragment() {
         vec2 map = uv+vec2(0.23,-0.41)*place.y/spread;
         vec2 scar = texture(flow,map+coarse*0.014+grit*0.007).rg;
         if (scar.r>0.04) {
-            float groove = scar.r+0.34*rough+0.29*(body-0.16);
+            float groove = scar.r+0.42*rough+0.43*(body-0.16)+0.13*(veins.g-0.34);
             float fracture = smoothstep(0.055,0.23,groove)*smoothstep(-0.39,-0.14,place.y);
-            fracture *= 1.0-0.47*smoothstep(0.33,0.62,flakes.r+coarse.y);
+            fracture *= 1.0-0.66*smoothstep(0.27,0.58,flakes.r+coarse.y);
             float wet = smoothstep(0.21,0.42,groove);
             float core = smoothstep(0.42,0.91,groove);
             // A dark cut surrounds the water. Light travels from the fine
             // branches toward the spring, with a second ripple across it.
             float wave = 48.0*scar.g/scar.r+TIME*1.73+phase;
-            float ripple = sin(15.0*scar.r+2.7*rough+wave*0.74);
-            float tide = 0.5+0.5*cos(wave+0.89*ripple+0.76*coarse.x);
-            float crest = smoothstep(0.85,0.998,tide)*smoothstep(0.04,0.32,flakes.r+rough+0.15*ripple);
-            vec3 deep = mix(vec3(0.004,0.014,0.092),vec3(0.008,0.082,0.32),core);
-            vec3 pool = mix(deep,vec3(0.035,0.46,0.76),tide*(0.39+0.61*core));
-            pool += vec3(0.61,0.79,0.84)*crest;
-            ALBEDO = mix(ALBEDO,vec3(0.008,0.011,0.024)+deep*wet*0.21,fracture);
+            float ripple = sin(dot(place,vec3(14.0,66.0,-37.0))+5.1*rough+wave*0.74);
+            float tide = 0.5+0.5*cos(wave+0.63*ripple+0.76*coarse.x);
+            vec2 bend = vec2(ripple,tide)*0.021+coarse*0.065;
+            float sand = textureLod(ore,chart*2.7+shift.yx+bend,1.5).g;
+            float crest = smoothstep(0.83,0.999,tide)*smoothstep(0.13,0.47,sand+rough+0.18*ripple);
+            vec3 deep = mix(vec3(0.003,0.014,0.068),vec3(0.006,0.055,0.27),core);
+            vec3 pool = mix(deep,vec3(0.018,0.34,0.57),tide*(0.29+0.71*core));
+            pool += vec3(0.36,0.54,0.67)*crest;
+            ALBEDO = mix(ALBEDO,host*0.12+deep*wet*(0.09+0.53*sand),fracture);
             NORMAL = normalize(NORMAL+frame*vec3(grit.x,ripple*0.16,-grit.y)*wet*fracture);
-            ROUGHNESS = mix(ROUGHNESS,0.24,wet*fracture);
-            EMISSION = pool*wet*fracture*(0.51+0.49*shade)*(0.67+0.61*flakes.r+0.24*ripple);
+            ROUGHNESS = mix(ROUGHNESS,0.29,wet*fracture);
+            EMISSION = pool*wet*fracture*(0.51+0.49*shade)*(0.58+1.23*sand+0.18*ripple);
         }
     }
 }

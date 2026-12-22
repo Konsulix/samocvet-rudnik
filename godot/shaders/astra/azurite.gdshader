@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, specular_schlick_ggx, diffuse_burley;
+render_mode cull_back, specular_disabled, diffuse_burley;
 
 uniform highp sampler2D boundaries : filter_nearest, repeat_disable;
 uniform sampler2D striae : filter_linear_mipmap, repeat_enable;
