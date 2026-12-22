@@ -1,7 +1,7 @@
 """Contact sheets of unretouched Godot captures. Run with Python 3 and Pillow.
 
 python art/astra/chrysocolla_sheet.py --capture <path-to-Godot>
-Omit --capture to rebuild only the sheets from the last set of PNGs.
+Omit --capture to reuse the four plate folders in .chrysocolla/release.
 """
 import argparse
 from pathlib import Path
@@ -118,7 +118,7 @@ def atlas(folder, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture", type=Path, help="Godot executable")
-    parser.add_argument("--folder", type=Path, default=HERE / ".chrysocolla")
+    parser.add_argument("--folder", type=Path, default=HERE / ".chrysocolla" / "release")
     parser.add_argument("--out", type=Path, default=HERE)
     opts = parser.parse_args()
     base = opts.folder.resolve()
