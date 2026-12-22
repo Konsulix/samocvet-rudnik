@@ -17,6 +17,7 @@ var focus := Vector3.ZERO
 var tip := Vector3.ZERO
 var foot := Vector3.ZERO
 var scar := Vector4.ZERO
+var section: ImageTexture
 
 func _init(sd: int) -> void:
     rng.seed = sd ^ 0x7f179a
@@ -275,6 +276,7 @@ func upload(parent: Node3D,field: Field,pick: Dictionary,center: Vector3,integ: 
     mat.shader=load("res://shaders/astra/nativecu.gdshader")
     field.bind(mat)
     mat.set_shader_parameter("etch",load("res://assets/astra/gold_etch.png"))
+    if section: mat.set_shader_parameter("section",section)
     mat.set_shader_parameter("surface",Vector4(rough,stain,phase,clampf((88.0-integ)*0.014,0,1)))
     mat.set_shader_parameter("variety",["","nativecu_bloom","nativecu_liver"].find(pick.variety))
     mat.set_shader_parameter("magic",["","nativecu_tide","nativecu_forge","nativecu_mirage"].find(pick.magic))

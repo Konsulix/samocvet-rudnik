@@ -5,6 +5,7 @@ extends RefCounted
 const Ore := preload("res://scripts/astra/nativecu_ore.gd")
 const Growth := preload("res://scripts/astra/nativecu_growth.gd")
 const SEG := 108
+const MAP := 192
 
 var metal: Ore
 var rng := RandomNumberGenerator.new()
@@ -16,6 +17,7 @@ var depth: float
 var blade: float
 var skew: float
 var slope: float
+var copper := PackedByteArray()
 
 func _init(sd: int,batch: Ore) -> void:
     metal=batch
@@ -33,25 +35,88 @@ func _f(a: float,b: float) -> float:
 
 func _cut(center: Vector3,axes: Basis,rim: PackedVector3Array,kind: int) -> void:
     var start := metal.positions.size()
-    for i in rim.size():
-        metal.triangle(center,rim[i-1],rim[i],axes.z,Color(0.08,1.0,0.62,0.0),Vector2(0,kind))
+    var steps := 12
+    var row := rim
+    var normal := PackedVector3Array()
+    normal.resize(rim.size())
+    normal.fill(axes.z)
+    var colour := Color(0.08,1.0,0.62,0.0)
+    for j in range(1,steps):
+        var old := row
+        row=PackedVector3Array()
+        var u := float(j)/steps
+        for v in rim: row.append(v.lerp(center,u))
+        colour.r=0.07+0.59*(1.-smoothstep(0.0,0.29,u))
+        metal.band(old,row,normal,normal,colour,kind,0.0)
+    for i in row.size():
+        metal.triangle(center,row[i-1],row[i],axes.z,colour,Vector2(0,kind))
     metal.film.resize(metal.positions.size())
     for i in range(start,metal.positions.size()):
         var d := axes.transposed()*(metal.positions[i]-center)
-        metal.film[i]=Vector2(d.x,d.y)
+        metal.film[i]=Vector2(d.x/width,d.y/height)
+
+# Distance to the copper in a section through a brecciated vein. Use an
+# 8-bit field for the large branches. The shader adds the fine serrations.
+func _vein(a: Vector2,b: Vector2,start: float,end: float) -> void:
+    var pad := Vector2.ONE*(maxf(start,end)+0.13)
+    var low := ((a.min(b)-pad)/3.2+Vector2.ONE*0.5)*MAP
+    var high := ((a.max(b)+pad)/3.2+Vector2.ONE*0.5)*MAP
+    var delta := b-a
+    var inv := 1.0/maxf(0.0001,delta.length_squared())
+    for y in range(maxi(0,floori(low.y)),mini(MAP,ceili(high.y))):
+        for x in range(maxi(0,floori(low.x)),mini(MAP,ceili(high.x))):
+            var p := (Vector2(x+0.5,y+0.5)-Vector2.ONE*MAP*0.5)*(3.2/MAP)-a
+            var t := clampf(p.dot(delta)*inv,0,1)
+            var signed := lerpf(start,end,t)-(p-delta*t).length()
+            var value := mini(255,roundi(128.+signed*960.))
+            var k := x+y*MAP
+            if value>copper[k]: copper[k]=value
+
+func _section() -> void:
+    copper.resize(MAP*MAP)
+    var phi := _f(-0.88,0.88)
+    var fork := _f(0.65,1.11)
+    var direction := Vector2.UP.rotated(phi+PI)
+    var offset := _f(-0.22,0.23)
+    var start := Vector2(offset,-1.47).rotated(phi)
+    var a := start
+    var width_v := _f(0.13,0.33)
+    var mass := _f(0.58,1.13)
+    for i in range(1,13):
+        var b := start+direction*0.247*i+direction.orthogonal()*_f(-0.19,0.21)
+        var radius := mass*_f(0.072,0.248)*(1.0-0.21*i/12.0)
+        _vein(a,b,width_v,radius)
+        for sign_v: float in [-1,1]:
+            if rng.randf()<0.38: continue
+            var side := direction.rotated(sign_v*(fork+_f(-0.25,0.29)))
+            var base := a.lerp(b,_f(0.,1.))
+            var thick := mass*_f(0.041,0.141)
+            for j in rng.randi_range(2,5):
+                var axis := side.rotated(_f(-0.31,0.34))
+                var p := base+axis*_f(0.147,0.33)
+                var size := maxf(0.019,thick*_f(0.47,1.22))
+                _vein(base,p,thick,size)
+                var turn := sign_v*(1. if j%2 else -1.)*fork
+                _vein(p,p+side.rotated(turn)*_f(0.09,0.46),_f(0.028,0.093),_f(0.009,0.031))
+                thick=size
+                base=p
+        a=b
+        width_v=radius
+    var map := Image.create_from_data(MAP,MAP,false,Image.FORMAT_R8,copper)
+    map.generate_mipmaps()
+    metal.section=ImageTexture.create_from_image(map)
 
 # The rim is not planar. Each hollow stays distinct on the weathered
 # bark of the slab. The two sides of the cut have different thicknesses.
 func pair(growth: Growth) -> void:
     width=_f(0.416,0.553)
-    height=_f(0.634,0.869)
+    height=_f(0.701,0.966)
     depth=_f(0.29,0.45)
     blade = _f(0.13,0.38)
     var gap := _f(0.046,0.093)
     var contour := PackedVector2Array()
     var low := 0.0
     var top := 0.0
-    var high := 0.0
     for i in SEG:
         var a := TAU*i/SEG
         var q := Vector2.from_angle(a)
@@ -66,7 +131,6 @@ func pair(growth: Growth) -> void:
         contour.append(p)
         low=minf(low,p.x)
         top=maxf(top,p.y)
-        high=maxf(high,p.x)
     var yaw := _f(-0.126,0.15)
     for side: float in [-1,1]:
         var foot := growth.bed.foot(side*(gap-low)/growth.bed.width,-0.17)
@@ -107,6 +171,7 @@ func pair(growth: Growth) -> void:
             metal.foot=foot
             metal.focus=center+axes.y*0.13
             metal.tip=center+axes.y*top*0.86
+    _section()
 
 func _reverse(outside: PackedVector3Array,center: Vector3,n: Vector3) -> void:
     var row := outside
@@ -142,8 +207,9 @@ func nugget(window: bool) -> void:
     height = _f(0.58,0.97)
     depth = _f(0.52,0.88)
     var axes := Basis(Vector3.BACK,_f(-0.74,0.78))*Basis(Vector3.RIGHT,_f(-0.46,-0.02))*Basis(Vector3.UP,_f(-0.27,0.31))
-    blade=depth*_f(0.51,0.79)
-    var front := axes.z*blade if window else axes*_boulder(0,0)
+    var pole := _boulder(0,0)
+    blade=minf(depth*_f(0.67,0.891),pole.z-depth*0.114)
+    var front := axes*Vector3(pole.x,pole.y,blade) if window else axes*pole
     var rear := axes*_boulder(0,PI)
     var starts := PackedFloat32Array()
     var rings: Array[PackedVector3Array] = []

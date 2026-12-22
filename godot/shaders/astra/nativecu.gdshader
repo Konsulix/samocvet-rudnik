@@ -5,6 +5,7 @@ render_mode cull_back, unshaded;
 // scatters diffuse light. No screen read, transparent coat or interior ray.
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 uniform sampler2D etch : filter_linear_mipmap, repeat_enable;
+uniform sampler2D section : filter_linear_mipmap, repeat_disable, hint_default_white;
 uniform sampler3D surrounds : filter_linear, repeat_disable;
 uniform vec3 volume_origin;
 uniform float volume_scale;
@@ -100,7 +101,7 @@ void fragment() {
     w /= max(0.001,dot(w,vec3(1.)));
     vec2 q = vec2(p.x-0.52*p.z,p.y+0.61*p.z);
     if (cut) {
-        q = UV2+seed;
+        q = UV2*(polished ? vec2(0.54,0.82) : vec2(1.11,0.81))+seed;
         p = vec3(q,0.);
         w = vec3(0.,0.,1.);
     }
@@ -113,7 +114,7 @@ void fragment() {
     vec3 slope = w.x*vec3(0.,x.g-0.5,x.r-0.5) + w.y*vec3(y.r-0.5,0.,y.g-0.5)
             + w.z*vec3(z.r-0.5,z.g-0.5,0.);
     slope += 0.37*(dust.rgb-0.5)+0.38*(cloud.rgb-0.5);
-    float pits = clamp(grain.a+0.41*dust.a,0.,1.);
+    float pits = clamp(grain.a+0.41*dust.a,0.,1.)*(cut ? 0.32 : 1.);
     float wear = 0.56*COLOR.r+0.44*surface.x;
     float rough = clamp(0.038+0.44*wear+0.37*pits+0.13*(cloud.b-0.5),0.07,0.89);
     float scuff = COLOR.a;
@@ -122,8 +123,8 @@ void fragment() {
         vec4 grit = texture(etch,scrape*vec2(0.37,8.34));
         scuff = smoothstep(0.07,0.78,scuff+surface.w*(0.6*grit.b-0.29));
         if (cut) {
-            rough = 0.086+0.083*grit.b;
-            slope = 0.21*slope+0.25*(grit.rgb-0.5);
+            rough = 0.13+0.14*grit.b+0.21*scuff;
+            slope = 0.082*slope+0.11*(grit.rgb-0.5);
         }
     }
     float etching = UV.x*14.0;
@@ -137,6 +138,7 @@ void fragment() {
     float grazing = pow(1.-cosine,5.);
     vec3 ray = normalize(r+into_view*site*(cut ? 0.39 : 0.199));
     vec3 incident = reflectors(ray,rough);
+    if (cut) incident = 0.074+1.12*incident/(1.+0.61*incident);
     vec3 loc = (site-volume_origin)*volume_scale+0.5;
     vec3 dir = transpose(into_view)*r*volume_scale;
     vec3 bias = axis*volume_scale;
@@ -151,7 +153,19 @@ void fragment() {
     bite += 0.19*cavity+0.25*(surface.y-0.5);
     if (kind>6.5) bite+=0.14;
     if (kind>3.5 && kind<4.5) bite+=0.058;
-    if (cut) bite = (polished ? 0.39 : 0.29)+0.71*(cloud.b-0.5)+0.33*(grain.b-0.5)+0.14*dust.b;
+    float seam = 1.;
+    if (cut) {
+        bite = 0.282+0.34*(cloud.b-0.5)+0.25*(grain.b-0.5)+0.307*COLOR.r;
+        if (polished) {
+            vec2 shift = 0.089*(cloud.rg-0.5)+0.041*(grain.rg-0.5)+0.018*(dust.rg-0.5);
+            seam = texture(section,0.5+UV2/3.2+shift).r;
+            seam += 0.64*(cloud.b-0.5)+0.53*(grain.b-0.5)+0.31*(dust.b-0.5)-0.07;
+            bite += 0.39*(1.-smoothstep(0.29,0.61,seam));
+        } else {
+            seam = 0.78+1.21*(cloud.b-0.5)+0.8*(grain.b-0.5)+0.41*(dust.b-0.5);
+            bite += 0.41*(1.-smoothstep(0.31,0.64,seam));
+        }
+    }
     if (variety==1) bite+=0.108;
     if (variety==2) bite+=0.038;
     if (magic==1) {
@@ -182,9 +196,14 @@ void fragment() {
     metal = mix(metal,oxide*(0.38+sun)*glaze+incident*vec3(0.139,0.032,0.026),red*0.89);
     metal = mix(metal,jade*(0.17+sun)*glaze+0.016*incident,green*0.97);
     if (cut) {
-        float ivory = smoothstep(0.70,0.81,bite+0.126*dust.b-0.105*grain.b);
-        vec3 gangue = mix(vec3(0.042,0.057,0.063),vec3(0.68,0.627,0.54),smoothstep(0.37,0.73,grain.b));
-        metal = mix(metal,gangue*(0.39+sun)*glaze+0.064*incident,ivory*0.86);
+        float ivory = 1.-smoothstep(0.297,0.407,seam);
+        float agate = 0.49*cloud.b+0.34*grain.b+0.17*dust.b;
+        vec3 ground = mix(vec3(0.023,0.034,0.048),vec3(0.486,0.468,0.415),smoothstep(0.46,0.598,agate));
+        float crust = smoothstep(0.06,0.28,seam+0.21*(grain.b-0.5));
+        ground = mix(ground,variety==2 ? oxide : jade,crust*0.87);
+        ground += 0.18*strip(agate-0.489,0.016,0.009);
+        metal = mix(metal,ground*(0.26+sun)*glaze+0.061*incident,ivory);
+        metal += vec3(0.24,0.097,0.058)*strip(seam-0.525,0.024,0.018);
     }
     if (irid_area>0.) {
         metal += peacock(distance_to_drop,q,cloud,cosine,seed,incident)*(1.-0.75*green);
