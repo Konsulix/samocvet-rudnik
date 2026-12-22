@@ -13,6 +13,7 @@ uniform int mantle = -1;
 uniform vec4 rind_plane;
 uniform bool halls;
 uniform bool tide;
+uniform vec4 suspension; // gap vector and number of floating grains
 uniform bool zoned;
 uniform bool guest;
 
@@ -28,6 +29,16 @@ varying flat vec4 spin;
 varying flat vec3 facet;
 
 void vertex() {
+    if (suspension.w>0.) {
+        float beat = 1.38*TIME+cycle*TAU;
+        if (UV.x<0.5) {
+            VERTEX += suspension.xyz*(0.092*sin(beat));
+        } else if (UV.x>=100. && UV.x<100.+suspension.w) {
+            float drift = beat*(1.09+0.21*UV.y)+UV.y*TAU;
+            VERTEX += suspension.xyz*(0.038*sin(beat)+0.085*sin(drift));
+            VERTEX += cross(suspension.xyz,vec3(0,0,1))*0.048*cos(drift);
+        }
+    }
     site = VERTEX;
     cell = CUSTOM0.xyz;
     bound = CUSTOM0.w;
@@ -86,7 +97,7 @@ float chord(vec3 p, vec3 d, int id) {
 
 // Only the refracted and backlit chords are evaluated. There is no
 // screen texture, depth copy, transparent shell or ray march.
-vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat) {
+vec3 transmitted(vec3 eye, vec3 n, int id, float grain) {
     vec3 scale = dimensions[id].xyz;
     vec3 inside = refract(-eye,n,0.394);
     float distance_in = chord(cell,inside/scale,id);
@@ -99,18 +110,23 @@ vec3 transmitted(vec3 eye, vec3 n, int id, float height, float grain, float heat
     // Lose the return there as well as in the dense centre of the stone.
     float through = smoothstep(0.035,0.21,depth)*exp2(-depth*(5.2+grain*2.7));
     through *= (1.0-smoothstep(0.39,0.64,depth))*smoothstep(0.22,0.79,grain);
-    float flame = heat;
-    if (tide) {
-        vec3 interior = cell+inside*(min(distance_in,across)*0.46)/scale;
-        float level = height*0.31+0.057*interior.x+0.047*interior.z;
-        float t = fract(cycle+TIME*0.235-level+0.019*grain);
-        float front = 1.0-smoothstep(0.012,0.109,abs(t-0.175));
-        float second = 1.0-smoothstep(0.0,0.084,abs(t-0.36));
-        flame += (front+0.49*second)*1.13;
-        through *= 1.0+0.67*front;
-    }
-    vec3 ruby = mix(vec3(1.19,0.003,0.009),vec3(2.14,0.079,0.013),clamp(flame-0.41,0.,1.));
-    return ruby*through*(0.14+flame*0.28);
+    return vec3(0.27,0.001,0.003)*through;
+}
+
+// A broad subsurface wave travels continuously across crystal boundaries.
+// Refraction offsets the luminous crest slightly behind each etched face.
+vec3 living_tide(vec3 ray, float grain, float height, float density) {
+    float depth = 0.09+0.14*density;
+    vec3 inside = site+ray*depth;
+    float level = height*0.36+0.054*inside.x+0.061*inside.z+0.10*dot(ray,up)*depth;
+    level += 0.028*grain+0.022*sin(5.3*inside.x+3.1*inside.z+cycle*TAU);
+    float t = fract(cycle+TIME*0.235-level+0.33)-0.5;
+    float flood = 1.-smoothstep(0.015,0.19,abs(t-0.045));
+    float crest = 1.-smoothstep(0.0,0.046,abs(t));
+    float echo = 1.-smoothstep(0.0,0.043,abs(t-0.154));
+    vec3 coal = vec3(0.32,0.008,0.008)*flood;
+    vec3 molten = vec3(0.81,0.122,0.014)*(crest+0.27*echo);
+    return (coal+molten*(0.28+0.95*grain))*(0.38+0.83*density);
 }
 
 // A hall that exists only in reflection. The reflected ray meets a
@@ -229,7 +245,7 @@ void fragment() {
         body = mix(body*(0.55+0.74*UV.y),host*0.29,0.71*patina);
     } else {
         contact *= mix(0.108,1.,separation(site,id));
-        fire = transmitted(eye,normal_local,id,height,cloud,0.21+0.29*cloud);
+        fire = transmitted(eye,normal_local,id,cloud);
         if (halls && id<2 && angle>0.31) {
             vec3 ray = normalize(mix(reflect(-VIEW,NORMAL),refl,0.21)+offset*0.41);
             // Rays towards the ceiling or the floor miss the arcade.
@@ -266,6 +282,10 @@ void fragment() {
                 coat *= smoothstep(0.003,0.046,margin);
             }
         }
+    }
+    if (tide) {
+        vec3 ray = transpose(rot)*refract(-VIEW,n,0.394);
+        fire += living_tide(ray,cloud,height,layer.b)*(main ? 1.0 : 0.39);
     }
     if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
         reflection += rainbow(UV2,uv,angle,etch.rgb,cycle,0.48);

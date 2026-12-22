@@ -66,7 +66,7 @@ func _init(sd: int, copper: bool, malachite: bool) -> void:
         badges["irid"] = "Rainbow film"
     elif face<0.53:
         badges["zoned"] = "Zoned"
-    if tide: badges["cuprite_tide"] = "Smelter's tide"
+    if tide: badges["living_tide"] = "Living tide"
     if velvet: badges["cuprite_chalcotrichite"] = "Chalcotrichite"
     # Preserve the old four slots after the colour roll, including which
     # ironstones were stained. Thin only existing guests on a separate stream.

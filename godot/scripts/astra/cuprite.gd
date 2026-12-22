@@ -52,8 +52,9 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     for m: ShaderMaterial in [stone,mat]:
         _bind(m,cluster.gems)
         Inclusions.iron(m,oxides)
-        m.set_shader_parameter("tide","cuprite_tide" in badges)
+        m.set_shader_parameter("tide","living_tide" in badges)
         m.set_shader_parameter("cycle",plan.phase)
+    mat.set_shader_parameter("suspension",cluster.suspension)
     mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("zoned","zoned" in badges)
@@ -62,7 +63,6 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     if cluster.coat>=0: mat.set_shader_parameter("rind_plane",cluster.rind_plane)
     var extras := Vein.new().grow(root,sd,badges,bed,body)
     var sites := Sites.new(sd,bed,body,extras.values())
-    sites.bodies = cluster.gems
     sites.mantle = cluster.coat>=0
     sites.shade()
     bed.finish(root,stone)

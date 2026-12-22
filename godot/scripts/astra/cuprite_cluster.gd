@@ -16,6 +16,7 @@ var hand: float
 var width: Vector3
 var grains := Batch.new()
 var split := Vector3.ZERO
+var suspension := Vector4.ZERO
 var coat: int = -1
 var rind_plane := Vector4.ZERO
 
@@ -263,7 +264,10 @@ func _cleft() -> void:
     gems.insert(0,upper)
     var u := dir.cross(Vector3.BACK).normalized()
     var v := u.cross(dir)
-    for k in rng.randi_range(6,11):
+    # The first grains precede all growth on the stationary ledge.
+    var crumbs := rng.randi_range(6,11)
+    suspension = Vector4(dir.x*lift,dir.y*lift,dir.z*lift,crumbs)
+    for k in crumbs:
         var at := split+u*_f(-0.54,0.56)*gem.radius+v*_f(-0.33,0.33)*gem.radius
         _grain(at+dir*_f(-0.048,0.056),_f(0.024,0.082)*gem.radius,_turn(_angle()))
 

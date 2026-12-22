@@ -15,7 +15,6 @@ var parts := []
 var metal: Batch
 var rng := RandomNumberGenerator.new()
 var labels := PackedVector2Array()
-var bodies: Array[Crystal]
 var mantle := false
 
 func _init(sd: int, base: Bed, gems: Batch, extras: Array) -> void:
@@ -169,19 +168,8 @@ func _outline(pool: Array, vertices: PackedVector3Array, start: int, end: int) -
     var hull := Geometry2D.convex_hull(xy)
     if hull.size()>=4: pool.append(hull)
 
-# Follow the same short chord as the shader when pinning a ruby lip.
-func _depth(p: Vector3, id: int) -> float:
-    var gem := bodies[id]
-    var point := gem.local(p)
-    var d := gem.axes.transposed()*(p-EYE).normalized()/gem.extent
-    var span := INF
-    for plane in gem.shape.planes:
-        var m := plane.normal.dot(d)
-        if m>0.00001: span=minf(span,-plane.distance_to(point)/m)
-    return maxf(0.0,span/gem.radius)
-
-# The marker belongs on a visible triangle of this feature. Rank the
-# true facet centres and shift the edge markers toward the actual lip.
+# The marker belongs on a visible triangle of this feature. Prefer
+# the centres of large facets for optical effects.
 func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch = null) -> Array:
     var data := batch if batch else metal
     var best := -INF
@@ -205,9 +193,8 @@ func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch
             if key=="irid" and not data.film.is_empty():
                 if data.film[i].y<=0.0: continue
                 p = a*0.71+(b+c)*0.145
-            elif key=="cuprite_tide":
-                p = a*0.077+(b+c)*0.4615
-                score += 0.23*p.y+2.8*exp(-_depth(p,id)*6.7)
+            elif key=="living_tide":
+                score += 0.23*p.y+0.67*facing
                 if coated and side<0.25: score-=4.0
                 if side>0.8: score-=1.1
             elif key=="malachite_mirage":
