@@ -4,8 +4,19 @@ Continue your part A (`REPORT_gem_genes.md`, `TASK_gem_genes3.md` — goal, disl
 that it goes straight into the next iPhone build without a look of the owner's own. So: **a gene that does not come out well is left out of `KEYS`** and
 listed in the report — better ten that are a joy than fifteen with some mud.
 
-**TIME LIMIT 60 minutes** (start time at the top of the report's section); at +48 stop improving and deliver. The quota may cut you off:
+**TIME LIMIT 65 minutes** (start time at the top of the report's section); at +53 stop improving and deliver. The quota may cut you off:
 **commit after every gene or two**, few shots.
+
+## First, ~15 minutes: part A seen on phone cards, face on
+Ametrine, Rainbow bands, Phantom in quartz, Dendrite, Zoned amethyst, films, Fire plume — a joy, leave them. These are not there yet:
+- **Phantom outside quartz** (garnet 337, emerald 71, calcite 163, alexandrite 3; look at fluorite 5, aquamarine 7 too): the same white frosted roof in
+  each — an icon of a house. In their roughs the phantom is something else (garnet — a glowing amber heart; emerald — a dark green meadow with a level
+  top). The player must recognise *that* one.
+- **Zoned fluorite** 54: the rough is green and violet, the gem green and colourless.
+- **Iris veil in emerald** 36: an acid oil slick laid over the table; in quartz it is good. Same veil, but in green glass.
+- **Chlorite garden** 91: a neon cloud; the rough has a mossy garden on the inner shelves.
+- **Anomaly** garnet 31: a small pale tangle that reads as dirt; in the rough it is the living thing of the stone.
+- **Enhydro** quartz 50: the hollow is a long straight tube, a spirit level; in the rough it is a small wavy natural cavity. The bubble is lovely.
 
 ## The genes (your own inventions — you know what they are in the rough; look there first)
 First the ones that are the pride of a stone, then as they come. Key — badge — species: seeds:

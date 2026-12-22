@@ -77,7 +77,10 @@ func _ready() -> void:
 			var c := 0
 			for s: Dictionary in [st, now, gem]:
 				Reveal.new().show_stone(s)
-				await get_tree().create_timer(2.6).timeout
+				await get_tree().create_timer(2.6 if args.has("callouts") else 1.0).timeout
+				# (face on, as it opens: the card's drift would have shown its side by now; turn=0.5: so far round)
+				for sv in get_tree().root.find_children("*", "SpecView", true, false):
+					if is_instance_valid(sv.live) and c: sv.live.rotation.y = float(args.get("turn", "0.2"))
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("%s_card_%d.png" % [name, c])
 				Ov.close(false)
