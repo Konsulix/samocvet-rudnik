@@ -97,7 +97,8 @@ vec3 night(vec3 light,vec3 p,vec3 d,float reach,float pixel,float time) {
         glow += aurora*(0.24+1.38*strand)*curtain*fade;
         // Keep the horizon level, but anchor the lights in the pocket's
         // own frame. Only a ray that crossed this cloud inside the stone
-        // can see the virtual sky behind it. The far layers turn slower.
+        // can see the virtual sky behind it. Use the smooth lens axis for
+        // the long path so surface scratches don't split distant lights.
         float distance_back = 0.53+0.69*k;
         vec2 axis_hit = p.xy + axial.xy*(p.z-0.32*(k-1.0))/max(abs(axial.z),0.38)*sign(-axial.z);
         vec2 far_uv = mix(axis_hit,q.xy,0.24) + distance_back*ray;
@@ -109,15 +110,15 @@ vec3 night(vec3 light,vec3 p,vec3 d,float reach,float pixel,float time) {
         float r2 = dot(delta,delta);
         // Keep subpixel stars faint as the view shrinks. Do not inflate
         // all of them to the same white disk at card resolution.
-        float radius = 0.019+0.028*dice.y*dice.y;
-        float blur = min(0.13,pixel*freq*0.42);
+        float radius = 0.013+0.019*dice.y*dice.y;
+        float blur = min(0.13,pixel*freq*0.30);
         float variance = radius*radius+blur*blur;
         float point = exp2(-r2/variance)*radius*radius/variance;
-        float halo = 0.017*exp2(-r2/(variance*6.0));
+        float halo = 0.006*exp2(-r2/(variance*6.0));
         float twinkle = 0.77+0.23*sin(1.7*time+31.0*dice.x);
-        float mist = exp2(-0.74*t-0.27*k-1.6*curtain*strand);
-        vec3 hue = mix(vec3(0.27,0.69,1.0),vec3(1.0,0.69,0.31),dice.y);
-        glow += hue*(point+halo)*twinkle*mist*fade*12.7*smoothstep(0.18,0.73,dice.x);
+        float mist = exp2(-0.77*t-0.31*k-2.4*curtain*strand);
+        vec3 hue = mix(vec3(0.27,0.69,1.0),vec3(1.0,0.79,0.43),dice.x*dice.y);
+        glow += hue*(point+halo)*twinkle*mist*fade*11.1*smoothstep(0.18,0.73,dice.x);
         cover = max(cover,fade);
     }
     return mix(light,vec3(0.001,0.006,0.047)+0.053*light,cover*0.988)+glow;
