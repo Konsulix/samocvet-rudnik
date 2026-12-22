@@ -1,0 +1,2001 @@
+seed,form,rock,bed,pct,genes
+1,skeleton,compact,0,0,atypical nativecu_tide cuprite silver
+2,wire,wide,2,0,nativecu_bloom quartz
+3,folio,wide,1,0,nativecu_folio nativecu_bloom cuprite
+4,tree,wide,0,31,cuprite irid
+5,tree,medium,0,0,nativecu_forge limonite
+6,float,none,-,0,floater nativecu_bloom
+7,folio,wide,1,27,nativecu_folio nativecu_liver irid silver
+8,sheet,compact,1,0,nativecu_bloom cuprite limonite
+9,window,none,-,0,floater nativecu_bloom
+10,mobius,medium,0,0,nativecu_mobius nativecu_liver calcite
+11,folio,medium,0,0,nativecu_folio nativecu_bloom nativecu_mirage calcite
+12,sheet,wide,0,0,
+13,window,none,-,0,floater nativecu_liver
+14,tree,compact,0,47,nativecu_liver nativecu_forge irid
+15,sheet,medium,2,0,nativecu_bloom calcite
+16,sheet,medium,0,42,irid druzy
+17,window,none,-,0,floater nativecu_mirage
+18,tree,medium,1,0,cuprite limonite
+19,wire,medium,0,0,quartz
+20,sheet,medium,1,43,nativecu_liver irid silver
+21,wire,wide,1,0,
+22,window,none,-,0,floater
+23,octahedra,medium,1,0,
+24,window,none,-,0,floater
+25,folio,medium,2,0,nativecu_folio
+26,float,none,-,0,floater
+27,tree,medium,0,50,nativecu_forge calcite irid silver
+28,spinel,wide,1,0,twin nativecu_liver
+29,folio,wide,1,0,nativecu_folio nativecu_tide quartz limonite
+30,float,none,-,0,floater nativecu_liver
+31,sheet,wide,0,0,nativecu_liver quartz
+32,skeleton,medium,2,58,atypical irid
+33,sheet,wide,1,0,cuprite
+34,tree,wide,1,0,
+35,folio,compact,2,0,nativecu_folio nativecu_mirage cuprite silver
+36,wire,wide,2,0,nativecu_tide silver
+37,spinel,compact,0,0,twin cuprite
+38,window,none,-,0,floater nativecu_mirage
+39,window,none,-,0,floater nativecu_mirage
+40,octahedra,wide,2,0,cuprite
+41,octahedra,wide,0,0,
+42,tree,compact,1,0,
+43,tree,wide,2,0,cuprite druzy
+44,window,none,-,0,floater nativecu_tide
+45,tree,medium,2,0,quartz druzy
+46,mobius,compact,0,0,nativecu_mobius quartz
+47,mobius,wide,0,12,nativecu_mobius cuprite irid limonite
+48,wire,medium,1,0,nativecu_liver quartz druzy
+49,folio,wide,0,0,nativecu_folio calcite
+50,tree,compact,1,0,quartz silver
+51,mobius,wide,1,0,nativecu_mobius nativecu_tide cuprite
+52,octahedra,wide,1,0,
+53,octahedra,wide,2,0,calcite
+54,wire,wide,0,0,cuprite limonite
+55,wire,medium,2,0,nativecu_bloom quartz druzy
+56,spinel,compact,1,100,twin irid
+57,octahedra,wide,1,0,nativecu_tide
+58,window,none,-,0,floater nativecu_bloom
+59,tree,wide,2,0,calcite
+60,folio,medium,2,0,nativecu_folio cuprite
+61,skeleton,wide,2,0,atypical nativecu_bloom cuprite
+62,mobius,medium,1,0,nativecu_mobius nativecu_tide cuprite
+63,window,none,-,0,floater nativecu_tide
+64,sheet,medium,0,46,cuprite irid
+65,sheet,medium,0,0,silver
+66,tree,wide,2,0,limonite
+67,wire,medium,1,0,nativecu_bloom cuprite
+68,skeleton,wide,1,0,atypical nativecu_bloom nativecu_forge calcite
+69,window,none,-,0,floater nativecu_liver
+70,spinel,medium,1,0,twin cuprite
+71,skeleton,wide,1,100,atypical nativecu_forge cuprite irid
+72,sheet,wide,0,0,
+73,tree,wide,2,0,nativecu_bloom nativecu_forge
+74,octahedra,wide,2,0,nativecu_bloom cuprite limonite
+75,tree,wide,0,46,cuprite irid
+76,window,none,-,0,floater nativecu_liver
+77,window,none,-,0,floater
+78,tree,wide,0,0,nativecu_liver nativecu_forge cuprite
+79,window,none,-,0,floater
+80,tree,wide,1,0,nativecu_bloom
+81,octahedra,wide,1,10,calcite irid limonite
+82,octahedra,wide,0,35,cuprite irid
+83,sheet,wide,1,0,calcite silver
+84,wire,medium,2,0,
+85,wire,wide,2,0,nativecu_bloom nativecu_forge druzy
+86,tree,medium,2,0,nativecu_forge
+87,sheet,medium,0,0,
+88,folio,compact,1,0,nativecu_folio nativecu_bloom silver
+89,mobius,medium,0,0,nativecu_mobius cuprite
+90,tree,compact,1,0,
+91,folio,medium,0,0,nativecu_folio nativecu_bloom cuprite
+92,skeleton,compact,2,0,atypical nativecu_forge cuprite druzy
+93,sheet,medium,2,0,nativecu_tide cuprite
+94,float,none,-,0,floater nativecu_bloom
+95,tree,compact,2,0,nativecu_forge
+96,tree,medium,2,40,irid
+97,float,none,-,0,floater nativecu_bloom
+98,tree,wide,0,0,nativecu_bloom
+99,sheet,compact,1,63,nativecu_bloom calcite irid
+100,mobius,wide,2,0,nativecu_mobius druzy
+101,octahedra,wide,0,0,nativecu_tide quartz limonite
+102,tree,wide,2,19,nativecu_liver irid
+103,mobius,compact,2,0,nativecu_mobius nativecu_forge
+104,mobius,wide,0,0,nativecu_mobius cuprite
+105,tree,wide,2,0,nativecu_bloom
+106,window,none,-,0,floater
+107,tree,medium,2,0,calcite
+108,float,none,-,0,floater
+109,tree,compact,0,0,
+110,skeleton,wide,0,0,atypical nativecu_liver quartz
+111,wire,wide,0,20,nativecu_liver irid silver
+112,sheet,wide,0,0,cuprite druzy
+113,tree,medium,1,0,nativecu_bloom cuprite
+114,wire,wide,0,0,quartz druzy
+115,wire,compact,2,0,quartz
+116,wire,compact,0,100,nativecu_bloom calcite irid
+117,tree,medium,2,0,nativecu_forge quartz
+118,mobius,wide,2,0,nativecu_mobius
+119,folio,medium,0,0,nativecu_folio nativecu_tide cuprite limonite
+120,wire,medium,2,45,irid
+121,mobius,medium,0,0,nativecu_mobius nativecu_bloom calcite
+122,tree,wide,1,0,nativecu_forge calcite druzy
+123,folio,wide,1,0,nativecu_folio
+124,spinel,wide,1,0,twin nativecu_bloom cuprite
+125,tree,compact,0,0,cuprite silver
+126,tree,medium,2,0,nativecu_bloom calcite limonite
+127,spinel,compact,0,0,twin
+128,skeleton,wide,0,0,atypical nativecu_bloom nativecu_forge
+129,sheet,medium,2,0,nativecu_tide
+130,sheet,medium,1,0,nativecu_tide calcite
+131,octahedra,compact,1,0,cuprite
+132,tree,wide,2,50,nativecu_bloom cuprite irid limonite
+133,window,none,-,0,floater
+134,mobius,compact,2,42,nativecu_mobius nativecu_forge irid silver
+135,sheet,medium,0,0,nativecu_liver calcite silver
+136,sheet,wide,1,0,nativecu_bloom quartz
+137,skeleton,medium,0,0,atypical limonite
+138,sheet,wide,2,0,nativecu_bloom
+139,tree,wide,1,0,calcite
+140,mobius,compact,2,16,nativecu_mobius nativecu_forge calcite irid
+141,skeleton,compact,2,0,atypical cuprite
+142,tree,medium,0,0,
+143,mobius,compact,2,20,nativecu_mobius nativecu_liver irid druzy
+144,sheet,compact,0,0,cuprite
+145,octahedra,wide,0,0,nativecu_liver quartz
+146,tree,wide,2,0,calcite
+147,mobius,medium,2,0,nativecu_mobius cuprite silver
+148,octahedra,medium,0,0,
+149,wire,wide,0,17,cuprite irid
+150,mobius,compact,1,0,nativecu_mobius
+151,tree,wide,0,0,nativecu_forge calcite limonite
+152,tree,wide,1,0,nativecu_tide cuprite
+153,wire,medium,1,0,nativecu_tide druzy
+154,tree,medium,1,0,druzy
+155,window,none,-,0,floater nativecu_liver
+156,tree,wide,1,0,quartz limonite
+157,sheet,wide,1,0,nativecu_bloom cuprite
+158,skeleton,wide,1,0,atypical cuprite
+159,mobius,medium,1,0,nativecu_mobius nativecu_tide limonite
+160,mobius,wide,1,0,nativecu_mobius nativecu_liver nativecu_forge quartz
+161,spinel,wide,2,24,twin calcite irid
+162,tree,medium,2,0,nativecu_bloom cuprite
+163,folio,wide,0,0,nativecu_folio quartz
+164,window,none,-,0,floater nativecu_liver nativecu_mirage
+165,octahedra,medium,1,0,
+166,wire,wide,2,21,nativecu_forge quartz irid
+167,tree,wide,0,0,nativecu_tide cuprite
+168,skeleton,medium,0,0,atypical nativecu_liver limonite
+169,wire,wide,0,15,irid
+170,octahedra,wide,0,0,nativecu_liver calcite druzy
+171,tree,medium,1,0,cuprite limonite
+172,tree,compact,2,26,nativecu_liver cuprite irid
+173,tree,wide,2,0,nativecu_bloom calcite
+174,mobius,medium,1,0,nativecu_mobius nativecu_forge calcite
+175,wire,wide,1,0,calcite
+176,folio,medium,1,0,nativecu_folio nativecu_bloom nativecu_mirage
+177,window,none,-,0,floater nativecu_bloom
+178,tree,medium,2,0,nativecu_bloom druzy
+179,mobius,compact,1,0,nativecu_mobius nativecu_forge calcite
+180,sheet,medium,2,0,silver
+181,sheet,medium,1,0,cuprite
+182,wire,medium,1,0,quartz silver
+183,wire,wide,0,43,calcite irid druzy
+184,mobius,wide,2,12,nativecu_mobius irid
+185,folio,wide,1,0,nativecu_folio nativecu_mirage limonite
+186,sheet,wide,0,22,cuprite irid
+187,skeleton,medium,1,36,atypical quartz irid
+188,mobius,medium,1,0,nativecu_mobius nativecu_tide cuprite silver
+189,skeleton,compact,0,0,atypical nativecu_liver
+190,sheet,wide,0,54,cuprite irid
+191,window,none,-,53,floater irid
+192,window,none,-,0,floater nativecu_bloom
+193,skeleton,medium,1,30,atypical irid limonite
+194,sheet,medium,0,29,cuprite irid
+195,tree,wide,2,0,
+196,sheet,compact,0,10,irid
+197,wire,wide,0,0,nativecu_liver cuprite
+198,tree,medium,0,8,irid
+199,sheet,wide,0,0,calcite
+200,wire,medium,2,0,nativecu_liver nativecu_forge druzy
+201,sheet,wide,1,0,quartz silver
+202,tree,compact,0,0,nativecu_bloom cuprite
+203,tree,medium,2,0,calcite
+204,mobius,wide,2,0,nativecu_mobius nativecu_tide calcite
+205,folio,wide,2,0,nativecu_folio cuprite
+206,spinel,medium,1,48,twin calcite irid
+207,tree,medium,0,0,nativecu_tide
+208,octahedra,wide,0,19,cuprite irid limonite
+209,wire,wide,1,55,irid
+210,sheet,wide,2,0,nativecu_tide
+211,tree,medium,1,0,nativecu_bloom quartz
+212,tree,wide,0,0,nativecu_tide druzy
+213,tree,compact,0,0,cuprite limonite
+214,sheet,compact,2,0,cuprite
+215,octahedra,wide,1,0,nativecu_liver quartz
+216,tree,medium,1,0,nativecu_bloom
+217,mobius,wide,0,39,nativecu_mobius quartz irid
+218,window,none,-,0,floater
+219,window,none,-,0,floater nativecu_tide
+220,tree,compact,0,0,cuprite silver
+221,window,none,-,0,floater nativecu_tide
+222,float,none,-,14,floater irid
+223,spinel,compact,2,0,twin nativecu_tide quartz
+224,tree,medium,1,0,silver
+225,tree,wide,1,0,nativecu_bloom cuprite
+226,sheet,wide,1,0,cuprite
+227,sheet,wide,2,0,limonite
+228,tree,wide,1,50,nativecu_forge irid silver
+229,octahedra,compact,1,0,silver
+230,window,none,-,59,floater irid
+231,skeleton,compact,2,0,atypical nativecu_bloom nativecu_forge druzy
+232,skeleton,compact,1,0,atypical nativecu_forge limonite
+233,folio,compact,2,0,nativecu_folio nativecu_bloom cuprite
+234,tree,wide,1,0,cuprite
+235,skeleton,wide,0,0,atypical nativecu_liver nativecu_forge
+236,skeleton,wide,2,0,atypical nativecu_liver
+237,mobius,compact,2,0,nativecu_mobius calcite limonite
+238,skeleton,wide,2,0,atypical nativecu_liver
+239,window,none,-,0,floater
+240,wire,medium,2,0,nativecu_forge silver
+241,mobius,wide,2,0,nativecu_mobius nativecu_tide quartz
+242,mobius,compact,2,0,nativecu_mobius druzy
+243,spinel,medium,0,40,twin calcite irid
+244,octahedra,compact,2,50,nativecu_bloom cuprite irid limonite
+245,folio,wide,2,0,nativecu_folio nativecu_mirage druzy
+246,tree,medium,0,0,silver
+247,tree,medium,1,0,nativecu_liver nativecu_forge calcite druzy
+248,sheet,medium,0,42,nativecu_bloom irid
+249,tree,wide,0,0,cuprite druzy
+250,mobius,wide,0,57,nativecu_mobius cuprite irid
+251,spinel,wide,1,0,twin druzy
+252,sheet,medium,0,0,calcite
+253,skeleton,wide,0,48,atypical cuprite irid
+254,tree,wide,2,0,nativecu_tide
+255,sheet,compact,0,0,cuprite druzy
+256,wire,wide,2,0,calcite
+257,wire,wide,2,0,
+258,wire,wide,2,21,nativecu_bloom irid limonite
+259,folio,medium,0,0,nativecu_folio cuprite silver
+260,tree,medium,0,17,nativecu_bloom cuprite irid
+261,tree,wide,2,0,
+262,wire,medium,0,11,nativecu_liver irid
+263,window,none,-,0,floater nativecu_bloom
+264,mobius,medium,2,0,nativecu_mobius nativecu_bloom nativecu_forge quartz
+265,sheet,medium,1,0,
+266,folio,medium,2,0,nativecu_folio nativecu_mirage calcite druzy
+267,wire,medium,2,0,calcite
+268,sheet,wide,1,0,nativecu_tide quartz
+269,folio,wide,0,0,nativecu_folio nativecu_tide calcite silver
+270,folio,compact,0,0,nativecu_folio
+271,window,none,-,0,floater
+272,octahedra,compact,1,0,nativecu_bloom
+273,mobius,wide,2,31,nativecu_mobius nativecu_bloom irid
+274,spinel,wide,0,0,twin calcite druzy
+275,tree,medium,1,34,nativecu_bloom irid
+276,window,none,-,0,floater
+277,wire,medium,1,0,
+278,float,none,-,0,floater nativecu_tide
+279,wire,wide,1,0,nativecu_tide
+280,wire,wide,1,15,irid
+281,sheet,wide,0,0,quartz
+282,tree,compact,1,0,
+283,tree,wide,2,0,nativecu_liver cuprite limonite
+284,octahedra,compact,1,11,cuprite irid
+285,tree,compact,2,0,nativecu_forge calcite
+286,wire,compact,2,0,nativecu_bloom
+287,spinel,compact,2,0,twin
+288,sheet,medium,2,0,
+289,spinel,compact,0,0,twin
+290,tree,medium,0,12,nativecu_bloom calcite irid druzy
+291,octahedra,medium,0,0,cuprite silver
+292,tree,medium,2,0,nativecu_forge cuprite
+293,window,none,-,0,floater
+294,window,none,-,0,floater
+295,wire,wide,1,0,nativecu_bloom limonite
+296,sheet,compact,0,58,nativecu_bloom irid silver
+297,wire,compact,1,0,
+298,octahedra,wide,2,0,nativecu_bloom
+299,float,none,-,0,floater
+300,tree,wide,2,0,
+301,skeleton,wide,0,42,atypical cuprite irid limonite
+302,sheet,wide,2,0,calcite
+303,sheet,wide,2,49,irid
+304,skeleton,medium,0,0,atypical limonite
+305,octahedra,medium,2,30,nativecu_bloom cuprite irid
+306,tree,medium,1,0,nativecu_bloom nativecu_forge cuprite
+307,mobius,wide,1,57,nativecu_mobius nativecu_bloom irid
+308,window,none,-,28,floater irid
+309,window,none,-,0,floater nativecu_mirage
+310,tree,compact,2,0,cuprite druzy
+311,sheet,compact,2,0,limonite
+312,wire,wide,1,0,nativecu_forge
+313,tree,wide,2,0,nativecu_tide cuprite
+314,sheet,wide,0,0,calcite limonite
+315,tree,compact,2,0,cuprite
+316,window,none,-,0,floater
+317,tree,medium,2,0,
+318,wire,wide,1,18,calcite irid
+319,sheet,medium,0,0,
+320,folio,wide,1,0,nativecu_folio cuprite druzy
+321,wire,wide,0,0,
+322,wire,compact,0,0,nativecu_forge
+323,octahedra,compact,2,0,
+324,folio,compact,1,0,nativecu_folio nativecu_liver cuprite
+325,skeleton,wide,1,0,atypical
+326,skeleton,medium,2,38,atypical cuprite irid
+327,sheet,medium,0,0,druzy
+328,tree,wide,0,0,cuprite
+329,spinel,compact,2,39,twin irid
+330,wire,wide,0,0,nativecu_liver nativecu_forge
+331,wire,medium,0,0,nativecu_tide cuprite limonite
+332,wire,medium,1,0,nativecu_forge cuprite
+333,tree,medium,0,0,nativecu_liver cuprite
+334,tree,medium,1,0,nativecu_tide
+335,tree,medium,0,0,nativecu_bloom cuprite limonite
+336,skeleton,medium,2,0,atypical nativecu_bloom quartz
+337,sheet,medium,2,0,cuprite druzy
+338,window,none,-,0,floater
+339,tree,wide,0,0,nativecu_forge quartz druzy
+340,window,none,-,0,floater nativecu_bloom
+341,tree,wide,2,10,cuprite irid
+342,tree,medium,0,0,nativecu_liver nativecu_forge
+343,wire,wide,1,0,nativecu_forge cuprite silver
+344,wire,medium,2,25,nativecu_bloom quartz irid
+345,tree,medium,2,31,nativecu_forge irid
+346,sheet,medium,1,30,nativecu_bloom irid druzy
+347,skeleton,wide,2,0,atypical quartz
+348,sheet,wide,1,0,calcite limonite
+349,tree,compact,2,10,nativecu_bloom irid silver
+350,sheet,wide,0,0,nativecu_tide
+351,skeleton,wide,2,0,atypical nativecu_forge calcite
+352,folio,compact,2,0,nativecu_folio nativecu_bloom nativecu_mirage cuprite
+353,tree,medium,1,0,
+354,tree,wide,2,0,calcite
+355,sheet,medium,2,0,nativecu_tide quartz druzy
+356,sheet,compact,0,0,nativecu_bloom cuprite
+357,sheet,medium,2,0,cuprite silver
+358,octahedra,compact,2,0,cuprite
+359,window,none,-,0,floater nativecu_liver
+360,sheet,wide,0,0,cuprite
+361,tree,medium,0,0,nativecu_bloom cuprite limonite
+362,window,none,-,0,floater
+363,window,none,-,0,floater nativecu_mirage
+364,sheet,wide,0,0,cuprite limonite
+365,octahedra,wide,0,0,
+366,window,none,-,0,floater
+367,sheet,compact,1,0,limonite
+368,sheet,wide,1,55,nativecu_bloom cuprite irid druzy
+369,skeleton,wide,0,0,atypical nativecu_forge calcite
+370,tree,wide,1,0,nativecu_bloom
+371,spinel,medium,2,0,twin calcite limonite
+372,tree,medium,1,0,nativecu_bloom nativecu_forge druzy
+373,mobius,wide,2,0,nativecu_mobius nativecu_bloom
+374,tree,wide,2,0,nativecu_forge calcite
+375,window,none,-,0,floater nativecu_tide
+376,tree,medium,2,0,
+377,tree,medium,0,0,cuprite
+378,wire,medium,1,47,irid
+379,tree,compact,2,15,cuprite irid
+380,spinel,wide,0,0,twin silver
+381,tree,compact,0,54,cuprite irid druzy
+382,octahedra,medium,2,0,nativecu_bloom cuprite
+383,sheet,medium,1,0,nativecu_tide
+384,octahedra,medium,2,0,calcite
+385,tree,compact,0,0,cuprite limonite
+386,spinel,wide,0,0,twin calcite
+387,sheet,compact,1,0,silver
+388,octahedra,wide,1,11,irid limonite
+389,spinel,compact,1,20,twin nativecu_bloom calcite irid
+390,window,none,-,0,floater nativecu_mirage
+391,mobius,wide,2,0,nativecu_mobius calcite limonite
+392,tree,medium,2,12,cuprite irid
+393,mobius,wide,0,0,nativecu_mobius limonite
+394,folio,wide,2,0,nativecu_folio nativecu_tide cuprite
+395,skeleton,medium,0,0,atypical nativecu_forge calcite
+396,skeleton,medium,2,30,atypical nativecu_bloom irid
+397,skeleton,medium,0,52,atypical irid
+398,tree,medium,2,0,
+399,tree,wide,1,0,nativecu_tide calcite
+400,wire,wide,0,0,nativecu_forge cuprite
+401,tree,medium,1,0,quartz
+402,tree,medium,0,0,nativecu_liver nativecu_forge
+403,tree,wide,0,31,nativecu_bloom cuprite irid
+404,octahedra,compact,2,12,cuprite irid
+405,spinel,wide,2,0,twin cuprite
+406,float,none,-,0,floater
+407,wire,compact,0,0,
+408,mobius,wide,0,0,nativecu_mobius quartz
+409,float,none,-,0,floater nativecu_tide
+410,mobius,wide,0,0,nativecu_mobius cuprite
+411,tree,wide,0,0,nativecu_tide silver
+412,folio,compact,0,0,nativecu_folio nativecu_mirage calcite silver
+413,sheet,wide,1,0,druzy
+414,tree,wide,2,0,
+415,octahedra,medium,0,0,druzy
+416,skeleton,medium,0,0,atypical nativecu_bloom druzy
+417,sheet,medium,1,0,nativecu_bloom cuprite
+418,wire,medium,1,0,nativecu_liver
+419,tree,wide,1,100,calcite irid silver
+420,octahedra,compact,1,0,calcite druzy
+421,folio,wide,1,0,nativecu_folio nativecu_bloom silver
+422,tree,medium,2,0,nativecu_liver
+423,sheet,medium,2,0,nativecu_liver quartz limonite
+424,window,none,-,20,floater irid
+425,folio,medium,1,0,nativecu_folio nativecu_bloom quartz
+426,mobius,medium,0,0,nativecu_mobius nativecu_bloom calcite
+427,tree,wide,1,0,nativecu_forge calcite
+428,wire,medium,1,0,nativecu_tide druzy
+429,tree,wide,1,0,nativecu_bloom cuprite
+430,float,none,-,0,floater nativecu_liver
+431,float,none,-,0,floater
+432,tree,medium,2,0,nativecu_tide cuprite
+433,wire,medium,0,0,nativecu_forge
+434,skeleton,wide,2,0,atypical nativecu_liver nativecu_forge
+435,folio,wide,1,0,nativecu_folio nativecu_bloom calcite
+436,mobius,compact,1,39,nativecu_mobius nativecu_forge irid
+437,skeleton,wide,1,0,atypical cuprite limonite
+438,folio,compact,1,0,nativecu_folio silver
+439,wire,compact,2,0,nativecu_liver nativecu_forge calcite
+440,tree,medium,1,0,silver
+441,tree,medium,0,0,
+442,skeleton,wide,0,0,atypical cuprite
+443,octahedra,medium,1,0,nativecu_tide
+444,sheet,compact,2,24,nativecu_bloom irid limonite
+445,float,none,-,0,floater nativecu_tide
+446,window,none,-,0,floater nativecu_mirage
+447,wire,medium,0,0,quartz
+448,sheet,wide,2,0,nativecu_bloom
+449,tree,wide,0,0,druzy
+450,tree,medium,1,0,nativecu_bloom limonite
+451,octahedra,wide,0,0,quartz silver
+452,tree,compact,0,0,silver
+453,window,none,-,0,floater
+454,sheet,wide,2,0,
+455,skeleton,wide,2,0,atypical cuprite druzy
+456,tree,medium,2,0,
+457,sheet,medium,1,0,cuprite
+458,sheet,medium,0,0,nativecu_tide druzy
+459,window,none,-,0,floater nativecu_mirage
+460,tree,wide,0,0,quartz
+461,wire,wide,2,0,nativecu_bloom cuprite
+462,window,none,-,0,floater nativecu_liver
+463,tree,wide,2,30,cuprite irid
+464,float,none,-,24,floater nativecu_bloom irid
+465,wire,wide,1,0,nativecu_liver
+466,octahedra,wide,0,0,
+467,tree,medium,1,0,nativecu_liver calcite
+468,octahedra,medium,2,21,calcite irid
+469,tree,medium,1,0,cuprite
+470,wire,medium,0,0,nativecu_bloom calcite
+471,spinel,wide,0,0,twin nativecu_liver druzy
+472,folio,wide,2,0,nativecu_folio nativecu_liver nativecu_mirage cuprite
+473,tree,wide,2,51,nativecu_bloom irid
+474,tree,medium,0,0,
+475,mobius,wide,2,0,nativecu_mobius nativecu_forge limonite
+476,tree,wide,0,19,cuprite irid druzy
+477,mobius,compact,0,0,nativecu_mobius nativecu_liver nativecu_forge limonite
+478,tree,medium,2,0,nativecu_forge cuprite
+479,spinel,medium,2,0,twin nativecu_bloom
+480,folio,compact,1,0,nativecu_folio
+481,spinel,medium,1,0,twin nativecu_tide calcite
+482,window,none,-,22,floater irid
+483,wire,compact,2,27,quartz irid
+484,wire,medium,0,50,cuprite irid druzy
+485,sheet,wide,0,0,cuprite
+486,wire,medium,0,60,nativecu_forge quartz irid silver
+487,tree,compact,0,0,nativecu_bloom nativecu_forge quartz
+488,tree,medium,2,27,nativecu_liver irid
+489,wire,wide,0,0,
+490,sheet,wide,1,33,irid
+491,tree,wide,2,31,nativecu_bloom irid
+492,float,none,-,0,floater nativecu_liver
+493,tree,medium,0,0,limonite
+494,float,none,-,0,floater nativecu_bloom
+495,window,none,-,0,floater nativecu_bloom
+496,sheet,medium,0,0,nativecu_bloom calcite
+497,wire,wide,2,8,irid druzy
+498,octahedra,wide,1,59,nativecu_bloom calcite irid limonite
+499,tree,medium,2,43,cuprite irid
+500,wire,wide,2,0,nativecu_liver
+501,mobius,medium,1,0,nativecu_mobius nativecu_liver
+502,tree,medium,0,0,nativecu_bloom nativecu_forge calcite limonite
+503,tree,wide,2,0,nativecu_tide cuprite
+504,tree,medium,1,18,nativecu_forge quartz irid limonite
+505,window,none,-,0,floater nativecu_mirage
+506,folio,compact,1,0,nativecu_folio
+507,float,none,-,0,floater
+508,window,none,-,0,floater nativecu_mirage
+509,wire,medium,1,0,calcite
+510,wire,medium,0,0,calcite
+511,octahedra,compact,2,0,nativecu_bloom quartz
+512,skeleton,compact,0,0,atypical nativecu_forge limonite
+513,wire,medium,2,43,irid
+514,octahedra,wide,0,0,calcite druzy
+515,tree,wide,1,0,cuprite limonite
+516,float,none,-,0,floater nativecu_bloom
+517,tree,medium,2,0,cuprite
+518,float,none,-,0,floater
+519,wire,wide,1,0,nativecu_bloom nativecu_forge
+520,sheet,medium,2,0,cuprite
+521,window,none,-,0,floater nativecu_bloom
+522,tree,wide,0,0,nativecu_liver
+523,wire,wide,2,44,quartz irid silver
+524,wire,compact,1,0,nativecu_bloom cuprite
+525,skeleton,compact,0,0,atypical nativecu_liver nativecu_forge cuprite limonite
+526,tree,medium,1,0,nativecu_liver
+527,sheet,medium,0,0,druzy
+528,sheet,medium,2,30,irid
+529,sheet,compact,2,0,nativecu_bloom
+530,wire,wide,0,0,nativecu_liver nativecu_forge limonite
+531,tree,compact,0,0,nativecu_liver nativecu_forge
+532,folio,wide,2,0,nativecu_folio nativecu_tide cuprite
+533,wire,compact,1,0,nativecu_liver calcite
+534,tree,wide,2,0,cuprite
+535,window,none,-,0,floater nativecu_mirage
+536,sheet,wide,0,0,nativecu_bloom quartz
+537,window,none,-,0,floater
+538,tree,wide,1,0,nativecu_tide quartz
+539,window,none,-,0,floater
+540,sheet,compact,1,23,irid silver
+541,window,none,-,0,floater nativecu_tide
+542,tree,wide,2,17,nativecu_liver irid
+543,sheet,medium,2,0,quartz silver
+544,skeleton,medium,0,0,atypical
+545,tree,medium,2,0,
+546,tree,medium,1,12,calcite irid
+547,window,none,-,0,floater
+548,window,none,-,0,floater
+549,tree,medium,2,0,cuprite
+550,float,none,-,0,floater
+551,folio,medium,2,0,nativecu_folio calcite
+552,skeleton,medium,1,0,atypical nativecu_liver nativecu_forge cuprite limonite
+553,tree,medium,0,0,nativecu_bloom calcite
+554,wire,medium,1,16,nativecu_forge irid druzy
+555,window,none,-,55,floater nativecu_bloom irid
+556,window,none,-,0,floater
+557,sheet,compact,2,42,irid
+558,skeleton,medium,0,0,atypical nativecu_forge
+559,skeleton,wide,1,0,atypical nativecu_tide
+560,wire,wide,1,0,nativecu_tide cuprite druzy
+561,mobius,wide,0,0,nativecu_mobius nativecu_forge calcite
+562,wire,compact,2,0,calcite limonite
+563,tree,medium,1,0,nativecu_tide calcite limonite
+564,tree,medium,1,40,irid
+565,sheet,medium,0,0,quartz
+566,tree,medium,0,0,
+567,tree,compact,1,0,nativecu_bloom cuprite
+568,spinel,medium,2,0,twin nativecu_bloom druzy
+569,folio,medium,1,0,nativecu_folio nativecu_bloom calcite
+570,wire,wide,0,0,nativecu_liver
+571,tree,medium,2,0,nativecu_forge
+572,octahedra,medium,0,0,nativecu_tide cuprite druzy
+573,folio,compact,2,0,nativecu_folio nativecu_liver nativecu_mirage silver
+574,wire,medium,2,0,calcite
+575,sheet,wide,1,0,nativecu_bloom
+576,folio,medium,2,0,nativecu_folio silver
+577,tree,compact,2,0,calcite
+578,sheet,wide,1,61,quartz irid druzy
+579,tree,medium,0,42,nativecu_forge calcite irid silver
+580,sheet,medium,0,0,nativecu_bloom quartz
+581,float,none,-,0,floater
+582,spinel,wide,1,38,twin irid
+583,mobius,compact,0,0,nativecu_mobius nativecu_bloom cuprite
+584,tree,wide,1,0,nativecu_bloom limonite
+585,window,none,-,0,floater
+586,octahedra,wide,0,15,irid druzy
+587,sheet,wide,2,0,nativecu_bloom
+588,tree,wide,1,0,nativecu_bloom nativecu_forge calcite druzy
+589,skeleton,compact,1,0,atypical cuprite druzy
+590,mobius,compact,2,0,nativecu_mobius nativecu_liver cuprite silver
+591,spinel,medium,0,0,twin limonite
+592,tree,wide,1,0,nativecu_bloom
+593,window,none,-,0,floater
+594,spinel,wide,2,29,twin nativecu_bloom irid
+595,folio,medium,1,0,nativecu_folio
+596,window,none,-,0,floater
+597,tree,wide,2,59,nativecu_liver cuprite irid
+598,window,none,-,0,floater nativecu_bloom nativecu_mirage
+599,octahedra,medium,0,0,
+600,mobius,wide,1,0,nativecu_mobius cuprite druzy
+601,tree,wide,0,29,irid
+602,tree,medium,1,39,nativecu_liver nativecu_forge irid
+603,wire,wide,1,0,cuprite limonite
+604,tree,wide,1,0,nativecu_liver quartz
+605,window,none,-,0,floater nativecu_bloom nativecu_mirage
+606,sheet,wide,0,0,druzy
+607,skeleton,wide,1,0,atypical nativecu_forge silver
+608,sheet,compact,1,0,cuprite limonite
+609,tree,wide,2,0,silver
+610,sheet,wide,2,0,
+611,octahedra,wide,2,0,druzy
+612,tree,wide,2,0,nativecu_liver
+613,wire,medium,2,0,nativecu_forge quartz
+614,mobius,medium,0,0,nativecu_mobius nativecu_bloom calcite
+615,folio,medium,1,17,nativecu_folio irid limonite
+616,tree,compact,1,0,cuprite limonite
+617,mobius,compact,1,0,nativecu_mobius nativecu_bloom
+618,skeleton,wide,2,0,atypical nativecu_bloom
+619,tree,compact,1,20,cuprite irid
+620,sheet,medium,1,0,nativecu_liver cuprite druzy
+621,window,none,-,0,floater
+622,folio,wide,2,0,nativecu_folio
+623,window,none,-,47,floater nativecu_bloom irid
+624,tree,medium,0,56,nativecu_bloom irid
+625,sheet,compact,2,0,
+626,mobius,wide,0,0,nativecu_mobius nativecu_tide cuprite druzy
+627,sheet,wide,1,25,nativecu_liver cuprite irid
+628,mobius,compact,1,18,nativecu_mobius cuprite irid
+629,tree,wide,0,0,cuprite
+630,float,none,-,0,floater nativecu_bloom
+631,window,none,-,0,floater nativecu_liver
+632,spinel,medium,2,0,twin
+633,sheet,wide,1,0,
+634,wire,wide,1,0,
+635,tree,wide,2,0,nativecu_tide druzy
+636,wire,compact,0,0,nativecu_tide calcite
+637,skeleton,compact,2,28,atypical nativecu_forge quartz irid
+638,float,none,-,58,floater irid
+639,octahedra,compact,2,0,nativecu_tide
+640,window,none,-,0,floater
+641,sheet,medium,1,0,cuprite silver
+642,skeleton,wide,2,0,atypical quartz
+643,tree,compact,2,0,nativecu_bloom cuprite
+644,skeleton,medium,1,0,atypical nativecu_tide limonite
+645,octahedra,medium,2,0,
+646,tree,wide,0,0,nativecu_bloom quartz
+647,window,none,-,50,floater irid
+648,spinel,medium,2,0,twin cuprite
+649,float,none,-,0,floater
+650,sheet,medium,1,0,nativecu_liver
+651,sheet,medium,1,57,cuprite irid
+652,tree,wide,1,0,cuprite silver
+653,wire,medium,2,0,nativecu_tide
+654,float,none,-,0,floater nativecu_bloom
+655,tree,compact,1,0,quartz
+656,folio,compact,1,0,nativecu_folio nativecu_bloom calcite
+657,octahedra,medium,2,0,nativecu_bloom calcite
+658,float,none,-,0,floater nativecu_tide
+659,tree,wide,2,0,quartz limonite
+660,tree,compact,0,0,silver
+661,spinel,wide,1,0,twin
+662,octahedra,wide,1,0,silver
+663,sheet,compact,1,22,irid
+664,sheet,wide,1,0,nativecu_bloom
+665,tree,medium,0,0,
+666,mobius,medium,2,53,nativecu_mobius cuprite irid druzy
+667,wire,wide,1,0,
+668,tree,wide,1,0,nativecu_bloom
+669,sheet,medium,0,0,nativecu_bloom calcite
+670,folio,medium,2,0,nativecu_folio nativecu_bloom
+671,skeleton,wide,1,0,atypical nativecu_liver quartz
+672,octahedra,wide,1,0,calcite
+673,sheet,medium,2,0,nativecu_bloom
+674,folio,wide,0,0,nativecu_folio nativecu_bloom
+675,wire,medium,2,21,nativecu_liver nativecu_forge quartz irid
+676,tree,medium,2,0,
+677,tree,compact,2,0,cuprite
+678,tree,wide,0,0,limonite
+679,octahedra,wide,2,0,nativecu_liver
+680,skeleton,wide,1,0,atypical quartz silver
+681,wire,compact,2,42,cuprite irid limonite
+682,spinel,medium,1,0,twin cuprite
+683,tree,wide,1,0,nativecu_bloom
+684,mobius,medium,1,40,nativecu_mobius quartz irid
+685,window,none,-,22,floater irid
+686,skeleton,compact,2,14,atypical calcite irid
+687,folio,wide,2,12,nativecu_folio calcite irid limonite
+688,spinel,medium,0,0,twin cuprite silver
+689,skeleton,medium,2,16,atypical cuprite irid
+690,octahedra,medium,1,0,nativecu_tide druzy
+691,wire,wide,2,0,nativecu_liver nativecu_forge cuprite
+692,wire,wide,0,40,calcite irid
+693,folio,compact,1,0,nativecu_folio nativecu_bloom cuprite limonite
+694,sheet,medium,1,0,druzy
+695,tree,medium,1,0,nativecu_forge calcite silver
+696,octahedra,wide,1,0,
+697,sheet,medium,2,0,nativecu_bloom
+698,tree,compact,1,0,
+699,window,none,-,0,floater nativecu_mirage
+700,mobius,wide,1,9,nativecu_mobius nativecu_forge irid silver
+701,wire,wide,0,0,nativecu_bloom nativecu_forge silver
+702,mobius,medium,2,0,nativecu_mobius nativecu_bloom cuprite limonite
+703,tree,medium,0,0,nativecu_tide limonite
+704,tree,compact,2,0,nativecu_forge
+705,window,none,-,0,floater nativecu_liver
+706,octahedra,wide,2,0,calcite
+707,window,none,-,0,floater nativecu_tide
+708,wire,compact,0,18,calcite irid
+709,tree,medium,2,0,nativecu_tide quartz silver
+710,octahedra,compact,0,0,nativecu_bloom druzy
+711,wire,compact,1,0,nativecu_liver calcite
+712,window,none,-,0,floater nativecu_tide
+713,skeleton,compact,0,0,atypical cuprite druzy
+714,skeleton,medium,1,0,atypical nativecu_forge
+715,tree,medium,2,0,cuprite
+716,wire,wide,0,0,calcite
+717,tree,medium,0,27,quartz irid
+718,window,none,-,0,floater
+719,window,none,-,0,floater
+720,window,none,-,0,floater
+721,tree,wide,0,0,nativecu_tide
+722,tree,medium,0,0,druzy
+723,float,none,-,0,floater
+724,sheet,wide,0,0,calcite limonite
+725,octahedra,medium,0,0,
+726,window,none,-,0,floater nativecu_bloom
+727,folio,wide,0,0,nativecu_folio nativecu_bloom druzy
+728,tree,wide,1,0,silver
+729,octahedra,medium,0,0,
+730,tree,wide,1,0,
+731,folio,medium,2,0,nativecu_folio druzy
+732,tree,medium,2,55,cuprite irid
+733,tree,medium,0,29,nativecu_bloom cuprite irid
+734,sheet,medium,0,0,
+735,wire,medium,0,0,nativecu_tide quartz silver
+736,tree,wide,1,55,nativecu_bloom irid
+737,tree,compact,2,0,limonite
+738,spinel,medium,0,0,twin silver
+739,sheet,wide,1,31,quartz irid silver
+740,folio,compact,0,0,nativecu_folio nativecu_tide quartz
+741,tree,medium,1,0,nativecu_bloom nativecu_forge cuprite
+742,sheet,medium,0,0,
+743,wire,medium,1,0,nativecu_bloom cuprite limonite
+744,folio,medium,2,0,nativecu_folio nativecu_mirage cuprite limonite
+745,wire,medium,1,0,druzy
+746,tree,wide,1,0,nativecu_forge
+747,float,none,-,60,floater irid
+748,folio,wide,1,0,nativecu_folio
+749,sheet,medium,1,0,nativecu_tide quartz
+750,tree,medium,0,24,cuprite irid
+751,wire,wide,0,0,nativecu_bloom
+752,spinel,wide,2,0,twin
+753,folio,compact,0,0,nativecu_folio nativecu_tide
+754,mobius,compact,0,0,nativecu_mobius limonite
+755,window,none,-,0,floater nativecu_bloom
+756,sheet,compact,2,0,druzy
+757,skeleton,medium,1,0,atypical nativecu_bloom nativecu_forge calcite
+758,sheet,medium,0,0,cuprite druzy
+759,spinel,compact,2,0,twin silver
+760,sheet,wide,2,0,nativecu_liver
+761,sheet,medium,1,0,silver
+762,tree,medium,0,0,nativecu_bloom
+763,tree,compact,0,0,cuprite
+764,wire,medium,0,0,cuprite limonite
+765,folio,medium,0,0,nativecu_folio nativecu_liver nativecu_mirage
+766,tree,wide,1,10,irid
+767,mobius,medium,0,25,nativecu_mobius nativecu_liver nativecu_forge irid
+768,wire,wide,0,26,irid
+769,tree,medium,2,0,nativecu_forge silver
+770,wire,compact,2,0,nativecu_forge cuprite
+771,sheet,medium,0,0,
+772,spinel,compact,1,0,twin nativecu_bloom calcite
+773,sheet,medium,0,0,
+774,folio,medium,0,0,nativecu_folio cuprite
+775,octahedra,compact,1,0,
+776,wire,medium,2,0,nativecu_tide cuprite silver
+777,skeleton,medium,0,0,atypical calcite silver
+778,window,none,-,0,floater nativecu_tide
+779,octahedra,wide,0,0,nativecu_liver quartz
+780,sheet,medium,2,0,nativecu_tide cuprite silver
+781,sheet,medium,1,0,nativecu_bloom cuprite
+782,tree,wide,2,0,cuprite
+783,window,none,-,0,floater nativecu_tide
+784,skeleton,wide,0,0,atypical nativecu_liver cuprite silver
+785,octahedra,medium,2,0,
+786,octahedra,wide,1,0,nativecu_bloom calcite druzy
+787,skeleton,medium,2,0,atypical
+788,wire,compact,2,0,nativecu_tide cuprite
+789,tree,compact,1,0,
+790,tree,medium,1,0,nativecu_bloom calcite
+791,float,none,-,0,floater nativecu_tide
+792,tree,wide,2,29,nativecu_bloom nativecu_forge calcite irid
+793,wire,medium,1,0,nativecu_forge druzy
+794,wire,wide,0,0,nativecu_bloom nativecu_forge calcite
+795,float,none,-,44,floater irid
+796,float,none,-,0,floater
+797,sheet,wide,2,0,cuprite
+798,window,none,-,33,floater nativecu_bloom irid
+799,octahedra,wide,1,36,calcite irid limonite
+800,wire,wide,0,0,nativecu_liver cuprite
+801,octahedra,medium,1,0,
+802,sheet,wide,2,54,irid
+803,skeleton,wide,0,0,atypical nativecu_bloom nativecu_forge cuprite limonite
+804,tree,compact,0,27,irid
+805,skeleton,medium,2,0,atypical nativecu_bloom
+806,tree,medium,1,0,
+807,sheet,compact,0,0,nativecu_bloom
+808,folio,medium,2,0,nativecu_folio nativecu_liver
+809,mobius,medium,0,0,nativecu_mobius cuprite druzy
+810,wire,wide,0,0,nativecu_tide calcite limonite
+811,wire,wide,1,0,calcite limonite
+812,window,none,-,0,floater nativecu_bloom nativecu_mirage
+813,octahedra,medium,2,0,nativecu_liver
+814,tree,wide,0,0,nativecu_tide
+815,wire,wide,0,0,nativecu_bloom calcite
+816,tree,medium,2,18,cuprite irid silver
+817,folio,wide,0,34,nativecu_folio cuprite irid
+818,tree,medium,0,0,nativecu_tide druzy
+819,wire,medium,2,0,nativecu_tide
+820,wire,medium,2,0,nativecu_bloom
+821,mobius,medium,2,45,nativecu_mobius nativecu_forge irid
+822,sheet,compact,0,0,nativecu_liver
+823,sheet,wide,2,0,cuprite druzy
+824,sheet,wide,2,0,
+825,folio,wide,2,0,nativecu_folio nativecu_bloom
+826,window,none,-,0,floater nativecu_tide
+827,octahedra,wide,1,0,druzy
+828,skeleton,wide,2,0,atypical cuprite
+829,sheet,medium,0,0,silver
+830,octahedra,wide,0,0,nativecu_bloom quartz
+831,mobius,compact,0,0,nativecu_mobius nativecu_bloom druzy
+832,wire,medium,1,0,nativecu_bloom nativecu_forge
+833,wire,wide,2,0,
+834,sheet,compact,1,0,nativecu_bloom calcite druzy
+835,tree,compact,0,0,nativecu_forge cuprite
+836,tree,wide,1,0,
+837,sheet,compact,2,0,cuprite
+838,tree,wide,0,0,
+839,folio,medium,2,0,nativecu_folio nativecu_liver
+840,tree,compact,2,0,nativecu_bloom
+841,tree,compact,2,47,nativecu_bloom irid limonite
+842,spinel,compact,1,0,twin quartz
+843,skeleton,medium,0,0,atypical nativecu_bloom calcite
+844,wire,wide,1,0,calcite druzy
+845,tree,medium,2,0,
+846,tree,wide,0,0,nativecu_bloom druzy
+847,skeleton,medium,2,0,atypical nativecu_forge quartz
+848,tree,wide,0,0,silver
+849,tree,medium,1,0,quartz
+850,tree,medium,0,0,
+851,spinel,compact,1,0,twin nativecu_tide cuprite limonite
+852,mobius,wide,0,0,nativecu_mobius nativecu_bloom nativecu_forge
+853,window,none,-,0,floater
+854,window,none,-,25,floater irid
+855,folio,wide,1,0,nativecu_folio nativecu_bloom quartz
+856,mobius,compact,0,25,nativecu_mobius nativecu_forge irid
+857,octahedra,wide,2,32,nativecu_bloom irid
+858,spinel,wide,0,0,twin nativecu_tide quartz druzy
+859,sheet,medium,0,0,calcite
+860,octahedra,compact,1,0,cuprite
+861,wire,wide,1,0,
+862,sheet,compact,2,0,cuprite
+863,wire,medium,2,27,nativecu_bloom nativecu_forge irid
+864,tree,medium,0,21,cuprite irid silver
+865,sheet,medium,2,32,irid
+866,spinel,wide,1,0,twin nativecu_tide calcite druzy
+867,folio,wide,0,0,nativecu_folio
+868,tree,compact,0,0,nativecu_bloom cuprite
+869,octahedra,compact,1,0,nativecu_tide cuprite
+870,window,none,-,0,floater
+871,tree,wide,2,0,nativecu_forge druzy
+872,skeleton,compact,0,0,atypical calcite limonite
+873,tree,wide,0,0,cuprite limonite
+874,octahedra,wide,2,0,druzy
+875,float,none,-,15,floater irid
+876,tree,medium,0,0,cuprite
+877,mobius,wide,1,0,nativecu_mobius nativecu_bloom nativecu_forge cuprite
+878,skeleton,wide,1,0,atypical
+879,tree,wide,0,0,nativecu_forge druzy
+880,tree,wide,1,100,nativecu_bloom calcite irid
+881,octahedra,compact,1,0,cuprite
+882,float,none,-,0,floater
+883,wire,medium,2,0,nativecu_forge
+884,sheet,compact,1,0,nativecu_liver
+885,tree,wide,0,48,nativecu_liver nativecu_forge cuprite irid
+886,tree,compact,1,0,nativecu_forge calcite
+887,window,none,-,0,floater nativecu_bloom nativecu_mirage
+888,window,none,-,0,floater
+889,tree,medium,2,0,quartz
+890,folio,wide,2,57,nativecu_folio irid silver
+891,tree,compact,1,0,druzy
+892,octahedra,wide,0,0,cuprite
+893,window,none,-,0,floater
+894,octahedra,medium,1,0,nativecu_tide druzy
+895,tree,compact,0,0,
+896,sheet,wide,0,0,nativecu_bloom
+897,octahedra,medium,1,31,nativecu_bloom irid
+898,wire,wide,0,0,nativecu_bloom
+899,skeleton,wide,1,0,atypical cuprite limonite
+900,skeleton,medium,1,0,atypical
+901,folio,wide,1,0,nativecu_folio
+902,mobius,wide,1,28,nativecu_mobius nativecu_forge irid
+903,tree,wide,0,0,calcite
+904,tree,wide,1,0,cuprite
+905,folio,medium,0,0,nativecu_folio cuprite
+906,sheet,medium,1,0,limonite
+907,tree,medium,2,0,calcite
+908,folio,medium,0,0,nativecu_folio nativecu_mirage
+909,tree,compact,2,0,
+910,sheet,wide,2,0,nativecu_liver calcite
+911,tree,wide,2,0,nativecu_tide cuprite limonite
+912,spinel,compact,1,9,twin irid
+913,wire,wide,1,0,
+914,skeleton,compact,2,0,atypical druzy
+915,wire,medium,2,61,nativecu_bloom quartz irid
+916,folio,wide,2,0,nativecu_folio nativecu_liver cuprite
+917,float,none,-,0,floater
+918,float,none,-,0,floater
+919,tree,medium,0,0,nativecu_liver calcite druzy
+920,window,none,-,33,floater irid
+921,sheet,wide,0,51,cuprite irid limonite
+922,float,none,-,0,floater
+923,folio,compact,0,0,nativecu_folio nativecu_tide
+924,wire,wide,2,0,nativecu_tide cuprite limonite
+925,tree,compact,1,0,nativecu_liver quartz
+926,wire,wide,0,36,nativecu_liver irid druzy
+927,tree,medium,0,0,calcite
+928,float,none,-,0,floater
+929,wire,wide,2,0,nativecu_tide quartz
+930,tree,medium,2,0,nativecu_liver nativecu_forge calcite
+931,skeleton,medium,1,0,atypical quartz
+932,octahedra,compact,0,0,nativecu_tide calcite druzy
+933,mobius,wide,1,0,nativecu_mobius nativecu_tide limonite
+934,sheet,wide,1,0,nativecu_bloom cuprite
+935,tree,wide,0,0,nativecu_forge quartz limonite
+936,wire,medium,2,0,nativecu_bloom silver
+937,window,none,-,0,floater nativecu_mirage
+938,sheet,medium,1,0,silver
+939,sheet,compact,2,0,nativecu_tide calcite druzy
+940,mobius,compact,2,0,nativecu_mobius nativecu_liver calcite limonite
+941,skeleton,medium,2,0,atypical calcite
+942,folio,wide,1,0,nativecu_folio nativecu_mirage calcite
+943,skeleton,medium,2,0,atypical nativecu_forge
+944,tree,medium,1,0,nativecu_bloom quartz
+945,sheet,compact,0,0,silver
+946,sheet,wide,0,0,nativecu_bloom cuprite
+947,tree,wide,0,0,nativecu_tide cuprite druzy
+948,sheet,compact,1,0,cuprite
+949,tree,medium,0,0,nativecu_bloom cuprite
+950,octahedra,wide,0,0,nativecu_bloom druzy
+951,wire,medium,0,0,nativecu_bloom nativecu_forge
+952,wire,medium,1,0,
+953,float,none,-,0,floater
+954,window,none,-,0,floater nativecu_mirage
+955,folio,wide,0,0,nativecu_folio calcite
+956,tree,medium,1,0,nativecu_tide calcite
+957,skeleton,wide,2,59,atypical nativecu_liver irid
+958,tree,medium,2,0,nativecu_bloom quartz
+959,tree,medium,1,0,nativecu_tide quartz
+960,window,none,-,0,floater nativecu_mirage
+961,octahedra,wide,0,0,cuprite druzy
+962,tree,medium,0,25,cuprite irid
+963,tree,medium,2,0,nativecu_forge cuprite
+964,tree,medium,1,0,nativecu_tide druzy
+965,mobius,medium,1,0,nativecu_mobius nativecu_liver nativecu_forge cuprite
+966,float,none,-,8,floater irid
+967,tree,medium,2,0,cuprite
+968,octahedra,medium,2,47,irid
+969,octahedra,medium,2,0,nativecu_liver cuprite
+970,mobius,compact,0,0,nativecu_mobius nativecu_bloom
+971,octahedra,compact,0,0,nativecu_tide
+972,tree,compact,1,0,nativecu_bloom
+973,float,none,-,0,floater
+974,tree,wide,0,0,silver
+975,sheet,compact,2,0,nativecu_bloom
+976,tree,wide,2,0,nativecu_bloom
+977,octahedra,compact,1,0,silver
+978,tree,medium,2,0,cuprite druzy
+979,tree,wide,2,41,nativecu_forge irid
+980,float,none,-,0,floater
+981,window,none,-,0,floater nativecu_bloom
+982,tree,medium,2,0,nativecu_bloom druzy
+983,spinel,medium,0,0,twin cuprite limonite
+984,folio,compact,0,0,nativecu_folio cuprite
+985,tree,compact,2,0,nativecu_forge cuprite
+986,sheet,medium,0,0,nativecu_tide silver
+987,tree,compact,0,0,cuprite
+988,folio,medium,1,0,nativecu_folio nativecu_bloom cuprite
+989,tree,medium,2,53,nativecu_bloom irid
+990,sheet,compact,1,0,nativecu_bloom
+991,sheet,medium,2,0,nativecu_liver quartz
+992,tree,wide,2,8,cuprite irid
+993,skeleton,wide,2,0,atypical nativecu_forge calcite silver
+994,folio,wide,0,0,nativecu_folio
+995,float,none,-,30,floater irid
+996,sheet,medium,0,0,nativecu_tide calcite
+997,octahedra,wide,2,100,nativecu_liver irid druzy
+998,octahedra,wide,1,0,calcite
+999,wire,medium,1,29,nativecu_liver irid
+1000,mobius,medium,1,49,nativecu_mobius nativecu_liver irid silver
+1001,float,none,-,0,floater
+1002,sheet,wide,2,0,calcite silver
+1003,sheet,wide,2,0,
+1004,wire,wide,1,0,nativecu_tide quartz limonite
+1005,sheet,wide,2,0,calcite
+1006,folio,wide,0,0,nativecu_folio cuprite druzy
+1007,folio,compact,2,0,nativecu_folio nativecu_tide limonite
+1008,tree,wide,2,0,
+1009,wire,compact,0,0,nativecu_bloom
+1010,folio,medium,0,56,nativecu_folio calcite irid
+1011,tree,medium,2,0,nativecu_forge
+1012,octahedra,wide,1,0,cuprite limonite
+1013,float,none,-,0,floater
+1014,skeleton,medium,1,0,atypical nativecu_liver cuprite limonite
+1015,tree,compact,2,0,
+1016,skeleton,medium,2,49,atypical cuprite irid limonite
+1017,sheet,compact,1,0,nativecu_tide quartz druzy
+1018,spinel,wide,0,0,twin calcite
+1019,octahedra,medium,2,0,calcite
+1020,tree,wide,1,60,irid
+1021,skeleton,medium,0,0,atypical nativecu_forge cuprite limonite
+1022,tree,medium,0,0,nativecu_bloom
+1023,tree,medium,1,0,nativecu_tide druzy
+1024,spinel,wide,2,0,twin calcite limonite
+1025,octahedra,medium,2,0,calcite
+1026,wire,wide,2,0,nativecu_forge silver
+1027,wire,medium,0,0,nativecu_tide limonite
+1028,skeleton,medium,1,0,atypical nativecu_forge cuprite
+1029,tree,wide,2,0,nativecu_liver
+1030,float,none,-,0,floater
+1031,skeleton,compact,2,59,atypical calcite irid
+1032,spinel,wide,1,19,twin nativecu_bloom quartz irid limonite
+1033,tree,medium,0,56,nativecu_liver nativecu_forge calcite irid silver
+1034,skeleton,compact,2,0,atypical nativecu_bloom nativecu_forge
+1035,window,none,-,48,floater nativecu_bloom irid
+1036,mobius,wide,0,0,nativecu_mobius nativecu_liver nativecu_forge calcite
+1037,tree,wide,1,0,nativecu_forge calcite
+1038,wire,compact,2,0,nativecu_tide cuprite limonite
+1039,sheet,medium,1,0,quartz druzy
+1040,tree,wide,0,0,nativecu_tide
+1041,tree,compact,1,0,quartz
+1042,tree,compact,2,0,cuprite
+1043,wire,medium,1,0,nativecu_liver nativecu_forge calcite limonite
+1044,window,none,-,0,floater nativecu_liver
+1045,tree,wide,2,0,
+1046,spinel,medium,2,0,twin nativecu_bloom cuprite
+1047,mobius,wide,2,0,nativecu_mobius
+1048,octahedra,wide,1,0,nativecu_tide cuprite silver
+1049,sheet,medium,0,0,silver
+1050,window,none,-,0,floater nativecu_liver
+1051,octahedra,medium,1,21,irid
+1052,skeleton,wide,0,0,atypical
+1053,tree,wide,2,0,
+1054,octahedra,medium,1,0,silver
+1055,folio,medium,0,0,nativecu_folio nativecu_liver calcite
+1056,mobius,wide,0,0,nativecu_mobius nativecu_liver
+1057,skeleton,medium,2,0,atypical nativecu_bloom
+1058,tree,medium,1,0,nativecu_bloom nativecu_forge cuprite
+1059,sheet,wide,2,0,nativecu_tide
+1060,tree,compact,0,0,nativecu_forge silver
+1061,sheet,compact,0,17,nativecu_bloom irid
+1062,tree,wide,1,62,nativecu_forge quartz irid
+1063,sheet,wide,0,27,nativecu_bloom irid
+1064,sheet,compact,1,0,nativecu_bloom
+1065,sheet,wide,2,0,calcite
+1066,tree,compact,1,0,
+1067,tree,medium,0,0,nativecu_bloom cuprite silver
+1068,window,none,-,0,floater nativecu_bloom
+1069,sheet,medium,2,0,nativecu_tide cuprite
+1070,tree,compact,0,0,nativecu_liver cuprite
+1071,tree,wide,2,0,
+1072,tree,wide,0,0,silver
+1073,tree,medium,1,0,nativecu_liver nativecu_forge druzy
+1074,wire,wide,0,0,
+1075,tree,wide,2,0,nativecu_forge cuprite
+1076,tree,wide,2,0,silver
+1077,mobius,wide,0,0,nativecu_mobius nativecu_liver cuprite
+1078,sheet,wide,1,0,nativecu_tide
+1079,tree,medium,2,0,nativecu_liver calcite
+1080,octahedra,medium,2,0,
+1081,tree,compact,2,56,irid
+1082,wire,medium,0,0,cuprite silver
+1083,sheet,compact,0,0,druzy
+1084,tree,medium,0,0,nativecu_forge silver
+1085,wire,compact,0,0,quartz
+1086,tree,wide,1,0,limonite
+1087,skeleton,medium,1,0,atypical nativecu_tide cuprite
+1088,octahedra,compact,2,0,quartz
+1089,wire,wide,0,0,cuprite
+1090,sheet,compact,1,0,calcite druzy
+1091,tree,wide,1,0,cuprite
+1092,tree,medium,2,0,
+1093,float,none,-,0,floater nativecu_liver
+1094,tree,wide,1,0,silver
+1095,tree,medium,2,0,
+1096,wire,wide,1,0,limonite
+1097,spinel,wide,1,0,twin nativecu_tide
+1098,sheet,wide,0,0,nativecu_liver limonite
+1099,wire,wide,0,0,nativecu_forge
+1100,tree,wide,0,0,nativecu_forge cuprite druzy
+1101,tree,wide,2,0,
+1102,spinel,compact,1,0,twin nativecu_bloom
+1103,folio,wide,0,0,nativecu_folio quartz
+1104,wire,compact,2,0,nativecu_liver calcite druzy
+1105,sheet,compact,2,0,nativecu_bloom druzy
+1106,tree,compact,0,0,cuprite
+1107,folio,wide,2,0,nativecu_folio cuprite
+1108,window,none,-,0,floater
+1109,sheet,wide,0,0,cuprite
+1110,window,none,-,0,floater nativecu_mirage
+1111,folio,wide,1,0,nativecu_folio
+1112,window,none,-,27,floater irid
+1113,skeleton,medium,0,0,atypical nativecu_tide calcite druzy
+1114,wire,wide,1,0,nativecu_forge
+1115,octahedra,medium,2,0,
+1116,float,none,-,27,floater irid
+1117,sheet,medium,1,0,silver
+1118,octahedra,medium,2,45,irid
+1119,tree,compact,2,0,nativecu_bloom limonite
+1120,folio,medium,2,0,nativecu_folio nativecu_tide cuprite
+1121,mobius,compact,0,0,nativecu_mobius nativecu_bloom calcite
+1122,sheet,compact,2,0,nativecu_bloom druzy
+1123,sheet,wide,2,0,nativecu_tide silver
+1124,octahedra,wide,0,0,quartz
+1125,folio,wide,0,0,nativecu_folio nativecu_mirage quartz
+1126,spinel,wide,0,0,twin nativecu_tide calcite druzy
+1127,tree,wide,0,0,cuprite
+1128,window,none,-,0,floater
+1129,skeleton,wide,2,0,atypical quartz
+1130,wire,medium,2,56,nativecu_bloom irid limonite
+1131,sheet,compact,2,0,
+1132,sheet,wide,0,0,nativecu_tide
+1133,sheet,wide,0,0,nativecu_bloom cuprite
+1134,window,none,-,0,floater nativecu_mirage
+1135,float,none,-,0,floater nativecu_tide
+1136,skeleton,medium,2,0,atypical nativecu_bloom cuprite
+1137,wire,wide,2,8,nativecu_bloom calcite irid
+1138,tree,medium,1,0,nativecu_forge calcite
+1139,sheet,wide,2,0,cuprite
+1140,spinel,wide,1,0,twin
+1141,tree,wide,1,0,nativecu_forge
+1142,float,none,-,0,floater nativecu_liver
+1143,folio,medium,1,0,nativecu_folio calcite
+1144,wire,wide,0,0,cuprite
+1145,wire,wide,2,0,nativecu_bloom nativecu_forge quartz
+1146,window,none,-,0,floater nativecu_mirage
+1147,window,none,-,0,floater nativecu_bloom
+1148,window,none,-,0,floater nativecu_bloom nativecu_mirage
+1149,tree,medium,1,0,nativecu_forge quartz silver
+1150,skeleton,wide,1,49,atypical nativecu_forge irid
+1151,wire,medium,1,0,nativecu_forge cuprite limonite
+1152,mobius,wide,2,0,nativecu_mobius nativecu_bloom calcite
+1153,skeleton,medium,0,0,atypical cuprite
+1154,tree,wide,2,0,cuprite
+1155,float,none,-,0,floater
+1156,folio,wide,1,0,nativecu_folio limonite
+1157,sheet,compact,1,12,cuprite irid
+1158,sheet,compact,0,0,nativecu_bloom druzy
+1159,tree,wide,1,0,nativecu_liver cuprite druzy
+1160,tree,wide,0,23,calcite irid druzy
+1161,window,none,-,0,floater nativecu_mirage
+1162,sheet,wide,1,0,nativecu_bloom cuprite
+1163,folio,compact,2,0,nativecu_folio nativecu_mirage cuprite
+1164,sheet,medium,0,0,quartz
+1165,window,none,-,0,floater
+1166,wire,medium,0,45,nativecu_bloom irid
+1167,tree,wide,1,28,nativecu_forge irid
+1168,window,none,-,0,floater nativecu_mirage
+1169,spinel,compact,1,0,twin nativecu_liver
+1170,octahedra,compact,2,0,
+1171,tree,wide,1,0,nativecu_tide
+1172,mobius,compact,2,0,nativecu_mobius cuprite
+1173,mobius,medium,1,0,nativecu_mobius nativecu_bloom
+1174,tree,medium,2,0,
+1175,tree,wide,0,54,nativecu_bloom nativecu_forge irid druzy
+1176,folio,wide,0,0,nativecu_folio silver
+1177,octahedra,wide,0,0,calcite
+1178,wire,compact,0,0,druzy
+1179,sheet,wide,1,0,nativecu_liver quartz
+1180,tree,wide,2,0,druzy
+1181,tree,medium,2,0,nativecu_bloom
+1182,sheet,medium,0,35,nativecu_bloom irid
+1183,mobius,wide,0,0,nativecu_mobius nativecu_liver nativecu_forge
+1184,skeleton,compact,0,40,atypical nativecu_liver irid
+1185,float,none,-,57,floater irid
+1186,spinel,medium,2,50,twin quartz irid
+1187,wire,medium,1,0,nativecu_forge
+1188,skeleton,wide,2,0,atypical calcite druzy
+1189,window,none,-,0,floater
+1190,wire,compact,1,0,
+1191,octahedra,wide,0,61,quartz irid
+1192,tree,wide,2,0,nativecu_liver
+1193,wire,compact,0,0,nativecu_bloom druzy
+1194,wire,wide,0,45,cuprite irid
+1195,mobius,wide,0,0,nativecu_mobius calcite
+1196,spinel,medium,0,0,twin nativecu_liver cuprite
+1197,window,none,-,0,floater nativecu_mirage
+1198,sheet,wide,1,0,nativecu_bloom
+1199,octahedra,wide,0,0,calcite
+1200,wire,wide,2,0,nativecu_tide quartz
+1201,tree,compact,2,0,nativecu_forge
+1202,float,none,-,46,floater nativecu_bloom irid
+1203,wire,medium,1,0,quartz
+1204,wire,compact,2,0,cuprite
+1205,tree,wide,2,0,nativecu_bloom cuprite
+1206,folio,wide,0,0,nativecu_folio
+1207,mobius,wide,0,0,nativecu_mobius nativecu_tide quartz
+1208,wire,wide,1,0,calcite
+1209,tree,wide,2,0,druzy
+1210,tree,compact,0,0,nativecu_bloom quartz druzy
+1211,tree,compact,1,0,limonite
+1212,window,none,-,0,floater nativecu_bloom nativecu_mirage
+1213,tree,medium,0,0,nativecu_liver nativecu_forge silver
+1214,spinel,compact,2,0,twin nativecu_tide
+1215,octahedra,compact,2,0,nativecu_tide calcite
+1216,sheet,wide,0,0,nativecu_bloom silver
+1217,mobius,wide,2,0,nativecu_mobius nativecu_bloom cuprite limonite
+1218,octahedra,medium,0,0,druzy
+1219,spinel,compact,1,18,twin nativecu_liver irid
+1220,tree,wide,0,0,silver
+1221,octahedra,wide,2,0,nativecu_liver cuprite
+1222,wire,wide,2,61,nativecu_liver cuprite irid
+1223,mobius,wide,2,0,nativecu_mobius nativecu_bloom
+1224,tree,compact,2,41,quartz irid
+1225,tree,medium,0,0,
+1226,skeleton,wide,2,0,atypical nativecu_forge calcite
+1227,tree,medium,0,0,limonite
+1228,tree,wide,2,0,nativecu_bloom cuprite
+1229,wire,medium,1,47,nativecu_bloom cuprite irid
+1230,tree,medium,1,0,nativecu_bloom nativecu_forge
+1231,sheet,compact,2,100,cuprite irid
+1232,tree,wide,1,0,cuprite
+1233,octahedra,wide,0,0,
+1234,tree,wide,1,29,nativecu_forge cuprite irid
+1235,tree,medium,0,0,nativecu_liver
+1236,sheet,wide,2,10,nativecu_bloom irid
+1237,sheet,medium,2,0,silver
+1238,sheet,medium,2,0,nativecu_bloom calcite druzy
+1239,tree,compact,0,0,cuprite
+1240,tree,compact,0,0,
+1241,window,none,-,0,floater nativecu_tide
+1242,tree,compact,1,0,quartz
+1243,tree,compact,1,0,limonite
+1244,window,none,-,0,floater
+1245,window,none,-,0,floater nativecu_bloom nativecu_mirage
+1246,wire,wide,1,0,nativecu_bloom calcite druzy
+1247,sheet,medium,2,0,calcite
+1248,folio,wide,1,0,nativecu_folio nativecu_bloom nativecu_mirage calcite silver
+1249,skeleton,wide,0,0,atypical cuprite
+1250,mobius,medium,0,56,nativecu_mobius nativecu_forge irid
+1251,wire,wide,0,0,druzy
+1252,tree,wide,1,0,calcite limonite
+1253,octahedra,medium,0,0,nativecu_liver cuprite
+1254,window,none,-,0,floater nativecu_mirage
+1255,wire,compact,1,0,calcite druzy
+1256,sheet,wide,0,60,nativecu_bloom quartz irid
+1257,wire,medium,1,0,nativecu_tide
+1258,folio,medium,0,0,nativecu_folio
+1259,tree,medium,2,0,nativecu_tide limonite
+1260,mobius,medium,0,0,nativecu_mobius quartz
+1261,octahedra,compact,0,56,nativecu_bloom calcite irid
+1262,wire,compact,1,0,quartz
+1263,octahedra,wide,2,0,cuprite
+1264,folio,wide,1,0,nativecu_folio nativecu_mirage cuprite limonite
+1265,wire,wide,2,0,
+1266,octahedra,compact,2,0,
+1267,window,none,-,0,floater nativecu_liver
+1268,sheet,medium,0,0,nativecu_liver
+1269,window,none,-,0,floater
+1270,folio,compact,0,0,nativecu_folio nativecu_tide cuprite
+1271,sheet,medium,2,54,nativecu_liver irid
+1272,octahedra,medium,1,0,nativecu_tide cuprite
+1273,window,none,-,0,floater nativecu_bloom nativecu_mirage
+1274,tree,wide,2,0,nativecu_bloom quartz
+1275,folio,wide,2,0,nativecu_folio cuprite silver
+1276,folio,wide,2,0,nativecu_folio nativecu_liver nativecu_mirage cuprite silver
+1277,tree,wide,0,0,nativecu_liver calcite
+1278,octahedra,wide,2,0,nativecu_bloom
+1279,sheet,wide,1,0,
+1280,sheet,wide,2,52,nativecu_bloom irid
+1281,tree,medium,0,60,nativecu_bloom nativecu_forge irid limonite
+1282,sheet,wide,1,0,nativecu_bloom
+1283,wire,wide,1,0,
+1284,window,none,-,0,floater
+1285,wire,wide,1,0,nativecu_forge
+1286,window,none,-,0,floater nativecu_liver
+1287,sheet,medium,2,0,quartz druzy
+1288,mobius,compact,2,0,nativecu_mobius druzy
+1289,mobius,compact,1,59,nativecu_mobius nativecu_forge irid
+1290,folio,medium,0,14,nativecu_folio calcite irid
+1291,window,none,-,20,floater nativecu_bloom irid
+1292,wire,wide,2,0,nativecu_bloom cuprite
+1293,folio,wide,2,0,nativecu_folio
+1294,wire,medium,0,0,nativecu_bloom
+1295,window,none,-,0,floater nativecu_bloom
+1296,sheet,wide,1,0,nativecu_tide druzy
+1297,wire,medium,2,0,nativecu_forge druzy
+1298,mobius,medium,0,0,nativecu_mobius nativecu_liver silver
+1299,wire,wide,2,0,quartz
+1300,spinel,medium,1,0,twin quartz
+1301,spinel,wide,2,60,twin nativecu_bloom quartz irid
+1302,folio,medium,2,0,nativecu_folio
+1303,folio,medium,0,0,nativecu_folio
+1304,tree,wide,2,39,nativecu_bloom cuprite irid
+1305,spinel,wide,2,0,twin cuprite
+1306,folio,wide,0,53,nativecu_folio quartz irid limonite
+1307,tree,wide,1,0,quartz
+1308,spinel,wide,2,0,twin nativecu_bloom limonite
+1309,tree,wide,1,0,limonite
+1310,float,none,-,0,floater
+1311,tree,wide,2,0,nativecu_tide cuprite silver
+1312,window,none,-,0,floater nativecu_liver nativecu_mirage
+1313,tree,medium,2,0,nativecu_liver limonite
+1314,sheet,wide,0,10,nativecu_bloom quartz irid
+1315,sheet,wide,2,0,nativecu_liver calcite
+1316,tree,compact,0,0,nativecu_forge quartz limonite
+1317,wire,wide,0,0,nativecu_forge cuprite
+1318,folio,compact,0,0,nativecu_folio nativecu_tide cuprite limonite
+1319,wire,wide,2,0,calcite druzy
+1320,float,none,-,0,floater
+1321,octahedra,wide,2,0,nativecu_liver
+1322,octahedra,wide,0,0,
+1323,tree,medium,2,24,irid
+1324,sheet,medium,0,0,nativecu_bloom
+1325,octahedra,medium,2,0,quartz
+1326,sheet,medium,0,0,nativecu_liver silver
+1327,sheet,compact,0,38,nativecu_liver calcite irid
+1328,tree,medium,0,0,nativecu_tide cuprite limonite
+1329,tree,wide,2,0,nativecu_bloom quartz
+1330,wire,medium,2,0,nativecu_liver quartz
+1331,spinel,wide,0,0,twin quartz
+1332,folio,wide,1,0,nativecu_folio nativecu_bloom quartz druzy
+1333,mobius,medium,0,0,nativecu_mobius nativecu_bloom nativecu_forge limonite
+1334,tree,medium,0,0,silver
+1335,skeleton,compact,0,29,atypical cuprite irid
+1336,spinel,wide,2,0,twin nativecu_bloom quartz silver
+1337,sheet,wide,1,0,quartz
+1338,tree,wide,2,36,nativecu_forge calcite irid
+1339,tree,compact,1,0,nativecu_bloom
+1340,tree,medium,2,0,nativecu_tide silver
+1341,folio,medium,0,0,nativecu_folio calcite silver
+1342,window,none,-,0,floater nativecu_mirage
+1343,skeleton,medium,1,0,atypical cuprite
+1344,folio,compact,2,0,nativecu_folio cuprite
+1345,sheet,wide,2,0,nativecu_bloom
+1346,sheet,compact,1,0,nativecu_bloom cuprite druzy
+1347,folio,wide,0,28,nativecu_folio nativecu_bloom cuprite irid
+1348,spinel,wide,2,0,twin cuprite silver
+1349,window,none,-,0,floater nativecu_mirage
+1350,folio,medium,1,0,nativecu_folio nativecu_mirage cuprite limonite
+1351,mobius,wide,1,0,nativecu_mobius druzy
+1352,folio,wide,0,0,nativecu_folio nativecu_tide calcite limonite
+1353,folio,wide,1,0,nativecu_folio nativecu_mirage quartz druzy
+1354,skeleton,wide,1,0,atypical
+1355,wire,wide,0,0,nativecu_liver
+1356,skeleton,medium,0,59,atypical cuprite irid
+1357,folio,wide,1,0,nativecu_folio nativecu_tide calcite silver
+1358,tree,medium,0,0,calcite
+1359,sheet,wide,0,37,irid druzy
+1360,tree,wide,1,0,nativecu_forge calcite
+1361,folio,compact,1,0,nativecu_folio
+1362,tree,compact,2,29,nativecu_forge calcite irid
+1363,skeleton,wide,2,0,atypical nativecu_bloom calcite
+1364,tree,medium,2,0,
+1365,tree,medium,0,0,nativecu_forge
+1366,window,none,-,8,floater irid
+1367,sheet,wide,1,0,nativecu_bloom calcite
+1368,tree,wide,2,0,nativecu_bloom cuprite
+1369,mobius,medium,0,0,nativecu_mobius nativecu_forge
+1370,folio,wide,2,0,nativecu_folio nativecu_liver calcite
+1371,float,none,-,0,floater nativecu_liver
+1372,folio,wide,2,0,nativecu_folio nativecu_mirage
+1373,wire,wide,2,0,nativecu_bloom nativecu_forge cuprite
+1374,mobius,wide,0,0,nativecu_mobius nativecu_bloom nativecu_forge
+1375,window,none,-,0,floater
+1376,folio,medium,0,0,nativecu_folio nativecu_mirage calcite
+1377,wire,compact,0,0,nativecu_forge limonite
+1378,window,none,-,0,floater nativecu_bloom
+1379,octahedra,medium,0,0,cuprite
+1380,spinel,wide,0,0,twin nativecu_tide calcite
+1381,window,none,-,0,floater
+1382,window,none,-,100,floater irid
+1383,folio,medium,2,0,nativecu_folio cuprite
+1384,skeleton,wide,2,0,atypical calcite druzy
+1385,wire,wide,2,0,
+1386,octahedra,wide,1,0,
+1387,tree,wide,1,0,calcite
+1388,tree,wide,0,23,cuprite irid
+1389,wire,wide,0,0,cuprite silver
+1390,sheet,wide,1,21,calcite irid
+1391,folio,medium,1,23,nativecu_folio quartz irid
+1392,mobius,wide,1,0,nativecu_mobius calcite druzy
+1393,window,none,-,0,floater
+1394,sheet,compact,1,0,nativecu_liver cuprite
+1395,tree,medium,0,0,nativecu_bloom silver
+1396,tree,compact,0,0,nativecu_forge calcite
+1397,wire,wide,1,0,nativecu_bloom cuprite
+1398,wire,medium,1,0,nativecu_forge
+1399,mobius,wide,0,100,nativecu_mobius irid
+1400,window,none,-,0,floater nativecu_liver
+1401,tree,medium,1,0,quartz
+1402,folio,medium,0,0,nativecu_folio nativecu_tide cuprite
+1403,sheet,medium,0,45,irid druzy
+1404,tree,wide,2,0,nativecu_forge cuprite silver
+1405,tree,medium,2,0,nativecu_liver calcite
+1406,folio,wide,1,33,nativecu_folio irid druzy
+1407,folio,wide,0,0,nativecu_folio calcite
+1408,spinel,compact,1,0,twin nativecu_tide cuprite
+1409,folio,medium,2,0,nativecu_folio cuprite druzy
+1410,octahedra,compact,1,0,quartz limonite
+1411,mobius,medium,2,17,nativecu_mobius nativecu_liver cuprite irid
+1412,skeleton,compact,1,55,atypical calcite irid silver
+1413,wire,medium,2,14,calcite irid
+1414,float,none,-,0,floater
+1415,sheet,wide,1,35,nativecu_liver irid
+1416,sheet,medium,1,31,cuprite irid limonite
+1417,folio,wide,1,0,nativecu_folio nativecu_mirage
+1418,sheet,medium,2,0,nativecu_liver
+1419,octahedra,medium,2,47,irid
+1420,window,none,-,0,floater
+1421,sheet,compact,2,45,irid
+1422,tree,medium,2,0,cuprite limonite
+1423,tree,wide,1,40,nativecu_bloom irid druzy
+1424,folio,medium,0,0,nativecu_folio nativecu_mirage quartz
+1425,octahedra,medium,2,0,
+1426,tree,medium,2,0,
+1427,sheet,wide,2,54,nativecu_bloom irid
+1428,folio,wide,0,0,nativecu_folio calcite druzy
+1429,tree,medium,0,0,
+1430,window,none,-,36,floater irid
+1431,folio,wide,1,0,nativecu_folio nativecu_bloom nativecu_mirage cuprite
+1432,sheet,wide,1,0,nativecu_bloom silver
+1433,tree,medium,0,0,nativecu_bloom nativecu_forge
+1434,sheet,compact,2,55,nativecu_bloom cuprite irid druzy
+1435,wire,medium,0,0,calcite limonite
+1436,sheet,medium,1,0,
+1437,window,none,-,0,floater
+1438,wire,medium,1,0,nativecu_bloom
+1439,mobius,wide,2,0,nativecu_mobius
+1440,sheet,compact,0,61,calcite irid druzy
+1441,octahedra,wide,0,0,
+1442,wire,wide,1,0,cuprite
+1443,window,none,-,0,floater
+1444,octahedra,compact,1,0,nativecu_bloom calcite limonite
+1445,tree,compact,2,0,nativecu_forge quartz
+1446,octahedra,wide,0,0,nativecu_tide cuprite
+1447,wire,wide,1,0,cuprite
+1448,skeleton,medium,2,17,atypical irid druzy
+1449,sheet,medium,0,0,
+1450,octahedra,medium,2,0,
+1451,tree,compact,0,51,nativecu_bloom quartz irid
+1452,spinel,wide,1,0,twin druzy
+1453,spinel,wide,2,0,twin
+1454,tree,wide,2,0,nativecu_forge cuprite silver
+1455,tree,wide,0,0,druzy
+1456,window,none,-,0,floater
+1457,sheet,medium,0,0,calcite
+1458,sheet,wide,0,0,nativecu_bloom
+1459,wire,medium,2,0,nativecu_bloom nativecu_forge cuprite
+1460,tree,wide,1,0,nativecu_bloom silver
+1461,tree,medium,1,63,irid silver
+1462,octahedra,wide,1,23,nativecu_liver irid
+1463,sheet,wide,1,0,nativecu_bloom
+1464,folio,wide,1,0,nativecu_folio
+1465,spinel,compact,1,0,twin quartz
+1466,skeleton,compact,2,0,atypical nativecu_bloom cuprite
+1467,tree,compact,1,0,nativecu_bloom nativecu_forge
+1468,sheet,medium,2,17,irid limonite
+1469,tree,medium,1,0,cuprite
+1470,skeleton,medium,0,37,atypical irid silver
+1471,wire,compact,0,0,druzy
+1472,skeleton,wide,0,0,atypical nativecu_bloom quartz
+1473,window,none,-,0,floater
+1474,sheet,wide,2,0,nativecu_tide
+1475,folio,wide,0,0,nativecu_folio nativecu_liver nativecu_mirage
+1476,mobius,compact,1,53,nativecu_mobius cuprite irid druzy
+1477,tree,wide,0,56,cuprite irid
+1478,mobius,wide,1,0,nativecu_mobius nativecu_tide calcite
+1479,sheet,wide,2,0,nativecu_liver
+1480,octahedra,wide,0,0,
+1481,tree,compact,0,0,nativecu_bloom
+1482,mobius,medium,2,0,nativecu_mobius nativecu_tide quartz
+1483,sheet,wide,2,16,nativecu_liver irid silver
+1484,octahedra,wide,1,0,nativecu_tide druzy
+1485,tree,wide,1,52,nativecu_liver cuprite irid silver
+1486,folio,wide,2,40,nativecu_folio nativecu_bloom irid druzy
+1487,tree,medium,0,38,nativecu_forge cuprite irid
+1488,float,none,-,100,floater irid
+1489,sheet,medium,1,0,calcite
+1490,spinel,medium,1,0,twin druzy
+1491,spinel,medium,0,0,twin nativecu_liver calcite
+1492,mobius,wide,1,0,nativecu_mobius nativecu_forge calcite druzy
+1493,octahedra,medium,2,0,limonite
+1494,wire,medium,2,59,nativecu_bloom irid
+1495,octahedra,medium,1,0,nativecu_liver quartz druzy
+1496,skeleton,compact,1,0,atypical nativecu_bloom
+1497,float,none,-,0,floater nativecu_bloom
+1498,window,none,-,56,floater irid
+1499,folio,compact,0,30,nativecu_folio quartz irid druzy
+1500,tree,wide,0,63,nativecu_liver irid
+1501,wire,wide,1,0,nativecu_liver
+1502,float,none,-,0,floater
+1503,folio,compact,0,0,nativecu_folio cuprite
+1504,tree,wide,1,0,calcite
+1505,mobius,compact,1,0,nativecu_mobius nativecu_liver calcite
+1506,wire,wide,2,100,irid
+1507,folio,medium,2,0,nativecu_folio nativecu_bloom cuprite druzy
+1508,octahedra,medium,0,0,nativecu_tide
+1509,tree,medium,0,10,nativecu_forge cuprite irid druzy
+1510,float,none,-,0,floater nativecu_bloom
+1511,octahedra,compact,2,0,nativecu_tide quartz limonite
+1512,skeleton,medium,0,34,atypical cuprite irid
+1513,octahedra,compact,1,24,nativecu_bloom cuprite irid
+1514,folio,medium,1,0,nativecu_folio nativecu_bloom nativecu_mirage
+1515,tree,wide,1,0,cuprite
+1516,octahedra,compact,1,0,nativecu_tide cuprite
+1517,spinel,medium,1,0,twin
+1518,folio,wide,2,0,nativecu_folio nativecu_tide cuprite limonite
+1519,window,none,-,54,floater irid
+1520,sheet,wide,0,0,calcite druzy
+1521,window,none,-,0,floater nativecu_mirage
+1522,tree,medium,1,0,druzy
+1523,wire,wide,0,0,
+1524,wire,compact,1,0,druzy
+1525,spinel,medium,2,0,twin cuprite
+1526,sheet,compact,0,0,calcite silver
+1527,tree,wide,0,0,nativecu_liver
+1528,skeleton,medium,2,0,atypical nativecu_liver
+1529,float,none,-,0,floater
+1530,sheet,medium,2,0,nativecu_bloom
+1531,tree,wide,0,0,druzy
+1532,wire,medium,0,0,nativecu_forge
+1533,window,none,-,0,floater
+1534,octahedra,compact,1,47,nativecu_bloom cuprite irid
+1535,skeleton,compact,2,0,atypical nativecu_bloom limonite
+1536,octahedra,medium,2,0,nativecu_liver
+1537,tree,wide,0,0,nativecu_tide druzy
+1538,wire,compact,1,0,nativecu_forge cuprite druzy
+1539,wire,wide,0,0,nativecu_tide
+1540,wire,wide,1,0,druzy
+1541,mobius,wide,0,16,nativecu_mobius nativecu_liver cuprite irid
+1542,skeleton,wide,1,0,atypical nativecu_forge calcite druzy
+1543,window,none,-,42,floater irid
+1544,sheet,wide,2,0,nativecu_liver cuprite limonite
+1545,tree,wide,2,0,nativecu_tide quartz limonite
+1546,spinel,wide,1,0,twin druzy
+1547,tree,medium,2,0,nativecu_bloom nativecu_forge
+1548,tree,wide,2,8,calcite irid
+1549,spinel,medium,2,26,twin calcite irid limonite
+1550,tree,compact,1,0,cuprite
+1551,wire,wide,0,0,
+1552,wire,wide,1,0,nativecu_bloom nativecu_forge
+1553,wire,medium,0,0,nativecu_liver
+1554,window,none,-,0,floater
+1555,wire,medium,1,0,quartz druzy
+1556,octahedra,compact,2,0,nativecu_liver
+1557,skeleton,medium,0,0,atypical nativecu_forge cuprite
+1558,spinel,medium,1,0,twin silver
+1559,sheet,wide,1,0,limonite
+1560,octahedra,medium,0,0,
+1561,tree,wide,0,0,nativecu_forge quartz
+1562,tree,wide,2,0,nativecu_liver silver
+1563,float,none,-,0,floater nativecu_tide
+1564,mobius,wide,2,0,nativecu_mobius calcite
+1565,mobius,wide,1,0,nativecu_mobius
+1566,window,none,-,0,floater nativecu_bloom
+1567,tree,wide,0,0,cuprite limonite
+1568,folio,wide,1,0,nativecu_folio nativecu_bloom cuprite
+1569,skeleton,medium,0,0,atypical cuprite
+1570,spinel,wide,1,0,twin nativecu_liver
+1571,tree,medium,0,18,cuprite irid
+1572,window,none,-,0,floater nativecu_tide
+1573,spinel,wide,1,0,twin
+1574,float,none,-,0,floater
+1575,folio,medium,2,0,nativecu_folio nativecu_mirage cuprite
+1576,tree,wide,2,0,nativecu_tide calcite druzy
+1577,folio,medium,1,21,nativecu_folio nativecu_bloom irid
+1578,wire,medium,2,58,nativecu_liver calcite irid
+1579,tree,compact,2,0,druzy
+1580,sheet,wide,1,0,cuprite druzy
+1581,tree,medium,2,0,
+1582,tree,compact,2,0,cuprite
+1583,tree,medium,2,0,nativecu_bloom nativecu_forge
+1584,tree,medium,2,0,nativecu_bloom
+1585,mobius,compact,0,0,nativecu_mobius nativecu_tide druzy
+1586,wire,wide,2,0,nativecu_forge quartz limonite
+1587,window,none,-,0,floater nativecu_liver
+1588,tree,wide,2,36,cuprite irid limonite
+1589,tree,wide,2,0,
+1590,tree,wide,2,27,nativecu_bloom irid
+1591,wire,medium,2,0,cuprite
+1592,tree,medium,0,0,nativecu_tide calcite
+1593,tree,wide,2,51,cuprite irid
+1594,window,none,-,0,floater nativecu_tide
+1595,skeleton,wide,1,44,atypical irid
+1596,wire,wide,1,0,nativecu_forge
+1597,wire,wide,1,0,
+1598,tree,wide,2,0,nativecu_bloom limonite
+1599,skeleton,wide,0,0,atypical
+1600,tree,wide,0,0,nativecu_forge druzy
+1601,window,none,-,0,floater
+1602,folio,wide,1,46,nativecu_folio irid
+1603,wire,compact,2,33,nativecu_forge irid silver
+1604,wire,wide,1,0,
+1605,wire,compact,1,0,nativecu_forge
+1606,folio,compact,0,0,nativecu_folio silver
+1607,skeleton,wide,1,0,atypical limonite
+1608,sheet,medium,0,0,silver
+1609,tree,medium,0,0,nativecu_tide
+1610,tree,wide,0,43,irid
+1611,sheet,compact,0,0,cuprite
+1612,spinel,wide,0,0,twin nativecu_tide cuprite
+1613,window,none,-,0,floater nativecu_bloom nativecu_mirage
+1614,wire,medium,1,0,
+1615,folio,wide,1,0,nativecu_folio nativecu_liver
+1616,tree,medium,2,0,nativecu_tide cuprite druzy
+1617,octahedra,wide,1,63,quartz irid limonite
+1618,skeleton,medium,2,0,atypical nativecu_forge cuprite silver
+1619,mobius,wide,0,0,nativecu_mobius nativecu_liver nativecu_forge cuprite
+1620,wire,medium,0,0,nativecu_tide calcite
+1621,wire,medium,0,0,nativecu_forge quartz
+1622,window,none,-,0,floater
+1623,octahedra,medium,0,0,cuprite
+1624,window,none,-,0,floater nativecu_tide
+1625,spinel,compact,0,63,twin quartz irid
+1626,skeleton,medium,2,0,atypical limonite
+1627,sheet,wide,0,0,nativecu_liver
+1628,sheet,wide,2,17,irid
+1629,octahedra,compact,0,0,cuprite
+1630,tree,medium,1,0,nativecu_forge cuprite limonite
+1631,folio,wide,1,0,nativecu_folio nativecu_bloom
+1632,tree,medium,1,0,nativecu_liver
+1633,tree,wide,2,0,nativecu_forge cuprite
+1634,tree,wide,2,0,nativecu_liver
+1635,mobius,wide,1,0,nativecu_mobius nativecu_bloom nativecu_forge
+1636,wire,wide,0,0,nativecu_forge cuprite
+1637,sheet,wide,1,0,nativecu_bloom calcite
+1638,skeleton,compact,0,0,atypical nativecu_bloom
+1639,window,none,-,0,floater nativecu_tide
+1640,tree,medium,2,0,silver
+1641,octahedra,wide,1,0,nativecu_bloom
+1642,sheet,wide,2,0,
+1643,octahedra,medium,2,0,nativecu_bloom druzy
+1644,folio,medium,1,24,nativecu_folio nativecu_bloom calcite irid
+1645,tree,medium,2,0,nativecu_bloom nativecu_forge cuprite
+1646,tree,wide,2,0,nativecu_bloom calcite
+1647,mobius,compact,2,0,nativecu_mobius quartz
+1648,wire,medium,0,0,
+1649,folio,wide,2,0,nativecu_folio nativecu_mirage quartz
+1650,sheet,wide,1,0,cuprite limonite
+1651,float,none,-,58,floater nativecu_liver irid
+1652,wire,medium,0,0,nativecu_forge cuprite
+1653,spinel,wide,2,60,twin nativecu_bloom quartz irid
+1654,wire,medium,2,0,nativecu_liver druzy
+1655,tree,wide,0,0,cuprite silver
+1656,octahedra,medium,2,0,
+1657,tree,wide,0,0,nativecu_tide cuprite druzy
+1658,window,none,-,0,floater
+1659,spinel,medium,0,28,twin cuprite irid
+1660,octahedra,compact,1,0,nativecu_liver cuprite
+1661,octahedra,wide,0,0,nativecu_tide
+1662,window,none,-,17,floater irid
+1663,sheet,medium,1,49,nativecu_bloom irid silver
+1664,octahedra,medium,1,0,limonite
+1665,octahedra,compact,0,0,
+1666,tree,medium,2,0,nativecu_tide cuprite
+1667,sheet,wide,2,23,cuprite irid
+1668,sheet,compact,0,0,
+1669,sheet,medium,0,0,nativecu_bloom cuprite druzy
+1670,sheet,wide,2,0,cuprite druzy
+1671,tree,compact,0,0,nativecu_liver druzy
+1672,skeleton,wide,0,0,atypical nativecu_forge
+1673,octahedra,wide,2,13,nativecu_bloom cuprite irid
+1674,tree,medium,1,0,nativecu_bloom nativecu_forge
+1675,tree,wide,1,0,cuprite
+1676,window,none,-,0,floater
+1677,tree,wide,0,0,nativecu_liver limonite
+1678,tree,compact,2,0,nativecu_liver
+1679,tree,medium,0,0,
+1680,tree,medium,2,0,calcite
+1681,spinel,compact,1,0,twin
+1682,folio,wide,2,0,nativecu_folio nativecu_mirage cuprite
+1683,float,none,-,0,floater
+1684,folio,wide,2,0,nativecu_folio nativecu_bloom quartz
+1685,sheet,medium,0,0,nativecu_bloom
+1686,spinel,medium,2,0,twin nativecu_tide
+1687,tree,compact,0,0,quartz limonite
+1688,wire,wide,1,0,
+1689,window,none,-,0,floater nativecu_tide
+1690,wire,wide,0,0,nativecu_forge limonite
+1691,sheet,wide,2,0,calcite
+1692,sheet,wide,0,0,cuprite silver
+1693,sheet,wide,2,0,nativecu_liver cuprite limonite
+1694,wire,compact,0,0,nativecu_bloom calcite
+1695,window,none,-,0,floater nativecu_bloom nativecu_mirage
+1696,spinel,compact,1,11,twin cuprite irid silver
+1697,wire,wide,1,0,nativecu_bloom nativecu_forge calcite
+1698,wire,medium,1,0,
+1699,tree,medium,0,0,nativecu_forge quartz limonite
+1700,window,none,-,0,floater nativecu_bloom
+1701,sheet,medium,0,0,nativecu_tide cuprite druzy
+1702,spinel,wide,1,0,twin nativecu_tide
+1703,window,none,-,0,floater
+1704,sheet,compact,2,0,nativecu_bloom cuprite
+1705,skeleton,medium,0,0,atypical nativecu_bloom cuprite
+1706,octahedra,wide,0,0,nativecu_bloom calcite
+1707,octahedra,wide,1,0,nativecu_bloom cuprite limonite
+1708,folio,wide,0,57,nativecu_folio nativecu_bloom quartz irid silver
+1709,spinel,medium,2,0,twin nativecu_bloom quartz
+1710,folio,medium,2,42,nativecu_folio nativecu_liver quartz irid
+1711,tree,medium,1,0,nativecu_forge calcite
+1712,octahedra,wide,1,0,nativecu_bloom
+1713,folio,compact,1,0,nativecu_folio nativecu_mirage
+1714,sheet,wide,2,18,quartz irid
+1715,mobius,medium,1,14,nativecu_mobius irid
+1716,window,none,-,24,floater irid
+1717,wire,medium,2,0,nativecu_tide
+1718,sheet,wide,1,49,calcite irid limonite
+1719,skeleton,compact,0,0,atypical cuprite
+1720,octahedra,wide,2,0,nativecu_bloom calcite
+1721,mobius,compact,1,23,nativecu_mobius irid
+1722,tree,wide,1,0,nativecu_liver
+1723,float,none,-,0,floater nativecu_bloom
+1724,spinel,wide,1,0,twin nativecu_tide
+1725,float,none,-,40,floater irid
+1726,sheet,wide,1,0,limonite
+1727,folio,compact,0,0,nativecu_folio cuprite
+1728,sheet,wide,0,0,nativecu_bloom limonite
+1729,tree,wide,1,61,nativecu_liver irid limonite
+1730,spinel,wide,2,0,twin nativecu_bloom calcite
+1731,sheet,wide,2,0,cuprite
+1732,window,none,-,0,floater nativecu_tide
+1733,octahedra,wide,2,0,nativecu_bloom quartz
+1734,window,none,-,50,floater irid
+1735,sheet,wide,0,0,nativecu_bloom druzy
+1736,tree,medium,2,0,nativecu_liver nativecu_forge
+1737,tree,wide,0,0,nativecu_liver nativecu_forge cuprite
+1738,window,none,-,0,floater nativecu_liver
+1739,spinel,wide,1,0,twin silver
+1740,tree,medium,2,16,nativecu_liver quartz irid
+1741,wire,medium,0,0,limonite
+1742,float,none,-,0,floater nativecu_bloom
+1743,octahedra,medium,2,0,nativecu_liver
+1744,wire,wide,2,0,nativecu_bloom silver
+1745,folio,medium,2,0,nativecu_folio nativecu_bloom nativecu_mirage cuprite
+1746,tree,wide,2,0,
+1747,tree,wide,0,22,nativecu_liver cuprite irid
+1748,window,none,-,0,floater nativecu_liver nativecu_mirage
+1749,tree,medium,2,0,cuprite
+1750,mobius,compact,2,0,nativecu_mobius nativecu_bloom quartz
+1751,float,none,-,0,floater nativecu_bloom
+1752,folio,wide,2,0,nativecu_folio
+1753,wire,wide,2,0,nativecu_bloom nativecu_forge druzy
+1754,window,none,-,0,floater
+1755,octahedra,wide,2,62,cuprite irid
+1756,wire,wide,0,0,cuprite
+1757,octahedra,wide,2,0,
+1758,window,none,-,0,floater
+1759,spinel,wide,0,0,twin nativecu_bloom
+1760,wire,wide,1,0,nativecu_tide
+1761,tree,compact,1,0,
+1762,sheet,medium,0,32,irid
+1763,tree,compact,2,0,nativecu_bloom calcite druzy
+1764,mobius,medium,2,0,nativecu_mobius cuprite
+1765,sheet,wide,1,0,nativecu_bloom cuprite
+1766,window,none,-,0,floater
+1767,spinel,wide,2,0,twin nativecu_tide druzy
+1768,skeleton,compact,2,0,atypical nativecu_liver cuprite
+1769,mobius,compact,2,0,nativecu_mobius cuprite silver
+1770,skeleton,medium,2,0,atypical druzy
+1771,tree,compact,0,0,silver
+1772,folio,wide,2,24,nativecu_folio nativecu_liver quartz irid
+1773,sheet,wide,1,0,cuprite
+1774,wire,wide,1,0,nativecu_liver calcite
+1775,window,none,-,0,floater nativecu_mirage
+1776,mobius,medium,1,0,nativecu_mobius nativecu_forge quartz
+1777,octahedra,compact,2,0,
+1778,skeleton,medium,1,0,atypical limonite
+1779,skeleton,medium,1,0,atypical
+1780,spinel,wide,2,0,twin cuprite
+1781,skeleton,medium,1,0,atypical cuprite
+1782,window,none,-,45,floater nativecu_bloom irid
+1783,wire,wide,0,0,nativecu_forge
+1784,folio,wide,1,0,nativecu_folio
+1785,sheet,wide,1,0,nativecu_liver cuprite
+1786,octahedra,medium,1,0,druzy
+1787,sheet,wide,2,0,nativecu_liver
+1788,tree,wide,1,21,nativecu_bloom calcite irid limonite
+1789,folio,wide,0,0,nativecu_folio cuprite
+1790,wire,medium,2,0,calcite
+1791,sheet,medium,0,19,cuprite irid druzy
+1792,window,none,-,0,floater nativecu_mirage
+1793,folio,compact,0,0,nativecu_folio nativecu_bloom nativecu_mirage silver
+1794,tree,medium,0,0,calcite
+1795,octahedra,wide,0,0,
+1796,sheet,wide,1,0,nativecu_bloom cuprite
+1797,tree,medium,0,0,nativecu_bloom cuprite
+1798,float,none,-,0,floater
+1799,sheet,medium,1,0,nativecu_tide calcite
+1800,tree,wide,2,20,nativecu_bloom cuprite irid limonite
+1801,sheet,medium,2,0,druzy
+1802,tree,wide,1,0,nativecu_tide cuprite limonite
+1803,spinel,wide,1,0,twin cuprite
+1804,sheet,compact,1,0,nativecu_bloom cuprite druzy
+1805,sheet,wide,2,0,nativecu_tide
+1806,skeleton,medium,1,0,atypical nativecu_forge
+1807,tree,medium,2,0,cuprite limonite
+1808,sheet,wide,1,46,nativecu_liver cuprite irid
+1809,spinel,compact,1,0,twin
+1810,window,none,-,0,floater nativecu_tide
+1811,window,none,-,0,floater nativecu_liver nativecu_mirage
+1812,tree,wide,1,0,nativecu_bloom cuprite silver
+1813,float,none,-,0,floater
+1814,mobius,wide,2,0,nativecu_mobius nativecu_tide
+1815,mobius,wide,0,0,nativecu_mobius calcite limonite
+1816,sheet,wide,0,0,calcite
+1817,tree,medium,0,35,nativecu_forge cuprite irid druzy
+1818,tree,wide,2,0,nativecu_tide
+1819,tree,medium,1,0,
+1820,sheet,wide,2,0,nativecu_tide
+1821,wire,medium,1,0,nativecu_forge
+1822,spinel,wide,1,40,twin cuprite irid silver
+1823,octahedra,compact,1,0,nativecu_tide cuprite limonite
+1824,spinel,wide,0,0,twin calcite
+1825,wire,medium,0,9,nativecu_bloom irid
+1826,mobius,medium,1,0,nativecu_mobius nativecu_liver druzy
+1827,wire,compact,1,0,cuprite
+1828,window,none,-,0,floater nativecu_mirage
+1829,folio,medium,0,0,nativecu_folio nativecu_liver nativecu_mirage silver
+1830,sheet,medium,0,0,nativecu_tide
+1831,skeleton,wide,1,0,atypical nativecu_liver cuprite
+1832,window,none,-,0,floater
+1833,skeleton,compact,0,0,atypical cuprite
+1834,tree,wide,1,0,nativecu_tide limonite
+1835,spinel,wide,2,20,twin calcite irid
+1836,sheet,wide,2,0,nativecu_liver quartz
+1837,sheet,compact,0,0,nativecu_bloom silver
+1838,spinel,medium,2,0,twin
+1839,skeleton,wide,1,0,atypical
+1840,tree,medium,1,0,calcite
+1841,mobius,compact,0,0,nativecu_mobius nativecu_bloom
+1842,window,none,-,0,floater
+1843,octahedra,medium,0,0,cuprite
+1844,mobius,medium,2,0,nativecu_mobius quartz silver
+1845,tree,medium,2,40,irid
+1846,octahedra,compact,2,0,
+1847,tree,medium,1,0,nativecu_bloom
+1848,tree,medium,1,0,nativecu_forge limonite
+1849,wire,wide,0,0,nativecu_forge
+1850,spinel,wide,2,0,twin nativecu_tide cuprite limonite
+1851,sheet,medium,2,0,
+1852,octahedra,medium,2,0,druzy
+1853,tree,wide,0,0,
+1854,sheet,medium,2,0,cuprite
+1855,tree,compact,1,0,nativecu_bloom quartz druzy
+1856,tree,wide,1,0,nativecu_forge druzy
+1857,mobius,medium,0,50,nativecu_mobius irid
+1858,wire,wide,2,57,nativecu_bloom nativecu_forge cuprite irid druzy
+1859,skeleton,medium,0,43,atypical irid silver
+1860,tree,medium,2,0,nativecu_bloom quartz
+1861,skeleton,medium,1,0,atypical nativecu_forge cuprite silver
+1862,sheet,compact,0,0,
+1863,float,none,-,0,floater
+1864,tree,compact,0,0,nativecu_bloom calcite
+1865,mobius,wide,2,0,nativecu_mobius
+1866,float,none,-,0,floater
+1867,tree,wide,0,0,
+1868,skeleton,wide,1,0,atypical nativecu_bloom cuprite
+1869,sheet,medium,2,0,
+1870,sheet,compact,0,0,nativecu_tide
+1871,wire,wide,2,0,nativecu_tide
+1872,sheet,compact,1,0,cuprite limonite
+1873,wire,wide,0,0,nativecu_forge calcite
+1874,folio,medium,1,0,nativecu_folio nativecu_liver druzy
+1875,mobius,wide,0,0,nativecu_mobius druzy
+1876,sheet,wide,2,29,irid
+1877,sheet,medium,0,0,cuprite
+1878,folio,medium,1,0,nativecu_folio cuprite
+1879,octahedra,compact,0,0,nativecu_liver druzy
+1880,mobius,medium,2,0,nativecu_mobius nativecu_bloom quartz silver
+1881,wire,medium,1,0,nativecu_tide calcite
+1882,tree,compact,2,32,nativecu_bloom irid limonite
+1883,tree,wide,1,0,nativecu_liver
+1884,mobius,compact,1,0,nativecu_mobius nativecu_forge
+1885,tree,medium,0,32,nativecu_forge irid
+1886,sheet,wide,1,0,calcite druzy
+1887,spinel,medium,2,0,twin nativecu_bloom limonite
+1888,tree,wide,1,0,druzy
+1889,tree,medium,2,0,nativecu_bloom
+1890,window,none,-,0,floater nativecu_tide
+1891,spinel,wide,1,14,twin nativecu_bloom calcite irid
+1892,tree,wide,1,0,cuprite
+1893,wire,medium,2,0,calcite limonite
+1894,sheet,compact,0,0,nativecu_tide calcite
+1895,tree,wide,1,0,druzy
+1896,tree,compact,1,31,nativecu_bloom irid
+1897,wire,medium,1,0,nativecu_forge
+1898,octahedra,compact,0,37,irid
+1899,octahedra,medium,0,0,
+1900,window,none,-,0,floater nativecu_bloom nativecu_mirage
+1901,spinel,wide,0,0,twin nativecu_liver cuprite
+1902,tree,medium,1,0,nativecu_forge quartz
+1903,sheet,wide,1,0,
+1904,mobius,wide,1,0,nativecu_mobius druzy
+1905,sheet,medium,1,0,
+1906,octahedra,medium,2,35,nativecu_bloom irid silver
+1907,tree,wide,2,0,nativecu_liver calcite silver
+1908,float,none,-,0,floater
+1909,tree,medium,2,0,cuprite
+1910,tree,wide,2,41,irid limonite
+1911,wire,wide,2,41,nativecu_bloom cuprite irid druzy
+1912,tree,wide,0,0,nativecu_bloom
+1913,wire,compact,1,0,limonite
+1914,wire,medium,1,0,nativecu_bloom nativecu_forge quartz
+1915,sheet,medium,2,0,quartz
+1916,octahedra,compact,1,0,nativecu_bloom cuprite
+1917,sheet,medium,2,0,cuprite
+1918,folio,compact,1,0,nativecu_folio calcite
+1919,tree,wide,2,0,calcite
+1920,spinel,compact,0,100,twin nativecu_bloom irid
+1921,sheet,medium,1,0,calcite
+1922,tree,medium,1,0,limonite
+1923,spinel,compact,0,0,twin calcite
+1924,mobius,medium,2,56,nativecu_mobius nativecu_bloom cuprite irid
+1925,octahedra,compact,1,0,calcite druzy
+1926,float,none,-,0,floater
+1927,window,none,-,0,floater nativecu_mirage
+1928,folio,wide,2,0,nativecu_folio nativecu_mirage calcite
+1929,mobius,wide,1,0,nativecu_mobius
+1930,tree,wide,2,0,
+1931,tree,medium,0,0,nativecu_bloom
+1932,mobius,wide,0,0,nativecu_mobius
+1933,skeleton,medium,0,16,atypical nativecu_bloom irid
+1934,float,none,-,0,floater
+1935,tree,wide,2,0,calcite
+1936,float,none,-,0,floater nativecu_tide
+1937,mobius,compact,0,0,nativecu_mobius quartz limonite
+1938,wire,medium,2,25,quartz irid limonite
+1939,folio,wide,2,44,nativecu_folio irid
+1940,skeleton,wide,1,0,atypical nativecu_bloom druzy
+1941,tree,wide,2,0,nativecu_tide
+1942,sheet,wide,2,0,cuprite druzy
+1943,sheet,wide,0,0,cuprite
+1944,tree,wide,1,0,nativecu_liver
+1945,octahedra,medium,2,0,
+1946,spinel,medium,0,0,twin nativecu_tide druzy
+1947,mobius,compact,1,41,nativecu_mobius nativecu_bloom calcite irid limonite
+1948,tree,medium,0,0,nativecu_bloom cuprite silver
+1949,tree,medium,0,0,
+1950,float,none,-,22,floater irid
+1951,skeleton,medium,1,0,atypical nativecu_bloom nativecu_forge
+1952,octahedra,wide,2,0,nativecu_bloom
+1953,octahedra,wide,1,0,
+1954,tree,compact,1,0,nativecu_tide cuprite
+1955,spinel,medium,1,0,twin quartz
+1956,spinel,wide,0,0,twin nativecu_bloom
+1957,folio,wide,0,51,nativecu_folio irid
+1958,tree,wide,0,0,nativecu_forge calcite
+1959,window,none,-,0,floater
+1960,sheet,wide,1,33,cuprite irid silver
+1961,tree,medium,0,0,nativecu_bloom silver
+1962,spinel,medium,0,57,twin nativecu_bloom irid
+1963,mobius,wide,0,0,nativecu_mobius
+1964,sheet,compact,1,0,quartz
+1965,wire,medium,1,46,irid
+1966,float,none,-,0,floater
+1967,tree,wide,1,39,irid
+1968,mobius,medium,1,0,nativecu_mobius nativecu_forge cuprite
+1969,tree,wide,1,0,nativecu_bloom cuprite
+1970,wire,wide,0,0,druzy
+1971,float,none,-,0,floater nativecu_bloom
+1972,tree,wide,0,0,
+1973,window,none,-,0,floater
+1974,skeleton,wide,1,0,atypical nativecu_liver cuprite
+1975,sheet,medium,0,0,nativecu_liver silver
+1976,float,none,-,0,floater
+1977,wire,medium,1,27,nativecu_liver nativecu_forge quartz irid
+1978,tree,medium,2,0,nativecu_bloom
+1979,octahedra,wide,0,0,nativecu_liver
+1980,mobius,wide,0,0,nativecu_mobius nativecu_bloom
+1981,wire,wide,1,0,quartz druzy
+1982,spinel,medium,1,0,twin
+1983,tree,compact,0,0,quartz druzy
+1984,float,none,-,0,floater
+1985,mobius,medium,1,0,nativecu_mobius nativecu_tide quartz
+1986,wire,wide,0,0,nativecu_bloom calcite limonite
+1987,mobius,compact,0,0,nativecu_mobius nativecu_tide cuprite silver
+1988,sheet,wide,1,0,
+1989,folio,wide,1,0,nativecu_folio cuprite
+1990,folio,compact,2,0,nativecu_folio nativecu_mirage
+1991,spinel,wide,0,0,twin nativecu_bloom druzy
+1992,sheet,medium,1,0,nativecu_liver calcite
+1993,folio,compact,0,0,nativecu_folio nativecu_tide quartz
+1994,folio,medium,1,11,nativecu_folio cuprite irid druzy
+1995,spinel,compact,0,47,twin nativecu_liver cuprite irid limonite
+1996,window,none,-,0,floater nativecu_mirage
+1997,sheet,medium,1,0,
+1998,window,none,-,0,floater
+1999,tree,wide,2,0,
+2000,window,none,-,0,floater nativecu_tide
