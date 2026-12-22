@@ -9,7 +9,7 @@ const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 const STYLE := {
-    druzy={chance=0.207,tint=Vector3(1.09,1.47,1.69),bounce=0.78},
+    druzy={chance=0.207,tint=Vector3(0.52,1.29,1.57),bounce=0.98},
     limonite={chance=0.19,tint=Vector3(1.12,0.87,0.58),density=0.87,height=1.09}
 }
 
@@ -48,7 +48,7 @@ func add(root: Node3D, sd: int, sites: Sites, host: ShaderMaterial, targets: Dic
     var druse := Druzy.new(sd,grains,[],{},STYLE.druzy,Callable(),Callable())
     var rng := druse.rng
     var v := original
-    var hood := rng.randf_range(0.307,0.53)
+    var hood := rng.randf_range(0.25,0.38)
     var stride := 127 if area%127!=0 else 131
     var start := rng.randi_range(0,area-1)
     var offset := Vector3.RIGHT*rng.randf_range(-0.4,0.4)
@@ -59,14 +59,15 @@ func add(root: Node3D, sd: int, sites: Sites, host: ShaderMaterial, targets: Dic
         if delta.length_squared()>hood*hood*2.7: continue
         var d := delta.length()/hood
         var groove := druse.field.get_noise_3dv(center+offset)
-        var amount := 1.24-d+0.65*groove
-        if amount<rng.randf()*0.81: continue
+        var amount := 1.05-d+0.74*groove
+        if amount<rng.randf()*0.34: continue
         var n := (v[k+2]-v[k]).cross(v[k+1]-v[k]).normalized()
         if n.dot(Bed.VIEW)<0.11 or sites.blocked(center,Bed.VIEW): continue
         var across := n.cross(Vector3.RIGHT if absf(n.x)<0.85 else Vector3.UP).normalized()
         across = across.rotated(n,rng.randf_range(0.0,TAU))
-        var axis := n.rotated(across,rng.randf_range(-0.48,0.48))
-        var rad := rng.randf_range(0.0058,0.0158)*(0.79+0.46*amount)
+        var axis := n.rotated(across,rng.randf_range(-0.29,0.29))
+        var core := smoothstep(0.0,0.74,amount)
+        var rad := rng.randf_range(0.0065,0.012)*(0.61+0.64*core)
         # Shared generator handles the six uneven side faces and the tip.
         # On a curved host each grain gets its own support triangle.
         var survives := true
@@ -74,23 +75,30 @@ func add(root: Node3D, sd: int, sites: Sites, host: ShaderMaterial, targets: Dic
             var origin := center*Bed.SCALE
             var span := n*rad*0.46*Bed.SCALE
             survives = not bed.deposit.intersect_segment(origin+span,origin-span).is_empty()
-        druse._grain(center,axis,across,rad,survives)
-        if druse.coverage>=670: break
+        # Bury the sparse fringe more deeply. Only the tips break through
+        # at the margin, with short, crowded prisms in the centre.
+        druse._grain(center-n*rad*(0.83-0.31*core),axis,across,rad,survives)
+        if druse.coverage>=1080: break
     if grains.positions.is_empty():
         sites.surfaces.ore = bed.deposit
         seat = sites.mark(seat[0],"ore",0.45)[0]
         sites.used.resize(sites.used.size()-1)
         var n: Vector3 = seat[1]
         var u := n.cross(Vector3.RIGHT if absf(n.x)<0.85 else Vector3.UP).normalized()
-        druse._grain(seat[0],n,u,0.023,true)
-    # Clear quartz over this bright host is lit from below as well.
+        druse._grain(seat[0]-n*0.006,n,u,0.012,true)
+    # Keep the bases the colour of the supporting enamel.
     for i in grains.tints.size():
         var tone := grains.tints[i]
         tone.r = 0.41+0.59*tone.r
         tone.b = 0.25+0.75*tone.b
         grains.tints[i] = tone
-    var mat := Grains.material(PackedVector4Array(),Vector3(0.16,0.88,1.12),
-        STYLE.druzy,{shine=0.0,bounce=0.0})
+    var tint := Vector3(0.08,0.96,1.34)
+    var style: Dictionary = STYLE.druzy.duplicate()
+    if root.get_meta("palette")=="chrysocolla_taiga":
+        tint = Vector3(0.07,1.01,0.73)
+        style.tint = Vector3(0.52,1.42,1.19)
+    var mat := Grains.material(PackedVector4Array(),tint,
+        style,{shine=0.0,bounce=0.0})
     mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("strata",bed.frame.transposed())
     mat.set_shader_parameter("stone",Bed.STONE)
