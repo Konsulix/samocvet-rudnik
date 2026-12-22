@@ -142,8 +142,8 @@ vec3 hidden_horizon(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
         if (window<=0.0) continue;
         float x=l*(1.17-0.095*j)+seed*5.3-j*2.7;
         vec4 ridge=textureLod(jardin,vec2(x*0.61,0.205*j),lod);
-        float peak=0.39-j*0.208+0.143*sin(x*3.51+1.24*sin(x*2.36));
-        peak+=0.32*(ridge.b-0.5)+0.062*(ridge.g-0.5)+0.025*cos(x*21.4);
+        float peak=0.39-j*0.208+0.162*sin(x*3.51+1.24*sin(x*2.36));
+        peak+=0.28*(ridge.b-0.5)+0.051*(ridge.g-0.5)+0.025*cos(x*21.4);
         float gap=xy.y-peak;
         float lit=exp2(-3.9*abs(l-source))*exp2(-3.6*abs(gap-level));
         vec3 color;
@@ -158,12 +158,12 @@ vec3 hidden_horizon(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
             alpha=0.53+0.44*sun;
         } else {
             float rock=1.0-smoothstep(-0.011,0.025,gap);
-            float edge=1.0-smoothstep(0.004,0.034,abs(gap));
+            float edge=1.0-smoothstep(0.001,0.029,abs(gap));
             // Cool silhouettes recede into mist. Only the crest catches gold.
-            float mist=exp2(-10.0*abs(gap))*(0.36+0.46*fog.b);
-            vec3 shade=mix(vec3(0.063,0.32,0.39),vec3(0.003,0.021,0.035),(j-1.0)/3.0);
-            color=shade*(0.53+0.67*fog.b)+vec3(0.32,0.78,0.73)*mist;
-            color+=vec3(1.34,0.68,0.21)*(0.29+1.57*lit)*edge;
+            float mist=exp2(-abs(gap)*(gap>0.0 ? 9.0 : 19.0))*(0.29+0.43*fog.b);
+            vec3 shade=mix(vec3(0.086,0.36,0.44),vec3(0.003,0.021,0.035),sqrt((j-1.0)/3.0));
+            color=shade*(0.53+0.67*fog.b)+vec3(0.29,0.68,0.67)*mist;
+            color+=vec3(1.44,0.63,0.18)*(0.17+1.74*lit)*(1.13-0.16*j)*edge;
             alpha=clamp(0.94*rock+0.80*mist+0.58*edge,0.0,1.0);
         }
         body=mix(body,color*exp2(-dye*t*0.21),alpha*window*segment(t,reach));
