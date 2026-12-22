@@ -13,9 +13,15 @@ var locked := false
 var yaw := 0.0
 
 func _init() -> void:
+    var isolated := false
     for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("save=astra_cuprite_"): isolated=true
         if arg.begins_with("dest="): dest = arg.trim_prefix("dest=")
         if arg.begins_with("cards="): queue = arg.trim_prefix("cards=").split(",",false)
+    if not isolated or dest.is_empty() or queue.is_empty():
+        push_error("Supply save=astra_cuprite_<test>, dest and cards.")
+        quit(1)
+        return
     node_added.connect(_observe)
     RenderingServer.frame_pre_draw.connect(_pose)
     _run.call_deferred()
@@ -65,12 +71,16 @@ func _run() -> void:
         if labels=="clean": labels=""
         yaw = deg_to_rad(float(spec[4])) if spec.size()>=5 else 0.0
         locked = true
-        adapter.call("show",sd,integ,labels,life)
+        var specimen: Dictionary = adapter.call("show",sd,integ,labels,life)
         if not await _ready_card():
             push_error("Missing reward for "+key)
             quit(2)
             return
         await create_timer(3.2).timeout
+        if not adapter.call("verify",specimen,stone.get_meta("astra_genes")):
+            push_error("Incorrect price, weight or pair on "+key)
+            quit(2)
+            return
         if life!="off":
             for child in stone.get_children():
                 if not child.has_method("update_pose") or child.sites.is_empty(): continue

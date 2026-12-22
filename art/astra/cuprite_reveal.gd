@@ -4,10 +4,13 @@ extends RefCounted
 static func close() -> void:
     Ov.close()
 
-static func show(sd: int, integ: int, callouts: String, life: String) -> void:
+static func show(sd: int, integ: int, callouts: String, life: String) -> Dictionary:
     var bridge = load("res://scripts/astra/our_life.gd")
     bridge.forced = life!="roll"
     bridge.kinds = [] if life=="off" else bridge.ROLL.keys()
+    # A new Reveal uses initial valuation, even for a second condition
+    # of the same seed. Only the dedicated screenshot save is active.
+    if Save.d.has("astra_g"): Save.d.astra_g.erase(str(sd))
     var s := Stones.roll(sd,1,0.8,1)
     s.area = 1
     s.dl = 1
@@ -26,3 +29,12 @@ static func show(sd: int, integ: int, callouts: String, life: String) -> void:
     s.name_as = "Cuprite"
     Reveal.auto_callouts = callouts
     Reveal.new().show_stone(s)
+    return s
+
+static func verify(s: Dictionary, genes: Dictionary) -> bool:
+    var tags := Awards.genes_of(s)
+    var price := Stones.price(s,1,1)
+    print("VALUE ",s.id," ",s.g,"g ",s.value," expected=",price," ",tags)
+    for key in ["nativecu","malachite"]:
+        if genes.has(key)!=tags.has("pair:cuprite+"+key): return false
+    return s.get("gm",false) and int(s.value)==price and s.g>0
