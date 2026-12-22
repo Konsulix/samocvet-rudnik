@@ -22,7 +22,7 @@ enum Habit { TREE, WIRE, LEAF, OCTAHEDRA, SPINEL, FRAME, FOLIO, LOOP, PEBBLE }
 const LAYOUT := ["tree","wire","sheet","octahedra","spinel","skeleton","folio","mobius","float"]
 const NAMES := {
     "nativecu_folio":"Keweenaw folio", "nativecu_mobius":"Mistress' loop",
-    "nativecu_bloom":"Lake verdigris", "nativecu_liver":"Copper liver",
+    "nativecu_bloom":"Lake verdigris", "nativecu_liver":"Oxblood copper",
     "nativecu_tide":"Tide of ages", "nativecu_forge":"Forge pulse",
     "nativecu_mirage":"Malachite mirage",
     "cuprite":"Cuprite", "calcite":"Calcite", "quartz":"Quartz",
@@ -132,7 +132,11 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     root.set_meta("glow",[Color("503543"),Color("28494e"),Color("4a394a")][pick.palette])
     var bed: Bed
     if habit!=Habit.PEBBLE:
-        bed=Bed.new(seed_v,share,pick.palette,habit==Habit.FOLIO,habit==Habit.LEAF,integ)
+        var margin := 0.0
+        if habit in [Habit.FRAME,Habit.SPINEL,Habit.OCTAHEDRA]:
+            margin=0.242 if share.kind=="compact" else (0.117 if share.kind=="medium" else 0.042)
+        if habit in [Habit.FOLIO,Habit.LEAF] and share.kind=="compact": margin=0.094
+        bed=Bed.new(seed_v,share,pick.palette,habit==Habit.FOLIO,habit==Habit.LEAF,integ,margin)
     var metal := Ore.new(seed_v)
     var growth := Growth.new(seed_v,metal,bed,bed==null)
     match habit:

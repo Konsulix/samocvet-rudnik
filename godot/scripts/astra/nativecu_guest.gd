@@ -33,22 +33,23 @@ func _init(sd: int,features: Sites,id: String,hand: float,integ: int) -> void:
     var front := across.cross(u)
     var scale_v: float = patch.size*(0.89 if kind==0 else (1.12 if kind==1 else 1.23))
     var spin := _f(0,TAU)
-    var center := (u+across*_f(-0.15,0.2)+Vector3.UP*0.22).normalized()
+    var center := (u+across*_f(-0.21,0.22)+Vector3.UP*0.34).normalized()
     pin=main+center*(scale_v*0.71)
     _piece(main,center,spin,scale_v)
-    var number := rng.randi_range(7,12)
+    var number := rng.randi_range(9,13)
     var k := _f(0.42,0.87)
     for i in number:
         var a := i*2.39996323+spin+_f(-0.31,0.34)
         var side := (across*cos(a)+front*sin(a))
-        var d := scale_v*_f(0.12,0.71)
+        var d := scale_v*_f(0.19,0.69)
         var p := main+side*d
         var root := sites.bed.pin(Vector2(p.x,p.z))
-        if not root.is_finite() or absf(root.y-p.y)>0.21 or sites.blocked(root,u):
-            root=main+center*scale_v*_f(0.04,0.28)
+        if not root.is_finite() or absf(root.y-p.y)>0.118 or sites.blocked(root,u):
+            root=main+center*scale_v*_f(0.04,0.25)
         var axis := (center+side*k*_f(0.32,1.21)).normalized()
-        var h := scale_v*_f(0.21,0.63)
+        var h := scale_v*_f(0.16,0.62)
         if i==0: h=scale_v*_f(0.67,0.91)
+        sites.bed.shade(root,h*0.67)
         _piece(root,axis,spin+_f(-0.71,0.83),h)
     sites.accessory=sites.surface(gems)
     sites.hits[sites.accessory]=gems.positions
@@ -59,7 +60,7 @@ func _f(a: float,b: float) -> float:
 func _piece(p: Vector3,axis: Vector3,spin: float,size: float) -> void:
     var body := Poly.new()
     var aspect := Basis.IDENTITY
-    var ratio := _f(0.38,0.57)
+    var ratio := _f(0.28,0.47)
     match kind:
         0:
             var cut := _f(1.09,1.59)
@@ -94,7 +95,7 @@ func _piece(p: Vector3,axis: Vector3,spin: float,size: float) -> void:
     gems.rotation=gems.frame.get_rotation_quaternion()
     gems.scale=size*0.56
     gems.height=gems.scale
-    gems.origin=p+up*size*0.384
+    gems.origin=p+up*size*(0.313 if kind==0 else 0.362)
     var faces: Array[PackedVector3Array] = []
     var normals := PackedVector3Array()
     var initial := planes.size()
@@ -118,7 +119,7 @@ func _piece(p: Vector3,axis: Vector3,spin: float,size: float) -> void:
         var normal := normals[k]
         var roof := _f(-0.004,0.014)
         var top := mid+normal*roof
-        var bevel := _f(0.034,0.093)
+        var bevel := _f(0.019,0.058)
         var shade := Color(milk,seed_v,_f(0.18,0.76),0)
         var bright := Color(milk,seed_v,0.97,0)
         var uv := Vector2(count,total)

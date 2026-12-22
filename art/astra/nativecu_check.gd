@@ -1,0 +1,119 @@
+## Validation outside build(), with no GPU readback. Run headless with
+## -- FIRST LAST [deep] [conditions] [repeat] after the absolute script.
+extends SceneTree
+
+const Copper := preload("res://scripts/astra/nativecu.gd")
+const View := Copper.Ore.VIEW
+const K := Copper.Bed.K
+var errors := 0
+var count := 0
+var marks := 0
+var roots := 0
+var low := 10000000
+var high := 0
+var slow := 0
+var peak := 0
+var sums := {}
+var deep := false
+
+func _init() -> void:
+    var args := OS.get_cmdline_user_args()
+    var first := int(args[0]) if args.size() else 1
+    var last := int(args[1]) if args.size()>1 else 48
+    deep=args.has("deep")
+    for sd in range(first,last+1):
+        for integ: int in ([100,78,59,25] if args.has("conditions") else [100]):
+            var start := Time.get_ticks_usec()
+            var obj := Copper.build(sd,{integ=integ})
+            var ms := int((Time.get_ticks_usec()-start)*0.001)
+            count+=1
+            if ms>high:
+                high=ms
+                slow=sd
+            low=mini(low,ms)
+            check(sd,integ,obj)
+            if args.has("repeat"):
+                var other := Copper.build(sd,{integ=integ})
+                for k in ["mass","astra_genes","grown","rock_share","companion_slot","life_spots","life_area"]:
+                    if obj.get_meta(k)!=other.get_meta(k): fail(sd,integ,"repeat "+k)
+                var g: Array = obj.get_meta("life_geometry")
+                var r: Array = other.get_meta("life_geometry")
+                if g!=r: fail(sd,integ,"non-deterministic mesh")
+                other.free()
+            obj.free()
+        if sd%25==0: print("CHECK ",sd," errors=",errors," peak=",peak," ms=",high," slow=",slow)
+    for k in sums:
+        var row: Array = sums[k]
+        print("BED ",k," n=",row[0]," projected_open=",row[1]/row[0]," sites=",row[2]/row[0]," slot=",row[3]/row[0])
+    print("RESULT models=",count," errors=",errors," pins=",marks," roots=",roots," time=",low,"..",high," slow=",slow," max_tris=",peak)
+    quit(int(errors>0))
+
+func fail(sd: int,integ: int,why: String) -> void:
+    print("FAIL ",sd,"/",integ," ",why)
+    errors+=1
+
+func check(sd: int,integ: int,obj: Node3D) -> void:
+    var badges := Copper.genes(sd)
+    var grown: Dictionary = obj.get_meta("grown")
+    if badges!=obj.get_meta("astra_genes") or badges.size()!=grown.size():
+        fail(sd,integ,"genes "+str(badges.keys())+" vs "+str(grown.keys()))
+    var share := Copper.rock_share(sd)
+    if share!=obj.get_meta("rock_share"): fail(sd,integ,"share")
+    var loose: bool = share.kind=="none"
+    var mass: Dictionary = obj.get_meta("mass")
+    if mass.min<=0 or (mass.rock==0)!=loose or mass.span<=0 or not is_finite(mass.units):
+        fail(sd,integ,"mass "+str(mass))
+    var parts: Array = obj.get_meta("life_geometry")
+    var tris := 0
+    var all := PackedVector3Array()
+    for i in parts.size():
+        tris+=parts[i].size()/3
+        if deep and i!=1: all.append_array(parts[i])
+    peak=maxi(peak,tris)
+    if tris>199999 or tris<=0: fail(sd,integ,"budget "+str(tris))
+    var spots: Array = obj.get_meta("life_spots")
+    var area: Array = obj.get_meta("life_area")
+    var slot: Dictionary = obj.get_meta("companion_slot")
+    if loose and not (spots.is_empty() and area.is_empty() and slot.is_empty()): fail(sd,integ,"floater ground")
+    if not loose and (spots.is_empty() or area.is_empty() or slot.is_empty()):
+        fail(sd,integ,"no ground "+str(share.kind)+" "+str(obj.get_meta("composition")))
+    var tm := TriangleMesh.new()
+    var rock: TriangleMesh
+    if deep:
+        tm.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*all)
+        if not loose: rock=obj.get_meta("life_top")[0]
+    for key in badges:
+        if not grown.has(key): continue
+        var item: Array = grown[key][0]
+        if not item[0].is_finite() or not item[1].is_normalized(): fail(sd,integ,"normal "+key)
+        marks+=1
+        if deep:
+            var v: Vector3 = (item[0]+View*0.001)*K
+            if not tm.intersect_segment(v,v+View*6*K).is_empty() or (rock and not rock.intersect_segment(v,v+View*6*K).is_empty()):
+                fail(sd,integ,"obscured "+key)
+    if loose or not deep: return
+    var check_sites := area.duplicate()
+    if not slot.is_empty(): check_sites.append([slot.pos,slot.normal,slot.size])
+    for row: Array in check_sites:
+        var v: Vector3 = row[0]*K
+        var ground := rock.intersect_segment(v+Vector3.UP*K*3,v-Vector3.UP*K*3)
+        if ground.is_empty() or v.distance_to(ground.position)>0.00015*K or not tm.intersect_segment(v,v+Vector3.UP*K*6).is_empty():
+            fail(sd,integ,"root "+str(row))
+            break
+        roots+=1
+    var free := 0
+    var total := 0
+    for z in range(-10,11):
+        for x in range(-14,15):
+            var q := Vector3(x*0.112,0,z*0.115)*K
+            var start := q+Vector3.UP*4*K
+            var h := rock.intersect_segment(start,q-Vector3.UP*4*K)
+            if h.is_empty(): continue
+            total+=1
+            if tm.intersect_segment(start,h.position).is_empty(): free+=1
+    if not sums.has(share.kind): sums[share.kind]=[0,0.0,0.0,0.0]
+    var rec: Array = sums[share.kind]
+    rec[0]+=1
+    rec[1]+=float(free)/maxi(total,1)
+    rec[2]+=area.size()
+    rec[3]+=slot.get("size",0.0)

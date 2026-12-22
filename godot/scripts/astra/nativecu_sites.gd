@@ -20,7 +20,6 @@ var accessory: TriangleMesh
 var late: TriangleMesh
 var used := PackedVector3Array()
 var marks := {}
-var badges := {}
 var hits := {}
 
 func _init(sd: int,rock: Bed,copper: Ore) -> void:
@@ -58,17 +57,18 @@ func shoulder(sign_v: float) -> Dictionary:
     var point := Vector3.ZERO
     var axis := Vector3.UP
     var score := -INF
-    var size := clampf(0.225+bed.width*0.15,0.32,0.447)
+    var size := clampf(0.204+bed.width*0.126,0.301,0.396)
     var pos := bed.rock.positions
     for i in range(0,pos.size(),39):
         var n := (pos[i+2]-pos[i]).cross(pos[i+1]-pos[i]).normalized()
-        if n.y<0.24 or n.dot(VIEW)< -0.11: continue
+        if n.y<0.56 or n.dot(VIEW)< -0.09: continue
         var p := (pos[i]+pos[i+1]+pos[i+2])/3.
-        var dir := (n*0.47+Vector3.UP*0.83+VIEW*0.39+Vector3.RIGHT*sign_v*0.16).normalized()
+        var dir := (n*0.37+Vector3.UP*0.97+VIEW*0.064+Vector3.RIGHT*sign_v*0.28).normalized()
         var q := p+dir*size*0.68
         if blocked(q,VIEW): continue
-        var rank := 0.64*sign_v*p.x+0.38*n.dot(VIEW)+0.32*p.z+0.26*rng.randf()
-        rank-=0.84*absf(p.x/bed.width-sign_v*0.47)
+        var rank := 0.37*sign_v*p.x+0.58*n.y+1.24*p.y+0.33*rng.randf()
+        rank-=1.4*absf(p.x/bed.width-sign_v*0.41)+1.2*absf(p.z/bed.depth-0.31)
+        if bed.pin(Vector2(p.x,p.z)+Vector2(0,size*0.48)).is_finite(): rank+=0.71
         if not blocked(p,dir): rank+=0.92
         if not blocked(p,VIEW): rank+=0.62
         if not blocked(q+Vector3.RIGHT*size*0.32,VIEW): rank+=0.39
@@ -168,7 +168,7 @@ func life(root: Node3D,guest: Batch,coating: Batch) -> void:
         var radius: float = row[2]
         var n: Vector3 = row[1]
         var span := 1.0+2.1*Vector2(n.x,n.z).length()
-        var size := minf(radius*0.96/span,0.179)
+        var size := minf(radius*(0.62 if measured.size()<19 else 0.96)/span,0.179)
         var rank: float = size*(1.0+0.31*row[0].z)
         if rank<=score: continue
         score=rank

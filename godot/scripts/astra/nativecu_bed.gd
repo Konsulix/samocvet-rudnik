@@ -27,12 +27,12 @@ var lean: float
 var damage: float
 var contacts := PackedVector4Array()
 
-func _init(sd: int,share: Dictionary,palette: int,wide: bool,steep: bool,integ: int) -> void:
+func _init(sd: int,share: Dictionary,palette: int,wide: bool,steep: bool,integ: int,margin: float) -> void:
     rng.seed = sd ^ 0x726febd
     tone=palette
     var radius := 0.69 if share.kind=="compact" else (0.948 if share.kind=="medium" else 1.24)
-    width = _f(0.94,1.08)*radius+(0.27 if wide else 0.0)
-    depth = radius*_f(0.62,0.84)
+    width = _f(0.94,1.08)*radius+(0.27 if wide else 0.0)+margin
+    depth = radius*_f(0.62,0.84)+margin*0.93
     thickness = _f(0.39,0.69)*lerpf(0.78,1.12,radius-0.42)
     if steep:
         depth+=0.09
