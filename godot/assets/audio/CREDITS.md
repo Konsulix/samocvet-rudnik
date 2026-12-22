@@ -162,3 +162,8 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 
 ## amb/lion
 - `roar_0..2`, `growl_0..1` — львы, [G12-47-Lions Roaring](https://freesound.org/people/craigsmith/sounds/437980/) (Freesound, craigsmith, CC0); нарезаны ffmpeg (срез ниже 45 Гц, −16 LUFS).
+
+## Станок огранщика (`sfx/lap_*`, CC0, Freesound)
+Собраны `prototype/tools/lap_sounds_rec.py` (круг — вариант 1, шлифовка — вариант 2).
+- `lap_run` — маховик печатного станка: kyles, [printing press spinning wheel](https://freesound.org/s/637769/).
+- `lap_grind` — нож по точильному камню: martian, [knife sharpen whet stone](https://freesound.org/s/759963/).
