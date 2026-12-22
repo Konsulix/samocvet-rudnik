@@ -258,10 +258,12 @@ static func key_of(o: Dictionary) -> String:
 static func of_stone(s: Dictionary) -> Dictionary:
 	var o := {seed = s.id, sid = s.sid, kind = s.get("kind", "crystal"), gi = s.gi, traits = s.get("traits", []), legend = s.get("legend", false), cut = s.get("cut", "")}
 	if s.has("fx"): o.fx = s.fx
-	if s.has("astra"): o.astra = s.astra
-	if s.has("astra_seed"): o.seed = int(s.astra_seed)   # (astra experiment: SpecimenBuilder.build)
+	# (22.12: not a cut one — her specimen stayed behind at the wheel; the card and the tile showed it whole, uncut)
+	var hers: bool = s.has("astra") and String(s.get("cut", "")) in ["", "broken"]
+	if hers: o.astra = s.astra
+	if hers and s.has("astra_seed"): o.seed = int(s.astra_seed)   # (astra experiment: SpecimenBuilder.build)
 	# (21.12) her skull is told what the find is: the beast, the bone, its crystals' species (Stones.astra_mark)
-	if String(s.get("astra", "")) == "skull":
+	if hers and String(s.astra) == "skull":
 		var ao := {beast = String(s.get("beast", "")), mineral = String(Stones.ASTRA_OF.get(String(s.sid), "amethyst2"))}
 		if s.has("skin"): ao.skin = String(s.skin)
 		for k in ["feather_pal", "feather_k", "maw"]:

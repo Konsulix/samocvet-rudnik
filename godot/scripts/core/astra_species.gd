@@ -14,7 +14,7 @@ const LIST := {
 	fluorite = {script = "fluorite", many = "fluorites", tints = {"Green": 0x2f9e5a, "Violet": 0x8a4fc8, "Blue": 0x3f73c9,
 		"Honey": 0xe0a43a, "Clear": 0xdfe6ea, "Wild rose": 0xe07aa6, "Rainbow bands": 0x5fb3a0}},
 	garnet = {script = "garnet", many = "garnets", shades = ["wine"],
-		tints = {"Wine": 0x7a1426, "Hessonite": 0xc8662a, "Demantoid": 0x5fae3a, "Spessartine": 0xe0661f}},
+		tints = {"Wine": 0xc8283f, "Hessonite": 0xc8662a, "Demantoid": 0x5fae3a, "Spessartine": 0xe0661f}},
 	gold = {script = "gold", many = "gold"},
 	calcite = {script = "calcite", many = "calcites", shades = ["honey", "clear"], own = ["limestone", "dolomite"],
 		tints = {"Honey": 0xe0a43a, "Clear": 0xdfe6ea, "Blue": 0x3f73c9, "Rose": 0xe8a0b4, "Tide": 0x7fc4c8, "Fig": 0x8a4a6a}},

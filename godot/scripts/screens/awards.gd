@@ -400,6 +400,7 @@ static func _astra_genes(s: Dictionary) -> Array:
 ## a skull its feathers and its crystal-filled jaws — and they count for the collections as a find's do (Save.note_find)
 static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if root == null or not s.has("id") or int(s.id) == 0: return false
+	if not String(s.get("cut", "")) in ["", "broken"]: return false   # (a gem has none of them on it: what the stone had stays known)
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
 	var had: Variant = (Save.d.astra_g as Dictionary).get(key)
