@@ -54,25 +54,38 @@ void fragment() {
     float join = 1.0-smoothstep(0.022,0.066,abs(seam-0.241));
     float rust = smoothstep(0.24,0.83,r.r+1.47*(rock.g-0.16)+1.45*(gravel.b-0.08));
     float grit = dot(gravel,vec3(0.4,0.45,0.15));
-    float dirt = clamp(COLOR.r*0.72+rust*0.59+crack*0.39-0.11,0.,1.);
+    // Rust collects along bedding lines. Newly split planes retain the
+    // colder heart of the ore and a few thin, pale partings.
+    float exposed = (1.0-COLOR.r)*0.82+0.31*(1.0-abs(plane.y));
+    float fresh = smoothstep(0.25,0.91,exposed+0.49*rock.r-0.16*rust);
+    float bedding = 0.81*slice+0.19*p.y+0.026*(r.g-0.32);
+    float plates = abs(sin(29.0*bedding+phase));
+    float layer = (1.0-smoothstep(0.031,0.219,plates))*smoothstep(0.11,0.35,r.r);
+    float dirt = clamp(COLOR.r*0.68+rust*0.67+crack*0.31-0.13-0.31*fresh,0.,1.);
     vec3 albedo = mix(heart,crust,dirt);
-    albedo *= mix(vec3(0.53,0.47,0.41),vec3(1.15,1.1,1.04),rust);
-    albedo += vec3(0.095,0.069,0.04)*join*rust;
+    albedo *= mix(vec3(0.48,0.42,0.36),vec3(1.17,1.09,0.99),rust);
+    albedo += vec3(0.078,0.061,0.038)*join*rust;
+    albedo = mix(albedo,heart*vec3(0.89,0.97,1.13),fresh*0.43);
+    albedo += vec3(0.112,0.085,0.051)*layer*(0.39+fresh);
     float contrast = 2.26*rock.r+0.89*r.g+1.48*grit-0.42;
     float ao = separation(site,-1);
     float shadow = (1.-shade)*0.88;
     float occlusion = (0.19+0.81*ao)*(1.-shadow)*COLOR.a;
     float cavity = smoothstep(0.08,0.31,0.43*rock.r+0.57*r.g);
     float value = clamp(contrast,0.15,1.68)*mix(0.37,1.0,cavity)*(1.0-0.67*crack);
-    float vein = 1.0-smoothstep(0.005,0.049,abs(slice+0.32+0.12*r.g));
-    albedo = mix(albedo,vec3(0.51,0.411,0.287),0.72*vein*rust);
+    float vein = 1.0-smoothstep(0.002,0.036,abs(bedding+0.23+0.073*gravel.g));
+    albedo = mix(albedo,vec3(0.48,0.37,0.246),0.72*vein*(0.23+0.77*rust));
     float split = smoothstep(0.064,0.255,r.g+0.09*bump.x);
-    value *= (0.38+0.62*split)*clamp(0.93+0.69*bump.y-0.62*bump.x,0.32,1.57);
+    value *= (0.42+0.58*split)*clamp(0.94+0.59*bump.y-0.51*bump.x,0.32,1.57);
+    value = mix(value,0.61+0.37*value,0.56*fresh*(1.0-crack));
     if (limonite) {
         stain_rock(bed,ao,shadow,crack,rock,grit,cavity,join,rust,albedo,value);
     }
     mat3 m = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
-    NORMAL = normalize(NORMAL+m*vec3(bump.xy,bump.x-bump.y)*1.13/length(m[0]));
+    vec3 n = normalize(plane);
+    vec3 tangent = normalize(cross(n,abs(n.x)<0.92 ? vec3(1,0,0) : vec3(0,0,1)));
+    vec3 relief = tangent*bump.x+cross(n,tangent)*bump.y;
+    NORMAL = normalize(NORMAL+m*(transpose(strata)*relief)*(1.36-0.57*fresh)/length(m[0]));
     ALBEDO = albedo*occlusion*value*0.66;
     ROUGHNESS = 0.91;
     SPECULAR = 0.12;

@@ -48,7 +48,13 @@ func _init(sd: int, traits: Plan, share: Dictionary, integ: int) -> void:
             width *= Vector3(0.89,0.87,0.86)
     frame = Basis(Vector3.BACK,hand*tilt)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.UP,_f(-0.12,0.17))
     var margin := Vector3(1.17,1.0,1.23)
-    if share.kind=="compact": margin = Vector3.ONE
+    if share.kind=="compact":
+        margin = Vector3.ONE
+        # A low plate can cover almost the entire compact shelf when
+        # seen from above. Leave some room for the common growers.
+        if plan.habit==Habit.SCREW: margin = Vector3(1.12,1.07,1.14)
+        if plan.habit==Habit.CUBES: margin = Vector3(1.063,1.04,1.072)
+        if plan.habit==Habit.SUMMIT: margin = Vector3(1.028,1.03,1.057)
     if share.kind=="wide": margin = Vector3(1.39,1.07,1.51)
     bed = Bed.new(sd,frame,width*margin)
     match plan.habit:

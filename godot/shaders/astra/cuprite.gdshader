@@ -48,7 +48,7 @@ vec3 light_box(vec3 r, float spread) {
     float b = 0.912*r.x + 0.386*r.y - 0.27*r.z;
     float side = smoothstep(-0.15,0.42,r.z-0.37*b);
     float overhead = smoothstep(0.01,0.83,a);
-    float silk = strip(a,0.62,0.235,0.106+spread)*smoothstep(-0.36,0.44,r.z+0.23*r.x);
+    float silk = strip(a,0.62,0.183,0.096+spread)*smoothstep(-0.36,0.44,r.z+0.23*r.x);
     float flag = strip(a+0.19*b,0.76,0.064,0.021+spread);
     float box = strip(b,-0.65,0.118,0.043+spread)*side*smoothstep(-0.43,0.61,a);
     float bar = strip(b+0.24*a,0.57,0.042,0.016+spread)*smoothstep(-0.49,0.19,r.z+0.13*a);
@@ -159,14 +159,17 @@ void fragment() {
     float weather = smoothstep(0.24,0.91,0.73*cloud+0.52*wear+0.34*pits-0.2);
     // Narrow, incomplete growth ledges. The crystallographic axes are
     // shared by adjoining faces, even as the reflection sweeps over them.
-    vec3 sides = abs(cell);
-    float corner = min(sides.x,min(sides.y,sides.z));
-    float second = dot(sides,vec3(1.0))-largest(sides)-corner;
-    float setback = COLOR.b<0.07 ? min(corner,1.0-largest(sides))
-        : min(1.0-second,bound-dot(sides,vec3(1.0)));
-    float ridge = setback+0.013*(cloud-0.53)+0.009*(fleck.g-0.5);
-    float step_v = (strip(ridge,0.048,0.006,0.006)+0.41*strip(ridge,0.074,0.004,0.004));
-    step_v *= smoothstep(0.42,0.88,wear*0.67+cloud*0.71+0.17*f)*(1.0-max(scar,bevel));
+    float step_v = 0.0;
+    if (main && COLOR.b<0.21 && wear>0.14) {
+        vec3 sides = abs(cell);
+        float corner = min(sides.x,min(sides.y,sides.z));
+        float second = dot(sides,vec3(1.0))-largest(sides)-corner;
+        float setback = COLOR.b<0.07 ? min(corner,1.0-largest(sides))
+            : min(1.0-second,bound-dot(sides,vec3(1.0)));
+        float ridge = setback+0.014*(cloud-0.53)+0.011*(fleck.g-0.5);
+        step_v = strip(ridge,0.048,0.006,0.006)+0.41*strip(ridge,0.074,0.004,0.004);
+        step_v *= smoothstep(0.51,0.98,wear*0.62+cloud*0.79+0.12*f);
+    }
     vec2 warp = (etch.rg-0.5)*(0.033+0.073*wear+0.078*weather+0.31*scar);
     warp += (layer.rg-0.5)*(0.033+0.059*wear);
     warp += uv*(0.036+0.074*wear+0.023*edge)*(0.37+f);
@@ -201,6 +204,9 @@ void fragment() {
     steel = mix(steel,vec3(0.64),fresnel);
     steel *= (1.0-0.44*weather+0.23*bevel-0.39*scar);
     vec3 reflection = sky*steel*(0.71+0.24*f+0.17*layer.a+0.83*step_v);
+    // Keep broad reflections grey, with the brightest return confined
+    // to the narrow bevels and the glancing parts of a face.
+    reflection /= 1.0+1.94*max(0.0,largest(reflection)-0.141)*(1.0-bevel)*(1.0-fresnel);
     float contact = guest ? 1.0 : mix(0.27,1.,smoothstep(-0.051,0.102,height));
     vec3 fire = vec3(0.0);
     float coat = 0.;
