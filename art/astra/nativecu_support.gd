@@ -7,6 +7,10 @@ const Copper := preload("res://scripts/astra/nativecu.gd")
 func inspect(i: int) -> void:
     var args := OS.get_cmdline_user_args()
     var integ := int(args[2]) if args.size()>2 else 100
+    if args.size()>3:
+        var pick := Copper._roll(i)
+        var habit: String = "window" if pick.window else Copper.LAYOUT[pick.habit]
+        if not habit in args[3].split(","): return
     var node := Copper.build(i,{integ=integ})
     var shells: Array[Shell] = []
     for mesh in node.get_children():

@@ -304,68 +304,106 @@ func crystals(twin: bool) -> void:
         bed.shade(p,r*1.24)
     _root(main,scale_v*0.52)
 
-# Hopper growth. Successive offset squares converge on a true aperture.
-# The backs of all six funnel-shaped walls meet on a smaller inner cube.
+# Hopper growth. Each corner has its own {111} truncation. All three
+# adjoining terrace rims meet the same small triangular face.
 func skeleton() -> void:
     metal.hinge=main.y-0.075
     var frame := Basis.from_euler(Vector3(_f(0.18,0.61),_f(-0.56,0.49),_f(0.27,0.82)*hand))
     var size := Vector3(_f(0.44,0.63),_f(0.49,0.66),_f(0.37,0.51))
     var lens := frame.scaled_local(size)
-    var points := PackedVector3Array()
-    var low := 0
-    var top := 0
+    var trunc := PackedFloat32Array()
+    var low := Vector3.UP*8
+    var top := -low
+    var scale_v := _f(0.22,0.58)
     for i in 8:
-        var p := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
-        points.append(lens*p)
-        if points[i].y<points[low].y: low=i
-        if points[i].y>points[top].y: top=i
-    var center := main-points[low]-Vector3.UP*0.075
+        var c := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
+        trunc.append(scale_v*_f(0.46,1.28))
+        for axis: Vector3 in Ore.AXES:
+            var p := lens*(c-c*axis*trunc[i])
+            if p.y<low.y: low=p
+            if p.y>top.y: top=p
+    var center := main-low-Vector3.UP*0.105
     lattice=frame
     metal.focus=center+frame*(size*Vector3(0,1,1))
-    metal.tip=center+points[top]
+    metal.tip=center+top
+    _hopper(center,lens,frame,trunc,_f(0.38,0.53))
+    # A short, rotated companion hopper can overgrow one lower corner.
+    if habit>0.69:
+        var side := Vector3(-hand*0.97,-0.23,0.98)
+        var seat := center+lens*side
+        var turn := frame*Basis.from_euler(Vector3(_f(-0.35,0.34),0.29*hand,_f(-0.45,0.57)))
+        _hopper(seat,turn.scaled_local(size*_f(0.32,0.57)),turn,trunc,0.47,true)
+    var foot_size := _f(0.21,0.32)
+    _root(main,foot_size)
+    for i in rng.randi_range(3,6):
+        var seat := main+Vector3(_f(-0.78,0.85),_f(0.16,0.72),_f(-0.85,0.91))*foot_size
+        metal.crystal(seat,lattice,Vector3.ONE*foot_size*_f(0.48,1.06),_f(1.37,2.52),0.17,2)
+
+func _hopper(center: Vector3,lens: Basis,frame: Basis,trunc: PackedFloat32Array,
+        core: float,child := false) -> void:
+    var crust := rng.randi_range(0,7)
+    var flank := crust ^ (1<<rng.randi_range(0,2))
+    for i in 8:
+        var c := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
+        var points := PackedVector3Array()
+        for axis: Vector3 in Ore.AXES: points.append(lens*(c-c*axis*trunc[i]))
+        var facing := frame*c
+        metal.triangle(center+points[0],center+points[1],center+points[2],facing,
+            Color(_f(0.18,0.58),1,0.92,0),Vector2(0,Ore.Finish.FACET))
+        metal.triangle(center+points[0]*core,center+points[1]*core,center+points[2]*core,-facing,
+            Color(0.8,0.46,0.35,0),Vector2(0,Ore.Finish.FACET))
+        if not child and (i==crust or (i==flank and rng.randf()<0.64)):
+            var root := center+(points[0]+points[1]+points[2])/3.
+            var size := _f(0.086,0.201)
+            var turn := frame*Basis.from_euler(Vector3(_f(-0.19,0.19),0.07,_f(-0.14,0.19)))
+            metal.crystal(root,turn,Vector3.ONE*size,_f(1.51,2.31),0.88,1)
+            for k in rng.randi_range(5,9):
+                var p := points[k%3].lerp(points[(k+1)%3],_f(0.12,0.92))
+                _bud(center+p,size*_f(0.27,0.62),0.91,0.55)
     for i in 6:
         var n: Vector3 = Ore.AXES[i%3]*(1 if i<3 else -1)
         var a := Vector3(n.z,n.x,n.y)
         var b := n.cross(a)
         var corners := PackedVector3Array([a+b,b-a,-a-b,a-b])
-        var d := a*_f(-0.21,0.21)+b*_f(-0.2,0.2)
-        var w := _f(0.31,0.64)
-        var t := _f(0.55,0.79)
-        var count := rng.randi_range(3,5)
+        var octagon := PackedVector3Array()
+        for j in 4:
+            var c := n+corners[j]
+            var code := int(c.x>0)+2*int(c.y>0)+4*int(c.z>0)
+            octagon.append(corners[j].lerp(corners[j-1],trunc[code]*0.5))
+            octagon.append(corners[j].lerp(corners[(j+1)%4],trunc[code]*0.5))
+        var d := a*_f(-0.134,0.127)+b*_f(-0.147,0.139)
+        var depth := _f(0.60,0.78)
+        var aperture := _f(0.276,minf(0.526,depth-0.17))
+        var count := rng.randi_range(3,6) if not child else 3
+        var h := 0.
         var row := PackedVector3Array()
         var ns := PackedVector3Array()
-        for j in 2*count+3:
-            var h := minf(1.0,ceilf(j*0.5)/count)
+        for j in 2*count+2:
+            var before := h
+            var last := j==2*count+1
+            if j%2==1: h=minf(1.,(ceilf(j*0.5)+(_f(-0.29,0.23) if j<2*count-1 else 0.))/count)
             var outer := j==0
-            var last := j==2*count+2
-            var q := 1.0 if outer else lerpf(1.0,w,h)
-            var depth := 1.0-(1.0-t)*floorf(j*0.5)/count
-            if last:
-                depth=0.52
-                q=depth
+            var q := core if last else lerpf(1.,aperture,h)
+            var z := core if last else lerpf(1.,depth,before)
             var old := row
             row=PackedVector3Array()
             ns=PackedVector3Array()
             var face := frame*n
-            for v in corners:
-                row.append(center+lens*(n*depth+v*q+(Vector3.ZERO if last else d*h)))
-                var inward := -(frame*v).normalized()
-                var norm := face if j%2==1 else inward
-                if last: norm=-face
-                ns.append(norm)
+            for v in octagon:
+                row.append(center+lens*(n*z+v*q+(Vector3.ZERO if last else d*h)))
+                var norm := face if j%2==1 else -(frame*v).normalized()
+                ns.append(-face if last else norm)
             if outer: continue
-            var col := Color(_f(0.23,0.69),1.0-0.44*h,0.79-0.37*h,0)
-            metal.band(old,row,ns,ns,col,Ore.Finish.FACET,0.98,0.24,0.53)
-        var matrix := center+lens*n
-        for j in rng.randi_range(3,8):
-            var v := a*_f(-1,1)+b*(1 if j%2 else -1)
-            var spot := matrix+lens*v
-            var r := _f(0.038,0.113)
-            _bud(spot,r,0.63,0.46,j%2==0)
-    _root(main,0.33)
-    for i in 6:
-        var seat := main+Vector3(_f(-0.33,0.39),_f(0.04,0.27),_f(-0.21,0.26))
-        metal.crystal(seat,lattice,Vector3.ONE*_f(0.13,0.31),2.18,0.17,2)
+            var col := Color(_f(0.18,0.64),1.0-0.39*h,0.89-0.48*h,0)
+            metal.band(old,row,ns,ns,col,Ore.Finish.FACET,0.99,0.24,0.53)
+        if child: continue
+        if rng.randf()>0.44: continue
+        var side := 1 if rng.randf()<0.5 else -1
+        var size := _f(0.052,0.139)
+        var origin := _f(-0.16,0.16)
+        for j in rng.randi_range(2,6):
+            var v := a*clampf(origin+j*0.047,-0.24,0.24)+b*side
+            _bud(center+lens*(n+v),size*_f(0.32,1.04),0.76,0.32,j==0)
 
 func seam() -> void:
     # Copper leaks out along the same crack as the green alteration halo.
