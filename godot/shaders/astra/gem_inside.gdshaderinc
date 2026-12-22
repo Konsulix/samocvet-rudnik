@@ -152,15 +152,24 @@ vec3 oxide_fan(vec3 light, vec3 p, vec3 d, float reach, mat3 frame, float visibl
 }
 #endif
 
-#ifdef GEM_CHLORITE
+#ifdef GEM_MINERAL
 uniform sampler2D mineral_map : repeat_enable, filter_linear_mipmap;
 uniform float flank;
 const vec4 spin = vec4(0,0,0,1);
 #define growth mineral_map
 #define seed mineral_seed
 #define shell mineral_shell
+#ifdef GEM_CHLORITE
 const float chlorite_zone = 0.51;
 #include "res://shaders/astra/common/chlorite.gdshaderinc"
+#endif
+#ifdef GEM_ANOMALY
+#define ECLIPSE_MOTION 1.0
+#define body eclipse_body
+#include "res://shaders/astra/common/eclipse.gdshaderinc"
+#undef body
+#undef ECLIPSE_MOTION
+#endif
 #undef shell
 #undef seed
 #undef growth
@@ -308,6 +317,14 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
 	}
 	light = buried_cap(light,old,look,reach,visible,0.45,0.46);
+#endif
+#ifdef GEM_ANOMALY
+	float phase;
+	vec3 density = eclipse_density(transpose(inner_axes)*(-incident),dir,vec3(1),phase);
+	vec3 eclipse_light = light*exp2((vec3(1.38)-density)*0.43);
+	vec3 core = eclipse(eclipse_light,start-vec3(0,0,0.055),dir,reach,0.67,
+		density*0.19,tint,0.09,phase,fract(seed));
+	light = mix(light,core,transmission);
 #endif
 #ifdef GEM_CHLORITE
 	vec3 bed = start-vec3(0,-0.16,0.015);

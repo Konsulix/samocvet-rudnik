@@ -4,7 +4,7 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume"]
+	"chlorite", "fire_plume", "anomaly"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -39,7 +39,8 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	if defines.is_empty(): return
 	if "zoned" in keys or "ametrine" in keys or "bands" in keys: defines += "#define GEM_COLOUR\n"
 	if "iris_veil" in keys or "fire_plume" in keys: defines += "#define GEM_VEILS\n"
-	if "chlorite" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
+	if "chlorite" in keys or "anomaly" in keys: defines += "#define GEM_MINERAL\n"
+	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -111,7 +112,17 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 			mesh.add_child(water)
 		else:
 			water.basis = turn * FRAME
-	if "chlorite" in keys:
+	if "anomaly" in keys:
+		var style: Dictionary = load("res://scripts/astra/quartz_cluster.gd").SHARED.anomaly
+		if sid == "garnet": style = load("res://scripts/astra/garnet.gd").SHARED.anomaly
+		if sid == "emerald": style = load("res://scripts/astra/emerald.gd").STYLE.anomaly
+		mat.set_shader_parameter("anomaly", fposmod(_film_angle(seed_v) / TAU, 1.0))
+		mat.set_shader_parameter("eclipse_scale", style.scale)
+		mat.set_shader_parameter("eclipse_tint", style.tint)
+		mat.set_shader_parameter("eclipse_density_scale", style.density)
+		mat.set_shader_parameter("eclipse_shift", style.shift)
+		mat.set_shader_parameter("eclipse_cube", style.cubic)
+	if "chlorite" in keys or "anomaly" in keys:
 		mat.set_shader_parameter("mineral_map", load("res://assets/astra/garnet_growth.png"))
 		mat.set_shader_parameter("flank", _hand(seed_v))
 	if "iris_veil" in keys or "fire_plume" in keys:
