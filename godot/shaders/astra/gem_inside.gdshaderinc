@@ -64,15 +64,16 @@ vec3 lit_metal(vec3 light, vec3 metal, float front, float leak) {
 	return mix(metal+leak*light,lit+light*(0.39+0.46*glow),front);
 }
 
+#ifdef GEM_OPTICS
+#include "res://shaders/astra/common/optics.gdshaderinc"
+#endif
 #ifdef GEM_ENHYDRO
-float hi(vec3 v) { return max(max(v.x,v.y),v.z); }
-float lo(vec3 v) { return min(min(v.x,v.y),v.z); }
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
 
 vec3 wet_seam(vec3 light, vec3 origin, vec3 dir, float reach, mat3 frame) {
 	vec3 p = transpose(pocket_basis)*(origin-pocket_origin);
 	vec3 ray = transpose(pocket_basis)*dir;
-	vec3 inv = mix(vec3(-1),vec3(1),step(vec3(0),ray))/max(vec3(0.0001),abs(ray));
+	vec3 inv = reciprocal(ray);
 	vec3 first, last;
 	vec2 hit = wet_interval(p,ray,inv,first,last);
 	if (hit.y<=hit.x || hit.x>=reach) return light;
@@ -112,9 +113,59 @@ vec3 wet_seam(vec3 light, vec3 origin, vec3 dir, float reach, mat3 frame) {
 #define seed veil_seed
 #include "res://shaders/astra/common/iris_veil.gdshaderinc"
 #undef seed
+#endif
+#ifdef GEM_VEILS
 uniform sampler2D veil_clouds : repeat_enable, filter_linear_mipmap;
 uniform sampler2D veil_striae : repeat_enable, filter_linear_mipmap;
 #endif
+#ifdef GEM_FIRE_PLUME
+// Use the four iron oxide prints in the alpha channel of quartz_growth.
+// The sheets branch out of one stem and cross at different depths.
+vec3 oxide_fan(vec3 light, vec3 p, vec3 d, float reach, mat3 frame, float visible) {
+	for (int i=0; i<3; i++) {
+		float side = float(i)-1.0;
+		vec3 n = vec3(side*0.49,0.12*side,1.0);
+		float den = dot(d,n);
+		if (abs(den)<0.08) continue;
+		float t = (0.058+0.07*side-dot(p,n))/den;
+		vec3 x = p+d*clamp(t,0.0,reach);
+		float k = fract(seed+float(i)*0.37);
+		float h = (x.y+0.52)/(1.11-0.18*abs(side));
+		float u = x.x-h*(0.24*side+0.25*(k-0.5));
+		vec2 uv = vec2(0.5+u*(1.17+0.45*abs(side)),h);
+		float gap = min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
+		if (gap<=0.0) continue;
+		vec2 tile = vec2(mod(floor(k*4.0),2.0),floor(2.0*k));
+		vec2 at = (uv+tile)*0.5;
+		float iron = textureLod(veil_striae,at,1.8).a;
+		float dust = textureLod(veil_striae,at,4.2).a;
+		vec3 rust = textureLod(veil_clouds,uv+tile*0.207,1.4).rgb;
+		float mask = smoothstep(0.0,0.06,min(gap,min(t,reach-t)))*smoothstep(0.08,0.42,abs(den));
+		mask *= min(0.95,smoothstep(0.024,0.67,iron)+0.4*smoothstep(0.03,0.36,dust)*rust.g);
+		float heat = 0.62*h+0.28*rust.g+0.23*rust.r-0.26*iron;
+		vec3 red = mix(vec3(0.22,0.009,0.001),vec3(1.13,0.15,0.013),smoothstep(0.03,0.52,heat));
+		float fire = heat+0.19*(frame*n).x+0.46*max(0.0,iron-dust);
+		red = mix(red,vec3(1.94,0.91,0.12),smoothstep(0.57,0.98,fire));
+		light = mix(light,red+light*0.32,visible*mask);
+	}
+	return light;
+}
+#endif
+
+#ifdef GEM_CHLORITE
+uniform sampler2D mineral_map : repeat_enable, filter_linear_mipmap;
+uniform float flank;
+const vec4 spin = vec4(0,0,0,1);
+#define growth mineral_map
+#define seed mineral_seed
+#define shell mineral_shell
+const float chlorite_zone = 0.51;
+#include "res://shaders/astra/common/chlorite.gdshaderinc"
+#undef shell
+#undef seed
+#undef growth
+#endif
+
 #ifdef GEM_INKSPOTS
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
 #endif
@@ -257,6 +308,16 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
 	}
 	light = buried_cap(light,old,look,reach,visible,0.45,0.46);
+#endif
+#ifdef GEM_CHLORITE
+	vec3 bed = start-vec3(0,-0.16,0.015);
+	vec4 garden = chlorite_layer(bed,dir,reach,1.08,vec3(0.15),fract(seed));
+	vec4 moss = chlorite_layer(bed+vec3(0.16,0.095,-0.09),dir,reach,0.73,vec3(0.16),fract(seed+0.5));
+	light = mix(light,garden.rgb*vec3(0.82,1.34,0.93)+light*0.22,garden.a*transmission);
+	light = mix(light,moss.rgb*vec3(1.37,1.81,1.31)+light*0.22,moss.a*transmission);
+#endif
+#ifdef GEM_FIRE_PLUME
+	light = oxide_fan(light,start,dir,reach,frame,transmission);
 #endif
 #ifdef GEM_IRIS_VEIL
 	vec4 veil = iris_veil(veil_clouds,veil_striae,2.0,tint,1.88,

@@ -9,6 +9,7 @@ vec3 reciprocal(vec3 d) {
     return mix(vec3(-1.0), vec3(1.0), step(vec3(0.0), d)) / max(abs(d), vec3(0.00005));
 }
 
+#ifndef GEM_OPTICS
 // A finite distance gives the long banks of light a footprint on a facet.
 float panel(vec3 ray, vec3 axis, vec3 tangent, vec2 size, float blur) {
     vec2 q = abs(vec2(dot(ray,tangent),dot(ray,cross(axis,tangent))));
@@ -28,6 +29,8 @@ vec3 bank_light(vec3 r) {
 vec3 studio_normal(vec3 v) {
     return frame*rotate_by(vec4(-spin.xyz,spin.w),v);
 }
+
+#endif
 
 float sum3(vec3 a) { return dot(a,vec3(1.0)); }
 vec3 ends(vec3 p,vec3 d,float k) {

@@ -3,7 +3,8 @@ extends RefCounted
 ## looks behind facets is this file's (and shaders/gem_carve.gdshader's) business.
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
-const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro"]
+const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
+	"chlorite", "fire_plume"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -37,6 +38,8 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 			defines += "#define GEM_" + k.to_upper() + "\n"
 	if defines.is_empty(): return
 	if "zoned" in keys or "ametrine" in keys or "bands" in keys: defines += "#define GEM_COLOUR\n"
+	if "iris_veil" in keys or "fire_plume" in keys: defines += "#define GEM_VEILS\n"
+	if "chlorite" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -108,7 +111,10 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 			mesh.add_child(water)
 		else:
 			water.basis = turn * FRAME
-	if "iris_veil" in keys:
+	if "chlorite" in keys:
+		mat.set_shader_parameter("mineral_map", load("res://assets/astra/garnet_growth.png"))
+		mat.set_shader_parameter("flank", _hand(seed_v))
+	if "iris_veil" in keys or "fire_plume" in keys:
 		preload("res://scripts/astra/common/iris_veil.gd").bind(mat, &"veil_clouds", &"veil_striae")
 	if "inkspots" in keys:
 		preload("res://scripts/astra/common/dendrite.gd").bind(mat, seed_v, _colony(sid))
