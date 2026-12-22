@@ -4,7 +4,7 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -41,8 +41,8 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys: defines += "#define GEM_VEILS\n"
 	if "chlorite" in keys or "anomaly" in keys: defines += "#define GEM_MINERAL\n"
 	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
-	if "silk" in keys: defines += "#define GEM_SILK_MAP\n"
-	if "trapiche" in keys or "hidden_horizon" in keys: defines += "#define GEM_JARDIN\n"
+	if "silk" in keys or "fern" in keys: defines += "#define GEM_SILK_MAP\n"
+	if "trapiche" in keys or "hidden_horizon" in keys or "emerald_tide" in keys: defines += "#define GEM_JARDIN\n"
 	if "moon_tide" in keys: defines += "#define GEM_FIELDS\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
@@ -182,9 +182,13 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 		color.seed = seed_v ^ 0x597c461
 		color.randf()
 		mat.set_shader_parameter("section_tint", color.randf())
-	if "silk" in keys:
+	if "silk" in keys or "fern" in keys:
+		var traits := RandomNumberGenerator.new()
+		traits.seed = seed_v ^ 0x621039af
+		for i in 3: traits.randf()
+		mat.set_shader_parameter("silk_tone", traits.randf())
 		mat.set_shader_parameter("silk_map", load("res://assets/astra/alex_silk.png"))
-	if "trapiche" in keys or "hidden_horizon" in keys:
+	if "trapiche" in keys or "hidden_horizon" in keys or "emerald_tide" in keys:
 		mat.set_shader_parameter("jardin", load("res://assets/astra/emerald_garden.png"))
 	if "enhydro" in keys:
 		var water := mesh.get_node_or_null("GemWater") as Enhydro

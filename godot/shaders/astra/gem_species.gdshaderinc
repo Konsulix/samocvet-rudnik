@@ -13,6 +13,7 @@ float sheet_mask(float t, float reach) {
 uniform sampler2D jardin : repeat_enable, filter_linear_mipmap;
 #endif
 #ifdef GEM_SILK_MAP
+uniform float silk_tone;
 uniform sampler2D silk_map : repeat_disable, filter_linear_mipmap;
 #endif
 
@@ -59,7 +60,7 @@ vec3 cats_eye(vec3 light, vec3 p, vec3 d, vec3 eye, float reach, float visibilit
 		if (t<=0.0 || t>=reach) continue;
 		vec2 q = (p+t*d).xy;
 		float h = textureLod(silk_map,0.5+q*vec2(0.55-1.11*j,0.58),0.91).b;
-		float x = q.x+shift*(1.0+0.14*j)+(0.06+0.26*fract(seed))*q.y+0.055*q.y*q.y;
+		float x = q.x+shift*(1.0+0.14*j)+(0.06+0.26*silk_tone)*q.y+0.055*q.y*q.y;
 		float gleam = exp2(-x*x*(256.0-127.0*j))+0.32*exp2(-x*x*26.0);
 		float mask = (1.0-smoothstep(0.46,0.81,length(q)))*sheet_mask(t,reach);
 		band += mask*(0.34+0.84*h)*gleam*(1.0-0.51*j);
@@ -187,6 +188,69 @@ vec3 inland_sea(vec3 light, vec3 p, vec3 d, float reach, mat3 frame, float visib
 		float mask = max(0.84*heel*(1.0-smoothstep(-0.013,0.037,y)),max(lip,foam));
 		mask *= sheet_mask(t,reach)*(1.0-smoothstep(0.72,1.29,length(st)));
 		light = mix(light,water+light*0.39,visible*mask*0.85);
+	}
+	return light;
+}
+#endif
+
+#ifdef GEM_EMERALD_TIDE
+// Four warped fronts of the well in emerald_garden, spaced for a
+// shallow pavilion. A copper pulse runs outwards along the rims.
+vec3 malachite_rings(vec3 light, vec3 p, vec3 d, float reach, float visible) {
+	float salt=fract(seed);
+	float clock=TIME*0.68+salt*TAU;
+	float flow=clock+sin(clock*0.51)*0.49;
+	float height=1.08;
+	for (int i=0;i<4;i++) {
+		float k=float(i);
+		vec3 n=vec3(-0.082+0.036*k,0.061-0.026*k,1.0);
+		float t=sheet_ray(p,d,n,-0.07+0.088*k);
+		if (t<=0.0 || t>=reach) continue;
+		vec3 q=(p+d*t)*1.46;
+		vec2 st=vec2(q.x,q.y/height-0.027);
+		st-=vec2(0.13*cos(k*0.71+clock*0.56),0.065*sin(clock*0.41-k*0.91));
+		st.x+=0.12*st.y+0.074*sin(st.y*6.1+flow*0.67+salt*3.0);
+		st.y+=0.058*sin(st.x*8.15-flow*0.38);
+		vec4 grit=textureLod(jardin,st*0.52+0.43*k+salt,1.33);
+		vec2 arc=st/max(0.001,length(st));
+		float bend=0.084*arc.x*arc.y+0.047*sin(4.3*arc.x+5.4*arc.y+0.6*flow);
+		float r=length(st)+bend+0.063*(grit.b-0.48);
+		float home=0.174+0.173*k+0.066*sin(flow-k*1.196-arc.x*0.64);
+		float dist=r-home;
+		float alpha=1.0-smoothstep(0.057,0.139,abs(dist)+0.029*grit.g);
+		if (alpha<=0.0) continue;
+		float fine=0.5+0.5*sin(r*149.0+grit.r+2.7*sin(r*46.0)+k);
+		float silica=0.5+0.5*cos(31.0*dist-0.61*k+0.56*fine);
+		float rim=1.0-smoothstep(0.002,0.026,abs(dist-0.031+grit.b*0.01));
+		float fire=pow(max(0.0,0.5+0.5*cos(r*8.71-2.0*flow+arc.x*1.6)),7.0);
+		vec3 malachite=mix(vec3(0.003,0.021,0.017),vec3(0.081,0.91,0.43),silica*silica*(0.46+0.43*fine));
+		malachite*=0.28+0.62*grit.b+0.59*grit.a;
+		malachite+=rim*mix(vec3(0.22,0.49,0.36),vec3(1.87,0.56,0.09),fire)*(0.48+0.82*grit.b);
+		malachite+=fire*vec3(0.49,0.164,0.027)*(0.098+0.9*grit.a);
+		light=mix(light,malachite*0.78+light*0.29,alpha*sheet_mask(t,reach)*visible*0.89);
+	}
+	return light;
+}
+#endif
+
+#ifdef GEM_FERN
+vec3 gold_fern(vec3 light, vec3 p, vec3 d, float reach, float visible, float front) {
+	float k = silk_tone;
+	float bend = (k-0.5)*0.68;
+	mat2 turn = mat2(vec2(cos(bend),sin(bend)),vec2(-sin(bend),cos(bend)));
+	for (int i=0; i<2; i++) {
+		float j = float(i);
+		vec3 n = vec3(0.17-0.39*j,0.09+0.081*j,1.0);
+		float t = sheet_ray(p,d,n,0.038+0.063*j);
+		if (t<=0.0 || t>=reach) continue;
+		vec2 q = turn*(p+d*t).xy;
+		vec2 uv = vec2(0.50,0.56)+vec2(k<0.37 ? -0.74 : 0.74,-0.81)*q;
+		vec2 leaf = textureLod(silk_map,uv,0.76).rg;
+		float fill = smoothstep(0.041,0.46,mix(leaf.g,leaf.r,j))*sheet_mask(t,reach);
+		float shine = 0.5+0.5*sin(q.x*13.0+q.y*15.0+6.14*d.x);
+		float foil = smoothstep(0.18,0.84,shine);
+		vec3 metal = mix(vec3(0.78,0.25,0.013),vec3(1.71,1.09,0.32),foil);
+		light = mix(light,lit_metal(light,metal,front,0.19),visible*fill*(0.83+0.17*j));
 	}
 	return light;
 }

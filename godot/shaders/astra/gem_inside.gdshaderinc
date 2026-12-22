@@ -477,6 +477,12 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 #ifdef GEM_AQUAMARINE_INLAND_TIDE
 	light = inland_sea(light,start,dir,reach,frame,transmission);
 #endif
+#ifdef GEM_EMERALD_TIDE
+	light = malachite_rings(light,start,dir,reach,transmission);
+#endif
+#ifdef GEM_FERN
+	light = gold_fern(light,start,dir,reach,transmission,front);
+#endif
 #ifdef GEM_INKSPOTS
 	vec4 branch = dendrite((start+vec3(0,0.91,-0.075))*1.42,dir,reach*1.42,vec3(1,0,0),
 		2.44,max(0.001,0.65*length(fwidth(start))));
