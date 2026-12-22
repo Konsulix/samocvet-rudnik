@@ -93,6 +93,27 @@ static func roll(seed_v: int) -> Dictionary:
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     return new()._make(seed_v,opts)
 
+# Use the ordinary intergrown cubes, with their real etching and cuts.
+static func companion_piece(seed_v: int, size: float) -> Node3D:
+    var root := Node3D.new()
+    root.name=TITLE
+    var group := new()
+    group.traits=roll(seed_v)
+    group.age=group.traits.age
+    group.rng.seed=seed_v ^ 0x315e61b
+    group.hand=-1.0 if group.rng.randf()<0.5 else 1.0
+    group.frame=Basis.IDENTITY
+    group._cluster()
+    for i in group.crystals.size():
+        var gem := group.crystals[i]
+        gem.center.y=minf(gem.center.y,gem.radius*0.65)
+        gem.emit(group.metal,i)
+    var mat := Crystal.metal(group.crystals,Vector3.UP,Vector3.ZERO,group.traits.gold,false)
+    mat.set_shader_parameter("free_crystal",true)
+    group.metal.finish(root,TITLE,mat,"pyrite")
+    preload("res://scripts/astra/copper_piece.gd").fit(root,group.metal.positions,size)
+    return root
+
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
