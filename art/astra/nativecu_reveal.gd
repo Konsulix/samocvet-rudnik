@@ -16,5 +16,8 @@ static func show_card(sd: int,integ: int,labels: bool) -> void:
     st.erase("gm")
     st.integ=integ
     st.name_as="Native Copper"
+    # On a repeated id, Awards has already recorded the chips. Give
+    # settle() the current price of this kind before weighing it again.
+    st.value=Stones.price(st,Save.area(),int(st.get("dl",1)))
     Reveal.auto_callouts="1" if labels else ""
     Reveal.new().show_stone(st)

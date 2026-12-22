@@ -21,6 +21,7 @@ var abrasion := Vector3.ZERO
 var section: ImageTexture
 var hinge := INF
 var intact := AABB()
+var tide := Vector2.ZERO
 
 func _init(sd: int) -> void:
     rng.seed = sd ^ 0x7f179a
@@ -300,6 +301,18 @@ func film_radius(center: Vector3,fraction: float) -> float:
         rows=next
     return mid
 
+# A single height range for the moving oxide front and its callout.
+func shoreline() -> Vector3:
+    var low := INF
+    var high := -INF
+    for p in positions:
+        low=minf(low,p.y)
+        high=maxf(high,p.y)
+    tide=Vector2(low,1.0/maxf(0.01,high-low))
+    var near := foot.lerp(focus,0.65)
+    near.y=low+0.398/tide.y
+    return near
+
 func upload(parent: Node3D,field: Field,pick: Dictionary,center: Vector3,integ: int) -> void:
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/nativecu.gdshader")
@@ -316,6 +329,4 @@ func upload(parent: Node3D,field: Field,pick: Dictionary,center: Vector3,integ: 
     mat.set_shader_parameter("deposition",Vector4(center.x,center.y,center.z,radius))
     if not film.is_empty(): film.resize(positions.size())
     finish(parent,"Copper",mat,"crystal")
-    if pick.magic=="nativecu_tide":
-        var bounds: AABB = (parent.get_child(-1) as MeshInstance3D).get_aabb()
-        mat.set_shader_parameter("tide",Vector2(bounds.position.y,1./maxf(0.01,bounds.size.y)))
+    if pick.magic=="nativecu_tide": mat.set_shader_parameter("tide",tide)

@@ -273,6 +273,9 @@ void fragment() {
     if (magic==2) {
         float travel = fract(0.316*TIME+0.49*sin(seed)-0.66*COLOR.b-0.12*site.y-0.047*grain.b);
         float heat = strip(travel-0.36,0.096,0.081)+0.44*strip(travel-0.55,0.023,0.024);
+        // A cooler afterglow follows the hot front along the last
+        // terraces, strongest in the newly exposed copper.
+        heat += 0.26*strip(travel-0.77,0.063,0.142)*(1.-0.68*green);
         float split = strip(travel-0.288,0.028,0.034);
         float thread = smoothstep(0.37,0.74,grain.b+0.41*grain.a+0.16*dust.r);
         metal += heat*(0.39+0.61*thread)*vec3(0.81,0.126,0.061)*(0.64+0.39*sun);

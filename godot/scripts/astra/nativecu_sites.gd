@@ -86,7 +86,7 @@ func shoulder(sign_v: float) -> Dictionary:
     bed.shade(point,size*0.86)
     return {point=point,axis=axis,size=size}
 
-func mark(target: Vector3,shell: TriangleMesh) -> Array:
+func mark(target: Vector3,shell: TriangleMesh,waterline := false) -> Array:
     var pick := []
     var score := -INF
     for j in 173:
@@ -100,6 +100,9 @@ func mark(target: Vector3,shell: TriangleMesh) -> Array:
         var gap := 1.0
         for other in used: gap=minf(gap,(p-other).cross(VIEW).length())
         var fit: float = pin[1].dot(VIEW)*0.28+0.89*smoothstep(0.09,0.31,gap)-r*2.1-p.distance_to(target)*0.21
+        if waterline:
+            var age := (p.y-metal.tide.x)*metal.tide.y+0.096*p.x+0.07*sin(5.2*p.x+metal.phase)
+            fit-=3.9*absf(age-0.398)
         if fit>score:
             score=fit
             pick=pin
@@ -118,7 +121,7 @@ func mark(target: Vector3,shell: TriangleMesh) -> Array:
 
 func _pin(key: String,p: Vector3,shell: TriangleMesh) -> void:
     if key.is_empty(): return
-    var at := mark(p,shell)
+    var at := mark(p,shell,key=="nativecu_tide")
     if not at.is_empty(): marks[key]=[at]
 
 func labels(pick: Dictionary,guest: Vector3,deposit: Vector3) -> Dictionary:
@@ -130,7 +133,11 @@ func labels(pick: Dictionary,guest: Vector3,deposit: Vector3) -> Dictionary:
     elif late:
         _pin(pick.late,deposit,late)
     if pick.film>0: _pin("irid",focus,ore)
-    _pin(pick.magic,focus.lerp(eye,0.32),ore)
+    var glint := focus.lerp(eye,0.32)
+    if pick.magic=="nativecu_tide": glint=metal.shoreline()
+    if pick.magic=="nativecu_forge" and pick.form=="atypical":
+        glint=metal.foot.lerp(focus,0.51)
+    _pin(pick.magic,glint,ore)
     _pin(pick.variety,metal.foot.lerp(focus,0.46)+Vector3(-0.14,0.04,0.14),ore)
     _pin(pick.form,focus.lerp(eye,0.13),ore)
     return marks
