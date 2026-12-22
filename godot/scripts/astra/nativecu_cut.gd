@@ -226,12 +226,15 @@ func _reverse(outside: PackedVector3Array,center: Vector3,axes: Basis) -> void:
     for i in row.size():
         metal.tri(mid,row[i-1],row[i],n,ns[i-1],ns[i],rough,Ore.Finish.RIND,0.32)
 
+func _bulge(axis: Vector3) -> float:
+    var ridge := relief.get_noise_3dv(axis*0.67)
+    var r := 1.0+0.17*ridge+0.068*sin(4*axis.y+5*axis.z+phase)
+    return r+0.087*cos(5.6*axis.x+0.95*axis.z+phase)
+
 func _boulder(a: float,b: float) -> Vector3:
     var axis := Vector3(cos(a)*sin(b),sin(a)*sin(b),cos(b))
-    var ridge := relief.get_noise_3dv(axis*0.67)
     var pinch := 0.18*exp(-pow((axis.x-skew)*4.3,2))
-    var r := 1.0+0.17*ridge+0.068*sin(4*axis.y+5*axis.z+phase)
-    r += 0.087*cos(5.6*axis.x+0.95*axis.z+phase)
+    var r := _bulge(axis)
     var p := axis*Vector3(width,height,depth)
     p.y*=1.-pinch
     p.y+=0.12*sin(2.74*p.x+phase)+0.069*p.z
@@ -251,6 +254,9 @@ func nugget(window: bool) -> void:
     var starts := PackedFloat32Array()
     var rings: Array[PackedVector3Array] = []
     var shade := Color(0.68,1,0.56,0)
+    # A glacier rubs the outermost lobes. Retain the oxides in hollows
+    # and keep the ground window independent of the natural worn metal.
+    var worn := {}
     var layers := 47
     for i in SEG:
         var a := TAU*i/SEG
@@ -270,7 +276,10 @@ func nugget(window: bool) -> void:
             var b := lerpf(starts[i],PI,f)
             var p := _boulder(a,b)
             if window: p.z=blade if k==0 else minf(p.z,blade-0.008)
-            points.append(axes*p)
+            var point := axes*p
+            points.append(point)
+            var gain := _bulge(Vector3(cos(a)*sin(b),sin(a)*sin(b),cos(b)))
+            worn[point]=smoothstep(1.002,1.116,gain)
         rings.append(points)
     if window:
         _cut(front,axes,rings[0],Ore.Finish.WINDOW)
@@ -294,6 +303,11 @@ func nugget(window: bool) -> void:
             for i in SEG:
                 metal.tri(point,ring[i-1],ring[i],point.normalized(),normals_at[i-1],normals_at[i],
                     shade,Ore.Finish.PEBBLE,0.09)
+    for i in metal.positions.size():
+        if metal.coords[i].y!=Ore.Finish.PEBBLE: continue
+        var tint := metal.tints[i]
+        tint.r=lerpf(0.74,0.085,worn.get(metal.positions[i],0.46))
+        metal.tints[i]=tint
     metal.foot=-axes.y*height
     metal.focus=front
     metal.tip=axes*Vector3(0.39*width,0.72*height,depth*0.54)

@@ -133,11 +133,13 @@ void fragment() {
             + w.z*vec3(z.r-0.5,z.g-0.5,0.);
     slope += 0.37*(dust.rgb-0.5)+0.38*(cloud.rgb-0.5);
     float pits = clamp(grain.a+0.41*dust.a,0.,1.)*(cut ? 0.32 : 1.);
+    float polished_high = kind>3.5 && kind<4.5 ? 1.-smoothstep(0.13,0.69,COLOR.r) : 0.;
+    pits *= 1.-0.71*polished_high;
     float wear = 0.56*COLOR.r+0.44*surface.x;
     float ridge = kind>7.5 ? smoothstep(0.784,0.983,UV.x) : 0.;
     wear *= 1.-0.78*ridge;
     float rough = clamp(0.038+0.44*wear+0.37*pits+0.13*(cloud.b-0.5),0.07,0.89);
-    float scuff = COLOR.a;
+    float scuff = max(COLOR.a,polished_high*(0.39+0.21*grain.b));
     float scratch = 0.;
     float gouge = 0.;
     vec2 scrape = vec2(q.x+q.y*0.47,q.y-q.x*0.47);
@@ -200,7 +202,7 @@ void fragment() {
     bite += 0.19*cavity+0.25*(surface.y-0.5);
     if (kind>6.5 && kind<7.5) bite+=0.082;
     bite -= ridge*0.28+0.071*(1.-smoothstep(0.037,0.29,surface.x));
-    if (kind>3.5 && kind<4.5) bite+=0.058;
+    if (kind>3.5 && kind<4.5) bite+=0.028-0.09*polished_high;
     float seam = 1.;
     if (cut) {
         bite = 0.282+0.34*(cloud.b-0.5)+0.25*(grain.b-0.5)+0.307*COLOR.r;
