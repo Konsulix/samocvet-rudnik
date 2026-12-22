@@ -178,6 +178,30 @@ static func _glass(plan: Recipe,bodies: Array[Prism],host: ShaderMaterial = null
     mat.set_shader_parameter("jardin",GARDEN)
     return mat
 
+# One tall folded loop, a low returning hook and a hairline crossing
+# behind the fold. Knot coordinates are in the common loom's front plane.
+const WEAVE := [
+    [
+        Vector4(-0.49,0.00,-0.23,0.009), Vector4(-0.26,0.17,0.05,0.047),
+        Vector4(0.39,0.36,0.19,0.058), Vector4(0.57,0.54,0.03,0.044),
+        Vector4(0.28,0.71,-0.24,0.035), Vector4(-0.28,0.72,-0.12,0.046),
+        Vector4(-0.37,0.59,0.14,0.049), Vector4(0.04,0.63,0.34,0.038),
+        Vector4(0.31,0.98,0.09,0.005)
+    ],[
+        Vector4(0.52,0.06,0.13,0.006), Vector4(0.13,0.20,0.31,0.033),
+        Vector4(-0.43,0.29,0.21,0.048), Vector4(-0.52,0.42,-0.06,0.041),
+        Vector4(-0.21,0.45,-0.29,0.039), Vector4(0.15,0.37,-0.15,0.039),
+        Vector4(0.08,0.29,0.12,0.032), Vector4(-0.22,0.54,0.27,0.031),
+        Vector4(-0.51,0.88,0.14,0.005)
+    ],[
+        Vector4(-0.19,0.02,0.20,0.005), Vector4(0.04,0.14,0.07,0.021),
+        Vector4(0.50,0.30,-0.12,0.026), Vector4(0.61,0.45,-0.24,0.023),
+        Vector4(0.13,0.52,-0.28,0.019), Vector4(-0.38,0.61,-0.21,0.024),
+        Vector4(-0.52,0.78,0.01,0.028), Vector4(-0.16,0.90,0.19,0.020),
+        Vector4(0.42,1.00,0.16,0.003)
+    ]
+]
+
 static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
     var eye := lead.frame.transposed()*Prism.VIEW
     var u := Vector3.UP.cross(eye).normalized()
@@ -185,26 +209,14 @@ static func _window(mat: ShaderMaterial,plan: Recipe,lead: Prism) -> void:
     mat.set_shader_parameter("beryl_side",u)
     match plan.heart:
         1: mat.set_shader_parameter("wheel_level",lead.wheel())
+        2: Recipe.Loom.bind(mat,plan.sd,lead.frame,lead.half*2.0,plan.hand,WEAVE,
+                {metal=Vector3(1.54,0.177,0.075),density=1.0,thick=1.16,
+                low=0.12,high=0.94,depth=0.12})
         5: mat.set_shader_parameter("phantom_style",int(plan.tint<0.44))
         6: Dendrite.bind(mat,plan.sd,STYLE.inkspots)
         7: Recipe.Iris.bind(mat,"veils","silk_map")
-        8:
-            var rng := Recipe.stream(plan.sd,0x331af34)
-            var a := PackedVector4Array()
-            var b := PackedVector4Array()
-            var n := u.cross(Vector3.UP)
-            for i in rng.randi_range(9,14):
-                var anchor := plan.hand*(0.33 if i<9 else -0.48)
-                var base := u*(anchor+rng.randf_range(-0.18,0.18))+n*rng.randf_range(-0.48,0.41)
-                var start := base-Vector3.UP*lead.half*rng.randf_range(0.19,0.91)
-                var tip := u*rng.randf_range(-0.95,0.93)+n*rng.randf_range(-0.41,0.54)
-                tip+=Vector3.UP*lead.half*rng.randf_range(0.39,1.18)
-                a.append(Vector4(start.x,start.y,start.z,rng.randf_range(0.008,0.024)))
-                b.append(Vector4(tip.x,tip.y,tip.z,rng.randf_range(0.29,1.0)))
-            a.resize(14)
-            b.resize(14)
-            mat.set_shader_parameter("needles_a",a)
-            mat.set_shader_parameter("needles_b",b)
+        8: Recipe.Rutile.bind(mat,plan.sd,lead.frame,lead.half*2.0,plan.hand,
+                {metal="gold",thick=1.3,width=0.9})
 
 static func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float,
         plan: Recipe) -> MeshInstance3D:

@@ -75,84 +75,6 @@ vec3 trapiche(vec3 body, vec3 p, vec3 ray, float reach, vec3 dye, float h,
     return mix(body,branch,segment(t,reach)*(1.0-smoothstep(0.79,0.93,radius))*exp2(-0.21*t*dye.g));
 }
 
-// Distance between a finite refracted ray and one finite fibre. The
-// width is projected onto the short pixel axis even at a grazing angle.
-vec3 fibre_hit(vec3 p,vec3 d,vec3 a,vec3 b) {
-    vec3 axis=b-a;
-    vec3 w=a-p;
-    vec3 projected=axis-d*dot(axis,d);
-    float s=clamp(-dot(projected,w)/max(dot(projected,projected),0.000001),0.0,1.0);
-    vec3 q=w+axis*s;
-    float depth=dot(q,d);
-    return vec3(length(q-depth*d),depth,s);
-}
-
-// Two ribbons of native copper weave through one another. Each ribbon
-// spans Y with a piecewise linear depth. Intersect that depth first,
-// then evaluate both continuous, torn selvages at the hit, not the knots.
-vec3 copper_braid(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
-                  float h,float seed,float pixel) {
-    mat3 m=transpose(pocket_frame());
-    vec3 p=m*origin;
-    vec3 d=m*ray;
-    float beat=TIME*0.52+phase;
-    float count=6.9+seed*3.1;
-    float sweep=0.31*TIME+seed*6.28;
-    float da=count/12.0;
-    mat2 spin_step=mat2(vec2(cos(da),sin(da)),vec2(-sin(da),cos(da)));
-    vec2 turn=vec2(cos(sweep),sin(sweep));
-    float low=-0.76*h;
-    float dy=1.62*h/12.0;
-    float start=turn.y*0.057;
-    float front=128.0;
-    vec3 copper=vec3(0);
-    float strength=0.0;
-    float aa=clamp(pixel*0.67,0.0016,0.026);
-    for (int i=1;i<=12;i++) {
-        float s=float(i)/12.0;
-        turn=spin_step*turn;
-        float end=turn.y*(0.057+0.38*sin(3.141592*s));
-        for (int j=0;j<2;j++) {
-            float side=j==0 ? 1.0 : -1.0;
-            float depth=(end-start)*side/dy;
-            float denom=d.z-depth*d.y;
-            float t=(side*start-p.z+depth*(p.y-low))/(denom+(denom<0.0 ? -0.00001 : 0.00001));
-            if (t<=0.0 || t>=min(front,reach)) continue;
-            vec3 q=p+d*t;
-            float u=(q.y-low)/dy;
-            if (u<0.0 || u>1.0) continue;
-            float along=(float(i)-1.0+u)/12.0;
-            float rise=sin(3.141592*along);
-            float phi=sweep+count*along;
-            float bend=0.077*sin(beat-5.0*along)+0.039*cos(13.0*along+phase);
-            float center=0.21*(along-0.5)+bend+side*cos(phi)*(0.042+0.487*rise);
-            float x=q.x-center;
-            float r=(0.021+0.119*rise)*(0.63+0.33*abs(sin(phi+0.53)))*(j==0 ? 1.0 : 0.69);
-            if (abs(x)>1.65*r+aa) continue;
-            vec4 fleck=textureLod(jardin,vec2(x*1.76,along*0.86)+vec2(seed,side*0.27),1.22);
-            float ratio=x/r+0.46*(fleck.b-0.49)+0.091*sin(32.0*along+phi);
-            float track=abs(ratio-0.28);
-            float hair=1.0-smoothstep(0.019,0.23+aa/r,abs(ratio-1.21));
-            float torn=0.34+0.67*smoothstep(0.12,0.54,fleck.b+0.43*fleck.a);
-            float cover=1.0-smoothstep(0.52-aa/r,0.78+aa/r,abs(ratio));
-            if (cover+hair<0.025) continue;
-            float lip=1.0-smoothstep(0.016,0.14+aa/r,track);
-            float wave=pow(0.5+0.5*cos(17.0*along-beat*2.6+side),6.0);
-            float fire=smoothstep(0.11,0.94,abs(denom)*0.67+0.35*wave);
-            vec3 metal=mix(vec3(0.36,0.058,0.014),vec3(1.48,0.54,0.124),fire);
-            metal*=0.30+0.34*fleck.b+1.17*fleck.a+0.39*wave;
-            metal+=vec3(1.31,0.75,0.28)*(lip+0.29*hair)*(0.16+0.53*fire+wave);
-            copper=metal*exp2(-dye*t*0.31);
-            strength=clamp(cover+hair*0.81,0.0,1.0)*torn*segment(t,reach);
-            strength*=smoothstep(0.0,0.16,min(along,1.0-along));
-            front=t;
-        }
-        low+=dy;
-        start=end;
-    }
-    return mix(body,copper,strength);
-}
-
 // The displaced lamellae of a hanging well of malachite. A copper
 // wave leaves the deepest one, runs up all four and vanishes at the lip.
 vec3 stone_tide(vec3 body,vec3 origin,vec3 ray,float reach,vec3 dye,
@@ -284,41 +206,19 @@ vec3 phantom_prism(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 dye,float se
     return mix(body,pair.rgb,pair.a);
 }
 
-uniform vec4 needles_a[14];
-uniform vec4 needles_b[14];
-
-vec3 rutile_spray(vec3 body,vec3 p,vec3 d,float reach,vec3 dye,float pixel) {
-    float aa=clamp(pixel*0.78,0.0014,0.054);
-    float front=128.0;
-    vec3 metal=vec3(0.0);
-    float amount=0.0;
-    for (int i=0;i<14;i++) {
-        vec4 a=needles_a[i];
-        if (a.w<=0.0) break;
-        vec4 b=needles_b[i];
-        vec3 hit=fibre_hit(p,d,a.xyz,b.xyz);
-        if (hit.y<=0.0 || hit.y>=min(front,reach) || hit.x>a.w+aa) continue;
-        float coverage=1.0-smoothstep(max(0.0,a.w-aa),a.w+aa,hit.x);
-        vec3 axis=normalize(b.xyz-a.xyz);
-        vec3 sheen=normalize(cross(axis,d)+vec3(1e-6));
-        vec3 key=transpose(frame)*vec3(-0.76,0.34,0.55);
-        float glint=0.37+1.07*abs(dot(key,sheen));
-        float hot=pow(0.5+0.5*cos(14.0*hit.z+b.w*23.4-dot(sheen,key)*4.0),5.0);
-        metal=mix(vec3(0.29,0.083,0.013),vec3(1.28,0.57,0.14),b.w)*glint+hot*vec3(0.64,0.61,0.38);
-        metal*=exp2(-dye*hit.y*0.32)*(0.59+0.41*hot);
-        amount=coverage*segment(hit.y,reach)*min(1.0,1.51*a.w/aa);
-        front=hit.y;
-    }
-    return mix(body,metal,amount);
-}
+#include "res://shaders/astra/common/loom.gdshaderinc"
+#include "res://shaders/astra/common/rutile.gdshaderinc"
 
 vec3 garden_gene(vec3 body,vec3 p,vec3 ray,float reach,float h,vec3 dye,float seed,float pixel,float lod) {
     if (heart==1) return trapiche(body,p,ray,reach,dye,h,seed,lod);
-    if (heart==2) return copper_braid(body,p,ray,reach,dye,h,seed,pixel);
+    vec3 start=p+vec3(0,h,0);
+    if (heart==2) {
+        vec4 wire=loom(start,ray,reach,pixel,frame,dye*0.31,TIME);
+        return mix(body,wire.rgb,wire.a);
+    }
     if (heart==3) return stone_tide(body,p,ray,reach,dye,h,seed,lod);
     if (heart==4) return captive_dawn(body,p,ray,reach,dye,h,seed,lod);
     if (heart==5) return phantom_prism(body,p,ray,reach,h,dye,seed,lod);
-    vec3 start=p+vec3(0,h,0);
     if (heart==6) {
         vec4 tree=dendrite(start,ray,reach,beryl_side,h*2.0,pixel);
         return mix(body,tree.rgb*exp2(-dye*min(0.17,0.25*reach)),tree.a);
@@ -328,6 +228,9 @@ vec3 garden_gene(vec3 body,vec3 p,vec3 ray,float reach,float h,vec3 dye,float se
                            start,ray,reach,beryl_side,seed,true,lod);
         return mix(body,iris.rgb*exp2(-dye*min(0.135,0.23*reach)),iris.a);
     }
-    if (heart==8) return rutile_spray(body,p,ray,reach,dye,pixel);
+    if (heart==8) {
+        vec4 thread=rutile(start,ray,reach,pixel,frame,0.36);
+        return mix(body,thread.rgb*exp2(-dye*min(0.17,0.25*reach)),thread.a);
+    }
     return body;
 }

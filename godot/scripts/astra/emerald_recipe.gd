@@ -6,6 +6,8 @@ const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const Loom := preload("res://scripts/astra/common/loom.gd")
+const Rutile := preload("res://scripts/astra/common/rutile.gd")
 const Iris := preload("res://scripts/astra/common/iris_veil.gd")
 const Tufts := preload("res://scripts/astra/common/tufts.gd")
 
@@ -15,17 +17,17 @@ const FORM_KEY := ["","","","","",Atypical.KEY,"","scepter","floater"]
 const PALETTE := ["emerald_taiga","emerald_fir","emerald_meadow","emerald_velvet"]
 const MATRIX := ["mica_schist","phlogopite_schist","calcite_shale"]
 # Indices are also used by the optical shader. One clear window per leading beryl.
-const INTERIOR := ["","trapiche","emerald_braid","emerald_tide","emerald_dawn",
-        "phantom",Dendrite.KEY,Iris.KEY,"rutile","enhydro","anomaly"]
+const INTERIOR := ["","trapiche",Loom.KEY,"emerald_tide","emerald_dawn",
+        "phantom",Dendrite.KEY,Iris.KEY,Rutile.KEY,"enhydro","anomaly"]
 const LABEL := {
     "emerald_taiga":"Taiga green", "emerald_fir":"Blue fir",
     "emerald_meadow":"Chrome meadow", "emerald_velvet":"Velvet chrome",
     "trapiche":"Trapiche star",
-    "emerald_braid":"Copper braid", "emerald_tide":"Stone tide", "emerald_dawn":"Captive dawn",
+    Loom.KEY:Loom.LABEL, "emerald_tide":"Stone tide", "emerald_dawn":"Captive dawn",
     "emerald_mica":"Mica books", "calcite":"Calcite", "pyrite":"Pyrite",
     "atypical":Atypical.LABEL, "scepter":"Scepter", "floater":"Floater",
     "phantom":"Phantom", "inkspots":Dendrite.LABEL, "iris_veil":Iris.LABEL,
-    "rutile":"Rutile", "enhydro":"Enhydro", "anomaly":"Anomaly", "zoned":"Zoned",
+    Rutile.KEY:Rutile.LABEL, "enhydro":"Enhydro", "anomaly":"Anomaly", "zoned":"Zoned",
     "irid":"Rainbow film", "druzy":"Druzy coat",
     "silver":"Silver", "sprout":"Living druse", "coral":"Coral", "bubbles":"Bubbles",
     "tufts":Tufts.LABEL
@@ -99,6 +101,7 @@ func _init(seed_v: int, guests: Dictionary) -> void:
     elif not heart and (form==Form.SECTION or retired) and stream(sd,0x934ae2).randf()<0.73:
         form=Form.SECTION
         heart=1
+    if heart==2 and stream(sd,0x71be23).randf()>=0.67: heart=0
     if heart==10 and stream(sd,0x430eb).randf()>=0.70: heart=0
     _add(FORM_KEY[form])
     _add(INTERIOR[heart])
