@@ -3,7 +3,7 @@ extends RefCounted
 ## looks behind facets is this file's (and shaders/gem_carve.gdshader's) business.
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
-const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine"]
+const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands"]
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
 # Local XY lies under the table, Z points out through it.
@@ -32,10 +32,10 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	var window := false
 	for k in KEYS:
 		if k in keys and k not in ["horsetail", "rutile"]:
-			if k not in ["irid", "zoned", "ametrine"]: window = true
+			if k not in ["irid", "zoned", "ametrine", "bands"]: window = true
 			defines += "#define GEM_" + k.to_upper() + "\n"
 	if defines.is_empty(): return
-	if keys.has_any(["zoned", "ametrine"]): defines += "#define GEM_COLOUR\n"
+	if "zoned" in keys or "ametrine" in keys or "bands" in keys: defines += "#define GEM_COLOUR\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -55,6 +55,21 @@ const ZONES := {
 	"quartz": [Vector3(1.47, 1.81, 2.1), Vector3(0.68, 0.94, 0.14)],
 }
 
+# First draws of fluorite._arrange. Keep the late overgrowth and the
+# blue/plum variant even when only the badge and seed survived the cut.
+static func _bands(mat: ShaderMaterial, sd: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd ^ 0x5bc47f8e
+	var hand := -1.0 if rng.randf() < 0.5 else 1.0
+	var tone := rng.randf()
+	var shade := rng.randf()
+	rng.seed = sd ^ 0x1cb7ca42
+	rng.randf()
+	var chance := rng.randf()
+	if chance < 0.64 or chance >= 0.76: chance = 0.70
+	var bands: Dictionary = load("res://scripts/astra/fluorite.gd").band_palette(chance, tone, shade, hand)
+	for key: String in bands: mat.set_shader_parameter("band_" + key, bands[key])
+
 static func _film_angle(sd: int) -> float:
 	return fmod(float(sd) * 2.39996, TAU)
 
@@ -65,6 +80,7 @@ static func _film_angle(sd: int) -> float:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String) -> void:
 	_specialise(mat, keys)
+	if "bands" in keys: _bands(mat, seed_v)
 	if "zoned" in keys:
 		var zones: Array = ZONES.get(sid, ZONES.quartz)
 		mat.set_shader_parameter("smoke_band", zones[0])

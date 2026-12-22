@@ -159,6 +159,9 @@ vec3 returned_light(vec3 dir, vec3 origin) {
 // the others escaped. Attenuation follows the length inside each zone.
 float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band) {
 	vec3 ray = refract(incident,n,1.0/index);
+#ifdef GEM_COLOUR
+	vec3 entrance = pigment(p);
+#endif
 	float energy = 1.0;
 	float sum = 0.0;
 	float f0 = (index-1.0)/(index+1.0);
@@ -168,6 +171,9 @@ float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band)
 		int hit = next_face(p,ray,travel);
 		if (hit < 0) break;
 		vec3 dye = pigment(p + ray * (travel*0.5));
+#ifdef GEM_COLOUR
+		dye = mix(entrance,dye,b==0 ? 0.48 : 0.2);
+#endif
 		float ink = max(0.017,dot(dye,band));
 		energy *= pow(ink,0.308*travel);
 		p += ray * travel;

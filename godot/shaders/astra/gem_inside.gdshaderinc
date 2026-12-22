@@ -70,6 +70,13 @@ uniform vec3 smoke_band;
 uniform vec3 tip_band;
 #endif
 
+#ifdef GEM_BANDS
+uniform vec4 band_strata;
+uniform vec3 band_rim;
+uniform vec3 band_water;
+uniform vec3 band_pearl;
+#endif
+
 #ifdef GEM_COLOUR
 // Both the entry window and the midpoints of the spectral paths sample
 // the same deposit. Internal reflections carry colour across the border.
@@ -77,15 +84,26 @@ vec3 strata_colour(vec3 p) {
 	float k = fract(seed);
 	float y = p.y+(0.75-1.42*k)*p.x+0.29*p.z;
 	vec3 dye = body;
+#ifdef GEM_BANDS
+	float u = p.x+0.29*p.z;
+	float level = p.y+dot(p.xz,band_strata.xy)+0.107*sin(4.16*u+band_strata.w*TAU)
+		+0.058*sin(2.94*p.z+6.27*u);
+	float width = band_strata.z;
+	float seam = smoothstep(-width-0.05,-width+0.05,level);
+	float end = smoothstep(width-0.05,width+0.05,level);
+	end *= 0.65+0.35*smoothstep(0.009,0.055,abs(level-width-0.16));
+	dye = mix(mix(band_water,band_pearl,seam),band_rim,end);
+#endif
 #ifdef GEM_AMETRINE
 	float gold = 1.0-smoothstep(-0.15,0.07,y);
-	dye = mix(vec3(0.35,0.072,0.76),vec3(1.0,0.51,0.086),gold);
+	dye = mix(vec3(0.28,0.054,0.78),vec3(1.0,0.63,0.043),gold);
 #endif
 #ifdef GEM_ZONED
 	vec3 depth = vec3(0.0);
 	float milk = growth_zones(0.5+0.54*y,0.5,k,smoke_band,tip_band,depth);
-	dye = mix(dye,mix(dye,vec3(0.69,0.77,0.93),0.64),milk);
-	dye = min(vec3(1.0),dye*exp2(-depth*1.35));
+	dye = mix(dye,vec3(0.83,0.89,0.97),0.64*milk);
+		float line = 1.0-smoothstep(0.009,0.038,abs(y+0.14+0.16*(k-0.5)));
+	dye = min(vec3(1.0),dye*exp2(-depth*1.15)+line*vec3(0.19,0.17,0.24));
 #endif
 	return dye;
 }
