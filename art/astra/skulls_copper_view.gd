@@ -43,6 +43,10 @@ func run() -> void:
         var zoom := float(spec[5]) if spec.size()>5 else 1.0
         var start := Time.get_ticks_usec()
         var obj := Skull.build(sd,opts)
+        if not obj:
+            push_error("Could not build "+job)
+            quit(1)
+            return
         if job.begins_with("+"): bridge.grow_rolled(obj,sd)
         var ms := (Time.get_ticks_usec()-start)*0.001
         obj.set_meta("astra_frame",true)
