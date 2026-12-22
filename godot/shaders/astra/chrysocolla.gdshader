@@ -11,6 +11,7 @@ uniform vec2 joint;
 uniform float phase;
 uniform float wear;
 uniform int palette;
+uniform vec4 accessory;
 
 varying vec3 site;
 varying flat vec4 spin;
@@ -120,6 +121,10 @@ void fragment() {
     vec3 detail = frame*vec3(grad,-0.68*grad.x+0.47*grad.y);
     vec3 n = normalize(NORMAL+(detail-NORMAL*dot(NORMAL,detail))*(1.0-0.51*glass));
     float ao = clamp(0.13+0.96*COLOR.r,0.0,1.0);
+    if (accessory.w>0.0) {
+        float radius = length(site-accessory.xyz)/accessory.w;
+        ao *= 0.32+0.68*smoothstep(0.36,1.47,radius+0.17*(stain.r-0.5));
+    }
     ao *= 0.29+0.71*smoothstep(0.0,0.167,UV.x*level);
     // Dry unmineralised crust is opaque. Only silica has a transmitted path.
     if (palette==2 && glass>0.25 && UV.x>0.023) {

@@ -12,6 +12,7 @@ uniform vec2 joint;
 uniform float phase;
 uniform int lithology;
 uniform vec3 oxide_root;
+uniform vec4 accessory;
 #include "res://shaders/astra/common/limonite_rock.gdshaderinc"
 
 varying vec3 site;
@@ -85,6 +86,10 @@ void fragment() {
         stain_rock(0.025+0.18*stain,1.0-iron,film,vein.a,scan,fine.b-0.4,recess,
                 1.0-ao,iron+rust,rust_host,ao);
         host = mix(host,rust_host*(0.47+1.62*light+0.25*grain.y),min(1.0,film+0.29*recess));
+    }
+    if (accessory.w>0.0) {
+        float radius = length(site-accessory.xyz)/accessory.w;
+        ao *= 0.27+0.73*smoothstep(0.33,1.53,radius+0.21*(vein.r-0.5));
     }
     ALBEDO = host*ao*0.83;
     ROUGHNESS = 0.93-0.131*lamina-0.066*quartz;

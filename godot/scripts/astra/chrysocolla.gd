@@ -7,6 +7,7 @@ const Bed := preload("res://scripts/astra/chrysocolla_bed.gd")
 const Sites := preload("res://scripts/astra/chrysocolla_sites.gd")
 const Lens := preload("res://scripts/astra/chrysocolla_lens.gd")
 const Coats := preload("res://scripts/astra/chrysocolla_coats.gd")
+const Companion := preload("res://scripts/astra/chrysocolla_companion.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
@@ -34,8 +35,9 @@ static func traits(seed_v: int) -> Dictionary:
     elif i==5: chips["chrysocolla_spindle"] = "Mistress' spindle"
     chips[COLORS[palette]] = NAMES[palette]
     var effect := Lens.choose(seed_v,palette,chips)
-    Coats.choose(seed_v,chips,ENABLE_QUARTZ)
-    return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect}
+    var neighbour := Companion.choose(seed_v,chips,ENABLE_QUARTZ)
+    Coats.choose(seed_v,chips,ENABLE_QUARTZ and neighbour!="quartz")
+    return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect,companion=neighbour}
 
 static func genes(seed_v: int) -> Dictionary:
     return traits(seed_v).chips
@@ -78,11 +80,16 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         targets[Lens.KEYS[1]] = [bed.frame*bed.peak,"ore",0.23]
     var host_v := bed.rock.volume()
     var ore_v := bed.blue.volume()
-    ore_v += Coats.add(root,seed_v,plan.chips,sites,host,avoid,targets)
+    var extra := 0.0
+    if not plan.companion.is_empty():
+        var cluster := Companion.new(seed_v,sites,avoid,plan.companion)
+        extra = cluster.add(root,plan.companion,host,mat,targets)
+    var grains := Coats.add(root,seed_v,plan.chips,sites,host,avoid,targets)
     var bounds := (root.get_child(0) as MeshInstance3D).get_aabb()
     for part in root.get_children():
         if part is MeshInstance3D: bounds = bounds.merge(part.get_aabb())
-    root.set_meta("mass",{rock=host_v,min=ore_v,span=bounds.get_longest_axis_size(),units=host_v*2.7+ore_v*2.2})
+    var units := host_v*2.7+ore_v*2.2+(extra+grains)*2.65
+    root.set_meta("mass",{rock=host_v,min=ore_v+extra+grains,span=bounds.get_longest_axis_size(),units=units})
     var grown := sites.labels(plan.chips,targets)
     sites.publish(root,bounds)
     root.set_meta("astra_genes",plan.chips)
