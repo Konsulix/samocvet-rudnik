@@ -138,6 +138,17 @@ void fragment() {
     float wear = 0.56*COLOR.r+0.44*surface.x;
     float ridge = kind>7.5 ? smoothstep(0.784,0.983,UV.x) : 0.;
     wear *= 1.-0.78*ridge;
+    // Broad stretches of exposed metal carry a single reflection. Keep
+    // the fine pitting on weathered shoulders and in the old crust.
+    float clean = 0.;
+    if (!cut) {
+        float bank = texture(etch,q*0.143).b;
+        float stain = 0.52*bank+0.24*cloud.b+0.24*wear+0.22*(surface.y-0.5);
+        clean = 1.-smoothstep(0.42,0.69,stain+(variety==0 ? 0. : 0.081));
+        pits *= 1.-0.93*clean;
+        slope *= 1.-0.81*clean;
+        wear *= 1.-0.51*clean;
+    }
     float rough = clamp(0.038+0.44*wear+0.37*pits+0.13*(cloud.b-0.5),0.07,0.89);
     float scuff = max(COLOR.a,polished_high*(0.39+0.21*grain.b));
     float scratch = 0.;
@@ -181,7 +192,7 @@ void fragment() {
     vec3 grating = (dFdx(VERTEX)*dFdx(UV.x)+dFdy(VERTEX)*dFdy(UV.x))*64.;
     grating /= max(0.001,length(grating));
     vec3 n = normalize(NORMAL+into_view*slope*(0.022+0.167*wear+0.199*pits)
-        +0.033*resolve*grating*sin(6.28318*etching+1.6*grain.b));
+        +0.033*(1.-0.61*clean)*resolve*grating*sin(6.28318*etching+1.6*grain.b));
     vec3 r = reflect(-VIEW,n);
     float cosine = clamp(dot(VIEW,n),0.,1.);
     float grazing = pow(1.-cosine,5.);
@@ -203,6 +214,7 @@ void fragment() {
     if (kind>6.5 && kind<7.5) bite+=0.082;
     bite -= ridge*0.28+0.071*(1.-smoothstep(0.037,0.29,surface.x));
     if (kind>3.5 && kind<4.5) bite+=0.028-0.09*polished_high;
+    bite -= clean*(0.25-0.12*cavity);
     float seam = 1.;
     if (cut) {
         bite = 0.282+0.34*(cloud.b-0.5)+0.25*(grain.b-0.5)+0.307*COLOR.r;
@@ -238,6 +250,9 @@ void fragment() {
     vec3 copper = mix(vec3(0.926,0.326,0.211),vec3(0.475,0.103,0.073),tarnish);
     if (variety==2) copper = mix(copper,vec3(0.446,0.056,0.047),0.17+0.29*tarnish);
     copper = mix(copper,vec3(0.986,0.401,0.268),scuff*0.87);
+    if (!cut) {
+        copper *= mix(vec3(1.,1.24,1.08),vec3(1.035,1.43,1.23),clean);
+    }
     vec3 f = mix(copper,vec3(1.,0.906,0.84),0.78*grazing);
     vec3 metal = f*incident;
     metal += vec3(0.042,0.018,0.012)*(0.61+0.48*n.y);
