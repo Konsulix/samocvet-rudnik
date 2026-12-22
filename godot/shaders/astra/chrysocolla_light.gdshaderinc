@@ -78,6 +78,8 @@ vec2 stars(vec2 uv) {
 vec3 night(vec3 light,vec3 p,vec3 d,float reach,float pixel,float time) {
     if (abs(d.z)<0.12) return light;
     mat3 turn = frame*lens;
+    vec3 axial = transpose(turn)*vec3(0.0,0.0,-1.0);
+    vec2 ray = mix(0.65*axial.xy,d.xy,0.18)/max(0.58,abs(axial.z));
     vec3 glow = vec3(0.0);
     float cover = 0.0;
     for (int i=0;i<3;i++) {
@@ -93,15 +95,28 @@ vec3 night(vec3 light,vec3 p,vec3 d,float reach,float pixel,float time) {
         float curtain = smoothstep(-0.54,0.08,sill+strand*0.32)*exp2(-abs(sill-0.06)*5.5);
         vec3 aurora = mix(vec3(0.007,0.025,0.23),vec3(0.068,0.69,0.51),strand*strand);
         glow += aurora*(0.24+1.38*strand)*curtain*fade;
-        // Specks at unequal depths, small enough to disappear into milk.
-        vec2 cell = (uv-vec2(0.13*k,(0.046+0.037*k)*time))*(7.4+3.3*k);
-        vec2 dice = stars(floor(cell)+phase);
-        vec2 delta = fract(cell)-0.18-0.64*dice;
-        float r = length(delta);
-        float w = clamp(0.108*pow(dice.y,2.0)+0.028+pixel*3.0,0.023,0.21);
-        float speck = 1.0-smoothstep(w*0.34,w,r);
-        speck *= smoothstep(0.36,0.86,dice.x);
-        glow += vec3(1.36,0.84,0.28)*speck*(1.8+1.26*dice.y)*fade;
+        // Keep the horizon level, but anchor the lights in the pocket's
+        // own frame. Only a ray that crossed this cloud inside the stone
+        // can see the virtual sky behind it. The far layers turn slower.
+        float distance_back = 0.53+0.69*k;
+        vec2 far_uv = q.xy + distance_back*ray;
+        far_uv.y -= time*(0.041-0.011*k);
+        float freq = 5.7+1.3*k;
+        vec2 cell = (far_uv+0.27*k)*freq;
+        vec2 dice = stars(floor(cell)+phase+13.0*k);
+        vec2 delta = fract(cell)-0.21-0.58*dice;
+        float r2 = dot(delta,delta);
+        // Keep subpixel stars faint as the view shrinks. Do not inflate
+        // all of them to the same white disk at card resolution.
+        float radius = 0.022+0.036*dice.y*dice.y;
+        float blur = min(0.13,pixel*freq*0.49);
+        float variance = radius*radius+blur*blur;
+        float point = exp2(-r2/variance)*radius*radius/variance;
+        float halo = 0.036*exp2(-r2/(variance*6.0));
+        float twinkle = 0.77+0.23*sin(1.7*time+31.0*dice.x);
+        float mist = exp2(-0.74*t-0.27*k-1.6*curtain*strand);
+        vec3 hue = mix(vec3(0.27,0.69,1.0),vec3(1.0,0.69,0.31),dice.y);
+        glow += hue*(point+halo)*twinkle*mist*fade*5.2*smoothstep(0.18,0.73,dice.x);
         cover = max(cover,fade);
     }
     return mix(light,vec3(0.001,0.006,0.047)+0.053*light,cover*0.988)+glow;
