@@ -112,7 +112,7 @@ static func _mass(root: Node3D, rock: Batch, body: Batch) -> void:
     var bounds := AABB()
     for part in root.get_children():
         if part is MeshInstance3D:
-            var box: AABB = part.get_aabb()
+            var box: AABB = part.transform*part.get_aabb()
             bounds = bounds.merge(box) if bounds.has_volume() else box
     var volume := body.volume()
     root.set_meta("mass",{rock=rock.volume()*1.47,min=volume,units=volume,span=bounds.get_longest_axis_size()})

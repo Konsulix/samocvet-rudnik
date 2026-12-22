@@ -17,9 +17,7 @@ static func fit(root: Node3D, faces: PackedVector3Array, size: float) -> void:
     root.get_child(0).scale=Vector3.ONE*(size*0.99/radius)
     root.set_meta("companion_faces",faces)
 
-func _init(key: String, sd: int, size: float, frame: Transform3D) -> void:
-    # Resolve at build time because several species host one another.
-    var builder := load("res://scripts/astra/"+key+".gd") as GDScript
+func _init(builder: GDScript, sd: int, size: float, frame: Transform3D) -> void:
     var piece: Node3D=builder.companion_piece(sd,size)
     var part := piece.get_child(0) as MeshInstance3D
     mesh=part.mesh
