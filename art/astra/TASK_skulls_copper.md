@@ -25,17 +25,16 @@ What the owner expects:
   candy gloss.
 - Aquamarine and emerald — clear beryl, the bone seen through it.
 - The crown, the sockets and the teeth of every new mineral must read as clearly as with the nine.
-- Juicy, not a toy: real in material and light. Each mineral may bring 1–2 own skull genes (real or fantasy; mark
-  them; shares ≤ ~10%) — what that mineral does to a skull that no other can.
+- Juicy, not a toy: real in material and light.
 
-## Gene rules (the owner's decisions, `docs/astra-playbook.md` §3)
-- Common genes only through the shared modules (`godot/scripts/astra/common/` — `rutile`, `loom`, `rainbow`, …),
-  one name for the player. Copper Mountain's common fantasy genes keep their names (Malachite mirage, Keeper's loom,
-  Living tide, Hidden horizon) if you bring them to the skull.
-- Opaque minerals and metals (malachite, chrysocolla, native copper, azurite where it is opaque, cuprite where it is
-  opaque) have **no Anomaly and no genes inside a crystal** (phantom, enhydro, zones in glass, dendrite).
-- Colours of all seven Copper Mountain species are shades: no chip, no price, key in root metadata only.
-- A layout is never a chip (the owner already struck Open suture, Plume, Twin spires, Aureole and the like).
+## No new genes (the owner's decision)
+The skull already has enough genes of its own. This task is **only the mineral on the bone**: crystals, kidneys,
+crusts, flowstone, the copper tree, sheets — and how they are laid out over each scan. **Add no genes at all**: no
+fantasy genes (Malachite mirage, Living tide, Keeper's loom, Hidden horizon or the like), no own skull genes of the
+mineral, no inner or common genes (no rutile, phantom, enhydro, anomaly, rainbow film…). For the seven new minerals the
+gene and chip fields in `MINERALS` stay empty, as for amethyst and garnet. Colours are shades: no chip, key in root
+metadata only. A layout is never a chip. The skull keeps its own genes as they are: bone kind, feathers, life,
+Bite down (and King / Prince, which another session is adding).
 
 ## What must not move
 - The nine Old Adit minerals, the 17 scans, feathers, bone kinds and their shares on the same seeds stay exactly as
@@ -54,9 +53,10 @@ What the owner expects:
 - `art/astra/skulls_copper_close.png`: close-ups of crown, sockets and teeth for each mineral; malachite, chrysocolla
   and copper larger.
 - `art/astra/skulls_copper_old.png`: before/after on five old seeds (old minerals) — they must look the same.
-- `art/astra/skulls_copper_genes.png`: each own skull gene, 2 seeds each; one mineral in the four conditions;
-  2 with life on rock.
-- Report: per mineral — how it grows from bone, its genes with shares over 2000 seeds (`genes()`), what is weak;
+- `art/astra/skulls_copper_states.png`: one mineral in the four conditions; 2 with life on rock; a feathered and a
+  metal-bone skull with a new mineral.
+- Report: per mineral — how it grows from bone, its layouts, what is weak; a check over 2000 seeds that the new
+  minerals add no gene keys;
   a check that old seeds roll the same mineral and look the same.
 - `astra_time.gd` on human, alligator and mouflon wrappers for every new mineral, seeds 1–12, no errors; worst build
   < 1 s, < 200k triangles with life.
