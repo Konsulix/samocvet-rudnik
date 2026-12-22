@@ -6,7 +6,7 @@ static func close() -> void:
     Ov.close()
 
 static func show_card(sd: int, integ: int) -> void:
-    var st := Stones.roll(sd,0,0.8,1)
+    var st := Stones.roll(sd,Save.area(),0.8,1)
     st.sid = "chrysocolla"
     st.astra = "chrysocolla"
     st.astra_seed = sd

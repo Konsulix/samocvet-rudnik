@@ -13,7 +13,7 @@ const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const COLORS := ["chrysocolla_sky","chrysocolla_taiga","chrysocolla_silica"]
 const NAMES := ["Ural sky","Taiga water","Gem silica"]
-const FORMS := ["lobes","seam","pocket","scarp","pipes","spindle"]
+const FORMS := ["lobes","seam","pocket","scarp","pipes","spindle","breccia"]
 const ROCKS := ["hornfels","tuff","ironstone"]
 const ENABLE_QUARTZ := true
 const ENABLE_CUPRITE := true
@@ -37,6 +37,10 @@ static func traits(seed_v: int) -> Dictionary:
     elif i==5: chips["chrysocolla_spindle"] = "Mistress' spindle"
     chips[COLORS[palette]] = NAMES[palette]
     var effect := Lens.choose(seed_v,palette,chips)
+    if (u>=0.187 and u<0.24) or (u>=0.78 and u<0.861):
+        # A broad matrix already restricts the available window. Keep
+        # one unbroken slab of silica there for the optical inclusions.
+        if palette!=2 or effect==0 or rock_share(seed_v).kind!="wide": i = 6
     var neighbour := Companion.choose(seed_v,chips,ENABLE_QUARTZ,ENABLE_CUPRITE,ENABLE_MALACHITE)
     Coats.choose(seed_v,chips,ENABLE_QUARTZ and neighbour!="quartz")
     return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect,companion=neighbour}

@@ -117,6 +117,11 @@ func _attitude() -> void:
             pitch = _f(0.38,0.67)
             roll *= 1.51
             span = Vector2(_f(0.92,1.14),_f(0.88,1.05))
+        "breccia":
+            pitch = _f(0.22,0.58)
+            roll = _f(-1.3,1.3)
+            thickness *= 0.79
+            span = Vector2(_f(0.88,1.24),_f(0.71,0.97))
         "scarp":
             span = Vector2(_f(0.83,1.16),_f(0.69,0.87))
             pitch = _f(0.83,1.15)
@@ -158,6 +163,16 @@ func _chart() -> void:
     var cleft := _f(-0.27,0.26)
     var dip := _f(-0.19,0.14)
     var clip := _f(0.23,0.55)
+    var blocks := PackedVector2Array()
+    var planes_z := PackedVector3Array()
+    if shape=="breccia":
+        # Jostled fragments before copper-bearing water filled the gaps.
+        # Local tilts differ from the large faults crossing the block.
+        var spacing := _f(0.41,0.66)
+        for j in range(-2,3):
+            for i in range(-2,3):
+                blocks.append(Vector2(i+_f(-0.49,0.49),j+_f(-0.48,0.48))*spacing)
+                planes_z.append(Vector3(_f(-0.39,0.49),_f(-0.35,0.34),_f(-0.031,0.11)))
     relief.resize(nx*ny)
     for row in ny:
         for col in nx:
@@ -194,6 +209,31 @@ func _chart() -> void:
             var r := p.length()
             var s := 0.0
             match shape:
+                "breccia":
+                    var q2 := p+Vector2(0.036*a,0.027*b)
+                    var first := INF
+                    var next := INF
+                    var near_id := 0
+                    var far_id := 0
+                    for j in blocks.size():
+                        var d := q2.distance_squared_to(blocks[j])
+                        if d<first:
+                            next = first
+                            far_id = near_id
+                            first = d
+                            near_id = j
+                        elif d<next:
+                            next = d
+                            far_id = j
+                    var gap := (next-first)/(2.0*maxf(0.01,blocks[near_id].distance_to(blocks[far_id])))
+                    var sheet := p.y+slope*p.x+0.12*sin(3.21*p.x+phase)+0.091*a
+                    var channel := absf(sheet)-0.073-0.085*a
+                    s = -minf(gap,channel)+0.037*b-0.049*absf(sheet)+0.082*maxf(0.0,1.0-2.7*r)
+                    var fault := q2-blocks[near_id]
+                    var z := planes_z[near_id]
+                    var lift := z.x*fault.x+z.y*fault.y+z.z
+                    h += lerpf(-0.106,lift,smoothstep(0.0,0.058,gap))
+                    h += 0.13*absf(sheet)-0.08
                 "seam":
                     var path := p.y-0.17*p.x+0.133*sin(3.9*p.x+phase)
                     var branch := 1.62*absf(p.y+0.56*p.x+0.22)+0.19+0.22*p.x*hand
@@ -318,6 +358,15 @@ func _relief() -> void:
         score[i] = seed_h
         var f := smoothstep(-0.063,0.207,seed_h)
         match shape:
+            "breccia":
+                var middle := 0.5+0.5*cos(p.x*3.4+phase)
+                var island := smoothstep(0.011,0.141,seed_h)
+                var cap := 0.111+0.185*island+0.095*middle+0.29*h
+                var cover := cap+0.08*p.x*hand-0.13*p.y-ground[i].z
+                var front := 0.15+0.74*h+0.087*a+0.044*b+0.14*island
+                cut = smoothstep(0.002,0.094,front-cover)
+                depth = maxf(0.085,minf(front,cover))*(1.0+0.23*island)
+                f = smoothstep(-0.078,0.089,seed_h)
             "seam":
                 var edge := absf(p.y-0.17*p.x+0.133*sin(3.9*p.x+phase))
                 var plate := minf(0.47-0.62*edge+0.14*a,0.32-0.14*p.x*hand+0.043*b)
