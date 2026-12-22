@@ -164,6 +164,9 @@ static func _film(cut: String, sd: int, badge: String) -> Vector2:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
 	_specialise(mat, keys)
+	# The flat back of a rose lies 0.03 below the origin. Move the
+	# deposits up into the dome without moving the facet film or zones.
+	mat.set_shader_parameter("dome_lift", 0.247 if cut == "rose" else 0.0)
 	if "planet" in keys:
 		var label := String(keys.planet)
 		var index := Planet.NAMES.find(Planet.achievement_body(label))
@@ -188,7 +191,9 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 		for j in (3 if beryl else 1): rng.randf()
 		var hand := -1.0 if rng.randf() < 0.5 else 1.0
 		var copper := Vector3(1.54,0.177,0.075) if beryl else Vector3(1.23,0.222,0.062)
-		preload("res://scripts/astra/common/loom.gd").bind(mat,seed_v,Basis.IDENTITY,1.22,hand,pattern,
+		var height := 1.03 if "enhydro" in keys else 1.22
+		mat.set_shader_parameter("loom_base", 0.38 if "enhydro" in keys else 0.61)
+		preload("res://scripts/astra/common/loom.gd").bind(mat,seed_v,Basis.IDENTITY,height,hand,pattern,
 			{metal=copper, width=0.62, thick=0.49 if beryl else 0.38, depth=0.07})
 	if "trapiche" in keys:
 		var color := RandomNumberGenerator.new()
@@ -215,7 +220,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 			# rough, in units of 0.485 girdle radii. Keep the slit shallow.
 			water.shape([], 0.38, rng.randf(), tone, _hand(seed_v))
 			water.transverse_only = false
-			water.origin = Vector3(0, -0.16 if "phantom" in keys else (-0.64 if "keepers_loom" in keys else 0.02), 0.145)
+			water.origin = Vector3(0, -0.16 if "phantom" in keys else (-0.87 if "keepers_loom" in keys else 0.02), 0.145)
 			water.pocket = Basis(Vector3.BACK, (tone - 0.5) * 0.68) * Basis(Vector3.UP, 0.18)
 			water.basis = turn * FRAME
 			water.seal(mat)
@@ -269,7 +274,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 static func marks(keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, _sid: String) -> Dictionary:
 	var out := {}
 	if "enhydro" in keys:
-		out.enhydro = [[centre + turn * FRAME * Vector3(0.31, 0.01, 0.09) * size, turn * Vector3.UP]]
+		out.enhydro = [[centre + turn * FRAME * Vector3(0.21, -0.42 if "keepers_loom" in keys else 0.01, 0.09) * size, turn * Vector3.UP]]
 	if "irid" in keys:
 		var f := Vector2.from_angle(_film_angle(seed_v)) * 0.68
 		out.irid = [[centre + turn * FRAME * Vector3(f.x, f.y, 0.16) * size, turn * Vector3.UP]]

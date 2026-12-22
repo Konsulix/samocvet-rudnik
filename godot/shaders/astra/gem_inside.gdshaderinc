@@ -450,6 +450,7 @@ vec3 buried_cap(vec3 light, vec3 p, vec3 d, float reach, float visibility, float
 #endif
 
 #ifdef GEM_WINDOW
+uniform float dome_lift;
 #include "res://shaders/astra/gem_species.gdshaderinc"
 #endif
 
@@ -474,6 +475,9 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	float front = crown*smoothstep(0.66,0.92,-dot(incident,up));
 	vec3 tint = mix(vec3(1.0),dye,0.13);
 	mat3 frame = world*inner_axes;
+#ifdef GEM_WINDOW
+	vec3 bed = start-vec3(0,0,dome_lift);
+#endif
 #ifdef GEM_PHANTOM
 	float tilt = 0.34*(fract(seed)-0.5);
 	mat2 roll = mat2(vec2(cos(tilt),sin(tilt)),vec2(-sin(tilt),cos(tilt)));
@@ -483,7 +487,7 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	if (ghost_style==3 || ghost_style==0) {
 		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
 	}
-	if (ghost_style>=5) light = relic_walls(light,old,look,reach,visible);
+	if (ghost_style>=5) light = relic_walls(light,vec3(old.xy,bed.z-0.07),look,reach,visible);
 	else light = buried_cap(light,old,look,reach,visible,0.45,0.46);
 #endif
 #ifdef GEM_ANOMALY
@@ -493,12 +497,12 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	// anomaly. Recover the pavilion's luminance before dyeing it.
 	float value = dot(light,vec3(0.38,0.47,0.15));
 	vec3 eclipse_light = mix(light,vec3(value),0.31+0.6*eclipse_shift)*exp2((vec3(1.89)-density)*0.98);
-	vec3 core = eclipse(eclipse_light,start-vec3(0,0,0.055),dir,reach,1.01,
+	vec3 core = eclipse(eclipse_light,bed-vec3(0,0,0.055),dir,reach,1.01,
 		density*0.12,vec3(0.32,0.52,0.93),0.09,phase,fract(seed));
 	light = mix(light,core,transmission);
 #endif
 #ifdef GEM_CHLORITE
-	light = garden_shelves(light,start,dir,reach,transmission);
+	light = garden_shelves(light,bed,dir,reach,transmission);
 #endif
 #ifdef GEM_FIRE_PLUME
 	light = oxide_fan(light,start,dir,reach,frame,transmission);
@@ -514,49 +518,49 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	}
 #endif
 #ifdef GEM_TRAPICHE
-	light = trapiche_star(light,start,dir,reach,transmission);
+	light = trapiche_star(light,bed,dir,reach,transmission);
 #endif
 #ifdef GEM_SILK
-	light = cats_eye(light,start,dir,transpose(inner_axes)*(-incident),reach,transmission);
+	light = cats_eye(light,bed,dir,transpose(inner_axes)*(-incident),reach,transmission);
 #endif
 #ifdef GEM_HIDDEN_HORIZON
-	light = evening_banks(light,start,dir,reach,frame,transmission);
+	light = evening_banks(light,bed,dir,reach,frame,transmission);
 #endif
 #ifdef GEM_KEEPERS_LOOM
-	vec4 thread = loom(start+vec3(0,0.61,0),dir,reach,max(0.001,0.52*length(fwidth(start))),frame,vec3(0.12),TIME);
+	vec4 thread = loom(bed+vec3(0,loom_base,0),dir,reach,max(0.001,0.52*length(fwidth(bed))),frame,vec3(0.12),TIME);
 	light = mix(light,lit_metal(light,thread.rgb,front,0.16),thread.a*transmission);
 #endif
 #ifdef GEM_MOON_TIDE
-	light = moon_tide(light,start,dir,reach,transmission);
+	light = moon_tide(light,bed,dir,reach,transmission);
 #endif
 #ifdef GEM_AQUAMARINE_INLAND_TIDE
-	light = inland_sea(light,start,dir,reach,frame,transmission);
+	light = inland_sea(light,bed,dir,reach,frame,transmission);
 #endif
 #ifdef GEM_EMERALD_TIDE
-	light = malachite_rings(light,start,dir,reach,transmission);
+	light = malachite_rings(light,bed,dir,reach,transmission);
 #endif
 #ifdef GEM_FERN
-	light = gold_fern(light,start,dir,reach,transmission,front);
+	light = gold_fern(light,bed,dir,reach,transmission,front);
 #endif
 #ifdef GEM_ROSE_SUNS
 	float k = fract(seed);
 	vec3 hub = vec3((k-0.64)*0.14,0.0,0.044);
 	vec3 offset = vec3(0.169+0.044*k,0.16+0.13*k,0.074);
-	vec4 a = rose_sun(frame,start,dir,reach,hub-offset,0.21,k);
-	vec4 b = rose_sun(frame,start,dir,reach,hub,0.32+0.041*k,k+0.21);
-	vec4 c = rose_sun(frame,start,dir,reach,hub+offset,0.164,k-0.34);
-	vec4 e = rose_sun(frame,start,dir,reach,hub+vec3(-0.219,0.164,0.082),0.126,k);
+	vec4 a = rose_sun(frame,bed,dir,reach,hub-offset,0.21,k);
+	vec4 b = rose_sun(frame,bed,dir,reach,hub,0.32+0.041*k,k+0.21);
+	vec4 c = rose_sun(frame,bed,dir,reach,hub+offset,0.164,k-0.34);
+	vec4 e = rose_sun(frame,bed,dir,reach,hub+vec3(-0.219,0.164,0.082),0.126,k);
 	light = mix(light,a.rgb*1.21+light*0.24,a.a*transmission);
 	light = mix(light,b.rgb*1.21+light*0.24,b.a*transmission);
 	light = mix(light,c.rgb*1.21+light*0.24,c.a*transmission);
 	light = mix(light,e.rgb*1.21+light*0.24,e.a*transmission);
 #endif
 #ifdef GEM_GILT_MICA
-	vec4 flakes = gilt_mica(frame,start,dir,reach,1.53,fract(seed),length(fwidth(start)));
+	vec4 flakes = gilt_mica(frame,bed,dir,reach,1.53,fract(seed),length(fwidth(bed)));
 	light = mix(light,flakes.rgb*1.54+light*0.19,flakes.a*transmission);
 #endif
 #ifdef GEM_PLANET
-	light = orrery(light,start,dir,reach,dye,transmission);
+	light = orrery(light,bed,dir,reach,dye,transmission);
 #endif
 #ifdef GEM_INKSPOTS
 	vec4 branch = dendrite((start+vec3(0,0.91,-0.075))*1.42,dir,reach*1.42,vec3(1,0,0),
@@ -576,7 +580,7 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 		light = mix(light,lit_metal(light,metal,front,0.0),spray.a*transmission);
 	}
 #ifdef GEM_ENHYDRO
-	light = mix(light,wet_seam(light,start/0.485,dir,reach/0.485,frame),transmission);
+	light = mix(light,wet_seam(light,bed/0.485,dir,reach/0.485,frame),transmission);
 #endif
 	return light;
 }

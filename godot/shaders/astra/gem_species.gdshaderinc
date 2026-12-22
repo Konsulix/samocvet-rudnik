@@ -70,6 +70,7 @@ vec3 cats_eye(vec3 light, vec3 p, vec3 d, vec3 eye, float reach, float visibilit
 #endif
 
 #ifdef GEM_KEEPERS_LOOM
+uniform float loom_base;
 #define flash loom_flash
 #include "res://shaders/astra/common/loom.gdshaderinc"
 #undef flash
