@@ -354,10 +354,54 @@ uniform int ghost_style;
 
 uniform sampler2D relic_map : repeat_enable, filter_linear_mipmap;
 
-// Older habits: amber dodecahedron, cleavage rhomb, truncated pinacoid
-// and the flat terminations of beryl. Two oblique walls separate on tilt.
+#ifdef GEM_AMBER
+// Clip against a pair of opposite growth faces. Keep the two normals
+// separately: the far face sends light back through the nearer one.
+void core_slab(vec3 p, vec3 d, vec3 n, float h, inout vec2 span, inout vec3 near_n, inout vec3 far_n) {
+	float rate = dot(d,n);
+	float inv = (rate<0.0 ? -1.0 : 1.0)/max(abs(rate),0.00001);
+	vec2 t = -dot(p,n)*inv+vec2(-h,h)*abs(inv);
+	if (t.x>span.x) near_n = -sign(inv)*n;
+	if (t.y<span.y) far_n = sign(inv)*n;
+	span = vec2(max(span.x,t.x),min(span.y,t.y));
+}
+
+vec3 amber_core(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
+	// Six {110} pairs of the old garnet, slightly inclined under the table.
+	vec3 a = vec3(0.94,0.0,0.342);
+	vec3 b = vec3(-0.208,0.794,0.572);
+	vec3 c = cross(a,b);
+	p.z *= 1.65;
+	d.z *= 1.65;
+	float h = 0.426+0.063*fract(seed);
+	vec2 span = vec2(0,reach);
+	vec3 face_in = vec3(0), face_out = vec3(0);
+	core_slab(p,d,a+b,h,span,face_in,face_out);
+	core_slab(p,d,a-b,h,span,face_in,face_out);
+	core_slab(p,d,b+c,h,span,face_in,face_out);
+	core_slab(p,d,b-c,h,span,face_in,face_out);
+	core_slab(p,d,c+a,h,span,face_in,face_out);
+	core_slab(p,d,c-a,h,span,face_in,face_out);
+	float chord = span.y-span.x;
+	if (chord<=0.0) return light;
+	vec3 q = p+span.x*d;
+	vec3 r = p+span.y*d;
+	vec4 cloud = textureLod(relic_map,q.xy*0.68+r.yz*0.37+fract(seed),1.6);
+	vec4 fleck = textureLod(relic_map,r.xy*1.52-q.z*0.53,0.9);
+	float key = max(0.0,dot(face_in,vec3(-0.46,0.42,0.31)));
+	float bounce = max(0.0,dot(face_out,vec3(0.52,0.26,-0.40)));
+	float deep = smoothstep(0.0,0.53,chord);
+	float fire = deep*(0.32+0.58*cloud.r+0.22*fleck.g)+0.31*bounce;
+	vec3 honey = mix(vec3(0.16,0.007,0.002),vec3(1.26,0.39,0.032),min(1.0,fire));
+	if (ghost_style==12) honey = mix(honey,vec3(0.96,0.86,0.62),0.72);
+	vec3 filter_v = exp2(-span.x*vec3(1.0,3.3,4.7));
+	vec3 glow = honey*filter_v*(0.14+0.55*deep+0.42*key+0.21*fleck.r);
+	glow += vec3(1.0,0.4,0.07)*key*key*deep*(0.12+0.45*cloud.b);
+	return mix(light,glow+light*0.46,visibility*smoothstep(0.0,0.16,chord)*0.79);
+}
+#else
+// Cleavage rhomb, truncated pinacoid and flat terminations of beryl.
 vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
-	bool amber = ghost_style==5 || ghost_style==12;
 	bool spar = ghost_style==6;
 	bool twin = ghost_style==7 || ghost_style>=13;
 	bool meadow = ghost_style==8;
@@ -380,17 +424,7 @@ vec3 relic_walls(vec3 light, vec3 p, vec3 d, float reach, float visibility) {
 		float ridge;
 		float coating;
 		vec3 mineral;
-		if (amber) {
-			vec2 a = abs(vec2(q.x+0.21*y,y-0.21*q.x));
-			float r = max(max(a.x,a.y),0.73*(a.x+a.y));
-			gap = 0.365+0.039*side-r;
-			float seam = min(abs(a.x-a.y*0.38),abs(a.y-a.x*0.38));
-			ridge = min(abs(gap),seam+0.035);
-			coating = 0.19+0.29*moss+0.19*smoothstep(0.10,0.43,0.48-r);
-			mineral = mix(vec3(0.31,0.022,0.002),vec3(1.13,0.29,0.016),
-				clamp(0.83-1.6*r+0.46*grain.r+0.13*sign(a.x-a.y)+d.x*0.4,0.0,1.0));
-			if (ghost_style==12) mineral = mix(mineral,vec3(0.76,0.68,0.42),0.73);
-		} else if (spar) {
+		if (spar) {
 			vec2 a = abs(vec2(q.x-0.57*y,y+0.09*q.x));
 			gap = min(0.32-a.x,0.37-a.y);
 			ridge = min(abs(gap),abs(gap-0.075)+0.027);
@@ -452,6 +486,7 @@ vec3 buried_cap(vec3 light, vec3 p, vec3 d, float reach, float visibility, float
 	return light;
 }
 #endif
+#endif
 
 #ifdef GEM_WINDOW
 uniform float dome_lift;
@@ -494,15 +529,22 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 #endif
 #ifdef GEM_PHANTOM
 	float tilt = 0.34*(fract(seed)-0.5);
+#ifdef GEM_AMBER
+	tilt *= 4.0;
+#endif
 	mat2 roll = mat2(vec2(cos(tilt),sin(tilt)),vec2(-sin(tilt),cos(tilt)));
 	vec3 old = vec3(roll*start.xy,start.z-0.07);
 	vec3 look = vec3(roll*dir.xy,dir.z);
 	float visible = transmission*(has_rutile ? 0.78 : 1.0);
+#ifdef GEM_AMBER
+	light = amber_core(light,vec3(old.xy,bed.z+0.035),look,reach,visible);
+#else
 	if (ghost_style==3 || ghost_style==0) {
 		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
 	}
 	if (ghost_style>=5) light = relic_walls(light,vec3(old.xy,bed.z-0.07),look,reach,visible);
 	else light = buried_cap(light,old,look,reach,visible,0.45,0.46);
+#endif
 #endif
 #ifdef GEM_ANOMALY
 	float phase;

@@ -47,6 +47,9 @@ static func program(keys: Dictionary, sid: String) -> Array:
 			defines += "#define GEM_" + k.to_upper() + "\n"
 			name += "-" + k
 	if defines.is_empty(): return []
+	if "phantom" in keys and sid == "garnet":
+		defines += "#define GEM_AMBER\n"
+		name += "-amber"
 	var coloured := "ink" in keys or "zoned" in keys or "ametrine" in keys or "bands" in keys
 	if coloured: defines += "#define GEM_COLOUR\n"
 	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys: defines += "#define GEM_VEILS\n"
