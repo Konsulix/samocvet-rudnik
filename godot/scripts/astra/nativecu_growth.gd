@@ -13,6 +13,7 @@ var habit: float
 var tiny: bool
 var lattice: Basis
 var limit: int
+var fans := []
 
 func _init(sd: int,batch: Ore,rock: Bed,small := false) -> void:
     rng.seed = sd ^ 0x7d941fa7
@@ -96,6 +97,7 @@ func tree() -> void:
             var reach := back.rotated(axis,_f(0.54,0.88)*(1 if k%2 else -1))
             _shoot(offshoot[k],reach,axis,_f(0.18,0.51),width*0.33,4,k*0.07,0.94,true)
         _root(main,width*1.52)
+    _fringe()
 
 func _shoot(start: Vector3,heading: Vector3,normal: Vector3,length: float,radius: float,
         count: int,t0: float,t1: float,crooked: bool) -> PackedVector3Array:
@@ -125,7 +127,65 @@ func _shoot(start: Vector3,heading: Vector3,normal: Vector3,length: float,radius
             var offset := dir.cross(normal)*r*_f(-0.88,0.87)
             _bud(path[i].lerp(path[i-1],0.47)+offset,r*_f(0.85,1.38),grade,age)
     metal.strand(path,sizes,normal,_f(0.54,0.92),_f(-1.72,1.35),5 if count<=5 else 8,age,t0,t1)
+    fans.append([path,sizes,normal,t0,t1])
     return path
+
+# Small lamellae advance in rows of flattened octahedra. Vary their
+# density by shoot, so a clear patch can alternate with silver-fine tips.
+func _fringe() -> void:
+    var budget := 230 if tiny else rng.randi_range(755,1286)
+    var plume := _f(0.6,1.21) if habit>0.45 else _f(1.0,1.49)
+    var plane := _f(0.72,1.19)
+    for data: Array in fans:
+        var path: PackedVector3Array = data[0]
+        var radii: PackedFloat32Array = data[1]
+        var axis: Vector3 = data[2]
+        var supply := _f(0.71,1.05)
+        if rng.randf()<0.18: supply*=0.31
+        var pitch := _f(-0.47,0.47)
+        for i in range(1,path.size()):
+            if budget<=0: return
+            var f := float(i)/(path.size()-1)
+            var grade := lerpf(data[3],data[4],f)
+            var along := (path[i]-path[i-1]).normalized()
+            var n := axis.rotated(along,pitch+_f(-0.14,0.14))
+            var r := clampf(radii[i]*0.79+0.013,0.018,0.059)
+            var spacing := 0.042 if not tiny else 0.066
+            var count := clampi(ceili(path[i].distance_to(path[i-1])/spacing),1,4)
+            for j in count:
+                var start := path[i-1].lerp(path[i],(j+_f(0.1,0.9))/count)
+                for flank: float in [-1,1]:
+                    if rng.randf()>supply: continue
+                    var extent := _f(0.84,1.51)*plume
+                    var parts := clampi(roundi(extent*2.9),2,6)
+                    var dir := along.rotated(n,flank*(plane+_f(-0.25,0.16))).normalized()
+                    var b := dir.cross(n).normalized()
+                    var c := dir.cross(b).normalized()
+                    var p := start
+                    for k in parts:
+                        var rate := 1.0-0.44*k/parts
+                        var step := r*_f(0.76,1.24)*rate
+                        var mid := p+dir*step*0.67
+                        p+=dir*step*1.16+b*r*_f(-0.22,0.22)
+                        var lens := Basis(dir,b,c)
+                        var size := Vector3(step*1.08,r*rate*_f(0.52,0.97),r*rate*_f(0.24,0.66))
+                        if k==parts-1 and rng.randf()<0.26:
+                            metal.bud(mid,lens,size*1.32,_f(0.16,0.39),grade,0.29)
+                        else:
+                            _flake(mid,lens,size,grade)
+                        budget-=1
+
+func _flake(p: Vector3,axes: Basis,r: Vector3,t: float) -> void:
+    var a := axes.x*r.x
+    var b := axes.y*r.y
+    var c := axes.z*r.z
+    var col := Color(_f(0.11,0.57),_f(0.81,1.0),t,0.)
+    for s: float in [-1,1]:
+        var tip := p+c*s
+        metal.triangle(tip,p+a,p+b,c*s,col)
+        metal.triangle(tip,p+b,p-a,c*s,col)
+        metal.triangle(tip,p-a,p-b,c*s,col)
+        metal.triangle(tip,p-b,p+a,c*s,col)
 
 func wire() -> void:
     var count := rng.randi_range(3,6)
