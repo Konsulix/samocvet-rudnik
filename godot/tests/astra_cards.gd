@@ -15,15 +15,15 @@ func _ready() -> void:
 		seed(int(args.get("gseed", "1")))
 		var dl := int(args.get("gdl", "3"))
 		for i in int(args.guests):
-			var g := Guests._settled(Guests.pick(Save.area(), 0.25 + dl * 0.35) if i < int(args.guests) - 1 else Guests.skull(Save.area(), 1.0), Save.area(), dl)
+			var g := MineGuests._settled(MineGuests.pick(Save.area(), 0.25 + dl * 0.35) if i < int(args.guests) - 1 else MineGuests.skull(Save.area(), 1.0), Save.area(), dl)
 			g.integ = 100
-			var news := Guests.news(g)
+			var news := MineGuests.news(g)
 			Reveal.new().show_stone(g)
 			await get_tree().create_timer(float(args.get("delay", "2.0"))).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(folder.path_join("guest_%d.png" % i))
 			var k := Reveal.kept_entry(g, {id = g.id, sid = g.sid, kind = g.kind, gi = g.gi, traits = g.traits, legend = false, g = g.g, value = g.value, tier = g.tier, area = Save.area(), dl = dl})
-			print("GUEST ", g.sid, " ", g.get("beast", g.get("form", "")), " from ", g.guest, " news ", news, " value ", g.value, " page ", Stones.atlas_id(g), " same kept ", str(Spec.of_stone(k)) == str(Spec.of_stone(g)), " genes ", (Save.d.astra_g as Dictionary).get(str(int(g.id)), {}).keys(), " table ", Guests.genes_at(String(g.astra), int(g.astra_seed)))
+			print("GUEST ", g.sid, " ", g.get("beast", g.get("form", "")), " from ", g.guest, " news ", news, " value ", g.value, " page ", Stones.atlas_id(g), " same kept ", str(Spec.of_stone(k)) == str(Spec.of_stone(g)), " genes ", (Save.d.astra_g as Dictionary).get(str(int(g.id)), {}).keys(), " table ", MineGuests.genes_at(String(g.astra), int(g.astra_seed)))
 			Ov.close(false)
 			await get_tree().process_frame
 		get_tree().quit()

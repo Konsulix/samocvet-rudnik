@@ -225,9 +225,9 @@ func _page(a: int, sz: Vector2) -> Control:
 	return p
 
 ## (22.12) the men's skulls, by what they are cast in: a page of their own, there only once one is found. They belong to no
-## mine (any past one's mineral can crown them, Guests.skull) and to no mine's seal
+## mine (any past one's mineral can crown them, MineGuests.skull) and to no mine's seal
 static func skull_ids() -> Array:
-	var ids: Array = Guests.skins().map(func(e: Array) -> String: return String(e[0]))
+	var ids: Array = MineGuests.skins().map(func(e: Array) -> String: return String(e[0]))
 	# (the barrow's kinds too once its mine is reached; and any other kind already found)
 	for sk: String in Stones.SKULL_SKINS:
 		if not sk in ids and (Save.reached() >= 6 or Save.d.atlas.has("skull_" + sk)): ids.append(sk)

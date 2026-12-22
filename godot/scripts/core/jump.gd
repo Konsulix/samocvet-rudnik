@@ -199,7 +199,7 @@ static func _level(a: int, dl: int, rng: RandomNumberGenerator, log: Dictionary,
 		if rng.randf() >= share: continue
 		var gs := Stones.roll(Save.next_uid(), a, 0.5 + dl * 0.35, dl)
 		if a == 0 and BoardModel.first_own_due(): gs = Stones.picked("first_own", 0, 0.5 + dl * 0.35, dl)
-		else: gs = Guests.instead(gs, a, 0.5 + dl * 0.35, dl)
+		else: gs = MineGuests.instead(gs, a, 0.5 + dl * 0.35, dl)
 		_take(gs, a, dl, false, log)
 	Save.level_played(true, dl)
 	Awards.check(true)

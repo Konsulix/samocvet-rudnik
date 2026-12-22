@@ -1,5 +1,5 @@
 ## (22.12) The guests from the mines behind (Guests) over a player's road, by the game's own code: every find of every mine
-## to Proval rolled as the board and its geodes roll it (Stones.roll, Guests.instead, Awards.pity_roll), noted as a card
+## to Proval rolled as the board and its geodes roll it (Stones.roll, MineGuests.instead, Awards.pity_roll), noted as a card
 ## notes it (Save.count_find, note_find, the genes seen). A stone of ours has its genes from its genome; a local stone of
 ## Astra's is not built — it gets a seed of the known table (Guests), as good as any other.
 ## godot --headless --path godot res://tests/guests_sim.tscn -- save=gsim_x [runs=6] [off] [keeper] [seed=1]
@@ -20,7 +20,7 @@ func _ready() -> void:
 	var all := {}      # every gene of Old Adit's species that falls at 1 seed in 200 or more
 	for sid: String in oa:
 		var n := {}
-		var rows: Array = Guests._rows(String(Stones.ASTRA_OF[sid]))
+		var rows: Array = MineGuests._rows(String(Stones.ASTRA_OF[sid]))
 		for g: Array in rows:
 			for k in g: n[k] = int(n.get(k, 0)) + 1
 		all[sid] = n.keys().filter(func(k: String) -> bool: return int(n[k]) >= rows.size() / 200.0)
@@ -44,24 +44,24 @@ func _ready() -> void:
 				var luck := 0.25 + dl * 0.35
 				var st := Stones.roll(Save.next_uid(), m, luck, dl)
 				var t := Time.get_ticks_usec()
-				if not a.has("off"): st = Guests.instead(st, m, luck, dl)
+				if not a.has("off"): st = MineGuests.instead(st, m, luck, dl)
 				t = Time.get_ticks_usec() - t
 				if not st.has("guest"): st = Awards.pity_roll(st, m, luck, dl)
 				var g := st.has("guest")
 				q.n += 1
-				if i < Guests.LOCAL_FIRST: q.early += int(g)
+				if i < MineGuests.LOCAL_FIRST: q.early += int(g)
 				else: q.after += 1
 				if g:
 					q.guest += 1
 					q.us += t
 					q.worst = maxf(q.worst, t)
 					if String(st.get("form", "")) == "skull" and not st.has("beast"): q.human += 1
-					q.fresh += int(Guests.news(st) > 0)
+					q.fresh += int(MineGuests.news(st) > 0)
 				# its card: an Astra stone's genes, by its seed in the table; its price once they are known
 				if st.has("astra") and String(st.astra) != "skull":
-					Guests._known_seed(st)
+					MineGuests._known_seed(st)
 					var rec := {}
-					for k: String in Guests.genes_at(String(st.astra), int(st.astra_seed)):
+					for k: String in MineGuests.genes_at(String(st.astra), int(st.astra_seed)):
 						if k.begins_with("planet:"): rec.planet = k.substr(7)
 						else: rec[k] = k
 					if not Save.d.has("astra_g"): Save.d.astra_g = {}

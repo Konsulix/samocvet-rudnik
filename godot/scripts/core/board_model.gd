@@ -1303,7 +1303,7 @@ func setup(level_n: int, pre: Array = [], dl: int = 0, eq: Dictionary = {}, area
 				stone = Stones.first_legend(stone, area, (0.6 if hard else 0.2) + dl * 0.35, dl)
 			# the collector's luck: after a run of finds with nothing new for a collection begun, one that brings a piece
 			# (22.12: or a guest from a mine behind, Guests — one choosing a find: a guest is not picked over again)
-			if first == null: stone = Guests.instead(stone, area, (0.6 if hard else 0.2) + dl * 0.35, dl)
+			if first == null: stone = MineGuests.instead(stone, area, (0.6 if hard else 0.2) + dl * 0.35, dl)
 			if first == null and not stone.has("guest") and Save.told("s_sister_meet"):
 				stone = Awards.pity_roll(stone, area, (0.6 if hard else 0.2) + dl * 0.35, dl)
 			find = {r = s[0], c = s[1], w = fw, h = fh, hp = hp, hp_max = hp, integ = 100, stone = stone, done = false}
@@ -2328,7 +2328,7 @@ func hit(r: int, c: int, t: float, kind: String, lit := false) -> void:
 			var own_here := String((find.get("stone", {}) as Dictionary).get("picked", "")) == "first_own" or bonus.any(func(b: Dictionary) -> bool: return String(b.get("picked", "")) == "first_own")
 			if Save.area() == 0 and first_own_due() and not own_here:
 				gs = Stones.picked("first_own", 0, 0.5 + depth * 0.35, depth)
-			elif guests: gs = Guests.instead(gs, Save.area(), 0.5 + depth * 0.35, depth)
+			elif guests: gs = MineGuests.instead(gs, Save.area(), 0.5 + depth * 0.35, depth)
 			bonus.append(gs)
 			_fx(t, "geo_open", {gi = gi, r = geo.r, c = geo.c})
 		return

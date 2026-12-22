@@ -1,4 +1,4 @@
-class_name Guests
+class_name MineGuests
 ## (22.12) Guests from the mines behind: Old Adit's twenty-five levels show a sixth of its genes, and the player never met
 ## them again. From the second mine on, a find (on the board or out of its geode) is now and then a stone of any mine
 ## before this one, with all that mine's bottom holds — and it comes to bring something new: a species the atlas has not,
