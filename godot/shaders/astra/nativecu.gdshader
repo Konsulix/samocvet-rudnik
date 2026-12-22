@@ -138,16 +138,27 @@ void fragment() {
     float wear = 0.56*COLOR.r+0.44*surface.x;
     float ridge = kind>7.5 ? smoothstep(0.784,0.983,UV.x) : 0.;
     wear *= 1.-0.78*ridge;
+    float waterline = 0.;
+    float surge = 0.;
+    if (magic==1) {
+        float rise = 0.398+0.243*sin(0.92*TIME+seed)+0.059*sin(1.83*TIME+2.91*site.x);
+        float age = (site.y-tide.x)*tide.y+0.096*site.x+0.19*(cloud.b-0.5)+0.07*sin(5.2*site.x+seed);
+        float diff = age-rise+0.09*(grain.b-0.5);
+        surge = 1.-smoothstep(-0.04,0.086,diff);
+        waterline = strip(diff+0.022,0.016,0.021);
+    }
     // Broad stretches of exposed metal carry a single reflection. Keep
     // the fine pitting on weathered shoulders and in the old crust.
     float clean = 0.;
     if (!cut) {
         float bank = texture(etch,q*0.143).b;
         float stain = 0.52*bank+0.24*cloud.b+0.24*wear+0.22*(surface.y-0.5);
-        clean = 1.-smoothstep(0.42,0.69,stain+(variety==0 ? 0. : 0.081));
-        pits *= 1.-0.93*clean;
-        slope *= 1.-0.81*clean;
-        wear *= 1.-0.51*clean;
+        clean = 1.-smoothstep(0.362,0.663,stain+(variety==0 ? 0. : 0.064));
+        if (kind>3.5 && kind<4.5) clean *= 0.41+0.54*polished_high;
+        clean *= 1.-surge;
+        pits *= 1.-0.90*clean;
+        slope *= 1.-0.74*clean;
+        wear *= 1.-0.43*clean;
     }
     float rough = clamp(0.038+0.44*wear+0.37*pits+0.13*(cloud.b-0.5),0.07,0.89);
     float scuff = max(COLOR.a,polished_high*(0.39+0.21*grain.b));
@@ -230,13 +241,7 @@ void fragment() {
     }
     if (variety==1) bite+=0.107+(cut ? 0.039 : 0.);
     if (variety==2) bite+=0.038;
-    float waterline = 0.;
     if (magic==1) {
-        float rise = 0.398+0.243*sin(0.92*TIME+seed)+0.059*sin(1.83*TIME+2.91*site.x);
-        float age = (site.y-tide.x)*tide.y+0.096*site.x+0.19*(cloud.b-0.5)+0.07*sin(5.2*site.x+seed);
-        float diff = age-rise+0.09*(grain.b-0.5);
-        float surge = 1.-smoothstep(-0.04,0.086,diff);
-        waterline = strip(diff+0.022,0.016,0.021);
         bite = mix(bite*0.79-0.016,0.811+0.23*(grain.b-0.29)+0.23*pits+0.072*cloud.b,surge);
     }
     bite -= 0.55*scuff;
@@ -251,10 +256,11 @@ void fragment() {
     if (variety==2) copper = mix(copper,vec3(0.446,0.056,0.047),0.17+0.29*tarnish);
     copper = mix(copper,vec3(0.986,0.401,0.268),scuff*0.87);
     if (!cut) {
-        copper *= mix(vec3(1.,1.24,1.08),vec3(1.035,1.43,1.23),clean);
+        copper *= mix(vec3(1.,1.22,1.05),vec3(1.,1.34,1.12),clean)-surge*vec3(0.,0.22,0.05);
     }
     vec3 f = mix(copper,vec3(1.,0.906,0.84),0.78*grazing);
     vec3 metal = f*incident;
+    metal /= 1.+0.19*clean*min(incident.r,2.4)*(1.-grazing);
     metal += vec3(0.042,0.018,0.012)*(0.61+0.48*n.y);
     float sun = 0.52+0.47*dot(n,normalize(vec3(0.44,0.78,0.41)));
     float glaze = 0.37+0.51*dust.b+0.40*grain.g+0.24*cloud.b;
