@@ -59,6 +59,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     mat.set_shader_parameter("zoned","zoned" in badges)
     mat.set_shader_parameter("halls","cuprite_halls" in badges)
     mat.set_shader_parameter("mantle",cluster.coat)
+    if cluster.coat>=0: mat.set_shader_parameter("rind_plane",cluster.rind_plane)
     var extras := Vein.new().grow(root,sd,badges,bed,body)
     var sites := Sites.new(sd,bed,body,extras.values())
     sites.bodies = cluster.gems

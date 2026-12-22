@@ -17,6 +17,7 @@ var width: Vector3
 var grains := Batch.new()
 var split := Vector3.ZERO
 var coat: int = -1
+var rind_plane := Vector4.ZERO
 
 func _init(sd: int, traits: Plan, share: Dictionary, integ: int) -> void:
     plan = traits
@@ -63,6 +64,7 @@ func _init(sd: int, traits: Plan, share: Dictionary, integ: int) -> void:
         coat = 0
         # The mantle grows before the fresh oblique break.
         gems[0].chip(Vector3(-0.53*hand,0.16,1.0),0.38,0.66)
+        rind_plane = gems[0].scars[-1]
     if integ<88:
         var count := 2 if integ>=70 else (3 if integ>=50 else 5)
         for i in mini(gems.size(),count):
