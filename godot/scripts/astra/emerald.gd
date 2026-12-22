@@ -21,7 +21,7 @@ const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 # Stones weighs both volumes at 2.7 for beryl. Calibrate like the bed,
 # applying only the guests' relative densities here.
 const VOLUME_K := 1.47
-const ENABLE_MICA := true
+const ENABLE_MICA := false
 const ENABLE_CALCITE := true
 const ENABLE_PYRITE := true
 const GUESTS := {"emerald_mica":ENABLE_MICA,"calcite":ENABLE_CALCITE,"pyrite":ENABLE_PYRITE}
@@ -63,10 +63,8 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     var palette: String=Recipe.PALETTE[plan.palette]
     var form: String=Recipe.FORM_KEY[plan.form]
     var heart: String=Recipe.INTERIOR[plan.heart]
-    grown[palette]=[lead.pin(Vector3.UP*lead.half*0.68)]
     if not form.is_empty():
         var gem := group.bodies[1] if group.bodies.size()>1 and form!="floater" else lead
-        if plan.form==Recipe.Form.SCROLL: gem=group.bodies[-3]
         var level := -0.81 if form=="floater" else 0.36
         grown[form]=[gem.pin(Vector3.UP*gem.half*level)]
     if not heart.is_empty():
@@ -88,13 +86,15 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
     if group.bed:
         host=ShaderMaterial.new()
         host.shader=_matrix
-        Inclusions.iron(host,STYLE.limonite if badges.has("limonite") else {})
+        Inclusions.iron(host,STYLE.limonite if plan.deposit=="limonite" else {})
     var mat := _glass(plan,group.bodies,host)
     mat.set_shader_parameter("heart",plan.heart)
     mat.set_shader_parameter("rooted",group.bed!=null)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("zoned",badges.has("zoned"))
-    Inclusions.bind(mat,badges,plan.hand,plan.tint,STYLE)
+    # The iron stain still spans the rock and the foot of the prism.
+    var optics := badges.merged({"limonite":true}) if plan.deposit=="limonite" else badges
+    Inclusions.bind(mat,optics,plan.hand,plan.tint,STYLE)
     if root is Enhydro: root.seal(mat)
     if plan.heart>0 and plan.heart<9: _window(mat,plan,lead)
     group.glass.finish(root,"Beryl",mat,"crystal")
@@ -127,15 +127,15 @@ static func _make(seed_v: int, opts: Dictionary) -> Node3D:
             span=bounds.get_longest_axis_size(),units=volume+guest_volume})
     Growth.late(root,plan,grown,_bud.bind(plan))
     if sites: sites.complete(root,plan.deposit,grown)
-    Marks.new().place(group,sites,palette,grown,bounds.get_longest_axis_size())
+    Marks.new().place(group,sites,grown,bounds.get_longest_axis_size())
     root.set_meta("composition",Recipe.LAYOUT[plan.form])
     root.set_meta("palette",palette)
-    root.set_meta("astra_palette",badges[palette])
+    root.set_meta("astra_palette",Recipe.LABEL[palette])
     root.set_meta("rock_share",plan.share)
     root.set_meta("glow",GLOW[plan.palette].darkened(0.35))
     root.set_meta("face",true)
     root.set_meta("face_at",-0.088*plan.hand)
-    root.set_meta("sway",0.31 if plan.form in [Recipe.Form.SCROLL,Recipe.Form.SECTION] else 0.50)
+    root.set_meta("sway",0.31 if plan.form==Recipe.Form.SECTION else 0.50)
     root.set_meta("grown",grown)
     root.set_meta("astra_genes",badges)
     return root

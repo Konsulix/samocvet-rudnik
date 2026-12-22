@@ -30,12 +30,11 @@ func _init(recipe: Recipe, integrity: int) -> void:
         Form.SHEAF: _sheaf()
         Form.SLANT: _slant()
         Form.SECTION: _section()
-        Form.SCROLL: _scroll()
         Form.CROSS: _cross()
-        Form.TWIN: _twin()
+        Form.PAIR: _pair()
         Form.SCEPTER: _scepter()
         Form.FREE: Floater.grow(rng,_add,_f(1.93,2.38),_f(0.421,0.65),rng.randi_range(0,3))
-    if bed and plan.form!=Form.SCROLL and rng.randf()<0.68: _young()
+    if bed and rng.randf()<0.68: _young()
     if bed: bed.collar(roots)
     for i in bodies.size(): bodies[i].emit(glass,i)
 
@@ -49,15 +48,12 @@ func _add(foot: Vector3, dir: Vector3, length: float, r: float, roll: float,
     var exposure := plan.wear
     if i>0: exposure=clampf(plan.wear*_f(0.65,1.22)+_f(0.11,0.37),0.17,0.97)
     var level := stage if i==0 else (maxi(0,stage-1) if r>0.20 else 0)
-    if plan.form==Form.SCROLL and i>0:
-        var protection := Recipe.stream(plan.sd,0x670c83+i*761).randf()
-        level=maxi(0,level-int(protection<0.73)-int(protection<0.34))
     if i and r<0.17:
         # Weathered, interrupted ends on the youngest generation.
         level=int(exposure>0.40)+int(exposure>0.76)
     var shoulder := 0.37+0.14*plan.tint if plan.form==Form.SCEPTER and not i else 0.0
     var joint := Vector2.ZERO
-    if plan.form==Form.SCROLL or (plan.form==Form.SCEPTER and i==1):
+    if plan.form==Form.SCEPTER and i==1:
         joint=Vector2(0.18,1.0)
     if plan.form==Form.FREE and i==0: joint=Vector2(0.63,0.38)
     var gem := Prism.new(plan.sd ^ (0x963b49+i*6721),foot,dir,length,r,roll,
@@ -135,31 +131,6 @@ func _section() -> void:
     if rng.randf()<0.63:
         _root(0.4,-0.16,_f(0.37,0.87),0.66,h*_f(0.5,0.86),r*0.39)
 
-func _scroll() -> void:
-    # A single curved line of growth, with separate offset, intergrown
-    # plates on the outside and a shrinking free termination turning in.
-    var start := bed.seat(-0.54*hand,0)
-    var h := _f(0.95,1.25)
-    var r := _f(0.355,0.429)
-    var base := start-Vector3.UP*0.22
-    var axis := Vector3(-0.14*hand,1,0.06).normalized()
-    roots.append([start,axis,r])
-    _add(base,axis,h+0.39,r,_f(-0.48,0.48))
-    var p := base+axis*(h+0.22)
-    var count := rng.randi_range(11,13)
-    var turn := _f(5.73,6.42)
-    var twist := _f(-0.4,0.4)
-    for j in range(1,count+1):
-        var t := float(j)/count
-        var a := turn*t-0.16
-        var tangent := Vector3(hand*sin(a),cos(a),0.07+0.15*t).normalized()
-        var step := turn/count*(0.848-0.63*t)
-        var radius := r*(1.0-0.57*t)*_f(0.87,1.17)
-        var delta := tangent*step
-        _add(p-tangent*radius*0.51,tangent,step+radius*1.03,radius,twist+j*0.196,true)
-        p+=delta
-    _root(-0.32,0.21,0.45,0.13,h*0.44,r*0.59)
-
 func _cross() -> void:
     var r := _f(0.29,0.391)
     var tilt := _f(0.58,0.89)
@@ -167,7 +138,7 @@ func _cross() -> void:
     _root(-0.61,0.13,tilt,_f(0.04,0.21),h,r)
     _root(0.55,-0.07,-tilt*_f(0.94,1.41),_f(-0.18,0.135),h*_f(0.82,1.08),r*_f(0.79,1.04))
 
-func _twin() -> void:
+func _pair() -> void:
     var r := _f(0.374,0.507)
     var tilt := _f(0.31,0.56)
     var h := _f(1.58,1.97)

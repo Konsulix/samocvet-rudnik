@@ -1,5 +1,5 @@
 ## Vertical planting disks on the real eroded surface. A projected prism
-## blocks its whole column, including the overhang of the large scroll.
+## blocks its whole column, including overhanging prisms.
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -161,7 +161,7 @@ func _coat(points: PackedVector3Array) -> void:
                 coat_mask[j]=1
 
 # Give moss the same full silhouettes seen by the tall plants. Otherwise
-# its low-ceiling projection can plant under a suspended scroll. Packing
+# its low-ceiling projection can plant under an overhanging prism. Packing
 # an entire row segment into one rectangle keeps silver and druzy cheap.
 func complete(root: Node3D,key: String,grown: Dictionary) -> void:
     if not Survey.crowns: return

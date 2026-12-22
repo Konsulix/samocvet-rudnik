@@ -1,5 +1,5 @@
 ## Spread the discretionary callouts over real, visible growth faces.
-## Leave specific targets (the bubble, carbon wheel, curl, etc.) alone.
+## Leave specific targets (the bubble, carbon wheel, etc.) alone.
 extends RefCounted
 
 const Cluster := preload("res://scripts/astra/emerald_cluster.gd")
@@ -16,7 +16,7 @@ var lone: TriangleMesh
 var spacing: float
 var choices: Array[int]=[]
 
-func place(cluster: Cluster,ground: Sites,palette: String,grown: Dictionary,width: float) -> void:
+func place(cluster: Cluster,ground: Sites,grown: Dictionary,width: float) -> void:
     sites=ground
     glass=cluster.glass
     spacing=width*0.14
@@ -24,14 +24,14 @@ func place(cluster: Cluster,ground: Sites,palette: String,grown: Dictionary,widt
         lone=TriangleMesh.new()
         lone.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*glass.positions)
     for k in grown:
-        if k not in [palette,"irid","zoned"] and not grown[k].is_empty() and not grown[k][0].is_empty():
+        if k not in ["irid","zoned"] and not grown[k].is_empty() and not grown[k][0].is_empty():
             taken.append(grown[k][0][0])
     # Each fan triangle precedes the two triangles making its bevel.
     # Bypass the narrow end facets and chips when larger faces exist.
     for i in range(0,glass.positions.size(),3):
         if glass.tints[i].b>0.38 or glass.normals[i].dot(FRONT)<0.135: continue
         choices.append(i)
-    for k: String in ["irid","zoned",palette]:
+    for k: String in ["irid","zoned"]:
         if not grown.has(k): continue
         var here := _choose(k,cluster.bodies)
         if not here.is_empty(): grown[k]=[here]

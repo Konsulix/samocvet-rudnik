@@ -37,9 +37,6 @@ static func coat(root: Node3D,group: Cluster,sites: Sites,grown: Dictionary) -> 
     var centres := PackedVector4Array()
     var surfaces: Array[Facets]=[]
     var key := plan.deposit
-    if key=="limonite":
-        var base := group.bodies[1 if plan.form==Recipe.Form.SCEPTER else 0]
-        grown[key]=[base.pin(Vector3.DOWN*(base.half*0.57))]
     if key not in ["druzy","silver"]: return grains
     for gem in group.bodies:
         var c := gem.center

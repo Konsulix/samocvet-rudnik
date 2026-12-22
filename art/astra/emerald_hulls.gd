@@ -16,11 +16,6 @@ func _joined(c: Cluster) -> bool:
     var pair := c.bodies
     var lead := pair[0]
     match c.plan.form:
-        Recipe.Form.SCROLL:
-            for j in range(1,pair.size()-1):
-                var p := pair[j].world(Vector3.UP*(0.51-pair[j].half))
-                if not _joint(pair[j-1],p) or not _joint(pair[j],p): return false
-                joins+=1
         Recipe.Form.SCEPTER:
             var p := lead.world(Vector3.UP*(0.1-lead.half))
             if not _joint(lead,p) or not _joint(pair[1],p): return false
@@ -40,7 +35,7 @@ func _init() -> void:
     var found := {}
     for sd in range(1,1+int(args[0])):
         var recipe := Recipe.new(sd,{})
-        if args.has("joins") and recipe.form not in [Recipe.Form.SCROLL,Recipe.Form.SCEPTER,Recipe.Form.FREE]: continue
+        if args.has("joins") and recipe.form not in [Recipe.Form.SCEPTER,Recipe.Form.FREE]: continue
         var before := INF
         for integ in [88,87,69,49]:
             var tic := Time.get_ticks_usec()
