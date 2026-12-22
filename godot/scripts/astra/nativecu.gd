@@ -13,9 +13,9 @@ const ENABLE_CALCITE := true
 const ENABLE_QUARTZ := true
 const DEPOSITS := {
     "limonite":{"chance":0.133,"tint":Vector3(0.76,0.67,0.67),"density":1.02,"height":1.2},
-    "druzy":{"chance":0.124,"scale":1.18,"density":0.18,"slope":-0.31,"front":0.10,
-        "width":0.54,"height":0.26,"depth":0.37,"spacing":0.58,
-        "tint":Vector3(1.71,1.34,1.02),"bounce":0.48},
+    "druzy":{"chance":0.124,"scale":1.23,"density":0.26,"slope":-0.38,"front":0.10,
+        "reach":Vector3(0.47,0.19,0.34),"spacing":0.56,
+        "tint":Vector3(1.97,1.92,1.75),"bounce":0.36},
     "silver":{"chance":0.13,"scale":0.99,"clusters":3,"shine":0.97,"bounce":0.29}
 }
 enum Habit { TREE, WIRE, LEAF, OCTAHEDRA, SPINEL, FRAME, FOLIO, LOOP, PEBBLE }

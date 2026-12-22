@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Silver := preload("res://scripts/astra/common/silver.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
@@ -41,8 +42,6 @@ func _silver(sd: int) -> void:
     else:
         pin=seam.pin[0]
 
-const Facets := preload("res://scripts/astra/common/facets.gd")
-
 func _sugar(sd: int,hand: float) -> void:
     var target := sites.metal.focus+Vector3(hand*0.19,-0.17,0)
     var start := sites.mark(target,sites.ore)
@@ -52,18 +51,34 @@ func _sugar(sd: int,hand: float) -> void:
     # Copper is a welded triangle batch. Supply the actual exposed
     # growth faces along a ledge to the common quartz grower.
     var style: Dictionary = settings.druzy
-    var hosts: Array[Facets] = []
+    var nearby: Array[Vector2] = []
     var pos := sites.metal.positions
     for i in range(0,pos.size(),3):
+        if sites.metal.coords[i].y==Sites.Ore.Finish.CUT: continue
         var a := pos[i]
         var b := pos[i+1]
         var c := pos[i+2]
         var mid := (a+b+c)/3.0
-        var d := mid-center
-        if absf(d.x)>style.width or absf(d.y)>style.height or absf(d.z)>style.depth: continue
+        var d: Vector3 = (mid-center)/style.reach
         var n := (c-a).cross(b-a).normalized()
         if n.y<style.slope or n.dot(Sites.VIEW)<style.front: continue
+        nearby.append(Vector2(d.length_squared(),i))
+    nearby.sort()
+    # On a wire or an open frame, reach the next ledge across the
+    # empty space. Always keep the sawn mirror free of quartz.
+    var hosts: Array[Facets] = []
+    var area := 0.0
+    for face in nearby:
+        if face.x>1.0 and area>0.085: break
+        var i := int(face.y)
+        var a := pos[i]
+        var b := pos[i+1]
+        var c := pos[i+2]
+        var mid := (a+b+c)/3.0
         if sites.blocked(mid,Sites.VIEW): continue
+        var normal := (c-a).cross(b-a)
+        area+=normal.length()*0.5
+        var n := normal.normalized()
         var host := Facets.new(mid,Basis.IDENTITY,style.spacing)
         host.add(PackedVector3Array([(a-mid)/host.radius,(b-mid)/host.radius,(c-mid)/host.radius]),n)
         hosts.append(host)
