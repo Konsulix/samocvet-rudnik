@@ -19,9 +19,11 @@ const COMMON := {irid = ["Rainbow film", "rainbow.gdshaderinc"], anomaly = ["Ano
 const INSIDE := ["phantom", "chlorite", "enhydro", "iris_veil", "inkspots", "planet", "anomaly", "rutile", "fire_plume"]
 const NEVER := {clear = ["crust", "living_tide"], opaque = INSIDE, metal = INSIDE + ["twin", "scepter"]}
 ## agreed exceptions: [species, gene]
-const ALLOWED := [["chrysocolla", "inkspots"]]                         # (it lets light through)
+const ALLOWED := [["chrysocolla", "inkspots"],                         # (it lets light through)
+	["nativecu", "twin"]]                                                # (a real spinel twin, seen outside; accepted by the owner at the Copper Mountain review, by 22.12)
 const OWN := [["smoky", "rutile"], ["amethyst2", "rutile"], ["alexandrite", "rutile"], ["smoky", "iris_veil"], ["alexandrite", "iris_veil"], ["fluorite", "iris_veil"],
-	["alexandrite", "phantom"]]                                          # (looks of their own the owner has accepted)
+	["alexandrite", "phantom"],                                          # (looks of their own the owner has accepted)
+	["nativecu", "zoned"]]                                               # (its own colour zones on the metal; accepted by the owner at the Copper Mountain review, by 22.12)
 const GONE := ["limonite"]                                             # (grows, but is no gene)
 ## one crystal holds one of these; a planet nothing else inside it (so it is in every species accepted)
 const ONE := ["rutile", "iris_veil", "inkspots", "fire_plume", "planet"]

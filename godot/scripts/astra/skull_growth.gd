@@ -49,6 +49,7 @@ var wear := RandomNumberGenerator.new()
 var hand: float
 var basis: Basis
 var marks: Dictionary
+var crest: Site   # (22.12) another high crystal of a crown: the King's callout ends on it, the mineral's on lead.form
 var lead := {}
 var fault: Vector3
 var sources := PackedVector3Array()
@@ -134,6 +135,7 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         for key: String in lead:
             var site: Site = lead[key]
             marks[key] = [site.hit]
+        if crest and not crest.hit.is_empty(): marks.crest = [crest.hit]
 
 func _nearest(key: String, aim: Vector3, normal: Vector3) -> int:
     var part: Scan = parts[key]
@@ -314,6 +316,7 @@ func _twins() -> void:
         if g.beast=="deer": dir = Vector3(s*0.22,1.0,0.24)
         var gem := _brush("cranium",place,dir,0.116*size_k,length,56)
         if s == hand: lead.form = gem
+        else: crest = gem
         for i in range(1,4):
             var q := place+Vector3(-s*0.058*i,0.04*i,0.044*i)
             _brush("cranium",q,Vector3(s*(lean-0.24*i),1,0.05*i),size_k*(0.083-0.014*i),length*(0.68-0.142*i),10)
@@ -351,6 +354,7 @@ func _halo() -> void:
         var r := size_k*(0.036+0.036*rise)*(1.22 if peak else 0.78)
         var gem := _brush("cranium",q,dir,r,h,13,0.88)
         if j==0: lead.form = gem
+        if j==2*int(hand): crest = gem
 
 # The two blades end at different depths. The longer, lower spoon
 # holds a pocket of quartz with peaks reaching up into the gape.
@@ -680,8 +684,10 @@ func _glass(root: Node3D) -> void:
             shape[i] = Vector4(-gem.high if gem.double_tip else gem.high,gem.delay,gem.phase,gem.chips.size())
             for j in gem.chips.size(): cuts[5*i+j] = gem.chips[j]
         gem.draw(batch,i if i<count else (-2 if gem.radius<0.018 else -1))
-    for badge: String in lead:
-        var gem: Point = lead[badge].violet
+    var pinned := lead.duplicate()
+    if crest: pinned.crest = crest
+    for badge: String in pinned:
+        var gem: Point = pinned[badge].violet
         var aim := gem.foot+gem.axes.y*gem.radius*gem.high*0.54
         var hit := gem.marker(batch,aim,VIEW)
         marks[badge] = [[aim,gem.axes.y]] if hit.is_empty() else [hit]

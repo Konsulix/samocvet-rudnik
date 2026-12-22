@@ -7,6 +7,7 @@ func _ready() -> void:
 	super._ready()
 	(load("res://scripts/astra/common/inclusions.gd") as GDScript).set("thin", not args.has("old"))
 	await get_tree().process_frame
+	if args.has("callouts"): Reveal.auto_callouts = args.callouts
 	var folder := String(args.get("out", "user://cards"))
 	DirAccess.make_dir_recursive_absolute(folder)
 	await get_tree().create_timer(4.0).timeout   # (the loading screen)
@@ -30,18 +31,31 @@ func _ready() -> void:
 		return
 	for job: String in String(args.cards).split(","):
 		var sc := job.get_slice(":", 0)
-		var st := {id = int(job.get_slice(":", 1)), sid = String(Stones.ASTRA_OF.find_key(sc)), kind = "nugget" if sc == "gold" else "crystal", gi = 2, traits = [], legend = false,
+		var st := {id = int(job.get_slice(":", 1)), sid = str(Stones.ASTRA_OF.find_key(sc)), kind = "nugget" if sc == "gold" else "crystal", gi = 2, traits = [], legend = false,
 			g = 300, tier = 1, dl = 1, area = 0, integ = 100, test = true}
+		# (skull:seed[:beast[:mineral]] — a bone skull as the game finds it; callouts=1: its callouts open; shoot=N: N pictures)
+		if sc == "skull":
+			st = (load("res://tests/astra_royal.gd") as GDScript).stone(int(job.get_slice(":", 1)), job.get_slice(":", 2) if job.get_slice_count(":") > 2 else "", job.get_slice(":", 3) if job.get_slice_count(":") > 3 else "")
+			st.g = int(args.get("g", "700"))
 		Stones.astra_mark(st)
 		st.value = Stones.price(st, 0, 1)
 		# (script:seed:integ — dug out as the board does it; `flat`: its price without its condition, as before 22.12)
-		if job.get_slice_count(":") > 2: Stones.dug(st, int(job.get_slice(":", 2)))
+		if job.get_slice_count(":") > 2 and sc != "skull": Stones.dug(st, int(job.get_slice(":", 2)))
 		if args.has("flat"): st.erase("worth_k")
 		Save.d.astra_g = {}
+		if args.has("callouts_at"): SpecCallouts.freeze = float(args.callouts_at)
 		Reveal.new().show_stone(st)
 		await get_tree().create_timer(float(args.get("delay", "2.0"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(folder.path_join(job.replace(":", "_") + ".png"))
+		for k in range(1, int(args.get("shoot", "1"))):
+			# (turn=0.4: the stone turned so much more in each; callouts_at=0.4: the first with the callouts half drawn)
+			SpecCallouts.freeze = 1.0
+			for sv in get_tree().root.find_children("*", "SpecView", true, false):
+				if is_instance_valid(sv.live): sv.live.rotation.y += float(args.get("turn", "0"))
+			await get_tree().create_timer(0.9).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(folder.path_join("%s_%d.png" % [job.replace(":", "_"), k]))
 		# (the chips stand over the buttons, whatever the find had before it was built)
 		var fl := get_tree().root.find_children("*", "HFlowContainer", true, false).filter(func(x: Control) -> bool: return x.is_visible_in_tree() and x.get_child_count() > 0)
 		var sb := get_tree().root.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text.begins_with("Sell"))

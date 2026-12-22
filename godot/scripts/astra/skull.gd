@@ -33,6 +33,27 @@ const MINERALS := {
     "azurite":["Azurite","","",Vector3(.014,.040,.141),Color(.20,.30,.57)],
 }
 
+# (22.12, owner) A skull with a crown of crystals, crystals in its sockets and crystal teeth is a King, any two of them a
+# Prince: a name for what the roll has already built, nothing is rolled for it. A crown is the form that stands over the
+# brow on both sides (the pair of horns, the ring); the ridge runs down the face and the tuft leans to one side. Garnets
+# lie flat on the bone in any form: no crown.
+const CROWNS := ["twins","halo"]
+
+# What makes it royal, as `marks` name them: form (the crown), iris (the sockets), crystal_teeth or maw.
+static func regalia(g: Dictionary) -> Array[String]:
+    var out: Array[String] = []
+    if g.form in CROWNS and g.mineral!="garnet": out.append("form")
+    if g.iris or g.get("twin_lenses",false): out.append("iris")
+    if g.crystal_teeth: out.append("crystal_teeth")
+    elif g.maw: out.append("maw")
+    return out
+
+# "king", "prince" or "" by the seed alone (the opts as for build).
+static func rank(seed_v: int, opts := {}) -> String:
+    var layout := {}
+    var g := _roll(seed_v,opts,layout)
+    return ["","","prince","king"][regalia(g.merged(layout)).size()]
+
 static func genes(seed_v: int, opts := {}) -> Dictionary:
     return _roll(seed_v,opts,{})
 
@@ -170,6 +191,9 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     material.set_shader_parameter("brass",g.mineral=="pyrite")
     material.set_shader_parameter("smoked",g.mineral=="smoky")
     var chips := {mineral=ore[0]}
+    var regal := regalia(g)
+    var royal: String = ["","","prince","king"][regal.size()]
+    if royal!="": chips[royal] = royal.capitalize()
     if g.get(ore[1],false): chips[ore[1]] = ore[2]
     if g.has("skin_k") and g.skin_k>0.0:
         chips.skin = String(g.skin).capitalize()+" bone"
@@ -179,13 +203,20 @@ func _make(sd: int, g: Dictionary) -> Node3D:
         if g.feather_k>=0.75: chips.feather_k = "Fully Fledged"
     if g.pulse: chips.pulse = "Marrow pulse"
     if g.tide: chips.tide = "Inner tide"
-    if g.maw: chips.maw = "Bite down"
+    if g.maw and royal=="": chips.maw = "Bite down"
     var growth := Growth.new()
     root.set_meta("survey_crystals",[])
     growth.grow(sd,g,scan,hand,pose,root,marks)
     if growth.rock: growth.rock_volume = growth.rock.finish(root,g.mineral,ore[3])
     marks.mineral = marks.form
     if chips.has(ore[1]): marks[ore[1]] = marks.get("rare",marks.form)
+    if royal!="":
+        # One callout that forks to each of them (SpecCallouts).
+        if not marks.has("iris") and marks.has("rare"): marks.iris = marks.rare
+        var forks: Array = regal.map(func(part: String) -> Array: return marks.get("crest",marks.form) if part=="form" else marks[part])
+        marks[royal] = []
+        for spots: Array in forks: marks[royal].append_array(spots)
+        root.set_meta("grown_forks",{royal:forks})
     marks.erase("rare")
     material.set_shader_parameter("fault",growth.fault)
     var plumes := PackedVector3Array()
