@@ -5,22 +5,24 @@ class_name AstraSpecies
 ##   script — scripts/astra/<script>.gd; many — the plural the admin shows
 ##   shades — her keys that are only a shade or the species' everyday colour: no badge, no price (docs/astra-gene-matrix.md)
 ##   tints  — her palette names → the colour of a gem cut from such a stone (none: the species' colour)
+##            (a gem darkens and reddens what it is given: look at tests/gem_colours before settling one; a colour changed
+##            here goes with its old value into Save.GEM_WAS, so the gems cut before follow)
 ##   own    — her rocks that are the species' own (Glass Half Full)
 const LIST := {
 	quartz = {script = "quartz", many = "rock crystals", own = ["gneiss"]},
 	smoky = {script = "smoky", many = "smoky quartzes", shades = ["smoky"], own = ["rose_granite", "leucogranite"],
-		tints = {"Smoky": 0x6e5a48, "Morion": 0x2a2420}},
+		tints = {"Smoky": 0xb8946c, "Morion": 0x2a2420}},
 	amethyst = {script = "amethyst2", many = "amethysts", own = ["quartzite"], tints = {"Ametrine": 0xb07ac0}},
 	fluorite = {script = "fluorite", many = "fluorites", tints = {"Green": 0x2f9e5a, "Violet": 0x8a4fc8, "Blue": 0x3f73c9,
 		"Honey": 0xe0a43a, "Clear": 0xdfe6ea, "Wild rose": 0xe07aa6, "Rainbow bands": 0x5fb3a0}},
 	garnet = {script = "garnet", many = "garnets", shades = ["wine"],
-		tints = {"Wine": 0xc8283f, "Hessonite": 0xc8662a, "Demantoid": 0x5fae3a, "Spessartine": 0xe0661f}},
+		tints = {"Wine": 0xc8283f, "Hessonite": 0xe3a050, "Demantoid": 0x5fae3a, "Spessartine": 0xff9628}},
 	gold = {script = "gold", many = "gold"},
 	calcite = {script = "calcite", many = "calcites", shades = ["honey", "clear"], own = ["limestone", "dolomite"],
-		tints = {"Honey": 0xe0a43a, "Clear": 0xdfe6ea, "Blue": 0x3f73c9, "Rose": 0xe8a0b4, "Tide": 0x7fc4c8, "Fig": 0x8a4a6a}},
+		tints = {"Honey": 0xe0a43a, "Clear": 0xdfe6ea, "Blue": 0x3f73c9, "Rose": 0xe8a0b4, "Tide": 0x7fc4c8, "Fig": 0xb8688f}},
 	pyrite = {script = "pyrite", many = "pyrites"},
 	alexandrite = {script = "alexandrite", many = "alexandrites", shades = ["green", "blue_green"],
-		tints = {"Green": 0x2f9e5a, "Blue-green": 0x1f8f8a}},
+		tints = {"Green": 0x2f9e5a, "Blue-green": 0x30c0b4}},
 	# Copper Mountain (22.12)
 	malachite = {script = "malachite", many = "malachites"},
 	azurite = {script = "azurite", many = "azurites"},

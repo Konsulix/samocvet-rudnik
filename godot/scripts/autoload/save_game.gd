@@ -136,7 +136,7 @@ func _ready() -> void:
 	_kintsugi_skulls()
 	_astra_port()
 	_gene_table()
-	_red_garnets()
+	_gem_tints()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
 	if not d.get("leg_v", false):
 		Stones.reprice_legends(-1, reached())
@@ -204,20 +204,26 @@ func _gene_table() -> void:
 	for sid: String in d.get("seen_g", {}): d.seen_g[sid] = _by_table(sid, d.seen_g[sid])
 	(d.get("seen_g", {}).get("fluorite", {}) as Dictionary).erase("phantom")
 
-## (22.12) a wine garnet's gem came off the wheel almost black (AstraSpecies): those cut before take the red one too
-func _red_garnets() -> void:
-	var was := Color("7a1426").srgb_to_linear()
-	var now: Color = (AstraSpecies.tint("garnet", "Wine") as Color).srgb_to_linear()
+## (22.12, owner) gem colours that came off the wheel almost black, or red instead of orange: [species, her colour, what it
+## was]. The gems cut before take the colour as it is now (AstraSpecies tints)
+const GEM_WAS := [["garnet", "Wine", 0x7a1426], ["garnet", "Hessonite", 0xc8662a], ["garnet", "Spessartine", 0xe0661f],
+	["smoky", "Smoky", 0x6e5a48], ["calcite", "Fig", 0x8a4a6a], ["alexandrite", "Blue-green", 0x1f8f8a]]
+func _gem_tints() -> void:
 	var known: Array = (d.coll as Array).duplicate()
 	for e: Dictionary in d.atlas.values():
 		if e.has("best"): known.append(e.best)
 	for s: Dictionary in known:
 		var g: Array = s.get("gem_col", [])
-		if String(s.get("sid", "")) != "garnet" or g.size() < 3: continue
-		if absf(float(g[0]) - was.r) + absf(float(g[1]) - was.g) + absf(float(g[2]) - was.b) > 0.01: continue
-		g[0] = snappedf(now.r, 0.001)
-		g[1] = snappedf(now.g, 0.001)
-		g[2] = snappedf(now.b, 0.001)
+		if g.size() < 3: continue
+		for w: Array in GEM_WAS:
+			if String(s.get("sid", "")) != w[0]: continue
+			var was := Color.hex((int(w[2]) << 8) | 0xff).srgb_to_linear()
+			if absf(float(g[0]) - was.r) + absf(float(g[1]) - was.g) + absf(float(g[2]) - was.b) > 0.004: continue
+			var now: Color = (AstraSpecies.tint(w[0], w[1]) as Color).srgb_to_linear()
+			g[0] = snappedf(now.r, 0.001)
+			g[1] = snappedf(now.g, 0.001)
+			g[2] = snappedf(now.b, 0.001)
+			break
 
 func _by_table(sid: String, rec: Dictionary) -> Dictionary:
 	var out := {}
