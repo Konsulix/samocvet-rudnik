@@ -2,11 +2,14 @@
 
 Branch `astra-copper2-aquamarine`, on top of your own second version. The owner went through every gene of this species live, one
 by one. What is not named here is accepted: leave its look alone. Rules of `art/astra/TASK.md` hold.
-A short correction, 30–60 minutes. The launcher gives the hard stop. Commit after each step; when done, stop.
+A correction, up to about an hour: it includes one new shared module. The launcher gives the hard stop. Commit after each step; when done, stop.
 
 ## Visual points
-- `aquamarine_copper_current` "Copper current": the threads are flat and look like a drawn DNA pattern. They should be copper inside
-  the crystal: round, at different depths, taking the light. It becomes this species' look of the common **Keeper's loom**.
+- `aquamarine_copper_current` "Copper current": the threads are flat and look like a drawn DNA pattern. They should be copper inside the
+  crystal: round, at different depths, taking the light. Make them once, as a shared module `common/loom` (script and shader
+  include), because it is the common gene **Keeper's loom** and emerald connects the same module after you. The species sets the colour
+  of the metal, density, thickness, place and the pattern of the weave; nothing in the module is about aquamarine. Aquamarine is
+  its first user; delete the old thread code. In the report list the settings and how to connect it.
 - `rutile`: do not redraw it. Connect the ready shared module `common/rutile` (made from the rock crystal's rutile), choose only its colour,
   density and place in the crystal so that it is seen on every seed that has the gene, and delete this species' own rutile code. If the
   module is not in this branch, stop and say so in the report.
