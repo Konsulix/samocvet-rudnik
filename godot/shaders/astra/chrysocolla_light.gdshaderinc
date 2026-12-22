@@ -106,8 +106,12 @@ vec3 inclusion(vec3 body,vec3 p,vec3 d,float t,float pixel,float time) {
     float px = pixel/focus.w;
     if (effect==2) {
         q = q*1.35+vec3(0.0,1.59,0.0);
-        vec4 branch = dendrite(q,dir,reach*1.35,vec3(1,0,0),3.0,px*1.35);
-        return mix(body,branch.rgb,branch.a);
+        vec4 branch = dendrite(q,dir,reach*1.35,vec3(1,0,0),3.0,px*1.73);
+        // The silica between the eye and the feather keeps its own
+        // scattering. Deep twigs lose contrast before the near ones.
+        float distance_in = min(t,abs(q.z*focus.w)*0.74/max(0.001,abs(dir.z)));
+        float transmittance = 0.96*exp2(-1.48*distance_in);
+        return mix(body,branch.rgb,branch.a*transmittance);
     }
     if (effect==3) return weave(body,q,dir,reach,px,time);
     if (effect==4) return night(body,q,dir,reach,px,time);

@@ -65,7 +65,7 @@ vec3 silica(vec3 p, vec3 n, vec3 v, float width, vec3 body, float gloss, float g
     vec3 inner = mix(p,foot,0.44);
     vec2 uv = surface_uv(inner)*0.83+phase;
     vec4 deep = texture(ore,uv);
-    vec4 wash = texture(ore,surface_uv(foot)*0.47-phase);
+    vec4 wash = texture(ore,vec2(foot.x+0.59*foot.z,foot.y-0.46*foot.z)*0.47-phase);
     vec3 bed = texture(stone,foot.xy*0.79+phase).rgb;
     float veil = 0.28+0.62*deep.g+0.55*deep.b+0.25*wash.r;
     float density = 0.81+1.57*wash.g+0.35*deep.g;
@@ -85,12 +85,24 @@ vec3 silica(vec3 p, vec3 n, vec3 v, float width, vec3 body, float gloss, float g
 }
 
 void fragment() {
+    // Two oblique cuts through the same family of mineral fields. On a
+    // steep face choose the cut with the least foreshortening. A third
+    // direction keeps pits visible even at the intersection of both.
+    vec3 surface = transpose(frame)*NORMAL;
+    float f0 = abs(dot(surface,vec3(0.524,-0.362,0.771)));
+    float f1 = abs(dot(surface,vec3(-0.644,0.439,0.625)));
+    float choose = (1.0-smoothstep(0.12,0.57,f0))*smoothstep(-0.16,0.29,f1-f0);
+    float edge_on = 1.0-smoothstep(0.061,0.39,max(f0,f1));
     vec2 at = surface_uv(site);
     vec2 uv = at*0.57+phase;
-    vec4 stain = texture(ore,uv);
-    vec4 small = texture(ore,vec2(site.x+0.41*site.z,site.y-0.6*site.z)*1.48-phase);
-    vec4 pits = texture(rind,uv);
-    vec4 grit = texture(rind,at*2.85-phase);
+    vec2 other = vec2(site.x+1.03*site.z,site.y-0.70*site.z)*0.63-phase;
+    vec2 cut = vec2(site.x-0.52*site.y,site.z+0.21*site.y);
+    vec4 small = texture(ore,cut*1.41-phase);
+    vec4 grit = texture(rind,cut*2.35+phase);
+    vec4 stain = mix(texture(ore,uv),texture(ore,other),choose);
+    vec4 pits = mix(texture(rind,uv),texture(rind,other),choose);
+    stain = mix(stain,small,edge_on);
+    pits = mix(pits,grit,edge_on);
     float pixel = length(fwidth(site))*0.59;
     float wall = 1.0-step(-0.2,UV.y);
     float level = UV.y+wall*2.0;
@@ -117,26 +129,30 @@ void fragment() {
     body = mix(body,copper,smoothstep(0.46,0.89,stain.g)*0.72);
     float lace = smoothstep(0.23,0.89,0.83*stain.b+0.36*small.b+0.19*stain.g);
     body = mix(body,chalk,clamp(0.54*lace+0.17*dry,0.0,0.84));
-    vec2 grad = (pits.rg-0.5)*(0.18+0.29*dry)+(grit.rg-0.5)*(0.11+0.15*dry);
-    vec3 detail = frame*vec3(grad,-0.68*grad.x+0.47*grad.y);
+    vec2 scratches = pits.rg-0.5;
+    vec3 coarse = vec3(scratches,mix(-0.68*scratches.x+0.47*scratches.y,
+        1.03*scratches.x-0.70*scratches.y,choose));
+    vec3 fine = vec3(grit.r-0.5,dot(grit.rg-0.5,vec2(-0.52,0.21)),grit.g-0.5);
+    vec3 detail = frame*(mix(coarse,fine,edge_on)*(0.15+0.26*dry)+fine*(0.11+0.17*dry));
     vec3 n = normalize(NORMAL+(detail-NORMAL*dot(NORMAL,detail))*(1.0-0.51*glass));
     float ao = clamp(0.13+0.96*COLOR.r,0.0,1.0);
     if (accessory.w>0.0) {
         float radius = length(site-accessory.xyz)/accessory.w;
         ao *= 0.32+0.68*smoothstep(0.36,1.47,radius+0.17*(stain.r-0.5));
     }
-    ao *= 0.29+0.71*smoothstep(0.0,0.167,UV.x*level);
+    ao *= 0.24+0.76*smoothstep(0.0,0.167,UV.x*level);
     // Dry unmineralised crust is opaque. Only silica has a transmitted path.
     if (palette==2 && glass>0.25 && UV.x>0.023) {
         body = silica(site,n,VIEW,UV.x,body,glass,pits.b,pixel,TIME);
     }
     // Successive copper-rich and milky layers are exposed along the break.
-    float growth = UV.x*level+0.021*stain.r+0.008*small.g+0.003*grit.b;
+    float growth = UV.x*level+0.029*stain.r+0.013*small.g+0.005*grit.b;
+    float scale = 1.0-smoothstep(0.013,0.044,fwidth(growth));
     float dark_band = smoothstep(0.57,0.92,sin(growth*148.0+phase)+0.29*sin(77.0*growth));
     float milk_band = smoothstep(0.88,1.0,sin(growth*75.0+phase+0.79));
-    float stratified = wall+0.52*fresh*(1.0-wall);
+    float stratified = (wall+0.52*fresh*(1.0-wall))*(0.23+0.77*scale);
     body = mix(body,body*vec3(0.38,0.39,0.57),dark_band*stratified);
-    body = mix(body,chalk,0.43*milk_band*stratified);
+    body = mix(body,chalk,0.32*milk_band*stratified*(0.41+0.85*small.r));
     body = mix(vec3(0.019,0.026,0.024),body,smoothstep(0.0,0.046,growth-0.021+0.019*small.r));
     float ink = smoothstep(0.16,0.58,stain.a+0.26*small.a+0.45*pits.a);
     ink *= clamp(0.81+0.2*dry+0.33*wear-0.61*glass,0.0,1.0);
