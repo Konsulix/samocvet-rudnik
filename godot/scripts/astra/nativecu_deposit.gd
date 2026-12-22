@@ -41,33 +41,35 @@ func _silver(sd: int) -> void:
     else:
         pin=seam.pin[0]
 
+const Facets := preload("res://scripts/astra/common/facets.gd")
+
 func _sugar(sd: int,hand: float) -> void:
-    var coat := Druzy.new(sd,grains,[],{},settings.druzy,Callable(),Callable())
     var target := sites.metal.focus+Vector3(hand*0.19,-0.17,0)
     var start := sites.mark(target,sites.ore)
     sites.used.clear()
     if start.is_empty(): return
     var center: Vector3 = start[0]
-    var phi := coat.rng.randf_range(-1.61,1.71)
-    # A thin foil may be much smaller than the patch. Cast through it
-    # for every individual root, even at the edge of a hole.
-    for i in 306:
-        var radius := 0.29*sqrt(i/306.)
-        var d := (Vector2.from_angle(2.399963*i)*Vector2(1.0,0.61)).rotated(phi)*radius
-        var p := center+d.x*Vector3.RIGHT+d.y*Sites.VERTICAL
-        var mark := start if i==0 else sites.hit(sites.ore,p)
-        if mark.is_empty(): continue
-        var q: Vector3 = mark[0]
-        if q.distance_to(center)>0.42: continue
-        var n: Vector3 = mark[1]
-        var height := coat.field.get_noise_3dv(q)
-        if i>0 and coat.rng.randf()>0.75+0.57*height-0.64*radius: continue
-        var u := n.cross(Vector3.UP if absf(n.y)<0.91 else Vector3.RIGHT).normalized()
-        u=u.rotated(n,coat.rng.randf_range(-3.14,3.14))
-        var size: float = coat.rng.randf_range(0.009,0.029)*settings.druzy.scale*(1.0-0.61*radius)
-        var axis := n.rotated(u,coat.rng.randf_range(-0.49,0.57))
-        coat._grain(q,axis,u,size,true)
-        if coat.coverage>=190: break
+    # Copper is a welded triangle batch. Supply the actual exposed
+    # growth faces along a ledge to the common quartz grower.
+    var style: Dictionary = settings.druzy
+    var hosts: Array[Facets] = []
+    var pos := sites.metal.positions
+    for i in range(0,pos.size(),3):
+        var a := pos[i]
+        var b := pos[i+1]
+        var c := pos[i+2]
+        var mid := (a+b+c)/3.0
+        var d := mid-center
+        if absf(d.x)>style.width or absf(d.y)>style.height or absf(d.z)>style.depth: continue
+        var n := (c-a).cross(b-a).normalized()
+        if n.y<style.slope or n.dot(Sites.VIEW)<style.front: continue
+        if sites.blocked(mid,Sites.VIEW): continue
+        var host := Facets.new(mid,Basis.IDENTITY,style.spacing)
+        host.add(PackedVector3Array([(a-mid)/host.radius,(b-mid)/host.radius,(c-mid)/host.radius]),n)
+        hosts.append(host)
+    var reserve := func(p: Vector3,_radius: float) -> bool: return sites.blocked(p,Sites.VIEW)
+    var front := func(p: Vector3) -> bool: return not sites.blocked(p,Sites.VIEW)
+    var coat := Druzy.new(sd,grains,hosts,{},style,reserve,front)
     pin=center if coat.pin.is_empty() else coat.pin[0]
 
 func finish(root: Node3D) -> void:
