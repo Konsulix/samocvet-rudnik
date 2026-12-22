@@ -218,7 +218,6 @@ uniform float core_tone;
 
 #ifdef GEM_ZONED
 #include "res://shaders/astra/common/zoned.gdshaderinc"
-uniform bool violet_zone;
 uniform vec3 smoke_band;
 uniform vec3 tip_band;
 #endif
@@ -254,17 +253,18 @@ vec3 strata_colour(vec3 p) {
 #ifdef GEM_ZONED
 	vec3 depth = vec3(0.0);
 	float milk = growth_zones(0.5+0.54*y,0.5,k,smoke_band,tip_band,depth);
-	dye = mix(dye,vec3(0.83,0.89,0.97),0.64*milk);
 	float line = 1.0-smoothstep(0.009,0.038,abs(y+0.14+0.16*(k-0.5)));
-	dye = min(vec3(1.0),dye*exp2(-depth*1.15)+line*vec3(0.19,0.17,0.24));
 	// In green fluorite the violet stratum supplies blue light of its
 	// own. Attenuating the host alone would leave almost no blue.
-	if (violet_zone) {
-		float blue = 1.0-smoothstep(-0.15,0.025,y+0.12*(k-0.5));
-		dye = mix(body,vec3(0.31,0.062,0.79),blue);
-		dye = mix(dye,vec3(0.46,0.28,0.89),0.52*milk);
-		dye += line*vec3(0.24,0.21,0.18)+depth*vec3(0.024,0.006,0.14);
-	}
+#ifdef GEM_VIOLET
+	float blue = 1.0-smoothstep(-0.15,0.025,y+0.12*(k-0.5));
+	dye = mix(body,vec3(0.31,0.062,0.79),blue);
+	dye = mix(dye,vec3(0.46,0.28,0.89),0.52*milk);
+	dye += line*vec3(0.24,0.21,0.18)+depth*vec3(0.024,0.006,0.14);
+#else
+	dye = mix(dye,vec3(0.83,0.89,0.97),0.64*milk);
+	dye = min(vec3(1.0),dye*exp2(-depth*1.15)+line*vec3(0.19,0.17,0.24));
+#endif
 #endif
 #ifdef GEM_INK
 	// A brief chromium-poor growth interval under the blue cap.
@@ -469,10 +469,20 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	vec3 lens = mix(mix(n,-up,0.84*back),up,0.92*crown);
 	lens *= inversesqrt(max(dot(lens,lens),0.0001));
 	vec3 ray = refract(incident,lens,0.56);
-	float travel;
-	next_face(p,ray,travel);
 	vec3 start = transpose(inner_axes)*(p-inner_origin.xyz)*inner_origin.w;
 	vec3 dir = transpose(inner_axes)*ray;
+#ifdef GEM_ORBIT_ONLY
+	// The planet occupies a small part of the window. Misses need
+	// neither the exit-face search nor any surface or ring shading.
+	if (!has_rutile && !has_plume) {
+		vec3 origin = start-vec3(0,0,dome_lift+0.018);
+		vec3 off = origin-dir*dot(origin,dir);
+		float radius = orbit.w*(planet_id==7 || dot(moon_center,moon_center)>0.0 ? 2.08 : (planet_id==1 ? 1.46 : 1.08));
+		if (dot(off,off)>radius*radius) return light;
+	}
+#endif
+	float travel;
+	next_face(p,ray,travel);
 	float reach = travel*inner_origin.w;
 	float facing = smoothstep(0.04,0.45,-dot(incident,n));
 	float transmission = facing*(0.44+0.56*crown);

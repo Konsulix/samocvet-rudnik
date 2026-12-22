@@ -107,15 +107,30 @@ vec3 studio_light(vec3 r) {
 int next_face(vec3 p, vec3 ray, out float travel) {
 	int hit = -1;
 	travel = 9.0;
+#ifdef GEM_TIGHT_LOOP
+	float divisor = 1.0;
+#endif
 	for (int i = 0; i < count; i++) {
 		vec4 plane = shell[i];
 		float den = dot(plane.xyz,ray);
 		float gap = plane.w - dot(plane.xyz,p);
+#ifdef GEM_TIGHT_LOOP
+		// Defer division until the winning face is known. All accepted
+		// denominators are positive, so cross products keep the order.
+		bool nearer = den > 0.00001 && gap > 0.000003 && gap*divisor < travel*den;
+		travel = nearer ? gap : travel;
+		divisor = nearer ? den : divisor;
+		hit = nearer ? i : hit;
+#else
 		if (den > 0.00001 && gap > 0.000003 && gap < travel*den) {
 			travel = gap / den;
 			hit = i;
 		}
+#endif
 	}
+#ifdef GEM_TIGHT_LOOP
+	travel /= divisor;
+#endif
 	return hit;
 }
 
@@ -157,11 +172,8 @@ vec3 returned_light(vec3 dir, vec3 origin) {
 // Keep the reflected fraction at an exit and continue through the stone.
 // Each wavelength can hit a different facet, or internally reflect where
 // the others escaped. Attenuation follows the length inside each zone.
-float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band) {
+float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band, vec3 path_dye) {
 	vec3 ray = refract(incident,n,1.0/index);
-#ifdef GEM_COLOUR
-	vec3 entrance = pigment(p);
-#endif
 	float energy = 1.0;
 	float sum = 0.0;
 	float f0 = (index-1.0)/(index+1.0);
@@ -170,9 +182,13 @@ float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band)
 		float travel;
 		int hit = next_face(p,ray,travel);
 		if (hit < 0) break;
+#ifdef GEM_WINDOW_DYE
+		vec3 dye = path_dye;
+#else
 		vec3 dye = pigment(p + ray * (travel*0.5));
 #ifdef GEM_COLOUR
-		dye = mix(entrance,dye,b==0 ? 0.48 : 0.2);
+		dye = mix(path_dye,dye,b==0 ? 0.48 : 0.2);
+#endif
 #endif
 		float ink = max(0.017,dot(dye,band));
 		energy *= pow(ink,0.308*travel);
@@ -204,7 +220,12 @@ float channel(vec3 p, vec3 incident, vec3 n, mat3 world, float index, vec3 band)
 			sum += energy*(0.9-0.9*fresnel)*dot(returned_light(dir,world*(p+vec3(0.0,0.27,0.0))),band);
 			energy *= mix(0.13,1.0,fresnel);
 		}
+#ifdef GEM_WINDOW_DYE
+		// Once the return falls below 1.8%, stop splitting this path.
+		if (energy < 0.018) break;
+#else
 		if (energy < 0.007) break;
+#endif
 		ray = reflect(ray,plane);
 	}
 	return sum + energy*0.075;
@@ -215,9 +236,17 @@ vec3 interior(vec3 p, vec3 incident, vec3 n, mat3 world, vec3 dye) {
 	float spread = mix(0.014,0.021,pale);
 	float index = mix(1.795,1.91,pale);
 	vec3 light;
-	light.r = channel(p,incident,n,world,index-spread,vec3(1,0,0));
-	light.g = channel(p,incident,n,world,index,vec3(0,1,0));
-	light.b = channel(p,incident,n,world,index+spread,vec3(0,0,1));
+	// For violet zones and layered colours, use one sample behind the
+	// entrance for all three wavelengths. Keep their paths, lengths,
+	// dispersion and total internal reflection independent.
+	vec3 path_dye = dye;
+#ifdef GEM_WINDOW_DYE
+	vec3 middle = p + refract(incident,n,1.0/index)*(0.37/max(inner_origin.w,0.0001));
+	path_dye = mix(dye,pigment(middle),0.34);
+#endif
+	light.r = channel(p,incident,n,world,index-spread,vec3(1,0,0),path_dye);
+	light.g = channel(p,incident,n,world,index,vec3(0,1,0),path_dye);
+	light.b = channel(p,incident,n,world,index+spread,vec3(0,0,1),path_dye);
 	vec3 tint = pow(max(dye,vec3(0.006)),vec3(0.4));
 	return light * (0.65*tint + 0.28) * (1.01-0.57*pale) + tint*0.006;
 }

@@ -4,7 +4,9 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern", "gilt_mica", "rose_suns", "ink", "living_tide", "planet", "malachite_mirage"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon",
+	"moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern", "gilt_mica", "rose_suns", "ink", "living_tide",
+	"planet", "malachite_mirage"]
 const Planet := preload("res://scripts/astra/common/planet.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
@@ -30,22 +32,31 @@ static func _hand(seed_v: int) -> float:
 # once, even when changing cuts at the wheel. Badges do not make variants.
 static var _variants := {}
 
-static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
+static func _specialise(mat: ShaderMaterial, keys: Dictionary, sid: String) -> void:
 	var defines := ""
-	var window := false
+	var windows := 0
 	for k in KEYS:
 		if k in keys and k not in ["horsetail", "rutile"]:
-			if k not in ["irid", "zoned", "ametrine", "bands", "ink", "living_tide", "malachite_mirage"]: window = true
+			if k not in ["irid", "zoned", "ametrine", "bands", "ink", "living_tide", "malachite_mirage"]: windows += 1
 			defines += "#define GEM_" + k.to_upper() + "\n"
 	if defines.is_empty(): return
-	if "ink" in keys or "zoned" in keys or "ametrine" in keys or "bands" in keys: defines += "#define GEM_COLOUR\n"
+	var coloured := "ink" in keys or "zoned" in keys or "ametrine" in keys or "bands" in keys
+	if coloured: defines += "#define GEM_COLOUR\n"
 	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys: defines += "#define GEM_VEILS\n"
 	if "chlorite" in keys or "anomaly" in keys: defines += "#define GEM_MINERAL\n"
 	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
 	if "silk" in keys or "fern" in keys: defines += "#define GEM_SILK_MAP\n"
 	if "trapiche" in keys or "hidden_horizon" in keys or "emerald_tide" in keys: defines += "#define GEM_JARDIN\n"
 	if "moon_tide" in keys or "gilt_mica" in keys or "rose_suns" in keys: defines += "#define GEM_FIELDS\n"
-	if window: defines += "#define GEM_WINDOW\n"
+	if windows > 0:
+		defines += "#define GEM_WINDOW\n"
+		if windows == 1 and "planet" in keys: defines += "#define GEM_ORBIT_ONLY\n"
+	var violet := "zoned" in keys and sid == "fluorite"
+	if violet: defines += "#define GEM_VIOLET\n"
+	if violet or (windows > 0 and coloured and ("planet" in keys or "zoned" in keys or "ink" in keys)):
+		defines += "#define GEM_WINDOW_DYE\n"
+	if "planet" in keys or violet or (windows > 0 and "zoned" in keys):
+		defines += "#define GEM_TIGHT_LOOP\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
 		var variant := Shader.new()
@@ -53,8 +64,9 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 		_variants[defines] = variant
 	mat.shader = _variants[defines]
 
-# Crystal habit and deposit left on the older crystal. Values 0..3
-# are quartz_cluster's own styles, 4 is fluorite's cube.
+# Styles shared with relic_walls. 0..3 are quartz_cluster's own,
+# 4 cube, 5 amber, 6 cleavage, 7 snow, 8..11 beryl, 12 pale garnet,
+# 13 pearl outline, 14 green flakes.
 static func _ghost(sid: String, sd: int) -> int:
 	match sid:
 		"quartz": return load("res://scripts/astra/quartz_cluster.gd").draws(sd).z
@@ -170,7 +182,7 @@ static func _film(cut: String, sd: int, badge: String) -> Vector2:
 ## size — the gem's scale in that space (1: girdle radius 1); centre — the middle of the gem there; sid — our species id.
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
-	_specialise(mat, keys)
+	_specialise(mat, keys, sid)
 	# The flat back of a rose lies 0.03 below the origin. Move the
 	# deposits up into the dome without moving the facet film or zones.
 	mat.set_shader_parameter("dome_lift", 0.247 if cut == "rose" else 0.0)
@@ -260,7 +272,6 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 		preload("res://scripts/astra/common/dendrite.gd").bind(mat, seed_v, _colony(sid))
 	if "bands" in keys: _bands(mat, seed_v)
 	if "zoned" in keys:
-		mat.set_shader_parameter("violet_zone", sid == "fluorite")
 		var zones: Array = ZONES.get(sid, ZONES.quartz)
 		mat.set_shader_parameter("smoke_band", zones[0])
 		mat.set_shader_parameter("tip_band", zones[1])
