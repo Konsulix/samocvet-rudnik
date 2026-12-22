@@ -4,7 +4,8 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern", "gilt_mica", "rose_suns", "ink", "living_tide"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern", "gilt_mica", "rose_suns", "ink", "living_tide", "planet"]
+const Planet := preload("res://scripts/astra/common/planet.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -163,6 +164,18 @@ static func _film(cut: String, sd: int, badge: String) -> Vector2:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
 	_specialise(mat, keys)
+	if "planet" in keys:
+		var label := String(keys.planet)
+		var index := Planet.NAMES.find(Planet.achievement_body(label))
+		var pair := label == Planet.PAIR
+		if index >= 0 and not mesh.has_node("GemOrbit"):
+			var radius := 0.237 if pair or index == 6 else 0.326
+			mat.set_shader_parameter("planet_id", index + 1)
+			mat.set_shader_parameter("orbit", Vector4(0,0,0,radius))
+			mat.set_shader_parameter("planet_noise", load("res://assets/astra/inclusions.png"))
+			var orbit := Planet.Spin.new(mat,index,pair,seed_v)
+			orbit.name = "GemOrbit"
+			mesh.add_child(orbit)
 	if "moon_tide" in keys or "gilt_mica" in keys or "rose_suns" in keys:
 		mat.set_shader_parameter("fields", load("res://assets/astra/amethyst2_fields.png"))
 	if "hidden_horizon" in keys:

@@ -331,3 +331,24 @@ vec4 gilt_mica(mat3 frame,vec3 p,vec3 d,float reach,float height,float salt,floa
 	return result;
 }
 #endif
+
+#ifdef GEM_PLANET
+#define body orb_light
+#define flash orb_flash
+#define pigment orb_pigment
+#include "res://shaders/astra/common/planet.gdshaderinc"
+#undef pigment
+#undef flash
+#undef body
+
+// Compress depth to keep the near limb behind even a shallow crown.
+// Transform both the ray and its length before tracing rings and moons.
+vec3 orrery(vec3 light, vec3 p, vec3 d, float reach, vec3 dye, float visible) {
+	if (planet_id==0 || orbit.w<=0.0) return light;
+	vec3 scale = vec3(1,1,1.93);
+	vec3 sky = light;
+	vec3 ray = d*scale;
+	planet_trace(sky,(p-vec3(0,0,0.018))*scale,ray,ray,reach*length(ray),(1.0-dye)*0.43);
+	return mix(light,sky,visible*0.94);
+}
+#endif
