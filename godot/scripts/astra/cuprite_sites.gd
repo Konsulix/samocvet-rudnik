@@ -17,6 +17,7 @@ var rng := RandomNumberGenerator.new()
 var labels := PackedVector2Array()
 var bodies: Array[Crystal]
 var mantle := false
+var halls := false
 
 func _init(sd: int, base: Bed, gems: Batch, extras: Array) -> void:
     bed = base
@@ -223,6 +224,9 @@ func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch
             elif key=="cuprite_fault":
                 if side>0.54 and side<0.64: score += 1.3
             elif key=="palette":
+                # Prefer bare cuprite to the reflected arcade or the film.
+                if halls and id<2: score-=1.75
+                if not data.film.is_empty() and data.film[i].y>0.0: score-=0.93
                 if coated and side<0.26: score-=3.0
                 if side>0.75: score-=1.0
                 if coated and side>0.6 and side<0.69: score+=0.89

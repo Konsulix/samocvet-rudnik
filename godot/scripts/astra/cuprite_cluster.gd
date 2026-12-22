@@ -101,7 +101,35 @@ func _root(x: float, z: float, r: float, lift: float, angle: Vector3, limit: flo
     # radius suggests. Leave the actual point on the rock inside the gem.
     var down := (gem.axes.transposed()*(-frame.y))/gem.extent
     gem.center += frame.y*minf(r*lift,gem.shape.reach(down)*0.89)
+    _stop_at_sole(gem,ledge)
     return gem
+
+# Clip deeply buried roots before weathering the exposed tips. A ray from
+# underneath meets the actual bottom of the slab, even on a tilted terrace.
+# Keep the contact point and leave the four optical cuts for visible chips.
+func _stop_at_sole(gem: Crystal, ledge: Vector3) -> void:
+    var down := -frame.y
+    var axis := (gem.axes.transposed()*down)*gem.extent
+    var centre := down.dot(gem.center)
+    var contact := down.dot(ledge)+0.05
+    var start := 0
+    for pass_id in 4:
+        var limit := INF
+        var seen := {}
+        for i in range(start,gem.shape.faces.size()):
+            for tip in gem.shape.faces[i]:
+                var depth := centre+axis.dot(tip)
+                if depth<maxf(0.13,contact+0.001) or seen.has(tip): continue
+                seen[tip]=true
+                var sole := bed.project(gem.world(tip),down)
+                if not sole.is_finite(): continue
+                var floor_depth := down.dot(sole)
+                if depth>floor_depth-0.012:
+                    limit = minf(limit,maxf(contact,floor_depth-0.055))
+        if limit==INF: break
+        # On a broken slope, check just the new rim against the rock.
+        start = gem.shape.faces.size()
+        gem.shape.cut(axis,limit-centre)
 
 func _summit() -> void:
     var a := Vector3(_f(-0.29,0.11),_f(0.22,0.66),_f(-0.41,0.026))

@@ -44,7 +44,7 @@ func _init() -> void:
                 var volume: float = obj.get_meta("mass").units
                 check(sd,volume>0.0 and volume<before+0.00001,"mineral volume")
                 before = volume
-                _inspect(sd,obj,ms,what=="audit")
+                _inspect(sd,obj,ms,integ==100)
                 obj.free()
             if sd%16==0: print("PROGRESS ",sd," errors=",errors," worst=",max_ms)
         for key in rocks:

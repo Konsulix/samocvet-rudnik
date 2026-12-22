@@ -64,6 +64,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     var sites := Sites.new(sd,bed,body,extras.values())
     sites.bodies = cluster.gems
     sites.mantle = cluster.coat>=0
+    sites.halls = "cuprite_halls" in badges
     sites.shade()
     bed.finish(root,stone)
     body.finish(root,"Cuprite",mat,"crystal")
