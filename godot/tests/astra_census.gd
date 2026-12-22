@@ -15,6 +15,15 @@ func _ready() -> void:
 	for s: String in OS.get_cmdline_user_args():
 		var kv := s.split("=", true, 1)
 		a[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if a.has("skulls"):
+		var p := "res://assets/astra/gene_index.json"
+		var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p))
+		all.merge(skulls(), true)
+		var f := FileAccess.open(p, FileAccess.WRITE)
+		f.store_string(JSON.stringify(all, "\t", false))
+		f.close()
+		get_tree().quit()
+		return
 	if a.has("merge"):
 		_merge(String(a.merge).split(","))
 		get_tree().quit()
@@ -78,6 +87,27 @@ func _ready() -> void:
 	f.store_string(JSON.stringify(out))
 	get_tree().quit()
 
+## her skulls (no build: their genes go by the seed and the beast, skull.gd _roll) — the admin's human, wolf… skulls.
+## `skulls` alone: only them, the rest of the index stays
+func skulls(n := 1500) -> Dictionary:
+	var Sk := load("res://scripts/astra/skull.gd") as GDScript
+	var out := {}
+	for e: Array in Admin.ASTRA_SP:
+		if String(e[0]).get_slice("@", 0) != "skull": continue
+		var who := String(e[0]).get_slice("@", 1) if String(e[0]).contains("@") else ""
+		if who == "other": who = String(Admin.skull_others()[0])
+		var genes := {}
+		for sd in range(1, n + 1):
+			var g: Dictionary = Sk.genes(sd, {beast = who, mineral = "quartz"})
+			var royal: String = Sk.rank(sd, {beast = who, mineral = "quartz"})
+			if royal != "": _note(genes, royal, royal.capitalize(), sd)
+			elif g.maw: _note(genes, "maw", "Bite down", sd)
+			if g.pulse: _note(genes, "pulse", "Marrow pulse", sd)
+			if g.tide: _note(genes, "tide", "Inner tide", sd)
+		out[e[0]] = {"seeds": n, "genes": genes, "from": 1}
+		print("SKULLS ", e[0], " ", genes.keys().map(func(k: String) -> String: return "%s %.1f%%" % [k, 100.0 * genes[k].count / n]))
+	return out
+
 ## butterflies by kind, each of the flock
 func _life(genes: Dictionary, OL: GDScript, lk: String, sd: int) -> void:
 	if lk != "flies":
@@ -125,6 +155,8 @@ func _merge(parts: PackedStringArray) -> void:
 	for p: String in parts:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if d is Dictionary: all.merge(d, true)
+	for sp: String in all.keys():
+		if sp.begins_with("skull"): all.erase(sp)   # (counted anew below)
 	# (22.12: a shade and limonite are no genes — Stones.astra_strip)
 	for sp: String in all:
 		for k: String in (all[sp].genes as Dictionary).keys():
@@ -148,6 +180,7 @@ func _merge(parts: PackedStringArray) -> void:
 			for lk: String in OL.call("roll", sd):
 				_life(g, OL, lk, sd)
 	for sp: String in all: (all[sp] as Dictionary).erase("rows")   # (those go to seed_genes.json)
+	all.merge(skulls(), true)
 	var f := FileAccess.open("res://assets/astra/gene_index.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(all, "\t"))
 	print("CENSUS merged %d species" % all.size())

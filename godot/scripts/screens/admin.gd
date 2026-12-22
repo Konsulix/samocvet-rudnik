@@ -800,7 +800,34 @@ static func _old_fluorites() -> void:
 	_reopen()
 
 ## (astra experiment) finds built by res://scripts/astra/<script>.gd, filed under species sid; no seeds — 6 random
+## (22.12) her skulls as the game finds them ("skull" — a man's, "skull@wolf", "skull@other" — any other beast): what is King or Prince goes by the seed and the beast (skull.gd rank), the bone and the
+## crystals' mineral are any
+static func skull_add(who: String, seeds: Array) -> int:
+	var Sk := load("res://scripts/astra/skull.gd") as GDScript
+	if seeds.is_empty():
+		for i in 6: seeds.append(1 + randi() % 999999)
+	for sd: int in seeds:
+		var beast := who.get_slice("@", 1) if who.contains("@") else ""
+		if beast == "other": beast = String(skull_others().pick_random())
+		# (a garnet makes no crown: the index's royal seeds are any other mineral's)
+		var sid := String(Stones.ASTRA_OF.keys().filter(func(k: String) -> bool: return k != "garnet").pick_random())
+		var st := Stones.roll(sd, 0, 0.8, 1)
+		for k: String in ["astra", "astra_seed", "beast", "fx", "maw"]: st.erase(k)
+		st.merge({id = Save.next_uid(), sid = sid, kind = "druse", form = "skull", traits = [], legend = false, integ = 100, area = 0, dl = 1, test = true,
+			skin = "bone" if randf() < 0.5 else String((Sk.SKINS as Array).pick_random())}, true)
+		if beast != "": st.beast = beast
+		Stones.astra_mark(st)
+		st.astra_seed = sd
+		st.value = Stones.price(st, 0, 1)
+		Save.d.coll.append(st)
+	Save.persist()
+	return seeds.size()
+
+static func skull_others() -> Array:
+	return SpecSkull.BEASTS.filter(func(b: String) -> bool: return not b in ["wolf", "trex", "alligator", "triceratops"])
+
 static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -> int:
+	if script.get_slice("@", 0) == "skull": return skull_add(script, seeds)
 	var asc := load("res://scripts/astra/%s.gd" % script) as GDScript
 	if asc == null: return 0
 	var title := String(asc.get_script_constant_map().get("TITLE", script.capitalize()))
@@ -826,9 +853,11 @@ static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -
 	Save.persist()
 	return seeds.size()
 
-## (21.12) Astra's builders (AstraSpecies): [her script, our species id, plural]
+## (21.12) Astra's builders (AstraSpecies): [her script, our species id, plural] — and her skulls by whose they are
 static var ASTRA_SP: Array = AstraSpecies.LIST.keys().map(func(sid: String) -> Array:
-	return [String(AstraSpecies.LIST[sid].script), sid, String(AstraSpecies.LIST[sid].many)])
+	return [String(AstraSpecies.LIST[sid].script), sid, String(AstraSpecies.LIST[sid].many)]) + [
+	["skull", "", "human skulls"], ["skull@wolf", "", "wolf skulls"], ["skull@trex", "", "T. rex skulls"],
+	["skull@alligator", "", "alligator skulls"], ["skull@other", "", "other beasts' skulls"]]
 static var a_sp := "quartz"
 static var a_genes: Array = []
 static var _gidx: Dictionary = {}

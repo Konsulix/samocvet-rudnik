@@ -330,7 +330,9 @@ static func roll(seed_id: int, area: int, luck: float, dl: int = 0, sure_legend 
 			traits.erase("atypical")   # (a skull is its own form)
 			g = roundi(900.0 * (1.0 + sr.next() * 0.8) * (1.0 + dl * DEPTH_G * 0.5))
 	var beast := ""
-	if BEAST_AREAS.has(area) and skull == "" and not kind in ["nugget", "fossil"] and dl >= beast_from(area) 			and String(Data.HABIT.get(sid, "prism")) in BEAST_HABITS and not sid in BEAST_NOT:
+	# (22.12, owner) and any mineral Astra's skull can grow — gold, malachite, copper — though it has no crystals to crown one with
+	if BEAST_AREAS.has(area) and skull == "" and kind != "fossil" and dl >= beast_from(area) and not sid in BEAST_NOT \
+			and (AstraSpecies.on_skull(sid) or (kind != "nugget" and String(Data.HABIT.get(sid, "prism")) in BEAST_HABITS)):
 		var br := Rng32.new((seed_id * 2246822519 + 13) % 4294967296)
 		if br.next() < BEAST_P:
 			beast = String((BEAST_AREAS[area] as Array)[int(br.next() * (BEAST_AREAS[area] as Array).size())])
@@ -426,6 +428,7 @@ static func gem_colour(st: Dictionary) -> Color:
 
 ## her genes' worth, once the stone was built (Awards.saw_astra keeps them): our points where the gene is ours
 ## (Worth.TRAIT / ACC), a planet as a rare trait, the rest — her own genes, colours — as a small own gene
+const ROYAL := {king = 15.9, prince = 3.08}   # (22.12: a skull's crown, crystal sockets and teeth — all three, any two; "Bite down", 0.8, is in it)
 static func astra_points(st: Dictionary) -> float:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(st.get("id", 0))))
 	if not rec is Dictionary: return 0.0
@@ -433,6 +436,7 @@ static func astra_points(st: Dictionary) -> float:
 	for k: String in rec:
 		if k.begins_with("_") or astra_plain(String(st.get("sid", "")), k): continue
 		if k == "planet": pts += 3.0
+		elif ROYAL.has(k): pts += float(ROYAL[k])
 		elif k == "chlorite": pts += float(Worth.TRAIT.phantom)   # (her chlorite garden, called Phantom till 22.12: our own, 0.3, barely showed)
 		elif Worth.TRAIT.has(k): pts += float(Worth.TRAIT[k])
 		elif Worth.ACC.has(k): pts += float(Worth.ACC[k])
