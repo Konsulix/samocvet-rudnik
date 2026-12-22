@@ -426,6 +426,16 @@ static func gem_colour(st: Dictionary) -> Color:
 			if tn != null: return tn
 	return Data.sp_color(String(st.sid))
 
+## (22.12, owner: «genes like the horsetail should live on in the gem») what grew INSIDE her crystal and shows through the
+## facets: key → its badge. What was on it (moss, druse, silver) and its form (twin, scepter) stay behind at the wheel
+static func gem_inner(st: Dictionary) -> Dictionary:
+	var out := {}
+	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(st.get("id", 0))))
+	if rec is Dictionary:
+		for k: String in preload("res://scripts/astra/gem_inside.gd").KEYS:
+			if rec.get(k) is String: out[k] = String(rec[k])
+	return out
+
 ## her genes' worth, once the stone was built (Awards.saw_astra keeps them): our points where the gene is ours
 ## (Worth.TRAIT / ACC), a planet as a rare trait, the rest — her own genes, colours — as a small own gene
 const ROYAL := {king = 15.9, prince = 3.08}   # (22.12: a skull's crown, crystal sockets and teeth — all three, any two; "Bite down", 0.8, is in it)
