@@ -1,38 +1,4 @@
-// Native, air-filled capillaries give the shared Rutile gene the look of
-// tubes in beryl. Intersect the actual needle axes with the refracted ray.
-float sample_id(float x) { return fract(37.32*fract(x*0.37871+0.452)*fract(x*0.6277+0.135)); }
-
-vec4 tubes(vec3 p, vec3 d, float reach, float h, vec3 u, float pixel, vec3 absorption) {
-    vec3 n = cross(u,vec3(0,1,0));
-    vec4 result = vec4(0.0);
-    for (int j=0; j<10; ++j) {
-        float a = sample_id(float(j)+24.7*phase);
-        float b = sample_id(float(j)*1.95+phase*16.7);
-        float c = sample_id(float(j)+38.1+phase);
-        vec3 axis = u*(0.12*phase-0.058+(b-0.52)*0.037)+n*(0.098*a-0.041);
-        vec3 base = 1.28*(a-0.5)*u+1.04*(c-0.5)*n;
-        vec2 delta = p.xz-base.xz-axis.xz*(p.y-h*0.5);
-        vec2 speed = d.xz-axis.xz*d.y;
-        float t = -dot(delta,speed)/max(0.00001,dot(speed,speed));
-        if (t<0.0 || t>=reach) continue;
-        float z = (p.y+t*d.y)/h;
-        float tip = min(z-0.067-0.36*c,0.97-0.31*b-z);
-        if (tip<0.0) continue;
-        vec2 q = delta+t*speed;
-        float width = (0.009+0.019*b*b)*smoothstep(0.0,0.037,tip);
-        float dist = length(q);
-        float mask = 1.0-smoothstep(max(0.0,width-0.82*pixel),width+0.94*pixel,dist);
-        mask *= min(1.0,1.78*width/pixel);
-        float sign_v = sign(q.x*speed.y-q.y*speed.x);
-        float wall = 1.0-smoothstep(0.0,0.72,abs(dist/max(0.0001,width)-0.58));
-        float glare = smoothstep(0.32,0.78,0.71*a+0.14*sign_v+0.26*sin(z*17.0+c*61.0));
-        vec3 metal = mix(vec3(0.89,0.50,0.14),vec3(0.74,0.92,1.0),smoothstep(0.28,0.57,c));
-        vec3 colour = metal*(0.031+0.43*glare+0.47*wall*(0.42+glare));
-        colour *= exp2(-absorption*t*0.36);
-        result = mix(result,vec4(colour,1.0),mask*0.92);
-    }
-    return vec4(result.rgb/max(result.a,0.0001),result.a);
-}
+#include "res://shaders/astra/common/rutile.gdshaderinc"
 
 vec4 old_face(vec3 q, vec3 w, float top, float k, vec3 tint, float lod) {
     vec3 gap = abs(w-abs(hex_axes(q)));
@@ -72,7 +38,10 @@ vec4 inclusion(vec3 p, vec3 d, vec3 view, float reach, float h, vec3 across, flo
         vec4 ghost = phantom_pair(a,b,0.84);
         return vec4(ghost.rgb*exp2(-absorption*reach*0.21),ghost.a);
     }
-    if (deposit==2) return tubes(p,d,reach,h,across,pixel,absorption);
+    if (deposit==2) {
+        vec4 thread = rutile(p,d,reach,pixel,frame,0.36);
+        return vec4(thread.rgb*exp2(-absorption*reach*0.15),thread.a);
+    }
     if (deposit==3) {
         vec4 layer = iris_veil(veils,striae,h,ICE,1.11,p,d,reach,across,seed,true,lod);
         return vec4(layer.rgb*exp2(-absorption*reach*0.148),layer.a);

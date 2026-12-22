@@ -166,7 +166,9 @@ static func _optics(sd: int,group: Group) -> ShaderMaterial:
     mat.set_shader_parameter("etch",ETCH)
     mat.set_shader_parameter("veils",Bed.FIELD)
     mat.set_shader_parameter("studio_map",STUDIO)
-    if lot.deposit==Roll.Inside.TREE:
+    if lot.deposit==Roll.Inside.RUTILE:
+        Roll.Rutile.bind(mat,sd,lead.frame,lead.height,lot.hand,{metal="copper",thick=1.3,width=0.85})
+    elif lot.deposit==Roll.Inside.TREE:
         Dendrite.bind(mat,sd,COLONIES)
     elif lot.deposit==Roll.Inside.IRIS:
         IrisVeil.bind(mat,&"veils",&"striae")

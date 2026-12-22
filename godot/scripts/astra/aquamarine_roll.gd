@@ -2,6 +2,7 @@
 ## textures or wear decisions are needed to identify a find.
 extends RefCounted
 
+const Rutile := preload("res://scripts/astra/common/rutile.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
@@ -25,10 +26,10 @@ const DYE := [Vector3(2.52,0.72,0.185),Vector3(1.74,0.41,0.145),
         Vector3(3.21,0.54,0.63),Vector3(3.53,1.27,0.33)]
 const GLOW := [Color("326f89"),Color("597586"),Color("2d756b"),Color("305580")]
 
-enum Inside { CLEAR, PHANTOM, TUBES, IRIS, TREE, WATER, COPPER, TIDE, MANTLE }
-const DEPOSITS := ["","phantom","rutile",IrisVeil.KEY,Dendrite.KEY,"enhydro",
+enum Inside { CLEAR, PHANTOM, RUTILE, IRIS, TREE, WATER, COPPER, TIDE, MANTLE }
+const DEPOSITS := ["","phantom",Rutile.KEY,IrisVeil.KEY,Dendrite.KEY,"enhydro",
         "aquamarine_copper_current","aquamarine_inland_tide","aquamarine_mantle"]
-const LABELS := ["","Phantom","Rutile",IrisVeil.LABEL,Dendrite.LABEL,"Enhydro",
+const LABELS := ["","Phantom",Rutile.LABEL,IrisVeil.LABEL,Dendrite.LABEL,"Enhydro",
         "Copper current","Inland tide","Mistress' mantle"]
 const WELL := "aquamarine_tidal_well"
 const FLUTES := "aquamarine_rain_flutes"
@@ -101,7 +102,7 @@ func _init(sd: int) -> void:
         elif a<0.176: deposit = Inside.TIDE
         elif a<0.261: deposit = Inside.MANTLE
         elif a<0.367: deposit = Inside.PHANTOM
-        elif a<0.476: deposit = Inside.TUBES
+        elif a<0.476: deposit = Inside.RUTILE
         elif a<0.554: deposit = Inside.IRIS
         elif a<0.645: deposit = Inside.TREE
         elif a<0.735: deposit = Inside.WATER
