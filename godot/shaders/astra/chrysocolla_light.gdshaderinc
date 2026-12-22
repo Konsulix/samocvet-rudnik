@@ -9,7 +9,8 @@ uniform vec4 focus;
 // projection but carry opposite depth. Refine the ray against each fold
 // once so that a lateral view can see underneath a raised strand.
 vec3 weave(vec3 input_light,vec3 p,vec3 d,float reach,float pixel,float time) {
-    if (abs(d.z)<0.12) return input_light;
+    if (abs(d.z)<0.17) return input_light;
+    float aperture = smoothstep(0.17,0.51,abs(d.z));
     vec3 silk = input_light;
     float front = 2.0;
     float haze = 0.0;
@@ -20,23 +21,29 @@ vec3 weave(vec3 input_light,vec3 p,vec3 d,float reach,float pixel,float time) {
         float x = p.x+d.x*t;
         float z = 0.245*cos(3.1*x+lam)+0.056*s;
         t = (z-p.z)/d.z;
-        x = p.x+d.x*t;
-        z = 0.245*cos(3.1*x+lam)+0.056*s;
-        t = (z-p.z)/d.z;
+        // Use the fold's tangent for the second intersection. A bare
+        // projection onto z becomes unstable at a steep angle.
+        float a = 3.1*(p.x+d.x*t)+lam;
+        float slope = d.z+0.7595*d.x*sin(a);
+        float offset = 0.245*cos(a)+0.056*s-p.z-d.z*t;
+        t += clamp(offset*slope/(slope*slope+0.017),-0.45,0.45);
         if (t<=0.0 || t>=reach) continue;
         vec3 q = p+d*t;
         float wave = 3.1*q.x+lam;
         float b = 0.056+0.129*(0.5+0.5*cos(1.7*wave+1.2));
         float bend = 0.34*sin(wave)+0.16*q.x-0.052*sin(wave*2.35)+0.096*s;
         float y = (q.y-bend)/b;
-        float envelope = 1.0-smoothstep(0.80,1.32,abs(y));
-        envelope *= (1.0-smoothstep(0.64,1.38,length(q.xy)))*smoothstep(0.0,0.12,min(t,reach-t));
+        float residual = abs(q.z-0.245*cos(wave)-0.056*s);
+        float envelope = aperture*(1.0-smoothstep(0.052,0.17,residual));
+        envelope *= (1.0-smoothstep(0.80,1.32,abs(y)))*smoothstep(0.0,0.14,min(t,reach-t));
+        envelope *= 1.0-smoothstep(0.64,1.38,length(q.xy));
         if (envelope<0.003) continue;
         // A glint runs along one filament, turns, and returns along its
         // neighbour. No screen-facing sprite or emissive corona.
         float threads = y*12.7+0.59*sin(8.0*q.x+s)+3.6*s;
         float hair = 0.5+0.5*cos(threads);
-        hair = mix(hair*hair,0.42,smoothstep(0.11,0.32,pixel/b));
+        float footprint = (pixel/b)*(1.0+0.49*abs(d.x/d.z));
+        hair = mix(hair*hair,0.38,smoothstep(0.11,0.32,footprint));
         float shuttle = clamp(0.5+0.5*sin(6.7*q.x-2.7*time*s+0.78*y+phase+3.0*s),0.0,1.0);
         float fold = 0.38+0.64*max(0.0,cos(wave+1.17));
         float highlight = pow(shuttle,6.0)+0.45*pow(abs(sin(1.7*wave)),7.0);
@@ -44,7 +51,7 @@ vec3 weave(vec3 input_light,vec3 p,vec3 d,float reach,float pixel,float time) {
         vec3 thread = mix(vec3(0.069,0.019,0.006),vec3(0.86,0.32,0.044),fold);
         if (j==1) thread = mix(vec3(0.007,0.046,0.079),vec3(0.16,0.67,0.61),fold);
         thread *= 0.13+1.22*hair+0.43*edge;
-        thread += vec3(1.0,0.84,0.45)*highlight*(0.034+2.56*hair+0.26*edge);
+        thread += vec3(1.0,0.84,0.45)*highlight*(0.034+2.11*hair+0.21*edge);
         thread *= exp2(-t*vec3(0.84,0.23,0.28));
         float alpha = min(1.0,envelope*(0.51+0.68*hair+0.32*edge));
         if (t<front) {

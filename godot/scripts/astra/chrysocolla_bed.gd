@@ -526,7 +526,6 @@ func _encrust() -> void:
         var a := detail[i]
         var margin := smoothstep(-0.06,0.083,t)
         var dissolve := clampf(0.77+0.69*a.x+0.45*a.y,0.0,1.0)
-        if tiny: dissolve = 0.26
         var ground_z := ground[i].z
         var under := minf(ground_z-heel[i].z-0.088,0.095*margin)
         if not tiny: ground[i].z -= maxf(0.0,under)
@@ -538,7 +537,14 @@ func _encrust() -> void:
             taper = smoothstep(-0.063,0.314,t)
             dissolve = maxf(dissolve,0.83)
             depth *= 0.36+0.64*smoothstep(-0.047,0.12,limits[i])
-        elif shape=="lobes" and not tiny:
+        elif tiny:
+            # A small secondary crust grows out of the other host.
+            # Roll its lip down along the outline as well as at gaps
+            # between the lobes. Retain the occasional chipped edge.
+            var rim := minf(t,limits[i])
+            taper = smoothstep(-0.053,0.176+0.052*a.y,rim)
+            dissolve = clampf(0.94+0.32*a.x+0.26*a.y,0.67,1.0)
+        elif shape=="lobes":
             taper = smoothstep(-0.044,0.167,t)
             dissolve = maxf(dissolve,0.66)
         p.z = ground_z+lerpf(depth,depth*taper,dissolve)

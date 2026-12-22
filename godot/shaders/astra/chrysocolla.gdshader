@@ -134,6 +134,8 @@ void fragment() {
         1.03*scratches.x-0.70*scratches.y,choose));
     vec3 fine = vec3(grit.r-0.5,dot(grit.rg-0.5,vec2(-0.52,0.21)),grit.g-0.5);
     vec3 detail = frame*(mix(coarse,fine,edge_on)*(0.15+0.26*dry)+fine*(0.11+0.17*dry));
+    // A rough cleavage scatters reflections even in the blue glass.
+    detail += wall*frame*(0.17*fine+0.085*coarse);
     vec3 n = normalize(NORMAL+(detail-NORMAL*dot(NORMAL,detail))*(1.0-0.51*glass));
     float ao = clamp(0.13+0.96*COLOR.r,0.0,1.0);
     if (accessory.w>0.0) {
@@ -146,13 +148,19 @@ void fragment() {
         body = silica(site,n,VIEW,UV.x,body,glass,pits.b,pixel,TIME);
     }
     // Successive copper-rich and milky layers are exposed along the break.
+    // An older layer swells around a nodule and thins to nothing along
+    // the next patch. Keep the contact dark independently of the bands.
     float growth = UV.x*level+0.029*stain.r+0.013*small.g+0.005*grit.b;
-    float scale = 1.0-smoothstep(0.013,0.044,fwidth(growth));
-    float dark_band = smoothstep(0.57,0.92,sin(growth*148.0+phase)+0.29*sin(77.0*growth));
-    float milk_band = smoothstep(0.88,1.0,sin(growth*75.0+phase+0.79));
-    float stratified = (wall+0.52*fresh*(1.0-wall))*(0.23+0.77*scale);
-    body = mix(body,body*vec3(0.38,0.39,0.57),dark_band*stratified);
-    body = mix(body,chalk,0.32*milk_band*stratified*(0.41+0.85*small.r));
+    float ridge = dot(joint,site.xy);
+    float band = growth+0.022*sin(14.1*growth+5.8*ridge+phase)
+                      +0.052*stain.g+0.014*small.r;
+    float scale = 1.0-smoothstep(0.011,0.042,fwidth(band));
+    float dark_band = smoothstep(0.59,0.99,sin(band*114.0+phase)+0.37*sin(61.0*band));
+    float milk_band = smoothstep(0.82,1.0,sin(band*64.0+phase+0.79));
+    float vein = smoothstep(0.23,0.93,small.g+0.48*stain.r);
+    float stratified = (0.87*wall+0.42*fresh*(1.0-wall))*(0.1+0.9*scale)*(0.27+0.73*vein);
+    body = mix(body,body*vec3(0.37,0.39,0.61),dark_band*stratified);
+    body = mix(body,chalk,0.24*milk_band*stratified*(0.4+0.86*small.r));
     body = mix(vec3(0.019,0.026,0.024),body,smoothstep(0.0,0.046,growth-0.021+0.019*small.r));
     float ink = smoothstep(0.16,0.58,stain.a+0.26*small.a+0.45*pits.a);
     ink *= clamp(0.81+0.2*dry+0.33*wear-0.61*glass,0.0,1.0);
@@ -160,7 +168,7 @@ void fragment() {
     body = mix(body,vec3(0.027,0.042,0.047),ink);
     body = mix(body,vec3(0.095,0.045,0.018),rust*0.91);
     body *= (0.48+0.62*pits.b+0.40*grit.b)*(1.0-0.84*pits.a)*(1.0-0.58*grit.a);
-    float spec = glass*(1.0-0.71*ink);
+    float spec = glass*(1.0-0.71*ink)*(1.0-0.22*wall);
     vec3 reflection = bank_light(reflect(-VIEW,n));
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.0);
     float gloss = 0.16+0.71*spec;
