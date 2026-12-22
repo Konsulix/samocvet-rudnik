@@ -28,17 +28,17 @@ var target: Vector3
 var side: float
 var width: float
 
-static func choose(sd: int, chips: Dictionary, quartz: bool, cuprite: bool, malachite: bool) -> String:
+static func choose(sd: int, chips: Dictionary) -> String:
     var draw := RandomNumberGenerator.new()
     draw.seed = sd ^ 0x7d80b93e
     var u := draw.randf()
-    if u<0.177 and quartz:
+    if u<0.177:
         chips["quartz"] = "Quartz"
         return "quartz"
-    if u>=0.177 and u<0.33 and cuprite:
+    if u<0.33:
         chips["cuprite"] = "Cuprite"
         return "cuprite"
-    if u>=0.33 and u<0.525 and malachite:
+    if u<0.525:
         chips["malachite"] = "Malachite"
         return "malachite"
     return ""

@@ -18,6 +18,7 @@ const ROCKS := ["hornfels","tuff","ironstone"]
 const ENABLE_QUARTZ := true
 const ENABLE_CUPRITE := true
 const ENABLE_MALACHITE := true
+const ENABLED := {quartz=ENABLE_QUARTZ,cuprite=ENABLE_CUPRITE,malachite=ENABLE_MALACHITE}
 
 # Hold the two resources across finds. Loading them on the worker
 # during the first plant scan can wait behind several large meshes.
@@ -46,8 +47,14 @@ static func traits(seed_v: int) -> Dictionary:
         # A broad matrix already restricts the available window. Keep
         # one unbroken slab of silica there for the optical inclusions.
         if palette!=2 or effect==0 or rock_share(seed_v).kind!="wide": i = 6
-    var neighbour := Companion.choose(seed_v,chips,ENABLE_QUARTZ,ENABLE_CUPRITE,ENABLE_MALACHITE)
-    Coats.choose(seed_v,chips,ENABLE_QUARTZ and neighbour!="quartz")
+    var neighbour := Companion.choose(seed_v,chips)
+    Coats.choose(seed_v,chips,neighbour!="quartz")
+    # Apply switches to the complete draw so an unrelated coating
+    # cannot take over a vacated fifth badge.
+    if not ENABLE_QUARTZ: chips.erase("druzy")
+    if not neighbour.is_empty() and not ENABLED[neighbour]:
+        chips.erase(neighbour)
+        neighbour = ""
     return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect,companion=neighbour}
 
 static func genes(seed_v: int) -> Dictionary:
