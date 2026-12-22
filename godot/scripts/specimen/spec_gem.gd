@@ -143,6 +143,8 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 	if o.has("gem_col"):
 		var gc: Array = o.gem_col
 		col = Color(float(gc[0]), float(gc[1]), float(gc[2]))
+	# (22.12, owner) the card's haze by the gem's own colour, not its species': a green demantoid stood on a garnet's red
+	root.set_meta("glow", col)
 	var pl: Array[Vector4] = []
 	var kd := PackedFloat32Array()
 	for p in Lapidary.rough_of(String(o.get("sid", "")), seed_v):
