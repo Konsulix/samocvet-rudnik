@@ -1,4 +1,4 @@
-## Headless integration audit. -- first last [conditions|bounds] [repeat] [open] [columns] [csv=file]
+## Headless integration audit. -- first last [conditions|bounds] [repeat] [open] [columns] [csv=file] [before=file]
 ## CPU arrays here are the same ones given to Mesh and LifeSurvey.
 extends SceneTree
 
@@ -14,6 +14,39 @@ var min_area := 9999
 var span := 0.0
 var exposure := {}
 var csv: FileAccess
+var baseline := {}
+var census := {}
+var palettes := {}
+var oxide_count := 0
+const RETIRED := ["azurite_loom","azurite_hour","azurite_ink","azurite_petrol","limonite"]
+
+func check_genes(sd: int, level: int, obj: Node3D, labels: Dictionary, pins: Dictionary) -> void:
+    var expected: Dictionary=az.genes(sd)
+    if expected.has("irid"):
+        expected.irid="Rainbow film %d%%" % roundi(obj.get_meta("irid_area")*100.0)
+    if labels!=expected: problem(sd,level,"genes()")
+    if pins.size()!=labels.size(): problem(sd,level,"extra callout")
+    for key in RETIRED:
+        if labels.has(key) or pins.has(key): problem(sd,level,"retired "+key)
+    var palette: String=obj.get_meta("palette")
+    var oxide: bool=obj.get_meta("limonite")
+    if level==100:
+        for key in labels: census[key]=census.get(key,0)+1
+        palettes[palette]=palettes.get(palette,0)+1
+        oxide_count+=int(oxide)
+    if baseline.is_empty(): return
+    var row: PackedStringArray=baseline[sd]
+    var old := row[4].split(" ",false)
+    if row[1]!=obj.get_meta("composition") or row[2]!=obj.get_meta("rock_share").kind:
+        problem(sd,level,"layout changed")
+    var color := "azurite_ink" if "azurite_ink" in old else ("azurite_petrol" if "azurite_petrol" in old else "azurite")
+    if palette!=color or oxide!=("limonite" in old): problem(sd,level,"color or oxide changed")
+    for key in old:
+        if key not in RETIRED and key!="malachite" and not labels.has(key):
+            problem(sd,level,"lost "+key)
+    for key in labels:
+        if ("azurite_hour" if key=="hidden_horizon" else key) not in old:
+            problem(sd,level,"added "+key)
 
 func _init() -> void:
     az = load("res://scripts/astra/azurite.gd")
@@ -56,7 +89,7 @@ func check(sd: int, level: int, again: bool) -> float:
     var spots: Array = obj.get_meta("life_spots")
     var area: Array = obj.get_meta("life_area")
     var slot: Dictionary = obj.get_meta("companion_slot")
-    if labels.keys()!=az.genes(sd).keys(): problem(sd,level,"genes()")
+    check_genes(sd,level,obj,labels,pins)
     if plate!=az.rock_share(sd): problem(sd,level,"rock_share")
     if spots.is_empty() or area.is_empty() or slot.is_empty(): problem(sd,level,"missing ledge")
     if OS.get_cmdline_user_args().has("columns") and not slot.is_empty():
@@ -88,7 +121,7 @@ func check(sd: int, level: int, again: bool) -> float:
                 problem(sd,level,"pin "+key)
                 continue
             if not engine.sites.visible(p+n*0.00055): continue
-            if key in ["azurite_loom","malachite","druzy"]:
+            if key in ["malachite","druzy"]:
                 # Check that later deposits didn't hide this attachment.
                 if not engine.sites.visible(p+n*0.0001) or not engine.sites.visible(p+n*0.0015): continue
             valid=true
@@ -126,6 +159,12 @@ func check(sd: int, level: int, again: bool) -> float:
 func test() -> void:
     var args := OS.get_cmdline_user_args()
     for arg in args:
+        if arg.begins_with("before="):
+            var file := FileAccess.open(arg.trim_prefix("before="),FileAccess.READ)
+            file.get_csv_line()
+            while file.get_position()<file.get_length():
+                var row := file.get_csv_line()
+                baseline[int(row[0])]=row
         if arg.begins_with("csv="):
             csv=FileAccess.open(arg.trim_prefix("csv="),FileAccess.WRITE)
             csv.store_csv_line(["seed","integ","ms","triangles","spots","area","mineral","rock","span","habit","mode","host","open"])
@@ -141,6 +180,7 @@ func test() -> void:
             previous=units
         if sd%50==0: print("THROUGH ",sd," peak ",peak," max_ms ",slow," errors ",errors)
     if csv: csv.close()
+    print("CENSUS ",census," palettes ",palettes," limonite ",oxide_count," baseline ",baseline.size())
     for kind in exposure: print("OPEN ",kind," ",exposure[kind].x/exposure[kind].y," n=",exposure[kind].y)
     print("CHECK ",count," builds. Errors ",errors,", hidden ",hidden,", peak ",peak,", avg_ms ",float(elapsed)/count,", max_ms ",slow,", fewest spots ",min_spots,", area ",min_area)
     quit(int(errors>0 or not hidden.is_empty()))
