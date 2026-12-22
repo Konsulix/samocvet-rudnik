@@ -403,7 +403,7 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
 	var had: Variant = (Save.d.astra_g as Dictionary).get(key)
-	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 3: return false
+	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 4: return false
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var rec := {}
@@ -421,7 +421,8 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	# tufts' forms, its skull's feathers and jaws, its colour: they are added once; its genes and its price stay)
 	# (2: and its genes read again by the table agreed 22.12 — a coloured core is no Phantom, metals have no Anomaly)
 	# (3: its butterflies by kind)
-	rec["_seen"] = 3
+	# (4: a skull's crown, sockets and teeth by name — King, Prince)
+	rec["_seen"] = 4
 	if had is Dictionary:
 		for id: String in had:
 			if id.begins_with("_") and not rec.has(id): rec[id] = (had as Dictionary)[id]

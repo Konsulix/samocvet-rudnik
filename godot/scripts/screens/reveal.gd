@@ -612,7 +612,8 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 					chips.erase(id)
 					c.queue_free()
 					continue
-			list.append({id = id, name = genes[id][0], rare = genes[id][1], pts = grown[id]})
+			list.append({id = id, name = genes[id][0], rare = genes[id][1], pts = grown[id],
+				forks = (p.get_meta("grown_forks", {}) as Dictionary).get(id, [])})
 		# (a test key, `chips_drop`: only the first badge stays — the card must follow its content down, Ov.card)
 		if OS.get_cmdline_user_args().has("chips_drop"):
 			for id: String in chips.keys().slice(1):
