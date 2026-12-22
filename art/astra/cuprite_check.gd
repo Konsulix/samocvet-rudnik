@@ -1,5 +1,5 @@
 ## Headless inspection. Run with -- roll [2000] or -- audit first last
-## or -- damage first last. No project settings or game state are changed.
+## or -- damage|guest|repeat first last. No game state is changed.
 extends SceneTree
 
 const Q := preload("res://scripts/astra/cuprite.gd")
@@ -25,6 +25,11 @@ func _init() -> void:
     var last := int(args[2]) if args.size()>2 else 48
     if what=="roll":
         _census(first if args.size()>1 else 2000)
+    elif what=="guest" or what=="repeat":
+        for sd in range(first,last+1):
+            if what=="guest": _guest(sd)
+            else: _repeat(sd)
+        print("CHECK ",what," seeds=",last-first+1," errors=",errors)
     else:
         for sd in range(first,last+1):
             var before := INF
@@ -53,6 +58,38 @@ func check(sd: int, yes: bool, label: String) -> void:
     if yes: return
     print("FAILED ",sd," ",label)
     errors+=1
+
+func _guest(sd: int) -> void:
+    var width := 0.035+float(sd%31)*0.007
+    var obj := Q.companion_piece(sd,width)
+    var part := obj.get_node("Octahedra") as MeshInstance3D
+    var surface := part.mesh.surface_get_arrays(0)
+    var positions: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+    var coords: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV]
+    var low := [INF,INF,INF]
+    var high := [-INF,-INF,-INF]
+    var radius := 0.0
+    for i in positions.size():
+        var id := int(coords[i].x)
+        var p := positions[i]
+        low[id]=minf(low[id],p.y)
+        high[id]=maxf(high[id],p.y)
+        radius=maxf(radius,Vector2(p.x,p.z).length())
+    check(sd,radius<=width and low.max()<0.0 and high.min()>0.0,"guest footprint")
+    obj.free()
+
+func _repeat(sd: int) -> void:
+    var a := Q.build(sd)
+    var b := Q.build(sd)
+    for key in ["astra_genes","mass","grown","rock_share","companion_slot","life_area"]:
+        check(sd,a.get_meta(key)==b.get_meta(key),key)
+    for node in a.get_children():
+        if not node is MeshInstance3D: continue
+        var twin: MeshInstance3D = b.get_node(NodePath(node.name))
+        check(sd,node.mesh.surface_get_arrays(0)==twin.mesh.surface_get_arrays(0),"mesh")
+        check(sd,node.mesh.surface_get_material(0)!=twin.mesh.surface_get_material(0),"shared material")
+    a.free()
+    b.free()
 
 func _census(total: int) -> void:
     var rows := []
