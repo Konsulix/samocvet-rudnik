@@ -2,6 +2,8 @@
 ## separate test save. Keys are [life][seed][_integrity]. Prefix + for
 ## callouts. Optional phases=N takes successive unmodified frames
 ## of the moving patina, forge heat and swaying reflection.
+## Pass matched for paired comparisons at 0, 1.1 and 2.2 seconds.
+## Only the mirage series turns between those samples.
 extends SceneTree
 
 var stone: Node3D
@@ -19,7 +21,6 @@ func _init() -> void:
         if arg.begins_with("dest="): dest=arg.trim_prefix("dest=")
         if arg.begins_with("phases="): phases=maxi(1,int(arg.trim_prefix("phases=")))
     node_added.connect(observe)
-    if matched: RenderingServer.frame_pre_draw.connect(lock_pose)
     play.call_deferred()
 
 # Reproducible A/B captures. Override only the card pivot and the clock
@@ -95,7 +96,11 @@ func play() -> void:
                 yaw=0.16
                 if turn: yaw=[-0.28,0.0,0.28][phase]
                 sample_time(phase*1.1)
-                for i in 3: await process_frame
+                # Set the pivot after the studio update, before transforms
+                # are flushed to the renderer. Keep its viewport drawing.
+                for i in 3:
+                    await create_timer(0.0).timeout
+                    lock_pose()
             elif phase: await create_timer(0.55).timeout
             await RenderingServer.frame_post_draw
             var img := root.get_texture().get_image()
