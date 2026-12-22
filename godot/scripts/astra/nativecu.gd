@@ -112,6 +112,9 @@ const Leaf := preload("res://scripts/astra/nativecu_leaf.gd")
 const Bed := preload("res://scripts/astra/nativecu_bed.gd")
 const Field := preload("res://scripts/astra/gold_field.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
+const Sites := preload("res://scripts/astra/nativecu_sites.gd")
+const Guest := preload("res://scripts/astra/nativecu_guest.gd")
+const Deposit := preload("res://scripts/astra/nativecu_deposit.gd")
 
 static func build(seed_v: int,opts := {}) -> Node3D:
     if Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
@@ -143,12 +146,43 @@ static func build(seed_v: int,opts := {}) -> Node3D:
         Habit.LOOP: Leaf.new(seed_v,growth).loop()
     if bed: growth.seam()
     metal.wear(integ,growth.hand,bed==null)
+    var sites := Sites.new(seed_v,bed,metal)
+    var guest := Guest.new(seed_v,sites,pick.guest,growth.hand,integ)
+    var layer := Deposit.new(seed_v,sites,pick.late,DEPOSITS,growth.hand)
+    var marks := sites.labels(pick,guest.pin,layer.pin)
     var rock := bed.rock.positions if bed else PackedVector3Array()
-    var field := Field.new(metal.positions,rock,PackedVector3Array())
-    if bed: bed.finish(root,field,DEPOSITS.limonite if pick.late=="limonite" else {})
-    metal.upload(root,field,pick,metal.focus,integ)
+    var field := Field.new(metal.positions,rock,guest.gems.positions+layer.grains.positions)
+    if bed:
+        sites.life(root,guest.gems,layer.grains)
+        bed.finish(root,field,DEPOSITS.limonite if pick.late=="limonite" else {})
+    else:
+        Floater.publish(root)
+        Survey.publish(root,metal.positions,[])
+    var drop: Vector3 = marks.irid[0][0] if marks.has("irid") else metal.focus
+    metal.upload(root,field,pick,drop,integ)
+    guest.finish(root,field,NAMES.get(pick.guest,""))
+    layer.finish(root)
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds=bounds.merge(box) if bounds.has_volume() else box
+    # Sum the signed tetrahedra within each separate closed batch.
+    # The card uses copper density for min. Convert the accessory volume
+    # to its mass equivalent before passing it on.
+    var host := bed.rock.volume() if bed else 0.0
+    var accessory_density: float = {"cuprite":6.1,"calcite":2.71,"quartz":2.65}.get(pick.guest,0.0)
+    var mineral := metal.volume()+guest.gems.volume()*accessory_density/8.9
+    mineral+=layer.grains.volume()*(10.49 if pick.late=="silver" else 2.65)/8.9
+    root.set_meta("mass",{rock=host,min=mineral,span=bounds.get_longest_axis_size(),units=host*2.7+mineral*8.9})
+    root.set_meta("irid_area",pick.film)
     root.set_meta("astra_genes",pick.badges)
-    root.set_meta("grown",{})
+    root.set_meta("grown",marks)
+    var prices := {}
+    for key: String in pick.badges:
+        if key.begins_with("nativecu_"): prices[key]=0.8
+    root.set_meta("astra_points",prices)
+    root.set_meta("astra_prices",prices)
     return root
 
 # A piece for other species. Its longest dimension is size and the foot

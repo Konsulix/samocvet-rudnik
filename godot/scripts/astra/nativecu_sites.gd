@@ -1,0 +1,203 @@
+## One set of collision surfaces for the growth positions, projected
+## labels and the shared life bridge. All coordinates are in root space.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Ore := preload("res://scripts/astra/nativecu_ore.gd")
+const Bed := preload("res://scripts/astra/nativecu_bed.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+const K := Bed.K
+const VIEW := Ore.VIEW
+const VERTICAL := Vector3(0,0.9781476,-0.2079117)
+const REACH := 6.0*K
+
+var bed: Bed
+var metal: Ore
+var rng := RandomNumberGenerator.new()
+var ore: TriangleMesh
+var accessory: TriangleMesh
+var late: TriangleMesh
+var used := PackedVector3Array()
+var marks := {}
+var badges := {}
+var hits := {}
+
+func _init(sd: int,rock: Bed,copper: Ore) -> void:
+    rng.seed = sd ^ 0x9a1787
+    bed=rock
+    metal=copper
+    ore=surface(copper)
+
+func surface(batch: Batch) -> TriangleMesh:
+    if batch.positions.is_empty(): return null
+    var shell := TriangleMesh.new()
+    shell.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*batch.positions)
+    return shell
+
+func blocked(p: Vector3,direction: Vector3,ignore: TriangleMesh = null) -> bool:
+    var start := (p+direction*0.00072)*K
+    var end := start+direction*REACH
+    if ore!=ignore and not ore.intersect_segment(start,end).is_empty(): return true
+    if bed and bed.skin!=ignore and not bed.skin.intersect_segment(start,end).is_empty(): return true
+    if accessory and accessory!=ignore and not accessory.intersect_segment(start,end).is_empty(): return true
+    return late and late!=ignore and not late.intersect_segment(start,end).is_empty()
+
+func hit(shell: TriangleMesh,p: Vector3) -> Array:
+    var q := p*K
+    var h := shell.intersect_segment(q+VIEW*REACH,q-VIEW*REACH)
+    if h.is_empty(): return []
+    var point: Vector3 = h.position/K
+    if blocked(point,VIEW,shell): return []
+    var n: Vector3 = h.normal
+    return [point,n if n.dot(VIEW)>0 else -n]
+
+# Prefer a visible shoulder looking into the empty half of the card.
+# Score the whole expected cluster, not just the root below it.
+func shoulder(sign_v: float) -> Dictionary:
+    var point := Vector3.ZERO
+    var axis := Vector3.UP
+    var score := -INF
+    var size := clampf(0.225+bed.width*0.15,0.32,0.447)
+    var pos := bed.rock.positions
+    for i in range(0,pos.size(),39):
+        var n := (pos[i+2]-pos[i]).cross(pos[i+1]-pos[i]).normalized()
+        if n.y<0.24 or n.dot(VIEW)< -0.11: continue
+        var p := (pos[i]+pos[i+1]+pos[i+2])/3.
+        var dir := (n*0.47+Vector3.UP*0.83+VIEW*0.39+Vector3.RIGHT*sign_v*0.16).normalized()
+        var q := p+dir*size*0.68
+        if blocked(q,VIEW): continue
+        var rank := 0.64*sign_v*p.x+0.38*n.dot(VIEW)+0.32*p.z+0.26*rng.randf()
+        rank-=0.84*absf(p.x/bed.width-sign_v*0.47)
+        if not blocked(p,dir): rank+=0.92
+        if not blocked(p,VIEW): rank+=0.62
+        if not blocked(q+Vector3.RIGHT*size*0.32,VIEW): rank+=0.39
+        if not blocked(q-Vector3.RIGHT*size*0.32,VIEW): rank+=0.39
+        if rank<=score: continue
+        score=rank
+        point=p
+        axis=dir
+    if score== -INF:
+        var anchor := mark(metal.foot,ore)
+        point=anchor[0]
+        axis=(anchor[1]+Vector3.UP*0.54).normalized()
+        used.clear()
+    bed.shade(point,size*0.86)
+    return {point=point,axis=axis,size=size}
+
+func mark(target: Vector3,shell: TriangleMesh) -> Array:
+    var pick := []
+    var score := -INF
+    for j in 173:
+        var r := 0.0048*j*(1.0+0.009*j)
+        if r>0.42 and score> -0.34: break
+        var d := Vector2.from_angle(j*2.39996323)*r
+        var q := target+d.x*Vector3.RIGHT+d.y*VERTICAL
+        var pin := hit(shell,q)
+        if pin.is_empty(): continue
+        var p: Vector3 = pin[0]
+        var gap := 1.0
+        for other in used: gap=minf(gap,(p-other).cross(VIEW).length())
+        var fit: float = pin[1].dot(VIEW)*0.28+0.89*smoothstep(0.09,0.31,gap)-r*2.1-p.distance_to(target)*0.21
+        if fit>score:
+            score=fit
+            pick=pin
+    if pick.is_empty():
+        # Very narrow wires can fall between spiral samples. Their
+        # triangle centres are exact even at the edge of the silhouette.
+        var samples: PackedVector3Array = hits.get(shell,metal.positions)
+        for i in range(0,samples.size(),3):
+            var q := (samples[i]+samples[i+1]+samples[i+2])/3.
+            var pin := hit(shell,q)
+            if not pin.is_empty():
+                pick=pin
+                break
+    if not pick.is_empty(): used.append(pick[0])
+    return pick
+
+func _pin(key: String,p: Vector3,shell: TriangleMesh) -> void:
+    if key.is_empty(): return
+    var at := mark(p,shell)
+    if not at.is_empty(): marks[key]=[at]
+
+func labels(pick: Dictionary,guest: Vector3,deposit: Vector3) -> Dictionary:
+    var focus := metal.focus
+    var eye := metal.tip
+    _pin(pick.guest,guest,accessory)
+    if pick.late=="limonite":
+        _pin("limonite",bed.frame*Vector3(bed.width*0.26,-bed.thickness*0.41,bed.depth*0.79),bed.skin)
+    elif late:
+        _pin(pick.late,deposit,late)
+    if pick.film>0: _pin("irid",focus,ore)
+    _pin(pick.magic,focus.lerp(eye,0.32),ore)
+    _pin(pick.variety,metal.foot.lerp(focus,0.46)+Vector3(-0.14,0.04,0.14),ore)
+    _pin(pick.form,focus.lerp(eye,0.13),ore)
+    return marks
+
+# Drop a jittered grid onto the uppermost wall-rock triangles. Mask every
+# overhang using the shared exact disk query, then reserve a future guest.
+func life(root: Node3D,guest: Batch,coating: Batch) -> void:
+    var parts := [bed.rock.positions]
+    var all := metal.positions.duplicate()
+    for batch in [guest,coating]:
+        if batch.positions.is_empty(): continue
+        all.append_array(batch.positions)
+        parts.append(batch.positions)
+    Survey.publish(root,metal.positions,parts)
+    if Survey.crowns:
+        root.set_meta("life_field",{rim=PackedVector2Array(),boxes=[],keys_by_part={},measured_base=true})
+    if Survey.ground: root.set_meta("life_top",[bed.skin,K])
+    var list := []
+    for z in 28:
+        for x in 34:
+            var u := (x+rng.randf_range(0.1,0.9))/34.0
+            var v := (z+rng.randf_range(0.1,0.9))/28.0
+            var h := bed.ray((u-0.5)*2.54*bed.width,(v-0.5)*2.83*bed.depth)
+            if h.is_empty() or h.normal.y<0.34: continue
+            var p: Vector3 = h.position/K
+            if blocked(p,Vector3.UP,bed.skin) or blocked(p,h.normal): continue
+            list.append([p,h.normal])
+    # Use the measured boundary of every upward-facing patch. The inner
+    # loop is empty, so no concavity or tilted shelf assumes a flat rim.
+    var outside := {pos=Vector3(10,0,10),size=0.0}
+    var measured := Grains._measure(list,all,outside,PackedVector3Array(),bed.rock)
+    var score := 0.0
+    var slot := {}
+    var reach := 0.0
+    for row: Array in measured:
+        var radius: float = row[2]
+        var n: Vector3 = row[1]
+        var span := 1.0+2.1*Vector2(n.x,n.z).length()
+        var size := minf(radius*0.96/span,0.179)
+        var rank: float = size*(1.0+0.31*row[0].z)
+        if rank<=score: continue
+        score=rank
+        slot={pos=row[0],normal=n,size=size}
+        reach=span*size
+    root.set_meta("companion_slot",slot)
+    var sparse := []
+    var dense := []
+    var choices: Array[Vector2] = []
+    for row: Array in measured:
+        var p: Vector3 = row[0]
+        var offset: Vector3 = p-slot.pos
+        var r := minf(row[2],Vector2(offset.x,offset.z).length()-reach)
+        if r<=0.006: continue
+        var rank: float = r*2.6+0.41*row[1].y+0.37*p.z+rng.randf()*0.22
+        choices.append(Vector2(rank,dense.size()))
+        dense.append([p,row[1],r])
+    choices.sort()
+    choices.reverse()
+    for spacing: float in [0.16,0.094,0.049]:
+        for choice in choices:
+            var q: Array = dense[int(choice.y)]
+            var clear := true
+            for other: Array in sparse:
+                if q[0].distance_squared_to(other[0])<spacing*spacing:
+                    clear=false
+                    break
+            if clear: sparse.append(q)
+            if sparse.size()>=42: break
+        if sparse.size()>=21: break
+    root.set_meta("life_area",dense)
+    root.set_meta("life_spots",sparse)
