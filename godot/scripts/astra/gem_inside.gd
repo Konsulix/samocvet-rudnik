@@ -65,8 +65,12 @@ static func program(keys: Dictionary, sid: String) -> Array:
 		defines += "#define GEM_WINDOW\n"
 		if windows == 1 and "planet" in keys: defines += "#define GEM_ORBIT_ONLY\n"
 	var violet := "zoned" in keys and sid == "fluorite"
+	var strata := "zoned" in keys and sid in ["emerald", "quartz", "cuprite", "calcite"]
+	if strata:
+		defines += "#define GEM_ZONE_" + sid.to_upper() + "\n"
+		name += "-zone-" + sid
 	if violet: defines += "#define GEM_VIOLET\n"
-	if violet or (windows > 0 and coloured and ("planet" in keys or "zoned" in keys or "ink" in keys)):
+	if violet or strata or (windows > 0 and coloured and ("planet" in keys or "zoned" in keys or "ink" in keys)):
 		defines += "#define GEM_WINDOW_DYE\n"
 	if "planet" in keys or violet or (windows > 0 and "zoned" in keys):
 		defines += "#define GEM_TIGHT_LOOP\n"
@@ -167,6 +171,7 @@ const ZONES := {
 	"aquamarine": [Vector3(2.26, 1.21, 0.73), Vector3(0.21, 0.85, 0.33)],
 	"azurite": [Vector3(0.10, 0.32, 0.72), Vector3(0.014, 0.077, 0.31)],
 	"quartz": [Vector3(1.47, 1.81, 2.1), Vector3(0.68, 0.94, 0.14)],
+	"cuprite": [Vector3(-0.79, 0.33, 0.41), Vector3(-0.33, 0.12, 0.17)],
 }
 
 # First draws of fluorite._arrange. Keep the late overgrowth and the
@@ -334,7 +339,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 	if "inkspots" in keys:
 		preload("res://scripts/astra/common/dendrite.gd").bind(mat, seed_v, _colony(sid))
 	if "bands" in keys: _bands(mat, seed_v)
-	if "zoned" in keys:
+	if "zoned" in keys and sid != "calcite":
 		var zones: Array = ZONES.get(sid, ZONES.quartz)
 		mat.set_shader_parameter("smoke_band", zones[0])
 		mat.set_shader_parameter("tip_band", zones[1])

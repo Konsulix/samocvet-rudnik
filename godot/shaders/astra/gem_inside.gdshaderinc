@@ -252,6 +252,18 @@ vec3 strata_colour(vec3 p) {
 #endif
 #ifdef GEM_ZONED
 	vec3 depth = vec3(0.0);
+#ifdef GEM_ZONE_CALCITE
+	// The spar's cloudy interval lies between two slim white echoes.
+	// The rest of the crystal keeps its own honey, rose or blue water.
+	vec3 absorption = -log2(max(body,vec3(0.005)));
+	vec3 haze = textureLod(skin,p.xy*vec2(0.56,0.83)+p.z*0.25+k,1.3).rgb;
+	float milk = growth_zones(0.5+0.54*y,haze.r,k,0.41*absorption+vec3(0.17),0.28*absorption,depth);
+	float height_v = y+0.16*(k-0.5)+0.16*(haze.r-0.5)+0.052*(haze.g-0.5);
+	float cloud = 1.0-smoothstep(0.049,0.22,abs(height_v-0.012));
+	float echo = 1.0-smoothstep(0.004,0.065,min(abs(height_v-0.32),abs(height_v+0.41)));
+	vec3 chalk = mix(vec3(0.97,0.94,0.89),body,0.085);
+	dye = mix(body*exp2(-depth),chalk,cloud*(0.62+0.36*haze.g)+echo*(0.21+0.39*haze.r)+0.15*milk);
+#else
 	float milk = growth_zones(0.5+0.54*y,0.5,k,smoke_band,tip_band,depth);
 	float line = 1.0-smoothstep(0.009,0.038,abs(y+0.14+0.16*(k-0.5)));
 	// In green fluorite the violet stratum supplies blue light of its
@@ -261,9 +273,28 @@ vec3 strata_colour(vec3 p) {
 	dye = mix(body,vec3(0.31,0.062,0.79),blue);
 	dye = mix(dye,vec3(0.46,0.28,0.89),0.52*milk);
 	dye += line*vec3(0.24,0.21,0.18)+depth*vec3(0.024,0.006,0.14);
+#elif defined(GEM_ZONE_EMERALD)
+	// Blue arrives with the last growth. Even the pale foot is beryl.
+	float blue_tip = smoothstep(0.13,0.35,y+0.16*(k-0.5));
+	vec3 green = body*exp2(-0.49*depth);
+	dye = mix(green,vec3(0.008,0.47,0.79),blue_tip);
+	dye = mix(dye,vec3(0.046,0.61,0.28),0.46*milk);
+	dye += line*vec3(0.006,0.056,0.038);
+#elif defined(GEM_ZONE_QUARTZ)
+	// A smoky belt, its narrow echo and the cool termination.
+	dye = mix(body,vec3(0.96,0.98,1.0),0.86*milk);
+	float quartz_tip = smoothstep(0.39,0.6,y+0.16*(k-0.5));
+	dye *= exp2(-depth*mix(vec3(2.36,2.13,1.94),vec3(1.18,1.07,1.0),quartz_tip));
+	dye += line*vec3(0.18,0.19,0.21);
+#elif defined(GEM_ZONE_CUPRITE)
+	// The opaque foot of the octahedron is gunmetal, with one silver seam.
+	dye = mix(body,vec3(0.031,0.024,0.037),0.99*milk)*exp(-depth);
+	dye += line*vec3(0.061,0.053,0.072);
+	dye = min(dye,vec3(1));
 #else
 	dye = mix(dye,vec3(0.83,0.89,0.97),0.64*milk);
 	dye = min(vec3(1.0),dye*exp2(-depth*1.15)+line*vec3(0.19,0.17,0.24));
+#endif
 #endif
 #endif
 #ifdef GEM_INK

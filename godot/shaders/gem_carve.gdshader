@@ -436,6 +436,11 @@ void fragment() {
 	} else {
 		vec3 ray = transpose(world) * -view;
 		c = interior(point, ray, n, world, dye);
+#ifdef GEM_ZONE_CALCITE
+		// Suspended chalk scatters light even over a dark pavilion facet.
+		float chalk = smoothstep(0.21,0.76,min(dye.x,min(dye.y,dye.z)));
+		c = mix(c,c*0.68+vec3(0.31,0.278,0.238),chalk);
+#endif
 #ifdef GEM_WINDOW
 		{
 #else
