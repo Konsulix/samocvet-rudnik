@@ -810,7 +810,7 @@ static func skull_add(who: String, seeds: Array) -> int:
 		var beast := who.get_slice("@", 1) if who.contains("@") else ""
 		if beast == "other": beast = String(skull_others().pick_random())
 		# (a garnet makes no crown: the index's royal seeds are any other mineral's)
-		var sid := String(Stones.ASTRA_OF.keys().filter(func(k: String) -> bool: return k != "garnet").pick_random())
+		var sid := String(Stones.ASTRA_OF.keys().filter(func(k: String) -> bool: return k != "garnet" and AstraSpecies.on_skull(k)).pick_random())
 		var st := Stones.roll(sd, 0, 0.8, 1)
 		for k: String in ["astra", "astra_seed", "beast", "fx", "maw"]: st.erase(k)
 		st.merge({id = Save.next_uid(), sid = sid, kind = "druse", form = "skull", traits = [], legend = false, integ = 100, area = 0, dl = 1, test = true,

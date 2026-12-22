@@ -18,8 +18,12 @@ func _ready() -> void:
 	if a.has("crowns"): await _crowns(a)
 	get_tree().quit()
 
+## the minerals her skull can grow
+static func _on_skulls() -> Array:
+	return Stones.ASTRA_OF.keys().filter(func(k: String) -> bool: return AstraSpecies.on_skull(k))
+
 static func stone(sd: int, beast: String, mineral := "") -> Dictionary:
-	var sid := mineral if mineral != "" else String(Stones.ASTRA_OF.keys()[sd % Stones.ASTRA_OF.size()])
+	var sid := mineral if mineral != "" else String(_on_skulls()[sd % _on_skulls().size()])
 	var st := {id = sd, sid = sid, kind = "druse", gi = 2, traits = [], legend = false, g = 1200, tier = 1, dl = 1, area = 0, integ = 100, form = "skull", skin = "bone", test = true}
 	if beast != "": st.beast = beast
 	Stones.astra_mark(st)
@@ -100,7 +104,7 @@ func _crowns(a: Dictionary) -> void:
 	await get_tree().process_frame
 	for beast: String in String(a.crowns).split(","):
 		for sd: int in [11, 8]:   # (twins, halo)
-			for mineral: String in Stones.ASTRA_OF:
+			for mineral: String in _on_skulls():
 				var root := SpecimenBuilder.build(Spec.of_stone(stone(sd, beast, mineral)))
 				st.clear()
 				st.stage.add_child(SpecStudio.seat(root))
