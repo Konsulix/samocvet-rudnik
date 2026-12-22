@@ -1,5 +1,6 @@
 // The same oriented {100}/{111} envelopes shade the rock and the crystals.
 // Centres and dimensions stay in specimen space as the card turns.
+uniform bool casket;
 uniform vec4 cores[10];
 uniform vec4 dimensions[10];
 uniform vec4 turns[10];
@@ -18,7 +19,9 @@ float separation(vec3 p, int index) {
     for (int j=0; j<10; j++) {
         vec4 c = cores[j];
         if (c.w<=0.0) break;
-        if (index==j) continue;
+        // The four cut sectors share a convex envelope. Counting any
+        // one as a solid octahedron would black out the entire chamber.
+        if (index==j || (casket && j>=1 && j<=4)) continue;
         vec3 delta = p-c.xyz;
         if (dot(delta,delta) > (c.w+0.38)*(c.w+0.38)) continue;
         vec4 shape = dimensions[j];

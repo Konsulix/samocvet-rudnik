@@ -29,6 +29,18 @@ varying flat vec4 spin;
 varying flat vec3 facet;
 
 void vertex() {
+    spin = CUSTOM1;
+    facet = to_axes(spin,NORMAL);
+    if (casket && UV.x<0.5) {
+        // One turn in 20 s. Rotate the optical frame along with the mesh.
+        float a = TIME*(PI/20.)+cycle*PI;
+        vec4 q = vec4(0.,sin(a),0.,cos(a));
+        vec4 inverse_q = vec4(-q.xyz,q.w);
+        VERTEX = cores[0].xyz+to_axes(inverse_q,VERTEX-cores[0].xyz);
+        NORMAL = to_axes(inverse_q,NORMAL);
+        spin = vec4(q.w*spin.xyz+spin.w*q.xyz+cross(q.xyz,spin.xyz),
+                    q.w*spin.w-dot(q.xyz,spin.xyz));
+    }
     if (suspension.w>0.) {
         float beat = 1.38*TIME+cycle*TAU;
         if (UV.x<0.5) {
@@ -42,8 +54,6 @@ void vertex() {
     site = VERTEX;
     cell = CUSTOM0.xyz;
     bound = CUSTOM0.w;
-    spin = CUSTOM1;
-    facet = to_axes(spin,NORMAL);
 }
 
 float strip(float x, float center, float width, float feather) {

@@ -52,6 +52,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     for m: ShaderMaterial in [stone,mat]:
         _bind(m,cluster.gems)
         Inclusions.iron(m,oxides)
+        m.set_shader_parameter("casket","cuprite_casket" in badges)
         m.set_shader_parameter("tide","living_tide" in badges)
         m.set_shader_parameter("cycle",plan.phase)
     mat.set_shader_parameter("suspension",cluster.suspension)
@@ -78,7 +79,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
         elif key=="cuprite_fault":
             anchor = sites.pin(key,0,cluster.gems[1].stop,cluster.split)
         elif key=="cuprite_casket":
-            anchor = sites.pin(key,cluster.gems[1].start,cluster.gems[6].stop)
+            anchor = sites.pin(key,cluster.gems[1].start,cluster.gems[4].stop)
         elif key=="cuprite_rind":
             anchor = sites.pin(key,lead.start,lead.stop)
         elif key=="irid":

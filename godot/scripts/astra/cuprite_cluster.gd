@@ -204,43 +204,28 @@ func _screw() -> void:
     _root(-0.392,0.104,0.282,0.51,_angle(),1.18)
     _root(0.368,0.201,0.249,0.37,_angle(),1.11)
 
-# An octahedron grew its twelve ribs but no faces. Daylight crosses the
-# chamber around a separate, unsupported octahedron.
+# Four sectors of a single hollow octahedron. The opening flares at
+# both mouths, leaving the full depth of the crystal at the shoulders.
 func _casket() -> void:
-    var cage := _turn(Vector3(_f(-0.118,0.139),_f(0.49,0.89),_f(-0.24,0.18)))
+    var cage := _turn(Vector3(_f(-0.118,0.139),_f(0.49,0.89)-PI/4.,_f(-0.24,0.18)))
     var radius := _f(0.843,0.973)
     var origin := bed.ledge(0,0)+cage.y*(radius*0.963)
-    var post := Vector3(_f(0.85,1.02),1.08,_f(0.81,1.04))*radius
-    var corners: Array[Vector3] = []
-    for axis: Vector3 in [Vector3.UP,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN]:
-        corners.append(origin+cage*(axis*post))
-    _add(origin+cage.y*0.093,_turn(_angle()),radius*_f(0.368,0.428),1.145,Vector3(1,1.15,1))
-    for j in 6:
-        var r := _f(0.135,0.214)*(1.11 if j==0 else 1.0)
-        _add(corners[j],cage*Basis.from_euler(_angle()*0.36),r,_f(1.04,1.47))
-    var frost := _f(0.83,1.19)
-    for j in range(1,5):
-        for k: int in [0,5,j%4+1]:
-            var a := corners[j]
-            var b := corners[k]
-            var axis := (b-a).normalized()
-            var n := axis.cross(a-origin).normalized()
-            var turn := Basis(n,axis,n.cross(axis))*Basis(Vector3.UP,_f(-0.47,0.71))
-            var width_v := _f(0.036,0.061)*frost
-            var half := 0.53*a.distance_to(b)
-            var beam := _add((a+b)*0.5,turn,half,_f(1.34,1.69))
-            beam.extent = Vector3(width_v,half,width_v*_f(0.83,1.33))
-            # Parallel growth at the corners, isolated tooth-like
-            # overgrowths at the waist. Leave the space at the centre open.
-            var branch := _f(0.73,1.06)*frost*(1.28 if k==5 else 1.0)
-            var teeth := rng.randi_range(6,11)
-            for i in teeth:
-                var t := (i+_f(0.21,0.87))/teeth
-                var span := _f(0.066,0.112)*branch*(0.65+1.23*absf(2.0*t-1.0))
-                var p := a.lerp(b,t)+span*(n*_f(-0.34,0.39)+turn.z*_f(-0.15,0.35))
-                var rot := (cage if rng.randf()<0.69 else turn)*Basis.from_euler(_angle()*0.219)
-                _grain(p,span,rot)
-                if rng.randf()<0.57: _grain(p+turn.x*span*0.51,span*0.63,rot)
+    var post := Vector3(_f(0.91,1.04),1.08,_f(0.81,1.04))*radius
+    var core := _add(origin+cage.y*0.028,_turn(_angle()),radius*_f(0.32,0.36),1.145,Vector3(1,1.1,1))
+    var throat := _f(0.57,0.63)
+    # Bound the swept volume, including the offset toward the top.
+    var clearance := throat*post.x*0.7071-0.042
+    core.extent *= minf(1.,clearance/(core.extent[core.extent.max_axis_index()]*1.011))
+    var limit := _f(1.09,1.21)
+    for sign_v: Vector2 in [Vector2(1,1),Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1)]:
+        var wall := _add(origin,cage,radius,limit)
+        wall.extent = post
+        var inward := Vector3(-sign_v.x,-sign_v.y,0)
+        wall.shape.cut(Vector3(-sign_v.x,0,0),0.)
+        wall.shape.cut(Vector3(0,-sign_v.y,0),0.)
+        wall.shape.cut(inward,-throat)
+        wall.shape.cut(inward+Vector3.BACK*0.61,-throat+0.082)
+        wall.shape.cut(inward+Vector3.FORWARD*0.42,-throat+0.09)
     _root(0.36,0.02,0.327,0.37,_angle(),1.35)
     _root(-0.284,0.057,0.289,0.4,_angle(),1.087)
 
