@@ -11,6 +11,9 @@ const K := Bed.SCALE
 const PLANES := 20
 const MAX_POINTS := 32
 
+static var fibre_shader := load("res://shaders/astra/chrysocolla_malachite.gdshader") as Shader
+static var facet_shader := load("res://shaders/astra/chrysocolla_companion.gdshader") as Shader
+
 var sites: Sites
 var rng := RandomNumberGenerator.new()
 var batch := Batch.new()
@@ -324,11 +327,11 @@ func _blade(a: Vector3,b: Vector3,c: Vector3,axis_n: Vector3,ca: Color,cb: Color
 func add(root: Node3D, kind: String, host: ShaderMaterial, blue: ShaderMaterial, targets: Dictionary) -> float:
     var mat := ShaderMaterial.new()
     if kind=="malachite":
-        mat.shader = load("res://shaders/astra/chrysocolla_malachite.gdshader")
+        mat.shader = fibre_shader
         mat.set_shader_parameter("rind",Bed.RIND)
         mat.set_shader_parameter("phase",sites.bed.phase)
     else:
-        mat.shader = load("res://shaders/astra/chrysocolla_companion.gdshader")
+        mat.shader = facet_shader
         mat.set_shader_parameter("boundaries",ImageTexture.create_from_image(cuts))
         mat.set_shader_parameter("cuprite",kind=="cuprite")
         sites.bed.bind(mat)

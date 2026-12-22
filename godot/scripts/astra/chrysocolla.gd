@@ -19,6 +19,11 @@ const ENABLE_QUARTZ := true
 const ENABLE_CUPRITE := true
 const ENABLE_MALACHITE := true
 
+# Hold the two resources across finds. Loading them on the worker
+# during the first plant scan can wait behind several large meshes.
+static var host_shader := load("res://shaders/astra/chrysocolla_host.gdshader") as Shader
+static var ore_shader := load("res://shaders/astra/chrysocolla.gdshader") as Shader
+
 static func rock_share(seed_v: int) -> Dictionary:
     return RockShare.roll(seed_v ^ 0x7ad98253,Vector3(0.26,0.46,0.62))
 
@@ -79,7 +84,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     bed.erode()
     root.set_meta("rock_exposed",bed.opened)
     var host := ShaderMaterial.new()
-    host.shader = load("res://shaders/astra/chrysocolla_host.gdshader")
+    host.shader = host_shader
     bed.bind(host)
     host.set_shader_parameter("bump",Bed.BUMP)
     host.set_shader_parameter("lithology",plan.rock)
@@ -113,7 +118,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
 
 static func _material(bed: Bed, palette: int) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/chrysocolla.gdshader")
+    mat.shader = ore_shader
     bed.bind(mat)
     mat.set_shader_parameter("palette",palette)
     mat.set_shader_parameter("wear",bed.age/3.0)
