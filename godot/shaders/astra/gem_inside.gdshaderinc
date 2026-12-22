@@ -277,6 +277,33 @@ vec3 strata_colour(vec3 p) {
 }
 #endif
 
+#ifdef GEM_MALACHITE_MIRAGE
+// The arcade is a colour in reflection. The table shows the nearest
+// arch. Steep facets catch slivers of a more distant row as it turns.
+vec3 malachite_hall(vec3 light, vec3 p, float cosine, vec3 reflection, mat3 world) {
+	vec3 q = world*(p-inner_origin.xyz)*inner_origin.w;
+	float k = fract(seed);
+	vec2 uv = q.xy+reflection.xy*vec2(0.35,0.21);
+	uv.y -= 0.079*sin(3.0*k+uv.x);
+	float x = abs(fract(uv.x*0.71+0.52+0.12*(k-0.5))-0.5);
+	float y = uv.y*0.88+0.101;
+	float r = length(vec2(x,max(y,0.0)));
+	float mask = (1.0-smoothstep(0.35,0.86,length(q.xy)))*smoothstep(0.24,0.86,cosine);
+	mask *= smoothstep(-0.51,-0.08,y)*(1.0-smoothstep(0.33,0.63,y));
+	if (mask<=0.0) return light;
+	vec4 grain = textureLod(skin,uv*0.57+k,3.54);
+	float band = r+0.021*(grain.g-0.5)+0.011*sin(19.0*uv.x+7.0*y);
+	float piers = smoothstep(0.255,0.304,band);
+	float lip = 1.0-smoothstep(0.002,0.024,abs(band-0.273));
+	float marble = 0.41+0.29*sin(96.0*band+grain.b*2.7)+0.19*sin(46.0*band);
+	float glint = 1.0-smoothstep(0.009,0.023,abs(x-0.425));
+	vec3 green = vec3(0.037,0.32,0.18)*marble+vec3(0.11,0.19,0.13)*glint*(1.0-smoothstep(-0.14,0.34,y));
+	vec3 hall = mix(light,green+light*0.36,piers);
+	hall += vec3(0.84,0.39,0.076)*lip*(0.39+grain.g);
+	return mix(light,hall,mask*0.83);
+}
+#endif
+
 #ifdef GEM_LIVING_TIDE
 // Cuprite's coal-red flood, with a bright leading edge and one
 // afterwave. The film slides continuously across neighbouring facets.
