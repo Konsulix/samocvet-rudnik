@@ -259,6 +259,15 @@ static func _best_copy(s: Dictionary, a: int, dl: int) -> Dictionary:
 ## a later one of the species had since passed. The kept stones of the species are looked over: the record takes
 ## its holder's present price, and a kept stone worth more takes the record. A record sold stays, unless a kept one
 ## passes it.
+## (22.12) the find's price moved as its card was built (Stones.settle: an Astra stone is priced by what grew): the atlas
+## wrote down the price at finding, and "Most valuable" stood below the Value beside it — a stone sold at once for good
+func note_price(s: Dictionary) -> void:
+	var e: Dictionary = d.atlas.get(Stones.atlas_id(s), {})
+	if not e.has("best"): return
+	e.max_v = maxi(int(e.max_v), int(s.value))
+	if int(e.best.get("id", 0)) == int(s.get("id", -1)): e.best.value = s.value
+	elif int(s.value) > int(e.best.value): e.best = _best_copy(s, int(s.get("area", area())), int(s.get("dl", 0)))
+
 func mend_best(aid: String) -> void:
 	var e: Dictionary = d.atlas.get(aid, {})
 	if not e.has("best"): return
@@ -269,6 +278,7 @@ func mend_best(aid: String) -> void:
 		if st.get("gulp", false) or Stones.atlas_id(st) != aid: continue
 		if int(st.get("id", 0)) == bid and bid != 0: tv = int(st.value)
 	e.best.value = tv
+	e.max_v = maxi(int(e.get("max_v", 0)), tv)
 	for st: Dictionary in d.coll:
 		if st.get("gulp", false) or Stones.atlas_id(st) != aid: continue
 		if int(st.get("id", 0)) != bid and int(st.value) > tv:

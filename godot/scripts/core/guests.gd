@@ -55,6 +55,10 @@ static func news(st: Dictionary) -> int:
 		return 2 if genes_at(String(st.astra), int(st.astra_seed)).any(func(k: String) -> bool: return not seen.has(k)) else 0
 	return 2 if Awards.genes_of(st).any(func(t: String) -> bool: return not (Save.d.genes as Array).has(t)) else 0
 
+## what a man's skull can be cast in here: [skin, weight]
+static func skins() -> Array:
+	return Stones.BEAST_SKIN.filter(func(e: Array) -> bool: return String(e[0]) in Stones.ASTRA_SKINS and String(e[0]) != "feathers")
+
 ## a man's skull, crowned with a mineral of the mines behind that Astra's skull can grow
 static func skull(area: int, luck: float) -> Dictionary:
 	var of: Array = []
@@ -65,7 +69,7 @@ static func skull(area: int, luck: float) -> Dictionary:
 	var st := Stones.roll(Save.next_uid(), int(w[1]), luck, Data.depths(int(w[1])).size() - 1)
 	for k: String in ["astra", "astra_seed", "beast", "fx"]: st.erase(k)
 	var rng := Rng32.new((int(st.id) * 2654435761 + 7) % 4294967296)
-	st.merge({sid = w[0], kind = "druse", form = "skull", skin = Stones.pick_w(Stones.BEAST_SKIN.filter(func(e: Array) -> bool: return String(e[0]) in Stones.ASTRA_SKINS and String(e[0]) != "feathers"), rng),
+	st.merge({sid = w[0], kind = "druse", form = "skull", skin = Stones.pick_w(skins(), rng),
 		traits = [], legend = false, guest = int(w[1])}, true)
 	st.g = roundi(900.0 * (1.0 + rng.next() * 0.8) * (1.0 + int(st.dl) * Stones.DEPTH_G * 0.5))
 	st.tier = maxi(Stones.tier_of(String(st.sid), int(st.gi), false), int(Stones.SKULL_TIER[st.skin]))

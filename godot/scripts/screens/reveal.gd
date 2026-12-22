@@ -66,10 +66,12 @@ func show_stone(s: Dictionary, others := []) -> void:
 		# (22.12: an Astra skull is priced by its genes too, but not weighed — its Value moved and Sell kept the old price)
 		if s.has("astra") and String(s.get("form", "")) == "skull" and int(shown.value) != int(s.value):
 			s.value = shown.value
+			Save.note_price(s)
 			if is_instance_valid(_btn_row): sell_text(_btn_row, roundi(float(s.value) * Save.coin_mul()))
 			return
 		if not shown.get("gm", false) or s.get("gm", false): return
 		for k in ["g", "value", "gm"]: s[k] = shown[k]
+		Save.note_price(s)
 		if is_instance_valid(_btn_row):
 			sell_text(_btn_row, roundi(float(s.value) * Save.coin_mul())))
 	if reply != "":

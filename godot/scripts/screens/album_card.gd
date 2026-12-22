@@ -13,6 +13,7 @@ var got := false
 var gone := false
 var face := true
 var stone: Texture2D
+var shade: Texture2D         # a man's skull not found yet: this shape, dark, in its back's recess (AtlasPages)
 var _col := Color.WHITE
 var _tier := 0
 var _flash := 0.0
@@ -32,14 +33,22 @@ func setup(sid: String, sz: Vector2, o: bool, a: int, d: int, g: bool, sold: boo
 	face = g
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var e: Dictionary = Save.d.atlas.get(id, {})
-	var bone := id.begins_with("beast_")
-	_col = Color(0.55, 0.54, 0.52) if gone else (Stones.SKULL_COL.get(String(e.best.get("skin", "bone")) if got else "bone", Stones.SKULL_COL.bone) as Color) if bone else Data.sp_color(id)
-	_tier = int(e.best.tier) if got else 2 if bone else int(Data.SP[id].r)
+	var bone := _is_bone(id)
+	_col = Color(0.55, 0.54, 0.52) if gone else (Stones.SKULL_COL.get(String(e.best.get("skin", "bone")) if got else id.trim_prefix("skull_") if id.begins_with("skull_") else "bone", Stones.SKULL_COL.bone) as Color) if bone else Data.sp_color(id)
+	_tier = int(e.best.tier) if got else int(Stones.SKULL_TIER[id.trim_prefix("skull_")]) if id.begins_with("skull_") else 2 if bone else int(Data.SP[id].r)
+
+static func _is_bone(sid: String) -> bool:
+	return sid.begins_with("beast_") or sid.begins_with("skull_")
 
 ## a card's name: the species, or a beast's skull ("Wolf Skull")
 static func name_of(id: String) -> String:
 	if id.begins_with("beast_"): return "%s Skull" % String(SpecSkull.BEAST_N.get(id.substr(6), "Beast"))
+	if id.begins_with("skull_"): return String(Stones.SKULL_N[id.trim_prefix("skull_")])
 	return String(Data.SP[id].n)
+
+func set_shade(t: Texture2D) -> void:
+	shade = t
+	if not face: queue_redraw()
 
 func set_stone(t: Texture2D) -> void:
 	stone = t
@@ -107,7 +116,7 @@ func _face(r: Rect2) -> void:
 		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Kit.DIM)
 
 func _back_side(r: Rect2) -> void:
-	var bone := id.begins_with("beast_")
+	var bone := _is_bone(id)
 	if _back == null:
 		var p := "res://assets/atlas/album/back.png"
 		_back = load(p) if ResourceLoader.exists(p) else null
@@ -126,6 +135,11 @@ func _back_side(r: Rect2) -> void:
 		st.set_corner_radius_all(9)
 		st.anti_aliasing = true
 		draw_style_box(st, r)
+	if id.begins_with("skull_"):
+		if shade:
+			var k := size.x * 0.42 / maxf(shade.get_width(), shade.get_height())
+			draw_texture_rect(shade, Rect2(Vector2(size.x / 2.0, size.y * BONES_RY) - shade.get_size() * k / 2.0, shade.get_size() * k), false, Color(0.16, 0.14, 0.12, 0.9))
+		return
 	# the mine's medallion in the back's middle recess
 	var em := AtlasBoard._emblem(Atlas._sign(area, open) if open and not deep else "lock")
 	# in the back's round recess (its middle at 0.445 of the height, 0.54 of the width across)

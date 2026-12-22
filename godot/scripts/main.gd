@@ -1263,6 +1263,14 @@ func _ready() -> void:
 	if args.has("aw_scroll"): Awards.start_scroll = int(args.aw_scroll)   # (its list scrolled down by N, for a shot)
 	if args.has("atlas"):
 		Atlas.start_area = int(args.atlas)
+	if args.has("men"):   # N men's skulls of the mines behind, kept and in the atlas (`-- save=x area=2 men=3 screen=atlas atlas_page=8`)
+		seed(int(args.get("gseed", "1")))
+		for i in int(args.men):
+			var ms := Guests._settled(Guests.skull(Save.area(), 1.0), Save.area(), 3)
+			ms.merge({integ = 100, area = Save.area()}, true)
+			if i > 0: Save.d.coll.append(ms)   # (the first one sold)
+			Save.note_find(ms, Save.area(), 3)
+	if args.has("atlas_page"): AtlasPages.start_page = int(args.atlas_page)
 	if args.has("screen"):
 		go(args.screen)
 	elif args.has("hunt_next"):    # the hunt's next step as the card's button plays it: `-- save=x hunt_next [autoplay=N smart]`

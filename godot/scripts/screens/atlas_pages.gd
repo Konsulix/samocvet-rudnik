@@ -30,6 +30,9 @@ var _last := 0.0
 var _t := 0.0
 var _slide: Tween
 var _built := false
+var _skulls := -1          # (22.12) the men's skulls' page, after the mines'; -1 until the first one is found: no page, no hint of it
+var _skull_pic: Texture2D  # the finest of them, for its place in the strip and the backs' recesses
+static var start_page := -1   # a test key (-- atlas_page=N)
 var _to_flip := {}         # page -> cards found since last time, face down until the page shows
 
 func _init(at: Atlas) -> void:
@@ -38,23 +41,28 @@ func _init(at: Atlas) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _ready() -> void:
-	page = clampi(Save.area(), 0, Data.AREAS.size() - 1)
+	if skull_best().size(): _skulls = Data.AREAS.size()
+	page = clampi(Save.area() if start_page < 0 else start_page, 0, _count() - 1)
+	start_page = -1
 	resized.connect(_build)
 
 func _process(dt: float) -> void:
 	_t += dt
+
+func _count() -> int:
+	return Data.AREAS.size() + (1 if _skulls >= 0 else 0)
 
 func _build() -> void:
 	if _built or size.x < 10: return
 	_built = true
 	_strip = HBoxContainer.new()
 	_strip.alignment = BoxContainer.ALIGNMENT_CENTER
-	_strip.add_theme_constant_override("separation", 4)
+	_strip.add_theme_constant_override("separation", 4 if _skulls < 0 else 1)
 	_strip.position = Vector2(0, 4)
 	_strip.size = Vector2(size.x, STRIP_H - 6)
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_strip)
-	for a in Data.AREAS.size():
+	for a in _count():
 		_strip.add_child(_dot(a))
 	_track = Control.new()
 	_track.position = Vector2(0, STRIP_H)
@@ -63,16 +71,23 @@ func _build() -> void:
 	var ph := size.y - STRIP_H
 	# the page in view first, so its stones are the first rendered
 	var order: Array[int] = [page]
-	for a in Data.AREAS.size():
+	for a in _count():
 		if a != page: order.append(a)
-	_pages.resize(Data.AREAS.size())
+	_pages.resize(_count())
 	for a in order:
-		var p := _page(a, Vector2(size.x, ph))
+		var p := _page(a, Vector2(size.x, ph)) if a != _skulls else _skull_page(Vector2(size.x, ph))
 		p.position = Vector2(size.x * a, 0)
 		_track.add_child(p)
 		_pages[a] = p
 	_track.position.x = -size.x * page
 	_flip_page(page)
+	if _skulls >= 0:
+		Atlas.cutout(Spec.of_stone(skull_best()), func(t: Texture2D):
+			if not is_instance_valid(self): return
+			_skull_pic = t
+			for d in _strip.get_children(): d.queue_redraw()
+			for c in _pages[_skulls].get_children():
+				if c is AlbumCard: (c as AlbumCard).set_shade(t), self)
 
 # ---------------------------------------------------------------- the strip of medallions
 
@@ -80,6 +95,20 @@ func _dot(a: int) -> Control:
 	var d := Control.new()
 	d.custom_minimum_size = Vector2(40, STRIP_H - 6)
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if a == _skulls:
+		# the men's skulls: the finest of them in a brass ring
+		d.draw.connect(func():
+			var c := Vector2(d.size.x / 2.0, 19)
+			var on := a == page
+			var r := 17.0 if on else 14.0
+			var dim := Color(1, 1, 1, 1.0 if on else 0.75)
+			d.draw_texture_rect(Kit.tex("ring"), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, dim)
+			if _skull_pic:
+				var k := r * 1.35 / maxf(_skull_pic.get_width(), _skull_pic.get_height())
+				d.draw_texture_rect(_skull_pic, Rect2(c - _skull_pic.get_size() * k / 2.0, _skull_pic.get_size() * k), false, dim)
+			if on: d.draw_line(Vector2(c.x - 10, d.size.y - 2), Vector2(c.x + 10, d.size.y - 2), Kit.AMBER, 2.0, true))
+		_taps.append([d, func(): go_to(a)])
+		return d
 	var open := Atlas.is_open(a)
 	var em := AtlasBoard._emblem(Atlas._sign(a, open))
 	d.draw.connect(func():
@@ -93,7 +122,7 @@ func _dot(a: int) -> Control:
 	return d
 
 func go_to(a: int) -> void:
-	a = clampi(a, 0, Data.AREAS.size() - 1)
+	a = clampi(a, 0, _count() - 1)
 	if a != page: Sfx.play("tab")
 	page = a
 	if _slide: _slide.kill()
@@ -195,6 +224,66 @@ func _page(a: int, sz: Vector2) -> Control:
 	p.add_child(ft)
 	return p
 
+## (22.12) the men's skulls, by what they are cast in: a page of their own, there only once one is found. They belong to no
+## mine (any past one's mineral can crown them, Guests.skull) and to no mine's seal
+static func skull_ids() -> Array:
+	var ids: Array = Guests.skins().map(func(e: Array) -> String: return String(e[0]))
+	# (the barrow's kinds too once its mine is reached; and any other kind already found)
+	for sk: String in Stones.SKULL_SKINS:
+		if not sk in ids and (Save.reached() >= 6 or Save.d.atlas.has("skull_" + sk)): ids.append(sk)
+	for sk: String in Stones.SKULL_N:
+		if not sk in ids and Save.d.atlas.has("skull_" + sk): ids.append(sk)
+	ids.sort_custom(func(x: String, y: String) -> bool: return float(Stones.SKULL_V[x]) < float(Stones.SKULL_V[y]))
+	return ids.map(func(sk: String) -> String: return "skull_" + sk)
+
+## the finest of them ({}: none found yet)
+static func skull_best() -> Dictionary:
+	var best := {}
+	for sk: String in Stones.SKULL_N:
+		var b: Dictionary = (Save.d.atlas.get("skull_" + sk, {}) as Dictionary).get("best", {})
+		if b.size() and (best.is_empty() or int(b.value) > int(best.value)): best = b
+	return best
+
+func _skull_page(sz: Vector2) -> Control:
+	var p := Control.new()
+	p.size = sz
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nm := Atlas._shadowed("Skulls", 22, Kit.CREAM)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.position = Vector2(0, 2)
+	nm.size = Vector2(sz.x, 28)
+	p.add_child(nm)
+	var sub := Kit.label("They came down before you", 11, UI.body, Kit.DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.position = Vector2(0, 30)
+	sub.size = Vector2(sz.x, 16)
+	p.add_child(sub)
+	# as a mine's page: three across, the count in the middle of the first three rows, a row more past eight kinds
+	var ids := skull_ids()
+	var top := 54.0
+	var rows := maxi(3, ceili((ids.size() + 1) / 3.0))
+	var cw := (sz.x - PAD * 2 - GAP * 2) / 3.0
+	var ch := cw * CARD_K
+	var room := sz.y - top - 30.0
+	if ch * rows + GAP * (rows - 1) > room:
+		ch = (room - GAP * (rows - 1)) / rows
+		cw = ch / CARD_K
+	var x0 := (sz.x - cw * 3 - GAP * 2) / 2.0
+	var n := 0
+	for i in ids.size():
+		var cell := i if i < 4 else i + 1
+		if Save.d.atlas.has(ids[i]): n += 1
+		var c := _card(String(ids[i]), Vector2(cw, ch), true, _skulls, 0)
+		c.position = Vector2(x0 + (cw + GAP) * (cell % 3), top + (ch + GAP) * (cell / 3))
+		p.add_child(c)
+	var cnt := Atlas._shadowed("Skulls\n%d/%d" % [n, ids.size()], 14, Kit.AMBER if n == ids.size() else Kit.CREAM)
+	cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cnt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cnt.position = Vector2(x0 + cw + GAP, top + ch + GAP)
+	cnt.size = Vector2(cw, ch)
+	p.add_child(cnt)
+	return p
+
 ## a species as a collectible card: found - a small copy of the specimen card (its best stone on a ground of its
 ## colour, name and rarity rule top-left, a rim of rarity and brass; rare ones glow); not found - the card's back
 ## (assets/atlas/album/back.png) with the mine's medallion and where it turns up. A card found since the album was
@@ -214,6 +303,8 @@ func _card(id: String, sz: Vector2, open: bool, a: int, dl: int) -> Control:
 		if got:
 			Sfx.play("open")
 			atlas._open_species(id)
+		elif id.begins_with("skull_"):
+			Ov.toast("Not found yet · %s" % Data.RAR[int(Stones.SKULL_TIER[id.trim_prefix("skull_")])])
 		elif open:
 			var dd: Array = Save.d.get("depth", [])
 			if dl > (int(dd[a]) if a < dd.size() else 0): Ov.toast("Dig down to %d m to find it" % Data.depth_m(a, dl))
@@ -282,7 +373,7 @@ func _gui_input(e: InputEvent) -> void:
 		if _moved:
 			var x := _x0 + dx
 			# a little give past the first and last page
-			var lo := -size.x * (Data.AREAS.size() - 1)
+			var lo := -size.x * (_count() - 1)
 			if x > 0.0: x *= 0.35
 			elif x < lo: x = lo + (x - lo) * 0.35
 			_track.position.x = x
