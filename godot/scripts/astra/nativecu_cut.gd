@@ -139,6 +139,10 @@ func pair(growth: Growth) -> void:
         var axes := Basis(Vector3.UP,yaw-side*blade)*Basis(Vector3.RIGHT,-0.14)*Basis(Vector3.BACK,side*cant)
         axes.x*=side
         var center := Vector3(side*(gap-low),foot.y+height*0.72,foot.z)+axes.z*depth*0.5
+        var closest := INF
+        for v in contour:
+            closest=minf(closest,side*(center+axes*Vector3(v.x,v.y,0)).x)
+        center.x+=side*maxf(0.,gap-closest)
         var front := PackedVector3Array()
         var ns := PackedVector3Array()
         for v in contour:
@@ -166,28 +170,61 @@ func pair(growth: Growth) -> void:
                 ns.append(axes*(n+Vector3.BACK*(0.62 if j==0 else -0.23*t)).normalized())
             var kind := Ore.Finish.EDGE if j==0 else Ore.Finish.RIND
             metal.band(old,row,prev,ns,Color(0.21 if j==0 else 0.82,0.95,0.45,0),kind,0.72)
-        _reverse(row,center-axes.z*length,-axes.z)
+        _reverse(row,center-axes.z*length,axes)
         if side==growth.hand:
             metal.foot=foot
             metal.focus=center+axes.y*0.13
             metal.tip=center+axes.y*top*0.86
     _section()
 
-func _reverse(outside: PackedVector3Array,center: Vector3,n: Vector3) -> void:
+# Rough rear face. Shrink the number of vertices on successive rings
+# so the last few triangles have a similar aspect to the outside ones.
+func _reverse(outside: PackedVector3Array,center: Vector3,axes: Basis) -> void:
+    var n := -axes.z
     var row := outside
     var ns := PackedVector3Array()
     ns.resize(row.size())
     ns.fill(n)
-    var rough := Color(0.74,0.91,0.51,0)
-    for j in range(1,11):
+    var rough := Color(0.69,0.91,0.51,0)
+    var layers := 13
+    for j in range(1,layers):
         var old := row
+        var prev := ns
         row=PackedVector3Array()
-        for v in outside:
-            var q := v.lerp(center,j/11.0)
-            row.append(q+n*relief.get_noise_3dv(q)*0.103)
-        metal.band(old,row,ns,ns,rough,Ore.Finish.RIND,0.62)
+        ns=PackedVector3Array()
+        var t := float(j)/layers
+        var count := roundi(outside.size()*(1.-t))
+        for i in count:
+            var u := (i+0.18*sin(2.6*i+1.4*j+phase))/count
+            var along := u*outside.size()
+            var ix := floori(along)
+            var v := outside[ix].lerp(outside[(ix+1)%outside.size()],along-ix)
+            var disk := axes*Vector3(width*cos(TAU*u),height*sin(TAU*u),0)
+            var radial := (v-center).lerp(disk,smoothstep(0.032,0.71,t))
+            var q := center+radial*(1.-t+0.011*cos(8.7*i+2.41*j))
+            var depth_v := relief.get_noise_3dv(q)*0.103
+            row.append(q+n*depth_v)
+            var tangent := axes.x*0.024
+            var up := axes.y*0.024
+            var du := relief.get_noise_3dv(q+tangent)-relief.get_noise_3dv(q-tangent)
+            var dv := relief.get_noise_3dv(q+up)-relief.get_noise_3dv(q-up)
+            ns.append((n-1.72*(axes.x*du+axes.y*dv)).normalized())
+        var a := 0
+        var b := 0
+        while a<old.size() or b<count:
+            var x := a%old.size()
+            var y := b%count
+            if (a+1)*count<=(b+1)*old.size():
+                var z := (a+1)%old.size()
+                metal.tri(old[x],row[y],old[z],prev[x],ns[y],prev[z],rough,Ore.Finish.RIND,0.39)
+                a+=1
+            else:
+                var z := (b+1)%count
+                metal.tri(old[x],row[y],row[z],prev[x],ns[y],ns[z],rough,Ore.Finish.RIND,0.39)
+                b+=1
+    var mid := center+n*relief.get_noise_3dv(center)*0.103
     for i in row.size():
-        metal.triangle(center,row[i-1],row[i],n,rough,Vector2(0,Ore.Finish.RIND))
+        metal.tri(mid,row[i-1],row[i],n,ns[i-1],ns[i],rough,Ore.Finish.RIND,0.32)
 
 func _boulder(a: float,b: float) -> Vector3:
     var axis := Vector3(cos(a)*sin(b),sin(a)*sin(b),cos(b))
