@@ -64,6 +64,30 @@ vec3 lit_metal(vec3 light, vec3 metal, float front, float leak) {
 	return mix(metal+leak*light,lit+light*(0.39+0.46*glow),front);
 }
 
+#ifdef GEM_IRID
+uniform vec2 film;
+
+// The wet edge meanders but the coated fraction of each ring stays
+// constant. Thickness is locked to the stone, incidence to each facet.
+vec3 polished_film(vec3 light, vec3 p, float cosine, vec3 reflection) {
+	vec3 q = transpose(inner_axes)*(p-inner_origin.xyz)*inner_origin.w;
+	float r = length(q.xy);
+	float a = film.x+0.29*sin(5.2*(r-0.68))+0.12*q.z;
+	float arc = dot(q.xy,vec2(cos(a),sin(a)))/max(0.001,r);
+	float w = min(0.09,max(0.003,0.105*sin(film.y*PI)));
+	float edge = arc-cos(film.y*PI);
+	float mask = film.y>=1.0 ? 1.0 : smoothstep(-w,w,edge);
+	if (mask<=0.0 || film.y<=0.0) return light;
+	vec2 uv = q.xy+q.z*vec2(0.48,-0.23);
+	float curl = sin(dot(uv,vec2(5.7,2.1))+film.x)+sin(dot(uv,vec2(2.4,-5.1)));
+	float path = (3.85+0.29*curl+0.27*q.y+0.12*edge)*sqrt(0.49+0.51*cosine*cosine);
+	vec3 wave = 0.5+0.5*cos(TAU*(path*vec3(0.83,1.0,1.17)+vec3(0.0,0.08,0.18)));
+	float silk = 0.5+0.5*dot(reflection,vec3(-0.49,0.78,0.36));
+	vec3 coat = wave*wave*(0.073+0.23*silk*silk+0.13*(1.0-cosine));
+	return light*(1.0+mask*(wave-0.48)*0.62)+mask*coat;
+}
+#endif
+
 #ifdef GEM_PHANTOM
 uniform int ghost_style;
 

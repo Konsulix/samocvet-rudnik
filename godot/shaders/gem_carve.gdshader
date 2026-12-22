@@ -410,6 +410,9 @@ void fragment() {
 			c += growth(point,into,length_in,dye)*crust*0.53;
 		}
 		c = mix(c, studio_light(normalize(refl + world * point * 0.17)), 0.014 + 0.79 * pow(rim, 5.0));
+#ifdef GEM_IRID
+		c = polished_film(c, point, 1.0-rim, refl);
+#endif
 		float glitter = smoothstep(0.76,0.98, dot(refl,vec3(-0.54,0.77,0.34)));
 		c += edge * (0.008 + 0.14 * max(refl.y, 0.0) + glitter * 0.71);
 		if (display > 0.0) {
