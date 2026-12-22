@@ -4,7 +4,7 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly", "trapiche", "silk"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -42,7 +42,7 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	if "chlorite" in keys or "anomaly" in keys: defines += "#define GEM_MINERAL\n"
 	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
 	if "silk" in keys: defines += "#define GEM_SILK_MAP\n"
-	if "trapiche" in keys: defines += "#define GEM_JARDIN\n"
+	if "trapiche" in keys or "hidden_horizon" in keys: defines += "#define GEM_JARDIN\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -162,6 +162,18 @@ static func _film(cut: String, sd: int, badge: String) -> Vector2:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
 	_specialise(mat, keys)
+	if "hidden_horizon" in keys:
+		mat.set_shader_parameter("blue_hour", sid == "azurite")
+	if "keepers_loom" in keys:
+		var beryl := sid == "emerald"
+		var pattern: Array = load("res://scripts/astra/emerald.gd").WEAVE if beryl else load("res://scripts/astra/aquamarine.gd").WEAVE
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_v ^ (0x597c461 if beryl else 0x128762a5)
+		for j in (3 if beryl else 1): rng.randf()
+		var hand := -1.0 if rng.randf() < 0.5 else 1.0
+		var copper := Vector3(1.54,0.177,0.075) if beryl else Vector3(1.23,0.222,0.062)
+		preload("res://scripts/astra/common/loom.gd").bind(mat,seed_v,Basis.IDENTITY,1.22,hand,pattern,
+			{metal=copper, width=0.62, thick=0.49 if beryl else 0.38, depth=0.07})
 	if "trapiche" in keys:
 		var color := RandomNumberGenerator.new()
 		color.seed = seed_v ^ 0x597c461
@@ -169,7 +181,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 		mat.set_shader_parameter("section_tint", color.randf())
 	if "silk" in keys:
 		mat.set_shader_parameter("silk_map", load("res://assets/astra/alex_silk.png"))
-	if "trapiche" in keys:
+	if "trapiche" in keys or "hidden_horizon" in keys:
 		mat.set_shader_parameter("jardin", load("res://assets/astra/emerald_garden.png"))
 	if "enhydro" in keys:
 		var water := mesh.get_node_or_null("GemWater") as Enhydro
@@ -183,7 +195,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 			# rough, in units of 0.485 girdle radii. Keep the slit shallow.
 			water.shape([], 0.38, rng.randf(), tone, _hand(seed_v))
 			water.transverse_only = false
-			water.origin = Vector3(0, -0.16 if "phantom" in keys else 0.02, 0.145)
+			water.origin = Vector3(0, -0.16 if "phantom" in keys else (-0.64 if "keepers_loom" in keys else 0.02), 0.145)
 			water.pocket = Basis(Vector3.BACK, (tone - 0.5) * 0.68) * Basis(Vector3.UP, 0.18)
 			water.basis = turn * FRAME
 			water.seal(mat)

@@ -67,3 +67,58 @@ vec3 cats_eye(vec3 light, vec3 p, vec3 d, vec3 eye, float reach, float visibilit
 	return light+visibility*band*vec3(0.94,0.81,0.44);
 }
 #endif
+
+#ifdef GEM_KEEPERS_LOOM
+#define flash loom_flash
+#include "res://shaders/astra/common/loom.gdshaderinc"
+#undef flash
+#endif
+
+#ifdef GEM_HIDDEN_HORIZON
+uniform bool blue_hour;
+
+// The banks stay level as the holder rolls. The sun moves behind
+// them. In azurite there is just a slit of copper over deep blue.
+vec3 evening_banks(vec3 light, vec3 p, vec3 d, float reach, mat3 frame, float visible) {
+	vec2 sky = vec2(frame[0].y,frame[1].y);
+	sky *= inversesqrt(max(0.0001,dot(sky,sky)));
+	vec2 east = vec2(sky.y,-sky.x);
+	float k = fract(seed);
+	float clock = TIME*(blue_hour ? 0.52 : 0.39)+TAU*k;
+	float source = 0.31*sin(clock+1.6*k);
+	float level = 0.2+0.07*sin(clock*0.78);
+	for (int i=0; i<4; i++) {
+		float j = float(i);
+		float t = sheet_ray(p,d,vec3(0.063-0.032*j,-0.11+0.047*j,1),-0.022+0.064*j);
+		if (t<=0.0 || t>=reach) continue;
+		vec2 q = (p+d*t).xy;
+		vec2 uv = vec2(dot(east,q),dot(sky,q));
+		float mask = visible*sheet_mask(t,reach)*(1.0-smoothstep(0.46,0.79,length(uv*vec2(1,1.34))));
+		if (mask<=0.0) continue;
+		vec4 fog = textureLod(jardin,uv*vec2(1.13,1.82)+k-vec2(clock*0.081,0),1.81);
+		float x = uv.x*(1.71-0.11*j)+k*5.3-j*2.7;
+		vec4 ridge = textureLod(jardin,vec2(x*0.61,0.205*j),1.75);
+		float peak = 0.19-j*0.124+0.082*sin(x*3.51+1.24*sin(x*2.36));
+		peak += 0.15*(ridge.b-0.5)+0.051*(ridge.g-0.5)+0.017*cos(x*21.4);
+		float gap = uv.y-peak;
+		float lit = exp2(-4.9*abs(uv.x-source));
+		if (i==0) {
+			float dist = length(uv-vec2(source,level));
+			vec3 sun = vec3(1.95,0.61,0.104)*exp2(-7.3*dist);
+			if (!blue_hour) sun += vec3(2.4,1.93,0.87)*(1.0-smoothstep(0.041,0.059,dist));
+			light += mask*sun*(0.6+0.5*fog.b)*(blue_hour ? 0.39 : 1.0);
+			continue;
+		}
+		float rock = 1.0-smoothstep(-0.012,0.017,gap);
+		float edge = exp2(-106.0*abs(gap));
+		float mist = exp2(-18.0*abs(gap))*(0.24+0.48*fog.b);
+		vec3 hue = blue_hour ? vec3(0.023,0.092,0.38) : vec3(0.052,0.28,0.32);
+		vec3 bank = hue*(1.6-0.51*j)*(0.32+fog.b)+light*(blue_hour ? 0.12 : 0.26);
+		bank += hue*mist+vec3(1.33,0.49,0.12)*((blue_hour ? 0.48 : 0.22)+1.29*lit)*edge;
+		float opacity = clamp(0.69*rock+0.87*mist+edge,0.0,1.0);
+		light = mix(light,bank,opacity*mask);
+		if (blue_hour && i==1) break;
+	}
+	return light;
+}
+#endif

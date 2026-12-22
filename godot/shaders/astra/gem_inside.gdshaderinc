@@ -464,6 +464,13 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 #ifdef GEM_SILK
 	light = cats_eye(light,start,dir,transpose(inner_axes)*(-incident),reach,transmission);
 #endif
+#ifdef GEM_HIDDEN_HORIZON
+	light = evening_banks(light,start,dir,reach,frame,transmission);
+#endif
+#ifdef GEM_KEEPERS_LOOM
+	vec4 thread = loom(start+vec3(0,0.61,0),dir,reach,max(0.001,0.52*length(fwidth(start))),frame,vec3(0.12),TIME);
+	light = mix(light,lit_metal(light,thread.rgb,front,0.16),thread.a*transmission);
+#endif
 #ifdef GEM_INKSPOTS
 	vec4 branch = dendrite((start+vec3(0,0.91,-0.075))*1.42,dir,reach*1.42,vec3(1,0,0),
 		2.44,max(0.001,0.65*length(fwidth(start))));
