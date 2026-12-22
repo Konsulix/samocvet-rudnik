@@ -12,9 +12,11 @@ var angles := PackedStringArray()
 var shots := 0
 var main_reveal := false
 var callouts := false
+var moments := false
 
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
+        if arg=="moments": moments = true
         if arg.begins_with("reveal="): main_reveal = true
         if arg.begins_with("callouts="): callouts = true
         if arg.begins_with("dest="): dest = arg.trim_prefix("dest=")
@@ -91,6 +93,9 @@ func play() -> void:
         # Only turn the same pivot as a finger does. Never move a mesh or
         # change the lamps. The game's own callouts follow this transform.
         var pivot := stone.get_parent() as Node3D
+        if moments:
+            await sequence(pivot,key)
+            continue
         var yaw := float(angles[i]) if angles.size()>i else 0.0
         for tick in 7:
             await process_frame
@@ -103,4 +108,24 @@ func play() -> void:
         if result==OK: shots+=1
     if adapter: adapter.call("close")
     await create_timer(0.82).timeout
-    quit(int(shots!=keys.size()))
+    quit(int(shots!=keys.size()*(3 if moments else 1)))
+
+# Test only. Give both versions exactly the same shader clock, even if the
+# asynchronous warmup took different numbers of frames on their first card.
+func sequence(pivot: Node3D,key: String) -> void:
+    var crust := stone.get_node("Chrysocolla") as MeshInstance3D
+    var mat := crust.get_active_material(0) as ShaderMaterial
+    var frozen := Shader.new()
+    frozen.code = mat.shader.code.replace("TIME","capture_time").replace(
+        "uniform float phase;","uniform float phase;\nuniform float capture_time;")
+    mat.shader = frozen
+    for j in 3:
+        mat.set_shader_parameter("capture_time",2.0+j*1.1)
+        for tick in 9:
+            await process_frame
+            pivot.rotation = Vector3(0.097,deg_to_rad((j-1)*23.0),0)
+        await RenderingServer.frame_post_draw
+        var path := dest.path_join("%s_%d.png"%[key,j])
+        var result := root.get_texture().get_image().save_png(path)
+        print("CAPTURE ",path," ",error_string(result))
+        if result==OK: shots+=1
