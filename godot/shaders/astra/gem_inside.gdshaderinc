@@ -64,6 +64,33 @@ vec3 lit_metal(vec3 light, vec3 metal, float front, float leak) {
 	return mix(metal+leak*light,lit+light*(0.39+0.46*glow),front);
 }
 
+#ifdef GEM_ZONED
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+uniform vec3 smoke_band;
+uniform vec3 tip_band;
+#endif
+
+#ifdef GEM_COLOUR
+// Both the entry window and the midpoints of the spectral paths sample
+// the same deposit. Internal reflections carry colour across the border.
+vec3 strata_colour(vec3 p) {
+	float k = fract(seed);
+	float y = p.y+(0.75-1.42*k)*p.x+0.29*p.z;
+	vec3 dye = body;
+#ifdef GEM_AMETRINE
+	float gold = 1.0-smoothstep(-0.15,0.07,y);
+	dye = mix(vec3(0.35,0.072,0.76),vec3(1.0,0.51,0.086),gold);
+#endif
+#ifdef GEM_ZONED
+	vec3 depth = vec3(0.0);
+	float milk = growth_zones(0.5+0.54*y,0.5,k,smoke_band,tip_band,depth);
+	dye = mix(dye,mix(dye,vec3(0.69,0.77,0.93),0.64),milk);
+	dye = min(vec3(1.0),dye*exp2(-depth*1.35));
+#endif
+	return dye;
+}
+#endif
+
 #ifdef GEM_IRID
 uniform vec2 film;
 

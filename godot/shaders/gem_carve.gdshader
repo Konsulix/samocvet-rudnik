@@ -119,8 +119,14 @@ int next_face(vec3 p, vec3 ray, out float travel) {
 	return hit;
 }
 
+#include "res://shaders/astra/gem_inside.gdshaderinc"
+
 vec3 pigment(vec3 p) {
+#ifdef GEM_COLOUR
+	return strata_colour(transpose(inner_axes)*(p-inner_origin.xyz)*inner_origin.w);
+#else
 	return mix(body,body2,zone_k * smoothstep(-0.25,0.25,p.x+p.y*0.3));
+#endif
 }
 
 // Light returned by the polished wheel beneath the cut. For a finite
@@ -371,8 +377,6 @@ vec3 broken_face(vec3 p, vec3 n, vec3 view, mat3 world, vec3 base, vec3 dye, flo
 	return base*0.36 + milk*(0.059+grit.b*0.11+0.12*crest) + reflected*0.18
 		+ vec3(0.86,0.87,0.96)*(lip*(0.016+0.19*grit.b)+0.39*crack+edge*0.22+0.52*grit.a);
 }
-
-#include "res://shaders/astra/gem_inside.gdshaderinc"
 
 void fragment() {
 	vec3 n = normalize(normal);

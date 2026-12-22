@@ -3,7 +3,7 @@ extends RefCounted
 ## looks behind facets is this file's (and shaders/gem_carve.gdshader's) business.
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
-const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid"]
+const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine"]
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
 # Local XY lies under the table, Z points out through it.
@@ -32,9 +32,10 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	var window := false
 	for k in KEYS:
 		if k in keys and k not in ["horsetail", "rutile"]:
-			if k != "irid": window = true
+			if k not in ["irid", "zoned", "ametrine"]: window = true
 			defines += "#define GEM_" + k.to_upper() + "\n"
 	if defines.is_empty(): return
+	if keys.has_any(["zoned", "ametrine"]): defines += "#define GEM_COLOUR\n"
 	if window: defines += "#define GEM_WINDOW\n"
 	if not _variants.has(defines):
 		var base: Shader = load("res://shaders/gem_carve.gdshader")
@@ -42,6 +43,17 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 		variant.code = defines + base.code
 		_variants[defines] = variant
 	mat.shader = _variants[defines]
+
+# Absorption of the smoke band and tip in the roughs' growth_zones.
+const ZONES := {
+	"amethyst": [Vector3(2.40, 3.8, 0.70), Vector3(1.41, 2.38, 0.34)],
+	"fluorite": [Vector3(1.6, 1.34, 0.28), Vector3(0.87, 0.14, 0.59)],
+	"garnet": [Vector3(0.61, 2.38, 1.42), Vector3(0.13, 0.73, 1.15)],
+	"emerald": [Vector3(-1.78, -0.66, -0.72), Vector3(0.89, 0.54, -0.62)],
+	"aquamarine": [Vector3(2.26, 1.21, 0.73), Vector3(0.21, 0.85, 0.33)],
+	"azurite": [Vector3(0.10, 0.32, 0.72), Vector3(0.014, 0.077, 0.31)],
+	"quartz": [Vector3(1.47, 1.81, 2.1), Vector3(0.68, 0.94, 0.14)],
+}
 
 static func _film_angle(sd: int) -> float:
 	return fmod(float(sd) * 2.39996, TAU)
@@ -53,6 +65,10 @@ static func _film_angle(sd: int) -> float:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String) -> void:
 	_specialise(mat, keys)
+	if "zoned" in keys:
+		var zones: Array = ZONES.get(sid, ZONES.quartz)
+		mat.set_shader_parameter("smoke_band", zones[0])
+		mat.set_shader_parameter("tip_band", zones[1])
 	if "irid" in keys:
 		var badge := String(keys.irid)
 		var area := clampf(badge.trim_suffix("%").split(" ")[-1].to_float() * 0.01, 0.0, 1.0) if "%" in badge else 0.38
