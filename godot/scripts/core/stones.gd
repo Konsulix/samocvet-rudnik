@@ -431,7 +431,7 @@ static func gem_colour(st: Dictionary) -> Color:
 
 ## her genes' worth, once the stone was built (Awards.saw_astra keeps them): our points where the gene is ours
 ## (Worth.TRAIT / ACC), a planet as a rare trait, the rest — her own genes, colours — as a small own gene
-const ROYAL := {king = 6.0, prince = 1.6}   # (22.12: a skull's crown, crystal sockets and teeth — all three, any two; "Bite down", 0.8, is in it)
+const ROYAL := {king = 15.9, prince = 3.08}   # (22.12: a skull's crown, crystal sockets and teeth — all three, any two; "Bite down", 0.8, is in it)
 static func astra_points(st: Dictionary) -> float:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(st.get("id", 0))))
 	if not rec is Dictionary: return 0.0
