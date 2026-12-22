@@ -18,6 +18,7 @@ static func close() -> void:
 static func show_card(sd: int, integ: int) -> void:
     var st := Stones.roll(sd,Save.area(),0.8,1)
     st.sid = "chrysocolla"
+    st.kind = "crystal"
     st.astra = "chrysocolla"
     st.astra_seed = sd
     st.traits = []
@@ -25,5 +26,8 @@ static func show_card(sd: int, integ: int) -> void:
     st.erase("fx")
     st.integ = integ
     st.name_as = "Chrysocolla"
+    # roll() quoted a different species. On a repeated id the real card
+    # applies its weight adjustment to the quote instead of replacing it.
+    st.value = Stones.price(st,Save.area(),int(st.dl))
     active = Reveal.new()
     active.show_stone(st)
