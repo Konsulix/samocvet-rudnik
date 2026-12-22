@@ -1,4 +1,4 @@
-## Run with --headless --path godot -s <absolute path> -- rolls|list|scans|life [species,...]
+## --headless --path godot -s <absolute path> -- rolls|list|scans|life|crowns|gallery [species,...]
 extends SceneTree
 
 const Skull := preload("res://scripts/astra/skull.gd")
@@ -17,6 +17,9 @@ func check(ok: bool, message: String) -> void:
     if errors<12: push_error(message)
 
 func rolls(ores: Array) -> void:
+    for ore: String in ores:
+        var entry: Array = Skull.MINERALS[ore]
+        check(entry[1]=="" and entry[2]=="",ore+" registry carries a gene")
     var digest := HashingContext.new()
     digest.start(HashingContext.HASH_SHA256)
     var counts := {}
@@ -142,6 +145,12 @@ func run() -> void:
         "list": list_finds()
         "crowns":
             for ore: String in ores: crowns(ore)
+        "gallery":
+            # The two rock shots include actual plants and flight. Measure the
+            # first load and the cost of the same finds once assets are warm.
+            for i in 2:
+                measure("chrysocolla","alligator",238,false)
+                measure("nativecu","mouflon",233,false)
         "life","scans","force":
             life.kinds=life.ROLL.keys()
             for ore: String in ores:
