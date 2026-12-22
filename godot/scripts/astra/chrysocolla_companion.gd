@@ -14,9 +14,50 @@ const MAX_POINTS := 32
 static var fibre_shader := load("res://shaders/astra/chrysocolla_malachite.gdshader") as Shader
 static var facet_shader := load("res://shaders/astra/chrysocolla_companion.gdshader") as Shader
 
+# Two facets can clip a shared edge in opposite directions. Weld their
+# rounding differences in crystal space before the vertices reach the
+# optical attributes or the mesh. Keep inset bevels and normals separate.
+class CrystalBatch extends Batch:
+    var canonical := {}
+    var rim := PackedVector3Array()
+    var reverse: bool
+
+    func corner(p: Vector3) -> Vector3:
+        if canonical.has(p): return canonical[p]
+        for q in rim:
+            if p.distance_squared_to(q)*scale*scale<4e-12:
+                canonical[p] = q
+                return q
+        rim.append(p)
+        canonical[p] = p
+        return p
+
+    func local_tri(a: Vector3,b: Vector3,c: Vector3,outward: Vector3,shade: Color,uv: Vector2) -> void:
+        if uv.x==0.0:
+            # Quartz.face emits the inset surface before the bevel.
+            reverse = (b-a).cross(c-a).dot(outward)>0
+            canonical[a] = a
+            canonical[b] = b
+            canonical[c] = c
+        else:
+            a = corner(a)
+            b = corner(b)
+            c = corner(c)
+        if a==b or b==c or c==a: return
+        # A bevel shaved almost to zero can flip at single precision.
+        # Its winding follows the adjacent inset of the same facet.
+        if uv.x==0.0 or ((b-a).cross(c-a).dot(outward)>0)==reverse:
+            var start := positions.size()
+            super.local_tri(a,b,c,outward,shade,uv)
+            if positions.size()>start: return
+        var n := (frame*outward).normalized()
+        local_vertex(a,n,shade,uv)
+        local_vertex(c if reverse else b,n,shade,uv)
+        local_vertex(b if reverse else c,n,shade,uv)
+
 var sites: Sites
 var rng := RandomNumberGenerator.new()
-var batch := Batch.new()
+var batch := CrystalBatch.new()
 var cuts := Image.create_empty(PLANES,MAX_POINTS,false,Image.FORMAT_RGBAF)
 var count := 0
 var base: Vector3
@@ -90,31 +131,10 @@ func _record(gem: Facets) -> void:
         var cut := gem.planes[i]
         cuts.set_pixel(i,count,Color(cut.normal.x,cut.normal.y,cut.normal.z,cut.d))
     var uv := Vector2(count,gem.planes.size())
-    # Adjacent facets clip the same edge in opposite directions. Weld
-    # their round-off at the rim of this one point only. Inset bevels
-    # and normals are independent, including those on freshly cut faces.
-    var first := batch.film.size()
-    var known := {}
-    var corners := PackedInt32Array()
-    for i in range(first,batch.positions.size()):
-        if batch.coords[i].x==0: known[batch.positions[i]] = i
-    for i in range(first,batch.positions.size()):
+    for i in range(batch.film.size(),batch.positions.size()):
         batch.film.push_back(uv)
-        if batch.coords[i].x==0: continue
-        var p := batch.positions[i]
-        var prior: int = known.get(p,-1)
-        if prior<0:
-            prior = i
-            for j in corners:
-                if p.distance_squared_to(batch.positions[j])<4e-12:
-                    prior = j
-                    break
-            if prior==i: corners.append(i)
-            known[p] = prior
-        if p==batch.positions[prior]: continue
-        batch.positions[i] = batch.positions[prior]
-        for j in 3:
-            batch.optical[4*i+j] = batch.optical[4*prior+j]
+    batch.canonical.clear()
+    batch.rim.clear()
     count+=1
 
 func _quartz() -> void:
