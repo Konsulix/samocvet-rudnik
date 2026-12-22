@@ -13,22 +13,25 @@ const STYLE := {
     limonite={chance=0.19,tint=Vector3(1.12,0.87,0.58),density=0.87,height=1.09}
 }
 
-static func choose(sd: int, chips: Dictionary, allow_quartz: bool) -> void:
+static func choose(sd: int, chips: Dictionary, allow_quartz: bool, reserved_colour: bool) -> bool:
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x7d59cb9b
     var coatings := Inclusions.draw(rng,STYLE,0.0,Vector3.ZERO,false)
     for k in coatings:
-        if chips.size()>=5: return
+        # Preserve the old five-slot cut-off for the physical deposits.
+        if chips.size()+int(reserved_colour)>=5: break
         if k=="druzy" and not allow_quartz: continue
-        chips[k] = "Druzy coat" if k=="druzy" else "Limonite stains"
+        if k=="limonite": return true
+        chips[k] = "Druzy coat"
+    return false
 
 var ferric := []
 var seat := []
 var original := PackedVector3Array()
 var area := 0
 
-func _init(chips: Dictionary, sites: Sites, avoid: Vector3) -> void:
-    if chips.has("limonite"):
+func _init(chips: Dictionary, sites: Sites, avoid: Vector3, iron: bool) -> void:
+    if iron:
         ferric = sites.shoulder("rock",-sites.bed.hand,avoid,0.0)
     if chips.has("druzy"):
         seat = sites.shoulder("ore",sites.bed.hand,avoid,0.0)
@@ -40,7 +43,6 @@ func add(root: Node3D, sd: int, sites: Sites, host: ShaderMaterial, targets: Dic
     Inclusions.iron(host,STYLE.limonite if not ferric.is_empty() else {})
     if not ferric.is_empty():
         host.set_shader_parameter("oxide_root",bed.frame.transposed()*ferric[0])
-        targets["limonite"] = [ferric[0],"rock",0.24]
     if seat.is_empty(): return 0.0
     var grains := Batch.new()
     var druse := Druzy.new(sd,grains,[],{},STYLE.druzy,Callable(),Callable())

@@ -113,14 +113,14 @@ func mark(target: Vector3, kind := "ore", spread := 0.28) -> Array:
 
 func labels(chips: Dictionary, targets: Dictionary) -> Dictionary:
     var pins := {}
-    # Constrained features get first choice. A colour can point anywhere
+    # Constrained features get first choice. Gem silica can point anywhere
     # on the old coat, far enough from those features in projection.
     for key in targets:
         var entry: Array = targets[key]
         pins[key] = mark(entry[0],entry[1],entry[2])
-    if chips.has("chrysocolla_spindle"):
+    if chips.has("chrysocolla_scroll"):
         var p := bed.center*bed.span
-        pins.chrysocolla_spindle = mark(bed.frame*Vector3(p.x,p.y,0.28),"ore",0.31)
+        pins.chrysocolla_scroll = mark(bed.frame*Vector3(p.x,p.y,0.28),"ore",0.31)
     if chips.has("atypical"):
         pins.atypical = mark(bed.frame*bed.peak,"ore",0.24)
     for key in chips:

@@ -40,22 +40,31 @@ static func traits(seed_v: int) -> Dictionary:
     var rock := rng.randi_range(0,2)
     var chips := {}
     if i==4: chips[Atypical.KEY] = Atypical.LABEL
-    elif i==5: chips["chrysocolla_spindle"] = "Mistress' spindle"
-    chips[COLORS[palette]] = NAMES[palette]
+    elif i==5: chips["chrysocolla_scroll"] = "Mistress' scroll"
+    if palette==2: chips[COLORS[2]] = NAMES[2]
     var effect := Lens.choose(seed_v,palette,chips)
     if (u>=0.187 and u<0.24) or (u>=0.78 and u<0.861):
         # A broad matrix already restricts the available window. Keep
         # one unbroken slab of silica there for the optical inclusions.
         if palette!=2 or effect==0 or rock_share(seed_v).kind!="wide": i = 6
     var neighbour := Companion.choose(seed_v,chips)
-    Coats.choose(seed_v,chips,neighbour!="quartz")
-    # Apply switches to the complete draw so an unrelated coating
-    # cannot take over a vacated fifth badge.
+    # Finish the original layout and coating draw before thinning. Even a
+    # removed quartz cluster keeps its seed out of the druzy pool.
+    var iron := Coats.choose(seed_v,chips,neighbour!="quartz",palette!=2)
+    # Internal inclusions already entail a silica body. Only standalone
+    # silica (including a surface tide) gets a separate badge and price.
+    if effect>=2: chips.erase(COLORS[2])
+    if effect==1:
+        rng.seed = seed_v ^ 0x2fa15e07
+        if rng.randf()>=0.62:
+            chips.erase(Lens.KEYS[1])
+            effect = 0
     if not ENABLE_QUARTZ: chips.erase("druzy")
-    if not neighbour.is_empty() and not ENABLED[neighbour]:
+    rng.seed = seed_v ^ 0x48cb2137
+    if not neighbour.is_empty() and (not ENABLED[neighbour] or rng.randf()>=0.67):
         chips.erase(neighbour)
         neighbour = ""
-    return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect,companion=neighbour}
+    return {shape=FORMS[i],palette=palette,rock=rock,chips=chips,effect=effect,companion=neighbour,iron=iron}
 
 static func genes(seed_v: int) -> Dictionary:
     return traits(seed_v).chips
@@ -87,7 +96,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var cluster: Companion
     if not plan.companion.is_empty():
         cluster = Companion.new(seed_v,sites,avoid,plan.companion)
-    var coatings := Coats.new(plan.chips,sites,avoid)
+    var coatings := Coats.new(plan.chips,sites,avoid,plan.iron)
     bed.erode()
     root.set_meta("rock_exposed",bed.opened)
     var host := ShaderMaterial.new()

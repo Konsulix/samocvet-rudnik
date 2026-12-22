@@ -12,8 +12,8 @@ const MANGANESE := {
     habits=[Dendrite.Habit.PLUME,Dendrite.Habit.LACE,Dendrite.Habit.CORAL],
     scale=Vector2(3.33,1.08)
 }
-const KEYS := ["","chrysocolla_reflux","inkspots","chrysocolla_loom","chrysocolla_night"]
-const NAMES := ["","Copper reflux",Dendrite.LABEL,"Keeper's loom","Drowned sky"]
+const KEYS := ["","living_tide","inkspots","keepers_loom","chrysocolla_night"]
+const NAMES := ["","Living tide",Dendrite.LABEL,"Keeper's loom","Drowned sky"]
 
 var center: Vector3
 var axis: Basis
