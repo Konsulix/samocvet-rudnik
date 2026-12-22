@@ -1,5 +1,5 @@
 ## Headless inspection. Run with -- roll [2000] or -- audit first last
-## or -- damage|guest|repeat first last. No game state is changed.
+## or -- damage|guest|repeat|tiers first last. No game state is changed.
 extends SceneTree
 
 const Q := preload("res://scripts/astra/cuprite.gd")
@@ -25,9 +25,10 @@ func _init() -> void:
     var last := int(args[2]) if args.size()>2 else 48
     if what=="roll":
         _census(first if args.size()>1 else 2000)
-    elif what=="guest" or what=="repeat":
+    elif what in ["guest","repeat","tiers"]:
         for sd in range(first,last+1):
             if what=="guest": _guest(sd)
+            elif what=="tiers": _tiers(sd)
             else: _repeat(sd)
         print("CHECK ",what," seeds=",last-first+1," errors=",errors)
     else:
@@ -60,6 +61,40 @@ func check(sd: int, yes: bool, label: String) -> void:
     if yes: return
     print("FAILED ",sd," ",label)
     errors+=1
+
+# Test every threshold from both sides, including the two endpoints.
+# Face fans share positions at their bevels even where normals differ.
+func _tiers(sd: int) -> void:
+    var before := INF
+    var host := PackedVector3Array()
+    for pair in [[100,88],[87,70],[69,50],[49,0]]:
+        var first := Q.build(sd,{integ=pair[0]})
+        var last := Q.build(sd,{integ=pair[1]})
+        var body: MeshInstance3D = first.get_node("Cuprite")
+        var twin: MeshInstance3D = last.get_node("Cuprite")
+        var bed: MeshInstance3D = first.get_node("Ironstone")
+        var rock: PackedVector3Array = bed.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        var pts: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        var mass: Dictionary = first.get_meta("mass")
+        if host.is_empty():
+            host = rock
+            check(sd,_closed(host),"open slab")
+        check(sd,host==rock,"shifted rock")
+        check(sd,pts==twin.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] and mass==last.get_meta("mass"),"tier limits")
+        check(sd,mass.units<before and mass.units>0.0,"tier loss")
+        check(sd,_closed(pts),"open edges at "+str(pair[0]))
+        before = mass.units
+        first.free()
+        last.free()
+
+func _closed(points: PackedVector3Array) -> bool:
+    var open := {}
+    for i in range(0,points.size(),3):
+        for j in 3:
+            var a := points[i+j]
+            var b := points[i+(j+1)%3]
+            if not open.erase([b,a]): open[[a,b]]=true
+    return open.is_empty()
 
 func _guest(sd: int) -> void:
     var width := 0.035+float(sd%31)*0.007
