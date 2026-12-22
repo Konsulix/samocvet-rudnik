@@ -257,6 +257,20 @@ void fragment() {
         groove = flutes(uv,cell.w,seed,pixel,grain);
         slope.x += groove.x;
     }
+    // The impact starts near the old termination. The crack propagates
+    // in shallow shell-shaped steps across the freshly exposed face.
+    float scar = 0.0;
+    if (fracture>0.5) {
+        vec2 impact = vec2(0.39*(seed-0.44),cell.w*v.y-0.78*abs(n.y));
+        vec2 q = (uv-impact)*vec2(0.91,1.08);
+        float arc = length(q)+0.123*(grain.r-0.5)+0.023*(pits.r-0.5);
+        float split = 28.0*arc+1.4*sin(11.9*arc+seed*3.1)+0.48*grain.g;
+        float step_lip = pow(0.5+0.5*cos(split),6.0);
+        float worn = smoothstep(0.18,0.64,grain.g+0.15*pits.b);
+        scar = step_lip*worn*(1.0-smoothstep(0.035,0.084,pixel));
+        slope += q/max(length(q),0.032)*(0.091*scar+0.093*sin(7.7*arc+seed));
+        slope += (grain.rg-0.5)*0.15;
+    }
     vec3 shift_n = (u*slope.x+v*slope.y)*smoothstep(0.026,0.34,dot(view,n));
     vec3 entry = normalize(n+shift_n*(0.27+0.16*wear));
     n = normalize(n+shift_n);
@@ -265,7 +279,7 @@ void fragment() {
     vec4 light = body_light(id,p,d,view,r,seed,haze,pixel,pivot,grain,wear,TIME);
     vec3 body = light.rgb;
     float alpha = light.a;
-    float frost = clamp(crust_v*(0.039+0.19*pits.b)+fracture*(0.28+0.29*grain.r)+0.018*inner,0.0,0.89);
+    float frost = clamp(crust_v*(0.039+0.19*pits.b)+fracture*(0.14+0.34*grain.r)+0.21*scar+0.018*inner,0.0,0.89);
     float cosine = clamp(dot(view,n),0.0,1.0);
     vec3 facing = frame*reflect(-view,n);
     float diffuse = max(0.07,0.19+0.26*grain.r+0.24*facing.y);
@@ -279,7 +293,8 @@ void fragment() {
     spec += ICE*(0.083*grazing+bevel*(0.013+0.39*max(0.0,facing.y)));
     spec += ICE*(abs(ridge)*(0.078+0.16*wear)+0.11*length(slope))*(0.27+0.67*grain.r);
     spec += ICE*groove.z*(0.071+0.18*grain.g+0.12*facing.x);
-    if (irid_area>0.0) spec += rainbow(UV2,uv,cosine,grain,seed,0.72);
+    spec += ICE*scar*(0.018+0.14*max(0.0,facing.y));
+    if (irid_area>0.0) spec += rainbow(UV2,uv,cosine,grain,seed,0.55);
     // The vacant shaft has a small solid angle of sky. The back wall
     // sees less light with each descending ledge, while thin horizontal
     // shelves catch a ribbon of light through the opening.

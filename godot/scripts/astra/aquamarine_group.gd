@@ -56,6 +56,16 @@ func _f(a: float,b: float) -> float:
 func _free(foot: Vector3, direction: Vector3, length: float, size: float, roll: float, free: bool) -> void:
     var p:=_free_tilt*foot
     var n:=_free_tilt*direction
+    if not gems.is_empty():
+        # A younger crystal shares part of the parent's growth direction.
+        # A perpendicular stub across the middle obscures the long facets.
+        var lead:=gems[0]
+        var along:=lead.frame.y
+        var sign_v:=1.0 if n.dot(along)>0.0 else -1.0
+        var root_side:=1.0 if p.dot(along)>0.0 else -1.0
+        p+=along*root_side*lead.radius*0.49
+        n=(n+along*sign_v*(0.62+0.29*lead.tint.r)).normalized()
+        length*=0.96+0.16*lead.tint.a
     if not gems.is_empty() and recipe.deposit!=Roll.Inside.CLEAR:
         # Turn a parasitic prism around the primary axis until it leaves
         # the viewing window. The root stays embedded in its parent.

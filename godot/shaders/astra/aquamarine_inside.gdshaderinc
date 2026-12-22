@@ -74,7 +74,7 @@ vec4 inclusion(vec3 p, vec3 d, vec3 view, float reach, float h, vec3 across, flo
     }
     if (deposit==2) return tubes(p,d,reach,h,across,pixel,absorption);
     if (deposit==3) {
-        vec4 layer = iris_veil(veils,striae,h,ICE,1.42,p,d,reach,across,seed,true,lod);
+        vec4 layer = iris_veil(veils,striae,h,ICE,1.11,p,d,reach,across,seed,true,lod);
         return vec4(layer.rgb*exp2(-absorption*reach*0.148),layer.a);
     }
     if (deposit==4) {
