@@ -8,7 +8,6 @@ const Blades := preload("res://scripts/astra/azurite_blades.gd")
 const Clusters := preload("res://scripts/astra/azurite_clusters.gd")
 const Malachite := preload("res://scripts/astra/azurite_malachite.gd")
 const Spring := preload("res://scripts/astra/azurite_spring.gd")
-const Loom := preload("res://scripts/astra/azurite_loom.gd")
 const Sites := preload("res://scripts/astra/azurite_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
@@ -45,6 +44,16 @@ static func habit(seed_v: int) -> int:
 # One key on the pair, exactly the companion species id used by Awards.
 # "irid" gets its measured percentage only once we know the face areas.
 static func genes(seed_v: int) -> Dictionary:
+    return _roll(seed_v).genes
+
+# Thin existing finds on separate streams. Unchanged features still use
+# the original draw order and five-slot cutoff, including retired slots.
+static func _keep(stream: int, chance: float) -> bool:
+    var rng := RandomNumberGenerator.new()
+    rng.seed=stream
+    return rng.randf()<chance
+
+static func _roll(seed_v: int) -> Dictionary:
     var out := {}
     var form := habit(seed_v)
     match form:
@@ -54,26 +63,34 @@ static func genes(seed_v: int) -> Dictionary:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v ^ 0x72aef65
     var ink := rng.randf()
-    if ink<0.144: out["azurite_ink"]="Imperial indigo"
-    elif ink<0.285: out["azurite_petrol"]="Prussian azure"
+    var palette := "azurite_ink" if ink<0.144 else ("azurite_petrol" if ink<0.285 else "azurite")
     var pair := rng.randf()<0.302
-    if INCLUDE_MALACHITE and pair: out["malachite"]="Malachite"
-    # The suspended weave needs two tall shoulders. The other memories
-    # are independent of habit. Leave the sun's fine radii uncovered.
     var weave := rng.randf()
-    if form in [Habit.LODE,Habit.SHEAF,Habit.BOOKS,Habit.FORK] and weave<0.188:
-        out["azurite_loom"]="Sky loom"
     var hour := rng.randf()<0.154
-    if hour and form!=Habit.SUN: out["azurite_hour"]="Blue hour"
-    if out.size()<5 and rng.randf()<0.119: out["azurite_spring"]="Indigo spring"
-    if out.size()<5 and rng.randf()<0.167: out["irid"]="Rainbow film"
-    if out.size()<5 and not hour and rng.randf()<0.18: out["zoned"]="Zoned"
+    var slots := out.size()+int(ink<0.285)+int(pair)+int(hour and form!=Habit.SUN)
+    if weave<0.188 and form in [Habit.LODE,Habit.SHEAF,Habit.BOOKS,Habit.FORK]: slots+=1
+    if INCLUDE_MALACHITE and pair and _keep(seed_v ^ 0x527c94,0.48):
+        out["malachite"]="Malachite"
+    if hour and form!=Habit.SUN and _keep(seed_v ^ 0x1465b3,0.58):
+        out["hidden_horizon"]="Hidden horizon"
+    if slots<5 and rng.randf()<0.119:
+        out["azurite_spring"]="Indigo spring"
+        slots+=1
+    if slots<5 and rng.randf()<0.167:
+        out["irid"]="Rainbow film"
+        slots+=1
+    if slots<5 and not hour and rng.randf()<0.18:
+        out["zoned"]="Zoned"
+        slots+=1
+    var limonite := false
     rng.seed = seed_v ^ 0x312f56
     for key in Inclusions.draw(rng,SHARED,0.0,Vector3.ZERO,false):
-        if out.size()>=5: break
-        if key=="limonite": out[key]="Limonite stains"
-        elif not form in [Habit.SUN,Habit.ROSES,Habit.SPINDLE]: out[key]="Druzy coat"
-    return out
+        if slots>=5: break
+        if key=="limonite": limonite=true
+        elif not form in [Habit.SUN,Habit.ROSES,Habit.SPINDLE]:
+            out[key]="Druzy coat"
+            slots+=1
+    return {genes=out,palette=palette,limonite=limonite}
 
 # Local +Y is the host normal. The lower ends cross y=0, so that a guest
 # placed on a measured slot has a buried heel, even on a sloping host.
@@ -122,13 +139,14 @@ static func build(seed_v: int, opts := {}) -> Node3D:
 func _make(sd: int, integrity: int) -> Node3D:
     var root := Node3D.new()
     root.name=TITLE
-    labels=genes(sd)
+    var roll := _roll(sd)
+    labels=roll.genes
     var share := rock_share(sd)
     if Survey.prefetch.is_valid(): Survey.prefetch.call(sd)
-    gems=Blades.new(sd,labels,integrity)
+    gems=Blades.new(sd,labels,integrity,roll.palette)
     group=Clusters.new(sd,HABITS[habit(sd)],share,gems)
     var bed := group.bed
-    var oxide: Dictionary = SHARED.limonite if labels.has("limonite") else {}
+    var oxide: Dictionary = SHARED.limonite if roll.limonite else {}
     group.velvet(sd)
     sites=Sites.new(bed,gems.mesh)
     if labels.has("malachite"):
@@ -137,24 +155,18 @@ func _make(sd: int, integrity: int) -> Node3D:
         var seat := sites.deposit_pin(green.mesh,green.focus)
         if not seat.is_empty(): grown["malachite"]=[seat]
         green.finish(root)
-    if labels.has("azurite_loom"):
-        var threads := Loom.new(sd,sites,gems.bodies[-1].end)
-        sites.include(threads.mesh)
-        var seat := sites.deposit_pin(threads.mesh,threads.goal)
-        if not seat.is_empty(): grown["azurite_loom"]=[seat]
-        threads.finish(root)
     if labels.has("irid"):
         _coat(sd)
         labels["irid"]=gems.film.label()
     for key: String in labels:
-        if key in ["azurite_loom","azurite_spring","druzy","malachite"]: continue
+        if key in ["azurite_spring","druzy","malachite"]: continue
         var pin := sites.badge(0,gems.bodies[-1].end,key,grown,gems.film.area>0.999)
         if not pin.is_empty(): grown[key]=[pin]
     if labels.has("druzy"): _druzy(root,sd)
     var mat := gems.material(group.frame.y,labels,oxide)
-    if grown.has("azurite_hour"):
+    if grown.has("hidden_horizon"):
         mat.set_shader_parameter("blue_hour",true)
-        mat.set_shader_parameter("horizon",grown.azurite_hour[0][0])
+        mat.set_shader_parameter("horizon",grown.hidden_horizon[0][0])
     if labels.has("azurite_spring"):
         var vein := Spring.new(sd,sites)
         if not vein.pin.is_empty(): grown["azurite_spring"]=[vein.pin]
@@ -175,7 +187,9 @@ func _make(sd: int, integrity: int) -> Node3D:
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.36 if group.shape=="sun" else 0.59)
-    root.set_meta("glow",Color("273863") if not labels.has("azurite_petrol") else Color("194653"))
+    root.set_meta("palette",roll.palette)
+    root.set_meta("limonite",roll.limonite)
+    root.set_meta("glow",Color("194653") if roll.palette=="azurite_petrol" else Color("273863"))
     return root
 
 func _coat(sd: int) -> void:

@@ -85,7 +85,7 @@ func badge(first: int, last: int, key: String, reserved: Dictionary, full_film: 
     var pin := []
     var fallback := []
     var upper := 0.0
-    if key=="azurite_hour":
+    if key=="hidden_horizon":
         for i in range(first,last,3):
             upper=maxf(upper,body.positions[i].y)
     for i in range(first,last,3):
@@ -101,8 +101,7 @@ func badge(first: int, last: int, key: String, reserved: Dictionary, full_film: 
         var area := (a-b).cross(c-b).length()
         var score := 0.53*face+0.38*p.z+0.71*minf(0.65,sqrt(area))
         var y := (1.0+lerpf(body.optical[i*4+1],0.5*(body.optical[i*4+5]+body.optical[i*4+9]),t)/absf(body.optical[i*4+3]))*0.5
-        if key=="limonite": score-=8.7*absf(bed.frame.y.dot(p)-0.086)
-        elif key=="zoned": score-=3.9*absf(y-0.503)
+        if key=="zoned": score-=3.9*absf(y-0.503)
         elif key=="azurite_sun": score-=0.74*p.length()
         elif key=="azurite_spindle":
             # The waist shows both directions of the twist. The solitary
@@ -113,7 +112,7 @@ func badge(first: int, last: int, key: String, reserved: Dictionary, full_film: 
             var plate := body.coords[i].x
             if plate>=1.0 and plate<=5.0: score+=0.41
             score-=1.12*absf(bed.frame.y.dot(p)-0.93)
-        elif key=="azurite_hour":
+        elif key=="hidden_horizon":
             score+=0.58*sqrt(area)-0.47*absf(y-0.58)-0.97*absf(p.y-upper*0.58)
         else: score+=0.23*p.y
         for other: String in reserved:

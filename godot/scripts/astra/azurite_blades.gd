@@ -30,13 +30,12 @@ var small_count := 0
 var film := Rainbow.new()
 var tint: Vector3
 var rim: Vector3
-var palette: String
 var phase: float
 var solar: bool
 var character: float
 var coated: bool
 
-func _init(sd: int, labels: Dictionary, integ: int) -> void:
+func _init(sd: int, labels: Dictionary, integ: int, palette := "azurite") -> void:
     rng.seed = sd ^ 0x7f0655e
     var age := rng.randf()
     weathering = _f(0.02,0.12) if age<0.043 else (_f(0.69,0.99) if age>0.80 else _f(0.26,0.68))
@@ -45,7 +44,6 @@ func _init(sd: int, labels: Dictionary, integ: int) -> void:
     solar = labels.has("azurite_sun")
     coated = labels.has("druzy")
     character=0.5+0.5*sin(phase*3.1)
-    palette = "azurite_ink" if labels.has("azurite_ink") else ("azurite_petrol" if labels.has("azurite_petrol") else "")
     match palette:
         "azurite_ink":
             tint = Vector3(0.0134,0.0105,0.218)
