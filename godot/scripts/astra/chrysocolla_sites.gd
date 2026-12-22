@@ -33,10 +33,9 @@ func include(key: String, vertices: PackedVector3Array) -> void:
     surfaces[key] = tm
     rest.append(vertices)
 
-func blocked(p: Vector3, dir: Vector3, excluded := "") -> bool:
+func blocked(p: Vector3, dir: Vector3) -> bool:
     var eye := (p+dir*0.00055)*K
     for name in surfaces:
-        if name==excluded: continue
         if not surfaces[name].intersect_segment(eye,eye+dir*(5.2*K)).is_empty():
             return true
     return false
@@ -100,7 +99,9 @@ func mark(target: Vector3, kind := "ore", spread := 0.28) -> Array:
             gap = minf(gap,Vector2(delta.x,delta.dot(UP)).length())
         var value := 0.48*n.dot(VIEW)-1.9*radius-0.32*target.distance_to(p)
         value += 1.07*smoothstep(0.06,spread,gap)
-        if blocked(p,VIEW,kind): value -= 4.0
+        # A first hit right on an edge can be the far side of the
+        # same rolled lip. Test back towards the eye on every surface.
+        if blocked(p,VIEW): value -= 4.0
         if value>best:
             chosen = [p,n.normalized()]
             best = value

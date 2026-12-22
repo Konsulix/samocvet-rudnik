@@ -134,7 +134,7 @@ func inspect() -> float:
                     pins+=1
                     if hit:
                         hidden+=1
-                        print("OCCLUDED %d %d %s"%[current,grade,key])
+                        check(false,"occluded callout "+key)
         var sites := spots+area
         if not slot.is_empty(): sites.append([slot.pos,slot.normal,slot.size])
         for item: Array in sites:
