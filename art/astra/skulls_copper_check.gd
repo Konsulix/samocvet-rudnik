@@ -76,6 +76,9 @@ func measure(ore: String, id: String, sd: int, force: bool) -> void:
     var start := Time.get_ticks_usec()
     var obj := Skull.build(sd,opts)
     var build := Time.get_ticks_usec()-start
+    if obj==null:
+        check(false,label+" build failed")
+        return
     var chips: Dictionary = obj.get_meta("astra_genes")
     var grown: Dictionary = obj.get_meta("grown")
     var g := Skull.genes(sd,opts)

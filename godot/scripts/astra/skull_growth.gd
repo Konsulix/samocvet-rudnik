@@ -9,6 +9,7 @@ const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const BUILDERS := {
+    "nativecu":"res://scripts/astra/skull_nativecu.gd",
     "chrysocolla":"res://scripts/astra/skull_chrysocolla.gd",
     "malachite":"res://scripts/astra/skull_malachite.gd",
     "emerald":"res://scripts/astra/skull_emerald.gd",
