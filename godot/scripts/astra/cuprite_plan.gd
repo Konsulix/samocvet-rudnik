@@ -15,6 +15,7 @@ const STAINS := {"limonite":{"chance":0.137, "tint":Vector3(1.13,0.96,0.66), "de
 var habit: Habit
 var tone: int
 var badges := {}
+var limonite := false
 var wear: float
 var phase: float
 var hand: float
@@ -34,7 +35,6 @@ func _init(sd: int, copper: bool, malachite: bool) -> void:
     else: habit = Atypical.choose(u,0.859,0.068,[Habit.SCREW],Habit.CASKET) as Habit
     var v := rng.randf()
     tone = 0 if v<0.57 else (1 if v<0.795 else 2)
-    badges[TONES[tone]] = LABELS[tone]
     var age := rng.randf()
     wear = rng.randf_range(0.19,0.68)
     if age<0.046: wear *= 0.10
@@ -61,17 +61,21 @@ func _init(sd: int, copper: bool, malachite: bool) -> void:
     if face<0.147:
         if habit!=Habit.CASKET: badges["cuprite_rind"] = "Malachite mantle"
     elif face<0.27:
-        if habit!=Habit.CASKET: badges["cuprite_halls"] = "Reflected halls"
+        if habit!=Habit.CASKET: badges["malachite_mirage"] = "Malachite mirage"
     elif face<0.401:
         badges["irid"] = "Rainbow film"
     elif face<0.53:
         badges["zoned"] = "Zoned"
     if tide: badges["cuprite_tide"] = "Smelter's tide"
     if velvet: badges["cuprite_chalcotrichite"] = "Chalcotrichite"
-    if pair<0.232 and badges.size()<5: badges["nativecu"] = "Native copper"
-    if pair>=0.191 and pair<0.409 and badges.size()<5: badges["malachite"] = "Malachite"
-    if "limonite" in stain and badges.size()<5: badges["limonite"] = "Limonite stains"
-    # Switching off a guest never removes a cuprite variety or uses its
-    # vacated badge to introduce a different, previously absent effect.
-    if not copper: badges.erase("nativecu")
-    if not malachite: badges.erase("malachite")
+    # Preserve the old four slots after the colour roll, including which
+    # ironstones were stained. Thin only existing guests on a separate stream.
+    var had_copper := pair<0.232 and badges.size()<4
+    var slots := badges.size()+int(had_copper)
+    var had_malachite := pair>=0.191 and pair<0.409 and slots<4
+    limonite = "limonite" in stain and slots+int(had_malachite)<4
+    rng.seed = sd ^ 0x17c04ed
+    var keep_copper := rng.randf()<0.76
+    var keep_malachite := rng.randf()<0.76
+    if had_copper and keep_copper and copper: badges["nativecu"] = "Native copper"
+    if had_malachite and keep_malachite and malachite: badges["malachite"] = "Malachite"

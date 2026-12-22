@@ -45,7 +45,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     if "irid" in badges:
         film.coat(sd,body,1.0,0.038)
         badges["irid"] = film.label()
-    var oxides: Dictionary = Plan.STAINS.limonite if "limonite" in badges else {}
+    var oxides: Dictionary = Plan.STAINS.limonite if plan.limonite else {}
     var stone := ShaderMaterial.new()
     stone.shader = rock_shader
     var mat := _material(plan,cluster.frame.y,bed.patina)
@@ -57,26 +57,20 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
     mat.set_shader_parameter("phase",bed.phase)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("zoned","zoned" in badges)
-    mat.set_shader_parameter("halls","cuprite_halls" in badges)
+    mat.set_shader_parameter("halls","malachite_mirage" in badges)
     mat.set_shader_parameter("mantle",cluster.coat)
     if cluster.coat>=0: mat.set_shader_parameter("rind_plane",cluster.rind_plane)
     var extras := Vein.new().grow(root,sd,badges,bed,body)
     var sites := Sites.new(sd,bed,body,extras.values())
     sites.bodies = cluster.gems
     sites.mantle = cluster.coat>=0
-    sites.halls = "cuprite_halls" in badges
     sites.shade()
     bed.finish(root,stone)
     body.finish(root,"Cuprite",mat,"crystal")
     sites.publish(root)
     var pins := {}
     var lead := cluster.gems[0]
-    # Reserve the arrows of local features before pointing to a colour.
-    # Preserve the collection order in both metadata dictionaries.
-    var palette: String = Plan.TONES[plan.tone]
-    pins[palette] = []
     for key: String in badges:
-        if key==palette: continue
         var anchor: Array
         if key in extras:
             var piece: Batch = extras[key]
@@ -87,7 +81,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             anchor = sites.pin(key,cluster.gems[1].start,cluster.gems[6].stop)
         elif key=="cuprite_rind":
             anchor = sites.pin(key,lead.start,lead.stop)
-        elif key=="irid" or key=="limonite":
+        elif key=="irid":
             anchor = sites.pin(key,0,body.positions.size())
         elif key=="atypical":
             anchor = sites.pin(key,cluster.gems[1].start,cluster.gems[4].stop)
@@ -95,7 +89,7 @@ static func _make(sd: int, opts: Dictionary) -> Node3D:
             anchor = sites.pin(key,0,cluster.gems[mini(2,cluster.gems.size()-1)].stop)
         if anchor.is_empty(): anchor = sites.pin("",0,lead.stop)
         pins[key] = [anchor]
-    pins[palette] = [sites.pin("palette",0,cluster.gems[mini(4,cluster.gems.size()-1)].stop)]
+    root.set_meta("limonite",plan.limonite)
     root.set_meta("astra_genes",badges)
     root.set_meta("grown",pins)
     root.set_meta("rock_share",share)

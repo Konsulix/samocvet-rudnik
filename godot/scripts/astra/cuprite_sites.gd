@@ -17,7 +17,6 @@ var rng := RandomNumberGenerator.new()
 var labels := PackedVector2Array()
 var bodies: Array[Crystal]
 var mantle := false
-var halls := false
 
 func _init(sd: int, base: Bed, gems: Batch, extras: Array) -> void:
     bed = base
@@ -211,7 +210,7 @@ func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch
                 score += 0.23*p.y+2.8*exp(-_depth(p,id)*6.7)
                 if coated and side<0.25: score-=4.0
                 if side>0.8: score-=1.1
-            elif key=="cuprite_halls":
+            elif key=="malachite_mirage":
                 if id>1 or side>0.21: score-=3.0
                 score += 1.2*facing
             elif key=="cuprite_rind":
@@ -219,18 +218,8 @@ func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch
             elif key=="zoned":
                 var y := (data.optical[i*4+1]+data.optical[i*4+5]+data.optical[i*4+9])/3.0
                 score -= absf(y+0.052)*4.3
-            elif key=="limonite":
-                score -= 3.2*absf(bed.frame.y.dot(p)-0.055)
             elif key=="cuprite_fault":
                 if side>0.54 and side<0.64: score += 1.3
-            elif key=="palette":
-                # Prefer bare cuprite to the reflected arcade or the film.
-                if halls and id<2: score-=1.75
-                if not data.film.is_empty() and data.film[i].y>0.0: score-=0.93
-                if coated and side<0.26: score-=3.0
-                if side>0.75: score-=1.0
-                if coated and side>0.6 and side<0.69: score+=0.89
-                score -= n.y*0.38
             elif side>0.8:
                 score -= 0.48
         var screen := Vector2(p.x,p.y-0.18*p.z)
