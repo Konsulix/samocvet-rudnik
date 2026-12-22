@@ -428,6 +428,7 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	_kept = {}
 	# its genes count now (at the find they were not known yet): as Save.note_find does
 	if not s.get("test", false) or Save.d.get("adm_count", false):
+		if String(s.get("form", "")) != "skull": Save.note_genes(String(s.sid), rec)
 		var gs := genes_of(s)
 		for t in gs:
 			if not (Save.d.genes as Array).has(t):

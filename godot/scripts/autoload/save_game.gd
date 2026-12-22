@@ -354,6 +354,38 @@ func wipe_all() -> void:
 	looks_to_board()
 
 ## ids double as the seeds of finds: step by a random amount so every new game digs up different stones
+## how many finds this mine has brought (Guests: its first are its own). A save from before 22.12: the stones of it kept
+func finds_in(a: int) -> int:
+	if not d.has("finds_in"): d.finds_in = {}
+	var k := str(a)
+	if not (d.finds_in as Dictionary).has(k):
+		d.finds_in[k] = (d.coll as Array).filter(func(s: Dictionary) -> bool: return int(s.get("area", 0)) == a).size()
+	return int(d.finds_in[k])
+
+func count_find(a: int) -> void:
+	var n := finds_in(a)   # (first: it makes the record)
+	d.finds_in[str(a)] = n + 1
+
+## her genes seen on this species so far, on any stone whose card was built: {gene: true} (Guests; Awards.saw_astra adds).
+## A save from before 22.12: from the stones still known — the kept, the atlas's best, the first with each gene
+func seen_genes(sid: String) -> Dictionary:
+	if not d.has("seen_g"):
+		d.seen_g = {}
+		var known: Array = (d.coll as Array).duplicate()
+		for e: Dictionary in d.atlas.values():
+			if e.has("best"): known.append(e.best)
+		known.append_array(d.gfirst.values())
+		for s: Dictionary in known:
+			var rec: Variant = (d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
+			if rec is Dictionary and String(s.get("form", "")) != "skull": note_genes(String(s.sid), rec)
+	if not (d.seen_g as Dictionary).has(sid): d.seen_g[sid] = {}
+	return d.seen_g[sid]
+
+func note_genes(sid: String, rec: Dictionary) -> void:
+	var seen := seen_genes(sid)
+	for k: String in rec:
+		if not k.begins_with("_"): seen["planet:" + String(rec[k]) if k == "planet" else k] = true
+
 func next_uid() -> int:
 	d.uid += 1 + randi() % 9973
 	return d.uid

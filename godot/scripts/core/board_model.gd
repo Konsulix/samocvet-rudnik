@@ -140,6 +140,7 @@ var boss := {}
 ## the Fire Maiden (docs/fire-maiden.md), the bonus chase: {r, c (where she stands), marks (the cells she may leap to
 ## next, shown ahead), caught (how many times), cool (stone id -> moves before the gold of her last leaps cools)}
 var maiden := {}
+var guests := false   # a level of the road, not of a hunt or a story: its geodes may hold a guest (Guests)
 const MAIDEN_CATCH := 5
 static var MAIDEN_REACH := 0   # how near a cleared cell catches her: 0 - only the stone she stands on (beside her was too easy)
 ## the plesiosaur's hunt (CLAUDE.md 22.11): his neck lies round the board, the swallowed find a lump of light in it.
@@ -1093,6 +1094,7 @@ func setup(level_n: int, pre: Array = [], dl: int = 0, eq: Dictionary = {}, area
 	if def.has("boss"):
 		boss = {B = def.boss, stage = int(def.get("stage", 0)), hp_max = int(def.hp), k = 0, timer = 0, intent = {}, clear = false}
 		roll_find = false
+	guests = roll_find
 	n = level_n
 	depth = dl
 	var vein: Array = Save.d.vein[dl] if area == Save.area() and dl < Save.d.vein.size() else []
@@ -1300,7 +1302,9 @@ func setup(level_n: int, pre: Array = [], dl: int = 0, eq: Dictionary = {}, area
 			if due and stone.get("legend", false) and not Save.d.get("leg_any", false):
 				stone = Stones.first_legend(stone, area, (0.6 if hard else 0.2) + dl * 0.35, dl)
 			# the collector's luck: after a run of finds with nothing new for a collection begun, one that brings a piece
-			if first == null and Save.told("s_sister_meet"):
+			# (22.12: or a guest from a mine behind, Guests — one choosing a find: a guest is not picked over again)
+			if first == null: stone = Guests.instead(stone, area, (0.6 if hard else 0.2) + dl * 0.35, dl)
+			if first == null and not stone.has("guest") and Save.told("s_sister_meet"):
 				stone = Awards.pity_roll(stone, area, (0.6 if hard else 0.2) + dl * 0.35, dl)
 			find = {r = s[0], c = s[1], w = fw, h = fh, hp = hp, hp_max = hp, integ = 100, stone = stone, done = false}
 			for p in cells_of(find):
@@ -2324,6 +2328,7 @@ func hit(r: int, c: int, t: float, kind: String, lit := false) -> void:
 			var own_here := String((find.get("stone", {}) as Dictionary).get("picked", "")) == "first_own" or bonus.any(func(b: Dictionary) -> bool: return String(b.get("picked", "")) == "first_own")
 			if Save.area() == 0 and first_own_due() and not own_here:
 				gs = Stones.picked("first_own", 0, 0.5 + depth * 0.35, depth)
+			elif guests: gs = Guests.instead(gs, Save.area(), 0.5 + depth * 0.35, depth)
 			bonus.append(gs)
 			_fx(t, "geo_open", {gi = gi, r = geo.r, c = geo.c})
 		return

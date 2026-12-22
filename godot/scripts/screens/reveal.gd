@@ -26,6 +26,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 	# the awards this find may complete, told apart from those complete before it (Awards.say_after_find)
 	var says_before := Awards.said_ready()
 	# into the atlas whether it is kept or sold
+	Save.count_find(Save.area())
 	Save.note_find(s, Save.area(), mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()])))
 	Save.persist()
 	var v := Ov.card(350, Data.rarity_color(tier))
@@ -62,6 +63,11 @@ func show_stone(s: Dictionary, others := []) -> void:
 	_row_make = func() -> Control: return action_row(Kit.button("Sell" + UI.price(roundi(float(s.value) * Save.coin_mul())), "btn_gold", 16, 4.0), sell, Kit.button("Keep", "btn_green", 17, 4.0), keep)
 	# (the card weighed it by its model — Stones.settle on `shown`: the find takes the weight and price, the Sell button too)
 	view.built.connect(func(_p: Node3D) -> void:
+		# (22.12: an Astra skull is priced by its genes too, but not weighed — its Value moved and Sell kept the old price)
+		if s.has("astra") and String(s.get("form", "")) == "skull" and int(shown.value) != int(s.value):
+			s.value = shown.value
+			if is_instance_valid(_btn_row): sell_text(_btn_row, roundi(float(s.value) * Save.coin_mul()))
+			return
 		if not shown.get("gm", false) or s.get("gm", false): return
 		for k in ["g", "value", "gm"]: s[k] = shown[k]
 		if is_instance_valid(_btn_row):

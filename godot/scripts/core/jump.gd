@@ -199,6 +199,7 @@ static func _level(a: int, dl: int, rng: RandomNumberGenerator, log: Dictionary,
 		if rng.randf() >= share: continue
 		var gs := Stones.roll(Save.next_uid(), a, 0.5 + dl * 0.35, dl)
 		if a == 0 and BoardModel.first_own_due(): gs = Stones.picked("first_own", 0, 0.5 + dl * 0.35, dl)
+		else: gs = Guests.instead(gs, a, 0.5 + dl * 0.35, dl)
 		_take(gs, a, dl, false, log)
 	Save.level_played(true, dl)
 	Awards.check(true)
@@ -241,6 +242,7 @@ static func _take(st: Dictionary, a: int, dl: int, always: bool, log: Dictionary
 	for g in gs:
 		if not (Save.d.genes as Array).has(g): fresh = true
 	if Save.d.atlas.has(aid) and int(st.value) > int((Save.d.atlas[aid] as Dictionary).get("max_v", 0)): fresh = true
+	Save.count_find(a)
 	Save.note_find(st, a, dl)
 	if always or fresh:
 		Save.d.coll.append(Reveal.kept_entry(st, {id = st.id, sid = st.sid, kind = st.get("kind", "crystal"), gi = st.gi,
