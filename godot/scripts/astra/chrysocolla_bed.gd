@@ -385,6 +385,7 @@ func _relief() -> void:
             "spindle":
                 var turn := hand*atan2(p.y,p.x)-12.7*r+phase
                 var rise := 0.5+0.5*cos(turn+0.82)
+                rise = lerpf(0.87,rise,smoothstep(0.011,0.154,r))
                 depth = 0.065+0.27*h+(0.26+0.35*r)*rise*rise+0.13*r
             "pipes":
                 depth = 0.052+0.33*h
@@ -435,6 +436,10 @@ func _encrust() -> void:
         caps.resize(face.size())
         var count := 12 if shape=="lobes" else (7 if shape=="pocket" else 4)
         var broad := _f(0.74,1.19)
+        var knobs := not tiny and (shape=="lobes" or (shape=="pocket" and broad>0.96))
+        if knobs: count += 5
+        var granular := shape=="lobes" and broad<0.99 and not tiny
+        if granular: count = 33
         for i in count:
             var seed_i := 0
             var best := -INF
@@ -447,13 +452,26 @@ func _encrust() -> void:
                     seed_i = k
             if seed_i==0: continue
             var hub := domain[seed_i]
-            var radius := broad*_f(0.093,0.218)
-            for j in rng.randi_range(7,21):
+            var radius := broad*_f(0.124,0.256) if knobs else broad*_f(0.093,0.218)
+            if granular: radius = _f(0.098,0.19)
+            for j in rng.randi_range(4,9) if granular else rng.randi_range(7,21):
                 var u := Vector2.from_angle(_f(-PI,PI))
                 var q := hub+u*radius*_f(0.51,1.96) if j>0 else hub
                 var r := radius*_f(0.23,0.86) if j>0 else radius
                 var height := _f(0.74,1.16)*r
                 var cut := _f(0.69,1.4)
+                if granular:
+                    height *= 1.33
+                    cut = maxf(cut,1.03)
+                var crown := 0.0
+                if knobs:
+                    # The new front grows around a point in the preceding
+                    # rind. Measuring the cap relative to that point keeps
+                    # a sphere round even across a sloping earlier ridge.
+                    var x := clampi(roundi((q.x+center.x+EDGE)/dx),0,nx-1)
+                    var y := clampi(roundi((q.y+center.y+EDGE)/dy),0,ny-1)
+                    if minf(score[nx*y+x],limits[nx*y+x])<0.015: continue
+                    crown = face[y*nx+x].z-height*(0.059 if granular else 0.18)
                 var lo := q+center-Vector2.ONE*(r+0.071)
                 var hi := q+center+Vector2.ONE*(r+0.071)
                 var start := maxi(0,floori((lo.x+EDGE)/dx))
@@ -461,12 +479,15 @@ func _encrust() -> void:
                 for row in range(maxi(0,floori((lo.y+EDGE)/dy)),mini(ny,ceili((hi.y+EDGE)/dy))):
                     for col in range(start,stop):
                         var idx := row*nx+col
-                        var warped := domain[idx].lerp(Vector2(col*dx-EDGE,row*dy-EDGE)-center,0.73)
+                        var warped := domain[idx].lerp(Vector2(col*dx-EDGE,row*dy-EDGE)-center,0.89 if knobs else 0.73)
                         var delta := (warped-q)/r
                         var d := 1.0-delta.length_squared()
                         if d<=0.0: continue
                         var front := minf(sqrt(d),cut+0.21*delta.dot(u))
-                        caps[idx] = maxf(caps[idx],maxf(0.0,front-0.14)*height)
+                        var cap := maxf(0.0,front-0.14)*height
+                        if knobs:
+                            cap = minf(crown+height*front-face[idx].z,cap*1.63)
+                        caps[idx] = maxf(caps[idx],cap)
         for i in range(nx+1,face.size()-nx-1):
             var cap := caps[i]*0.79+0.0525*(caps[i+nx]+caps[i-nx]+caps[i+1]+caps[i-1])
             face[i].z += cap
@@ -486,6 +507,15 @@ func _encrust() -> void:
         if not tiny: ground[i].z -= maxf(0.0,under)
         var depth := p.z-ground_z
         var taper := smoothstep(-0.024,0.102,t)
+        if shape=="spindle":
+            # The score varies much more rapidly across the spiral than
+            # along a seam. The falling edge rolls back into the stone.
+            taper = smoothstep(-0.063,0.314,t)
+            dissolve = maxf(dissolve,0.83)
+            depth *= 0.36+0.64*smoothstep(-0.047,0.12,limits[i])
+        elif shape=="lobes" and not tiny:
+            taper = smoothstep(-0.044,0.167,t)
+            dissolve = maxf(dissolve,0.66)
         p.z = ground_z+lerpf(depth,depth*taper,dissolve)
         p.z = maxf(p.z,ground[i].z+0.009)
         face[i] = p

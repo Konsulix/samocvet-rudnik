@@ -118,7 +118,7 @@ func inspect() -> float:
             var p: Vector3 = K*item[0]
             var hit := host.intersect_segment(p+Vector3.UP*K*4,p-Vector3.UP*K*4)
             if hit.is_empty() or p.distance_to(hit.position)>0.00012*K:
-                check(false,"detached site")
+                check(false,"detached site %s n=%s hit=%s" % [item[0],item[1],hit.get("position",Vector3.ZERO)/K])
                 break
             if not stone.intersect_segment(p-Vector3.UP*0.0001*K,p+Vector3.UP*5*K).is_empty():
                 check(false,"growth blocked")

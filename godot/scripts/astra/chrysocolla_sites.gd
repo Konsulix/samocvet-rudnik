@@ -165,6 +165,18 @@ func _columns() -> void:
                 outlines.append(PackedVector2Array([a,Vector2(b.x,a.y),b,Vector2(a.x,b.y)]))
                 left = 0
 
+func _footing(p: Vector3) -> bool:
+    # Recheck on both sides of the stem. A ray grazing a flake's very
+    # edge can land on rock beneath it, leaving the crown under the lip.
+    var u := Vector3.RIGHT*(0.29*cell*K)
+    var v := Vector3.BACK*(0.29*cell*K)
+    var up := Vector3.UP*4.0*K
+    for offset_v: Vector3 in [u,-u,v,-v]:
+        var q := p*K+offset_v
+        var top := bed.skin.intersect_segment(q+up,q-up)
+        if top.is_empty() or absf(p.y-top.position.y/K)>cell*1.03: return false
+    return true
+
 func _sites(bounds: AABB) -> Array:
     cell = maxf(bounds.size.x,bounds.size.z)/(GRID-5)
     var middle := bounds.get_center()
@@ -195,6 +207,7 @@ func _sites(bounds: AABB) -> Array:
             if n.y<0.24: continue
             if space[i-1]>0 and absf(heights[i-1]-p.y)>cell*2.7: continue
             if space[i-GRID]>0 and absf(heights[i-GRID]-p.y)>cell*2.7: continue
+            if not _footing(p): continue
             space[i] = 1+mini(mini(space[i-1],space[i-GRID]),mini(space[i-GRID-1],space[i-GRID+1]))
             if blocked(p,n): continue
             var open := not blocked(p,VIEW)
