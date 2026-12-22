@@ -138,6 +138,7 @@ func _warm() -> void:
 	# res://shaders (the cards' effects). A compile stalls the frame — behind the home screen those stalls jerked the
 	# birds and the scenes at moments nobody expected; on the loading screen they are only a longer bar. With the
 	# phone's shader cache full each one is short; after a new build or iOS clearing the cache the bar is long, once
+	mats.append_array(preload("res://scripts/astra/gem_inside.gd").warm_materials())
 	var cards := _card_shaders(mats)
 	var total := float(mats.size() + cards.size() + 1)
 	_wdone = 0
@@ -148,7 +149,7 @@ func _warm() -> void:
 			balls = Node3D.new()
 			studio.stage.add_child(balls)
 		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
+		mi.mesh = m.get_meta("warm_mesh", mesh)
 		mi.material_override = m
 		balls.add_child(mi)
 		studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE

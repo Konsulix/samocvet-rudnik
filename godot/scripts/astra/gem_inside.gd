@@ -29,17 +29,24 @@ static func _hand(seed_v: int) -> float:
 	return -1.0 if rng.randf() < 0.5 else 1.0
 
 # Keep the original program for plain gems. A combination compiles only
-# once, even when changing cuts at the wheel. Badges do not make variants.
-static var _variants := {}
+# once (ShaderFiles), even when changing cuts at the wheel. Badges do not make variants.
 
 static func _specialise(mat: ShaderMaterial, keys: Dictionary, sid: String) -> void:
+	var pr := program(keys, sid)
+	if pr.is_empty(): return
+	mat.shader = ShaderFiles.get_shader(pr[0], pr[1])
+
+## the program such a gem is drawn by: [its name (a file of res://shaders/gen, if baked), its text]; [] — gem_carve itself
+static func program(keys: Dictionary, sid: String) -> Array:
 	var defines := ""
+	var name := "gem"
 	var windows := 0
 	for k in KEYS:
 		if k in keys and k not in ["horsetail", "rutile"]:
 			if k not in ["irid", "zoned", "ametrine", "bands", "ink", "living_tide", "malachite_mirage"]: windows += 1
 			defines += "#define GEM_" + k.to_upper() + "\n"
-	if defines.is_empty(): return
+			name += "-" + k
+	if defines.is_empty(): return []
 	var coloured := "ink" in keys or "zoned" in keys or "ametrine" in keys or "bands" in keys
 	if coloured: defines += "#define GEM_COLOUR\n"
 	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys: defines += "#define GEM_VEILS\n"
@@ -57,12 +64,62 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary, sid: String) -> v
 		defines += "#define GEM_WINDOW_DYE\n"
 	if "planet" in keys or violet or (windows > 0 and "zoned" in keys):
 		defines += "#define GEM_TIGHT_LOOP\n"
-	if not _variants.has(defines):
-		var base: Shader = load("res://shaders/gem_carve.gdshader")
-		var variant := Shader.new()
-		variant.code = defines + base.code
-		_variants[defines] = variant
-	mat.shader = _variants[defines]
+	if violet: name += "-violet"
+	return [name, defines + (load("res://shaders/gem_carve.gdshader") as Shader).code]
+
+## the programs the finds call for most (assets/astra/seed_genes.json: every species' first seeds), for the iOS build to
+## bake (ShaderFiles.bake): name -> text. The rare rest is compiled on the phone when such a stone comes to the wheel
+static func programs(most := 80) -> Dictionary:
+	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/astra/seed_genes.json"))
+	var count := {}
+	var code := {}
+	for sid: String in AstraSpecies.LIST:
+		if not Lapidary.MOHS.has(sid): continue
+		var t: Dictionary = table.get(String(AstraSpecies.LIST[sid].script), {})
+		if t.is_empty(): continue
+		for row: String in String(t.rows).split("|"):
+			var keys := {}
+			for i: String in row.split(" ", false): keys[String((t.keys as Array)[int(i)]).get_slice(":", 0)] = ""
+			for k: String in SKIP.get(sid, []): keys.erase(k)
+			var pr := program(keys, sid)
+			if pr.is_empty(): continue
+			count[pr[0]] = int(count.get(pr[0], 0)) + 1
+			code[pr[0]] = pr[1]
+	var names := count.keys()
+	names.sort_custom(func(x: String, y: String) -> bool: return count[x] > count[y])
+	var out := {}
+	for n: String in names.slice(0, most): out[n] = code[n]
+	return out
+
+## the programs of the gems the player has, each on a gem's own mesh: compiled on the loading screen (Spec._warm), not as
+## a gem's card opens; a stone being cut has its own made as the wheel's room opens
+static func warm_materials() -> Array[Material]:
+	var out: Array[Material] = []
+	var seen := {}
+	var mesh: Mesh
+	for st: Dictionary in Save.d.get("coll", []):
+		if not st.has("facets"): continue
+		var sh: Shader = load("res://shaders/gem_carve.gdshader")
+		var pr := program(Stones.gem_inner(st), String(st.get("sid", ""))) if st.has("astra") else []
+		var name := String(pr[0]) if pr.size() else ""
+		if seen.has(name): continue
+		seen[name] = true
+		if pr.size(): sh = ShaderFiles.get_shader(pr[0], pr[1])
+		if mesh == null:
+			var pl: Array[Vector4] = []
+			for p: Vector4 in GemCuts.make("brilliant").planes: pl.append(p * Vector4(1, 1, 1, 0.3))
+			var kd := PackedFloat32Array()
+			kd.resize(pl.size())
+			kd.fill(1.0)
+			mesh = GemCuts.surface(GemCuts.shave([], pl), pl, kd)
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_meta("warm_mesh", mesh)
+		out.append(m)
+	return out
+
+## a gene that did not come out in one species' gem: it stays with the rough (our species id -> keys)
+const SKIP := {calcite = ["phantom"]}
 
 # Styles shared with relic_walls. 0..3 are quartz_cluster's own,
 # 4 cube, 5 amber, 6 cleavage, 7 snow, 8..11 beryl, 12 pale garnet,

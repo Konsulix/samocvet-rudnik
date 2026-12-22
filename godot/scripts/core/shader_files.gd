@@ -48,6 +48,7 @@ static func sources() -> Dictionary:
 static func bake() -> int:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var src := sources()
+	src.merge(preload("res://scripts/astra/gem_inside.gd").programs())   # (22.12: gems with what their crystal kept inside)
 	for f in DirAccess.get_files_at(DIR):
 		if f.ends_with(".gdshader") and not src.has(f.get_basename()):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR + f))
