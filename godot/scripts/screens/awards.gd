@@ -360,6 +360,9 @@ static func _astra_genes(s: Dictionary) -> Array:
 		elif pal.has(nm): out.append("pal:%s:%d" % [sid, int(pal[nm])])
 		elif ASTRA_LIFE.has(k): out.append(String(ASTRA_LIFE[k]))
 		elif traits.has(k) or k == "living_tide": out.append("tr:" + k)   # (gold's film till 22.12: a gene of The Odd One as it was)
+		elif k == "pseudo":   # ("azurite-shaped": Body Snatchers)
+			out.append("pseudo:" + sid)
+			out.append("pseudo:%s:%s" % [sid, nm.trim_suffix("-shaped").to_lower()])
 		elif k == "hopper" and sid == "fluorite": out.append("hopper:fluorite")   # (Matryoshka)
 		elif SpecGenome.ACC_N.has(k): out.append("acc:" + k)                      # (crust, … — A Rolling Stone)
 		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky"]:                                         # (a companion: Old Friends, Matchmaker)
@@ -387,14 +390,11 @@ static func _astra_genes(s: Dictionary) -> Array:
 		var acc := String({"fan": "acc:straw", "needles": "acc:needles", "puff": "acc:pompom"}.get(String(f), ""))
 		if acc != "" and not acc in out: out.append(acc)
 	# a crystal on a rock of its own kind (Glass Half Full) — her rocks (21.12)
-	if String(rec.get("_rock", "")) in (ASTRA_OWN_ROCK.get(sid, []) as Array): out.append("own:" + sid)
+	if String(rec.get("_rock", "")) in AstraSpecies.own_rock(sid): out.append("own:" + sid)
 	# gold grown with another mineral's crystal (Midas Touch); The Fool Was Right — find_marks
 	if sid == "gold":
 		if out.any(func(t: String) -> bool: return t.begins_with("pair:")): out.append("perched:gold")
 	return out
-
-const ASTRA_OWN_ROCK := {quartz = ["gneiss"], amethyst = ["quartzite"], smoky = ["rose_granite", "leucogranite"],
-	calcite = ["limestone", "dolomite"]}
 
 ## (21.12) an Astra stone is built for the first time: what it grew becomes its genes (once) — the chips' names, and for
 ## a skull its feathers and its crystal-filled jaws — and they count for the collections as a find's do (Save.note_find)

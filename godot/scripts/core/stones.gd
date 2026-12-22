@@ -367,8 +367,7 @@ static func roll(seed_id: int, area: int, luck: float, dl: int = 0, sure_legend 
 ## (21.12) Old Adit's species are built by GPT-6.3 Astra's builders (scripts/astra/), and so are the skulls whose crystals
 ## are one of them (scripts/astra/skull.gd): our species id → her builder. A legendary find, a cut gem, a swallowed one
 ## and the old-body test stones keep our builder (the legends move over one by one later)
-const ASTRA_OF := {quartz = "quartz", smoky = "smoky", amethyst = "amethyst2", fluorite = "fluorite", garnet = "garnet",
-	gold = "gold", calcite = "calcite", pyrite = "pyrite", alexandrite = "alexandrite"}
+static var ASTRA_OF: Dictionary = AstraSpecies.scripts()   # our species id -> her script (AstraSpecies.LIST)
 ## the bones her skull knows (skull.gd SKINS + feathers); ours she has not (lapis, sugar, rhodo) become bone
 const ASTRA_SKINS := ["bone", "nacre", "gilt", "kintsugi", "glass", "agate", "opal", "pyrite", "geode", "copper", "silver",
 	"gold", "feathers"]
@@ -382,6 +381,7 @@ static func astra_mark(st: Dictionary) -> bool:
 			or st.get("fl_old", false) or String(st.get("kind", "")) == "fossil" or st.has("jewel"):
 		return false
 	if String(st.get("form", "")) == "skull":
+		if not AstraSpecies.on_skull(sid): return false   # (her skull has not this mineral yet: ours)
 		st.astra = "skull"
 		var sk := String(st.get("skin", "bone"))
 		if not sk in ASTRA_SKINS or (sk == "feathers" and not st.has("beast")): st.skin = "bone"
@@ -396,11 +396,10 @@ static func astra_mark(st: Dictionary) -> bool:
 ## a shade and the species' everyday colour are not, nor is limonite's rust: they stay on the stone, with no badge, no
 ## callout and no price. Our species id → her keys of such shades; her colour's name is kept in the root's `astra_tint`
 ## (Save.d.astra_g: "_tint") — the gem's colour (gem_colour) goes by it
-const ASTRA_SHADES := {smoky = ["smoky"], garnet = ["wine"], calcite = ["honey", "clear"], alexandrite = ["green", "blue_green"]}
 const NO_GENE := ["limonite"]
 
 static func astra_plain(sid: String, key: String) -> bool:
-	return key in NO_GENE or key in (ASTRA_SHADES.get(sid, []) as Array)
+	return key in NO_GENE or key in AstraSpecies.shades(sid)
 
 ## her built stone (script: her builder) without the badges that are no genes
 static func astra_strip(root: Node3D, script: String) -> void:
@@ -415,18 +414,14 @@ static func astra_strip(root: Node3D, script: String) -> void:
 
 ## (21.12) a gem cut from her stone keeps her stone's colour (Lapidary): her colour and variety chips → its body colour
 ## (sRGB); a stone without one is its species' colour
-const ASTRA_COL := {"Green": Color("2f9e5a"), "Violet": Color("8a4fc8"), "Blue": Color("3f73c9"), "Honey": Color("e0a43a"),
-	"Clear": Color("dfe6ea"), "Wild rose": Color("e07aa6"), "Rainbow bands": Color("5fb3a0"),
-	"Wine": Color("7a1426"), "Hessonite": Color("c8662a"), "Demantoid": Color("5fae3a"), "Spessartine": Color("e0661f"),
-	"Rose": Color("e8a0b4"), "Tide": Color("7fc4c8"), "Fig": Color("8a4a6a"),
-	"Blue-green": Color("1f8f8a"), "Smoky": Color("6e5a48"), "Morion": Color("2a2420"), "Ametrine": Color("b07ac0")}
 static func gem_colour(st: Dictionary) -> Color:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(st.get("id", 0))))
 	if rec is Dictionary:
 		for k: String in rec:
 			if not rec[k] is String: continue
 			var nm := String(rec[k])
-			if ASTRA_COL.has(nm): return ASTRA_COL[nm]
+			var tn: Variant = AstraSpecies.tint(String(st.sid), nm)
+			if tn != null: return tn
 	return Data.sp_color(String(st.sid))
 
 ## her genes' worth, once the stone was built (Awards.saw_astra keeps them): our points where the gene is ours

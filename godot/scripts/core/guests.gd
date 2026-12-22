@@ -64,7 +64,7 @@ static func skull(area: int, luck: float) -> Dictionary:
 	var of: Array = []
 	for m in area:
 		for sid: String in Data.AREAS[m].pool:
-			if Stones.ASTRA_OF.has(sid): of.append([sid, m])
+			if AstraSpecies.on_skull(sid): of.append([sid, m])
 	var w: Array = of[randi() % of.size()]
 	var st := Stones.roll(Save.next_uid(), int(w[1]), luck, Data.depths(int(w[1])).size() - 1)
 	for k: String in ["astra", "astra_seed", "beast", "fx"]: st.erase(k)

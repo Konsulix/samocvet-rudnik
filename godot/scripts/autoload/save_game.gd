@@ -166,17 +166,24 @@ func _kintsugi_skulls() -> void:
 ## (21.12) Old Adit moved onto Astra's builders (Stones.astra_mark): the stones kept before, and the atlas's best of each
 ## page, are built by her now — each by its own seed, priced and weighed again the first time its card is built. Once
 func _astra_port() -> void:
-	if d.get("astra_port", false): return
+	# (22.12) by species, each once as it comes to AstraSpecies — and once more when her skull learns the mineral
+	if not d.has("astra_ported"): d.astra_ported = ["quartz", "smoky", "amethyst", "fluorite", "garnet", "gold", "calcite", "pyrite",
+		"alexandrite"] if d.get("astra_port", false) else []
 	d.astra_port = true
+	var due := {}
+	for sid: String in AstraSpecies.LIST:
+		for k: String in [sid, "skull:" + sid] if AstraSpecies.on_skull(sid) else [sid]:
+			if not (d.astra_ported as Array).has(k):
+				d.astra_ported.append(k)
+				due[sid] = true
+	if due.is_empty(): return
 	var n := 0
 	for s: Dictionary in d.coll:
-		if Stones.astra_mark(s): n += 1
-	for aid: String in d.atlas:
-		var e: Dictionary = d.atlas[aid]
-		if e.has("best") and Stones.astra_mark(e.best as Dictionary): n += 1
-	if n:
-		print("save: ", n, " find(s) moved onto Astra's builders")
-		persist()
+		if due.has(String(s.get("sid", ""))) and Stones.astra_mark(s): n += 1
+	for e: Dictionary in (d.atlas as Dictionary).values():
+		if e.has("best") and due.has(String((e.best as Dictionary).get("sid", ""))) and Stones.astra_mark(e.best as Dictionary): n += 1
+	if n: print("save: ", n, " find(s) moved onto Astra's builders")
+	persist()
 
 ## (22.12) the genes by group as the owner settled them (docs/astra-gene-matrix.md): gold's film is the Living tide, metals
 ## have no Anomaly, alexandrite no crust; a fluorite's coloured core is no Phantom (told only by the build: Awards.saw_astra,

@@ -826,10 +826,9 @@ static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -
 	Save.persist()
 	return seeds.size()
 
-## (21.12) Astra's nine Old Adit builders: [her script, our species id, plural]
-const ASTRA_SP := [["quartz", "quartz", "rock crystals"], ["smoky", "smoky", "smoky quartzes"], ["amethyst2", "amethyst", "amethysts"],
-	["fluorite", "fluorite", "fluorites"], ["garnet", "garnet", "garnets"], ["gold", "gold", "gold"],
-	["calcite", "calcite", "calcites"], ["pyrite", "pyrite", "pyrites"], ["alexandrite", "alexandrite", "alexandrites"]]
+## (21.12) Astra's builders (AstraSpecies): [her script, our species id, plural]
+static var ASTRA_SP: Array = AstraSpecies.LIST.keys().map(func(sid: String) -> Array:
+	return [String(AstraSpecies.LIST[sid].script), sid, String(AstraSpecies.LIST[sid].many)])
 static var a_sp := "quartz"
 static var a_genes: Array = []
 static var _gidx: Dictionary = {}

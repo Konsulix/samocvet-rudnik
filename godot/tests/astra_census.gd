@@ -1,5 +1,6 @@
 ## Which seeds of Astra's builders carry which of their genes: the admin's "Astra's minerals" spawns by it.
 ## godot --headless --path godot res://tests/astra_census.tscn -- sp=quartz,smoky n=1500 [from=1] out=user://census_a.json
+## `quick` — by the builder's own genes(seed), no building (seconds instead of minutes; only for species astra_check passes)
 ## `seeds=` instead of `merge=`: only the table seed -> genes (res://assets/astra/seed_genes.json), from parts of any length:
 ## a guest from an older mine (Guests) is given one of these seeds, so what it brings is known before it is built
 ## Merge the parts: -- merge=user://census_a.json,user://census_b.json  -> res://assets/astra/gene_index.json
@@ -28,6 +29,7 @@ func _ready() -> void:
 	var from := int(a.get("from", 1))
 	for sp: String in String(a.get("sp", "quartz")).split(","):
 		var A := load("res://scripts/astra/%s.gd" % sp) as GDScript
+		var quick := a.has("quick") and A.get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "genes")
 		var genes := {}
 		var t0 := Time.get_ticks_msec()
 		# (22.12) the anomaly by the scene, not by the badge: what the stone's material draws; `cut` — the seeds that lost it
@@ -37,6 +39,16 @@ func _ready() -> void:
 		var odd: Array = []
 		var rows: Array = []   # every seed's genes, in order (assets/astra/seed_genes.json: Guests)
 		for sd in range(from, from + n):
+			if quick:   # (genes(seed) agrees with the build: astra_check)
+				var qg: Dictionary = A.call("genes", sd)
+				var qrow: Array = []
+				for k in qg.keys():
+					var qk := "planet:" + String(qg[k]) if String(k) == "planet" else String(k)
+					if not Stones.astra_plain(String(Stones.ASTRA_OF.find_key(sp)), String(k)): qrow.append(qk)
+					_note(genes, qk, String(qg[k]), sd)
+				rows.append(qrow)
+				for lk: String in OL.call("roll", sd): _life(genes, OL, lk, sd)
+				continue
 			var r: Node3D = A.call("build", sd)
 			var g: Dictionary = r.get_meta("astra_genes", {})
 			var an := Scene.drawn(r)
@@ -86,14 +98,14 @@ func _note(genes: Dictionary, k: String, name: String, sd: int) -> void:
 
 ## {species: {keys: [gene…], rows: "3 7|0|…"}}: row i — seed i + 1, its genes by their numbers in keys
 func _seeds(parts: PackedStringArray) -> void:
-	var all := {}
+	var all := _kept("res://assets/astra/seed_genes.json")   # (the species not in these parts stay)
 	for p: String in parts:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 		for sp: String in d:
 			assert(int(d[sp].from) == 1)
 			var keys: Array = []
 			var lines: PackedStringArray = []
-			for row: Array in d[sp].rows:
+			for row: Array in (d[sp].rows as Array).slice(0, 800):
 				var ns: PackedStringArray = []
 				for k: String in row:
 					if not keys.has(k): keys.append(k)
@@ -104,8 +116,12 @@ func _seeds(parts: PackedStringArray) -> void:
 	var f := FileAccess.open("res://assets/astra/seed_genes.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(all, "\t"))
 
+func _kept(path: String) -> Dictionary:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return d if d is Dictionary else {}
+
 func _merge(parts: PackedStringArray) -> void:
-	var all := {}
+	var all := _kept("res://assets/astra/gene_index.json")
 	for p: String in parts:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if d is Dictionary: all.merge(d, true)
@@ -131,6 +147,7 @@ func _merge(parts: PackedStringArray) -> void:
 		for sd in range(1, int(all[sp].seeds) + 1):
 			for lk: String in OL.call("roll", sd):
 				_life(g, OL, lk, sd)
+	for sp: String in all: (all[sp] as Dictionary).erase("rows")   # (those go to seed_genes.json)
 	var f := FileAccess.open("res://assets/astra/gene_index.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(all, "\t"))
 	print("CENSUS merged %d species" % all.size())
