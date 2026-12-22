@@ -8,7 +8,8 @@ const Planet := preload("res://scripts/astra/common/planet.gd")
 # (22.12, owner) an anomaly on at most 5 % of any species: the seeds that drew one keep it by this share, on a stream
 # of their own. A seed that loses it is built to the end as if it had it (the other draws, badges and layout stay as
 # they were) and only then goes without: `kept` leaves the shader's uniform at -1, `settle` drops the badge.
-const KEEP := {"garnet":0.56,"gold":0.57,"pyrite":0.59,"smoky":0.62,"fluorite":0.71,"quartz":0.81}
+# Metals and opaque stones have none at all (owner, 22.12): 0 for gold and pyrite.
+const KEEP := {"garnet":0.56,"gold":0.0,"pyrite":0.0,"smoky":0.62,"fluorite":0.71,"quartz":0.81}
 static var thin := true   # (off: as it was before, tests/astra_scene.gd)
 
 static func kept(sd: int, species: String) -> bool:

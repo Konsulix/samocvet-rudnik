@@ -273,11 +273,20 @@ func _make(seed_v: int,integ: int) -> Node3D:
         _growth(root,seed_v,field,bounds.get_longest_axis_size(),grown,draw)
     if Survey.enabled and not smith.roots.is_empty():
         smith.guard_flight(root)
-    root.set_meta("astra_genes",genes)
-    root.set_meta("grown",grown)
+    root.set_meta("astra_genes",_tide(genes))
+    root.set_meta("grown",_tide(grown))
     Inclusions.settle(root,seed_v,"gold")
     root.set_meta("glow",[Color("454161"),Color("28494b"),Color("573946")][palette])
     return root
+
+# (22.12, owner) The colour that wanders over the metal is the common Living tide, not the still film of the other
+# species. Its draw, size and look stay; only the key and the name change, in the same place of the row.
+func _tide(record: Dictionary) -> Dictionary:
+    if not record.has("irid"): return record
+    var out := {}
+    for key: String in record:
+        out["living_tide" if key=="irid" else key]="Living tide" if key=="irid" and record[key] is String else record[key]
+    return out
 
 # Small quartz points on exposed rock. Follow the main split and the
 # subsidiary veinlet in gold_lode.gdshader, before the scan perturbation.

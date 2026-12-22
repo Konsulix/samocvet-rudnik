@@ -112,12 +112,12 @@ func _make(seed_v: int, opts: Dictionary) -> Node3D:
     root.set_meta("composition","Floater" if floating else ["Pocket","Twins","Cascade","Octahedra","Moon gate","Twist"][habit])
     root.set_meta("palette",palette)
     root.set_meta("astra_palette",PALETTE_NAMES[palette])
-    # The two original core colours already have their own optical paths.
-    # Record them as Phantom without drawing a second layer over the core.
-    var style := phantom_style
-    if style<0 and zone==Zone.TIDAL: style=3
-    if style<0 and zone==Zone.DUSK: style=4
-    root.set_meta("phantom_style",style)
+    # (22.12, owner) A coloured core is its palette (Green, Violet), not a Phantom: only the ghost cube inside the cube is.
+    # The badge goes last, after every draw that counts badges, so nothing else on the stone moves.
+    if phantom_style<0:
+        badges.erase("phantom")
+        grown.erase("phantom")
+    root.set_meta("phantom_style",phantom_style)
     root.set_meta("astra_genes",Batch.card_badges(badges,palette))
     root.set_meta("grown", grown)
     Inclusions.settle(root,seed_v,"fluorite")

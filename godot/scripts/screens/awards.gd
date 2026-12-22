@@ -359,7 +359,7 @@ static func _astra_genes(s: Dictionary) -> Array:
 		if k == "planet": out.append("planet:" + nm)
 		elif pal.has(nm): out.append("pal:%s:%d" % [sid, int(pal[nm])])
 		elif ASTRA_LIFE.has(k): out.append(String(ASTRA_LIFE[k]))
-		elif traits.has(k): out.append("tr:" + k)
+		elif traits.has(k) or k == "living_tide": out.append("tr:" + k)   # (gold's film till 22.12: a gene of The Odd One as it was)
 		elif k == "hopper" and sid == "fluorite": out.append("hopper:fluorite")   # (Matryoshka)
 		elif SpecGenome.ACC_N.has(k): out.append("acc:" + k)                      # (crust, … — A Rolling Stone)
 		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky"]:                                         # (a companion: Old Friends, Matchmaker)
@@ -401,7 +401,7 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
 	var had: Variant = (Save.d.astra_g as Dictionary).get(key)
-	if had is Dictionary and (had as Dictionary).has("_seen"): return false
+	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 2: return false
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var rec := {}
@@ -417,12 +417,11 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if root.has_meta("rock_mineral"): rec["_rock"] = String(root.get_meta("rock_mineral"))
 	# (22.12: the card's stage did not pass these metas on — SpecStudio.seat — so a stone seen before lacks its rock, its
 	# tufts' forms, its skull's feathers and jaws, its colour: they are added once; its genes and its price stay)
-	rec["_seen"] = 1
+	# (2: and its genes read again by the table agreed 22.12 — a coloured core is no Phantom, metals have no Anomaly)
+	rec["_seen"] = 2
 	if had is Dictionary:
-		for id: String in rec:
-			if id.begins_with("_"): (had as Dictionary)[id] = rec[id]
-		if not an.has("anomaly"): (had as Dictionary).erase("anomaly")   # (thinned since, Inclusions.KEEP: it shows none now)
-		rec = had
+		for id: String in had:
+			if id.begins_with("_") and not rec.has(id): rec[id] = (had as Dictionary)[id]
 	Save.d.astra_g[key] = rec
 	_gof.erase(int(s.id))
 	_kept = {}

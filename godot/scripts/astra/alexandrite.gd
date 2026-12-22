@@ -674,40 +674,12 @@ func _growths(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -
             root.set_meta("alex_tufts",root.get_child(-1).mesh.surface_get_material(0))
             badges[Tufts.KEY] = Tufts.LABEL
             grown[Tufts.KEY] = [pin]
-    elif form==Form.PRISM and gems.size()==1 and grains.positions.is_empty() and not badges.has("limonite"):
-        _crust(root,sd,span,centres)
 
 func _open_shelf(p: Vector3, radius: float) -> bool:
     var tip := p+Vector3.UP*(0.42*radius)
     if not _front(tip): return false
     var eye := Vector3(0,0.215,1)
     return sites.ground.intersect_segment(tip*Sites.MAG,(tip+eye*4.0)*Sites.MAG).is_empty()
-
-# Only a lone wedge without a coat or young neighbours leaves bare
-# matrix for this late quartz crust. Each grain starts on the actual mesh.
-func _crust(root: Node3D, sd: int, span: float, centres: PackedVector4Array) -> void:
-    var patch := Batch.new()
-    var coat := Druzy.new(sd,patch,[],{},SHARED.druzy,sites.occupied,_exposed)
-    for k in 3:
-        var site := Ground.take(root,span*(0.105 if k==0 else 0.073),span*0.043,_open_shelf)
-        if site.is_empty(): break
-        var p: Vector3 = site[0]
-        var radius: float = site[2]
-        for i in 93:
-            var offset := Vector2.from_angle(2.399963*i)*sqrt(i/93.0)*radius*0.80
-            offset.y *= 0.73
-            var foot := sites.pin(Vector2(p.x,p.z)+offset)
-            if not foot.is_finite(): continue
-            var r := radius*coat.rng.randf_range(0.048,0.103)
-            var side := Vector3.RIGHT.rotated(Vector3.UP,coat.rng.randf()*TAU)
-            var axis := Vector3.UP.rotated(side,coat.rng.randf_range(-0.31,0.31))
-            coat._grain(foot,axis,side,r,true)
-    if coat.pin.is_empty(): return
-    patch.finish(root,"Crystal crust",_grain_material(root,centres),"crust")
-    if root.has_meta("life_geometry"):
-        root.get_meta("life_geometry").append(patch.positions)
-    badges["crust"] = "Crystal crust"
-    grown["crust"] = [coat.pin]
 
 # Local +Y and an independent material let the card animate every blade.
 func _bud(root: Node3D, stream: RandomNumberGenerator, radius: float, length: float) -> MeshInstance3D:

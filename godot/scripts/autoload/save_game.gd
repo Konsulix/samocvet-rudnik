@@ -135,6 +135,7 @@ func _ready() -> void:
 	_mend_beasts()
 	_kintsugi_skulls()
 	_astra_port()
+	_gene_table()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
 	if not d.get("leg_v", false):
 		Stones.reprice_legends(-1, reached())
@@ -176,6 +177,32 @@ func _astra_port() -> void:
 	if n:
 		print("save: ", n, " find(s) moved onto Astra's builders")
 		persist()
+
+## (22.12) the genes by group as the owner settled them (docs/astra-gene-matrix.md): gold's film is the Living tide, metals
+## have no Anomaly, alexandrite no crust; a fluorite's coloured core is no Phantom (told only by the build: Awards.saw_astra,
+## at its next card). The records of the stones known go by it; prices and awards stay. Once
+const GENE_GONE := {gold = ["anomaly"], pyrite = ["anomaly"], alexandrite = ["crust"]}
+func _gene_table() -> void:
+	if d.get("gene_table", false): return
+	d.gene_table = true
+	var recs: Dictionary = d.get("astra_g", {})
+	var known: Array = (d.coll as Array).duplicate()
+	for e: Dictionary in d.atlas.values():
+		if e.has("best"): known.append(e.best)
+	known.append_array(d.get("gfirst", {}).values())
+	for s: Dictionary in known:
+		var k := str(int(s.get("id", 0)))
+		if recs.has(k) and String(s.get("form", "")) != "skull": recs[k] = _by_table(String(s.sid), recs[k])
+	for sid: String in d.get("seen_g", {}): d.seen_g[sid] = _by_table(sid, d.seen_g[sid])
+	(d.get("seen_g", {}).get("fluorite", {}) as Dictionary).erase("phantom")
+
+func _by_table(sid: String, rec: Dictionary) -> Dictionary:
+	var out := {}
+	for k: String in rec:
+		if k in (GENE_GONE.get(sid, []) as Array): continue
+		if k == "irid" and sid == "gold": out["living_tide"] = "Living tide" if rec[k] is String else rec[k]
+		else: out[k] = rec[k]
+	return out
 
 ## (18.11) before the fix a beast's skull lost its genes on the way: the atlas kept it as a man's skull (no `beast`), and
 ## Keep put it into the inventory as a plain crystal (no `form` either) — its page then read "sold". The page's own name
