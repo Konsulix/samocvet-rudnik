@@ -30,10 +30,10 @@ func _ready() -> void:
 		return
 	for job: String in String(args.cards).split(","):
 		var sc := job.get_slice(":", 0)
-		var st := {id = int(job.get_slice(":", 1)), sid = String(Stones.ASTRA_OF.find_key(sc)), kind = "nugget" if sc == "gold" else "crystal", gi = 2, traits = [], legend = false,
-			g = 300, tier = 1, dl = 1, area = 0, integ = 100, test = true}
+		var st := {id = int(job.get_slice(":", 1)), sid = String(Stones.ASTRA_OF.find_key(sc)), kind = "nugget" if sc in ["gold", "nativecu"] else "crystal", gi = 2, traits = [], legend = false,
+			g = 300, tier = 1, dl = 1, area = Save.area(), integ = 100, test = true}
 		Stones.astra_mark(st)
-		st.value = Stones.price(st, 0, 1)
+		st.value = Stones.price(st, Save.area(), 1)
 		# (script:seed:integ — dug out as the board does it; `flat`: its price without its condition, as before 22.12)
 		if job.get_slice_count(":") > 2: Stones.dug(st, int(job.get_slice(":", 2)))
 		if args.has("flat"): st.erase("worth_k")

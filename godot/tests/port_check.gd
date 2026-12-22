@@ -11,8 +11,10 @@ func _ready() -> void:
 	var only: PackedStringArray = String(a.get("sp", "")).split(",", false)
 	var by := {}
 	var i := 0
-	while i < int(a.get("n", 60)):
-		var dl := i % Data.depths(area).size()
+	var tries := 0
+	while i < int(a.get("n", 60)) and tries < 20000:
+		tries += 1
+		var dl := tries % Data.depths(area).size()
 		var st := Stones.roll(Save.next_uid(), area, 0.4, dl)
 		if only.size() and not String(st.sid) in only: continue
 		i += 1
