@@ -139,7 +139,7 @@ func labels(pick: Dictionary,guest: Vector3,deposit: Vector3) -> Dictionary:
 # tips high above moss. Use the existing bridge's outline interface.
 # Group by triangle centre in the XZ plane, keep all three vertices
 # even where the face crosses the bin boundary.
-func _columns(all: PackedVector3Array,slot: Dictionary,reach: float) -> Array:
+func _columns(all: PackedVector3Array) -> Array:
     var bins := {}
     for i in range(0,all.size(),3):
         var q := all[i]+all[i+1]+all[i+2]
@@ -152,12 +152,22 @@ func _columns(all: PackedVector3Array,slot: Dictionary,reach: float) -> Array:
     for points: PackedVector2Array in bins.values():
         var shape := Geometry2D.convex_hull(points)
         if shape.size()>=4: out.append(shape)
-    if not slot.is_empty():
-        var disk := PackedVector2Array()
-        for k in 24:
-            disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(k*TAU/24.)*reach*1.012)
-        out.append(disk)
     return out
+
+# The shared disk query only needs the shadows of the actual solids.
+# Reuse the crown envelopes to skip redundant faces in a crowded tree.
+func _shadows(outlines: Array) -> PackedVector3Array:
+    var shadow := PackedVector3Array()
+    for polygon: PackedVector2Array in outlines:
+        var a := Vector3(polygon[0].x,0,polygon[0].y)
+        var b := Vector3(polygon[1].x,0,polygon[1].y)
+        for i in range(2,polygon.size()-1):
+            var c := Vector3(polygon[i].x,0,polygon[i].y)
+            shadow.append(a)
+            shadow.append(b)
+            shadow.append(c)
+            b=c
+    return shadow
 
 # Drop a jittered grid onto the uppermost wall-rock triangles. Mask every
 # overhang using the shared exact disk query, then reserve a future guest.
@@ -183,7 +193,10 @@ func life(root: Node3D,guest: Batch,coating: Batch) -> void:
     # Use the measured boundary of every upward-facing patch. The inner
     # loop is empty, so no concavity or tilted shelf assumes a flat rim.
     var outside := {pos=Vector3(10,0,10),size=0.0}
-    var measured := Grains._measure(list,all,outside,PackedVector3Array(),bed.rock)
+    var contours := _columns(all)
+    var measured := Grains._measure(list,_shadows(contours),outside,PackedVector3Array(),bed.rock)
+    if measured.size()<10:
+        measured=Grains._measure(list,all,outside,PackedVector3Array(),bed.rock)
     var score := 0.0
     var slot := {}
     var reach := 0.0
@@ -199,7 +212,12 @@ func life(root: Node3D,guest: Batch,coating: Batch) -> void:
         reach=span*size
     root.set_meta("companion_slot",slot)
     if Survey.crowns:
-        root.set_meta("life_field",{outlines=_columns(all,slot,reach)})
+        if not slot.is_empty():
+            var disk := PackedVector2Array()
+            for k in 24:
+                disk.append(Vector2(slot.pos.x,slot.pos.z)+Vector2.from_angle(k*TAU/24.)*reach*1.012)
+            contours.append(disk)
+        root.set_meta("life_field",{outlines=contours})
     var sparse := []
     var dense := []
     var choices: Array[Vector2] = []

@@ -5,6 +5,7 @@ extends "res://scripts/astra/batch.gd"
 
 const Poly := preload("res://scripts/astra/alex_poly.gd")
 const Field := preload("res://scripts/astra/gold_field.gd")
+const ETCH := preload("res://assets/astra/gold_etch.png")
 const AXES := [Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 const VIEW := Vector3(0,0.2079117,0.9781476)
 enum Finish { FACET, EDGE, STEM, LEAF, PEBBLE, WINDOW, CUT, RIND }
@@ -280,7 +281,7 @@ func upload(parent: Node3D,field: Field,pick: Dictionary,center: Vector3,integ: 
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/nativecu.gdshader")
     field.bind(mat)
-    mat.set_shader_parameter("etch",load("res://assets/astra/gold_etch.png"))
+    mat.set_shader_parameter("etch",ETCH)
     if section: mat.set_shader_parameter("section",section)
     var wear_k := 0.0 if integ>=88 else (0.28 if integ>=70 else (0.59 if integ>=50 else 0.95))
     mat.set_shader_parameter("surface",Vector4(rough,stain,phase,wear_k))

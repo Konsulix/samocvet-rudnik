@@ -6,6 +6,9 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Poly := preload("res://scripts/astra/alex_poly.gd")
 const Field := preload("res://scripts/astra/gold_field.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
+const STONE := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
+const RELIEF := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
+const ETCH := preload("res://assets/astra/gold_etch.png")
 const ROCKS := ["basalt","felsite","greenstone"]
 const K := 48.0
 const DIV := 8
@@ -161,8 +164,8 @@ func shade(p: Vector3,r: float,strength := 1.0) -> void:
     contacts.append(Vector4(p.x,p.y,p.z,r*strength))
 
 func bind(mat: ShaderMaterial) -> void:
-    mat.set_shader_parameter("stone",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
-    mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    mat.set_shader_parameter("stone",STONE)
+    mat.set_shader_parameter("relief",RELIEF)
     mat.set_shader_parameter("strata",frame.transposed())
     mat.set_shader_parameter("phase",phase)
 
@@ -171,7 +174,7 @@ func finish(root: Node3D,field: Field,rust: Dictionary) -> void:
     mat.shader=load("res://shaders/astra/nativecu_bed.gdshader")
     bind(mat)
     field.bind(mat)
-    mat.set_shader_parameter("etch",load("res://assets/astra/gold_etch.png"))
+    mat.set_shader_parameter("etch",ETCH)
     mat.set_shader_parameter("rock",tone)
     mat.set_shader_parameter("seam",Vector4(strike,split.x,split.y,thickness))
     mat.set_shader_parameter("chipped",damage)
