@@ -135,7 +135,7 @@ func _make(seed_v: int, opts: Dictionary = {}) -> Node3D:
 
 # In a crowded crown all the small shelves can be roofed over. Expose a
 # wider shoulder of the same rock before cutting any damage into the gems.
-func _layout(seed_v: int) -> void:
+func _layout(seed_v: int, frame_only := false) -> void:
     share = rock_share(seed_v)
     floating = share.kind=="none"
     var margin := Vector2(1.27,1.43)
@@ -147,8 +147,8 @@ func _layout(seed_v: int) -> void:
         gems.clear()
         badges.clear()
         anchors.clear()
-        _arrange(seed_v,margin*spread)
-        if floating: break
+        _arrange(seed_v,margin*spread,frame_only)
+        if floating or frame_only: break
         sites = Sites.new(seed_v,bed,gems)
         if sites.life.size()>=(12 if share.kind == "compact" else 22) and sites.slot.size>=0.061:
             break
@@ -243,7 +243,7 @@ func _common(seed_v: int) -> void:
         extinction = natural[0]
         glow = natural[1]
 
-func _arrange(seed_v: int, margin: Vector2) -> void:
+func _arrange(seed_v: int, margin: Vector2, frame_only: bool) -> void:
     var roll := traits.randf()
     if roll<0.20:
         form = Form.PAIR
@@ -290,7 +290,7 @@ func _arrange(seed_v: int, margin: Vector2) -> void:
         Floater.grow(rng,_free_gem,1.52,0.76,rng.randi_range(0,4))
         _pin("floater","Floater",gems[0],Vector3(0.37,0.53,1.0))
         return
-    bed = Schist.new(seed_v,frame,size,margin)
+    bed = Schist.new(seed_v,frame,size,margin,frame_only)
     match form:
         Form.PAIR: _pair()
         Form.SEAM:
@@ -401,6 +401,18 @@ func _palette() -> void:
         extinction = Vector3(0.76,4.04,3.13).lerp(Vector3(1.23,3.82,4.07),tone)
         glow = Color("642233").lerp(Color("643928"),tone)
 
+# The cut inherits the original drawing, including older finds. The random
+# stream restarts on each layout retry. Neither the ledge survey nor the
+# palette advances it, so one arrangement suffices.
+static func horsetail_frame(seed_v: int) -> Vector4:
+    var g := new()
+    g._layout(seed_v,true)
+    return g._roll_frame()
+
+func _roll_frame() -> Vector4:
+    var tilt := Vector2.from_angle(_f(-0.49,0.42))
+    return Vector4(tilt.x,tilt.y,_f(0.10,0.26),_f(0.91,1.19))
+
 func _inclusions() -> void:
     var roll := window.roll(traits)
     if form == Form.SEAM:
@@ -408,8 +420,8 @@ func _inclusions() -> void:
     var lead := gems[0]
     if variety == Variety.DEMANTOID and roll < 0.71:
         interior = Interior.HORSETAIL
-        var tilt := Vector2.from_angle(_f(-0.49,0.42))
-        inclusion_frame = Vector4(tilt.x,tilt.y,_f(0.10,0.26),_f(0.91,1.19))
+        inclusion_frame = _roll_frame()
+        var tilt := Vector2(inclusion_frame.x,inclusion_frame.y)
         lead.wear *= 0.71
         var spot := Vector2(-0.126,-0.032).rotated(tilt.angle())
         var target := Vector3(spot.x,spot.y,inclusion_frame.z)
