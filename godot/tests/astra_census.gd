@@ -15,6 +15,10 @@ func _ready() -> void:
 	for s: String in OS.get_cmdline_user_args():
 		var kv := s.split("=", true, 1)
 		a[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if a.has("names"):
+		_names()
+		get_tree().quit()
+		return
 	if a.has("skulls"):
 		var p := "res://assets/astra/gene_index.json"
 		var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p))
@@ -87,6 +91,44 @@ func _ready() -> void:
 	f.store_string(JSON.stringify(out))
 	get_tree().quit()
 
+## `names`: the index's names as the badges say them now (AstraSpecies.label), its life rows afresh, gold's Hopper added to it and
+## to the seed table — what needs no build
+func _names() -> void:
+	var p := "res://assets/astra/gene_index.json"
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p))
+	var OL := load("res://scripts/astra/our_life.gd") as GDScript
+	var Gold := load("res://scripts/astra/gold.gd") as GDScript
+	for sp: String in all:
+		var g: Dictionary = all[sp].genes
+		if sp.begins_with("skull"):
+			for k: String in g: g[k].n = AstraSpecies.label("skull", k, String(g[k].n))
+			continue
+		for k: String in g.keys():
+			if k.begins_with("life_"): g.erase(k)
+			else: g[k].n = AstraSpecies.label(sp, k, String(g[k].n))
+		for sd in range(1, int(all[sp].seeds) + 1):
+			for lk: String in OL.call("roll", sd): _life(g, OL, lk, sd)
+		if sp == "gold":
+			g.erase("hopper")
+			for sd in range(1, int(all[sp].seeds) + 1):
+				if Gold.traits(sd).hopper: _note(g, "hopper", "Hopper", sd)
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string(JSON.stringify(all, "\t", false))
+	f.close()
+	var q := "res://assets/astra/seed_genes.json"
+	var tab: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(q))
+	if not (tab.gold.keys as Array).has("hopper"):
+		tab.gold.keys.append("hopper")
+		var h := str((tab.gold.keys as Array).size() - 1)
+		var rows := String(tab.gold.rows).split("|")
+		for i in rows.size():
+			if Gold.traits(i + 1).hopper: rows[i] = (h + " " + rows[i]).strip_edges()
+		tab.gold.rows = "|".join(rows)
+		f = FileAccess.open(q, FileAccess.WRITE)
+		f.store_string(JSON.stringify(tab, "\t"))
+		f.close()
+	print("NAMES done")
+
 ## her skulls (no build: their genes go by the seed and the beast, skull.gd _roll) — the admin's human, wolf… skulls.
 ## `skulls` alone: only them, the rest of the index stays
 func skulls(n := 1500) -> Dictionary:
@@ -101,7 +143,7 @@ func skulls(n := 1500) -> Dictionary:
 			var g: Dictionary = Sk.genes(sd, {beast = who, mineral = "quartz"})
 			var royal: String = Sk.rank(sd, {beast = who, mineral = "quartz"})
 			if royal != "": _note(genes, royal, royal.capitalize(), sd)
-			elif g.maw: _note(genes, "maw", "Bite down", sd)
+			elif g.maw: _note(genes, "maw", "Crystal maw", sd)
 			if g.pulse: _note(genes, "pulse", "Marrow pulse", sd)
 			if g.tide: _note(genes, "tide", "Inner tide", sd)
 		out[e[0]] = {"seeds": n, "genes": genes, "from": 1}
@@ -110,6 +152,9 @@ func skulls(n := 1500) -> Dictionary:
 
 ## butterflies by kind, each of the flock
 func _life(genes: Dictionary, OL: GDScript, lk: String, sd: int) -> void:
+	if lk in ["flowers", "fungi"]:   # (by kind: each a row of its own)
+		_note(genes, "life_%s_%d" % [lk, posmod(sd, 8)], String(OL.call("kind_name", lk, sd)) + " (life)", sd)
+		return
 	if lk != "flies":
 		_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, lk.capitalize())) + " (life)", sd)
 		return

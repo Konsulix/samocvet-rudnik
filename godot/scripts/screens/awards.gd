@@ -30,15 +30,18 @@ static var LIST := [
 	{tab = "tales", icon = "three_skulls", n = "Three Kingdoms", t = "Copper, silver, gold. Every kingdom keeps its king's head.", r = "Copper Kingdom", opens = true,
 		items = ["sp:skull_copper", "sp:skull_silver", "sp:skull_gold"]},
 	{tab = "tales", icon = "fire_maiden", n = "Where She Danced", t = "Wherever she lands, the rock turns to gold.", r = "The Fire Maiden", opens = true,
-		tags = ["gold:nugget", "gold:vein", "gold:dendrite"], names = ["Nugget", "Gold in quartz", "Gold tree"]},
+		# (22.12: by the ways Astra's gold grows, all six; ours kept three of them)
+		tags = ["gold:dendrite", "gold:leaf", "gold:wire", "gold:crystal", "gold:nugget", "gold:vein"], names = ["Gold tree", "Leaf gold", "Gold wire", "Gold crystals", "Nugget", "Gold in quartz"]},
 	{tab = "tales", icon = "egg_needle", n = "Koschei's Secret", t = "The needle's in the egg, the egg's in the duck, the duck's in the hare…", r = "Koschei's Needle",
 		items = ["i:casket", "i:egg_needle", "sp:needle", "i:moon", "i:crowned_skull"], evs = ["", "", "sp:needle", "", ""]},
 	{tab = "tales", icon = "pyrite", n = "Fool's Gold", t = "Not everything that glitters. But some of it does.", r = "a workshop recipe",
 		items = ["sp:pyrite", "sp:gold"]},
 	{tab = "tales", icon = "casket", n = "The Mistress's Casket", t = "She gives only to those who don't grab.", r = "malachite board frame",
-		items = ["sp:malachite", "sp:emerald"]},
-	{tab = "tales", icon = "nested", n = "Matryoshka", t = "A stone inside a stone inside a stone.", r = "a geode",
-		tags = ["hopper:fluorite"], names = ["Hopper fluorite"]},
+		# (22.12: her own things, one on each species of Copper Mountain — till then any malachite and any emerald)
+		tags = ["mistress:gaze", "mistress:spindle", "mistress:scroll", "mistress:loop", "mistress:mantle", "mistress:coffer", "mistress:loom"],
+		names = ["Gaze", "Spindle", "Scroll", "Loop", "Mantle", "Coffer", "Loom"]},
+	{tab = "tales", icon = "nested", n = "Hopper", t = "A stone inside a stone inside a stone.", r = "a geode",
+		tags = ["hopper:fluorite", "hopper:gold", "hopper:aquamarine"], names = ["Hopper fluorite", "Hopper gold", "Hopper aquamarine"]},
 	{tab = "tales", icon = "halves", n = "Reunited", t = "Split a hundred million years ago. Together again.", r = "a geode", items = ["i:halves"], one = true, ev = ""},
 	{tab = "tales", icon = "footsteps", n = "Brother's Footsteps", t = "He was here before you. Every time.", r = "the brother's trail",
 		items = ["i:scroll", "i:scroll", "i:scroll", "i:scroll"], evs = ["tut:s_notebook", "tut:s_poloz_after", "tut:s_proval_arrive", "tut:s_proval_gate"]},
@@ -120,7 +123,7 @@ static var LIST := [
 	{tab = "coll", icon = "pearls", n = "String of Pearls", t = "Every sea grows its own colour. Thread them on one string.", r = "a necklace recipe",
 		tags = ["pearl:akoya", "pearl:south_sea", "pearl:golden", "pearl:tahitian"], names = ["Akoya", "South Sea", "Golden", "Tahitian"]},
 	{tab = "coll", icon = "twin_peaks", n = "Twin Peaks", t = "Two stones, one recipe. The mountain repeats itself.", r = "Two finds of a kind with the same genes", one = true, ev = "twin_genes", give = {geode = 1}, items = ["i:twins"]},
-	{tab = "coll", icon = "odd_one", n = "The Odd One", t = "A museum would sell its roof for this.", r = "A find with eight genes at once", one = true, ev = "five_genes", give = {coins = 600}, items = ["kit:coin"]},
+	{tab = "coll", icon = "odd_one", n = "The Odd One", t = "A museum would sell its roof for this.", r = "A find with seven genes at once", one = true, ev = "five_genes", give = {coins = 600}, items = ["kit:coin"]},
 	# (15.11: a collection of the five that grow on a rock of their own mineral — one alone was a third of Old Adit's finds)
 	{tab = "coll", icon = "own_rock", n = "Glass Half Full", t = "It grew from its own kind.", r = "coins", give = {coins = 250},
 		# (21.12: Astra's rocks — her quartzes stand on quartz-rich gneiss and granite, not quartzite; calcite on its kin)
@@ -141,8 +144,8 @@ static var LIST := [
 		names = ["Malachite", "Chrysocolla", "Copper", "Gold", "Bog iron", "Agate", "Opal", "Smithsonite"]},
 	{tab = "coll", icon = "fool_right", n = "The Fool Was Right", t = "Brassy cubes. Everyone laughed. This time it really is gold.", r = "Real gold, with the old man's pyrite still kept", one = true, ev = "gold_pyrite", give = {coins = 900}, items = ["i:fool_right"]},
 	{tab = "coll", icon = "old_friends", n = "Old Friends", t = "Some stones are never found alone.", r = "coins and a geode", give = {coins = 900, geode = 1},
-		tags = ["pair:gold+quartz", "pair:fluorite+pyrite", "pair:azurite+malachite", "pair:cuprite+nativecu", "pair:galena+sphalerite", "pair:cinnabar+stibnite", "pair:dogtooth+marcasite", "pair:vanadinite+wulfenite"],
-		names = ["Gold & quartz", "Pyrite & fluorite", "Azurite & malachite", "Copper & cuprite", "Galena & sphalerite", "Cinnabar & stibnite", "Marcasite & dogtooth", "Wulfenite & vanadinite"]},
+		tags = ["pair:gold+quartz", "pair:emerald+pyrite", "pair:azurite+malachite", "pair:cuprite+nativecu", "pair:galena+sphalerite", "pair:cinnabar+stibnite", "pair:dogtooth+marcasite", "pair:vanadinite+wulfenite"],
+		names = ["Gold & quartz", "Emerald & pyrite", "Azurite & malachite", "Copper & cuprite", "Galena & sphalerite", "Cinnabar & stibnite", "Marcasite & dogtooth", "Wulfenite & vanadinite"]},
 	{tab = "coll", icon = "midas", n = "Midas Touch", t = "Everything he touched. This crystal, for one.", r = "Gold grown together with another mineral's crystal", one = true, ev = "perched_gold", give = {geode = 1}, items = ["i:midas"]},
 	{tab = "coll", icon = "matchmaker", n = "Matchmaker", t = "You keep introducing them. They keep getting on.", r = "Ten different pairs of minerals on one rock", one = true, ev = "pairs", need = 10, give = {coins = 1200, geode = 1}, items = ["i:matchmaker"]},
 
@@ -225,8 +228,8 @@ const SAY := {
 	"Where She Danced": ["curious", "Gold where every step landed. Grandmothers told of a girl of fire. I wrote it off as a fairy tale."],
 	"Koschei's Secret": ["worry", "The needle. If the tale is right, his death is in your pocket. Don't drop it."],
 	"Fool's Gold": ["smile", "Now you can tell them apart. Most miners never learn."],
-	"The Mistress's Casket": ["calm", "Malachite and emerald from the same mountain. She keeps what she likes best for herself."],
-	"Matryoshka": ["curious", "A stone grown around a stone grown around a stone. Patience is a mineral too."],
+	"The Mistress's Casket": ["calm", "Her loom, her spindle, her mantle... Seven of her own things. She keeps what she likes best for herself."],
+	"Hopper": ["curious", "A stone grown around a stone grown around a stone. Patience is a mineral too."],
 	"Pinned by Nature": ["smile", "Every wing on the bones. I'd pin them in a case, but they're already in one."],
 	"Fairy Ring": ["worry", "They grow in a ring where no light reaches. Something feeds them. I'd rather not know what."],
 	"A Rolling Stone": ["smile", "Moss, lichen, fronds, flowers. A garden that never saw the sun."],
@@ -297,7 +300,7 @@ static func genes_of(s: Dictionary) -> Array:
 		"petrified_wood":
 			if f.get("fungi", false): out.append("shroom:4")    # honey fungus grows only on the wood    # honey fungus grows only on the wood
 	if sid == "gold": out.append("gold:" + String(g.form))     # the Fire Maiden's gold: nugget, vein, tree
-	# Matryoshka: fluorite's hopper crystals, stepped cube frames one inside the next
+	# Hopper: fluorite's hopper crystals, stepped cube frames one inside the next
 	if sid == "fluorite" and String(g.form) == "hopper": out.append("hopper:fluorite")
 	# Glass Half Full: a crystal on a rock of its own mineral (quartz on quartzite, calcite on limestone...)
 	if OWN_ROCK.has(sid) and String(g.rock) == String(OWN_ROCK[sid]): out.append("own:" + sid)
@@ -363,7 +366,8 @@ static func _astra_genes(s: Dictionary) -> Array:
 		elif k == "pseudo":   # ("azurite-shaped": Body Snatchers)
 			out.append("pseudo:" + sid)
 			out.append("pseudo:%s:%s" % [sid, nm.trim_suffix("-shaped").to_lower()])
-		elif k == "hopper" and sid == "fluorite": out.append("hopper:fluorite")   # (Matryoshka)
+		elif AstraSpecies.HOPPERS.has(k): out.append("hopper:" + sid)
+		elif AstraSpecies.MISTRESS.has(k): out.append("mistress:" + String(AstraSpecies.MISTRESS[k]))
 		elif SpecGenome.ACC_N.has(k): out.append("acc:" + k)                      # (crust, … — A Rolling Stone)
 		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky"]:                                         # (a companion: Old Friends, Matchmaker)
 			var pr: Array = [sid, k]
@@ -392,6 +396,7 @@ static func _astra_genes(s: Dictionary) -> Array:
 	# a crystal on a rock of its own kind (Glass Half Full) — her rocks (21.12)
 	if String(rec.get("_rock", "")) in AstraSpecies.own_rock(sid): out.append("own:" + sid)
 	# gold grown with another mineral's crystal (Midas Touch); The Fool Was Right — find_marks
+	if rec.has("_form"): out.append("gold:" + String(rec._form))   # (Where She Danced)
 	if sid == "gold":
 		if out.any(func(t: String) -> bool: return t.begins_with("pair:")): out.append("perched:gold")
 	return out
@@ -404,7 +409,7 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
 	var had: Variant = (Save.d.astra_g as Dictionary).get(key)
-	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 4: return false
+	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 5: return false
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var rec := {}
@@ -423,7 +428,10 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	# (2: and its genes read again by the table agreed 22.12 — a coloured core is no Phantom, metals have no Anomaly)
 	# (3: its butterflies by kind)
 	# (4: a skull's crown, sockets and teeth by name — King, Prince)
-	rec["_seen"] = 4
+	# (5: how gold grew, the names reviewed)
+	rec["_seen"] = 5
+	if String(s.sid) == "gold" and AstraSpecies.GOLD_FORMS.has(String(root.get_meta("composition", ""))):
+		rec["_form"] = String(AstraSpecies.GOLD_FORMS[String(root.get_meta("composition"))])
 	if had is Dictionary:
 		for id: String in had:
 			if id.begins_with("_") and not rec.has(id): rec[id] = (had as Dictionary)[id]
@@ -502,7 +510,7 @@ static func _claimed_by(ev: String) -> bool:
 ## fulgurite's sand and glass, a wood's bark and rings) nor its variety (genus, palette, fire colour)
 const ODD_ACC := ["pompom", "straw", "lichen", "needles", "crust", "dust", "inkspots", "clouds", "fronds", "flowers",
 	"celestine", "sulphur", "orpiment", "rockcrystal", "barite", "lilies", "moss"]
-const ODD_N := 8
+const ODD_N := 7   # (22.12: 8 till then; most of Astra's species carry seven at most)
 static func odd_genes(gs: Array) -> Array:
 	return gs.filter(func(t: String) -> bool:
 		if t.begins_with("tr:") and t.substr(3) in Stones.NO_GENE: return false
@@ -1018,7 +1026,7 @@ static func said_ready() -> Array:
 		if c.y > 0 and c.x >= c.y: out.append(String(e.n))
 	return out
 
-## the scholar speaks as the card of the find that completed an award closes (Matryoshka: the hopper fluorite's), not
+## the scholar speaks as the card of the find that completed an award closes (Hopper: the fluorite's), not
 ## later at its claim, when the stone is long gone from the screen. before: said_ready() as the card opened
 static func say_after_find(before: Array) -> void:
 	if Coach.off or not Save.told("s_sister_meet"): return

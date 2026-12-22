@@ -273,6 +273,10 @@ func _make(seed_v: int,integ: int) -> Node3D:
         _growth(root,seed_v,field,bounds.get_longest_axis_size(),grown,draw)
     if Survey.enabled and not smith.roots.is_empty():
         smith.guard_flight(root)
+    # (22.12) the stepped octahedra are named as fluorite's: Hopper, first in the row as a way of growing
+    if picks.hopper:
+        genes = {"hopper":"Hopper"}.merged(genes)
+        grown.hopper = sites.labels({"hopper":cluster.tip}).hopper
     root.set_meta("astra_genes",_tide(genes))
     root.set_meta("grown",_tide(grown))
     Inclusions.settle(root,seed_v,"gold")

@@ -44,6 +44,10 @@ static func build(o: Dictionary) -> Node3D:
 		if ar:
 			ar.set_meta("astra_frame", true)
 			Stones.astra_strip(ar, String(o.astra))
+			var named := {}   # (AstraSpecies.LABELS)
+			var said: Dictionary = ar.get_meta("astra_genes", {})
+			for k in said: named[k] = AstraSpecies.label(String(o.astra), String(k), String(said[k]))
+			ar.set_meta("astra_genes", named)
 		# (probe, 19.12) she tags no rock (meta "base"): by her mesh names, else her rock weighs as fluorite/garnet
 		if ar:
 			for rk: Node in (load("res://scripts/astra/our_life.gd") as GDScript).call("rock_meshes", ar): rk.set_meta("base", true)
