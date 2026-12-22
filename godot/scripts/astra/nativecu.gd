@@ -71,12 +71,12 @@ static func _roll(sd: int) -> Dictionary:
     var variety := "nativecu_bloom" if oxide<0.216 else ("nativecu_liver" if oxide<0.339 else "")
     var magic := ""
     var incident := rng.randf()
-    var broad := habit in [Habit.FOLIO,Habit.SPINEL,Habit.LEAF,Habit.OCTAHEDRA] or window
+    var mirror := habit==Habit.FOLIO or window
     if incident<0.161 and variety.is_empty():
         magic = "nativecu_tide"
     elif incident>=0.161 and incident<0.36 and habit in [Habit.TREE,Habit.WIRE,Habit.FRAME,Habit.LOOP]:
         magic = "nativecu_forge"
-    elif incident>=0.36 and incident<0.576 and broad:
+    elif incident>=0.36 and incident<0.619 and mirror:
         magic = "nativecu_mirage"
     var film := 0.0
     if rng.randf()<0.229 and magic!="nativecu_mirage" and magic!="nativecu_tide":

@@ -292,3 +292,6 @@ func upload(parent: Node3D,field: Field,pick: Dictionary,center: Vector3,integ: 
     mat.set_shader_parameter("deposition",Vector4(center.x,center.y,center.z,radius))
     if not film.is_empty(): film.resize(positions.size())
     finish(parent,"Copper",mat,"crystal")
+    if pick.magic=="nativecu_tide":
+        var bounds: AABB = (parent.get_child(-1) as MeshInstance3D).get_aabb()
+        mat.set_shader_parameter("tide",Vector2(bounds.position.y,1./maxf(0.01,bounds.size.y)))
