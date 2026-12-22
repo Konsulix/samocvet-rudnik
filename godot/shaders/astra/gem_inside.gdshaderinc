@@ -234,7 +234,7 @@ vec3 polished_film(vec3 light, vec3 p, float cosine, vec3 reflection) {
 	float r = length(q.xy);
 	float a = film.x+0.29*sin(5.2*(r-0.68))+0.12*q.z;
 	float arc = dot(q.xy,vec2(cos(a),sin(a)))/max(0.001,r);
-	float w = min(0.09,max(0.003,0.105*sin(film.y*PI)));
+	float w = min(0.09,max(0.00003,min(0.105*sin(film.y*PI),0.64*(1.0-abs(cos(film.y*PI))))));
 	float edge = arc-cos(film.y*PI);
 	float mask = film.y>=1.0 ? 1.0 : smoothstep(-w,w,edge);
 	if (mask<=0.0 || film.y<=0.0) return light;

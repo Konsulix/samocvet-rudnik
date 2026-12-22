@@ -86,12 +86,56 @@ static func _colony(sid: String) -> Dictionary:
 static func _film_angle(sd: int) -> float:
 	return fmod(float(sd) * 2.39996, TAU)
 
+# The badge measures surface area. Tabulate the angular distribution
+# once per ideal cut, including pavilion and girdle. Use the same curved
+# boundary as polished_film so choosing a longer cut preserves the share.
+const SECTORS := 720
+static var _film_areas := {}
+
+static func _sectors(cut: String) -> PackedFloat32Array:
+	if _film_areas.has(cut): return _film_areas[cut]
+	var bins := PackedFloat32Array()
+	bins.resize(SECTORS)
+	var total := 0.0
+	for poly: PackedVector3Array in GemCuts.shave([], GemCuts.make(cut).planes):
+		for i in range(2, poly.size()):
+			var a := FRAME.transposed() * (poly[0] - Lapidary.CENTRE)
+			var b := FRAME.transposed() * (poly[i - 1] - poly[0])
+			var c := FRAME.transposed() * (poly[i] - poly[0])
+			var area := b.cross(c).length() * 0.5
+			total += area
+			var n := maxi(4, ceili(1400.0 * area))
+			# Equal-area samples from the vertex to the opposite edge.
+			for j in n:
+				var p := a + b.lerp(c, fmod(0.61803399 * j, 1.0)) * sqrt((j + 0.5) / n)
+				var xy := Vector2(p.x, p.y)
+				var theta := xy.angle() - 0.29 * sin(5.2 * (xy.length() - 0.68)) - 0.12 * p.z
+				bins[posmod(roundi(theta * SECTORS / TAU), SECTORS)] += area / n
+	for i in SECTORS: bins[i] /= maxf(total, 0.0001)
+	_film_areas[cut] = bins
+	return bins
+
+static func _film(cut: String, sd: int, badge: String) -> Vector2:
+	var angle := _film_angle(sd)
+	var area := clampf(badge.trim_suffix("%").split(" ")[-1].to_float() * 0.01, 0.0, 1.0) if "%" in badge else 0.38
+	if area <= 0.0 or area >= 1.0: return Vector2(angle, area)
+	var bins := _sectors(cut)
+	var index := posmod(roundi(angle * SECTORS / TAU), SECTORS)
+	var covered := bins[index]
+	for i in range(1, SECTORS / 2):
+		var next := bins[(index + i) % SECTORS] + bins[posmod(index - i, SECTORS)]
+		if covered + next >= area:
+			var width := i - 0.5 + clampf((area - covered) / maxf(next, 0.000001), 0.0, 1.0)
+			return Vector2(angle, 2.0 * width / SECTORS)
+		covered += next
+	return Vector2(angle, 1.0)
+
 ## mat — the gem's gem_carve material (body colour, seed and shell already set or set right after); keys — the stone's genes, key -> its badge
 ## ("Rainbow film 63%" carries its share): of KEYS, and its colour gene, which needs no drawing;
 ## seed_v — the stone's own seed, the one its crystal was built by; turn — the gem's axes in the planes' space (table normal = turn * UP);
 ## size — the gem's scale in that space (1: girdle radius 1); centre — the middle of the gem there; sid — our species id.
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
-static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D) -> void:
+static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D, cut: String) -> void:
 	_specialise(mat, keys)
 	if "enhydro" in keys:
 		var water := mesh.get_node_or_null("GemWater") as Enhydro
@@ -135,9 +179,7 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 		mat.set_shader_parameter("smoke_band", zones[0])
 		mat.set_shader_parameter("tip_band", zones[1])
 	if "irid" in keys:
-		var badge := String(keys.irid)
-		var area := clampf(badge.trim_suffix("%").split(" ")[-1].to_float() * 0.01, 0.0, 1.0) if "%" in badge else 0.38
-		mat.set_shader_parameter("film", Vector2(_film_angle(seed_v), area))
+		mat.set_shader_parameter("film", _film(cut, seed_v, String(keys.irid)))
 	if "phantom" in keys:
 		var style := 2
 		if sid == "quartz": style = load("res://scripts/astra/quartz_cluster.gd").draws(seed_v).z
