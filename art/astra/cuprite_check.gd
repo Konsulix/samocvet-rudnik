@@ -100,6 +100,11 @@ func _census(total: int) -> void:
     for sd in range(1,total+1):
         var genes: Dictionary = rows[sd-1]
         var plan := Q.Plan.new(sd,true,true)
+        for flags in 3:
+            var expected := genes.duplicate()
+            if not (flags&1): expected.erase("nativecu")
+            if not (flags&2): expected.erase("malachite")
+            check(sd,expected==Q.Plan.new(sd,bool(flags&1),bool(flags&2)).badges,"flags")
         var shape: String = Q.Plan.NAMES[plan.habit]
         var kind: String = Q.rock_share(sd).kind
         for key in genes.keys()+[shape,kind]:
@@ -109,6 +114,7 @@ func _census(total: int) -> void:
     for key in count:
         print("FREQUENCY ",key," ",count[key]," ",snappedf(100.0*count[key]/total,0.001))
     print("DISTRIBUTION ",distribution)
+    print("CHECK census=",total," errors=",errors)
 
 func _inspect(sd: int, obj: Node3D, ms: float, measure: bool) -> void:
     var badges: Dictionary = obj.get_meta("astra_genes")

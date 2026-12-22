@@ -59,8 +59,7 @@ func _init(sd: int, copper: bool, malachite: bool) -> void:
     elif rift:
         badges["cuprite_fault"] = "Unfallen cleft"
     if face<0.147:
-        if malachite and habit!=Habit.CASKET:
-            badges["cuprite_rind"] = "Malachite mantle"
+        if habit!=Habit.CASKET: badges["cuprite_rind"] = "Malachite mantle"
     elif face<0.27:
         if habit!=Habit.CASKET: badges["cuprite_halls"] = "Reflected halls"
     elif face<0.401:
@@ -69,6 +68,10 @@ func _init(sd: int, copper: bool, malachite: bool) -> void:
         badges["zoned"] = "Zoned"
     if tide: badges["cuprite_tide"] = "Smelter's tide"
     if velvet: badges["cuprite_chalcotrichite"] = "Chalcotrichite"
-    if copper and pair<0.232 and badges.size()<5: badges["nativecu"] = "Native copper"
-    if malachite and pair>=0.191 and pair<0.409 and badges.size()<5: badges["malachite"] = "Malachite"
+    if pair<0.232 and badges.size()<5: badges["nativecu"] = "Native copper"
+    if pair>=0.191 and pair<0.409 and badges.size()<5: badges["malachite"] = "Malachite"
     if "limonite" in stain and badges.size()<5: badges["limonite"] = "Limonite stains"
+    # Switching off a guest never removes a cuprite variety or uses its
+    # vacated badge to introduce a different, previously absent effect.
+    if not copper: badges.erase("nativecu")
+    if not malachite: badges.erase("malachite")

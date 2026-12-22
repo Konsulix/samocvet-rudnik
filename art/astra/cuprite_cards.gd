@@ -1,6 +1,7 @@
 ## Queue full reward cards in a single short game session.
 ## User arguments: dest=directory cards=seed[_condition][_off|roll|all][_badge][_yaw],...
-## Use "1" for all callouts or "clean" to keep them closed.
+## Use "1" for all callouts or "clean" to keep them closed. Append
+## "_series" after the yaw to also record the next 4 seconds at 2 fps.
 extends SceneTree
 
 var stone: Node3D
@@ -77,7 +78,7 @@ func _run() -> void:
                 for i in child.sites.size():
                     if child.sites[i][2]!="crystal" and child.sites[i][0].z>child.sites[seat][0].z: seat=i
                 var seated := 0
-                for frame in 3600:
+                for frame in 7200:
                     child.update_pose(1.0/60)
                     if child.current==seat and child.fly.state==child.fly.SIT:
                         seated += 1
@@ -91,4 +92,11 @@ func _run() -> void:
         if err!=OK:
             quit(3)
             return
+        if spec.size()>5 and spec[5]=="series":
+            for step in range(1,9):
+                for frame in 6: await RenderingServer.frame_post_draw
+                var snap := root.get_texture().get_image()
+                if snap.save_png(dest.path_join(key+"_"+str(step)+".png"))!=OK:
+                    quit(3)
+                    return
     quit()
