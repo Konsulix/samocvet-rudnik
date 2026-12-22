@@ -117,12 +117,24 @@ func _make(seed_v: int, opts: Dictionary) -> Node3D:
     if phantom_style<0:
         badges.erase("phantom")
         grown.erase("phantom")
+    # The green chlorite growing inside is no ghost of an earlier cube but an inclusion of its own (owner, 22.12).
+    elif phantom_style==0:
+        badges = _renamed(badges,"phantom","chlorite","Chlorite garden")
+        grown = _renamed(grown,"phantom","chlorite")
     root.set_meta("phantom_style",phantom_style)
     root.set_meta("astra_genes",Batch.card_badges(badges,palette))
     root.set_meta("grown", grown)
     Inclusions.settle(root,seed_v,"fluorite")
     root.set_meta("glow", glow)
     return root
+
+# A new key and name in the same place of the row.
+static func _renamed(record: Dictionary, from: String, to: String, label := "") -> Dictionary:
+    var out := {}
+    for key in record:
+        if key==from: out[to] = label if label else record[key]
+        else: out[key] = record[key]
+    return out
 
 func _arrange(seed_v: int, integ: int = 100) -> float:
     window = Planet.OpticalWindow.new(genes(seed_v))

@@ -438,6 +438,7 @@ static func astra_points(st: Dictionary) -> float:
 	for k: String in rec:
 		if k.begins_with("_") or astra_plain(String(st.get("sid", "")), k): continue
 		if k == "planet": pts += 3.0
+		elif k == "chlorite": pts += float(Worth.TRAIT.phantom)   # (her chlorite garden, called Phantom till 22.12: our own, 0.3, barely showed)
 		elif Worth.TRAIT.has(k): pts += float(Worth.TRAIT[k])
 		elif Worth.ACC.has(k): pts += float(Worth.ACC[k])
 		elif k.begins_with("life_"): pts += 0.4
