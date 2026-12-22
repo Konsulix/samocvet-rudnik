@@ -1,4 +1,4 @@
-"""Rebake the two periodic *data* maps. Python, NumPy and Pillow, no input art.
+"""Rebake periodic *data* maps. Python, NumPy and Pillow, no input art.
 
 ore.rg   dissolved copper and suspended chalcedony at different depths
 ore.b    seams of pale silica, from advection along the precipitation front
@@ -6,6 +6,8 @@ ore.a    desiccation cracks with arrested ends and variable aperture
 rind.rg  slopes of the etched rind
 rind.b   rough mineral grains
 rind.a   broken pits, from microscopic oxidised spots up to open pores
+inlay.rg slopes across the lip and hammered copper
+inlay.ba copper coverage and depth below the enamel
 """
 from pathlib import Path
 import numpy as np
@@ -90,6 +92,17 @@ fissure = cracks(8, u, v, 2.45) * ramp(0.98+0.31*dry)
 hair = cracks(21, u+4.1*plume, v, 1.38) * ramp(0.48+0.41*dry+0.08*dust)
 craze = np.maximum(fissure, 0.77*hair)
 save("ore", 0.5+0.234*wash, 0.5+0.195*milk, silk+0.12*abs(plume), 0.015+craze)
+
+# Spread along the existing fractures. A channel with a dark moat and a
+# convex metal filling. All three profiles share the same periodic field.
+spread = np.fft.ifft2(np.fft.fft2(craze)*np.exp(-2*(np.pi*2.35/N)**2*f2)).real
+opening = ramp((spread-0.032)/0.101)
+metal = ramp((spread-0.122)/0.089)
+crown = ramp((spread-0.113)/0.34)
+depth = opening*(0.96-0.40*metal-0.43*crown+0.057*plume+0.017*dust)
+tilt = [0.5+0.49*np.tanh(2.2*(np.roll(depth,-1,axis)-np.roll(depth,1,axis)))
+        for axis in (1,0)]
+save("inlay", *tilt, metal, depth)
 
 # Clusters of angular holes with a rough, slightly raised broken lip.
 pits = np.zeros_like(wash)

@@ -173,10 +173,14 @@ void fragment() {
     float grazing = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.0);
     float gloss = 0.16+0.71*spec;
     vec3 pulse = vec3(0);
-    if (effect==1) pulse = reflux(site,stain,small,TIME,n,VIEW,body);
+    float metal = 0.0;
+    if (effect==1) pulse = reflux(site,stain,small,TIME,VIEW,uv,other,choose,pixel,n,body,metal);
     ALBEDO = body*ao*0.76;
     NORMAL = n;
-    ROUGHNESS = clamp(0.73-0.58*spec+0.12*(pits.b-0.5)+0.09*ink,0.095,0.96);
-    SPECULAR = 0.12+0.36*spec;
-    EMISSION = (reflection*(0.034+0.17*grazing)*gloss*gloss + body*spec*0.19+pulse)*ao;
+    METALLIC = metal;
+    float rough = clamp(0.73-0.58*spec+0.12*(pits.b-0.5)+0.09*ink,0.095,0.96);
+    ROUGHNESS = mix(rough,0.13+0.16*pits.b,metal);
+    SPECULAR = mix(0.12+0.36*spec,0.5,metal);
+    vec3 skin = reflection*(0.034+0.17*grazing)*gloss*gloss + body*spec*0.19;
+    EMISSION = (skin*(1.0-metal)+pulse)*ao;
 }

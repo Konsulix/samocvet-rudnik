@@ -1,6 +1,7 @@
 // A deposit lives between entry and first exit of the refracted chord.
 // The rest of the specimen pays neither the texture nor the ray cost.
 uniform int effect = 0;
+uniform sampler2D inlay : repeat_enable, filter_linear_mipmap;
 uniform mat3 lens;
 uniform vec4 focus;
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
@@ -125,17 +126,38 @@ vec3 inclusion(vec3 body,vec3 p,vec3 d,float t,float pixel,float time) {
     return body;
 }
 
-// Alternating pulses of copper climb arrested fractures from their
-// ends. The apertures never move. The light leaks through the lips.
-vec3 reflux(vec3 p,vec4 stain,vec4 small,float time,vec3 n,vec3 v,inout vec3 body) {
-    float seam = clamp(stain.a+small.a*0.29,0.0,1.0);
-    float grain = smoothstep(0.098,0.61,seam);
+// Follow the view through the aperture, in the same two projections as
+// the dry cracks. An oblique view hides the copper behind the nearer lip.
+vec4 channel(vec2 uv,vec2 shift,float lod) {
+    vec4 entry = textureLod(inlay,uv,lod);
+    if (entry.a<0.015) return entry;
+    vec4 mid = textureLod(inlay,uv+shift*entry.a*0.55,lod);
+    vec4 hit = textureLod(inlay,uv+shift*min(entry.a,mid.a),lod);
+    return mix(entry,hit,smoothstep(0.0,0.16,entry.a));
+}
+
+vec3 reflux(vec3 p,vec4 stain,vec4 small,float time,vec3 v,vec2 uv,vec2 other,
+        float pick,float pixel,inout vec3 n,inout vec3 body,out float metal) {
+    vec3 inward = transpose(frame)*(n-v/max(0.34,dot(n,v)))*0.009;
+    vec2 shift = inward.xy+vec2(-0.68,0.47)*inward.z;
+    vec2 alt = inward.xy+vec2(1.03,-0.70)*inward.z;
+    float lod = clamp(log2(max(pixel*418.0,1.0)),0.0,4.0);
+    vec4 vein = vec4(0.5,0.5,0.0,0.0);
+    if (pick<1.0) vein = channel(uv,shift*0.57,lod);
+    if (pick>0.0) vein = mix(vein,channel(other,alt*0.63,lod),pick);
+    float depth = vein.a;
+    metal = smoothstep(0.31,0.87,vein.b);
+    vec2 slope = 2.0*vein.rg-1.0;
+    vec3 bevel = frame*vec3(slope,dot(slope,mix(vec2(-0.68,0.47),vec2(1.03,-0.70),pick)));
+    n = normalize(n+(bevel-n*dot(n,bevel))*1.05);
+    vec3 cu = mix(vec3(0.43,0.095,0.035),vec3(0.94,0.37,0.15),1.0-depth);
+    body = mix(body*(1.0-0.74*depth),cu,metal);
+    // Keep the travelling light narrow enough to see the reflected
+    // room on the sides and in the pauses between crests.
     float offset = dot(frame*p,vec3(-0.38,1.0,0.12))+0.148*stain.r+0.052*small.g;
     float front = 0.5+0.5*cos(offset*9.15-1.88*time+phase);
     float leap = front*front*front;
-    float rim = smoothstep(0.143,0.52,seam);
-    vec3 metal = mix(vec3(0.111,0.046,0.012),vec3(0.97,0.43,0.107),leap);
-    float gloss = smoothstep(0.42,0.96,dot(n,v));
-    body = mix(body,metal,grain*(0.64+0.31*rim));
-    return (vec3(1.33,0.59,0.17)*leap*grain*(0.45+1.32*rim)+vec3(0.11,0.047,0.01)*grain)*(0.58+0.42*gloss);
+    float heat = leap*leap*(0.12+0.98*stain.a)*(1.0-0.72*depth);
+    vec3 reflected = bank_light(reflect(-v,n))*cu;
+    return metal*(reflected*0.31+vec3(2.1,0.77,0.19)*heat);
 }

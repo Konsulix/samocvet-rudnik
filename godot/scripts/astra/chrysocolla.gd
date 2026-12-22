@@ -112,6 +112,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         targets[Lens.KEYS[plan.effect]] = [lens.target,"ore",0.17]
     elif plan.effect==1:
         mat.set_shader_parameter("effect",1)
+        mat.set_shader_parameter("inlay",preload("res://assets/astra/chrysocolla_inlay.png"))
         targets[Lens.KEYS[1]] = [bed.frame*bed.peak,"ore",0.23]
     var host_v := bed.rock.volume()
     var ore_v := bed.blue.volume()
