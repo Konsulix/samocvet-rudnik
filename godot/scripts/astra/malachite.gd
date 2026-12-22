@@ -61,13 +61,23 @@ static func roll(seed_v: int) -> Dictionary:
     elif hue<0.27: palette=2
     var fibres := rng.randf()<0.17
     var rust := rng.randf()<0.15
-    var guest := ""
+    var deposit := ""
     var pair := rng.randf()
-    if ENABLE_AZURITE and pair<0.25: guest="azurite"
-    elif ENABLE_CHRYSOCOLLA and pair>=0.25 and pair<0.39: guest="chrysocolla"
+    if ENABLE_AZURITE and pair<0.25: deposit="azurite"
+    elif ENABLE_CHRYSOCOLLA and pair>=0.25 and pair<0.39: deposit="chrysocolla"
+    # In the original layout a full set of five badges left the rock bare.
+    # Preserve that rare combination independently of the visible badges.
+    if fibres and palette!=0 and not deposit.is_empty() and event<0.249 and form in ["pipes","cup","cast"]:
+        rust=false
+    # Keep the original ledge. Only the presence of blue crystals is rerolled.
+    var guest := deposit
+    if deposit=="azurite":
+        var azure := RandomNumberGenerator.new()
+        azure.seed=seed_v ^ 0x417a9e3
+        if azure.randf()>=0.48: guest=""
     if not guest.is_empty(): chips[guest]=guest.capitalize()
     if fibres: chips[Tufts.KEY]=Tufts.LABEL
-    return {form=form,palette=palette,chips=chips,guest=guest,tale=tale,rust=rust}
+    return {form=form,palette=palette,chips=chips,guest=guest,deposit=deposit,tale=tale,rust=rust}
 
 static func genes(seed_v: int) -> Dictionary:
     return roll(seed_v).chips
@@ -120,10 +130,10 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     # almost the whole ledge. Leave the same room as for a fan of silk,
     # even before the game decides which plants to grow.
     var cut: bool = recipe.form in ["eyes","bull","river"]
-    var tight: bool = share.kind=="compact" and cut and not recipe.guest.is_empty()
+    var tight: bool = share.kind=="compact" and cut and not recipe.deposit.is_empty()
     var apron := 0.26 if tight or recipe.chips.has(Tufts.KEY) else 0.055
     if recipe.form=="cup": apron+=0.12
-    if not recipe.guest.is_empty(): apron+=0.12
+    if not recipe.deposit.is_empty(): apron+=0.12
     var bed := Bed.new(sd,share.kind,apron+extra)
     var growth := Growth.new(sd,bed,injury)
     match recipe.form:
@@ -141,17 +151,20 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     var guest := Surface.new()
     var pocket: Accessory
     var guest_mark := []
-    if not recipe.guest.is_empty():
+    if not recipe.deposit.is_empty():
         pocket=Accessory.new(sd,growth,false)
         var at := sites.pocket(sd,growth.hand,body,recipe.form)
-        if recipe.guest=="azurite": pocket.azurite(at,growth.hand)
+        if recipe.deposit=="azurite": pocket.azurite(at,growth.hand)
         else: pocket.chrysocolla(at,growth.hand)
-        guest=pocket.target
-        var below := -0.057 if recipe.guest=="azurite" else -0.012
-        guest_mark=sites.guest_pin(body,guest,pocket.focus,below)
+        # Survey the original footprint even for an empty pocket so the
+        # tufts and iron stay put. Only real crystals enter the mesh,
+        # occlusion field, collision geometry and mass.
+        var below := -0.057 if recipe.deposit=="azurite" else -0.012
+        guest_mark=sites.guest_pin(body,pocket.target,pocket.focus,below)
         sites.guest_anchor=guest_mark[0]
-        sites.exclude_guest(guest)
+        sites.exclude_guest(pocket.target)
         if sites.rows.size()<12 and extra==0.0: return _make(sd,opts,0.64)
+        if not recipe.guest.is_empty(): guest=pocket.target
     var root := Node3D.new()
     root.name=TITLE
     sites.publish(root,body,guest)
@@ -177,7 +190,7 @@ static func _make(sd: int, opts: Dictionary, extra := 0.0) -> Node3D:
     var material := _material(sd,recipe,injury,field)
     material.set_shader_parameter("tale",recipe.tale)
     body.finish(root,"Malachite",material)
-    if pocket: pocket.finish(root,recipe.guest,field)
+    if not recipe.guest.is_empty(): pocket.finish(root,recipe.guest,field)
     var bounds := AABB()
     for part in root.get_children():
         if part is MeshInstance3D:
