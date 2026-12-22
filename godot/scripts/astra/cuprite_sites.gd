@@ -30,8 +30,17 @@ func _init(sd: int, base: Bed, gems: Batch, extras: Array) -> void:
         faces.append_array(extra.positions)
     cover.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*faces)
 
-func front(p: Vector3) -> bool:
-    return cover.intersect_segment(p*SCALE,EYE*SCALE).is_empty() and bed.ground.intersect_segment(p*SCALE,EYE*SCALE).is_empty()
+func _visible(p: Vector3, eye: Vector3) -> bool:
+    return cover.intersect_segment(p*SCALE,eye*SCALE).is_empty() and bed.ground.intersect_segment(p*SCALE,eye*SCALE).is_empty()
+
+# A ray can thread a sub-pixel gap between two needles. Prefer a point
+# with a clear approach both at the surface and just above it, including
+# a little of the card's sideways motion.
+func _clear_view(p: Vector3, n: Vector3) -> bool:
+    if not _visible(p+n*0.00007,EYE) or not _visible(p+n*0.0025,EYE): return false
+    var u := p+n*0.00055
+    var offset := Vector3(0.39,0.12,0.)
+    return _visible(u,EYE) and _visible(u,EYE+offset) and _visible(u,EYE-offset)
 
 # Bake the angular extent of the overhang onto the rock while the CPU
 # index is live. Both sides of a shared edge take the identical sample.
@@ -223,10 +232,11 @@ func pin(key: String, start: int, stop: int, target := Vector3.INF, batch: Batch
         var screen := Vector2(p.x,p.y-0.18*p.z)
         for used in labels:
             score -= 1.87*(1.-smoothstep(0.08,0.42,screen.distance_to(used)))
+        if score<=best or not _visible(p+n*0.0007,EYE): continue
         if score>maximum:
             fallback = [p,n]
             maximum = score
-        if score>best and front(p+n*0.00055):
+        if _clear_view(p,n):
             pair = [p,n]
             best = score
     if pair.is_empty(): pair = fallback

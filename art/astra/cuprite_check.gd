@@ -50,6 +50,8 @@ func _init() -> void:
         for key in rocks:
             var r: Vector2 = rocks[key]
             print("EXPOSED ",key," ",r.x/r.y," n=",r.y)
+        check(first,hidden.is_empty(),"occluded callouts")
+        check(first,no_seat==0,"missing companion seat")
         print("CHECK builds=",builds," errors=",errors," missing_seat=",no_seat," pins=",num_pins,
             " sites=",num_sites," min=",lowest," hidden=",hidden," worst_ms=",max_ms," mean_ms=",sum_ms/builds," triangles=",max_tris)
     quit(int(errors!=0))
@@ -160,6 +162,7 @@ func _inspect(sd: int, obj: Node3D, ms: float, measure: bool) -> void:
     if slot.is_empty(): no_seat+=1
     var area: Array = obj.get_meta("life_area")
     var spots: Array = obj.get_meta("life_spots")
+    check(sd,not spots.is_empty() and not area.is_empty(),"empty growth surface")
     num_sites+=area.size()
     lowest = mini(lowest,spots.size())
     for row in area:
