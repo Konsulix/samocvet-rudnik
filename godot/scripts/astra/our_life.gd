@@ -21,6 +21,7 @@ static var report := []
 const ROLL := {"moss": 0.40, "lichen": 0.30, "fern": 0.30, "flowers": 0.35, "fungi": 0.30, "flies": 0.20}
 const CHIP := {"moss": "Moss", "lichen": "Lichen", "fronds": "Ferns", "fern": "Ferns", "flowers": "Flowers",
 		"mushrooms": "Mushrooms", "fungi": "Mushrooms"}
+const FLY := "life_fly_"   # + its kind: a butterfly's key among a stone's genes
 static var _all_ready := false
 ## set by a test key (astra_life=…): then every stone grows exactly those kinds
 static var forced := false
@@ -76,21 +77,28 @@ static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 	var plants := Plants.new()
 	plants.grow(root,sd,kinds,width,raw)
 	var sites := []
+	var flock := []
 	if "flies" in kinds:
 		var pilot := Flight.new()
 		pilot.setup(root,sd,width,plants.tips,plants.obstacles)
 		sites=pilot.sites
 		if plants.moss: plants.moss.finish(root,sites)
 		root.add_child(pilot)
+		flock.append(pilot)
+		for kind: String in Flight.flock(sd).slice(1):
+			var mate := Flight.new()
+			mate.follow(root,sd,pilot,kind)
+			root.add_child(mate)
+			flock.append(mate)
 	elif plants.moss: plants.moss.finish(root,sites)
 	_release_maps(root)
-	_chips(root, plants, sites)
-	var line := "OURLIFE seed %d span %.2f grew %s perches %d in %.2f ms" % [sd,width,plants.counts,sites.size(),(Time.get_ticks_usec()-start)*0.001]
+	_chips(root, plants, flock)
+	var line := "OURLIFE seed %d span %.2f grew %s butterflies %d perches %d in %.2f ms" % [sd,width,plants.counts,flock.size(),sites.size(),(Time.get_ticks_usec()-start)*0.001]
 	report.append(line)
 	print(line)
 
 ## what grew is named on the card: the root's astra_genes + grown (a point for the callout)
-static func _chips(root: Node3D, plants: RefCounted, sites: Array) -> void:
+static func _chips(root: Node3D, plants: RefCounted, flock: Array) -> void:
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var mid := Vector3(0, float(root.get_meta("mass", {}).get("span", 1.0)) * 0.2, 0)
@@ -101,9 +109,15 @@ static func _chips(root: Node3D, plants: RefCounted, sites: Array) -> void:
 		an[id] = CHIP[k]
 		var at: Vector3 = plants.pins.get(k,mid)
 		grown[id] = [[at, Vector3.UP]]
-	if not sites.is_empty():
-		an["life_butterflies"] = "Butterflies"
-		grown["life_butterflies"] = [[mid, Vector3.UP]]
+	# (22.12) butterflies by kind, as our stones name them: "Apollo", "Swallowtail ×2"; the callout goes to its first perch
+	var many := {}
+	for f: Node3D in flock: many[f.fly.kind] = int(many.get(f.fly.kind, 0)) + 1
+	for f: Node3D in flock:
+		var id := FLY + String(f.fly.kind)
+		if an.has(id): continue
+		var nm := SpecButterfly.label(f.fly.kind, many[f.fly.kind])
+		an[id] = nm.substr(0, 1).to_upper() + nm.substr(1)
+		grown[id] = [[f.sites[f.current][0], f.sites[f.current][1]]] if not (f.sites as Array).is_empty() else [[mid, Vector3.UP]]
 	root.set_meta("astra_genes", an)
 	root.set_meta("grown", grown)
 

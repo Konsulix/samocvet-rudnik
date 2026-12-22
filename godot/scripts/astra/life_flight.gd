@@ -5,6 +5,21 @@ extends Node3D
 
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const TYPES := ["monarch","apollo","peacock","swallowtail","chestnut"]
+
+# (22.12, owner: always one, and called just "Butterflies") The kinds that fly round this stone, the first as it always
+# was by the seed, up to two more on a stream of their own: 30 % one, 40 % two, 30 % three. They are mostly of its kind;
+# the monarch's model is five times heavier, so beside one fly others. One that finds no perch of its own only flies.
+static func flock(sd: int) -> Array[String]:
+    var out: Array[String] = [TYPES[posmod(sd,TYPES.size())]]
+    var rng_v := RandomNumberGenerator.new()
+    rng_v.seed = sd ^ 0x3c6ef1b7
+    var roll := rng_v.randf()
+    var count := 1 if roll<0.30 else (2 if roll<0.70 else 3)
+    var same := rng_v.randf()<0.62 and out[0]!="monarch"
+    for k in count-1:
+        out.append(out[0] if same else TYPES[rng_v.randi_range(1,TYPES.size()-1)])
+    return out
+
 static var models := {}
 static var loading := Mutex.new()
 
@@ -30,6 +45,9 @@ var span := 0.0
 var sky := 0.0
 var sites := []
 var current := 0
+var taken: Array[int] = []   # which perch each of the flock holds or makes for (shared by them all)
+var place := 0               # this one's place in it
+var mates: Array[Node3D] = []   # the flock itself (shared too)
 var age := 0.0
 var air := 0.0
 var stroke := 0.0
@@ -53,11 +71,7 @@ func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -
     rng.seed = sd ^ 0x7db39a71
     span = width
     var kind: String = TYPES[posmod(sd,TYPES.size())]
-    var style: Dictionary = SpecButterfly.KINDS[kind]
-    loading.lock()
-    if models.get(kind) is String:
-        models[kind]=ResourceLoader.load_threaded_get(models[kind])
-    loading.unlock()
+    var style: Dictionary = _style(kind)
     wings = span*0.105*style.span
     var survey := Survey.new()
     var geometry: Array = root.get_meta("life_geometry",[])
@@ -87,6 +101,56 @@ func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -
             if piece is MeshInstance3D:
                 peak=maxf(peak,(piece.transform*piece.get_aabb()).end.y)
     sky = maxf(peak,0.0)+0.91*wings
+    taken=[0]
+    mates=[self]
+    _launch(root,sd,kind,style)
+
+static func _style(kind: String) -> Dictionary:
+    loading.lock()
+    if models.get(kind) is String:
+        models[kind]=ResourceLoader.load_threaded_get(models[kind])
+    loading.unlock()
+    return SpecButterfly.KINDS[kind]
+
+# Another of the flock, over the perches surveyed for the first: no larger than it, on a level plane of its own, to a
+# perch none of the others holds.
+func follow(root: Node3D, sd: int, lead: Node3D, kind: String) -> void:
+    taken=lead.taken
+    mates=lead.mates
+    place=taken.size()
+    sites=lead.sites
+    wings=lead.wings
+    var seat := _free(0)
+    if seat<0: sites=[]      # (no perch left for it: it only flies)
+    rng.seed = sd ^ 0x7db39a71 ^ (place*0x1f35b)
+    span = lead.span
+    _stems=lead._stems.duplicate()
+    var style := _style(kind)
+    wings = minf(lead.wings,span*0.105*style.span)*rng.randf_range(0.86,0.97)
+    sky = lead.sky+1.05*lead.wings*place
+    current=maxi(0,seat)
+    taken.append(current if seat>=0 else -1)
+    mates.append(self)
+    _launch(root,sd+place*101,kind,style)
+
+# The next perch from `from` on that is well apart from the others' (its own always is).
+func _free(from: int) -> int:
+    for i in sites.size():
+        var at := (from+i)%sites.size()
+        var clear := true
+        for k in taken.size():
+            if k!=place and taken[k]>=0 and (sites[at][0] as Vector3).distance_to(sites[taken[k]][0])<1.5*wings: clear=false
+        if clear: return at
+    return -1
+
+# Nobody of the flock over this perch: the way down or up its shaft crosses the others' planes.
+func _open(i: int) -> bool:
+    var g := gate(i)
+    for m in mates:
+        if m!=self and Vector2(m.fly.pos.x-g.x,m.fly.pos.z-g.z).length()<1.25*wings: return false
+    return true
+
+func _launch(root: Node3D, sd: int, kind: String, style: Dictionary) -> void:
     fly=SpecButterfly.put_model(self,Rng32.new(sd*7+3),kind,style.style,wings,true,Vector3.UP*sky,Vector3.UP,sites)
     fly.set_meta("our_life",true)
     fly.set_process(false)
@@ -99,6 +163,10 @@ func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -
     # Fly navigates in its own units, on a level plane above the find.
     # The only target is the entrance of the next certified corridor.
     _guide_pos=Vector3(rng.randf_range(-0.52,0.52),0.38,0.52)
+    if place>0:
+        # Each starts on its own side, and leaves the card's framing of the stone as it was with one.
+        _guide_pos=_guide_pos.rotated(Vector3.UP,place*2.1)
+        for part in fly.find_children("*","MeshInstance3D",true,false): part.set_meta("astra_no_frame",true)
     _guide_state=fly.FLY
     stroke=0.5
     _target()
@@ -190,7 +258,7 @@ func _navigate(dt: float) -> Vector3:
             _guide_state=fly.FLY
         elif dt>0.0:
             _advance(dt)
-        if _guide_state==fly.SIT: return shaft(current,0.0)
+        if _guide_state==fly.SIT or not _open(current): return shaft(current,0.0)
         _leg=CLIMB
         _approach=0.0
     if _leg==CLIMB:
@@ -199,7 +267,8 @@ func _navigate(dt: float) -> Vector3:
         if _approach>=1.0:
             _leg=CRUISE
             _startled=false
-            current=(current+1)%sites.size()
+            current=maxi(0,_free((current+1)%sites.size()))
+            taken[place]=current
             _target()
         return at
     if _leg==DESCEND:
@@ -217,11 +286,14 @@ func _navigate(dt: float) -> Vector3:
         var opening := 0.5+0.5*tanh(push*0.18)
         stroke=lerpf(stroke,opening,1.0-exp(-dt*float(fly.st.hz)*6.5))
     if _guide_state==fly.SIT and not sites.is_empty():
+        if not _open(current): return gate(current)
         _leg=DESCEND
         _approach=1.0
         return gate(current)
     var at := _guide_pos*span*0.55
-    at.y=sky+maxf(0.0,_guide_pos.y)*span*0.16
+    var rise := maxf(0.0,_guide_pos.y)*span*0.16
+    if mates.size()>1: rise=0.30*wings*tanh(rise/(0.30*wings))   # (it keeps below the next one's plane)
+    at.y=sky+rise
     return at
 
 func update_pose(dt: float) -> void:

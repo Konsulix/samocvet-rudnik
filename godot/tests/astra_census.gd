@@ -58,13 +58,21 @@ func _ready() -> void:
 				_note(genes, "planet:" + String(g[k]) if String(k) == "planet" else String(k), String(g[k]), sd)
 			r.free()
 			for lk: String in OL.call("roll", sd):
-				_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, "Butterflies" if lk == "flies" else lk.capitalize())) + " (life)", sd)
+				_life(genes, OL, lk, sd)
 		out[sp] = {"seeds": n, "genes": genes, "from": from, "rows": rows}
 		print("ANOMALY %s: n=%d before %.1f%% now %.1f%%, scene and badge differ: %s" % [sp, n, 100.0 * (drawn + cut) / n, 100.0 * drawn / n, str(odd)])
 		print("CENSUS %s: %d seeds, %d genes, %d s" % [sp, n, genes.size(), (Time.get_ticks_msec() - t0) / 1000])
 	var f := FileAccess.open(String(a.get("out", "user://census.json")), FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
 	get_tree().quit()
+
+## butterflies by the kind that leads the flock (the others may find no perch)
+func _life(genes: Dictionary, OL: GDScript, lk: String, sd: int) -> void:
+	if lk != "flies":
+		_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, lk.capitalize())) + " (life)", sd)
+		return
+	var kind := String((load("res://scripts/astra/life_flight.gd") as GDScript).call("flock", sd)[0])
+	_note(genes, "life_fly_" + kind, SpecButterfly.label(kind, 1).capitalize() + " (life)", sd)
 
 func _note(genes: Dictionary, k: String, name: String, sd: int) -> void:
 	if not genes.has(k):
@@ -120,7 +128,7 @@ func _merge(parts: PackedStringArray) -> void:
 			if k.begins_with("life_"): g.erase(k)
 		for sd in range(1, int(all[sp].seeds) + 1):
 			for lk: String in OL.call("roll", sd):
-				_note(g, "life_" + lk, String(OL.get("CHIP").get(lk, "Butterflies" if lk == "flies" else lk.capitalize())) + " (life)", sd)
+				_life(g, OL, lk, sd)
 	var f := FileAccess.open("res://assets/astra/gene_index.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(all, "\t"))
 	print("CENSUS merged %d species" % all.size())

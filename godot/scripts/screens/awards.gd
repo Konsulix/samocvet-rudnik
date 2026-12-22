@@ -371,7 +371,9 @@ static func _astra_genes(s: Dictionary) -> Array:
 	var sd := int(s.get("astra_seed", s.get("id", 0)))
 	if rec.has("life_flowers"): out.append("flora:%d" % posmod(sd, SpecFlora.KINDS.size()))
 	if rec.has("life_mushrooms"): out.append("shroom:%d" % posmod(sd, SpecFungi.KINDS.size()))
-	if rec.has("life_butterflies"):
+	for k: String in rec:
+		if k.begins_with("life_fly_"): out.append("fly:" + k.trim_prefix("life_fly_"))
+	if rec.has("life_butterflies"):   # (a record from before 22.12: one butterfly, its kind not named)
 		var fly_types: Array = (load("res://scripts/astra/life_flight.gd") as GDScript).get_script_constant_map().get("TYPES", [])
 		if fly_types.size(): out.append("fly:" + String(fly_types[posmod(sd, fly_types.size())]))
 	# a skull: the bird its feathers came from, three quarters cloaked, crystals in its jaws (Birds of a Feather,
@@ -401,7 +403,7 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
 	var had: Variant = (Save.d.astra_g as Dictionary).get(key)
-	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 2: return false
+	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 3: return false
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var rec := {}
@@ -418,7 +420,8 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	# (22.12: the card's stage did not pass these metas on — SpecStudio.seat — so a stone seen before lacks its rock, its
 	# tufts' forms, its skull's feathers and jaws, its colour: they are added once; its genes and its price stay)
 	# (2: and its genes read again by the table agreed 22.12 — a coloured core is no Phantom, metals have no Anomaly)
-	rec["_seen"] = 2
+	# (3: its butterflies by kind)
+	rec["_seen"] = 3
 	if had is Dictionary:
 		for id: String in had:
 			if id.begins_with("_") and not rec.has(id): rec[id] = (had as Dictionary)[id]
