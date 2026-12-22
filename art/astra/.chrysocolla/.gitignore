@@ -1,0 +1,5 @@
+# Local Godot renders, run logs, census exports and one-off diagnostic scripts.
+*.png
+*.log
+*.csv
+/*.gd

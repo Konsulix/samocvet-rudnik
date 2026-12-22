@@ -1,0 +1,2001 @@
+seed,composition,rock,matrix,genes
+1,solitaire,wide,1,aquamarine_glacier rutile aquamarine_rain_flutes
+2,solitaire,medium,0,aquamarine_lagoon
+3,pair,wide,2,aquamarine_shoal rutile
+4,solitaire,medium,1,aquamarine_lagoon irid
+5,tidal_well,medium,1,aquamarine_tidal_well aquamarine_glacier zoned tourmaline
+6,floater,none,,floater aquamarine_shoal
+7,fan,medium,2,aquamarine_glacier phantom aquamarine_muscovite
+8,solitaire,wide,1,aquamarine_santa_maria rutile aquamarine_rain_flutes
+9,floater,none,,floater aquamarine_santa_maria aquamarine_copper_current
+10,pair,wide,2,aquamarine_shoal enhydro
+11,bank,wide,2,aquamarine_shoal enhydro aquamarine_rain_flutes
+12,table,wide,0,atypical aquamarine_shoal tourmaline
+13,floater,none,,floater aquamarine_lagoon aquamarine_copper_current
+14,bank,medium,1,aquamarine_shoal
+15,pair,wide,1,aquamarine_shoal zoned aquamarine_muscovite
+16,pair,wide,0,aquamarine_glacier aquamarine_mantle
+17,floater,none,,floater aquamarine_lagoon aquamarine_rain_flutes
+18,solitaire,wide,1,aquamarine_lagoon enhydro
+19,fan,wide,2,aquamarine_lagoon rutile
+20,bank,medium,2,aquamarine_santa_maria aquamarine_copper_current zoned irid tourmaline
+21,pair,medium,1,aquamarine_shoal enhydro aquamarine_muscovite
+22,floater,none,,floater aquamarine_glacier aquamarine_inland_tide
+23,traverse,wide,0,aquamarine_lagoon aquamarine_copper_current zoned tourmaline
+24,floater,none,,floater aquamarine_shoal inkspots aquamarine_rain_flutes
+25,traverse,wide,2,aquamarine_lagoon rutile aquamarine_muscovite
+26,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+27,fan,wide,1,aquamarine_lagoon aquamarine_copper_current
+28,solitaire,wide,0,aquamarine_glacier zoned
+29,fan,compact,1,aquamarine_shoal
+30,floater,none,,floater aquamarine_shoal inkspots
+31,traverse,compact,0,aquamarine_lagoon iris_veil
+32,pair,compact,2,aquamarine_glacier inkspots aquamarine_rain_flutes aquamarine_muscovite
+33,pair,wide,2,aquamarine_shoal phantom tourmaline
+34,fan,compact,2,aquamarine_lagoon enhydro
+35,solitaire,medium,0,aquamarine_shoal phantom zoned tourmaline
+36,solitaire,wide,2,aquamarine_shoal inkspots tourmaline
+37,fan,medium,0,aquamarine_santa_maria enhydro zoned irid
+38,floater,none,,floater aquamarine_glacier aquamarine_inland_tide
+39,floater,none,,floater aquamarine_shoal aquamarine_mantle
+40,solitaire,medium,2,aquamarine_shoal rutile
+41,bank,wide,2,aquamarine_shoal iris_veil
+42,table,medium,0,atypical aquamarine_glacier aquamarine_muscovite
+43,pair,wide,0,aquamarine_lagoon enhydro aquamarine_muscovite tourmaline
+44,floater,none,,floater aquamarine_santa_maria aquamarine_mantle
+45,bank,wide,0,aquamarine_santa_maria aquamarine_muscovite
+46,tidal_well,medium,0,aquamarine_tidal_well aquamarine_shoal irid
+47,bank,wide,0,aquamarine_glacier aquamarine_inland_tide
+48,solitaire,medium,2,aquamarine_shoal phantom aquamarine_muscovite
+49,traverse,medium,2,aquamarine_shoal enhydro zoned
+50,fan,wide,1,aquamarine_lagoon inkspots aquamarine_muscovite tourmaline
+51,traverse,wide,2,aquamarine_glacier
+52,table,medium,2,atypical aquamarine_lagoon zoned
+53,pair,medium,1,aquamarine_glacier enhydro aquamarine_rain_flutes aquamarine_muscovite tourmaline
+54,solitaire,wide,2,aquamarine_glacier tourmaline
+55,pair,wide,2,aquamarine_santa_maria
+56,tidal_well,compact,0,aquamarine_tidal_well aquamarine_santa_maria zoned
+57,fan,compact,2,aquamarine_shoal inkspots
+58,floater,none,,floater aquamarine_lagoon aquamarine_mantle irid
+59,pair,compact,0,aquamarine_lagoon aquamarine_inland_tide tourmaline
+60,bank,medium,2,aquamarine_shoal
+61,pair,medium,1,aquamarine_lagoon aquamarine_copper_current irid
+62,traverse,wide,1,aquamarine_santa_maria aquamarine_inland_tide
+63,floater,none,,floater aquamarine_glacier aquamarine_mantle
+64,fan,wide,0,aquamarine_santa_maria
+65,solitaire,medium,1,aquamarine_santa_maria
+66,solitaire,compact,1,aquamarine_glacier
+67,bank,wide,2,aquamarine_glacier aquamarine_inland_tide aquamarine_rain_flutes
+68,pair,wide,2,aquamarine_lagoon irid aquamarine_muscovite
+69,floater,none,,floater aquamarine_santa_maria
+70,tidal_well,wide,1,aquamarine_tidal_well aquamarine_lagoon
+71,bank,medium,2,aquamarine_shoal inkspots
+72,solitaire,medium,1,aquamarine_shoal aquamarine_inland_tide
+73,solitaire,wide,1,aquamarine_glacier aquamarine_copper_current tourmaline
+74,fan,medium,1,aquamarine_lagoon aquamarine_copper_current zoned
+75,bank,medium,2,aquamarine_santa_maria
+76,floater,none,,floater aquamarine_santa_maria iris_veil
+77,floater,none,,floater aquamarine_lagoon enhydro
+78,solitaire,medium,0,aquamarine_shoal inkspots
+79,floater,none,,floater aquamarine_lagoon iris_veil aquamarine_rain_flutes
+80,solitaire,wide,0,aquamarine_glacier inkspots aquamarine_rain_flutes irid
+81,fan,medium,2,aquamarine_shoal phantom zoned aquamarine_rain_flutes aquamarine_muscovite
+82,solitaire,medium,1,aquamarine_shoal phantom
+83,pair,medium,2,aquamarine_shoal inkspots
+84,fan,medium,0,aquamarine_lagoon inkspots
+85,pair,wide,0,aquamarine_shoal phantom tourmaline
+86,fan,wide,1,aquamarine_shoal rutile zoned
+87,solitaire,wide,1,aquamarine_glacier aquamarine_inland_tide
+88,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier
+89,fan,medium,2,aquamarine_shoal aquamarine_copper_current aquamarine_rain_flutes
+90,tidal_well,compact,2,aquamarine_tidal_well aquamarine_lagoon
+91,pair,wide,2,aquamarine_santa_maria
+92,solitaire,medium,1,aquamarine_santa_maria phantom aquamarine_rain_flutes
+93,pair,medium,2,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+94,floater,none,,floater aquamarine_santa_maria aquamarine_inland_tide
+95,traverse,medium,1,aquamarine_glacier zoned
+96,traverse,wide,0,aquamarine_shoal aquamarine_inland_tide tourmaline
+97,floater,none,,floater aquamarine_santa_maria inkspots
+98,pair,wide,0,aquamarine_shoal zoned aquamarine_rain_flutes aquamarine_muscovite
+99,solitaire,medium,2,aquamarine_lagoon aquamarine_mantle aquamarine_rain_flutes tourmaline
+100,solitaire,wide,2,aquamarine_lagoon enhydro aquamarine_muscovite
+101,traverse,medium,1,aquamarine_shoal aquamarine_mantle aquamarine_muscovite tourmaline
+102,solitaire,wide,0,aquamarine_shoal
+103,fan,wide,0,aquamarine_shoal
+104,fan,medium,1,aquamarine_shoal aquamarine_inland_tide irid aquamarine_muscovite tourmaline
+105,fan,wide,0,aquamarine_shoal enhydro aquamarine_rain_flutes
+106,floater,none,,floater aquamarine_glacier aquamarine_inland_tide
+107,traverse,wide,0,aquamarine_santa_maria rutile aquamarine_rain_flutes aquamarine_muscovite
+108,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+109,bank,wide,0,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+110,tidal_well,compact,2,aquamarine_tidal_well aquamarine_shoal tourmaline
+111,traverse,medium,0,aquamarine_lagoon inkspots tourmaline
+112,solitaire,medium,2,aquamarine_santa_maria aquamarine_inland_tide aquamarine_rain_flutes irid aquamarine_muscovite
+113,solitaire,medium,1,aquamarine_shoal inkspots aquamarine_rain_flutes
+114,bank,wide,2,aquamarine_santa_maria rutile
+115,fan,medium,0,aquamarine_glacier aquamarine_muscovite
+116,bank,compact,1,aquamarine_shoal
+117,traverse,compact,0,aquamarine_shoal inkspots
+118,pair,wide,0,aquamarine_shoal inkspots aquamarine_rain_flutes aquamarine_muscovite
+119,solitaire,compact,1,aquamarine_glacier aquamarine_mantle
+120,solitaire,medium,2,aquamarine_shoal phantom
+121,tidal_well,wide,1,aquamarine_tidal_well aquamarine_lagoon aquamarine_rain_flutes tourmaline
+122,pair,wide,1,aquamarine_lagoon tourmaline
+123,bank,medium,2,aquamarine_lagoon aquamarine_mantle
+124,fan,wide,2,aquamarine_lagoon rutile zoned
+125,pair,compact,0,aquamarine_shoal aquamarine_muscovite
+126,solitaire,wide,0,aquamarine_lagoon aquamarine_rain_flutes
+127,traverse,compact,1,aquamarine_shoal enhydro
+128,traverse,medium,2,aquamarine_lagoon irid
+129,fan,medium,2,aquamarine_santa_maria iris_veil
+130,solitaire,wide,2,aquamarine_glacier aquamarine_rain_flutes
+131,bank,compact,1,aquamarine_lagoon aquamarine_copper_current irid tourmaline
+132,pair,medium,2,aquamarine_shoal enhydro
+133,pair,compact,1,aquamarine_shoal aquamarine_muscovite tourmaline
+134,solitaire,compact,2,aquamarine_lagoon aquamarine_copper_current
+135,pair,medium,0,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+136,pair,medium,0,aquamarine_glacier aquamarine_inland_tide tourmaline
+137,solitaire,medium,0,aquamarine_shoal rutile zoned
+138,solitaire,wide,2,aquamarine_glacier iris_veil aquamarine_muscovite
+139,tidal_well,medium,2,aquamarine_tidal_well aquamarine_lagoon
+140,traverse,compact,1,aquamarine_shoal
+141,tidal_well,compact,0,aquamarine_tidal_well aquamarine_santa_maria
+142,fan,wide,1,aquamarine_santa_maria phantom aquamarine_rain_flutes tourmaline
+143,traverse,wide,0,aquamarine_shoal rutile aquamarine_muscovite
+144,table,compact,0,atypical aquamarine_lagoon
+145,pair,wide,1,aquamarine_shoal phantom zoned aquamarine_muscovite
+146,pair,compact,2,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+147,traverse,medium,0,aquamarine_lagoon iris_veil aquamarine_muscovite
+148,solitaire,wide,2,aquamarine_lagoon tourmaline
+149,solitaire,medium,2,aquamarine_shoal phantom tourmaline
+150,fan,wide,0,aquamarine_lagoon inkspots aquamarine_rain_flutes
+151,fan,wide,1,aquamarine_shoal inkspots
+152,fan,medium,0,aquamarine_shoal phantom tourmaline
+153,pair,medium,1,aquamarine_glacier rutile
+154,table,medium,1,atypical aquamarine_lagoon aquamarine_muscovite
+155,floater,none,,floater aquamarine_lagoon rutile
+156,bank,wide,0,aquamarine_shoal phantom tourmaline
+157,pair,wide,2,aquamarine_shoal aquamarine_inland_tide
+158,solitaire,medium,2,aquamarine_glacier irid tourmaline
+159,pair,wide,0,aquamarine_glacier aquamarine_mantle aquamarine_rain_flutes tourmaline
+160,bank,compact,0,aquamarine_shoal aquamarine_copper_current tourmaline
+161,bank,compact,2,aquamarine_shoal aquamarine_rain_flutes tourmaline
+162,bank,wide,1,aquamarine_shoal
+163,fan,wide,2,aquamarine_glacier rutile aquamarine_rain_flutes
+164,floater,none,,floater aquamarine_santa_maria aquamarine_inland_tide
+165,bank,wide,0,aquamarine_glacier enhydro zoned irid
+166,table,compact,0,atypical aquamarine_shoal aquamarine_rain_flutes
+167,solitaire,wide,1,aquamarine_shoal aquamarine_muscovite
+168,pair,wide,1,aquamarine_lagoon aquamarine_copper_current zoned
+169,solitaire,medium,0,aquamarine_santa_maria aquamarine_mantle
+170,fan,wide,0,aquamarine_shoal inkspots
+171,solitaire,wide,1,aquamarine_glacier phantom
+172,pair,compact,0,aquamarine_shoal
+173,table,medium,2,atypical aquamarine_lagoon tourmaline
+174,fan,compact,0,aquamarine_glacier
+175,bank,compact,0,aquamarine_glacier enhydro aquamarine_muscovite
+176,solitaire,medium,2,aquamarine_lagoon aquamarine_inland_tide aquamarine_muscovite
+177,floater,none,,floater aquamarine_glacier iris_veil zoned
+178,traverse,medium,1,aquamarine_shoal aquamarine_copper_current
+179,solitaire,compact,0,aquamarine_lagoon inkspots
+180,tidal_well,wide,0,aquamarine_tidal_well aquamarine_shoal
+181,solitaire,medium,2,aquamarine_shoal rutile
+182,fan,wide,2,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+183,tidal_well,compact,1,aquamarine_tidal_well aquamarine_shoal
+184,traverse,wide,1,aquamarine_glacier enhydro zoned
+185,table,wide,1,atypical aquamarine_glacier zoned
+186,traverse,medium,1,aquamarine_glacier rutile
+187,solitaire,wide,1,aquamarine_santa_maria irid aquamarine_muscovite
+188,traverse,medium,1,aquamarine_glacier rutile tourmaline
+189,table,wide,2,atypical aquamarine_santa_maria aquamarine_rain_flutes
+190,solitaire,wide,2,aquamarine_shoal zoned tourmaline
+191,floater,none,,floater aquamarine_shoal phantom
+192,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+193,solitaire,wide,1,aquamarine_glacier phantom
+194,fan,wide,2,aquamarine_shoal enhydro
+195,bank,wide,2,aquamarine_shoal aquamarine_rain_flutes
+196,fan,wide,0,aquamarine_santa_maria tourmaline
+197,pair,medium,1,aquamarine_santa_maria aquamarine_copper_current zoned irid
+198,traverse,wide,0,aquamarine_shoal rutile aquamarine_muscovite
+199,traverse,compact,2,aquamarine_shoal aquamarine_mantle irid
+200,fan,wide,1,aquamarine_shoal aquamarine_inland_tide tourmaline
+201,solitaire,wide,0,aquamarine_shoal aquamarine_inland_tide aquamarine_rain_flutes
+202,bank,compact,1,aquamarine_glacier
+203,fan,wide,1,aquamarine_lagoon aquamarine_mantle tourmaline
+204,bank,wide,2,aquamarine_lagoon
+205,traverse,medium,2,aquamarine_shoal enhydro aquamarine_muscovite tourmaline
+206,solitaire,wide,1,aquamarine_shoal
+207,tidal_well,compact,2,aquamarine_tidal_well aquamarine_shoal zoned tourmaline
+208,pair,medium,2,aquamarine_lagoon iris_veil zoned aquamarine_muscovite
+209,fan,wide,1,aquamarine_santa_maria phantom aquamarine_rain_flutes
+210,tidal_well,compact,2,aquamarine_tidal_well aquamarine_shoal
+211,fan,wide,2,aquamarine_lagoon inkspots tourmaline
+212,solitaire,medium,2,aquamarine_santa_maria aquamarine_inland_tide
+213,solitaire,wide,1,aquamarine_glacier enhydro zoned aquamarine_muscovite
+214,pair,medium,2,aquamarine_santa_maria iris_veil
+215,solitaire,medium,2,aquamarine_shoal aquamarine_muscovite
+216,fan,medium,0,aquamarine_shoal rutile zoned tourmaline
+217,fan,wide,2,aquamarine_santa_maria phantom
+218,floater,none,,floater aquamarine_shoal aquamarine_mantle
+219,floater,none,,floater aquamarine_lagoon
+220,pair,wide,0,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+221,floater,none,,floater aquamarine_glacier inkspots
+222,floater,none,,floater aquamarine_shoal
+223,table,wide,1,atypical aquamarine_shoal aquamarine_muscovite
+224,fan,wide,2,aquamarine_lagoon aquamarine_copper_current
+225,pair,wide,1,aquamarine_lagoon aquamarine_inland_tide aquamarine_rain_flutes
+226,solitaire,wide,1,aquamarine_lagoon
+227,fan,medium,1,aquamarine_shoal rutile
+228,pair,medium,0,aquamarine_shoal aquamarine_mantle tourmaline
+229,bank,medium,0,aquamarine_glacier aquamarine_mantle aquamarine_muscovite
+230,floater,none,,floater aquamarine_glacier aquamarine_mantle
+231,pair,compact,2,aquamarine_lagoon aquamarine_mantle aquamarine_muscovite
+232,bank,medium,1,aquamarine_shoal enhydro
+233,solitaire,wide,1,aquamarine_glacier enhydro
+234,solitaire,medium,0,aquamarine_santa_maria zoned
+235,traverse,wide,2,aquamarine_shoal aquamarine_mantle zoned aquamarine_muscovite tourmaline
+236,fan,wide,1,aquamarine_shoal iris_veil aquamarine_muscovite
+237,fan,wide,0,aquamarine_lagoon aquamarine_inland_tide
+238,solitaire,medium,1,aquamarine_shoal aquamarine_copper_current tourmaline
+239,floater,none,,floater aquamarine_lagoon enhydro
+240,fan,wide,2,aquamarine_santa_maria aquamarine_copper_current
+241,tidal_well,compact,1,aquamarine_tidal_well aquamarine_shoal aquamarine_muscovite
+242,pair,wide,0,aquamarine_shoal aquamarine_rain_flutes irid
+243,solitaire,medium,1,aquamarine_glacier
+244,fan,medium,0,aquamarine_lagoon aquamarine_mantle zoned
+245,pair,wide,2,aquamarine_shoal enhydro tourmaline
+246,table,compact,1,atypical aquamarine_shoal zoned
+247,bank,wide,2,aquamarine_lagoon aquamarine_muscovite
+248,solitaire,medium,0,aquamarine_shoal
+249,traverse,compact,1,aquamarine_lagoon aquamarine_inland_tide aquamarine_rain_flutes
+250,table,medium,0,atypical aquamarine_glacier aquamarine_rain_flutes aquamarine_muscovite
+251,solitaire,wide,1,aquamarine_lagoon inkspots tourmaline
+252,bank,compact,2,aquamarine_shoal rutile
+253,tidal_well,medium,0,aquamarine_tidal_well aquamarine_shoal zoned
+254,solitaire,medium,2,aquamarine_lagoon phantom
+255,pair,wide,0,aquamarine_santa_maria zoned
+256,pair,compact,0,aquamarine_santa_maria rutile tourmaline
+257,traverse,compact,0,aquamarine_shoal aquamarine_inland_tide aquamarine_rain_flutes tourmaline
+258,fan,medium,1,aquamarine_lagoon rutile zoned aquamarine_muscovite
+259,pair,compact,0,aquamarine_shoal inkspots tourmaline
+260,solitaire,medium,1,aquamarine_santa_maria
+261,solitaire,medium,2,aquamarine_shoal enhydro aquamarine_muscovite
+262,traverse,medium,0,aquamarine_shoal aquamarine_muscovite
+263,floater,none,,floater aquamarine_glacier aquamarine_inland_tide
+264,traverse,compact,2,aquamarine_santa_maria enhydro
+265,fan,medium,0,aquamarine_shoal aquamarine_mantle
+266,table,wide,2,atypical aquamarine_lagoon zoned
+267,solitaire,compact,0,aquamarine_shoal rutile tourmaline
+268,traverse,wide,0,aquamarine_lagoon inkspots aquamarine_muscovite
+269,bank,medium,0,aquamarine_santa_maria phantom zoned aquamarine_muscovite
+270,traverse,medium,2,aquamarine_santa_maria rutile
+271,floater,none,,floater aquamarine_glacier iris_veil
+272,traverse,compact,2,aquamarine_shoal aquamarine_inland_tide
+273,solitaire,medium,0,aquamarine_shoal aquamarine_copper_current
+274,traverse,wide,0,aquamarine_lagoon rutile aquamarine_rain_flutes
+275,pair,medium,2,aquamarine_glacier enhydro
+276,floater,none,,floater aquamarine_shoal aquamarine_rain_flutes
+277,solitaire,medium,0,aquamarine_shoal enhydro aquamarine_rain_flutes
+278,floater,none,,floater aquamarine_santa_maria aquamarine_mantle
+279,traverse,wide,0,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+280,pair,medium,1,aquamarine_lagoon enhydro aquamarine_rain_flutes
+281,fan,medium,2,aquamarine_shoal phantom tourmaline
+282,bank,medium,1,aquamarine_glacier enhydro
+283,bank,compact,1,aquamarine_shoal aquamarine_mantle tourmaline
+284,bank,medium,1,aquamarine_glacier aquamarine_mantle
+285,fan,medium,2,aquamarine_shoal aquamarine_mantle
+286,pair,wide,0,aquamarine_santa_maria aquamarine_inland_tide aquamarine_muscovite
+287,bank,wide,0,aquamarine_glacier zoned aquamarine_rain_flutes aquamarine_muscovite
+288,solitaire,compact,1,aquamarine_santa_maria tourmaline
+289,pair,wide,0,aquamarine_santa_maria aquamarine_copper_current aquamarine_rain_flutes
+290,traverse,wide,1,aquamarine_glacier enhydro aquamarine_muscovite
+291,traverse,wide,0,aquamarine_shoal enhydro
+292,bank,wide,2,aquamarine_santa_maria aquamarine_inland_tide tourmaline
+293,floater,none,,floater aquamarine_shoal phantom
+294,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+295,bank,medium,0,aquamarine_santa_maria rutile zoned aquamarine_rain_flutes
+296,traverse,wide,0,aquamarine_lagoon inkspots
+297,table,wide,0,atypical aquamarine_shoal aquamarine_muscovite
+298,tidal_well,wide,2,aquamarine_tidal_well aquamarine_shoal
+299,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+300,fan,wide,2,aquamarine_glacier rutile
+301,pair,wide,0,aquamarine_shoal enhydro
+302,traverse,compact,0,aquamarine_lagoon rutile
+303,pair,compact,2,aquamarine_shoal enhydro
+304,bank,wide,2,aquamarine_lagoon aquamarine_rain_flutes
+305,pair,wide,2,aquamarine_shoal phantom
+306,solitaire,medium,1,aquamarine_lagoon iris_veil
+307,pair,compact,1,aquamarine_glacier aquamarine_mantle
+308,floater,none,,floater aquamarine_glacier phantom
+309,floater,none,,floater aquamarine_santa_maria iris_veil
+310,solitaire,wide,2,aquamarine_glacier aquamarine_mantle zoned aquamarine_muscovite tourmaline
+311,traverse,medium,2,aquamarine_glacier enhydro zoned aquamarine_muscovite
+312,pair,medium,0,aquamarine_glacier phantom aquamarine_muscovite tourmaline
+313,pair,medium,0,aquamarine_lagoon phantom aquamarine_muscovite tourmaline
+314,traverse,wide,2,aquamarine_shoal enhydro
+315,fan,wide,2,aquamarine_shoal phantom
+316,traverse,compact,1,aquamarine_shoal aquamarine_copper_current tourmaline
+317,solitaire,medium,1,aquamarine_glacier phantom aquamarine_rain_flutes irid aquamarine_muscovite
+318,solitaire,medium,2,aquamarine_shoal phantom
+319,solitaire,wide,1,aquamarine_shoal
+320,traverse,medium,2,aquamarine_lagoon aquamarine_muscovite
+321,solitaire,medium,1,aquamarine_shoal inkspots tourmaline
+322,table,compact,1,atypical aquamarine_shoal
+323,bank,medium,1,aquamarine_santa_maria phantom aquamarine_rain_flutes
+324,bank,medium,1,aquamarine_shoal phantom
+325,tidal_well,wide,2,aquamarine_tidal_well aquamarine_santa_maria aquamarine_rain_flutes
+326,fan,medium,2,aquamarine_glacier aquamarine_muscovite
+327,bank,wide,1,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+328,solitaire,wide,0,aquamarine_glacier rutile aquamarine_muscovite
+329,pair,medium,1,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+330,solitaire,medium,2,aquamarine_lagoon zoned tourmaline
+331,table,wide,0,atypical aquamarine_shoal aquamarine_muscovite
+332,fan,medium,2,aquamarine_santa_maria inkspots
+333,solitaire,wide,0,aquamarine_glacier aquamarine_inland_tide
+334,fan,medium,2,aquamarine_shoal aquamarine_muscovite
+335,table,wide,2,atypical aquamarine_lagoon
+336,pair,wide,2,aquamarine_lagoon inkspots irid aquamarine_muscovite
+337,bank,medium,0,aquamarine_shoal phantom
+338,solitaire,medium,2,aquamarine_lagoon aquamarine_inland_tide tourmaline
+339,traverse,wide,0,aquamarine_shoal aquamarine_mantle
+340,floater,none,,floater aquamarine_glacier aquamarine_mantle
+341,solitaire,compact,1,aquamarine_glacier aquamarine_copper_current
+342,bank,compact,1,aquamarine_glacier rutile tourmaline
+343,solitaire,wide,1,aquamarine_glacier enhydro zoned
+344,pair,medium,0,aquamarine_santa_maria
+345,solitaire,medium,2,aquamarine_shoal aquamarine_inland_tide
+346,fan,wide,0,aquamarine_shoal aquamarine_mantle zoned tourmaline
+347,solitaire,medium,0,aquamarine_lagoon enhydro
+348,bank,compact,1,aquamarine_santa_maria
+349,solitaire,wide,1,aquamarine_lagoon
+350,tidal_well,wide,0,aquamarine_tidal_well aquamarine_lagoon tourmaline
+351,solitaire,compact,1,aquamarine_santa_maria rutile zoned tourmaline
+352,solitaire,wide,1,aquamarine_shoal rutile
+353,solitaire,medium,0,aquamarine_shoal iris_veil
+354,solitaire,medium,1,aquamarine_santa_maria aquamarine_inland_tide aquamarine_muscovite
+355,traverse,compact,1,aquamarine_lagoon enhydro
+356,table,medium,1,atypical aquamarine_glacier tourmaline
+357,table,compact,1,atypical aquamarine_glacier zoned aquamarine_rain_flutes aquamarine_muscovite
+358,solitaire,wide,2,aquamarine_glacier aquamarine_mantle aquamarine_muscovite
+359,floater,none,,floater aquamarine_shoal inkspots zoned
+360,pair,medium,1,aquamarine_shoal aquamarine_copper_current tourmaline
+361,solitaire,medium,2,aquamarine_santa_maria aquamarine_copper_current
+362,floater,none,,floater aquamarine_shoal enhydro
+363,floater,none,,floater aquamarine_shoal phantom
+364,table,medium,1,atypical aquamarine_santa_maria
+365,solitaire,wide,1,aquamarine_santa_maria aquamarine_muscovite
+366,floater,none,,floater aquamarine_shoal rutile aquamarine_rain_flutes
+367,fan,wide,1,aquamarine_glacier aquamarine_rain_flutes
+368,solitaire,wide,2,aquamarine_santa_maria tourmaline
+369,tidal_well,wide,0,aquamarine_tidal_well aquamarine_santa_maria
+370,fan,wide,0,aquamarine_santa_maria phantom aquamarine_rain_flutes tourmaline
+371,bank,wide,1,aquamarine_lagoon phantom aquamarine_muscovite
+372,bank,wide,1,aquamarine_shoal aquamarine_mantle irid tourmaline
+373,bank,wide,2,aquamarine_shoal aquamarine_mantle
+374,solitaire,wide,0,aquamarine_glacier aquamarine_inland_tide
+375,floater,none,,floater aquamarine_glacier phantom
+376,solitaire,wide,0,aquamarine_lagoon tourmaline
+377,traverse,medium,2,aquamarine_glacier aquamarine_inland_tide
+378,solitaire,wide,1,aquamarine_lagoon phantom aquamarine_rain_flutes
+379,traverse,medium,0,aquamarine_shoal tourmaline
+380,pair,wide,1,aquamarine_santa_maria iris_veil zoned aquamarine_muscovite
+381,fan,compact,1,aquamarine_shoal rutile aquamarine_muscovite tourmaline
+382,pair,medium,2,aquamarine_shoal zoned
+383,pair,wide,0,aquamarine_shoal enhydro aquamarine_muscovite tourmaline
+384,solitaire,wide,2,aquamarine_shoal iris_veil aquamarine_rain_flutes
+385,pair,wide,1,aquamarine_shoal zoned
+386,bank,medium,2,aquamarine_shoal
+387,fan,wide,2,aquamarine_glacier
+388,traverse,medium,1,aquamarine_shoal phantom
+389,pair,medium,0,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+390,floater,none,,floater aquamarine_santa_maria aquamarine_mantle zoned
+391,traverse,wide,0,aquamarine_lagoon inkspots
+392,traverse,wide,1,aquamarine_lagoon
+393,bank,wide,1,aquamarine_santa_maria aquamarine_mantle zoned aquamarine_rain_flutes aquamarine_muscovite
+394,table,wide,1,atypical aquamarine_shoal
+395,solitaire,wide,1,aquamarine_santa_maria enhydro
+396,traverse,medium,1,aquamarine_shoal iris_veil aquamarine_rain_flutes aquamarine_muscovite
+397,solitaire,medium,0,aquamarine_glacier enhydro aquamarine_muscovite tourmaline
+398,fan,wide,2,aquamarine_shoal
+399,pair,wide,0,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+400,bank,medium,1,aquamarine_shoal phantom zoned
+401,traverse,medium,0,aquamarine_shoal iris_veil
+402,pair,wide,0,aquamarine_shoal zoned
+403,table,wide,0,atypical aquamarine_glacier
+404,bank,compact,0,aquamarine_lagoon zoned
+405,fan,wide,1,aquamarine_shoal tourmaline
+406,traverse,wide,2,aquamarine_shoal phantom
+407,fan,compact,0,aquamarine_shoal
+408,bank,medium,0,aquamarine_shoal enhydro aquamarine_muscovite
+409,floater,none,,floater aquamarine_santa_maria rutile
+410,pair,medium,0,aquamarine_shoal aquamarine_copper_current
+411,fan,compact,1,aquamarine_shoal enhydro
+412,pair,compact,0,aquamarine_glacier enhydro aquamarine_muscovite
+413,fan,medium,0,aquamarine_shoal inkspots zoned
+414,solitaire,compact,2,aquamarine_santa_maria enhydro aquamarine_muscovite
+415,solitaire,compact,0,aquamarine_shoal rutile aquamarine_muscovite
+416,fan,medium,0,aquamarine_shoal aquamarine_muscovite
+417,solitaire,wide,1,aquamarine_glacier aquamarine_mantle zoned
+418,table,compact,2,atypical aquamarine_shoal aquamarine_muscovite
+419,bank,medium,1,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite tourmaline
+420,fan,wide,2,aquamarine_shoal rutile aquamarine_rain_flutes aquamarine_muscovite tourmaline
+421,solitaire,medium,0,aquamarine_shoal enhydro
+422,fan,wide,0,aquamarine_lagoon zoned
+423,pair,wide,2,aquamarine_shoal aquamarine_muscovite
+424,floater,none,,floater aquamarine_shoal phantom
+425,solitaire,medium,0,aquamarine_glacier iris_veil
+426,bank,medium,0,aquamarine_lagoon aquamarine_rain_flutes irid aquamarine_muscovite
+427,fan,compact,0,aquamarine_lagoon phantom
+428,solitaire,compact,1,aquamarine_shoal zoned
+429,bank,medium,2,aquamarine_lagoon aquamarine_copper_current tourmaline
+430,floater,none,,floater aquamarine_shoal aquamarine_copper_current aquamarine_rain_flutes
+431,floater,none,,floater aquamarine_glacier
+432,traverse,compact,0,aquamarine_lagoon aquamarine_muscovite tourmaline
+433,pair,wide,0,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+434,traverse,wide,1,aquamarine_shoal rutile aquamarine_muscovite
+435,solitaire,wide,1,aquamarine_lagoon rutile aquamarine_rain_flutes aquamarine_muscovite
+436,bank,wide,0,aquamarine_santa_maria tourmaline
+437,solitaire,medium,0,aquamarine_lagoon aquamarine_mantle aquamarine_rain_flutes
+438,tidal_well,compact,1,aquamarine_tidal_well aquamarine_shoal
+439,bank,wide,0,aquamarine_glacier aquamarine_mantle
+440,pair,wide,1,aquamarine_shoal phantom aquamarine_rain_flutes
+441,tidal_well,wide,0,aquamarine_tidal_well aquamarine_shoal
+442,table,medium,2,atypical aquamarine_santa_maria
+443,fan,medium,0,aquamarine_shoal zoned
+444,fan,medium,2,aquamarine_lagoon enhydro tourmaline
+445,floater,none,,floater aquamarine_shoal phantom
+446,floater,none,,floater aquamarine_shoal phantom
+447,bank,compact,1,aquamarine_glacier enhydro tourmaline
+448,tidal_well,wide,0,aquamarine_tidal_well aquamarine_lagoon
+449,pair,compact,2,aquamarine_shoal iris_veil zoned
+450,tidal_well,medium,0,aquamarine_tidal_well aquamarine_lagoon aquamarine_rain_flutes
+451,solitaire,wide,1,aquamarine_shoal enhydro
+452,bank,medium,1,aquamarine_lagoon phantom aquamarine_muscovite tourmaline
+453,floater,none,,floater aquamarine_santa_maria iris_veil
+454,solitaire,wide,0,aquamarine_glacier rutile aquamarine_rain_flutes tourmaline
+455,table,compact,2,atypical aquamarine_santa_maria
+456,traverse,wide,1,aquamarine_santa_maria tourmaline
+457,pair,wide,2,aquamarine_shoal enhydro tourmaline
+458,solitaire,wide,2,aquamarine_glacier phantom aquamarine_muscovite
+459,floater,none,,floater aquamarine_santa_maria aquamarine_inland_tide
+460,fan,medium,2,aquamarine_santa_maria tourmaline
+461,tidal_well,medium,2,aquamarine_tidal_well aquamarine_shoal zoned tourmaline
+462,fan,wide,0,aquamarine_lagoon
+463,traverse,medium,2,aquamarine_shoal phantom zoned tourmaline
+464,floater,none,,floater aquamarine_glacier aquamarine_inland_tide
+465,tidal_well,wide,2,aquamarine_tidal_well aquamarine_lagoon
+466,table,medium,1,atypical aquamarine_lagoon
+467,bank,compact,0,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+468,solitaire,medium,2,aquamarine_lagoon rutile
+469,bank,medium,2,aquamarine_santa_maria rutile zoned tourmaline
+470,bank,compact,2,aquamarine_shoal tourmaline
+471,fan,compact,1,aquamarine_shoal iris_veil zoned aquamarine_muscovite
+472,fan,wide,2,aquamarine_shoal enhydro tourmaline
+473,solitaire,medium,0,aquamarine_shoal phantom
+474,solitaire,wide,0,aquamarine_shoal aquamarine_inland_tide aquamarine_rain_flutes
+475,pair,wide,0,aquamarine_shoal aquamarine_mantle
+476,fan,medium,0,aquamarine_glacier aquamarine_mantle tourmaline
+477,pair,compact,1,aquamarine_glacier phantom tourmaline
+478,solitaire,medium,0,aquamarine_santa_maria zoned
+479,solitaire,compact,0,aquamarine_santa_maria iris_veil aquamarine_rain_flutes
+480,traverse,compact,2,aquamarine_shoal enhydro
+481,solitaire,wide,1,aquamarine_glacier phantom
+482,floater,none,,floater aquamarine_shoal phantom aquamarine_rain_flutes
+483,solitaire,wide,0,aquamarine_lagoon
+484,solitaire,compact,1,aquamarine_glacier inkspots aquamarine_rain_flutes
+485,fan,compact,2,aquamarine_glacier iris_veil aquamarine_muscovite
+486,solitaire,wide,0,aquamarine_lagoon aquamarine_mantle
+487,tidal_well,wide,1,aquamarine_tidal_well aquamarine_glacier
+488,traverse,medium,2,aquamarine_shoal
+489,solitaire,medium,0,aquamarine_shoal inkspots zoned aquamarine_muscovite
+490,tidal_well,wide,1,aquamarine_tidal_well aquamarine_santa_maria tourmaline
+491,pair,wide,0,aquamarine_shoal enhydro
+492,floater,none,,floater aquamarine_lagoon enhydro
+493,table,compact,0,atypical aquamarine_shoal
+494,floater,none,,floater aquamarine_shoal iris_veil
+495,floater,none,,floater aquamarine_glacier enhydro
+496,bank,compact,0,aquamarine_glacier
+497,pair,medium,2,aquamarine_shoal iris_veil
+498,table,compact,1,atypical aquamarine_shoal zoned aquamarine_muscovite
+499,solitaire,wide,2,aquamarine_santa_maria aquamarine_copper_current aquamarine_muscovite
+500,traverse,wide,1,aquamarine_glacier tourmaline
+501,solitaire,compact,2,aquamarine_lagoon
+502,solitaire,compact,2,aquamarine_lagoon inkspots tourmaline
+503,fan,medium,0,aquamarine_shoal phantom
+504,fan,wide,2,aquamarine_glacier aquamarine_rain_flutes
+505,floater,none,,floater aquamarine_shoal iris_veil
+506,traverse,wide,2,aquamarine_glacier aquamarine_copper_current
+507,floater,none,,floater aquamarine_lagoon aquamarine_copper_current
+508,floater,none,,floater aquamarine_glacier inkspots
+509,bank,wide,2,aquamarine_santa_maria aquamarine_inland_tide aquamarine_muscovite
+510,tidal_well,medium,1,aquamarine_tidal_well aquamarine_shoal
+511,fan,compact,1,aquamarine_glacier aquamarine_mantle tourmaline
+512,pair,wide,0,aquamarine_shoal aquamarine_copper_current
+513,fan,compact,2,aquamarine_santa_maria rutile aquamarine_muscovite
+514,bank,compact,0,aquamarine_shoal aquamarine_inland_tide
+515,table,wide,0,atypical aquamarine_glacier
+516,floater,none,,floater aquamarine_shoal aquamarine_rain_flutes
+517,fan,wide,0,aquamarine_glacier aquamarine_copper_current zoned aquamarine_muscovite
+518,floater,none,,floater aquamarine_lagoon enhydro
+519,solitaire,medium,1,aquamarine_shoal enhydro tourmaline
+520,traverse,compact,0,aquamarine_lagoon aquamarine_mantle zoned
+521,floater,none,,floater aquamarine_santa_maria zoned aquamarine_rain_flutes
+522,fan,medium,2,aquamarine_shoal enhydro aquamarine_rain_flutes
+523,solitaire,medium,0,aquamarine_lagoon phantom tourmaline
+524,solitaire,medium,1,aquamarine_santa_maria aquamarine_copper_current aquamarine_muscovite tourmaline
+525,fan,wide,2,aquamarine_lagoon aquamarine_muscovite
+526,pair,medium,0,aquamarine_glacier aquamarine_copper_current zoned
+527,solitaire,medium,2,aquamarine_glacier iris_veil zoned
+528,solitaire,wide,0,aquamarine_shoal irid
+529,fan,compact,2,aquamarine_santa_maria aquamarine_muscovite tourmaline
+530,table,medium,0,atypical aquamarine_lagoon aquamarine_muscovite tourmaline
+531,fan,medium,0,aquamarine_shoal tourmaline
+532,traverse,wide,2,aquamarine_glacier rutile
+533,traverse,wide,0,aquamarine_lagoon aquamarine_inland_tide
+534,solitaire,compact,0,aquamarine_santa_maria rutile
+535,floater,none,,floater aquamarine_lagoon rutile
+536,traverse,medium,1,aquamarine_lagoon phantom aquamarine_muscovite
+537,floater,none,,floater aquamarine_santa_maria phantom
+538,pair,compact,2,aquamarine_glacier
+539,floater,none,,floater aquamarine_lagoon
+540,pair,compact,2,aquamarine_lagoon aquamarine_mantle
+541,floater,none,,floater aquamarine_santa_maria
+542,table,medium,0,atypical aquamarine_shoal tourmaline
+543,tidal_well,wide,0,aquamarine_tidal_well aquamarine_lagoon aquamarine_muscovite
+544,tidal_well,compact,2,aquamarine_tidal_well aquamarine_lagoon tourmaline
+545,bank,compact,0,aquamarine_shoal enhydro aquamarine_rain_flutes aquamarine_muscovite
+546,solitaire,medium,0,aquamarine_santa_maria
+547,floater,none,,floater aquamarine_shoal iris_veil aquamarine_rain_flutes
+548,traverse,medium,1,aquamarine_shoal iris_veil
+549,traverse,wide,1,aquamarine_glacier aquamarine_muscovite
+550,pair,wide,1,aquamarine_santa_maria rutile
+551,solitaire,wide,0,aquamarine_lagoon aquamarine_copper_current aquamarine_rain_flutes aquamarine_muscovite
+552,bank,wide,1,aquamarine_shoal phantom
+553,fan,medium,2,aquamarine_shoal inkspots zoned tourmaline
+554,fan,wide,1,aquamarine_lagoon iris_veil aquamarine_muscovite
+555,floater,none,,floater aquamarine_glacier aquamarine_inland_tide aquamarine_rain_flutes
+556,floater,none,,floater aquamarine_lagoon inkspots
+557,bank,medium,2,aquamarine_glacier enhydro
+558,fan,medium,1,aquamarine_santa_maria rutile
+559,pair,compact,2,aquamarine_glacier aquamarine_copper_current aquamarine_muscovite
+560,bank,medium,0,aquamarine_santa_maria aquamarine_mantle aquamarine_rain_flutes
+561,pair,compact,0,aquamarine_shoal enhydro tourmaline
+562,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier
+563,fan,wide,2,aquamarine_shoal rutile
+564,solitaire,wide,0,aquamarine_santa_maria iris_veil zoned tourmaline
+565,solitaire,compact,2,aquamarine_shoal aquamarine_muscovite
+566,solitaire,compact,1,aquamarine_shoal aquamarine_inland_tide
+567,solitaire,wide,2,aquamarine_lagoon aquamarine_rain_flutes aquamarine_muscovite
+568,traverse,medium,0,aquamarine_shoal aquamarine_mantle aquamarine_rain_flutes
+569,solitaire,wide,0,aquamarine_lagoon zoned
+570,solitaire,medium,1,aquamarine_santa_maria aquamarine_mantle aquamarine_rain_flutes aquamarine_muscovite
+571,fan,medium,2,aquamarine_glacier aquamarine_inland_tide aquamarine_rain_flutes aquamarine_muscovite tourmaline
+572,bank,compact,1,aquamarine_shoal enhydro
+573,traverse,wide,2,aquamarine_lagoon iris_veil
+574,pair,medium,2,aquamarine_lagoon aquamarine_copper_current aquamarine_rain_flutes
+575,fan,medium,0,aquamarine_santa_maria rutile zoned
+576,traverse,compact,0,aquamarine_shoal
+577,pair,wide,1,aquamarine_glacier inkspots
+578,solitaire,wide,2,aquamarine_shoal iris_veil tourmaline
+579,traverse,wide,0,aquamarine_lagoon zoned
+580,table,compact,1,atypical aquamarine_shoal zoned aquamarine_muscovite tourmaline
+581,solitaire,medium,1,aquamarine_shoal rutile zoned tourmaline
+582,solitaire,medium,0,aquamarine_lagoon enhydro zoned aquamarine_rain_flutes
+583,tidal_well,medium,1,aquamarine_tidal_well aquamarine_glacier aquamarine_rain_flutes
+584,traverse,medium,2,aquamarine_lagoon phantom
+585,floater,none,,floater aquamarine_glacier aquamarine_mantle
+586,traverse,wide,1,aquamarine_lagoon
+587,pair,wide,2,aquamarine_lagoon aquamarine_muscovite tourmaline
+588,solitaire,medium,0,aquamarine_glacier enhydro zoned tourmaline
+589,solitaire,compact,2,aquamarine_shoal inkspots
+590,traverse,compact,1,aquamarine_shoal inkspots
+591,tidal_well,wide,1,aquamarine_tidal_well aquamarine_shoal aquamarine_rain_flutes tourmaline
+592,solitaire,medium,0,aquamarine_shoal rutile aquamarine_muscovite tourmaline
+593,floater,none,,floater aquamarine_shoal aquamarine_mantle
+594,table,compact,1,atypical aquamarine_shoal zoned tourmaline
+595,bank,wide,1,aquamarine_shoal rutile aquamarine_muscovite tourmaline
+596,floater,none,,floater aquamarine_lagoon zoned
+597,pair,wide,2,aquamarine_shoal aquamarine_muscovite
+598,floater,none,,floater aquamarine_santa_maria
+599,traverse,wide,0,aquamarine_santa_maria phantom aquamarine_rain_flutes
+600,solitaire,medium,0,aquamarine_shoal tourmaline
+601,bank,compact,2,aquamarine_lagoon iris_veil zoned
+602,fan,medium,1,aquamarine_lagoon zoned tourmaline
+603,solitaire,medium,0,aquamarine_shoal aquamarine_rain_flutes
+604,fan,wide,1,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+605,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+606,traverse,medium,0,aquamarine_glacier aquamarine_rain_flutes
+607,pair,wide,2,aquamarine_santa_maria aquamarine_rain_flutes
+608,traverse,wide,2,aquamarine_lagoon inkspots
+609,pair,wide,0,aquamarine_shoal iris_veil tourmaline
+610,fan,medium,1,aquamarine_lagoon aquamarine_muscovite
+611,fan,wide,2,aquamarine_glacier phantom tourmaline
+612,tidal_well,wide,1,aquamarine_tidal_well aquamarine_lagoon
+613,bank,medium,1,aquamarine_santa_maria
+614,tidal_well,medium,0,aquamarine_tidal_well aquamarine_glacier
+615,traverse,medium,2,aquamarine_lagoon enhydro aquamarine_muscovite
+616,pair,medium,0,aquamarine_shoal
+617,bank,wide,1,aquamarine_lagoon phantom
+618,tidal_well,medium,1,aquamarine_tidal_well aquamarine_glacier aquamarine_rain_flutes
+619,bank,medium,2,aquamarine_shoal inkspots aquamarine_muscovite
+620,solitaire,wide,1,aquamarine_shoal
+621,floater,none,,floater aquamarine_shoal rutile zoned
+622,fan,compact,0,aquamarine_lagoon iris_veil aquamarine_muscovite
+623,floater,none,,floater aquamarine_lagoon aquamarine_inland_tide
+624,solitaire,medium,1,aquamarine_shoal aquamarine_mantle
+625,solitaire,medium,0,aquamarine_santa_maria aquamarine_rain_flutes aquamarine_muscovite
+626,traverse,wide,2,aquamarine_glacier zoned
+627,solitaire,medium,0,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite tourmaline
+628,tidal_well,medium,1,aquamarine_tidal_well aquamarine_shoal
+629,pair,medium,1,aquamarine_lagoon phantom zoned aquamarine_rain_flutes irid
+630,floater,none,,floater aquamarine_shoal rutile
+631,floater,none,,floater aquamarine_lagoon phantom
+632,bank,compact,0,aquamarine_shoal inkspots
+633,pair,medium,1,aquamarine_glacier inkspots aquamarine_rain_flutes aquamarine_muscovite tourmaline
+634,traverse,wide,0,aquamarine_santa_maria
+635,pair,wide,2,aquamarine_santa_maria enhydro zoned irid
+636,bank,wide,1,aquamarine_shoal phantom
+637,tidal_well,wide,1,aquamarine_tidal_well aquamarine_santa_maria
+638,floater,none,,floater aquamarine_shoal
+639,pair,medium,2,aquamarine_shoal phantom
+640,floater,none,,floater aquamarine_shoal
+641,solitaire,compact,1,aquamarine_shoal iris_veil aquamarine_muscovite tourmaline
+642,traverse,wide,2,aquamarine_shoal inkspots zoned
+643,traverse,medium,1,aquamarine_lagoon zoned tourmaline
+644,solitaire,medium,1,aquamarine_shoal rutile tourmaline
+645,bank,medium,0,aquamarine_glacier aquamarine_rain_flutes tourmaline
+646,fan,wide,1,aquamarine_glacier rutile
+647,floater,none,,floater aquamarine_shoal aquamarine_copper_current zoned
+648,solitaire,wide,1,aquamarine_shoal aquamarine_mantle irid
+649,floater,none,,floater aquamarine_santa_maria phantom aquamarine_rain_flutes
+650,bank,compact,2,aquamarine_shoal enhydro zoned
+651,table,medium,1,atypical aquamarine_shoal zoned
+652,table,medium,1,atypical aquamarine_shoal
+653,table,medium,0,atypical aquamarine_santa_maria tourmaline
+654,floater,none,,floater aquamarine_santa_maria aquamarine_mantle
+655,solitaire,medium,0,aquamarine_glacier aquamarine_muscovite
+656,solitaire,wide,0,aquamarine_glacier phantom
+657,solitaire,compact,1,aquamarine_lagoon rutile aquamarine_rain_flutes aquamarine_muscovite
+658,floater,none,,floater aquamarine_glacier phantom
+659,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier zoned
+660,bank,compact,0,aquamarine_lagoon rutile irid
+661,pair,wide,0,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite tourmaline
+662,pair,medium,0,aquamarine_santa_maria aquamarine_inland_tide aquamarine_rain_flutes tourmaline
+663,pair,wide,1,aquamarine_shoal rutile aquamarine_muscovite
+664,pair,compact,1,aquamarine_lagoon tourmaline
+665,pair,wide,1,aquamarine_glacier aquamarine_mantle aquamarine_rain_flutes irid tourmaline
+666,traverse,medium,0,aquamarine_glacier aquamarine_inland_tide
+667,fan,medium,0,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+668,fan,medium,2,aquamarine_lagoon iris_veil aquamarine_muscovite
+669,traverse,compact,2,aquamarine_shoal inkspots aquamarine_muscovite
+670,fan,compact,1,aquamarine_glacier rutile
+671,pair,wide,2,aquamarine_glacier enhydro irid
+672,solitaire,wide,2,aquamarine_shoal phantom
+673,bank,wide,0,aquamarine_santa_maria inkspots
+674,bank,wide,0,aquamarine_santa_maria tourmaline
+675,solitaire,wide,0,aquamarine_lagoon iris_veil
+676,tidal_well,wide,0,aquamarine_tidal_well aquamarine_shoal aquamarine_muscovite
+677,solitaire,medium,2,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+678,solitaire,wide,0,aquamarine_santa_maria aquamarine_mantle zoned
+679,traverse,compact,2,aquamarine_glacier zoned
+680,table,medium,2,atypical aquamarine_shoal aquamarine_muscovite
+681,fan,medium,0,aquamarine_lagoon phantom tourmaline
+682,solitaire,wide,1,aquamarine_shoal aquamarine_muscovite
+683,pair,wide,0,aquamarine_glacier rutile
+684,table,wide,2,atypical aquamarine_glacier
+685,floater,none,,floater aquamarine_glacier rutile aquamarine_rain_flutes
+686,traverse,medium,0,aquamarine_glacier aquamarine_mantle zoned aquamarine_muscovite
+687,tidal_well,compact,1,aquamarine_tidal_well aquamarine_glacier
+688,solitaire,wide,0,aquamarine_lagoon phantom
+689,traverse,medium,0,aquamarine_lagoon rutile
+690,solitaire,wide,2,aquamarine_glacier iris_veil aquamarine_muscovite
+691,solitaire,wide,0,aquamarine_glacier aquamarine_muscovite
+692,solitaire,compact,1,aquamarine_santa_maria
+693,solitaire,wide,2,aquamarine_shoal enhydro aquamarine_muscovite
+694,bank,wide,0,aquamarine_shoal inkspots zoned aquamarine_rain_flutes irid
+695,pair,medium,2,aquamarine_lagoon aquamarine_copper_current zoned
+696,solitaire,compact,2,aquamarine_glacier phantom
+697,pair,medium,1,aquamarine_shoal iris_veil
+698,solitaire,medium,0,aquamarine_glacier phantom aquamarine_muscovite
+699,floater,none,,floater aquamarine_lagoon aquamarine_copper_current
+700,traverse,wide,0,aquamarine_shoal iris_veil aquamarine_muscovite tourmaline
+701,bank,medium,1,aquamarine_shoal phantom aquamarine_muscovite
+702,tidal_well,wide,0,aquamarine_tidal_well aquamarine_shoal
+703,tidal_well,compact,2,aquamarine_tidal_well aquamarine_shoal zoned
+704,traverse,compact,0,aquamarine_glacier phantom tourmaline
+705,floater,none,,floater aquamarine_santa_maria iris_veil
+706,solitaire,compact,1,aquamarine_shoal
+707,floater,none,,floater aquamarine_santa_maria aquamarine_copper_current
+708,table,medium,2,atypical aquamarine_glacier tourmaline
+709,traverse,wide,2,aquamarine_shoal aquamarine_mantle aquamarine_rain_flutes aquamarine_muscovite
+710,traverse,medium,2,aquamarine_shoal
+711,traverse,compact,2,aquamarine_lagoon aquamarine_inland_tide tourmaline
+712,floater,none,,floater aquamarine_shoal inkspots
+713,fan,wide,2,aquamarine_shoal enhydro
+714,pair,medium,0,aquamarine_shoal aquamarine_copper_current aquamarine_rain_flutes
+715,fan,medium,0,aquamarine_glacier rutile zoned aquamarine_muscovite
+716,solitaire,medium,0,aquamarine_shoal aquamarine_inland_tide
+717,tidal_well,medium,2,aquamarine_tidal_well aquamarine_shoal
+718,floater,none,,floater aquamarine_shoal
+719,floater,none,,floater aquamarine_shoal iris_veil zoned
+720,floater,none,,floater aquamarine_shoal zoned
+721,solitaire,medium,0,aquamarine_santa_maria phantom aquamarine_muscovite tourmaline
+722,traverse,wide,2,aquamarine_glacier aquamarine_inland_tide aquamarine_rain_flutes aquamarine_muscovite
+723,floater,none,,floater aquamarine_santa_maria aquamarine_copper_current aquamarine_rain_flutes
+724,fan,compact,1,aquamarine_santa_maria rutile aquamarine_rain_flutes
+725,solitaire,compact,0,aquamarine_shoal
+726,floater,none,,floater aquamarine_glacier
+727,bank,wide,2,aquamarine_shoal aquamarine_mantle
+728,fan,wide,0,aquamarine_shoal enhydro
+729,solitaire,medium,0,aquamarine_shoal aquamarine_copper_current
+730,bank,wide,1,aquamarine_shoal zoned aquamarine_rain_flutes
+731,solitaire,medium,2,aquamarine_glacier iris_veil
+732,pair,wide,0,aquamarine_lagoon enhydro
+733,table,wide,0,atypical aquamarine_glacier
+734,solitaire,wide,2,aquamarine_santa_maria aquamarine_muscovite tourmaline
+735,traverse,wide,0,aquamarine_shoal
+736,tidal_well,medium,2,aquamarine_tidal_well aquamarine_santa_maria zoned
+737,pair,wide,0,aquamarine_lagoon
+738,solitaire,wide,1,aquamarine_glacier aquamarine_muscovite
+739,bank,wide,0,aquamarine_shoal aquamarine_copper_current
+740,traverse,compact,0,aquamarine_shoal aquamarine_muscovite
+741,bank,wide,1,aquamarine_shoal phantom aquamarine_muscovite tourmaline
+742,table,medium,2,atypical aquamarine_santa_maria aquamarine_muscovite tourmaline
+743,table,wide,0,atypical aquamarine_shoal zoned aquamarine_rain_flutes
+744,tidal_well,wide,0,aquamarine_tidal_well aquamarine_lagoon
+745,solitaire,wide,1,aquamarine_lagoon aquamarine_mantle zoned
+746,bank,compact,1,aquamarine_shoal
+747,floater,none,,floater aquamarine_glacier phantom
+748,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier
+749,bank,compact,0,aquamarine_shoal inkspots
+750,pair,compact,2,aquamarine_shoal aquamarine_inland_tide
+751,solitaire,compact,1,aquamarine_santa_maria
+752,pair,wide,0,aquamarine_shoal inkspots
+753,traverse,wide,1,aquamarine_santa_maria
+754,pair,medium,2,aquamarine_santa_maria inkspots
+755,floater,none,,floater aquamarine_lagoon
+756,fan,wide,0,aquamarine_glacier phantom aquamarine_rain_flutes
+757,pair,medium,1,aquamarine_shoal irid tourmaline
+758,solitaire,compact,2,aquamarine_shoal enhydro
+759,table,medium,1,atypical aquamarine_glacier zoned aquamarine_rain_flutes tourmaline
+760,solitaire,medium,2,aquamarine_lagoon aquamarine_inland_tide aquamarine_muscovite tourmaline
+761,solitaire,medium,2,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+762,solitaire,medium,1,aquamarine_lagoon phantom tourmaline
+763,solitaire,medium,2,aquamarine_glacier rutile zoned
+764,fan,medium,2,aquamarine_glacier iris_veil
+765,solitaire,compact,2,aquamarine_shoal aquamarine_muscovite
+766,fan,wide,2,aquamarine_santa_maria iris_veil
+767,fan,wide,0,aquamarine_shoal aquamarine_rain_flutes aquamarine_muscovite
+768,pair,compact,2,aquamarine_glacier zoned aquamarine_muscovite
+769,solitaire,wide,1,aquamarine_santa_maria iris_veil
+770,pair,medium,2,aquamarine_santa_maria enhydro aquamarine_muscovite
+771,traverse,wide,0,aquamarine_shoal phantom
+772,table,wide,2,atypical aquamarine_shoal aquamarine_muscovite
+773,bank,wide,1,aquamarine_santa_maria inkspots aquamarine_muscovite
+774,bank,compact,1,aquamarine_shoal aquamarine_copper_current
+775,solitaire,medium,1,aquamarine_shoal phantom
+776,solitaire,medium,0,aquamarine_shoal aquamarine_inland_tide tourmaline
+777,solitaire,wide,2,aquamarine_lagoon phantom zoned aquamarine_muscovite
+778,solitaire,wide,0,aquamarine_shoal zoned aquamarine_rain_flutes
+779,bank,wide,0,aquamarine_glacier rutile aquamarine_muscovite
+780,tidal_well,medium,2,aquamarine_tidal_well aquamarine_shoal aquamarine_rain_flutes aquamarine_muscovite
+781,bank,wide,0,aquamarine_shoal iris_veil aquamarine_rain_flutes irid aquamarine_muscovite
+782,fan,wide,0,aquamarine_shoal iris_veil
+783,floater,none,,floater aquamarine_santa_maria
+784,bank,wide,0,aquamarine_shoal aquamarine_inland_tide
+785,solitaire,medium,1,aquamarine_shoal aquamarine_copper_current
+786,solitaire,wide,0,aquamarine_glacier aquamarine_copper_current zoned tourmaline
+787,solitaire,compact,0,aquamarine_santa_maria aquamarine_copper_current
+788,solitaire,compact,2,aquamarine_shoal rutile
+789,solitaire,medium,0,aquamarine_lagoon aquamarine_copper_current
+790,solitaire,medium,0,aquamarine_santa_maria rutile zoned irid
+791,floater,none,,floater aquamarine_shoal zoned
+792,table,compact,1,atypical aquamarine_santa_maria
+793,solitaire,wide,2,aquamarine_lagoon inkspots
+794,fan,medium,1,aquamarine_glacier
+795,floater,none,,floater aquamarine_lagoon rutile zoned
+796,pair,compact,1,aquamarine_lagoon aquamarine_rain_flutes
+797,fan,wide,2,aquamarine_glacier aquamarine_copper_current aquamarine_rain_flutes
+798,floater,none,,floater aquamarine_shoal
+799,traverse,medium,2,aquamarine_glacier iris_veil
+800,pair,medium,0,aquamarine_lagoon rutile tourmaline
+801,tidal_well,wide,2,aquamarine_tidal_well aquamarine_glacier zoned irid
+802,solitaire,compact,1,aquamarine_glacier aquamarine_copper_current zoned
+803,solitaire,wide,0,aquamarine_glacier rutile
+804,solitaire,medium,1,aquamarine_shoal tourmaline
+805,solitaire,wide,1,aquamarine_santa_maria phantom aquamarine_rain_flutes
+806,traverse,medium,1,aquamarine_shoal rutile tourmaline
+807,solitaire,wide,0,aquamarine_glacier inkspots
+808,traverse,medium,1,aquamarine_lagoon enhydro aquamarine_muscovite
+809,table,wide,2,atypical aquamarine_santa_maria
+810,bank,wide,0,aquamarine_lagoon aquamarine_muscovite tourmaline
+811,tidal_well,medium,0,aquamarine_tidal_well aquamarine_shoal aquamarine_muscovite tourmaline
+812,floater,none,,floater aquamarine_santa_maria
+813,bank,medium,2,aquamarine_santa_maria inkspots zoned aquamarine_muscovite
+814,fan,medium,0,aquamarine_lagoon aquamarine_copper_current
+815,pair,wide,2,aquamarine_shoal aquamarine_copper_current irid
+816,solitaire,medium,0,aquamarine_shoal
+817,bank,compact,2,aquamarine_lagoon aquamarine_inland_tide
+818,traverse,medium,0,aquamarine_glacier aquamarine_muscovite
+819,traverse,medium,2,aquamarine_santa_maria iris_veil
+820,solitaire,wide,0,aquamarine_glacier enhydro
+821,solitaire,wide,1,aquamarine_lagoon phantom zoned aquamarine_muscovite tourmaline
+822,tidal_well,medium,1,aquamarine_tidal_well aquamarine_shoal
+823,traverse,wide,2,aquamarine_lagoon
+824,fan,compact,0,aquamarine_santa_maria enhydro aquamarine_muscovite tourmaline
+825,traverse,wide,2,aquamarine_shoal aquamarine_copper_current zoned
+826,floater,none,,floater aquamarine_santa_maria zoned
+827,fan,medium,0,aquamarine_shoal aquamarine_mantle
+828,solitaire,medium,2,aquamarine_shoal aquamarine_inland_tide
+829,solitaire,medium,1,aquamarine_shoal enhydro irid
+830,fan,wide,2,aquamarine_shoal iris_veil aquamarine_muscovite tourmaline
+831,pair,compact,2,aquamarine_lagoon phantom
+832,fan,wide,0,aquamarine_glacier zoned aquamarine_muscovite
+833,bank,wide,2,aquamarine_santa_maria iris_veil tourmaline
+834,solitaire,medium,1,aquamarine_glacier
+835,pair,compact,2,aquamarine_lagoon aquamarine_mantle tourmaline
+836,tidal_well,medium,1,aquamarine_tidal_well aquamarine_santa_maria aquamarine_muscovite
+837,tidal_well,wide,1,aquamarine_tidal_well aquamarine_santa_maria aquamarine_muscovite
+838,solitaire,medium,2,aquamarine_shoal rutile zoned aquamarine_rain_flutes
+839,solitaire,compact,0,aquamarine_shoal aquamarine_inland_tide tourmaline
+840,solitaire,compact,2,aquamarine_shoal
+841,solitaire,medium,1,aquamarine_glacier phantom aquamarine_rain_flutes aquamarine_muscovite
+842,solitaire,wide,1,aquamarine_glacier aquamarine_copper_current aquamarine_rain_flutes aquamarine_muscovite
+843,fan,compact,0,aquamarine_lagoon aquamarine_muscovite
+844,pair,medium,2,aquamarine_lagoon rutile
+845,pair,medium,2,aquamarine_lagoon aquamarine_mantle zoned
+846,pair,medium,1,aquamarine_santa_maria phantom zoned tourmaline
+847,solitaire,wide,0,aquamarine_shoal rutile
+848,tidal_well,wide,0,aquamarine_tidal_well aquamarine_glacier
+849,bank,wide,0,aquamarine_shoal enhydro aquamarine_muscovite tourmaline
+850,solitaire,medium,2,aquamarine_shoal phantom aquamarine_muscovite
+851,solitaire,wide,1,aquamarine_glacier phantom zoned
+852,fan,wide,1,aquamarine_lagoon aquamarine_copper_current tourmaline
+853,floater,none,,floater aquamarine_lagoon aquamarine_inland_tide aquamarine_rain_flutes
+854,floater,none,,floater aquamarine_shoal iris_veil
+855,solitaire,compact,1,aquamarine_lagoon aquamarine_copper_current
+856,solitaire,wide,2,aquamarine_shoal aquamarine_mantle zoned
+857,pair,compact,0,aquamarine_lagoon enhydro
+858,table,wide,0,atypical aquamarine_lagoon aquamarine_muscovite
+859,traverse,wide,0,aquamarine_shoal aquamarine_mantle
+860,fan,medium,2,aquamarine_lagoon
+861,fan,medium,0,aquamarine_shoal aquamarine_rain_flutes
+862,solitaire,wide,1,aquamarine_lagoon zoned aquamarine_rain_flutes aquamarine_muscovite
+863,solitaire,medium,0,aquamarine_shoal aquamarine_copper_current
+864,traverse,medium,0,aquamarine_lagoon phantom
+865,pair,medium,1,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+866,solitaire,medium,0,aquamarine_shoal inkspots irid aquamarine_muscovite
+867,pair,compact,2,aquamarine_glacier aquamarine_inland_tide tourmaline
+868,table,wide,2,atypical aquamarine_santa_maria zoned
+869,solitaire,wide,0,aquamarine_glacier
+870,floater,none,,floater aquamarine_shoal iris_veil zoned
+871,solitaire,medium,1,aquamarine_santa_maria iris_veil tourmaline
+872,solitaire,medium,1,aquamarine_shoal aquamarine_rain_flutes
+873,solitaire,medium,0,aquamarine_glacier enhydro zoned
+874,fan,medium,2,aquamarine_santa_maria iris_veil aquamarine_muscovite tourmaline
+875,floater,none,,floater aquamarine_glacier aquamarine_copper_current
+876,table,medium,2,atypical aquamarine_glacier zoned aquamarine_muscovite
+877,table,compact,1,atypical aquamarine_glacier
+878,solitaire,wide,0,aquamarine_shoal inkspots
+879,solitaire,medium,2,aquamarine_santa_maria
+880,pair,compact,1,aquamarine_glacier aquamarine_inland_tide
+881,bank,medium,1,aquamarine_lagoon zoned aquamarine_muscovite
+882,floater,none,,floater aquamarine_shoal aquamarine_rain_flutes
+883,solitaire,compact,2,aquamarine_glacier aquamarine_mantle
+884,tidal_well,wide,0,aquamarine_tidal_well aquamarine_lagoon
+885,fan,medium,1,aquamarine_lagoon phantom aquamarine_muscovite tourmaline
+886,pair,compact,1,aquamarine_shoal inkspots zoned
+887,floater,none,,floater aquamarine_glacier inkspots
+888,floater,none,,floater aquamarine_shoal
+889,fan,wide,0,aquamarine_lagoon aquamarine_mantle tourmaline
+890,tidal_well,wide,2,aquamarine_tidal_well aquamarine_santa_maria zoned tourmaline
+891,pair,wide,2,aquamarine_shoal enhydro tourmaline
+892,solitaire,compact,2,aquamarine_santa_maria inkspots
+893,floater,none,,floater aquamarine_lagoon
+894,solitaire,compact,2,aquamarine_lagoon aquamarine_copper_current
+895,tidal_well,wide,0,aquamarine_tidal_well aquamarine_lagoon zoned
+896,solitaire,wide,0,aquamarine_glacier aquamarine_inland_tide
+897,tidal_well,medium,0,aquamarine_tidal_well aquamarine_shoal
+898,solitaire,wide,1,aquamarine_shoal aquamarine_mantle
+899,solitaire,compact,1,aquamarine_lagoon enhydro aquamarine_muscovite
+900,fan,wide,0,aquamarine_glacier inkspots
+901,table,compact,0,atypical aquamarine_lagoon
+902,fan,wide,0,aquamarine_shoal zoned
+903,solitaire,medium,2,aquamarine_shoal inkspots
+904,bank,compact,2,aquamarine_glacier inkspots zoned
+905,solitaire,wide,2,aquamarine_shoal aquamarine_copper_current
+906,solitaire,wide,1,aquamarine_glacier aquamarine_mantle
+907,traverse,medium,1,aquamarine_santa_maria aquamarine_inland_tide tourmaline
+908,pair,wide,1,aquamarine_glacier phantom aquamarine_rain_flutes tourmaline
+909,tidal_well,medium,1,aquamarine_tidal_well aquamarine_glacier
+910,table,compact,0,atypical aquamarine_glacier irid
+911,pair,compact,0,aquamarine_glacier rutile
+912,solitaire,wide,2,aquamarine_shoal aquamarine_copper_current
+913,fan,medium,2,aquamarine_lagoon rutile
+914,pair,compact,1,aquamarine_shoal inkspots zoned
+915,solitaire,wide,2,aquamarine_shoal
+916,fan,wide,1,aquamarine_glacier inkspots zoned aquamarine_rain_flutes
+917,floater,none,,floater aquamarine_glacier irid
+918,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+919,table,wide,1,atypical aquamarine_shoal
+920,floater,none,,floater aquamarine_shoal phantom
+921,pair,wide,0,aquamarine_shoal inkspots
+922,floater,none,,floater aquamarine_shoal phantom
+923,bank,compact,1,aquamarine_lagoon phantom tourmaline
+924,bank,wide,1,aquamarine_santa_maria tourmaline
+925,solitaire,wide,1,aquamarine_shoal aquamarine_copper_current aquamarine_rain_flutes tourmaline
+926,tidal_well,medium,1,aquamarine_tidal_well aquamarine_glacier aquamarine_rain_flutes
+927,tidal_well,medium,1,aquamarine_tidal_well aquamarine_shoal
+928,floater,none,,floater aquamarine_santa_maria aquamarine_copper_current irid
+929,solitaire,medium,2,aquamarine_glacier inkspots
+930,fan,medium,2,aquamarine_glacier phantom
+931,fan,wide,0,aquamarine_lagoon zoned
+932,table,medium,1,atypical aquamarine_santa_maria
+933,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier aquamarine_muscovite
+934,traverse,wide,1,aquamarine_glacier aquamarine_copper_current aquamarine_muscovite
+935,traverse,compact,2,aquamarine_shoal aquamarine_copper_current
+936,bank,medium,0,aquamarine_shoal enhydro zoned aquamarine_muscovite tourmaline
+937,floater,none,,floater aquamarine_shoal
+938,table,medium,2,atypical aquamarine_glacier
+939,fan,wide,2,aquamarine_shoal aquamarine_copper_current
+940,solitaire,medium,2,aquamarine_lagoon aquamarine_muscovite
+941,fan,medium,2,aquamarine_shoal aquamarine_rain_flutes
+942,pair,compact,1,aquamarine_shoal enhydro aquamarine_rain_flutes
+943,table,wide,1,atypical aquamarine_santa_maria aquamarine_muscovite
+944,pair,medium,1,aquamarine_glacier rutile
+945,traverse,wide,2,aquamarine_glacier aquamarine_mantle
+946,fan,wide,1,aquamarine_shoal aquamarine_inland_tide
+947,solitaire,compact,1,aquamarine_shoal phantom
+948,bank,wide,2,aquamarine_lagoon tourmaline
+949,fan,compact,1,aquamarine_shoal aquamarine_rain_flutes tourmaline
+950,solitaire,medium,0,aquamarine_shoal aquamarine_mantle zoned
+951,solitaire,medium,2,aquamarine_glacier phantom
+952,fan,wide,0,aquamarine_lagoon enhydro tourmaline
+953,floater,none,,floater aquamarine_shoal
+954,fan,compact,0,aquamarine_santa_maria
+955,fan,compact,0,aquamarine_lagoon
+956,solitaire,wide,1,aquamarine_glacier zoned
+957,bank,medium,0,aquamarine_shoal phantom aquamarine_muscovite
+958,solitaire,compact,1,aquamarine_glacier aquamarine_mantle
+959,traverse,wide,2,aquamarine_glacier inkspots zoned aquamarine_rain_flutes tourmaline
+960,floater,none,,floater aquamarine_lagoon
+961,solitaire,medium,2,aquamarine_shoal inkspots aquamarine_muscovite
+962,solitaire,compact,0,aquamarine_shoal aquamarine_inland_tide
+963,traverse,wide,1,aquamarine_glacier aquamarine_mantle
+964,fan,compact,1,aquamarine_glacier aquamarine_muscovite
+965,pair,compact,1,aquamarine_lagoon inkspots aquamarine_muscovite
+966,floater,none,,floater aquamarine_glacier enhydro
+967,solitaire,compact,1,aquamarine_santa_maria rutile
+968,solitaire,wide,2,aquamarine_glacier rutile irid
+969,tidal_well,wide,0,aquamarine_tidal_well aquamarine_glacier aquamarine_rain_flutes tourmaline
+970,fan,wide,0,aquamarine_lagoon inkspots zoned aquamarine_rain_flutes
+971,solitaire,medium,2,aquamarine_glacier aquamarine_inland_tide
+972,traverse,wide,0,aquamarine_shoal phantom zoned aquamarine_muscovite
+973,floater,none,,floater aquamarine_santa_maria rutile
+974,pair,medium,2,aquamarine_santa_maria aquamarine_inland_tide aquamarine_muscovite tourmaline
+975,solitaire,compact,0,aquamarine_glacier phantom tourmaline
+976,traverse,wide,2,aquamarine_shoal zoned
+977,table,compact,0,atypical aquamarine_lagoon
+978,tidal_well,medium,2,aquamarine_tidal_well aquamarine_lagoon tourmaline
+979,tidal_well,wide,2,aquamarine_tidal_well aquamarine_glacier aquamarine_muscovite
+980,floater,none,,floater aquamarine_shoal
+981,floater,none,,floater aquamarine_glacier aquamarine_mantle
+982,traverse,wide,2,aquamarine_glacier aquamarine_mantle tourmaline
+983,pair,medium,1,aquamarine_lagoon inkspots
+984,solitaire,medium,0,aquamarine_shoal aquamarine_inland_tide tourmaline
+985,traverse,wide,1,aquamarine_shoal aquamarine_inland_tide
+986,fan,wide,1,aquamarine_lagoon aquamarine_rain_flutes
+987,fan,compact,2,aquamarine_shoal phantom aquamarine_rain_flutes
+988,traverse,wide,0,aquamarine_shoal phantom tourmaline
+989,traverse,compact,0,aquamarine_glacier aquamarine_copper_current aquamarine_muscovite
+990,solitaire,wide,0,aquamarine_lagoon aquamarine_copper_current tourmaline
+991,solitaire,medium,0,aquamarine_shoal tourmaline
+992,table,wide,2,atypical aquamarine_shoal tourmaline
+993,solitaire,medium,0,aquamarine_glacier phantom zoned
+994,solitaire,compact,1,aquamarine_lagoon rutile aquamarine_muscovite tourmaline
+995,floater,none,,floater aquamarine_shoal enhydro zoned
+996,solitaire,compact,0,aquamarine_santa_maria rutile
+997,fan,compact,0,aquamarine_shoal phantom aquamarine_rain_flutes tourmaline
+998,fan,wide,1,aquamarine_glacier aquamarine_inland_tide aquamarine_rain_flutes
+999,traverse,medium,1,aquamarine_shoal aquamarine_muscovite
+1000,pair,wide,0,aquamarine_shoal inkspots aquamarine_muscovite tourmaline
+1001,floater,none,,floater aquamarine_glacier
+1002,traverse,wide,1,aquamarine_santa_maria aquamarine_mantle zoned aquamarine_rain_flutes
+1003,solitaire,compact,1,aquamarine_shoal tourmaline
+1004,solitaire,medium,2,aquamarine_santa_maria rutile
+1005,bank,compact,2,aquamarine_shoal iris_veil aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1006,solitaire,wide,2,aquamarine_santa_maria rutile
+1007,solitaire,medium,2,aquamarine_shoal rutile tourmaline
+1008,fan,compact,0,aquamarine_lagoon inkspots
+1009,fan,medium,1,aquamarine_glacier zoned aquamarine_rain_flutes aquamarine_muscovite
+1010,fan,medium,2,aquamarine_glacier enhydro irid
+1011,traverse,wide,1,aquamarine_shoal enhydro
+1012,solitaire,wide,1,aquamarine_shoal enhydro
+1013,floater,none,,floater aquamarine_santa_maria
+1014,pair,medium,2,aquamarine_shoal tourmaline
+1015,pair,medium,1,aquamarine_glacier enhydro zoned tourmaline
+1016,pair,wide,1,aquamarine_lagoon phantom aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1017,pair,wide,2,aquamarine_santa_maria iris_veil aquamarine_rain_flutes
+1018,solitaire,wide,1,aquamarine_glacier aquamarine_copper_current aquamarine_rain_flutes
+1019,bank,wide,0,aquamarine_shoal tourmaline
+1020,tidal_well,medium,1,aquamarine_tidal_well aquamarine_lagoon
+1021,pair,compact,1,aquamarine_shoal
+1022,solitaire,compact,0,aquamarine_shoal
+1023,solitaire,compact,2,aquamarine_glacier enhydro zoned aquamarine_rain_flutes
+1024,traverse,wide,1,aquamarine_shoal aquamarine_mantle
+1025,table,wide,2,atypical aquamarine_lagoon tourmaline
+1026,solitaire,wide,1,aquamarine_glacier
+1027,fan,wide,0,aquamarine_lagoon inkspots aquamarine_muscovite
+1028,tidal_well,wide,1,aquamarine_tidal_well aquamarine_shoal
+1029,fan,compact,0,aquamarine_glacier zoned aquamarine_muscovite tourmaline
+1030,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+1031,traverse,wide,1,aquamarine_glacier phantom aquamarine_muscovite
+1032,traverse,wide,0,aquamarine_shoal iris_veil aquamarine_rain_flutes
+1033,traverse,wide,2,aquamarine_shoal inkspots tourmaline
+1034,bank,wide,1,aquamarine_shoal zoned
+1035,floater,none,,floater aquamarine_glacier aquamarine_mantle
+1036,fan,wide,0,aquamarine_santa_maria rutile aquamarine_muscovite
+1037,traverse,wide,0,aquamarine_shoal inkspots tourmaline
+1038,solitaire,wide,2,aquamarine_shoal rutile zoned
+1039,fan,wide,0,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+1040,table,wide,2,atypical aquamarine_shoal aquamarine_rain_flutes
+1041,table,wide,1,atypical aquamarine_shoal aquamarine_muscovite
+1042,pair,medium,2,aquamarine_lagoon rutile zoned aquamarine_rain_flutes tourmaline
+1043,pair,wide,1,aquamarine_glacier rutile tourmaline
+1044,floater,none,,floater aquamarine_shoal
+1045,solitaire,compact,0,aquamarine_santa_maria tourmaline
+1046,solitaire,wide,2,aquamarine_lagoon rutile
+1047,traverse,compact,1,aquamarine_lagoon
+1048,pair,wide,0,aquamarine_shoal aquamarine_rain_flutes
+1049,solitaire,medium,0,aquamarine_shoal inkspots
+1050,floater,none,,floater aquamarine_santa_maria iris_veil aquamarine_rain_flutes
+1051,solitaire,wide,1,aquamarine_lagoon
+1052,fan,medium,1,aquamarine_glacier phantom aquamarine_rain_flutes irid
+1053,bank,wide,2,aquamarine_lagoon inkspots irid
+1054,solitaire,compact,0,aquamarine_santa_maria zoned tourmaline
+1055,traverse,wide,1,aquamarine_shoal enhydro aquamarine_muscovite
+1056,bank,wide,0,aquamarine_santa_maria iris_veil tourmaline
+1057,pair,medium,2,aquamarine_glacier
+1058,bank,wide,1,aquamarine_shoal iris_veil
+1059,pair,wide,2,aquamarine_shoal
+1060,fan,wide,1,aquamarine_glacier iris_veil
+1061,traverse,compact,0,aquamarine_lagoon iris_veil
+1062,pair,wide,0,aquamarine_shoal
+1063,table,medium,0,atypical aquamarine_glacier aquamarine_muscovite
+1064,solitaire,compact,1,aquamarine_glacier
+1065,traverse,medium,2,aquamarine_santa_maria aquamarine_copper_current
+1066,solitaire,compact,1,aquamarine_glacier aquamarine_mantle aquamarine_muscovite
+1067,pair,wide,1,aquamarine_lagoon inkspots aquamarine_rain_flutes aquamarine_muscovite
+1068,floater,none,,floater aquamarine_santa_maria
+1069,pair,wide,1,aquamarine_glacier aquamarine_muscovite tourmaline
+1070,bank,medium,1,aquamarine_shoal iris_veil zoned
+1071,solitaire,medium,1,aquamarine_shoal
+1072,solitaire,compact,0,aquamarine_santa_maria tourmaline
+1073,solitaire,compact,0,aquamarine_shoal aquamarine_mantle
+1074,pair,medium,1,aquamarine_glacier aquamarine_copper_current aquamarine_muscovite
+1075,fan,wide,2,aquamarine_santa_maria iris_veil aquamarine_muscovite
+1076,pair,wide,2,aquamarine_shoal inkspots
+1077,pair,medium,2,aquamarine_glacier aquamarine_mantle tourmaline
+1078,table,medium,2,atypical aquamarine_santa_maria zoned
+1079,fan,wide,0,aquamarine_shoal
+1080,solitaire,medium,2,aquamarine_shoal rutile
+1081,solitaire,medium,2,aquamarine_shoal iris_veil aquamarine_rain_flutes aquamarine_muscovite
+1082,solitaire,medium,0,aquamarine_shoal inkspots aquamarine_rain_flutes
+1083,solitaire,medium,2,aquamarine_shoal aquamarine_inland_tide aquamarine_rain_flutes
+1084,fan,medium,2,aquamarine_glacier phantom
+1085,traverse,medium,0,aquamarine_lagoon aquamarine_mantle aquamarine_rain_flutes tourmaline
+1086,solitaire,medium,0,aquamarine_lagoon aquamarine_copper_current aquamarine_muscovite
+1087,traverse,wide,1,aquamarine_shoal irid
+1088,solitaire,medium,0,aquamarine_glacier rutile
+1089,tidal_well,medium,2,aquamarine_tidal_well aquamarine_shoal aquamarine_rain_flutes
+1090,fan,medium,2,aquamarine_santa_maria inkspots
+1091,solitaire,medium,0,aquamarine_shoal aquamarine_muscovite
+1092,solitaire,compact,1,aquamarine_lagoon inkspots tourmaline
+1093,floater,none,,floater aquamarine_shoal iris_veil
+1094,fan,medium,0,aquamarine_glacier aquamarine_muscovite
+1095,bank,medium,0,aquamarine_shoal aquamarine_copper_current zoned
+1096,traverse,compact,0,aquamarine_shoal rutile
+1097,bank,compact,1,aquamarine_glacier aquamarine_inland_tide
+1098,pair,wide,0,aquamarine_shoal enhydro zoned
+1099,solitaire,wide,1,aquamarine_shoal phantom zoned tourmaline
+1100,traverse,medium,0,aquamarine_shoal enhydro tourmaline
+1101,solitaire,compact,1,aquamarine_santa_maria inkspots aquamarine_muscovite
+1102,bank,wide,2,aquamarine_lagoon tourmaline
+1103,pair,wide,0,aquamarine_glacier rutile zoned aquamarine_rain_flutes tourmaline
+1104,solitaire,medium,1,aquamarine_shoal
+1105,solitaire,compact,0,aquamarine_shoal iris_veil
+1106,solitaire,compact,0,aquamarine_glacier aquamarine_rain_flutes
+1107,pair,medium,0,aquamarine_santa_maria iris_veil aquamarine_muscovite
+1108,floater,none,,floater aquamarine_shoal aquamarine_rain_flutes
+1109,pair,compact,0,aquamarine_lagoon inkspots
+1110,floater,none,,floater aquamarine_glacier phantom irid
+1111,pair,wide,0,aquamarine_shoal enhydro aquamarine_muscovite
+1112,floater,none,,floater aquamarine_glacier aquamarine_copper_current
+1113,tidal_well,medium,2,aquamarine_tidal_well aquamarine_shoal
+1114,solitaire,wide,0,aquamarine_santa_maria iris_veil
+1115,solitaire,medium,2,aquamarine_lagoon phantom
+1116,floater,none,,floater aquamarine_lagoon aquamarine_inland_tide aquamarine_rain_flutes
+1117,solitaire,wide,1,aquamarine_shoal
+1118,fan,wide,0,aquamarine_shoal inkspots zoned aquamarine_muscovite tourmaline
+1119,bank,wide,0,aquamarine_glacier aquamarine_mantle aquamarine_muscovite
+1120,traverse,wide,1,aquamarine_glacier aquamarine_rain_flutes
+1121,solitaire,wide,0,aquamarine_shoal phantom aquamarine_rain_flutes
+1122,bank,medium,2,aquamarine_lagoon zoned
+1123,tidal_well,wide,0,aquamarine_tidal_well aquamarine_shoal aquamarine_rain_flutes irid
+1124,solitaire,medium,0,aquamarine_lagoon inkspots
+1125,table,medium,1,atypical aquamarine_shoal
+1126,pair,wide,0,aquamarine_shoal inkspots aquamarine_muscovite
+1127,traverse,compact,1,aquamarine_lagoon inkspots zoned aquamarine_muscovite tourmaline
+1128,floater,none,,floater aquamarine_shoal
+1129,solitaire,wide,0,aquamarine_glacier tourmaline
+1130,pair,compact,2,aquamarine_santa_maria aquamarine_inland_tide aquamarine_muscovite
+1131,traverse,wide,0,aquamarine_lagoon rutile aquamarine_rain_flutes tourmaline
+1132,solitaire,wide,2,aquamarine_lagoon irid tourmaline
+1133,bank,wide,2,aquamarine_lagoon
+1134,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+1135,floater,none,,floater aquamarine_lagoon rutile zoned
+1136,traverse,medium,2,aquamarine_glacier aquamarine_rain_flutes aquamarine_muscovite
+1137,bank,medium,2,aquamarine_glacier rutile
+1138,fan,medium,2,aquamarine_lagoon inkspots tourmaline
+1139,fan,medium,2,aquamarine_shoal aquamarine_mantle aquamarine_rain_flutes
+1140,solitaire,wide,2,aquamarine_lagoon iris_veil aquamarine_rain_flutes
+1141,traverse,wide,1,aquamarine_glacier iris_veil
+1142,floater,none,,floater aquamarine_shoal aquamarine_mantle aquamarine_rain_flutes
+1143,pair,medium,2,aquamarine_lagoon aquamarine_muscovite
+1144,fan,medium,1,aquamarine_shoal aquamarine_copper_current
+1145,solitaire,compact,1,aquamarine_glacier phantom aquamarine_rain_flutes
+1146,floater,none,,floater aquamarine_santa_maria iris_veil
+1147,floater,none,,floater aquamarine_santa_maria
+1148,floater,none,,floater aquamarine_lagoon phantom
+1149,traverse,medium,1,aquamarine_lagoon
+1150,bank,medium,1,aquamarine_glacier aquamarine_copper_current zoned aquamarine_rain_flutes aquamarine_muscovite
+1151,table,wide,0,atypical aquamarine_glacier aquamarine_rain_flutes tourmaline
+1152,fan,wide,2,aquamarine_shoal enhydro aquamarine_rain_flutes
+1153,fan,wide,2,aquamarine_shoal rutile
+1154,solitaire,wide,1,aquamarine_glacier inkspots zoned
+1155,pair,medium,2,aquamarine_lagoon enhydro
+1156,pair,wide,2,aquamarine_glacier iris_veil aquamarine_muscovite
+1157,tidal_well,wide,2,aquamarine_tidal_well aquamarine_santa_maria
+1158,traverse,medium,1,aquamarine_shoal inkspots tourmaline
+1159,bank,wide,2,aquamarine_shoal inkspots zoned tourmaline
+1160,fan,wide,0,aquamarine_shoal phantom aquamarine_muscovite
+1161,floater,none,,floater aquamarine_lagoon phantom zoned
+1162,solitaire,medium,1,aquamarine_shoal
+1163,fan,medium,2,aquamarine_lagoon aquamarine_copper_current
+1164,pair,compact,1,aquamarine_glacier aquamarine_copper_current
+1165,floater,none,,floater aquamarine_shoal enhydro
+1166,tidal_well,wide,2,aquamarine_tidal_well aquamarine_lagoon tourmaline
+1167,traverse,medium,1,aquamarine_lagoon aquamarine_inland_tide tourmaline
+1168,floater,none,,floater aquamarine_lagoon iris_veil
+1169,bank,medium,2,aquamarine_shoal phantom tourmaline
+1170,pair,wide,1,aquamarine_santa_maria aquamarine_inland_tide aquamarine_muscovite
+1171,pair,wide,1,aquamarine_lagoon aquamarine_inland_tide irid
+1172,solitaire,compact,0,aquamarine_lagoon
+1173,fan,medium,1,aquamarine_santa_maria aquamarine_mantle
+1174,bank,wide,2,aquamarine_santa_maria aquamarine_muscovite tourmaline
+1175,traverse,wide,1,aquamarine_shoal aquamarine_inland_tide irid
+1176,solitaire,medium,0,aquamarine_santa_maria aquamarine_rain_flutes irid
+1177,traverse,medium,2,aquamarine_shoal enhydro
+1178,tidal_well,compact,2,aquamarine_tidal_well aquamarine_lagoon zoned aquamarine_rain_flutes aquamarine_muscovite
+1179,solitaire,medium,1,aquamarine_shoal aquamarine_mantle
+1180,traverse,wide,0,aquamarine_shoal
+1181,traverse,compact,0,aquamarine_santa_maria rutile
+1182,solitaire,wide,2,aquamarine_santa_maria aquamarine_mantle zoned
+1183,solitaire,wide,0,aquamarine_lagoon enhydro aquamarine_muscovite
+1184,tidal_well,wide,2,aquamarine_tidal_well aquamarine_santa_maria aquamarine_rain_flutes
+1185,floater,none,,floater aquamarine_glacier inkspots zoned
+1186,pair,wide,2,aquamarine_shoal aquamarine_muscovite
+1187,pair,wide,0,aquamarine_lagoon aquamarine_inland_tide
+1188,solitaire,wide,2,aquamarine_shoal enhydro
+1189,floater,none,,floater aquamarine_glacier aquamarine_rain_flutes
+1190,solitaire,medium,1,aquamarine_shoal enhydro
+1191,bank,compact,2,aquamarine_glacier aquamarine_copper_current zoned
+1192,table,wide,0,atypical aquamarine_shoal
+1193,fan,wide,1,aquamarine_shoal aquamarine_inland_tide aquamarine_rain_flutes
+1194,bank,medium,0,aquamarine_shoal inkspots tourmaline
+1195,bank,wide,1,aquamarine_shoal inkspots aquamarine_muscovite
+1196,bank,compact,0,aquamarine_santa_maria aquamarine_inland_tide
+1197,floater,none,,floater aquamarine_glacier
+1198,solitaire,wide,2,aquamarine_shoal aquamarine_muscovite tourmaline
+1199,bank,wide,2,aquamarine_lagoon zoned
+1200,solitaire,wide,0,aquamarine_lagoon
+1201,traverse,compact,0,aquamarine_glacier
+1202,floater,none,,floater aquamarine_lagoon
+1203,traverse,wide,1,aquamarine_santa_maria rutile
+1204,bank,compact,2,aquamarine_shoal
+1205,solitaire,wide,0,aquamarine_shoal phantom tourmaline
+1206,pair,wide,1,aquamarine_shoal aquamarine_copper_current aquamarine_rain_flutes tourmaline
+1207,bank,medium,0,aquamarine_glacier rutile aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1208,bank,compact,2,aquamarine_glacier
+1209,bank,compact,2,aquamarine_shoal aquamarine_mantle
+1210,fan,medium,0,aquamarine_glacier inkspots
+1211,bank,compact,1,aquamarine_shoal inkspots tourmaline
+1212,floater,none,,floater aquamarine_santa_maria phantom
+1213,solitaire,wide,0,aquamarine_glacier inkspots zoned
+1214,solitaire,wide,1,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+1215,solitaire,medium,0,aquamarine_shoal inkspots
+1216,bank,medium,0,aquamarine_santa_maria rutile tourmaline
+1217,tidal_well,wide,1,aquamarine_tidal_well aquamarine_shoal
+1218,solitaire,wide,1,aquamarine_shoal aquamarine_inland_tide tourmaline
+1219,table,wide,0,atypical aquamarine_glacier tourmaline
+1220,fan,wide,2,aquamarine_glacier rutile
+1221,fan,medium,2,aquamarine_glacier aquamarine_copper_current
+1222,solitaire,wide,2,aquamarine_shoal rutile aquamarine_muscovite tourmaline
+1223,solitaire,wide,2,aquamarine_lagoon aquamarine_muscovite
+1224,table,wide,0,atypical aquamarine_glacier irid
+1225,fan,compact,1,aquamarine_glacier phantom
+1226,pair,medium,0,aquamarine_shoal rutile
+1227,bank,compact,0,aquamarine_glacier rutile aquamarine_rain_flutes aquamarine_muscovite
+1228,tidal_well,compact,1,aquamarine_tidal_well aquamarine_shoal aquamarine_muscovite
+1229,table,compact,0,atypical aquamarine_santa_maria tourmaline
+1230,fan,medium,1,aquamarine_shoal irid
+1231,bank,wide,2,aquamarine_shoal rutile tourmaline
+1232,solitaire,wide,0,aquamarine_glacier aquamarine_copper_current aquamarine_muscovite
+1233,solitaire,medium,0,aquamarine_santa_maria zoned aquamarine_muscovite
+1234,pair,wide,2,aquamarine_shoal inkspots irid
+1235,fan,wide,0,aquamarine_glacier phantom
+1236,fan,wide,2,aquamarine_shoal rutile zoned
+1237,traverse,wide,2,aquamarine_shoal inkspots aquamarine_muscovite
+1238,solitaire,medium,2,aquamarine_shoal
+1239,table,compact,2,atypical aquamarine_shoal
+1240,bank,wide,2,aquamarine_lagoon rutile
+1241,floater,none,,floater aquamarine_glacier aquamarine_mantle
+1242,bank,medium,2,aquamarine_glacier
+1243,pair,medium,1,aquamarine_shoal aquamarine_muscovite
+1244,floater,none,,floater aquamarine_glacier iris_veil aquamarine_rain_flutes
+1245,floater,none,,floater aquamarine_shoal rutile
+1246,fan,wide,2,aquamarine_shoal aquamarine_copper_current zoned tourmaline
+1247,solitaire,wide,0,aquamarine_lagoon zoned
+1248,bank,medium,0,aquamarine_shoal aquamarine_rain_flutes
+1249,fan,wide,2,aquamarine_lagoon iris_veil aquamarine_rain_flutes tourmaline
+1250,traverse,wide,0,aquamarine_shoal rutile
+1251,fan,medium,1,aquamarine_lagoon aquamarine_inland_tide
+1252,tidal_well,medium,2,aquamarine_tidal_well aquamarine_shoal
+1253,bank,compact,1,aquamarine_shoal aquamarine_copper_current
+1254,floater,none,,floater aquamarine_santa_maria enhydro
+1255,tidal_well,compact,2,aquamarine_tidal_well aquamarine_shoal zoned
+1256,table,medium,0,atypical aquamarine_glacier
+1257,pair,wide,1,aquamarine_glacier aquamarine_mantle aquamarine_rain_flutes
+1258,traverse,medium,2,aquamarine_shoal
+1259,fan,compact,0,aquamarine_glacier enhydro aquamarine_muscovite
+1260,fan,wide,2,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+1261,bank,compact,0,aquamarine_glacier enhydro tourmaline
+1262,bank,medium,1,aquamarine_glacier aquamarine_inland_tide tourmaline
+1263,solitaire,wide,0,aquamarine_shoal aquamarine_inland_tide
+1264,pair,medium,0,aquamarine_shoal
+1265,solitaire,wide,2,aquamarine_lagoon rutile aquamarine_muscovite
+1266,solitaire,medium,1,aquamarine_santa_maria enhydro zoned
+1267,floater,none,,floater aquamarine_lagoon
+1268,solitaire,medium,1,aquamarine_lagoon rutile aquamarine_rain_flutes
+1269,floater,none,,floater aquamarine_shoal
+1270,solitaire,wide,0,aquamarine_glacier inkspots
+1271,bank,medium,1,aquamarine_shoal
+1272,solitaire,compact,0,aquamarine_glacier enhydro zoned
+1273,floater,none,,floater aquamarine_glacier rutile
+1274,solitaire,medium,2,aquamarine_glacier aquamarine_copper_current aquamarine_rain_flutes
+1275,pair,wide,0,aquamarine_shoal aquamarine_rain_flutes aquamarine_muscovite
+1276,bank,wide,1,aquamarine_lagoon aquamarine_muscovite
+1277,pair,wide,1,aquamarine_lagoon zoned
+1278,pair,medium,0,aquamarine_shoal zoned aquamarine_rain_flutes aquamarine_muscovite
+1279,pair,medium,2,aquamarine_glacier rutile zoned
+1280,traverse,wide,0,aquamarine_lagoon enhydro zoned
+1281,solitaire,medium,2,aquamarine_lagoon rutile aquamarine_muscovite
+1282,solitaire,wide,1,aquamarine_lagoon zoned
+1283,tidal_well,wide,2,aquamarine_tidal_well aquamarine_shoal
+1284,floater,none,,floater aquamarine_santa_maria
+1285,traverse,medium,0,aquamarine_glacier aquamarine_inland_tide
+1286,floater,none,,floater aquamarine_santa_maria aquamarine_inland_tide
+1287,traverse,wide,2,aquamarine_shoal enhydro aquamarine_muscovite
+1288,table,compact,2,atypical aquamarine_lagoon
+1289,solitaire,wide,2,aquamarine_shoal inkspots irid tourmaline
+1290,pair,wide,0,aquamarine_lagoon aquamarine_copper_current
+1291,floater,none,,floater aquamarine_glacier aquamarine_copper_current aquamarine_rain_flutes irid
+1292,solitaire,medium,1,aquamarine_shoal aquamarine_muscovite tourmaline
+1293,table,wide,2,atypical aquamarine_glacier
+1294,bank,wide,2,aquamarine_shoal aquamarine_mantle tourmaline
+1295,floater,none,,floater aquamarine_lagoon
+1296,fan,wide,1,aquamarine_lagoon aquamarine_muscovite
+1297,traverse,medium,0,aquamarine_lagoon aquamarine_mantle
+1298,pair,wide,1,aquamarine_santa_maria zoned aquamarine_muscovite
+1299,traverse,wide,0,aquamarine_shoal iris_veil
+1300,tidal_well,wide,2,aquamarine_tidal_well aquamarine_santa_maria
+1301,pair,medium,0,aquamarine_shoal inkspots
+1302,solitaire,medium,2,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+1303,fan,wide,2,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+1304,table,wide,0,atypical aquamarine_shoal
+1305,pair,wide,1,aquamarine_shoal aquamarine_inland_tide
+1306,traverse,medium,0,aquamarine_shoal zoned
+1307,fan,compact,2,aquamarine_shoal phantom
+1308,traverse,medium,0,aquamarine_shoal zoned aquamarine_rain_flutes tourmaline
+1309,fan,compact,1,aquamarine_lagoon
+1310,floater,none,,floater aquamarine_shoal iris_veil
+1311,bank,wide,0,aquamarine_glacier
+1312,floater,none,,floater aquamarine_glacier rutile irid
+1313,solitaire,compact,2,aquamarine_shoal rutile aquamarine_muscovite
+1314,pair,compact,1,aquamarine_lagoon aquamarine_copper_current tourmaline
+1315,bank,medium,0,aquamarine_shoal zoned
+1316,traverse,wide,0,aquamarine_shoal phantom zoned aquamarine_muscovite
+1317,solitaire,compact,0,aquamarine_glacier aquamarine_rain_flutes
+1318,bank,wide,0,aquamarine_lagoon enhydro tourmaline
+1319,pair,medium,2,aquamarine_santa_maria aquamarine_mantle aquamarine_rain_flutes tourmaline
+1320,floater,none,,floater aquamarine_shoal
+1321,solitaire,wide,0,aquamarine_shoal inkspots zoned aquamarine_muscovite
+1322,traverse,medium,2,aquamarine_santa_maria aquamarine_inland_tide aquamarine_muscovite
+1323,solitaire,medium,2,aquamarine_lagoon tourmaline
+1324,fan,compact,0,aquamarine_shoal iris_veil
+1325,traverse,wide,0,aquamarine_shoal inkspots aquamarine_rain_flutes tourmaline
+1326,fan,compact,0,aquamarine_shoal rutile aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1327,fan,wide,1,aquamarine_shoal enhydro
+1328,solitaire,compact,1,aquamarine_shoal phantom tourmaline
+1329,traverse,wide,1,aquamarine_santa_maria phantom
+1330,bank,compact,2,aquamarine_santa_maria iris_veil
+1331,solitaire,compact,1,aquamarine_lagoon aquamarine_rain_flutes
+1332,bank,compact,1,aquamarine_shoal aquamarine_copper_current
+1333,tidal_well,wide,1,aquamarine_tidal_well aquamarine_glacier tourmaline
+1334,pair,wide,0,aquamarine_santa_maria rutile aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1335,solitaire,medium,0,aquamarine_shoal enhydro
+1336,table,medium,2,atypical aquamarine_glacier zoned tourmaline
+1337,pair,wide,2,aquamarine_shoal aquamarine_rain_flutes
+1338,fan,medium,0,aquamarine_lagoon rutile tourmaline
+1339,fan,medium,0,aquamarine_glacier irid aquamarine_muscovite
+1340,pair,medium,2,aquamarine_glacier phantom aquamarine_rain_flutes
+1341,fan,compact,1,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+1342,floater,none,,floater aquamarine_glacier iris_veil zoned
+1343,traverse,wide,0,aquamarine_glacier inkspots
+1344,pair,wide,0,aquamarine_lagoon aquamarine_inland_tide irid
+1345,solitaire,compact,2,aquamarine_glacier
+1346,table,wide,1,atypical aquamarine_shoal zoned
+1347,solitaire,medium,0,aquamarine_shoal zoned
+1348,fan,medium,2,aquamarine_santa_maria enhydro
+1349,floater,none,,floater aquamarine_lagoon phantom
+1350,solitaire,wide,0,aquamarine_lagoon inkspots zoned
+1351,pair,wide,0,aquamarine_shoal inkspots aquamarine_rain_flutes tourmaline
+1352,pair,medium,0,aquamarine_glacier aquamarine_mantle tourmaline
+1353,traverse,compact,0,aquamarine_shoal
+1354,solitaire,wide,0,aquamarine_santa_maria iris_veil aquamarine_muscovite
+1355,traverse,wide,2,aquamarine_glacier phantom aquamarine_rain_flutes irid
+1356,bank,wide,1,aquamarine_lagoon phantom irid tourmaline
+1357,table,wide,0,atypical aquamarine_shoal aquamarine_rain_flutes tourmaline
+1358,solitaire,medium,1,aquamarine_shoal aquamarine_copper_current
+1359,fan,wide,2,aquamarine_shoal inkspots
+1360,traverse,wide,2,aquamarine_lagoon inkspots aquamarine_muscovite
+1361,table,medium,1,atypical aquamarine_shoal
+1362,bank,medium,1,aquamarine_lagoon enhydro tourmaline
+1363,tidal_well,medium,2,aquamarine_tidal_well aquamarine_lagoon zoned tourmaline
+1364,traverse,compact,2,aquamarine_shoal enhydro tourmaline
+1365,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier zoned
+1366,floater,none,,floater aquamarine_lagoon aquamarine_inland_tide
+1367,solitaire,wide,0,aquamarine_santa_maria aquamarine_copper_current
+1368,bank,compact,1,aquamarine_lagoon aquamarine_rain_flutes tourmaline
+1369,tidal_well,wide,2,aquamarine_tidal_well aquamarine_shoal
+1370,fan,compact,2,aquamarine_glacier phantom
+1371,fan,wide,1,aquamarine_shoal tourmaline
+1372,traverse,medium,0,aquamarine_shoal
+1373,traverse,wide,2,aquamarine_santa_maria iris_veil
+1374,fan,wide,2,aquamarine_glacier
+1375,floater,none,,floater aquamarine_shoal aquamarine_mantle
+1376,solitaire,medium,1,aquamarine_shoal aquamarine_copper_current
+1377,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier aquamarine_muscovite
+1378,floater,none,,floater aquamarine_santa_maria enhydro aquamarine_rain_flutes
+1379,pair,wide,2,aquamarine_shoal aquamarine_rain_flutes tourmaline
+1380,solitaire,wide,0,aquamarine_lagoon inkspots tourmaline
+1381,floater,none,,floater aquamarine_shoal rutile
+1382,floater,none,,floater aquamarine_shoal enhydro
+1383,traverse,wide,2,aquamarine_glacier inkspots
+1384,table,medium,0,atypical aquamarine_glacier aquamarine_muscovite
+1385,traverse,wide,1,aquamarine_shoal phantom aquamarine_rain_flutes
+1386,solitaire,medium,0,aquamarine_santa_maria
+1387,traverse,compact,0,aquamarine_shoal enhydro irid
+1388,table,medium,0,atypical aquamarine_glacier zoned
+1389,solitaire,medium,2,aquamarine_shoal aquamarine_rain_flutes tourmaline
+1390,pair,wide,2,aquamarine_glacier iris_veil
+1391,fan,compact,2,aquamarine_shoal inkspots zoned
+1392,traverse,medium,2,aquamarine_glacier aquamarine_muscovite tourmaline
+1393,floater,none,,floater aquamarine_glacier inkspots
+1394,pair,medium,1,aquamarine_glacier aquamarine_rain_flutes
+1395,fan,wide,1,aquamarine_shoal aquamarine_copper_current
+1396,solitaire,medium,1,aquamarine_santa_maria iris_veil
+1397,bank,wide,1,aquamarine_shoal
+1398,tidal_well,medium,1,aquamarine_tidal_well aquamarine_santa_maria
+1399,solitaire,wide,2,aquamarine_shoal tourmaline
+1400,floater,none,,floater aquamarine_glacier enhydro
+1401,table,wide,0,atypical aquamarine_glacier aquamarine_rain_flutes
+1402,solitaire,compact,0,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+1403,bank,wide,0,aquamarine_lagoon rutile zoned tourmaline
+1404,bank,wide,1,aquamarine_glacier aquamarine_muscovite
+1405,fan,compact,1,aquamarine_shoal aquamarine_muscovite
+1406,fan,medium,0,aquamarine_santa_maria aquamarine_muscovite
+1407,bank,compact,2,aquamarine_shoal enhydro
+1408,pair,medium,1,aquamarine_shoal phantom zoned
+1409,pair,wide,2,aquamarine_glacier rutile
+1410,solitaire,wide,2,aquamarine_lagoon aquamarine_copper_current aquamarine_rain_flutes
+1411,solitaire,compact,2,aquamarine_shoal aquamarine_muscovite tourmaline
+1412,fan,medium,1,aquamarine_lagoon zoned aquamarine_muscovite
+1413,bank,wide,1,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+1414,floater,none,,floater aquamarine_shoal aquamarine_rain_flutes
+1415,traverse,compact,2,aquamarine_shoal inkspots zoned
+1416,pair,medium,0,aquamarine_shoal aquamarine_mantle
+1417,traverse,wide,1,aquamarine_shoal inkspots
+1418,fan,wide,1,aquamarine_shoal rutile
+1419,tidal_well,compact,1,aquamarine_tidal_well aquamarine_santa_maria
+1420,floater,none,,floater aquamarine_santa_maria rutile
+1421,bank,medium,1,aquamarine_shoal aquamarine_inland_tide
+1422,pair,compact,0,aquamarine_glacier aquamarine_copper_current
+1423,solitaire,wide,0,aquamarine_shoal inkspots
+1424,bank,wide,2,aquamarine_shoal
+1425,solitaire,wide,0,aquamarine_glacier iris_veil aquamarine_rain_flutes
+1426,pair,medium,1,aquamarine_lagoon rutile zoned
+1427,table,wide,1,atypical aquamarine_glacier
+1428,solitaire,wide,2,aquamarine_shoal inkspots
+1429,traverse,wide,0,aquamarine_shoal aquamarine_muscovite
+1430,pair,medium,1,aquamarine_shoal inkspots tourmaline
+1431,solitaire,medium,2,aquamarine_shoal phantom aquamarine_muscovite
+1432,pair,compact,0,aquamarine_glacier phantom zoned aquamarine_muscovite
+1433,bank,compact,0,aquamarine_shoal zoned aquamarine_muscovite tourmaline
+1434,pair,wide,2,aquamarine_lagoon enhydro aquamarine_muscovite tourmaline
+1435,table,medium,2,atypical aquamarine_lagoon zoned tourmaline
+1436,solitaire,wide,1,aquamarine_santa_maria inkspots
+1437,floater,none,,floater aquamarine_shoal phantom zoned
+1438,solitaire,medium,0,aquamarine_glacier aquamarine_copper_current aquamarine_muscovite tourmaline
+1439,tidal_well,wide,0,aquamarine_tidal_well aquamarine_glacier zoned tourmaline
+1440,tidal_well,wide,2,aquamarine_tidal_well aquamarine_lagoon
+1441,pair,medium,0,aquamarine_shoal iris_veil aquamarine_muscovite
+1442,pair,wide,2,aquamarine_glacier phantom
+1443,floater,none,,floater aquamarine_santa_maria rutile
+1444,pair,medium,1,aquamarine_santa_maria enhydro aquamarine_muscovite
+1445,pair,compact,1,aquamarine_glacier phantom zoned
+1446,traverse,wide,0,aquamarine_shoal enhydro aquamarine_muscovite
+1447,fan,wide,0,aquamarine_lagoon phantom zoned tourmaline
+1448,traverse,wide,1,aquamarine_lagoon aquamarine_muscovite
+1449,tidal_well,wide,0,aquamarine_tidal_well aquamarine_santa_maria aquamarine_muscovite
+1450,solitaire,wide,1,aquamarine_shoal aquamarine_rain_flutes
+1451,traverse,medium,2,aquamarine_shoal aquamarine_inland_tide tourmaline
+1452,table,compact,1,atypical aquamarine_lagoon tourmaline
+1453,bank,medium,1,aquamarine_lagoon phantom zoned aquamarine_muscovite
+1454,solitaire,medium,0,aquamarine_shoal aquamarine_copper_current
+1455,tidal_well,compact,0,aquamarine_tidal_well aquamarine_shoal
+1456,floater,none,,floater aquamarine_lagoon aquamarine_mantle
+1457,traverse,compact,0,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+1458,traverse,medium,0,aquamarine_shoal iris_veil aquamarine_muscovite
+1459,solitaire,wide,2,aquamarine_shoal iris_veil aquamarine_rain_flutes
+1460,bank,wide,1,aquamarine_glacier aquamarine_mantle
+1461,traverse,compact,1,aquamarine_shoal iris_veil
+1462,bank,medium,2,aquamarine_glacier iris_veil zoned
+1463,solitaire,medium,1,aquamarine_lagoon zoned
+1464,pair,medium,0,aquamarine_shoal phantom
+1465,pair,medium,0,aquamarine_glacier
+1466,pair,compact,1,aquamarine_lagoon iris_veil zoned aquamarine_muscovite tourmaline
+1467,table,wide,2,atypical aquamarine_lagoon zoned aquamarine_rain_flutes aquamarine_muscovite
+1468,table,compact,0,atypical aquamarine_lagoon zoned
+1469,traverse,medium,0,aquamarine_shoal phantom aquamarine_muscovite tourmaline
+1470,pair,medium,0,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+1471,solitaire,wide,1,aquamarine_shoal aquamarine_mantle irid
+1472,pair,wide,0,aquamarine_glacier rutile
+1473,floater,none,,floater aquamarine_lagoon inkspots irid
+1474,tidal_well,wide,0,aquamarine_tidal_well aquamarine_shoal
+1475,tidal_well,wide,1,aquamarine_tidal_well aquamarine_santa_maria zoned
+1476,fan,wide,1,aquamarine_glacier iris_veil aquamarine_muscovite
+1477,solitaire,wide,1,aquamarine_glacier aquamarine_inland_tide
+1478,fan,medium,2,aquamarine_lagoon enhydro tourmaline
+1479,bank,medium,1,aquamarine_glacier inkspots
+1480,solitaire,wide,0,aquamarine_lagoon zoned aquamarine_muscovite
+1481,fan,medium,2,aquamarine_glacier
+1482,table,medium,0,atypical aquamarine_glacier aquamarine_muscovite tourmaline
+1483,pair,medium,0,aquamarine_glacier
+1484,traverse,medium,2,aquamarine_lagoon rutile zoned irid
+1485,table,medium,2,atypical aquamarine_glacier aquamarine_rain_flutes tourmaline
+1486,tidal_well,wide,1,aquamarine_tidal_well aquamarine_shoal tourmaline
+1487,bank,medium,2,aquamarine_shoal iris_veil aquamarine_rain_flutes aquamarine_muscovite
+1488,floater,none,,floater aquamarine_shoal phantom
+1489,pair,wide,2,aquamarine_glacier enhydro
+1490,tidal_well,medium,0,aquamarine_tidal_well aquamarine_lagoon tourmaline
+1491,bank,wide,2,aquamarine_shoal tourmaline
+1492,solitaire,wide,0,aquamarine_shoal aquamarine_rain_flutes
+1493,tidal_well,medium,1,aquamarine_tidal_well aquamarine_lagoon aquamarine_muscovite
+1494,solitaire,medium,2,aquamarine_shoal
+1495,solitaire,medium,1,aquamarine_shoal rutile aquamarine_muscovite
+1496,solitaire,wide,0,aquamarine_lagoon enhydro aquamarine_rain_flutes tourmaline
+1497,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+1498,pair,wide,2,aquamarine_shoal phantom zoned aquamarine_rain_flutes tourmaline
+1499,pair,wide,2,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite tourmaline
+1500,fan,medium,2,aquamarine_glacier aquamarine_muscovite
+1501,solitaire,wide,0,aquamarine_lagoon phantom zoned aquamarine_muscovite
+1502,pair,wide,1,aquamarine_lagoon aquamarine_inland_tide tourmaline
+1503,bank,medium,2,aquamarine_lagoon aquamarine_mantle aquamarine_muscovite
+1504,solitaire,compact,0,aquamarine_santa_maria tourmaline
+1505,traverse,medium,1,aquamarine_shoal aquamarine_inland_tide
+1506,traverse,medium,2,aquamarine_lagoon enhydro
+1507,pair,medium,0,aquamarine_santa_maria
+1508,solitaire,medium,0,aquamarine_lagoon aquamarine_copper_current aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1509,bank,compact,0,aquamarine_shoal inkspots tourmaline
+1510,floater,none,,floater aquamarine_santa_maria phantom
+1511,pair,compact,0,aquamarine_lagoon phantom
+1512,tidal_well,wide,2,aquamarine_tidal_well aquamarine_glacier
+1513,tidal_well,medium,2,aquamarine_tidal_well aquamarine_lagoon
+1514,traverse,medium,1,aquamarine_shoal phantom zoned aquamarine_rain_flutes tourmaline
+1515,fan,compact,2,aquamarine_shoal inkspots aquamarine_rain_flutes tourmaline
+1516,pair,compact,2,aquamarine_shoal phantom aquamarine_rain_flutes tourmaline
+1517,fan,compact,0,aquamarine_shoal
+1518,solitaire,medium,2,aquamarine_shoal phantom
+1519,floater,none,,floater aquamarine_lagoon phantom
+1520,fan,wide,2,aquamarine_glacier aquamarine_copper_current tourmaline
+1521,floater,none,,floater aquamarine_shoal
+1522,tidal_well,compact,0,aquamarine_tidal_well aquamarine_santa_maria
+1523,tidal_well,wide,2,aquamarine_tidal_well aquamarine_glacier
+1524,pair,medium,2,aquamarine_santa_maria enhydro zoned
+1525,pair,medium,0,aquamarine_glacier aquamarine_copper_current
+1526,solitaire,wide,2,aquamarine_shoal
+1527,table,medium,1,atypical aquamarine_shoal
+1528,pair,wide,0,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+1529,floater,none,,floater aquamarine_glacier rutile
+1530,fan,wide,2,aquamarine_shoal
+1531,fan,medium,0,aquamarine_lagoon iris_veil zoned
+1532,solitaire,wide,2,aquamarine_shoal iris_veil irid aquamarine_muscovite
+1533,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+1534,solitaire,medium,1,aquamarine_glacier zoned
+1535,pair,wide,2,aquamarine_lagoon aquamarine_copper_current
+1536,fan,compact,2,aquamarine_lagoon aquamarine_inland_tide tourmaline
+1537,bank,medium,0,aquamarine_glacier
+1538,table,medium,1,atypical aquamarine_shoal zoned
+1539,fan,wide,1,aquamarine_glacier aquamarine_inland_tide aquamarine_rain_flutes aquamarine_muscovite
+1540,fan,compact,2,aquamarine_lagoon aquamarine_muscovite tourmaline
+1541,table,compact,1,atypical aquamarine_glacier
+1542,solitaire,wide,0,aquamarine_shoal iris_veil
+1543,floater,none,,floater aquamarine_glacier aquamarine_copper_current
+1544,bank,wide,0,aquamarine_glacier rutile
+1545,solitaire,wide,0,aquamarine_shoal iris_veil tourmaline
+1546,solitaire,wide,2,aquamarine_santa_maria
+1547,bank,wide,0,aquamarine_santa_maria zoned tourmaline
+1548,solitaire,wide,2,aquamarine_shoal tourmaline
+1549,traverse,medium,2,aquamarine_shoal
+1550,solitaire,medium,2,aquamarine_shoal aquamarine_copper_current
+1551,solitaire,wide,1,aquamarine_lagoon zoned irid tourmaline
+1552,pair,medium,1,aquamarine_shoal zoned aquamarine_rain_flutes tourmaline
+1553,pair,medium,1,aquamarine_santa_maria iris_veil tourmaline
+1554,floater,none,,floater aquamarine_santa_maria aquamarine_inland_tide aquamarine_rain_flutes
+1555,pair,wide,0,aquamarine_lagoon iris_veil aquamarine_rain_flutes
+1556,fan,medium,2,aquamarine_glacier rutile zoned
+1557,bank,medium,1,aquamarine_shoal inkspots aquamarine_muscovite
+1558,tidal_well,medium,1,aquamarine_tidal_well aquamarine_lagoon
+1559,table,wide,1,atypical aquamarine_shoal
+1560,solitaire,medium,0,aquamarine_santa_maria phantom zoned tourmaline
+1561,solitaire,wide,1,aquamarine_santa_maria iris_veil aquamarine_rain_flutes
+1562,traverse,medium,2,aquamarine_glacier iris_veil
+1563,floater,none,,floater aquamarine_glacier aquamarine_mantle
+1564,pair,wide,0,aquamarine_shoal
+1565,solitaire,wide,1,aquamarine_lagoon aquamarine_inland_tide aquamarine_rain_flutes
+1566,floater,none,,floater aquamarine_lagoon aquamarine_copper_current
+1567,fan,medium,1,aquamarine_shoal
+1568,pair,medium,0,aquamarine_santa_maria aquamarine_copper_current aquamarine_rain_flutes
+1569,solitaire,wide,2,aquamarine_shoal inkspots
+1570,bank,medium,1,aquamarine_shoal rutile aquamarine_rain_flutes tourmaline
+1571,solitaire,wide,0,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite tourmaline
+1572,floater,none,,floater aquamarine_santa_maria
+1573,solitaire,wide,2,aquamarine_glacier zoned tourmaline
+1574,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+1575,bank,medium,1,aquamarine_lagoon aquamarine_mantle
+1576,traverse,compact,2,aquamarine_santa_maria rutile
+1577,traverse,medium,1,aquamarine_shoal aquamarine_copper_current
+1578,solitaire,wide,1,aquamarine_shoal rutile
+1579,solitaire,wide,2,aquamarine_lagoon iris_veil
+1580,fan,wide,2,aquamarine_glacier aquamarine_copper_current aquamarine_muscovite tourmaline
+1581,bank,compact,1,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+1582,bank,compact,0,aquamarine_shoal enhydro
+1583,traverse,medium,0,aquamarine_glacier aquamarine_inland_tide tourmaline
+1584,traverse,wide,2,aquamarine_glacier rutile
+1585,fan,medium,1,aquamarine_shoal phantom aquamarine_rain_flutes
+1586,solitaire,medium,1,aquamarine_lagoon aquamarine_inland_tide aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1587,floater,none,,floater aquamarine_shoal inkspots
+1588,solitaire,wide,2,aquamarine_glacier aquamarine_mantle zoned aquamarine_muscovite
+1589,table,compact,2,atypical aquamarine_lagoon zoned
+1590,traverse,wide,1,aquamarine_shoal aquamarine_copper_current
+1591,bank,medium,1,aquamarine_glacier iris_veil aquamarine_rain_flutes tourmaline
+1592,table,wide,2,atypical aquamarine_santa_maria tourmaline
+1593,table,wide,2,atypical aquamarine_glacier
+1594,floater,none,,floater aquamarine_glacier aquamarine_inland_tide irid
+1595,pair,wide,1,aquamarine_shoal aquamarine_rain_flutes tourmaline
+1596,pair,compact,2,aquamarine_shoal phantom
+1597,pair,wide,1,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite
+1598,solitaire,wide,0,aquamarine_shoal inkspots tourmaline
+1599,bank,medium,2,aquamarine_glacier aquamarine_rain_flutes aquamarine_muscovite tourmaline
+1600,pair,wide,1,aquamarine_shoal inkspots
+1601,floater,none,,floater aquamarine_glacier phantom
+1602,traverse,wide,2,aquamarine_lagoon aquamarine_mantle
+1603,bank,compact,2,aquamarine_glacier aquamarine_inland_tide
+1604,table,medium,1,atypical aquamarine_lagoon aquamarine_muscovite
+1605,table,compact,2,atypical aquamarine_shoal
+1606,bank,wide,1,aquamarine_shoal
+1607,pair,medium,1,aquamarine_lagoon rutile
+1608,solitaire,wide,0,aquamarine_shoal iris_veil
+1609,traverse,medium,1,aquamarine_shoal iris_veil aquamarine_rain_flutes
+1610,fan,medium,0,aquamarine_shoal enhydro zoned
+1611,tidal_well,wide,2,aquamarine_tidal_well aquamarine_shoal
+1612,pair,wide,0,aquamarine_glacier iris_veil zoned
+1613,floater,none,,floater aquamarine_shoal enhydro
+1614,pair,wide,0,aquamarine_shoal
+1615,tidal_well,wide,2,aquamarine_tidal_well aquamarine_lagoon aquamarine_rain_flutes aquamarine_muscovite
+1616,table,medium,1,atypical aquamarine_lagoon
+1617,table,wide,2,atypical aquamarine_shoal zoned tourmaline
+1618,solitaire,wide,0,aquamarine_glacier phantom
+1619,fan,medium,1,aquamarine_shoal iris_veil tourmaline
+1620,solitaire,wide,0,aquamarine_lagoon phantom tourmaline
+1621,table,compact,0,atypical aquamarine_shoal aquamarine_rain_flutes
+1622,floater,none,,floater aquamarine_glacier phantom
+1623,table,wide,0,atypical aquamarine_lagoon aquamarine_rain_flutes
+1624,floater,none,,floater aquamarine_glacier aquamarine_mantle zoned
+1625,solitaire,medium,1,aquamarine_santa_maria enhydro tourmaline
+1626,bank,wide,1,aquamarine_shoal aquamarine_muscovite
+1627,tidal_well,compact,1,aquamarine_tidal_well aquamarine_lagoon
+1628,pair,compact,2,aquamarine_santa_maria aquamarine_copper_current aquamarine_muscovite
+1629,pair,compact,0,aquamarine_shoal aquamarine_mantle aquamarine_muscovite
+1630,fan,wide,1,aquamarine_shoal
+1631,pair,medium,1,aquamarine_shoal
+1632,tidal_well,medium,2,aquamarine_tidal_well aquamarine_lagoon zoned irid
+1633,tidal_well,wide,2,aquamarine_tidal_well aquamarine_lagoon aquamarine_rain_flutes tourmaline
+1634,solitaire,wide,0,aquamarine_shoal aquamarine_inland_tide
+1635,solitaire,wide,1,aquamarine_shoal
+1636,traverse,wide,1,aquamarine_santa_maria iris_veil
+1637,pair,wide,1,aquamarine_lagoon inkspots zoned tourmaline
+1638,traverse,compact,2,aquamarine_santa_maria
+1639,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+1640,fan,compact,0,aquamarine_glacier inkspots zoned irid
+1641,bank,medium,1,aquamarine_santa_maria iris_veil tourmaline
+1642,solitaire,wide,2,aquamarine_shoal aquamarine_copper_current aquamarine_rain_flutes
+1643,table,medium,2,atypical aquamarine_glacier tourmaline
+1644,traverse,wide,1,aquamarine_santa_maria inkspots zoned tourmaline
+1645,pair,medium,1,aquamarine_lagoon inkspots aquamarine_muscovite
+1646,solitaire,compact,2,aquamarine_glacier phantom
+1647,pair,medium,0,aquamarine_shoal rutile
+1648,traverse,wide,0,aquamarine_shoal aquamarine_mantle zoned aquamarine_muscovite
+1649,pair,wide,1,aquamarine_glacier inkspots zoned aquamarine_muscovite
+1650,solitaire,wide,1,aquamarine_glacier aquamarine_inland_tide
+1651,floater,none,,floater aquamarine_glacier aquamarine_inland_tide irid
+1652,pair,wide,2,aquamarine_lagoon zoned
+1653,table,wide,2,atypical aquamarine_glacier aquamarine_rain_flutes
+1654,traverse,medium,2,aquamarine_shoal inkspots aquamarine_rain_flutes aquamarine_muscovite
+1655,solitaire,compact,2,aquamarine_shoal enhydro aquamarine_rain_flutes
+1656,solitaire,wide,2,aquamarine_santa_maria aquamarine_copper_current zoned
+1657,traverse,medium,1,aquamarine_glacier aquamarine_copper_current
+1658,floater,none,,floater aquamarine_shoal aquamarine_mantle zoned
+1659,pair,medium,2,aquamarine_lagoon rutile aquamarine_rain_flutes
+1660,bank,compact,0,aquamarine_glacier aquamarine_mantle
+1661,pair,medium,0,aquamarine_shoal rutile aquamarine_rain_flutes
+1662,floater,none,,floater aquamarine_shoal aquamarine_mantle zoned
+1663,solitaire,wide,0,aquamarine_shoal phantom
+1664,traverse,medium,2,aquamarine_santa_maria enhydro aquamarine_rain_flutes
+1665,traverse,medium,2,aquamarine_lagoon aquamarine_rain_flutes
+1666,fan,wide,1,aquamarine_shoal inkspots
+1667,table,compact,0,atypical aquamarine_shoal zoned
+1668,solitaire,medium,2,aquamarine_shoal enhydro
+1669,traverse,wide,0,aquamarine_lagoon tourmaline
+1670,pair,wide,1,aquamarine_lagoon inkspots
+1671,solitaire,medium,1,aquamarine_lagoon zoned aquamarine_muscovite
+1672,bank,wide,2,aquamarine_lagoon phantom
+1673,fan,compact,2,aquamarine_glacier rutile aquamarine_muscovite
+1674,traverse,wide,2,aquamarine_shoal phantom zoned
+1675,traverse,medium,1,aquamarine_glacier aquamarine_mantle
+1676,floater,none,,floater aquamarine_shoal aquamarine_mantle zoned
+1677,tidal_well,medium,2,aquamarine_tidal_well aquamarine_shoal zoned
+1678,fan,medium,2,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+1679,table,compact,1,atypical aquamarine_shoal
+1680,solitaire,wide,1,aquamarine_santa_maria rutile zoned
+1681,fan,medium,0,aquamarine_shoal inkspots
+1682,traverse,compact,0,aquamarine_shoal zoned
+1683,floater,none,,floater aquamarine_shoal enhydro
+1684,table,compact,2,atypical aquamarine_glacier aquamarine_rain_flutes
+1685,fan,medium,2,aquamarine_lagoon
+1686,fan,wide,2,aquamarine_shoal aquamarine_rain_flutes aquamarine_muscovite
+1687,fan,medium,2,aquamarine_lagoon irid
+1688,pair,wide,1,aquamarine_shoal rutile
+1689,floater,none,,floater aquamarine_glacier aquamarine_inland_tide
+1690,bank,wide,1,aquamarine_lagoon aquamarine_inland_tide aquamarine_rain_flutes
+1691,fan,wide,0,aquamarine_lagoon enhydro
+1692,pair,medium,1,aquamarine_shoal aquamarine_copper_current
+1693,fan,medium,0,aquamarine_lagoon aquamarine_muscovite
+1694,bank,medium,2,aquamarine_shoal rutile
+1695,floater,none,,floater aquamarine_santa_maria enhydro zoned
+1696,solitaire,wide,1,aquamarine_lagoon rutile
+1697,fan,medium,1,aquamarine_lagoon inkspots tourmaline
+1698,solitaire,wide,1,aquamarine_lagoon phantom aquamarine_muscovite tourmaline
+1699,solitaire,medium,1,aquamarine_shoal aquamarine_copper_current aquamarine_rain_flutes tourmaline
+1700,floater,none,,floater aquamarine_shoal rutile
+1701,tidal_well,wide,0,aquamarine_tidal_well aquamarine_santa_maria
+1702,solitaire,wide,1,aquamarine_shoal aquamarine_inland_tide
+1703,floater,none,,floater aquamarine_glacier aquamarine_inland_tide irid
+1704,traverse,wide,0,aquamarine_lagoon
+1705,fan,wide,0,aquamarine_glacier phantom
+1706,bank,wide,0,aquamarine_glacier aquamarine_muscovite tourmaline
+1707,pair,wide,2,aquamarine_shoal aquamarine_inland_tide
+1708,solitaire,wide,0,aquamarine_lagoon aquamarine_mantle tourmaline
+1709,solitaire,wide,0,aquamarine_santa_maria rutile
+1710,table,wide,1,atypical aquamarine_shoal aquamarine_muscovite
+1711,tidal_well,wide,1,aquamarine_tidal_well aquamarine_santa_maria
+1712,pair,wide,2,aquamarine_lagoon aquamarine_inland_tide
+1713,fan,wide,2,aquamarine_lagoon rutile
+1714,pair,wide,2,aquamarine_lagoon inkspots tourmaline
+1715,pair,medium,1,aquamarine_shoal phantom aquamarine_muscovite tourmaline
+1716,floater,none,,floater aquamarine_shoal rutile
+1717,table,medium,0,atypical aquamarine_lagoon irid
+1718,table,wide,1,atypical aquamarine_shoal tourmaline
+1719,traverse,medium,2,aquamarine_glacier tourmaline
+1720,table,wide,1,atypical aquamarine_shoal
+1721,pair,medium,2,aquamarine_shoal aquamarine_copper_current zoned aquamarine_muscovite
+1722,traverse,medium,2,aquamarine_shoal rutile aquamarine_muscovite
+1723,floater,none,,floater aquamarine_lagoon
+1724,pair,compact,0,aquamarine_lagoon aquamarine_mantle zoned
+1725,floater,none,,floater aquamarine_shoal
+1726,bank,wide,1,aquamarine_lagoon enhydro
+1727,traverse,compact,1,aquamarine_shoal phantom zoned
+1728,fan,wide,0,aquamarine_glacier aquamarine_mantle
+1729,solitaire,medium,0,aquamarine_santa_maria enhydro aquamarine_muscovite
+1730,bank,medium,0,aquamarine_shoal aquamarine_rain_flutes aquamarine_muscovite
+1731,pair,compact,2,aquamarine_lagoon aquamarine_mantle tourmaline
+1732,floater,none,,floater aquamarine_shoal
+1733,fan,wide,1,aquamarine_glacier aquamarine_copper_current
+1734,floater,none,,floater aquamarine_glacier phantom
+1735,tidal_well,compact,0,aquamarine_tidal_well aquamarine_glacier
+1736,table,medium,1,atypical aquamarine_glacier aquamarine_muscovite
+1737,fan,medium,1,aquamarine_shoal rutile aquamarine_muscovite
+1738,floater,none,,floater aquamarine_shoal iris_veil zoned irid
+1739,solitaire,wide,0,aquamarine_shoal
+1740,solitaire,wide,1,aquamarine_lagoon aquamarine_inland_tide tourmaline
+1741,pair,medium,2,aquamarine_shoal rutile
+1742,floater,none,,floater aquamarine_santa_maria rutile
+1743,solitaire,medium,0,aquamarine_glacier iris_veil zoned aquamarine_rain_flutes aquamarine_muscovite
+1744,table,wide,2,atypical aquamarine_lagoon tourmaline
+1745,fan,compact,2,aquamarine_shoal rutile
+1746,solitaire,medium,1,aquamarine_shoal rutile aquamarine_rain_flutes
+1747,traverse,wide,0,aquamarine_lagoon aquamarine_rain_flutes
+1748,floater,none,,floater aquamarine_lagoon aquamarine_copper_current
+1749,traverse,compact,0,aquamarine_shoal aquamarine_muscovite
+1750,solitaire,medium,0,aquamarine_santa_maria
+1751,floater,none,,floater aquamarine_lagoon aquamarine_copper_current zoned aquamarine_rain_flutes
+1752,tidal_well,wide,1,aquamarine_tidal_well aquamarine_lagoon zoned aquamarine_muscovite tourmaline
+1753,fan,compact,1,aquamarine_glacier aquamarine_mantle tourmaline
+1754,floater,none,,floater aquamarine_glacier enhydro
+1755,fan,wide,1,aquamarine_shoal aquamarine_mantle
+1756,solitaire,medium,2,aquamarine_lagoon aquamarine_inland_tide
+1757,pair,wide,1,aquamarine_lagoon inkspots aquamarine_rain_flutes
+1758,floater,none,,floater aquamarine_shoal aquamarine_rain_flutes
+1759,bank,compact,0,aquamarine_shoal aquamarine_inland_tide
+1760,bank,compact,0,aquamarine_shoal inkspots irid aquamarine_muscovite
+1761,solitaire,medium,0,aquamarine_shoal phantom
+1762,solitaire,wide,0,aquamarine_shoal aquamarine_copper_current
+1763,table,medium,0,atypical aquamarine_lagoon irid
+1764,fan,compact,0,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+1765,fan,medium,2,aquamarine_santa_maria iris_veil aquamarine_muscovite
+1766,floater,none,,floater aquamarine_glacier
+1767,solitaire,compact,0,aquamarine_lagoon enhydro zoned tourmaline
+1768,pair,wide,1,aquamarine_glacier aquamarine_copper_current
+1769,bank,compact,2,aquamarine_glacier inkspots
+1770,traverse,wide,0,aquamarine_shoal enhydro aquamarine_muscovite
+1771,fan,medium,0,aquamarine_lagoon phantom aquamarine_muscovite
+1772,table,medium,1,atypical aquamarine_lagoon zoned aquamarine_rain_flutes aquamarine_muscovite
+1773,fan,wide,1,aquamarine_santa_maria tourmaline
+1774,table,wide,1,atypical aquamarine_shoal zoned aquamarine_muscovite
+1775,floater,none,,floater aquamarine_glacier inkspots zoned
+1776,table,wide,2,atypical aquamarine_glacier
+1777,solitaire,medium,1,aquamarine_shoal rutile
+1778,solitaire,compact,1,aquamarine_shoal
+1779,solitaire,medium,1,aquamarine_santa_maria phantom
+1780,bank,medium,1,aquamarine_shoal zoned
+1781,tidal_well,medium,2,aquamarine_tidal_well aquamarine_glacier
+1782,floater,none,,floater aquamarine_glacier phantom
+1783,bank,medium,0,aquamarine_lagoon enhydro aquamarine_muscovite
+1784,traverse,compact,1,aquamarine_shoal aquamarine_inland_tide
+1785,bank,compact,0,aquamarine_lagoon aquamarine_mantle
+1786,bank,medium,1,aquamarine_shoal enhydro aquamarine_muscovite tourmaline
+1787,bank,medium,0,aquamarine_shoal phantom
+1788,bank,compact,0,aquamarine_lagoon aquamarine_mantle
+1789,pair,wide,1,aquamarine_glacier
+1790,solitaire,compact,2,aquamarine_shoal tourmaline
+1791,bank,wide,2,aquamarine_shoal aquamarine_inland_tide aquamarine_rain_flutes
+1792,floater,none,,floater aquamarine_santa_maria iris_veil
+1793,solitaire,compact,1,aquamarine_santa_maria
+1794,tidal_well,wide,0,aquamarine_tidal_well aquamarine_santa_maria
+1795,solitaire,compact,2,aquamarine_glacier phantom aquamarine_muscovite
+1796,bank,compact,2,aquamarine_shoal enhydro aquamarine_muscovite tourmaline
+1797,table,compact,2,atypical aquamarine_shoal zoned aquamarine_rain_flutes tourmaline
+1798,solitaire,medium,2,aquamarine_shoal
+1799,table,medium,0,atypical aquamarine_santa_maria aquamarine_rain_flutes
+1800,traverse,compact,1,aquamarine_shoal enhydro zoned
+1801,bank,wide,0,aquamarine_glacier tourmaline
+1802,solitaire,wide,0,aquamarine_lagoon aquamarine_muscovite
+1803,bank,wide,1,aquamarine_shoal aquamarine_mantle
+1804,fan,medium,1,aquamarine_lagoon rutile
+1805,pair,compact,2,aquamarine_glacier zoned tourmaline
+1806,pair,wide,1,aquamarine_santa_maria aquamarine_mantle aquamarine_muscovite
+1807,pair,wide,0,aquamarine_santa_maria iris_veil zoned aquamarine_muscovite
+1808,tidal_well,medium,2,aquamarine_tidal_well aquamarine_santa_maria tourmaline
+1809,bank,medium,1,aquamarine_shoal aquamarine_inland_tide
+1810,floater,none,,floater aquamarine_shoal phantom zoned
+1811,floater,none,,floater aquamarine_shoal
+1812,pair,medium,2,aquamarine_glacier inkspots
+1813,floater,none,,floater aquamarine_glacier
+1814,traverse,medium,2,aquamarine_santa_maria enhydro tourmaline
+1815,fan,wide,0,aquamarine_santa_maria tourmaline
+1816,table,medium,0,atypical aquamarine_lagoon
+1817,pair,medium,0,aquamarine_lagoon phantom aquamarine_rain_flutes tourmaline
+1818,solitaire,wide,0,aquamarine_lagoon phantom
+1819,solitaire,wide,2,aquamarine_shoal aquamarine_mantle
+1820,tidal_well,compact,0,aquamarine_tidal_well aquamarine_shoal aquamarine_rain_flutes
+1821,pair,wide,0,aquamarine_lagoon aquamarine_mantle
+1822,pair,wide,1,aquamarine_glacier inkspots
+1823,tidal_well,wide,1,aquamarine_tidal_well aquamarine_shoal aquamarine_muscovite
+1824,fan,wide,0,aquamarine_lagoon aquamarine_inland_tide
+1825,fan,compact,2,aquamarine_shoal phantom aquamarine_muscovite
+1826,solitaire,wide,0,aquamarine_lagoon aquamarine_inland_tide
+1827,bank,medium,1,aquamarine_shoal
+1828,floater,none,,floater aquamarine_lagoon aquamarine_inland_tide
+1829,pair,medium,1,aquamarine_glacier
+1830,pair,medium,0,aquamarine_glacier aquamarine_muscovite
+1831,bank,medium,1,aquamarine_lagoon rutile
+1832,floater,none,,floater aquamarine_lagoon iris_veil
+1833,solitaire,wide,2,aquamarine_lagoon phantom
+1834,fan,compact,1,aquamarine_shoal aquamarine_muscovite
+1835,bank,wide,0,aquamarine_shoal inkspots aquamarine_muscovite tourmaline
+1836,solitaire,compact,1,aquamarine_santa_maria aquamarine_copper_current tourmaline
+1837,solitaire,compact,1,aquamarine_lagoon aquamarine_inland_tide
+1838,bank,wide,2,aquamarine_shoal iris_veil aquamarine_muscovite
+1839,bank,wide,0,aquamarine_glacier rutile aquamarine_rain_flutes
+1840,solitaire,medium,2,aquamarine_santa_maria inkspots aquamarine_rain_flutes irid
+1841,bank,medium,2,aquamarine_shoal aquamarine_inland_tide
+1842,floater,none,,floater aquamarine_shoal zoned
+1843,tidal_well,medium,2,aquamarine_tidal_well aquamarine_lagoon
+1844,traverse,wide,0,aquamarine_shoal aquamarine_rain_flutes
+1845,pair,medium,2,aquamarine_glacier phantom
+1846,pair,compact,0,aquamarine_shoal tourmaline
+1847,traverse,compact,2,aquamarine_glacier iris_veil aquamarine_rain_flutes
+1848,fan,wide,2,aquamarine_lagoon aquamarine_inland_tide
+1849,traverse,medium,1,aquamarine_glacier aquamarine_mantle aquamarine_muscovite
+1850,tidal_well,compact,0,aquamarine_tidal_well aquamarine_lagoon tourmaline
+1851,tidal_well,medium,1,aquamarine_tidal_well aquamarine_santa_maria
+1852,bank,wide,1,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite tourmaline
+1853,traverse,wide,2,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+1854,bank,medium,0,aquamarine_shoal enhydro
+1855,solitaire,compact,0,aquamarine_shoal inkspots
+1856,pair,compact,0,aquamarine_shoal tourmaline
+1857,fan,wide,0,aquamarine_santa_maria aquamarine_inland_tide
+1858,solitaire,medium,2,aquamarine_glacier rutile zoned aquamarine_muscovite tourmaline
+1859,pair,wide,2,aquamarine_glacier iris_veil aquamarine_muscovite
+1860,solitaire,medium,2,aquamarine_shoal aquamarine_inland_tide
+1861,table,wide,0,atypical aquamarine_shoal aquamarine_rain_flutes
+1862,pair,compact,1,aquamarine_lagoon aquamarine_inland_tide
+1863,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+1864,table,medium,2,atypical aquamarine_shoal tourmaline
+1865,solitaire,wide,1,aquamarine_lagoon phantom
+1866,floater,none,,floater aquamarine_shoal inkspots
+1867,traverse,compact,0,aquamarine_shoal aquamarine_copper_current zoned
+1868,solitaire,medium,2,aquamarine_lagoon inkspots
+1869,tidal_well,wide,0,aquamarine_tidal_well aquamarine_lagoon
+1870,solitaire,medium,0,aquamarine_shoal aquamarine_muscovite
+1871,pair,medium,2,aquamarine_glacier aquamarine_copper_current zoned aquamarine_muscovite
+1872,pair,medium,0,aquamarine_shoal phantom
+1873,solitaire,medium,2,aquamarine_shoal rutile aquamarine_rain_flutes
+1874,pair,medium,0,aquamarine_shoal aquamarine_copper_current
+1875,table,wide,1,atypical aquamarine_santa_maria tourmaline
+1876,pair,medium,1,aquamarine_shoal aquamarine_mantle
+1877,bank,medium,1,aquamarine_santa_maria iris_veil
+1878,solitaire,wide,0,aquamarine_santa_maria phantom irid
+1879,pair,compact,2,aquamarine_shoal aquamarine_mantle tourmaline
+1880,table,wide,1,atypical aquamarine_lagoon tourmaline
+1881,pair,compact,2,aquamarine_shoal iris_veil irid
+1882,tidal_well,medium,0,aquamarine_tidal_well aquamarine_shoal
+1883,fan,wide,2,aquamarine_santa_maria zoned
+1884,fan,wide,2,aquamarine_glacier aquamarine_copper_current
+1885,solitaire,wide,2,aquamarine_lagoon iris_veil aquamarine_rain_flutes aquamarine_muscovite
+1886,fan,wide,1,aquamarine_shoal aquamarine_muscovite
+1887,traverse,wide,1,aquamarine_lagoon enhydro
+1888,table,medium,2,atypical aquamarine_shoal
+1889,fan,medium,0,aquamarine_santa_maria
+1890,floater,none,,floater aquamarine_shoal inkspots
+1891,fan,wide,0,aquamarine_lagoon enhydro tourmaline
+1892,bank,compact,2,aquamarine_santa_maria
+1893,fan,wide,2,aquamarine_shoal
+1894,table,compact,2,atypical aquamarine_glacier tourmaline
+1895,solitaire,compact,0,aquamarine_shoal phantom
+1896,fan,compact,2,aquamarine_shoal aquamarine_copper_current aquamarine_muscovite tourmaline
+1897,table,medium,0,atypical aquamarine_lagoon aquamarine_muscovite
+1898,bank,wide,0,aquamarine_lagoon phantom
+1899,bank,medium,1,aquamarine_lagoon aquamarine_mantle
+1900,floater,none,,floater aquamarine_glacier rutile
+1901,solitaire,wide,0,aquamarine_shoal aquamarine_muscovite
+1902,traverse,wide,2,aquamarine_glacier inkspots
+1903,table,compact,2,atypical aquamarine_shoal zoned
+1904,pair,wide,0,aquamarine_glacier aquamarine_inland_tide
+1905,solitaire,medium,2,aquamarine_santa_maria inkspots zoned aquamarine_muscovite
+1906,solitaire,medium,1,aquamarine_santa_maria
+1907,fan,wide,1,aquamarine_glacier phantom irid
+1908,floater,none,,floater aquamarine_glacier
+1909,bank,wide,1,aquamarine_lagoon aquamarine_muscovite
+1910,bank,medium,1,aquamarine_lagoon
+1911,fan,wide,1,aquamarine_lagoon phantom
+1912,fan,wide,0,aquamarine_lagoon aquamarine_mantle aquamarine_muscovite
+1913,pair,wide,1,aquamarine_glacier aquamarine_rain_flutes
+1914,pair,wide,2,aquamarine_lagoon
+1915,pair,wide,2,aquamarine_glacier aquamarine_muscovite
+1916,pair,compact,1,aquamarine_shoal inkspots
+1917,solitaire,compact,1,aquamarine_shoal iris_veil
+1918,fan,wide,0,aquamarine_glacier aquamarine_inland_tide
+1919,solitaire,medium,0,aquamarine_shoal
+1920,fan,wide,1,aquamarine_glacier iris_veil irid aquamarine_muscovite tourmaline
+1921,pair,wide,2,aquamarine_shoal aquamarine_copper_current zoned
+1922,pair,compact,1,aquamarine_santa_maria aquamarine_muscovite
+1923,bank,compact,2,aquamarine_shoal zoned aquamarine_muscovite
+1924,traverse,medium,1,aquamarine_shoal aquamarine_mantle aquamarine_rain_flutes tourmaline
+1925,fan,compact,0,aquamarine_lagoon aquamarine_inland_tide aquamarine_muscovite
+1926,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+1927,floater,none,,floater aquamarine_santa_maria
+1928,solitaire,medium,2,aquamarine_shoal aquamarine_inland_tide aquamarine_muscovite
+1929,pair,medium,0,aquamarine_santa_maria zoned
+1930,solitaire,medium,1,aquamarine_shoal aquamarine_mantle zoned aquamarine_muscovite tourmaline
+1931,traverse,medium,1,aquamarine_shoal phantom irid aquamarine_muscovite tourmaline
+1932,bank,medium,0,aquamarine_shoal rutile aquamarine_rain_flutes tourmaline
+1933,solitaire,medium,2,aquamarine_santa_maria aquamarine_mantle
+1934,floater,none,,floater aquamarine_shoal
+1935,table,medium,2,atypical aquamarine_glacier
+1936,floater,none,,floater aquamarine_glacier aquamarine_rain_flutes
+1937,pair,medium,1,aquamarine_glacier inkspots zoned aquamarine_muscovite
+1938,traverse,medium,0,aquamarine_glacier iris_veil
+1939,pair,wide,1,aquamarine_santa_maria aquamarine_mantle tourmaline
+1940,fan,medium,0,aquamarine_lagoon aquamarine_inland_tide
+1941,pair,compact,2,aquamarine_shoal
+1942,table,wide,0,atypical aquamarine_glacier
+1943,pair,wide,1,aquamarine_glacier iris_veil zoned
+1944,table,wide,1,atypical aquamarine_lagoon tourmaline
+1945,fan,compact,1,aquamarine_glacier aquamarine_inland_tide aquamarine_muscovite
+1946,solitaire,compact,0,aquamarine_santa_maria aquamarine_copper_current tourmaline
+1947,solitaire,compact,1,aquamarine_shoal aquamarine_inland_tide
+1948,solitaire,wide,2,aquamarine_shoal tourmaline
+1949,traverse,wide,0,aquamarine_santa_maria phantom zoned tourmaline
+1950,floater,none,,floater aquamarine_shoal aquamarine_mantle
+1951,bank,wide,0,aquamarine_santa_maria aquamarine_mantle
+1952,fan,wide,1,aquamarine_shoal tourmaline
+1953,solitaire,wide,2,aquamarine_shoal phantom tourmaline
+1954,solitaire,wide,0,aquamarine_santa_maria
+1955,fan,medium,1,aquamarine_lagoon aquamarine_copper_current aquamarine_muscovite tourmaline
+1956,traverse,medium,2,aquamarine_glacier enhydro
+1957,traverse,medium,1,aquamarine_shoal inkspots
+1958,pair,compact,0,aquamarine_lagoon rutile
+1959,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+1960,traverse,compact,2,aquamarine_lagoon
+1961,solitaire,medium,0,aquamarine_lagoon aquamarine_inland_tide irid
+1962,solitaire,wide,0,aquamarine_lagoon
+1963,bank,wide,2,aquamarine_santa_maria rutile
+1964,traverse,compact,1,aquamarine_shoal
+1965,traverse,wide,2,aquamarine_glacier enhydro zoned aquamarine_muscovite
+1966,floater,none,,floater aquamarine_shoal inkspots
+1967,bank,wide,2,aquamarine_santa_maria phantom
+1968,fan,wide,1,aquamarine_glacier iris_veil
+1969,fan,compact,2,aquamarine_lagoon enhydro zoned
+1970,traverse,wide,2,aquamarine_shoal iris_veil
+1971,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+1972,solitaire,wide,2,aquamarine_lagoon aquamarine_muscovite tourmaline
+1973,floater,none,,floater aquamarine_santa_maria enhydro zoned
+1974,pair,wide,0,aquamarine_santa_maria aquamarine_mantle tourmaline
+1975,fan,medium,0,aquamarine_lagoon aquamarine_copper_current
+1976,floater,none,,floater aquamarine_shoal aquamarine_copper_current
+1977,pair,medium,1,aquamarine_shoal enhydro aquamarine_rain_flutes
+1978,bank,medium,0,aquamarine_santa_maria zoned
+1979,table,medium,2,atypical aquamarine_shoal
+1980,pair,medium,1,aquamarine_lagoon
+1981,bank,wide,2,aquamarine_shoal phantom aquamarine_muscovite
+1982,tidal_well,wide,1,aquamarine_tidal_well aquamarine_glacier aquamarine_rain_flutes
+1983,solitaire,medium,2,aquamarine_shoal iris_veil
+1984,floater,none,,floater aquamarine_santa_maria phantom zoned
+1985,table,medium,2,atypical aquamarine_shoal
+1986,traverse,medium,2,aquamarine_shoal inkspots aquamarine_muscovite
+1987,fan,wide,1,aquamarine_shoal aquamarine_mantle aquamarine_rain_flutes
+1988,pair,medium,2,aquamarine_lagoon aquamarine_mantle tourmaline
+1989,traverse,wide,2,aquamarine_glacier
+1990,solitaire,wide,0,aquamarine_santa_maria phantom
+1991,solitaire,wide,0,aquamarine_shoal aquamarine_muscovite tourmaline
+1992,solitaire,medium,1,aquamarine_santa_maria irid
+1993,traverse,medium,2,aquamarine_lagoon iris_veil
+1994,fan,wide,2,aquamarine_santa_maria iris_veil zoned tourmaline
+1995,solitaire,wide,1,aquamarine_lagoon enhydro
+1996,floater,none,,floater aquamarine_shoal aquamarine_inland_tide
+1997,solitaire,wide,0,aquamarine_santa_maria enhydro
+1998,tidal_well,medium,2,aquamarine_tidal_well aquamarine_lagoon aquamarine_rain_flutes tourmaline
+1999,pair,wide,0,aquamarine_glacier rutile
+2000,floater,none,,floater aquamarine_lagoon
