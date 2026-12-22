@@ -32,7 +32,7 @@ static func dress(mat: ShaderMaterial, keys: Array, seed_v: int, turn: Basis, si
 	mat.set_shader_parameter("has_rutile", Rutile.KEY in keys)
 	if Rutile.KEY in keys:
 		var metal := "copper" if sid == "aquamarine" else "gold"
-		Rutile.bind(mat, seed_v, Basis.IDENTITY, 1.72, _hand(seed_v), {width=0.56, thick=1.53, metal=metal})
+		Rutile.bind(mat, seed_v, Basis.IDENTITY, 1.72, _hand(seed_v), {width=0.46, thick=1.17, metal=metal})
 
 ## where each shows, for the card's callouts: key -> [[point, normal]…] in the planes' space
 static func marks(keys: Array, seed_v: int, turn: Basis, size: float, centre: Vector3, _sid: String) -> Dictionary:

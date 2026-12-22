@@ -73,8 +73,8 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 	}
 	if (has_rutile) {
 		float pixel = max(0.001,0.48*length(fwidth(start)));
-		vec4 needles_in_glass = rutile(start+vec3(0,0.94,0),dir,reach,pixel,frame,0.49);
-		light = mix(light,needles_in_glass.rgb*tint,needles_in_glass.a*transmission);
+		vec4 spray = rutile(start+vec3(0,0.94,0),dir,reach,pixel,frame,0.59);
+		light = mix(light,spray.rgb*tint*vec3(0.82,0.65,0.49),spray.a*transmission);
 	}
 	return light;
 }
