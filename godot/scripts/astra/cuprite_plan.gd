@@ -2,6 +2,7 @@
 ## No growth test can silently remove a selected feature.
 extends RefCounted
 
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
@@ -67,7 +68,7 @@ func _init(sd: int, copper: bool, malachite: bool) -> void:
     elif face<0.53:
         badges["zoned"] = "Zoned"
     if tide: badges["living_tide"] = "Living tide"
-    if velvet: badges["cuprite_chalcotrichite"] = "Chalcotrichite"
+    if velvet: badges[Tufts.KEY] = Tufts.LABEL
     # Preserve the old four slots after the colour roll, including which
     # ironstones were stained. Thin only existing guests on a separate stream.
     var had_copper := pair<0.232 and badges.size()<4

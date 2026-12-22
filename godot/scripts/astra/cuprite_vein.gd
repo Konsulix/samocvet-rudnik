@@ -1,12 +1,12 @@
-## Native copper and malachite are separate small growths. Chalcotrichite
-## is the same oxide as the main crystal, in a hair-like habit.
+## Native copper, malachite and red tufts share the exposed ledge.
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/cuprite_ironstone.gd")
 const Sites := preload("res://scripts/astra/cuprite_sites.gd")
-const ITEMS := ["nativecu","malachite","cuprite_chalcotrichite"]
-const LABELS := ["NativeCopper","Malachite","Chalcotrichite"]
+const Tufts := preload("res://scripts/astra/common/tufts.gd")
+const ITEMS := ["nativecu","malachite",Tufts.KEY]
+const LABELS := ["NativeCopper","Malachite"]
 const SCALE := Bed.SCALE
 const RELIEF := preload("res://assets/astra/cuprite_etch.png")
 static var vein_shader := load("res://shaders/astra/cuprite_vein.gdshader") as Shader
@@ -33,14 +33,16 @@ func grow(root: Node3D, sd: int, badges: Dictionary, matrix: Bed, gems: Batch) -
             cover.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*gems.positions)
         rng.seed = sd ^ (0x4ab1cd+99181*i)
         var span := _f(0.188,0.255)
-        if i==2: span *= 1.15
+        if key==Tufts.KEY: span *= 1.15
         home = _spot(span)
         tilt = bed.frame*Basis(Vector3.UP,_f(-0.49,0.5))
+        if key==Tufts.KEY:
+            pieces[key] = _tufts(root,sd,span)
+            continue
         branch = Batch.new()
         metal = i==0
         if i==0: _copper(span)
-        elif i==1: _malachite(span)
-        else: _felt(span)
+        else: _malachite(span)
         bed.shade(home,span*1.14)
         avoid.append(Vector4(home.x,home.y,home.z,span))
         pieces[key] = branch
@@ -212,38 +214,26 @@ func _malachite(span: float) -> void:
             var b := at+tilt*q*r*0.78
             _nodule(b,Vector3(1,_f(0.87,1.47),1)*r*_f(0.22,0.46),10,7)
 
-func _hair(foot: Vector3, shaft: Vector3, bend: Vector3, size: float) -> void:
-    var tip := foot+shaft
-    var knee := foot+shaft*0.63+bend
-    var u := shaft.cross(tilt.z).normalized()*size
-    var v := shaft.normalized().cross(u)
-    var t := rng.randf()
-    var dark := Color(t,0.0,rng.randf(),1)
-    var light := Color(t,1.0,dark.b,1)
-    var prev := u
-    for k in 3:
-        var angle := TAU*(k+1)/3
-        var dir := u*cos(angle)+v*sin(angle)
-        var n := (prev+dir).normalized()
-        var a := knee+prev*0.76
-        var b := knee+dir*0.76
-        branch.triangle(foot+prev,foot+dir,b,n,dark)
-        branch.triangle(foot+prev,b,a,n,dark)
-        branch.triangle(a,b,tip,n,light)
-        prev = dir
-
-func _felt(span: float) -> void:
-    var wave := _f(-0.52,0.49)
-    for k in 15:
-        var x := (k-7.0)/7.0
-        var a := _f(0,TAU)
-        var delta := Vector3(x,0,0.25*sin(x*3.0)+_f(-0.32,0.32))*span
-        var foot := _on_rock(delta)
-        var height := span*_f(0.47,0.92)*(1.0-0.39*absf(x))
-        var drift := Vector3(wave+0.38*cos(a),1.0,0.23*sin(a)+0.34)
-        bed.shade(foot,height*0.69)
-        for h in rng.randi_range(32,56):
-            var source := _on_rock(delta+Vector3(_f(-0.19,0.19),0,_f(-0.22,0.19))*span)
-            var path := (drift+Vector3(_f(-0.48,0.47),0,_f(-0.66,0.51))).normalized()
-            var arc := tilt*Vector3(_f(-0.033,0.034),0.013,_f(-0.021,0.043))*height
-            _hair(source-tilt.y*0.009,tilt*path*height*_f(0.62,1.34),arc,span*_f(0.009,0.024))
+# Survey in ledge coordinates so needles grow out of the inclined seam.
+# The complete growth is included in the later life survey and pin tests.
+func _tufts(root: Node3D, sd: int, span: float) -> Batch:
+    var fibres := Tufts.new()
+    var style := {forms=[Tufts.Form.NEEDLES],tones=[Tufts.Tone.RUST],count=3,radius=span*0.74}
+    var ledges := []
+    for side: float in [0.,-1.,1.]:
+        var foot := _on_rock(Vector3(side*span*1.08,0,0))
+        ledges.append([tilt.transposed()*(foot-home),Vector3.UP,span*(0.74 if side==0. else 0.43)])
+    root.set_meta("life_area",ledges)
+    var pin := func(xz: Vector2) -> Vector3:
+        return tilt.transposed()*(_on_rock(Vector3(xz.x,0,xz.y))-home)
+    fibres.grow(root,sd,style,pin)
+    root.remove_meta("life_area")
+    var tuft := fibres.batch
+    for i in tuft.positions.size():
+        tuft.positions[i] = home+tilt*tuft.positions[i]
+        tuft.normals[i] = tilt*tuft.normals[i]
+        # Shift the common rust palette to cochineal while keeping its variation.
+        tuft.tints[i] *= Color(1.14,0.32,0.54)
+    bed.shade(home,span*1.14)
+    fibres.finish(root)
+    return tuft

@@ -158,10 +158,24 @@ func _inspect(sd: int, obj: Node3D, ms: float, measure: bool) -> void:
     var grown: Dictionary = obj.get_meta("grown")
     var share: Dictionary = obj.get_meta("rock_share")
     var mass: Dictionary = obj.get_meta("mass")
-    check(sd,badges.keys()==Q.genes(sd).keys() and badges.keys()==grown.keys(),"gene mismatch")
-    check(sd,badges.size()<=5 and badges.size()>0,"chip count")
+    var rolled := Q.genes(sd)
+    check(sd,badges.keys()==rolled.keys() and badges.keys()==grown.keys(),"gene mismatch")
+    check(sd,badges.size()<=5,"chip count")
+    var plan := Q.Plan.new(sd,true,true)
+    check(sd,obj.get_meta("palette")==Q.Plan.TONES[plan.tone],"colour")
+    check(sd,obj.get_meta("astra_palette")==Q.Plan.LABELS[plan.tone],"colour label")
+    for key in Q.Plan.TONES+["limonite","cuprite_halls","cuprite_tide","cuprite_chalcotrichite"]:
+        check(sd,not badges.has(key) and not grown.has(key),"removed chip "+key)
+    for key in badges:
+        var label: String = rolled[key]
+        if key=="irid": label += " %d%%" % roundi(obj.get_meta("irid_area")*100)
+        check(sd,label==badges[key],"wrong label "+key)
+    if "tufts" in badges:
+        check(sd,obj.has_node("Tufts") and obj.get_meta("tuft_style")=="needles-rust","tuft geometry")
     check(sd,share==Q.rock_share(sd),"rock share")
     var n: MeshInstance3D = obj.get_node("Ironstone")
+    var rock_mat: ShaderMaterial = n.mesh.surface_get_material(0)
+    check(sd,rock_mat.get_shader_parameter("limonite")==plan.limonite,"rock stain")
     check(sd,n.has_meta("base") and mass.rock>0 and mass.min>0 and mass.span>0,"mass")
     var surfaces: Array = obj.get_meta("life_geometry")
     var vertices := PackedVector3Array()
