@@ -73,6 +73,16 @@ vec3 lit_metal(vec3 light, vec3 metal, float front, float leak) {
 vec3 wet_seam(vec3 light, vec3 origin, vec3 dir, float reach, mat3 frame) {
 	vec3 p = transpose(pocket_basis)*(origin-pocket_origin);
 	vec3 ray = transpose(pocket_basis)*dir;
+	// Fold the whole channel in the same coordinates as the gas.
+	// Sample the bend near the middle of the water path, including on
+	// a tilted card. The bubble and its contact point stay together.
+	float mid = clamp(-dot(p,ray),0.0,reach);
+	float u = (p.x+mid*ray.x)/cavity.x;
+	float k = fract(seed)*TAU;
+	float bend = 0.21*sin(7.7*u+k)+0.085*sin(17.2*u-k)+0.05*sin(32.0*u);
+	float width = 0.91+0.12*cos(9.4*u+k)+0.07*sin(22.7*u);
+	p.y = (p.y-bend*cavity.y)/width;
+	ray.y /= width;
 	vec3 inv = reciprocal(ray);
 	vec3 first, last;
 	vec2 hit = wet_interval(p,ray,inv,first,last);
@@ -81,7 +91,8 @@ vec3 wet_seam(vec3 light, vec3 origin, vec3 dir, float reach, mat3 frame) {
 	vec3 wall = lip/cavity.xyz;
 	float path = (min(hit.y,reach)-hit.x)/cavity.z;
 	float grain = textureLod(skin,wall.xy*vec2(0.54,0.12)+fract(seed),1.0).g;
-	float rim = 1.0-smoothstep(0.08,0.84,abs(path-0.58+0.29*grain));
+	float rim = 1.0-smoothstep(0.04,0.69,abs(path-0.68+0.33*grain));
+	rim += 0.58*smoothstep(0.76,1.0,abs(wall.y))*(0.37+grain);
 	mat3 sky = frame*pocket_basis;
 	float glint = clamp(0.5-0.57*(sky*first).y-0.26*(sky*last).x,0.0,1.0);
 	vec3 wet = light*mix(water_color,vec3(1),0.14)*(0.35+0.32*glint);
@@ -461,7 +472,7 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 		light = mix(light,lit_metal(light,metal,front,0.0),spray.a*transmission);
 	}
 #ifdef GEM_ENHYDRO
-	light = mix(light,wet_seam(light,start/0.62,dir,reach/0.62,frame),transmission);
+	light = mix(light,wet_seam(light,start/0.485,dir,reach/0.485,frame),transmission);
 #endif
 	return light;
 }

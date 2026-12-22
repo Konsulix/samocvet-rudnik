@@ -169,11 +169,11 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 			rng.seed = seed_v ^ 0x19a27c1
 			var tone := rng.randf()
 			# The same bevels, contact planes, inertia and damping as the
-			# rough, in units of 0.62 girdle radii. Keep the slit shallow.
+			# rough, in units of 0.485 girdle radii. Keep the slit shallow.
 			water.shape([], 0.38, rng.randf(), tone, _hand(seed_v))
 			water.transverse_only = false
 			water.origin = Vector3(0, -0.16 if "phantom" in keys else 0.02, 0.145)
-			water.pocket = Basis(Vector3.BACK, (tone - 0.5) * 0.24) * Basis(Vector3.UP, 0.18)
+			water.pocket = Basis(Vector3.BACK, (tone - 0.5) * 0.68) * Basis(Vector3.UP, 0.18)
 			water.basis = turn * FRAME
 			water.seal(mat)
 			mesh.add_child(water)
