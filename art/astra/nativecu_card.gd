@@ -1,16 +1,19 @@
 ## Batch sampler for the actual reward card. Run at 390 x 844 on a
 ## separate test save. Keys are [life][seed][_integrity]. Prefix + for
-## callouts. Keep one window for the whole series.
+## callouts. Optional phases=N takes successive unmodified frames
+## of the moving patina, forge heat and swaying reflection.
 extends SceneTree
 
 var stone: Node3D
 var dest := ""
+var phases := 1
 var queue := PackedStringArray()
 
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("cards="): queue=arg.trim_prefix("cards=").split(",",false)
         if arg.begins_with("dest="): dest=arg.trim_prefix("dest=")
+        if arg.begins_with("phases="): phases=maxi(1,int(arg.trim_prefix("phases=")))
     node_added.connect(observe)
     play.call_deferred()
 
@@ -55,12 +58,18 @@ func play() -> void:
             quit(2)
             return
         await create_timer(3.21 if not live else 4.1).timeout
-        await RenderingServer.frame_post_draw
-        var img := root.get_texture().get_image()
-        var path := dest.path_join(cmd+".png")
-        var code := img.save_png(path)
-        print("CAPTURE ",cmd," ",img.get_size()," ",stone.get_meta("astra_genes")," ",error_string(code))
-        if code!=OK or img.get_size()!=Vector2i(390,844):
-            quit(3)
+        if not adapter.call("check_card",sd,stone.get_meta("astra_genes")):
+            push_error("Missing native copper pair or price for %d" % sd)
+            quit(4)
             return
+        for phase in phases:
+            if phase: await create_timer(0.55).timeout
+            await RenderingServer.frame_post_draw
+            var img := root.get_texture().get_image()
+            var name := cmd if phase==0 else cmd+"@"+str(phase)
+            var code := img.save_png(dest.path_join(name+".png"))
+            print("CAPTURE ",name," ",img.get_size()," ",stone.get_meta("astra_genes")," ",error_string(code))
+            if code!=OK or img.get_size()!=Vector2i(390,844):
+                quit(3)
+                return
     quit()

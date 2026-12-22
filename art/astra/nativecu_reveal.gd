@@ -21,3 +21,13 @@ static func show_card(sd: int,integ: int,labels: bool) -> void:
     st.value=Stones.price(st,Save.area(),int(st.get("dl",1)))
     Reveal.auto_callouts="1" if labels else ""
     Reveal.new().show_stone(st)
+
+static func check_card(sd: int,badges: Dictionary) -> bool:
+    var st := {id=sd,sid="nativecu",astra="nativecu",astra_seed=sd}
+    var collection := Awards.genes_of(st)
+    var points := Stones.astra_points(st)
+    print("COLLECTION ",sd," ",collection," points=",points)
+    if badges.has("cuprite") and not collection.has("pair:cuprite+nativecu"): return false
+    for key: String in badges:
+        if key.begins_with("nativecu_") and points<=0: return false
+    return true

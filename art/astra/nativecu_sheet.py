@@ -12,6 +12,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 HERO = ("18", "7", "223", "1947", "92", "38")
+# If a sequence was recorded, choose the moment where the moving
+# oxidation line or warm front passes the callout on the actual card.
+PHASES = {"92": 1, "+1": 4, "+62": 7, "+27": 4, "+1033": 4, "+1858": 8, "+92": 2}
 ROWS = [
     ("Дендриты, проволока и листы", [
         ("+18", "Дендрит с купритом"), ("+45", "Дендрит с кварцем"),
@@ -86,7 +89,8 @@ def audit():
 
 
 def card(paths, key):
-    with Image.open(paths[key]) as raw:
+    source = paths.get(f"{key}@{PHASES.get(key, 0)}", paths[key])
+    with Image.open(source) as raw:
         assert raw.size == (CW, CH), key
         return raw.convert("RGB")
 
