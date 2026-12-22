@@ -420,6 +420,9 @@ void fragment() {
 			c += growth(point,into,length_in,dye)*crust*0.53;
 		}
 		c = mix(c, studio_light(normalize(refl + world * point * 0.17)), 0.014 + 0.79 * pow(rim, 5.0));
+#ifdef GEM_LIVING_TIDE
+		c = copper_flood(c, point, 1.0-rim, refl);
+#endif
 #ifdef GEM_IRID
 		c = polished_film(c, point, 1.0-rim, refl);
 #endif

@@ -265,7 +265,35 @@ vec3 strata_colour(vec3 p) {
 		dye += line*vec3(0.24,0.21,0.18)+depth*vec3(0.024,0.006,0.14);
 	}
 #endif
+#ifdef GEM_INK
+	// A brief chromium-poor growth interval under the blue cap.
+	float height = p.y+0.16*(k-0.5)*p.x-0.076*p.z-0.21-0.115*(k-0.5);
+	float cap = smoothstep(-0.02,0.048,height);
+	float collar = smoothstep(-0.14,-0.071,height)*(1.0-cap);
+	dye = mix(dye,vec3(0.13,0.53,0.79),0.66*collar);
+	dye = mix(dye,vec3(0.009,0.027,0.71),cap);
+#endif
 	return dye;
+}
+#endif
+
+#ifdef GEM_LIVING_TIDE
+// Cuprite's coal-red flood, with a bright leading edge and one
+// afterwave. The film slides continuously across neighbouring facets.
+vec3 copper_flood(vec3 light, vec3 p, float cosine, vec3 reflection) {
+	vec3 q = transpose(inner_axes)*(p-inner_origin.xyz)*inner_origin.w;
+	float k = fract(seed);
+	vec4 etch = textureLod(skin,q.xy*0.56+q.z*vec2(-0.28,0.34)+k,1.1);
+	float level = 0.62*q.y+0.19*q.x+0.11*q.z+0.055*etch.g;
+	level += 0.032*sin(7.7*q.x+4.3*q.z+k*TAU)+0.029*(1.0-cosine);
+	float t = fract(k+TIME*0.235-level+0.33)-0.5;
+	float flood = 1.0-smoothstep(0.015,0.19,abs(t-0.045));
+	float crest = 1.0-smoothstep(0.004,0.049,abs(t));
+	float echo = 1.0-smoothstep(0.0,0.041,abs(t-0.154));
+	float gleam = 0.5+0.5*dot(reflection,vec3(-0.45,0.84,0.30));
+	vec3 coal = vec3(0.19,0.006,0.005)*flood;
+	vec3 fire = vec3(0.97,0.21,0.029)*(crest+0.33*echo);
+	return light*(1.0+flood*0.27)+(coal+fire*(0.39+0.64*etch.g))*(0.26+0.91*gleam);
 }
 #endif
 

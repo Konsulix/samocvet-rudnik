@@ -4,7 +4,7 @@ extends RefCounted
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
 const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro",
-	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern", "gilt_mica", "rose_suns"]
+	"chlorite", "fire_plume", "anomaly", "trapiche", "silk", "keepers_loom", "hidden_horizon", "moon_tide", "aquamarine_inland_tide", "emerald_tide", "fern", "gilt_mica", "rose_suns", "ink", "living_tide"]
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
@@ -34,10 +34,10 @@ static func _specialise(mat: ShaderMaterial, keys: Dictionary) -> void:
 	var window := false
 	for k in KEYS:
 		if k in keys and k not in ["horsetail", "rutile"]:
-			if k not in ["irid", "zoned", "ametrine", "bands"]: window = true
+			if k not in ["irid", "zoned", "ametrine", "bands", "ink", "living_tide"]: window = true
 			defines += "#define GEM_" + k.to_upper() + "\n"
 	if defines.is_empty(): return
-	if "zoned" in keys or "ametrine" in keys or "bands" in keys: defines += "#define GEM_COLOUR\n"
+	if "ink" in keys or "zoned" in keys or "ametrine" in keys or "bands" in keys: defines += "#define GEM_COLOUR\n"
 	if "iris_veil" in keys or "fire_plume" in keys or "aquamarine_inland_tide" in keys: defines += "#define GEM_VEILS\n"
 	if "chlorite" in keys or "anomaly" in keys: defines += "#define GEM_MINERAL\n"
 	if "chlorite" in keys or "anomaly" in keys or "enhydro" in keys: defines += "#define GEM_OPTICS\n"
