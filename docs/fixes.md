@@ -16,6 +16,7 @@
 | 12 | (найдено) длинное имя на карточке из инвентаря и атласа заходит под сердечко | `Reveal.stone_card` (`fit`: отступ 58 — только под ✕) | не трогал, предложить |
 | 13 | Рутил — общий модуль (из хрусталя), проба на изумруде и аквамарине | `common/rutile` (gd + gdshaderinc), как подключать — `docs/astra-module-rutile.md`; `art/rutile_module_beryls.png`; снимки камней с одного угла — `tests/astra_sheet` | сделано, ждёт «да» |
 | 14 | Таблица генов по группам: у металлов нет Anomaly, золотая плёнка — Living tide, у александрита нет корки, цветное ядро флюорита — не Phantom, зелёный хлорит внутри него — свой ген Chlorite garden (`chlorite`, цена прежняя; `art/chlorite_garden.png`); плашки старых находок следом, цены прежние | `Inclusions.KEEP`, `gold.gd: _tide`, `fluorite.gd`, `Save._gene_table`, `Awards.saw_astra` (`_seen` 2), `gene_index.json`, `seed_genes.json`; `tests/astra_table`; `docs/astra-gene-matrix.md`; `art/gene_table_ba.png` | сделано, ждёт «да» |
+| 15 | Автопроверка вида по таблице генов и лист «все общие гены на этом виде» | `tests/astra_check`; как запускать — `docs/astra-gene-matrix.md`, раздел 3 | сделано, ждёт «да» |
 
 ## Аномалия: до и после (по материалам построенной сцены, 1500 зёрен на вид)
 
