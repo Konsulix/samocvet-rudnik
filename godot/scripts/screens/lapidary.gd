@@ -201,6 +201,8 @@ var _diag: Control
 var _chips_c: Control
 var _arrows: Array[Label] = []
 var _hum: AudioStreamPlayer
+var _hum_out := false
+const HUM_DB := -18.0
 var _shake := 0.0
 var _bar_flash := 0.0
 var _bar_col := Color.WHITE
@@ -1099,6 +1101,7 @@ func _process(dt: float) -> void:
 		elif _burn_t < BURN_OUT + BURN_HOLD: _flare = maxf(_flare, 0.7)   # (the fire left alone burns high)
 	_flare = move_toward(_flare, 0.0, dt * 0.9)
 	_crank += dt * _crank_v
+	if _hum: _hum_turn()
 	for k in _parts:
 		var e: Array = _parts[k]
 		(e[0] as Node3D).quaternion = Quaternion(e[1] as Vector3, _crank * float(e[2])) * (e[3] as Quaternion)
@@ -1791,13 +1794,19 @@ func _hitstop(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 	Engine.time_scale = 1.0
 
+## the wheel sings lower under the stone pressed to it, and falls silent when the drive stops
+func _hum_turn() -> void:
+	var k := clampf(_crank_v / CRANK_SPEED, 0.0, 1.0)
+	_hum.pitch_scale = lerpf(0.55, 1.0, k) * (1.0 - 0.07 * _pressure)
+	if not _hum_out: _hum.volume_db = HUM_DB + linear_to_db(maxf(0.001, smoothstep(0.0, 0.7, k)))
+
 func _hum_start() -> void:
 	if Save.d.get("mute", false): return
-	var st: AudioStream = load("res://assets/audio/sfx/lap_hum.ogg")
+	var st: AudioStream = load("res://assets/audio/sfx/lap_run.ogg")
 	if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
 	_hum = AudioStreamPlayer.new()
 	_hum.stream = st
-	_hum.volume_db = -18.0
+	_hum.volume_db = -60.0
 	add_child(_hum)
 	_hum.play()
 
@@ -2058,6 +2067,7 @@ func _finish(cracked: bool) -> void:
 		if n != _spin: (n as Node3D).visible = false
 	if _hum:
 		var ht := create_tween()
+		_hum_out = true
 		ht.tween_property(_hum, "volume_db", -60.0, 1.2)
 	Sfx.play("reveal", 4 if g == "S" else 3 if g == "A" else 1)
 	Sfx.buzz(120)

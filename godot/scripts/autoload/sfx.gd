@@ -38,8 +38,8 @@ const SAMPLES := {
 	coin = {f = ["chips-stack-1", "chips-stack-2", "chips-collide-1"], db = -6.0},
 	# a step of building: a plank set down, two hammer knocks, a brass latch (sfx_cut.py; was a digital ding)
 	build = {f = ["build_knock"], db = 0.0},
-	# the lapidary's wheel (Lapidary; synthesised — prototype/tools/lap_sounds.py): a stone ground, a chip flying
-	lap_grind = {f = ["lap_grind"], db = -12.0},
+	# the lapidary's bench (Lapidary; from the game's own recordings — prototype/tools/lap_sounds.py): a stone ground, a chip flying
+	lap_grind = {f = ["lap_grind"], db = -20.0},
 	lap_chip = {f = ["lap_chip", "bfh1_glass_breaking_05"], db = -6.0, all = true},
 	# the 3D geode (GeodeOpen): a blow on the rind — a dull knock of stone with chips skittering, heavier with every
 	# tap (arg = the tap); the light inside rings a little higher each time; the burst — rock splitting, glass shattering
