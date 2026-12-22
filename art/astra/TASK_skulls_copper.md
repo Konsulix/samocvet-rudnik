@@ -61,3 +61,9 @@ Bite down (and King / Prince, which another session is adding).
 - `astra_time.gd` on human, alligator and mouflon wrappers for every new mineral, seeds 1–12, no errors; worst build
   < 1 s, < 200k triangles with life.
 - One more polishing round after you think it is done. Commit. Then stop.
+
+## Added during your run: crown readiness (for King / Prince in the game)
+- Every new mineral's builder fills `site.hit` for its main crystals (`s.main`), not only for `lead` — the game puts
+  the crown's callout point on the second tall crystal (`crest.hit`).
+- In forms `twins` and `halo` each new mineral must read as a crown. If one of them cannot (it lies on the bone in
+  patches, like garnet), say so in the report — the game will exclude it from crowns.
