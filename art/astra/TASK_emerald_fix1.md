@@ -5,9 +5,9 @@ by one. What is not named here is accepted: leave its look alone. Rules of `art/
 A short correction, 30–60 minutes. The launcher gives the hard stop. Commit after each step; when done, stop.
 
 ## Visual points
-- `emerald_braid` "Copper braid": the ribbons are flat and look like a drawn DNA pattern. They should be copper inside the crystal:
-  with thickness, at different depths, taking the light. It becomes this species' look of the common **Keeper's loom**. Share about 8%
-  instead of 12.1%.
+- `emerald_braid` "Copper braid": the ribbons are flat and look like a drawn DNA pattern. Do not redraw them. Connect the ready shared
+  module `common/loom` (made with aquamarine), set it up for emerald, and delete this species' own ribbon code. It is the
+  common gene **Keeper's loom**. Share about 8% instead of 12.1%. If the module is not in this branch, stop and say so in the report.
 - `rutile`: do not redraw it. Connect the ready shared module `common/rutile` (made from the rock crystal's rutile), choose only its colour,
   density and place in the crystal so that it is seen on every seed that has the gene, and delete this species' own rutile code. If the
   module is not in this branch, stop and say so in the report.
