@@ -3,7 +3,7 @@ extends RefCounted
 ## looks behind facets is this file's (and shaders/gem_carve.gdshader's) business.
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
-const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands"]
+const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots"]
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
 # Local XY lies under the table, Z points out through it.
@@ -70,6 +70,14 @@ static func _bands(mat: ShaderMaterial, sd: int) -> void:
 	var bands: Dictionary = load("res://scripts/astra/fluorite.gd").band_palette(chance, tone, shade, hand)
 	for key: String in bands: mat.set_shader_parameter("band_" + key, bands[key])
 
+static func _colony(sid: String) -> Dictionary:
+	match sid:
+		"smoky", "calcite", "alexandrite": return load("res://scripts/astra/" + sid + ".gd").SHARED.inkspots
+		"amethyst": return load("res://scripts/astra/amethyst2.gd").SHARED.inkspots
+		"emerald": return load("res://scripts/astra/emerald.gd").STYLE.inkspots
+		"aquamarine": return load("res://scripts/astra/aquamarine.gd").COLONIES
+	return load("res://scripts/astra/quartz_cluster.gd").SHARED.inkspots
+
 static func _film_angle(sd: int) -> float:
 	return fmod(float(sd) * 2.39996, TAU)
 
@@ -80,6 +88,10 @@ static func _film_angle(sd: int) -> float:
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
 static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String) -> void:
 	_specialise(mat, keys)
+	if "iris_veil" in keys:
+		preload("res://scripts/astra/common/iris_veil.gd").bind(mat, &"veil_clouds", &"veil_striae")
+	if "inkspots" in keys:
+		preload("res://scripts/astra/common/dendrite.gd").bind(mat, seed_v, _colony(sid))
 	if "bands" in keys: _bands(mat, seed_v)
 	if "zoned" in keys:
 		var zones: Array = ZONES.get(sid, ZONES.quartz)

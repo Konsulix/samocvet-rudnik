@@ -64,6 +64,17 @@ vec3 lit_metal(vec3 light, vec3 metal, float front, float leak) {
 	return mix(metal+leak*light,lit+light*(0.39+0.46*glow),front);
 }
 
+#ifdef GEM_IRIS_VEIL
+#define seed veil_seed
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
+#undef seed
+uniform sampler2D veil_clouds : repeat_enable, filter_linear_mipmap;
+uniform sampler2D veil_striae : repeat_enable, filter_linear_mipmap;
+#endif
+#ifdef GEM_INKSPOTS
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+#endif
+
 #ifdef GEM_ZONED
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 uniform vec3 smoke_band;
@@ -202,6 +213,18 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 		light = buried_cap(light,old,look,reach,visible,0.34,0.055);
 	}
 	light = buried_cap(light,old,look,reach,visible,0.45,0.46);
+#endif
+#ifdef GEM_IRIS_VEIL
+	vec4 veil = iris_veil(veil_clouds,veil_striae,2.0,tint,1.88,
+		(start+vec3(0,0.58,-0.05))*1.84,dir,reach*1.84,vec3(1,0,0),fract(seed),true,1.3);
+	light = mix(light,light*0.49+veil.rgb*(0.74+0.33*front),veil.a*transmission);
+#endif
+#ifdef GEM_INKSPOTS
+	vec4 branch = dendrite((start+vec3(0,0.91,-0.075))*1.42,dir,reach*1.42,vec3(1,0,0),
+		2.44,max(0.001,0.65*length(fwidth(start))));
+	float dark = step(dendrite_tint.w,0.2);
+	vec3 ore = mix(lit_metal(light,branch.rgb*1.17,front,0.07),branch.rgb,dark);
+	light = mix(light,ore,min(1.0,branch.a*1.27)*transmission);
 #endif
 	if (has_plume) {
 		vec4 layer = horsetail(start,dir,reach,frame,front);
