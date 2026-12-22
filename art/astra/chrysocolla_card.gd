@@ -1,6 +1,6 @@
 ## Run the actual game reveal, then feed the same card more seeds in one
-## short session. The first key names the seed passed to reveal=.
-## -- ... save=astra_chry_... astra=chrysocolla sid=chrysocolla reveal=...
+## short session. Optionally start with a normal reveal= command-line shot.
+## -- ... save=astra_chry_... quiet area=1 card_h=186
 ##    dest=... cards=14,28,28_78,28_58,28_27,life8 [callouts=1]
 extends SceneTree
 
@@ -10,9 +10,13 @@ var keys := PackedStringArray()
 var life: GDScript
 var angles := PackedStringArray()
 var shots := 0
+var main_reveal := false
+var callouts := false
 
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("reveal="): main_reveal = true
+        if arg.begins_with("callouts="): callouts = true
         if arg.begins_with("dest="): dest = arg.trim_prefix("dest=")
         if arg.begins_with("cards="): keys = arg.trim_prefix("cards=").split(",",false)
         if arg.begins_with("angles="): angles = arg.trim_prefix("angles=").split(",",false)
@@ -32,6 +36,10 @@ func play() -> void:
     pack(keys[0])
     change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
     var adapter: GDScript
+    if not main_reveal:
+        await create_timer(2.4).timeout
+        adapter = load(get_script().resource_path.get_base_dir().path_join("chrysocolla_reveal.gd"))
+        adapter.call("setup",callouts)
     for i in keys.size():
         var key := keys[i]
         if i>0:
@@ -39,6 +47,7 @@ func play() -> void:
             await create_timer(0.82).timeout
             stone = null
             pack(key)
+        if i>0 or not main_reveal:
             var sd := int(key.trim_prefix("life").get_slice("_",0))
             var integ := int(key.get_slice("_",1)) if key.contains("_") else 100
             adapter.call("show_card",sd,integ)
@@ -92,4 +101,6 @@ func play() -> void:
         var result := pic.save_png(path)
         print("CAPTURE ",key," ",pic.get_size()," ",error_string(result))
         if result==OK: shots+=1
+    if adapter: adapter.call("close")
+    await create_timer(0.82).timeout
     quit(int(shots!=keys.size()))
