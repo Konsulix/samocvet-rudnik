@@ -13,6 +13,9 @@ var args := OS.get_cmdline_user_args()
 var current := 0
 var grade := 100
 const K := 64.0
+const VIEW := Vector3(0,0.20791,0.97815)
+var hidden := 0
+var pins := 0
 
 func check(ok: bool, message: String) -> void:
     if ok: return
@@ -91,11 +94,24 @@ func inspect() -> float:
     check(not spots.is_empty() and not area.is_empty(),"no plants")
     var slot: Dictionary = root.get_meta("companion_slot",{})
     check(slot.get("size",0.0)>0.0,"no companion slot")
-    if args.has("geometry"):
+    if args.has("geometry") or args.has("rays"):
         var stone := TriangleMesh.new()
         var host := TriangleMesh.new()
         stone.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*minerals)
         host.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*rock)
+        if args.has("rays"):
+            for key in grown:
+                for pin in grown[key]:
+                    var end: Vector3 = K*pin[0]
+                    var from := end+5.0*K*VIEW
+                    var hit := false
+                    for surface: TriangleMesh in [host,stone]:
+                        var ray := surface.intersect_segment(from,end+VIEW*0.003*K)
+                        if not ray.is_empty(): hit = true
+                    pins+=1
+                    if hit:
+                        hidden+=1
+                        print("OCCLUDED %d %d %s"%[current,grade,key])
         var sites := spots+area
         if not slot.is_empty(): sites.append([slot.pos,slot.normal,slot.size])
         for item: Array in sites:
@@ -138,4 +154,5 @@ func _init() -> void:
             previous=v
     print("SUMMARY n=%d errors=%d max=%.1f ms tris=%d min_spots=%d min_area=%d" % [
         count,errors,slow,max_tris,min_spots,min_area])
+    if args.has("rays"): print("MARKERS hidden=%d total=%d"%[hidden,pins])
     quit(int(errors>0))

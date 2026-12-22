@@ -25,7 +25,7 @@ var target: Vector3
 var side: float
 var width: float
 
-static func choose(sd: int, chips: Dictionary, quartz: bool, cuprite: bool) -> String:
+static func choose(sd: int, chips: Dictionary, quartz: bool, cuprite: bool, malachite: bool) -> String:
     var draw := RandomNumberGenerator.new()
     draw.seed = sd ^ 0x7d80b93e
     var u := draw.randf()
@@ -35,6 +35,9 @@ static func choose(sd: int, chips: Dictionary, quartz: bool, cuprite: bool) -> S
     if u>=0.177 and u<0.33 and cuprite:
         chips["cuprite"] = "Cuprite"
         return "cuprite"
+    if u>=0.33 and u<0.525 and malachite:
+        chips["malachite"] = "Malachite"
+        return "malachite"
     return ""
 
 func _f(a: float,b: float) -> float:
@@ -60,6 +63,7 @@ func _init(sd: int, survey: Sites, avoid: Vector3, kind: String) -> void:
     target = base
     if kind=="quartz": _quartz()
     if kind=="cuprite": _cuprite()
+    if kind=="malachite": _malachite()
 
 # Reproject the scatter disk on both surfaces. Skip a satellite across
 # a void or too far inside a cleft, keeping the druse in a single group.
@@ -182,12 +186,152 @@ func _cuprite() -> void:
         _record(gem)
         if i==0: target = center+Bed.VIEW*size*0.46
 
+# Silky malachite. The needles share a growth centre but form unequal
+# sheaves with wedge sections and slanted, broken ends.
+func _malachite() -> void:
+    var height := width*_f(0.72,0.96)
+    var angle := _f(0,TAU)
+    var count_groups := rng.randi_range(6,9)
+    var narrow := _f(0.39,0.93)
+    var reach := _f(0.83,1.43)
+    for i in count_groups:
+        var a := angle+2.39996323*i+_f(-0.2,0.2)
+        var r := sqrt(float(i)/count_groups)
+        var delta := (across*cos(a)*0.93+away*sin(a)*0.63)*width*r
+        var seat := [base,normal] if i==0 else _root(delta)
+        if seat.is_empty(): continue
+        var p: Vector3 = seat[0]
+        var n: Vector3 = seat[1]
+        var d := (n*_f(0.56,0.97)+axis+delta*2.7).normalized()
+        var u := d.cross(Vector3.FORWARD if absf(d.z)<0.89 else Vector3.RIGHT).normalized()
+        u = u.rotated(d,_f(-0.81,0.81))
+        var v := d.cross(u)
+        var h := height*(1.0 if i==0 else _f(0.46,0.95)*(1.0-0.18*r))
+        var bend := _f(-0.33,0.38)
+        var many := 139 if i==0 else rng.randi_range(83,141)
+        var tint := _f(0.0,1.0)
+        var ledge := _f(0.08,0.29)
+        var phase := _f(-PI,PI)
+        var turn := _f(1.0,3.8)
+        var banded := i==0 or (i<6 and rng.randf()<0.61)
+        var cut := (Bed.VIEW*0.49+n*0.19+u*_f(-1.07,0.82)+v*_f(-0.88,0.83)).normalized()
+        if banded:
+            _eye(p,n,d,cut,h*0.72,tint,27 if i==0 else 17)
+        if i==0: target = p+(cut*0.34+n*0.11)*h
+        for j in many:
+            var t := j*2.39996323+_f(-0.12,0.12)
+            var k := sqrt((j+0.38)/many)
+            var x := k*cos(t)
+            var y := k*sin(t)*narrow
+            var fan := reach*sqrt(x*x+y*y)
+            var radial := (u*x+v*y).normalized()
+            var b := d*cos(fan)+radial*sin(fan)
+            if b.dot(n)<0.14: continue
+            if banded and b.dot(cut)>0.52: continue
+            var depth := 0.96+ledge*sin(phase+turn*x)+bend*x-0.13*k
+            depth += 0.049*cos(11.0*x+2.0*y)+_f(-0.072,0.061)
+            var len := h*depth
+            var rad := h*sqrt(1.0/many)*_f(0.43,0.96)
+            var here := p-b*rad*0.81
+            var tone := Color(tint,_f(0.0,1.0),_f(0.0,1.0))
+            _needle(here,b,len+rad*0.81,rad,tone)
+
+# A fracture through a radial eye exposes the same successive growth
+# fronts as the fibres. Use a plane in the local ellipsoid so all edge
+# vertices coincide with the end of the last ring.
+func _eye(p: Vector3,n: Vector3,d: Vector3,cut: Vector3,r: float,tint: float,amount: int) -> void:
+    var u := cut.cross(Vector3.UP if absf(cut.y)<0.89 else Vector3.RIGHT).normalized()
+    var v := cut.cross(u)
+    var count_rings := 9
+    var prev := PackedVector3Array()
+    var qprev := PackedVector3Array()
+    var stop := 0.41+0.29*tint
+    var origin := p+n*r*0.09
+    var cap := origin+(cut+d*d.dot(cut)*0.32)*stop*r
+    var base_v := origin-(cut+d*d.dot(cut)*0.32)*r
+    var plane := (cut-d*d.dot(cut)*(0.32/1.32)).normalized()
+    for j in range(1,count_rings+1):
+        var t := lerpf(-PI*0.5,asin(stop),float(j)/count_rings)
+        var row := PackedVector3Array()
+        var local := PackedVector3Array()
+        for i in amount:
+            var a := i*TAU/amount
+            var fan := u*cos(a)*(0.72+0.27*tint)+v*sin(a)
+            var warp := 0.924+0.073*sin(a*5.0+3.0*tint)+0.071*cos(a*3.0+t*1.6)+0.042*sin(a*11.0+2.7*t)
+            var q := cut*sin(t)+fan*(cos(t)*warp)
+            local.append(q)
+            row.append(origin+(q+d*d.dot(q)*0.32)*r)
+        for i in amount:
+            var a := row[i-1]
+            var b := row[i]
+            var qa := local[i-1]
+            var qb := local[i]
+            if j==1:
+                _band(a,b,base_v,qa,qb,-cut,-plane,tint,0.0)
+            else:
+                var c := prev[i]
+                var f := prev[i-1]
+                var qc := qprev[i]
+                var qf := qprev[i-1]
+                _band(a,b,c,qa,qb,qc,a+b+c-3.0*origin,tint,0.0)
+                _band(a,c,f,qa,qc,qf,a+c+f-3.0*origin,tint,0.0)
+            if j==count_rings: _band(a,b,cap,qa,qb,cut*stop,plane,tint,1.0)
+        prev = row
+        qprev = local
+
+func _band(a: Vector3,b: Vector3,c: Vector3,qa: Vector3,qb: Vector3,qc: Vector3,
+        outward: Vector3,tint: float,flat: float) -> void:
+    var ca := Color(0.5+qa.x*0.46,0.5+qa.y*0.46,0.5+qa.z*0.46,tint)
+    var cb := Color(0.5+qb.x*0.46,0.5+qb.y*0.46,0.5+qb.z*0.46,tint)
+    var cc := Color(0.5+qc.x*0.46,0.5+qc.y*0.46,0.5+qc.z*0.46,tint)
+    _blade(a,b,c,outward,ca,cb,cc,Vector2(-1,flat))
+
+func _needle(p: Vector3,d: Vector3,h: float,r: float,c: Color) -> void:
+    var a := d.cross(Vector3.RIGHT if absf(d.x)<0.91 else Vector3.UP).normalized()
+    a = a.rotated(d,_f(0,TAU))*r
+    var b := d.cross(a)*_f(0.41,0.79)
+    var tip := p+d*h+a*_f(-0.41,0.37)
+    var end := tip-d*r*_f(0.26,1.54)
+    var lower := PackedVector3Array()
+    var upper := PackedVector3Array()
+    for v: Vector3 in [a,b,-a,-b]:
+        lower.append(p+v*0.36)
+        upper.append(end+v+d*r*_f(-0.31,0.18))
+    var axis_uv := d.octahedron_encode()
+    var seed_value := c.b
+    for i in 4:
+        var l := lower[i-1]
+        var m := lower[i]
+        var u := upper[i-1]
+        var w := upper[i]
+        var n := ((u-l).cross(m-l)).normalized()
+        if n.dot(u+w-2.0*end)<0: n = -n
+        var root := Color(c.r,c.g,0.0,seed_value)
+        var point := Color(c.r,c.g,0.93,seed_value)
+        _blade(l,m,u,n,root,root,point,axis_uv)
+        _blade(m,w,u,n,root,point,point,axis_uv)
+        batch.triangle(l,m,p,-d,root,axis_uv)
+        batch.triangle(u,w,tip,d,Color(c.r,c.g,1.0,seed_value),axis_uv)
+
+func _blade(a: Vector3,b: Vector3,c: Vector3,axis_n: Vector3,ca: Color,cb: Color,cc: Color,uv: Vector2) -> void:
+    var n := (b-a).cross(c-a).normalized()
+    var invert := n.dot(axis_n)<0
+    if invert: n = -n
+    batch.vertex(a,n,ca,uv)
+    batch.vertex(b if invert else c,n,cb if invert else cc,uv)
+    batch.vertex(c if invert else b,n,cc if invert else cb,uv)
+
 func add(root: Node3D, kind: String, host: ShaderMaterial, blue: ShaderMaterial, targets: Dictionary) -> float:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/chrysocolla_companion.gdshader")
-    mat.set_shader_parameter("boundaries",ImageTexture.create_from_image(cuts))
-    mat.set_shader_parameter("cuprite",kind=="cuprite")
-    sites.bed.bind(mat)
+    if kind=="malachite":
+        mat.shader = load("res://shaders/astra/chrysocolla_malachite.gdshader")
+        mat.set_shader_parameter("rind",Bed.RIND)
+        mat.set_shader_parameter("phase",sites.bed.phase)
+    else:
+        mat.shader = load("res://shaders/astra/chrysocolla_companion.gdshader")
+        mat.set_shader_parameter("boundaries",ImageTexture.create_from_image(cuts))
+        mat.set_shader_parameter("cuprite",kind=="cuprite")
+        sites.bed.bind(mat)
     batch.finish(root,kind.capitalize(),mat,"crystal")
     sites.include(kind,batch.positions)
     var p := sites.bed.frame.transposed()*base
