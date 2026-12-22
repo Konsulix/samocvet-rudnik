@@ -19,7 +19,7 @@ const LABEL := "Rutile"
 const METALS := {
     gold = [Vector3(0.31,0.066,0.009),Vector3(1.12,0.43,0.047),Vector3(1.0,0.64,0.15),Vector3(1.0,0.85,0.46)],
     copper = [Vector3(0.23,0.034,0.012),Vector3(1.05,0.24,0.062),Vector3(1.0,0.43,0.19),Vector3(1.0,0.72,0.51)],
-    dark = [Vector3(0.012,0.009,0.014),Vector3(0.14,0.088,0.079),Vector3(0.31,0.22,0.20),Vector3(0.86,0.79,0.82)],
+    dark = [Vector3(0.008,0.006,0.010),Vector3(0.058,0.037,0.035),Vector3(0.10,0.071,0.068),Vector3(0.36,0.31,0.33)],
     silver = [Vector3(0.078,0.092,0.115),Vector3(0.62,0.70,0.80),Vector3(0.71,0.80,0.90),Vector3(1.0,1.0,1.0)]}
 
 static func bind(mat: ShaderMaterial, sd: int, frame: Basis, height: float, hand: float, opts := {}) -> void:

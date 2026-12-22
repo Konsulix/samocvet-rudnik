@@ -19,12 +19,12 @@
 | Floater | `floater` | 8 | золото — речной самородок (`gold_placer.gd`), решено |
 | Phantom | `phantom` (слой пыли и пара стенок) | все 7 прозрачных | поверх модуля свои облики: зелёный у хрусталя, дымчатого, флюорита; снежный у аметиста (`snow_ghost`), Snow line и `phantom()` у александрита (`alex_interior`); у изумруда `phantom_prism` |
 | Iris veil | `iris_veil` | хрусталь, аметист, гранат, кальцит; изумруд, аквамарин | дымчатый (`smoky_inside.fissure`), александрит (`alex_interior.iris_veil`), флюорит (свой в `fluorite.gdshader`) |
-| **Rutile** | **нет** | — | хрусталь (`quartz.gdshader: silk`), дымчатый (`smoky_inside.spray`), аметист (`amethyst2_zones`, иглы `needle_base`), александрит (`alex_interior.copper_rain`), изумруд (`rutile_spray`), аквамарин (`aquamarine_inside.tubes`) |
+| **Rutile** | `rutile` (22.12) | хрусталь; изумруд и аквамарин подключит их сессия | дымчатый (`smoky_inside.spray`), аметист (`amethyst2_zones`, иглы `needle_base`), александрит (`alex_interior.copper_rain`), изумруд (`rutile_spray`), аквамарин (`aquamarine_inside.tubes`) |
 | Fire plume | **нет** | — | хрусталь (`quartz.gdshader: fire_plume`) и почти та же копия у аметиста (`amethyst2_zones`) |
 | Crystal crust | **нет** (зёрна — `druzy`) | — | золото, пирит, александрит — своя раскладка `_crust` |
 | Twin, Scepter | нет | — | форма кристалла вида, модуль не нужен |
 
-Итого без модуля остались рутил, Fire plume и корка. Модуль есть, но не все в нём: Iris veil (трое своих). Принятое не переделываем:
+Итого без модуля остались Fire plume и корка. Модуль есть, но не все в нём: Iris veil (трое своих). Принятое не переделываем:
 свои рутилы хрусталя, дымчатого, аметиста, александрита, свои Iris veil и облики Phantom — принятые исключения.
 
 ## 2. У кого что бывает
