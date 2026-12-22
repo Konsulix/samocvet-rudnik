@@ -27,7 +27,7 @@ func _ridge(s: Site, limit: float) -> Vector3:
     var rise := s.h*(0.97 if tall else 0.63)
     if g.form=="seam": radius*=1.08
     if g.form=="plume": rise*=1.47
-    # A staggered third generation on the high rear lip of the crown.
+    # Stagger the generations along the high rear lip of the crown.
     # Each step starts inside the previous octahedron, even after a strike.
     var offset := clampf(rise-0.81*radius,radius*0.17,radius*1.24)
     var center := s.p+s.axis*offset
@@ -35,7 +35,15 @@ func _ridge(s: Site, limit: float) -> Vector3:
     var strike := 1.0 if s==lead.form else 0.53
     if rise>2.28*radius:
         summit+=frame.y*minf(radius*1.08,rise-1.74*radius)
-        _octahedron(summit,frame,radius*f(0.61,0.83),limit,strike)
+        # A narrow step above the shoulder leaves both high points visible
+        # even where horn roots crowd the sides of the skull.
+        if tall and rise>3.14*radius:
+            var shoulder := summit
+            summit+=frame.y*minf(0.92*radius,rise-2.67*radius)+frame.x*0.14*radius
+            _octahedron(summit,frame,radius*f(0.57,0.76),limit,strike)
+            _octahedron(shoulder,frame,radius*0.86,limit,0.23)
+        else:
+            _octahedron(summit,frame,radius*f(0.61,0.83),limit,strike)
         strike*=0.35
     _octahedron(center,frame,radius,limit,strike)
     if offset>0.63*radius:

@@ -1,10 +1,10 @@
-## Both beryls keep twelve individual optical frames. The last four slots
+## Both beryls keep ten individual optical frames. The last six slots
 ## describe small prisms by aspect ratio. Reuse their real supporting planes
 ## and flat faces, without repeating subpixel bevels at every tooth and root.
 extends "res://scripts/astra/skull_mineral.gd"
 
-const MAIN := 12
-const LENGTHS := [2.05,3.32,4.62,6.17]
+const MAIN := 10
+const LENGTHS := [1.76,2.50,3.32,4.24,5.32,6.52]
 var profiles: Array[Batch] = []
 
 func priority(s: Site) -> float:

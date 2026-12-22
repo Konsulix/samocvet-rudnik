@@ -83,5 +83,6 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
         if s.main: s.pin(pack.mesh,first,s.p+axis*h*0.61)
     var glass := pack.material(Vector3.UP,{}, {})
     glass.set_shader_parameter("unit_size",0.30)
+    glass.set_shader_parameter("on_bone",true)
     pack.mesh.finish(root,"Azurite",glass,"crystal")
     return pack.mesh.volume()

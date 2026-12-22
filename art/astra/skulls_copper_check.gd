@@ -146,11 +146,13 @@ func run() -> void:
         "crowns":
             for ore: String in ores: crowns(ore)
         "gallery":
-            # The two rock shots include actual plants and flight. Measure the
-            # first load and the cost of the same finds once assets are warm.
+            # Compare the first load to warm builds. The alligator has three
+            # butterflies, so check the same crowded rock with all seven ores.
             for i in 2:
                 measure("chrysocolla","alligator",238,false)
                 measure("nativecu","mouflon",233,false)
+            for ore: String in ores:
+                if ore!="chrysocolla": measure(ore,"alligator",238,false)
         "life","scans","force":
             life.kinds=life.ROLL.keys()
             for ore: String in ores:

@@ -15,7 +15,6 @@ class Patch extends Stone.Bed:
     func _init(sd: int, kind: String, condition: int, steps: int, bare: float) -> void:
         resolution=steps
         super(sd,kind,{kind="guest",open=bare},condition,true)
-        erode()
         var low := INF
         for p in blue.positions:
             rise=maxf(rise,p.y)
@@ -63,7 +62,8 @@ class Patch extends Stone.Bed:
             stack.resize(stack.size()-1)
             for step_v in steps:
                 var k := j+step_v
-                if joined[k] or minf(score[k],limits[k])<=0.0: continue
+                if k<0 or k>=joined.size() or joined[k]: continue
+                if minf(score[k],limits[k])<=0.0: continue
                 joined[k]=1
                 stack.append(k)
         for i in score.size():
@@ -78,6 +78,57 @@ class Patch extends Stone.Bed:
             if shape=="pocket":
                 var middle := (domain[i]*Vector2(1.0,1.21)).length()
                 face[i].z*=0.35+0.65*smoothstep(0.09,0.51,middle)
+
+    # There is no separate host or inclusion placement on a skull. Apply
+    # fractures before the first mesh pass so no intact mesh or BVH is needed.
+    func _shade_depth() -> void:
+        if age>0: _weather()
+        super._shade_depth()
+
+    # The smallest buds are only a few pixels wide. Retain the high point
+    # and the support polygon of the original deposit, including its chipped
+    # rim and underside, instead of carrying the hidden relief of every flake.
+    func _clip() -> void:
+        super._clip()
+        if resolution>9 or blue_tris.is_empty(): return
+        var rim := PackedInt32Array()
+        const SIDES := 8
+        for i in SIDES:
+            var dir := Vector2.from_angle(i*TAU/SIDES)
+            var best := -INF
+            var found := 0
+            for edge: int in blue_rim:
+                var index := edge>>32
+                var point := face[index]
+                var d := point.x*dir.x+point.y*dir.y
+                if d>best:
+                    best=d
+                    found=index
+            if found not in rim: rim.append(found)
+        if rim.size()<3: return
+        var polygon := PackedVector2Array()
+        for i in rim: polygon.append(Vector2(face[i].x,face[i].y))
+        var top := -1
+        for i in nx*ny:
+            if minf(limits[i],score[i])<0.01: continue
+            if top>=0 and face[i].z<face[top].z: continue
+            if Geometry2D.is_point_in_polygon(Vector2(face[i].x,face[i].y),polygon): top=i
+        if top<0: return
+        # A soft shoulder interrupts the slope before it meets the rim.
+        var shoulder := PackedInt32Array()
+        for i in rim:
+            shoulder.append(face.size())
+            var p := face[top].lerp(face[i],0.61)
+            p.z=lerpf(face[top].z,face[i].z,0.27)
+            face.append(p)
+            ground.append(ground[top].lerp(ground[i],0.61))
+            shade.append(shade[top].lerp(shade[i],0.52))
+        blue_tris.clear()
+        blue_rim.clear()
+        for i in rim.size():
+            _triangle(blue_tris,blue_rim,top,shoulder[i-1],shoulder[i])
+            _triangle(blue_tris,blue_rim,shoulder[i-1],rim[i-1],rim[i])
+            _triangle(blue_tris,blue_rim,shoulder[i-1],rim[i],shoulder[i])
 
     func cover(p: Vector3, axes: Basis, width: float, depth: float, h: float, upright := false) -> void:
         var sink := minf(0.11*width,0.24*h)
@@ -179,7 +230,8 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
             if delta.length()>0.012: axis=delta.normalized()
             # A hollow rim closes against a short, thick tongue in the
             # orbit. The rim turns outwards, even on a side-facing eye.
-            fold.cover(s.p,_frame(axis,roll),s.r*1.65,s.r*1.96,delta.length()+s.r*0.15)
+            var reach := maxf(delta.length()-s.r*0.34,s.r*0.55)
+            fold.cover(s.p,_frame(axis,roll),s.r*1.34,s.r*1.55,reach)
             axis=(s.axis+VIEW*0.28).normalized()
             foot=s.focus-axis*s.r*0.56
             w=s.r*1.88
@@ -202,6 +254,12 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
             h=s.r*f(0.66,1.21)
             roll=slant
             if s.main: patch=fold
+        elif s.main and s.region=="joint":
+            # At the foot of the seam a low, broad crust wets the rock.
+            w=s.r*2.28
+            d=s.r*2.45
+            h=s.h*f(0.31,0.57)
+            if s.r>0.042: patch=fold
         elif s.main:
             w=s.r*1.82
             d=s.r*1.97
