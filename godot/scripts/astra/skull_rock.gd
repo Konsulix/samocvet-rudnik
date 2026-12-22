@@ -8,6 +8,13 @@ const Scan := preload("res://scripts/astra/skull_scan.gd")
 const MAG := 64.0
 const SEGMENTS := 44
 const STONE := {
+    "nativecu":Vector3(.041,.067,.067),
+    "chrysocolla":Vector3(.086,.061,.045),
+    "malachite":Vector3(.080,.061,.049),
+    "emerald":Vector3(.048,.057,.070),
+    "aquamarine":Vector3(.093,.097,.117),
+    "cuprite":Vector3(.071,.051,.041),
+    "azurite":Vector3(.128,.083,.051),
     "amethyst2":Vector3(.058,.052,.065), "quartz":Vector3(.122,.078,.050),
     "smoky":Vector3(.15,.125,.095), "calcite":Vector3(.088,.064,.058),
     "garnet":Vector3(.095,.106,.112), "gold":Vector3(.090,.076,.065),

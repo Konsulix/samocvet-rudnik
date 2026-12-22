@@ -12,8 +12,10 @@ uniform float phase;
 uniform float wear;
 uniform int palette;
 uniform vec4 accessory;
+uniform bool on_bone = false;
 
 varying vec3 site;
+varying vec3 relief_site;
 varying flat vec4 spin;
 varying flat mat3 frame;
 #include "res://shaders/astra/common/optics.gdshaderinc"
@@ -23,7 +25,17 @@ void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX)*transpose(strata);
     frame = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
     site = strata*VERTEX;
+    relief_site = site;
     spin = vec4(0,0,0,1);
+    if (on_bone) {
+        // Continue one field of colour across seams, irrespective of how
+        // the growth is folded. Silica retains each patch's own relief.
+        spin = CUSTOM1;
+        relief_site = strata*CUSTOM0.xyz;
+        site = 3.84*VERTEX;
+        mat3 view_frame = mat3(MODELVIEW_MATRIX);
+        frame = mat3(normalize(view_frame[0]),normalize(view_frame[1]),normalize(view_frame[2]));
+    }
 }
 
 // Intersect the refracted chord with both reliefs and the lateral cut.
@@ -59,6 +71,7 @@ vec2 surface_uv(vec3 q) {
 vec3 silica(vec3 p, vec3 n, vec3 v, float width, vec3 body, float gloss, float grain,
         float pixel,float time) {
     vec3 d = transpose(frame)*refract(-v,n,0.65);
+    if (on_bone) d=rotate_by(vec4(-spin.xyz,spin.w),d);
     vec2 path = interval(p,d,width);
     float t = path.x;
     vec3 foot = p+d*t;
@@ -145,7 +158,7 @@ void fragment() {
     ao *= 0.24+0.76*smoothstep(0.0,0.167,UV.x*level);
     // Dry unmineralised crust is opaque. Only silica has a transmitted path.
     if (palette==2 && glass>0.25 && UV.x>0.023) {
-        body = silica(site,n,VIEW,UV.x,body,glass,pits.b,pixel,TIME);
+        body = silica(relief_site,n,VIEW,UV.x,body,glass,pits.b,pixel,TIME);
     }
     // Successive copper-rich and milky layers are exposed along the break.
     // An older layer swells around a nodule and thins to nothing along
