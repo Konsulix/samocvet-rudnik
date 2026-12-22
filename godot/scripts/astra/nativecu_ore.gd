@@ -20,6 +20,7 @@ var foot := Vector3.ZERO
 var abrasion := Vector3.ZERO
 var section: ImageTexture
 var hinge := INF
+var intact := AABB()
 
 func _init(sd: int) -> void:
     rng.seed = sd ^ 0x7f179a
@@ -221,7 +222,10 @@ func wear(integ: int,sign_v: float,loose: bool) -> void:
     var mark := focus.lerp(tip,0.31)
     var direction := Vector3(sign_v*0.67,0.53,0.63).normalized()
     var limit := -INF
-    for q in positions: limit=maxf(limit,q.dot(direction))
+    intact=AABB(positions[0],Vector3.ZERO)
+    for q in positions:
+        limit=maxf(limit,q.dot(direction))
+        intact=intact.expand(q)
     var plane := limit-k*0.237
     for j in range(0,positions.size(),3):
         var old := (positions[j+2]-positions[j]).cross(positions[j+1]-positions[j]).normalized()

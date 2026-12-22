@@ -170,14 +170,16 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     metal.upload(root,field,pick,drop,integ)
     guest.finish(root,field,NAMES.get(pick.guest,""))
     layer.finish(root)
-    var bounds := AABB()
+    # The card divides volume by span cubed. Keep the unstruck metal
+    # in the scale reference so compressing a tip cannot enlarge the find.
+    var bounds := metal.intact
     for part in root.get_children():
         if part is MeshInstance3D:
             var box: AABB = part.get_aabb()
             bounds=bounds.merge(box) if bounds.has_volume() else box
     # Sum the signed tetrahedra within each separate closed batch.
-    # The card uses copper density for min. Convert the accessory volume
-    # to its mass equivalent before passing it on.
+    # Express the accessory volume as copper before the card applies
+    # its common density and size calibration for the nugget category.
     var host := bed.rock.volume() if bed else 0.0
     var accessory_density: float = {"cuprite":6.1,"calcite":2.71,"quartz":2.65}.get(pick.guest,0.0)
     var mineral := metal.volume()+guest.gems.volume()*accessory_density/8.9

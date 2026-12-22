@@ -1,5 +1,5 @@
 ## Validation outside build(), with no GPU readback. Run headless with
-## -- FIRST LAST [deep] [conditions] [repeat] after the absolute script.
+## -- FIRST LAST [deep] [conditions] [repeat] [floaters] after the absolute script.
 extends SceneTree
 
 const Copper := preload("res://scripts/astra/nativecu.gd")
@@ -28,6 +28,9 @@ func _init() -> void:
         if args.has("companions"):
             sprig(sd)
             continue
+        var loose := Copper.genes(sd).has("floater")
+        if args.has("floaters") and not loose: continue
+        var last_weight := INF
         for integ: int in ([100,78,59,25] if args.has("conditions") else [100]):
             var start := Time.get_ticks_usec()
             var obj := Copper.build(sd,{integ=integ})
@@ -38,6 +41,11 @@ func _init() -> void:
                 slow=sd
             low=mini(low,ms)
             check(sd,integ,obj)
+            if loose and args.has("conditions"):
+                var m: Dictionary = obj.get_meta("mass")
+                var weight := float(m.min)/pow(m.span,3.)
+                if weight>last_weight*1.0001: fail(sd,integ,"weight grew "+str(weight/last_weight))
+                last_weight=weight
             if args.has("repeat"):
                 var other := Copper.build(sd,{integ=integ})
                 for k in ["mass","astra_genes","grown","rock_share","companion_slot","life_spots","life_area"]:
