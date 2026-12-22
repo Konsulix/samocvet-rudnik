@@ -38,7 +38,7 @@ func _init(plan: Recipe,host: Bed,site: Array) -> void:
     if kind in BUILDERS:
         # Keep the entire footprint inside the disk cleared by Sites.
         var frame := Basis(Vector3.UP,_f(-0.74,0.74))
-        var radius := extent*(0.78 if kind=="calcite" else 1.0)
+        var radius := extent*(0.96 if kind=="calcite" else 1.0)
         piece=Piece.new(BUILDERS[kind],plan.sd,radius,Transform3D(frame,base))
         batch=piece.batch
         bed.shadow(base,radius)

@@ -39,15 +39,37 @@ func grow(root: Node3D, sd: int, badges: Dictionary, matrix: Bed, gems: Batch) -
             continue
         # Native copper measures the full length of its tree. Malachite
         # takes the radius available to its basal ring of buds.
-        var size := span*(1.97 if key=="nativecu" else 1.29)
+        var size := span*(2.32 if key=="nativecu" else 1.29)
         # Copper also hosts cuprite. Resolve this direction only on demand.
         var builder: GDScript = load("res://scripts/astra/nativecu.gd") if key=="nativecu" else Malachite
         var piece := Piece.new(builder,sd,size,Transform3D(tilt,home))
+        if key=="nativecu": _open_fan(piece)
         bed.shade(home,span*1.14)
         avoid.append(Vector4(home.x,home.y,home.z,span))
         pieces[key] = piece.facets()
         piece.finish(root,LABELS[i],key,false)
     return pieces
+
+# The wire can turn edge-on, or lean back into a red crystal. Turn
+# about the same foot, favouring a broad, exposed crown on the card.
+func _open_fan(piece: Piece) -> void:
+    var points := piece.batch.positions
+    var best := -INF
+    var chosen := Transform3D.IDENTITY
+    for i in 8:
+        var turn := Basis(tilt.x,0.22)*Basis(tilt.y,i*TAU/8.0)
+        var pose := Transform3D(turn,home-turn*home)
+        var score := 0.0
+        for j in range(0,points.size(),213):
+            var p := pose*points[j]
+            if not cover.intersect_segment(p*SCALE,Sites.EYE*SCALE).is_empty(): continue
+            if not bed.ground.intersect_segment(p*SCALE,Sites.EYE*SCALE).is_empty(): continue
+            score+=0.19+absf(p.x-home.x)+maxf(0,p.y-home.y)*0.46
+        if score>best:
+            chosen=pose
+            best=score
+    piece.pose=chosen*piece.pose
+    piece.batch.positions=chosen*points
 
 # Prefer the visible flank of the same ledge, away from prior arrivals.
 # Leave the back of the rock open to the common plant survey.
