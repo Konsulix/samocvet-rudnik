@@ -42,6 +42,7 @@ vec2 wet_interval(vec3 p, vec3 ray, vec3 t, out vec3 front, out vec3 rear) {
     return leave>enter ? vec2(enter,leave) : vec2(0.0);
 }
 
+#ifndef GEM_ENHYDRO
 // Input position, view and transmitted ray are in crystal coordinates.
 // frame and spin map crystal axes into view and specimen space respectively.
 vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float gain, out float front_depth,
@@ -160,3 +161,4 @@ vec4 fluid(vec3 pos, vec3 view, float seed, vec3 tint, inout vec3 d, out float g
     d = normalize(d+rotate_by(vec4(-spin.xyz,spin.w),bend)*coverage);
     return vec4(liquid,opacity);
 }
+#endif

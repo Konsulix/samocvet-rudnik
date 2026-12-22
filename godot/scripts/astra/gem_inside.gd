@@ -3,7 +3,8 @@ extends RefCounted
 ## looks behind facets is this file's (and shaders/gem_carve.gdshader's) business.
 
 ## her gene keys that show inside a gem now; the game asks this list (Stones.gem_inner) — a key absent here stays with the rough
-const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots"]
+const KEYS: Array[String] = ["horsetail", "rutile", "phantom", "irid", "zoned", "ametrine", "bands", "iris_veil", "inkspots", "enhydro"]
+const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
 
 # Local XY lies under the table, Z points out through it.
@@ -86,8 +87,27 @@ static func _film_angle(sd: int) -> float:
 ## seed_v — the stone's own seed, the one its crystal was built by; turn — the gem's axes in the planes' space (table normal = turn * UP);
 ## size — the gem's scale in that space (1: girdle radius 1); centre — the middle of the gem there; sid — our species id.
 ## Called by the card (SpecGem) and by the wheel (Lapidary, again when another cut is chosen)
-static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String) -> void:
+static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, sid: String, mesh: MeshInstance3D) -> void:
 	_specialise(mat, keys)
+	if "enhydro" in keys:
+		var water := mesh.get_node_or_null("GemWater") as Enhydro
+		if not water:
+			water = Enhydro.new()
+			water.name = "GemWater"
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_v ^ 0x19a27c1
+			var tone := rng.randf()
+			# The same bevels, contact planes, inertia and damping as the
+			# rough, in units of 0.62 girdle radii. Keep the slit shallow.
+			water.shape([], 0.38, rng.randf(), tone, _hand(seed_v))
+			water.transverse_only = false
+			water.origin = Vector3(0, -0.16 if "phantom" in keys else 0.02, 0.145)
+			water.pocket = Basis(Vector3.BACK, (tone - 0.5) * 0.24) * Basis(Vector3.UP, 0.18)
+			water.basis = turn * FRAME
+			water.seal(mat)
+			mesh.add_child(water)
+		else:
+			water.basis = turn * FRAME
 	if "iris_veil" in keys:
 		preload("res://scripts/astra/common/iris_veil.gd").bind(mat, &"veil_clouds", &"veil_striae")
 	if "inkspots" in keys:
@@ -122,6 +142,8 @@ static func dress(mat: ShaderMaterial, keys: Dictionary, seed_v: int, turn: Basi
 ## where each shows, for the card's callouts: key -> [[point, normal]…] in the planes' space
 static func marks(keys: Dictionary, seed_v: int, turn: Basis, size: float, centre: Vector3, _sid: String) -> Dictionary:
 	var out := {}
+	if "enhydro" in keys:
+		out.enhydro = [[centre + turn * FRAME * Vector3(0.31, 0.01, 0.09) * size, turn * Vector3.UP]]
 	if "irid" in keys:
 		var f := Vector2.from_angle(_film_angle(seed_v)) * 0.68
 		out.irid = [[centre + turn * FRAME * Vector3(f.x, f.y, 0.16) * size, turn * Vector3.UP]]

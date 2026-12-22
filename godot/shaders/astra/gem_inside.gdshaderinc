@@ -64,6 +64,50 @@ vec3 lit_metal(vec3 light, vec3 metal, float front, float leak) {
 	return mix(metal+leak*light,lit+light*(0.39+0.46*glow),front);
 }
 
+#ifdef GEM_ENHYDRO
+float hi(vec3 v) { return max(max(v.x,v.y),v.z); }
+float lo(vec3 v) { return min(min(v.x,v.y),v.z); }
+#include "res://shaders/astra/common/enhydro.gdshaderinc"
+
+vec3 wet_seam(vec3 light, vec3 origin, vec3 dir, float reach, mat3 frame) {
+	vec3 p = transpose(pocket_basis)*(origin-pocket_origin);
+	vec3 ray = transpose(pocket_basis)*dir;
+	vec3 inv = mix(vec3(-1),vec3(1),step(vec3(0),ray))/max(vec3(0.0001),abs(ray));
+	vec3 first, last;
+	vec2 hit = wet_interval(p,ray,inv,first,last);
+	if (hit.y<=hit.x || hit.x>=reach) return light;
+	vec3 lip = p+ray*hit.x;
+	vec3 wall = lip/cavity.xyz;
+	float path = (min(hit.y,reach)-hit.x)/cavity.z;
+	float grain = textureLod(skin,wall.xy*vec2(0.54,0.12)+fract(seed),1.0).g;
+	float rim = 1.0-smoothstep(0.08,0.84,abs(path-0.58+0.29*grain));
+	mat3 sky = frame*pocket_basis;
+	float glint = clamp(0.5-0.57*(sky*first).y-0.26*(sky*last).x,0.0,1.0);
+	vec3 wet = light*mix(water_color,vec3(1),0.14)*(0.35+0.32*glint);
+	wet += water_color*(0.024+glint*0.095+rim*(0.12+0.68*grain)*(0.27+glint));
+
+	// The dark ring is total reflection at the water/air boundary.
+	vec3 stretch = vec3(gas_squash,1,1);
+	vec3 delta = (lip-bubble)*stretch;
+	vec3 beam = ray*stretch;
+	beam *= inversesqrt(max(0.001,dot(beam,beam)));
+	float t = -dot(delta,beam);
+	vec3 v = (delta+t*beam)/max(0.001,cavity.w);
+	float r2 = dot(v,v);
+	if (t>0.0 && r2<1.17) {
+		vec3 n = (v-beam*sqrt(max(0.0,1.0-r2)))*stretch;
+		n *= inversesqrt(max(0.001,dot(n,n)));
+		vec3 gleam = sky*reflect(ray,n);
+		float key = smoothstep(0.75,0.99,dot(gleam,vec3(-0.57,0.75,0.33)));
+		float arc = smoothstep(0.13,0.93,gleam.x*0.52-gleam.y*0.85);
+		vec3 gas = mix(0.46*light+water_color*(0.05+0.15*r2),vec3(0.007,0.019,0.026),smoothstep(0.35,0.59,r2));
+		gas += vec3(1.0,0.97,0.89)*key*2.7+water_color*arc*smoothstep(0.51,0.83,r2)*1.62;
+		wet = mix(wet,gas,1.0-smoothstep(0.84,1.17,r2));
+	}
+	return mix(light,wet,smoothstep(0.0,0.23,path));
+}
+#endif
+
 #ifdef GEM_IRIS_VEIL
 #define seed veil_seed
 #include "res://shaders/astra/common/iris_veil.gdshaderinc"
@@ -236,5 +280,8 @@ vec3 through_window(vec3 light, vec3 p, vec3 incident, vec3 n, mat3 world, vec3 
 		vec3 metal = spray.rgb*tint*vec3(0.82,0.65,0.49);
 		light = mix(light,lit_metal(light,metal,front,0.0),spray.a*transmission);
 	}
+#ifdef GEM_ENHYDRO
+	light = mix(light,wet_seam(light,start/0.62,dir,reach/0.62,frame),transmission);
+#endif
 	return light;
 }
