@@ -417,7 +417,7 @@ static func astra_strip(root: Node3D, script: String) -> void:
 ## (sRGB); a stone without one is its species' colour
 const ASTRA_COL := {"Green": Color("2f9e5a"), "Violet": Color("8a4fc8"), "Blue": Color("3f73c9"), "Honey": Color("e0a43a"),
 	"Clear": Color("dfe6ea"), "Wild rose": Color("e07aa6"), "Rainbow bands": Color("5fb3a0"),
-	"Wine": Color("7a1426"), "Hessonite": Color("c8662a"), "Demantoid": Color("5fae3a"), "Spessartine": Color("e0661f"),
+	"Wine": Color("c8283f"), "Hessonite": Color("c8662a"), "Demantoid": Color("5fae3a"), "Spessartine": Color("e0661f"),
 	"Rose": Color("e8a0b4"), "Tide": Color("7fc4c8"), "Fig": Color("8a4a6a"),
 	"Blue-green": Color("1f8f8a"), "Smoky": Color("6e5a48"), "Morion": Color("2a2420"), "Ametrine": Color("b07ac0")}
 static func gem_colour(st: Dictionary) -> Color:

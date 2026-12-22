@@ -136,6 +136,7 @@ func _ready() -> void:
 	_kintsugi_skulls()
 	_astra_port()
 	_gene_table()
+	_red_garnets()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
 	if not d.get("leg_v", false):
 		Stones.reprice_legends(-1, reached())
@@ -195,6 +196,21 @@ func _gene_table() -> void:
 		if recs.has(k) and String(s.get("form", "")) != "skull": recs[k] = _by_table(String(s.sid), recs[k])
 	for sid: String in d.get("seen_g", {}): d.seen_g[sid] = _by_table(sid, d.seen_g[sid])
 	(d.get("seen_g", {}).get("fluorite", {}) as Dictionary).erase("phantom")
+
+## (22.12) a wine garnet's gem came off the wheel almost black (Stones.ASTRA_COL): those cut before take the red one too
+func _red_garnets() -> void:
+	var was := Color("7a1426").srgb_to_linear()
+	var now: Color = (Stones.ASTRA_COL["Wine"] as Color).srgb_to_linear()
+	var known: Array = (d.coll as Array).duplicate()
+	for e: Dictionary in d.atlas.values():
+		if e.has("best"): known.append(e.best)
+	for s: Dictionary in known:
+		var g: Array = s.get("gem_col", [])
+		if String(s.get("sid", "")) != "garnet" or g.size() < 3: continue
+		if absf(float(g[0]) - was.r) + absf(float(g[1]) - was.g) + absf(float(g[2]) - was.b) > 0.01: continue
+		g[0] = snappedf(now.r, 0.001)
+		g[1] = snappedf(now.g, 0.001)
+		g[2] = snappedf(now.b, 0.001)
 
 func _by_table(sid: String, rec: Dictionary) -> Dictionary:
 	var out := {}
