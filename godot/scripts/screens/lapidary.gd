@@ -2259,6 +2259,10 @@ func _apply_cut(id: String) -> void:
 	_planes.clear()
 	for p: Vector4 in d.planes: _planes.append(GemCuts.moved(p, f.basis, f.s, CENTRE))
 	_groups = d.groups
+	# (22.12) what her crystal kept inside shows through the first window ground (scripts/astra/gem_inside.gd)
+	var inner := Stones.gem_inner(stone)
+	if _mat and inner.size():
+		preload("res://scripts/astra/gem_inside.gd").dress(_mat, inner.keys(), int(stone.get("astra_seed", stone.id)), f.basis, f.s, CENTRE, String(stone.sid))
 	_reshape()
 	_local_faces = GemCuts.faces(d.planes)
 	_gpts = GemCuts.points(GemCuts.faces(_planes))

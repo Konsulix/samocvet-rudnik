@@ -52,11 +52,11 @@ vec4 rutile(vec3 p, vec3 d, float reach, float pixel, mat3 turn, float loss) {
         vec3 axis = normalize(turn*(b.xyz+slope*bow.xyz)+vec3(0.00001));
         float id = float(i);
         float sheen = 0.5+0.5*cos(6.7*t+id*3.4+1.9*sin(4.0*t+id));
-        float flash = 1.0-abs(dot(axis,normalize(vec3(-0.74,0.32,0.71))));
+        float glint = 1.0-abs(dot(axis,normalize(vec3(-0.74,0.32,0.71))));
         float thread = 1.0-smoothstep(0.0,0.75*radius+pixel,dist);
         vec3 metal = mix(rutile_shade,rutile_lit,sheen);
-        metal += rutile_line*thread*(0.23+1.74*flash*sheen);
-        metal += rutile_flash*rutile_sq(sheen*flash)*1.48;
+        metal += rutile_line*thread*(0.23+1.74*glint*sheen);
+        metal += rutile_flash*rutile_sq(sheen*glint)*1.48;
         // Preserve the light of subpixel strands across a dense spray.
         if (depth<nearest) {
             col.rgb = mix(col.rgb,metal,coverage);

@@ -182,3 +182,19 @@ static func _build_carved(root: Node3D, o: Dictionary, col: Color, traits: Array
 	GemCuts.set_shell(m, fs, pl, kd)
 	mi.basis = Basis(Vector3.RIGHT, 1.2) * b.inverse()
 	root.set_meta("gem_mat", m)
+	# (22.12) what the crystal kept inside: drawn behind the facets, named by the card (astra_genes, grown)
+	if o.has("gem_in"):
+		var inner: Dictionary = o.gem_in
+		# (its size in the rough, as the wheel laid it: GemCuts.fit)
+		var s := float(GemCuts.fit(GemCuts.make(String(o.cut)).planes, Lapidary.rough_of(String(o.get("sid", "")), seed_v), Lapidary.CENTRE).s)
+		var sd := int(o.get("gem_seed", seed_v))
+		var sid := String(o.get("sid", ""))
+		GemInside.dress(m, inner.keys(), sd, b, s, Lapidary.CENTRE, sid)
+		var at := GemInside.marks(inner.keys(), sd, b, s, Lapidary.CENTRE, sid)
+		var grown := {}
+		for k: String in at:
+			grown[k] = (at[k] as Array).map(func(e: Array) -> Array: return [mi.transform * (e[0] as Vector3), mi.basis * (e[1] as Vector3)])
+		root.set_meta("astra_genes", inner)
+		root.set_meta("grown", grown)
+
+const GemInside := preload("res://scripts/astra/gem_inside.gd")

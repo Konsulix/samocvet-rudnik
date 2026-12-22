@@ -373,6 +373,8 @@ vec3 broken_face(vec3 p, vec3 n, vec3 view, mat3 world, vec3 base, vec3 dye, flo
 		+ vec3(0.86,0.87,0.96)*(lip*(0.016+0.19*grit.b)+0.39*crack+edge*0.22+0.52*grit.a);
 }
 
+#include "res://shaders/astra/gem_inside.gdshaderinc"
+
 void fragment() {
 	vec3 n = normalize(normal);
 	mat3 world = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz));
@@ -395,6 +397,9 @@ void fragment() {
 	} else {
 		vec3 ray = transpose(world) * -view;
 		c = interior(point, ray, n, world, dye);
+		if (has_plume || has_rutile) {
+			c = through_window(c, point, ray, n, world, dye);
+		}
 		if (crust > 0.0) {
 			float length_in;
 			vec3 into = refract(ray,n,0.64);

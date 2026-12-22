@@ -248,6 +248,7 @@ static func key_of(o: Dictionary) -> String:
 	if o.get("mend", false): tail += "|mend"
 	if o.has("cq"): tail += "|q%d" % roundi(float(o.cq) * 100)
 	if o.has("facets"): tail += "|F%d" % hash(str(o.facets) + str(o.get("gem_col", "")))
+	if o.has("gem_in"): tail += "|in:" + ".".join((o.gem_in as Dictionary).keys())
 	if o.has("dl"): tail += "|d%d" % int(o.dl)
 	if o.has("accents"): tail += "|a" + ".".join(o.accents) + "|f%d" % int(o.get("flora", -1))
 	if o.has("flies"): tail += "|b%d%s" % [int(o.flies), String(o.get("fly_kind", ""))]
@@ -285,6 +286,12 @@ static func of_stone(s: Dictionary) -> Dictionary:
 	if s.has("facets"): o.facets = s.facets
 	if s.has("gem_col"): o.gem_col = s.gem_col
 	if s.has("cut_b"): o.cut_b = s.cut_b
+	# (22.12) what its crystal kept inside shows in the gem (scripts/astra/gem_inside.gd)
+	if s.has("facets") and s.has("astra"):
+		var inner := Stones.gem_inner(s)
+		if inner.size():
+			o.gem_in = inner
+			o.gem_seed = int(s.get("astra_seed", s.id))
 	# butterflies pinned on a find (test keys, -- reveal=N flies=3 fly_kind=monarch); a rolled find leaves them to its seed
 	for k in ["flies", "fly_kind", "fly_mode"]:
 		if s.has(k): o[k] = s[k]

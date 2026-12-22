@@ -26,7 +26,7 @@ var rim := PackedVector3Array()
 var lip_ring := PackedVector3Array()
 var top_count := 0
 
-func _init(seed_v: int, slope: Basis, size: Vector3, margin := Vector2(1.27,1.43)) -> void:
+func _init(seed_v: int, slope: Basis, size: Vector3, margin := Vector2(1.27,1.43), frame_only := false) -> void:
     rng.seed = seed_v ^ 0x7d352ce6
     frame = slope
     # Keep the original bed coordinates for every crystal and the fold
@@ -45,7 +45,7 @@ func _init(seed_v: int, slope: Basis, size: Vector3, margin := Vector2(1.27,1.43
     relief.frequency = rng.randf_range(2.5,4.6)
     relief.fractal_octaves = 4
     relief.fractal_gain = 0.55
-    _carve()
+    if not frame_only: _carve()
 
 func elevation(x: float, z: float) -> float:
     return (0.088+0.061*block)*relief.get_noise_2d(x,z) + 0.036*sin(5.3*x+3.1*z+phase) \
