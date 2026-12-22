@@ -4,11 +4,10 @@ extends RefCounted
 
 const Bed := preload("res://scripts/astra/chrysocolla_bed.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
-const Grains := preload("res://scripts/astra/common/grains.gd")
 const K := Bed.SCALE
 const VIEW := Bed.VIEW
 const UP := Vector3(0,VIEW.z,-VIEW.y)
-const GRID := 98
+const GRID := 112
 
 var bed: Bed
 var surfaces := {}
@@ -175,15 +174,12 @@ func _sites(bounds: AABB) -> Array:
     _reserve(bed.blue.positions)
     for i in range(1,rest.size()): _reserve(rest[i])
     if Survey.crowns: _columns()
-    # A plant may overhang, but no root can bridge a void. Include the
-    # silhouette edges of all upward shelves, even those on the underside.
-    var rim := Grains._shelves(bed.rock)
-    for j in range(0,rim.size(),2):
-        var a := rim[j].min(rim[j+1])
-        var b := rim[j].max(rim[j+1])
-        _block(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y))
+    # A root may sit over a buried fold, but never over a ledge or a void.
+    # Measure changes in height only on the upper envelope of this rock.
     var choices := []
     var up := Vector3.UP*4.0*K
+    var heights := PackedFloat32Array()
+    heights.resize(GRID*GRID)
     for y in range(1,GRID-1):
         for x in range(1,GRID-1):
             var i := y*GRID+x
@@ -193,10 +189,14 @@ func _sites(bounds: AABB) -> Array:
             var ray := Vector3(xy.x,0,xy.y)*K
             var hit := bed.skin.intersect_segment(ray+up,ray-up)
             if hit.is_empty(): continue
-            space[i] = 1+mini(mini(space[i-1],space[i-GRID]),mini(space[i-GRID-1],space[i-GRID+1]))
             var p: Vector3 = hit.position/K
             var n: Vector3 = hit.normal
-            if n.y<0.24 or blocked(p,n): continue
+            heights[i] = p.y
+            if n.y<0.24: continue
+            if space[i-1]>0 and absf(heights[i-1]-p.y)>cell*2.7: continue
+            if space[i-GRID]>0 and absf(heights[i-GRID]-p.y)>cell*2.7: continue
+            space[i] = 1+mini(mini(space[i-1],space[i-GRID]),mini(space[i-GRID-1],space[i-GRID+1]))
+            if blocked(p,n): continue
             var open := not blocked(p,VIEW)
             choices.append([p,n,i,open])
     for y in range(GRID-2,0,-1):
