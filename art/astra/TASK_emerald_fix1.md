@@ -24,6 +24,7 @@ The body and the colours of the crystals. Stone tide is loved, exactly as it is,
 - Remove `twin`: it cannot be told from an ordinary pair. The form may stay as an ordinary layout with no chip. The cross (`atypical`)
   stays.
 - The four colours are colours (see the rule below).
+- `anomaly`: share about 4% instead of 5.25%, never above 5%. The look stays. Seeds that lose it get a clear crystal.
 - All other common genes are accepted.
 
 ## Companions
