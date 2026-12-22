@@ -94,13 +94,13 @@ vec4 mirage(vec3 r,vec3 p,float seed,bool pair,vec2 warp) {
 // comes from the interpolated distance on the unanimated skin.
 vec3 peacock(float d,vec2 q,vec4 pits,float cosine,float seed,vec3 incident) {
     if (d>1.47 && irid_area<1.) return vec3(0.);
-    float drift = 0.17*sin(0.93*TIME+3.1*q.y+seed)+0.13*sin(0.64*TIME+4.8*q.x);
-    float edge = d+drift+0.43*(pits.b-0.5);
+    float contour = 0.17*sin(3.1*q.y+seed)+0.13*sin(4.8*q.x);
+    float edge = d+contour+0.43*(pits.b-0.5);
     float mask = irid_area>=1.0 ? 1.0 : 1.0-smoothstep(0.76,1.13,edge);
-    float depth = 0.549+0.23*sin(5.1*q.x+0.74*TIME+3.2*pits.b)+0.242*cos(7.5*q.y-0.95*TIME);
-    depth += 0.093*sin(1.44*TIME+7.61*q.x+8.8*q.y+seed);
+    float depth = 0.549+0.23*sin(5.1*q.x+3.2*pits.b)+0.242*cos(7.5*q.y);
+    depth += 0.093*sin(7.61*q.x+8.8*q.y+seed);
     depth = (depth+0.37*(pits.b-0.5)-0.21*edge)*sqrt(0.64+0.36*cosine*cosine);
-    vec3 wave = rainbow(vec2(0.,1.),q+TIME*0.14,cosine,pits.rgb,fract(seed),0.38);
+    vec3 wave = rainbow(vec2(0.,1.),q,cosine,pits.rgb,fract(seed),0.38);
     vec3 skin = mix(vec3(0.186,0.017,0.194),vec3(0.038,0.098,0.61),smoothstep(0.38,0.612,depth));
     skin = mix(skin,vec3(0.012,0.428,0.34),smoothstep(0.62,0.893,depth));
     float gleam = 0.16+0.84*smoothstep(0.27,0.637,depth);

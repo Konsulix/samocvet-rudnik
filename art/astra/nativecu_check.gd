@@ -18,12 +18,22 @@ var deep := false
 var films := 0
 var max_delta := 0.
 var sprigs := 0
+var baseline := {}
+
+# The v2 census is a fixture. No new companion may replace a removed one.
+func read_baseline() -> void:
+    var file := FileAccess.open(get_script().resource_path.get_base_dir().path_join("nativecu_seeds.csv"),FileAccess.READ)
+    file.get_csv_line()
+    while not file.eof_reached():
+        var row := file.get_csv_line()
+        if row.size()==6: baseline[int(row[0])]=row
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
     var first := int(args[0]) if args.size() else 1
     var last := int(args[1]) if args.size()>1 else 48
     deep=args.has("deep")
+    if args.has("baseline"): read_baseline()
     for sd in range(first,last+1):
         if args.has("companions"):
             sprig(sd)
@@ -71,8 +81,32 @@ func fail(sd: int,integ: int,why: String) -> void:
     print("FAIL ",sd,"/",integ," ",why)
     errors+=1
 
+func compare(sd: int,integ: int,obj: Node3D,badges: Dictionary) -> void:
+    var row: PackedStringArray = baseline[sd]
+    var old := row[5].split(" ",false)
+    var pick := Copper._roll(sd)
+    var palette := "Lake verdigris" if "nativecu_bloom" in old else ("Oxblood copper" if "nativecu_liver" in old else "Copper")
+    if obj.get_meta("astra_palette")!=palette or ("limonite" in old)!=(pick.late=="limonite"):
+        fail(sd,integ,"colour or iron changed")
+    if row[1]!=obj.get_meta("composition") or row[2]!=obj.get_meta("rock_share").kind or (row[3]!="-" and int(row[3])!=pick.palette):
+        fail(sd,integ,"layout changed")
+    if roundi(pick.film*100)!=int(row[4]) or badges.get("zoned","Zoned")!="Zoned":
+        fail(sd,integ,"zone extent or label")
+    var rename := {"nativecu_folio":"cu_bookends","nativecu_tide":"living_tide","nativecu_mirage":"malachite_mirage","irid":"zoned"}
+    var allowed := []
+    for key in old:
+        if key in ["nativecu_bloom","nativecu_liver","limonite"]: continue
+        if key in ["cuprite","calcite","quartz"] and not badges.has(key): continue
+        allowed.append(rename.get(key,key))
+    for tag in ["astra_genes","grown","astra_points","astra_prices"]:
+        for key in obj.get_meta(tag):
+            if key not in allowed: fail(sd,integ,"unexpected "+tag+" "+key)
+    for key in allowed:
+        if not badges.has(key): fail(sd,integ,"lost "+key)
+
 func check(sd: int,integ: int,obj: Node3D) -> void:
     var badges := Copper.genes(sd)
+    if baseline.has(sd): compare(sd,integ,obj,badges)
     var grown: Dictionary = obj.get_meta("grown")
     if badges!=obj.get_meta("astra_genes") or badges.size()!=grown.size():
         fail(sd,integ,"genes "+str(badges.keys())+" vs "+str(grown.keys()))
@@ -102,7 +136,9 @@ func check(sd: int,integ: int,obj: Node3D) -> void:
         tm.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*K)*all)
         if not loose: rock=obj.get_meta("life_top")[0]
     for key in badges:
-        if not grown.has(key): continue
+        if not grown.has(key):
+            fail(sd,integ,"missing callout "+key)
+            continue
         var item: Array = grown[key][0]
         if not item[0].is_finite() or not item[1].is_normalized(): fail(sd,integ,"normal "+key)
         marks+=1
@@ -110,7 +146,7 @@ func check(sd: int,integ: int,obj: Node3D) -> void:
             var v: Vector3 = (item[0]+View*0.001)*K
             if not tm.intersect_segment(v,v+View*6*K).is_empty() or (rock and not rock.intersect_segment(v,v+View*6*K).is_empty()):
                 fail(sd,integ,"obscured "+key)
-    if deep and badges.has("irid"): check_film(sd,integ,obj,parts[0])
+    if deep and badges.has("zoned"): check_film(sd,integ,obj,parts[0])
     if loose or not deep: return
     var check_sites := area.duplicate()
     if not slot.is_empty(): check_sites.append([slot.pos,slot.normal,slot.size])

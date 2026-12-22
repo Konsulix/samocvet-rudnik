@@ -121,24 +121,25 @@ func mark(target: Vector3,shell: TriangleMesh,waterline := false) -> Array:
 
 func _pin(key: String,p: Vector3,shell: TriangleMesh) -> void:
     if key.is_empty(): return
-    var at := mark(p,shell,key=="nativecu_tide")
+    var at := mark(p,shell,key=="living_tide")
     if not at.is_empty(): marks[key]=[at]
 
 func labels(pick: Dictionary,guest: Vector3,deposit: Vector3) -> Dictionary:
     var focus := metal.focus
     var eye := metal.tip
     _pin(pick.guest,guest,accessory)
-    if pick.late=="limonite":
-        _pin("limonite",bed.frame*Vector3(bed.width*0.26,-bed.thickness*0.41,bed.depth*0.79),bed.skin)
-    elif late:
+    # Keep the original space reserved beside the iron stain so the
+    # centre of an existing colour zone does not slide across the ore.
+    if pick.late=="limonite" and pick.film>0:
+        mark(bed.frame*Vector3(bed.width*0.26,-bed.thickness*0.41,bed.depth*0.79),bed.skin)
+    if late:
         _pin(pick.late,deposit,late)
-    if pick.film>0: _pin("irid",focus,ore)
+    if pick.film>0: _pin("zoned",focus,ore)
     var glint := focus.lerp(eye,0.32)
-    if pick.magic=="nativecu_tide": glint=metal.shoreline()
+    if pick.magic=="living_tide": glint=metal.shoreline()
     if pick.magic=="nativecu_forge" and pick.form=="atypical":
         glint=metal.foot.lerp(focus,0.51)
     _pin(pick.magic,glint,ore)
-    _pin(pick.variety,metal.foot.lerp(focus,0.46)+Vector3(-0.14,0.04,0.14),ore)
     _pin(pick.form,focus.lerp(eye,0.13),ore)
     return marks
 

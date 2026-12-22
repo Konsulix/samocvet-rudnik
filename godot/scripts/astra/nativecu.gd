@@ -6,7 +6,6 @@ const TITLE := "Native Copper"
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
-const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Inclusions := preload("res://scripts/astra/common/inclusions.gd")
 
 const ENABLE_CUPRITE := true
@@ -20,13 +19,13 @@ const DEPOSITS := {
 }
 enum Habit { TREE, WIRE, LEAF, OCTAHEDRA, SPINEL, FRAME, FOLIO, LOOP, PEBBLE }
 const LAYOUT := ["tree","wire","sheet","octahedra","spinel","skeleton","folio","mobius","float"]
+const PALETTES := {"":"Copper","lake_verdigris":"Lake verdigris","oxblood_copper":"Oxblood copper"}
 const NAMES := {
-    "nativecu_folio":"Keweenaw folio", "nativecu_mobius":"Mistress' loop",
-    "nativecu_bloom":"Lake verdigris", "nativecu_liver":"Oxblood copper",
-    "nativecu_tide":"Tide of ages", "nativecu_forge":"Forge pulse",
-    "nativecu_mirage":"Malachite mirage",
+    "cu_bookends":"Bookend pair", "nativecu_mobius":"Mistress' loop",
+    "living_tide":"Living tide", "nativecu_forge":"Forge pulse",
+    "malachite_mirage":"Malachite mirage",
     "cuprite":"Cuprite", "calcite":"Calcite", "quartz":"Quartz",
-    "silver":"Silver", "druzy":"Druzy coat", "limonite":"Limonite stains",
+    "silver":"Silver", "druzy":"Druzy coat", "zoned":"Zoned",
     "floater":"Floater", "twin":"Twin", Atypical.KEY:Atypical.LABEL,
 }
 
@@ -48,7 +47,7 @@ static func _roll(sd: int) -> Dictionary:
         Habit.PEBBLE: form = "floater"
         Habit.FRAME: form = Atypical.KEY
         Habit.SPINEL: form = "twin"
-        Habit.FOLIO: form = "nativecu_folio"
+        Habit.FOLIO: form = "cu_bookends"
         Habit.LOOP: form = "nativecu_mobius"
     var loose := habit==Habit.PEBBLE
     var window := loose and rng.randf()<0.71
@@ -68,33 +67,36 @@ static func _roll(sd: int) -> Dictionary:
 
     rng.seed = sd ^ 0x1ba9cfa7
     var oxide := rng.randf()
-    var variety := "nativecu_bloom" if oxide<0.216 else ("nativecu_liver" if oxide<0.339 else "")
+    var variety := "lake_verdigris" if oxide<0.216 else ("oxblood_copper" if oxide<0.339 else "")
     var magic := ""
     var incident := rng.randf()
     var mirror := habit==Habit.FOLIO or window
     if incident<0.161 and variety.is_empty():
-        magic = "nativecu_tide"
+        magic = "living_tide"
     elif incident>=0.161 and incident<0.36 and habit in [Habit.TREE,Habit.WIRE,Habit.FRAME,Habit.LOOP]:
         magic = "nativecu_forge"
     elif incident>=0.36 and incident<0.619 and mirror:
-        magic = "nativecu_mirage"
+        magic = "malachite_mirage"
     var film := 0.0
-    if rng.randf()<0.229 and magic!="nativecu_mirage" and magic!="nativecu_tide":
+    if rng.randf()<0.229 and magic!="malachite_mirage" and magic!="living_tide":
         film = 1.0 if rng.randf()<0.047 else rng.randi_range(8,63)*0.01
+    # Preserve the old five-slot gate for late growth, even if a colour
+    # no longer has a chip or the companion below is thinned out.
+    var full := form!="" and variety!="" and magic!="" and guest!="" and film>0.0
+    if guest!="":
+        rng.seed = sd ^ 0x7d90ef13
+        if rng.randf()>=0.74: guest=""
     var badges := {}
-    for key: String in [form,variety,magic,guest]:
+    for key: String in [form,magic,guest]:
         if not key.is_empty(): badges[key]=NAMES[key]
-    if film>0.0:
-        var rainbow := Rainbow.new()
-        rainbow.area = film
-        badges.irid = rainbow.label()
+    if film>0.0: badges["zoned"]=NAMES.zoned
     var late := ""
-    if not loose and badges.size()<5:
+    if not loose and not full:
         rng.seed = sd ^ 0x3ae3dc6f
         var options := Inclusions.draw(rng,DEPOSITS,0.0,Vector3.ZERO,false)
         if not options.is_empty():
             late = options.front()
-            badges[late] = NAMES[late]
+            if late!="limonite": badges[late] = NAMES[late]
     return {habit=habit,window=window,form=form,palette=palette,guest=guest,
         variety=variety,magic=magic,late=late,film=film,badges=badges}
 
@@ -166,7 +168,7 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     else:
         Floater.publish(root)
         Survey.publish(root,metal.positions,[])
-    var drop: Vector3 = marks.irid[0][0] if marks.has("irid") else metal.focus
+    var drop: Vector3 = marks.zoned[0][0] if marks.has("zoned") else metal.focus
     metal.upload(root,field,pick,drop,integ)
     guest.finish(root,field,NAMES.get(pick.guest,""))
     layer.finish(root)
@@ -185,12 +187,13 @@ static func build(seed_v: int,opts := {}) -> Node3D:
     var mineral := metal.volume()+guest.gems.volume()*accessory_density/8.9
     mineral+=layer.grains.volume()*(10.49 if pick.late=="silver" else 2.65)/8.9
     root.set_meta("mass",{rock=host,min=mineral,span=bounds.get_longest_axis_size(),units=host*2.7+mineral*8.9})
-    root.set_meta("irid_area",pick.film)
+    root.set_meta("palette",pick.variety if pick.variety!="" else "copper")
+    root.set_meta("astra_palette",PALETTES[pick.variety])
     root.set_meta("astra_genes",pick.badges)
     root.set_meta("grown",marks)
     var prices := {}
     for key: String in pick.badges:
-        if key.begins_with("nativecu_"): prices[key]=0.8
+        if key in ["cu_bookends","nativecu_mobius","nativecu_forge"]: prices[key]=0.8
     root.set_meta("astra_points",prices)
     root.set_meta("astra_prices",prices)
     return root
