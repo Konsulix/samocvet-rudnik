@@ -5,9 +5,10 @@ by one. What is not named here is accepted: leave its look alone. Rules of `art/
 A short correction, 30–60 minutes. The launcher gives the hard stop. Commit after each step; when done, stop.
 
 ## Visual points
-- `emerald_braid` "Copper braid": the ribbons are flat and look like a drawn DNA pattern. Do not redraw them. Connect the ready shared
-  module `common/loom` (made with aquamarine), set it up for emerald, and delete this species' own ribbon code. It is the
-  common gene **Keeper's loom**. Share about 8% instead of 12.1%. If the module is not in this branch, stop and say so in the report.
+- `emerald_braid` "Copper braid": the ribbons are flat and look like a drawn DNA pattern. Do not redraw them. The shared module
+  `common/loom` is in this branch, with how to connect it in `docs/astra-module-loom.md`. Set it up for emerald (your own weave, metal
+  that is told from the green at sight, density, thickness, place) and delete this species' own ribbon code. It is the common gene
+  **Keeper's loom**. Share about 8% instead of 12.1%. Do not edit the module.
 - `rutile`: do not redraw it. The shared module `common/rutile` is in this branch; how to connect it is in `docs/astra-module-rutile.md`.
   The owner has accepted the trial with these settings: `{metal="gold",thick=1.3,width=0.9}`, `height = lead.half*2.0`, ray start
   `p+vec3(0,h,0)`, loss 0.36, tint `exp2(-dye*min(0.17,0.25*reach))`. Use them, then delete this species' own `rutile_spray`. The key,
