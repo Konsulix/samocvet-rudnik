@@ -1,5 +1,5 @@
 ## Seed/mesh checks independent of the display renderer.
-## --headless --path godot -s <absolute script path> -- 1 2000 [wear] [repeat]
+## --headless --path godot -s <absolute script path> -- 1 2000 [wear] [repeat] [fix1]
 extends SceneTree
 
 var issues:=0
@@ -12,10 +12,14 @@ var contacts:=0
 var least:=10000
 var species: GDScript
 var grades: Array=[100]
+var baseline: Array=[]
 
 func _init() -> void:
     var args:=OS.get_cmdline_user_args()
     species=load("res://scripts/astra/aquamarine.gd")
+    if args.has("fix1"):
+        var old:=FileAccess.open(get_script().resource_path.get_base_dir().path_join("aquamarine_census.csv"),FileAccess.READ)
+        for i in 2001: baseline.append(old.get_csv_line())
     if args.has("wear"): grades=[100,78,59,32]
     var t:=Time.get_ticks_msec()
     for sd in range(int(args[0]),int(args[1])+1):
@@ -61,6 +65,23 @@ func inspect(stone: Node3D,sd: int,grade: int,expected: Dictionary) -> void:
     var mass: Dictionary=stone.get_meta("mass")
     var rock: Dictionary=stone.get_meta("rock_share")
     if tags.keys()!=expected.keys() or points.size()!=tags.size(): fail(sd,grade,"bad keys")
+    if not baseline.is_empty():
+        var row: PackedStringArray=baseline[sd]
+        var previous:=Array(row[4].split(" ",false))
+        var palette: String=stone.get_meta("palette")
+        var fluted: bool=stone.get_node("Beryl").get_active_material(0).get_shader_parameter("fluted")
+        if int(row[0])!=sd or row[1]!=stone.get_meta("composition") or row[2]!=rock.kind:
+            fail(sd,grade,"changed layout")
+        if row[3]!="" and stone.get_meta("rock_mineral")!=species.Bed.ROCK[int(row[3])]:
+            fail(sd,grade,"changed rock")
+        if palette not in previous or fluted!=previous.has("aquamarine_rain_flutes"):
+            fail(sd,grade,"changed colour or etching")
+        previous.erase(palette)
+        previous.erase("aquamarine_rain_flutes")
+        previous.erase("aquamarine_muscovite")
+        var copper:=previous.find("aquamarine_copper_current")
+        if copper>=0: previous[copper]="keepers_loom"
+        if PackedStringArray(previous)!=PackedStringArray(tags.keys()): fail(sd,grade,"changed gene draw")
     if mass.min<=0 or mass.rock<0 or mass.units<=0 or not is_finite(mass.span): fail(sd,grade,"bad mass")
     if rock!=species.rock_share(sd): fail(sd,grade,"share mismatch")
     var free:=tags.has("floater")
