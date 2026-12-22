@@ -1,0 +1,203 @@
+shader_type spatial;
+render_mode cull_back, unshaded;
+
+// A conductor sees the studio in the mirror direction. Only the crust
+// scatters diffuse light. No screen read, transparent coat or interior ray.
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+uniform sampler2D etch : filter_linear_mipmap, repeat_enable;
+uniform sampler3D surrounds : filter_linear, repeat_disable;
+uniform vec3 volume_origin;
+uniform float volume_scale;
+uniform vec4 surface; // roughness, oxidation, seed phase, damage
+uniform vec4 deposition;
+uniform int variety;
+uniform int magic;
+
+varying vec3 site;
+varying vec3 local_n;
+varying float distance_to_drop;
+varying flat mat3 into_view;
+
+void vertex() {
+    site = VERTEX;
+    local_n = NORMAL;
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    into_view = m*(1.0/length(m[0]));
+    distance_to_drop = 0.0;
+    if (deposition.w>0.) {
+        distance_to_drop = length((VERTEX-deposition.xyz)*vec3(1.,1.14,0.84))/deposition.w;
+    }
+}
+
+float strip(float x,float width,float penumbra) {
+    return 1.0-smoothstep(width-penumbra,width+penumbra,abs(x));
+}
+
+vec3 reflectors(vec3 r,float roughness) {
+    float blur = 0.012+0.191*roughness;
+    float h = r.y-0.234*r.x+0.09*r.z;
+    vec3 e = mix(vec3(0.048,0.037,0.052),vec3(0.56,0.66,0.91),
+                 smoothstep(-0.15,0.91,h));
+    float sweep = strip(h-0.205,0.136,blur);
+    e += vec3(0.93,0.90,0.86)*sweep;
+    e += vec3(0.41,0.34,0.38)*strip(h+0.71+0.18*r.x,0.16,blur+0.12);
+    e += vec3(0.76,0.61,0.56)*strip(h+0.26-0.28*r.x,0.053,blur+0.06);
+    float key = dot(r,normalize(vec3(-0.81,0.79,0.37)));
+    e += vec3(1.81,1.66,1.71)*smoothstep(0.72-blur,0.91+0.35*blur,key);
+    float flag = strip(r.x+0.32*r.z+0.19,0.154,blur);
+    e *= 1.0-0.93*flag*smoothstep(-0.35,-0.01,h);
+    float rim = dot(r,normalize(vec3(0.76,0.34,-0.78)));
+    e += vec3(2.56,2.88,3.54)*smoothstep(0.83-blur,0.94+0.32*blur,rim);
+    float tall = strip(r.x-0.47*r.z+0.035,0.095,blur);
+    e += vec3(3.21,3.12,2.98)*tall*smoothstep(-0.56,-0.17,h)*(1.-0.68*roughness);
+    e += vec3(4.67,4.2,3.8)*smoothstep(0.958-0.071*roughness,0.997,
+                dot(r,normalize(vec3(-0.38,0.33,-0.91))))*(1.-0.71*roughness);
+    return mix(e,vec3(0.41,0.385,0.415),roughness*roughness*0.68);
+}
+
+// The reflected ray opens onto an impossible chamber. The nested ribs
+// belong to the reflected space, so their vanishing point moves on a turn.
+vec3 mirage(vec3 r,vec3 p,float seed) {
+    vec2 q = vec2(r.x+0.39*p.x,r.y+0.57*p.y-0.24);
+    q.x+=0.08*sin(seed);
+    float roof = max(abs(q.x),abs(q.y+0.27*q.x*q.x));
+    float turns = log2(max(roof,0.046))*1.91;
+    float fluted = fract(turns);
+    float ribs = strip(fluted-0.48,0.135,0.064);
+    float seam = strip(fluted-0.32,0.034,0.029);
+    float caustic = 0.54+0.43*sin(35.*roof+3.*sin(4.6*q.y+seed));
+    vec3 wall = mix(vec3(0.009,0.041,0.038),vec3(0.016,0.374,0.248),caustic);
+    wall *= 0.32+0.95*ribs;
+    wall += vec3(0.57,0.95,0.73)*seam;
+    wall += vec3(0.85,1.16,0.84)*(1.-smoothstep(0.026,0.118,roof));
+    return wall;
+}
+
+// Interference adds a reflected lobe to the fixed copper. The nominal area
+// comes from the interpolated distance on the unanimated skin.
+vec3 peacock(float d,vec2 q,vec4 pits,float cosine,float seed,vec3 incident) {
+    if (d>1.47 && irid_area<1.) return vec3(0.);
+    float drift = 0.17*sin(0.93*TIME+3.1*q.y+seed)+0.13*sin(0.64*TIME+4.8*q.x);
+    float edge = d+drift+0.43*(pits.b-0.5);
+    float mask = irid_area>=1.0 ? 1.0 : 1.0-smoothstep(0.76,1.13,edge);
+    float depth = 0.57+0.25*sin(5.5*q.x+0.77*TIME+3.2*pits.b)+0.27*cos(7.5*q.y-0.94*TIME);
+    depth = (depth+0.43*(pits.b-0.5)-0.25*edge)*sqrt(0.64+0.36*cosine*cosine);
+    vec3 wave = rainbow(vec2(0.,1.),q+TIME*0.14,cosine,pits.rgb,fract(seed),0.38);
+    vec3 skin = mix(vec3(0.18,0.019,0.32),vec3(0.036,0.136,0.62),smoothstep(0.29,0.54,depth));
+    skin = mix(skin,vec3(0.01,0.45,0.39),smoothstep(0.56,0.85,depth));
+    return mask*smoothstep(0.18,0.46,depth)*(skin+0.24*wave)*(0.58+min(incident,vec3(1.3))*0.54);
+}
+
+void fragment() {
+    float seed = surface.z;
+    float kind = UV.y;
+    bool cut = kind>4.5 && kind<6.5;
+    bool polished = kind>5.5 && kind<6.5;
+    vec3 p = site+seed;
+    vec3 axis = normalize(local_n);
+    vec3 w = axis*axis;
+    w *= w;
+    w /= max(0.001,dot(w,vec3(1.)));
+    vec2 q = vec2(p.x-0.52*p.z,p.y+0.61*p.z);
+    if (cut) {
+        q = UV2+seed;
+        p = vec3(q,0.);
+        w = vec3(0.,0.,1.);
+    }
+    vec4 x = texture(etch,p.zy*1.41);
+    vec4 y = texture(etch,p.xz*1.41);
+    vec4 z = texture(etch,p.xy*1.41);
+    vec4 grain = w.x*x+w.y*y+w.z*z;
+    vec4 cloud = texture(etch,q*0.53);
+    vec4 dust = texture(etch,q*4.85+seed);
+    vec3 slope = w.x*vec3(0.,x.g-0.5,x.r-0.5) + w.y*vec3(y.r-0.5,0.,y.g-0.5)
+            + w.z*vec3(z.r-0.5,z.g-0.5,0.);
+    slope += 0.37*(dust.rgb-0.5)+0.38*(cloud.rgb-0.5);
+    float pits = clamp(grain.a+0.41*dust.a,0.,1.);
+    float wear = 0.56*COLOR.r+0.44*surface.x;
+    float rough = clamp(0.038+0.44*wear+0.37*pits+0.13*(cloud.b-0.5),0.07,0.89);
+    float scuff = COLOR.a;
+    vec2 scrape = vec2(q.x+q.y*0.47,q.y-q.x*0.47);
+    if (cut || surface.w>0.) {
+        vec4 grit = texture(etch,scrape*vec2(0.37,8.34));
+        scuff = smoothstep(0.07,0.78,scuff+surface.w*(0.6*grit.b-0.29));
+        if (cut) {
+            rough = 0.086+0.083*grit.b;
+            slope = 0.21*slope+0.25*(grit.rgb-0.5);
+        }
+    }
+    float etching = UV.x*14.0;
+    float resolve = 1.-smoothstep(0.21,0.61,fwidth(etching));
+    vec3 grating = (dFdx(VERTEX)*dFdx(UV.x)+dFdy(VERTEX)*dFdy(UV.x))*64.;
+    grating /= max(0.001,length(grating));
+    vec3 n = normalize(NORMAL+into_view*slope*(0.043+0.21*wear+0.22*pits)
+        +0.057*resolve*grating*sin(6.28318*etching+1.6*grain.b));
+    vec3 r = reflect(-VIEW,n);
+    float cosine = clamp(dot(VIEW,n),0.,1.);
+    float grazing = pow(1.-cosine,5.);
+    vec3 ray = normalize(r+into_view*site*(cut ? 0.39 : 0.199));
+    vec3 incident = reflectors(ray,rough);
+    vec3 loc = (site-volume_origin)*volume_scale+0.5;
+    vec3 dir = transpose(into_view)*r*volume_scale;
+    vec3 bias = axis*volume_scale;
+    vec2 hit = texture(surrounds,loc+0.086*bias+0.124*dir).rg;
+    hit = max(hit,0.81*texture(surrounds,loc+0.067*bias+0.292*dir).rg);
+    vec2 occlusion = texture(surrounds,loc+0.167*bias).rg;
+    float cavity = clamp(occlusion.x+occlusion.y+0.52*pits,0.,1.);
+    incident = mix(incident,incident*vec3(0.47,0.161,0.123)+vec3(0.122,0.049,0.04),0.83*hit.r);
+    incident = mix(incident,vec3(0.13,0.152,0.177)*(0.54+cloud.b),0.79*hit.g);
+
+    float bite = 0.39*cloud.b+0.27*grain.b+0.11*dust.b+0.19*pits+0.27*COLOR.r;
+    bite += 0.19*cavity+0.25*(surface.y-0.5);
+    if (kind>6.5) bite+=0.14;
+    if (kind>3.5 && kind<4.5) bite+=0.058;
+    if (cut) bite = (polished ? 0.39 : 0.29)+0.71*(cloud.b-0.5)+0.33*(grain.b-0.5)+0.14*dust.b;
+    if (variety==1) bite+=0.129;
+    if (variety==2) bite+=0.075;
+    if (magic==1) {
+        float flood = 0.44*sin(0.83*TIME+seed)+0.12*sin(1.64*TIME+2.7*site.x);
+        float age = 0.64*site.y+0.31*site.x+0.31*(cloud.b-0.5)+0.12*sin(4.*site.x+seed);
+        bite += 0.31*(1.-smoothstep(0.15,0.34,age-flood))-0.11;
+    }
+    bite -= 0.55*scuff;
+    float tarnish = smoothstep(0.39,0.75,bite);
+    float red = smoothstep(0.62,0.83,bite);
+    float green = smoothstep(0.75,0.88,bite);
+    if (variety==2) {
+        red = smoothstep(0.52,0.74,bite);
+        green *= 0.12;
+    }
+    vec3 copper = mix(vec3(0.98,0.353,0.229),vec3(0.49,0.098,0.057),tarnish);
+    copper = mix(copper,vec3(1.0,0.454,0.35),scuff*0.87);
+    vec3 f = mix(copper,vec3(1.,0.906,0.84),0.78*grazing);
+    vec3 metal = f*incident;
+    metal += vec3(0.042,0.018,0.012)*(0.61+0.48*n.y);
+    float sun = 0.52+0.47*dot(n,normalize(vec3(0.44,0.78,0.41)));
+    float glaze = 0.37+0.51*dust.b+0.40*grain.g+0.24*cloud.b;
+    vec3 oxide = mix(vec3(0.051,0.006,0.017),vec3(0.341,0.025,0.016),cloud.b);
+    vec3 jade = mix(vec3(0.006,0.083,0.048),vec3(0.041,0.42,0.338),grain.b);
+    jade = mix(jade,vec3(0.037,0.341,0.467),smoothstep(0.53,0.87,cloud.b+0.11*grain.a));
+    if (variety==2) oxide*=vec3(1.35,0.72,1.18);
+    metal = mix(metal,oxide*(0.38+sun)*glaze+incident*vec3(0.139,0.032,0.026),red*0.89);
+    metal = mix(metal,jade*(0.33+sun)*glaze+0.017*incident,green*0.96);
+    if (cut) {
+        float ivory = smoothstep(0.70,0.81,bite+0.126*dust.b-0.105*grain.b);
+        vec3 gangue = mix(vec3(0.042,0.057,0.063),vec3(0.68,0.627,0.54),smoothstep(0.37,0.73,grain.b));
+        metal = mix(metal,gangue*(0.39+sun)*glaze+0.064*incident,ivory*0.86);
+    }
+    if (irid_area>0.) {
+        metal += peacock(distance_to_drop,q,cloud,cosine,seed,incident)*(1.-0.75*green);
+    }
+    if (magic==2) {
+        float travel = fract(0.30*TIME+0.49*sin(seed)-0.59*COLOR.b-0.11*site.y-0.054*grain.b);
+        float heat = strip(travel-0.52,0.084,0.075)+0.42*strip(travel-0.73,0.024,0.04);
+        float thread = smoothstep(0.36,0.78,grain.b+0.41*grain.a+0.16*dust.r);
+        metal += heat*thread*vec3(1.01,0.153,0.044)*(0.71+0.32*sun);
+    }
+    if (magic==3) {
+        float open = smoothstep(0.18,0.91,cosine)*(1.-0.55*green);
+        vec3 hall = mirage(r,into_view*site,seed);
+        metal = mix(metal,0.29*metal+hall,open*0.89);
+    }
+    ALBEDO = metal*max(0.13,COLOR.g*(1.-0.57*cavity)*(1.-0.41*pits));
+}

@@ -104,3 +104,56 @@ static func genes(seed_v: int) -> Dictionary:
 static func rock_share(seed_v: int) -> Dictionary:
     if Floater.occurs(seed_v,0.133): return {"kind":"none","open":0.0}
     return RockShare.roll(seed_v ^ 0x6442ec9,Vector3(0.34,0.54,0.7))
+
+const Ore := preload("res://scripts/astra/nativecu_ore.gd")
+const Growth := preload("res://scripts/astra/nativecu_growth.gd")
+const Cut := preload("res://scripts/astra/nativecu_cut.gd")
+const Bed := preload("res://scripts/astra/nativecu_bed.gd")
+const Field := preload("res://scripts/astra/gold_field.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
+
+static func build(seed_v: int,opts := {}) -> Node3D:
+    if Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
+    var integ := clampi(int(opts.get("integ",100)),0,100)
+    var pick := _roll(seed_v)
+    var habit: int = pick.habit
+    var share := rock_share(seed_v)
+    var root := Node3D.new()
+    root.name=TITLE
+    root.set_meta("rock_share",share)
+    root.set_meta("composition","window" if pick.window else LAYOUT[habit])
+    root.set_meta("glow",[Color("503543"),Color("28494e"),Color("4a394a")][pick.palette])
+    var bed: Bed
+    if habit!=Habit.PEBBLE:
+        bed=Bed.new(seed_v,share,pick.palette,habit==Habit.FOLIO,habit==Habit.LEAF,integ)
+    var metal := Ore.new(seed_v)
+    var growth := Growth.new(seed_v,metal,bed,bed==null)
+    match habit:
+        Habit.TREE: growth.tree()
+        Habit.WIRE: growth.wire()
+        Habit.FOLIO: Cut.new(seed_v,metal).pair(growth)
+        Habit.PEBBLE: Cut.new(seed_v,metal).nugget(pick.window)
+        _: growth.tree()
+    metal.wear(integ,growth.hand,bed==null)
+    var rock := bed.rock.positions if bed else PackedVector3Array()
+    var field := Field.new(metal.positions,rock,PackedVector3Array())
+    if bed: bed.finish(root,field,DEPOSITS.limonite if pick.late=="limonite" else {})
+    metal.upload(root,field,pick,metal.focus,integ)
+    root.set_meta("astra_genes",pick.badges)
+    root.set_meta("grown",{})
+    return root
+
+# A piece for other species. Its longest dimension is size and the foot
+# of the first wire is the origin. No rock, life, card or price metadata.
+static func companion_piece(seed_v: int,size: float) -> Node3D:
+    var root := Node3D.new()
+    root.name="Copper sprig"
+    var bud := Ore.new(seed_v)
+    Growth.new(seed_v,bud,null,true).tree()
+    var bounds := AABB(Vector3.ZERO,Vector3.ZERO)
+    for p in bud.positions: bounds=bounds.expand(p)
+    var scale_v := size/maxf(bounds.get_longest_axis_size(),0.001)
+    var field := Field.new(bud.positions,PackedVector3Array(),PackedVector3Array())
+    bud.upload(root,field,{magic="",variety="",film=0.0},Vector3.ZERO,100)
+    root.get_child(0).scale=Vector3.ONE*scale_v
+    return root

@@ -1,0 +1,186 @@
+## Growth on an open fracture. Most of the dendrite lies on one {111}
+## plane, with secondary fans breaking through it at a different angle.
+extends RefCounted
+
+const Ore := preload("res://scripts/astra/nativecu_ore.gd")
+const Bed := preload("res://scripts/astra/nativecu_bed.gd")
+var metal: Ore
+var bed: Bed
+var rng := RandomNumberGenerator.new()
+var hand: float
+var main: Vector3
+var habit: float
+var tiny: bool
+var lattice: Basis
+var limit: int
+
+func _init(sd: int,batch: Ore,rock: Bed,small := false) -> void:
+    rng.seed = sd ^ 0x7d941fa7
+    metal=batch
+    bed=rock
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    habit=rng.randf()
+    lattice=Basis.from_euler(Vector3(_f(0.23,0.88),_f(-0.88,0.78),_f(-0.83,0.62)))
+    tiny=small
+    limit=17400 if tiny else 92000
+    main = Vector3.ZERO if tiny else bed.foot(-hand*_f(0.04,0.24),_f(-0.29,0.01))
+    metal.foot=main
+    if not tiny: bed.shade(main,0.32)
+
+func _f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _bud(p: Vector3,r: float,t: float,age: float,cube := false) -> void:
+    var axes := lattice*Basis.from_euler(Vector3(_f(-0.21,0.21),_f(-0.25,0.25),_f(-0.24,0.24)))
+    var size := Vector3(_f(0.76,1.12),_f(0.79,1.28),_f(0.68,1.07))*r
+    if cube and not tiny:
+        metal.crystal(p,axes,size*0.81,_f(1.48,2.38),t)
+    else:
+        metal.bud(p,axes,size,_f(0.084,0.389),t,age)
+
+# The stream is independent of the host rock. The same miniature tree
+# can grow from the root of a calcite, or from the arm of a larger tree.
+func tree() -> void:
+    var planar := habit<0.44
+    var gnarled := habit>0.76
+    var width := _f(0.081,0.121) if planar else _f(0.103,0.157)
+    var length := _f(1.39,1.72) if gnarled else _f(1.63,2.04)
+    var angle := hand*(_f(0.26,0.67) if planar else _f(-0.19,0.37))
+    var yaw := _f(-0.46,0.48)
+    var normal := Vector3(0,_f(-0.17,0.32),1).normalized().rotated(Vector3.UP,yaw)
+    var stem := Vector3(sin(angle),cos(angle),_f(-0.17,0.17)).normalized()
+    var total := rng.randi_range(10,14) if not tiny else 8
+    var spine := _shoot(main-Vector3.UP*0.051,stem,normal,length,width,total,0,1.0,gnarled)
+    metal.tip=spine[-1]
+    metal.focus=spine[floori(total*0.57)]
+    var fan := _f(0.74,1.09)
+    var amount := rng.randi_range(9,13) if not tiny else 5
+    var fork := 1.0 if rng.randf()<0.5 else -1.0
+    for i in amount:
+        if metal.positions.size()>=limit: break
+        var fraction := (i+_f(0.21,0.78))/amount
+        var k := clampi(roundi((0.07+0.78*fraction)*total),1,total-1)
+        var side := fork if i%2==0 else -fork
+        var across := normal.rotated(stem,_f(-0.22,0.22) if planar else _f(-0.85,0.85))
+        var local := stem.rotated(across,side*(fan+_f(-0.19,0.09)))
+        if not planar: local = local.rotated(normal,-side*0.21)
+        var size := (0.41+0.56*sin(fraction*PI+0.51))*_f(0.61,1.0)
+        if i==0 or (i==1 and not planar): size=_f(0.91,1.24)
+        if local.y<0.15: local=(local+Vector3.UP*0.14).normalized()
+        var r := width*_f(0.43,0.64)*(1.0-fraction*0.61)
+        var parts := maxi(3,roundi(size*8.0))
+        var t := float(k)/total
+        var branch := _shoot(spine[k],local,across,length*0.52*size,r,parts,t,0.97,gnarled)
+        if not tiny and i==0: metal.focus=branch[1].lerp(metal.focus,0.63)
+        var twigs := mini(parts-1,2 if tiny else rng.randi_range(3,6))
+        for j in twigs:
+            if metal.positions.size()>=limit: break
+            var start := clampi(roundi((j+0.78)*parts/(twigs+0.49)),1,parts-1)
+            var twist := -side if j%2==0 else side
+            var lean := local.rotated(across,twist*(fan+_f(-0.15,0.13)))
+            var dir := (lean+across*_f(-0.37,0.37)).normalized()
+            var span := length*size*_f(0.089,0.225)
+            var radius := r*_f(0.28,0.67)
+            if tiny:
+                _bud(branch[start],radius*2.7,t+0.1,0.42)
+            else:
+                _shoot(branch[start],dir,across,span,radius,rng.randi_range(2,5),
+                    lerpf(t,0.92,float(start)/parts),1,false)
+    if not tiny:
+        var back := stem.rotated(normal,-hand*_f(0.51,0.94))
+        var axis := normal.rotated(Vector3.UP,hand*0.95)
+        var root := spine[1]
+        if habit<0.36: root=spine[3]
+        var offshoot := _shoot(root,back,axis,length*_f(0.42,0.72),width*0.68,8,0.08,0.88,true)
+        for k in range(2,7):
+            var reach := back.rotated(axis,_f(0.54,0.88)*(1 if k%2 else -1))
+            _shoot(offshoot[k],reach,axis,_f(0.18,0.51),width*0.33,4,k*0.07,0.94,true)
+        _root(main,width*1.52)
+
+func _shoot(start: Vector3,heading: Vector3,normal: Vector3,length: float,radius: float,
+        count: int,t0: float,t1: float,crooked: bool) -> PackedVector3Array:
+    var path := PackedVector3Array([start])
+    var sizes := PackedFloat32Array([radius])
+    var angle := _f(0,TAU)
+    var step := length/count
+    var scale_v := 1.0 if crooked else 0.53
+    var lean := _f(-0.39,0.39)
+    var age := _f(0.37,0.79)
+    var stop := rng.randi_range(1,count)
+    for i in range(1,count+1):
+        var t := float(i)/count
+        var turn := 0.32*sin(angle+4.0*t)+lean*t
+        if i>=stop: turn+=lean*0.95
+        var dir := heading.rotated(normal,turn*scale_v+_f(-0.23,0.23))
+        dir=(dir+normal*scale_v*_f(-0.24,0.24)).normalized()
+        path.append(path[-1]+dir*step*_f(0.76,1.22))
+        var r := radius*(1-0.77*t)*_f(0.83,1.16)
+        sizes.append(r)
+        var grade := lerpf(t0,t1,t)
+        var size := maxf(r*_f(1.03,1.97),radius*0.59)
+        if i==count: size=maxf(size,radius*_f(0.64,1.11))
+        var grand := not tiny and (i==count or size>0.095) and rng.randf()<0.32
+        _bud(path[i],size,grade,age*0.62,grand)
+        if not tiny and r>0.031:
+            var offset := dir.cross(normal)*r*_f(-0.88,0.87)
+            _bud(path[i].lerp(path[i-1],0.47)+offset,r*_f(0.85,1.38),grade,age)
+    metal.strand(path,sizes,normal,_f(0.54,0.92),_f(-1.72,1.35),5 if count<=5 else 8,age,t0,t1)
+    return path
+
+func wire() -> void:
+    var count := rng.randi_range(3,6)
+    var angle := hand*_f(0.10,0.59)
+    for j in count:
+        var foot := main if j<2 else bed.foot(_f(-0.46,0.45),_f(-0.18,0.13))
+        var size := _f(1.52,1.91) if j==0 else _f(0.78,1.55)
+        var radius := _f(0.071,0.102) if j==0 else _f(0.027,0.068)
+        var dir := angle if j==0 else _f(-0.86,0.83)
+        if j==1: dir=-hand*_f(0.33,0.76)
+        var normal := Vector3(_f(-0.41,0.44),_f(-0.29,0.41),1).normalized()
+        var path := _coil(foot-Vector3.UP*0.032,Vector3(sin(dir),cos(dir),_f(-0.13,0.13)).normalized(),
+            normal,size,radius,rng.randi_range(35,47),hand if j%2==0 else -hand,0)
+        if j==0:
+            metal.tip=path[-1]
+            metal.focus=path[floori(path.size()*0.49)]
+        for k in rng.randi_range(1,3):
+            var idx := rng.randi_range(5,path.size()-10)
+            var side := hand if k%2 else -hand
+            var heading := (path[idx+1]-path[idx-1]).normalized().rotated(normal,side*_f(0.42,1.03))
+            var child := _coil(path[idx],heading,normal.rotated(heading,_f(-0.9,0.9)),
+                _f(0.34,0.78),radius*_f(0.24,0.56),22,side,0.41)
+            _bud(child[-1],radius*_f(0.5,1.03),1,0.24)
+        _root(foot,radius*1.71)
+
+func _coil(p: Vector3,dir: Vector3,n: Vector3,length: float,r: float,steps: int,
+        sign_v: float,t0: float) -> PackedVector3Array:
+    var path := PackedVector3Array([p])
+    var sizes := PackedFloat32Array([r])
+    var bend := _f(0.38,1.03)
+    var phase := _f(-1.47,1.49)
+    var curl := _f(2.64,7.51)
+    var turn := _f(0.34,0.72)
+    var twist := _f(-4.15,3.98)
+    var split := _f(0.34,0.76)
+    for i in range(1,steps+1):
+        var t := float(i)/steps
+        var theta := bend*sin(t*8.3+phase)+0.21*sin(17.5*t+phase)
+        theta+=sign_v*(0.54*smoothstep(split,split+0.09,t)+curl*pow(maxf(0,(t-turn)/(1.-turn)),1.64))
+        var axis := dir.rotated(n,theta)
+        var jump := 0.57*sin(7.6*t+phase)+0.1*cos(18.9*t)
+        var local := (axis+n*jump).normalized()
+        var gain := (1.45-0.93*t)*_f(0.85,1.16)
+        path.append(path[-1]+length*gain*local/steps*1.47)
+        sizes.append(r*(1.0-0.72*t)*(1.0+0.24*cos(t*18.7+phase))*_f(0.87,1.14))
+    metal.strand(path,sizes,n,_f(0.38,0.81),twist,11 if r>0.04 else 7,_f(0.38,0.73),t0,1)
+    _bud(path[-1],r*0.63,1,0.17)
+    for k in maxi(1,steps/8):
+        var j := rng.randi_range(3,steps-2)
+        _bud(path[j],sizes[j]*_f(1.3,1.97),lerpf(t0,1.0,float(j)/steps),0.42)
+    return path
+
+func _root(p: Vector3,r: float) -> void:
+    bed.shade(p,r*1.42)
+    metal.crystal(p+Vector3.UP*r*0.2,lattice,Vector3(r*1.19,r*1.24,r),_f(1.41,2.21),0.03)
+    for i in rng.randi_range(5,9):
+        var q := p+Vector3(_f(-0.89,0.91),_f(-0.19,0.91),_f(-0.53,0.68))*r
+        _bud(q,r*_f(0.44,0.92),0.12,0.78)

@@ -224,3 +224,62 @@ func wear(integ: int,sign_v: float,loose: bool) -> void:
         if bent.length_squared()<0.99 or old.length_squared()<0.99: continue
         var change := Quaternion(old,bent)
         for i in range(j,j+3): normals[i]=(change*normals[i]).normalized()
+
+# Solve for the area of a deposit, not its diameter. Interpolate the same
+# vertex distance in the shader. Below the middle vertex it cuts off a
+# similar triangle, above it only the far corner is still bare.
+func film_radius(center: Vector3,fraction: float) -> float:
+    if fraction<=0: return 0
+    if fraction>=1: return 8
+    var rows := PackedVector4Array()
+    var total := 0.0
+    var low := 0.0
+    var high := 0.0
+    var anisotropy := Vector3(1.0,1.14,0.84)
+    for i in range(0,positions.size(),3):
+        var a := positions[i]
+        var b := positions[i+1]
+        var c := positions[i+2]
+        var area := (a-b).cross(c-b).length()
+        var distances := Vector3(((a-center)*anisotropy).length(),((b-center)*anisotropy).length(),
+            ((c-center)*anisotropy).length())
+        var lo := distances[distances.min_axis_index()]
+        var hi := distances[distances.max_axis_index()]
+        rows.append(Vector4(lo,distances.x+distances.y+distances.z-lo-hi,hi,area))
+        total+=area
+        high=maxf(high,hi)
+    var target := total*fraction
+    var base := 0.0
+    var mid := 0.0
+    for _i in 18:
+        mid=(low+high)*0.5
+        var sum := base
+        for d in rows:
+            if d.z<=mid:
+                sum+=d.w
+            elif d.x<mid:
+                if d.y>=mid: sum+=d.w*(mid-d.x)*(mid-d.x)/((d.y-d.x)*(d.z-d.x))
+                else: sum+=d.w*(1.0-(d.z-mid)*(d.z-mid)/((d.z-d.y)*(d.z-d.x)))
+        if absf(sum-target)<0.0007*total: break
+        if sum<target: low=mid
+        else: high=mid
+        var next := PackedVector4Array()
+        for d in rows:
+            if d.z<=low: base+=d.w
+            elif d.x<high: next.append(d)
+        rows=next
+    return mid
+
+func upload(parent: Node3D,field: Field,pick: Dictionary,center: Vector3,integ: int) -> void:
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/nativecu.gdshader")
+    field.bind(mat)
+    mat.set_shader_parameter("etch",load("res://assets/astra/gold_etch.png"))
+    mat.set_shader_parameter("surface",Vector4(rough,stain,phase,clampf((88.0-integ)*0.014,0,1)))
+    mat.set_shader_parameter("variety",["","nativecu_bloom","nativecu_liver"].find(pick.variety))
+    mat.set_shader_parameter("magic",["","nativecu_tide","nativecu_forge","nativecu_mirage"].find(pick.magic))
+    mat.set_shader_parameter("irid_area",pick.film)
+    var radius := film_radius(center,pick.film)
+    mat.set_shader_parameter("deposition",Vector4(center.x,center.y,center.z,radius))
+    if not film.is_empty(): film.resize(positions.size())
+    finish(parent,"Copper",mat,"crystal")
