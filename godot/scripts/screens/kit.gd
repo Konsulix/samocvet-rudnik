@@ -61,6 +61,7 @@ static func box(name: String, pad := -1.0, tint := Color.WHITE) -> KitBox:
 		b.fill = tex(fl[1])
 		b.fill_inset = float(fl[2])
 		b.fill_r = float(fl[3])
+		b.fill_k = 3.0 / float(f[4])     # (3 px a point: the stone is as wide as the screen, and never starts over in a wide card)
 		if name == "card": b.fill_tint = Color(0.74, 0.74, 0.75)
 	b.margin = Vector4(float(f[0]), float(f[1]), float(f[2]), float(f[3]))
 	b.s = float(f[4])
@@ -246,6 +247,26 @@ static func title_plate(n: String) -> Control:
 	var l := label(n, UI.FIGURE, UI.display, AMBER)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
+	return p
+
+## a small label standing on a picture: the depth marks' own cast plate, an icon if there is one, a word or a count
+static func plaque(text: String, ic := "", size := UI.NOTE) -> PanelContainer:
+	var p := PanelContainer.new()
+	var st := box("title", 0.0)
+	st.content_margin_left = 8 if ic != "" else 11
+	st.content_margin_right = 11
+	st.content_margin_top = 2
+	st.content_margin_bottom = 3
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 5)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ic != "": h.add_child(icon(ic, 18))
+	var l := label(text, size, UI.body_bold, CREAM)
+	l.name = "text"
+	h.add_child(l)
+	p.add_child(h)
 	return p
 
 ## a plate hung under the top bar on two brass chains from the middles of its coins' and ore capsules (the bar's

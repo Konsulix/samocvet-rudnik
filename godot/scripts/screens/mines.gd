@@ -76,7 +76,7 @@ func _banner(a: int) -> Control:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(_chip("collection", "%d/%d" % [Atlas.found_in(a), (A.pool as Dictionary).size() if A.pool is Dictionary else (A.pool as Array).size()]))
+		row.add_child(Kit.plaque("%d/%d" % [Atlas.found_in(a), (A.pool as Dictionary).size() if A.pool is Dictionary else (A.pool as Array).size()], "collection"))
 		t.add_child(row)
 	elif a >= 0:
 		t.add_child(Atlas._shadowed("Not reached yet", 12, Color(Kit.DIM, 0.9)))
@@ -91,29 +91,6 @@ func _banner(a: int) -> Control:
 			if cur: go.emit("home")
 			else: pick.emit(a))
 	return b
-
-## a small dark plate: an icon and a count
-func _chip(icon: String, txt: String) -> Control:
-	var p := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.03, 0.025, 0.02, 0.72)
-	st.border_color = Color(Kit.AMBER, 0.35)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 5
-	st.content_margin_right = 8
-	st.content_margin_top = 1
-	st.content_margin_bottom = 1
-	st.anti_aliasing = true
-	p.add_theme_stylebox_override("panel", st)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(Kit.icon(icon, 18))
-	h.add_child(Kit.label(txt, 12, UI.body_bold, Kit.CREAM))
-	p.add_child(h)
-	return p
 
 ## the mine you work in: a warm glow round its frame, breathing, and a lantern hanging in its corner
 func _lit(b: Control, over: Control) -> void:

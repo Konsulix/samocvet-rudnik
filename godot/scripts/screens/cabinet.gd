@@ -120,13 +120,19 @@ func _build() -> void:
 	var waiting := Awards.waiting()
 	if waiting > 0 and nodes.has("cups_hi_plaque"):
 		var pl: PanelContainer = nodes["cups_hi_plaque"]
-		(pl.get_child(0) as Label).text = "AWARDS · %d" % waiting
-		var st := (pl.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-		st.border_color = Color(1.0, 0.78, 0.35)
-		st.set_border_width_all(2)
-		st.shadow_color = Color(1.0, 0.7, 0.3, 0.55)
-		st.shadow_size = 6
-		pl.add_theme_stylebox_override("panel", st)
+		(pl.find_child("text", true, false) as Label).text = "Awards · %d" % waiting
+		# (a soft light round the plate, not a bright line on it)
+		var glow := StyleBoxFlat.new()
+		glow.bg_color = Color(1.0, 0.7, 0.3, 0.5)
+		glow.set_corner_radius_all(9)
+		glow.shadow_color = Color(1.0, 0.7, 0.3, 0.5)
+		glow.shadow_size = 9
+		var back := Control.new()
+		back.show_behind_parent = true
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.draw.connect(func(): back.draw_style_box(glow, Rect2(Vector2(1, 1), pl.size - Vector2(2, 2))))
+		pl.add_child(back)
+		pl.resized.connect(back.queue_redraw)
 		var tw := pl.create_tween().set_loops()
 		tw.tween_property(pl, "modulate", Color(1.25, 1.15, 0.95), 0.9).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(pl, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
@@ -177,23 +183,10 @@ func _layout() -> void:
 	ap.position = Vector2(mid.x - ap.size.x / 2.0, mid.y + 4.0)
 	room.queue_redraw()
 
-## a small dark plaque with a brass edge and the zone's name
+## a small plate with the zone's name
 func _plaque(t: String) -> PanelContainer:
-	var p := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.09, 0.075, 0.06, 0.9)
-	st.border_color = Color(Kit.AMBER, 0.7)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(5)
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_top = 1
-	st.content_margin_bottom = 2
-	p.add_theme_stylebox_override("panel", st)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var p := Kit.plaque(UI.sentence(t))
 	p.z_index = 1      # over the furniture that stands in front
-	var l := Kit.label(UI.sentence(t), 10, UI.body_bold, Kit.CREAM)
-	p.add_child(l)
 	return p
 
 ## a tap: the object brightens while pressed, opens its window on release

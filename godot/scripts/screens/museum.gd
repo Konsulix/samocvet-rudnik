@@ -22,7 +22,7 @@ static var start_tab := "spc"
 func _ready() -> void:
 	size = get_viewport_rect().size
 	tab = start_tab
-	var bg: Control = Atlas.SlateBg.new() if tab == "spc" else MuseumBg.new()
+	var bg: Control = Atlas.SlateBg.new()
 	bg.size = size
 	bg.name = "Bg"
 	add_child(bg)
@@ -845,38 +845,27 @@ func _jewel_case(j: Dictionary, w: float) -> Button:
 		if x.id == j.rid: R0 = x
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(w, w + 44)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.03, 0.04, 0.05, 0.85)
-	st.border_color = Color("#a07a30")
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(14)
+	var st := Kit.box("card", 0.0)
 	for k in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(k, st)
 	b.clip_contents = true
 	var img := photo(Spec.of_jewel(j), w - 12)
 	img.position = Vector2(6, 6)
 	img.size = Vector2(w - 12, w - 12)
 	b.add_child(img)
-	var plate := PanelContainer.new()
-	var ps := StyleBoxFlat.new()
-	ps.bg_color = Color("#c8a050")
-	ps.content_margin_top = 3
-	ps.content_margin_bottom = 4
-	plate.add_theme_stylebox_override("panel", ps)
-	plate.position = Vector2(0, w - 2)
-	plate.size = Vector2(w, 46)
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
+	v.position = Vector2(8, w - 4)
+	v.size = Vector2(w - 16, 40)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", -2)
-	var n := UI.label(R0.get("n", ""), 13, UI.body_bold, Color("#2a1a04"))
+	var n := Kit.label(R0.get("n", ""), UI.NOTE, UI.body_bold, Kit.CREAM)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
-	var sm := UI.label(UI.coins(int(j.value)) + (" · " + String(R0.perk) if R0.has("perk") else ""), 10, UI.body_bold, Color("#1f5a20") if R0.has("perk") else Color("#4a3008"))
+	var sm := Kit.label(UI.coins(int(j.value)) + (" · " + String(R0.perk) if R0.has("perk") else ""), UI.TINY, UI.body_bold, UI.GOOD if R0.has("perk") else Kit.AMBER)
 	sm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sm.clip_text = true
 	sm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(sm)
-	plate.add_child(v)
-	b.add_child(plate)
+	b.add_child(v)
 	b.pressed.connect(func(): _show_jewel(j))
 	return b
 
@@ -899,7 +888,7 @@ func _workshop_row(j: Dictionary) -> PanelContainer:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 1)
 	v.add_child(UI.label(j.n, 14, UI.display, Color("#ffe8c0")))
-	var d := note(j.d)
+	var d := note(UI.sentence(String(j.d)))
 	v.add_child(d)
 	if j.has("perk"):
 		var pk := UI.label(j.perk, 12, UI.body_bold, Color("#7ad87a"))
@@ -977,18 +966,3 @@ func _show_jewel(j: Dictionary, fresh := false) -> void:
 	Ov.cross()
 
 ## a dark gallery: warm wood fading to black, wall panels, two spotlights from above
-class MuseumBg extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), Vector2(r.end.x, size.y * 0.7), Vector2(0, size.y * 0.7)]),
-			PackedColorArray([Color("#24170e"), Color("#24170e"), Color("#120c08"), Color("#120c08")]))
-		draw_rect(Rect2(0, size.y * 0.7, size.x, size.y * 0.3), Color("#120c08"))
-		var x := 46.0
-		while x < size.x:
-			draw_rect(Rect2(x, 0, 2, size.y), Color(0, 0, 0, 0.18))
-			x += 48
-		for sx in [0.18, 0.82]:
-			GemArt.radial_disc(self, Vector2(size.x * sx, 0), size.x * 0.4, Color(1, 0.82, 0.55, 0.2), Color(1, 0.82, 0.55, 0.06), Color(1, 0.82, 0.55, 0), 0.5, 32)
-		GemArt.radial_disc(self, Vector2(size.x / 2, -size.y * 0.04), size.x * 0.9, Color(1, 0.78, 0.47, 0.14), Color(1, 0.78, 0.47, 0.05), Color(1, 0.78, 0.47, 0), 0.5, 40)
