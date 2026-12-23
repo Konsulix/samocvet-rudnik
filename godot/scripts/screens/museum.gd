@@ -678,8 +678,11 @@ func _swipe_between(v: VBoxContainer, s: Dictionary, group: Array, from: int) ->
 
 func _cut_panel(s: Dictionary) -> void:
 	# (16.12, branch `cutting`) a clear crystal goes to the lapidary's wheel: cut by hand, not by a roll
+	# (23.12) the last stone with an achievement's gene that the wheel will take off it: said before, as Sell says it
+	var lost := Awards.lost_by_cut(s)
+	var warn := "" if lost.is_empty() else "\n\nLast example of: %s. What it earned stays yours, only the picture in the awards turns grey." % ", ".join(lost)
 	if Lapidary.can_cut(s):
-		Ov.panel("Cut it into a gem?", "The specimen goes to the wheel and comes out a gem. All that grew on it — the rock, moss, butterflies — stays behind. How fine the gem is depends on your hand.", [
+		Ov.panel("Cut it into a gem?", "The specimen goes to the wheel and comes out a gem. All that grew on it — the rock, moss, butterflies — stays behind. How fine the gem is depends on your hand." + warn, [
 			["Cut", "green", func():
 				Ov.close()
 				await Lapidary.run(s)
@@ -690,7 +693,7 @@ func _cut_panel(s: Dictionary) -> void:
 	var chance := func(c: Dictionary) -> float: return minf(0.98, float(c.p) + int(s.gi) * 0.025)
 	var v := Ov.card(350)
 	v.add_child(UI.title("Cutting", 22))
-	v.add_child(Ov.text("%s · now %s" % [Stones.name_of(s), UI.coins(int(s.value))]))
+	v.add_child(Ov.text("%s · now %s" % [Stones.name_of(s), UI.coins(int(s.value))] + warn))
 	for c in Data.CUTS:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(0, 66)

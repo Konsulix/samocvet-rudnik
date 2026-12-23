@@ -104,6 +104,13 @@ func hit(at: Vector3) -> Dictionary:
     if not result.is_empty(): result.position/=MAG
     return result
 
+# How far a point under the roof hangs out below the slab's own underside; less than 0 — it is that deep inside.
+func below(at: Vector3) -> float:
+    var q := Vector3(at.x,0,at.z)*MAG
+    var ray := Vector3.UP*2*MAG
+    var under := top.intersect_segment(q-ray,q+ray)
+    return -INF if under.is_empty() else under.position.y/MAG-at.y
+
 # Keep the joint on the actual scan, including posed jaws. Only vertices
 # near the roof can contribute to the contact shadow or seed a clod.
 func _joint(growth: RefCounted) -> Vector3:
