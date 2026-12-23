@@ -256,10 +256,20 @@ static func capsule(kind: String, text: String) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# centred on the slate that shows: from the icon's edge to the right rim (24.12, the user: centred on the whole capsule, a long
-	# number clung to the icon with room to spare on its right)
-	l.offset_left = _icon_edge(kind) + 2.0      # (and a touch to the right: the capsule's round end draws the eye there)
-	l.offset_right = -CAP_R
+	# centred on the stone that shows, from the icon's edge to the right rim (24.12, the user). By the eye, not by the one line
+	# where the icon sticks out most: over and under it the icon draws back and opens stone on the left, while the round end takes
+	# it away on the right - the middle of that whole field lies SEEN points further left. A long number fills the line from edge to
+	# edge, so it is moved less, or it would cling to the icon
+	const SEEN := 3.7
+	var edge := _icon_edge(kind)
+	var place := func() -> void:
+		var room := w.size.x - CAP_R - edge
+		if room <= 0.0: return
+		var tw := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+		var shift := SEEN * clampf(1.0 - tw / room, 0.0, 1.0)
+		l.offset_left = edge - shift
+		l.offset_right = -CAP_R - shift
+	w.resized.connect(place)
 	l.clip_text = true
 	w.add_child(l)
 	var ic := Kit.res_icon(kind, 30)
