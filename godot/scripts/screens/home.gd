@@ -1005,9 +1005,6 @@ func _boss_panel(sel: Array) -> void:
 	col.add_child(Kit.label("%d m" % int(B.m), 13, UI.body, Kit.DIM))
 	head.add_child(col)
 	v.add_child(head)
-	var hint := Ov.text("Take something to start with: specials wait on the board.", 13)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	v.add_child(hint)
 	v.add_child(_pre_row(sel, free, func(): _boss_panel(sel)))
 	v.add_child(Ov.btn("Fight", "ruby", func():
 		var sps := _pre_take(sel, free)

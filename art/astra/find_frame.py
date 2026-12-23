@@ -56,6 +56,8 @@ METALS = {
     # oxidised silver: nearly black, only its edges lit, so a legendary effect burns on it
     "oxide": [[7, 8, 11], [22, 25, 31], [48, 53, 62], [96, 103, 114], [188, 197, 207], [250, 252, 255]],
     "calm": [[22, 15, 14], [70, 48, 32], [132, 98, 58], [182, 148, 96], [222, 196, 146], [246, 232, 204]],
+    # the same gold out of the light: a tab not chosen
+    "calm_dim": [[14, 10, 9], [42, 29, 20], [76, 57, 35], [104, 84, 56], [134, 115, 84], [170, 154, 126]],
 }
 NOW = "gold"
 
@@ -336,6 +338,6 @@ if __name__ == "__main__":
     fitting("title", 341, 97, 3.0, 9, 3.0, "slate")
     fitting("ring", 279, 280, 3.4, 99, 4.6, "slate")
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
-    NOW = "oxide"
+    NOW = "calm_dim"
     fitting("tab", 287, 277, 3.4, 10, 3.0, "slate")
     glyphs()
