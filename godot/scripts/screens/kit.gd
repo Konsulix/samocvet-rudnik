@@ -298,12 +298,16 @@ static func hanging(p: Control, bar: Control) -> Control:
 		# down to the plate's own ends (it is narrower than the hooks are apart)
 		var at: Array = [INSET * NARROW, sw.size.x - INSET * NARROW]
 		ch.pull([[Vector2(float(xs[0]), top), xf * Vector2(float(at[0]), 5)], [Vector2(float(xs[1]), top), xf * Vector2(float(at[1]), 5)]])
+	var push := [0.0]
 	var swing := func(r: float):
-		sw.rotation = r
+		sw.rotation = r + float(push[0])
 		pull[0].call()
 	var tw := sw.create_tween().set_loops()
 	tw.tween_method(swing, -0.012, 0.012, 2.2).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(swing, 0.012, -0.012, 2.2).set_trans(Tween.TRANS_SINE)
+	# a push from the side (the atlas's page turned: AtlasPages): it swings off and settles
+	slot.set_meta("push", func(k: float) -> void:
+		sw.create_tween().tween_method(func(t: float) -> void: push[0] = k * 0.055 * sin(t * 7.0) * exp(-t * 2.2), 0.0, 2.6, 2.6))
 	return slot
 
 ## tabs in the kit: a row of slate tiles in iron, the chosen one lit warm in brass (Collection, Depot)

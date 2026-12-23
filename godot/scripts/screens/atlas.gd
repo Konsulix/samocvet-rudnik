@@ -148,12 +148,21 @@ func render() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	pad.add_child(col)
-	col.add_child(Chrome.top_bar())
+	var bar := Chrome.top_bar()
+	col.add_child(bar)
 	if area < 0 and BOARD:
 		# the atlas as one board of islands (AtlasBoard), full width between the bars
 		pad.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var bd: Control = AtlasPages.new(self) if PAGES else AtlasBoard.new(self)
 		bd.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if bd is AtlasPages:
+			# the mine's name hangs where it hangs in the mine (24.12, the user); it takes little of the column: it is beside
+			# the portrait
+			var room := Control.new()
+			room.custom_minimum_size = Vector2(0, 26)
+			room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			room.add_child(Kit.hanging((bd as AtlasPages).plate(), bar))
+			col.add_child(room)
 		root.add_child(bd)
 		root.add_child(Chrome.nav_bar("atlas", func(id: String): go.emit(id)))
 		return

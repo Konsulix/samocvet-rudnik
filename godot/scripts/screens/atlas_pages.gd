@@ -2,7 +2,8 @@ class_name AtlasPages
 extends Control
 ## The atlas as pages, one mine a page, swiped left and right (the pannable board of islands, AtlasBoard, did not work
 ## on a phone: one island in the middle of empty slate, small blurry stones, a useless far view).
-## Under the page's name a strip with every mine's boss medallion (locked ones with a lock): how many there are, tap to jump.
+## The mine's name hangs on its plate from the top bar, as in the mine: it stays, its words change with the page
+## (`plate`). Under it a strip with every mine's boss medallion (locked ones with a lock): how many there are, tap to jump.
 ## A page is a spread of a collector's album: the mine's 8 species as collectible cards 3 x 3 round the boss's
 ## medallion (three ruby sockets - a ruby per beaten difficulty, AtlasBoard.rubies - n/m and Replay in the middle).
 ## Found - a small copy of the specimen card; not found - the card's back with where it turns up (AlbumCard). Cards
@@ -10,7 +11,7 @@ extends Control
 ## Taps are hit-tested here (the cards ignore the mouse), so a swipe that starts on a card still turns the page.
 
 const STRIP_H := 50.0
-const STRIP_Y := 46.0      # under the mine's name (24.12, the user: the name heads the page, the strip leafs through it)
+const STRIP_Y := 2.0
 const TOP := STRIP_Y + STRIP_H + 2.0     # where a page's cards begin
 const FOOT := 10.0
 const CARD_K := 1.36       # a card's height to its width
@@ -23,6 +24,9 @@ var page := 0
 var _track: Control        # all the pages side by side; its x is the swipe
 var _pages: Array[Control] = []
 var _strip: HBoxContainer
+var _name: Label
+var _sub: Label
+var _words: Control
 var _taps: Array[Array] = []   # [Control, Callable]
 var _down := false
 var _moved := false
@@ -42,6 +46,41 @@ func _init(at: Atlas) -> void:
 	atlas = at
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
+
+## the hanging plate: the mine's name over where it is, as wide as the longest of them needs
+func plate() -> Control:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := Kit.box("title", 0.0)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 3
+	st.content_margin_bottom = 5
+	p.add_theme_stylebox_override("panel", st)
+	_words = VBoxContainer.new()
+	_words.add_theme_constant_override("separation", -5)
+	_name = Kit.label("", UI.FIGURE, UI.display, Kit.AMBER)
+	_sub = Kit.label("", UI.TINY, UI.body_bold, Kit.DIM)
+	var w := 0.0
+	for A: Dictionary in Data.AREAS:
+		w = maxf(w, UI.display.get_string_size(String(A.n), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE).x)
+		w = maxf(w, UI.body_bold.get_string_size(String(A.get("sub", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY).x)
+	for l: Label in [_name, _sub]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = ceilf(w)
+		_words.add_child(l)
+	p.add_child(_words)
+	_say.call_deferred()
+	return p
+
+func _say() -> void:
+	if not is_instance_valid(_name): return
+	if page == _skulls:
+		_name.text = "Skulls"
+		_sub.text = "They came down before you"
+	else:
+		_name.text = String(Data.AREAS[page].n)
+		_sub.text = String(Data.AREAS[page].get("sub", "")) if Atlas.is_open(page) else "Locked"
 
 func _ready() -> void:
 	if skull_best().size(): _skulls = Data.AREAS.size()
@@ -126,8 +165,18 @@ func _dot(a: int) -> Control:
 
 func go_to(a: int) -> void:
 	a = clampi(a, 0, _count() - 1)
-	if a != page: Sfx.play("tab")
+	var way := signi(a - page)
+	if way != 0: Sfx.play("tab")
 	page = a
+	if way != 0 and is_instance_valid(_words):
+		# the words change on the plate, the turn of the page sets it swinging
+		var tw := _words.create_tween()
+		tw.tween_property(_words, "modulate:a", 0.0, 0.1)
+		tw.tween_callback(_say)
+		tw.tween_property(_words, "modulate:a", 1.0, 0.16)
+		var n: Node = _words
+		while n and not n.has_meta("push"): n = n.get_parent()
+		if n: (n.get_meta("push") as Callable).call(-way)
 	if _slide: _slide.kill()
 	_slide = create_tween()
 	_slide.tween_property(_track, "position:x", -size.x * page, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -142,17 +191,6 @@ func _page(a: int, sz: Vector2) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var A: Dictionary = Data.AREAS[a]
 	var open := Atlas.is_open(a)
-	# the mine's name and where it is
-	var nm := Atlas._shadowed(String(A.n), 22, Kit.CREAM if open else Kit.DIM)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.position = Vector2(0, 0)
-	nm.size = Vector2(sz.x, 28)
-	p.add_child(nm)
-	var sub := Kit.label(String(A.get("sub", "")) if open else "Locked", 11, UI.body, Kit.DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 27)
-	sub.size = Vector2(sz.x, 16)
-	p.add_child(sub)
 	# 3 x 3 cards, the boss's medallion in the middle one
 	var ids: Array = A.pool.keys()
 	ids.sort_custom(func(x, y): return int(Data.SP[x].r) < int(Data.SP[y].r) or (int(Data.SP[x].r) == int(Data.SP[y].r) and float(A.pool[x]) > float(A.pool[y])))
@@ -245,16 +283,6 @@ func _skull_page(sz: Vector2) -> Control:
 	var p := Control.new()
 	p.size = sz
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var nm := Atlas._shadowed("Skulls", 22, Kit.CREAM)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.position = Vector2(0, 0)
-	nm.size = Vector2(sz.x, 28)
-	p.add_child(nm)
-	var sub := Kit.label("They came down before you", 11, UI.body, Kit.DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 27)
-	sub.size = Vector2(sz.x, 16)
-	p.add_child(sub)
 	# as a mine's page: three across, the count in the middle of the first three rows, a row more past eight kinds
 	var ids := skull_ids()
 	var top := TOP
