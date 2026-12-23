@@ -185,11 +185,9 @@ func _draw() -> void:
 		var x := roundf(r.position.x + r.size.x * float(k) / n_st)
 		posts.append(x)
 	(_bar.bar as KitBox).draw(ci, r)
+	# (the tube's own rim swelling inward: cast with it, not laid on)
 	for x: float in posts:
-		# (short, from above and below: whole posts cut through the numbers on the Kraken's narrow bar)
-		for y: float in [r.position.y + 1.4, r.end.y - 5.6]:
-			draw_rect(Rect2(x - 1.9, y, 3.8, 4.8), Color(0.05, 0.02, 0.02, 0.8))
-			draw_rect(Rect2(x - 1.1, y, 2.2, 4.2), METAL.lightened(0.2))
+		draw_texture_rect(Kit.tex("bar_mark"), Rect2(x - 4.5, r.position.y, 9, 18), false)
 	var txt := "%d / %d" % hp
 	var fs := UI.TINY
 	var at := Vector2(r.get_center().x - UI.display.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2, r.get_center().y + 4)
@@ -248,18 +246,9 @@ func _draw_bubble() -> void:
 	var r := bubble_rect()
 	bubble.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	bubble.draw_style_box(_soft(12), Rect2(r.position + Vector2(1, 4), r.size))
-	if not _bar.has("card"): _bar.card = Kit.box("card", 0.0)
-	(_bar.card as KitBox).draw(bubble.get_canvas_item(), r)
-	# the tail: out of the left side at a fixed height, pointing at its head; over the plate's rim, gold-edged
-	var base := Vector2(r.position.x + 2.6, r.position.y + 24)
-	var dir := (bubble_target - base).normalized()
-	if dir.x > -0.3: dir = Vector2(-1, 0.4).normalized()
-	var tip := base + dir * 15.0
-	var t0 := base + Vector2(0, -8)
-	var t1 := base + Vector2(0, 8)
-	# (its ground goes in under the rim, so the plate opens into it)
-	bubble.draw_colored_polygon(PackedVector2Array([t0 + Vector2(2.4, 0), t0, tip, t1, t1 + Vector2(2.4, 0)]), SLATE)
-	bubble.draw_polyline(PackedVector2Array([t0 + Vector2(-0.8, -0.8), tip, t1 + Vector2(-0.8, 0.8)]), METAL, 2.6, true)
+	# the plate and its tail are one casting ("speech"): the tail takes the first 14 pt
+	if not _bar.has("speech"): _bar.speech = Kit.box("speech", 0.0)
+	(_bar.speech as KitBox).draw(bubble.get_canvas_item(), Rect2(r.position.x - 14.0, r.position.y, r.size.x + 14.0, r.size.y))
 	var y := r.position.y
 	var lines := _lines(speech)
 	if not lines.is_empty():

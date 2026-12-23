@@ -385,7 +385,7 @@ static func _tabs() -> Control:
 	h.add_theme_constant_override("separation", 6)
 	for t: Array in [["faces", "Portrait"], ["frames", "Frame"], ["titles", "Title"]]:
 		var id := String(t[0])
-		var b := Kit.button(String(t[1]), "tab_on" if tab == id else "tab", 15, 4.0)
+		var b := Kit.button(String(t[1]), "small_on" if tab == id else "small", 15, 4.0)
 		b.custom_minimum_size = Vector2(100, 38)
 		var dot := false
 		for k: String in _new:
@@ -476,13 +476,13 @@ static func _titles(body: VBoxContainer) -> void:
 		var nm := String(t[0])
 		var owned := bool(t[1])
 		var row := PanelContainer.new()
-		var rb := Kit.box("tab_on" if nm == worn else "tab", 4.0)
+		var rb := Kit.box("row_on" if nm == worn else "row", 4.0)
 		rb.content_margin_left = 14
 		rb.content_margin_right = 12
 		row.add_theme_stylebox_override("panel", rb)
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
-		var l := Kit.label(nm, 15, UI.display, Kit.AMBER if nm == worn else (Kit.CREAM if owned else Kit.DIM))
+		var l := Kit.label(nm, 15, UI.display, Kit.CREAM if owned else Kit.DIM)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 		if not owned: h.add_child(Kit.label(String(t[2]), 11, UI.body, Kit.DIM))

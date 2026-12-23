@@ -376,7 +376,7 @@ static func nav_bar(active: String, on_go: Callable) -> PanelContainer:
 		b.custom_minimum_size = Vector2(0, 66)
 		for s in ["normal", "hover", "focus"]:
 			b.add_theme_stylebox_override(s, Kit.box("tab_on" if on else "tab", 0.0))
-		b.add_theme_stylebox_override("pressed", Kit.box("tab_on" if on else "tab", 0.0, Color(0.8, 0.76, 0.7)))
+		b.add_theme_stylebox_override("pressed", Kit.box("tab_on_down" if on else "tab_down", 0.0))
 		var v := VBoxContainer.new()
 		v.set_anchors_preset(Control.PRESET_FULL_RECT)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -386,7 +386,7 @@ static func nav_bar(active: String, on_go: Callable) -> PanelContainer:
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if not on: ic.modulate = Color(0.8, 0.78, 0.74)
 		v.add_child(ic)
-		var l := Kit.label(tab[1], 11, UI.body_bold, Kit.AMBER if on else Kit.DIM)
+		var l := Kit.label(tab[1], 11, UI.body_bold, Kit.CREAM if on else Kit.DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		b.add_child(v)

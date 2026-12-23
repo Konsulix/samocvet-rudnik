@@ -227,7 +227,7 @@ func _picker(label: String, opts: Array, cur: Variant, pick: Callable) -> Button
 		for o in opts:
 			var id = o[0]
 			var on: bool = id == cur
-			var ob := Kit.button(("✓  " if on else "") + String(o[1]), "tab_on" if on else "tab", 15, 0.0)
+			var ob := Kit.button(("✓  " if on else "") + String(o[1]), "row_on" if on else "row", 15, 0.0)
 			ob.custom_minimum_size = Vector2(0, 42)
 			ob.pressed.connect(func():
 				Ov.close()

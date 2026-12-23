@@ -4,6 +4,7 @@ class_name KitMetal
 ## A `Stage` is a picture of its own world, seen straight on (no perspective): put things in `root`, draw `tex()`.
 
 const DENS := 3.0
+const SCAN := preload("res://assets/textures/rock_pitted_mossy/rock_pitted_mossy_diff_1k.jpg")     # its dirt
 static var _links := {}
 
 ## the gold (shaders/kit_metal: the frames' own tones, no lights needed); `unit`: the size its wear is measured by
@@ -11,6 +12,7 @@ static func gold(unit := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/kit_metal.gdshader")
 	m.set_shader_parameter("unit", unit)
+	m.set_shader_parameter("scan", SCAN)
 	return m
 
 class Stage extends SubViewport:

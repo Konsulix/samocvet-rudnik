@@ -353,6 +353,64 @@ def health():
     P = 3
 
 
+def tabs(*which):
+    # What is chosen among others (23.12): the dark button's own stone and cut corners; the chosen one's stone is warm, lit
+    # from under. Four shapes, so the stone is never stretched far: tab (the foot bar), tile (a booster), small (a tab in a
+    # window), row (a line of a list).
+    cold, warm = ([63, 64, 66], [25, 24, 24]), ([134, 97, 56], [58, 39, 24])
+    for name in which:
+        for shape, w, h, seed in [("tab", 92, 68, 81), ("tile", 100, 92, 82), ("small", 106, 40, 83), ("row", 320, 36, 84)]:
+            if name == "tab_on":
+                button("dark", *warm, seed, w, h, shape + "_on")
+            elif name == "tile" and shape == "tile":
+                button("dark", *cold, seed, w, h, "tile")
+            elif name == "tab" and shape != "tile":
+                button("dark", *cold, seed, w, h, shape)
+
+
+def speech():
+    # The boss's plate with its tail, cast in one piece: the tail grows out of the rim (23.12). The plate starts 14 pt in.
+    global P
+    P = 3.4
+    w, h, inset = 206, 74, 14
+    x, y = np.meshgrid((np.arange(int(w * P)) + .5) / P, (np.arange(int(h * P)) + .5) / P)
+    d1 = contour(x - inset, y, w - inset, h, 10)[0]
+    pts = [(inset + 7, 12.5), (inset + 7, 27.5), (1.2, 31.5)]
+    d2 = np.full(x.shape, 99.)
+    for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+        u, v = bx - ax, by - ay
+        d2 = np.minimum(d2, (v * (x - ax) - u * (y - ay)) / np.hypot(u, v) * -1)
+    if d2.max() < 0 or d2[np.hypot(x - inset - 3, y - 20) < 1].mean() < 0:
+        d2 = np.full(x.shape, 99.)
+        for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+            u, v = bx - ax, by - ay
+            d2 = np.minimum(d2, (v * (x - ax) - u * (y - ay)) / np.hypot(u, v))
+    k = 5.0
+    e = np.maximum(k - abs(d1 - d2), 0) / k
+    d = np.maximum(d1, d2) + e * e * k / 4
+    gy, gx = np.gradient(-d * P)
+    n = np.maximum(np.hypot(gx, gy), .3)
+    rim = 3.1
+    gold = frame_gold(x, y, w, d * 5 / rim, gx / n, gy / n)
+    stone = np.array(Image.open(DEST / "slate.png").convert("RGB"), float)
+    face = stone[(y * 3).astype(int) % stone.shape[0], (x * 3).astype(int) % stone.shape[1]]
+    face = face * (1 - shade(np.maximum(d - rim, 0)))[..., None]
+    write("speech", mix(gold, face, edge(d - rim, -.35)), edge(d, .1))
+    # the health tube's marks: its own rim swelling inward from above and below. 9 pt wide, the tube's height
+    P = 4
+    x, y = plane(9, 18)
+    rim = 2.7 + 2.5 * np.exp(-((x - 4.5) / 1.35) ** 2)
+    d = np.minimum(y, 18 - y)
+    slope = -(rim - 2.7) * 2 * (x - 4.5) / 1.35 ** 2 * np.clip(d / rim, 0, 1)
+    n = np.hypot(slope, 1)
+    gold = frame_gold(x + 60, y, 100, d * 5 / rim, -slope / n, np.sign(y - 9) / n)
+    seam = np.clip(1 - abs(d - rim) / .9, 0, 1) * (d > rim) * .5
+    side = np.clip((4.5 - abs(x - 4.5)) / 1.2, 0, 1)
+    body = np.clip((rim - d) * P + .5, 0, 1)
+    write("bar_mark", gold * body[..., None], np.maximum(body, seam) * side)
+    P = 3
+
+
 def gem():
     # A cut stone's sign on its tile, beside the heart and of its gold: a brilliant from the side, its facets set apart by
     # light and thin dark seams. The heart's cell and size.
@@ -424,17 +482,17 @@ if __name__ == "__main__":
     button("dark", [63, 64, 66], [25, 24, 24], 31, 46, 46, "sq_dark")
     button("gold", [225, 190, 129], [165, 126, 70], 32, 46, 46, "sq_gold")
     fitting("card", 286, 277, 3.4, 10, 3.1, "hollow")
-    fitting("tab_on", 300, 280, 3.4, 0, 3.4, "lit", 8.5)
-    fitting("tile", 287, 277, 3.4, 0, 3.1, "slate", 8.5)
+    tabs("tab_on", "tile")
     fitting("capsule", 456, 122, 3.2, 60, 3.0, "slate")
     fitting("title", 341, 97, 3.0, 9, 3.0, "hollow")
     fitting("ring", 279, 280, 3.4, 99, 4.6, "slate")
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
     NOW = "calm_dim"
-    fitting("tab", 287, 277, 3.4, 0, 3.0, "slate", 8.5)
+    tabs("tab")
     glyphs()
     ground()
     NOW = "calm"
     health()
+    speech()
     NOW = "gold"
     gem()

@@ -30,7 +30,13 @@ void fragment() {
 	a += ring * 0.26;
 	c = mix(c, vec3(0.05, 0.035, 0.025), soot * 0.75);
 	a += soot * 0.30;
-	float lit = clamp(win * 0.85 + tick * 0.35 + edge * 0.5, 0.0, 1.0) * near;
+	// never quite wiped: a film in smears, thicker toward the metal
+	vec2 q = vec2(atan(v_p.z, v_p.x) * 3.0, v_p.y * 14.0);
+	float film = smoothstep(0.40, 0.85, vn2(q * vec2(1.6, 0.8) + 3.0) * 0.6 + vn2(q * vec2(5.0, 1.8)) * 0.4);
+	film = clamp(film * 0.7 + smoothstep(-0.66, -0.72, v_p.y) * 0.5, 0.0, 1.0);
+	c = mix(c, vec3(0.62, 0.42, 0.24) * (0.35 + 0.5 * level), film * 0.5);
+	a += film * 0.12;
+	float lit = clamp(win * (0.62 - 0.35 * film) + tick * 0.35 + edge * 0.5, 0.0, 1.0) * near;
 	c = mix(c, vec3(1.0, 0.94, 0.83), lit);
 	a = mix(a, 0.78, lit);
 	ALBEDO = c;

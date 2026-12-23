@@ -6,8 +6,9 @@ extends RefCounted
 const DIR := "res://assets/ui/kit/"
 ## frame -> [left, top, right, bottom corners (picture px), picture px per point]
 const FRAMES := {
-	window = [78, 78, 78, 78, 3.0], card = [48, 48, 48, 48, 3.4], tab = [48, 48, 48, 48, 3.4], tile = [48, 48, 48, 48, 3.4], bar = [40, 36, 40, 36, 4.0], bar_bed = [40, 36, 40, 36, 4.0], bar_fill = [40, 36, 40, 36, 4.0],
-	tab_on = [50, 50, 50, 50, 3.4],
+	window = [78, 78, 78, 78, 3.0], card = [48, 48, 48, 48, 3.4], tab = [36, 36, 36, 36, 3.0], tile = [36, 36, 36, 36, 3.0], small = [36, 36, 36, 36, 3.0], row = [36, 36, 36, 36, 3.0],
+	speech = [96, 112, 48, 44, 3.4], bar = [40, 36, 40, 36, 4.0], bar_bed = [40, 36, 40, 36, 4.0], bar_fill = [40, 36, 40, 36, 4.0],
+	tab_on = [36, 36, 36, 36, 3.0], tile_on = [36, 36, 36, 36, 3.0], small_on = [36, 36, 36, 36, 3.0], row_on = [36, 36, 36, 36, 3.0],
 	# (23.12) the buttons: the find card's, in the windows' calm gold (art/astra/find_frame.py); "<frame>_down": pressed
 	btn_green = [42, 42, 42, 42, 3.0], btn_ruby = [42, 42, 42, 42, 3.0], btn_gold = [42, 42, 42, 42, 3.0], btn_dark = [42, 42, 42, 42, 3.0],
 	 title = [56, 36, 56, 36, 3.0], capsule = [72, 44, 72, 44, 3.2],
@@ -118,7 +119,7 @@ static func button(text: String, frame := "btn_dark", font_size := 18, pad := -1
 	b.add_theme_constant_override("outline_size", 3 if kind != "btn_gold" else 0)
 	b.add_theme_stylebox_override("normal", box(frame, pad))
 	b.add_theme_stylebox_override("hover", box(frame, pad))
-	var down := kind + "_down" if kind.begins_with("btn_") or kind.begins_with("sq_") else frame
+	var down := kind + "_down" if kind.begins_with("btn_") or kind.begins_with("sq_") or kind.trim_suffix("_on") in ["tab", "tile", "small", "row"] else frame
 	for st in ["pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(st, box(down, pad, Color.WHITE if down != frame else Color(0.78, 0.74, 0.68)))
 	# (off: the plate standing as it stands, faded into the ground — 23.12, the user: sunk and dark it looked like a hole)
@@ -312,7 +313,7 @@ static func tabs(list: Array, active: String, on_pick: Callable) -> HBoxContaine
 	for t in list:
 		var id: String = t[0]
 		var on := id == active
-		var b := button(t[1], "tab_on" if on else "tab", 14, 0.0)
+		var b := button(t[1], "small_on" if on else "small", 14, 0.0)
 		b.add_theme_font_override("font", UI.body_bold)
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, AMBER if on else DIM)
