@@ -79,19 +79,20 @@ func _draw() -> void:
 
 func _face(r: Rect2) -> void:
 	var rc := Data.rarity_color(_tier)
+	var rim: Color = RecordRibbon.EDGES[Reveal.METALS[clampi(_tier, 0, 4)]][1]   # (23.12: its card's metal)
 	# a soft glow of its rarity round a rare card
 	if _tier >= 2 and not gone:
 		for k in 4:
 			var g := StyleBoxFlat.new()
 			g.bg_color = Color(0, 0, 0, 0)
-			g.border_color = Color(rc, 0.18 - k * 0.04)
+			g.border_color = Color(rim, 0.2 - k * 0.045)
 			g.set_border_width_all(2)
 			g.set_corner_radius_all(10 + k * 2)
 			g.anti_aliasing = true
 			draw_style_box(g, r.grow(2 + k * 2))
 	var st := StyleBoxFlat.new()
 	st.bg_color = _col.darkened(0.84)
-	st.border_color = Color(rc.lerp(Kit.AMBER, 0.5), 0.85)
+	st.border_color = Color(rim, 0.95)
 	st.set_border_width_all(2 if _tier >= 2 else 1)
 	st.set_corner_radius_all(9)
 	st.anti_aliasing = true
@@ -109,7 +110,7 @@ func _face(r: Rect2) -> void:
 		nm = nm.substr(0, nm.length() - 2) + "…"
 	draw_string(f, Vector2(7, 15), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
 	draw_string(f, Vector2(6, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
-	draw_rect(Rect2(6, 18, 14, 1.5), rc.lightened(0.15))
+	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([rc.lightened(0.2), rc.lightened(0.2), Color(rc, 0.0)]), 1.6, true)
 	if gone:
 		var t := "sold"
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x

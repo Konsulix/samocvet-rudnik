@@ -255,6 +255,32 @@ def window():
     write("window_gold", rgb, edge(d, .14) * np.clip((15 - d) / 6.4, 0, 1) ** 1.5)
 
 
+def fitting(name, w, h, px, r, rim, look):
+    # The kit's smaller pieces (23.12), on the old pictures' sizes: w x h pixels at px per point, r — the corner, rim — the
+    # metal's width, points. look: "hollow" over the kit's tiled slate (KitBox.fill), "slate", "lit" (chosen: warm light
+    # comes in from the rim), "ring" (hollow, no fill under it).
+    global P
+    P = px
+    y, x = np.indices((h, w), dtype=np.float32)
+    x, y = (x + .5) / px, (y + .5) / px
+    d, nx, ny = contour(x, y, w / px, h / px, min(r, h / px / 2, w / px / 2))
+    metal_rgb = frame_gold(x, y, w / px, d * 5 / rim, nx, ny)
+    deep = d - rim
+    if look in ("hollow", "ring"):
+        rgb = mix(metal_rgb, [15, 15, 18], edge(deep, -.35))
+        alpha = edge(d, .1) * np.clip((4.6 - deep) / 3.6, 0, 1) ** 1.4
+        write(name, rgb, alpha)
+    else:
+        stone = np.array(Image.open(DEST / "slate.png").convert("RGB"), float)
+        i, j = (x * 3).astype(int) % stone.shape[1], (y * 3).astype(int) % stone.shape[0]
+        face = stone[j, i] * (.42 + .5 * np.clip(deep / 5, 0, 1))[..., None]
+        if look == "lit":
+            warm = .36 * np.exp(-np.maximum(deep, 0) / 5) + .13 * np.clip(1 - y / (h / px) * 1.5, 0, 1) + .03
+            face = face * 1.08 + np.array([214, 148, 72]) * warm[..., None]
+        write(name, mix(metal_rgb, face, edge(deep, -.35)), edge(d, .1))
+    P = 3
+
+
 if __name__ == "__main__":
     KIT = DEST.parent
     for NOW in ["bronze", "silver", "gold", "rose", "oxide"]:
@@ -276,3 +302,13 @@ if __name__ == "__main__":
         button(name, high, low, seed, 220, 52, "btn_" + name)
     button("dark", [63, 64, 66], [25, 24, 24], 31, 46, 46, "sq_dark")
     button("gold", [225, 190, 129], [165, 126, 70], 32, 46, 46, "sq_gold")
+    fitting("card", 286, 277, 3.4, 10, 3.1, "hollow")
+    fitting("tab_on", 300, 280, 3.4, 10, 3.4, "lit")
+    fitting("capsule", 456, 122, 3.2, 60, 3.0, "slate")
+    fitting("title", 341, 97, 3.0, 9, 3.0, "slate")
+    fitting("ring", 279, 280, 3.4, 99, 4.6, "slate")
+    fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
+    NOW = "oxide"
+    fitting("tab", 287, 277, 3.4, 10, 3.0, "slate")
+    # a window's cross is the card's glyph on a button of its own
+    Image.open(KIT / "find/gold/controls.png").crop((26, 26, 82, 82)).save(KIT / "icons/close.png", optimize=True)

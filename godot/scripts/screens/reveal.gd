@@ -213,6 +213,11 @@ func unmask(s: Dictionary) -> void:
 
 ## where the ink of a label's first letter begins: a letter stands a little in from its line's edge, each by its own
 ## measure (23.12: the rarity stroke stood out to the left of the name)
+static func stroke(ci: CanvasItem, name_: Label, y: float, len_: float, col: Color) -> void:
+	var x := _ink_left(name_)
+	ci.draw_polyline_colors(PackedVector2Array([Vector2(x, y), Vector2(x + len_ * 0.23, y), Vector2(x + len_, y)]),
+		PackedColorArray([col, col, Color(col, 0)]), 1.6, true)
+
 static func _ink_left(l: Label) -> float:
 	var line := TextLine.new()
 	line.add_string(l.text, l.get_theme_font("font"), l.get_theme_font_size("font_size"))
@@ -358,9 +363,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.draw.connect(func():
-		var x := _ink_left(name_l)
-		rule.draw_polyline_colors(PackedVector2Array([Vector2(x, 4), Vector2(x + 12, 4), Vector2(x + 52, 4)]),
-			PackedColorArray([hue[0], hue[0], Color(hue[0], 0)]), 1.6, true))
+		stroke(rule, name_l, 4.0, 52.0, hue[0]))
 	name_l.draw.connect(rule.queue_redraw)   # (another name, another first letter: unmask)
 	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)

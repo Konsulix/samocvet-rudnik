@@ -62,16 +62,7 @@ static func _bar(w: float) -> Control:
 	c.custom_minimum_size = Vector2(w, 6)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tex := Kit.tex("underline")
-	c.draw.connect(func():
-		const H := 6.0
-		var ts := tex.get_size()
-		var e := ts.y * 4.0 / 8.0
-		var ep := H * 4.0 / 8.0
-		var ww := c.size.x
-		c.draw_texture_rect_region(tex, Rect2(0, 0, ep, H), Rect2(0, 0, e, ts.y))
-		c.draw_texture_rect_region(tex, Rect2(ep, 0, ww - ep * 2, H), Rect2(e, 0, ts.x - e * 2, ts.y))
-		c.draw_texture_rect_region(tex, Rect2(ww - ep, 0, ep, H), Rect2(ts.x - e, 0, e, ts.y)))
+	c.draw.connect(func(): Kit.bar(c, Rect2(0, 0, c.size.x, 6)))
 	return c
 
 ## the profile: the title and its rule; the framed portrait and the best find's card side by side, the same size;

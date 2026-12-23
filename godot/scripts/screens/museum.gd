@@ -254,12 +254,13 @@ func _tile(g: Array, w: float) -> Control:
 	box.custom_minimum_size = Vector2(w, w * 1.12)
 	var lift := 4.0 if g.size() > 1 else 0.0
 	var spc := Data.sp_color(s0.sid)
+	var rim_c: Color = RecordRibbon.EDGES[Reveal.METALS[clampi(int(s0.tier), 0, 4)]][1]
 	if g.size() > 1:
 		for k in [2, 1]:
 			var edge := Panel.new()
 			var es := StyleBoxFlat.new()
 			es.bg_color = Color("#17130f")
-			es.border_color = Color(Kit.AMBER, 0.14 + 0.08 * (2 - k))
+			es.border_color = Color(Kit.AMBER.lerp(rim_c, 0.7), 0.2 + 0.1 * (2 - k))
 			es.set_border_width_all(1)
 			es.set_corner_radius_all(10)
 			edge.add_theme_stylebox_override("panel", es)
@@ -294,7 +295,7 @@ func _tile(g: Array, w: float) -> Control:
 	b.size = Vector2(w - lift, w * 1.12 - lift)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("#17130f").lerp(spc, 0.06)
-	st.border_color = Color(Kit.AMBER, 0.38)
+	st.border_color = Color(rim_c, 0.85)   # (23.12: a thin edge of its card's own metal)
 	st.set_border_width_all(1)
 	if hunted:
 		st.border_color = Color(RUBY, 0.9)
@@ -337,8 +338,9 @@ func _tile(g: Array, w: float) -> Control:
 	nl.custom_minimum_size = Vector2(w - 26 - lift, 0)
 	txt.add_child(nl)
 	var rule := ColorRect.new()
-	rule.color = rc.lightened(0.15)
-	rule.custom_minimum_size = Vector2(18, 1.5)
+	rule.color = Color.TRANSPARENT
+	rule.custom_minimum_size = Vector2(26, 2)
+	rule.draw.connect(func(): Reveal.stroke(rule, nl, 1.0, 26.0, rc.lightened(0.2)))   # (the card's own)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	txt.add_child(rule)

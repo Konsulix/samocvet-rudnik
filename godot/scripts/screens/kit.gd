@@ -20,13 +20,13 @@ const FRAMES := {
 ## plates whose round ends must keep their shape: scaled to the height, stretched only sideways (KitBox.fit_h)
 const FIT_H := ["capsule"]
 ## plates with a round rivet on each short end: half the rivet's height in picture px, kept as drawn (KitBox.pin)
-const PIN := {title = 15.0}
+const PIN := {}
 ## panels drawn as a hollow frame over a tiled slate (art/ui_kit/slate_fill.py, hollow_frame.py; the tile —
 ## slate_tile.py): frame -> [frame picture, tile, how far in the tile starts (picture px)]. Their own slate middle,
 ## repeated to fit, showed its joins as stripes (playtest 31.10)
-const FILLS := {window = ["window_gold", "slate", 25.0]}
+const FILLS := {window = ["window_gold", "slate", 25.0], card = ["card", "slate", 13.0]}
 ## frames whose middle is seamless (art/ui_kit/seam_mid.py) and repeats along these axes instead of stretching
-const TILE := {title = "x", card = "xy", tab = "xy"}
+const TILE := {}
 const CREAM := Color("#f3e6c8")       # text on slate
 const AMBER := Color("#e6c47e")       # calm brass, like the frames (was #ffc95a)
 const DIM := Color("#a89c86")
@@ -112,7 +112,7 @@ static func button(text: String, frame := "btn_dark", font_size := 18, pad := -1
 	var fc := ON_GREEN if kind in ["btn_green", "btn_ruby"] else Color("#211606") if kind in ["btn_gold", "sq_gold"] else CREAM
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(st, fc)
-	b.add_theme_color_override("font_disabled_color", Color(fc, 0.4))
+	b.add_theme_color_override("font_disabled_color", Color("#94928b"))   # (every plate goes dark when off: a gold one's dark ink was lost on it)
 	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.42))
 	b.add_theme_constant_override("outline_size", 3 if kind != "btn_gold" else 0)
 	b.add_theme_stylebox_override("normal", box(frame, pad))
@@ -190,29 +190,28 @@ static func lantern(on: Control, height := 60.0) -> void:
 		l.modulate.a = l.follow.modulate.a
 	on.add_child(l)
 
-## a thin brass rule under a title: a strip of the window frame's own brass rim (art/ui_kit/rule.py), fading out to
-## its ends, with a small rivet near each end
+## a thin rule under a title: the bar with notched tails that runs under the genes (23.12: one line for all of the game)
 static func rule(width := 220.0) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(width, 8)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var t := tex("rule")
-	c.draw.connect(func():
-		var w := c.size.x
-		c.draw_texture_rect(t, Rect2(0, 1.5, w, 5.0), false)
-		var brass := Color("#d9a94e")
-		var dark := Color(0.05, 0.03, 0.01, 0.85)
-		for x: float in [w * 0.16, w * 0.84]:
-			c.draw_circle(Vector2(x, 4), 2.6, dark)
-			c.draw_circle(Vector2(x, 4), 1.8, brass.darkened(0.2))
-			c.draw_circle(Vector2(x - 0.6, 3.4), 0.7, brass.lightened(0.5)))
+	c.draw.connect(func(): bar(c, Rect2(0, 1, c.size.x, 6)))
 	return c
+
+static func bar(c: CanvasItem, at: Rect2) -> void:
+	var t := tex("underline")
+	var ts := t.get_size()
+	var e := ts.y * 0.5            # one end, its tail, in texture px
+	var ep := at.size.y * 0.5      # and in points
+	c.draw_texture_rect_region(t, Rect2(at.position, Vector2(ep, at.size.y)), Rect2(0, 0, e, ts.y))
+	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(ep, 0), Vector2(at.size.x - ep * 2, at.size.y)), Rect2(e, 0, ts.x - e * 2, ts.y))
+	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(at.size.x - ep, 0), Vector2(ep, at.size.y)), Rect2(ts.x - e, 0, e, ts.y))
 
 ## a brass chain from a to b (the name plate's chains): links in turn face-on and edge-on
 static func chain(ci: CanvasItem, a: Vector2, b: Vector2, link := 5.0) -> void:
-	var brass := Color("#c99a4a")
+	var brass := Color("#b6945f")
 	var dark := Color("#2a1a08")
 	var d := b - a
 	var n := maxi(1, int(d.length() / link))
