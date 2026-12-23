@@ -690,6 +690,8 @@ func _open_species(id: String) -> void:
 	var best: Dictionary = e.best
 	var v := Ov.find_card()
 	var view := Reveal.stone_card(v, best, 380, func(): Ov.close(), best_kept(id))
+	# The extra lines of the atlas entry share the panel with the genes.
+	v.add_theme_constant_override("separation", 7)
 	if FACTS.has(id):
 		var f := Kit.label(FACTS[id], 12, UI.body, Kit.DIM)
 		f.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

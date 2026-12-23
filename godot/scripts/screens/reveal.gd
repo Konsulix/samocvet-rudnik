@@ -358,6 +358,21 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			v.add_child(gap)
 			v.move_child(gap, v.get_child_count() - 2)).call_deferred()
 	outer.add_child(info)
+	# A sold atlas record can have a fact, a note and three rows of long gene names.
+	# Leave ordinary cards centred. For a tall one, reserve the safe area first, then
+	# take only the missing height from the window. Chips can arrive or disappear later.
+	var fit_height := func() -> void:
+		if not is_instance_valid(info) or not info.is_inside_tree() or card.get_parent() != Ov.holder(): return
+		var top := ceilf(UI.safe_top()) + 4.0
+		var bottom := ceilf(UI.safe_bottom()) + 4.0
+		var room := floorf(card.get_viewport_rect().size.y) - info.get_combined_minimum_size().y - 2.0 * CARD_PAD
+		if room - view_h < 2.0 * maxf(top, bottom):
+			Ov.keep_clear(top, bottom)
+		else:
+			Ov.keep_clear(0, 0)
+		view.custom_minimum_size.y = minf(view_h, maxf(1.0, room - top - bottom)) + INFO_R
+	info.minimum_size_changed.connect(fit_height)
+	fit_height.call_deferred()
 	# The record bookmarks hang just behind the fine gold wire across the top.
 	var gulp: bool = s.get("gulp", false)
 	if mark and chips_max == 0 and not s.has("name_as") and not gulp and is_record(s):
