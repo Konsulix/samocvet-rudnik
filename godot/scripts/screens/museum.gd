@@ -200,7 +200,7 @@ func _picker(label: String, opts: Array, cur: Variant, pick: Callable) -> Button
 	var b := Button.new()
 	b.text = label + " ▾"
 	b.add_theme_font_override("font", UI.body_bold)
-	b.add_theme_font_size_override("font_size", 12)
+	b.add_theme_font_size_override("font_size", UI.NOTE)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, Kit.AMBER)
 	var st := StyleBoxEmpty.new()

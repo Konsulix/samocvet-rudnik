@@ -357,7 +357,7 @@ static func _rename() -> void:
 	f.custom_minimum_size = Vector2(240, 46)
 	f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	f.add_theme_font_override("font", UI.display)
-	f.add_theme_font_size_override("font_size", 20)
+	f.add_theme_font_size_override("font_size", UI.TITLE)
 	f.add_theme_color_override("font_color", Kit.CREAM)
 	f.add_theme_color_override("font_placeholder_color", Kit.DIM)
 	f.add_theme_color_override("caret_color", Kit.AMBER)
@@ -476,7 +476,7 @@ static func _titles(body: VBoxContainer) -> void:
 		var nm := String(t[0])
 		var owned := bool(t[1])
 		var row := PanelContainer.new()
-		var rb := Kit.box("btn_dark", 4.0, Color(0.8, 1.25, 0.8) if nm == worn else Color.WHITE)
+		var rb := Kit.box("tab_on" if nm == worn else "tab", 4.0)
 		rb.content_margin_left = 14
 		rb.content_margin_right = 12
 		row.add_theme_stylebox_override("panel", rb)

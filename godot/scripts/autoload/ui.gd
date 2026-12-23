@@ -6,9 +6,22 @@ var body: FontVariation      # Nunito Sans — everything else
 var body_bold: FontVariation
 var theme: Theme
 
-const GOLD := Color("#e2bd72")   # calm brass (was #f5c04a)
-const INK := Color("#eef2f8")
-const MUTED := Color("#9fb0c8")
+const GOLD := Color("#e6c47e")   # calm brass, one with Kit.AMBER
+const INK := Color("#f3e6c8")    # words: warm ivory (23.12, one with Kit.CREAM; was a cold white)
+const MUTED := Color("#a89c86")  # notes: warm grey (was a bluish one)
+
+## The six sizes of the interface's words (docs/ui-system.md). Every label and button asks here (`step`), so a size off the
+## scale cannot be set by hand: 14 becomes 15, 20 becomes 22. Bigger than NAME are only the numbers of an event (a grade,
+## a combo) — those are left as they are.
+const TINY := 11      # on tiles and tabs
+const NOTE := 13      # captions, genes, notes
+const TEXT := 15      # sentences
+const FIGURE := 18    # numbers and buttons
+const TITLE := 22     # a window's title, a section
+const NAME := 26      # a stone's or a boss's name
+func step(size: int) -> int:
+	if size > 30: return size
+	return TINY if size <= 11 else NOTE if size <= 13 else TEXT if size <= 16 else FIGURE if size <= 19 else TITLE if size <= 23 else NAME
 const GOOD := Color("#4cd480")
 
 func _ready() -> void:
@@ -17,7 +30,7 @@ func _ready() -> void:
 	body_bold = _font("res://assets/fonts/NunitoSans.ttf", 800)
 	theme = Theme.new()
 	theme.default_font = body
-	theme.default_font_size = 16
+	theme.default_font_size = TEXT
 	theme.set_color("font_color", "Label", INK)
 	theme.set_color("font_color", "Button", INK)
 	theme.set_stylebox("normal", "Button", glass(14))
@@ -119,7 +132,7 @@ func button(text: String, kind := "glass", font_size := 20) -> Button:
 		var ghost := kind.begins_with("ghost_")
 		var c: Color = {gold = GOLD, green = GOOD, purple = Color("#b48cff")}.get(kind.get_slice("_", 1), INK)
 		b.add_theme_font_override("font", body_bold)
-		b.add_theme_font_size_override("font_size", font_size)
+		b.add_theme_font_size_override("font_size", step(font_size))
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(st, c.lightened(0.15))
 		b.add_theme_color_override("font_disabled_color", Color(c, 0.4))
@@ -136,7 +149,7 @@ func button(text: String, kind := "glass", font_size := 20) -> Button:
 			Sfx.play("click"))
 		return b
 	b.add_theme_font_override("font", display if kind != "glass" else body_bold)
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", step(font_size))
 	var dark := kind in ["gold", "green"]
 	var fc := Color("#2a1a00") if kind == "gold" else Color("#06260f") if kind == "green" else INK
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
@@ -196,7 +209,7 @@ func marble_button(text: String, font_size := 18) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_override("font", body_bold)
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", step(font_size))
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(st, STONE_INK)
 	b.add_theme_stylebox_override("normal", marble())
@@ -214,16 +227,16 @@ func label(text: String, size := 16, font: Font = null, col := INK) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font if font else body)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", step(size))
 	l.add_theme_color_override("font_color", col)
 	return l
 
-func title(text: String, size := 22) -> Label:
+func title(text: String, size := TITLE) -> Label:
 	var l := label(text, size, display)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	l.add_theme_constant_override("shadow_offset_y", 3)
-	l.add_theme_constant_override("shadow_outline_size", 6)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_outline_size", 4)
 	return l
 
 ## a Control that paints itself with `fn(ci)` — handy for icons drawn with GemArt

@@ -749,7 +749,7 @@ func zap(r: int, c: int, tr: int, tc: int) -> void:
 func pop_text(r: float, c: float, txt: String, col := Color("#ffb090")) -> void:
 	var l := Label.new()
 	l.text = txt
-	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_font_size_override("font_size", UI.TEXT)
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	l.add_theme_constant_override("outline_size", 5)

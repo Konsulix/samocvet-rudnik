@@ -6,6 +6,7 @@ render_mode unshaded, shadows_disabled;
 uniform vec3 flame_at = vec3(0.0);      // in the world, points
 uniform float flame_k = 0.0;            // 0: no flame near
 uniform float flame_r = 40.0;           // how far its light goes
+uniform float lift = 0.0;               // a little more light, for thin wire
 uniform float unit = 1.0;               // the thing's own size, points: its scratches keep to it
 varying vec3 v_w;
 varying vec3 v_o;
@@ -29,33 +30,67 @@ float vn(vec3 p) {
 	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
 		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
+// the workshop as the brass sees it, by the way it looks (view space, y up): a barred window up on the left, a long
+// cold strip on the right, a dim ceiling, a line of the bench, the dark under it
+float room(vec3 r) {
+	float up = r.y * 0.5 + 0.5;
+	float l = mix(0.15, 0.40, smoothstep(0.42, 0.95, up)) + 0.16 * exp(-pow((r.y + 0.10) / 0.16, 2.0));
+	vec2 w = vec2(atan(r.x, max(r.z, -0.2) + 0.45), r.y);
+	vec2 a = abs(w - vec2(-0.82, 0.50)) - vec2(0.40, 0.30);
+	float win = smoothstep(0.10, -0.06, max(a.x, a.y));
+	win *= 1.0 - 0.45 * smoothstep(0.05, 0.02, abs(w.x + 0.82));
+	float strip = smoothstep(0.10, 0.02, abs(w.x - 1.12)) * smoothstep(-0.7, -0.1, r.y) * smoothstep(0.95, 0.5, r.y);
+	return l + 0.78 * win + 0.34 * strip;
+}
 void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_o = VERTEX;
 }
 void fragment() {
 	vec3 n = normalize(NORMAL);
+	float turned = COLOR.b;
+	float px = length(fwidth(v_o)) / unit;
+	// old brass: turning marks round a turned part, dents, dull patches
+	float mark = vn(vec3(v_o.y * 150.0 / unit, 0.5, 2.0)) * 0.6 + vn(vec3(v_o.y * 420.0 / unit, 1.5, 7.0)) * 0.4 - 0.5;
+	n.y += mark * 0.20 * turned * clamp(1.3 - px * 90.0, 0.0, 1.0);
+	// worked bands: slots cut for the air, knurling
+	float ang = atan(v_o.z, v_o.x);
+	float slot = 0.0;
+	if (COLOR.a < 0.75 && COLOR.a > 0.5) {
+		slot = smoothstep(0.10, 0.02, abs(fract(ang * 18.0 / 6.2832) - 0.5) - 0.16);
+	} else if (COLOR.a <= 0.5 && COLOR.a > 0.2) {
+		n.x += sin(ang * 60.0) * 0.45 * clamp(1.4 - px * 60.0, 0.0, 1.0);
+	}
+	vec3 dent = vec3(vn(v_o * 9.0 / unit), vn(v_o * 9.0 / unit + 31.0), 0.5) - 0.5;
+	n = normalize(n + dent * 0.16);
+	float dull = vn(v_o * 6.0 / unit + 3.0) * 0.55 + vn(v_o * 21.0 / unit) * 0.45;
 	float face = clamp(n.z, 0.0, 1.0);
-	// a lamp up on the left, a narrow window beside it, the dark of the room below, a thin cold edge on the right
-	float key = dot(n, normalize(vec3(-0.50, 0.62, 0.60)));
-	float l = 0.13 + 0.46 * smoothstep(-0.30, 1.0, key);
-	l += 0.42 * smoothstep(0.86, 0.985, key);
-	l += 0.16 * exp(-pow((n.x + 0.72) / 0.10, 2.0)) + 0.20 * exp(-pow((n.x - 0.80) / 0.09, 2.0));
-	l -= 0.16 * smoothstep(0.1, -0.9, n.y);
-	l *= mix(0.42, 1.0, smoothstep(0.0, 0.34, face));     // its outline goes dark, as a drawn thing's
-	// old brass: dull in patches, fine scratches round it
-	float px = length(fwidth(v_o)) * 60.0;
-	float dull = vn(v_o * 7.0 / unit) * 0.6 + vn(v_o * 19.0 / unit) * 0.4;
-	float fine = vn(v_o * vec3(24.0, 90.0, 24.0) / unit);
-	l *= 0.86 + 0.26 * dull;
-	l += (fine - 0.5) * 0.10 * clamp(1.4 - px, 0.0, 1.0);
+	vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
+	// what it mirrors, softened where it is dull; plain light from the window's side under it
+	float sharp = room(r);
+	float soft = 0.20 + 0.34 * smoothstep(-0.4, 1.0, dot(n, normalize(vec3(-0.50, 0.62, 0.60))));
+	float l = mix(sharp, soft, 0.30 + 0.45 * smoothstep(0.45, 0.8, dull));
+	l *= mix(0.40, 1.0, smoothstep(0.0, 0.30, face));      // its outline goes dark, as a drawn thing's
+	float open = mix(0.30, 1.0, smoothstep(0.1, 0.95, COLOR.r));
+	l *= open * (0.90 + 0.18 * dull);
+	l = l * (1.0 - 0.86 * slot) + lift;
+	l += COLOR.g * 0.20 * smoothstep(-0.5, 0.6, n.y + n.z * 0.4) * open;
 	vec3 c = tone(clamp(l, 0.0, 1.17));
+	// tarnish: brown-green in the corners and the dull patches
+	c = mix(c, c * vec3(0.62, 0.66, 0.60), 0.55 * smoothstep(0.55, 0.85, dull) * (1.0 - COLOR.g) + 0.35 * (1.0 - open));
 	if (flame_k > 0.0) {
+		// (through the slots the hot air shows)
+		c += vec3(0.75, 0.24, 0.05) * step(0.6, slot) * slot * (0.10 + 0.22 * smoothstep(0.0, -1.0, (v_o.y / unit + 0.236) / 0.04)) * flame_k;
 		vec3 to = flame_at - v_w;
 		float d = length(to) / flame_r;
+		vec3 tn = normalize(to);
 		vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
-		float w = clamp(dot(nw, normalize(to)) * 0.75 + 0.25, 0.0, 1.0) / (1.0 + 7.0 * d * d);
-		c += (c * 2.2 + vec3(0.05, 0.02, 0.003)) * vec3(1.0, 0.50, 0.16) * w * flame_k;
+		vec3 rw = normalize((INV_VIEW_MATRIX * vec4(r, 0.0)).xyz);
+		float fall = 1.0 / (1.0 + 7.0 * d * d);
+		float w = clamp(dot(nw, tn) * 0.8 + 0.2, 0.0, 1.0) * fall * open;
+		float spec = pow(clamp(dot(rw, tn), 0.0, 1.0), 14.0) * (1.0 - dull * 0.6) * fall;
+		c += (c * 2.4 + vec3(0.05, 0.02, 0.003)) * vec3(1.0, 0.50, 0.16) * w * flame_k;
+		c += vec3(1.0, 0.52, 0.16) * spec * 0.9 * flame_k;
 	}
 	ALBEDO = c;
 }

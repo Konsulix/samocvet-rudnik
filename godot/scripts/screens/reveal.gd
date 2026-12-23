@@ -264,7 +264,7 @@ static func wear(card: Control, m: String, flash := true) -> void:
 		if c is GeneGlow: (c as GeneGlow).take_metal()
 		if c.has_meta("find_kind"):
 			var kind := String(c.get_meta("find_kind"))
-			for st: Array in [["normal", kind], ["pressed", kind + "_down"], ["disabled", "dark_down"]]:
+			for st: Array in [["normal", kind], ["pressed", kind + "_down"], ["disabled", "dark"]]:
 				((c as Button).get_theme_stylebox(st[0]) as KitBox).tex = _worn(c, st[1])
 		(c as Control).queue_redraw()
 		if flash and (c.has_meta("find_rim")): _flash(c as Control)
@@ -844,7 +844,7 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 	b.set_meta("find_kind", kind)
 	b.text = text
 	b.add_theme_font_override("font", UI.body_bold)
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", UI.step(font_size))
 	var ink := Color("#211606") if kind == "gold" else Color("#fff3da")
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(key, ink)
@@ -857,7 +857,7 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 	b.add_theme_stylebox_override("hover", plate)
 	b.add_theme_stylebox_override("pressed", down)
 	b.add_theme_stylebox_override("hover_pressed", down)
-	b.add_theme_stylebox_override("disabled", _find_box("dark_down", 10, Color(0.7, 0.7, 0.7, 0.76)))
+	b.add_theme_stylebox_override("disabled", _find_box("dark", 10, Color(0.72, 0.72, 0.72, 0.42)))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(func():
 		Sfx.buzz(8)

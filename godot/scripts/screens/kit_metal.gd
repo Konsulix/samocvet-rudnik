@@ -39,47 +39,114 @@ class Stage extends SubViewport:
 		var c := r.get_center()
 		cam.position = Vector3(c.x, -c.y, 0) + cam.basis.z * 300.0
 
-## a body turned on a lathe: [radius, height] from the top down; where the outline bends sharply the edge stays sharp
-static func lathe(line: Array, seg := 40) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := []
-	for i in line.size() - 1:
-		var a := Vector2(line[i][0], line[i][1])
-		var d := (Vector2(line[i + 1][0], line[i + 1][1]) - a).normalized()
-		n.append(Vector2(-d.y, d.x))
-	for i in n.size():
-		var na: Vector2 = n[i]
-		var nb: Vector2 = n[i]
-		if i > 0 and (n[i - 1] as Vector2).dot(n[i]) > 0.8: na = (n[i - 1] + n[i]).normalized()
-		if i < n.size() - 1 and (n[i + 1] as Vector2).dot(n[i]) > 0.8: nb = (n[i + 1] + n[i]).normalized()
-		for k in seg:
-			for v: Array in [[i, k, na], [i + 1, k, nb], [i, k + 1, na], [i, k + 1, na], [i + 1, k, nb], [i + 1, k + 1, nb]]:
-				var t := TAU * float(v[1]) / seg
-				var nn: Vector2 = v[2]
-				st.set_normal(Vector3(cos(t) * nn.x, nn.y, sin(t) * nn.x))
-				st.add_vertex(Vector3(cos(t) * float(line[v[0]][0]), line[v[0]][1], sin(t) * float(line[v[0]][0])))
-	return st.commit()
+## A shape being put together: turned bodies, bent wires and balls in one mesh. COLOR.r: how open the place is (0 in a
+## corner between two parts), COLOR.g: how worn (1 on an edge that hands and sleeves rub), COLOR.b: 1 where it was turned
+## on a lathe (its scratches run round), 0 on wire.
+class Shape:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var ix := PackedInt32Array()
 
-## wire of radius r along points lying in one plane (`up` across it)
-static func wire(pts: PackedVector3Array, r: float, closed := false, up := Vector3.BACK, seg := 10) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := pts.size()
-	var at := func(i: int, k: int) -> Array:
-		var a := pts[posmod(i - 1, n)] if closed else pts[maxi(i - 1, 0)]
-		var b := pts[posmod(i + 1, n)] if closed else pts[mini(i + 1, n - 1)]
-		var side := (b - a).normalized().cross(up).normalized()
-		var t := TAU * k / seg
-		var nn := side * cos(t) + up * sin(t)
-		return [pts[posmod(i, n)] + nn * r, nn]
-	for i in (n if closed else n - 1):
-		for k in seg:
-			for v: Array in [[i, k], [i, k + 1], [i + 1, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
-				var q: Array = at.call(v[0], v[1])
-				st.set_normal(q[1])
-				st.add_vertex(q[0])
-	return st.commit()
+	## a body turned on a lathe: [radius, height] from the top down; its outer edges are rolled over with radius `r`
+	## `bands`: [top, bottom, what] — 0.6: air slots cut through, 0.3: knurled for the fingers (COLOR.a)
+	func turn(line: Array, r := 0.006, seg := 48, at := Transform3D.IDENTITY, bands := []) -> void:
+		var pts := PackedVector2Array()
+		for q: Array in line: pts.append(Vector2(q[0], q[1]))
+		# the outline: rounded outer edges, short steps near every corner so the shade gathers there
+		var o := PackedVector2Array()
+		var open := PackedFloat32Array()
+		var worn := PackedFloat32Array()
+		var last := pts.size() - 1
+		for i in pts.size():
+			var out := 0.0
+			var a := Vector2.ZERO
+			var b := Vector2.ZERO
+			if i > 0 and i < last:
+				a = (pts[i] - pts[i - 1]).normalized()
+				b = (pts[i + 1] - pts[i]).normalized()
+				out = b.cross(a)      # + an outer edge, - an inner corner (down the outside, the axis on the left)
+			if out > 0.35:
+				var cut := minf(r, minf(pts[i].distance_to(pts[i - 1]), pts[i].distance_to(pts[i + 1])) * 0.45)
+				for k in 5:
+					var u := k / 4.0
+					o.append((pts[i] - a * cut).lerp(pts[i], u).lerp(pts[i].lerp(pts[i] + b * cut, u), u))
+					open.append(1.0)
+					worn.append(1.0 - absf(u - 0.5) * 0.8)
+			else:
+				o.append(pts[i])
+				open.append(0.18 if out < -0.35 else 1.0)
+				worn.append(0.0)
+			if i < last:
+				var d := pts[i].distance_to(pts[i + 1])
+				for step: float in [0.012, 0.035, d - 0.035, d - 0.012]:
+					if step > r * 1.3 and step < d - r * 1.3 and (o.size() == 0 or o[-1].distance_to(pts[i]) < step or i == 0):
+						o.append(pts[i].lerp(pts[i + 1], step / d))
+						open.append(1.0)
+						worn.append(0.0)
+		var base := v.size()
+		var m := o.size()
+		for i in m:
+			var a := o[maxi(i - 1, 0)]
+			var b := o[mini(i + 1, m - 1)]
+			var d := (b - a).normalized()
+			if d == Vector2.ZERO: d = Vector2(1, 0)
+			var nn := Vector2(-d.y, d.x)
+			var work := 1.0
+			for z: Array in bands:
+				if o[i].y <= float(z[0]) + 0.0005 and o[i].y >= float(z[1]) - 0.0005: work = z[2]
+			for k in seg + 1:
+				var t := TAU * k / seg
+				v.append(at * Vector3(cos(t) * o[i].x, o[i].y, sin(t) * o[i].x))
+				n.append((at.basis * Vector3(cos(t) * nn.x, nn.y, sin(t) * nn.x)).normalized())
+				c.append(Color(open[i], worn[i], 1.0, work))
+		for i in m - 1:
+			for k in seg:
+				var q := base + i * (seg + 1) + k
+				ix.append_array([q, q + seg + 1, q + 1, q + 1, q + seg + 1, q + seg + 2])
+
+	## wire of radius r along points lying in one plane (`up` across it); `ends`: how open its two ends are
+	func wire(p: PackedVector3Array, r: float, closed := false, up := Vector3.BACK, seg := 12, ends := 1.0) -> void:
+		var base := v.size()
+		var m := p.size()
+		for i in m:
+			var a := p[posmod(i - 1, m)] if closed else p[maxi(i - 1, 0)]
+			var b := p[posmod(i + 1, m)] if closed else p[mini(i + 1, m - 1)]
+			var side := (b - a).normalized().cross(up).normalized()
+			var e := 1.0 if closed else lerpf(ends, 1.0, clampf(minf(i, m - 1 - i) / 2.0, 0.0, 1.0))
+			for k in seg:
+				var t := TAU * k / seg
+				var nn := side * cos(t) + up * sin(t)
+				v.append(p[i] + nn * r)
+				n.append(nn)
+				c.append(Color(e, 0.15, 0.0))
+		for i in (m if closed else m - 1):
+			for k in seg:
+				var q := base + i * seg + k
+				var q1 := base + i * seg + (k + 1) % seg
+				var w := base + ((i + 1) % m) * seg + k
+				var w1 := base + ((i + 1) % m) * seg + (k + 1) % seg
+				ix.append_array([q, q1, w, q1, w1, w])
+
+	func mesh() -> ArrayMesh:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_INDEX] = ix
+		var out := ArrayMesh.new()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		return out
+
+## a smooth line through points (for bent pipes)
+static func curve(p: Array, per := 6) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	var g := func(i: int) -> Vector3: return Vector3(p[clampi(i, 0, p.size() - 1)][0], p[clampi(i, 0, p.size() - 1)][1], 0)
+	for i in p.size() - 1:
+		for k in per: o.append((g.call(i) as Vector3).cubic_interpolate(g.call(i + 1), g.call(i - 1), g.call(i + 2), float(k) / per))
+	o.append(g.call(p.size() - 1))
+	return o
 
 ## one link of a chain whose links stand `pitch` apart, along y
 static func link(pitch: float) -> ArrayMesh:
@@ -92,7 +159,9 @@ static func link(pitch: float) -> ArrayMesh:
 			for k in 9:
 				var t := PI * k / 8.0 + PI * e
 				pts.append(Vector3(cos(t) * half, sin(t) * half + (run if e == 0 else -run), 0))
-		_links[pitch] = wire(pts, r, true)
+		var s := Shape.new()
+		s.wire(pts, r, true)
+		_links[pitch] = s.mesh()
 	return _links[pitch]
 
 static func piece(mesh: Mesh, to: Node3D, mat: Material = null) -> MeshInstance3D:
@@ -111,6 +180,7 @@ static func links(n: int, pitch: float, to: Node3D) -> MultiMeshInstance3D:
 	var m := MultiMeshInstance3D.new()
 	m.multimesh = mm
 	m.material_override = gold(pitch * 2.0)
+	(m.material_override as ShaderMaterial).set_shader_parameter("lift", 0.13)     # (thin wire mirrors mostly the dark)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	to.add_child(m)
 	return m

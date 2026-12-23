@@ -136,7 +136,7 @@ func _build() -> void:
 		n.flat = true
 		n.text = "+"
 		n.add_theme_font_override("font", UI.display)
-		n.add_theme_font_size_override("font_size", 22)
+		n.add_theme_font_size_override("font_size", UI.TITLE)
 		n.add_theme_color_override("font_color", Color(Kit.AMBER, 0.45))
 		n.add_theme_color_override("font_hover_color", Color(Kit.AMBER, 0.8))
 		n.pressed.connect(func(): _open("artifacts"))

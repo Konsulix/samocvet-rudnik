@@ -79,7 +79,7 @@ func _ready() -> void:
 	_y += 264
 	_head("Words")
 	var tx := 14.0
-	for w: Array in [["Title 22", 22, UI.display, Kit.CREAM], ["Name 26", 26, UI.body_bold, Kit.CREAM], ["Figure 17", 17, UI.body_bold, UI.GOLD], ["Text 15", 15, UI.body, Kit.CREAM], ["Label 13", 13, UI.body_bold, Kit.AMBER], ["Note 12", 12, UI.body, Kit.DIM], ["Good", 17, UI.body_bold, UI.GOOD]]:
+	for w: Array in [["Name 26", 26, UI.display, Kit.CREAM], ["Title 22", 22, UI.display, Kit.CREAM], ["Figure 18", 18, UI.display, Kit.AMBER], ["Text 15", 15, UI.body, Kit.CREAM], ["Caption 13", 13, UI.body_bold, Kit.AMBER], ["Note 13", 13, UI.body, Kit.DIM], ["Tiny 11", 11, UI.body_bold, Kit.CREAM], ["Good", 18, UI.display, UI.GOOD]]:
 		var l := Kit.label(String(w[0]), int(w[1]), w[2], w[3])
 		_put(l, Rect2(tx, _y, 0, 0))
 		tx += l.get_minimum_size().x + 26

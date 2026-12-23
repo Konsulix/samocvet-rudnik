@@ -712,6 +712,8 @@ func _level_panel(dl: int, sel: Array) -> void:
 	drow.add_theme_constant_override("separation", 10)
 	drow.alignment = BoxContainer.ALIGNMENT_CENTER
 	var minus := Kit.icon_button("minus", 46, "sq_dark")
+	# (nowhere to go that way: no button at all, its place kept — 23.12, the user)
+	minus.modulate.a = 0.0 if dl <= 0 else 1.0
 	minus.disabled = dl <= 0
 	minus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	minus.pressed.connect(func():
@@ -730,6 +732,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 	mid.add_child(ds)
 	drow.add_child(mid)
 	var plus := Kit.icon_button("plus", 46, "sq_dark")
+	plus.modulate.a = 0.0 if dl >= open else 1.0
 	plus.disabled = dl >= open
 	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plus.pressed.connect(func():
@@ -994,7 +997,7 @@ func _boss_panel(sel: Array) -> void:
 	col.add_theme_constant_override("separation", 4)
 	var nm := Reveal.chip(String(B.n), true)
 	nm.add_theme_font_override("font", UI.display)
-	nm.add_theme_font_size_override("font_size", 25)
+	nm.add_theme_font_size_override("font_size", UI.NAME)
 	nm.add_theme_color_override("font_color", Kit.CREAM)
 	nm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# (flush left with the lines under it: the chip's own side margin off on the left)

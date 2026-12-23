@@ -108,7 +108,7 @@ static func button(text: String, frame := "btn_dark", font_size := 18, pad := -1
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_override("font", UI.display)
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", UI.step(font_size))
 	var kind := frame.trim_suffix("_calm")
 	var fc := ON_GREEN if kind in ["btn_green", "btn_ruby"] else Color("#211606") if kind in ["btn_gold", "sq_gold"] else CREAM
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
@@ -121,7 +121,8 @@ static func button(text: String, frame := "btn_dark", font_size := 18, pad := -1
 	var down := kind + "_down" if kind.begins_with("btn_") or kind.begins_with("sq_") else frame
 	for st in ["pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(st, box(down, pad, Color.WHITE if down != frame else Color(0.78, 0.74, 0.68)))
-	b.add_theme_stylebox_override("disabled", box("btn_dark_down" if kind.begins_with("btn_") else down, pad, Color(0.7, 0.7, 0.7, 0.76)))
+	# (off: the plate standing as it stands, faded into the ground — 23.12, the user: sunk and dark it looked like a hole)
+	b.add_theme_stylebox_override("disabled", box("btn_dark" if kind.begins_with("btn_") else frame, pad, Color(0.72, 0.72, 0.72, 0.42)))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(func():
 		Sfx.buzz(8)

@@ -669,7 +669,7 @@ func _render_time() -> void:
 	var s := ceili(maxf(0.0, model.timed))
 	if _moves_cap: _moves_cap.text = "TIME"
 	moves_label.text = "%d:%02d" % [s / 60, s % 60]
-	moves_label.add_theme_font_size_override("font_size", 21)
+	moves_label.add_theme_font_size_override("font_size", UI.TITLE)
 	var low := s <= 10 and not model.over
 	moves_label.add_theme_color_override("font_color", Color("#ff5a4a") if low else Kit.AMBER)
 	if low and s != _tick_s and s > 0:
