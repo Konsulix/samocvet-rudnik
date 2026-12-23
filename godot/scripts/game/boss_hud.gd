@@ -186,9 +186,10 @@ func _draw() -> void:
 		posts.append(x)
 	(_bar.bar as KitBox).draw(ci, r)
 	for x: float in posts:
-		draw_rect(Rect2(x - 2.0, r.position.y + 1.6, 4.0, 14.8), Color(0.05, 0.02, 0.02, 0.8))
-		draw_rect(Rect2(x - 1.1, r.position.y + 1.2, 2.2, 15.6), METAL)
-		draw_rect(Rect2(x - 1.1, r.position.y + 1.2, 0.8, 15.6), METAL.lightened(0.45))
+		# (short, from above and below: whole posts cut through the numbers on the Kraken's narrow bar)
+		for y: float in [r.position.y + 1.4, r.end.y - 5.6]:
+			draw_rect(Rect2(x - 1.9, y, 3.8, 4.8), Color(0.05, 0.02, 0.02, 0.8))
+			draw_rect(Rect2(x - 1.1, y, 2.2, 4.2), METAL.lightened(0.2))
 	var txt := "%d / %d" % hp
 	var fs := UI.TINY
 	var at := Vector2(r.get_center().x - UI.display.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2, r.get_center().y + 4)
