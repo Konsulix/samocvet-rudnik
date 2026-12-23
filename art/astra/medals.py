@@ -84,6 +84,7 @@ BOSSES = {
     "mistress": ((1.15, 0), (1.035, 14)),
     "kraken": ((1.135, 0), (1.0, 18)),
     "brontes": ((1.15, 0), (1.055, 13)),
+    "apprentice": ((1.14, 1), (1.055, 13)),
 }
 
 
@@ -100,16 +101,16 @@ def smooth(t):
 
 
 def relief(name, board, x, y, stone):
-    scale, dy = BOSSES[name][board]
+    scale, offset = BOSSES[name][board]
     k = 1 / scale
-    affine = (k, 0, 152 - 152*k, 0, k, 152 - (152 + dy)*k)
+    affine = (k, 0, 152 - 152*k, 0, k, 152 - (152 + offset)*k)
     # Only the atlas die has the entire tentacle below the trident.
     prefix = "board/" if name == "kraken" else ""
     src = original(prefix + "emblem_" + name).transform(
         (304, 304), Image.Transform.AFFINE, affine, Image.Resampling.BICUBIC)
     rgb = np.asarray(src, float)
     r, g, b = rgb.transpose(2, 0, 1)
-    u, v = x * kit.P * k, (y * kit.P - dy) * k
+    u, v = x * kit.P * k, (y * kit.P - offset) * k
     # Transfer the die's grain and highlights to the frame's gold. Keep the
     # stone in the gaps cool and let the kit's slate show through the field.
     value = .58*r + .39*g + .03*b
@@ -142,6 +143,18 @@ def relief(name, board, x, y, stone):
         art = mix(art, rgb * [1.32, 1.24, 1.5] + [15, 7, 28], bolt)
         iris = smooth((17.5 - np.hypot(u + 2.5, v + 56.5))/3)
         art = mix(art, rgb * [1.37, 1.09, .86], iris * .83)
+    elif name == "apprentice":
+        # Pick out the four independently cut lozenges in the broken heart.
+        a = abs(u + .7)
+        dx, dy = a - 42.8, v + 7.5
+        upper = abs(dx-dy)/27.7 + abs(dx+dy)/12.1
+        dx, dy = a - 29.5, v - 50.5
+        lower = abs(dx+dy)/26.9 + abs(dx-dy)/11.2
+        inlay = smooth((1.12 - np.minimum(upper, lower))/.22)
+        art = mix(art, rgb * [1.13, 1.24, 1.24], inlay)
+        glass = smooth((19 - abs(u + .8))/4) * smooth((15 - abs(v + 63))/3)
+        art = mix(art, rgb * [1.2, 1.08, .78], glass)
+        art += bell(np.hypot(u + .8, v + 60), 0, 17)[..., None] * [44, 21, 4]
     # Stop inside the old ring. Fade out the old contact shadow, masking the
     # four stud heads independently so a relief can reach into the diagonals.
     radius = np.hypot(u, v)
@@ -150,6 +163,10 @@ def relief(name, board, x, y, stone):
     else:
         stud = np.hypot(np.maximum(abs(u), abs(v)) - 130, np.minimum(abs(u), abs(v)))
         mask = smooth((115 - radius)/4) * smooth((stud - 20)/3)
+    if name == "apprentice":
+        # The lamp's handle passed through the old stud. Keep just the handle.
+        handle = smooth((14-abs(u+1))/2) * smooth((-v-90)/5)
+        mask = np.maximum(mask, handle * smooth((v + (114 if board else 118))/1.5))
     mask *= 1 - smooth((radius - 99)/16) * (1 - smooth((value-24)/38))
     return mix(stone, art, mask)
 
