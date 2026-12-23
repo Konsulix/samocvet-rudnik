@@ -107,20 +107,6 @@ def button(name, high, low):
     write(name, rgb, np.maximum(edge(d, -.36), .89 * edge(d + 1.8 * ny, -.3)))
 
 
-def lining():
-    x, y = plane(340, 168)
-    u, v = (x - 170) / 170, y / 168
-    depth = np.clip(.55 * u**2 + .75 * v + .26 * bell(y, 0, 4), 0, 1)
-    ink = mix([35, 44, 54], [12, 17, 24], depth)
-    # A fine geological engraving in the two margins.
-    q = np.abs(u)
-    f = x + 24 * np.sin(y / 33 + np.cos(x / 45)) + 7 * np.sin((x + y) / 14)
-    cut = np.cos(f * 1.03)
-    grain = np.random.default_rng(156).normal(0, 1.95, f.shape)
-    l = (7 * bell(cut, 1, .09) - 4 * bell(cut, -.97, .15)) * q**3
-    write("lining", ink + (l + grain)[..., None])
-
-
 def divider():
     # The panel starts 5 pt below the top of the band. Its 22 pt inside radius
     # gives an outside radius of 27, tangent to the very edge of the case.
@@ -166,28 +152,23 @@ def heart(x, y):
 
 
 def controls():
-    # One strip, three 36 pt rings: close, favourite off, favourite on.
+    # One strip, three 36 pt cells: close, favourite off, favourite on. Bare glyphs (23.12, the owner: no disc, no ring,
+    # a little bigger); the stone shows through round them.
+    k = 1.32
     x, y = plane(36, 36)
-    x, y = x - 18, y - 18
-    d = 15.9 - np.hypot(x, y)
-    key = -(.52 * x + .85 * y) / 16
-    light = .34 + .14 * key + .29 * key**8 + .11 * bell(d, .26, .12)
-    ring = np.clip(edge(d) - edge(d, .76), 0, 1)
+    x, y = (x - 18) / k, (y - 18) / k
     t = np.minimum(4.5, (abs(x) + abs(y)) * .5)
-    cross = .81 - np.hypot(abs(x) - t, abs(y) - t)
+    cross = .7 - np.hypot(abs(x) - t, abs(y) - t)
     h = heart(x, y)
     ivory = mix([255, 244, 216], [212, 196, 163], np.clip((y + 6) / 13, 0, 1))
     gold = metal(.78 + .13 * np.tanh(-y / 3) + .09 * bell(x + y * .65, -3, 1.9))
-    # (23.12, the owner: nothing behind the glyphs, only the thin ring; the stone shows through)
-    marks = [(ivory, edge(cross)), (ivory, edge(.75 - abs(h))), (gold, edge(h, -.58))]
-    write("controls", np.hstack([mix(metal(light), col, a) for col, a in marks]),
-          np.hstack([np.maximum(ring, a) for _, a in marks]))
+    write("controls", np.hstack([ivory, ivory, gold]),
+          np.hstack([edge(cross * k), edge((.65 - abs(h)) * k), edge((h + .58) * k)]))
 
 
 if __name__ == "__main__":
     DEST.mkdir(exist_ok=True)
     frame()
-    lining()
     divider()
     controls()
     button("gold", [80, 57, 34], [46, 31, 23])

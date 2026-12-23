@@ -341,22 +341,17 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	info.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	var slate := Control.new()
 	slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# (23.12, for the owner to choose: `card_bg=slate` — the kit's own slate, as before the new card)
-	if "card_bg=slate" in OS.get_cmdline_user_args():
-		slate.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		slate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		var rock := Kit.tex("slate")
-		slate.draw.connect(func():
-			const S := 3.6               # tile px per point, as the window draws it (Kit.FRAMES.window)
-			slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE / S)
-			slate.draw_texture_rect(rock, Rect2(Vector2.ZERO, info.size * S), true)
-			slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE)
-			for i in 10:
-				slate.draw_rect(Rect2(0, i, info.size.x, 1), Color(0, 0, 0, 0.3 * (1.0 - i / 10.0))))
-	else:
-		var tile := Kit.tex("find/lining")
-		slate.draw.connect(func():
-			slate.draw_texture_rect(tile, Rect2(-slate.position, info.size), false))
+	slate.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	slate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var rock := Kit.tex("slate")
+	slate.draw.connect(func():
+		const S := 3.6               # tile px per point, as the window draws it (Kit.FRAMES.window)
+		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE / S)
+		slate.draw_texture_rect(rock, Rect2(Vector2.ZERO, info.size * S), true)
+		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE)
+		# the stone's shade fading down into the panel
+		for i in 10:
+			slate.draw_rect(Rect2(0, i, info.size.x, 1), Color(0, 0, 0, 0.3 * (1.0 - i / 10.0))))
 	info.add_child(slate)
 	info.resized.connect(slate.queue_redraw)
 	info.add_child(v)
@@ -815,7 +810,7 @@ static func draw_thin_close(b: Button) -> void:
 	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
 		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
 
-## The 36 pt rings (nothing behind the glyph) sit in 44 pt hit areas. The three glyphs share one strip.
+## The 36 pt cells (a bare glyph each) sit in 44 pt hit areas. The three glyphs share one strip.
 static func _find_disc(b: Button, index: int) -> void:
 	var tex := Kit.tex("find/controls")
 	var px := tex.get_height()
