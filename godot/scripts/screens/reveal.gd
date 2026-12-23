@@ -341,9 +341,22 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	info.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	var slate := Control.new()
 	slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tile := Kit.tex("find/lining")
-	slate.draw.connect(func():
-		slate.draw_texture_rect(tile, Rect2(-slate.position, info.size), false))
+	# (23.12, for the owner to choose: `card_bg=slate` — the kit's own slate, as before the new card)
+	if "card_bg=slate" in OS.get_cmdline_user_args():
+		slate.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		slate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var rock := Kit.tex("slate")
+		slate.draw.connect(func():
+			const S := 3.6               # tile px per point, as the window draws it (Kit.FRAMES.window)
+			slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE / S)
+			slate.draw_texture_rect(rock, Rect2(Vector2.ZERO, info.size * S), true)
+			slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE)
+			for i in 10:
+				slate.draw_rect(Rect2(0, i, info.size.x, 1), Color(0, 0, 0, 0.3 * (1.0 - i / 10.0))))
+	else:
+		var tile := Kit.tex("find/lining")
+		slate.draw.connect(func():
+			slate.draw_texture_rect(tile, Rect2(-slate.position, info.size), false))
 	info.add_child(slate)
 	info.resized.connect(slate.queue_redraw)
 	info.add_child(v)
@@ -416,12 +429,6 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	if s.get("mended", false): _stat(stats, "Condition", "Mended", UI.GOLD)
 	else: _stat(stats, "Condition", String(cond[1]), [Color("#8bdabb"), Kit.CREAM, Color("#f0b040"), Color("#ff8071")][clampi(cix, 0, 3)])
 	var vl := _stat(stats, "Value", UI.fmt(int(s.value)), UI.GOLD)
-	stats.draw.connect(func():
-		var line := Color("#d4c299")
-		for i in range(1, stats.get_child_count()):
-			var x := (stats.get_child(i) as Control).position.x - 4.0
-			stats.draw_polyline_colors(PackedVector2Array([Vector2(x, 0), Vector2(x, stats.size.y * 0.5), Vector2(x, stats.size.y)]),
-				PackedColorArray([Color(line, 0), Color(line, 0.38), Color(line, 0)]), 0.65, true))
 	v.add_child(stats)
 	# lightning in the stone does not keep to its frame (CardBolt): it leaps to the card's rim, a button, the price
 	view.built.connect(func(p: Node3D) -> void:
@@ -808,7 +815,7 @@ static func draw_thin_close(b: Button) -> void:
 	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
 		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
 
-## The 36 pt enamel discs sit in 44 pt hit areas. The three glyphs share one strip.
+## The 36 pt rings (nothing behind the glyph) sit in 44 pt hit areas. The three glyphs share one strip.
 static func _find_disc(b: Button, index: int) -> void:
 	var tex := Kit.tex("find/controls")
 	var px := tex.get_height()
@@ -905,8 +912,8 @@ static func _stat(box: HBoxContainer, k: String, val: String, col := UI.INK) -> 
 	box.add_child(c)
 	return out
 
-## A gene over its metal bar. Keep the original kit bar for the other screens (Home, Museum).
-## On a find its tiny facets are baked at 3x. GeneGlow runs 2.5 pt above the label's bottom.
+## A gene over its brass bar with notched tails (the kit's own, 23.12: the owner likes it better than facets).
+## GeneGlow runs 2.5 pt above the label's bottom.
 static func chip(t: String, rare := false, growth := false, on_find := false) -> Label:
 	var dim := Color("#b5bfca") if on_find else Kit.DIM
 	var l := Kit.label(t, 13, UI.body_bold, Kit.AMBER if rare else dim if growth else Kit.CREAM)
@@ -919,14 +926,13 @@ static func chip(t: String, rare := false, growth := false, on_find := false) ->
 	st.content_margin_bottom = 7
 	l.add_theme_stylebox_override("normal", st)
 	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tex := Kit.tex("find/underline" if on_find else "underline")
+	var tex := Kit.tex("underline")
 	var tint := Color.WHITE if rare else Color(0.4, 0.37, 0.33, 0.55) if growth else Color(0.85, 0.8, 0.74, 0.85)
-	if on_find:
-		tint = Color("#dcb571") if rare else Color("#74808d") if growth else Color("#bca984")
+	if on_find and growth and not rare: tint = Color(0.62, 0.6, 0.58, 0.75)   # (its word is lighter here too)
 	l.draw.connect(func():
 		const H := 6.0
 		var ts := tex.get_size()
-		var ep := 5.0 if on_find else 3.0
+		var ep := H * 4.0 / 8.0            # one end, its notched tail, in points
 		var e := ts.y * ep / H
 		var y := l.size.y - H + 0.5
 		var w := l.size.x

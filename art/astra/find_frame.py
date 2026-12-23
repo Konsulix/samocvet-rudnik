@@ -121,18 +121,6 @@ def lining():
     write("lining", ink + (l + grain)[..., None])
 
 
-def underline():
-    # Neutral facets pick up each gene's tint. The light in GeneGlow runs down y=3.
-    x, y = plane(64, 6)
-    y -= 3
-    dx = np.minimum(x, 64 - x) - 2
-    tip = edge((1 - abs(dx) / 2.1 - abs(y) / 1.3) * 1.1)
-    line = edge(.35 - abs(y)) * .72 * edge(dx)
-    facet = np.where(y < 0, np.where(dx < 0, 1, .92), np.where(dx < 0, .74, .55))
-    shade = 255 * (1 - tip * (1 - facet))
-    write("underline", np.stack([shade] * 3, axis=-1), np.maximum(line, tip))
-
-
 def divider():
     # The panel starts 5 pt below the top of the band. Its 22 pt inside radius
     # gives an outside radius of 27, tangent to the very edge of the case.
@@ -178,29 +166,28 @@ def heart(x, y):
 
 
 def controls():
-    # One strip, three 36 pt discs: close, favourite off, favourite on.
+    # One strip, three 36 pt rings: close, favourite off, favourite on.
     x, y = plane(36, 36)
     x, y = x - 18, y - 18
     d = 15.9 - np.hypot(x, y)
     key = -(.52 * x + .85 * y) / 16
     light = .34 + .14 * key + .29 * key**8 + .11 * bell(d, .26, .12)
-    bg = mix([29, 35, 42], [10, 14, 19], np.clip((y + 16) / 28, 0, 1))
-    base = mix(metal(light), bg, edge(d, .76))
+    ring = np.clip(edge(d) - edge(d, .76), 0, 1)
     t = np.minimum(4.5, (abs(x) + abs(y)) * .5)
     cross = .81 - np.hypot(abs(x) - t, abs(y) - t)
     h = heart(x, y)
     ivory = mix([255, 244, 216], [212, 196, 163], np.clip((y + 6) / 13, 0, 1))
     gold = metal(.78 + .13 * np.tanh(-y / 3) + .09 * bell(x + y * .65, -3, 1.9))
-    icons = [mix(base, ivory, edge(cross)), mix(base, ivory, edge(.75 - abs(h))),
-             mix(base, gold, edge(h, -.58))]
-    write("controls", np.hstack(icons), np.tile(edge(d), (1, 3)))
+    # (23.12, the owner: nothing behind the glyphs, only the thin ring; the stone shows through)
+    marks = [(ivory, edge(cross)), (ivory, edge(.75 - abs(h))), (gold, edge(h, -.58))]
+    write("controls", np.hstack([mix(metal(light), col, a) for col, a in marks]),
+          np.hstack([np.maximum(ring, a) for _, a in marks]))
 
 
 if __name__ == "__main__":
     DEST.mkdir(exist_ok=True)
     frame()
     lining()
-    underline()
     divider()
     controls()
     button("gold", [80, 57, 34], [46, 31, 23])
