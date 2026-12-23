@@ -296,7 +296,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	name_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	name_l.add_theme_constant_override("shadow_offset_y", 1)
 	head.add_child(TitleStrip.wrap(name_l))
-	var hue := Data.rarity_color(int(s.tier)).lightened(0.15)
+	# (23.12: close under the name, as its underline)
+	head.add_theme_constant_override("separation", -5)
+	var hue := Data.rarity_color(int(s.tier)).lightened(0.2)
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
 	rule.custom_minimum_size = Vector2(52, 8)
@@ -304,7 +306,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.draw.connect(func():
 		rule.draw_polyline_colors(PackedVector2Array([Vector2(0, 4), Vector2(12, 4), Vector2(52, 4)]),
-			PackedColorArray([hue, hue, Color(hue, 0)]), 1.0, true))
+			PackedColorArray([hue, hue, Color(hue, 0)]), 1.6, true))
 	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)
 	view.add_child(head)
