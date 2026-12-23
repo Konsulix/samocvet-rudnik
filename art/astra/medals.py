@@ -81,6 +81,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Scale and vertical offset (pixels) on the banner and under the atlas rubies.
 BOSSES = {
     "poloz": ((1.17, 0), (1.065, 13)),
+    "mistress": ((1.15, 0), (1.035, 14)),
 }
 
 
@@ -120,6 +121,10 @@ def relief(name, board, x, y, stone):
     if name == "poloz":
         eye = bell(u, -32, 6.5) * bell(v, -85, 4)
         art = mix(art, rgb * [1.06, 1.32, 1.18], eye)
+    elif name == "mistress":
+        # Malachite, emerald inlays and the lizard's eye.
+        green = smooth((g-r+1)/10) * smooth((g-b+2)/14)
+        art = mix(art, rgb * [.92, 1.18, 1.26] + [1, 4, 6], green)
     # Stop inside the old ring. Fade out the old contact shadow, masking the
     # four stud heads independently so a relief can reach into the diagonals.
     radius = np.hypot(u, v)
