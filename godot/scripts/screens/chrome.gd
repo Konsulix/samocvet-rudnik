@@ -217,13 +217,26 @@ static func _new_dot(f: float) -> Control:
 	tw.tween_property(d, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
 	return d
 
-## a capsule's number sits between these insets (points): clear of the icon on the left, of the rivet on the right
+## a capsule's slate shows between these insets (points): the icon on the left, the rim on the right
 const CAP_L := 30.0
-const CAP_R := 5.0
+const CAP_R := 3.0
 
 ## where along a capsule `w` points wide the middle of its slate is (the name plate's chains hang from there)
 static func capsule_mid(w: float) -> float:
 	return (CAP_L + w - CAP_R) / 2
+
+## where a resource's icon really ends in its 30 pt box: they are not equally wide
+static var _edges := {}
+static func _icon_edge(kind: String) -> float:
+	var n := Kit.res_name(kind)
+	if not _edges.has(n):
+		var t := Kit.tex("icons/" + n)
+		var im := t.get_image()
+		if im.is_compressed(): im.decompress()
+		var used := im.get_used_rect()
+		var k := 30.0 / maxf(t.get_width(), t.get_height())
+		_edges[n] = 15.0 + (used.end.x - t.get_width() / 2.0) * k
+	return _edges[n]
 
 ## one resource (or the lives): a long brass-rimmed capsule, its icon sitting over the left end, the number
 static func capsule(kind: String, text: String) -> Control:
@@ -245,7 +258,7 @@ static func capsule(kind: String, text: String) -> Control:
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	# centred on the slate that shows: from the icon's edge to the right rim (24.12, the user: centred on the whole capsule, a long
 	# number clung to the icon with room to spare on its right)
-	l.offset_left = CAP_L
+	l.offset_left = _icon_edge(kind) + 2.0      # (and a touch to the right: the capsule's round end draws the eye there)
 	l.offset_right = -CAP_R
 	l.clip_text = true
 	w.add_child(l)
