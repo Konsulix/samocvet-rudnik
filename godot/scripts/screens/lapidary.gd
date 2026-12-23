@@ -494,6 +494,9 @@ func _ready() -> void:
 	_case_mat.shader = load("res://shaders/lap_case.gdshader")
 	_case_mat.set_shader_parameter("ledger", _ledger)
 	_case_mat.set_shader_parameter("points", _drawer.size)
+	_case_mat.set_shader_parameter("rim", Kit.tex("window_gold"))
+	_case_mat.set_shader_parameter("rim_s", float(Kit.FRAMES.window[4]))
+	_case_mat.set_shader_parameter("rim_m", float(Kit.FRAMES.window[0]))
 	_drawer.material = _case_mat
 	_drawer.position.y = vs.y - TRAY_OPEN
 	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2358,6 +2361,14 @@ func _bare_button() -> Button:
 	return b
 
 func _action(caption: String, on_press: Callable) -> Button:
+	if not _ledger:
+		# (23.12, the user) the kit's own: green, the one thing to do here
+		var kb := Kit.button(caption, "btn_green", 18)
+		kb.size = Vector2(214, 49)
+		kb.position = Vector2((_vs().x - 214) * 0.5, _vs().y - 82)
+		kb.pressed.connect(on_press)
+		_root.add_child(kb)
+		return kb
 	var b := _bare_button()
 	b.size = Vector2(214,49)
 	b.position = Vector2((_vs().x-b.size.x)*0.5,_vs().y-82)

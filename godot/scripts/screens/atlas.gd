@@ -824,14 +824,13 @@ static func release() -> void:
 class SlateBg extends Control:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# one big slate picture over the whole screen (GPT, art/ui_kit/gen_slate_big.sh; drawn dark at once, no filtering):
-		# the 200 px tile repeated every 55 pt read as rows of stripes
+		# one big picture over the whole screen: the dark button's own stone, coarser (art/astra/find_frame.py, 23.12, the user:
+		# instead of the drawn bluish slate)
 		var pic := TextureRect.new()
-		pic.texture = load("res://assets/ui/kit/slate_big.png")
+		pic.texture = load("res://assets/ui/kit/stone_big.png")
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		pic.modulate = Color(0.8, 0.78, 0.76)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.show_behind_parent = true
 		add_child(pic)

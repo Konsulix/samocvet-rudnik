@@ -6,6 +6,9 @@ render_mode unshaded;
 uniform bool ledger;
 uniform float arch = 0.;
 uniform vec2 points;
+uniform sampler2D rim : filter_linear;      // the windows' own frame: the case wears its metal (23.12)
+uniform float rim_s = 3.6;                  // its picture, px a point
+uniform float rim_m = 86.0;                 // its corners, px
 
 float grain(vec2 p) {
 	vec3 q = fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
@@ -37,15 +40,20 @@ void fragment() {
 		float radius = points.x*0.572;
 		float dist = length(vec2(p.x-points.x*0.5,p.y-radius));
 		y = mix(y,radius-dist,arch*(1.-smoothstep(radius*.7,radius,p.y)));
-		opacity = smoothstep(-1.,0.,y);
+		// the top corners round, as every window's; they open into the arch
+		float r = 24.0;
+		vec2 q = vec2(side, y);
+		float bevel = q.x < r && q.y < r ? r - length(r - q) : min(q.x, q.y);
+		opacity = smoothstep(-.4,.4,bevel);
 		vec3 teal = vec3(.018,.056,.075)+vec3(.022,.115,.106)*light;
 		teal += marbling*vec3(.08,.14,.16) + fleck*.038 + weave.x*weave.y*.009;
 		teal *= (1.-.44*exp(-side*0.05))*(1.-.42*exp(-abs(y-5.)*.14));
-		float bevel = min(y,side);
-		vec3 brass = mix(vec3(.39,.20,.09),vec3(1.,.85,.54),.5+.5*cos(0.036*p.x+0.045*p.y));
-		if (bevel<7.) teal = brass*(.37+.49*exp(-abs(bevel-2.)*.62)+fleck*.06);
-		if (abs(bevel-2.0)<.6 || abs(bevel-6.)<.47) teal = brass;
-		if (abs(bevel-11.)<.43) teal = brass*.78;
+		if (bevel < 13.0) {
+			vec2 ts = vec2(textureSize(rim, 0));
+			vec2 along = mix(vec2(rim_m), ts - rim_m, clamp(p / points, 0.0, 1.0));
+			vec4 metal = textureLod(rim, (y < side ? vec2(along.x, max(bevel, .3) * rim_s) : vec2(max(bevel, .3) * rim_s, along.y)) / ts, 0.0);
+			teal = mix(teal, metal.rgb, metal.a);
+		}
 		ink = teal;
 	}
 	COLOR = vec4(ink,opacity);

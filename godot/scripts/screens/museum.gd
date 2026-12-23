@@ -349,8 +349,12 @@ func _tile(g: Array, w: float) -> Control:
 		bd.position = Vector2(w - lift - 29, 5)
 		b.add_child(bd)
 	elif cut_ok(s0):
-		var cm := Kit.label("✦", 12, UI.body_bold, Kit.AMBER)
-		cm.position = Vector2(w - lift - 20, 6)
+		# a cut stone: a little brilliant of the heart's gold (23.12; it was a letter's star)
+		var cm := Control.new()
+		cm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cm.position = Vector2(w - lift - 21, 7)
+		cm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		cm.draw.connect(func(): cm.draw_texture_rect(Kit.tex("gem"), Rect2(-4, -4, 22, 22), false))
 		b.add_child(cm)
 	if bool(s0.get("fav", false)) and not hunted:
 		# its card's heart, small, in the corner (left of a cut stone's star)

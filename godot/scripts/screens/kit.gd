@@ -182,7 +182,7 @@ static func label(text: String, size := 16, font: Font = null, col := CREAM) -> 
 ## flickering (KitLantern); `on` is a plain Control (not a container) holding the frame at its origin
 static func lantern(on: Control, height := 60.0) -> void:
 	var l := KitLantern.new(height)
-	l.hook = Vector2(40, 6)     # the hook, on the frame's top rim just past the corner plate
+	l.hook = Vector2(40, 4)     # the hook, on the frame's top rim just past the corner plate
 	l.position = l.hook
 	# in an open card's holder: it follows the card's own opening (Ov.card fades and grows it)
 	for c in on.get_children():
@@ -209,19 +209,6 @@ static func bar(c: CanvasItem, at: Rect2) -> void:
 	c.draw_texture_rect_region(t, Rect2(at.position, Vector2(ep, at.size.y)), Rect2(0, 0, e, ts.y))
 	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(ep, 0), Vector2(at.size.x - ep * 2, at.size.y)), Rect2(e, 0, ts.x - e * 2, ts.y))
 	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(at.size.x - ep, 0), Vector2(ep, at.size.y)), Rect2(ts.x - e, 0, e, ts.y))
-
-## a chain from a to b in the frames' gold (the name plate's, the lantern's): links in turn face-on and edge-on
-static func chain(ci: CanvasItem, a: Vector2, b: Vector2, link := 5.0) -> void:
-	var t := tex("chain")
-	var d := b - a
-	var n := maxi(1, int(d.length() / link))
-	ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	# (edge-on links first: the face-on ones hold them)
-	for face: int in [1, 0]:
-		for i in range(face, n, 2):
-			ci.draw_set_transform(a + d * (i + 0.5) / n, d.angle() - PI / 2)
-			ci.draw_texture_rect_region(t, Rect2(-4, -5, 8, 10), Rect2(48 * face, 0, 48, 60))
-	ci.draw_set_transform(Vector2.ZERO)
 
 ## a screen's name (the mine's, the museum's…) on a slate plate in its brass frame, in the titles' font (Nunito Sans Black) set in spaced capitals
 static func title_plate(n: String) -> Control:
@@ -254,8 +241,7 @@ static func hanging(p: Control, bar: Control) -> Control:
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	# the chains: fixed at the hooks, their lower ends following the plate as it sways (drawn behind it)
-	var ch := Control.new()
-	ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ch := KitMetal.Taut.new()
 	slot.add_child(ch)
 	var sw := Control.new()     # the swinging part: the plate (a plain Control, so nothing resets it)
 	sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -285,6 +271,7 @@ static func hanging(p: Control, bar: Control) -> Control:
 	bar.resized.connect(func(): fit.call_deferred())
 	# the bar over the chains: they come out from behind the capsules
 	bar.z_index = 1
+	var pull := [Callable()]
 	# the plate's middle under the middle between the chains (the slot itself is centred on the screen)
 	var place := func():
 		if hooks.size() == 2 and slot.is_inside_tree():
@@ -292,10 +279,10 @@ static func hanging(p: Control, bar: Control) -> Control:
 			sw.position.x = (float(e[0]) + float(e[1])) / 2 - sw.size.x / 2
 			# pulled up close under the capsules: two links of chain show between them and the plate
 			sw.position.y = float(e[2]) + 5.0 + LINKS_SHOWN * 5.0 - 2.0
-		ch.queue_redraw()
+		pull[0].call()
 	slot.item_rect_changed.connect(func(): place.call_deferred())
 	fit.call()
-	ch.draw.connect(func():
+	pull[0] = func():
 		# in the slot's space: the hooks stay put, the ends on the plate go where its sway takes them
 		var xs: Array = [sw.position.x + INSET, sw.position.x + sw.size.x - INSET]
 		var top := sw.position.y - 30.0
@@ -308,11 +295,10 @@ static func hanging(p: Control, bar: Control) -> Control:
 		var xf := sw.get_transform()
 		# down to the plate's own ends (it is narrower than the hooks are apart)
 		var at: Array = [INSET * NARROW, sw.size.x - INSET * NARROW]
-		for i in 2:
-			chain(ch, Vector2(float(xs[i]), top), xf * Vector2(float(at[i]), 5)))
+		ch.pull([[Vector2(float(xs[0]), top), xf * Vector2(float(at[0]), 5)], [Vector2(float(xs[1]), top), xf * Vector2(float(at[1]), 5)]])
 	var swing := func(r: float):
 		sw.rotation = r
-		ch.queue_redraw()
+		pull[0].call()
 	var tw := sw.create_tween().set_loops()
 	tw.tween_method(swing, -0.012, 0.012, 2.2).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(swing, 0.012, -0.012, 2.2).set_trans(Tween.TRANS_SINE)

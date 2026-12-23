@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xd05cqv2hr0p"
-path="res://.godot/imported/chain.png-0f2fcf4e91cd48b6c095dfd54d27fd9b.ctex"
+uid="uid://b75pchn1cbcjp"
+path="res://.godot/imported/stone_big.png-43605ce877cfe64d2ff90f0774de0b42.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/chain.png"
-dest_files=["res://.godot/imported/chain.png-0f2fcf4e91cd48b6c095dfd54d27fd9b.ctex"]
+source_file="res://assets/ui/kit/stone_big.png"
+dest_files=["res://.godot/imported/stone_big.png-43605ce877cfe64d2ff90f0774de0b42.ctex"]
 
 [params]
 

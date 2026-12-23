@@ -315,42 +315,53 @@ def glyphs():
         Image.fromarray(np.clip(rgba + .5, 0, 255).astype("uint8")).save(DEST / "icons" / (name + ".png"), optimize=True)
 
 
-def chain():
-    # Two links of the chains, face-on and edge-on: round wire in the interface's gold, 8 x 10 pt cells, 6 px a point.
-    q = 6
-    yy, xx = np.indices((10 * q, 8 * q), dtype=float)
-    x, y = (xx + .5) / q - 4, (yy + .5) / q - 5
-    cells = []
-    for half, r in [(1.75, .72), (0, .8)]:   # the wire's middle line: a stadium half a wide; its radius
-        run = 2.55 - half
-        v = y - np.clip(y, -run, run)
-        along = np.hypot(x, v)
-        off = along - half
-        sx, sy = x / np.maximum(along, 1e-3) * off / r, v / np.maximum(along, 1e-3) * off / r
-        key = -.55 * sx - .83 * sy
-        top = np.sqrt(np.clip(1 - (off / r) ** 2, 0, 1))
-        rgb = ramp(np.clip(.2 + .36 * top + .42 * np.clip(key, -.5, 1) + .2 * bell(key, .55, .2), 0, 1.17), "calm")
-        body = np.clip((r - abs(off)) * q + .5, 0, 1)
-        halo = .8 * np.clip((r + .55 - abs(off)) * q * .6 + .5, 0, 1)
-        cells.append(np.dstack((mix([12, 9, 7], rgb, body), 255 * np.maximum(body, halo))))
-    Image.fromarray(np.clip(np.hstack(cells) + .5, 0, 255).astype("uint8")).save(DEST / "chain.png", optimize=True)
+def gem():
+    # A cut stone's sign on its tile, beside the heart and of its gold: a brilliant from the side, its facets set apart by
+    # light and thin dark seams. The heart's cell and size.
+    k = 1.32
+    x, y = plane(36, 36)
+    x, y = (x - 18) / k, (y - 18) / k
+    girdle, table = -1.9, -5.0
+    crown = [(-6.7, girdle), (-3.6, table), (3.6, table), (6.7, girdle)]
+    faces = [([crown[0], crown[1], (-2.6, girdle)], .84), ([crown[1], (0, table), (-2.6, girdle)], 1.0),
+             ([(0, table), (2.6, girdle), (-2.6, girdle)], .9), ([(0, table), crown[2], (2.6, girdle)], .8),
+             ([crown[2], crown[3], (2.6, girdle)], .7), ([crown[0], (-2.6, girdle), (0, 6)], .92),
+             ([(-2.6, girdle), (2.6, girdle), (0, 6)], .78), ([(2.6, girdle), crown[3], (0, 6)], .62)]
+    rgb, cover, seam = np.zeros((*x.shape, 3)), np.full(x.shape, -99.), np.full(x.shape, 99.)
+    for pts, light in faces:
+        d = np.full(x.shape, 99.)
+        for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+            u, v = bx - ax, by - ay
+            d = np.minimum(d, (u * (y - ay) - v * (x - ax)) / np.hypot(u, v))
+        if d.max() < 0 or d.max() > 98:
+            continue
+        rgb = np.where((d > cover)[..., None], ramp(np.clip(light + .05 * -y / 6, 0, 1.17), "gold"), rgb)
+        seam = np.where(d > cover, d, seam)
+        cover = np.maximum(cover, d)
+    whole = np.full(x.shape, 99.)
+    for (ax, ay), (bx, by) in zip(crown + [(0, 6)], crown[1:] + [(0, 6), crown[0]]):
+        u, v = bx - ax, by - ay
+        whole = np.minimum(whole, (u * (y - ay) - v * (x - ax)) / np.hypot(u, v))
+    inner = np.where(whole > .5, np.clip((.24 - seam) * k * P + .5, 0, 1), 0)
+    write("gem", mix(rgb, [104, 76, 40], .8 * inner), edge((whole + .1) * k))
 
 
-def lantern():
-    # The drawn lantern (art/ui_kit/lantern_drawn.png) with its orange brass turned into the interface's gold; the
-    # glass, the flame and the light they throw stay as drawn, the rope goes to plain hemp.
-    src = Path(__file__).resolve().parents[1] / "ui_kit" / "lantern_drawn.png"
-    im = np.array(Image.open(src).convert("RGBA"), float)
-    rgb = im[..., :3]
-    light = np.max(rgb, axis=2) / 255 * .55 + rgb @ [.3, .59, .11] / 255 * .45
-    brass = ramp(np.clip(light, 0, 1.17), "calm") * [1.03, .96, .83]
-    y, x = np.indices(light.shape)
-    glass = np.clip((1 - np.hypot((x - 135) / 52, (y - 184) / 56)) * 6, 0, 1)
-    rope = np.clip((76 - x) / 6, 0, 1)
-    hemp = np.stack([np.interp(light, [0, .3, .6, 1], c) for c in ([12, 74, 142, 205], [9, 58, 116, 178], [8, 42, 86, 138])], -1)
-    out = mix(mix(brass, hemp, rope), rgb, glass)
-    im[..., :3] = out
-    Image.fromarray(np.clip(im + .5, 0, 255).astype("uint8")).save(DEST / "icons" / "lantern.png", optimize=True)
+def ground():
+    # The screens' background (inventory, atlas, mines): the dark button's own stone, 2.6 times as coarse, low and even.
+    p, k, con = 3, 2.6, .62
+    yy, xx = np.mgrid[0:844 * p, 0:390 * p]
+    x, y = (xx + .5) / p / k, (yy + .5) / p / k
+    rng = np.random.default_rng(31)
+    u = x + .56 * y
+    v = y + .24 * x + 1.4 * noise(rng, x, y, 7) + .36 * noise(rng, x, y, 1.5)
+    bed, grain, chips = noise(rng, u, v * 1.9, 17), noise(rng, u, v * 1.5, 4), noise(rng, x, y, .83)
+    vein = bed + .26 * grain + .068 * chips
+    relief = 5 * bed + 4 * grain + 4.2 * chips + 4 * rng.normal(size=x.shape)
+    relief += 19 * bell(vein, .4, .044) - 16 * bell(vein, .32, .068) + 12 * bell(vein, .59, .037)
+    relief += 32 * bell(vein, .74, .034) * np.clip(grain, 0, 1)
+    broad = 1 + .16 * noise(rng, x * k, y * k, 120)
+    im = np.array([31.7, 31.3, 31.7]) * broad[..., None] + (relief * con)[..., None]
+    Image.fromarray(np.clip(im, 0, 255).astype("uint8")).save(DEST / "stone_big.png", optimize=True)
 
 
 if __name__ == "__main__":
@@ -383,5 +394,6 @@ if __name__ == "__main__":
     NOW = "calm_dim"
     fitting("tab", 287, 277, 3.4, 10, 3.0, "slate")
     glyphs()
-    chain()
-    lantern()
+    ground()
+    NOW = "gold"
+    gem()
