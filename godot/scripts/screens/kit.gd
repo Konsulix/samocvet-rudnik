@@ -24,8 +24,8 @@ const FIT_H := ["capsule", "bar", "bar_bed", "bar_fill"]
 const PIN := {}
 ## panels drawn as a hollow frame over a tiled slate (art/ui_kit/slate_fill.py, hollow_frame.py; the tile —
 ## slate_tile.py): frame -> [frame picture, tile, how far in the tile starts (picture px)]. Their own slate middle,
-## repeated to fit, showed its joins as stripes (playtest 31.10)
-const FILLS := {window = ["window_gold", "slate", 13.0, 59.0], card = ["card", "slate", 8.0, 26.0], title = ["title", "slate", 7.0, 20.0]}
+## repeated to fit, showed its joins as stripes (playtest 31.10). The windows: on the screens' own stone (24.12, the user)
+const FILLS := {window = ["window_gold", "stone_big", 13.0, 59.0], card = ["card", "slate", 8.0, 26.0], title = ["title", "slate", 7.0, 20.0]}
 ## frames whose middle is seamless (art/ui_kit/seam_mid.py) and repeats along these axes instead of stretching
 const TILE := {}
 const CREAM := Color("#f3e6c8")       # text on slate
