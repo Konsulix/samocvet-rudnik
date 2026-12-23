@@ -288,19 +288,25 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	view.add_child(shade)
 	var head := VBoxContainer.new()
 	head.position = Vector2(20, 15)
-	head.add_theme_constant_override("separation", 2)
+	head.add_theme_constant_override("separation", 0)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var name_l := Kit.label(String(s.get("name_as", Stones.name_of(s))), 26, UI.body_bold, Color("#f6eddb"))
 	_name_l = name_l
 	name_l.add_theme_constant_override("outline_size", 0)
 	name_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	name_l.add_theme_constant_override("shadow_offset_y", 2)
+	name_l.add_theme_constant_override("shadow_offset_y", 1)
 	head.add_child(TitleStrip.wrap(name_l))
+	# A small cut stone at the end of a hairline carries the rarity colour.
+	var hue := Data.rarity_color(int(s.tier)).lightened(0.15)
 	var rule := ColorRect.new()
-	rule.color = Data.rarity_color(int(s.tier)).lightened(0.15)
-	rule.custom_minimum_size = Vector2(28, 1.5)
+	rule.color = Color.TRANSPARENT
+	rule.custom_minimum_size = Vector2(64, 8)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.draw.connect(func():
+		rule.draw_polyline_colors(PackedVector2Array([Vector2(12, 4), Vector2(24, 4), Vector2(64, 4)]),
+			PackedColorArray([hue.lightened(0.4), hue, Color(hue, 0)]), 1.0, true)
+		_gem(rule, Vector2(5, 4), 5, 3.5, hue))
 	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)
 	view.add_child(head)
@@ -311,14 +317,14 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	if on_close.is_valid():
 		var x := thin_close(true)
 		x.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		x.position = Vector2(-48, 14)
+		x.position = Vector2(-52, 9)
 		x.pressed.connect(on_close)
 		view.add_child(x)
 		# (21.12) a favourite: a heart in the ✕'s look, left of it; filled in the ✕'s rim colour (not red — the find
 		# keeps the eye). A favourite is never offered in "Sell duplicates", and selling it asks twice
 		var fav := thin_heart(s)
 		fav.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		fav.position = Vector2(-90, 14)
+		fav.position = Vector2(-96, 9)
 		view.add_child(fav)
 	# Midnight-blue lining under the figures. Leave both shoulders square, flush to the bezel.
 	var info := PanelContainer.new()
@@ -394,6 +400,12 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	if s.get("mended", false): _stat(stats, "Condition", "Mended", UI.GOLD)
 	else: _stat(stats, "Condition", String(cond[1]), [Color("#8bdabb"), Kit.CREAM, Color("#f0b040"), Color("#ff8071")][clampi(cix, 0, 3)])
 	var vl := _stat(stats, "Value", UI.fmt(int(s.value)), UI.GOLD)
+	stats.draw.connect(func():
+		var line := Color("#d4c299")
+		for i in [1, 2]:
+			var x := (stats.get_child(i) as Control).position.x - 4.0
+			stats.draw_polyline_colors(PackedVector2Array([Vector2(x, 0), Vector2(x, stats.size.y * 0.5), Vector2(x, stats.size.y)]),
+				PackedColorArray([Color(line, 0), Color(line, 0.38), Color(line, 0)]), 0.65, true))
 	v.add_child(stats)
 	# lightning in the stone does not keep to its frame (CardBolt): it leaps to the card's rim, a button, the price
 	view.built.connect(func(p: Node3D) -> void:
@@ -710,7 +722,10 @@ static func _gem(ci: CanvasItem, c: Vector2, w: float, h: float, col: Color) -> 
 	var p := PackedVector2Array([c + Vector2(-w, 0), c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h)])
 	var faces := [col.lightened(0.5), col, col.darkened(0.5), col.darkened(0.2)]
 	for i in 4:
-		ci.draw_colored_polygon(PackedVector2Array([p[i], p[(i + 1) % 4], c]), faces[i])
+		ci.draw_primitive(PackedVector2Array([p[i], p[(i + 1) % 4], c]), PackedColorArray([faces[i]]), PackedVector2Array())
+	if h > 2.0:
+		p.append(p[0])
+		ci.draw_polyline(p, Color(col.lightened(0.32), 0.8), 0.45, true)
 
 static func _info_rim(card: Control, info: Control) -> Control:
 	var rim := Control.new()
@@ -718,12 +733,13 @@ static func _info_rim(card: Control, info: Control) -> Control:
 	rim.draw.connect(func():
 		var ig: Rect2 = rim.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 		var c := Vector2(ig.get_center().x, ig.position.y)
-		for side in [-1, 1]:
-			var end := c + Vector2(side * ig.size.x / 2.0, 0)
-			var start := c + Vector2(side * 9.0, 0)
-			rim.draw_line(start, end, Color("#967548"), 0.8, true)
-			rim.draw_line(start, c.lerp(end, 0.36), Color("#e2c489"), 0.65, true)
-		_gem(rim, c, 6.5, 3.8, Kit.AMBER))
+		var light := PackedColorArray([Color("#f5d69c"), Color("#cfa860"), Color("#876639"), Color("#4b3b2b")])
+		for side in [-1.0, 1.0]:
+			var d := Vector2(side, 0)
+			var end := c + d * ig.size.x / 2.0
+			rim.draw_polyline_colors(PackedVector2Array([c + d * 10, c + d * 32, c.lerp(end, 0.6), end]), light, 0.85, true)
+		_gem(rim, c, 8, 4.5, Kit.AMBER)
+		_gem(rim, c, 5.3, 2.7, Color("#28313b")))
 	info.item_rect_changed.connect(rim.queue_redraw)
 	card.resized.connect(rim.queue_redraw)
 	return rim
@@ -737,6 +753,9 @@ static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
 	b.tile = false
 	b.modulate = tint
 	b.set_content_margin_all(pad)
+	if kind != "frame":
+		b.content_margin_top -= 1
+		b.content_margin_bottom += 1
 	return b
 
 static func find_button(text: String, kind: String, font_size := 17) -> Button:
@@ -764,15 +783,17 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 ## a quiet ✕ over the stone: a thin ring on a faint dark disc, a thin cross
 static func thin_close(on_find := false) -> Button:
 	var b := Button.new()
-	b.size = Vector2(34, 34)
-	b.custom_minimum_size = Vector2(34, 34)
+	b.size = Vector2(44, 44) if on_find else Vector2(34, 34)
+	b.custom_minimum_size = b.size
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.draw.connect(func():
 		if on_find:
 			_find_disc(b)
-			for d in [Vector2(5, 5), Vector2(5, -5)]:
+			for d in [Vector2(4.5, 4.5), Vector2(4.5, -4.5)]:
 				b.draw_line(b.size * 0.5 - d, b.size * 0.5 + d, Kit.CREAM, 1.5, true)
+				for pt in [b.size * 0.5 - d, b.size * 0.5 + d]:
+					b.draw_circle(pt, 0.75, Kit.CREAM, true, -1.0, true)
 		else: draw_thin_close(b))
 	b.set_meta("thin_close", true)   # (CardDeathless: it falls with the rest, a copy drawn the same way)
 	b.pressed.connect(func():
@@ -793,8 +814,8 @@ static func draw_thin_close(b: Button) -> void:
 static func _find_disc(b: Button) -> void:
 	var c := b.size * 0.5
 	b.draw_circle(c, 15.5, Color("#293039") if b.button_pressed else Color("#10151bd9"), true, -1.0, true)
-	b.draw_arc(c, 15.5, 0, TAU, 64, Color(Kit.AMBER, 0.6), 0.75, true)
-	b.draw_arc(c, 15.5, PI, 1.64 * PI, 24, Color(Kit.CREAM, 0.6), 0.75, true)
+	b.draw_arc(c, 15.5, 0, TAU, 64, Color(Kit.AMBER, 0.48), 0.75, true)
+	b.draw_arc(c, 15.5, PI, 1.64 * PI, 24, Color(Kit.CREAM, 0.44), 0.75, true)
 
 ## the classic heart curve, point down, 32 k across
 static func heart(c: Vector2, k: float) -> PackedVector2Array:
@@ -807,17 +828,28 @@ static func heart(c: Vector2, k: float) -> PackedVector2Array:
 ## the favourite heart beside the ✕: same circle and rim, a heart outline; on, the heart is filled in the rim colour
 static func thin_heart(s: Dictionary) -> Button:
 	var b := Button.new()
-	b.size = Vector2(34, 34)
-	b.custom_minimum_size = Vector2(34, 34)
+	b.size = Vector2(44, 44)
+	b.custom_minimum_size = b.size
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.draw.connect(func():
 		var c := b.size / 2
 		var k := 0.75 if b.button_pressed else 1.0
 		_find_disc(b)
-		var pts := heart(c + Vector2(0, 0.6), 0.41)
+		var pts := PackedVector2Array()
+		for side in [-1, 1]:
+			var top := Vector2(0, -3.2)
+			var outer := Vector2(side * 6.7, -1.7)
+			var bottom := Vector2(0, 6.0)
+			for i in 24:
+				var f := (i if side < 0 else 24 - i) / 12.0
+				if f < 1:
+					pts.append(c + top.bezier_interpolate(Vector2(2.4 * side, -7.2), Vector2(6.7 * side, -5.8), outer, f))
+				else:
+					pts.append(c + outer.bezier_interpolate(Vector2(6.7 * side, 1.5), Vector2(2 * side, 4.5), bottom, f - 1))
 		if bool(s.get("fav", false)):
 			b.draw_colored_polygon(pts, Color(Kit.AMBER, k))
+		pts.append(pts[0])
 		b.draw_polyline(pts, Color(Kit.CREAM, 0.9 * k), 1.4, true))
 	b.pressed.connect(func():
 		s.fav = not bool(s.get("fav", false))

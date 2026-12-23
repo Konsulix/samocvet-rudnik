@@ -78,21 +78,29 @@ def frame():
 def button(name, high, low):
     w, h = 148, 48
     x, y = plane(w, h)
-    d, nx, ny = contour(x - .5, y - .5, w - 1, h - 3, 11)
+    d, nx, ny = contour(x - .7, y - .7, w - 1.4, h - 3.4, 11)
     key = -.46 * nx - .89 * ny
     u, v = x / w, y / h
     ref = u + .19 * v
-    gloss = .2 * bell(ref, .24, .16) + .21 * bell(ref, .92, .09)
-    light = (.44 + .18 * key + gloss + .18 * bell(abs(key), 1, .07)
-             + .19 * bell(d, .45, .22) - .27 * bell(d, 1.26, .3))
-    rim = mix([8, 8, 10], metal(light), edge(d, .17))
+    gloss = .26 * bell(ref, .24, .16) + .24 * bell(ref, .92, .09)
+    # A thin turned bezel. Warm reflection at the foot of the plate.
+    light = (.35 + .12 * key + gloss + .13 * bell(abs(key), 1, .07)
+             + .26 * bell(d, .54, .24) - .25 * bell(d, 1.39, .3)
+             + .25 * bell(ref, .28, .035) + .16 * bell(ref, .88, .019))
+    rim = mix([8, 8, 10], metal(light), edge(d, .1))
     face = mix(high, low, np.minimum(v * 1.04, 1))
     rng = np.random.default_rng(47)
-    l = 17 * gloss + 9 * bell(ref, .3, .32) - 7
-    l += (12 + 16 * key) * bell(d, 2.35, .59) - 20 * bell(d, 1.33, .47)
-    l += 2.2 * rng.normal(size=d.shape) + .85 * np.sin(y * 4.2 + np.sin(x / 8))
-    rgb = mix(rim, face + l[..., None], edge(d, 1.3))
-    write(name, rgb, np.maximum(edge(d, -.4), .78 * edge(d - 1.8 * ny, -.32)))
+    l = 20 * gloss + 8 * bell(ref, .3, .32) - 6
+    l += (12 + 20 * key) * bell(d, 2.55, .81) - 22 * bell(d, 1.36, .51)
+    l += 7 * bell(v, .17, .13) - 6 * bell(v, .88, .17)
+    l += 2.1 * rng.normal(size=d.shape) + .85 * np.sin(y * 4.2 + np.sin(x / 8))
+    # An incised line just inside the enamel, flashing only on the turns.
+    l += (12 + 25 * key**6) * bell(d, 4.37, .25) - 13 * bell(d, 4.02, .25)
+    wall = np.clip(.12 - .12 * ny + .22 * bell(ref, .86, .16), .07, .42)
+    rgb = mix(metal(wall), rim, edge(d, -.12))
+    rgb = mix(rgb, face + l[..., None], edge(d, 1.42))
+    rgb = mix([5, 6, 8], rgb, edge(d + np.maximum(ny, 0), -.27))
+    write(name, rgb, np.maximum(edge(d, -.36), .89 * edge(d + 1.8 * ny, -.3)))
 
 
 def lining():
@@ -113,7 +121,7 @@ if __name__ == "__main__":
     DEST.mkdir(exist_ok=True)
     frame()
     lining()
-    button("gold", [90, 62, 35], [45, 28, 18])
-    button("green", [30, 104, 87], [12, 52, 48])
+    button("gold", [80, 57, 34], [46, 31, 23])
+    button("green", [25, 99, 83], [11, 55, 48])
     button("dark", [55, 66, 81], [21, 28, 39])
     button("ruby", [120, 45, 56], [63, 17, 30])
