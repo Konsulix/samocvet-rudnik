@@ -23,6 +23,7 @@ var pin := 0.0
 ## size, so a tall card does not stretch the stone into streaks; it starts `fill_inset` picture px in from the edge
 var fill: Texture2D
 var fill_inset := 24.0
+var fill_r := 0.0             # the tile's own corners, picture px: round, under the round frame (23.12)
 
 func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	if tex == null:
@@ -31,8 +32,19 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	if fill:
 		rs.canvas_item_add_set_transform(to_canvas_item, Transform2D(0.0, Vector2.ONE / s, 0.0, rect.position))
 		var inner := Rect2(Vector2(fill_inset, fill_inset), rect.size * s - Vector2(fill_inset, fill_inset) * 2)
+		var r := minf(fill_r, minf(inner.size.x, inner.size.y) * 0.5)
 		rs.canvas_item_set_default_texture_repeat(to_canvas_item, RenderingServer.CANVAS_ITEM_TEXTURE_REPEAT_ENABLED)
-		rs.canvas_item_add_texture_rect(to_canvas_item, inner, fill.get_rid(), true, modulate)
+		if r <= 0.0 or inner.size.x <= 0.0:
+			rs.canvas_item_add_texture_rect(to_canvas_item, inner, fill.get_rid(), true, modulate)
+		else:
+			var pts := PackedVector2Array()
+			var uvs := PackedVector2Array()
+			var per := fill.get_size()
+			for q in 4:
+				var c := Vector2(inner.end.x - r if q in [0, 1] else inner.position.x + r, inner.end.y - r if q in [1, 2] else inner.position.y + r)
+				for k in 9: pts.append(c + Vector2.from_angle(-PI / 2 + (q + k / 8.0) * PI / 2) * r)
+			for p in pts: uvs.append((p - inner.position) / per)
+			rs.canvas_item_add_polygon(to_canvas_item, pts, PackedColorArray([modulate]), uvs, fill.get_rid())
 	var th := float(tex.get_height())
 	if pin > 0.0 and rect.size.y * s >= th:
 		_pinned(to_canvas_item, rect)

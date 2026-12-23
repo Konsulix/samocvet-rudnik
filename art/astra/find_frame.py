@@ -247,14 +247,18 @@ def underline():
     write("underline", kit[..., :3], kit[..., 3] / 255)
 
 
+def shade(deep):
+    return np.where(deep < 0, 1, .5 * np.clip(1 - deep / 4, 0, 1) ** 2)
+
+
 def window():
-    # The other windows: the same case, hollow, over the kit's tiled slate (KitBox.fill starts 8 pt in, square, so the
-    # picture covers it to there and lets go of it in a soft inner shade).
+    # The other windows: the same case, hollow, over the kit's tiled slate (KitBox.fill, round as the frame is); only a
+    # thin shade where the stone meets the metal (23.12, the owner: the deep one all round made every plate a pit).
     w, h = 350, 312
     x, y = plane(w, h)
     d, nx, ny = contour(x, y, w, h, 24)
-    rgb = mix(frame_gold(x, y, w, d, nx, ny), [15, 15, 18], edge(d, 4.54))
-    write("window_gold", rgb, edge(d, .14) * np.clip((15 - d) / 6.4, 0, 1) ** 1.5)
+    rgb = mix(frame_gold(x, y, w, d, nx, ny), [8, 8, 10], edge(d, 4.54))
+    write("window_gold", rgb, edge(d, .14) * shade(d - 5))
 
 
 def fitting(name, w, h, px, r, rim, look):
@@ -269,13 +273,13 @@ def fitting(name, w, h, px, r, rim, look):
     metal_rgb = frame_gold(x, y, w / px, d * 5 / rim, nx, ny)
     deep = d - rim
     if look in ("hollow", "ring"):
-        rgb = mix(metal_rgb, [15, 15, 18], edge(deep, -.35))
-        alpha = edge(d, .1) * np.clip((4.6 - deep) / 3.6, 0, 1) ** 1.4
+        rgb = mix(metal_rgb, [8, 8, 10], edge(deep, -.35))
+        alpha = edge(d, .1) * shade(deep)
         write(name, rgb, alpha)
     else:
         stone = np.array(Image.open(DEST / "slate.png").convert("RGB"), float)
         i, j = (x * 3).astype(int) % stone.shape[1], (y * 3).astype(int) % stone.shape[0]
-        face = stone[j, i] * (.42 + .5 * np.clip(deep / 5, 0, 1))[..., None]
+        face = stone[j, i] * (1 - shade(np.maximum(deep, 0)))[..., None]
         if look == "lit":
             warm = .36 * np.exp(-np.maximum(deep, 0) / 5) + .13 * np.clip(1 - y / (h / px) * 1.5, 0, 1) + .03
             face = face * 1.08 + np.array([214, 148, 72]) * warm[..., None]
@@ -335,7 +339,7 @@ if __name__ == "__main__":
     fitting("card", 286, 277, 3.4, 10, 3.1, "hollow")
     fitting("tab_on", 300, 280, 3.4, 10, 3.4, "lit")
     fitting("capsule", 456, 122, 3.2, 60, 3.0, "slate")
-    fitting("title", 341, 97, 3.0, 9, 3.0, "slate")
+    fitting("title", 341, 97, 3.0, 9, 3.0, "hollow")
     fitting("ring", 279, 280, 3.4, 99, 4.6, "slate")
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
     NOW = "calm_dim"
