@@ -234,19 +234,23 @@ static func bar(c: CanvasItem, at: Rect2) -> void:
 	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(at.size.x - ep, 0), Vector2(ep, at.size.y)), Rect2(ts.x - e, 0, e, ts.y))
 
 ## a screen's name (the mine's, the museum's…) on a slate plate in its frame; `sub`: a line under it (where the mine is)
-static func title_plate(n: String) -> Control:
+static func title_plate(n: String, sub := "") -> Control:
 	var p := PanelContainer.new()
 	var st := box("title", 0.0)
 	st.content_margin_left = 16
 	st.content_margin_right = 16
-	st.content_margin_top = 1
-	st.content_margin_bottom = 3
+	st.content_margin_top = 1 if sub == "" else 3
+	st.content_margin_bottom = 3 if sub == "" else 5
 	p.add_theme_stylebox_override("panel", st)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := label(n, UI.FIGURE, UI.display, AMBER)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	p.add_child(l)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -5)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(label(n, UI.FIGURE, UI.display, AMBER))
+	if sub != "": v.add_child(label(sub, UI.TINY, UI.body_bold, DIM))
+	for l: Label in v.get_children(): l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(v)
 	return p
 
 ## a small label standing on a picture: the depth marks' own cast plate, an icon if there is one, a word or a count

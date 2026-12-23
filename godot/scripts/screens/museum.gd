@@ -51,7 +51,12 @@ func render() -> void:
 	root.size = size
 	root.add_theme_constant_override("separation", 0)
 	add_child(root)
-	var under := Chrome.list_under_bar(self, root)
+	var worth := 0
+	for st in Save.d.coll: worth += int(st.value)
+	var plate := Kit.title_plate("Stones", "%d · worth %s" % [Save.d.coll.size(), UI.fmt(worth)]) if tab == "spc" else Kit.title_plate("Workshop", "Jewellery · %d" % Save.d.jewels.size())
+	var under := Chrome.list_under_bar(self, root, 12.0, plate, func(): go.emit("museum"))
+	# (the pickers go up beside the back button)
+	if tab == "spc": (under.box as Control).add_theme_constant_override("margin_top", int(under.top) - 12)
 	scroll = under.scroll
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -82,25 +87,11 @@ func render() -> void:
 		scroll.scroll_vertical = keep_scroll
 
 func _head() -> void:
-	var worth := 0
-	for st in Save.d.coll: worth += int(st.value)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
-	var back := Kit.icon_button("back", 32)
-	back.custom_minimum_size = Vector2(32, 32)
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func():
-		Sfx.play("tab")
-		go.emit("museum"))
-	head.add_child(back)
-	var t := VBoxContainer.new()
-	t.add_theme_constant_override("separation", -4)
-	t.add_child(Kit.label("Stones" if tab == "spc" else "Workshop", 20, UI.display, Kit.CREAM))
-	if tab == "spc":
-		t.add_child(Kit.label("%d · %s" % [Save.d.coll.size(), UI.fmt(worth)], 12, UI.body_bold, Kit.AMBER))
-	else:
-		t.add_child(Kit.label("Jewellery · %d" % Save.d.jewels.size(), 12, UI.body_bold, Kit.AMBER))
-	head.add_child(t)
+	var clear := Control.new()     # (the back button's place: Chrome.list_under_bar)
+	clear.custom_minimum_size = Vector2(32, 0)
+	head.add_child(clear)
 	if tab == "spc":
 		# two pickers instead of rows of buttons: they hold any number of mines
 		var sort_n := ""

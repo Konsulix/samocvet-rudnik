@@ -8,7 +8,7 @@ extends RefCounted
 ## over the mine (24.12, the user: it stood on a strip of its own, and the list was cut off along a line under it).
 ## `root`: the screen's column, in its place already; the list takes its free room. Gives {scroll, box (what goes in the
 ## list), bar, top (how much of the list's top the bar covers), shade}
-static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0) -> Dictionary:
+static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0, plate: Control = null, back := Callable()) -> Dictionary:
 	var scroll := UI.scroller()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
@@ -20,7 +20,29 @@ static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0) -> 
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(pad)
 	var bar := top_bar()
-	pad.add_child(bar)
+	if plate == null:
+		pad.add_child(bar)
+	else:
+		# the screen's name hanging from the counters, as the mine's does (24.12, the user: the place beside the portrait was bare)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(bar)
+		var room := Control.new()
+		room.custom_minimum_size = Vector2(0, 28)
+		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		room.add_child(Kit.hanging(plate, bar))
+		# the way back, under the portrait beside the plate: it stays while the list goes
+		if back.is_valid():
+			var bk := Kit.icon_button("back", 32)
+			bk.size = Vector2(32, 32)
+			bk.position = Vector2(0, 2)
+			bk.pressed.connect(func():
+				Sfx.play("tab")
+				back.call())
+			room.add_child(bk)
+		col.add_child(room)
+		pad.add_child(col)
 	pad.size = Vector2(host.size.x, 0)
 	# a tap on a counter is not a tap on what slides under it
 	for c: Control in (bar.get_meta("caps") as Dictionary).values(): c.mouse_filter = Control.MOUSE_FILTER_STOP

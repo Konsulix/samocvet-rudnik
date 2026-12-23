@@ -793,7 +793,9 @@ func render() -> void:
 	root.size = size
 	root.add_theme_constant_override("separation", 0)
 	add_child(root)
-	var under := Chrome.list_under_bar(self, root, SIDE)
+	var done := 0
+	for e in LIST: if _state(e) in ["done", "ready"]: done += 1
+	var under := Chrome.list_under_bar(self, root, SIDE, Kit.title_plate("Awards", "%d of %d" % [done, LIST.size()]), func(): go.emit("museum"))
 	scroll = under.scroll
 	_bar = under.bar
 	root.add_child(Chrome.nav_bar("museum", func(id: String): go.emit(id)))
@@ -803,7 +805,6 @@ func render() -> void:
 	list.add_theme_constant_override("separation", 6)
 	m.add_child(list)
 	var w := size.x - SIDE * 2
-	list.add_child(_head())
 	# no "almost there" block (it fought the title and the tabs, 8.11): inside a tab the strips go ready first, then
 	# the nearest to done, the sealed ones at the end; an opened pass is played from its sheet
 	var tb := _tabs(w)
@@ -837,37 +838,10 @@ func render() -> void:
 	move_child(dark, (under.shade as Control).get_index())
 	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float):
 		sticky.visible = scroll.scroll_vertical > tb.position.y
-		dark.visible = sticky.visible)
+		dark.visible = sticky.visible
+		dark.modulate.a = clampf((scroll.scroll_vertical - tb.position.y) / 20.0, 0.0, 1.0))
 	await get_tree().process_frame
 	scroll.scroll_vertical = keep if keep > 0 else start_scroll   # (start_scroll: the test key aw_scroll=N)
-
-## the title row: back to the cabinet, the plate, the count
-func _head() -> Control:
-	var h := Control.new()
-	h.custom_minimum_size = Vector2(0, 50)
-	var back := Kit.icon_button("back", 34)
-	back.size = Vector2(34, 34)
-	back.position = Vector2(0, 6)
-	back.pressed.connect(func():
-		Sfx.play("tab")
-		go.emit("museum"))
-	h.add_child(back)
-	var pl := Kit.title_plate("Awards")
-	var done := 0
-	for e in LIST: if _state(e) in ["done", "ready"]: done += 1
-	var c := VBoxContainer.new()
-	c.add_theme_constant_override("separation", 0)
-	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	c.offset_left = -100
-	c.offset_right = 100
-	c.offset_top = 2
-	c.alignment = BoxContainer.ALIGNMENT_BEGIN
-	c.add_child(pl)
-	var n := Kit.label("%d of %d" % [done, LIST.size()], 11, UI.body_bold, Color(Kit.AMBER, 0.8))
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	c.add_child(n)
-	h.add_child(c)
-	return h
 
 func _label(t: String) -> Control:
 	var c := CenterContainer.new()

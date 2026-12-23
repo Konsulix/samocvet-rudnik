@@ -380,10 +380,12 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		view.add_child(x)
 		# (21.12) a favourite: a heart in the ✕'s look, left of it; filled in the ✕'s rim colour (not red — the find
 		# keeps the eye). A favourite is never offered in "Sell duplicates", and selling it asks twice
-		var fav := thin_heart(s)
-		fav.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		fav.position = Vector2(-96, 9)
-		view.add_child(fav)
+		# (a stone sold has none: there is nothing to keep — 24.12, the user; `mark`: it is still in the inventory)
+		if mark:
+			var fav := thin_heart(s)
+			fav.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			fav.position = Vector2(-96, 9)
+			view.add_child(fav)
 	# The lining overlaps the stone by the radius of its two upper corners.
 	var info := PanelContainer.new()
 	var ist := StyleBoxFlat.new()
@@ -903,7 +905,11 @@ static func _find_disc(b: Button, index: int) -> void:
 	b.draw_texture_rect_region(tex, dst, Rect2(index * px, 0, px, px), tint)
 
 ## the favourite heart beside the ✕: same circle and rim, a heart outline; on, the heart is filled in the rim colour
-static func thin_heart(s: Dictionary) -> Button:
+static func thin_heart(find: Dictionary) -> Button:
+	# (the atlas and the awards show their own copy of the record: the heart is the kept stone's)
+	var s := find
+	for st: Dictionary in Save.d.coll:
+		if int(st.get("id", -1)) == int(find.get("id", -2)): s = st
 	var b := Button.new()
 	b.size = Vector2(44, 44)
 	b.custom_minimum_size = b.size
