@@ -1,4 +1,9 @@
 """Bake the mine and atlas medallions. Run with py art/astra/medals.py."""
+from functools import lru_cache
+from io import BytesIO
+from pathlib import Path
+import subprocess
+
 import numpy as np
 from PIL import Image
 
@@ -69,18 +74,75 @@ def lock(x, y, stone):
     return mix(stone, kit.metal(light), edge(d) * edge(cut))
 
 
+# Read the reliefs from the artwork before the refit, never from a previous bake.
+# The same unmodified originals work for both the banner and the atlas.
+BASE = "077316256d7d2d3084a6e7b89276d0e97ef8168c"
+ROOT = Path(__file__).resolve().parents[2]
+# Scale and vertical offset (pixels) on the banner and under the atlas rubies.
+BOSSES = {
+    "poloz": ((1.17, 0), (1.065, 13)),
+}
+
+
+@lru_cache(None)
+def original(name):
+    path = (ATLAS / (name + ".png")).relative_to(ROOT).as_posix()
+    data = subprocess.check_output(["git", "cat-file", "blob", f"{BASE}:{path}"], cwd=ROOT)
+    return Image.open(BytesIO(data)).convert("RGB")
+
+
+def smooth(t):
+    t = np.clip(t, 0, 1)
+    return t*t*(3 - 2*t)
+
+
+def relief(name, board, x, y, stone):
+    scale, dy = BOSSES[name][board]
+    k = 1 / scale
+    affine = (k, 0, 152 - 152*k, 0, k, 152 - (152 + dy)*k)
+    src = original("emblem_" + name).transform((304, 304), Image.Transform.AFFINE,
+                                                affine, Image.Resampling.BICUBIC)
+    rgb = np.asarray(src, float)
+    r, g, b = rgb.transpose(2, 0, 1)
+    u, v = x * kit.P * k, (y * kit.P - dy) * k
+    # Transfer the die's grain and highlights to the frame's gold. Keep the
+    # stone in the gaps cool and let the kit's slate show through the field.
+    value = .58*r + .39*g + .03*b
+    light = np.interp(value, [0, 16, 34, 60, 90, 120, 165, 200, 234, 255],
+                       [0, .015, .105, .26, .41, .56, .76, .94, 1.14, 1.22])
+    gilt = kit.metal(light) * (.54 + .46*smooth(value/44))[..., None]
+    metal = np.maximum(smooth((.50*r - b + .55*(.76*r - g)) / (.23*r + 5)),
+                       smooth((value-140)/42))
+    base = stone*.79 + .21*value[..., None]
+    base *= (.31 + .69*smooth(value/32))[..., None]
+    art = mix(base, gilt, metal)
+    # The small olive glint in the serpent's eye.
+    if name == "poloz":
+        eye = bell(u, -32, 6.5) * bell(v, -85, 4)
+        art = mix(art, rgb * [1.06, 1.32, 1.18], eye)
+    # Stop inside the old ring. Fade out the old contact shadow, masking the
+    # four stud heads independently so a relief can reach into the diagonals.
+    radius = np.hypot(u, v)
+    stud = np.hypot(np.maximum(abs(u), abs(v)) - 130, np.minimum(abs(u), abs(v)))
+    mask = smooth((115 - radius)/4) * smooth((stud - 20)/3)
+    mask *= 1 - smooth((radius - 99)/16) * (1 - smooth((value-24)/38))
+    return mix(stone, art, mask)
+
+
 def emblem(name):
     x, y, gold, deep, alpha = disc(304, 78, 3.6, 1.35)
-    face = slate(x, y)
-    if name == "lock":
-        face = lock(x, y, face)
-    face *= (1 - kit.shade(np.maximum(deep, 0)))[..., None]
-    rgb = mix(gold, face, edge(deep, -.16))
+    stone = slate(x, y)
     for folder in (ATLAS, ATLAS / "board"):
+        face = stone
+        if name == "lock":
+            face = lock(x, y, stone)
+        elif name in BOSSES:
+            face = relief(name, folder != ATLAS, x, y, stone)
+        face = face * (1 - kit.shade(np.maximum(deep, 0)))[..., None]
         kit.DEST = folder
-        kit.write("emblem_" + name, rgb, alpha)
+        kit.write("emblem_" + name, mix(gold, face, edge(deep, -.16)), alpha)
 
 
 if __name__ == "__main__":
-    for name in ("empty", "lock"):
+    for name in ("empty", "lock", *BOSSES):
         emblem(name)
