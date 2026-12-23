@@ -1,6 +1,6 @@
 ## Does a stone's picture jump as it turns? Films Astra's stones turning a hair a frame in the card's studio and measures, pixel by
 ## pixel, how far a frame is from the middle of its two neighbours (a smooth turn: near zero; a face that flickers: high).
-## godot --path godot res://tests/astra_jitter.tscn -- save=x jobs=aquamarine:12 | plain=aquamarine out=<folder> [n=9] [step=0.12] [px=500] [yaw=0] [pitch=0.6]
+## godot --path godot res://tests/astra_jitter.tscn -- save=x jobs=aquamarine:12,skull:5:smoky | plain=aquamarine out=<folder> [n=9] [step=0.12] [px=500] [yaw=0] [pitch=0.6]
 extends Node
 
 func _ready() -> void:
@@ -25,8 +25,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	for job: String in jobs:
 		var sd := int(job.get_slice(":", 1))
-		var root := SpecimenBuilder.build(Spec.of_stone({id = sd, sid = "quartz", kind = "crystal", gi = 2, traits = [], legend = false, g = 300, tier = 1,
-			astra = job.get_slice(":", 0), astra_seed = sd, integ = 100}))
+		var root: Node3D
+		if job.begins_with("skull:"):   # (skull:seed[:mineral[:beast]])
+			var o := {integ = 100, beast = job.get_slice(":", 3) if job.get_slice_count(":") > 3 else ""}
+			if job.get_slice_count(":") > 2: o.mineral = job.get_slice(":", 2)
+			root = SpecimenBuilder.build({id = sd, seed = sd, sid = "quartz", kind = "crystal", gi = 2, traits = [], legend = false, g = 300, tier = 1, form = "skull",
+				astra = "skull", astra_seed = sd, integ = 100, astra_opts = o})
+		else:
+			root = SpecimenBuilder.build(Spec.of_stone({id = sd, sid = "quartz", kind = "crystal", gi = 2, traits = [], legend = false, g = 300, tier = 1,
+				astra = job.get_slice(":", 0), astra_seed = sd, integ = 100}))
 		st.clear()
 		var p := SpecStudio.seat(root)
 		var tilt := Node3D.new()   # (pitch: seen from above, as a finger turns it)

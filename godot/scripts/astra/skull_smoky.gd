@@ -31,7 +31,8 @@ func draw(root: Node3D, sites: Array[Site]) -> float:
     plan = Layout.new(seed_v)
     plan.opacity *= 1.65
     plan.habit = Layout.Habit.FLOATER
-    plan.inside = Layout.Inside.NONE if g.comb else Layout.Inside.GHOST
+    # (23.12, the owner: "a white thing, like a phantom, and no badge") every smoky crown carried a phantom unnamed
+    plan.inside = Layout.Inside.NONE
     plan.morion = g.morion
     var sweep := f(0.37,0.89)
     for s in sites:

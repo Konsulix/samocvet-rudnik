@@ -451,7 +451,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# runs along under a finger, TitleStrip) - and so the crown, the eyes and the teeth are not named again below
 	var is_skull := String(gene.get("form", "")) == "skull"
 	if is_skull and not s.has("name_as"):
-		for a in gene.accents:
+		for a in ([SKULL_STONE[0]] if s.has("astra") else gene.accents):   # (Astra's skull always bears its mineral)
 			if a in SKULL_STONE:
 				name_l.text = "%s with %s" % [Stones.name_of(s), String(Data.SP[s.sid].n)]
 				fit.call_deferred()
@@ -586,6 +586,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			# (22.12: the worthiest five, brightest first — they stood as she built them, our butterflies last of all)
 			for e: Array in AstraSpecies.ranked(s, an, grown):
 				var id := String(e[0])
+				if is_skull and id == "mineral": continue   # (23.12, the owner: the title says it)
 				var bright := float(e[1]) >= 1.99
 				genes[id] = [String(an[id]), bright]
 				order.append(id)
